@@ -127,7 +127,7 @@ def main() -> None:
         try:
             if fall.startswith(("m_rans", "m_les")):
                 e["fenster"] = fenster(fall)
-            elif fall != BEZUG:
+            elif fall != BEZUG and not fall.startswith("m_g"):
                 e["abweichung_gegen_" + BEZUG] = vergleich(fall, bezug)
         except ImportError:
             e["hinweis"] = "netCDF4 fehlt; Feldvergleich ausgelassen"

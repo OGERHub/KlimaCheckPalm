@@ -14,6 +14,7 @@ mkdir -p "$M/ergebnisse"
 # Treiber einmal je Gitterweite erzeugen
 python3 "$GEN" "$M/static_1m" --legacy "$GEO" --dx 1.0 || exit 1
 python3 "$GEN" "$M/static_2m" --legacy "$GEO" --dx 2.0 || exit 1
+[ -f "$M/static_g" ] || python3 "$GEN" "$M/static_g" --legacy "$GEO" --lx 300 --ly 200 --dx 1.0 || exit 1
 # Kerngruppen aus der Topologie: Kerne mit zwei Threads = P (erster Thread), mit einem = E
 PLIST=$(lscpu -p=CPU,CORE | grep -v '^#' | awk -F, '{n[$2]++; if(!($2 in f)) f[$2]=$1} END{for(c in n) if(n[c]==2) print f[c]}' | sort -n | paste -sd,)
 ELIST=$(lscpu -p=CPU,CORE | grep -v '^#' | awk -F, '{n[$2]++; f[$2]=$1} END{for(c in n) if(n[c]==1) print f[c]}' | sort -n | paste -sd,)
