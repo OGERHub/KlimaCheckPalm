@@ -13,6 +13,8 @@ Validierung, Ausgaben nicht inhaltlich geprüft.**
 | palmtest, Atmosphäre | 70 s | 93 | 2,179 s |
 | `kc_spinup_day`, nur Oberflächenmodus | 86 400 s | 4162 | 9,308 s |
 | `kc_spinup_day`, Initialisierung (davon Strahlung 0,341 s) | – | – | 0,408 s |
+| `kc_hof100`, Legacy-Szene 100 × 100 m bei 1 m, nur Oberflächenmodus | 86 400 s | 6728 | 381,0 s |
+| `kc_hof100`, Initialisierung (davon Strahlung/Sichtfaktoren 20,6 s) | – | – | 20,8 s |
 
 Befunde:
 
@@ -23,6 +25,10 @@ Befunde:
 - Je simulierter Sekunde kostet der Oberflächenmodus hier rund 0,1 ms, die
   Atmosphäre rund 31 ms (palmtest-Lauf). Das gilt nur für diesen Fall; die
   Übertragung auf 1 m und 100 × 100 m ist nicht gemessen.
+
+- `kc_hof100` (Legacy-Szene v0.8 auf 100 × 100 m bei 1 m skaliert, 2 Prozesse):
+  ein Tag im Oberflächenmodus in 401,8 s CPU-Zeit insgesamt; Zeitschritt im
+  Mittel 12,8 s; Sichtfaktoren und Strahlungsinitialisierung 20,6 s.
 
 Offen: Ausgabe des Tagesgangs (`data_output_during_spinup`), inhaltliche
 Prüfung der Oberflächentemperaturen, Messung bei 1 m auf 100 × 100 m und
