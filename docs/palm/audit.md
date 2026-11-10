@@ -110,8 +110,9 @@ erzeugt werden (`data_output_during_spinup`), ist nicht geprüft.
 ## Build und Aufwand
 
 Das Installationsskript verlangt einen Fortran-Compiler, `mpirun`, `make`,
-`cmake` und NetCDF (`nf-config`/`nc-config`). Auf diesem Rechner ist kein
-Fortran-Compiler und kein MPI installiert; ein Build war deshalb nicht möglich.
+`cmake` und NetCDF (`nf-config`/`nc-config`). In der zunächst genutzten,
+abgeschotteten Shell waren Fortran und MPI nicht sichtbar; gebaut wurde danach
+direkt auf hal2 (siehe Nachtrag).
 Rechenaufwand ist **nicht gemessen**. Er setzt sich im Oberflächenmodus aus
 Initialisierung (Gitter, 3D-Felder, Sichtfaktoren) und den Schritten von
 `surface_layer_fluxes`, LSM, USM und RTM zusammen; der Atmosphärenkern
@@ -126,6 +127,10 @@ entfällt. Die Messung gehört zu P2.
 - **C/D** werden nur für Bausteine nötig, die der Modus nicht abdeckt:
   Kronenwasser an den Bodenspeicher, lokale Luft und Wind.
 
-Nächster Schritt: PALM auf einem Rechner mit Fortran, MPI und NetCDF bauen,
-den Testfall `urban_environment` mit reinem Spinup laufen lassen und Zeiten
-getrennt messen; danach den Antriebseingriff als Patch versuchen.
+**Nachtrag 10.11.2026 (gemessen):** Build auf hal2 erfolgreich; der Testfall
+`urban_environment` besteht `palmtest`. Ein Tag nur im Oberflächenmodus lief
+in 9,3 s CPU-Zeit (4162 Schritte, 40 × 40 m bei 2 m, 2 Prozesse). Bericht:
+[validation/ergebnisse/2026-11-10_palm_oberflaechenmodus](../../validation/ergebnisse/2026-11-10_palm_oberflaechenmodus/bericht.md).
+
+Nächster Schritt: Tagesgang ausgeben und prüfen, dann 1-m-Gebiete messen und
+den Antriebseingriff als Patch versuchen.
