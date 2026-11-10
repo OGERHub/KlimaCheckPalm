@@ -1,0 +1,23 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Heruntergeladene und erzeugte Standortdaten (Strang B)
+site/**/inputs/*
+!site/**/inputs/README.txt
+site/**/data/
+site/**/pilots*/
+site/**/input_nrw_lod2/
+*.gml
+!site/**/tests/**/*.gml
+
+# Messdaten und Läufe
+validation/daten/
+out/
+
+# Werkzeuge
+.Rproj.user/
+.Rhistory
+.~lock.*
