@@ -1,7 +1,14 @@
 # Physikalischer Zustandsvertrag
 
-Stand: 10.11.2026. Verbindliche Spezifikation für die **zu implementierende
-Grundvariante** in den [sechs Stufen](../docs/umsetzungsfolge.md). Die folgenden
+Stand: 10.11.2026. Verbindliche Spezifikation der physikalischen **Grundvariante**:
+Eingänge, Zustände, Schließungen und Aussagegrenzen. Sie gilt unabhängig
+davon, ob ein Baustein als PALM-Routine, über einen Adapter oder als eigene
+Implementierung ausgeführt wird; die Quelle legt P0.4 der
+[Umsetzungsfolge](../docs/umsetzungsfolge.md) fest. Die hier gewählten
+Verfahren sind begründete Kandidaten und werden dort mit den
+PALM-USM/BSM-eigenen Zweigen verglichen. Externe Ersatzgrößen wie
+`reference_exposed` beschreiben zugleich, was ein entkoppelter PALM-Baustein
+statt des Atmosphärenkerns erhalten müsste. Die folgenden
 Vereinfachungen sind Entscheidungen für KlimaCheck. Sie behaupten keine
 unveränderte Übernahme eines vollständigen TEB-, PALM- oder SOLWEIG-Modells.
 Material- und Standortparameter behalten ihre Quellen und Unsicherheiten.

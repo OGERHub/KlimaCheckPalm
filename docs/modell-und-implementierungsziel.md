@@ -1,173 +1,68 @@
-# Modell- und Implementierungsziel
+# KlimaCheck – Modell- und Implementierungsziel (PALM-priorisierte Planung)
 
-Arbeitsziel vom 10.11.2026. Grundlage sind [ADR 0001](adr/0001-neustart-und-einfrieren-v08.md),
-die [Ausbauliste](ausbauliste-physik.md) und die
-[vollständige Verfahrenszuordnung](literatur/zuordnung-bausteine.md).
-Dieses Dokument beschreibt die beabsichtigte Umsetzung. Es behauptet keinen
-bereits lauffähigen oder validierten neuen Kern.
-Verbindliche Eingänge, Temperatur-/Wasserspeicher, Randbedingungen,
-Windschließung und Modellgrenzen stehen im
-[physikalischen Zustandsvertrag](../spec/physikalischer-zustandsvertrag.md).
-Die [sechs Stufen](umsetzungsfolge.md) bilden fachliche Abhängigkeiten,
-keine globale Freigabekette. Legacy ist eingefroren und wird nur bei konkreter
-Übernahme als Referenz benötigt.
+Stand: 10.11.2026 · Planungsentscheidung, **kein** Implementierungs- oder Validierungsnachweis.
 
-## Ergebnis für die Nutzung
+## 1. Auftrag und Vorrangentscheidung
 
-KlimaCheck soll für einen Schulhof einen zeitlich bestimmten Ist-Zustand und
-Maßnahmen wie Bäume, Beläge oder veränderte Fassaden vergleichen. Es berechnet
-Strahlung, Oberflächentemperaturen, Tmrt und ausgewählte Komfortindizes. Alle
-Varianten verwenden denselben Wetterantrieb und dokumentierte Parameter.
-Das Ergebnis zeigt auch, welche Flächen und Eingaben geprüft, automatisch
-ermittelt oder vorläufig gesetzt sind.
+KlimaCheck dient der partizipativen, bildungsorientierten Untersuchung räumlich expliziter Schulhofmaßnahmen. Berechnet und verglichen werden Strahlung/Verschattung, Oberflächentemperaturen, mittlere Strahlungstemperatur (Tmrt) und – mit eindeutig bezeichneten meteorologischen Bezugsgrößen – PET/UTCI. Maßnahmen betreffen Gebäude, Fassaden, Beläge, Bäume/Kronen und gegebenenfalls Bewässerung. Typische *ausgewertete* Fläche: 100 × 100 m; gelegentlich 300 × 200 m, bevorzugt 1 m Raster. Datenbeschaffungsbereich und geometrischer Außenkontext sind keine zusätzlichen voll simulierten Schulhofflächen.
 
-Der Kern bleibt als Python-Bibliothek und über eine Kommandozeile nutzbar.
-Standortaufbereitung erfolgt über `site/` und QGIS; die Web-Oberfläche nutzt
-denselben Kern. Der Standortvertrag in `spec/` ist die gemeinsame Schnittstelle.
-Legacy-v0.8 bleibt als historischer Unterrichtsstand eingefroren.
+**PALM ist die prioritäre physikalische Grundlage.** Die erste Architekturprüfung betrifft das hochaufgelöste PALM-System mit expliziten urbanen Oberflächen (USM/BSM), RTM, LSM, optional PCM und Biometeorologie (BIO). SLUrb für nicht aufgelöste urbane Strukturen ist **kein** gleichrangiger Ersatz für die explizite 1-m-Schulhofgeometrie. Konkrete Modulnamen und zulässige Kombinationen sind gegen die verwendete PALM-Version/den Quellcode zu prüfen. PALM-RANS und -LES sind Varianten des atmosphärischen Modells, **nicht** Belege dafür, dass Oberflächen- und Strahlungsphysik offline lauffähig ist.
 
-## Konkrete Referenzkette in QGIS
+Ziel ist **nicht**, die vollständige wissenschaftliche PALM-Simulationsarchitektur als Schuloberfläche zu reproduzieren. Ziel ist die fachlich korrekte, deutlich vereinfachte und messbar schnelle **PALM-basierte Modellkopplung**. Der Kernauftrag lautet: **verbindlich untersuchen, ob und unter welchen Bedingungen die vorhandenen PALM-Module aus dem vollständigen Modell herausgelöst, mit vorgegebenem atmosphärischem Antrieb betrieben und als leichter Laufzeitkern verbunden werden können**. Die Möglichkeit wird nicht vorausgesetzt.
 
-Die Referenz für den Arbeitsablauf ist **SOLWEIG + URock + SpatialTC** in
-UMEP-Processing. Das ist eine vorhandene offene Prozesskette:
+## 2. Zwingende Entkopplungsanalyse vor Eigenbau
 
-```mermaid
-flowchart LR
-  S[Standortgeometrie und Materialien] --> R[SOLWEIG: Strahlung und Tmrt]
-  S --> W[URock: diagnostisches Windfeld]
-  F[Gemeinsamer Wetterantrieb] --> R
-  F --> W
-  R --> C[SpatialTC: Komfortkarten]
-  W --> C
-  F --> C
-```
+Für USM/BSM, RTM, LSM, PCM und BIO werden bei fixiertem PALM-Release/Commit systematisch erfasst: (a) implementierende Module/Routinen, Lizenz und Build-Abhängigkeiten; (b) Aufrufreihenfolge, Initialisierung, globaler Zustand, MPI/OpenMP, Datenlayouts und Speicherverwaltung; (c) direkte und transitive Eingaben aus Atmosphärenkern, Strömung, Turbulenz, Boden, Vegetation und Strahlung; (d) vom Kern geänderte Zustände/Flüsse und Rückkopplungen; (e) periodisch und geometrieabhängig ausgeführte Rechenschritte; (f) benötigte Rand- und Anfangsbedingungen; (g) mögliche externe Ersatzgrößen samt physikalischer Gültigkeitsgrenze; (h) erforderlicher Refactoring-Aufwand und technische Tests. Kein bloßes Lesen von Modulnamen oder Papern ersetzt diese Codeprüfung.
 
-Die Referenzkette wird bedarfsgerecht eingerichtet. Für KlimaChecks erste
-Komfort- und Ist-/Plan-Läufe genügt vorgegebener Referenzwind; URock ist eine
-optionale Erweiterung. Weder diese vollständige QGIS-Kette noch Installationen
-von PALM, TEB und microclimc sind pauschale Entwicklungsvoraussetzungen.
+**Pflicht-Prototyp:** Ein minimaler *tatsächlich ausführbarer* PALM-basierter Offline-/Reduced-Coupling-Versuch an drei Szenen (freie Fläche, Gebäudeschlucht, Krone), mit klar dokumentiertem Wind/Ta/Feuchte/Strahlung, Oberflächen- und Energie-/Wasserzuständen. Wo ein direkter Modulaufruf nicht möglich ist, dokumentiert der Versuch präzise den Blocker mit Quellfundstelle und kleinstem denkbaren Eingriff. Für dieselben Eingaben ist mindestens ein geeigneter vollständiger PALM-Referenzlauf bzw. ein unabhängiger komponentenbezogener Vergleich anzustreben; Abweichungen und Grenzen sind zu protokollieren. Es darf kein nicht ausführbarer Pseudocode als erfolgreiche Entkopplung bezeichnet werden.
 
-Der direkt geprüfte SpatialTC-Code verarbeitet Tmrt, Fußgängerwind und die
-meteorologische Datei. Er enthält PET, UTCI und COMFA; die Handbuchseite ist
-bei der Indexauswahl älter als der geprüfte Code. Maßgebend für einen
-reproduzierbaren Vergleich sind deshalb Version und Parameter des tatsächlich
-ausgeführten Codes. Quellen:
-[`umep_processing_source`](literatur/literatur.md#umep_processing_source),
-[`umep_spatialtc_manual`](literatur/literatur.md#umep_spatialtc_manual),
-[`bernard2023urock`](literatur/literatur.md#bernard2023urock).
+**Besonders kritisch:** RTM-Sichtbeziehungen, geometrieabhängige Initialisierung, unterschiedliche SW-/LW-Flüsse an Boden/Wand/Person, Temperatur-Rückkopplung, turbulente Austauschkoeffizienten, die bisher aus dem Atmosphärenkern stammen, Grenzschicht-/Schluchtluft, PCM–LSM-Wasserverbindung und BIO-Windhöhen. Die tatsächliche PCM/LSM-Kopplung ist versionsabhängig zu prüfen; ein gemeinsamer Name bedeutet keine geschlossene Wasserbilanz.
 
-SOLWEIG berechnet Strahlung; URock ergänzt diagnostischen Wind aus
-Hindernisgeometrie und Referenzwind. URock verwendet empirische Röckle-Zonen
-mit anschließender Massenbilanz. Damit setzt die Kette keinen eigenen
-LES-/RANS-Löser in KlimaCheck voraus. Der frühere pauschale Ausschluss jedes
-räumlichen Windfelds wird als Ausschluss eines eigenen prognostischen
-Strömungslösers präzisiert. Das importierte diagnostische Feld ist eine
-ausdrückliche Ausbauoption von A5/LU3/M4.
+## 3. Optionen und Entscheidungslogik
 
-## Physikalische Bausteine des neuen Kerns
+| Variante | Physikalischer Status | Entscheidung |
+|---|---|---|
+| A: Vollständiges PALM (vorzugsweise RANS, LES nur falls begründet) | vorhandene gekoppelte Module; Performance auf Zielhardware offen | messen, nicht automatisch als interaktiv einstufen |
+| B: PALM-basierter reduzierter Offline-Kern | **Hypothese**; Quellcodeanalyse und lauffähiger Nachweis zwingend | **bevorzugte Entwicklungsrichtung**, sofern technisch tragfähig |
+| C: selektive PALM-Übernahme / Adapter / algorithmisch gleichwertige schmale Komponenten | bedarfsbezogen, mit Vertrags- und Referenzprüfungen | nur für nachgewiesene Blocker von B |
+| D: eigener vollständiger Physikkern | größter Wartungs- und Prüfaufwand | nur nach belegter Ungeeignetheit von A–C für die Anforderungen |
 
-| Bereich | Implementierungsziel | Konkrete Vorlage und Entscheidung |
-| --- | --- | --- |
-| Antrieb | Ein Objekt mit Zeitintervall, Ort, Druck, Temperatur, Feuchte, Strahlung, Niederschlag und Wind samt Bezugshöhe. | EPW-Formatdokumentation und SOLWEIG-Antrieb. Gemessene Strahlung bevorzugen; synthetischen Wettertag vollständig und als Szenario deklarieren. |
-| Geometrie | Variable metrische Raster, exponierte Flächen, genaue Strahl-/Voxelwege und wiederverwendbare Sichtbeziehungen. | DDA nach Amanatides/Woo; analytische Fälle und unmittelbare Benchmarks für 100 × 100 m sowie 300 × 200 m bei 1 m Auflösung. Cache-Abhängigkeiten für Material, Vegetation und Geometrie unterscheiden. |
-| Strahlung | Gemeinsame Strahlungsfelder mit empfängerabhängigen Flüssen für Boden, Fassaden und Personen; dynamische Rückkopplung der Oberflächentemperaturen. | PALM-RTM/USM als Vorlage; SOLWEIG für Richtungsstrahlung/Tmrt. Flächennormalen, Absorption und Körperprojektion gesondert behandeln; gemeinsame Strahlung ist keine Gleichsetzung der Empfängerflüsse. |
-| Vegetation | Kronenansatz, LAD/Blattfläche und Extinktion für Bestand/Maßnahmen; niedrige Vegetation dem Materialmodell zuordnen. | PALM-Vegetation und SOLWEIG-Kronendarstellung. Zusätzliches Clumping getrennt von effektiver LAD; niedrige Vegetation benötigt keine zusätzliche Kronenvolumengeometrie. |
-| Boden und Gebäude | Gemeinsamer impliziter 1D-Schichtlöser und nichtlineare Oberflächenbilanz. | microclimc-Thomas-Solver als Numerikvorlage; PALM-LSM/USM und SLUrb für Bilanz und Parameterstruktur. Kein Ersatz der 1D-Leitung durch die empirische SOLWEIG-Oberflächentemperatur. |
-| Horizontale Konvektion | Bulk-Austausch mit Rauigkeit und Stabilität. | Vollständige TEB-Austauschkette mit MASC95 als z0h-Option; Kanda als Vergleichsvariante. Meteorologische Eingänge, virtuelle Referenzhöhen, Feuchteauftriebsnäherung und Schwachwindregularisierung gemäß Zustandsvertrag; MASC95 allein ist kein Konvektionslöser. |
-| Fassadenkonvektion | Eigener Flächentyp mit Temperatur-/Wind-/Rauigkeitsbezug. | DOE-2-Zweig des festgelegten PALM-SLUrb-Codes; Grundvariante mit vorgegebener Hintergrund-Ta und ungeschützter Referenzanströmung statt prognostischer Schluchtluft/-strömung. PALM-USM/Krayenhoff-Voogt als Vergleich. |
-| Materialien | Ein versionierter Katalog mit Schichten, λ, volumetrischer Wärmekapazität, optischen Werten, niedriger Vegetation und Herkunft. | PALM-LSM-/SLUrb-Tabellen und SLUM als Quellen; lokale Überschreibungen erhalten. |
-| Wasser | Eigener prüfbarer Baustein für Speicher, Zufluss, Abfluss und begrenzte Verdunstung. | PALM-LSM, SUEWS und ISBA; FAO-56 als definierter Referenzgrasfall. Konvektion und Wasserhaushalt getrennt entwickeln, anschließend dynamisch koppeln. |
-| Dynamischer Kern | Gemeinsame Zeitachse/Zeitschritte, Anfangszustände, Temperatur-Rückkopplung, nichtlineare Iteration und Energie-/Wasserabschluss. | Die Komponenten liefern Zustands-/Flussverträge. Der Kern aktualisiert langwellige Emission, Konvektion und Verdunstung mit den iterierten Temperaturen und akzeptiert einen Schritt erst nach numerischen Konvergenzkriterien. |
-| Luft | Zunächst meteorologische Hintergrund-Ta; optionale lokale Luftbilanz als eigene Modellvariante. | PALM-SLUrb/TEB liefern verfügbare Kronenraum- und Austauschverfahren. Vor Aktivierung Volumen, Mischungshöhe, Austausch, Randwerte und Advektion festlegen. |
-| Wind | Vorgegebener Referenzwind bzw. Profilvariante für die Grundanwendung; diagnostische Raster optional. | URock ist ein ergänzender Referenz-/Importweg, keine Voraussetzung. Kein eigener prognostischer LES-/RANS-Löser. |
-| Mensch | Tmrt, PET und UTCI mit expliziten Personen-, Feuchte- und Windannahmen, technisch früh anschließbar. | SOLWEIG/SpatialTC und pythermalcomfort; unabhängige UTCI-Testdaten. Referenzwind genügt. COMFA bleibt Vergleichsoption. |
+Kein Übergang zu `radiation.py`, `conduction.py`, `convection.py`, `water.py` oder `model.py` als eigenständigem Neubau ohne dokumentierten PALM-Übernahmeentscheid **je Fachbaustein**. Dateinamen sind mögliche Adapter- oder Schnittstellenbezeichnungen, keine Verpflichtung zum Neuimplementieren. Eine komplette Portierung von PALM wird ebenfalls nicht unterstellt: GPLv3, Weitergabe, Versionspflege und Kompilierung sind zu prüfen, einschließlich der Grenze zwischen Adapter und abgeleitetem Programm.
 
-Die Codes und Primärbeschreibungen sind in
-[codefundstellen.md](literatur/codefundstellen.md) und für jede Kennung in der
-[Bausteinzuordnung](literatur/zuordnung-bausteine.md) verlinkt. PALM-USM und
-PALM-SLUrb sind unterschiedliche Modelle innerhalb von PALM. Einzelne
-Bausteine werden samt Eingaben betrachtet; die LES-Umgebung von PALM muss
-dafür nicht Bestandteil des neuen Kerns werden.
+## 4. Unveränderte Produktarchitektur und Datenverträge
 
-## Gemeinsame Daten und Schnittstellen
+- `site/`, QGIS und Strang B beschaffen und harmonisieren Standorte; CityGML-Refactoring bleibt eine unabhängige Wartungsaufgabe. Minimalstandort und realer Export (z. B. Helios) werden früh hergestellt.
+- Ein kanonisches Standortpaket in `spec/` enthält CRS, Rasterursprung/-weite/-orientierung, Höhenbezug, Gelände, Gebäude, exponierte Flächen, Material-IDs, Kronenhöhe/-ansatz, LAD/LAI und Datenherkunft je Eigenschaft. Adapter erzeugen PALM-Static-Driver oder andere benötigte Formate ohne Standortdaten in physikalische Module hineinzucodieren.
+- Ein meteorologischer Vertrag enthält Ort, Zeitzone, Intervalle/Einheiten, Ta, RH, Druck, Strahlung, Niederschlag, Wind, Richtung und Mess-/Bezugsniveau; fehlende Werte bleiben sichtbar. PALM-Dynamic-Driver bzw. reduzierte Forcing-Schnittstelle werden daraus erzeugt. `forcing` liest nicht still Initialzustände oder Rezeptorgeometrie ein.
+- `initialization`, `receivers`, `scenario`, `audit` und die Ergebnis-/Provenienzschnittstellen bleiben eigenständige Aufgaben. Wetter, thermische Anfangsprofile, Wasserzustände, Empfänger und thermische Randreservoire werden nicht vermischt.
+- Webanwendung und Python-/CLI-Zugang verwenden dasselbe Recheninterface. Szenarioversionen, unabhängige Gruppenstände, Änderungshistorie und reproduzierbare Ergebniszuordnung sind von der Entscheidung A/B/C/D unabhängig.
+- SOLWEIG + URock + SpatialTC bleiben **externe Referenz-/Diagnosekette**, nicht der neue Haupt-Physikkern. URock bleibt optional; PET/UTCI benötigen sauber deklarierten Referenz- bzw. lokalen Wind und Umrechnungen.
 
-- Das Standortpaket nennt Raster, CRS, Gelände-/Gebäudehöhen, Kronengeometrie,
-  Bodencode und Katalogversion. Provenienz bleibt je Eigenschaft erhalten.
-- Der Wetterlauf nennt Datum, Zeitzone, Intervallkonvention, Quellstation und
-  Bezugshöhen. Stündliche Strahlungsenergie wird korrekt in den benötigten
-  mittleren Fluss umgerechnet. Fehlwerte werden nicht als Messungen behandelt.
-- Ein optionales Windpaket enthält Zeit/Referenzrichtung, Gitter, Auswertehöhe,
-  Windgröße und Quelle/Version. Verschiedene Höhen werden nicht durch einen
-  stillen Standardwert ersetzt. Es ist eine zusätzliche Eingabe an den Kern,
-  kein Import von `site/` in `core/`.
-- PET nutzt den gewählten Fußgängerwind. UTCI verlangt den definierten
-  10-m-Windbezug. Eine aus URock umgerechnete lokale Ersatzgröße braucht einen
-  benannten Umrechnungsmodus und bleibt von gemessenem Referenzwind unterscheidbar.
-- Jeder Lauf speichert Variante, Softwarestände, Parameter, Wetter-/Datenherkunft,
-  Anfangszustände und Ergebniszeiten. Geometrie und Strahlungsdaten dürfen nur
-  bei passenden Szenario- und Parametern wiederverwendet werden.
-- Wettereinlesen, physikalische Initialisierung und Auswertegeometrie sind
-  getrennte Aufgaben. `forcing` verwaltet keine Boden-/Wasserzustände und
-  legt keine Personenpositionen oder Auswertehöhen fest.
+## 5. Physikalische Verträge, unabhängig von Implementierungsquelle
 
-## Dynamische Kopplung
+Boden und Gebäudebauteile nutzen die jeweils in PALM dokumentierten Oberflächen-/Schichtbilanzen, Material- und Wasserzustände. Physikalische Flüsse werden an der richtigen Oberfläche und mit einheitlichen Vorzeichen bilanziert; die Strahlungsberechnung erzeugt nicht denselben absorbierten Fluss für alle Empfängertypen. Die lokale Lufttemperatur und der lokale Wind sind **keine** prognostizierten Ergebnisse eines reduzierten Modells, solange nicht ein entsprechend geprüfter Luft-/Strömungszweig tatsächlich aktiv ist. Bäume können Strahlung und – nur bei belegter Modellkopplung – Verdunstung verändern. Eine vorgeschriebene Blatttemperatur oder Referenzanströmung ist ein offengelegter Grenzfall, keine simulierte Rückkopplung.
 
-Die Grundvariante verwendet prognostische Schichttemperaturen und eine
-speicherlose äußere Grenzfläche. Deren Bilanz lautet `0 = R_n - H - LE - G`;
-die Wärmekapazität der obersten Schicht wird einmal in ihrer Schichtgleichung
-geführt. Boden-Tiefentemperatur und Gebäude-Innenrand sind deklarierte
-Randbedingungen. `T_leaf = T_air` bleibt auch im dynamischen Lauf eine
-ausdrückliche Näherung; die Kronen-Nettoenergie erhält eine Randreservoirbuchung.
-Film-/Bodenwasserspeicher, verdunstende Flächen und Entnahmen sind im
-[Zustandsvertrag](../spec/physikalischer-zustandsvertrag.md) definiert.
+Temperaturen/Wasserzustände werden bei der dynamischen Kopplung konsistent fortgeschrieben; langwellige Emissionen und Austauschgrößen müssen aktualisiert werden, während unveränderte Sichtgeometrie wiederverwendbar bleibt. Geometrie-, optische, Material- und Empfängeränderungen haben getrennte Cache-Invalidierungsregeln. Nicht konvergierte Schritte und relevante Bilanzfehler sperren die jeweils betroffenen Rechnungen, nicht die gesamte Projektentwicklung.
 
-Ein gemeinsamer konfigurierbarer Zeitschritt führt Strahlung, Leitung,
-Konvektion und Verdunstung zusammen. Aus den Anfangsprofilen und dem
-Wasservorrat werden Versuchszustände berechnet; ihre Oberflächentemperaturen
-ändern die langwellige Emission und die zustandsabhängigen Austauschflüsse.
-Die Kopplung iteriert bis zu festgelegten Temperatur-, Energie- und
-Wasserresiduen. Absolute/relative Toleranzen, Skalierung und maximale
-Iterationszahl sind Teil der Laufkonfiguration. Wasser wird in Iterationen
-nicht mehrfach vom akzeptierten Anfangszustand abgezogen. Erst ein numerisch
-akzeptierter Schritt wird übernommen. Zeitschrittverfeinerung,
-Anfangszustandssensitivität und geschlossene Bilanzfälle prüfen die Kopplung.
+## 5a. Bestehende Verfahrensentscheidungen bleiben Kandidaten
 
-Das dynamische Gebiet ist von eingelesenem Geometriekontext und
-Strahlungsreichweite getrennt. Außenobjekte erhalten thermische Randwerte.
-Sichtfaktoren bleiben bei Temperaturwechsel erhalten; LW-Quellen und aktuelle
-Flüsse werden neu gerechnet. Die Grundvariante prognostiziert kein lokales
-Lufttemperatur-/Feuchtefeld und keine geänderte Ventilation durch Maßnahmen.
-Diese Einschränkungen begleiten auch PET-/UTCI-Szenarioergebnisse.
+Die PALM-Priorität verlangt eine Wiederverwendungsprüfung, kein Verwerfen begründeter Erkenntnisse. Der [physikalische Zustandsvertrag](../spec/physikalischer-zustandsvertrag.md), die [Bausteinzuordnung](literatur/zuordnung-bausteine.md) und die [Codefundstellen](literatur/codefundstellen.md) bleiben gültig. Insbesondere bleiben Kandidaten: die DOE-2-Routine `rah_doe2` aus PALM-SLUrb für Fassaden, die TEB-Austauschkette für horizontale Flächen, die Windschließung `reference_exposed` als deklarierte externe Ersatzgröße und `T_leaf = T_air` als Kronengrenzfall. P0.4 entscheidet je Baustein, ob die jeweilige PALM-Routine selbst aufgerufen, über einen Adapter genutzt oder algorithmisch übernommen wird. Dabei ist ausdrücklich zu vergleichen: PALM-USM/BSM rechnet aufwärts gerichtete Flächen mit der LSM-Formulierung und vertikale Flächen mit einer TUF-3D-Formulierung aus lokalem Wind ([Prüfnotiz](literatur/pruefnotiz-offene-verfahren.md)); der Zustandsvertrag wählt bisher TEB bzw. DOE-2. Beide Wege sind PALM- bzw. quelloffene Verfahren; die Wahl wird begründet, nicht stillschweigend gewechselt.
 
-## Umsetzung, Integration und Bewertung
+## 6. Maßstab: Rechenzeit, Genauigkeit, Reproduzierbarkeit
 
-1. **Datenvertrag und Minimalstandort:** kleine definierte Prüfpakete,
-   meteorologischen Antrieb und realen Export mit vorhandenen Importern aufbauen.
-   CityGML-Refactoring unabhängig behandeln; Fremdmodelle nur nach Bedarf.
-2. **Geometrie, Vegetation und Strahlung:** Komponentenprüfungen und die beiden
-   frühen Benchmarks; technischer Ist-/Plan-Lauf mit deklarierten Zuständen.
-3. **Oberflächenphysik:** Materialien einschließlich niedriger Vegetation,
-   Leitung, Konvektion und Wasser als getrennt prüfbare Komponenten umsetzen.
-4. **Dynamischer Kern:** gemeinsame Zeitintegration und Rückkopplungen wie
-   oben beschrieben implementieren und numerisch prüfen.
-5. **Ist-/Plan-Anwendung:** technische Integration durch gekoppelte Simulation
-   ersetzen; Komfort mit Referenzwind, Szenariovergleich und Laufzeit prüfen.
-   Szenarioverwaltung/Gruppenisolation kann parallel zu frühen Stufen entstehen.
-6. **Empirische Validierung und Erweiterungen:** vollständige Tmrt-Prognose
-   gegen Göteborg und gekoppelte Bodenphysik gegen passende DWD-Fälle prüfen.
-   Cabauw/Urban-PLUMBER nur bei geeignetem Flächenbezug, sonst als begrenzte
-   Parameterisierungsprüfung. Zusätzliche Komplexität nach ihrem Bedarf ergänzen.
+Benchmarkpflicht: freie Szene, Gebäudeschlucht und Baumszene, danach ein realer Schulhof; 100 × 100 m und 300 × 200 m bei 1 m; Tagesgang und reproduzierbare Ist-/Plan-Änderung. Auf identischer dokumentierter Hardware messen: Setup/Build, Preprocessing, Initialisierung/RTM-Geometrie, Spin-up, Integration, Ausgabe, Peak-RAM, Erst- und Folgelauf, Materialwechsel versus Baumpflanzung. Vergleich von Voll-PALM-RANS/ggf. LES, reduzierter Variante und Referenzverfahren nur bei konsistenten Eingaben, Modellen und Ausgabegrößen. Unterrichtsziel ≤ 10 min pro Tageslauf auf Zielhardware ist **vorläufiges Produktziel**, kein bereits nachgewiesener Benchmark; interaktive Sekundenantworten sind gesondert zu begründen.
 
-Die numerischen Grenzwerte in [ROADMAP](../ROADMAP.md) sind Zielvorschläge,
-keine nachgewiesene Genauigkeit. Messvergleiche berichten mindestens Zeitraum,
-Fallzahl, Bias, Fehlerbetrag und relevante Tag-/Nacht- oder Schattenklassen.
-Ein Modellvergleich gegen SOLWEIG oder ENVI-met ergänzt die Prüfung;
-unabhängige Messungen werden dadurch nicht ersetzt.
+Prüfungen umfassen analytische/numerische Modulprüfungen, Energiebilanz und Wasserbilanz, Reproduzierbarkeit, Zeitschritt- und Rasterkonvergenz sowie passende Messfälle (Göteborg für Tmrt/Kronen; DWD bei passender Bodenphysik). SOLWEIG/ENVI-met sind Modellvergleiche, keine Messvalidierung. Landsat-Thermaldaten dienen nur zur großräumigen Plausibilität, nicht zur Einzelmaßnahme auf 1-m-Zellen.
 
-Komponententests und reproduzierbare Benchmarks erzeugen gemeinsame
-automatische Prüfberichte. Ein technischer Fehler oder eine fehlerhafte
-Energiebilanz verhindert die Freigabe der betroffenen Rechnung; numerische
-Restfehler werden gegen definierte Toleranzen bewertet. Ein verfehlter
-empirischer Gütewert begrenzt den belastbaren Anwendungs-/Aussagebereich,
-stoppt aber keine unabhängigen Entwicklungsarbeiten. Eine Freigabe wird
-deshalb für die jeweilige Komponente, Rechnung und Aussage beurteilt.
+## 7. Verbindliche Arbeitsreihenfolge
+
+1. PALM-Version, Rechenpfad und Quellabhängigkeiten von USM/BSM + RTM + LSM + PCM + BIO fixieren; Voll-PALM-Konfiguration real ausführbar machen und Performance prüfen.
+2. **Entkopplungs-Audit und Offline-Prototyp** durchführen; Ergebnisse als belegte Entscheidungen und Blocker festhalten. Parallel Standortvertrag, Minimalimport, Antrieb, Szenarioverwaltung und gemeinsame Prüfautomatisierung aufbauen.
+3. Falls machbar: PALM-basierte reduzierte Kopplung herstellen, einschließlich Wärme-/Wasser-/Strahlungs- und Komfortintegration. Falls nicht: fachbausteinweise begründete Ersatzwege wählen.
+4. Ist-/Plan-Läufe, Leistungsprofile, Integrationsprüfungen, empirische Validierung und begründete Erweiterungen durchführen.
+
+Die detaillierte Abfolge steht in [umsetzungsfolge.md](umsetzungsfolge.md). Die Einzelbausteine einschließlich historischer Identifikatoren stehen in [ausbauliste-physik.md](ausbauliste-physik.md). Die unveränderte Vorgängerplanung bleibt als [Legacy-Backup](legacy_planung/) erhalten. **Kein erneuter Legacy-Schritt 0.** ADR 0001 bleibt für das Einfrieren von v0.8 und die Strangtrennung wirksam; Neubau-Vorgaben ersetzt [ADR 0002](adr/0002-palm-vorrang.md).
+
+## Quellgrundlagen und Grenzen
+
+Belege: [Maronga et al. 2020 (PALM 6.0)](literatur/literatur.md#maronga2020); [Resler et al. 2017 (USM)](literatur/literatur.md#resler2017); [Krč et al. 2021 (RTM/PCM)](literatur/literatur.md#kurc2021); [Gehrke et al. 2021 (LSM)](literatur/literatur.md#gehrke2021); [Fröhlich & Matzarakis 2020 (BIO)](literatur/literatur.md#froehlich2020palm); [Karttunen et al. 2025 (SLUrb, nicht gebäudeauflösend)](literatur/literatur.md#karttunen2025slurb); [Krč et al. 2026 (PALM-meteo; „offline“ bezeichnet dort Antriebsdateien für das vollständige Modell)](literatur/literatur.md#krc2026meteo); [PALM-Quellstand 25.10.1](literatur/literatur.md#palm_source25101). Online-Dokumentation und Konferenzabstract: [PALM-Dokumentation](literatur/literatur.md#palm_docs); [technische Dokumentation](literatur/literatur.md#palm_trac_tec); [SLUrb-Dokumentation](literatur/literatur.md#palm_slurb_docs); [PMC26-Abstracts zur PCM/LSM-Kopplung](literatur/literatur.md#pmc26_abstracts) (Inhalte dieser vier Seiten **ZU PRÜFEN**). Diese Quellen begründen den Audit, **nicht** schon die Machbarkeit einer unabhängigen Modulausführung.

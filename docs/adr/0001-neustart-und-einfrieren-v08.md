@@ -1,6 +1,6 @@
 # ADR 0001 – Neustart des Kerns, v0.8 wird eingefroren
 
-**Datum:** 2026-11-10 · **Status:** angenommen
+**Datum:** 2026-11-10 · **Status:** angenommen; Punkte 2, 3 und 5 geändert durch [ADR 0002](0002-palm-vorrang.md)
 
 ## Kontext
 

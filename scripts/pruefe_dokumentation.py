@@ -26,7 +26,8 @@ def main() -> None:
     if MD.read_text() != render(entries):
         problems.append("APA-Ansicht ist nicht mit BibTeX synchron")
 
-    master = ROOT / "docs/ausbauliste-physik.md"
+    # Die 54 Einzelkennungen stehen seit der PALM-Neuplanung in der archivierten Liste.
+    master = ROOT / "docs/legacy_planung/ausbauliste-physik.md"
     matrix = ROOT / "docs/literatur/zuordnung-bausteine.md"
     id_pattern = r"(?m)^\| ((?:LU|[QAGKLVSBMN])\d+)\s*\|"
     assigned = re.findall(id_pattern, matrix.read_text())
@@ -54,7 +55,8 @@ def main() -> None:
         if original_ids and original_ids != expected - {f"Q{i}" for i in range(1, 6)}:
             problems.append(f"DOCX-Kennungen weichen ab: {docx.name}")
 
-    files = list((ROOT / "docs").rglob("*.md"))
+    # legacy_planung ist ein byte-identisches Archiv; seine relativen Links gelten am alten Ort.
+    files = [p for p in (ROOT / "docs").rglob("*.md") if "legacy_planung" not in p.parts]
     files += list((ROOT / "spec").rglob("*.md"))
     files += [ROOT / p for p in ["CLAUDE.md", "README.md", "ROADMAP.md", "core/README.md", "web/README.md", "validation/README.md"]]
     checked = 0

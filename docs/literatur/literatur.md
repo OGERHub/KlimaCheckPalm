@@ -214,6 +214,12 @@ Fujiwara, K., Tsurumi, R., Kiyono, T., Fan, Z., Liang, X., Lei, B., Yap, W., Ito
 
 Gastellu-Etchegorry, J.-P., Yin, T., Lauret, N., Cajgfinger, T., Gregoire, T., Grau, E., Feret, J.-B., Lopes, M., Guilleux, J., Dedieu, G., Malenovský, Z., Cook, B., Morton, D., Rubio, J., Durrieu, S., Cazanave, G., Martin, E., & Ristorcelli, T. (2015). Discrete anisotropic radiative transfer (DART 5) for modeling airborne and satellite spectroradiometer and LIDAR acquisitions of natural and urban landscapes. *Remote Sensing, 7*(2), 1667–1701. https://doi.org/10.3390/rs70201667 — Vollstaendige Autorenliste und bibliografische Angaben am Verlagsdatensatz bei Crossref geprueft.
 
+<a id="gehrke2021"></a>
+
+**`gehrke2021`**
+
+Gehrke, K. F., et al. (2021). Modeling of land–surface interactions in the PALM model system 6.0: land surface model description, first evaluation, and sensitivity to model parameters. *Geoscientific Model Development, 14*. https://doi.org/10.5194/gmd-14-5307-2021 — Titel, Erstautorin und DOI ueber die GMD-Artikelseite geprueft; Seitenbereich und vollstaendige Autorenliste **ZU PRÜFEN**.
+
 <a id="grylls2021"></a>
 
 **`grylls2021`**
@@ -357,6 +363,12 @@ Krayenhoff, E. S., & Voogt, J. A. (2007). A microscale three-dimensional urban e
 **`kraehenmann2016`**
 
 Krähenmann, S., Walter, A., Brienen, S., Imbery, F., & Matzarakis, A. (2018). High-resolution grids of hourly meteorological variables for Germany. *Theoretical and Applied Climatology, 131*, 899–926. https://doi.org/10.1007/s00704-016-2003-7 — Online 28.12.2016; Schluessel historisch
+
+<a id="krc2026meteo"></a>
+
+**`krc2026meteo`**
+
+Krč, P., Belda, M., Bureš, M., Eben, K., Geletič, J., Radović, J., Řezníček, H., & Resler, J. (2026). PALM-meteo 2.8: Processor of PALM meteorological input data. *Geoscientific Model Development, 19*, 4071–4093. https://doi.org/10.5194/gmd-19-4071-2026 — Titel, Autoren, Seiten und DOI auf der Artikelseite geprueft. Werkzeug fuer meteorologische Eingabedaten; nennt die Urbanmodule nur in der Einleitung. Kein Modulueberblick.
 
 <a id="kurc2021"></a>
 
@@ -531,6 +543,30 @@ Noilhan, J., & Planton, S. (1989). A simple parameterization of land surface pro
 **`owens2024`**
 
 Owens, S. O., Majumdar, D., Wilson, C. E., Bartholomew, P., & van Reeuwijk, M. (2024). A conservative immersed boundary method for the multi-physics urban large-eddy simulation model uDALES v2.0. *Geoscientific Model Development, 17*, 6277–6300. https://doi.org/10.5194/gmd-17-6277-2024
+
+<a id="palm_docs"></a>
+
+**`palm_docs`**
+
+PALM Developers (o. J.). *PALM Model System Documentation*. https://docs.palm-model.com/ — Aus der PALM-Planung uebernommen; Inhalt nicht geprueft (**ZU PRÜFEN**).
+
+<a id="palm_slurb_docs"></a>
+
+**`palm_slurb_docs`**
+
+PALM Developers (o. J.). *SLUrb – Single-layer urban canopy model (PALM Reference)*. https://docs.palm-model.com/latest/Reference/LES_Model/Modules/Surface/SLUrb/ — Aus der PALM-Planung uebernommen; Inhalt nicht geprueft (**ZU PRÜFEN**). Abgrenzung belegt durch karttunen2025slurb.
+
+<a id="palm_trac_tec"></a>
+
+**`palm_trac_tec`**
+
+PALM Developers (o. J.). *PALM Trac: Technical documentation*. https://palm.muk.uni-hannover.de/trac/wiki/doc/tec — Aus der PALM-Planung uebernommen; Inhalt nicht geprueft (**ZU PRÜFEN**).
+
+<a id="pmc26_abstracts"></a>
+
+**`pmc26_abstracts`**
+
+PALM Model Conference (o. J.). *PALM Model Conference 2026 – Book of abstracts*. https://palm.muk.uni-hannover.de/trac/raw-attachment/wiki/conference/PMC26_boa_v01.pdf — Konferenz 23.–26.02.2026 in Offenbach. Abstract zur PCM/LSM-Kopplung aus der PALM-Planung uebernommen; Titel, Autoren und Inhalt **ZU PRÜFEN**.
 
 <a id="palm_source25101"></a>
 
@@ -727,3 +763,8 @@ von Code, Daten oder Verfahren.
 - [`juerges1924`](#juerges1924): Titel sekundaer bestaetigt: engl. Titelangabe in NACA TM 614 (Elias 1931); Original nicht eingesehen
 - [`watmuff1977`](#watmuff1977): Nur sekundaer belegt (Palyvos 2008); Titel ZU PRUEFEN
 - [`bbsr2017try`](#bbsr2017try): Existenz und Jahr belegt (baulinks 29.6.2017); genauer Titel, Herausgeber und URL ZU PRUEFEN
+- [`gehrke2021`](#gehrke2021): Titel, Erstautorin und DOI ueber die GMD-Artikelseite geprueft; Seitenbereich und vollstaendige Autorenliste ZU PRUEFEN.
+- [`palm_docs`](#palm_docs): Aus der PALM-Planung uebernommen; Inhalt nicht geprueft (ZU PRUEFEN).
+- [`palm_trac_tec`](#palm_trac_tec): Aus der PALM-Planung uebernommen; Inhalt nicht geprueft (ZU PRUEFEN).
+- [`palm_slurb_docs`](#palm_slurb_docs): Aus der PALM-Planung uebernommen; Inhalt nicht geprueft (ZU PRUEFEN). Abgrenzung belegt durch karttunen2025slurb.
+- [`pmc26_abstracts`](#pmc26_abstracts): Konferenz 23.–26.02.2026 in Offenbach. Abstract zur PCM/LSM-Kopplung aus der PALM-Planung uebernommen; Titel, Autoren und Inhalt ZU PRUEFEN.

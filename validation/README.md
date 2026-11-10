@@ -10,8 +10,8 @@ Eingänge und Prüfinvarianten richten sich nach dem
 ## Zeitpunkt und Aussageumfang
 
 Analytische und numerische Komponententests beginnen mit der jeweiligen
-Implementierung. Sie benötigen keine vorherige Legacy-Abnahme und keine
-vollständige Fremdmodellinstallation. Nur tatsächlich betroffene Komponenten
+Implementierung. Sie benötigen keine vorherige Legacy-Abnahme. Eine vollständige
+PALM-Installation gehört zu P0; andere Fremdmodelle sind keine Voraussetzung. Nur tatsächlich betroffene Komponenten
 und deren abhängige Rechnungen werden durch einen Fehler blockiert.
 
 1. Analytische Lösungen/Identitäten prüfen die Komponente unabhängig vom

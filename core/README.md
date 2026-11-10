@@ -4,7 +4,20 @@ Im Aufbau. Maßgebend sind [Modellziel](../docs/modell-und-implementierungsziel.
 [Umsetzungsfolge](../docs/umsetzungsfolge.md) und
 [Verfahrens-/Codezuordnung](../docs/literatur/zuordnung-bausteine.md).
 Die Stufen bezeichnen fachliche Abhängigkeiten und keine globale Freigabekette.
-Die Module sind geplant, nicht bereits implementiert.
+Die Module sind geplant, nicht bereits implementiert. Sie sind
+Schnittstellen: Ob ein Modul eine PALM-Routine aufruft, einen Adapter enthält
+oder eine eigene Implementierung, entscheidet P0.4 der Umsetzungsfolge. Eine
+eigene Implementierung braucht eine dokumentierte Begründung. Die Spalte
+„Stufe“ bezieht sich auf die fachlichen Stufen der [ROADMAP](../ROADMAP.md).
+
+| Modul | Vorrangig zu prüfende PALM-Quelle | Bestehende Kandidaten |
+| --- | --- | --- |
+| `geometry`, `radiation`, `receivers` | RTM | Prismen/DDA und Strahlungsfeld laut Zustandsvertrag |
+| `vegetation` | PCM mit RTM | LAD-Säulen, `T_leaf = T_air` |
+| `materials`, `conduction` | USM/BSM, LSM | gemeinsame implizite 1D-Leitung |
+| `convection` | USM/BSM (LSM-Formulierung waagrecht, TUF-3D vertikal) | TEB-Kette waagrecht, DOE-2 aus PALM-SLUrb für Fassaden |
+| `water` | LSM, ggf. PCM | Wasserfilm/Bodenspeicher laut Zustandsvertrag |
+| `comfort` | BIO | SpatialTC, pythermalcomfort |
 Verbindliche Eingangsgrößen, Zustände, Gleichungen und Näherungen:
 [physikalischer Zustandsvertrag](../spec/physikalischer-zustandsvertrag.md).
 

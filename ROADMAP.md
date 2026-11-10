@@ -5,8 +5,16 @@ Arbeitsfolge: [umsetzungsfolge.md](docs/umsetzungsfolge.md). Fachliche Bezüge:
 [Modellziel](docs/modell-und-implementierungsziel.md),
 [Ausbauliste](docs/ausbauliste-physik.md),
 [Verfahrenszuordnung](docs/literatur/zuordnung-bausteine.md) und
-[ADR 0001](docs/adr/0001-neustart-und-einfrieren-v08.md).
-Die sechs Stufen bleiben bestehen. Zustände, Randbedingungen,
+[ADR 0001](docs/adr/0001-neustart-und-einfrieren-v08.md) mit
+[ADR 0002](docs/adr/0002-palm-vorrang.md) (PALM-Vorrang).
+Verbindlich ist die Folge **P0–P5** der Umsetzungsfolge mit PALM-Vorrang.
+Die sechs Stufen unten bleiben als fachliche Inhalts- und Prüfgliederung
+erhalten: Stufe 1 entspricht P1; Stufen 2–4 entsprechen P3 nach den
+Einzelentscheidungen aus P0.4; Stufe 5 entspricht P4, Stufe 6 P5. P0
+(PALM-Code- und Entkopplungsprüfung) und P2 (Benchmarks mit PALM-Referenz)
+kommen hinzu. Die in den Stufen genannten Verfahren sind Kandidaten; ob sie
+als PALM-Routine, über einen Adapter oder als eigene Implementierung
+ausgeführt werden, legt P0.4 fest. Zustände, Randbedingungen,
 Konvektionsschließung und Aussagegrenzen sind im
 [physikalischen Zustandsvertrag](spec/physikalischer-zustandsvertrag.md) festgelegt.
 
@@ -25,7 +33,9 @@ Konvektionsschließung und Aussagegrenzen sind im
    Aufbau. Die technische Integration mit vorgegebenen Zuständen wird von der
    später dynamisch gekoppelten Simulation unterschieden.
 5. Tests und Benchmarks schreiben ihre Metadaten/Ergebnisse automatisiert.
-   Fremdmodelle werden nur für den tatsächlich benötigten Vergleich eingerichtet.
+   PALM wird für P0 vollständig eingerichtet (Referenzlauf und
+   Entkopplungsprüfung). Andere Fremdmodelle werden nur für den tatsächlich
+   benötigten Vergleich eingerichtet.
 
 Legacy-v0.8 ist bereits eingefroren. Ein erneuter Legacy-Testlauf und ein
 neuer Einfriertag sind keine Voraussetzung der Entwicklung. Legacy dient bei
@@ -83,7 +93,9 @@ begründen keine empirische Gütefreigabe.
 Python-Kern als Bibliothek und Kommandozeile, NumPy/SciPy und nach gemessenem
 Bedarf Numba/Parallelisierung; keine Web-Abhängigkeiten im Kern. Oberfläche
 mit FastAPI und statischem HTML/JavaScript bleibt der technische Vorschlag.
-Kein eigener LES-/RANS-Löser. SOLWEIG + URock + SpatialTC ist eine vorhandene
+Kein eigener LES-/RANS-Löser. PALM (Fortran, MPI, GPLv3) ist vorrangige
+Physikquelle; Kopplungsform und Sprache der Adapter legt P0.4 fest.
+SOLWEIG + URock + SpatialTC ist eine vorhandene
 QGIS-Referenzkette, deren benötigte Teile gezielt genutzt werden. Für den
 minimalen Datenweg ist keine vollständige Fremdmodellinstallation erforderlich.
 

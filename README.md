@@ -8,6 +8,8 @@ verändern – und begründen Maßnahmen mit dem Modell.
 **Ziel ab 1.0:** an beliebigen Standorten einsetzbar, physikalisch belastbar und
 schlicht, schnell auf einem normalen Mehrkernrechner, mit einfacher Web-Oberfläche.
 Kein eigener LES-/RANS-Löser; diagnostischer Wind über URock ist optional.
+PALM-basierte Physik hat Vorrang. Ob PALM-Module ohne vollständige
+atmosphärische Simulation betrieben werden können, wird zuerst am Quellcode geprüft.
 
 ## Aufbau
 
@@ -26,12 +28,14 @@ Die beiden Stränge bleiben getrennt: `core/` importiert nichts aus `site/`, und
 
 ## Stand
 
-Neustart am 2026-11-10, siehe [ADR 0001](docs/adr/0001-neustart-und-einfrieren-v08.md)
+Neustart am 2026-11-10, siehe [ADR 0001](docs/adr/0001-neustart-und-einfrieren-v08.md),
+[ADR 0002](docs/adr/0002-palm-vorrang.md)
 und [ROADMAP](ROADMAP.md). Einen lauffähigen neuen Kern gibt es noch nicht.
 
 Das [Modell- und Implementierungsziel](docs/modell-und-implementierungsziel.md)
-verknüpft die QGIS-Referenzkette **SOLWEIG + URock + SpatialTC** mit den
-offenen Physikbausteinen aus PALM, TEB und microclimc. Die
+legt PALM (USM/BSM, RTM, LSM, PCM, BIO) als vorrangige physikalische Grundlage
+fest. Die QGIS-Kette **SOLWEIG + URock + SpatialTC** bleibt Referenz;
+begründete Bausteine aus TEB, PALM-SLUrb und microclimc bleiben Kandidaten. Die
 [Bausteinzuordnung](docs/literatur/zuordnung-bausteine.md) nennt für sämtliche
 Kennungen Verfahren, Quellen, Codefundstellen und Prüfungen.
 
@@ -52,8 +56,10 @@ Die Prüfung vergleicht die Kennungen mit der DOCX und kontrolliert lokale
 Verweise und Literaturziele. Legacy wird bei konkreten Übernahmen gezielt
 als Referenz herangezogen; es gibt keine erneute Legacy-Abnahme als Vorbedingung.
 
-Die [Umsetzungsfolge](docs/umsetzungsfolge.md) enthält sechs fachlich abhängige,
-parallel bearbeitbare Stufen: Minimalstandort/Antrieb, Geometrie/Strahlung mit
-frühen Benchmarks, Oberflächenbausteine, dynamische Kopplung, Ist/Plan und
-geeignete empirische Validierung. Ein technischer Durchlauf entsteht früh;
-URock und die Installation vollständiger Fremdmodelle sind keine Voraussetzung.
+Die [Umsetzungsfolge](docs/umsetzungsfolge.md) beginnt mit der
+PALM-Bestandsaufnahme und Entkopplungsprüfung (P0). Datenvertrag und
+Minimalstandort (P1) sowie Benchmarks (P2) laufen parallel; danach folgen der
+PALM-basierte Physikpfad (P3), Ist/Plan mit Gruppenbetrieb (P4) und
+Validierung (P5). Die sechs fachlichen Stufen der [ROADMAP](ROADMAP.md) bleiben
+als Inhalts- und Prüfgliederung erhalten. URock ist keine Voraussetzung; eine
+PALM-Installation ist Teil von P0.

@@ -1,11 +1,11 @@
 # Bausteine → Verfahren → offene Implementierung → Prüfung
 
 Stand: 10.11.2026. Vollständige Zuordnung der 54 Einzelbausteine und der fünf
-Querschnittsbefunde aus der [Ausbauliste](../ausbauliste-physik.md).
+Querschnittsbefunde aus der [archivierten Ausbauliste](../legacy_planung/ausbauliste-physik.md); die führende Übersicht ist die [PALM-priorisierte Ausbauliste](../ausbauliste-physik.md).
 Das [Modell- und Implementierungsziel](../modell-und-implementierungsziel.md)
-und die [sechs Umsetzungsstufen](../umsetzungsfolge.md) legen die Nutzung fest.
+und die [Umsetzungsfolge](../umsetzungsfolge.md) (P0–P5, PALM-Vorrang) legen die Nutzung fest.
 Sie beschreiben Abhängigkeiten ohne globale Freigabekette. Der neue Kern ist
-noch nicht implementiert; Fremdmodelle werden nur bei konkretem Bedarf eingerichtet.
+noch nicht implementiert; PALM wird für P0 eingerichtet; andere Fremdmodelle nur bei konkretem Bedarf.
 Verbindliche KlimaCheck-Eingänge und Näherungen einschließlich Konvektion,
 Blatttemperatur, Speicher, Luft-/Windgrenze und Außenkontext:
 [physikalischer Zustandsvertrag](../../spec/physikalischer-zustandsvertrag.md).

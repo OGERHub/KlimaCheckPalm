@@ -5,7 +5,7 @@ HTML/JavaScript. Szenarioverwaltung, Ergebniszuordnung und Gruppenisolation
 können parallel zum frühen Kernaufbau entstehen; sie warten nicht auf eine
 vollständige empirische Modellvalidierung.
 
-Ab [Stufe 2](../docs/umsetzungsfolge.md) ist ein technischer Ist-/Plan-Durchlauf
+Ab Stufe 2 der [ROADMAP](../ROADMAP.md) (P3/P4 der [Umsetzungsfolge](../docs/umsetzungsfolge.md)) ist ein technischer Ist-/Plan-Durchlauf
 mit definierten Temperaturen und Referenzwind vorgesehen. In Stufe 5 wird er
 mit der dynamisch gekoppelten Simulation verbunden. Vorgegebene Randzustände
 und numerische/empirische Prüfergebnisse bleiben für die Nutzung erkennbar.
