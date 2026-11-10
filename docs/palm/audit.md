@@ -7,8 +7,10 @@ Stand: 10.11.2026. **Codelektüre, kein Build, kein Lauf.** PALM wurde nicht
 GitLab, SHA-256 `a50bd93a…c22e3`; `git get-tar-commit-id` ergibt Commit
 `d0c15822d0c60a665445286b3036ac04eef7a3d6`, `VERSION` = 25.10.1. Das ist der
 Stand der [Prüfnotiz](../literatur/pruefnotiz-offene-verfahren.md)
-([palm_source25101](../literatur/literatur.md#palm_source25101)). Der Code liegt
-außerhalb des Repositorys (GPLv3). Zeilenangaben beziehen sich auf diesen Commit.
+([palm_source25101](../literatur/literatur.md#palm_source25101)). Gegengeprüft am
+Archiv `palm_model_system-d0c15822….tar.gz`: Verzeichnis `packages/palm/model/src`
+mit `diff -r` identisch (186 Dateien). Der Code liegt außerhalb des Repositorys
+(`~/dev/_palm_src/`, GPLv3). Zeilenangaben beziehen sich auf diesen Commit.
 Einzelbefunde: [dependencies.csv](dependencies.csv); Entscheidungen:
 [decisions.md](decisions.md).
 
