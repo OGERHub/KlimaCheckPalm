@@ -32,15 +32,15 @@ Järvi, L., Grimmond, C. S. B., & Christen, A. (2011). The Surface Urban Energy 
 
 Jendritzky, G., de Dear, R., & Havenith, G. (2012). UTCI—Why another thermal index? *International Journal of Biometeorology, 56*(3), 421–428. https://doi.org/10.1007/s00484-011-0513-7
 
-Jürges, W. (1924). *Der Wärmeübergang an einer ebenen Wand* (Beihefte zum Gesundheits-Ingenieur, Reihe 1, Heft 19). R. Oldenbourg. — Angaben über Palyvos (2008); Titel **ZU PRÜFEN** am Original.
+Jürges, W. (1924). *Der Wärmeübergang an einer ebenen Wand* (Beihefte zum Gesundheits-Ingenieur, Reihe 1, Heft 19). R. Oldenbourg. — Titel sekundär bestätigt (engl. Titelangabe in NACA TM 614, Elias 1931); Original nicht eingesehen.
 
-Krähenmann, S., Walter, A., Imbery, F., Brienen, S., & Matzarakis, A. (2016). High-resolution grids of hourly meteorological variables for Germany. *Theoretical and Applied Climatology*. https://doi.org/10.1007/s00704-016-2003-7 — Band/Seiten der Heftausgabe **ZU PRÜFEN**.
+Krähenmann, S., Walter, A., Brienen, S., Imbery, F., & Matzarakis, A. (2018). High-resolution grids of hourly meteorological variables for Germany. *Theoretical and Applied Climatology, 131*, 899–926. https://doi.org/10.1007/s00704-016-2003-7
 
-Lindberg, F., & Grimmond, C. S. B. (2011). The influence of vegetation and building morphology on shadow patterns and mean radiant temperatures in urban areas: Model development and evaluation. *Theoretical and Applied Climatology*. https://doi.org/10.1007/s00704-010-0382-8 — Band/Seiten **ZU PRÜFEN**.
+Lindberg, F., & Grimmond, C. S. B. (2011). The influence of vegetation and building morphology on shadow patterns and mean radiant temperatures in urban areas: Model development and evaluation. *Theoretical and Applied Climatology, 105*(3–4), 311–323. https://doi.org/10.1007/s00704-010-0382-8
 
 Lindberg, F., Holmer, B., & Thorsson, S. (2008). SOLWEIG 1.0 – Modelling spatial variations of 3D radiant fluxes and mean radiant temperature in complex urban settings. *International Journal of Biometeorology, 52*(7), 697–713. https://doi.org/10.1007/s00484-008-0162-7
 
-Lipson, M., et al. (2022). Harmonized gap-filled datasets from 20 urban flux tower sites. *Earth System Science Data, 14*(11), 5157–5178. https://doi.org/10.5194/essd-14-5157-2022 — vollständige Autorenliste **ZU ERGÄNZEN**; Daten: https://doi.org/10.5281/zenodo.7104984
+Lipson, M., Grimmond, S., Best, M., Chow, W. T. L., Christen, A., Chrysoulakis, N., Coutts, A., Crawford, B., Earl, S., Evans, J., Fortuniak, K., Heusinkveld, B. G., Hong, J.-W., Hong, J., Järvi, L., Jo, S., Kim, Y.-H., Kotthaus, S., Lee, K., … Ward, H. C. (2022). Harmonized gap-filled datasets from 20 urban flux tower sites. *Earth System Science Data, 14*(11), 5157–5178. https://doi.org/10.5194/essd-14-5157-2022 — Daten: https://doi.org/10.5281/zenodo.7104984
 
 Liu, B. Y. H., & Jordan, R. C. (1960). The interrelationship and characteristic distribution of direct, diffuse and total solar radiation. *Solar Energy, 4*(3), 1–19. — DOI **ZU PRÜFEN**.
 
@@ -72,7 +72,7 @@ International Organization for Standardization. (2008). *Energy performance of b
 
 International Organization for Standardization. (2017). *Energy performance of buildings — Energy needs for heating and cooling, internal temperatures and sensible and latent heat loads — Part 1: Calculation procedures* (ISO 52016-1:2017).
 
-Verein Deutscher Ingenieure. (2008). *Umweltmeteorologie – Methoden zur human-biometeorologischen Bewertung von Klima und Lufthygiene für die Stadt- und Regionalplanung – Teil I: Klima* (VDI 3787 Blatt 2:2008-11). Beuth. — Zurückgezogen, ersetzt durch Ausgabe 2022-06; Titel **ZU PRÜFEN**.
+Verein Deutscher Ingenieure. (2008). *Umweltmeteorologie – Methoden zur human-biometeorologischen Bewertung von Klima und Lufthygiene für die Stadt- und Regionalplanung – Teil I: Klima* (VDI 3787 Blatt 2:2008-11). Beuth. — Zurückgezogen, ersetzt durch Ausgabe 2022-06.
 
 ## Daten und Online-Quellen
 
@@ -136,7 +136,7 @@ Krayenhoff, E. S., & Voogt, J. A. (2007). A microscale three-dimensional urban e
 
 Krč, P., et al. (2021). Radiative Transfer Model 3.0 integrated into the PALM model system 6.0. *Geoscientific Model Development, 14*. https://doi.org/10.5194/gmd-14-3095-2021 — Autoren/Seiten **ZU PRÜFEN**.
 
-Kubilay, A., et al. (2018). Coupling of physical phenomena in urban microclimate: A model integrating air flow, wind-driven rain, radiation and transport in building materials. *Urban Climate, 24*, 398–. — Rest **ZU PRÜFEN**.
+Kubilay, A., Derome, D., & Carmeliet, J. (2018). Coupling of physical phenomena in urban microclimate: A model integrating air flow, wind-driven rain, radiation and transport in building materials. *Urban Climate, 24*, 398–418. https://doi.org/10.1016/j.uclim.2017.04.012
 
 Kusaka, H., Ikeda, R., Sato, T., Iizuka, S., & Boku, T. (2024). Development of a multi-scale meteorological large-eddy simulation model for urban thermal environmental studies: The “City-LES” model version 2.0. *Journal of Advances in Modeling Earth Systems, 16*(10). https://doi.org/10.1029/2024MS004367
 
@@ -176,10 +176,57 @@ Sievers, U., & Kossmann, M. (2016). The cold air drainage model KLAM_21 – Mode
 
 Suter, I., Grylls, T., Sützl, B. S., Owens, S. O., Wilson, C. E., & van Reeuwijk, M. (2022). uDALES 1.0: A large-eddy simulation model for urban environments. *Geoscientific Model Development, 15*, 5309–5335. https://doi.org/10.5194/gmd-15-5309-2022
 
-(ZU PRÜFEN: Autoren). (2018). Spatial estimation of thermal indices in urban areas – Basics of the SkyHelios model. *Atmosphere, 9*(6), 209.
+Fröhlich, D., & Matzarakis, A. (2018). Spatial estimation of thermal indices in urban areas – Basics of the SkyHelios model. *Atmosphere, 9*(6), 209. https://doi.org/10.3390/atmos9060209
 
 (ZU PRÜFEN: Autoren). (2021). The SOLENE-Microclimat model: Potentiality for comfort and energy studies. In *Urban microclimate modelling for comfort and energy studies* (S. 265–291). Springer. https://doi.org/10.1007/978-3-030-65421-4_13
 
 Wang, J., Wang, L., & You, R. (2023). Evaluating a combined WRF and CityFFD method for calculating urban wind distributions. *Building and Environment, 234*, 110205. https://doi.org/10.1016/j.buildenv.2023.110205
 
 Yaghoobian, N., & Kleissl, J. (2012). An indoor–outdoor building energy simulator to study urban modification effects on building energy use – Model description and validation. *Energy and Buildings, 54*, 407–417. https://doi.org/10.1016/j.enbuild.2012.07.019
+
+
+## Zuordnung der Bausteine (Lückentabelle: [zuordnung-bausteine.md](zuordnung-bausteine.md))
+
+Bischof, J., Knoll, S., & Hörner, M. (o. J.). *DIBS – Dynamic ISO Building Simulator* [Software]. https://github.com/IWUGERMANY/DibsComputingCore
+
+Bröde, P. (2021). *Independent data for testing the accuracy of approximations to values of the Universal Thermal Climate Index (UTCI)* [Datensatz]. Zenodo. https://doi.org/10.5281/zenodo.5503968
+
+Campbell, G. S., & Norman, J. M. (1998). *An introduction to environmental biophysics* (2. Aufl.). Springer.
+
+Crawford, T. M., & Duchon, C. E. (1999). An improved parameterization for estimating effective atmospheric emissivity for use in calculating daytime downwelling longwave radiation. *Journal of Applied Meteorology, 38*(4), 474–480. — DOI **ZU PRÜFEN**.
+
+Defraeye, T., Blocken, B., & Carmeliet, J. (2011). Convective heat transfer coefficients for exterior building surfaces: Existing correlations and CFD modelling. *Energy Conversion and Management, 52*(1), 512–522. — DOI **ZU PRÜFEN**.
+
+Deutscher Wetterdienst. (2024). *HOSTRADA – High-resolution grids of hourly variables for Germany* (Version 1.0) [Datensatz]. https://opendata.dwd.de/climate_environment/CDC/grids_germany/hourly/hostrada/
+
+Flerchinger, G. N., Xaio, W., Marks, D., Sauer, T. J., & Yu, Q. (2009). Comparison of algorithms for incoming atmospheric long-wave radiation. *Water Resources Research, 45*, W03423. https://doi.org/10.1029/2008WR007394
+
+Grylls, T., & van Reeuwijk, M. (2021). Tree model with drag, transpiration, shading and deposition: Identification of cooling regimes and large-eddy simulation. — Zeitschrift/DOI **ZU PRÜFEN**.
+
+Harman, I. N., Barlow, J. F., & Belcher, S. E. (2004). Scalar fluxes from urban street canyons. Part II: Model. *Boundary-Layer Meteorology, 113*(3), 387–410. https://doi.org/10.1007/s10546-004-6205-7
+
+Höppe, P. (1992). A new procedure to determine the mean radiant temperature outdoors. *Wetter und Leben, 44*, 147–151.
+
+Jarvis, P. G. (1976). The interpretation of the variations in leaf water potential and stomatal conductance found in canopies in the field. *Philosophical Transactions of the Royal Society of London. B, Biological Sciences, 273*(927), 593–610. https://doi.org/10.1098/rstb.1976.0035
+
+Jayathissa, P. (2020). *5R1C building simulation model (RC_BuildingSimulator)* [Software]. https://github.com/architecture-building-systems/RC_BuildingSimulator
+
+Kanda, M., Kanega, M., Kawai, T., Moriwaki, R., & Sugawara, H. (2007). Roughness lengths for momentum and heat derived from outdoor urban scale models. *Journal of Applied Meteorology and Climatology, 46*(7), 1067–1079. https://doi.org/10.1175/JAM2500.1
+
+Kotthaus, S., Smith, T. E. L., Wooster, M. J., & Grimmond, C. S. B. (2014). Derivation of an urban materials spectral library through emittance and reflectance spectroscopy. *ISPRS Journal of Photogrammetry and Remote Sensing, 94*, 194–212. https://doi.org/10.1016/j.isprsjprs.2014.05.005
+
+Kotthaus, S., Smith, T., Wooster, M., & Grimmond, S. (2013). *Spectral library of impervious urban materials* (Version 1.0) [Datensatz]. Zenodo. https://doi.org/10.5281/zenodo.4263842
+
+Macdonald, R. W., Griffiths, R. F., & Hall, D. J. (1998). An improved method for the estimation of surface roughness of obstacle arrays. *Atmospheric Environment, 32*(11), 1857–1864. https://doi.org/10.1016/S1352-2310(97)00403-2
+
+Masson, V., Grimmond, C. S. B., & Oke, T. R. (2002). Evaluation of the Town Energy Balance (TEB) scheme with direct measurements from dry districts in two cities. *Journal of Applied Meteorology, 41*(10), 1011–. — Endseite/DOI **ZU PRÜFEN**.
+
+Noilhan, J., & Planton, S. (1989). A simple parameterization of land surface processes for meteorological models. *Monthly Weather Review, 117*(3), 536–549. https://doi.org/10.1175/1520-0493(1989)117<0536:ASPOLS>2.0.CO;2
+
+Resler, J., Krč, P., Belda, M., Juruš, P., Benešová, N., Lopata, J., Vlček, O., Damašková, D., Eben, K., Derbek, P., Maronga, B., & Kanani-Sühring, F. (2017). PALM-USM v1.0: A new urban surface model integrated into the PALM large-eddy simulation model. *Geoscientific Model Development, 10*, 3635–3659. https://doi.org/10.5194/gmd-10-3635-2017
+
+Sinsel, T., Schöneberger, P., Simon, H., & Bruse, M. (2026). Comparative validation of ENVI-met versions 5.6 and 5.9 against high-resolution in-situ air temperature measurements. *Atmospheric Environment: X, 31*, 100479. https://doi.org/10.1016/j.aeaoa.2026.100479
+
+Thorsson, S., Lindberg, F., Eliasson, I., & Holmer, B. (2007). Different methods for estimating the mean radiant temperature in an outdoor urban setting. *International Journal of Climatology, 27*(14), 1983–1993. https://doi.org/10.1002/joc.1537
+
+Verein Deutscher Ingenieure. (2022). *Umweltmeteorologie – Methoden zur human-biometeorologischen Bewertung der thermischen Komponente des Klimas* (VDI 3787 Blatt 2:2022-06).
