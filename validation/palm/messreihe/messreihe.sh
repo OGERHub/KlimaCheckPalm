@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# PALM-Messreihe für KlimaCheck: alle Fälle aus faelle.tsv nacheinander rechnen.
+# Aufruf: bash ~/dev/_palm_runs/messreihe/messreihe.sh   (aus beliebigem Ordner)
+set -u
+M="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+R="$(dirname "$M")"
+GEN="$HOME/dev/klimacheck/validation/palm/schulhof_synthetisch.py"
+GEO="$HOME/dev/klimacheck/legacy/klimacheck-v0.8/app/geometry.json"
+export PATH="$HOME/dev/_palm_build/bin:$PATH"
+cd "$R"
+python3 "$M/faelle.py" > "$M/faelle.tsv" || exit 1
+mkdir -p "$M/ergebnisse"
+{ date -Is; uname -a; lscpu; free -g; nproc; } > "$M/ergebnisse/system.txt" 2>&1
+# Treiber einmal je Gitterweite erzeugen
+python3 "$GEN" "$M/static_1m" --legacy "$GEO" --dx 1.0 || exit 1
+python3 "$GEN" "$M/static_2m" --legacy "$GEO" --dx 2.0 || exit 1
+echo -e "fall\tprozesse\taktivierung\tstart\tende\twand_s\tstatus" > "$M/ergebnisse/laeufe.tsv"
+while IFS=$'\t' read -r id X akt treiber svfvon; do
+  [ -n "${NUR:-}" ] && [[ " $NUR " != *" $id "* ]] && continue
+  cp "$M/static_$treiber" "JOBS/$id/INPUT/${id}_static"
+  if [ -n "$svfvon" ]; then
+    mkdir -p "JOBS/$id/SVF"
+    src=$(ls "JOBS/$svfvon/SVF/${svfvon}_svf"* 2>/dev/null | head -1)
+    if [ -z "$src" ]; then echo "$id: keine SVF-Datei von $svfvon"; continue; fi
+    for f in JOBS/$svfvon/SVF/${svfvon}_svf*; do cp -r "$f" "JOBS/$id/SVF/${f##*/${svfvon}}"; done
+    for f in JOBS/$id/SVF/_svf*; do mv "$f" "JOBS/$id/SVF/${id}${f##*/}"; done
+  fi
+  rm -rf "JOBS/$id/MONITORING" "JOBS/$id/OUTPUT"
+  t0=$(date +%s); s0=$(date -Is)
+  echo "=== $(date +%H:%M:%S) $id mit $X Prozessen ($akt)"
+  palmrun -c "gfortran_default" -r "$id" -a "$akt" -X "$X" -B -v -z > "$M/ergebnisse/${id}.log" 2>&1
+  rc=$?; t1=$(date +%s)
+  if grep -q "palmrun finished" "$M/ergebnisse/${id}.log" && ! grep -q "palmrun crashed" "$M/ergebnisse/${id}.log"; then st=ok; else st=fehler; fi
+  echo -e "$id\t$X\t$akt\t$s0\t$(date -Is)\t$((t1-t0))\t$st" >> "$M/ergebnisse/laeufe.tsv"
+  echo "    $st nach $((t1-t0)) s"
+done < "$M/faelle.tsv"
+echo "Fertig. Auswertung: python3 $M/auswerten.py"

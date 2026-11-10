@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Fälle der Messreihe: Name, Prozesse, Vorlage, Änderungen an der Parameterdatei, Treiber.
+
+Alle Fälle nutzen die Legacy-Szene v0.8 (100 x 100 m). Bezug für die
+Genauigkeitsvergleiche ist m_x8 (1 m, Strahlung alle 60 s, 3 Reflexionen).
+"""
+FAELLE = [
+    # A Skalierung, gleicher Fall wie kc_hof100
+    dict(id="m_x4",  X=4,  vorlage="tag", aend={}, treiber="1m"),
+    dict(id="m_x8",  X=8,  vorlage="tag", aend={}, treiber="1m", aktiv="d3# svfout"),
+    dict(id="m_x16", X=16, vorlage="tag", aend={}, treiber="1m"),
+    # B Abstriche, alle mit 8 Prozessen
+    dict(id="m_svfin",  X=8, vorlage="tag", aend={}, treiber="1m", aktiv="d3# svfin", svf_von="m_x8"),
+    dict(id="m_rad300", X=8, vorlage="tag", aend={"dt_radiation         = 60.0,": "dt_radiation         = 300.0,"}, treiber="1m"),
+    dict(id="m_ref1",   X=8, vorlage="tag", aend={"nrefsteps            = 3,": "nrefsteps            = 1,"}, treiber="1m"),
+    dict(id="m_ray",    X=8, vorlage="tag", aend={"nrefsteps            = 3,": "nrefsteps            = 3,\n    raytrace_discrete_azims = 40,\n    raytrace_discrete_elevs = 20,"}, treiber="1m"),
+    dict(id="m_dx2",    X=8, vorlage="tag", aend={"nx                   = 99,": "nx                   = 49,",
+                                                  "ny                   = 99,": "ny                   = 49,",
+                                                  "nz                   = 40,": "nz                   = 20,",
+                                                  "dx                   = 1.0,": "dx                   = 2.0,",
+                                                  "dy                   = 1.0,": "dy                   = 2.0,",
+                                                  "dz                   = 1.0,": "dz                   = 2.0,"}, treiber="2m"),
+    # C Atmosphärenfenster: 6 h Oberflächenmodus bis 12 UTC, dann 15 min Atmosphäre
+    dict(id="m_rans_l", X=8, vorlage="fenster", aend={}, treiber="1m"),
+    dict(id="m_rans_e", X=8, vorlage="fenster", aend={"turbulence_closure   = 'tke-l',": "turbulence_closure   = 'tke-e',"}, treiber="1m"),
+    dict(id="m_les",    X=8, vorlage="fenster", aend={"turbulence_closure   = 'tke-l',": "turbulence_closure   = '1.5-order',",
+                                                  "end_time           = 900.0,": "end_time           = 900.0,\n    create_disturbances = .T.,"}, treiber="1m"),
+]
+
+if __name__ == "__main__":
+    import sys
+    from pathlib import Path
+    basis = Path(__file__).resolve().parent
+    jobs = basis.parent / "JOBS"
+    for f in FAELLE:
+        s = (basis / f"vorlage_{f['vorlage']}_p3d").read_text()
+        for alt, neu in f["aend"].items():
+            if alt not in s:
+                sys.exit(f"{f['id']}: Zeile nicht gefunden: {alt}")
+            s = s.replace(alt, neu)
+        ziel = jobs / f["id"] / "INPUT"
+        ziel.mkdir(parents=True, exist_ok=True)
+        (ziel / f"{f['id']}_p3d").write_text(s)
+        print(f"{f['id']}\t{f['X']}\t{f.get('aktiv', 'd3#')}\t{f['treiber']}\t{f.get('svf_von', '')}")
