@@ -26,10 +26,12 @@ while IFS=$'\t' read -r id X akt treiber svfvon; do
     for f in JOBS/$id/SVF/_svf*; do mv "$f" "JOBS/$id/SVF/${id}${f##*/}"; done
   fi
   rm -rf "JOBS/$id/MONITORING" "JOBS/$id/OUTPUT"
+  { echo "== $id vor Start"; date -Is; uptime; ps -eo pid,ni,pcpu,comm --sort=-pcpu | head -6; } >> "$M/ergebnisse/last.txt"
   t0=$(date +%s); s0=$(date -Is)
   echo "=== $(date +%H:%M:%S) $id mit $X Prozessen ($akt)"
   palmrun -c "gfortran_default" -r "$id" -a "$akt" -X "$X" -B -v -z > "$M/ergebnisse/${id}.log" 2>&1
   rc=$?; t1=$(date +%s)
+  { echo "== $id nach Ende"; uptime; } >> "$M/ergebnisse/last.txt"
   if grep -q "palmrun finished" "$M/ergebnisse/${id}.log" && ! grep -q "palmrun crashed" "$M/ergebnisse/${id}.log"; then st=ok; else st=fehler; fi
   echo -e "$id\t$X\t$akt\t$s0\t$(date -Is)\t$((t1-t0))\t$st" >> "$M/ergebnisse/laeufe.tsv"
   echo "    $st nach $((t1-t0)) s"
