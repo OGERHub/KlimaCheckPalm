@@ -20,7 +20,7 @@ ELIST=$(lscpu -p=CPU,CORE | grep -v '^#' | awk -F, '{n[$2]++; f[$2]=$1} END{for(
 echo "P-Kerne (je erster Thread): $PLIST" | tee -a "$M/ergebnisse/system.txt"
 echo "E-Kerne: $ELIST" | tee -a "$M/ergebnisse/system.txt"
 echo -e "fall\tprozesse\tkerne\taktivierung\tstart\tende\twand_s\tstatus" > "$M/ergebnisse/laeufe.tsv"
-while IFS=$'\t' read -r id X akt treiber svfvon kerne; do
+while IFS=$'\t' read -r -u 3 id X akt treiber svfvon kerne; do
   [ "$svfvon" = "-" ] && svfvon=""; [ "$kerne" = "-" ] && kerne=""
   [ -n "${NUR:-}" ] && [[ " $NUR " != *" $id "* ]] && continue
   cp "$M/static_$treiber" "JOBS/$id/INPUT/${id}_static"
@@ -41,11 +41,11 @@ while IFS=$'\t' read -r id X akt treiber svfvon kerne; do
     *) bind=() ;;
   esac
   ( sleep 60; { echo "== $id Kernbelegung nach 60 s (PSR = logische CPU)"; ps -eLo pid,psr,pcpu,comm | awk '$4=="palm"'; } >> "$M/ergebnisse/kerne.txt" ) &
-  "${bind[@]}" palmrun -c "gfortran_default" -r "$id" -a "$akt" -X "$X" -B -v -z > "$M/ergebnisse/${id}.log" 2>&1
+  "${bind[@]}" palmrun -c "gfortran_default" -r "$id" -a "$akt" -X "$X" -B -v -z < /dev/null > "$M/ergebnisse/${id}.log" 2>&1
   rc=$?; t1=$(date +%s)
   { echo "== $id nach Ende"; uptime; } >> "$M/ergebnisse/last.txt"
   if grep -q "palmrun finished" "$M/ergebnisse/${id}.log" && ! grep -q "palmrun crashed" "$M/ergebnisse/${id}.log"; then st=ok; else st=fehler; fi
   echo -e "$id\t$X\t${kerne:-alle}\t$akt\t$s0\t$(date -Is)\t$((t1-t0))\t$st" >> "$M/ergebnisse/laeufe.tsv"
   echo "    $st nach $((t1-t0)) s"
-done < "$M/faelle.tsv"
+done 3< "$M/faelle.tsv"
 echo "Fertig. Auswertung: python3 $M/auswerten.py"
