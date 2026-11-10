@@ -107,3 +107,79 @@ Rayner, D., Lindberg, F., Kukulies, J., Thorsson, S., & Wallenberg, N. (2021). *
   verwenden (Palyvos, 2008).
 - Rein konvektiv nach Watmuff et al. (1977): h = 2,8 + 3,0·V, bei 2 m/s
   also 8,8 W/(m² K), rund das 1,7-Fache des v0.8-Werts (~5,1 W/(m² K)).
+
+## Mikroklimamodelle (Verzeichnis: [mikroklimamodelle.md](mikroklimamodelle.md))
+
+Bueno, B., Norford, L., Hidalgo, J., & Pigeon, G. (2012). The urban weather generator. *Journal of Building Performance Simulation, 6*(4), 269–281. https://doi.org/10.1080/19401493.2012.718797 — Heftjahr **ZU PRÜFEN**.
+
+Dogan, T., Kastner, P., & Mermelstein, R. (2021). Surfer: A fast simulation algorithm to predict surface temperatures and mean radiant temperatures in large urban models. *Building and Environment, 196*, 107762.
+
+Eichhorn, J., & Kniffka, A. (2010). The numerical flow model MISKAM: State of development and evaluation of the basic version. *Meteorologische Zeitschrift*. https://doi.org/10.1127/0941-2948/2010/0425 — Band/Seiten **ZU PRÜFEN**.
+
+Evola, G., Margani, G., et al. (2019). *Modelling outdoor thermal comfort and energy demand in urban canyons: Validation of a novel comprehensive parametric workflow.* — Zeitschrift und DOI **ZU PRÜFEN**.
+
+Fischereit, J. (2021). The simple urban radiation model for estimating mean radiant temperature in idealised street canyons. *Urban Climate*. https://doi.org/10.1016/j.uclim.2020.100694 — Band **ZU PRÜFEN**; Modell: https://doi.org/10.35089/WDCC/SURM
+
+Fröhlich, D., & Matzarakis, A. (2020). Calculating human thermal comfort and thermal stress in the PALM model system 6.0. *Geoscientific Model Development, 13*, 3055–3065. https://doi.org/10.5194/gmd-13-3055-2020
+
+Fujiwara, K., Tsurumi, R., Kiyono, T., Fan, Z., Liang, X., Lei, B., Yap, W., Ito, K., & Biljecki, F. (2026). VoxCity: A seamless framework for open geospatial data integration, grid-based semantic 3D city model generation, and urban environment simulation. *Computers, Environment and Urban Systems, 123*, 102366. https://doi.org/10.1016/j.compenvurbsys.2025.102366
+
+Gastellu-Etchegorry, J.-P., Yin, T., Lauret, N., et al. (2015). Discrete anisotropic radiative transfer (DART 5) for modeling airborne and satellite spectroradiometer and LIDAR acquisitions of natural and urban landscapes. *Remote Sensing, 7*, 1667–1701. — Autoren/DOI **ZU PRÜFEN**.
+
+Grylls, T., Suter, I., Sützl, B. S., Owens, S., Meyer, D., & van Reeuwijk, M. (2021). uDALES: Large-eddy-simulation software for urban flow, dispersion, and microclimate modelling. *Journal of Open Source Software, 6*(63), 3055. https://doi.org/10.21105/joss.03055
+
+Kastner, P., & Dogan, T. (2022). Eddy3D: A toolkit for decoupled outdoor thermal comfort simulations in urban areas. *Building and Environment, 212*. — Artikelnummer/DOI **ZU PRÜFEN**.
+
+Kearney, M. R., & Porter, W. P. (2017). NicheMapR – an R package for biophysical modelling: The microclimate model. *Ecography, 40*(5), 664–674. https://doi.org/10.1111/ecog.02360
+
+Krayenhoff, E. S., & Voogt, J. A. (2007). A microscale three-dimensional urban energy balance model for studying surface temperatures. *Boundary-Layer Meteorology, 123*, 433–461. https://doi.org/10.1007/s10546-006-9153-6
+
+Krč, P., et al. (2021). Radiative Transfer Model 3.0 integrated into the PALM model system 6.0. *Geoscientific Model Development, 14*. https://doi.org/10.5194/gmd-14-3095-2021 — Autoren/Seiten **ZU PRÜFEN**.
+
+Kubilay, A., et al. (2018). Coupling of physical phenomena in urban microclimate: A model integrating air flow, wind-driven rain, radiation and transport in building materials. *Urban Climate, 24*, 398–. — Rest **ZU PRÜFEN**.
+
+Kusaka, H., Ikeda, R., Sato, T., Iizuka, S., & Boku, T. (2024). Development of a multi-scale meteorological large-eddy simulation model for urban thermal environmental studies: The “City-LES” model version 2.0. *Journal of Advances in Modeling Earth Systems, 16*(10). https://doi.org/10.1029/2024MS004367
+
+Lindberg, F., Grimmond, C. S. B., Gabey, A., Huang, B., Kent, C. W., Sun, T., Theeuwes, N. E., Järvi, L., Ward, H. C., Capel-Timms, I., & Chang, Y. (2018). Urban Multi-scale Environmental Predictor (UMEP): An integrated tool for city-based climate services. *Environmental Modelling & Software, 99*, 70–87. https://doi.org/10.1016/j.envsoft.2017.09.020
+
+Maclean, I. M. D. (o. J.). *Microclimf: Fast modelling of microclimate across real landscapes in R* [Preprint]. EcoEvoRxiv. https://doi.org/10.32942/X2BD17
+
+Maclean, I. M. D., & Klinges, D. H. (2021). Microclimc: A mechanistic model of above, below and within-canopy microclimate. *Ecological Modelling, 451*, 109567. https://doi.org/10.1016/j.ecolmodel.2021.109567
+
+Maclean, I. M. D., Mosedale, J. R., & Bennie, J. J. (2019). Microclima: An R package for modelling meso- and microclimate. *Methods in Ecology and Evolution, 10*, 280–290. — DOI **ZU PRÜFEN**.
+
+Maronga, B., et al. (2020). Overview of the PALM model system 6.0. *Geoscientific Model Development, 13*(3), 1335–1372. https://doi.org/10.5194/gmd-13-1335-2020
+
+Matzarakis, A., Rutz, F., & Mayer, H. (2007). Modelling radiation fluxes in simple and complex environments – Application of the RayMan model. *International Journal of Biometeorology, 51*, 323–334. — DOI **ZU PRÜFEN**.
+
+Matzarakis, A., Rutz, F., & Mayer, H. (2010). Modelling radiation fluxes in simple and complex environments: Basics of the RayMan model. *International Journal of Biometeorology, 54*, 131–139. https://doi.org/10.1007/s00484-009-0261-0
+
+Meyer, D., Schoetter, R., Masson, V., & Grimmond, S. (2020). Enhanced software and platform for the Town Energy Balance (TEB) model. *Journal of Open Source Software, 5*(50), 2008. https://doi.org/10.21105/joss.02008
+
+Nice, K. (2017). *Development, validation, and demonstration of the VTUF-3D v1.0 urban micro-climate model to support assessments of urban vegetation influences on human thermal comfort* [Dissertation, Monash University]. — Jahr **ZU PRÜFEN**.
+
+Owens, S. O., Majumdar, D., Wilson, C. E., Bartholomew, P., & van Reeuwijk, M. (2024). A conservative immersed boundary method for the multi-physics urban large-eddy simulation model uDALES v2.0. *Geoscientific Model Development, 17*, 6277–6300. https://doi.org/10.5194/gmd-17-6277-2024
+
+Robinson, D., Haldi, F., Kämpf, J., Leroux, P., Perez, D., Rasheed, A., & Wilke, U. (2009). From the neighbourhood to the city: Resource flow modelling for urban sustainability. In *CISBAT 2009 Proceedings* (S. 445–450). EPFL.
+
+Salim, M. H., Schlünzen, K. H., Grawe, D., Boettcher, M., Gierisch, A. M. U., & Fock, B. H. (2018). The microscale obstacle-resolving meteorological model MITRAS v2.0: Model theory. *Geoscientific Model Development, 11*, 3427–3445. https://doi.org/10.5194/gmd-11-3427-2018
+
+Samsel, K. S., Boettcher, M., Grawe, D., Schlünzen, K. H., & Sieck, K. (2026). A method for assessing model extensions: Application to modelling winter precipitation with a microscale obstacle-resolving meteorological model (MITRAS v3.3). *Geoscientific Model Development, 19*, 4885–. https://doi.org/10.5194/gmd-19-4885-2026
+
+Sievers, U. (2005). *Das Kaltluftabflussmodell KLAM_21: Theoretische Grundlagen, Anwendung und Handhabung des PC-Modells* (Berichte des Deutschen Wetterdienstes 227). Deutscher Wetterdienst.
+
+Sievers, U. (2012). *Das kleinskalige Strömungsmodell MUKLIMO_3. Teil 1: Theoretische Grundlagen, PC-Basisversion und Validierung* (Berichte des Deutschen Wetterdienstes 240). Deutscher Wetterdienst.
+
+Sievers, U. (2016). *Das kleinskalige Strömungsmodell MUKLIMO_3. Teil 2: Thermodynamische Erweiterungen* (Berichte des Deutschen Wetterdienstes 248). Deutscher Wetterdienst.
+
+Sievers, U., & Kossmann, M. (2016). The cold air drainage model KLAM_21 – Model formulation and comparison with observations. *Weather and Climate, 36*, 2–24.
+
+Suter, I., Grylls, T., Sützl, B. S., Owens, S. O., Wilson, C. E., & van Reeuwijk, M. (2022). uDALES 1.0: A large-eddy simulation model for urban environments. *Geoscientific Model Development, 15*, 5309–5335. https://doi.org/10.5194/gmd-15-5309-2022
+
+(ZU PRÜFEN: Autoren). (2018). Spatial estimation of thermal indices in urban areas – Basics of the SkyHelios model. *Atmosphere, 9*(6), 209.
+
+(ZU PRÜFEN: Autoren). (2021). The SOLENE-Microclimat model: Potentiality for comfort and energy studies. In *Urban microclimate modelling for comfort and energy studies* (S. 265–291). Springer. https://doi.org/10.1007/978-3-030-65421-4_13
+
+Wang, J., Wang, L., & You, R. (2023). Evaluating a combined WRF and CityFFD method for calculating urban wind distributions. *Building and Environment, 234*, 110205. https://doi.org/10.1016/j.buildenv.2023.110205
+
+Yaghoobian, N., & Kleissl, J. (2012). An indoor–outdoor building energy simulator to study urban modification effects on building energy use – Model description and validation. *Energy and Buildings, 54*, 407–417. https://doi.org/10.1016/j.enbuild.2012.07.019
