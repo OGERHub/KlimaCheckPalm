@@ -1,17 +1,42 @@
 # core – Strang A: physikalischer Kern
 
-Im Aufbau. Geplante Module und die Punkte der Ausbauliste, die sie umsetzen:
+Im Aufbau. Maßgebend sind [Modellziel](../docs/modell-und-implementierungsziel.md),
+[Umsetzungsfolge](../docs/umsetzungsfolge.md) und
+[Verfahrens-/Codezuordnung](../docs/literatur/zuordnung-bausteine.md).
+Die Stufen bezeichnen fachliche Abhängigkeiten und keine globale Freigabekette.
+Die Module sind geplant, nicht bereits implementiert.
+Verbindliche Eingangsgrößen, Zustände, Gleichungen und Näherungen:
+[physikalischer Zustandsvertrag](../spec/physikalischer-zustandsvertrag.md).
 
-| Modul | Aufgabe | Ausbauliste | Phase |
-| --- | --- | --- | --- |
-| `forcing` | Sonnenstand, Wetterdatei, Clear-Sky, Zerlegung, Gegenstrahlung, Wind, Feuchte | Q3, A1–A7 | 1 |
-| `grid` | Raster aus dem Standortpaket, Zellgröße, Nordrichtung, Randzone | G1, G4 | 1 |
-| `geometry` | Prismenszene, Fassaden aus Höhensprüngen, exakte Zelltraversierung | G2, G3, G5 | 2 |
-| `vegetation` | Vegetationssäulen, LAD-Profile, Clumping, Kronenansatz | V1–V3, V5, V6 | 2 |
-| `radiation` | Direktstrahlung, Sichtfaktoren, kurz- und langwellige Radiosity, Fernfeld | K1–K6, L1–L5 | 2 |
-| `surface` | 1D-Säule für Boden und Bauteile, Wärmeübergang, Verdunstung, Materialkatalog | S1–S5, B1–B4 | 3 |
-| `air` | Einschichtige Luftschicht, Hintergrundluft | LU1, LU2 | 5 |
-| `comfort` | Tmrt, PET, UTCI | M1–M5 | 2, 4 |
-| `audit` | Energiebilanz je Schritt | N3 | 3 |
+| Modul | Klare Zuständigkeit | Kennungen / Stufe |
+| --- | --- | --- |
+| `io`, `grid` | Standortvertrag, Raster/CRS/Höhen, Materialien und Herkunft einlesen/prüfen | G1/Q4; 1 |
+| `forcing` | Meteorologie, Zeitintervalle und Sonnenstand; Windmesshöhe als Eingabemetadatum | Q3, A1–A6; 1 |
+| `receivers` | Auswertepositionen, Bezugshöhe, Orientierung und Personenprojektion | M1/M2; 2 |
+| `geometry` | Exponierte Prismenflächen, DDA, Randzone und wiederverwendbare Sichtbeziehungen | G2/G4/G5; 2, Gelände G3 bei Bedarf |
+| `vegetation` | Kronen und LAD für Bestand/Maßnahmen; optische Parameter und Cache-Abhängigkeiten | Q2, V1–V3; 2 |
+| `radiation` | Gemeinsames SW/LW-Strahlungsfeld; getrennte Flüsse für Boden, Fassaden und Personen; Temperatur-Rückkopplung | Q1, K1–K6, L1–L5; 2/4 |
+| `materials` | Versionierter Katalog, Schichten und niedrige Vegetation als Bodeneigenschaft | S5/V6; 3, minimale Eingaben ab 1 |
+| `conduction` | Gemeinsame implizite 1D-Leitung für Boden und Bauteile | S1/B1; 3 |
+| `convection` | TEB-/PALM-Austauschvarianten; eigenständig vom Wasserhaushalt prüfbar | S2/B2; 3 |
+| `water` | Speicherung, Zufluss, Abfluss und wasserbegrenzte Verdunstung; Flussvertrag mit dem Kern | S3/S4; 3 |
+| `initialization` | Temperaturprofile, Wasserzustände und Vorlauf; keine Aufgabe des Wettereinlesers | A7; 4 |
+| `model` | Gemeinsamer Zeitschritt, iterative Kopplung, Zustandsübernahme und numerische Konvergenz | N1/N3 und Flüsse aus Strahlung/Oberfläche; 4 |
+| `comfort` | Tmrt, PET und UTCI aus expliziten Eingaben; Referenzwind reicht für die erste Anwendung | M1/M3–M5; technisch ab 2, vollständig 5 |
+| `scenarios` | Ist/Plan, Änderungen, Ergebnis-/Cache-Zuordnung; parallel zum Physikaufbau | technisch ab 2, Anwendung 5 |
+| `audit` | Komponentenresiduen, Energie-/Wasserabschluss und automatische Prüf-/Benchmarkmetadaten | N1–N3; ab 2, gekoppelt 4 |
+| `wind` | Optionale URock-/Windraster-Anbindung samt Höhe und Zeit | A5/LU3/M4; Erweiterung 6 |
+| `air` | Optionale lokale Luftbilanz mit definierten Volumen-/Randbezügen | LU1/LU2; Erweiterung 6 |
 
-Der Kern hat keine Web-Abhängigkeiten und läuft als Bibliothek und Kommandozeile.
+Geometrie und Strahlung werden unmittelbar auf 100 × 100 m und 300 × 200 m
+bei 1 m Auflösung gemessen. Cache-Wiederverwendung wird gegen vollständige
+Neuberechnung geprüft. Der erste technische Ist-/Plan-Lauf nutzt definierte
+Temperaturen/Wind; Stufe 4 ergänzt die dynamische Kopplung.
+
+Der Kern importiert nichts aus `site/` und hat keine Web-Abhängigkeiten.
+Die QGIS-Kette SOLWEIG + URock + SpatialTC dient bei Bedarf als Referenz;
+ihre komplette Installation ist keine Voraussetzung aller Module.
+N4 liegt bei Szenarioverwaltung und Web-Sitzungen und kann parallel entstehen.
+Legacy ist eingefrorene Referenz bei konkretem Bedarf, kein vorgeschaltetes
+Entwicklungspaket. Ein Fehler sperrt betroffene Rechnungen, keine unabhängigen
+Entwicklungszweige.

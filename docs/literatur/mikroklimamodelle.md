@@ -1,86 +1,91 @@
-# Verzeichnis aktiver Mikroklimamodelle und Ableger
+# Mikroklimamodelle: Rolle und Implementierungsbezug
 
-Stand: 10.11.2026, Fassung 1. Jede Zeile ist an der genannten Fundstelle
-geprüft (Hersteller-/Projektseite, Repository, PyPI, Zenodo, Fachartikel).
-**n. v.** = nicht verifiziert. „Aktiv“ heißt: Release, Commit oder Version
-seit 2024 nachgewiesen; sonst steht das letzte belegte Datum dabei.
-Literaturschlüssel verweisen auf `literatur.bib`.
+Stand: 10.11.2026. Dieses Verzeichnis ordnet Modelle nach ihrer Funktion für
+KlimaCheck. Es ist kein Ranking und behauptet keine vollständig geprüfte
+Release-/Lizenzübersicht aller Produkte. Direkt gelesene Quellstände sind in
+[codefundstellen.md](codefundstellen.md) dokumentiert. Literatur und Code
+sind getrennte Belege; eine Modellbeschreibung allein ist kein Nachweis für
+jede einzelne Verfahrensvariante.
 
-## A Prognostische 3D-Modelle (Strömung + Energiebilanz)
+Das Ziel ist in [Modell- und Implementierungsziel](../modell-und-implementierungsziel.md)
+festgehalten; die [Zuordnung](zuordnung-bausteine.md) enthält sämtliche Kennungen.
 
-| Modell | Physik (Kurz) | Lizenz / Zugang | Aktivität (Beleg) | Bezug | Referenz |
-|---|---|---|---|---|---|
-| ENVI-met | 3D RANS, Oberflächen-, Boden-, Vegetationsbilanz | kommerziell (ENVI-met GmbH, Essen) | v5.8 (Mai 2025), v5.9 (Dez. 2025, Kern bis 50 % schneller); Vergleich 5.6/5.9 gegen Messungen (Uni Mainz) | envi-met.com, help.envi-met.com | bruse1998 |
-| PALM / PALM-4U | LES oder RANS, Oberflächen- und Gebäudemodell, 3D-Strahlung (RTM), Biometeorologie | GPL-3.0 | Release 25.10 (Vortrag TU Dresden, 23.04.2026); GitLab mit CI | gitlab.palm-model.org, docs.palm-model.org | maronga2020, kurc2021, froehlich2020palm |
-| MUKLIMO_3 | 3D, Stromfunktion/Vorticity; Thermodynamikversion für Tagesgänge | DWD-Wirkmodell; PC-Basisversion | Berichte DWD 240 (Teil 1) und 248 (Teil 2, 2016); Einsatz ZAMG/GeoSphere | dwdbib.dwd.de | sievers2012, sievers2016 |
-| MITRAS (M-SYS) | 3D nichthydrostatisch, hindernisauflösend, Strahlung, Vegetation, Niederschlag | Universität Hamburg; Zugang n. v. | v3.3, GMD 19, 4885 (Juni 2026) | mi.uni-hamburg.de | salim2018, samsel2026 |
-| MISKAM | 3D nichthydrostatisch, Strömung und Ausbreitung | kommerziell (giese-eichhorn / Lohmeyer) | v6.1 im Handbuch (2011); aktuellere Version n. v. | – | eichhorn2010 |
-| FITNAH-3D | 3D, Impuls, Masse, innere Energie, Feuchte; Waldparametrisierung | kommerziell (GEO-NET) | Version 2022v003 für Klimaanalyse Berlin 2022 | berlin.de/umweltatlas | – (Herstellerdoku n. v.) |
-| KLAM_21 | 2D-Kaltluftabfluss (Einschicht) | DWD | Einsatz Klimastudie Wiesbaden 2022 | dwdbib.dwd.de | sievers2005, sievers2016klam |
-| uDALES | LES, Oberflächenenergiebilanz je Fassade, Mehrfachreflexion, Bäume | GPL | v2.0 (GMD 2024) | github.com/uDALES/u-dales | suter2022, owens2024, grylls2021 |
-| City-LES | meteorologisches LES, Radiosity kurz/lang, Bäume, UTCI/WBGT/MRT, GPU | Universität Tsukuba; Zugang n. v. | Version 2.0 (JAMES, Okt. 2024) | – | kusaka2024 |
-| CityFFD | Fast Fluid Dynamics (semi-Lagrange), LES, GPU (CUDA), Kopplung WRF/CityBEM | Concordia; Zugang n. v. | Multi-GPU-Version (CSME 2025) | – | wang2023cityffd |
-| urbanMicroclimateFoam | OpenFOAM-RANS + Wärme-/Feuchtetransport in Baustoffen + Sichtfaktor-Radiosity + Vegetation | GPL-3.0 | Solver 2024 (COUPLED 2025); getestet OpenFOAM v6–v8, v12 | github.com/OpenFOAM-BuildingPhysics/urbanMicroclimateFoam | kubilay2018 |
-| SOLENE-microclimat | thermoradiatives Modell SOLENE + Code_Saturne-CFD + Gebäude-/Bodenmodelle | CRENAU Nantes; Nutzung über Soleneos | ICUC12-Beitrag 2025 | – | musy2021 |
+## Die konkrete QGIS-Referenz: SOLWEIG + URock + SpatialTC
 
-## B Strahlung, Tmrt, Komfortindizes (diagnostisch, ohne Strömungslöser)
+| Werkzeug | Rolle im Ablauf | Geprüfte Grundlage | Bedeutung für KlimaCheck |
+| --- | --- | --- | --- |
+| SOLWEIG in UMEP-Processing | Strahlung, Oberflächenparametrisierung und Tmrt. | [lindberg2008](literatur.md#lindberg2008), [lindberg2011](literatur.md#lindberg2011), [lindberg2016ground](literatur.md#lindberg2016ground), [wallenberg2020sw](literatur.md#wallenberg2020sw), [wallenberg2023lw](literatur.md#wallenberg2023lw); direkt gelesener Code [U-S](codefundstellen.md#u-s). | Referenz für Geometrie, Verschattung, Richtungsstrahlung und Tmrt. SOLWEIG selbst benötigt keinen RANS-Löser. Sein Bodenansatz und KlimaChecks geplante 1D-Leitung sind verschiedene Verfahren. |
+| URock in UMEP-Processing | Diagnostisches dreidimensionales Windfeld aus Referenzwind, Gebäuden und Vegetation. | [bernard2023urock](literatur.md#bernard2023urock); Code [U-W](codefundstellen.md#u-w). | Röckle-Zonen und Massenbilanz statt eigener LES/RANS. Referenz und optionaler Importweg für A5/LU3/M4. |
+| SpatialTC in UMEP-Processing | Verbindet SOLWEIG-Tmrt, URock-Windraster und Wetterdatei zu Komfortkarten. | [umep_spatialtc_manual](literatur.md#umep_spatialtc_manual); direkt gelesener Code [U-C](codefundstellen.md#u-c). | Im geprüften Code PET, UTCI und COMFA. Höhe und UTCI-Windumrechnung ausdrücklich übernehmen bzw. bewusst anders festlegen; nicht aus der älteren Handbuchangabe „nur PET“ ableiten. |
+| UMEP als Plattform | QGIS-Vorverarbeitung, Modellaufrufe und Auswertung. | [lindberg2018](literatur.md#lindberg2018), [umep_processing_source](literatur.md#umep_processing_source). | Vorhandene Werkzeuge und Dateifluss nutzen; einheitliche Raster, Zeit und Metadaten sichern. |
 
-| Modell | Physik (Kurz) | Lizenz / Zugang | Aktivität (Beleg) | Bezug | Referenz |
-|---|---|---|---|---|---|
-| SOLWEIG in UMEP | 2.5D-Raster (DSM/CDSM), SVF, Schatten, 6-Richtungs-Tmrt; Version 2022a | offen (QGIS-Plugin) | „UMEP for processing“ 3.0, 13.05.2026 | github.com/UMEP-dev/UMEP | lindberg2008, lindberg2011, lindberg2018 |
-| UMEP-dev/solweig | SOLWEIG-Neuimplementierung in Rust + Python, GPU, Kacheln, EPW-Eingang, UTCI/PET | AGPL-3.0 (aktuelle Beta; ältere Betas GPL-3.0) | PyPI 0.1.0b45 | github.com/UMEP-dev/solweig | lindberg2008 |
-| SOLWEIG-GPU | SOLWEIG auf PyTorch/CUDA, Kacheln, ERA5/WRF-Antrieb | GPL-3.0 | PyPI 1.2.x; Doku implementiert 2022a | github.com/nvnsudharsan/solweig-gpu | – (Software) |
-| UTherm | erweitert SOLWEIG/SOLWEIG-GPU um Oberflächen-, Dach-, Kronenbilanz und diagnostischen Wind | GPL-3.0+ | GitHub (CI Python 3.10–3.12) | github.com/urbx-lab/UTherm | – |
-| RayMan (Pro) | Punktmodell: Strahlungsflüsse, Tmrt, PET/mPET, UTCI | frei (DWD Freiburg) | Review 2025 (134 Studien) | urbanclimate.uni-freiburg.de | matzarakis2007, matzarakis2010 |
-| SkyHelios | räumliche SVF, Sonnenscheindauer, Wind, PET/UTCI | DWD / Uni Freiburg; Zugang n. v. | Grundlagenartikel 2018 | – | froehlich2018 |
-| SURM | Tmrt in idealisierten symmetrischen Schluchten, modular | offen (WDCC) | 2020/21 | doi:10.35089/WDCC/SURM | fischereit2021 |
-| OTC3D | Tmrt aus Oberflächen-Sichtbarkeit, SVF, Schatten | GitHub (Lizenz n. v.) | n. v. | github.com/tiffanyts/OTC3D | – |
-| LASER/F | Stadtklimamodell (Latent, Sensible, Radiation/Fluxes) | n. v. | Validierung Straßburg, Remote Sensing 18, 1271 (2026) | – | – (n. v.) |
-| DART | 3D-Strahlungstransfer (Raytracing + diskrete Ordinaten), sichtbar bis TIR, Strahlungsbilanz | Lizenz Univ. Paul Sabatier, frei für Forschung/Lehre | aktiv (dart.omp.eu) | cesbio.cnrs.fr/dart | gastellu2015 |
+Diese Kette ist eine verfügbare Referenzarchitektur. Sie ist in KlimaCheck
+noch nicht als reproduzierbarer Standortlauf eingerichtet. Ihre vollständige
+Installation ist keine Voraussetzung der Kernentwicklung. Für den frühen
+Ist-/Plan-Durchlauf und PET/UTCI reicht definierter Referenzwind; URock bleibt
+eine optionale Erweiterung. Fremdmodelle werden für den jeweils benötigten
+Baustein-/Vergleichsfall eingerichtet, nicht gesammelt als Vorbedingung.
 
-## C Oberflächen-/Stadtenergiebilanz als Baustein
+## Direkt geprüfte zusätzliche Physikvorlagen
 
-| Modell | Physik (Kurz) | Lizenz / Zugang | Aktivität (Beleg) | Bezug | Referenz |
-|---|---|---|---|---|---|
-| TEB (Town Energy Balance) | Einschicht-Schluchtmodell, Gebäudeenergie | CeCILL 2.1 | letzter Push 01.11.2022 | github.com/TEB-model/teb | masson2000, meyer2020 |
-| SUEWS / SuPy | Energie- und Wasserbilanz, anthropogene Wärme | offen | v2025.11.20 (Zenodo); supy 2026.4.3rc1 | github.com/UMEP-dev/SUEWS | jarvi2011, ward2016 |
-| TUF-3D | 3D-Raster, Oberflächentemperaturen bis Subfassaden-Skala | n. v. | Grundlage für VTUF-3D | – | krayenhoff2007 |
-| VTUF-3D | TUF-3D + MAESPA-Bäume, Tmrt, UTCI | n. v. | Einsatz Berlin (ICUC12, 2025) | mothlight.github.io | nice2017 |
-| TUF-IOBES | TUF-3D gekoppelt mit Innenraum-Energiesimulation | n. v. | 2012 | – | yaghoobian2012 |
-| Urban Weather Generator (uwg) | morpht ländliche EPW-Dateien zu Stadtklima | GPL-3.0 | uwg 5.8.13 (PyPI); letzter Push 15.10.2024 | github.com/ladybug-tools/uwg | bueno2012 |
+| Modell / Modul | Übertragbare Bausteine | Primärbeschreibung und offener Code | Abgrenzung |
+| --- | --- | --- | --- |
+| PALM-USM | Oberflächenenergiebilanz, Gebäudeleitung, windabhängiger Wärmeübergang. | [resler2017](literatur.md#resler2017), [palm_source25101](literatur.md#palm_source25101); [P-U](codefundstellen.md#p-u). | Gebäude werden explizit aufgelöst. Kein konstanter Wärmeübergang je Flächenart als allgemeine Modellbeschreibung. |
+| PALM-LSM | Boden-/Wasser-/Belagbausteine und thermische Materialparameter. | [maronga2020](literatur.md#maronga2020); [P-L](codefundstellen.md#p-l). | Offene Parameter sind verfügbar; Wahl für einen konkreten Schulhof bleibt dokumentierte Modellierung. |
+| PALM-RTM | Kurz-/Langwelle, Mehrfachwechselwirkungen, Sicht- und Randbeziehungen. | [kurc2021](literatur.md#kurc2021); [P-R](codefundstellen.md#p-r). | Eine eigene vereinfachte Radiosity muss ihre Randbedingungen explizit definieren. |
+| PALM-SLUrb | Einschichtige Schluchtbilanz, Austauschvarianten, Gebäude-/Belagtabellen. | [karttunen2025slurb](literatur.md#karttunen2025slurb); [P-S](codefundstellen.md#p-s). | Eigenständiges Modul für nicht aufgelöste Schluchten; nicht mit PALM-USM gleichsetzen. |
+| PALM-Pflanzenmodul | LAD-Eingaben, Kronenwiderstand und Transpiration. | [maronga2020](literatur.md#maronga2020), [palm_source25101](literatur.md#palm_source25101); [P-V](codefundstellen.md#p-v). | Parametervarianten und benötigtes Wind-/Feuchtefeld je Übernahme angeben. |
+| TEB | Aerodynamischer Austausch, Schluchtbilanz und Gebäude-/Oberflächenkonzepte. | [masson2000](literatur.md#masson2000), [masson2002](literatur.md#masson2002), [meyer2020](literatur.md#meyer2020), [teb_source](literatur.md#teb_source); [T-A](codefundstellen.md#t-a). | MASC95/BRUT82/KAND07 sind konkret implementiert. Ein Zweig ersetzt keine vollständige Beschreibung aller Flächenarten. |
+| microclimc | Bodeninitialisierung, Thomas-Solver und Bestands-/Blattbilanz. | [maclean2021](literatur.md#maclean2021), [microclimc_source](literatur.md#microclimc_source); [C-B](codefundstellen.md#c-b). | Numerische Bausteine sind trotz des ökologischen Anwendungsgebiets relevant; ein Newton-Verfahren wird nicht pauschal als Codebefund behauptet. |
+| SOLWEIG-Neuimplementierung UMEP-dev/solweig | Weitere Strahlungsimplementierung sowie öffentlich abgelegte Messvergleiche. | [umep_solweig_validation](literatur.md#umep_solweig_validation); [S-V](codefundstellen.md#s-v). | Eigener Code-/Versionsstand neben UMEP-Processing. Rechenparität und Messvalidierung unterscheiden. |
 
-## D Plattformen und Planungswerkzeuge
+## Weitere Modelle mit relevanten Fachbeschreibungen
 
-| Werkzeug | Kern | Lizenz / Zugang | Aktivität (Beleg) | Referenz |
-|---|---|---|---|---|
-| Ladybug Tools (Honeybee UTCI Comfort Map) | EnergyPlus-Oberflächentemperaturen + Radiance für Kurzwelle | offen (Rhino/Grasshopper) | Forum-Doku 2024 | evola2019 (Validierung) |
-| Eddy3D | OpenFOAM-RANS, entkoppelte Jahres-Komfortanalyse; Plugin UMCF für urbanMicroclimateFoam | Rhino/Grasshopper-Plugin | Lehrprojekte 2025/26 (Georgia Tech) | kastner2022, dogan2021 |
-| CitySim (Solver) / CitySim Pro | Gebäudeenergie und Strahlungsaustausch im Quartier | Solver offen (EPFL), Pro-GUI kostenlos (kaemco) | Pro-Version 27.04.2025 | robinson2009 |
-| Autodesk Forma Microclimate | Sonne, Tageslicht, Wind + Wetterdaten → UTCI | kommerziell | „Tech Preview“ in Revit 2027 | – |
-| SimScale | Cloud-CFD (LBM), Fußgänger-Windkomfort, UTCI | kommerziell | Produktseite 2026 | – |
+Die folgenden Literaturbezüge bleiben im Verzeichnis. Ihre gesamte aktuelle
+Implementierung wurde in dieser Bearbeitung nicht geprüft; konkrete
+Übernahmen brauchen eine benannte Datei/Version. Daraus folgt keine
+Nichtverfügbarkeit ihrer Verfahren.
 
-## E Ökologische Mikroklimamodelle (Gelände, Bestand, Boden)
+| Modell | Relevanz | Literatur / bisheriger Zugangshinweis |
+| --- | --- | --- |
+| uDALES | Oberflächenbilanz, Strahlung, Bäume in LES. | [suter2022](literatur.md#suter2022), [owens2024](literatur.md#owens2024), [grylls2021tree](literatur.md#grylls2021tree). |
+| urbanMicroclimateFoam | Gekoppelte Strömung, Strahlung und Wärme-/Feuchtetransport. | [kubilay2018](literatur.md#kubilay2018); OpenFOAM-basierte Vorlage. |
+| ENVI-met | Vergleich eines gekoppelten Mikroklimamodells, Vegetations-/Oberflächenprozesse. | [bruse1998](literatur.md#bruse1998), [sinsel2026](literatur.md#sinsel2026), [envimet_59_notes](literatur.md#envimet_59_notes). Release Notes belegen keine konkrete Austauschgleichung. |
+| City-LES | Mehrskalige Stadtatmosphäre und Strahlung in LES. | [kusaka2024](literatur.md#kusaka2024). |
+| CityFFD | Strömung und gekoppelter Stadtklimavergleich. | [wang2023cityffd](literatur.md#wang2023cityffd). |
+| MITRAS | Hindernisauflösende Atmosphärenphysik. | [salim2018](literatur.md#salim2018), [samsel2026](literatur.md#samsel2026). |
+| MUKLIMO_3 | Diagnostik/Modellierung städtischer Strömungs- und Thermodynamikprozesse. | [sievers2012](literatur.md#sievers2012), [sievers2016](literatur.md#sievers2016). |
+| MISKAM | Strömung und Ausbreitung; keine vollständige KlimaCheck-Energiekette. | [eichhorn2010](literatur.md#eichhorn2010). |
+| SOLENE-microclimat | Thermoradiative Kopplung, Materialien und Innen-/Außenbilanz. | [musy2021](literatur.md#musy2021). |
+| SUEWS / SuPy | Energie- und Wasserbilanz, urbane Flüsse. | [jarvi2011](literatur.md#jarvi2011), [ward2016](literatur.md#ward2016). |
+| TUF-3D | Dreidimensionale Oberflächenenergiebilanz und Wärmeübergang. | [krayenhoff2007](literatur.md#krayenhoff2007). |
+| VTUF-3D | TUF-3D mit Vegetations-/Komfortbezug. | [nice2017](literatur.md#nice2017), Dissertation von 2016; Schlüssel historisch. |
+| TUF-IOBES | Innen-/Außen-Kopplung. | [yaghoobian2012](literatur.md#yaghoobian2012). |
+| Urban Weather Generator (UWG) | Stadtklimatisch modifizierter Wetterantrieb. | [bueno2012](literatur.md#bueno2012), Heftjahr 2013; keine eigene lokale Messung. |
+| RayMan | Punkt-Strahlung und Komfort. | [matzarakis2007](literatur.md#matzarakis2007), [matzarakis2010](literatur.md#matzarakis2010). |
+| SkyHelios | Räumliche Strahlungs-/Komfortberechnung und Windbezug. | [froehlich2018](literatur.md#froehlich2018). |
+| SURM | Idealisiertes Straßenschlucht-Strahlungsmodell. | [fischereit2021](literatur.md#fischereit2021); nützlich für vereinfachte Vergleichsfälle. |
+| DART | Detaillierter Strahlungstransfer. | [gastellu2015](literatur.md#gastellu2015); keine notwendige Vollimplementierung für KlimaCheck. |
+| CitySim | Quartiers-/Gebäudeenergiebilanz. | [robinson2009](literatur.md#robinson2009). |
+| Eddy3D / Surfer | Entkoppelte Komfortkette und Oberflächentemperaturen. | [kastner2022](literatur.md#kastner2022), [dogan2021](literatur.md#dogan2021). |
+| Ladybug Tools / Honeybee | Arbeitsabläufe für Innen-/Außenkomfort. | [evola2019](literatur.md#evola2019), Konferenzbeitrag. |
+| NicheMapR | Biophysikalischer Boden-/Bestandsansatz. | [kearney2017](literatur.md#kearney2017). |
+| microclima | Gelände- und räumlicher Mikroklimabezug. | [maclean2019](literatur.md#maclean2019). |
+| microclimf | Gerasterter Bestands-/Mikroklimaansatz. | [maclean_microclimf](literatur.md#maclean_microclimf); Preprint und neuere Zeitschriftenfassung unterscheiden. |
+| KLAM_21 | Kaltluftabfluss; andere Frage als die Tages-Strahlungs-/Komfortkette. | [sievers2005](literatur.md#sievers2005), [sievers2016klam](literatur.md#sievers2016klam). |
 
-| Modell | Kern | Lizenz | Aktivität | Bezug | Referenz |
-|---|---|---|---|---|---|
-| NicheMapR (microclimate) | Punktmodell, Strahlung, Bodenwärme/-wasser, Schnee | GPL-3.0 | aktiv (Push 2025) | github.com/mrke/NicheMapR | kearney2017 |
-| microclima | gerasterte Geländeeffekte, Kaltluft | GPL-2 | Doku 2024 | github.com/ilyamaclean/microclima | maclean2019 |
-| microclimc | Bestand oben/innen/unten, Thomas- und Newton-Verfahren | GPL-2 | 2023 | github.com/ilyamaclean/microclimc | maclean2021 |
-| microclimf | gerastert, C++ mit R-Front-End, Lagrange-Bestandsmodell | GPL-2 | Preprint (EcoEvoRxiv) | github.com/ilyamaclean/microclimf | maclean_microclimf |
+## Zusätzliche Software- und Datenhinweise
 
-## F Ableger für Eingangsdaten (Strang B)
-
-| Werkzeug | Zweck | Beleg |
-|---|---|---|
-| Geodata to ENVI-met (QGIS) | Geodaten → ENVI-met, NetCDF-Ausgabe | Version 4.0, 02.07.2025 (plugins.qgis.org) |
-| VoxCity | offene Geodaten → Voxel-Stadtmodell, Solar/SVF, Export ENVI-met/Rhino | fujiwara2026 |
-| PALM-4U GUI (Fraunhofer) | Static Driver für PALM-4U | gitlab.cc-asp.fraunhofer.de/palm_gui/palm4u_gui |
-| PALM Static-Driver-Werkzeug | Eingangsdaten passend zur aktuellen PALM-Version | GMD 19, 5515 (2026) |
-| GRAL/GRAMM | Strömung um Gebäude + Lagrange-Ausbreitung (Luftqualität, keine Energiebilanz) | GPL-3.0, github.com/GralDispersionModel |
-
-## Noch nicht geprüft (nächste Runde)
-
-ASMUS (Groß), CityComfort+, Townscope, Ansys-Anwendungen, ClimateStudio,
-Meso-/Stadtschemata als Antrieb (WRF-BEP/BEM, ICON/TERRA_URB, COSMO-DCEP),
-weitere SOLWEIG-Portierungen, GitLab-/Zenodo-Suche nach kleinen
-Forschungscodes, Lizenzen von Ladybug Tools und SUEWS.
+- VoxCity: [fujiwara2026](literatur.md#fujiwara2026), Geodaten-/Voxelaufbau;
+  für Strang B relevant, kein Ersatz der vollständigen Physikauswahl.
+- PALM Static Driver, PALM-4U GUI und Geodata to ENVI-met: Kandidaten für
+  Datenaufbereitung und Austauschformate. Genaue Exportversionen je Adapter
+  prüfen; keine unversionierte Kompatibilitätszusage.
+- SOLWEIG-GPU und UTherm: weitere Implementierungs-/Erweiterungshinweise aus
+  dem bisherigen Verzeichnis; noch kein für KlimaCheck ausgewählter Quellstand.
+- OTC3D, LASER/F, FITNAH-3D, Autodesk Forma, SimScale sowie GRAL/GRAMM:
+  Kataloghinweise. Daraus werden hier keine belegten Austauschgleichungen,
+  aktuellen Lizenzzusagen oder Umsetzungsempfehlungen abgeleitet.
+- ASMUS, CityComfort+, Townscope, ClimateStudio sowie mesoskalige Antriebe
+  (WRF-BEP/BEM, ICON/TERRA_URB, COSMO-DCEP) bleiben zusätzliche Recherchewege,
+  falls eine konkrete Modellfrage sie erfordert.

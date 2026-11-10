@@ -3,19 +3,47 @@
 % Feld "note" sagt, wo; "ZU PRUEFEN" markiert Felder ohne Primaerbeleg.
 % Stand: 2026-11-10
 
+@misc{palm_source25101,
+  author       = {{PALM Model System}},
+  title        = {PALM Model System},
+  howpublished = {Offizielles oeffentliches GitLab-Repository, Version 25.10.1},
+  url          = {https://gitlab.palm-model.org/releases/palm_model_system/-/tree/d0c15822d0c60a665445286b3036ac04eef7a3d6},
+  urldate      = {2026-11-10},
+  note         = {Commit d0c15822d0c60a665445286b3036ac04eef7a3d6. urban_surface_mod.f90 und slurb_mod.f90 direkt gelesen; siehe pruefnotiz-offene-verfahren.md. Keine eigene Ausfuehrung}
+}
+
+@misc{teb_source,
+  author       = {{TEB-model}},
+  title        = {teb},
+  howpublished = {GitHub-Repository},
+  url          = {https://github.com/TEB-model/teb/tree/b685f5f322d2ec55e4d9f8d72716d32f0b5200e9},
+  urldate      = {2026-11-10},
+  note         = {Commit b685f5f322d2ec55e4d9f8d72716d32f0b5200e9. urban_exch_coef.F90 und surface_aero_cond.F90 direkt gelesen; siehe pruefnotiz-offene-verfahren.md. Keine eigene Ausfuehrung}
+}
+
+@misc{umep_solweig_validation,
+  author       = {{UMEP-dev}},
+  title        = {solweig},
+  howpublished = {GitHub-Repository mit Software und aufbereiteten Messdaten},
+  url          = {https://github.com/UMEP-dev/solweig/tree/c31c5758236078b6b5f7bc9a931e2fce264bfc88/tests/validation},
+  urldate      = {2026-11-10},
+  note         = {Gepruefter Commit c31c5758236078b6b5f7bc9a931e2fce264bfc88. Mess-CSVs fuer Kronenhuset, Gustav Adolfs torg und GVC sowie Pruefcode direkt gelesen. Herkunft/Aufbereitung, gesonderte Datenlizenz und meteorologischer Zeitbezug ZU PRUEFEN. Siehe pruefnotiz-goeteborg.md}
+}
+
 % ---------------------------------------------------------------
 % Waermeuebergang an Oberflaechen (S2)
 % ---------------------------------------------------------------
 
 @article{palyvos2008,
-  author  = {Palyvos, J. A.},
-  title   = {A survey of wind convection coefficient correlations for building envelope energy systems' modeling},
-  journal = {Applied Thermal Engineering},
-  year    = {2008},
-  volume  = {28},
-  pages   = {801--808},
-  doi     = {10.1016/j.applthermaleng.2007.12.005},
-  note    = {Uebersicht; Quelle fuer Juerges-, McAdams- und Watmuff-Korrelationen}
+  author        = {Palyvos, J. A.},
+  title         = {A survey of wind convection coefficient correlations for building envelope energy systems' modeling},
+  journal       = {Applied Thermal Engineering},
+  year          = {2008},
+  volume        = {28},
+  pages         = {801--808},
+  doi           = {10.1016/j.applthermaleng.2007.12.005},
+  note          = {Uebersicht; Quelle fuer Juerges-, McAdams- und Watmuff-Korrelationen},
+  number        = {8--9}
 }
 
 @book{juerges1924,
@@ -80,14 +108,15 @@
 }
 
 @article{liu1960,
-  author  = {Liu, B. Y. H. and Jordan, R. C.},
-  title   = {The interrelationship and characteristic distribution of direct, diffuse and total solar radiation},
-  journal = {Solar Energy},
-  year    = {1960},
-  volume  = {4},
-  number  = {3},
-  pages   = {1--19},
-  note    = {Heft 3 bestaetigt; DOI ZU PRUEFEN}
+  author        = {Liu, B. Y. H. and Jordan, R. C.},
+  title         = {The interrelationship and characteristic distribution of direct, diffuse and total solar radiation},
+  journal       = {Solar Energy},
+  year          = {1960},
+  volume        = {4},
+  number        = {3},
+  pages         = {1--19},
+  note          = {Bibliografische Angaben am 10.11.2026 anhand des Verlagsdatensatzes bei Crossref geprueft; keine erneute Volltextpruefung.},
+  doi           = {10.1016/0038-092x(60)90062-1}
 }
 
 @article{erbs1982,
@@ -373,6 +402,15 @@
   note         = {Zitierform nach USGS; Oberflaechentemperatur ST = DN * 0.00341802 + 149.0 K}
 }
 
+@misc{usgs_landsat_bands,
+  author       = {{U.S. Geological Survey}},
+  title        = {What are the band designations for the Landsat satellites?},
+  howpublished = {Landsat Missions, technische FAQ},
+  url          = {https://www.usgs.gov/faqs/what-are-band-designations-landsat-satellites},
+  urldate      = {2026-11-10},
+  note         = {Tabelle Landsat 8-9: TIRS-Baender 10/11 mit 100 m erfasst und fuer Level-1 auf 30 m resampelt. Seiteninhalt am 10.11.2026 geprueft; kein Veroeffentlichungsjahr auf der Seite angegeben.}
+}
+
 @misc{dwd_try_basis,
   author       = {{DWD Climate Data Center (CDC)}},
   title        = {{TRY}-Basisdatensatz: st{\"u}ndliche Rasterdaten 1 km f{\"u}r Deutschland (Projekt TRY-Weiterentwicklung), Version V001},
@@ -410,10 +448,12 @@
 }
 
 @misc{dwd_soil_hourly,
-  author       = {{DWD Climate Data Center (CDC)}},
-  title        = {Hourly station observations of soil temperature for {Germany}},
-  howpublished = {\url{https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/soil_temperature/}},
-  note         = {Titel und Version ZU PRUEFEN an der Datensatzbeschreibung im Verzeichnis}
+  author        = {{DWD Climate Data Center (CDC)}},
+  title         = {Hourly station observations of of soil temperature for Germany, Version v24.03},
+  howpublished  = {\url{https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/soil_temperature/}},
+  note          = {Titel einschliesslich doppeltem of nach offizieller Zitierempfehlung; Version v24.03 und Publikationsdatum 29.03.2024 am Original geprueft.},
+  year          = {2024},
+  url           = {https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/soil_temperature/DESCRIPTION_obsgermany_climate_hourly_soil_temperature_en.pdf}
 }
 
 @misc{knmi_cesar_radiation,
@@ -426,26 +466,30 @@
 }
 
 @misc{knmi_cesar_flux,
-  author       = {{Koninklijk Nederlands Meteorologisch Instituut (KNMI)}},
-  title        = {Surface fluxes -- validated fluxes of heat, humidity, radiation, momentum and {CO2} at 10 minute interval at {Cabauw} (cesar\_surface\_flux\_lb1\_t10, v1.0)},
-  howpublished = {KNMI Data Platform},
-  url          = {https://dataplatform.knmi.nl/catalog/datasets/index.html?x-dataset=cesar_surface_flux_lb1_t10&x-dataset-version=v1.0},
-  note         = {Lizenz CC BY 4.0; Erscheinungsjahr ZU PRUEFEN}
+  author        = {{Koninklijk Nederlands Meteorologisch Instituut (KNMI)}},
+  title         = {Surface fluxes -- validated fluxes of heat, humidity, radiation, momentum and {CO2} at 10 minute interval at {Cabauw} (cesar\_surface\_flux\_lb1\_t10, v1.0)},
+  howpublished  = {KNMI Data Platform},
+  url           = {https://dataplatform.knmi.nl/catalog/datasets/index.html?x-dataset=cesar_surface_flux_lb1_t10&x-dataset-version=v1.0},
+  note          = {Dynamischer Datensatz, Version v1.0; Erscheinungsjahr nicht angegeben, deshalb o. J.; Datenzugang und gewaehlten Zeitraum beim Einrichten protokollieren.}
 }
 
 @misc{knmi_cesar_tower,
-  author       = {{Koninklijk Nederlands Meteorologisch Instituut (KNMI)}},
-  title        = {Meteo profiles -- validated tower profiles of wind, dew point, temperature and visibility at 10 minute interval at {Cabauw} (cesar\_tower\_meteo\_lb1\_t10, v1.2)},
-  howpublished = {KNMI Data Platform},
-  url          = {https://dataplatform.knmi.nl/catalog/datasets/index.html?x-dataset=cesar_tower_meteo_lb1_t10&x-dataset-version=v1.2},
-  note         = {Erscheinungsjahr ZU PRUEFEN}
+  author        = {{Koninklijk Nederlands Meteorologisch Instituut (KNMI)}},
+  title         = {Meteo profiles -- validated tower profiles of wind, dew point, temperature and visibility at 10 minute interval at {Cabauw} (cesar\_tower\_meteo\_lb1\_t10, v1.2)},
+  howpublished  = {KNMI Data Platform},
+  url           = {https://dataplatform.knmi.nl/catalog/datasets/index.html?x-dataset=cesar_tower_meteo_lb1_t10&x-dataset-version=v1.2},
+  note          = {Dynamischer Datensatz, Version v1.2; Erscheinungsjahr nicht angegeben, deshalb o. J.; Datenzugang und gewaehlten Zeitraum beim Einrichten protokollieren.}
 }
 
-@misc{knmi_tr384,
-  author       = {{KNMI}},
-  title        = {Technical Report TR-384 (Beschreibung des Cabauw-Messprogramms)},
-  howpublished = {\url{https://cdn.knmi.nl/knmi/pdf/bibliotheek/knmipubTR/TR384.pdf}},
-  note         = {Von KNMI als Lesehilfe zu den CESAR-Daten verlinkt; Autor, Titel und Jahr ZU PRUEFEN}
+@techreport{knmi_tr384,
+  author        = {Bosveld, F. C.},
+  title         = {The Cabauw In-situ Observational Program 2000 -- Present: Instruments, Calibrations and Set-up},
+  howpublished  = {\url{https://cdn.knmi.nl/knmi/pdf/bibliotheek/knmipubTR/TR384.pdf}},
+  note          = {Titel, Autor, Jahr und Berichtsnummer am Deckblatt des Original-PDF geprueft.},
+  year          = {2020},
+  number        = {TR-384},
+  institution   = {Koninklijk Nederlands Meteorologisch Instituut},
+  url           = {https://cdn.knmi.nl/knmi/pdf/bibliotheek/knmipubTR/TR384.pdf}
 }
 
 @misc{rayner2021gbg,
@@ -461,25 +505,27 @@
 % ---------------------------------------------------------------
 
 @article{maronga2020,
-  author  = {Maronga, B. and others},
-  title   = {Overview of the {PALM} model system 6.0},
-  journal = {Geoscientific Model Development},
-  year    = {2020},
-  volume  = {13},
-  number  = {3},
-  pages   = {1335--1372},
-  doi     = {10.5194/gmd-13-1335-2020},
-  note    = {Ueber 60 Autoren; vollstaendige Liste beim Verlag}
+  author        = {Maronga, Björn and Banzhaf, Sabine and Burmeister, Cornelia and Esch, Thomas and Forkel, Renate and Fröhlich, Dominik and Fuka, Vladimir and Gehrke, Katrin Frieda and Geletič, Jan and Giersch, Sebastian and Gronemeier, Tobias and Groß, Günter and Heldens, Wieke and Hellsten, Antti and Hoffmann, Fabian and Inagaki, Atsushi and Kadasch, Eckhard and Kanani-Sühring, Farah and Ketelsen, Klaus and Khan, Basit Ali and Knigge, Christoph and Knoop, Helge and Krč, Pavel and Kurppa, Mona and Maamari, Halim and Matzarakis, Andreas and Mauder, Matthias and Pallasch, Matthias and Pavlik, Dirk and Pfafferott, Jens and Resler, Jaroslav and Rissmann, Sascha and Russo, Emmanuele and Salim, Mohamed and Schrempf, Michael and Schwenkel, Johannes and Seckmeyer, Gunther and Schubert, Sebastian and Sühring, Matthias and von Tils, Robert and Vollmer, Lukas and Ward, Simon and Witha, Björn and Wurps, Hauke and Zeidler, Julian and Raasch, Siegfried},
+  title         = {Overview of the {PALM} model system 6.0},
+  journal       = {Geoscientific Model Development},
+  year          = {2020},
+  volume        = {13},
+  number        = {3},
+  pages         = {1335--1372},
+  doi           = {10.5194/gmd-13-1335-2020},
+  note          = {Vollstaendige Autorenliste und bibliografische Angaben am Verlagsdatensatz bei Crossref geprueft.}
 }
 
 @article{kurc2021,
-  author  = {Kr{\v c}, P. and others},
-  title   = {Radiative Transfer Model 3.0 integrated into the {PALM} model system 6.0},
-  journal = {Geoscientific Model Development},
-  year    = {2021},
-  volume  = {14},
-  doi     = {10.5194/gmd-14-3095-2021},
-  note    = {Autorenliste und Seiten ZU PRUEFEN}
+  author        = {Krč, Pavel and Resler, Jaroslav and Sühring, Matthias and Schubert, Sebastian and Salim, Mohamed H. and Fuka, Vladimír},
+  title         = {Radiative Transfer Model 3.0 integrated into the {PALM} model system 6.0},
+  journal       = {Geoscientific Model Development},
+  year          = {2021},
+  volume        = {14},
+  doi           = {10.5194/gmd-14-3095-2021},
+  note          = {Bibliografische Angaben am 10.11.2026 anhand des Verlagsdatensatzes bei Crossref geprueft; keine erneute Volltextpruefung.},
+  number        = {5},
+  pages         = {3095--3120}
 }
 
 @article{froehlich2020palm,
@@ -544,22 +590,27 @@
 }
 
 @article{samsel2026,
-  author  = {Samsel, K. S. and Boettcher, M. and Grawe, D. and Schl{\"u}nzen, K. H. and Sieck, K.},
-  title   = {A method for assessing model extensions: application to modelling winter precipitation with a microscale obstacle-resolving meteorological model ({MITRAS} v3.3)},
-  journal = {Geoscientific Model Development},
-  year    = {2026},
-  volume  = {19},
-  doi     = {10.5194/gmd-19-4885-2026},
-  note    = {Erste Seite 4885; Endseite ZU PRUEFEN}
+  author        = {Samsel, K. S. and Boettcher, M. and Grawe, D. and Schl{\"u}nzen, K. H. and Sieck, K.},
+  title         = {A method for assessing model extensions: application to modelling winter precipitation with a microscale obstacle-resolving meteorological model ({MITRAS} v3.3)},
+  journal       = {Geoscientific Model Development},
+  year          = {2026},
+  volume        = {19},
+  doi           = {10.5194/gmd-19-4885-2026},
+  note          = {Bibliografische Angaben am 10.11.2026 anhand des Verlagsdatensatzes bei Crossref geprueft; keine erneute Volltextpruefung.},
+  number        = {11},
+  pages         = {4885--4906}
 }
 
 @article{eichhorn2010,
-  author  = {Eichhorn, J. and Kniffka, A.},
-  title   = {The numerical flow model {MISKAM}: State of development and evaluation of the basic version},
-  journal = {Meteorologische Zeitschrift},
-  year    = {2010},
-  doi     = {10.1127/0941-2948/2010/0425},
-  note    = {Band/Seiten ZU PRUEFEN}
+  author        = {Eichhorn, J. and Kniffka, A.},
+  title         = {The numerical flow model {MISKAM}: State of development and evaluation of the basic version},
+  journal       = {Meteorologische Zeitschrift},
+  year          = {2010},
+  doi           = {10.1127/0941-2948/2010/0425},
+  note          = {Bibliografische Angaben am 10.11.2026 anhand des Verlagsdatensatzes bei Crossref geprueft; keine erneute Volltextpruefung.},
+  volume        = {19},
+  number        = {1},
+  pages         = {81--90}
 }
 
 @article{suter2022,
@@ -624,14 +675,15 @@
 }
 
 @incollection{musy2021,
-  author    = {{ZU PRUEFEN}},
-  title     = {The {SOLENE}-Microclimat Model: Potentiality for Comfort and Energy Studies},
-  booktitle = {Urban Microclimate Modelling for Comfort and Energy Studies},
-  publisher = {Springer},
-  year      = {2021},
-  pages     = {265--291},
-  doi       = {10.1007/978-3-030-65421-4_13},
-  note      = {Autoren und Herausgeber ZU PRUEFEN}
+  author        = {Musy, Marjorie and Azam, Marie-Hélène and Guernouti, Sihem and Morille, Benjamin and Rodler, Auline},
+  title         = {The {SOLENE}-Microclimat Model: Potentiality for Comfort and Energy Studies},
+  booktitle     = {Urban Microclimate Modelling for Comfort and Energy Studies},
+  publisher     = {Springer},
+  year          = {2021},
+  pages         = {265--291},
+  doi           = {10.1007/978-3-030-65421-4_13},
+  note          = {Autoren, Herausgeber, Titel, Seiten und DOI am Springer-Verlagsoriginal geprueft; keine erneute Volltextpruefung.},
+  editor        = {Palme, M. and Salvati, A.}
 }
 
 @article{lindberg2018,
@@ -645,13 +697,15 @@
 }
 
 @article{matzarakis2007,
-  author  = {Matzarakis, A. and Rutz, F. and Mayer, H.},
-  title   = {Modelling radiation fluxes in simple and complex environments -- Application of the {RayMan} model},
-  journal = {International Journal of Biometeorology},
-  year    = {2007},
-  volume  = {51},
-  pages   = {323--334},
-  note    = {DOI ZU PRUEFEN}
+  author        = {Matzarakis, A. and Rutz, F. and Mayer, H.},
+  title         = {Modelling radiation fluxes in simple and complex environments -- Application of the {RayMan} model},
+  journal       = {International Journal of Biometeorology},
+  year          = {2007},
+  volume        = {51},
+  pages         = {323--334},
+  note          = {Bibliografischer Datensatz PubMed PMID 17093907; DOI-Zuordnung geprueft, keine erneute Volltextpruefung.},
+  doi           = {10.1007/s00484-006-0061-8},
+  number        = {4}
 }
 
 @article{matzarakis2010,
@@ -676,22 +730,26 @@
 }
 
 @article{fischereit2021,
-  author  = {Fischereit, J.},
-  title   = {The simple urban radiation model for estimating mean radiant temperature in idealised street canyons},
-  journal = {Urban Climate},
-  year    = {2021},
-  doi     = {10.1016/j.uclim.2020.100694},
-  note    = {Online 10.11.2020; Band ZU PRUEFEN; Modell: doi:10.35089/WDCC/SURM}
+  author        = {Fischereit, J.},
+  title         = {The simple urban radiation model for estimating mean radiant temperature in idealised street canyons},
+  journal       = {Urban Climate},
+  year          = {2021},
+  doi           = {10.1016/j.uclim.2020.100694},
+  note          = {Bibliografische Angaben am 10.11.2026 anhand des Verlagsdatensatzes bei Crossref geprueft; keine erneute Volltextpruefung.},
+  volume        = {35},
+  pages         = {100694}
 }
 
 @article{gastellu2015,
-  author  = {Gastellu-Etchegorry, J.-P. and Yin, T. and Lauret, N. and others},
-  title   = {Discrete anisotropic radiative transfer ({DART} 5) for modeling airborne and satellite spectroradiometer and {LIDAR} acquisitions of natural and urban landscapes},
-  journal = {Remote Sensing},
-  year    = {2015},
-  volume  = {7},
-  pages   = {1667--1701},
-  note    = {Autorenliste und DOI ZU PRUEFEN}
+  author        = {Gastellu-Etchegorry, Jean-Philippe and Yin, Tiangang and Lauret, Nicolas and Cajgfinger, Thomas and Gregoire, Tristan and Grau, Eloi and Feret, Jean-Baptiste and Lopes, Maïlys and Guilleux, Jordan and Dedieu, Gérard and Malenovský, Zbyněk and Cook, Bruce and Morton, Douglas and Rubio, Jeremy and Durrieu, Sylvie and Cazanave, Gregory and Martin, Emmanuel and Ristorcelli, Thomas},
+  title         = {Discrete anisotropic radiative transfer ({DART} 5) for modeling airborne and satellite spectroradiometer and {LIDAR} acquisitions of natural and urban landscapes},
+  journal       = {Remote Sensing},
+  year          = {2015},
+  volume        = {7},
+  pages         = {1667--1701},
+  note          = {Vollstaendige Autorenliste und bibliografische Angaben am Verlagsdatensatz bei Crossref geprueft.},
+  doi           = {10.3390/rs70201667},
+  number        = {2}
 }
 
 @article{meyer2020,
@@ -716,11 +774,12 @@
 }
 
 @phdthesis{nice2017,
-  author = {Nice, K.},
-  title  = {Development, validation, and demonstration of the {VTUF-3D} v1.0 urban micro-climate model to support assessments of urban vegetation influences on human thermal comfort},
-  school = {Monash University},
-  year   = {2017},
-  note   = {Jahr nach Dateiname der Autorenseite; ZU PRUEFEN}
+  author        = {Nice, K.},
+  title         = {Development, validation, and demonstration of the {VTUF-3D} v1.0 urban micro-climate model to support assessments of urban vegetation influences on human thermal comfort},
+  school        = {Monash University},
+  year          = {2016},
+  note          = {Jahr 2016 auf der Publikationsseite des Autors geprueft; Schluessel historisch.},
+  url           = {https://mothlight.github.io/pubs.html}
 }
 
 @article{yaghoobian2012,
@@ -734,40 +793,46 @@
 }
 
 @article{bueno2012,
-  author  = {Bueno, B. and Norford, L. and Hidalgo, J. and Pigeon, G.},
-  title   = {The urban weather generator},
-  journal = {Journal of Building Performance Simulation},
-  year    = {2012},
-  volume  = {6},
-  number  = {4},
-  pages   = {269--281},
-  doi     = {10.1080/19401493.2012.718797},
-  note    = {Jahr wie in der uwg-Doku (2012a); Heftjahr ZU PRUEFEN}
+  author        = {Bueno, B. and Norford, L. and Hidalgo, J. and Pigeon, G.},
+  title         = {The urban weather generator},
+  journal       = {Journal of Building Performance Simulation},
+  year          = {2013},
+  volume        = {6},
+  number        = {4},
+  pages         = {269--281},
+  doi           = {10.1080/19401493.2012.718797},
+  note          = {Heftjahr 2013 am Verlagsoriginal geprueft; online 31.08.2012. Schluessel historisch.}
 }
 
-@article{evola2019,
-  author  = {Evola, G. and Margani, G. and others},
-  title   = {Modelling outdoor thermal comfort and energy demand in urban canyons: validation of a novel comprehensive parametric workflow},
-  year    = {2019},
-  note    = {Zeitschrift, Autoren, DOI ZU PRUEFEN (IRIS Univ. Catania)}
+@inproceedings{evola2019,
+  author        = {Evola, G. and Magrì, C. and Margani, G. and Naboni, E.},
+  title         = {Modelling outdoor thermal comfort and energy demand in urban canyons: validation of a novel comprehensive parametric workflow},
+  year          = {2019},
+  note          = {Konferenzbeitrag, keine Zeitschriftenarbeit; Autoren und Titel am Original-PDF des Veranstalters geprueft.},
+  booktitle     = {Proceedings of Building Simulation 2019},
+  url           = {https://publications.ibpsa.org/proceedings/bs/2019/papers/BS2019_210402.pdf}
 }
 
 @article{kastner2022,
-  author  = {Kastner, P. and Dogan, T.},
-  title   = {{Eddy3D}: A toolkit for decoupled outdoor thermal comfort simulations in urban areas},
-  journal = {Building and Environment},
-  year    = {2022},
-  volume  = {212},
-  note    = {Artikelnummer und DOI ZU PRUEFEN}
+  author        = {Kastner, P. and Dogan, T.},
+  title         = {{Eddy3D}: A toolkit for decoupled outdoor thermal comfort simulations in urban areas},
+  journal       = {Building and Environment},
+  year          = {2022},
+  volume        = {212},
+  note          = {Metadaten einschliesslich Heftjahr 2022 auf der Publikationsseite des Projekts Eddy3D geprueft.},
+  pages         = {108639},
+  doi           = {10.1016/j.buildenv.2021.108639}
 }
 
 @article{dogan2021,
-  author  = {Dogan, T. and Kastner, P. and Mermelstein, R.},
-  title   = {Surfer: A fast simulation algorithm to predict surface temperatures and mean radiant temperatures in large urban models},
-  journal = {Building and Environment},
-  year    = {2021},
-  volume  = {196},
-  pages   = {107762}
+  author        = {Dogan, T. and Kastner, P. and Mermelstein, R.},
+  title         = {Surfer: A fast simulation algorithm to predict surface temperatures and mean radiant temperatures in large urban models},
+  journal       = {Building and Environment},
+  year          = {2021},
+  volume        = {196},
+  pages         = {107762},
+  doi           = {10.1016/j.buildenv.2021.107762},
+  note          = {DOI und Bibliografie auf der Publikationsseite des Projekts Eddy3D geprueft.}
 }
 
 @inproceedings{robinson2009,
@@ -792,13 +857,15 @@
 }
 
 @article{maclean2019,
-  author  = {Maclean, I. M. D. and Mosedale, J. R. and Bennie, J. J.},
-  title   = {Microclima: An {R} package for modelling meso- and microclimate},
-  journal = {Methods in Ecology and Evolution},
-  year    = {2019},
-  volume  = {10},
-  pages   = {280--290},
-  note    = {README nennt 2018; Band 10 = 2019; DOI ZU PRUEFEN}
+  author        = {Maclean, I. M. D. and Mosedale, J. R. and Bennie, J. J.},
+  title         = {Microclima: An {R} package for modelling meso- and microclimate},
+  journal       = {Methods in Ecology and Evolution},
+  year          = {2019},
+  volume        = {10},
+  pages         = {280--290},
+  note          = {Bibliografische Angaben am 10.11.2026 anhand des Verlagsdatensatzes bei Crossref geprueft; keine erneute Volltextpruefung.},
+  doi           = {10.1111/2041-210x.13093},
+  number        = {2}
 }
 
 @article{maclean2021,
@@ -812,11 +879,12 @@
 }
 
 @misc{maclean_microclimf,
-  author       = {Maclean, I. M. D.},
-  title        = {Microclimf: fast modelling of microclimate across real landscapes in {R}},
-  howpublished = {Preprint, EcoEvoRxiv},
-  doi          = {10.32942/X2BD17},
-  note         = {Jahr ZU PRUEFEN}
+  author        = {Maclean, I. M. D.},
+  title         = {Microclimf: fast modelling of microclimate across real landscapes in {R}},
+  howpublished  = {Preprint, EcoEvoRxiv},
+  doi           = {10.32942/X2BD17},
+  note          = {Preprintstand 2025; die Preprintseite verweist inzwischen auf die publizierte Fassung doi:10.1111/2041-210x.70253. Preprint und Zeitschriftenfassung getrennt behandeln.},
+  year          = {2025}
 }
 
 @article{fujiwara2026,
@@ -863,14 +931,15 @@
 }
 
 @article{defraeye2011,
-  author  = {Defraeye, T. and Blocken, B. and Carmeliet, J.},
-  title   = {Convective heat transfer coefficients for exterior building surfaces: Existing correlations and {CFD} modelling},
-  journal = {Energy Conversion and Management},
-  year    = {2011},
-  volume  = {52},
-  number  = {1},
-  pages   = {512--522},
-  note    = {DOI ZU PRUEFEN}
+  author        = {Defraeye, T. and Blocken, B. and Carmeliet, J.},
+  title         = {Convective heat transfer coefficients for exterior building surfaces: Existing correlations and {CFD} modelling},
+  journal       = {Energy Conversion and Management},
+  year          = {2011},
+  volume        = {52},
+  number        = {1},
+  pages         = {512--522},
+  note          = {Bibliografie und Abstract am Verlagsoriginal geprueft. Keine quantifizierte Streubreite aus dem Volltext abgeleitet.},
+  doi           = {10.1016/j.enconman.2010.07.026}
 }
 
 @article{kanda2007,
@@ -895,14 +964,15 @@
 }
 
 @article{crawford1999,
-  author  = {Crawford, T. M. and Duchon, C. E.},
-  title   = {An improved parameterization for estimating effective atmospheric emissivity for use in calculating daytime downwelling longwave radiation},
-  journal = {Journal of Applied Meteorology},
-  year    = {1999},
-  volume  = {38},
-  number  = {4},
-  pages   = {474--480},
-  note    = {DOI ZU PRUEFEN}
+  author        = {Crawford, T. M. and Duchon, C. E.},
+  title         = {An improved parameterization for estimating effective atmospheric emissivity for use in calculating daytime downwelling longwave radiation},
+  journal       = {Journal of Applied Meteorology},
+  year          = {1999},
+  volume        = {38},
+  number        = {4},
+  pages         = {474--480},
+  note          = {Bibliografische Angaben am 10.11.2026 anhand des Verlagsdatensatzes bei Crossref geprueft; keine erneute Volltextpruefung.},
+  doi           = {10.1175/1520-0450(1999)038<0474:aipfee>2.0.co;2}
 }
 
 @article{thorsson2007,
@@ -967,14 +1037,15 @@
 }
 
 @article{masson2002,
-  author  = {Masson, V. and Grimmond, C. S. B. and Oke, T. R.},
-  title   = {Evaluation of the {Town Energy Balance} ({TEB}) scheme with direct measurements from dry districts in two cities},
-  journal = {Journal of Applied Meteorology},
-  year    = {2002},
-  volume  = {41},
-  number  = {10},
-  pages   = {1011--},
-  note    = {Endseite und DOI ZU PRUEFEN}
+  author        = {Masson, V. and Grimmond, C. S. B. and Oke, T. R.},
+  title         = {Evaluation of the {Town Energy Balance} ({TEB}) scheme with direct measurements from dry districts in two cities},
+  journal       = {Journal of Applied Meteorology},
+  year          = {2002},
+  volume        = {41},
+  number        = {10},
+  pages         = {1011--1026},
+  note          = {Verlagsoriginal AMS und offene PALM-/TEB-Implementierungen getrennt als Verfahrensbelege fuehren.},
+  doi           = {10.1175/1520-0450(2002)041<1011:EOTTEB>2.0.CO;2}
 }
 
 @article{noilhan1989,
@@ -1009,10 +1080,14 @@
 }
 
 @article{grylls2021tree,
-  author  = {Grylls, T. and van Reeuwijk, M.},
-  title   = {Tree model with drag, transpiration, shading and deposition: Identification of cooling regimes and large-eddy simulation},
-  year    = {2021},
-  note    = {Zeitschrift (Agricultural and Forest Meteorology?), Band, DOI ZU PRUEFEN}
+  author        = {Grylls, T. and van Reeuwijk, M.},
+  title         = {Tree model with drag, transpiration, shading and deposition: Identification of cooling regimes and large-eddy simulation},
+  year          = {2021},
+  note          = {Verlagsoriginal geprueft; Baumenergiebilanz ohne explizite Loesung einer Blatttemperatur, ueber Penman-Monteith hergeleitet.},
+  journal       = {Agricultural and Forest Meteorology},
+  volume        = {298--299},
+  pages         = {108288},
+  doi           = {10.1016/j.agrformet.2020.108288}
 }
 
 @misc{jayathissa_rc,
@@ -1024,10 +1099,10 @@
 }
 
 @misc{dibs,
-  author       = {Bischof, J. and Knoll, S. and H{\"o}rner, M.},
-  title        = {{DIBS} -- Dynamic ISO Building Simulator},
-  howpublished = {\url{https://github.com/IWUGERMANY/DibsComputingCore}},
-  note         = {RC-Modell nach vereinfachtem Stundenverfahren ISO 13790:2008; Jahr ZU PRUEFEN}
+  author        = {Bischof, J. and Knoll, S. and H{\"o}rner, M.},
+  title         = {{DIBS} -- Dynamic ISO Building Simulator},
+  howpublished  = {\url{https://github.com/IWUGERMANY/DibsComputingCore}},
+  note          = {RC-Modell nach vereinfachtem Stundenverfahren ISO 13790:2008; o. J. fuer das fortgeschriebene Software-Repository, keine unbelegte Jahresangabe.}
 }
 
 @misc{dwd_hostrada2024,
@@ -1039,18 +1114,135 @@
 }
 
 @misc{broede_utci_testdata,
-  author       = {Br{\"o}de, P.},
-  title        = {Independent data for testing the accuracy of approximations to values of the {Universal Thermal Climate Index} ({UTCI})},
-  howpublished = {Datensatz, Zenodo},
-  year         = {2021},
-  doi          = {10.5281/zenodo.5503968},
-  note         = {Urheber laut Datensatzseite ZU PRUEFEN}
+  author        = {Br{\"o}de, P.},
+  title         = {UTCI-Test-Data},
+  howpublished  = {Datensatz, Zenodo},
+  year          = {2021},
+  doi           = {10.5281/zenodo.5503968},
+  note          = {Urheber Peter Broede und Version v1 am Zenodo-Original geprueft; unabhaengige Testdaten fuer UTCI-Approximationen.}
 }
 
 @misc{envimet_59_notes,
-  author       = {{ENVI\_MET GmbH}},
-  title        = {{ENVI-met} updates -- Version 5.9 -- December 2025},
-  howpublished = {\url{https://help.envi-met.com/en/articles/494838-envi-met-updates-version-5-9-december-2025}},
-  year         = {2025},
-  note         = {Release Notes: Waermeaustausch Gebaeudewand--Luft geaendert; Energieerhaltungsfehler behoben. Herausgeberbezeichnung ZU PRUEFEN}
+  author        = {{ENVI-met}},
+  title         = {{ENVI-met} updates -- Version 5.9 -- December 2025},
+  howpublished  = {\url{https://help.envi-met.com/en/articles/494838-envi-met-updates-version-5-9-december-2025}},
+  year          = {2025},
+  note          = {Release Notes des Produkts ENVI-met; Aenderung der Wand-Luft-Austauschmethode und Energieerhaltung beschrieben. Keine Austauschgleichung allein aus den Release Notes abgeleitet.}
+}
+
+
+% Ergaenzte Primaerquellen und offene Implementierungen, 2026-11-10
+
+@article{bernard2023urock,
+  author        = {Bernard, J. and Lindberg, F. and Oswald, S.},
+  title         = {URock 2023a: an open-source GIS-based wind model for complex urban settings},
+  journal       = {Geoscientific Model Development},
+  year          = {2023},
+  volume        = {16},
+  pages         = {5703--5727},
+  doi           = {10.5194/gmd-16-5703-2023},
+  note          = {Primaerbeschreibung geprueft: diagnostische Roeckle-Zonen mit anschliessender Massenbilanz; Modell und Pruefdaten doi:10.5281/zenodo.7681245.}
+}
+
+@misc{umep_processing_source,
+  author        = {{UMEP-dev}},
+  title         = {UMEP-processing},
+  howpublished  = {QGIS-Processing-Plugin, Quellcode},
+  url           = {https://github.com/UMEP-dev/UMEP-processing/tree/a7798db1698c29fa5ba667e082e7ad564c20e8e8},
+  urldate       = {2026-11-10},
+  note          = {Commit a7798db1698c29fa5ba667e082e7ad564c20e8e8. SpatialTC, URock und ausgewaehlte SOLWEIG-Physikmodule direkt gelesen. SpatialTC implementiert PET, UTCI und COMFA; nicht nur PET.}
+}
+
+@misc{umep_spatialtc_manual,
+  author        = {{UMEP developers}},
+  title         = {Outdoor Thermal Comfort: Spatial Thermal Comfort},
+  howpublished  = {UMEP Manual},
+  url           = {https://umep-docs.readthedocs.io/en/latest/post_processor/Outdoor%20Thermal%20Comfort%20Spatial%20TC.html},
+  urldate       = {2026-11-10},
+  note          = {Dokumentiert die QGIS-Kette SOLWEIG + URock + SpatialTC. Die Angabe nur PET ist gegenueber dem geprueften Code veraltet.}
+}
+
+@article{karttunen2025slurb,
+  author        = {Karttunen, S. and Sühring, M. and O'Connor, E. and Järvi, L.},
+  title         = {PALM-SLUrb v24.04: a single-layer urban canopy model for the PALM model system -- model description and first evaluation},
+  journal       = {Geoscientific Model Development},
+  year          = {2025},
+  volume        = {18},
+  pages         = {5725--5757},
+  doi           = {10.5194/gmd-18-5725-2025},
+  note          = {Publikationsseite und zugehoeriges Modul im PALM-Quellstand 25.10.1 geprueft; SLUrb und gebaeudeaufloesendes USM unterscheiden.}
+}
+
+@article{nilson1971,
+  author        = {Nilson, T.},
+  title         = {A theoretical analysis of the frequency of gaps in plant stands},
+  journal       = {Agricultural Meteorology},
+  year          = {1971},
+  volume        = {8},
+  pages         = {25--38},
+  doi           = {10.1016/0002-1571(71)90092-6},
+  note          = {Bibliografie und Verlagsabstract geprueft; keine pauschalen Clumping-Werte fuer Stadtbaeume daraus abgeleitet.}
+}
+
+@article{wallenberg2020sw,
+  author        = {Wallenberg, N. and Lindberg, F. and Holmer, B. and Thorsson, S.},
+  title         = {The influence of anisotropic diffuse shortwave radiation on mean radiant temperature in outdoor urban environments},
+  journal       = {Urban Climate},
+  year          = {2020},
+  volume        = {31},
+  pages         = {100589},
+  doi           = {10.1016/j.uclim.2020.100589},
+  note          = {Verlagsoriginal geprueft; Methodenbezug anisotroper Himmel in SOLWEIG.}
+}
+
+@article{wallenberg2023lw,
+  author        = {Wallenberg, N. and Holmer, B. and Lindberg, F. and Rayner, D.},
+  title         = {An anisotropic parameterization scheme for longwave irradiance and its impact on radiant load in urban outdoor settings},
+  journal       = {International Journal of Biometeorology},
+  year          = {2023},
+  volume        = {67},
+  pages         = {633--647},
+  doi           = {10.1007/s00484-023-02441-3},
+  note          = {Original-PDF geprueft; richtungsabhaengige Langwelle von Himmel, Vegetation und Oberflaechen.}
+}
+
+@article{lindberg2016ground,
+  author        = {Lindberg, F. and Onomura, S. and Grimmond, C. S. B.},
+  title         = {Influence of ground surface characteristics on the mean radiant temperature in urban areas},
+  journal       = {International Journal of Biometeorology},
+  year          = {2016},
+  volume        = {60},
+  number        = {9},
+  pages         = {1439--1452},
+  doi           = {10.1007/s00484-016-1135-x},
+  note          = {Autorenfassung im institutionellen Archiv der University of Reading geprueft.}
+}
+
+@misc{energyplus_epw,
+  author        = {{EnergyPlus developers}},
+  title         = {Auxiliary Programs: EnergyPlus Weather File (EPW) Data Dictionary},
+  howpublished  = {EnergyPlus 26.2 documentation},
+  url           = {https://energyplus.readthedocs.io/en/v26.2.0/auxiliary-programs/auxiliary-programs.html},
+  urldate       = {2026-11-10},
+  note          = {Offizielle Formatdokumentation geprueft; Zeitstempel, Strahlungsenergie pro Intervall, Fehlwerte und Metadaten beim Einlesen beachten.}
+}
+
+@misc{microclimc_source,
+  author        = {Maclean, I. M. D.},
+  title         = {microclimc},
+  howpublished  = {R-Paket, Quellcode},
+  url           = {https://github.com/ilyamaclean/microclimc/tree/b28e81ea2dedbd7c4201b65267fbee65a44c4a8b},
+  urldate       = {2026-11-10},
+  note          = {Commit b28e81ea2dedbd7c4201b65267fbee65a44c4a8b. R/code.R direkt gelesen; Thomas-Solver belegt. Numerische Verfahrenswahl getrennt vom stadtklimatischen Anwendungsbereich behandeln.}
+}
+
+@book{allen1998fao56,
+  author        = {Allen, R. G. and Pereira, L. S. and Raes, D. and Smith, M.},
+  title         = {Crop evapotranspiration -- Guidelines for computing crop water requirements},
+  series        = {FAO Irrigation and Drainage Paper 56},
+  year          = {1998},
+  publisher     = {Food and Agriculture Organization of the United Nations},
+  isbn          = {92-5-104219-5},
+  url           = {https://www.fao.org/4/x0490e/x0490e00.htm},
+  note          = {Originalausgabe geprueft; Standard-Referenzgras ist eine definierte Referenzflaeche und keine Messung des jeweiligen Schulrasens.}
 }

@@ -6,21 +6,31 @@ braucht (Ausbauliste, Abschnitt „Datenbedarf an Strang B“).
 
 ## Aufbau
 
-Ein Ordner je Standort:
+Ein Ordner je Standort. In Stufe 1 wird der Vertrag zuerst an kleinen deklarierten
+Prüfpaketen und anschließend an einem realen Export angewendet. Der bestehende
+Importer darf diesen Export liefern; ein CityGML-Refactoring ist keine Vorbedingung:
 
 | Datei | Inhalt | Pflicht |
 | --- | --- | --- |
-| `paket.json` | Kopfdaten: Name, Breite, Länge, Zeitzone, CRS (EPSG-Code), Rasterursprung, Zellgröße in m, Spalten, Zeilen, Nordrichtung, Randzonenbreite in m, Erstellungsdatum, Quellen | ja |
+| `paket.json` | Kopfdaten: Name, Breite, Länge, Zeitzone, CRS (EPSG-Code), Rasterursprung, Zellgröße in m, Spalten, Zeilen, Nordrichtung, dynamische Gebietsmaske, Kontextumfang, Erstellungsdatum, Quellen | ja |
+| `dynamik_maske.tif` | Aktive dynamische Flächen des Rasters; alternativ explizite vollständige Rasterausdehnung in paket.json | bedingt |
 | `gebaeude_hoehe_m.tif` | Gebäudehöhe über Grund, 0 = kein Gebäude | ja |
 | `boden_code.tif` | Bodenmaterial als Code des Materialkatalogs | ja |
 | `herkunft.tif` | Je Zelle: 1 geprüft, 2 automatisch, 3 Fallback | ja |
 | `gebaeude.gpkg` | Grundrisse mit Dach- und Fassadenklasse (Ziegel, Beton, Lehm, Glas; gedämmt ja/nein) und Herkunft | ja |
 | `baeume.gpkg` | Punkte: Höhe, Kronenansatz, Kronenradius in m, Dichteklasse oder Art, Herkunft | ja (darf leer sein) |
 | `gelaende_m.tif` | Geländehöhe | nein |
-| `wetter.epw` oder `wetter_try.dat` | Stündlicher Antrieb | nein (sonst Clear-Sky-Tag) |
+| `wetter.epw` oder `wetter_try.dat` | Stündlicher Antrieb | nein (sonst vollständig deklariertes synthetisches Szenario) |
+| `initialisierung.json` | Anfangstemperaturen, Wasserzustände und Vorlaufregeln für die dynamische Simulation | nein (für dynamischen Lauf explizite Initialisierungsregel erforderlich) |
+| `auswertung.json` | Positionen, Auswertehöhen, Orientierung und Körperparameter | nein (Auswertekonfiguration im Lauf explizit führen) |
+| `windpaket.json` | Optionale diagnostische Windraster, etwa aus URock, mit Zeit-/Höhenbezug und Quellstand | nein |
 
-Alle Raster haben dasselbe Gitter. Die Randzone gehört zum Gitter und wird in
-`paket.json` nur über ihre Breite markiert.
+Alle Raster haben dasselbe georeferenzierte Kontextgitter. Eine Maske bzw.
+explizite Ausdehnung kennzeichnet das dynamische Gebiet. Gebäude/Bäume im
+äußeren Kontext bleiben Strahlungsgeometrie, ohne zwingend dynamische
+Materialsäulen zu erhalten. Kontextumfang und benötigte Strahlungsreichweite
+werden getrennt geführt; eine Randzonenbreite allein beschreibt diese nicht.
+Eine spätere gröbere Kontextdarstellung benötigt einen eigenen Rastervertrag.
 
 ## Regeln
 
@@ -30,8 +40,68 @@ Alle Raster haben dasselbe Gitter. Die Randzone gehört zum Gitter und wird in
   Verdunstungsklasse) liegt in `core/` und ist versioniert; `paket.json` nennt die
   Katalogversion.
 
+## Getrennte Zuständigkeiten
+
+Standortdaten, meteorologischer Antrieb, physikalische Initialisierung und
+Auswertegeometrie haben getrennte Verträge. Sie werden im Lauf zusammengeführt;
+kein einzelner Wettereinleser verwaltet all diese Aufgaben. Siehe
+[Modellziel](../docs/modell-und-implementierungsziel.md).
+Temperatur-/Wasserzustände, Windübertragung, Außenrandwerte und Cache-Regeln
+richten sich nach dem [physikalischen Zustandsvertrag](physikalischer-zustandsvertrag.md).
+
+**Standort und Materialien:** `paket.json` führt `schema_version` und den
+Bezug absoluter Höhen. Gebäudehöhen über Grund bleiben von Geländehöhen
+getrennt. Materialien enthalten Schichten, optische/thermische Werte,
+Rauigkeits-/Verdunstungsklasse und Herkunft. Niedrige Vegetation gehört zum
+Boden-/Materialmodell; sie wird nicht als zusätzliches Kronenvolumen verlangt.
+Eigenschaftsbezogene Quellen, Unsicherheiten und Überschreibungen bleiben
+möglich. Ein geprüfter Grundriss macht seine Materialannahme nicht zur Messung.
+
+**Meteorologie:** Quelldatei, Zeitzone/UTC-Versatz, Intervalllänge,
+Stundenbeginn/-ende, Strahlungsgrößen samt Einheiten, Wind- und
+Temperaturmesshöhe führen.
+Druck, Richtung und Niederschlag sind entsprechend den aktivierten Verfahren
+verfügbar. Der Adapter liest/konvertiert Wetterwerte; er erzeugt keine
+Bodentemperaturprofile, Wasserspeicher oder Beobachterpositionen. Ein
+synthetisches Prüfszenario definiert seine benötigten Größen ausdrücklich;
+die Bezeichnung „Clear-Sky“ allein genügt dafür nicht.
+
+**Initialisierung:** `initialisierung.json` oder die explizite
+Initialisierungskonfiguration des dynamischen Laufs beschreibt Temperaturprofile,
+Wasserzustände, Tiefen-/Innenrandwerte und Vorlauf. Das ist eine Aufgabe von
+`initialization` und `model` in Stufe 4. Der frühe technische Durchlauf darf
+vorgegebene Oberflächen-/Blatttemperaturen verwenden und kennzeichnet sie als
+Randbedingungen, nicht als berechnete Temperaturprognose.
+Für den dynamischen Basismodus gehören Schichttemperaturen, Film- und
+Bodenspeicher, Boden-Tiefenrand sowie Gebäude-Innentemperatur und innerer
+Übergangskoeffizient dazu. Blatttemperaturen folgen dann `T_leaf = T_air`.
+Thermisch nicht gelöste Kontextflächen benötigen eine Temperaturregel,
+beispielsweise die ausdrücklich bezeichnete Näherung `T_context = T_air`.
+
+**Auswertegeometrie:** `auswertung.json` oder die Laufkonfiguration nennt
+Position, Höhe über Grund, Orientierung und Empfängertyp. Boden, Fassaden und
+Personen nutzen dieselbe Strahlungsbasis, benötigen aber ihre jeweiligen
+Flächennormalen, Absorptions-/Emissionswerte bzw. Körperprojektionen. Diese
+Angaben werden in `receivers` verarbeitet und nicht aus der Wetterdatei abgeleitet.
+
+**Optionale Windfelder:** `windpaket.json` nennt Quelle/Version, Raster,
+Windgeschwindigkeit oder Komponenten, Bezugshöhe, Referenzwind und Zeit bzw.
+stationären Windfall. Rasterpfade und NoData gehören dazu. Ein reines
+Geschwindigkeitsraster liefert noch keine Advektionsrichtung. Für gemeinsame
+Auswertung müssen Wind- und Tmrt-Raster deckungsgleich bzw. ausdrücklich
+angeglichen sein. PET-Windhöhe und UTCI-10-m-Bezug bleiben getrennt.
+Vorgegebener Referenzwind genügt für die erste Komfort-/Ist-/Plan-Anwendung;
+URock ist optional und kein Pflichtteil des Minimalstandorts.
+
+Das Schema wird in Stufe 1 implementiert. Zustands-, Empfänger- und Winddaten
+werden für die tatsächlich aktivierten Rechnungen geprüft; optionale spätere
+Varianten sind keine pauschalen Bedingungen für den ersten Wetter-/Standortimport.
+
 ## Offen
 
-- Format des Testreferenzjahrs (TRY) des DWD und Umgang mit Zeitzone und Sommerzeit
+- Konkrete TRY-Variante und Feldbelegung des DWD; Zeitkonvention entsprechend
+  den Quelldaten implementieren, nicht implizit die Rechnerzeitzone verwenden
 - Darstellung von Dachformen: mittlere Höhe je Zelle oder Traufe und First
-- Mindestgröße der Randzone
+- Standortabhängigen Kontextbedarf anhand von Hindernissen, Sonnenständen
+  und Konvergenz prüfen; keine pauschale Mindestbreite als Ersatz dafür
+- Maschinenlesbare Schemas und Exportadapter für Standort-, Wetter- und Windpaket

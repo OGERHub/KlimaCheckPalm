@@ -1,8 +1,21 @@
-# web – Oberfläche
+# web – Ist-/Plan-Oberfläche und Gruppensitzungen
 
-Im Aufbau, Phase 4. Geplant: FastAPI-Server und eine statische HTML/JavaScript-
-Oberfläche ohne Build-Pipeline, wie in v0.8 – aber mit einem Modellzustand je Sitzung.
+Im Aufbau. Der technische Vorschlag bleibt FastAPI mit statischem
+HTML/JavaScript. Szenarioverwaltung, Ergebniszuordnung und Gruppenisolation
+können parallel zum frühen Kernaufbau entstehen; sie warten nicht auf eine
+vollständige empirische Modellvalidierung.
 
-Kernfunktionen: Standortpaket laden, Maßnahme setzen (Baum, Belag, Material),
-Tageslauf rechnen, Ist und Plan vergleichen (Tmrt, PET, UTCI, Oberfläche),
-Herkunft der Daten je Zelle anzeigen.
+Ab [Stufe 2](../docs/umsetzungsfolge.md) ist ein technischer Ist-/Plan-Durchlauf
+mit definierten Temperaturen und Referenzwind vorgesehen. In Stufe 5 wird er
+mit der dynamisch gekoppelten Simulation verbunden. Vorgegebene Randzustände
+und numerische/empirische Prüfergebnisse bleiben für die Nutzung erkennbar.
+
+Kernfunktionen: Standort laden, Baum-/Belags-/Fassadenmaßnahme setzen,
+Ist und Plan vergleichen (Oberfläche, Tmrt, PET/UTCI), Datenherkunft anzeigen
+und je Gruppe einen getrennten Zustand führen. URock ist eine optionale
+Windquelle und keine Voraussetzung für Komfortkarten.
+
+Tests betreffen Szenariokennungen, unveränderten Ausgangszustand, richtige
+Cache-/Ergebniszuordnung und unabhängige Gruppen. Physikalische Komponenten-
+und Kopplungstests liegen beim Modellkern; ihre automatischen Berichte werden
+für die jeweils betroffenen Ergebnisse übernommen.

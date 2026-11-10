@@ -1,54 +1,102 @@
 # ROADMAP – Vorgehensweise
 
-Stand 2026-11-10. Grundlage: [Ausbauliste Physik](docs/ausbauliste-physik.md)
-(Kennungen wie A1, Q1, S1 beziehen sich darauf) und
+Stand 10.11.2026, fortgeschrieben nach den Nutzerkorrekturen. Verbindliche
+Arbeitsfolge: [umsetzungsfolge.md](docs/umsetzungsfolge.md). Fachliche Bezüge:
+[Modellziel](docs/modell-und-implementierungsziel.md),
+[Ausbauliste](docs/ausbauliste-physik.md),
+[Verfahrenszuordnung](docs/literatur/zuordnung-bausteine.md) und
 [ADR 0001](docs/adr/0001-neustart-und-einfrieren-v08.md).
+Die sechs Stufen bleiben bestehen. Zustände, Randbedingungen,
+Konvektionsschließung und Aussagegrenzen sind im
+[physikalischen Zustandsvertrag](spec/physikalischer-zustandsvertrag.md) festgelegt.
 
-## Grundsätze
+## Arbeitsprinzip
 
-1. **Prüfung vor Physik.** Ein Baustein kommt erst in den Kern, wenn sein Test steht –
-   gegen eine analytische Lösung oder eine Messung, nie gegen den eigenen Code.
-2. **Abnahme je Phase.** Eine Phase gilt als abgeschlossen, wenn ihre Kriterien
-   erfüllt und die Zahlen mit Lauf und Datum in `validation/` festgehalten sind.
-3. **Getrennte Stränge.** Strang A und B arbeiten nur über das Standortpaket (`spec/`).
-4. **Rechenzeit ist eine Anforderung.** Jede Phase misst sie an der Helios-Szene.
-5. **Kern vor Oberfläche.** Der Kern läuft zuerst als Bibliothek und Kommandozeile;
-   die Web-Oberfläche kommt, wenn der Kern abgenommen ist.
+1. Tests sind für die betroffene Komponente verpflichtend. Nur tatsächliche
+   technische Abhängigkeiten begrenzen die Bearbeitung; es gibt keine globale
+   Freigabekette zwischen allen Arbeiten.
+2. Technische Fehler, numerische Ungenauigkeit und empirische Modellabweichung
+   werden getrennt beurteilt. Ein ungültiger Zeitbezug oder eine fehlerhafte
+   Energiebilanz sperrt die betroffene Rechnung. Ein verfehlter Messgütewert
+   begrenzt deren Aussagekraft und sperrt keine unabhängige Entwicklung.
+3. Standortaufbereitung und Physik bleiben über `spec/` getrennt. Wetterantrieb,
+   physikalische Initialisierung und Auswertegeometrie haben eigene Zuständigkeiten.
+4. Kleine definierte Prüffälle und frühe Ist-/Plan-Integration begleiten den
+   Aufbau. Die technische Integration mit vorgegebenen Zuständen wird von der
+   später dynamisch gekoppelten Simulation unterschieden.
+5. Tests und Benchmarks schreiben ihre Metadaten/Ergebnisse automatisiert.
+   Fremdmodelle werden nur für den tatsächlich benötigten Vergleich eingerichtet.
 
-## Strang A – Physik
+Legacy-v0.8 ist bereits eingefroren. Ein erneuter Legacy-Testlauf und ein
+neuer Einfriertag sind keine Voraussetzung der Entwicklung. Legacy dient bei
+konkreten Übernahmen als gezielte Referenz und bleibt unverändert.
 
-| Phase | Inhalt | Abnahme |
+## Sechs Stufen mit fachlichen Abhängigkeiten
+
+| Stufe | Konkreter Inhalt | Komponentenprüfung / Ergebnis |
 | --- | --- | --- |
-| **0 Neustart** (2026-11-10) | v0.8 eingefroren, Struktur, ADR 0001 | Legacy-Tests auf dem Zielrechner mit installiertem `pythermalcomfort`; Tag `v0.8-frozen` |
-| **1 Antrieb und Raster** | Antriebsmodul: Sonnenstand, EPW/TRY-Leser, Clear-Sky-Fallback, Gegenstrahlung (Q3, A1, A2, A4); variables Raster mit Zellgröße und Nordrichtung (G1) | Sonnenstand gegen analytische Werte (± 0,01°, Tageslänge ± 2 min); Leser gegen Rohzeilen und Jahressummen |
-| **2 Geometrie und Strahlung** | Exakte Zelltraversierung (G5), Vegetationssäulen mit Clumping (V1, V2), Radiosity und Tmrt auf variablem Raster (K1–K6, L1–L2, M1) | Energieabschluss; SVF Straßenschlucht analytisch; Göteborg Kronenhuset und Gustav Adolfs torg: Tmrt RMSE ≤ 4 K, Bias ≤ ± 1,5 K; Rechenzeit Helios gemessen |
-| **3 Oberfläche** | 1D-Säule für Boden und Gebäude (S1, B1), Wärmeübergang (S2), Materialkatalog (S5), Zeitschritt mit Newton (N1), Energieaudit (N3) | Analytische Periodenlösung (Amplitude ≤ 1 %, Phase ≤ 0,01 rad); Lindenberg 5 cm Bias ≤ ± 1,5 K |
-| **4 Mensch und Web** | PET/UTCI-Referenzprüfung (M3); Web-Oberfläche: Standortpaket laden, Maßnahme setzen, Ist/Plan vergleichen, getrennte Sitzungen (N4) | Referenzwerte PET/UTCI; Tageslauf Helios ≤ 10 min auf einem 8-Kern-Rechner (Zielwert, zu bestätigen); zwei Gruppen parallel |
-| **5 Ausbau** | Luftschicht (LU1, LU2), Verdunstung (S3), Randzone und Fernfeld (G4, L5), Antriebsgrößen für PET/UTCI (A5, A6, M4, M5), Kronenansatz und niedrige Vegetation (V3, V6) | Urban-PLUMBER (H tags r ≥ 0,9), Cabauw (Bowen < 1), Steinmühle gegen ENVI-met, Helios gegen Landsat |
+| **1 Datenvertrag und Minimalstandort** | Standortvalidator, Georeferenzierung und gemeinsamer meteorologischer Antrieb (Q3, G1, A1–A6); kleine Prüfpakete, anschließend realer Export mit vorhandenen Importern | Rohzeilen/Einheiten/Intervalle, unabhängige Sonnenstandsreferenzen, Raster/CRS/Höhen und Materialzuordnung; lauffähiger Datenweg. A7-Initialisierung gehört separat zu Stufe 4, M2-Auswertegeometrie zu Stufe 2. |
+| **2 Geometrie, Vegetation und Strahlung** | Prismen, DDA, Kronen, Randzone und Sichtbeziehungen (G2/G4/G5, V1–V3, Q1/Q2, K/L); empfängerabhängige Flüsse und Tmrt (M1/M2); Wiederverwendung und erster technischer Ist-/Plan-Durchlauf | Analytische Geometrie-/Strahlungsfälle, Reziprozität/Bilanzen, Raster-/Winkelkonvergenz und korrekte Cache-Invalidierung. Unmittelbare Benchmarks für 100 × 100 m und 300 × 200 m bei 1 m Auflösung. Vorgegebene Temperaturen/Wind klar benennen. |
+| **3 Oberflächenphysik** | Materialmodell einschließlich niedriger Vegetation (S5/V6); gemeinsame 1D-Leitung für Boden/Gebäude (S1/B1); Konvektion (S2/B2), Wasserhaushalt und Verdunstung (S3/S4) als getrennte Bausteine | Materialwerte gegen Quellen; Perioden-/Mehrschichtlösung; Konvektionsreferenzen und Grenzfälle; eigenständige Wasser-/Verdunstungsprüfungen. Keine obligatorische vorherige Messvalidierung. |
+| **4 Dynamischer Modellkern** | Gemeinsamer Zeitschritt, Anfangszustände/Vorlauf (A7), Rückkopplung der Oberflächentemperaturen auf Strahlung und Austausch, Iteration/Residuen und Energie-/Wasserabschluss (N1/N3) | Geschlossene und transiente Fälle, trockene/nasse Zustände, Zeitschritt-/Iterationskonvergenz; Zustände erst nach akzeptiertem Schritt übernehmen; keine Mehrfachentnahme von Wasser je Iteration. |
+| **5 Ist-/Plan-Anwendung** | Frühe technische Integration durch vollständig gekoppelte Simulation ersetzen; Komfort (M3–M5) mit Referenzwind, Szenariovergleich, Gruppenzustände und reale Standortläufe | Physikalische Maßnahmenwirkung, echte Indexrechner, Wind-/Zeitbezug, reproduzierbare Szenarien und Gruppenisolation; fortgeführte Benchmarks und Unterrichtslaufzeit. Szenario-/Sitzungsarbeit darf parallel zu frühen Stufen entstehen. |
+| **6 Empirische Validierung und Erweiterungen** | Vollständige Tmrt-Prognose gegen Göteborg; gekoppelte Bodenphysik gegen passende DWD-Fälle; Cabauw/Urban-PLUMBER nur mit passendem Flächenbezug oder als begrenzte Parameterisierungsprüfung; optionale Erweiterungen | Güte und Geltungsbereich quantitativ ausweisen. URock (LU3), lokale Luft (LU1/LU2), Kronenverdunstung (V4), Gelände/Saison/Raumknoten/Gründach je nach Bedarf ergänzen; keine automatische Sperre unabhängiger Arbeit bei empirischer Zielverfehlung. |
 
-P3-Punkte der Ausbauliste werden erst nach Phase 5 bewertet.
+Niedrige Vegetation gehört zum Material-/Oberflächenmodell. Gemeinsame
+Strahlungsfelder liefern für Boden, Fassaden und Personen jeweils passend
+orientierte bzw. gewichtete Flüsse. URock ist eine optionale Windquelle;
+PET/UTCI und Ist-/Plan-Läufe sind mit definiertem Referenzwind möglich.
 
-## Strang B – Standort
+## Leistungsprüfung und Wiederverwendung
 
-| Phase | Inhalt | Abnahme |
+Die beiden Prüfgebiete bei 1 m Auflösung werden bereits in Stufe 2 gemessen,
+nicht erst am fertigen Tageslauf. Geometrieaufbau, Sichtbeziehungen,
+Strahlungsschritt, später Zeitintegration, Speicherbedarf und Threadzahl
+getrennt berichten. Kalten Erstlauf, wiederholte Rechnung, Materialwechsel
+und Geometrieänderung unterscheiden. Geometrie/Sichtbeziehungen nur neu
+aufbauen, wenn ihre Eingaben tatsächlich geändert wurden; optische und
+empfängerbezogene Änderungen gesondert berücksichtigen.
+
+**Beibehaltene Zielvorschläge, keine Messergebnisse:** Sonnenstand ± 0,01°
+bei festgelegtem Winkel-/Refraktionsbezug und Tageslänge ± 2 min;
+Periodenlösung mit Amplitudenfehler ≤ 1 % und Phasenfehler ≤ 0,01 rad;
+Tmrt RMSE ≤ 4 K und |Bias| ≤ 1,5 K für vorher festgelegte geeignete Messfälle;
+DWD-Bodenfall bei 5 cm |Bias| ≤ 1,5 K unter passenden gekoppelten Randbedingungen;
+Tageslauf ≤ 10 min auf einem definierten 8-Kern-Rechner. Die frühen
+Benchmarkgrößen sind feste Prüfvorgaben, keine zugesagten Laufzeiten.
+Für Komponentenresiduen und zusätzliche Messgrößen werden Toleranzen vor der
+jeweiligen Prüfung festgelegt. Korrelation oder Bowen-Verhältnis allein
+begründen keine empirische Gütefreigabe.
+
+## Strang B – bedarfsgerechte Standortbereitstellung
+
+| Arbeit | Bedarf / Verhältnis zum Modellaufbau | Prüfung |
 | --- | --- | --- |
-| **B1 Zusammenführen** | Helios-Autoimport und Pilotimport HE/NRW in ein Paket `site/klimacheck_site`; doppelte LoD2-Module auflösen | Alle bisherigen Tests laufen im neuen Paket |
-| **B2 Exporter** | Standortpaket nach `spec/` schreiben, mit Herkunft je Zelle | Helios-Paket besteht die Schemaprüfung |
-| **B3 Hessen** | LoD2 aus CityGML-Kacheln statt aus dem WFS (Befund Nullkoordinaten) | Steinmühle-Paket besteht die Schemaprüfung |
-| **B4 Nachdigitalisieren** | QGIS-Formulare und Anleitung für Schülerinnen und Schüler: Beläge, Kronen, Campusgrenze | Ein Schulhof vollständig nachkartiert; Fallback-Anteil im Qualitätsbericht |
-| **B5 Transfertest** | Dritter Standort ohne eigenes Projekt, anderes Bundesland | Paket ohne Codeänderung erzeugt |
+| Realer Export (B2) | Bereits in Stufe 1 aus vorhandenen Importergebnissen ermöglichen | Realpaket gegen Schema und Eingangsdaten; Herkunft und unbekannte Werte erhalten |
+| CityGML-Zusammenführung (B1) | Separate Wartung in `site/klimacheck_site`; kein vorgeschaltetes Hindernis für den ersten Export | Betroffene bestehende Importtests vor/nach dem Refactoring |
+| Hessen-CityGML (B3) | Für den Standort Steinmühle einrichten, sobald dieser gebraucht wird | Keine Nullkoordinaten; geprüftes Standortpaket |
+| Nachdigitalisierung (B4) | Reale Unklarheiten bei Belägen, Kronen und Grenzen bearbeiten | Eigenschaftsbezogene Herkunft und Fallback-Anteile |
+| Dritter Standort (B5) | Übertragbarkeit nach verfügbarem Exportweg prüfen | Paket ohne standortspezifische Codeänderung |
 
-## Technik (Vorschlag, zu bestätigen als ADR 0002)
+## Technik
 
-- Python ≥ 3.11, NumPy, SciPy (dünn besetzte Matrizen), Numba für Strahlverfolgung
-  und Säulenlöser – parallel auf allen CPU-Kernen, keine GPU nötig; Rechnung in fp64.
-- Kern ohne Web-Abhängigkeiten, nutzbar als Bibliothek und über eine Kommandozeile.
-- Web: FastAPI und eine statische HTML/JavaScript-Oberfläche ohne Build-Pipeline,
-  ein Modellzustand je Sitzung.
-- Tests mit pytest; Prüfstandsläufe schreiben ihre Zahlen nach `validation/ergebnisse/`.
+Python-Kern als Bibliothek und Kommandozeile, NumPy/SciPy und nach gemessenem
+Bedarf Numba/Parallelisierung; keine Web-Abhängigkeiten im Kern. Oberfläche
+mit FastAPI und statischem HTML/JavaScript bleibt der technische Vorschlag.
+Kein eigener LES-/RANS-Löser. SOLWEIG + URock + SpatialTC ist eine vorhandene
+QGIS-Referenzkette, deren benötigte Teile gezielt genutzt werden. Für den
+minimalen Datenweg ist keine vollständige Fremdmodellinstallation erforderlich.
 
-## Fremder Code
+Die betroffenen Tests und Benchmarks erzeugen einen gemeinsamen automatischen
+Bericht mit Versionen, Eingaben, Toleranzen, Ergebnissen und Ressourcen unter
+`validation/ergebnisse/<lauf_id>/`. Dieser Lauf ist einzurichten; manuelle
+Paketprotokolle oder die bestehende Dokumentprüfung ersetzen ihn nicht.
 
-Die Testfälle sind öffentlich und werden eigenständig eingerichtet. Wird Code aus
-einem anderen Projekt übernommen, wird vorher der
-Autor gefragt und die Herkunft im Code vermerkt.
+Bei fremdem Code sind die konkrete Lizenz und die beabsichtigte Nutzung
+maßgeblich: Verwendung, Änderung, Übernahme und Weitergabe werden nach den
+jeweils zutreffenden Bedingungen beurteilt. Herkunft, Quellstand und Lizenz
+werden dokumentiert; erforderliche Urheber-, Lizenz- und sonstige Hinweise
+bleiben erhalten. Eine gesonderte Erlaubnis beim Rechteinhaber wird nur
+eingeholt, wenn die beabsichtigte Nutzung nicht bereits abgedeckt ist.
+Dies gilt entsprechend für Bibliotheken und Referenzinstallationen; eine
+pauschale Pflicht zur Autorenanfrage besteht im Projekt nicht.
