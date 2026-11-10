@@ -1,0 +1,81 @@
+"""Tests für Standortpaket-Prüfung und PALM-Treiberfelder (nur numpy)."""
+import sys
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from klimacheck_core.palm_treiber import gebaeude_ids, kronen_lad, pids_felder, zlad_achse  # noqa: E402
+from klimacheck_core.standort import Baum, Standort, lade_katalog, pruefe  # noqa: E402
+
+K = lade_katalog()
+
+
+def mini(baeume=None):
+    """6 x 8 Zellen à 1 m; Gebäude im Nordwesten, Asphalt, Rasen."""
+    ny, nx = 6, 8
+    geb = np.zeros((ny, nx)); geb[0:2, 0:3] = 10.0          # Zeilen 0-1 = Norden
+    boden = np.full((ny, nx), 4); boden[geb > 0] = 0; boden[:, 5:] = 3; boden[geb > 0] = 0
+    return Standort("mini", 50.0, 7.0, 25832, 1000.0, 2000.0, 1.0, geb, boden,
+                    np.full((ny, nx), 2), baeume or [])
+
+
+class Pruefung(unittest.TestCase):
+    def test_gueltig(self):
+        self.assertEqual(pruefe(mini(), K), [])
+
+    def test_unbekannter_code_und_luecke(self):
+        s = mini(); s.boden_code[5, 7] = 99; s.boden_code[5, 6] = 0
+        b = pruefe(s, K)
+        self.assertTrue(any("nicht im Katalog" in x for x in b))
+        self.assertTrue(any("ohne Gebäude und ohne Material" in x for x in b))
+
+    def test_baum_ohne_masse_wird_gemeldet_nicht_ergaenzt(self):
+        s = mini([Baum(1006.5, 2002.5, None, 3.0, 2.0, "mittel")])
+        self.assertTrue(any("fehlende Angaben" in x for x in pruefe(s, K)))
+        r = pids_felder(s, K, streng=False)
+        self.assertEqual(r["bericht"]["baeume_ausgelassen"], 1)
+        self.assertEqual(r["bericht"]["kronen_zellen"], 0)
+
+    def test_streng_bricht_ab(self):
+        s = mini(); s.boden_code[5, 7] = 99
+        with self.assertRaises(ValueError):
+            pids_felder(s, K)
+
+
+class Felder(unittest.TestCase):
+    def test_orientierung_sued_nach_nord(self):
+        f = pids_felder(mini(), K)["felder"]
+        # Gebäude liegt im Paket in Zeilen 0-1 (Norden) -> in PALM in den obersten y-Indizes
+        self.assertTrue(np.all(f["buildings_2d"][-2:, 0:3] == 10.0))
+        self.assertTrue(np.all(f["buildings_2d"][:-2, :] == -9999.0))
+
+    def test_materialzuordnung_und_anteile(self):
+        f = pids_felder(mini(), K)["felder"]
+        self.assertEqual(int(f["pavement_type"][0, 0]), 2)      # Asphalt
+        self.assertEqual(int(f["vegetation_type"][0, 6]), 3)    # Rasen
+        frei = f["building_id"] < 0
+        summe = f["surface_fraction"].sum(axis=0)
+        self.assertTrue(np.allclose(summe[frei], 1.0))
+        self.assertTrue(np.all((f["pavement_type"] > 0) != (f["vegetation_type"] > 0) | ~frei))
+
+    def test_gebaeude_ids(self):
+        m = np.zeros((4, 4), bool); m[0, 0:2] = True; m[3, 3] = True
+        ids = gebaeude_ids(m)
+        self.assertEqual(ids.max(), 2); self.assertEqual(ids[0, 0], ids[0, 1])
+
+    def test_zlad_auf_zellmitten(self):
+        self.assertTrue(np.allclose(zlad_achse(3.0, 1.0), [0, 0.5, 1.5, 2.5]))
+
+    def test_krone_ellipsoid_und_gebaeude_ausgespart(self):
+        s = mini([Baum(1006.5, 2002.5, 6.0, 2.0, 1.5, "dicht")])   # Mitte Zelle (x=6, Zeile 3)
+        zlad, lad = kronen_lad(s, K, 1.0)
+        k_mitte = int(np.argmin(abs(zlad - 4.0)))
+        self.assertAlmostEqual(float(lad[k_mitte, 3, 6]), 1.5)
+        self.assertEqual(float(lad[int(np.argmin(abs(zlad - 0.5))), 3, 6]), 0.0)   # unter Kronenansatz
+        self.assertGreater(int((lad[k_mitte] > 0).sum()), int((lad[-1] > 0).sum()))  # oben schmaler
+
+
+if __name__ == "__main__":
+    unittest.main()

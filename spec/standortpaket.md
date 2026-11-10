@@ -104,4 +104,7 @@ Varianten sind keine pauschalen Bedingungen für den ersten Wetter-/Standortimpo
 - Darstellung von Dachformen: mittlere Höhe je Zelle oder Traufe und First
 - Standortabhängigen Kontextbedarf anhand von Hindernissen, Sonnenständen
   und Konvergenz prüfen; keine pauschale Mindestbreite als Ersatz dafür
-- Maschinenlesbare Schemas und Exportadapter für Standort-, Wetter- und Windpaket
+- Maschinenlesbare Schemas und Exportadapter für Standort-, Wetter- und Windpaket.
+  Erledigt: Kopfdaten-Schema [standortpaket.schema.json](standortpaket.schema.json)
+  und Adapter zum PALM-Static-Driver (`core/klimacheck_core/palm_treiber.py`).
+  Offen: Wetter- und Windpaket, Export aus `site/`.

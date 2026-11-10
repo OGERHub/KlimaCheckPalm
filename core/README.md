@@ -41,6 +41,18 @@ Verbindliche Eingangsgrößen, Zustände, Gleichungen und Näherungen:
 | `wind` | Optionale URock-/Windraster-Anbindung samt Höhe und Zeit | A5/LU3/M4; Erweiterung 6 |
 | `air` | Optionale lokale Luftbilanz mit definierten Volumen-/Randbezügen | LU1/LU2; Erweiterung 6 |
 
+## Implementiert (Stand 11.11.2026)
+
+- `klimacheck_core/standort.py`: Standortpaket im Speicher, Prüfung nach
+  [spec/standortpaket.md](../spec/standortpaket.md), Einlesen aus Dateien
+  (GeoTIFF/GeoPackage; braucht dort rasterio und geopandas).
+- `klimacheck_core/materialkatalog_v0_1.json`: Codes wie im Helios-Import,
+  Zuordnung zu PALM-Typen und Kronendichten, als Annahmen gekennzeichnet.
+- `klimacheck_core/palm_treiber.py`: Standortpaket → PALM-Static-Driver
+  (Orientierung, Materialien, Gebäude-IDs, ellipsoidische Kronen).
+- Tests: `python3 -m unittest discover -s core/tests -v` (nur numpy).
+- Kopfdaten-Schema: [spec/standortpaket.schema.json](../spec/standortpaket.schema.json).
+
 Geometrie und Strahlung werden unmittelbar auf 100 × 100 m und 300 × 200 m
 bei 1 m Auflösung gemessen. Cache-Wiederverwendung wird gegen vollständige
 Neuberechnung geprüft. Der erste technische Ist-/Plan-Lauf nutzt definierte
