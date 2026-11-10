@@ -24,7 +24,7 @@ Stand 2026-11-10. Grundlage: [Ausbauliste Physik](docs/ausbauliste-physik.md)
 | **2 Geometrie und Strahlung** | Exakte Zelltraversierung (G5), Vegetationssäulen mit Clumping (V1, V2), Radiosity und Tmrt auf variablem Raster (K1–K6, L1–L2, M1) | Energieabschluss; SVF Straßenschlucht analytisch; Göteborg Kronenhuset und Gustav Adolfs torg: Tmrt RMSE ≤ 4 K, Bias ≤ ± 1,5 K; Rechenzeit Helios gemessen |
 | **3 Oberfläche** | 1D-Säule für Boden und Gebäude (S1, B1), Wärmeübergang (S2), Materialkatalog (S5), Zeitschritt mit Newton (N1), Energieaudit (N3) | Analytische Periodenlösung (Amplitude ≤ 1 %, Phase ≤ 0,01 rad); Lindenberg 5 cm Bias ≤ ± 1,5 K |
 | **4 Mensch und Web** | PET/UTCI-Referenzprüfung (M3); Web-Oberfläche: Standortpaket laden, Maßnahme setzen, Ist/Plan vergleichen, getrennte Sitzungen (N4) | Referenzwerte PET/UTCI; Tageslauf Helios ≤ 10 min auf einem 8-Kern-Rechner (Zielwert, zu bestätigen); zwei Gruppen parallel |
-| **5 Ausbau** | Luftschicht (LU1, LU2), Verdunstung (S3), Randzone und Fernfeld (G4, L5), Antriebsgrößen für PET/UTCI (A5, A6, M4, M5), Kronenansatz und niedrige Vegetation (V3, V6) | Urban-PLUMBER (H tags r ≥ 0,9), Cabauw (Bowen < 1), Steinmühle gegen ENVI-met und Micro-Klima, Helios gegen Landsat |
+| **5 Ausbau** | Luftschicht (LU1, LU2), Verdunstung (S3), Randzone und Fernfeld (G4, L5), Antriebsgrößen für PET/UTCI (A5, A6, M4, M5), Kronenansatz und niedrige Vegetation (V3, V6) | Urban-PLUMBER (H tags r ≥ 0,9), Cabauw (Bowen < 1), Steinmühle gegen ENVI-met, Helios gegen Landsat |
 
 P3-Punkte der Ausbauliste werden erst nach Phase 5 bewertet.
 
@@ -50,5 +50,5 @@ P3-Punkte der Ausbauliste werden erst nach Phase 5 bewertet.
 ## Fremder Code
 
 Die Testfälle sind öffentlich und werden eigenständig eingerichtet. Wird Code aus
-einem anderen Projekt übernommen, etwa aus dem Jugend-forscht-Projekt Micro-Klima, wird vorher der
+einem anderen Projekt übernommen, wird vorher der
 Autor gefragt und die Herkunft im Code vermerkt.

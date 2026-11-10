@@ -14,7 +14,7 @@ Auswertung. Ergebnisse kommen mit Datum und Commit nach `ergebnisse/`.
 | 1 | Lindenberg (DWD), Sommer | Bodensäule | Bias 5 cm ≤ ± 1,5 K, Tagesgang ≥ 70 % |
 | 2 | Urban-PLUMBER: London-KingsCollege, Helsinki-Kumpula | Wärmeströme | H tags r ≥ 0,9 |
 | 2 | Cabauw (KNMI), Juli 2006 | Gras, H/LE | Bowen-Verhältnis < 1 |
-| 2 | Steinmühle: KlimaCheck, ENVI-met, Micro-Klima | Gesamtsystem (Modellvergleich) | Szenarioeffekte gleiche Richtung und Größenordnung |
+| 2 | Steinmühle: KlimaCheck gegen ENVI-met | Gesamtsystem (Modellvergleich) | Szenarioeffekte gleiche Richtung und Größenordnung |
 | 2 | Heliosschule gegen Landsat-Oberflächentemperatur (Daten im Schülerlabor-Ordner `lst-koeln/`) | Oberfläche tags | Rangfolge der Flächenarten wie Landsat |
 
 ## Herkunft der Testfälle
@@ -24,5 +24,4 @@ Referenzlösungen. Zugang und Lizenz jedes Datensatzes werden beim Einrichten de
 Falls geprüft und hier verlinkt.
 
 Einleser und Auswertungen werden in diesem Repository selbst geschrieben. Wird
-Code aus einem anderen Projekt übernommen, etwa aus dem Jugend-forscht-Projekt Micro-Klima, wird
-vorher der Autor gefragt und die Herkunft im Code vermerkt.
+Code aus einem anderen Projekt übernommen, wird vorher der Autor gefragt und die Herkunft im Code vermerkt.
