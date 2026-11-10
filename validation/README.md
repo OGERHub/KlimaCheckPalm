@@ -19,8 +19,10 @@ Auswertung. Ergebnisse kommen mit Datum und Commit nach `ergebnisse/`.
 
 ## Herkunft der Testfälle
 
-Die Auswahl der offenen Datensätze folgt dem Jugend-forscht-Projekt Micro-Klima
-(`docs/VALIDIERUNGSDATEN.md` dort, mit Zugangswegen). Übernommen werden nur die
-Testfälle und Datensatzhinweise, kein Code: Micro-Klima hat keine Lizenzdatei.
-Zugänge und Lizenzen jedes Datensatzes werden beim Einrichten des Falls selbst
-geprüft und hier verlinkt.
+Die Testfälle sind bekannte, öffentlich zugängliche Datensätze und
+Referenzlösungen. Zugang und Lizenz jedes Datensatzes werden beim Einrichten des
+Falls geprüft und hier verlinkt.
+
+Einleser und Auswertungen werden in diesem Repository selbst geschrieben. Wird
+Code aus einem anderen Projekt übernommen, etwa aus dem Jugend-forscht-Projekt Micro-Klima, wird
+vorher der Autor gefragt und die Herkunft im Code vermerkt.

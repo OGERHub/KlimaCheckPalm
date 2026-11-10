@@ -47,9 +47,8 @@ P3-Punkte der Ausbauliste werden erst nach Phase 5 bewertet.
   ein Modellzustand je Sitzung.
 - Tests mit pytest; Prüfstandsläufe schreiben ihre Zahlen nach `validation/ergebnisse/`.
 
-## Micro-Klima
+## Fremder Code
 
-Aus dem Jugend-forscht-Projekt Micro-Klima werden nur Testfälle und die Idee der offenen
-Datenexperimente übernommen, kein Code. Das Repository enthält keine Lizenzdatei;
-Einleser und Auswertungen werden deshalb aus der Dokumentation der Datensätze neu
-geschrieben. Das Jugend-forscht-Projekt wird als Quelle der Testfallauswahl genannt und vorher gefragt.
+Die Testfälle sind öffentlich und werden eigenständig eingerichtet. Wird Code aus
+einem anderen Projekt übernommen, etwa aus dem Jugend-forscht-Projekt Micro-Klima, wird vorher der
+Autor gefragt und die Herkunft im Code vermerkt.
