@@ -12,6 +12,8 @@ Stand: 10.11.2026 · Diese Fassung ersetzt die bisherige Eigenkern-Reihenfolge; 
 
 **P0.4 Entscheidung pro Fachfunktion:** `direkt nutzbar / mit Adapter / mit begrenztem Refactoring / nicht sinnvoll entkoppelbar / noch unklar`, jeweils Belege, physikalische Ersatzannahmen, Tests, Wartung/Lizenz und Laufzeit. Vor jedem neuen `radiation.py`, `conduction.py`, `convection.py`, `water.py`, `model.py` eine entsprechende Entscheidung vermerken. Bestehende Entscheidungen des [Zustandsvertrags](../spec/physikalischer-zustandsvertrag.md) (u. a. DOE-2 aus PALM-SLUrb, TEB-Kette, `reference_exposed`) gehen als Kandidaten in diese Entscheidung ein. **Kein allgemeiner Freibrief zum Eigenbau**, aber unabhängige Daten-/UI-Arbeit wird nicht blockiert.
 
+**Stand 10.11.2026:** Codelektüre am Commit `d0c15822` liegt vor ([Audit](palm/audit.md), [Abhängigkeiten](palm/dependencies.csv), [vorläufige Entscheidungen](palm/decisions.md)). Hauptbefund: PALM enthält mit dem Oberflächen-Spinup bereits einen Modus ohne Atmosphärenprognose; für KlimaCheck fehlen dort Wetterzeitreihe, Feuchte und Messstrahlung. Build, Lauf und Messung stehen aus.
+
 **P0-Artefakte:** `docs/palm/audit.md`, `docs/palm/dependencies.csv`, `docs/palm/decisions.md`, `validation/palm/` mit reproduzierbarem Build/Run/Benchmark, minimalem Input und maschinenlesbarem Ergebnis; Pfade sind Zielvorschläge und müssen nicht schon existieren.
 
 ## P1 – Datenvertrag und Minimalstandort (parallel zu P0)
