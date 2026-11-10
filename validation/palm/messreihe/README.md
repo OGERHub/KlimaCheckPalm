@@ -5,7 +5,7 @@ die Läufe PALM-Code und große Ausgaben enthalten). Hier: versionierte Skripte
 und Parametervorlagen.
 
 - `faelle.py`: Fälle und ihre Änderungen an den Vorlagen
-  - A Skalierung: 8, 16, 20 Prozesse (2 Prozesse = `kc_hof100`); 32 geht bei 100 Zellen je Richtung nicht auf
+  - A Skalierung: 8, 16, 20 Prozesse ungebunden (2 Prozesse = `kc_hof100`); 32 geht bei 100 Zellen je Richtung nicht auf. Dazu 8 auf P-Kernen, 8 und 16 auf E-Kernen (taskset, Kerngruppen aus `lscpu`)
   - B Abstriche bei 8 Prozessen: Sichtfaktoren aus Datei, Strahlung alle
     300 s, 1 Reflexion, gröberes Raytracing, 2-m-Gitter
   - C Atmosphärenfenster: 6 h Oberflächenmodus bis 12 UTC, dann 15 min

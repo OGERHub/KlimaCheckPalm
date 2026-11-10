@@ -7,6 +7,11 @@ Genauigkeitsvergleiche ist m_x8 (1 m, Strahlung alle 60 s, 3 Reflexionen).
 FAELLE = [
     # A Skalierung, gleicher Fall wie kc_hof100 (2 Prozesse)
     dict(id="m_x8",  X=8,  vorlage="tag", aend={}, treiber="1m", aktiv="d3# svfout"),
+    # an Kerngruppen gebunden (Intel-Hybrid: P = schnelle Kerne, je ein Thread; E = sparsame Kerne)
+    dict(id="m_p8",  X=8,  vorlage="tag", aend={}, treiber="1m", kerne="P"),
+    dict(id="m_e8",  X=8,  vorlage="tag", aend={}, treiber="1m", kerne="E"),
+    dict(id="m_e16", X=16, vorlage="tag", aend={}, treiber="1m", kerne="E"),
+    # ungebunden
     dict(id="m_x16", X=16, vorlage="tag", aend={}, treiber="1m"),
     # 100 Zellen je Richtung: 32 Prozesse lassen sich nicht aufteilen (100 = 2*2*5*5); 20 = 4 x 5 geht
     dict(id="m_x20", X=20, vorlage="tag", aend={"fft_method           = 'fftw',": "fft_method           = 'fftw',\n    npex                 = 4,\n    npey                 = 5,"}, treiber="1m"),
@@ -42,4 +47,4 @@ if __name__ == "__main__":
         ziel = jobs / f["id"] / "INPUT"
         ziel.mkdir(parents=True, exist_ok=True)
         (ziel / f"{f['id']}_p3d").write_text(s)
-        print(f"{f['id']}\t{f['X']}\t{f.get('aktiv', 'd3#')}\t{f['treiber']}\t{f.get('svf_von', '')}")
+        print(f"{f['id']}\t{f['X']}\t{f.get('aktiv', 'd3#')}\t{f['treiber']}\t{f.get('svf_von') or '-'}\t{f.get('kerne') or '-'}")
