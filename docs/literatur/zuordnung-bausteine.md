@@ -19,7 +19,7 @@ Baustein Verfahren oder Literatur liefern.
 | A2 | Stündliche Wetterdatei (EPW, TRY); Clear-Sky-Fallback | hottel1976, liu1960; TRY-Basis dwd_try_basis, kraehenmann2016; neu: HOSTRADA (dwd_hostrada2024) als Grundlage aktueller TRY | UMEP-dev/solweig liest EPW; SOLWEIG-GPU liest ERA5/WRF | TRY, HOSTRADA öffentlich | ◐ TRY-Handbuch-Titel offen; EPW-Formatdoku n. v. |
 | A3 | Erbs; Perez optional | erbs1982, perez1990 | SOLWEIG: Perez-Himmel als Option (UMEP-dev/solweig) | Cabauw (knmi_cesar_radiation) | ✔ |
 | A4 | Gemessene Gegenstrahlung, sonst Parametrisierung | brutsaert1975, prata1996, crawford1999; Vergleich flerchinger2009 | City-LES, PALM-RTM rechnen Strahlung selbst; welche Formel SOLWEIG nutzt: n. v. | Cabauw; Lindenberg n. v. | ◐ Kein Konsens: beste klare Formeln Dilley, Prata, Ångström; Crawford-Wolkenkorrektur braucht Sonnenstrahlung → nachts offen |
-| A5 | Log-Profil mit z0, d | macdonald1998; urban z0 kanda2007 | TEB (Mascart-Stabilität, masson2002) | Urban-PLUMBER (Wind) | ◐ z0 für Schulhöfe nur morphometrisch |
+| A5 | Log-Profil mit z0, d | macdonald1998; urban z0 kanda2007 | TEB (Widerstände überarbeitet in masson2002; Mascart **n. v.**) | Urban-PLUMBER (Wind) | ◐ z0 für Schulhöfe nur morphometrisch |
 | A6 | Feuchte aus Datei | – | – | – | ✔ |
 | A7 | Vortag verwerfen; Tiefentemperatur aus Monatsmittel | lipson2022 (10 Jahre Spin-up als Praxis) | Urban-PLUMBER-Protokoll | – | ◐ Spin-up-Länge für Tagesläufe nicht belegt |
 
@@ -63,7 +63,7 @@ Baustein Verfahren oder Literatur liefern.
 | Nr | Verfahren | Primärquelle | Modelle (belegt) | Prüfdaten | Status |
 |---|---|---|---|---|---|
 | S1 | Implizite 1D-Leitung, Thomas | – (Lehrbuch) | microclimc (Thomas + Newton-Raphson, maclean2021), PALM-USM (Diffusion in Boden/Wand/Dach), TEB | Lindenberg (dwd_soil_*), analytisch | ✔ |
-| S2 | Wärmeübergang | palyvos2008, defraeye2011, louis1979, kanda2007 | TEB: Mascart (1995) für Dach/Straße (masson2002); PALM-USM: vorgegebene Luft-Oberflächen-Leitfähigkeit je Kategorie (resler2017); ENVI-met 5.9: neue Formulierung des fühlbaren Austauschs (sinsel2026); Wandkorrelationen streuen stark (defraeye2011) | Urban-PLUMBER (H) | ✘ **größte Lücke:** Modelle uneinig, z0h urban nur über kB⁻¹-Regression (kanda2007) |
+| S2 | Wärmeübergang | palyvos2008, defraeye2011 (Streuung ZU PRÜFEN am Text), louis1979, kanda2007 | TEB: Formeln je Fläche **n. v.** (masson2000 nicht im Text geprüft; masson2002 änderte die aerodynamischen Widerstände, Straße über z0 = 50 mm); PALM-USM: Wände Widerstand nach Krayenhoff & Voogt 2007 (TUF-3D), waagrechte Flächen wie PALM-LSM (resler2017, bestätigt über HARMO-17-Beitrag; Gleichung am Original ZU PRÜFEN); ENVI-met 5.9: Wärmeaustausch Wand–Luft umgestellt (envimet_59_notes; sinsel2026, Details n. v.) | Urban-PLUMBER (H) | ✘ **größte Lücke:** Formeln der Vorbilder erst teilweise am Original geprüft |
 | S3 | Bulk-Verdunstung, β | noilhan1989, jarvis1976 | SUEWS, ISBA/TEB | Cabauw, Urban-PLUMBER (LE) | ◐ Oberflächenwiderstand Rasen-Werte offen |
 | S4 | Niederschlag/Bewässerung | – | SUEWS (Wasserbilanz) | – | ◐ |
 | S5 | Materialkatalog | kotthaus2014 (optisch), dvl2009 (Lehm) | ENVI-met/PALM-Datenbanken n. v. | – | ✘ offene Quelle für λ, ρc städtischer Beläge fehlt (ISO 10456 n. v.) |
@@ -89,12 +89,14 @@ Baustein Verfahren oder Literatur liefern.
 
 ## Konsolidierte Lücken (nach Gewicht)
 
-1. **S2/B2 Wärmeübergang.** Belegt ist nur, dass Korrelationen stark
-   streuen (defraeye2011, palyvos2008) und die großen Modelle verschieden
-   vorgehen: TEB mit Mascart-Stabilität, PALM-USM mit vorgegebener
-   Leitfähigkeit je Kategorie, ENVI-met hat die Formulierung 2026 geändert
-   (sinsel2026). Folge: Verfahren selbst wählen und über Urban-PLUMBER (H)
-   und Sensitivität absichern; z0h je Material bleibt Annahme.
+1. **S2/B2 Wärmeübergang.** Korrigiert am 10.11.2026. Bestätigt sind:
+   PALM-USM rechnet Wände mit einem Widerstand nach Krayenhoff & Voogt
+   (2007, TUF-3D) und waagrechte Flächen wie das PALM-Landoberflächenmodell
+   (resler2017); ENVI-met hat in 5.9 den Wärmeaustausch Wand–Luft
+   umgestellt (envimet_59_notes, sinsel2026). Nicht geprüft sind die
+   TEB-Formeln je Fläche (masson2000/masson2002), die Gleichungen in
+   resler2017 und sinsel2026 selbst und die Streubreite nach defraeye2011
+   und palyvos2008. Erst danach lässt sich ein Verfahren begründet wählen.
 2. **M1/K1/V Prüfdaten Tmrt.** Die Göteborg-Messreihen aus lindberg2008
    und lindberg2011 sind als öffentlicher Datensatz nicht gefunden. Der
    Prüfstand der Ausbauliste stützt sich darauf. Zu klären: UMEP-Testdaten

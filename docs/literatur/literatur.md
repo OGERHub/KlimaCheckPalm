@@ -230,3 +230,5 @@ Sinsel, T., Schöneberger, P., Simon, H., & Bruse, M. (2026). Comparative valida
 Thorsson, S., Lindberg, F., Eliasson, I., & Holmer, B. (2007). Different methods for estimating the mean radiant temperature in an outdoor urban setting. *International Journal of Climatology, 27*(14), 1983–1993. https://doi.org/10.1002/joc.1537
 
 Verein Deutscher Ingenieure. (2022). *Umweltmeteorologie – Methoden zur human-biometeorologischen Bewertung der thermischen Komponente des Klimas* (VDI 3787 Blatt 2:2022-06).
+
+ENVI_MET GmbH. (2025). *ENVI-met updates – Version 5.9 – December 2025* [Release Notes]. https://help.envi-met.com/en/articles/494838-envi-met-updates-version-5-9-december-2025
