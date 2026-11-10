@@ -1,0 +1,109 @@
+# Literatur (APA 7)
+
+Alles, was in KlimaCheck-Dokumenten zitiert wird, steht hier und in
+[`literatur.bib`](literatur.bib) (gleiche Schlüssel). Regel: Es wird nur
+aufgenommen, was an einer Fundstelle geprüft wurde. **ZU PRÜFEN** markiert
+Angaben ohne Primärbeleg; sie dürfen nicht in Kursmaterial übernommen werden,
+bevor sie geklärt sind. Stand: 10.11.2026.
+
+## Fachliteratur
+
+Amanatides, J., & Woo, A. (1987). A fast voxel traversal algorithm for ray tracing. In *Eurographics 1987 – Technical Papers*. The Eurographics Association. https://doi.org/10.2312/egtp.19871000
+
+Bröde, P., Fiala, D., Błażejczyk, K., Holmér, I., Jendritzky, G., Kampmann, B., Tinz, B., & Havenith, G. (2012). Deriving the operational procedure for the Universal Thermal Climate Index (UTCI). *International Journal of Biometeorology, 56*(3), 481–494. https://doi.org/10.1007/s00484-011-0454-1
+
+Bruse, M., & Fleer, H. (1998). Simulating surface–plant–air interactions inside urban environments with a three dimensional numerical model. *Environmental Modelling & Software, 13*(3–4), 373–384. https://doi.org/10.1016/S1364-8152(98)00042-5
+
+Brutsaert, W. (1975). On a derivable formula for long-wave radiation from clear skies. *Water Resources Research, 11*(5), 742–744. https://doi.org/10.1029/WR011i005p00742
+
+Clapp, R. B., & Hornberger, G. M. (1978). Empirical equations for some soil hydraulic properties. *Water Resources Research, 14*(4), 601–604. https://doi.org/10.1029/WR014i004p00601
+
+Dachverband Lehm e.V. (Hrsg.). (2009). *Lehmbau Regeln: Begriffe, Baustoffe, Bauteile* (3., überarb. Aufl.). Vieweg+Teubner. ISBN 978-3-8348-0189-0
+
+Di Napoli, C., Hogan, R. J., & Pappenberger, F. (2020). Mean radiant temperature from global-scale numerical weather prediction models. *International Journal of Biometeorology, 64*(7), 1233–1245. https://doi.org/10.1007/s00484-020-01900-5
+
+Erbs, D. G., Klein, S. A., & Duffie, J. A. (1982). Estimation of the diffuse radiation fraction for hourly, daily and monthly-average global radiation. *Solar Energy, 28*(4), 293–302. https://doi.org/10.1016/0038-092X(82)90302-4
+
+Höppe, P. (1999). The physiological equivalent temperature – a universal index for the biometeorological assessment of the thermal environment. *International Journal of Biometeorology, 43*(2), 71–75. https://doi.org/10.1007/s004840050118
+
+Hottel, H. C. (1976). A simple model for estimating the transmittance of direct solar radiation through clear atmospheres. *Solar Energy, 18*(2), 129–134. https://doi.org/10.1016/0038-092X(76)90045-1
+
+Järvi, L., Grimmond, C. S. B., & Christen, A. (2011). The Surface Urban Energy and Water Balance Scheme (SUEWS): Evaluation in Los Angeles and Vancouver. *Journal of Hydrology, 411*(3–4), 219–237. https://doi.org/10.1016/j.jhydrol.2011.10.001
+
+Jendritzky, G., de Dear, R., & Havenith, G. (2012). UTCI—Why another thermal index? *International Journal of Biometeorology, 56*(3), 421–428. https://doi.org/10.1007/s00484-011-0513-7
+
+Jürges, W. (1924). *Der Wärmeübergang an einer ebenen Wand* (Beihefte zum Gesundheits-Ingenieur, Reihe 1, Heft 19). R. Oldenbourg. — Angaben über Palyvos (2008); Titel **ZU PRÜFEN** am Original.
+
+Krähenmann, S., Walter, A., Imbery, F., Brienen, S., & Matzarakis, A. (2016). High-resolution grids of hourly meteorological variables for Germany. *Theoretical and Applied Climatology*. https://doi.org/10.1007/s00704-016-2003-7 — Band/Seiten der Heftausgabe **ZU PRÜFEN**.
+
+Lindberg, F., & Grimmond, C. S. B. (2011). The influence of vegetation and building morphology on shadow patterns and mean radiant temperatures in urban areas: Model development and evaluation. *Theoretical and Applied Climatology*. https://doi.org/10.1007/s00704-010-0382-8 — Band/Seiten **ZU PRÜFEN**.
+
+Lindberg, F., Holmer, B., & Thorsson, S. (2008). SOLWEIG 1.0 – Modelling spatial variations of 3D radiant fluxes and mean radiant temperature in complex urban settings. *International Journal of Biometeorology, 52*(7), 697–713. https://doi.org/10.1007/s00484-008-0162-7
+
+Lipson, M., et al. (2022). Harmonized gap-filled datasets from 20 urban flux tower sites. *Earth System Science Data, 14*(11), 5157–5178. https://doi.org/10.5194/essd-14-5157-2022 — vollständige Autorenliste **ZU ERGÄNZEN**; Daten: https://doi.org/10.5281/zenodo.7104984
+
+Liu, B. Y. H., & Jordan, R. C. (1960). The interrelationship and characteristic distribution of direct, diffuse and total solar radiation. *Solar Energy, 4*(3), 1–19. — DOI **ZU PRÜFEN**.
+
+Louis, J.-F. (1979). A parametric model of vertical eddy fluxes in the atmosphere. *Boundary-Layer Meteorology, 17*(2), 187–202. https://doi.org/10.1007/BF00117978
+
+Masson, V. (2000). A physically-based scheme for the urban energy budget in atmospheric models. *Boundary-Layer Meteorology, 94*(3), 357–397. https://doi.org/10.1023/A:1002463829265
+
+McAdams, W. H. (1954). *Heat transmission* (3. Aufl.). McGraw-Hill.
+
+Meeus, J. (1998). *Astronomical algorithms* (2. Aufl.). Willmann-Bell. ISBN 0-943396-61-1
+
+Palyvos, J. A. (2008). A survey of wind convection coefficient correlations for building envelope energy systems' modeling. *Applied Thermal Engineering, 28*, 801–808. https://doi.org/10.1016/j.applthermaleng.2007.12.005
+
+Perez, R., Ineichen, P., Seals, R., Michalsky, J., & Stewart, R. (1990). Modeling daylight availability and irradiance components from direct and global irradiance. *Solar Energy, 44*(5), 271–289. https://doi.org/10.1016/0038-092X(90)90055-H
+
+Prata, A. J. (1996). A new long-wave formula for estimating downward clear-sky radiation at the surface. *Quarterly Journal of the Royal Meteorological Society, 122*(533), 1127–1151. https://doi.org/10.1002/qj.49712253306
+
+Tartarini, F., & Schiavon, S. (2020). pythermalcomfort: A Python package for thermal comfort research. *SoftwareX, 12*, 100578. https://doi.org/10.1016/j.softx.2020.100578
+
+Walther, E., & Goestschel, Q. (2018). The P.E.T. comfort index: Questioning the model. *Building and Environment, 137*, 1–10. https://doi.org/10.1016/j.buildenv.2018.03.054
+
+Ward, H. C., Kotthaus, S., Järvi, L., & Grimmond, C. S. B. (2016). Surface Urban Energy and Water Balance Scheme (SUEWS): Development and evaluation at two UK sites. *Urban Climate, 18*, 1–32. https://doi.org/10.1016/j.uclim.2016.05.001
+
+Watmuff, J. H., Charters, W. W. S., & Proctor, D. (1977). Solar and wind induced external coefficients for solar collectors. *Revue Internationale d'Héliotechnique, 2*, 56. — nur sekundär belegt (Palyvos, 2008); Titel **ZU PRÜFEN**.
+
+## Normen
+
+International Organization for Standardization. (2008). *Energy performance of buildings — Calculation of energy use for space heating and cooling* (ISO 13790:2008). — Zurückgezogen am 04.07.2017, ersetzt durch ISO 52016-1:2017.
+
+International Organization for Standardization. (2017). *Energy performance of buildings — Energy needs for heating and cooling, internal temperatures and sensible and latent heat loads — Part 1: Calculation procedures* (ISO 52016-1:2017).
+
+Verein Deutscher Ingenieure. (2008). *Umweltmeteorologie – Methoden zur human-biometeorologischen Bewertung von Klima und Lufthygiene für die Stadt- und Regionalplanung – Teil I: Klima* (VDI 3787 Blatt 2:2008-11). Beuth. — Zurückgezogen, ersetzt durch Ausgabe 2022-06; Titel **ZU PRÜFEN**.
+
+## Daten und Online-Quellen
+
+Bundesinstitut für Bau-, Stadt- und Raumforschung & Deutscher Wetterdienst. (2017). *Ortsgenaue Testreferenzjahre von Deutschland für mittlere, extreme und zukünftige Witterungsverhältnisse – Handbuch*. — Genauer Titel und URL **ZU PRÜFEN**.
+
+DWD Climate Data Center. (2016). *TRY-Basisdatensatz: stündliche Rasterdaten 1 km für Deutschland (Projekt TRY-Weiterentwicklung), Version V001* [Datensatz]. Deutscher Wetterdienst. https://doi.org/10.5676/DWD_CDC/TRY_Basis_v001
+
+DWD Climate Data Center. (2024). *Daily station observations of soil temperature station data for Germany, Version v24.3* [Datensatz]. Deutscher Wetterdienst. https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/daily/soil_temperature/
+
+DWD Climate Data Center. (o. J.). *Stündliche Stationsbeobachtungen der Erdbodentemperatur für Deutschland* [Datensatz]. Deutscher Wetterdienst. https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/soil_temperature/ — Titel und Version **ZU PRÜFEN** an der Datensatzbeschreibung.
+
+Earth Resources Observation and Science (EROS) Center. (2020). *Landsat 8-9 Operational Land Imager / Thermal Infrared Sensor Level-2, Collection 2* [Datensatz]. U.S. Geological Survey. https://doi.org/10.5066/P9OGBGM6
+
+Koninklijk Nederlands Meteorologisch Instituut. (2019). *Radiation – validated surface long and shortwave radiation, both in and outgoing at 10 minute interval at Cabauw* (Version 1.0) [Datensatz]. KNMI Data Platform. https://dataplatform.knmi.nl/catalog/datasets/index.html?x-dataset=cesar_surface_radiation_lb1_t10&x-dataset-version=v1.0
+
+Koninklijk Nederlands Meteorologisch Instituut. (o. J.). *Surface fluxes – validated fluxes of heat, humidity, radiation, momentum and CO2 at 10 minute interval at Cabauw* (Version 1.0) [Datensatz]. KNMI Data Platform. https://dataplatform.knmi.nl/catalog/datasets/index.html?x-dataset=cesar_surface_flux_lb1_t10&x-dataset-version=v1.0
+
+Koninklijk Nederlands Meteorologisch Instituut. (o. J.). *Meteo profiles – validated tower profiles of wind, dew point, temperature and visibility at 10 minute interval at Cabauw* (Version 1.2) [Datensatz]. KNMI Data Platform. https://dataplatform.knmi.nl/catalog/datasets/index.html?x-dataset=cesar_tower_meteo_lb1_t10&x-dataset-version=v1.2
+
+Koninklijk Nederlands Meteorologisch Instituut. (o. J.). *Technical Report TR-384* [Beschreibung des Cabauw-Messprogramms]. https://cdn.knmi.nl/knmi/pdf/bibliotheek/knmipubTR/TR384.pdf — Autor, Titel und Jahr **ZU PRÜFEN**.
+
+NOAA Global Monitoring Laboratory. (o. J.). *Solar calculation details*. Abgerufen am 10.11.2026 von https://gml.noaa.gov/grad/solcalc/calcdetails.html
+
+Rayner, D., Lindberg, F., Kukulies, J., Thorsson, S., & Wallenberg, N. (2021). *Urban climate data for Gothenburg, 1983–2020* (Version 1) [Datensatz]. University of Gothenburg. https://doi.org/10.5878/a2h2-4s63
+
+## Geprüfte Aussage: Wärmeübergang nach Jürges (S2)
+
+- Jürges (1924) maß an einer beheizten Platte im Windkanal; in SI-Form
+  h = 5,8 + 3,95·V (V < 5 m/s). Die verbreitete Form h = 5,7 + 3,8·V
+  stammt aus McAdams (1954). Beide enthalten den Strahlungsanteil der
+  Messung und sind daher **nicht** als rein konvektiver Koeffizient zu
+  verwenden (Palyvos, 2008).
+- Rein konvektiv nach Watmuff et al. (1977): h = 2,8 + 3,0·V, bei 2 m/s
+  also 8,8 W/(m² K), rund das 1,7-Fache des v0.8-Werts (~5,1 W/(m² K)).

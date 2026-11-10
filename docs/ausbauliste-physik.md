@@ -24,3 +24,7 @@ und diese Datei damit ersetzen.
 | LU | Lokale Luft |
 | M | Mensch: Tmrt, PET, UTCI |
 | N | Numerik und Rechenzeit |
+
+## Literatur
+
+Alle zitierten Quellen: [docs/literatur/literatur.md](literatur/literatur.md) (APA 7) und [literatur.bib](literatur/literatur.bib) (BibTeX).
