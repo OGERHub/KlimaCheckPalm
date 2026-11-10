@@ -10,7 +10,7 @@ export PATH="$HOME/dev/_palm_build/bin:$PATH"
 cd "$R"
 python3 "$M/faelle.py" > "$M/faelle.tsv" || exit 1
 mkdir -p "$M/ergebnisse"
-{ date -Is; uname -a; lscpu; free -g; nproc; } > "$M/ergebnisse/system.txt" 2>&1
+{ date -Is; uname -a; lscpu; free -g; nproc; } >> "$M/ergebnisse/system.txt" 2>&1
 # Treiber einmal je Gitterweite erzeugen
 python3 "$GEN" "$M/static_1m" --legacy "$GEO" --dx 1.0 || exit 1
 python3 "$GEN" "$M/static_2m" --legacy "$GEO" --dx 2.0 || exit 1
@@ -19,7 +19,14 @@ PLIST=$(lscpu -p=CPU,CORE | grep -v '^#' | awk -F, '{n[$2]++; if(!($2 in f)) f[$
 ELIST=$(lscpu -p=CPU,CORE | grep -v '^#' | awk -F, '{n[$2]++; f[$2]=$1} END{for(c in n) if(n[c]==1) print f[c]}' | sort -n | paste -sd,)
 echo "P-Kerne (je erster Thread): $PLIST" | tee -a "$M/ergebnisse/system.txt"
 echo "E-Kerne: $ELIST" | tee -a "$M/ergebnisse/system.txt"
-echo -e "fall\tprozesse\tkerne\taktivierung\tstart\tende\twand_s\tstatus" > "$M/ergebnisse/laeufe.tsv"
+# Konfigurationen mit fester Kernbindung durch mpirun (taskset wird von mpirun übergangen)
+for g in P E; do
+  liste=$([ $g = P ] && echo "$PLIST" || echo "$ELIST")
+  sed "s|^%execute_command .*|%execute_command         mpirun --cpu-set $liste --bind-to hwthread -n {{mpi_tasks}} ./palm|" \
+    .palm.config.gfortran_default > .palm.config.gfortran_$g
+  [ -d MAKE_DEPOSITORY_gfortran_$g ] || cp -r MAKE_DEPOSITORY_gfortran_default MAKE_DEPOSITORY_gfortran_$g
+done
+[ -f "$M/ergebnisse/laeufe.tsv" ] || echo -e "fall\tprozesse\tkerne\taktivierung\tstart\tende\twand_s\tstatus" > "$M/ergebnisse/laeufe.tsv"
 while IFS=$'\t' read -r -u 3 id X akt treiber svfvon kerne; do
   [ "$svfvon" = "-" ] && svfvon=""; [ "$kerne" = "-" ] && kerne=""
   [ -n "${NUR:-}" ] && [[ " $NUR " != *" $id "* ]] && continue
@@ -35,13 +42,9 @@ while IFS=$'\t' read -r -u 3 id X akt treiber svfvon kerne; do
   { echo "== $id vor Start"; date -Is; uptime; ps -eo pid,ni,pcpu,comm --sort=-pcpu | head -6; } >> "$M/ergebnisse/last.txt"
   t0=$(date +%s); s0=$(date -Is)
   echo "=== $(date +%H:%M:%S) $id mit $X Prozessen ($akt)"
-  case "$kerne" in
-    P) bind=(taskset -c "$PLIST") ;;
-    E) bind=(taskset -c "$ELIST") ;;
-    *) bind=() ;;
-  esac
+  cfg=gfortran_default; [ -n "$kerne" ] && cfg=gfortran_$kerne
   ( sleep 60; { echo "== $id Kernbelegung nach 60 s (PSR = logische CPU)"; ps -eLo pid,psr,pcpu,comm | awk '$4=="palm"'; } >> "$M/ergebnisse/kerne.txt" ) &
-  "${bind[@]}" palmrun -c "gfortran_default" -r "$id" -a "$akt" -X "$X" -B -v -z < /dev/null > "$M/ergebnisse/${id}.log" 2>&1
+  palmrun -c "$cfg" -r "$id" -a "$akt" -X "$X" -B -v -z < /dev/null > "$M/ergebnisse/${id}.log" 2>&1
   rc=$?; t1=$(date +%s)
   { echo "== $id nach Ende"; uptime; } >> "$M/ergebnisse/last.txt"
   if grep -q "palmrun finished" "$M/ergebnisse/${id}.log" && ! grep -q "palmrun crashed" "$M/ergebnisse/${id}.log"; then st=ok; else st=fehler; fi

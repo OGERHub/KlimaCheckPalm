@@ -14,7 +14,7 @@ FAELLE = [
     # ungebunden
     dict(id="m_x16", X=16, vorlage="tag", aend={}, treiber="1m"),
     # 100 Zellen je Richtung: 32 Prozesse lassen sich nicht aufteilen (100 = 2*2*5*5); 20 = 4 x 5 geht
-    dict(id="m_x20", X=20, vorlage="tag", aend={"fft_method           = 'fftw',": "fft_method           = 'fftw',\n    npex                 = 4,\n    npey                 = 5,"}, treiber="1m"),
+    dict(id="m_x20", X=20, vorlage="tag", aend={"end_time           = 0.0,": "end_time           = 0.0,\n    npex               = 4,\n    npey               = 5,"}, treiber="1m"),
     # B Abstriche, alle mit 8 Prozessen
     dict(id="m_svfin",  X=8, vorlage="tag", aend={}, treiber="1m", aktiv="d3# svfin", svf_von="m_x8"),
     dict(id="m_rad300", X=8, vorlage="tag", aend={"dt_radiation         = 60.0,": "dt_radiation         = 300.0,"}, treiber="1m"),
