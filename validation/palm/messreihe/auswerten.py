@@ -2,7 +2,7 @@
 """Messreihe auswerten: Rechenzeiten aus den PALM-CPU-Dateien, Abweichungen
 der Oberflächenfelder gegen den Bezugsfall m_x8, Kennwerte der
 Atmosphärenfenster. Schreibt ergebnisse/zusammenfassung.md und .json.
-Braucht numpy und netCDF4 (nur für die Feldvergleiche).
+Braucht nur numpy (NetCDF über klimacheck/validation/palm/cdf_lesen.py).
 """
 from __future__ import annotations
 
@@ -37,21 +37,24 @@ def cpu(fall: str) -> dict:
 
 
 def felder(fall: str, namen: list[str]):
+    """xy-Felder lesen; klassisches NetCDF mit cdf_lesen.py (nur numpy)."""
+    import sys
     import numpy as np
-    from netCDF4 import Dataset
+    sys.path.insert(0, str(M.parents[1] / "klimacheck" / "validation" / "palm"))
+    from cdf_lesen import CDF
     p = JOBS / fall / "OUTPUT" / f"{fall}_xy.000.nc"
     if not p.exists():
         return None
-    with Dataset(p) as nc:
-        zeit = np.asarray(nc.variables["time"][:], dtype=float)
-        daten = {}
-        for n in namen:
-            if n not in nc.variables:
-                continue
-            v = np.ma.filled(nc.variables[n][:].astype(float), np.nan)
-            v = v[:, -1] if v.ndim == 4 else v
-            v[(v < -900) | (np.abs(v) > 1e6)] = np.nan
-            daten[n] = v
+    nc = CDF(p)
+    zeit = np.asarray(nc["time"], dtype=float)
+    daten = {}
+    for n in namen:
+        if n not in nc.vars:
+            continue
+        v = np.array(nc[n], dtype=float)
+        v = v[:, -1] if v.ndim == 4 else v
+        v[(v < -900) | (np.abs(v) > 1e6)] = np.nan
+        daten[n] = v
     return zeit, daten
 
 
