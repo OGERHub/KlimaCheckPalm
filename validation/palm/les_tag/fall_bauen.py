@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -392,6 +393,8 @@ def main(argv=None) -> dict:
                     help="les: Vorlauf + LES im Fenster; oberflaeche: nur Vorlauf bis Fensterende, Ausgabe im Vorlauf")
     ap.add_argument("--antrieb", help="JSON mit SimpleForcing-Feldern (Meteo-Profil); sonst heißer Tag")
     ap.add_argument("--szenario", help="Szenario-JSON (Maßnahmenliste, core.szenario); nur mit --paket")
+    ap.add_argument("--notiz", action="append", default=[], metavar="SCHLUESSEL=WERT",
+                    help="zusätzlicher Eintrag in <fall>_fall.json (Text), z. B. standort_id=helios; mehrfach")
     ap.add_argument("--ensemble", type=int, default=0, metavar="N",
                     help="PALM ensemble_member_nr (1–99): andere Zufallsfolge der Anfangsstörungen, sonst gleich; "
                          "0 = PALM-Vorgabe")
@@ -402,6 +405,12 @@ def main(argv=None) -> dict:
     a = ap.parse_args(argv)
     if a.szenario and not a.paket:
         ap.error("--szenario nur zusammen mit --paket")
+    notizen = {}
+    for n in a.notiz:
+        k, gleich, v = n.partition("=")
+        if not gleich or not re.fullmatch(r"[a-z_][a-z0-9_]{0,40}", k):
+            ap.error(f"--notiz {n!r}: SCHLUESSEL=WERT, Schlüssel klein mit _")
+        notizen[k] = v
     if not 0 <= a.ensemble <= 99:
         ap.error("--ensemble muss zwischen 0 und 99 liegen")
     if a.minuten is not None and not 0 < a.minuten <= (a.bis - a.von) * 60:
@@ -521,6 +530,10 @@ def main(argv=None) -> dict:
         "antrieb": {k: getattr(f, k) for k in ANTRIEB_FELDER},
         "origin_lat": lat, "origin_lon": lon,
     }
+    fremd = set(notizen) & set(zusammen)
+    if fremd:
+        raise ValueError(f"--notiz überschreibt Felder {sorted(fremd)}")
+    zusammen.update(notizen)
     (job / f"{a.fall}_fall.json").write_text(json.dumps(zusammen, ensure_ascii=False, indent=2,
                                                         default=str) + "\n", encoding="utf-8")
 

@@ -270,6 +270,39 @@ danach `FERTIG`. Der Lauf läuft weiter, wenn der Browser geschlossen wird.
   LES-Stunde plus 2 min Vorlauf auf unbelastetem hal2; ein Tag 9–18 Uhr also etwa 5,5 h. Der
   Oberflächenmodus brauchte für 24 h Vorlauf 297 s.
 
+### Batch: mehrere Simulationen nacheinander
+
+Für Vergleiche (Ist gegen mehrere Pläne, ein Plan unter mehreren Wetterlagen) stellt man im
+Reiter „Rechnen“ unter **Batch** eine Liste zusammen, statt jede Simulation einzeln zu starten.
+Gedacht für alle, die die Parametrisierung (Szenario, Wetter, Fenster, Puffer, Transpiration)
+verantworten, sich aber nicht mit Namelists, Treiberdateien und `palmrun` befassen wollen.
+
+1. Szenarien ankreuzen, Einstellungen oben wählen, **Mit aktuellen Einstellungen hinzufügen**.
+   Je Szenario entsteht ein Eintrag. Für Varianten die Einstellungen ändern und erneut hinzufügen.
+2. Namen vergeben, **Batch anlegen**. Dabei werden die Fallnamen reserviert und Szenario und
+   Wetterprofil je Fall eingefroren: spätere Änderungen in der Oberfläche ändern den Batch nicht.
+   Gebaut wird noch nichts.
+3. **Batch starten**, oder den angezeigten Befehl in einem Terminal ausführen. Das Skript läuft
+   ohne Web-Oberfläche und ohne Browser weiter.
+
+Das Startskript `starten.sh` steht im Batchordner (`KC_BATCHES/<name>/`, Vorgabe
+`~/dev/klimacheck_daten/batches`) und enthält jeden Befehl im Klartext: Fall bauen
+(`fall_bauen.py` mit allen Optionen), `pmeteo` (nur LES), `palmrun`. Die Fälle laufen nacheinander.
+Vor jedem Fall wartet das Skript, solange ein anderer PALM-Prozess läuft. Bricht ein Fall ab
+(Fallbau, pmeteo oder PALM), folgt der nächste. Der Skriptkopf nennt die Befehle zum Starten,
+Verfolgen (`tail -f`) und Abbrechen (nur dieser Batch, andere PALM-Läufe bleiben).
+
+Das **Batch-Protokoll** `batch.log` hält mit Zeit (UTC) fest: Beginn mit Rechner, Benutzer und
+Repository-Stand, die `palmrun`-Optionen, je Fall den vollständigen Befehl jedes Schritts, Ende mit
+„fertig“ oder „abgebrochen“ und dem Absturzort aus dem PALM-Log, Ende des Batchs. `batch.json`
+beschreibt den Batch maschinenlesbar. Dieselbe Datei kann man ohne Oberfläche schreiben und mit
+`python3 -m klimacheck_web.batch anlegen datei.json` anlegen (Felder wie in der Oberfläche).
+
+Die Fälle erscheinen in „Simulationen dieses Standorts“ mit Status, Profilen, Logs und Ergebnissen
+wie Einzelläufe. **Löschen** eines Batchs entfernt den Batchordner und nie gebaute Fälle; gebaute
+Simulationen bleiben. Die Laufzeitschätzung ist grob (Legacy-Hof auf 8 Kernen, etwa 2,1 min je
+LES-Minute); größere Gebiete brauchen entsprechend länger.
+
 ## 10. Ergebnisse
 
 Simulation wählen, Zeitregler schieben. Rechts stehen drei Karten nebeneinander; Erklärungen in einfachen Worten und die Angaben zur gewählten Simulation stehen links im Kasten **Zu den Ergebnissen**:

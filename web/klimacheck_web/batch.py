@@ -1,0 +1,296 @@
+"""Batchläufe: mehrere Fälle (Szenario + Einstellungen) als ein Startskript nacheinander.
+
+Ablage KC_BATCHES/<name>/ (Vorgabe ~/dev/klimacheck_daten/batches):
+
+  batch.json   Name, Standort, Zeitpunkt, je Eintrag Fall, Szenario, Einstellungen und der
+               vollständige fall_bauen.py-Befehl. Diese Datei ist die Schnittstelle: dieselbe
+               Struktur kann ohne Oberfläche angelegt werden (python3 -m klimacheck_web.batch).
+  starten.sh   Bash-Skript mit allen Befehlen im Klartext: Fall bauen, pmeteo, palmrun.
+               Läuft ohne Web-Oberfläche weiter; startbar auch von Hand (Kopfzeilen im Skript).
+  batch.log    Protokoll mit Zeitstempel (UTC): was wann mit welchem Befehl gestartet wurde,
+               Ende und Status je Fall, Rechner, Benutzer, Repository-Stand.
+  batch.pid    Prozessnummer des laufenden Skripts.
+
+Szenario und Meteo-Profil werden beim Anlegen eingefroren (Kopie im Fallordner): spätere
+Änderungen in der Oberfläche ändern einen angelegten Batch nicht.
+"""
+from __future__ import annotations
+
+import json
+import re
+import shlex
+import shutil
+import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
+
+NAME = re.compile(r"^[a-z0-9_]{1,32}$")
+MAX_EINTRAEGE = 40
+WAND_JE_LES_MIN = 2.1      # grob, Legacy-Hof 328 x 176 Zellen auf 8 Kernen (docs/palm/burntest.md)
+FEST_MIN = 8.0
+
+
+def jetzt() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def lauf_block(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, pmeteo_venv: Path,
+               pmeteo: bool, log: str | None = None) -> str:
+    """Bash-Abschnitt für einen Fall: pmeteo (nur LES), palmrun, Ende als FERTIG oder ABGEBROCHEN.
+    Gemeinsam für Einzelstart und Batch, damit beide gleich enden."""
+    q = shlex.quote
+    j = q(str(job))
+    lg = (lambda s: f'log {s}\n') if log else (lambda s: "")
+    t = f"echo $$ > {j}/starten.pid\nrm -f {j}/FERTIG {j}/ABGEBROCHEN {j}/.protokolliert\n"
+    if pmeteo:
+        befehl = f"pmeteo -c {q(str(job / f'{fall}.yaml'))}"
+        t += (lg(q(f"{fall}: {befehl}")) +
+              f". {q(str(pmeteo_venv / 'bin' / 'activate'))}\n"
+              f"{befehl} > {j}/pmeteo.log 2>&1; rc=$?\n"
+              "deactivate\n"
+              f"if [ $rc -ne 0 ]; then touch {j}/ABGEBROCHEN; " +
+              (f"log {q(fall + ': pmeteo fehlgeschlagen, siehe pmeteo.log')}; " if log else "") +
+              ("return 0; fi\n" if log else "exit 1; fi\n"))
+    else:
+        t += "# Oberflächenmodus: kein dynamischer Treiber, kein pmeteo\n"
+    befehl = f"palmrun -r {fall} {palmrun_optionen}"
+    t += (lg(q(f"{fall}: cd {palm_arbeit} && {befehl}")) +
+          f"cd {q(str(palm_arbeit))}\n"
+          f"{befehl} < /dev/null > {j}/palmrun.log 2>&1\n"
+          f"if grep -q 'palmrun finished' {j}/palmrun.log; then touch {j}/FERTIG; "
+          + (f"log {q(fall + ': fertig')}; " if log else "") +
+          f"else touch {j}/ABGEBROCHEN; "
+          + (f"log \"{fall}: abgebrochen: $(grep -m1 -o '[A-Za-z0-9_]*\\.f90:[0-9]*' {j}/palmrun.log)\"; "
+             if log else "") + "fi\n")
+    return t
+
+
+def schaetzung_min(einst: dict) -> float:
+    if einst.get("modus") == "oberflaeche":
+        return FEST_MIN
+    if einst.get("sonne_ab") is not None:
+        stunden = 7.0                                   # Sonne über 30° im Sommer etwa 7–8 h
+    else:
+        stunden = max(0, int(einst.get("bis", 18)) - int(einst.get("von", 8)))
+    return FEST_MIN + WAND_JE_LES_MIN * 60.0 * stunden
+
+
+class Batches:
+    def __init__(self, sp, ordner: Path):
+        self.sp, self.ordner = sp, ordner
+
+    def _ordner(self, name: str) -> Path:
+        if not NAME.match(name or ""):
+            raise ValueError("Batchname: a–z, 0–9, _ (höchstens 32 Zeichen)")
+        return self.ordner / name
+
+    def _lesen(self, name: str) -> dict:
+        f = self._ordner(name) / "batch.json"
+        if not f.exists():
+            raise ValueError(f"Batch {name!r} unbekannt")
+        return json.loads(f.read_text(encoding="utf-8"))
+
+    def laeuft(self, name: str) -> bool:
+        pid = self._ordner(name) / "batch.pid"
+        try:
+            n = int(pid.read_text().strip())
+        except (OSError, ValueError):
+            return False
+        return Path(f"/proc/{n}").exists() and not (self._ordner(name) / "ENDE").exists()
+
+    # --- anlegen --------------------------------------------------------------------------
+    def anlegen(self, name: str, sid: str, eintraege: list[dict], notiz: str = "") -> dict:
+        """eintraege: [{"szenario": "ist", "einstellungen": {...}}, ...] mit Feldern wie /api/fall."""
+        b = self._ordner(name)
+        if b.exists():
+            raise ValueError(f"Batch {name!r} gibt es schon")
+        if not eintraege:
+            raise ValueError("Batch ohne Einträge")
+        if len(eintraege) > MAX_EINTRAEGE:
+            raise ValueError(f"höchstens {MAX_EINTRAEGE} Einträge je Batch")
+        self.sp._sid(sid)
+        erlaubt = set(self.sp.EINSTELLUNGEN)
+        for e in eintraege:                              # erst alles prüfen, dann Ordner anlegen
+            fremd = set(e.get("einstellungen", {})) - erlaubt
+            if fremd:
+                raise ValueError(f"unbekannte Einstellungen {sorted(fremd)}")
+            if e.get("szenario", "ist") != "ist":
+                self.sp.szenario(sid, e["szenario"])
+        b.mkdir(parents=True)
+        vorbereitet = []
+        try:
+            for i, e in enumerate(eintraege, 1):
+                v = self.sp.fall_vorbereiten(sid, e.get("szenario", "ist"), **e.get("einstellungen", {}),
+                                             notizen={"batch": name})
+                (v["job"] / "BATCH").write_text(name)
+                vorbereitet.append({"nr": i, "fall": v["fall"], "szenario": v["szenario"], "profil": v["profil"],
+                                    "einstellungen": e.get("einstellungen", {}), "befehl": v["befehl"],
+                                    "schaetzung_min": round(schaetzung_min(e.get("einstellungen", {})))})
+        except Exception:
+            for v in vorbereitet:                        # reservierte, ungebaute Fallordner zurücknehmen
+                shutil.rmtree(self.sp.k.jobs / v["fall"], ignore_errors=True)
+            shutil.rmtree(b, ignore_errors=True)
+            raise
+        d = {"name": name, "standort": sid, "erstellt": jetzt(), "notiz": notiz, "eintraege": vorbereitet,
+             "skript": str(b / "starten.sh"), "log": str(b / "batch.log"),
+             "schaetzung_min": sum(e["schaetzung_min"] for e in vorbereitet),
+             "start_befehl": f"nohup bash {shlex.quote(str(b / 'starten.sh'))} > "
+                             f"{shlex.quote(str(b / 'starten.out'))} 2>&1 &"}
+        (b / "batch.json").write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        (b / "starten.sh").write_text(self.skript(d), encoding="utf-8")
+        (b / "starten.sh").chmod(0o755)
+        self.sp.protokolliere("batch_angelegt", standort=sid, batch=name, faelle=[e["fall"] for e in vorbereitet])
+        return self.status(name)
+
+    def skript(self, d: dict) -> str:
+        k, q = self.sp.k, shlex.quote
+        b = Path(d["skript"]).parent
+        repo = Path(__file__).resolve().parents[2]
+        kopf = [
+            "#!/bin/bash",
+            f"# KlimaCheck-Batch {d['name']} · Standort {d['standort']} · angelegt {d['erstellt']}",
+            f"# {len(d['eintraege'])} Fälle nacheinander, geschätzt {d['schaetzung_min'] / 60:.1f} h (grob).",
+            "#",
+            "# Starten (läuft ohne Web-Oberfläche weiter):",
+            f"#   {d['start_befehl']}",
+            "# Ablauf verfolgen:",
+            f"#   tail -f {q(d['log'])}",
+            "# Abbrechen (nur dieser Batch, andere PALM-Läufe bleiben):",
+            f"#   kill -TERM -- -$(cat {q(str(b / 'batch.pid'))})",
+            "#",
+            "# Ein Fall, der abbricht, hält den Batch nicht an; der nächste Fall folgt.",
+            "# Läuft schon ein anderer PALM-Lauf (Prozess palm), wartet das Skript vor jedem Fall.",
+            "set -u",
+            f"B={q(str(b))}",
+            'LOG="$B/batch.log"',
+            "log() { printf '%s  %s\\n' \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\" \"$*\" >> \"$LOG\"; }",
+            'rm -f "$B/ENDE"',
+            'echo $$ > "$B/batch.pid"',
+            f"log \"BATCH START {d['name']} · pid $$ · $(hostname) · $(id -un)\"",
+            f"log \"Repository {repo} · $(git -C {q(str(repo))} describe --always --dirty 2>/dev/null)\"",
+            f"log {q('palmrun-Optionen: ' + k.palmrun_optionen)}",
+            "trap 'log \"BATCH ABGEBROCHEN (Signal)\"; touch \"$B/ENDE\"; exit 1' TERM INT",
+            "warten() {",
+            "  local n=0",
+            "  while pgrep -x palm > /dev/null; do",
+            "    [ $((n % 30)) -eq 0 ] && log \"warte: anderer PALM-Lauf aktiv ($(pgrep -x palm | wc -l) Prozesse)\"",
+            "    n=$((n + 1)); sleep 60",
+            "  done",
+            "}",
+            "",
+        ]
+        teile = []
+        for e in d["eintraege"]:
+            job = k.jobs / e["fall"]
+            befehl = " ".join(q(x) for x in e["befehl"])
+            teile += [
+                f"# --- Fall {e['nr']}/{len(d['eintraege'])}: {e['fall']} · Szenario {e['szenario']} · "
+                f"Profil {e['profil']} · {json.dumps(e['einstellungen'], ensure_ascii=False)}",
+                f"fall_{e['nr']}() {{",
+                "  warten",
+                f"  log {q(e['fall'] + ': Fall bauen')}",
+                f"  log {q(befehl)}",
+                f"  echo $$ > {q(str(job / 'starten.pid'))}",
+                f"  {befehl} > {q(str(job / 'fall_bauen.log'))} 2>&1 || "
+                f"{{ log {q(e['fall'] + ': Fallbau fehlgeschlagen, siehe fall_bauen.log')}; "
+                f"touch {q(str(job / 'ABGEBROCHEN'))}; return 0; }}",
+                f"  if grep -q '\"pmeteo_noetig\": true' {q(str(job / (e['fall'] + '_fall.json')))}; then P=1; else P=0; fi",
+                "  if [ $P -eq 1 ]; then",
+                "    " + lauf_block(e["fall"], job, k.palm_arbeit, k.palmrun_optionen, k.pmeteo_venv, True,
+                                     log="log").replace("\n", "\n    ").rstrip(),
+                "  else",
+                "    " + lauf_block(e["fall"], job, k.palm_arbeit, k.palmrun_optionen, k.pmeteo_venv, False,
+                                     log="log").replace("\n", "\n    ").rstrip(),
+                "  fi",
+                "}",
+                f"fall_{e['nr']}",
+                "",
+            ]
+        ende = ['log "BATCH ENDE"', 'touch "$B/ENDE"', ""]
+        return "\n".join(kopf + teile + ende)
+
+    # --- starten, Status, Liste, löschen -------------------------------------------------
+    def starten(self, name: str) -> dict:
+        d = self._lesen(name)
+        b = self._ordner(name)
+        if self.laeuft(name):
+            raise ValueError(f"Batch {name!r} läuft schon")
+        st = self.status(name)
+        if any(e["status"]["zustand"] not in ("geplant",) for e in st["eintraege"]):
+            raise ValueError("Batch wurde schon gestartet; für einen neuen Durchgang neuen Batch anlegen")
+        p = subprocess.Popen(["bash", d["skript"]], stdout=open(b / "starten.out", "w"),
+                             stderr=subprocess.STDOUT, start_new_session=True)
+        (b / "batch.pid").write_text(str(p.pid))
+        self.sp._prozesse[f"batch:{name}"] = p
+        belegt = self.sp.aktive_laeufe()
+        self.sp.protokolliere("batch_gestartet", standort=d["standort"], batch=name, pid=p.pid, skript=d["skript"])
+        st = self.status(name)
+        if belegt:
+            st["hinweis"] = f"Rechner belegt durch {', '.join(belegt)}; der Batch wartet und beginnt danach"
+        return st
+
+    def status(self, name: str, log_zeilen: int = 30) -> dict:
+        d = self._lesen(name)
+        b = self._ordner(name)
+        for e in d["eintraege"]:
+            e["status"] = self.sp.lauf_status(e["fall"]) if (self.sp.k.jobs / e["fall"]).is_dir() \
+                else {"zustand": "geloescht"}
+        log = b / "batch.log"
+        d["log_ende"] = log.read_text(errors="replace").splitlines()[-log_zeilen:] if log.exists() else []
+        d["laeuft"] = self.laeuft(name)
+        d["beendet"] = (b / "ENDE").exists()
+        z = [e["status"]["zustand"] for e in d["eintraege"]]
+        d["zaehler"] = {s: z.count(s) for s in sorted(set(z))}
+        d["skript_text"] = (b / "starten.sh").read_text(encoding="utf-8") if (b / "starten.sh").exists() else ""
+        return d
+
+    def liste(self, sid: str | None = None) -> list[dict]:
+        aus = []
+        for f in sorted(self.ordner.glob("*/batch.json")):
+            d = json.loads(f.read_text(encoding="utf-8"))
+            if sid and d.get("standort") != sid:
+                continue
+            aus.append({"name": d["name"], "standort": d["standort"], "erstellt": d["erstellt"],
+                        "faelle": len(d["eintraege"]), "schaetzung_min": d.get("schaetzung_min"),
+                        "laeuft": self.laeuft(d["name"]), "beendet": (f.parent / "ENDE").exists()})
+        return sorted(aus, key=lambda x: x["erstellt"], reverse=True)
+
+    def loeschen(self, name: str) -> dict:
+        """Batchordner löschen und nie gebaute Fallordner zurücknehmen; gebaute Fälle bleiben."""
+        d = self._lesen(name)
+        if self.laeuft(name):
+            raise ValueError(f"Batch {name!r} läuft; erst abbrechen (Befehl im Skriptkopf)")
+        weg = []
+        for e in d["eintraege"]:
+            job = self.sp.k.jobs / e["fall"]
+            if job.is_dir() and not (job / f"{e['fall']}_fall.json").exists() and (job / "BATCH").exists():
+                shutil.rmtree(job); weg.append(e["fall"])
+        shutil.rmtree(self._ordner(name))
+        self.sp.protokolliere("batch_geloescht", standort=d["standort"], batch=name, faelle_entfernt=weg)
+        return {"geloescht": name, "faelle_entfernt": weg}
+
+
+def main(argv=None) -> None:
+    """Batch ohne Oberfläche anlegen: python3 -m klimacheck_web.batch anlegen datei.json
+    datei.json = {"name": ..., "standort": ..., "eintraege": [{"szenario": ..., "einstellungen": {...}}]}"""
+    import argparse
+    from .speicher import Speicher
+    ap = argparse.ArgumentParser(description="KlimaCheck-Batch anlegen, starten, Status")
+    ap.add_argument("befehl", choices=("anlegen", "starten", "status", "liste"))
+    ap.add_argument("ziel", nargs="?", help="JSON-Datei (anlegen) oder Batchname")
+    a = ap.parse_args(argv)
+    sp = Speicher()
+    bt = Batches(sp, sp.k.batches)
+    if a.befehl == "liste":
+        print(json.dumps(bt.liste(), ensure_ascii=False, indent=1)); return
+    if a.befehl == "anlegen":
+        d = json.loads(Path(a.ziel).read_text(encoding="utf-8"))
+        st = bt.anlegen(d["name"], d["standort"], d["eintraege"], d.get("notiz", ""))
+        print(f"angelegt: {st['skript']}\nstarten:  {st['start_befehl']}"); return
+    st = bt.starten(a.ziel) if a.befehl == "starten" else bt.status(a.ziel)
+    st.pop("skript_text", None)
+    print(json.dumps(st, ensure_ascii=False, indent=1, default=str))
+
+
+if __name__ == "__main__":
+    main()

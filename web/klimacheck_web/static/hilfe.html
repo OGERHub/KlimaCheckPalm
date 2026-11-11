@@ -13,7 +13,7 @@ th{background:#eef3f3}pre{background:#f3f6f6;padding:8px;border-radius:6px;overf
 <li><b>Standort</b> oben wählen (<code>legacy_hof_v08</code> oder, nach dem Export, <code>helios</code>).
 <li><b>Reiter „Szenario“:</b> Namen eintragen (a–z, 0–9, _), <b>Anlegen</b>. Der Ist-Zustand <code>ist</code> ist nicht bearbeitbar.
 <li><b>Reiter „Maßnahmen“:</b> Werkzeug wählen (Belag, Vegetation malen, Baum), Werte setzen, in die linke Karte klicken bzw. ziehen. Jede Maßnahme wird sofort gespeichert. <b>Info</b> und Klick zeigt, was an einer Stelle liegt. „Ansicht“ → <b>Schattenwurf</b> zeigt sofort den Schatten zur Uhrzeit (mit Abspielen), „Sonnenstunden“ die direkte Sonne über den Tag.
-<li><b>Reiter „Rechnen“:</b> Wetter wählen (Vorgabe heißer Tag) und <b>Simulation starten</b>. Die Tabelle zeigt Fortschritt und Ortszeit; es läuft immer nur eine Simulation. Ein LES-Tag (9–18 Uhr) dauert auf hal2 etwa 5–6 h.
+<li><b>Reiter „Rechnen“:</b> Wetter wählen (Vorgabe heißer Tag) und <b>Simulation starten</b>. Die Tabelle zeigt Fortschritt und Ortszeit; es läuft immer nur eine Simulation. Ein LES-Tag (9–18 Uhr) dauert auf hal2 etwa 5–6 h. <b>Mehrere Simulationen:</b> unter „Batch“ Szenarien ankreuzen, hinzufügen, <b>Batch anlegen</b>, <b>Batch starten</b>. Das Startskript läuft auch ohne Oberfläche; <code>batch.log</code> zeigt jeden Befehl.
 <li><b>Ergebnis</b> (rechts): Simulation wählen, Zeitregler schieben. Die drei Karten zeigen gefühlte Hitze (UTCI-Klassen), Strahlung auf den Körper (T_mrt) und Oberflächentemperatur. Für Plan gegen Ist den Ist-Lauf als <b>Vergleich</b> wählen und „Unterschied zum Vergleich“ zeigen. Klick in eine Karte setzt einen <b>Messpunkt</b>, Ziehen eine Fläche; darunter erscheint der Tagesgang. Weitere Ausgaben links unter „Ansicht“.
 <li><b>Erweitert</b> (oben) blendet Wetterfelder, Modus (LES oder Oberflächenmodus), Puffer, Fenster, PALM-Bäume, Logs und Protokoll ein.
 </ol>
@@ -118,6 +118,16 @@ bash ~/dev/klimacheck/scripts/venv_anlegen.sh --test
 <li><b>Laufzeit (gemessen):</b> LES auf dem Legacy-Hof (136 × 120 × 56 Punkte) etwa 35 min je
 <p>LES-Stunde plus 2 min Vorlauf auf unbelastetem hal2; ein Tag 9–18 Uhr also etwa 5,5 h. Der Oberflächenmodus brauchte für 24 h Vorlauf 297 s.</p>
 </ul>
+<h3>Batch: mehrere Simulationen nacheinander</h3>
+<p>Für Vergleiche (Ist gegen mehrere Pläne, ein Plan unter mehreren Wetterlagen) stellt man im Reiter „Rechnen“ unter <b>Batch</b> eine Liste zusammen, statt jede Simulation einzeln zu starten. Gedacht für alle, die die Parametrisierung (Szenario, Wetter, Fenster, Puffer, Transpiration) verantworten, sich aber nicht mit Namelists, Treiberdateien und <code>palmrun</code> befassen wollen.</p>
+<ol>
+<li>Szenarien ankreuzen, Einstellungen oben wählen, <b>Mit aktuellen Einstellungen hinzufügen</b>. Je Szenario entsteht ein Eintrag. Für Varianten die Einstellungen ändern und erneut hinzufügen.
+<li>Namen vergeben, <b>Batch anlegen</b>. Dabei werden die Fallnamen reserviert und Szenario und Wetterprofil je Fall eingefroren: spätere Änderungen in der Oberfläche ändern den Batch nicht. Gebaut wird noch nichts.
+<li><b>Batch starten</b>, oder den angezeigten Befehl in einem Terminal ausführen. Das Skript läuft ohne Web-Oberfläche und ohne Browser weiter.
+</ol>
+<p>Das Startskript <code>starten.sh</code> steht im Batchordner (<code>KC_BATCHES/&lt;name&gt;/</code>, Vorgabe <code>~/dev/klimacheck_daten/batches</code>) und enthält jeden Befehl im Klartext: Fall bauen (<code>fall_bauen.py</code> mit allen Optionen), <code>pmeteo</code> (nur LES), <code>palmrun</code>. Die Fälle laufen nacheinander. Vor jedem Fall wartet das Skript, solange ein anderer PALM-Prozess läuft. Bricht ein Fall ab (Fallbau, pmeteo oder PALM), folgt der nächste. Der Skriptkopf nennt die Befehle zum Starten, Verfolgen (<code>tail -f</code>) und Abbrechen (nur dieser Batch, andere PALM-Läufe bleiben).</p>
+<p>Das <b>Batch-Protokoll</b> <code>batch.log</code> hält mit Zeit (UTC) fest: Beginn mit Rechner, Benutzer und Repository-Stand, die <code>palmrun</code>-Optionen, je Fall den vollständigen Befehl jedes Schritts, Ende mit „fertig“ oder „abgebrochen“ und dem Absturzort aus dem PALM-Log, Ende des Batchs. <code>batch.json</code> beschreibt den Batch maschinenlesbar. Dieselbe Datei kann man ohne Oberfläche schreiben und mit <code>python3 -m klimacheck_web.batch anlegen datei.json</code> anlegen (Felder wie in der Oberfläche).</p>
+<p>Die Fälle erscheinen in „Simulationen dieses Standorts“ mit Status, Profilen, Logs und Ergebnissen wie Einzelläufe. <b>Löschen</b> eines Batchs entfernt den Batchordner und nie gebaute Fälle; gebaute Simulationen bleiben. Die Laufzeitschätzung ist grob (Legacy-Hof auf 8 Kernen, etwa 2,1 min je LES-Minute); größere Gebiete brauchen entsprechend länger.</p>
 <h2>10. Ergebnisse</h2>
 <p>Simulation wählen, Zeitregler schieben. Rechts stehen drei Karten nebeneinander; Erklärungen in einfachen Worten und die Angaben zur gewählten Simulation stehen links im Kasten <b>Zu den Ergebnissen</b>:</p>
 <ul>

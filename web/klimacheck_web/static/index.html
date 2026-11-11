@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 0.7</title>
+<title>KlimaCheck Web 0.8</title>
 <style>
 .schwebend{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(820px,94vw);max-height:80vh;overflow:auto;
  background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
@@ -164,6 +164,30 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
   <div class="row"><button id="rechnen" class="haupt" title="Bereitet die Simulation für das gewählte Szenario vor und startet sie, sobald der Rechner frei ist.">Simulation starten</button></div>
   <div class="row adv"><button id="nurbauen" title="Nur Eingabedateien schreiben, nicht starten.">Nur vorbereiten</button></div>
   <div id="belegt" class="hint warn"></div>
+  <details id="batchbox"><summary><b>Batch: mehrere Simulationen nacheinander</b></summary>
+   <div class="hint">Szenarien ankreuzen und mit den Einstellungen oben hinzufügen. Für eine Variante (anderes Wetter, Puffer, Fenster …) die Einstellungen ändern und erneut hinzufügen.
+    „Batch anlegen“ friert Szenarien und Wetter ein und schreibt ein Startskript mit allen Befehlen im Klartext; es läuft auch ohne Web-Oberfläche weiter.
+    Jeder Schritt steht mit Zeit und Befehl im Batch-Protokoll.</div>
+   <div class="row" id="batchszen"></div>
+   <div class="row"><button id="batchdazu" title="Je angekreuztes Szenario einen Eintrag mit den aktuellen Einstellungen anlegen">Mit aktuellen Einstellungen hinzufügen</button></div>
+   <table id="batchliste"></table>
+   <div class="row"><input id="batchname" type="text" placeholder="batchname (a–z, 0–9, _)" size="20">
+    <button id="batchanlegen" class="haupt" title="Fälle reservieren, Szenarien einfrieren, Startskript und Protokoll anlegen (noch nicht starten)">Batch anlegen</button></div>
+   <div id="batchdauer" class="hint"></div>
+   <h3>Batches dieses Standorts</h3>
+   <table id="batches"></table>
+   <div id="batchdetail" style="display:none">
+    <div class="row"><b id="bdname"></b><span id="bdinfo" class="hint"></span><span style="flex:1"></span>
+     <button id="bdstart" class="haupt" title="Startskript im Hintergrund ausführen; wartet, solange ein anderer PALM-Lauf rechnet">Batch starten</button>
+     <button id="bdneu" title="Neu laden">Neu laden</button><button id="bdweg" title="Batch löschen; gebaute Simulationen bleiben erhalten">Löschen</button></div>
+    <table id="bdfaelle"></table>
+    <div class="hint">Von Hand starten oder auf einem anderen Terminal verfolgen:</div>
+    <pre id="bdbefehl" class="log" title="Klick: in die Zwischenablage"></pre>
+    <div class="hint">Batch-Protokoll (letzte Zeilen, UTC):</div>
+    <pre id="bdlog" class="log"></pre>
+    <details><summary class="hint">Startskript ansehen</summary><pre id="bdskript" class="log" style="max-height:400px"></pre></details>
+   </div>
+  </details>
   <h3>Simulationen dieses Standorts</h3>
   <table id="faelle"></table>
   <div id="profilbox" class="schwebend" style="display:none" role="dialog" aria-label="Randprofile">
@@ -455,7 +479,7 @@ async function rechne(nurBauen){const b=nurBauen?$('nurbauen'):$('rechnen');b.di
    (f.baeume_weggelassen&&f.baeume_weggelassen.length?`\n${f.baeume_weggelassen.length} unvollständige Bäume weggelassen.`:''));
   await faelleLaden()}catch(e){meldung(e.message,1)}finally{b.disabled=false}}
 $('rechnen').onclick=()=>rechne(false);$('nurbauen').onclick=()=>rechne(true);
-const ZUSTAND={gebaut:'vorbereitet',laeuft:'läuft',fertig:'fertig',abgebrochen:'abgebrochen',ausgabe_vorhanden:'Ausgabe vorhanden',unbekannt:'?'};
+const ZUSTAND={geplant:'geplant',gebaut:'vorbereitet',laeuft:'läuft',fertig:'fertig',abgebrochen:'abgebrochen',ausgabe_vorhanden:'Ausgabe vorhanden',unbekannt:'?'};
 async function faelleLaden(){
  try{faelle=await api(`/api/faelle?standort=${Z.standort}`)}catch(e){faelle=[]}
  try{belegt=(await api('/api/belegt')).laeufe}catch(e){belegt=[]}
@@ -488,6 +512,55 @@ async function faelleLaden(){
  if(mitAusgabe.length)await ergebnisseLaden(false);else ergebnisLeer('Noch keine Simulation mit Ausgabe. Im Reiter „Rechnen“ starten.');
  if(faelle.some(f=>f.status.zustand==='laeuft'))setTimeout(faelleLaden,15000);
 }
+
+// ---------- Batch ----------
+let batchEintraege=[],batchOffen=null,batchUhr=null;
+function einstText(e){const s=e.einstellungen;
+ return `${s.modus==='oberflaeche'?'Oberfläche':'LES'} · ${s.antrieb} · `+(s.sonne_ab!=null?`Sonne > ${s.sonne_ab}°`:`${s.von}–${s.bis} Uhr`)+
+  ` · Puffer ${s.puffer}`+(s.transpiration?'':' · ohne Transpiration')+(s.kontext?` · Umgebung ${s.kontext} m`:'')+(s.winddamp?' · winddamp':'')+` · ${s.tag}`}
+function batchSzenarien(){const alt=new Set([...document.querySelectorAll('#batchszen input:checked')].map(i=>i.value));
+ $('batchszen').innerHTML=Z.szenarien.map(n=>`<label><input type="checkbox" value="${n}" ${alt.has(n)||(!alt.size&&n===Z.szenario)?'checked':''}> ${n}</label>`).join(' ')}
+function batchListe(){
+ $('batchliste').innerHTML=batchEintraege.length?'<tr><th>#</th><th>Szenario</th><th>Einstellungen</th><th></th></tr>'+batchEintraege.map((e,i)=>
+  `<tr><td>${i+1}</td><td><b>${e.szenario}</b></td><td class="hint">${einstText(e)}</td><td><button data-bweg="${i}" title="Eintrag entfernen">✕</button></td></tr>`).join(''):
+  '<tr><td class="hint">Noch keine Einträge.</td></tr>';
+ $('batchliste').querySelectorAll('[data-bweg]').forEach(b=>b.onclick=()=>{batchEintraege.splice(+b.dataset.bweg,1);batchListe()});
+ const h=batchEintraege.reduce((s,e)=>s+(e.einstellungen.modus==='oberflaeche'?8:8+2.1*60*(e.einstellungen.sonne_ab!=null?7:Math.max(0,e.einstellungen.bis-e.einstellungen.von))),0)/60;
+ $('batchdauer').textContent=batchEintraege.length?`${batchEintraege.length} Simulationen, grob ${h.toFixed(1)} h Rechenzeit nacheinander (Maß: Legacy-Hof auf 8 Kernen; größere Gebiete dauern länger).`:''}
+$('batchbox').addEventListener('toggle',()=>{if($('batchbox').open){batchSzenarien();batchListe();batchesLaden()}});
+$('batchdazu').onclick=()=>{const sz=[...document.querySelectorAll('#batchszen input:checked')].map(i=>i.value);
+ if(!sz.length){meldung('Mindestens ein Szenario ankreuzen.',1);return}
+ const {standort,szenario,...einst}=fallEinstellungen();
+ sz.forEach(n=>batchEintraege.push({szenario:n,einstellungen:{...einst}}));batchListe();meldung(`${sz.length} Einträge hinzugefügt.`)};
+$('batchanlegen').onclick=async()=>{const name=$('batchname').value.trim();
+ if(!batchEintraege.length){meldung('Batch ohne Einträge.',1);return}
+ try{const d=await post('/api/batch',{name,standort:Z.standort,eintraege:batchEintraege});batchEintraege=[];batchListe();
+  meldung(`Batch ${d.name} angelegt: ${d.eintraege.length} Simulationen. Starten mit „Batch starten“ oder von Hand (Befehl unten).`);
+  await batchesLaden();batchZeigen(d.name)}catch(e){meldung(e.message,1)}};
+async function batchesLaden(){let l=[];try{l=await api(`/api/batches?standort=${Z.standort}`)}catch(e){}
+ $('batches').innerHTML=l.length?'<tr><th>Batch</th><th>Simulationen</th><th>Status</th></tr>'+l.map(b=>
+  `<tr><td><a href="#" data-bz="${b.name}"><b>${b.name}</b></a><br><span class="hint">${new Date(b.erstellt).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span></td>
+   <td>${b.faelle} · grob ${(b.schaetzung_min/60).toFixed(1)} h</td><td>${b.laeuft?'läuft':b.beendet?'beendet':'angelegt'}</td></tr>`).join(''):'<tr><td class="hint">Keine.</td></tr>';
+ $('batches').querySelectorAll('[data-bz]').forEach(a=>a.onclick=e=>{e.preventDefault();batchZeigen(a.dataset.bz)})}
+async function batchZeigen(name){clearTimeout(batchUhr);
+ let d;try{d=await api(`/api/batch?name=${encodeURIComponent(name)}`)}catch(e){meldung(e.message,1);return}
+ batchOffen=name;$('batchdetail').style.display='block';$('bdname').textContent=d.name;
+ $('bdinfo').textContent=` · ${d.laeuft?'läuft':d.beendet?'beendet':'angelegt'} · `+Object.entries(d.zaehler).map(([k,v])=>`${v} ${ZUSTAND[k]||k}`).join(', ');
+ $('bdstart').disabled=d.laeuft||d.eintraege.some(e=>e.status.zustand!=='geplant');
+ $('bdweg').disabled=d.laeuft;
+ $('bdfaelle').innerHTML='<tr><th>#</th><th>Szenario</th><th>Einstellungen</th><th>Status</th></tr>'+d.eintraege.map(e=>{const st=e.status,fs=st.fortschritt;
+  const t=st.zustand==='laeuft'&&fs?`läuft ${Math.round(fs.anteil*100)} % · ${fs.vorlauf?'Vorlauf':'LES'} ${uhr(fs.ortszeit_h)}`:st.zustand==='laeuft'?'wird gebaut / pmeteo':(ZUSTAND[st.zustand]||st.zustand);
+  return `<tr><td>${e.nr}</td><td><b>${e.szenario}</b><br><span class="hint">${e.fall}</span></td><td class="hint">${einstText({einstellungen:{antrieb:e.profil,puffer:'Vorgabe',tag:'',...e.einstellungen}})}</td><td class="${st.zustand==='abgebrochen'?'fehler':''}">${t}</td></tr>`}).join('');
+ $('bdbefehl').textContent=`${d.start_befehl}\ntail -f ${d.log}`;
+ $('bdlog').textContent=d.log_ende.join('\n')||'(noch nichts protokolliert)';$('bdlog').scrollTop=1e9;
+ $('bdskript').textContent=d.skript_text;
+ if(d.laeuft)batchUhr=setTimeout(()=>{if(batchOffen===name&&$('batchbox').open){batchZeigen(name);faelleLaden()}},15000)}
+$('bdneu').onclick=()=>batchOffen&&batchZeigen(batchOffen);
+$('bdbefehl').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($('bdbefehl').textContent.split('\n')[0]).then(()=>meldung('Startbefehl kopiert.'))};
+$('bdstart').onclick=async()=>{try{const d=await post('/api/batch/start',{name:batchOffen});meldung(`Batch ${d.name} gestartet.`+(d.hinweis?` ${d.hinweis}.`:''));batchZeigen(batchOffen);batchesLaden();faelleLaden()}catch(e){meldung(e.message,1)}};
+$('bdweg').onclick=async()=>{if(!confirm(`Batch ${batchOffen} löschen? Nie gebaute Simulationen werden zurückgenommen, gebaute bleiben in der Tabelle.`))return;
+ try{const d=await api(`/api/batch?name=${encodeURIComponent(batchOffen)}`,{method:'DELETE'});meldung(`Batch ${d.geloescht} gelöscht.`);
+  $('batchdetail').style.display='none';batchOffen=null;batchesLaden()}catch(e){meldung(e.message,1)}};
 
 // ---------- Profile ----------
 async function profileLaden(fall){try{profil=await api(`/api/fall/profile?fall=${fall}`);$('profilbox').style.display='block';$('profilfall').textContent=fall;

@@ -17,11 +17,13 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from . import ergebnisse
+from .batch import Batches
 from .speicher import Speicher
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 app = FastAPI(title=f"KlimaCheck Web {VERSION}")
 sp = Speicher()
+bt = Batches(sp, sp.k.batches)
 STATIC = Path(__file__).parent / "static"
 
 
@@ -209,19 +211,18 @@ class Fall(BaseModel):
     kontext: float = 0.0
 
 
+def _einstellungen(q: BaseModel) -> dict:
+    return {k: getattr(q, k) for k in sp.EINSTELLUNGEN}
+
+
 @app.post("/api/fall")
 def fall_bauen(q: Fall):
-    return _fehler(lambda: sp.fall_bauen(q.standort, q.szenario, q.stufe, q.von, q.bis, q.tag,
-                                         q.winddamp, q.baeume_weglassen, q.sonne_ab, q.modus, q.antrieb,
-                                         q.puffer, q.transpiration, q.kontext))
+    return _fehler(lambda: sp.fall_bauen(q.standort, q.szenario, **_einstellungen(q)))
 
 
 @app.post("/api/berechnen")
 def berechnen(q: Fall):
-    return _fehler(lambda: sp.berechnen(q.standort, q.szenario, stufe=q.stufe, von=q.von, bis=q.bis, tag=q.tag,
-                                        winddamp=q.winddamp, baeume_weglassen=q.baeume_weglassen, sonne_ab=q.sonne_ab,
-                                        modus=q.modus, antrieb=q.antrieb, puffer=q.puffer,
-                                        transpiration=q.transpiration, kontext=q.kontext))
+    return _fehler(lambda: sp.berechnen(q.standort, q.szenario, **_einstellungen(q)))
 
 
 @app.get("/api/fall/profile")
@@ -374,3 +375,44 @@ def ergebnis_reihe(r: Reihe):
             aus["differenz"] = diff
         return aus
     return _fehler(lesen)
+
+
+class BatchEintrag(BaseModel):
+    szenario: str = "ist"
+    einstellungen: dict = {}
+
+
+class NeuerBatch(BaseModel):
+    name: str
+    standort: str
+    eintraege: list[BatchEintrag]
+    notiz: str = ""
+
+
+@app.get("/api/batches")
+def batches(standort: str | None = None):
+    return _fehler(lambda: bt.liste(standort))
+
+
+@app.post("/api/batch")
+def batch_anlegen(q: NeuerBatch):
+    return _fehler(lambda: bt.anlegen(q.name, q.standort, [e.model_dump() for e in q.eintraege], q.notiz))
+
+
+@app.get("/api/batch")
+def batch_status(name: str):
+    return _fehler(lambda: bt.status(name))
+
+
+class BatchName(BaseModel):
+    name: str
+
+
+@app.post("/api/batch/start")
+def batch_starten(q: BatchName):
+    return _fehler(lambda: bt.starten(q.name))
+
+
+@app.delete("/api/batch")
+def batch_loeschen(name: str):
+    return _fehler(lambda: bt.loeschen(name))
