@@ -301,3 +301,30 @@ Einwand des Projektleiters: Wir rechnen LES mit Turbulenzgenerator und nicht RAN
 - Für LES ist die Höhenregel eher strenger als für RANS: Gesamthöhe 7,5H statt etwa 6H.
 - Eine Domain von etwa 100–150 m deckelt die konvektive Grenzschicht. Die konvektive Turbulenz wird dadurch systematisch unterschätzt [@grylls2020]. Das ist dieselbe Grenze wie der fehlende Vorlauf in 7.1 und muss im Bericht stehen.
 - Die Seitenabstände nach LES-Richtlinie (luv 5H, lee 10H) gehen weit über 100 × 100 m hinaus. Ob und wie weit wir ihnen folgen, entscheidet der Projektleiter.
+
+### 8.6 Projektentscheidung 2026-11-11: Höhe nach LES-Regel, Puffer schrittweise
+
+**Festlegungen**
+- Gesamthöhe mindestens 7,5 · h_max [@zheng2021les].
+- Feines Gitter (dz) bis h_max + 5 m, darüber Streckung mit Faktor 1,08 bis dz_max 4 m.
+- Rayleigh-Dämpfung im oberen Drittel, wie in PALM voreingestellt.
+- Luvseitige, leeseitige und seitliche Puffer erhalten eine homogene Oberfläche. Sie werden schrittweise erweitert und auf Stabilität über den Tag getestet. In der GUI sind sie ausgeblendet (Kernmaske).
+
+**Umsetzung** in `core/klimacheck_core/domain.py`, getestet in `core/tests/test_domain.py`:
+- `h_max(standorte)`, `vertikales_gitter(h_max, …)`, `mit_puffer(standort, richtung, luv, lee, seite, boden_code)`.
+- PALM (`init_grid.f90`, Zeile 330 ff.) und PALM-meteo (`setup.py`, Zeile 79 ff.) beginnen die Streckung nach unterschiedlichen Bedingungen. Die Höhenstufen stimmen nur überein, wenn `dz_stretch_level` ein ganzzahliges Vielfaches von dz ist.
+  - Die Funktion bildet beide Verfahren nach und bricht ab, wenn sie abweichen.
+  - Ein Test belegt den Versatz bei 25,5 m.
+
+| h_max | nz | fein bis | Oberrand | Dämpfung ab |
+|---|---|---|---|---|
+| 8 m | 33 | 13 m | 63 m | 41 m |
+| 12 m | 43 | 17 m | 91 m | 59 m |
+| 20 m | 64 | 25 m | 151 m | 99 m |
+| 25 m | 77 | 30 m | 188 m | 124 m |
+
+**Testreihe Puffer**, Vorschlag; Stufen in Vielfachen von h_max:
+- Puffer: luv/lee/seitlich 1/1/0,5 → 2/3/1 → 5/10/2,5, die letzte Stufe entspricht der LES-Richtlinie.
+- LES 08–18 Uhr nach dem Oberflächen-Vorlauf, 8 Kerne.
+- **Stabilität:** Der Lauf endet ohne Abbruch, Zeitschritt und Divergenz bleiben unauffällig, die Massenkorrektur am Oberrand bleibt klein, es gibt keinen Drift von Θ im Kern.
+- **Konvergenz:** Θ, Wind, T_mrt und UTCI in 1,1 m im Kern ändern sich gegenüber der vorigen Stufe weniger als eine vorher festgelegte Schwelle.
