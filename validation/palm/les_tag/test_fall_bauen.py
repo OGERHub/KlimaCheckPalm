@@ -74,6 +74,14 @@ class Umgebung(unittest.TestCase):
             self.assertEqual(info["kontext_zellen"], ring)
 
 
+class Burntestargumente(unittest.TestCase):
+    def test_grenzen(self):
+        for zus in (["--ensemble", "100"], ["--minuten", "0"], ["--minuten", "61", "--von", "12", "--bis", "13"],
+                    ["--modus", "oberflaeche", "--ensemble", "1"]):
+            with self.assertRaises(SystemExit, msg=zus):
+                fb.main(["--quelle", "x", "--jobs", "y", *zus])
+
+
 class Oberflaechenmodus(unittest.TestCase):
     def test_mrt_ebene_wie_bio_init(self):
         self.assertEqual(fb.mrt_ebene(1.0), 1)          # INT(1,099 / dz)

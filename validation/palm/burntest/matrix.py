@@ -1,0 +1,155 @@
+"""Burntest-Matrix: welche kurzen PALM-Läufe, mit welchen Einstellungen, wozu.
+
+Drei Stufen, nacheinander auf 8 Kernen. Jede Stufe beantwortet eine Frage:
+
+A  Robustheit   Stürzt die Vorgabe-Konfiguration (Puffer 5) bei anderen Windrichtungen,
+                Startzeiten, Szenarien oder ohne Transpiration ab? 10 min LES je Lauf;
+                der bisherige Absturz kam im ersten LES-Zeitschritt.
+B  Rauschen     Wie stark unterscheiden sich zwei Läufe, die sich nur in der Zufallsfolge
+                der Anfangsstörungen unterscheiden (PALM ensemble_member_nr)? Wie groß ist
+                das Signal der Szenarien dagegen? 60 min LES (12–13 Uhr), Auswertung im
+                letzten 30-min-Mittel.
+C  Sensitivität Bleibt der Szenariounterschied (Begrünung − Ist) erhalten, wenn Windrichtung,
+                Transpiration oder Puffer anders gewählt werden? Paare Ist/Begrünung, 60 min.
+
+Die Basis ist die Vorgabe der Web-Oberfläche: Puffer-Faktor 5, Wind 180°, heißer Tag,
+Transpiration an, kein Umgebungsring. Der Umgebungsring (--kontext) ist auf dem
+Legacy-Paket wirkungslos, weil das Paket nicht über den Hof hinausreicht; er wird mit
+einem Paket mit dynamik_ausdehnung (Steinmühle) geprüft.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field, replace
+
+GROSS = [-1.0e9, -1.0e9, 1.0e9, 1.0e9]          # Rechteck über das ganze Paket
+
+SZENARIEN = {
+    "ist": [],
+    # Testszenario des Projektleiters (Legacy-Hof, 11.11.2026): eine Birke
+    "baum": [{"typ": "palm_baum", "gattung": "Betula", "x": 356749.4, "y": 5645166.1}],
+    # deutliche Maßnahme an allen Gebäuden: halbe Fassade begrünt, Dach extensiv begrünt
+    "gruen": [{"typ": "fassadengruen", "anteil": 0.5, "geschoss": "beide", "rechteck": GROSS},
+              {"typ": "dachgruen", "anteil": 1.0, "art": "extensiv", "rechteck": GROSS}],
+}
+
+
+@dataclass(frozen=True)
+class Lauf:
+    id: str
+    stufe: str
+    zweck: str
+    szenario: str = "ist"
+    puffer: float = 5.0
+    richtung: float = 180.0
+    von: int = 12
+    bis: int = 13
+    minuten: float | None = 60.0
+    transpiration: bool = True
+    ensemble: int = 0
+    modus: str = "les"
+    vergleich: dict = field(default_factory=dict)   # Bezugsläufe für die Auswertung
+
+    @property
+    def fall(self) -> str:
+        return f"kb_{self.id}"
+
+    def argumente(self, paket: str, jobs: str, antrieb: str, szenario: str, hmax: float | None) -> list[str]:
+        """Argumente für validation/palm/les_tag/fall_bauen.py."""
+        a = ["--paket", paket, "--jobs", jobs, "--fall", self.fall, "--puffer", f"{self.puffer:g}",
+             "--von", str(self.von), "--bis", str(self.bis), "--antrieb", antrieb, "--szenario", szenario,
+             "--modus", self.modus]
+        if self.minuten and self.modus == "les":
+            a += ["--minuten", f"{self.minuten:g}"]
+        if self.ensemble:
+            a += ["--ensemble", str(self.ensemble)]
+        if not self.transpiration:
+            a.append("--ohne-transpiration")
+        if hmax is not None:
+            a += ["--hmax", f"{hmax:g}"]
+        return a
+
+    def antrieb(self) -> dict:
+        return {"richtung": self.richtung}
+
+    def als_dict(self) -> dict:
+        d = asdict(self)
+        d["fall"] = self.fall
+        return d
+
+
+def _a() -> list[Lauf]:
+    k = dict(stufe="A", minuten=10.0)
+    r = [Lauf(f"a_r{w:03d}", zweck=f"Wind aus {w}°", richtung=float(w), **k) for w in (90, 135, 180, 225, 270)]
+    return r + [
+        Lauf("a_gruen", zweck="Szenario Begrünung", szenario="gruen", **k),
+        Lauf("a_baum", zweck="Szenario Birke", szenario="baum", **k),
+        Lauf("a_ohnetr", zweck="ohne Transpiration", transpiration=False, **k),
+        Lauf("a_ens1", zweck="andere Zufallsfolge", ensemble=1, **k),
+        Lauf("a_start09", zweck="Beginn 9 Uhr", von=9, bis=10, **k),
+        Lauf("a_start16", zweck="Beginn 16 Uhr", von=16, bis=17, **k),
+        Lauf("a_ofl", stufe="A", zweck="Oberflächenmodus 9–18 Uhr", modus="oberflaeche", von=9, bis=18,
+             minuten=None),
+    ]
+
+
+def _b() -> list[Lauf]:
+    ens = ("b_ist_e0", "b_ist_e1", "b_ist_e2")
+    return ([Lauf(i, "B", f"Ist, Zufallsfolge {n}", ensemble=n, vergleich={"rauschen": list(ens)})
+             for n, i in enumerate(ens)] +
+            [Lauf("b_baum", "B", "Birke gegen Ist", szenario="baum", vergleich={"signal": "b_ist_e0"}),
+             Lauf("b_gruen", "B", "Begrünung gegen Ist", szenario="gruen", vergleich={"signal": "b_ist_e0"})])
+
+
+def _c() -> list[Lauf]:
+    varianten = (("r135", dict(richtung=135.0), "Wind 135°"), ("r225", dict(richtung=225.0), "Wind 225°"),
+                 ("ohnetr", dict(transpiration=False), "ohne Transpiration"), ("p6", dict(puffer=6.0), "Puffer 6"))
+    out = []
+    for kurz, aend, text in varianten:
+        ist = Lauf(f"c_{kurz}_ist", "C", f"{text}, Ist", **aend,
+                   vergleich={"basis": "b_ist_e0"})
+        gr = Lauf(f"c_{kurz}_gruen", "C", f"{text}, Begrünung", szenario="gruen", **aend,
+                  vergleich={"basis": "b_gruen", "signal": ist.id, "signal_basis": ["b_gruen", "b_ist_e0"]})
+        out += [ist, gr]
+    return out
+
+
+def matrix() -> list[Lauf]:
+    return _a() + _b() + _c()
+
+
+def auswahl(stufen: str = "ABC", nur: list[str] | None = None) -> list[Lauf]:
+    m = [l for l in matrix() if l.stufe in stufen.upper()]
+    if nur:
+        fehlt = set(nur) - {l.id for l in matrix()}
+        if fehlt:
+            raise ValueError(f"unbekannte Läufe {sorted(fehlt)}")
+        m = [l for l in m if l.id in nur]
+    return m
+
+
+# Laufzeit: Wandzeit-Minuten je simulierter LES-Minute und Faktor für Vorlauf + Start.
+# Gemessen kc_legacyho_ist_les_5 (328 x 176 Zellen, Puffer 5, 8 Kerne): 36 min Wandzeit
+# für 17 min LES; 24-h-Vorlauf 6 min; pmeteo unter 1 min.
+WAND_JE_LES_MIN = 2.1
+FEST_MIN = 8.0
+
+
+def schaetzung_min(l: Lauf, wand_je_les_min: float = WAND_JE_LES_MIN) -> float:
+    les = (l.minuten or 0.0) if l.modus == "les" else 0.0
+    return FEST_MIN + wand_je_les_min * les
+
+
+def plan_text(laeufe: list[Lauf], wand_je_les_min: float = WAND_JE_LES_MIN) -> str:
+    zeilen, summe = [], 0.0
+    for l in laeufe:
+        t = schaetzung_min(l, wand_je_les_min); summe += t
+        zeilen.append(f"{l.stufe}  {l.id:<16} {l.szenario:<6} Puffer {l.puffer:g}  {l.richtung:>5.0f}°  "
+                      f"{l.von:02d}–{l.bis:02d} h  LES {l.minuten or 0:>3.0f} min  "
+                      f"{'' if l.transpiration else 'ohne Transp.  '}{'e' + str(l.ensemble) + '  ' if l.ensemble else ''}"
+                      f"{l.modus if l.modus != 'les' else ''}  ≈ {t:.0f} min  ({l.zweck})")
+    zeilen.append(f"Summe ≈ {summe / 60:.1f} h Wandzeit (Schätzung {wand_je_les_min:.2f} min je LES-Minute)")
+    return "\n".join(zeilen)
+
+
+if __name__ == "__main__":
+    print(plan_text(matrix()))

@@ -1,0 +1,108 @@
+# Burntest: Robustheit, Rauschen, Sensitivität
+
+Stand 11.11.2026. **Vorbereitet, noch nicht gerechnet.** Skripte unter
+`validation/palm/burntest/` (`matrix.py`, `burntest.py`, `auswerten.py`), Tests
+`validation/palm/burntest/test_burntest.py`.
+
+## Wozu
+
+KlimaCheck soll Szenarien gegeneinander vergleichen, nicht die absolute Physik treffen. Für
+diesen Zweck sind drei Fragen offen:
+
+1. **Robustheit:** Läuft die Vorgabe-Konfiguration (Puffer-Faktor 5) auch bei anderen
+   Windrichtungen, Startzeiten und Maßnahmen durch? Der Absturz mit Puffer Stufe 1 kam im
+   ersten LES-Zeitschritt ([methode-les-tagesgang.md](methode-les-tagesgang.md)). Die
+   Begrünungsläufe sind zugleich die ersten PALM-Läufe mit `building_fraction`
+   ([begruenung.md](begruenung.md)).
+2. **Rauschen:** Eine LES ist turbulent. Zwei Läufe, die sich nur in der Zufallsfolge der
+   Anfangsstörungen unterscheiden, liefern verschiedene Momentaufnahmen. Diese Streuung σ ist
+   die Untergrenze dessen, was eine Differenzkarte zeigen kann. Ohne σ gibt es keine begründete
+   Rauschschwelle (Projektentscheidung: keine Rauschschwellen ohne Sensitivitätsläufe).
+3. **Sensitivität:** Bleibt der Szenariounterschied (Begrünung − Ist) in Vorzeichen, Muster und
+   Größe erhalten, wenn Windrichtung, Transpiration oder Puffer anders gewählt werden? Wenn ja,
+   ist der relative Vergleich belastbar, auch wenn die absoluten Werte von der Einstellung
+   abhängen.
+
+Die kleinste funktionierende Puffergröße wird bewusst nicht bestimmt; sie hängt von
+Konfiguration und Anströmung ab (Projektentscheidung 11.11.2026). Der Burntest prüft nur, ob
+die Vorgabe 5 trägt und ob 6 die Ergebnisse noch merklich ändert.
+
+## Zufallsfolge
+
+PALM stört das Anfangsfeld mit Zufallszahlen (`create_disturbances`). Der Parallel-Generator
+setzt den Startwert je Gitterspalte aus der Lage und `ensemble_member_nr` zusammen
+(`random_generator_parallel_mod.f90`, Zeile 129 und 177, PALM 25.10.1). Ein anderer Wert
+ergibt andere Störungen bei sonst gleichem Lauf. `fall_bauen.py --ensemble N` (1–99) setzt ihn;
+0 ist die PALM-Vorgabe. Auf derselben Zerlegung ist ein Lauf sonst reproduzierbar.
+
+## Matrix
+
+Basis wie die Web-Oberfläche: Legacy-Hof, Puffer-Faktor 5, Wind 180°, heißer Tag, Transpiration
+an, kein Umgebungsring, LES 12–13 Uhr Ortszeit. Alle Läufe nutzen dasselbe h_max (Maximum über
+die Burntest-Szenarien), damit Ist und Maßnahme dasselbe Gebiet haben.
+
+| Stufe | Läufe | LES | Frage | Schätzung |
+| --- | --- | --- | --- | --- |
+| A | Wind 90/135/180/225/270°; Begrünung; Birke; ohne Transpiration; andere Zufallsfolge; Beginn 9 und 16 Uhr; Oberflächenmodus 9–18 Uhr | 10 min | stürzt etwas ab, bleiben die Werte im plausiblen Bereich | etwa 6 h |
+| B | Ist mit Zufallsfolge 0, 1, 2; Birke; Begrünung | 60 min | σ je Zelle und im Flächenmittel; Szenariosignal gegen σ | etwa 11 h |
+| C | Paare Ist/Begrünung mit Wind 135°, Wind 225°, ohne Transpiration, Puffer 6 | 60 min | bleibt Begrünung − Ist erhalten | etwa 18 h |
+
+Szenarien (`matrix.SZENARIEN`): **baum** ist das Testszenario des Projektleiters (eine Birke);
+**gruen** begrünt an allen Gebäuden die halbe Fassade (beide Geschosse) und das ganze Dach
+extensiv. Der Umgebungsring (`--kontext`) fehlt, weil das Legacy-Paket nicht über den Hof
+hinausreicht; er wird mit dem Steinmühle-Paket geprüft.
+
+Die Schätzung beruht auf `kc_legacyho_ist_les_5` (328 × 176 Zellen, 8 Kerne): etwa 2,1 min
+Wandzeit je LES-Minute, 6 min für den 24-h-Vorlauf. `burntest.py plan` ersetzt den Wert durch
+den Median der schon gemessenen Läufe.
+
+## Ablauf
+
+Auf dem Rechenrechner, in der PALM-meteo-Umgebung:
+
+```bash
+cd ~/dev/klimacheck/validation/palm/burntest
+~/dev/_palm_meteo/.venv/bin/python3 burntest.py plan
+nohup ~/dev/_palm_meteo/.venv/bin/python3 burntest.py laufen --stufen A > ~/dev/_palm_runs/burntest_A.log 2>&1 &
+~/dev/_palm_meteo/.venv/bin/python3 burntest.py status
+~/dev/_palm_meteo/.venv/bin/python3 auswerten.py
+```
+
+- Fertige und abgebrochene Läufe werden übersprungen (`--neu` wiederholt sie); ein unterbrochener
+  Lauf wird beim nächsten Aufruf neu gebaut.
+- Läuft schon ein PALM-Lauf (Web-Oberfläche oder anderer), wartet das Skript. Jeder Burntest-Lauf
+  legt `starten.pid` in seinen Fallordner, damit die Web-Oberfläche ihn als belegt sieht.
+- Die Fälle heißen `kb_<id>` und erscheinen in der Fallliste der Web-Oberfläche; dort lassen sie
+  sich ansehen und löschen.
+- Ergebnisse: `~/dev/_palm_runs/BURNTEST/<id>.json` (Status, Absturzort, PALM-Meldungen,
+  Wandzeiten, CPU-Zeiten, Zeitschritte), `bericht.md`, `bericht.json`, `rauschen.npz` (σ-Karten
+  je Größe für spätere Differenzkarten).
+
+## Auswertung
+
+Kern = Originalhof ohne Puffer. Je Lauf das letzte Mittel (Stufe B und C 12:30–13:00 Uhr,
+Stufe A die ganzen 10 min; `fall_bauen.py` setzt bei `--minuten` unter 30 Ausgabe- und
+Mittelungsintervall auf die Laufdauer). Größen: Θ und Wind in 1,5 m, T_mrt und UTCI aus PALM-BIO,
+Oberflächentemperatur am Ende.
+
+- **A:** Status, Absturzort, Meldungen, Wandzeit, Wertebereich (Θ 273–330 K, Wind ≤ 20 m/s,
+  UTCI −50 bis 60 °C, T_mrt −30 bis 90 °C, Oberfläche 250–360 K). Die Bereiche fangen nur grobe
+  Fehler (NaN, Einheiten), sie sind keine Güteschwelle.
+- **B:** σ je Zelle als Stichproben-Standardabweichung über die drei Ist-Läufe, dazu σ des
+  Flächenmittels. Ein Szenariounterschied je Zelle gilt als deutlich, wenn
+  |Δ| > 2·√2·σ (Unterschied zweier unabhängiger Läufe, bei Normalverteilung etwa 95 %).
+  Signal/Rauschen = mittleres |Δ| / (√2 · mittleres σ); bei reinem Rauschen √(2/π) ≈ 0,8, deutlich darüber heißt Signal.
+- **C:** Änderung des Ist-Kernmittels gegen die Basis in Vielfachen von σ; für Begrünung − Ist
+  das Verhältnis der Mittel zur Basis, die räumliche Korrelation der Differenzkarten und der
+  Anteil gleicher Vorzeichen in den Zellen mit deutlichem Basisunterschied.
+
+## Grenzen
+
+- Drei Ensembleläufe geben σ je Zelle nur grob (zwei Freiheitsgrade); das Flächenmittel von σ
+  ist belastbarer. Reicht das nicht, `matrix._b` um weitere Zufallsfolgen erweitern.
+- 60 min LES mit 30 min Einlauf und 30 min Mittel ist kurz. Das Rauschen eines ganzen Tagesgangs
+  mit stündlichen Mitteln ist damit nicht gemessen, nur das einer Stunde zur Mittagszeit.
+- Der Windbetrag wird aus den gemittelten Komponenten berechnet (Betrag des mittleren Vektors),
+  nicht als Mittel der Beträge.
+- Nur ein Standort (Legacy-Hof, ein Gebäude). Für die Steinmühle wiederholen, sobald ihr Paket
+  steht.

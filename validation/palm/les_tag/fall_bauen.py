@@ -392,11 +392,22 @@ def main(argv=None) -> dict:
                     help="les: Vorlauf + LES im Fenster; oberflaeche: nur Vorlauf bis Fensterende, Ausgabe im Vorlauf")
     ap.add_argument("--antrieb", help="JSON mit SimpleForcing-Feldern (Meteo-Profil); sonst heißer Tag")
     ap.add_argument("--szenario", help="Szenario-JSON (Maßnahmenliste, core.szenario); nur mit --paket")
+    ap.add_argument("--ensemble", type=int, default=0, metavar="N",
+                    help="PALM ensemble_member_nr (1–99): andere Zufallsfolge der Anfangsstörungen, sonst gleich; "
+                         "0 = PALM-Vorgabe")
+    ap.add_argument("--minuten", type=float, metavar="M",
+                    help="LES nach M Minuten beenden (end_time), der Treiber deckt weiter --von bis --bis ab")
     ap.add_argument("--unvollstaendige-baeume-weglassen", action="store_true",
                     help="Bäume mit fehlenden Maßen auslassen statt abzubrechen (wird in <fall>_fall.json vermerkt)")
     a = ap.parse_args(argv)
     if a.szenario and not a.paket:
         ap.error("--szenario nur zusammen mit --paket")
+    if not 0 <= a.ensemble <= 99:
+        ap.error("--ensemble muss zwischen 0 und 99 liegen")
+    if a.minuten is not None and not 0 < a.minuten <= (a.bis - a.von) * 60:
+        ap.error("--minuten muss größer 0 und höchstens (--bis − --von) · 60 sein")
+    if a.modus == "oberflaeche" and (a.ensemble or a.minuten):
+        ap.error("--ensemble und --minuten nur im LES-Modus")
 
     f = antrieb_laden(a.antrieb)                          # Vorgabe heißer Tag
     tag = datetime.fromisoformat(a.tag)
@@ -469,7 +480,20 @@ def main(argv=None) -> dict:
                      lev=gitter["dz_stretch_level"], fak=gitter["dz_stretch_factor"],
                      dzmax=gitter["dz_max"], origin=origin,
                      pt_mean=(f.t_min + f.t_max) / 2 + 273.15, pt_amp=(f.t_max - f.t_min) / 2,
-                     lon=lon, lat=lat, end_time=(a.bis - a.von) * 3600.0)
+                     lon=lon, lat=lat,
+                     end_time=a.minuten * 60.0 if a.minuten else (a.bis - a.von) * 3600.0)
+    if p3d and a.minuten and a.minuten * 60.0 < 1800.0:       # kurze Läufe: Ausgabe und Mittel am Ende
+        dt = f"{a.minuten * 60.0:.1f}"
+        for alt_z, neu_z in (("dt_data_output      = 1800.0", f"dt_data_output      = {dt}"),
+                             ("dt_data_output_av   = 1800.0, averaging_interval = 1800.0",
+                              f"dt_data_output_av   = {dt}, averaging_interval = {dt}"),
+                             ("dt_dopr             = 1800.0, averaging_interval_pr = 1800.0",
+                              f"dt_dopr             = {dt}, averaging_interval_pr = {dt}")):
+            assert alt_z in p3d, alt_z
+            p3d = p3d.replace(alt_z, neu_z)
+    if p3d and a.ensemble:
+        p3d = p3d.replace("    humidity             = .T.,\n",
+                          f"    humidity             = .T.,\n    ensemble_member_nr   = {a.ensemble},\n", 1)
     if p3d:
         (job / "INPUT" / f"{a.fall}_p3d").write_text(p3d)
     pcm = pcm_anpassen(job / "INPUT" / f"{a.fall}_p3d", ziel)
@@ -492,6 +516,7 @@ def main(argv=None) -> dict:
         "les_ortszeit": [a.von, a.bis], "les_fenster_sonne": fenster, "origin_utc": origin, "winddamp": not a.ohne_winddamp,
         "kern_orientierung": "PALM: Zeile 0 = Süden, Spalte 0 = Westen",
         "modus": a.modus, "pmeteo_noetig": a.modus == "les",
+        "ensemble": a.ensemble, "les_minuten": a.minuten,
         "zeit_null_ortszeit": a.bis if a.modus == "oberflaeche" else a.von,
         "antrieb": {k: getattr(f, k) for k in ANTRIEB_FELDER},
         "origin_lat": lat, "origin_lon": lon,
