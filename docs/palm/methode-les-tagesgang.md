@@ -366,6 +366,10 @@ Alle Eingriffe liegen außerhalb des Repos (GPL-Code). Die Patches stehen unter
     fühlbaren Wärmestrom nicht: Der Mittelwertunterschied ist von der Schwankung nicht zu trennen,
     und die Hälfte der zellweisen Abweichung ist schon zwischen zwei LES-Läufen vorhanden.
     Momentanwerte einzelner Zellen sind beim fühlbaren Wärmestrom nicht interpretierbar.
+    Diese Abschätzung ist vorläufig und wird nicht als Schwelle verwendet: nur zwei Läufe, eine
+    Stunde nach LES-Start (Strömung noch nicht eingeschwungen), ein Zeitpunkt in der Mittagshitze.
+    Belastbare Schwellen für den Ist/Plan-Vergleich brauchen eigene Sensitivitätsläufe (mehrere
+    Realisierungen, längeres Fenster, mehrere Tageszeiten); offen.
   - Einordnung: Beide Läufe liefern Werte im erwartbaren Bereich ihrer Annahmen. Der Unterschied ist
     eine Empfindlichkeit gegenüber der Darstellung des Austauschs (im Vorlauf vorgegebener, überall
     gleicher Wind ohne aufgelöste Turbulenz und ohne Abschattung durch Gebäude; in der LES aufgelöste
