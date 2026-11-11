@@ -250,6 +250,12 @@ Flerchinger, G. N., Xaio, W., Marks, D., Sauer, T. J., & Yu, Q. (2009). Comparis
 
 Franke, J., Hellsten, A., Schlünzen, K. H., & Carissimo, B. (2007). *Best Practice Guideline for the CFD Simulation of Flows in the Urban Environment*. COST Action 732: Quality Assurance and Improvement of Microscale Meteorological Models. — Originaldokument nicht gelesen (**ZU PRÜFEN**: Verlag/Ort, ISBN, URL). Aussagen nur ueber Sekundaerquellen belegt: Oberrand mindestens 5 Hmax ueber dem hoechsten Gebaeude (FAIRMODE WG4, fairmode_wg4); Abstaende 5H luv, 15H lee, 5H seitlich und Blockierungsgrad unter 3 Prozent (Franke et al. 2007, zitiert in einer Studie zur Domaingroesse, PMC8066405). Zusammenfassung: Franke et al. 2011, Int. J. Environment and Pollution (Inderscience).
 
+<a id="fraunhofer2023palm4u"></a>
+
+**`fraunhofer2023palm4u`**
+
+Fraunhofer-Institut für Bauphysik IBP (2023). *Simulationsmodell gegen den Klimakollaps* [Forschung Kompakt, Pressemitteilung, 1. August 2023]. https://www.fraunhofer.de/content/dam/zv/de/presse-medien/2023/august/ibp-simulationsmodell-gegen-den-klimakollaps.pdf — Gelesen 2026-11-11. PALM-4U GUI: cloudbasiert, voreingestellte meteorologische Randbedingungen, Expertenmodus, Schulungsangebot. Keine Angabe zur Lizenz
+
 <a id="froehlich2018"></a>
 
 **`froehlich2018`**
@@ -814,6 +820,12 @@ Sievers, U., & Kossmann, M. (2016). The cold air drainage model KLAM_21 – Mode
 
 Sinsel, T., Schöneberger, P., Simon, H., & Bruse, M. (2026). Comparative validation of ENVI-met versions 5.6 and 5.9 against high-resolution in-situ air temperature measurements. *Atmospheric Environment: X, 31*, Artikel 100479. https://doi.org/10.1016/j.aeaoa.2026.100479
 
+<a id="steuri2025icuc"></a>
+
+**`steuri2025icuc`**
+
+Steuri, B., Cortekar, J., Teichmann, C., Schubert-Frisius, M., & Schmidt, L. (2025). *Advancing Societal Engagement in Urban Climate Adaptation: The Co-Development and Operationalization of PALM-4U* [Abstract ICUC12-691, 12th International Conference on Urban Climate, Rotterdam, 7–11 July 2025]. https://doi.org/10.5194/icuc12-691 — Gelesen 2026-11-11 (Abstract). GERICS: Strategien fuer den Uebergang von PALM-4U zu Software-as-a-Service nach der Foerderung; Ergebnis nicht beschrieben
+
 <a id="suter2022"></a>
 
 **`suter2022`**
@@ -928,6 +940,18 @@ Watmuff, J. H., Charters, W. W. S., & Proctor, D. (1977). Solar and wind induced
 
 Wienert, U., Kreienkamp, F., Spekat, A., & Enke, W. (2013). A simple method to estimate the urban heat island intensity in data sets used for the simulation of the thermal behaviour of buildings. *Meteorologische Zeitschrift, 22*(2), 179–185. https://doi.org/10.1127/0941-2948/2013/0397 — Angaben im DOAJ-Datensatz geprueft; Aussage: TRY fuer Gebaeudesimulation, repraesentativ fuer etwa 100 km x 100 km, nicht ohne Weiteres auf Stadtgebiete anwendbar.
 
+<a id="winkler2024zka"></a>
+
+**`winkler2024zka`**
+
+Winkler, M. (2024). *PALM 4U – Digitales Stadtklimamodell für Kommunen (Stadtklima im Wandel)* [Vortragsfolien, ZKA Spotlight, Zentrum KlimaAnpassung, 6. März 2024]. https://zentrum-klimaanpassung.de/media/1137/download — Gelesen 2026-11-11. Funktionen der PALM-4U GUI, Betrieb auf Microsoft Azure durch GERICS, Konto auf Anfrage, Stand Maerz 2024 nur Erstellung von Eingabedaten freigeschaltet; als Open Source bezeichnet ohne Lizenzangabe
+
+<a id="winkler2024palm4ugui"></a>
+
+**`winkler2024palm4ugui`**
+
+Winkler, M., Stadler, S., Radon, J., & Henning, J. (2024). PALM-4U GUI: A cloud based user-friendly graphical user interface for the urban climate model PALM-4U. In *Sammelwerk ZU PRÜFEN*. https://doi.org/10.26868/25222708.2023.1670 — Angaben aus dem Datensatz in Fraunhofer Publica (Konferenzbeitrag, Maerz 2024; Projekt ProPolis, Teilprojekt 4 GUI-Entwicklung). Tagungsband und Volltext nicht eingesehen; Tagung **ZU PRÜFEN**
+
 <a id="wouters2019class4gl"></a>
 
 **`wouters2019class4gl`**
@@ -987,3 +1011,4 @@ von Code, Daten oder Verfahren.
 - [`fairmode_wg4`](#fairmode_wg4): Version 1.1. URL: https://knowledge4policy.ec.europa.eu/sites/default/files/WG4_air_quality_modelling_microscale_guidance_document_v1.1.pdf. Jahr und vollstaendige Autorenliste nicht geprueft (ZU PRUEFEN). Gibt die COST-732-Regel wieder: Domain mindestens 5 Hmax hoeher als das hoechste Gebaeude.
 - [`heldens2020`](#heldens2020): Bibliografische Angaben geprueft 2026-11-11 (DLR elib, GMD-Artikelseite). Von palm_csd docs/vegetation.md fuer die Einzelbaumparameter zitiert; Inhalt der Baumformen im Artikel ZU PRUEFEN
 - [`markkanen2003`](#markkanen2003): Bibliografische Angaben geprueft 2026-11-11 (openpub.fmach.it). LAD-Profil 'Metal2003' in palm_csd; Vornamen Marcolla/Cescatti ZU PRUEFEN
+- [`winkler2024palm4ugui`](#winkler2024palm4ugui): Angaben aus dem Datensatz in Fraunhofer Publica (Konferenzbeitrag, Maerz 2024; Projekt ProPolis, Teilprojekt 4 GUI-Entwicklung). Tagungsband und Volltext nicht eingesehen; Tagung ZU PRUEFEN
