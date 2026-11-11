@@ -18,7 +18,7 @@ atmosphärische Simulation betrieben werden können, wird zuerst am Quellcode ge
 | `core/` | Strang A: neuer physikalischer Kern (im Aufbau) |
 | `site/` | Strang B: Standortaufbau aus offenen Geodaten und QGIS-Nachdigitalisierung |
 | `spec/` | Standortpaket – die einzige Schnittstelle zwischen Strang A und B |
-| `web/` | Web-Oberfläche (im Aufbau) |
+| `web/` | Weboberfläche 0.1: Standort, Szenarien, PALM-Fälle bauen/starten, Ergebnisse im Kern ([web/README.md](web/README.md)) |
 | `validation/` | Prüfstand: analytische Tests und offene Messdatensätze |
 | `legacy/` | KlimaCheck v0.8, eingefroren am 2026-11-10, mit Dokumentation und Prüfberichten |
 | `docs/` | Entscheidungen (ADR) und Ausbauliste Physik |

@@ -1,0 +1,119 @@
+"""Tests für Szenarioablage und Ergebnisausschnitt der Weboberfläche.
+
+Speicher: nur numpy (Standort wird injiziert). Ergebnisse: braucht netCDF4, sonst übersprungen.
+  python3 -m unittest discover web/tests
+"""
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+WEB = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(WEB))
+sys.path.insert(0, str(WEB.parent / "core"))
+from klimacheck_core.standort import Baum, Standort  # noqa: E402
+from klimacheck_web.speicher import Konfig, Speicher  # noqa: E402
+
+try:
+    import netCDF4  # noqa: F401
+    HAT_NC = True
+except ImportError:
+    HAT_NC = False
+
+BAUM = {"typ": "baum", "x": 1012.0, "y": 2003.0, "hoehe": 15.0, "kronenansatz": 3.0,
+        "kronenradius": 3.0, "dichte": "licht"}
+
+
+def hof(_ordner=None):
+    ny, nx = 20, 30
+    geb = np.zeros((ny, nx)); geb[0:4, 0:5] = 9.0
+    boden = np.full((ny, nx), 4); boden[geb > 0] = 0
+    her = np.full((ny, nx), 3); her[geb > 0] = 2
+    s = Standort("hof", 50.0, 7.0, 25832, 1000.0, 2000.0, 1.0, geb, boden, her,
+                 [Baum(1020.5, 2005.5, 10.0, 3.0, 2.5, "mittel", "ist")])
+    return s, {"name": "hof", "quellen": []}
+
+
+class Ablage(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        r = Path(self.tmp.name)
+        (r / "pakete" / "hof").mkdir(parents=True)
+        (r / "pakete" / "hof" / "paket.json").write_text(json.dumps({"name": "hof", "spalten": 30, "zeilen": 20}))
+        self.sp = Speicher(Konfig(pakete=r / "pakete", szenarien=r / "sz", jobs=r / "jobs"), lader=hof)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_ablauf(self):
+        self.assertEqual(self.sp.szenarien("hof"), ["ist"])
+        self.sp.neues_szenario("hof", "plan_a")
+        self.assertEqual(self.sp.szenarien("hof"), ["ist", "plan_a"])
+        self.assertEqual(self.sp.hmax("hof"), 10.0)
+        self.sp.massnahme("hof", "plan_a", BAUM)
+        self.assertEqual(self.sp.hmax("hof"), 15.0)                       # über alle Szenarien
+        z = self.sp.zustand("hof", "plan_a")
+        self.assertEqual(len(z["baeume"]), 2)
+        self.assertEqual(len(self.sp.zustand("hof", "ist")["baeume"]), 1)  # Ist unverändert
+        self.sp.neues_szenario("hof", "plan_b", kopie_von="plan_a")
+        self.assertEqual(len(self.sp.szenario("hof", "plan_b")["massnahmen"]), 1)
+        self.sp.rueckgaengig("hof", "plan_a")
+        self.assertEqual(self.sp.szenario("hof", "plan_a")["massnahmen"], [])
+        self.sp.loesche_szenario("hof", "plan_b")
+        self.assertEqual(self.sp.szenarien("hof"), ["ist", "plan_a"])
+
+    def test_ungueltiges_wird_nicht_gespeichert(self):
+        self.sp.neues_szenario("hof", "plan")
+        auf_gebaeude = dict(BAUM, x=1001.0, y=2019.0)
+        with self.assertRaises(ValueError):
+            self.sp.massnahme("hof", "plan", auf_gebaeude)
+        self.assertEqual(self.sp.szenario("hof", "plan")["massnahmen"], [])
+        with self.assertRaises(ValueError):
+            self.sp.massnahme("hof", "ist", BAUM)
+        with self.assertRaises(ValueError):
+            self.sp.neues_szenario("hof", "Plan A")
+        with self.assertRaises(ValueError):
+            self.sp.neues_szenario("hof", "plan")                         # doppelt
+        with self.assertRaises(ValueError):
+            self.sp.szenarien("../pakete")
+
+    def test_fallnamen_und_status(self):
+        self.assertEqual(self.sp._freier_fall("hof", "ist"), "kc_hof_ist_1")
+        (self.sp.k.jobs / "kc_hof_ist_1").mkdir(parents=True)
+        self.assertEqual(self.sp._freier_fall("hof", "ist"), "kc_hof_ist_2")
+        self.assertEqual(self.sp.lauf_status("kc_hof_ist_1")["zustand"], "unbekannt")
+        (self.sp.k.jobs / "kc_hof_ist_1" / "FERTIG").touch()
+        self.assertEqual(self.sp.lauf_status("kc_hof_ist_1")["zustand"], "fertig")
+        with self.assertRaises(ValueError):
+            self.sp.lauf_status("../x")
+
+
+@unittest.skipUnless(HAT_NC, "netCDF4 fehlt")
+class Ergebnis(unittest.TestCase):
+    def test_kern_und_orientierung(self):
+        from netCDF4 import Dataset
+        from klimacheck_web import ergebnisse
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp); (job / "OUTPUT").mkdir()
+            ny, nx = 8, 10
+            kern = np.zeros((ny, nx), bool); kern[2:6, 3:8] = True       # PALM: Zeile 0 = Süden
+            np.save(job / "f_kern.npy", kern)
+            with Dataset(job / "OUTPUT" / "f_av_xy.000.nc", "w") as nc:
+                nc.createDimension("time", 2); nc.createDimension("zu_xy", 2)
+                nc.createDimension("y", ny); nc.createDimension("x", nx)
+                nc.createVariable("time", "f8", ("time",))[:] = [1800.0, 3600.0]
+                nc.createVariable("zu_xy", "f8", ("zu_xy",))[:] = [0.5, 1.5]
+                th = np.zeros((2, 2, ny, nx)); th[:, 1] = 300.0 + np.arange(ny)[:, None]   # nach Norden wärmer
+                nc.createVariable("theta_xy", "f4", ("time", "zu_xy", "y", "x"))[:] = th
+            f, t = ergebnisse.feld(job, "f", "theta", -1)
+            self.assertEqual(f.shape, (4, 5))
+            self.assertEqual(t, 3600.0)
+            self.assertAlmostEqual(f[0, 0], 305.0 - 273.15, places=4)   # Kartenzeile 0 = nördlichste Kernzeile
+            self.assertAlmostEqual(f[-1, 0], 302.0 - 273.15, places=4)
+
+
+if __name__ == "__main__":
+    unittest.main()

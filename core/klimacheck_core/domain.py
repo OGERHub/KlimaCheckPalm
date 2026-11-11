@@ -100,16 +100,74 @@ def _seiten(richtung: float, grenzwinkel: float = 67.5) -> dict:
     return rolle
 
 
-def mit_puffer(s: Standort, richtung: float, luv: float, lee: float, seite: float,
-               boden_code: int) -> tuple[Standort, np.ndarray, dict]:
-    """Standort mit homogenen Puffern (in m) und Kernmaske für Auswertung und GUI.
+def fft_guenstig(n: int) -> bool:
+    """True, wenn n nur aus 2, 3, 5, 7 und höchstens je einmal 11 und 13 besteht (PALM-Doku PAC0203)."""
+    for p in (2, 3, 5, 7):
+        while n % p == 0:
+            n //= p
+    for p in (11, 13):
+        if n % p == 0:
+            n //= p
+    return n == 1
 
-    Reihe 0 des Rasters ist Norden (wie im Standortpaket). Baumkoordinaten sind
-    absolut im Paket-CRS und bleiben gültig; x0/y0 werden verschoben.
+
+def puffer_zellen(form: tuple[int, int], zelle: float, richtung: float, luv: float, lee: float,
+                  seite: float, vielfaches: int = 1, fft: bool = False) -> tuple[dict, dict]:
+    """Pufferbreiten in Zellen je Himmelsrichtung.
+
+    form = (Zeilen, Spalten) des Kerns. Die Gesamtpunktzahl je Richtung wird auf ein
+    Vielfaches von `vielfaches` aufgerundet (Zerlegung auf die Kerne); der Rest geht
+    auf die Lee-Seite, sonst je zur Hälfte auf die Seitenpuffer. Mit fft=True wird
+    zusätzlich so lange erhöht, bis die FFT-Länge (bei nicht-zyklischen Rändern
+    Punktzahl - 1, fft_xy_mod.f90) günstig ist (PAC0203).
     """
     rolle = _seiten(richtung)
     breite = {"luv": luv, "lee": lee, "seite": seite}
-    n = {k: int(round(breite[r] / s.zelle)) for k, r in rolle.items()}
+    n = {k: int(round(breite[r] / zelle)) for k, r in rolle.items()}
+    for a, b, n0 in (("west", "ost", form[1]), ("sued", "nord", form[0])):
+        gesamt = n0 + n[a] + n[b]
+        punkte = gesamt
+        while punkte % vielfaches or (fft and not fft_guenstig(punkte - 1)):
+            punkte += 1
+        rest = punkte - gesamt
+        if rolle[a] == "lee" or rolle[b] == "lee":
+            n[a if rolle[a] == "lee" else b] += rest
+        else:
+            n[a] += rest // 2
+            n[b] += rest - rest // 2
+    return n, rolle
+
+
+def ausschneiden(s: Standort, z0: int, z1: int, s0: int, s1: int) -> Standort:
+    """Zeilen z0:z1, Spalten s0:s1 (halboffen, Zeile 0 = Norden) eines Standorts.
+
+    Bäume bleiben erhalten, wenn ihre Krone (bzw. ihr Punkt) den Ausschnitt berührt.
+    breite/laenge werden nicht umgerechnet (kein CRS-Werkzeug in core).
+    """
+    ny, nx = s.form
+    if not (0 <= z0 < z1 <= ny and 0 <= s0 < s1 <= nx):
+        raise ValueError(f"Ausschnitt {[z0, z1, s0, s1]} außerhalb des Rasters {s.form}")
+    x0 = s.x0 + s0 * s.zelle
+    y0 = s.y0 + (ny - z1) * s.zelle
+    x1, y1 = x0 + (s1 - s0) * s.zelle, y0 + (z1 - z0) * s.zelle
+    cut = lambda a: None if a is None else a[z0:z1, s0:s1].copy()
+    bleiben = [Baum(**vars(b)) for b in s.baeume
+               if x0 - (b.kronenradius or 0) <= b.x <= x1 + (b.kronenradius or 0)
+               and y0 - (b.kronenradius or 0) <= b.y <= y1 + (b.kronenradius or 0)]
+    return replace(s, x0=x0, y0=y0, gebaeude_hoehe=cut(s.gebaeude_hoehe), boden_code=cut(s.boden_code),
+                   herkunft=cut(s.herkunft), gelaende=cut(s.gelaende), baeume=bleiben)
+
+
+def mit_puffer(s: Standort, richtung: float, luv: float, lee: float, seite: float,
+               boden_code: int, vielfaches: int = 1) -> tuple[Standort, np.ndarray, dict]:
+    """Standort mit homogenen Puffern (in m) und Kernmaske für Auswertung und GUI.
+
+    Reihe 0 des Rasters ist Norden (wie im Standortpaket). Baumkoordinaten sind
+    absolut im Paket-CRS und bleiben gültig; x0/y0 werden verschoben,
+    breite/laenge nicht (Umrechnung im Aufrufer, core hat kein CRS-Werkzeug).
+    vielfaches: Punktzahl je Richtung aufrunden (siehe puffer_zellen).
+    """
+    n, rolle = puffer_zellen(s.form, s.zelle, richtung, luv, lee, seite, vielfaches)
     pad = ((n["nord"], n["sued"]), (n["west"], n["ost"]))
     geb = np.pad(s.gebaeude_hoehe, pad, constant_values=0.0)
     bod = np.pad(s.boden_code, pad, constant_values=boden_code)

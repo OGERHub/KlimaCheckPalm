@@ -6,8 +6,9 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from klimacheck_core.domain import (_seiten, _zu_palm, _zu_palmmeteo, h_max,  # noqa: E402
-                                    mit_puffer, vertikales_gitter)
+from klimacheck_core.domain import (_seiten, _zu_palm, _zu_palmmeteo, ausschneiden,  # noqa: E402
+                                    fft_guenstig, h_max, mit_puffer, puffer_zellen,
+                                    vertikales_gitter)
 from klimacheck_core.standort import Baum, Standort  # noqa: E402
 
 
@@ -59,6 +60,30 @@ class Puffer(unittest.TestCase):
         self.assertTrue(np.all(n.gebaeude_hoehe[~kern] == 0))
         self.assertEqual(n.baeume[0].x, 1003.5)                            # absolut, unverändert
         self.assertEqual(n.gebaeude_hoehe[2, 10], 12.0)                    # Gebäude an alter Stelle
+
+    def test_vielfaches_rest_auf_lee(self):
+        n, rolle = puffer_zellen((6, 8), 1.0, 90.0, luv=5, lee=10, seite=2, vielfaches=8)
+        self.assertEqual((8 + n["west"] + n["ost"]) % 8, 0)
+        self.assertEqual((6 + n["nord"] + n["sued"]) % 8, 0)
+        self.assertEqual(n["ost"], 5)                                      # Luv unverändert
+        self.assertEqual(n["west"], 11)                                    # Rest auf Lee
+        self.assertEqual((n["nord"], n["sued"]), (5, 5))                   # 2 + Rest 6 geteilt
+        s, kern, _ = mit_puffer(hof(), 90.0, luv=5, lee=10, seite=2, boden_code=3, vielfaches=8)
+        self.assertEqual(s.form, (16, 24))
+
+    def test_fft(self):
+        self.assertTrue(fft_guenstig(120)); self.assertFalse(fft_guenstig(119))
+
+    def test_ausschneiden(self):
+        s = hof([Baum(1003.5, 2002.5, 10.0, 3.0, 2.0, "licht"), Baum(1100.0, 2100.0, 9.0, 2.0, 2.0, "licht")])
+        a = ausschneiden(s, 1, 4, 2, 6)                                     # Zeile 0 = Norden
+        self.assertEqual(a.form, (3, 4))
+        self.assertEqual(a.x0, 1002.0)
+        self.assertEqual(a.y0, 2002.0)                                      # 6 Zeilen, Süden bei Zeile 4
+        self.assertEqual(a.gebaeude_hoehe[0, 0], 12.0)
+        self.assertEqual(len(a.baeume), 1)
+        with self.assertRaises(ValueError):
+            ausschneiden(s, 0, 7, 0, 8)
 
 
 if __name__ == "__main__":

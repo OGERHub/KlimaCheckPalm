@@ -107,4 +107,7 @@ Varianten sind keine pauschalen Bedingungen für den ersten Wetter-/Standortimpo
 - Maschinenlesbare Schemas und Exportadapter für Standort-, Wetter- und Windpaket.
   Erledigt: Kopfdaten-Schema [standortpaket.schema.json](standortpaket.schema.json)
   und Adapter zum PALM-Static-Driver (`core/klimacheck_core/palm_treiber.py`).
-  Offen: Wetter- und Windpaket, Export aus `site/`.
+  Erster Export aus `site/`: `site/helios-autoimport/scripts/standortpaket_exportieren.py`
+  (Helios, `dynamik_ausdehnung` halboffen [z0, z1, s0, s1], Zeile 0 = Norden;
+  `breite`/`laenge` = Südwestecke des Rasters).
+  Offen: Wetter- und Windpaket, Zusammenführung in `site/klimacheck_site` (B1).

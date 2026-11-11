@@ -15,6 +15,14 @@ Standortpaket nach `spec/standortpaket.md`.
 Heruntergeladene Daten (`inputs/`, `data/`, LoD2-Kacheln) sind nicht im Repository;
 sie entstehen beim Ausführen der Importskripte.
 
+## Export als Standortpaket
+
+`helios-autoimport/scripts/standortpaket_exportieren.py` schreibt aus dem
+Kartierungs-GeoPackage ein Standortpaket nach `spec/standortpaket.md`
+(siehe [docs/softwarestand.md](../docs/softwarestand.md), Abschnitt 7).
+`helios-autoimport/scripts/gpkg_anlegen.py` legt das leere GeoPackage an,
+falls es fehlt.
+
 ## Bekannte Dubletten
 
 `helios-autoimport/scripts/nrw_lod2/` enthält `citygml_import.py`,

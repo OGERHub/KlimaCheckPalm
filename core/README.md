@@ -53,7 +53,10 @@ Verbindliche Eingangsgrößen, Zustände, Gleichungen und Näherungen:
 - `klimacheck_core/antrieb.py`: Antrieb wie ENVI-met Simple Forcing (einstellbare
   Tmin/Tmax, rH, Wind) → stündliche Randprofile und PALM-meteo-Konfiguration.
 - `klimacheck_core/domain.py`: vertikales Gitter nach LES-Regel (gleiche Höhenstufen
-  in PALM und PALM-meteo), homogene Puffer mit Kernmaske.
+  in PALM und PALM-meteo), homogene Puffer mit Kernmaske, Zuschnitt auf das
+  dynamische Gebiet.
+- `klimacheck_core/szenario.py`: Szenario als Maßnahmenliste auf dem Ist-Standort
+  (Belag, Baum setzen/entfernen); Grundlage der Weboberfläche ([web/](../web/README.md)).
 - Überblick über Bausteine, externe Programme und Ablauf: [Softwarestand](../docs/softwarestand.md).
 - Tests: `python3 -m unittest discover -s core/tests -v` (nur numpy).
 - Kopfdaten-Schema: [spec/standortpaket.schema.json](../spec/standortpaket.schema.json).

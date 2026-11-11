@@ -13,14 +13,21 @@ Begründung steht in [docs/palm/methode-les-tagesgang.md](palm/methode-les-tages
 | `core/klimacheck_core/materialkatalog_v0_1.json` | Materialcodes → PALM-Typen, Kronendichten (Annahmen gekennzeichnet) | ebd. |
 | `core/klimacheck_core/palm_treiber.py` | Standortpaket → Felder des statischen Treibers (PIDS) | ebd. |
 | `core/klimacheck_core/antrieb.py` | Antrieb wie ENVI-met Simple Forcing: `SimpleForcing` (einstellbare Eingaben), `linearer_tagesgang`, `stundenprofile` (Θ, q, u, v), `synthetic_yaml` (Konfiguration für PALM-meteo) | `core/tests/test_antrieb.py` (Sollwerte der ENVI-met-Dialoge, Parcel-Methode, Feuchte, Wind) |
-| `core/klimacheck_core/domain.py` | `h_max` über Szenarien, `vertikales_gitter` (LES-Regel, Gleichheit PALM/PALM-meteo), `mit_puffer` (homogene Puffer, Kernmaske) | `core/tests/test_domain.py` |
+| `core/klimacheck_core/domain.py` | `h_max` über Szenarien, `vertikales_gitter` (LES-Regel, Gleichheit PALM/PALM-meteo), `puffer_zellen` (Pufferbreiten, Punktzahl auf Vielfaches von 8, Rest auf Lee), `mit_puffer` (homogene Puffer, Kernmaske), `ausschneiden` (dynamisches Gebiet) | `core/tests/test_domain.py` |
+| `core/klimacheck_core/szenario.py` | Szenario = Ist-Standort + Maßnahmenliste (Belag Kreis/Rechteck, Baum setzen/entfernen), Prüfung je Maßnahme | `core/tests/test_szenario.py` (abgezählte Zellen, Ist unverändert, Fehlerfälle) |
 | `validation/palm/schulhof_synthetisch.py` | statischer Treiber der Legacy-Szene v0.8 bzw. einer synthetischen Szene | – |
-| `validation/palm/les_tag/fall_bauen.py` | LES-Tagesfall: puffert einen vorhandenen statischen Treiber, ergänzt `crs`, schreibt Namelist, PALM-meteo-Konfiguration und Kernmaske | – (Lauf `kc_tag_p1`) |
+| `validation/palm/les_tag/fall_bauen.py` | LES-Tagesfall aus Legacy-Static-Driver (`--quelle`) oder Standortpaket (`--paket`, optional `--szenario`, `--hmax`): Puffer, `crs`, Namelist, PALM-meteo-Konfiguration, Kernmaske, `<fall>_fall.json` | `validation/palm/les_tag/test_fall_bauen.py` (netCDF4, pyproj; Lauf `kc_tag_p1`) |
+| `site/helios-autoimport/scripts/gpkg_anlegen.py` | leeres Kartierungs-GeoPackage mit allen Ebenen (rekonstruiert aus QGIS-Projekt und Importskripten) | `site/helios-autoimport/tests/` |
+| `site/helios-autoimport/scripts/standortpaket_exportieren.py` | Helios-Kartierung → Standortpaket (GeoTIFFs, `gebaeude.gpkg`, `baeume.gpkg`, `paket.json`, `export_bericht.json`), Prüfung mit `standort.pruefe` | `site/helios-autoimport/tests/test_standortpaket.py` (fiona, rasterio, geopandas) |
+| `web/klimacheck_web/` | Weboberfläche 0.1: Standort, Szenarien, Fallbau/-start, Ergebnisse und Differenzen im Kern ([web/README.md](../web/README.md)) | `web/tests/test_web.py` |
 | `validation/palm/cdf_lesen.py`, `karte_bodenschnitt.py`, `messreihe/` | Auswertung, Messreihe des Oberflächenmodus | – |
 | `scripts/literatur.py`, `scripts/pruefe_dokumentation.py` | Literaturliste aus `literatur.bib`; Prüfung von Kennungen und Verweisen | – |
 
 Tests: `cd core && python3 -m unittest discover -s tests -v`. Sie brauchen nur
-numpy. Stand 11.11.2026: 23 Tests, alle bestanden.
+numpy. Stand 11.11.2026: 30 Tests, alle bestanden. `web/tests`: 3 Tests ohne
+Zusatzpakete bestanden, 1 Test braucht netCDF4. Die Tests unter `site/helios-autoimport/tests`
+und `validation/palm/les_tag/test_fall_bauen.py` brauchen fiona/rasterio/geopandas bzw.
+netCDF4/pyproj; sie sind auf hal2 auszuführen (siehe Abschnitt 7).
 
 ## 2. Externe Programme (außerhalb des Repos)
 
@@ -78,12 +85,22 @@ cd ~/dev/_palm_runs
 palmrun -c gfortran_default -r kc_tag_p1 -a "d3#" -X 8 -v -z < /dev/null > kc_tag_p1.log 2>&1
 ```
 
+Aus einem Standortpaket (Strang 2, siehe Abschnitt 7):
+
+```bash
+python3 ~/dev/klimacheck/validation/palm/les_tag/fall_bauen.py \
+  --paket <paketordner> [--szenario plan.json] --hmax <h_max aller Szenarien> \
+  --jobs ~/dev/_palm_runs/JOBS --fall kc_hel_ist_1 --stufe 1
+```
+
 Optionen von `fall_bauen.py`:
 
 - `--stufe 1|2|3`: Puffer 1/1/0,5, 2/3/1 oder 5/10/2,5 · h_max;
 - `--tag`, `--von`, `--bis`: LES-Fenster in Ortszeit, Vorgabe 8–18 Uhr;
 - `--utc-versatz`: Vorgabe 2 (MESZ);
-- `--ohne-winddamp`.
+- `--ohne-winddamp`;
+- `--paket`, `--szenario`, `--hmax`: Szene aus Standortpaket, Maßnahmen, h_max über alle Szenarien;
+- `--unvollstaendige-baeume-weglassen`: sonst Abbruch bei Bäumen ohne vollständige Maße.
 
 ## 4. Stand der Läufe
 
@@ -95,8 +112,8 @@ Optionen von `fall_bauen.py`:
 ## 5. Bekannte Lücken
 
 - Puffer-Testreihe, Lauf ohne `winddamp`, Laufzeit eines vollen Tages.
-- Sonnensegel im statischen Treiber, Szenarioverwaltung, GUI.
-- Helios-Import (`palm_treiber.py` + `domain.mit_puffer`) noch nicht im LES-Ablauf.
+- Sonnensegel im statischen Treiber.
+- Realer Helios-Export noch nicht erzeugt (Daten müssen auf hal2 geladen werden); erster PALM-Lauf aus einem Standortpaket steht aus.
 - Treiber für den Oberflächenmodus mit Wetterzeitreihe (Eingriff in PALM), zurückgestellt.
 
 ## 6. Vergleichslauf Puffer (Stand 11.11.2026, 10:30)
@@ -112,3 +129,34 @@ Optionen von `fall_bauen.py`:
   - `kc_tag_v1_ow`: wie `kc_tag_v1`, aber ohne `winddamp`.
   - Wenn beide fertig sind, legt das Skript `~/dev/_palm_runs/LAUF12_FERTIG` an.
   - Danach folgt separat der Tageslauf `kc_tag_tag` (08–18 Uhr). Ob er mit oder ohne `winddamp` rechnet, entscheidet `kc_tag_v1_ow`.
+
+## 7. Strang 2: Datenweg und Weboberfläche (Stand 11.11.2026)
+
+```text
+helios-autoimport (LoD2, OSM, ALKIS, Bäume) → QGIS-Nachdigitalisierung (_edit-Ebenen)
+   → modellkarte_aktualisieren.py (modell_materialien)
+   → standortpaket_exportieren.py  →  Standortpaket
+   → web: Szenarien (core.szenario)  →  fall_bauen.py --paket --szenario --hmax
+   → pmeteo, palmrun  →  web: Ergebnisse im Kern, Differenz Plan − Ist
+```
+
+- Das Kartierungs-GeoPackage `data/helios_kartierung.gpkg` war nie im Repository
+  (`data/` ist ignoriert); Importer und Tests setzten es voraus. `gpkg_anlegen.py`
+  legt es aus dem Ebenen-/Feldbestand des QGIS-Projekts
+  `site/qgis-stand-2026-10-30` an; `autoimport_helios.py` ruft es auf, wenn die
+  Datei fehlt. Ein vorhandenes GeoPackage wird nie überschrieben.
+- Zuordnung beim Export: Herkunft 1/2/3 aus dem Status in `modell_materialien`;
+  Gebäudezellen Code 0 mit Herkunft 2 (amtliche LoD2-Geometrie, ungeprüft);
+  Gebäudehöhe = LoD2 `measuredHeight` je Gebäude (keine Dachform);
+  Kronen aus `kronen_edit` (Radius des flächengleichen Kreises), Punkte aus
+  `baeume_edit` (`krone_m` als Durchmesser gelesen, Annahme). Referenzbäume nur auf
+  Wunsch. Fehlendes (Höhe, Kronenansatz, Dichte) wird gemeldet, nicht ergänzt.
+  `baeume_edit` hat kein Feld für den Kronenansatz; Punktbäume sind daher
+  unvollständig, bis sie als Krone in `kronen_edit` erfasst sind.
+- Lage `breite`/`laenge` = Südwestecke des Rasters (PALM `origin_lat/lon`); beim Fallbau
+  wird sie für die gepufferte Domain aus `origin_x/y` neu berechnet.
+- Ausgeführt in dieser Sitzung: `core`-Tests (30) und Ablage-Tests der Weboberfläche (3).
+  Nicht ausgeführt, weil fiona/rasterio/geopandas/netCDF4/fastapi in den
+  verfügbaren Umgebungen fehlen: `test_standortpaket.py`, `test_autoimport.py`,
+  `test_fall_bauen.py`, der Ergebnis-Test und der Serverstart. Diese sind auf hal2
+  auszuführen, bevor ein Ergebnis darauf aufbaut.
