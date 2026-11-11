@@ -268,6 +268,12 @@ Gehrke, K. F., et al. (2021). Modeling of land–surface interactions in the PAL
 
 Glocke, P., Holst, C. C., Khan, B., & Benz, S. A. (2025). Assessing coupling between soil temperature and potential air temperature using PALM-4U: implications for idealized scenarios. *Earth System Dynamics, 16*(1), 55–74. https://doi.org/10.5194/esd-16-55-2025 — Autoren laut Artikelseite (DOAJ listet Khan doppelt). Setup Abschnitt 2.4: 500 x 500 m bei 10 m, 50 Schichten, Oberrand 670 m, Profile aus WRF, Clear-Sky, kein dynamischer Treiber; zyklisch gegen Dirichlet/Radiation.
 
+<a id="gronemeier2017"></a>
+
+**`gronemeier2017`**
+
+Gronemeier, T., Raasch, S., & Ng, E. (2017). Effects of Unstable Stratification on Ventilation in Hong Kong. *Atmosphere, 8*(9), 168. https://doi.org/10.3390/atmos8090168 — Angaben aus der Literaturliste der PALM-Doku (Reference/Boundary_Conditions.md, Commit d0c15822); Artikelseite nicht aufgerufen (**ZU PRÜFEN**). Dort zitiert fuer x_recycle in der Groessenordnung 1000 m bei schwachem Wind und grosser Stadtdomain.
+
 <a id="grylls2021"></a>
 
 **`grylls2021`**
@@ -285,6 +291,12 @@ Grylls, T., & van Reeuwijk, M. (2021). Tree model with drag, transpiration, shad
 **`harman2004`**
 
 Harman, I. N., Barlow, J. F., & Belcher, S. E. (2004). Scalar fluxes from urban street canyons. Part II: Model. *Boundary-Layer Meteorology, 113*(3), 387–410. https://doi.org/10.1007/s10546-004-6205-7
+
+<a id="hellsten2021"></a>
+
+**`hellsten2021`**
+
+Hellsten, A., Ketelsen, K., Sühring, M., Auvinen, M., Maronga, B., Knigge, C., Barmpas, F., Tsegas, G., Moussiopoulos, N., & Raasch, S. (2021). A nested multi-scale system implemented in the large-eddy simulation model PALM model system 6.0. *Geoscientific Model Development, 14*(6), 3185–3214. https://doi.org/10.5194/gmd-14-3185-2021 — Geprueft 2026-11-11 an Artikelseite und PDF-Kopf. Einleitung: vertikale Ausdehnung der LES-Domain soll mit der ABL-Hoehe skalieren, horizontale ueber mehrere ABL-Hoehen; Kurzfassung: Nesting spart bis zu 80 Prozent CPU-Zeit gegenueber feinen Referenzlaeufen. Verweist auf Huq et al. 2019 (rein vertikales Nesting).
 
 <a id="hottel1976"></a>
 
@@ -369,6 +381,12 @@ Kastner, P., & Dogan, T. (2022). Eddy3D: A toolkit for decoupled outdoor thermal
 **`kearney2017`**
 
 Kearney, M. R., & Porter, W. P. (2017). NicheMapR – an R package for biophysical modelling: the microclimate model. *Ecography, 40*(5), 664–674. https://doi.org/10.1111/ecog.02360
+
+<a id="khan2025wes"></a>
+
+**`khan2025wes`**
+
+Khan, M. A., Allaerts, D., Watson, S. J., & Churchfield, M. J. (2025). Investigating the relationship between simulation parameters and flow variables in simulating atmospheric gravity waves for wind energy applications. *Wind Energy Science, 10*, 1167–1185. https://doi.org/10.5194/wes-10-1167-2025 — Geprueft 2026-11-11 an Artikelseite, NREL-PDF und TU-Delft-Repositorium. Von der PALM-Doku (rayleigh_damping_factor) als Empfehlung fuer Rayleigh-Daempfung genannt: Daempfungskoeffizient normiert mit Brunt-Vaeisaelae-Frequenz zwischen 1 und 10, Schichtdicke mindestens eine effektive vertikale Wellenlaenge. Nur linear geschichtet, ohne Inversion; Windpark-Kontext.
 
 <a id="knmi_cesar_flux"></a>
 
@@ -634,6 +652,12 @@ PALM Developers (o. J.). *SLUrb – Single-layer urban canopy model (PALM Refere
 
 PALM Developers (o. J.). *PALM Trac: Technical documentation*. https://palm.muk.uni-hannover.de/trac/wiki/doc/tec — Aus der PALM-Planung uebernommen; Inhalt nicht geprueft (**ZU PRÜFEN**).
 
+<a id="palm_src_docs_25_10"></a>
+
+**`palm_src_docs_25_10`**
+
+PALM Developers (2025). *PALM model system 25.10.1, mitgelieferte Dokumentation (packages/palm/model/docs/content) und Quellcode*. — Lokal gelesen in ~/dev/_palm_src, Commit d0c15822d0c60a665445286b3036ac04eef7a3d6 (git get-tar-commit-id). Zitierte Dateien sind in docs/palm/sparsamer-aufbau-100m.md mit Pfad angegeben. Kein Teil des Repos (GPLv3).
+
 <a id="pmc26_abstracts"></a>
 
 **`pmc26_abstracts`**
@@ -863,3 +887,4 @@ von Code, Daten oder Verfahren.
 - [`xue2003arps`](#xue2003arps): Online veroeffentlicht 21.11.2002 laut PDF; Zeitschrift, Band, Seiten und DOI ZU PRUEFEN. Aussage: ARPS als vollstaendig neues Modell entwickelt.
 - [`carpenter_arps2wrf`](#carpenter_arps2wrf): ARPS2WRF: ADAS und weitere ARPS-Analysekomponenten zur WRF-Initialisierung. Tagung und Jahr ZU PRUEFEN.
 - [`klimprax2017`](#klimprax2017): MUKLIMO_3: 3D-Modelloberrand 1500 m, 1D-Vorschaltmodell; Quadermethode mit 16 Simulationen und mindestens 30-jaehriger Tagesreihe. Kapitel 4–6 gelesen; Anhang B.3 nicht gelesen; Autorenschaft im Einzelnen ZU PRUEFEN.
+- [`gronemeier2017`](#gronemeier2017): Angaben aus der Literaturliste der PALM-Doku (Reference/Boundary_Conditions.md, Commit d0c15822); Artikelseite nicht aufgerufen (ZU PRUEFEN). Dort zitiert fuer x_recycle in der Groessenordnung 1000 m bei schwachem Wind und grosser Stadtdomain.

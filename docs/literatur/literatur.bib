@@ -1433,3 +1433,43 @@
   url           = {https://meetingorganizer.copernicus.org/EGU26/EGU26-11487.html},
   note          = {Drei Anfangsprofile: Wettermast Hamburg + CERRA + ERA5; CERRA + ERA5; nur ERA5. Ergebnisse im Abstract nicht angegeben.}
 }
+@article{hellsten2021,
+  author        = {Hellsten, Antti and Ketelsen, Klaus and Sühring, Matthias and Auvinen, Mikko and Maronga, Björn and Knigge, Christoph and Barmpas, Fotios and Tsegas, Georgios and Moussiopoulos, Nicolas and Raasch, Siegfried},
+  title         = {A nested multi-scale system implemented in the large-eddy simulation model {PALM} model system 6.0},
+  journal       = {Geoscientific Model Development},
+  year          = {2021},
+  volume        = {14},
+  number        = {6},
+  pages         = {3185--3214},
+  doi           = {10.5194/gmd-14-3185-2021},
+  url           = {https://gmd.copernicus.org/articles/14/3185/2021/},
+  note          = {Geprueft 2026-11-11 an Artikelseite und PDF-Kopf. Einleitung: vertikale Ausdehnung der LES-Domain soll mit der ABL-Hoehe skalieren, horizontale ueber mehrere ABL-Hoehen; Kurzfassung: Nesting spart bis zu 80 Prozent CPU-Zeit gegenueber feinen Referenzlaeufen. Verweist auf Huq et al. 2019 (rein vertikales Nesting).}
+}
+@article{khan2025wes,
+  author        = {Khan, Mehtab Ahmed and Allaerts, Dries and Watson, Simon J. and Churchfield, Matthew J.},
+  title         = {Investigating the relationship between simulation parameters and flow variables in simulating atmospheric gravity waves for wind energy applications},
+  journal       = {Wind Energy Science},
+  year          = {2025},
+  volume        = {10},
+  pages         = {1167--1185},
+  doi           = {10.5194/wes-10-1167-2025},
+  url           = {https://wes.copernicus.org/articles/10/1167/2025/},
+  note          = {Geprueft 2026-11-11 an Artikelseite, NREL-PDF und TU-Delft-Repositorium. Von der PALM-Doku (rayleigh_damping_factor) als Empfehlung fuer Rayleigh-Daempfung genannt: Daempfungskoeffizient normiert mit Brunt-Vaeisaelae-Frequenz zwischen 1 und 10, Schichtdicke mindestens eine effektive vertikale Wellenlaenge. Nur linear geschichtet, ohne Inversion; Windpark-Kontext.}
+}
+@article{gronemeier2017,
+  author        = {Gronemeier, Tobias and Raasch, Siegfried and Ng, Edward},
+  title         = {Effects of Unstable Stratification on Ventilation in Hong Kong},
+  journal       = {Atmosphere},
+  year          = {2017},
+  volume        = {8},
+  number        = {9},
+  pages         = {168},
+  doi           = {10.3390/atmos8090168},
+  note          = {Angaben aus der Literaturliste der PALM-Doku (Reference/Boundary_Conditions.md, Commit d0c15822); Artikelseite nicht aufgerufen (ZU PRUEFEN). Dort zitiert fuer x_recycle in der Groessenordnung 1000 m bei schwachem Wind und grosser Stadtdomain.}
+}
+@misc{palm_src_docs_25_10,
+  author        = {{PALM Developers}},
+  title         = {PALM model system 25.10.1, mitgelieferte Dokumentation (packages/palm/model/docs/content) und Quellcode},
+  year          = {2025},
+  note          = {Lokal gelesen in ~/dev/_palm_src, Commit d0c15822d0c60a665445286b3036ac04eef7a3d6 (git get-tar-commit-id). Zitierte Dateien sind in docs/palm/sparsamer-aufbau-100m.md mit Pfad angegeben. Kein Teil des Repos (GPLv3).}
+}
