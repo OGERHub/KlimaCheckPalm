@@ -1299,3 +1299,137 @@
   url           = {https://palm.muk.uni-hannover.de/trac/raw-attachment/wiki/conference/PMC26_boa_v01.pdf},
   note          = {Konferenz 23.--26.02.2026 in Offenbach. Abstract zur PCM/LSM-Kopplung aus der PALM-Planung uebernommen; Titel, Autoren und Inhalt ZU PRUEFEN.}
 }
+
+% ---------------------------------------------------------------
+% Antrieb aus TRY und idealisierte Initialisierung (11.11.2026)
+% ---------------------------------------------------------------
+
+@article{wienert2013,
+  author        = {Wienert, Uwe and Kreienkamp, Frank and Spekat, Arne and Enke, Wolfgang},
+  title         = {A simple method to estimate the urban heat island intensity in data sets used for the simulation of the thermal behaviour of buildings},
+  journal       = {Meteorologische Zeitschrift},
+  year          = {2013},
+  volume        = {22},
+  number        = {2},
+  pages         = {179--185},
+  doi           = {10.1127/0941-2948/2013/0397},
+  note          = {Angaben im DOAJ-Datensatz geprueft; Aussage: TRY fuer Gebaeudesimulation, repraesentativ fuer etwa 100 km x 100 km, nicht ohne Weiteres auf Stadtgebiete anwendbar.}
+}
+
+@misc{dwd_try_basis_v001,
+  author        = {Kr{\"a}henmann, S. and Walter, A. and Brienen, S. and Imbery, F. and Matzarakis, A.},
+  title         = {Hourly grids of air temperature for Germany (project TRY Advancement), Version V001},
+  howpublished  = {DWD Climate Data Center (CDC)},
+  year          = {2016},
+  doi           = {10.5676/DWD_CDC/TRY_Basis_v001},
+  note          = {Zitierform laut DWD-Datensatzbeschreibung; Basis der Testreferenzjahre 2017, 1 km, 1995--2012.}
+}
+
+@inproceedings{maleki2014,
+  author        = {Maleki, Aida and Kiesel, Kristina and Vuckovic, Milena and Mahdavi, Ardeshir},
+  title         = {Empirical and Computational Issues of Microclimate Simulation},
+  booktitle     = {ICT-EurAsia 2014},
+  series        = {Lecture Notes in Computer Science},
+  volume        = {8407},
+  year          = {2014},
+  pages         = {78--85},
+  url           = {https://link.springer.com/content/pdf/10.1007/978-3-642-55032-4_8.pdf},
+  note          = {Aussage zum 1D-Randmodell von ENVI-met bis 2500 m geprueft; Verlag und DOI am Original ZU PRUEFEN.}
+}
+
+@misc{envimet_v3_config,
+  author        = {{ENVI-met}},
+  title         = {A1. Configuration File: Basic Settings (ENVI-met 3.1 Online-Hilfe)},
+  url           = {https://envi-met.info/documents/onlinehelpv3/hs60.htm},
+  note          = {Anfangstemperatur als potentielle Temperatur fuer alle Schichten und konstanter Bezugswert in 2500 m; Start mit Nullgradient; spezifische Feuchte in 2500 m. Seite gelesen 11.11.2026.}
+}
+
+@misc{envimet_lbc,
+  author        = {{ENVI-met}},
+  title         = {Lateral Boundary Conditions (ENVI-met Knowledge Base)},
+  url           = {https://www.envi-met.info/doku.php?id=kb:lbc},
+  note          = {Mit Simple/Full Forcing sind die Seitenraender immer forced; Profile des 1D-Modells werden in das Hauptmodell kopiert. Seite gelesen 11.11.2026.}
+}
+
+@misc{envimet_support,
+  author        = {{ENVI-met}},
+  title         = {Tutorials \& Forum (Learning Support)},
+  url           = {https://www.envi-met.com/learning-support},
+  note          = {Hinweis: spezifische Feuchte in 2500 m auf etwa 8 g/kg senken, um Instabilitaeten zu vermeiden. Seite gelesen 11.11.2026.}
+}
+
+@misc{arps4_ch6,
+  author        = {{Center for Analysis and Prediction of Storms}},
+  title         = {ARPS Version 4.0 User's Guide, Chapter 6: Theoretical Formulation},
+  url           = {https://arps.caps.ou.edu/download/code/pub/ARPS.docs/ARPS4DOC.PDF/arpsch6.pdf},
+  note          = {Grundzustand horizontal homogen, zeitlich konstant, hydrostatisch; Initialisierung ueber analytische Funktionen oder externe Sondierung. Seite 119 gelesen 11.11.2026.}
+}
+
+@misc{arps_globcst,
+  author        = {{Center for Analysis and Prediction of Storms}},
+  title         = {ARPS source: globcst.inc (initialization control parameters)},
+  url           = {https://twister.caps.ou.edu/ARPS/coding/globcst.inc},
+  note          = {inibasopt: Sondierung, isentrope, isotherme Atmosphaere, konstante statische Stabilitaet. Gelesen 11.11.2026.}
+}
+
+@article{xue2000arps,
+  author        = {Xue, M. and Droegemeier, K. K. and Wong, V.},
+  title         = {The Advanced Regional Prediction System ({ARPS}) -- A multi-scale nonhydrostatic atmospheric simulation and prediction model. Part I: Model dynamics and verification},
+  journal       = {Meteorology and Atmospheric Physics},
+  year          = {2000},
+  note          = {Autoren, Titel, Verlag Springer und Jahr ueber Bibliotheksdatensatz geprueft; Band, Seiten, DOI ZU PRUEFEN.}
+}
+
+@article{xue2003arps,
+  author        = {Xue, Ming and Wang, Donghai and Gao, Jidong and Brewster, Keith and Droegemeier, Kelvin K.},
+  title         = {The Advanced Regional Prediction System ({ARPS}), storm-scale numerical weather prediction and data assimilation},
+  journal       = {Meteorology and Atmospheric Physics},
+  year          = {2003},
+  url           = {https://caps.ou.edu/ARPS/papers/ARPSPaperIII.pdf},
+  note          = {Online veroeffentlicht 21.11.2002 laut PDF; Zeitschrift, Band, Seiten und DOI ZU PRUEFEN. Aussage: ARPS als vollstaendig neues Modell entwickelt.}
+}
+
+@misc{carpenter_arps2wrf,
+  author        = {Carpenter, Jr., Richard L. and Bassett, Gene M.},
+  title         = {A Globally Relocatable Numerical Weather Prediction System Based on {WRF} and {ADAS}},
+  howpublished  = {AMS Conference Paper 14.3},
+  url           = {https://ams.confex.com/ams/pdfpapers/73106.pdf},
+  note          = {ARPS2WRF: ADAS und weitere ARPS-Analysekomponenten zur WRF-Initialisierung. Tagung und Jahr ZU PRUEFEN.}
+}
+
+@misc{wrf_ideal,
+  author        = {{NCAR MMM}},
+  title         = {WRF Users' Guide: Idealized Case Initialization},
+  url           = {https://www2.mmm.ucar.edu/wrf/site/_sources/users_guide/idealized.rst.txt},
+  note          = {Idealisierte Faelle starten aus einer mitgelieferten Sondierung; Grundzustand aus der Sondierung ohne Feuchte. Gelesen 11.11.2026.}
+}
+
+@techreport{klimprax2017,
+  author        = {{Deutscher Wetterdienst}},
+  title         = {KLIMPRAX AP3: Klimaanalyse und -projektion fuer das erweiterte Stadtgebiet Wiesbaden und Mainz, Abschlussbericht},
+  institution   = {Hessisches Landesamt fuer Naturschutz, Umwelt und Geologie / Deutscher Wetterdienst},
+  year          = {2017},
+  url           = {https://www.hlnug.de/fileadmin/dokumente/klima/klimprax/KLIMPRAXStadtklima2019/KLIMPRAX-AP3_Abschlussbericht-Endversion_19072017-reduziert_.pdf},
+  note          = {MUKLIMO_3: 3D-Modelloberrand 1500 m, 1D-Vorschaltmodell; Quadermethode mit 16 Simulationen und mindestens 30-jaehriger Tagesreihe. Kapitel 4--6 gelesen; Anhang B.3 nicht gelesen; Autorenschaft im Einzelnen ZU PRUEFEN.}
+}
+
+@article{glocke2025,
+  author        = {Glocke, Patricia and Holst, Christopher C. and Khan, Basit and Benz, Susanne A.},
+  title         = {Assessing coupling between soil temperature and potential air temperature using {PALM-4U}: implications for idealized scenarios},
+  journal       = {Earth System Dynamics},
+  year          = {2025},
+  volume        = {16},
+  number        = {1},
+  pages         = {55--74},
+  doi           = {10.5194/esd-16-55-2025},
+  note          = {Autoren laut Artikelseite (DOAJ listet Khan doppelt). Setup Abschnitt 2.4: 500 x 500 m bei 10 m, 50 Schichten, Oberrand 670 m, Profile aus WRF, Clear-Sky, kein dynamischer Treiber; zyklisch gegen Dirichlet/Radiation.}
+}
+
+@misc{loprieno2026egu,
+  author        = {Loprieno, Leo Luca and Hoffmann, Peter and Fritz, Sabine and Sillmann, Jana},
+  title         = {Can measurement and reanalysis data act as suitable forcing data for neighborhood-level {PALM-4U} simulations?},
+  howpublished  = {EGU General Assembly 2026, Abstract EGU26-11487},
+  year          = {2026},
+  url           = {https://meetingorganizer.copernicus.org/EGU26/EGU26-11487.html},
+  note          = {Drei Anfangsprofile: Wettermast Hamburg + CERRA + ERA5; CERRA + ERA5; nur ERA5. Ergebnisse im Abstract nicht angegeben.}
+}

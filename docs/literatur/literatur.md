@@ -82,6 +82,24 @@ Bundesinstitut für Bau-, Stadt- und Raumforschung (BBSR), & Deutscher Wetterdie
 
 Campbell, G. S., & Norman, J. M. (1998). *An Introduction to Environmental Biophysics* (2. Aufl.). Springer.
 
+<a id="carpenter_arps2wrf"></a>
+
+**`carpenter_arps2wrf`**
+
+Carpenter, J. R. L., & Bassett, G. M. (o. J.). *A Globally Relocatable Numerical Weather Prediction System Based on WRF and ADAS* [AMS Conference Paper 14.3]. https://ams.confex.com/ams/pdfpapers/73106.pdf — ARPS2WRF: ADAS und weitere ARPS-Analysekomponenten zur WRF-Initialisierung. Tagung und Jahr **ZU PRÜFEN**.
+
+<a id="arps4_ch6"></a>
+
+**`arps4_ch6`**
+
+Center for Analysis, & Prediction of Storms (o. J.). *ARPS Version 4.0 User's Guide, Chapter 6: Theoretical Formulation*. https://arps.caps.ou.edu/download/code/pub/ARPS.docs/ARPS4DOC.PDF/arpsch6.pdf — Grundzustand horizontal homogen, zeitlich konstant, hydrostatisch; Initialisierung ueber analytische Funktionen oder externe Sondierung. Seite 119 gelesen 11.11.2026.
+
+<a id="arps_globcst"></a>
+
+**`arps_globcst`**
+
+Center for Analysis, & Prediction of Storms (o. J.). *ARPS source: globcst.inc (initialization control parameters)*. https://twister.caps.ou.edu/ARPS/coding/globcst.inc — inibasopt: Sondierung, isentrope, isotherme Atmosphaere, konstante statische Stabilitaet. Gelesen 11.11.2026.
+
 <a id="clapp1978"></a>
 
 **`clapp1978`**
@@ -105,6 +123,12 @@ Dachverband Lehm e.V. (2009). *Lehmbau Regeln: Begriffe, Baustoffe, Bauteile* (3
 **`defraeye2011`**
 
 Defraeye, T., Blocken, B., & Carmeliet, J. (2011). Convective heat transfer coefficients for exterior building surfaces: Existing correlations and CFD modelling. *Energy Conversion and Management, 52*(1), 512–522. https://doi.org/10.1016/j.enconman.2010.07.026 — Bibliografie und Abstract am Verlagsoriginal geprueft. Keine quantifizierte Streubreite aus dem Volltext abgeleitet.
+
+<a id="klimprax2017"></a>
+
+**`klimprax2017`**
+
+Deutscher Wetterdienst (2017). *KLIMPRAX AP3: Klimaanalyse und -projektion fuer das erweiterte Stadtgebiet Wiesbaden und Mainz, Abschlussbericht*. Hessisches Landesamt fuer Naturschutz, Umwelt und Geologie / Deutscher Wetterdienst. https://www.hlnug.de/fileadmin/dokumente/klima/klimprax/KLIMPRAXStadtklima2019/KLIMPRAX-AP3_Abschlussbericht-Endversion_19072017-reduziert_.pdf — MUKLIMO_3: 3D-Modelloberrand 1500 m, 1D-Vorschaltmodell; Quadermethode mit 16 Simulationen und mindestens 30-jaehriger Tagesreihe. Kapitel 4–6 gelesen; Anhang B.3 nicht gelesen; Autorenschaft im Einzelnen **ZU PRÜFEN**.
 
 <a id="dwd_hostrada2024"></a>
 
@@ -159,6 +183,24 @@ Eichhorn, J., & Kniffka, A. (2010). The numerical flow model MISKAM: State of de
 **`energyplus_epw`**
 
 EnergyPlus developers (o. J.). *Auxiliary Programs: EnergyPlus Weather File (EPW) Data Dictionary* [EnergyPlus 26.2 documentation]. https://energyplus.readthedocs.io/en/v26.2.0/auxiliary-programs/auxiliary-programs.html — Offizielle Formatdokumentation geprueft; Zeitstempel, Strahlungsenergie pro Intervall, Fehlwerte und Metadaten beim Einlesen beachten.
+
+<a id="envimet_lbc"></a>
+
+**`envimet_lbc`**
+
+ENVI-met (o. J.). *Lateral Boundary Conditions (ENVI-met Knowledge Base)*. https://www.envi-met.info/doku.php?id=kb:lbc — Mit Simple/Full Forcing sind die Seitenraender immer forced; Profile des 1D-Modells werden in das Hauptmodell kopiert. Seite gelesen 11.11.2026.
+
+<a id="envimet_support"></a>
+
+**`envimet_support`**
+
+ENVI-met (o. J.). *Tutorials & Forum (Learning Support)*. https://www.envi-met.com/learning-support — Hinweis: spezifische Feuchte in 2500 m auf etwa 8 g/kg senken, um Instabilitaeten zu vermeiden. Seite gelesen 11.11.2026.
+
+<a id="envimet_v3_config"></a>
+
+**`envimet_v3_config`**
+
+ENVI-met (o. J.). *A1. Configuration File: Basic Settings (ENVI-met 3.1 Online-Hilfe)*. https://envi-met.info/documents/onlinehelpv3/hs60.htm — Anfangstemperatur als potentielle Temperatur fuer alle Schichten und konstanter Bezugswert in 2500 m; Start mit Nullgradient; spezifische Feuchte in 2500 m. Seite gelesen 11.11.2026.
 
 <a id="envimet_59_notes"></a>
 
@@ -219,6 +261,12 @@ Gastellu-Etchegorry, J.-P., Yin, T., Lauret, N., Cajgfinger, T., Gregoire, T., G
 **`gehrke2021`**
 
 Gehrke, K. F., et al. (2021). Modeling of land–surface interactions in the PALM model system 6.0: land surface model description, first evaluation, and sensitivity to model parameters. *Geoscientific Model Development, 14*. https://doi.org/10.5194/gmd-14-5307-2021 — Titel, Erstautorin und DOI ueber die GMD-Artikelseite geprueft; Seitenbereich und vollstaendige Autorenliste **ZU PRÜFEN**.
+
+<a id="glocke2025"></a>
+
+**`glocke2025`**
+
+Glocke, P., Holst, C. C., Khan, B., & Benz, S. A. (2025). Assessing coupling between soil temperature and potential air temperature using PALM-4U: implications for idealized scenarios. *Earth System Dynamics, 16*(1), 55–74. https://doi.org/10.5194/esd-16-55-2025 — Autoren laut Artikelseite (DOAJ listet Khan doppelt). Setup Abschnitt 2.4: 500 x 500 m bei 10 m, 50 Schichten, Oberrand 670 m, Profile aus WRF, Clear-Sky, kein dynamischer Treiber; zyklisch gegen Dirichlet/Radiation.
 
 <a id="grylls2021"></a>
 
@@ -358,6 +406,12 @@ Kotthaus, S., Smith, T. E. L., Wooster, M. J., & Grimmond, C. S. B. (2014). Deri
 
 Krayenhoff, E. S., & Voogt, J. A. (2007). A microscale three-dimensional urban energy balance model for studying surface temperatures. *Boundary-Layer Meteorology, 123*, 433–461. https://doi.org/10.1007/s10546-006-9153-6
 
+<a id="dwd_try_basis_v001"></a>
+
+**`dwd_try_basis_v001`**
+
+Krähenmann, S., Walter, A., Brienen, S., Imbery, F., & Matzarakis, A. (2016). *Hourly grids of air temperature for Germany (project TRY Advancement), Version V001* [DWD Climate Data Center (CDC)]. https://doi.org/10.5676/DWD_CDC/TRY_Basis_v001 — Zitierform laut DWD-Datensatzbeschreibung; Basis der Testreferenzjahre 2017, 1 km, 1995–2012.
+
 <a id="kraehenmann2016"></a>
 
 **`kraehenmann2016`**
@@ -424,6 +478,12 @@ Lipson, M., Grimmond, S., Best, M., Chow, W. T. L., Christen, A., Chrysoulakis, 
 
 Liu, B. Y. H., & Jordan, R. C. (1960). The interrelationship and characteristic distribution of direct, diffuse and total solar radiation. *Solar Energy, 4*(3), 1–19. https://doi.org/10.1016/0038-092x(60)90062-1 — Bibliografische Angaben am 10.11.2026 anhand des Verlagsdatensatzes bei Crossref geprueft; keine erneute Volltextpruefung.
 
+<a id="loprieno2026egu"></a>
+
+**`loprieno2026egu`**
+
+Loprieno, L. L., Hoffmann, P., Fritz, S., & Sillmann, J. (2026). *Can measurement and reanalysis data act as suitable forcing data for neighborhood-level PALM-4U simulations?* [EGU General Assembly 2026, Abstract EGU26-11487]. https://meetingorganizer.copernicus.org/EGU26/EGU26-11487.html — Drei Anfangsprofile: Wettermast Hamburg + CERRA + ERA5; CERRA + ERA5; nur ERA5. Ergebnisse im Abstract nicht angegeben.
+
 <a id="louis1979"></a>
 
 **`louis1979`**
@@ -459,6 +519,12 @@ Maclean, I. M. D., & Klinges, D. H. (2021). Microclimc: A mechanistic model of a
 **`maclean2019`**
 
 Maclean, I. M. D., Mosedale, J. R., & Bennie, J. J. (2019). Microclima: An R package for modelling meso- and microclimate. *Methods in Ecology and Evolution, 10*(2), 280–290. https://doi.org/10.1111/2041-210x.13093 — Bibliografische Angaben am 10.11.2026 anhand des Verlagsdatensatzes bei Crossref geprueft; keine erneute Volltextpruefung.
+
+<a id="maleki2014"></a>
+
+**`maleki2014`**
+
+Maleki, A., Kiesel, K., Vuckovic, M., & Mahdavi, A. (2014). Empirical and Computational Issues of Microclimate Simulation. In *ICT-EurAsia 2014* (S. 78–85). https://link.springer.com/content/pdf/10.1007/978-3-642-55032-4_8.pdf — Aussage zum 1D-Randmodell von ENVI-met bis 2500 m geprueft; Verlag und DOI am Original **ZU PRÜFEN**.
 
 <a id="maronga2020"></a>
 
@@ -513,6 +579,12 @@ Meyer, D., Schoetter, R., Masson, V., & Grimmond, S. (2020). Enhanced software a
 **`musy2021`**
 
 Musy, M., Azam, M.-H., Guernouti, S., Morille, B., & Rodler, A. (2021). The SOLENE-Microclimat Model: Potentiality for Comfort and Energy Studies. In M. Palme & A. Salvati (Hrsg.), *Urban Microclimate Modelling for Comfort and Energy Studies* (S. 265–291). Springer. https://doi.org/10.1007/978-3-030-65421-4_13 — Autoren, Herausgeber, Titel, Seiten und DOI am Springer-Verlagsoriginal geprueft; keine erneute Volltextpruefung.
+
+<a id="wrf_ideal"></a>
+
+**`wrf_ideal`**
+
+NCAR MMM (o. J.). *WRF Users' Guide: Idealized Case Initialization*. https://www2.mmm.ucar.edu/wrf/site/_sources/users_guide/idealized.rst.txt — Idealisierte Faelle starten aus einer mitgelieferten Sondierung; Grundzustand aus der Sondierung ohne Feuchte. Gelesen 11.11.2026.
 
 <a id="nice2017"></a>
 
@@ -748,6 +820,24 @@ Ward, H. C., Kotthaus, S., Järvi, L., & Grimmond, C. S. B. (2016). Surface Urba
 
 Watmuff, J. H., Charters, W. W. S., & Proctor, D. (1977). Solar and wind induced external coefficients for solar collectors. *Revue Internationale d'Héliotechnique, 2*, 56. — Nur sekundaer belegt (Palyvos 2008); Titel **ZU PRÜFEN**
 
+<a id="wienert2013"></a>
+
+**`wienert2013`**
+
+Wienert, U., Kreienkamp, F., Spekat, A., & Enke, W. (2013). A simple method to estimate the urban heat island intensity in data sets used for the simulation of the thermal behaviour of buildings. *Meteorologische Zeitschrift, 22*(2), 179–185. https://doi.org/10.1127/0941-2948/2013/0397 — Angaben im DOAJ-Datensatz geprueft; Aussage: TRY fuer Gebaeudesimulation, repraesentativ fuer etwa 100 km x 100 km, nicht ohne Weiteres auf Stadtgebiete anwendbar.
+
+<a id="xue2000arps"></a>
+
+**`xue2000arps`**
+
+Xue, M., Droegemeier, K. K., & Wong, V. (2000). The Advanced Regional Prediction System (ARPS) – A multi-scale nonhydrostatic atmospheric simulation and prediction model. Part I: Model dynamics and verification. *Meteorology and Atmospheric Physics*. — Autoren, Titel, Verlag Springer und Jahr ueber Bibliotheksdatensatz geprueft; Band, Seiten, DOI **ZU PRÜFEN**.
+
+<a id="xue2003arps"></a>
+
+**`xue2003arps`**
+
+Xue, M., Wang, D., Gao, J., Brewster, K., & Droegemeier, K. K. (2003). The Advanced Regional Prediction System (ARPS), storm-scale numerical weather prediction and data assimilation. *Meteorology and Atmospheric Physics*. https://caps.ou.edu/ARPS/papers/ARPSPaperIII.pdf — Online veroeffentlicht 21.11.2002 laut PDF; Zeitschrift, Band, Seiten und DOI **ZU PRÜFEN**. Aussage: ARPS als vollstaendig neues Modell entwickelt.
+
 <a id="yaghoobian2012"></a>
 
 **`yaghoobian2012`**
@@ -768,3 +858,8 @@ von Code, Daten oder Verfahren.
 - [`palm_trac_tec`](#palm_trac_tec): Aus der PALM-Planung uebernommen; Inhalt nicht geprueft (ZU PRUEFEN).
 - [`palm_slurb_docs`](#palm_slurb_docs): Aus der PALM-Planung uebernommen; Inhalt nicht geprueft (ZU PRUEFEN). Abgrenzung belegt durch karttunen2025slurb.
 - [`pmc26_abstracts`](#pmc26_abstracts): Konferenz 23.–26.02.2026 in Offenbach. Abstract zur PCM/LSM-Kopplung aus der PALM-Planung uebernommen; Titel, Autoren und Inhalt ZU PRUEFEN.
+- [`maleki2014`](#maleki2014): Aussage zum 1D-Randmodell von ENVI-met bis 2500 m geprueft; Verlag und DOI am Original ZU PRUEFEN.
+- [`xue2000arps`](#xue2000arps): Autoren, Titel, Verlag Springer und Jahr ueber Bibliotheksdatensatz geprueft; Band, Seiten, DOI ZU PRUEFEN.
+- [`xue2003arps`](#xue2003arps): Online veroeffentlicht 21.11.2002 laut PDF; Zeitschrift, Band, Seiten und DOI ZU PRUEFEN. Aussage: ARPS als vollstaendig neues Modell entwickelt.
+- [`carpenter_arps2wrf`](#carpenter_arps2wrf): ARPS2WRF: ADAS und weitere ARPS-Analysekomponenten zur WRF-Initialisierung. Tagung und Jahr ZU PRUEFEN.
+- [`klimprax2017`](#klimprax2017): MUKLIMO_3: 3D-Modelloberrand 1500 m, 1D-Vorschaltmodell; Quadermethode mit 16 Simulationen und mindestens 30-jaehriger Tagesreihe. Kapitel 4–6 gelesen; Anhang B.3 nicht gelesen; Autorenschaft im Einzelnen ZU PRUEFEN.
