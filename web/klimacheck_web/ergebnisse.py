@@ -28,6 +28,7 @@ GROESSEN = {
     "bio_perct": ("xy", "bio_perct*_xy", "PET-Wahrnehmung (°C)"),
     "bio_mrt_av": ("av", "bio_mrt*_xy", "T_mrt, Mittel (°C)"),
     "bio_utci_av": ("av", "bio_utci*_xy", "UTCI, Mittel (°C)"),
+    "tsurf": ("xy", "tsurf*_xy", "Oberflächentemperatur (°C)"),
 }
 
 
@@ -91,7 +92,7 @@ def feld(job: Path, fall: str, groesse: str, zeit: int = -1) -> tuple[np.ndarray
             f = np.hypot(schnitt("u_xy"), schnitt("v_xy"))
         else:
             f = schnitt(var)
-            if groesse == "theta":
+            if groesse in ("theta", "tsurf"):
                 f = f - 273.15
     f[np.abs(f) > 1e5] = np.nan                               # Füllwerte (z. B. in Gebäuden)
     return f[::-1].copy(), t

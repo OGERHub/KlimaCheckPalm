@@ -1,24 +1,23 @@
 # KlimaCheck Web – Kurzanleitung
 
-Stand 11.11.2026, Version 0.2. Ausführlich: [Anleitung](anleitung.md).
+Stand 11.11.2026, Version 0.3. Ausführlich: [Anleitung](anleitung.md).
 
-1. **Starten** (hal2, PALM-Umgebung geladen):
-   `bash ~/dev/klimacheck/scripts/venv_anlegen.sh` (einmalig), dann
-   `~/dev/klimacheck/web/starten.sh` und im Browser `http://127.0.0.1:8008`.
-2. **Standort wählen** (oben links). Es gibt `legacy_hof_v08` (Legacy-Hof) und, nach dem
-   Export, `helios`.
-3. **Szenario anlegen:** Name eintragen (a–z, 0–9, _), „Kopie von“ wählen, **Anlegen**.
-   Der Ist-Zustand heißt `ist` und ist nicht bearbeitbar.
-4. **Maßnahmen setzen:** Werkzeug wählen und in die Karte klicken bzw. ziehen. Jede Maßnahme
-   wird sofort gespeichert; **Letzte Maßnahme zurücknehmen** macht sie rückgängig.
-5. **Meteo-Profil wählen:** `heisser_tag` (Tmin 21 °C, Tmax 35 °C, Wind 2 m/s aus Ost) oder ein
-   eigenes Profil (Felder ändern, Namen eintragen, **Als Profil speichern**).
-6. **Fall bauen:** Modus (LES oder Oberflächenmodus), Puffer Stufe 1, Fenster „Sonnenhöhe über
-   30°“, dann **Fall bauen**. Das schreibt nur die Eingabedateien.
-7. **Starten:** in der Falltabelle **Starten**. Es läuft immer nur ein PALM-Lauf; der Status zeigt
-   Fortschritt und Ortszeit. Ein LES-Tag (9–18 Uhr) dauert auf hal2 etwa 5–6 h.
-8. **Ergebnisse:** Fall und Größe wählen, Zeitregler schieben. Für Plan gegen Ist den Ist-Fall als
-   **Vergleich** wählen (Differenz Fall − Vergleich zur gleichen Ortszeit).
+1. **Starten** (hal2, PALM-Umgebung geladen): einmalig `bash ~/dev/klimacheck/scripts/venv_anlegen.sh`,
+   dann `~/dev/klimacheck/web/starten.sh` und im Browser `http://127.0.0.1:8008`.
+2. **Standort** oben wählen (`legacy_hof_v08` oder, nach dem Export, `helios`).
+3. **Reiter „Szenario“:** Namen eintragen (a–z, 0–9, _), **Anlegen**. Der Ist-Zustand `ist` ist nicht
+   bearbeitbar.
+4. **Reiter „Maßnahmen“:** Werkzeug wählen (Belag, Vegetation malen, Baum), Werte setzen, in die
+   linke Karte klicken bzw. ziehen. Jede Maßnahme wird sofort gespeichert. **Info** und Klick zeigt,
+   was an einer Stelle liegt.
+5. **Reiter „Rechnen“:** Wetter wählen (Vorgabe heißer Tag) und **Simulation starten**. Die Tabelle
+   zeigt Fortschritt und Ortszeit; es läuft immer nur eine Simulation. Ein LES-Tag (9–18 Uhr)
+   dauert auf hal2 etwa 5–6 h.
+6. **Ergebnis** (rechts): Simulation wählen, Zeitregler schieben. Links unten Hitzebelastung (UTCI),
+   rechts T_mrt. Für Plan gegen Ist den Ist-Lauf als **Vergleich** wählen (Differenz zur gleichen
+   Ortszeit).
+7. **Erweitert** (oben) blendet Wetterfelder, Modus (LES oder Oberflächenmodus), Puffer, Fenster,
+   PALM-Bäume, Logs und Protokoll ein.
 
-Für einen fairen Vergleich müssen Ist und Plan denselben Modus, dasselbe Meteo-Profil und dasselbe
-h_max haben; die Oberfläche warnt sonst.
+Ist und Plan sind nur dann fair vergleichbar, wenn Modus, Wetter und h_max gleich sind; die
+Oberfläche warnt sonst.

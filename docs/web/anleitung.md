@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 11.11.2026, Version 0.2. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 11.11.2026, Version 0.3. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../softwarestand.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../palm/methode-les-tagesgang.md).
 
@@ -44,7 +44,23 @@ führt alle Tests aus. Dann, mit geladener PALM-Umgebung (damit `palmrun` gefund
 | `KC_PALM_CSD` | `~/dev/_palm_src/palm_model_system-master/packages/static_driver/palm_csd` | Baumgenerator von PALM |
 | `KC_PROTOKOLL` | `~/dev/klimacheck_daten/protokoll/web.jsonl` | Aktionsprotokoll |
 
-## 3. Standorte
+## 3. Aufbau der Oberfläche
+
+- **Kopfzeile:** Standort, Szenario, Schalter **Erweitert**, Hilfe.
+- **Links:** „Hof bearbeiten“ (Karte für Maßnahmen und Info) und darunter **Hitzebelastung (UTCI)**.
+- **Mitte:** Bedienleiste mit Reitern **Szenario**, **Maßnahmen**, **Rechnen** und (erweitert)
+  **Logs**; unten das Statusfeld mit Meldungen und Fehlern.
+- **Rechts:** Auswahl von Simulation, Vergleich, Mittelwerten und Zeit; darunter **T_mrt** und eine
+  frei wählbare weitere Größe (z. B. Oberflächentemperatur).
+
+**Einfach und erweitert.** Ohne „Erweitert“ sieht man nur, was für einen einfachen oder mittleren
+Lauf nötig ist: Beläge, Vegetation malen, Baum (Stufe 2), Wetterauswahl und „Simulation starten“
+mit den Vorgaben (LES, Fenster Sonnenhöhe über 30°, Puffer Stufe 1, ohne winddamp, unvollständige
+Bäume weglassen). „Erweitert“ zeigt zusätzlich Wetterfelder mit Profilspeicherung, Modus, Puffer,
+Fenster, Tag, winddamp, PALM-Bäume, „Nur vorbereiten“, Logs und Protokoll. Die Wahl bleibt im
+Browser gespeichert.
+
+## 4. Standorte
 
 Ein Standort ist ein Standortpaket nach [spec/standortpaket.md](../../spec/standortpaket.md).
 
@@ -61,7 +77,7 @@ sie sind ausgeblendet. **Ansicht** wechselt zwischen Material, Herkunft (1 gepr�
 festgelegt, 2 automatisch, 3 Fallback) und Gebäudehöhe. Der Mauszeiger zeigt Koordinate
 (EPSG:25832), Material, Vegetation und Herkunft.
 
-## 4. Szenarien
+## 5. Szenarien
 
 - **Anlegen:** Name (1–24 Zeichen a–z, 0–9, _) und „Kopie von“ wählen. `ist` ist der
   unveränderte Standort und nimmt keine Maßnahmen an.
@@ -75,9 +91,16 @@ festgelegt, 2 automatisch, 3 Fallback) und Gebäudehöhe. Der Mauszeiger zeigt K
   prüft vorher alle Maßnahmen gegen den Standort.
 - **Löschen:** benennt die Datei in `.geloescht` um; nichts wird endgültig gelöscht.
 
-## 5. Maßnahmen und Vegetation
+## 6. Maßnahmen und Vegetation
 
-Lagen und Maße in Metern. Beläge ändern das Material der Zellen, deren Mittelpunkt in der
+Lagen und Maße in Metern. Das Werkzeug **Info** zeigt per Klick Koordinate, Belag (mit PALM-Typ),
+Gebäudehöhe, Herkunft, Zellvegetation und Bäume in der Nähe samt Herkunft ihrer Werte. Zu jedem
+Werkzeug erscheinen nur seine Eingabefelder.
+
+Beläge aus dem Materialkatalog, darunter neben Pflaster, Asphalt, Beton, Rasen, Sand, Kies, Wasser
+auch **Tartan**, **Kunstrasen** und **Tenne** (PALM-Belagstypen 13, 14, 15: „tartan (sports)“,
+„artifical turf (sports)“, „clay (sports)“ in `land_surface_model_mod.f90`; die zugehörigen
+Oberflächenparameter sind die von PALM). Beläge ändern das Material der Zellen, deren Mittelpunkt in der
 Fläche liegt; Gebäude bleiben unverändert. Geänderte Zellen erhalten die Herkunft 1
 (festgelegt).
 
@@ -112,7 +135,7 @@ Bäume ohne vollständige Maße (z. B. aus dem Baumkataster ohne Kronenansatz) w
 gestrichelt gezeigt und nicht ergänzt. Der Fallbau bricht dann ab, außer „unvollständige
 Bäume weglassen“ ist gesetzt; die weggelassenen Bäume stehen im Fallbericht.
 
-## 6. Meteo-Profil
+## 7. Wetter (Meteo-Profil)
 
 Der Antrieb folgt dem Konzept des Simple Forcing in ENVI-met: Lufttemperatur und relative
 Feuchte laufen linear zwischen Minimum und Maximum zu festen Uhrzeiten, der Wind ist fest
@@ -135,9 +158,11 @@ Wind folgt einem logarithmischen Profil durch 10 m mit der Rauigkeit z0.
 speichern“ (Datei `KC_SZENARIEN/_antrieb/<name>.json`). Der Himmel ist immer wolkenlos
 (Clear-Sky-Strahlung in PALM).
 
-## 7. PALM-Fall
+## 8. Simulation vorbereiten
 
-**Fall bauen** schreibt einen neuen Jobordner `KC_JOBS/<fall>` und rechnet noch nicht.
+**Simulation starten** bereitet die Simulation vor (neuer Jobordner `KC_JOBS/<fall>`) und startet sie
+sofort, wenn der Rechner frei ist; sonst bleibt sie „vorbereitet“ und wird in der Tabelle gestartet.
+„Nur vorbereiten“ (erweitert) schreibt nur die Eingaben.
 Fallnamen: `kc_<standort>_<szenario>[_ofl]_<n>`; ein bestehender Ordner wird nie
 überschrieben.
 
@@ -171,10 +196,13 @@ Im Jobordner liegen danach `INPUT/<fall>_static`, `INPUT/<fall>_p3d`, `<fall>.ya
 Gitter, Puffern, Vegetationsbericht), `<fall>_antrieb.json`, bei Szenarien
 `<fall>_szenario.json` und `fall_bauen.log`.
 
-## 8. Lauf
+## 9. Simulation starten und verfolgen
 
-**Starten** in der Falltabelle schreibt `starten.sh` in den Jobordner und startet es im
-Hintergrund: im Modus LES zuerst `pmeteo` (dynamischer Treiber), dann `palmrun` auf 8 Kernen;
+Die Tabelle „Simulationen dieses Standorts“ zeigt je Simulation Szenario, Art, Status und
+Aktionen: **Starten** bzw. **Neu starten**, **Profile** (die stündlichen Randprofile von Θ, q und
+Wind bis zum Modelloberrand, wie sie an PALM-meteo gehen, als Grafik oder Tabelle), **Log**
+(erweitert) und bei abgebrochenen Läufen **Warum?** (die Fehlerzeilen aus dem PALM-Log im
+Statusfeld). Gestartet wird `starten.sh` im Jobordner im Hintergrund: im Modus LES zuerst `pmeteo` (dynamischer Treiber), dann `palmrun` auf 8 Kernen;
 danach `FERTIG`. Der Lauf läuft weiter, wenn der Browser geschlossen wird.
 
 - **Ein Lauf zur Zeit:** Läuft schon ein PALM-Lauf (auch ein von Hand gestarteter; erkannt an
@@ -189,9 +217,13 @@ danach `FERTIG`. Der Lauf läuft weiter, wenn der Browser geschlossen wird.
   LES-Stunde plus 2 min Vorlauf auf unbelastetem hal2; ein Tag 9–18 Uhr also etwa 5,5 h. Der
   Oberflächenmodus brauchte für 24 h Vorlauf 297 s.
 
-## 9. Ergebnisse
+## 10. Ergebnisse
 
-Fall und Größe wählen, Zeitregler schieben. Die Werte sind auf den Kern (Hof) beschränkt.
+Simulation wählen, Zeitregler schieben. Links erscheint die Hitzebelastung (UTCI) mit den
+Flächenanteilen der UTCI-Wärmebelastungsklassen (mäßig ab 26 °C, stark ab 32 °C, sehr stark ab
+38 °C, extrem ab 46 °C; Klassen nach [Bröde et al. 2012](../literatur/literatur.md#broede2012)),
+rechts T_mrt, darunter eine weitere Größe. „Mittelwerte“ wählt die 30-Minuten-Mittel statt der
+Momentanwerte. Die Werte sind auf den Kern (Hof) beschränkt.
 
 | Größe | Quelle | Bemerkung |
 | --- | --- | --- |
@@ -208,49 +240,47 @@ weichen schon voneinander ab (vorläufige Abschätzung aus einem Laufpaar in der
 belastbare Schwelle, ab wann ein Zellunterschied echt ist, steht noch aus. Für Aussagen
 Flächenmittel und die gemittelten Größen verwenden.
 
-## 10. Protokoll und Logs
+## 11. Logs und Protokoll
 
 - **Protokoll:** Jede Änderung (Szenario angelegt, Maßnahme, zurückgenommen, importiert,
   gelöscht, Meteo-Profil, Fall gebaut mit Befehl, Lauf gestartet, fertig, abgebrochen) und
   jede abgelehnte Eingabe oder jeder Fehler wird als eine JSON-Zeile mit UTC-Zeit in
   `KC_PROTOKOLL` geschrieben. Die Oberfläche zeigt die letzten Einträge des Standorts.
-- **Lauf-Logs:** „Log“ in der Falltabelle zeigt die letzten 200 Zeilen von `palmrun.log`,
-  `pmeteo.log`, `fall_bauen.log` oder `starten.log` des Falls. Bei von Hand gestarteten Läufen
-  wird `KC_PALM_ARBEIT/<fall>.log` gezeigt.
+- **Lauf-Logs:** „Log“ in der Tabelle zeigt im Reiter „Logs“ die letzten 200 Zeilen von
+  `palmrun.log`, `pmeteo.log`, `fall_bauen.log` oder `starten.log`. **Im Editor öffnen** oder ein
+  Doppelklick auf den Text öffnet die ganze Datei im Standardeditor des Rechners (`xdg-open`; der
+  Server läuft lokal). Bei von Hand gestarteten Läufen wird `KC_PALM_ARBEIT/<fall>.log` gezeigt.
 
-## 11. Schaltflächen
+## 12. Schaltflächen
 
-| Schaltfläche | Wirkung |
-| --- | --- |
-| Standort | Standortpaket wählen |
-| Ansicht | Material, Herkunft oder Gebäudehöhe zeigen |
-| Szenario-Auswahl | Szenario laden (`ist` = Ist-Zustand) |
-| Löschen | Szenario-Datei in `.geloescht` umbenennen |
-| Export | Szenario als JSON herunterladen |
-| Import | Szenario aus JSON anlegen (vorher geprüft) |
-| Anlegen | neues Szenario als Kopie des gewählten |
-| Belag Kreis | Klick: Material im Kreis (Radius) |
-| Belag Rechteck | Ziehen: Material im Rechteck |
-| Vegetation malen | Klick: Baumzellen, Hecke oder Entfernen im Kreis (Stufe 1) |
-| Parameterbaum | Klick: Ellipsoidbaum mit Höhe, Ansatz, Radius, Dichte (Stufe 2) |
-| PALM-Baum | Klick: Baum der gewählten Gattung, Maße optional (Stufe 3) |
-| Parameterbaum entfernen / PALM-Baum entfernen | Klick: nächsten Baum entfernen (1 m bzw. 2 m) |
-| Info | nur ansehen |
-| Letzte Maßnahme zurücknehmen | Rückgängig |
-| Meteo-Profil, Als Profil speichern | Antrieb wählen bzw. als eigenes Profil speichern |
-| Modus | LES oder Oberflächenmodus |
-| Puffer | Pufferstufe 1–3 |
-| Fenster Sonnenhöhe | LES-Fenster aus der Sonnenhöhe statt von–bis |
-| winddamp | Randwinddämpfung in PALM-meteo |
-| unvollständige Bäume weglassen | sonst Abbruch bei fehlenden Baummaßen |
-| Fall bauen | Eingabedateien in neuen Jobordner schreiben |
-| Starten (Tabelle) | pmeteo und palmrun im Hintergrund |
-| Log (Tabelle) | Logs des Falls zeigen |
-| Neu laden (Log, Protokoll) | Anzeige aktualisieren |
-| Fall, Größe, Zeit, Vergleich | Ergebnisfeld bzw. Differenz wählen |
-| Hilfe (Kopfzeile) | diese Hinweise im Browser |
+| Bereich | Schaltfläche | Wirkung |
+| --- | --- | --- |
+| Kopf | Standort, Szenario | Standortpaket bzw. Szenario laden (`ist` = Ist-Zustand) |
+| Kopf | Erweitert | weitere Einstellungen ein- oder ausblenden |
+| Kopf | Hilfe | diese Seite |
+| Hof bearbeiten | Ansicht | Material, Herkunft oder Gebäudehöhe |
+| Szenario | Anlegen | neues Szenario als Kopie des gewählten |
+| Szenario | Export / Import | Szenario als JSON herunterladen bzw. aus JSON anlegen (geprüft) |
+| Szenario | Löschen | Datei in `.geloescht` umbenennen |
+| Szenario | Letzte Maßnahme zurücknehmen | Rückgängig |
+| Maßnahmen | Info | Klick zeigt Details der Stelle |
+| Maßnahmen | Belag Kreis / Belag Rechteck | Material im Kreis (Klick) bzw. Rechteck (Ziehen) |
+| Maßnahmen | Vegetation malen | Baumzellen, Hecke oder entfernen im Kreis (Stufe 1) |
+| Maßnahmen | Baum / Baum entfernen | Ellipsoidbaum setzen bzw. nächsten entfernen (Stufe 2) |
+| Maßnahmen (erweitert) | PALM-Baum / PALM-Baum entfernen | Baum einer Gattung über palm_csd (Stufe 3) |
+| Rechnen | Wetter, Tagesgang | Wetterprofil wählen, Tagesgang als Grafik |
+| Rechnen (erweitert) | Als Profil speichern | eigene Wetterwerte speichern |
+| Rechnen (erweitert) | Modus, Puffer, Fenster, Tag, winddamp, unvollständige Bäume | Einstellungen der Simulation |
+| Rechnen | Simulation starten | vorbereiten und, wenn frei, starten |
+| Rechnen (erweitert) | Nur vorbereiten | nur Eingaben schreiben |
+| Tabelle | Starten / Neu starten | vorbereitete oder abgebrochene Simulation starten |
+| Tabelle | Profile | Randprofile Θ, q, Wind je Stunde als Grafik oder Tabelle |
+| Tabelle | Log (erweitert) / Warum? | Logs zeigen / Fehlerzeilen eines Abbruchs |
+| Logs (erweitert) | Neu laden, Im Editor öffnen, Doppelklick | Log aktualisieren bzw. im Standardeditor öffnen |
+| Ergebnis | Simulation, Vergleich, Mittelwerte, Zeit | Karten wählen; Differenz zur gleichen Ortszeit |
+| Ergebnis | Weitere Größe | zusätzliche Karte (z. B. Oberflächentemperatur, Θ, Wind) |
 
-## 12. Bekannte Grenzen
+## 13. Bekannte Grenzen
 
 - Sonnensegel, Fassaden- und Dachmaßnahmen fehlen noch.
 - Die Baumbibliothek ist leer; PALM-Bäume nutzen bis dahin die palm_csd-Vorgaben.
@@ -268,6 +298,7 @@ Alle Angaben mit Prüfvermerk in [literatur.md](../literatur/literatur.md):
 [Fröhlich und Matzarakis 2020](../literatur/literatur.md#froehlich2020palm),
 [Zheng et al. 2021](../literatur/literatur.md#zheng2021les),
 [Holzworth 1964](../literatur/literatur.md#holzworth1964),
+[Bröde et al. 2012](../literatur/literatur.md#broede2012),
 [Heldens et al. 2020](../literatur/literatur.md#heldens2020),
 [Lalic und Mihailovic 2004](../literatur/literatur.md#lalic2004),
 [Markkanen et al. 2003](../literatur/literatur.md#markkanen2003),

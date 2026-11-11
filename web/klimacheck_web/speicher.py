@@ -98,6 +98,49 @@ class Speicher:
             zeilen = [z for z in zeilen if z.get("standort") in (standort, None)]
         return zeilen[-n:][::-1]
 
+    def fall_profile(self, fall: str) -> dict:
+        """Stündliche Randprofile des Falls (wie an PALM-meteo übergeben) bis zum Modelloberrand."""
+        from klimacheck_core.antrieb import SimpleForcing, stundenprofile
+        job = self.k.jobs / self._fall(fall)
+        f = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
+        a = f.get("antrieb") or json.loads((job / f"{fall}_antrieb.json").read_text(encoding="utf-8"))["werte"]
+        p = stundenprofile(SimpleForcing(**a))
+        oben = f.get("gitter", {}).get("oberrand", 300.0)
+        sel = p["z"] <= max(oben, 10.0) + 1e-6
+        von, bis = f["les_ortszeit"]
+        stunden = list(range(von, bis + 1)) if f.get("modus", "les") == "les" else list(range(24))
+        return {"fall": fall, "modus": f.get("modus", "les"), "antrieb": a, "oberrand_m": oben,
+                "z_m": [float(z) for z in p["z"][sel]], "stunden": stunden,
+                "theta_c": [[round(float(v) - 273.15, 2) for v in p["pt"][h % 24][sel]] for h in stunden],
+                "q_gkg": [[round(float(v) * 1000, 2) for v in p["qv"][h % 24][sel]] for h in stunden],
+                "wind": [[round(float(np.hypot(u, v)), 2) for u, v in zip(p["u"][h % 24][sel], p["v"][h % 24][sel])]
+                         for h in stunden],
+                "t2m_c": [round(float(p["t"][h % 24]), 2) for h in stunden],
+                "rh": [round(float(p["rh"][h % 24]), 1) for h in stunden],
+                "zi_m": [round(float(p["zi"][h % 24])) for h in stunden],
+                "hinweis": ("Oberflächenmodus: PALM nutzt diese Profile nicht; im Vorlauf gilt pt = Mittel + Amplitude"
+                            " · cos(Zenitwinkel)") if f.get("modus") == "oberflaeche" else
+                           "Zeiten Ortszeit; PALM-meteo interpoliert zwischen den Stunden"}
+
+    def log_oeffnen(self, fall: str, datei: str) -> dict:
+        """Log im Standardeditor des Rechners öffnen (xdg-open; Server läuft lokal)."""
+        pfad = self.lauf_log(fall, datei, 1)["datei"]
+        if not Path(pfad).exists():
+            raise ValueError(f"{pfad} gibt es noch nicht")
+        subprocess.Popen(["xdg-open", pfad], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+        return {"geoeffnet": pfad}
+
+    def berechnen(self, sid: str, name: str, **kw) -> dict:
+        """Fall bauen und, wenn der Rechner frei ist, gleich starten."""
+        f = self.fall_bauen(sid, name, **kw)
+        belegt = self.aktive_laeufe()
+        if belegt:
+            f["status"] = {"zustand": "gebaut", "hinweis": f"Rechner belegt durch {', '.join(belegt)}; später starten"}
+        else:
+            f["status"] = self.lauf_starten(f["fall"])
+        return f
+
     def lauf_log(self, fall: str, datei: str, zeilen: int = 200) -> dict:
         job = self.k.jobs / self._fall(fall)
         if datei not in self.LOGDATEIEN:

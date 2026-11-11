@@ -68,7 +68,7 @@ Bröde, P. (2021). *UTCI-Test-Data* [Datensatz, Zenodo]. https://doi.org/10.5281
 
 **`broede2012`**
 
-Bröde, P., Fiala, D., Błażejczyk, K., Holmér, I., Jendritzky, G., Kampmann, B., Tinz, B., & Havenith, G. (2012). Deriving the operational procedure for the Universal Thermal Climate Index (UTCI). *International Journal of Biometeorology, 56*(3), 481–494. https://doi.org/10.1007/s00484-011-0454-1
+Bröde, P., Fiala, D., Błażejczyk, K., Holmér, I., Jendritzky, G., Kampmann, B., Tinz, B., & Havenith, G. (2012). Deriving the operational procedure for the Universal Thermal Climate Index (UTCI). *International Journal of Biometeorology, 56*(3), 481–494. https://doi.org/10.1007/s00484-011-0454-1 — Das operationelle Verfahren wird laut Abstract durch eine Skala der Waermebelastung ergaenzt (Lund-Record, geprueft 2026-11-11). Schwellen 26/32/38/46 Grad C (maessig/stark/sehr stark/extrem) aus der UMEP-SOLWEIG-Doku mit Verweis auf diese Arbeit; Tabelle im Artikel selbst **ZU PRÜFEN**
 
 <a id="bueno2012"></a>
 
@@ -966,6 +966,7 @@ von Code, Daten oder Verfahren.
 - [`umep_solweig_validation`](#umep_solweig_validation): Gepruefter Commit c31c5758236078b6b5f7bc9a931e2fce264bfc88. Mess-CSVs fuer Kronenhuset, Gustav Adolfs torg und GVC sowie Pruefcode direkt gelesen. Herkunft/Aufbereitung, gesonderte Datenlizenz und meteorologischer Zeitbezug ZU PRUEFEN. Siehe pruefnotiz-goeteborg.md
 - [`juerges1924`](#juerges1924): Titel sekundaer bestaetigt: engl. Titelangabe in NACA TM 614 (Elias 1931); Original nicht eingesehen
 - [`watmuff1977`](#watmuff1977): Nur sekundaer belegt (Palyvos 2008); Titel ZU PRUEFEN
+- [`broede2012`](#broede2012): Das operationelle Verfahren wird laut Abstract durch eine Skala der Waermebelastung ergaenzt (Lund-Record, geprueft 2026-11-11). Schwellen 26/32/38/46 Grad C (maessig/stark/sehr stark/extrem) aus der UMEP-SOLWEIG-Doku mit Verweis auf diese Arbeit; Tabelle im Artikel selbst ZU PRUEFEN
 - [`bbsr2017try`](#bbsr2017try): Existenz und Jahr belegt (baulinks 29.6.2017); genauer Titel, Herausgeber und URL ZU PRUEFEN
 - [`gehrke2021`](#gehrke2021): Titel, Erstautorin und DOI ueber die GMD-Artikelseite geprueft; Seitenbereich und vollstaendige Autorenliste ZU PRUEFEN.
 - [`palm_docs`](#palm_docs): Aus der PALM-Planung uebernommen; Inhalt nicht geprueft (ZU PRUEFEN).

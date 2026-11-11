@@ -207,6 +207,28 @@ def fall_bauen(q: Fall):
                                          q.winddamp, q.baeume_weglassen, q.sonne_ab, q.modus, q.antrieb))
 
 
+@app.post("/api/berechnen")
+def berechnen(q: Fall):
+    return _fehler(lambda: sp.berechnen(q.standort, q.szenario, stufe=q.stufe, von=q.von, bis=q.bis, tag=q.tag,
+                                        winddamp=q.winddamp, baeume_weglassen=q.baeume_weglassen, sonne_ab=q.sonne_ab,
+                                        modus=q.modus, antrieb=q.antrieb))
+
+
+@app.get("/api/fall/profile")
+def fall_profile(fall: str):
+    return _fehler(lambda: sp.fall_profile(fall))
+
+
+class LogOeffnen(BaseModel):
+    fall: str
+    datei: str
+
+
+@app.post("/api/lauf/log/oeffnen")
+def log_oeffnen(q: LogOeffnen):
+    return _fehler(lambda: sp.log_oeffnen(q.fall, q.datei))
+
+
 @app.get("/api/faelle")
 def faelle(standort: str | None = None):
     return _fehler(lambda: sp.faelle(standort))

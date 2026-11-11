@@ -9,9 +9,14 @@ from __future__ import annotations
 
 import html
 import re
+import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "scripts"))
+from literatur import apa, read_bib  # noqa: E402
+
+ZITIERT: list[str] = []
 QUELLEN = [REPO / "docs" / "web" / "kurzanleitung.md", REPO / "docs" / "web" / "anleitung.md"]
 ZIEL = REPO / "web" / "klimacheck_web" / "static" / "hilfe.html"
 
@@ -26,8 +31,15 @@ def inline(t: str) -> str:
         if ziel.startswith("http"):
             return f'<a href="{ziel}">{text}</a>'
         if "literatur.md#" in ziel:
-            return f'{text} <span class="q">[{ziel.split("#")[1]}]</span>'
-        return f'{text} <span class="q">({ziel})</span>'
+            k = ziel.split("#")[1]
+            if k not in ZITIERT:
+                ZITIERT.append(k)
+            return f'<a href="#lit_{k}">{text}</a>'
+        if ziel.startswith("kurzanleitung.md"):
+            return f'<a href="#kurzanleitung">{text}</a>'
+        if ziel.startswith("anleitung.md"):
+            return f'<a href="#anleitung">{text}</a>'
+        return f'{text} <span class="q">(Projektdokumentation)</span>'
     return re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, t)
 
 
@@ -64,7 +76,9 @@ def umsetzen(md: str) -> str:
             schliessen()
         m = re.match(r"^(#{1,4})\s+(.*)", z)
         if m:
-            schliessen(); n = len(m.group(1)); aus.append(f"<h{n}>{inline(m.group(2))}</h{n}>"); continue
+            schliessen(); n = len(m.group(1))
+            hid = ' id="schaltflaechen"' if "Schaltflächen" in m.group(2) else ""
+            aus.append(f"<h{n}{hid}>{inline(m.group(2))}</h{n}>"); continue
         m = re.match(r"^(\s*)(- |\d+\. )(.*)", z)
         if m:
             if absatz:
@@ -86,6 +100,9 @@ def umsetzen(md: str) -> str:
 
 def main() -> None:
     teile = [umsetzen(q.read_text(encoding="utf-8")) for q in QUELLEN]
+    bib = {e["key"]: e for e in read_bib()}
+    lit = "".join(f'<li id="lit_{k}">{inline(apa(bib[k]))}' + (f' <a href="https://doi.org/{bib[k]["doi"]}">doi:{html.escape(bib[k]["doi"])}</a>' if bib[k].get("doi") else "")
+                  + "</li>" for k in ZITIERT if k in bib)
     ZIEL.write_text(f"""<!doctype html><html lang="de"><head><meta charset="utf-8">
 <title>KlimaCheck Web – Hilfe</title><style>
 body{{font-family:system-ui,sans-serif;max-width:980px;margin:20px auto;padding:0 16px;color:#202d32;line-height:1.5}}
@@ -93,9 +110,10 @@ table{{border-collapse:collapse;margin:8px 0}}td,th{{border:1px solid #d5dfe0;pa
 th{{background:#eef3f3}}pre{{background:#f3f6f6;padding:8px;border-radius:6px;overflow:auto}}code{{background:#f0f3f3;padding:0 3px}}
 .q{{color:#5c7177;font-size:.85em}}h1{{border-bottom:2px solid #173b46}}hr{{margin:30px 0}}
 </style></head><body>
-<p><i>Erzeugt aus docs/web/kurzanleitung.md und docs/web/anleitung.md mit web/hilfe_bauen.py.
-Literaturschlüssel in eckigen Klammern verweisen auf docs/literatur/literatur.md.</i></p>
-{teile[0]}<hr>{teile[1]}</body></html>
+<p><a href="#kurzanleitung">Kurzanleitung</a> · <a href="#anleitung">Anleitung</a> · <a href="#schaltflaechen">Schaltflächen</a> · <a href="#literatur">Literatur</a></p>
+<div id="kurzanleitung">{teile[0]}</div><hr><div id="anleitung">{teile[1]}</div>
+<hr><h2 id="literatur">Literatur</h2><ul>{lit}</ul>
+<p class="q">Erzeugt aus der Projektdokumentation (docs/web) mit web/hilfe_bauen.py.</p></body></html>
 """, encoding="utf-8")
     print("geschrieben:", ZIEL)
 
