@@ -201,7 +201,7 @@ P3D = """&initialization_parameters
     data_output_pr      = '#u', '#v', 'w', '#theta', '#q', 'e',
     section_xy          = 1, 2,
     data_output         = 'u_xy', 'v_xy', 'w_xy', 'theta_xy', 'q_xy',
-                          'theta_xy_av', 'u_xy_av', 'v_xy_av',
+                          'theta_xy_av', 'u_xy_av', 'v_xy_av', 'w_xy_av', 'q_xy_av',
                           'tsurf*_xy', 'shf*_xy', 'qsws*_xy', 'rad_net*_xy',
                           'bio_mrt*_xy', 'bio_utci*_xy', 'bio_perct*_xy',
                           'bio_mrt*_xy_av', 'bio_utci*_xy_av',
@@ -227,6 +227,7 @@ P3D = """&initialization_parameters
  &plant_canopy_parameters
     canopy_mode       = 'read_from_file',
     canopy_drag_coeff = 0.3,
+    plant_canopy_transpiration = .T.,
  /
  &biometeorology_parameters
     thermal_comfort = .T.,
@@ -294,6 +295,7 @@ P3D_OFL = """! Oberflaechenmodus: nur Vorlauf (spinup), keine aufgeloeste Stroem
  &plant_canopy_parameters
     canopy_mode       = 'read_from_file',
     canopy_drag_coeff = 0.3,
+    plant_canopy_transpiration = .T.,
  /
 """
 

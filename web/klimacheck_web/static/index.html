@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 0.3.4</title>
+<title>KlimaCheck Web 0.4</title>
 <style>
 .schwebend{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(820px,94vw);max-height:80vh;overflow:auto;
  background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
@@ -432,7 +432,7 @@ async function protokollLaden(){if(!Z)return;
 $('protneu').onclick=protokollLaden;document.querySelector('[data-s=s_protokoll]').addEventListener('click',protokollLaden);
 
 // ---------- Ergebnisse ----------
-const KARTEN={utci:{c:'karte_utci',mittel:'bio_utci_av',moment:'bio_utci',zeit:'utcizeit'},mrt:{c:'karte_mrt',mittel:'bio_mrt_av',moment:'bio_mrt',zeit:'mrtzeit'},extra:{c:'karte_extra'}};
+const KARTEN={utci:{c:'karte_utci',mittel:'utci_av',moment:'utci',zeit:'utcizeit'},mrt:{c:'karte_mrt',mittel:'bio_mrt_av',moment:'bio_mrt',zeit:'mrtzeit'},extra:{c:'karte_extra'}};
 function ergebnisLeer(t){['utci','mrt','extra'].forEach(k=>{const c=$(KARTEN[k].c);c.getContext('2d').clearRect(0,0,c.width,c.height);$('meld_'+k).textContent=t;$('leg_'+k).innerHTML=''})}
 async function meta(fall){if(!metaCache[fall])metaCache[fall]=await api(`/api/ergebnis/meta?fall=${fall}`);return metaCache[fall]}
 function groesseFuer(k,m){const K2=KARTEN[k];if(k==='extra')return $('egroesse').value;const w=$('emittel').checked?K2.mittel:K2.moment;

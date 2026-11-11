@@ -211,6 +211,7 @@ class Ergebnis(unittest.TestCase):
             me = ergebnisse.meta(job, "f")
             self.assertEqual(me["art"]["bio_mrt"], "3d")
             self.assertNotIn("bio_utci", me["groessen"])
+            self.assertNotIn("utci", me["groessen"])               # ohne theta/q keine Nachberechnung
             f, t = ergebnisse.feld(job, "f", "bio_mrt", -1)
             self.assertEqual(f.shape, (4, 4)); self.assertEqual(t, -1800.0)
             self.assertAlmostEqual(np.nanmin(f), 330.0 - 273.15, places=3)
@@ -241,12 +242,42 @@ class Ergebnis(unittest.TestCase):
                 m = np.zeros((1, 3, ny, nx)); m[0, 1] = 323.15; m[0, 1, 0, :] = 343.15   # Südreihe mehr Strahlung
                 nc.createVariable("rtm_mrt", "f4", ("time", "zu_3d", "y", "x"))[:] = m
             me = ergebnisse.meta(job, "f")
-            self.assertEqual(me["art"]["bio_utci"], "ofl")
-            self.assertIn("nur relativ", me["groessen"]["bio_utci"])
-            u, t = ergebnisse.feld(job, "f", "bio_utci", 0)
+            self.assertEqual(me["art"]["utci"], "ofl")
+            self.assertIn("nur relativ", me["groessen"]["utci"])
+            u, t = ergebnisse.feld(job, "f", "utci", 0)
             self.assertEqual(t, -3600.0)
             self.assertTrue(np.isfinite(u).all())
             self.assertGreater(u[-1].mean(), u[0].mean())      # Kartenzeile −1 = Süden, wärmer
+
+    @unittest.skipUnless(importlib.util.find_spec("pythermalcomfort"), "pythermalcomfort fehlt")
+    def test_utci_les_drehinvariant(self):
+        """LES: UTCI mit euklidischem Wind; Wind (2, 0) und (√2, √2) geben dasselbe (externe Prüfung E1)."""
+        from netCDF4 import Dataset
+        from klimacheck_web import ergebnisse
+
+        def lauf(job, u0, v0):
+            (job / "OUTPUT").mkdir()
+            ny = nx = 4
+            np.save(job / "f_kern.npy", np.ones((ny, nx), bool))
+            with Dataset(job / "OUTPUT" / "f_xy.000.nc", "w") as nc:
+                for d, n in (("time", 1), ("zu_xy", 2), ("zw_xy", 2), ("zu1_xy", 1), ("y", ny), ("x", nx)):
+                    nc.createDimension(d, n)
+                nc.createVariable("time", "f8", ("time",))[:] = [1800.0]
+                nc.createVariable("zu_xy", "f8", ("zu_xy",))[:] = [0.5, 1.5]
+                nc.createVariable("zw_xy", "f8", ("zw_xy",))[:] = [1.0, 2.0]
+                for n, w in (("theta_xy", 305.15), ("q_xy", 0.011), ("u_xy", u0), ("v_xy", v0)):
+                    nc.createVariable(n, "f4", ("time", "zu_xy", "y", "x"))[:] = w
+                nc.createVariable("w_xy", "f4", ("time", "zw_xy", "y", "x"))[:] = 0.0
+                nc.createVariable("bio_mrt*_xy", "f4", ("time", "zu1_xy", "y", "x"))[:] = 55.0
+            me = ergebnisse.meta(job, "f")
+            self.assertEqual(me["art"]["utci"], "xy")
+            return ergebnisse.feld(job, "f", "utci", 0)[0]
+
+        with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
+            ua = lauf(Path(a), 2.0, 0.0)
+            ub = lauf(Path(b), 2.0 ** 0.5, 2.0 ** 0.5)
+        self.assertTrue(np.isfinite(ua).all())
+        np.testing.assert_allclose(ua, ub, atol=1e-4)
 
 
 if __name__ == "__main__":

@@ -11,10 +11,10 @@ Werts. Das ist derselbe Rechenweg wie ``legacy/klimacheck-v0.8/app/comfort.py``;
 Prüfung (``docs/external-review.md``) hat ihn gegen die Original-Testdaten von Bröde
 (Zenodo 5503968) nachgerechnet.
 
-Windkonvention: UTCI ist für den Wind in 10 m Höhe definiert. Übergeben wird ausdrücklich ein
-10-m-Wind; es findet hier keine Umrechnung aus einem Fußgängerwind statt (anders als PALM-BIO,
-das den lokalen Wind logarithmisch mit z0 = 0,01 m auf 10 m hochrechnet). Diese Konvention ist bei
-jedem Vergleich mit PALM-UTCI anzugeben.
+Windkonvention: UTCI ist für den Wind in 10 m Höhe definiert. ``utci`` erwartet einen 10-m-Wind.
+Oberflächenmodus: der 10-m-Wind des Meteo-Profils (fest). LES: der lokale Wind in 1,5 m als
+euklidischer Betrag aus u, v, w (nicht die Summe der Komponentenbeträge wie PALM-BIO, externe
+Prüfung E1), mit ``wind_auf_10m`` wie PALM auf 10 m umgerechnet.
 """
 from __future__ import annotations
 
@@ -36,14 +36,31 @@ def rh_aus_q(q, t_c, p=100000.0):
     return 100.0 * e / magnus(np.asarray(t_c, dtype=float) + T0)
 
 
-def utci(ta_c, tmrt_c, wind_10m, rh):
-    """UTCI in °C; NaN, wo ein Eingang fehlt oder außerhalb des Polynombereichs liegt."""
+WIND_GRENZEN = (0.5, 17.0)   # m/s in 10 m; wie PALM calculate_utci_static (biometeorology_mod.f90 Z. 1809–1812)
+
+Z0_UTCI = 0.01               # m; Referenzprofil der UTCI, wie PALM (Z. 1789–1791)
+
+
+def wind_auf_10m(ws, hoehe):
+    """Wind in Höhe ``hoehe`` logarithmisch auf 10 m, z0 = 0,01 m (Umrechnung wie PALM-BIO,
+    dort mit Verweis auf Bröde et al. 2012, Gl. 3; die Gleichung selbst ist hier nicht im Volltext geprüft)."""
+    return np.asarray(ws, dtype=float) * np.log(10.0 / Z0_UTCI) / np.log(hoehe / Z0_UTCI)
+
+
+def utci(ta_c, tmrt_c, wind_10m, rh, wind_begrenzen=True):
+    """UTCI in °C; NaN, wo ein Eingang fehlt oder außerhalb des Polynombereichs liegt.
+
+    ``wind_begrenzen``: 10-m-Wind auf 0,5–17 m/s begrenzen wie PALM („For routine application …
+    use the lower bounds“); sonst lieferte das Polynom bei Schwachwind im Hof NaN.
+    """
     try:
         from pythermalcomfort.models import utci as _utci
     except ImportError as exc:
         raise RuntimeError("pythermalcomfort fehlt: in der Projekt-venv "
                            "pip install -r web/requirements.txt") from exc
     ta, tr, v, r = np.broadcast_arrays(*(np.asarray(x, dtype=float) for x in (ta_c, tmrt_c, wind_10m, rh)))
+    if wind_begrenzen:
+        v = np.clip(v, *WIND_GRENZEN)
     aus = np.full(ta.shape, np.nan)
     gut = np.isfinite(ta) & np.isfinite(tr) & np.isfinite(v) & np.isfinite(r) & (r >= 0) & (r <= 100)
     if gut.any():

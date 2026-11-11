@@ -44,19 +44,24 @@ Polynom nach [Bröde et al. 2012](literatur/literatur.md#broede2012) über pythe
 Prüfung im Legacy-Strang gegen Brödes Testdaten nachgerechnet hat, mit ausdrücklichem 10-m-Wind
 aus dem Meteo-Profil.
 
-**Vorschlag (Entscheidung offen):** denselben Weg auch für die LES verwenden, mit euklidischem
-Windbetrag aus der gemittelten Ausgabe und einer dokumentierten Umrechnung auf 10 m. Dann rechnen
-beide Modi UTCI gleich, E1 betrifft die Karten nicht mehr, und Z3 ist mit einer Konvention gelöst.
-PALM-BIO bliebe als Vergleichsgröße.
+**Umgesetzt (beschlossen 11.11.2026):** derselbe Weg auch für die LES. Eingänge in 1,5 m aus
+derselben Ausgabedatei (Momentan- oder 30-min-Mittelwerte): Θ, q, T_mrt aus BIO und der
+**euklidische** Windbetrag aus u, v und w, auf die Zellmitte gemittelt, w auf 1,5 m interpoliert;
+Umrechnung auf 10 m logarithmisch mit z0 = 0,01 m wie in PALM-BIO; 10-m-Wind auf 0,5–17 m/s
+begrenzt wie in PALM. Damit rechnen beide Modi UTCI gleich, E1 betrifft die UTCI-Karten nicht
+mehr, und Z3 ist mit dieser Konvention festgelegt. PALM-BIO-UTCI bleibt als Vergleichsgröße
+(„UTCI PALM-BIO“). Test: Wind (2, 0) und (√2, √2) ergeben dieselbe UTCI. Für die Mittelwerte
+gibt `fall_bauen.py` jetzt auch `q_xy_av` und `w_xy_av` aus; ältere Läufe zeigen nur Momentanwerte.
+
+- **E7 Transpiration (beschlossen 11.11.2026):** `plant_canopy_transpiration = .T.` in beiden
+  Vorlagen. PALM zieht dann die latente Wärme der Krone von der fühlbaren Heizung ab
+  (`radiation_model_mod.f90` Zeile 5775–5798). Annahme in PALM: Bodenfeuchte für die
+  Transpiration fest 0,4 m³/m³ (`plant_canopy_model_mod.f90` Zeile 334, im Code als
+  „needs to adjust or take from LSM“ markiert). Laufzeitfolge noch zu messen.
 
 ## Entscheidungen offen
 
-- **E7 Transpiration:** Für die Wirkung von Bäumen im Szenarienvergleich zählt die Kühlung durch
-  Verdunstung. Vorschlag: `plant_canopy_transpiration = .T.` in einem Testlauf gegen den jetzigen
-  Stand; Laufzeit und Differenz Ist/Plan vergleichen, dann entscheiden.
-- **E4 Kontext außerhalb des Gebiets:** Gebäude außerhalb des dynamischen Gebiets werfen keinen
-  Schatten mehr, die Puffer sind homogener Rasen. Für Helios mit hohen Nachbarbauten relevant.
-  Möglichkeit: Gebäude im Puffer behalten statt Rasen, mit Laufzeitfolgen prüfen.
+- **E4 Kontext außerhalb des Gebiets:** Vorschlag in [Schattenkontext](palm/schattenkontext.md).
 
 ## Nur dokumentiert
 

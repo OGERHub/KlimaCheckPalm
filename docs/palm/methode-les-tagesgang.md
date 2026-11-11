@@ -274,7 +274,7 @@ wurden gefunden, lokal behoben und gegengeprüft (Abschnitt 8).
 | Turbulenzmodell | `1.5-order` (LES) | |
 | Oberflächen-Vorlauf | `spinup_time` = 86400 s; Mittel und Amplitude aus Tmin/Tmax | Der Vorlauf ist mit Offline-Nesting im Code vorgesehen (`nesting_offl_mod.f90`, Zeilen 407 und 3016) |
 | Strahlung | `clear-sky`, RTM mit Reflexionen | |
-| Pflanzen | PCM aus dem statischen Treiber, `canopy_drag_coeff` = 0,3 | |
+| Pflanzen | PCM aus dem statischen Treiber, `canopy_drag_coeff` = 0,3, `plant_canopy_transpiration = .T.` (ab 11.11.2026, externe Prüfung E7); ohne Krone kein PCM (PCM0013) | |
 | Komfort | BIO, `thermal_comfort = .T.`; Ausgabe `bio_mrt*`, `bio_utci*`, `bio_perct*` | |
 | Ausgabe | Schnitte in zu(1) = 0,5 m und zu(2) = 1,5 m, Mittel über 1800 s | |
 | Verortung | Variable `crs` mit allen von PALM gelesenen Attributen (UTM 32N, EPSG:25832); `origin_x/y` aus `origin_lat/lon` der Szene | PALM-meteo verlangt `crs`; PALM liest dann den vollen Attributsatz (`netcdf_data_input_mod.f90`, Zeile 1004 ff.). Es sind keine Echtweltdaten. |
