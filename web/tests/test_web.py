@@ -91,6 +91,53 @@ class Ablage(unittest.TestCase):
             self.sp.lauf_status("../x")
 
 
+class AntriebUndLauf(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        r = Path(self.tmp.name)
+        (r / "pakete" / "hof").mkdir(parents=True)
+        (r / "pakete" / "hof" / "paket.json").write_text(json.dumps({"name": "hof", "spalten": 30, "zeilen": 20}))
+        self.sp = Speicher(Konfig(pakete=r / "pakete", szenarien=r / "sz", jobs=r / "jobs", palm_arbeit=r), lader=hof)
+        self.r = r
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_meteo_profile(self):
+        self.assertEqual([a["name"] for a in self.sp.antriebe()], ["heisser_tag"])
+        w = dict(self.sp.antrieb("heisser_tag")["werte"], t_max=31.0)
+        self.sp.antrieb_speichern("warm", w)
+        self.assertEqual(self.sp.antrieb("warm")["werte"]["t_max"], 31.0)
+        with self.assertRaises(ValueError):
+            self.sp.antrieb_speichern("heisser_tag", w)                      # fest
+        with self.assertRaises(ValueError):
+            self.sp.antrieb_speichern("kalt", dict(w, t_min=40.0))            # Tmin > Tmax
+
+    def test_szenario_import(self):
+        self.sp.szenario_import("hof", "von_datei", {"name": "x", "massnahmen": [BAUM]})
+        self.assertEqual(len(self.sp.szenario("hof", "von_datei")["massnahmen"]), 1)
+        with self.assertRaises(ValueError):                                  # Baum auf Gebäude
+            self.sp.szenario_import("hof", "falsch", {"massnahmen": [dict(BAUM, x=1001.0, y=2019.0)]})
+        self.assertNotIn("falsch", self.sp.szenarien("hof"))
+
+    def test_fortschritt_und_belegt(self):
+        fall = "kc_hof_ist_1"
+        job = self.r / "jobs" / fall; job.mkdir(parents=True)
+        (job / f"{fall}_fall.json").write_text(json.dumps({"les_ortszeit": [9, 18], "zeit_null_ortszeit": 9}))
+        rc = self.r / "tmp" / f"{fall}.123" / "RUN_CONTROL"; rc.parent.mkdir(parents=True)
+        rc.write_text(" Run time and time step information:\n 4486  -007:59:48  12.84   299.27\n")
+        f = self.sp._fortschritt(fall)
+        self.assertTrue(f["vorlauf"])
+        self.assertAlmostEqual(f["anteil"], (86400 - 28788) / (86400 + 9 * 3600), places=4)
+        rc.write_text("  0   1396  001:30:00.02   0.2560A  -3.5\n")
+        f = self.sp._fortschritt(fall)
+        self.assertFalse(f["vorlauf"])
+        self.assertAlmostEqual(f["ortszeit_h"], 10.5, places=3)
+        self.assertEqual(self.sp.aktive_laeufe(), [fall])
+        with self.assertRaises(ValueError):                                  # Rechner belegt
+            self.sp.lauf_starten(fall)
+
+
 @unittest.skipUnless(HAT_NC, "netCDF4 fehlt")
 class Ergebnis(unittest.TestCase):
     def test_kern_und_orientierung(self):

@@ -26,17 +26,20 @@ input[type=number]{width:5.2em}label{font-size:.8rem;font-weight:550}
 #hover,#erghover{min-height:20px;font-size:.78rem;color:#415c64;margin:5px 0}
 ol#massnahmen{font-size:.78rem;padding-left:20px;margin:4px 0;max-height:160px;overflow:auto}
 table{border-collapse:collapse;font-size:.78rem;width:100%}td,th{border-bottom:1px solid #e5ecec;padding:3px 4px;text-align:left}
+.knopf{border-radius:7px;border:1px solid #bdcfd1;background:#f1f6f6;padding:6px 10px;cursor:pointer;font-weight:400;font-size:1rem}
+#antriebfelder label{font-weight:400}#antriebfelder input{width:4.2em}
 .skala{height:12px;border-radius:3px;border:1px solid #9caaae}
 @media(max-width:1200px){main{grid-template-columns:1fr 1fr}.erg{grid-column:1/-1}}@media(max-width:760px){main{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<header class="top"><h1>KlimaCheck Web</h1><small id="kopf">0.1 · Standortpaket → Szenario → PALM-LES</small></header>
+<header class="top"><h1>KlimaCheck Web</h1><small id="kopf">0.2 · Standortpaket → Szenario → PALM</small>
+ <a href="/hilfe" target="_blank" style="color:#fff;margin-left:auto" title="Kurzanleitung, ausführliche Anleitung und Erklärung aller Schaltflächen">Hilfe</a></header>
 <main>
 <section class="panel">
  <h2>Karte <span id="ortinfo" class="hint" style="float:right"></span></h2>
- <div class="row"><label>Standort</label><select id="standort"></select>
-  <label>Ansicht</label><select id="ansicht"><option value="material">Material</option><option value="herkunft">Herkunft</option><option value="hoehe">Gebäudehöhe</option></select></div>
+ <div class="row"><label>Standort</label><select id="standort" title="Standortpaket aus KC_PAKETE. Gezeigt wird nur das dynamische Gebiet (Kern)."></select>
+  <label>Ansicht</label><select id="ansicht" title="Material: Bodenbelag. Herkunft: geprüft/festgelegt, automatisch, Fallback. Gebäudehöhe: Grautöne nach Höhe."><option value="material">Material</option><option value="herkunft">Herkunft</option><option value="hoehe">Gebäudehöhe</option></select></div>
  <canvas id="karte" width="600" height="600" aria-label="Bearbeitbare Karte des Hofs"></canvas>
  <div id="hover"></div><div id="legende"></div>
  <p class="hint">Gezeigt wird nur das dynamische Gebiet (Kern). Die homogenen Rasenpuffer für PALM werden beim Fallbau angelegt und hier ausgeblendet.</p>
@@ -44,50 +47,86 @@ table{border-collapse:collapse;font-size:.78rem;width:100%}td,th{border-bottom:1
 
 <section class="panel">
  <h2>Szenario</h2>
- <div class="row"><select id="szenario"></select><button id="szloeschen">Löschen</button></div>
- <div class="row"><input id="szname" type="text" placeholder="neuer_name" size="12"><label>Kopie von</label><select id="szkopie"></select><button id="szneu">Anlegen</button></div>
+ <div class="row"><select id="szenario" title="'ist' = unveränderter Standort. Jedes andere Szenario ist eine gespeicherte Liste von Maßnahmen."></select>
+  <button id="szloeschen" title="Szenario-Datei wird in .geloescht umbenannt, nicht endgültig gelöscht.">Löschen</button>
+  <button id="szexport" title="Szenario als JSON-Datei herunterladen (Maßnahmenliste).">Export</button>
+  <label class="knopf" title="Szenario aus einer JSON-Datei laden; es wird unter dem Namen im Feld darunter angelegt und vorher geprüft.">Import<input id="szimport" type="file" accept=".json" style="display:none"></label></div>
+ <div class="row"><input id="szname" type="text" placeholder="neuer_name" size="12" title="1–24 Zeichen a–z, 0–9, _">
+  <label>Kopie von</label><select id="szkopie" title="Maßnahmen dieses Szenarios werden übernommen."></select>
+  <button id="szneu" title="Neues Szenario anlegen. Gespeichert wird automatisch nach jeder Maßnahme.">Anlegen</button></div>
  <h3>Maßnahme</h3>
  <div class="row" id="werkzeuge">
-  <button data-w="kreis">Belag Kreis</button><button data-w="rechteck">Belag Rechteck</button>
-  <button data-w="vzelle">Vegetation malen</button><button data-w="baum">Parameterbaum</button><button data-w="p3d">PALM-Baum</button>
-  <button data-w="entfernen">Parameterbaum entfernen</button><button data-w="p3dweg">PALM-Baum entfernen</button><button data-w="info" class="an">Info</button></div>
- <div class="row"><label>Vegetation (Pinsel)</label><select id="vart"><option value="baum">Baumzellen</option><option value="hecke">Hecke</option><option value="keine">entfernen</option></select><label>Höhe m</label><input id="vh" type="number" value="15" min="0.5" step="0.5"></div>
- <div class="row"><label>PALM-Gattung</label><select id="part" style="flex:1"></select></div>
- <div class="row"><label>Höhe</label><input id="ph" type="number" min="1" step="0.5" placeholder="Vorgabe"><label>Krone Ø</label><input id="pk" type="number" min="1" step="0.5" placeholder="Vorgabe"><label>LAI</label><input id="pl" type="number" min="0.5" step="0.1" placeholder="Vorgabe"></div>
- <div class="row"><label>Material</label><select id="material"></select><label>Radius m</label><input id="radius" type="number" value="3" min="0.5" step="0.5"></div>
- <div class="row"><label>Baum: Höhe</label><input id="bh" type="number" value="12" min="1" step="0.5"><label>Ansatz</label><input id="ba" type="number" value="3" min="0" step="0.5"></div>
- <div class="row"><label>Kronenradius</label><input id="br" type="number" value="4" min="0.5" step="0.5"><label>Dichte</label><select id="bd"></select><input id="bart" type="text" placeholder="Art" size="8"></div>
- <div class="row"><button id="zurueck">Letzte Maßnahme zurücknehmen</button></div>
+  <button data-w="kreis" title="Klick setzt Belag (Material) im Kreis mit Radius. Gebäude bleiben unverändert.">Belag Kreis</button>
+  <button data-w="rechteck" title="Ziehen setzt Belag im Rechteck.">Belag Rechteck</button>
+  <button data-w="vzelle" title="Stufe 1 (einfach, Legacy-Logik): Baumzellen oder Hecke mit Pinsel malen bzw. entfernen.">Vegetation malen</button>
+  <button data-w="baum" title="Stufe 2: Baum aus Höhe, Kronenansatz, Kronenradius und Dichteklasse (Ellipsoid).">Parameterbaum</button>
+  <button data-w="p3d" title="Stufe 3: PALM-Baum. Gattung und optional Maße; LAD/BAD erzeugt der Baumgenerator von PALM (palm_csd).">PALM-Baum</button>
+  <button data-w="entfernen" title="Nächsten Parameterbaum (Umkreis 1 m) entfernen.">Parameterbaum entfernen</button>
+  <button data-w="p3dweg" title="Nächsten PALM-Baum (Umkreis 2 m) entfernen.">PALM-Baum entfernen</button>
+  <button data-w="info" class="an" title="Nur ansehen: Mauszeiger zeigt Koordinate, Material, Vegetation und Herkunft.">Info</button></div>
+ <div class="row"><label>Vegetation (Pinsel)</label><select id="vart"><option value="baum">Baumzellen</option><option value="hecke">Hecke</option><option value="keine">entfernen</option></select><label>Höhe m</label><input id="vh" type="number" value="15" min="0.5" step="0.5" title="Höhe der gemalten Vegetation"></div>
+ <div class="row"><label>PALM-Gattung</label><select id="part" style="flex:1" title="Gattungen aus palm_csd (tree_defaults.csv); 'Projektwerte' = Werte aus der Baumbibliothek mit Literaturquelle."></select></div>
+ <div class="row"><label>Höhe</label><input id="ph" type="number" min="1" step="0.5" placeholder="Vorgabe" title="leer = Vorgabe der Gattung"><label>Krone Ø</label><input id="pk" type="number" min="1" step="0.5" placeholder="Vorgabe" title="Kronendurchmesser in m; leer = Vorgabe"><label>LAI</label><input id="pl" type="number" min="0.5" step="0.1" placeholder="Vorgabe" title="Blattflächenindex m²/m²; leer = Vorgabe"></div>
+ <div class="row"><label>Material</label><select id="material" title="Belag aus dem Materialkatalog"></select><label>Radius m</label><input id="radius" type="number" value="3" min="0.5" step="0.5" title="Radius für Belag Kreis und Vegetation malen"></div>
+ <div class="row"><label>Baum: Höhe</label><input id="bh" type="number" value="12" min="1" step="0.5"><label>Ansatz</label><input id="ba" type="number" value="3" min="0" step="0.5" title="Höhe der Kronenunterkante"></div>
+ <div class="row"><label>Kronenradius</label><input id="br" type="number" value="4" min="0.5" step="0.5"><label>Dichte</label><select id="bd" title="Dichteklasse → LAD aus dem Materialkatalog (Annahme)"></select><input id="bart" type="text" placeholder="Art" size="8"></div>
+ <div class="row"><button id="zurueck" title="Entfernt die zuletzt gesetzte Maßnahme dieses Szenarios.">Letzte Maßnahme zurücknehmen</button></div>
  <ol id="massnahmen"></ol>
  <div id="befunde" class="hint"></div>
+
+ <h3>Meteo-Profil</h3>
+ <div class="row"><select id="antrieb" style="flex:1" title="Antrieb wie ENVI-met Simple Forcing: Tagesgang aus Tmin/Tmax und rH, Wind fest. 'heisser_tag' ist fest."></select></div>
+ <div class="row" id="antriebfelder"></div>
+ <div class="row"><input id="antriebname" type="text" placeholder="profilname" size="12"><button id="antriebspeichern" title="Felder als eigenes Profil speichern (heisser_tag bleibt unverändert).">Als Profil speichern</button></div>
+
  <h3>PALM-Fall</h3>
- <div class="row"><label>Puffer</label><select id="stufe"><option value="1">Stufe 1</option><option value="2">Stufe 2</option><option value="3">Stufe 3</option></select>
-  <label>LES</label><input id="von" type="number" value="8" min="0" max="23">–<input id="bis" type="number" value="18" min="1" max="24"><span class="hint">Uhr</span></div>
- <div class="row"><label><input id="sonnefenster" type="checkbox" checked> LES-Fenster: Sonnenhöhe über</label><input id="sonneab" type="number" value="30" min="5" max="60" step="5"><span class="hint">° (ersetzt von–bis)</span></div>
- <div class="row"><label>Tag</label><input id="tag" type="date" value="2026-07-20"><label><input id="winddamp" type="checkbox"> winddamp</label></div>
- <div class="row"><label><input id="weglassen" type="checkbox"> unvollständige Bäume weglassen</label></div>
- <div class="row"><button id="bauen">Fall bauen</button></div>
+ <div class="row"><label>Modus</label><select id="modus" title="LES: 24 h Vorlauf, dann aufgelöste Strömung im Fenster (dynamischer Treiber, pmeteo). Oberfläche: nur Vorlauf bis Fensterende, vorgegebene Luft, kein Wind- und kein BIO-Ergebnis.">
+   <option value="les">LES (Strömung aufgelöst)</option><option value="oberflaeche">Oberflächenmodus (nur Vorlauf)</option></select>
+  <label>Puffer</label><select id="stufe" title="Breite der homogenen Rasenpuffer in Vielfachen von h_max (1/1/0,5, 2/3/1, 5/10/2,5 luv/lee/seitlich)."><option value="1">Stufe 1</option><option value="2">Stufe 2</option><option value="3">Stufe 3</option></select></div>
+ <div class="row"><label>LES</label><input id="von" type="number" value="8" min="0" max="23">–<input id="bis" type="number" value="18" min="1" max="24"><span class="hint">Uhr</span></div>
+ <div class="row"><label><input id="sonnefenster" type="checkbox" checked> Fenster: Sonnenhöhe über</label><input id="sonneab" type="number" value="30" min="5" max="60" step="5" title="Projektvorgabe 30°; Fenster wird mit der Sonnenformel von PALM berechnet und auf volle Stunden gerundet."><span class="hint">° (ersetzt von–bis)</span></div>
+ <div class="row"><label>Tag</label><input id="tag" type="date" value="2026-07-20"><label title="Dämpfung des Randwinds unter 7 m in PALM-meteo; im Hof ohne nachweisbare Wirkung, daher aus."><input id="winddamp" type="checkbox"> winddamp</label></div>
+ <div class="row"><label title="Sonst bricht der Fallbau bei Bäumen ohne vollständige Maße ab."><input id="weglassen" type="checkbox"> unvollständige Bäume weglassen</label></div>
+ <div class="row"><button id="bauen" title="Schreibt statischen Treiber, Namelist und PALM-meteo-Konfiguration in einen neuen Jobordner. Rechnet noch nicht.">Fall bauen</button></div>
  <div id="hmax" class="hint"></div>
+ <div id="belegt" class="hint"></div>
  <table id="faelle"></table>
  <div id="status">Bereit.</div>
+ <h3>Lauf-Log <span class="hint">(Fall in der Tabelle: „Log“)</span></h3>
+ <div class="row"><select id="logdatei" title="fall_bauen.log: Erzeugung der Eingaben; pmeteo.log: dynamischer Treiber; palmrun.log: PALM-Ausgabe; starten.log: Startskript">
+  <option>palmrun.log</option><option>pmeteo.log</option><option>fall_bauen.log</option><option>starten.log</option></select>
+  <span id="logfall" class="hint"></span><button id="logneu" title="Log neu laden (letzte 200 Zeilen)">Neu laden</button></div>
+ <pre id="logtext" style="max-height:220px;overflow:auto;font-size:.7rem;background:#f4f7f7;padding:6px;border-radius:6px;white-space:pre-wrap"></pre>
+ <h3>Protokoll <button id="protneu" title="Alle Änderungen und Fehler dieser Oberfläche, neueste zuerst (Datei KC_PROTOKOLL)">Neu laden</button></h3>
+ <div id="protokoll" style="max-height:220px;overflow:auto;font-size:.72rem"></div>
 </section>
 
 <section class="panel erg">
  <h2>Ergebnisse</h2>
- <div class="row"><label>Fall</label><select id="efall"></select><label>Größe</label><select id="egroesse"></select></div>
- <div class="row"><label>Vergleich (Fall − Vergleich)</label><select id="evergleich"><option value="">—</option></select></div>
+ <div class="row"><label>Fall</label><select id="efall" title="Fälle mit Ausgabe; während eines Laufs erscheinen die Ausgaben halbstündlich."></select><label>Größe</label><select id="egroesse"></select></div>
+ <div class="row"><label>Vergleich (Fall − Vergleich)</label><select id="evergleich" title="Differenzkarte. Nur Fälle mit gleichem Gitter; Hinweis, wenn Modus oder Meteo-Profil verschieden sind."><option value="">—</option></select></div>
  <div class="row"><label>Zeit</label><input id="ezeit" type="range" min="0" max="0" value="0" style="flex:1"><span id="ezeittext" class="hint"></span></div>
+ <div id="vergleichhinweis" class="hint warn"></div>
  <canvas id="ergebnis" width="600" height="600" aria-label="Ergebnisfeld"></canvas>
  <div id="erghover"></div>
  <div class="skala" id="eskala"></div><div id="erglegende"></div>
- <p class="hint">Werte im Kern, Puffer ausgeblendet. Θ und Wind aus der gemittelten Ausgabe in 1,5 m; BIO-Größen wie von PALM ausgegeben. Antrieb: synthetischer heißer Strahlungstag (Simple Forcing), keine Messung.</p>
+ <p class="hint">Werte im Kern, Puffer ausgeblendet. Θ und Wind in 1,5 m (LES: 30-min-Mittel; Oberflächenmodus: Momentanwerte); BIO-Größen nur im LES-Modus. Antrieb: synthetischer Tagesgang (Meteo-Profil), keine Messung.</p>
 </section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
 const FARBE={pflaster_standard:'#bdb4a6',kultisol_offen:'#8d6e4a',rasen:'#8cc06b',asphalt:'#585f63',beton:'#ababab',pflaster:'#c49a6c',sand:'#e8d79a',kies:'#cdc6b6',beet:'#6f8f3a',gehoelz:'#3d7a3a',wasser:'#5aa0d8',boden_offen:'#a9825a'};
 const HERK={1:['#2f8f5b','geprüft/festgelegt'],2:['#3e76b8','automatisch'],3:['#e08a2c','Fallback']};
-let K=null,Z=null,werkzeug='info',zug=null,faelle=[],emeta=null,efeld=null;
+let K=null,Z=null,werkzeug='info',zug=null,faelle=[],emeta=null,efeld=null,ANTRIEBE=[],logFall=null;
+async function logLaden(){if(!logFall)return;
+ try{const d=await api(`/api/lauf/log?fall=${logFall}&datei=${$('logdatei').value}`);$('logfall').textContent=`${logFall}: ${d.datei}`;
+  $('logtext').textContent=d.vorhanden?d.zeilen.join('\n'):'(noch nicht vorhanden)';$('logtext').scrollTop=1e9}catch(e){meldung(e.message,1)}}
+async function protokollLaden(){if(!Z)return;
+ try{const p=await api(`/api/protokoll?n=60&standort=${Z.standort}`);
+  $('protokoll').innerHTML=p.map(z=>{const {zeit,aktion,...r}=z;const kurz=JSON.stringify(r).slice(0,220).replace(/</g,'&lt;');
+   return `<div style="border-bottom:1px solid #eef2f2;padding:2px 0"><b>${zeit.replace('T',' ').slice(0,19)} UTC · ${aktion}</b> <span class="hint">${kurz}</span></div>`}).join('')||'<span class="hint">leer</span>'}catch(e){}}
+const AFELD=[['t_min','Tmin °C'],['h_t_min','um h'],['t_max','Tmax °C'],['h_t_max','um h'],['rh_min','rH min %'],['h_rh_min','um h'],
+ ['rh_max','rH max %'],['h_rh_max','um h'],['wind_10m','Wind 10 m m/s'],['richtung','aus °'],['z0','z0 m']];
 const ctx=$('karte').getContext('2d'),ectx=$('ergebnis').getContext('2d');
 
 function meldung(t,warn){$('status').textContent=t;$('status').className=warn?'warn':''}
@@ -104,6 +143,7 @@ async function start(){
   try{const g=await api('/api/gattungen');
    $('part').innerHTML=g.map(p=>`<option value="${p.gattung}">${p.gattung} (${p.hoehe_m} m, Ø ${p.kronendurchmesser_m} m${p.projektwerte?', Projektwerte':''})</option>`).join('')}
   catch(e){$('part').innerHTML='<option value="">palm_csd nicht verfügbar</option>'}
+  await antriebeLaden();
   const so=await api('/api/standorte');
   if(!so.length){meldung('Keine Standortpakete gefunden. KC_PAKETE prüfen (siehe web/README.md).',1);return}
   $('standort').innerHTML=so.map(s=>`<option value="${s.id}">${s.name||s.id}</option>`).join('');
@@ -114,6 +154,24 @@ async function laden(sz){
  meldung('Lade …');
  try{Z=await api(`/api/zustand?standort=${$('standort').value}&szenario=${sz}`);zeigen();await faelleLaden();meldung('Bereit.')}catch(e){meldung(e.message,1)}
 }
+async function antriebeLaden(wahl){
+ ANTRIEBE=await api('/api/antriebe');
+ $('antrieb').innerHTML=ANTRIEBE.map(a=>`<option value="${a.name}">${a.name}${a.fest?' (fest)':''}</option>`).join('');
+ if(wahl)$('antrieb').value=wahl;antriebFelder();
+}
+function antriebFelder(){
+ const a=ANTRIEBE.find(x=>x.name===$('antrieb').value);if(!a)return;
+ $('antriebfelder').innerHTML=AFELD.map(([k,t])=>`<label>${t}<input id="af_${k}" type="number" step="any" value="${a.werte[k]}"></label>`).join(' ');
+}
+$('antrieb').onchange=antriebFelder;
+$('logdatei').onchange=logLaden;$('logneu').onclick=logLaden;$('protneu').onclick=protokollLaden;
+$('antriebspeichern').onclick=async()=>{const werte={};AFELD.forEach(([k])=>werte[k]=+$('af_'+k).value);
+ try{const a=await post('/api/antrieb',{name:$('antriebname').value.trim(),werte});await antriebeLaden(a.name);meldung(`Meteo-Profil ${a.name} gespeichert.`)}catch(e){meldung(e.message,1)}};
+$('szexport').onclick=()=>{if(Z)window.open(`/api/szenario/export?standort=${Z.standort}&szenario=${Z.szenario}`)};
+$('szimport').onchange=async ev=>{const d=ev.target.files[0];if(!d)return;
+ try{const inhalt=JSON.parse(await d.text());const name=$('szname').value.trim()||d.name.replace(/\.json$/,'').replace(/^.*_/,'').toLowerCase();
+  Z=await post('/api/szenario/import',{standort:Z.standort,name,inhalt});zeigen();meldung(`Szenario ${name} importiert.`)}catch(e){meldung(e.message,1)}finally{ev.target.value=''}};
+
 function zeigen(){
  $('szenario').innerHTML=Z.szenarien.map(n=>`<option ${n===Z.szenario?'selected':''}>${n}</option>`).join('');
  $('szkopie').innerHTML=Z.szenarien.map(n=>`<option>${n}</option>`).join('');$('szkopie').value=Z.szenario;
@@ -184,15 +242,23 @@ $('szloeschen').onclick=async()=>{if(Z.szenario==='ist'||!confirm(`Szenario ${Z.
 $('zurueck').onclick=async()=>{try{Z=await post('/api/rueckgaengig',{standort:Z.standort,szenario:Z.szenario});zeigen()}catch(e){meldung(e.message,1)}};
 
 $('bauen').onclick=async()=>{const b=$('bauen');b.disabled=true;meldung('Baue PALM-Fall (statischer Treiber, Namelist, PALM-meteo-Konfiguration) …');
- try{const f=await post('/api/fall',{standort:Z.standort,szenario:Z.szenario,stufe:+$('stufe').value,von:+$('von').value,bis:+$('bis').value,tag:$('tag').value,winddamp:$('winddamp').checked,baeume_weglassen:$('weglassen').checked,sonne_ab:$('sonnefenster').checked?+$('sonneab').value:null});
-  meldung(`Fall ${f.fall}: ${f.zellen.join(' × ')} Zellen, h_max ${f.h_max_m.toFixed(1)} m, Puffer luv/lee/seite ${Math.round(f.puffer_m.luv)}/${Math.round(f.puffer_m.lee)}/${Math.round(f.puffer_m.seite)} m.`+(f.baeume_weggelassen&&f.baeume_weggelassen.length?`\n${f.baeume_weggelassen.length} unvollständige Bäume weggelassen.`:''));await faelleLaden()}
+ try{const f=await post('/api/fall',{standort:Z.standort,szenario:Z.szenario,stufe:+$('stufe').value,von:+$('von').value,bis:+$('bis').value,tag:$('tag').value,modus:$('modus').value,antrieb:$('antrieb').value,winddamp:$('winddamp').checked,baeume_weglassen:$('weglassen').checked,sonne_ab:$('sonnefenster').checked?+$('sonneab').value:null});
+  meldung(`Fall ${f.fall} (${f.modus==='oberflaeche'?'Oberflächenmodus':'LES'}, ${f.antrieb_name}): ${f.zellen.join(' × ')} Zellen, h_max ${f.h_max_m.toFixed(1)} m, Puffer luv/lee/seite ${Math.round(f.puffer_m.luv)}/${Math.round(f.puffer_m.lee)}/${Math.round(f.puffer_m.seite)} m.`+(f.baeume_weggelassen&&f.baeume_weggelassen.length?`\n${f.baeume_weggelassen.length} unvollständige Bäume weggelassen.`:''));await faelleLaden()}
  catch(e){meldung(e.message,1)}finally{b.disabled=false}};
 async function faelleLaden(){
  try{faelle=await api(`/api/faelle?standort=${Z.standort}`)}catch(e){faelle=[]}
+ let belegt=[];try{belegt=(await api('/api/belegt')).laeufe}catch(e){}
+ $('belegt').textContent=belegt.length?`Rechner belegt: ${belegt.join(', ')} – ein Lauf zur Zeit.`:'';
  const hm=Z.h_max_alle_szenarien;
- $('faelle').innerHTML='<tr><th>Fall</th><th>Szenario</th><th>LES</th><th>Status</th><th></th></tr>'+faelle.map(f=>{
+ $('faelle').innerHTML='<tr><th>Fall</th><th>Szenario</th><th>Modus / Profil</th><th>Fenster</th><th>Status</th><th></th></tr>'+faelle.map(f=>{
   const alt=Math.abs(f.h_max_m-hm)>0.05?` <span class="warn" title="h_max des Falls ${f.h_max_m} m, aktuell ${hm} m: anderes Gitter">≠h_max</span>`:'';
-  const st=f.status.zustand;return `<tr><td>${f.fall}${alt}</td><td>${f.szenario_name}</td><td>${f.les_ortszeit.join('–')} h</td><td title="${(f.status.log||[]).join('\n').replace(/"/g,'')}">${st}</td><td>${st==='gebaut'||st==='abgebrochen'?`<button data-start="${f.fall}">Starten</button>`:''}</td></tr>`}).join('');
+  const st=f.status.zustand,fs=f.status.fortschritt;
+  const stt=st==='laeuft'&&fs?`läuft ${Math.round(fs.anteil*100)} % · ${fs.vorlauf?'Vorlauf':'LES'} ${uhr(fs.ortszeit_h)}`:st;
+  const startbar=(st==='gebaut'||st==='abgebrochen')&&!belegt.length;
+  return `<tr><td>${f.fall}${alt} <button data-log="${f.fall}" title="Logs dieses Falls anzeigen" style="min-height:22px;padding:1px 6px">Log</button></td><td>${f.szenario_name}</td><td>${f.modus==='oberflaeche'?'Oberfläche':'LES'} / ${f.antrieb_name||'heisser_tag'}</td><td>${f.les_ortszeit.join('–')} h</td><td title="${(f.status.log||[]).join('\n').replace(/"/g,'')}">${stt}</td><td>${startbar?`<button data-start="${f.fall}" title="pmeteo (nur LES), dann palmrun auf 8 Kernen im Hintergrund">Starten</button>`:''}</td></tr>`}).join('');
+ $('faelle').querySelectorAll('[data-log]').forEach(b=>b.onclick=()=>{logFall=b.dataset.log;logLaden()});
+ if(logFall&&faelle.some(f=>f.fall===logFall&&f.status.zustand==='laeuft'))logLaden();
+ protokollLaden();
  $('faelle').querySelectorAll('[data-start]').forEach(b=>b.onclick=async()=>{if(!confirm(`PALM-Lauf ${b.dataset.start} starten? (pmeteo, dann palmrun auf 8 Kernen)`))return;
   try{await post('/api/lauf',{fall:b.dataset.start});meldung(`Lauf ${b.dataset.start} gestartet.`);faelleLaden()}catch(e){meldung(e.message,1)}});
  const mitAusgabe=faelle.filter(f=>['fertig','ausgabe_vorhanden','laeuft'].includes(f.status.zustand));
@@ -209,13 +275,20 @@ async function ergMeta(){
   $('egroesse').innerHTML=Object.entries(emeta.groessen).map(([g,t])=>`<option value="${g}">${t}</option>`).join('');
   if(alt&&emeta.groessen[alt])$('egroesse').value=alt;zeitachse();ergLaden()}catch(e){meldung(e.message,1)}
 }
-function zeiten(){const g=$('egroesse').value;const art=(g==='theta'||g==='wind'||g.endsWith('_av'))?'av':'xy';return emeta.zeiten[art]||[]}
+function uhr(h){h=((h%24)+24)%24;return `${String(Math.floor(h)).padStart(2,'0')}:${String(Math.round((h%1)*60)%60).padStart(2,'0')}`}
+function zeiten(){const g=$('egroesse').value;const art=(emeta.art&&emeta.art[g])||'xy';return emeta.zeiten[art]||[]}
 function zeitachse(){const t=zeiten();$('ezeit').max=Math.max(0,t.length-1);$('ezeit').value=t.length-1;zeitText()}
 function zeitText(){const t=zeiten(),f=faelle.find(f=>f.fall===$('efall').value);const s=t[+$('ezeit').value];
- if(s===undefined){$('ezeittext').textContent='';return}const h=(f?f.les_ortszeit[0]:0)+s/3600;
- $('ezeittext').textContent=`${String(Math.floor(h)).padStart(2,'0')}:${String(Math.round((h%1)*60)).padStart(2,'0')} Ortszeit (t = ${s.toFixed(0)} s)`}
+ if(s===undefined){$('ezeittext').textContent='';return}
+ const h=(f?(f.zeit_null_ortszeit??f.les_ortszeit[0]):0)+s/3600;
+ $('ezeittext').textContent=`${uhr(h)} Ortszeit (t = ${s.toFixed(0)} s${s<0?', Vorlauf':''})`}
 async function ergLaden(){
  const fall=$('efall').value,g=$('egroesse').value,v=$('evergleich').value;if(!fall||!g)return;
+ const a=faelle.find(f=>f.fall===fall),b=faelle.find(f=>f.fall===v);let hinweis='';
+ if(a&&b){if((a.modus||'les')!==(b.modus||'les'))hinweis+='Verschiedener Modus (LES/Oberfläche). ';
+  if((a.antrieb_name||'heisser_tag')!==(b.antrieb_name||'heisser_tag'))hinweis+='Verschiedene Meteo-Profile. ';
+  if(Math.abs(a.h_max_m-b.h_max_m)>0.05)hinweis+='Verschiedenes h_max (Gitter). '}
+ $('vergleichhinweis').textContent=hinweis?'Achtung: '+hinweis+'Die Differenz enthält dann mehr als die Wirkung der Maßnahmen.':'';
  try{efeld=await api(`/api/ergebnis?fall=${fall}&groesse=${g}&zeit=${$('ezeit').value}`+(v?`&vergleich=${v}`:''));ergZeichnen()}catch(e){meldung(e.message,1)}
 }
 function farbe(t){const s=[[68,1,84],[59,82,139],[33,145,140],[94,201,98],[253,231,37]];t=Math.min(1,Math.max(0,t))*4;const i=Math.min(3,Math.floor(t)),f=t-i;

@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""docs/web/kurzanleitung.md und anleitung.md -> web/klimacheck_web/static/hilfe.html.
+
+Kleiner Markdown-Umsetzer nur für die dort verwendeten Elemente (Überschriften, Absätze,
+Listen, Tabellen, Code, fett, Links). Links auf Repo-Dateien werden zu Text mit Pfad, weil der
+Browser sie nicht öffnen kann. Nach jeder Änderung der Anleitung neu ausführen.
+"""
+from __future__ import annotations
+
+import html
+import re
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+QUELLEN = [REPO / "docs" / "web" / "kurzanleitung.md", REPO / "docs" / "web" / "anleitung.md"]
+ZIEL = REPO / "web" / "klimacheck_web" / "static" / "hilfe.html"
+
+
+def inline(t: str) -> str:
+    t = html.escape(t, quote=False)
+    t = re.sub(r"`([^`]+)`", r"<code>\1</code>", t)
+    t = re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", t)
+
+    def link(m):
+        text, ziel = m.group(1), m.group(2)
+        if ziel.startswith("http"):
+            return f'<a href="{ziel}">{text}</a>'
+        if "literatur.md#" in ziel:
+            return f'{text} <span class="q">[{ziel.split("#")[1]}]</span>'
+        return f'{text} <span class="q">({ziel})</span>'
+    return re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, t)
+
+
+def umsetzen(md: str) -> str:
+    aus, liste, tabelle, code, absatz = [], None, [], False, []
+
+    def schliessen():
+        nonlocal liste, tabelle, absatz
+        if absatz:
+            aus.append("<p>" + inline(" ".join(absatz)) + "</p>"); absatz = []
+        if liste:
+            aus.append(f"</{liste}>"); liste = None
+        if tabelle:
+            kopf, *rest = [r for r in tabelle if not re.match(r"^\|\s*-", r)]
+            zellen = lambda r: [c.strip() for c in r.strip().strip("|").split("|")]
+            aus.append("<table><tr>" + "".join(f"<th>{inline(c)}</th>" for c in zellen(kopf)) + "</tr>"
+                       + "".join("<tr>" + "".join(f"<td>{inline(c)}</td>" for c in zellen(r)) + "</tr>" for r in rest)
+                       + "</table>")
+            tabelle = []
+    for z in md.splitlines():
+        if z.startswith("```"):
+            if code:
+                aus.append("</pre>"); code = False
+            else:
+                schliessen(); aus.append("<pre>"); code = True
+            continue
+        if code:
+            aus.append(html.escape(z)); continue
+        if z.startswith("|"):
+            if absatz or liste:
+                t, tabelle = tabelle, []; schliessen(); tabelle = t
+            tabelle.append(z); continue
+        if tabelle:
+            schliessen()
+        m = re.match(r"^(#{1,4})\s+(.*)", z)
+        if m:
+            schliessen(); n = len(m.group(1)); aus.append(f"<h{n}>{inline(m.group(2))}</h{n}>"); continue
+        m = re.match(r"^(\s*)(- |\d+\. )(.*)", z)
+        if m:
+            if absatz:
+                a = absatz; absatz = []; aus.append("<p>" + inline(" ".join(a)) + "</p>")
+            art = "ol" if m.group(2)[0].isdigit() else "ul"
+            if liste != art:
+                if liste:
+                    aus.append(f"</{liste}>")
+                aus.append(f"<{art}>"); liste = art
+            aus.append(f"<li>{inline(m.group(3))}"); continue
+        if not z.strip():
+            schliessen(); continue
+        if liste and z.startswith("   "):
+            aus[-1] += " " + inline(z.strip()); continue
+        absatz.append(z.strip())
+    schliessen()
+    return "\n".join(aus)
+
+
+def main() -> None:
+    teile = [umsetzen(q.read_text(encoding="utf-8")) for q in QUELLEN]
+    ZIEL.write_text(f"""<!doctype html><html lang="de"><head><meta charset="utf-8">
+<title>KlimaCheck Web – Hilfe</title><style>
+body{{font-family:system-ui,sans-serif;max-width:980px;margin:20px auto;padding:0 16px;color:#202d32;line-height:1.5}}
+table{{border-collapse:collapse;margin:8px 0}}td,th{{border:1px solid #d5dfe0;padding:4px 7px;vertical-align:top;text-align:left;font-size:.9rem}}
+th{{background:#eef3f3}}pre{{background:#f3f6f6;padding:8px;border-radius:6px;overflow:auto}}code{{background:#f0f3f3;padding:0 3px}}
+.q{{color:#5c7177;font-size:.85em}}h1{{border-bottom:2px solid #173b46}}hr{{margin:30px 0}}
+</style></head><body>
+<p><i>Erzeugt aus docs/web/kurzanleitung.md und docs/web/anleitung.md mit web/hilfe_bauen.py.
+Literaturschlüssel in eckigen Klammern verweisen auf docs/literatur/literatur.md.</i></p>
+{teile[0]}<hr>{teile[1]}</body></html>
+""", encoding="utf-8")
+    print("geschrieben:", ZIEL)
+
+
+if __name__ == "__main__":
+    main()

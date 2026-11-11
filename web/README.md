@@ -1,4 +1,8 @@
-# web – Ist-/Plan-Oberfläche (KlimaCheck Web 0.1)
+# web – Ist-/Plan-Oberfläche (KlimaCheck Web 0.2)
+
+Bedienung: [Kurzanleitung](../docs/web/kurzanleitung.md) und [Anleitung](../docs/web/anleitung.md)
+(in der Oberfläche unter „Hilfe“; `static/hilfe.html` wird mit `python3 web/hilfe_bauen.py`
+aus beiden erzeugt).
 
 Lokale Weboberfläche: Standortpaket laden, Szenarien mit Maßnahmen anlegen,
 daraus PALM-LES-Fälle bauen und starten, Ergebnisse im Hof ansehen und

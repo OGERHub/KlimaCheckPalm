@@ -11,6 +11,8 @@ Größen und Herkunft, wie in validation/palm/les_tag/vergleich_auswerten.py:
                 Datei <fall>_av_xy*.nc, aus gemittelten Eingängen berechnet.
 
 Ausgabe in Kartenorientierung (Zeile 0 = Norden), nur Kernzellen; Puffer sind ausgeblendet.
+Oberflächenmodus: keine gemittelte Datei und keine BIO-Größen (im PALM-Vorlauf nicht berechnet);
+theta und wind kommen dann als Momentanwerte aus der xy-Datei.
 """
 from __future__ import annotations
 
@@ -35,18 +37,30 @@ def _datei(job: Path, fall: str, art: str) -> Path | None:
     return d[-1] if d else None
 
 
+def _art(job: Path, fall: str, groesse: str) -> str:
+    art = GROESSEN[groesse][0]
+    if art == "av" and groesse in ("theta", "wind") and _datei(job, fall, "av") is None:
+        return "xy"                                      # Oberflächenmodus: nur Momentanwerte
+    return art
+
+
 def meta(job: Path, fall: str) -> dict:
     from netCDF4 import Dataset
-    aus = {"fall": fall, "groessen": {}, "zeiten": {}}
+    aus = {"fall": fall, "groessen": {}, "zeiten": {}, "art": {}}
+    vorhanden = {}
     for art in ("xy", "av"):
         d = _datei(job, fall, art)
         if d is None:
             continue
         with Dataset(d) as nc:
             aus["zeiten"][art] = [float(t) for t in nc["time"][:]]
-            for g, (a, v, text) in GROESSEN.items():
-                if a == art and (v in nc.variables or (g == "wind" and "u_xy" in nc.variables)):
-                    aus["groessen"][g] = text
+            vorhanden[art] = set(nc.variables)
+    for g, (_, v, text) in GROESSEN.items():
+        art = _art(job, fall, g)
+        name = "u_xy" if g == "wind" else v
+        if name in vorhanden.get(art, set()):
+            aus["groessen"][g] = text + (" – Momentanwert" if art != GROESSEN[g][0] else "")
+            aus["art"][g] = art
     return aus
 
 
@@ -55,7 +69,8 @@ def feld(job: Path, fall: str, groesse: str, zeit: int = -1) -> tuple[np.ndarray
     from netCDF4 import Dataset
     if groesse not in GROESSEN:
         raise ValueError(f"Größe {groesse!r} unbekannt")
-    art, var, _ = GROESSEN[groesse]
+    _, var, _ = GROESSEN[groesse]
+    art = _art(job, fall, groesse)
     kern = np.load(job / f"{fall}_kern.npy")                # PALM-Orientierung, Zeile 0 = Süden
     d = _datei(job, fall, art)
     if d is None:

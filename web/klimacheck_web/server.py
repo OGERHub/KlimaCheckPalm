@@ -29,8 +29,10 @@ def _fehler(fn):
     try:
         return fn()
     except (ValueError, FileNotFoundError) as e:
+        sp.protokolliere("abgelehnt", meldung=str(e)[:500])
         raise HTTPException(status_code=400, detail=str(e)) from e
     except RuntimeError as e:
+        sp.protokolliere("fehler", meldung=str(e)[:2000])
         raise HTTPException(status_code=500, detail=str(e)) from e
 
 
@@ -117,6 +119,59 @@ def rueckgaengig(q: Ziel):
     return _fehler(lambda: (sp.rueckgaengig(q.standort, q.szenario), sp.zustand(q.standort, q.szenario))[1])
 
 
+@app.get("/api/antriebe")
+def antriebe():
+    return _fehler(sp.antriebe)
+
+
+class Antrieb(BaseModel):
+    name: str
+    werte: dict
+
+
+@app.post("/api/antrieb")
+def antrieb_speichern(q: Antrieb):
+    return _fehler(lambda: sp.antrieb_speichern(q.name, q.werte))
+
+
+@app.get("/api/szenario/export")
+def szenario_export(standort: str, szenario: str):
+    from fastapi.responses import JSONResponse
+    d = _fehler(lambda: sp.szenario(standort, szenario))
+    return JSONResponse(d, headers={"Content-Disposition": f'attachment; filename="{standort}_{szenario}.json"'})
+
+
+class Import(BaseModel):
+    standort: str
+    name: str
+    inhalt: dict
+
+
+@app.post("/api/szenario/import")
+def szenario_import(q: Import):
+    return _fehler(lambda: (sp.szenario_import(q.standort, q.name, q.inhalt), sp.zustand(q.standort, q.name))[1])
+
+
+@app.get("/api/protokoll")
+def protokoll(n: int = 100, standort: str | None = None):
+    return sp.protokoll_lesen(n, standort)
+
+
+@app.get("/api/lauf/log")
+def lauf_log(fall: str, datei: str = "palmrun.log", zeilen: int = 200):
+    return _fehler(lambda: sp.lauf_log(fall, datei, zeilen))
+
+
+@app.get("/api/belegt")
+def belegt():
+    return {"laeufe": sp.aktive_laeufe()}
+
+
+@app.get("/hilfe")
+def hilfe():
+    return FileResponse(STATIC / "hilfe.html")
+
+
 class Fall(BaseModel):
     standort: str
     szenario: str
@@ -127,12 +182,14 @@ class Fall(BaseModel):
     winddamp: bool = True
     baeume_weglassen: bool = False
     sonne_ab: float | None = 30.0
+    modus: str = "les"
+    antrieb: str | None = None
 
 
 @app.post("/api/fall")
 def fall_bauen(q: Fall):
     return _fehler(lambda: sp.fall_bauen(q.standort, q.szenario, q.stufe, q.von, q.bis, q.tag,
-                                         q.winddamp, q.baeume_weglassen, q.sonne_ab))
+                                         q.winddamp, q.baeume_weglassen, q.sonne_ab, q.modus, q.antrieb))
 
 
 @app.get("/api/faelle")
@@ -165,7 +222,21 @@ def ergebnis(fall: str, groesse: str, zeit: int = -1, vergleich: str | None = No
         f, t = ergebnisse.feld(sp.k.jobs / sp._fall(fall), fall, groesse, zeit)
         aus = {"fall": fall, "groesse": groesse, "zeit_s": t, "feld": _json(f)}
         if vergleich:
-            g, _ = ergebnisse.feld(sp.k.jobs / sp._fall(vergleich), vergleich, groesse, zeit)
+            # gleiche Ortszeit statt gleichem Index (LES beginnt bei t = 0, Oberflächenmodus endet bei t = 0)
+            import json as _json
+            def null(fn):
+                fj = sp.k.jobs / fn / f"{fn}_fall.json"
+                d = _json.loads(fj.read_text(encoding="utf-8")) if fj.exists() else {}
+                return d.get("zeit_null_ortszeit", (d.get("les_ortszeit") or [0])[0])
+            ortszeit = null(fall) + t / 3600.0
+            mv = ergebnisse.meta(sp.k.jobs / sp._fall(vergleich), vergleich)
+            zv = mv["zeiten"].get(mv["art"].get(groesse, "xy"), [])
+            if not zv:
+                raise ValueError(f"{vergleich}: keine Ausgabe für {groesse}")
+            iv = int(np.argmin([abs(null(vergleich) + s / 3600.0 - ortszeit) for s in zv]))
+            if abs(null(vergleich) + zv[iv] / 3600.0 - ortszeit) > 0.26:
+                raise ValueError(f"{vergleich} hat keine Ausgabe um {ortszeit:.2f} Uhr Ortszeit")
+            g, _ = ergebnisse.feld(sp.k.jobs / sp._fall(vergleich), vergleich, groesse, iv)
             if g.shape != f.shape:
                 raise ValueError(f"Kern {f.shape} und {g.shape} verschieden: Fälle nicht vergleichbar")
             aus.update(vergleich=vergleich, differenz=_json(f - g))

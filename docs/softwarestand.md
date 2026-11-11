@@ -22,7 +22,7 @@ Begründung steht in [docs/palm/methode-les-tagesgang.md](palm/methode-les-tages
 | `validation/palm/les_tag/fall_bauen.py` | LES-Tagesfall aus Legacy-Static-Driver (`--quelle`) oder Standortpaket (`--paket`, optional `--szenario`, `--hmax`): Puffer, `crs`, Namelist, PALM-meteo-Konfiguration, Kernmaske, `<fall>_fall.json` | `validation/palm/les_tag/test_fall_bauen.py` (netCDF4, pyproj; Lauf `kc_tag_p1`) |
 | `site/helios-autoimport/scripts/gpkg_anlegen.py` | leeres Kartierungs-GeoPackage mit allen Ebenen (rekonstruiert aus QGIS-Projekt und Importskripten) | `site/helios-autoimport/tests/` |
 | `site/helios-autoimport/scripts/standortpaket_exportieren.py` | Helios-Kartierung → Standortpaket (GeoTIFFs, `gebaeude.gpkg`, `baeume.gpkg`, `paket.json`, `export_bericht.json`), Prüfung mit `standort.pruefe` | `site/helios-autoimport/tests/test_standortpaket.py` (fiona, rasterio, geopandas) |
-| `web/klimacheck_web/` | Weboberfläche 0.1: Standort, Szenarien, Fallbau/-start, Ergebnisse und Differenzen im Kern ([web/README.md](../web/README.md)) | `web/tests/test_web.py` |
+| `web/klimacheck_web/` | Weboberfläche 0.2: Standort, Szenarien (Export/Import), drei Vegetationsstufen, Meteo-Profile, Modus LES oder Oberfläche, Fallbau/-start (ein Lauf zur Zeit, Fortschritt aus `RUN_CONTROL`), Ergebnisse und Differenzen zur gleichen Ortszeit, Aktionsprotokoll und Lauf-Logs ([Anleitung](web/anleitung.md)) | `web/tests/test_web.py` |
 | `validation/palm/les_tag/vergleich_auswerten.py`, `vergleich_oberflaeche.py` | Kernvergleich zweier LES-Fälle; Oberflächenmodus (Vorlauf) gegen LES | – |
 | `validation/palm/cdf_lesen.py`, `karte_bodenschnitt.py`, `messreihe/` | Auswertung, Messreihe des Oberflächenmodus | – |
 | `scripts/literatur.py`, `scripts/pruefe_dokumentation.py` | Literaturliste aus `literatur.bib`; Prüfung von Kennungen und Verweisen | – |
@@ -107,7 +107,9 @@ Optionen von `fall_bauen.py`:
   Sonnenformel von PALM (`antrieb.sonnenhoehe`), auf volle Stunden gerundet. Köln, 20. Juli: 09:04–18:01 MESZ → 9–18 Uhr;
 - `--ohne-winddamp`;
 - `--paket`, `--szenario`, `--hmax`: Szene aus Standortpaket, Maßnahmen, h_max über alle Szenarien;
-- `--unvollstaendige-baeume-weglassen`: sonst Abbruch bei Bäumen ohne vollständige Maße.
+- `--unvollstaendige-baeume-weglassen`: sonst Abbruch bei Bäumen ohne vollständige Maße;
+- `--antrieb profil.json`: Meteo-Profil (SimpleForcing-Felder), sonst heißer Tag;
+- `--modus oberflaeche`: nur Vorlauf bis Fensterende mit Ausgabe im Vorlauf, kein dynamischer Treiber.
 
 ## 4. Stand der Läufe
 
