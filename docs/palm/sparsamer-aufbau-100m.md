@@ -328,3 +328,13 @@ Einwand des Projektleiters: Wir rechnen LES mit Turbulenzgenerator und nicht RAN
 - LES 08–18 Uhr nach dem Oberflächen-Vorlauf, 8 Kerne.
 - **Stabilität:** Der Lauf endet ohne Abbruch, Zeitschritt und Divergenz bleiben unauffällig, die Massenkorrektur am Oberrand bleibt klein, es gibt keinen Drift von Θ im Kern.
 - **Konvergenz:** Θ, Wind, T_mrt und UTCI in 1,1 m im Kern ändern sich gegenüber der vorigen Stufe weniger als eine vorher festgelegte Schwelle.
+
+### 8.7 Streckung in PALM-meteo an PALM angeglichen (2026-11-11)
+
+- **Befund:** PALM-meteo 2.8.2 (PyPI, heruntergeladen nach `~/dev/_palm_meteo_282`) enthält beide Fehler unverändert: den TypeError in `interp_next_time` (8.3) und die von PALM abweichende Bedingung für den Beginn der Streckung (8.6). Ein Umstieg behebt nichts. Wir bleiben bei der Version aus PALM 25.10.1.
+- **Lokale Korrektur:** In `~/dev/_palm_meteo/palmmeteo_stdplugins/setup.py` wird die Streckhöhe wie in PALM auf die nächsttiefere zu-Ebene abgebildet. Geprüft wird dann `lev >= stretch_start`.
+  - Das Original liegt als `setup.py.orig` daneben.
+  - Der Patch liegt unter `~/dev/_palm_runs/patches/palmmeteo_setup_stretch_wie_palm.patch`.
+  - Gegenprobe gegen die Nachbildung von PALM: dz = 0,5, 1 und 2 m, Streckhöhen 2–60 m in Schritten von 0,1 m, Abweichung 0.
+- **Meldung:** Ein Entwurf für ein gemeinsames Issue zu beiden Fehlern liegt unter `~/dev/_palm_runs/patches/ISSUE_palmmeteo_entwurf.md`. Er ist nicht eingereicht.
+- **Absicherung im Repo:** `domain.py` hält die Regel „ganzzahliges Vielfaches von dz“ und die Vergleichsprüfung bei. Damit stimmt das Gitter auch mit einer ungepatchten PALM-meteo-Version.
