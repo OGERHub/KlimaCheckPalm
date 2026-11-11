@@ -262,3 +262,13 @@ Projektleiter 2026-11-11: Gefragt ist nicht die Kopie der ENVI-met-Vorgaben. Gef
   - dz = 1 m bis einige Meter über die höchste Krone oder das höchste Gebäude;
   - darüber Streckung mit Faktor ≤ 1,08–1,10 (Doku: höchstens etwa 1,10–1,12) bis dz_max etwa 4–5 m;
   - Oberrand rund 100–150 m, Dämpfungsschicht im oberen Teil.
+
+### 8.3 Fehler in PALM-meteo `synthetic` bestätigt und lokal behoben (2026-11-11)
+
+- **Probelauf:** `kc_meteo_tag`, stündlich 0–24 Uhr. Bei Zeitschritt 2 bricht der Lauf ab: `TypeError: list indices must be integers or slices, not datetime.datetime` in `synthetic.py`, Zeile 249 (`interp_next_time`). Der Verdacht aus 7.2 ist damit bestätigt.
+- **Ursache:** Die Zeitreihen-Interpolation versagt, sobald mehr als ein Intervall durchlaufen wird. Der mitgelieferte Integrationstest (zwei Zeitpunkte über 3 h) erreicht diesen Zweig nicht.
+- **Lokale Korrektur:** `if dt <= self.times[self.next_dt]:` wird zu `if dt <= self.next_dt:`.
+  - Geändert ist nur die Kopie in `~/dev/_palm_meteo`, das Original liegt daneben als `synthetic.py.orig`.
+  - Der Patch liegt unter `~/dev/_palm_runs/patches/palmmeteo_synthetic_interp_next_time.patch`.
+  - PALM-meteo ist GPL-3.0 und bleibt außerhalb des Repos.
+- **Meldung an die Entwickler:** Ein Issue unter https://github.com/PALM-tools/palmmeteo/issues ist vorgesehen, aber noch nicht gestellt. Vorher prüfen, ob eine neuere Version den Fehler schon behebt.
