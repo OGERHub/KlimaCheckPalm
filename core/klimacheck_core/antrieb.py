@@ -101,16 +101,21 @@ def stundenprofile(f: SimpleForcing):
 
 
 def synthetic_yaml(f: SimpleForcing, case: str, base: str, tag: datetime,
-                   stunde_von: int = 0, stunde_bis: int = 24, nz: int | None = None) -> str:
-    """Konfiguration für PALM-meteo (Tasks synthetic + winddamp) als YAML-Text.
+                   stunde_von: int = 0, stunde_bis: int = 24, nz: int | None = None,
+                   gitter: dict | None = None, utc_versatz: int = 0,
+                   winddamp: bool = True) -> str:
+    """Konfiguration für PALM-meteo (Task synthetic, optional winddamp) als YAML-Text.
 
-    tag: Datum 00:00 (UTC, wie origin_date_time in PALM). Profile stündlich von
-    stunde_von bis stunde_bis (einschließlich; 24 = Folgetag 0 Uhr).
+    tag: Datum 00:00. Die Uhrzeiten von Tmin/Tmax usw. gelten als Ortszeit;
+    utc_versatz (z. B. 2 für MESZ) verschiebt die Zeitstempel nach UTC, wie
+    origin_date_time in PALM. Profile stündlich von stunde_von bis stunde_bis
+    (einschließlich, Ortszeit). gitter: Ergebnis von domain.vertikales_gitter;
+    setzt dz, nz und die Streckungsparameter gleich wie in der PALM-Namelist.
     """
     p = stundenprofile(f)
     stunden = list(range(stunde_von, stunde_bis + 1))
     idx = [h % 24 for h in stunden]
-    zeiten = [(tag + timedelta(hours=h)).strftime("%Y-%m-%d %H:%M:%S") for h in stunden]
+    zeiten = [(tag + timedelta(hours=h - utc_versatz)).strftime("%Y-%m-%d %H:%M:%S") for h in stunden]
 
     def liste(a, n=4):
         return "[" + ", ".join(f"{x:.{n}f}" for x in a) + "]"
@@ -127,12 +132,17 @@ def synthetic_yaml(f: SimpleForcing, case: str, base: str, tag: datetime,
     out = [
         f"# Erzeugt von klimacheck_core.antrieb ({f})",
         f"case: {case}",
-        "tasks:", "    - synthetic", "    - winddamp",
+        "tasks:", "    - synthetic"] + (["    - winddamp"] if winddamp else []) + [
         "paths:", f"    base: '{base}/{{case}}{{scenario}}'",
         "output:", "    overwrite: true",
         "intermediate_files:", "    delete_after_success: true",
     ]
-    if nz:
+    if gitter:
+        out += ["domain:", f"    dz: {gitter['dz']}", f"    nz: {gitter['nz']}",
+                f"    dz_stretch_level: {gitter['dz_stretch_level']}",
+                f"    dz_stretch_factor: {gitter['dz_stretch_factor']}",
+                f"    dz_max: {gitter['dz_max']}"]
+    elif nz:
         out += ["domain:", f"    nz: {nz}"]
     out += [
         "simulation:",
@@ -151,6 +161,8 @@ def synthetic_yaml(f: SimpleForcing, case: str, base: str, tag: datetime,
             "            heights: [0.05, 0.25, 0.7, 1.5]",
             "        soil_m:", "            profiles:",
             "                - [0.25, 0.25, 0.25, 0.25]",
-            "            heights: [0.05, 0.25, 0.7, 1.5]",
-            "winddamp:", "    damping_dist: 2", "    num_zeroed: 1", "    stagger_method: minimum", ""]
+            "            heights: [0.05, 0.25, 0.7, 1.5]"]
+    if winddamp:
+        out += ["winddamp:", "    damping_dist: 2", "    num_zeroed: 1", "    stagger_method: minimum"]
+    out.append("")
     return "\n".join(out)

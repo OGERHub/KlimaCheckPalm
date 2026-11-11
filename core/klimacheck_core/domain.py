@@ -62,8 +62,11 @@ def _zu_palmmeteo(dz, nz, level, faktor, dz_max):
 
 def vertikales_gitter(hmax: float, dz: float = 1.0, fein_puffer: float = 5.0,
                       faktor: float = 1.08, dz_max: float = 4.0, hoehe_faktor: float = 7.5,
-                      mindest_hoehe: float = 30.0) -> dict:
-    """Parameter für PALM (&initialization_parameters) und PALM-meteo (domain:)."""
+                      mindest_hoehe: float = 30.0, nz_vielfaches: int = 1) -> dict:
+    """Parameter für PALM (&initialization_parameters) und PALM-meteo (domain:).
+
+    nz_vielfaches: nz auf ein Vielfaches aufrunden (Zerlegung für den FFT-Löser).
+    """
     if faktor > 1.12:
         raise ValueError("Streckfaktor über 1,12 (PALM-Doku: Diskretisierungsfehler)")
     level = math.ceil((hmax + fein_puffer) / dz) * dz              # ganzzahliges Vielfaches von dz
@@ -74,7 +77,7 @@ def vertikales_gitter(hmax: float, dz: float = 1.0, fein_puffer: float = 5.0,
     while True:
         zu = _zu_palm(dz, nz, level, faktor, dz_max)
         dz_oben = zu[-1] - zu[-2] if nz > 1 else dz
-        if zu[-1] + dz_oben / 2.0 >= ziel:
+        if zu[-1] + dz_oben / 2.0 >= ziel and nz % nz_vielfaches == 0:
             break
         nz += 1
     zm = _zu_palmmeteo(dz, nz, level, faktor, dz_max)
