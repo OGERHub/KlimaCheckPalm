@@ -4,7 +4,7 @@
 Liest aus beiden Läufen die xy-Ausgabe, schneidet mit der Kernmaske den
 Originalhof aus und vergleicht:
 
-* Θ, u, v: Mittel über das letzte Mittelungsintervall (Ausgabe *_xy_av), in zu(2) = 1,5 m
+* Θ, u, v: Mittel über das letzte Mittelungsintervall (Datei *_av_xy, Variablen theta_xy, u_xy, v_xy), in zu(2) = 1,5 m
 * T_mrt, UTCI: Momentanwert der BIO-Ausgabe am Ende (bio_*_xy, interne BIO-Höhe)
 
 Schwellen (Projektentscheidung 11.11.2026): mittlere absolute Abweichung im Kern
@@ -44,9 +44,9 @@ def lade(job: Path, fall: str) -> dict:
     zu = av["zu_xy"][:]
     k15 = int(np.argmin(abs(zu - 1.5)))
     d = {"zu": float(zu[k15]),
-         "theta": schnitt(av, "theta_xy_av", k15),
-         "u": schnitt(av, "u_xy_av", k15),
-         "v": schnitt(av, "v_xy_av", k15)}
+         "theta": schnitt(av, "theta_xy", k15),
+         "u": schnitt(av, "u_xy", k15),
+         "v": schnitt(av, "v_xy", k15)}
     d["wind"] = np.hypot(d["u"], d["v"])
     for name in ("bio_mrt*_xy", "bio_utci*_xy"):
         if name in xy.variables:
