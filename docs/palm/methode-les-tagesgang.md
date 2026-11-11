@@ -261,6 +261,9 @@ wurden gefunden, lokal behoben und gegengeprüft (Abschnitt 8).
   die Ergebnisse gültig, wo Stufe 1 lief; als Vorgabe gilt jetzt Faktor 5 (= Stufe 3). Ein
   kleinster stabiler Faktor wird nicht bestimmt, weil er von Modellkonfiguration und
   Anströmrichtung abhängt (Entscheidung 11.11.2026).
+  Ein Lauf des Projektleiters mit Stufe 2 (luv 2, lee 3, seitlich 1 · h_max) lief am Abend des
+  11.11.2026 stabil (Zwischenstand während des Laufs; Fallname und Ende nachtragen). Die Vorgabe bleibt
+  Faktor 5.
 - **Ausreichend** ist ein Puffer, wenn sich Θ, Wind, T_mrt und UTCI in 1,1 m
   im Kern gegenüber der vorigen Stufe weniger als eine vorher festgelegte
   Schwelle ändern.
