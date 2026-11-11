@@ -18,3 +18,4 @@ erneut entschieden.
 | Lokale Luft und Wind | E/O | vollständiges PALM (A) oder URock | Im Oberflächenmodus nicht prognostiziert; keine Aussage über lokale Kühlung. |
 | Tmrt, PET, UTCI | A/O | BIO; Windformel und Höhenbezug ausweisen | Ausgabe während des Spinups nicht geprüft; Alternative SpatialTC/pythermalcomfort. |
 | Lizenz und Kopplung | O | PALM als eigenes Programm über Treiberdateien; Eingriff als GPLv3-Patch | Grenze zwischen Adapter und abgeleitetem Programm prüfen; keine Rechtsberatung. |
+| Atmosphärischer Antrieb des LES-Laufs (Stand 11.11.2026) | A | Offline-Nesting, dynamischer Treiber aus PALM-meteo `synthetic`, STG; Eingaben wie ENVI-met Simple Forcing (Tmin/Tmax mit Uhrzeit, rH min/max mit Uhrzeit, linear; Wind in 10 m, Richtung, z0) einstellbar | Festgelegt in [sparsamer-aufbau-100m.md](sparsamer-aufbau-100m.md), Abschnitt 8. Zyklische Ränder sind damit ausgeschlossen. |

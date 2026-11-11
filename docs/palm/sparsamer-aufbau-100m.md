@@ -184,3 +184,46 @@ Quellen: `src/synthetic_turbulence_generator_mod.f90`, Zeile 1112 ff.; `docs/con
 - **Ränder:** Beim Offline-Nesting wirkt der Generator an allen Seitenrändern zugleich, weil Einstrom und Ausstrom wechseln können. `bc_lr` und `bc_ns` setzt PALM selbst (siehe 7.1). `'dirichlet_0'` ist dafür kein gültiger Wert.
 - **Puffer:** Die genannten 200–500 m haben keinen Beleg in PALM. Der Guide nennt d = 2 u_h z_i / w* und typischerweise 10–15 km im Mesoskalenkontext.
   - `disturb_theta = .T.` verkürzt laut Doku die Anlaufstrecke deutlich. Die Funktion ist aber noch in der Testphase.
+
+## 8. Projektentscheidung 2026-11-11: Antrieb wie ENVI-met "Simple Forcing"
+
+Entschieden mit dem Projektleiter. Ziel ist der wolkenlose, windarme Strahlungstag in der einfachsten Form.
+
+**Aufbau**
+- Offline-Nesting mit dynamischem Treiber, erzeugt mit PALM-meteo `synthetic`.
+- Synthetischer Turbulenzgenerator über `&stg_par` mit den Standardwerten.
+- Gitter 1 m, luvseitiger Puffer.
+- Strahlung aus der Clear-Sky-Rechnung von PALM.
+
+**Einstellbare Eingaben**, Vorgabewerte wie im ENVI-met-Dialog "Basic Meteorology":
+
+| Eingabe | Vorgabe | einstellbar |
+|---|---|---|
+| Tmin, Uhrzeit | 17 °C, 05 Uhr | ja |
+| Tmax, Uhrzeit | 28 °C, 16 Uhr | ja |
+| rH max, Uhrzeit | 75 %, 04 Uhr | ja |
+| rH min, Uhrzeit | 43 %, 16 Uhr | ja |
+| Verlauf zwischen Min und Max | linear, wie ENVI-met | festgelegt |
+| Wind in 10 m, Richtung | 2 m/s, 90° | ja |
+| z0 für das Windprofil am Rand | 0,1 m | ja |
+| Bewölkung | 0 | festgelegt (Clear-Sky) |
+
+Durch Verändern von Tmin und Tmax sowie der beiden Uhrzeiten verschieben sich die linearen Verläufe. Für rH gilt das ebenso. Die Werte sind Szenarioparameter und keine Messdaten. TRY-Tage dienen als Quelle für plausible Tmin- und Tmax-Werte.
+
+**Profilannahme am Rand und am Oberrand**
+- **Tagsüber:**
+  - Θ ist über die Höhe konstant und gleich der stündlichen Temperatur nach dem linearen Verlauf. Die Mischungsschicht reicht damit über den Oberrand.
+  - q ist höhenkonstant und wird aus rH(t), T(t) und dem Druck berechnet.
+  - u folgt einem logarithmischen Profil mit z0 durch den Wert in 10 m.
+- **Freie Atmosphäre (nur morgens wirksam):**
+  - Standardgradient der potentiellen Temperatur aus der Normatmosphäre, 6,5 K/km Temperaturabnahme, ergibt etwa 3,3 K/km für Θ.
+  - Die Höhe der Mischungsschicht folgt aus der Parcel-Methode [@holzworth1964].
+  - Bei einem Oberrand um 100 m übersteigt die Mischungsschicht ihn schon nach rund 0,3 K Erwärmung. Danach hat die Annahme keinen Einfluss mehr.
+- **Benannte Vereinfachung:**
+  - T in 2 m wird als Θ der Mischungsschicht gesetzt. Tagsüber liegt die echte Mischungsschicht etwa 1–2 K darunter. Die überadiabatische Bodenschicht bildet PALM über dem Hof selbst aus.
+  - Die feste Feuchte von ENVI-met in 2500 m (8 g/kg) wird nicht gebraucht, weil der Oberrand tief liegt.
+
+**Offen**
+- Höhe der Domain und Dämpfungsschicht (Faustregeln für gebäudeauflösende Modelle recherchieren).
+- LES-Fenster etwa 08–18 Uhr nach dem Oberflächen-Vorlauf.
+- Probelauf von PALM-meteo `synthetic` mit stündlichem Tagesgang (Verdacht auf Fehler, siehe 7.2).
