@@ -366,6 +366,11 @@ Alle Eingriffe liegen außerhalb des Repos (GPL-Code). Die Patches stehen unter
     fühlbaren Wärmestrom nicht: Der Mittelwertunterschied ist von der Schwankung nicht zu trennen,
     und die Hälfte der zellweisen Abweichung ist schon zwischen zwei LES-Läufen vorhanden.
     Momentanwerte einzelner Zellen sind beim fühlbaren Wärmestrom nicht interpretierbar.
+  - Einordnung: Beide Läufe liefern Werte im erwartbaren Bereich ihrer Annahmen. Der Unterschied ist
+    eine Empfindlichkeit gegenüber der Darstellung des Austauschs (im Vorlauf vorgegebener, überall
+    gleicher Wind ohne aufgelöste Turbulenz und ohne Abschattung durch Gebäude; in der LES aufgelöste
+    Strömung), keine Fehlerangabe für den Oberflächenmodus. Welche Darstellung näher an der
+    Wirklichkeit liegt, entscheidet erst ein Messvergleich.
   - Lufttemperatur im Vorlauf (`time_integration_spinup.f90`, Zeile 270 ff.): nur in den Zellen
     über Oberflächen, `spinup_pt_mean + spinup_pt_amplitude · cos(Zenitwinkel)`, um 1 h verzögert.
     Mit 28 ± 7 °C am 20. Juli bei 51° N ergibt das etwa 26 bis 34 °C statt 21 bis 35 °C
