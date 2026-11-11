@@ -38,17 +38,18 @@ web/klimacheck_web/ergebnisse.py  ◀── OUTPUT/<fall>_xy, _av_xy (Kern, Puff
 
 ## Installation und Start (hal2)
 
-In einer beliebigen eigenen venv (das Systempython bleibt unberührt):
+Eine gemeinsame venv für Strang 2 (Import, Export, Fallbau, Web) unter
+`~/dev/klimacheck/.venv`; das Systempython bleibt unberührt:
 
 ```bash
-# venv aktivieren, dann einmalig
-pip install -r ~/dev/klimacheck/web/requirements.txt
+bash ~/dev/klimacheck/scripts/venv_anlegen.sh --test   # anlegen und alle Tests ausführen
 # PALM-Umgebung laden, damit palmrun im PATH ist, dann:
-~/dev/klimacheck/web/starten.sh          # http://127.0.0.1:8008
+~/dev/klimacheck/web/starten.sh                        # http://127.0.0.1:8008
 ```
 
-`starten.sh` nutzt die aktive venv (sonst `KC_WEB_VENV`) und prüft vorab die
-nötigen Pakete. Der Fallbau läuft mit demselben Python (`KC_PYTHON`).
+`starten.sh` nutzt eine aktive venv, sonst die Repo-venv (`KC_VENV` überschreibt
+den Ort), und prüft vorab die Pakete. Der Fallbau läuft mit demselben Python
+(`KC_PYTHON`). PALM-meteo bleibt in seiner eigenen venv (`KC_PMETEO_VENV`).
 
 Umgebungsvariablen (Vorgaben in `klimacheck_web/speicher.py`):
 

@@ -1,10 +1,11 @@
 #!/bin/bash
 # KlimaCheck Web lokal starten (Pfade siehe web/README.md).
-# Nutzt die aktive venv; sonst die in KC_WEB_VENV angegebene.
+# Nutzt die aktive venv, sonst die Repo-venv (scripts/venv_anlegen.sh) bzw. KC_VENV.
 cd "$(dirname "$0")"
 if [ -z "$VIRTUAL_ENV" ]; then
-  if [ -n "$KC_WEB_VENV" ]; then . "$KC_WEB_VENV/bin/activate"
-  else echo "Keine venv aktiv: venv aktivieren oder KC_WEB_VENV setzen" >&2; exit 2; fi
+  V="${KC_VENV:-../.venv}"
+  [ -x "$V/bin/python" ] || { echo "venv fehlt: bash scripts/venv_anlegen.sh" >&2; exit 2; }
+  . "$V/bin/activate"
 fi
 python -c 'import fastapi, uvicorn, netCDF4, rasterio, geopandas, pyproj' || {
   echo "In der venv fehlen Pakete: pip install -r requirements.txt" >&2; exit 2; }

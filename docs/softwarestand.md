@@ -23,6 +23,7 @@ Begründung steht in [docs/palm/methode-les-tagesgang.md](palm/methode-les-tages
 | `validation/palm/cdf_lesen.py`, `karte_bodenschnitt.py`, `messreihe/` | Auswertung, Messreihe des Oberflächenmodus | – |
 | `scripts/literatur.py`, `scripts/pruefe_dokumentation.py` | Literaturliste aus `literatur.bib`; Prüfung von Kennungen und Verweisen | – |
 
+Gemeinsame venv für Strang 2: `bash scripts/venv_anlegen.sh --test` (Repo-`.venv`, führt alle Tests aus).
 Tests: `cd core && python3 -m unittest discover -s tests -v`. Sie brauchen nur
 numpy. Stand 11.11.2026: 30 Tests, alle bestanden. `web/tests`: 3 Tests ohne
 Zusatzpakete bestanden, 1 Test braucht netCDF4. Die Tests unter `site/helios-autoimport/tests`
