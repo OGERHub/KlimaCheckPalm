@@ -51,7 +51,8 @@ korrigiert nach gezielter Recherche am selben Tag.
   - **Erreichbarkeit 11.11.2026:** Laut Prüfung des Projektleiters ist keiner der Links auf die
     Fraunhofer-GitLab-Projekte (`palm4u_gui`, `palmclassify`) erreichbar; aus der KlimaCheck-Umgebung
     war der Server ebenfalls nicht abrufbar. Der zugesagte offene Code ist damit praktisch nicht
-    verfügbar. rPALM (Stadler, Fraunhofer IBP; GitHub) ist erreichbar, letzter Commit 29.05.2024,
+    verfügbar. rPALM (Stadler, Fraunhofer IBP; GitHub) ist erreichbar: 102 Commits, davon 50 aus 2019,
+    die meisten Dateien seit 2019 unverändert, letzter Commit 29.05.2024 (Abhängigkeit `rgdal` entfernt);
     Lizenzangaben widersprüchlich (`DESCRIPTION`: CC0, `LICENSE`: MIT).
 
 **Entscheidung:** eigene, leichte Oberfläche (E), PALM-4U GUI als Referenz und Ideengeber.
