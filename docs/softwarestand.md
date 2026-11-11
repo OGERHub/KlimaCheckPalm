@@ -103,5 +103,5 @@ Optionen von `fall_bauen.py`:
 
 - Start: `validation/palm/les_tag/vergleich_starten.sh` baut `kc_tag_v1` (Stufe 1) und `kc_tag_v2` (Stufe 2) mit LES von 12–13 Uhr und rechnet beide nacheinander.
 - Auswertung: `validation/palm/les_tag/vergleich_auswerten.py --jobs ~/dev/_palm_runs/JOBS`. Sie vergleicht im Kern Θ, Windbetrag (1,5 m, Mittel über das letzte Intervall), T_mrt und UTCI (BIO) mit den Schwellen 0,2 K, 0,1 m/s, 1 K und 1 K (Projektentscheidung).
-- Der erste Startversuch brach ab: Der statische Treiber `INPUT/kc_tag_v1_static` fehlte, obwohl `fall_bauen.py` ohne Fehler durchlief. Die Ursache ist offen, die Schritte sind von Hand zu wiederholen.
+- Der erste Startversuch brach ab. Ursache war ein Fehler in `fall_bauen.py`: Die Hilfsvariable der Rundungsschleife hieß wie der Ausgabepfad und überschrieb ihn, sodass der Treiber unter dem Namen der Punktzahl (z. B. `120`) ins aktuelle Verzeichnis geschrieben wurde. Behoben.
 - Ausgabenamen: In der Datei `*_av_xy` heißen die Mittelwerte `theta_xy`, `u_xy`, `v_xy`, ohne den Zusatz `_av`.

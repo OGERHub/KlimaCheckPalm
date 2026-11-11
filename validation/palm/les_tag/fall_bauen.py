@@ -67,10 +67,10 @@ def puffer_static(quelle: str, ziel: str, richtung: float, luv: float, lee: floa
     # nur die Primfaktoren 2, 3, 5, 7 und höchstens je einmal 11 und 13 enthält (PAC0203)
     for a, b, n0 in (("west", "ost", nx0), ("sued", "nord", ny0)):
         gesamt = n0 + n[a] + n[b]
-        ziel = gesamt
-        while ziel % VIELFACHES or (FFT_RUNDUNG and not fft_guenstig(ziel - 1)):
-            ziel += 1
-        rest = ziel - gesamt
+        punkte = gesamt
+        while punkte % VIELFACHES or (FFT_RUNDUNG and not fft_guenstig(punkte - 1)):
+            punkte += 1
+        rest = punkte - gesamt
         if rolle[a] == "lee" or rolle[b] == "lee":
             n[a if rolle[a] == "lee" else b] += rest
         else:
