@@ -79,7 +79,7 @@ def vergleich(fall: str, bezug, namen=("tsurf*_xy", "rad_net*_xy", "shf*_xy")) -
             continue
         d = a - b
         ok = np.isfinite(d)
-        mittag = [k for k, i in enumerate(gemeinsam) if abs(((zeit[i] % 86400) - 43200)) < 1]
+        mittag = [k for k, i in enumerate(gemeinsam) if abs(((zeit[i] % 86400) - 43200)) < 600]
         dm = d[mittag] if mittag else d[:0]
         out[n] = {"bias": float(np.nanmean(d)), "rmse": float(np.sqrt(np.nanmean(d ** 2))),
                   "max_abs": float(np.nanmax(np.abs(d))), "zellen_zeiten": int(ok.sum()),

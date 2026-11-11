@@ -91,3 +91,24 @@ Fälle `kc_les_0720` und `kc_les_0721` in `~/dev/_palm_runs/JOBS/`: Werte aus
 LES `1.5-order`, 30 min. Annahmen: höhenkonstantes Anfangs-/Einströmprofil
 (nur 2-m- und 10-m-Werte in der TRY), Vorlauf-Sinus an TRY-Min/Max angepasst,
 Klarhimmel. Für echte Profile: ERA5.
+
+## Nachtlauf ausgewertet (11.11.2026, 08:30)
+
+- Streuung: Wiederholungen von `m_x8` 99,0 und 98,9 s CPU gegen 92,2 s;
+  Felder identisch (RMSE 0,00 K). Laufzeitunterschiede unter rund 10 % sind
+  nicht belastbar.
+- Skalierung bleibt auch auf 300 × 200 m flach: 778,8 / 789,9 / 750,7 s CPU
+  bei 8 / 16 / 24 Prozessen (100 × 100 m: 92,2 s bei 8, 85,2 s bei 20).
+  Durchsatz: drei gleichzeitige 8er-Läufe brauchen je 189–206 s statt 92 s;
+  zusammen 217 s Wandzeit statt rund 300 s nacheinander. Befund passt zu einer
+  gemeinsamen Grenze (Speicherbandbreite oder Leistungsbudget des Laptops);
+  welche, ist nicht gemessen (Taktfrequenz während des Laufs mitschreiben).
+- Kernbindung wirkungslos: auch mit `mpirun --cpu-set … --bind-to hwthread`
+  liefen die P-Prozesse auf E-Kernen (`kerne.txt`); E-Läufe brachen ab. Der
+  Vergleich P/E ist damit nicht durchgeführt.
+- RMSE um 12 UTC: Strahlung alle 300 s 0,04 K (Fehler entstehen bei schnell
+  wandernden Schatten morgens und abends), gröberes Raytracing 0,89 K,
+  2-m-Gitter 3,27 K.
+- LES mit offenen Rändern in beiden Richtungen lehnt PALM ab (PAC0260).
+  Korrigiert: Einströmung von Süden (`bc_ns = 'dirichlet/radiation'`),
+  zyklisch in x, `psolver = 'multigrid'`.
