@@ -134,6 +134,21 @@ def antrieb_speichern(q: Antrieb):
     return _fehler(lambda: sp.antrieb_speichern(q.name, q.werte))
 
 
+@app.post("/api/antrieb/vorschau")
+def antrieb_vorschau(q: Antrieb):
+    """Stündlicher Tagesgang des Meteo-Profils (core.antrieb, linear wie ENVI-met Simple Forcing)."""
+    def rechnen():
+        from klimacheck_core.antrieb import SimpleForcing, stundenprofile
+        f = SimpleForcing(**{k: float(v) if not k.startswith("h_") else int(v) for k, v in q.werte.items()})
+        p = stundenprofile(f)
+        k10 = int(np.argmin(abs(p["z"] - 10.0)))
+        return {"stunde": list(range(24)), "t_c": [round(float(x), 2) for x in p["t"]],
+                "rh": [round(float(x), 1) for x in p["rh"]], "zi_m": [round(float(x)) for x in p["zi"]],
+                "q_gkg": [round(float(x) * 1000, 2) for x in p["qv"][:, 0]],
+                "wind_10m": round(float(np.hypot(p["u"][0, k10], p["v"][0, k10])), 2)}
+    return _fehler(rechnen)
+
+
 @app.get("/api/szenario/export")
 def szenario_export(standort: str, szenario: str):
     from fastapi.responses import JSONResponse
