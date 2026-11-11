@@ -212,8 +212,10 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_<n>`; ein bestehender Ordner wird nie
   1 bis 6): luv Faktor · h_max, lee das Doppelte, seitlich die Hälfte; Faktor 5 entspricht der
   früheren Stufe 3 (luv 5, lee 10, seitlich 2,5). **Vorgabe 5.** Mit dem Standortpaket des
   Legacy-Hofs brach die LES mit Stufe 1 (luv 1, lee 1, seitlich 0,5) im ersten Schritt ab und lief
-  mit Stufe 3 (`kc_legacyho_ist_les_5`, 11.11.2026); der kleinste ausreichende Faktor ist noch
-  nicht bestimmt. Die Laufzeit wächst etwa mit der Fläche (Stufe 3: 328 × 176 statt 136 × 120
+  mit Stufe 3 (`kc_legacyho_ist_les_5`, 11.11.2026). Ein kleinster Faktor wird bewusst nicht
+  bestimmt: Er hängt von der Modellkonfiguration und der Anströmrichtung ab. Der Puffer richtet
+  sich nach der Windrichtung des Meteo-Profils (luv = Anströmseite); beim heißen Tag kommt der
+  Wind aus Osten (90°), also luv im Osten, lee im Westen. Die Laufzeit wächst etwa mit der Fläche (Stufe 3: 328 × 176 statt 136 × 120
   Zellen).
 - **h_max und Gitter:** h_max ist die höchste Oberkante (Gebäude, alle Vegetationsstufen)
   **über alle Szenarien des Standorts**; alle Fälle bekommen damit dasselbe Gitter. 1 m bis

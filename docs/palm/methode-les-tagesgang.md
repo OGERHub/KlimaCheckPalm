@@ -258,8 +258,9 @@ wurden gefunden, lokal behoben und gegengeprüft (Abschnitt 8).
   (SIGFPE in `calc_ol`, `surface_layer_fluxes_mod.f90` Zeile 817), unabhängig von Startzeit
   (9, 10, 12 Uhr), winddamp und Transpiration; Treiber ohne NaN (`treiber_pruefen.py`). Mit
   Stufe 3 (328 × 176 Zellen, `kc_legacyho_ist_les_5`) lief die LES. Der Vergleich oben bleibt für
-  die Ergebnisse gültig, wo Stufe 1 lief; als Vorgabe gilt jetzt Faktor 5 (= Stufe 3), der
-  kleinste stabile Faktor ist noch zu bestimmen.
+  die Ergebnisse gültig, wo Stufe 1 lief; als Vorgabe gilt jetzt Faktor 5 (= Stufe 3). Ein
+  kleinster stabiler Faktor wird nicht bestimmt, weil er von Modellkonfiguration und
+  Anströmrichtung abhängt (Entscheidung 11.11.2026).
 - **Ausreichend** ist ein Puffer, wenn sich Θ, Wind, T_mrt und UTCI in 1,1 m
   im Kern gegenüber der vorigen Stufe weniger als eine vorher festgelegte
   Schwelle ändern.
