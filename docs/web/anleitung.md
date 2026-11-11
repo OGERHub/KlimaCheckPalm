@@ -48,12 +48,12 @@ führt alle Tests aus. Dann, mit geladener PALM-Umgebung (damit `palmrun` gefund
 
 - **Kopfzeile:** Standort, Szenario, Schalter **Erweitert**, Hilfe.
 - **Links:** „Hof bearbeiten“ (Karte für Maßnahmen und Info; unter „Ansicht“ auch jede
-  Ergebnisgröße der gewählten Simulation) und darunter **Messpunkte und Tagesgang**.
+  Ergebnisgröße der gewählten Simulation).
 - **Mitte:** Bedienleiste mit Reitern **Szenario**, **Maßnahmen**, **Rechnen** und (erweitert)
   **Logs**; unten das Statusfeld mit Meldungen und Fehlern.
 - **Rechts:** Auswahl von Simulation, Vergleich, „Zeigen“ (Werte oder Unterschied), Mittelwerten
   und Zeit; darunter das Feld **Hitze im Hof** mit drei Karten: gefühlte Hitze (UTCI, wahlweise PT),
-  Strahlung auf den Körper (T_mrt) und Oberflächentemperatur.
+  Strahlung auf den Körper (T_mrt) und Oberflächentemperatur; darunter **Messpunkte und Tagesgang**.
 
 **Einfach und erweitert.** Ohne „Erweitert“ sieht man nur, was für einen einfachen oder mittleren
 Lauf nötig ist: Beläge, Vegetation malen, Baum (Stufe 2), Wetterauswahl und „Simulation starten“
@@ -248,7 +248,7 @@ weiß kein Unterschied; die Legende nennt den mittleren Unterschied im Hof in Wo
 **Messpunkte:** Klick in eine der drei Karten setzt einen Messpunkt (P1, P2 …), Ziehen eine Fläche
 (F1 …, Mittelwert der Zellen). Bis zu acht; sie bleiben für den Standort im Browser gespeichert und
 gelten für jede Simulation. Das Feld „Messpunkte und Tagesgang“ zeigt für eine wählbare Größe den
-Tagesgang an allen Punkten (mit Vergleich gestrichelt, oder als Unterschied), als Grafik oder
+Tagesgang an allen Punkten (unter den Karten) (mit Vergleich gestrichelt, oder als Unterschied), als Grafik oder
 Tabelle, mit dem aktuellen Zeitpunkt als senkrechte Linie; „CSV“ lädt die Werte herunter. Läuft die
 gewählte Simulation noch, wachsen die Tagesgänge mit jeder neuen Ausgabe (alle 15 s geprüft).
 

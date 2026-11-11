@@ -67,17 +67,7 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
   <canvas id="karte" width="600" height="600" aria-label="Bearbeitbare Karte des Hofs"></canvas>
   <div id="hover"></div><div id="legende"></div><div id="infobox"></div>
  </section>
- <section class="panel">
-  <h2>Messpunkte und Tagesgang <span id="mpzeit" class="hint"></span></h2>
-  <div class="hint">Klick in eine Ergebniskarte rechts setzt einen Messpunkt, Ziehen eine Fläche (Mittelwert). Die Punkte bleiben für diesen Standort gespeichert und gelten für jede Simulation; während eines Laufs wächst der Tagesgang mit.</div>
-  <div class="row"><label>Größe <select id="mpgroesse" title="Jede Ausgabegröße der gewählten Simulation"></select></label>
-   <label>Ansicht <select id="mpart"><option value="grafik">Grafik</option><option value="tabelle">Tabelle</option></select></label>
-   <button id="mpcsv" title="Tagesgänge als CSV-Datei">CSV</button><button id="mpleeren" title="Alle Messpunkte entfernen">Alle entfernen</button></div>
-  <div id="mpliste" class="legende"></div>
-  <canvas id="mpgrafik" width="760" height="320" aria-label="Tagesgang an den Messpunkten"></canvas>
-  <div id="mptabelle" style="display:none;max-height:320px;overflow:auto"></div>
-  <div id="mphinweis" class="hint"></div>
- </section>
+
 </div>
 
 <div class="mitte panel">
@@ -198,6 +188,17 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
     <div id="hover_ofl" class="hover"></div><div class="skala" id="skala_ofl"></div><div id="leg_ofl" class="legende"></div><div id="meld_ofl" class="ergmeldung"></div></div>
   </div>
   <p class="hint">Alle weiteren Ausgaben: links unter „Ansicht“. Werte nur im Hof, Puffer ausgeblendet. Wetter synthetisch, keine Messung. Oberflächenmodus: Luft und Wind vorgegeben, nur für Vergleiche.</p>
+ </section>
+ <section class="panel">
+  <h2>Messpunkte und Tagesgang <span id="mpzeit" class="hint"></span></h2>
+  <div class="hint">Klick in eine Karte oben setzt einen Messpunkt, Ziehen eine Fläche (Mittelwert). Die Punkte bleiben für diesen Standort gespeichert und gelten für jede Simulation; während eines Laufs wächst der Tagesgang mit.</div>
+  <div class="row"><label>Größe <select id="mpgroesse" title="Jede Ausgabegröße der gewählten Simulation"></select></label>
+   <label>Ansicht <select id="mpart"><option value="grafik">Grafik</option><option value="tabelle">Tabelle</option></select></label>
+   <button id="mpcsv" title="Tagesgänge als CSV-Datei">CSV</button><button id="mpleeren" title="Alle Messpunkte entfernen">Alle entfernen</button></div>
+  <div id="mpliste" class="legende"></div>
+  <canvas id="mpgrafik" width="760" height="320" aria-label="Tagesgang an den Messpunkten"></canvas>
+  <div id="mptabelle" style="display:none;max-height:320px;overflow:auto"></div>
+  <div id="mphinweis" class="hint"></div>
  </section>
 </div>
 </main>

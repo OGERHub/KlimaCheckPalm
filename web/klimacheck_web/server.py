@@ -54,7 +54,7 @@ async def kein_cache(request, call_next):
 
 @app.get("/")
 def root():
-    return FileResponse(STATIC / "index.html")
+    return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-store"})   # nie veraltete Oberfläche
 
 
 @app.get("/api/health")
@@ -189,7 +189,7 @@ def belegt():
 
 @app.get("/hilfe")
 def hilfe():
-    return FileResponse(STATIC / "hilfe.html")
+    return FileResponse(STATIC / "hilfe.html", headers={"Cache-Control": "no-store"})
 
 
 class Fall(BaseModel):
