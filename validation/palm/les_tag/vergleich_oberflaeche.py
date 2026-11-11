@@ -17,6 +17,8 @@ Verglichen werden die Oberflächengrößen tsurf*, rad_net*, shf*, qsws* und Θ 
 untersten Ausgabehöhe (Momentanwerte der xy-Datei).
 
 Aufruf:  python3 vergleich_oberflaeche.py --jobs ~/dev/_palm_runs/JOBS --ofl kc_ofl_v1 --tag kc_tag_v1
+Rauschen zwischen zwei LES-Läufen derselben Szene (Größenordnung zufälliger Unterschiede):
+         python3 vergleich_oberflaeche.py --jobs ... --ofl kc_tag_v1_ow --zeit-ofl 3600 --tag kc_tag_v1
 """
 from __future__ import annotations
 
@@ -54,6 +56,8 @@ def main() -> None:
     ap.add_argument("--ofl", default="kc_ofl_v1")
     ap.add_argument("--tag", default="kc_tag_v1")
     ap.add_argument("--stunde", type=float, default=13.0, help="Vergleichszeit Ortszeit")
+    ap.add_argument("--zeit-ofl", type=float, default=0.0,
+                    help="Ausgabezeit des ersten Falls in s; 3600 für einen zweiten LES-Fall (Rauschabschätzung)")
     ap.add_argument("--tag-von", type=float, default=12.0, help="LES-Beginn des Tagesfalls, Ortszeit")
     a = ap.parse_args()
     jobs = Path(a.jobs).expanduser()
@@ -63,11 +67,11 @@ def main() -> None:
         raise SystemExit("Kernmasken verschieden: Fälle nicht auf demselben Gitter")
     o = Dataset(sorted((jobs / a.ofl / "OUTPUT").glob(f"{a.ofl}_xy*.nc"))[-1])
     t = Dataset(sorted((jobs / a.tag / "OUTPUT").glob(f"{a.tag}_xy*.nc"))[-1])
-    io, to = zeitindex(o, 0.0)
+    io, to = zeitindex(o, a.zeit_ofl)
     it, tt = zeitindex(t, (a.stunde - a.tag_von) * 3600.0)
-    print(f"Kern {kern_o.sum()} Zellen; ofl t = {to:.0f} s (Ziel 0), tag t = {tt:.0f} s "
+    print(f"Kern {kern_o.sum()} Zellen; ofl t = {to:.0f} s (Ziel {a.zeit_ofl:.0f}), tag t = {tt:.0f} s "
           f"(Ziel {(a.stunde - a.tag_von) * 3600:.0f})")
-    if abs(to) > 900 or abs(tt - (a.stunde - a.tag_von) * 3600) > 900:
+    if abs(to - a.zeit_ofl) > 900 or abs(tt - (a.stunde - a.tag_von) * 3600) > 900:
         print("WARNUNG: Ausgabezeit liegt mehr als 15 min neben der Vergleichszeit")
     erg = {"zeit_ofl_s": to, "zeit_tag_s": tt, "groessen": {}, "bio_ofl": {}}
     namen = [n for n in OBERFLAECHE if n in o.variables and n in t.variables] + ["theta_xy"]

@@ -332,6 +332,24 @@ Alle Eingriffe liegen außerhalb des Repos (GPL-Code). Die Patches stehen unter
     Ausgabe von `kc_ofl_v1`, sind aber nicht berechnet. Verglichen werden deshalb nur
     Oberflächengrößen (tsurf, rad_net, shf, qsws) und Θ in der untersten Höhe
     (`validation/palm/les_tag/vergleich_oberflaeche.py`).
+  - Ergebnis 13 Uhr Ortszeit, Kern 100 × 100 m, Momentanwerte (11.11.2026,
+    `vergleich_kc_ofl_v1_kc_tag_v1.json`), LES minus Oberflächenmodus:
+
+    | Größe | Oberflächenmodus | LES | Mittel LES − ofl | mittl. abs. Abw. | P95 |
+    |---|---|---|---|---|---|
+    | T_surf | 315,17 K | 318,65 K | +3,49 K | 3,89 K | 10,11 K |
+    | fühlbarer Wärmestrom | 133,1 W/m² | 126,8 W/m² | −6,3 | 45,8 | 153,1 |
+    | latenter Wärmestrom | 184,8 W/m² | 158,9 W/m² | −25,9 | 25,9 | 76,2 |
+    | Strahlungsbilanz | 424,8 W/m² | 409,5 W/m² | −15,4 | 18,6 | 65,4 |
+    | Θ unterste Ausgabehöhe | 306,85 K | 306,11 K | −0,75 | 1,13 | 2,03 |
+
+    BIO im Vorlauf: 0 gültige Zellen (bestätigt die Quelltextprüfung). Die Oberflächen sind in der LES
+    wärmer, obwohl die bodennahe Luft kühler ist, und verdunsten weniger. Das passt zu schwächerem
+    Austausch: Im Vorlauf weht der feste Wind überall, in der LES im Hof im Mittel 0,89 m/s in 1,5 m.
+    Die niedrigere Strahlungsbilanz der LES folgt größtenteils aus der höheren Ausstrahlung der
+    wärmeren Flächen. Getrennt sind diese Ursachen nicht: Lufttemperatur (Sinus gegen linear),
+    Windfeld und eine Stunde LES nach dem Vorlauf wirken gemeinsam. Das Rauschen zwischen zwei
+    LES-Läufen für diese Größen ist noch abzuschätzen (`--ofl kc_tag_v1_ow --zeit-ofl 3600`).
   - Lufttemperatur im Vorlauf (`time_integration_spinup.f90`, Zeile 270 ff.): nur in den Zellen
     über Oberflächen, `spinup_pt_mean + spinup_pt_amplitude · cos(Zenitwinkel)`, um 1 h verzögert.
     Mit 28 ± 7 °C am 20. Juli bei 51° N ergibt das etwa 26 bis 34 °C statt 21 bis 35 °C
