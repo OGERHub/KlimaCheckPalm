@@ -103,3 +103,70 @@ Offen für B und C: Woher kommen Inversionshöhe und Gradient für den TRY-Tag? 
   - Damit wurde eine Erfahrungsschätzung als Modellparameter fest eingebaut.
   - Außerdem ist `ug` nicht die Anströmung von 2 m/s in 10 m Höhe, die ENVI-met verwendet.
 - Die Fälle liegen unberührt in `~/dev/_palm_runs/JOBS/`. Sie werden nicht gerechnet und können gelöscht werden.
+
+## 7. Nachtrag 2026-11-11: Weg a) mit dynamischem Treiber
+
+Projektentscheidungen aus der Diskussion:
+- Antrieb über den dynamischen Treiber (Offline-Nesting) mit Tagesgang an den Rändern. Er gilt als Randbedingung und nicht als das ausgeschlossene Forcing.
+- Ein luvseitiger Puffer ist zulässig.
+- Gitter 1 m wie in den bisherigen Läufen. PALM kennt kein Mindest-dx. Die einzige Gitterbedingung im Code ist, dass z0 höchstens das 0,5-Fache der Höhe der bodennahen Schicht betragen darf.
+
+### 7.1 Geprüft im Code von PALM 25.10.1
+
+| Frage | Befund | Beleg |
+|---|---|---|
+| Offline-Nesting mit einer zyklischen Richtung? | nein. `nesting_offline = .T.` setzt `bc_lr`, `bc_ns`, `bc_uv_t`, `bc_pt_t` und `bc_q_t` auf `'nesting_offline'` | `src/parin.f90`, Zeile 817 ff. |
+| Ausstrom als Radiation-Rand? | nein. Bei `'nesting_offline'` sind links und rechts (ebenso Süd und Nord) Dirichlet-Ränder. Der Guide nennt Dirichlet an allen Seiten und oben, für den Druck Neumann. Die Aussage "Radiation on the outflow" in [@krc2026meteo], Abschnitt 1.3, gilt für diesen Code nicht | `src/init_pegrid.f90`, Zeilen 709–725; `Guide/Modules/Mesoscale_nesting/index.md` |
+| Weitere Pflichten | nur in der Root-Domain; `initializing_actions = 'read_from_file'`; synthetischer Turbulenzgenerator | `src/nesting_offl_mod.f90`, Zeilen 2592–2615 (MSN0001, MSN0002, MSN0006) |
+| Einschalten des Turbulenzgenerators | über die Namelist `&stg_par`, nicht über einen Schalter `use_stg` | `src/synthetic_turbulence_generator_mod.f90`, Zeile 1124 ff. |
+| Höhenstufen des Treibers | müssen auf 0,1 · min(dz) genau den PALM-Höhen `zu` und `zw` entsprechen, sonst bricht PALM ab (DRV0005). PALM interpoliert nicht vertikal | `src/netcdf_data_input_mod.f90`, Zeile 2266 ff. |
+| Variablennamen (PIDS) | `init_atmosphere_pt`/`_qv`/`_u`/`_v`/`_w`, Form (z, y, x), bei `lod` = 1 als Profil; `ls_forcing_{left,right,north,south}_{pt,qv,u,v,w}`, bei `lod` = 1 Form (time, z) bzw. (time, zw); `ls_forcing_top_*`; `surface_forcing_surface_pressure`; Attribute `lod` und `_FillValue` sind Pflicht | `docs/content/data/drivers/dynamic.yml` |
+| Vorlauf für Turbulenz | Der Guide nennt d = 2 u_h z_i / w* [@kadasch2021]. Mit Turbulenzgenerator liegt der Wert im Mesoskalenkontext typischerweise bei 10–15 km. Auf 100 m plus Puffer ist die konvektive Turbulenz am Einlass also nicht entwickelt. Das ist eine bekannte Grenze des Aufbaus und als Unsicherheit zu dokumentieren | `Guide/Modules/Mesoscale_nesting/index.md` |
+
+### 7.2 Werkzeug
+
+- PALM-meteo enthält das Plugin `synthetic` (`packages/dynamic_driver/palm_meteo/palmmeteo_stdplugins/synthetic.py`, Konfiguration `synthetic:prof_vars`, Beispiel `tests/integration_tests/synthetic/synthetic.yaml`).
+  - Man gibt Profile für u, v, w, pt, qv, soil_t und soil_m mit Höhen und optional Zeitpunkten an. Dazwischen wird linear in der Zeit interpoliert.
+  - Die vertikale Interpolation auf das PALM-Gitter übernimmt das Werkzeug.
+  - [@krc2026meteo], Abschnitt 2.3.9, nennt ausdrücklich mehrfache Tagesgänge als Anwendung.
+- Einen eigenen NetCDF-Schreiber brauchen wir damit nicht.
+- `palm_csd` ist der Generator für den statischen Treiber, nicht für den dynamischen.
+- Auffälligkeit im Code:
+  - `ProfileInterpolator.interp_next_time` vergleicht `dt <= self.times[self.next_dt]`. Hier wird eine Liste mit einem Datum indiziert. Das ist vermutlich ein Fehler, gemeint ist wohl `dt <= self.next_dt`.
+  - Der Testfall mit zwei Zeitpunkten über 3 h erreicht diesen Zweig nicht. Ein stündlicher Tagesgang würde ihn erreichen.
+  - Erst ein Probelauf zeigt, ob das stimmt. Gegebenenfalls ist der Fehler an die Entwickler zu melden.
+
+### 7.3 Vertikalprofil im Tagesgang: Kandidaten
+
+Die PALM-Community treibt realistische Tagesgänge fast immer mit Mesoskalenmodellen an: COSMO über INIFOR, WRF/ICON über PALM-meteo, PROMET [@kadasch2021; @krc2026meteo]. Für Profile aus Bodendaten gibt es kein PALM-eigenes Verfahren. Die Profile müssen also von außen kommen.
+
+| Methode | Eingaben | Bemerkung |
+|---|---|---|
+| Parcel-Methode [@holzworth1964] | Bodentemperatur im Tagesgang (TRY), ein Morgenprofil bzw. Gradient der freien Atmosphäre | einfachste Form: die Mischungsschicht wächst in ein festes stabiles Profil hinein; z_i und Θ sind konsistent |
+| Slab-Modell nach Batchvarova und Gryning [@batchvarova1991] | u*, kinematischer Wärmestrom am Boden, Gradient der freien Atmosphäre | TRY enthält keinen Wärmestrom. Er müsste aus Strahlung, Bewölkung, Temperatur und Wind abgeschätzt werden |
+| CLASS [@vila2015class] | Morgenprofil, Strahlung, Land- und Bodenparameter | offenes Mischungsschichtmodell mit Landoberfläche; gegen Radiosonden validiert [@wouters2019class4gl] |
+
+Allen gemeinsam: Gradient bzw. Morgenprofil der freien Atmosphäre sind eine Annahme. TRY liefert sie nicht.
+
+### 7.4 Prüfung eines extern vorgeschlagenen Treiber-Skripts (2026-11-11)
+
+Geprüft wurde ein Skript, das die Treiberdatei direkt mit netCDF4 schreibt, samt Begleittext.
+
+- **Formale Fehler:**
+  - Variablennamen `ls_u`, `ls_v`, `boundary_pt`, `boundary_q` und `init_atmosphere_q` gibt es im PIDS nicht.
+  - Es fehlen die Attribute `lod` und `_FillValue`, die versetzten Dimensionen `xu`, `yv` und `zw`, die Randwerte für w und die `ls_forcing_top_*`.
+  - Die Initialprofile haben fälschlich eine Zeitdimension.
+  - Die Höhenstufen (10 m und 20 m Abstand) passen nicht zu `zu`, PALM bricht daher ab. Die Behauptung "PALM interpoliert vertikal" ist falsch.
+  - `bc_lr = 'dirichlet_0'` ist kein gültiger Wert für bc_lr, `'dirichlet_0'` gibt es nur bei `bc_uv_t`.
+  - Der Ausstrom ist kein Radiation-Rand.
+  - `use_stg` existiert nicht.
+  - `palm_csd` ist kein Werkzeug für dynamische Treiber.
+- **Physikalische Fehler:**
+  - Die freie Atmosphäre wird stündlich mit der Bodentemperatur verschoben: Θ = T_Boden + γ(z − z_i). Damit erwärmt und kühlt sich die gesamte Säule bis 2 km im Tagesgang. Richtig wäre ein festes Profil, in das die Mischungsschicht hineinwächst.
+  - z_i (Sinusansatz) und Θ sind voneinander unabhängig. Die Energiebilanz ist damit nicht geschlossen.
+  - Nachts ist das Profil bis 100 m neutral statt stabil.
+  - Abends "schrumpft" die Mischungsschicht. Tatsächlich bleibt eine Restschicht stehen, und am Boden bildet sich eine stabile Schicht.
+  - T (2 m) wird unmittelbar als potentielle Temperatur verwendet.
+  - Die Feuchte ist konstant bei 5 g/kg, obwohl TRY Feuchtewerte liefert.
+  - Der Wind ist bis 10 m Höhe konstant 2 m/s, ohne Grenzschichtprofil. PALM-meteo bietet dafür das Plugin `winddamp`.
+- **Richtig:** Die Grundidee einer wachsenden Mischungsschicht über einer stabilen freien Atmosphäre. Außerdem die Aussagen, dass das Offline-Nesting keine zyklischen Ränder zulässt und dass der Turbulenzgenerator Pflicht ist.

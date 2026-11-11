@@ -22,6 +22,12 @@ Allen, R. G., Pereira, L. S., Raes, D., & Smith, M. (1998). *Crop evapotranspira
 
 Amanatides, J., & Woo, A. (1987). A fast voxel traversal algorithm for ray tracing. In *Eurographics 1987 – Technical Papers*. The Eurographics Association. https://doi.org/10.2312/egtp.19871000
 
+<a id="batchvarova1991"></a>
+
+**`batchvarova1991`**
+
+Batchvarova, E., & Gryning, S.-E. (1991). Applied model for the growth of the daytime mixed layer. *Boundary-Layer Meteorology, 56*(3), 261–274. https://doi.org/10.1007/BF00120423 — Geprueft 2026-11-11 an Springer-Seite und DTU-Orbit. Slab-Modell fuer die Hoehe der Mischungsschicht; braucht Schubspannungsgeschwindigkeit, kinematischen Waermestrom am Boden und den Gradienten der potentiellen Temperatur in der freien Atmosphaere (laut Folgeartikel 1994).
+
 <a id="bernard2023urock"></a>
 
 **`bernard2023urock`**
@@ -298,6 +304,12 @@ Harman, I. N., Barlow, J. F., & Belcher, S. E. (2004). Scalar fluxes from urban 
 
 Hellsten, A., Ketelsen, K., Sühring, M., Auvinen, M., Maronga, B., Knigge, C., Barmpas, F., Tsegas, G., Moussiopoulos, N., & Raasch, S. (2021). A nested multi-scale system implemented in the large-eddy simulation model PALM model system 6.0. *Geoscientific Model Development, 14*(6), 3185–3214. https://doi.org/10.5194/gmd-14-3185-2021 — Geprueft 2026-11-11 an Artikelseite und PDF-Kopf. Einleitung: vertikale Ausdehnung der LES-Domain soll mit der ABL-Hoehe skalieren, horizontale ueber mehrere ABL-Hoehen; Kurzfassung: Nesting spart bis zu 80 Prozent CPU-Zeit gegenueber feinen Referenzlaeufen. Verweist auf Huq et al. 2019 (rein vertikales Nesting).
 
+<a id="holzworth1964"></a>
+
+**`holzworth1964`**
+
+Holzworth, G. C. (1964). Estimates of mean maximum mixing depths in the contiguous United States. *Monthly Weather Review, 92*(5), 235–242. — Band und Seiten aus Literaturlisten (Hsu 1979, Seidel et al. 2010) und Scilit; Artikelseite und DOI nicht geprueft (**ZU PRÜFEN**). Parcel-Methode: Mischungshoehe als Schnitt der Trockenadiabate durch die Bodentemperatur mit dem Morgenprofil.
+
 <a id="hottel1976"></a>
 
 **`hottel1976`**
@@ -357,6 +369,12 @@ Järvi, L., Grimmond, C. S. B., & Christen, A. (2011). The Surface Urban Energy 
 **`juerges1924`**
 
 Jürges, W. (1924). *Der Wärmeübergang an einer ebenen Wand* (Beihefte zum Gesundheits-Ingenieur, Reihe 1, Heft 19). R. Oldenbourg. — Titel sekundaer bestaetigt: engl. Titelangabe in NACA TM 614 (Elias 1931); Original nicht eingesehen
+
+<a id="kadasch2021"></a>
+
+**`kadasch2021`**
+
+Kadasch, E., Sühring, M., Gronemeier, T., & Raasch, S. (2021). Mesoscale nesting interface of the PALM model system 6.0. *Geoscientific Model Development, 14*(9), 5435–5465. https://doi.org/10.5194/gmd-14-5435-2021 — Geprueft 2026-11-11 an Artikelseite und PDF-Kopf. Offline-Nesting (dynamischer Treiber) mit synthetischer Turbulenz; semi-idealisierter Benchmark eines konvektiven Tages, Antrieb aus COSMO. Quelle der Vorlaufformel d = 2 u_h z_i / w* im PALM-Guide.
 
 <a id="kanda2007"></a>
 
@@ -808,6 +826,12 @@ VDI (2008). *VDI 3787 Blatt 2:2008-11 Umweltmeteorologie – Methoden zur human-
 
 VDI (2022). *VDI 3787 Blatt 2:2022-06 Umweltmeteorologie – Methoden zur human-biometeorologischen Bewertung der thermischen Komponente des Klimas*. Verein Deutscher Ingenieure. — 80 S.; ersetzt Ausgabe 2008-11
 
+<a id="vila2015class"></a>
+
+**`vila2015class`**
+
+Vilà-Guerau de Arellano, J., van Heerwaarden, C. C., van Stratum, B. J. H., & van den Dries, K. (2015). *Atmospheric Boundary Layer: Integrating Air Chemistry and Land Interactions*. Cambridge University Press. https://classmodel.github.io/ — Autoren, Titel, Verlag und Jahr an den Kapitelseiten von Cambridge Core geprueft; Seitenzahl und DOI des Buches nicht geprueft (**ZU PRÜFEN**). Begleitet das Mischungsschichtmodell CLASS (Python-Version github.com/classmodel/modelpy; Web-Version classmodel/class-web, GPL-3.0).
+
 <a id="wallenberg2023lw"></a>
 
 **`wallenberg2023lw`**
@@ -850,6 +874,12 @@ Watmuff, J. H., Charters, W. W. S., & Proctor, D. (1977). Solar and wind induced
 
 Wienert, U., Kreienkamp, F., Spekat, A., & Enke, W. (2013). A simple method to estimate the urban heat island intensity in data sets used for the simulation of the thermal behaviour of buildings. *Meteorologische Zeitschrift, 22*(2), 179–185. https://doi.org/10.1127/0941-2948/2013/0397 — Angaben im DOAJ-Datensatz geprueft; Aussage: TRY fuer Gebaeudesimulation, repraesentativ fuer etwa 100 km x 100 km, nicht ohne Weiteres auf Stadtgebiete anwendbar.
 
+<a id="wouters2019class4gl"></a>
+
+**`wouters2019class4gl`**
+
+Wouters, H., Petrova, I. Y., van Heerwaarden, C. C., Vilà-Guerau de Arellano, J., Teuling, A. J., Meulenberg, V., Santanello, J. A., & Miralles, D. G. (2019). Atmospheric boundary layer dynamics from balloon soundings worldwide: CLASS4GL v1.0. *Geoscientific Model Development, 12*(5), 2139–2153. https://gmd.copernicus.org/articles/12/2139/2019/ — Autoren, Band und Startseite an der Artikelseite geprueft; Endseite und DOI nicht geprueft (**ZU PRÜFEN**). Globale Validierung von CLASS gegen Radiosonden: Bias 10,1 m/h fuer die Hoehe der Mischungsschicht.
+
 <a id="xue2000arps"></a>
 
 **`xue2000arps`**
@@ -888,3 +918,6 @@ von Code, Daten oder Verfahren.
 - [`carpenter_arps2wrf`](#carpenter_arps2wrf): ARPS2WRF: ADAS und weitere ARPS-Analysekomponenten zur WRF-Initialisierung. Tagung und Jahr ZU PRUEFEN.
 - [`klimprax2017`](#klimprax2017): MUKLIMO_3: 3D-Modelloberrand 1500 m, 1D-Vorschaltmodell; Quadermethode mit 16 Simulationen und mindestens 30-jaehriger Tagesreihe. Kapitel 4–6 gelesen; Anhang B.3 nicht gelesen; Autorenschaft im Einzelnen ZU PRUEFEN.
 - [`gronemeier2017`](#gronemeier2017): Angaben aus der Literaturliste der PALM-Doku (Reference/Boundary_Conditions.md, Commit d0c15822); Artikelseite nicht aufgerufen (ZU PRUEFEN). Dort zitiert fuer x_recycle in der Groessenordnung 1000 m bei schwachem Wind und grosser Stadtdomain.
+- [`holzworth1964`](#holzworth1964): Band und Seiten aus Literaturlisten (Hsu 1979, Seidel et al. 2010) und Scilit; Artikelseite und DOI nicht geprueft (ZU PRUEFEN). Parcel-Methode: Mischungshoehe als Schnitt der Trockenadiabate durch die Bodentemperatur mit dem Morgenprofil.
+- [`vila2015class`](#vila2015class): Autoren, Titel, Verlag und Jahr an den Kapitelseiten von Cambridge Core geprueft; Seitenzahl und DOI des Buches nicht geprueft (ZU PRUEFEN). Begleitet das Mischungsschichtmodell CLASS (Python-Version github.com/classmodel/modelpy; Web-Version classmodel/class-web, GPL-3.0).
+- [`wouters2019class4gl`](#wouters2019class4gl): Autoren, Band und Startseite an der Artikelseite geprueft; Endseite und DOI nicht geprueft (ZU PRUEFEN). Globale Validierung von CLASS gegen Radiosonden: Bias 10,1 m/h fuer die Hoehe der Mischungsschicht.
