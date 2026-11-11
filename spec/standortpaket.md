@@ -20,6 +20,9 @@ Importer darf diesen Export liefern; ein CityGML-Refactoring ist keine Vorbeding
 | `gebaeude.gpkg` | Grundrisse mit Dach- und Fassadenklasse (Ziegel, Beton, Lehm, Glas; gedämmt ja/nein) und Herkunft | ja |
 | `baeume.gpkg` | Punkte: Höhe, Kronenansatz, Kronenradius in m, Dichteklasse oder Art, Herkunft | ja (darf leer sein) |
 | `gelaende_m.tif` | Geländehöhe | nein |
+| `veg_typ.tif`, `veg_hoehe_m.tif` | Zellvegetation (Stufe 1): 0 keine, 1 Baum, 2 Hecke; Höhe in m | nein (nur gemeinsam) |
+| `pflanzen.json` | 3D-Pflanzen (Stufe 3): `{"pflanzen": [{"art", "x", "y", "skalierung", "herkunft"}]}`, Art = ID der Pflanzenbibliothek | nein |
+| `gebaeude_typ.tif` | PALM `building_type` je Zelle; sonst Vorgabe des Materialkatalogs | nein |
 | `wetter.epw` oder `wetter_try.dat` | Stündlicher Antrieb | nein (sonst vollständig deklariertes synthetisches Szenario) |
 | `initialisierung.json` | Anfangstemperaturen, Wasserzustände und Vorlaufregeln für die dynamische Simulation | nein (für dynamischen Lauf explizite Initialisierungsregel erforderlich) |
 | `auswertung.json` | Positionen, Auswertehöhen, Orientierung und Körperparameter | nein (Auswertekonfiguration im Lauf explizit führen) |
@@ -31,6 +34,15 @@ explizite Ausdehnung kennzeichnet das dynamische Gebiet. Gebäude/Bäume im
 Materialsäulen zu erhalten. Kontextumfang und benötigte Strahlungsreichweite
 werden getrennt geführt; eine Randzonenbreite allein beschreibt diese nicht.
 Eine spätere gröbere Kontextdarstellung benötigt einen eigenen Rastervertrag.
+
+## Vegetation in Bearbeitungsstufen
+
+Vegetation kann in drei Stufen beschrieben werden, die sich in einem Standort mischen
+lassen: Zellvegetation (Pinsel, Legacy-Logik), Parameterbaum (`baeume.gpkg`) und
+3D-Pflanze aus der Pflanzenbibliothek (`pflanzen.json`). Das Format ist von PALM
+unabhängig; die Übersetzung in das LAD-Feld des statischen Treibers macht allein
+der Adapter `core/klimacheck_core/vegetation.py` (`lad_feld`). Weitere Stufen oder
+Ziele (anderes Modell) brauchen nur einen weiteren Adapter.
 
 ## Regeln
 

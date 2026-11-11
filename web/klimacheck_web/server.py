@@ -64,6 +64,11 @@ def katalog():
             "dichten": [d for d in k["kronendichte_lad_m2_m3"] if d != "hinweis"]}
 
 
+@app.get("/api/pflanzen")
+def pflanzen(nur_park: bool = True):
+    return sorted(sp.bibliothek().liste(nur_park), key=lambda p: p["name"])
+
+
 @app.get("/api/standorte")
 def standorte():
     return sp.standorte()

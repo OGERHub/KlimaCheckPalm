@@ -39,6 +39,11 @@ class Standort:
     baeume: list[Baum] = field(default_factory=list)
     gelaende: np.ndarray | None = None
     katalog_version: str = "0.1"
+    # Vegetation in Stufen (core/klimacheck_core/vegetation.py); alle optional
+    veg_typ: np.ndarray | None = None        # Zellvegetation: 0 keine, 1 Baum, 2 Hecke
+    veg_hoehe: np.ndarray | None = None      # Höhe der Zellvegetation [m]
+    pflanzen: list[dict] = field(default_factory=list)   # 3D-Pflanzen: art, x, y, skalierung, herkunft
+    gebaeude_typ: np.ndarray | None = None   # PALM building_type je Zelle; sonst Katalogvorgabe
 
     @property
     def form(self) -> tuple[int, int]:
@@ -52,8 +57,12 @@ def pruefe(s: Standort, katalog: dict) -> list[str]:
     for name in ("boden_code", "herkunft"):
         if getattr(s, name).shape != form:
             f.append(f"{name}: Form {getattr(s, name).shape} statt {form}")
-    if s.gelaende is not None and s.gelaende.shape != form:
-        f.append(f"gelaende: Form {s.gelaende.shape} statt {form}")
+    for name in ("gelaende", "veg_typ", "veg_hoehe", "gebaeude_typ"):
+        a = getattr(s, name)
+        if a is not None and a.shape != form:
+            f.append(f"{name}: Form {a.shape} statt {form}")
+    if (s.veg_typ is None) != (s.veg_hoehe is None):
+        f.append("veg_typ und veg_hoehe nur gemeinsam")
     if f:
         return f
     geb = s.gebaeude_hoehe > 0
@@ -72,6 +81,18 @@ def pruefe(s: Standort, katalog: dict) -> list[str]:
         f.append(f"Paket nennt Katalog {s.katalog_version}, geladen ist {katalog['katalog_version']}")
     if not set(np.unique(s.herkunft).astype(int).tolist()) <= {1, 2, 3}:
         f.append("herkunft enthält Werte außer 1, 2, 3")
+    if s.veg_typ is not None:
+        if not set(np.unique(s.veg_typ).astype(int).tolist()) <= {0, 1, 2}:
+            f.append("veg_typ enthält Werte außer 0, 1, 2")
+        if np.any((s.veg_typ > 0) & ~(s.veg_hoehe > 0)):
+            f.append(f"{int(np.sum((s.veg_typ > 0) & ~(s.veg_hoehe > 0)))} Vegetationszellen ohne Höhe")
+        if np.any((s.veg_typ > 0) & geb):
+            f.append(f"{int(np.sum((s.veg_typ > 0) & geb))} Vegetationszellen auf Gebäuden")
+    for i, p in enumerate(s.pflanzen):
+        if not {"art", "x", "y"} <= set(p):
+            f.append(f"3D-Pflanze {i}: art, x, y nötig")
+        elif not 0.5 <= float(p.get("skalierung", 1.0)) <= 1.5:
+            f.append(f"3D-Pflanze {i}: Skalierung {p.get('skalierung')} außerhalb 0,5–1,5")
     dichten = set(katalog["kronendichte_lad_m2_m3"]) - {"hinweis"}
     for i, b in enumerate(s.baeume):
         fehlt = [n for n in ("hoehe", "kronenansatz", "kronenradius", "dichte") if getattr(b, n) is None]
@@ -108,6 +129,11 @@ def lade_paket(ordner: str | Path) -> Standort:
     boden, _ = raster("boden_code.tif")
     herk, _ = raster("herkunft.tif")
     gel = raster("gelaende_m.tif")[0] if (o / "gelaende_m.tif").exists() else None
+    vt = raster("veg_typ.tif")[0].astype(int) if (o / "veg_typ.tif").exists() else None
+    vh = raster("veg_hoehe_m.tif")[0] if (o / "veg_hoehe_m.tif").exists() else None
+    gt = raster("gebaeude_typ.tif")[0].astype(int) if (o / "gebaeude_typ.tif").exists() else None
+    pfl = (json.loads((o / "pflanzen.json").read_text(encoding="utf-8"))["pflanzen"]
+           if (o / "pflanzen.json").exists() else [])
     baeume: list[Baum] = []
     if (o / "baeume.gpkg").exists():
         import geopandas as gpd
@@ -118,4 +144,53 @@ def lade_paket(ordner: str | Path) -> Standort:
     return Standort(name=kopf["name"], breite=kopf["breite"], laenge=kopf["laenge"], epsg=kopf["epsg"],
                     x0=t.c, y0=t.f - geb.shape[0] * kopf["zelle_m"], zelle=kopf["zelle_m"],
                     gebaeude_hoehe=geb, boden_code=boden.astype(int), herkunft=herk.astype(int),
-                    baeume=baeume, gelaende=gel, katalog_version=str(kopf.get("katalog_version", "0.1")))
+                    baeume=baeume, gelaende=gel, katalog_version=str(kopf.get("katalog_version", "0.1")),
+                    veg_typ=vt, veg_hoehe=vh, pflanzen=pfl, gebaeude_typ=gt)
+
+
+def schreibe_paket(s: Standort, ordner: str | Path, kopf_extra: dict | None = None,
+                   quellen: list[dict] | None = None) -> Path:
+    """Standort als Standortpaket schreiben (braucht rasterio). Gegenstück zu lade_paket."""
+    import datetime as _dt
+
+    import rasterio
+    from rasterio.transform import from_origin
+    o = Path(ordner)
+    o.mkdir(parents=True, exist_ok=True)
+    ny, nx = s.form
+    tr = from_origin(s.x0, s.y0 + ny * s.zelle, s.zelle, s.zelle)
+    prof = dict(driver="GTiff", width=nx, height=ny, count=1, crs=f"EPSG:{s.epsg}", transform=tr,
+                compress="deflate")
+    raster = {"gebaeude_hoehe_m.tif": s.gebaeude_hoehe.astype("float32"),
+              "boden_code.tif": s.boden_code.astype("uint8"), "herkunft.tif": s.herkunft.astype("uint8")}
+    if s.gelaende is not None:
+        raster["gelaende_m.tif"] = s.gelaende.astype("float32")
+    if s.veg_typ is not None:
+        raster["veg_typ.tif"] = s.veg_typ.astype("uint8")
+        raster["veg_hoehe_m.tif"] = s.veg_hoehe.astype("float32")
+    if s.gebaeude_typ is not None:
+        raster["gebaeude_typ.tif"] = s.gebaeude_typ.astype("uint8")
+    for name, a in raster.items():
+        with rasterio.open(o / name, "w", dtype=a.dtype, **prof) as r:
+            r.write(a, 1)
+    if s.pflanzen:
+        (o / "pflanzen.json").write_text(json.dumps({"pflanzen": s.pflanzen}, ensure_ascii=False, indent=2),
+                                         encoding="utf-8")
+    if s.baeume:
+        import geopandas as gpd
+        from shapely.geometry import Point
+        gpd.GeoDataFrame({"hoehe_m": [b.hoehe for b in s.baeume],
+                          "kronenansatz_m": [b.kronenansatz for b in s.baeume],
+                          "kronenradius_m": [b.kronenradius for b in s.baeume],
+                          "dichteklasse": [b.dichte for b in s.baeume],
+                          "herkunft": [b.herkunft for b in s.baeume]},
+                         geometry=[Point(b.x, b.y) for b in s.baeume], crs=f"EPSG:{s.epsg}"
+                         ).to_file(o / "baeume.gpkg", driver="GPKG")
+    kopf = {"schema_version": "0.1", "name": s.name, "breite": s.breite, "laenge": s.laenge,
+            "zeitzone": "Europe/Berlin", "epsg": s.epsg, "zelle_m": s.zelle, "spalten": nx, "zeilen": ny,
+            "nordrichtung_grad": 0, "hoehenbezug": "nur Höhen über Grund", "katalog_version": s.katalog_version,
+            "erstellt": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds"),
+            "quellen": quellen or []}
+    kopf.update(kopf_extra or {})
+    (o / "paket.json").write_text(json.dumps(kopf, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return o

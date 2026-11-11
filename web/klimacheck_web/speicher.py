@@ -69,6 +69,12 @@ class Speicher:
         self._sperre = threading.Lock()
         self._prozesse: dict[str, subprocess.Popen] = {}
 
+    def bibliothek(self):
+        from klimacheck_core.vegetation import Pflanzenbibliothek
+        if not hasattr(self, "_bib"):
+            self._bib = Pflanzenbibliothek()
+        return self._bib
+
     # Standorte -----------------------------------------------------------
     def standorte(self) -> list[dict]:
         aus = []
@@ -171,6 +177,10 @@ class Speicher:
             "herkunft": a.herkunft.astype(int).tolist(),
             "baeume": [dict(vars(b), vollstaendig=None not in (b.hoehe, b.kronenansatz, b.kronenradius, b.dichte))
                        for b in a.baeume],
+            "veg_typ": None if a.veg_typ is None else a.veg_typ.astype(int).tolist(),
+            "veg_hoehe": None if a.veg_hoehe is None else np.round(a.veg_hoehe, 1).tolist(),
+            "pflanzen": [dict(p, breite_m=self.bibliothek().art(p["art"])[0]["width_m"] * p.get("skalierung", 1.0),
+                              name=self.bibliothek().art(p["art"])[0]["name"]) for p in a.pflanzen],
             "massnahmen": self.szenario(sid, name)["massnahmen"], "bericht": bericht,
             "befunde": pruefe(a, self.katalog), "h_max_alle_szenarien": self.hmax(sid),
             "quellen": kopf.get("quellen", []),

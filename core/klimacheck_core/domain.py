@@ -28,11 +28,12 @@ from .standort import Baum, Standort
 
 
 def h_max(standorte: list[Standort]) -> float:
-    """Höchste Oberkante aus Gebäuden und Bäumen über alle Szenarien."""
+    """Höchste Oberkante aus Gebäuden und allen Vegetationsstufen über alle Szenarien."""
+    from .vegetation import hoehe_max
     werte = [0.0]
     for s in standorte:
         werte.append(float(np.nanmax(s.gebaeude_hoehe)) if s.gebaeude_hoehe.size else 0.0)
-        werte += [b.hoehe for b in s.baeume if b.hoehe is not None]
+        werte.append(hoehe_max(s))
     return max(werte)
 
 
@@ -151,11 +152,14 @@ def ausschneiden(s: Standort, z0: int, z1: int, s0: int, s1: int) -> Standort:
     y0 = s.y0 + (ny - z1) * s.zelle
     x1, y1 = x0 + (s1 - s0) * s.zelle, y0 + (z1 - z0) * s.zelle
     cut = lambda a: None if a is None else a[z0:z1, s0:s1].copy()
+    pfl = [dict(p) for p in s.pflanzen if x0 - 15 <= p["x"] <= x1 + 15 and y0 - 15 <= p["y"] <= y1 + 15]
     bleiben = [Baum(**vars(b)) for b in s.baeume
                if x0 - (b.kronenradius or 0) <= b.x <= x1 + (b.kronenradius or 0)
                and y0 - (b.kronenradius or 0) <= b.y <= y1 + (b.kronenradius or 0)]
     return replace(s, x0=x0, y0=y0, gebaeude_hoehe=cut(s.gebaeude_hoehe), boden_code=cut(s.boden_code),
-                   herkunft=cut(s.herkunft), gelaende=cut(s.gelaende), baeume=bleiben)
+                   herkunft=cut(s.herkunft), gelaende=cut(s.gelaende), baeume=bleiben,
+                   veg_typ=cut(s.veg_typ), veg_hoehe=cut(s.veg_hoehe), gebaeude_typ=cut(s.gebaeude_typ),
+                   pflanzen=pfl)
 
 
 def mit_puffer(s: Standort, richtung: float, luv: float, lee: float, seite: float,
@@ -174,7 +178,10 @@ def mit_puffer(s: Standort, richtung: float, luv: float, lee: float, seite: floa
     her = np.pad(s.herkunft, pad, constant_values=2)
     gel = None if s.gelaende is None else np.pad(s.gelaende, pad, mode="edge")
     kern = np.pad(np.ones(s.form, bool), pad, constant_values=False)
+    opt = lambda a, w: None if a is None else np.pad(a, pad, constant_values=w)
     neu = replace(s, x0=s.x0 - n["west"] * s.zelle, y0=s.y0 - n["sued"] * s.zelle,
                   gebaeude_hoehe=geb, boden_code=bod, herkunft=her, gelaende=gel,
-                  baeume=[Baum(**vars(b)) for b in s.baeume])
+                  baeume=[Baum(**vars(b)) for b in s.baeume],
+                  veg_typ=opt(s.veg_typ, 0), veg_hoehe=opt(s.veg_hoehe, 0.0),
+                  gebaeude_typ=opt(s.gebaeude_typ, 0), pflanzen=[dict(p) for p in s.pflanzen])
     return neu, kern, {"rollen": rolle, "zellen": n}

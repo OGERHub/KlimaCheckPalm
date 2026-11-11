@@ -14,6 +14,7 @@ from collections import deque
 import numpy as np
 
 from .standort import Standort, pruefe
+from .vegetation import zlad_achse  # noqa: F401  (früher hier definiert)
 
 FILL_F, FILL_I1, FILL_I4 = -9999.0, -127, -9999
 
@@ -37,33 +38,10 @@ def gebaeude_ids(maske: np.ndarray) -> np.ndarray:
     return ids
 
 
-def zlad_achse(hoehe_max: float, dz: float) -> np.ndarray:
-    """Höhen der LAD-Achse auf den PALM-Zellmitten: 0, dz/2, 3dz/2, ..."""
-    n = int(np.ceil(hoehe_max / dz))
-    return np.append(0.0, dz / 2 + dz * np.arange(n)).astype(np.float32)
-
-
 def kronen_lad(s: Standort, katalog: dict, dz: float) -> tuple[np.ndarray, np.ndarray]:
-    """Ellipsoidische Kronen je Baum; LAD aus der Dichteklasse (Annahme)."""
-    werte = katalog["kronendichte_lad_m2_m3"]
-    ny, nx = s.form
-    ok = [b for b in s.baeume if None not in (b.hoehe, b.kronenansatz, b.kronenradius, b.dichte)]
-    zlad = zlad_achse(max([b.hoehe for b in ok], default=dz), dz)
-    lad = np.zeros((len(zlad), ny, nx), dtype=np.float32)
-    xc = s.x0 + (np.arange(nx) + 0.5) * s.zelle
-    yc = s.y0 + (np.arange(ny)[::-1] + 0.5) * s.zelle   # Kartenorientierung: Zeile 0 im Norden
-    X, Y = np.meshgrid(xc, yc)
-    for b in ok:
-        hz = (b.hoehe - b.kronenansatz) / 2
-        zc = b.kronenansatz + hz
-        d2 = (X - b.x) ** 2 + (Y - b.y) ** 2
-        for k, z in enumerate(zlad):
-            q = 1 - ((z - zc) / hz) ** 2
-            if q <= 0:
-                continue
-            innen = (d2 <= (b.kronenradius ** 2) * q) & (s.gebaeude_hoehe < z)
-            lad[k][innen] = np.maximum(lad[k][innen], werte[b.dichte])
-    return zlad, lad
+    """LAD aller Vegetationsstufen; Übersetzung in vegetation.lad_feld (Adapter)."""
+    from .vegetation import lad_feld
+    return lad_feld(s, katalog, dz)
 
 
 def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: bool = True) -> dict:
@@ -105,7 +83,8 @@ def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: boo
         "zt": flip(s.gelaende if s.gelaende is not None else np.zeros((ny, nx))).astype(np.float32),
         "building_id": flip(np.where(geb, bid, FILL_I4)).astype(np.int32),
         "buildings_2d": flip(np.where(geb, s.gebaeude_hoehe, FILL_F)).astype(np.float32),
-        "building_type": flip(np.where(geb, katalog["gebaeude"]["palm_building_type"], FILL_I1)).astype(np.int8),
+        "building_type": flip(np.where(geb, s.gebaeude_typ if s.gebaeude_typ is not None
+                                       else katalog["gebaeude"]["palm_building_type"], FILL_I1)).astype(np.int8),
         "pavement_type": flip(pav), "vegetation_type": flip(veg), "water_type": flip(wat),
         "soil_type": flip(soil), "surface_fraction": flip(frac), "lad": flip(lad),
     }
@@ -115,6 +94,8 @@ def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: boo
         "baeume_verwendet": int(sum(None not in (b.hoehe, b.kronenansatz, b.kronenradius, b.dichte) for b in s.baeume)),
         "baeume_ausgelassen": int(sum(None in (b.hoehe, b.kronenansatz, b.kronenradius, b.dichte) for b in s.baeume)),
         "kronen_zellen": int((lad > 0).any(axis=0).sum()),
+        "vegetationszellen": int((s.veg_typ > 0).sum()) if s.veg_typ is not None else 0,
+        "pflanzen_3d": len(s.pflanzen),
         "katalog_version": katalog["katalog_version"],
         "fallback_anteil": float(np.mean(s.herkunft == 3)),
     }

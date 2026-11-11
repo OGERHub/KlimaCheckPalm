@@ -16,6 +16,17 @@ Maßnahmen (dict, Schlüssel "typ"):
                   Alle Maße Pflicht; Stamm nicht auf einem Gebäude.
   baum_entfernen  x, y; entfernt den nächsten Baum innerhalb von
                   max(1 m, Zellgröße).
+  vegetation_zellen
+                  Zellvegetation mit Pinsel (Stufe 1, Legacy-Logik): art = "baum" |
+                  "hecke" | "keine", hoehe (bei baum/hecke), kreis oder rechteck.
+                  Gebäudezellen bleiben unverändert; der Belag darunter bleibt.
+  pflanze_3d      Stufe 3: art (ID der Pflanzenbibliothek), x, y, skalierung 0,5–1,5.
+                  Stamm nicht auf einem Gebäude.
+  pflanze_entfernen
+                  x, y; entfernt die nächste 3D-Pflanze innerhalb von 2 m.
+
+Welche Stufe eine Maßnahme nutzt, ist Sache der Bearbeitung; die Übersetzung nach
+PALM für alle Stufen macht vegetation.lad_feld.
 """
 from __future__ import annotations
 
@@ -25,7 +36,35 @@ import numpy as np
 
 from .standort import Baum, Standort
 
-TYPEN = ("belag", "baum", "baum_entfernen")
+TYPEN = ("belag", "baum", "baum_entfernen", "vegetation_zellen", "pflanze_3d", "pflanze_entfernen")
+VEG_ARTEN = {"keine": 0, "baum": 1, "hecke": 2}
+_bib = None
+
+
+def _bibliothek():
+    global _bib
+    if _bib is None:
+        from .vegetation import Pflanzenbibliothek
+        _bib = Pflanzenbibliothek()
+    return _bib
+
+
+def _flaeche(m: dict) -> None:
+    if ("kreis" in m) == ("rechteck" in m):
+        raise ValueError(f"{m['typ']} braucht genau eines von kreis oder rechteck")
+    if "kreis" in m and (len(m["kreis"]) != 3 or m["kreis"][2] <= 0):
+        raise ValueError("kreis = [x, y, r] mit r > 0")
+    if "rechteck" in m and (len(m["rechteck"]) != 4 or m["rechteck"][0] >= m["rechteck"][2]
+                            or m["rechteck"][1] >= m["rechteck"][3]):
+        raise ValueError("rechteck = [x0, y0, x1, y1] mit x0 < x1, y0 < y1")
+
+
+def _maske(m: dict, X, Y):
+    if "kreis" in m:
+        x, y, r = m["kreis"]
+        return (X - x) ** 2 + (Y - y) ** 2 <= r ** 2
+    x0, y0, x1, y1 = m["rechteck"]
+    return (X >= x0) & (X < x1) & (Y >= y0) & (Y < y1)
 
 
 def _zellmitten(s: Standort):
@@ -48,13 +87,20 @@ def pruefe_massnahme(m: dict, katalog: dict) -> None:
         raise ValueError(f"Unbekannte Maßnahme {typ!r}; erlaubt: {TYPEN}")
     if typ == "belag":
         _code(katalog, m.get("material"))
-        if ("kreis" in m) == ("rechteck" in m):
-            raise ValueError("belag braucht genau eines von kreis oder rechteck")
-        if "kreis" in m and (len(m["kreis"]) != 3 or m["kreis"][2] <= 0):
-            raise ValueError("kreis = [x, y, r] mit r > 0")
-        if "rechteck" in m and (len(m["rechteck"]) != 4 or m["rechteck"][0] >= m["rechteck"][2]
-                                or m["rechteck"][1] >= m["rechteck"][3]):
-            raise ValueError("rechteck = [x0, y0, x1, y1] mit x0 < x1, y0 < y1")
+        _flaeche(m)
+    elif typ == "vegetation_zellen":
+        _flaeche(m)
+        if m.get("art") not in VEG_ARTEN:
+            raise ValueError(f"vegetation_zellen: art {m.get('art')!r}; erlaubt {list(VEG_ARTEN)}")
+        if m["art"] != "keine" and not (m.get("hoehe") or 0) > 0:
+            raise ValueError("vegetation_zellen: hoehe > 0 nötig")
+    elif typ == "pflanze_3d":
+        for k in ("art", "x", "y"):
+            if m.get(k) is None:
+                raise ValueError(f"pflanze_3d: {k} fehlt")
+        if not 0.5 <= float(m.get("skalierung", 1.0)) <= 1.5:
+            raise ValueError("pflanze_3d: skalierung 0,5–1,5")
+        _bibliothek().art(m["art"])
     elif typ == "baum":
         for k in ("x", "y", "hoehe", "kronenansatz", "kronenradius", "dichte"):
             if m.get(k) is None:
@@ -66,12 +112,15 @@ def pruefe_massnahme(m: dict, katalog: dict) -> None:
             raise ValueError(f"baum: Dichteklasse {m['dichte']!r} unbekannt ({sorted(dichten)})")
     else:
         if m.get("x") is None or m.get("y") is None:
-            raise ValueError("baum_entfernen: x und y nötig")
+            raise ValueError(f"{typ}: x und y nötig")
 
 
 def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Standort, dict]:
     """Neuer Standort mit allen Maßnahmen in Reihenfolge, plus Bericht je Maßnahme."""
     boden, herkunft = s.boden_code.copy(), s.herkunft.copy()
+    vt = None if s.veg_typ is None else s.veg_typ.copy()
+    vh = None if s.veg_hoehe is None else s.veg_hoehe.copy()
+    pflanzen = [dict(p) for p in s.pflanzen]
     baeume = [Baum(**vars(b)) for b in s.baeume]
     geb = s.gebaeude_hoehe > 0
     X, Y = _zellmitten(s)
@@ -79,28 +128,43 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Stando
     for i, m in enumerate(massnahmen):
         pruefe_massnahme(m, katalog)
         if m["typ"] == "belag":
-            if "kreis" in m:
-                x, y, r = m["kreis"]
-                innen = (X - x) ** 2 + (Y - y) ** 2 <= r ** 2
-            else:
-                x0, y0, x1, y1 = m["rechteck"]
-                innen = (X >= x0) & (X < x1) & (Y >= y0) & (Y < y1)
+            innen = _maske(m, X, Y)
             sel = innen & ~geb
             boden[sel] = _code(katalog, m["material"])
             herkunft[sel] = 1
             bericht.append({"nr": i, "typ": "belag", "zellen": int(sel.sum()),
                             "gebaeudezellen_ausgelassen": int((innen & geb).sum())})
-        elif m["typ"] == "baum":
+        elif m["typ"] == "vegetation_zellen":
+            innen = _maske(m, X, Y)
+            sel = innen & ~geb
+            if vt is None:
+                vt, vh = np.zeros(s.form, int), np.zeros(s.form)
+            vt[sel] = VEG_ARTEN[m["art"]]
+            vh[sel] = float(m.get("hoehe") or 0.0) if m["art"] != "keine" else 0.0
+            bericht.append({"nr": i, "typ": "vegetation_zellen", "zellen": int(sel.sum()),
+                            "gebaeudezellen_ausgelassen": int((innen & geb).sum())})
+        elif m["typ"] in ("baum", "pflanze_3d"):
             sp = int(np.floor((m["x"] - s.x0) / s.zelle))
             ze = s.form[0] - 1 - int(np.floor((m["y"] - s.y0) / s.zelle))
             if not (0 <= ze < s.form[0] and 0 <= sp < s.form[1]):
                 raise ValueError(f"Maßnahme {i}: Baum außerhalb des Gebiets")
             if geb[ze, sp]:
                 raise ValueError(f"Maßnahme {i}: Baumstamm steht auf einem Gebäude")
+            if m["typ"] == "pflanze_3d":
+                pflanzen.append({"art": m["art"], "x": float(m["x"]), "y": float(m["y"]),
+                                 "skalierung": float(m.get("skalierung", 1.0)), "herkunft": "Szenario: geplant"})
+                bericht.append({"nr": i, "typ": "pflanze_3d", "art": m["art"]})
+                continue
             baeume.append(Baum(float(m["x"]), float(m["y"]), float(m["hoehe"]), float(m["kronenansatz"]),
                                float(m["kronenradius"]), m["dichte"],
                                "Szenario: geplant" + (f" ({m['art']})" if m.get("art") else "")))
             bericht.append({"nr": i, "typ": "baum"})
+        elif m["typ"] == "pflanze_entfernen":
+            d = [np.hypot(p["x"] - m["x"], p["y"] - m["y"]) for p in pflanzen]
+            if not d or min(d) > 2.0:
+                raise ValueError(f"Maßnahme {i}: keine 3D-Pflanze innerhalb von 2 m")
+            weg = pflanzen.pop(int(np.argmin(d)))
+            bericht.append({"nr": i, "typ": "pflanze_entfernen", "pflanze": [weg["x"], weg["y"], weg["art"]]})
         else:
             if not baeume:
                 raise ValueError(f"Maßnahme {i}: kein Baum vorhanden")
@@ -110,4 +174,5 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Stando
                 raise ValueError(f"Maßnahme {i}: kein Baum innerhalb von {max(1.0, s.zelle)} m")
             weg = baeume.pop(j)
             bericht.append({"nr": i, "typ": "baum_entfernen", "baum": [weg.x, weg.y, weg.herkunft]})
-    return replace(s, boden_code=boden, herkunft=herkunft, baeume=baeume), {"massnahmen": bericht}
+    return (replace(s, boden_code=boden, herkunft=herkunft, baeume=baeume, veg_typ=vt, veg_hoehe=vh,
+                    pflanzen=pflanzen), {"massnahmen": bericht})

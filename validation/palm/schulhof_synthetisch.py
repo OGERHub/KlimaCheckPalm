@@ -72,7 +72,9 @@ def szene_legacy(pfad: str, lx: float, ly: float, dx: float):
     ground = np.full((n0, n0), "Pflaster", dtype="<U20")
     obj = np.full((n0, n0), "none", dtype="<U20")
     bh = np.zeros((n0, n0)); vh = np.zeros((n0, n0))
-    for x1, x2, y1, y2, g, o, _r, _w, b, v in json.load(open(pfad)):
+    with open(pfad, encoding="utf-8") as fh:
+        rechtecke = json.load(fh)
+    for x1, x2, y1, y2, g, o, _r, _w, b, v in rechtecke:
         m = (X0 >= x1) & (X0 <= x2) & (Y0 >= y1) & (Y0 <= y2)
         ground[m] = g; obj[m] = o; bh[m] = b; vh[m] = v
     nx, ny = int(round(lx / dx)), int(round(ly / dx))
