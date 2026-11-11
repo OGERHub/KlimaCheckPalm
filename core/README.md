@@ -50,6 +50,11 @@ Verbindliche Eingangsgrößen, Zustände, Gleichungen und Näherungen:
   Zuordnung zu PALM-Typen und Kronendichten, als Annahmen gekennzeichnet.
 - `klimacheck_core/palm_treiber.py`: Standortpaket → PALM-Static-Driver
   (Orientierung, Materialien, Gebäude-IDs, ellipsoidische Kronen).
+- `klimacheck_core/antrieb.py`: Antrieb wie ENVI-met Simple Forcing (einstellbare
+  Tmin/Tmax, rH, Wind) → stündliche Randprofile und PALM-meteo-Konfiguration.
+- `klimacheck_core/domain.py`: vertikales Gitter nach LES-Regel (gleiche Höhenstufen
+  in PALM und PALM-meteo), homogene Puffer mit Kernmaske.
+- Überblick über Bausteine, externe Programme und Ablauf: [Softwarestand](../docs/softwarestand.md).
 - Tests: `python3 -m unittest discover -s core/tests -v` (nur numpy).
 - Kopfdaten-Schema: [spec/standortpaket.schema.json](../spec/standortpaket.schema.json).
 

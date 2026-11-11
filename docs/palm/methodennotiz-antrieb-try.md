@@ -1,5 +1,7 @@
 # Methodennotiz: Antrieb idealisierter Schulhofläufe aus TRY-Daten
 
+> **Fortgeführt** in [methode-les-tagesgang.md](methode-les-tagesgang.md): TRY dient dort als Quelle für Tmin und Tmax des vereinfachten Antriebs.
+
 Stand: 11.11.2026. Grundlage sind die hier verlinkten, gelesenen Quellen.
 Projektentscheidungen sind als solche gekennzeichnet.
 

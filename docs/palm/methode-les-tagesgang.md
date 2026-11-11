@@ -1,0 +1,331 @@
+# Methode: LES eines Schulhofs über den Tag mit PALM
+
+Stand: 11.11.2026. Diese Beschreibung fasst die Methode zusammen, die am
+11.11.2026 aus PALM-Doku, PALM-Quelltext und Literatur abgeleitet und mit dem
+Projektleiter festgelegt wurde. Das Arbeitsprotokoll mit allen Zwischenschritten,
+Irrwegen und Prüfungen steht in [sparsamer-aufbau-100m.md](sparsamer-aufbau-100m.md).
+Die Entscheidung als solche ist in [ADR 0003](../adr/0003-les-tagesgang-offline-nesting.md)
+festgehalten.
+
+PALM-Fundstellen beziehen sich auf PALM 25.10.1, Commit `d0c15822`
+([PALM-Quelltext und -Doku](../literatur/literatur.md#palm_src_docs_25_10)). Die
+Pfade sind relativ zu `packages/palm/model/`. Projektentscheidungen sind als
+solche gekennzeichnet. Alle übrigen Aussagen sind mit Quelle oder Codestelle belegt.
+
+## 1. Fragestellung und Rahmen
+
+- **Ziel:** ein Schulhof bei schwacher Anströmung an einem wolkenlosen, heißen
+  Strahlungstag. Gesucht sind die Wirkung von Maßnahmen (Bäume, Sonnensegel)
+  und plausible Absolutwerte von Lufttemperatur, Wind, T_mrt und UTCI in
+  Aufenthaltshöhe.
+- **Zeitfenster:** Aufenthaltszeiten bis zum Unterrichtsende um 18 Uhr. Das
+  LES-Fenster läuft von 08 bis 18 Uhr Ortszeit. In dieser Zeit müssen
+  Advektion und Transport im Gebiet wirksam sein. Projektleiter: Ab einer
+  Sonnenhöhe von etwa 30° ist auch ENVI-met nicht mehr stabil geschichtet.
+- **Modell:** PALM mit USM/BSM, LSM, RTM, PCM und BIO ([ADR 0002](../adr/0002-palm-vorrang.md)).
+  Es wird LES gerechnet. RANS ist aus Kostengründen verworfen, siehe
+  [Stand und nächste Schritte](stand-und-naechste-schritte.md).
+- **Rechner:** hal2, 8 Prozesse auf den P-Kernen. Das ist auf diesem Rechner
+  der schnellste Weg (Messreihe 2026-11-10). Die Kernzahl wird nicht weiter
+  untersucht (Projektentscheidung).
+- **Testszene:** die eingefrorene Legacy-Szene v0.8 auf 100 × 100 m bei 1 m,
+  dieselbe wie in allen bisherigen Läufen. Der Import echter Standortdaten
+  (Helios) folgt erst danach (Projektentscheidung: eine Baustelle nach der
+  anderen).
+
+## 2. Entscheidungen im Überblick
+
+| Thema | Festlegung | Begründung (Kurzform) | Abschnitt |
+|---|---|---|---|
+| Seitenränder | Offline-Nesting über den dynamischen Treiber, Dirichlet an allen vier Seiten und oben | Ein zyklisches Gebiet von 100 m rechnet einen „unendlichen Schulhof“, der seine eigene Abwärme ansaugt. Ein fester Einstrom liefert keinen Tagesgang. | 3 |
+| Antrieb | wie ENVI-met „Simple Forcing“: T und rH linear zwischen einstellbarem Min und Max, Wind konstant in 10 m, wolkenlos | einfachste anerkannte Form; einstellbar für Szenarien | 4 |
+| Vertikalprofil | Mischungsschicht über festem Morgenprofil, z_i nach der Parcel-Methode | Strahlungstag, ohne Advektion; konsistent mit Θ(t) | 4.3 |
+| Turbulenz am Rand | synthetischer Turbulenzgenerator (STG), Standardeinstellungen | Pflicht beim Offline-Nesting | 5 |
+| Domainhöhe | Gesamthöhe ≥ 7,5 · h_max | LES-Richtlinie für gebäudeauflösende Strömung | 6.1 |
+| Vertikales Gitter | dz = 1 m bis h_max + 5 m, darüber Streckung um 8 % bis dz = 4 m | fein in der Rauigkeitsunterschicht, sparsam darüber | 6.2 |
+| Anker h_max | Maximum aller Szenarien eines Standorts | gleiches Gitter für alle Szenarien, damit Differenzen keine Gitterwirkung enthalten | 6.2 |
+| Puffer | homogene Oberfläche (kurzer Rasen) luv, lee und seitlich, schrittweise erweitert und auf Stabilität getestet, in der GUI ausgeblendet | Gebäude nicht am Rand; Vorlauf für die Turbulenz | 6.3 |
+| Punktzahlen | durch 8 teilbar; FFT-Länge ohne ungünstige Primfaktoren | Zerlegung auf 8 Kerne; Leistung des FFT-Lösers | 6.4 |
+
+## 3. Seitenränder: warum Offline-Nesting
+
+1. **Zyklische Ränder** sind auf 100 m die einzige Möglichkeit ohne Einstromstrecke.
+   Turbulentes Recycling braucht nach der PALM-Doku bei schwachem Wind eine
+   Strecke in der Größenordnung von 1000 m
+   ([Gronemeier et al. 2017](../literatur/literatur.md#gronemeier2017), zitiert in
+   `docs/content/Reference/Boundary_Conditions.md`).
+   - Zyklisch heißt aber: Die Zuluft ist die Abluft des eigenen Hofs.
+   - Unter einem Deckel erwärmt sich die Säule um H/(ρ c_p h). Bei H ≈ 200 W/m²
+     und h = 120 m sind das grob 5 K/h.
+   - Plausible Absolutwerte sind so nicht zu erreichen (Diskussion 11.11.2026).
+2. **Fester Einstrom** (`dirichlet/radiation`) behält das Anfangsprofil den
+   ganzen Tag. Ein Start bei 35 °C liefert keinen Tagesgang (Projektleiter).
+3. **Offline-Nesting** ([Kadasch et al. 2021](../literatur/literatur.md#kadasch2021))
+   gibt zeitabhängige Randwerte an allen Seiten und oben vor. Das ist eine
+   Randbedingung und kein Nudging und kein Large-Scale-Forcing
+   (Projektentscheidung). In der Wirkung entspricht es dem Rand-Reset von
+   ENVI-met, das die Energie über ein 1D-Randmodell bis 2500 m abführt
+   ([Ränder](../literatur/literatur.md#envimet_lbc),
+   [Konfiguration v3](../literatur/literatur.md#envimet_v3_config)).
+
+Im Code von PALM 25.10.1 nachgeprüft:
+
+- `nesting_offline = .T.` setzt `bc_lr`, `bc_ns`, `bc_uv_t`, `bc_pt_t` und
+  `bc_q_t` auf `'nesting_offline'` (`src/parin.f90`, Zeile 817 ff.).
+  Eine zyklische Richtung ist damit ausgeschlossen.
+- Links und rechts, Süd und Nord sind dann Dirichlet-Ränder
+  (`src/init_pegrid.f90`, Zeile 709 ff.). Der Ausstrom ist **kein**
+  Radiation-Rand. Eine anderslautende Aussage in
+  [Krč et al. 2026](../literatur/literatur.md#krc2026meteo), Abschnitt 1.3,
+  gilt für diesen Code nicht.
+- Pflichten (`src/nesting_offl_mod.f90`, Zeile 2592 ff.):
+  - nur in der Root-Domain;
+  - `initializing_actions = 'read_from_file'`;
+  - Turbulenzgenerator.
+- Die Höhenstufen des Treibers müssen auf 0,1 · min(dz) genau mit `zu`/`zw`
+  übereinstimmen, sonst bricht PALM mit DRV0005 ab
+  (`src/netcdf_data_input_mod.f90`, Zeile 2266 ff.). PALM interpoliert nicht vertikal.
+
+## 4. Antrieb
+
+### 4.1 Eingaben (einstellbar)
+
+Vorgabe ist ein heißer Tag. Die Werte stammen aus dem ENVI-met-Dialog des
+Projektleiters (Projektentscheidung). TRY-Tage dienen als Quelle für plausible
+Werte. Für Stadtgebiete sind sie nur bedingt repräsentativ
+([Wienert et al. 2013](../literatur/literatur.md#wienert2013);
+[Methodennotiz TRY](methodennotiz-antrieb-try.md)).
+
+| Eingabe | Vorgabe |
+|---|---|
+| Tmin, Uhrzeit | 21 °C, 05 Uhr |
+| Tmax, Uhrzeit | 35 °C, 16 Uhr |
+| rH max, Uhrzeit | 75 %, 04 Uhr |
+| rH min, Uhrzeit | 43 %, 16 Uhr |
+| Verlauf | linear zwischen Min und Max, über Mitternacht fortgesetzt (fest) |
+| Wind in 10 m, Richtung, z0 | 2 m/s, 90°, 0,1 m |
+| Bewölkung | 0 (fest); die Strahlung rechnet PALM als Clear-Sky |
+
+Den linearen Verlauf kennt man aus ENVI-met Simple Forcing. Seine Werte
+wurden am Dialog von geodata2ENVI-met 5.2 auf 0,01 genau nachgeprüft. Dabei
+wurde nur das Konzept übernommen und kein Code.
+
+### 4.2 Warum diese einfache Form genügt
+
+- An einem wolkenlosen, windarmen Strahlungstag wird die Grenzschicht fast nur
+  durch Aufheizen von unten angetrieben.
+- Mischungsschichtmodelle sind genau für solche Tage gemacht. CLASS gelingt am
+  besten an „golden days“ und wurde gegen Radiosonden weltweit geprüft
+  ([Vilà-Guerau de Arellano et al. 2015](../literatur/literatur.md#vila2015class);
+  [Wouters et al. 2019](../literatur/literatur.md#wouters2019class4gl)).
+- Für realistische Tage mit wechselnder Wetterlage treibt die PALM-Community
+  mit Mesoskalenmodellen an ([Kadasch et al. 2021](../literatur/literatur.md#kadasch2021);
+  [Krč et al. 2026](../literatur/literatur.md#krc2026meteo)). Das brauchen wir hier nicht.
+- Ein Radiosondenprofil wäre möglich. Ein Standardprofil ist aber einfacher
+  (Projektentscheidung: keep it simple).
+
+### 4.3 Profile am Rand und am Oberrand (stündlich)
+
+- **Θ:**
+  - Bis z_i ist Θ höhenkonstant gleich T(t). Darüber liegt das feste
+    Morgenprofil Θ0 + γ z mit Θ0 = Tmin.
+  - γ = 3,3 K/km entspricht der Normatmosphäre: g/c_p − 6,5 K/km.
+  - z_i folgt aus der Parcel-Methode, (Θ_m − Θ0)/γ
+    ([Holzworth 1964](../literatur/literatur.md#holzworth1964)). So wachsen
+    Mischungsschicht und Θ konsistent in ein festes Profil hinein, statt die
+    freie Atmosphäre mit der Bodentemperatur zu verschieben.
+  - Eine Alternative wäre das Slab-Modell nach
+    [Batchvarova und Gryning 1991](../literatur/literatur.md#batchvarova1991).
+    Es braucht aber einen Wärmestrom, und den hat TRY nicht.
+- **q:** höhenkonstant aus rH(t), T(t) und dem Bodendruck. Der
+  Sättigungsdampfdruck wird nach der Magnus-Formel mit den Konstanten aus
+  PALM berechnet (`basic_constants_and_equations_mod.f90`, `magnus_0d`).
+- **u, v:** logarithmisches Profil durch den Wert in 10 m mit z0, ab 200 m
+  konstant. Die Windrichtung ist meteorologisch angegeben.
+- **Benannte Vereinfachungen:**
+  - T in 2 m wird als Θ der Mischungsschicht gesetzt. Tagesüber liegt die echte
+    Mischungsschicht 1–2 K darunter. Die bodennahe Schicht bildet PALM über dem
+    Hof selbst aus.
+  - Θ = T bei p = 1000 hPa.
+  - Bodenstartwerte sind Platzhalter, der Oberflächen-Vorlauf stellt sie ein.
+  - Das Standardprofil ergibt am Nachmittag unrealistisch hohe z_i (rund 4 km).
+    Für eine Domain von etwa 130 m spielt das keine Rolle, denn z_i liegt ab
+    etwa 6 Uhr über dem Oberrand.
+- **Zeit:** Die Ortszeit (MESZ) wird in UTC umgerechnet, da PALMs
+  `origin_date_time` in UTC steht.
+
+### 4.4 Werkzeug
+
+Der dynamische Treiber entsteht mit dem Plugin `synthetic` von PALM-meteo
+([Krč et al. 2026](../literatur/literatur.md#krc2026meteo), Abschnitt 2.3.9).
+Wir nehmen die Version, die mit PALM 25.10.1 ausgeliefert wird. Zwei Fehler
+wurden gefunden, lokal behoben und gegengeprüft (Abschnitt 8).
+
+## 5. Turbulenz am Einlass
+
+- Der STG wird über die Namelist `&stg_par` eingeschaltet
+  (`src/synthetic_turbulence_generator_mod.f90`, Zeile 1124 ff.).
+- Die Reynolds-Spannungen werden nach Rotach et al. (1996) aus den
+  Einstromprofilen, z_i, u* und dem Wärmestrom parametrisiert. Die
+  Turbulenzstatistik wird alle `dt_stg_adjust` = 1800 s angepasst, was für
+  Tagesgänge wichtig ist (`docs/content/data/namelists/stg_par.yml`).
+- **Grenze 1:** Der Vorlauf für voll entwickelte konvektive Turbulenz
+  beträgt nach dem PALM-Guide d = 2 u_h z_i / w*. Im Mesoskalenkontext sind das
+  typischerweise 10–15 km (`docs/content/Guide/Modules/Mesoscale_nesting/index.md`;
+  [Kadasch et al. 2021](../literatur/literatur.md#kadasch2021)). Auf 100 m plus
+  Puffer ist die konvektive Turbulenz am Einlass nicht entwickelt. Im Hof
+  entsteht sie an Gebäuden, Bäumen und durch das Aufheizen.
+- **Grenze 2:** Ein Oberrand, der die konvektive Grenzschicht deckelt, senkt
+  die TKE. Bei h/5 bzw. h/10 sind es bis zu 61 % bzw. 44 %
+  ([Grylls et al. 2020](../literatur/literatur.md#grylls2020)).
+- Beide Grenzen gehören in jeden Bericht. Sie betreffen vor allem die
+  turbulenten Größen, weniger die strahlungsdominierten wie T_mrt.
+
+## 6. Domain
+
+### 6.1 Höhe
+
+| Quelle | Oberrand | Geltungsbereich |
+|---|---|---|
+| COST 732 ([Franke et al. 2007](../literatur/literatur.md#franke2007cost), wiedergegeben in [FAIRMODE WG4](../literatur/literatur.md#fairmode_wg4)) | mindestens 5 H_max über dem höchsten Gebäude | Stadtströmung, vorwiegend RANS |
+| AIJ ([Tominaga et al. 2008](../literatur/literatur.md#tominaga2008aij)) | 5H oder mehr; mit Umgebung so hoch wie die Grenzschicht; Blockierung < 3 % | Fußgängerwind, RANS |
+| ENVI-met ([KB05](../literatur/literatur.md#envimet_kb05)) | mindestens 2 H_max und mindestens 30 m | ENVI-met mit 1D-Randmodell |
+| LES-Richtlinie ([Zheng et al. 2021](../literatur/literatur.md#zheng2021les)) | Gesamthöhe 7,5H; luv 5H, lee 10H, Breite ≥ 2,5H | LES einer Straßenschlucht |
+
+- PALM nennt keine Zahl.
+- Der Sinn aller Regeln ist der Blockierungseffekt eines festen Oberrands. Der
+  gilt auch bei vorgegebenem Wind am Oberrand.
+- Die Nesting-Literatur zu PALM verlangt, dass die Höhe mit der Grenzschicht
+  skaliert und die Breite mehrere Grenzschichthöhen umfasst
+  ([Hellsten et al. 2021](../literatur/literatur.md#hellsten2021)). Auf
+  100 × 100 m ist das nicht erfüllbar. Daraus folgt die Grenze in Abschnitt 5.
+- **Festlegung:** Gesamthöhe ≥ 7,5 · h_max (LES-Regel). Eine Dämpfungsschicht
+  liegt im oberen Drittel, wie in PALM voreingestellt; `rayleigh_damping_factor`
+  = 0,01. Zur Stärke der Dämpfung verweist die PALM-Doku auf
+  [Khan et al. 2025](../literatur/literatur.md#khan2025wes).
+
+### 6.2 Vertikales Gitter
+
+- **Gleichmäßig fein bis h_max + 5 m, darüber gestreckt.**
+  - Das ist das Gegenstück zum Teleskopieren in ENVI-met. Das Konzept wurde
+    übernommen, nicht die Vorgabewerte.
+  - ENVI-met teilt die unterste Zelle auf. In PALM gibt es dafür keine
+    Entsprechung: Zwischen Boden und zu(1) = dz/2 gilt MOST.
+  - Feiner ist dort nicht automatisch besser, denn z0 wird auf das 0,5-Fache
+    der Höhe der bodennahen Schicht begrenzt.
+- **Streckfaktor 1,08**, höchstens 1,10–1,12 nach der PALM-Doku
+  (`dz_stretch_factor`, mit Verweis auf Kalnay de Rivas 1972). dz_max ist 4 m.
+- **Anker h_max:** höchste Oberkante aus Gebäuden und Kronen über alle
+  Szenarien eines Standorts (Projektentscheidung). Ein neuer Baum über h_max
+  löst neue Basisläufe aus.
+- **PALM und PALM-meteo müssen dieselben Höhenstufen haben.**
+  - PALM-meteo kennt nur die alten Streckungsparameter `dz_stretch_level`,
+    `dz_stretch_factor` und `dz_max`. PALM nimmt sie noch an
+    (`src/init_grid.f90`, Zeile 181 ff.).
+  - Die beiden Programme beginnen die Streckung nach unterschiedlichen
+    Bedingungen (Abschnitt 8.2). PALM-meteo ist deshalb lokal an PALM angeglichen.
+  - Zusätzlich wählt `domain.vertikales_gitter` die Streckhöhe als ganzzahliges
+    Vielfaches von dz und vergleicht beide Verfahren. Damit passt das Gitter
+    auch zu einer ungepatchten PALM-meteo-Version.
+- **Mindestabstand:** PALM-meteo verlangt mindestens 3 freie Schichten über
+  dem Bewuchs vor Beginn der Streckung (`nscl_free`).
+
+| h_max | nz | fein bis | Oberrand |
+|---|---|---|---|
+| 12 m | 43 | 17 m | 91 m |
+| 14,8 m (Legacy-Szene) | 56 | 20 m | 134 m |
+| 20 m | 64 | 25 m | 151 m |
+
+### 6.3 Puffer
+
+- **Homogene Oberfläche:** kurzer Rasen (vegetation_type 3, soil_type 2). Das
+  entspricht der Legacy-Zuordnung. Die Werte sind einstellbar.
+- **Lage:** Luv und Lee ergeben sich aus der Windrichtung. Ab ±67,5° zur
+  Seitennormalen gilt eine Seite als Seitenpuffer.
+- **Kernmaske:** Mit ihr blendet die GUI die Puffer aus (Projektentscheidung).
+- **Stufen** in Vielfachen von h_max (luv/lee/seitlich): 1/1/0,5, dann 2/3/1,
+  dann 5/10/2,5. Die letzte Stufe entspricht der LES-Richtlinie. Die Stufen
+  werden nacheinander auf Stabilität über den Tag getestet (Projektentscheidung).
+- **Stabil** heißt:
+  - Der Lauf endet ohne Abbruch.
+  - Zeitschritt und Divergenz bleiben unauffällig.
+  - Die Massenkorrektur am Oberrand bleibt klein.
+  - Θ driftet im Kern nicht.
+- **Ausreichend** ist ein Puffer, wenn sich Θ, Wind, T_mrt und UTCI in 1,1 m
+  im Kern gegenüber der vorigen Stufe weniger als eine vorher festgelegte
+  Schwelle ändern.
+
+### 6.4 Punktzahlen
+
+- **Zerlegung:** Die Punktzahl je Richtung ist ein Vielfaches von 8, damit sich
+  das Gebiet auf 8 Kerne zerlegen lässt. nz wird ebenso aufgerundet.
+- **FFT-Länge:** Bei nicht-zyklischen Rändern rechnet die FFT mit nx bzw. ny,
+  also mit Punktzahl − 1 (`src/fft_xy_mod.f90`, Zeile 336 ff.). Sie darf nur
+  die Primfaktoren 2, 3, 5 und 7 sowie höchstens je einmal 11 und 13 enthalten
+  (Erläuterung zu PAC0203 in `docs/content/data/logging/palm_core.yml`).
+  `fall_bauen.py` rundet die Puffer entsprechend auf.
+
+## 7. Laufkonfiguration
+
+| Baustein | Einstellung | Bemerkung |
+|---|---|---|
+| Turbulenzmodell | `1.5-order` (LES) | |
+| Oberflächen-Vorlauf | `spinup_time` = 86400 s; Mittel und Amplitude aus Tmin/Tmax | Der Vorlauf ist mit Offline-Nesting im Code vorgesehen (`nesting_offl_mod.f90`, Zeilen 407 und 3016) |
+| Strahlung | `clear-sky`, RTM mit Reflexionen | |
+| Pflanzen | PCM aus dem statischen Treiber, `canopy_drag_coeff` = 0,3 | |
+| Komfort | BIO, `thermal_comfort = .T.`; Ausgabe `bio_mrt*`, `bio_utci*`, `bio_perct*` | |
+| Ausgabe | Schnitte in zu(1) = 0,5 m und zu(2) = 1,5 m, Mittel über 1800 s | |
+| Verortung | Variable `crs` mit allen von PALM gelesenen Attributen (UTM 32N, EPSG:25832); `origin_x/y` aus `origin_lat/lon` der Szene | PALM-meteo verlangt `crs`; PALM liest dann den vollen Attributsatz (`netcdf_data_input_mod.f90`, Zeile 1004 ff.). Es sind keine Echtweltdaten. |
+
+## 8. Eingriffe in Werkzeuge
+
+Alle Eingriffe liegen außerhalb des Repos (GPL-Code). Die Patches stehen unter
+`~/dev/_palm_runs/patches/`, die Originale als `.orig` neben den Dateien.
+
+1. **PALM-meteo `synthetic.py`, `interp_next_time`:**
+   - Fehler: Eine Liste wird mit einem Datum indiziert. Ab dem zweiten
+     Zeitintervall bricht der Lauf mit TypeError ab. Bestätigt im Probelauf
+     `kc_meteo_tag`.
+   - Korrektur: `dt <= self.next_dt`.
+2. **PALM-meteo `setup.py`, Beginn der Streckung:**
+   - Fehler: PALM-meteo prüft `lev + dzs >= dz_stretch_level`. PALM bildet die
+     Streckhöhe dagegen auf die nächsttiefere zu-Ebene ab und prüft an der
+     vorherigen Ebene.
+   - Korrektur: wie in PALM. Gegenprobe für dz = 0,5, 1 und 2 m und
+     Streckhöhen 2–60 m in Schritten von 0,1 m: keine Abweichung.
+3. **Beide Fehler** stehen unverändert auch in PALM-meteo 2.8.2 (PyPI). Ein
+   Entwurf für die Meldung an die Entwickler liegt unter
+   `~/dev/_palm_runs/patches/ISSUE_palmmeteo_entwurf.md` und ist noch nicht eingereicht.
+4. **Nicht genutzt:**
+   - `winddamp` (PALM-meteo) dämpft auch am Rand die unterste Zelle bis auf
+     null, obwohl die Beschreibung von Wänden im Anfangsfeld spricht.
+     Ob wir es brauchen, entscheidet ein Lauf mit und einer ohne.
+
+## 9. Warnungen im ersten Lauf und ihr Umgang
+
+| Meldung | Bedeutung | Umgang |
+|---|---|---|
+| PAC0203 | FFT-Länge ny = 119 enthält den Primfaktor 17 | behoben in `fall_bauen.py` (Abschnitt 6.4) |
+| STG0012 | Die Grenzschicht aus dem Treiber reicht über den Oberrand; Störungen können aufschaukeln | Folge der flachen Domain (Abschnitte 5 und 6.1). UMAX, WMAX und Divergenz werden beobachtet. Wenn nötig, wird der Oberrand erhöht |
+| PAC0191 | DOM-Meldung beim Schreiben von DATA_TOPO_SURF | Laut Kommentar im Code (`data_output_topo_and_surface_setup_mod.f90`, Zeile 434) eine bekannte Fehlmeldung, die Ausgabe sei in Ordnung. Wird an der Datei nachgeprüft |
+
+## 10. Offen
+
+- Puffer-Testreihe (6.3), Lauf mit und ohne `winddamp`, Laufzeit des vollen Tages.
+- Schwelle für die Konvergenz der Puffer.
+- Sonnensegel als Maßnahme im statischen Treiber.
+- Import der Helios-Standortdaten über `core/klimacheck_core/palm_treiber.py`
+  und `domain.mit_puffer`.
+
+## 11. Stand der Quellenprüfung
+
+Die folgenden Einträge sind in `literatur.bib` noch als ZU PRÜFEN markiert.
+Ihre Aussagen stammen hier aus Sekundärquellen oder aus Abstracts:
+
+- [Franke et al. 2007](../literatur/literatur.md#franke2007cost): Das Original ist nicht gelesen; die Werte stammen aus FAIRMODE und einer Studie zur Domaingröße.
+- [FAIRMODE WG4](../literatur/literatur.md#fairmode_wg4): Jahr und Autorenliste sind ungeprüft.
+- [Holzworth 1964](../literatur/literatur.md#holzworth1964): Band und Seiten stammen aus Literaturlisten.
+- [Gronemeier et al. 2017](../literatur/literatur.md#gronemeier2017): Die Angaben stammen aus der PALM-Doku.
+- [Vilà-Guerau de Arellano et al. 2015](../literatur/literatur.md#vila2015class) und [Wouters et al. 2019](../literatur/literatur.md#wouters2019class4gl): Seiten bzw. DOI sind ungeprüft.
+
+Vollständig geprüft sind unter anderem [Hellsten et al. 2021](../literatur/literatur.md#hellsten2021), [Kadasch et al. 2021](../literatur/literatur.md#kadasch2021), [Zheng et al. 2021](../literatur/literatur.md#zheng2021les), [Grylls et al. 2020](../literatur/literatur.md#grylls2020), [Tominaga et al. 2008](../literatur/literatur.md#tominaga2008aij), [Batchvarova und Gryning 1991](../literatur/literatur.md#batchvarova1991) und [Khan et al. 2025](../literatur/literatur.md#khan2025wes).

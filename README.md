@@ -31,6 +31,7 @@ Die beiden Stränge bleiben getrennt: `core/` importiert nichts aus `site/`, und
 Neustart am 2026-11-10, siehe [ADR 0001](docs/adr/0001-neustart-und-einfrieren-v08.md),
 [ADR 0002](docs/adr/0002-palm-vorrang.md)
 und [ROADMAP](ROADMAP.md). Einen lauffähigen neuen Kern gibt es noch nicht.
+Am 2026-11-11 kam [ADR 0003](docs/adr/0003-les-tagesgang-offline-nesting.md) hinzu: ein LES-Tagesgang mit PALM über Offline-Nesting. Die Methode steht in [docs/palm/methode-les-tagesgang.md](docs/palm/methode-les-tagesgang.md), was implementiert ist, in [docs/softwarestand.md](docs/softwarestand.md).
 
 Das [Modell- und Implementierungsziel](docs/modell-und-implementierungsziel.md)
 legt PALM (USM/BSM, RTM, LSM, PCM, BIO) als vorrangige physikalische Grundlage
