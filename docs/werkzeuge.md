@@ -28,23 +28,27 @@ PY=.venv/bin/python                           # KlimaCheck-venv (scripts/venv_an
 
 ## 2. Standortdaten
 
+Ein Einstieg für alle Standorte; der Standortordner enthält nur Daten und Konfiguration, `land` in
+seiner `standort.json` wählt den Landesadapter ([site/README.md](../site/README.md)).
+
 | Werkzeug | Zweck | Standardaufruf | Doku |
 | --- | --- | --- | --- |
-| `site/helios-autoimport/daten_laden_und_qgis_starten.sh` | Heliosschule: NRW-LoD2, OSM, ALKIS, Bäume laden, QGIS öffnen | `cd site/helios-autoimport && ./daten_laden_und_qgis_starten.sh` | [site/README.md](../site/README.md) |
-| `site/helios-autoimport/scripts/autoimport_helios.py` | der Import dahinter | `$PY site/helios-autoimport/scripts/autoimport_helios.py` (`--nur-osm`, `--ohne-alkis`, `--ohne-baeume`, `--force-lod2`) | ebd. |
-| `site/steinmuehle-autoimport/daten_laden_und_qgis_starten.sh` | Steinmühle: Hessen-WFS, OSM, ALKIS laden, QGIS öffnen | `cd site/steinmuehle-autoimport && ./daten_laden_und_qgis_starten.sh` (`--mitte X Y`, `--mitte-ll B L`, `--fenster M`) | [Steinmühle](../site/steinmuehle-autoimport/README.md) |
-| `site/steinmuehle-autoimport/scripts/autoimport_steinmuehle.py` | der Hessen-Adapter dahinter | wie oben, ohne QGIS | ebd. |
-| `site/steinmuehle-autoimport/scripts/standort_mitte.py` | Mitte und Fenster in `standort.json` schreiben (vom Adapter genutzt) | – | ebd. |
-| `site/helios-autoimport/scripts/hof_eintragen.py` | Hofgrenze (GeoJSON) in die Ebene `campus_edit` schreiben | `KC_SITE_ROOT=$PWD/site/steinmuehle-autoimport $PY site/helios-autoimport/scripts/hof_eintragen.py` (ohne `KC_SITE_ROOT`: Helios) | [site/README.md](../site/README.md) |
-| `site/helios-autoimport/scripts/standortpaket_exportieren.py` | Kartierung → Standortpaket für Web und PALM | `KC_SITE_ROOT=… $PY site/helios-autoimport/scripts/standortpaket_exportieren.py --ziel ~/dev/klimacheck_daten/pakete/<name> --kern-ebene campus_edit --rand 50` | ebd., [spec/standortpaket.md](../spec/standortpaket.md) |
-| `site/helios-autoimport/scripts/modellkarte_aktualisieren.py` | effektive Bodenmaterialkarte aus den QGIS-Ebenen | `KC_SITE_ROOT=… $PY site/helios-autoimport/scripts/modellkarte_aktualisieren.py` (läuft auch im Export) | ebd. |
-| `site/helios-autoimport/scripts/qualitaetskontrolle.py` | älterer Einstieg: Modellkarte, Standard- und Prüfflächen, Bericht | `$PY site/helios-autoimport/scripts/qualitaetskontrolle.py` | ebd. |
-| `site/helios-autoimport/scripts/gpkg_anlegen.py` | leeres Kartierungs-GeoPackage (macht der Import selbst) | `$PY site/helios-autoimport/scripts/gpkg_anlegen.py` | ebd. |
-| `site/helios-autoimport/scripts/import_referenzen.py` | Referenzebenen ins GeoPackage (Modul, vom Import genutzt) | – | ebd. |
-| `site/helios-autoimport/scripts/standort_konfig.py` | Standortangaben aus `KC_SITE_ROOT/standort.json` (Modul) | – | ebd. |
-| `site/helios-autoimport/scripts/nrw_lod2/nrw_tile_download.py`, `citygml_batch.py`, `citygml_import.py` | NRW-LoD2-Kacheln laden und lesen (Module des Helios-Imports) | – | ebd. |
-| `site/pilotimport-he-nrw/pilot_import.py` | Pilotimport beider Standorte (Stand Oktober 2026) | `$PY site/pilotimport-he-nrw/pilot_import.py --site both` | [site/README.md](../site/README.md) |
-| `site/pilotimport-he-nrw/hessen_wfs.py`, `citygml_batch.py`, `citygml_import.py`, `nrw_tile_download.py` | Hessen-WFS und CityGML (Module, auch vom Steinmühle-Adapter genutzt) | – | ebd. |
+| `site/standort.sh` | Daten laden, Hof eintragen, Materialkarte, Standortpaket exportieren | `site/standort.sh site/steinmuehle-autoimport info`, `… laden`, `… laden --mitte X Y --fenster 600`, `… hof`, `… export` | [site/README.md](../site/README.md) |
+| `site/gemeinsam/scripts/land_nrw.py` | Landesadapter NRW: LoD2-Kacheln, ALKIS, OSM, optional Baumkataster | über `site/standort.sh <ordner> laden` (`--nur-osm`, `--ohne-alkis`, `--ohne-baeume`, `--force-lod2`) | ebd. |
+| `site/gemeinsam/scripts/land_he.py` | Landesadapter Hessen: INSPIRE-WFS-Gebäude, ALKIS, OSM | über `site/standort.sh <ordner> laden` (`--nur-osm`, `--ohne-alkis`, `--force-lod2`) | [Steinmühle](../site/steinmuehle-autoimport/README.md) |
+| `site/gemeinsam/scripts/quellen.py` | gemeinsame Abrufe: HTTP, OSM, ALKIS-WFS, Status (Modul) | – | [site/README.md](../site/README.md) |
+| `site/gemeinsam/scripts/standort_mitte.py` | Mitte und Fenster in `standort.json` schreiben (Modul der Adapter) | – | ebd. |
+| `site/gemeinsam/scripts/hof_eintragen.py` | Hofgrenze (GeoJSON) in die Ebene `campus_edit` | `site/standort.sh <ordner> hof` | ebd. |
+| `site/gemeinsam/scripts/standortpaket_exportieren.py` | Kartierung → Standortpaket für Web und PALM | `site/standort.sh <ordner> export` (= `--ziel $KC_PAKETE/<name> --kern-ebene campus_edit --rand 100`) | ebd., [spec/standortpaket.md](../spec/standortpaket.md) |
+| `site/gemeinsam/scripts/modellkarte_aktualisieren.py` | effektive Bodenmaterialkarte aus den QGIS-Ebenen | `site/standort.sh <ordner> modellkarte` (läuft auch beim Laden und Export) | ebd. |
+| `site/gemeinsam/scripts/qualitaetskontrolle.py` | älterer Einstieg: Modellkarte, Standard- und Prüfflächen, Bericht | `KC_SITE_ROOT=<ordner> $PY site/gemeinsam/scripts/qualitaetskontrolle.py` | ebd. |
+| `site/gemeinsam/scripts/gpkg_anlegen.py` | leeres Kartierungs-GeoPackage (macht das Laden selbst) | `KC_SITE_ROOT=<ordner> $PY site/gemeinsam/scripts/gpkg_anlegen.py` | ebd. |
+| `site/gemeinsam/scripts/import_referenzen.py` | Referenzebenen ins GeoPackage, Importgebiet (Modul) | – | ebd. |
+| `site/gemeinsam/scripts/standort_konfig.py` | `standort.json` des Standortordners (`KC_SITE_ROOT`) lesen (Modul) | – | ebd. |
+| `site/gemeinsam/scripts/hessen_wfs.py` | Hessen-INSPIRE-WFS abrufen und lesen (Modul; aus dem Pilotimport) | – | ebd. |
+| `site/gemeinsam/scripts/nrw_lod2/nrw_tile_download.py`, `citygml_batch.py`, `citygml_import.py` | NRW-LoD2-Kacheln laden und lesen (Module des NRW-Adapters) | – | ebd. |
+| `site/pilotimport-he-nrw/pilot_import.py` | Pilotimport beider Standorte (Stand Oktober 2026) | `$PY site/pilotimport-he-nrw/pilot_import.py --site both` | ebd. |
+| `site/pilotimport-he-nrw/citygml_batch.py`, `citygml_import.py`, `nrw_tile_download.py` | CityGML-Leser des Pilotimports (Kopien, siehe Dubletten) | – | ebd. |
 | `validation/palm/legacy_standort.py` | Legacy-Hof v0.8 als Standortpaket | `$PY validation/palm/legacy_standort.py --ziel ~/dev/klimacheck_daten/pakete/legacy_hof` | [Softwarestand](softwarestand.md) |
 | `validation/palm/schulhof_synthetisch.py` | synthetischer Schulhof als statischer Treiber | `$PY validation/palm/schulhof_synthetisch.py hof_static.nc --lx 100 --ly 100 --dx 1` | ebd. |
 

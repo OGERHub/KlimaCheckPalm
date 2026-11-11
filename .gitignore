@@ -21,3 +21,8 @@ out/
 .Rproj.user/
 .Rhistory
 .~lock.*
+
+# QGIS-Sicherungen und Anhänge
+*.qgs~
+*.qgz~
+*_attachments.zip

@@ -4,38 +4,49 @@ Baut den Standort so weit wie möglich aus offenen Daten auf (LoD2, OSM, ALKIS,
 Baumkataster, Luftbild) und lässt den Rest in QGIS nachdigitalisieren. Ziel ist ein
 Standortpaket nach `spec/standortpaket.md`.
 
-Übernommen am 2026-11-10, unverändert bis auf entfernte Caches:
+## Aufbau
 
-| Ordner | Herkunft | Inhalt |
-| --- | --- | --- |
-| `helios-autoimport/` | Helios QGIS-Autoimport v0.2 | Automatischer Import NRW, QGIS-Projekt, Materialraster, Qualitätsbericht |
-| `steinmuehle-autoimport/` | Steinmühle (Marburg) Autoimport v0.1 | Hessen-Adapter: INSPIRE-3D-Gebäude, ALKIS vereinfacht, OSM, DOP-WMS; nutzt die Helios-Skripte über `KC_SITE_ROOT`/`standort.json` |
-| `pilotimport-he-nrw/` | Pilotimport HE/NRW v0.1.6 | Pilotgebiete Steinmühle und Heliosschule, Hessen-WFS, CityGML, Befunde |
-| `qgis-stand-2026-10-30/` | Helios QGIS v0.1, zuletzt am 2026-10-30 gespeichert | QGIS-Projekt mit deinen letzten Bearbeitungen; verweist auf das v0.1-Datenformat |
+| Ordner | Inhalt |
+| --- | --- |
+| `standort.sh` | **ein Einstieg für alle Standorte** (siehe unten) |
+| `gemeinsam/scripts/` | alle Skripte: Landesadapter `land_nrw.py`, `land_he.py`; gemeinsame Teile `quellen.py` (OSM, ALKIS, HTTP), `import_referenzen.py`, `gpkg_anlegen.py`, `modellkarte_aktualisieren.py`, `standortpaket_exportieren.py`, `hof_eintragen.py`, `standort_konfig.py`, `standort_mitte.py`; Leser `hessen_wfs.py`, `nrw_lod2/` |
+| `gemeinsam/tests/` | Tests der Skripte (GIS-Teile brauchen fiona, rasterio, geopandas) |
+| `helios-autoimport/` | **Standortordner** Heliosschule Köln (Land NRW): `standort.json`, Hofgrenze, QGIS-Projekt, `data/`, `inputs/` |
+| `steinmuehle-autoimport/` | **Standortordner** Steinmühle Marburg (Land HE), gleich aufgebaut |
+| `pilotimport-he-nrw/` | Pilotimport HE/NRW v0.1.6 (Befunde, eigene Tests; nutzt `gemeinsam/scripts/hessen_wfs.py`) |
+| `qgis-stand-2026-10-30/` | Helios QGIS v0.1, zuletzt am 2026-10-30 gespeichert (verweist auf das v0.1-Datenformat) |
 
-Heruntergeladene Daten (`inputs/`, `data/`, LoD2-Kacheln) sind nicht im Repository;
-sie entstehen beim Ausführen der Importskripte.
+Ein Standortordner enthält nur Daten und Konfiguration, keinen Code. `land` in seiner
+`standort.json` wählt den Landesadapter. Ein neuer Standort in NRW oder Hessen braucht nur einen
+neuen Ordner; ein neues Bundesland einen neuen Adapter `gemeinsam/scripts/land_<land>.py`.
+Heruntergeladene Daten (`inputs/`, `data/`) sind nicht im Repository.
 
-## Export als Standortpaket
+## Bedienung
 
-`helios-autoimport/scripts/standortpaket_exportieren.py` schreibt aus dem
-Kartierungs-GeoPackage ein Standortpaket nach `spec/standortpaket.md`
-(siehe [docs/softwarestand.md](../docs/softwarestand.md), Abschnitt 7).
-`helios-autoimport/scripts/gpkg_anlegen.py` legt das leere GeoPackage an,
-falls es fehlt.
+```bash
+site/standort.sh site/steinmuehle-autoimport info                 # Land, Adapter, Mitte, Fenster, QGIS-Projekt
+site/standort.sh site/steinmuehle-autoimport laden                # Daten holen, QGIS öffnen
+site/standort.sh site/steinmuehle-autoimport laden --mitte 482911.9 5624335.3 --fenster 600
+site/standort.sh site/steinmuehle-autoimport hof                  # Hof-GeoJSON nach campus_edit
+site/standort.sh site/steinmuehle-autoimport export               # Standortpaket nach $KC_PAKETE/<name>
+site/standort.sh site/helios-autoimport laden --ohne-baeume       # Adapteroptionen werden durchgereicht
+```
+
+`export` ohne Angaben nimmt `--ziel $KC_PAKETE/<name> --kern-ebene campus_edit --rand 100`;
+eigene Angaben ersetzen die jeweilige Vorgabe. `--kein-qgis` lädt nur Daten.
+
+## standort.json
+
+| Feld | Bedeutung |
+| --- | --- |
+| `name`, `titel` | Paketname, Anzeigename |
+| `land` | `NRW` oder `HE`, wählt `land_nrw.py` bzw. `land_he.py` |
+| `gpkg`, `hof`, `qgis_projekt` | Kartierungs-GeoPackage, Hof-GeoJSON, QGIS-Projekt (relativ zum Ordner) |
+| `puffer_m` | Rand um den Hof im Importgebiet |
+| `mitte_epsg25832`, `fenster_m` | optional: Importgebiet zusätzlich als Quadrat um die Mitte (`laden --mitte`, `--fenster`) |
+| `lizenz_geobasis`, `baumquelle`, `baumkataster_arcgis` | Lizenztext, Herkunft der Bäume, optional ein städtisches Baumkataster (ArcGIS, nur NRW-Adapter) |
 
 ## Bekannte Dubletten
 
-`helios-autoimport/scripts/nrw_lod2/` enthält `citygml_import.py`,
-`citygml_batch.py` und `nrw_tile_download.py` bytegleich zu `pilotimport-he-nrw/`.
-Sie werden in Phase B1 (ROADMAP) zu einem Paket `site/klimacheck_site` zusammengeführt.
-
-### Mehrere Standorte
-
-Die Skripte unter `helios-autoimport/scripts/` lesen ihre Standortangaben aus
-`standort_konfig.py`. Ohne weitere Angaben gelten die Helios-Vorgaben. Ist
-`KC_SITE_ROOT` gesetzt, liest das Modul `standort.json` aus diesem Ordner
-(Name, Titel, GeoPackage, Hof-Umriss, Puffer, Bundesland, Lizenztext,
-Baumquelle). `steinmuehle-autoimport/scripts/autoimport_steinmuehle.py` setzt
-die Variable selbst und ersetzt nur die NRW-spezifischen Schritte (LoD2,
-ALKIS-Featuretyp) durch Hessen-Abrufe.
+`gemeinsam/scripts/nrw_lod2/` enthält `citygml_import.py`, `citygml_batch.py` und
+`nrw_tile_download.py`; der Pilotimport hat eigene Kopien. Zusammenführen in Phase B1 (ROADMAP).

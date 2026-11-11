@@ -22,13 +22,13 @@ Aufrufe aller Skripte: [Werkzeuge](werkzeuge.md).
 | `core/klimacheck_core/szenario.py` | Szenario = Ist-Standort + Maßnahmenliste (Belag Kreis/Rechteck, Baum setzen/entfernen), Prüfung je Maßnahme | `core/tests/test_szenario.py` (abgezählte Zellen, Ist unverändert, Fehlerfälle) |
 | `validation/palm/schulhof_synthetisch.py` | statischer Treiber der Legacy-Szene v0.8 bzw. einer synthetischen Szene | – |
 | `validation/palm/les_tag/fall_bauen.py` | LES-Tagesfall aus Legacy-Static-Driver (`--quelle`) oder Standortpaket (`--paket`, optional `--szenario`, `--hmax`): Puffer, `crs`, Namelist, PALM-meteo-Konfiguration, Kernmaske, `<fall>_fall.json` | `validation/palm/les_tag/test_fall_bauen.py` (netCDF4, pyproj; Lauf `kc_tag_p1`) |
-| `site/helios-autoimport/scripts/gpkg_anlegen.py` | leeres Kartierungs-GeoPackage mit allen Ebenen (rekonstruiert aus QGIS-Projekt und Importskripten) | `site/helios-autoimport/tests/` |
-| `site/helios-autoimport/scripts/standortpaket_exportieren.py` | Helios-Kartierung → Standortpaket (GeoTIFFs, `gebaeude.gpkg`, `baeume.gpkg`, `paket.json`, `export_bericht.json`), Prüfung mit `standort.pruefe` | `site/helios-autoimport/tests/test_standortpaket.py` (fiona, rasterio, geopandas) |
+| `site/gemeinsam/scripts/gpkg_anlegen.py` | leeres Kartierungs-GeoPackage mit allen Ebenen (rekonstruiert aus QGIS-Projekt und Importskripten) | `site/gemeinsam/tests/` |
+| `site/gemeinsam/scripts/standortpaket_exportieren.py` | Kartierung → Standortpaket (GeoTIFFs, `gebaeude.gpkg`, `baeume.gpkg`, `paket.json`, `export_bericht.json`), Prüfung mit `standort.pruefe` | `site/gemeinsam/tests/test_standortpaket.py` (fiona, rasterio, geopandas) |
 | `install/installieren.sh`, `01_`–`04_*.sh`, `pruefen.sh`, `daten_packen.sh` | Einrichtung auf einem anderen Rechner: Systempakete, PALM 25.10.1 (Prüfsumme), PALM-meteo mit Patch, venv, Umgebungsdatei, Prüfung mit Rauchtest ([install/README.md](../install/README.md)); noch auf keinem frischen Rechner ausgeführt | `install/pruefen.sh` |
 | `web/klimacheck_web/batch.py` | Batchläufe: Fälle reservieren, Szenario/Wetter einfrieren, Startskript mit Klartext-Befehlen, `batch.log`, Status; CLI `python3 -m klimacheck_web.batch` | `web/tests/test_batch.py` (Ablauf mit Attrappen für fall_bauen, pmeteo, palmrun) |
 | `validation/palm/burntest/burntest.py`, `matrix.py`, `auswerten.py` | Burntest: Matrix kurzer PALM-Läufe (Robustheit, Rauschen über `ensemble_member_nr`, Sensitivität), Läufer mit Warten auf belegten Rechner, Bericht ([palm/burntest.md](palm/burntest.md)) | `validation/palm/burntest/test_burntest.py` |
-| `site/helios-autoimport/scripts/standort_konfig.py` | Standortangaben (Vorgabe Helios, überschreibbar über `KC_SITE_ROOT/standort.json`) | `site/steinmuehle-autoimport/tests/test_hessen_adapter.py` |
-| `site/steinmuehle-autoimport/scripts/autoimport_steinmuehle.py` | Hessen-Adapter Steinmühle: INSPIRE-3D-Gebäude (WFS), ALKIS vereinfacht (Featuretyp aus Capabilities), OSM; Hof-Umriss noch provisorisch | `site/steinmuehle-autoimport/tests/test_hessen_adapter.py` (Teile brauchen fiona, geopandas) |
+| `site/standort.sh`, `site/gemeinsam/scripts/standort_konfig.py` | ein Einstieg für alle Standorte; Landesadapter nach `land` in `standort.json` ([site/README.md](../site/README.md)) | `site/gemeinsam/tests/test_standort_sh.py`, `test_land_he.py` |
+| `site/gemeinsam/scripts/land_he.py`, `land_nrw.py`, `quellen.py` | Landesadapter HE (Steinmühle): INSPIRE-3D-Gebäude (WFS), ALKIS vereinfacht (Featuretyp aus Capabilities), OSM; Hof-Umriss noch provisorisch | `site/gemeinsam/tests/test_land_he.py`, `test_land_nrw.py` (Teile brauchen fiona, geopandas) |
 | `web/klimacheck_web/` | Weboberfläche 0.6.1 (Versionsnummer nur in `server.py`, Test prüft Titel und Anleitungen): Standort, Szenarien (Export/Import), drei Vegetationsstufen, Meteo-Profile, Modus LES oder Oberfläche, Fallbau/-start (ein Lauf zur Zeit, Fortschritt aus `RUN_CONTROL`), Ergebnisse und Differenzen zur gleichen Ortszeit, Aktionsprotokoll und Lauf-Logs ([Anleitung](web/anleitung.md)) | `web/tests/test_web.py` |
 | `validation/palm/les_tag/vergleich_auswerten.py`, `vergleich_oberflaeche.py` | Kernvergleich zweier LES-Fälle; Oberflächenmodus (Vorlauf) gegen LES | – |
 | `validation/palm/cdf_lesen.py`, `karte_bodenschnitt.py`, `messreihe/` | Auswertung, Messreihe des Oberflächenmodus | – |
@@ -187,7 +187,7 @@ helios-autoimport (LoD2, OSM, ALKIS, Bäume) → QGIS-Nachdigitalisierung (_edit
 - Das Kartierungs-GeoPackage `data/helios_kartierung.gpkg` war nie im Repository
   (`data/` ist ignoriert); Importer und Tests setzten es voraus. `gpkg_anlegen.py`
   legt es aus dem Ebenen-/Feldbestand des QGIS-Projekts
-  `site/qgis-stand-2026-10-30` an; `autoimport_helios.py` ruft es auf, wenn die
+  `site/qgis-stand-2026-10-30` an; `land_nrw.py` ruft es auf, wenn die
   Datei fehlt. Ein vorhandenes GeoPackage wird nie überschrieben.
 - Zuordnung beim Export: Herkunft 1/2/3 aus dem Status in `modell_materialien`;
   Gebäudezellen Code 0 mit Herkunft 2 (amtliche LoD2-Geometrie, ungeprüft);

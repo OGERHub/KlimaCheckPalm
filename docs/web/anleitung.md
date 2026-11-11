@@ -68,7 +68,7 @@ Ein Standort ist ein Standortpaket nach [spec/standortpaket.md](../../spec/stand
   Treiber der bisherigen Testläufe (`kc_tag_v1` und folgende); das prüft
   `validation/palm/test_legacy_standort.py`.
 - **Heliosschule** (`helios`): aus dem Helios-Import (LoD2, OSM, ALKIS, Baumkataster) über
-  `site/helios-autoimport/scripts/standortpaket_exportieren.py`. Untersuchungsgebiet = Hof
+  `site/standort.sh <standortordner> export` ([site/README.md](../../site/README.md)). Untersuchungsgebiet = Hof
   (`hof_heliosschule.geojson`) plus 50 m; dynamisches Gebiet = umschließendes Rechteck des Hofs.
 
 Die Karte zeigt nur das dynamische Gebiet. Um es legt der Fallbau homogene Rasenpuffer;

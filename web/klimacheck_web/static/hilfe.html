@@ -46,7 +46,7 @@ th{background:#eef3f3}pre{background:#f3f6f6;padding:8px;border-radius:6px;overf
 <li><b>Legacy-Hof</b> (<code>legacy_hof_v08</code>): der synthetische Hof aus <code>legacy/klimacheck-v0.8</code>,
 <p>erzeugt mit <code>validation/palm/legacy_standort.py</code>. Er liefert dieselben PALM-Felder wie der Treiber der bisherigen Testläufe (<code>kc_tag_v1</code> und folgende); das prüft <code>validation/palm/test_legacy_standort.py</code>.</p>
 <li><b>Heliosschule</b> (<code>helios</code>): aus dem Helios-Import (LoD2, OSM, ALKIS, Baumkataster) über
-<p><code>site/helios-autoimport/scripts/standortpaket_exportieren.py</code>. Untersuchungsgebiet = Hof (<code>hof_heliosschule.geojson</code>) plus 50 m; dynamisches Gebiet = umschließendes Rechteck des Hofs.</p>
+<p><code>site/standort.sh &lt;standortordner&gt; export</code> (site/README.md <span class="q">(Projektdokumentation)</span>). Untersuchungsgebiet = Hof (<code>hof_heliosschule.geojson</code>) plus 50 m; dynamisches Gebiet = umschließendes Rechteck des Hofs.</p>
 </ul>
 <p>Die Karte zeigt nur das dynamische Gebiet. Um es legt der Fallbau homogene Rasenpuffer; sie sind ausgeblendet. <b>Ansicht</b> wechselt zwischen Material, Herkunft (1 geprüft oder festgelegt, 2 automatisch, 3 Fallback) und Gebäudehöhe. Der Mauszeiger zeigt Koordinate (EPSG:25832), Material, Vegetation und Herkunft.</p>
 <h2>5. Szenarien</h2>

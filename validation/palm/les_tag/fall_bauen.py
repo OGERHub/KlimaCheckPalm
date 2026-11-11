@@ -7,7 +7,7 @@ Zwei Quellen für die Szene:
             legacy/klimacheck-v0.8 über schulhof_synthetisch.py --legacy); bleibt
             für die Reproduktion der Läufe kc_tag_p1, kc_tag_v1/v2 erhalten.
   --paket   Standortpaket (spec/standortpaket.md), z. B. aus
-            site/helios-autoimport/scripts/standortpaket_exportieren.py. Das
+            site/standort.sh <ordner> export. Das
             dynamische Gebiet (dynamik_ausdehnung) wird ausgeschnitten, mit
             core.domain.mit_puffer gepuffert und mit core.palm_treiber geschrieben.
 

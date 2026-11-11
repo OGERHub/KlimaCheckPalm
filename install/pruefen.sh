@@ -30,7 +30,8 @@ pruef "Standortpakete in $KC_DATEN/pakete" "ls '$KC_DATEN'/pakete/*/paket.json" 
 echo "Tests"
 cd "$KC_REPO"
 for t in "-m unittest discover -s core/tests" "-m unittest discover -s web/tests" \
-         "-m unittest validation/palm/les_tag/test_fall_bauen.py" "-m unittest validation/palm/burntest/test_burntest.py"; do
+         "-m unittest validation/palm/les_tag/test_fall_bauen.py" "-m unittest validation/palm/burntest/test_burntest.py" \
+         "-m unittest discover -s site/gemeinsam/tests"; do
   pruef "python $t" "'$KC_VENV/bin/python' $t"
 done
 if [ "${1:-}" = "--rauchtest" ]; then
