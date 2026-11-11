@@ -195,12 +195,12 @@ Entschieden mit dem Projektleiter. Ziel ist der wolkenlose, windarme Strahlungst
 - Gitter 1 m, luvseitiger Puffer.
 - Strahlung aus der Clear-Sky-Rechnung von PALM.
 
-**Einstellbare Eingaben**, Vorgabewerte wie im ENVI-met-Dialog "Basic Meteorology":
+**Einstellbare Eingaben**, Vorgabewerte für einen heißen Tag nach dem ENVI-met-Dialog "Basic Meteorology" (Werte vom Projektleiter, 2026-11-11):
 
 | Eingabe | Vorgabe | einstellbar |
 |---|---|---|
-| Tmin, Uhrzeit | 17 °C, 05 Uhr | ja |
-| Tmax, Uhrzeit | 28 °C, 16 Uhr | ja |
+| Tmin, Uhrzeit | 21 °C, 05 Uhr | ja |
+| Tmax, Uhrzeit | 35 °C, 16 Uhr | ja |
 | rH max, Uhrzeit | 75 %, 04 Uhr | ja |
 | rH min, Uhrzeit | 43 %, 16 Uhr | ja |
 | Verlauf zwischen Min und Max | linear, wie ENVI-met | festgelegt |
