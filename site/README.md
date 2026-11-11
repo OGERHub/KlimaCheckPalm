@@ -9,6 +9,7 @@ Standortpaket nach `spec/standortpaket.md`.
 | Ordner | Herkunft | Inhalt |
 | --- | --- | --- |
 | `helios-autoimport/` | Helios QGIS-Autoimport v0.2 | Automatischer Import NRW, QGIS-Projekt, Materialraster, Qualitätsbericht |
+| `steinmuehle-autoimport/` | Steinmühle (Marburg) Autoimport v0.1 | Hessen-Adapter: INSPIRE-3D-Gebäude, ALKIS vereinfacht, OSM, DOP-WMS; nutzt die Helios-Skripte über `KC_SITE_ROOT`/`standort.json` |
 | `pilotimport-he-nrw/` | Pilotimport HE/NRW v0.1.6 | Pilotgebiete Steinmühle und Heliosschule, Hessen-WFS, CityGML, Befunde |
 | `qgis-stand-2026-10-30/` | Helios QGIS v0.1, zuletzt am 2026-10-30 gespeichert | QGIS-Projekt mit deinen letzten Bearbeitungen; verweist auf das v0.1-Datenformat |
 
@@ -28,3 +29,13 @@ falls es fehlt.
 `helios-autoimport/scripts/nrw_lod2/` enthält `citygml_import.py`,
 `citygml_batch.py` und `nrw_tile_download.py` bytegleich zu `pilotimport-he-nrw/`.
 Sie werden in Phase B1 (ROADMAP) zu einem Paket `site/klimacheck_site` zusammengeführt.
+
+### Mehrere Standorte
+
+Die Skripte unter `helios-autoimport/scripts/` lesen ihre Standortangaben aus
+`standort_konfig.py`. Ohne weitere Angaben gelten die Helios-Vorgaben. Ist
+`KC_SITE_ROOT` gesetzt, liest das Modul `standort.json` aus diesem Ordner
+(Name, Titel, GeoPackage, Hof-Umriss, Puffer, Bundesland, Lizenztext,
+Baumquelle). `steinmuehle-autoimport/scripts/autoimport_steinmuehle.py` setzt
+die Variable selbst und ersetzt nur die NRW-spezifischen Schritte (LoD2,
+ALKIS-Featuretyp) durch Hessen-Abrufe.
