@@ -51,6 +51,10 @@ Für den Unterricht steht bis dahin `legacy/klimacheck-v0.8` zur Verfügung
 (`bash start.sh`) – mit den Grenzen, die in der Lehrerhandreichung v0.8 und in der
 Ausbauliste (Befunde Q1, Q2) beschrieben sind.
 
+## Werkzeuge
+
+Alle Skripte mit Zweck, Standardaufruf und Doku: [docs/werkzeuge.md](docs/werkzeuge.md).
+
 ## Installation
 
 Einrichtung auf einem anderen Rechner (PALM, PALM-meteo, venv, Prüfung):

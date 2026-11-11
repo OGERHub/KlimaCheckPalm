@@ -7,6 +7,8 @@ Begründung steht in [docs/palm/methode-les-tagesgang.md](palm/methode-les-tages
 
 ## 1. Repo: implementierte Bausteine
 
+Aufrufe aller Skripte: [Werkzeuge](werkzeuge.md).
+
 | Datei | Zweck | Tests |
 |---|---|---|
 | `core/klimacheck_core/standort.py` | Standortpaket im Speicher (`Standort`, `Baum`), Prüfung nach [spec/standortpaket.md](../spec/standortpaket.md), Einlesen aus Dateien | `core/tests/test_palm_treiber.py` |
@@ -40,7 +42,7 @@ Tests, gezählt am 11.11.2026 in einer Umgebung nur mit numpy (übersprungen = b
 | Suite | Tests | ohne Zusatzpakete |
 |---|---|---|
 | `core/tests` | 45 | 41 bestanden, 4 übersprungen (rasterio, palm_csd) |
-| `web/tests` | 20 | 16 bestanden, 4 übersprungen (netCDF4, pythermalcomfort) |
+| `web/tests` | 21 | 17 bestanden, 4 übersprungen (netCDF4, pythermalcomfort) |
 | `validation/palm/burntest/test_burntest.py` | 14 | 13 bestanden, 1 übersprungen (palm_csd) |
 | `validation/palm/les_tag/test_fall_bauen.py`, `validation/palm/test_legacy_standort.py` | – | brauchen netCDF4, pyproj |
 | `site/*/tests` | – | brauchen fiona, rasterio, geopandas |

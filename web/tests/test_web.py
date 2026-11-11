@@ -293,3 +293,35 @@ class Version(unittest.TestCase):
         for f in ("docs/web/anleitung.md", "docs/web/kurzanleitung.md"):
             self.assertIn(f"Version {v}.", (repo / f).read_text(), f)
         self.assertIn(f"KlimaCheck Web {v})", (WEB / "README.md").read_text())
+
+
+class Werkzeugliste(unittest.TestCase):
+    """docs/werkzeuge.md nennt jedes Skript, und jeder dort genannte Pfad existiert."""
+    AUSNAHMEN = ("/tests/", "/legacy/", "/.venv/", "__init__.py", "/klimacheck_core/", "/static/",
+                 "klimacheck_web/server.py", "klimacheck_web/speicher.py", "klimacheck_web/ergebnisse.py",
+                 "/util/", "/qgis-stand-", "/_extern/")
+
+    def test_vollstaendig_und_vorhanden(self):
+        import re
+        repo = WEB.parent
+        text = (repo / "docs" / "werkzeuge.md").read_text(encoding="utf-8")
+        genannt = set()
+        for zeile in text.splitlines():
+            if not zeile.startswith("| `"):
+                continue
+            erste = zeile.split("|")[1]
+            pfade = re.findall(r"`([^`]+)`", erste)
+            basis = None
+            for p in pfade:
+                if "/" in p:
+                    basis = str(Path(p).parent)
+                    genannt.add(p)
+                elif basis:
+                    genannt.add(f"{basis}/{p}")
+        for p in genannt:
+            self.assertTrue((repo / p).exists(), f"in werkzeuge.md genannt, fehlt: {p}")
+        skripte = {str(f.relative_to(repo)) for muster in ("*.py", "*.sh") for f in repo.rglob(muster)
+                   if not any(a in "/" + str(f.relative_to(repo)) for a in self.AUSNAHMEN)
+                   and not f.name.startswith("test_")}
+        fehlt = sorted(skripte - genannt)
+        self.assertEqual(fehlt, [], "Skripte ohne Eintrag in docs/werkzeuge.md")
