@@ -109,6 +109,8 @@ bash ~/dev/klimacheck/scripts/venv_anlegen.sh --test
 <h2>9. Simulation starten und verfolgen</h2>
 <p>Die Tabelle „Simulationen dieses Standorts“ zeigt je Simulation Szenario, Bauzeit, Art, Status und Aktionen, die neueste oben: <b>Starten</b> bzw. <b>Neu starten</b>, <b>Profile</b> (die stündlichen Randprofile von Θ, q und Wind bis zum Modelloberrand, wie sie an PALM-meteo gehen, als Grafik oder Tabelle), <b>Log</b> (erweitert) und bei abgebrochenen Läufen <b>Warum?</b> (die Fehlerzeilen aus dem PALM-Log im Statusfeld). Gestartet wird <code>starten.sh</code> im Jobordner im Hintergrund: im Modus LES zuerst <code>pmeteo</code> (dynamischer Treiber), dann <code>palmrun</code> auf 8 Kernen; danach <code>FERTIG</code>. Der Lauf läuft weiter, wenn der Browser geschlossen wird.</p>
 <ul>
+<li><b>palmrun:</b> Die Startskripte rufen <code>palmrun</code> mit vollem Pfad auf. Der Server sucht es beim
+<p>Start in <code>KC_PALMRUN</code>, im <code>PATH</code> und unter <code>~/dev/_palm_build/bin</code>; <code>/api/health</code> zeigt den gefundenen Pfad. Fehlt es, verweigert die Oberfläche den Start mit Hinweis.</p>
 <li><b>Ein Lauf zur Zeit:</b> Läuft schon ein PALM-Lauf (auch ein von Hand gestarteter; erkannt an
 <p>einer frischen Datei <code>RUN_CONTROL</code> in <code>KC_PALM_ARBEIT/tmp</code>), ist „Starten“ gesperrt. Zwei Läufe auf denselben Kernen bremsen sich gegenseitig und machen Laufzeiten unbrauchbar.</p>
 <li><b>Status:</b> gebaut, läuft (mit Anteil, Vorlauf oder LES und simulierter Ortszeit aus

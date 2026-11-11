@@ -258,6 +258,9 @@ Wind bis zum Modelloberrand, wie sie an PALM-meteo gehen, als Grafik oder Tabell
 Statusfeld). Gestartet wird `starten.sh` im Jobordner im Hintergrund: im Modus LES zuerst `pmeteo` (dynamischer Treiber), dann `palmrun` auf 8 Kernen;
 danach `FERTIG`. Der Lauf läuft weiter, wenn der Browser geschlossen wird.
 
+- **palmrun:** Die Startskripte rufen `palmrun` mit vollem Pfad auf. Der Server sucht es beim
+  Start in `KC_PALMRUN`, im `PATH` und unter `~/dev/_palm_build/bin`; `/api/health` zeigt den
+  gefundenen Pfad. Fehlt es, verweigert die Oberfläche den Start mit Hinweis.
 - **Ein Lauf zur Zeit:** Läuft schon ein PALM-Lauf (auch ein von Hand gestarteter; erkannt an
   einer frischen Datei `RUN_CONTROL` in `KC_PALM_ARBEIT/tmp`), ist „Starten“ gesperrt. Zwei
   Läufe auf denselben Kernen bremsen sich gegenseitig und machen Laufzeiten unbrauchbar.

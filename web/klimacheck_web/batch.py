@@ -35,7 +35,7 @@ def jetzt() -> str:
 
 
 def lauf_block(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, pmeteo_venv: Path,
-               pmeteo: bool, log: str | None = None) -> str:
+               pmeteo: bool, log: str | None = None, palmrun: str = "palmrun") -> str:
     """Bash-Abschnitt für einen Fall: pmeteo (nur LES), palmrun, Ende als FERTIG oder ABGEBROCHEN.
     Gemeinsam für Einzelstart und Batch, damit beide gleich enden."""
     q = shlex.quote
@@ -53,8 +53,10 @@ def lauf_block(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, p
               ("return 0; fi\n" if log else "exit 1; fi\n"))
     else:
         t += "# Oberflächenmodus: kein dynamischer Treiber, kein pmeteo\n"
-    befehl = f"palmrun -r {fall} {palmrun_optionen}"
+    befehl = f"{q(palmrun)} -r {fall} {palmrun_optionen}"
+    bindir = str(Path(palmrun).parent) if "/" in palmrun else ""
     t += (lg(q(f"{fall}: cd {palm_arbeit} && {befehl}")) +
+          (f"export PATH={q(bindir)}:\"$PATH\"   # palmrun ruft palmbuild u. a. aus seinem Ordner\n" if bindir else "") +
           f"cd {q(str(palm_arbeit))}\n"
           f"{befehl} < /dev/null > {j}/palmrun.log 2>&1\n"
           f"if grep -q 'palmrun finished' {j}/palmrun.log; then touch {j}/FERTIG; "
@@ -106,6 +108,7 @@ class Batches:
             raise ValueError(f"Batch {name!r} gibt es schon")
         if not eintraege:
             raise ValueError("Batch ohne Einträge")
+        self.sp.palmrun_pruefen()                        # der volle Pfad steht im Skript
         if len(eintraege) > MAX_EINTRAEGE:
             raise ValueError(f"höchstens {MAX_EINTRAEGE} Einträge je Batch")
         self.sp._sid(sid)
@@ -197,10 +200,10 @@ class Batches:
                 f"  if grep -q '\"pmeteo_noetig\": true' {q(str(job / (e['fall'] + '_fall.json')))}; then P=1; else P=0; fi",
                 "  if [ $P -eq 1 ]; then",
                 "    " + lauf_block(e["fall"], job, k.palm_arbeit, k.palmrun_optionen, k.pmeteo_venv, True,
-                                     log="log").replace("\n", "\n    ").rstrip(),
+                                     log="log", palmrun=k.palmrun).replace("\n", "\n    ").rstrip(),
                 "  else",
                 "    " + lauf_block(e["fall"], job, k.palm_arbeit, k.palmrun_optionen, k.pmeteo_venv, False,
-                                     log="log").replace("\n", "\n    ").rstrip(),
+                                     log="log", palmrun=k.palmrun).replace("\n", "\n    ").rstrip(),
                 "  fi",
                 "}",
                 f"fall_{e['nr']}",
@@ -213,6 +216,7 @@ class Batches:
     def starten(self, name: str) -> dict:
         d = self._lesen(name)
         b = self._ordner(name)
+        self.sp.palmrun_pruefen()
         if self.laeuft(name):
             raise ValueError(f"Batch {name!r} läuft schon")
         st = self.status(name)

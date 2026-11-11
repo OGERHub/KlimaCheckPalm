@@ -65,13 +65,14 @@ class Batch(unittest.TestCase):
         ausfuehrbar(werkzeug / "palmrun", PALMRUN)
         k = Konfig(pakete=r / "pakete", szenarien=r / "sz", jobs=r / "jobs", palm_arbeit=r,
                    pmeteo_venv=r / "venv", python=ausfuehrbar(r / "fall_bauen_attrappe", FALL_BAUEN),
-                   palmrun_optionen="-c test -X 8", protokoll=r / "web.jsonl", batches=r / "batches")
+                   palmrun_optionen="-c test -X 8", protokoll=r / "web.jsonl", batches=r / "batches",
+                   palmrun=str(werkzeug / "palmrun"))
         (r / "jobs").mkdir()
         self.sp = Speicher(k, lader=hof)
         self.bt = Batches(self.sp, k.batches)
         self.sp.neues_szenario("hof", "plan")
         self.sp.massnahme("hof", "plan", BAUM)
-        self.env = dict(os.environ, PATH=f"{werkzeug}:{os.environ['PATH']}")
+        self.env = dict(os.environ)            # palmrun steht mit vollem Pfad im Skript, nicht im PATH
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -165,6 +166,15 @@ class Batch(unittest.TestCase):
         self.assertIn("touch /j/kc_a_1/FERTIG", t)
         self.assertNotIn("\nlog ", "\n" + t)                               # ohne Batchprotokoll
         self.assertEqual(schaetzung_min({"modus": "oberflaeche"}), 8.0)
+        t = lauf_block("kc_a_1", Path("/j/kc_a_1"), Path("/p"), "-c x", Path("/v"), False, palmrun="/b/bin/palmrun")
+        self.assertIn("/b/bin/palmrun -r kc_a_1", t)
+        self.assertIn("export PATH=/b/bin:", t)
+
+    def test_ohne_palmrun_kein_start(self):
+        self.sp.k.palmrun = ""
+        with self.assertRaises(ValueError) as e:
+            self.bt.anlegen("ohne", "hof", self.eintraege()[:1])
+        self.assertIn("palmrun nicht gefunden", str(e.exception))
 
 
 if __name__ == "__main__":

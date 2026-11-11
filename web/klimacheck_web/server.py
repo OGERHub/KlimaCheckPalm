@@ -20,7 +20,7 @@ from . import ergebnisse
 from .batch import Batches
 from .speicher import Speicher
 
-VERSION = "0.6.0"
+VERSION = "0.6.1"
 app = FastAPI(title=f"KlimaCheck Web {VERSION}")
 sp = Speicher()
 bt = Batches(sp, sp.k.batches)
@@ -61,7 +61,8 @@ def root():
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "version": VERSION, "pakete": str(sp.k.pakete), "jobs": str(sp.k.jobs)}
+    return {"ok": True, "version": VERSION, "pakete": str(sp.k.pakete), "jobs": str(sp.k.jobs),
+            "palmrun": sp.k.palmrun or None}
 
 
 @app.get("/api/katalog")

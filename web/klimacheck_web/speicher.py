@@ -39,6 +39,17 @@ def _pfad(v: str, standard: str) -> Path:
     return Path(os.environ.get(v, standard)).expanduser()
 
 
+def palmrun_finden() -> str:
+    """palmrun mit vollem Pfad: KC_PALMRUN, sonst PATH des Servers, sonst ~/dev/_palm_build/bin.
+    Leer, wenn nicht gefunden; dann verweigert lauf_starten den Start mit Hinweis."""
+    import shutil
+    for k in (os.environ.get("KC_PALMRUN"), shutil.which("palmrun"),
+              str(Path("~/dev/_palm_build/bin/palmrun").expanduser())):
+        if k and os.access(k, os.X_OK):
+            return str(Path(k).absolute())          # Link in _palm_build/bin nicht auflösen
+    return ""
+
+
 @dataclass
 class Konfig:
     pakete: Path = field(default_factory=lambda: _pfad("KC_PAKETE", "~/dev/klimacheck_daten/pakete"))
@@ -51,6 +62,7 @@ class Konfig:
     python: str = field(default_factory=lambda: os.environ.get("KC_PYTHON", sys.executable))
     protokoll: Path = field(default_factory=lambda: _pfad("KC_PROTOKOLL", "~/dev/klimacheck_daten/protokoll/web.jsonl"))
     batches: Path = field(default_factory=lambda: _pfad("KC_BATCHES", "~/dev/klimacheck_daten/batches"))
+    palmrun: str = field(default_factory=lambda: palmrun_finden())
 
 
 def lade_standort_datei(ordner: Path):
@@ -467,6 +479,11 @@ class Speicher:
             raise ValueError(f"Fall {fall!r} unbekannt")
         return fall
 
+    def palmrun_pruefen(self) -> None:
+        if not self.k.palmrun or not os.access(self.k.palmrun, os.X_OK):
+            raise ValueError("palmrun nicht gefunden: Server mit PALM im PATH starten, KC_PALMRUN setzen "
+                             "oder bash install/04_klimacheck.sh ausführen und web/starten.sh neu starten")
+
     def lauf_starten(self, fall: str) -> dict:
         job = self.k.jobs / self._fall(fall)
         if not (job / f"{fall}_fall.json").exists():
@@ -477,6 +494,7 @@ class Speicher:
         if belegt:
             raise ValueError(f"Rechner belegt durch {', '.join(belegt)}: ein Lauf zur Zeit (8 Kerne), "
                              "sonst verfälschen sich Laufzeiten und beide Läufe werden langsam")
+        self.palmrun_pruefen()
         fj = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
         from .batch import lauf_block
         for marke in ("FERTIG", "ABGEBROCHEN", ".protokolliert"):
@@ -484,7 +502,7 @@ class Speicher:
         skript = job / "starten.sh"
         skript.write_text("#!/bin/bash\n# Einzelstart aus der Web-Oberfläche\n" +
                           lauf_block(fall, job, self.k.palm_arbeit, self.k.palmrun_optionen, self.k.pmeteo_venv,
-                                     fj.get("pmeteo_noetig", True)), encoding="utf-8")
+                                     fj.get("pmeteo_noetig", True), palmrun=self.k.palmrun), encoding="utf-8")
         p = subprocess.Popen(["bash", str(skript)], stdout=open(job / "starten.log", "w"),
                              stderr=subprocess.STDOUT, start_new_session=True)
         self._prozesse[fall] = p
