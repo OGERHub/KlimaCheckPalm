@@ -43,7 +43,7 @@ from netCDF4 import Dataset
 from pyproj import Transformer
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "core"))
-from klimacheck_core.antrieb import SimpleForcing, synthetic_yaml  # noqa: E402
+from klimacheck_core.antrieb import SimpleForcing, les_fenster, synthetic_yaml  # noqa: E402
 from klimacheck_core.domain import (ausschneiden, h_max, mit_puffer, puffer_zellen,  # noqa: E402
                                     vertikales_gitter)
 
@@ -247,6 +247,9 @@ def main(argv=None) -> dict:
     ap.add_argument("--von", type=int, default=8, help="LES-Beginn, Ortszeit")
     ap.add_argument("--bis", type=int, default=18, help="LES-Ende, Ortszeit")
     ap.add_argument("--utc-versatz", type=int, default=2, help="MESZ = 2")
+    ap.add_argument("--sonne-ab", type=float, metavar="GRAD",
+                    help="LES-Fenster = Sonnenhöhe über GRAD (PALM-Sonnenformel), auf volle Stunden gerundet; "
+                         "ersetzt --von/--bis")
     ap.add_argument("--ohne-winddamp", action="store_true")
     ap.add_argument("--szenario", help="Szenario-JSON (Maßnahmenliste, core.szenario); nur mit --paket")
     ap.add_argument("--unvollstaendige-baeume-weglassen", action="store_true",
@@ -257,6 +260,17 @@ def main(argv=None) -> dict:
 
     f = SimpleForcing()                                   # Vorgabe heißer Tag
     tag = datetime.fromisoformat(a.tag)
+    fenster = None
+    if a.sonne_ab is not None:
+        if a.paket:
+            kopf0 = json.loads((Path(a.paket) / "paket.json").read_text(encoding="utf-8"))
+            lat0, lon0 = kopf0["breite"], kopf0["laenge"]
+        else:
+            with Dataset(a.quelle) as src:
+                lat0 = float(getattr(src, "origin_lat", 50.94)); lon0 = float(getattr(src, "origin_lon", 6.96))
+        a.von, a.bis, b0, b1 = les_fenster(lat0, lon0, tag.date(), a.sonne_ab, a.utc_versatz)
+        fenster = {"sonne_ab_grad": a.sonne_ab, "exakt_ortszeit_h": [round(b0, 3), round(b1, 3)],
+                   "gerundet": [a.von, a.bis]}
     origin = (tag.replace(hour=a.von - a.utc_versatz)).strftime("%Y-%m-%d %H:%M:%S")
     if a.paket:
         szene, kopf = paket_laden(a.paket)
@@ -307,7 +321,7 @@ def main(argv=None) -> dict:
         "puffer_m": {"luv": luv, "lee": lee, "seite": seite}, "puffer": info,
         "zellen": [nx, ny, gitter["nz"]], "dx_m": dx,
         "gitter": {k: float(v) for k, v in gitter.items() if k != "zu"},
-        "les_ortszeit": [a.von, a.bis], "origin_utc": origin, "winddamp": not a.ohne_winddamp,
+        "les_ortszeit": [a.von, a.bis], "les_fenster_sonne": fenster, "origin_utc": origin, "winddamp": not a.ohne_winddamp,
         "kern_orientierung": "PALM: Zeile 0 = Süden, Spalte 0 = Westen",
         "origin_lat": lat, "origin_lon": lon,
     }

@@ -120,12 +120,13 @@ class Fall(BaseModel):
     tag: str = "2026-07-20"
     winddamp: bool = True
     baeume_weglassen: bool = False
+    sonne_ab: float | None = 30.0
 
 
 @app.post("/api/fall")
 def fall_bauen(q: Fall):
     return _fehler(lambda: sp.fall_bauen(q.standort, q.szenario, q.stufe, q.von, q.bis, q.tag,
-                                         q.winddamp, q.baeume_weglassen))
+                                         q.winddamp, q.baeume_weglassen, q.sonne_ab))
 
 
 @app.get("/api/faelle")

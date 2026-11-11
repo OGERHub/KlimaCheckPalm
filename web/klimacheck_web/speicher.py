@@ -195,8 +195,9 @@ class Speicher:
         return f"kc_{kurz}_{name}_{n}"
 
     def fall_bauen(self, sid: str, name: str, stufe: int = 1, von: int = 8, bis: int = 18,
-                   tag: str = "2026-07-20", winddamp: bool = True, baeume_weglassen: bool = False) -> dict:
-        if not (0 <= von < bis <= 24):
+                   tag: str = "2026-07-20", winddamp: bool = True, baeume_weglassen: bool = False,
+                   sonne_ab: float | None = None) -> dict:
+        if sonne_ab is None and not (0 <= von < bis <= 24):
             raise ValueError("LES-Fenster: 0 <= von < bis <= 24 Uhr")
         fall = self._freier_fall(sid, name)
         job = self.k.jobs / fall
@@ -208,6 +209,8 @@ class Speicher:
             sz_datei = job / f"{fall}_szenario.json"
             sz_datei.write_text(json.dumps(self.szenario(sid, name), ensure_ascii=False, indent=2), encoding="utf-8")
             cmd += ["--szenario", str(sz_datei)]
+        if sonne_ab is not None:
+            cmd += ["--sonne-ab", str(sonne_ab)]
         if not winddamp:
             cmd.append("--ohne-winddamp")
         if baeume_weglassen:

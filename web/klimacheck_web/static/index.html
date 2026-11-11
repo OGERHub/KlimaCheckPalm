@@ -59,7 +59,8 @@ table{border-collapse:collapse;font-size:.78rem;width:100%}td,th{border-bottom:1
  <h3>PALM-Fall</h3>
  <div class="row"><label>Puffer</label><select id="stufe"><option value="1">Stufe 1</option><option value="2">Stufe 2</option><option value="3">Stufe 3</option></select>
   <label>LES</label><input id="von" type="number" value="8" min="0" max="23">–<input id="bis" type="number" value="18" min="1" max="24"><span class="hint">Uhr</span></div>
- <div class="row"><label>Tag</label><input id="tag" type="date" value="2026-07-20"><label><input id="winddamp" type="checkbox" checked> winddamp</label></div>
+ <div class="row"><label><input id="sonnefenster" type="checkbox" checked> LES-Fenster: Sonnenhöhe über</label><input id="sonneab" type="number" value="30" min="5" max="60" step="5"><span class="hint">° (ersetzt von–bis)</span></div>
+ <div class="row"><label>Tag</label><input id="tag" type="date" value="2026-07-20"><label><input id="winddamp" type="checkbox"> winddamp</label></div>
  <div class="row"><label><input id="weglassen" type="checkbox"> unvollständige Bäume weglassen</label></div>
  <div class="row"><button id="bauen">Fall bauen</button></div>
  <div id="hmax" class="hint"></div>
@@ -164,7 +165,7 @@ $('szloeschen').onclick=async()=>{if(Z.szenario==='ist'||!confirm(`Szenario ${Z.
 $('zurueck').onclick=async()=>{try{Z=await post('/api/rueckgaengig',{standort:Z.standort,szenario:Z.szenario});zeigen()}catch(e){meldung(e.message,1)}};
 
 $('bauen').onclick=async()=>{const b=$('bauen');b.disabled=true;meldung('Baue PALM-Fall (statischer Treiber, Namelist, PALM-meteo-Konfiguration) …');
- try{const f=await post('/api/fall',{standort:Z.standort,szenario:Z.szenario,stufe:+$('stufe').value,von:+$('von').value,bis:+$('bis').value,tag:$('tag').value,winddamp:$('winddamp').checked,baeume_weglassen:$('weglassen').checked});
+ try{const f=await post('/api/fall',{standort:Z.standort,szenario:Z.szenario,stufe:+$('stufe').value,von:+$('von').value,bis:+$('bis').value,tag:$('tag').value,winddamp:$('winddamp').checked,baeume_weglassen:$('weglassen').checked,sonne_ab:$('sonnefenster').checked?+$('sonneab').value:null});
   meldung(`Fall ${f.fall}: ${f.zellen.join(' × ')} Zellen, h_max ${f.h_max_m.toFixed(1)} m, Puffer luv/lee/seite ${Math.round(f.puffer_m.luv)}/${Math.round(f.puffer_m.lee)}/${Math.round(f.puffer_m.seite)} m.`+(f.baeume_weggelassen&&f.baeume_weggelassen.length?`\n${f.baeume_weggelassen.length} unvollständige Bäume weggelassen.`:''));await faelleLaden()}
  catch(e){meldung(e.message,1)}finally{b.disabled=false}};
 async function faelleLaden(){

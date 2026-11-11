@@ -68,5 +68,35 @@ class Profile(unittest.TestCase):
         self.assertIn("length: 24 h", y)
 
 
+class Sonnenstand(unittest.TestCase):
+    """Identitäten der PALM-Sonnenformel: Mittagshöhe 90° − |φ − δ|, analytische Umkehr für 30°."""
+
+    def setUp(self):
+        import math
+        from datetime import date
+        from klimacheck_core.antrieb import les_fenster, sonnenhoehe
+        self.m, self.les_fenster, self.sonnenhoehe = math, les_fenster, sonnenhoehe
+        self.phi, self.lam, self.tag = 50.94, 6.96, date(2026, 7, 20)
+        doy = self.tag.timetuple().tm_yday
+        d2 = 2 * math.pi / 365
+        self.dekl = math.degrees(math.asin(math.sin(math.radians(23.45)) * math.sin(d2 * doy - d2 * 81)))
+        self.mittag_utc = (math.pi - math.radians(self.lam)) / (2 * math.pi) * 86400   # Stundenwinkel 0
+
+    def test_mittagshoehe(self):
+        doy = self.tag.timetuple().tm_yday
+        h = self.sonnenhoehe(self.phi, self.lam, doy, self.mittag_utc)
+        self.assertAlmostEqual(h, 90 - abs(self.phi - self.dekl), places=6)
+
+    def test_fenster_analytisch(self):
+        m = self.m
+        p, d = m.radians(self.phi), m.radians(self.dekl)
+        H = m.degrees(m.acos((m.sin(m.radians(30)) - m.sin(p) * m.sin(d)) / (m.cos(p) * m.cos(d))))
+        mitte = self.mittag_utc / 3600 + 2                                       # MESZ
+        von, bis, beginn, ende = self.les_fenster(self.phi, self.lam, self.tag, 30.0, 2)
+        self.assertAlmostEqual(beginn, mitte - H / 15, delta=1 / 60)
+        self.assertAlmostEqual(ende, mitte + H / 15, delta=1 / 60)
+        self.assertEqual((von, bis), (round(mitte - H / 15), round(mitte + H / 15)))
+
+
 if __name__ == "__main__":
     unittest.main()

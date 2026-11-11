@@ -100,6 +100,8 @@ Optionen von `fall_bauen.py`:
 - `--stufe 1|2|3`: Puffer 1/1/0,5, 2/3/1 oder 5/10/2,5 · h_max;
 - `--tag`, `--von`, `--bis`: LES-Fenster in Ortszeit, Vorgabe 8–18 Uhr;
 - `--utc-versatz`: Vorgabe 2 (MESZ);
+- `--sonne-ab 30`: LES-Fenster = Sonnenhöhe über 30° (Projektentscheidung 11.11.2026), mit der
+  Sonnenformel von PALM (`antrieb.sonnenhoehe`), auf volle Stunden gerundet. Köln, 20. Juli: 09:04–18:01 MESZ → 9–18 Uhr;
 - `--ohne-winddamp`;
 - `--paket`, `--szenario`, `--hmax`: Szene aus Standortpaket, Maßnahmen, h_max über alle Szenarien;
 - `--unvollstaendige-baeume-weglassen`: sonst Abbruch bei Bäumen ohne vollständige Maße.

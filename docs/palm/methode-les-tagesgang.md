@@ -382,6 +382,13 @@ Alle Eingriffe liegen außerhalb des Repos (GPL-Code). Die Patches stehen unter
     nicht gleicher Temperaturverlauf.
   - Bekannter Unterschied: Im Oberflächenmodus ist die Lufttemperatur ein Sinus, im LES-Treiber linear. Ein linearer Verlauf im Oberflächenmodus braucht den zurückgestellten PALM-Eingriff „Wetterantrieb im Oberflächenmodus“.
 
+- Festgelegt (11.11.2026): LES-Fenster = Zeitraum mit Sonnenhöhe über 30°; Vorrang haben Laufzeit
+  und der relative Vergleich der Szenarien, nicht die absolute Güte. Berechnet mit der Sonnenformel
+  von PALM (`radiation_model_mod.f90`, Zeile 2490 ff. und 7983 ff., ohne Zeitgleichung) in
+  `core/klimacheck_core/antrieb.py` (`sonnenhoehe`, `les_fenster`), auf volle Stunden gerundet,
+  weil der PALM-meteo-Antrieb stündlich ist. Köln (50,94° N, 6,96° O), 20. Juli: 09:04–18:01 MESZ,
+  also 9–18 Uhr. `fall_bauen.py --sonne-ab 30`; Weboberfläche: Vorgabe. Tests weiter auf der
+  Legacy-Szene. Ohne `winddamp` als Vorgabe (kein nachweisbarer Einfluss, siehe unten).
 - Erledigt: Lauf ohne `winddamp` (`kc_tag_v1_ow` gegen `kc_tag_v1`, 12–13 Uhr, 11.11.2026). Im Kern
   mittlere absolute Abweichung Θ 0,082 K (P95 0,195), Wind 0,065 m/s (P95 0,197), T_mrt 0,10 K
   (P95 0,30), UTCI 0,63 K (P95 1,68); Kernmittel fast gleich (Θ 305,414/305,403 K, Wind 0,892/0,892 m/s,

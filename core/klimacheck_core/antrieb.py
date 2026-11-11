@@ -166,3 +166,34 @@ def synthetic_yaml(f: SimpleForcing, case: str, base: str, tag: datetime,
         out += ["winddamp:", "    damping_dist: 2", "    num_zeroed: 1", "    stagger_method: minimum"]
     out.append("")
     return "\n".join(out)
+
+
+def sonnenhoehe(breite: float, laenge: float, tag_im_jahr: int, sekunde_utc: float) -> float:
+    """Sonnenhöhe in Grad wie PALM (radiation_model_mod.f90 in PALM 25.10.1, Zeile 2490 ff. und 7983 ff.).
+
+    Deklination asin(sin 23,45° · sin(2π/365 · (Tag − 81))), Stundenwinkel 2π · s/86400 + λ − π;
+    ohne Zeitgleichung, wie in PALM.
+    """
+    phi, lam = math.radians(breite), math.radians(laenge)
+    d2 = 2.0 * math.pi / 365.0
+    dekl = math.asin(math.sin(math.radians(23.45)) * math.sin(d2 * tag_im_jahr - d2 * 81.0))
+    h = 2.0 * math.pi * (sekunde_utc / 86400.0) + lam - math.pi
+    cz = math.sin(phi) * math.sin(dekl) + math.cos(phi) * math.cos(dekl) * math.cos(h)
+    return math.degrees(math.asin(max(-1.0, min(1.0, cz))))
+
+
+def les_fenster(breite: float, laenge: float, tag, mindest_hoehe: float = 30.0,
+                utc_versatz: int = 2) -> tuple[int, int, float, float]:
+    """LES-Fenster in vollen Stunden Ortszeit, in dem die Sonne höher als mindest_hoehe steht.
+
+    Rückgabe (von, bis, beginn, ende): beginn/ende exakt in Ortszeit-Stunden, von/bis auf die
+    nächste volle Stunde gerundet (PALM-meteo-Antrieb ist stündlich).
+    """
+    doy = tag.timetuple().tm_yday
+    stunden = [i / 60.0 for i in range(24 * 60 + 1)]                  # Ortszeit, Minutentakt
+    ueber = [s for s in stunden
+             if sonnenhoehe(breite, laenge, doy, ((s - utc_versatz) % 24) * 3600.0) > mindest_hoehe]
+    if not ueber:
+        raise ValueError(f"Sonne erreicht {mindest_hoehe}° an diesem Tag nicht")
+    beginn, ende = min(ueber), max(ueber)
+    return int(round(beginn)), int(round(ende)), beginn, ende
