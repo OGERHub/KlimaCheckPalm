@@ -1,0 +1,5 @@
+{
+  "version": "0.1",
+  "hinweis": "Projekteigene Standardwerte je Gattung (Schlüssel wie palm_csd tree_defaults.csv, z. B. 'Tilia'). Nur Werte mit geprüfter Literaturquelle: 'quelle' = Schlüssel in docs/literatur/literatur.bib, dazu Seite/Tabelle. Felder: hoehe, kronendurchmesser, stammdurchmesser [m], lai [m2/m2], form (1-6 wie palm_csd). Fehlende Felder fallen auf die palm_csd-Vorgaben zurück.",
+  "gattungen": {}
+}

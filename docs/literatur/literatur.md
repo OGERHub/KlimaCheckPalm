@@ -316,6 +316,12 @@ Grylls, T., Suter, I., & van Reeuwijk, M. (2020). Steady-State Large-Eddy Simula
 
 Harman, I. N., Barlow, J. F., & Belcher, S. E. (2004). Scalar fluxes from urban street canyons. Part II: Model. *Boundary-Layer Meteorology, 113*(3), 387–410. https://doi.org/10.1007/s10546-004-6205-7
 
+<a id="heldens2020"></a>
+
+**`heldens2020`**
+
+Heldens, W., Burmeister, C., Kanani-Sühring, F., Maronga, B., Pavlik, D., Sühring, M., Zeidler, J., & Esch, T. (2020). Geospatial input data for the PALM model system 6.0: model requirements, data sources and processing. *Geoscientific Model Development, 13*, 5833–5873. https://doi.org/10.5194/gmd-13-5833-2020 — Bibliografische Angaben geprueft 2026-11-11 (DLR elib, GMD-Artikelseite). Von palm_csd docs/vegetation.md fuer die Einzelbaumparameter zitiert; Inhalt der Baumformen im Artikel **ZU PRÜFEN**
+
 <a id="hellsten2021"></a>
 
 **`hellsten2021`**
@@ -496,6 +502,12 @@ Kubilay, A., Derome, D., & Carmeliet, J. (2018). Coupling of physical phenomena 
 
 Kusaka, H., Ikeda, R., Sato, T., Iizuka, S., & Boku, T. (2024). Development of a multi-scale meteorological large-eddy simulation model for urban thermal environmental studies: The ``City-LES'' model version 2.0. *Journal of Advances in Modeling Earth Systems, 16*(10). https://doi.org/10.1029/2024MS004367
 
+<a id="lalic2004"></a>
+
+**`lalic2004`**
+
+Lalic, B., & Mihailovic, D. T. (2004). An empirical relation describing leaf-area density inside the forest for environmental modeling. *Journal of Applied Meteorology, 43*(4), 641–645. https://doi.org/10.1175/1520-0450(2004)043%3C0641:AERDLD%3E2.0.CO;2 — Bibliografische Angaben geprueft 2026-11-11 (eNauka). LAD-Profil 'LM2004' in palm_csd, auch fuer Einzelbaeume (add_tree_to_3d_fields)
+
 <a id="lindberg2011"></a>
 
 **`lindberg2011`**
@@ -579,6 +591,12 @@ Maclean, I. M. D., Mosedale, J. R., & Bennie, J. J. (2019). Microclima: An R pac
 **`maleki2014`**
 
 Maleki, A., Kiesel, K., Vuckovic, M., & Mahdavi, A. (2014). Empirical and Computational Issues of Microclimate Simulation. In *ICT-EurAsia 2014* (S. 78–85). https://link.springer.com/content/pdf/10.1007/978-3-642-55032-4_8.pdf — Aussage zum 1D-Randmodell von ENVI-met bis 2500 m geprueft; Verlag und DOI am Original **ZU PRÜFEN**.
+
+<a id="markkanen2003"></a>
+
+**`markkanen2003`**
+
+Markkanen, T., Rannik, Ü., Marcolla, B., Cescatti, A., & Vesala, T. (2003). Footprints and fetches for fluxes over forest canopies with varying structure and density. *Boundary-Layer Meteorology, 106*(3), 437–459. https://doi.org/10.1023/A:1021261606719 — Bibliografische Angaben geprueft 2026-11-11 (openpub.fmach.it). LAD-Profil 'Metal2003' in palm_csd; Vornamen Marcolla/Cescatti **ZU PRÜFEN**
 
 <a id="maronga2020"></a>
 
@@ -693,6 +711,12 @@ PALM Developers (o. J.). *SLUrb – Single-layer urban canopy model (PALM Refere
 **`palm_trac_tec`**
 
 PALM Developers (o. J.). *PALM Trac: Technical documentation*. https://palm.muk.uni-hannover.de/trac/wiki/doc/tec — Aus der PALM-Planung uebernommen; Inhalt nicht geprueft (**ZU PRÜFEN**).
+
+<a id="palm_csd_25_10"></a>
+
+**`palm_csd_25_10`**
+
+PALM Developers (2025). *palm_csd – PALM create static driver, mitgeliefert mit PALM 25.10.1 (packages/static_driver/palm_csd)*. — Lokal gelesen in ~/dev/_palm_src, Commit d0c15822: palm_csd/vegetation.py (CanopyGenerator.generate_tree, add_tree_to_3d_fields, Tree.shape), data/tree_defaults.csv (Kopf: Kronendurchmesser, Hoehe, Stammdurchmesser aus Berliner Baumstatistik; LAI, Kronenverhaeltnis, Profilparameter als 'missing' markiert), docs/vegetation.md. GPLv3, nicht Teil des Repos.
 
 <a id="palm_src_docs_25_10"></a>
 
@@ -960,3 +984,5 @@ von Code, Daten oder Verfahren.
 - [`franke2007cost`](#franke2007cost): Originaldokument nicht gelesen (ZU PRUEFEN: Verlag/Ort, ISBN, URL). Aussagen nur ueber Sekundaerquellen belegt: Oberrand mindestens 5 Hmax ueber dem hoechsten Gebaeude (FAIRMODE WG4, fairmode_wg4); Abstaende 5H luv, 15H lee, 5H seitlich und Blockierungsgrad unter 3 Prozent (Franke et al. 2007, zitiert in einer Studie zur Domaingroesse, PMC8066405). Zusammenfassung: Franke et al. 2011, Int. J. Environment and Pollution (Inderscience).
 - [`tominaga2008aij`](#tominaga2008aij): Autoren, Band, Seiten und DOI ueber Peeref und Bibliothekskatalog geprueft; Volltext auszugsweise (Universitaet Lothringen). Blockierungsgrad unter 3 Prozent; bei Einbeziehung der Umgebung soll die Hoehe der Domain der Grenzschichthoehe entsprechen; Oberrand 5H oder mehr laut Sekundaerquellen.
 - [`fairmode_wg4`](#fairmode_wg4): Version 1.1. URL: https://knowledge4policy.ec.europa.eu/sites/default/files/WG4_air_quality_modelling_microscale_guidance_document_v1.1.pdf. Jahr und vollstaendige Autorenliste nicht geprueft (ZU PRUEFEN). Gibt die COST-732-Regel wieder: Domain mindestens 5 Hmax hoeher als das hoechste Gebaeude.
+- [`heldens2020`](#heldens2020): Bibliografische Angaben geprueft 2026-11-11 (DLR elib, GMD-Artikelseite). Von palm_csd docs/vegetation.md fuer die Einzelbaumparameter zitiert; Inhalt der Baumformen im Artikel ZU PRUEFEN
+- [`markkanen2003`](#markkanen2003): Bibliografische Angaben geprueft 2026-11-11 (openpub.fmach.it). LAD-Profil 'Metal2003' in palm_csd; Vornamen Marcolla/Cescatti ZU PRUEFEN

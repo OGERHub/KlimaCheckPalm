@@ -21,7 +21,7 @@ Importer darf diesen Export liefern; ein CityGML-Refactoring ist keine Vorbeding
 | `baeume.gpkg` | Punkte: Höhe, Kronenansatz, Kronenradius in m, Dichteklasse oder Art, Herkunft | ja (darf leer sein) |
 | `gelaende_m.tif` | Geländehöhe | nein |
 | `veg_typ.tif`, `veg_hoehe_m.tif` | Zellvegetation (Stufe 1): 0 keine, 1 Baum, 2 Hecke; Höhe in m | nein (nur gemeinsam) |
-| `pflanzen.json` | 3D-Pflanzen (Stufe 3): `{"pflanzen": [{"art", "x", "y", "skalierung", "herkunft"}]}`, Art = ID der Pflanzenbibliothek | nein |
+| `pflanzen.json` | PALM-Bäume (Stufe 3): `{"pflanzen": [{"gattung", "x", "y", optional "hoehe", "kronendurchmesser", "stammdurchmesser", "lai", "form", "herkunft"}]}`, Gattung wie palm_csd `tree_defaults.csv` | nein |
 | `gebaeude_typ.tif` | PALM `building_type` je Zelle; sonst Vorgabe des Materialkatalogs | nein |
 | `wetter.epw` oder `wetter_try.dat` | Stündlicher Antrieb | nein (sonst vollständig deklariertes synthetisches Szenario) |
 | `initialisierung.json` | Anfangstemperaturen, Wasserzustände und Vorlaufregeln für die dynamische Simulation | nein (für dynamischen Lauf explizite Initialisierungsregel erforderlich) |
@@ -39,9 +39,10 @@ Eine spätere gröbere Kontextdarstellung benötigt einen eigenen Rastervertrag.
 
 Vegetation kann in drei Stufen beschrieben werden, die sich in einem Standort mischen
 lassen: Zellvegetation (Pinsel, Legacy-Logik), Parameterbaum (`baeume.gpkg`) und
-3D-Pflanze aus der Pflanzenbibliothek (`pflanzen.json`). Das Format ist von PALM
-unabhängig; die Übersetzung in das LAD-Feld des statischen Treibers macht allein
-der Adapter `core/klimacheck_core/vegetation.py` (`lad_feld`). Weitere Stufen oder
+PALM-Baum (`pflanzen.json`; Gattung und Maße, Erzeugung durch den Baumgenerator von
+palm_csd). Das Format ist von PALM unabhängig; die Übersetzung in die LAD- und
+BAD-Felder des statischen Treibers macht allein der Adapter
+`core/klimacheck_core/vegetation.py` (`lad_bad_feld`). Weitere Stufen oder
 Ziele (anderes Modell) brauchen nur einen weiteren Adapter.
 
 ## Regeln

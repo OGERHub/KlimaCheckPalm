@@ -42,7 +42,7 @@ class Standort:
     # Vegetation in Stufen (core/klimacheck_core/vegetation.py); alle optional
     veg_typ: np.ndarray | None = None        # Zellvegetation: 0 keine, 1 Baum, 2 Hecke
     veg_hoehe: np.ndarray | None = None      # Höhe der Zellvegetation [m]
-    pflanzen: list[dict] = field(default_factory=list)   # 3D-Pflanzen: art, x, y, skalierung, herkunft
+    pflanzen: list[dict] = field(default_factory=list)   # PALM-Bäume: gattung, x, y, optional Maße, herkunft
     gebaeude_typ: np.ndarray | None = None   # PALM building_type je Zelle; sonst Katalogvorgabe
 
     @property
@@ -89,10 +89,11 @@ def pruefe(s: Standort, katalog: dict) -> list[str]:
         if np.any((s.veg_typ > 0) & geb):
             f.append(f"{int(np.sum((s.veg_typ > 0) & geb))} Vegetationszellen auf Gebäuden")
     for i, p in enumerate(s.pflanzen):
-        if not {"art", "x", "y"} <= set(p):
-            f.append(f"3D-Pflanze {i}: art, x, y nötig")
-        elif not 0.5 <= float(p.get("skalierung", 1.0)) <= 1.5:
-            f.append(f"3D-Pflanze {i}: Skalierung {p.get('skalierung')} außerhalb 0,5–1,5")
+        if not {"gattung", "x", "y"} <= set(p):
+            f.append(f"PALM-Baum {i}: gattung, x, y nötig")
+        elif any(p.get(k) is not None and not float(p[k]) > 0
+                 for k in ("hoehe", "kronendurchmesser", "stammdurchmesser", "lai")):
+            f.append(f"PALM-Baum {i}: Maße müssen > 0 sein")
     dichten = set(katalog["kronendichte_lad_m2_m3"]) - {"hinweis"}
     for i, b in enumerate(s.baeume):
         fehlt = [n for n in ("hoehe", "kronenansatz", "kronenradius", "dichte") if getattr(b, n) is None]

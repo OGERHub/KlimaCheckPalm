@@ -49,10 +49,11 @@ table{border-collapse:collapse;font-size:.78rem;width:100%}td,th{border-bottom:1
  <h3>Maßnahme</h3>
  <div class="row" id="werkzeuge">
   <button data-w="kreis">Belag Kreis</button><button data-w="rechteck">Belag Rechteck</button>
-  <button data-w="vzelle">Vegetation malen</button><button data-w="baum">Parameterbaum</button><button data-w="p3d">3D-Pflanze</button>
-  <button data-w="entfernen">Baum entfernen</button><button data-w="p3dweg">3D-Pflanze entfernen</button><button data-w="info" class="an">Info</button></div>
+  <button data-w="vzelle">Vegetation malen</button><button data-w="baum">Parameterbaum</button><button data-w="p3d">PALM-Baum</button>
+  <button data-w="entfernen">Parameterbaum entfernen</button><button data-w="p3dweg">PALM-Baum entfernen</button><button data-w="info" class="an">Info</button></div>
  <div class="row"><label>Vegetation (Pinsel)</label><select id="vart"><option value="baum">Baumzellen</option><option value="hecke">Hecke</option><option value="keine">entfernen</option></select><label>Höhe m</label><input id="vh" type="number" value="15" min="0.5" step="0.5"></div>
- <div class="row"><label>3D-Art</label><select id="part" style="flex:1"></select><label>Skal.</label><input id="psk" type="number" value="1" min="0.5" max="1.5" step="0.1"></div>
+ <div class="row"><label>PALM-Gattung</label><select id="part" style="flex:1"></select></div>
+ <div class="row"><label>Höhe</label><input id="ph" type="number" min="1" step="0.5" placeholder="Vorgabe"><label>Krone Ø</label><input id="pk" type="number" min="1" step="0.5" placeholder="Vorgabe"><label>LAI</label><input id="pl" type="number" min="0.5" step="0.1" placeholder="Vorgabe"></div>
  <div class="row"><label>Material</label><select id="material"></select><label>Radius m</label><input id="radius" type="number" value="3" min="0.5" step="0.5"></div>
  <div class="row"><label>Baum: Höhe</label><input id="bh" type="number" value="12" min="1" step="0.5"><label>Ansatz</label><input id="ba" type="number" value="3" min="0" step="0.5"></div>
  <div class="row"><label>Kronenradius</label><input id="br" type="number" value="4" min="0.5" step="0.5"><label>Dichte</label><select id="bd"></select><input id="bart" type="text" placeholder="Art" size="8"></div>
@@ -100,8 +101,9 @@ async function start(){
   $('material').innerHTML=K.materialien.map(m=>`<option>${m.name}</option>`).join('');
   $('material').value='rasen';
   $('bd').innerHTML=K.dichten.map(d=>`<option>${d}</option>`).join('');$('bd').value='mittel';
-  const arten=await api('/api/pflanzen?nur_park=true');
-  $('part').innerHTML=arten.map(p=>`<option value="${p.id}">${p.name} (${p.height_m.toFixed(0)} m)</option>`).join('');
+  try{const g=await api('/api/gattungen');
+   $('part').innerHTML=g.map(p=>`<option value="${p.gattung}">${p.gattung} (${p.hoehe_m} m, Ø ${p.kronendurchmesser_m} m${p.projektwerte?', Projektwerte':''})</option>`).join('')}
+  catch(e){$('part').innerHTML='<option value="">palm_csd nicht verfügbar</option>'}
   const so=await api('/api/standorte');
   if(!so.length){meldung('Keine Standortpakete gefunden. KC_PAKETE prüfen (siehe web/README.md).',1);return}
   $('standort').innerHTML=so.map(s=>`<option value="${s.id}">${s.name||s.id}</option>`).join('');
@@ -126,8 +128,8 @@ function beschreibe(m){
  if(m.typ==='belag')return m.kreis?`Belag ${m.material}, Kreis r=${m.kreis[2]} m`:`Belag ${m.material}, Rechteck ${(m.rechteck[2]-m.rechteck[0]).toFixed(0)} × ${(m.rechteck[3]-m.rechteck[1]).toFixed(0)} m`;
  if(m.typ==='baum')return `Parameterbaum ${m.art||''} H ${m.hoehe} m, Ansatz ${m.kronenansatz} m, r ${m.kronenradius} m, ${m.dichte}`;
  if(m.typ==='vegetation_zellen')return m.art==='keine'?`Vegetation entfernt, r=${m.kreis[2]} m`:`${m.art==='baum'?'Baumzellen':'Hecke'} ${m.hoehe} m, r=${m.kreis[2]} m`;
- if(m.typ==='pflanze_3d')return `3D-Pflanze ${m.art}, Skalierung ${m.skalierung}`;
- if(m.typ==='pflanze_entfernen')return '3D-Pflanze entfernt';
+ if(m.typ==='palm_baum')return `PALM-Baum ${m.gattung}`+(m.hoehe?` H ${m.hoehe} m`:'')+(m.kronendurchmesser?` Ø ${m.kronendurchmesser} m`:'')+(m.lai?` LAI ${m.lai}`:'')+' (Rest: Vorgabe)';
+ if(m.typ==='palm_baum_entfernen')return 'PALM-Baum entfernt';
  return 'Baum entfernt';
 }
 function px(){return Math.max(2,Math.floor(600/Math.max(Z.zeilen,Z.spalten)))}
@@ -143,14 +145,14 @@ function zeichnen(){
   const v=Z.veg_typ?Z.veg_typ[i][j]:0;
   if(v&&a!=='herkunft'){ctx.fillStyle=v===1?'#1f5f2acc':'#6b8e23cc';ctx.fillRect(j*p+p*.15,i*p+p*.15,p*.7,p*.7)}
  }
- for(const q of Z.pflanzen||[]){const [cx,cy]=aufKarte(q.x,q.y);ctx.beginPath();ctx.arc(cx,cy,q.breite_m/2/Z.zelle_m*p,0,7);
+ for(const q of Z.pflanzen||[]){const [cx,cy]=aufKarte(q.x,q.y);ctx.beginPath();ctx.arc(cx,cy,q.werte.kronendurchmesser/2/Z.zelle_m*p,0,7);
   ctx.lineWidth=2;ctx.strokeStyle='#0b4f6c';ctx.fillStyle='#0b4f6c33';ctx.fill();ctx.stroke()}
  for(const b of Z.baeume){const [cx,cy]=aufKarte(b.x,b.y);const r=(b.kronenradius||1)/Z.zelle_m*p;
   ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.setLineDash(b.vollstaendig?[]:[4,3]);ctx.lineWidth=2;
   ctx.strokeStyle=b.vollstaendig?'#1d5e24':'#e07b00';ctx.fillStyle=b.vollstaendig?'#2e7d3266':'#e07b0022';ctx.fill();ctx.stroke();ctx.setLineDash([])}
  if(zug&&zug.b){const [x0,y0]=zug.a,[x1,y1]=zug.b;ctx.strokeStyle='#d00';ctx.lineWidth=2;ctx.strokeRect(Math.min(x0,x1),Math.min(y0,y1),Math.abs(x1-x0),Math.abs(y1-y0))}
  $('legende').innerHTML=a==='herkunft'?Object.values(HERK).map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join(''):
-  [...new Set(Z.boden_code.flat())].filter(c=>c>0).map(c=>`<span><i style="background:${FARBE[mname(c)]}"></i>${mname(c)}</span>`).join('')+'<span><i style="background:#777"></i>Gebäude</span><span><i style="background:#1f5f2a"></i>Baumzellen</span><span><i style="background:#6b8e23"></i>Hecke</span><span><i style="border:2px solid #1d5e24;border-radius:50%"></i>Parameterbaum</span><span><i style="border:2px solid #0b4f6c;border-radius:50%"></i>3D-Pflanze</span>';
+  [...new Set(Z.boden_code.flat())].filter(c=>c>0).map(c=>`<span><i style="background:${FARBE[mname(c)]}"></i>${mname(c)}</span>`).join('')+'<span><i style="background:#777"></i>Gebäude</span><span><i style="background:#1f5f2a"></i>Baumzellen</span><span><i style="background:#6b8e23"></i>Hecke</span><span><i style="border:2px solid #1d5e24;border-radius:50%"></i>Parameterbaum</span><span><i style="border:2px solid #0b4f6c;border-radius:50%"></i>PALM-Baum</span>';
 }
 function aufKarte(x,y){const p=px();return[(x-Z.x0)/Z.zelle_m*p,(Z.zeilen-(y-Z.y0)/Z.zelle_m)*p]}
 function inMeter(ev,c){const r=c.getBoundingClientRect(),p=px();const mx=(ev.clientX-r.left)*c.width/r.width,my=(ev.clientY-r.top)*c.height/r.height;
@@ -163,8 +165,9 @@ $('karte').addEventListener('pointerdown',ev=>{if(!Z)return;const q=inMeter(ev,$
  else if(werkzeug==='baum')setze({typ:'baum',x:rund(q.x),y:rund(q.y),hoehe:+$('bh').value,kronenansatz:+$('ba').value,kronenradius:+$('br').value,dichte:$('bd').value,art:$('bart').value||undefined});
  else if(werkzeug==='entfernen')setze({typ:'baum_entfernen',x:rund(q.x),y:rund(q.y)});
  else if(werkzeug==='vzelle'){const m={typ:'vegetation_zellen',art:$('vart').value,kreis:[rund(q.x),rund(q.y),+$('radius').value]};if(m.art!=='keine')m.hoehe=+$('vh').value;setze(m)}
- else if(werkzeug==='p3d')setze({typ:'pflanze_3d',art:$('part').value,x:rund(q.x),y:rund(q.y),skalierung:+$('psk').value});
- else if(werkzeug==='p3dweg')setze({typ:'pflanze_entfernen',x:rund(q.x),y:rund(q.y)});
+ else if(werkzeug==='p3d'){const m={typ:'palm_baum',gattung:$('part').value,x:rund(q.x),y:rund(q.y)};
+  if($('ph').value)m.hoehe=+$('ph').value;if($('pk').value)m.kronendurchmesser=+$('pk').value;if($('pl').value)m.lai=+$('pl').value;setze(m)}
+ else if(werkzeug==='p3dweg')setze({typ:'palm_baum_entfernen',x:rund(q.x),y:rund(q.y)});
  else if(werkzeug==='rechteck'){zug={a:[q.mx,q.my],ma:[q.x,q.y]};$('karte').setPointerCapture(ev.pointerId)}});
 $('karte').addEventListener('pointermove',ev=>{if(!Z)return;const q=inMeter(ev,$('karte'));
  if(zug){zug.b=[q.mx,q.my];zug.mb=[q.x,q.y];zeichnen();return}

@@ -64,9 +64,10 @@ def katalog():
             "dichten": [d for d in k["kronendichte_lad_m2_m3"] if d != "hinweis"]}
 
 
-@app.get("/api/pflanzen")
-def pflanzen(nur_park: bool = True):
-    return sorted(sp.bibliothek().liste(nur_park), key=lambda p: p["name"])
+@app.get("/api/gattungen")
+def gattungen():
+    """PALM-Baumgattungen (palm_csd tree_defaults) mit Vorgaben; Projektwerte markiert."""
+    return _fehler(lambda: sorted(sp.gattungen(), key=lambda g: g["gattung"]))
 
 
 @app.get("/api/standorte")

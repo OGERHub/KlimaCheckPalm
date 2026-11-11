@@ -20,10 +20,12 @@ Maßnahmen (dict, Schlüssel "typ"):
                   Zellvegetation mit Pinsel (Stufe 1, Legacy-Logik): art = "baum" |
                   "hecke" | "keine", hoehe (bei baum/hecke), kreis oder rechteck.
                   Gebäudezellen bleiben unverändert; der Belag darunter bleibt.
-  pflanze_3d      Stufe 3: art (ID der Pflanzenbibliothek), x, y, skalierung 0,5–1,5.
+  palm_baum       Stufe 3: gattung (wie palm_csd tree_defaults), x, y, optional hoehe,
+                  kronendurchmesser, stammdurchmesser [m], lai, form (1–6). Fehlendes
+                  ergänzt palm_baum.aufgeloest (Baumbibliothek, sonst palm_csd-Vorgabe).
                   Stamm nicht auf einem Gebäude.
-  pflanze_entfernen
-                  x, y; entfernt die nächste 3D-Pflanze innerhalb von 2 m.
+  palm_baum_entfernen
+                  x, y; entfernt den nächsten PALM-Baum innerhalb von 2 m.
 
 Welche Stufe eine Maßnahme nutzt, ist Sache der Bearbeitung; die Übersetzung nach
 PALM für alle Stufen macht vegetation.lad_feld.
@@ -36,19 +38,8 @@ import numpy as np
 
 from .standort import Baum, Standort
 
-TYPEN = ("belag", "baum", "baum_entfernen", "vegetation_zellen", "pflanze_3d", "pflanze_entfernen")
+TYPEN = ("belag", "baum", "baum_entfernen", "vegetation_zellen", "palm_baum", "palm_baum_entfernen")
 VEG_ARTEN = {"keine": 0, "baum": 1, "hecke": 2}
-_bib = None
-
-
-def _bibliothek():
-    global _bib
-    if _bib is None:
-        from .vegetation import Pflanzenbibliothek
-        _bib = Pflanzenbibliothek()
-    return _bib
-
-
 def _flaeche(m: dict) -> None:
     if ("kreis" in m) == ("rechteck" in m):
         raise ValueError(f"{m['typ']} braucht genau eines von kreis oder rechteck")
@@ -94,13 +85,17 @@ def pruefe_massnahme(m: dict, katalog: dict) -> None:
             raise ValueError(f"vegetation_zellen: art {m.get('art')!r}; erlaubt {list(VEG_ARTEN)}")
         if m["art"] != "keine" and not (m.get("hoehe") or 0) > 0:
             raise ValueError("vegetation_zellen: hoehe > 0 nötig")
-    elif typ == "pflanze_3d":
-        for k in ("art", "x", "y"):
+    elif typ == "palm_baum":
+        for k in ("gattung", "x", "y"):
             if m.get(k) is None:
-                raise ValueError(f"pflanze_3d: {k} fehlt")
-        if not 0.5 <= float(m.get("skalierung", 1.0)) <= 1.5:
-            raise ValueError("pflanze_3d: skalierung 0,5–1,5")
-        _bibliothek().art(m["art"])
+                raise ValueError(f"palm_baum: {k} fehlt")
+        for k in ("hoehe", "kronendurchmesser", "stammdurchmesser", "lai"):
+            if m.get(k) is not None and not float(m[k]) > 0:
+                raise ValueError(f"palm_baum: {k} muss > 0 sein")
+        if m.get("form") is not None and int(m["form"]) not in range(1, 7):
+            raise ValueError("palm_baum: form 1–6")
+        from .palm_baum import aufgeloest
+        aufgeloest(m)                                   # prüft die Gattung gegen palm_csd
     elif typ == "baum":
         for k in ("x", "y", "hoehe", "kronenansatz", "kronenradius", "dichte"):
             if m.get(k) is None:
@@ -143,28 +138,29 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Stando
             vh[sel] = float(m.get("hoehe") or 0.0) if m["art"] != "keine" else 0.0
             bericht.append({"nr": i, "typ": "vegetation_zellen", "zellen": int(sel.sum()),
                             "gebaeudezellen_ausgelassen": int((innen & geb).sum())})
-        elif m["typ"] in ("baum", "pflanze_3d"):
+        elif m["typ"] in ("baum", "palm_baum"):
             sp = int(np.floor((m["x"] - s.x0) / s.zelle))
             ze = s.form[0] - 1 - int(np.floor((m["y"] - s.y0) / s.zelle))
             if not (0 <= ze < s.form[0] and 0 <= sp < s.form[1]):
                 raise ValueError(f"Maßnahme {i}: Baum außerhalb des Gebiets")
             if geb[ze, sp]:
                 raise ValueError(f"Maßnahme {i}: Baumstamm steht auf einem Gebäude")
-            if m["typ"] == "pflanze_3d":
-                pflanzen.append({"art": m["art"], "x": float(m["x"]), "y": float(m["y"]),
-                                 "skalierung": float(m.get("skalierung", 1.0)), "herkunft": "Szenario: geplant"})
-                bericht.append({"nr": i, "typ": "pflanze_3d", "art": m["art"]})
+            if m["typ"] == "palm_baum":
+                neu = {k: m[k] for k in ("gattung", "hoehe", "kronendurchmesser", "stammdurchmesser", "lai", "form")
+                       if m.get(k) is not None}
+                pflanzen.append(dict(neu, x=float(m["x"]), y=float(m["y"]), herkunft="Szenario: geplant"))
+                bericht.append({"nr": i, "typ": "palm_baum", "gattung": m["gattung"]})
                 continue
             baeume.append(Baum(float(m["x"]), float(m["y"]), float(m["hoehe"]), float(m["kronenansatz"]),
                                float(m["kronenradius"]), m["dichte"],
                                "Szenario: geplant" + (f" ({m['art']})" if m.get("art") else "")))
             bericht.append({"nr": i, "typ": "baum"})
-        elif m["typ"] == "pflanze_entfernen":
+        elif m["typ"] == "palm_baum_entfernen":
             d = [np.hypot(p["x"] - m["x"], p["y"] - m["y"]) for p in pflanzen]
             if not d or min(d) > 2.0:
-                raise ValueError(f"Maßnahme {i}: keine 3D-Pflanze innerhalb von 2 m")
+                raise ValueError(f"Maßnahme {i}: kein PALM-Baum innerhalb von 2 m")
             weg = pflanzen.pop(int(np.argmin(d)))
-            bericht.append({"nr": i, "typ": "pflanze_entfernen", "pflanze": [weg["x"], weg["y"], weg["art"]]})
+            bericht.append({"nr": i, "typ": "palm_baum_entfernen", "baum": [weg["x"], weg["y"], weg["gattung"]]})
         else:
             if not baeume:
                 raise ValueError(f"Maßnahme {i}: kein Baum vorhanden")

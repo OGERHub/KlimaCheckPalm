@@ -14,7 +14,8 @@ Begründung steht in [docs/palm/methode-les-tagesgang.md](palm/methode-les-tages
 | `core/klimacheck_core/palm_treiber.py` | Standortpaket → Felder des statischen Treibers (PIDS) | ebd. |
 | `core/klimacheck_core/antrieb.py` | Antrieb wie ENVI-met Simple Forcing: `SimpleForcing` (einstellbare Eingaben), `linearer_tagesgang`, `stundenprofile` (Θ, q, u, v), `synthetic_yaml` (Konfiguration für PALM-meteo) | `core/tests/test_antrieb.py` (Sollwerte der ENVI-met-Dialoge, Parcel-Methode, Feuchte, Wind) |
 | `core/klimacheck_core/domain.py` | `h_max` über Szenarien, `vertikales_gitter` (LES-Regel, Gleichheit PALM/PALM-meteo), `puffer_zellen` (Pufferbreiten, Punktzahl auf Vielfaches von 8, Rest auf Lee), `mit_puffer` (homogene Puffer, Kernmaske), `ausschneiden` (dynamisches Gebiet) | `core/tests/test_domain.py` |
-| `core/klimacheck_core/vegetation.py` | Vegetation in drei Bearbeitungsstufen (Zellen nach Legacy-Logik, Parameterbaum, 3D-Pflanze aus `legacy/.../plant_library`, 334 Arten) und Adapter `lad_feld` → PALM-LAD | `core/tests/test_vegetation.py` (abgezählte Ebenen, Blattflächenerhaltung, kein Laub in Gebäuden) |
+| `core/klimacheck_core/vegetation.py` | Vegetation in drei Bearbeitungsstufen (Zellen nach Legacy-Logik, Parameterbaum, PALM-Baum) und Adapter `lad_bad_feld` → PALM-LAD/BAD | `core/tests/test_vegetation.py` (abgezählte Ebenen, kein Laub in Gebäuden; PALM-Baum gleich direktem palm_csd-Aufruf) |
+| `core/klimacheck_core/palm_baum.py`, `baumbibliothek.json` | PALM-Bäume über den Baumgenerator von palm_csd [@palm_csd_25_10], zur Laufzeit aus der PALM-Installation (`KC_PALM_CSD`); Vorrang Maßnahme > Baumbibliothek (nur mit Literaturquelle, anfangs leer) > palm_csd-Vorgabe, Herkunft je Parameter | ebd. (braucht scipy, pydantic) |
 | `validation/palm/legacy_standort.py` | Legacy-Hof v0.8 (`geometry.json`) → Standort/Standortpaket im Bearbeitungsformat | `validation/palm/test_legacy_standort.py`: PALM-Felder identisch mit `szene_legacy` (Treiber der bisherigen Läufe) |
 | `core/klimacheck_core/szenario.py` | Szenario = Ist-Standort + Maßnahmenliste (Belag Kreis/Rechteck, Baum setzen/entfernen), Prüfung je Maßnahme | `core/tests/test_szenario.py` (abgezählte Zellen, Ist unverändert, Fehlerfälle) |
 | `validation/palm/schulhof_synthetisch.py` | statischer Treiber der Legacy-Szene v0.8 bzw. einer synthetischen Szene | – |
@@ -119,8 +120,9 @@ Optionen von `fall_bauen.py`:
 
 - Puffer-Testreihe, Lauf ohne `winddamp`, Laufzeit eines vollen Tages.
 - Sonnensegel im statischen Treiber.
-- Lizenz der aus ENVI-met importierten Pflanzenbibliothek (`legacy/klimacheck-v0.8/app/plant_library`) vor einer Weitergabe von Ergebnissen oder Paketen prüfen.
-- Simple Plants (36 flächige ENVI-met-Profile aus Legacy) noch nicht als Stufe angebunden.
+- ENVI-met-Pflanzendaten (`legacy/.../plant_library`, Simple Plants) werden im neuen Weg nicht verwendet; sie bleiben nur in `legacy/`.
+- Baumbibliothek schrittweise mit Standardbäumen aus der Literatur füllen (je Wert Quelle in `literatur.bib`).
+- Flächige Vegetation (Vegetationshöhenraster, LAD-Profil nach palm_csd) noch nicht angebunden.
 - Realer Helios-Export noch nicht erzeugt (Daten müssen auf hal2 geladen werden); erster PALM-Lauf aus einem Standortpaket steht aus.
 - Treiber für den Oberflächenmodus mit Wetterzeitreihe (Eingriff in PALM), zurückgestellt.
 

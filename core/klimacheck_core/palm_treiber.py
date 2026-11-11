@@ -44,6 +44,11 @@ def kronen_lad(s: Standort, katalog: dict, dz: float) -> tuple[np.ndarray, np.nd
     return lad_feld(s, katalog, dz)
 
 
+def kronen_lad_bad(s: Standort, katalog: dict, dz: float):
+    from .vegetation import lad_bad_feld
+    return lad_bad_feld(s, katalog, dz)
+
+
 def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: bool = True) -> dict:
     """Alle Felder des Static Drivers in PALM-Orientierung, plus Bericht."""
     befunde = pruefe(s, katalog)
@@ -73,8 +78,9 @@ def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: boo
     frac[1][pav > 0] = 1.0
     frac[2][wat > 0] = 1.0
     bid = gebaeude_ids(geb)
-    zlad, lad = kronen_lad(s, katalog, dz)
+    zlad, lad, bad, vbericht = kronen_lad_bad(s, katalog, dz)
     lad = np.where(lad > 0, lad, FILL_F).astype(np.float32)
+    bad = np.where(bad > 0, bad, FILL_F).astype(np.float32)
     flip = lambda a: a[..., ::-1, :]
     felder = {
         "x": (s.x0 - s.x0 + (np.arange(nx) + 0.5) * s.zelle).astype(np.float32),
@@ -88,6 +94,8 @@ def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: boo
         "pavement_type": flip(pav), "vegetation_type": flip(veg), "water_type": flip(wat),
         "soil_type": flip(soil), "surface_fraction": flip(frac), "lad": flip(lad),
     }
+    if np.any(bad > 0):
+        felder["bad"] = flip(bad)
     bericht = {
         "befunde": befunde, "zellen": [nx, ny], "zelle_m": s.zelle, "dz_m": dz,
         "gebaeude_zellen": int(geb.sum()), "gebaeude_anzahl": int(bid.max()),
@@ -95,7 +103,7 @@ def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: boo
         "baeume_ausgelassen": int(sum(None in (b.hoehe, b.kronenansatz, b.kronenradius, b.dichte) for b in s.baeume)),
         "kronen_zellen": int((lad > 0).any(axis=0).sum()),
         "vegetationszellen": int((s.veg_typ > 0).sum()) if s.veg_typ is not None else 0,
-        "pflanzen_3d": len(s.pflanzen),
+        "palm_baeume": vbericht["palm_baeume"],
         "katalog_version": katalog["katalog_version"],
         "fallback_anteil": float(np.mean(s.herkunft == 3)),
     }
@@ -124,12 +132,14 @@ def schreibe_static(pfad: str, ergebnis: dict, origin_time: str) -> None:
             "pavement_type": ("i1", FILL_I1, ("y", "x")), "vegetation_type": ("i1", FILL_I1, ("y", "x")),
             "water_type": ("i1", FILL_I1, ("y", "x")), "soil_type": ("i1", FILL_I1, ("y", "x")),
             "surface_fraction": ("f4", FILL_F, ("nsurface_fraction", "y", "x")),
-            "lad": ("f4", FILL_F, ("zlad", "y", "x"))}
+            "lad": ("f4", FILL_F, ("zlad", "y", "x")), "bad": ("f4", FILL_F, ("zlad", "y", "x"))}
     for n, (typ, fill, dims) in spez.items():
+        if n not in f:
+            continue
         v = nc.createVariable(n, typ, dims, fill_value=fill); v.units = "1"
         if n in ("buildings_2d", "zt"):
             v.units = "m"
-        if n == "lad":
+        if n in ("lad", "bad"):
             v.units = "m2 m-3"
         if n in ("buildings_2d", "soil_type"):
             v.lod = np.int32(1)

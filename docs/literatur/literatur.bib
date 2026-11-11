@@ -1577,3 +1577,42 @@
   doi           = {10.1007/s10546-020-00508-x},
   note          = {Geprueft 2026-11-11 an der Springer-Seite (PDF-Kopf). Konvektiv: Wird die Grenzschicht durch den Oberrand auf h/5 bzw. h/10 gedeckelt, sinkt die turbulente kinetische Energie um bis zu 61 bzw. 44 Prozent.}
 }
+
+@misc{palm_csd_25_10,
+  author       = {{PALM Developers}},
+  title        = {palm\_csd -- PALM create static driver, mitgeliefert mit PALM 25.10.1 (packages/static\_driver/palm\_csd)},
+  year         = {2025},
+  note         = {Lokal gelesen in ~/dev/_palm_src, Commit d0c15822: palm_csd/vegetation.py (CanopyGenerator.generate_tree, add_tree_to_3d_fields, Tree.shape), data/tree_defaults.csv (Kopf: Kronendurchmesser, Hoehe, Stammdurchmesser aus Berliner Baumstatistik; LAI, Kronenverhaeltnis, Profilparameter als 'missing' markiert), docs/vegetation.md. GPLv3, nicht Teil des Repos.}
+}
+@article{heldens2020,
+  author       = {Heldens, Wieke and Burmeister, Cornelia and Kanani-S{\"u}hring, Farah and Maronga, Bj{\"o}rn and Pavlik, Dirk and S{\"u}hring, Matthias and Zeidler, Julian and Esch, Thomas},
+  title        = {Geospatial input data for the {PALM} model system 6.0: model requirements, data sources and processing},
+  journal      = {Geoscientific Model Development},
+  year         = {2020},
+  volume       = {13},
+  pages        = {5833--5873},
+  doi          = {10.5194/gmd-13-5833-2020},
+  note         = {Bibliografische Angaben geprueft 2026-11-11 (DLR elib, GMD-Artikelseite). Von palm_csd docs/vegetation.md fuer die Einzelbaumparameter zitiert; Inhalt der Baumformen im Artikel ZU PRUEFEN}
+}
+@article{markkanen2003,
+  author       = {Markkanen, Tiina and Rannik, {\"U}llar and Marcolla, Barbara and Cescatti, Alessandro and Vesala, Timo},
+  title        = {Footprints and fetches for fluxes over forest canopies with varying structure and density},
+  journal      = {Boundary-Layer Meteorology},
+  year         = {2003},
+  volume       = {106},
+  number       = {3},
+  pages        = {437--459},
+  doi          = {10.1023/A:1021261606719},
+  note         = {Bibliografische Angaben geprueft 2026-11-11 (openpub.fmach.it). LAD-Profil 'Metal2003' in palm_csd; Vornamen Marcolla/Cescatti ZU PRUEFEN}
+}
+@article{lalic2004,
+  author       = {Lalic, Branislava and Mihailovic, Dragutin T.},
+  title        = {An empirical relation describing leaf-area density inside the forest for environmental modeling},
+  journal      = {Journal of Applied Meteorology},
+  year         = {2004},
+  volume       = {43},
+  number       = {4},
+  pages        = {641--645},
+  doi          = {10.1175/1520-0450(2004)043<0641:AERDLD>2.0.CO;2},
+  note         = {Bibliografische Angaben geprueft 2026-11-11 (eNauka). LAD-Profil 'LM2004' in palm_csd, auch fuer Einzelbaeume (add_tree_to_3d_fields)}
+}

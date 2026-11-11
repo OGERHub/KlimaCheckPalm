@@ -27,6 +27,7 @@ import numpy as np
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "core"))
 from klimacheck_core.domain import ausschneiden, h_max  # noqa: E402
+from klimacheck_core.palm_baum import aufgeloest  # noqa: E402
 from klimacheck_core.standort import lade_katalog, pruefe  # noqa: E402
 from klimacheck_core.szenario import anwenden, pruefe_massnahme  # noqa: E402
 
@@ -69,11 +70,9 @@ class Speicher:
         self._sperre = threading.Lock()
         self._prozesse: dict[str, subprocess.Popen] = {}
 
-    def bibliothek(self):
-        from klimacheck_core.vegetation import Pflanzenbibliothek
-        if not hasattr(self, "_bib"):
-            self._bib = Pflanzenbibliothek()
-        return self._bib
+    def gattungen(self) -> list[dict]:
+        from klimacheck_core.palm_baum import gattungen
+        return gattungen()
 
     # Standorte -----------------------------------------------------------
     def standorte(self) -> list[dict]:
@@ -179,8 +178,7 @@ class Speicher:
                        for b in a.baeume],
             "veg_typ": None if a.veg_typ is None else a.veg_typ.astype(int).tolist(),
             "veg_hoehe": None if a.veg_hoehe is None else np.round(a.veg_hoehe, 1).tolist(),
-            "pflanzen": [dict(p, breite_m=self.bibliothek().art(p["art"])[0]["width_m"] * p.get("skalierung", 1.0),
-                              name=self.bibliothek().art(p["art"])[0]["name"]) for p in a.pflanzen],
+            "pflanzen": [dict(p, werte=aufgeloest(p)[0], herkunft_werte=aufgeloest(p)[1]) for p in a.pflanzen],
             "massnahmen": self.szenario(sid, name)["massnahmen"], "bericht": bericht,
             "befunde": pruefe(a, self.katalog), "h_max_alle_szenarien": self.hmax(sid),
             "quellen": kopf.get("quellen", []),

@@ -33,9 +33,9 @@ web/klimacheck_web/ergebnisse.py  ◀── OUTPUT/<fall>_xy, _av_xy (Kern, Puff
 - Fallnamen `kc_<standort>_<szenario>_<n>`; ein bestehender Jobordner wird nie
   überschrieben.
 - Vegetation in drei Stufen, frei kombinierbar: Zellvegetation mit Pinsel (Baumzellen, Hecke,
-  entfernen; Legacy-Logik), Parameterbaum (Höhe, Ansatz, Radius, Dichte) und 3D-Pflanze aus der
-  Pflanzenbibliothek (Park-Arten, Skalierung 0,5–1,5). Die Übersetzung nach PALM macht
-  `core/klimacheck_core/vegetation.py`.
+  entfernen; Legacy-Logik), Parameterbaum (Höhe, Ansatz, Radius, Dichte) und PALM-Baum
+  (Gattung aus palm_csd, Höhe/Kronendurchmesser/LAI optional, sonst Vorgabe). Die Übersetzung
+  nach PALM macht `core/klimacheck_core/vegetation.py`; PALM-Bäume erzeugt palm_csd.
 - Der Legacy-Hof steht als Standortpaket bereit: `validation/palm/legacy_standort.py --ziel KC_PAKETE/legacy_hof`.
 - Bäume ohne vollständige Maße werden angezeigt (orange gestrichelt), nicht
   ergänzt. Der Fallbau bricht dann ab, außer „unvollständige Bäume weglassen“ ist
