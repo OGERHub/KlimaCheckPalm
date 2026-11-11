@@ -304,6 +304,12 @@ Grylls, T., Suter, I., Sützl, B. S., Owens, S., Meyer, D., & van Reeuwijk, M. (
 
 Grylls, T., & van Reeuwijk, M. (2021). Tree model with drag, transpiration, shading and deposition: Identification of cooling regimes and large-eddy simulation. *Agricultural and Forest Meteorology, 298–299*, Artikel 108288. https://doi.org/10.1016/j.agrformet.2020.108288 — Verlagsoriginal geprueft; Baumenergiebilanz ohne explizite Loesung einer Blatttemperatur, ueber Penman-Monteith hergeleitet.
 
+<a id="grylls2020"></a>
+
+**`grylls2020`**
+
+Grylls, T., Suter, I., & van Reeuwijk, M. (2020). Steady-State Large-Eddy Simulations of Convective and Stable Urban Boundary Layers. *Boundary-Layer Meteorology, 175*, 309–341. https://doi.org/10.1007/s10546-020-00508-x — Geprueft 2026-11-11 an der Springer-Seite (PDF-Kopf). Konvektiv: Wird die Grenzschicht durch den Oberrand auf h/5 bzw. h/10 gedeckelt, sinkt die turbulente kinetische Energie um bis zu 61 bzw. 44 Prozent.
+
 <a id="harman2004"></a>
 
 **`harman2004`**
@@ -921,6 +927,12 @@ Xue, M., Wang, D., Gao, J., Brewster, K., & Droegemeier, K. K. (2003). The Advan
 **`yaghoobian2012`**
 
 Yaghoobian, N., & Kleissl, J. (2012). An indoor–outdoor building energy simulator to study urban modification effects on building energy use – Model description and validation. *Energy and Buildings, 54*, 407–417. https://doi.org/10.1016/j.enbuild.2012.07.019
+
+<a id="zheng2021les"></a>
+
+**`zheng2021les`**
+
+Zheng, X., Montazeri, H., & Blocken, B. (2021). Large-eddy simulation of pollutant dispersion in generic urban street canyons: Guidelines for domain size. *Journal of Wind Engineering and Industrial Aerodynamics, 211*, Artikel 104527. https://doi.org/10.1016/j.jweia.2021.104527 — Geprueft 2026-11-11 an Forschungsportal Heriot-Watt (Abstract), X-MOL (DOI, Datum) und Bibliothekskatalog (Band). LES einer 2,5D-Strassenschlucht, quer periodisch: Mindestbreite 2,5H; empfohlen Hoehe 7,5H, luv 5H, lee 10H (H = Dachhoehe).
 
 ## Verbleibende Prüfvermerke
 

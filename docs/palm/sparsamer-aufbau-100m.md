@@ -286,3 +286,18 @@ Projektentscheidung: Der Anker h_max ist das Maximum über alle Szenarien eines 
 - PALM selbst nennt keine solche Zahl. Die Regeln stammen aus der Windtechnik. Ihr Kern ist der Blockierungseffekt: Ein zu niedriger Oberrand zwingt die Strömung über die Hindernisse. Bei PALM mit vorgegebenem u am Oberrand (Dirichlet aus dem Treiber) gilt dieselbe Logik.
 - Für h_max = 20 m ergäbe COST/AIJ einen Oberrand von etwa 120 m und ENVI-met von 40 m.
 - Die Seitenabstände nach COST (5H luv, also 100 m) passen nicht zu 100 × 100 m mit kurzem Puffer. Dieser Widerspruch ist offen und zu entscheiden.
+
+### 8.5 LES statt RANS: Regeln für LES (2026-11-11)
+
+Einwand des Projektleiters: Wir rechnen LES mit Turbulenzgenerator und nicht RANS. Die Regeln aus 8.4 stammen überwiegend aus der RANS-Praxis.
+
+| Quelle | Aussage | Geltungsbereich |
+|---|---|---|
+| [@zheng2021les] | Höhe der Domain 7,5H, luv 5H, lee 10H, Breite mindestens 2,5H | LES, 2,5D-Straßenschlucht, isotherm, quer periodisch |
+| [@grylls2020] | Ein Oberrand, der eine konvektive Grenzschicht auf h/5 oder h/10 deckelt, senkt die TKE um bis zu 61 % bzw. 44 % | LES, konvektive Stadtgrenzschicht |
+| Übersichten zur Rauigkeitsunterschicht | Die Rauigkeitsunterschicht reicht etwa 2–5H. Nach Coceal et al. (2006) hängt die Strömung dort nur schwach von der Domainhöhe ab | neutral, periodisch; Primärquelle nicht geprüft |
+
+**Folgerungen**
+- Für LES ist die Höhenregel eher strenger als für RANS: Gesamthöhe 7,5H statt etwa 6H.
+- Eine Domain von etwa 100–150 m deckelt die konvektive Grenzschicht. Die konvektive Turbulenz wird dadurch systematisch unterschätzt [@grylls2020]. Das ist dieselbe Grenze wie der fehlende Vorlauf in 7.1 und muss im Bericht stehen.
+- Die Seitenabstände nach LES-Richtlinie (luv 5H, lee 10H) gehen weit über 100 × 100 m hinaus. Ob und wie weit wir ihnen folgen, entscheidet der Projektleiter.
