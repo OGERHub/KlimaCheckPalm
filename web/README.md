@@ -38,12 +38,17 @@ web/klimacheck_web/ergebnisse.py  ◀── OUTPUT/<fall>_xy, _av_xy (Kern, Puff
 
 ## Installation und Start (hal2)
 
+In einer beliebigen eigenen venv (das Systempython bleibt unberührt):
+
 ```bash
-python3 -m venv ~/dev/_kc_web_venv
-~/dev/_kc_web_venv/bin/pip install -r ~/dev/klimacheck/web/requirements.txt
+# venv aktivieren, dann einmalig
+pip install -r ~/dev/klimacheck/web/requirements.txt
 # PALM-Umgebung laden, damit palmrun im PATH ist, dann:
 ~/dev/klimacheck/web/starten.sh          # http://127.0.0.1:8008
 ```
+
+`starten.sh` nutzt die aktive venv (sonst `KC_WEB_VENV`) und prüft vorab die
+nötigen Pakete. Der Fallbau läuft mit demselben Python (`KC_PYTHON`).
 
 Umgebungsvariablen (Vorgaben in `klimacheck_web/speicher.py`):
 
