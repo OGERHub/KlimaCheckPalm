@@ -57,9 +57,12 @@ class Profile(unittest.TestCase):
     def test_wind(self):
         z, u, v = self.p["z"], self.p["u"], self.p["v"]
         i10 = int(np.argmin(abs(z - 10.0)))
-        self.assertAlmostEqual(u[0, i10], -2.0, places=6)      # 90° = aus Osten
-        self.assertAlmostEqual(v[0, i10], 0.0, places=6)
+        self.assertAlmostEqual(u[0, i10], 0.0, places=6)       # Vorgabe 180° = aus Süden
+        self.assertAlmostEqual(v[0, i10], 2.0, places=6)       # weht nach Norden
         self.assertEqual(u[0, 0], 0.0)
+        p = stundenprofile(SimpleForcing(richtung=90.0))
+        self.assertAlmostEqual(p["u"][0, i10], -2.0, places=6)  # 90° = aus Osten
+        self.assertAlmostEqual(p["v"][0, i10], 0.0, places=6)
 
     def test_yaml(self):
         y = synthetic_yaml(self.f, "kc_test", "/tmp", datetime(2026, 7, 20), 0, 24)

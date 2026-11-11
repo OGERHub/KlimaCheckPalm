@@ -215,7 +215,9 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_<n>`; ein bestehender Ordner wird nie
   mit Stufe 3 (`kc_legacyho_ist_les_5`, 11.11.2026). Ein kleinster Faktor wird bewusst nicht
   bestimmt: Er hängt von der Modellkonfiguration und der Anströmrichtung ab. Der Puffer richtet
   sich nach der Windrichtung des Meteo-Profils (luv = Anströmseite); beim heißen Tag kommt der
-  Wind aus Osten (90°), also luv im Osten, lee im Westen. Die Laufzeit wächst etwa mit der Fläche (Stufe 3: 328 × 176 statt 136 × 120
+  Wind aus Süden (180°, seit 11.11.2026; vorher Osten, 90°), also luv im Süden, lee im Norden.
+  Südwest (225°) wäre ebenso realistisch, macht aber Süd und West zu Anströmseiten und das Gebiet
+  in beiden Richtungen groß (etwa doppelte Laufzeit). Die Laufzeit wächst etwa mit der Fläche (Stufe 3: 328 × 176 statt 136 × 120
   Zellen).
 - **h_max und Gitter:** h_max ist die höchste Oberkante (Gebäude, alle Vegetationsstufen)
   **über alle Szenarien des Standorts**; alle Fälle bekommen damit dasselbe Gitter. 1 m bis

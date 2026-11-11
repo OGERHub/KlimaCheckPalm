@@ -539,7 +539,7 @@ async function ergebnisseLaden(neueAchse){
  if(neueAchse!==false||+$('ezeit').max!==Math.max(0,t.length-1)){const erst=+$('ezeit').max===0,amEnde=+$('ezeit').value===+$('ezeit').max;$('ezeit').max=Math.max(0,t.length-1);
   if(neueAchse!==false||erst)$('ezeit').value=standardIndex(t,fall);else $('ezeit').value=amEnde?t.length-1:Math.min(+$('ezeit').value,t.length-1)}
  const a=faelle.find(f=>f.fall===fall),b=faelle.find(f=>f.fall===$('evergleich').value);let hinweis='';
- if(a&&b){if((a.modus||'les')!==(b.modus||'les'))hinweis+='Verschiedener Modus. ';if((a.antrieb_name||'heisser_tag')!==(b.antrieb_name||'heisser_tag'))hinweis+='Verschiedenes Wetter. ';
+ if(a&&b){if((a.modus||'les')!==(b.modus||'les'))hinweis+='Verschiedener Modus. ';if((a.antrieb_name||'heisser_tag')!==(b.antrieb_name||'heisser_tag')||JSON.stringify(a.antrieb||{})!==JSON.stringify(b.antrieb||{}))hinweis+='Verschiedenes Wetter (z. B. Windrichtung). ';
   if(Math.abs(a.h_max_m-b.h_max_m)>0.05)hinweis+='Verschiedenes Gitter (h_max). '}
  $('vergleichhinweis').textContent=$('eanzeige').value==='diff'&&!b?'Für den Unterschied einen Vergleich wählen.':(hinweis?'Achtung: '+hinweis+'Der Unterschied enthält dann mehr als die Wirkung der Maßnahmen.':'');
  zeitText();ergebnisInfo(a,b,m);

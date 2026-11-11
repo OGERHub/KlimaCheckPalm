@@ -103,7 +103,7 @@ Werte. Für Stadtgebiete sind sie nur bedingt repräsentativ
 | rH max, Uhrzeit | 75 %, 04 Uhr |
 | rH min, Uhrzeit | 43 %, 16 Uhr |
 | Verlauf | linear zwischen Min und Max, über Mitternacht fortgesetzt (fest) |
-| Wind in 10 m, Richtung, z0 | 2 m/s, 90°, 0,1 m |
+| Wind in 10 m, Richtung, z0 | 2 m/s, 180° (Süd; bis 11.11.2026 abends 90°, Ost), 0,1 m. Heiße Tage mit Wind aus Südost bis Südwest gelten als realitätsnäher (fachliche Einschätzung, Festlegung 11.11.2026, ohne Literaturbeleg) |
 | Bewölkung | 0 (fest); die Strahlung rechnet PALM als Clear-Sky |
 
 Den linearen Verlauf kennt man aus ENVI-met Simple Forcing. Seine Werte

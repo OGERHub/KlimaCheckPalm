@@ -41,7 +41,7 @@ class SimpleForcing:
     rh_max: float = 75.0       # %
     h_rh_max: int = 4
     wind_10m: float = 2.0      # m/s
-    richtung: float = 90.0     # Grad, meteorologisch (Herkunft)
+    richtung: float = 180.0    # Grad, meteorologisch (Herkunft); Süd, Mitte von Südost–Südwest (Festlegung 11.11.2026)
     z0: float = 0.1            # m
     gamma: float = 0.0033      # K/m, Θ-Gradient der Normatmosphäre (g/c_p − 6,5 K/km)
     p_boden: float = 100000.0  # Pa
