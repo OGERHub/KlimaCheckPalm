@@ -319,6 +319,15 @@ Alle Eingriffe liegen außerhalb des Repos (GPL-Code). Die Patches stehen unter
 
 ## 11. Offen
 
+- **Vergleich mit dem reinen Oberflächenmodus (beschlossen 11.11.2026, nächste Sitzung):** Fall `kc_ofl_v1`.
+  - Derselbe statische Treiber wie `kc_tag_v1`, derselbe Tag (20. Juli) und Ort, Clear-Sky mit RTM.
+  - Spinup-Sinus mit gleichem Mittel und gleicher Amplitude (28 ± 7 °C), fester Wind 2 m/s.
+  - Der Vorlauf endet um 13 Uhr Ortszeit, Ausgabe auch während des Vorlaufs.
+  - Vergleich im Kern mit `kc_tag_v1` zwischen 12 und 13 Uhr: Oberflächentemperaturen sowie T_mrt und UTCI.
+  - Er zeigt die Wirkung der aufgelösten Atmosphäre gegenüber vorgegebener Luft.
+  - Vorher zu prüfen: Gibt BIO während des Vorlaufs T_mrt und UTCI aus?
+  - Bekannter Unterschied: Im Oberflächenmodus ist die Lufttemperatur ein Sinus, im LES-Treiber linear. Ein linearer Verlauf im Oberflächenmodus braucht den zurückgestellten PALM-Eingriff „Wetterantrieb im Oberflächenmodus“.
+
 - Vergleichslauf Stufe 1 gegen Stufe 2 (Pflicht, 6.3), Lauf mit und ohne `winddamp`, Laufzeit des vollen Tages.
 - RANS bleibt ausgeschlossen. PALM rechnet RANS mit expliziter Diffusion, der Zeitschritt ist begrenzt durch 0,125 · min(dx², dz²) / max(K_h, 2 K_m) (`src/timestep.f90`, Zeile 279 ff.). Gemessen bei 1 m: 0,034 s (RANS `tke-l`) gegen 0,24–0,29 s (LES).
 - Schwelle für die Konvergenz der Puffer.
