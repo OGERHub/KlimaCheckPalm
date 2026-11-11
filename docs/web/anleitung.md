@@ -207,8 +207,8 @@ Gitter, Puffern, Vegetationsbericht), `<fall>_antrieb.json`, bei Szenarien
 
 ## 9. Simulation starten und verfolgen
 
-Die Tabelle „Simulationen dieses Standorts“ zeigt je Simulation Szenario, Art, Status und
-Aktionen: **Starten** bzw. **Neu starten**, **Profile** (die stündlichen Randprofile von Θ, q und
+Die Tabelle „Simulationen dieses Standorts“ zeigt je Simulation Szenario, Bauzeit, Art, Status und
+Aktionen, die neueste oben: **Starten** bzw. **Neu starten**, **Profile** (die stündlichen Randprofile von Θ, q und
 Wind bis zum Modelloberrand, wie sie an PALM-meteo gehen, als Grafik oder Tabelle), **Log**
 (erweitert) und bei abgebrochenen Läufen **Warum?** (die Fehlerzeilen aus dem PALM-Log im
 Statusfeld). Gestartet wird `starten.sh` im Jobordner im Hintergrund: im Modus LES zuerst `pmeteo` (dynamischer Treiber), dann `palmrun` auf 8 Kernen;
@@ -289,6 +289,7 @@ Flächenmittel und die gemittelten Größen verwenden.
 | Tabelle | Starten / Neu starten | vorbereitete oder abgebrochene Simulation starten |
 | Tabelle | Profile | Randprofile Θ, q, Wind je Stunde als Grafik oder Tabelle |
 | Tabelle | Log (erweitert) / Warum? | Logs zeigen / Fehlerzeilen eines Abbruchs |
+| Tabelle | Löschen | Simulation mit Eingaben, Ausgabe und Logs endgültig löschen (nach Rückfrage; nicht während des Laufs, nur von KlimaCheck gebaute Fälle) |
 | Logs (erweitert) | Neu laden, Im Editor öffnen, Doppelklick | Log aktualisieren bzw. im Standardeditor öffnen |
 | Ergebnis | Simulation, Vergleich, Mittelwerte, Zeit | Karten wählen; Differenz zur gleichen Ortszeit |
 | Ergebnis | Weitere Größe | zusätzliche Karte (z. B. Oberflächentemperatur, Θ, Wind) |

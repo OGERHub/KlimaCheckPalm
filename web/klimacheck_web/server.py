@@ -239,6 +239,11 @@ def faelle(standort: str | None = None):
     return _fehler(lambda: sp.faelle(standort))
 
 
+@app.delete("/api/fall")
+def fall_loeschen(fall: str):
+    return _fehler(lambda: sp.fall_loeschen(fall))
+
+
 class Lauf(BaseModel):
     fall: str
 

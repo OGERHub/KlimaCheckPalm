@@ -138,6 +138,22 @@ class AntriebUndLauf(unittest.TestCase):
         with self.assertRaises(ValueError):                                  # Rechner belegt
             self.sp.lauf_starten(fall)
 
+    def test_faelle_sortiert_und_loeschen(self):
+        import os, time
+        for i, fall in enumerate(("kc_hof_ist_1", "kc_hof_ist_2")):
+            job = self.r / "jobs" / fall; (job / "OUTPUT").mkdir(parents=True)
+            fj = job / f"{fall}_fall.json"
+            fj.write_text(json.dumps({"fall": fall, "standort_id": "hof", "les_ortszeit": [9, 18]}))
+            os.utime(fj, (time.time() - 100 + i * 50,) * 2)
+            (job / "palmrun.log").write_text("x")
+        self.assertEqual([f["fall"] for f in self.sp.faelle("hof")], ["kc_hof_ist_2", "kc_hof_ist_1"])
+        self.sp.fall_loeschen("kc_hof_ist_1")
+        self.assertFalse((self.r / "jobs" / "kc_hof_ist_1").exists())
+        fremd = self.r / "jobs" / "fremder_lauf"; fremd.mkdir()
+        with self.assertRaises(ValueError):                                  # nicht von KlimaCheck gebaut
+            self.sp.fall_loeschen("fremder_lauf")
+        self.assertTrue(fremd.exists())
+
     def test_belegt_schon_in_pmeteo_phase(self):
         import os
         job = self.r / "jobs" / "kc_hof_ist_2"; job.mkdir(parents=True)

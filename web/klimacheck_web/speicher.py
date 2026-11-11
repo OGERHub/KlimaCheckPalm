@@ -267,14 +267,33 @@ class Speicher:
 
     # PALM-Fälle ----------------------------------------------------------
     def faelle(self, sid: str | None = None) -> list[dict]:
+        """Fälle des Standorts, neueste zuerst (Bauzeit = Änderungszeit von <fall>_fall.json)."""
+        from datetime import datetime, timezone
         aus = []
-        for p in sorted(self.k.jobs.glob("*/*_fall.json")):
+        for p in self.k.jobs.glob("*/*_fall.json"):
             f = json.loads(p.read_text(encoding="utf-8"))
             if sid and f.get("standort_id") != sid:
                 continue
             f["status"] = self.lauf_status(p.parent.name)
+            f["gebaut_utc"] = datetime.fromtimestamp(p.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")
             aus.append(f)
-        return aus
+        return sorted(aus, key=lambda f: f["gebaut_utc"], reverse=True)
+
+    def fall_loeschen(self, fall: str) -> dict:
+        """Jobordner eines KlimaCheck-Falls löschen (Eingaben, Ausgabe, Logs). Nicht während des Laufs."""
+        import shutil
+        job = self.k.jobs / self._fall(fall)
+        if not (job / f"{fall}_fall.json").exists():
+            raise ValueError(f"{fall!r} ist kein mit KlimaCheck gebauter Fall; nicht gelöscht")
+        if job.resolve().parent != self.k.jobs.resolve():
+            raise ValueError(f"{fall!r} liegt nicht im Jobordner")
+        if self.lauf_status(fall)["zustand"] == "laeuft" or fall in self.aktive_laeufe():
+            raise ValueError(f"{fall!r} läuft noch; erst nach Ende oder Abbruch löschen")
+        f = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
+        shutil.rmtree(job)
+        self._prozesse.pop(fall, None)
+        self.protokolliere("fall_geloescht", standort=f.get("standort_id"), fall=fall)
+        return {"geloescht": fall}
 
     # Meteo-Profile (Antrieb) --------------------------------------------
     ANTRIEB_VORGABE = "heisser_tag"

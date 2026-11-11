@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 0.3.3</title>
+<title>KlimaCheck Web 0.3.4</title>
 <style>
 .schwebend{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(820px,94vw);max-height:80vh;overflow:auto;
  background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
@@ -374,9 +374,13 @@ async function faelleLaden(){
   const st=f.status.zustand,fs=f.status.fortschritt,alt=Math.abs(f.h_max_m-hm)>0.05?' <span class="warn" title="anderes h_max: anderes Gitter">≠h_max</span>':'';
   const stt=st==='laeuft'&&fs?`läuft ${Math.round(fs.anteil*100)} % · ${fs.vorlauf?'Vorlauf':'LES'} ${uhr(fs.ortszeit_h)}`:(ZUSTAND[st]||st);
   const startbar=(st==='gebaut'||st==='abgebrochen')&&!belegt.length;
-  return `<tr><td><b>${f.szenario_name}</b>${alt}<br><span class="hint">${f.fall}</span></td><td>${f.modus==='oberflaeche'?'Oberfläche':'LES'}<br><span class="hint">${f.antrieb_name||'heisser_tag'}, ${f.les_ortszeit.join('–')} h</span></td>
+  const gebaut=f.gebaut_utc?new Date(f.gebaut_utc).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+  return `<tr><td><b>${f.szenario_name}</b>${alt}<br><span class="hint">${f.fall} · ${gebaut}</span></td><td>${f.modus==='oberflaeche'?'Oberfläche':'LES'}<br><span class="hint">${f.antrieb_name||'heisser_tag'}, ${f.les_ortszeit.join('–')} h</span></td>
    <td class="${st==='abgebrochen'?'fehler':''}">${stt}</td><td>${startbar?`<button data-start="${f.fall}" title="Simulation starten">${st==='abgebrochen'?'Neu starten':'Starten'}</button>`:''}
-   <button data-profil="${f.fall}" title="Randprofile (Θ, q, Wind) als Grafik oder Tabelle">Profile</button><button data-log="${f.fall}" class="adv" title="Logs anzeigen">Log</button>${st==='abgebrochen'?`<button data-grund="${f.fall}" title="Ende des PALM-Logs anzeigen">Warum?</button>`:''}</td></tr>`}).join('');
+   <button data-profil="${f.fall}" title="Randprofile (Θ, q, Wind) als Grafik oder Tabelle">Profile</button><button data-log="${f.fall}" class="adv" title="Logs anzeigen">Log</button>${st==='abgebrochen'?`<button data-grund="${f.fall}" title="Ende des PALM-Logs anzeigen">Warum?</button>`:''}${st!=='laeuft'?`<button data-loeschen="${f.fall}" title="Simulation mit Eingaben, Ausgabe und Logs löschen">Löschen</button>`:''}</td></tr>`}).join('');
+ $('faelle').querySelectorAll('[data-loeschen]').forEach(b=>b.onclick=async()=>{const fl=b.dataset.loeschen;
+  if(!confirm(`Simulation ${fl} mit Eingaben, Ausgabe und Logs endgültig löschen?`))return;
+  try{await api(`/api/fall?fall=${fl}`,{method:'DELETE'});meldung(`${fl} gelöscht.`);delete metaCache[fl];if(logFall===fl)logFall=null;faelleLaden()}catch(e){meldung(e.message,1)}});
  $('faelle').querySelectorAll('[data-start]').forEach(b=>b.onclick=async()=>{try{await post('/api/lauf',{fall:b.dataset.start});meldung(`Simulation ${b.dataset.start} gestartet.`);faelleLaden()}catch(e){meldung(e.message,1)}});
  $('faelle').querySelectorAll('[data-log]').forEach(b=>b.onclick=()=>{logFall=b.dataset.log;document.querySelector('[data-s=s_protokoll]').click();logLaden()});
  $('faelle').querySelectorAll('[data-grund]').forEach(b=>b.onclick=async()=>{try{const d=await api(`/api/lauf/log?fall=${b.dataset.grund}&datei=palmrun.log&zeilen=400`);
