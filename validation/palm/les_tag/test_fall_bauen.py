@@ -76,6 +76,25 @@ class Oberflaechenmodus(unittest.TestCase):
         for teil in ("'rtm_mrt'", "mrt_nlevels          = 1", "{mrtlev}", "{nzdo3d}"):
             self.assertIn(teil, fb.P3D_OFL)
 
+    def test_ohne_krone_kein_pcm(self):
+        """Externe Prüfung E9: ohne LAD > 0 bricht PALM mit PCM0013 ab, also Block entfernen."""
+        with tempfile.TemporaryDirectory() as tmp:
+            st = Path(tmp) / "s.nc"
+            with Dataset(st, "w") as d:
+                d.createDimension("zlad", 2); d.createDimension("y", 2); d.createDimension("x", 2)
+                d.createVariable("lad", "f4", ("zlad", "y", "x"))[:] = 0.0
+            p3d = Path(tmp) / "p3d"
+            p3d.write_text(fb.P3D.format(nxm=1, nym=1, nz=8, dx=1, dz=1, lev=4, fak=1.08, dzmax=4, origin="x",
+                                         pt_mean=300, pt_amp=5, lon=7, lat=51, end_time=60))
+            self.assertFalse(fb.pcm_anpassen(p3d, str(st)))
+            self.assertNotIn("plant_canopy_parameters", p3d.read_text())
+            self.assertIn("biometeorology_parameters", p3d.read_text())
+            with Dataset(st, "a") as d:
+                d["lad"][0, 0, 0] = 1.0
+            p3d.write_text(fb.P3D_OFL)
+            self.assertTrue(fb.pcm_anpassen(p3d, str(st)))
+            self.assertIn("plant_canopy_parameters", p3d.read_text())
+
 
 if __name__ == "__main__":
     unittest.main()

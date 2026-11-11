@@ -175,10 +175,17 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_<n>`; ein bestehender Ordner wird nie
   während des Vorlaufs. Keine aufgelöste Strömung, kein dynamischer Treiber (kein pmeteo).
   Die Luft wird nur in den Zellen über Oberflächen vorgegeben, als Mittel + Amplitude ·
   cos(Zenitwinkel), um 1 h verzögert (PALM `time_integration_spinup.f90`); der Wind ist überall
-  gleich. BIO rechnet PALM im Vorlauf nicht, deshalb gibt es in diesem Modus kein UTCI. T_mrt
+  gleich. BIO rechnet PALM im Vorlauf nicht. T_mrt
   kommt aus dem Strahlungsmodell, das im Vorlauf läuft (`radiation_interaction` in
   `time_integration_spinup.f90`): 3D-Ausgabe `rtm_mrt` auf einer MRT-Ebene in Höhe der BIO-Zelle
-  (1,1 m über Grund, wie `bio_init`). Er ist schnell (Größenordnung Minuten) und eignet sich für Oberflächentemperaturen;
+  (1,1 m über Grund, wie `bio_init`). UTCI wird nachträglich berechnet: Polynom nach
+  [Bröde et al. 2012](../literatur/literatur.md#broede2012) über pythermalcomfort
+  ([Tartarini und Schiavon 2020](../literatur/literatur.md#tartarini2020)), mit der vorgegebenen
+  Luft (unterste Höhe), dem Mischungsverhältnis, T_mrt und dem **10-m-Wind des Meteo-Profils**
+  (fest). Weil Luft und Wind im Hof praktisch gleich sind, kommen die räumlichen Unterschiede fast
+  nur aus T_mrt; die Werte taugen für den Vergleich von Szenarien, nicht als absolute
+  Hitzebelastung. PALM-BIO in der LES rechnet den Wind dagegen aus dem lokalen Wind auf 10 m hoch;
+  UTCI aus beiden Modi ist deshalb nicht direkt vergleichbar. Er ist schnell (Größenordnung Minuten) und eignet sich für Oberflächentemperaturen;
   er stellt den Austausch anders dar als die LES (siehe [Methode](../palm/methode-les-tagesgang.md),
   Vergleich Oberflächenmodus gegen LES).
 - **Fenster „Sonnenhöhe über 30°“** (Vorgabe): mit der Sonnenformel von PALM berechnet und auf
@@ -231,8 +238,10 @@ Momentanwerte. Die Werte sind auf den Kern (Hof) beschränkt.
 | Größe | Quelle | Bemerkung |
 | --- | --- | --- |
 | Θ 1,5 m, Wind 1,5 m | gemittelte Ausgabe (30 min) | im Oberflächenmodus Momentanwerte |
-| T_mrt, UTCI, PET-Wahrnehmung | BIO-Ausgabe, Momentanwerte | nur LES |
+| T_mrt, UTCI, gefühlte Temperatur PT (nicht PET) | BIO-Ausgabe, Momentanwerte | nur LES; PALM-BIO bildet den Windbetrag aus der Summe der Komponentenbeträge (siehe [Bewertung der externen Prüfung](../external-review-bewertung.md), E1) |
 | T_mrt (Oberflächenmodus) | Strahlungsmodell, `rtm_mrt` (3D-Ausgabe) | Momentanwert im Vorlauf; Dächer ohne Wert |
+| UTCI (Oberflächenmodus) | nachberechnet aus Luftvorgabe, q, `rtm_mrt`, 10-m-Profilwind | nur relativ; Dächer ohne Wert |
+| Θ (Oberflächenmodus) | unterste xy-Höhe, im Vorlauf vorgegebene Luft | höhere Ebenen werden im Vorlauf nicht fortgeschrieben |
 | T_mrt, UTCI Mittel | BIO aus gemittelten Eingängen | nur LES, ruhiger als Momentanwerte |
 
 **Vergleich:** Differenz Fall − Vergleich zur **gleichen Ortszeit**, blau negativ, rot positiv.

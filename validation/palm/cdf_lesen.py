@@ -84,6 +84,10 @@ class CDF:
         fill = v["attrs"].get("_FillValue")
         if fill is not None and dt.kind == "f":
             a = np.where(a == fill[0], np.nan, a)
+        elif dt.kind == "f":
+            # ohne _FillValue gilt der netCDF-Standardfüllwert (NC_FILL_FLOAT/DOUBLE = 9.9692099683868690e+36),
+            # wie netCDF4 ihn maskiert; hier als Schwelle, da float32 und float64 leicht abweichen
+            a = np.where(np.abs(a) >= 9.9692e36, np.nan, a)
         return a
 
 

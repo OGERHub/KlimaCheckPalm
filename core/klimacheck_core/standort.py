@@ -118,12 +118,22 @@ def lade_paket(ordner: str | Path) -> Standort:
     o = Path(ordner)
     kopf = json.loads((o / "paket.json").read_text(encoding="utf-8"))
 
+    bezug = {}
+
     def raster(name):
         with rasterio.open(o / name) as r:
             a = r.read(1).astype(float)
             t = r.transform
             if abs(t.a - kopf["zelle_m"]) > 1e-6 or abs(t.e + kopf["zelle_m"]) > 1e-6 or t.b or t.d:
                 raise ValueError(f"{name}: Raster nicht nordorientiert mit Zellgröße {kopf['zelle_m']} m")
+            epsg = r.crs.to_epsg() if r.crs is not None else None
+            if epsg is not None and epsg != int(kopf["epsg"]):
+                raise ValueError(f"{name}: CRS EPSG:{epsg}, Paket verlangt EPSG:{kopf['epsg']}")
+            if not bezug:                                   # erstes Raster (Gebäudehöhe) ist der Bezug
+                bezug.update(c=t.c, f=t.f, name=name)
+            elif abs(t.c - bezug["c"]) > 1e-6 or abs(t.f - bezug["f"]) > 1e-6:
+                raise ValueError(f"{name}: Ursprung ({t.c}, {t.f}) weicht von {bezug['name']} "
+                                 f"({bezug['c']}, {bezug['f']}) ab; Raster wären gegeneinander verschoben")
             return a, t
 
     geb, t = raster("gebaeude_hoehe_m.tif")

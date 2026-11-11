@@ -7,7 +7,7 @@ REPO="$(cd .. && pwd)"
 V="${KC_VENV:-$REPO/.venv}"
 PY="$V/bin/python"
 [ -x "$PY" ] || { echo "venv fehlt: bash $REPO/scripts/venv_anlegen.sh" >&2; exit 2; }
-"$PY" -c 'import fastapi, uvicorn, netCDF4, rasterio, geopandas, pyproj, scipy, pydantic' || {
+"$PY" -c 'import fastapi, uvicorn, netCDF4, rasterio, geopandas, pyproj, scipy, pydantic, pythermalcomfort' || {
   echo "In $V fehlen Pakete: bash $REPO/scripts/venv_anlegen.sh" >&2; exit 2; }
 export KC_PAKETE=${KC_PAKETE:-$HOME/dev/klimacheck_daten/pakete}
 export KC_SZENARIEN=${KC_SZENARIEN:-$HOME/dev/klimacheck_daten/szenarien}

@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 0.3.2</title>
+<title>KlimaCheck Web 0.3.3</title>
 <style>
 .schwebend{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(820px,94vw);max-height:80vh;overflow:auto;
  background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
@@ -450,7 +450,7 @@ async function ergebnisseLaden(neueAchse){
  const s=t[+$('ezeit').value],h0=a?(a.zeit_null_ortszeit??a.les_ortszeit[0]):0;
  $('ezeittext').textContent=s===undefined?'':`${uhr(h0+s/3600)} Uhr${h0+s/3600<0?' Vortag':''}${s<0?' (Vorlauf)':''}`;
  for(const k of ['utci','mrt','extra']){const g=groesseFuer(k,m);
-  if(!g){$('leg_'+k).innerHTML='';$('meld_'+k).textContent=k==='extra'?'':(a&&a.modus==='oberflaeche'?(k==='utci'?'UTCI gibt es im Oberflächenmodus nicht: PALM rechnet BIO nicht im Vorlauf. T_mrt steht rechts.':'T_mrt fehlt: Fall vor Version 0.3.1 gebaut. Neu rechnen.'):'Diese Größe fehlt in der Ausgabe.');
+  if(!g){$('leg_'+k).innerHTML='';$('meld_'+k).textContent=k==='extra'?'':(a&&a.modus==='oberflaeche'?'UTCI und T_mrt fehlen: Fall vor Version 0.3.1 gebaut (ohne T_mrt-Ausgabe). Neu rechnen.':'Diese Größe fehlt in der Ausgabe.');
    const c=$(KARTEN[k].c);c.getContext('2d').clearRect(0,0,c.width,c.height);continue}
   await karteLaden(k,fall,g,m)}
 }

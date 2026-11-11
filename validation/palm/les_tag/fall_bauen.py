@@ -35,7 +35,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -155,14 +155,14 @@ def paket_laden(ordner: str):
 
 
 def paket_static(s, ziel: str, richtung: float, luv: float, lee: float, seite: float,
-                 origin_time: str):
+                 origin_time: str, dz: float = 1.0):
     """Standort puffern und als Static Driver schreiben (core.palm_treiber)."""
     from klimacheck_core.palm_treiber import pids_felder, schreibe_static
     from klimacheck_core.standort import lade_katalog
     katalog = lade_katalog()
     rasen = next(int(c) for c, m in katalog["materialien"].items() if m["name"] == "rasen")
     sp, kern, info = mit_puffer(s, richtung, luv, lee, seite, rasen, vielfaches=VIELFACHES)
-    erg = pids_felder(sp, katalog)                    # streng: bricht bei Befunden ab
+    erg = pids_felder(sp, katalog, dz=dz)             # LAD auf dem dz des Modellgitters; streng
     lon, lat = Transformer.from_crs(f"EPSG:{sp.epsg}", "EPSG:4326", always_xy=True).transform(sp.x0, sp.y0)
     erg["meta"].update(origin_lat=float(lat), origin_lon=float(lon))
     schreibe_static(ziel, erg, origin_time)
@@ -297,6 +297,29 @@ P3D_OFL = """! Oberflaechenmodus: nur Vorlauf (spinup), keine aufgeloeste Stroem
  /
 """
 
+def hat_krone(static: str) -> bool:
+    """True, wenn der Static Driver irgendwo LAD > 0 hat."""
+    with Dataset(static) as d:
+        if "lad" not in d.variables:
+            return False
+        return bool((np.ma.filled(d["lad"][:], 0.0) > 0).any())
+
+
+def pcm_anpassen(p3d_pfad: Path, static: str) -> bool:
+    """Ohne Krone den Block &plant_canopy_parameters entfernen.
+
+    PALM bricht sonst mit PCM0013 ab (pcm_init: PCM eingeschaltet, aber LAD überall 0;
+    plant_canopy_model_mod.f90, Prüfung von MAXVAL(lad_s)). Gibt zurück, ob PCM aktiv bleibt.
+    """
+    if hat_krone(static):
+        return True
+    import re
+    t = p3d_pfad.read_text()
+    t = re.sub(r" &plant_canopy_parameters\n.*?\n /\n", "", t, flags=re.S)
+    p3d_pfad.write_text(t)
+    return False
+
+
 def mrt_ebene(dz: float) -> int:
     """MRT-Ebene wie bio_init in PALM: Zelle, die 1,1 m über Grund enthält."""
     return int(1.099 / dz)
@@ -364,7 +387,7 @@ def main(argv=None) -> dict:
         a.von, a.bis, b0, b1 = les_fenster(lat0, lon0, tag.date(), a.sonne_ab, a.utc_versatz)
         fenster = {"sonne_ab_grad": a.sonne_ab, "exakt_ortszeit_h": [round(b0, 3), round(b1, 3)],
                    "gerundet": [a.von, a.bis]}
-    origin = (tag.replace(hour=a.von - a.utc_versatz)).strftime("%Y-%m-%d %H:%M:%S")
+    origin = (tag + timedelta(hours=a.von - a.utc_versatz)).strftime("%Y-%m-%d %H:%M:%S")   # Datumsübertrag
     if a.paket:
         szene, kopf = paket_laden(a.paket)
         sz_bericht = None
@@ -387,7 +410,7 @@ def main(argv=None) -> dict:
     ziel = str(job / "INPUT" / f"{a.fall}_static")
     if a.paket:
         nx, ny, dx, kern, info, lat, lon = paket_static(szene, ziel, f.richtung, luv, lee, seite,
-                                                        origin + " +00")
+                                                        origin + " +00", dz=gitter["dz"])
     else:
         nx, ny, dx, kern, info, lat, lon = puffer_static(a.quelle, ziel, f.richtung, luv, lee, seite)
     np.save(job / f"{a.fall}_kern.npy", kern)
@@ -399,7 +422,7 @@ def main(argv=None) -> dict:
         rh_tag = linearer_tagesgang(f.rh_min, f.h_rh_min, f.rh_max, f.h_rh_max)
         q = float(np.mean(mischungsverhaeltnis(t_tag, rh_tag, f.p_boden)))       # Tagesmittel
         rad = math.radians(f.richtung)
-        origin_ofl = (tag.replace(hour=a.bis - a.utc_versatz)).strftime("%Y-%m-%d %H:%M:%S")
+        origin_ofl = (tag + timedelta(hours=a.bis - a.utc_versatz)).strftime("%Y-%m-%d %H:%M:%S")
         pt_mean = (f.t_min + f.t_max) / 2 + 273.15
         p3d = P3D_OFL.format(nxm=nx - 1, nym=ny - 1, nz=gitter["nz"], dx=dx, dz=gitter["dz"],
                              lev=gitter["dz_stretch_level"], fak=gitter["dz_stretch_factor"],
@@ -422,6 +445,7 @@ def main(argv=None) -> dict:
                      lon=lon, lat=lat, end_time=(a.bis - a.von) * 3600.0)
     if p3d:
         (job / "INPUT" / f"{a.fall}_p3d").write_text(p3d)
+    pcm = pcm_anpassen(job / "INPUT" / f"{a.fall}_p3d", ziel)
 
     zusammen = {
         "fall": a.fall, "quelle": a.quelle or a.paket, "art": "paket" if a.paket else "legacy_static",
@@ -429,7 +453,7 @@ def main(argv=None) -> dict:
         "szenario": a.szenario, "szenario_bericht": sz_bericht if a.paket else None,
         "baeume_weggelassen": ([(b.x, b.y, b.herkunft) for b in weg]
                                if a.paket and a.unvollstaendige_baeume_weglassen else []),
-        "h_max_m": hm, "h_max_szene_m": hm_szene, "stufe": a.stufe,
+        "h_max_m": hm, "h_max_szene_m": hm_szene, "stufe": a.stufe, "pcm_aktiv": pcm,
         "puffer_m": {"luv": luv, "lee": lee, "seite": seite}, "puffer": info,
         "zellen": [nx, ny, gitter["nz"]], "dx_m": dx,
         "gitter": {k: float(v) for k, v in gitter.items() if k != "zu"},

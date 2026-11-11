@@ -3,6 +3,7 @@
 Speicher: nur numpy (Standort wird injiziert). Ergebnisse: braucht netCDF4, sonst übersprungen.
   python3 -m unittest discover web/tests
 """
+import importlib.util
 import json
 import sys
 import tempfile
@@ -199,6 +200,37 @@ class Ergebnis(unittest.TestCase):
             self.assertAlmostEqual(np.nanmin(f), 330.0 - 273.15, places=3)
             self.assertAlmostEqual(np.nanmax(f), 340.0 - 273.15, places=3)
             self.assertEqual(int(np.isnan(f).sum()), 1)
+
+    @unittest.skipUnless(importlib.util.find_spec("pythermalcomfort"), "pythermalcomfort fehlt")
+    def test_utci_oberflaeche(self):
+        """Oberflächenmodus: UTCI nachberechnet aus unterster Luft, q, rtm_mrt und 10-m-Profilwind."""
+        from netCDF4 import Dataset
+        from klimacheck_web import ergebnisse
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp); (job / "OUTPUT").mkdir()
+            ny = nx = 4
+            np.save(job / "f_kern.npy", np.ones((ny, nx), bool))
+            (job / "f_fall.json").write_text(json.dumps({"modus": "oberflaeche", "antrieb": {"wind_10m": 2.0}}))
+            with Dataset(job / "OUTPUT" / "f_xy.000.nc", "w") as nc:
+                for d, n in (("time", 1), ("zu_xy", 2), ("y", ny), ("x", nx)):
+                    nc.createDimension(d, n)
+                nc.createVariable("time", "f8", ("time",))[:] = [-3600.0]
+                nc.createVariable("zu_xy", "f8", ("zu_xy",))[:] = [0.5, 1.5]
+                nc.createVariable("theta_xy", "f4", ("time", "zu_xy", "y", "x"))[:] = 303.15
+                nc.createVariable("q_xy", "f4", ("time", "zu_xy", "y", "x"))[:] = 0.012
+            with Dataset(job / "OUTPUT" / "f_3d.000.nc", "w") as nc:
+                for d, n in (("time", 1), ("zu_3d", 3), ("y", ny), ("x", nx)):
+                    nc.createDimension(d, n)
+                nc.createVariable("time", "f8", ("time",))[:] = [-3600.0]
+                m = np.zeros((1, 3, ny, nx)); m[0, 1] = 323.15; m[0, 1, 0, :] = 343.15   # Südreihe mehr Strahlung
+                nc.createVariable("rtm_mrt", "f4", ("time", "zu_3d", "y", "x"))[:] = m
+            me = ergebnisse.meta(job, "f")
+            self.assertEqual(me["art"]["bio_utci"], "ofl")
+            self.assertIn("nur relativ", me["groessen"]["bio_utci"])
+            u, t = ergebnisse.feld(job, "f", "bio_utci", 0)
+            self.assertEqual(t, -3600.0)
+            self.assertTrue(np.isfinite(u).all())
+            self.assertGreater(u[-1].mean(), u[0].mean())      # Kartenzeile −1 = Süden, wärmer
 
 
 if __name__ == "__main__":

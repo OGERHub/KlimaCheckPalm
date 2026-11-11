@@ -14,7 +14,7 @@ Stand 11.11.2026, Version 0.3. Ausführlich: [Anleitung](anleitung.md).
    zeigt Fortschritt und Ortszeit; es läuft immer nur eine Simulation. Ein LES-Tag (9–18 Uhr)
    dauert auf hal2 etwa 5–6 h.
 6. **Ergebnis** (rechts): Simulation wählen, Zeitregler schieben. Links unten Hitzebelastung (UTCI),
-   rechts T_mrt (im Oberflächenmodus nur T_mrt, kein UTCI). Für Plan gegen Ist den Ist-Lauf als **Vergleich** wählen (Differenz zur gleichen
+   rechts T_mrt (im Oberflächenmodus UTCI nachberechnet mit festem Wind: nur für den Vergleich von Szenarien). Für Plan gegen Ist den Ist-Lauf als **Vergleich** wählen (Differenz zur gleichen
    Ortszeit).
 7. **Erweitert** (oben) blendet Wetterfelder, Modus (LES oder Oberflächenmodus), Puffer, Fenster,
    PALM-Bäume, Logs und Protokoll ein.
