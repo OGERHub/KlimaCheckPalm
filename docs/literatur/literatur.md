@@ -532,6 +532,12 @@ Kusaka, H., Ikeda, R., Sato, T., Iizuka, S., & Boku, T. (2024). Development of a
 
 Lalic, B., & Mihailovic, D. T. (2004). An empirical relation describing leaf-area density inside the forest for environmental modeling. *Journal of Applied Meteorology, 43*(4), 641–645. https://doi.org/10.1175/1520-0450(2004)043%3C0641:AERDLD%3E2.0.CO;2 — Bibliografische Angaben geprueft 2026-11-11 (eNauka). LAD-Profil 'LM2004' in palm_csd, auch fuer Einzelbaeume (add_tree_to_3d_fields)
 
+<a id="lin2024geo4palm"></a>
+
+**`lin2024geo4palm`**
+
+Lin, D., Zhang, J., Khan, B., Katurji, M., & Revell, L. E. (2024). GEO4PALM v1.1: an open-source geospatial data processing toolkit for the PALM model system. *Geoscientific Model Development, 17*, 815–. https://gmd.copernicus.org/articles/17/815/2024/ — Angaben aus Suchergebnissen 2026-11-11; DOI und Seitenende **ZU PRÜFEN**. Code auf GitHub (dongqi-DQ/GEO4PALM, GPL-3.0): 220 Commits, letzter 24.11.2025 (geklont 2026-11-11); Panel-Oberflaeche palm_domain_utility.py zum Abstecken von Gebieten
+
 <a id="lindberg2011"></a>
 
 **`lindberg2011`**
@@ -922,6 +928,18 @@ VDI (2022). *VDI 3787 Blatt 2:2022-06 Umweltmeteorologie – Methoden zur human-
 
 Vilà-Guerau de Arellano, J., van Heerwaarden, C. C., van Stratum, B. J. H., & van den Dries, K. (2015). *Atmospheric Boundary Layer: Integrating Air Chemistry and Land Interactions*. Cambridge University Press. https://classmodel.github.io/ — Autoren, Titel, Verlag und Jahr an den Kapitelseiten von Cambridge Core geprueft; Seitenzahl und DOI des Buches nicht geprueft (**ZU PRÜFEN**). Begleitet das Mischungsschichtmodell CLASS (Python-Version github.com/classmodel/modelpy; Web-Version classmodel/class-web, GPL-3.0).
 
+<a id="sandypalm_zenodo"></a>
+
+**`sandypalm_zenodo`**
+
+Vogel, J., Stadler, S., & Chockalingam, G. (2025). *SanDyPALM Code Repository*. Zenodo. https://doi.org/10.5281/zenodo.14772519 — Gelesen 2026-11-11: Datei sandy-palm-v100.zip (188,1 MB), veroeffentlicht 6. Februar 2025, Lizenz GNU AGPL v3.0 only
+
+<a id="vogel2025sandypalm"></a>
+
+**`vogel2025sandypalm`**
+
+Vogel, J., Stadler, S., Chockalingam, G., Afshari, A., Henning, J., & Winkler, M. (2025). SanDyPALM v1.0: static and dynamic drivers for the PALM model to facilitate urban microclimate simulations. *Geoscientific Model Development, 18*(18), 6063–6094. https://doi.org/10.5194/gmd-18-6063-2025 — Angaben aus Suchergebnissen (GMD-Artikelseite, Autorenprofil) 2026-11-11. Laut Artikel stammt der Grossteil des Codes fuer den statischen Treiber aus der PALM-4U GUI; Repository auf gitlab.cc-asp.fraunhofer.de (am 11.11.2026 nicht erreichbar), Archiv auf Zenodo
+
 <a id="wallenberg2023lw"></a>
 
 **`wallenberg2023lw`**
@@ -1036,3 +1054,4 @@ von Code, Daten oder Verfahren.
 - [`heldens2020`](#heldens2020): Bibliografische Angaben geprueft 2026-11-11 (DLR elib, GMD-Artikelseite). Von palm_csd docs/vegetation.md fuer die Einzelbaumparameter zitiert; Inhalt der Baumformen im Artikel ZU PRUEFEN
 - [`markkanen2003`](#markkanen2003): Bibliografische Angaben geprueft 2026-11-11 (openpub.fmach.it). LAD-Profil 'Metal2003' in palm_csd; Vornamen Marcolla/Cescatti ZU PRUEFEN
 - [`palm4u_gui_repo`](#palm4u_gui_repo): Lizenz und Anlagedatum aus dem Suchergebnis der Projektseite; die Seite selbst war beim Abruf 2026-11-11 nicht lesbar (nur Wartungshinweis). Letzte Aktivitaet ZU PRUEFEN. Begleitend palmclassify (QGIS-Plugin, GPL-3.0-or-later)
+- [`lin2024geo4palm`](#lin2024geo4palm): Angaben aus Suchergebnissen 2026-11-11; DOI und Seitenende ZU PRUEFEN. Code auf GitHub (dongqi-DQ/GEO4PALM, GPL-3.0): 220 Commits, letzter 24.11.2025 (geklont 2026-11-11); Panel-Oberflaeche palm_domain_utility.py zum Abstecken von Gebieten

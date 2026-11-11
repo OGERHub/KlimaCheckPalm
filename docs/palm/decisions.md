@@ -58,6 +58,19 @@ korrigiert nach gezielter Recherche am selben Tag.
     verfügbar. rPALM (Stadler, Fraunhofer IBP; GitHub) ist erreichbar: 102 Commits, davon 50 aus 2019,
     die meisten Dateien seit 2019 unverändert, letzter Commit 29.05.2024 (Abhängigkeit `rgdal` entfernt);
     Lizenzangaben widersprüchlich (`DESCRIPTION`: CC0, `LICENSE`: MIT).
+  - **Was vom Code bleibt:** Laut [Vogel et al. 2025](../literatur/literatur.md#vogel2025sandypalm)
+    stammt der Großteil des Codes für den statischen Treiber in SanDyPALM aus der PALM-4U GUI.
+    Das SanDyPALM-Repository lag auf demselben, nicht mehr erreichbaren Server; Version 1.0.0 ist aber
+    auf Zenodo archiviert (AGPL-3.0-only, [Zenodo](../literatur/literatur.md#sandypalm_zenodo)).
+    Eine Kopie der GUI selbst auf Zenodo oder in Software Heritage war nicht auffindbar.
+- **Weitere Werkzeuge für Treiber und Gebiet** (geprüft 11.11.2026): SanDyPALM (Python, ohne
+  Oberfläche; statischer Treiber, WRF-Antrieb, OSM- und LCZ-Verfahren), GEO4PALM
+  ([Lin et al. 2024](../literatur/literatur.md#lin2024geo4palm); GPL-3.0, letzter Commit 24.11.2025,
+  kleine Panel-Oberfläche zum Abstecken von Gebieten), im PALM-Quelltext `gridfinder`, `palmrungui`,
+  `watchdog` (PyQt). Keines bildet Szenarien, Antrieb ohne Mesoskalenmodell und Auswertung für
+  KlimaCheck ab; sie bringen nichts, was KlimaCheck mit palm_csd und dem eigenen Treiberbau nicht
+  schon hat. SanDyPALM taugt als unabhängige Gegenprobe für den eigenen statischen Treiber
+  (als externes Programm, nicht im Repository).
 
 **Entscheidung:** eigene, leichte Oberfläche (E), PALM-4U GUI als Referenz und Ideengeber.
 Gründe: Die PALM-4U GUI ist an eine Cloud (Azure Batch, Nutzerverwaltung, Budget) gebunden; ein
