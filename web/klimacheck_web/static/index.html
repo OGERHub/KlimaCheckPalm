@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 0.3</title>
+<title>KlimaCheck Web 0.3.1</title>
 <style>
 :root{color-scheme:light;font-family:system-ui,-apple-system,sans-serif;color:#202d32;background:#eef2f2}
 *{box-sizing:border-box}body{margin:0}
@@ -423,13 +423,16 @@ function ergebnisLeer(t){['utci','mrt','extra'].forEach(k=>{const c=$(KARTEN[k].
 async function meta(fall){if(!metaCache[fall])metaCache[fall]=await api(`/api/ergebnis/meta?fall=${fall}`);return metaCache[fall]}
 function groesseFuer(k,m){const K2=KARTEN[k];if(k==='extra')return $('egroesse').value;const w=$('emittel').checked?K2.mittel:K2.moment;
  return m.groessen[w]?w:(m.groessen[K2.moment]?K2.moment:(m.groessen[K2.mittel]?K2.mittel:null))}
+// Startzeit der Anzeige: Ausgabe nächst 15 Uhr Ortszeit (Nachmittagsmaximum), sonst die letzte
+function standardIndex(t,fall){const a=faelle.find(f=>f.fall===fall),h0=a?(a.zeit_null_ortszeit??a.les_ortszeit[0]):0;
+ let b=t.length-1,d=1e9;t.forEach((s,i)=>{const x=Math.abs(h0+s/3600-15);if(x<d){d=x;b=i}});return b}
 async function ergebnisseLaden(neueAchse){
  const fall=$('efall').value;if(!fall){ergebnisLeer('');return}
  let m;try{m=await meta(fall)}catch(e){ergebnisLeer('Ausgabe nicht lesbar: '+e.message);return}
  const alt=$('egroesse').value;$('egroesse').innerHTML=Object.entries(m.groessen).map(([g,t])=>`<option value="${g}">${t}</option>`).join('');
  if(alt&&m.groessen[alt])$('egroesse').value=alt;else if(m.groessen.tsurf)$('egroesse').value='tsurf';
  const g0=groesseFuer('utci',m)||$('egroesse').value,art=(m.art&&m.art[g0])||'xy',t=m.zeiten[art]||[];
- if(neueAchse!==false||+$('ezeit').max!==Math.max(0,t.length-1)){$('ezeit').max=Math.max(0,t.length-1);if(neueAchse!==false||+$('ezeit').value>t.length-1)$('ezeit').value=t.length-1}
+ if(neueAchse!==false||+$('ezeit').max!==Math.max(0,t.length-1)){$('ezeit').max=Math.max(0,t.length-1);if(neueAchse!==false||+$('ezeit').value>t.length-1)$('ezeit').value=standardIndex(t,fall)}
  const a=faelle.find(f=>f.fall===fall),b=faelle.find(f=>f.fall===$('evergleich').value);let hinweis='';
  if(a&&b){if((a.modus||'les')!==(b.modus||'les'))hinweis+='Verschiedener Modus. ';if((a.antrieb_name||'heisser_tag')!==(b.antrieb_name||'heisser_tag'))hinweis+='Verschiedenes Wetter. ';
   if(Math.abs(a.h_max_m-b.h_max_m)>0.05)hinweis+='Verschiedenes Gitter (h_max). '}
@@ -437,7 +440,7 @@ async function ergebnisseLaden(neueAchse){
  const s=t[+$('ezeit').value],h0=a?(a.zeit_null_ortszeit??a.les_ortszeit[0]):0;
  $('ezeittext').textContent=s===undefined?'':`${uhr(h0+s/3600)} Uhr${s<0?' (Vorlauf)':''}`;
  for(const k of ['utci','mrt','extra']){const g=groesseFuer(k,m);
-  if(!g){$('leg_'+k).innerHTML='';$('meld_'+k).textContent=k==='extra'?'':(a&&a.modus==='oberflaeche'?'Im Oberflächenmodus nicht berechnet (PALM rechnet BIO nicht im Vorlauf).':'Diese Größe fehlt in der Ausgabe.');
+  if(!g){$('leg_'+k).innerHTML='';$('meld_'+k).textContent=k==='extra'?'':(a&&a.modus==='oberflaeche'?(k==='utci'?'UTCI gibt es im Oberflächenmodus nicht: PALM rechnet BIO nicht im Vorlauf. T_mrt steht rechts.':'T_mrt fehlt: Fall vor Version 0.3.1 gebaut. Neu rechnen.'):'Diese Größe fehlt in der Ausgabe.');
    const c=$(KARTEN[k].c);c.getContext('2d').clearRect(0,0,c.width,c.height);continue}
   await karteLaden(k,fall,g,m)}
 }

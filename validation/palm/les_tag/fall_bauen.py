@@ -237,6 +237,8 @@ P3D = """&initialization_parameters
 P3D_OFL = """! Oberflaechenmodus: nur Vorlauf (spinup), keine aufgeloeste Stroemung, kein dynamischer Treiber.
 ! Luft im Vorlauf: pt = spinup_pt_mean + spinup_pt_amplitude * cos(Zenitwinkel), um 1 h verzoegert,
 ! nur in den Zellen ueber Oberflaechen (time_integration_spinup.f90). BIO wird im Vorlauf nicht berechnet.
+! T_mrt kommt aus dem Strahlungsmodell (radiation_interaction laeuft im Vorlauf): 3D-Ausgabe rtm_mrt,
+! eine MRT-Ebene auf Hoehe der BIO-Zelle (INT(1,099 m / dz), wie bio_init).
 &initialization_parameters
     nx = {nxm}, ny = {nym}, nz = {nz},
     dx = {dx}, dy = {dx}, dz = {dz},
@@ -266,6 +268,8 @@ P3D_OFL = """! Oberflaechenmodus: nur Vorlauf (spinup), keine aufgeloeste Stroem
     section_xy          = 1, 2,
     data_output         = 'theta_xy', 'q_xy', 'u_xy', 'v_xy',
                           'tsurf*_xy', 'shf*_xy', 'qsws*_xy', 'rad_net*_xy',
+                          'rtm_mrt',
+    nz_do3d             = {nzdo3d},
  /
  &radiation_parameters
     radiation_scheme     = 'clear-sky',
@@ -273,6 +277,9 @@ P3D_OFL = """! Oberflaechenmodus: nur Vorlauf (spinup), keine aufgeloeste Stroem
     surface_reflections  = .T.,
     localized_raytracing = .T.,
     nrefsteps            = 3,
+    mrt_nlevels          = 1,
+    mrt_minlevel         = {mrtlev},
+    mrt_include_sw       = .T.,
  /
  &land_surface_parameters
     constant_roughness     = .T.,
@@ -289,6 +296,17 @@ P3D_OFL = """! Oberflaechenmodus: nur Vorlauf (spinup), keine aufgeloeste Stroem
     canopy_drag_coeff = 0.3,
  /
 """
+
+def mrt_ebene(dz: float) -> int:
+    """MRT-Ebene wie bio_init in PALM: Zelle, die 1,1 m über Grund enthält."""
+    return int(1.099 / dz)
+
+
+def nz_do3d(hm: float, gitter: dict) -> int:
+    """3D-Ausgabe nur bis knapp über die höchste Oberfläche (die MRT-Boxen liegen darunter)."""
+    import math
+    return int(min(gitter["nz"], math.ceil(hm / gitter["dz"]) + 3))
+
 
 ANTRIEB_FELDER = ("t_min", "h_t_min", "t_max", "h_t_max", "rh_min", "h_rh_min", "rh_max", "h_rh_max",
                   "wind_10m", "richtung", "z0")
@@ -388,7 +406,8 @@ def main(argv=None) -> dict:
                              dzmax=gitter["dz_max"], origin=origin_ofl, pt_mean=pt_mean,
                              pt_amp=(f.t_max - f.t_min) / 2, q=q,
                              ug=-f.wind_10m * math.sin(rad), vg=-f.wind_10m * math.cos(rad),
-                             soil_t=f"{pt_mean:.2f}", lon=lon, lat=lat)
+                             soil_t=f"{pt_mean:.2f}", lon=lon, lat=lat,
+                             mrtlev=mrt_ebene(gitter["dz"]), nzdo3d=nz_do3d(hm, gitter))
         (job / "INPUT" / f"{a.fall}_p3d").write_text(p3d)
     else:
         yaml = synthetic_yaml(f, a.fall, str(Path(a.jobs).expanduser()), tag, a.von, a.bis,

@@ -63,5 +63,19 @@ class PaketStatic(unittest.TestCase):
             self.assertEqual(info["treiber"]["baeume_verwendet"], 1)
 
 
+class Oberflaechenmodus(unittest.TestCase):
+    def test_mrt_ebene_wie_bio_init(self):
+        self.assertEqual(fb.mrt_ebene(1.0), 1)          # INT(1,099 / dz)
+        self.assertEqual(fb.mrt_ebene(0.5), 2)
+        self.assertEqual(fb.mrt_ebene(2.0), 0)
+
+    def test_p3d_mit_rtm_mrt(self):
+        g = {"nz": 56, "dz": 1.0}
+        self.assertEqual(fb.nz_do3d(18.0, g), 21)
+        self.assertEqual(fb.nz_do3d(80.0, g), 56)
+        for teil in ("'rtm_mrt'", "mrt_nlevels          = 1", "{mrtlev}", "{nzdo3d}"):
+            self.assertIn(teil, fb.P3D_OFL)
+
+
 if __name__ == "__main__":
     unittest.main()

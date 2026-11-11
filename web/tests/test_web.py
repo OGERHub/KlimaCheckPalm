@@ -161,6 +161,37 @@ class Ergebnis(unittest.TestCase):
             self.assertAlmostEqual(f[0, 0], 305.0 - 273.15, places=4)   # Kartenzeile 0 = nördlichste Kernzeile
             self.assertAlmostEqual(f[-1, 0], 302.0 - 273.15, places=4)
 
+    def test_tmrt_aus_rtm_mrt(self):
+        """Oberflächenmodus: bio_mrt fehlt, T_mrt kommt aus der 3D-Ausgabe rtm_mrt."""
+        from netCDF4 import Dataset
+        from klimacheck_web import ergebnisse
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp); (job / "OUTPUT").mkdir()
+            ny, nx = 6, 6
+            kern = np.zeros((ny, nx), bool); kern[1:5, 1:5] = True
+            np.save(job / "f_kern.npy", kern)
+            with Dataset(job / "OUTPUT" / "f_xy.000.nc", "w") as nc:
+                nc.createDimension("time", 1); nc.createDimension("zu1_xy", 1)
+                nc.createDimension("y", ny); nc.createDimension("x", nx)
+                nc.createVariable("time", "f8", ("time",))[:] = [-1800.0]
+                nc.createVariable("tsurf*_xy", "f4", ("time", "zu1_xy", "y", "x"))[:] = 310.0
+            with Dataset(job / "OUTPUT" / "f_3d.000.nc", "w") as nc:
+                nc.createDimension("time", 1); nc.createDimension("zu_3d", 4)
+                nc.createDimension("y", ny); nc.createDimension("x", nx)
+                nc.createVariable("time", "f8", ("time",))[:] = [-1800.0]
+                m = np.zeros((1, 4, ny, nx)); m[0, 1] = 330.0       # MRT-Ebene über flachem Grund
+                m[0, 1, 2, 2] = 0.0; m[0, 3, 2, 2] = 340.0           # eine Säule mit Box höher (Gelände)
+                m[0, 1, 3, 3] = 0.0                                   # Dach: keine Box
+                nc.createVariable("rtm_mrt", "f4", ("time", "zu_3d", "y", "x"))[:] = m
+            me = ergebnisse.meta(job, "f")
+            self.assertEqual(me["art"]["bio_mrt"], "3d")
+            self.assertNotIn("bio_utci", me["groessen"])
+            f, t = ergebnisse.feld(job, "f", "bio_mrt", -1)
+            self.assertEqual(f.shape, (4, 4)); self.assertEqual(t, -1800.0)
+            self.assertAlmostEqual(np.nanmin(f), 330.0 - 273.15, places=3)
+            self.assertAlmostEqual(np.nanmax(f), 340.0 - 273.15, places=3)
+            self.assertEqual(int(np.isnan(f).sum()), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

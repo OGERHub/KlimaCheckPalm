@@ -175,8 +175,10 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_<n>`; ein bestehender Ordner wird nie
   während des Vorlaufs. Keine aufgelöste Strömung, kein dynamischer Treiber (kein pmeteo).
   Die Luft wird nur in den Zellen über Oberflächen vorgegeben, als Mittel + Amplitude ·
   cos(Zenitwinkel), um 1 h verzögert (PALM `time_integration_spinup.f90`); der Wind ist überall
-  gleich. BIO rechnet PALM im Vorlauf nicht, deshalb gibt es in diesem Modus keine T_mrt- und
-  UTCI-Werte. Er ist schnell (Größenordnung Minuten) und eignet sich für Oberflächentemperaturen;
+  gleich. BIO rechnet PALM im Vorlauf nicht, deshalb gibt es in diesem Modus kein UTCI. T_mrt
+  kommt aus dem Strahlungsmodell, das im Vorlauf läuft (`radiation_interaction` in
+  `time_integration_spinup.f90`): 3D-Ausgabe `rtm_mrt` auf einer MRT-Ebene in Höhe der BIO-Zelle
+  (1,1 m über Grund, wie `bio_init`). Er ist schnell (Größenordnung Minuten) und eignet sich für Oberflächentemperaturen;
   er stellt den Austausch anders dar als die LES (siehe [Methode](../palm/methode-les-tagesgang.md),
   Vergleich Oberflächenmodus gegen LES).
 - **Fenster „Sonnenhöhe über 30°“** (Vorgabe): mit der Sonnenformel von PALM berechnet und auf
@@ -222,13 +224,15 @@ danach `FERTIG`. Der Lauf läuft weiter, wenn der Browser geschlossen wird.
 Simulation wählen, Zeitregler schieben. Links erscheint die Hitzebelastung (UTCI) mit den
 Flächenanteilen der UTCI-Wärmebelastungsklassen (mäßig ab 26 °C, stark ab 32 °C, sehr stark ab
 38 °C, extrem ab 46 °C; Klassen nach [Bröde et al. 2012](../literatur/literatur.md#broede2012)),
-rechts T_mrt, darunter eine weitere Größe. „Mittelwerte“ wählt die 30-Minuten-Mittel statt der
+rechts T_mrt, darunter eine weitere Größe. Beim Wechsel der Simulation springt der Zeitregler auf
+die Ausgabe nächst 15 Uhr Ortszeit. „Mittelwerte“ wählt die 30-Minuten-Mittel statt der
 Momentanwerte. Die Werte sind auf den Kern (Hof) beschränkt.
 
 | Größe | Quelle | Bemerkung |
 | --- | --- | --- |
 | Θ 1,5 m, Wind 1,5 m | gemittelte Ausgabe (30 min) | im Oberflächenmodus Momentanwerte |
 | T_mrt, UTCI, PET-Wahrnehmung | BIO-Ausgabe, Momentanwerte | nur LES |
+| T_mrt (Oberflächenmodus) | Strahlungsmodell, `rtm_mrt` (3D-Ausgabe) | Momentanwert im Vorlauf; Dächer ohne Wert |
 | T_mrt, UTCI Mittel | BIO aus gemittelten Eingängen | nur LES, ruhiger als Momentanwerte |
 
 **Vergleich:** Differenz Fall − Vergleich zur **gleichen Ortszeit**, blau negativ, rot positiv.

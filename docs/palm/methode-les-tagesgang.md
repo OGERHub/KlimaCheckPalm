@@ -332,6 +332,11 @@ Alle Eingriffe liegen außerhalb des Repos (GPL-Code). Die Patches stehen unter
     Ausgabe von `kc_ofl_v1`, sind aber nicht berechnet. Verglichen werden deshalb nur
     Oberflächengrößen (tsurf, rad_net, shf, qsws) und Θ in der untersten Höhe
     (`validation/palm/les_tag/vergleich_oberflaeche.py`).
+  - T_mrt im Oberflächenmodus (ab 11.11.2026, Quelltext PALM 25.10.1): `time_integration_spinup.f90`
+    ruft `radiation_interaction` auf (Zeile 386), dort wird T_mrt der MRT-Boxen berechnet;
+    `data_output_3d` wird im Vorlauf ebenfalls aufgerufen (Zeile 504). Der Oberflächenmodus gibt
+    deshalb `rtm_mrt` (3D) mit `mrt_nlevels = 1` und `mrt_minlevel = INT(1,099 m / dz)` aus, wie
+    `bio_init` die Ebene ohne Nutzervorgabe setzt. Noch nicht gegen BIO-T_mrt einer LES verglichen.
   - Ergebnis 13 Uhr Ortszeit, Kern 100 × 100 m, Momentanwerte (11.11.2026,
     `vergleich_kc_ofl_v1_kc_tag_v1.json`), LES minus Oberflächenmodus:
 
