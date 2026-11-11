@@ -49,6 +49,49 @@ def kronen_lad_bad(s: Standort, katalog: dict, dz: float):
     return lad_bad_feld(s, katalog, dz)
 
 
+# Fensteranteil der Wände je PALM-Gebäudetyp 1–7 (urban_surface_mod.f90, PALM 25.10.1, Zeile 6616–6619)
+FENSTER_ANTEIL = {1: 0.18, 2: 0.25, 3: 0.29, 4: 0.18, 5: 0.25, 6: 0.29, 7: 0.0}
+# Indizes in building_fraction (Zeile 300–310): Wand EG/OG/Dach, Fenster EG/OG/Dach, Grün EG/OG/Dach
+I_WAND, I_FENSTER, I_GRUEN = (0, 1, 2), (3, 4, 5), (6, 7, 8)
+
+
+def begruenung(s: Standort, typ: np.ndarray) -> tuple[dict, list[str], dict]:
+    """building_fraction (9, y, x) und building_general_pars (2, y, x) aus den Grün-Rastern.
+
+    Je begrünter Fläche werden Wand, Fenster und Grün gemeinsam gesetzt, damit ihre Summe 1 ist
+    (PALM bricht sonst mit USM0011 ab): Fenster = Vorgabe des Gebäudetyps, Grün = Anteil,
+    Wand = Rest. Unbegrünte Flächen bleiben Füllwert (Vorgaben des Gebäudetyps).
+    """
+    ny, nx = s.form
+    frac = np.full((9, ny, nx), FILL_F, np.float32)
+    gen = np.full((2, ny, nx), FILL_F, np.float32)
+    befunde, zellen = [], {}
+    win = np.vectorize(lambda t: FENSTER_ANTEIL.get(int(t), 0.25))(typ)
+    for stufe, raster in ((0, s.gruen_eg), (1, s.gruen_og)):
+        if raster is None:
+            continue
+        sel = raster > 0
+        zu = sel & (raster > 1.0 - win + 1e-6)
+        if zu.any():
+            befunde.append(f"Fassadengrün {'EG' if stufe == 0 else 'OG'}: {int(zu.sum())} Zellen über 1 − Fensteranteil")
+        g = np.minimum(raster, 1.0 - win)
+        frac[I_GRUEN[stufe]][sel] = g[sel]
+        frac[I_FENSTER[stufe]][sel] = win[sel]
+        frac[I_WAND[stufe]][sel] = (1.0 - win - g)[sel]
+        zellen["fassade_eg" if stufe == 0 else "fassade_og"] = int(sel.sum())
+    if s.gruen_dach is not None:
+        sel = s.gruen_dach > 0
+        frac[I_GRUEN[2]][sel] = s.gruen_dach[sel]
+        frac[I_FENSTER[2]][sel] = 0.0
+        frac[I_WAND[2]][sel] = 1.0 - s.gruen_dach[sel]
+        if s.gruen_dach_art is not None:
+            gen[1][sel] = np.where(s.gruen_dach_art[sel] > 0, s.gruen_dach_art[sel], 2)
+        else:
+            gen[1][sel] = 2
+        zellen["dach"] = int(sel.sum())
+    return {"building_fraction": frac, "building_general_pars": gen}, befunde, zellen
+
+
 def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: bool = True) -> dict:
     """Alle Felder des Static Drivers in PALM-Orientierung, plus Bericht."""
     befunde = pruefe(s, katalog)
@@ -96,6 +139,13 @@ def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: boo
     }
     if np.any(bad > 0):
         felder["bad"] = flip(bad)
+    typ = s.gebaeude_typ if s.gebaeude_typ is not None else np.full((ny, nx), katalog["gebaeude"]["palm_building_type"])
+    gfelder, gbefunde, gzellen = begruenung(s, typ)
+    if gzellen:
+        felder["building_fraction"] = flip(gfelder["building_fraction"])
+        felder["building_general_pars"] = flip(gfelder["building_general_pars"])
+    if gbefunde and streng:
+        raise ValueError("Begrünung nicht verwendbar:\n  " + "\n  ".join(gbefunde))
     bericht = {
         "befunde": befunde, "zellen": [nx, ny], "zelle_m": s.zelle, "dz_m": dz,
         "gebaeude_zellen": int(geb.sum()), "gebaeude_anzahl": int(bid.max()),
@@ -106,6 +156,7 @@ def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: boo
         "palm_baeume": vbericht["palm_baeume"],
         "katalog_version": katalog["katalog_version"],
         "fallback_anteil": float(np.mean(s.herkunft == 3)),
+        "begruenung_zellen": gzellen,
     }
     return {"felder": felder, "bericht": bericht,
             "meta": {"origin_lat": s.breite, "origin_lon": s.laenge, "origin_x": s.x0, "origin_y": s.y0,
@@ -127,12 +178,18 @@ def schreibe_static(pfad: str, ergebnis: dict, origin_time: str) -> None:
     for n, achse in (("x", "X"), ("y", "Y"), ("zlad", "Z")):
         v = nc.createVariable(n, "f4", (n,)); v.units = "m"; v.axis = achse; v[:] = f[n]
     v = nc.createVariable("nsurface_fraction", "i4", ("nsurface_fraction",)); v[:] = np.arange(3)
+    if "building_fraction" in f:                      # Begrünung: Dimensionsnamen wie in usm_init
+        for d, n in (("building_surface_type", 9), ("building_general_par", 2)):
+            nc.createDimension(d, n)
+            v = nc.createVariable(d, "i4", (d,)); v[:] = np.arange(n)
     spez = {"zt": ("f4", FILL_F, ("y", "x")), "building_id": ("i4", FILL_I4, ("y", "x")),
             "buildings_2d": ("f4", FILL_F, ("y", "x")), "building_type": ("i1", FILL_I1, ("y", "x")),
             "pavement_type": ("i1", FILL_I1, ("y", "x")), "vegetation_type": ("i1", FILL_I1, ("y", "x")),
             "water_type": ("i1", FILL_I1, ("y", "x")), "soil_type": ("i1", FILL_I1, ("y", "x")),
             "surface_fraction": ("f4", FILL_F, ("nsurface_fraction", "y", "x")),
-            "lad": ("f4", FILL_F, ("zlad", "y", "x")), "bad": ("f4", FILL_F, ("zlad", "y", "x"))}
+            "lad": ("f4", FILL_F, ("zlad", "y", "x")), "bad": ("f4", FILL_F, ("zlad", "y", "x")),
+            "building_fraction": ("f4", FILL_F, ("building_surface_type", "y", "x")),
+            "building_general_pars": ("f4", FILL_F, ("building_general_par", "y", "x"))}
     for n, (typ, fill, dims) in spez.items():
         if n not in f:
             continue

@@ -23,6 +23,7 @@ Importer darf diesen Export liefern; ein CityGML-Refactoring ist keine Vorbeding
 | `veg_typ.tif`, `veg_hoehe_m.tif` | Zellvegetation (Stufe 1): 0 keine, 1 Baum, 2 Hecke; Höhe in m | nein (nur gemeinsam) |
 | `pflanzen.json` | PALM-Bäume (Stufe 3): `{"pflanzen": [{"gattung", "x", "y", optional "hoehe", "kronendurchmesser", "stammdurchmesser", "lai", "form", "herkunft"}]}`, Gattung wie palm_csd `tree_defaults.csv` | nein |
 | `gebaeude_typ.tif` | PALM `building_type` je Zelle; sonst Vorgabe des Materialkatalogs | nein |
+| `gruen_eg.tif`, `gruen_og.tif`, `gruen_dach.tif`, `gruen_dach_art.tif` | Gebäudebegrünung je Gebäudezelle: Anteil 0–1 der Wand (Erdgeschoss, Obergeschosse) bzw. des Dachs; Dachart 2 extensiv, 1 intensiv (PALM `green_type_roof`) | nein |
 | `wetter.epw` oder `wetter_try.dat` | Stündlicher Antrieb | nein (sonst vollständig deklariertes synthetisches Szenario) |
 | `initialisierung.json` | Anfangstemperaturen, Wasserzustände und Vorlaufregeln für die dynamische Simulation | nein (für dynamischen Lauf explizite Initialisierungsregel erforderlich) |
 | `auswertung.json` | Positionen, Auswertehöhen, Orientierung und Körperparameter | nein (Auswertekonfiguration im Lauf explizit führen) |

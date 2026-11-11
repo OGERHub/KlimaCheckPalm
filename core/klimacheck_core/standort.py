@@ -44,10 +44,18 @@ class Standort:
     veg_hoehe: np.ndarray | None = None      # Höhe der Zellvegetation [m]
     pflanzen: list[dict] = field(default_factory=list)   # PALM-Bäume: gattung, x, y, optional Maße, herkunft
     gebaeude_typ: np.ndarray | None = None   # PALM building_type je Zelle; sonst Katalogvorgabe
+    # Gebäudebegrünung je Gebäudezelle (Anteil 0–1); PALM-Übersetzung in palm_treiber (building_fraction)
+    gruen_eg: np.ndarray | None = None       # Fassade Erdgeschoss, Anteil der Wandfläche
+    gruen_og: np.ndarray | None = None       # Fassade Obergeschosse, Anteil der Wandfläche
+    gruen_dach: np.ndarray | None = None     # Dach, Anteil der Dachfläche
+    gruen_dach_art: np.ndarray | None = None  # PALM green_type_roof: 2 extensiv, 1 intensiv
 
     @property
     def form(self) -> tuple[int, int]:
         return self.gebaeude_hoehe.shape
+
+
+GRUEN = ("gruen_eg", "gruen_og", "gruen_dach", "gruen_dach_art")
 
 
 def pruefe(s: Standort, katalog: dict) -> list[str]:
@@ -57,7 +65,7 @@ def pruefe(s: Standort, katalog: dict) -> list[str]:
     for name in ("boden_code", "herkunft"):
         if getattr(s, name).shape != form:
             f.append(f"{name}: Form {getattr(s, name).shape} statt {form}")
-    for name in ("gelaende", "veg_typ", "veg_hoehe", "gebaeude_typ"):
+    for name in ("gelaende", "veg_typ", "veg_hoehe", "gebaeude_typ") + GRUEN:
         a = getattr(s, name)
         if a is not None and a.shape != form:
             f.append(f"{name}: Form {a.shape} statt {form}")
@@ -88,6 +96,16 @@ def pruefe(s: Standort, katalog: dict) -> list[str]:
             f.append(f"{int(np.sum((s.veg_typ > 0) & ~(s.veg_hoehe > 0)))} Vegetationszellen ohne Höhe")
         if np.any((s.veg_typ > 0) & geb):
             f.append(f"{int(np.sum((s.veg_typ > 0) & geb))} Vegetationszellen auf Gebäuden")
+    for name in ("gruen_eg", "gruen_og", "gruen_dach"):
+        a = getattr(s, name)
+        if a is None:
+            continue
+        if np.any((a < 0) | (a > 1)):
+            f.append(f"{name}: Anteile außerhalb 0–1")
+        if np.any((a > 0) & ~geb):
+            f.append(f"{name}: {int(np.sum((a > 0) & ~geb))} Zellen ohne Gebäude")
+    if s.gruen_dach_art is not None and not set(np.unique(s.gruen_dach_art).astype(int).tolist()) <= {0, 1, 2}:
+        f.append("gruen_dach_art: nur 1 (intensiv) oder 2 (extensiv)")
     for i, p in enumerate(s.pflanzen):
         if not {"gattung", "x", "y"} <= set(p):
             f.append(f"PALM-Baum {i}: gattung, x, y nötig")
@@ -143,6 +161,9 @@ def lade_paket(ordner: str | Path) -> Standort:
     vt = raster("veg_typ.tif")[0].astype(int) if (o / "veg_typ.tif").exists() else None
     vh = raster("veg_hoehe_m.tif")[0] if (o / "veg_hoehe_m.tif").exists() else None
     gt = raster("gebaeude_typ.tif")[0].astype(int) if (o / "gebaeude_typ.tif").exists() else None
+    gr = {n: (raster(f"{n}.tif")[0] if (o / f"{n}.tif").exists() else None) for n in GRUEN}
+    if gr["gruen_dach_art"] is not None:
+        gr["gruen_dach_art"] = gr["gruen_dach_art"].astype(int)
     pfl = (json.loads((o / "pflanzen.json").read_text(encoding="utf-8"))["pflanzen"]
            if (o / "pflanzen.json").exists() else [])
     baeume: list[Baum] = []
@@ -156,7 +177,7 @@ def lade_paket(ordner: str | Path) -> Standort:
                     x0=t.c, y0=t.f - geb.shape[0] * kopf["zelle_m"], zelle=kopf["zelle_m"],
                     gebaeude_hoehe=geb, boden_code=boden.astype(int), herkunft=herk.astype(int),
                     baeume=baeume, gelaende=gel, katalog_version=str(kopf.get("katalog_version", "0.1")),
-                    veg_typ=vt, veg_hoehe=vh, pflanzen=pfl, gebaeude_typ=gt)
+                    veg_typ=vt, veg_hoehe=vh, pflanzen=pfl, gebaeude_typ=gt, **gr)
 
 
 def schreibe_paket(s: Standort, ordner: str | Path, kopf_extra: dict | None = None,
@@ -181,6 +202,9 @@ def schreibe_paket(s: Standort, ordner: str | Path, kopf_extra: dict | None = No
         raster["veg_hoehe_m.tif"] = s.veg_hoehe.astype("float32")
     if s.gebaeude_typ is not None:
         raster["gebaeude_typ.tif"] = s.gebaeude_typ.astype("uint8")
+    for n in GRUEN:
+        if getattr(s, n) is not None:
+            raster[f"{n}.tif"] = getattr(s, n).astype("uint8" if n == "gruen_dach_art" else "float32")
     for name, a in raster.items():
         with rasterio.open(o / name, "w", dtype=a.dtype, **prof) as r:
             r.write(a, 1)

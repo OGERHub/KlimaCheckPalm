@@ -137,6 +137,16 @@ Bäume ohne vollständige Maße (z. B. aus dem Baumkataster ohne Kronenansatz) w
 gestrichelt gezeigt und nicht ergänzt. Der Fallbau bricht dann ab, außer „unvollständige
 Bäume weglassen“ ist gesetzt; die weggelassenen Bäume stehen im Fallbericht.
 
+### Fassaden- und Dachbegrünung
+
+**Fassade begrünen** und **Dach begrünen**: über Gebäude ziehen (Rechteck), Anteil in Prozent,
+bei der Fassade die Geschosse (alle, Erdgeschoss, Obergeschosse), beim Dach die Art (extensiv:
+flach, LAI 2; intensiv: Dachgarten, LAI 4; Werte aus PALM). 0 % entfernt die Begrünung. Die Karte
+zeigt Gründächer grün gefüllt und begrünte Fassaden mit grünem Rand; die Info nennt die Anteile.
+Übersetzung nach PALM: `building_fraction` je Gebäudesäule, Wand + Fenster + Grün = 1, Fenster
+nach Gebäudetyp, Fassadengrün höchstens 1 − Fensteranteil
+([Begrünung](../palm/begruenung.md)). In PALM gilt die Fassadenbegrünung für alle Wände der Säule.
+
 ### Schatten und Sonnenstunden (sofort, ohne Simulation)
 
 Unter „Ansicht“ → „Sonne und Schatten“ zeigt die Bearbeitungskarte den Schattenwurf des
@@ -226,6 +236,10 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_<n>`; ein bestehender Ordner wird nie
   Maßnahme dazu, weichen ältere Fälle ab; die Falltabelle markiert sie mit „≠h_max“.
 - **winddamp:** Dämpfung des Randwinds unter 7 m in PALM-meteo; im Hof ohne nachweisbare
   Wirkung, daher standardmäßig aus.
+- **Umgebung m:** Ring echter Umgebung um den Hof (Nachbargebäude, Flächen), den PALM mitrechnet,
+  damit er Schatten wirft und den Wind umlenkt; ausgewertet wird nur der Hof. Nur so weit, wie das
+  Standortpaket reicht. Faustregel für Sonne über 30°: Ost und West bis 1,7 × Nachbarhöhe, Süd
+  0,6 ×, Nord fast nichts ([Schattenkontext](../palm/schattenkontext.md)). Größer = langsamer.
 - **Transpiration:** Verdunstungskühlung der Baumkronen in PALM (`plant_canopy_transpiration`),
   standardmäßig an (externe Prüfung E7). Ausschalten nur zur Diagnose; die Kronen geben dann
   ihre aufgenommene Energie nur als fühlbare Wärme ab.
@@ -342,8 +356,9 @@ Flächenmittel und die gemittelten Größen verwenden.
 | Tabelle | Löschen | Simulation mit Eingaben, Ausgabe und Logs endgültig löschen (nach Rückfrage; nicht während des Laufs, nur von KlimaCheck gebaute Fälle) |
 | Logs (erweitert) | Neu laden, Im Editor öffnen, Doppelklick | Log aktualisieren bzw. im Standardeditor öffnen |
 | Ergebnis | Simulation, Vergleich, Zeigen, Mittelwerte, Zeit | Karten wählen; „Unterschied zum Vergleich“ zur gleichen Ortszeit |
+| Maßnahmen | Fassade begrünen, Dach begrünen | Grünanteil an Wänden bzw. Dächern über Gebäude ziehen |
 | Bearbeiten | Ansicht → Schattenwurf / Sonnenstunden, Uhr, Abspielen | Schatten des Bearbeitungsstands ohne Simulation |
-| Rechnen (erweitert) | Puffer (Schieber), Transpiration | Puffer als Faktor · h_max; Verdunstung der Kronen an/aus |
+| Rechnen (erweitert) | Puffer (Schieber), Umgebung m, Transpiration | Puffer als Faktor · h_max; Verdunstung der Kronen an/aus |
 | Spalten | Trennlinie ziehen, Doppelklick | Spaltenbreite ändern bzw. zurücksetzen |
 | Ergebniskarten | Auswahl über der ersten Karte | UTCI (KlimaCheck) oder PT (PALM, nur LES) |
 | Ergebniskarten | Klick / Ziehen in eine Karte | Messpunkt bzw. Fläche setzen |

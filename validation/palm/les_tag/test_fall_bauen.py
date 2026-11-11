@@ -63,6 +63,17 @@ class PaketStatic(unittest.TestCase):
             self.assertEqual(info["treiber"]["baeume_verwendet"], 1)
 
 
+class Umgebung(unittest.TestCase):
+    def test_ring_nicht_im_kern(self):
+        """--kontext: Umgebungsring wird mitgerechnet, aber nicht ausgewertet."""
+        with tempfile.TemporaryDirectory() as tmp:
+            ring = {"nord": 2, "sued": 3, "west": 4, "ost": 1}
+            nx, ny, dx, kern, info, lat, lon = fb.paket_static(hof(), str(Path(tmp) / "s"), 90.0, 12, 12, 6,
+                                                               "2026-07-20 06:00:00 +00", ring=ring)
+            self.assertEqual(int(kern.sum()), (30 - 2 - 3) * (40 - 4 - 1))
+            self.assertEqual(info["kontext_zellen"], ring)
+
+
 class Oberflaechenmodus(unittest.TestCase):
     def test_mrt_ebene_wie_bio_init(self):
         self.assertEqual(fb.mrt_ebene(1.0), 1)          # INT(1,099 / dz)

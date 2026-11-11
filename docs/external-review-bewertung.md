@@ -61,7 +61,8 @@ gibt `fall_bauen.py` jetzt auch `q_xy_av` und `w_xy_av` aus; ältere Läufe zeig
 
 ## Entscheidungen offen
 
-- **E4 Kontext außerhalb des Gebiets:** Vorschlag in [Schattenkontext](palm/schattenkontext.md).
+- **E4 Kontext außerhalb des Gebiets:** vereinfacht umgesetzt: „Umgebung m“ beim Fallbau, selbst
+  abgeschätzt ([Schattenkontext](palm/schattenkontext.md)).
 
 ## Nur dokumentiert
 

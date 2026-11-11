@@ -129,7 +129,8 @@ Optionen von `fall_bauen.py`:
 - Treiber für den Oberflächenmodus mit Wetterzeitreihe (Eingriff in PALM), zurückgestellt.
 - Oberflächenmodus: T_mrt aus dem Strahlungsmodell (`rtm_mrt`), UTCI nachberechnet (`core/klimacheck_core/komfort.py`, pythermalcomfort, fester 10-m-Profilwind, nur relativ). Beides noch nicht gegen BIO einer LES verglichen.
 - Externe Prüfung: Bewertung und Umsetzung in [external-review-bewertung.md](external-review-bewertung.md); E1/Z3 (einheitlicher UTCI-Weg) und E7 (Transpiration an) umgesetzt; E4 (Schattenkontext) als Vorschlag in [palm/schattenkontext.md](palm/schattenkontext.md).
-- Fassaden- und Dachbegrünung: PALM-Schnittstelle und Maßnahmen vorbereitet in [palm/begruenung.md](palm/begruenung.md), nicht umgesetzt.
+- Fassaden- und Dachbegrünung umgesetzt (Maßnahmen, Standortraster, PALM `building_fraction`), noch kein PALM-Lauf damit ([palm/begruenung.md](palm/begruenung.md)).
+- Umgebung um den Hof („Umgebung m“, `--kontext`) mitrechenbar; Weite selbst abgeschätzt ([palm/schattenkontext.md](palm/schattenkontext.md)).
 - Schattenwurf und Sonnenstunden ohne Simulation (`core/klimacheck_core/schatten.py`) in der Bearbeitungskarte.
 - LES-Läufe mit Fenster ab 9 Uhr brechen mit SIGFPE ab (calc_ol bzw. STG); Ursache offen, Diagnose mit `startzeit_test.sh` und `nan_pruefen.py`.
 

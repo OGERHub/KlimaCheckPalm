@@ -144,24 +144,39 @@ def hmax_static(pfad: str) -> float:
     return h
 
 
-def paket_laden(ordner: str):
-    """Standortpaket lesen und auf das dynamische Gebiet zuschneiden."""
+def paket_laden(ordner: str, kontext_m: float = 0.0):
+    """Standortpaket lesen und auf das dynamische Gebiet zuschneiden, erweitert um einen Ring
+    echter Umgebung (kontext_m, nur so weit das Paket reicht). Rückgabe (Standort, Kopf, Ring)
+    mit Ring = Zellen je Seite {nord, sued, west, ost}, die zur Umgebung und nicht zum Kern gehören."""
     from klimacheck_core.standort import lade_paket
     s = lade_paket(ordner)
     kopf = json.loads((Path(ordner) / "paket.json").read_text(encoding="utf-8"))
+    ring = {"nord": 0, "sued": 0, "west": 0, "ost": 0}
     if "dynamik_ausdehnung" in kopf:
-        s = ausschneiden(s, *kopf["dynamik_ausdehnung"])
-    return s, kopf
+        z0, z1, s0, s1 = kopf["dynamik_ausdehnung"]
+        k = int(round(kontext_m / s.zelle))
+        ny, nx = s.form
+        e = (max(0, z0 - k), min(ny, z1 + k), max(0, s0 - k), min(nx, s1 + k))
+        ring = {"nord": z0 - e[0], "sued": e[1] - z1, "west": s0 - e[2], "ost": e[3] - s1}
+        s = ausschneiden(s, *e)
+    return s, kopf, ring
 
 
 def paket_static(s, ziel: str, richtung: float, luv: float, lee: float, seite: float,
-                 origin_time: str, dz: float = 1.0):
+                 origin_time: str, dz: float = 1.0, ring: dict | None = None):
     """Standort puffern und als Static Driver schreiben (core.palm_treiber)."""
     from klimacheck_core.palm_treiber import pids_felder, schreibe_static
     from klimacheck_core.standort import lade_katalog
     katalog = lade_katalog()
     rasen = next(int(c) for c, m in katalog["materialien"].items() if m["name"] == "rasen")
     sp, kern, info = mit_puffer(s, richtung, luv, lee, seite, rasen, vielfaches=VIELFACHES, fft=FFT_RUNDUNG)
+    if ring and any(ring.values()):                   # Umgebungsring gehört nicht zur Auswertung
+        z, w = info["zellen"]["nord"], info["zellen"]["west"]
+        ny0, nx0 = s.form
+        innen = np.zeros_like(kern)
+        innen[z + ring["nord"]: z + ny0 - ring["sued"], w + ring["west"]: w + nx0 - ring["ost"]] = True
+        kern = kern & innen
+        info["kontext_zellen"] = dict(ring)
     erg = pids_felder(sp, katalog, dz=dz)             # LAD auf dem dz des Modellgitters; streng
     lon, lat = Transformer.from_crs(f"EPSG:{sp.epsg}", "EPSG:4326", always_xy=True).transform(sp.x0, sp.y0)
     erg["meta"].update(origin_lat=float(lat), origin_lon=float(lon))
@@ -359,6 +374,9 @@ def main(argv=None) -> dict:
     ap.add_argument("--stufe", type=int, default=1, choices=sorted(STUFEN))
     ap.add_argument("--puffer", type=float, help="Puffer stufenlos: luv FAKTOR · h_max, lee doppelt, seitlich die "
                     "Hälfte (FAKTOR 5 = Stufe 3); ersetzt --stufe")
+    ap.add_argument("--kontext", type=float, default=0.0,
+                    help="Umgebung in m um das dynamische Gebiet als echte Gebäude/Flächen mitrechnen "
+                         "(Schatten und Wind der Nachbarn), nur so weit das Paket reicht; nicht ausgewertet")
     ap.add_argument("--ohne-transpiration", action="store_true",
                     help="plant_canopy_transpiration aus (Kronen ohne Verdunstungskühlung)")
     ap.add_argument("--hmax", type=float, help="h_max über alle Szenarien des Standorts [m]; sonst aus der Szene")
@@ -395,7 +413,7 @@ def main(argv=None) -> dict:
                    "gerundet": [a.von, a.bis]}
     origin = (tag + timedelta(hours=a.von - a.utc_versatz)).strftime("%Y-%m-%d %H:%M:%S")   # Datumsübertrag
     if a.paket:
-        szene, kopf = paket_laden(a.paket)
+        szene, kopf, ring = paket_laden(a.paket, a.kontext)
         sz_bericht = None
         if a.szenario:
             from klimacheck_core.standort import lade_katalog
@@ -419,7 +437,7 @@ def main(argv=None) -> dict:
     ziel = str(job / "INPUT" / f"{a.fall}_static")
     if a.paket:
         nx, ny, dx, kern, info, lat, lon = paket_static(szene, ziel, f.richtung, luv, lee, seite,
-                                                        origin + " +00", dz=gitter["dz"])
+                                                        origin + " +00", dz=gitter["dz"], ring=ring)
     else:
         nx, ny, dx, kern, info, lat, lon = puffer_static(a.quelle, ziel, f.richtung, luv, lee, seite)
     np.save(job / f"{a.fall}_kern.npy", kern)
@@ -466,6 +484,7 @@ def main(argv=None) -> dict:
         "baeume_weggelassen": ([(b.x, b.y, b.herkunft) for b in weg]
                                if a.paket and a.unvollstaendige_baeume_weglassen else []),
         "h_max_m": hm, "h_max_szene_m": hm_szene, "stufe": a.stufe, "puffer_faktor": a.puffer,
+        "kontext_m": a.kontext, "kontext_zellen": ring if a.paket else None,
         "pcm_aktiv": pcm, "transpiration": pcm and not a.ohne_transpiration,
         "puffer_m": {"luv": luv, "lee": lee, "seite": seite}, "puffer": info,
         "zellen": [nx, ny, gitter["nz"]], "dx_m": dx,

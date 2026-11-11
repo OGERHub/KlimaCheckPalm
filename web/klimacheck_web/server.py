@@ -206,13 +206,14 @@ class Fall(BaseModel):
     antrieb: str | None = None
     puffer: float | None = None
     transpiration: bool = True
+    kontext: float = 0.0
 
 
 @app.post("/api/fall")
 def fall_bauen(q: Fall):
     return _fehler(lambda: sp.fall_bauen(q.standort, q.szenario, q.stufe, q.von, q.bis, q.tag,
                                          q.winddamp, q.baeume_weglassen, q.sonne_ab, q.modus, q.antrieb,
-                                         q.puffer, q.transpiration))
+                                         q.puffer, q.transpiration, q.kontext))
 
 
 @app.post("/api/berechnen")
@@ -220,7 +221,7 @@ def berechnen(q: Fall):
     return _fehler(lambda: sp.berechnen(q.standort, q.szenario, stufe=q.stufe, von=q.von, bis=q.bis, tag=q.tag,
                                         winddamp=q.winddamp, baeume_weglassen=q.baeume_weglassen, sonne_ab=q.sonne_ab,
                                         modus=q.modus, antrieb=q.antrieb, puffer=q.puffer,
-                                        transpiration=q.transpiration))
+                                        transpiration=q.transpiration, kontext=q.kontext))
 
 
 @app.get("/api/fall/profile")

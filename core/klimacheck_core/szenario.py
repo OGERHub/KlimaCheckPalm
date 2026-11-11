@@ -26,6 +26,11 @@ Maßnahmen (dict, Schlüssel "typ"):
                   Stamm nicht auf einem Gebäude.
   palm_baum_entfernen
                   x, y; entfernt den nächsten PALM-Baum innerhalb von 2 m.
+  fassadengruen   Fassadenbegrünung der Gebäude in kreis oder rechteck: anteil (0–1, Anteil
+                  der Wandfläche; höchstens 1 − Fensteranteil des Gebäudetyps, geprüft im
+                  PALM-Treiber), geschoss = "eg" | "og" | "beide". Nur Gebäudezellen.
+  dachgruen       Dachbegrünung in kreis oder rechteck: anteil (0–1), art = "extensiv" |
+                  "intensiv". Nur Gebäudezellen. anteil 0 entfernt die Begrünung.
 
 Welche Stufe eine Maßnahme nutzt, ist Sache der Bearbeitung; die Übersetzung nach
 PALM für alle Stufen macht vegetation.lad_feld.
@@ -38,7 +43,10 @@ import numpy as np
 
 from .standort import Baum, Standort
 
-TYPEN = ("belag", "baum", "baum_entfernen", "vegetation_zellen", "palm_baum", "palm_baum_entfernen")
+TYPEN = ("belag", "baum", "baum_entfernen", "vegetation_zellen", "palm_baum", "palm_baum_entfernen",
+         "fassadengruen", "dachgruen")
+GESCHOSSE = ("eg", "og", "beide")
+DACHARTEN = {"intensiv": 1, "extensiv": 2}      # PALM green_type_roof (urban_surface_mod.f90, Z. 2104–2124)
 VEG_ARTEN = {"keine": 0, "baum": 1, "hecke": 2}
 def _flaeche(m: dict) -> None:
     if ("kreis" in m) == ("rechteck" in m):
@@ -85,6 +93,15 @@ def pruefe_massnahme(m: dict, katalog: dict) -> None:
             raise ValueError(f"vegetation_zellen: art {m.get('art')!r}; erlaubt {list(VEG_ARTEN)}")
         if m["art"] != "keine" and not (m.get("hoehe") or 0) > 0:
             raise ValueError("vegetation_zellen: hoehe > 0 nötig")
+    elif typ in ("fassadengruen", "dachgruen"):
+        _flaeche(m)
+        a = m.get("anteil")
+        if a is None or not 0 <= float(a) <= 1:
+            raise ValueError(f"{typ}: anteil 0 bis 1")
+        if typ == "fassadengruen" and m.get("geschoss", "beide") not in GESCHOSSE:
+            raise ValueError(f"fassadengruen: geschoss {m.get('geschoss')!r}; erlaubt {GESCHOSSE}")
+        if typ == "dachgruen" and m.get("art", "extensiv") not in DACHARTEN:
+            raise ValueError(f"dachgruen: art {m.get('art')!r}; erlaubt {list(DACHARTEN)}")
     elif typ == "palm_baum":
         for k in ("gattung", "x", "y"):
             if m.get(k) is None:
@@ -117,6 +134,8 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Stando
     vh = None if s.veg_hoehe is None else s.veg_hoehe.copy()
     pflanzen = [dict(p) for p in s.pflanzen]
     baeume = [Baum(**vars(b)) for b in s.baeume]
+    gruen = {n: (None if getattr(s, n) is None else getattr(s, n).copy())
+             for n in ("gruen_eg", "gruen_og", "gruen_dach", "gruen_dach_art")}
     geb = s.gebaeude_hoehe > 0
     X, Y = _zellmitten(s)
     bericht = []
@@ -138,6 +157,21 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Stando
             vh[sel] = float(m.get("hoehe") or 0.0) if m["art"] != "keine" else 0.0
             bericht.append({"nr": i, "typ": "vegetation_zellen", "zellen": int(sel.sum()),
                             "gebaeudezellen_ausgelassen": int((innen & geb).sum())})
+        elif m["typ"] in ("fassadengruen", "dachgruen"):
+            sel = _maske(m, X, Y) & geb
+            if not sel.any():
+                raise ValueError(f"Maßnahme {i}: {m['typ']} trifft kein Gebäude")
+            ziele = ({"eg": ["gruen_eg"], "og": ["gruen_og"], "beide": ["gruen_eg", "gruen_og"]}[m.get("geschoss", "beide")]
+                     if m["typ"] == "fassadengruen" else ["gruen_dach"])
+            for n in ziele:
+                if gruen[n] is None:
+                    gruen[n] = np.zeros(s.form)
+                gruen[n][sel] = float(m["anteil"])
+            if m["typ"] == "dachgruen":
+                if gruen["gruen_dach_art"] is None:
+                    gruen["gruen_dach_art"] = np.zeros(s.form, int)
+                gruen["gruen_dach_art"][sel] = DACHARTEN[m.get("art", "extensiv")] if float(m["anteil"]) > 0 else 0
+            bericht.append({"nr": i, "typ": m["typ"], "gebaeudezellen": int(sel.sum()), "anteil": float(m["anteil"])})
         elif m["typ"] in ("baum", "palm_baum"):
             sp = int(np.floor((m["x"] - s.x0) / s.zelle))
             ze = s.form[0] - 1 - int(np.floor((m["y"] - s.y0) / s.zelle))
@@ -171,4 +205,4 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Stando
             weg = baeume.pop(j)
             bericht.append({"nr": i, "typ": "baum_entfernen", "baum": [weg.x, weg.y, weg.herkunft]})
     return (replace(s, boden_code=boden, herkunft=herkunft, baeume=baeume, veg_typ=vt, veg_hoehe=vh,
-                    pflanzen=pflanzen), {"massnahmen": bericht})
+                    pflanzen=pflanzen, **gruen), {"massnahmen": bericht})

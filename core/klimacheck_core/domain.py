@@ -159,6 +159,8 @@ def ausschneiden(s: Standort, z0: int, z1: int, s0: int, s1: int) -> Standort:
     return replace(s, x0=x0, y0=y0, gebaeude_hoehe=cut(s.gebaeude_hoehe), boden_code=cut(s.boden_code),
                    herkunft=cut(s.herkunft), gelaende=cut(s.gelaende), baeume=bleiben,
                    veg_typ=cut(s.veg_typ), veg_hoehe=cut(s.veg_hoehe), gebaeude_typ=cut(s.gebaeude_typ),
+                   gruen_eg=cut(s.gruen_eg), gruen_og=cut(s.gruen_og), gruen_dach=cut(s.gruen_dach),
+                   gruen_dach_art=cut(s.gruen_dach_art),
                    pflanzen=pfl)
 
 
@@ -184,5 +186,7 @@ def mit_puffer(s: Standort, richtung: float, luv: float, lee: float, seite: floa
                   gebaeude_hoehe=geb, boden_code=bod, herkunft=her, gelaende=gel,
                   baeume=[Baum(**vars(b)) for b in s.baeume],
                   veg_typ=opt(s.veg_typ, 0), veg_hoehe=opt(s.veg_hoehe, 0.0),
-                  gebaeude_typ=opt(s.gebaeude_typ, 0), pflanzen=[dict(p) for p in s.pflanzen])
+                  gebaeude_typ=opt(s.gebaeude_typ, 0), pflanzen=[dict(p) for p in s.pflanzen],
+                  gruen_eg=opt(s.gruen_eg, 0.0), gruen_og=opt(s.gruen_og, 0.0), gruen_dach=opt(s.gruen_dach, 0.0),
+                  gruen_dach_art=opt(s.gruen_dach_art, 0))
     return neu, kern, {"rollen": rolle, "zellen": n}

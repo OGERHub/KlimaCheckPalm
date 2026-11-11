@@ -1,6 +1,12 @@
 # Schattenkontext: wie weit muss die Umgebung ins Modell?
 
-Stand 11.11.2026, Vorschlag zur externen Prüfung E4. Noch nicht umgesetzt.
+Stand 11.11.2026, zur externen Prüfung E4. **Umgesetzt in vereinfachter Form (Entscheidung
+11.11.2026):** Die Umgebung wird nicht automatisch bestimmt. Beim Fallbau gibt man selbst einen
+Ring „Umgebung m“ an (`fall_bauen.py --kontext`, in der Oberfläche unter „Erweitert“). In diesem
+Ring rechnet PALM die echten Gebäude und Flächen des Standortpakets mit (Schatten und Wind),
+ausgewertet wird nur der Hof; das Paket muss die Umgebung enthalten (Helios: Hof + 50 m). Die
+Tabelle unten dient als Faustregel für die Wahl; die automatische Bestimmung (Vorschlag unten)
+bleibt zurückgestellt.
 
 ## Problem
 

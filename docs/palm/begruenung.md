@@ -1,7 +1,10 @@
-# Fassaden- und Dachbegrünung: Vorbereitung
+# Fassaden- und Dachbegrünung
 
-Stand 11.11.2026. Noch nicht umgesetzt; hier steht, wie PALM Begrünung an Gebäuden erwartet und
-wie KlimaCheck sie als Maßnahme abbilden soll. Fassade hat Vorrang vor Dach.
+Stand 11.11.2026. **Umgesetzt** als Maßnahmen `fassadengruen` und `dachgruen`
+(`core/klimacheck_core/szenario.py`), Raster `gruen_eg`, `gruen_og`, `gruen_dach`,
+`gruen_dach_art` im Standort und Übersetzung in `palm_treiber.begruenung`
+(`building_fraction`, `building_general_pars`); Tests `core/tests/test_begruenung.py`. Noch kein
+PALM-Lauf mit Begrünung.
 
 ## Wie PALM Begrünung an Gebäuden liest
 
@@ -22,7 +25,8 @@ Quelle: lokaler Quelltext PALM 25.10.1 (`urban_surface_mod.f90`, Commit d0c15822
 - **Vorgaben je Gebäudetyp** (Zeile 6610–6627): Fensteranteil der Wände 0,18 (Typ 1, 4), 0,25
   (Typ 2, 5), 0,29 (Typ 3, 6), 0 (Typ 7); Grünanteil überall 0.
 - **Art des Gründachs:** `building_general_pars`, Index 1 `green_type_roof` (Zeile 317; gelesen
-  Zeile 2600–2601).
+  Zeile 2600–2601). Wert 2 = extensiv (LAI 2, Substrat bis 0,20 m), sonst intensiv (LAI 4,
+  Substrat bis 0,80 m); Vorgabe aller Gebäudetypen 1 (Zeile 2104–2124 und 6634–6635).
 - Die Fassadenbegrünung gilt in PALM für alle Wände einer Gebäudesäule, nicht je Himmelsrichtung.
 - Wärmekapazität, Leitfähigkeit und Schichtdicke der Grünschicht stehen in eigenen Listen
   (`building_heat_capacity`, `building_heat_conductivity`, Index 6–8); ohne Angabe gelten die
@@ -42,7 +46,6 @@ unabhängig; nur `palm_treiber.py` schreibt `building_fraction`.
 
 ## Offen
 
-- Bedeutung der Werte von `green_type_roof` in PALM nachlesen und belegen.
 - Prüfen, ob PALM für die Grünflächen eine eigene Transpiration rechnet und welche Bodenfeuchte
   dabei gilt; sonst ist Begrünung nur eine andere Wärmekapazität und Albedo.
 - Literaturwerte für den Anteil typischer Fassaden- und Dachbegrünung an Schulgebäuden.

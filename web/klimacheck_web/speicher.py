@@ -259,6 +259,8 @@ class Speicher:
                        for b in a.baeume],
             "veg_typ": None if a.veg_typ is None else a.veg_typ.astype(int).tolist(),
             "veg_hoehe": None if a.veg_hoehe is None else np.round(a.veg_hoehe, 1).tolist(),
+            **{n: (None if getattr(a, n) is None else np.round(getattr(a, n), 2).tolist())
+               for n in ("gruen_eg", "gruen_og", "gruen_dach", "gruen_dach_art")},
             "pflanzen": [dict(p, werte=aufgeloest(p)[0], herkunft_werte=aufgeloest(p)[1]) for p in a.pflanzen],
             "massnahmen": self.szenario(sid, name)["massnahmen"], "bericht": bericht,
             "befunde": pruefe(a, self.katalog), "h_max_alle_szenarien": self.hmax(sid),
@@ -399,7 +401,7 @@ class Speicher:
     def fall_bauen(self, sid: str, name: str, stufe: int = 1, von: int = 8, bis: int = 18,
                    tag: str = "2026-07-20", winddamp: bool = True, baeume_weglassen: bool = False,
                    sonne_ab: float | None = None, modus: str = "les", antrieb: str | None = None,
-                   puffer: float | None = None, transpiration: bool = True) -> dict:
+                   puffer: float | None = None, transpiration: bool = True, kontext: float = 0.0) -> dict:
         if modus not in ("les", "oberflaeche"):
             raise ValueError("Modus: les oder oberflaeche")
         if sonne_ab is None and not (0 <= von < bis <= 24):
@@ -425,6 +427,10 @@ class Speicher:
             cmd += ["--puffer", f"{puffer:g}"]
         if not transpiration:
             cmd += ["--ohne-transpiration"]
+        if kontext:
+            if not 0 <= kontext <= 300:
+                raise ValueError("Umgebung: 0 bis 300 m")
+            cmd += ["--kontext", f"{kontext:g}"]
         if not winddamp:
             cmd.append("--ohne-winddamp")
         if baeume_weglassen:
