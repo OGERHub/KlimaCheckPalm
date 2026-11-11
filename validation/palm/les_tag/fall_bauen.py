@@ -98,8 +98,20 @@ def puffer_static(quelle: str, ziel: str, richtung: float, luv: float, lee: floa
         w[:] = np.pad(np.ma.filled(daten, fill), pad, constant_values=wert)
     if "crs" not in src.variables:
         c = dst.createVariable("crs", "i4")
+        # Alle Attribute, die PALM liest (netcdf_data_input_mod.f90, Zeile 1004 ff.);
+        # Werte = Definition UTM Zone 32N auf GRS80 (EPSG:25832)
         c.long_name = "coordinate reference system"
         c.epsg_code = f"EPSG:{EPSG}"
+        c.grid_mapping_name = "transverse_mercator"
+        c.units = "m"
+        c.false_easting = 500000.0
+        c.false_northing = 0.0
+        c.latitude_of_projection_origin = 0.0
+        c.longitude_of_central_meridian = 9.0
+        c.longitude_of_prime_meridian = 0.0
+        c.scale_factor_at_central_meridian = 0.9996
+        c.semi_major_axis = 6378137.0
+        c.inverse_flattening = 298.257222101
     src.close(); dst.close()
     kern = np.zeros((ny, nx), bool); kern[py[0]:py[0] + ny0, px[0]:px[0] + nx0] = True
     return nx, ny, dx, kern, {"rollen": rolle, "zellen": n}
