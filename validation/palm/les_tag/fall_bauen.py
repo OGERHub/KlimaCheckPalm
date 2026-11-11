@@ -35,6 +35,7 @@ from klimacheck_core.domain import _seiten, vertikales_gitter  # noqa: E402
 # Pufferstufen in Vielfachen von h_max: (luv, lee, seite), Abschnitt 8.6 der Notiz
 STUFEN = {1: (1.0, 1.0, 0.5), 2: (2.0, 3.0, 1.0), 3: (5.0, 10.0, 2.5)}
 RASEN = dict(vegetation_type=3, soil_type=2)          # wie Legacy-Zuordnung (short grass)
+EPSG = 25832                                          # ETRS89 / UTM 32N (Köln), nur Verortung
 VIELFACHES = 8                                        # nx+1, ny+1, nz teilbar für 8 Kerne
 
 
@@ -60,8 +61,12 @@ def puffer_static(quelle: str, ziel: str, richtung: float, luv: float, lee: floa
     dst = Dataset(ziel, "w", format="NETCDF4")
     for a in src.ncattrs():
         dst.setncattr(a, src.getncattr(a))
-    dst.origin_x = float(getattr(src, "origin_x", 0.0)) - n["west"] * dx
-    dst.origin_y = float(getattr(src, "origin_y", 0.0)) - n["sued"] * dx
+    # Verortung nur für PALM-meteo (verlangt Variable crs); Lage = origin_lat/lon der Szene
+    from pyproj import Transformer
+    lat = float(getattr(src, "origin_lat", 50.94)); lon = float(getattr(src, "origin_lon", 6.96))
+    ox, oy = Transformer.from_crs("EPSG:4326", f"EPSG:{EPSG}", always_xy=True).transform(lon, lat)
+    dst.origin_x = float(ox) - n["west"] * dx
+    dst.origin_y = float(oy) - n["sued"] * dx
     for d, dim in src.dimensions.items():
         dst.createDimension(d, {"x": nx, "y": ny}.get(d, len(dim)))
     for name, v in src.variables.items():
@@ -91,6 +96,10 @@ def puffer_static(quelle: str, ziel: str, richtung: float, luv: float, lee: floa
         else:
             wert = fill
         w[:] = np.pad(np.ma.filled(daten, fill), pad, constant_values=wert)
+    if "crs" not in src.variables:
+        c = dst.createVariable("crs", "i4")
+        c.long_name = "coordinate reference system"
+        c.epsg_code = f"EPSG:{EPSG}"
     src.close(); dst.close()
     kern = np.zeros((ny, nx), bool); kern[py[0]:py[0] + ny0, px[0]:px[0] + nx0] = True
     return nx, ny, dx, kern, {"rollen": rolle, "zellen": n}
@@ -194,6 +203,7 @@ def main() -> None:
     tag = datetime.fromisoformat(a.tag)
     yaml = synthetic_yaml(f, a.fall, str(Path(a.jobs).expanduser()), tag, a.von, a.bis,
                           gitter=gitter, utc_versatz=a.utc_versatz, winddamp=not a.ohne_winddamp)
+    yaml = yaml.replace("domain:\n", f"domain:\n    proj_palm: 'EPSG:{EPSG}'\n", 1)
     (job / f"{a.fall}.yaml").write_text(yaml)
 
     src = Dataset(a.quelle)
