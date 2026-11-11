@@ -127,6 +127,8 @@ Optionen von `fall_bauen.py`:
 - Flächige Vegetation (Vegetationshöhenraster, LAD-Profil nach palm_csd) noch nicht angebunden.
 - Realer Helios-Export noch nicht erzeugt (Daten müssen auf hal2 geladen werden); erster PALM-Lauf aus einem Standortpaket steht aus.
 - Treiber für den Oberflächenmodus mit Wetterzeitreihe (Eingriff in PALM), zurückgestellt.
+- Oberflächenmodus liefert T_mrt aus dem Strahlungsmodell (`rtm_mrt`), aber kein UTCI (BIO läuft im Vorlauf nicht); T_mrt noch nicht gegen BIO einer LES verglichen. UTCI für diesen Modus offen.
+- LES-Läufe mit Fenster ab 9 Uhr brechen mit SIGFPE ab (calc_ol bzw. STG); Ursache offen, Diagnose mit `startzeit_test.sh` und `nan_pruefen.py`.
 
 ## 6. Vergleichslauf Puffer (Stand 11.11.2026, 10:30)
 
