@@ -19,7 +19,7 @@ from pydantic import BaseModel
 from . import ergebnisse
 from .speicher import Speicher
 
-VERSION = "0.1.0"
+VERSION = "0.5.0"
 app = FastAPI(title=f"KlimaCheck Web {VERSION}")
 sp = Speicher()
 STATIC = Path(__file__).parent / "static"
@@ -263,18 +263,21 @@ def ergebnis_meta(fall: str):
     return _fehler(lambda: ergebnisse.meta(sp.k.jobs / sp._fall(fall), fall))
 
 
+def _nullzeit(fn: str) -> float:
+    """Ortszeit (h) von t = 0 eines Falls: LES beginnt bei t = 0, Oberflächenmodus endet bei t = 0."""
+    import json as jsonmod
+    fj = sp.k.jobs / fn / f"{fn}_fall.json"
+    d = jsonmod.loads(fj.read_text(encoding="utf-8")) if fj.exists() else {}
+    return float(d.get("zeit_null_ortszeit", (d.get("les_ortszeit") or [0])[0]))
+
+
 @app.get("/api/ergebnis")
 def ergebnis(fall: str, groesse: str, zeit: int = -1, vergleich: str | None = None):
     def lesen():
         f, t = ergebnisse.feld(sp.k.jobs / sp._fall(fall), fall, groesse, zeit)
         aus = {"fall": fall, "groesse": groesse, "zeit_s": t, "feld": _json(f)}
         if vergleich:
-            # gleiche Ortszeit statt gleichem Index (LES beginnt bei t = 0, Oberflächenmodus endet bei t = 0)
-            import json as jsonmod
-            def null(fn):
-                fj = sp.k.jobs / fn / f"{fn}_fall.json"
-                d = jsonmod.loads(fj.read_text(encoding="utf-8")) if fj.exists() else {}
-                return d.get("zeit_null_ortszeit", (d.get("les_ortszeit") or [0])[0])
+            null = _nullzeit
             ortszeit = null(fall) + t / 3600.0
             mv = ergebnisse.meta(sp.k.jobs / sp._fall(vergleich), vergleich)
             zv = mv["zeiten"].get(mv["art"].get(groesse, "xy"), [])
@@ -287,5 +290,63 @@ def ergebnis(fall: str, groesse: str, zeit: int = -1, vergleich: str | None = No
             if g.shape != f.shape:
                 raise ValueError(f"Kern {f.shape} und {g.shape} verschieden: Fälle nicht vergleichbar")
             aus.update(vergleich=vergleich, differenz=_json(f - g))
+        return aus
+    return _fehler(lesen)
+
+
+class Reihe(BaseModel):
+    fall: str
+    groesse: str
+    orte: list[dict]                 # {"name", "i", "j"} Punkt oder {"name", "i0", "j0", "i1", "j1"} Fläche
+    vergleich: str | None = None
+
+
+def _ortswerte(f: np.ndarray, orte: list[dict]) -> list:
+    aus = []
+    for o in orte:
+        if "i0" in o:
+            i0, i1 = sorted((int(o["i0"]), int(o["i1"]))); j0, j1 = sorted((int(o["j0"]), int(o["j1"])))
+            a = f[max(i0, 0): i1 + 1, max(j0, 0): j1 + 1]
+            with np.errstate(all="ignore"):
+                v = float(np.nanmean(a)) if np.isfinite(a).any() else np.nan
+        else:
+            i, j = int(o["i"]), int(o["j"])
+            v = float(f[i, j]) if 0 <= i < f.shape[0] and 0 <= j < f.shape[1] else np.nan
+        aus.append(round(v, 2) if np.isfinite(v) else None)
+    return aus
+
+
+def _reihe(fall: str, groesse: str, orte: list[dict]) -> dict:
+    job = sp.k.jobs / sp._fall(fall)
+    m = ergebnisse.meta(job, fall)
+    if groesse not in m["groessen"]:
+        raise ValueError(f"{fall}: Größe {groesse!r} nicht in der Ausgabe")
+    zeiten = m["zeiten"][m["art"][groesse]]
+    h0 = _nullzeit(fall)
+    werte = [_ortswerte(ergebnisse.feld(job, fall, groesse, k)[0], orte) for k in range(len(zeiten))]
+    return {"fall": fall, "ortszeit": [round(h0 + s / 3600.0, 3) for s in zeiten],
+            "werte": [list(w) for w in zip(*werte)] if werte else [[] for _ in orte]}
+
+
+@app.post("/api/ergebnis/reihe")
+def ergebnis_reihe(r: Reihe):
+    """Tagesgang an Messpunkten (Zellwert) oder Flächen (Mittel) für eine Größe, optional mit Vergleich."""
+    def lesen():
+        if not r.orte or len(r.orte) > 20:
+            raise ValueError("1 bis 20 Messpunkte oder Flächen")
+        aus = {"groesse": r.groesse, "orte": [o.get("name", "") for o in r.orte], "simulation": _reihe(r.fall, r.groesse, r.orte)}
+        if r.vergleich:
+            v = _reihe(r.vergleich, r.groesse, r.orte)
+            aus["vergleich"] = v
+            # Differenz zur gleichen Ortszeit (auf 0,26 h genau, wie bei den Karten)
+            diff = []
+            for werte_a, werte_b in zip(aus["simulation"]["werte"], v["werte"]):
+                zeile = []
+                for h, a in zip(aus["simulation"]["ortszeit"], werte_a):
+                    k = int(np.argmin([abs(h - hv) for hv in v["ortszeit"]])) if v["ortszeit"] else -1
+                    b = werte_b[k] if k >= 0 and abs(v["ortszeit"][k] - h) <= 0.26 else None
+                    zeile.append(None if a is None or b is None else round(a - b, 2))
+                diff.append(zeile)
+            aus["differenz"] = diff
         return aus
     return _fehler(lesen)

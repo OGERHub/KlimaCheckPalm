@@ -163,15 +163,16 @@ def ausschneiden(s: Standort, z0: int, z1: int, s0: int, s1: int) -> Standort:
 
 
 def mit_puffer(s: Standort, richtung: float, luv: float, lee: float, seite: float,
-               boden_code: int, vielfaches: int = 1) -> tuple[Standort, np.ndarray, dict]:
+               boden_code: int, vielfaches: int = 1, fft: bool = False) -> tuple[Standort, np.ndarray, dict]:
     """Standort mit homogenen Puffern (in m) und Kernmaske für Auswertung und GUI.
 
     Reihe 0 des Rasters ist Norden (wie im Standortpaket). Baumkoordinaten sind
     absolut im Paket-CRS und bleiben gültig; x0/y0 werden verschoben,
     breite/laenge nicht (Umrechnung im Aufrufer, core hat kein CRS-Werkzeug).
-    vielfaches: Punktzahl je Richtung aufrunden (siehe puffer_zellen).
+    vielfaches: Punktzahl je Richtung aufrunden (siehe puffer_zellen); fft: zusätzlich so, dass
+    PALM keine ungünstigen Primfaktoren meldet (PAC0203, siehe puffer_zellen).
     """
-    n, rolle = puffer_zellen(s.form, s.zelle, richtung, luv, lee, seite, vielfaches)
+    n, rolle = puffer_zellen(s.form, s.zelle, richtung, luv, lee, seite, vielfaches, fft)
     pad = ((n["nord"], n["sued"]), (n["west"], n["ost"]))
     geb = np.pad(s.gebaeude_hoehe, pad, constant_values=0.0)
     bod = np.pad(s.boden_code, pad, constant_values=boden_code)

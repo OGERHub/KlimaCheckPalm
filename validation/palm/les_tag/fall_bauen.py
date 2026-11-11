@@ -161,7 +161,7 @@ def paket_static(s, ziel: str, richtung: float, luv: float, lee: float, seite: f
     from klimacheck_core.standort import lade_katalog
     katalog = lade_katalog()
     rasen = next(int(c) for c, m in katalog["materialien"].items() if m["name"] == "rasen")
-    sp, kern, info = mit_puffer(s, richtung, luv, lee, seite, rasen, vielfaches=VIELFACHES)
+    sp, kern, info = mit_puffer(s, richtung, luv, lee, seite, rasen, vielfaches=VIELFACHES, fft=FFT_RUNDUNG)
     erg = pids_felder(sp, katalog, dz=dz)             # LAD auf dem dz des Modellgitters; streng
     lon, lat = Transformer.from_crs(f"EPSG:{sp.epsg}", "EPSG:4326", always_xy=True).transform(sp.x0, sp.y0)
     erg["meta"].update(origin_lat=float(lat), origin_lon=float(lon))

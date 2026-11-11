@@ -47,11 +47,13 @@ führt alle Tests aus. Dann, mit geladener PALM-Umgebung (damit `palmrun` gefund
 ## 3. Aufbau der Oberfläche
 
 - **Kopfzeile:** Standort, Szenario, Schalter **Erweitert**, Hilfe.
-- **Links:** „Hof bearbeiten“ (Karte für Maßnahmen und Info) und darunter **Hitzebelastung (UTCI)**.
+- **Links:** „Hof bearbeiten“ (Karte für Maßnahmen und Info; unter „Ansicht“ auch jede
+  Ergebnisgröße der gewählten Simulation) und darunter **Messpunkte und Tagesgang**.
 - **Mitte:** Bedienleiste mit Reitern **Szenario**, **Maßnahmen**, **Rechnen** und (erweitert)
   **Logs**; unten das Statusfeld mit Meldungen und Fehlern.
-- **Rechts:** Auswahl von Simulation, Vergleich, Mittelwerten und Zeit; darunter **T_mrt** und eine
-  frei wählbare weitere Größe (z. B. Oberflächentemperatur).
+- **Rechts:** Auswahl von Simulation, Vergleich, „Zeigen“ (Werte oder Unterschied), Mittelwerten
+  und Zeit; darunter das Feld **Hitze im Hof** mit drei Karten: gefühlte Hitze (UTCI, wahlweise PT),
+  Strahlung auf den Körper (T_mrt) und Oberflächentemperatur.
 
 **Einfach und erweitert.** Ohne „Erweitert“ sieht man nur, was für einen einfachen oder mittleren
 Lauf nötig ist: Beläge, Vegetation malen, Baum (Stufe 2), Wetterauswahl und „Simulation starten“
@@ -228,17 +230,36 @@ danach `FERTIG`. Der Lauf läuft weiter, wenn der Browser geschlossen wird.
 
 ## 10. Ergebnisse
 
-Simulation wählen, Zeitregler schieben. Links erscheint die Hitzebelastung (UTCI) mit den
-Flächenanteilen der UTCI-Wärmebelastungsklassen (mäßig ab 26 °C, stark ab 32 °C, sehr stark ab
-38 °C, extrem ab 46 °C; Klassen nach [Bröde et al. 2012](../literatur/literatur.md#broede2012)),
-rechts T_mrt, darunter eine weitere Größe. Beim Wechsel der Simulation springt der Zeitregler auf
-die Ausgabe nächst 15 Uhr Ortszeit. „Mittelwerte“ wählt die 30-Minuten-Mittel statt der
-Momentanwerte. Die Werte sind auf den Kern (Hof) beschränkt.
+Simulation wählen, Zeitregler schieben. Das Feld **Hitze im Hof** zeigt drei Karten:
+
+- **Gefühlte Hitze (UTCI)** in den Farben der UTCI-Wärmebelastungsklassen (keine unter 26 °C,
+  mäßig ab 26 °C, stark ab 32 °C, sehr stark ab 38 °C, extrem ab 46 °C; Klassen nach
+  [Bröde et al. 2012](../literatur/literatur.md#broede2012)) mit dem Flächenanteil jeder Klasse.
+  Wahlweise die gefühlte Temperatur PT aus PALM (nur LES). PET wird nicht berechnet.
+- **Strahlung auf den Körper (T_mrt)** und **Oberflächentemperatur** mit Farbskala und Mittel.
+
+Jede weitere Ausgabe (Θ, Wind, Flüsse, PALM-BIO-UTCI …) zeigt die linke Karte unter „Ansicht“ →
+„Ergebnis der gewählten Simulation“, mit den Kronen als Umriss.
+
+**Unterschied:** Vergleich wählen und „Zeigen: Unterschied zum Vergleich“. Alle Karten und die
+Tagesgänge zeigen dann Simulation − Vergleich zur gleichen Uhrzeit: blau niedriger, rot höher,
+weiß kein Unterschied; die Legende nennt den mittleren Unterschied im Hof in Worten.
+
+**Messpunkte:** Klick in eine der drei Karten setzt einen Messpunkt (P1, P2 …), Ziehen eine Fläche
+(F1 …, Mittelwert der Zellen). Bis zu acht; sie bleiben für den Standort im Browser gespeichert und
+gelten für jede Simulation. Das Feld „Messpunkte und Tagesgang“ zeigt für eine wählbare Größe den
+Tagesgang an allen Punkten (mit Vergleich gestrichelt, oder als Unterschied), als Grafik oder
+Tabelle, mit dem aktuellen Zeitpunkt als senkrechte Linie; „CSV“ lädt die Werte herunter. Läuft die
+gewählte Simulation noch, wachsen die Tagesgänge mit jeder neuen Ausgabe (alle 15 s geprüft).
+
+Beim Wechsel der Simulation springt der Zeitregler auf die Ausgabe nächst 15 Uhr Ortszeit.
+„Mittelwerte“ wählt die 30-Minuten-Mittel statt der Momentanwerte. Die Werte sind auf den Kern
+(Hof) beschränkt.
 
 | Größe | Quelle | Bemerkung |
 | --- | --- | --- |
 | Θ 1,5 m, Wind 1,5 m | gemittelte Ausgabe (30 min) | im Oberflächenmodus Momentanwerte |
-| UTCI (Karte links) | von KlimaCheck nachberechnet ([Bröde et al. 2012](../literatur/literatur.md#broede2012) über pythermalcomfort): LES aus Θ, q, T_mrt und euklidischem Wind in 1,5 m, auf 10 m umgerechnet | beide Modi gleich gerechnet; „Mittelwerte“ nur bei Läufen ab Version 0.4 |
+| UTCI (Karte gefühlte Hitze) | von KlimaCheck nachberechnet ([Bröde et al. 2012](../literatur/literatur.md#broede2012) über pythermalcomfort): LES aus Θ, q, T_mrt und euklidischem Wind in 1,5 m, auf 10 m umgerechnet | beide Modi gleich gerechnet; „Mittelwerte“ nur bei Läufen ab Version 0.4 |
 | T_mrt, UTCI PALM-BIO, gefühlte Temperatur PT (nicht PET) | BIO-Ausgabe, Momentanwerte | nur LES; PALM-BIO bildet den Windbetrag aus der Summe der Komponentenbeträge (siehe [Bewertung der externen Prüfung](../external-review-bewertung.md), E1), daher nur zum Vergleich |
 | T_mrt (Oberflächenmodus) | Strahlungsmodell, `rtm_mrt` (3D-Ausgabe) | Momentanwert im Vorlauf; Dächer ohne Wert |
 | UTCI (Oberflächenmodus) | nachberechnet aus Luftvorgabe, q, `rtm_mrt`, 10-m-Profilwind | nur relativ; Dächer ohne Wert |
@@ -292,8 +313,11 @@ Flächenmittel und die gemittelten Größen verwenden.
 | Tabelle | Log (erweitert) / Warum? | Logs zeigen / Fehlerzeilen eines Abbruchs |
 | Tabelle | Löschen | Simulation mit Eingaben, Ausgabe und Logs endgültig löschen (nach Rückfrage; nicht während des Laufs, nur von KlimaCheck gebaute Fälle) |
 | Logs (erweitert) | Neu laden, Im Editor öffnen, Doppelklick | Log aktualisieren bzw. im Standardeditor öffnen |
-| Ergebnis | Simulation, Vergleich, Mittelwerte, Zeit | Karten wählen; Differenz zur gleichen Ortszeit |
-| Ergebnis | Weitere Größe | zusätzliche Karte (z. B. Oberflächentemperatur, Θ, Wind) |
+| Ergebnis | Simulation, Vergleich, Zeigen, Mittelwerte, Zeit | Karten wählen; „Unterschied zum Vergleich“ zur gleichen Ortszeit |
+| Hitze im Hof | Auswahl über der ersten Karte | UTCI (KlimaCheck) oder PT (PALM, nur LES) |
+| Hitze im Hof | Klick / Ziehen in eine Karte | Messpunkt bzw. Fläche setzen |
+| Bearbeiten | Ansicht → Ergebnis … | jede Ausgabegröße der gewählten Simulation in der linken Karte |
+| Messpunkte | Größe, Ansicht, CSV, Alle entfernen, × | Tagesgang wählen, als Grafik/Tabelle, herunterladen, Punkte entfernen |
 
 ## 13. Bekannte Grenzen
 

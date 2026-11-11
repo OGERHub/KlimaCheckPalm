@@ -13,9 +13,11 @@ Stand 11.11.2026, Version 0.3. Ausführlich: [Anleitung](anleitung.md).
 5. **Reiter „Rechnen“:** Wetter wählen (Vorgabe heißer Tag) und **Simulation starten**. Die Tabelle
    zeigt Fortschritt und Ortszeit; es läuft immer nur eine Simulation. Ein LES-Tag (9–18 Uhr)
    dauert auf hal2 etwa 5–6 h.
-6. **Ergebnis** (rechts): Simulation wählen, Zeitregler schieben. Links unten Hitzebelastung (UTCI),
-   rechts T_mrt (im Oberflächenmodus UTCI nachberechnet mit festem Wind: nur für den Vergleich von Szenarien). Für Plan gegen Ist den Ist-Lauf als **Vergleich** wählen (Differenz zur gleichen
-   Ortszeit).
+6. **Ergebnis** (rechts): Simulation wählen, Zeitregler schieben. „Hitze im Hof“ zeigt gefühlte
+   Hitze (UTCI-Klassen), Strahlung auf den Körper (T_mrt) und Oberflächentemperatur. Für Plan gegen
+   Ist den Ist-Lauf als **Vergleich** wählen und „Unterschied zum Vergleich“ zeigen. Klick in eine
+   Karte setzt einen **Messpunkt**, Ziehen eine Fläche; links erscheint der Tagesgang. Weitere
+   Ausgaben links unter „Ansicht“.
 7. **Erweitert** (oben) blendet Wetterfelder, Modus (LES oder Oberflächenmodus), Puffer, Fenster,
    PALM-Bäume, Logs und Protokoll ein.
 

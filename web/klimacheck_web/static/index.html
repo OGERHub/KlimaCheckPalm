@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 0.4</title>
+<title>KlimaCheck Web 0.5</title>
 <style>
 .schwebend{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(820px,94vw);max-height:80vh;overflow:auto;
  background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
@@ -43,6 +43,9 @@ td button{min-height:22px;padding:1px 6px;font-size:.72rem;margin:1px}
 .werkzeugfeld{display:none;background:#f7faf9;border-radius:6px;padding:4px 6px}.werkzeugfeld.an{display:block}
 pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;padding:6px;border-radius:6px;white-space:pre-wrap;cursor:pointer}
 .ergmeldung{font-size:.8rem;color:#8a4b00;min-height:16px}
+.kartengitter{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.kartengitter h3{margin:2px 0 3px}
+.kartengitter h3 select{font-weight:600;max-width:100%}.laie{font-size:.74rem;color:#50666b;min-height:2.8em;margin-bottom:4px}
+#karte_utci,#karte_mrt,#karte_ofl{cursor:crosshair;touch-action:none}#mpliste button{min-height:18px;padding:0 5px;margin-left:3px}
 @media(max-width:1250px){main{grid-template-columns:1fr 390px}.rechts{grid-column:1/-1}}
 @media(max-width:820px){main{grid-template-columns:1fr}.mitte{position:static;max-height:none}}
 </style>
@@ -59,15 +62,21 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
  <section class="panel">
   <h2>Hof bearbeiten <span id="ortinfo" class="hint"></span></h2>
   <div class="row"><label>Ansicht <select id="ansicht" title="Material: Bodenbelag. Herkunft: geprüft/festgelegt, automatisch, Fallback. Gebäudehöhe: Grautöne nach Höhe.">
-   <option value="material">Material</option><option value="herkunft">Herkunft</option><option value="hoehe">Gebäudehöhe</option></select></label></div>
+   <optgroup label="Eingaben"><option value="material">Material</option><option value="herkunft">Herkunft</option><option value="hoehe">Gebäudehöhe</option></optgroup>
+   <optgroup label="Ergebnis der gewählten Simulation" id="ansicht_erg"></optgroup></select></label></div>
   <canvas id="karte" width="600" height="600" aria-label="Bearbeitbare Karte des Hofs"></canvas>
   <div id="hover"></div><div id="legende"></div><div id="infobox"></div>
  </section>
  <section class="panel">
-  <h2>Hitzebelastung (UTCI) <span id="utcizeit" class="hint"></span></h2>
-  <canvas id="karte_utci" width="600" height="600" aria-label="UTCI-Karte"></canvas>
-  <div id="hover_utci" class="hover"></div><div class="skala" id="skala_utci"></div><div id="leg_utci" class="legende"></div>
-  <div id="meld_utci" class="ergmeldung"></div>
+  <h2>Messpunkte und Tagesgang <span id="mpzeit" class="hint"></span></h2>
+  <div class="hint">Klick in eine Ergebniskarte rechts setzt einen Messpunkt, Ziehen eine Fläche (Mittelwert). Die Punkte bleiben für diesen Standort gespeichert und gelten für jede Simulation; während eines Laufs wächst der Tagesgang mit.</div>
+  <div class="row"><label>Größe <select id="mpgroesse" title="Jede Ausgabegröße der gewählten Simulation"></select></label>
+   <label>Ansicht <select id="mpart"><option value="grafik">Grafik</option><option value="tabelle">Tabelle</option></select></label>
+   <button id="mpcsv" title="Tagesgänge als CSV-Datei">CSV</button><button id="mpleeren" title="Alle Messpunkte entfernen">Alle entfernen</button></div>
+  <div id="mpliste" class="legende"></div>
+  <canvas id="mpgrafik" width="760" height="320" aria-label="Tagesgang an den Messpunkten"></canvas>
+  <div id="mptabelle" style="display:none;max-height:320px;overflow:auto"></div>
+  <div id="mphinweis" class="hint"></div>
  </section>
 </div>
 
@@ -164,23 +173,31 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
  <section class="panel">
   <h2>Ergebnis</h2>
   <div class="row"><label>Simulation <select id="efall" title="Simulationen mit Ausgabe; während eines Laufs erscheinen die Ausgaben halbstündlich."></select></label></div>
-  <div class="row"><label>Vergleich <select id="evergleich" title="Differenz Simulation − Vergleich zur gleichen Ortszeit"><option value="">— keiner —</option></select></label>
-   <label title="30-Minuten-Mittel (ruhiger) oder Momentanwert"><input id="emittel" type="checkbox" checked> Mittelwerte</label></div>
+  <div class="row"><label>Vergleich <select id="evergleich" title="Zweite Simulation, z. B. der Ist-Zustand zum Plan"><option value="">— keiner —</option></select></label>
+   <label>Zeigen <select id="eanzeige" title="Werte der Simulation oder Unterschied Simulation − Vergleich zur gleichen Uhrzeit">
+    <option value="sim">Werte der Simulation</option><option value="diff">Unterschied zum Vergleich</option></select></label></div>
+  <div class="row"><label title="30-Minuten-Mittel (ruhiger) oder Momentanwert"><input id="emittel" type="checkbox" checked> Mittelwerte</label></div>
   <div class="row"><label>Zeit</label><input id="ezeit" type="range" min="0" max="0" value="0" style="flex:1"><span id="ezeittext" class="hint"></span></div>
   <div id="vergleichhinweis" class="hint warn"></div>
  </section>
  <section class="panel">
-  <h2>Mittlere Strahlungstemperatur T<sub>mrt</sub> <span id="mrtzeit" class="hint"></span></h2>
-  <canvas id="karte_mrt" width="600" height="600" aria-label="T_mrt-Karte"></canvas>
-  <div id="hover_mrt" class="hover"></div><div class="skala" id="skala_mrt"></div><div id="leg_mrt" class="legende"></div>
-  <div id="meld_mrt" class="ergmeldung"></div>
- </section>
- <section class="panel">
-  <h2>Weitere Größe <select id="egroesse"></select></h2>
-  <canvas id="karte_extra" width="600" height="600" aria-label="Weitere Größe"></canvas>
-  <div id="hover_extra" class="hover"></div><div class="skala" id="skala_extra"></div><div id="leg_extra" class="legende"></div>
-  <div id="meld_extra" class="ergmeldung"></div>
-  <p class="hint">Werte im Hof, Puffer ausgeblendet. Antrieb synthetisch, keine Messung. Oberflächenmodus: keine T_mrt/UTCI (in PALM im Vorlauf nicht berechnet).</p>
+  <h2>Hitze im Hof <span id="kartenzeit" class="hint"></span></h2>
+  <div class="kartengitter">
+   <div><h3><select id="k1art" title="UTCI: internationaler Index der Hitzebelastung (von KlimaCheck berechnet). PT: gefühlte Temperatur aus PALM, nur LES.">
+     <option value="utci">Gefühlte Hitze (UTCI)</option><option value="pt">Gefühlte Temperatur PT (PALM, nur LES)</option></select></h3>
+    <div class="laie">Wie belastend ist es für Menschen? Luft, Sonne, warme Flächen, Wind und Feuchte zusammen.</div>
+    <canvas id="karte_utci" width="600" height="600" aria-label="Karte gefühlte Hitze"></canvas>
+    <div id="hover_utci" class="hover"></div><div class="skala" id="skala_utci"></div><div id="leg_utci" class="legende"></div><div id="meld_utci" class="ergmeldung"></div></div>
+   <div><h3>Strahlung auf den Körper (T<sub>mrt</sub>)</h3>
+    <div class="laie">Wie stark heizen Sonne und warme Wände und Böden einen Menschen auf? Schatten senkt sie am meisten.</div>
+    <canvas id="karte_mrt" width="600" height="600" aria-label="Karte T_mrt"></canvas>
+    <div id="hover_mrt" class="hover"></div><div class="skala" id="skala_mrt"></div><div id="leg_mrt" class="legende"></div><div id="meld_mrt" class="ergmeldung"></div></div>
+   <div><h3>Oberflächentemperatur</h3>
+    <div class="laie">Wie heiß werden Boden, Wege und Dächer? Wichtig für Sitzen, Barfußgehen und die Wärme am Abend.</div>
+    <canvas id="karte_ofl" width="600" height="600" aria-label="Karte Oberflächentemperatur"></canvas>
+    <div id="hover_ofl" class="hover"></div><div class="skala" id="skala_ofl"></div><div id="leg_ofl" class="legende"></div><div id="meld_ofl" class="ergmeldung"></div></div>
+  </div>
+  <p class="hint">Alle weiteren Ausgaben: links unter „Ansicht“. Werte nur im Hof, Puffer ausgeblendet. Wetter synthetisch, keine Messung. Oberflächenmodus: Luft und Wind vorgegeben, nur für Vergleiche.</p>
  </section>
 </div>
 </main>
@@ -267,7 +284,14 @@ function px(){return Math.max(2,Math.floor(600/Math.max(Z.zeilen,Z.spalten)))}
 function aufKarte(x,y){const p=px();return[(x-Z.x0)/Z.zelle_m*p,(Z.zeilen-(y-Z.y0)/Z.zelle_m)*p]}
 function zeichnen(){
  if(!Z)return;const p=px();$('karte').width=Z.spalten*p;$('karte').height=Z.zeilen*p;
- const a=$('ansicht').value;let hmax=0;Z.gebaeude_hoehe.forEach(r=>r.forEach(v=>hmax=Math.max(hmax,v)));
+ const a=$('ansicht').value;let hmax=0;
+ if(a.startsWith('erg:')){const e=felder.links;                    // Ergebnisebene der gewählten Simulation
+  if(e&&e.feld.length===Z.zeilen&&e.feld[0].length===Z.spalten){const r=malFeld(ctx,e,p);
+   for(const b of Z.baeume){const [cx,cy]=aufKarte(b.x,b.y);ctx.beginPath();ctx.arc(cx,cy,(b.kronenradius||1)/Z.zelle_m*p,0,7);ctx.lineWidth=1.5;ctx.strokeStyle='#1d5e24';ctx.stroke()}
+   for(const q of Z.pflanzen||[]){const [cx,cy]=aufKarte(q.x,q.y);ctx.beginPath();ctx.arc(cx,cy,q.werte.kronendurchmesser/2/Z.zelle_m*p,0,7);ctx.lineWidth=1.5;ctx.strokeStyle='#0b4f6c';ctx.stroke()}
+   malMesspunkte(ctx,p);$('legende').innerHTML=r.leg+'<span class="hint" style="width:100%">Ergebnis zur Zeit '+($('ezeittext').textContent||'')+'; Kronen als Umriss. Ergebnisse gehören zur Simulation, nicht zum Bearbeitungsstand.</span>';return}
+  ctx.fillStyle='#f4f4f0';ctx.fillRect(0,0,$('karte').width,$('karte').height);ctx.fillStyle='#50666b';ctx.font='14px system-ui';
+  ctx.fillText(e?'Ergebnisgitter passt nicht zum Standort.':'Erst rechts eine Simulation mit Ausgabe wählen.',12,24);$('legende').innerHTML='';return}Z.gebaeude_hoehe.forEach(r=>r.forEach(v=>hmax=Math.max(hmax,v)));
  for(let i=0;i<Z.zeilen;i++)for(let j=0;j<Z.spalten;j++){
   const h=Z.gebaeude_hoehe[i][j];let f;
   if(a==='herkunft')f=(HERK[Z.herkunft[i][j]]||['#000'])[0];
@@ -285,7 +309,7 @@ function zeichnen(){
  $('legende').innerHTML=a==='herkunft'?Object.values(HERK).map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join(''):
   [...new Set(Z.boden_code.flat())].filter(c=>c>0).map(c=>`<span><i style="background:${FARBE[mname(c)]||'#f0f'}"></i>${mname(c)}</span>`).join('')+'<span><i style="background:#777"></i>Gebäude</span><span><i style="background:#1f5f2a"></i>Baumzellen</span><span><i style="background:#6b8e23"></i>Hecke</span><span><i style="border:2px solid #1d5e24;border-radius:50%"></i>Baum</span><span><i style="border:2px solid #0b4f6c;border-radius:50%"></i>PALM-Baum</span>';
 }
-$('ansicht').onchange=zeichnen;
+$('ansicht').onchange=()=>$('ansicht').value.startsWith('erg:')?linksLaden():zeichnen();
 function inMeter(ev,c){const r=c.getBoundingClientRect(),p=px();const mx=(ev.clientX-r.left)*c.width/r.width,my=(ev.clientY-r.top)*c.height/r.height;
  return{mx,my,x:Z.x0+mx/p*Z.zelle_m,y:Z.y0+(Z.zeilen-my/p)*Z.zelle_m,i:Math.floor(my/p),j:Math.floor(mx/p)}}
 function werkzeugWahl(w){werkzeug=w;document.querySelectorAll('#werkzeuge button').forEach(x=>x.classList.toggle('an',x.dataset.w===w));
@@ -317,7 +341,8 @@ $('karte').addEventListener('pointerdown',ev=>{if(!Z)return;const q=inMeter(ev,$
 $('karte').addEventListener('pointermove',ev=>{if(!Z)return;const q=inMeter(ev,$('karte'));
  if(zug){zug.b=[q.mx,q.my];zug.mb=[q.x,q.y];zeichnen();return}
  if(q.i<0||q.j<0||q.i>=Z.zeilen||q.j>=Z.spalten)return;const h=Z.gebaeude_hoehe[q.i][q.j],vt=Z.veg_typ?Z.veg_typ[q.i][q.j]:0;
- $('hover').textContent=`x ${q.x.toFixed(1)} · y ${q.y.toFixed(1)} · ${h>0?'Gebäude '+h+' m':mname(Z.boden_code[q.i][q.j])}${vt?(vt===1?' · Baumzellen ':' · Hecke ')+Z.veg_hoehe[q.i][q.j]+' m':''}`});
+ const e=$('ansicht').value.startsWith('erg:')?felder.links:null,ev2=e&&e.feld[q.i]?(diffAn()&&e.differenz?e.differenz[q.i][q.j]:e.feld[q.i][q.j]):undefined;
+ $('hover').textContent=`x ${q.x.toFixed(1)} · y ${q.y.toFixed(1)} · ${h>0?'Gebäude '+h+' m':mname(Z.boden_code[q.i][q.j])}${vt?(vt===1?' · Baumzellen ':' · Hecke ')+Z.veg_hoehe[q.i][q.j]+' m':''}${ev2!==undefined?' · Wert '+(ev2===null?'–':ev2):''}`});
 $('karte').addEventListener('pointerup',ev=>{if(!zug)return;const z=zug;zug=null;if(!z.mb){zeichnen();return}
  const [xa,ya]=z.ma,[xb,yb]=z.mb;setze({typ:'belag',material:$('material').value,rechteck:[rund(Math.min(xa,xb)),rund(Math.min(ya,yb)),rund(Math.max(xa,xb)),rund(Math.max(ya,yb))]})});
 
@@ -387,6 +412,7 @@ async function faelleLaden(){
   const z=d.zeilen.filter(l=>/error|Error|ERROR|exception|SIGFPE|\.f90:\d+|crashed/.test(l)).slice(0,12);meldung(`${b.dataset.grund} abgebrochen:\n`+(z.join('\n')||d.zeilen.slice(-8).join('\n')),1)}catch(e){meldung(e.message,1)}});
  $('faelle').querySelectorAll('[data-profil]').forEach(b=>b.onclick=()=>profileLaden(b.dataset.profil));
  const mitAusgabe=faelle.filter(f=>['fertig','ausgabe_vorhanden','laeuft'].includes(f.status.zustand));
+ faelle.filter(f=>f.status.zustand==='laeuft').forEach(f=>{delete metaCache[f.fall]});   // laufende Fälle: neue Ausgaben, Tagesgang wächst mit
  const alt=$('efall').value,altv=$('evergleich').value;
  const opt=f=>`<option value="${f.fall}">${f.szenario_name} · ${f.modus==='oberflaeche'?'Oberfläche':'LES'} · ${f.fall}</option>`;
  $('efall').innerHTML=mitAusgabe.length?mitAusgabe.map(opt).join(''):'<option value="">noch keine fertige Simulation</option>';
@@ -432,58 +458,137 @@ async function protokollLaden(){if(!Z)return;
 $('protneu').onclick=protokollLaden;document.querySelector('[data-s=s_protokoll]').addEventListener('click',protokollLaden);
 
 // ---------- Ergebnisse ----------
-const KARTEN={utci:{c:'karte_utci',mittel:'utci_av',moment:'utci',zeit:'utcizeit'},mrt:{c:'karte_mrt',mittel:'bio_mrt_av',moment:'bio_mrt',zeit:'mrtzeit'},extra:{c:'karte_extra'}};
-function ergebnisLeer(t){['utci','mrt','extra'].forEach(k=>{const c=$(KARTEN[k].c);c.getContext('2d').clearRect(0,0,c.width,c.height);$('meld_'+k).textContent=t;$('leg_'+k).innerHTML=''})}
+const KARTEN={utci:{c:'karte_utci',mittel:'utci_av',moment:'utci'},mrt:{c:'karte_mrt',mittel:'bio_mrt_av',moment:'bio_mrt'},ofl:{c:'karte_ofl',mittel:'tsurf',moment:'tsurf'}};
+const KK=Object.keys(KARTEN);
+// UTCI-Wärmebelastungsklassen nach Bröde et al. (2012); unter 26 °C keine Wärmebelastung
+const UTCI_KLASSEN=[[-1e9,26,'keine','#a5d27a'],[26,32,'mäßig','#ffe45c'],[32,38,'stark','#ffa63d'],[38,46,'sehr stark','#e8483a'],[46,1e9,'extrem','#7b1f8f']];
+const MPFARBE=['#d62728','#1f77b4','#2ca02c','#9467bd','#ff7f0e','#17becf','#8c564b','#e377c2'];
+let messpunkte=[],mpStandort=null,reihe=null,reiheSchluessel='',zug2=null;
+function mpLaden(){if(!Z||mpStandort===Z.standort)return;mpStandort=Z.standort;try{messpunkte=JSON.parse(localStorage.getItem('kc_mp_'+Z.standort)||'[]')}catch(e){messpunkte=[]}}
+function mpSpeichern(){try{localStorage.setItem('kc_mp_'+Z.standort,JSON.stringify(messpunkte))}catch(e){}}
+function ergebnisLeer(t){KK.forEach(k=>{const c=$(KARTEN[k].c);c.getContext('2d').clearRect(0,0,c.width,c.height);$('meld_'+k).textContent=t;$('leg_'+k).innerHTML=''});felder={};reiheZeichnen()}
 async function meta(fall){if(!metaCache[fall])metaCache[fall]=await api(`/api/ergebnis/meta?fall=${fall}`);return metaCache[fall]}
-function groesseFuer(k,m){const K2=KARTEN[k];if(k==='extra')return $('egroesse').value;const w=$('emittel').checked?K2.mittel:K2.moment;
- return m.groessen[w]?w:(m.groessen[K2.moment]?K2.moment:(m.groessen[K2.mittel]?K2.mittel:null))}
+function groesseFuer(k,m){if(k==='utci'&&$('k1art').value==='pt')return m.groessen.bio_perct?'bio_perct':null;
+ const K2=KARTEN[k],w=$('emittel').checked?K2.mittel:K2.moment;return m.groessen[w]?w:(m.groessen[K2.moment]?K2.moment:(m.groessen[K2.mittel]?K2.mittel:null))}
+function diffAn(){return $('eanzeige').value==='diff'&&!!$('evergleich').value}
+function nullzeit(fall){const a=faelle.find(f=>f.fall===fall);return a?(a.zeit_null_ortszeit??a.les_ortszeit[0]):0}
 // Startzeit der Anzeige: Ausgabe nächst 15 Uhr Ortszeit (Nachmittagsmaximum), sonst die letzte
-function standardIndex(t,fall){const a=faelle.find(f=>f.fall===fall),h0=a?(a.zeit_null_ortszeit??a.les_ortszeit[0]):0;
- let b=t.length-1,d=1e9;t.forEach((s,i)=>{const x=Math.abs(h0+s/3600-15);if(x<d){d=x;b=i}});return b}
+function standardIndex(t,fall){const h0=nullzeit(fall);let b=t.length-1,d=1e9;t.forEach((s,i)=>{const x=Math.abs(h0+s/3600-15);if(x<d){d=x;b=i}});return b}
+function zeitAchse(m){const g0=groesseFuer('utci',m)||groesseFuer('ofl',m)||Object.keys(m.groessen)[0];return g0?(m.zeiten[(m.art&&m.art[g0])||'xy']||[]):[]}
+function ortszeitJetzt(){const m=metaCache[$('efall').value];if(!m)return null;const t=zeitAchse(m),s=t[+$('ezeit').value];return s===undefined?null:nullzeit($('efall').value)+s/3600}
+function zeitText(){const h=ortszeitJetzt(),s=h===null?'':`${uhr(h)} Uhr${h<0?' Vortag':''}${h<nullzeit($('efall').value)&&(faelle.find(f=>f.fall===$('efall').value)||{}).modus!=='oberflaeche'?' (Vorlauf)':''}`;
+ $('ezeittext').textContent=s;$('kartenzeit').textContent=s;$('mpzeit').textContent=s}
 async function ergebnisseLaden(neueAchse){
- const fall=$('efall').value;if(!fall){ergebnisLeer('');return}
+ mpLaden();const fall=$('efall').value;if(!fall){ergebnisLeer('');return}
  let m;try{m=await meta(fall)}catch(e){ergebnisLeer('Ausgabe nicht lesbar: '+e.message);return}
- const alt=$('egroesse').value;$('egroesse').innerHTML=Object.entries(m.groessen).map(([g,t])=>`<option value="${g}">${t}</option>`).join('');
- if(alt&&m.groessen[alt])$('egroesse').value=alt;else if(m.groessen.tsurf)$('egroesse').value='tsurf';
- const g0=groesseFuer('utci',m)||$('egroesse').value,art=(m.art&&m.art[g0])||'xy',t=m.zeiten[art]||[];
- if(neueAchse!==false||+$('ezeit').max!==Math.max(0,t.length-1)){$('ezeit').max=Math.max(0,t.length-1);$('ezeit').value=standardIndex(t,fall)}
+ const altA=$('ansicht').value;$('ansicht_erg').innerHTML=Object.entries(m.groessen).map(([g,t])=>`<option value="erg:${g}">${t}</option>`).join('');
+ $('ansicht').value=altA.startsWith('erg:')&&m.groessen[altA.slice(4)]?altA:(altA.startsWith('erg:')?'material':altA);
+ const altG=$('mpgroesse').value;$('mpgroesse').innerHTML=Object.entries(m.groessen).map(([g,t])=>`<option value="${g}">${t}</option>`).join('');
+ $('mpgroesse').value=m.groessen[altG]?altG:(groesseFuer('utci',m)||Object.keys(m.groessen)[0]||'');
+ const t=zeitAchse(m);
+ if(neueAchse!==false||+$('ezeit').max!==Math.max(0,t.length-1)){const erst=+$('ezeit').max===0,amEnde=+$('ezeit').value===+$('ezeit').max;$('ezeit').max=Math.max(0,t.length-1);
+  if(neueAchse!==false||erst)$('ezeit').value=standardIndex(t,fall);else $('ezeit').value=amEnde?t.length-1:Math.min(+$('ezeit').value,t.length-1)}
  const a=faelle.find(f=>f.fall===fall),b=faelle.find(f=>f.fall===$('evergleich').value);let hinweis='';
  if(a&&b){if((a.modus||'les')!==(b.modus||'les'))hinweis+='Verschiedener Modus. ';if((a.antrieb_name||'heisser_tag')!==(b.antrieb_name||'heisser_tag'))hinweis+='Verschiedenes Wetter. ';
   if(Math.abs(a.h_max_m-b.h_max_m)>0.05)hinweis+='Verschiedenes Gitter (h_max). '}
- $('vergleichhinweis').textContent=hinweis?'Achtung: '+hinweis+'Die Differenz enthält dann mehr als die Wirkung der Maßnahmen.':'';
- const s=t[+$('ezeit').value],h0=a?(a.zeit_null_ortszeit??a.les_ortszeit[0]):0;
- $('ezeittext').textContent=s===undefined?'':`${uhr(h0+s/3600)} Uhr${h0+s/3600<0?' Vortag':''}${s<0?' (Vorlauf)':''}`;
- for(const k of ['utci','mrt','extra']){const g=groesseFuer(k,m);
-  if(!g){$('leg_'+k).innerHTML='';$('meld_'+k).textContent=k==='extra'?'':(a&&a.modus==='oberflaeche'?'UTCI und T_mrt fehlen: Fall vor Version 0.3.1 gebaut (ohne T_mrt-Ausgabe). Neu rechnen.':'Diese Größe fehlt in der Ausgabe.');
-   const c=$(KARTEN[k].c);c.getContext('2d').clearRect(0,0,c.width,c.height);continue}
+ $('vergleichhinweis').textContent=$('eanzeige').value==='diff'&&!b?'Für den Unterschied einen Vergleich wählen.':(hinweis?'Achtung: '+hinweis+'Der Unterschied enthält dann mehr als die Wirkung der Maßnahmen.':'');
+ zeitText();
+ for(const k of KK){const g=groesseFuer(k,m);
+  if(!g){felder[k]=null;const c=$(KARTEN[k].c);c.getContext('2d').clearRect(0,0,c.width,c.height);$('leg_'+k).innerHTML='';$('skala_'+k).style.background='none';
+   $('meld_'+k).textContent=k==='utci'&&$('k1art').value==='pt'?'PT gibt es nur in LES-Läufen.':a&&a.status.zustand==='laeuft'&&!Object.keys(m.groessen).length?'Läuft – die Ausgaben erscheinen halbstündlich.':(a&&a.modus==='oberflaeche'?'Fehlt: Fall vor Version 0.3.1 gebaut. Neu rechnen.':'Diese Größe fehlt in der Ausgabe.');continue}
   await karteLaden(k,fall,g,m)}
+ if($('ansicht').value.startsWith('erg:'))await linksLaden();
+ await reiheLaden();
 }
-async function karteLaden(k,fall,g,m){const art=(m.art&&m.art[g])||'xy',t=m.zeiten[art]||[];let idx=Math.min(+$('ezeit').value,t.length-1);
- const v=$('evergleich').value;$('meld_'+k).textContent='lade …';
- try{const d=await api(`/api/ergebnis?fall=${fall}&groesse=${g}&zeit=${idx}`+(v?`&vergleich=${v}`:''));felder[k]=d;kartenZeichnen(k,m.groessen[g]);$('meld_'+k).textContent=''}
- catch(e){$('meld_'+k).textContent=e.message}}
+async function feldHolen(fall,g,m){const t=m.zeiten[(m.art&&m.art[g])||'xy']||[],idx=Math.min(+$('ezeit').value,t.length-1);
+ return api(`/api/ergebnis?fall=${fall}&groesse=${g}&zeit=${idx}`+(diffAn()?`&vergleich=${$('evergleich').value}`:''))}
+async function karteLaden(k,fall,g,m){$('meld_'+k).textContent='lade …';
+ try{const d=await feldHolen(fall,g,m);d.g=g;d.titel=m.groessen[g];felder[k]=d;kartenZeichnen(k);$('meld_'+k).textContent=''}
+ catch(e){felder[k]=null;$('meld_'+k).textContent=e.message}}
+async function linksLaden(){const fall=$('efall').value,m=metaCache[fall],g=$('ansicht').value.slice(4);if(!m||!m.groessen[g]){felder.links=null;zeichnen();return}
+ try{const d=await feldHolen(fall,g,m);d.g=g;d.titel=m.groessen[g];felder.links=d}catch(e){felder.links=null;meldung(e.message,1)}zeichnen()}
 function farbe(t){const s=[[49,54,149],[69,117,180],[171,217,233],[254,224,144],[244,109,67],[165,0,38]];t=Math.min(1,Math.max(0,t))*5;const i=Math.min(4,Math.floor(t)),f=t-i;
  return `rgb(${s[i].map((c,n)=>Math.round(c+(s[i+1][n]-c)*f)).join(',')})`}
 function divfarbe(t){t=Math.min(1,Math.max(-1,t));const w=[247,247,247],e=t<0?[33,102,172]:[178,24,43],a=Math.abs(t);return `rgb(${w.map((c,n)=>Math.round(c+(e[n]-c)*a)).join(',')})`}
-const UTCI_KLASSEN=[[-1e9,9,'keine'],[9,26,'keine'],[26,32,'mäßig'],[32,38,'stark'],[38,46,'sehr stark'],[46,1e9,'extrem']];
-function kartenZeichnen(k,titel){const e=felder[k];if(!e)return;const d=e.differenz||e.feld,diff=!!e.differenz,ny=d.length,nx=d[0].length,p=Math.max(2,Math.floor(600/Math.max(nx,ny)));
- const c=$(KARTEN[k].c),g=c.getContext('2d');c.width=nx*p;c.height=ny*p;const w=d.flat().filter(v=>v!==null);
+function istUtci(g){return /utci/.test(g||'')}
+// Feld e auf Kontext g2d malen (Zellgröße p); gibt Legende (HTML) und Skala (CSS) zurück
+function malFeld(g2d,e,p){const diff=diffAn()&&!!e.differenz,d=diff?e.differenz:e.feld,ny=d.length,nx=d[0].length,w=d.flat().filter(v=>v!==null);
+ if(!w.length)return{leg:'<span>keine Werte</span>',skala:'none'};
  let lo=Math.min(...w),hi=Math.max(...w);if(diff){const mm=Math.max(Math.abs(lo),Math.abs(hi))||1;lo=-mm;hi=mm}
- for(let i=0;i<ny;i++)for(let j=0;j<nx;j++){const v=d[i][j];g.fillStyle=v===null?'#777':diff?divfarbe(v/hi):farbe((v-lo)/((hi-lo)||1));g.fillRect(j*p,i*p,p,p)}
- $('skala_'+k).style.background=diff?'linear-gradient(90deg,rgb(33,102,172),#f7f7f7,rgb(178,24,43))':'linear-gradient(90deg,#313695,#4575b4,#abd9e9,#fee090,#f46d43,#a50026)';
- const mittel=w.reduce((a,b)=>a+b,0)/w.length;let zus='';
- if(k==='utci'&&!diff){const anteil=UTCI_KLASSEN.slice(2).map(([a,b,n])=>`${n} ${Math.round(100*w.filter(v=>v>=a&&v<b).length/w.length)} %`).join(', ');zus=`<span>Wärmebelastung (UTCI-Klassen): ${anteil}</span>`}
- $('leg_'+k).innerHTML=`<span>${diff?'Differenz ':''}${lo.toFixed(1)}</span><span style="flex:1"></span><span>Mittel ${mittel.toFixed(2)}</span><span style="flex:1"></span><span>${hi.toFixed(1)}</span><span><i style="background:#777"></i>Gebäude</span>${zus}<span class="hint">${titel||''}</span>`;
- if(KARTEN[k].zeit)$(KARTEN[k].zeit).textContent=$('ezeittext').textContent;
-}
-['utci','mrt','extra'].forEach(k=>$(KARTEN[k].c).addEventListener('pointermove',ev=>{const e=felder[k];if(!e)return;const d=e.differenz||e.feld,c=$(KARTEN[k].c),r=c.getBoundingClientRect();
- const i=Math.floor((ev.clientY-r.top)/r.height*d.length),j=Math.floor((ev.clientX-r.left)/r.width*d[0].length);
- if(d[i]&&d[i][j]!==undefined)$('hover_'+k).textContent=`${d[i][j]===null?'— (Gebäude)':d[i][j]}`+(e.differenz?` (Simulation ${e.feld[i][j]})`:'')}));
-$('efall').onchange=()=>ergebnisseLaden(true);$('evergleich').onchange=()=>ergebnisseLaden(false);$('emittel').onchange=()=>ergebnisseLaden(true);
-$('egroesse').onchange=async()=>{const m=await meta($('efall').value);karteLaden('extra',$('efall').value,$('egroesse').value,m)};
-$('ezeit').onchange=()=>ergebnisseLaden(false);
-$('ezeit').oninput=async()=>{const m=metaCache[$('efall').value];if(!m)return;const a=faelle.find(f=>f.fall===$('efall').value),g=groesseFuer('utci',m)||$('egroesse').value,t=m.zeiten[(m.art&&m.art[g])||'xy']||[],s=t[+$('ezeit').value];
- if(s!==undefined)$('ezeittext').textContent=`${uhr((a?(a.zeit_null_ortszeit??a.les_ortszeit[0]):0)+s/3600)} Uhr`};
+ const klassen=!diff&&istUtci(e.g);
+ for(let i=0;i<ny;i++)for(let j=0;j<nx;j++){const v=d[i][j];
+  g2d.fillStyle=v===null?'#777':diff?divfarbe(v/hi):klassen?UTCI_KLASSEN.find(([a,b])=>v>=a&&v<b)[3]:farbe((v-lo)/((hi-lo)||1));g2d.fillRect(j*p,i*p,p,p)}
+ const mittel=w.reduce((a,b)=>a+b,0)/w.length,ein=/°C/.test(e.titel||'')?(diff?' K':' °C'):'';
+ let leg,skala;
+ if(diff){skala='linear-gradient(90deg,rgb(33,102,172),#f7f7f7,rgb(178,24,43))';
+  leg=`<span>${lo.toFixed(1)}${ein}</span><span style="flex:1"></span><span><b>Im Mittel ${Math.abs(mittel).toFixed(1)}${ein} ${mittel<0?'niedriger':'höher'} als der Vergleich</b></span><span style="flex:1"></span><span>+${hi.toFixed(1)}${ein}</span>
+   <span style="width:100%">blau: niedriger als im Vergleich · rot: höher · weiß: kein Unterschied</span>`}
+ else if(klassen){skala='none';leg=UTCI_KLASSEN.map(([a,b,n,f])=>`<span><i style="background:${f}"></i>${n} ${Math.round(100*w.filter(v=>v>=a&&v<b).length/w.length)} %</span>`).join('')+
+  `<span style="width:100%">Wärmebelastung (UTCI-Klassen), Fläche des Hofs · Mittel ${mittel.toFixed(1)} °C</span>`}
+ else{skala='linear-gradient(90deg,#313695,#4575b4,#abd9e9,#fee090,#f46d43,#a50026)';
+  leg=`<span>${lo.toFixed(1)}${ein}</span><span style="flex:1"></span><span>Mittel ${mittel.toFixed(1)}${ein}</span><span style="flex:1"></span><span>${hi.toFixed(1)}${ein}</span>`}
+ return{leg:leg+`<span><i style="background:#777"></i>Gebäude/kein Wert</span><span class="hint" style="width:100%">${e.titel||''}${diff?' – Unterschied zum Vergleich':''}</span>`,skala}}
+function malMesspunkte(g2d,p){messpunkte.forEach((o,n)=>{const f=MPFARBE[n%MPFARBE.length];g2d.lineWidth=2;
+ if('i0' in o){const i0=Math.min(o.i0,o.i1),i1=Math.max(o.i0,o.i1),j0=Math.min(o.j0,o.j1),j1=Math.max(o.j0,o.j1);
+  g2d.strokeStyle='#fff';g2d.lineWidth=4;g2d.strokeRect(j0*p,i0*p,(j1-j0+1)*p,(i1-i0+1)*p);g2d.strokeStyle=f;g2d.lineWidth=2;g2d.strokeRect(j0*p,i0*p,(j1-j0+1)*p,(i1-i0+1)*p);var x=j0*p,y=i0*p-3}
+ else{g2d.beginPath();g2d.arc((o.j+.5)*p,(o.i+.5)*p,Math.max(5,p*1.5),0,7);g2d.fillStyle=f;g2d.fill();g2d.strokeStyle='#fff';g2d.stroke();var x=(o.j+.5)*p+7,y=(o.i+.5)*p-6}
+ g2d.font='bold 13px system-ui';g2d.lineWidth=3;g2d.strokeStyle='#fff';g2d.strokeText(o.name,x,y);g2d.fillStyle=f;g2d.fillText(o.name,x,y)})}
+function kartenZeichnen(k){const e=felder[k];if(!e)return;const d=e.feld,ny=d.length,nx=d[0].length,p=Math.max(2,Math.floor(600/Math.max(nx,ny)));
+ const c=$(KARTEN[k].c),g=c.getContext('2d');c.width=nx*p;c.height=ny*p;e.p=p;const r=malFeld(g,e,p);malMesspunkte(g,p);
+ $('skala_'+k).style.background=r.skala;$('leg_'+k).innerHTML=r.leg}
+function alleNeu(){KK.forEach(k=>felder[k]&&kartenZeichnen(k));zeichnen()}
+function zelle(ev,k){const e=felder[k];if(!e)return null;const c=$(KARTEN[k].c),r=c.getBoundingClientRect(),d=e.feld;
+ return{i:Math.max(0,Math.min(d.length-1,Math.floor((ev.clientY-r.top)/r.height*d.length))),j:Math.max(0,Math.min(d[0].length-1,Math.floor((ev.clientX-r.left)/r.width*d[0].length)))}}
+KK.forEach(k=>{const c=$(KARTEN[k].c);
+ c.addEventListener('pointermove',ev=>{const e=felder[k],q=zelle(ev,k);if(!e||!q)return;const v=e.feld[q.i][q.j],dv=diffAn()&&e.differenz?e.differenz[q.i][q.j]:null;
+  $('hover_'+k).textContent=v===null?'— (Gebäude oder kein Wert)':(dv!==null?`Unterschied ${dv>0?'+':''}${dv} · Simulation ${v}`:`${v}`)});
+ c.addEventListener('pointerdown',ev=>{const q=zelle(ev,k);if(!q)return;zug2={k,a:q};c.setPointerCapture(ev.pointerId)});
+ c.addEventListener('pointerup',ev=>{if(!zug2||zug2.k!==k)return;const q=zelle(ev,k)||zug2.a,a=zug2.a;zug2=null;
+  if(messpunkte.length>=8){meldung('Höchstens 8 Messpunkte; erst einen entfernen.',1);return}
+  const flaeche=Math.abs(q.i-a.i)+Math.abs(q.j-a.j)>1,n=messpunkte.filter(o=>('i0' in o)===flaeche).length+1;
+  messpunkte.push(flaeche?{name:'F'+n,i0:a.i,j0:a.j,i1:q.i,j1:q.j}:{name:'P'+n,i:a.i,j:a.j});mpSpeichern();alleNeu();reiheLaden()})});
+// ---------- Messpunkte: Tagesgang ----------
+async function reiheLaden(){const fall=$('efall').value,g=$('mpgroesse').value;
+ if(!fall||!g||!messpunkte.length){reihe=null;reiheSchluessel='';reiheZeichnen();return}
+ const v=$('evergleich').value,schl=JSON.stringify([fall,v,g,messpunkte,(metaCache[fall]||{}).zeiten]);
+ if(schl===reiheSchluessel&&reihe){reiheZeichnen();return}
+ $('mphinweis').textContent='lade Tagesgang …';
+ try{reihe=await post('/api/ergebnis/reihe',{fall,groesse:g,orte:messpunkte,vergleich:v||null});reiheSchluessel=schl;$('mphinweis').textContent=''}
+ catch(e){reihe=null;reiheSchluessel='';$('mphinweis').textContent=e.message}
+ reiheZeichnen()}
+function reiheSerien(){if(!reihe)return[];const S=reihe.simulation,V=reihe.vergleich,aus=[];
+ messpunkte.forEach((o,n)=>{const f=MPFARBE[n%MPFARBE.length];
+  if(diffAn()&&reihe.differenz)aus.push({name:o.name+' Unterschied',f,x:S.ortszeit,y:reihe.differenz[n]});
+  else{aus.push({name:o.name,f,x:S.ortszeit,y:S.werte[n]});if(V)aus.push({name:o.name+' Vergleich',f,x:V.ortszeit,y:V.werte[n],strich:true})}});return aus}
+function wertBei(s,h){if(h===null||!s.x.length)return null;let b=0;s.x.forEach((x,i)=>{if(Math.abs(x-h)<Math.abs(s.x[b]-h))b=i});return Math.abs(s.x[b]-h)<=0.26?s.y[b]:null}
+function reiheZeichnen(){const c=$('mpgrafik'),g=c.getContext('2d'),W=c.width,H=c.height,L=48,R=10,O=12,U=28;g.clearRect(0,0,W,H);
+ const S=reiheSerien(),h=ortszeitJetzt(),m=metaCache[$('efall').value],titel=m&&m.groessen[$('mpgroesse').value]||'';
+ $('mpliste').innerHTML=messpunkte.map((o,n)=>{const s=S.filter(x=>x.name.startsWith(o.name+' ')||x.name===o.name)[0],w=s?wertBei(s,h):null;
+  return `<span><i style="background:${MPFARBE[n%MPFARBE.length]}"></i><b>${o.name}</b>${'i0' in o?' (Fläche)':''}: ${w===null?'–':w}<button data-mpweg="${n}" title="Messpunkt entfernen">×</button></span>`}).join('')||'<span class="hint">noch keine Messpunkte</span>';
+ $('mpliste').querySelectorAll('[data-mpweg]').forEach(b=>b.onclick=()=>{messpunkte.splice(+b.dataset.mpweg,1);mpSpeichern();alleNeu();reiheLaden()});
+ const art=$('mpart').value;c.style.display=art==='grafik'?'block':'none';$('mptabelle').style.display=art==='tabelle'?'block':'none';
+ const xs=S.flatMap(s=>s.x),ys=S.flatMap(s=>s.y).filter(v=>v!==null);
+ if(!xs.length||!ys.length){g.fillStyle='#50666b';g.font='13px system-ui';g.fillText(messpunkte.length?'Keine Werte für diese Größe.':'Klick in eine Ergebniskarte setzt einen Messpunkt.',L,H/2);$('mptabelle').innerHTML='';return}
+ const x0=Math.min(...xs),x1=Math.max(...xs);let y0=Math.min(...ys),y1=Math.max(...ys);if(y1-y0<0.5){y0-=0.25;y1+=0.25}
+ const X=x=>L+(W-L-R)*(x-x0)/((x1-x0)||1),Y=y=>O+(H-O-U)*(1-(y-y0)/((y1-y0)||1));
+ g.strokeStyle='#dbe4e5';g.fillStyle='#50666b';g.font='11px system-ui';g.lineWidth=1;
+ for(let k=0;k<=4;k++){const y=y0+(y1-y0)*k/4;g.beginPath();g.moveTo(L,Y(y));g.lineTo(W-R,Y(y));g.stroke();g.fillText(y.toFixed(1),4,Y(y)+4)}
+ for(let x=Math.ceil(x0/3)*3;x<=x1;x+=3){g.beginPath();g.moveTo(X(x),O);g.lineTo(X(x),H-U);g.stroke();g.fillText(uhr(x),X(x)-14,H-10)}
+ if(diffAn()){g.strokeStyle='#888';g.beginPath();g.moveTo(L,Y(0));g.lineTo(W-R,Y(0));g.stroke()}
+ S.forEach(s=>{g.strokeStyle=s.f;g.lineWidth=2;g.setLineDash(s.strich?[6,4]:[]);g.beginPath();let auf=false;
+  s.x.forEach((x,i)=>{const v=s.y[i];if(v===null){auf=false;return}auf?g.lineTo(X(x),Y(v)):g.moveTo(X(x),Y(v));auf=true});g.stroke()});g.setLineDash([]);
+ if(h!==null&&h>=x0&&h<=x1){g.strokeStyle='#173b46';g.lineWidth=1.5;g.beginPath();g.moveTo(X(h),O);g.lineTo(X(h),H-U);g.stroke()}
+ g.fillStyle='#173b46';g.font='12px system-ui';g.fillText(titel+(diffAn()?' – Unterschied zum Vergleich':(reihe&&reihe.vergleich?' – gestrichelt: Vergleich':'')),L,O+2);
+ const zeiten=[...new Set(xs)].sort((a,b)=>a-b);
+ $('mptabelle').innerHTML='<table><tr><th>Uhr</th>'+S.map(s=>`<th style="color:${s.f}">${s.name}</th>`).join('')+'</tr>'+zeiten.map(x=>`<tr><td>${uhr(x)}</td>`+S.map(s=>{const i=s.x.indexOf(x);return `<td>${i<0||s.y[i]===null?'':s.y[i]}</td>`}).join('')+'</tr>').join('')+'</table>'}
+function csv(){const S=reiheSerien();if(!S.length){meldung('Keine Tagesgänge.',1);return}const zeiten=[...new Set(S.flatMap(s=>s.x))].sort((a,b)=>a-b);
+ const z=['ortszeit_h;'+S.map(s=>s.name).join(';'),...zeiten.map(x=>x+';'+S.map(s=>{const i=s.x.indexOf(x);return i<0||s.y[i]===null?'':s.y[i]}).join(';'))];
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([z.join('\n')],{type:'text/csv'}));a.download=`tagesgang_${$('efall').value}_${$('mpgroesse').value}.csv`;a.click()}
+$('mpgroesse').onchange=reiheLaden;$('mpart').onchange=reiheZeichnen;$('mpcsv').onclick=csv;
+$('mpleeren').onclick=()=>{if(!messpunkte.length||!confirm('Alle Messpunkte entfernen?'))return;messpunkte=[];mpSpeichern();alleNeu();reiheLaden()};
+$('efall').onchange=()=>ergebnisseLaden(true);
+['evergleich','eanzeige','emittel','k1art'].forEach(id=>$(id).onchange=()=>ergebnisseLaden(false));
+$('ezeit').onchange=()=>ergebnisseLaden(false);$('ezeit').oninput=zeitText;
 start();
 </script>
 </body>
