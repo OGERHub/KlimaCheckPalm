@@ -59,3 +59,24 @@ Stand: 11.11.2026, 01 Uhr. Übergabe für die nächste Arbeitssitzung.
 - RTM unterstützt zyklische Ränder nicht (Warnung RAD0031): Randpuffer lassen.
 - Kernbindung: `taskset` wird von mpirun übergangen; Bindung über
   `mpirun --cpu-set` in eigenen Konfigurationen (`gfortran_P`, `gfortran_E`).
+
+## Erste Serie ausgewertet (11.11.2026, 01:20)
+
+Bezug `m_x8` (8 Prozesse, 92,2 s CPU). Abweichung der Oberflächentemperatur
+über alle Stunden und Zellen:
+
+| Fall | CPU s | RMSE K | max. |ΔT| K |
+| --- | --- | --- | --- |
+| 16 Prozesse / E-Kerne / Sichtfaktoren aus Datei | 92,7–98,7 | 0,00 | 0,00 |
+| Strahlung alle 300 s | 65,9 | 0,21 | 11,8 |
+| 1 Reflexion | 88,9 | 0,01 | 0,18 |
+| gröberes Raytracing (40/20) | 66,4 | 0,42 | 34,9 |
+| 2-m-Gitter (gegen 2 × 2 gemittelten Bezug) | 14,3 | 1,95 | 34,2 |
+
+Ergebnisse sind unabhängig von Prozesszahl und Zerlegung. Atmosphärenfenster
+(15 min ab 12 UTC, 8 Prozesse): RANS `tke-l` 1594 s CPU, Zeitschritt 0,03 s;
+RANS `tke-e` numerisch kollabiert (Zeitschritt bis 0,0002 s, Ende nach 0,56 s
+Modellzeit, trotzdem als ok gemeldet); LES 174 s CPU, Zeitschritt 0,38 s.
+In beiden lauffähigen Fenstern steigt θ bodennah in 15 min um rund 3,5 K;
+die Fenster sind nicht stationär. Offen: RMSE um 12 UTC (Zeitabgleich in
+`auswerten.py` zu eng, Toleranz 1 s gegen Ausgabezeiten mit Versatz).
