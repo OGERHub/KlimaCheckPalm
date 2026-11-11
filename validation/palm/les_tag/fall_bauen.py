@@ -39,6 +39,17 @@ EPSG = 25832                                          # ETRS89 / UTM 32N (Köln)
 VIELFACHES = 8                                        # nx+1, ny+1, nz teilbar für 8 Kerne
 
 
+def fft_guenstig(n: int) -> bool:
+    """True, wenn n nur aus 2, 3, 5, 7 und höchstens je einmal 11 und 13 besteht (PALM-Doku PAC0203)."""
+    for p in (2, 3, 5, 7):
+        while n % p == 0:
+            n //= p
+    for p in (11, 13):
+        if n % p == 0:
+            n //= p
+    return n == 1
+
+
 def puffer_static(quelle: str, ziel: str, richtung: float, luv: float, lee: float, seite: float):
     """Statischen Treiber mit homogenen Puffern umgeben (Zellen = Meter / dx)."""
     src = Dataset(quelle)
@@ -49,8 +60,14 @@ def puffer_static(quelle: str, ziel: str, richtung: float, luv: float, lee: floa
     ny0, nx0 = len(src["y"]), len(src["x"])
     # Gesamtzahl je Richtung auf ein Vielfaches von VIELFACHES aufrunden (Zerlegung auf 8 Kerne);
     # Rest auf die Lee-Seite, sonst auf die Seitenpuffer verteilen
+    # und so, dass die FFT-Länge (bei nicht-zyklischen Rändern Punktzahl - 1, fft_xy_mod.f90)
+    # nur die Primfaktoren 2, 3, 5, 7 und höchstens je einmal 11 und 13 enthält (PAC0203)
     for a, b, n0 in (("west", "ost", nx0), ("sued", "nord", ny0)):
-        rest = (-(n0 + n[a] + n[b])) % VIELFACHES
+        gesamt = n0 + n[a] + n[b]
+        ziel = gesamt
+        while ziel % VIELFACHES or not fft_guenstig(ziel - 1):
+            ziel += 1
+        rest = ziel - gesamt
         if rolle[a] == "lee" or rolle[b] == "lee":
             n[a if rolle[a] == "lee" else b] += rest
         else:
