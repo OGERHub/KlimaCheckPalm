@@ -30,8 +30,15 @@ Die beiden Stränge bleiben getrennt: `core/` importiert nichts aus `site/`, und
 
 Neustart am 2026-11-10, siehe [ADR 0001](docs/adr/0001-neustart-und-einfrieren-v08.md),
 [ADR 0002](docs/adr/0002-palm-vorrang.md)
-und [ROADMAP](ROADMAP.md). Einen lauffähigen neuen Kern gibt es noch nicht.
+und [ROADMAP](ROADMAP.md).
 Am 2026-11-11 kam [ADR 0003](docs/adr/0003-les-tagesgang-offline-nesting.md) hinzu: ein LES-Tagesgang mit PALM über Offline-Nesting. Die Methode steht in [docs/palm/methode-les-tagesgang.md](docs/palm/methode-les-tagesgang.md), was implementiert ist, in [docs/softwarestand.md](docs/softwarestand.md).
+
+Stand 11.11.2026: PALM 25.10.1 läuft als LES-Tagesgang aus Standortpaketen (Puffer-Faktor 5), dazu
+der Oberflächenmodus. Die Web-Oberfläche (Version 0.6.1) bearbeitet Szenarien, rechnet einzeln oder als
+Batch und zeigt UTCI, T_mrt und Oberflächentemperatur mit Messpunkten und Differenzkarten. Standortadapter
+gibt es für NRW (Heliosschule) und Hessen (Steinmühle, Hof-Umriss noch provisorisch). Nicht gegen
+Messungen geprüft; Burntest (Robustheit, Rauschen, Sensitivität) vorbereitet, noch nicht gerechnet.
+Installation auf anderen Rechnern: [install/README.md](install/README.md).
 
 Das [Modell- und Implementierungsziel](docs/modell-und-implementierungsziel.md)
 legt PALM (USM/BSM, RTM, LSM, PCM, BIO) als vorrangige physikalische Grundlage

@@ -1,9 +1,10 @@
 # KlimaCheck Web – Kurzanleitung
 
-Stand 11.11.2026, Version 0.3. Ausführlich: [Anleitung](anleitung.md).
+Stand 11.11.2026, Version 0.6.1. Ausführlich: [Anleitung](anleitung.md).
 
-1. **Starten** (hal2, PALM-Umgebung geladen): einmalig `bash ~/dev/klimacheck/scripts/venv_anlegen.sh`,
-   dann `~/dev/klimacheck/web/starten.sh` und im Browser `http://127.0.0.1:8008`.
+1. **Starten:** einmalig einrichten mit `bash install/installieren.sh` (neuer Rechner) bzw.
+   `bash install/04_klimacheck.sh` (PALM schon da), siehe [Installation](../../install/README.md);
+   dann `web/starten.sh` und im Browser `http://127.0.0.1:8008`.
 2. **Standort** oben wählen (`legacy_hof_v08` oder, nach dem Export, `helios`).
 3. **Reiter „Szenario“:** Namen eintragen (a–z, 0–9, _), **Anlegen**. Der Ist-Zustand `ist` ist nicht
    bearbeitbar.
@@ -13,7 +14,7 @@ Stand 11.11.2026, Version 0.3. Ausführlich: [Anleitung](anleitung.md).
    (mit Abspielen), „Sonnenstunden“ die direkte Sonne über den Tag.
 5. **Reiter „Rechnen“:** Wetter wählen (Vorgabe heißer Tag) und **Simulation starten**. Die Tabelle
    zeigt Fortschritt und Ortszeit; es läuft immer nur eine Simulation. Ein LES-Tag (9–18 Uhr)
-   dauert auf hal2 etwa 5–6 h.
+   dauerte auf hal2 (8 Kerne) etwa 5–6 h; andere Rechner messen sich mit dem Burntest selbst.
    **Mehrere Simulationen:** unter „Batch“ Szenarien ankreuzen, hinzufügen, **Batch anlegen**,
    **Batch starten**. Das Startskript läuft auch ohne Oberfläche; `batch.log` zeigt jeden Befehl.
 6. **Ergebnis** (rechts): Simulation wählen, Zeitregler schieben. Die drei Karten zeigen gefühlte

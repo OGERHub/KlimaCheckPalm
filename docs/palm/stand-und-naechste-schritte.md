@@ -1,4 +1,6 @@
-# PALM-Strang: Stand und nächste Schritte
+# PALM-Strang: Verlauf 10./11.11.2026
+
+> **Verlauf, nicht mehr fortgeschrieben.** Offene Punkte stehen im [Softwarestand](../softwarestand.md), Abschnitt 5. Die Messwerte unten (Skalierung, Streuung, Kernbindung) gelten weiter.
 
 > **Neuester Stand (11.11.2026, 10 Uhr):** LES-Tagesgang über Offline-Nesting, siehe [methode-les-tagesgang.md](methode-les-tagesgang.md), [ADR 0003](../adr/0003-les-tagesgang-offline-nesting.md) und [Softwarestand](../softwarestand.md). Die Abschnitte unten beschreiben den Stand davor.
 

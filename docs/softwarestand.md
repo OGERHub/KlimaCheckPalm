@@ -27,17 +27,25 @@ Begründung steht in [docs/palm/methode-les-tagesgang.md](palm/methode-les-tages
 | `validation/palm/burntest/burntest.py`, `matrix.py`, `auswerten.py` | Burntest: Matrix kurzer PALM-Läufe (Robustheit, Rauschen über `ensemble_member_nr`, Sensitivität), Läufer mit Warten auf belegten Rechner, Bericht ([palm/burntest.md](palm/burntest.md)) | `validation/palm/burntest/test_burntest.py` |
 | `site/helios-autoimport/scripts/standort_konfig.py` | Standortangaben (Vorgabe Helios, überschreibbar über `KC_SITE_ROOT/standort.json`) | `site/steinmuehle-autoimport/tests/test_hessen_adapter.py` |
 | `site/steinmuehle-autoimport/scripts/autoimport_steinmuehle.py` | Hessen-Adapter Steinmühle: INSPIRE-3D-Gebäude (WFS), ALKIS vereinfacht (Featuretyp aus Capabilities), OSM; Hof-Umriss noch provisorisch | `site/steinmuehle-autoimport/tests/test_hessen_adapter.py` (Teile brauchen fiona, geopandas) |
-| `web/klimacheck_web/` | Weboberfläche 0.2: Standort, Szenarien (Export/Import), drei Vegetationsstufen, Meteo-Profile, Modus LES oder Oberfläche, Fallbau/-start (ein Lauf zur Zeit, Fortschritt aus `RUN_CONTROL`), Ergebnisse und Differenzen zur gleichen Ortszeit, Aktionsprotokoll und Lauf-Logs ([Anleitung](web/anleitung.md)) | `web/tests/test_web.py` |
+| `web/klimacheck_web/` | Weboberfläche 0.6.1 (Versionsnummer nur in `server.py`, Test prüft Titel und Anleitungen): Standort, Szenarien (Export/Import), drei Vegetationsstufen, Meteo-Profile, Modus LES oder Oberfläche, Fallbau/-start (ein Lauf zur Zeit, Fortschritt aus `RUN_CONTROL`), Ergebnisse und Differenzen zur gleichen Ortszeit, Aktionsprotokoll und Lauf-Logs ([Anleitung](web/anleitung.md)) | `web/tests/test_web.py` |
 | `validation/palm/les_tag/vergleich_auswerten.py`, `vergleich_oberflaeche.py` | Kernvergleich zweier LES-Fälle; Oberflächenmodus (Vorlauf) gegen LES | – |
 | `validation/palm/cdf_lesen.py`, `karte_bodenschnitt.py`, `messreihe/` | Auswertung, Messreihe des Oberflächenmodus | – |
 | `scripts/literatur.py`, `scripts/pruefe_dokumentation.py` | Literaturliste aus `literatur.bib`; Prüfung von Kennungen und Verweisen | – |
 
-Gemeinsame venv für Strang 2: `bash scripts/venv_anlegen.sh --test` (Repo-`.venv`, führt alle Tests aus).
-Tests: `cd core && python3 -m unittest discover -s tests -v`. Sie brauchen nur
-numpy. Stand 11.11.2026: 30 Tests, alle bestanden. `web/tests`: 3 Tests ohne
-Zusatzpakete bestanden, 1 Test braucht netCDF4. Die Tests unter `site/helios-autoimport/tests`
-und `validation/palm/les_tag/test_fall_bauen.py` brauchen fiona/rasterio/geopandas bzw.
-netCDF4/pyproj; sie sind auf hal2 auszuführen (siehe Abschnitt 7).
+Gemeinsame venv für Strang 2: `bash scripts/venv_anlegen.sh --test` (Repo-`.venv`, führt alle Tests aus);
+`bash install/pruefen.sh` prüft zusätzlich PALM, PALM-meteo und Pfade.
+
+Tests, gezählt am 11.11.2026 in einer Umgebung nur mit numpy (übersprungen = braucht Zusatzpakete):
+
+| Suite | Tests | ohne Zusatzpakete |
+|---|---|---|
+| `core/tests` | 45 | 41 bestanden, 4 übersprungen (rasterio, palm_csd) |
+| `web/tests` | 20 | 16 bestanden, 4 übersprungen (netCDF4, pythermalcomfort) |
+| `validation/palm/burntest/test_burntest.py` | 14 | 13 bestanden, 1 übersprungen (palm_csd) |
+| `validation/palm/les_tag/test_fall_bauen.py`, `validation/palm/test_legacy_standort.py` | – | brauchen netCDF4, pyproj |
+| `site/*/tests` | – | brauchen fiona, rasterio, geopandas |
+
+Die Suiten mit Zusatzpaketen laufen mit der Repo-venv auf dem Rechenrechner (`install/pruefen.sh`).
 
 ## 2. Externe Programme (außerhalb des Repos)
 
@@ -121,25 +129,34 @@ Optionen von `fall_bauen.py`:
 | Lauf | Zweck | Ergebnis |
 |---|---|---|
 | `kc_meteo_tag` | PALM-meteo `synthetic` mit stündlichem Tagesgang | nach Patch fehlerfrei; Θ, q und u am Rand geprüft (u unter 7 m durch `winddamp` gedämpft) |
-| `kc_tag_p1` (30 min LES ab 08 Uhr) | erster LES-Tagesfall, Puffer Stufe 1, 136 × 120 × 56 | läuft: Treiber angenommen (kein DRV0005), Vorlauf 24 h in rund 2 min, Zeitschritt 0,24–0,29 s, Divergenz um 4·10⁻⁴; Warnungen siehe Methode Abschnitt 9. Lief noch mit ny = 120, die Rundung ist inzwischen korrigiert |
+| `kc_tag_p1` (30 min LES ab 08 Uhr) | erster LES-Tagesfall, Puffer Stufe 1, 136 × 120 × 56 | lief; Vorlauf 24 h in rund 2 min, Zeitschritt 0,24–0,29 s |
+| `kc_tag_v1`, `kc_tag_v2` | Puffervergleich Stufe 1 gegen 2 (Legacy-Static-Driver) | Kernmittel unter den Schwellen (Abschnitt 6) |
+| `kc_legacyho_ist_les_1` … `_4` | LES aus dem Standortpaket, Puffer Stufe 1 | Abbruch mit SIGFPE im ersten LES-Schritt; Ursache: Puffer zu klein |
+| `kc_legacyho_ist_les_5` | LES aus dem Standortpaket, Puffer Stufe 3 (= Faktor 5), 328 × 176 | stabil; 26 min LES gerechnet (etwa 2,1 min Wandzeit je LES-Minute), dann vom Projektleiter beendet |
+| `kc_legacyho_*_ofl_1` | Oberflächenmodus Ist und Pläne | fertig; T_mrt und UTCI erst in neu gebauten Fällen |
 
-## 5. Bekannte Lücken
+## 5. Offene Punkte (Stand 11.11.2026, 22 Uhr)
 
-- Puffer-Testreihe, Lauf ohne `winddamp`, Laufzeit eines vollen Tages.
-- Sonnensegel im statischen Treiber.
-- ENVI-met-Pflanzendaten (`legacy/.../plant_library`, Simple Plants) werden im neuen Weg nicht verwendet; sie bleiben nur in `legacy/`.
-- Baumbibliothek schrittweise mit Standardbäumen aus der Literatur füllen (je Wert Quelle in `literatur.bib`).
-- Flächige Vegetation (Vegetationshöhenraster, LAD-Profil nach palm_csd) noch nicht angebunden.
-- Realer Helios-Export noch nicht erzeugt (Daten müssen auf hal2 geladen werden); erster PALM-Lauf aus einem Standortpaket steht aus.
-- Treiber für den Oberflächenmodus mit Wetterzeitreihe (Eingriff in PALM), zurückgestellt.
-- Oberflächenmodus: T_mrt aus dem Strahlungsmodell (`rtm_mrt`), UTCI nachberechnet (`core/klimacheck_core/komfort.py`, pythermalcomfort, fester 10-m-Profilwind, nur relativ). Beides noch nicht gegen BIO einer LES verglichen.
-- Externe Prüfung: Bewertung und Umsetzung in [external-review-bewertung.md](external-review-bewertung.md); E1/Z3 (einheitlicher UTCI-Weg) und E7 (Transpiration an) umgesetzt; E4 (Schattenkontext) als Vorschlag in [palm/schattenkontext.md](palm/schattenkontext.md).
-- Web 0.6: Batchläufe ([web/anleitung.md](web/anleitung.md)); Einzel- und Batchstart enden mit FERTIG nur bei „palmrun finished“, sonst ABGEBROCHEN.
-- Burntest vorbereitet, noch nicht gerechnet ([palm/burntest.md](palm/burntest.md)); `fall_bauen.py` kann `--ensemble` und `--minuten`.
-- Fassaden- und Dachbegrünung umgesetzt (Maßnahmen, Standortraster, PALM `building_fraction`), noch kein PALM-Lauf damit ([palm/begruenung.md](palm/begruenung.md)).
-- Umgebung um den Hof („Umgebung m“, `--kontext`) mitrechenbar; Weite selbst abgeschätzt ([palm/schattenkontext.md](palm/schattenkontext.md)).
-- Schattenwurf und Sonnenstunden ohne Simulation (`core/klimacheck_core/schatten.py`) in der Bearbeitungskarte.
-- LES-Läufe mit Fenster ab 9 Uhr brechen mit SIGFPE ab (calc_ol bzw. STG); Ursache offen, Diagnose mit `startzeit_test.sh` und `nan_pruefen.py`.
+Erledigt seit der letzten Fassung: Puffer-Testreihe und Ursache der LES-Abbrüche (Puffer zu klein,
+Vorgabe jetzt Faktor 5); Lauf ohne `winddamp` (kein nachweisbarer Einfluss im Hof); T_mrt und UTCI im
+Oberflächenmodus; Begrünung, Umgebungsring, Schatten, Batch, Installation, Hessen-Adapter.
+
+Offen:
+
+- **Burntest rechnen** (Stufe A etwa 6 h, B 11 h, C 18 h; [palm/burntest.md](palm/burntest.md)). Erst danach
+  Rauschschwellen für Differenzkarten; erste PALM-Läufe mit Fassaden- und Dachbegrünung.
+- **Voller LES-Tag aus einem Standortpaket** mit Puffer-Faktor 5 (Laufzeit, Stabilität über 9 h).
+- **Steinmühle:** echter Hof-Umriss, Import auf hal2 ausführen, Gelände (DGM) noch nicht übernommen.
+- **Helios:** realer Export und erster Lauf aus dem Paket.
+- **Installation** auf einem frischen Rechner noch nicht ausgeführt ([install/README.md](../install/README.md)).
+- **Tests mit Zusatzpaketen** (site, `test_fall_bauen.py`, Batch gegen echtes palmrun) auf hal2 ausführen.
+- Oberflächenmodus: T_mrt (`rtm_mrt`) und nachberechnete UTCI noch nicht gegen BIO einer LES verglichen.
+- Flächige Vegetation (Vegetationshöhenraster, LAD-Profil nach palm_csd) noch nicht angebunden;
+  Baumbibliothek mit Literaturquellen füllen; Sonnensegel im statischen Treiber.
+- Wetterzeitreihe im Oberflächenmodus (Eingriff in PALM), zurückgestellt.
+- Unabhängige Gegenprobe des statischen Treibers mit SanDyPALM (optional, [palm/decisions.md](palm/decisions.md)).
+- PALM-meteo-Korrekturen an die PALM-Gruppe melden.
+- ENVI-met-Pflanzendaten bleiben nur in `legacy/`.
 
 ## 6. Vergleichslauf Puffer (Stand 11.11.2026, 10:30)
 

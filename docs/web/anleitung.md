@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 11.11.2026, Version 0.3. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 11.11.2026, Version 0.6.1. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../softwarestand.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../palm/methode-les-tagesgang.md).
 
@@ -18,14 +18,11 @@ Strahlungstag, keine Messung. Ergebnisse sind nicht gegen Messungen geprüft.
 
 ## 2. Start
 
-Auf hal2, einmalig:
-
-```bash
-bash ~/dev/klimacheck/scripts/venv_anlegen.sh --test
-```
-
-Das legt `~/dev/klimacheck/.venv` mit allen Paketen an (Import, Export, Fallbau, Web) und
-führt alle Tests aus. Dann, mit geladener PALM-Umgebung (damit `palmrun` gefunden wird):
+Einmalig einrichten: auf einem neuen Rechner `bash install/installieren.sh` (PALM, PALM-meteo,
+venv, Prüfung), auf einem Rechner mit PALM `bash install/04_klimacheck.sh`
+([Installation](../../install/README.md)). Das legt `<repo>/.venv` mit allen Paketen an und schreibt
+`~/.config/klimacheck/umgebung.sh` mit allen Pfaden; `web/starten.sh` liest diese Datei, damit
+`palmrun` auch ohne geladene PALM-Umgebung gefunden wird. Dann:
 
 ```bash
 ~/dev/klimacheck/web/starten.sh        # http://127.0.0.1:8008
@@ -57,8 +54,8 @@ führt alle Tests aus. Dann, mit geladener PALM-Umgebung (damit `palmrun` gefund
 
 **Einfach und erweitert.** Ohne „Erweitert“ sieht man nur, was für einen einfachen oder mittleren
 Lauf nötig ist: Beläge, Vegetation malen, Baum (Stufe 2), Wetterauswahl und „Simulation starten“
-mit den Vorgaben (LES, Fenster Sonnenhöhe über 30°, Puffer Stufe 1, ohne winddamp, unvollständige
-Bäume weglassen). „Erweitert“ zeigt zusätzlich Wetterfelder mit Profilspeicherung, Modus, Puffer,
+mit den Vorgaben (LES, Fenster Sonnenhöhe über 30°, Puffer-Faktor 5, ohne winddamp, Transpiration an,
+unvollständige Bäume weglassen). „Erweitert“ zeigt zusätzlich Wetterfelder mit Profilspeicherung, Modus, Puffer,
 Fenster, Tag, winddamp, PALM-Bäume, „Nur vorbereiten“, Logs und Protokoll. Die Wahl bleibt im
 Browser gespeichert.
 

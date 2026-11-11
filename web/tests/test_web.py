@@ -282,3 +282,14 @@ class Ergebnis(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Version(unittest.TestCase):
+    def test_eine_versionsnummer(self):
+        import re
+        repo = WEB.parent
+        v = re.search(r'^VERSION = "([^"]+)"', (WEB / "klimacheck_web" / "server.py").read_text(), re.M).group(1)
+        self.assertIn(f"<title>KlimaCheck Web {v}</title>", (WEB / "klimacheck_web" / "static" / "index.html").read_text())
+        for f in ("docs/web/anleitung.md", "docs/web/kurzanleitung.md"):
+            self.assertIn(f"Version {v}.", (repo / f).read_text(), f)
+        self.assertIn(f"KlimaCheck Web {v})", (WEB / "README.md").read_text())

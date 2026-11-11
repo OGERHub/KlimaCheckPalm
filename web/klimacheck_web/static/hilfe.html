@@ -7,27 +7,23 @@ th{background:#eef3f3}pre{background:#f3f6f6;padding:8px;border-radius:6px;overf
 </style></head><body>
 <p><a href="#kurzanleitung">Kurzanleitung</a> · <a href="#anleitung">Anleitung</a> · <a href="#schaltflaechen">Schaltflächen</a> · <a href="#literatur">Literatur</a></p>
 <div id="kurzanleitung"><h1>KlimaCheck Web – Kurzanleitung</h1>
-<p>Stand 11.11.2026, Version 0.3. Ausführlich: <a href="#anleitung">Anleitung</a>.</p>
+<p>Stand 11.11.2026, Version 0.6.1. Ausführlich: <a href="#anleitung">Anleitung</a>.</p>
 <ol>
-<li><b>Starten</b> (hal2, PALM-Umgebung geladen): einmalig <code>bash ~/dev/klimacheck/scripts/venv_anlegen.sh</code>, dann <code>~/dev/klimacheck/web/starten.sh</code> und im Browser <code>http://127.0.0.1:8008</code>.
+<li><b>Starten:</b> einmalig einrichten mit <code>bash install/installieren.sh</code> (neuer Rechner) bzw. <code>bash install/04_klimacheck.sh</code> (PALM schon da), siehe Installation <span class="q">(Projektdokumentation)</span>; dann <code>web/starten.sh</code> und im Browser <code>http://127.0.0.1:8008</code>.
 <li><b>Standort</b> oben wählen (<code>legacy_hof_v08</code> oder, nach dem Export, <code>helios</code>).
 <li><b>Reiter „Szenario“:</b> Namen eintragen (a–z, 0–9, _), <b>Anlegen</b>. Der Ist-Zustand <code>ist</code> ist nicht bearbeitbar.
 <li><b>Reiter „Maßnahmen“:</b> Werkzeug wählen (Belag, Vegetation malen, Baum), Werte setzen, in die linke Karte klicken bzw. ziehen. Jede Maßnahme wird sofort gespeichert. <b>Info</b> und Klick zeigt, was an einer Stelle liegt. „Ansicht“ → <b>Schattenwurf</b> zeigt sofort den Schatten zur Uhrzeit (mit Abspielen), „Sonnenstunden“ die direkte Sonne über den Tag.
-<li><b>Reiter „Rechnen“:</b> Wetter wählen (Vorgabe heißer Tag) und <b>Simulation starten</b>. Die Tabelle zeigt Fortschritt und Ortszeit; es läuft immer nur eine Simulation. Ein LES-Tag (9–18 Uhr) dauert auf hal2 etwa 5–6 h. <b>Mehrere Simulationen:</b> unter „Batch“ Szenarien ankreuzen, hinzufügen, <b>Batch anlegen</b>, <b>Batch starten</b>. Das Startskript läuft auch ohne Oberfläche; <code>batch.log</code> zeigt jeden Befehl.
+<li><b>Reiter „Rechnen“:</b> Wetter wählen (Vorgabe heißer Tag) und <b>Simulation starten</b>. Die Tabelle zeigt Fortschritt und Ortszeit; es läuft immer nur eine Simulation. Ein LES-Tag (9–18 Uhr) dauerte auf hal2 (8 Kerne) etwa 5–6 h; andere Rechner messen sich mit dem Burntest selbst. <b>Mehrere Simulationen:</b> unter „Batch“ Szenarien ankreuzen, hinzufügen, <b>Batch anlegen</b>, <b>Batch starten</b>. Das Startskript läuft auch ohne Oberfläche; <code>batch.log</code> zeigt jeden Befehl.
 <li><b>Ergebnis</b> (rechts): Simulation wählen, Zeitregler schieben. Die drei Karten zeigen gefühlte Hitze (UTCI-Klassen), Strahlung auf den Körper (T_mrt) und Oberflächentemperatur. Für Plan gegen Ist den Ist-Lauf als <b>Vergleich</b> wählen und „Unterschied zum Vergleich“ zeigen. Klick in eine Karte setzt einen <b>Messpunkt</b>, Ziehen eine Fläche; darunter erscheint der Tagesgang. Weitere Ausgaben links unter „Ansicht“.
 <li><b>Erweitert</b> (oben) blendet Wetterfelder, Modus (LES oder Oberflächenmodus), Puffer, Fenster, PALM-Bäume, Logs und Protokoll ein.
 </ol>
 <p>Ist und Plan sind nur dann fair vergleichbar, wenn Modus, Wetter und h_max gleich sind; die Oberfläche warnt sonst.</p></div><hr><div id="anleitung"><h1>KlimaCheck Web – Anleitung</h1>
-<p>Stand 11.11.2026, Version 0.3. Kurzfassung: <a href="#kurzanleitung">Kurzanleitung</a>. Technischer Stand und Tests: Softwarestand <span class="q">(Projektdokumentation)</span>. Fachliche Begründung des LES-Aufbaus: Methode LES-Tagesgang <span class="q">(Projektdokumentation)</span>.</p>
+<p>Stand 11.11.2026, Version 0.6.1. Kurzfassung: <a href="#kurzanleitung">Kurzanleitung</a>. Technischer Stand und Tests: Softwarestand <span class="q">(Projektdokumentation)</span>. Fachliche Begründung des LES-Aufbaus: Methode LES-Tagesgang <span class="q">(Projektdokumentation)</span>.</p>
 <h2>1. Zweck und Grenzen</h2>
 <p>KlimaCheck Web ist die Oberfläche für den Vergleich von Schulhof-Szenarien mit dem Stadtklimamodell PALM (<a href="#lit_maronga2020">Maronga et al. 2020</a>). Ein Szenario ist der Ist-Zustand eines Standorts plus eine Liste von Maßnahmen (Beläge, Vegetation). Aus jedem Szenario wird ein PALM-Fall gebaut und gerechnet; die Oberfläche zeigt Ergebnisse und Differenzen im Hof.</p>
 <p>Vorrang haben Laufzeit und der <b>relative</b> Vergleich von Szenarien, nicht die absolute Güte einzelner Werte (Projektentscheidung 11.11.2026). Der Antrieb ist ein synthetischer Strahlungstag, keine Messung. Ergebnisse sind nicht gegen Messungen geprüft.</p>
 <h2>2. Start</h2>
-<p>Auf hal2, einmalig:</p>
-<pre>
-bash ~/dev/klimacheck/scripts/venv_anlegen.sh --test
-</pre>
-<p>Das legt <code>~/dev/klimacheck/.venv</code> mit allen Paketen an (Import, Export, Fallbau, Web) und führt alle Tests aus. Dann, mit geladener PALM-Umgebung (damit <code>palmrun</code> gefunden wird):</p>
+<p>Einmalig einrichten: auf einem neuen Rechner <code>bash install/installieren.sh</code> (PALM, PALM-meteo, venv, Prüfung), auf einem Rechner mit PALM <code>bash install/04_klimacheck.sh</code> (Installation <span class="q">(Projektdokumentation)</span>). Das legt <code>&lt;repo&gt;/.venv</code> mit allen Paketen an und schreibt <code>~/.config/klimacheck/umgebung.sh</code> mit allen Pfaden; <code>web/starten.sh</code> liest diese Datei, damit <code>palmrun</code> auch ohne geladene PALM-Umgebung gefunden wird. Dann:</p>
 <pre>
 ~/dev/klimacheck/web/starten.sh        # http://127.0.0.1:8008
 </pre>
@@ -43,7 +39,7 @@ bash ~/dev/klimacheck/scripts/venv_anlegen.sh --test
 <li><b>Rechts:</b> Auswahl von Simulation, Vergleich, „Zeigen“ (Werte oder Unterschied), Mittelwerten
 <p>und Zeit; darunter drei Karten nebeneinander: gefühlte Hitze (UTCI, wahlweise PT), Strahlung auf den Körper (T_mrt) und Oberflächentemperatur; darunter <b>Messpunkte und Tagesgang</b>.</p>
 </ul>
-<p><b>Einfach und erweitert.</b> Ohne „Erweitert“ sieht man nur, was für einen einfachen oder mittleren Lauf nötig ist: Beläge, Vegetation malen, Baum (Stufe 2), Wetterauswahl und „Simulation starten“ mit den Vorgaben (LES, Fenster Sonnenhöhe über 30°, Puffer Stufe 1, ohne winddamp, unvollständige Bäume weglassen). „Erweitert“ zeigt zusätzlich Wetterfelder mit Profilspeicherung, Modus, Puffer, Fenster, Tag, winddamp, PALM-Bäume, „Nur vorbereiten“, Logs und Protokoll. Die Wahl bleibt im Browser gespeichert.</p>
+<p><b>Einfach und erweitert.</b> Ohne „Erweitert“ sieht man nur, was für einen einfachen oder mittleren Lauf nötig ist: Beläge, Vegetation malen, Baum (Stufe 2), Wetterauswahl und „Simulation starten“ mit den Vorgaben (LES, Fenster Sonnenhöhe über 30°, Puffer-Faktor 5, ohne winddamp, Transpiration an, unvollständige Bäume weglassen). „Erweitert“ zeigt zusätzlich Wetterfelder mit Profilspeicherung, Modus, Puffer, Fenster, Tag, winddamp, PALM-Bäume, „Nur vorbereiten“, Logs und Protokoll. Die Wahl bleibt im Browser gespeichert.</p>
 <h2>4. Standorte</h2>
 <p>Ein Standort ist ein Standortpaket nach spec/standortpaket.md <span class="q">(Projektdokumentation)</span>.</p>
 <ul>

@@ -14,6 +14,8 @@ Stand: 10.11.2026 · Diese Fassung ersetzt die bisherige Eigenkern-Reihenfolge; 
 
 **Stand 10.11.2026:** Codelektüre am Commit `d0c15822` liegt vor ([Audit](palm/audit.md), [Abhängigkeiten](palm/dependencies.csv), [vorläufige Entscheidungen](palm/decisions.md)). Hauptbefund: PALM enthält mit dem Oberflächen-Spinup bereits einen Modus ohne Atmosphärenprognose; für KlimaCheck fehlen dort Wetterzeitreihe, Feuchte und Messstrahlung. Build, Lauf und Messung stehen aus.
 
+**Stand 11.11.2026:** Build auf hal2 erfolgreich, Oberflächenmodus und LES-Tagesgang gemessen ([Stand und Verlauf](palm/stand-und-naechste-schritte.md), [Methode](palm/methode-les-tagesgang.md)); Entscheidung für PALM als Rechenkern über Treiberdateien ([ADR 0003](adr/0003-les-tagesgang-offline-nesting.md)). Offene Punkte führt der [Softwarestand](softwarestand.md), Abschnitt 5.
+
 **P0-Artefakte:** `docs/palm/audit.md`, `docs/palm/dependencies.csv`, `docs/palm/decisions.md`, `validation/palm/` mit reproduzierbarem Build/Run/Benchmark, minimalem Input und maschinenlesbarem Ergebnis; Pfade sind Zielvorschläge und müssen nicht schon existieren.
 
 ## P1 – Datenvertrag und Minimalstandort (parallel zu P0)
