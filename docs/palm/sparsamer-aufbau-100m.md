@@ -170,3 +170,17 @@ Geprüft wurde ein Skript, das die Treiberdatei direkt mit netCDF4 schreibt, sam
   - Die Feuchte ist konstant bei 5 g/kg, obwohl TRY Feuchtewerte liefert.
   - Der Wind ist bis 10 m Höhe konstant 2 m/s, ohne Grenzschichtprofil. PALM-meteo bietet dafür das Plugin `winddamp`.
 - **Richtig:** Die Grundidee einer wachsenden Mischungsschicht über einer stabilen freien Atmosphäre. Außerdem die Aussagen, dass das Offline-Nesting keine zyklischen Ränder zulässt und dass der Turbulenzgenerator Pflicht ist.
+
+### 7.5 Prüfung eingefügter Hinweise zum Turbulenzgenerator (2026-11-11)
+
+Quellen: `src/synthetic_turbulence_generator_mod.f90`, Zeile 1112 ff.; `docs/content/data/namelists/stg_par.yml`; `docs/content/Reference/Modules/Synthetic_turbulence/index.md`.
+
+- **Namelist:** Die Parameter stehen in einer eigenen Namelist `&stg_par`, nicht in `&initialization_parameters`. Sie kennt nur sieben Parameter: `boundary_layer_depth`, `compute_velocity_seeds_local`, `disturb_theta`, `dt_stg_adjust`, `dt_stg_call`, `switch_off_module`, `theta_amplitude`.
+  - `use_stg`, `param_stg`, `stg_profile_heights`, `stg_uu/vv/ww_profile` und `stg_length_scale` gibt es nicht. PALM würde mit einem Namelistfehler abbrechen.
+- **Reynolds-Spannungen:** Sie werden entweder aus der ASCII-Datei `STG_PROFILES` gelesen oder automatisch nach Rotach et al. (1996) parametrisiert. Grundlage sind dann die Einstromprofile, die Grenzschichthöhe, die Rauigkeit, u* und der fühlbare Wärmestrom.
+  - Ohne Eintrag ist der Generator also nicht wirkungslos.
+  - `dt_stg_adjust` (Vorgabe 1800 s) ist das Intervall, in dem diese Statistik neu angepasst wird. Die Doku nennt das ausdrücklich als wichtig für Tagesgänge.
+  - `dt_stg_call` (Vorgabe 0 s) bedeutet einen Aufruf in jedem Zeitschritt.
+- **Ränder:** Beim Offline-Nesting wirkt der Generator an allen Seitenrändern zugleich, weil Einstrom und Ausstrom wechseln können. `bc_lr` und `bc_ns` setzt PALM selbst (siehe 7.1). `'dirichlet_0'` ist dafür kein gültiger Wert.
+- **Puffer:** Die genannten 200–500 m haben keinen Beleg in PALM. Der Guide nennt d = 2 u_h z_i / w* und typischerweise 10–15 km im Mesoskalenkontext.
+  - `disturb_theta = .T.` verkürzt laut Doku die Anlaufstrecke deutlich. Die Funktion ist aber noch in der Testphase.
