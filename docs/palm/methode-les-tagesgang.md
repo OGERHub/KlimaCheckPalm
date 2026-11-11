@@ -346,8 +346,9 @@ Alle Eingriffe liegen außerhalb des Repos (GPL-Code). Die Patches stehen unter
     BIO im Vorlauf: 0 gültige Zellen (bestätigt die Quelltextprüfung). Die Oberflächen sind in der LES
     wärmer, obwohl die bodennahe Luft kühler ist, und verdunsten weniger. Das passt zu schwächerem
     Austausch: Im Vorlauf weht der feste Wind überall, in der LES im Hof im Mittel 0,89 m/s in 1,5 m.
-    Die niedrigere Strahlungsbilanz der LES folgt größtenteils aus der höheren Ausstrahlung der
-    wärmeren Flächen. Getrennt sind diese Ursachen nicht: Lufttemperatur (Sinus gegen linear),
+    Die niedrigere Strahlungsbilanz der LES ist mit der höheren Ausstrahlung der wärmeren Flächen
+    verträglich (Abschätzung 4εσT³·ΔT ≈ 24 W/m² bei ε = 0,95, T = 317 K, ΔT = 3,5 K; der Rest
+    gleicht sich vermutlich über die stärkere Gegenstrahlung warmer Nachbarflächen aus, ungeprüft). Getrennt sind diese Ursachen nicht: Lufttemperatur (Sinus gegen linear),
     Windfeld und eine Stunde LES nach dem Vorlauf wirken gemeinsam. Das Rauschen zwischen zwei
     LES-Läufen für diese Größen ist noch abzuschätzen (`--ofl kc_tag_v1_ow --zeit-ofl 3600`).
   - Lufttemperatur im Vorlauf (`time_integration_spinup.f90`, Zeile 270 ff.): nur in den Zellen
