@@ -326,10 +326,27 @@ Alle Eingriffe liegen außerhalb des Repos (GPL-Code). Die Patches stehen unter
   - Der Vorlauf endet um 13 Uhr Ortszeit, Ausgabe auch während des Vorlaufs.
   - Vergleich im Kern mit `kc_tag_v1` zwischen 12 und 13 Uhr: Oberflächentemperaturen sowie T_mrt und UTCI.
   - Er zeigt die Wirkung der aufgelösten Atmosphäre gegenüber vorgegebener Luft.
-  - Vorher zu prüfen: Gibt BIO während des Vorlaufs T_mrt und UTCI aus?
+  - Geprüft (11.11.2026, Quelltext PALM 25.10.1): BIO rechnet im Vorlauf nicht.
+    `bio_calculate_thermal_index_maps` wird nur in `time_integration.f90` (Zeile 1334 und 1537)
+    aufgerufen, nicht in `time_integration_spinup.f90`; die BIO-Variablen stehen zwar in der
+    Ausgabe von `kc_ofl_v1`, sind aber nicht berechnet. Verglichen werden deshalb nur
+    Oberflächengrößen (tsurf, rad_net, shf, qsws) und Θ in der untersten Höhe
+    (`validation/palm/les_tag/vergleich_oberflaeche.py`).
+  - Lufttemperatur im Vorlauf (`time_integration_spinup.f90`, Zeile 270 ff.): nur in den Zellen
+    über Oberflächen, `spinup_pt_mean + spinup_pt_amplitude · cos(Zenitwinkel)`, um 1 h verzögert.
+    Mit 28 ± 7 °C am 20. Juli bei 51° N ergibt das etwa 26 bis 34 °C statt 21 bis 35 °C
+    (Rechnung: cos Z zwischen −0,32 und 0,86). Gleiches Mittel und gleiche Amplitude heißen also
+    nicht gleicher Temperaturverlauf.
   - Bekannter Unterschied: Im Oberflächenmodus ist die Lufttemperatur ein Sinus, im LES-Treiber linear. Ein linearer Verlauf im Oberflächenmodus braucht den zurückgestellten PALM-Eingriff „Wetterantrieb im Oberflächenmodus“.
 
-- Erledigt: Vergleichslauf Stufe 1 gegen Stufe 2 (6.3). Offen: Lauf mit und ohne `winddamp`, Laufzeit des vollen Tages, zeitlich gemittelte Ausgabe von T_mrt und UTCI. BIO bietet sie an: `bio_mrt*_xy_av` und `bio_utci*_xy_av` (`biometeorology_mod.f90`, Zeile 655 ff.). UTCI wird dabei aus gemittelten Eingangsgrößen berechnet, nicht als Mittel der Momentanwerte. Ab sofort schreibt `fall_bauen.py` beide aus.
+- Erledigt: Lauf ohne `winddamp` (`kc_tag_v1_ow` gegen `kc_tag_v1`, 12–13 Uhr, 11.11.2026). Im Kern
+  mittlere absolute Abweichung Θ 0,082 K (P95 0,195), Wind 0,065 m/s (P95 0,197), T_mrt 0,10 K
+  (P95 0,30), UTCI 0,63 K (P95 1,68); Kernmittel fast gleich (Θ 305,414/305,403 K, Wind 0,892/0,892 m/s,
+  UTCI 39,78/39,75 °C). Alle unter den Schwellen aus 6.3. Die Abweichungen liegen in der Größe des
+  Puffervergleichs, also auf dem Niveau der turbulenten Schwankung der Momentanwerte; ein Einfluss
+  von `winddamp` auf den Hof ist nicht nachweisbar. Die Laufzeit (3858 s gegen 2113 s bei gleicher
+  Zeitschrittzahl) ist wegen gleichzeitiger Last auf hal2 nicht aussagekräftig.
+- Erledigt: Vergleichslauf Stufe 1 gegen Stufe 2 (6.3). Offen: Laufzeit des vollen Tages, zeitlich gemittelte Ausgabe von T_mrt und UTCI. BIO bietet sie an: `bio_mrt*_xy_av` und `bio_utci*_xy_av` (`biometeorology_mod.f90`, Zeile 655 ff.). UTCI wird dabei aus gemittelten Eingangsgrößen berechnet, nicht als Mittel der Momentanwerte. Ab sofort schreibt `fall_bauen.py` beide aus.
 - RANS bleibt ausgeschlossen. PALM rechnet RANS mit expliziter Diffusion, der Zeitschritt ist begrenzt durch 0,125 · min(dx², dz²) / max(K_h, 2 K_m) (`src/timestep.f90`, Zeile 279 ff.). Gemessen bei 1 m: 0,034 s (RANS `tke-l`) gegen 0,24–0,29 s (LES).
 - Schwelle für die Konvergenz der Puffer.
 - Sonnensegel als Maßnahme im statischen Treiber.

@@ -20,6 +20,7 @@ Begründung steht in [docs/palm/methode-les-tagesgang.md](palm/methode-les-tages
 | `site/helios-autoimport/scripts/gpkg_anlegen.py` | leeres Kartierungs-GeoPackage mit allen Ebenen (rekonstruiert aus QGIS-Projekt und Importskripten) | `site/helios-autoimport/tests/` |
 | `site/helios-autoimport/scripts/standortpaket_exportieren.py` | Helios-Kartierung → Standortpaket (GeoTIFFs, `gebaeude.gpkg`, `baeume.gpkg`, `paket.json`, `export_bericht.json`), Prüfung mit `standort.pruefe` | `site/helios-autoimport/tests/test_standortpaket.py` (fiona, rasterio, geopandas) |
 | `web/klimacheck_web/` | Weboberfläche 0.1: Standort, Szenarien, Fallbau/-start, Ergebnisse und Differenzen im Kern ([web/README.md](../web/README.md)) | `web/tests/test_web.py` |
+| `validation/palm/les_tag/vergleich_auswerten.py`, `vergleich_oberflaeche.py` | Kernvergleich zweier LES-Fälle; Oberflächenmodus (Vorlauf) gegen LES | – |
 | `validation/palm/cdf_lesen.py`, `karte_bodenschnitt.py`, `messreihe/` | Auswertung, Messreihe des Oberflächenmodus | – |
 | `scripts/literatur.py`, `scripts/pruefe_dokumentation.py` | Literaturliste aus `literatur.bib`; Prüfung von Kennungen und Verweisen | – |
 
