@@ -2,8 +2,12 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 0.3.1</title>
+<title>KlimaCheck Web 0.3.2</title>
 <style>
+.schwebend{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(820px,94vw);max-height:80vh;overflow:auto;
+ background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
+.schwebkopf{display:flex;align-items:center;gap:8px;cursor:move;user-select:none;margin:-4px 0 8px}
+.schwebkopf button{border:0;background:none;font-size:16px;cursor:pointer}
 :root{color-scheme:light;font-family:system-ui,-apple-system,sans-serif;color:#202d32;background:#eef2f2}
 *{box-sizing:border-box}body{margin:0}
 .top{background:#173b46;color:#fff;padding:8px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}
@@ -135,11 +139,11 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
   <div id="belegt" class="hint warn"></div>
   <h3>Simulationen dieses Standorts</h3>
   <table id="faelle"></table>
-  <div id="profilbox" style="display:none">
-   <h3>Randprofile <span id="profilfall" class="hint"></span></h3>
+  <div id="profilbox" class="schwebend" style="display:none" role="dialog" aria-label="Randprofile">
+   <div id="profilkopf" class="schwebkopf"><b>Randprofile</b> <span id="profilfall" class="hint"></span><span style="flex:1"></span><button id="profilzu" title="Schließen (Esc)">✕</button></div>
    <div class="row"><label>Stunde <select id="profilstunde"></select></label><label>Ansicht <select id="profilart"><option value="grafik">Grafik</option><option value="tabelle">Tabelle</option></select></label></div>
-   <canvas id="profilgrafik" width="520" height="220" aria-label="Vertikalprofile"></canvas>
-   <div id="profiltabelle" style="max-height:220px;overflow:auto"></div>
+   <canvas id="profilgrafik" width="780" height="420" style="width:100%" aria-label="Vertikalprofile"></canvas>
+   <div id="profiltabelle" style="max-height:60vh;overflow:auto"></div>
    <div id="profilhinweis" class="hint"></div>
   </div>
  </div>
@@ -400,8 +404,14 @@ function profilZeigen(){if(!profil)return;const i=+$('profilstunde').value,z=pro
  [['Θ °C',profil.theta_c[i],'#c0392b'],['q g/kg',profil.q_gkg[i],'#2e6fb5'],['Wind m/s',profil.wind[i],'#1f7a4d']].forEach(([t,w,f],n)=>{
   const x0=10+n*B,lo=Math.min(...w),hi=Math.max(...w),sp=(hi-lo)||1;g.strokeStyle='#ccd6d8';g.strokeRect(x0,O,B-10,H-O-U);
   g.beginPath();w.forEach((v,k)=>{const x=x0+(B-10)*((v-lo)/sp*0.9+0.05),y=O+(H-O-U)*(1-z[k]/zmax);k?g.lineTo(x,y):g.moveTo(x,y)});g.strokeStyle=f;g.lineWidth=2;g.stroke();
-  g.fillStyle='#50666b';g.font='10px system-ui';g.fillText(`${t}: ${lo.toFixed(1)}–${hi.toFixed(1)}`,x0+2,H-8)});
+  g.fillStyle='#50666b';g.font='13px system-ui';g.fillText(`${t}: ${lo.toFixed(1)}–${hi.toFixed(1)}`,x0+2,H-8)});
  g.fillStyle='#50666b';g.fillText(`${zmax.toFixed(0)} m`,12,O+10);}
+$('profilzu').onclick=()=>$('profilbox').style.display='none';
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('profilbox').style.display='none'});
+(()=>{const b=$('profilbox'),k=$('profilkopf');let d=null;   // Fenster am Kopf verschieben
+ k.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON')return;const r=b.getBoundingClientRect();d=[e.clientX-r.left,e.clientY-r.top];k.setPointerCapture(e.pointerId)});
+ k.addEventListener('pointermove',e=>{if(!d)return;b.style.transform='none';b.style.left=(e.clientX-d[0])+'px';b.style.top=(e.clientY-d[1])+'px'});
+ k.addEventListener('pointerup',()=>d=null)})();
 $('profilstunde').onchange=profilZeigen;$('profilart').onchange=profilZeigen;
 
 // ---------- Logs, Protokoll ----------
@@ -432,13 +442,13 @@ async function ergebnisseLaden(neueAchse){
  const alt=$('egroesse').value;$('egroesse').innerHTML=Object.entries(m.groessen).map(([g,t])=>`<option value="${g}">${t}</option>`).join('');
  if(alt&&m.groessen[alt])$('egroesse').value=alt;else if(m.groessen.tsurf)$('egroesse').value='tsurf';
  const g0=groesseFuer('utci',m)||$('egroesse').value,art=(m.art&&m.art[g0])||'xy',t=m.zeiten[art]||[];
- if(neueAchse!==false||+$('ezeit').max!==Math.max(0,t.length-1)){$('ezeit').max=Math.max(0,t.length-1);if(neueAchse!==false||+$('ezeit').value>t.length-1)$('ezeit').value=standardIndex(t,fall)}
+ if(neueAchse!==false||+$('ezeit').max!==Math.max(0,t.length-1)){$('ezeit').max=Math.max(0,t.length-1);$('ezeit').value=standardIndex(t,fall)}
  const a=faelle.find(f=>f.fall===fall),b=faelle.find(f=>f.fall===$('evergleich').value);let hinweis='';
  if(a&&b){if((a.modus||'les')!==(b.modus||'les'))hinweis+='Verschiedener Modus. ';if((a.antrieb_name||'heisser_tag')!==(b.antrieb_name||'heisser_tag'))hinweis+='Verschiedenes Wetter. ';
   if(Math.abs(a.h_max_m-b.h_max_m)>0.05)hinweis+='Verschiedenes Gitter (h_max). '}
  $('vergleichhinweis').textContent=hinweis?'Achtung: '+hinweis+'Die Differenz enthält dann mehr als die Wirkung der Maßnahmen.':'';
  const s=t[+$('ezeit').value],h0=a?(a.zeit_null_ortszeit??a.les_ortszeit[0]):0;
- $('ezeittext').textContent=s===undefined?'':`${uhr(h0+s/3600)} Uhr${s<0?' (Vorlauf)':''}`;
+ $('ezeittext').textContent=s===undefined?'':`${uhr(h0+s/3600)} Uhr${h0+s/3600<0?' Vortag':''}${s<0?' (Vorlauf)':''}`;
  for(const k of ['utci','mrt','extra']){const g=groesseFuer(k,m);
   if(!g){$('leg_'+k).innerHTML='';$('meld_'+k).textContent=k==='extra'?'':(a&&a.modus==='oberflaeche'?(k==='utci'?'UTCI gibt es im Oberflächenmodus nicht: PALM rechnet BIO nicht im Vorlauf. T_mrt steht rechts.':'T_mrt fehlt: Fall vor Version 0.3.1 gebaut. Neu rechnen.'):'Diese Größe fehlt in der Ausgabe.');
    const c=$(KARTEN[k].c);c.getContext('2d').clearRect(0,0,c.width,c.height);continue}

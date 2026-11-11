@@ -34,6 +34,11 @@ def _fehler(fn):
     except RuntimeError as e:
         sp.protokolliere("fehler", meldung=str(e)[:2000])
         raise HTTPException(status_code=500, detail=str(e)) from e
+    except Exception as e:                                   # Programmfehler: protokollieren, Text zeigen
+        import traceback
+        sp.protokolliere("fehler", meldung=f"{type(e).__name__}: {e}"[:500],
+                         stelle=traceback.format_exc(limit=4)[-1500:])
+        raise HTTPException(status_code=500, detail=f"Programmfehler {type(e).__name__}: {e}") from e
 
 
 def _json(a: np.ndarray, nachkomma: int = 2):
@@ -260,10 +265,10 @@ def ergebnis(fall: str, groesse: str, zeit: int = -1, vergleich: str | None = No
         aus = {"fall": fall, "groesse": groesse, "zeit_s": t, "feld": _json(f)}
         if vergleich:
             # gleiche Ortszeit statt gleichem Index (LES beginnt bei t = 0, Oberflächenmodus endet bei t = 0)
-            import json as _json
+            import json as jsonmod
             def null(fn):
                 fj = sp.k.jobs / fn / f"{fn}_fall.json"
-                d = _json.loads(fj.read_text(encoding="utf-8")) if fj.exists() else {}
+                d = jsonmod.loads(fj.read_text(encoding="utf-8")) if fj.exists() else {}
                 return d.get("zeit_null_ortszeit", (d.get("les_ortszeit") or [0])[0])
             ortszeit = null(fall) + t / 3600.0
             mv = ergebnisse.meta(sp.k.jobs / sp._fall(vergleich), vergleich)

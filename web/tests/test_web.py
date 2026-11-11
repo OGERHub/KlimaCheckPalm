@@ -137,6 +137,14 @@ class AntriebUndLauf(unittest.TestCase):
         with self.assertRaises(ValueError):                                  # Rechner belegt
             self.sp.lauf_starten(fall)
 
+    def test_belegt_schon_in_pmeteo_phase(self):
+        import os
+        job = self.r / "jobs" / "kc_hof_ist_2"; job.mkdir(parents=True)
+        (job / "starten.pid").write_text(str(os.getpid()))                   # lebender Prozess, noch kein RUN_CONTROL
+        self.assertEqual(self.sp.aktive_laeufe(), ["kc_hof_ist_2"])
+        (job / "FERTIG").write_text("")
+        self.assertEqual(self.sp.aktive_laeufe(), [])
+
 
 @unittest.skipUnless(HAT_NC, "netCDF4 fehlt")
 class Ergebnis(unittest.TestCase):

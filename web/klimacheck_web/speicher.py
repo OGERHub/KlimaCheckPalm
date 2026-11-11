@@ -337,6 +337,15 @@ class Speicher:
         for rc in (self.k.palm_arbeit / "tmp").glob("*/RUN_CONTROL"):
             if time.time() - rc.stat().st_mtime < alter_s:
                 aus.append(rc.parent.name.rsplit(".", 1)[0])
+        # eigene Starts, auch in der pmeteo-Phase vor RUN_CONTROL (sonst starten mehrere Läufe zugleich)
+        for pid_datei in self.k.jobs.glob("*/starten.pid"):
+            job = pid_datei.parent
+            try:
+                pid = int(pid_datei.read_text().strip())
+            except ValueError:
+                continue
+            if not (job / "FERTIG").exists() and Path(f"/proc/{pid}").exists():
+                aus.append(job.name)
         return sorted(set(aus))
 
     def _fortschritt(self, fall: str) -> dict | None:
