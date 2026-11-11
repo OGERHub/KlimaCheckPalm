@@ -237,10 +237,28 @@ Durch Verändern von Tmin und Tmax sowie der beiden Uhrzeiten verschieben sich d
 - Tests stehen in `core/tests/test_antrieb.py`. Sie prüfen die Sollwerte aus beiden ENVI-met-Dialogen auf 0,01 genau, etwa 26,38 °C um 0 Uhr beim heißen Tag.
 - **QGIS-Plugin geodata2ENVI-met 5.2** (H. Simon, GPL-2.0, `~/.local/share/QGIS/QGIS3/profiles/default/python/plugins/geodata2envimet`), nur gelesen, kein Code übernommen:
   - Simple Forcing (`geodata2ENVImet.py`, `update_temp_and_hum_simpleforcing`): Der Verlauf ist stückweise linear zwischen Min und Max, mit Übergang über Mitternacht. Die eigene Umsetzung liefert dieselben Werte.
-  - Domain-Vorgaben im Dialog (`geodata2ENVImet_dialog_base.ui`, `Worker.previewdz`): dz 3 m, 30 Schichten. Die unterste Zelle ist in 5 Teile geteilt, ab 20 m wird um 20 % je Schicht gestreckt. Daraus ergeben sich 34 Schichten und ein Oberrand bei etwa 1196 m.
+  - Nur als Kontext, nicht zu übernehmen (ENVI-met-spezifisch): Domain-Vorgaben im Dialog (`geodata2ENVImet_dialog_base.ui`, `Worker.previewdz`): dz 3 m, 30 Schichten. Die unterste Zelle ist in 5 Teile geteilt, ab 20 m wird um 20 % je Schicht gestreckt. Daraus ergeben sich 34 Schichten und ein Oberrand bei etwa 1196 m.
   - Ab 2500 m Oberrand warnt der Dialog. Darüber reicht das 1D-Randmodell von ENVI-met.
   - Die Domain wird erst in ENVI-met selbst geprüft.
 - **Befund zum Standardgradienten:** Mit 3,3 K/km wächst z_i nach der Parcel-Methode bis 16 Uhr auf rund 4,2 km. Absolut ist das unrealistisch.
   - Für eine Domain von etwa 100 m Höhe spielt das keine Rolle, denn z_i liegt ab etwa 6 Uhr über dem Oberrand.
   - Für tiefere Domains müsste das Morgenprofil stabiler gewählt werden.
 - **Probelauf PALM-meteo:** Fall `~/dev/_palm_runs/JOBS/kc_meteo_tag`, stündlich 0–24 Uhr, statischer Treiber aus dem PALM-meteo-Test `simple_wrf`. Er prüft den Fehlerverdacht aus 7.2.
+
+### 8.2 Übertragbares Konzept: fein am Boden, grob darüber (PALM statt ENVI-met)
+
+Projektleiter 2026-11-11: Gefragt ist nicht die Kopie der ENVI-met-Vorgaben. Gefragt ist das Konzept, die unterste Box aufzuteilen bzw. nach oben zu teleskopieren, übertragen auf PALM und PALM-meteo.
+
+- **Kein Aufteilen der untersten Zelle.** PALM kennt kein Aufteilen der untersten Zelle. Zwischen Oberfläche und erster Gitterebene zu(1) = dz/2 gilt MOST.
+  - Ein feineres dz am Boden ist nicht automatisch besser: z0 wird auf das 0,5-Fache der Höhe der bodennahen Schicht begrenzt, also auf dz/4. Bei dz = 1 m liegt die Grenze bei 0,25 m (Abschnitt 7).
+- **Entsprechung in PALM:** gleichmäßiges dz vom Boden bis über das höchste Hindernis, darüber vertikal gestreckt (Abschnitt 4).
+  - Die Gebäudekanten müssen im gleichmäßigen Bereich auf Gitterlinien liegen.
+- **Einschränkung durch PALM-meteo** (`palmmeteo_stdplugins/setup.py`, Zeilen 67–84; Konfiguration `domain:`):
+  - Es kennt nur die alte Streckung mit einem Bereich: `dz_stretch_level`, `dz_stretch_factor`, `dz_max`. Die neuen Felder `dz_stretch_level_start/_end` kennt es nicht.
+  - PALM 25.10.1 nimmt die alten Parameter noch an (`src/init_grid.f90`, Zeile 181 ff., abgebildet auf `dz_stretch_level_start(1)`).
+  - Ob die Höhenstufen von PALM-meteo auf 0,1 · dz genau denen von PALM entsprechen (DRV0005), prüft der erste Lauf.
+- **Mindestabstand nach oben:** PALM-meteo verlangt mindestens 3 freie Schichten über Gebäuden und Bewuchs (`nscl_free: 3`). Das ist eine Mindestprüfung, keine Empfehlung für die Höhe.
+- **Vorschlag, noch nicht entschieden:**
+  - dz = 1 m bis einige Meter über die höchste Krone oder das höchste Gebäude;
+  - darüber Streckung mit Faktor ≤ 1,08–1,10 (Doku: höchstens etwa 1,10–1,12) bis dz_max etwa 4–5 m;
+  - Oberrand rund 100–150 m, Dämpfungsschicht im oberen Teil.
