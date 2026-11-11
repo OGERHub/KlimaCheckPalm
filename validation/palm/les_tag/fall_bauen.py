@@ -180,6 +180,7 @@ P3D = """&initialization_parameters
                           'theta_xy_av', 'u_xy_av', 'v_xy_av',
                           'tsurf*_xy', 'shf*_xy', 'qsws*_xy', 'rad_net*_xy',
                           'bio_mrt*_xy', 'bio_utci*_xy', 'bio_perct*_xy',
+                          'bio_mrt*_xy_av', 'bio_utci*_xy_av',
  /
  &nesting_offl_parameters
  /
