@@ -52,8 +52,8 @@ bash ~/dev/klimacheck/scripts/venv_anlegen.sh --test   # anlegen und alle Tests 
 ~/dev/klimacheck/web/starten.sh                        # http://127.0.0.1:8008
 ```
 
-`starten.sh` nutzt eine aktive venv, sonst die Repo-venv (`KC_VENV` überschreibt
-den Ort), und prüft vorab die Pakete. Der Fallbau läuft mit demselben Python
+`starten.sh` nutzt immer die Repo-venv (`KC_VENV` überschreibt den Ort), auch wenn
+gerade eine andere venv aktiv ist, und prüft vorab die Pakete. Der Fallbau läuft mit demselben Python
 (`KC_PYTHON`). PALM-meteo bleibt in seiner eigenen venv (`KC_PMETEO_VENV`).
 
 Umgebungsvariablen (Vorgaben in `klimacheck_web/speicher.py`):
