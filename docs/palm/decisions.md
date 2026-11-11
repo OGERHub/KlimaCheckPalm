@@ -66,7 +66,7 @@ korrigiert nach gezielter Recherche am selben Tag.
 - **Weitere Werkzeuge für Treiber und Gebiet** (geprüft 11.11.2026): SanDyPALM (Python, ohne
   Oberfläche; statischer Treiber, WRF-Antrieb, OSM- und LCZ-Verfahren), GEO4PALM
   ([Lin et al. 2024](../literatur/literatur.md#lin2024geo4palm); GPL-3.0, letzter Commit 24.11.2025,
-  kleine Panel-Oberfläche zum Abstecken von Gebieten), im PALM-Quelltext `gridfinder`, `palmrungui`,
+  kleine Panel-Oberfläche zum Abstecken von Gebieten), PALM-GeM (Czech Academy of Sciences, Zenodo 2024; UrbanAtlas, OSM, EU-DEM, für 5–10 m), palmpy (Fluck), im PALM-Quelltext `gridfinder`, `palmrungui`,
   `watchdog` (PyQt). Keines bildet Szenarien, Antrieb ohne Mesoskalenmodell und Auswertung für
   KlimaCheck ab; sie bringen nichts, was KlimaCheck mit palm_csd und dem eigenen Treiberbau nicht
   schon hat. SanDyPALM taugt als unabhängige Gegenprobe für den eigenen statischen Treiber
