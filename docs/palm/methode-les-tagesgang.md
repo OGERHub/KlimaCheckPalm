@@ -349,8 +349,23 @@ Alle Eingriffe liegen außerhalb des Repos (GPL-Code). Die Patches stehen unter
     Die niedrigere Strahlungsbilanz der LES ist mit der höheren Ausstrahlung der wärmeren Flächen
     verträglich (Abschätzung 4εσT³·ΔT ≈ 24 W/m² bei ε = 0,95, T = 317 K, ΔT = 3,5 K; der Rest
     gleicht sich vermutlich über die stärkere Gegenstrahlung warmer Nachbarflächen aus, ungeprüft). Getrennt sind diese Ursachen nicht: Lufttemperatur (Sinus gegen linear),
-    Windfeld und eine Stunde LES nach dem Vorlauf wirken gemeinsam. Das Rauschen zwischen zwei
-    LES-Läufen für diese Größen ist noch abzuschätzen (`--ofl kc_tag_v1_ow --zeit-ofl 3600`).
+    Windfeld und eine Stunde LES nach dem Vorlauf wirken gemeinsam. 
+  - Rauschen zwischen zwei LES-Läufen derselben Szene (`kc_tag_v1_ow` gegen `kc_tag_v1`, 13 Uhr,
+    Momentanwerte; einziger Unterschied `winddamp`, das im Hof nicht nachweisbar wirkt, 11.11.2026):
+
+    | Größe | Mittel LES − LES | mittl. abs. Abw. | P95 | zum Vergleich ofl gegen LES: Mittel / mittl. abs. Abw. |
+    |---|---|---|---|---|
+    | T_surf | −0,04 K | 0,52 K | 1,79 K | +3,49 / 3,89 K |
+    | fühlbarer Wärmestrom | −3,3 W/m² | 22,7 | 102,1 | −6,3 / 45,8 |
+    | latenter Wärmestrom | +0,5 W/m² | 4,6 | 20,4 | −25,9 / 25,9 |
+    | Strahlungsbilanz | +0,4 W/m² | 3,8 | 12,3 | −15,4 / 18,6 |
+    | Θ unterste Ausgabehöhe | +0,03 K | 0,45 K | 1,42 K | −0,75 / 1,13 K |
+
+    Die Unterschiede zwischen Oberflächenmodus und LES bei Oberflächentemperatur, Verdunstung,
+    Strahlungsbilanz und bodennaher Lufttemperatur liegen deutlich über diesem Rauschen. Beim
+    fühlbaren Wärmestrom nicht: Der Mittelwertunterschied ist von der Schwankung nicht zu trennen,
+    und die Hälfte der zellweisen Abweichung ist schon zwischen zwei LES-Läufen vorhanden.
+    Momentanwerte einzelner Zellen sind beim fühlbaren Wärmestrom nicht interpretierbar.
   - Lufttemperatur im Vorlauf (`time_integration_spinup.f90`, Zeile 270 ff.): nur in den Zellen
     über Oberflächen, `spinup_pt_mean + spinup_pt_amplitude · cos(Zenitwinkel)`, um 1 h verzögert.
     Mit 28 ± 7 °C am 20. Juli bei 51° N ergibt das etwa 26 bis 34 °C statt 21 bis 35 °C

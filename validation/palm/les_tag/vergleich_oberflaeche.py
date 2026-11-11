@@ -94,7 +94,17 @@ def main() -> None:
         info = dict(gueltige_zellen=int(w.size), min=float(w.min()) if w.size else None,
                     max=float(w.max()) if w.size else None)
         erg["bio_ofl"][n] = info
-        print(f"{n:12s} im Vorlauf: {info}  (nicht berechnet, siehe Kopf)")
+        if a.zeit_ofl <= 0:                               # Vorlauf: BIO nicht berechnet
+            print(f"{n:12s} im Vorlauf: {info}  (nicht berechnet, siehe Kopf)")
+        elif n in t.variables and w.size:                 # zwei LES-Fälle: BIO vergleichen
+            B = kernfeld(t, n, it, kern_t)
+            d = B - A
+            e = dict(ofl=float(np.nanmean(A)), tag=float(np.nanmean(B)), tag_minus_ofl=float(np.nanmean(d)),
+                     mittlere_abs_abweichung=float(np.nanmean(np.abs(d))),
+                     p95_abs=float(np.nanpercentile(np.abs(d), 95)))
+            erg["groessen"][n] = e
+            print(f"{n:12s} ofl {e['ofl']:9.3f}  tag {e['tag']:9.3f}  tag−ofl {e['tag_minus_ofl']:+8.3f}  "
+                  f"|Δ| {e['mittlere_abs_abweichung']:7.3f}  P95 {e['p95_abs']:7.3f}")
     o.close(); t.close()
     ziel = jobs / f"vergleich_{a.ofl}_{a.tag}.json"
     ziel.write_text(json.dumps(erg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
