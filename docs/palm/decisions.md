@@ -23,28 +23,38 @@ erneut entschieden.
 
 ## Bedienoberfläche: palmrungui und PALM-4U GUI (11.11.2026)
 
-Die Prüfung kam nach dem Bau der Web-Oberfläche; sie hätte vorher stattfinden müssen. Ergebnis:
+Die Prüfung kam nach dem Bau der Web-Oberfläche; sie hätte vorher stattfinden müssen. Eine erste
+Fassung dieses Abschnitts hielt Code und Lizenz der PALM-4U GUI fälschlich für nicht verfügbar;
+korrigiert nach gezielter Recherche am selben Tag.
 
 - **PALM-4U ist kein eigenes Modell.** Seit Version 6.0 besteht das PALM-Modellsystem aus dem
   Modellkern und den PALM-4U-Komponenten ([Maronga et al. 2020](../literatur/literatur.md#maronga2020)).
   KlimaCheck nutzt diese Komponenten (LSM, USM, RTM, PCM, BIO) bereits.
 - **palmrungui** (PALM 25.10.1, `packages/gui/palmrungui`, GPLv3, Qt): Bedienhilfe für `palmrun`
-  (Job, Kerne, Neustart, Übersetzen, Verlauf). Keine Eingabedaten, keine Szenarien, keine
-  Auswertung. Ersetzt die KlimaCheck-Oberfläche nicht; als Vorlage für Laufoptionen nicht nötig.
-- **PALM-4U GUI** (Fraunhofer IBP, Projekt ProPolis): cloudbasierte Oberfläche für Kommunen und
-  Planungsbüros mit Vorlagen, Stadtmodell-Editor, Simulation in der Cloud und Ergebnisansicht
-  ([Winkler et al. 2024](../literatur/literatur.md#winkler2024palm4ugui);
-  [Fraunhofer IBP 2023](../literatur/literatur.md#fraunhofer2023palm4u)). Nach den Folien von 2024
-  betreibt GERICS sie auf Microsoft Azure, Konten gibt es auf Anfrage, freigeschaltet war nur das
-  Erstellen von Eingabedaten; sie wird als Open Source bezeichnet, eine Lizenz ist nicht genannt
-  ([Winkler 2024](../literatur/literatur.md#winkler2024zka)). Für die Zeit nach der Förderung
-  beschreibt GERICS Strategien für einen Betrieb als Software-as-a-Service, ohne Ergebnis
-  ([Steuri et al. 2025](../literatur/literatur.md#steuri2025icuc)).
-- **Zugang:** Eine Anfrage des Projektleiters 2024 blieb ohne Antwort. Ein Stand für 2026 ist
-  nicht auffindbar. Code und Lizenz sind damit nicht verfügbar; auf ihnen lässt sich nicht aufbauen.
+  (Job, Kerne, Neustart, Übersetzen, Verlauf). Keine Eingabedaten, keine Szenarien, keine Auswertung.
+- **PALM-4U GUI** (Fraunhofer IBP mit EC&SD, Projekt ProPolis 2019–2023): Web-Anwendung auf Azure,
+  Simulation über Azure Batch, Kartenmodul für Stadtmodelle, Vorlagen für thermischen Komfort,
+  Windkomfort und Feinstaub ([Winkler et al. 2023](../literatur/literatur.md#winkler2024palm4ugui)).
+  - **Code:** öffentlich unter GNU AGPLv3, Repository seit September 2023
+    ([palm4u_gui](../literatur/literatur.md#palm4u_gui_repo)); laut Handbuch in einer eigenen Cloud
+    selbst betreibbar ([Handbuch](../literatur/literatur.md#palm4u_gui_handbuch)). Begleitwerkzeug
+    PALMClassify (QGIS-Plugin, GPL-3.0-or-later). Wie aktiv das Repository ist, war am 11.11.2026
+    nicht prüfbar.
+  - **Betrieb:** GERICS betreibt die Instanz; Konto kostenfrei auf Anfrage, Rechnen über ein
+    Cloud-Budget bzw. kostenpflichtige Rechenzeit ([Winkler 2024](../literatur/literatur.md#winkler2024zka);
+    [PALM-4U Hub](../literatur/literatur.md#palm4u_hub)). Ein Setup lässt sich herunterladen und lokal
+    rechnen, braucht dafür aber mindestens eine Rechenzeitstunde in der Cloud; Ergebnisse gehen nicht
+    zurück in die GUI ([Knowledge Base 2025](../literatur/literatur.md#palm4u_kb_lokal)). Für den
+    Dauerbetrieb nennt GERICS Strategien, ohne Ergebnis ([Steuri et al. 2025](../literatur/literatur.md#steuri2025icuc));
+    der Hub ist laut eigener Angabe im Aufbau.
+  - **Erfahrung:** Eine Anfrage des Projektleiters 2024 blieb ohne Antwort.
 
-**Entscheidung:** eigene Oberfläche (E). Gründe außer dem fehlenden Zugang: KlimaCheck läuft lokal
-und offline, jeder Befehl steht im Klartext in Skript und Protokoll (Lehre, Qualifikationsarbeiten),
-der Maßstab ist der Schulhof bei 1 m, die Daten kommen aus amtlichen Standortadaptern. Überschneidungen
-mit der PALM-4U GUI (Editor, Vorlagen, Ergebnisansicht) sind bekannt. Wird die PALM-4U GUI mit Lizenz
-und Quellcode zugänglich, wird diese Zeile neu entschieden.
+**Entscheidung:** eigene, leichte Oberfläche (E), PALM-4U GUI als Referenz und Ideengeber.
+Gründe: Die PALM-4U GUI ist an eine Cloud (Azure Batch, Nutzerverwaltung, Budget) gebunden; ein
+Selbstbetrieb verlangt eine eigene Cloud-Umgebung. KlimaCheck soll auf einem Rechner ohne Konto und
+offline laufen, jeder Befehl steht im Klartext in Skript und Protokoll, und die Fälle bleiben
+gewöhnliche PALM-Fälle (statischer und dynamischer Treiber nach PIDS, Namelist), die jede
+PALM-Installation rechnen kann. Code wird nicht übernommen: AGPL-Teile würden die Lizenz der
+KlimaCheck-Oberfläche bestimmen; das wäre eine eigene Entscheidung des Projektleiters. Übernehmen
+lassen sich Ideen und die fachlichen Vorlagen des Anwendungskatalogs mit Quellenangabe. Neu zu
+entscheiden, wenn KlimaCheck größere Gebiete oder Cloud-Rechnen braucht.

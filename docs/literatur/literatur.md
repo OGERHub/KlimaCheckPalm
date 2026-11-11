@@ -112,6 +112,12 @@ Center for Analysis, & Prediction of Storms (o. J.). *ARPS source: globcst.inc (
 
 Clapp, R. B., & Hornberger, G. M. (1978). Empirical equations for some soil hydraulic properties. *Water Resources Research, 14*(4), 601–604. https://doi.org/10.1029/WR014i004p00601
 
+<a id="palm4u_hub"></a>
+
+**`palm4u_hub`**
+
+Climate Service Center Germany (GERICS), & Fraunhofer-Institut für Bauphysik IBP (o. J.). *PALM-4U Hub* [Webseite (laut Seite im Aufbau)]. https://www.palm-4u-hub.de/ — Gelesen 2026-11-11: Anlaufstelle fuer Praxisnutzer, GUI-Informationen, Formular fuer kostenpflichtige Rechenzeit (Link Platzhalter), Akademie, Support; keine Preise, keine Daten aus 2025/2026
+
 <a id="crawford1999"></a>
 
 **`crawford1999`**
@@ -249,6 +255,18 @@ Flerchinger, G. N., Xaio, W., Marks, D., Sauer, T. J., & Yu, Q. (2009). Comparis
 **`franke2007cost`**
 
 Franke, J., Hellsten, A., Schlünzen, K. H., & Carissimo, B. (2007). *Best Practice Guideline for the CFD Simulation of Flows in the Urban Environment*. COST Action 732: Quality Assurance and Improvement of Microscale Meteorological Models. — Originaldokument nicht gelesen (**ZU PRÜFEN**: Verlag/Ort, ISBN, URL). Aussagen nur ueber Sekundaerquellen belegt: Oberrand mindestens 5 Hmax ueber dem hoechsten Gebaeude (FAIRMODE WG4, fairmode_wg4); Abstaende 5H luv, 15H lee, 5H seitlich und Blockierungsgrad unter 3 Prozent (Franke et al. 2007, zitiert in einer Studie zur Domaingroesse, PMC8066405). Zusammenfassung: Franke et al. 2011, Int. J. Environment and Pollution (Inderscience).
+
+<a id="palm4u_gui_handbuch"></a>
+
+**`palm4u_gui_handbuch`**
+
+Fraunhofer-Institut für Bauphysik IBP (o. J.). *PALM-4U GUI Handbuch* [Online-Handbuch (deutsch)]. https://palm_gui.pages.fraunhofer.de/palmgui_handbuch/ — Gelesen ueber Suchergebnis 2026-11-11: Quellcode unter Affero GPL 3.0, Selbstbetrieb in eigener Cloud moeglich; entwickelt von Fraunhofer IBP mit EC&SD; kostenfreier Account ueber Support; Cloud-Budget je Account; verwandte Werkzeuge PALMClassify, SanDyPALM, UDT2PALM
+
+<a id="palm4u_gui_repo"></a>
+
+**`palm4u_gui_repo`**
+
+Fraunhofer-Institut für Bauphysik IBP (o. J.). *palm4u_gui (Quellcode der PALM-4U GUI)* [GitLab-Repository, Fraunhofer GitLab Community, angelegt 7. September 2023, Lizenz GNU AGPLv3]. https://gitlab.cc-asp.fraunhofer.de/palm_gui/palm4u_gui — Lizenz und Anlagedatum aus dem Suchergebnis der Projektseite; die Seite selbst war beim Abruf 2026-11-11 nicht lesbar (nur Wartungshinweis). Letzte Aktivitaet **ZU PRÜFEN**. Begleitend palmclassify (QGIS-Plugin, GPL-3.0-or-later)
 
 <a id="fraunhofer2023palm4u"></a>
 
@@ -760,6 +778,12 @@ Perez, R., Ineichen, P., Seals, R., Michalsky, J., & Stewart, R. (1990). Modelin
 
 Prata, A. J. (1996). A new long-wave formula for estimating downward clear-sky radiation at the surface. *Quarterly Journal of the Royal Meteorological Society, 122*(533), 1127–1151. https://doi.org/10.1002/qj.49712253306
 
+<a id="palm4u_kb_lokal"></a>
+
+**`palm4u_kb_lokal`**
+
+ProPolis / PALM-4U Support (2025). *Wie kann ich die PALM-4U GUI für lokale Simulationen nutzen?* [PALM-4U Knowledge Base, veröffentlicht 20. Februar 2025]. https://www.palm-4u-support.uc2-propolis.de/help/de-de/27-simulationen/49-wie-kann-ich-die-palm-4u-gui-fur-lokale-simulationen-nutzen — Gelesen ueber Suchergebnis 2026-11-11: Setup in der Cloud-GUI (mindestens eine Rechenzeitstunde noetig), Static Driver und Konfiguration herunterladen, lokal rechnen; Ergebnisse nicht wieder in die GUI ladbar
+
 <a id="rayner2021gbg"></a>
 
 **`rayner2021gbg`**
@@ -950,7 +974,7 @@ Winkler, M. (2024). *PALM 4U – Digitales Stadtklimamodell für Kommunen (Stadt
 
 **`winkler2024palm4ugui`**
 
-Winkler, M., Stadler, S., Radon, J., & Henning, J. (2024). PALM-4U GUI: A cloud based user-friendly graphical user interface for the urban climate model PALM-4U. In *Sammelwerk ZU PRÜFEN*. https://doi.org/10.26868/25222708.2023.1670 — Angaben aus dem Datensatz in Fraunhofer Publica (Konferenzbeitrag, Maerz 2024; Projekt ProPolis, Teilprojekt 4 GUI-Entwicklung). Tagungsband und Volltext nicht eingesehen; Tagung **ZU PRÜFEN**
+Winkler, M., Stadler, S., Radon, J., & Henning, J. (2023). PALM-4U GUI: A cloud based user-friendly graphical user interface for the urban climate model PALM-4U. In *Proceedings of Building Simulation 2023: 18th Conference of IBPSA* (S. 1232–1239). https://doi.org/10.26868/25222708.2023.1670 — Angaben von der IBPSA-Seite, geprueft 2026-11-11; Fraunhofer Publica fuehrt den Beitrag mit Maerz 2024. Web-Anwendung auf Azure, Simulation ueber Azure Batch, Kartenmodul fuer Stadtmodelle, Vorlagen fuer thermischen Komfort, Windkomfort, Feinstaub
 
 <a id="wouters2019class4gl"></a>
 
@@ -1011,4 +1035,4 @@ von Code, Daten oder Verfahren.
 - [`fairmode_wg4`](#fairmode_wg4): Version 1.1. URL: https://knowledge4policy.ec.europa.eu/sites/default/files/WG4_air_quality_modelling_microscale_guidance_document_v1.1.pdf. Jahr und vollstaendige Autorenliste nicht geprueft (ZU PRUEFEN). Gibt die COST-732-Regel wieder: Domain mindestens 5 Hmax hoeher als das hoechste Gebaeude.
 - [`heldens2020`](#heldens2020): Bibliografische Angaben geprueft 2026-11-11 (DLR elib, GMD-Artikelseite). Von palm_csd docs/vegetation.md fuer die Einzelbaumparameter zitiert; Inhalt der Baumformen im Artikel ZU PRUEFEN
 - [`markkanen2003`](#markkanen2003): Bibliografische Angaben geprueft 2026-11-11 (openpub.fmach.it). LAD-Profil 'Metal2003' in palm_csd; Vornamen Marcolla/Cescatti ZU PRUEFEN
-- [`winkler2024palm4ugui`](#winkler2024palm4ugui): Angaben aus dem Datensatz in Fraunhofer Publica (Konferenzbeitrag, Maerz 2024; Projekt ProPolis, Teilprojekt 4 GUI-Entwicklung). Tagungsband und Volltext nicht eingesehen; Tagung ZU PRUEFEN
+- [`palm4u_gui_repo`](#palm4u_gui_repo): Lizenz und Anlagedatum aus dem Suchergebnis der Projektseite; die Seite selbst war beim Abruf 2026-11-11 nicht lesbar (nur Wartungshinweis). Letzte Aktivitaet ZU PRUEFEN. Begleitend palmclassify (QGIS-Plugin, GPL-3.0-or-later)
