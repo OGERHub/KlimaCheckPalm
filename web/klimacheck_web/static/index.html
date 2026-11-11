@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 0.5</title>
+<title>KlimaCheck Web 0.5.2</title>
 <style>
 .schwebend{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(820px,94vw);max-height:80vh;overflow:auto;
  background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
@@ -12,7 +12,7 @@
 *{box-sizing:border-box}body{margin:0}
 .top{background:#173b46;color:#fff;padding:8px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}
 .top h1{font-size:1.1rem;margin:0}.top select{min-width:9em}.top label{color:#dfeef0;font-weight:500}.top a{color:#fff}
-main{display:grid;grid-template-columns:minmax(300px,1fr) 390px minmax(300px,1fr);gap:12px;padding:12px;align-items:start}
+main{display:grid;grid-template-columns:minmax(280px,.8fr) 370px minmax(560px,1.5fr);gap:12px;padding:12px;align-items:start}
 .panel{background:#fff;border:1px solid #dce4e5;border-radius:10px;padding:12px;box-shadow:0 1px 6px #0000000b;margin-bottom:12px}
 .panel h2{font-size:.95rem;margin:0 0 8px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .panel h3{font-size:.85rem;margin:12px 0 6px}
@@ -43,7 +43,9 @@ td button{min-height:22px;padding:1px 6px;font-size:.72rem;margin:1px}
 .werkzeugfeld{display:none;background:#f7faf9;border-radius:6px;padding:4px 6px}.werkzeugfeld.an{display:block}
 pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;padding:6px;border-radius:6px;white-space:pre-wrap;cursor:pointer}
 .ergmeldung{font-size:.8rem;color:#8a4b00;min-height:16px}
-.kartengitter{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.kartengitter h3{margin:2px 0 3px}
+.kartengitter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:4px}.panel.kompakt{padding:8px 10px}
+.kartengitter .legende{font-size:.68rem;gap:1px 6px;margin:3px 0}.kartengitter .hover{min-height:14px;font-size:.7rem;margin:0}
+.kartengitter .skala{height:7px}#ergebnisinfo{margin-bottom:6px}details p{margin:4px 0}.kartengitter h3{margin:2px 0 3px}
 .kartengitter h3 select{font-weight:600;max-width:100%}.laie{font-size:.74rem;color:#50666b;min-height:2.8em;margin-bottom:4px}
 #karte_utci,#karte_mrt,#karte_ofl{cursor:crosshair;touch-action:none}#mpliste button{min-height:18px;padding:0 5px;margin-left:3px}
 @media(max-width:1250px){main{grid-template-columns:1fr 390px}.rechts{grid-column:1/-1}}
@@ -66,6 +68,17 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
    <optgroup label="Ergebnis der gewählten Simulation" id="ansicht_erg"></optgroup></select></label></div>
   <canvas id="karte" width="600" height="600" aria-label="Bearbeitbare Karte des Hofs"></canvas>
   <div id="hover"></div><div id="legende"></div><div id="infobox"></div>
+ </section>
+ <section class="panel">
+  <h2>Zu den Ergebnissen</h2>
+  <div id="ergebnisinfo" class="hint"></div>
+  <details open><summary class="hint"><b>Was zeigen die Karten?</b></summary><div class="hint">
+   <p><b>Gefühlte Hitze (UTCI):</b> wie belastend es für Menschen ist – Luft, Sonne, warme Flächen, Wind und Feuchte zusammen. Farben = Belastungsklassen.</p>
+   <p><b>Strahlung T<sub>mrt</sub>:</b> wie stark Sonne und warme Wände und Böden einen Menschen aufheizen. Schatten senkt sie am meisten.</p>
+   <p><b>Oberflächentemperatur:</b> wie heiß Boden, Wege und Dächer werden – wichtig für Sitzen, Barfußgehen und die Wärme am Abend.</p>
+   <p><b>Unterschied:</b> blau = niedriger als im Vergleich, rot = höher. <b>Grau</b> = Gebäude oder kein Wert.</p>
+   <p><b>Messpunkte:</b> Klick in eine Ergebniskarte setzt einen Punkt, Ziehen eine Fläche (Mittelwert); bis 8, je Standort gespeichert, für jede Simulation. Der Tagesgang wächst während eines Laufs mit.</p>
+   <p>Weitere Ausgaben: links oben unter „Ansicht“. Werte nur im Hof. Wetter synthetisch, keine Messung. Oberflächenmodus: Luft und Wind vorgegeben, nur für Vergleiche.</p></div></details>
  </section>
 
 </div>
@@ -160,44 +173,34 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
 </div>
 
 <div class="rechts">
- <section class="panel">
-  <h2>Ergebnis</h2>
-  <div class="row"><label>Simulation <select id="efall" title="Simulationen mit Ausgabe; während eines Laufs erscheinen die Ausgaben halbstündlich."></select></label></div>
-  <div class="row"><label>Vergleich <select id="evergleich" title="Zweite Simulation, z. B. der Ist-Zustand zum Plan"><option value="">— keiner —</option></select></label>
+ <section class="panel kompakt">
+  <div class="row"><label>Simulation <select id="efall" title="Simulationen mit Ausgabe; während eines Laufs erscheinen die Ausgaben halbstündlich."></select></label>
+   <label>Vergleich <select id="evergleich" title="Zweite Simulation, z. B. der Ist-Zustand zum Plan"><option value="">— keiner —</option></select></label>
    <label>Zeigen <select id="eanzeige" title="Werte der Simulation oder Unterschied Simulation − Vergleich zur gleichen Uhrzeit">
-    <option value="sim">Werte der Simulation</option><option value="diff">Unterschied zum Vergleich</option></select></label></div>
-  <div class="row"><label title="30-Minuten-Mittel (ruhiger) oder Momentanwert"><input id="emittel" type="checkbox" checked> Mittelwerte</label></div>
-  <div class="row"><label>Zeit</label><input id="ezeit" type="range" min="0" max="0" value="0" style="flex:1"><span id="ezeittext" class="hint"></span></div>
+    <option value="sim">Werte</option><option value="diff">Unterschied zum Vergleich</option></select></label>
+   <label title="30-Minuten-Mittel (ruhiger) oder Momentanwert"><input id="emittel" type="checkbox" checked> Mittel</label></div>
+  <div class="row"><input id="ezeit" type="range" min="0" max="0" value="0" style="flex:1" title="Uhrzeit"><b id="ezeittext"></b></div>
   <div id="vergleichhinweis" class="hint warn"></div>
- </section>
- <section class="panel">
-  <h2>Hitze im Hof <span id="kartenzeit" class="hint"></span></h2>
   <div class="kartengitter">
-   <div><h3><select id="k1art" title="UTCI: internationaler Index der Hitzebelastung (von KlimaCheck berechnet). PT: gefühlte Temperatur aus PALM, nur LES.">
-     <option value="utci">Gefühlte Hitze (UTCI)</option><option value="pt">Gefühlte Temperatur PT (PALM, nur LES)</option></select></h3>
-    <div class="laie">Wie belastend ist es für Menschen? Luft, Sonne, warme Flächen, Wind und Feuchte zusammen.</div>
+   <div><h3><select id="k1art" title="UTCI: Hitzebelastung (von KlimaCheck berechnet). PT: gefühlte Temperatur aus PALM, nur LES.">
+     <option value="utci">Gefühlte Hitze (UTCI)</option><option value="pt">Gefühlte Temp. PT</option></select></h3>
     <canvas id="karte_utci" width="600" height="600" aria-label="Karte gefühlte Hitze"></canvas>
-    <div id="hover_utci" class="hover"></div><div class="skala" id="skala_utci"></div><div id="leg_utci" class="legende"></div><div id="meld_utci" class="ergmeldung"></div></div>
-   <div><h3>Strahlung auf den Körper (T<sub>mrt</sub>)</h3>
-    <div class="laie">Wie stark heizen Sonne und warme Wände und Böden einen Menschen auf? Schatten senkt sie am meisten.</div>
+    <div class="skala" id="skala_utci"></div><div id="leg_utci" class="legende"></div><div id="hover_utci" class="hover"></div><div id="meld_utci" class="ergmeldung"></div></div>
+   <div><h3 title="Mittlere Strahlungstemperatur">Strahlung T<sub>mrt</sub></h3>
     <canvas id="karte_mrt" width="600" height="600" aria-label="Karte T_mrt"></canvas>
-    <div id="hover_mrt" class="hover"></div><div class="skala" id="skala_mrt"></div><div id="leg_mrt" class="legende"></div><div id="meld_mrt" class="ergmeldung"></div></div>
+    <div class="skala" id="skala_mrt"></div><div id="leg_mrt" class="legende"></div><div id="hover_mrt" class="hover"></div><div id="meld_mrt" class="ergmeldung"></div></div>
    <div><h3>Oberflächentemperatur</h3>
-    <div class="laie">Wie heiß werden Boden, Wege und Dächer? Wichtig für Sitzen, Barfußgehen und die Wärme am Abend.</div>
     <canvas id="karte_ofl" width="600" height="600" aria-label="Karte Oberflächentemperatur"></canvas>
-    <div id="hover_ofl" class="hover"></div><div class="skala" id="skala_ofl"></div><div id="leg_ofl" class="legende"></div><div id="meld_ofl" class="ergmeldung"></div></div>
+    <div class="skala" id="skala_ofl"></div><div id="leg_ofl" class="legende"></div><div id="hover_ofl" class="hover"></div><div id="meld_ofl" class="ergmeldung"></div></div>
   </div>
-  <p class="hint">Alle weiteren Ausgaben: links unter „Ansicht“. Werte nur im Hof, Puffer ausgeblendet. Wetter synthetisch, keine Messung. Oberflächenmodus: Luft und Wind vorgegeben, nur für Vergleiche.</p>
  </section>
- <section class="panel">
-  <h2>Messpunkte und Tagesgang <span id="mpzeit" class="hint"></span></h2>
-  <div class="hint">Klick in eine Karte oben setzt einen Messpunkt, Ziehen eine Fläche (Mittelwert). Die Punkte bleiben für diesen Standort gespeichert und gelten für jede Simulation; während eines Laufs wächst der Tagesgang mit.</div>
-  <div class="row"><label>Größe <select id="mpgroesse" title="Jede Ausgabegröße der gewählten Simulation"></select></label>
-   <label>Ansicht <select id="mpart"><option value="grafik">Grafik</option><option value="tabelle">Tabelle</option></select></label>
-   <button id="mpcsv" title="Tagesgänge als CSV-Datei">CSV</button><button id="mpleeren" title="Alle Messpunkte entfernen">Alle entfernen</button></div>
-  <div id="mpliste" class="legende"></div>
-  <canvas id="mpgrafik" width="760" height="320" aria-label="Tagesgang an den Messpunkten"></canvas>
-  <div id="mptabelle" style="display:none;max-height:320px;overflow:auto"></div>
+ <section class="panel kompakt">
+  <div class="row"><b>Tagesgang</b><select id="mpgroesse" title="Größe für den Tagesgang: jede Ausgabe der gewählten Simulation"></select>
+   <select id="mpart" title="Grafik oder Tabelle"><option value="grafik">Grafik</option><option value="tabelle">Tabelle</option></select>
+   <button id="mpcsv" title="Tagesgänge als CSV-Datei">CSV</button><button id="mpleeren" title="Alle Messpunkte entfernen">Alle entfernen</button>
+   <span id="mpliste" class="legende" style="margin:0"></span></div>
+  <canvas id="mpgrafik" width="900" height="230" aria-label="Tagesgang an den Messpunkten"></canvas>
+  <div id="mptabelle" style="display:none;max-height:230px;overflow:auto"></div>
   <div id="mphinweis" class="hint"></div>
  </section>
 </div>
@@ -290,7 +293,7 @@ function zeichnen(){
   if(e&&e.feld.length===Z.zeilen&&e.feld[0].length===Z.spalten){const r=malFeld(ctx,e,p);
    for(const b of Z.baeume){const [cx,cy]=aufKarte(b.x,b.y);ctx.beginPath();ctx.arc(cx,cy,(b.kronenradius||1)/Z.zelle_m*p,0,7);ctx.lineWidth=1.5;ctx.strokeStyle='#1d5e24';ctx.stroke()}
    for(const q of Z.pflanzen||[]){const [cx,cy]=aufKarte(q.x,q.y);ctx.beginPath();ctx.arc(cx,cy,q.werte.kronendurchmesser/2/Z.zelle_m*p,0,7);ctx.lineWidth=1.5;ctx.strokeStyle='#0b4f6c';ctx.stroke()}
-   malMesspunkte(ctx,p);$('legende').innerHTML=r.leg+'<span class="hint" style="width:100%">Ergebnis zur Zeit '+($('ezeittext').textContent||'')+'; Kronen als Umriss. Ergebnisse gehören zur Simulation, nicht zum Bearbeitungsstand.</span>';return}
+   malMesspunkte(ctx,p);$('legende').innerHTML=r.leg+`<span class="hint" style="width:100%">${e.titel||''}${diffAn()?' – Unterschied':''}, ${$('ezeittext').textContent||''}; Kronen als Umriss</span>`;return}
   ctx.fillStyle='#f4f4f0';ctx.fillRect(0,0,$('karte').width,$('karte').height);ctx.fillStyle='#50666b';ctx.font='14px system-ui';
   ctx.fillText(e?'Ergebnisgitter passt nicht zum Standort.':'Erst rechts eine Simulation mit Ausgabe wählen.',12,24);$('legende').innerHTML='';return}Z.gebaeude_hoehe.forEach(r=>r.forEach(v=>hmax=Math.max(hmax,v)));
  for(let i=0;i<Z.zeilen;i++)for(let j=0;j<Z.spalten;j++){
@@ -478,7 +481,7 @@ function standardIndex(t,fall){const h0=nullzeit(fall);let b=t.length-1,d=1e9;t.
 function zeitAchse(m){const g0=groesseFuer('utci',m)||groesseFuer('ofl',m)||Object.keys(m.groessen)[0];return g0?(m.zeiten[(m.art&&m.art[g0])||'xy']||[]):[]}
 function ortszeitJetzt(){const m=metaCache[$('efall').value];if(!m)return null;const t=zeitAchse(m),s=t[+$('ezeit').value];return s===undefined?null:nullzeit($('efall').value)+s/3600}
 function zeitText(){const h=ortszeitJetzt(),s=h===null?'':`${uhr(h)} Uhr${h<0?' Vortag':''}${h<nullzeit($('efall').value)&&(faelle.find(f=>f.fall===$('efall').value)||{}).modus!=='oberflaeche'?' (Vorlauf)':''}`;
- $('ezeittext').textContent=s;$('kartenzeit').textContent=s;$('mpzeit').textContent=s}
+ $('ezeittext').textContent=s}
 async function ergebnisseLaden(neueAchse){
  mpLaden();const fall=$('efall').value;if(!fall){ergebnisLeer('');return}
  let m;try{m=await meta(fall)}catch(e){ergebnisLeer('Ausgabe nicht lesbar: '+e.message);return}
@@ -493,7 +496,7 @@ async function ergebnisseLaden(neueAchse){
  if(a&&b){if((a.modus||'les')!==(b.modus||'les'))hinweis+='Verschiedener Modus. ';if((a.antrieb_name||'heisser_tag')!==(b.antrieb_name||'heisser_tag'))hinweis+='Verschiedenes Wetter. ';
   if(Math.abs(a.h_max_m-b.h_max_m)>0.05)hinweis+='Verschiedenes Gitter (h_max). '}
  $('vergleichhinweis').textContent=$('eanzeige').value==='diff'&&!b?'Für den Unterschied einen Vergleich wählen.':(hinweis?'Achtung: '+hinweis+'Der Unterschied enthält dann mehr als die Wirkung der Maßnahmen.':'');
- zeitText();
+ zeitText();ergebnisInfo(a,b,m);
  for(const k of KK){const g=groesseFuer(k,m);
   if(!g){felder[k]=null;const c=$(KARTEN[k].c);c.getContext('2d').clearRect(0,0,c.width,c.height);$('leg_'+k).innerHTML='';$('skala_'+k).style.background='none';
    $('meld_'+k).textContent=k==='utci'&&$('k1art').value==='pt'?'PT gibt es nur in LES-Läufen.':a&&a.status.zustand==='laeuft'&&!Object.keys(m.groessen).length?'Läuft – die Ausgaben erscheinen halbstündlich.':(a&&a.modus==='oberflaeche'?'Fehlt: Fall vor Version 0.3.1 gebaut. Neu rechnen.':'Diese Größe fehlt in der Ausgabe.');continue}
@@ -501,6 +504,11 @@ async function ergebnisseLaden(neueAchse){
  if($('ansicht').value.startsWith('erg:'))await linksLaden();
  await reiheLaden();
 }
+function fallText(f){if(!f)return'';const w=f.les_ortszeit?f.les_ortszeit.join('–')+' Uhr':'';
+ return `<b>${f.szenario_name}</b> · ${f.modus==='oberflaeche'?'Oberflächenmodus (schnell, nur relativ)':'LES'} · Wetter ${f.antrieb_name||'heisser_tag'} · ${w}`}
+function ergebnisInfo(a,b,m){const tit=k=>{const g=groesseFuer(k,m);return g?m.groessen[g]:'–'};
+ $('ergebnisinfo').innerHTML=(a?'Simulation: '+fallText(a):'')+(b?'<br>Vergleich: '+fallText(b):'')+
+  `<br>Karten: ${tit('utci')} · ${tit('mrt')} · ${tit('ofl')}${$('emittel').checked?'':' (Momentanwerte)'}`}
 async function feldHolen(fall,g,m){const t=m.zeiten[(m.art&&m.art[g])||'xy']||[],idx=Math.min(+$('ezeit').value,t.length-1);
  return api(`/api/ergebnis?fall=${fall}&groesse=${g}&zeit=${idx}`+(diffAn()?`&vergleich=${$('evergleich').value}`:''))}
 async function karteLaden(k,fall,g,m){$('meld_'+k).textContent='lade …';
@@ -522,13 +530,12 @@ function malFeld(g2d,e,p){const diff=diffAn()&&!!e.differenz,d=diff?e.differenz:
  const mittel=w.reduce((a,b)=>a+b,0)/w.length,ein=/°C/.test(e.titel||'')?(diff?' K':' °C'):'';
  let leg,skala;
  if(diff){skala='linear-gradient(90deg,rgb(33,102,172),#f7f7f7,rgb(178,24,43))';
-  leg=`<span>${lo.toFixed(1)}${ein}</span><span style="flex:1"></span><span><b>Im Mittel ${Math.abs(mittel).toFixed(1)}${ein} ${mittel<0?'niedriger':'höher'} als der Vergleich</b></span><span style="flex:1"></span><span>+${hi.toFixed(1)}${ein}</span>
-   <span style="width:100%">blau: niedriger als im Vergleich · rot: höher · weiß: kein Unterschied</span>`}
+  leg=`<span>${lo.toFixed(1)}</span><span style="flex:1"></span><b>Mittel ${mittel>0?'+':''}${mittel.toFixed(1)}${ein}</b><span style="flex:1"></span><span>+${hi.toFixed(1)}</span>`}
  else if(klassen){skala='none';leg=UTCI_KLASSEN.map(([a,b,n,f])=>`<span><i style="background:${f}"></i>${n} ${Math.round(100*w.filter(v=>v>=a&&v<b).length/w.length)} %</span>`).join('')+
-  `<span style="width:100%">Wärmebelastung (UTCI-Klassen), Fläche des Hofs · Mittel ${mittel.toFixed(1)} °C</span>`}
+  `<span>· Mittel ${mittel.toFixed(1)} °C</span>`}
  else{skala='linear-gradient(90deg,#313695,#4575b4,#abd9e9,#fee090,#f46d43,#a50026)';
-  leg=`<span>${lo.toFixed(1)}${ein}</span><span style="flex:1"></span><span>Mittel ${mittel.toFixed(1)}${ein}</span><span style="flex:1"></span><span>${hi.toFixed(1)}${ein}</span>`}
- return{leg:leg+`<span><i style="background:#777"></i>Gebäude/kein Wert</span><span class="hint" style="width:100%">${e.titel||''}${diff?' – Unterschied zum Vergleich':''}</span>`,skala}}
+  leg=`<span>${lo.toFixed(1)}</span><span style="flex:1"></span><span>Mittel ${mittel.toFixed(1)}${ein}</span><span style="flex:1"></span><span>${hi.toFixed(1)}</span>`}
+ return{leg,skala}}
 function malMesspunkte(g2d,p){messpunkte.forEach((o,n)=>{const f=MPFARBE[n%MPFARBE.length];g2d.lineWidth=2;
  if('i0' in o){const i0=Math.min(o.i0,o.i1),i1=Math.max(o.i0,o.i1),j0=Math.min(o.j0,o.j1),j1=Math.max(o.j0,o.j1);
   g2d.strokeStyle='#fff';g2d.lineWidth=4;g2d.strokeRect(j0*p,i0*p,(j1-j0+1)*p,(i1-i0+1)*p);g2d.strokeStyle=f;g2d.lineWidth=2;g2d.strokeRect(j0*p,i0*p,(j1-j0+1)*p,(i1-i0+1)*p);var x=j0*p,y=i0*p-3}

@@ -52,7 +52,7 @@ führt alle Tests aus. Dann, mit geladener PALM-Umgebung (damit `palmrun` gefund
 - **Mitte:** Bedienleiste mit Reitern **Szenario**, **Maßnahmen**, **Rechnen** und (erweitert)
   **Logs**; unten das Statusfeld mit Meldungen und Fehlern.
 - **Rechts:** Auswahl von Simulation, Vergleich, „Zeigen“ (Werte oder Unterschied), Mittelwerten
-  und Zeit; darunter das Feld **Hitze im Hof** mit drei Karten: gefühlte Hitze (UTCI, wahlweise PT),
+  und Zeit; darunter drei Karten nebeneinander: gefühlte Hitze (UTCI, wahlweise PT),
   Strahlung auf den Körper (T_mrt) und Oberflächentemperatur; darunter **Messpunkte und Tagesgang**.
 
 **Einfach und erweitert.** Ohne „Erweitert“ sieht man nur, was für einen einfachen oder mittleren
@@ -230,7 +230,7 @@ danach `FERTIG`. Der Lauf läuft weiter, wenn der Browser geschlossen wird.
 
 ## 10. Ergebnisse
 
-Simulation wählen, Zeitregler schieben. Das Feld **Hitze im Hof** zeigt drei Karten:
+Simulation wählen, Zeitregler schieben. Rechts stehen drei Karten nebeneinander; Erklärungen in einfachen Worten und die Angaben zur gewählten Simulation stehen links im Kasten **Zu den Ergebnissen**:
 
 - **Gefühlte Hitze (UTCI)** in den Farben der UTCI-Wärmebelastungsklassen (keine unter 26 °C,
   mäßig ab 26 °C, stark ab 32 °C, sehr stark ab 38 °C, extrem ab 46 °C; Klassen nach
@@ -314,8 +314,8 @@ Flächenmittel und die gemittelten Größen verwenden.
 | Tabelle | Löschen | Simulation mit Eingaben, Ausgabe und Logs endgültig löschen (nach Rückfrage; nicht während des Laufs, nur von KlimaCheck gebaute Fälle) |
 | Logs (erweitert) | Neu laden, Im Editor öffnen, Doppelklick | Log aktualisieren bzw. im Standardeditor öffnen |
 | Ergebnis | Simulation, Vergleich, Zeigen, Mittelwerte, Zeit | Karten wählen; „Unterschied zum Vergleich“ zur gleichen Ortszeit |
-| Hitze im Hof | Auswahl über der ersten Karte | UTCI (KlimaCheck) oder PT (PALM, nur LES) |
-| Hitze im Hof | Klick / Ziehen in eine Karte | Messpunkt bzw. Fläche setzen |
+| Ergebniskarten | Auswahl über der ersten Karte | UTCI (KlimaCheck) oder PT (PALM, nur LES) |
+| Ergebniskarten | Klick / Ziehen in eine Karte | Messpunkt bzw. Fläche setzen |
 | Bearbeiten | Ansicht → Ergebnis … | jede Ausgabegröße der gewählten Simulation in der linken Karte |
 | Messpunkte | Größe, Ansicht, CSV, Alle entfernen, × | Tagesgang wählen, als Grafik/Tabelle, herunterladen, Punkte entfernen |
 
