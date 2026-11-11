@@ -107,3 +107,8 @@ Optionen von `fall_bauen.py`:
 - Ausgabenamen: In der Datei `*_av_xy` heißen die Mittelwerte `theta_xy`, `u_xy`, `v_xy`, ohne den Zusatz `_av`.
 - `kc_tag_v1` (Stufe 1, LES 12–13 Uhr) ist fertig: über die ganze Stunde stabil, Zeitschritt um 0,24 s, maximale Geschwindigkeiten unter 4 m/s. Die Ergebnisse sind laut Sichtprüfung des Projektleiters plausibel. Der Lauf war etwa 12 % schneller als nach `kc_tag_p1` erwartet. `kc_tag_v2` (Stufe 2) folgt automatisch.
 - Puffervergleich ausgewertet: Stufe 1 reicht, alle Kernmittel unter den Schwellen. Bericht: [validation/ergebnisse/2026-11-11_puffervergleich](../validation/ergebnisse/2026-11-11_puffervergleich/bericht.md).
+- **Vorbereitet (11.11.2026, 13:25):** `validation/palm/les_tag/lauf12_starten.sh` rechnet nacheinander:
+  - `kc_ofl_v1`: Oberflächenmodus-Referenz zu `kc_tag_v1` mit gleichem statischem Treiber und Tag, Spinup-Sinus 28 ± 7 °C, Wind fest 2 m/s, Boden 301,15 K und 0,25 wie im Treiber, Ende 13 Uhr MESZ;
+  - `kc_tag_v1_ow`: wie `kc_tag_v1`, aber ohne `winddamp`.
+  - Wenn beide fertig sind, legt das Skript `~/dev/_palm_runs/LAUF12_FERTIG` an.
+  - Danach folgt separat der Tageslauf `kc_tag_tag` (08–18 Uhr). Ob er mit oder ohne `winddamp` rechnet, entscheidet `kc_tag_v1_ow`.
