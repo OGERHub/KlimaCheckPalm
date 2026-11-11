@@ -58,14 +58,15 @@ den Median der schon gemessenen Läufe.
 
 ## Ablauf
 
-Auf dem Rechenrechner, in der PALM-meteo-Umgebung:
+Auf dem Rechenrechner mit der KlimaCheck-venv (`scripts/venv_anlegen.sh`); `pmeteo` nimmt das Skript
+aus der PALM-meteo-venv (`KC_PMETEO_VENV`), `palmrun` aus dem `PATH`:
 
 ```bash
 cd ~/dev/klimacheck/validation/palm/burntest
-~/dev/_palm_meteo/.venv/bin/python3 burntest.py plan
-nohup ~/dev/_palm_meteo/.venv/bin/python3 burntest.py laufen --stufen A > ~/dev/_palm_runs/burntest_A.log 2>&1 &
-~/dev/_palm_meteo/.venv/bin/python3 burntest.py status
-~/dev/_palm_meteo/.venv/bin/python3 auswerten.py
+~/dev/klimacheck/.venv/bin/python burntest.py plan
+nohup ~/dev/klimacheck/.venv/bin/python burntest.py laufen --stufen A > ~/dev/_palm_runs/burntest_A.log 2>&1 &
+~/dev/klimacheck/.venv/bin/python burntest.py status
+~/dev/klimacheck/.venv/bin/python auswerten.py
 ```
 
 - Fertige und abgebrochene Läufe werden übersprungen (`--neu` wiederholt sie); ein unterbrochener

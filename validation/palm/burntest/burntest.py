@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Burntest: Matrix kurzer PALM-Läufe für Robustheit, Rauschen und Sensitivität.
 
-Läuft auf dem Rechenrechner in der PALM-meteo-Umgebung, Läufe nacheinander auf 8 Kernen.
+Läuft auf dem Rechenrechner mit der KlimaCheck-venv (fall_bauen.py, Auswertung); pmeteo kommt
+aus der PALM-meteo-venv. Läufe nacheinander auf 8 Kernen.
 Fertige Läufe werden übersprungen; ein Abbruch des Skripts verliert nur den laufenden Lauf.
 
   python3 burntest.py plan [--stufen AB]
@@ -38,10 +39,19 @@ import matrix as mx  # noqa: E402
 
 FALL_BAUEN = HIER.parent / "les_tag" / "fall_bauen.py"
 HOME = Path.home()
+REPO = HIER.parents[2]
+
+
+def _env(name: str, vorgabe: Path) -> Path:
+    return Path(os.environ.get(name, str(vorgabe))).expanduser()
+
+
+# Vorgaben wie die Web-Oberfläche (Umgebungsvariablen KC_*, siehe install/README.md)
 VORGABE = {
-    "paket": HOME / "dev/klimacheck_daten/pakete/legacy_hof",
-    "runs": HOME / "dev/_palm_runs",
-    "venv": HOME / "dev/_palm_meteo/.venv",
+    "paket": _env("KC_PAKETE", HOME / "dev/klimacheck_daten/pakete") / "legacy_hof",
+    "runs": _env("KC_PALM_ARBEIT", HOME / "dev/_palm_runs"),
+    "venv": _env("KC_PMETEO_VENV", HOME / "dev/_palm_meteo/.venv"),
+    "python": _env("KC_PYTHON", REPO / ".venv/bin/python"),
 }
 
 
@@ -117,13 +127,13 @@ def cpu_datei(text: str) -> dict:
 # --- ein Lauf ------------------------------------------------------------------------------
 
 class Burntest:
-    def __init__(self, paket: Path, runs: Path, venv: Path, hmax: float | None, palmrun: str):
+    def __init__(self, paket: Path, runs: Path, venv: Path, hmax: float | None, palmrun: str, python: Path):
         self.paket, self.runs, self.venv, self.hmax, self.palmrun = paket, runs, venv, hmax, palmrun
         self.jobs = runs / "JOBS"
         self.bt = runs / "BURNTEST"
         for d in (self.bt, self.bt / "eingaben", self.bt / "logs"):
             d.mkdir(parents=True, exist_ok=True)
-        self.py = str(venv / "bin" / "python3")
+        self.py = str(python)              # fall_bauen.py braucht die KlimaCheck-venv (rasterio, netCDF4)
 
     def ergebnis_pfad(self, l: mx.Lauf) -> Path:
         return self.bt / f"{l.id}.json"
@@ -244,7 +254,9 @@ def main(argv=None) -> None:
     ap.add_argument("--nur", help="Komma-Liste von Lauf-IDs")
     ap.add_argument("--paket", type=Path, default=VORGABE["paket"])
     ap.add_argument("--runs", type=Path, default=VORGABE["runs"], help="Ordner mit JOBS/ und .palm.config")
-    ap.add_argument("--venv", type=Path, default=VORGABE["venv"], help="PALM-meteo-Umgebung")
+    ap.add_argument("--venv", type=Path, default=VORGABE["venv"], help="PALM-meteo-Umgebung (nur für pmeteo)")
+    ap.add_argument("--python", type=Path, default=VORGABE["python"],
+                    help="Python der KlimaCheck-venv für fall_bauen.py (Vorgabe KC_PYTHON bzw. <repo>/.venv)")
     ap.add_argument("--hmax", type=float, help="h_max [m]; sonst Maximum über die Burntest-Szenarien")
     ap.add_argument("--palmrun", default=shutil.which("palmrun") or "palmrun")
     ap.add_argument("--neu", action="store_true", help="auch fertige Läufe wiederholen")
@@ -260,7 +272,7 @@ def main(argv=None) -> None:
         fehlt = [i for i in ("b_ist_e0", "b_gruen") if not (bt / f"{i}.json").exists()]
         if fehlt and not set(a.stufen.upper()) >= {"B"}:
             print(f"Hinweis: Stufe C vergleicht mit {fehlt}; erst Stufe B rechnen.", flush=True)
-    b = Burntest(a.paket, a.runs, a.venv, a.hmax, a.palmrun)
+    b = Burntest(a.paket, a.runs, a.venv, a.hmax, a.palmrun, a.python)
     print(mx.plan_text(laeufe, gemessen(bt)), flush=True)
     for l in laeufe:
         b.laufen(l, neu=a.neu, trocken=a.trocken)
