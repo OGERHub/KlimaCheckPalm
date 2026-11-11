@@ -80,3 +80,14 @@ Modellzeit, trotzdem als ok gemeldet); LES 174 s CPU, Zeitschritt 0,38 s.
 In beiden lauffähigen Fenstern steigt θ bodennah in 15 min um rund 3,5 K;
 die Fenster sind nicht stationär. Offen: RMSE um 12 UTC (Zeitabgleich in
 `auswerten.py` zu eng, Toleranz 1 s gegen Ausgabezeiten mit Versatz).
+
+## Vorbereitet: LES mit offenen Rändern und TRY-Antrieb (11.11.2026, 01:30)
+
+RANS ist für 1 m verworfen (Zeitschritt diffusionsbegrenzt, `tke-e` instabil).
+Fälle `kc_les_0720` und `kc_les_0721` in `~/dev/_palm_runs/JOBS/`: Werte aus
+`try2015.FOX` (ENVI-met-JSON-Forcing; Datumsangaben 2018, Zeit MEZ), 13 MEZ =
+12 UTC. 21.07.: 32,5 °C, 8,2 g/kg, 3,0 m/s aus 187°; 20.07.: 27,6 °C,
+8,9 g/kg, 2,1 m/s aus 139°. Offene Ränder auf der Luv- und Leeseite,
+LES `1.5-order`, 30 min. Annahmen: höhenkonstantes Anfangs-/Einströmprofil
+(nur 2-m- und 10-m-Werte in der TRY), Vorlauf-Sinus an TRY-Min/Max angepasst,
+Klarhimmel. Für echte Profile: ERA5.
