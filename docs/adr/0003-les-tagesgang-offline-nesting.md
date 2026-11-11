@@ -31,6 +31,8 @@ plausible Absolutwerte. Das Gebiet ist 100 × 100 m groß.
    - h_max ist das Maximum aller Szenarien eines Standorts.
    - Homogene Puffer luv, lee und seitlich, schrittweise auf Stabilität über
      den Tag getestet, in der GUI ausgeblendet.
+   - Stufe 1 (1/1/0,5 · h_max) bleibt, wenn sie stabil ist. Ein
+     Vergleichslauf mit Stufe 2 ist Pflicht.
 4. **Testreihenfolge:** zuerst die eingefrorene Legacy-Szene, danach echte
    Standortdaten.
 
