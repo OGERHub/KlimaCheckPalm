@@ -48,6 +48,11 @@ korrigiert nach gezielter Recherche am selben Tag.
     Dauerbetrieb nennt GERICS Strategien, ohne Ergebnis ([Steuri et al. 2025](../literatur/literatur.md#steuri2025icuc));
     der Hub ist laut eigener Angabe im Aufbau.
   - **Erfahrung:** Eine Anfrage des Projektleiters 2024 blieb ohne Antwort.
+  - **Erreichbarkeit 11.11.2026:** Laut Prüfung des Projektleiters ist keiner der Links auf die
+    Fraunhofer-GitLab-Projekte (`palm4u_gui`, `palmclassify`) erreichbar; aus der KlimaCheck-Umgebung
+    war der Server ebenfalls nicht abrufbar. Der zugesagte offene Code ist damit praktisch nicht
+    verfügbar. rPALM (Stadler, Fraunhofer IBP; GitHub) ist erreichbar, letzter Commit 29.05.2024,
+    Lizenzangaben widersprüchlich (`DESCRIPTION`: CC0, `LICENSE`: MIT).
 
 **Entscheidung:** eigene, leichte Oberfläche (E), PALM-4U GUI als Referenz und Ideengeber.
 Gründe: Die PALM-4U GUI ist an eine Cloud (Azure Batch, Nutzerverwaltung, Budget) gebunden; ein
