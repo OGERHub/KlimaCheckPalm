@@ -77,6 +77,8 @@ table{border-collapse:collapse;font-size:.78rem;width:100%}td,th{border-bottom:1
  <h3>Meteo-Profil</h3>
  <div class="row"><select id="antrieb" style="flex:1" title="Antrieb wie ENVI-met Simple Forcing: Tagesgang aus Tmin/Tmax und rH, Wind fest. 'heisser_tag' ist fest."></select></div>
  <div class="row" id="antriebfelder"></div>
+ <canvas id="tagesgang" width="520" height="170" aria-label="Tagesgang des Meteo-Profils" title="Stündlicher Tagesgang: Lufttemperatur (rot), relative Feuchte (blau), linear zwischen Min und Max wie ENVI-met Simple Forcing; grau: Höhe der Mischungsschicht"></canvas>
+ <div id="tagesganginfo" class="hint"></div>
  <div class="row"><input id="antriebname" type="text" placeholder="profilname" size="12"><button id="antriebspeichern" title="Felder als eigenes Profil speichern (heisser_tag bleibt unverändert).">Als Profil speichern</button></div>
 
  <h3>PALM-Fall</h3>
@@ -162,6 +164,20 @@ async function antriebeLaden(wahl){
 function antriebFelder(){
  const a=ANTRIEBE.find(x=>x.name===$('antrieb').value);if(!a)return;
  $('antriebfelder').innerHTML=AFELD.map(([k,t])=>`<label>${t}<input id="af_${k}" type="number" step="any" value="${a.werte[k]}"></label>`).join(' ');
+ AFELD.forEach(([k])=>$('af_'+k).oninput=tagesgang);tagesgang();
+}
+async function tagesgang(){
+ const werte={};AFELD.forEach(([k])=>werte[k]=+$('af_'+k).value);
+ let d;try{d=await post('/api/antrieb/vorschau',{name:'vorschau',werte})}catch(e){$('tagesganginfo').textContent=e.message;return}
+ const c=$('tagesgang'),g=c.getContext('2d'),W=c.width,H=c.height,L=34,R=34,O=8,U=20;g.clearRect(0,0,W,H);
+ const x=h=>L+(W-L-R)*h/23,tmin=Math.floor(Math.min(...d.t_c)-1),tmax=Math.ceil(Math.max(...d.t_c)+1);
+ const yt=v=>O+(H-O-U)*(1-(v-tmin)/(tmax-tmin)),yr=v=>O+(H-O-U)*(1-v/100),zmax=Math.max(1,...d.zi_m);
+ g.fillStyle='#d9e1e2';d.zi_m.forEach((z,h)=>{const hz=(H-O-U)*z/zmax*0.35;g.fillRect(x(h)-4,H-U-hz,8,hz)});
+ const linie=(werte,y,farbe)=>{g.beginPath();werte.forEach((v,h)=>h?g.lineTo(x(h),y(v)):g.moveTo(x(h),y(v)));g.strokeStyle=farbe;g.lineWidth=2;g.stroke()};
+ linie(d.t_c,yt,'#c0392b');linie(d.rh,yr,'#2e6fb5');
+ g.fillStyle='#50666b';g.font='10px system-ui';[0,6,12,18,23].forEach(h=>g.fillText(h+' h',x(h)-8,H-6));
+ g.fillStyle='#c0392b';g.fillText(tmax+' °C',2,O+8);g.fillText(tmin+' °C',2,H-U);g.fillStyle='#2e6fb5';g.fillText('100 %',W-R+3,O+8);g.fillText('0 %',W-R+3,H-U);
+ $('tagesganginfo').textContent=`T ${Math.min(...d.t_c)}–${Math.max(...d.t_c)} °C · rH ${Math.min(...d.rh)}–${Math.max(...d.rh)} % · q ${Math.min(...d.q_gkg)}–${Math.max(...d.q_gkg)} g/kg · Mischungsschicht bis ${Math.max(...d.zi_m)} m · Wind 10 m ${d.wind_10m} m/s`;
 }
 $('antrieb').onchange=antriebFelder;
 $('logdatei').onchange=logLaden;$('logneu').onclick=logLaden;$('protneu').onclick=protokollLaden;
