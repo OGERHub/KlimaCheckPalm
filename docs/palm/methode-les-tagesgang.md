@@ -252,6 +252,7 @@ wurden gefunden, lokal behoben und gegengeprüft (Abschnitt 8).
   - Die Massenkorrektur am Oberrand bleibt klein.
   - Θ driftet im Kern nicht.
 - **Festlegung 11.11.2026 (Projektentscheidung):** Stufe 1 bleibt, wenn sie über den Tag stabil ist. Zwingend ist aber ein Vergleichslauf mit Stufe 2. Er zeigt, wie empfindlich die Kernwerte auf den Puffer reagieren. Stufe 1 hat 136 × 120 m (nach der FFT-Rundung 136 × 136 m), die LES-Richtlinie ergäbe für h_max = 14,8 m etwa 322 × 174 m.
+- **Ergebnis des Vergleichs (11.11.2026):** Stufe 1 reicht. Alle Kernmittel liegen unter den Schwellen: Θ 0,08 K, Wind 0,07 m/s, T_mrt 0,26 K, UTCI 0,78 K. Bei UTCI liegt das 95-%-Perzentil bei 2,1 K, unter anderem weil Momentanwerte verglichen wurden. Bericht: [Puffervergleich](../../validation/ergebnisse/2026-11-11_puffervergleich/bericht.md).
 - **Ausreichend** ist ein Puffer, wenn sich Θ, Wind, T_mrt und UTCI in 1,1 m
   im Kern gegenüber der vorigen Stufe weniger als eine vorher festgelegte
   Schwelle ändern.
@@ -328,7 +329,7 @@ Alle Eingriffe liegen außerhalb des Repos (GPL-Code). Die Patches stehen unter
   - Vorher zu prüfen: Gibt BIO während des Vorlaufs T_mrt und UTCI aus?
   - Bekannter Unterschied: Im Oberflächenmodus ist die Lufttemperatur ein Sinus, im LES-Treiber linear. Ein linearer Verlauf im Oberflächenmodus braucht den zurückgestellten PALM-Eingriff „Wetterantrieb im Oberflächenmodus“.
 
-- Vergleichslauf Stufe 1 gegen Stufe 2 (Pflicht, 6.3), Lauf mit und ohne `winddamp`, Laufzeit des vollen Tages.
+- Erledigt: Vergleichslauf Stufe 1 gegen Stufe 2 (6.3). Offen: Lauf mit und ohne `winddamp`, Laufzeit des vollen Tages, zeitlich gemittelte Ausgabe von T_mrt und UTCI.
 - RANS bleibt ausgeschlossen. PALM rechnet RANS mit expliziter Diffusion, der Zeitschritt ist begrenzt durch 0,125 · min(dx², dz²) / max(K_h, 2 K_m) (`src/timestep.f90`, Zeile 279 ff.). Gemessen bei 1 m: 0,034 s (RANS `tke-l`) gegen 0,24–0,29 s (LES).
 - Schwelle für die Konvergenz der Puffer.
 - Sonnensegel als Maßnahme im statischen Treiber.

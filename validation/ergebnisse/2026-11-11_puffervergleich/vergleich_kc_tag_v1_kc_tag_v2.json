@@ -1,0 +1,34 @@
+{
+  "theta": {
+    "mittel_a": 305.41352890224624,
+    "mittel_b": 305.42473739125984,
+    "mittlere_abs_abweichung": 0.07565565140705853,
+    "p95_abs": 0.25571899414062493,
+    "schwelle": 0.2,
+    "bestanden": true
+  },
+  "wind": {
+    "mittel_a": 0.8917395686901133,
+    "mittel_b": 0.8646633098716674,
+    "mittlere_abs_abweichung": 0.07398238889184004,
+    "p95_abs": 0.17800512397589494,
+    "schwelle": 0.1,
+    "bestanden": true
+  },
+  "bio_mrt": {
+    "mittel_a": 58.935482695852954,
+    "mittel_b": 59.15884167399949,
+    "mittlere_abs_abweichung": 0.25994146028829085,
+    "p95_abs": 0.6405899047851562,
+    "schwelle": 1.0,
+    "bestanden": true
+  },
+  "bio_utci": {
+    "mittel_a": 39.784285046549144,
+    "mittel_b": 39.853252593315624,
+    "mittlere_abs_abweichung": 0.7798852761098445,
+    "p95_abs": 2.0602622985839836,
+    "schwelle": 1.0,
+    "bestanden": true
+  }
+}
