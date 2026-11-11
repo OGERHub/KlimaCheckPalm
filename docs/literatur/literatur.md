@@ -190,6 +190,12 @@ Eichhorn, J., & Kniffka, A. (2010). The numerical flow model MISKAM: State of de
 
 EnergyPlus developers (o. J.). *Auxiliary Programs: EnergyPlus Weather File (EPW) Data Dictionary* [EnergyPlus 26.2 documentation]. https://energyplus.readthedocs.io/en/v26.2.0/auxiliary-programs/auxiliary-programs.html — Offizielle Formatdokumentation geprueft; Zeitstempel, Strahlungsenergie pro Intervall, Fehlwerte und Metadaten beim Einlesen beachten.
 
+<a id="envimet_kb05"></a>
+
+**`envimet_kb05`**
+
+ENVI-met (o. J.). *KB05: Total Model Height* [ENVI-met Online-Hilfe Version 3]. https://envi-met.info/documents/onlinehelpv3/hs780.htm — Geprueft 2026-11-11 (Suchergebnis). Faustregel: Modellhoehe mindestens doppelt so hoch wie die hoechste Struktur und mindestens 30 m; der Oberrand wirkt als Sperre fuer vertikale Stroemung. Telescoping erst oberhalb des hoechsten Gebaeudes (ENVI-met Learning Support).
+
 <a id="envimet_lbc"></a>
 
 **`envimet_lbc`**
@@ -237,6 +243,12 @@ Fischereit, J. (2021). The simple urban radiation model for estimating mean radi
 **`flerchinger2009`**
 
 Flerchinger, G. N., Xaio, W., Marks, D., Sauer, T. J., & Yu, Q. (2009). Comparison of algorithms for incoming atmospheric long-wave radiation. *Water Resources Research, 45*, W03423. https://doi.org/10.1029/2008WR007394
+
+<a id="franke2007cost"></a>
+
+**`franke2007cost`**
+
+Franke, J., Hellsten, A., Schlünzen, K. H., & Carissimo, B. (2007). *Best Practice Guideline for the CFD Simulation of Flows in the Urban Environment*. COST Action 732: Quality Assurance and Improvement of Microscale Meteorological Models. — Originaldokument nicht gelesen (**ZU PRÜFEN**: Verlag/Ort, ISBN, URL). Aussagen nur ueber Sekundaerquellen belegt: Oberrand mindestens 5 Hmax ueber dem hoechsten Gebaeude (FAIRMODE WG4, fairmode_wg4); Abstaende 5H luv, 15H lee, 5H seitlich und Blockierungsgrad unter 3 Prozent (Franke et al. 2007, zitiert in einer Studie zur Domaingroesse, PMC8066405). Zusammenfassung: Franke et al. 2011, Int. J. Environment and Pollution (Inderscience).
 
 <a id="froehlich2018"></a>
 
@@ -568,6 +580,12 @@ Maleki, A., Kiesel, K., Vuckovic, M., & Mahdavi, A. (2014). Empirical and Comput
 
 Maronga, B., Banzhaf, S., Burmeister, C., Esch, T., Forkel, R., Fröhlich, D., Fuka, V., Gehrke, K. F., Geletič, J., Giersch, S., Gronemeier, T., Groß, G., Heldens, W., Hellsten, A., Hoffmann, F., Inagaki, A., Kadasch, E., Kanani-Sühring, F., Ketelsen, K., … Raasch, S. (2020). Overview of the PALM model system 6.0. *Geoscientific Model Development, 13*(3), 1335–1372. https://doi.org/10.5194/gmd-13-1335-2020 — Vollstaendige Autorenliste und bibliografische Angaben am Verlagsdatensatz bei Crossref geprueft.
 
+<a id="fairmode_wg4"></a>
+
+**`fairmode_wg4`**
+
+Martín, F., Santiago, J. L., Sousa, J., et al. (o. J.). *Best practice guidelines for air quality modelling at microscale for regulatory purposes*. FAIRMODE Working Group 4. — Version 1.1. URL: https://knowledge4policy.ec.europa.eu/sites/default/files/WG4_air_quality_modelling_microscale_guidance_document_v1.1.pdf. Jahr und vollstaendige Autorenliste nicht geprueft (**ZU PRÜFEN**). Gibt die COST-732-Regel wieder: Domain mindestens 5 Hmax hoeher als das hoechste Gebaeude.
+
 <a id="masson2000"></a>
 
 **`masson2000`**
@@ -790,6 +808,12 @@ TEB-model (o. J.). *teb* [GitHub-Repository]. https://github.com/TEB-model/teb/t
 
 Thorsson, S., Lindberg, F., Eliasson, I., & Holmer, B. (2007). Different methods for estimating the mean radiant temperature in an outdoor urban setting. *International Journal of Climatology, 27*(14), 1983–1993. https://doi.org/10.1002/joc.1537
 
+<a id="tominaga2008aij"></a>
+
+**`tominaga2008aij`**
+
+Tominaga, Y., Mochida, A., Yoshie, R., Kataoka, H., Nozu, T., Yoshikawa, M., & Shirasawa, T. (2008). AIJ guidelines for practical applications of CFD to pedestrian wind environment around buildings. *Journal of Wind Engineering and Industrial Aerodynamics, 96*(10-11), 1749–1761. https://doi.org/10.1016/j.jweia.2008.02.058 — Autoren, Band, Seiten und DOI ueber Peeref und Bibliothekskatalog geprueft; Volltext auszugsweise (Universitaet Lothringen). Blockierungsgrad unter 3 Prozent; bei Einbeziehung der Umgebung soll die Hoehe der Domain der Grenzschichthoehe entsprechen; Oberrand 5H oder mehr laut Sekundaerquellen.
+
 <a id="usgs_landsat_bands"></a>
 
 **`usgs_landsat_bands`**
@@ -921,3 +945,6 @@ von Code, Daten oder Verfahren.
 - [`holzworth1964`](#holzworth1964): Band und Seiten aus Literaturlisten (Hsu 1979, Seidel et al. 2010) und Scilit; Artikelseite und DOI nicht geprueft (ZU PRUEFEN). Parcel-Methode: Mischungshoehe als Schnitt der Trockenadiabate durch die Bodentemperatur mit dem Morgenprofil.
 - [`vila2015class`](#vila2015class): Autoren, Titel, Verlag und Jahr an den Kapitelseiten von Cambridge Core geprueft; Seitenzahl und DOI des Buches nicht geprueft (ZU PRUEFEN). Begleitet das Mischungsschichtmodell CLASS (Python-Version github.com/classmodel/modelpy; Web-Version classmodel/class-web, GPL-3.0).
 - [`wouters2019class4gl`](#wouters2019class4gl): Autoren, Band und Startseite an der Artikelseite geprueft; Endseite und DOI nicht geprueft (ZU PRUEFEN). Globale Validierung von CLASS gegen Radiosonden: Bias 10,1 m/h fuer die Hoehe der Mischungsschicht.
+- [`franke2007cost`](#franke2007cost): Originaldokument nicht gelesen (ZU PRUEFEN: Verlag/Ort, ISBN, URL). Aussagen nur ueber Sekundaerquellen belegt: Oberrand mindestens 5 Hmax ueber dem hoechsten Gebaeude (FAIRMODE WG4, fairmode_wg4); Abstaende 5H luv, 15H lee, 5H seitlich und Blockierungsgrad unter 3 Prozent (Franke et al. 2007, zitiert in einer Studie zur Domaingroesse, PMC8066405). Zusammenfassung: Franke et al. 2011, Int. J. Environment and Pollution (Inderscience).
+- [`tominaga2008aij`](#tominaga2008aij): Autoren, Band, Seiten und DOI ueber Peeref und Bibliothekskatalog geprueft; Volltext auszugsweise (Universitaet Lothringen). Blockierungsgrad unter 3 Prozent; bei Einbeziehung der Umgebung soll die Hoehe der Domain der Grenzschichthoehe entsprechen; Oberrand 5H oder mehr laut Sekundaerquellen.
+- [`fairmode_wg4`](#fairmode_wg4): Version 1.1. URL: https://knowledge4policy.ec.europa.eu/sites/default/files/WG4_air_quality_modelling_microscale_guidance_document_v1.1.pdf. Jahr und vollstaendige Autorenliste nicht geprueft (ZU PRUEFEN). Gibt die COST-732-Regel wieder: Domain mindestens 5 Hmax hoeher als das hoechste Gebaeude.

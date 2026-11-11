@@ -272,3 +272,17 @@ Projektleiter 2026-11-11: Gefragt ist nicht die Kopie der ENVI-met-Vorgaben. Gef
   - Der Patch liegt unter `~/dev/_palm_runs/patches/palmmeteo_synthetic_interp_next_time.patch`.
   - PALM-meteo ist GPL-3.0 und bleibt außerhalb des Repos.
 - **Meldung an die Entwickler:** Ein Issue unter https://github.com/PALM-tools/palmmeteo/issues ist vorgesehen, aber noch nicht gestellt. Vorher prüfen, ob eine neuere Version den Fehler schon behebt.
+
+### 8.4 Oberrand und Abstände: Regeln aus der Literatur (2026-11-11)
+
+Projektentscheidung: Der Anker h_max ist das Maximum über alle Szenarien eines Standorts. Alle Szenarien eines Standorts haben dasselbe Gitter.
+
+| Quelle | Oberrand über dem höchsten Objekt | weitere Abstände | Geltungsbereich |
+|---|---|---|---|
+| COST 732 [@franke2007cost], wiedergegeben in [@fairmode_wg4] | mindestens 5 H_max | 5H luv, 15H lee, 5H seitlich; Blockierungsgrad unter 3 % | gebäudeauflösende Stadtströmung, vorwiegend RANS |
+| AIJ [@tominaga2008aij] | 5H oder mehr; mit Umgebung so hoch wie die Grenzschicht | Blockierungsgrad unter 3 % | Fußgängerwind, RANS |
+| ENVI-met KB05 [@envimet_kb05] | Gesamthöhe mindestens 2 H_max und mindestens 30 m | Telescoping erst über dem höchsten Gebäude | ENVI-met mit 1D-Randmodell |
+
+- PALM selbst nennt keine solche Zahl. Die Regeln stammen aus der Windtechnik. Ihr Kern ist der Blockierungseffekt: Ein zu niedriger Oberrand zwingt die Strömung über die Hindernisse. Bei PALM mit vorgegebenem u am Oberrand (Dirichlet aus dem Treiber) gilt dieselbe Logik.
+- Für h_max = 20 m ergäbe COST/AIJ einen Oberrand von etwa 120 m und ENVI-met von 40 m.
+- Die Seitenabstände nach COST (5H luv, also 100 m) passen nicht zu 100 × 100 m mit kurzem Puffer. Dieser Widerspruch ist offen und zu entscheiden.
