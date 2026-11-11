@@ -398,7 +398,8 @@ class Speicher:
 
     def fall_bauen(self, sid: str, name: str, stufe: int = 1, von: int = 8, bis: int = 18,
                    tag: str = "2026-07-20", winddamp: bool = True, baeume_weglassen: bool = False,
-                   sonne_ab: float | None = None, modus: str = "les", antrieb: str | None = None) -> dict:
+                   sonne_ab: float | None = None, modus: str = "les", antrieb: str | None = None,
+                   puffer: float | None = None, transpiration: bool = True) -> dict:
         if modus not in ("les", "oberflaeche"):
             raise ValueError("Modus: les oder oberflaeche")
         if sonne_ab is None and not (0 <= von < bis <= 24):
@@ -418,6 +419,12 @@ class Speicher:
             cmd += ["--sonne-ab", str(sonne_ab)]
         (job / f"{fall}_antrieb.json").write_text(json.dumps(profil, ensure_ascii=False, indent=2), encoding="utf-8")
         cmd += ["--antrieb", str(job / f"{fall}_antrieb.json"), "--modus", modus]
+        if puffer is not None:
+            if not 0.25 <= puffer <= 10:
+                raise ValueError("Puffer: 0,25 bis 10 · h_max")
+            cmd += ["--puffer", f"{puffer:g}"]
+        if not transpiration:
+            cmd += ["--ohne-transpiration"]
         if not winddamp:
             cmd.append("--ohne-winddamp")
         if baeume_weglassen:

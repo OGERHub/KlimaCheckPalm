@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 0.5.2</title>
+<title>KlimaCheck Web 0.6</title>
 <style>
 .schwebend{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(820px,94vw);max-height:80vh;overflow:auto;
  background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
@@ -12,7 +12,8 @@
 *{box-sizing:border-box}body{margin:0}
 .top{background:#173b46;color:#fff;padding:8px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}
 .top h1{font-size:1.1rem;margin:0}.top select{min-width:9em}.top label{color:#dfeef0;font-weight:500}.top a{color:#fff}
-main{display:grid;grid-template-columns:minmax(280px,.8fr) 370px minmax(560px,1.5fr);gap:12px;padding:12px;align-items:start}
+main{display:grid;grid-template-columns:var(--bl,minmax(280px,.8fr)) 8px var(--bm,370px) 8px minmax(420px,1fr);gap:4px;padding:12px;align-items:start}
+.trenner{align-self:stretch;cursor:col-resize;border-radius:4px;min-height:200px}.trenner:hover,.trenner.zieht{background:#c9d8da}
 .panel{background:#fff;border:1px solid #dce4e5;border-radius:10px;padding:12px;box-shadow:0 1px 6px #0000000b;margin-bottom:12px}
 .panel h2{font-size:.95rem;margin:0 0 8px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .panel h3{font-size:.85rem;margin:12px 0 6px}
@@ -48,7 +49,7 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
 .kartengitter .skala{height:7px}#ergebnisinfo{margin-bottom:6px}details p{margin:4px 0}.kartengitter h3{margin:2px 0 3px}
 .kartengitter h3 select{font-weight:600;max-width:100%}.laie{font-size:.74rem;color:#50666b;min-height:2.8em;margin-bottom:4px}
 #karte_utci,#karte_mrt,#karte_ofl{cursor:crosshair;touch-action:none}#mpliste button{min-height:18px;padding:0 5px;margin-left:3px}
-@media(max-width:1250px){main{grid-template-columns:1fr 390px}.rechts{grid-column:1/-1}}
+@media(max-width:1250px){main{grid-template-columns:1fr 390px;gap:12px}.rechts{grid-column:1/-1}.trenner{display:none}}
 @media(max-width:820px){main{grid-template-columns:1fr}.mitte{position:static;max-height:none}}
 </style>
 </head>
@@ -65,7 +66,10 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
   <h2>Hof bearbeiten <span id="ortinfo" class="hint"></span></h2>
   <div class="row"><label>Ansicht <select id="ansicht" title="Material: Bodenbelag. Herkunft: geprüft/festgelegt, automatisch, Fallback. Gebäudehöhe: Grautöne nach Höhe.">
    <optgroup label="Eingaben"><option value="material">Material</option><option value="herkunft">Herkunft</option><option value="hoehe">Gebäudehöhe</option></optgroup>
+   <optgroup label="Sonne und Schatten (sofort, ohne Simulation)"><option value="schatten">Schattenwurf zur Uhrzeit</option><option value="sonnenstunden">Sonnenstunden am Tag</option></optgroup>
    <optgroup label="Ergebnis der gewählten Simulation" id="ansicht_erg"></optgroup></select></label></div>
+  <div class="row" id="schattenzeile" style="display:none"><label title="Uhrzeit (Ortszeit, Sommerzeit) am Tag aus „Rechnen“">Uhr <input id="schattenuhr" type="range" min="5" max="21.5" step="0.25" value="15" style="width:12em"></label>
+   <b id="schattentext"></b><button id="schattenplay" title="Tagesgang des Schattens abspielen">▶ Abspielen</button></div>
   <canvas id="karte" width="600" height="600" aria-label="Bearbeitbare Karte des Hofs"></canvas>
   <div id="hover"></div><div id="legende"></div><div id="infobox"></div>
  </section>
@@ -83,6 +87,7 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
 
 </div>
 
+<div class="trenner" data-t="1" title="Ziehen: Spaltenbreite ändern, Doppelklick: zurücksetzen"></div>
 <div class="mitte panel">
  <div class="reiter" id="reiter">
   <button data-s="s_szenario" class="an" title="Szenarien anlegen, laden, austauschen">Szenario</button>
@@ -138,11 +143,13 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
    <div class="row"><input id="antriebname" type="text" placeholder="profilname" size="12"><button id="antriebspeichern" title="Felder als eigenes Profil speichern (heisser_tag bleibt fest).">Als Profil speichern</button></div>
    <div class="row"><label>Modus <select id="modus" title="LES: Strömung aufgelöst, mit T_mrt/UTCI (Stunden). Oberfläche: nur Vorlauf, keine T_mrt/UTCI (Minuten).">
     <option value="les">LES (Strömung aufgelöst)</option><option value="oberflaeche">Oberflächenmodus (nur Vorlauf)</option></select></label>
-    <label>Puffer <select id="stufe" title="Homogene Rasenpuffer in Vielfachen von h_max"><option value="1">Stufe 1</option><option value="2">Stufe 2</option><option value="3">Stufe 3</option></select></label></div>
+    <label title="Homogener Rasenpuffer um das Gebiet: luv Faktor · h_max, lee das Doppelte, seitlich die Hälfte (5 = frühere Stufe 3). Zu klein: LES bricht im ersten Schritt ab (Faktor 1 = Stufe 1 tat das). Größer = langsamer.">Puffer
+     <input id="puffer" type="range" min="1" max="6" step="0.5" value="5" style="width:8em"></label><span id="puffertext" class="hint"></span></div>
    <div class="row"><label><input id="sonnefenster" type="checkbox" checked> Fenster Sonnenhöhe &gt;</label><input id="sonneab" type="number" value="30" min="5" max="60" step="5">°
     <label>sonst <input id="von" type="number" value="9" min="0" max="23"></label>–<input id="bis" type="number" value="18" min="1" max="24"> Uhr</div>
    <div class="row"><label>Tag <input id="tag" type="date" value="2026-07-20"></label>
     <label title="Randwinddämpfung in PALM-meteo; im Hof ohne nachweisbare Wirkung"><input id="winddamp" type="checkbox"> winddamp</label>
+    <label title="Verdunstungskühlung der Baumkronen (PALM plant_canopy_transpiration). Aus: Kronen geben nur fühlbare Wärme ab."><input id="transpiration" type="checkbox" checked> Transpiration</label>
     <label title="Sonst Abbruch bei Bäumen ohne vollständige Maße"><input id="weglassen" type="checkbox" checked> unvollständige Bäume weglassen</label></div>
   </div>
   <div class="hint" id="rechenhinweis">LES, Fenster: Sonne höher als 30°, heißer Tag.</div>
@@ -172,6 +179,7 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
  <div id="status">Bereit.</div>
 </div>
 
+<div class="trenner" data-t="2" title="Ziehen: Spaltenbreite ändern, Doppelklick: zurücksetzen"></div>
 <div class="rechts">
  <section class="panel kompakt">
   <div class="row"><label>Simulation <select id="efall" title="Simulationen mit Ausgabe; während eines Laufs erscheinen die Ausgaben halbstündlich."></select></label>
@@ -264,7 +272,7 @@ function zeigen(){
  $('zurueck').disabled=ist||!Z.massnahmen.length;$('szloeschen').disabled=ist;
  if(ist)$('werkzeughinweis').textContent='Ist-Zustand: nur ansehen. Für Maßnahmen im Reiter „Szenario“ ein Szenario anlegen.';
  else $('werkzeughinweis').textContent=WHINWEIS[werkzeug];
- zeichnen();
+ pufferText();zeichnen();if($('ansicht').value==='schatten'||$('ansicht').value==='sonnenstunden')schattenLaden();
 }
 function beschreibe(m){
  if(m.typ==='belag')return m.kreis?`Belag ${m.material}, Kreis r=${m.kreis[2]} m`:`Belag ${m.material}, Rechteck ${(m.rechteck[2]-m.rechteck[0]).toFixed(0)} × ${(m.rechteck[3]-m.rechteck[1]).toFixed(0)} m`;
@@ -309,11 +317,36 @@ function zeichnen(){
   ctx.lineWidth=2;ctx.strokeStyle=b.vollstaendig?'#1d5e24':'#e07b00';ctx.fillStyle=b.vollstaendig?'#2e7d3266':'#e07b0022';ctx.fill();ctx.stroke();ctx.setLineDash([])}
  for(const q of Z.pflanzen||[]){const [cx,cy]=aufKarte(q.x,q.y);ctx.beginPath();ctx.arc(cx,cy,q.werte.kronendurchmesser/2/Z.zelle_m*p,0,7);
   ctx.lineWidth=2;ctx.strokeStyle='#0b4f6c';ctx.fillStyle='#0b4f6c33';ctx.fill();ctx.stroke()}
+ if((a==='schatten'||a==='sonnenstunden')&&felder.schatten&&felder.schatten.art===a&&felder.schatten.feld.length===Z.zeilen){
+  const S=felder.schatten.feld;let mx=0;S.forEach(r=>r.forEach(v=>{if(v!==null)mx=Math.max(mx,v)}));
+  for(let i=0;i<Z.zeilen;i++)for(let j=0;j<Z.spalten;j++){const v=S[i][j];if(v===null)continue;
+   if(a==='schatten'){if(v<0.995){ctx.fillStyle=`rgba(12,22,58,${(0.62*(1-v)).toFixed(3)})`;ctx.fillRect(j*p,i*p,p,p)}}
+   else{ctx.fillStyle=farbe(mx?v/mx:0);ctx.fillRect(j*p,i*p,p,p)}}
+  if(a==='schatten'&&felder.schatten.sonnenhoehe>0){const W=$('karte').width,az=felder.schatten.azimut*Math.PI/180,cx=W-34,cy=34,r=24;  // Pfeil zur Sonne
+   ctx.fillStyle='#ffffffcc';ctx.beginPath();ctx.arc(cx,cy,r+6,0,7);ctx.fill();ctx.strokeStyle='#d98c00';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx,cy);
+   const ex=cx+r*Math.sin(az),ey=cy-r*Math.cos(az);ctx.lineTo(ex,ey);ctx.stroke();ctx.fillStyle='#f5b400';ctx.beginPath();ctx.arc(ex,ey,6,0,7);ctx.fill();
+   ctx.fillStyle='#173b46';ctx.font='bold 11px system-ui';ctx.fillText('N',cx-4,cy-r-8+12)}
+  malMesspunkte(ctx,p);
+  $('legende').innerHTML=a==='schatten'?(felder.schatten.sonnenhoehe>0?`<span><i style="background:rgb(60,66,96)"></i>Schatten (Gebäude ganz, Kronen teilweise)</span><span>Sonne ${felder.schatten.sonnenhoehe}° hoch aus ${himmel(felder.schatten.azimut)} (${felder.schatten.azimut}°)</span>`:'<span>Sonne unter dem Horizont</span>')+
+   '<span class="hint" style="width:100%">Nur Geometrie im gezeigten Gebiet, Himmel wolkenlos; Gebäude außerhalb werfen hier keinen Schatten.</span>'
+   :`<span>0 h</span><span class="skala" style="flex:1;background:linear-gradient(90deg,#313695,#4575b4,#abd9e9,#fee090,#f46d43,#a50026)"></span><span>${mx.toFixed(1)} h direkte Sonne am ${$('tag').value}</span>`;
+  return}
  if(zug&&zug.b){const [x0,y0]=zug.a,[x1,y1]=zug.b;ctx.strokeStyle='#d00';ctx.lineWidth=2;ctx.strokeRect(Math.min(x0,x1),Math.min(y0,y1),Math.abs(x1-x0),Math.abs(y1-y0))}
  $('legende').innerHTML=a==='herkunft'?Object.values(HERK).map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join(''):
   [...new Set(Z.boden_code.flat())].filter(c=>c>0).map(c=>`<span><i style="background:${FARBE[mname(c)]||'#f0f'}"></i>${mname(c)}</span>`).join('')+'<span><i style="background:#777"></i>Gebäude</span><span><i style="background:#1f5f2a"></i>Baumzellen</span><span><i style="background:#6b8e23"></i>Hecke</span><span><i style="border:2px solid #1d5e24;border-radius:50%"></i>Baum</span><span><i style="border:2px solid #0b4f6c;border-radius:50%"></i>PALM-Baum</span>';
 }
-$('ansicht').onchange=()=>$('ansicht').value.startsWith('erg:')?linksLaden():zeichnen();
+$('ansicht').onchange=()=>{const a=$('ansicht').value;$('schattenzeile').style.display=a==='schatten'?'flex':'none';
+ if(a.startsWith('erg:'))linksLaden();else if(a==='schatten'||a==='sonnenstunden')schattenLaden();else zeichnen()};
+function himmel(az){return['Nord','Nordost','Ost','Südost','Süd','Südwest','West','Nordwest'][Math.round(az/45)%8]}
+let schattenAuftrag=0,schattenTimer=null,schattenSpiel=null;
+async function schattenLaden(){const a=$('ansicht').value;if(!Z||(a!=='schatten'&&a!=='sonnenstunden'))return;const nr=++schattenAuftrag,u=+$('schattenuhr').value;
+ $('schattentext').textContent=`${uhr(u)} Uhr`;
+ try{const d=await api(`/api/schatten?standort=${Z.standort}&szenario=${Z.szenario}&tag=${$('tag').value}&uhr=${u}`+(a==='sonnenstunden'?'&sonnenstunden=true':''));
+  if(nr!==schattenAuftrag)return;felder.schatten=d;zeichnen()}catch(e){meldung(e.message,1)}}
+$('schattenuhr').oninput=()=>{clearTimeout(schattenTimer);$('schattentext').textContent=`${uhr(+$('schattenuhr').value)} Uhr`;schattenTimer=setTimeout(schattenLaden,120)};
+$('schattenplay').onclick=()=>{if(schattenSpiel){clearInterval(schattenSpiel);schattenSpiel=null;$('schattenplay').textContent='▶ Abspielen';return}
+ $('schattenplay').textContent='■ Anhalten';schattenSpiel=setInterval(()=>{const s=$('schattenuhr');let v=+s.value+0.5;if(v>+s.max)v=+s.min;s.value=v;schattenLaden()},700)};
+$('tag').addEventListener('change',schattenLaden);
 function inMeter(ev,c){const r=c.getBoundingClientRect(),p=px();const mx=(ev.clientX-r.left)*c.width/r.width,my=(ev.clientY-r.top)*c.height/r.height;
  return{mx,my,x:Z.x0+mx/p*Z.zelle_m,y:Z.y0+(Z.zeilen-my/p)*Z.zelle_m,i:Math.floor(my/p),j:Math.floor(mx/p)}}
 function werkzeugWahl(w){werkzeug=w;document.querySelectorAll('#werkzeuge button').forEach(x=>x.classList.toggle('an',x.dataset.w===w));
@@ -382,8 +415,21 @@ $('antriebspeichern').onclick=async()=>{const werte={};AFELD.forEach(([k])=>wert
 function rechenHinweis(){const e=$('erweitert').checked;
  $('rechenhinweis').textContent=e?'':`LES (Strömung aufgelöst, mit T_mrt und UTCI), Fenster: Sonne höher als 30° (Köln, 20. Juli: 9–18 Uhr, etwa 5–6 h Rechenzeit), Wetter: ${$('antrieb').value}.`}
 
+// ---------- Spaltenbreiten (ziehbar, im Browser gespeichert) ----------
+(()=>{const m=document.querySelector('main'),L=document.querySelector('.links'),M=document.querySelector('.mitte');
+ try{const s=JSON.parse(localStorage.getItem('kc_spalten')||'null');if(s){m.style.setProperty('--bl',s.bl+'px');m.style.setProperty('--bm',s.bm+'px')}}catch(e){}
+ document.querySelectorAll('.trenner').forEach(tr=>{let x0=null,w0=0;
+  tr.addEventListener('pointerdown',e=>{x0=e.clientX;w0=(tr.dataset.t==='1'?L:M).getBoundingClientRect().width;tr.classList.add('zieht');tr.setPointerCapture(e.pointerId)});
+  tr.addEventListener('pointermove',e=>{if(x0===null)return;const w=Math.max(tr.dataset.t==='1'?240:300,w0+e.clientX-x0);m.style.setProperty(tr.dataset.t==='1'?'--bl':'--bm',w+'px')});
+  tr.addEventListener('pointerup',()=>{if(x0===null)return;x0=null;tr.classList.remove('zieht');
+   try{localStorage.setItem('kc_spalten',JSON.stringify({bl:L.getBoundingClientRect().width,bm:M.getBoundingClientRect().width}))}catch(e){}
+   KK.forEach(k=>felder[k]&&kartenZeichnen(k));reiheZeichnen()});
+  tr.addEventListener('dblclick',()=>{m.style.removeProperty('--bl');m.style.removeProperty('--bm');try{localStorage.removeItem('kc_spalten')}catch(e){}})})})();
+
 // ---------- Rechnen ----------
-function fallEinstellungen(){return{standort:Z.standort,szenario:Z.szenario,stufe:+$('stufe').value,von:+$('von').value,bis:+$('bis').value,tag:$('tag').value,
+function pufferText(){const f=+$('puffer').value,h=Z?Z.h_max_alle_szenarien:0;$('puffertext').textContent=`${f} · h_max`+(h?`: luv ${(f*h).toFixed(0)} m, lee ${(2*f*h).toFixed(0)} m, seitlich ${(f*h/2).toFixed(0)} m`:'')}
+$('puffer').oninput=pufferText;
+function fallEinstellungen(){return{standort:Z.standort,szenario:Z.szenario,stufe:1,puffer:+$('puffer').value,transpiration:$('transpiration').checked,von:+$('von').value,bis:+$('bis').value,tag:$('tag').value,
  modus:$('modus').value,antrieb:$('antrieb').value,winddamp:$('winddamp').checked,baeume_weglassen:$('weglassen').checked,sonne_ab:$('sonnefenster').checked?+$('sonneab').value:null}}
 async function rechne(nurBauen){const b=nurBauen?$('nurbauen'):$('rechnen');b.disabled=true;meldung(`Bereite die Simulation für „${Z.szenario}“ vor …`);
  try{const f=await post(nurBauen?'/api/fall':'/api/berechnen',fallEinstellungen());
@@ -543,13 +589,14 @@ function malMesspunkte(g2d,p){messpunkte.forEach((o,n)=>{const f=MPFARBE[n%MPFAR
  g2d.font='bold 13px system-ui';g2d.lineWidth=3;g2d.strokeStyle='#fff';g2d.strokeText(o.name,x,y);g2d.fillStyle=f;g2d.fillText(o.name,x,y)})}
 function kartenZeichnen(k){const e=felder[k];if(!e)return;const d=e.feld,ny=d.length,nx=d[0].length,p=Math.max(2,Math.floor(600/Math.max(nx,ny)));
  const c=$(KARTEN[k].c),g=c.getContext('2d');c.width=nx*p;c.height=ny*p;e.p=p;const r=malFeld(g,e,p);malMesspunkte(g,p);
- $('skala_'+k).style.background=r.skala;$('leg_'+k).innerHTML=r.leg}
+ $('skala_'+k).style.background=r.skala;$('skala_'+k).style.display=r.skala==='none'?'none':'block';$('leg_'+k).innerHTML=r.leg}
 function alleNeu(){KK.forEach(k=>felder[k]&&kartenZeichnen(k));zeichnen()}
 function zelle(ev,k){const e=felder[k];if(!e)return null;const c=$(KARTEN[k].c),r=c.getBoundingClientRect(),d=e.feld;
  return{i:Math.max(0,Math.min(d.length-1,Math.floor((ev.clientY-r.top)/r.height*d.length))),j:Math.max(0,Math.min(d[0].length-1,Math.floor((ev.clientX-r.left)/r.width*d[0].length)))}}
 KK.forEach(k=>{const c=$(KARTEN[k].c);
  c.addEventListener('pointermove',ev=>{const e=felder[k],q=zelle(ev,k);if(!e||!q)return;const v=e.feld[q.i][q.j],dv=diffAn()&&e.differenz?e.differenz[q.i][q.j]:null;
-  $('hover_'+k).textContent=v===null?'— (Gebäude oder kein Wert)':(dv!==null?`Unterschied ${dv>0?'+':''}${dv} · Simulation ${v}`:`${v}`)});
+  $('hover_'+k).textContent=v===null?'Zeiger: Gebäude/kein Wert':(dv!==null?`Zeiger: Unterschied ${dv>0?'+':''}${dv} (Simulation ${v})`:`Zeiger: ${v}`)});
+ c.addEventListener('pointerleave',()=>{$('hover_'+k).textContent=''});
  c.addEventListener('pointerdown',ev=>{const q=zelle(ev,k);if(!q)return;zug2={k,a:q};c.setPointerCapture(ev.pointerId)});
  c.addEventListener('pointerup',ev=>{if(!zug2||zug2.k!==k)return;const q=zelle(ev,k)||zug2.a,a=zug2.a;zug2=null;
   if(messpunkte.length>=8){meldung('Höchstens 8 Messpunkte; erst einen entfernen.',1);return}

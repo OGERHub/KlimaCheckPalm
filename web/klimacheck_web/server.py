@@ -204,19 +204,23 @@ class Fall(BaseModel):
     sonne_ab: float | None = 30.0
     modus: str = "les"
     antrieb: str | None = None
+    puffer: float | None = None
+    transpiration: bool = True
 
 
 @app.post("/api/fall")
 def fall_bauen(q: Fall):
     return _fehler(lambda: sp.fall_bauen(q.standort, q.szenario, q.stufe, q.von, q.bis, q.tag,
-                                         q.winddamp, q.baeume_weglassen, q.sonne_ab, q.modus, q.antrieb))
+                                         q.winddamp, q.baeume_weglassen, q.sonne_ab, q.modus, q.antrieb,
+                                         q.puffer, q.transpiration))
 
 
 @app.post("/api/berechnen")
 def berechnen(q: Fall):
     return _fehler(lambda: sp.berechnen(q.standort, q.szenario, stufe=q.stufe, von=q.von, bis=q.bis, tag=q.tag,
                                         winddamp=q.winddamp, baeume_weglassen=q.baeume_weglassen, sonne_ab=q.sonne_ab,
-                                        modus=q.modus, antrieb=q.antrieb))
+                                        modus=q.modus, antrieb=q.antrieb, puffer=q.puffer,
+                                        transpiration=q.transpiration))
 
 
 @app.get("/api/fall/profile")
@@ -292,6 +296,25 @@ def ergebnis(fall: str, groesse: str, zeit: int = -1, vergleich: str | None = No
             aus.update(vergleich=vergleich, differenz=_json(f - g))
         return aus
     return _fehler(lesen)
+
+
+@app.get("/api/schatten")
+def schatten(standort: str, szenario: str = "ist", tag: str = "2026-07-20", uhr: float = 15.0,
+             sonnenstunden: bool = False):
+    """Geometrischer Schattenwurf des Bearbeitungsstands (core/schatten.py), ohne PALM-Lauf."""
+    def rechnen():
+        from datetime import date
+        from klimacheck_core import schatten as sch
+        d = date.fromisoformat(tag)
+        s, _ = sp.angewendet(standort, szenario)
+        if sonnenstunden:
+            return {"art": "sonnenstunden", "tag": tag, "feld": _json(sch.sonnenstunden(s, sp.katalog, d), 1)}
+        if not 0 <= uhr <= 24:
+            raise ValueError("Uhrzeit 0 bis 24")
+        e, a = sch.sonne(s, d, uhr)
+        return {"art": "schatten", "tag": tag, "uhr": uhr, "sonnenhoehe": round(e, 1), "azimut": round(a, 1),
+                "feld": _json(sch.transmission(s, sp.katalog, e, a), 2)}
+    return _fehler(rechnen)
 
 
 class Reihe(BaseModel):

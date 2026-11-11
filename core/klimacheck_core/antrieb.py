@@ -182,6 +182,18 @@ def sonnenhoehe(breite: float, laenge: float, tag_im_jahr: int, sekunde_utc: flo
     return math.degrees(math.asin(max(-1.0, min(1.0, cz))))
 
 
+def sonnenstand(breite: float, laenge: float, tag_im_jahr: int, sekunde_utc: float) -> tuple[float, float]:
+    """(Höhe, Azimut) in Grad; Höhe wie ``sonnenhoehe`` (PALM-Formel, ohne Zeitgleichung),
+    Azimut von Norden im Uhrzeigersinn aus derselben Deklination und demselben Stundenwinkel."""
+    phi, lam = math.radians(breite), math.radians(laenge)
+    d2 = 2.0 * math.pi / 365.0
+    dekl = math.asin(math.sin(math.radians(23.45)) * math.sin(d2 * tag_im_jahr - d2 * 81.0))
+    h = 2.0 * math.pi * (sekunde_utc / 86400.0) + lam - math.pi
+    cz = max(-1.0, min(1.0, math.sin(phi) * math.sin(dekl) + math.cos(phi) * math.cos(dekl) * math.cos(h)))
+    az = math.atan2(math.sin(h), math.cos(h) * math.sin(phi) - math.tan(dekl) * math.cos(phi)) + math.pi
+    return math.degrees(math.asin(cz)), math.degrees(az) % 360.0
+
+
 def les_fenster(breite: float, laenge: float, tag, mindest_hoehe: float = 30.0,
                 utc_versatz: int = 2) -> tuple[int, int, float, float]:
     """LES-Fenster in vollen Stunden Ortszeit, in dem die Sonne höher als mindest_hoehe steht.

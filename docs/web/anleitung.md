@@ -137,6 +137,22 @@ Bäume ohne vollständige Maße (z. B. aus dem Baumkataster ohne Kronenansatz) w
 gestrichelt gezeigt und nicht ergänzt. Der Fallbau bricht dann ab, außer „unvollständige
 Bäume weglassen“ ist gesetzt; die weggelassenen Bäume stehen im Fallbericht.
 
+### Schatten und Sonnenstunden (sofort, ohne Simulation)
+
+Unter „Ansicht“ → „Sonne und Schatten“ zeigt die Bearbeitungskarte den Schattenwurf des
+aktuellen Bearbeitungsstands, ohne PALM-Lauf:
+
+- **Schattenwurf zur Uhrzeit:** Uhrzeit mit dem Schieber wählen oder **Abspielen** für den
+  Tagesgang. Dunkel ist Schatten; Gebäude schatten ganz ab, Kronen teilweise nach ihrer
+  Blattdichte. Der Pfeil oben rechts zeigt zur Sonne, die Legende nennt Höhe und Richtung.
+- **Sonnenstunden am Tag:** Stunden direkter Sonne je Zelle am Tag aus „Rechnen“.
+
+Jede Maßnahme (Baum, Hecke, PALM-Baum) ändert den Schatten sofort. Verfahren: Strahl je Zelle zur
+Sonne, Gebäude undurchsichtig, Kronen nach Beer-Lambert mit dem Extinktionskoeffizienten 0,6 aus
+PALMs Strahlungsmodell und derselben Blattflächendichte wie im PALM-Treiber; Sonnenstand mit der
+PALM-Formel (`core/klimacheck_core/schatten.py`). Grenzen: nur das gezeigte Gebiet (Gebäude
+außerhalb fehlen), wolkenlos, keine diffuse Strahlung und keine Reflexion.
+
 ## 7. Wetter (Meteo-Profil)
 
 Der Antrieb folgt dem Konzept des Simple Forcing in ENVI-met: Lufttemperatur und relative
@@ -192,8 +208,13 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_<n>`; ein bestehender Ordner wird nie
   Vergleich Oberflächenmodus gegen LES).
 - **Fenster „Sonnenhöhe über 30°“** (Vorgabe): mit der Sonnenformel von PALM berechnet und auf
   volle Stunden gerundet; Köln, 20. Juli: 9–18 Uhr. Sonst gelten „von–bis“.
-- **Puffer:** homogener Rasen um das dynamische Gebiet, in Vielfachen von h_max (Stufe 1:
-  luv 1, lee 1, seitlich 0,5). Stufe 1 reicht nach dem Vergleich mit Stufe 2.
+- **Puffer:** homogener Rasen um das dynamische Gebiet, stufenlos als Faktor · h_max (Schieber,
+  1 bis 6): luv Faktor · h_max, lee das Doppelte, seitlich die Hälfte; Faktor 5 entspricht der
+  früheren Stufe 3 (luv 5, lee 10, seitlich 2,5). **Vorgabe 5.** Mit dem Standortpaket des
+  Legacy-Hofs brach die LES mit Stufe 1 (luv 1, lee 1, seitlich 0,5) im ersten Schritt ab und lief
+  mit Stufe 3 (`kc_legacyho_ist_les_5`, 11.11.2026); der kleinste ausreichende Faktor ist noch
+  nicht bestimmt. Die Laufzeit wächst etwa mit der Fläche (Stufe 3: 328 × 176 statt 136 × 120
+  Zellen).
 - **h_max und Gitter:** h_max ist die höchste Oberkante (Gebäude, alle Vegetationsstufen)
   **über alle Szenarien des Standorts**; alle Fälle bekommen damit dasselbe Gitter. 1 m bis
   h_max + 5 m, darüber gestreckt bis 4 m, Gesamthöhe mindestens 7,5 · h_max
@@ -201,6 +222,9 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_<n>`; ein bestehender Ordner wird nie
   Maßnahme dazu, weichen ältere Fälle ab; die Falltabelle markiert sie mit „≠h_max“.
 - **winddamp:** Dämpfung des Randwinds unter 7 m in PALM-meteo; im Hof ohne nachweisbare
   Wirkung, daher standardmäßig aus.
+- **Transpiration:** Verdunstungskühlung der Baumkronen in PALM (`plant_canopy_transpiration`),
+  standardmäßig an (externe Prüfung E7). Ausschalten nur zur Diagnose; die Kronen geben dann
+  ihre aufgenommene Energie nur als fühlbare Wärme ab.
 
 Im Jobordner liegen danach `INPUT/<fall>_static`, `INPUT/<fall>_p3d`, `<fall>.yaml`
 (nur LES), `<fall>_kern.npy`, `<fall>_fall.json` (Zusammenfassung mit Meteo-Profil, Modus,
@@ -314,6 +338,9 @@ Flächenmittel und die gemittelten Größen verwenden.
 | Tabelle | Löschen | Simulation mit Eingaben, Ausgabe und Logs endgültig löschen (nach Rückfrage; nicht während des Laufs, nur von KlimaCheck gebaute Fälle) |
 | Logs (erweitert) | Neu laden, Im Editor öffnen, Doppelklick | Log aktualisieren bzw. im Standardeditor öffnen |
 | Ergebnis | Simulation, Vergleich, Zeigen, Mittelwerte, Zeit | Karten wählen; „Unterschied zum Vergleich“ zur gleichen Ortszeit |
+| Bearbeiten | Ansicht → Schattenwurf / Sonnenstunden, Uhr, Abspielen | Schatten des Bearbeitungsstands ohne Simulation |
+| Rechnen (erweitert) | Puffer (Schieber), Transpiration | Puffer als Faktor · h_max; Verdunstung der Kronen an/aus |
+| Spalten | Trennlinie ziehen, Doppelklick | Spaltenbreite ändern bzw. zurücksetzen |
 | Ergebniskarten | Auswahl über der ersten Karte | UTCI (KlimaCheck) oder PT (PALM, nur LES) |
 | Ergebniskarten | Klick / Ziehen in eine Karte | Messpunkt bzw. Fläche setzen |
 | Bearbeiten | Ansicht → Ergebnis … | jede Ausgabegröße der gewählten Simulation in der linken Karte |

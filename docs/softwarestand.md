@@ -129,6 +129,8 @@ Optionen von `fall_bauen.py`:
 - Treiber für den Oberflächenmodus mit Wetterzeitreihe (Eingriff in PALM), zurückgestellt.
 - Oberflächenmodus: T_mrt aus dem Strahlungsmodell (`rtm_mrt`), UTCI nachberechnet (`core/klimacheck_core/komfort.py`, pythermalcomfort, fester 10-m-Profilwind, nur relativ). Beides noch nicht gegen BIO einer LES verglichen.
 - Externe Prüfung: Bewertung und Umsetzung in [external-review-bewertung.md](external-review-bewertung.md); E1/Z3 (einheitlicher UTCI-Weg) und E7 (Transpiration an) umgesetzt; E4 (Schattenkontext) als Vorschlag in [palm/schattenkontext.md](palm/schattenkontext.md).
+- Fassaden- und Dachbegrünung: PALM-Schnittstelle und Maßnahmen vorbereitet in [palm/begruenung.md](palm/begruenung.md), nicht umgesetzt.
+- Schattenwurf und Sonnenstunden ohne Simulation (`core/klimacheck_core/schatten.py`) in der Bearbeitungskarte.
 - LES-Läufe mit Fenster ab 9 Uhr brechen mit SIGFPE ab (calc_ol bzw. STG); Ursache offen, Diagnose mit `startzeit_test.sh` und `nan_pruefen.py`.
 
 ## 6. Vergleichslauf Puffer (Stand 11.11.2026, 10:30)
@@ -138,7 +140,7 @@ Optionen von `fall_bauen.py`:
 - Der erste Startversuch brach ab. Ursache war ein Fehler in `fall_bauen.py`: Die Hilfsvariable der Rundungsschleife hieß wie der Ausgabepfad und überschrieb ihn, sodass der Treiber unter dem Namen der Punktzahl (z. B. `120`) ins aktuelle Verzeichnis geschrieben wurde. Behoben.
 - Ausgabenamen: In der Datei `*_av_xy` heißen die Mittelwerte `theta_xy`, `u_xy`, `v_xy`, ohne den Zusatz `_av`.
 - `kc_tag_v1` (Stufe 1, LES 12–13 Uhr) ist fertig: über die ganze Stunde stabil, Zeitschritt um 0,24 s, maximale Geschwindigkeiten unter 4 m/s. Die Ergebnisse sind laut Sichtprüfung des Projektleiters plausibel. Der Lauf war etwa 12 % schneller als nach `kc_tag_p1` erwartet. `kc_tag_v2` (Stufe 2) folgt automatisch.
-- Puffervergleich ausgewertet: Stufe 1 reicht, alle Kernmittel unter den Schwellen. Bericht: [validation/ergebnisse/2026-11-11_puffervergleich](../validation/ergebnisse/2026-11-11_puffervergleich/bericht.md).
+- Puffervergleich ausgewertet: Stufe 1 reicht für die Ergebnisse, alle Kernmittel unter den Schwellen; für die Stabilität der Tages-LES mit Standortpaket aber zu klein (Nachtrag in der Methode), Vorgabe jetzt Faktor 5. Bericht: [validation/ergebnisse/2026-11-11_puffervergleich](../validation/ergebnisse/2026-11-11_puffervergleich/bericht.md).
 - **Vorbereitet (11.11.2026, 13:25):** `validation/palm/les_tag/lauf12_starten.sh` rechnet nacheinander:
   - `kc_ofl_v1`: Oberflächenmodus-Referenz zu `kc_tag_v1` mit gleichem statischem Treiber und Tag, Spinup-Sinus 28 ± 7 °C, Wind fest 2 m/s, Boden 301,15 K und 0,25 wie im Treiber, Ende 13 Uhr MESZ;
   - `kc_tag_v1_ow`: wie `kc_tag_v1`, aber ohne `winddamp`.

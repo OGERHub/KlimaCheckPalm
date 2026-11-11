@@ -9,7 +9,8 @@ Stand 11.11.2026, Version 0.3. Ausführlich: [Anleitung](anleitung.md).
    bearbeitbar.
 4. **Reiter „Maßnahmen“:** Werkzeug wählen (Belag, Vegetation malen, Baum), Werte setzen, in die
    linke Karte klicken bzw. ziehen. Jede Maßnahme wird sofort gespeichert. **Info** und Klick zeigt,
-   was an einer Stelle liegt.
+   was an einer Stelle liegt. „Ansicht“ → **Schattenwurf** zeigt sofort den Schatten zur Uhrzeit
+   (mit Abspielen), „Sonnenstunden“ die direkte Sonne über den Tag.
 5. **Reiter „Rechnen“:** Wetter wählen (Vorgabe heißer Tag) und **Simulation starten**. Die Tabelle
    zeigt Fortschritt und Ortszeit; es läuft immer nur eine Simulation. Ein LES-Tag (9–18 Uhr)
    dauert auf hal2 etwa 5–6 h.

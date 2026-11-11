@@ -357,6 +357,10 @@ def main(argv=None) -> dict:
     ap.add_argument("--jobs", required=True)
     ap.add_argument("--fall", default="kc_tag_p1")
     ap.add_argument("--stufe", type=int, default=1, choices=sorted(STUFEN))
+    ap.add_argument("--puffer", type=float, help="Puffer stufenlos: luv FAKTOR · h_max, lee doppelt, seitlich die "
+                    "Hälfte (FAKTOR 5 = Stufe 3); ersetzt --stufe")
+    ap.add_argument("--ohne-transpiration", action="store_true",
+                    help="plant_canopy_transpiration aus (Kronen ohne Verdunstungskühlung)")
     ap.add_argument("--hmax", type=float, help="h_max über alle Szenarien des Standorts [m]; sonst aus der Szene")
     ap.add_argument("--tag", default="2026-07-20")
     ap.add_argument("--von", type=int, default=8, help="LES-Beginn, Ortszeit")
@@ -406,7 +410,10 @@ def main(argv=None) -> dict:
         hm_szene = hmax_static(a.quelle)
     hm = max(a.hmax or 0.0, hm_szene)
     gitter = vertikales_gitter(hm, nz_vielfaches=VIELFACHES)
-    luv, lee, seite = (k * hm for k in STUFEN[a.stufe])
+    faktoren = (a.puffer, 2 * a.puffer, a.puffer / 2) if a.puffer else STUFEN[a.stufe]
+    if a.puffer is not None and not 0.25 <= a.puffer <= 10:
+        raise SystemExit("--puffer: 0,25 bis 10 (Vielfache von h_max)")
+    luv, lee, seite = (k * hm for k in faktoren)
     job = Path(a.jobs).expanduser() / a.fall
     (job / "INPUT").mkdir(parents=True, exist_ok=True)
     ziel = str(job / "INPUT" / f"{a.fall}_static")
@@ -448,6 +455,9 @@ def main(argv=None) -> dict:
     if p3d:
         (job / "INPUT" / f"{a.fall}_p3d").write_text(p3d)
     pcm = pcm_anpassen(job / "INPUT" / f"{a.fall}_p3d", ziel)
+    if a.ohne_transpiration:
+        pf = job / "INPUT" / f"{a.fall}_p3d"
+        pf.write_text(pf.read_text().replace("    plant_canopy_transpiration = .T.,\n", ""))
 
     zusammen = {
         "fall": a.fall, "quelle": a.quelle or a.paket, "art": "paket" if a.paket else "legacy_static",
@@ -455,7 +465,8 @@ def main(argv=None) -> dict:
         "szenario": a.szenario, "szenario_bericht": sz_bericht if a.paket else None,
         "baeume_weggelassen": ([(b.x, b.y, b.herkunft) for b in weg]
                                if a.paket and a.unvollstaendige_baeume_weglassen else []),
-        "h_max_m": hm, "h_max_szene_m": hm_szene, "stufe": a.stufe, "pcm_aktiv": pcm,
+        "h_max_m": hm, "h_max_szene_m": hm_szene, "stufe": a.stufe, "puffer_faktor": a.puffer,
+        "pcm_aktiv": pcm, "transpiration": pcm and not a.ohne_transpiration,
         "puffer_m": {"luv": luv, "lee": lee, "seite": seite}, "puffer": info,
         "zellen": [nx, ny, gitter["nz"]], "dx_m": dx,
         "gitter": {k: float(v) for k, v in gitter.items() if k != "zu"},

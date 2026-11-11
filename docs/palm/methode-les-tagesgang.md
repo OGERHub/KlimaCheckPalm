@@ -253,6 +253,13 @@ wurden gefunden, lokal behoben und gegengeprüft (Abschnitt 8).
   - Θ driftet im Kern nicht.
 - **Festlegung 11.11.2026 (Projektentscheidung):** Stufe 1 bleibt, wenn sie über den Tag stabil ist. Zwingend ist aber ein Vergleichslauf mit Stufe 2. Er zeigt, wie empfindlich die Kernwerte auf den Puffer reagieren. Stufe 1 hat 136 × 120 m (nach der FFT-Rundung 136 × 136 m), die LES-Richtlinie ergäbe für h_max = 14,8 m etwa 322 × 174 m.
 - **Ergebnis des Vergleichs (11.11.2026):** Stufe 1 reicht. Alle Kernmittel liegen unter den Schwellen: Θ 0,08 K, Wind 0,07 m/s, T_mrt 0,26 K, UTCI 0,78 K. Bei UTCI liegt das 95-%-Perzentil bei 2,1 K, unter anderem weil Momentanwerte verglichen wurden. Bericht: [Puffervergleich](../../validation/ergebnisse/2026-11-11_puffervergleich/bericht.md).
+- **Nachtrag (11.11.2026, abends): Stufe 1 ist für die Stabilität zu klein.** Mit dem Standortpaket
+  des Legacy-Hofs brachen alle LES mit Stufe 1 (136 × 120 Zellen) im ersten LES-Schritt ab
+  (SIGFPE in `calc_ol`, `surface_layer_fluxes_mod.f90` Zeile 817), unabhängig von Startzeit
+  (9, 10, 12 Uhr), winddamp und Transpiration; Treiber ohne NaN (`treiber_pruefen.py`). Mit
+  Stufe 3 (328 × 176 Zellen, `kc_legacyho_ist_les_5`) lief die LES. Der Vergleich oben bleibt für
+  die Ergebnisse gültig, wo Stufe 1 lief; als Vorgabe gilt jetzt Faktor 5 (= Stufe 3), der
+  kleinste stabile Faktor ist noch zu bestimmen.
 - **Ausreichend** ist ein Puffer, wenn sich Θ, Wind, T_mrt und UTCI in 1,1 m
   im Kern gegenüber der vorigen Stufe weniger als eine vorher festgelegte
   Schwelle ändern.
