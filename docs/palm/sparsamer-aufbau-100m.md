@@ -227,3 +227,20 @@ Durch Verändern von Tmin und Tmax sowie der beiden Uhrzeiten verschieben sich d
 - Höhe der Domain und Dämpfungsschicht (Faustregeln für gebäudeauflösende Modelle recherchieren).
 - LES-Fenster etwa 08–18 Uhr nach dem Oberflächen-Vorlauf.
 - Probelauf von PALM-meteo `synthetic` mit stündlichem Tagesgang (Verdacht auf Fehler, siehe 7.2).
+
+### 8.1 Umsetzung und Abgleich mit geodata2ENVI-met (2026-11-11)
+
+- Erzeugt wird der Antrieb in `core/klimacheck_core/antrieb.py`:
+  - `SimpleForcing` hält die einstellbaren Eingaben;
+  - `linearer_tagesgang` rechnet den Verlauf;
+  - `stundenprofile` und `synthetic_yaml` erzeugen die Konfiguration für PALM-meteo.
+- Tests stehen in `core/tests/test_antrieb.py`. Sie prüfen die Sollwerte aus beiden ENVI-met-Dialogen auf 0,01 genau, etwa 26,38 °C um 0 Uhr beim heißen Tag.
+- **QGIS-Plugin geodata2ENVI-met 5.2** (H. Simon, GPL-2.0, `~/.local/share/QGIS/QGIS3/profiles/default/python/plugins/geodata2envimet`), nur gelesen, kein Code übernommen:
+  - Simple Forcing (`geodata2ENVImet.py`, `update_temp_and_hum_simpleforcing`): Der Verlauf ist stückweise linear zwischen Min und Max, mit Übergang über Mitternacht. Die eigene Umsetzung liefert dieselben Werte.
+  - Domain-Vorgaben im Dialog (`geodata2ENVImet_dialog_base.ui`, `Worker.previewdz`): dz 3 m, 30 Schichten. Die unterste Zelle ist in 5 Teile geteilt, ab 20 m wird um 20 % je Schicht gestreckt. Daraus ergeben sich 34 Schichten und ein Oberrand bei etwa 1196 m.
+  - Ab 2500 m Oberrand warnt der Dialog. Darüber reicht das 1D-Randmodell von ENVI-met.
+  - Die Domain wird erst in ENVI-met selbst geprüft.
+- **Befund zum Standardgradienten:** Mit 3,3 K/km wächst z_i nach der Parcel-Methode bis 16 Uhr auf rund 4,2 km. Absolut ist das unrealistisch.
+  - Für eine Domain von etwa 100 m Höhe spielt das keine Rolle, denn z_i liegt ab etwa 6 Uhr über dem Oberrand.
+  - Für tiefere Domains müsste das Morgenprofil stabiler gewählt werden.
+- **Probelauf PALM-meteo:** Fall `~/dev/_palm_runs/JOBS/kc_meteo_tag`, stündlich 0–24 Uhr, statischer Treiber aus dem PALM-meteo-Test `simple_wrf`. Er prüft den Fehlerverdacht aus 7.2.

@@ -1,0 +1,156 @@
+"""Atmosphärischer Antrieb wie ENVI-met "Simple Forcing" für PALM-meteo `synthetic`.
+
+Projektentscheidung 2026-11-11 (docs/palm/sparsamer-aufbau-100m.md, Abschnitt 8):
+Tagesgang von T und rH linear zwischen einstellbarem Minimum und Maximum,
+Wind konstant in 10 m, wolkenlos. Daraus entstehen stündliche Randprofile:
+
+* Θ: höhenkonstant bis z_i (Mischungsschicht), darüber das feste Morgenprofil
+  Θ0 + γ z. Θ0 ist der Wert zur Uhrzeit von Tmin; z_i folgt aus der
+  Parcel-Methode (Holzworth 1964): z_i = (Θ_m − Θ0) / γ.
+* q (Mischungsverhältnis): höhenkonstant aus rH(t), T(t) und dem Bodendruck,
+  Sättigungsdampfdruck nach der Magnus-Formel mit den Konstanten aus PALM
+  (basic_constants_and_equations_mod.f90, magnus_0d).
+* u, v: logarithmisches Profil durch den Wert in 10 m, darüber ab z_log_max
+  konstant; meteorologische Windrichtung (90° = Wind aus Osten).
+
+Benannte Vereinfachungen: T in 2 m gilt als Θ der Mischungsschicht; Θ = T bei
+p = p0 = 1000 hPa am Boden; Boden-Startwerte sind Platzhalter (der
+Oberflächen-Vorlauf von PALM stellt sie ein).
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+
+import numpy as np
+
+T0 = 273.15                    # degc_to_k in PALM
+RD_D_RV = 287.0 / 461.51       # r_d / r_v in PALM
+
+
+@dataclass
+class SimpleForcing:
+    """Einstellbare Eingaben; Vorgabe = heißer Tag (Projektleiter, 2026-11-11)."""
+    t_min: float = 21.0        # °C
+    h_t_min: int = 5           # Uhrzeit (h)
+    t_max: float = 35.0        # °C
+    h_t_max: int = 16
+    rh_min: float = 43.0       # %
+    h_rh_min: int = 16
+    rh_max: float = 75.0       # %
+    h_rh_max: int = 4
+    wind_10m: float = 2.0      # m/s
+    richtung: float = 90.0     # Grad, meteorologisch (Herkunft)
+    z0: float = 0.1            # m
+    gamma: float = 0.0033      # K/m, Θ-Gradient der Normatmosphäre (g/c_p − 6,5 K/km)
+    p_boden: float = 100000.0  # Pa
+    z_log_max: float = 200.0   # m, darüber Wind konstant
+    hoehen: list = field(default_factory=lambda: (
+        list(np.arange(0.0, 300.0, 5.0)) + list(np.arange(300.0, 3001.0, 100.0))))
+
+
+def linearer_tagesgang(v_min: float, h_min: int, v_max: float, h_max: int) -> np.ndarray:
+    """24 Stundenwerte (0–23 h), linear zwischen Min und Max, periodisch über Mitternacht.
+
+    Gleiches Ergebnis wie der Simple-Forcing-Dialog im QGIS-Plugin
+    geodata2ENVI-met (update_temp_and_hum_simpleforcing); eigene Umsetzung.
+    """
+    if not (0 <= h_min < 24 and 0 <= h_max < 24) or h_min == h_max:
+        raise ValueError("Uhrzeiten von Min und Max müssen verschieden sein und in 0–23 liegen")
+    werte = np.empty(24)
+    auf = (h_max - h_min) % 24          # Stunden steigend von Min nach Max
+    ab = 24 - auf                        # Stunden fallend von Max nach Min
+    for h in range(24):
+        s = (h - h_min) % 24
+        if s <= auf:
+            werte[h] = v_min + (v_max - v_min) * s / auf
+        else:
+            werte[h] = v_max - (v_max - v_min) * (s - auf) / ab
+    return werte
+
+
+def magnus(t_k):
+    """Sättigungsdampfdruck in Pa, Formel und Konstanten wie PALM magnus_0d."""
+    return 611.2 * np.exp(17.62 * (t_k - T0) / (t_k - 29.65))
+
+
+def mischungsverhaeltnis(t_c, rh, p):
+    e = np.asarray(rh) / 100.0 * magnus(np.asarray(t_c) + T0)
+    return RD_D_RV * e / (p - e)
+
+
+def stundenprofile(f: SimpleForcing):
+    """Stündliche Profile pt, qv, u, v auf den Höhen f.hoehen; außerdem z_i und T, rH."""
+    z = np.asarray(f.hoehen, dtype=float)
+    t = linearer_tagesgang(f.t_min, f.h_t_min, f.t_max, f.h_t_max)
+    rh = linearer_tagesgang(f.rh_min, f.h_rh_min, f.rh_max, f.h_rh_max)
+    theta_m = t + T0
+    theta_0 = f.t_min + T0
+    zi = np.maximum(theta_m - theta_0, 0.0) / f.gamma
+    pt = np.where(z[None, :] <= zi[:, None], theta_m[:, None], theta_0 + f.gamma * z[None, :])
+    qv = np.repeat(mischungsverhaeltnis(t, rh, f.p_boden)[:, None], z.size, axis=1)
+    zz = np.clip(z, f.z0, f.z_log_max)
+    betrag = f.wind_10m * np.log(zz / f.z0) / math.log(10.0 / f.z0)
+    betrag[z < f.z0] = 0.0
+    rad = math.radians(f.richtung)
+    u = -betrag * math.sin(rad)
+    v = -betrag * math.cos(rad)
+    return dict(z=z, t=t, rh=rh, zi=zi, pt=pt, qv=qv,
+                u=np.repeat(u[None, :], 24, axis=0), v=np.repeat(v[None, :], 24, axis=0))
+
+
+def synthetic_yaml(f: SimpleForcing, case: str, base: str, tag: datetime,
+                   stunde_von: int = 0, stunde_bis: int = 24, nz: int | None = None) -> str:
+    """Konfiguration für PALM-meteo (Tasks synthetic + winddamp) als YAML-Text.
+
+    tag: Datum 00:00 (UTC, wie origin_date_time in PALM). Profile stündlich von
+    stunde_von bis stunde_bis (einschließlich; 24 = Folgetag 0 Uhr).
+    """
+    p = stundenprofile(f)
+    stunden = list(range(stunde_von, stunde_bis + 1))
+    idx = [h % 24 for h in stunden]
+    zeiten = [(tag + timedelta(hours=h)).strftime("%Y-%m-%d %H:%M:%S") for h in stunden]
+
+    def liste(a, n=4):
+        return "[" + ", ".join(f"{x:.{n}f}" for x in a) + "]"
+
+    def var(name, arr, n):
+        zeilen = [f"        {name}:", "            profiles:"]
+        zeilen += [f"                - {liste(arr[i], n)}" for i in idx]
+        zeilen.append(f"            heights: {liste(p['z'], 1)}")
+        zeilen.append("            times:")
+        zeilen += [f"                - {zt}" for zt in zeiten]
+        return zeilen
+
+    t_mittel = float(np.mean(p["t"])) + T0
+    out = [
+        f"# Erzeugt von klimacheck_core.antrieb ({f})",
+        f"case: {case}",
+        "tasks:", "    - synthetic", "    - winddamp",
+        "paths:", f"    base: '{base}/{{case}}{{scenario}}'",
+        "output:", "    overwrite: true",
+        "intermediate_files:", "    delete_after_success: true",
+    ]
+    if nz:
+        out += ["domain:", f"    nz: {nz}"]
+    out += [
+        "simulation:",
+        f"    origin_time: {zeiten[0]}",
+        f"    length: {stunde_bis - stunde_von} h",
+        "    timestep: 1 h",
+        "verbosity: 2",
+        "synthetic:",
+        f"    p_surf: {f.p_boden:.1f}",
+        "    prof_vars:",
+    ]
+    out += var("pt", p["pt"], 3) + var("qv", p["qv"], 6) + var("u", p["u"], 3) + var("v", p["v"], 3)
+    out += ["        w:", "            profiles:", "                - [0.0]", "            heights: [0.0]"]
+    out += ["        soil_t:", "            profiles:",
+            f"                - {liste([t_mittel] * 4, 2)}",
+            "            heights: [0.05, 0.25, 0.7, 1.5]",
+            "        soil_m:", "            profiles:",
+            "                - [0.25, 0.25, 0.25, 0.25]",
+            "            heights: [0.05, 0.25, 0.7, 1.5]",
+            "winddamp:", "    damping_dist: 2", "    num_zeroed: 1", "    stagger_method: minimum", ""]
+    return "\n".join(out)
