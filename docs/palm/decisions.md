@@ -49,8 +49,10 @@ korrigiert nach gezielter Recherche am selben Tag.
     der Hub ist laut eigener Angabe im Aufbau.
   - **Erfahrung:** Eine Anfrage des Projektleiters 2024 blieb ohne Antwort.
   - **Erreichbarkeit 11.11.2026:** Laut Prüfung des Projektleiters ist keiner der Links auf die
-    Fraunhofer-GitLab-Projekte (`palm4u_gui`, `palmclassify`) erreichbar; aus der KlimaCheck-Umgebung
-    war der Server ebenfalls nicht abrufbar. Der zugesagte offene Code ist damit praktisch nicht
+    Fraunhofer-GitLab-Projekte (`palm4u_gui`, `palmclassify`) erreichbar; der Server
+    `gitlab.cc-asp.fraunhofer.de` antwortet weder auf HTTP noch auf ping (sofortiger Fehler, keine
+    Zeitüberschreitung). Aus der KlimaCheck-Umgebung war er ebenfalls nicht abrufbar. In Software
+    Heritage und Wayback Machine noch nicht gesucht. Der zugesagte offene Code ist damit praktisch nicht
     verfügbar. rPALM (Stadler, Fraunhofer IBP; GitHub) ist erreichbar: 102 Commits, davon 50 aus 2019,
     die meisten Dateien seit 2019 unverändert, letzter Commit 29.05.2024 (Abhängigkeit `rgdal` entfernt);
     Lizenzangaben widersprüchlich (`DESCRIPTION`: CC0, `LICENSE`: MIT).
