@@ -36,6 +36,9 @@ from klimacheck_core.domain import _seiten, vertikales_gitter  # noqa: E402
 STUFEN = {1: (1.0, 1.0, 0.5), 2: (2.0, 3.0, 1.0), 3: (5.0, 10.0, 2.5)}
 RASEN = dict(vegetation_type=3, soil_type=2)          # wie Legacy-Zuordnung (short grass)
 EPSG = 25832                                          # ETRS89 / UTM 32N (Köln), nur Verortung
+# FFT-Rundung (PAC0203) ist abgeschaltet: Gemessen in kc_tag_p1 kostet der Primfaktor 17
+# (ny = 119) rund 20 s von 1144 s (2 %); die Rundung auf 136 Punkte kostete 13 % mehr Zellen.
+FFT_RUNDUNG = False
 VIELFACHES = 8                                        # nx+1, ny+1, nz teilbar für 8 Kerne
 
 
@@ -65,7 +68,7 @@ def puffer_static(quelle: str, ziel: str, richtung: float, luv: float, lee: floa
     for a, b, n0 in (("west", "ost", nx0), ("sued", "nord", ny0)):
         gesamt = n0 + n[a] + n[b]
         ziel = gesamt
-        while ziel % VIELFACHES or not fft_guenstig(ziel - 1):
+        while ziel % VIELFACHES or (FFT_RUNDUNG and not fft_guenstig(ziel - 1)):
             ziel += 1
         rest = ziel - gesamt
         if rolle[a] == "lee" or rolle[b] == "lee":

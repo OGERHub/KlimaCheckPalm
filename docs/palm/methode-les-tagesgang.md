@@ -306,11 +306,18 @@ Alle Eingriffe liegen außerhalb des Repos (GPL-Code). Die Patches stehen unter
 
 | Meldung | Bedeutung | Umgang |
 |---|---|---|
-| PAC0203 | FFT-Länge ny = 119 enthält den Primfaktor 17 | behoben in `fall_bauen.py` (Abschnitt 6.4) |
+| PAC0203 | FFT-Länge ny = 119 enthält den Primfaktor 17 | gemessen in `kc_tag_p1`: fft_y 51 s gegen fft_x 31 s, Nachteil etwa 20 s von 1144 s (2 %). Die Rundung auf 136 Punkte hätte 13 % mehr Zellen gekostet, zwischen 112 und 132 gibt es keine durch 4 teilbare Alternative. Die Warnung bleibt deshalb bewusst stehen, `FFT_RUNDUNG = False` |
 | STG0012 | Die Grenzschicht aus dem Treiber reicht über den Oberrand; Störungen können aufschaukeln | Folge der flachen Domain (Abschnitte 5 und 6.1). UMAX, WMAX und Divergenz werden beobachtet. Wenn nötig, wird der Oberrand erhöht |
-| PAC0191 | DOM-Meldung beim Schreiben von DATA_TOPO_SURF | Laut Kommentar im Code (`data_output_topo_and_surface_setup_mod.f90`, Zeile 434) eine bekannte Fehlmeldung, die Ausgabe sei in Ordnung. Wird an der Datei nachgeprüft |
+| PAC0191 | DOM-Meldung beim Schreiben von DATA_TOPO_SURF | Laut Kommentar im Code (`data_output_topo_and_surface_setup_mod.f90`, Zeile 434) eine bekannte Fehlmeldung. In `kc_tag_p1` fehlt die Datei aber in der Ausgabe, die Meldung war also nicht folgenlos. Die Datei enthält nur Geometrie für die Darstellung und wird für die Auswertung nicht gebraucht. Ursache offen |
 
-## 10. Offen
+## 10. Laufzeit (gemessen, `kc_tag_p1`)
+
+- 136 × 120 × 56 Punkte, 8 Prozesse (2 × 4); 24 h Vorlauf und 30 min LES in 1144 s.
+- Davon entfallen 111 s auf den Vorlauf. Die LES braucht etwa 0,5 min Rechenzeit pro simulierter Minute, ein Tag von 08–18 Uhr also rund 5 h.
+- Anteile: prognostische Gleichungen 41 %, Drucklöser 16 % (FFT x und y zusammen 7 %), Turbulenzgenerator 14 %, Vorlauf 10 %, LSM 4 %.
+- Der Turbulenzgenerator lässt sich über `dt_stg_call` billiger machen (Doku `stg_par.yml`). Das ist noch nicht getestet.
+
+## 11. Offen
 
 - Vergleichslauf Stufe 1 gegen Stufe 2 (Pflicht, 6.3), Lauf mit und ohne `winddamp`, Laufzeit des vollen Tages.
 - RANS bleibt ausgeschlossen. PALM rechnet RANS mit expliziter Diffusion, der Zeitschritt ist begrenzt durch 0,125 · min(dx², dz²) / max(K_h, 2 K_m) (`src/timestep.f90`, Zeile 279 ff.). Gemessen bei 1 m: 0,034 s (RANS `tke-l`) gegen 0,24–0,29 s (LES).
@@ -319,7 +326,7 @@ Alle Eingriffe liegen außerhalb des Repos (GPL-Code). Die Patches stehen unter
 - Import der Helios-Standortdaten über `core/klimacheck_core/palm_treiber.py`
   und `domain.mit_puffer`.
 
-## 11. Stand der Quellenprüfung
+## 12. Stand der Quellenprüfung
 
 Die folgenden Einträge sind in `literatur.bib` noch als ZU PRÜFEN markiert.
 Ihre Aussagen stammen hier aus Sekundärquellen oder aus Abstracts:
