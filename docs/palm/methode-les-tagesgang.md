@@ -349,7 +349,7 @@ Alle Eingriffe liegen außerhalb des Repos (GPL-Code). Die Patches stehen unter
     Die niedrigere Strahlungsbilanz der LES ist mit der höheren Ausstrahlung der wärmeren Flächen
     verträglich (Abschätzung 4εσT³·ΔT ≈ 24 W/m² bei ε = 0,95, T = 317 K, ΔT = 3,5 K; der Rest
     gleicht sich vermutlich über die stärkere Gegenstrahlung warmer Nachbarflächen aus, ungeprüft). Getrennt sind diese Ursachen nicht: Lufttemperatur (Sinus gegen linear),
-    Windfeld und eine Stunde LES nach dem Vorlauf wirken gemeinsam. 
+    Windfeld und eine Stunde LES nach dem Vorlauf wirken gemeinsam.
   - Rauschen zwischen zwei LES-Läufen derselben Szene (`kc_tag_v1_ow` gegen `kc_tag_v1`, 13 Uhr,
     Momentanwerte; einziger Unterschied `winddamp`, das im Hof nicht nachweisbar wirkt, 11.11.2026):
 
