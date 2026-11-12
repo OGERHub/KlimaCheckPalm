@@ -910,6 +910,12 @@ UMEP-dev (o. J.). *UMEP-processing* [QGIS-Processing-Plugin, Quellcode]. https:/
 
 UMEP-dev (o. J.). *solweig* [GitHub-Repository mit Software und aufbereiteten Messdaten]. https://github.com/UMEP-dev/solweig/tree/c31c5758236078b6b5f7bc9a931e2fce264bfc88/tests/validation — Gepruefter Commit c31c5758236078b6b5f7bc9a931e2fce264bfc88. Mess-CSVs fuer Kronenhuset, Gustav Adolfs torg und GVC sowie Pruefcode direkt gelesen. Herkunft/Aufbereitung, gesonderte Datenlizenz und meteorologischer Zeitbezug **ZU PRÜFEN**. Siehe pruefnotiz-goeteborg.md
 
+<a id="vangenuchten1980"></a>
+
+**`vangenuchten1980`**
+
+van Genuchten, M. T. (1980). A closed-form equation for predicting the hydraulic conductivity of unsaturated soils. *Soil Science Society of America Journal, 44*(5), 892–898. https://doi.org/10.2136/sssaj1980.03615995004400050002x
+
 <a id="vdi3787b2_2008"></a>
 
 **`vdi3787b2_2008`**
