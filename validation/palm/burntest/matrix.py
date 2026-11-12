@@ -125,7 +125,8 @@ def _c() -> list[Lauf]:
 #   Ist, drei Birken, Tartan/Sand; Wind aus S, SW, W, O; 05–16 Uhr Ortszeit (ab vor Sonnenaufgang),
 #   je einmal LES und einmal Oberflächenmodus. Auswertung bis 16 Uhr: Differenzkarten Maßnahme − Ist
 #   in beiden Modi (Muster, Größe, Rangfolge, UTCI-Klassen). Puffer 2 wie die LES der Web-Oberfläche
-#   (kc_legacyho_les_scen_0_1: 143 x 215 Zellen, 70,6 s Wandzeit je LES-Minute).
+#   (kc_legacyho_les_scen_0_1: 143 x 215 Zellen, 70,6 s Wandzeit je LES-Minute). Dazu zwei Ist-Läufe
+#   bei 180° mit anderer Zufallsfolge für das Rauschen der LES.
 D_PUFFER = 2.0
 D_RICHTUNGEN = (180, 225, 270, 90)
 D_SZENARIEN = ("ist", "birken3", "tartan_sand")
@@ -143,6 +144,11 @@ def _d() -> list[Lauf]:
                 out.append(Lauf(f"d_r{w:03d}_{sz}_{kurz}", "D", f"Wind {w}°, {sz}, {modus}", szenario=sz,
                                 richtung=float(w), puffer=D_PUFFER, von=5, bis=16, minuten=None, modus=modus,
                                 vergleich=vg))
+    # Rauschen der LES in genau dieser Einstellung: Ist bei 180° mit zwei weiteren Zufallsfolgen
+    ens = ["d_r180_ist_les", "d_r180_ist_les_e1", "d_r180_ist_les_e2"]
+    for n in (1, 2):
+        out.append(Lauf(f"d_r180_ist_les_e{n}", "D", f"Wind 180°, ist, les, Zufallsfolge {n}", richtung=180.0,
+                        puffer=D_PUFFER, von=5, bis=16, minuten=None, ensemble=n, vergleich={"rauschen": ens}))
     return out
 
 

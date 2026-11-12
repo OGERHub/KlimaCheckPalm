@@ -69,11 +69,13 @@ zeigen.
 | Anströmung | 180°, 225°, 270°, 90° (S, SW, W, O) |
 | Zeit | 05–16 Uhr Ortszeit, also ab vor Sonnenaufgang (20. Juli, etwa 05:35 Uhr) |
 | Modus | jeder Lauf als LES und im Oberflächenmodus |
+| Rauschen | Ist bei 180° als LES mit zwei weiteren Zufallsfolgen (`d_r180_ist_les_e1`, `_e2`); Abweichungen zwischen den Modi zählen erst, wenn sie über dieser Streuung liegen |
 | Puffer | 2 wie die LES der Web-Oberfläche (`kc_legacyho_les_scen_0_1`: 143 × 215 Zellen, 70,6 s Wandzeit je LES-Minute) |
 | Auswertung | Differenzkarten Maßnahme − Ist in beiden Modi: räumliche Korrelation, ΔUTCI je Fläche, Rangfolge der Maßnahmen, Übereinstimmung der UTCI-Klassen; Zeitachsen beider Modi vorher abgleichen |
 
-24 Läufe, davon 12 LES. Geschätzt rund 13 h je LES-Lauf, für 225° mehr (größeres Gitter); zusammen
-etwa 7 Tage. Erst ein Probepaar mit Wind aus Süd, dann der Rest.
+26 Läufe, davon 14 LES. Geschätzt rund 13 h je LES-Lauf, für 225° mehr (größeres Gitter); zusammen
+etwa 8 Tage. Die Stufen B und C (Puffer 5, 12–13 Uhr) beantworten dieselben Fragen in einer Einstellung,
+die für den Modusvergleich nicht gebraucht wird; Stufe D ersetzt sie dafür. Erst ein Probepaar mit Wind aus Süd, dann der Rest.
 
 ## Ablauf
 
