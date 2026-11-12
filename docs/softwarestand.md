@@ -159,7 +159,7 @@ Offen:
 - Unabhängige Gegenprobe des statischen Treibers mit SanDyPALM (optional, [palm/decisions.md](palm/decisions.md)).
 - PALM-meteo-Korrekturen an die PALM-Gruppe melden.
 - ENVI-met-Pflanzendaten bleiben nur in `legacy/`.
-- **ENVI-met-Adapter** ([envimet-adapter.md](envimet-adapter.md)): INX-Leser und Regeln für PROFILE, SOIL, WALL, MATERIAL stehen; offen sind PLANT, PLANT3D, GREENING (Pflanzenliste liegt vor), Drehsinn gegen ALKIS, Ausgabe als Standortpaket.
+- **ENVI-met-Adapter** ([envimet-adapter.md](envimet-adapter.md)): INX-Leser und Regeln für PROFILE, SOIL, WALL, MATERIAL, PLANT3D stehen; offen sind PLANT (Hecken-LAD), GREENING, Literatur-LAI für Picea, Juglans, Salix, Malus, Drehsinn gegen ALKIS, Ausgabe als Standortpaket.
 
 ## 6. Vergleichslauf Puffer (Stand 11.11.2026, 10:30)
 
