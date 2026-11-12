@@ -1,6 +1,6 @@
 # Standortpaket – Entwurf 0.1
 
-Stand 2026-11-10, Entwurf. Das Standortpaket ist die einzige Schnittstelle zwischen
+Stand 2026-11-12, Entwurf. Das Standortpaket ist die einzige Schnittstelle zwischen
 Strang B (`site/`) und Strang A (`core/`). Es enthält genau das, was die Physik
 braucht (Ausbauliste, Abschnitt „Datenbedarf an Strang B“).
 
@@ -15,21 +15,39 @@ Importer darf diesen Export liefern; ein CityGML-Refactoring ist keine Vorbeding
 | `paket.json` | Kopfdaten: Name, Breite, Länge, Zeitzone, CRS (EPSG-Code), Rasterursprung, Zellgröße in m, Spalten, Zeilen, Nordrichtung, dynamische Gebietsmaske, Kontextumfang, Erstellungsdatum, Quellen | ja |
 | `dynamik_maske.tif` | Aktive dynamische Flächen des Rasters; alternativ explizite vollständige Rasterausdehnung in paket.json | bedingt |
 | `gebaeude_hoehe_m.tif` | Gebäudehöhe über Grund, 0 = kein Gebäude | ja |
-| `boden_code.tif` | Bodenmaterial als Code des Materialkatalogs | ja |
+| `boden_code.tif` | Bodenmaterial als Code des Materialkatalogs oder als Paket-Code aus `materialien.json` (ab 101; über 255 als uint16) | ja |
 | `herkunft.tif` | Je Zelle: 1 geprüft, 2 automatisch, 3 Fallback | ja |
 | `gebaeude.gpkg` | Grundrisse mit Dach- und Fassadenklasse (Ziegel, Beton, Lehm, Glas; gedämmt ja/nein) und Herkunft | ja |
 | `baeume.gpkg` | Punkte: Höhe, Kronenansatz, Kronenradius in m, Dichteklasse oder Art, Herkunft | ja (darf leer sein) |
 | `gelaende_m.tif` | Geländehöhe | nein |
-| `veg_typ.tif`, `veg_hoehe_m.tif` | Zellvegetation (Stufe 1): 0 keine, 1 Baum, 2 Hecke; Höhe in m | nein (nur gemeinsam) |
+| `veg_typ.tif`, `veg_hoehe_m.tif` | Zellvegetation (Stufe 1): 0 keine, 1 Baum, 2 Hecke, 3 Bestand (Gehölzfläche); Höhe in m | nein (nur gemeinsam) |
+| `veg_lad.tif` | Hecken (veg_typ 2): LAD in m²/m³, konstant bis veg_hoehe; 0 = Vorgabe | nein |
+| `veg_lai.tif` | Bestände (veg_typ 3): LAI in m²/m², Profil nach palm_csd (Markkanen et al. 2003); Pflicht bei veg_typ 3 | bedingt |
 | `pflanzen.json` | PALM-Bäume (Stufe 3): `{"pflanzen": [{"gattung", "x", "y", optional "hoehe", "kronendurchmesser", "stammdurchmesser", "lai", "form", "herkunft"}]}`, Gattung wie palm_csd `tree_defaults.csv` | nein |
 | `gebaeude_typ.tif` | PALM `building_type` je Zelle; sonst Vorgabe des Materialkatalogs | nein |
+| `materialien.json` | Paket-eigene Materialsätze, z. B. aus einem ENVI-met-Modell: `{"boden": {code: satz}, "gebaeude": {code: satz}}` (Aufbau unten) | nein |
+| `wand_code.tif`, `dach_code.tif` | Gebäudezellen: Code aus `materialien.json` „gebaeude“ für Wand bzw. Dach; 0 = Katalogvorgabe | nein |
 | `gruen_eg.tif`, `gruen_og.tif`, `gruen_dach.tif`, `gruen_dach_art.tif` | Gebäudebegrünung je Gebäudezelle: Anteil 0–1 der Wand (Erdgeschoss, Obergeschosse) bzw. des Dachs; Dachart 2 extensiv, 1 intensiv (PALM `green_type_roof`) | nein |
 | `wetter.epw` oder `wetter_try.dat` | Stündlicher Antrieb | nein (sonst vollständig deklariertes synthetisches Szenario) |
 | `initialisierung.json` | Anfangstemperaturen, Wasserzustände und Vorlaufregeln für die dynamische Simulation | nein (für dynamischen Lauf explizite Initialisierungsregel erforderlich) |
 | `auswertung.json` | Positionen, Auswertehöhen, Orientierung und Körperparameter | nein (Auswertekonfiguration im Lauf explizit führen) |
 | `windpaket.json` | Optionale diagnostische Windraster, etwa aus URock, mit Zeit-/Höhenbezug und Quellstand | nein |
 
-Alle Raster haben dasselbe georeferenzierte Kontextgitter. Eine Maske bzw.
+Alle Raster haben dasselbe georeferenzierte Kontextgitter. Das Gitter darf gedreht sein:
+`drehung_grad` in `paket.json` ist die Drehung von Modellnord gegen Gitternord des CRS im
+Uhrzeigersinn (wie PALM `rotation_angle`); die Raster tragen dann eine gedrehte
+Affintransformation, Zeile 0 ist der Modell-Nordrand. Koordinaten in `pflanzen.json` und
+`baeume.gpkg` sind Weltkoordinaten im Paket-CRS.
+
+**Paket-Materialsätze** (`materialien.json`): Codes dürfen den Katalog nicht überschneiden.
+Bodensatz: `art` (`pavement`, `vegetation`, `water`), `herkunft`, optional `albedo` (fehlt oder
+null = Vorgabe des Basistyps), `emissivity`, `z0`, Basistyp (`pavement_type`, `vegetation_type`,
+`water_type`, `soil_type`), bei Vegetation optional `lai`; außer bei Wasser `schichten` mit genau
+8 Einträgen in PALM-Bodenschichten (`dz_soil_default`), je Schicht `art` `pavement` mit
+`lambda_h` [W/(m·K)] und `rho_c` [J/(m³·K)] oder `soil` mit den van-Genuchten-Größen von PALM
+`soil_pars`. Gebäudesatz: `schichten` (4, außen → innen, je `dicke` [m], `lambda`, `rho_c`),
+`albedo`, `emissivity`, `z0`, `fenster` (Anteil 0–1), optional `transmissivitaet`, `herkunft`.
+ Eine Maske bzw.
 explizite Ausdehnung kennzeichnet das dynamische Gebiet. Gebäude/Bäume im
 äußeren Kontext bleiben Strahlungsgeometrie, ohne zwingend dynamische
 Materialsäulen zu erhalten. Kontextumfang und benötigte Strahlungsreichweite

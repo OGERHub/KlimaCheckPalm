@@ -119,3 +119,21 @@ def lad_bad(baeume: list[dict], ny: int, nx: int, dz: float, zelle: float, x0: f
     for t in objekte:
         gen.add_tree_to_3d_fields(t, lad, bad, tid, ttyp)
     return (ma.filled(lad, 0.0).astype(np.float32), ma.filled(bad, 0.0).astype(np.float32), nz, berichte)
+
+
+def lad_flaeche(hoehe, lai, dz: float, zelle: float):
+    """LAD [z, Zeile, Spalte] eines Bestands (Vegetationsfläche) mit dem palm_csd-Profil.
+
+    palm_csd CanopyGenerator.process_patch (Markkanen et al. 2003, lad_alpha/lad_beta der
+    palm_csd-Vorgaben): Höhe und LAI je Zelle, Profil von 0 bis zur Höhe. Zellen mit Höhe <= 0
+    bleiben leer. Orientierung wie die Eingabe (spaltenweise Rechnung). Ebene k gilt für
+    (k-1)·dz..k·dz wie die LAD-Achse des Treibers.
+    """
+    import numpy.ma as ma
+    gen = _vegetation().CanopyGenerator(dz=dz, pixel_size=zelle)
+    h = ma.masked_where(~(np.asarray(hoehe) > 0), np.asarray(hoehe, float))
+    lai_m = ma.masked_where(h.mask, np.asarray(lai, float))
+    typ = ma.masked_where(h.mask, np.ones(h.shape))
+    lad, _, _ = gen.process_patch(h, typ, lai_m)
+    return ma.filled(lad, 0.0).astype(np.float32)
+

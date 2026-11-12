@@ -49,6 +49,14 @@ class Standort:
     gruen_og: np.ndarray | None = None       # Fassade Obergeschosse, Anteil der Wandfläche
     gruen_dach: np.ndarray | None = None     # Dach, Anteil der Dachfläche
     gruen_dach_art: np.ndarray | None = None  # PALM green_type_roof: 2 extensiv, 1 intensiv
+    # Paket-eigene Materialsätze (z. B. aus einem ENVI-met-Modell), siehe spec/standortpaket.md:
+    # {"boden": {code: satz}, "gebaeude": {code: satz}}; Codes in boden_code bzw. wand_code/dach_code.
+    materialien: dict | None = None
+    wand_code: np.ndarray | None = None      # Gebäudezellen: Code aus materialien["gebaeude"], 0 = Vorgabe
+    dach_code: np.ndarray | None = None
+    veg_lad: np.ndarray | None = None        # LAD [m²/m³] der Hecken (veg_typ 2), konstant bis veg_hoehe
+    veg_lai: np.ndarray | None = None        # LAI [m²/m²] der Bestände (veg_typ 3), Profil nach palm_csd
+    drehung_grad: float = 0.0                # Modellnord gegen geografisch Nord, im Uhrzeigersinn (PALM rotation_angle)
 
     @property
     def form(self) -> tuple[int, int]:
@@ -56,6 +64,25 @@ class Standort:
 
 
 GRUEN = ("gruen_eg", "gruen_og", "gruen_dach", "gruen_dach_art")
+PAKET_RASTER = ("wand_code", "dach_code", "veg_lad", "veg_lai")
+VEG_TYPEN = {0, 1, 2, 3}                     # keine, Baum, Hecke, Bestand
+
+
+def modell_zu_welt(s: "Standort", u, v):
+    """Modellkoordinaten (u nach Modell-Ost, v nach Modell-Nord, ab Ursprung x0/y0) -> Welt [m]."""
+    t = np.radians(s.drehung_grad)
+    return s.x0 + u * np.cos(t) + v * np.sin(t), s.y0 - u * np.sin(t) + v * np.cos(t)
+
+
+def welt_zu_modell(s: "Standort", x, y):
+    """Umkehrung von modell_zu_welt."""
+    t = np.radians(s.drehung_grad)
+    dx, dy = np.asarray(x) - s.x0, np.asarray(y) - s.y0
+    return dx * np.cos(t) - dy * np.sin(t), dx * np.sin(t) + dy * np.cos(t)
+
+
+def _materialcodes(s: "Standort", art: str) -> set[int]:
+    return {int(k) for k in (s.materialien or {}).get(art, {})}
 
 
 def pruefe(s: Standort, katalog: dict) -> list[str]:
@@ -65,7 +92,7 @@ def pruefe(s: Standort, katalog: dict) -> list[str]:
     for name in ("boden_code", "herkunft"):
         if getattr(s, name).shape != form:
             f.append(f"{name}: Form {getattr(s, name).shape} statt {form}")
-    for name in ("gelaende", "veg_typ", "veg_hoehe", "gebaeude_typ") + GRUEN:
+    for name in ("gelaende", "veg_typ", "veg_hoehe", "gebaeude_typ") + GRUEN + PAKET_RASTER:
         a = getattr(s, name)
         if a is not None and a.shape != form:
             f.append(f"{name}: Form {a.shape} statt {form}")
@@ -78,7 +105,20 @@ def pruefe(s: Standort, katalog: dict) -> list[str]:
         f.append("gebaeude_hoehe enthält NaN")
     if np.any(s.boden_code[geb] != 0):
         f.append(f"{int(np.sum(s.boden_code[geb] != 0))} Gebäudezellen mit Bodenmaterial (erwartet Code 0)")
-    bekannt = {int(k) for k in katalog["materialien"]}
+    bekannt = {int(k) for k in katalog["materialien"]} | _materialcodes(s, "boden")
+    doppelt = {int(k) for k in katalog["materialien"]} & _materialcodes(s, "boden")
+    if doppelt:
+        f.append(f"Paket-Materialcodes überschneiden den Katalog: {sorted(doppelt)}")
+    for name in ("wand_code", "dach_code"):
+        a = getattr(s, name)
+        if a is None:
+            continue
+        codes = set(np.unique(a[geb]).astype(int).tolist()) - {0}
+        fehlt = sorted(codes - _materialcodes(s, "gebaeude"))
+        if fehlt:
+            f.append(f"{name}: Codes ohne Gebäudesatz in materialien: {fehlt}")
+        if np.any((a > 0) & ~geb):
+            f.append(f"{name}: {int(np.sum((a > 0) & ~geb))} Zellen ohne Gebäude")
     frei_codes = set(np.unique(s.boden_code[~geb]).astype(int).tolist())
     if 0 in frei_codes:
         f.append(f"{int(np.sum((s.boden_code == 0) & ~geb))} Zellen ohne Gebäude und ohne Material (Code 0)")
@@ -90,8 +130,12 @@ def pruefe(s: Standort, katalog: dict) -> list[str]:
     if not set(np.unique(s.herkunft).astype(int).tolist()) <= {1, 2, 3}:
         f.append("herkunft enthält Werte außer 1, 2, 3")
     if s.veg_typ is not None:
-        if not set(np.unique(s.veg_typ).astype(int).tolist()) <= {0, 1, 2}:
-            f.append("veg_typ enthält Werte außer 0, 1, 2")
+        if not set(np.unique(s.veg_typ).astype(int).tolist()) <= VEG_TYPEN:
+            f.append("veg_typ enthält Werte außer 0, 1, 2, 3")
+        if np.any(s.veg_typ == 3) and (s.veg_lai is None or np.any((s.veg_typ == 3) & ~(s.veg_lai > 0))):
+            f.append("Bestandszellen (veg_typ 3) ohne LAI (veg_lai)")
+        if s.veg_lad is not None and np.any(s.veg_lad < 0):
+            f.append("veg_lad negativ")
         if np.any((s.veg_typ > 0) & ~(s.veg_hoehe > 0)):
             f.append(f"{int(np.sum((s.veg_typ > 0) & ~(s.veg_hoehe > 0)))} Vegetationszellen ohne Höhe")
         if np.any((s.veg_typ > 0) & geb):
@@ -125,6 +169,13 @@ def pruefe(s: Standort, katalog: dict) -> list[str]:
     return f
 
 
+def _affin(zelle: float, drehung: float) -> tuple[float, float, float, float]:
+    """Koeffizienten a, b, d, e der GeoTIFF-Transformation (Spalte nach Modell-Ost, Zeile nach
+    Modell-Süd) bei Drehung des Modellnords im Uhrzeigersinn."""
+    t = np.radians(drehung)
+    return (zelle * np.cos(t), -zelle * np.sin(t), -zelle * np.sin(t), -zelle * np.cos(t))
+
+
 def lade_katalog(pfad: str | Path | None = None) -> dict:
     p = Path(pfad) if pfad else Path(__file__).with_name("materialkatalog_v0_1.json")
     return json.loads(p.read_text(encoding="utf-8"))
@@ -142,8 +193,10 @@ def lade_paket(ordner: str | Path) -> Standort:
         with rasterio.open(o / name) as r:
             a = r.read(1).astype(float)
             t = r.transform
-            if abs(t.a - kopf["zelle_m"]) > 1e-6 or abs(t.e + kopf["zelle_m"]) > 1e-6 or t.b or t.d:
-                raise ValueError(f"{name}: Raster nicht nordorientiert mit Zellgröße {kopf['zelle_m']} m")
+            soll = _affin(kopf["zelle_m"], float(kopf.get("drehung_grad", 0.0)))
+            if any(abs(x - y) > 1e-6 for x, y in zip((t.a, t.b, t.d, t.e), soll)):
+                raise ValueError(f"{name}: Raster passt nicht zu Zellgröße {kopf['zelle_m']} m und "
+                                 f"Drehung {kopf.get('drehung_grad', 0.0)}°")
             epsg = r.crs.to_epsg() if r.crs is not None else None
             if epsg is not None and epsg != int(kopf["epsg"]):
                 raise ValueError(f"{name}: CRS EPSG:{epsg}, Paket verlangt EPSG:{kopf['epsg']}")
@@ -164,6 +217,12 @@ def lade_paket(ordner: str | Path) -> Standort:
     gr = {n: (raster(f"{n}.tif")[0] if (o / f"{n}.tif").exists() else None) for n in GRUEN}
     if gr["gruen_dach_art"] is not None:
         gr["gruen_dach_art"] = gr["gruen_dach_art"].astype(int)
+    extra = {n: (raster(f"{n}.tif")[0] if (o / f"{n}.tif").exists() else None) for n in PAKET_RASTER}
+    for n in ("wand_code", "dach_code"):
+        if extra[n] is not None:
+            extra[n] = extra[n].astype(int)
+    mat = (json.loads((o / "materialien.json").read_text(encoding="utf-8"))
+           if (o / "materialien.json").exists() else None)
     pfl = (json.loads((o / "pflanzen.json").read_text(encoding="utf-8"))["pflanzen"]
            if (o / "pflanzen.json").exists() else [])
     baeume: list[Baum] = []
@@ -173,8 +232,11 @@ def lade_paket(ordner: str | Path) -> Standort:
             g = lambda k: (None if k not in z or z[k] is None or (isinstance(z[k], float) and np.isnan(z[k])) else z[k])
             baeume.append(Baum(z.geometry.x, z.geometry.y, g("hoehe_m"), g("kronenansatz_m"),
                                g("kronenradius_m"), g("dichteklasse"), str(g("herkunft") or "unbekannt")))
+    dr = float(kopf.get("drehung_grad", 0.0))
+    hoehe = geb.shape[0] * kopf["zelle_m"]                   # Ursprung = linke untere Ecke des Modellgitters
+    x0, y0 = t.c - hoehe * np.sin(np.radians(dr)), t.f - hoehe * np.cos(np.radians(dr))
     return Standort(name=kopf["name"], breite=kopf["breite"], laenge=kopf["laenge"], epsg=kopf["epsg"],
-                    x0=t.c, y0=t.f - geb.shape[0] * kopf["zelle_m"], zelle=kopf["zelle_m"],
+                    x0=float(x0), y0=float(y0), zelle=kopf["zelle_m"], materialien=mat, drehung_grad=dr, **extra,
                     gebaeude_hoehe=geb, boden_code=boden.astype(int), herkunft=herk.astype(int),
                     baeume=baeume, gelaende=gel, katalog_version=str(kopf.get("katalog_version", "0.1")),
                     veg_typ=vt, veg_hoehe=vh, pflanzen=pfl, gebaeude_typ=gt, **gr)
@@ -190,11 +252,16 @@ def schreibe_paket(s: Standort, ordner: str | Path, kopf_extra: dict | None = No
     o = Path(ordner)
     o.mkdir(parents=True, exist_ok=True)
     ny, nx = s.form
-    tr = from_origin(s.x0, s.y0 + ny * s.zelle, s.zelle, s.zelle)
+    from rasterio.transform import Affine
+    dr = np.radians(s.drehung_grad)
+    a, b, d, e = _affin(s.zelle, s.drehung_grad)
+    tr = (from_origin(s.x0, s.y0 + ny * s.zelle, s.zelle, s.zelle) if not s.drehung_grad else
+          Affine(a, b, s.x0 + ny * s.zelle * np.sin(dr), d, e, s.y0 + ny * s.zelle * np.cos(dr)))
     prof = dict(driver="GTiff", width=nx, height=ny, count=1, crs=f"EPSG:{s.epsg}", transform=tr,
                 compress="deflate")
     raster = {"gebaeude_hoehe_m.tif": s.gebaeude_hoehe.astype("float32"),
-              "boden_code.tif": s.boden_code.astype("uint8"), "herkunft.tif": s.herkunft.astype("uint8")}
+              "boden_code.tif": s.boden_code.astype("uint16" if s.boden_code.max() > 255 else "uint8"),
+              "herkunft.tif": s.herkunft.astype("uint8")}
     if s.gelaende is not None:
         raster["gelaende_m.tif"] = s.gelaende.astype("float32")
     if s.veg_typ is not None:
@@ -205,9 +272,15 @@ def schreibe_paket(s: Standort, ordner: str | Path, kopf_extra: dict | None = No
     for n in GRUEN:
         if getattr(s, n) is not None:
             raster[f"{n}.tif"] = getattr(s, n).astype("uint8" if n == "gruen_dach_art" else "float32")
-    for name, a in raster.items():
-        with rasterio.open(o / name, "w", dtype=a.dtype, **prof) as r:
-            r.write(a, 1)
+    for n in PAKET_RASTER:
+        if getattr(s, n) is not None:
+            raster[f"{n}.tif"] = getattr(s, n).astype("int32" if n in ("wand_code", "dach_code") else "float32")
+    if s.materialien:
+        (o / "materialien.json").write_text(json.dumps(s.materialien, ensure_ascii=False, indent=1),
+                                            encoding="utf-8")
+    for name, arr in raster.items():
+        with rasterio.open(o / name, "w", dtype=arr.dtype, **prof) as r:
+            r.write(arr, 1)
     if s.pflanzen:
         (o / "pflanzen.json").write_text(json.dumps({"pflanzen": s.pflanzen}, ensure_ascii=False, indent=2),
                                          encoding="utf-8")
@@ -223,7 +296,8 @@ def schreibe_paket(s: Standort, ordner: str | Path, kopf_extra: dict | None = No
                          ).to_file(o / "baeume.gpkg", driver="GPKG")
     kopf = {"schema_version": "0.1", "name": s.name, "breite": s.breite, "laenge": s.laenge,
             "zeitzone": "Europe/Berlin", "epsg": s.epsg, "zelle_m": s.zelle, "spalten": nx, "zeilen": ny,
-            "nordrichtung_grad": 0, "hoehenbezug": "nur Höhen über Grund", "katalog_version": s.katalog_version,
+            "nordrichtung_grad": 0, "drehung_grad": s.drehung_grad,
+            "hoehenbezug": "nur Höhen über Grund", "katalog_version": s.katalog_version,
             "erstellt": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds"),
             "quellen": quellen or []}
     kopf.update(kopf_extra or {})

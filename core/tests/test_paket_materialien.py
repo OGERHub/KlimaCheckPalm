@@ -1,0 +1,90 @@
+"""Paket-eigene Materialsätze, Gebäudeschichten, Drehung und Bestands-LAD (Treiberfelder)."""
+import sys
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from klimacheck_core import palm_baum  # noqa: E402
+from klimacheck_core.palm_treiber import ALBEDO_TYP, FILL_F, albedo_typ, pids_felder  # noqa: E402
+from klimacheck_core.standort import Standort, lade_katalog, modell_zu_welt, pruefe, welt_zu_modell  # noqa: E402
+
+K = lade_katalog()
+BODEN = {"alpha_vangenuchten": 3.83, "l_vangenuchten": 1.25, "n_vangenuchten": 1.38, "hydraulic_conductivity": 6.94e-6,
+         "saturation_moisture": 0.403, "field_capacity": 0.244, "wilting_point": 0.059, "residual_moisture": 0.025}
+MAT = {"boden": {"101": {"art": "pavement", "albedo": 0.31, "emissivity": 0.91, "z0": 0.01,
+                         "schichten": [{"art": "pavement", "lambda_h": 0.12, "rho_c": 2.12e6}] * 3
+                         + [dict(art="soil", **BODEN)] * 5},
+                 "102": {"art": "vegetation", "vegetation_type": 3, "lai": 2.0,
+                         "schichten": [dict(art="soil", **BODEN)] * 8}},
+       "gebaeude": {"1": {"schichten": [{"dicke": 0.15, "lambda": 0.4, "rho_c": 1.35e6}] * 2
+                          + [{"dicke": 0.075, "lambda": 0.4, "rho_c": 1.35e6}] * 2,
+                          "albedo": 0.4, "emissivity": 0.9, "z0": 0.02},
+                    "2": {"schichten": [{"dicke": 0.01, "lambda": 1.0, "rho_c": 1.875e6}] * 2
+                          + [{"dicke": 0.005, "lambda": 1.0, "rho_c": 1.875e6}] * 2,
+                          "albedo": 0.05, "emissivity": 0.9, "z0": 0.02, "fenster": 1.0, "transmissivitaet": 0.9}}}
+
+
+def paket(drehung=0.0):
+    ny, nx = 4, 5
+    geb = np.zeros((ny, nx)); geb[0, 0:2] = 6.0                  # Zeile 0 = Norden
+    boden = np.full((ny, nx), 101); boden[:, 3:] = 102; boden[geb > 0] = 0
+    w = np.zeros((ny, nx), int); w[geb > 0] = 1
+    d = np.zeros((ny, nx), int); d[0, 0] = 1; d[0, 1] = 2            # zweite Zelle: Glasdach
+    return Standort("p", 50.0, 8.0, 32632, 1000.0, 2000.0, 1.0, geb, boden, np.full((ny, nx), 2),
+                    materialien=MAT, wand_code=w, dach_code=d, drehung_grad=drehung)
+
+
+class Materialien(unittest.TestCase):
+    def test_pruefung_kennt_paketcodes(self):
+        self.assertEqual(pruefe(paket(), K), [])
+        s = paket(); s.dach_code[0, 1] = 7
+        self.assertTrue(any("ohne Gebäudesatz" in x for x in pruefe(s, K)))
+
+    def test_belag_schichten_und_boden_darunter(self):
+        f = pids_felder(paket(), K)["felder"]
+        ps, sp = f["pavement_subsurface_pars"], f["soil_pars"]     # PALM-Orientierung: y = 0 Süden
+        self.assertEqual(int(f["pavement_type"][0, 0]), 1)
+        self.assertTrue(np.allclose(ps[0, :3, 0, 0], 0.12) and np.all(ps[0, 3:, 0, 0] == FILL_F))
+        self.assertTrue(np.all(sp[5, :3, 0, 0] == FILL_F) and np.allclose(sp[5, 3:, 0, 0], 0.244))
+        self.assertAlmostEqual(float(f["albedo_pars"][0, 0, 0]), 0.31, 6)
+        self.assertEqual(int(f["vegetation_type"][0, 4]), 3)
+        self.assertAlmostEqual(float(f["vegetation_pars"][1, 0, 4]), 2.0, 6)
+        self.assertTrue(np.allclose(f["surface_fraction"].sum(axis=0)[f["building_id"] < 0], 1.0))
+
+    def test_gebaeude_schichten_und_glasdach(self):
+        f = pids_felder(paket(), K)["felder"]
+        y = -1                                                     # Norden = oberste Zeile in PALM
+        self.assertTrue(np.allclose(f["building_thickness"][0, :, y, 0], [0.15, 0.30, 0.375, 0.45]))
+        bf = f["building_fraction"][:, y, :]
+        self.assertAlmostEqual(float(bf[2, 0] + bf[5, 0]), 1.0, 6)  # Dach Ziegel: Wand 1, Fenster 0
+        self.assertEqual((float(bf[2, 1]), float(bf[5, 1])), (0.0, 1.0))  # Glasdach
+        self.assertAlmostEqual(float(f["building_transmissivity"][2, y, 1]), 0.9, 6)
+        self.assertEqual(int(f["building_albedo_type"][2, y, 0]), albedo_typ(0.4)[0])
+
+    def test_albedo_typ_naechster(self):
+        t, a = albedo_typ(0.4)
+        self.assertEqual(a, min(ALBEDO_TYP.values(), key=lambda v: abs(v - 0.4)))
+
+    def test_drehung_hin_und_zurueck(self):
+        s = paket(30.0)
+        x, y = modell_zu_welt(s, 3.0, 4.0)
+        u, v = welt_zu_modell(s, x, y)
+        self.assertAlmostEqual(float(u), 3.0, 9); self.assertAlmostEqual(float(v), 4.0, 9)
+        s = paket(90.0)                                            # Modellnord 90° im Uhrzeigersinn = Ost
+        x, y = modell_zu_welt(s, 0.0, 1.0)
+        self.assertAlmostEqual(float(x) - s.x0, 1.0, 9); self.assertAlmostEqual(float(y) - s.y0, 0.0, 9)
+
+
+@unittest.skipUnless(palm_baum.verfuegbar(), "palm_csd nicht verfügbar")
+class Bestand(unittest.TestCase):
+    def test_lai_bleibt_erhalten(self):
+        h = np.array([[20.0, 10.0, 0.0]]); lai = np.array([[6.9, 5.7, 0.0]])
+        lad = palm_baum.lad_flaeche(h, lai, 2.0, 2.0)
+        self.assertTrue(np.allclose(lad.sum(axis=0)[0, :2] * 2.0, [6.9, 5.7], rtol=1e-4))
+        self.assertEqual(float(lad[:, 0, 2].sum()), 0.0)
+
+
+if __name__ == "__main__":
+    unittest.main()
