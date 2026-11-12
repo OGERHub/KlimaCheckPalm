@@ -1,6 +1,6 @@
 # Werkzeuge – Übersicht mit Standardaufrufen
 
-Stand 11.11.2026. Zentrale Liste aller Skripte im Repository: wozu, wie aufrufen, wo dokumentiert.
+Stand 12.11.2026. Zentrale Liste aller Skripte im Repository: wozu, wie aufrufen, wo dokumentiert.
 Ein Test (`web/tests/test_web.py`, Klasse `Werkzeugliste`) prüft, dass jedes Skript hier steht und
 jeder Pfad existiert.
 
@@ -49,6 +49,9 @@ seiner `standort.json` wählt den Landesadapter ([site/README.md](../site/README
 | `site/gemeinsam/scripts/nrw_lod2/nrw_tile_download.py`, `citygml_batch.py`, `citygml_import.py` | NRW-LoD2-Kacheln laden und lesen (Module des NRW-Adapters) | – | ebd. |
 | `site/pilotimport-he-nrw/pilot_import.py` | Pilotimport beider Standorte (Stand Oktober 2026) | `$PY site/pilotimport-he-nrw/pilot_import.py --site both` | ebd. |
 | `site/pilotimport-he-nrw/citygml_batch.py`, `citygml_import.py`, `nrw_tile_download.py` | CityGML-Leser des Pilotimports (Kopien, siehe Dubletten) | – | ebd. |
+| `site/gemeinsam/scripts/envimet_import.py` | eigenes ENVI-met-Modell (INX) über die Parameterliste nach PALM-Größen übersetzen; meldet Lücken und Warnungen | `python3 site/gemeinsam/scripts/envimet_import.py pruefen docs/data/<modell>.inx docs/data/<liste>.xlsx --bericht bericht.json` | [ENVI-met-Adapter](envimet-adapter.md) |
+| `site/gemeinsam/scripts/envimet_inx.py` | INX-Leser ohne ENVI-met-Datenbank (Modul) | – | ebd. |
+| `site/gemeinsam/scripts/envimet_parameter.py` | Parameterliste lesen, Übersetzungsregeln je Klasse (Modul) | – | ebd. |
 | `validation/palm/legacy_standort.py` | Legacy-Hof v0.8 als Standortpaket | `$PY validation/palm/legacy_standort.py --ziel ~/dev/klimacheck_daten/pakete/legacy_hof` | [Softwarestand](softwarestand.md) |
 | `validation/palm/schulhof_synthetisch.py` | synthetischer Schulhof als statischer Treiber | `$PY validation/palm/schulhof_synthetisch.py hof_static.nc --lx 100 --ly 100 --dx 1` | ebd. |
 
