@@ -159,7 +159,7 @@ Offen:
 - Unabhängige Gegenprobe des statischen Treibers mit SanDyPALM (optional, [palm/decisions.md](palm/decisions.md)).
 - PALM-meteo-Korrekturen an die PALM-Gruppe melden.
 - ENVI-met-Pflanzendaten bleiben nur in `legacy/`.
-- **ENVI-met-Adapter** ([envimet-adapter.md](envimet-adapter.md)): INX-Leser und Regeln für alle Klassen stehen, das Liebig-Modell wird lückenlos übersetzt; Korrekturen der Materialliste stehen auch in der ENVI-met-Projektdatenbank, das Stonemill-Modell hat Schul-/Bürobauteile und vier offene Pflanzen-Lücken ([Beispielrechnung](envimet-wirksamkeit.md)); offen sind Literatur-LAI für Picea, Juglans, Salix, Malus, Drehsinn gegen ALKIS, Ausgabe als Standortpaket.
+- **ENVI-met-Adapter** ([envimet-adapter.md](envimet-adapter.md)): INX-Leser und Regeln für alle Klassen stehen, das Liebig-Modell wird lückenlos übersetzt; Korrekturen der Materialliste stehen auch in der ENVI-met-Projektdatenbank, das Stonemill-Modell hat Schul-/Bürobauteile, Ufergehölz als frei belegbare Gehölzfläche und wird vollständig übersetzt ([Beispielrechnung](envimet-wirksamkeit.md)); offen sind Literatur-LAI für Picea, Juglans, Salix, Malus, Drehsinn gegen ALKIS, Ausgabe als Standortpaket.
 
 ## 6. Vergleichslauf Puffer (Stand 11.11.2026, 10:30)
 

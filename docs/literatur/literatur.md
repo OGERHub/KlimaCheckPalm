@@ -400,6 +400,12 @@ Höppe, P. (1999). The physiological equivalent temperature – a universal inde
 
 IBO – Österreichisches Institut für Bauen und Ökologie (2013). *Abdichtungen, Beschichtungen, Folien* [Tabelle der IBO-Baustoffdaten (PDF)]. https://www.ibo.at/fileadmin/ibo/materialoekologie/abdichtungen2013.pdf — Gelesen: Polymerbitumen-Dichtungsbahn 1100 kg/m3, 0,17 W/(m K); Bitumenpappe 1100 kg/m3, 0,23 W/(m K)
 
+<a id="iio2014"></a>
+
+**`iio2014`**
+
+Iio, A., & Ito, A. (2014). *A Global Database of Field-observed Leaf Area Index in Woody Plant Species, 1932–2011* [Data set, Oak Ridge National Laboratory Distributed Active Archive Center (ORNL DAAC)]. https://doi.org/10.3334/ORNLDAAC/1231 — Zitierangabe und DOI aus der Datensatzbeschreibung LAI_Woody_Plants.pdf; ausgewertet: LAI_Woody_Plants_Database.csv, Spalten Total_LAI_HSA (sonst Overstory_LAI_HSA), sommergruene Laubbaeume in Europa
+
 <a id="iesve_tabelle6"></a>
 
 **`iesve_tabelle6`**
