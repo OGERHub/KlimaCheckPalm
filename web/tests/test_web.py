@@ -299,6 +299,7 @@ class Werkzeugliste(unittest.TestCase):
     """docs/werkzeuge.md nennt jedes Skript, und jeder dort genannte Pfad existiert."""
     AUSNAHMEN = ("/tests/", "/legacy/", "/.venv/", "__init__.py", "/klimacheck_core/", "/static/",
                  "klimacheck_web/server.py", "klimacheck_web/speicher.py", "klimacheck_web/ergebnisse.py",
+                 "klimacheck_web/werkzeuge.py",
                  "/util/", "/qgis-stand-", "/_extern/",
                  "/docs/data/")                 # nicht versionierte Projektdaten; Nachvollzug in deren README
 

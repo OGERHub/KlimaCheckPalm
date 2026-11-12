@@ -16,7 +16,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from . import ergebnisse
+from . import ergebnisse, werkzeuge
 from .batch import Batches
 from .speicher import Speicher
 
@@ -188,6 +188,22 @@ def lauf_log(fall: str, datei: str = "palmrun.log", zeilen: int = 200):
 @app.get("/api/belegt")
 def belegt():
     return {"laeufe": sp.aktive_laeufe()}
+
+
+@app.get("/werkzeuge")
+def werkzeuge_seite():
+    return FileResponse(STATIC / "werkzeuge.html", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/werkzeuge")
+def werkzeuge_liste():
+    return _fehler(lambda: {"gruppen": werkzeuge.werkzeuge(), "rezepte": werkzeuge.rezepte(),
+                            "quelle": "docs/werkzeuge.md"})
+
+
+@app.get("/api/impressum")
+def impressum():
+    return _fehler(werkzeuge.impressum)
 
 
 @app.get("/hilfe")

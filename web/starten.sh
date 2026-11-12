@@ -3,6 +3,20 @@
 # Nutzt immer die Repo-venv (scripts/venv_anlegen.sh) bzw. KC_VENV, nicht eine gerade aktive
 # andere venv (z. B. die von PALM-meteo).
 cd "$(dirname "$0")"
+# Impressum/Copyright für die Fußzeile: web/starten.sh --name "…" --web "…" --kontakt "…"
+# schreibt bzw. ergänzt die JSON-Datei (KC_IMPRESSUM, Vorgabe ~/.config/klimacheck/impressum.json);
+# --impressum DATEI nimmt eine andere Datei. Ohne Angaben bleibt die Datei, wie sie ist.
+IMP_NAME= IMP_WEB= IMP_KONTAKT= IMP_SETZEN=
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --name) IMP_NAME=$2; IMP_SETZEN=1; shift 2;;
+    --web) IMP_WEB=$2; IMP_SETZEN=1; shift 2;;
+    --kontakt) IMP_KONTAKT=$2; IMP_SETZEN=1; shift 2;;
+    --impressum) export KC_IMPRESSUM=$2; shift 2;;
+    *) echo "unbekannte Option: $1 (erlaubt: --name, --web, --kontakt, --impressum)" >&2; exit 2;;
+  esac
+done
+export KC_IMPRESSUM=${KC_IMPRESSUM:-$HOME/.config/klimacheck/impressum.json}
 REPO="$(cd .. && pwd)"
 # Pfade und PATH (palmrun) aus der Umgebungsdatei von install/04_klimacheck.sh, falls vorhanden
 U="${KC_UMGEBUNG:-$HOME/.config/klimacheck/umgebung.sh}"
@@ -19,4 +33,19 @@ export KC_JOBS=${KC_JOBS:-$HOME/dev/_palm_runs/JOBS}
 export KC_PALM_ARBEIT=${KC_PALM_ARBEIT:-$HOME/dev/_palm_runs}
 export KC_PYTHON="$PY"
 export KC_BATCHES=${KC_BATCHES:-$HOME/dev/klimacheck_daten/batches}
+if [ -n "$IMP_SETZEN" ]; then
+  IMP_NAME="$IMP_NAME" IMP_WEB="$IMP_WEB" IMP_KONTAKT="$IMP_KONTAKT" "$PY" - <<'PYEOF' || exit 2
+import json, os
+from pathlib import Path
+p = Path(os.environ["KC_IMPRESSUM"]).expanduser()
+d = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+for k in ("name", "web", "kontakt"):
+    v = os.environ.get("IMP_" + k.upper())
+    if v:
+        d[k] = v
+p.parent.mkdir(parents=True, exist_ok=True)
+p.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+print("Impressum:", p, d)
+PYEOF
+fi
 exec "$PY" -m uvicorn klimacheck_web.server:app --app-dir . --host 127.0.0.1 --port ${KC_PORT:-8008}

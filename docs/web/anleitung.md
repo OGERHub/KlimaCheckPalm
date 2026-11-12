@@ -40,6 +40,13 @@ venv, Prüfung), auf einem Rechner mit PALM `bash install/04_klimacheck.sh`
 | `KC_PMETEO_VENV` | `~/dev/_palm_meteo/.venv` | venv mit `pmeteo` |
 | `KC_PALM_CSD` | `~/dev/_palm_src/palm_model_system-master/packages/static_driver/palm_csd` | Baumgenerator von PALM |
 | `KC_PROTOKOLL` | `~/dev/klimacheck_daten/protokoll/web.jsonl` | Aktionsprotokoll |
+| `KC_IMPRESSUM` | `~/.config/klimacheck/impressum.json` | Name, Web und Kontakt für die Fußzeile |
+
+Impressum: `web/starten.sh --name "…" --web "…" --kontakt "…"` schreibt die drei Angaben in
+`KC_IMPRESSUM` und zeigt sie in der Fußzeile; fehlende Angaben bleiben, wie sie in der Datei
+stehen. Mit „Erweitert“ erscheint oben „Werkzeuge“: alle Werkzeuge aus
+[docs/werkzeuge.md](../werkzeuge.md) und die Standort-Rezepte mit kopierbaren Aufrufen, filterbar.
+Die Seite startet nichts.
 
 ## 3. Aufbau der Oberfläche
 

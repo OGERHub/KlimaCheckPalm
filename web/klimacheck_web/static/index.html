@@ -58,7 +58,8 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
  <label>Standort <select id="standort" title="Standortpaket. Gezeigt wird nur das dynamische Gebiet (Kern)."></select></label>
  <label>Szenario <select id="szenario" title="'ist' = unveränderter Standort; andere Szenarien = gespeicherte Maßnahmenlisten."></select></label>
  <label title="Blendet Meteo-Profil, PALM-Bäume, Modus, Puffer, Logs und Protokoll ein."><input id="erweitert" type="checkbox"> Erweitert</label>
- <a href="/hilfe" target="_blank" style="margin-left:auto" title="Kurzanleitung, Anleitung, Schaltflächen, Literatur">Hilfe</a>
+ <a href="/werkzeuge" target="_blank" class="adv" style="margin-left:auto" title="Alle Werkzeuge und Standort-Rezepte mit ihren Aufrufen (aus docs/werkzeuge.md)">Werkzeuge</a>
+ <a href="/hilfe" target="_blank" title="Kurzanleitung, Anleitung, Schaltflächen, Literatur">Hilfe</a>
 </header>
 <main>
 <div class="links">
@@ -245,6 +246,7 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
  </section>
 </div>
 </main>
+<footer id="impressum" class="hint" style="text-align:center;padding:6px 0 12px"></footer>
 <script>
 const $=id=>document.getElementById(id);
 const FARBE={pflaster_standard:'#bdb4a6',kultisol_offen:'#8d6e4a',rasen:'#8cc06b',asphalt:'#585f63',beton:'#ababab',pflaster:'#c49a6c',sand:'#e8d79a',kies:'#cdc6b6',beet:'#6f8f3a',gehoelz:'#3d7a3a',wasser:'#5aa0d8',boden_offen:'#a9825a',tartan:'#b5473a',kunstrasen:'#3fae5a',tennenbelag:'#c8743c'};
@@ -258,6 +260,8 @@ let K=null,Z=null,werkzeug='info',zug=null,faelle=[],belegt=[],ANTRIEBE=[],logFa
 const ctx=$('karte').getContext('2d');
 
 function meldung(t,fehler){$('status').textContent=t;$('status').className=fehler?'fehler':''}
+(async()=>{try{const i=await (await fetch('/api/impressum',{cache:'no-store'})).json();const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ document.getElementById('impressum').innerHTML=[i.name&&'© '+e(i.name),i.web&&`<a href="${e(i.web)}">${e(i.web)}</a>`,i.kontakt&&e(i.kontakt)].filter(Boolean).join(' · ')}catch(e){}})();
 async function api(pfad,opt){const r=await fetch(pfad,Object.assign({cache:'no-store'},opt||{}));const d=await r.json().catch(()=>({detail:r.statusText}));if(!r.ok)throw Error(d.detail||'Fehler');return d}
 const post=(p,b)=>api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
 const mname=c=>{const m=K.materialien.find(m=>m.code===c);if(m)return m.name;const q=Z&&Z.paket_materialien&&Z.paket_materialien[c];return q?q.name:'?'};
