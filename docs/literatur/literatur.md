@@ -196,6 +196,12 @@ Earth Resources Observation, & Science (EROS) Center (2020). *Landsat 8-9 Operat
 
 Eichhorn, J., & Kniffka, A. (2010). The numerical flow model MISKAM: State of development and evaluation of the basic version. *Meteorologische Zeitschrift, 19*(1), 81–90. https://doi.org/10.1127/0941-2948/2010/0425 — Bibliografische Angaben am 10.11.2026 anhand des Verlagsdatensatzes bei Crossref geprueft; keine erneute Volltextpruefung.
 
+<a id="eingrueber2023"></a>
+
+**`eingrueber2023`**
+
+Eingrüber, N., Korres, W., Löhnert, U., & Schneider, K. (2023). Investigation of the ENVI-met model sensitivity to different wind direction forcing data in a heterogeneous urban environment. *Advances in Science and Research, 20*, 65–71. https://doi.org/10.5194/asr-20-65-2023 — Artikelseite asr.copernicus.org, gelesen 12.11.2026; Abschnitt 2.1: Direktstrahlung als Global minus korrigierte Diffusstrahlung, ohne Angabe der Bezugsebene; ENVI-met 5.0, Antrieb 30 min
+
 <a id="energyplus_epw"></a>
 
 **`energyplus_epw`**

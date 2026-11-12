@@ -1,0 +1,99 @@
+"""antrieb_bauen.py: Rezept -> Antrieb mit DWD-Strahlung, Herkunft und sicherem Tausch."""
+import json
+import shutil
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+HIER = Path(__file__).resolve().parent
+sys.path.insert(0, str(HIER.parent / "scripts"))
+sys.path.insert(0, str(HIER))
+import antrieb_bauen as ab  # noqa: E402
+from test_station_antrieb import INX, KOPF, SIMX  # noqa: E402
+
+
+def tu_zip(pfad: Path) -> Path:
+    import datetime as dt
+    t0 = dt.datetime(2026, 6, 25)
+    z = ["STATIONS_ID;MESS_DATUM;  QN;PP_10;TT_10;TM5_10;RF_10;TD_10;eor\n"]
+    for i in range(24 * 6 * 4):
+        t = t0 + dt.timedelta(minutes=10 * i)
+        z.append(f"       1639;{t:%Y%m%d%H%M};    3;  990.0;  20.0;  20.0;  50.0;  10.0;eor\n")
+    with zipfile.ZipFile(pfad, "w") as f:
+        f.writestr("produkt_zehn_min_tu_20260625_20260628_01639.txt", "".join(z))
+    return pfad
+
+
+class TestAntriebBauen(unittest.TestCase):
+    def setUp(self):
+        import datetime as dt
+        self.d = Path(tempfile.mkdtemp())
+        st = self.d / "station"; st.mkdir()
+        zeilen = {"temp": [], "hum": [], "wind": []}
+        t0 = dt.datetime(2026, 6, 26, 0)
+        for i in range(24 * 3):
+            t = t0 + dt.timedelta(hours=i)
+            s = t.strftime("%-d.%-m.%Y %H:%M:%S")
+            zeilen["temp"].append(f"{s};{20 + t.hour},0;{s};0;{s};0")
+            zeilen["hum"].append(f"{s};60,0;{s};0;{s};0")
+            zeilen["wind"].append(f"{s};3,0;{s};0;{s};0")
+        for k, z in zeilen.items():
+            (st / f"{k}.csv").write_text(KOPF + "\n".join(z) + "\n", encoding="utf-8")
+        (self.d / "m.inx").write_text(INX, encoding="utf-8")
+        (self.d / "v.simx").write_text(SIMX, encoding="utf-8")
+        # Strahlung: 25.06. 23:00 bis 27.06. reicht nicht -> eigene ZIP über drei Tage
+        import datetime as dt2
+        sz = self.d / "solar.zip"
+        t0 = dt2.datetime(2026, 6, 25)
+        z = ["STATIONS_ID;MESS_DATUM;  QN;DS_10;GS_10;SD_10;LS_10;eor\n"]
+        for i in range(24 * 6 * 4):
+            t = t0 + dt2.timedelta(minutes=10 * i)
+            g = 6.0 if 4 <= t.hour < 18 else 0.0
+            z.append(f"       1639;{t:%Y%m%d%H%M};    3;{g / 3:5.1f};{g:6.1f};0.167;  24.0;eor\n")
+        with zipfile.ZipFile(sz, "w") as f:
+            f.writestr("produkt_zehn_min_sd_20260625_20260628_01639.txt", "".join(z))
+        tu_zip(self.d / "tu.zip")
+        self.rezept = self.d / "r.json"
+        self.ziel = self.d / "aus"
+        self.rezept.write_text(json.dumps({
+            "name": "n", "station": str(st), "inx": str(self.d / "m.inx"), "vorlage": str(self.d / "v.simx"),
+            "tage": ["2026-06-26", "2026-06-27"], "ziel": str(self.ziel),
+            "dwd": {"station_id": "01639", "breite": 50.6017, "laenge": 8.6439, "abruf": "2026-11-12",
+                    "strahlung": str(sz), "druck": str(self.d / "tu.zip")}}), encoding="utf-8")
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def test_fehlende_eingabe_laesst_ziel_unberuehrt(self):
+        r = json.loads(self.rezept.read_text())
+        r["dwd"]["druck"] = str(self.d / "fehlt.zip")
+        self.rezept.write_text(json.dumps(r))
+        self.assertEqual(ab.main([str(self.rezept)]), 2)
+        self.assertFalse(self.ziel.exists())
+
+    def test_trocken_schreibt_kein_ziel(self):
+        self.assertEqual(ab.main([str(self.rezept), "--trocken"]), 0)
+        self.assertFalse(self.ziel.exists())
+
+    def test_bauen_strahlung_herkunft_und_sicherung(self):
+        self.assertEqual(ab.main([str(self.rezept)]), 0)
+        fox = json.loads((self.ziel / "n.FOX").read_text(encoding="utf-8"))
+        mittag = next(x for x in fox["timestepList"] if x["date"] == "2026-06-26" and x["time"] == "12:00:00")
+        # 6 J/cm² je 10 min = 100 W/m² global, 2 J/cm² diffus = 33,3 W/m², 24 J/cm² lang = 400 W/m²
+        self.assertAlmostEqual(mittag["swDir"] + mittag["swDif"], 100.0, places=0)
+        self.assertAlmostEqual(mittag["swDif"], 33.3, places=1)
+        self.assertAlmostEqual(mittag["lwRad"], 400.0, places=1)
+        self.assertEqual(mittag["pProfile"][0]["value"], 990.0)
+        self.assertIn("<forceRadClouds> 1 </forceRadClouds>", (self.ziel / "n_full.simx").read_text(encoding="utf-8-sig"))
+        h = (self.ziel / "HERKUNFT.md").read_text(encoding="utf-8")
+        self.assertIn("Deutscher Wetterdienst", h)
+        self.assertIn("sha256", h)
+        self.assertTrue((self.ziel / "eingaben.sha256").exists())
+        self.assertEqual(ab.main([str(self.rezept)]), 0)
+        self.assertEqual(len(list((self.d / ".sicherung").iterdir())), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
