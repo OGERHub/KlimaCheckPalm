@@ -9,7 +9,7 @@
   howpublished = {Offizielles oeffentliches GitLab-Repository, Version 25.10.1},
   url          = {https://gitlab.palm-model.org/releases/palm_model_system/-/tree/d0c15822d0c60a665445286b3036ac04eef7a3d6},
   urldate      = {2026-11-10},
-  note         = {Commit d0c15822d0c60a665445286b3036ac04eef7a3d6. urban_surface_mod.f90 und slurb_mod.f90 direkt gelesen; siehe pruefnotiz-offene-verfahren.md. Keine eigene Ausfuehrung}
+  note         = {Commit d0c15822d0c60a665445286b3036ac04eef7a3d6. urban_surface_mod.f90 und slurb_mod.f90 direkt gelesen; land_surface_model_mod.f90 (soil_pars, pavement_pars, pavement_subsurface_pars) und radiation_model_mod.f90 (albedo_pars) am 2026-11-12 im lokalen Quellstand desselben Commits gelesen; siehe pruefnotiz-offene-verfahren.md. Keine eigene Ausfuehrung}
 }
 
 @misc{teb_source,
@@ -1769,4 +1769,53 @@
   url          = {https://gmd.copernicus.org/articles/17/815/2024/},
   urldate      = {2026-11-11},
   note         = {Angaben aus Suchergebnissen 2026-11-11; DOI und Seitenende ZU PRUEFEN. Code auf GitHub (dongqi-DQ/GEO4PALM, GPL-3.0): 220 Commits, letzter 24.11.2025 (geklont 2026-11-11); Panel-Oberflaeche palm_domain_utility.py zum Abstecken von Gebieten}
+}
+
+@techreport{johra2021,
+  author      = {Johra, Hicham},
+  title       = {Thermal properties of building materials -- Review and database},
+  institution = {Department of the Built Environment, Aalborg University},
+  type        = {DCE Technical Reports},
+  number      = {289},
+  year        = {2021},
+  doi         = {10.54337/aau456230861},
+  note        = {Lizenz CC BY-SA 4.0 (Titelblatt des PDF). Datensatz Appendix\_data\_thermal\_properties\_building\_materials\_2021.xlsx, Blaetter Data und References gelesen; Werte dort mit Primaerquelle (u. a. ISO 12524:2000, IEA EBC Annex 14)}
+}
+
+@misc{hwsd2012,
+  author       = {{FAO/IIASA/ISRIC/ISS-CAS/JRC}},
+  title        = {Harmonized World Soil Database (version 1.21)},
+  year         = {2012},
+  howpublished = {FAO, Rom, und IIASA, Laxenburg; Datensatzseite Topsoil Textural Class bei UNEP},
+  url          = {https://wesr-search.unep.org/ckan/dataset/mapx-topsoil-textural-class},
+  urldate      = {2026-11-12},
+  note         = {Definition der Texturklassen coarse (unter 18 \% Ton, ueber 65 \% Sand), medium, fine auf der UNEP-Seite gelesen; HWSD selbst nicht geoeffnet}
+}
+
+@misc{seai_deap,
+  author       = {{Sustainable Energy Authority of Ireland}},
+  title        = {DEAP Guide: Thermal conductivity},
+  howpublished = {Webseite},
+  url          = {https://deapguide.seai.ie/fabric/heat-loss-u-value/thermal-conductivity},
+  urldate      = {2026-11-12},
+  note         = {Tabelle Dichte und Waermeleitfaehigkeit; als Quellen genannt TGD L (2022), CIBSE Guide A, IS EN ISO 10456. Gelesen: clay tiles, fibre cement slates, felt bitumen layers}
+}
+
+@misc{nathers_accurate,
+  author       = {{Nationwide House Energy Rating Scheme (NatHERS)}},
+  title        = {AccuRate Materials},
+  year         = {2024},
+  howpublished = {PDF, Stand 01.08.2024},
+  url          = {https://nathers.gov.au/sites/default/files/2024-08/AccuRate_Materials%2020240801.pdf},
+  urldate      = {2026-11-12},
+  note         = {Gelesen: Waermekapazitaet fibre-cement sheet (compressed) 1680 kJ/(m3 K)}
+}
+
+@misc{iesve_tabelle6,
+  author       = {{Integrated Environmental Solutions}},
+  title        = {Table 6: Thermal conductivity, specific heat capacity and density},
+  howpublished = {IES VE 2026, Online-Hilfe},
+  url          = {https://help.iesve.com/ve2026/table_6_thermal_conductivity__specific_heat_capacity_and_density.htm},
+  urldate      = {2026-11-12},
+  note         = {Gelesen: stone chippings (0,96 W/(m K), 1000 J/(kg K), 1800 kg/m3); Primaerquelle der Tabelle nicht angegeben}
 }

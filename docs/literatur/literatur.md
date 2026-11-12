@@ -238,6 +238,12 @@ Erbs, D. G., Klein, S. A., & Duffie, J. A. (1982). Estimation of the diffuse rad
 
 Evola, G., Magrì, C., Margani, G., & Naboni, E. (2019). Modelling outdoor thermal comfort and energy demand in urban canyons: validation of a novel comprehensive parametric workflow. In *Proceedings of Building Simulation 2019*. https://publications.ibpsa.org/proceedings/bs/2019/papers/BS2019_210402.pdf — Konferenzbeitrag, keine Zeitschriftenarbeit; Autoren und Titel am Original-PDF des Veranstalters geprueft.
 
+<a id="hwsd2012"></a>
+
+**`hwsd2012`**
+
+FAO/IIASA/ISRIC/ISS-CAS/JRC (2012). *Harmonized World Soil Database (version 1.21)* [FAO, Rom, und IIASA, Laxenburg; Datensatzseite Topsoil Textural Class bei UNEP]. https://wesr-search.unep.org/ckan/dataset/mapx-topsoil-textural-class — Definition der Texturklassen coarse (unter 18 \% Ton, ueber 65 \% Sand), medium, fine auf der UNEP-Seite gelesen; HWSD selbst nicht geoeffnet
+
 <a id="fischereit2021"></a>
 
 **`fischereit2021`**
@@ -382,6 +388,12 @@ Höppe, P. (1992). A new procedure to determine the mean radiant temperature out
 
 Höppe, P. (1999). The physiological equivalent temperature – a universal index for the biometeorological assessment of the thermal environment. *International Journal of Biometeorology, 43*(2), 71–75. https://doi.org/10.1007/s004840050118
 
+<a id="iesve_tabelle6"></a>
+
+**`iesve_tabelle6`**
+
+Integrated Environmental Solutions (o. J.). *Table 6: Thermal conductivity, specific heat capacity and density* [IES VE 2026, Online-Hilfe]. https://help.iesve.com/ve2026/table_6_thermal_conductivity__specific_heat_capacity_and_density.htm — Gelesen: stone chippings (0,96 W/(m K), 1000 J/(kg K), 1800 kg/m3); Primaerquelle der Tabelle nicht angegeben
+
 <a id="iso13790"></a>
 
 **`iso13790`**
@@ -411,6 +423,12 @@ Jayathissa, P. (2020). *5R1C Building Simulation Model (RC_BuildingSimulator)*. 
 **`jendritzky2012`**
 
 Jendritzky, G., de Dear, R., & Havenith, G. (2012). UTCI—Why another thermal index?. *International Journal of Biometeorology, 56*(3), 421–428. https://doi.org/10.1007/s00484-011-0513-7
+
+<a id="johra2021"></a>
+
+**`johra2021`**
+
+Johra, H. (2021). *Thermal properties of building materials – Review and database*. Department of the Built Environment, Aalborg University. https://doi.org/10.54337/aau456230861 — Lizenz CC BY-SA 4.0 (Titelblatt des PDF). Datensatz Appendix_data_thermal_properties_building_materials_2021.xlsx, Blaetter Data und References gelesen; Werte dort mit Primaerquelle (u. a. ISO 12524:2000, IEA EBC Annex 14)
 
 <a id="jarvi2011"></a>
 
@@ -700,6 +718,12 @@ Moser-Reischl, A., Franceschi, E., Rahman, M. A., Rodrigues-Leite, J., Pretzsch,
 
 Musy, M., Azam, M.-H., Guernouti, S., Morille, B., & Rodler, A. (2021). The SOLENE-Microclimat Model: Potentiality for Comfort and Energy Studies. In M. Palme & A. Salvati (Hrsg.), *Urban Microclimate Modelling for Comfort and Energy Studies* (S. 265–291). Springer. https://doi.org/10.1007/978-3-030-65421-4_13 — Autoren, Herausgeber, Titel, Seiten und DOI am Springer-Verlagsoriginal geprueft; keine erneute Volltextpruefung.
 
+<a id="nathers_accurate"></a>
+
+**`nathers_accurate`**
+
+Nationwide House Energy Rating Scheme (NatHERS) (2024). *AccuRate Materials* [PDF, Stand 01.08.2024]. https://nathers.gov.au/sites/default/files/2024-08/AccuRate_Materials%2020240801.pdf — Gelesen: Waermekapazitaet fibre-cement sheet (compressed) 1680 kJ/(m3 K)
+
 <a id="wrf_ideal"></a>
 
 **`wrf_ideal`**
@@ -776,7 +800,7 @@ PALM Model Conference (o. J.). *PALM Model Conference 2026 – Book of abstracts
 
 **`palm_source25101`**
 
-PALM Model System (o. J.). *PALM Model System* [Offizielles oeffentliches GitLab-Repository, Version 25.10.1]. https://gitlab.palm-model.org/releases/palm_model_system/-/tree/d0c15822d0c60a665445286b3036ac04eef7a3d6 — Commit d0c15822d0c60a665445286b3036ac04eef7a3d6. urban_surface_mod.f90 und slurb_mod.f90 direkt gelesen; siehe pruefnotiz-offene-verfahren.md. Keine eigene Ausfuehrung
+PALM Model System (o. J.). *PALM Model System* [Offizielles oeffentliches GitLab-Repository, Version 25.10.1]. https://gitlab.palm-model.org/releases/palm_model_system/-/tree/d0c15822d0c60a665445286b3036ac04eef7a3d6 — Commit d0c15822d0c60a665445286b3036ac04eef7a3d6. urban_surface_mod.f90 und slurb_mod.f90 direkt gelesen; land_surface_model_mod.f90 (soil_pars, pavement_pars, pavement_subsurface_pars) und radiation_model_mod.f90 (albedo_pars) am 2026-11-12 im lokalen Quellstand desselben Commits gelesen; siehe pruefnotiz-offene-verfahren.md. Keine eigene Ausfuehrung
 
 <a id="palyvos2008"></a>
 
@@ -873,6 +897,12 @@ Sinsel, T., Schöneberger, P., Simon, H., & Bruse, M. (2026). Comparative valida
 **`steuri2025icuc`**
 
 Steuri, B., Cortekar, J., Teichmann, C., Schubert-Frisius, M., & Schmidt, L. (2025). *Advancing Societal Engagement in Urban Climate Adaptation: The Co-Development and Operationalization of PALM-4U* [Abstract ICUC12-691, 12th International Conference on Urban Climate, Rotterdam, 7–11 July 2025]. https://doi.org/10.5194/icuc12-691 — Gelesen 2026-11-11 (Abstract). GERICS: Strategien fuer den Uebergang von PALM-4U zu Software-as-a-Service nach der Foerderung; Ergebnis nicht beschrieben
+
+<a id="seai_deap"></a>
+
+**`seai_deap`**
+
+Sustainable Energy Authority of Ireland (o. J.). *DEAP Guide: Thermal conductivity* [Webseite]. https://deapguide.seai.ie/fabric/heat-loss-u-value/thermal-conductivity — Tabelle Dichte und Waermeleitfaehigkeit; als Quellen genannt TGD L (2022), CIBSE Guide A, IS EN ISO 10456. Gelesen: clay tiles, fibre cement slates, felt bitumen layers
 
 <a id="suter2022"></a>
 
