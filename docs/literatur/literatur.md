@@ -82,6 +82,12 @@ Bueno, B., Norford, L., Hidalgo, J., & Pigeon, G. (2013). The urban weather gene
 
 Bundesinstitut für Bau-, Stadt- und Raumforschung (BBSR), & Deutscher Wetterdienst (DWD) (2017). *Ortsgenaue Testreferenzjahre von Deutschland für mittlere, extreme und zukünftige Witterungsverhältnisse – Handbuch*. — Existenz und Jahr belegt (baulinks 29.6.2017); genauer Titel, Herausgeber und URL **ZU PRÜFEN**
 
+<a id="gmodg_anlage2"></a>
+
+**`gmodg_anlage2`**
+
+Bundesrepublik Deutschland (o. J.). *Gebäudeenergiegesetz (GEG), Anlage 2: Technische Ausführung des Referenzgebäudes (Nichtwohngebäude)* [gesetze-im-internet.de]. https://www.gesetze-im-internet.de/geg/anlage_2.html — Gelesen: Nr. 1.4 Dach U = 0,20 W/(m2 K) (Raum-Solltemperatur >= 19 C); Nr. 1.1 Aussenwand U = 0,28 W/(m2 K) laut Wiedergaben bei lxgesetze.de und buzer.de; dort heisst das Gesetz inzwischen Gebaeudemodernisierungsgesetz (GModG)
+
 <a id="campbell1998"></a>
 
 **`campbell1998`**
