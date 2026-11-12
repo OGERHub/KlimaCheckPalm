@@ -790,6 +790,12 @@ Palyvos, J. A. (2008). A survey of wind convection coefficient correlations for 
 
 Perez, R., Ineichen, P., Seals, R., Michalsky, J., & Stewart, R. (1990). Modeling daylight availability and irradiance components from direct and global irradiance. *Solar Energy, 44*(5), 271–289. https://doi.org/10.1016/0038-092X(90)90055-H
 
+<a id="pocock2010"></a>
+
+**`pocock2010`**
+
+Pocock, M. J. O., Evans, D. M., & Memmott, J. (2010). The impact of farm management on species-specific leaf area index (LAI): farm-scale data and predictive models. *Agriculture, Ecosystems & Environment, 135*, 279–287. https://doi.org/10.1016/j.agee.2009.10.006 — Tabelle 1 (mittlerer LAI je Lebensraum), Tabelle 3 (LAI-Regressionen für Gras, halbnatürliche Vegetation und Hecken); Vorzeichen der Heckensteigungen an Tabelle 1 geprüft
+
 <a id="prata1996"></a>
 
 **`prata1996`**
