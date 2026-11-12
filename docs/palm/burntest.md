@@ -56,6 +56,25 @@ Die Schätzung beruht auf `kc_legacyho_ist_les_5` (328 × 176 Zellen, 8 Kerne): 
 Wandzeit je LES-Minute, 6 min für den 24-h-Vorlauf. `burntest.py plan` ersetzt den Wert durch
 den Median der schon gemessenen Läufe.
 
+## Stufe D: Modusvergleich für die Didaktik
+
+Frage (Projektleiter, 12.11.2026): Lässt sich für den Unterricht begründet nur der
+Oberflächenmodus einsetzen? Er rechnet einen Tag in Minuten, die LES braucht Stunden.
+Entscheidend ist, was bis 16 Uhr passiert; kühle Zuströmung und warme Abendluft kann nur die LES
+zeigen.
+
+| Teil | Festlegung |
+| --- | --- |
+| Szenarien | `ist`; `birken3`: drei Birken, 10 m, im Hof (356723,2 / 5645208,8), auf der Ostwiese (356746,2 / 5645165,8), am Südrand des Parkplatzes (356757,2 / 5645195,8); `tartan_sand`: Defaultbäume der Westwiese entfernt, dort Tartan 35 × 23 m, Sandplatz 17 × 21 m auf der Ostwiese |
+| Anströmung | 180°, 225°, 270°, 90° (S, SW, W, O) |
+| Zeit | 05–16 Uhr Ortszeit, also ab vor Sonnenaufgang (20. Juli, etwa 05:35 Uhr) |
+| Modus | jeder Lauf als LES und im Oberflächenmodus |
+| Puffer | 2 wie die LES der Web-Oberfläche (`kc_legacyho_les_scen_0_1`: 143 × 215 Zellen, 70,6 s Wandzeit je LES-Minute) |
+| Auswertung | Differenzkarten Maßnahme − Ist in beiden Modi: räumliche Korrelation, ΔUTCI je Fläche, Rangfolge der Maßnahmen, Übereinstimmung der UTCI-Klassen; Zeitachsen beider Modi vorher abgleichen |
+
+24 Läufe, davon 12 LES. Geschätzt rund 13 h je LES-Lauf, für 225° mehr (größeres Gitter); zusammen
+etwa 7 Tage. Erst ein Probepaar mit Wind aus Süd, dann der Rest.
+
 ## Ablauf
 
 Auf dem Rechenrechner mit der KlimaCheck-venv (`scripts/venv_anlegen.sh`); `pmeteo` nimmt das Skript
@@ -67,6 +86,16 @@ cd ~/dev/klimacheck/validation/palm/burntest
 nohup ~/dev/klimacheck/.venv/bin/python burntest.py laufen --stufen A > ~/dev/_palm_runs/burntest_A.log 2>&1 &
 ~/dev/klimacheck/.venv/bin/python burntest.py status
 ~/dev/klimacheck/.venv/bin/python auswerten.py
+```
+
+Stufe D in einer Shell, die offen bleibt (`tmux`), erst die Probe, dann alle:
+
+```bash
+cd ~/dev/klimacheck/validation/palm/burntest
+P=~/dev/klimacheck/.venv/bin/python
+$P burntest.py laufen --stufen D --nur d_r180_ist_ofl,d_r180_birken3_ofl,d_r180_tartan_sand_ofl,d_r180_ist_les,d_r180_birken3_les \
+    2>&1 | tee ~/dev/_palm_runs/burntest_D_probe.log
+$P burntest.py laufen --stufen D 2>&1 | tee ~/dev/_palm_runs/burntest_D.log
 ```
 
 - Fertige und abgebrochene Läufe werden übersprungen (`--neu` wiederholt sie); ein unterbrochener

@@ -30,6 +30,14 @@ SZENARIEN = {
     # deutliche Maßnahme an allen Gebäuden: halbe Fassade begrünt, Dach extensiv begrünt
     "gruen": [{"typ": "fassadengruen", "anteil": 0.5, "geschoss": "beide", "rechteck": GROSS},
               {"typ": "dachgruen", "anteil": 1.0, "art": "extensiv", "rechteck": GROSS}],
+    # Stufe D (Projektleiter 12.11.2026): drei Birken, 10 m, im Hof, auf der Wiese, am Parkplatzrand
+    "birken3": [{"typ": "palm_baum", "gattung": "Betula", "hoehe": 10.0, "x": 356723.2, "y": 5645208.8},
+                {"typ": "palm_baum", "gattung": "Betula", "hoehe": 10.0, "x": 356746.2, "y": 5645165.8},
+                {"typ": "palm_baum", "gattung": "Betula", "hoehe": 10.0, "x": 356757.2, "y": 5645195.8}],
+    # Stufe D: Defaultbäume der Westwiese weg, dort Tartan-Sportfeld 35 x 23 m; Sandplatz 17 x 21 m
+    "tartan_sand": [{"typ": "vegetation_zellen", "art": "keine", "rechteck": [356679.7, 5645141.3, 356714.7, 5645164.3]},
+                    {"typ": "belag", "material": "tartan", "rechteck": [356679.7, 5645141.3, 356714.7, 5645164.3]},
+                    {"typ": "belag", "material": "sand", "rechteck": [356739.7, 5645151.3, 356756.7, 5645172.3]}],
 }
 
 
@@ -113,8 +121,33 @@ def _c() -> list[Lauf]:
     return out
 
 
+# Stufe D  Modusvergleich für die Didaktik: Reicht der Oberflächenmodus (Minuten) statt LES (Stunden)?
+#   Ist, drei Birken, Tartan/Sand; Wind aus S, SW, W, O; 05–16 Uhr Ortszeit (ab vor Sonnenaufgang),
+#   je einmal LES und einmal Oberflächenmodus. Auswertung bis 16 Uhr: Differenzkarten Maßnahme − Ist
+#   in beiden Modi (Muster, Größe, Rangfolge, UTCI-Klassen). Puffer 2 wie die LES der Web-Oberfläche
+#   (kc_legacyho_les_scen_0_1: 143 x 215 Zellen, 70,6 s Wandzeit je LES-Minute).
+D_PUFFER = 2.0
+D_RICHTUNGEN = (180, 225, 270, 90)
+D_SZENARIEN = ("ist", "birken3", "tartan_sand")
+
+
+def _d() -> list[Lauf]:
+    out = []
+    for w in D_RICHTUNGEN:
+        for modus, kurz in (("les", "les"), ("oberflaeche", "ofl")):
+            ist = f"d_r{w:03d}_ist_{kurz}"
+            for sz in D_SZENARIEN:
+                vg = {} if sz == "ist" else {"signal": ist}
+                if kurz == "ofl":
+                    vg["modus"] = f"d_r{w:03d}_{sz}_les"
+                out.append(Lauf(f"d_r{w:03d}_{sz}_{kurz}", "D", f"Wind {w}°, {sz}, {modus}", szenario=sz,
+                                richtung=float(w), puffer=D_PUFFER, von=5, bis=16, minuten=None, modus=modus,
+                                vergleich=vg))
+    return out
+
+
 def matrix() -> list[Lauf]:
-    return _a() + _b() + _c()
+    return _a() + _b() + _c() + _d()
 
 
 def auswahl(stufen: str = "ABC", nur: list[str] | None = None) -> list[Lauf]:
@@ -135,7 +168,7 @@ FEST_MIN = 8.0
 
 
 def schaetzung_min(l: Lauf, wand_je_les_min: float = WAND_JE_LES_MIN) -> float:
-    les = (l.minuten or 0.0) if l.modus == "les" else 0.0
+    les = (l.minuten or (l.bis - l.von) * 60.0) if l.modus == "les" else 0.0
     return FEST_MIN + wand_je_les_min * les
 
 
