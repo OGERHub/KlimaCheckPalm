@@ -388,11 +388,17 @@ Höppe, P. (1992). A new procedure to determine the mean radiant temperature out
 
 Höppe, P. (1999). The physiological equivalent temperature – a universal index for the biometeorological assessment of the thermal environment. *International Journal of Biometeorology, 43*(2), 71–75. https://doi.org/10.1007/s004840050118
 
+<a id="ibo_abdichtungen"></a>
+
+**`ibo_abdichtungen`**
+
+IBO – Österreichisches Institut für Bauen und Ökologie (2013). *Abdichtungen, Beschichtungen, Folien* [Tabelle der IBO-Baustoffdaten (PDF)]. https://www.ibo.at/fileadmin/ibo/materialoekologie/abdichtungen2013.pdf — Gelesen: Polymerbitumen-Dichtungsbahn 1100 kg/m3, 0,17 W/(m K); Bitumenpappe 1100 kg/m3, 0,23 W/(m K)
+
 <a id="iesve_tabelle6"></a>
 
 **`iesve_tabelle6`**
 
-Integrated Environmental Solutions (o. J.). *Table 6: Thermal conductivity, specific heat capacity and density* [IES VE 2026, Online-Hilfe]. https://help.iesve.com/ve2026/table_6_thermal_conductivity__specific_heat_capacity_and_density.htm — Gelesen: stone chippings (0,96 W/(m K), 1000 J/(kg K), 1800 kg/m3); Primaerquelle der Tabelle nicht angegeben
+Integrated Environmental Solutions (o. J.). *Table 6: Thermal conductivity, specific heat capacity and density* [IES VE 2026, Online-Hilfe]. https://help.iesve.com/ve2026/table_6_thermal_conductivity__specific_heat_capacity_and_density.htm — Gelesen: stone chippings (0,96 W/(m K), 1000 J/(kg K), 1800 kg/m3); felt/bitumen layers (0,5 W/(m K), 1000 J/(kg K), 1700 kg/m3, davon nur c genutzt); Primaerquelle der Tabelle nicht angegeben
 
 <a id="iso13790"></a>
 
@@ -939,6 +945,12 @@ Tominaga, Y., Mochida, A., Yoshie, R., Kataoka, H., Nozu, T., Yoshikawa, M., & S
 **`usgs_landsat_bands`**
 
 U.S. Geological Survey (o. J.). *What are the band designations for the Landsat satellites?* [Landsat Missions, technische FAQ]. https://www.usgs.gov/faqs/what-are-band-designations-landsat-satellites — Tabelle Landsat 8-9: TIRS-Baender 10/11 mit 100 m erfasst und fuer Level-1 auf 30 m resampelt. Seiteninhalt am 10.11.2026 geprueft; kein Veroeffentlichungsjahr auf der Seite angegeben.
+
+<a id="fsri_dachpappe"></a>
+
+**`fsri_dachpappe`**
+
+UL Fire Safety Research Institute (o. J.). *Roof Felt Underlayment* [Materials and Products Database]. https://materials.fsri.org/materialdetail/roof-felt-underlayment — Messwerte an 1 mm Dachpappe (mit Bitumen getraenkte Papier- oder Glasvliesbahn): 699 kg/m3; spezifische Waerme trocken 1496 J/(kg K) bei 20 C. Lizenz auf der Seite nicht angegeben; nur als Vergleich genutzt
 
 <a id="umep_spatialtc_manual"></a>
 
