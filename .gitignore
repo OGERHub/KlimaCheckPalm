@@ -26,3 +26,6 @@ out/
 *.qgs~
 *.qgz~
 *_attachments.zip
+
+# Zugeführte ENVI-met-Rohdaten und Datenbanken
+/docs/data/
