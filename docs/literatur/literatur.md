@@ -772,6 +772,12 @@ NOAA Global Monitoring Laboratory (o. J.). *Solar Calculation Details*. https://
 
 Noilhan, J., & Planton, S. (1989). A simple parameterization of land surface processes for meteorological models. *Monthly Weather Review, 117*(3), 536–549. https://doi.org/10.1175/1520-0493(1989)117%3C0536:ASPOLS%3E2.0.CO;2
 
+<a id="osm_overpass2026"></a>
+
+**`osm_overpass2026`**
+
+OpenStreetMap contributors (o. J.). *OpenStreetMap, Gebäude im Gebiet Liebigstraße Marburg* [Abfrage über die Overpass-API]. https://overpass-api.de/api/interpreter — Abfrage aller Wege mit Schlüssel building im Rechteck 50,8039 N 8,7652 E bis 50,8056 N 8,7700 E, Ausgabe mit Geometrie; 115 Gebäude; Daten unter ODbL
+
 <a id="owens2024"></a>
 
 **`owens2024`**
