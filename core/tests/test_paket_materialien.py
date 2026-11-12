@@ -79,6 +79,27 @@ class Materialien(unittest.TestCase):
         self.assertEqual(int(f["building_albedo_type"][3, y, 0]), albedo_typ(0.05)[0])
         self.assertAlmostEqual(float(f["building_transmissivity"][0, y, 0]), 0.9, 6)
 
+    def test_puffer_und_ausschnitt_bei_drehung(self):
+        from klimacheck_core.domain import ausschneiden, mit_puffer
+        s = paket(drehung=74.23)
+        s.veg_lai = np.zeros(s.form); s.veg_lad = np.zeros(s.form)
+        ny, nx = s.form
+        def mitte(st, r, c):                                        # Weltlage der Zellmitte (Zeile r, Spalte c)
+            return np.array(modell_zu_welt(st, (c + 0.5) * st.zelle, (st.form[0] - r - 0.5) * st.zelle))
+        p, kern, info = mit_puffer(s, 30.0, 3.0, 6.0, 2.0, 102)
+        n = info["zellen"]
+        self.assertEqual(pruefe(p, K), [])
+        for name in ("wand_code", "dach_code", "veg_lad", "veg_lai"):
+            self.assertEqual(getattr(p, name).shape, p.form)
+        for r, c in ((0, 0), (ny - 1, nx - 1), (0, 1)):              # gleiche Zelle, gleiche Weltlage
+            np.testing.assert_allclose(mitte(p, r + n["nord"], c + n["west"]), mitte(s, r, c), atol=1e-6)
+        self.assertEqual(p.wand_code[n["nord"], n["west"]], s.wand_code[0, 0])
+        a = ausschneiden(p, n["nord"], n["nord"] + ny, n["west"], n["west"] + nx)   # zurück auf den Kern
+        np.testing.assert_allclose((a.x0, a.y0), (s.x0, s.y0), atol=1e-6)
+        np.testing.assert_array_equal(a.dach_code, s.dach_code)
+        a2 = ausschneiden(s, 1, ny, 2, nx)
+        np.testing.assert_allclose(mitte(a2, 0, 0), mitte(s, 1, 2), atol=1e-6)
+
     def test_albedo_typ_naechster(self):
         t, a = albedo_typ(0.4)
         self.assertEqual(a, min(ALBEDO_TYP.values(), key=lambda v: abs(v - 0.4)))

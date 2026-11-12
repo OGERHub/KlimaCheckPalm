@@ -444,6 +444,12 @@ def main(argv=None) -> dict:
         if weg and a.unvollstaendige_baeume_weglassen:
             szene.baeume = [b for b in szene.baeume if b not in weg]
         hm_szene = h_max([szene])
+        if szene.drehung_grad:                 # gedrehtes Gitter (z. B. aus ENVI-met): Wind im Modellrahmen
+            from dataclasses import replace as _ersetze
+            richtung_geo = f.richtung
+            f = _ersetze(f, richtung=(f.richtung - szene.drehung_grad) % 360.0)
+            print(f"  Gitter um {szene.drehung_grad:g}° gedreht: Wind aus {richtung_geo:g}° geografisch "
+                  f"= {f.richtung:g}° im Modell")
     else:
         hm_szene = hmax_static(a.quelle)
     hm = max(a.hmax or 0.0, hm_szene)
@@ -528,6 +534,8 @@ def main(argv=None) -> dict:
         "ensemble": a.ensemble, "les_minuten": a.minuten,
         "zeit_null_ortszeit": a.bis if a.modus == "oberflaeche" else a.von,
         "antrieb": {k: getattr(f, k) for k in ANTRIEB_FELDER},
+        "drehung_grad": szene.drehung_grad if a.paket else 0.0,
+        "richtung_geografisch": (f.richtung + (szene.drehung_grad if a.paket else 0.0)) % 360.0,
         "origin_lat": lat, "origin_lon": lon,
     }
     fremd = set(notizen) & set(zusammen)

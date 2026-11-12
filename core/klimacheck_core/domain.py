@@ -24,7 +24,7 @@ from dataclasses import replace
 
 import numpy as np
 
-from .standort import Baum, Standort
+from .standort import Baum, Standort, modell_zu_welt, welt_zu_modell
 
 
 def h_max(standorte: list[Standort]) -> float:
@@ -148,20 +148,24 @@ def ausschneiden(s: Standort, z0: int, z1: int, s0: int, s1: int) -> Standort:
     ny, nx = s.form
     if not (0 <= z0 < z1 <= ny and 0 <= s0 < s1 <= nx):
         raise ValueError(f"Ausschnitt {[z0, z1, s0, s1]} außerhalb des Rasters {s.form}")
-    x0 = s.x0 + s0 * s.zelle
-    y0 = s.y0 + (ny - z1) * s.zelle
-    x1, y1 = x0 + (s1 - s0) * s.zelle, y0 + (z1 - z0) * s.zelle
+    z = s.zelle
+    u0, v0 = s0 * z, (ny - z1) * z                     # neue Modellecke im alten Modellrahmen
+    u1, v1 = s1 * z, (ny - z0) * z
+    x0, y0 = (float(w) for w in modell_zu_welt(s, u0, v0))   # gedrehtes Gitter: entlang der Modellachsen
+
+    def innen(x, y, rand):
+        u, v = welt_zu_modell(s, x, y)
+        return u0 - rand <= u <= u1 + rand and v0 - rand <= v <= v1 + rand
     cut = lambda a: None if a is None else a[z0:z1, s0:s1].copy()
-    pfl = [dict(p) for p in s.pflanzen if x0 - 15 <= p["x"] <= x1 + 15 and y0 - 15 <= p["y"] <= y1 + 15]
-    bleiben = [Baum(**vars(b)) for b in s.baeume
-               if x0 - (b.kronenradius or 0) <= b.x <= x1 + (b.kronenradius or 0)
-               and y0 - (b.kronenradius or 0) <= b.y <= y1 + (b.kronenradius or 0)]
+    pfl = [dict(p) for p in s.pflanzen if innen(p["x"], p["y"], 15)]
+    bleiben = [Baum(**vars(b)) for b in s.baeume if innen(b.x, b.y, b.kronenradius or 0)]
     return replace(s, x0=x0, y0=y0, gebaeude_hoehe=cut(s.gebaeude_hoehe), boden_code=cut(s.boden_code),
                    herkunft=cut(s.herkunft), gelaende=cut(s.gelaende), baeume=bleiben,
                    veg_typ=cut(s.veg_typ), veg_hoehe=cut(s.veg_hoehe), gebaeude_typ=cut(s.gebaeude_typ),
                    gruen_eg=cut(s.gruen_eg), gruen_og=cut(s.gruen_og), gruen_dach=cut(s.gruen_dach),
                    gruen_dach_art=cut(s.gruen_dach_art),
-                   pflanzen=pfl)
+                   wand_code=cut(s.wand_code), dach_code=cut(s.dach_code), veg_lad=cut(s.veg_lad),
+                   veg_lai=cut(s.veg_lai), pflanzen=pfl)
 
 
 def mit_puffer(s: Standort, richtung: float, luv: float, lee: float, seite: float,
@@ -169,8 +173,9 @@ def mit_puffer(s: Standort, richtung: float, luv: float, lee: float, seite: floa
     """Standort mit homogenen Puffern (in m) und Kernmaske für Auswertung und GUI.
 
     Reihe 0 des Rasters ist Norden (wie im Standortpaket). Baumkoordinaten sind
-    absolut im Paket-CRS und bleiben gültig; x0/y0 werden verschoben,
-    breite/laenge nicht (Umrechnung im Aufrufer, core hat kein CRS-Werkzeug).
+    absolut im Paket-CRS und bleiben gültig; x0/y0 werden verschoben (bei gedrehtem Gitter
+    entlang der Modellachsen), breite/laenge nicht (Umrechnung im Aufrufer, core hat kein CRS-Werkzeug).
+    richtung: Windrichtung im Modellrahmen (bei gedrehtem Gitter: geografisch − drehung_grad).
     vielfaches: Punktzahl je Richtung aufrunden (siehe puffer_zellen); fft: zusätzlich so, dass
     PALM keine ungünstigen Primfaktoren meldet (PAC0203, siehe puffer_zellen).
     """
@@ -182,11 +187,14 @@ def mit_puffer(s: Standort, richtung: float, luv: float, lee: float, seite: floa
     gel = None if s.gelaende is None else np.pad(s.gelaende, pad, mode="edge")
     kern = np.pad(np.ones(s.form, bool), pad, constant_values=False)
     opt = lambda a, w: None if a is None else np.pad(a, pad, constant_values=w)
-    neu = replace(s, x0=s.x0 - n["west"] * s.zelle, y0=s.y0 - n["sued"] * s.zelle,
+    x0, y0 = (float(w) for w in modell_zu_welt(s, -n["west"] * s.zelle, -n["sued"] * s.zelle))
+    neu = replace(s, x0=x0, y0=y0,
                   gebaeude_hoehe=geb, boden_code=bod, herkunft=her, gelaende=gel,
                   baeume=[Baum(**vars(b)) for b in s.baeume],
                   veg_typ=opt(s.veg_typ, 0), veg_hoehe=opt(s.veg_hoehe, 0.0),
                   gebaeude_typ=opt(s.gebaeude_typ, 0), pflanzen=[dict(p) for p in s.pflanzen],
                   gruen_eg=opt(s.gruen_eg, 0.0), gruen_og=opt(s.gruen_og, 0.0), gruen_dach=opt(s.gruen_dach, 0.0),
-                  gruen_dach_art=opt(s.gruen_dach_art, 0))
+                  gruen_dach_art=opt(s.gruen_dach_art, 0),
+                  wand_code=opt(s.wand_code, 0), dach_code=opt(s.dach_code, 0),
+                  veg_lad=opt(s.veg_lad, 0.0), veg_lai=opt(s.veg_lai, 0.0))
     return neu, kern, {"rollen": rolle, "zellen": n}
