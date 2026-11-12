@@ -250,6 +250,12 @@ Fischereit, J. (2021). The simple urban radiation model for estimating mean radi
 
 Flerchinger, G. N., Xaio, W., Marks, D., Sauer, T. J., & Yu, Q. (2009). Comparison of algorithms for incoming atmospheric long-wave radiation. *Water Resources Research, 45*, W03423. https://doi.org/10.1029/2008WR007394
 
+<a id="franceschi2022"></a>
+
+**`franceschi2022`**
+
+Franceschi, E., Moser-Reischl, A., Rahman, M. A., Pauleit, S., Pretzsch, H., & Rötzer, T. (2022). Crown shapes of urban trees – their dependences on tree species, tree age and local environment, and effects on ecosystem services. *Forests, 13*(5), 748. https://doi.org/10.3390/f13050748 — Tabelle 5: Kronenformen je Art
+
 <a id="franke2007cost"></a>
 
 **`franke2007cost`**
@@ -681,6 +687,12 @@ Meeus, J. (1998). *Astronomical Algorithms* (2. Aufl.). Willmann-Bell. ISBN 0-94
 **`meyer2020`**
 
 Meyer, D., Schoetter, R., Masson, V., & Grimmond, S. (2020). Enhanced software and platform for the Town Energy Balance (TEB) model. *Journal of Open Source Software, 5*(50), 2008. https://doi.org/10.21105/joss.02008
+
+<a id="mosereischl2025"></a>
+
+**`mosereischl2025`**
+
+Moser-Reischl, A., Franceschi, E., Rahman, M. A., Rodrigues-Leite, J., Pretzsch, H., Pauleit, S., & Rötzer, T. (2025). Spatial and temporal dynamics of the leaf area index (LAI) of selected tree species in urban environments. *Urban Forestry & Urban Greening, 107*, Artikel 128795. https://doi.org/10.1016/j.ufug.2025.128795 — CC BY 4.0. Tabelle 1 (Baummaße, Mittelwerte) und Tabelle 3 (LAI = b * BHD^a, 15 Stadtbaumarten in deutschen Städten)
 
 <a id="musy2021"></a>
 
