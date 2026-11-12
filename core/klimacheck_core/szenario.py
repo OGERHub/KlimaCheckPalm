@@ -7,7 +7,8 @@ Alle Lagen in Metern im Paket-CRS.
 Maßnahmen (dict, Schlüssel "typ"):
 
   belag           material (Name aus dem Materialkatalog) und entweder
-                  kreis = [x, y, r] oder rechteck = [x0, y0, x1, y1].
+                  kreis = [x, y, r], rechteck = [x0, y0, x1, y1] (achsparallel im CRS) oder
+                  viereck = [[x, y] × 4] (konvex, z. B. ein Rechteck im gedrehten Gitter).
                   Betroffen sind Zellen, deren Mittelpunkt innen liegt.
                   Gebäudezellen bleiben unverändert und werden gezählt.
                   Herkunft der geänderten Zellen: 1 (festgelegt), denn der
@@ -41,7 +42,7 @@ from dataclasses import replace
 
 import numpy as np
 
-from .standort import Baum, Standort
+from .standort import Baum, Standort, modell_zu_welt
 
 TYPEN = ("belag", "baum", "baum_entfernen", "vegetation_zellen", "palm_baum", "palm_baum_entfernen",
          "fassadengruen", "dachgruen")
@@ -49,8 +50,10 @@ GESCHOSSE = ("eg", "og", "beide")
 DACHARTEN = {"intensiv": 1, "extensiv": 2}      # PALM green_type_roof (urban_surface_mod.f90, Z. 2104–2124)
 VEG_ARTEN = {"keine": 0, "baum": 1, "hecke": 2}
 def _flaeche(m: dict) -> None:
-    if ("kreis" in m) == ("rechteck" in m):
-        raise ValueError(f"{m['typ']} braucht genau eines von kreis oder rechteck")
+    if sum(k in m for k in ("kreis", "rechteck", "viereck")) != 1:
+        raise ValueError(f"{m['typ']} braucht genau eines von kreis, rechteck oder viereck")
+    if "viereck" in m and (len(m["viereck"]) != 4 or any(len(p) != 2 for p in m["viereck"])):
+        raise ValueError("viereck = [[x, y], [x, y], [x, y], [x, y]]")
     if "kreis" in m and (len(m["kreis"]) != 3 or m["kreis"][2] <= 0):
         raise ValueError("kreis = [x, y, r] mit r > 0")
     if "rechteck" in m and (len(m["rechteck"]) != 4 or m["rechteck"][0] >= m["rechteck"][2]
@@ -62,15 +65,22 @@ def _maske(m: dict, X, Y):
     if "kreis" in m:
         x, y, r = m["kreis"]
         return (X - x) ** 2 + (Y - y) ** 2 <= r ** 2
+    if "viereck" in m:                                  # konvex: alle Kreuzprodukte gleiches Vorzeichen
+        p = np.asarray(m["viereck"], float)
+        k = [(p[(i + 1) % 4, 0] - p[i, 0]) * (Y - p[i, 1]) - (p[(i + 1) % 4, 1] - p[i, 1]) * (X - p[i, 0])
+             for i in range(4)]
+        return np.all([a >= 0 for a in k], axis=0) | np.all([a <= 0 for a in k], axis=0)
     x0, y0, x1, y1 = m["rechteck"]
     return (X >= x0) & (X < x1) & (Y >= y0) & (Y < y1)
 
 
 def _zellmitten(s: Standort):
+    """Weltkoordinaten der Zellmitten [Zeile, Spalte], Zeile 0 = Modell-Nordrand (auch bei gedrehtem Gitter)."""
     ny, nx = s.form
-    xc = s.x0 + (np.arange(nx) + 0.5) * s.zelle
-    yc = s.y0 + (np.arange(ny)[::-1] + 0.5) * s.zelle            # Zeile 0 = Norden
-    return np.meshgrid(xc, yc)
+    u = (np.arange(nx) + 0.5) * s.zelle
+    v = (np.arange(ny)[::-1] + 0.5) * s.zelle
+    U, V = np.meshgrid(u, v)
+    return modell_zu_welt(s, U, V)
 
 
 def _code(katalog: dict, name: str) -> int:

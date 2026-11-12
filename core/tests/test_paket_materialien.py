@@ -100,6 +100,23 @@ class Materialien(unittest.TestCase):
         a2 = ausschneiden(s, 1, ny, 2, nx)
         np.testing.assert_allclose(mitte(a2, 0, 0), mitte(s, 1, 2), atol=1e-6)
 
+    def test_massnahme_trifft_gedrehte_zelle(self):
+        from klimacheck_core.szenario import anwenden
+        s = paket(drehung=74.23)
+        x, y = modell_zu_welt(s, 3.5, 1.5)                         # Mitte Zeile 2, Spalte 3 (ny = 4)
+        a, _ = anwenden(s, [{"typ": "belag", "material": "sand", "kreis": [float(x), float(y), 0.4]}], K)
+        self.assertEqual(int((a.boden_code != s.boden_code).sum()), 1)
+        self.assertNotEqual(a.boden_code[2, 3], s.boden_code[2, 3])
+        ecken = [list(map(float, modell_zu_welt(s, u, v))) for u, v in ((3, 0), (5, 0), (5, 2), (3, 2))]
+        b, _ = anwenden(s, [{"typ": "belag", "material": "sand", "viereck": ecken}], K)
+        self.assertEqual(int((b.boden_code != s.boden_code).sum()), 4)   # Zeilen 2–3, Spalten 3–4
+
+    def test_schatten_folgt_drehung(self):
+        from klimacheck_core.schatten import transmission
+        s0, s1 = paket(0.0), paket(90.0)
+        # Gitter um 90° gedreht: Sonne aus Süd (180°) im Modell = Sonne aus 90° im ungedrehten Gitter
+        np.testing.assert_allclose(transmission(s1, K, 30.0, 180.0), transmission(s0, K, 30.0, 90.0))
+
     def test_albedo_typ_naechster(self):
         t, a = albedo_typ(0.4)
         self.assertEqual(a, min(ALBEDO_TYP.values(), key=lambda v: abs(v - 0.4)))

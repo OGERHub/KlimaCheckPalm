@@ -38,7 +38,8 @@ def transmission(s, katalog: dict, hoehe_grad: float, azimut_grad: float, felder
         return np.zeros((ny, nx))
     oben, gel, zlad, lad = felder or hindernisse(s, katalog)
     tan_e = math.tan(math.radians(hoehe_grad))
-    sx, sy = math.sin(math.radians(azimut_grad)), math.cos(math.radians(azimut_grad))  # Ost, Nord
+    az = azimut_grad - getattr(s, "drehung_grad", 0.0)                 # Azimut im Modellrahmen
+    sx, sy = math.sin(math.radians(az)), math.cos(math.radians(az))     # Modell-Ost, Modell-Nord
     ds = 0.5 * s.zelle                                                  # horizontaler Schritt [m]
     weg3d = ds / math.cos(math.radians(hoehe_grad))
     jj, ii = np.meshgrid(np.arange(nx, dtype=float), np.arange(ny, dtype=float))

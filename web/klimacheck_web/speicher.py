@@ -265,6 +265,10 @@ class Speicher:
         return {
             "standort": sid, "szenario": name, "szenarien": self.szenarien(sid),
             "zelle_m": a.zelle, "x0": a.x0, "y0": a.y0, "zeilen": a.form[0], "spalten": a.form[1],
+            "drehung_grad": a.drehung_grad,
+            "paket_materialien": {int(c): {"name": m.get("herkunft", f"Paket {c}").replace("ENVI-met ", ""),
+                                           "art": m.get("art"), "vegetation_type": m.get("vegetation_type")}
+                                  for c, m in ((a.materialien or {}).get("boden") or {}).items()},
             "gebaeude_hoehe": np.round(a.gebaeude_hoehe, 1).tolist(),
             "boden_code": a.boden_code.astype(int).tolist(),
             "herkunft": a.herkunft.astype(int).tolist(),
