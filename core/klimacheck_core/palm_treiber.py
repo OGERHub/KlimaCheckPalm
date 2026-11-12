@@ -222,14 +222,24 @@ def parameterfelder(s: Standort, geb: np.ndarray) -> tuple[dict, dict]:
                 w = float(sz.get("fenster", 0.0))
                 at, ab = albedo_typ(sz["albedo"])
                 bericht["albedo_abweichung_max"] = max(bericht["albedo_abweichung_max"], abs(ab - sz["albedo"]))
+                # Fenster: eigene Schichten und Optik (fenster_schichten, fenster_albedo, fenster_emissivity),
+                # sonst wie die Wand dieser Ebene
+                fl = sz.get("fenster_schichten") or lagen
+                if len(fl) != NZW:
+                    raise ValueError(f"Gebäudesatz {code}: {len(fl)} Fensterschichten, PALM verlangt {NZW}")
+                ftiefe = np.cumsum([lg["dicke"] for lg in fl])
+                fat, fab = albedo_typ(sz.get("fenster_albedo", sz["albedo"]))
+                if "fenster_albedo" in sz:
+                    bericht["albedo_abweichung_max"] = max(bericht["albedo_abweichung_max"], abs(fab - sz["fenster_albedo"]))
                 for t, st in zip(typen_idx, stufen):
-                    for ti in (t, t + 3):                 # Wand und Fenster dieser Ebene: gleiche Schichten
-                        for k, lg in enumerate(lagen):
+                    for ti, ls, ts, a_t, em in ((t, lagen, tiefe, at, sz["emissivity"]),
+                                                (t + 3, fl, ftiefe, fat, sz.get("fenster_emissivity", sz["emissivity"]))):
+                        for k, lg in enumerate(ls):
                             g["building_heat_capacity"][ti, k][sel] = lg["rho_c"]
                             g["building_heat_conductivity"][ti, k][sel] = lg["lambda"]
-                            g["building_thickness"][ti, k][sel] = tiefe[k]
-                        g["building_albedo_type"][ti][sel] = at
-                        g["building_emissivity"][ti][sel] = sz["emissivity"]
+                            g["building_thickness"][ti, k][sel] = ts[k]
+                        g["building_albedo_type"][ti][sel] = a_t
+                        g["building_emissivity"][ti][sel] = em
                     g["building_roughness_length"][st][sel] = sz["z0"]
                     if sz.get("transmissivitaet") is not None:
                         g["building_transmissivity"][st][sel] = sz["transmissivitaet"]

@@ -63,6 +63,22 @@ class Materialien(unittest.TestCase):
         self.assertAlmostEqual(float(f["building_transmissivity"][2, y, 1]), 0.9, 6)
         self.assertEqual(int(f["building_albedo_type"][2, y, 0]), albedo_typ(0.4)[0])
 
+    def test_fensteranteil_mit_eigenen_schichten(self):
+        s = paket()
+        glas = [{"dicke": 0.01, "lambda": 1.0, "rho_c": 1.875e6}] * 2 + [{"dicke": 0.005, "lambda": 1.0, "rho_c": 1.875e6}] * 2
+        s.materialien = dict(MAT, gebaeude=dict(MAT["gebaeude"], **{"3": dict(MAT["gebaeude"]["1"], fenster=0.2,
+                             fenster_schichten=glas, fenster_albedo=0.05, fenster_emissivity=0.84, transmissivitaet=0.9)}))
+        s.wand_code[s.wand_code == 1] = 3
+        f = pids_felder(s, K)["felder"]
+        y = -1
+        bf = f["building_fraction"][:, y, 0]
+        self.assertTrue(np.allclose([bf[0], bf[3], bf[1], bf[4]], [0.8, 0.2, 0.8, 0.2]))   # Wand/Fenster EG und OG
+        self.assertTrue(np.allclose(f["building_thickness"][3, :, y, 0], [0.01, 0.02, 0.025, 0.03]))
+        self.assertTrue(np.allclose(f["building_thickness"][0, :, y, 0], [0.15, 0.30, 0.375, 0.45]))
+        self.assertAlmostEqual(float(f["building_emissivity"][3, y, 0]), 0.84, 6)
+        self.assertEqual(int(f["building_albedo_type"][3, y, 0]), albedo_typ(0.05)[0])
+        self.assertAlmostEqual(float(f["building_transmissivity"][0, y, 0]), 0.9, 6)
+
     def test_albedo_typ_naechster(self):
         t, a = albedo_typ(0.4)
         self.assertEqual(a, min(ALBEDO_TYP.values(), key=lambda v: abs(v - 0.4)))
