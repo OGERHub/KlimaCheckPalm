@@ -211,14 +211,13 @@ def faelle(r: dict) -> list[dict]:
 
 
 def batch_faelle(r: dict, sp) -> dict:
-    """(szenario, klima, rechnung) -> (Fallname, Zustand) aus dem angelegten Batch."""
-    b = sp.k.batches / r["batch"] / "batch.json"
-    if not b.exists():
-        return {}
-    d = json.loads(b.read_text(encoding="utf-8"))
+    """(szenario, klima, rechnung) -> (Fallname, Zustand) aus den angelegten Batches des Projekts
+    (<batch> und <batch>_<rechnung> aus faelle --rechnung)."""
+    dateien = [sp.k.batches / r["batch"] / "batch.json"] + sorted(sp.k.batches.glob(f"{r['batch']}_*/batch.json"))
+    eintraege = [e for b in dateien if b.exists() for e in json.loads(b.read_text(encoding="utf-8"))["eintraege"]]
     aus = {}
     for f in faelle(r):
-        for e in d["eintraege"]:
+        for e in eintraege:
             if e["szenario"] == f["szenario"] and e["einstellungen"] == f["einstellungen"]:
                 job = sp.k.jobs / e["fall"]
                 st = "fertig" if (job / "FERTIG").exists() else "abgebr." if (job / "ABGEBROCHEN").exists() else "offen"
@@ -232,9 +231,17 @@ def faelle_status(r: dict, sp) -> dict:
           f"Rechnungen = {len(faelle(r))}; Batch {r['batch']}")
     if not bf:
         zeile("fehlt", "Batch nicht angelegt; Schritt: faelle")
+    kl_art = {k["name"]: k["art"] for k in r["klima"]}
+    eingeschraenkt = False
     for f in faelle(r):
         fall, st = bf.get((f["szenario"], f["klima"], f["rechnung"]), ("–", "fehlt"))
-        zeile(st, f"{f['szenario']:14s} {f['klima']:20s} {f['rechnung']:22s} {fall}")
+        nur_kennwerte = kl_art[f["klima"]] == "messung" and f["einstellungen"].get("modus") == "oberflaeche"
+        eingeschraenkt |= nur_kennwerte
+        zeile(st, f"{f['szenario']:14s} {f['klima']:20s} {f['rechnung']:22s} {fall}" + (" *" if nur_kennwerte else ""))
+    if eingeschraenkt:
+        # PALM 25.10.1: im Vorlauf bei external immer clear-sky (radiation_model_mod.f90, Z. 1641–1646, 3398–3403)
+        print("  * Messung im Oberflächenmodus: nur die Tageskennwerte wirken (Min/Max), Strahlung wolkenlos;\n"
+              "    gemessene Strahlung und Stundenwerte erst in der LES (docs/palm/methode-les-tagesgang.md, 4.5)")
     return bf
 
 
@@ -249,11 +256,17 @@ def vergleich_status(r: dict, bf: dict) -> None:
               + (f": Weboberfläche Fall {a[0]}, Vergleich {b[0]}" if bereit else ""))
 
 
-def faelle_schritt(r: dict, trocken: bool) -> int:
-    d = {"name": r["batch"], "standort": r["name"], "notiz": f"Projekt {r['name']}",
-         "eintraege": [{"szenario": f["szenario"], "einstellungen": f["einstellungen"]} for f in faelle(r)]}
+def faelle_schritt(r: dict, trocken: bool, rechnung: str | None = None, klima: str | None = None) -> int:
+    auswahl = [f for f in faelle(r) if rechnung in (None, f["rechnung"]) and klima in (None, f["klima"])]
+    if not auswahl:
+        raise SystemExit(f"keine Fälle mit Rechnung {rechnung!r} und Klima {klima!r}; im Projekt: Rechnungen "
+                         f"{', '.join(r['rechnung'])}, Klima {', '.join(k['name'] for k in r['klima'])}")
+    teil = "_".join(x for x in (klima, rechnung) if x)
+    name = f"{r['batch']}_{teil}" if teil else r["batch"]
+    d = {"name": name, "standort": r["name"], "notiz": f"Projekt {r['name']}" + (f", nur {teil}" if teil else ""),
+         "eintraege": [{"szenario": f["szenario"], "einstellungen": f["einstellungen"]} for f in auswahl]}
     print(f"Batch {d['name']}: {len(d['eintraege'])} Fälle")
-    for f in faelle(r):
+    for f in auswahl:
         print(f"  {f['szenario']:14s} {f['klima']:20s} {f['rechnung']}")
     if trocken:
         print("trocken: nichts angelegt. Ohne Projektläufer: python3 -m klimacheck_web.batch anlegen <datei.json> mit\n"
@@ -272,6 +285,9 @@ def main(argv=None) -> int:
     a.add_argument("projekt", help="Name oder Pfad zur projekt.json")
     a.add_argument("schritt", nargs="?", default="status", choices=SCHRITTE)
     a.add_argument("--trocken", action="store_true")
+    a.add_argument("--rechnung", help="faelle: nur diese Rechnung (Batch <batch>_<rechnung>), z. B. erst die kurzen "
+                   "Oberflächenläufe")
+    a.add_argument("--klima", help="faelle: nur diese Klimabedingung, z. B. messung_20260627")
     o = a.parse_args(argv)
     r = lies(o.projekt)
     print(f"Projekt {r['name']} ({r['_ordner']}): {r.get('titel', '')}")
@@ -293,7 +309,7 @@ def main(argv=None) -> int:
     if o.schritt == "klima":
         return klima_schritt(r, o.trocken)
     if o.schritt == "faelle":
-        return faelle_schritt(r, o.trocken)
+        return faelle_schritt(r, o.trocken, o.rechnung, o.klima)
     print("Export nach QGIS ist noch nicht gebaut.")
     return 3
 

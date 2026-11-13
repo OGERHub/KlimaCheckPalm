@@ -64,7 +64,8 @@ Die Seite startet nichts.
 Lauf nötig ist: Beläge, Vegetation malen, Baum (Stufe 2), Wetterauswahl und „Simulation starten“
 mit den Vorgaben (LES, Fenster Sonnenhöhe über 30°, Puffer-Faktor 5, ohne winddamp, Transpiration an,
 unvollständige Bäume weglassen). „Erweitert“ zeigt zusätzlich Wetterfelder mit Profilspeicherung, Modus, Puffer,
-Fenster, Tag, winddamp, PALM-Bäume, „Nur vorbereiten“, Logs und Protokoll. Die Wahl bleibt im
+Fenster, Tag, winddamp, PALM-Bäume, „Nur vorbereiten“, Logs, Protokoll und die ausgeführten
+Kommandozeilenbefehle (unter der Statuszeile der letzte, im Reiter „Logs“ alle). Die Wahl bleibt im
 Browser gespeichert.
 
 ## 4. Standorte
@@ -364,6 +365,12 @@ Flächenmittel und die gemittelten Größen verwenden.
   gelöscht, Meteo-Profil, Fall gebaut mit Befehl, Lauf gestartet, fertig, abgebrochen) und
   jede abgelehnte Eingabe oder jeder Fehler wird als eine JSON-Zeile mit UTC-Zeit in
   `KC_PROTOKOLL` geschrieben. Die Oberfläche zeigt die letzten Einträge des Standorts.
+- **Befehle:** Jeder Eintrag, hinter dem ein Kommandozeilenbefehl steht, trägt ihn im Feld `befehle`
+  als kopierbare Zeile: Fallbau (`fall_bauen.py` mit allen Optionen), Laufstart (Startskript und
+  die Befehle darin: `pmeteo`, Strahlung einfügen, `palmrun`), Batch angelegt (geplante Fallbauten,
+  Startbefehl) und gestartet, Log im Editor (`xdg-open`). Mit „Erweitert“ steht der letzte Befehl
+  unter der Statuszeile; der Reiter „Logs“ listet alle mit „kopieren“ (`/api/befehle`). Wer einen
+  Schritt ohne Oberfläche wiederholen will, nimmt die Zeile von dort.
 - **Lauf-Logs:** „Log“ in der Tabelle zeigt im Reiter „Logs“ die letzten 200 Zeilen von
   `palmrun.log`, `pmeteo.log`, `fall_bauen.log` oder `starten.log`. **Im Editor öffnen** oder ein
   Doppelklick auf den Text öffnet die ganze Datei im Standardeditor des Rechners (`xdg-open`; der

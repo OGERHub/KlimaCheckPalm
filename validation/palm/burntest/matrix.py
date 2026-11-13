@@ -155,8 +155,18 @@ def _d() -> list[Lauf]:
     return out
 
 
+def _dk() -> list[Lauf]:
+    """Verkürzte D-Probe (Projektleiter 13.11.2026): LES 11–14 Uhr statt 5–16 Uhr, eine Stunde
+    Einschwingen, Auswertung 12–14 Uhr; die Oberflächenläufe d_r180_*_ofl decken das Fenster ab."""
+    ist = "dk_r180_ist_les"
+    return [Lauf(f"dk_r180_{sz}_les", "D", f"Probe kurz: Wind 180°, {sz}, LES 11–14 Uhr", szenario=sz,
+                 richtung=180.0, puffer=D_PUFFER, von=11, bis=14, minuten=None,
+                 vergleich={} if sz == "ist" else {"signal": ist})
+            for sz in ("ist", "birken3")]
+
+
 def matrix() -> list[Lauf]:
-    return _a() + _b() + _c() + _d()
+    return _a() + _b() + _c() + _d() + _dk()
 
 
 def auswahl(stufen: str = "ABC", nur: list[str] | None = None) -> list[Lauf]:

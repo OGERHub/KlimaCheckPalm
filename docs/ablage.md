@@ -38,6 +38,21 @@ Im Code-Repository bleiben Werkzeuge, Länderrezepte (`site/gemeinsam/laender/`)
 Standard-Rechenprofile, Tests und Doku. Die Läufe (`~/dev/_palm_runs/JOBS`) bleiben außerhalb; ein
 Projekt kennt seine Fälle über den Batch, Auswertungen landen in `export/`.
 
+## Bedienung
+
+Ein Einstieg, ohne Pfade und Umgebung von Hand: `site/projekt.sh` lädt die Umgebungsdatei und ruft
+den Projektläufer.
+
+```bash
+site/projekt.sh                     # Projekte auflisten
+site/projekt.sh liebig              # Status
+site/projekt.sh liebig basis        # Basismodell aus basis/standort.json bauen
+site/projekt.sh liebig klima        # Antriebe aus Messreihen bauen
+site/projekt.sh liebig faelle       # Batch mit allen Fällen anlegen
+site/projekt.sh liebig faelle --rechnung oberflaeche_standard   # nur die kurzen Oberflächenläufe
+site/projekt.sh steinmuehle faelle --klima messung_20260627    # nur der gemessene Tag
+```
+
 ## Regeln
 
 - **Name:** Projektordner = `name` im Standortrezept = Standort-ID der Weboberfläche. `titel` ist der

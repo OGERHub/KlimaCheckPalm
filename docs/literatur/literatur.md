@@ -898,6 +898,12 @@ Prata, A. J. (1996). A new long-wave formula for estimating downward clear-sky r
 
 ProPolis / PALM-4U Support (2025). *Wie kann ich die PALM-4U GUI für lokale Simulationen nutzen?* [PALM-4U Knowledge Base, veröffentlicht 20. Februar 2025]. https://www.palm-4u-support.uc2-propolis.de/help/de-de/27-simulationen/49-wie-kann-ich-die-palm-4u-gui-fur-lokale-simulationen-nutzen — Gelesen ueber Suchergebnis 2026-11-11: Setup in der Cloud-GUI (mindestens eine Rechenzeitstunde noetig), Static Driver und Konfiguration herunterladen, lokal rechnen; Ergebnisse nicht wieder in die GUI ladbar
 
+<a id="radovic2026"></a>
+
+**`radovic2026`**
+
+Radović, J., Belda, M., Bureš, M., Eben, K., Geletič, J., Jura, J., Krč, P., Řezníček, Hynek, & Resler, J. (2026). Evaluating the radiative fidelity of WRF-driven PALM (v25.04) in high-resolution using RTM: impact of diverse urban morphology and vegetation on short-wave radiation. *Geoscientific Model Development, 19*, 6001. https://doi.org/10.5194/gmd-19-6001-2026 — Artikelseite gmd.copernicus.org, gelesen 13.11.2026; Abschnitt 2.1: PALM 25.04 im Spin-up-Modus, Dynamik festgehalten, Strahlung und Energiebilanz simuliert, RTM mit externer Strahlung aus WRF (10 min); ob dafür PALM angepasst wurde, nennt der Artikel nicht; Code und Eingaben bei Zenodo, doi 10.5281/zenodo.19231961
+
 <a id="rayner2021gbg"></a>
 
 **`rayner2021gbg`**

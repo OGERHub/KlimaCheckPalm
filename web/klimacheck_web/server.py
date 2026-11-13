@@ -175,6 +175,12 @@ def szenario_import(q: Import):
     return _fehler(lambda: (sp.szenario_import(q.standort, q.name, q.inhalt), sp.zustand(q.standort, q.name))[1])
 
 
+@app.get("/api/befehle")
+def befehle(n: int = 50, standort: str | None = None):
+    """Über die Oberfläche ausgeführte Kommandozeilenbefehle (Protokolleinträge mit Feld befehle)."""
+    return sp.befehle_lesen(n, standort)
+
+
 @app.get("/api/protokoll")
 def protokoll(n: int = 100, standort: str | None = None):
     return sp.protokoll_lesen(n, standort)

@@ -95,6 +95,31 @@ class Ablage(unittest.TestCase):
             self.sp.lauf_status("../x")
 
 
+class Befehle(unittest.TestCase):
+    """Jede Aktion mit Kommandozeile steht mit kopierbarer Zeile im Protokoll (Feld befehle)."""
+    def test_befehle_lesen_und_lauf_befehle(self):
+        from klimacheck_web.batch import lauf_befehle
+        with tempfile.TemporaryDirectory() as d:
+            r = Path(d)
+            sp = Speicher(Konfig(pakete=r / "pakete", szenarien=r / "sz", jobs=r / "jobs", daten=r,
+                                 protokoll=r / "web.jsonl"), lader=hof)
+            sp.protokolliere("a", befehle=["eins"])
+            sp.protokolliere("ohne")
+            sp.protokolliere("b", befehle=[sp.befehl_text(["python", "x y.py", "--fall", "f"])])
+            b = sp.befehle_lesen()
+            self.assertEqual([z["aktion"] for z in b], ["a", "b"])                   # neueste zuletzt
+            self.assertEqual(b[-1]["befehle"], ["python 'x y.py' --fall f"])
+            self.assertEqual([z["aktion"] for z in sp.befehle_lesen(1)], ["b"])
+            job = r / "jobs" / "f"; job.mkdir(parents=True)
+            l = lauf_befehle("f", job, r, "-X 8", r / "venv", True, palmrun="/p/palmrun")
+            self.assertTrue(l[0].endswith(f"pmeteo -c {job}/f.yaml"))
+            self.assertEqual(l[-1], f"cd {r} && /p/palmrun -r f -X 8")
+            self.assertEqual(len(l), 2)                                          # ohne Strahlungsdatei
+            (job / "f_strahlung.json").write_text("{}")
+            self.assertIn("strahlung_einfuegen.py", lauf_befehle("f", job, r, "-X 8", r / "venv", True)[1])
+            self.assertEqual(len(lauf_befehle("f", job, r, "-X 8", r / "venv", False)), 1)   # Oberfläche
+
+
 class Projektablage(unittest.TestCase):
     """docs/ablage.md: projekte/<id>/paket und varianten zuerst, sonst die alte Ablage."""
     def setUp(self):

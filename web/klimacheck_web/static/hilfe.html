@@ -40,7 +40,7 @@ th{background:#eef3f3}pre{background:#f3f6f6;padding:8px;border-radius:6px;overf
 <li><b>Rechts:</b> Auswahl von Simulation, Vergleich, „Zeigen“ (Werte oder Unterschied), Mittelwerten
 <p>und Zeit; darunter drei Karten nebeneinander: gefühlte Hitze (UTCI, wahlweise PT), Strahlung auf den Körper (T_mrt) und Oberflächentemperatur; darunter <b>Messpunkte und Tagesgang</b>.</p>
 </ul>
-<p><b>Einfach und erweitert.</b> Ohne „Erweitert“ sieht man nur, was für einen einfachen oder mittleren Lauf nötig ist: Beläge, Vegetation malen, Baum (Stufe 2), Wetterauswahl und „Simulation starten“ mit den Vorgaben (LES, Fenster Sonnenhöhe über 30°, Puffer-Faktor 5, ohne winddamp, Transpiration an, unvollständige Bäume weglassen). „Erweitert“ zeigt zusätzlich Wetterfelder mit Profilspeicherung, Modus, Puffer, Fenster, Tag, winddamp, PALM-Bäume, „Nur vorbereiten“, Logs und Protokoll. Die Wahl bleibt im Browser gespeichert.</p>
+<p><b>Einfach und erweitert.</b> Ohne „Erweitert“ sieht man nur, was für einen einfachen oder mittleren Lauf nötig ist: Beläge, Vegetation malen, Baum (Stufe 2), Wetterauswahl und „Simulation starten“ mit den Vorgaben (LES, Fenster Sonnenhöhe über 30°, Puffer-Faktor 5, ohne winddamp, Transpiration an, unvollständige Bäume weglassen). „Erweitert“ zeigt zusätzlich Wetterfelder mit Profilspeicherung, Modus, Puffer, Fenster, Tag, winddamp, PALM-Bäume, „Nur vorbereiten“, Logs, Protokoll und die ausgeführten Kommandozeilenbefehle (unter der Statuszeile der letzte, im Reiter „Logs“ alle). Die Wahl bleibt im Browser gespeichert.</p>
 <h2>4. Standorte</h2>
 <p>Ein Standort ist ein Standortpaket nach spec/standortpaket.md <span class="q">(Projektdokumentation)</span>.</p>
 <ul>
@@ -145,6 +145,8 @@ th{background:#eef3f3}pre{background:#f3f6f6;padding:8px;border-radius:6px;overf
 <ul>
 <li><b>Protokoll:</b> Jede Änderung (Szenario angelegt, Maßnahme, zurückgenommen, importiert,
 <p>gelöscht, Meteo-Profil, Fall gebaut mit Befehl, Lauf gestartet, fertig, abgebrochen) und jede abgelehnte Eingabe oder jeder Fehler wird als eine JSON-Zeile mit UTC-Zeit in <code>KC_PROTOKOLL</code> geschrieben. Die Oberfläche zeigt die letzten Einträge des Standorts.</p>
+<li><b>Befehle:</b> Jeder Eintrag, hinter dem ein Kommandozeilenbefehl steht, trägt ihn im Feld <code>befehle</code>
+<p>als kopierbare Zeile: Fallbau (<code>fall_bauen.py</code> mit allen Optionen), Laufstart (Startskript und die Befehle darin: <code>pmeteo</code>, Strahlung einfügen, <code>palmrun</code>), Batch angelegt (geplante Fallbauten, Startbefehl) und gestartet, Log im Editor (<code>xdg-open</code>). Mit „Erweitert“ steht der letzte Befehl unter der Statuszeile; der Reiter „Logs“ listet alle mit „kopieren“ (<code>/api/befehle</code>). Wer einen Schritt ohne Oberfläche wiederholen will, nimmt die Zeile von dort.</p>
 <li><b>Lauf-Logs:</b> „Log“ in der Tabelle zeigt im Reiter „Logs“ die letzten 200 Zeilen von
 <p><code>palmrun.log</code>, <code>pmeteo.log</code>, <code>fall_bauen.log</code> oder <code>starten.log</code>. <b>Im Editor öffnen</b> oder ein Doppelklick auf den Text öffnet die ganze Datei im Standardeditor des Rechners (<code>xdg-open</code>; der Server läuft lokal). Bei von Hand gestarteten Läufen wird <code>KC_PALM_ARBEIT/&lt;fall&gt;.log</code> gezeigt.</p>
 </ul>

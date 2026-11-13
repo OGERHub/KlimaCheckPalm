@@ -47,6 +47,8 @@ class Matrix(unittest.TestCase):
         self.assertEqual(a["d_r180_ist_les"].fall, "kb_legacy_hof_d_r180_ist_les")   # Modellkennung im Namen
         self.assertEqual(arg[arg.index("--fall") + 1], a["a_ofl"].fall)
         self.assertTrue(all(len(l.fall) <= 80 for l in mx.matrix()))           # PALM run_identifier
+        k = a["dk_r180_birken3_les"]                                              # verkürzte D-Probe
+        self.assertEqual((k.von, k.bis, k.minuten, k.puffer, k.vergleich), (11, 14, None, 2.0, {"signal": "dk_r180_ist_les"}))
 
     def test_stufen_auswahl(self):
         self.assertTrue(all(l.stufe == "A" for l in mx.auswahl("a")))

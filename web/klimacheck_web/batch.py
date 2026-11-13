@@ -36,6 +36,33 @@ def jetzt() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def pmeteo_befehl(fall: str, job: Path) -> str:
+    return f"pmeteo -c {shlex.quote(str(job / f'{fall}.yaml'))}"
+
+
+def strahlung_befehl(fall: str, job: Path) -> str:
+    j = shlex.quote(str(job))
+    return (f"python {shlex.quote(str(STRAHLUNG_EINFUEGEN))} {j}/INPUT/{shlex.quote(fall + '_dynamic')} "
+            f"{j}/{shlex.quote(fall + '_strahlung.json')}")
+
+
+def palmrun_befehl(fall: str, palmrun: str, palmrun_optionen: str) -> str:
+    return f"{shlex.quote(palmrun)} -r {fall} {palmrun_optionen}"
+
+
+def lauf_befehle(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, pmeteo_venv: Path,
+                 pmeteo: bool, palmrun: str = "palmrun") -> list[str]:
+    """Die Befehle eines Laufs als kopierbare Zeilen (wie in lauf_block), für Protokoll und Anzeige."""
+    q = shlex.quote
+    aus = []
+    if pmeteo:
+        aus.append(f". {q(str(pmeteo_venv / 'bin' / 'activate'))} && {pmeteo_befehl(fall, job)}")
+        if (job / f"{fall}_strahlung.json").exists():
+            aus.append(strahlung_befehl(fall, job))
+    aus.append(f"cd {q(str(palm_arbeit))} && {palmrun_befehl(fall, palmrun, palmrun_optionen)}")
+    return aus
+
+
 def lauf_block(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, pmeteo_venv: Path,
                pmeteo: bool, log: str | None = None, palmrun: str = "palmrun") -> str:
     """Bash-Abschnitt für einen Fall: pmeteo (nur LES), palmrun, Ende als FERTIG oder ABGEBROCHEN.
@@ -45,21 +72,20 @@ def lauf_block(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, p
     lg = (lambda s: f'log {s}\n') if log else (lambda s: "")
     t = f"echo $$ > {j}/starten.pid\nrm -f {j}/FERTIG {j}/ABGEBROCHEN {j}/.protokolliert\n"
     if pmeteo:
-        befehl = f"pmeteo -c {q(str(job / f'{fall}.yaml'))}"
+        befehl = pmeteo_befehl(fall, job)
         t += (lg(q(f"{fall}: {befehl}")) +
               f". {q(str(pmeteo_venv / 'bin' / 'activate'))}\n"
               f"{befehl} > {j}/pmeteo.log 2>&1; rc=$?\n"
               # gemessene Strahlung (fall_bauen --antrieb-reihe) nach pmeteo in den Treiber
               f"if [ $rc -eq 0 ] && [ -f {j}/{q(fall + '_strahlung.json')} ]; then "
-              f"python {q(str(STRAHLUNG_EINFUEGEN))} {j}/INPUT/{q(fall + '_dynamic')} {j}/{q(fall + '_strahlung.json')} "
-              f">> {j}/pmeteo.log 2>&1; rc=$?; fi\n"
+              f"{strahlung_befehl(fall, job)} >> {j}/pmeteo.log 2>&1; rc=$?; fi\n"
               "deactivate\n"
               f"if [ $rc -ne 0 ]; then touch {j}/ABGEBROCHEN; " +
               (f"log {q(fall + ': pmeteo oder Strahlung fehlgeschlagen, siehe pmeteo.log')}; " if log else "") +
               ("return 0; fi\n" if log else "exit 1; fi\n"))
     else:
         t += "# Oberflächenmodus: kein dynamischer Treiber, kein pmeteo\n"
-    befehl = f"{q(palmrun)} -r {fall} {palmrun_optionen}"
+    befehl = palmrun_befehl(fall, palmrun, palmrun_optionen)
     bindir = str(Path(palmrun).parent) if "/" in palmrun else ""
     t += (lg(q(f"{fall}: cd {palm_arbeit} && {befehl}")) +
           (f"export PATH={q(bindir)}:\"$PATH\"   # palmrun ruft palmbuild u. a. aus seinem Ordner\n" if bindir else "") +
@@ -148,7 +174,9 @@ class Batches:
         (b / "batch.json").write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         (b / "starten.sh").write_text(self.skript(d), encoding="utf-8")
         (b / "starten.sh").chmod(0o755)
-        self.sp.protokolliere("batch_angelegt", standort=sid, batch=name, faelle=[e["fall"] for e in vorbereitet])
+        self.sp.protokolliere("batch_angelegt", standort=sid, batch=name, faelle=[e["fall"] for e in vorbereitet],
+                              befehle=[f"# geplant, im Skript {d['skript']}: {self.sp.befehl_text(e['befehl'])}"
+                                       for e in vorbereitet] + [d["start_befehl"]])
         return self.status(name)
 
     def skript(self, d: dict) -> str:
@@ -233,7 +261,9 @@ class Batches:
         (b / "batch.pid").write_text(str(p.pid))
         self.sp._prozesse[f"batch:{name}"] = p
         belegt = self.sp.aktive_laeufe()
-        self.sp.protokolliere("batch_gestartet", standort=d["standort"], batch=name, pid=p.pid, skript=d["skript"])
+        self.sp.protokolliere("batch_gestartet", standort=d["standort"], batch=name, pid=p.pid, skript=d["skript"],
+                              befehle=[f"bash {shlex.quote(d['skript'])} > {shlex.quote(str(b / 'starten.out'))} 2>&1",
+                                       f"tail -f {shlex.quote(d['log'])}   # Ablauf"])
         st = self.status(name)
         if belegt:
             st["hinweis"] = f"Rechner belegt durch {', '.join(belegt)}; der Batch wartet und beginnt danach"

@@ -1,5 +1,21 @@
 {
- "_hinweis": "Benannte Rechnungen für Projekte (projekt.py). Gleiche Einstellungen für Basis und Varianten, damit Vergleiche sauber sind. Felder wie Speicher.EINSTELLUNGEN; Antrieb und Tag kommen aus der Klimabedingung.",
- "oberflaeche_standard": {"modus": "oberflaeche", "stufe": 1, "sonne_ab": 30, "winddamp": true, "transpiration": true, "kontext": 0.0},
- "les_standard": {"modus": "les", "stufe": 1, "sonne_ab": 30, "winddamp": true, "transpiration": true, "kontext": 0.0}
+ "_hinweis": "Benannte Rechnungen für Projekte (projekt.py). Gleiche Einstellungen für Basis und Varianten, damit Vergleiche sauber sind. Felder wie Speicher.EINSTELLUNGEN; Antrieb und Tag kommen aus der Klimabedingung. Werte = Vorgaben der Weboberfläche (docs/web/anleitung.md): Puffer-Faktor 5, Fenster Sonnenhöhe über 30°, ohne winddamp, Transpiration an, unvollständige Bäume weglassen (Abgleich 13.11.2026).",
+ "oberflaeche_standard": {
+  "modus": "oberflaeche",
+  "puffer": 5.0,
+  "sonne_ab": 30,
+  "winddamp": false,
+  "transpiration": true,
+  "kontext": 0.0,
+  "baeume_weglassen": true
+ },
+ "les_standard": {
+  "modus": "les",
+  "puffer": 5.0,
+  "sonne_ab": 30,
+  "winddamp": false,
+  "transpiration": true,
+  "kontext": 0.0,
+  "baeume_weglassen": true
+ }
 }

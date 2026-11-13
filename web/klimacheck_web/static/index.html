@@ -41,6 +41,9 @@ td button{min-height:22px;padding:1px 6px;font-size:.72rem;margin:1px}
 .skala{height:10px;border-radius:3px;border:1px solid #9caaae}
 #status{padding:8px;border-radius:6px;font-size:.82rem;margin:8px 0;white-space:pre-wrap;background:#e7f0f1}
 #status.fehler{background:#fbe9e7;color:#8a1c14}
+#befehlzeile{font:.72rem/1.35 ui-monospace,monospace;background:#f3f5f5;border-radius:6px;padding:6px 8px;margin:-4px 0 8px;white-space:pre-wrap;word-break:break-all}
+.befehl{font:.72rem/1.35 ui-monospace,monospace;white-space:pre-wrap;word-break:break-all;margin:1px 0}
+.befehl button{font-size:.65rem;padding:0 4px;margin-left:4px}
 .werkzeugfeld{display:none;background:#f7faf9;border-radius:6px;padding:4px 6px}.werkzeugfeld.an{display:block}
 pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;padding:6px;border-radius:6px;white-space:pre-wrap;cursor:pointer}
 .ergmeldung{font-size:.8rem;color:#8a4b00;min-height:16px}
@@ -57,7 +60,7 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
 <header class="top"><h1>KlimaCheck</h1>
  <label>Standort <select id="standort" title="Standortpaket. Gezeigt wird nur das dynamische Gebiet (Kern)."></select></label>
  <label>Szenario <select id="szenario" title="'ist' = unveränderter Standort; andere Szenarien = gespeicherte Maßnahmenlisten."></select></label>
- <label title="Blendet Meteo-Profil, PALM-Bäume, Modus, Puffer, Logs und Protokoll ein."><input id="erweitert" type="checkbox"> Erweitert</label>
+ <label title="Blendet Meteo-Profil, PALM-Bäume, Modus, Puffer, Logs, Protokoll und die ausgeführten Kommandozeilenbefehle ein."><input id="erweitert" type="checkbox"> Erweitert</label>
  <a href="/werkzeuge" target="_blank" class="adv" style="margin-left:auto" title="Alle Werkzeuge und Standort-Rezepte mit ihren Aufrufen (aus docs/werkzeuge.md)">Werkzeuge</a>
  <a href="/hilfe" target="_blank" title="Kurzanleitung, Anleitung, Schaltflächen, Literatur">Hilfe</a>
 </header>
@@ -206,10 +209,13 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
    <option>palmrun.log</option><option>pmeteo.log</option><option>fall_bauen.log</option><option>starten.log</option></select>
    <button id="logneu" title="Neu laden">Neu laden</button><button id="logeditor" title="Log im Standardeditor dieses Rechners öffnen (auch per Doppelklick auf den Text)">Im Editor öffnen</button></div>
   <pre id="logtext" class="log" title="Doppelklick: im Standardeditor öffnen">Fall in „Rechnen“ → „Log“ wählen.</pre>
+  <h3>Befehle <span class="hint">alle über die Oberfläche ausgeführten Kommandozeilenbefehle, kopierbar</span></h3>
+  <div id="befehle" style="max-height:260px;overflow:auto"></div>
   <h3>Protokoll <button id="protneu">Neu laden</button></h3>
   <div id="protokoll" style="max-height:300px;overflow:auto;font-size:.7rem"></div>
  </div>
  <div id="status">Bereit.</div>
+ <div id="befehlzeile" class="adv" title="Zuletzt über die Oberfläche ausgeführter Kommandozeilenbefehl (Erweitert); alle unter „Logs“ → Befehle">$ (noch kein Befehl)</div>
 </div>
 
 <div class="trenner" data-t="2" title="Ziehen: Spaltenbreite ändern, Doppelklick: zurücksetzen"></div>
@@ -263,7 +269,16 @@ function meldung(t,fehler){$('status').textContent=t;$('status').className=fehle
 (async()=>{try{const i=await (await fetch('/api/impressum',{cache:'no-store'})).json();const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  document.getElementById('impressum').innerHTML=[i.name&&'© '+e(i.name),i.web&&`<a href="${e(i.web)}">${e(i.web)}</a>`,i.kontakt&&e(i.kontakt)].filter(Boolean).join(' · ')}catch(e){}})();
 async function api(pfad,opt){const r=await fetch(pfad,Object.assign({cache:'no-store'},opt||{}));const d=await r.json().catch(()=>({detail:r.statusText}));if(!r.ok)throw Error(d.detail||'Fehler');return d}
-const post=(p,b)=>api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+const post=async(p,b)=>{try{return await api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})}
+ finally{befehleLaden()}};
+// ---------- Befehle (Erweitert): jede Aktion mit Kommandozeile steht im Protokoll (Feld befehle) ----------
+const besc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function befehleLaden(){if(!document.body.classList.contains('erweitert'))return;
+ try{const b=await api('/api/befehle?n=60');const z=b[b.length-1];
+  $('befehlzeile').textContent=z?`${z.zeit.replace('T',' ').slice(0,19)} UTC · ${z.aktion}\n`+z.befehle.map(x=>x.startsWith('#')?x:'$ '+x).join('\n'):'$ (noch kein Befehl)';
+  $('befehle').innerHTML=b.slice().reverse().map(e=>`<div style="border-bottom:1px solid #eef2f2;padding:3px 0"><b class="hint">${e.zeit.replace('T',' ').slice(0,19)} UTC · ${besc(e.aktion)}${e.fall?' · '+besc(e.fall):''}</b>`+
+   e.befehle.map(x=>`<div class="befehl">${x.startsWith('#')?'':'$ '}${besc(x)}${x.startsWith('#')?'':`<button data-kopie="${besc(x)}" title="In die Zwischenablage">kopieren</button>`}</div>`).join('')+'</div>').join('')||'<span class="hint">noch keine</span>';
+  $('befehle').querySelectorAll('[data-kopie]').forEach(k=>k.onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(k.dataset.kopie).then(()=>meldung('Befehl kopiert.')))}catch(e){}}
 const mname=c=>{const m=K.materialien.find(m=>m.code===c);if(m)return m.name;const q=Z&&Z.paket_materialien&&Z.paket_materialien[c];return q?q.name:'?'};
 // Paket-eigene Materialien (z. B. aus ENVI-met): Farbe nach Flächenart, Helligkeit leicht nach Code gestreut
 function mfarbe(c){const n=mname(c);if(FARBE[n])return FARBE[n];const q=Z&&Z.paket_materialien&&Z.paket_materialien[c];if(!q)return '#f0f';
@@ -281,7 +296,7 @@ document.querySelectorAll('#reiter button').forEach(b=>b.onclick=()=>{document.q
  document.querySelectorAll('.seite').forEach(s=>s.classList.toggle('an',s.id===b.dataset.s))});
 function erweitertSetzen(an){document.body.classList.toggle('erweitert',an);try{localStorage.setItem('kc_erweitert',an?'1':'0')}catch(e){}
  if(!an&&['p3d','p3dweg'].includes(werkzeug))werkzeugWahl('info');rechenHinweis()}
-$('erweitert').onchange=()=>erweitertSetzen($('erweitert').checked);
+$('erweitert').onchange=()=>{erweitertSetzen($('erweitert').checked);befehleLaden()};
 
 // ---------- Start ----------
 async function start(){
@@ -609,7 +624,9 @@ async function protokollLaden(){if(!Z)return;
  try{const p=await api(`/api/protokoll?n=80&standort=${Z.standort}`);
   $('protokoll').innerHTML=p.map(z=>{const {zeit,aktion,...r}=z;const kurz=JSON.stringify(r).slice(0,240).replace(/</g,'&lt;');
    return `<div style="border-bottom:1px solid #eef2f2;padding:2px 0"><b>${zeit.replace('T',' ').slice(0,19)} UTC · ${aktion}</b> <span class="hint">${kurz}</span></div>`}).join('')||'<span class="hint">leer</span>'}catch(e){}}
-$('protneu').onclick=protokollLaden;document.querySelector('[data-s=s_protokoll]').addEventListener('click',protokollLaden);
+$('protneu').onclick=()=>{protokollLaden();befehleLaden()};document.querySelector('[data-s=s_protokoll]').addEventListener('click',()=>{protokollLaden();befehleLaden()});
+setInterval(befehleLaden,15000);   // auch Batch- und Laufende aus anderen Fenstern
+befehleLaden();
 
 // ---------- Ergebnisse ----------
 const KARTEN={utci:{c:'karte_utci',mittel:'utci_av',moment:'utci'},mrt:{c:'karte_mrt',mittel:'bio_mrt_av',moment:'bio_mrt'},ofl:{c:'karte_ofl',mittel:'tsurf',moment:'tsurf'}};

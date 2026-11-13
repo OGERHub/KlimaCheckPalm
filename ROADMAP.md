@@ -1,5 +1,7 @@
 # ROADMAP – Vorgehensweise
 
+> Aktueller Arbeitsstand (was steht, läuft, offen ist): [docs/arbeitsstand.md](docs/arbeitsstand.md).
+
 Stand 10.11.2026, fortgeschrieben nach den Nutzerkorrekturen. Verbindliche
 Arbeitsfolge: [umsetzungsfolge.md](docs/umsetzungsfolge.md). Fachliche Bezüge:
 [Modellziel](docs/modell-und-implementierungsziel.md),

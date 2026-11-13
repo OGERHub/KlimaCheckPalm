@@ -190,6 +190,11 @@ Tagesgang: `fall_bauen.py --antrieb-reihe <name>_protokoll.json`. Das Protokoll 
   diese PALM-Version liest sie dort aber nicht. Gemessene Strahlung wirkt deshalb erst ab dem
   Startzeitpunkt; im Oberflächenmodus, der nur aus dem Vorlauf besteht, gar nicht. Dort
   werden nur die Kennwerte des Tags verwendet, und `<fall>_fall.json` vermerkt das.
+  Gegenbefund: [Radović et al. (2026)](../literatur/literatur.md#radovic2026) rechnen mit PALM 25.04
+  den Vorlauf als eigenständigen Modus mit Strahlung aus WRF über das `external`-Schema. Ob 25.04
+  hier anders programmiert ist oder ob dafür PALM angepasst wurde, ist ungeklärt; der Vergleich mit
+  dem 25.04-Quelltext steht aus. Entscheidung Projektleiter 13.11.2026: PALM wird nicht gepatcht,
+  die Einschränkung gilt ([Arbeitsstand](../arbeitsstand.md), Merkzettel).
 
 **Strahlungsquellen** (geprüft 13.11.2026):
 

@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import threading
@@ -106,6 +107,15 @@ class Speicher:
         except OSError as e:
             print("Protokoll nicht schreibbar:", e, file=sys.stderr)
 
+    @staticmethod
+    def befehl_text(cmd) -> str:
+        """Befehl als kopierbare Shell-Zeile."""
+        return cmd if isinstance(cmd, str) else shlex.join(str(x) for x in cmd)
+
+    def befehle_lesen(self, n: int = 50, standort: str | None = None) -> list[dict]:
+        """Protokolleinträge mit ausgeführten Befehlen (Feld befehle), die n neuesten, neueste zuletzt."""
+        return [z for z in self.protokoll_lesen(100000, standort) if z.get("befehle")][:n][::-1]
+
     def protokoll_lesen(self, n: int = 100, standort: str | None = None) -> list[dict]:
         if not self.k.protokoll.exists():
             return []
@@ -145,6 +155,7 @@ class Speicher:
             raise ValueError(f"{pfad} gibt es noch nicht")
         subprocess.Popen(["xdg-open", pfad], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          start_new_session=True)
+        self.protokolliere("log_geoeffnet", fall=fall, befehle=[self.befehl_text(["xdg-open", pfad])])
         return {"geoeffnet": pfad}
 
     def berechnen(self, sid: str, name: str, **kw) -> dict:
@@ -510,12 +521,13 @@ class Speicher:
         r = subprocess.run(cmd, capture_output=True, text=True)
         (job / "fall_bauen.log").write_text(r.stdout + r.stderr, encoding="utf-8")
         if r.returncode:
-            self.protokolliere("fall_fehler", standort=sid, szenario=name, fall=fall, befehl=cmd, fehler=r.stderr[-2000:])
+            self.protokolliere("fall_fehler", standort=sid, szenario=name, fall=fall, befehl=cmd, fehler=r.stderr[-2000:],
+                               befehle=[self.befehl_text(cmd)], rc=r.returncode)
             raise RuntimeError(f"fall_bauen fehlgeschlagen:\n{r.stderr[-2000:]}")
         f = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
         self.protokolliere("fall_gebaut", standort=sid, szenario=name, fall=fall, modus=kw.get("modus", "les"),
                            profil=v["profil"], befehl=cmd, zellen=f.get("zellen"), h_max_m=f.get("h_max_m"),
-                           fenster=f.get("les_ortszeit"))
+                           fenster=f.get("les_ortszeit"), befehle=[self.befehl_text(cmd)])
         return f
 
     def _fall(self, fall: str) -> str:
@@ -540,7 +552,7 @@ class Speicher:
                              "sonst verfälschen sich Laufzeiten und beide Läufe werden langsam")
         self.palmrun_pruefen()
         fj = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
-        from .batch import lauf_block
+        from .batch import lauf_befehle, lauf_block
         for marke in ("FERTIG", "ABGEBROCHEN", ".protokolliert"):
             (job / marke).unlink(missing_ok=True)
         skript = job / "starten.sh"
@@ -551,7 +563,11 @@ class Speicher:
                              stderr=subprocess.STDOUT, start_new_session=True)
         self._prozesse[fall] = p
         (job / "starten.pid").write_text(str(p.pid))
-        self.protokolliere("lauf_gestartet", standort=fj.get("standort_id"), fall=fall, pid=p.pid, skript=str(skript))
+        innen = lauf_befehle(fall, job, self.k.palm_arbeit, self.k.palmrun_optionen, self.k.pmeteo_venv,
+                             fj.get("pmeteo_noetig", True), palmrun=self.k.palmrun)
+        self.protokolliere("lauf_gestartet", standort=fj.get("standort_id"), fall=fall, pid=p.pid, skript=str(skript),
+                           befehle=[f"bash {shlex.quote(str(skript))} > {shlex.quote(str(job / 'starten.log'))} 2>&1",
+                                    *(f"# darin: {b}" for b in innen)])
         return self.lauf_status(fall)
 
     def _ende_protokollieren(self, job: Path, fall: str, aktion: str) -> None:

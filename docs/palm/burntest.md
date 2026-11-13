@@ -90,13 +90,16 @@ nohup ~/dev/klimacheck/.venv/bin/python burntest.py laufen --stufen A > ~/dev/_p
 ~/dev/klimacheck/.venv/bin/python auswerten.py
 ```
 
-Stufe D: erst die Probe (Wind 180°, LES Ist und Birken, drei Oberflächenläufe), dann, wenn beide
-Probe-LES fertig sind, alle übrigen. Das Skript wartet, solange ein anderer Burntest läuft, und
-schreibt nach `$KC_PALM_ARBEIT/BURNTEST/logs/stufe_d*.log`:
+Stufe D: erst nur die verkürzte Probe (Wind 180°; LES Ist und Birken `dk_r180_*_les` von 11 bis
+14 Uhr, Auswertung 12–14 Uhr, je rund 5 h; drei Oberflächenläufe; zusammen rund 10 h). Über den Rest
+(26 Fälle, davon 14 LES, rund zehn Tage) wird nach ihrer Auswertung entschieden (Projektleiter
+13.11.2026). `--rest` startet ihn, wenn beide Probe-LES fertig sind. Das Skript wartet, solange ein
+anderer Burntest läuft, und schreibt nach `$KC_PALM_ARBEIT/BURNTEST/logs/stufe_d*.log`:
 
 ```bash
 cd ~/dev/klimacheck
-nohup bash validation/palm/burntest/stufe_d.sh > /dev/null 2>&1 &
+nohup bash validation/palm/burntest/stufe_d.sh > /dev/null 2>&1 &          # Probe
+nohup bash validation/palm/burntest/stufe_d.sh --rest > /dev/null 2>&1 &   # Rest, nach der Probe
 ```
 
 Abbrechen: `kill -TERM -- -<PGID>` mit der Prozessgruppe des Skripts (`ps -o pid,pgid,args -u $USER --forest`);
