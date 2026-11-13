@@ -238,6 +238,12 @@ ENVI-met (o. J.). *A1. Configuration File: Basic Settings (ENVI-met 3.1 Online-H
 
 ENVI-met (2025). *ENVI-met updates – Version 5.9 – December 2025*. https://help.envi-met.com/en/articles/494838-envi-met-updates-version-5-9-december-2025 — Release Notes des Produkts ENVI-met; Aenderung der Wand-Luft-Austauschmethode und Energieerhaltung beschrieben. Keine Austauschgleichung allein aus den Release Notes abgeleitet.
 
+<a id="envimet_doku_atmosphere"></a>
+
+**`envimet_doku_atmosphere`**
+
+ENVI-met GmbH (o. J.). *Output files: Atmosphere* [ENVI-met-Onlinedokumentation (Wiki)]. https://model.envi-met.com/hg2e/doku.php?id=filereference:output:atmosphere — Gelesen 12.11.2026: direkte Kurzwelle der Ausgabe normal zur Sonne, diffuse und reflektierte horizontal. Beschreibt nur die Ausgabe, nicht die FOX-Eingabe; filereference:start ohne Inhalt
+
 <a id="erbs1982"></a>
 
 **`erbs1982`**
