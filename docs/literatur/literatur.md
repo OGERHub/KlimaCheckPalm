@@ -124,6 +124,18 @@ Clapp, R. B., & Hornberger, G. M. (1978). Empirical equations for some soil hydr
 
 Climate Service Center Germany (GERICS), & Fraunhofer-Institut für Bauphysik IBP (o. J.). *PALM-4U Hub* [Webseite (laut Seite im Aufbau)]. https://www.palm-4u-hub.de/ — Gelesen 2026-11-11: Anlaufstelle fuer Praxisnutzer, GUI-Informationen, Formular fuer kostenpflichtige Rechenzeit (Link Platzhalter), Akademie, Support; keine Preise, keine Daten aus 2025/2026
 
+<a id="cams_solar_timeseries"></a>
+
+**`cams_solar_timeseries`**
+
+Copernicus Atmosphere Monitoring Service (o. J.). *CAMS solar radiation time-series* [Atmosphere Data Store]. https://doi.org/10.24381/5cab0912 — Gelesen 13.11.2026: GHI, BHI, DHI, BNI (All-Sky und Clear-Sky), 1 min bis monatlich, ab Februar 2004 (Meteosat), Punktzeitreihe; keine langwellige Strahlung; Zeitbezug nur fuer den 1-min-Expertenmodus (UT) angegeben; CC-BY
+
+<a id="era5_sl_timeseries"></a>
+
+**`era5_sl_timeseries`**
+
+Copernicus Climate Change Service (o. J.). *ERA5 hourly time-series data on single levels from 1940 to present* [Climate Data Store]. https://doi.org/10.24381/1cf1ad76 — Gelesen 13.11.2026: stuendlich, 1940 bis heute, 0,25 Grad, naechster Gitterpunkt; die Seite nennt keine Einzelvariablen, ob ssrd, fdir und strd enthalten sind **ZU PRÜFEN**; CC-BY
+
 <a id="crawford1999"></a>
 
 **`crawford1999`**
@@ -165,6 +177,18 @@ Di Napoli, C., Hogan, R. J., & Pappenberger, F. (2020). Mean radiant temperature
 **`dogan2021`**
 
 Dogan, T., Kastner, P., & Mermelstein, R. (2021). Surfer: A fast simulation algorithm to predict surface temperatures and mean radiant temperatures in large urban models. *Building and Environment, 196*, Artikel 107762. https://doi.org/10.1016/j.buildenv.2021.107762 — DOI und Bibliografie auf der Publikationsseite des Projekts Eddy3D geprueft.
+
+<a id="dwd_solar_10min"></a>
+
+**`dwd_solar_10min`**
+
+DWD Climate Data Center (CDC) (o. J.). *10-minute station observations of solar incoming radiation, longwave downward radiation and sunshine duration for Germany*. https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/10_minutes/solar/DESCRIPTION_obsgermany_climate_10min_solar_en.pdf — DESCRIPTION-PDF gelesen 12.11.2026 (sha256 727ce34c…, in docs/data/dwd/01639/): Summen der vorangegangenen 10 min in J/cm2, UTC ab 2000, Global- und Diffusstrahlung auf die Horizontale; CC BY 4.0
+
+<a id="dwd_solar_hourly"></a>
+
+**`dwd_solar_hourly`**
+
+DWD Climate Data Center (CDC) (o. J.). *Hourly station observations of solar incoming radiation, longwave downward radiation and sunshine duration for Germany*. https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/solar/DESCRIPTION_obsgermany_climate_hourly_solar_en.pdf — DESCRIPTION-PDF gelesen 13.11.2026: ATMO_LBERG, FD_LBERG, FG_LBERG als Stundensummen in J/cm2, ab 1945; neben MESS_DATUM auch MESS_DATUM_WOZ (wahre Ortszeit), Zeitbezug der Summen **ZU PRÜFEN**; 56 Stations-ZIPs
 
 <a id="dwd_try_basis"></a>
 
@@ -249,6 +273,12 @@ ENVI-met GmbH (o. J.). *Output files: Atmosphere* [ENVI-met-Onlinedokumentation 
 **`erbs1982`**
 
 Erbs, D. G., Klein, S. A., & Duffie, J. A. (1982). Estimation of the diffuse radiation fraction for hourly, daily and monthly-average global radiation. *Solar Energy, 28*(4), 293–302. https://doi.org/10.1016/0038-092X(82)90302-4
+
+<a id="lsasaf_radiation"></a>
+
+**`lsasaf_radiation`**
+
+EUMETSAT LSA SAF (o. J.). *Radiation products*. https://lsa-saf.eumetsat.int/en/data/products/radiation/ — Gelesen 13.11.2026: MDSSFTD (LSA-207) kurzwellig gesamt und diffus, 15 min, 3 km, 2004 bis NRT; MDSLF (LSA-204) langwellig abwaerts, 30 min, operationell ab 2016, Data Record 2004–2015 als Demonstration; Registrierung am Data Server noetig; CC BY 4.0
 
 <a id="evola2019"></a>
 
@@ -1134,6 +1164,8 @@ von Code, Daten oder Verfahren.
 - [`umep_solweig_validation`](#umep_solweig_validation): Gepruefter Commit c31c5758236078b6b5f7bc9a931e2fce264bfc88. Mess-CSVs fuer Kronenhuset, Gustav Adolfs torg und GVC sowie Pruefcode direkt gelesen. Herkunft/Aufbereitung, gesonderte Datenlizenz und meteorologischer Zeitbezug ZU PRUEFEN. Siehe pruefnotiz-goeteborg.md
 - [`juerges1924`](#juerges1924): Titel sekundaer bestaetigt: engl. Titelangabe in NACA TM 614 (Elias 1931); Original nicht eingesehen
 - [`watmuff1977`](#watmuff1977): Nur sekundaer belegt (Palyvos 2008); Titel ZU PRUEFEN
+- [`dwd_solar_hourly`](#dwd_solar_hourly): DESCRIPTION-PDF gelesen 13.11.2026: ATMO_LBERG, FD_LBERG, FG_LBERG als Stundensummen in J/cm2, ab 1945; neben MESS_DATUM auch MESS_DATUM_WOZ (wahre Ortszeit), Zeitbezug der Summen ZU PRUEFEN; 56 Stations-ZIPs
+- [`era5_sl_timeseries`](#era5_sl_timeseries): Gelesen 13.11.2026: stuendlich, 1940 bis heute, 0,25 Grad, naechster Gitterpunkt; die Seite nennt keine Einzelvariablen, ob ssrd, fdir und strd enthalten sind ZU PRUEFEN; CC-BY
 - [`broede2012`](#broede2012): Das operationelle Verfahren wird laut Abstract durch eine Skala der Waermebelastung ergaenzt (Lund-Record, geprueft 2026-11-11). Schwellen 26/32/38/46 Grad C (maessig/stark/sehr stark/extrem) aus der UMEP-SOLWEIG-Doku mit Verweis auf diese Arbeit; Tabelle im Artikel selbst ZU PRUEFEN
 - [`bbsr2017try`](#bbsr2017try): Existenz und Jahr belegt (baulinks 29.6.2017); genauer Titel, Herausgeber und URL ZU PRUEFEN
 - [`gehrke2021`](#gehrke2021): Titel, Erstautorin und DOI ueber die GMD-Artikelseite geprueft; Seitenbereich und vollstaendige Autorenliste ZU PRUEFEN.

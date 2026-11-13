@@ -80,24 +80,152 @@ def mischungsverhaeltnis(t_c, rh, p):
     return RD_D_RV * e / (p - e)
 
 
+def _profile(f: SimpleForcing, t, rh, p, wind, theta_0):
+    """Profile pt, qv, u, v je Zeitpunkt aus T (°C), rH (%), p (Pa), Wind (m/s) und Θ0 (K)."""
+    z = np.asarray(f.hoehen, dtype=float)
+    t, rh, p, wind, theta_0 = (np.asarray(x, dtype=float) for x in (t, rh, p, wind, theta_0))
+    theta_m = t + T0
+    zi = np.maximum(theta_m - theta_0, 0.0) / f.gamma
+    pt = np.where(z[None, :] <= zi[:, None], theta_m[:, None], theta_0[:, None] + f.gamma * z[None, :])
+    qv = np.repeat(np.asarray(mischungsverhaeltnis(t, rh, p))[:, None], z.size, axis=1)
+    zz = np.clip(z, f.z0, f.z_log_max)
+    form = np.log(zz / f.z0) / math.log(10.0 / f.z0)
+    form[z < f.z0] = 0.0
+    betrag = wind[:, None] * form[None, :]
+    rad = math.radians(f.richtung)
+    return dict(z=z, t=t, rh=rh, zi=zi, pt=pt, qv=qv, u=-betrag * math.sin(rad), v=-betrag * math.cos(rad))
+
+
 def stundenprofile(f: SimpleForcing):
     """Stündliche Profile pt, qv, u, v auf den Höhen f.hoehen; außerdem z_i und T, rH."""
-    z = np.asarray(f.hoehen, dtype=float)
     t = linearer_tagesgang(f.t_min, f.h_t_min, f.t_max, f.h_t_max)
     rh = linearer_tagesgang(f.rh_min, f.h_rh_min, f.rh_max, f.h_rh_max)
-    theta_m = t + T0
-    theta_0 = f.t_min + T0
-    zi = np.maximum(theta_m - theta_0, 0.0) / f.gamma
-    pt = np.where(z[None, :] <= zi[:, None], theta_m[:, None], theta_0 + f.gamma * z[None, :])
-    qv = np.repeat(mischungsverhaeltnis(t, rh, f.p_boden)[:, None], z.size, axis=1)
-    zz = np.clip(z, f.z0, f.z_log_max)
-    betrag = f.wind_10m * np.log(zz / f.z0) / math.log(10.0 / f.z0)
-    betrag[z < f.z0] = 0.0
-    rad = math.radians(f.richtung)
-    u = -betrag * math.sin(rad)
-    v = -betrag * math.cos(rad)
-    return dict(z=z, t=t, rh=rh, zi=zi, pt=pt, qv=qv,
-                u=np.repeat(u[None, :], 24, axis=0), v=np.repeat(v[None, :], 24, axis=0))
+    return _profile(f, t, rh, np.full(24, f.p_boden), np.full(24, f.wind_10m), np.full(24, f.t_min + T0))
+
+
+@dataclass
+class Reihe:
+    """Stündliche Messreihe in UTC für Läufe mit gemessenem Antrieb (aus antrieb_bauen.py).
+
+    Strahlung (W/m², horizontal) ist optional; fehlt sie, rechnet PALM clear-sky.
+    """
+    zeiten: list                 # datetime, UTC, stündlich lückenlos
+    t: np.ndarray                # °C, 2 m
+    rh: np.ndarray               # %
+    wind: np.ndarray             # m/s, 10 m (Mindestwind schon angewandt)
+    p: np.ndarray                # Pa
+    richtung: float              # Grad, meteorologisch
+    sw: np.ndarray | None = None       # Globalstrahlung
+    sw_dif: np.ndarray | None = None   # diffuse Strahlung
+    lw: np.ndarray | None = None       # langwellige Gegenstrahlung
+    quelle: str = ""
+
+    def index(self, t: datetime) -> int:
+        i = round((t - self.zeiten[0]).total_seconds() / 3600.0)
+        if not 0 <= i < len(self.zeiten) or self.zeiten[i] != t:
+            raise ValueError(f"Antriebsreihe deckt {t:%Y-%m-%d %H:%M} UTC nicht ab "
+                             f"({self.zeiten[0]:%Y-%m-%d %H:%M} bis {self.zeiten[-1]:%Y-%m-%d %H:%M})")
+        return i
+
+
+def reihe_laden(pfad) -> Reihe:
+    """Protokoll von station_antrieb.py/antrieb_bauen.py (<name>_protokoll.json) als Reihe."""
+    import json
+    from pathlib import Path
+    d = json.loads(Path(pfad).read_text(encoding="utf-8"))
+    st = d["stunden"]
+    zeiten = [datetime.fromisoformat(s["utc"]) for s in st]
+    if any((b - a) != timedelta(hours=1) for a, b in zip(zeiten, zeiten[1:])):
+        raise ValueError(f"{pfad}: Stunden nicht lückenlos")
+    arr = lambda k: np.array([s[k] for s in st], dtype=float)   # noqa: E731
+    mit_strahlung = all(k in st[0] for k in ("sw_global", "sw_dif", "lw"))
+    return Reihe(zeiten=zeiten, t=arr("t_c"), rh=arr("rh"), wind=arr("wind"), p=arr("p_hpa") * 100.0,
+                 richtung=float(d["richtung"]),
+                 sw=arr("sw_global") if mit_strahlung else None, sw_dif=arr("sw_dif") if mit_strahlung else None,
+                 lw=arr("lw") if mit_strahlung else None, quelle=str(pfad))
+
+
+def reihe_als_simple(r: Reihe, tag, utc_versatz: int, basis: SimpleForcing | None = None) -> SimpleForcing:
+    """Kennwerte des Ortstags (Min/Max mit Uhrzeit, Windmittel) als SimpleForcing.
+
+    Für Vorlauf (spinup_pt_mean/-amplitude), Puffer und Oberflächenmodus; die LES-Profile
+    kommen aus der Reihe selbst (synthetic_yaml_reihe).
+    """
+    from dataclasses import replace
+    t0 = datetime.combine(tag, datetime.min.time()) - timedelta(hours=utc_versatz)
+    idx = [r.index(t0 + timedelta(hours=h)) for h in range(24)]
+    t, rh, w = r.t[idx], r.rh[idx], r.wind[idx]
+
+    def stunden(x):        # über den Tag konstant: Max 12 h nach Min (Verlauf bleibt flach)
+        lo, hi = int(x.argmin()), int(x.argmax())
+        return lo, (hi if hi != lo else (lo + 12) % 24)
+    (h_tn, h_tx), (h_rn, h_rx) = stunden(t), stunden(rh)
+    return replace(basis or SimpleForcing(), t_min=float(t.min()), h_t_min=h_tn,
+                   t_max=float(t.max()), h_t_max=h_tx, rh_min=float(rh.min()),
+                   h_rh_min=h_rn, rh_max=float(rh.max()), h_rh_max=h_rx,
+                   wind_10m=float(w.mean()), richtung=r.richtung, p_boden=float(r.p[idx].mean()))
+
+
+def reihenprofile(r: Reihe, f: SimpleForcing):
+    """Stündliche Profile aus der Messreihe (nicht periodisch).
+
+    Wie stundenprofile, aber mit gemessenem T, rH, p und Wind je Stunde; Richtung aus f (bei
+    gedrehtem Gitter dort schon in den Modellrahmen umgerechnet). Θ0 (Morgenprofil) ist das
+    Minimum von T über die 24 h bis zur jeweiligen Stunde (am Reihenanfang über die vorhandenen).
+    """
+    theta_0 = np.array([r.t[max(0, i - 23):i + 1].min() for i in range(len(r.t))]) + T0
+    return _profile(f, r.t, r.rh, r.p, r.wind, theta_0)
+
+
+def _synthetic_text(p, idx, zeiten, kopf, case, base, gitter, nz, winddamp, p_surf, t_mittel) -> str:
+    def liste(a, n=4):
+        return "[" + ", ".join(f"{x:.{n}f}" for x in a) + "]"
+
+    def var(name, arr, n):
+        zeilen = [f"        {name}:", "            profiles:"]
+        zeilen += [f"                - {liste(arr[i], n)}" for i in idx]
+        zeilen.append(f"            heights: {liste(p['z'], 1)}")
+        zeilen.append("            times:")
+        zeilen += [f"                - {zt}" for zt in zeiten]
+        return zeilen
+
+    out = [
+        kopf,
+        f"case: {case}",
+        "tasks:", "    - synthetic"] + (["    - winddamp"] if winddamp else []) + [
+        "paths:", f"    base: '{base}/{{case}}{{scenario}}'",
+        "output:", "    overwrite: true",
+        "intermediate_files:", "    delete_after_success: true",
+    ]
+    if gitter:
+        out += ["domain:", f"    dz: {gitter['dz']}", f"    nz: {gitter['nz']}",
+                f"    dz_stretch_level: {gitter['dz_stretch_level']}",
+                f"    dz_stretch_factor: {gitter['dz_stretch_factor']}",
+                f"    dz_max: {gitter['dz_max']}"]
+    elif nz:
+        out += ["domain:", f"    nz: {nz}"]
+    out += [
+        "simulation:",
+        f"    origin_time: {zeiten[0]}",
+        f"    length: {len(zeiten) - 1} h",
+        "    timestep: 1 h",
+        "verbosity: 2",
+        "synthetic:",
+        f"    p_surf: {p_surf:.1f}",
+        "    prof_vars:",
+    ]
+    out += var("pt", p["pt"], 3) + var("qv", p["qv"], 6) + var("u", p["u"], 3) + var("v", p["v"], 3)
+    out += ["        w:", "            profiles:", "                - [0.0]", "            heights: [0.0]"]
+    out += ["        soil_t:", "            profiles:",
+            f"                - {liste([t_mittel] * 4, 2)}",
+            "            heights: [0.05, 0.25, 0.7, 1.5]",
+            "        soil_m:", "            profiles:",
+            "                - [0.25, 0.25, 0.25, 0.25]",
+            "            heights: [0.05, 0.25, 0.7, 1.5]"]
+    if winddamp:
+        out += ["winddamp:", "    damping_dist: 2", "    num_zeroed: 1", "    stagger_method: minimum"]
+    out.append("")
+    return "\n".join(out)
 
 
 def synthetic_yaml(f: SimpleForcing, case: str, base: str, tag: datetime,
@@ -116,56 +244,44 @@ def synthetic_yaml(f: SimpleForcing, case: str, base: str, tag: datetime,
     stunden = list(range(stunde_von, stunde_bis + 1))
     idx = [h % 24 for h in stunden]
     zeiten = [(tag + timedelta(hours=h - utc_versatz)).strftime("%Y-%m-%d %H:%M:%S") for h in stunden]
+    return _synthetic_text(p, idx, zeiten, f"# Erzeugt von klimacheck_core.antrieb ({f})", case, base, gitter, nz,
+                           winddamp, f.p_boden, float(np.mean(p["t"])) + T0)
 
-    def liste(a, n=4):
-        return "[" + ", ".join(f"{x:.{n}f}" for x in a) + "]"
 
-    def var(name, arr, n):
-        zeilen = [f"        {name}:", "            profiles:"]
-        zeilen += [f"                - {liste(arr[i], n)}" for i in idx]
-        zeilen.append(f"            heights: {liste(p['z'], 1)}")
-        zeilen.append("            times:")
-        zeilen += [f"                - {zt}" for zt in zeiten]
-        return zeilen
+def synthetic_yaml_reihe(r: Reihe, f: SimpleForcing, case: str, base: str, von_utc: datetime, stunden: int,
+                         gitter: dict | None = None, winddamp: bool = True) -> str:
+    """Wie synthetic_yaml, aber mit den gemessenen Stundenprofilen der Reihe ab von_utc.
 
-    t_mittel = float(np.mean(p["t"])) + T0
-    out = [
-        f"# Erzeugt von klimacheck_core.antrieb ({f})",
-        f"case: {case}",
-        "tasks:", "    - synthetic"] + (["    - winddamp"] if winddamp else []) + [
-        "paths:", f"    base: '{base}/{{case}}{{scenario}}'",
-        "output:", "    overwrite: true",
-        "intermediate_files:", "    delete_after_success: true",
-    ]
-    if gitter:
-        out += ["domain:", f"    dz: {gitter['dz']}", f"    nz: {gitter['nz']}",
-                f"    dz_stretch_level: {gitter['dz_stretch_level']}",
-                f"    dz_stretch_factor: {gitter['dz_stretch_factor']}",
-                f"    dz_max: {gitter['dz_max']}"]
-    elif nz:
-        out += ["domain:", f"    nz: {nz}"]
-    out += [
-        "simulation:",
-        f"    origin_time: {zeiten[0]}",
-        f"    length: {stunde_bis - stunde_von} h",
-        "    timestep: 1 h",
-        "verbosity: 2",
-        "synthetic:",
-        f"    p_surf: {f.p_boden:.1f}",
-        "    prof_vars:",
-    ]
-    out += var("pt", p["pt"], 3) + var("qv", p["qv"], 6) + var("u", p["u"], 3) + var("v", p["v"], 3)
-    out += ["        w:", "            profiles:", "                - [0.0]", "            heights: [0.0]"]
-    out += ["        soil_t:", "            profiles:",
-            f"                - {liste([t_mittel] * 4, 2)}",
-            "            heights: [0.05, 0.25, 0.7, 1.5]",
-            "        soil_m:", "            profiles:",
-            "                - [0.25, 0.25, 0.25, 0.25]",
-            "            heights: [0.05, 0.25, 0.7, 1.5]"]
-    if winddamp:
-        out += ["winddamp:", "    damping_dist: 2", "    num_zeroed: 1", "    stagger_method: minimum"]
-    out.append("")
-    return "\n".join(out)
+    p_surf ist der mittlere gemessene Druck im Fenster; der Boden startet mit dem Mittel von T über
+    die 24 h vor von_utc (Platzhalter wie beim einfachen Profil, der PALM-Vorlauf stellt ihn ein).
+    """
+    p = reihenprofile(r, f)
+    i0 = r.index(von_utc)
+    r.index(von_utc + timedelta(hours=stunden))
+    idx = list(range(i0, i0 + stunden + 1))
+    zeiten = [r.zeiten[i].strftime("%Y-%m-%d %H:%M:%S") for i in idx]
+    t_boden = float(np.mean(r.t[max(0, i0 - 24):i0 + 1])) + T0
+    kopf = f"# Erzeugt von klimacheck_core.antrieb aus der Messreihe {r.quelle}; Richtung {f.richtung:g} Grad"
+    return _synthetic_text(p, idx, zeiten, kopf, case, base, gitter, None, winddamp,
+                           float(np.mean(r.p[idx])), t_boden)
+
+
+def strahlung_reihe(r: Reihe, von_utc: datetime, stunden: int) -> dict:
+    """Externe Strahlung für PALM (radiation_scheme 'external') ab von_utc, stündlich.
+
+    time_rad in s ab origin_date_time; PALM interpoliert linear zwischen den Stempeln und rechnet im
+    Vorlauf clear-sky (radiation_model_mod.f90, PALM 25.10.1), deshalb erst ab 0 s.
+    """
+    if r.sw is None:
+        raise ValueError("Antriebsreihe ohne Strahlung")
+    i0 = r.index(von_utc)
+    r.index(von_utc + timedelta(hours=stunden))
+    idx = range(i0, i0 + stunden + 1)
+    return {"origin_utc": von_utc.strftime("%Y-%m-%d %H:%M:%S"), "quelle": r.quelle,
+            "time_rad": [3600.0 * k for k in range(stunden + 1)],
+            "rad_sw_in": [float(r.sw[i]) for i in idx], "rad_sw_in_dif": [float(r.sw_dif[i]) for i in idx],
+            "rad_lw_in": [float(r.lw[i]) for i in idx], "einheit": "W/m2",
+            "bezug": "horizontal; Globalstrahlung, diffuser Anteil, langwellige Gegenstrahlung"}
 
 
 def sonnenhoehe(breite: float, laenge: float, tag_im_jahr: int, sekunde_utc: float) -> float:

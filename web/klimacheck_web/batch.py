@@ -24,6 +24,8 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
+STRAHLUNG_EINFUEGEN = Path(__file__).resolve().parents[2] / "validation" / "palm" / "les_tag" / "strahlung_einfuegen.py"
+
 NAME = re.compile(r"^[a-z0-9_]{1,32}$")
 MAX_EINTRAEGE = 40
 WAND_JE_LES_MIN = 2.1      # grob, Legacy-Hof 328 x 176 Zellen auf 8 Kernen (docs/palm/burntest.md)
@@ -47,9 +49,13 @@ def lauf_block(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, p
         t += (lg(q(f"{fall}: {befehl}")) +
               f". {q(str(pmeteo_venv / 'bin' / 'activate'))}\n"
               f"{befehl} > {j}/pmeteo.log 2>&1; rc=$?\n"
+              # gemessene Strahlung (fall_bauen --antrieb-reihe) nach pmeteo in den Treiber
+              f"if [ $rc -eq 0 ] && [ -f {j}/{q(fall + '_strahlung.json')} ]; then "
+              f"python {q(str(STRAHLUNG_EINFUEGEN))} {j}/INPUT/{q(fall + '_dynamic')} {j}/{q(fall + '_strahlung.json')} "
+              f">> {j}/pmeteo.log 2>&1; rc=$?; fi\n"
               "deactivate\n"
               f"if [ $rc -ne 0 ]; then touch {j}/ABGEBROCHEN; " +
-              (f"log {q(fall + ': pmeteo fehlgeschlagen, siehe pmeteo.log')}; " if log else "") +
+              (f"log {q(fall + ': pmeteo oder Strahlung fehlgeschlagen, siehe pmeteo.log')}; " if log else "") +
               ("return 0; fi\n" if log else "exit 1; fi\n"))
     else:
         t += "# Oberflächenmodus: kein dynamischer Treiber, kein pmeteo\n"

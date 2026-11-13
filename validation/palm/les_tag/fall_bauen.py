@@ -44,7 +44,8 @@ from netCDF4 import Dataset
 from pyproj import Transformer
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "core"))
-from klimacheck_core.antrieb import SimpleForcing, les_fenster, synthetic_yaml  # noqa: E402
+from klimacheck_core.antrieb import (SimpleForcing, les_fenster, reihe_als_simple, reihe_laden,  # noqa: E402
+                                     strahlung_reihe, synthetic_yaml, synthetic_yaml_reihe)
 from klimacheck_core.domain import (ausschneiden, h_max, mit_puffer, puffer_zellen,  # noqa: E402
                                     vertikales_gitter)
 
@@ -392,6 +393,9 @@ def main(argv=None) -> dict:
     ap.add_argument("--modus", choices=("les", "oberflaeche"), default="les",
                     help="les: Vorlauf + LES im Fenster; oberflaeche: nur Vorlauf bis Fensterende, Ausgabe im Vorlauf")
     ap.add_argument("--antrieb", help="JSON mit SimpleForcing-Feldern (Meteo-Profil); sonst heißer Tag")
+    ap.add_argument("--antrieb-reihe", metavar="PROTOKOLL",
+                    help="gemessener Antrieb: <name>_protokoll.json aus antrieb_bauen.py (stündlich T, rH, Wind, "
+                         "Druck, optional Strahlung); LES-Profile aus der Reihe, Strahlung extern; statt --antrieb")
     ap.add_argument("--szenario", help="Szenario-JSON (Maßnahmenliste, core.szenario); nur mit --paket")
     ap.add_argument("--notiz", action="append", default=[], metavar="SCHLUESSEL=WERT",
                     help="zusätzlicher Eintrag in <fall>_fall.json (Text), z. B. standort_id=helios; mehrfach")
@@ -415,11 +419,17 @@ def main(argv=None) -> dict:
         ap.error("--ensemble muss zwischen 0 und 99 liegen")
     if a.minuten is not None and not 0 < a.minuten <= (a.bis - a.von) * 60:
         ap.error("--minuten muss größer 0 und höchstens (--bis − --von) · 60 sein")
+    if a.antrieb and a.antrieb_reihe:
+        ap.error("--antrieb und --antrieb-reihe schließen sich aus")
     if a.modus == "oberflaeche" and (a.ensemble or a.minuten):
         ap.error("--ensemble und --minuten nur im LES-Modus")
 
     f = antrieb_laden(a.antrieb)                          # Vorgabe heißer Tag
     tag = datetime.fromisoformat(a.tag)
+    reihe = None
+    if a.antrieb_reihe:                                   # gemessener Antrieb: Kennwerte des Ortstags
+        reihe = reihe_laden(a.antrieb_reihe)
+        f = reihe_als_simple(reihe, tag.date(), a.utc_versatz)
     fenster = None
     if a.sonne_ab is not None:
         if a.paket:
@@ -485,6 +495,12 @@ def main(argv=None) -> dict:
                              soil_t=f"{pt_mean:.2f}", lon=lon, lat=lat,
                              mrtlev=mrt_ebene(gitter["dz"]), nzdo3d=nz_do3d(hm, gitter))
         (job / "INPUT" / f"{a.fall}_p3d").write_text(p3d)
+    elif reihe is not None:
+        von_utc = tag + timedelta(hours=a.von - a.utc_versatz)
+        yaml = synthetic_yaml_reihe(reihe, f, a.fall, str(Path(a.jobs).expanduser()), von_utc, a.bis - a.von,
+                                    gitter=gitter, winddamp=not a.ohne_winddamp)
+        yaml = yaml.replace("domain:\n", f"domain:\n    proj_palm: 'EPSG:{EPSG}'\n", 1)
+        (job / f"{a.fall}.yaml").write_text(yaml)
     else:
         yaml = synthetic_yaml(f, a.fall, str(Path(a.jobs).expanduser()), tag, a.von, a.bis,
                               gitter=gitter, utc_versatz=a.utc_versatz, winddamp=not a.ohne_winddamp)
@@ -506,6 +522,13 @@ def main(argv=None) -> dict:
                               f"dt_dopr             = {dt}, averaging_interval_pr = {dt}")):
             assert alt_z in p3d, alt_z
             p3d = p3d.replace(alt_z, neu_z)
+    strahlung = None
+    if p3d and reihe is not None and reihe.sw is not None:     # gemessene Strahlung ab Startzeitpunkt
+        strahlung = strahlung_reihe(reihe, tag + timedelta(hours=a.von - a.utc_versatz), a.bis - a.von)
+        (job / f"{a.fall}_strahlung.json").write_text(json.dumps(strahlung, indent=1) + "\n", encoding="utf-8")
+        alt_z = "    radiation_scheme     = 'clear-sky',\n"
+        assert p3d.count(alt_z) == 1, "radiation_scheme in P3D"
+        p3d = p3d.replace(alt_z, "    radiation_scheme     = 'external',      ! Vorlauf rechnet PALM clear-sky\n")
     if p3d and a.ensemble:
         p3d = p3d.replace("    humidity             = .T.,\n",
                           f"    humidity             = .T.,\n    ensemble_member_nr   = {a.ensemble},\n", 1)
@@ -534,6 +557,13 @@ def main(argv=None) -> dict:
         "ensemble": a.ensemble, "les_minuten": a.minuten,
         "zeit_null_ortszeit": a.bis if a.modus == "oberflaeche" else a.von,
         "antrieb": {k: getattr(f, k) for k in ANTRIEB_FELDER},
+        "antrieb_reihe": None if reihe is None else {
+            "datei": a.antrieb_reihe, "sha256": __import__("hashlib").sha256(Path(a.antrieb_reihe).read_bytes()).hexdigest(),
+            "von_utc": reihe.zeiten[0].isoformat(), "bis_utc": reihe.zeiten[-1].isoformat(),
+            "strahlung": ("extern ab Startzeitpunkt, Vorlauf clear-sky" if strahlung else
+                          "nicht verwendet (Oberflächenmodus = PALM-Vorlauf, clear-sky)" if reihe.sw is not None
+                          else "keine in der Reihe, clear-sky")},
+        "strahlung_noetig": strahlung is not None,
         "drehung_grad": szene.drehung_grad if a.paket else 0.0,
         "richtung_geografisch": (f.richtung + (szene.drehung_grad if a.paket else 0.0)) % 360.0,
         "origin_lat": lat, "origin_lon": lon,

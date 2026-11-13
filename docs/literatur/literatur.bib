@@ -78,6 +78,52 @@
 % ---------------------------------------------------------------
 % Sonne, Strahlung, Antrieb
 % ---------------------------------------------------------------
+@misc{dwd_solar_10min,
+  author       = {{DWD Climate Data Center (CDC)}},
+  title        = {10-minute station observations of solar incoming radiation, longwave downward radiation and sunshine duration for {Germany}},
+  howpublished = {\url{https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/10_minutes/solar/}},
+  url          = {https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/10_minutes/solar/DESCRIPTION_obsgermany_climate_10min_solar_en.pdf},
+  urldate      = {2026-11-12},
+  note         = {DESCRIPTION-PDF gelesen 12.11.2026 (sha256 727ce34c…, in docs/data/dwd/01639/): Summen der vorangegangenen 10 min in J/cm2, UTC ab 2000, Global- und Diffusstrahlung auf die Horizontale; CC BY 4.0}
+}
+
+@misc{dwd_solar_hourly,
+  author       = {{DWD Climate Data Center (CDC)}},
+  title        = {Hourly station observations of solar incoming radiation, longwave downward radiation and sunshine duration for {Germany}},
+  howpublished = {\url{https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/solar/}},
+  url          = {https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/solar/DESCRIPTION_obsgermany_climate_hourly_solar_en.pdf},
+  urldate      = {2026-11-13},
+  note         = {DESCRIPTION-PDF gelesen 13.11.2026: ATMO_LBERG, FD_LBERG, FG_LBERG als Stundensummen in J/cm2, ab 1945; neben MESS_DATUM auch MESS_DATUM_WOZ (wahre Ortszeit), Zeitbezug der Summen ZU PRUEFEN; 56 Stations-ZIPs}
+}
+
+@misc{lsasaf_radiation,
+  author       = {{EUMETSAT LSA SAF}},
+  title        = {Radiation products},
+  howpublished = {\url{https://lsa-saf.eumetsat.int/en/data/products/radiation/}},
+  urldate      = {2026-11-13},
+  note         = {Gelesen 13.11.2026: MDSSFTD (LSA-207) kurzwellig gesamt und diffus, 15 min, 3 km, 2004 bis NRT; MDSLF (LSA-204) langwellig abwaerts, 30 min, operationell ab 2016, Data Record 2004--2015 als Demonstration; Registrierung am Data Server noetig; CC BY 4.0}
+}
+
+@misc{cams_solar_timeseries,
+  author       = {{Copernicus Atmosphere Monitoring Service}},
+  title        = {CAMS solar radiation time-series},
+  howpublished = {Atmosphere Data Store},
+  doi          = {10.24381/5cab0912},
+  url          = {https://ads.atmosphere.copernicus.eu/datasets/cams-solar-radiation-timeseries},
+  urldate      = {2026-11-13},
+  note         = {Gelesen 13.11.2026: GHI, BHI, DHI, BNI (All-Sky und Clear-Sky), 1 min bis monatlich, ab Februar 2004 (Meteosat), Punktzeitreihe; keine langwellige Strahlung; Zeitbezug nur fuer den 1-min-Expertenmodus (UT) angegeben; CC-BY}
+}
+
+@misc{era5_sl_timeseries,
+  author       = {{Copernicus Climate Change Service}},
+  title        = {ERA5 hourly time-series data on single levels from 1940 to present},
+  howpublished = {Climate Data Store},
+  doi          = {10.24381/1cf1ad76},
+  url          = {https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels-timeseries},
+  urldate      = {2026-11-13},
+  note         = {Gelesen 13.11.2026: stuendlich, 1940 bis heute, 0,25 Grad, naechster Gitterpunkt; die Seite nennt keine Einzelvariablen, ob ssrd, fdir und strd enthalten sind ZU PRUEFEN; CC-BY}
+}
+
 @misc{envimet_doku_atmosphere,
   author       = {{ENVI-met GmbH}},
   title        = {Output files: Atmosphere},

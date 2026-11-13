@@ -115,5 +115,53 @@ class Oberflaechenmodus(unittest.TestCase):
             self.assertIn("plant_canopy_parameters", p3d.read_text())
 
 
+class GemessenerAntrieb(unittest.TestCase):
+    """--antrieb-reihe: Profile aus der Messreihe, Strahlung extern ab Startzeitpunkt."""
+
+    def setUp(self):
+        import json
+        from datetime import datetime, timedelta
+        self.tmp = tempfile.TemporaryDirectory()
+        d = Path(self.tmp.name)
+        self.static = str(d / "q_static")
+        fb.paket_static(ausschneiden(hof(), 0, 30, 0, 40), self.static, 180.0, 12, 12, 6, "2026-06-27 06:00:00 +00")
+        st = []
+        for i in range(48):
+            t = datetime(2026, 6, 25, 23) + timedelta(hours=i)
+            sw = 600.0 if 5 <= t.hour <= 17 else 0.0
+            st.append({"utc": t.isoformat(), "t_c": 22.0 + 10 * (5 <= t.hour <= 17), "rh": 60.0, "wind": 2.0,
+                       "p_hpa": 993.0, "sw_global": sw, "sw_dif": sw / 4, "lw": 400.0})
+        self.reihe = d / "r_protokoll.json"
+        self.reihe.write_text(json.dumps({"richtung": 180.0, "stunden": st}))
+        self.jobs = d / "jobs"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_les_mit_strahlung(self):
+        import json
+        z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_r", "--tag", "2026-06-27",
+                     "--von", "8", "--bis", "18", "--antrieb-reihe", str(self.reihe)])
+        job = self.jobs / "kc_r"
+        self.assertIn("origin_time: 2026-06-27 06:00:00", (job / "kc_r.yaml").read_text())
+        self.assertIn("radiation_scheme     = 'external'", (job / "INPUT" / "kc_r_p3d").read_text())
+        s = json.loads((job / "kc_r_strahlung.json").read_text())
+        self.assertEqual((s["time_rad"][-1], len(s["rad_sw_in"])), (36000.0, 11))
+        self.assertTrue(z["strahlung_noetig"])
+        self.assertEqual(z["antrieb"]["t_max"], 32.0)
+
+    def test_oberflaeche_ohne_strahlung(self):
+        z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_o", "--tag", "2026-06-27",
+                     "--von", "8", "--bis", "18", "--modus", "oberflaeche", "--antrieb-reihe", str(self.reihe)])
+        self.assertFalse((self.jobs / "kc_o" / "kc_o_strahlung.json").exists())
+        self.assertFalse(z["strahlung_noetig"])
+        self.assertIn("nicht verwendet", z["antrieb_reihe"]["strahlung"])
+
+    def test_nicht_beides(self):
+        with self.assertRaises(SystemExit):
+            fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--antrieb", "x.json",
+                     "--antrieb-reihe", str(self.reihe)])
+
+
 if __name__ == "__main__":
     unittest.main()

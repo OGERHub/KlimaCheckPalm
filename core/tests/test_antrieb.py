@@ -103,3 +103,73 @@ class Sonnenstand(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Messreihe(unittest.TestCase):
+    """Gemessener Antrieb (Reihe) gegen das einfache Profil und die PALM-Vorgaben für externe Strahlung."""
+
+    def setUp(self):
+        import json
+        import tempfile
+        from datetime import timedelta
+        from klimacheck_core.antrieb import linearer_tagesgang
+        self.f = SimpleForcing()
+        t = linearer_tagesgang(self.f.t_min, self.f.h_t_min, self.f.t_max, self.f.h_t_max)
+        rh = linearer_tagesgang(self.f.rh_min, self.f.h_rh_min, self.f.rh_max, self.f.h_rh_max)
+        # zwei gleiche Tage in UTC; Ortszeit = UTC (utc_versatz 0), damit Index = Uhrzeit
+        self.t0 = datetime(2026, 7, 19)
+        stunden = []
+        for i in range(48):
+            sw = max(0.0, 800.0 * np.sin(np.pi * ((i % 24) - 5) / 14)) if 5 <= i % 24 <= 19 else 0.0
+            stunden.append({"utc": (self.t0 + timedelta(hours=i)).isoformat(), "t_c": float(t[i % 24]),
+                            "rh": float(rh[i % 24]), "wind": self.f.wind_10m, "p_hpa": self.f.p_boden / 100,
+                            "sw_global": sw, "sw_dif": 0.2 * sw, "lw": 380.0})
+        self.pfad = Path(tempfile.mkdtemp()) / "x_protokoll.json"
+        self.pfad.write_text(json.dumps({"richtung": self.f.richtung, "stunden": stunden}))
+
+    def test_reihe_gibt_tagesgang_wieder(self):
+        from klimacheck_core.antrieb import reihe_laden, reihenprofile
+        r = reihe_laden(self.pfad)
+        a, b = stundenprofile(self.f), reihenprofile(r, self.f)
+        for k in ("pt", "qv", "u", "v", "zi"):
+            np.testing.assert_allclose(b[k][24:48], a[k], rtol=1e-12, atol=1e-12, err_msg=k)
+
+    def test_kennwerte_des_ortstags(self):
+        from klimacheck_core.antrieb import reihe_als_simple, reihe_laden
+        g = reihe_als_simple(reihe_laden(self.pfad), datetime(2026, 7, 20).date(), 0)
+        self.assertEqual((g.t_min, g.h_t_min, g.t_max, g.h_t_max), (21.0, 5, 35.0, 16))
+        self.assertEqual((g.rh_max, g.h_rh_max), (75.0, 4))
+
+    def test_konstanter_tag(self):
+        import json
+        from klimacheck_core.antrieb import linearer_tagesgang, reihe_als_simple, reihe_laden
+        d = json.loads(self.pfad.read_text())
+        for s in d["stunden"]:
+            s["rh"] = 60.0
+        self.pfad.write_text(json.dumps(d))
+        g = reihe_als_simple(reihe_laden(self.pfad), datetime(2026, 7, 20).date(), 0)
+        self.assertNotEqual(g.h_rh_min, g.h_rh_max)
+        self.assertTrue(np.all(linearer_tagesgang(g.rh_min, g.h_rh_min, g.rh_max, g.h_rh_max) == 60.0))
+
+    def test_yaml_aus_reihe(self):
+        from klimacheck_core.antrieb import reihe_laden, synthetic_yaml_reihe
+        r = reihe_laden(self.pfad)
+        y = synthetic_yaml_reihe(r, self.f, "kc_r", "/tmp", datetime(2026, 7, 20, 6), 10)
+        self.assertIn("origin_time: 2026-07-20 06:00:00", y)
+        self.assertIn("length: 10 h", y)
+        self.assertEqual(y.count("                - 2026-07-20"), 4 * 11)
+        alt = synthetic_yaml(self.f, "kc_r", "/tmp", datetime(2026, 7, 20), 6, 16).splitlines()[1:]
+        neu = y.splitlines()[1:]
+        i = neu.index("        soil_t:") + 2                  # Bodenstart: Mittel der 24 h vor dem Start
+        self.assertEqual(neu[:i] + neu[i + 1:], alt[:i] + alt[i + 1:])   # Profile wie beim einfachen Profil
+        self.assertNotEqual(neu[i], alt[i])
+        with self.assertRaises(ValueError):
+            synthetic_yaml_reihe(r, self.f, "kc_r", "/tmp", datetime(2026, 7, 20, 20), 6)   # über das Reihenende
+
+    def test_strahlung_fuer_palm(self):
+        from klimacheck_core.antrieb import reihe_laden, strahlung_reihe
+        s = strahlung_reihe(reihe_laden(self.pfad), datetime(2026, 7, 20, 8), 10)
+        self.assertEqual(s["time_rad"][0], 0.0)
+        self.assertEqual(s["time_rad"][-1], 36000.0)
+        self.assertEqual(len(s["rad_sw_in"]), 11)
+        self.assertAlmostEqual(s["rad_sw_in_dif"][4], 0.2 * s["rad_sw_in"][4])

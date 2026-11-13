@@ -161,6 +161,46 @@ Der dynamische Treiber entsteht mit dem Plugin `synthetic` von PALM-meteo
 Wir nehmen die Version, die mit PALM 25.10.1 ausgeliefert wird. Zwei Fehler
 wurden gefunden, lokal behoben und gegengeprüft (Abschnitt 8).
 
+### 4.5 Gemessener Antrieb (Messreihe)
+
+Für reale Tage, etwa die Steinmühle am 26./27.06.2026, ersetzt eine Messreihe den linearen
+Tagesgang: `fall_bauen.py --antrieb-reihe <name>_protokoll.json`. Das Protokoll stammt aus
+`antrieb_bauen.py` (Stationsdaten und DWD-Strahlung und -Druck,
+[ENVI-met-Adapter](../envimet-adapter.md#antrieb-aus-stationsdaten-und-dwd)).
+
+- **Profile:** wie in 4.3, aber mit gemessenem T, rH, Druck und Wind je Stunde und nicht
+  periodisch. Θ0 ist das Minimum von T über die 24 h bis zur jeweiligen Stunde. Die Richtung
+  bleibt fest, weil die Station keine misst. p_surf ist das Druckmittel im Fenster, der
+  Bodenstart das T-Mittel der 24 h vor dem Start.
+- **Gegenprobe:** Enthält die Reihe genau den linearen Tagesgang, liefert sie am zweiten Tag
+  dieselben Profile wie das einfache Profil (`core/tests/test_antrieb.py`, Klasse `Messreihe`).
+  Die Kennwerte des Ortstags (für Vorlauf und Puffer) stimmen für die Steinmühle mit der
+  KlimaCheck-JSON aus `antrieb_bauen.py` überein.
+- **Strahlung:** `radiation_scheme = 'external'`. `fall_bauen.py` schreibt
+  `<fall>_strahlung.json` (Global, diffus, langwellig, W/m², horizontal, stündlich ab dem
+  Startzeitpunkt). `strahlung_einfuegen.py` trägt sie nach `pmeteo` als `time_rad`,
+  `rad_sw_in`, `rad_sw_in_dif`, `rad_lw_in` in den dynamischen Treiber ein, aufgebaut wie
+  bei PALM-meteo (`lod` 1, f4, Füllwert −9999), und prüft vorher, dass die Reihe die
+  Randzeiten abdeckt (sonst bräche PALM mit RAD0039 ab). Der Batch-Läufer der Weboberfläche
+  ruft es selbst auf. PALM interpoliert linear zwischen den Stempeln und bildet die
+  Direktstrahlung als Global minus Diffus auf der Horizontalen.
+- **Vorlauf:** PALM 25.10.1 rechnet im Vorlauf auch bei `external` clear-sky
+  (`radiation_model_mod.f90`, Zeile 1641–1646 und 3398–3403, ohne Schalter). PALM-meteo
+  könnte Strahlung für den Vorlauf schreiben (`radiation.spinup_length` in `template.yaml`),
+  diese PALM-Version liest sie dort aber nicht. Gemessene Strahlung wirkt deshalb erst ab dem
+  Startzeitpunkt; im Oberflächenmodus, der nur aus dem Vorlauf besteht, gar nicht. Dort
+  werden nur die Kennwerte des Tags verwendet, und `<fall>_fall.json` vermerkt das.
+
+**Strahlungsquellen** (geprüft 13.11.2026):
+
+| Quelle | Größen | Auflösung | Einschränkungen |
+|---|---|---|---|
+| DWD 10 min `solar` ([Beschreibung](../literatur/literatur.md#dwd_solar_10min)) | Global, diffus, langwellig abwärts | Station, 10 min, UTC | dünnes Netz (Steinmühle: 20,4 km bis 01639); **verwendet** |
+| DWD stündlich `solar` ([Beschreibung](../literatur/literatur.md#dwd_solar_hourly)) | `FG_LBERG`, `FD_LBERG`, `ATMO_LBERG` | Station, Stunde, ab 1945 | 56 Stationen; Zeitbezug (`MESS_DATUM_WOZ`) vor Nutzung klären |
+| LSA SAF ([Produkte](../literatur/literatur.md#lsasaf_radiation)) | MDSSFTD global und diffus, MDSLF langwellig | 3 km, 15 bzw. 30 min | Registrierung; MDSLF operationell erst ab 2016 |
+| CAMS ([Datensatz](../literatur/literatur.md#cams_solar_timeseries)) | GHI, BHI, DHI, BNI | Punktzeitreihe, ab 1 min, ab 2004 | keine Langwelle; Zeitbezug nur für den 1-min-Modus angegeben |
+| ERA5-Zeitreihe ([Datensatz](../literatur/literatur.md#era5_sl_timeseries)) | laut Seite nicht einzeln genannt | 0,25°, stündlich, ab 1940 | nächster Gitterpunkt; ob ssrd, fdir, strd enthalten sind, offen |
+
 ## 5. Turbulenz am Einlass
 
 - Der STG wird über die Namelist `&stg_par` eingeschaltet
