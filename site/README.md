@@ -18,7 +18,28 @@ Standortpaket nach `spec/standortpaket.md`.
 
 Ein Standortordner enthält nur Daten und Konfiguration, keinen Code. `land` in seiner
 `standort.json` wählt den Landesadapter. Ein neuer Standort in NRW oder Hessen braucht nur einen
-neuen Ordner; ein neues Bundesland einen neuen Adapter `gemeinsam/scripts/land_<land>.py`.
+neuen Ordner; ein neues Bundesland ein Quellenrezept und einen Adapter `gemeinsam/scripts/land_<land>.py`.
+
+## Quellenrezepte der Länder
+
+`gemeinsam/laender/<land>.json` (vorhanden: `he.json`, `nrw.json`) hält je Land die Quellen fest:
+LoD2, ALKIS-Nutzung, DOP (Luftbild im QGIS-Projekt) und DGM1. Für jede Quelle stehen dort Art,
+Adresse, Titel, Featuretyp, Ebenen oder Kachelmuster, Lizenz und ein Beleg mit Lesedatum.
+Die Adapter und ihre Module (`hessen_wfs.py`, `nrw_lod2/nrw_tile_download.py`) lesen Adressen,
+Featuretyp und Kachelmuster aus dem Rezept (`gemeinsam/scripts/laender.py`); im Code stehen keine
+Dienstadressen mehr. `gemeinsam/tests/test_laender.py` prüft zusätzlich, dass die QGIS-Projekte
+dieselben DOP-Adressen und -Ebenen verwenden.
+
+Live-Prüfung gegen die Dienste, auf dem eigenen Rechner:
+
+```bash
+$PY site/gemeinsam/scripts/laender_pruefen.py [he nrw] [--json bericht.json]
+```
+
+Geprüft werden Erreichbarkeit, Titel, Featuretyp bzw. Ebenen, das Lizenzmerkmal in den
+Capabilities und bei Download-Verzeichnissen die `index.json` mit Kacheln nach dem Muster.
+Stand 13.11.2026: alle Quellen bestehen. Offen ist nur das DGM1 Hessen: Die Lizenz ist belegt
+(dl-de/zero-2-0), ein Abrufweg nicht; das Gelände wird in beiden Ländern noch nicht übernommen.
 Heruntergeladene Daten (`inputs/`, `data/`) sind nicht im Repository.
 
 ## Bedienung

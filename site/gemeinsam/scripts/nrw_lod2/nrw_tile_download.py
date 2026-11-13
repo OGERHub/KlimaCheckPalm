@@ -10,7 +10,11 @@ from pathlib import Path
 import requests
 from lxml import etree
 
-BASE = 'https://www.opengeodata.nrw.de/produkte/geobasis/3dg/lod2_gml/lod2_gml/'
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import laender  # noqa: E402
+
+BASE = laender.url('nrw', 'lod2')             # Quellenrezept site/gemeinsam/laender/nrw.json
 MAX_TILE_BYTES = 400_000_000
 
 
@@ -19,7 +23,8 @@ def tile_names(bounds):
     if not (xmax>xmin and ymax>ymin): raise ValueError('Invalid UTM bbox')
     xs = range(math.floor(xmin/1000), math.floor((xmax-1e-6)/1000)+1)
     ys = range(math.floor(ymin/1000), math.floor((ymax-1e-6)/1000)+1)
-    names=[f'LoD2_32_{x}_{y}_1_NW.gml' for x in xs for y in ys]
+    muster = laender.quelle('nrw', 'lod2')['muster']
+    names=[muster.format(x=x, y=y) for x in xs for y in ys]
     if len(names)>25: raise ValueError(f'Unexpected AOI: {len(names)} tiles; abort')
     return names
 

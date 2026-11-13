@@ -39,7 +39,8 @@ import quellen
 ROOT=imp.ROOT   # Standortordner (standort_konfig, KC_SITE_ROOT)
 AOI=imp.AOI
 AL=box(*AOI)
-ALKIS='https://www.wfs.nrw.de/geobasis/wfs_nw_alkis_vereinfacht'
+import laender
+ALKIS=laender.url('nrw','alkis')   # Quellenrezept site/gemeinsam/laender/nrw.json
 # This secondary public ArcGIS mirror has older source data (~2017). It is
 # deliberately labelled HISTORICAL and must not be treated as current.
 TREES_ARCGIS=imp.KONFIG.get('baumkataster_arcgis')   # nur wo standort.json eines nennt (Köln: Helios)

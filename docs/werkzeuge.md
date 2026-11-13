@@ -36,6 +36,8 @@ seiner `standort.json` wählt den Landesadapter ([site/README.md](../site/README
 | `site/standort.sh` | Daten laden, Hof eintragen, Materialkarte, Standortpaket exportieren | `site/standort.sh site/steinmuehle-autoimport info`, `… laden`, `… laden --mitte X Y --fenster 600`, `… hof`, `… export` | [site/README.md](../site/README.md) |
 | `site/gemeinsam/scripts/land_nrw.py` | Landesadapter NRW: LoD2-Kacheln, ALKIS, OSM, optional Baumkataster | über `site/standort.sh <ordner> laden` (`--nur-osm`, `--ohne-alkis`, `--ohne-baeume`, `--force-lod2`) | ebd. |
 | `site/gemeinsam/scripts/land_he.py` | Landesadapter Hessen: INSPIRE-WFS-Gebäude, ALKIS, OSM | über `site/standort.sh <ordner> laden` (`--nur-osm`, `--ohne-alkis`, `--force-lod2`) | [Steinmühle](../site/steinmuehle-autoimport/README.md) |
+| `site/gemeinsam/scripts/laender.py` | Quellenrezepte der Länder (`site/gemeinsam/laender/*.json`) lesen; Adapter holen Adressen, Featuretyp und Kachelmuster von hier (Modul) | – | [site/README.md](../site/README.md) |
+| `site/gemeinsam/scripts/laender_pruefen.py` | Quellenrezepte live prüfen: Capabilities (Titel, Featuretyp, Ebenen, Lizenzmerkmal), Download-Verzeichnisse (`index.json`, Kachelmuster); Exitcode 1 bei Abweichung. Läuft auf dem eigenen Rechner | `$PY site/gemeinsam/scripts/laender_pruefen.py [he nrw] [--json bericht.json]` | ebd. |
 | `site/gemeinsam/scripts/quellen.py` | gemeinsame Abrufe: HTTP, OSM, ALKIS-WFS, Status (Modul) | – | [site/README.md](../site/README.md) |
 | `site/gemeinsam/scripts/standort_mitte.py` | Mitte und Fenster in `standort.json` schreiben (Modul der Adapter) | – | ebd. |
 | `site/gemeinsam/scripts/hof_eintragen.py` | Hofgrenze (GeoJSON) in die Ebene `campus_edit` | `site/standort.sh <ordner> hof` | ebd. |

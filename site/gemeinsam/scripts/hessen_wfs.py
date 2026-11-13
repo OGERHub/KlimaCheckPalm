@@ -25,9 +25,13 @@ def transform(f, geom):
     return shapely.transform(geom, lambda c: np.column_stack(f(c[:, 0], c[:, 1])))
 from pyproj import Transformer, CRS
 
-WFS = 'https://inspire-hessen.de/ows/services/org.2.ef07833e-78a6-4c2c-a895-e31de788aac3_wfs'
+import sys as _sys
+_sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parent))
+import laender  # noqa: E402
+
+WFS = laender.url('he', 'lod2')              # Quellenrezept site/gemeinsam/laender/he.json
 SRS = 'urn:ogc:def:crs:EPSG::25832'
-FEATURE_TYPE = 'bu-core3d:Building'
+FEATURE_TYPE = laender.quelle('he', 'lod2')['featuretyp']
 MAX_BYTES_PER_PAGE = 100_000_000
 
 

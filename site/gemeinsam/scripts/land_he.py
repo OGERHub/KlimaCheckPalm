@@ -36,7 +36,9 @@ from modellkarte_aktualisieren import effective_and_report  # noqa: E402
 from shapely.geometry import shape  # noqa: E402
 
 ROOT = imp.ROOT                       # Standortordner (KC_SITE_ROOT)
-ALKIS_HE = "https://www.gds.hessen.de/wfs2/aaa-suite/cgi-bin/alkis/vereinf/wfs"
+import laender  # noqa: E402
+
+ALKIS_HE = laender.url("he", "alkis")   # Quellenrezept site/gemeinsam/laender/he.json
 
 
 def nutzung_typ(capabilities: bytes) -> str:

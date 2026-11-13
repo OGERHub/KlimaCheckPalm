@@ -1,0 +1,49 @@
+{
+ "land": "HE",
+ "name": "Hessen",
+ "stelle": "Hessisches Landesamt für Bodenmanagement und Geoinformation (HVBG)",
+ "adapter": "site/gemeinsam/scripts/land_he.py",
+ "geprueft": "2026-11-13",
+ "quellen": {
+  "lod2": {
+   "art": "wfs",
+   "titel": "INSPIRE-WFS HE Gebäude - 3D LoD2",
+   "url": "https://inspire-hessen.de/ows/services/org.2.ef07833e-78a6-4c2c-a895-e31de788aac3_wfs",
+   "featuretyp": "bu-core3d:Building",
+   "format": "INSPIRE-GML, Ausgabe nur EPSG:7423/4326 (Breite, Länge)",
+   "lizenz": "dl-de/zero-2-0",
+   "lizenz_merkmal": "dl-de-zero-2.0",
+   "beleg": "GetCapabilities, Fees: „Lizenz: dl-de-zero-2.0 - Datenlizenz Deutschland - Zero - Version 2.0“ (gelesen 2026-11-13)",
+   "katalog": "https://gdk.gdi-de.org/geonetwork/srv/api/records/ed3c2353-24e5-48e5-aa23-fb3a3ef572f7"
+  },
+  "alkis": {
+   "art": "wfs",
+   "titel": "WFS HE ALKIS Vereinfacht",
+   "url": "https://www.gds.hessen.de/wfs2/aaa-suite/cgi-bin/alkis/vereinf/wfs",
+   "featuretyp": "ave:Nutzung",
+   "lizenz": "Nutzung ohne Einschränkung oder Bedingung, kostenfrei (§ 24 HVGG)",
+   "lizenz_merkmal": "ohne Einschränkung oder Bedingung",
+   "beleg": "GetCapabilities, AccessConstraints und Fees (gelesen 2026-11-13)"
+  },
+  "dop": {
+   "art": "wms",
+   "titel": "WMS HE DOP",
+   "url": "https://www.gds-srv.hessen.de/cgi-bin/lika-services/ogc-free-images.ows",
+   "ebenen": ["he_dop_rgb", "he_dop_cir"],
+   "nutzung": "Hintergrund im QGIS-Projekt",
+   "lizenz": "Nutzung ohne Einschränkung oder Bedingung, kostenfrei (§ 24 HVGG)",
+   "lizenz_merkmal": "ohne Einschränkung oder Bedingung",
+   "beleg": "GetCapabilities, AccessConstraints und Fees; Ebenen he_dop_rgb, he_dop_cir vorhanden, daneben he_dop20_rgb (gelesen 2026-11-13)",
+   "katalog": "https://gdk.gdi-de.org/geonetwork/srv/api/records/421f2251-2ae6-8a06-c664-a40778ac2ce7"
+  },
+  "dgm1": {
+   "art": null,
+   "titel": "INSPIRE HE Höhenlage – Gitter-Coverage ATKIS DGM1",
+   "status": "offen",
+   "lizenz": "dl-de/zero-2-0",
+   "beleg": "Katalogeintrag (Revision 2025-08-01), gelesen 2026-11-13; nennt keine Download- oder ATOM-URL",
+   "katalog": "https://gdk.gdi-de.org/geonetwork/srv/api/records/3f7eff3c-2dd4-421e-a25d-775205a3c92b",
+   "bemerkung": "Abrufweg nicht ermittelt; das Gelände wird noch nicht übernommen"
+  }
+ }
+}
