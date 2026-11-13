@@ -3,7 +3,6 @@
 __pycache__/
 *.pyc
 .pytest_cache/
-
 # Heruntergeladene und erzeugte Standortdaten (Strang B)
 site/**/inputs/*
 !site/**/inputs/README.txt
@@ -12,20 +11,19 @@ site/**/pilots*/
 site/**/input_nrw_lod2/
 *.gml
 !site/**/tests/**/*.gml
-
 # Messdaten und Läufe
 validation/daten/
 out/
-
 # Werkzeuge
 .Rproj.user/
 .Rhistory
 .~lock.*
-
 # QGIS-Sicherungen und Anhänge
 *.qgs~
 *.qgz~
 *_attachments.zip
-
 # Zugeführte ENVI-met-Rohdaten und Datenbanken
 /docs/data/
+# Lokale Betreuungsnotizen Steinmühle
+/docs/stonemill/
+AGENTS.md
