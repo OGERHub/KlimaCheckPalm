@@ -38,8 +38,8 @@ $PY site/gemeinsam/scripts/laender_pruefen.py [he nrw] [--json bericht.json]
 
 Geprüft werden Erreichbarkeit, Titel, Featuretyp bzw. Ebenen, das Lizenzmerkmal in den
 Capabilities und bei Download-Verzeichnissen die `index.json` mit Kacheln nach dem Muster.
-Stand 13.11.2026: alle Quellen bestehen. Offen ist nur das DGM1 Hessen: Die Lizenz ist belegt
-(dl-de/zero-2-0), ein Abrufweg nicht; das Gelände wird in beiden Ländern noch nicht übernommen.
+Stand 13.11.2026: alle Quellen bestehen, auch das DGM1 beider Länder (Hessen als WCS `he_dgm1`,
+NRW als GeoTIFF-Kacheln). Das Gelände wird in beiden Ländern noch nicht übernommen.
 Heruntergeladene Daten (`inputs/`, `data/`) sind nicht im Repository.
 
 ## Bedienung

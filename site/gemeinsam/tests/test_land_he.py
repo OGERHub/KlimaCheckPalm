@@ -119,10 +119,29 @@ class Mitte(unittest.TestCase):
 class Adapter(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # unittest discover lädt test_land_nrw.py vorher; dessen Import auf Modulebene legt
+        # standort_konfig/import_referenzen mit dem Vorgabestandort (Helios) in den Modulcache.
+        # Deshalb hier für die Steinmühle neu laden und danach zurücksetzen.
+        import importlib
+        cls._alt = os.environ.get("KC_SITE_ROOT")
         os.environ["KC_SITE_ROOT"] = str(HIER)
         sys.path.insert(0, str(SKRIPTE))
+        for name in ("standort_konfig", "import_referenzen", "land_he"):
+            if name in sys.modules:
+                importlib.reload(sys.modules[name])
         import land_he as a
         cls.a = a
+
+    @classmethod
+    def tearDownClass(cls):
+        import importlib
+        if cls._alt is None:
+            os.environ.pop("KC_SITE_ROOT", None)
+        else:
+            os.environ["KC_SITE_ROOT"] = cls._alt
+        for name in ("standort_konfig", "import_referenzen"):
+            if name in sys.modules:
+                importlib.reload(sys.modules[name])
 
     def test_nutzung_typ(self):
         cap = (b'<wfs:WFS_Capabilities xmlns:wfs="http://www.opengis.net/wfs/2.0"><wfs:FeatureTypeList>'

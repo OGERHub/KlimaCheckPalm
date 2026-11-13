@@ -55,7 +55,14 @@ class TestLaender(unittest.TestCase):
             self.assertTrue(e["ok"], (name, e["befunde"]))
         e = lp.pruefe_quelle("alkis", dict(q["alkis"], lizenz_merkmal="by-2-0"), holer)
         self.assertFalse(e["ok"])
-        self.assertIsNone(lp.pruefe_quelle("dgm1", laender.lade("he")["quellen"]["dgm1"], holer)["ok"])
+        he = laender.lade("he")["quellen"]["dgm1"]
+        wcs = lambda url: (200, ("<ows:Title>INSPIRE-WCS HE Höhenlage-Gitter-Coverage DGM1</ows:Title>"   # noqa: E731
+                                 "<wcs:CoverageId>he_dgm1</wcs:CoverageId>"
+                                 "Datenlizenz Deutschland – Zero – Version 2.0; URL: https://www.govdata.de/dl-de/zero-2-0"
+                                 ).encode(), {})
+        self.assertTrue(lp.pruefe_quelle("dgm1", he, wcs)["ok"])
+        self.assertFalse(lp.pruefe_quelle("dgm1", dict(he, coverage="he_dgm5"), wcs)["ok"])
+        self.assertIsNone(lp.pruefe_quelle("x", {"art": None, "titel": "t", "bemerkung": "b"}, holer)["ok"])
 
     def test_muster(self):
         self.assertTrue(lp.muster_regex("dgm1_32_{x}_{y}_1_nw_{jahr}.tif").match("dgm1_32_280_5652_1_nw_2022.tif"))

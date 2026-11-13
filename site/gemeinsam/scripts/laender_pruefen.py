@@ -3,7 +3,7 @@
 
     $PY site/gemeinsam/scripts/laender_pruefen.py [he nrw …] [--json bericht.json]
 
-Je Quelle: WFS/WMS-GetCapabilities erreichbar, Titel wie im Rezept, Featuretyp bzw. Ebenen
+Je Quelle: WFS/WMS/WCS-GetCapabilities erreichbar, Titel wie im Rezept, Featuretyp, Ebenen bzw. Coverage
 vorhanden, Lizenzmerkmal (lizenz_merkmal) im Capabilities-Text; Download-Verzeichnis mit
 index.json erreichbar und Kacheln nach dem Muster vorhanden. Quellen ohne Abrufweg (art null)
 werden als offen gemeldet. Exitcode 1, wenn eine Prüfung scheitert. Läuft auf dem eigenen Rechner
@@ -42,7 +42,7 @@ def pruefe_quelle(name: str, q: dict, holer=abrufen) -> dict:
         erg.update(ok=None, befunde=[f"offen: {q.get('bemerkung', 'kein Abrufweg')}"])
         return erg
     try:
-        if q["art"] in ("wfs", "wms"):
+        if q["art"] in ("wfs", "wms", "wcs"):
             dienst = q["art"].upper()
             st, b, kopf = holer(f"{q['url']}?SERVICE={dienst}&REQUEST=GetCapabilities")
             t = b.decode("utf-8", "replace")
@@ -52,6 +52,8 @@ def pruefe_quelle(name: str, q: dict, holer=abrufen) -> dict:
                 fehler(f"Titel {titel.group(1).strip() if titel else None!r} statt {q['titel']!r}")
             if q.get("featuretyp") and q["featuretyp"].split(":")[-1] not in t:
                 fehler(f"Featuretyp {q['featuretyp']} fehlt")
+            if q.get("coverage") and not re.search(rf"<(?:\w+:)?CoverageId>{re.escape(q['coverage'])}<", t):
+                fehler(f"Coverage {q['coverage']} fehlt")
             for e in q.get("ebenen", []):
                 if f"<Name>{e}</Name>" not in t:
                     fehler(f"Ebene {e} fehlt")
