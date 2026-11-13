@@ -1,7 +1,7 @@
 """dwd_cdc.py: CDC-10-min-ZIP lesen, prüfen, Stundenwerte.
 
 Fremde Bezüge: Spaltenaufbau und Konventionen (UTC, Summe der vorangegangenen 10 min, J/cm²,
--999) aus DESCRIPTION_obsgermany_climate_10min_solar_en.pdf des DWD (docs/data/dwd/01639/)."""
+-999) aus DESCRIPTION_obsgermany_climate_10min_solar_en.pdf des DWD (<KC_DATEN>/gemeinsam/dwd/01639/)."""
 import datetime as dt
 import shutil
 import sys

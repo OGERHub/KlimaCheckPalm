@@ -21,9 +21,9 @@ class Fake:
     name = "x"
 
 
-def fake_schreiben(s, ordner, kopf):
+def fake_schreiben(s, ordner, kopf, quellen=None):
     o = Path(ordner); o.mkdir(parents=True)
-    (o / "paket.json").write_text(json.dumps({"name": s.name}), encoding="utf-8")
+    (o / "paket.json").write_text(json.dumps({"name": s.name, "quellen": quellen}), encoding="utf-8")
 
 
 BERICHT = {"gitter": [2, 2], "bodensaetze": {}, "gebaeudesaetze": {}, "zellen": {"gebaeude": 1},
@@ -43,7 +43,8 @@ class TestStandortBauen(unittest.TestCase):
         shutil.rmtree(self.d)
 
     def schreibe_rezept(self, **extra):
-        r = {"name": "Neu", "inx": str(self.inx), "listen": [str(self.liste)], "ziel": str(self.ziel)}
+        r = {"name": "p", "titel": "Neu", "inx": str(self.inx), "listen": [str(self.liste)], "ziel": str(self.ziel),
+             "herkunft_hinweis": "Vorläufer-Skript"}
         r.update(extra)
         self.rezept.write_text(json.dumps(r), encoding="utf-8")
 

@@ -65,7 +65,7 @@ class Batch(unittest.TestCase):
         ausfuehrbar(werkzeug / "palmrun", PALMRUN)
         k = Konfig(pakete=r / "pakete", szenarien=r / "sz", jobs=r / "jobs", palm_arbeit=r,
                    pmeteo_venv=r / "venv", python=ausfuehrbar(r / "fall_bauen_attrappe", FALL_BAUEN),
-                   palmrun_optionen="-c test -X 8", protokoll=r / "web.jsonl", batches=r / "batches",
+                   palmrun_optionen="-c test -X 8", protokoll=r / "web.jsonl", batches=r / "batches", daten=r,
                    palmrun=str(werkzeug / "palmrun"))
         (r / "jobs").mkdir()
         self.sp = Speicher(k, lader=hof)

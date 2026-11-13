@@ -45,6 +45,7 @@ HIER = Path(__file__).resolve().parent
 REPO = HIER.parents[2]
 sys.path.insert(0, str(HIER))
 sys.path.insert(0, str(REPO / "core"))
+import laender  # noqa: E402
 import modellkarte_aktualisieren as mk  # noqa: E402
 from standort_konfig import KONFIG  # noqa: E402
 from klimacheck_core.standort import lade_katalog, lade_paket, pruefe  # noqa: E402
@@ -53,7 +54,6 @@ VERSION = "0.1"
 STATUS_HERKUNFT = {"NACHDIGITALISIERT": 1, "AUTOMATISCH_UNGEPRUEFT": 2, "UNGEPRUEFTER FALLBACK": 3}
 HERKUNFT_GEBAEUDE = 2
 DICHTEN = ("licht", "mittel", "dicht")
-LIZENZ_NRW = "Datenlizenz Deutschland – Zero – Version 2.0 (dl-de/zero-2-0)"
 GEBAEUDEQUELLE = {"NRW": "Geobasis NRW, 3D-Gebäudemodell LoD2 (CityGML)",
                   "HE": "HVBG Hessen, INSPIRE Gebäude 3D LoD2 (WFS, INSPIRE-GML)"}
 LIZENZ_OSM = "Open Database License (ODbL) 1.0, © OpenStreetMap-Mitwirkende"
@@ -211,7 +211,7 @@ def exportieren(gpkg, ziel, name=KONFIG["name"], ausschnitt=None, kern=None,
         "erstellt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "quellen": [
             {"inhalt": "Gebäudegrundrisse und -höhen", "quelle": GEBAEUDEQUELLE.get(KONFIG["land"], KONFIG["land"]),
-             "lizenz": KONFIG["lizenz_geobasis"]},
+             **{k: laender.quelle(KONFIG["land"].lower(), "lod2")[k] for k in ("lizenz", "beleg")}},
             {"inhalt": "automatische Belagsvorschläge", "quelle": "OpenStreetMap (Overpass)", "lizenz": LIZENZ_OSM},
             {"inhalt": "Belag-, Grün-, Kronen- und Baumkartierung", "quelle": "Nachdigitalisierung in QGIS (_edit-Ebenen)"},
             {"inhalt": "Standardbelag für nicht kartierte Flächen", "quelle": "Annahme (basis_default), ungeprüft"},

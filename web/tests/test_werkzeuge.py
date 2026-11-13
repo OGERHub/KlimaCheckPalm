@@ -36,11 +36,24 @@ class TestWerkzeuge(unittest.TestCase):
             self.assertIn(s, namen)
 
     def test_rezepte(self):
-        r = {x["name"]: x for x in w.rezepte()}
-        self.assertIn("KAM_Liebigstrasse", r)
-        self.assertTrue(r["KAM_Liebigstrasse"]["aufrufe"][0].endswith("--trocken"))
-        self.assertIn("standort_bauen.py", r["KAM_Liebigstrasse"]["aufrufe"][0])
-        self.assertIn("antrieb_bauen.py", r["steinmuehle_hitze_20260626-27"]["aufrufe"][1])
+        with tempfile.TemporaryDirectory() as d:
+            w0 = Path(d)
+            p = w0 / "projekte" / "p1"
+            (p / "basis").mkdir(parents=True); (p / "klima").mkdir()
+            (p / "projekt.json").write_text(json.dumps({"titel": "T", "batch": "p1_a"}), encoding="utf-8")
+            (p / "basis" / "standort.json").write_text(json.dumps({"name": "p1", "inx": "../eingaben/m.inx"}), encoding="utf-8")
+            (p / "klima" / "antrieb_x.json").write_text(json.dumps({"name": "hitze", "station": "s", "ziel": "antrieb_x"}), encoding="utf-8")
+            (p / "klima" / "kaputt.json").write_text("{", encoding="utf-8")
+            r = {x["art"]: x for x in w.rezepte(w0)}
+        self.assertEqual(set(r), {"projekt", "standort", "antrieb"})
+        self.assertEqual(r["projekt"]["ziel"], "p1_a")
+        self.assertIn("projekt.py p1 status", r["projekt"]["aufrufe"][0])
+        self.assertTrue(r["standort"]["aufrufe"][0].endswith("--trocken"))
+        self.assertIn("standort_bauen.py", r["standort"]["aufrufe"][0])
+        self.assertEqual(r["standort"]["ziel"], "paket")
+        self.assertIn("antrieb_bauen.py", r["antrieb"]["aufrufe"][1])
+        self.assertEqual(r["antrieb"]["datei"], "daten:projekte/p1/klima/antrieb_x.json")
+        self.assertEqual(w.rezepte(w0 / "fehlt"), [])
 
     def test_impressum(self):
         with tempfile.TemporaryDirectory() as d:

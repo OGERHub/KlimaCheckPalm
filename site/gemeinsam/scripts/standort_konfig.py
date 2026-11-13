@@ -19,7 +19,6 @@ VORGABE = {
     "hof": "hof_heliosschule.geojson",
     "puffer_m": 50.0,
     "land": "NRW",
-    "lizenz_geobasis": "Datenlizenz Deutschland – Zero – Version 2.0 (dl-de/zero-2-0)",
 }
 
 KONFIG = dict(VORGABE)

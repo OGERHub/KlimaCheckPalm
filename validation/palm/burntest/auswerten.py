@@ -158,7 +158,8 @@ class Auswertung:
         if i not in self._cache:
             e = self.info(i)
             l = self.lauf[i]
-            self._cache[i] = (felder(self.jobs / l.fall, l.fall)
+            fall = e["lauf"].get("fall", l.fall) if e else l.fall   # Name zur Laufzeit (alt: kb_<id>)
+            self._cache[i] = (felder(self.jobs / fall, fall)
                               if e and e.get("status") == "fertig" and l.modus == "les" else None)
         return self._cache[i]
 

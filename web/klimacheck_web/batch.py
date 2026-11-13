@@ -1,6 +1,6 @@
 """Batchläufe: mehrere Fälle (Szenario + Einstellungen) als ein Startskript nacheinander.
 
-Ablage KC_BATCHES/<name>/ (Vorgabe ~/dev/klimacheck_daten/batches):
+Ablage KC_BATCHES/<name>/ (Vorgabe $KC_DATEN/batches):
 
   batch.json   Name, Standort, Zeitpunkt, je Eintrag Fall, Szenario, Einstellungen und der
                vollständige fall_bauen.py-Befehl. Diese Datei ist die Schnittstelle: dieselbe

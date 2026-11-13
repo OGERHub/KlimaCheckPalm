@@ -1,6 +1,6 @@
 """station_antrieb.py: Stationsexport -> FOX, SIMX (Simple/Full Forcing), KlimaCheck-Antrieb.
 
-Fremde Bezüge: Aufbau der FOX wie die ENVI-met-Datei try2015.FOX (docs/data, falls vorhanden),
+Fremde Bezüge: Aufbau der FOX wie die ENVI-met-Datei try2015.FOX (<KC_DATEN>/gemeinsam/klima/try, falls vorhanden),
 Simple Forcing wie in einer mit ENVI-Guide 5.9 gespeicherten SIMX (24 Werte, Index = Uhrzeit),
 Feldnamen des KlimaCheck-Antriebs aus fall_bauen.ANTRIEB_FELDER."""
 import json
@@ -14,6 +14,7 @@ HIER = Path(__file__).resolve().parent
 WURZEL = HIER.parents[2]
 sys.path.insert(0, str(HIER.parent / "scripts"))
 import station_antrieb as sa  # noqa: E402
+import daten  # noqa: E402
 
 KOPF = "Name: x\nAggregation: Stunde\n\nTimeStamp;Avg;MinTime;Min;MaxTime;Max\n"
 INX = ('<ENVI-MET_Datafile><locationData><location_Longitude> 8.76 </location_Longitude>'
@@ -70,7 +71,7 @@ class TestStationAntrieb(unittest.TestCase):
     def test_fox_wie_try(self):
         b = json.loads((self.aus / "n.FOX").read_text(encoding="utf-8"))
         self.assertEqual(len(b["timestepList"]), 48)
-        try_fox = WURZEL / "docs" / "data" / "try2015.FOX"
+        try_fox = daten.gemeinsam() / "klima" / "try" / "try2015.FOX"
         if try_fox.exists():
             a = json.loads(try_fox.read_text(encoding="utf-8-sig"))
             self.assertEqual(set(a), set(b))

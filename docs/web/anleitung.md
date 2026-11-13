@@ -33,13 +33,14 @@ venv, Prüfung), auf einem Rechner mit PALM `bash install/04_klimacheck.sh`
 
 | Variable | Vorgabe | Inhalt |
 | --- | --- | --- |
-| `KC_PAKETE` | `~/dev/klimacheck_daten/pakete` | Standortpakete |
-| `KC_SZENARIEN` | `~/dev/klimacheck_daten/szenarien` | Szenarien je Standort, Meteo-Profile in `_antrieb/` |
+| `KC_DATEN` | `~/klimacheck_daten` | Wurzel des Datenordners ([Ablage](../ablage.md)); die Ordner darunter gelten, solange ihre eigene Variable nicht gesetzt ist |
+| `KC_PAKETE` | `$KC_DATEN/pakete` | Standortpakete (Altablage; Projekte unter `$KC_DATEN/projekte/<id>/paket`) |
+| `KC_SZENARIEN` | `$KC_DATEN/szenarien` | Szenarien je Standort (Altablage; Projekte: `varianten/`); Meteo-Profile in `$KC_DATEN/gemeinsam/klima/meteo` |
 | `KC_JOBS` | `~/dev/_palm_runs/JOBS` | PALM-Jobordner |
 | `KC_PALM_ARBEIT` | `~/dev/_palm_runs` | Arbeitsordner von `palmrun` (mit `tmp/`) |
 | `KC_PMETEO_VENV` | `~/dev/_palm_meteo/.venv` | venv mit `pmeteo` |
 | `KC_PALM_CSD` | `~/dev/_palm_src/palm_model_system-master/packages/static_driver/palm_csd` | Baumgenerator von PALM |
-| `KC_PROTOKOLL` | `~/dev/klimacheck_daten/protokoll/web.jsonl` | Aktionsprotokoll |
+| `KC_PROTOKOLL` | `$KC_DATEN/protokoll/web.jsonl` | Aktionsprotokoll |
 | `KC_IMPRESSUM` | `~/.config/klimacheck/impressum.json` | Name, Web und Kontakt für die Fußzeile |
 
 Impressum: `web/starten.sh --name "…" --web "…" --kontakt "…"` schreibt die drei Angaben in
@@ -187,7 +188,7 @@ Wind folgt einem logarithmischen Profil durch 10 m mit der Rauigkeit z0.
 | z0 | 0,1 m | Rauigkeitslänge für das Windprofil |
 
 `heisser_tag` ist fest. Eigene Profile: Felder ändern, Namen eintragen, „Als Profil
-speichern“ (Datei `KC_SZENARIEN/_antrieb/<name>.json`). Der Himmel ist immer wolkenlos
+speichern“ (Datei `$KC_DATEN/gemeinsam/klima/meteo/<name>.json`). Der Himmel ist immer wolkenlos
 (Clear-Sky-Strahlung in PALM).
 
 ## 8. Simulation vorbereiten
@@ -293,7 +294,7 @@ verantworten, sich aber nicht mit Namelists, Treiberdateien und `palmrun` befass
    ohne Web-Oberfläche und ohne Browser weiter.
 
 Das Startskript `starten.sh` steht im Batchordner (`KC_BATCHES/<name>/`, Vorgabe
-`~/dev/klimacheck_daten/batches`) und enthält jeden Befehl im Klartext: Fall bauen
+`$KC_DATEN/batches`) und enthält jeden Befehl im Klartext: Fall bauen
 (`fall_bauen.py` mit allen Optionen), `pmeteo` (nur LES), `palmrun`. Die Fälle laufen nacheinander.
 Vor jedem Fall wartet das Skript, solange ein anderer PALM-Prozess läuft. Bricht ein Fall ab
 (Fallbau, pmeteo oder PALM), folgt der nächste. Der Skriptkopf nennt die Befehle zum Starten,

@@ -22,6 +22,9 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field, replace
 
 GROSS = [-1.0e9, -1.0e9, 1.0e9, 1.0e9]          # Rechteck über das ganze Paket
+# Modell der Matrix: die Szenarien unten setzen Koordinaten dieses Standortpakets. Die Kennung steht
+# im Fallnamen (kb_<modell>_<id>); bis 13.11.2026 hießen die Fälle kb_<id> (Name im Ergebnis-JSON).
+MODELL = "legacy_hof"
 
 SZENARIEN = {
     "ist": [],
@@ -59,7 +62,7 @@ class Lauf:
 
     @property
     def fall(self) -> str:
-        return f"kb_{self.id}"
+        return f"kb_{MODELL}_{self.id}"
 
     def argumente(self, paket: str, jobs: str, antrieb: str, szenario: str, hmax: float | None) -> list[str]:
         """Argumente für validation/palm/les_tag/fall_bauen.py."""

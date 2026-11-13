@@ -1,0 +1,5 @@
+{
+ "_hinweis": "Benannte Rechnungen für Projekte (projekt.py). Gleiche Einstellungen für Basis und Varianten, damit Vergleiche sauber sind. Felder wie Speicher.EINSTELLUNGEN; Antrieb und Tag kommen aus der Klimabedingung.",
+ "oberflaeche_standard": {"modus": "oberflaeche", "stufe": 1, "sonne_ab": 30, "winddamp": true, "transpiration": true, "kontext": 0.0},
+ "les_standard": {"modus": "les", "stufe": 1, "sonne_ab": 30, "winddamp": true, "transpiration": true, "kontext": 0.0}
+}

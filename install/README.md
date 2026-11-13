@@ -27,16 +27,17 @@ Ohne Internetzugang zu gitlab.palm-model.org das PALM-Archiv vom alten Rechner m
 | `03_palm_meteo.sh` | PALM-meteo aus dem PALM-Quelltext kopieren, KlimaCheck-Korrekturen anwenden, venv mit dem PALM-meteo-Skript `setup` | `~/dev/_palm_meteo/.venv/bin/pmeteo` |
 | `04_klimacheck.sh` | KlimaCheck-venv (`scripts/venv_anlegen.sh`), Datenordner, Umgebungsdatei | `<repo>/.venv`, `~/.config/klimacheck/umgebung.sh` |
 | `pruefen.sh` | Werkzeuge, Kerne, PALM, PALM-meteo, venv, Daten, Tests; mit `--rauchtest` Burntest-Lauf `a_ofl` | Liste ok/FEHLT, Rückgabewert 0 nur ohne Fehlendes |
-| `daten_packen.sh` | auf dem alten Rechner: Standortpakete, Szenarien, Wetterprofile packen | `klimacheck_daten_<datum>.tar.gz` |
+| `daten_umziehen.sh` | Datenordner an einen neuen Ort verschieben (z. B. `/datadisk/klimacheck_daten`), Umgebungsdatei neu schreiben; bricht ab, wenn ein Batch läuft | `bash install/daten_umziehen.sh <ziel>` |
+| `daten_packen.sh` | auf dem alten Rechner: Datenordner packen (Projekte, Gemeinsames, Altablage, git-Verlauf) | `klimacheck_daten_<datum>.tar.gz` |
 
 Jedes Skript lässt Vorhandenes unverändert und kann wiederholt werden. Jeder Befehl steht mit
-Zeitstempel (UTC) im Protokoll `~/dev/klimacheck_daten/protokoll/install_<zeit>.log`.
+Zeitstempel (UTC) im Protokoll `$KC_DATEN/protokoll/install_<zeit>.log`.
 
 ## Pfade
 
 Vorgaben wie auf hal2, alle über Umgebungsvariablen vor dem Aufruf änderbar (`install/lib.sh`):
 `KC_DEV` (`~/dev`), `KC_PALM_SRC`, `KC_PALM_BUILD`, `KC_PALM_ARBEIT` (`~/dev/_palm_runs`),
-`KC_PMETEO`, `KC_DATEN` (`~/dev/klimacheck_daten`), `KC_VENV`, `KC_KERNE` (8, Zahl der
+`KC_PMETEO`, `KC_DATEN` (`~/klimacheck_daten`, auf hal2 `/datadisk/klimacheck_daten`; Wurzel des Datenordners, frei wählbar; [Ablage](../docs/ablage.md)), `KC_VENV`, `KC_KERNE` (8, Zahl der
 PALM-Prozesse). `04_klimacheck.sh` schreibt sie nach `~/.config/klimacheck/umgebung.sh`
 (`KC_UMGEBUNG`); `web/starten.sh` liest diese Datei, damit gelten sie auch für Batchläufe.
 Für Burntest und Hand-Starts vorher `source ~/.config/klimacheck/umgebung.sh`.

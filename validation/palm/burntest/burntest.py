@@ -15,7 +15,7 @@ Fertige Läufe werden übersprungen; ein Abbruch des Skripts verliert nur den la
 
 Belegt die Web-Oberfläche oder ein anderer PALM-Lauf den Rechner, wartet das Skript. Jeder
 Burntest-Lauf legt in seinem Fallordner starten.pid an; so sieht die Web-Oberfläche ihn als
-belegt und startet nichts dazu. Die Fälle heißen kb_<id> und erscheinen in der Fallliste der
+belegt und startet nichts dazu. Die Fälle heißen kb_<modell>_<id> (bis 13.11.2026 kb_<id>) und erscheinen in der Fallliste der
 Web-Oberfläche.
 """
 from __future__ import annotations
@@ -48,11 +48,18 @@ def _env(name: str, vorgabe: Path) -> Path:
 
 # Vorgaben wie die Web-Oberfläche (Umgebungsvariablen KC_*, siehe install/README.md)
 VORGABE = {
-    "paket": _env("KC_PAKETE", HOME / "dev/klimacheck_daten/pakete") / "legacy_hof",
+    "paket": _env("KC_PAKETE", _env("KC_DATEN", HOME / "klimacheck_daten") / "pakete") / "legacy_hof",
     "runs": _env("KC_PALM_ARBEIT", HOME / "dev/_palm_runs"),
     "venv": _env("KC_PMETEO_VENV", HOME / "dev/_palm_meteo/.venv"),
     "python": _env("KC_PYTHON", REPO / ".venv/bin/python"),
 }
+
+
+def code_stand() -> str:
+    """Commit des Repos, mit -dirty bei ungesicherten Änderungen; im Ergebnis jedes Laufs."""
+    aus = subprocess.run(["git", "-C", str(REPO), "describe", "--always", "--dirty", "--abbrev=12"],
+                         capture_output=True, text=True)
+    return aus.stdout.strip() or "unbekannt"
 
 
 def jetzt() -> str:
@@ -128,6 +135,8 @@ def cpu_datei(text: str) -> dict:
 
 class Burntest:
     def __init__(self, paket: Path, runs: Path, venv: Path, hmax: float | None, palmrun: str, python: Path):
+        if paket.name != mx.MODELL:
+            raise SystemExit(f"Die Matrix gilt für das Paket {mx.MODELL} (Koordinaten der Szenarien), nicht {paket.name}")
         self.paket, self.runs, self.venv, self.hmax, self.palmrun = paket, runs, venv, hmax, palmrun
         self.jobs = runs / "JOBS"
         self.bt = runs / "BURNTEST"
@@ -180,7 +189,8 @@ class Burntest:
         while (wer := belegt(self.jobs, os.getpid())):
             print(f"{l.id}: Rechner belegt ({', '.join(wer)}), warte 60 s", flush=True)
             time.sleep(60)
-        erg = {"lauf": l.als_dict(), "start_utc": jetzt(), "hmax_m": self.hmax}
+        erg = {"lauf": l.als_dict(), "start_utc": jetzt(), "hmax_m": self.hmax, "code": code_stand(),
+               "paket": str(self.paket)}
         if job.exists():                                 # Reste eines unterbrochenen Laufs, nur kb_*
             assert job.name.startswith("kb_"), job
             shutil.rmtree(job)

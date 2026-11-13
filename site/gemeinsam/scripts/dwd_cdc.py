@@ -11,7 +11,7 @@ Prüfungen (Konventionen wie in meteoGermany/src/functions/fun_clim_data.R, read
 - jede Zeile trägt die Stations-ID aus dem Dateinamen;
 - -999 ist Fehlwert (None); fehlt ein Wert, den ein Stundenwert braucht, bricht der Lauf ab.
 
-Zeit und Einheiten laut DWD-Datensatzbeschreibungen (DESCRIPTION_*.pdf, von dwd_holen.py in docs/data/dwd/<SID>/ abgelegt):
+Zeit und Einheiten laut DWD-Datensatzbeschreibungen (DESCRIPTION_*.pdf, von dwd_holen.py in <KC_DATEN>/gemeinsam/dwd/<SID>/ abgelegt):
 - MESS_DATUM ist UTC (recent/); Summen (DS_10, GS_10, LS_10 in J/cm²) gelten für die
   vorangegangenen 10 Minuten, der Stempel ist also das Intervallende.
 - Stundenwert einer Summe zur vollen Stunde t: Mittel über [t-30 min, t+30 min), das sind die

@@ -1,0 +1,79 @@
+# Datenablage: Projekte
+
+Stand 13.11.2026. Entscheidung des Projektleiters: Studien liegen in Datenordnern, getrennt vom Code,
+und sind für wissenschaftliche Nutzung zusätzlich versionierbar.
+
+## Wurzel und Aufbau
+
+Wurzel ist `KC_DATEN`, frei wählbar (Vorgabe `~/klimacheck_daten` in `core/klimacheck_core/ablage.py`,
+für die Shell in `install/lib.sh`, `web/starten.sh`, `site/standort.sh`; auf hal2 `/datadisk/klimacheck_daten`). Alle Ordner darunter, auch
+`pakete`, `szenarien`, `batches` und `protokoll`, folgen ihr, solange ihre eigene Variable nicht gesetzt
+ist. `install/04_klimacheck.sh` schreibt `KC_DATEN` in die Umgebungsdatei. Die Wurzel ist ein eigenes
+git-Repository.
+
+```
+<KC_DATEN>/
+  projekte/<projekt>/            ein Projekt = ein Basismodell (model_base, Szenario "ist")
+    projekt.json                 Projektrezept: Basis, Varianten, Klima, Rechnungen (projekt.py)
+    basis/standort.json          Standortrezept (standort_bauen.py)
+    basis/bericht.json           Bericht des letzten Paketbaus
+    eingaben/                    Rohdaten des Projekts mit HERKUNFT.md (INX, Lage, Stationsdaten)
+    paket/                       gebautes Basismodell (Standortpaket)
+    varianten/<name>.json        angepasste Modelle (model_adapted): Szenarien mit Maßnahmen
+    klima/<rezept>.json          Antriebsrezepte (antrieb_bauen.py), gebaut nach klima/<rezept>/
+    export/                      Ergebnisse für QGIS
+    MANIFEST.sha256              Prüfsummen der großen Dateien
+  gemeinsam/                     von mehreren Projekten genutzt
+    listen/                      ENVI-met-Parameterlisten (Materialien, Pflanzen)
+    vorlagen/                    SIMX-Vorlagen
+    klima/meteo/<name>.json      Meteo-Profile (ideale Antriebe, Weboberfläche)
+    klima/try/                   TRY-Antriebe (FOX)
+    dwd/<station>/               DWD-Rohdaten (dwd_holen.py)
+    MANIFEST.sha256
+  batches/                       Batches (vorerst gemeinsam für alle Projekte)
+  protokoll/                     Protokoll der Weboberfläche
+```
+
+Im Code-Repository bleiben Werkzeuge, Länderrezepte (`site/gemeinsam/laender/`), die
+Standard-Rechenprofile, Tests und Doku. Die Läufe (`~/dev/_palm_runs/JOBS`) bleiben außerhalb; ein
+Projekt kennt seine Fälle über den Batch, Auswertungen landen in `export/`.
+
+## Regeln
+
+- **Name:** Projektordner = `name` im Standortrezept = Standort-ID der Weboberfläche. `titel` ist der
+  Anzeigename im Paket.
+- **Pfade in Rezepten** gelten ab dem Ordner der Rezeptdatei. Gemeinsames erreicht ein Rezept über
+  `../../gemeinsam/…` (aus `basis/` oder `klima/` eines Projekts: `../../../gemeinsam/…`), andere
+  Projekte über `../../<projekt>/…`. „~“ ist das Home.
+- **Ein Ort je Sache:** Varianten und Meteo-Profile liegen nur im Datenordner; das Projektrezept
+  nennt sie beim Namen. Ein Antriebsrezept gibt es je Station und Zeitraum; andere Projekte
+  verweisen darauf.
+- **Herkunft:** jede Eingabe mit `HERKUNFT.md` oder `herkunft.json` (Anbieter, Kennung, Zeitraum,
+  Abrufdatum, Lizenz, Verarbeitung).
+
+## Versionierung
+
+- In git: alle Textdateien (JSON, Markdown, CSV, Prüfsummen).
+- Nicht in git: große und binäre Dateien (`.gitignore` im Datenordner: Raster, Archive,
+  ENVI-met-Modelle und -Antriebe, GeoPackages, Tabellenkalkulation, PDF). Für sie hält
+  `MANIFEST.sha256` je Projekt und in `gemeinsam/` Pfad und Prüfsumme fest:
+
+  ```bash
+  $PY site/gemeinsam/scripts/daten_manifest.py gitignore   # einmalig: .gitignore aus dem Werkzeug
+  $PY site/gemeinsam/scripts/daten_manifest.py schreiben   # nach Änderungen an großen Dateien
+  $PY site/gemeinsam/scripts/daten_manifest.py pruefen     # stimmt der Bestand mit dem Repo?
+  ```
+
+- Zur Veröffentlichung kommen die großen Dateien mit dem Manifest in ein Archiv (z. B. Zenodo); das
+  Manifest belegt, dass es dieselben sind.
+
+## Übergang
+
+- Die Weboberfläche liest Paket und Varianten zuerst aus `projekte/<id>/`, sonst aus der alten
+  Ablage (`pakete/<id>`, `szenarien/<id>`). `legacy_hof`, `steinmuehle_marburg` (Download-Weg) und
+  Helios bleiben vorerst dort.
+- **Liebigstraße und Steinmühle** sind die ersten Projekte. Ihre Basismodelle stammen aus dem
+  Vorläufer-Skript des Projektleiters und waren operationell in ENVI-met; eine Herkunft aus Download
+  und QGIS-Nachkartierung gibt es für sie nicht (bewusste Lücke, Entscheidung 13.11.2026).
+- In `docs/data` bleiben Arbeitsstände (INX-Sicherungen, Korrekturpakete, Datenbanken, PDFs), bis
+  über sie entschieden ist.

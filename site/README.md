@@ -65,7 +65,7 @@ eigene Angaben ersetzen die jeweilige Vorgabe. `--kein-qgis` lädt nur Daten.
 | `gpkg`, `hof`, `qgis_projekt` | Kartierungs-GeoPackage, Hof-GeoJSON, QGIS-Projekt (relativ zum Ordner) |
 | `puffer_m` | Rand um den Hof im Importgebiet |
 | `mitte_epsg25832`, `fenster_m` | optional: Importgebiet zusätzlich als Quadrat um die Mitte (`laden --mitte`, `--fenster`) |
-| `lizenz_geobasis`, `baumquelle`, `baumkataster_arcgis` | Lizenztext, Herkunft der Bäume, optional ein städtisches Baumkataster (ArcGIS, nur NRW-Adapter) |
+| `baumquelle`, `baumkataster_arcgis` | Herkunft der Bäume, optional ein städtisches Baumkataster (ArcGIS, nur NRW-Adapter); Lizenz und Beleg der Gebäudedaten kommen aus dem Länderrezept (`gemeinsam/laender/<land>.json`, Quelle `lod2`) |
 
 ## Bekannte Dubletten
 

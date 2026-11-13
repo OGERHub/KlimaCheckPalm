@@ -14,7 +14,7 @@ Damit liefert core.palm_treiber für den Ist-Zustand dieselben PALM-Felder wie d
 bisherige Treiber kc_les_0721_static (geprüft in test_legacy_standort.py); Szenarien
 können Beläge, Zellvegetation, Parameterbäume und 3D-Pflanzen ergänzen.
 
-  python3 legacy_standort.py --ziel ~/dev/klimacheck_daten/pakete/legacy_hof
+  python3 legacy_standort.py --ziel $KC_DATEN/pakete/legacy_hof
 """
 from __future__ import annotations
 

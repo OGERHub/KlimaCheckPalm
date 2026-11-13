@@ -5,7 +5,7 @@
         --tage 2026-06-26 2026-06-27 --ziel <ordner> [--wind-min 2.0] [--richtung 180] [--station-utc 2]
         [--strahlung <DWD-10min-SOLAR.zip>] [--druck <DWD-10min-TU.zip>]
 
-Für den Alltag: antrieb_bauen.py mit einem Rezept (site/gemeinsam/rezepte/antrieb_*.json) ruft dies auf.
+Für den Alltag: antrieb_bauen.py mit einem Rezept (<KC_DATEN>/projekte/<projekt>/klima/*.json) ruft dies auf.
 
 Schreibt in <ziel>:
 - <name>.FOX         ENVI-met Full Forcing (JSON, Aufbau wie try2015.FOX), alle --tage stündlich

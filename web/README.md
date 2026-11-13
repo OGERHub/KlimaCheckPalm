@@ -60,12 +60,13 @@ bash ~/dev/klimacheck/scripts/venv_anlegen.sh --test   # anlegen und alle Tests 
 gerade eine andere venv aktiv ist, und prüft vorab die Pakete. Der Fallbau läuft mit demselben Python
 (`KC_PYTHON`). PALM-meteo bleibt in seiner eigenen venv (`KC_PMETEO_VENV`).
 
-Umgebungsvariablen (Vorgaben in `klimacheck_web/speicher.py`):
+Umgebungsvariablen (Vorgaben in `klimacheck_web/speicher.py`, Datenwurzel in `core/klimacheck_core/ablage.py`):
 
 | Variable | Vorgabe | Inhalt |
 | --- | --- | --- |
-| `KC_PAKETE` | `~/dev/klimacheck_daten/pakete` | je Standort ein Paketordner |
-| `KC_SZENARIEN` | `~/dev/klimacheck_daten/szenarien` | Szenario-JSON |
+| `KC_DATEN` | `~/klimacheck_daten` | Wurzel des Datenordners ([Ablage](../docs/ablage.md)); die Ordner darunter gelten, solange ihre eigene Variable nicht gesetzt ist |
+| `KC_PAKETE` | `$KC_DATEN/pakete` | je Standort ein Paketordner (Altablage) |
+| `KC_SZENARIEN` | `$KC_DATEN/szenarien` | Szenario-JSON (Altablage) |
 | `KC_JOBS` | `~/dev/_palm_runs/JOBS` | PALM-Jobordner (muss `KC_PALM_ARBEIT/JOBS` sein) |
 | `KC_PALM_ARBEIT` | `~/dev/_palm_runs` | Arbeitsordner von `palmrun` |
 | `KC_PMETEO_VENV` | `~/dev/_palm_meteo/.venv` | venv mit `pmeteo` |

@@ -34,8 +34,8 @@ const kopie=t=>`<code>${esc(t)}</code><button data-kopie="${esc(t)}" title="In d
 let D=null;
 function zeigen(){const f=$('filter').value.trim().toLowerCase(),passt=o=>!f||JSON.stringify(o).toLowerCase().includes(f);
  const r=D.rezepte.filter(passt);
- $('rezepte').innerHTML=r.length?`<div class="panel"><h2>Rezepte (site/gemeinsam/rezepte): Hauptarbeiten mit einem Aufruf</h2><table><tr><th>Rezept</th><th>Modell → Ziel</th><th>Aufruf</th></tr>`+
-  r.map(x=>`<tr><td><b>${esc(x.name)}</b> <span class="hint">(${esc(x.art||"")})</span><br><span class="hint">${esc(x.datei)}</span></td><td class="hint">${esc(x.inx||'')}<br>→ ${esc(x.ziel||'')}</td><td>${x.aufrufe.map(kopie).join('<br>')}</td></tr>`).join('')+'</table></div>':'';
+ $('rezepte').innerHTML=r.length?`<div class="panel"><h2>Rezepte der Projekte (KC_DATEN/projekte): Hauptarbeiten mit einem Aufruf</h2><table><tr><th>Rezept</th><th>Modell → Ziel</th><th>Aufruf</th></tr>`+
+  r.map(x=>`<tr><td><b>${esc(x.projekt||'')}: ${esc(x.name)}</b> <span class="hint">(${esc(x.art||"")})</span><br><span class="hint">${esc(x.datei)}</span></td><td class="hint">${esc(x.inx||'')}<br>→ ${esc(x.ziel||'')}</td><td>${x.aufrufe.map(kopie).join('<br>')}</td></tr>`).join('')+'</table></div>':'';
  $('gruppen').innerHTML=D.gruppen.map(g=>{const e=g.eintraege.filter(passt);if(!e.length)return'';
   return `<div class="panel"><h2>${esc(g.titel)}</h2><table><tr><th style="width:24%">Werkzeug</th><th style="width:30%">Zweck</th><th>Aufruf</th><th style="width:12%">Doku</th></tr>`+
   e.map(x=>`<tr><td>${esc(x.werkzeug.replace(/`/g,''))}</td><td>${esc(x.zweck.replace(/`/g,''))}</td><td>${x.aufrufe.length?x.aufrufe.map(kopie).join('<br>'):'<span class="hint">–</span>'}</td><td class="hint">${x.doku.map(d=>esc(d.text)).join('<br>')}</td></tr>`).join('')+'</table></div>'}).join('');

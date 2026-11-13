@@ -90,23 +90,26 @@ nohup ~/dev/klimacheck/.venv/bin/python burntest.py laufen --stufen A > ~/dev/_p
 ~/dev/klimacheck/.venv/bin/python auswerten.py
 ```
 
-Stufe D in einer Shell, die offen bleibt (`tmux`), erst die Probe, dann alle:
+Stufe D: erst die Probe (Wind 180°, LES Ist und Birken, drei Oberflächenläufe), dann, wenn beide
+Probe-LES fertig sind, alle übrigen. Das Skript wartet, solange ein anderer Burntest läuft, und
+schreibt nach `$KC_PALM_ARBEIT/BURNTEST/logs/stufe_d*.log`:
 
 ```bash
-cd ~/dev/klimacheck/validation/palm/burntest
-P=~/dev/klimacheck/.venv/bin/python
-$P burntest.py laufen --stufen D --nur d_r180_ist_ofl,d_r180_birken3_ofl,d_r180_tartan_sand_ofl,d_r180_ist_les,d_r180_birken3_les \
-    2>&1 | tee ~/dev/_palm_runs/burntest_D_probe.log
-$P burntest.py laufen --stufen D 2>&1 | tee ~/dev/_palm_runs/burntest_D.log
+cd ~/dev/klimacheck
+nohup bash validation/palm/burntest/stufe_d.sh > /dev/null 2>&1 &
 ```
+
+Abbrechen: `kill -TERM -- -<PGID>` mit der Prozessgruppe des Skripts (`ps -o pid,pgid,args -u $USER --forest`);
+das beendet auch `burntest.py`, `palmrun` und PALM. Den unterbrochenen Fall baut der nächste Aufruf neu.
 
 - Fertige und abgebrochene Läufe werden übersprungen (`--neu` wiederholt sie); ein unterbrochener
   Lauf wird beim nächsten Aufruf neu gebaut.
 - Läuft schon ein PALM-Lauf (Web-Oberfläche oder anderer), wartet das Skript. Jeder Burntest-Lauf
   legt `starten.pid` in seinen Fallordner, damit die Web-Oberfläche ihn als belegt sieht.
-- Die Fälle heißen `kb_<id>` und erscheinen in der Fallliste der Web-Oberfläche; dort lassen sie
+- Die Fälle heißen `kb_<modell>_<id>`, z. B. `kb_legacy_hof_d_r180_ist_les` (bis 13.11.2026 `kb_<id>`; die
+  Auswertung nimmt den Namen aus dem Ergebnis-JSON), und erscheinen in der Fallliste der Web-Oberfläche; dort lassen sie
   sich ansehen und löschen.
-- Ergebnisse: `~/dev/_palm_runs/BURNTEST/<id>.json` (Status, Absturzort, PALM-Meldungen,
+- Ergebnisse: `~/dev/_palm_runs/BURNTEST/<id>.json` (Code-Stand `code` als `git describe --dirty`, Paket, Status, Absturzort, PALM-Meldungen,
   Wandzeiten, CPU-Zeiten, Zeitschritte), `bericht.md`, `bericht.json`, `rauschen.npz` (σ-Karten
   je Größe für spätere Differenzkarten).
 

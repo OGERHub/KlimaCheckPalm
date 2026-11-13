@@ -44,7 +44,7 @@ class Ablage(unittest.TestCase):
         r = Path(self.tmp.name)
         (r / "pakete" / "hof").mkdir(parents=True)
         (r / "pakete" / "hof" / "paket.json").write_text(json.dumps({"name": "hof", "spalten": 30, "zeilen": 20}))
-        self.sp = Speicher(Konfig(pakete=r / "pakete", szenarien=r / "sz", jobs=r / "jobs"), lader=hof)
+        self.sp = Speicher(Konfig(pakete=r / "pakete", szenarien=r / "sz", jobs=r / "jobs", daten=r), lader=hof)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -85,11 +85,47 @@ class Ablage(unittest.TestCase):
         self.assertEqual(self.sp._freier_fall("hof", "ist"), "kc_hof_ist_1")
         (self.sp.k.jobs / "kc_hof_ist_1").mkdir(parents=True)
         self.assertEqual(self.sp._freier_fall("hof", "ist"), "kc_hof_ist_2")
+        self.assertEqual(self.sp._freier_fall("legacy_hof", "plan_a", "oberflaeche"), "kc_legacy_hof_plan_a_ofl_1")
+        with self.assertRaises(ValueError):
+            self.sp._freier_fall("x" * 75, "ist")                          # PALM: höchstens 80 Zeichen
         self.assertEqual(self.sp.lauf_status("kc_hof_ist_1")["zustand"], "unbekannt")
         (self.sp.k.jobs / "kc_hof_ist_1" / "FERTIG").touch()
         self.assertEqual(self.sp.lauf_status("kc_hof_ist_1")["zustand"], "fertig")
         with self.assertRaises(ValueError):
             self.sp.lauf_status("../x")
+
+
+class Projektablage(unittest.TestCase):
+    """docs/ablage.md: projekte/<id>/paket und varianten zuerst, sonst die alte Ablage."""
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        r = Path(self.tmp.name)
+        kopf = json.dumps({"name": "hof", "spalten": 30, "zeilen": 20})
+        for o in (r / "projekte" / "neu" / "paket", r / "pakete" / "alt", r / "pakete" / "neu"):
+            o.mkdir(parents=True)
+            (o / "paket.json").write_text(kopf)
+        (r / "projekte" / "neu" / "varianten").mkdir()
+        self.r = r
+        self.sp = Speicher(Konfig(pakete=r / "pakete", szenarien=r / "sz", jobs=r / "jobs", daten=r), lader=hof)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_projekt_vor_alter_ablage(self):
+        st = {d["id"]: d["ablage"] for d in self.sp.standorte()}
+        self.assertEqual(st, {"alt": "alt", "neu": "projekt"})
+        self.assertEqual(self.sp.paket_ordner("neu"), self.r / "projekte" / "neu" / "paket")
+        self.assertEqual(self.sp.paket_ordner("alt"), self.r / "pakete" / "alt")
+
+    def test_varianten_im_projekt(self):
+        self.sp.neues_szenario("neu", "plan_a")
+        self.assertTrue((self.r / "projekte" / "neu" / "varianten" / "plan_a.json").exists())
+        self.sp.neues_szenario("alt", "plan_b")
+        self.assertTrue((self.r / "sz" / "alt" / "plan_b.json").exists())
+        self.assertEqual(self.sp.szenarien("neu"), ["ist", "plan_a"])
+
+    def test_meteo_im_gemeinsamen_ordner(self):
+        self.assertEqual(self.sp._antrieb_ordner(), self.r / "gemeinsam" / "klima" / "meteo")
 
 
 class AntriebUndLauf(unittest.TestCase):
@@ -98,7 +134,7 @@ class AntriebUndLauf(unittest.TestCase):
         r = Path(self.tmp.name)
         (r / "pakete" / "hof").mkdir(parents=True)
         (r / "pakete" / "hof" / "paket.json").write_text(json.dumps({"name": "hof", "spalten": 30, "zeilen": 20}))
-        self.sp = Speicher(Konfig(pakete=r / "pakete", szenarien=r / "sz", jobs=r / "jobs", palm_arbeit=r), lader=hof)
+        self.sp = Speicher(Konfig(pakete=r / "pakete", szenarien=r / "sz", jobs=r / "jobs", palm_arbeit=r, daten=r), lader=hof)
         self.r = r
 
     def tearDown(self):

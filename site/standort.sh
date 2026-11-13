@@ -58,7 +58,7 @@ case "$AKTION" in
   modellkarte) exec "$PY" "$SKRIPTE/modellkarte_aktualisieren.py" "$@";;
   export)
     ARGS=("$@"); s=" $* "
-    case "$s" in *" --ziel "*) ;; *) ARGS+=(--ziel "${KC_PAKETE:-$HOME/dev/klimacheck_daten/pakete}/$NAME");; esac
+    case "$s" in *" --ziel "*) ;; *) ARGS+=(--ziel "${KC_PAKETE:-${KC_DATEN:-$HOME/klimacheck_daten}/pakete}/$NAME");; esac
     case "$s" in *" --kern "*|*" --kern-ebene "*|*" --ausschnitt "*) ;; *)
       ARGS+=(--kern-ebene campus_edit); case "$s" in *" --rand "*) ;; *) ARGS+=(--rand 100);; esac;; esac
     echo "Export: standortpaket_exportieren.py ${ARGS[*]}"

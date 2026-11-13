@@ -26,6 +26,7 @@ import numpy as np
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "core"))
+from klimacheck_core import ablage  # noqa: E402
 from klimacheck_core.domain import ausschneiden, h_max  # noqa: E402
 from klimacheck_core.palm_baum import aufgeloest  # noqa: E402
 from klimacheck_core.standort import lade_katalog, pruefe  # noqa: E402
@@ -52,16 +53,18 @@ def palmrun_finden() -> str:
 
 @dataclass
 class Konfig:
-    pakete: Path = field(default_factory=lambda: _pfad("KC_PAKETE", "~/dev/klimacheck_daten/pakete"))
-    szenarien: Path = field(default_factory=lambda: _pfad("KC_SZENARIEN", "~/dev/klimacheck_daten/szenarien"))
+    pakete: Path = field(default_factory=lambda: ablage.unter("KC_PAKETE", "pakete"))
+    szenarien: Path = field(default_factory=lambda: ablage.unter("KC_SZENARIEN", "szenarien"))
     jobs: Path = field(default_factory=lambda: _pfad("KC_JOBS", "~/dev/_palm_runs/JOBS"))
     palm_arbeit: Path = field(default_factory=lambda: _pfad("KC_PALM_ARBEIT", "~/dev/_palm_runs"))
     pmeteo_venv: Path = field(default_factory=lambda: _pfad("KC_PMETEO_VENV", "~/dev/_palm_meteo/.venv"))
     palmrun_optionen: str = field(default_factory=lambda: os.environ.get(
         "KC_PALMRUN_OPTIONEN", '-c gfortran_default -a "d3#" -X 8 -v -z'))
     python: str = field(default_factory=lambda: os.environ.get("KC_PYTHON", sys.executable))
-    protokoll: Path = field(default_factory=lambda: _pfad("KC_PROTOKOLL", "~/dev/klimacheck_daten/protokoll/web.jsonl"))
-    batches: Path = field(default_factory=lambda: _pfad("KC_BATCHES", "~/dev/klimacheck_daten/batches"))
+    protokoll: Path = field(default_factory=lambda: ablage.unter("KC_PROTOKOLL", "protokoll/web.jsonl"))
+    batches: Path = field(default_factory=lambda: ablage.unter("KC_BATCHES", "batches"))
+    # Datenwurzel mit projekte/ und gemeinsam/ (docs/ablage.md, KC_DATEN)
+    daten: Path = field(default_factory=ablage.wurzel)
     palmrun: str = field(default_factory=lambda: palmrun_finden())
 
 
@@ -164,24 +167,45 @@ class Speicher:
         text = d.read_text(errors="replace").splitlines()[-zeilen:] if d.exists() else []
         return {"fall": fall, "datei": str(d), "zeilen": text, "vorhanden": d.exists()}
 
+    # Ablage (docs/ablage.md): projekte/<id>/ zuerst, sonst die alte Ablage pakete/<id>, szenarien/<id>
+    @property
+    def daten(self) -> Path:
+        return self.k.daten
+
+    def _projekt(self, sid: str) -> Path:
+        return self.daten / "projekte" / sid
+
+    def paket_ordner(self, sid: str) -> Path:
+        p = self._projekt(sid) / "paket"
+        return p if (p / "paket.json").exists() else self.k.pakete / sid
+
+    def _varianten(self, sid: str) -> Path:
+        return self._projekt(sid) / "varianten" if self._projekt(sid).is_dir() else self.k.szenarien / sid
+
     # Standorte -----------------------------------------------------------
     def standorte(self) -> list[dict]:
-        aus = []
-        for p in sorted(self.k.pakete.glob("*/paket.json")):
+        aus, gesehen = [], set()
+        for p in sorted(self.daten.glob("projekte/*/paket/paket.json")) + sorted(self.k.pakete.glob("*/paket.json")):
+            sid = p.parent.parent.name if p.parent.name == "paket" and p.parent.parent.parent.name == "projekte" \
+                else p.parent.name
+            if sid in gesehen:
+                continue
+            gesehen.add(sid)
             kopf = json.loads(p.read_text(encoding="utf-8"))
-            aus.append({"id": p.parent.name, "name": kopf.get("name"), "zellen": [kopf["spalten"], kopf["zeilen"]],
-                        "dynamik_ausdehnung": kopf.get("dynamik_ausdehnung"), "erstellt": kopf.get("erstellt")})
-        return aus
+            aus.append({"id": sid, "name": kopf.get("name"), "zellen": [kopf["spalten"], kopf["zeilen"]],
+                        "dynamik_ausdehnung": kopf.get("dynamik_ausdehnung"), "erstellt": kopf.get("erstellt"),
+                        "ablage": "projekt" if p.parent.name == "paket" else "alt"})
+        return sorted(aus, key=lambda d: d["id"])
 
     def _sid(self, sid: str) -> str:
-        if not sid or "/" in sid or sid.startswith(".") or not (self.k.pakete / sid / "paket.json").exists():
+        if not sid or "/" in sid or sid.startswith(".") or not (self.paket_ordner(sid) / "paket.json").exists():
             raise ValueError(f"Standort {sid!r} unbekannt")
         return sid
 
     def standort(self, sid: str):
         self._sid(sid)
         if sid not in self._cache:
-            self._cache[sid] = self.lader(self.k.pakete / sid)
+            self._cache[sid] = self.lader(self.paket_ordner(sid))
         return self._cache[sid]
 
     # Szenarien -----------------------------------------------------------
@@ -189,11 +213,11 @@ class Speicher:
         self._sid(sid)
         if not NAME.match(name):
             raise ValueError("Szenarioname: 1–24 Zeichen a–z, 0–9, _")
-        return self.k.szenarien / sid / f"{name}.json"
+        return self._varianten(sid) / f"{name}.json"
 
     def szenarien(self, sid: str) -> list[str]:
         self._sid(sid)
-        return ["ist"] + sorted(p.stem for p in (self.k.szenarien / sid).glob("*.json"))
+        return ["ist"] + sorted(p.stem for p in self._varianten(sid).glob("*.json"))
 
     def szenario(self, sid: str, name: str) -> dict:
         if name == "ist":
@@ -318,7 +342,7 @@ class Speicher:
     ANTRIEB_VORGABE = "heisser_tag"
 
     def _antrieb_ordner(self) -> Path:
-        return self.k.szenarien / "_antrieb"
+        return self.daten / "gemeinsam" / "klima" / "meteo"
 
     def antriebe(self) -> list[dict]:
         sys.path.insert(0, str(FALL_BAUEN.parent))
@@ -408,21 +432,26 @@ class Speicher:
                 "ortszeit_h": f.get("zeit_null_ortszeit", f["les_ortszeit"][0]) + t / 3600.0}
 
     def _freier_fall(self, sid: str, name: str, modus: str = "les") -> str:
-        kurz = re.sub(r"[^a-z0-9]", "", sid.lower())[:8] or "ort"
+        # volle Modellkennung im Namen (bis 13.11.2026 auf 8 Zeichen gekürzt, z. B. kc_legacyho_…);
+        # PALM nimmt höchstens 80 Zeichen (run_identifier, LEN=80 in modules.f90)
+        modell = re.sub(r"[^a-z0-9_]", "", sid.lower()) or "ort"
         zus = "_ofl" if modus == "oberflaeche" else ""
         n = 1
-        while (self.k.jobs / f"kc_{kurz}_{name}{zus}_{n}").exists():
+        while (self.k.jobs / f"kc_{modell}_{name}{zus}_{n}").exists():
             n += 1
-        return f"kc_{kurz}_{name}{zus}_{n}"
+        fall = f"kc_{modell}_{name}{zus}_{n}"
+        if len(fall) > 80:
+            raise ValueError(f"Fallname {fall} länger als 80 Zeichen (PALM run_identifier)")
+        return fall
 
     EINSTELLUNGEN = ("stufe", "von", "bis", "tag", "winddamp", "baeume_weglassen", "sonne_ab", "modus", "antrieb",
-                     "puffer", "transpiration", "kontext")
+                     "puffer", "transpiration", "kontext", "antrieb_reihe")
 
     def fall_vorbereiten(self, sid: str, name: str, stufe: int = 1, von: int = 8, bis: int = 18,
                          tag: str = "2026-07-20", winddamp: bool = True, baeume_weglassen: bool = False,
                          sonne_ab: float | None = None, modus: str = "les", antrieb: str | None = None,
                          puffer: float | None = None, transpiration: bool = True, kontext: float = 0.0,
-                         notizen: dict | None = None) -> dict:
+                         notizen: dict | None = None, antrieb_reihe: str | None = None) -> dict:
         """Fallnamen reservieren (Jobordner), Szenario und Antrieb einfrieren, Befehl für fall_bauen.py bilden.
         Gebaut wird nicht; das macht fall_bauen() oder das Startskript eines Batchs."""
         if modus not in ("les", "oberflaeche"):
@@ -433,12 +462,18 @@ class Speicher:
             raise ValueError("Puffer: 0,25 bis 10 · h_max")
         if kontext and not 0 <= kontext <= 300:
             raise ValueError("Umgebung: 0 bis 300 m")
+        if antrieb and antrieb_reihe:
+            raise ValueError("Meteo-Profil oder Messreihe, nicht beides")
+        reihe = Path(antrieb_reihe).expanduser() if antrieb_reihe else None
+        if reihe is not None and not reihe.is_file():
+            raise ValueError(f"Messreihe {reihe} gibt es nicht (Protokoll aus antrieb_bauen.py)")
         sz = self.szenario(sid, name) if name != "ist" else None
-        profil = self.antrieb(antrieb or self.ANTRIEB_VORGABE)
+        profil = ({"name": f"reihe_{reihe.stem.removesuffix('_protokoll')}"} if reihe is not None
+                  else self.antrieb(antrieb or self.ANTRIEB_VORGABE))
         fall = self._freier_fall(sid, name, modus)
         job = self.k.jobs / fall
         job.mkdir(parents=True)
-        cmd = [self.k.python, str(FALL_BAUEN), "--paket", str(self.k.pakete / sid),
+        cmd = [self.k.python, str(FALL_BAUEN), "--paket", str(self.paket_ordner(sid)),
                "--jobs", str(self.k.jobs), "--fall", fall, "--stufe", str(stufe),
                "--hmax", f"{self.hmax(sid):.2f}", "--von", str(von), "--bis", str(bis), "--tag", tag]
         if sz is not None:
@@ -447,8 +482,13 @@ class Speicher:
             cmd += ["--szenario", str(sz_datei)]
         if sonne_ab is not None:
             cmd += ["--sonne-ab", str(sonne_ab)]
-        (job / f"{fall}_antrieb.json").write_text(json.dumps(profil, ensure_ascii=False, indent=2), encoding="utf-8")
-        cmd += ["--antrieb", str(job / f"{fall}_antrieb.json"), "--modus", modus]
+        if reihe is not None:                                   # Messreihe einfrieren wie ein Profil
+            kopie = job / f"{fall}_antrieb_reihe.json"
+            kopie.write_bytes(reihe.read_bytes())
+            cmd += ["--antrieb-reihe", str(kopie), "--modus", modus]
+        else:
+            (job / f"{fall}_antrieb.json").write_text(json.dumps(profil, ensure_ascii=False, indent=2), encoding="utf-8")
+            cmd += ["--antrieb", str(job / f"{fall}_antrieb.json"), "--modus", modus]
         if puffer is not None:
             cmd += ["--puffer", f"{puffer:g}"]
         if not transpiration:

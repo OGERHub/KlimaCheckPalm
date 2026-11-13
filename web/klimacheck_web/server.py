@@ -61,7 +61,7 @@ def root():
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "version": VERSION, "pakete": str(sp.k.pakete), "jobs": str(sp.k.jobs),
+    return {"ok": True, "version": VERSION, "daten": str(sp.daten), "pakete": str(sp.k.pakete), "jobs": str(sp.k.jobs),
             "palmrun": sp.k.palmrun or None}
 
 
@@ -226,6 +226,7 @@ class Fall(BaseModel):
     puffer: float | None = None
     transpiration: bool = True
     kontext: float = 0.0
+    antrieb_reihe: str | None = None
 
 
 def _einstellungen(q: BaseModel) -> dict:

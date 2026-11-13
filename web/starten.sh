@@ -27,12 +27,14 @@ PY="$V/bin/python"
 [ -x "$PY" ] || { echo "venv fehlt: bash $REPO/scripts/venv_anlegen.sh" >&2; exit 2; }
 "$PY" -c 'import fastapi, uvicorn, netCDF4, rasterio, geopandas, pyproj, scipy, pydantic, pythermalcomfort' || {
   echo "In $V fehlen Pakete: bash $REPO/scripts/venv_anlegen.sh" >&2; exit 2; }
-export KC_PAKETE=${KC_PAKETE:-$HOME/dev/klimacheck_daten/pakete}
-export KC_SZENARIEN=${KC_SZENARIEN:-$HOME/dev/klimacheck_daten/szenarien}
+export KC_DATEN=${KC_DATEN:-$HOME/klimacheck_daten}          # Vorgabe wie core/klimacheck_core/ablage.py
+export KC_PAKETE=${KC_PAKETE:-$KC_DATEN/pakete}
+export KC_SZENARIEN=${KC_SZENARIEN:-$KC_DATEN/szenarien}
 export KC_JOBS=${KC_JOBS:-$HOME/dev/_palm_runs/JOBS}
 export KC_PALM_ARBEIT=${KC_PALM_ARBEIT:-$HOME/dev/_palm_runs}
 export KC_PYTHON="$PY"
-export KC_BATCHES=${KC_BATCHES:-$HOME/dev/klimacheck_daten/batches}
+export KC_BATCHES=${KC_BATCHES:-$KC_DATEN/batches}
+export KC_PROTOKOLL=${KC_PROTOKOLL:-$KC_DATEN/protokoll/web.jsonl}
 if [ -n "$IMP_SETZEN" ]; then
   IMP_NAME="$IMP_NAME" IMP_WEB="$IMP_WEB" IMP_KONTAKT="$IMP_KONTAKT" "$PY" - <<'PYEOF' || exit 2
 import json, os

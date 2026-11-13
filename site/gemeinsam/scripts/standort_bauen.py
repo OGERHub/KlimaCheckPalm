@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """Standortpaket aus einem Rezept bauen: Eingaben prüfen, bauen, sicher ersetzen.
 
-    $PY site/gemeinsam/scripts/standort_bauen.py site/gemeinsam/rezepte/<standort>.json [--trocken]
+    $PY site/gemeinsam/scripts/standort_bauen.py <KC_DATEN>/projekte/<projekt>/basis/standort.json [--trocken]
 
 Das Rezept (JSON, im Repository) hält alles fest, was envimet_standort.py braucht: INX, Listen,
-Lage, Name, Standardprofil, Ziel. Relative Pfade gelten ab Repository-Wurzel, "~" ist das Home.
+Lage, Standardprofil. Relative Pfade gelten ab Repository-Wurzel, "~" ist das Home.
+
+Namensregel (gleich wie site/<ordner>/standort.json): "name" ist die technische Kennung und der
+Paketordner ($KC_PAKETE/<name>, Vorgabe <KC_DATEN>/pakete), "titel" der Anzeigename im
+Paket. "land" verweist auf das Quellenrezept site/gemeinsam/laender/<land>.json; "herkunft_hinweis"
+benennt, woher das Modell stammt und was dabei fehlt, und landet mit INX und Listen in den Paketquellen.
 
 Ablauf, damit nichts verloren geht:
 1. Fehlt eine Eingabe, bricht der Lauf ab; das Ziel bleibt unberührt.
@@ -21,6 +26,7 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -28,25 +34,69 @@ from pathlib import Path
 WURZEL = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(WURZEL / "core"))
+from klimacheck_core import ablage  # noqa: E402
 
 
-def pfad(p: str) -> Path:
+def pfad(p: str, basis: Path | None = None) -> Path:
+    """Relativ zum Ordner der Rezeptdatei (basis, docs/ablage.md), ohne basis zum Code-Repo; "~" = Home."""
     q = Path(p).expanduser()
-    return q if q.is_absolute() else WURZEL / q
+    return q if q.is_absolute() else ((basis or WURZEL) / q).resolve()
+
+
+def ordner(r: dict) -> Path | None:
+    return Path(r["_ordner"]) if r.get("_ordner") else None
+
+
+def oeffentlich(r: dict) -> dict:
+    """Rezept ohne interne Felder (_ordner, _rezept) zum Ablegen im Ergebnis."""
+    return {k: v for k, v in r.items() if not k.startswith("_")}
+
+
+def pakete() -> Path:
+    return ablage.unter("KC_PAKETE", "pakete")
+
+
+def ziel_von(r: dict) -> Path:
+    """Paketordner: im Projekt <projekt>/paket (Projektordner = name), sonst <pakete>/<name> bzw. "ziel"."""
+    from daten import projekt_von
+    pr = projekt_von(ordner(r)) if ordner(r) else None
+    if pr is not None and not r.get("ziel"):
+        if pr.name != r["name"]:
+            raise SystemExit(f"Rezept {r['name']!r} liegt im Projekt {pr.name!r} (Namensregel: gleich)")
+        return pr / "paket"
+    z = pfad(r["ziel"], ordner(r)) if r.get("ziel") else pakete() / r["name"]
+    if z.name != r["name"]:
+        raise SystemExit(f"Rezept {r['name']!r}: Paketordner {z} heißt nicht wie das Rezept (Namensregel)")
+    return z
 
 
 def lies_rezept(datei: Path) -> dict:
     r = json.loads(datei.read_text(encoding="utf-8"))
-    fehlen = [k for k in ("name", "inx", "listen", "ziel") if k not in r]
+    fehlen = [k for k in ("name", "inx", "listen") if k not in r]
     if fehlen:
         raise SystemExit(f"{datei.name}: Felder fehlen: {fehlen}")
+    r["_ordner"] = str(Path(datei).resolve().parent)
     return r
 
 
-def eingaben(r: dict) -> list[Path]:
-    e = [pfad(r["inx"])] + [pfad(x) for x in r["listen"]]
+def paketquellen(r: dict, summen: dict[str, str]) -> list[dict]:
+    """Quellen für paket.json: Modell (INX mit Prüfsumme und Herkunftshinweis), Parameterlisten, Lage."""
+    from daten import schluessel
+    inx = pfad(r["inx"], ordner(r))
+    q = [{"inhalt": "Gebäude, Boden, Pflanzen (Modell)",
+          "quelle": f"ENVI-met-Modell {inx.name}", "sha256": summen.get(schluessel(inx)),
+          **({"hinweis": r["herkunft_hinweis"]} if r.get("herkunft_hinweis") else {})},
+         {"inhalt": "Materialien und Pflanzenparameter",
+          "quelle": ", ".join(pfad(x, ordner(r)).name for x in r["listen"])}]
     if r.get("lage"):
-        e.append(pfad(r["lage"]))
+        q.append({"inhalt": "Lage und Drehung", "quelle": f"{pfad(r['lage'], ordner(r)).name} (envimet_lage.py)"})
+    return q
+
+
+def eingaben(r: dict) -> list[Path]:
+    e = [pfad(r["inx"], ordner(r))] + [pfad(x, ordner(r)) for x in r["listen"]]
+    if r.get("lage"):
+        e.append(pfad(r["lage"], ordner(r)))
     return e
 
 
@@ -59,7 +109,8 @@ def sha256(p: Path) -> str:
 
 
 def pruefsummen(dateien: list[Path]) -> dict[str, str]:
-    return {str(p.relative_to(WURZEL)) if p.is_relative_to(WURZEL) else str(p): sha256(p) for p in dateien}
+    from daten import schluessel
+    return {schluessel(p): sha256(p) for p in dateien}
 
 
 def alte_summen(ziel: Path) -> dict[str, str]:
@@ -107,7 +158,7 @@ def main(argv=None, schreiben=None) -> int:
     a.add_argument("--trocken", action="store_true", help="nur bauen, prüfen und Änderungen zeigen")
     o = a.parse_args(argv)
     r = lies_rezept(o.rezept)
-    ziel = pfad(r["ziel"])
+    ziel = ziel_von(r)
     dateien = eingaben(r)
     fehlt = [str(p) for p in dateien if not p.is_file()]
     if fehlt:
@@ -121,10 +172,10 @@ def main(argv=None, schreiben=None) -> int:
     import envimet_parameter as ep
     import envimet_standort as es
     from klimacheck_core.standort import lade_katalog, pruefe
-    lage = json.loads(pfad(r["lage"]).read_text(encoding="utf-8")) if r.get("lage") else None
-    s, b = es.baue(pfad(r["inx"]), [pfad(x) for x in r["listen"]], lage,
+    lage = json.loads(pfad(r["lage"], ordner(r)).read_text(encoding="utf-8")) if r.get("lage") else None
+    s, b = es.baue(pfad(r["inx"], ordner(r)), [pfad(x, ordner(r)) for x in r["listen"]], lage,
                    r.get("standardprofil", ep.STANDARDPROFIL))
-    s.name = r["name"]
+    s.name = r.get("titel", r["name"])
     b["befunde"] = pruefe(s, lade_katalog())
     print(f"{r['name']}: {b['gitter'][0]}×{b['gitter'][1]} Zellen, Bodensätze {len(b['bodensaetze'])}, "
           f"Gebäudesätze {len(b['gebaeudesaetze'])}, Zellen {b['zellen']}, Bäume {b['baeume']}, "
@@ -146,15 +197,16 @@ def main(argv=None, schreiben=None) -> int:
     neu = ziel.parent / f"{ziel.name}.neu-{stempel}"
     if schreiben is None:
         from klimacheck_core.standort import schreibe_paket as schreiben
-    schreiben(s, neu, {"quelle": f"ENVI-met {pfad(r['inx']).name}", "werkzeug": "standort_bauen.py"})
-    (neu / "rezept.json").write_text(json.dumps(dict(r, rezept=str(o.rezept), commit=commit(),
+    schreiben(s, neu, {"quelle": f"ENVI-met {pfad(r['inx'], ordner(r)).name}", "werkzeug": "standort_bauen.py",
+                       "land": r.get("land")}, quellen=paketquellen(r, summen))
+    (neu / "rezept.json").write_text(json.dumps(dict(oeffentlich(r), rezept=__import__("daten").schluessel(o.rezept), commit=commit(),
                                                      gebaut=stempel), ensure_ascii=False, indent=1) + "\n",
                                      encoding="utf-8")
     (neu / "eingaben.sha256").write_text("".join(f"{h}  {n}\n" for n, h in summen.items()), encoding="utf-8")
     (neu / "bericht.json").write_text(json.dumps(b, ensure_ascii=False, indent=1, default=float) + "\n",
                                       encoding="utf-8")
     if r.get("bericht"):
-        pfad(r["bericht"]).write_text(json.dumps(b, ensure_ascii=False, indent=1, default=float) + "\n",
+        pfad(r["bericht"], ordner(r)).write_text(json.dumps(b, ensure_ascii=False, indent=1, default=float) + "\n",
                                       encoding="utf-8")
     sich = tausche(neu, ziel, stempel)
     print("geschrieben:", ziel)

@@ -2,7 +2,7 @@
 
 Fremde Bezüge: Verzeichnisaufbau, Dateinamen und Stationsliste wie auf opendata.dwd.de
 (10_minutes/<produkt>/{recent,historical}/, *_<SID>_akt.zip, *Beschreibung_Stationen.txt),
-Abruf 12.11.2026 (docs/data/dwd/01639/herkunft.json)."""
+Abruf 12.11.2026 (<KC_DATEN>/gemeinsam/dwd/01639/herkunft.json)."""
 import datetime as dt
 import io
 import json
