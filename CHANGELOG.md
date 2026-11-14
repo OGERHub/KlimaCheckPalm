@@ -5,6 +5,12 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](docs/arbeitsstand.md).
 
+## 0.9.5 – 14.11.2026
+
+- Größenkatalog mit Gruppen und Erklärungen: Die Auswahllisten der Ergebnisgrößen sind nach Komfort,
+  Strahlung, Oberfläche, Luft, Energiebilanz und Rohausgabe gegliedert; jede Größe hat einen
+  erklärenden Text für Nicht-Meteorologen als Tooltip (`groessen.json`, Felder `gruppen`, `erklaerung`).
+
 ## 0.9.4 – 14.11.2026
 
 - Beschreibung und Lernziel je Szenario (`beschreibung`, `fokus` in der Szenariodatei,

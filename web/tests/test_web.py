@@ -467,6 +467,8 @@ class Groessenkatalog(unittest.TestCase):
         for n, e in g.items():
             self.assertLess(e["skala"][0], e["skala"][1], n)
             self.assertGreater(e["differenz"], 0, n)
+            self.assertIn(e["gruppe"], k["gruppen"], n)
+            self.assertGreater(len(e.get("erklaerung", "")), 40, f"{n}: Erklärung für Nicht-Meteorologen fehlt")
         for muster, ziel in k["muster"]:
             re.compile(muster)
             self.assertIn(ziel, g)

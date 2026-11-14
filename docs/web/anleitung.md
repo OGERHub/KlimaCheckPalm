@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 14.11.2026, Version 0.9.4. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 14.11.2026, Version 0.9.5. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../softwarestand.md). Alle Skripte mit Aufruf: [Werkzeuge](../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../palm/methode-les-tagesgang.md).
 
@@ -391,6 +391,12 @@ belastbare Schwelle, ab wann ein Zellunterschied echt ist, steht noch aus. Für 
 Flächenmittel und die gemittelten Größen verwenden.
 
 ### Größen in der Ergebnisansicht
+
+Die Auswahllisten („Ansicht“ links, Größe im Tagesgang) sind nach Gruppen geordnet: Komfort,
+Strahlung, Oberfläche, Luft, Energiebilanz, mit „Erweitert“ dazu die Rohausgabe. Zeigt der Mauszeiger
+auf eine Größe, erklärt ein kurzer Text in einfachen Worten, was sie bedeutet; nach der Wahl steht er
+im Tooltip der Liste. Gruppen, Einheiten, Skalen und Erklärungen stehen in
+`web/klimacheck_web/groessen.json`.
 
 Normal: T_mrt, UTCI, Wind, **Lufttemperatur 2 m** (PALM `ta_2m*`: Temperatur 2 m über der jeweiligen
 Oberfläche, mit dem Druck dieser Höhe) und Oberflächentemperatur. Mit „Erweitert“ zusätzlich die

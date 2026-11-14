@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 0.9.4</title>
+<title>KlimaCheck Web 0.9.5</title>
 <style>
 .schwebend{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(820px,94vw);max-height:80vh;overflow:auto;
  background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
@@ -70,8 +70,7 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
   <h2>Hof bearbeiten <span id="ortinfo" class="hint"></span></h2>
   <div class="row"><label>Ansicht <select id="ansicht" title="Material: Bodenbelag. Herkunft: geprüft/festgelegt, automatisch, Fallback. Gebäudehöhe: Grautöne nach Höhe.">
    <optgroup label="Eingaben"><option value="material">Material</option><option value="herkunft">Herkunft</option><option value="hoehe">Gebäudehöhe</option></optgroup>
-   <optgroup label="Sonne und Schatten (sofort, ohne Simulation)"><option value="schatten">Schattenwurf zur Uhrzeit</option><option value="sonnenstunden">Sonnenstunden am Tag</option></optgroup>
-   <optgroup label="Ergebnis der gewählten Simulation" id="ansicht_erg"></optgroup></select></label></div>
+   <optgroup label="Sonne und Schatten (sofort, ohne Simulation)"><option value="schatten">Schattenwurf zur Uhrzeit</option><option value="sonnenstunden">Sonnenstunden am Tag</option></optgroup></select></label></div>
   <div class="row" id="schattenzeile" style="display:none"><label title="Uhrzeit (Ortszeit, Sommerzeit) am Tag aus „Rechnen“">Uhr <input id="schattenuhr" type="range" min="5" max="21.5" step="0.25" value="15" style="width:12em"></label>
    <b id="schattentext"></b><button id="schattenplay" title="Tagesgang des Schattens abspielen">▶ Abspielen</button></div>
   <canvas id="karte" width="600" height="600" aria-label="Bearbeitbare Karte des Hofs"></canvas>
@@ -319,6 +318,7 @@ $('erweitert').onchange=()=>{erweitertSetzen($('erweitert').checked);befehleLade
 async function start(){
  try{let e=false;try{e=localStorage.getItem('kc_erweitert')==='1'}catch(x){}$('erweitert').checked=e;erweitertSetzen(e);
   K=await api('/api/katalog');
+  try{KATALOG=await api('/api/groessen')}catch(e){KATALOG=null}   // Skalen, Gruppen, Erklärungen der Ergebnisgrößen
   $('material').innerHTML=K.materialien.map(m=>`<option value="${m.name}">${m.name}${m.palm?' ('+m.palm+')':''}</option>`).join('');$('material').value='rasen';
   $('bd').innerHTML=K.dichten.map(d=>`<option>${d}</option>`).join('');$('bd').value='mittel';
   try{const g=await api('/api/gattungen');$('part').innerHTML=g.map(p=>`<option value="${p.gattung}">${p.gattung} (${p.hoehe_m} m, Ø ${p.kronendurchmesser_m} m${p.projektwerte?', Projektwerte':''})</option>`).join('')}
@@ -677,10 +677,10 @@ const sichtbareGroessen=m=>Object.entries(m.groessen).filter(([g])=>!(m.experte|
 async function ergebnisseLaden(neueAchse){
  mpLaden();const fall=$('efall').value;if(!fall){ergebnisLeer('');return}
  let m;try{m=await meta(fall)}catch(e){ergebnisLeer('Ausgabe nicht lesbar: '+e.message);return}
- const altA=$('ansicht').value;$('ansicht_erg').innerHTML=sichtbareGroessen(m).map(([g,t])=>`<option value="erg:${besc(g)}">${besc(t)}</option>`).join('');
+ const altA=$('ansicht').value;$('ansicht').querySelectorAll('optgroup.erg').forEach(o=>o.remove());$('ansicht').insertAdjacentHTML('beforeend',groessenGruppen(sichtbareGroessen(m),'erg:','Ergebnis · '));
  $('ansicht').value=altA.startsWith('erg:')&&m.groessen[altA.slice(4)]?altA:(altA.startsWith('erg:')?'material':altA);
- const altG=$('mpgroesse').value;$('mpgroesse').innerHTML=sichtbareGroessen(m).map(([g,t])=>`<option value="${besc(g)}">${besc(t)}</option>`).join('')+
-  (['rad_net','shf','qsws','ghf'].some(g=>m.groessen[g])?'<option value="bilanz">Energiebilanz der Oberfläche (erster Messpunkt)</option>':'');
+ const altG=$('mpgroesse').value;$('mpgroesse').innerHTML=groessenGruppen(sichtbareGroessen(m),'','')+
+  (['rad_net','shf','qsws','ghf'].some(g=>m.groessen[g])?'<optgroup label="Zusammen"><option value="bilanz" title="Strahlungsbilanz, fühlbarer, latenter und Bodenwärmestrom am ersten Messpunkt: wohin die Sonnenenergie geht.">Energiebilanz der Oberfläche (erster Messpunkt)</option></optgroup>':'');
  $('mpgroesse').value=m.groessen[altG]||(altG==='bilanz'&&$('mpgroesse').querySelector('[value=bilanz]'))?altG:(groesseFuer('utci',m)||Object.keys(m.groessen)[0]||'');
  const t=zeitAchse(m);
  if(neueAchse!==false||+$('ezeit').max!==Math.max(0,t.length-1)){const erst=+$('ezeit').max===0,amEnde=+$('ezeit').value===+$('ezeit').max;$('ezeit').max=Math.max(0,t.length-1);
@@ -716,6 +716,11 @@ function istUtci(g){return /utci/.test(g||'')}
 // Größenkatalog mit festen Skalen (klimacheck_web/groessen.json); Rohgrößen über das Muster ihres PALM-Namens
 function katalogEintrag(g){if(!KATALOG||!g)return null;const G=KATALOG.groessen;if(G[g])return G[g];
  const roh=g.startsWith('roh|')?g.split('|')[2]:g;const m=(KATALOG.muster||[]).find(([re])=>new RegExp(re).test(roh));return m?G[m[1]]:null}
+// Auswahlliste nach Gruppen des Katalogs; Rohgrößen ohne Katalogeintrag unter „Rohausgabe“, Erklärung als Tooltip
+function groessenGruppen(liste,praefix,lp){const ord=(KATALOG&&KATALOG.gruppen)||[],G={};
+ liste.forEach(([g,t])=>{const e=katalogEintrag(g),n=g.startsWith('roh|')?(e?e.gruppe+' (roh)':'Rohausgabe'):(e?e.gruppe:'Weitere');(G[n]=G[n]||[]).push([g,t,e])});
+ const rang=n=>{const i=ord.indexOf(n.replace(/ \(roh\)$/,''));return(i<0?ord.length+1:i)+(n.endsWith('(roh)')?0.5:0)+(n==='Rohausgabe'?ord.length+2:0)};
+ return Object.keys(G).sort((a,b)=>rang(a)-rang(b)).map(n=>`<optgroup class="erg" label="${besc(lp+n)}">`+G[n].map(([g,t,e])=>`<option value="${besc(praefix+g)}"${e&&e.erklaerung?` title="${besc(e.erklaerung)}"`:''}>${besc(t)}</option>`).join('')+'</optgroup>').join('')}
 function perzentil(w,q){const s=[...w].sort((a,b)=>a-b);return s[Math.min(s.length-1,Math.max(0,Math.round(q*(s.length-1))))]}
 // Feld e auf Kontext g2d malen (Zellgröße p); gibt Legende (HTML) und Skala (CSS) zurück
 function malFeld(g2d,e,p){const diff=diffAn()&&!!e.differenz,d=diff?e.differenz:e.feld,ny=d.length,nx=d[0].length,w=d.flat().filter(v=>v!==null);
@@ -802,7 +807,6 @@ function reiheZeichnen(){const c=$('mpgrafik'),g=c.getContext('2d'),W=c.width,H=
 function csv(){const S=reiheSerien();if(!S.length){meldung('Keine Tagesgänge.',1);return}const zeiten=[...new Set(S.flatMap(s=>s.x))].sort((a,b)=>a-b);
  const z=['ortszeit_h;'+S.map(s=>s.name).join(';'),...zeiten.map(x=>x+';'+S.map(s=>{const i=s.x.indexOf(x);return i<0||s.y[i]===null?'':s.y[i]}).join(';'))];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([z.join('\n')],{type:'text/csv'}));a.download=`tagesgang_${$('efall').value}_${$('mpgroesse').value}.csv`;a.click()}
-api('/api/groessen').then(d=>{KATALOG=d;alleNeu()}).catch(()=>{});
 $('eskala').onchange=()=>{alleNeu();hashSchreiben()};
 $('linkkopieren').onclick=async()=>{hashSchreiben();try{await navigator.clipboard.writeText(location.href);meldung('Link zur Ansicht kopiert.')}catch(e){prompt('Link zur Ansicht:',location.href)}};
 $('mpgroesse').onchange=reiheLaden;$('mpart').onchange=reiheZeichnen;$('mpcsv').onclick=csv;
@@ -810,6 +814,9 @@ $('mpleeren').onclick=()=>{if(!messpunkte.length||!confirm('Alle Messpunkte entf
 $('efall').onchange=()=>ergebnisseLaden(true);
 ['evergleich','eanzeige','emittel','k1art'].forEach(id=>$(id).onchange=()=>ergebnisseLaden(false));
 $('ezeit').onchange=()=>ergebnisseLaden(false);$('ezeit').oninput=zeitText;
+// Auswahllisten: die Erklärung der gewählten Option steht im Tooltip der Liste (vor deren eigenem Text)
+document.addEventListener('change',e=>{const l=e.target;if(l.tagName!=='SELECT')return;if(l.dataset.titel===undefined)l.dataset.titel=l.title||'';
+ const o=l.selectedOptions[0];l.title=(o&&o.title?o.title+(l.dataset.titel?'\n\n':''):'')+l.dataset.titel});
 start();
 </script>
 </body>

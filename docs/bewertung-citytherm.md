@@ -49,7 +49,7 @@ Weitere Bausteine:
 
 **Was gut ist und zu uns passt**
 
-1. **Gruppierter Größenkatalog mit Namen, Einheit, Skala.** Unser Erweitert-Modus listet seit heute
+1. **Gruppierter Größenkatalog mit Namen, Einheit, Skala.** *(Umgesetzt 14.11.2026 in `groessen.json` mit Erklärungen für Nicht-Meteorologen, Version 0.9.5.)* Unser Erweitert-Modus listet seit heute
    alle Felder roh. Ein Katalog macht daraus Gruppen (Strahlung, Wärmeflüsse, Luft, Boden, Komfort)
    mit deutschen Namen und Einheiten. Er gehört als Datei neben `ergebnisse.py`, nicht in den Code
    (CityTherm hat ihn hart codiert und vermerkt das selbst als offen).
