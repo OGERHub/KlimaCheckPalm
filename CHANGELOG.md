@@ -5,6 +5,11 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](docs/arbeitsstand.md).
 
+## 0.9.6 – 14.11.2026
+
+- Varianten gegen Basis: eine Größe für mehrere Varianten nebeneinander, jede als Unterschied zur
+  Basis zur gleichen Ortszeit, gemeinsame Skala (fest oder 98. Perzentil aller Karten).
+
 ## 0.9.5 – 14.11.2026
 
 - Größenkatalog mit Gruppen und Erklärungen: Die Auswahllisten der Ergebnisgrößen sind nach Komfort,

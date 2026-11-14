@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 14.11.2026, Version 0.9.5. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 14.11.2026, Version 0.9.6. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../softwarestand.md). Alle Skripte mit Aufruf: [Werkzeuge](../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../palm/methode-les-tagesgang.md).
 
@@ -336,6 +336,13 @@ in einen Farbton staucht. Die Skalen stehen in `web/klimacheck_web/groessen.json
 vorläufig), Unterschiedskarten haben eine eigene. „Aus den Daten“ nimmt das 2.–98. Perzentil der
 Karte. Die Legende nennt den Anteil der Zellen außerhalb der Skala.
 
+**Varianten gegen Basis:** Der aufklappbare Bereich unter den Karten zeigt eine Größe für mehrere
+Varianten nebeneinander, jede als Unterschied Variante − Basis zur Uhrzeit des Zeitreglers, alle mit
+derselben Skala (fest aus dem Katalog oder 98. Perzentil aller gezeigten Karten). Basis ist meist der
+Ist-Zustand; vorgewählt sind bis zu sechs Varianten im Modus der Basis. „Zeigen“ lädt die Karten;
+solange der Bereich offen ist, folgen sie Zeitregler, Größe und Auswahl. Varianten ohne Ausgabe zu
+dieser Uhrzeit oder ohne die Größe werden genannt, nicht gezeigt.
+
 **Ansicht als Link:** Die Adresse im Browser enthält nach `#` die aktuelle Ansicht (Standort,
 Szenario, Simulation, Vergleich, Zeigen, UTCI/PT, Skala, Mittel, Uhrzeit). „Link kopieren“ legt sie
 in die Zwischenablage. Wer den Link öffnet, sieht dieselben Karten, sofern Standort und Simulation
@@ -452,6 +459,7 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 | Tabelle | Löschen | Simulation mit Eingaben, Ausgabe und Logs endgültig löschen (nach Rückfrage; nicht während des Laufs, nur von KlimaCheck gebaute Fälle) |
 | Logs (erweitert) | Neu laden, Im Editor öffnen, Doppelklick | Log aktualisieren bzw. im Standardeditor öffnen |
 | Ergebnis | Simulation, Vergleich, Zeigen, Mittelwerte, Zeit | Karten wählen; „Unterschied zum Vergleich“ zur gleichen Ortszeit |
+| Ergebnis | Varianten gegen Basis: Größe, Basis, Varianten, Zeigen | mehrere Varianten als Unterschied zur Basis nebeneinander |
 | Ergebnis | Skala, Link kopieren | feste oder datenbasierte Farbskala; Link auf die aktuelle Ansicht |
 | Maßnahmen | Fassade begrünen, Dach begrünen | Grünanteil an Wänden bzw. Dächern über Gebäude ziehen |
 | Bearbeiten | Ansicht → Schattenwurf / Sonnenstunden, Uhr, Abspielen | Schatten des Bearbeitungsstands ohne Simulation |
