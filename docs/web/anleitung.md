@@ -343,6 +343,11 @@ verantworten, sich aber nicht mit Namelists, Treiberdateien und `palmrun` befass
 2. Namen vergeben, **Batch anlegen**. Dabei werden die Fallnamen reserviert und Szenario und
    Wetterprofil je Fall eingefroren: spätere Änderungen in der Oberfläche ändern den Batch nicht.
    Gebaut wird noch nichts.
+
+Mehrere Batches dürfen gleichzeitig gestartet sein: Sie rechnen nacheinander. Jeder Batch hält für seine ganze
+Dauer die Sperre `KC_BATCHES/.rechner.lock` (`flock`); ein später gestarteter wartet darauf („warte: ein anderer
+Batch rechnet“ im Batch-Log) und beginnt, sobald der vorige fertig ist. Zusätzlich wartet jeder Fall, solange
+ein von Hand gestarteter PALM-Lauf rechnet. Batches, die vor 0.9.18 angelegt wurden, kennen die Sperre nicht.
 3. **Batch starten**, oder den angezeigten Befehl in einem Terminal ausführen. Das Skript läuft
    ohne Web-Oberfläche und ohne Browser weiter.
 

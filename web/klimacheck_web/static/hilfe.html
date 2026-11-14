@@ -140,6 +140,9 @@ th{background:#eef3f3}pre{background:#f3f6f6;padding:8px;border-radius:6px;overf
 <ol>
 <li>Szenarien ankreuzen, Einstellungen oben wählen, <b>Mit aktuellen Einstellungen hinzufügen</b>. Je Szenario entsteht ein Eintrag. Für Varianten die Einstellungen ändern und erneut hinzufügen.
 <li>Namen vergeben, <b>Batch anlegen</b>. Dabei werden die Fallnamen reserviert und Szenario und Wetterprofil je Fall eingefroren: spätere Änderungen in der Oberfläche ändern den Batch nicht. Gebaut wird noch nichts.
+</ol>
+<p>Mehrere Batches dürfen gleichzeitig gestartet sein: Sie rechnen nacheinander. Jeder Batch hält für seine ganze Dauer die Sperre <code>KC_BATCHES/.rechner.lock</code> (<code>flock</code>); ein später gestarteter wartet darauf („warte: ein anderer Batch rechnet“ im Batch-Log) und beginnt, sobald der vorige fertig ist. Zusätzlich wartet jeder Fall, solange ein von Hand gestarteter PALM-Lauf rechnet. Batches, die vor 0.9.18 angelegt wurden, kennen die Sperre nicht.</p>
+<ol>
 <li><b>Batch starten</b>, oder den angezeigten Befehl in einem Terminal ausführen. Das Skript läuft ohne Web-Oberfläche und ohne Browser weiter.
 </ol>
 <p>Das Startskript <code>starten.sh</code> steht im Batchordner (<code>KC_BATCHES/&lt;name&gt;/</code>, Vorgabe <code>$KC_DATEN/batches</code>) und enthält jeden Befehl im Klartext: Fall bauen (<code>fall_bauen.py</code> mit allen Optionen), <code>pmeteo</code> (nur LES), <code>palmrun</code>. Die Fälle laufen nacheinander. Vor jedem Fall wartet das Skript, solange ein anderer PALM-Prozess läuft. Bricht ein Fall ab (Fallbau, pmeteo oder PALM), folgt der nächste. Der Skriptkopf nennt die Befehle zum Starten, Verfolgen (<code>tail -f</code>) und Abbrechen (nur dieser Batch, andere PALM-Läufe bleiben).</p>

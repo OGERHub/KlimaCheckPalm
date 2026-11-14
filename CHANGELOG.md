@@ -14,6 +14,9 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
   Skripte (`klimacheck_web/zugang.py`); der Rechner selbst braucht keinen Schlüssel.
 - Log: auf einem anderen Rechner „Herunterladen“ (`GET /api/lauf/log/datei`) statt „Im Editor öffnen“.
 - Anleitung [Netzbetrieb](docs/web/netzbetrieb.md), auch in der Hilfe.
+- Batches rechnen nacheinander, auch wenn mehrere gleichzeitig gestartet sind: Sperre `KC_BATCHES/.rechner.lock`
+  (`flock`) für die ganze Dauer eines Batches; vorher konnte ein wartender Batch in die Pause zwischen zwei
+  Fällen eines anderen (pmeteo, Fallbau) springen.
 - Belag-Erklärung für Pflanzen und offenen Boden: Bestandeswiderstand, wirksame Blattfläche, Wärmeeindringzahl
   des Bodens nach Bodenfeuchte (PALM `soil_pars` und Bodenformeln, `scripts/palm_materialwerte.py`).
 - [Publikationsstrategie](docs/publikation.md): Demonstrationsfall auf `opendata_steinmuehle` mit Szenarien
