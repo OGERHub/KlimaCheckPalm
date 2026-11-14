@@ -120,8 +120,9 @@ nicht Teil davon und wird im Artikel als Grenze genannt.
 **Demonstrationsfall** (geändert 14.11.2026, Begründung in der [Publikationsstrategie](publikation.md),
 Abschnitt 2): Projekt `opendata_steinmuehle` aus offenen Daten, damit Dritte den Fall nachbauen können;
 Klimabedingung nur `heiss37_r180`. Synthetische Szenarien im gepflasterten Hof, je Maßnahmenart eines und
-die Gesamtvariante `dc_alle` (`site/gemeinsam/scripts/demo_szenarien.py`). Läufe: C0 ist und alle 13 Varianten im
-Oberflächenmodus, C1 `ist`, `dc_entsiegelung`, `dc_baeume`, `dc_kombi`, `dc_alle` als LES, C2 `ist` mit
+die Gesamtvariante `dc_alle` (`site/gemeinsam/scripts/demo_szenarien.py`); gerechnet werden davon nur
+`dc_entsiegelung`, `dc_baeume`, `dc_kombi`, `dc_alle`, die übrigen dienen dem Eingabetest F1. Läufe: C0 diese vier und
+ist im Oberflächenmodus, C1 `ist`, `dc_entsiegelung`, `dc_baeume`, `dc_kombi`, `dc_alle` als LES, C2 `ist` mit
 `les_rauschen_e1/e2`; dazu der Export für QGIS. Einzelheiten: [Publikationsstrategie](publikation.md),
 Abschnitt 4.
 
@@ -204,7 +205,7 @@ sind seit 14.11.2026 in `projekt.json` eingetragen):
 ```bash
 $PY site/gemeinsam/scripts/demo_szenarien.py --trocken            # Szenarien dc_* (schon angelegt)
 $PY site/gemeinsam/scripts/meteo_richtungen.py heiss37 --t-max 37 --wind 2 --schritt 45 --projekt opendata_steinmuehle
-site/projekt.sh opendata_steinmuehle faelle --klima heiss37_r180 --rechnung oberflaeche_standard        # C0, 14 Läufe
+site/projekt.sh opendata_steinmuehle faelle --klima heiss37_r180 --rechnung oberflaeche_standard        # C0, 5 Läufe
 for sz in ist dc_entsiegelung dc_baeume dc_kombi dc_alle; do                                            # C1, 5 LES
   site/projekt.sh opendata_steinmuehle faelle --szenario $sz --klima heiss37_r180 --rechnung les_standard
 done

@@ -414,16 +414,19 @@ function zeigen(){
  else $('werkzeughinweis').textContent=WHINWEIS[werkzeug];
  pufferText();zeichnen();if($('ansicht').value==='schatten'||$('ansicht').value==='sonnenstunden')schattenLaden();
 }
+// Fläche einer Maßnahme in Worten; alle Formen, die szenario.py kennt (auch aus Skripten, z. B. Hecke als Rechteck)
+function flaecheText(m){return m.kreis?`Kreis r=${m.kreis[2]} m`:m.rechteck?`Rechteck ${(m.rechteck[2]-m.rechteck[0]).toFixed(0)} × ${(m.rechteck[3]-m.rechteck[1]).toFixed(0)} m`:
+ m.viereck?'Viereck':m.polygon?`Polygon (${m.polygon.length} Ecken)`:''}
 function beschreibe(m){
- if(m.typ==='belag')return m.kreis?`Belag ${m.material}, Kreis r=${m.kreis[2]} m`:m.viereck?`Belag ${m.material}, Viereck`:`Belag ${m.material}, Rechteck ${(m.rechteck[2]-m.rechteck[0]).toFixed(0)} × ${(m.rechteck[3]-m.rechteck[1]).toFixed(0)} m`;
+ if(m.typ==='belag')return `Belag ${m.material}, ${flaecheText(m)}`;
  if(m.typ==='baum')return `Baum ${m.art||''} H ${m.hoehe} m, Ansatz ${m.kronenansatz} m, r ${m.kronenradius} m, ${m.dichte}`;
- if(m.typ==='vegetation_zellen')return m.art==='keine'?`Vegetation entfernt, r=${m.kreis[2]} m`:`${m.art==='baum'?'Baumzellen':'Hecke'} ${m.hoehe} m, r=${m.kreis[2]} m`;
+ if(m.typ==='vegetation_zellen')return m.art==='keine'?`Vegetation entfernt, ${flaecheText(m)}`:`${m.art==='baum'?'Baumzellen':'Hecke'} ${m.hoehe} m, ${flaecheText(m)}`;
  if(m.typ==='palm_baum')return `PALM-Baum ${m.gattung}`+(m.hoehe?` H ${m.hoehe} m`:'')+(m.kronendurchmesser?` Ø ${m.kronendurchmesser} m`:'')+(m.lai?` LAI ${m.lai}`:'');
  if(m.typ==='palm_baum_entfernen')return 'PALM-Baum entfernt';
  if(m.typ==='fassadengruen')return `Fassade begrünt ${Math.round(m.anteil*100)} % (${({beide:'alle Geschosse',eg:'Erdgeschoss',og:'Obergeschosse'})[m.geschoss||'beide']})`;
  if(m.typ==='dachgruen')return `Dach begrünt ${Math.round(m.anteil*100)} %, ${m.art||'extensiv'}`;
- if(m.typ==='gebaeude')return `Neubau ${m.hoehe} m`+(m.gebaeudetyp?`, ${GTYP[m.gebaeudetyp]}`:'')+(m.polygon?`, Polygon (${m.polygon.length} Ecken)`:'');
- if(m.typ==='abriss')return `Abriss, Boden ${m.material}`;
+ if(m.typ==='gebaeude')return `Neubau ${m.hoehe} m`+(m.gebaeudetyp?`, ${GTYP[m.gebaeudetyp]}`:'')+`, ${flaecheText(m)}`;
+ if(m.typ==='abriss')return `Abriss, Boden ${m.material}, ${flaecheText(m)}`;
  if(m.typ==='gebaeude_aendern')return 'Gebäude geändert: '+[m.hoehe!=null?`Höhe ${m.hoehe} m`:'',m.gebaeudetyp?GTYP[m.gebaeudetyp]:'',m.wand!=null?'Wand':'',m.dach!=null?'Dach':''].filter(Boolean).join(', ');
  return 'Baum entfernt';
 }

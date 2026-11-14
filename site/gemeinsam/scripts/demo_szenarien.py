@@ -24,8 +24,12 @@ Gebäude x 482890–482917, y 5624271–5624304.
   dc_aufstockung   Flachbau um ein Geschoss auf 8,6 m (ganzes zusammenhängendes Gebäude)
   dc_alle          alle Arten zusammen (ohne die Entfernen-Probe), Reihenfolge Gebäude → Boden → Pflanzen → Grün
 
+Gerechnet (in `varianten` von projekt.json) werden nur die Varianten des Artikels: dc_entsiegelung, dc_baeume,
+dc_kombi, dc_alle. Die übrigen Einzelvarianten dienen nur dem Eingabetest (Burntest F1, ohne PALM, Sekunden je
+Variante) und zeigen dort, welche Maßnahmenart einen Fehler hat; dc_alle allein könnte das nicht.
+
 Die Maße sind Festlegungen für die Demonstration, keine Planung. Vorhandene Szenarien bleiben, außer mit
---ersetzen; die Namen werden in `varianten` von projekt.json eingetragen. PALM-Bäume werden nur geprüft,
+--ersetzen. PALM-Bäume werden nur geprüft,
 wenn palm_csd importierbar ist (KC_PALM_CSD, auf hal2).
 
   $PY site/gemeinsam/scripts/demo_szenarien.py --trocken
@@ -92,6 +96,7 @@ SZENARIEN = {
     "dc_aufstockung": [AUFSTOCKUNG_M],
     "dc_alle": [ABRISS_M, NEUBAU_M, AUFSTOCKUNG_M, ENTSIEGELUNG, HECKE_M] + _baeume() + [PALM_M, DACH_M, FASSADE_M],
 }
+RECHNEN = ("dc_entsiegelung", "dc_baeume", "dc_kombi", "dc_alle")     # in projekt.json; die übrigen nur für F1
 
 
 def main(argv=None) -> int:
@@ -125,11 +130,13 @@ def main(argv=None) -> int:
                                         "quelle": "site/gemeinsam/scripts/demo_szenarien.py",
                                         "massnahmen": mm}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     r = json.loads(pj.read_text(encoding="utf-8"))
-    neu = [n for n in SZENARIEN if n not in r.setdefault("varianten", [])]
-    if neu:
-        print(f"{'würde eintragen' if a.trocken else 'trage ein'} in {pj}: {', '.join(neu)}")
+    alt = r.setdefault("varianten", [])
+    soll = [n for n in alt if n not in SZENARIEN or n in RECHNEN] + [n for n in RECHNEN if n not in alt]
+    if soll != alt:
+        print(f"{'würde setzen' if a.trocken else 'setze'} varianten in {pj}: {', '.join(soll)} "
+              f"(nur Eingabetest: {', '.join(n for n in SZENARIEN if n not in RECHNEN)})")
         if not a.trocken:
-            r["varianten"] += neu
+            r["varianten"] = soll
             pj.write_text(json.dumps(r, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return 0
 
