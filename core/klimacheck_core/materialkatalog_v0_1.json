@@ -60,7 +60,13 @@
         "soil_type": 1
       },
       "palm_name": "bare soil / coarse",
-      "annahme": true
+      "annahme": true,
+      "palm_pars": {
+        "vegetation_pars": {
+          "10": 11
+        }
+      },
+      "hinweis": "Spielsand, Sprunggrube, Beachfeld: PALM bare soil (vegetation_type 1) mit grober Körnung (soil_type 1); Albedotyp 11 'desert, sandy' (Breitband 0,43, radiation_model_mod.f90 albedo_pars nach Briegleb 1992) statt der Vorgabe 17 'bare soil' (0,08) für offenen Boden, Festlegung 14.11.2026; Annahme: trockener heller Sand"
     },
     "8": {
       "name": "kies",

@@ -466,6 +466,30 @@ class Ergebnis(unittest.TestCase):
         self.assertTrue(np.isfinite(ua).all())
         np.testing.assert_allclose(ua, ub, atol=1e-4)
 
+    def test_utci_les_gelaende_aus_diagnosen(self):
+        """Ohne Maske: UTCI aus den geländefolgenden Diagnosen (ta_2m*, qv_2m*, wspeed_10m*), auch wo die
+        feste 1,5-m-Ebene im Gelände liegt (Steinmühle 14.11.2026: Karte fast nur grau)."""
+        from netCDF4 import Dataset
+        from klimacheck_web import ergebnisse
+        from klimacheck_core import komfort as k
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp); (job / "OUTPUT").mkdir()
+            ny = nx = 4
+            np.save(job / "f_kern.npy", np.ones((ny, nx), bool))
+            with Dataset(job / "OUTPUT" / "f_xy.000.nc", "w") as nc:
+                for d, n in (("time", 1), ("zu_xy", 2), ("zu1_xy", 1), ("y", ny), ("x", nx)):
+                    nc.createDimension(d, n)
+                nc.createVariable("time", "f8", ("time",))[:] = [1800.0]
+                nc.createVariable("zu_xy", "f8", ("zu_xy",))[:] = [0.5, 1.5]
+                for n in ("theta_xy", "q_xy", "u_xy", "v_xy"):        # feste Ebene: überall im Gelände
+                    nc.createVariable(n, "f4", ("time", "zu_xy", "y", "x"))[:] = -999999.0
+                for n, w in (("bio_mrt*_xy", 55.0), ("ta_2m*_xy", 31.0), ("qv_2m*_xy", 0.011), ("wspeed_10m*_xy", 2.0)):
+                    nc.createVariable(n, "f4", ("time", "zu1_xy", "y", "x"))[:] = w
+            f = ergebnisse.feld(job, "f", "utci", 0)[0]
+        soll = k.utci(np.array(31.0), np.array(55.0), np.array(2.0), k.rh_aus_q(np.array(0.011), np.array(31.0)))
+        self.assertTrue(np.isfinite(f).all())
+        np.testing.assert_allclose(f, float(soll), atol=1e-3)
+
 
 if __name__ == "__main__":
     unittest.main()

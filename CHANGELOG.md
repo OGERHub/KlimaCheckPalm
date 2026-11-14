@@ -5,6 +5,18 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](docs/arbeitsstand.md).
 
+## 0.9.15 – 14.11.2026
+
+- UTCI der LES ohne Maskenausgabe (Vorschau laufender Läufe, gerettete Läufe): aus den geländefolgenden
+  Diagnosen `ta_2m*`, `qv_2m*`, `wspeed_10m*` statt aus der festen 1,5-m-Ebene, die über höherem Gelände im
+  Boden liegt (Steinmühle: Karte fast nur grau). Reihenfolge: Maske 1,5 m, sonst Diagnosen, sonst feste Ebene.
+- Rückfragen (Löschen, alle Messpunkte entfernen) im Fenster statt `confirm()`, das der eingebaute Browser
+  der Desktop-App nicht anzeigt; „Alle entfernen“ tat dort deshalb nichts.
+- Sand: PALM-Albedotyp 11 „desert, sandy“ (0,43) statt der Vorgabe für offenen Boden (0,08), über das neue
+  Katalogfeld `palm_pars` (je Zelle `vegetation_pars`, `palm_treiber.pids_felder`).
+- Belags-Erklärung: Wärmeeindringzahl √(λ·ρc) im Vergleich und Schichtaufbau bis 3 m aus den PALM-Tabellen.
+- „Maßnahmen vergleichen“ nennt leere Karten statt „Spanne Infinity“.
+
 ## 0.9.14 – 14.11.2026
 
 - Beläge erklärt: Knopf „i“ neben „Material“ mit Text in einfachen Worten und Balkenvergleich (Albedo,

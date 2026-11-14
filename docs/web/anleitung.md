@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 14.11.2026, Version 0.9.14. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 14.11.2026, Version 0.9.15. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../softwarestand.md). Alle Skripte mit Aufruf: [Werkzeuge](../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../palm/methode-les-tagesgang.md).
 
@@ -115,7 +115,9 @@ Beläge aus dem Materialkatalog, darunter neben Pflaster, Asphalt, Beton, Rasen,
 auch **Tartan**, **Kunstrasen** und **Tenne** (PALM-Belagstypen 13, 14, 15: „tartan (sports)“,
 „artifical turf (sports)“, „clay (sports)“ in `land_surface_model_mod.f90`; die zugehörigen
 Oberflächenparameter sind die von PALM). Der Knopf **i** neben „Material“ erklärt den gewählten Belag mit den Werten, die PALM für ihn nimmt
-(Albedo, Wärmeleitung, Wärmespeicher, LAI) und vergleicht ihn als Balken mit den anderen; die Tabelle steht in
+(Albedo, Wärmeleitung, Wärmespeicher, LAI), vergleicht Albedo und Wärmeeindringzahl √(λ·ρc) als Balken mit den
+anderen und zeigt bei versiegelten Belägen den Schichtaufbau bis 3 m; Sand hat statt PALMs dunkler Vorgabe für
+offenen Boden den PALM-Albedotyp „desert, sandy“ (0,43, Katalogfeld `palm_pars`, Festlegung 14.11.2026); die Tabelle steht in
 der Hilfe unter „Beläge erklärt“. Beläge ändern das Material der Zellen, deren Mittelpunkt in der
 Fläche liegt; Gebäude bleiben unverändert. Geänderte Zellen erhalten die Herkunft 1
 (festgelegt).

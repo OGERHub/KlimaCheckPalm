@@ -304,6 +304,18 @@ def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: boo
         if "water_type" in p:
             wat[sel] = p["water_type"]
     par, pbericht = parameterfelder(s, geb) if s.materialien else ({}, {})
+    # Katalogbeläge mit eigenen PALM-Parametern je Zelle (materialkatalog: "palm_pars" = {Tabelle: {Index: Wert}}),
+    # z. B. Sand mit dem Albedotyp „desert, sandy“ statt der dunklen Vorgabe für offenen Boden
+    groesse = {"vegetation_pars": NV, "pavement_pars": NP, "water_pars": NW, "albedo_pars": NA}
+    for code, m in katalog["materialien"].items():
+        sel = (s.boden_code == int(code)) & ~geb
+        for tab, werte in (m.get("palm_pars") or {}).items():
+            if not sel.any():
+                break
+            if tab not in par:
+                par[tab] = np.full((groesse[tab], ny, nx), FILL_F, np.float32)
+            for i, w in werte.items():
+                par[tab][int(i)][sel] = w
     for name, a in (("pavement_type", pav), ("vegetation_type", veg), ("water_type", wat), ("soil_type", soil)):
         if name not in par:
             continue

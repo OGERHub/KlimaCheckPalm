@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 0.9.14</title>
+<title>KlimaCheck Web 0.9.15</title>
 <style>
 .schwebend{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(820px,94vw);max-height:80vh;overflow:auto;
  background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
@@ -316,6 +316,11 @@ const ctx=$('karte').getContext('2d');
 const GTYP={1:'Wohngebäude bis 1950',2:'Wohngebäude 1951–2000',3:'Wohngebäude ab 2001',4:'Bürogebäude bis 1950',5:'Bürogebäude 1951–2000',6:'Bürogebäude ab 2001'};
 let poly=null,MWERTE=null;   // Polygon im Zeichnen: [{x,y,mx,my}], maus = [mx,my]
 
+// Rückfrage im Fenster statt confirm(): der eingebaute Browser der Desktop-App zeigt confirm() nicht an
+function frage(text){return new Promise(ok=>{const d=document.createElement('div');d.className='schwebend';d.setAttribute('role','dialog');d.style.top='25vh';d.style.width='min(460px,92vw)';
+ d.innerHTML=`<p style="margin:4px 0 12px">${String(text).replace(/</g,'&lt;')}</p><div class="row" style="justify-content:flex-end"><button data-a="0">Abbrechen</button><button data-a="1" class="an">Ja</button></div>`;
+ const zu=a=>{d.remove();document.removeEventListener('keydown',taste);ok(a)},taste=e=>{if(e.key==='Escape')zu(false);if(e.key==='Enter')zu(true)};
+ d.querySelectorAll('button').forEach(b=>b.onclick=()=>zu(b.dataset.a==='1'));document.addEventListener('keydown',taste);document.body.appendChild(d);d.querySelector('[data-a="1"]').focus()})}
 function meldung(t,fehler){$('status').textContent=t;$('status').className=fehler?'fehler':''}
 (async()=>{try{const i=await (await fetch('/api/impressum',{cache:'no-store'})).json();const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  document.getElementById('impressum').innerHTML=[i.name&&'© '+e(i.name),i.web&&`<a href="${e(i.web)}">${e(i.web)}</a>`,i.kontakt&&e(i.kontakt)].filter(Boolean).join(' · ')}catch(e){}})();
@@ -408,7 +413,7 @@ function beschreibe(m){
 }
 $('szbeschreiben').onclick=async()=>{try{Z=await post('/api/szenario/beschreibung',{standort:Z.standort,szenario:Z.szenario,beschreibung:$('szbeschreibung').value,fokus:$('szfokus').value});zeigen();meldung('Beschreibung gespeichert.')}catch(e){meldung(e.message,1)}};
 $('szneu').onclick=async()=>{try{Z=await post('/api/szenario',{standort:Z.standort,name:$('szname').value.trim(),kopie_von:$('szkopie').value});zeigen();meldung(`Szenario ${Z.szenario} angelegt – jetzt im Reiter „Maßnahmen“ bearbeiten.`)}catch(e){meldung(e.message,1)}};
-$('szloeschen').onclick=async()=>{if(Z.szenario==='ist'||!confirm(`Szenario ${Z.szenario} löschen? (Datei wird umbenannt)`))return;
+$('szloeschen').onclick=async()=>{if(Z.szenario==='ist'||!await frage(`Szenario ${Z.szenario} löschen? (Datei wird umbenannt)`))return;
  try{Z=await api(`/api/szenario?standort=${Z.standort}&szenario=${Z.szenario}`,{method:'DELETE'});zeigen()}catch(e){meldung(e.message,1)}};
 $('zurueck').onclick=async()=>{try{Z=await post('/api/rueckgaengig',{standort:Z.standort,szenario:Z.szenario});zeigen();meldung('Letzte Maßnahme zurückgenommen.')}catch(e){meldung(e.message,1)}};
 $('szexport').onclick=()=>{if(Z)window.open(`/api/szenario/export?standort=${Z.standort}&szenario=${Z.szenario}`)};
@@ -607,7 +612,7 @@ async function faelleLaden(){
    <td class="${st==='abgebrochen'?'fehler':''}">${stt}</td><td>${startbar?`<button data-start="${f.fall}" title="Simulation starten">${st==='abgebrochen'?'Neu starten':'Starten'}</button>`:''}
    <button data-profil="${f.fall}" title="Randprofile (Θ, q, Wind) als Grafik oder Tabelle">Profile</button><button data-log="${f.fall}" class="adv" title="Logs anzeigen">Log</button>${st==='abgebrochen'?`<button data-grund="${f.fall}" title="Ende des PALM-Logs anzeigen">Warum?</button>`:''}${st!=='laeuft'?`<button data-loeschen="${f.fall}" title="Simulation mit Eingaben, Ausgabe und Logs löschen">Löschen</button>`:''}</td></tr>`}).join('');
  $('faelle').querySelectorAll('[data-loeschen]').forEach(b=>b.onclick=async()=>{const fl=b.dataset.loeschen;
-  if(!confirm(`Simulation ${fl} mit Eingaben, Ausgabe und Logs endgültig löschen?`))return;
+  if(!await frage(`Simulation ${fl} mit Eingaben, Ausgabe und Logs endgültig löschen?`))return;
   try{await api(`/api/fall?fall=${fl}`,{method:'DELETE'});meldung(`${fl} gelöscht.`);delete metaCache[fl];if(logFall===fl)logFall=null;faelleLaden()}catch(e){meldung(e.message,1)}});
  $('faelle').querySelectorAll('[data-start]').forEach(b=>b.onclick=async()=>{try{await post('/api/lauf',{fall:b.dataset.start});meldung(`Simulation ${b.dataset.start} gestartet.`);faelleLaden()}catch(e){meldung(e.message,1)}});
  $('faelle').querySelectorAll('[data-log]').forEach(b=>b.onclick=()=>{logFall=b.dataset.log;document.querySelector('[data-s=s_protokoll]').click();logLaden()});
@@ -672,7 +677,7 @@ async function batchZeigen(name){clearTimeout(batchUhr);
 $('bdneu').onclick=()=>batchOffen&&batchZeigen(batchOffen);
 $('bdbefehl').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($('bdbefehl').textContent.split('\n')[0]).then(()=>meldung('Startbefehl kopiert.'))};
 $('bdstart').onclick=async()=>{try{const d=await post('/api/batch/start',{name:batchOffen});meldung(`Batch ${d.name} gestartet.`+(d.hinweis?` ${d.hinweis}.`:''));batchZeigen(batchOffen);batchesLaden();faelleLaden()}catch(e){meldung(e.message,1)}};
-$('bdweg').onclick=async()=>{if(!confirm(`Batch ${batchOffen} löschen? Nie gebaute Simulationen werden zurückgenommen, gebaute bleiben in der Tabelle.`))return;
+$('bdweg').onclick=async()=>{if(!await frage(`Batch ${batchOffen} löschen? Nie gebaute Simulationen werden zurückgenommen, gebaute bleiben in der Tabelle.`))return;
  try{const d=await api(`/api/batch?name=${encodeURIComponent(batchOffen)}`,{method:'DELETE'});meldung(`Batch ${d.geloescht} gelöscht.`);
   $('batchdetail').style.display='none';batchOffen=null;batchesLaden()}catch(e){meldung(e.message,1)}};
 
@@ -899,9 +904,9 @@ function csv(){if(reihe&&reihe.tiefe){const d=reihe.tiefe,z=['tiefe_m;'+d.ortsze
  const z=['ortszeit_h;'+S.map(s=>s.name).join(';'),...zeiten.map(x=>x+';'+S.map(s=>{const i=s.x.indexOf(x);return i<0||s.y[i]===null?'':s.y[i]}).join(';'))];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([z.join('\n')],{type:'text/csv'}));a.download=`tagesgang_${$('efall').value}_${$('mpgroesse').value}.csv`;a.click()}
 $('eskala').onchange=()=>{alleNeu();hashSchreiben();if(vgAktiv&&$('vgdetails').open)vgZeigen()};
-$('linkkopieren').onclick=async()=>{hashSchreiben();try{await navigator.clipboard.writeText(location.href);meldung('Link zur Ansicht kopiert.')}catch(e){prompt('Link zur Ansicht:',location.href)}};
+$('linkkopieren').onclick=async()=>{hashSchreiben();try{await navigator.clipboard.writeText(location.href);meldung('Link zur Ansicht kopiert.')}catch(e){meldung('Link zur Ansicht (Zwischenablage nicht erreichbar, bitte kopieren): '+location.href)}};
 $('mpgroesse').onchange=reiheLaden;$('mpart').onchange=reiheZeichnen;$('mpcsv').onclick=csv;
-$('mpleeren').onclick=()=>{if(!messpunkte.length||!confirm('Alle Messpunkte entfernen?'))return;messpunkte=[];mpSpeichern();alleNeu();reiheLaden()};
+$('mpleeren').onclick=async()=>{if(!messpunkte.length||!await frage('Alle Messpunkte entfernen?'))return;messpunkte=[];mpSpeichern();alleNeu();reiheLaden()};
 $('efall').onchange=()=>ergebnisseLaden(true);
 ['evergleich','eanzeige','emittel','k1art'].forEach(id=>$(id).onchange=()=>ergebnisseLaden(false));
 $('ezeit').onchange=()=>ergebnisseLaden(false);$('ezeit').oninput=zeitText;
@@ -933,7 +938,7 @@ async function vgZeigen(){const nr=++vgAuftrag,g=$('vggroesse').value,basis=$('v
  aus.forEach((a,n)=>{const D=a.d.differenz,ny=D.length,nx=D[0].length,p=Math.max(2,Math.floor(700/Math.max(nx,ny))),c=$('vgk'+n),gg=c.getContext('2d');c.width=nx*p;c.height=ny*p;
   for(let i=0;i<ny;i++)for(let j=0;j<nx;j++){const x=D[i][j];gg.fillStyle=x===null?'#777':divfarbe(x/hi);gg.fillRect(j*p,i*p,p,p)}
   const z=D.flat().filter(x=>x!==null),mi=z.length?z.reduce((s,x)=>s+x,0)/z.length:0,aussen=z.length?Math.round(100*z.filter(x=>Math.abs(x)>hi).length/z.length):0;
-  $('vgl'+n).innerHTML=`<span>Mittel ${mi>0?'+':''}${mi.toFixed(2)}</span><span>Spanne ${Math.min(...z).toFixed(1)} … ${Math.max(...z).toFixed(1)}</span>`+(aussen?`<span class="hint">${aussen} % außerhalb</span>`:'');
+  $('vgl'+n).innerHTML=!z.length?'<span>keine Werte (Größe fehlt in Variante oder Basis)</span>':`<span>Mittel ${mi>0?'+':''}${mi.toFixed(2)}</span><span>Spanne ${Math.min(...z).toFixed(1)} … ${Math.max(...z).toFixed(1)}</span>`+(aussen?`<span class="hint">${aussen} % außerhalb</span>`:'');
   c.onpointermove=ev=>{const r=c.getBoundingClientRect(),i=Math.floor((ev.clientY-r.top)/r.height*ny),j=Math.floor((ev.clientX-r.left)/r.width*nx),x=(D[i]||[])[j];c.title=x==null?'Gebäude/kein Wert':`${x>0?'+':''}${x}`}});
  const b=fb(basis);$('vghinweis').textContent=`${(sichtbareGroessen(metaCache[$('efall').value]||{groessen:{}}).find(([k])=>k===g)||[,g])[1]}: Variante − Basis (${b.szenario_name}) um ${uhr(h)} Uhr, ${kat?'feste Skala':'Skala aus den Daten (98. Perzentil aller Karten)'}. Blau niedriger, rot höher.`+(fehlt.length?' Nicht gezeigt: '+fehlt.join('; '):'')}
 $('vgzeigen').onclick=vgZeigen;$('vgdetails').addEventListener('toggle',()=>{if($('vgdetails').open&&$('efall').value)vgZeigen()});$('vgbasis').onchange=()=>{const m=metaCache[$('efall').value];if(m)vgListen(m);if(vgAktiv)vgZeigen()};
@@ -946,18 +951,33 @@ function belagText(n,w){const z=x=>String(x).replace('.',','),a=w.albedo,hell=a<
  if(w.art==='belag'){const l=w.waermeleitung_w_mk;
   t+=`Versiegelt: kein Wasser, keine Verdunstung; die aufgenommene Energie wärmt Luft und Untergrund oder wird als Wärme abgestrahlt. Wärmeleitung der obersten Schicht ${z(l)} W/(m·K): `+
    (l<0.5?'schlecht – die Wärme bleibt oben, die Oberfläche wird sehr heiß und kühlt abends schnell ab.':l>1.5?'gut – die Wärme verteilt sich in die Tiefe, die Oberfläche wird weniger heiß, gibt die Wärme aber bis in die Nacht ab.':'mittel.')+
-   ` Wärmespeicher ${z(w.waermespeicher_mj_m3k)} MJ/(m³·K).`}
+   ` Wärmespeicher ${z(w.waermespeicher_mj_m3k)} MJ/(m³·K). Zusammen ergeben beide die Wärmeeindringzahl ${eindring(w)}: je kleiner, desto weniger Wärme nimmt der Belag in die Tiefe auf und desto heißer wird seine Oberfläche in der Sonne.`}
  else if(w.art==='vegetation')t+=`Pflanzen verdunsten Wasser und kühlen dadurch die Fläche (Blattfläche je Bodenfläche LAI ${z(w.lai)}${w.bedeckung<1?`, ${Math.round(w.bedeckung*100)} % bedeckt`:''}). Solange der Boden feucht ist, bleibt die Fläche deutlich kühler als ein Belag.`;
- else if(w.art==='boden')t+='Offener Boden ohne Pflanzen: Er verdunstet nur, solange er oben feucht ist, und trocknet in der Sonne aus.'+(n==='sand'?' Sand ist in PALM offener Boden mit grober Körnung und genauso dunkel wie anderer offener Boden; heller Sand wirft in Wirklichkeit mehr Licht zurück (Annahme des Katalogs).':'');
+ else if(w.art==='boden')t+='Offener Boden ohne Pflanzen: Er verdunstet nur, solange er oben feucht ist, und trocknet in der Sonne aus.'+(w.albedo_eigen?' Für Sand nimmt KlimaCheck statt der dunklen Vorgabe für offenen Boden (Albedo 0,08) den PALM-Albedotyp „desert, sandy“ (0,43), weil heller Sand viel Licht zurückwirft (Festlegung 14.11.2026). Wärmeleitung und Wärmespeicher berechnet PALM aus Körnung (grob) und Bodenfeuchte.':' Wärmeleitung und Wärmespeicher berechnet PALM aus Bodenart und Bodenfeuchte; trockener Boden leitet schlecht und wird oben heiß.');
  else t+='Wasser schluckt viel Sonnenlicht, erwärmt sich aber kaum, weil es die Wärme verteilt und speichert; seine Temperatur kommt aus der Wassertemperatur des Falls.';
  return t+' Werte aus den PALM-Tabellen, keine eigene Messung; die Zuordnung Belag → PALM-Typ ist eine Annahme des Katalogs.'}
+// Wärmeeindringzahl der obersten Schicht √(λ·ρc): klein = Wärme bleibt oben, Oberfläche wird in der Sonne heißer
+const eindring=w=>w.waermeleitung_w_mk!=null?Math.round(Math.sqrt(w.waermeleitung_w_mk*w.waermespeicher_mj_m3k*1e6)):null;
 function belagGrafik(n){const M=MWERTE.materialien,ks=Object.keys(M).filter(k=>k!=='pflaster_standard'&&k!=='kultisol_offen'),W=520,zeile=17,L=120;
- const balken=(titel,feld,max,einheit,nur)=>{const ls=ks.filter(k=>M[k][feld]!=null&&(!nur||M[k].art===nur));
+ const gleich=k=>k===n||(n==='pflaster_standard'&&k==='pflaster')||(n==='kultisol_offen'&&k==='boden_offen');
+ const balken=(titel,wert,max,nur)=>{const ls=ks.filter(k=>wert(M[k])!=null&&(!nur||M[k].art===nur));
   return `<svg viewBox="0 0 ${W} ${24+ls.length*zeile}" style="width:100%;max-width:520px;display:block;margin:6px auto" font-family="system-ui" font-size="11">`+
-  `<text x="0" y="13" font-weight="600" fill="#173b46">${titel}</text>`+ls.map((k,i)=>{const v=M[k][feld],y=22+i*zeile,an=k===n||(n==='pflaster_standard'&&k==='pflaster')||(n==='kultisol_offen'&&k==='boden_offen');
-   return `<text x="${L-4}" y="${y+11}" text-anchor="end" fill="${an?'#c0392b':'#50666b'}" font-weight="${an?700:400}">${MNAME[k]||k}</text><rect x="${L}" y="${y+2}" width="${Math.max(1,(W-L-50)*v/max)}" height="${zeile-5}" fill="${an?'#c0392b':'#9fb3b6'}"/>`+
-    `<text x="${L+4+(W-L-50)*v/max}" y="${y+11}" fill="#50666b">${String(v).replace('.',',')}</text>`}).join('')+'</svg>'};
- return balken('Albedo (Anteil zurückgeworfenes Sonnenlicht)','albedo',0.4)+(M[n]&&M[n].art==='belag'?balken('Wärmeleitung oberste Schicht, W/(m·K)','waermeleitung_w_mk',2.5,'','belag'):'')}
+  `<text x="0" y="13" font-weight="600" fill="#173b46">${titel}</text>`+ls.map((k,i)=>{const v=wert(M[k]),y=22+i*zeile,an=gleich(k),b=Math.max(1,(W-L-60)*v/max);
+   return `<text x="${L-4}" y="${y+11}" text-anchor="end" fill="${an?'#c0392b':'#50666b'}" font-weight="${an?700:400}">${MNAME[k]||k}</text><rect x="${L}" y="${y+2}" width="${b}" height="${zeile-5}" fill="${an?'#c0392b':'#9fb3b6'}"/>`+
+    `<text x="${L+4+b}" y="${y+11}" fill="#50666b">${String(v).replace('.',',')}</text>`}).join('')+'</svg>'};
+ const w=M[n]||M[{pflaster_standard:'pflaster',kultisol_offen:'boden_offen'}[n]];
+ return balken('Albedo: Anteil zurückgeworfenes Sonnenlicht (dunkel = klein = heißer)',x=>x.albedo,0.5)+
+  (w&&w.art==='belag'?balken('Wärmeeindringzahl √(λ·ρc) der obersten Schicht, J/(m²·K·s½): klein = Oberfläche wird heißer',eindring,2400,'belag')+schichtGrafik(w):'')}
+// Schichtaufbau eines Belags bis 3 m (Tiefe im Wurzelmaßstab), Farbe nach Wärmeleitung
+function schichtGrafik(w){const S=w.schichten||[];if(!S.length)return'';const W=520,O=34,H=250,Y=t=>O+(H-O-10)*Math.sqrt(t/3),X0=150,BR=120;
+ const farbeL=l=>farbe(Math.min(1,l/2.5));let oben=0,html='';
+ S.forEach(s=>{const y0=Y(oben),y1=Y(s.bis_m);html+=`<rect x="${X0}" y="${y0}" width="${BR}" height="${Math.max(1,y1-y0)}" fill="${farbeL(s.waermeleitung_w_mk)}" stroke="#fff"/>`+
+  (y1-y0>9?`<text x="${X0+BR+8}" y="${(y0+y1)/2+4}">λ ${String(s.waermeleitung_w_mk).replace('.',',')} · ρc ${String(s.waermespeicher_mj_m3k).replace('.',',')}</text>`:'');oben=s.bis_m});
+ html+=`<rect x="${X0}" y="${Y(oben)}" width="${BR}" height="${Y(3)-Y(oben)}" fill="#c9b79c"/><text x="${X0+BR+8}" y="${(Y(oben)+Y(3))/2+4}">Boden darunter (Unterbau, Feuchte veränderlich)</text>`;
+ [0.01,0.03,0.07,0.15,0.3,0.5,1.25,3].forEach(t=>{html+=`<text x="${X0-6}" y="${Y(t)+4}" text-anchor="end" fill="#50666b">${t<0.1?Math.round(t*100)+' cm':String(t).replace('.',',')+' m'}</text>`});
+ return `<svg viewBox="0 0 ${W} ${H+16}" style="width:100%;max-width:520px;display:block;margin:6px auto" font-family="system-ui" font-size="11">`+
+  `<text x="0" y="14" font-weight="600" fill="#173b46">Schichtaufbau in PALM: Wärmeleitung λ W/(m·K), Wärmespeicher ρc MJ/(m³·K)</text>`+
+  `<text x="0" y="28" fill="#50666b">blau = leitet schlecht, rot = leitet gut; Tiefe nach unten (oben gedehnt)</text>`+html+'</svg>'}
 function erklaeren(quelle){if(!KATALOG||!KATALOG.themen)return;let thema=null,kurz='',titel='';
  $('erklaergrafik').innerHTML='';
  if(quelle==='material'){const n=$('material').value,w=MWERTE&&MWERTE.materialien[n];if(!w){meldung('Keine PALM-Werte zu diesem Belag.',1);return}

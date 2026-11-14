@@ -19,6 +19,7 @@ import re
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
+GRENZEN = [0.01, 0.03, 0.07, 0.15, 0.30, 0.50, 1.25, 3.00]   # Schichtgrenzen der Belagstabellen [m]
 KATALOG = REPO / "core" / "klimacheck_core" / "materialkatalog_v0_1.json"
 ZIEL = REPO / "web" / "klimacheck_web" / "materialien_palm.json"
 
@@ -58,10 +59,16 @@ def main() -> None:
         if "pavement_type" in p:
             t = p["pavement_type"]; r = pav[t - 1]
             w = {"art": "belag", "albedo": alb[int(r[2]) - 1][0], "emissivitaet": r[3], "z0_m": r[0],
-                 "waermeleitung_w_mk": lam[t - 1][0], "waermespeicher_mj_m3k": round(rho[t - 1][0] / 1e6, 2)}
+                 "waermeleitung_w_mk": lam[t - 1][0], "waermespeicher_mj_m3k": round(rho[t - 1][0] / 1e6, 2),
+                 # Schichtaufbau bis 3 m (Grenzen wie die Kopfzeile der Tabelle); 9999999.9 = Boden darunter
+                 "schichten": [{"bis_m": GRENZEN[k], "waermeleitung_w_mk": lam[t - 1][k],
+                                "waermespeicher_mj_m3k": round(rho[t - 1][k] / 1e6, 2)}
+                               for k in range(8) if lam[t - 1][k] < 9e6 and rho[t - 1][k] < 9e6]}
         elif "vegetation_type" in p:
             t = p["vegetation_type"]; r = veg[t - 1]
-            w = {"art": "boden" if t == 1 else "vegetation", "albedo": alb[int(r[10]) - 1][0], "emissivitaet": r[11],
+            at = int((m.get("palm_pars") or {}).get("vegetation_pars", {}).get("10", r[10]))   # Katalog überschreibt
+            w = {"art": "boden" if t == 1 else "vegetation", "albedo": alb[at - 1][0], "emissivitaet": r[11],
+                 "albedo_eigen": at != int(r[10]),
                  "z0_m": r[4], "lai": r[1], "bedeckung": r[2]}
         else:
             t = p["water_type"]; r = wat[t - 1]

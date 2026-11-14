@@ -132,7 +132,9 @@ def belaege_erklaert() -> str:
             'Typ verwendet. Albedo: Anteil des Sonnenlichts, den die Fläche zurückwirft (dunkel = klein = heißer). '
             'Wärmeleitung und Wärmespeicher der obersten Schicht: schlecht leitende Beläge (Tartan) werden oben sehr heiß '
             'und kühlen abends schnell ab, gut leitende (Pflaster) heizen sich weniger auf, geben aber bis in die Nacht '
-            'Wärme ab. LAI: Blattfläche je Bodenfläche; Pflanzen verdunsten und kühlen.</p>'
+            'Wärme ab. LAI: Blattfläche je Bodenfläche; Pflanzen verdunsten und kühlen. Sand bekommt abweichend von '
+            'PALMs Vorgabe für offenen Boden (Albedo 0,08) den PALM-Albedotyp „desert, sandy“ (0,43), Festlegung 14.11.2026. '
+            'Das i-Fenster zeigt bei versiegelten Belägen außerdem die Wärmeeindringzahl √(λ·ρc) und den Schichtaufbau bis 3 m.</p>'
             '<table><tr><th>Belag</th><th>PALM-Typ</th><th>Art</th><th>Albedo</th><th>Wärmeleitung W/(m·K)</th>'
             '<th>Wärmespeicher MJ/(m³·K)</th><th>LAI</th></tr>' + zeilen + '</table>'
             f'<p class="q">Quelle: {html.escape(d["quelle"])}</p>')

@@ -8,12 +8,50 @@
    "z0_m": 0.05,
    "waermeleitung_w_mk": 2.19,
    "waermespeicher_mj_m3k": 2.25,
+   "schichten": [
+    {
+     "bis_m": 0.01,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.25
+    },
+    {
+     "bis_m": 0.03,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.25
+    },
+    {
+     "bis_m": 0.07,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.25
+    },
+    {
+     "bis_m": 0.15,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.0
+    },
+    {
+     "bis_m": 0.3,
+     "waermeleitung_w_mk": 2.1,
+     "waermespeicher_mj_m3k": 2.0
+    },
+    {
+     "bis_m": 0.5,
+     "waermeleitung_w_mk": 0.4,
+     "waermespeicher_mj_m3k": 1.4
+    },
+    {
+     "bis_m": 1.25,
+     "waermeleitung_w_mk": 0.4,
+     "waermespeicher_mj_m3k": 1.4
+    }
+   ],
    "palm_name": "paving stones"
   },
   "kultisol_offen": {
    "art": "boden",
    "albedo": 0.08,
    "emissivitaet": 0.94,
+   "albedo_eigen": false,
    "z0_m": 0.005,
    "lai": 0.0,
    "bedeckung": 0.0,
@@ -23,6 +61,7 @@
    "art": "vegetation",
    "albedo": 0.25,
    "emissivitaet": 0.95,
+   "albedo_eigen": false,
    "z0_m": 0.03,
    "lai": 2.0,
    "bedeckung": 1.0,
@@ -35,6 +74,43 @@
    "z0_m": 0.05,
    "waermeleitung_w_mk": 0.82,
    "waermespeicher_mj_m3k": 1.94,
+   "schichten": [
+    {
+     "bis_m": 0.01,
+     "waermeleitung_w_mk": 0.82,
+     "waermespeicher_mj_m3k": 1.94
+    },
+    {
+     "bis_m": 0.03,
+     "waermeleitung_w_mk": 0.82,
+     "waermespeicher_mj_m3k": 1.94
+    },
+    {
+     "bis_m": 0.07,
+     "waermeleitung_w_mk": 0.82,
+     "waermespeicher_mj_m3k": 1.94
+    },
+    {
+     "bis_m": 0.15,
+     "waermeleitung_w_mk": 2.1,
+     "waermespeicher_mj_m3k": 2.0
+    },
+    {
+     "bis_m": 0.3,
+     "waermeleitung_w_mk": 2.1,
+     "waermespeicher_mj_m3k": 2.0
+    },
+    {
+     "bis_m": 0.5,
+     "waermeleitung_w_mk": 0.4,
+     "waermespeicher_mj_m3k": 1.4
+    },
+    {
+     "bis_m": 1.25,
+     "waermeleitung_w_mk": 0.4,
+     "waermespeicher_mj_m3k": 1.4
+    }
+   ],
    "palm_name": "asphalt (asphalt concrete)"
   },
   "beton": {
@@ -44,6 +120,43 @@
    "z0_m": 0.05,
    "waermeleitung_w_mk": 1.51,
    "waermespeicher_mj_m3k": 2.11,
+   "schichten": [
+    {
+     "bis_m": 0.01,
+     "waermeleitung_w_mk": 1.51,
+     "waermespeicher_mj_m3k": 2.11
+    },
+    {
+     "bis_m": 0.03,
+     "waermeleitung_w_mk": 1.51,
+     "waermespeicher_mj_m3k": 2.11
+    },
+    {
+     "bis_m": 0.07,
+     "waermeleitung_w_mk": 1.51,
+     "waermespeicher_mj_m3k": 2.11
+    },
+    {
+     "bis_m": 0.15,
+     "waermeleitung_w_mk": 2.1,
+     "waermespeicher_mj_m3k": 2.0
+    },
+    {
+     "bis_m": 0.3,
+     "waermeleitung_w_mk": 2.1,
+     "waermespeicher_mj_m3k": 2.0
+    },
+    {
+     "bis_m": 0.5,
+     "waermeleitung_w_mk": 0.4,
+     "waermespeicher_mj_m3k": 1.4
+    },
+    {
+     "bis_m": 1.25,
+     "waermeleitung_w_mk": 0.4,
+     "waermespeicher_mj_m3k": 1.4
+    }
+   ],
    "palm_name": "concrete (Portland concrete)"
   },
   "pflaster": {
@@ -53,12 +166,50 @@
    "z0_m": 0.05,
    "waermeleitung_w_mk": 2.19,
    "waermespeicher_mj_m3k": 2.25,
+   "schichten": [
+    {
+     "bis_m": 0.01,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.25
+    },
+    {
+     "bis_m": 0.03,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.25
+    },
+    {
+     "bis_m": 0.07,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.25
+    },
+    {
+     "bis_m": 0.15,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.0
+    },
+    {
+     "bis_m": 0.3,
+     "waermeleitung_w_mk": 2.1,
+     "waermespeicher_mj_m3k": 2.0
+    },
+    {
+     "bis_m": 0.5,
+     "waermeleitung_w_mk": 0.4,
+     "waermespeicher_mj_m3k": 1.4
+    },
+    {
+     "bis_m": 1.25,
+     "waermeleitung_w_mk": 0.4,
+     "waermespeicher_mj_m3k": 1.4
+    }
+   ],
    "palm_name": "paving stones"
   },
   "sand": {
    "art": "boden",
-   "albedo": 0.08,
+   "albedo": 0.43,
    "emissivitaet": 0.94,
+   "albedo_eigen": true,
    "z0_m": 0.005,
    "lai": 0.0,
    "bedeckung": 0.0,
@@ -71,12 +222,40 @@
    "z0_m": 0.05,
    "waermeleitung_w_mk": 1.4,
    "waermespeicher_mj_m3k": 1.76,
+   "schichten": [
+    {
+     "bis_m": 0.01,
+     "waermeleitung_w_mk": 1.4,
+     "waermespeicher_mj_m3k": 1.76
+    },
+    {
+     "bis_m": 0.03,
+     "waermeleitung_w_mk": 1.4,
+     "waermespeicher_mj_m3k": 1.76
+    },
+    {
+     "bis_m": 0.07,
+     "waermeleitung_w_mk": 1.4,
+     "waermespeicher_mj_m3k": 1.76
+    },
+    {
+     "bis_m": 0.15,
+     "waermeleitung_w_mk": 1.4,
+     "waermespeicher_mj_m3k": 1.76
+    },
+    {
+     "bis_m": 0.3,
+     "waermeleitung_w_mk": 1.4,
+     "waermespeicher_mj_m3k": 1.76
+    }
+   ],
    "palm_name": "gravel"
   },
   "beet": {
    "art": "vegetation",
    "albedo": 0.19,
    "emissivitaet": 0.95,
+   "albedo_eigen": false,
    "z0_m": 0.1,
    "lai": 3.0,
    "bedeckung": 1.0,
@@ -86,6 +265,7 @@
    "art": "vegetation",
    "albedo": 0.25,
    "emissivitaet": 0.97,
+   "albedo_eigen": false,
    "z0_m": 0.25,
    "lai": 1.5,
    "bedeckung": 0.5,
@@ -102,6 +282,7 @@
    "art": "boden",
    "albedo": 0.08,
    "emissivitaet": 0.94,
+   "albedo_eigen": false,
    "z0_m": 0.005,
    "lai": 0.0,
    "bedeckung": 0.0,
@@ -114,6 +295,28 @@
    "z0_m": 0.05,
    "waermeleitung_w_mk": 0.12,
    "waermespeicher_mj_m3k": 2.12,
+   "schichten": [
+    {
+     "bis_m": 0.01,
+     "waermeleitung_w_mk": 0.12,
+     "waermespeicher_mj_m3k": 2.12
+    },
+    {
+     "bis_m": 0.03,
+     "waermeleitung_w_mk": 0.12,
+     "waermespeicher_mj_m3k": 2.12
+    },
+    {
+     "bis_m": 0.07,
+     "waermeleitung_w_mk": 0.12,
+     "waermespeicher_mj_m3k": 2.12
+    },
+    {
+     "bis_m": 0.15,
+     "waermeleitung_w_mk": 0.12,
+     "waermespeicher_mj_m3k": 2.12
+    }
+   ],
    "palm_name": "tartan (sports)"
   },
   "kunstrasen": {
@@ -123,6 +326,28 @@
    "z0_m": 0.05,
    "waermeleitung_w_mk": 0.42,
    "waermespeicher_mj_m3k": 0.63,
+   "schichten": [
+    {
+     "bis_m": 0.01,
+     "waermeleitung_w_mk": 0.42,
+     "waermespeicher_mj_m3k": 0.63
+    },
+    {
+     "bis_m": 0.03,
+     "waermeleitung_w_mk": 0.42,
+     "waermespeicher_mj_m3k": 0.63
+    },
+    {
+     "bis_m": 0.07,
+     "waermeleitung_w_mk": 0.42,
+     "waermespeicher_mj_m3k": 0.63
+    },
+    {
+     "bis_m": 0.15,
+     "waermeleitung_w_mk": 0.42,
+     "waermespeicher_mj_m3k": 0.63
+    }
+   ],
    "palm_name": "artifical turf (sports)"
   },
   "tennenbelag": {
@@ -132,6 +357,28 @@
    "z0_m": 0.05,
    "waermeleitung_w_mk": 0.84,
    "waermespeicher_mj_m3k": 1.77,
+   "schichten": [
+    {
+     "bis_m": 0.01,
+     "waermeleitung_w_mk": 0.84,
+     "waermespeicher_mj_m3k": 1.77
+    },
+    {
+     "bis_m": 0.03,
+     "waermeleitung_w_mk": 0.84,
+     "waermespeicher_mj_m3k": 1.77
+    },
+    {
+     "bis_m": 0.07,
+     "waermeleitung_w_mk": 0.84,
+     "waermespeicher_mj_m3k": 1.77
+    },
+    {
+     "bis_m": 0.15,
+     "waermeleitung_w_mk": 0.84,
+     "waermespeicher_mj_m3k": 1.77
+    }
+   ],
    "palm_name": "clay (sports)"
   }
  }

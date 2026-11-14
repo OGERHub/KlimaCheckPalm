@@ -108,5 +108,20 @@ class Gebaeude(unittest.TestCase):
                 anwenden(hof(), [m], KAT)
 
 
+
+class KatalogParameter(unittest.TestCase):
+    def test_sand_albedotyp(self):
+        """Sand: PALM-Albedotyp 11 („desert, sandy“) je Zelle über vegetation_pars[10] (materialkatalog palm_pars)."""
+        from klimacheck_core.palm_treiber import pids_felder
+        s, _ = anwenden(hof(), [{"typ": "belag", "material": "sand", "rechteck": [1010, 2000, 1013, 2002]}], KAT)
+        f = pids_felder(s, KAT, 1.0)
+        vp = f["felder"]["vegetation_pars"] if "felder" in f else f["vegetation_pars"]
+        sand = (s.boden_code == 7)[::-1]                          # PALM-Orientierung: Süden zuerst
+        self.assertEqual(int(sand.sum()), 6)
+        self.assertTrue(np.all(vp[10][sand] == 11))
+        self.assertTrue(np.all(vp[10][~sand] < 0))                # sonst Füllwert: PALM-Vorgabe
+
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -90,6 +90,10 @@ def _hat(d: Path, name: str) -> bool:
 
 
 UTCI_EINGAENGE = {"theta_xy", "q_xy", "u_xy", "v_xy", "bio_mrt*_xy"}
+# Geländefolgende 2D-Diagnosen je Säule (diagnostic_output_quantities_mod.f90): ta_2m* in °C (Z. 1536,
+# 4702), qv_2m* in kg/kg, wspeed_10m* horizontal in 10 m über der Oberfläche (calc_wind_10m, Z. 4201).
+# Ersatz für die festen xy-Ebenen, die über höherem Gelände im Boden liegen.
+UTCI_DIAGNOSEN = {"ta_2m*_xy", "qv_2m*_xy", "wspeed_10m*_xy", "bio_mrt*_xy"}
 
 
 def _name(groesse: str, art: str) -> str | None:
@@ -147,6 +151,8 @@ def _vorschau_meta(fall: str, v: dict) -> dict:
         namen = {n for n, _ in probe[a]}
         noetig = {name} | ({"theta_xy", "q_xy", "u_xy", "v_xy"} if g in ("utci", "utci_av") else set()) | \
             ({"v_xy"} if g == "wind" else set())
+        if g in ("utci", "utci_av") and UTCI_DIAGNOSEN <= namen:
+            noetig = UTCI_DIAGNOSEN
         if v["zeiten"][a] and noetig <= namen:
             aus["groessen"][g] = GROESSEN[g][2] + VORSCHAU_HINWEIS
             aus["art"][g] = "vorschau_av" if a else "vorschau"
@@ -172,6 +178,11 @@ def _vorschau_feld(job: Path, fall: str, v: dict, groesse: str, zeit: int) -> tu
     def kernfeld(x):
         return x[: kern.shape[0], : kern.shape[1]][kern].reshape(ny, nx)[::-1]
 
+    if groesse in ("utci", "utci_av") and all((n, None) in f for n in UTCI_DIAGNOSEN):
+        k = _komfort()                                     # geländefolgend: ta 2 m, Wind 10 m (wie _utci_les)
+        ta = kernfeld(f[("ta_2m*_xy", None)])
+        return k.utci(ta, kernfeld(f[("bio_mrt*_xy", None)]), kernfeld(f[("wspeed_10m*_xy", None)]),
+                      k.rh_aus_q(kernfeld(f[("qv_2m*_xy", None)]), ta)), t
     if groesse in ("wind", "utci", "utci_av"):
         u, vv = f[("u_xy", s15)], f[("v_xy", s15)]
         uc, vc = 0.5 * (u + np.roll(u, -1, axis=1)), 0.5 * (vv + np.roll(vv, -1, axis=0))
@@ -213,7 +224,7 @@ def meta(job: Path, fall: str) -> dict:
         art = _art(job, fall, g)
         name = _name(g, art)
         da = vorhanden.get("3d" if art == "ofl" else art, set())
-        if g in ("utci", "utci_av") and art in ("xy", "av") and not UTCI_EINGAENGE <= da:
+        if g in ("utci", "utci_av") and art in ("xy", "av") and not (UTCI_EINGAENGE <= da or UTCI_DIAGNOSEN <= da):
             continue                                     # ältere Läufe ohne q bzw. ohne gemittelte Eingänge
         if name in da:
             zusatz = {"3d": " – Strahlungsmodell, Vorlauf",
@@ -413,14 +424,19 @@ def _utci_les(job: Path, fall: str, art: str, zeit: int) -> tuple[np.ndarray, fl
             wc = np.zeros_like(uc)
         felder = {"th": roh("theta_xy", k15), "q": roh("q_xy", k15), "mrt": roh("bio_mrt*_xy"),
                   "ws": np.sqrt(uc ** 2 + vc ** 2 + wc ** 2)}
-    m = _maske(job, fall, art == "av", t)                  # geländefolgend, wenn vorhanden
+        diagnosen = UTCI_DIAGNOSEN <= set(nc.variables)
+        if diagnosen:
+            felder.update(ta2=roh("ta_2m*_xy"), q2=roh("qv_2m*_xy"), ws10=roh("wspeed_10m*_xy"))
+    m = _maske(job, fall, art == "av", t)                  # 1. geländefolgend in 1,5 m (Maske), wenn vorhanden
     if m is not None:
         felder.update(th=m["th"], q=m["q"], ws=m["ws"]); hoehe = m["hoehe"]
     aus = {}
     for n, a in felder.items():
         a = a[: kern.shape[0], : kern.shape[1]]
         aus[n] = a[kern].reshape(ny, nx)[::-1]
-    ta = aus["th"] - 273.15 - 0.0098 * hoehe
+    if m is None and diagnosen:                            # 2. geländefolgende Diagnosen 2 m / 10 m
+        return k.utci(aus["ta2"], aus["mrt"], aus["ws10"], k.rh_aus_q(aus["q2"], aus["ta2"])), t
+    ta = aus["th"] - 273.15 - 0.0098 * hoehe               # 3. feste xy-Ebene (über höherem Gelände leer)
     return k.utci(ta, aus["mrt"], k.wind_auf_10m(aus["ws"], hoehe), k.rh_aus_q(aus["q"], ta)), t
 
 
