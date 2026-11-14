@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 0.9.13</title>
+<title>KlimaCheck Web 0.9.14</title>
 <style>
 .schwebend{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(820px,94vw);max-height:80vh;overflow:auto;
  background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
@@ -134,7 +134,7 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
    <button data-w="gaendern" title="Klick auf ein Gebäude: Höhe, Typ oder Material des ganzen Gebäudes ändern (Aufstocken, Sanierung).">Gebäude ändern</button>
    <button data-w="p3d" class="adv" title="Stufe 3: PALM-Baum einer Gattung; LAD/BAD erzeugt der Baumgenerator von PALM (palm_csd).">PALM-Baum</button>
    <button data-w="p3dweg" class="adv" title="Nächsten PALM-Baum im Umkreis von 2 m entfernen.">PALM-Baum entfernen</button></div>
-  <div class="werkzeugfeld" data-fuer="kreis rechteck abriss"><div class="row"><label>Material <select id="material" title="Belag aus dem Materialkatalog; beim Abriss der neue Boden"></select></label>
+  <div class="werkzeugfeld" data-fuer="kreis rechteck abriss"><div class="row"><label>Material <select id="material" title="Belag aus dem Materialkatalog; beim Abriss der neue Boden"></select></label><button class="ibtn" data-erkl="material" title="Was bedeutet dieser Belag? Werte aus PALM mit Vergleich">i</button>
    <label data-fuer="kreis">Radius m <input id="radius" type="number" value="3" min="0.5" step="0.5"></label></div></div>
   <div class="werkzeugfeld" data-fuer="rechteck neubau abriss"><div class="row"><label>Form <select id="form" title="Rechteck: ziehen. Polygon: Ecken nacheinander anklicken, Doppelklick schließt, Esc bricht ab.">
    <option value="rechteck">Rechteck (ziehen)</option><option value="polygon">Polygon (Ecken klicken, Doppelklick schließt)</option></select></label></div></div>
@@ -287,7 +287,7 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
 </main>
 <div id="erklaerbox" class="schwebend" style="display:none" role="dialog" aria-label="Erklärung der Größe">
  <div id="erklaerkopf" class="schwebkopf"><b id="erklaertitel"></b><span style="flex:1"></span><a id="erklaerhilfe" href="/hilfe" target="_blank" class="hint">in der Hilfe</a><button id="erklaerzu" title="Schließen (Esc)">✕</button></div>
- <div id="erklaerkurz" class="hint" style="font-size:.85rem"></div><img id="erklaerbild" alt=""><div id="erklaertext" style="font-size:.88rem;line-height:1.45"></div>
+ <div id="erklaerkurz" class="hint" style="font-size:.85rem"></div><img id="erklaerbild" alt=""><div id="erklaergrafik"></div><div id="erklaertext" style="font-size:.88rem;line-height:1.45"></div>
 </div>
 <footer id="impressum" class="hint" style="text-align:center;padding:6px 0 12px"></footer>
 <script>
@@ -314,7 +314,7 @@ function hashAnwenden(){if(!HASH)return;const h=HASH;HASH=null;
 const ctx=$('karte').getContext('2d');
 // PALM building_type 1–6 (urban_surface_mod.f90, building_type_name)
 const GTYP={1:'Wohngebäude bis 1950',2:'Wohngebäude 1951–2000',3:'Wohngebäude ab 2001',4:'Bürogebäude bis 1950',5:'Bürogebäude 1951–2000',6:'Bürogebäude ab 2001'};
-let poly=null;   // Polygon im Zeichnen: [{x,y,mx,my}], maus = [mx,my]
+let poly=null,MWERTE=null;   // Polygon im Zeichnen: [{x,y,mx,my}], maus = [mx,my]
 
 function meldung(t,fehler){$('status').textContent=t;$('status').className=fehler?'fehler':''}
 (async()=>{try{const i=await (await fetch('/api/impressum',{cache:'no-store'})).json();const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -353,7 +353,8 @@ $('erweitert').onchange=()=>{erweitertSetzen($('erweitert').checked);befehleLade
 async function start(){
  try{let e=false;try{e=localStorage.getItem('kc_erweitert')==='1'}catch(x){}$('erweitert').checked=e;erweitertSetzen(e);
   K=await api('/api/katalog');
-  try{KATALOG=await api('/api/groessen')}catch(e){KATALOG=null}   // Skalen, Gruppen, Erklärungen der Ergebnisgrößen
+  try{KATALOG=await api('/api/groessen')}catch(e){KATALOG=null}
+  try{MWERTE=await api('/api/materialwerte')}catch(e){MWERTE=null}   // Belagswerte aus PALM für das i-Fenster   // Skalen, Gruppen, Erklärungen der Ergebnisgrößen
   $('material').innerHTML=K.materialien.map(m=>`<option value="${m.name}">${m.name}${m.palm?' ('+m.palm+')':''}</option>`).join('');$('material').value='rasen';
   $('bd').innerHTML=K.dichten.map(d=>`<option>${d}</option>`).join('');$('bd').value='mittel';
   try{const g=await api('/api/gattungen');$('part').innerHTML=g.map(p=>`<option value="${p.gattung}">${p.gattung} (${p.hoehe_m} m, Ø ${p.kronendurchmesser_m} m${p.projektwerte?', Projektwerte':''})</option>`).join('')}
@@ -938,7 +939,30 @@ async function vgZeigen(){const nr=++vgAuftrag,g=$('vggroesse').value,basis=$('v
 $('vgzeigen').onclick=vgZeigen;$('vgdetails').addEventListener('toggle',()=>{if($('vgdetails').open&&$('efall').value)vgZeigen()});$('vgbasis').onchange=()=>{const m=metaCache[$('efall').value];if(m)vgListen(m);if(vgAktiv)vgZeigen()};
 $('vggroesse').onchange=()=>{if(vgAktiv)vgZeigen()};$('vgwahl').onchange=()=>{if(vgAktiv)vgZeigen()};
 // ---------- Erklärfenster (i): Text und Grafik je Thema aus groessen.json ----------
+// Belag erklären: Text aus den PALM-Werten, Balken im Vergleich zu allen Belägen
+const MNAME={pflaster_standard:'Pflaster (Standard)',kultisol_offen:'offener Boden (Kultisol)',rasen:'Rasen',asphalt:'Asphalt',beton:'Beton',pflaster:'Pflaster',sand:'Sand',kies:'Kies',beet:'Beet',gehoelz:'Gehölz',wasser:'Wasser',boden_offen:'offener Boden',tartan:'Tartan',kunstrasen:'Kunstrasen',tennenbelag:'Tenne'};
+function belagText(n,w){const z=x=>String(x).replace('.',','),a=w.albedo,hell=a<0.15?'dunkel: schluckt fast alles Sonnenlicht und wird in der Sonne heiß':a<0.28?'mittelhell':'hell: wirft viel Sonnenlicht zurück';
+ let t=`In PALM: ${w.palm_name}. Albedo ${z(a)} – die Fläche wirft ${Math.round(a*100)} % des Sonnenlichts zurück, ${hell}. `;
+ if(w.art==='belag'){const l=w.waermeleitung_w_mk;
+  t+=`Versiegelt: kein Wasser, keine Verdunstung; die aufgenommene Energie wärmt Luft und Untergrund oder wird als Wärme abgestrahlt. Wärmeleitung der obersten Schicht ${z(l)} W/(m·K): `+
+   (l<0.5?'schlecht – die Wärme bleibt oben, die Oberfläche wird sehr heiß und kühlt abends schnell ab.':l>1.5?'gut – die Wärme verteilt sich in die Tiefe, die Oberfläche wird weniger heiß, gibt die Wärme aber bis in die Nacht ab.':'mittel.')+
+   ` Wärmespeicher ${z(w.waermespeicher_mj_m3k)} MJ/(m³·K).`}
+ else if(w.art==='vegetation')t+=`Pflanzen verdunsten Wasser und kühlen dadurch die Fläche (Blattfläche je Bodenfläche LAI ${z(w.lai)}${w.bedeckung<1?`, ${Math.round(w.bedeckung*100)} % bedeckt`:''}). Solange der Boden feucht ist, bleibt die Fläche deutlich kühler als ein Belag.`;
+ else if(w.art==='boden')t+='Offener Boden ohne Pflanzen: Er verdunstet nur, solange er oben feucht ist, und trocknet in der Sonne aus.'+(n==='sand'?' Sand ist in PALM offener Boden mit grober Körnung und genauso dunkel wie anderer offener Boden; heller Sand wirft in Wirklichkeit mehr Licht zurück (Annahme des Katalogs).':'');
+ else t+='Wasser schluckt viel Sonnenlicht, erwärmt sich aber kaum, weil es die Wärme verteilt und speichert; seine Temperatur kommt aus der Wassertemperatur des Falls.';
+ return t+' Werte aus den PALM-Tabellen, keine eigene Messung; die Zuordnung Belag → PALM-Typ ist eine Annahme des Katalogs.'}
+function belagGrafik(n){const M=MWERTE.materialien,ks=Object.keys(M).filter(k=>k!=='pflaster_standard'&&k!=='kultisol_offen'),W=520,zeile=17,L=120;
+ const balken=(titel,feld,max,einheit,nur)=>{const ls=ks.filter(k=>M[k][feld]!=null&&(!nur||M[k].art===nur));
+  return `<svg viewBox="0 0 ${W} ${24+ls.length*zeile}" style="width:100%;max-width:520px;display:block;margin:6px auto" font-family="system-ui" font-size="11">`+
+  `<text x="0" y="13" font-weight="600" fill="#173b46">${titel}</text>`+ls.map((k,i)=>{const v=M[k][feld],y=22+i*zeile,an=k===n||(n==='pflaster_standard'&&k==='pflaster')||(n==='kultisol_offen'&&k==='boden_offen');
+   return `<text x="${L-4}" y="${y+11}" text-anchor="end" fill="${an?'#c0392b':'#50666b'}" font-weight="${an?700:400}">${MNAME[k]||k}</text><rect x="${L}" y="${y+2}" width="${Math.max(1,(W-L-50)*v/max)}" height="${zeile-5}" fill="${an?'#c0392b':'#9fb3b6'}"/>`+
+    `<text x="${L+4+(W-L-50)*v/max}" y="${y+11}" fill="#50666b">${String(v).replace('.',',')}</text>`}).join('')+'</svg>'};
+ return balken('Albedo (Anteil zurückgeworfenes Sonnenlicht)','albedo',0.4)+(M[n]&&M[n].art==='belag'?balken('Wärmeleitung oberste Schicht, W/(m·K)','waermeleitung_w_mk',2.5,'','belag'):'')}
 function erklaeren(quelle){if(!KATALOG||!KATALOG.themen)return;let thema=null,kurz='',titel='';
+ $('erklaergrafik').innerHTML='';
+ if(quelle==='material'){const n=$('material').value,w=MWERTE&&MWERTE.materialien[n];if(!w){meldung('Keine PALM-Werte zu diesem Belag.',1);return}
+  $('erklaertitel').textContent='Belag: '+(MNAME[n]||n);$('erklaerkurz').textContent='';$('erklaerbild').style.display='none';
+  $('erklaertext').textContent=belagText(n,w);$('erklaergrafik').innerHTML=belagGrafik(n);$('erklaerhilfe').href='/hilfe#belaege';$('erklaerbox').style.display='block';return}
  if(quelle.startsWith('=')||quelle.startsWith('@'))thema=quelle.slice(1);
  else{const l=$(quelle),v=(l.value||'').replace(/^erg:/,''),o=l.selectedOptions[0];titel=o?o.textContent:'';
   if(quelle==='k1art')thema=v==='pt'?'pt':'utci';

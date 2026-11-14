@@ -1,6 +1,6 @@
 # Werkzeuge – Übersicht mit Standardaufrufen
 
-Stand 14.11.2026, Version 0.9.13. Zentrale Liste aller Skripte im Repository: wozu, wie aufrufen, wo dokumentiert.
+Stand 14.11.2026, Version 0.9.14. Zentrale Liste aller Skripte im Repository: wozu, wie aufrufen, wo dokumentiert.
 Ein Test (`web/tests/test_web.py`, Klasse `Werkzeugliste`) prüft, dass jedes Skript hier steht und
 jeder Pfad existiert.
 
@@ -105,6 +105,7 @@ und `basis` über `site/projekt.sh` ([Ablage](ablage.md)).
 
 | Werkzeug | Zweck | Standardaufruf | Doku |
 | --- | --- | --- | --- |
+| `scripts/palm_materialwerte.py` | Oberflächenwerte der Katalogbeläge (Albedo, Emissivität, z0, Wärmeleitung und -speicher der obersten Schicht, LAI) aus den PALM-Tabellen nach `web/klimacheck_web/materialien_palm.json`; nach einem PALM-Update erneut | `python3 scripts/palm_materialwerte.py [--palm ~/dev/_palm_src/palm_model_system-master]` | [Anleitung](web/anleitung.md), Abschnitt 6 |
 | `scripts/literatur.py` | `literatur.md` aus `literatur.bib` erzeugen | `python3 scripts/literatur.py --write` | [README](../README.md), Dokumentation pflegen |
 | `scripts/pruefe_dokumentation.py` | Kennungen, Literatur und Verweise prüfen | `python3 scripts/pruefe_dokumentation.py` | ebd. |
 | `web/hilfe_bauen.py` | Hilfeseite der Oberfläche aus den Anleitungen | `python3 web/hilfe_bauen.py` | [web/README.md](../web/README.md) |

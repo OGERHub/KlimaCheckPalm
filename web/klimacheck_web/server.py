@@ -20,7 +20,7 @@ from . import ergebnisse, werkzeuge
 from .batch import Batches
 from .speicher import Speicher
 
-VERSION = "0.9.13"
+VERSION = "0.9.14"
 app = FastAPI(title=f"KlimaCheck Web {VERSION}")
 sp = Speicher()
 bt = Batches(sp, sp.k.batches)
@@ -231,6 +231,13 @@ def groessen_katalog():
 @app.get("/api/impressum")
 def impressum():
     return _fehler(werkzeuge.impressum)
+
+
+@app.get("/api/materialwerte")
+def materialwerte():
+    """Oberflächenwerte der Katalogbeläge aus PALM (scripts/palm_materialwerte.py) für die Erklärung."""
+    import json
+    return json.loads((Path(__file__).parent / "materialien_palm.json").read_text(encoding="utf-8"))
 
 
 @app.get("/groessen/{name}")

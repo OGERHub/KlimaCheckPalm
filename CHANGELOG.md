@@ -5,6 +5,13 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](docs/arbeitsstand.md).
 
+## 0.9.14 – 14.11.2026
+
+- Beläge erklärt: Knopf „i“ neben „Material“ mit Text in einfachen Worten und Balkenvergleich (Albedo,
+  bei Belägen Wärmeleitung) aus den Werten, die PALM für den zugeordneten Typ nimmt; Hilfe-Abschnitt
+  „Beläge erklärt“ mit Tabelle. Werte aus dem PALM-Quelltext mit `scripts/palm_materialwerte.py`
+  (`web/klimacheck_web/materialien_palm.json`, `GET /api/materialwerte`).
+
 ## 0.9.13 – 14.11.2026
 
 - Gebäude digitalisieren: Maßnahmen `gebaeude` (Neubau mit Höhe, PALM-Gebäudetyp 1–6, Wand-/Dachsatz

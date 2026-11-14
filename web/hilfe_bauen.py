@@ -117,9 +117,30 @@ def groessen_erklaert() -> str:
             + "".join(teile))
 
 
+def belaege_erklaert() -> str:
+    """Tabelle „Beläge erklärt“ aus web/klimacheck_web/materialien_palm.json (scripts/palm_materialwerte.py)."""
+    import json
+    d = json.loads((REPO / "web" / "klimacheck_web" / "materialien_palm.json").read_text(encoding="utf-8"))
+    art = {"belag": "versiegelt", "boden": "offener Boden", "vegetation": "Pflanzen", "wasser": "Wasser"}
+    zahl = lambda v: "" if v is None else str(v).replace(".", ",")
+    zeilen = "".join(f"<tr><td>{html.escape(n)}</td><td>{html.escape(w['palm_name'])}</td><td>{art[w['art']]}</td>"
+                     f"<td>{zahl(w['albedo'])}</td><td>{zahl(w.get('waermeleitung_w_mk'))}</td>"
+                     f"<td>{zahl(w.get('waermespeicher_mj_m3k'))}</td><td>{zahl(w.get('lai'))}</td></tr>"
+                     for n, w in d["materialien"].items())
+    return ('<h2 id="belaege">Beläge erklärt</h2><p>Der Knopf <b>i</b> neben „Material“ erklärt den gewählten Belag in '
+            'Worten und zeigt ihn im Vergleich zu den anderen. Grundlage sind die Werte, die PALM für den zugeordneten '
+            'Typ verwendet. Albedo: Anteil des Sonnenlichts, den die Fläche zurückwirft (dunkel = klein = heißer). '
+            'Wärmeleitung und Wärmespeicher der obersten Schicht: schlecht leitende Beläge (Tartan) werden oben sehr heiß '
+            'und kühlen abends schnell ab, gut leitende (Pflaster) heizen sich weniger auf, geben aber bis in die Nacht '
+            'Wärme ab. LAI: Blattfläche je Bodenfläche; Pflanzen verdunsten und kühlen.</p>'
+            '<table><tr><th>Belag</th><th>PALM-Typ</th><th>Art</th><th>Albedo</th><th>Wärmeleitung W/(m·K)</th>'
+            '<th>Wärmespeicher MJ/(m³·K)</th><th>LAI</th></tr>' + zeilen + '</table>'
+            f'<p class="q">Quelle: {html.escape(d["quelle"])}</p>')
+
+
 def main() -> None:
     teile = [umsetzen(q.read_text(encoding="utf-8")) for q in QUELLEN]
-    teile.append(groessen_erklaert())
+    teile.append(groessen_erklaert() + belaege_erklaert())
     bib = {e["key"]: e for e in read_bib()}
     lit = "".join(f'<li id="lit_{k}">{inline(apa(bib[k]))}' + (f' <a href="https://doi.org/{bib[k]["doi"]}">doi:{html.escape(bib[k]["doi"])}</a>' if bib[k].get("doi") else "")
                   + "</li>" for k in ZITIERT if k in bib)
@@ -130,7 +151,7 @@ table{{border-collapse:collapse;margin:8px 0}}td,th{{border:1px solid #d5dfe0;pa
 th{{background:#eef3f3}}pre{{background:#f3f6f6;padding:8px;border-radius:6px;overflow:auto}}code{{background:#f0f3f3;padding:0 3px}}
 .q{{color:#5c7177;font-size:.85em}}h1{{border-bottom:2px solid #173b46}}hr{{margin:30px 0}}
 </style></head><body>
-<p><a href="#kurzanleitung">Kurzanleitung</a> · <a href="#anleitung">Anleitung</a> · <a href="#schaltflaechen">Schaltflächen</a> · <a href="#groessen">Größen erklärt</a> · <a href="#literatur">Literatur</a></p>
+<p><a href="#kurzanleitung">Kurzanleitung</a> · <a href="#anleitung">Anleitung</a> · <a href="#schaltflaechen">Schaltflächen</a> · <a href="#groessen">Größen erklärt</a> · <a href="#belaege">Beläge</a> · <a href="#literatur">Literatur</a></p>
 <div id="kurzanleitung">{teile[0]}</div><hr><div id="anleitung">{teile[1]}</div><hr><div>{teile[2]}</div>
 <hr><h2 id="literatur">Literatur</h2><ul>{lit}</ul>
 <p class="q">Erzeugt aus der Projektdokumentation (docs/web) mit web/hilfe_bauen.py.</p></body></html>

@@ -1,0 +1,138 @@
+{
+ "quelle": "PALM 25.10.1: land_surface_model_mod.f90 (pavement_pars Z. 511, pavement_subsurface_pars_1 Z. 531, _2 Z. 552, vegetation_pars Z. 447, water_pars Z. 573), radiation_model_mod.f90 (albedo_pars Z. 475, breitbandig, Sonne 60° nach Briegleb 1992); Belag: oberste Schicht 0–1 cm. Erzeugt mit scripts/palm_materialwerte.py",
+ "materialien": {
+  "pflaster_standard": {
+   "art": "belag",
+   "albedo": 0.25,
+   "emissivitaet": 0.93,
+   "z0_m": 0.05,
+   "waermeleitung_w_mk": 2.19,
+   "waermespeicher_mj_m3k": 2.25,
+   "palm_name": "paving stones"
+  },
+  "kultisol_offen": {
+   "art": "boden",
+   "albedo": 0.08,
+   "emissivitaet": 0.94,
+   "z0_m": 0.005,
+   "lai": 0.0,
+   "bedeckung": 0.0,
+   "palm_name": "bare soil / medium"
+  },
+  "rasen": {
+   "art": "vegetation",
+   "albedo": 0.25,
+   "emissivitaet": 0.95,
+   "z0_m": 0.03,
+   "lai": 2.0,
+   "bedeckung": 1.0,
+   "palm_name": "short grass / medium"
+  },
+  "asphalt": {
+   "art": "belag",
+   "albedo": 0.08,
+   "emissivitaet": 0.95,
+   "z0_m": 0.05,
+   "waermeleitung_w_mk": 0.82,
+   "waermespeicher_mj_m3k": 1.94,
+   "palm_name": "asphalt (asphalt concrete)"
+  },
+  "beton": {
+   "art": "belag",
+   "albedo": 0.35,
+   "emissivitaet": 0.9,
+   "z0_m": 0.05,
+   "waermeleitung_w_mk": 1.51,
+   "waermespeicher_mj_m3k": 2.11,
+   "palm_name": "concrete (Portland concrete)"
+  },
+  "pflaster": {
+   "art": "belag",
+   "albedo": 0.25,
+   "emissivitaet": 0.93,
+   "z0_m": 0.05,
+   "waermeleitung_w_mk": 2.19,
+   "waermespeicher_mj_m3k": 2.25,
+   "palm_name": "paving stones"
+  },
+  "sand": {
+   "art": "boden",
+   "albedo": 0.08,
+   "emissivitaet": 0.94,
+   "z0_m": 0.005,
+   "lai": 0.0,
+   "bedeckung": 0.0,
+   "palm_name": "bare soil / coarse"
+  },
+  "kies": {
+   "art": "belag",
+   "albedo": 0.12,
+   "emissivitaet": 0.92,
+   "z0_m": 0.05,
+   "waermeleitung_w_mk": 1.4,
+   "waermespeicher_mj_m3k": 1.76,
+   "palm_name": "gravel"
+  },
+  "beet": {
+   "art": "vegetation",
+   "albedo": 0.19,
+   "emissivitaet": 0.95,
+   "z0_m": 0.1,
+   "lai": 3.0,
+   "bedeckung": 1.0,
+   "palm_name": "crops, mixed farming / medium"
+  },
+  "gehoelz": {
+   "art": "vegetation",
+   "albedo": 0.25,
+   "emissivitaet": 0.97,
+   "z0_m": 0.25,
+   "lai": 1.5,
+   "bedeckung": 0.5,
+   "palm_name": "deciduous shrubs / medium"
+  },
+  "wasser": {
+   "art": "wasser",
+   "albedo": 0.06,
+   "emissivitaet": 0.95,
+   "z0_m": 0.001,
+   "palm_name": "pond"
+  },
+  "boden_offen": {
+   "art": "boden",
+   "albedo": 0.08,
+   "emissivitaet": 0.94,
+   "z0_m": 0.005,
+   "lai": 0.0,
+   "bedeckung": 0.0,
+   "palm_name": "bare soil / medium"
+  },
+  "tartan": {
+   "art": "belag",
+   "albedo": 0.31,
+   "emissivitaet": 0.91,
+   "z0_m": 0.05,
+   "waermeleitung_w_mk": 0.12,
+   "waermespeicher_mj_m3k": 2.12,
+   "palm_name": "tartan (sports)"
+  },
+  "kunstrasen": {
+   "art": "belag",
+   "albedo": 0.08,
+   "emissivitaet": 0.95,
+   "z0_m": 0.05,
+   "waermeleitung_w_mk": 0.42,
+   "waermespeicher_mj_m3k": 0.63,
+   "palm_name": "artifical turf (sports)"
+  },
+  "tennenbelag": {
+   "art": "belag",
+   "albedo": 0.33,
+   "emissivitaet": 0.91,
+   "z0_m": 0.05,
+   "waermeleitung_w_mk": 0.84,
+   "waermespeicher_mj_m3k": 1.77,
+   "palm_name": "clay (sports)"
+  }
+ }
+}

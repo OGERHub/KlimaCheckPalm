@@ -510,6 +510,20 @@ class Groessenkatalog(unittest.TestCase):
         self.assertTrue(set(ergebnisse.BILANZ) <= set(ergebnisse.VORSCHAU))
 
 
+class Belagswerte(unittest.TestCase):
+    """materialien_palm.json (scripts/palm_materialwerte.py) deckt jeden Katalogbelag mit plausiblen Werten ab."""
+    def test_vollstaendig(self):
+        k = json.loads((WEB.parent / "core" / "klimacheck_core" / "materialkatalog_v0_1.json").read_text(encoding="utf-8"))
+        d = json.loads((WEB / "klimacheck_web" / "materialien_palm.json").read_text(encoding="utf-8"))
+        self.assertIn("PALM", d["quelle"])
+        for m in k["materialien"].values():
+            w = d["materialien"][m["name"]]
+            self.assertEqual(w["palm_name"], m["palm_name"])
+            self.assertTrue(0 < w["albedo"] < 1 and 0.5 < w["emissivitaet"] <= 1, m["name"])
+            if w["art"] == "belag":
+                self.assertGreater(w["waermeleitung_w_mk"], 0)
+
+
 class Werkzeugliste(unittest.TestCase):
     """docs/werkzeuge.md nennt jedes Skript, und jeder dort genannte Pfad existiert."""
     AUSNAHMEN = ("/tests/", "/legacy/", "/.venv/", "__init__.py", "/klimacheck_core/", "/static/",
