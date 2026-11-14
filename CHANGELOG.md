@@ -13,6 +13,11 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
   Besitzer lesbar). Anmeldeseite `/anmelden`, Cookie mit abgeleitetem Merkmal, Kopf `X-KC-Zugang` für
   Skripte (`klimacheck_web/zugang.py`); der Rechner selbst braucht keinen Schlüssel.
 - Log: auf einem anderen Rechner „Herunterladen“ (`GET /api/lauf/log/datei`) statt „Im Editor öffnen“.
+- Anleitung [Netzbetrieb](docs/web/netzbetrieb.md), auch in der Hilfe.
+- Belag-Erklärung für Pflanzen und offenen Boden: Bestandeswiderstand, wirksame Blattfläche, Wärmeeindringzahl
+  des Bodens nach Bodenfeuchte (PALM `soil_pars` und Bodenformeln, `scripts/palm_materialwerte.py`).
+- [Publikationsstrategie](docs/publikation.md): Demonstrationsfall auf `opendata_steinmuehle` mit Szenarien
+  `dc_*` (`site/gemeinsam/scripts/demo_szenarien.py`), Beitrag und KI-Offenlegung.
 
 ## 0.9.17 – 14.11.2026
 

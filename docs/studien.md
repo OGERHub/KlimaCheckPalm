@@ -1,9 +1,10 @@
 # Studien: Steinmühle, Liebigstraße, Methodenfall
 
-Stand 14.11.2026, Version 0.9.17. Konzept für drei Studien: welche Läufe, welche Szenarien, wie verglichen
+Stand 14.11.2026, Version 0.9.18. Konzept für drei Studien: welche Läufe, welche Szenarien, wie verglichen
 wird, mit den Aufrufen. Die Variantennamen sind Vorschläge; die Szenarien legt der Projektleiter in der
 Weboberfläche an (Standort wählen, Reiter „Szenario“, „Anlegen“) und trägt die Namen dann in `varianten` der
-jeweiligen `projekt.json` ein. Grundlagen: [Ablage](ablage.md), [Anleitung](web/anleitung.md),
+jeweiligen `projekt.json` ein. Ausnahme: Die Szenarien des Demonstrationsfalls (Studie C) legt ein Skript an.
+Publikationsweg: [Publikationsstrategie](publikation.md). Grundlagen: [Ablage](ablage.md), [Anleitung](web/anleitung.md),
 [Burntest](palm/burntest.md), Publikationsstrategie in `docs/protokoll-publikationspotenzial-lehrerfortbildung.md`
 und `docs/recherche-anwendungsluecke-mikroklimasimulation.md` (beide Arbeitsstand 14.11.2026, nicht versioniert).
 
@@ -116,22 +117,29 @@ KlimaCheck seine eigenen Schritte richtig ausführt: Eingaben richtig übersetze
 einfache und erweiterte Bedienung identisch, Unterschiede über dem Rauschen. Physikalische Güte gegen Messungen ist
 nicht Teil davon und wird im Artikel als Grenze genannt.
 
-**Demonstrationsfall:** Steinmühle, `ist`, `kam_baeume`, `kam_entsiegelung` × `heiss37_r180` × `les_standard`
-(eine Frage, wenige Varianten, gleiches Wetter), ein Teil von Studie A2; dazu der Export für QGIS.
+**Demonstrationsfall** (geändert 14.11.2026, Begründung in der [Publikationsstrategie](publikation.md),
+Abschnitt 2): Projekt `opendata_steinmuehle` aus offenen Daten, damit Dritte den Fall nachbauen können;
+Klimabedingung nur `heiss37_r180`. Szenarien `dc_entsiegelung`, `dc_hell`, `dc_baeume`, `dc_gruendach`,
+`dc_kombi` im gepflasterten Hof (`site/gemeinsam/scripts/demo_szenarien.py`). Läufe: C0 alle sechs im
+Oberflächenmodus, C1 `ist`, `dc_entsiegelung`, `dc_baeume`, `dc_kombi` als LES, C2 `ist` mit
+`les_rauschen_e1/e2`; dazu der Export für QGIS. Einzelheiten: [Publikationsstrategie](publikation.md),
+Abschnitt 4.
 
 **Burntest F:**
 
 | Teil | Frage | Läufe | Nachweis |
 | --- | --- | --- | --- |
 | F1 Eingabetreue | Ändert jede Maßnahme genau die beabsichtigten PALM-Eingaben und sonst nichts? | keine PALM-Läufe, nur Fallbau | Static Driver Variante gegen Basis: geänderte Zellen nur innerhalb der Maßnahmenflächen, Werte wie beabsichtigt |
-| F2 Auswertungstreue | Stimmen Karten, Tagesgänge und Export mit den PALM-Dateien überein? | fertige Fälle aus A2 | Größen direkt aus der NetCDF-Datei gegen `ergebnisse.feld` und GeoTIFF; UTCI KlimaCheck gegen PALM-BIO als Kenngröße |
+| F2 Auswertungstreue | Stimmen Karten, Tagesgänge und Export mit den PALM-Dateien überein? | fertige Fälle aus C1 | Größen direkt aus der NetCDF-Datei gegen `ergebnisse.feld` und GeoTIFF; UTCI KlimaCheck gegen PALM-BIO als Kenngröße |
 | F3 Reproduzierbarkeit, einfach = erweitert | Ergibt derselbe Fall zweimal gebaut (Oberfläche einfach, Kommandozeile mit expliziten Vorgaben) identische Eingaben? | keine PALM-Läufe | Static Driver und Namelist identisch bis auf den Fallnamen |
-| F4 Rauschschwelle | Wie groß sind Unterschiede zweier LES desselben Falls mit anderer Zufallsfolge? | `ist` × `heiss37_r180` × `les_rauschen_e1`, `_e2` (2 LES) | Flächenmittel und 95-%-Perzentil der Differenzen je Größe und Zeit; Schwelle für A2 und B2 |
+| F4 Rauschschwelle | Wie groß sind Unterschiede zweier LES desselben Falls mit anderer Zufallsfolge? | C2: `ist` × `heiss37_r180` × `les_rauschen_e1`, `_e2` (2 LES, `opendata_steinmuehle`) | Flächenmittel und 95-%-Perzentil der Differenzen je Größe und Zeit; Schwelle für A2 und B2 |
 | F5 Laufzeit | Was kostet ein Fall? | aus allen Läufen | Wandzeit je LES-Minute und Gitter aus `MONITORING` (wie Kerntest) |
 | F6 Installation | Läuft die Kette auf einem frischen Rechner? | Installation | `install/installieren.sh`, `install/pruefen.sh --rauchtest` auf einem zweiten Rechner, Protokoll |
 
 Burntest D (Modusvergleich auf dem Legacy-Hof, 26 Läufe, etwa 8 Tage) wird durch die Paare Oberflächenmodus
-gegen LES aus A1/A2 auf der Steinmühle ersetzt; dieselbe Frage am echten Standort, ohne eigene Läufe.
+gegen LES aus C0/C1 (und A1/A2) ersetzt; dieselbe Frage am echten Standort, ohne eigene Läufe. Die
+Rauschschwelle aus C2 gilt für das Gitter von `opendata_steinmuehle`; ob sie auf die Steinmühle (ENVI-met-Basis)
+übertragbar ist, zeigt erst ein Rauschpaar dort.
 
 ## 5. Aufrufe
 
@@ -186,19 +194,31 @@ done
 
 Die Batches rechnen nacheinander; jeder wartet, bis kein anderer PALM-Lauf rechnet.
 
-**Studie C, F4 (Rauschen):**
+**Studie C, Demonstrationsfall** (`opendata_steinmuehle`; Szenarien und die Rechnungen `les_rauschen_e1/e2`
+sind seit 14.11.2026 in `projekt.json` eingetragen):
 
 ```bash
-site/projekt.sh steinmuehle faelle --szenario ist --klima heiss37_r180 --rechnung les_rauschen_e1
-site/projekt.sh steinmuehle faelle --szenario ist --klima heiss37_r180 --rechnung les_rauschen_e2
+$PY site/gemeinsam/scripts/demo_szenarien.py --trocken            # Szenarien dc_* (schon angelegt)
+$PY site/gemeinsam/scripts/meteo_richtungen.py heiss37 --t-max 37 --wind 2 --schritt 45 --projekt opendata_steinmuehle
+site/projekt.sh opendata_steinmuehle faelle --klima heiss37_r180 --rechnung oberflaeche_standard        # C0, 6 Läufe
+for sz in ist dc_entsiegelung dc_baeume dc_kombi; do                                                    # C1, 4 LES
+  site/projekt.sh opendata_steinmuehle faelle --szenario $sz --klima heiss37_r180 --rechnung les_standard
+done
+site/projekt.sh opendata_steinmuehle faelle --szenario ist --klima heiss37_r180 --rechnung les_rauschen_e1   # C2
+site/projekt.sh opendata_steinmuehle faelle --szenario ist --klima heiss37_r180 --rechnung les_rauschen_e2
 ```
+
+Jeder Aufruf erst mit `--trocken` ansehen. Eine Rechnung muss in `rechnung` der `projekt.json` stehen, sonst
+lehnt `faelle` ab; für Rauschläufe auf der Steinmühle dort `les_rauschen_e1`, `les_rauschen_e2` ergänzen.
 
 **Studie C, F1 bis F4 auswerten** (`validation/palm/burntest_f.py`):
 
 ```bash
-$PY validation/palm/burntest_f.py eingaben steinmuehle --szenario kam_baeume --klima heiss37_r180   # F1 + F3
-$PY validation/palm/burntest_f.py auswertung <fall>                                               # F2
-$PY validation/palm/burntest_f.py rauschen <fall_e0> <fall_e1> <fall_e2>                          # F4
+for sz in dc_entsiegelung dc_hell dc_baeume dc_gruendach dc_kombi; do                              # F1 + F3
+  $PY validation/palm/burntest_f.py eingaben opendata_steinmuehle --szenario $sz --klima heiss37_r180
+done
+$PY validation/palm/burntest_f.py auswertung <fall>                       # F2, je Fall aus C1
+$PY validation/palm/burntest_f.py rauschen <fall_e0> <fall_e1> <fall_e2>  # F4: ist aus C1 und die beiden aus C2
 ```
 
 **Export nach QGIS** (alle Fälle und Vergleiche eines Projekts):
@@ -206,6 +226,7 @@ $PY validation/palm/burntest_f.py rauschen <fall_e0> <fall_e1> <fall_e2>        
 ```bash
 site/projekt.sh steinmuehle export
 site/projekt.sh liebig export
+site/projekt.sh opendata_steinmuehle export
 ```
 
 ## 6. Offene Punkte
