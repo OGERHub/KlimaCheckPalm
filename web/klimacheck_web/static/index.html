@@ -41,7 +41,8 @@ td button{min-height:22px;padding:1px 6px;font-size:.72rem;margin:1px}
 .skala{height:10px;border-radius:3px;border:1px solid #9caaae}
 #status{padding:8px;border-radius:6px;font-size:.82rem;margin:8px 0;white-space:pre-wrap;background:#e7f0f1}
 #status.fehler{background:#fbe9e7;color:#8a1c14}
-#befehlzeile{font:.72rem/1.35 ui-monospace,monospace;background:#f3f5f5;border-radius:6px;padding:6px 8px;margin:-4px 0 8px;white-space:pre-wrap;word-break:break-all}
+#befehlbox{margin:-4px 0 8px}#befehlbox summary{cursor:pointer;font-size:.8rem;color:#50666b}
+#befehlzeile{font:.72rem/1.35 ui-monospace,monospace;background:#f3f5f5;border-radius:6px;padding:6px 8px;margin-top:4px;white-space:pre-wrap;word-break:break-all}
 .befehl{font:.72rem/1.35 ui-monospace,monospace;white-space:pre-wrap;word-break:break-all;margin:1px 0}
 .befehl button{font-size:.65rem;padding:0 4px;margin-left:4px}
 .werkzeugfeld{display:none;background:#f7faf9;border-radius:6px;padding:4px 6px}.werkzeugfeld.an{display:block}
@@ -234,7 +235,8 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div id="protokoll" style="max-height:300px;overflow:auto;font-size:.7rem"></div>
  </div>
  <div id="status">Bereit.</div>
- <div id="befehlzeile" class="adv" title="Zuletzt über die Oberfläche ausgeführter Kommandozeilenbefehl (Erweitert); alle unter „Logs“ → Befehle">$ (noch kein Befehl)</div>
+ <details id="befehlbox" class="adv" title="Zuletzt über die Oberfläche ausgeführter Kommandozeilenbefehl (Erweitert); alle unter „Logs“ → Befehle"><summary>Letzter Befehl <span id="befehlkopf" class="hint"></span></summary>
+  <div id="befehlzeile">$ (noch kein Befehl)</div></details>
 </div>
 
 <div class="trenner" data-t="2" title="Ziehen: Spaltenbreite ändern, Doppelklick: zurücksetzen"></div>
@@ -347,6 +349,7 @@ const post=async(p,b)=>{try{return await api(p,{method:'POST',headers:{'Content-
 const besc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function befehleLaden(){if(!document.body.classList.contains('erweitert'))return;
  try{const b=await api('/api/befehle?n=60');const z=b[b.length-1];
+  $('befehlkopf').textContent=z?`· ${z.zeit.replace('T',' ').slice(11,16)} UTC · ${z.aktion}`:'';
   $('befehlzeile').textContent=z?`${z.zeit.replace('T',' ').slice(0,19)} UTC · ${z.aktion}\n`+z.befehle.map(x=>x.startsWith('#')?x:'$ '+x).join('\n'):'$ (noch kein Befehl)';
   $('befehle').innerHTML=b.slice().reverse().map(e=>`<div style="border-bottom:1px solid #eef2f2;padding:3px 0"><b class="hint">${e.zeit.replace('T',' ').slice(0,19)} UTC · ${besc(e.aktion)}${e.fall?' · '+besc(e.fall):''}</b>`+
    e.befehle.map(x=>`<div class="befehl">${x.startsWith('#')?'':'$ '}${besc(x)}${x.startsWith('#')?'':`<button data-kopie="${besc(x)}" title="In die Zwischenablage">kopieren</button>`}</div>`).join('')+'</div>').join('')||'<span class="hint">noch keine</span>';
