@@ -80,3 +80,20 @@ PALM-basierte Physikpfad (P3), Ist/Plan mit Gruppenbetrieb (P4) und
 Validierung (P5). Die sechs fachlichen Stufen der [ROADMAP](ROADMAP.md) bleiben
 als Inhalts- und Prüfgliederung erhalten. URock ist keine Voraussetzung; eine
 PALM-Installation ist Teil von P0.
+
+## Lizenz
+
+Entscheidung des Projektleiters, 14.11.2026:
+
+- **Code** (`core/`, `site/`, `web/`, `validation/`, `install/`, `scripts/`, `legacy/`): GNU Affero
+  General Public License, Version 3 oder später (AGPL-3.0-or-later), Text in [LICENSE](LICENSE).
+  Wer KlimaCheck verändert und als Webdienst betreibt, muss den geänderten Quelltext den Nutzern
+  anbieten.
+- **Dokumentation** (`docs/`, `spec/`, README-Dateien): Creative Commons Namensnennung 4.0
+  International (CC BY 4.0), Text in [LICENSE-DOKU](LICENSE-DOKU).
+- **Fremde Inhalte** behalten ihre Lizenz: PALM und PALM-meteo (GPLv3, nicht im Repository, nur als
+  eigenständige Programme aufgerufen), DWD-Daten (CC BY 4.0), Geobasisdaten der Länder (laut
+  Länderrezept), Stationsdaten der Technikerschule Steinmühle (siehe deren `HERKUNFT.md`), zitierte
+  Literatur.
+
+Lizenztexte unverändert aus github/choosealicense.com (Commit 687dabb, ohne Kopfdaten).
