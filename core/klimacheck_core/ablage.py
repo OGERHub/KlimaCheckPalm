@@ -17,6 +17,20 @@ def wurzel() -> Path:
     return Path(os.environ.get("KC_DATEN") or VORGABE).expanduser().resolve()
 
 
+LAEUFE = "~/dev/_palm_runs"              # Arbeitsordner von palmrun (KC_PALM_ARBEIT), Jobs darunter in JOBS/
+
+
+def laeufe() -> Path:
+    """PALM-Arbeitsordner: KC_PALM_ARBEIT, sonst LAEUFE (Shell-Vorgabe gleich, core/tests/test_ablage.py)."""
+    return Path(os.environ.get("KC_PALM_ARBEIT") or LAEUFE).expanduser()
+
+
+def jobs() -> Path:
+    """PALM-Jobordner: KC_JOBS, sonst <laeufe()>/JOBS."""
+    v = os.environ.get("KC_JOBS")
+    return Path(v).expanduser() if v else laeufe() / "JOBS"
+
+
 def unter(variable: str, teil: str) -> Path:
     """Eigene Variable, sonst <KC_DATEN>/<teil>."""
     v = os.environ.get(variable)

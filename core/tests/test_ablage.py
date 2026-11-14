@@ -30,6 +30,19 @@ class Ablage(unittest.TestCase):
             self.assertIn("KC_DATEN", t, f)
             self.assertIn(f"$HOME/{v}", t, f)
 
+    def test_laeufe_und_jobs(self):
+        with mock.patch.dict(os.environ, {"KC_PALM_ARBEIT": "/r"}, clear=False):
+            os.environ.pop("KC_JOBS", None)
+            self.assertEqual((ablage.laeufe(), ablage.jobs()), (Path("/r"), Path("/r/JOBS")))
+            with mock.patch.dict(os.environ, {"KC_JOBS": "/j"}):
+                self.assertEqual(ablage.jobs(), Path("/j"))
+
+    def test_shell_vorgabe_laeufe_gleich(self):
+        v = ablage.LAEUFE.removeprefix("~/")
+        for f in ("validation/palm/burntest/stufe_d.sh", "site/projekt_neu.sh"):
+            self.assertIn(f"${{KC_PALM_ARBEIT:-$HOME/{v}}}", (REPO / f).read_text(encoding="utf-8"), f)
+        self.assertIn('KC_PALM_ARBEIT="${KC_PALM_ARBEIT:-$KC_DEV/_palm_runs}"', (REPO / "install/lib.sh").read_text())
+
 
 if __name__ == "__main__":
     unittest.main()

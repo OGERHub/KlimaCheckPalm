@@ -35,7 +35,8 @@ from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
 sys.path.insert(0, str(HIER))
-import matrix as mx  # noqa: E402
+import matrix as mx  # noqa: E402  (setzt auch den Pfad zu core/)
+from klimacheck_core import ablage  # noqa: E402
 
 FALL_BAUEN = HIER.parent / "les_tag" / "fall_bauen.py"
 HOME = Path.home()
@@ -48,8 +49,8 @@ def _env(name: str, vorgabe: Path) -> Path:
 
 # Vorgaben wie die Web-Oberfläche (Umgebungsvariablen KC_*, siehe install/README.md)
 VORGABE = {
-    "paket": _env("KC_PAKETE", _env("KC_DATEN", HOME / "klimacheck_daten") / "pakete") / "legacy_hof",
-    "runs": _env("KC_PALM_ARBEIT", HOME / "dev/_palm_runs"),
+    "paket": ablage.unter("KC_PAKETE", "pakete") / "legacy_hof",          # Datenwurzel: ablage.py
+    "runs": ablage.laeufe(),
     "venv": _env("KC_PMETEO_VENV", HOME / "dev/_palm_meteo/.venv"),
     "python": _env("KC_PYTHON", REPO / ".venv/bin/python"),
 }

@@ -56,8 +56,8 @@ def palmrun_finden() -> str:
 class Konfig:
     pakete: Path = field(default_factory=lambda: ablage.unter("KC_PAKETE", "pakete"))
     szenarien: Path = field(default_factory=lambda: ablage.unter("KC_SZENARIEN", "szenarien"))
-    jobs: Path = field(default_factory=lambda: _pfad("KC_JOBS", "~/dev/_palm_runs/JOBS"))
-    palm_arbeit: Path = field(default_factory=lambda: _pfad("KC_PALM_ARBEIT", "~/dev/_palm_runs"))
+    jobs: Path = field(default_factory=ablage.jobs)              # KC_JOBS, sonst KC_PALM_ARBEIT/JOBS
+    palm_arbeit: Path = field(default_factory=ablage.laeufe)
     pmeteo_venv: Path = field(default_factory=lambda: _pfad("KC_PMETEO_VENV", "~/dev/_palm_meteo/.venv"))
     palmrun_optionen: str = field(default_factory=lambda: os.environ.get(
         "KC_PALMRUN_OPTIONEN", '-c gfortran_default -a "d3#" -X 8 -v -z'))

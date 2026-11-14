@@ -6,8 +6,8 @@
 Das Rezept (JSON, im Repository) hält alles fest, was envimet_standort.py braucht: INX, Listen,
 Lage, Standardprofil. Relative Pfade gelten ab Repository-Wurzel, "~" ist das Home.
 
-Namensregel (gleich wie site/<ordner>/standort.json): "name" ist die technische Kennung und der
-Paketordner ($KC_PAKETE/<name>, Vorgabe <KC_DATEN>/pakete), "titel" der Anzeigename im
+Namensregel (gleich wie site/<ordner>/standort.json): "name" ist die technische Kennung; Paketordner
+ist im Projekt <projekt>/paket, sonst $KC_PAKETE/<name> (Vorgabe <KC_DATEN>/pakete); "titel" der Anzeigename im
 Paket. "land" verweist auf das Quellenrezept site/gemeinsam/laender/<land>.json; "herkunft_hinweis"
 benennt, woher das Modell stammt und was dabei fehlt, und landet mit INX und Listen in den Paketquellen.
 

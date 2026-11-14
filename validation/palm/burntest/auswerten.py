@@ -29,7 +29,8 @@ import numpy as np
 
 HIER = Path(__file__).resolve().parent
 sys.path.insert(0, str(HIER))
-import matrix as mx  # noqa: E402
+import matrix as mx  # noqa: E402  (setzt den Pfad zu core/)
+from klimacheck_core import ablage  # noqa: E402
 
 GROESSEN = ("theta", "wind", "bio_mrt", "bio_utci", "tsurf")
 EINHEIT = {"theta": "K", "wind": "m/s", "bio_mrt": "K", "bio_utci": "K", "tsurf": "K"}
@@ -267,7 +268,8 @@ class Auswertung:
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--runs", type=Path, default=Path.home() / "dev/_palm_runs")
+    ap.add_argument("--runs", type=Path,
+                    default=ablage.laeufe())
     a = ap.parse_args(argv)
     Auswertung(a.runs).bericht()
     print((a.runs / "BURNTEST" / "bericht.md").read_text())
