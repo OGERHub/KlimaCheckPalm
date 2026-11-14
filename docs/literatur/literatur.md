@@ -268,6 +268,12 @@ ENVI-met (2025). *ENVI-met updates – Version 5.9 – December 2025*. https://h
 
 ENVI-met GmbH (o. J.). *Output files: Atmosphere* [ENVI-met-Onlinedokumentation (Wiki)]. https://model.envi-met.com/hg2e/doku.php?id=filereference:output:atmosphere — Gelesen 12.11.2026: direkte Kurzwelle der Ausgabe normal zur Sonne, diffuse und reflektierte horizontal. Beschreibt nur die Ausgabe, nicht die FOX-Eingabe; filereference:start ohne Inhalt
 
+<a id="citytherm_repo"></a>
+
+**`citytherm_repo`**
+
+EPFL ENAC-IT4R, Khovalyg, D., & Lyu, K. (o. J.). *CityTherm – Urban Climate Education (DRIL): Webplattform und NetCDF-Aufbereitung*. https://github.com/EPFL-ICE/citytherm/tree/75cd511cb5a6f0887feac71b97241a452101df3d — Commit 75cd511 (Merge PR 44), gelesen 14.11.2026; GPLv3; Vue-3-Frontend und processing/simulation/process_netcdf.py (ENVI-met-NetCDF zu JSON-Schnitten, Zeitreihen, Tiefenverläufen); nur Ideen übernommen, kein Code
+
 <a id="erbs1982"></a>
 
 **`erbs1982`**
