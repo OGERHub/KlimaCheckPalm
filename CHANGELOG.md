@@ -14,6 +14,9 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
   Skripte (`klimacheck_web/zugang.py`); der Rechner selbst braucht keinen Schlüssel.
 - Log: auf einem anderen Rechner „Herunterladen“ (`GET /api/lauf/log/datei`) statt „Im Editor öffnen“.
 - Anleitung [Netzbetrieb](docs/web/netzbetrieb.md), auch in der Hilfe.
+- `projekt.py faelle` setzt nach einem Abbruch fort: fertige und schon eingeplante Fälle werden übersprungen,
+  der Rest kommt in einen neuen Durchgang; Batchnamen über 32 Zeichen werden mit Prüfsumme gekürzt (vorher
+  scheiterten lange Namen wie `<batch>_<szenario>_<klima>_<rechnung>`).
 - Batches rechnen nacheinander, auch wenn mehrere gleichzeitig gestartet sind: Sperre `KC_BATCHES/.rechner.lock`
   (`flock`) für die ganze Dauer eines Batches; vorher konnte ein wartender Batch in die Pause zwischen zwei
   Fällen eines anderen (pmeteo, Fallbau) springen.

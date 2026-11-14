@@ -241,19 +241,38 @@ def vergleichbar(e: dict) -> dict:
     return e
 
 
-def batch_faelle(r: dict, sp) -> dict:
+def batch_dateien(r: dict, sp) -> list[Path]:
+    """batch.json der Batches dieses Projekts (<batch> und <batch>_…), älteste zuerst."""
+    d = [sp.k.batches / r["batch"] / "batch.json"] + list(sp.k.batches.glob(f"{r['batch']}_*/batch.json"))
+    return sorted((b for b in d if b.exists()), key=lambda b: b.stat().st_mtime)
+
+
+def batch_faelle(r: dict, sp, mit_batch: bool = False) -> dict:
     """(szenario, klima, rechnung) -> (Fallname, Zustand) aus den angelegten Batches des Projekts
-    (<batch> und <batch>_<rechnung> aus faelle --rechnung)."""
-    dateien = [sp.k.batches / r["batch"] / "batch.json"] + sorted(sp.k.batches.glob(f"{r['batch']}_*/batch.json"))
-    eintraege = [e for b in dateien if b.exists() for e in json.loads(b.read_text(encoding="utf-8"))["eintraege"]]
+    (<batch> und <batch>_… aus faelle mit Filtern). Ein fertiger Fall hat Vorrang, sonst gilt der jüngste
+    Batch. Mit mit_batch zusätzlich der Batchname: (Fallname, Zustand, Batch)."""
+    eintraege = [(e, b.parent.name) for b in batch_dateien(r, sp)
+                 for e in json.loads(b.read_text(encoding="utf-8"))["eintraege"]]
     aus = {}
     for f in faelle(r):
-        for e in eintraege:
+        schluessel = (f["szenario"], f["klima"], f["rechnung"])
+        for e, name in eintraege:
             if e["szenario"] == f["szenario"] and vergleichbar(e["einstellungen"]) == vergleichbar(f["einstellungen"]):
                 job = sp.k.jobs / e["fall"]
                 st = "fertig" if (job / "FERTIG").exists() else "abgebr." if (job / "ABGEBROCHEN").exists() else "offen"
-                aus[(f["szenario"], f["klima"], f["rechnung"])] = (e["fall"], st)
-    return aus
+                if aus.get(schluessel, (None, None))[1] == "fertig":
+                    continue
+                aus[schluessel] = (e["fall"], st, name)
+    return aus if mit_batch else {k: v[:2] for k, v in aus.items()}
+
+
+def batchname(r: dict, teil: str, n: int = 1) -> str:
+    """Name des Batches für eine Auswahl; Batchnamen haben höchstens 32 Zeichen (klimacheck_web.batch), längere
+    werden gekürzt und bekommen eine Prüfsumme des vollen Namens, damit sie eindeutig bleiben."""
+    voll = (f"{r['batch']}_{teil}" if teil else r["batch"]) + (f"_{n}" if n > 1 else "")
+    if len(voll) <= 32:
+        return voll
+    return f"{voll[:25]}_{hashlib.sha1(voll.encode()).hexdigest()[:6]}"
 
 
 def faelle_status(r: dict, sp) -> dict:
@@ -295,9 +314,35 @@ def faelle_schritt(r: dict, trocken: bool, rechnung: str | None = None, klima: s
         raise SystemExit(f"keine Fälle mit Rechnung {rechnung!r} und Klima {klima!r}; im Projekt: Rechnungen "
                          f"{', '.join(r['rechnung'])}, Klima {', '.join(k['name'] for k in r['klima'])}")
     teil = "_".join(x for x in (szenario, klima, rechnung) if x)
-    name = f"{r['batch']}_{teil}" if teil else r["batch"]
-    d = {"name": name, "standort": r["name"], "notiz": f"Projekt {r['name']}" + (f", nur {teil}" if teil else ""),
-         "eintraege": [{"szenario": f["szenario"], "einstellungen": f["einstellungen"]} for f in auswahl]}
+    # Fortsetzen nach Abbruch: fertige Fälle und Fälle in einem noch laufenden oder wartenden Batch überspringen;
+    # abgebrochene oder in einem toten Batch liegengebliebene Fälle kommen in einen neuen Durchgang.
+    from klimacheck_web.batch import Batches
+    sp = speicher()
+    bt = Batches(sp, sp.k.batches)
+    bf = batch_faelle(r, sp, mit_batch=True)
+    rest = []
+    for f in auswahl:
+        fall, st, bname = bf.get((f["szenario"], f["klima"], f["rechnung"]), (None, None, None))
+        if st == "fertig":
+            print(f"  fertig, übersprungen: {f['szenario']} {f['klima']} {f['rechnung']} ({fall})")
+        elif st == "offen" and bt.laeuft(bname):
+            print(f"  in Batch {bname} (läuft oder wartet), übersprungen: {f['szenario']} {f['klima']} {f['rechnung']}")
+        elif st == "offen" and not (sp.k.batches / bname / "batch.pid").exists():      # nie gestartet
+            print(f"  in Batch {bname} (angelegt, nicht gestartet), übersprungen: {f['szenario']} {f['klima']} "
+                  f"{f['rechnung']}; dort starten")
+        else:
+            rest.append(f)
+    if not rest:
+        print("Alle ausgewählten Fälle sind fertig oder schon eingeplant; kein neuer Batch.")
+        return 0
+    n = 1
+    while (sp.k.batches / batchname(r, teil, n)).exists():
+        n += 1
+    name = batchname(r, teil, n)
+    d = {"name": name, "standort": r["name"], "notiz": f"Projekt {r['name']}" + (f", nur {teil}" if teil else "")
+         + (f", Durchgang {n}" if n > 1 else ""),
+         "eintraege": [{"szenario": f["szenario"], "einstellungen": f["einstellungen"]} for f in rest]}
+    auswahl = rest
     print(f"Batch {d['name']}: {len(d['eintraege'])} Fälle")
     for f in auswahl:
         print(f"  {f['szenario']:14s} {f['klima']:20s} {f['rechnung']}")
@@ -305,9 +350,7 @@ def faelle_schritt(r: dict, trocken: bool, rechnung: str | None = None, klima: s
         print("trocken: nichts angelegt. Ohne Projektläufer: python3 -m klimacheck_web.batch anlegen <datei.json> mit\n"
               + json.dumps(d, ensure_ascii=False, indent=1))
         return 0
-    from klimacheck_web.batch import Batches
-    sp = speicher()
-    st = Batches(sp, sp.k.batches).anlegen(d["name"], d["standort"], d["eintraege"], d["notiz"])
+    st = bt.anlegen(d["name"], d["standort"], d["eintraege"], d["notiz"])
     print(f"angelegt: {st['skript']}\nstarten, wenn die Pipeline frei ist: {st['start_befehl']}\n"
           f"oder in der Weboberfläche, Batch {d['name']}")
     return 0
