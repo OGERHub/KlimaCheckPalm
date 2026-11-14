@@ -535,3 +535,17 @@ class Werkzeugliste(unittest.TestCase):
                    and not f.name.startswith("test_")}
         fehlt = sorted(skripte - genannt)
         self.assertEqual(fehlt, [], "Skripte ohne Eintrag in docs/werkzeuge.md")
+
+
+@unittest.skipUnless(importlib.util.find_spec("fastapi"), "fastapi fehlt")
+class Vergleichsgroesse(unittest.TestCase):
+    """Vergleich mit einem Fall ohne 30-min-Mittel (Oberflächenmodus): Momentanwert statt Abbruch."""
+    def test_entsprechung(self):
+        from unittest import mock
+        from klimacheck_web import server
+        metas = {"les": {"groessen": {"utci_av": "", "utci": ""}}, "ofl": {"groessen": {"utci": "", "tsurf": ""}}}
+        with mock.patch.object(server.ergebnisse, "meta", lambda job, fall: metas[fall]), \
+             mock.patch.object(server.sp, "_fall", lambda f: f):
+            self.assertEqual(server._entsprechung("ofl", "utci_av"), "utci")
+            self.assertEqual(server._entsprechung("les", "utci_av"), "utci_av")
+            self.assertIsNone(server._entsprechung("ofl", "bio_perct"))

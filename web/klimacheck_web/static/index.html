@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 0.9.8</title>
+<title>KlimaCheck Web 0.9.9</title>
 <style>
 .schwebend{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(820px,94vw);max-height:80vh;overflow:auto;
  background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
@@ -796,7 +796,7 @@ async function reiheLaden(){const fall=$('efall').value,g=$('mpgroesse').value;
  const v=$('evergleich').value,schl=JSON.stringify([fall,v,g,messpunkte,(metaCache[fall]||{}).zeiten]);
  if(schl===reiheSchluessel&&reihe){reiheZeichnen();return}
  $('mphinweis').textContent='lade Tagesgang …';
- try{reihe=await post('/api/ergebnis/reihe',{fall,groesse:g,orte:messpunkte,vergleich:v||null});reiheSchluessel=schl;$('mphinweis').textContent=''}
+ try{reihe=await post('/api/ergebnis/reihe',{fall,groesse:g,orte:messpunkte,vergleich:v||null});reiheSchluessel=schl;$('mphinweis').textContent=reihe.hinweis||''}
  catch(e){reihe=null;reiheSchluessel='';$('mphinweis').textContent=e.message}
  reiheZeichnen()}
 function reiheSerien(){if(!reihe||reihe.tiefe)return[];if(reihe.bilanz)return reihe.bilanz;const S=reihe.simulation,V=reihe.vergleich,aus=[];

@@ -20,7 +20,7 @@ from . import ergebnisse, werkzeuge
 from .batch import Batches
 from .speicher import Speicher
 
-VERSION = "0.9.8"
+VERSION = "0.9.9"
 app = FastAPI(title=f"KlimaCheck Web {VERSION}")
 sp = Speicher()
 bt = Batches(sp, sp.k.batches)
@@ -322,6 +322,17 @@ def _nullzeit(fn: str) -> float:
     return float(d.get("zeit_null_ortszeit", (d.get("les_ortszeit") or [0])[0]))
 
 
+def _entsprechung(fall: str, groesse: str) -> str | None:
+    """Größe des Vergleichsfalls, die zu `groesse` passt: dieselbe, sonst ohne Mittelung (der
+    Oberflächenmodus hat keine 30-min-Mittel, etwa utci_av -> utci); None, wenn es keine gibt."""
+    m = ergebnisse.meta(sp.k.jobs / sp._fall(fall), fall)
+    if groesse in m["groessen"]:
+        return groesse
+    if groesse.endswith("_av") and groesse[:-3] in m["groessen"]:
+        return groesse[:-3]
+    return None
+
+
 @app.get("/api/ergebnis")
 def ergebnis(fall: str, groesse: str, zeit: int = -1, vergleich: str | None = None):
     def lesen():
@@ -331,16 +342,19 @@ def ergebnis(fall: str, groesse: str, zeit: int = -1, vergleich: str | None = No
             null = _nullzeit
             ortszeit = null(fall) + t / 3600.0
             mv = ergebnisse.meta(sp.k.jobs / sp._fall(vergleich), vergleich)
-            zv = mv["zeiten"].get(mv["art"].get(groesse, "xy"), [])
+            gv = _entsprechung(vergleich, groesse)
+            if gv is None:
+                raise ValueError(f"{vergleich}: Größe {groesse!r} nicht in der Ausgabe")
+            zv = mv["zeiten"].get(mv["art"].get(gv, "xy"), [])
             if not zv:
                 raise ValueError(f"{vergleich}: keine Ausgabe für {groesse}")
             iv = int(np.argmin([abs(null(vergleich) + s / 3600.0 - ortszeit) for s in zv]))
             if abs(null(vergleich) + zv[iv] / 3600.0 - ortszeit) > 0.26:
                 raise ValueError(f"{vergleich} hat keine Ausgabe um {ortszeit:.2f} Uhr Ortszeit")
-            g, _ = ergebnisse.feld(sp.k.jobs / sp._fall(vergleich), vergleich, groesse, iv)
+            g, _ = ergebnisse.feld(sp.k.jobs / sp._fall(vergleich), vergleich, gv, iv)
             if g.shape != f.shape:
                 raise ValueError(f"Kern {f.shape} und {g.shape} verschieden: Fälle nicht vergleichbar")
-            aus.update(vergleich=vergleich, differenz=_json(f - g))
+            aus.update(vergleich=vergleich, vergleich_groesse=gv, differenz=_json(f - g))
         return aus
     return _fehler(lesen)
 
@@ -441,8 +455,13 @@ def ergebnis_reihe(r: Reihe):
         if not r.orte or len(r.orte) > 20:
             raise ValueError("1 bis 20 Messpunkte oder Flächen")
         aus = {"groesse": r.groesse, "orte": [o.get("name", "") for o in r.orte], "simulation": _reihe(r.fall, r.groesse, r.orte)}
-        if r.vergleich:
-            v = _reihe(r.vergleich, r.groesse, r.orte)
+        gv = _entsprechung(r.vergleich, r.groesse) if r.vergleich else None
+        if r.vergleich and gv is None:                    # Tagesgang trotzdem, ohne Vergleich
+            aus["hinweis"] = f"Vergleich {r.vergleich} hat diese Größe nicht; Tagesgang ohne Vergleich."
+        elif r.vergleich:
+            v = _reihe(r.vergleich, gv, r.orte)
+            if gv != r.groesse:
+                aus["hinweis"] = f"Vergleich {r.vergleich} ohne 30-min-Mittel: dort Momentanwerte."
             aus["vergleich"] = v
             # Differenz zur gleichen Ortszeit (auf 0,26 h genau, wie bei den Karten)
             diff = []

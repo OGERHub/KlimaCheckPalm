@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 14.11.2026, Version 0.9.8. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 14.11.2026, Version 0.9.9. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../softwarestand.md). Alle Skripte mit Aufruf: [Werkzeuge](../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../palm/methode-les-tagesgang.md).
 
@@ -401,6 +401,8 @@ Beim Wechsel der Simulation springt der Zeitregler auf die Ausgabe nächst 15 Uh
 | T_mrt, UTCI PALM-BIO Mittel | BIO aus gemittelten Eingängen | nur LES, ruhiger als Momentanwerte |
 
 **Vergleich:** Differenz Fall − Vergleich zur **gleichen Ortszeit**, blau negativ, rot positiv.
+Fehlt dem Vergleich das 30-min-Mittel (Oberflächenmodus), nehmen Karten und Tagesgang dort den
+Momentanwert; fehlt die Größe ganz, zeigt der Tagesgang die Simulation ohne Vergleich und sagt es.
 Die Oberfläche warnt, wenn Modus, Meteo-Profil oder h_max der beiden Fälle verschieden sind;
 dann enthält die Differenz mehr als die Wirkung der Maßnahmen.
 

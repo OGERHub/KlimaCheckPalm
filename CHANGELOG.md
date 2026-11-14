@@ -5,6 +5,13 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](docs/arbeitsstand.md).
 
+## 0.9.9 – 14.11.2026
+
+- Fehler behoben: Mit einem Vergleich im Oberflächenmodus brach jeder Tagesgang an Messpunkten und
+  Flächen ab („Größe 'utci_av' nicht in der Ausgabe“), weil der Vergleich keine 30-min-Mittel hat.
+  Jetzt nimmt der Vergleich den Momentanwert; fehlt die Größe ganz, kommt der Tagesgang ohne
+  Vergleich mit Hinweis. Gilt auch für die Unterschiedskarten.
+
 ## 0.9.8 – 14.11.2026
 
 - Rohausgabe (Erweitert) eindeutig bezeichnet: Lage (Ebene über dem tiefsten Punkt, geländefolgend,
