@@ -8,7 +8,8 @@ from pathlib import Path
 
 GEMEINSAM = Path(__file__).resolve().parents[1]
 SKRIPTE = GEMEINSAM / "scripts"
-HIER = GEMEINSAM.parent / "steinmuehle-autoimport"          # Standortordner (Daten, standort.json)
+HIER = Path(__file__).resolve().parent / "standort_he"   # Prüfstandort: Kopie von standort.json und Hof aus
+#   <KC_DATEN>/projekte/opendata_steinmuehle/eingaben (Stand 14.11.2026); die Daten selbst liegen im Datenordner
 
 
 def _fehlt(*module):

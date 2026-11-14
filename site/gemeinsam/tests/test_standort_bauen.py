@@ -97,5 +97,57 @@ class TestStandortBauen(unittest.TestCase):
         self.assertEqual(json.loads((self.ziel / "paket.json").read_text())["name"], "alt")
 
 
+class Download(unittest.TestCase):
+    """Quelle download: Export als Unterprozess (hier ersetzt), dann Prüfsummen, Bericht, Tausch."""
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp())
+        self.ort = self.d / "projekte" / "od" / "eingaben"; (self.ort / "data").mkdir(parents=True)
+        (self.ort / "standort.json").write_text(json.dumps({"name": "od", "land": "HE", "gpkg": "data/k.gpkg",
+                                                            "hof": "hof.geojson"}), encoding="utf-8")
+        (self.ort / "data" / "k.gpkg").write_bytes(b"gpkg"); (self.ort / "hof.geojson").write_text("{}")
+        (self.d / "projekte" / "od" / "projekt.json").write_text("{}")
+        self.basis = self.d / "projekte" / "od" / "basis"; self.basis.mkdir()
+        self.rezept = self.basis / "standort.json"
+        self.rezept.write_text(json.dumps({"name": "od", "titel": "OpenData_X", "standortordner": "../eingaben",
+                                           "export": {"rand": 50}, "wasser_t": 20.0}), encoding="utf-8")
+        self.aufrufe = []
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def export(self, verwendbar=True, code=0):
+        def lauf(cmd, env):
+            self.aufrufe.append((cmd, env["KC_SITE_ROOT"]))
+            z = Path(cmd[cmd.index("--ziel") + 1]); z.mkdir(parents=True)
+            (z / "paket.json").write_text('{"name": "OpenData_X"}', encoding="utf-8")
+            (z / "export_bericht.json").write_text(json.dumps(
+                {"zellen": [3, 2], "gebaeude": 1, "baeume": 0, "herkunft_anteile": {}, "verwendbar": verwendbar,
+                 "befunde_pruefe": [] if verwendbar else ["kaputt"]}), encoding="utf-8")
+            return subprocess.CompletedProcess(cmd, code)
+        return lauf
+
+    def test_quelle_ohne_angabe(self):
+        self.assertEqual(sb.lies_rezept(self.rezept)["quelle"], "download")
+
+    def test_bau_ins_projekt(self):
+        with mock.patch.dict("os.environ", {"KC_DATEN": str(self.d)}):
+            self.assertEqual(sb.main([str(self.rezept)], ausfuehren=self.export()), 0)
+        ziel = self.d / "projekte" / "od" / "paket"
+        cmd, root = self.aufrufe[0]
+        self.assertEqual(Path(root), self.ort.resolve())
+        self.assertIn("--kern-ebene", cmd); self.assertEqual(cmd[cmd.index("--rand") + 1], "50")
+        self.assertEqual(cmd[cmd.index("--name") + 1], "OpenData_X")
+        kopf = json.loads((ziel / "paket.json").read_text())
+        self.assertEqual(kopf["wasser_t"], 20.0)
+        summen = (ziel / "eingaben.sha256").read_text()
+        self.assertIn("k.gpkg", summen); self.assertIn("hof.geojson", summen)
+        self.assertTrue((ziel / "rezept.json").exists() and (ziel / "bericht.json").exists())
+
+    def test_befund_bricht_ab_und_raeumt(self):
+        with mock.patch.dict("os.environ", {"KC_DATEN": str(self.d)}):
+            self.assertEqual(sb.main([str(self.rezept)], ausfuehren=self.export(verwendbar=False, code=1)), 1)
+        self.assertEqual([x.name for x in (self.d / "projekte" / "od").iterdir() if x.name.startswith("paket")], [])
+
+
 if __name__ == "__main__":
     unittest.main()

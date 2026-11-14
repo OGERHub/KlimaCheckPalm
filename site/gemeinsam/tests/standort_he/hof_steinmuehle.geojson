@@ -1,0 +1,47 @@
+{
+ "type": "FeatureCollection",
+ "name": "hof_steinmuehle",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::25832"
+  }
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Hof Steinmühle (PROVISORISCH)",
+    "status": "provisorisch",
+    "quelle": "100 × 100 m um die vom Projektleiter bestimmte Mitte (482911,9 / 5624335,3, EPSG:25832, 11.11.2026); keine vermessene Hofgrenze – in QGIS ersetzen"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       482862.0,
+       5624285.0
+      ],
+      [
+       482962.0,
+       5624285.0
+      ],
+      [
+       482962.0,
+       5624385.0
+      ],
+      [
+       482862.0,
+       5624385.0
+      ],
+      [
+       482862.0,
+       5624285.0
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

@@ -22,7 +22,11 @@ Der Läufer rechnet nichts selbst; jeder Schritt ruft die vorhandenen Werkzeuge 
 
 Schritte (Vorgabe status):
   status      was vorliegt und ob es zu den Eingaben passt (Prüfsummen), Fälle und Vergleiche
-  basis       standort_bauen.py mit dem Standortrezept (ENVI-met) bzw. Befehle für site/standort.sh
+  laden       nur Quelle download: Landesadapter über site/standort.sh <standortordner> laden (Daten nach
+              eingaben/, QGIS öffnen); weitere Angaben gehen durch, z. B. --mitte X Y --fenster M
+  hof         nur Quelle download: Hof-GeoJSON in campus_edit schreiben (site/standort.sh … hof)
+  modellkarte nur Quelle download: Materialkarte im GeoPackage neu berechnen
+  basis       standort_bauen.py mit dem Standortrezept (Quelle download oder envimet)
   klima       antrieb_bauen.py je Antriebsrezept; Meteo-Profile werden nur geprüft
   faelle      Batch anlegen (klimacheck_web.batch); startet nichts
   vergleich   Vergleichspaare Variante gegen Basis und wo sie zu sehen sind
@@ -44,7 +48,8 @@ sys.path.insert(0, str(CODE / "web"))
 import daten  # noqa: E402
 from standort_bauen import alte_summen, pfad, pruefsummen  # noqa: E402
 
-SCHRITTE = ("status", "basis", "klima", "faelle", "vergleich", "export")
+SCHRITTE = ("status", "laden", "hof", "modellkarte", "basis", "klima", "faelle", "vergleich", "export")
+STANDORT_SCHRITTE = ("laden", "hof", "modellkarte")
 RECHENPROFILE = HIER.parent / "rechenprofile.json"
 BASIS = "ist"
 PY = ".venv/bin/python"
@@ -109,7 +114,8 @@ def basis_status(r: dict, sp) -> None:
     import standort_bauen as sb
     sr = standortrezept(r)
     paket = sp.paket_ordner(r["name"])
-    print(f"Basis (model_base): Standort {r['name']}" + (f" ({sr['titel']})" if sr.get("titel") else ""))
+    print(f"Basis (model_base): Standort {r['name']}" + (f" ({sr['titel']})" if sr.get("titel") else "")
+          + f", Quelle {sr['quelle']}")
     if sr.get("herkunft_hinweis"):
         zeile("Hinweis", sr["herkunft_hinweis"])
     if sb.ziel_von(sr) != paket:
@@ -131,6 +137,19 @@ def basis_status(r: dict, sp) -> None:
         m = len(json.loads(d.read_text(encoding="utf-8")).get("massnahmen", []))
         zeile("ok" if m else "leer", f"{v}: {m} Maßnahmen, sha256 {hashlib.sha256(d.read_bytes()).hexdigest()[:12]}"
               + ("" if m else " (gleich der Basis, Vergleich ergibt null)"))
+
+
+def standort_schritt(r: dict, schritt: str, rest: list[str]) -> int:
+    """Download-Weg: site/standort.sh mit dem Standortordner des Projekts (eingaben/)."""
+    import subprocess
+    import standort_bauen as sb
+    sr = standortrezept(r)
+    if sr["quelle"] != "download":
+        print(f"{schritt}: nur für Basismodelle aus offenen Daten (Quelle download), hier {sr['quelle']}")
+        return 2
+    cmd = ["bash", str(CODE / "site" / "standort.sh"), str(sb.standortordner(sr)), schritt, *rest]
+    print("$", " ".join(cmd))
+    return subprocess.call(cmd)
 
 
 def basis_schritt(r: dict, trocken: bool) -> int:
@@ -297,7 +316,9 @@ def main(argv=None) -> int:
     a.add_argument("--rechnung", help="faelle: nur diese Rechnung (Batch <batch>_<rechnung>), z. B. erst die kurzen "
                    "Oberflächenläufe")
     a.add_argument("--klima", help="faelle: nur diese Klimabedingung, z. B. messung_20260627")
-    o = a.parse_args(argv)
+    o, rest = a.parse_known_args(argv)
+    if rest and o.schritt not in STANDORT_SCHRITTE:
+        a.error(f"unbekannte Angaben: {' '.join(rest)}")
     r = lies(o.projekt)
     print(f"Projekt {r['name']} ({r['_ordner']}): {r.get('titel', '')}")
     if o.schritt in ("status", "vergleich"):
@@ -313,6 +334,8 @@ def main(argv=None) -> int:
         if o.schritt == "status":
             print("Export nach QGIS: noch nicht gebaut")
         return 0
+    if o.schritt in STANDORT_SCHRITTE:
+        return standort_schritt(r, o.schritt, rest)
     if o.schritt == "basis":
         return basis_schritt(r, o.trocken)
     if o.schritt == "klima":

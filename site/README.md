@@ -12,10 +12,13 @@ Standortpaket nach `spec/standortpaket.md`.
 | `gemeinsam/scripts/` | alle Skripte: Landesadapter `land_nrw.py`, `land_he.py`; gemeinsame Teile `quellen.py` (OSM, ALKIS, HTTP), `import_referenzen.py`, `gpkg_anlegen.py`, `modellkarte_aktualisieren.py`, `standortpaket_exportieren.py`, `hof_eintragen.py`, `standort_konfig.py`, `standort_mitte.py`; Leser `hessen_wfs.py`, `nrw_lod2/` |
 | `gemeinsam/tests/` | Tests der Skripte (GIS-Teile brauchen fiona, rasterio, geopandas) |
 | `helios-autoimport/` | **Standortordner** Heliosschule Köln (Land NRW): `standort.json`, Hofgrenze, QGIS-Projekt, `data/`, `inputs/` |
-| `steinmuehle-autoimport/` | **Standortordner** Steinmühle Marburg aus offenen Daten (Land HE), Paket `OpenData_Steinmuehle`, gleich aufgebaut |
+| `steinmuehle-autoimport/` | nur noch README zum Hessen-Adapter; Standortordner und Paket sind seit 14.11.2026 das Projekt `opendata_steinmuehle` im Datenordner |
 | `qgis-stand-2026-10-30/` | Helios QGIS v0.1, zuletzt am 2026-10-30 gespeichert (verweist auf das v0.1-Datenformat) |
 
-Ein Standortordner enthält nur Daten und Konfiguration, keinen Code. `land` in seiner
+Ein Standortordner enthält nur Daten und Konfiguration, keinen Code. Er gehört in den Datenordner:
+für Projekte ist er `<KC_DATEN>/projekte/<projekt>/eingaben`, gesteuert über `site/projekt.sh <projekt>
+laden | hof | modellkarte | basis` (Quelle `download` im Standortrezept, [Ablage](../docs/ablage.md)).
+`helios-autoimport/` ist noch nicht umgezogen. `land` in seiner
 `standort.json` wählt den Landesadapter. Ein neuer Standort in NRW oder Hessen braucht nur einen
 neuen Ordner; ein neues Bundesland ein Quellenrezept und einen Adapter `gemeinsam/scripts/land_<land>.py`.
 

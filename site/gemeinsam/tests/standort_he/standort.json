@@ -1,0 +1,16 @@
+{
+  "name": "OpenData_Steinmuehle",
+  "titel": "OpenData_Steinmühle",
+  "gpkg": "data/steinmuehle_kartierung.gpkg",
+  "hof": "hof_steinmuehle.geojson",
+  "puffer_m": 50.0,
+  "land": "HE",
+  "baumquelle": "OpenStreetMap (natural=tree); kein offenes Baumkataster Marburg gefunden (Stand 11.11.2026)",
+  "mitte_epsg25832": [
+    482911.9,
+    5624335.3
+  ],
+  "fenster_m": 600.0,
+  "mitte_hinweis": "Mitte vom Projektleiter in QGIS bestimmt (11.11.2026, EPSG:25832: 482911,92 / 5624335,32); Hof-Quadrat noch provisorisch",
+  "qgis_projekt": "Steinmuehle_KlimaCheck.qgs"
+}

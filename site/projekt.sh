@@ -4,6 +4,8 @@
 #
 #   site/projekt.sh                            # Projekte unter $KC_DATEN/projekte auflisten
 #   site/projekt.sh <projekt>                  # Status: Basis, Varianten, Klima, Fälle, Vergleiche
+#   site/projekt.sh <projekt> laden [--mitte X Y --fenster M]  # offene Daten laden, QGIS öffnen (Quelle download)
+#   site/projekt.sh <projekt> hof              # Hofgrenze in campus_edit (Quelle download)
 #   site/projekt.sh <projekt> basis            # Basismodell (Standortpaket) aus basis/standort.json bauen
 #   site/projekt.sh <projekt> klima            # Antriebe aus den Messreihen-Rezepten bauen
 #   site/projekt.sh <projekt> faelle           # Batch mit allen Fällen anlegen (startet nichts)
@@ -20,7 +22,7 @@ U="${KC_UMGEBUNG:-$HOME/.config/klimacheck/umgebung.sh}"
 PY="${KC_VENV:-$REPO/.venv}/bin/python"
 [ -x "$PY" ] || { echo "projekt.sh: venv fehlt ($PY): bash $REPO/scripts/venv_anlegen.sh" >&2; exit 2; }
 if [ $# -eq 0 ]; then
-  sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
   echo; echo "Projekte in ${KC_DATEN:-(KC_DATEN nicht gesetzt)}/projekte:"
   for p in "${KC_DATEN:-/nicht_gesetzt}"/projekte/*/projekt.json; do [ -f "$p" ] && echo "  $(basename "$(dirname "$p")")"; done
   exit 0

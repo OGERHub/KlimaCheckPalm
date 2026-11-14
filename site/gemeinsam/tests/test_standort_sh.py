@@ -13,15 +13,16 @@ def lauf(*args):
 
 class StandortSh(unittest.TestCase):
     def test_info_waehlt_adapter_nach_land(self):
-        for ordner, adapter in (("helios-autoimport", "land_nrw.py"), ("steinmuehle-autoimport", "land_he.py")):
-            r = lauf(str(SITE / ordner), "info")
+        for ordner, adapter in ((SITE / "helios-autoimport", "land_nrw.py"),
+                                (SITE / "gemeinsam" / "tests" / "standort_he", "land_he.py")):
+            r = lauf(str(ordner), "info")
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertIn(adapter, r.stdout)
             self.assertTrue((SITE / "gemeinsam" / "scripts" / adapter).exists())
 
     def test_fehler(self):
         self.assertEqual(lauf(str(SITE / "gibtsnicht"), "info").returncode, 2)
-        r = lauf(str(SITE / "steinmuehle-autoimport"), "quatsch")
+        r = lauf(str(SITE / "helios-autoimport"), "quatsch")
         self.assertEqual(r.returncode, 2)
         self.assertIn("unbekannte Aktion", r.stderr)
         self.assertEqual(lauf().returncode, 2)

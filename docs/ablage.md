@@ -15,9 +15,10 @@ git-Repository.
 <KC_DATEN>/
   projekte/<projekt>/            ein Projekt = ein Basismodell (model_base, Szenario "ist")
     projekt.json                 Projektrezept: Basis, Varianten, Klima, Rechnungen (projekt.py)
-    basis/standort.json          Standortrezept (standort_bauen.py)
+    basis/standort.json          Standortrezept (standort_bauen.py), Quelle download (Normalfall) oder envimet
     basis/bericht.json           Bericht des letzten Paketbaus
-    eingaben/                    Rohdaten des Projekts mit HERKUNFT.md (INX, Lage, Stationsdaten)
+    eingaben/                    Rohdaten mit HERKUNFT.md; bei Quelle download zugleich Standortordner
+                                 (standort.json, Hof, QGIS-Projekt, data/, inputs/); sonst INX, Lage, Stationsdaten
     paket/                       gebautes Basismodell (Standortpaket)
     varianten/<name>.json        angepasste Modelle (model_adapted): Szenarien mit Maßnahmen
     klima/<rezept>.json          Antriebsrezepte (antrieb_bauen.py), gebaut nach klima/<rezept>/
@@ -53,6 +54,22 @@ site/projekt.sh liebig faelle --rechnung oberflaeche_standard   # nur die kurzen
 site/projekt.sh steinmuehle faelle --klima messung_20260627    # nur der gemessene Tag
 ```
 
+## Zwei Wege zum Basismodell
+
+Das Standortrezept `basis/standort.json` nennt die Quelle (Entscheidung 14.11.2026: offene Daten
+sind der Hauptweg, ENVI-met der Sonderweg für wenige Fälle):
+
+| | `download` (Hauptweg) | `envimet` (Sonderweg) |
+|---|---|---|
+| Eingaben | Standortordner `eingaben/`: `standort.json` (Land, Mitte, Fenster, Hof, GeoPackage), Hof-GeoJSON, QGIS-Projekt, `data/`, `inputs/` | INX, Parameterlisten, optional Lage |
+| Daten holen | `site/projekt.sh <p> laden` (Landesadapter), in QGIS nachkartieren, `site/projekt.sh <p> hof` | Modell aus ENVI-met |
+| Bauen | `site/projekt.sh <p> basis` → `standortpaket_exportieren.py` (Optionen unter `export`) | `site/projekt.sh <p> basis` → `envimet_standort.py` |
+| Ergebnis | `paket/` mit `rezept.json`, `eingaben.sha256`, `bericht.json`; altes Paket nach `.sicherung/` | ebenso |
+| Projekte | `opendata_steinmuehle` | `liebig`, `steinmuehle` |
+
+Offen beim Download-Weg: kein Geländemodell im Paket (die Länder bieten DGM1, siehe Quellenrezepte).
+PALM verschiebt Gelände selbst auf den tiefsten Punkt (`topography_mod.f90`, `oro_min`).
+
 ## Regeln
 
 - **Name:** Projektordner = `name` im Standortrezept = Standort-ID der Weboberfläche. `titel` ist der
@@ -85,8 +102,8 @@ site/projekt.sh steinmuehle faelle --klima messung_20260627    # nur der gemesse
 ## Übergang
 
 - Die Weboberfläche liest Paket und Varianten zuerst aus `projekte/<id>/`, sonst aus der alten
-  Ablage (`pakete/<id>`, `szenarien/<id>`). `legacy_hof`, `OpenData_Steinmuehle` (Download-Weg) und
-  Helios bleiben vorerst dort.
+  Ablage (`pakete/<id>`, `szenarien/<id>`). `legacy_hof` (Burntest) und Helios bleiben vorerst dort;
+  `OpenData_Steinmuehle` ist seit 14.11.2026 das Projekt `opendata_steinmuehle`.
 - **Namen der Basismodelle** (Entscheidung 14.11.2026): `KAM_` steht für Klimaadaptationsmaßnahme
   und kennzeichnet die Modelle aus dem ENVI-met-Vorläufer (`KAM_Liebigstrasse`, `KAM_Steinmuehle`).
   Das Steinmühle-Modell aus offenen Daten (`site/steinmuehle-autoimport`, Landesadapter Hessen) heißt
