@@ -1,0 +1,83 @@
+# KlimaCheck im lokalen Netz: Server und Browser auf verschiedenen Rechnern
+
+Stand 14.11.2026, Version 0.9.18. Webserver und PALM laufen auf dem Rechenrechner (hal2); bedient wird
+im Browser eines beliebigen anderen Rechners im selben Netz. Technik: `web/starten.sh` (Adresse
+`KC_HOST`), Zugangsschlüssel `KC_ZUGANG` (`web/klimacheck_web/zugang.py`). Kurzfassung in der
+[Anleitung](anleitung.md), Abschnitt 1.
+
+## Auf dem Server (hal2), einmalig
+
+1. Zugangsschlüssel anlegen. `install/04_klimacheck.sh` schreibt die Umgebungsdatei neu, behält die Pfade
+   und einen vorhandenen Schlüssel und erzeugt sonst einen neuen:
+
+   ```bash
+   cd ~/dev/klimacheck && bash install/04_klimacheck.sh
+   grep KC_ZUGANG ~/.config/klimacheck/umgebung.sh      # Schlüssel ansehen
+   ```
+
+2. Server für das Netz freigeben: in `~/.config/klimacheck/umgebung.sh` die Zeile
+   `# export KC_HOST=0.0.0.0` zu `export KC_HOST=0.0.0.0` machen. Ein erneuter Lauf von
+   `install/04_klimacheck.sh` setzt sie wieder auf den Kommentar zurück; dann wiederholen oder beim Start
+   `KC_HOST=0.0.0.0 web/starten.sh` schreiben.
+
+3. Firewall, falls eine aktiv ist (`sudo ufw status`): Port 8008 nur für das lokale Netz öffnen, Netz
+   anpassen:
+
+   ```bash
+   sudo ufw allow from 192.168.0.0/16 to any port 8008 proto tcp
+   ```
+
+4. Adresse des Servers notieren: `hostname` (Name, z. B. `hal2`) und `hostname -I` (IP-Adressen), falls der
+   Name auf den anderen Rechnern nicht aufgelöst wird.
+
+## Auf dem Server, bei jedem Start
+
+Laufenden Server beenden (Strg+C im Terminal), dann:
+
+```bash
+~/dev/klimacheck/web/starten.sh
+# KlimaCheck: http://hal2:8008 (im lokalen Netz; Schlüssel: KC_ZUGANG in …; Firewall-Port 8008/tcp)
+```
+
+Damit der Server weiterläuft, wenn das Terminal geschlossen wird: in `tmux` starten
+(`tmux new -s klimacheck`, darin `web/starten.sh`, mit Strg+B, D lösen; zurück mit
+`tmux attach -t klimacheck`). PALM-Läufe hängen nicht am Webserver: Sie laufen weiter, wenn der Server
+neu startet.
+
+Ohne Schlüssel startet `starten.sh` mit `KC_HOST=0.0.0.0` nicht und nennt den Grund.
+
+## Auf dem anderen Rechner
+
+1. Im Browser `http://hal2:8008` öffnen (oder `http://<IP>:8008`).
+2. Die Seite „Anmelden“ fragt nach dem Zugangsschlüssel; eingeben. Der Browser merkt sich die Anmeldung
+   30 Tage (Cookie mit einem aus dem Schlüssel abgeleiteten Merkmal, nicht dem Schlüssel selbst).
+3. Arbeiten wie am Server. Unterschied: Im Log heißt „Im Editor öffnen“ hier „Herunterladen“; der
+   QGIS-Export kommt als ZIP-Download auf diesen Rechner.
+
+Prüfen ohne Browser, z. B. aus einem Skript:
+
+```bash
+curl -H "X-KC-Zugang: <Schlüssel>" http://hal2:8008/api/health
+```
+
+## Was man wissen sollte
+
+- Alle Nutzer teilen einen Schlüssel und sehen dieselben Projekte, Szenarien und Läufe. Rollen (etwa nur
+  ansehen) gibt es nicht.
+- Gerechnet wird nur auf dem Server, nacheinander: Ein Batch wartet, bis kein anderer PALM-Lauf rechnet.
+  Mehrere Browser beschleunigen nichts, sie teilen sich den Rechner.
+- Die Verbindung ist unverschlüsseltes HTTP. Nur in einem vertrauenswürdigen lokalen Netz betreiben, nicht
+  aus dem Internet erreichbar machen.
+- Neuer Schlüssel: Zeile `KC_ZUGANG` in `umgebung.sh` ändern, Server neu starten; alle bisherigen
+  Anmeldungen verfallen.
+- Am Server selbst (`http://127.0.0.1:8008`) braucht es keinen Schlüssel.
+
+## Wenn es nicht geht
+
+| Beobachtung | Ursache, Abhilfe |
+| --- | --- |
+| Browser erreicht den Server nicht (Zeitüberschreitung) | `KC_HOST` nicht gesetzt (Startmeldung nennt „nur dieser Rechner“) oder Firewall; Schritte 2 und 3 |
+| Name `hal2` unbekannt | IP-Adresse aus `hostname -I` verwenden |
+| „Zugangsschlüssel falsch“ | Schlüssel aus `umgebung.sh` genau übernehmen; nach einer Änderung Server neu starten |
+| „Auf dem Server ist kein Zugangsschlüssel gesetzt“ | Server ohne `KC_ZUGANG` gestartet; Schritt 1, Neustart |
+| Nach Neustart erneut Anmeldung verlangt | Schlüssel wurde geändert; neu anmelden |

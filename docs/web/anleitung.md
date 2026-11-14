@@ -39,7 +39,7 @@ vorhandenen); danach merkt sich der Browser die Anmeldung 30 Tage. Am Server sel
 anderen Adresse als 127.0.0.1 nicht. Alle Nutzer teilen einen Schlüssel und sehen dieselben Projekte;
 die Verbindung ist unverschlüsseltes HTTP, also nur für ein vertrauenswürdiges lokales Netz. Auf einem
 anderen Rechner heißt „Im Editor öffnen“ im Log „Herunterladen“. Ein neuer Schlüssel: Zeile `KC_ZUGANG`
-in `umgebung.sh` ändern und den Server neu starten; alte Anmeldungen verfallen damit.
+in `umgebung.sh` ändern und den Server neu starten; alte Anmeldungen verfallen damit. Schritt für Schritt: [Netzbetrieb](netzbetrieb.md).
 
 `starten.sh` nutzt immer die Repo-venv, auch wenn eine andere venv aktiv ist. Ordner
 (Umgebungsvariablen, Vorgaben):
