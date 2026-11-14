@@ -73,6 +73,11 @@ class Batch(unittest.TestCase):
         self.sp.neues_szenario("hof", "plan")
         self.sp.massnahme("hof", "plan", BAUM)
         self.env = dict(os.environ)            # palmrun steht mit vollem Pfad im Skript, nicht im PATH
+        # Das Startskript wartet, solange ein echter PALM-Prozess läuft (pgrep -x palm). Der Test darf vom
+        # Rechner nicht abhängen: ein pgrep, das nie etwas findet, steht vorn im PATH.
+        ruhe = r / "ruhe"; ruhe.mkdir()
+        ausfuehrbar(ruhe / "pgrep", "#!/bin/bash\nexit 1\n")
+        self.env["PATH"] = f"{ruhe}:{self.env.get('PATH', '')}"
 
     def tearDown(self):
         self.tmp.cleanup()
