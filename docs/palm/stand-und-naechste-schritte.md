@@ -51,7 +51,8 @@ Stand: 11.11.2026, 01 Uhr. Übergabe für die nächste Arbeitssitzung.
    Läuft in der Helios-Umgebung (rasterio, geopandas, netCDF4).
 4. Wetterantrieb: Patch an `time_integration_spinup.f90` (pt, q, Wind aus
    Zeitreihe statt Sinusformel) und `radiation_control` (`external` auch im
-   Spinup), dazu Einleser für TRY/EPW. GPLv3-Patch, getrennt im Repo führen.
+   Spinup), dazu Einleser für TRY/EPW. GPLv3-Patch, getrennt im Repo führen. **Überholt:** Entscheidung
+   13.11.2026, PALM wird nicht gepatcht ([Arbeitsstand](../arbeitsstand.md), Merkzettel).
 5. Szenariomanager auf dem Standortpaket, danach Oberfläche (asynchrone
    Läufe; Server mit mehreren 8-Kern-Läufen parallel).
 

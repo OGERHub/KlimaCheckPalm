@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Vergleich Puffer Stufe 1 gegen Stufe 2 im Kern (Originalhof).
 
+Die Vorgabefälle vom 11.11.2026 sind gelöscht (14.11.2026); für neue Fälle die Namen angeben.
+
 Liest aus beiden Läufen die xy-Ausgabe, schneidet mit der Kernmaske den
 Originalhof aus und vergleicht:
 

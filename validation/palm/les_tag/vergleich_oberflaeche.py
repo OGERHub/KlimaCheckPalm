@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Vergleich Oberflächenmodus (Vorlauf, kc_ofl_v1) gegen LES-Tagesfall (kc_tag_v1) im Kern.
 
+Die Vorgabefälle vom 11.11.2026 sind gelöscht (14.11.2026); für neue Fälle die Namen angeben.
+
 Beide Fälle haben denselben statischen Treiber, Ort und Tag. kc_ofl_v1 endet mit
 dem Vorlauf um 13 Uhr Ortszeit (end_time = 0, Ausgabe während des Vorlaufs);
 kc_tag_v1 rechnet LES von 12 bis 13 Uhr. Verglichen wird um 13 Uhr Ortszeit:

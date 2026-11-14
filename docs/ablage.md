@@ -1,6 +1,6 @@
 # Datenablage: Projekte
 
-Stand 13.11.2026. Entscheidung des Projektleiters: Studien liegen in Datenordnern, getrennt vom Code,
+Stand 14.11.2026. Entscheidung des Projektleiters: Studien liegen in Datenordnern, getrennt vom Code,
 und sind für wissenschaftliche Nutzung zusätzlich versionierbar.
 
 ## Wurzel und Aufbau
@@ -47,6 +47,8 @@ den Projektläufer.
 ```bash
 site/projekt.sh                     # Projekte auflisten
 site/projekt.sh liebig              # Status
+site/projekt.sh opendata_steinmuehle laden   # offene Daten laden, QGIS öffnen (Quelle download)
+site/projekt.sh opendata_steinmuehle hof     # Hofgrenze nach campus_edit
 site/projekt.sh liebig basis        # Basismodell aus basis/standort.json bauen
 site/projekt.sh liebig klima        # Antriebe aus Messreihen bauen
 site/projekt.sh liebig faelle       # Batch mit allen Fällen anlegen
@@ -107,10 +109,10 @@ PALM verschiebt Gelände selbst auf den tiefsten Punkt (`topography_mod.f90`, `o
 - **Namen der Basismodelle** (Entscheidung 14.11.2026): `KAM_` steht für Klimaadaptationsmaßnahme
   und kennzeichnet die Modelle aus dem ENVI-met-Vorläufer (`KAM_Liebigstrasse`, `KAM_Steinmuehle`).
   Das Steinmühle-Modell aus offenen Daten (Projekt `opendata_steinmuehle`, Landesadapter Hessen) heißt
-  `OpenData_Steinmuehle` (Titel „OpenData_Steinmühle“, vorher `steinmuehle_marburg`). Der Schlüssel
+  `OpenData_Steinmuehle` (vorher `steinmuehle_marburg`). Der Schlüssel
   `steinmuehle_marburg` im eingefrorenen Pilotimport (`legacy/pilotimport-he-nrw`) bleibt als
   historischer Stand.
-- **Liebigstraße und Steinmühle** sind die ersten Projekte. Ihre Basismodelle stammen aus dem
+- **Liebigstraße und Steinmühle (ENVI-met)** sind die ersten Projekte. Ihre Basismodelle stammen aus dem
   Vorläufer-Skript des Projektleiters und waren operationell in ENVI-met; eine Herkunft aus Download
   und QGIS-Nachkartierung gibt es für sie nicht (bewusste Lücke, Entscheidung 13.11.2026).
 - In `docs/data` bleiben Arbeitsstände (INX-Sicherungen, Korrekturpakete, Datenbanken, PDFs), bis

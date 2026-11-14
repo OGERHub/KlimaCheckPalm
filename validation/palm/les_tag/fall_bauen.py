@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
-"""LES-Tagesfall bauen: Legacy-Static-Driver oder Standortpaket -> PALM-Job.
+"""PALM-Fall bauen (LES-Tagesgang oder Oberflächenmodus): Standortpaket oder Legacy-Treiber -> PALM-Job.
 
-Zwei Quellen für die Szene:
+Normalerweise rufen Weboberfläche und Batch (web/klimacheck_web/batch.py) dieses Skript auf; der
+vollständige Befehl steht im batch.log. Zwei Quellen für die Szene:
 
-  --quelle  statischer Treiber der bisherigen Läufe (100 x 100 m bei 1 m, aus
-            legacy/klimacheck-v0.8 über schulhof_synthetisch.py --legacy); bleibt
-            für die Reproduktion der Läufe kc_tag_p1, kc_tag_v1/v2 erhalten.
-  --paket   Standortpaket (spec/standortpaket.md), z. B. aus
-            site/standort.sh <ordner> export. Das
+  --paket   Standortpaket (spec/standortpaket.md), meist <KC_DATEN>/projekte/<projekt>/paket
+            (site/projekt.sh <projekt> basis). Das
             dynamische Gebiet (dynamik_ausdehnung) wird ausgeschnitten, mit
             core.domain.mit_puffer gepuffert und mit core.palm_treiber geschrieben.
+  --quelle  statischer Treiber 100 x 100 m bei 1 m aus legacy/klimacheck-v0.8
+            (schulhof_synthetisch.py --legacy); nur für die Läufe vom 10./11.11.2026
+            (kc_tag_p1, kc_tag_v1/v2, Jobordner am 14.11.2026 gelöscht).
+
+Antrieb: Meteo-Profil (--antrieb, sonst heißer Tag) oder gemessene Reihe (--antrieb-reihe, dazu
+<fall>_strahlung.json für strahlung_einfuegen.py). Wasser braucht eine Temperatur (--wasser-temperatur,
+Messreihe, Meteo-Profil wasser_t oder Standortwert wasser_t im Paket).
 
 In beiden Fällen: homogene Puffer (kurzer Rasen) nach Windrichtung, Punktzahl je
 Richtung auf ein Vielfaches von 8, und in einen neuen PALM-Job-Ordner:
@@ -22,13 +27,12 @@ Richtung auf ein Vielfaches von 8, und in einen neuen PALM-Job-Ordner:
 
 Aufruf (in einer Umgebung mit netCDF4 und pyproj, z. B. der PALM-meteo-venv;
 für --paket zusätzlich rasterio und geopandas):
-  python3 fall_bauen.py --quelle ~/dev/_palm_runs/JOBS/kc_les_0721/INPUT/kc_les_0721_static \
-                        --jobs ~/dev/_palm_runs/JOBS --fall kc_tag_p1 --stufe 1
-  python3 fall_bauen.py --paket <paketordner> --jobs ~/dev/_palm_runs/JOBS --fall kc_hel_v1
-  python3 fall_bauen.py --paket <paketordner> --szenario plan.json --hmax 18 ... --fall kc_hel_plan
+  python3 fall_bauen.py --paket <paketordner> --jobs ~/dev/_palm_runs/JOBS --fall kc_test --puffer 5 --sonne-ab 30
+  python3 fall_bauen.py --paket <paketordner> --szenario plan.json --hmax 18 ... --fall kc_test_plan
+  python3 fall_bauen.py --paket <paketordner> --modus oberflaeche ... --fall kc_test_ofl
 
-Danach:  pmeteo -c <jobs>/<fall>/<fall>.yaml
-         palmrun -c gfortran_default -r <fall> -a "d3#" -X 8 -v -z
+Danach (nur LES):  pmeteo -c <jobs>/<fall>/<fall>.yaml   [strahlung_einfuegen.py bei Messreihe]
+Dann:              palmrun -c gfortran_default -r <fall> -a "d3#" -X 8 -v -z
 """
 from __future__ import annotations
 
@@ -405,7 +409,7 @@ def main(argv=None) -> dict:
     q.add_argument("--quelle", help="Legacy-Static-Driver (netCDF)")
     q.add_argument("--paket", help="Standortpaket-Ordner")
     ap.add_argument("--jobs", required=True)
-    ap.add_argument("--fall", default="kc_tag_p1")
+    ap.add_argument("--fall", required=True, help="Fallname, höchstens 80 Zeichen (PALM run_identifier)")
     ap.add_argument("--stufe", type=int, default=1, choices=sorted(STUFEN))
     ap.add_argument("--puffer", type=float, help="Puffer stufenlos: luv FAKTOR · h_max, lee doppelt, seitlich die "
                     "Hälfte (FAKTOR 5 = Stufe 3); ersetzt --stufe")

@@ -5,7 +5,8 @@ Stand 14.11.2026, Version 0.9.0. Ausführlich: [Anleitung](anleitung.md). Alle S
 1. **Starten:** einmalig einrichten mit `bash install/installieren.sh` (neuer Rechner) bzw.
    `bash install/04_klimacheck.sh` (PALM schon da), siehe [Installation](../../install/README.md);
    dann `web/starten.sh` und im Browser `http://127.0.0.1:8008`.
-2. **Standort** oben wählen (`legacy_hof_v08` oder, nach dem Export, `helios`).
+2. **Standort** oben wählen: die Projekte (`opendata_steinmuehle`, `liebig`, `steinmuehle`) und die
+   Altablage (`legacy_hof`); ein Projekt entsteht mit `site/projekt.sh` ([Ablage](../ablage.md)).
 3. **Reiter „Szenario“:** Namen eintragen (a–z, 0–9, _), **Anlegen**. Der Ist-Zustand `ist` ist nicht
    bearbeitbar.
 4. **Reiter „Maßnahmen“:** Werkzeug wählen (Belag, Vegetation malen, Baum), Werte setzen, in die
@@ -17,8 +18,9 @@ Stand 14.11.2026, Version 0.9.0. Ausführlich: [Anleitung](anleitung.md). Alle S
    dauerte auf hal2 (8 Kerne) etwa 5–6 h; andere Rechner messen sich mit dem Burntest selbst.
    **Mehrere Simulationen:** unter „Batch“ Szenarien ankreuzen, hinzufügen, **Batch anlegen**,
    **Batch starten**. Das Startskript läuft auch ohne Oberfläche; `batch.log` zeigt jeden Befehl.
-6. **Ergebnis** (rechts): Simulation wählen, Zeitregler schieben. Die drei Karten zeigen gefühlte
-   Hitze (UTCI-Klassen), Strahlung auf den Körper (T_mrt) und Oberflächentemperatur. Für Plan gegen
+6. **Ergebnis** (rechts): Simulation wählen, Zeitregler schieben. Die Karten zeigen gefühlte
+   Hitze (UTCI-Klassen), Strahlung auf den Körper (T_mrt), Oberflächentemperatur und Lufttemperatur in
+   2 m; mit „Erweitert“ stehen alle Ausgabegrößen von PALM zur Wahl. Für Plan gegen
    Ist den Ist-Lauf als **Vergleich** wählen und „Unterschied zum Vergleich“ zeigen. Klick in eine
    Karte setzt einen **Messpunkt**, Ziehen eine Fläche; darunter erscheint der Tagesgang. Weitere
    Ausgaben links unter „Ansicht“.

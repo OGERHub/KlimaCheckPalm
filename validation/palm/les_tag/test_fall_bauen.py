@@ -93,7 +93,7 @@ class Burntestargumente(unittest.TestCase):
         for zus in (["--ensemble", "100"], ["--minuten", "0"], ["--minuten", "61", "--von", "12", "--bis", "13"],
                     ["--modus", "oberflaeche", "--ensemble", "1"]):
             with self.assertRaises(SystemExit, msg=zus):
-                fb.main(["--quelle", "x", "--jobs", "y", *zus])
+                fb.main(["--quelle", "x", "--jobs", "y", "--fall", "kc_x", *zus])
 
 
 class Oberflaechenmodus(unittest.TestCase):
@@ -173,7 +173,7 @@ class GemessenerAntrieb(unittest.TestCase):
 
     def test_nicht_beides(self):
         with self.assertRaises(SystemExit):
-            fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--antrieb", "x.json",
+            fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_x", "--antrieb", "x.json",
                      "--antrieb-reihe", str(self.reihe)])
 
 
