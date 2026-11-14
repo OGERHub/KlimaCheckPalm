@@ -164,13 +164,14 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
  </div>
 
  <div id="s_rechnen" class="seite">
-  <div class="row"><label>Wetter <select id="antrieb" title="Tagesgang aus Tmin/Tmax und rH, linear interpoliert wie ENVI-met Simple Forcing; wolkenlos."></select></label>
+  <div class="row"><label>Wetter <select id="antrieb" title="Idealtag: Tagesgang aus Tmin/Tmax und rH, linear interpoliert wie ENVI-met Simple Forcing, wolkenlos. Messreihe: gemessene Stundenwerte einer Station mit DWD-Strahlung (gebaut mit antrieb_bauen.py, Herkunft in HERKUNFT.md)."></select></label>
    <button id="tagesgangzeigen" title="Tagesgang des Wetters als Grafik">Tagesgang</button></div>
   <div id="tagesgangbox" style="display:none">
    <canvas id="tagesgang" width="520" height="160" aria-label="Tagesgang"></canvas><div id="tagesganginfo" class="hint"></div></div>
+  <div id="reiheinfo" class="hint" style="display:none;margin:2px 0 6px"></div>
   <div class="adv">
-   <div class="row" id="antriebfelder"></div>
-   <div class="row"><input id="antriebname" type="text" placeholder="profilname" size="12"><button id="antriebspeichern" title="Felder als eigenes Profil speichern (heisser_tag bleibt fest).">Als Profil speichern</button></div>
+   <div class="row nurideal" id="antriebfelder"></div>
+   <div class="row nurideal"><input id="antriebname" type="text" placeholder="profilname" size="12"><button id="antriebspeichern" title="Felder als eigenes Profil speichern (heisser_tag bleibt fest).">Als Profil speichern</button></div>
    <div class="row"><label>Modus <select id="modus" title="LES: Strömung aufgelöst, mit T_mrt/UTCI (Stunden). Oberfläche: nur Vorlauf, keine T_mrt/UTCI (Minuten).">
     <option value="les">LES (Strömung aufgelöst)</option><option value="oberflaeche">Oberflächenmodus (nur Vorlauf)</option></select></label>
     <label title="Homogener Rasenpuffer um das Gebiet: luv Faktor · h_max, lee das Doppelte, seitlich die Hälfte. Vorgabe 2: läuft stabil und schneller. Zu klein: LES bricht im ersten Schritt ab (Faktor 1 tat das). Größer = langsamer.">Puffer
@@ -318,7 +319,7 @@ const antriebWerte=()=>{const w={};AFELD.forEach(([k])=>{const v=$('af_'+k).valu
 const WHINWEIS={info:'Info: Klick auf die Karte zeigt Details.',kreis:'Klick setzt Belag im Kreis.',rechteck:'Belag: Rechteck ziehen bzw. Ecken klicken, Doppelklick schließt.',
  vzelle:'Klick malt Vegetation im Kreis (Stufe 1).',baum:'Klick setzt einen Baum (Stufe 2).',entfernen:'Klick entfernt den nächsten Baum (1 m).',
  p3d:'Klick setzt einen PALM-Baum (Stufe 3).',neubau:'Neubau: Rechteck ziehen bzw. Ecken klicken, Doppelklick schließt.',abriss:'Abriss: Fläche über Gebäude ziehen bzw. Ecken klicken.',gaendern:'Klick auf ein Gebäude ändert das ganze Gebäude.',fassade:'Ziehen über Gebäude begrünt die Fassaden.',dach:'Ziehen über Gebäude begrünt die Dächer.',p3dweg:'Klick entfernt den nächsten PALM-Baum (2 m).'};
-let K=null,Z=null,werkzeug='info',zug=null,faelle=[],belegt=[],ANTRIEBE=[],logFall=null,profil=null,metaCache={},felder={},KATALOG=null;
+let K=null,Z=null,werkzeug='info',zug=null,faelle=[],belegt=[],ANTRIEBE=[],REIHEN=[],logFall=null,profil=null,metaCache={},felder={},KATALOG=null;
 // Ansicht in der Adresse (#standort=…&szenario=…&fall=…): einmal beim Start lesen, danach bei jeder Änderung schreiben.
 let HASH=new URLSearchParams(location.hash.slice(1)),hashZeit=HASH.has('t')?+HASH.get('t'):null;
 function hashSchreiben(){if(HASH||!Z)return;const q=new URLSearchParams({standort:$('standort').value,szenario:Z.szenario});
@@ -563,12 +564,25 @@ $('karte').addEventListener('pointerup',ev=>{if(!zug)return;const z=zug;zug=null
  flaecheSetzen(fl)});
 
 // ---------- Wetter ----------
+// Wetter: Idealtage (Simple Forcing, eigene Profile) und gebaute Messreihen (antrieb_bauen.py); Messreihen haben
+// den Wert "reihe:<Kennung>" und gehen als antrieb_reihe an den Server
+const reiheWahl=()=>{const v=$('antrieb').value;return v.startsWith('reihe:')?REIHEN.find(r=>r.id===v.slice(6)):null};
 async function antriebeLaden(wahl){
- ANTRIEBE=await api('/api/antriebe');
- $('antrieb').innerHTML=ANTRIEBE.map(a=>`<option value="${a.name}">${a.name}${a.fest?' (Vorgabe)':''}: ${a.werte.t_min}–${a.werte.t_max} °C</option>`).join('');
+ ANTRIEBE=await api('/api/antriebe');try{REIHEN=await api('/api/messreihen')}catch(e){REIHEN=[]}
+ const b=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ $('antrieb').innerHTML='<optgroup label="Idealtag (Simple Forcing, wolkenlos)">'+ANTRIEBE.map(a=>`<option value="${b(a.name)}">${b(a.name)}${a.fest?' (Vorgabe)':''}: ${a.werte.t_min}–${a.werte.t_max} °C</option>`).join('')+'</optgroup>'+
+  (REIHEN.length?'<optgroup label="Messreihen (gemessen)">'+REIHEN.map(r=>`<option value="reihe:${b(r.id)}">${b(r.name)} (${b(r.projekt)}): ${r.tage.join(', ')}, ${r.t_min}–${r.t_max} °C</option>`).join('')+'</optgroup>':'');
  if(wahl)$('antrieb').value=wahl;antriebFelder();
 }
 function antriebFelder(){
+ const r=reiheWahl();
+ document.querySelectorAll('.nurideal').forEach(e=>e.style.display=r?'none':'');
+ $('reiheinfo').style.display=r?'block':'none';
+ if(r){$('reiheinfo').textContent=`Messreihe ${r.name}: ${r.stunden} Stunden, ${r.von.replace('T',' ').slice(0,16)} bis ${r.bis.replace('T',' ').slice(0,16)} (Modellzeit); `+
+   `Station ${r.station||'?'}`+(r.dwd_station?`, DWD-Station ${r.dwd_station}`:'')+`; Strahlung ${r.strahlung}. Herkunft: ${r.herkunft||'HERKUNFT.md fehlt'}. Der Tag muss in der Reihe liegen.`;
+  $('tag').min=r.tage[0];$('tag').max=r.tage[r.tage.length-1];if(!r.tage.includes($('tag').value))$('tag').value=r.tage[r.tage.length-1];
+  if($('tagesgangbox').style.display!=='none')tagesgang();rechenHinweis();return}
+ $('tag').removeAttribute('min');$('tag').removeAttribute('max');
  const a=ANTRIEBE.find(x=>x.name===$('antrieb').value);if(!a)return;
  $('antriebfelder').innerHTML=AFELD.map(([k,t])=>`<label style="font-weight:400">${t} <input id="af_${k}" type="number" step="any" value="${a.werte[k]??''}" style="width:4em"${k==='wasser_t'?' placeholder="Standort" title="Wassertemperatur der Wasserflächen; leer = Standortwert bzw. Messreihe"':''}></label>`).join(' ');
  AFELD.forEach(([k])=>$('af_'+k).oninput=()=>{if($('tagesgangbox').style.display!=='none')tagesgang()});
@@ -577,6 +591,7 @@ function antriebFelder(){
 $('antrieb').onchange=antriebFelder;
 $('tagesgangzeigen').onclick=()=>{const b=$('tagesgangbox');b.style.display=b.style.display==='none'?'block':'none';if(b.style.display==='block')tagesgang()};
 async function tagesgang(){
+ const r=reiheWahl();if(r)return tagesgangReihe(r);
  const werte=antriebWerte();
  let d;try{d=await post('/api/antrieb/vorschau',{name:'vorschau',werte})}catch(e){$('tagesganginfo').textContent=e.message;return}
  const c=$('tagesgang'),g=c.getContext('2d'),W=c.width,H=c.height,L=34,R=34,O=8,U=20;g.clearRect(0,0,W,H);
@@ -589,10 +604,25 @@ async function tagesgang(){
  g.fillStyle='#c0392b';g.fillText(tmax+' °C',2,O+8);g.fillText(tmin+' °C',2,H-U);g.fillStyle='#2e6fb5';g.fillText('100 %',W-R+3,O+8);g.fillText('0 %',W-R+3,H-U);
  $('tagesganginfo').textContent=`Rot T ${Math.min(...d.t_c)}–${Math.max(...d.t_c)} °C · blau rH ${Math.min(...d.rh)}–${Math.max(...d.rh)} % · grau Mischungsschicht bis ${Math.max(...d.zi_m)} m · Wind 10 m ${d.wind_10m} m/s`;
 }
+// Tagesgang einer Messreihe am gewählten Tag: T (rot), rH (blau), Globalstrahlung (gelb, eigene Skala)
+async function tagesgangReihe(r){
+ let d;try{d=await api(`/api/messreihe/tag?id=${encodeURIComponent(r.id)}&tag=${$('tag').value}`)}catch(e){$('tagesganginfo').textContent=e.message;return}
+ const c=$('tagesgang'),g=c.getContext('2d'),W=c.width,H=c.height,L=34,R=34,O=8,U=20;g.clearRect(0,0,W,H);
+ const ok=a=>a.filter(v=>v!=null),x=h=>L+(W-L-R)*h/23,tmin=Math.floor(Math.min(...ok(d.t_c))-1),tmax=Math.ceil(Math.max(...ok(d.t_c))+1),smax=Math.max(100,...ok(d.sw_global));
+ const yt=v=>O+(H-O-U)*(1-(v-tmin)/(tmax-tmin)),yr=v=>O+(H-O-U)*(1-v/100),ys=v=>O+(H-O-U)*(1-v/smax);
+ const linie=(w,y,f)=>{g.beginPath();let an=false;w.forEach((v,i)=>{if(v==null){an=false;return}an?g.lineTo(x(d.stunde[i]),y(v)):g.moveTo(x(d.stunde[i]),y(v));an=true});g.strokeStyle=f;g.lineWidth=2;g.stroke()};
+ g.fillStyle='#f3d98a';d.sw_global.forEach((v,i)=>{if(v){const h=(H-O-U)*v/smax;g.fillRect(x(d.stunde[i])-4,H-U-h,8,h)}});
+ linie(d.t_c,yt,'#c0392b');linie(d.rh,yr,'#2e6fb5');
+ g.fillStyle='#50666b';g.font='10px system-ui';[0,6,12,18,23].forEach(h=>g.fillText(h+' h',x(h)-8,H-6));
+ g.fillStyle='#c0392b';g.fillText(tmax+' °C',2,O+8);g.fillText(tmin+' °C',2,H-U);g.fillStyle='#2e6fb5';g.fillText('100 %',W-R+3,O+8);g.fillText('0 %',W-R+3,H-U);
+ const w=ok(d.wind);
+ $('tagesganginfo').textContent=`Gemessen am ${$('tag').value}: rot T ${Math.min(...ok(d.t_c))}–${Math.max(...ok(d.t_c))} °C · blau rH ${Math.min(...ok(d.rh))}–${Math.max(...ok(d.rh))} % · gelb Globalstrahlung bis ${Math.round(Math.max(...ok(d.sw_global)))} W/m² · Wind für PALM ${Math.min(...w)}–${Math.max(...w)} m/s`;
+}
+$('tag').addEventListener('change',()=>{if(reiheWahl()&&$('tagesgangbox').style.display!=='none')tagesgang()});
 $('antriebspeichern').onclick=async()=>{const werte=antriebWerte();
  try{const a=await post('/api/antrieb',{name:$('antriebname').value.trim(),werte});await antriebeLaden(a.name);meldung(`Wetterprofil ${a.name} gespeichert.`)}catch(e){meldung(e.message,1)}};
 function rechenHinweis(){const e=$('erweitert').checked;
- $('rechenhinweis').textContent=e?'':`LES (Strömung aufgelöst, mit T_mrt und UTCI), Fenster: Sonne höher als 30° (Köln, 20. Juli: 9–18 Uhr, etwa 5–6 h Rechenzeit), Wetter: ${$('antrieb').value}.`}
+ $('rechenhinweis').textContent=e?'':`LES (Strömung aufgelöst, mit T_mrt und UTCI), Fenster: Sonne höher als 30° (Köln, 20. Juli: 9–18 Uhr, etwa 5–6 h Rechenzeit), Wetter: ${reiheWahl()?'Messreihe '+reiheWahl().name+', '+$('tag').value:$('antrieb').value}.`}
 
 // ---------- Spaltenbreiten (ziehbar, im Browser gespeichert) ----------
 (()=>{const m=document.querySelector('main'),L=document.querySelector('.links'),M=document.querySelector('.mitte');
@@ -609,7 +639,7 @@ function rechenHinweis(){const e=$('erweitert').checked;
 function pufferText(){const f=+$('puffer').value,h=Z?Z.h_max_alle_szenarien:0;$('puffertext').textContent=`${f} · h_max`+(h?`: luv ${(f*h).toFixed(0)} m, lee ${(2*f*h).toFixed(0)} m, seitlich ${(f*h/2).toFixed(0)} m`:'')}
 $('puffer').oninput=pufferText;
 function fallEinstellungen(){return{standort:Z.standort,szenario:Z.szenario,stufe:1,puffer:+$('puffer').value,transpiration:$('transpiration').checked,kontext:+$('kontext').value,von:+$('von').value,bis:+$('bis').value,tag:$('tag').value,
- modus:$('modus').value,antrieb:$('antrieb').value,winddamp:$('winddamp').checked,baeume_weglassen:$('weglassen').checked,sonne_ab:$('sonnefenster').checked?+$('sonneab').value:null}}
+ modus:$('modus').value,...(reiheWahl()?{antrieb:null,antrieb_reihe:reiheWahl().id}:{antrieb:$('antrieb').value,antrieb_reihe:null}),winddamp:$('winddamp').checked,baeume_weglassen:$('weglassen').checked,sonne_ab:$('sonnefenster').checked?+$('sonneab').value:null}}
 async function rechne(nurBauen){const b=nurBauen?$('nurbauen'):$('rechnen');b.disabled=true;meldung(`Bereite die Simulation für „${Z.szenario}“ vor …`);
  try{const f=await post(nurBauen?'/api/fall':'/api/berechnen',fallEinstellungen());
   const st=f.status||{};
@@ -657,7 +687,7 @@ async function faelleLaden(){
 // ---------- Batch ----------
 let batchEintraege=[],batchOffen=null,batchUhr=null;
 function einstText(e){const s=e.einstellungen;
- return `${s.modus==='oberflaeche'?'Oberfläche':'LES'} · ${s.antrieb} · `+(s.sonne_ab!=null?`Sonne > ${s.sonne_ab}°`:`${s.von}–${s.bis} Uhr`)+
+ return `${s.modus==='oberflaeche'?'Oberfläche':'LES'} · ${s.antrieb_reihe?'Messreihe '+String(s.antrieb_reihe).split('/').pop().replace('_protokoll.json',''):s.antrieb} · `+(s.sonne_ab!=null?`Sonne > ${s.sonne_ab}°`:`${s.von}–${s.bis} Uhr`)+
   ` · Puffer ${s.puffer}`+(s.transpiration?'':' · ohne Transpiration')+(s.kontext?` · Umgebung ${s.kontext} m`:'')+(s.winddamp?' · winddamp':'')+` · ${s.tag}`}
 function batchSzenarien(){const alt=new Set([...document.querySelectorAll('#batchszen input:checked')].map(i=>i.value));
  $('batchszen').innerHTML=Z.szenarien.map(n=>`<label><input type="checkbox" value="${n}" ${alt.has(n)||(!alt.size&&n===Z.szenario)?'checked':''}> ${n}</label>`).join(' ')}

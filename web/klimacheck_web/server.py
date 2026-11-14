@@ -336,13 +336,30 @@ class Fall(BaseModel):
     antrieb_reihe: str | None = None
 
 
+def _reihe(e: dict) -> dict:
+    """antrieb_reihe aus dem Browser ist eine Kennung aus /api/messreihen; hier in den Pfad übersetzen."""
+    if e.get("antrieb_reihe"):
+        e = dict(e, antrieb_reihe=str(sp.messreihe_pfad(e["antrieb_reihe"])), antrieb=None)
+    return e
+
+
 def _einstellungen(q: BaseModel) -> dict:
-    return {k: getattr(q, k) for k in sp.EINSTELLUNGEN}
+    return _reihe({k: getattr(q, k) for k in sp.EINSTELLUNGEN})
 
 
 @app.post("/api/fall")
 def fall_bauen(q: Fall):
     return _fehler(lambda: sp.fall_bauen(q.standort, q.szenario, **_einstellungen(q)))
+
+
+@app.get("/api/messreihen")
+def messreihen():
+    return _fehler(sp.messreihen)
+
+
+@app.get("/api/messreihe/tag")
+def messreihe_tag(id: str, tag: str):
+    return _fehler(lambda: sp.messreihe_tag(id, tag))
 
 
 @app.post("/api/berechnen")
@@ -582,7 +599,8 @@ def batches(standort: str | None = None):
 
 @app.post("/api/batch")
 def batch_anlegen(q: NeuerBatch):
-    return _fehler(lambda: bt.anlegen(q.name, q.standort, [e.model_dump() for e in q.eintraege], q.notiz))
+    return _fehler(lambda: bt.anlegen(q.name, q.standort, [dict(e.model_dump(), einstellungen=_reihe(e.einstellungen))
+                                                             for e in q.eintraege], q.notiz))
 
 
 @app.get("/api/batch")

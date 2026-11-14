@@ -241,6 +241,17 @@ Wind folgt einem logarithmischen Profil durch 10 m mit der Rauigkeit z0.
 speichern“ (Datei `$KC_DATEN/gemeinsam/klima/meteo/<name>.json`). Der Himmel ist immer wolkenlos
 (Clear-Sky-Strahlung in PALM).
 
+**Messreihen.** Unter „Wetter“ stehen in der Gruppe „Messreihen (gemessen)“ alle mit
+`site/gemeinsam/scripts/antrieb_bauen.py` gebauten Reihen der Projekte (`<projekt>/klima/**/<name>_protokoll.json`,
+ohne `.sicherung/`): gemessene Stundenwerte einer Station mit DWD-Strahlung und -Druck. Die Zeile darunter nennt
+Zeitraum, Station, DWD-Station, ob die Strahlung gemessen ist, und die Herkunftsdatei (`HERKUNFT.md`). Mit einer
+Messreihe entfallen die Felder des Idealtags; der Tag muss in der Reihe liegen und wird darauf begrenzt. „Tagesgang“
+zeigt die gemessenen Werte des Tags (Temperatur, Feuchte, Globalstrahlung). Die Reihe wird beim Anlegen des Falls
+in den Jobordner kopiert (eingefroren), für einzelne Läufe wie im Batch. Neue Messreihen entstehen nur auf der
+Kommandozeile mit `antrieb_bauen.py`, weil dort Stationsexport, DWD-Abruf und Herkunftsangaben zusammenkommen
+([Werkzeuge](../werkzeuge.md)). Der Browser schickt nur die Kennung der Reihe (Pfad relativ zum Datenordner), der
+Server nimmt nur gebaute Reihen an.
+
 ## 8. Simulation vorbereiten
 
 **Simulation starten** bereitet die Simulation vor (neuer Jobordner `KC_JOBS/<fall>`) und startet sie

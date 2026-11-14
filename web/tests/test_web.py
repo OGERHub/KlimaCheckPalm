@@ -204,6 +204,28 @@ class Projektablage(unittest.TestCase):
     def test_meteo_im_gemeinsamen_ordner(self):
         self.assertEqual(self.sp._antrieb_ordner(), self.r / "gemeinsam" / "klima" / "meteo")
 
+    def test_messreihen(self):
+        """Gebaute Messreihen (antrieb_bauen.py) mit Kennung relativ zum Datenordner; .sicherung und fremde Pfade nicht."""
+        k = self.r / "projekte" / "neu" / "klima" / "antrieb_x"
+        (self.r / "projekte" / "neu" / "klima" / ".sicherung" / "alt").mkdir(parents=True)
+        k.mkdir(parents=True)
+        st = [{"modellzeit": f"2026-06-27T{h:02d}:00:00", "t_c": 20 + h / 2, "rh": 60, "wind": 2.0,
+               "sw_global": max(0, 100 * (h - 6))} for h in range(24)]
+        inhalt = json.dumps({"station": "/x/station_2026-06", "tage": ["2026-06-27"], "stunden": st,
+                             "dwd": {"strahlung": {"station_id": "01639"}}})
+        (k / "reihe_protokoll.json").write_text(inhalt)
+        (self.r / "projekte" / "neu" / "klima" / ".sicherung" / "alt" / "reihe_protokoll.json").write_text(inhalt)
+        (k / "HERKUNFT.md").write_text("x")
+        m = self.sp.messreihen()
+        self.assertEqual([x["id"] for x in m], ["projekte/neu/klima/antrieb_x/reihe_protokoll.json"])
+        self.assertEqual((m[0]["name"], m[0]["projekt"], m[0]["t_max"], m[0]["dwd_station"]), ("reihe", "neu", 31.5, "01639"))
+        self.assertEqual(self.sp.messreihe_pfad(m[0]["id"]), k / "reihe_protokoll.json")
+        self.assertEqual(self.sp.messreihe_tag(m[0]["id"], "2026-06-27")["stunde"], list(range(24)))
+        with self.assertRaises(ValueError):
+            self.sp.messreihe_pfad("../../etc/passwd")
+        with self.assertRaises(ValueError):
+            self.sp.messreihe_tag(m[0]["id"], "2026-06-28")
+
 
 class AntriebUndLauf(unittest.TestCase):
     def setUp(self):

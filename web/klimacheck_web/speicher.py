@@ -399,6 +399,49 @@ class Speicher:
             aus.append({"name": d.stem, "fest": False, **json.loads(d.read_text(encoding="utf-8"))})
         return aus
 
+    # Messreihen: gebaut von site/gemeinsam/scripts/antrieb_bauen.py (<name>_protokoll.json mit Stundenwerten,
+    # daneben HERKUNFT.md); Kennung = Pfad relativ zum Datenordner, damit der Browser keine Pfade schickt
+    def messreihen(self) -> list[dict]:
+        aus = []
+        for d in sorted(self.daten.glob("projekte/*/klima/**/*_protokoll.json")) + \
+                sorted(self.daten.glob("gemeinsam/klima/**/*_protokoll.json")):
+            if any(t.startswith(".") for t in d.relative_to(self.daten).parts):    # .sicherung/ (alte Stände)
+                continue
+            try:
+                p = json.loads(d.read_text(encoding="utf-8"))
+                st = p["stunden"]
+            except (OSError, ValueError, KeyError):
+                continue
+            t = [h["t_c"] for h in st if h.get("t_c") is not None]
+            dwd = p.get("dwd") or {}
+            sid = next((v.get("station_id") for v in dwd.values() if isinstance(v, dict) and v.get("station_id")), None)
+            teile = d.relative_to(self.daten).parts
+            aus.append({"id": str(d.relative_to(self.daten)), "name": d.stem.removesuffix("_protokoll"),
+                        "projekt": teile[1] if teile[0] == "projekte" else "gemeinsam",
+                        "tage": p.get("tage", []), "stunden": len(st),
+                        "von": st[0].get("modellzeit"), "bis": st[-1].get("modellzeit"),
+                        "t_min": min(t) if t else None, "t_max": max(t) if t else None,
+                        "station": Path(str(p.get("station", ""))).name, "dwd_station": sid,
+                        "strahlung": "gemessen (DWD)" if dwd.get("strahlung") else "berechnet",
+                        "herkunft": next((str(h.relative_to(self.daten)) for h in (d.parent / "HERKUNFT.md",
+                                          d.parent.parent / "HERKUNFT.md") if h.exists()), None)})
+        return aus
+
+    def messreihe_pfad(self, kennung: str) -> Path:
+        """Pfad einer Messreihe aus ihrer Kennung; nur gebaute Reihen im Datenordner."""
+        if kennung not in {m["id"] for m in self.messreihen()}:
+            raise ValueError(f"Messreihe {kennung!r} gibt es nicht (gebaut mit antrieb_bauen.py)")
+        return self.daten / kennung
+
+    def messreihe_tag(self, kennung: str, tag: str) -> dict:
+        """Stundenwerte eines Tages (Modellzeit) für die Tagesgang-Vorschau."""
+        st = [h for h in json.loads(self.messreihe_pfad(kennung).read_text(encoding="utf-8"))["stunden"]
+              if str(h.get("modellzeit", "")).startswith(tag)]
+        if not st:
+            raise ValueError(f"Messreihe {kennung}: keine Stunden am {tag}")
+        return {"stunde": [int(h["modellzeit"][11:13]) for h in st],
+                **{k: [h.get(k) for h in st] for k in ("t_c", "rh", "wind", "wind_gemessen", "sw_global", "lw")}}
+
     def antrieb(self, name: str) -> dict:
         for a in self.antriebe():
             if a["name"] == name:
