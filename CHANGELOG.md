@@ -5,6 +5,13 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](docs/arbeitsstand.md).
 
+## 0.9.4 – 14.11.2026
+
+- Beschreibung und Lernziel je Szenario (`beschreibung`, `fokus` in der Szenariodatei,
+  `POST /api/szenario/beschreibung`); das Lernziel steht bei der Simulation in der Ergebnisansicht.
+- Ansicht in der Adresse: Standort, Szenario, Simulation, Vergleich, Anzeige, Skala, Mittel und
+  Uhrzeit stehen nach `#` in der URL; „Link kopieren“ legt den Link in die Zwischenablage.
+
 ## 0.9.3 – 14.11.2026
 
 - Feste Farbskalen je Größe, eigene Skala für Unterschiede, Schalter „aus den Daten“ (2.–98.

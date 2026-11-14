@@ -227,6 +227,16 @@ class AntriebUndLauf(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.sp.antrieb_speichern("kalt", dict(w, t_min=40.0))            # Tmin > Tmax
 
+    def test_beschreibung(self):
+        self.sp.neues_szenario("hof", "plan_b")
+        self.sp.szenario_beschreiben("hof", "plan_b", " Drei Birken ", "Schatten und T_mrt")
+        z = self.sp.zustand("hof", "plan_b")
+        self.assertEqual((z["beschreibung"], z["fokus"]), ("Drei Birken", "Schatten und T_mrt"))
+        with self.assertRaises(ValueError):
+            self.sp.szenario_beschreiben("hof", "ist", "x", "y")
+        self.sp.szenario_import("hof", "kopie_b", dict(self.sp.szenario("hof", "plan_b"), massnahmen=[]))
+        self.assertEqual(self.sp.szenario("hof", "kopie_b")["fokus"], "Schatten und T_mrt")
+
     def test_szenario_import(self):
         self.sp.szenario_import("hof", "von_datei", {"name": "x", "massnahmen": [BAUM]})
         self.assertEqual(len(self.sp.szenario("hof", "von_datei")["massnahmen"]), 1)

@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 0.9.3</title>
+<title>KlimaCheck Web 0.9.4</title>
 <style>
 .schwebend{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(820px,94vw);max-height:80vh;overflow:auto;
  background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
@@ -107,6 +107,10 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
   <div class="row"><button id="szexport" title="Szenario als JSON-Datei herunterladen.">Export</button>
    <label class="knopf" title="Szenario aus JSON-Datei anlegen (Name aus dem Feld oben oder dem Dateinamen); wird vorher geprüft.">Import<input id="szimport" type="file" accept=".json" style="display:none"></label>
    <button id="szloeschen" title="Szenario-Datei wird in .geloescht umbenannt, nicht endgültig gelöscht.">Löschen</button></div>
+  <div id="szbeschreibung_box">
+   <label title="Was diese Variante zeigen soll, in eigenen Worten">Beschreibung<br><textarea id="szbeschreibung" rows="2" style="width:100%" maxlength="2000" placeholder="z. B. Hof mit drei Birken und entsiegelter Fläche vor dem Eingang"></textarea></label>
+   <label title="Worauf beim Vergleich geachtet werden soll (Lernziel)">Lernziel <input id="szfokus" type="text" maxlength="300" style="width:100%" placeholder="z. B. Wie stark kühlt Schatten die Strahlung T_mrt?"></label>
+   <div class="row"><button id="szbeschreiben">Beschreibung speichern</button></div></div>
   <h3>Maßnahmen dieses Szenarios</h3>
   <ol id="massnahmen"></ol>
   <div class="row"><button id="zurueck" title="Entfernt die zuletzt gesetzte Maßnahme.">Letzte Maßnahme zurücknehmen</button></div>
@@ -226,7 +230,8 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
    <label>Zeigen <select id="eanzeige" title="Werte der Simulation oder Unterschied Simulation − Vergleich zur gleichen Uhrzeit">
     <option value="sim">Werte</option><option value="diff">Unterschied zum Vergleich</option></select></label>
    <label title="30-Minuten-Mittel (ruhiger) oder Momentanwert"><input id="emittel" type="checkbox" checked> Mittel</label>
-   <label title="Fest: gleiche Farbskala je Größe für alle Zeiten, Simulationen und Standorte (vergleichbar, Ausreißer wie Wasser stauchen nichts). Aus den Daten: 2.–98. Perzentil dieser Karte.">Skala <select id="eskala"><option value="fest">fest</option><option value="daten">aus den Daten</option></select></label></div>
+   <label title="Fest: gleiche Farbskala je Größe für alle Zeiten, Simulationen und Standorte (vergleichbar, Ausreißer wie Wasser stauchen nichts). Aus den Daten: 2.–98. Perzentil dieser Karte.">Skala <select id="eskala"><option value="fest">fest</option><option value="daten">aus den Daten</option></select></label>
+   <button id="linkkopieren" title="Kopiert einen Link auf genau diese Ansicht (Standort, Szenario, Simulation, Vergleich, Uhrzeit, Skala). Wer ihn öffnet, sieht dasselbe – sofern die Simulation auf diesem Rechner vorliegt.">Link kopieren</button></div>
   <div class="row"><input id="ezeit" type="range" min="0" max="0" value="0" style="flex:1" title="Uhrzeit"><b id="ezeittext"></b></div>
   <div id="vergleichhinweis" class="hint warn"></div>
   <div class="kartengitter">
@@ -266,6 +271,15 @@ const WHINWEIS={info:'Info: Klick auf die Karte zeigt Details.',kreis:'Klick set
  vzelle:'Klick malt Vegetation im Kreis (Stufe 1).',baum:'Klick setzt einen Baum (Stufe 2).',entfernen:'Klick entfernt den nächsten Baum (1 m).',
  p3d:'Klick setzt einen PALM-Baum (Stufe 3).',fassade:'Ziehen über Gebäude begrünt die Fassaden.',dach:'Ziehen über Gebäude begrünt die Dächer.',p3dweg:'Klick entfernt den nächsten PALM-Baum (2 m).'};
 let K=null,Z=null,werkzeug='info',zug=null,faelle=[],belegt=[],ANTRIEBE=[],logFall=null,profil=null,metaCache={},felder={},KATALOG=null;
+// Ansicht in der Adresse (#standort=…&szenario=…&fall=…): einmal beim Start lesen, danach bei jeder Änderung schreiben.
+let HASH=new URLSearchParams(location.hash.slice(1)),hashZeit=HASH.has('t')?+HASH.get('t'):null;
+function hashSchreiben(){if(HASH||!Z)return;const q=new URLSearchParams({standort:$('standort').value,szenario:Z.szenario});
+ ['efall','evergleich','eanzeige','k1art','eskala'].forEach(id=>{if($(id).value)q.set(id.replace(/^e(?=[a-z])/,''),$(id).value)});
+ q.set('mittel',$('emittel').checked?'1':'0');if($('efall').value)q.set('t',$('ezeit').value);
+ history.replaceState(null,'','#'+q.toString())}
+function hashAnwenden(){if(!HASH)return;const h=HASH;HASH=null;
+ ['efall','evergleich','eanzeige','k1art','eskala'].forEach(id=>{const v=h.get(id.replace(/^e(?=[a-z])/,''));if(v!==null&&$(id).querySelector(`option[value="${CSS.escape(v)}"]`))$(id).value=v});
+ if(h.has('mittel'))$('emittel').checked=h.get('mittel')!=='0'}
 const ctx=$('karte').getContext('2d');
 
 function meldung(t,fehler){$('status').textContent=t;$('status').className=fehler?'fehler':''}
@@ -313,7 +327,8 @@ async function start(){
   const so=await api('/api/standorte');
   if(!so.length){meldung('Keine Standortpakete gefunden (KC_PAKETE prüfen, Hilfe Abschnitt Start).',1);return}
   $('standort').innerHTML=so.map(s=>`<option value="${s.id}">${s.name||s.id}</option>`).join('');
-  await laden('ist');
+  const hs=HASH&&HASH.get('standort'),hz=HASH&&HASH.get('szenario');if(hs&&so.some(s=>s.id===hs))$('standort').value=hs;
+  await laden(hz||'ist');if(hz&&!(Z&&Z.szenario===hz))await laden('ist');
  }catch(e){meldung(e.message,1)}
 }
 async function laden(sz){
@@ -325,6 +340,7 @@ $('standort').onchange=()=>{metaCache={};laden('ist')};$('szenario').onchange=()
 function zeigen(){
  $('szenario').innerHTML=Z.szenarien.map(n=>`<option ${n===Z.szenario?'selected':''}>${n}</option>`).join('');
  $('szkopie').innerHTML=Z.szenarien.map(n=>`<option>${n}</option>`).join('');$('szkopie').value=Z.szenario;
+ $('szbeschreibung_box').style.display=Z.szenario==='ist'?'none':'block';$('szbeschreibung').value=Z.beschreibung||'';$('szfokus').value=Z.fokus||'';
  $('ortinfo').textContent=`${Z.spalten} × ${Z.zeilen} m · Szenario ${Z.szenario}`;
  $('massnahmen').innerHTML=Z.massnahmen.map(m=>`<li>${beschreibe(m)}</li>`).join('')||'<li class="hint">keine (Ist-Zustand)</li>';
  const unv=Z.baeume.filter(b=>!b.vollstaendig).length;
@@ -346,6 +362,7 @@ function beschreibe(m){
  if(m.typ==='dachgruen')return `Dach begrünt ${Math.round(m.anteil*100)} %, ${m.art||'extensiv'}`;
  return 'Baum entfernt';
 }
+$('szbeschreiben').onclick=async()=>{try{Z=await post('/api/szenario/beschreibung',{standort:Z.standort,szenario:Z.szenario,beschreibung:$('szbeschreibung').value,fokus:$('szfokus').value});zeigen();meldung('Beschreibung gespeichert.')}catch(e){meldung(e.message,1)}};
 $('szneu').onclick=async()=>{try{Z=await post('/api/szenario',{standort:Z.standort,name:$('szname').value.trim(),kopie_von:$('szkopie').value});zeigen();meldung(`Szenario ${Z.szenario} angelegt – jetzt im Reiter „Maßnahmen“ bearbeiten.`)}catch(e){meldung(e.message,1)}};
 $('szloeschen').onclick=async()=>{if(Z.szenario==='ist'||!confirm(`Szenario ${Z.szenario} löschen? (Datei wird umbenannt)`))return;
  try{Z=await api(`/api/szenario?standort=${Z.standort}&szenario=${Z.szenario}`,{method:'DELETE'});zeigen()}catch(e){meldung(e.message,1)}};
@@ -542,7 +559,8 @@ async function faelleLaden(){
  $('evergleich').innerHTML='<option value="">— keiner —</option>'+mitAusgabe.map(opt).join('');
  if(alt&&mitAusgabe.some(f=>f.fall===alt))$('efall').value=alt;if(altv&&mitAusgabe.some(f=>f.fall===altv))$('evergleich').value=altv;
  if(logFall&&faelle.some(f=>f.fall===logFall&&f.status.zustand==='laeuft'))logLaden();
- if(mitAusgabe.length)await ergebnisseLaden(false);else ergebnisLeer('Noch keine Simulation mit Ausgabe. Im Reiter „Rechnen“ starten.');
+ hashAnwenden();
+ if(mitAusgabe.length)await ergebnisseLaden(false);else{ergebnisLeer('Noch keine Simulation mit Ausgabe. Im Reiter „Rechnen“ starten.');hashSchreiben()}
  if(faelle.some(f=>f.status.zustand==='laeuft'))setTimeout(faelleLaden,15000);
 }
 
@@ -666,7 +684,7 @@ async function ergebnisseLaden(neueAchse){
  $('mpgroesse').value=m.groessen[altG]||(altG==='bilanz'&&$('mpgroesse').querySelector('[value=bilanz]'))?altG:(groesseFuer('utci',m)||Object.keys(m.groessen)[0]||'');
  const t=zeitAchse(m);
  if(neueAchse!==false||+$('ezeit').max!==Math.max(0,t.length-1)){const erst=+$('ezeit').max===0,amEnde=+$('ezeit').value===+$('ezeit').max;$('ezeit').max=Math.max(0,t.length-1);
-  if(neueAchse!==false||erst)$('ezeit').value=standardIndex(t,fall);else $('ezeit').value=amEnde?t.length-1:Math.min(+$('ezeit').value,t.length-1)}
+  if(hashZeit!==null){$('ezeit').value=Math.min(Math.max(0,hashZeit),t.length-1);hashZeit=null}else if(neueAchse!==false||erst)$('ezeit').value=standardIndex(t,fall);else $('ezeit').value=amEnde?t.length-1:Math.min(+$('ezeit').value,t.length-1)}
  const a=faelle.find(f=>f.fall===fall),b=faelle.find(f=>f.fall===$('evergleich').value);let hinweis='';
  if(a&&b){if((a.modus||'les')!==(b.modus||'les'))hinweis+='Verschiedener Modus. ';if((a.antrieb_name||'heisser_tag')!==(b.antrieb_name||'heisser_tag')||JSON.stringify(a.antrieb||{})!==JSON.stringify(b.antrieb||{}))hinweis+='Verschiedenes Wetter (z. B. Windrichtung). ';
   if(Math.abs(a.h_max_m-b.h_max_m)>0.05)hinweis+='Verschiedenes Gitter (h_max). '}
@@ -677,10 +695,10 @@ async function ergebnisseLaden(neueAchse){
    $('meld_'+k).textContent=k==='utci'&&$('k1art').value==='pt'?'PT gibt es nur in LES-Läufen.':a&&a.status.zustand==='laeuft'&&!Object.keys(m.groessen).length?'Läuft – Karten ab der ersten Ausgabe der LES (alle 30 min Modellzeit), im Vorlauf noch keine.':(a&&a.modus==='oberflaeche'?'Fehlt: Fall vor Version 0.3.1 gebaut. Neu rechnen.':'Diese Größe fehlt in der Ausgabe.');continue}
   await karteLaden(k,fall,g,m)}
  if($('ansicht').value.startsWith('erg:'))await linksLaden();
- await reiheLaden();
+ await reiheLaden();hashSchreiben();
 }
 function fallText(f){if(!f)return'';const w=f.les_ortszeit?f.les_ortszeit.join('–')+' Uhr':'';
- return `<b>${f.szenario_name}</b> · ${f.modus==='oberflaeche'?'Oberflächenmodus (schnell, nur relativ)':'LES'} · Wetter ${f.antrieb_name||'heisser_tag'} · ${w}`}
+ return `<b>${f.szenario_name}</b> · ${f.modus==='oberflaeche'?'Oberflächenmodus (schnell, nur relativ)':'LES'} · Wetter ${f.antrieb_name||'heisser_tag'} · ${w}`+(f.fokus?` · <i>Lernziel: ${besc(f.fokus)}</i>`:'')}
 function ergebnisInfo(a,b,m){const tit=k=>{const g=groesseFuer(k,m);return g?m.groessen[g]:'–'};
  $('ergebnisinfo').innerHTML=(a?'Simulation: '+fallText(a):'')+(b?'<br>Vergleich: '+fallText(b):'')+
   `<br>Karten: ${tit('utci')} · ${tit('mrt')} · ${tit('ofl')}${$('emittel').checked?'':' (Momentanwerte)'}`}
@@ -785,7 +803,8 @@ function csv(){const S=reiheSerien();if(!S.length){meldung('Keine Tagesgänge.',
  const z=['ortszeit_h;'+S.map(s=>s.name).join(';'),...zeiten.map(x=>x+';'+S.map(s=>{const i=s.x.indexOf(x);return i<0||s.y[i]===null?'':s.y[i]}).join(';'))];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([z.join('\n')],{type:'text/csv'}));a.download=`tagesgang_${$('efall').value}_${$('mpgroesse').value}.csv`;a.click()}
 api('/api/groessen').then(d=>{KATALOG=d;alleNeu()}).catch(()=>{});
-$('eskala').onchange=alleNeu;
+$('eskala').onchange=()=>{alleNeu();hashSchreiben()};
+$('linkkopieren').onclick=async()=>{hashSchreiben();try{await navigator.clipboard.writeText(location.href);meldung('Link zur Ansicht kopiert.')}catch(e){prompt('Link zur Ansicht:',location.href)}};
 $('mpgroesse').onchange=reiheLaden;$('mpart').onchange=reiheZeichnen;$('mpcsv').onclick=csv;
 $('mpleeren').onclick=()=>{if(!messpunkte.length||!confirm('Alle Messpunkte entfernen?'))return;messpunkte=[];mpSpeichern();alleNeu();reiheLaden()};
 $('efall').onchange=()=>ergebnisseLaden(true);

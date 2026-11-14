@@ -65,9 +65,9 @@ Weitere Bausteine:
 5. **Tiefenverlauf im Boden und in Wänden.** Gerade für Tartan, Sand, Rasen, Pflaster (Burntest D,
    Steinmühle) aussagekräftig. PALM gibt Boden- und Wandtemperaturen aus; welche Größen im
    Oberflächenmodus kommen, ist im Quelltext zu prüfen, bevor wir es zusagen.
-6. **Szenariobeschreibung mit Lernziel.** Unsere Varianten (`varianten/<name>.json`) bekommen
+6. **Szenariobeschreibung mit Lernziel.** *(Umgesetzt 14.11.2026 in der Szenariodatei, Version 0.9.4.)* Unsere Varianten (`varianten/<name>.json`) bekommen
    Felder `beschreibung` und `fokus`; die Oberfläche zeigt sie an. Passt zum Schülerlabor.
-7. **Ansicht in der Adresse.** Ein Link auf genau diese Karte zu dieser Zeit ist für Unterricht
+7. **Ansicht in der Adresse.** *(Umgesetzt 14.11.2026, Version 0.9.4.)* Ein Link auf genau diese Karte zu dieser Zeit ist für Unterricht
    und Berichte nützlich und in unserer Oberfläche mit wenig Aufwand machbar (Zustand in den
    Hash der URL).
 

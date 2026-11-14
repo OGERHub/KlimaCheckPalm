@@ -20,7 +20,7 @@ from . import ergebnisse, werkzeuge
 from .batch import Batches
 from .speicher import Speicher
 
-VERSION = "0.9.3"
+VERSION = "0.9.4"
 app = FastAPI(title=f"KlimaCheck Web {VERSION}")
 sp = Speicher()
 bt = Batches(sp, sp.k.batches)
@@ -156,6 +156,19 @@ def antrieb_vorschau(q: Antrieb):
                 "q_gkg": [round(float(x) * 1000, 2) for x in p["qv"][:, 0]],
                 "wind_10m": round(float(np.hypot(p["u"][0, k10], p["v"][0, k10])), 2)}
     return _fehler(rechnen)
+
+
+class Beschreibung(BaseModel):
+    standort: str
+    szenario: str
+    beschreibung: str = ""
+    fokus: str = ""
+
+
+@app.post("/api/szenario/beschreibung")
+def szenario_beschreibung(q: Beschreibung):
+    return _fehler(lambda: (sp.szenario_beschreiben(q.standort, q.szenario, q.beschreibung, q.fokus),
+                            sp.zustand(q.standort, q.szenario))[1])
 
 
 @app.get("/api/szenario/export")

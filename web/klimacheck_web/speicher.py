@@ -3,7 +3,8 @@
 Ablage (Pfade über Umgebungsvariablen, siehe Konfig):
 
   KC_PAKETE/<standort>/paket.json ...      Standortpakete (spec/standortpaket.md)
-  KC_SZENARIEN/<standort>/<szenario>.json   {"name", "basis", "erstellt", "massnahmen": [...]}
+  KC_SZENARIEN/<standort>/<szenario>.json   {"name", "basis", "erstellt", "massnahmen": [...],
+                                             "beschreibung", "fokus"}  (Beschreibung und Lernziel, optional)
   KC_JOBS/<fall>/                           PALM-Jobordner aus validation/palm/les_tag/fall_bauen.py
 
 Das Szenario "ist" ist der unveränderte Standort und wird nicht gespeichert.
@@ -259,6 +260,19 @@ class Speicher:
         self.protokolliere("szenario_angelegt", standort=sid, szenario=name, kopie_von=kopie_von)
         return sz
 
+    def szenario_beschreiben(self, sid: str, name: str, beschreibung: str, fokus: str) -> dict:
+        """Beschreibung und Lernziel (Fokus) einer Variante; der Ist-Zustand hat keine eigene Datei."""
+        if name == "ist":
+            raise ValueError("Der Ist-Zustand bekommt keine Beschreibung; eine Variante anlegen")
+        if len(beschreibung) > 2000 or len(fokus) > 300:
+            raise ValueError("Beschreibung höchstens 2000, Lernziel höchstens 300 Zeichen")
+        with self._sperre:
+            sz = self.szenario(sid, name)
+            sz["beschreibung"], sz["fokus"] = beschreibung.strip(), fokus.strip()
+            self._speichern(sid, sz)
+        self.protokolliere("szenario_beschrieben", standort=sid, szenario=name)
+        return sz
+
     def loesche_szenario(self, sid: str, name: str) -> None:
         if name == "ist":
             raise ValueError("Ist-Zustand kann nicht gelöscht werden")
@@ -317,6 +331,8 @@ class Speicher:
                for n in ("gruen_eg", "gruen_og", "gruen_dach", "gruen_dach_art")},
             "pflanzen": [dict(p, werte=aufgeloest(p)[0], herkunft_werte=aufgeloest(p)[1]) for p in a.pflanzen],
             "massnahmen": self.szenario(sid, name)["massnahmen"], "bericht": bericht,
+            "beschreibung": self.szenario(sid, name).get("beschreibung", ""),
+            "fokus": self.szenario(sid, name).get("fokus", ""),
             "befunde": pruefe(a, self.katalog), "h_max_alle_szenarien": self.hmax(sid),
             "quellen": kopf.get("quellen", []),
         }
@@ -331,6 +347,13 @@ class Speicher:
             if sid and f.get("standort_id") != sid:
                 continue
             f["status"] = self.lauf_status(p.parent.name)
+            if f.get("standort_id") and f.get("szenario_name") not in (None, "ist"):
+                try:                                                            # Lernziel der Variante, falls noch da
+                    d = self._sz_datei(f["standort_id"], f["szenario_name"])
+                    if d.exists():
+                        f["fokus"] = json.loads(d.read_text(encoding="utf-8")).get("fokus", "")
+                except (ValueError, OSError):
+                    pass
             f["gebaut_utc"] = datetime.fromtimestamp(p.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")
             aus.append(f)
         return sorted(aus, key=lambda f: f["gebaut_utc"], reverse=True)
@@ -407,7 +430,8 @@ class Speicher:
             if name == "ist" or self._sz_datei(sid, name).exists():
                 raise ValueError(f"Szenario {name!r} existiert bereits")
             sz = {"name": name, "basis": sid, "importiert_aus": inhalt.get("name"),
-                  "erstellt": datetime.now(timezone.utc).isoformat(timespec="seconds"), "massnahmen": m}
+                  "erstellt": datetime.now(timezone.utc).isoformat(timespec="seconds"), "massnahmen": m,
+                  **{k: str(inhalt[k]) for k in ("beschreibung", "fokus") if inhalt.get(k)}}
             self._speichern(sid, sz)
         self.protokolliere("szenario_importiert", standort=sid, szenario=name, massnahmen=len(m))
         return sz

@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 14.11.2026, Version 0.9.3. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 14.11.2026, Version 0.9.4. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../softwarestand.md). Alle Skripte mit Aufruf: [Werkzeuge](../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../palm/methode-les-tagesgang.md).
 
@@ -98,6 +98,10 @@ festgelegt, 2 automatisch, 3 Fallback) und Gebäudehöhe. Der Mauszeiger zeigt K
   solchen Datei ein neues Szenario an (Name aus dem Namensfeld, sonst aus dem Dateinamen) und
   prüft vorher alle Maßnahmen gegen den Standort.
 - **Löschen:** benennt die Datei in `.geloescht` um; nichts wird endgültig gelöscht.
+- **Beschreibung und Lernziel:** Unter dem Szenario stehen zwei Felder: was die Variante ändert
+  und was man an ihr sehen soll (z. B. „Schatten senkt die gefühlte Temperatur, die Lufttemperatur
+  kaum“). „Speichern“ legt beides in der Szenariodatei ab; Export und Import nehmen es mit. Das
+  Lernziel steht danach bei der Simulation in der Ergebnisansicht.
 
 ## 6. Maßnahmen und Vegetation
 
@@ -332,6 +336,11 @@ in einen Farbton staucht. Die Skalen stehen in `web/klimacheck_web/groessen.json
 vorläufig), Unterschiedskarten haben eine eigene. „Aus den Daten“ nimmt das 2.–98. Perzentil der
 Karte. Die Legende nennt den Anteil der Zellen außerhalb der Skala.
 
+**Ansicht als Link:** Die Adresse im Browser enthält nach `#` die aktuelle Ansicht (Standort,
+Szenario, Simulation, Vergleich, Zeigen, UTCI/PT, Skala, Mittel, Uhrzeit). „Link kopieren“ legt sie
+in die Zwischenablage. Wer den Link öffnet, sieht dieselben Karten, sofern Standort und Simulation
+auf diesem Rechner vorliegen; fehlt etwas, gilt die Vorgabe. Messpunkte gehören nicht zum Link.
+
 **Energiebilanz der Oberfläche:** Im Tagesgang steht unter den Größen „Energiebilanz der Oberfläche“.
 Sie zeigt am ersten Messpunkt Strahlungsbilanz, fühlbaren und latenten Wärmestrom und
 Bodenwärmestrom über den Tag (PALM `rad_net*`, `shf*`, `qsws*`, `ghf*` in W/m², Vorzeichen wie PALM
@@ -420,6 +429,7 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 | Szenario | Export / Import | Szenario als JSON herunterladen bzw. aus JSON anlegen (geprüft) |
 | Szenario | Löschen | Datei in `.geloescht` umbenennen |
 | Szenario | Letzte Maßnahme zurücknehmen | Rückgängig |
+| Szenario | Beschreibung, Lernziel, Speichern | Text zur Variante in der Szenariodatei ablegen |
 | Maßnahmen | Info | Klick zeigt Details der Stelle |
 | Maßnahmen | Belag Kreis / Belag Rechteck | Material im Kreis (Klick) bzw. Rechteck (Ziehen) |
 | Maßnahmen | Vegetation malen | Baumzellen, Hecke oder entfernen im Kreis (Stufe 1) |
@@ -436,6 +446,7 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 | Tabelle | Löschen | Simulation mit Eingaben, Ausgabe und Logs endgültig löschen (nach Rückfrage; nicht während des Laufs, nur von KlimaCheck gebaute Fälle) |
 | Logs (erweitert) | Neu laden, Im Editor öffnen, Doppelklick | Log aktualisieren bzw. im Standardeditor öffnen |
 | Ergebnis | Simulation, Vergleich, Zeigen, Mittelwerte, Zeit | Karten wählen; „Unterschied zum Vergleich“ zur gleichen Ortszeit |
+| Ergebnis | Skala, Link kopieren | feste oder datenbasierte Farbskala; Link auf die aktuelle Ansicht |
 | Maßnahmen | Fassade begrünen, Dach begrünen | Grünanteil an Wänden bzw. Dächern über Gebäude ziehen |
 | Bearbeiten | Ansicht → Schattenwurf / Sonnenstunden, Uhr, Abspielen | Schatten des Bearbeitungsstands ohne Simulation |
 | Rechnen (erweitert) | Puffer (Schieber), Umgebung m, Transpiration | Puffer als Faktor · h_max; Verdunstung der Kronen an/aus |
