@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 0.9.2</title>
+<title>KlimaCheck Web 0.9.3</title>
 <style>
 .schwebend{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(820px,94vw);max-height:80vh;overflow:auto;
  background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
@@ -225,7 +225,8 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
    <label>Vergleich <select id="evergleich" title="Zweite Simulation, z. B. der Ist-Zustand zum Plan"><option value="">— keiner —</option></select></label>
    <label>Zeigen <select id="eanzeige" title="Werte der Simulation oder Unterschied Simulation − Vergleich zur gleichen Uhrzeit">
     <option value="sim">Werte</option><option value="diff">Unterschied zum Vergleich</option></select></label>
-   <label title="30-Minuten-Mittel (ruhiger) oder Momentanwert"><input id="emittel" type="checkbox" checked> Mittel</label></div>
+   <label title="30-Minuten-Mittel (ruhiger) oder Momentanwert"><input id="emittel" type="checkbox" checked> Mittel</label>
+   <label title="Fest: gleiche Farbskala je Größe für alle Zeiten, Simulationen und Standorte (vergleichbar, Ausreißer wie Wasser stauchen nichts). Aus den Daten: 2.–98. Perzentil dieser Karte.">Skala <select id="eskala"><option value="fest">fest</option><option value="daten">aus den Daten</option></select></label></div>
   <div class="row"><input id="ezeit" type="range" min="0" max="0" value="0" style="flex:1" title="Uhrzeit"><b id="ezeittext"></b></div>
   <div id="vergleichhinweis" class="hint warn"></div>
   <div class="kartengitter">
@@ -264,7 +265,7 @@ const antriebWerte=()=>{const w={};AFELD.forEach(([k])=>{const v=$('af_'+k).valu
 const WHINWEIS={info:'Info: Klick auf die Karte zeigt Details.',kreis:'Klick setzt Belag im Kreis.',rechteck:'Ziehen setzt Belag im Rechteck.',
  vzelle:'Klick malt Vegetation im Kreis (Stufe 1).',baum:'Klick setzt einen Baum (Stufe 2).',entfernen:'Klick entfernt den nächsten Baum (1 m).',
  p3d:'Klick setzt einen PALM-Baum (Stufe 3).',fassade:'Ziehen über Gebäude begrünt die Fassaden.',dach:'Ziehen über Gebäude begrünt die Dächer.',p3dweg:'Klick entfernt den nächsten PALM-Baum (2 m).'};
-let K=null,Z=null,werkzeug='info',zug=null,faelle=[],belegt=[],ANTRIEBE=[],logFall=null,profil=null,metaCache={},felder={};
+let K=null,Z=null,werkzeug='info',zug=null,faelle=[],belegt=[],ANTRIEBE=[],logFall=null,profil=null,metaCache={},felder={},KATALOG=null;
 const ctx=$('karte').getContext('2d');
 
 function meldung(t,fehler){$('status').textContent=t;$('status').className=fehler?'fehler':''}
@@ -660,8 +661,9 @@ async function ergebnisseLaden(neueAchse){
  let m;try{m=await meta(fall)}catch(e){ergebnisLeer('Ausgabe nicht lesbar: '+e.message);return}
  const altA=$('ansicht').value;$('ansicht_erg').innerHTML=sichtbareGroessen(m).map(([g,t])=>`<option value="erg:${besc(g)}">${besc(t)}</option>`).join('');
  $('ansicht').value=altA.startsWith('erg:')&&m.groessen[altA.slice(4)]?altA:(altA.startsWith('erg:')?'material':altA);
- const altG=$('mpgroesse').value;$('mpgroesse').innerHTML=sichtbareGroessen(m).map(([g,t])=>`<option value="${besc(g)}">${besc(t)}</option>`).join('');
- $('mpgroesse').value=m.groessen[altG]?altG:(groesseFuer('utci',m)||Object.keys(m.groessen)[0]||'');
+ const altG=$('mpgroesse').value;$('mpgroesse').innerHTML=sichtbareGroessen(m).map(([g,t])=>`<option value="${besc(g)}">${besc(t)}</option>`).join('')+
+  (['rad_net','shf','qsws','ghf'].some(g=>m.groessen[g])?'<option value="bilanz">Energiebilanz der Oberfläche (erster Messpunkt)</option>':'');
+ $('mpgroesse').value=m.groessen[altG]||(altG==='bilanz'&&$('mpgroesse').querySelector('[value=bilanz]'))?altG:(groesseFuer('utci',m)||Object.keys(m.groessen)[0]||'');
  const t=zeitAchse(m);
  if(neueAchse!==false||+$('ezeit').max!==Math.max(0,t.length-1)){const erst=+$('ezeit').max===0,amEnde=+$('ezeit').value===+$('ezeit').max;$('ezeit').max=Math.max(0,t.length-1);
   if(neueAchse!==false||erst)$('ezeit').value=standardIndex(t,fall);else $('ezeit').value=amEnde?t.length-1:Math.min(+$('ezeit').value,t.length-1)}
@@ -693,21 +695,29 @@ function farbe(t){const s=[[49,54,149],[69,117,180],[171,217,233],[254,224,144],
  return `rgb(${s[i].map((c,n)=>Math.round(c+(s[i+1][n]-c)*f)).join(',')})`}
 function divfarbe(t){t=Math.min(1,Math.max(-1,t));const w=[247,247,247],e=t<0?[33,102,172]:[178,24,43],a=Math.abs(t);return `rgb(${w.map((c,n)=>Math.round(c+(e[n]-c)*a)).join(',')})`}
 function istUtci(g){return /utci/.test(g||'')}
+// Größenkatalog mit festen Skalen (klimacheck_web/groessen.json); Rohgrößen über das Muster ihres PALM-Namens
+function katalogEintrag(g){if(!KATALOG||!g)return null;const G=KATALOG.groessen;if(G[g])return G[g];
+ const roh=g.startsWith('roh|')?g.split('|')[2]:g;const m=(KATALOG.muster||[]).find(([re])=>new RegExp(re).test(roh));return m?G[m[1]]:null}
+function perzentil(w,q){const s=[...w].sort((a,b)=>a-b);return s[Math.min(s.length-1,Math.max(0,Math.round(q*(s.length-1))))]}
 // Feld e auf Kontext g2d malen (Zellgröße p); gibt Legende (HTML) und Skala (CSS) zurück
 function malFeld(g2d,e,p){const diff=diffAn()&&!!e.differenz,d=diff?e.differenz:e.feld,ny=d.length,nx=d[0].length,w=d.flat().filter(v=>v!==null);
  if(!w.length)return{leg:'<span>keine Werte</span>',skala:'none'};
- let lo=Math.min(...w),hi=Math.max(...w);if(diff){const mm=Math.max(Math.abs(lo),Math.abs(hi))||1;lo=-mm;hi=mm}
+ const kat=$('eskala').value==='fest'?katalogEintrag(e.g):null;
+ let lo,hi;
+ if(diff){const mm=kat?kat.differenz:(perzentil(w.map(Math.abs),0.98)||1);lo=-mm;hi=mm}
+ else if(kat){[lo,hi]=kat.skala}else{lo=perzentil(w,0.02);hi=perzentil(w,0.98);if(hi<=lo)hi=lo+1}
+ const aussen=Math.round(100*w.filter(v=>v<lo||v>hi).length/w.length),aus=aussen?` · ${aussen} % außerhalb`:'',quelle=kat?'feste Skala':'Skala aus den Daten';
  const klassen=!diff&&istUtci(e.g);
  for(let i=0;i<ny;i++)for(let j=0;j<nx;j++){const v=d[i][j];
   g2d.fillStyle=v===null?'#777':diff?divfarbe(v/hi):klassen?UTCI_KLASSEN.find(([a,b])=>v>=a&&v<b)[3]:farbe((v-lo)/((hi-lo)||1));g2d.fillRect(j*p,i*p,p,p)}
  const mittel=w.reduce((a,b)=>a+b,0)/w.length,ein=/°C/.test(e.titel||'')?(diff?' K':' °C'):'';
  let leg,skala;
  if(diff){skala='linear-gradient(90deg,rgb(33,102,172),#f7f7f7,rgb(178,24,43))';
-  leg=`<span>${lo.toFixed(1)}</span><span style="flex:1"></span><b>Mittel ${mittel>0?'+':''}${mittel.toFixed(1)}${ein}</b><span style="flex:1"></span><span>+${hi.toFixed(1)}</span>`}
+  leg=`<span>${lo.toFixed(1)}</span><span style="flex:1"></span><b>Mittel ${mittel>0?'+':''}${mittel.toFixed(1)}${ein}</b><span style="flex:1"></span><span>+${hi.toFixed(1)}</span><span class="hint" title="${quelle}">${aus}</span>`}
  else if(klassen){skala='none';leg=UTCI_KLASSEN.map(([a,b,n,f])=>`<span><i style="background:${f}"></i>${n} ${Math.round(100*w.filter(v=>v>=a&&v<b).length/w.length)} %</span>`).join('')+
   `<span>· Mittel ${mittel.toFixed(1)} °C</span>`}
  else{skala='linear-gradient(90deg,#313695,#4575b4,#abd9e9,#fee090,#f46d43,#a50026)';
-  leg=`<span>${lo.toFixed(1)}</span><span style="flex:1"></span><span>Mittel ${mittel.toFixed(1)}${ein}</span><span style="flex:1"></span><span>${hi.toFixed(1)}</span>`}
+  leg=`<span>${lo.toFixed(1)}</span><span style="flex:1"></span><span>Mittel ${mittel.toFixed(1)}${ein}</span><span style="flex:1"></span><span>${hi.toFixed(1)}</span><span class="hint" title="${quelle}">${aus}</span>`}
  return{leg,skala}}
 function malMesspunkte(g2d,p){messpunkte.forEach((o,n)=>{const f=MPFARBE[n%MPFARBE.length];g2d.lineWidth=2;
  if('i0' in o){const i0=Math.min(o.i0,o.i1),i1=Math.max(o.i0,o.i1),j0=Math.min(o.j0,o.j1),j1=Math.max(o.j0,o.j1);
@@ -730,21 +740,29 @@ KK.forEach(k=>{const c=$(KARTEN[k].c);
   const flaeche=Math.abs(q.i-a.i)+Math.abs(q.j-a.j)>1,n=messpunkte.filter(o=>('i0' in o)===flaeche).length+1;
   messpunkte.push(flaeche?{name:'F'+n,i0:a.i,j0:a.j,i1:q.i,j1:q.j}:{name:'P'+n,i:a.i,j:a.j});mpSpeichern();alleNeu();reiheLaden()})});
 // ---------- Messpunkte: Tagesgang ----------
+const BILANZFARBE={rad_net:'#d4a017',shf:'#c0392b',qsws:'#2471a3',ghf:'#6e4b2a'};
 async function reiheLaden(){const fall=$('efall').value,g=$('mpgroesse').value;
  if(!fall||!g||!messpunkte.length){reihe=null;reiheSchluessel='';reiheZeichnen();return}
+ if(g==='bilanz'){const schl=JSON.stringify([fall,'bilanz',messpunkte[0],(metaCache[fall]||{}).zeiten]);if(schl===reiheSchluessel&&reihe){reiheZeichnen();return}
+  $('mphinweis').textContent='lade Energiebilanz …';
+  try{const d=await post('/api/ergebnis/bilanz',{fall,ort:messpunkte[0]});
+   reihe={bilanz:Object.entries(d.serien).map(([k,s])=>({name:s.titel.replace(/ \(W\/m²\).*/,''),f:BILANZFARBE[k],x:s.ortszeit,y:s.werte}))};reiheSchluessel=schl;
+   $('mphinweis').textContent=`Energiebilanz an ${messpunkte[0].name} in W/m², Vorzeichen wie PALM sie ausgibt; Bodenwärmestrom nur auf natürlichen Flächen (nicht auf Dächern und Wänden).`}
+  catch(e){reihe=null;reiheSchluessel='';$('mphinweis').textContent=e.message}
+  reiheZeichnen();return}
  const v=$('evergleich').value,schl=JSON.stringify([fall,v,g,messpunkte,(metaCache[fall]||{}).zeiten]);
  if(schl===reiheSchluessel&&reihe){reiheZeichnen();return}
  $('mphinweis').textContent='lade Tagesgang …';
  try{reihe=await post('/api/ergebnis/reihe',{fall,groesse:g,orte:messpunkte,vergleich:v||null});reiheSchluessel=schl;$('mphinweis').textContent=''}
  catch(e){reihe=null;reiheSchluessel='';$('mphinweis').textContent=e.message}
  reiheZeichnen()}
-function reiheSerien(){if(!reihe)return[];const S=reihe.simulation,V=reihe.vergleich,aus=[];
+function reiheSerien(){if(!reihe)return[];if(reihe.bilanz)return reihe.bilanz;const S=reihe.simulation,V=reihe.vergleich,aus=[];
  messpunkte.forEach((o,n)=>{const f=MPFARBE[n%MPFARBE.length];
   if(diffAn()&&reihe.differenz)aus.push({name:o.name+' Unterschied',f,x:S.ortszeit,y:reihe.differenz[n]});
   else{aus.push({name:o.name,f,x:S.ortszeit,y:S.werte[n]});if(V)aus.push({name:o.name+' Vergleich',f,x:V.ortszeit,y:V.werte[n],strich:true})}});return aus}
 function wertBei(s,h){if(h===null||!s.x.length)return null;let b=0;s.x.forEach((x,i)=>{if(Math.abs(x-h)<Math.abs(s.x[b]-h))b=i});return Math.abs(s.x[b]-h)<=0.26?s.y[b]:null}
 function reiheZeichnen(){const c=$('mpgrafik'),g=c.getContext('2d'),W=c.width,H=c.height,L=48,R=10,O=12,U=28;g.clearRect(0,0,W,H);
- const S=reiheSerien(),h=ortszeitJetzt(),m=metaCache[$('efall').value],titel=m&&m.groessen[$('mpgroesse').value]||'';
+ const S=reiheSerien(),h=ortszeitJetzt(),m=metaCache[$('efall').value],titel=$('mpgroesse').value==='bilanz'?'Energiebilanz der Oberfläche (W/m²) – '+(messpunkte[0]||{}).name:(m&&m.groessen[$('mpgroesse').value]||'');
  $('mpliste').innerHTML=messpunkte.map((o,n)=>{const s=S.filter(x=>x.name.startsWith(o.name+' ')||x.name===o.name)[0],w=s?wertBei(s,h):null;
   return `<span><i style="background:${MPFARBE[n%MPFARBE.length]}"></i><b>${o.name}</b>${'i0' in o?' (Fläche)':''}: ${w===null?'–':w}<button data-mpweg="${n}" title="Messpunkt entfernen">×</button></span>`}).join('')||'<span class="hint">noch keine Messpunkte</span>';
  $('mpliste').querySelectorAll('[data-mpweg]').forEach(b=>b.onclick=()=>{messpunkte.splice(+b.dataset.mpweg,1);mpSpeichern();alleNeu();reiheLaden()});
@@ -766,6 +784,8 @@ function reiheZeichnen(){const c=$('mpgrafik'),g=c.getContext('2d'),W=c.width,H=
 function csv(){const S=reiheSerien();if(!S.length){meldung('Keine Tagesgänge.',1);return}const zeiten=[...new Set(S.flatMap(s=>s.x))].sort((a,b)=>a-b);
  const z=['ortszeit_h;'+S.map(s=>s.name).join(';'),...zeiten.map(x=>x+';'+S.map(s=>{const i=s.x.indexOf(x);return i<0||s.y[i]===null?'':s.y[i]}).join(';'))];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([z.join('\n')],{type:'text/csv'}));a.download=`tagesgang_${$('efall').value}_${$('mpgroesse').value}.csv`;a.click()}
+api('/api/groessen').then(d=>{KATALOG=d;alleNeu()}).catch(()=>{});
+$('eskala').onchange=alleNeu;
 $('mpgroesse').onchange=reiheLaden;$('mpart').onchange=reiheZeichnen;$('mpcsv').onclick=csv;
 $('mpleeren').onclick=()=>{if(!messpunkte.length||!confirm('Alle Messpunkte entfernen?'))return;messpunkte=[];mpSpeichern();alleNeu();reiheLaden()};
 $('efall').onchange=()=>ergebnisseLaden(true);

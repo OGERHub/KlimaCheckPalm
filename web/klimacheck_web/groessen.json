@@ -1,0 +1,178 @@
+{
+ "hinweis": "Feste Farbskalen je Größe (Festlegung 14.11.2026, vorläufig): damit Karten verschiedener Zeiten, Fälle und Standorte vergleichbar sind und Ausreißer (z. B. Wasser) die Skala nicht stauchen. skala = [unten, oben] in der Einheit der Anzeige, differenz = größter Betrag der Unterschiedsskala. Werte außerhalb bekommen die Randfarbe; die Legende nennt ihren Anteil. Größen ohne Eintrag und der Schalter 'aus den Daten' nehmen das 2.–98. Perzentil der Karte. Größen der Rohliste (Erweitert) werden über das Muster ihres PALM-Namens zugeordnet. Rohgrößen in Kelvin (theta, tsurf*) haben kein Muster, weil die Rohliste nicht umrechnet.",
+ "groessen": {
+  "utci": {
+   "gruppe": "Komfort",
+   "einheit": "°C",
+   "skala": [
+    9,
+    46
+   ],
+   "differenz": 5
+  },
+  "utci_av": {
+   "gruppe": "Komfort",
+   "einheit": "°C",
+   "skala": [
+    9,
+    46
+   ],
+   "differenz": 5
+  },
+  "bio_utci": {
+   "gruppe": "Komfort",
+   "einheit": "°C",
+   "skala": [
+    9,
+    46
+   ],
+   "differenz": 5
+  },
+  "bio_utci_av": {
+   "gruppe": "Komfort",
+   "einheit": "°C",
+   "skala": [
+    9,
+    46
+   ],
+   "differenz": 5
+  },
+  "bio_perct": {
+   "gruppe": "Komfort",
+   "einheit": "°C",
+   "skala": [
+    15,
+    50
+   ],
+   "differenz": 5
+  },
+  "bio_mrt": {
+   "gruppe": "Strahlung",
+   "einheit": "°C",
+   "skala": [
+    20,
+    80
+   ],
+   "differenz": 20
+  },
+  "bio_mrt_av": {
+   "gruppe": "Strahlung",
+   "einheit": "°C",
+   "skala": [
+    20,
+    80
+   ],
+   "differenz": 20
+  },
+  "tsurf": {
+   "gruppe": "Oberfläche",
+   "einheit": "°C",
+   "skala": [
+    15,
+    65
+   ],
+   "differenz": 15
+  },
+  "theta": {
+   "gruppe": "Luft",
+   "einheit": "°C",
+   "skala": [
+    15,
+    40
+   ],
+   "differenz": 3
+  },
+  "ta2m": {
+   "gruppe": "Luft",
+   "einheit": "°C",
+   "skala": [
+    15,
+    40
+   ],
+   "differenz": 3
+  },
+  "wind": {
+   "gruppe": "Luft",
+   "einheit": "m/s",
+   "skala": [
+    0,
+    5
+   ],
+   "differenz": 2
+  },
+  "rad_net": {
+   "gruppe": "Energiebilanz",
+   "einheit": "W/m²",
+   "skala": [
+    -150,
+    750
+   ],
+   "differenz": 200
+  },
+  "shf": {
+   "gruppe": "Energiebilanz",
+   "einheit": "W/m²",
+   "skala": [
+    -100,
+    400
+   ],
+   "differenz": 100
+  },
+  "qsws": {
+   "gruppe": "Energiebilanz",
+   "einheit": "W/m²",
+   "skala": [
+    -50,
+    400
+   ],
+   "differenz": 100
+  },
+  "ghf": {
+   "gruppe": "Energiebilanz",
+   "einheit": "W/m²",
+   "skala": [
+    -150,
+    250
+   ],
+   "differenz": 100
+  }
+ },
+ "muster": [
+  [
+   "rad_net\\*",
+   "rad_net"
+  ],
+  [
+   "shf\\*",
+   "shf"
+  ],
+  [
+   "qsws\\*",
+   "qsws"
+  ],
+  [
+   "ghf\\*",
+   "ghf"
+  ],
+  [
+   "bio_mrt",
+   "bio_mrt"
+  ],
+  [
+   "bio_utci",
+   "bio_utci"
+  ],
+  [
+   "bio_perct",
+   "bio_perct"
+  ],
+  [
+   "ta_2m\\*",
+   "ta2m"
+  ],
+  [
+   "wspeed_10m\\*",
+   "wind"
+  ]
+ ]
+}

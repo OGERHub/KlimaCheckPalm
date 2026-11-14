@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 14.11.2026, Version 0.9.2. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 14.11.2026, Version 0.9.3. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../softwarestand.md). Alle Skripte mit Aufruf: [Werkzeuge](../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../palm/methode-les-tagesgang.md).
 
@@ -325,6 +325,19 @@ geländefolgende Maske. Ein abgebrochener Lauf lässt sich mit
 `validation/palm/les_tag/ausgabe_retten.sh <fall>` vollständig als NetCDF retten. Rechts stehen drei
 Karten nebeneinander; Erklärungen in einfachen Worten und die Angaben zur gewählten Simulation stehen links im Kasten **Zu den Ergebnissen**:
 
+
+**Farbskala:** „Skala fest“ (Vorgabe) nimmt je Größe dieselbe Skala für alle Zeiten, Simulationen und
+Standorte, damit Karten vergleichbar sind und ein Ausreißer (etwa kaltes Wasser) die übrigen Werte nicht
+in einen Farbton staucht. Die Skalen stehen in `web/klimacheck_web/groessen.json` (Festlegung 14.11.2026,
+vorläufig), Unterschiedskarten haben eine eigene. „Aus den Daten“ nimmt das 2.–98. Perzentil der
+Karte. Die Legende nennt den Anteil der Zellen außerhalb der Skala.
+
+**Energiebilanz der Oberfläche:** Im Tagesgang steht unter den Größen „Energiebilanz der Oberfläche“.
+Sie zeigt am ersten Messpunkt Strahlungsbilanz, fühlbaren und latenten Wärmestrom und
+Bodenwärmestrom über den Tag (PALM `rad_net*`, `shf*`, `qsws*`, `ghf*` in W/m², Vorzeichen wie PALM
+sie ausgibt). Daran sieht man, warum eine Fläche heiß wird: wohin die eingestrahlte Energie geht.
+Den Bodenwärmestrom gibt es nur auf natürlichen Flächen (Landoberflächenmodell), nicht auf Dächern
+und Wänden; er wird ab 0.9.3 ausgegeben, ältere Läufe haben ihn nicht.
 - **Gefühlte Hitze (UTCI)** in den Farben der UTCI-Wärmebelastungsklassen (keine unter 26 °C,
   mäßig ab 26 °C, stark ab 32 °C, sehr stark ab 38 °C, extrem ab 46 °C; Klassen nach
   [Bröde et al. 2012](../literatur/literatur.md#broede2012)) mit dem Flächenanteil jeder Klasse.

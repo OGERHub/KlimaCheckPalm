@@ -1,6 +1,6 @@
 # Werkzeuge – Übersicht mit Standardaufrufen
 
-Stand 14.11.2026, Version 0.9.2. Zentrale Liste aller Skripte im Repository: wozu, wie aufrufen, wo dokumentiert.
+Stand 14.11.2026, Version 0.9.3. Zentrale Liste aller Skripte im Repository: wozu, wie aufrufen, wo dokumentiert.
 Ein Test (`web/tests/test_web.py`, Klasse `Werkzeugliste`) prüft, dass jedes Skript hier steht und
 jeder Pfad existiert.
 

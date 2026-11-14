@@ -20,7 +20,7 @@ from . import ergebnisse, werkzeuge
 from .batch import Batches
 from .speicher import Speicher
 
-VERSION = "0.9.2"
+VERSION = "0.9.3"
 app = FastAPI(title=f"KlimaCheck Web {VERSION}")
 sp = Speicher()
 bt = Batches(sp, sp.k.batches)
@@ -208,6 +208,13 @@ def werkzeuge_liste():
                             "quelle": "docs/werkzeuge.md"})
 
 
+@app.get("/api/groessen")
+def groessen_katalog():
+    """Größenkatalog mit festen Farbskalen (klimacheck_web/groessen.json)."""
+    import json as jsonmod
+    return jsonmod.loads((Path(__file__).resolve().parent / "groessen.json").read_text(encoding="utf-8"))
+
+
 @app.get("/api/impressum")
 def impressum():
     return _fehler(werkzeuge.impressum)
@@ -376,6 +383,26 @@ def _reihe(fall: str, groesse: str, orte: list[dict]) -> dict:
     werte = [_ortswerte(ergebnisse.feld(job, fall, groesse, k)[0], orte) for k in range(len(zeiten))]
     return {"fall": fall, "ortszeit": [round(h0 + s / 3600.0, 3) for s in zeiten],
             "werte": [list(w) for w in zip(*werte)] if werte else [[] for _ in orte]}
+
+
+class Bilanz(BaseModel):
+    fall: str
+    ort: dict                        # ein Messpunkt oder eine Fläche wie in Reihe.orte
+
+
+@app.post("/api/ergebnis/bilanz")
+def ergebnis_bilanz(b: Bilanz):
+    """Energiebilanz der Oberfläche (Strahlungsbilanz, fühlbar, latent, Boden) über den Tag an einem Ort."""
+    def lesen():
+        m = ergebnisse.meta(sp.k.jobs / sp._fall(b.fall), b.fall)
+        da = [g for g in ergebnisse.BILANZ if g in m["groessen"]]
+        if not da:
+            raise ValueError(f"{b.fall}: keine Energiebilanz in der Ausgabe (rad_net*, shf*, qsws*, ghf*)")
+        serien = {g: _reihe(b.fall, g, [b.ort]) for g in da}
+        return {"fall": b.fall, "ort": b.ort,
+                "serien": {g: {"titel": m["groessen"][g], "ortszeit": s["ortszeit"], "werte": s["werte"][0]}
+                           for g, s in serien.items()}}
+    return _fehler(lesen)
 
 
 @app.post("/api/ergebnis/reihe")

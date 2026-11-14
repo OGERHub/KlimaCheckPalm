@@ -48,6 +48,12 @@ GROESSEN = {
     "bio_mrt_av": ("av", "bio_mrt*_xy", "T_mrt, Mittel (°C)"),
     "bio_utci_av": ("av", "bio_utci*_xy", "UTCI PALM-BIO, Mittel (°C)"),
     "tsurf": ("xy", "tsurf*_xy", "Oberflächentemperatur (°C)"),
+    # Energiebilanz der Oberfläche (W/m², flux_output_mode 'dynamic' mit LSM/USM: check_parameters.f90 Z. 1292–1306);
+    # Vorzeichen wie PALM sie ausgibt; ghf* nur auf LSM-Flächen (check_parameters.f90 Z. 2091)
+    "rad_net": ("xy", "rad_net*_xy", "Strahlungsbilanz (W/m²)"),
+    "shf": ("xy", "shf*_xy", "Fühlbarer Wärmestrom (W/m²)"),
+    "qsws": ("xy", "qsws*_xy", "Latenter Wärmestrom (W/m²)"),
+    "ghf": ("xy", "ghf*_xy", "Bodenwärmestrom (W/m²)"),
 }
 
 
@@ -100,7 +106,10 @@ VORSCHAU = {   # Größe: (av, PALM-Name, Umrechnung K -> °C)
     "bio_perct": (0, "bio_perct*_xy", False), "bio_mrt_av": (1, "bio_mrt*_xy", False),
     "bio_utci_av": (1, "bio_utci*_xy", False), "ta2m": (1, "ta_2m*_xy", False), "theta": (1, "theta_xy", True),
     "wind": (1, "u_xy", False), "utci": (0, "bio_mrt*_xy", False), "utci_av": (1, "bio_mrt*_xy", False),
+    "rad_net": (0, "rad_net*_xy", False), "shf": (0, "shf*_xy", False), "qsws": (0, "qsws*_xy", False),
+    "ghf": (0, "ghf*_xy", False),
 }
+BILANZ = ("rad_net", "shf", "qsws", "ghf")            # Energiebilanz: nur Erweitert einzeln, sonst im Tagesgang
 VORSCHAU_HINWEIS = " – Vorschau aus dem laufenden Lauf (xy-Schnitt, über höherem Gelände ohne Wert)"
 
 
@@ -143,6 +152,7 @@ def _vorschau_meta(fall: str, v: dict) -> dict:
             aus["art"][g] = "vorschau_av" if a else "vorschau"
     if "ta2m" in aus["groessen"]:
         aus["experte"].append("theta")
+    aus["experte"] += [g for g in BILANZ if g in aus["groessen"]]
     return aus
 
 
@@ -219,7 +229,7 @@ def meta(job: Path, fall: str) -> dict:
         aus["zeiten"]["ofl"] = aus["zeiten"].get("3d", [])
     # Erweitert: alle ausgegebenen Felder roh (PALM-Name, Einheit, Datei, Ebene); normal nur die Größen oben,
     # Θ nur noch erweitert, wenn es die Lufttemperatur 2 m gibt
-    aus["experte"] = ["theta"] if "ta2m" in aus["groessen"] else []
+    aus["experte"] = (["theta"] if "ta2m" in aus["groessen"] else []) + [g for g in BILANZ if g in aus["groessen"]]
     for art in ("xy", "av", "mask", "mask_av"):
         for name, text in _rohliste(job, fall, art):
             aus["groessen"][name] = text

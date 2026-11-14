@@ -445,6 +445,25 @@ class Version(unittest.TestCase):
         self.assertIn(f"KlimaCheck Web {v})", (WEB / "README.md").read_text())
 
 
+class Groessenkatalog(unittest.TestCase):
+    """groessen.json: feste Skalen für alle Kartengrößen, gültige Muster, Energiebilanz vollständig."""
+    def test_katalog(self):
+        import re
+        from klimacheck_web import ergebnisse
+        k = json.loads((WEB / "klimacheck_web" / "groessen.json").read_text(encoding="utf-8"))
+        g = k["groessen"]
+        fehlen = [n for n in ergebnisse.GROESSEN if n not in g]
+        self.assertEqual(fehlen, [], "Größen ohne feste Skala")
+        for n, e in g.items():
+            self.assertLess(e["skala"][0], e["skala"][1], n)
+            self.assertGreater(e["differenz"], 0, n)
+        for muster, ziel in k["muster"]:
+            re.compile(muster)
+            self.assertIn(ziel, g)
+        self.assertTrue(set(ergebnisse.BILANZ) <= set(ergebnisse.GROESSEN))
+        self.assertTrue(set(ergebnisse.BILANZ) <= set(ergebnisse.VORSCHAU))
+
+
 class Werkzeugliste(unittest.TestCase):
     """docs/werkzeuge.md nennt jedes Skript, und jeder dort genannte Pfad existiert."""
     AUSNAHMEN = ("/tests/", "/legacy/", "/.venv/", "__init__.py", "/klimacheck_core/", "/static/",

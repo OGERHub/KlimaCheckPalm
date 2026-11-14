@@ -53,13 +53,13 @@ Weitere Bausteine:
    alle Felder roh. Ein Katalog macht daraus Gruppen (Strahlung, Wärmeflüsse, Luft, Boden, Komfort)
    mit deutschen Namen und Einheiten. Er gehört als Datei neben `ergebnisse.py`, nicht in den Code
    (CityTherm hat ihn hart codiert und vermerkt das selbst als offen).
-2. **Feste Skalen je Größe, getrennt für Differenzen.** Das löst direkt unser Problem mit
+2. **Feste Skalen je Größe, getrennt für Differenzen.** *(Umgesetzt 14.11.2026, `groessen.json`, Version 0.9.3.)* Das löst direkt unser Problem mit
    Ausreißern (Wasser bei 9,85 °C stauchte die Dächer in einen hellen Ton). Vorschlag: feste Skala
    als Vorgabe, „aus den Daten“ (2.–98. Perzentil) als Schalter.
 3. **Viele Größen oder viele Varianten nebeneinander.** Für unser Projektmodell (Basis gegen
    Varianten je Klima und Rechnung) ist das die natürliche Ansicht: eine Größe, alle Varianten als
    Differenz zur Basis in einem Raster, gleiche Skala.
-4. **Größengruppen als Zeitreihe an einem Punkt.** Energiebilanz an einem Messpunkt
+4. **Größengruppen als Zeitreihe an einem Punkt.** *(Umgesetzt 14.11.2026 als Energiebilanz im Tagesgang, Version 0.9.3.)* Energiebilanz an einem Messpunkt
    (Strahlungsbilanz, fühlbar, latent, Boden) über den Tag zeigt Schülerinnen und Schülern, warum
    eine Fläche heiß wird. PALM liefert die Größen (`rad_net*`, `shf*`, `qsws*`, `ghf*`).
 5. **Tiefenverlauf im Boden und in Wänden.** Gerade für Tartan, Sand, Rasen, Pflaster (Burntest D,

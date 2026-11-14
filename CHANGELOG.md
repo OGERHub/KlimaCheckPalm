@@ -5,6 +5,16 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](docs/arbeitsstand.md).
 
+## 0.9.3 – 14.11.2026
+
+- Feste Farbskalen je Größe, eigene Skala für Unterschiede, Schalter „aus den Daten“ (2.–98.
+  Perzentil); Katalog `web/klimacheck_web/groessen.json` (Festlegung, vorläufig).
+- Energiebilanz der Oberfläche im Tagesgang (Strahlungsbilanz, fühlbar, latent, Boden), auch in der
+  Vorschau; neue Fälle geben dafür zusätzlich `ghf*` aus.
+- Vorschau gegen PALM geprüft: Die mit `ausgabe_retten.sh` erzeugte NetCDF-Datei von
+  `kc_steinmuehle_ist_3` (combine_plot_fields) und die eigene Lesung der Binärdateien weichen um
+  höchstens 1,5·10⁻⁵ K ab (Rundung auf float32).
+
 ## 0.9.2 – 14.11.2026
 
 - Vorschau laufender und abgebrochener PALM-Läufe: Die xy-Schnitte werden aus den Binärdateien
