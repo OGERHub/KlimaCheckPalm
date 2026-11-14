@@ -44,7 +44,7 @@ from netCDF4 import Dataset
 from pyproj import Transformer
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "core"))
-from klimacheck_core.antrieb import (SimpleForcing, les_fenster, reihe_als_simple, reihe_laden,  # noqa: E402
+from klimacheck_core.antrieb import (SimpleForcing, les_fenster, reihe_als_simple, reihe_laden, wasser_tagesmittel,  # noqa: E402
                                      strahlung_reihe, synthetic_yaml, synthetic_yaml_reihe)
 from klimacheck_core.domain import (ausschneiden, h_max, mit_puffer, puffer_zellen,  # noqa: E402
                                     vertikales_gitter)
@@ -171,7 +171,7 @@ def paket_laden(ordner: str, kontext_m: float = 0.0):
 
 
 def paket_static(s, ziel: str, richtung: float, luv: float, lee: float, seite: float,
-                 origin_time: str, dz: float = 1.0, ring: dict | None = None):
+                 origin_time: str, dz: float = 1.0, ring: dict | None = None, wasser_t: float | None = None):
     """Standort puffern und als Static Driver schreiben (core.palm_treiber)."""
     from klimacheck_core.palm_treiber import pids_felder, schreibe_static
     from klimacheck_core.standort import lade_katalog
@@ -186,6 +186,14 @@ def paket_static(s, ziel: str, richtung: float, luv: float, lee: float, seite: f
         kern = kern & innen
         info["kontext_zellen"] = dict(ring)
     erg = pids_felder(sp, katalog, dz=dz)             # LAD auf dem dz des Modellgitters; streng
+    from klimacheck_core.palm_treiber import wasserzellen, wassertemperatur_setzen
+    if wasserzellen(erg["felder"]):
+        if wasser_t is None:
+            raise SystemExit("Das Paket hat Wasserflächen, aber keine Wassertemperatur: PALM nähme 283,0 K "
+                             "(9,85 °C) für jeden water_type. --wasser-temperatur angeben, im Meteo-Profil "
+                             "wasser_t setzen oder eine Messreihe mit Wassertemperatur (wasser_c) verwenden.")
+        n = wassertemperatur_setzen(erg["felder"], wasser_t)
+        erg["bericht"]["wasser"] = {"zellen": n, "temperatur_c": round(wasser_t, 2)}
     lon, lat = Transformer.from_crs(f"EPSG:{sp.epsg}", "EPSG:4326", always_xy=True).transform(sp.x0, sp.y0)
     erg["meta"].update(origin_lat=float(lat), origin_lon=float(lon))
     schreibe_static(ziel, erg, origin_time)
@@ -228,6 +236,15 @@ P3D = """&initialization_parameters
                           'tsurf*_xy', 'shf*_xy', 'qsws*_xy', 'rad_net*_xy',
                           'bio_mrt*_xy', 'bio_utci*_xy', 'bio_perct*_xy',
                           'bio_mrt*_xy_av', 'bio_utci*_xy_av',
+                          'theta_2m*_xy', 'ta_2m*_xy', 'qv_2m*_xy', 'wspeed_10m*_xy',
+                          'theta_2m*_xy_av', 'ta_2m*_xy_av', 'qv_2m*_xy_av', 'wspeed_10m*_xy_av',
+    ! Luft ueber Gelaende: xy-Schnitte liegen auf festen Ebenen ueber dem tiefsten Punkt, ueber hoeherem
+    ! Gelaende im Boden. Gelaendefolgend: Maske 1 = 1. und 2. Ebene ueber natuerlichem Gelaende
+    ! (data_output_mask.f90 Z. 309-326, topography_mod.f90 Z. 1854; nur in der LES ausgegeben)
+    ! und die 2-m/10-m-Diagnosen je Saeule (diagnostic_output_quantities_mod.f90).
+    data_output_masks(1,:) = 'u', 'v', 'w', 'theta', 'q', 'u_av', 'v_av', 'w_av', 'theta_av', 'q_av',
+    mask_k_over_surface(1,:) = 1, 2,
+    dt_domask           = 1800.0,
  /
  &nesting_offl_parameters
  /
@@ -292,6 +309,7 @@ P3D_OFL = """! Oberflaechenmodus: nur Vorlauf (spinup), keine aufgeloeste Stroem
     section_xy          = 1, 2,
     data_output         = 'theta_xy', 'q_xy', 'u_xy', 'v_xy',
                           'tsurf*_xy', 'shf*_xy', 'qsws*_xy', 'rad_net*_xy',
+                          'theta_2m*_xy', 'ta_2m*_xy', 'qv_2m*_xy', 'wspeed_10m*_xy',
                           'rtm_mrt',
     nz_do3d             = {nzdo3d},
  /
@@ -360,12 +378,21 @@ ANTRIEB_FELDER = ("t_min", "h_t_min", "t_max", "h_t_max", "rh_min", "h_rh_min", 
                   "wind_10m", "richtung", "z0")
 
 
+def wasser_aus_antrieb(pfad: str | None) -> float | None:
+    """Wassertemperatur (°C) aus einer Antriebsdatei (Feld wasser_t in werte oder oben), sonst None."""
+    if not pfad:
+        return None
+    d = json.loads(Path(pfad).read_text(encoding="utf-8"))
+    w = d.get("werte", {}).get("wasser_t", d.get("wasser_t"))
+    return None if w is None else float(w)
+
+
 def antrieb_laden(pfad: str | None) -> SimpleForcing:
     """SimpleForcing aus JSON (nur die einstellbaren Felder); ohne Datei: Vorgabe heißer Tag."""
     if not pfad:
         return SimpleForcing()
     d = json.loads(Path(pfad).read_text(encoding="utf-8"))
-    d = d.get("werte", d)
+    d = {k: v for k, v in d.get("werte", d).items() if k != "wasser_t"}   # wasser_t: wasser_aus_antrieb
     fremd = set(d) - set(ANTRIEB_FELDER)
     if fremd:
         raise ValueError(f"Unbekannte Antriebsfelder {sorted(fremd)}; erlaubt {ANTRIEB_FELDER}")
@@ -399,6 +426,9 @@ def main(argv=None) -> dict:
     ap.add_argument("--modus", choices=("les", "oberflaeche"), default="les",
                     help="les: Vorlauf + LES im Fenster; oberflaeche: nur Vorlauf bis Fensterende, Ausgabe im Vorlauf")
     ap.add_argument("--antrieb", help="JSON mit SimpleForcing-Feldern (Meteo-Profil); sonst heißer Tag")
+    ap.add_argument("--wasser-temperatur", type=float, metavar="GRAD_C",
+                    help="Wassertemperatur der Wasserflächen (°C); sonst aus der Messreihe (Tagesmittel wasser_c) "
+                         "oder dem Meteo-Profil (wasser_t). Pflicht, wenn das Paket Wasser hat")
     ap.add_argument("--antrieb-reihe", metavar="PROTOKOLL",
                     help="gemessener Antrieb: <name>_protokoll.json aus antrieb_bauen.py (stündlich T, rH, Wind, "
                          "Druck, optional Strahlung); LES-Profile aus der Reihe, Strahlung extern; statt --antrieb")
@@ -481,8 +511,16 @@ def main(argv=None) -> dict:
     (job / "INPUT").mkdir(parents=True, exist_ok=True)
     ziel = str(job / "INPUT" / f"{a.fall}_static")
     if a.paket:
+        wasser = a.wasser_temperatur
+        if wasser is None and reihe is not None:
+            wasser = wasser_tagesmittel(reihe, tag.date(), a.utc_versatz)
+        if wasser is None:
+            wasser = wasser_aus_antrieb(a.antrieb)
+        if wasser is None and kopf.get("wasser_t") is not None:   # Standortwert (Standortrezept wasser_t)
+            wasser = float(kopf["wasser_t"])
         nx, ny, dx, kern, info, lat, lon = paket_static(szene, ziel, f.richtung, luv, lee, seite,
-                                                        origin + " +00", dz=gitter["dz"], ring=ring)
+                                                        origin + " +00", dz=gitter["dz"], ring=ring,
+                                                        wasser_t=wasser)
     else:
         nx, ny, dx, kern, info, lat, lon = puffer_static(a.quelle, ziel, f.richtung, luv, lee, seite)
     np.save(job / f"{a.fall}_kern.npy", kern)
@@ -526,6 +564,7 @@ def main(argv=None) -> dict:
     if p3d and a.minuten and a.minuten * 60.0 < 1800.0:       # kurze Läufe: Ausgabe und Mittel am Ende
         dt = f"{a.minuten * 60.0:.1f}"
         for alt_z, neu_z in (("dt_data_output      = 1800.0", f"dt_data_output      = {dt}"),
+                             ("dt_domask           = 1800.0", f"dt_domask           = {dt}"),
                              ("dt_data_output_av   = 1800.0, averaging_interval = 1800.0",
                               f"dt_data_output_av   = {dt}, averaging_interval = {dt}"),
                              ("dt_dopr             = 1800.0, averaging_interval_pr = 1800.0",

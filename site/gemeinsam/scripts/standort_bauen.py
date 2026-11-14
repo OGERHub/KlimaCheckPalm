@@ -198,7 +198,9 @@ def main(argv=None, schreiben=None) -> int:
     if schreiben is None:
         from klimacheck_core.standort import schreibe_paket as schreiben
     schreiben(s, neu, {"quelle": f"ENVI-met {pfad(r['inx'], ordner(r)).name}", "werkzeug": "standort_bauen.py",
-                       "land": r.get("land")}, quellen=paketquellen(r, summen))
+                       "land": r.get("land"),
+                       **({"wasser_t": r["wasser_t"], "wasser_t_quelle": r.get("wasser_t_quelle")}
+                          if r.get("wasser_t") is not None else {})}, quellen=paketquellen(r, summen))
     (neu / "rezept.json").write_text(json.dumps(dict(oeffentlich(r), rezept=__import__("daten").schluessel(o.rezept), commit=commit(),
                                                      gebaut=stempel), ensure_ascii=False, indent=1) + "\n",
                                      encoding="utf-8")

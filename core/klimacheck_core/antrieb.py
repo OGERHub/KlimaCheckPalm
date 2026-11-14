@@ -118,6 +118,7 @@ class Reihe:
     sw: np.ndarray | None = None       # Globalstrahlung
     sw_dif: np.ndarray | None = None   # diffuse Strahlung
     lw: np.ndarray | None = None       # langwellige Gegenstrahlung
+    wasser: np.ndarray | None = None   # Wassertemperatur °C (Stationssensor), optional
     quelle: str = ""
 
     def index(self, t: datetime) -> int:
@@ -142,7 +143,16 @@ def reihe_laden(pfad) -> Reihe:
     return Reihe(zeiten=zeiten, t=arr("t_c"), rh=arr("rh"), wind=arr("wind"), p=arr("p_hpa") * 100.0,
                  richtung=float(d["richtung"]),
                  sw=arr("sw_global") if mit_strahlung else None, sw_dif=arr("sw_dif") if mit_strahlung else None,
-                 lw=arr("lw") if mit_strahlung else None, quelle=str(pfad))
+                 lw=arr("lw") if mit_strahlung else None,
+                 wasser=arr("wasser_c") if all("wasser_c" in s for s in st) else None, quelle=str(pfad))
+
+
+def wasser_tagesmittel(r: Reihe, tag, utc_versatz: int) -> float | None:
+    """Mittel der gemessenen Wassertemperatur über den Ortstag (°C), sonst None."""
+    if r.wasser is None:
+        return None
+    t0 = datetime.combine(tag, datetime.min.time()) - timedelta(hours=utc_versatz)
+    return float(np.mean([r.wasser[r.index(t0 + timedelta(hours=h))] for h in range(24)]))
 
 
 def reihe_als_simple(r: Reihe, tag, utc_versatz: int, basis: SimpleForcing | None = None) -> SimpleForcing:

@@ -6,7 +6,8 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from klimacheck_core.palm_treiber import gebaeude_ids, kronen_lad, pids_felder, zlad_achse  # noqa: E402
+from klimacheck_core.palm_treiber import (FILL_F, FILL_I1, W_TEMP, gebaeude_ids, kronen_lad, pids_felder,  # noqa: E402
+                                          wasserzellen, wassertemperatur_setzen, zlad_achse)
 from klimacheck_core.standort import Baum, Standort, lade_katalog, pruefe  # noqa: E402
 
 K = lade_katalog()
@@ -19,6 +20,19 @@ def mini(baeume=None):
     boden = np.full((ny, nx), 4); boden[geb > 0] = 0; boden[:, 5:] = 3; boden[geb > 0] = 0
     return Standort("mini", 50.0, 7.0, 25832, 1000.0, 2000.0, 1.0, geb, boden,
                     np.full((ny, nx), 2), baeume or [])
+
+
+class Wasser(unittest.TestCase):
+    def test_wassertemperatur_nur_auf_wasser(self):
+        # PALM nähme sonst 283,0 K für jeden water_type (land_surface_model_mod.f90, water_pars)
+        w = np.full((2, 3), FILL_I1, np.int8); w[0, 1] = 1; w[1, 2] = 2
+        f = {"water_type": w}
+        self.assertEqual(wasserzellen(f), 2)
+        self.assertEqual(wassertemperatur_setzen(f, 25.89), 2)
+        wp = f["water_pars"][W_TEMP]
+        self.assertAlmostEqual(float(wp[0, 1]), 299.04, places=2)
+        self.assertEqual(float(wp[0, 0]), FILL_F)
+        self.assertEqual(wassertemperatur_setzen({"water_type": np.full((2, 2), FILL_I1, np.int8)}, 20.0), 0)
 
 
 class Pruefung(unittest.TestCase):

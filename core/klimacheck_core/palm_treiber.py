@@ -253,6 +253,33 @@ def parameterfelder(s: Standort, geb: np.ndarray) -> tuple[dict, dict]:
     return f, bericht
 
 
+W_TEMP = 0                                       # water_pars(0): Wassertemperatur in K (land_surface_model_mod.f90)
+
+
+def wasserzellen(felder: dict) -> int:
+    w = felder.get("water_type")
+    return 0 if w is None else int(np.sum((w != FILL_I1) & (w > 0)))
+
+
+def wassertemperatur_setzen(felder: dict, t_c: float) -> int:
+    """Wassertemperatur je Wasserzelle in water_pars (PALM-Orientierung); Rückgabe: Zahl der Zellen.
+
+    PALM setzt sonst für jeden water_type 283,0 K (land_surface_model_mod.f90, water_pars) und hält
+    sie fest (lambda_surface 1e10, c_surface 0): ein Fluss im Hochsommer bei 9,85 °C.
+    """
+    w = felder["water_type"]
+    sel = (w != FILL_I1) & (w > 0)
+    if not sel.any():
+        return 0
+    wp = felder.get("water_pars")
+    if wp is None:
+        wp = np.full((NW,) + w.shape, FILL_F, np.float32)
+    wp = wp.copy()
+    wp[W_TEMP][sel] = t_c + 273.15
+    felder["water_pars"] = wp
+    return int(sel.sum())
+
+
 def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: bool = True) -> dict:
     """Alle Felder des Static Drivers in PALM-Orientierung, plus Bericht."""
     befunde = pruefe(s, katalog)

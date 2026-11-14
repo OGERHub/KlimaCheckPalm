@@ -21,6 +21,8 @@ Annahmen (stehen auch im Protokoll):
   (locationTimeZone_Longitude / 15), KlimaCheck in MESZ (fall_bauen --utc-versatz 2).
 - Wind: Stundenmittel, mindestens --wind-min (kein Modell rechnet mit Wind 0); Richtung fest,
   die Station misst keine. Messhöhe gilt als 10 m.
+- Wassertemperatur: liegt im Stationsordner eine Datei wassertemp*.csv, kommt sie wie T als Wert zur
+  vollen Stunde ins Protokoll (wasser_c); fall_bauen.py setzt das Tagesmittel als Wassertemperatur.
 - Druck: mit --druck PP_10 (Stationshöhe) der DWD-Station zur vollen Stunde, sonst 1000 hPa;
   spezifische Feuchte aus T, rH mit Magnus wie klimacheck_core.antrieb.
 - Strahlung: mit --strahlung aus der DWD-Station (dwd_cdc.py): swDif = DS_10, swDir = GS_10 - DS_10
@@ -110,6 +112,9 @@ def main(argv=None) -> int:
     tage = [dt.date.fromisoformat(t) for t in o.tage]
     name = o.name or f"{o.inx.stem}_{tage[0]:%Y%m%d}-{tage[-1]:%Y%m%d}"
     r = {k: lies_reihe(finde(o.station, v)) for k, v in DATEIEN.items()}
+    wasser_datei = next(iter(sorted(p for p in o.station.glob("*.csv") if p.name.lower().startswith("wassertemp"))), None)
+    if wasser_datei:                                   # optional: Wassertemperatur (Fluss/Gewässer am Standort)
+        r["wasser"] = lies_reihe(wasser_datei)
     tz_modell = inx_zeitzone(o.inx)
     versatz = dt.timedelta(hours=o.station_utc - tz_modell)       # Station -> Modellzeit
     p_pa = 100000.0
@@ -136,6 +141,8 @@ def main(argv=None) -> int:
                  "t_c": round(t_c, 3), "rh": round(rh, 2), "wind_gemessen": round(w_mess, 3),
                  "wind": round(max(w_mess, o.wind_min), 3), "q_gkg": round(1000 * q / (1 + q), 4),
                  "p_hpa": round(p_h / 100, 2)}
+            if "wasser" in r:
+                s["wasser_c"] = round(zur_vollen_stunde(r["wasser"], t_st), 3)
             if "strahlung" in dwd:
                 w = dwd["strahlung"][0]
                 gs, ds, ls = (dwd_cdc.stundenwert(w, t_utc, k) for k in ("GS_10", "DS_10", "LS_10"))
@@ -207,6 +214,7 @@ def main(argv=None) -> int:
         "station": str(o.station), "inx": o.inx.name, "vorlage": o.vorlage.name, "tage": o.tage,
         "zeit_station_utc": o.station_utc, "zeit_modell_utc": tz_modell, "wind_min": o.wind_min,
         "richtung": o.richtung, "druck_hpa": None if "druck" in dwd else p_pa / 100,
+        "wasser": wasser_datei.name if wasser_datei else None,
         "dwd": {k: v[1] for k, v in dwd.items()}, "stunden": stunden,
         "wind_angehoben": sum(1 for s in stunden if s["wind_gemessen"] < o.wind_min)}, indent=1), encoding="utf-8")
     print(f"{name}: {len(stunden)} Stunden, Modellzeit UTC+{tz_modell:g}, Station UTC+{o.station_utc:g}; "

@@ -296,7 +296,7 @@ document.querySelectorAll('#reiter button').forEach(b=>b.onclick=()=>{document.q
  document.querySelectorAll('.seite').forEach(s=>s.classList.toggle('an',s.id===b.dataset.s))});
 function erweitertSetzen(an){document.body.classList.toggle('erweitert',an);try{localStorage.setItem('kc_erweitert',an?'1':'0')}catch(e){}
  if(!an&&['p3d','p3dweg'].includes(werkzeug))werkzeugWahl('info');rechenHinweis()}
-$('erweitert').onchange=()=>{erweitertSetzen($('erweitert').checked);befehleLaden()};
+$('erweitert').onchange=()=>{erweitertSetzen($('erweitert').checked);befehleLaden();if($('efall').value)ergebnisseLaden(false)};
 
 // ---------- Start ----------
 async function start(){
@@ -649,12 +649,14 @@ function zeitAchse(m){const g0=groesseFuer('utci',m)||groesseFuer('ofl',m)||Obje
 function ortszeitJetzt(){const m=metaCache[$('efall').value];if(!m)return null;const t=zeitAchse(m),s=t[+$('ezeit').value];return s===undefined?null:nullzeit($('efall').value)+s/3600}
 function zeitText(){const h=ortszeitJetzt(),s=h===null?'':`${uhr(h)} Uhr${h<0?' Vortag':''}${h<nullzeit($('efall').value)&&(faelle.find(f=>f.fall===$('efall').value)||{}).modus!=='oberflaeche'?' (Vorlauf)':''}`;
  $('ezeittext').textContent=s}
+// Erweitert: alle ausgegebenen Felder (m.experte), sonst nur die vertrauten Größen
+const sichtbareGroessen=m=>Object.entries(m.groessen).filter(([g])=>!(m.experte||[]).includes(g)||document.body.classList.contains('erweitert'));
 async function ergebnisseLaden(neueAchse){
  mpLaden();const fall=$('efall').value;if(!fall){ergebnisLeer('');return}
  let m;try{m=await meta(fall)}catch(e){ergebnisLeer('Ausgabe nicht lesbar: '+e.message);return}
- const altA=$('ansicht').value;$('ansicht_erg').innerHTML=Object.entries(m.groessen).map(([g,t])=>`<option value="erg:${g}">${t}</option>`).join('');
+ const altA=$('ansicht').value;$('ansicht_erg').innerHTML=sichtbareGroessen(m).map(([g,t])=>`<option value="erg:${besc(g)}">${besc(t)}</option>`).join('');
  $('ansicht').value=altA.startsWith('erg:')&&m.groessen[altA.slice(4)]?altA:(altA.startsWith('erg:')?'material':altA);
- const altG=$('mpgroesse').value;$('mpgroesse').innerHTML=Object.entries(m.groessen).map(([g,t])=>`<option value="${g}">${t}</option>`).join('');
+ const altG=$('mpgroesse').value;$('mpgroesse').innerHTML=sichtbareGroessen(m).map(([g,t])=>`<option value="${besc(g)}">${besc(t)}</option>`).join('');
  $('mpgroesse').value=m.groessen[altG]?altG:(groesseFuer('utci',m)||Object.keys(m.groessen)[0]||'');
  const t=zeitAchse(m);
  if(neueAchse!==false||+$('ezeit').max!==Math.max(0,t.length-1)){const erst=+$('ezeit').max===0,amEnde=+$('ezeit').value===+$('ezeit').max;$('ezeit').max=Math.max(0,t.length-1);
@@ -677,7 +679,7 @@ function ergebnisInfo(a,b,m){const tit=k=>{const g=groesseFuer(k,m);return g?m.g
  $('ergebnisinfo').innerHTML=(a?'Simulation: '+fallText(a):'')+(b?'<br>Vergleich: '+fallText(b):'')+
   `<br>Karten: ${tit('utci')} · ${tit('mrt')} · ${tit('ofl')}${$('emittel').checked?'':' (Momentanwerte)'}`}
 async function feldHolen(fall,g,m){const t=m.zeiten[(m.art&&m.art[g])||'xy']||[],idx=Math.min(+$('ezeit').value,t.length-1);
- return api(`/api/ergebnis?fall=${fall}&groesse=${g}&zeit=${idx}`+(diffAn()?`&vergleich=${$('evergleich').value}`:''))}
+ return api(`/api/ergebnis?fall=${fall}&groesse=${encodeURIComponent(g)}&zeit=${idx}`+(diffAn()?`&vergleich=${$('evergleich').value}`:''))}
 async function karteLaden(k,fall,g,m){$('meld_'+k).textContent='lade …';
  try{const d=await feldHolen(fall,g,m);d.g=g;d.titel=m.groessen[g];felder[k]=d;kartenZeichnen(k);$('meld_'+k).textContent=''}
  catch(e){felder[k]=null;$('meld_'+k).textContent=e.message}}

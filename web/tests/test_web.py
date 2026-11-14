@@ -120,6 +120,16 @@ class Befehle(unittest.TestCase):
             self.assertEqual(len(lauf_befehle("f", job, r, "-X 8", r / "venv", False)), 1)   # Oberfläche
 
 
+class Gelaende(unittest.TestCase):
+    def test_vorgegebene_luft_homogen(self):
+        # Steinmühle 13.11.2026: xy-Ebene über höherem Gelände im Boden (Füllwert) -> Median der gültigen
+        from klimacheck_web.ergebnisse import homogen
+        a = np.array([[300.0, np.nan], [302.0, 301.0]])
+        self.assertEqual(homogen(a).tolist(), [[300.0, 301.0], [302.0, 301.0]])
+        with self.assertRaises(ValueError):
+            homogen(np.full((2, 2), np.nan))
+
+
 class Projektablage(unittest.TestCase):
     """docs/ablage.md: projekte/<id>/paket und varianten zuerst, sonst die alte Ablage."""
     def setUp(self):
@@ -246,6 +256,35 @@ class Ergebnis(unittest.TestCase):
             self.assertEqual(t, 3600.0)
             self.assertAlmostEqual(f[0, 0], 305.0 - 273.15, places=4)   # Kartenzeile 0 = nördlichste Kernzeile
             self.assertAlmostEqual(f[-1, 0], 302.0 - 273.15, places=4)
+
+    def test_lufttemperatur_und_expertengroessen(self):
+        """ta_2m* ist die vertraute Lufttemperatur; erweitert alle Felder roh, Θ nur noch erweitert."""
+        from netCDF4 import Dataset
+        from klimacheck_web import ergebnisse
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp); (job / "OUTPUT").mkdir()
+            ny, nx = 6, 6
+            kern = np.zeros((ny, nx), bool); kern[1:5, 1:5] = True
+            np.save(job / "f_kern.npy", kern)
+            with Dataset(job / "OUTPUT" / "f_av_xy.000.nc", "w") as nc:
+                nc.createDimension("time", 1); nc.createDimension("zu_xy", 2); nc.createDimension("zu1_xy", 1)
+                nc.createDimension("y", ny); nc.createDimension("x", nx)
+                nc.createVariable("time", "f8", ("time",))[:] = [1800.0]
+                nc.createVariable("zu_xy", "f8", ("zu_xy",))[:] = [0.5, 1.5]
+                nc.createVariable("zu1_xy", "f8", ("zu1_xy",))[:] = [0.0]
+                nc.createVariable("theta_xy", "f4", ("time", "zu_xy", "y", "x"))[:] = 303.0
+                v = nc.createVariable("ta_2m*_xy", "f4", ("time", "zu1_xy", "y", "x")); v.units = "degree_C"
+                v[:] = 29.5
+            me = ergebnisse.meta(job, "f")
+            self.assertIn("ta2m", me["groessen"])
+            self.assertIn("theta", me["experte"])
+            roh = [g for g in me["experte"] if g.startswith("roh|")]
+            self.assertIn("roh|av|ta_2m*_xy|0", roh)
+            self.assertIn("roh|av|theta_xy|1", roh)
+            f, _ = ergebnisse.feld(job, "f", "ta2m", -1)
+            self.assertAlmostEqual(float(f[0, 0]), 29.5, places=4)       # schon °C, keine Umrechnung
+            g, _ = ergebnisse.feld(job, "f", "roh|av|theta_xy|1", -1)
+            self.assertEqual(g.shape, (4, 4)); self.assertAlmostEqual(float(g[0, 0]), 303.0, places=3)
 
     def test_tmrt_aus_rtm_mrt(self):
         """Oberflächenmodus: bio_mrt fehlt, T_mrt kommt aus der 3D-Ausgabe rtm_mrt."""

@@ -1,7 +1,7 @@
 """Tests für den Simple-Forcing-Antrieb (nur numpy)."""
 import sys
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -126,6 +126,17 @@ class Messreihe(unittest.TestCase):
                             "sw_global": sw, "sw_dif": 0.2 * sw, "lw": 380.0})
         self.pfad = Path(tempfile.mkdtemp()) / "x_protokoll.json"
         self.pfad.write_text(json.dumps({"richtung": self.f.richtung, "stunden": stunden}))
+
+    def test_wasser(self):
+        import json
+        from klimacheck_core.antrieb import reihe_laden, wasser_tagesmittel
+        self.assertIsNone(reihe_laden(self.pfad).wasser)                      # ohne Sensor: None
+        d = json.loads(self.pfad.read_text())
+        for i, st in enumerate(d["stunden"]):
+            st["wasser_c"] = 20.0 + (i % 24) / 23.0                         # 20 bis 21 °C über den Tag
+        self.pfad.write_text(json.dumps(d))
+        r = reihe_laden(self.pfad)
+        self.assertAlmostEqual(wasser_tagesmittel(r, (self.t0 + timedelta(days=1)).date(), 0), 20.5)
 
     def test_reihe_gibt_tagesgang_wieder(self):
         from klimacheck_core.antrieb import reihe_laden, reihenprofile

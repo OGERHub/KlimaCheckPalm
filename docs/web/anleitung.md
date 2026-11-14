@@ -359,6 +359,16 @@ weichen schon voneinander ab (vorläufige Abschätzung aus einem Laufpaar in der
 belastbare Schwelle, ab wann ein Zellunterschied echt ist, steht noch aus. Für Aussagen
 Flächenmittel und die gemittelten Größen verwenden.
 
+### Größen in der Ergebnisansicht
+
+Normal: T_mrt, UTCI, Wind, **Lufttemperatur 2 m** (PALM `ta_2m*`: Temperatur 2 m über der jeweiligen
+Oberfläche, mit dem Druck dieser Höhe) und Oberflächentemperatur. Mit „Erweitert“ zusätzlich die
+potentielle Temperatur Θ und **alle ausgegebenen Felder roh** (PALM-Name, Einheit, Datei, Ebene, ohne
+Umrechnung): xy-Schnitte (feste Ebenen über dem tiefsten Punkt, über höherem Gelände leer),
+geländefolgende Maskenausgabe der LES und die 2-m/10-m-Diagnosen. Wasserflächen haben die
+Wassertemperatur des Falls (Messreihe, Meteo-Profil `wasser_t` oder Standortwert `wasser_t`; ohne Wert
+bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
+
 ## 11. Logs und Protokoll
 
 - **Protokoll:** Jede Änderung (Szenario angelegt, Maßnahme, zurückgenommen, importiert,
