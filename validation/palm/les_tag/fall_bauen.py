@@ -242,6 +242,10 @@ P3D = """&initialization_parameters
                           'bio_mrt*_xy_av', 'bio_utci*_xy_av',
                           'theta_2m*_xy', 'ta_2m*_xy', 'qv_2m*_xy', 'wspeed_10m*_xy',
                           'theta_2m*_xy_av', 'ta_2m*_xy_av', 'qv_2m*_xy_av', 'wspeed_10m*_xy_av',
+                          't_soil',
+    ! Bodentemperatur nach Tiefe: 3D-Ausgabe 't_soil' auf den Bodenschichten (Gitter zs_3d = -zs, nur
+    ! LSM-Flaechen, Fuellwert sonst; land_surface_model_mod.f90 Z. 5451-5470, data_output_3d.f90
+    ! Z. 688-696, netcdf_interface_mod.f90 Z. 1558). Klein: 8 Schichten je Saeule.
     ! Luft ueber Gelaende: xy-Schnitte liegen auf festen Ebenen ueber dem tiefsten Punkt, ueber hoeherem
     ! Gelaende im Boden. Gelaendefolgend: Maske 1 = 1. und 2. Ebene ueber natuerlichem Gelaende
     ! (data_output_mask.f90 Z. 309-326, topography_mod.f90 Z. 1854; nur in der LES ausgegeben)
@@ -314,7 +318,7 @@ P3D_OFL = """! Oberflaechenmodus: nur Vorlauf (spinup), keine aufgeloeste Stroem
     data_output         = 'theta_xy', 'q_xy', 'u_xy', 'v_xy',
                           'tsurf*_xy', 'shf*_xy', 'qsws*_xy', 'rad_net*_xy', 'ghf*_xy',
                           'theta_2m*_xy', 'ta_2m*_xy', 'qv_2m*_xy', 'wspeed_10m*_xy',
-                          'rtm_mrt',
+                          'rtm_mrt', 't_soil',
     nz_do3d             = {nzdo3d},
  /
  &radiation_parameters

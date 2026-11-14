@@ -5,6 +5,13 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](docs/arbeitsstand.md).
 
+## 0.9.7 – 14.11.2026
+
+- Bodentemperatur nach Tiefe im Tagesgang (erster Messpunkt, alle Ausgabezeiten, Vergleich
+  gestrichelt, CSV). Neue Fälle geben dafür in beiden Modi die 3D-Ausgabe `t_soil` aus
+  (`fall_bauen.py`); `POST /api/ergebnis/tiefe`. Wandtemperaturen nach Tiefe bleiben aus (Größe der
+  Ausgabe), siehe CityTherm-Bewertung Punkt 5.
+
 ## 0.9.6 – 14.11.2026
 
 - Varianten gegen Basis: eine Größe für mehrere Varianten nebeneinander, jede als Unterschied zur

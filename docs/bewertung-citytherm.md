@@ -62,7 +62,7 @@ Weitere Bausteine:
 4. **Größengruppen als Zeitreihe an einem Punkt.** *(Umgesetzt 14.11.2026 als Energiebilanz im Tagesgang, Version 0.9.3.)* Energiebilanz an einem Messpunkt
    (Strahlungsbilanz, fühlbar, latent, Boden) über den Tag zeigt Schülerinnen und Schülern, warum
    eine Fläche heiß wird. PALM liefert die Größen (`rad_net*`, `shf*`, `qsws*`, `ghf*`).
-5. **Tiefenverlauf im Boden und in Wänden.** Gerade für Tartan, Sand, Rasen, Pflaster (Burntest D,
+5. **Tiefenverlauf im Boden und in Wänden.** *(Boden umgesetzt 14.11.2026, 3D-Ausgabe `t_soil`, Version 0.9.7. Wände nicht: PALM gibt sie nur als je Schicht und Richtung eigenes 3D-Feld `usm_t_wall_<0–3>` aus, `urban_surface_mod.f90` Z. 292–293, 875–885, 1883–1890; Schicht 0 ist die Innenseite. Offen, ob der Mehraufwand lohnt.)* Gerade für Tartan, Sand, Rasen, Pflaster (Burntest D,
    Steinmühle) aussagekräftig. PALM gibt Boden- und Wandtemperaturen aus; welche Größen im
    Oberflächenmodus kommen, ist im Quelltext zu prüfen, bevor wir es zusagen.
 6. **Szenariobeschreibung mit Lernziel.** *(Umgesetzt 14.11.2026 in der Szenariodatei, Version 0.9.4.)* Unsere Varianten (`varianten/<name>.json`) bekommen

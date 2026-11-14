@@ -227,6 +227,7 @@ def meta(job: Path, fall: str) -> dict:
             aus["art"][g] = art
     if "ofl" in aus["art"].values():
         aus["zeiten"]["ofl"] = aus["zeiten"].get("3d", [])
+    aus["tiefe"] = "t_soil" in vorhanden.get("3d", set())      # Bodentemperatur nach Tiefe (ab 0.9.7)
     # Erweitert: alle ausgegebenen Felder roh (PALM-Name, Einheit, Datei, Ebene); normal nur die Größen oben,
     # Θ nur noch erweitert, wenn es die Lufttemperatur 2 m gibt
     aus["experte"] = (["theta"] if "ta2m" in aus["groessen"] else []) + [g for g in BILANZ if g in aus["groessen"]]
@@ -476,3 +477,36 @@ def feld(job: Path, fall: str, groesse: str, zeit: int = -1) -> tuple[np.ndarray
                 f = homogen(f, fall)                      # Oberflächenmodus: einheitliche Luftvorgabe
     f[np.abs(f) > 1e5] = np.nan                               # Füllwerte (z. B. in Gebäuden)
     return f[::-1].copy(), t
+
+
+def tiefe(job: Path, fall: str, ort: dict) -> dict:
+    """Bodentemperatur (°C) nach Tiefe an einem Messpunkt oder als Mittel einer Fläche, alle Ausgabezeiten.
+
+    PALM 3D-Ausgabe 't_soil' (land_surface_model_mod.f90, lsm_data_output_3d): Schichtmitten zs als
+    zs_3d = -zs (netcdf_interface_mod.f90 Z. 1558), nur auf Flächen des Landoberflächenmodells
+    (Boden, Rasen, Pflaster, Sportbeläge); Gebäude und Dächer haben keinen Wert.
+    """
+    from netCDF4 import Dataset
+    d = _datei(job, fall, "3d")
+    if d is None or not _hat(d, "t_soil"):
+        raise ValueError(f"{fall}: keine Bodentemperatur in der Ausgabe (Fall vor Version 0.9.7 gebaut)")
+    kern = np.load(job / f"{fall}_kern.npy")
+    ny, nx = int(kern.any(axis=1).sum()), int(kern.any(axis=0).sum())
+    with Dataset(d) as nc:
+        z = [round(abs(float(v)), 3) for v in nc["zs_3d"][:]]
+        zeiten = [float(t) for t in nc["time"][:]]
+        werte = []
+        for k in range(len(zeiten)):
+            a = np.ma.filled(nc["t_soil"][k], np.nan).astype(float)          # (zs, y, x)
+            a = a[:, : kern.shape[0], : kern.shape[1]][:, kern].reshape(len(z), ny, nx)[:, ::-1]
+            a[(np.abs(a) > 1e5) | (a < 150.0)] = np.nan                         # Füllwerte
+            if "i0" in ort:
+                i0, i1 = sorted((int(ort["i0"]), int(ort["i1"]))); j0, j1 = sorted((int(ort["j0"]), int(ort["j1"])))
+                s = a[:, max(i0, 0): i1 + 1, max(j0, 0): j1 + 1].reshape(len(z), -1)
+            else:
+                i, j = int(ort["i"]), int(ort["j"])
+                s = a[:, i:i + 1, j:j + 1].reshape(len(z), -1) if 0 <= i < ny and 0 <= j < nx else np.full((len(z), 1), np.nan)
+            with np.errstate(all="ignore"):
+                v = np.nanmean(s, axis=1) - 273.15
+            werte.append([round(float(x), 2) if np.isfinite(x) else None for x in v])
+    return {"tiefe_m": z, "zeiten": zeiten, "werte": werte}

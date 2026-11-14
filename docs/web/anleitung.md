@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 14.11.2026, Version 0.9.6. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 14.11.2026, Version 0.9.7. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../softwarestand.md). Alle Skripte mit Aufruf: [Werkzeuge](../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../palm/methode-les-tagesgang.md).
 
@@ -354,6 +354,18 @@ Bodenwärmestrom über den Tag (PALM `rad_net*`, `shf*`, `qsws*`, `ghf*` in W/m�
 sie ausgibt). Daran sieht man, warum eine Fläche heiß wird: wohin die eingestrahlte Energie geht.
 Den Bodenwärmestrom gibt es nur auf natürlichen Flächen (Landoberflächenmodell), nicht auf Dächern
 und Wänden; er wird ab 0.9.3 ausgegeben, ältere Läufe haben ihn nicht.
+
+**Bodentemperatur nach Tiefe:** Im Tagesgang unter „Zusammen“. Sie zeigt unter dem ersten Messpunkt die
+Temperatur im Boden bzw. Belag von der Oberfläche bis knapp 3 m (PALM-Bodenschichten, Schichtmitten
+0,5 cm bis 2 m), je Ausgabezeit eine Linie, früh blau bis spät rot, schwarz die Uhrzeit des Zeitreglers,
+gestrichelt der gewählte Vergleich. Die Tiefe ist im Wurzelmaßstab gezeichnet, damit die dünnen oberen
+Schichten lesbar sind. Daran sieht man, wie weit die Tageswärme eindringt, etwa unter Tartan gegen
+Rasen. Werte gibt es nur auf Flächen des Landoberflächenmodells (Boden, Rasen, Pflaster,
+Sportbeläge), nicht auf Dächern, Wänden und Wasser. Quelle ist die 3D-Ausgabe `t_soil`
+(`land_surface_model_mod.f90`, `lsm_data_output_3d`); Fälle ab 0.9.7 geben sie aus, in beiden Modi.
+Wandtemperaturen nach Tiefe gibt PALM als vier eigene 3D-Felder je Richtung aus
+(`usm_t_wall_0` bis `_3`, `urban_surface_mod.f90`); sie sind nicht eingeschaltet, weil sie die Ausgabe stark
+vergrößern.
 - **Gefühlte Hitze (UTCI)** in den Farben der UTCI-Wärmebelastungsklassen (keine unter 26 °C,
   mäßig ab 26 °C, stark ab 32 °C, sehr stark ab 38 °C, extrem ab 46 °C; Klassen nach
   [Bröde et al. 2012](../literatur/literatur.md#broede2012)) mit dem Flächenanteil jeder Klasse.

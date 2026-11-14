@@ -20,7 +20,7 @@ from . import ergebnisse, werkzeuge
 from .batch import Batches
 from .speicher import Speicher
 
-VERSION = "0.9.6"
+VERSION = "0.9.7"
 app = FastAPI(title=f"KlimaCheck Web {VERSION}")
 sp = Speicher()
 bt = Batches(sp, sp.k.batches)
@@ -401,6 +401,22 @@ def _reihe(fall: str, groesse: str, orte: list[dict]) -> dict:
 class Bilanz(BaseModel):
     fall: str
     ort: dict                        # ein Messpunkt oder eine Fläche wie in Reihe.orte
+
+
+class Tiefe(BaseModel):
+    fall: str
+    ort: dict
+
+
+@app.post("/api/ergebnis/tiefe")
+def ergebnis_tiefe(b: Tiefe):
+    """Bodentemperatur nach Tiefe an einem Ort für alle Ausgabezeiten (Ortszeit)."""
+    def lesen():
+        d = ergebnisse.tiefe(sp.k.jobs / sp._fall(b.fall), b.fall, b.ort)
+        h0 = _nullzeit(b.fall)
+        return {"fall": b.fall, "ort": b.ort, "tiefe_m": d["tiefe_m"],
+                "ortszeit": [round(h0 + s / 3600.0, 3) for s in d["zeiten"]], "werte": d["werte"]}
+    return _fehler(lesen)
 
 
 @app.post("/api/ergebnis/bilanz")

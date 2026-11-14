@@ -378,6 +378,33 @@ class Ergebnis(unittest.TestCase):
             self.assertAlmostEqual(np.nanmax(f), 340.0 - 273.15, places=3)
             self.assertEqual(int(np.isnan(f).sum()), 1)
 
+    def test_bodentemperatur_nach_tiefe(self):
+        """3D-Ausgabe t_soil: Tiefe aus zs_3d (= -zs), Kern und Kartenorientierung, Füllwerte, Flächenmittel."""
+        from netCDF4 import Dataset
+        from klimacheck_web import ergebnisse
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp); (job / "OUTPUT").mkdir()
+            ny, nx = 6, 6
+            kern = np.zeros((ny, nx), bool); kern[1:5, 1:5] = True
+            np.save(job / "f_kern.npy", kern)
+            with Dataset(job / "OUTPUT" / "f_3d.000.nc", "w") as nc:
+                nc.createDimension("time", 2); nc.createDimension("zs_3d", 3)
+                nc.createDimension("y", ny); nc.createDimension("x", nx)
+                nc.createVariable("time", "f8", ("time",))[:] = [1800.0, 3600.0]
+                nc.createVariable("zs_3d", "f8", ("zs_3d",))[:] = [-0.005, -0.02, -0.05]
+                a = np.full((2, 3, ny, nx), 290.0)
+                a[:, :, 4, 1] = 300.0 + np.arange(3)              # nördlichste Kernzeile, erste Kernspalte
+                a[:, :, 4, 2] = -9999999.0                         # Gebäude: Füllwert
+                nc.createVariable("t_soil", "f4", ("time", "zs_3d", "y", "x"))[:] = a
+            self.assertTrue(ergebnisse.meta(job, "f")["tiefe"])
+            d = ergebnisse.tiefe(job, "f", {"i": 0, "j": 0})        # Kartenzeile 0 = Norden
+            self.assertEqual(d["tiefe_m"], [0.005, 0.02, 0.05])
+            self.assertEqual(d["zeiten"], [1800.0, 3600.0])
+            self.assertEqual(d["werte"][1], [round(300.0 - 273.15, 2), round(301.0 - 273.15, 2), round(302.0 - 273.15, 2)])
+            self.assertEqual(ergebnisse.tiefe(job, "f", {"i": 0, "j": 1})["werte"][0], [None, None, None])
+            f = ergebnisse.tiefe(job, "f", {"i0": 0, "j0": 0, "i1": 0, "j1": 2})["werte"][0][0]
+            self.assertAlmostEqual(f, (300.0 + 290.0) / 2 - 273.15, places=2)   # Füllwert zählt nicht
+
     @unittest.skipUnless(importlib.util.find_spec("pythermalcomfort"), "pythermalcomfort fehlt")
     def test_utci_oberflaeche(self):
         """Oberflächenmodus: UTCI nachberechnet aus unterster Luft, q, rtm_mrt und 10-m-Profilwind."""

@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 0.9.6</title>
+<title>KlimaCheck Web 0.9.7</title>
 <style>
 .schwebend{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(820px,94vw);max-height:80vh;overflow:auto;
  background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
@@ -692,8 +692,9 @@ async function ergebnisseLaden(neueAchse){
  const altA=$('ansicht').value;$('ansicht').querySelectorAll('optgroup.erg').forEach(o=>o.remove());$('ansicht').insertAdjacentHTML('beforeend',groessenGruppen(sichtbareGroessen(m),'erg:','Ergebnis · '));
  $('ansicht').value=altA.startsWith('erg:')&&m.groessen[altA.slice(4)]?altA:(altA.startsWith('erg:')?'material':altA);
  const altG=$('mpgroesse').value;$('mpgroesse').innerHTML=groessenGruppen(sichtbareGroessen(m),'','')+
-  (['rad_net','shf','qsws','ghf'].some(g=>m.groessen[g])?'<optgroup label="Zusammen"><option value="bilanz" title="Strahlungsbilanz, fühlbarer, latenter und Bodenwärmestrom am ersten Messpunkt: wohin die Sonnenenergie geht.">Energiebilanz der Oberfläche (erster Messpunkt)</option></optgroup>':'');
- $('mpgroesse').value=m.groessen[altG]||(altG==='bilanz'&&$('mpgroesse').querySelector('[value=bilanz]'))?altG:(groesseFuer('utci',m)||Object.keys(m.groessen)[0]||'');
+  ((['rad_net','shf','qsws','ghf'].some(g=>m.groessen[g])||m.tiefe)?'<optgroup label="Zusammen">'+(['rad_net','shf','qsws','ghf'].some(g=>m.groessen[g])?'<option value="bilanz" title="Strahlungsbilanz, fühlbarer, latenter und Bodenwärmestrom am ersten Messpunkt: wohin die Sonnenenergie geht.">Energiebilanz der Oberfläche (erster Messpunkt)</option>':'')+
+   (m.tiefe?'<option value="tiefe" title="Temperatur im Boden bzw. Belag unter dem ersten Messpunkt von der Oberfläche bis knapp 3 m Tiefe, je Ausgabezeit eine Linie: Man sieht, wie die Tageswärme in den Boden wandert und wie tief sie kommt.">Bodentemperatur nach Tiefe (erster Messpunkt)</option>':'')+'</optgroup>':'');
+ $('mpgroesse').value=m.groessen[altG]||(['bilanz','tiefe'].includes(altG)&&$('mpgroesse').querySelector(`[value=${altG}]`))?altG:(groesseFuer('utci',m)||Object.keys(m.groessen)[0]||'');
  const t=zeitAchse(m);
  if(neueAchse!==false||+$('ezeit').max!==Math.max(0,t.length-1)){const erst=+$('ezeit').max===0,amEnde=+$('ezeit').value===+$('ezeit').max;$('ezeit').max=Math.max(0,t.length-1);
   if(hashZeit!==null){$('ezeit').value=Math.min(Math.max(0,hashZeit),t.length-1);hashZeit=null}else if(neueAchse!==false||erst)$('ezeit').value=standardIndex(t,fall);else $('ezeit').value=amEnde?t.length-1:Math.min(+$('ezeit').value,t.length-1)}
@@ -778,6 +779,13 @@ KK.forEach(k=>{const c=$(KARTEN[k].c);
 const BILANZFARBE={rad_net:'#d4a017',shf:'#c0392b',qsws:'#2471a3',ghf:'#6e4b2a'};
 async function reiheLaden(){const fall=$('efall').value,g=$('mpgroesse').value;
  if(!fall||!g||!messpunkte.length){reihe=null;reiheSchluessel='';reiheZeichnen();return}
+ if(g==='tiefe'){const v=$('evergleich').value,schl=JSON.stringify([fall,'tiefe',v,messpunkte[0],(metaCache[fall]||{}).zeiten]);if(schl===reiheSchluessel&&reihe){reiheZeichnen();return}
+  $('mphinweis').textContent='lade Bodentemperatur …';
+  try{const d=await post('/api/ergebnis/tiefe',{fall,ort:messpunkte[0]});let dv=null;if(v){try{dv=await post('/api/ergebnis/tiefe',{fall:v,ort:messpunkte[0]})}catch(e){}}
+   reihe={tiefe:d,tiefeVergleich:dv};reiheSchluessel=schl;
+   $('mphinweis').textContent=`Bodentemperatur unter ${messpunkte[0].name} (°C), Tiefe nach unten (Wurzelmaßstab, oben dicht). Jede Linie eine Ausgabezeit, früh blau bis spät rot; schwarz die Uhrzeit des Zeitreglers`+(dv?', gestrichelt der Vergleich zur selben Uhrzeit':'')+'. Nur Flächen mit Boden oder Belag (nicht Dächer, Wände, Wasser).'}
+  catch(e){reihe=null;reiheSchluessel='';$('mphinweis').textContent=e.message}
+  reiheZeichnen();return}
  if(g==='bilanz'){const schl=JSON.stringify([fall,'bilanz',messpunkte[0],(metaCache[fall]||{}).zeiten]);if(schl===reiheSchluessel&&reihe){reiheZeichnen();return}
   $('mphinweis').textContent='lade Energiebilanz …';
   try{const d=await post('/api/ergebnis/bilanz',{fall,ort:messpunkte[0]});
@@ -791,7 +799,7 @@ async function reiheLaden(){const fall=$('efall').value,g=$('mpgroesse').value;
  try{reihe=await post('/api/ergebnis/reihe',{fall,groesse:g,orte:messpunkte,vergleich:v||null});reiheSchluessel=schl;$('mphinweis').textContent=''}
  catch(e){reihe=null;reiheSchluessel='';$('mphinweis').textContent=e.message}
  reiheZeichnen()}
-function reiheSerien(){if(!reihe)return[];if(reihe.bilanz)return reihe.bilanz;const S=reihe.simulation,V=reihe.vergleich,aus=[];
+function reiheSerien(){if(!reihe||reihe.tiefe)return[];if(reihe.bilanz)return reihe.bilanz;const S=reihe.simulation,V=reihe.vergleich,aus=[];
  messpunkte.forEach((o,n)=>{const f=MPFARBE[n%MPFARBE.length];
   if(diffAn()&&reihe.differenz)aus.push({name:o.name+' Unterschied',f,x:S.ortszeit,y:reihe.differenz[n]});
   else{aus.push({name:o.name,f,x:S.ortszeit,y:S.werte[n]});if(V)aus.push({name:o.name+' Vergleich',f,x:V.ortszeit,y:V.werte[n],strich:true})}});return aus}
@@ -802,6 +810,7 @@ function reiheZeichnen(){const c=$('mpgrafik'),g=c.getContext('2d'),W=c.width,H=
   return `<span><i style="background:${MPFARBE[n%MPFARBE.length]}"></i><b>${o.name}</b>${'i0' in o?' (Fläche)':''}: ${w===null?'–':w}<button data-mpweg="${n}" title="Messpunkt entfernen">×</button></span>`}).join('')||'<span class="hint">noch keine Messpunkte</span>';
  $('mpliste').querySelectorAll('[data-mpweg]').forEach(b=>b.onclick=()=>{messpunkte.splice(+b.dataset.mpweg,1);mpSpeichern();alleNeu();reiheLaden()});
  const art=$('mpart').value;c.style.display=art==='grafik'?'block':'none';$('mptabelle').style.display=art==='tabelle'?'block':'none';
+ if(reihe&&reihe.tiefe){tiefeZeichnen(g,W,H,h);return}
  const xs=S.flatMap(s=>s.x),ys=S.flatMap(s=>s.y).filter(v=>v!==null);
  if(!xs.length||!ys.length){g.fillStyle='#50666b';g.font='13px system-ui';g.fillText(messpunkte.length?'Keine Werte für diese Größe.':'Klick in eine Ergebniskarte setzt einen Messpunkt.',L,H/2);$('mptabelle').innerHTML='';return}
  const x0=Math.min(...xs),x1=Math.max(...xs);let y0=Math.min(...ys),y1=Math.max(...ys);if(y1-y0<0.5){y0-=0.25;y1+=0.25}
@@ -816,7 +825,26 @@ function reiheZeichnen(){const c=$('mpgrafik'),g=c.getContext('2d'),W=c.width,H=
  g.fillStyle='#173b46';g.font='12px system-ui';g.fillText(titel+(diffAn()?' – Unterschied zum Vergleich':(reihe&&reihe.vergleich?' – gestrichelt: Vergleich':'')),L,O+2);
  const zeiten=[...new Set(xs)].sort((a,b)=>a-b);
  $('mptabelle').innerHTML='<table><tr><th>Uhr</th>'+S.map(s=>`<th style="color:${s.f}">${s.name}</th>`).join('')+'</tr>'+zeiten.map(x=>`<tr><td>${uhr(x)}</td>`+S.map(s=>{const i=s.x.indexOf(x);return `<td>${i<0||s.y[i]===null?'':s.y[i]}</td>`}).join('')+'</tr>').join('')+'</table>'}
-function csv(){const S=reiheSerien();if(!S.length){meldung('Keine Tagesgänge.',1);return}const zeiten=[...new Set(S.flatMap(s=>s.x))].sort((a,b)=>a-b);
+// Bodentemperatur nach Tiefe: x Temperatur, y Tiefe (Wurzelmaßstab), je Ausgabezeit eine Linie
+function tiefeZeichnen(g,W,H,h){const d=reihe.tiefe,dv=reihe.tiefeVergleich,z=d.tiefe_m,L=48,R=10,O=22,U=24;
+ const naechst=(o,x)=>{let b=-1,e=1e9;(o.ortszeit||[]).forEach((t,i)=>{if(Math.abs(t-x)<e){e=Math.abs(t-x);b=i}});return e<=0.26?b:-1};
+ const ia=h===null?-1:naechst(d,h),iv=dv&&h!==null?naechst(dv,h):-1;
+ const alle=d.werte.flat().concat(iv>=0?dv.werte[iv]:[]).filter(v=>v!==null);
+ if(!alle.length){g.fillStyle='#50666b';g.font='13px system-ui';g.fillText('Kein Bodenwert an diesem Punkt (Gebäude, Dach oder Wasser?).',L,H/2);$('mptabelle').innerHTML='';return}
+ let x0=Math.floor(Math.min(...alle)),x1=Math.ceil(Math.max(...alle));if(x1-x0<1)x1=x0+1;
+ const zmax=Math.max(...z),X=v=>L+(W-L-R)*(v-x0)/(x1-x0),Y=t=>O+(H-O-U)*Math.sqrt(t/zmax);
+ g.strokeStyle='#dbe4e5';g.fillStyle='#50666b';g.font='11px system-ui';g.lineWidth=1;
+ z.forEach(t=>{g.beginPath();g.moveTo(L,Y(t));g.lineTo(W-R,Y(t));g.stroke();g.fillText((t<0.1?(t*100).toFixed(1)+' cm':t.toFixed(2)+' m'),2,Y(t)+4)});
+ const sx=Math.max(1,Math.round((x1-x0)/8));for(let v=x0;v<=x1;v+=sx){g.beginPath();g.moveTo(X(v),O);g.lineTo(X(v),H-U);g.stroke();g.fillText(v+' °C',X(v)-12,H-8)}
+ const t0=d.ortszeit[0],t1=d.ortszeit[d.ortszeit.length-1];
+ const linie=(w,f,b,strich)=>{g.strokeStyle=f;g.lineWidth=b;g.setLineDash(strich?[6,4]:[]);g.beginPath();let auf=false;w.forEach((v,k)=>{if(v===null){auf=false;return}auf?g.lineTo(X(v),Y(z[k])):g.moveTo(X(v),Y(z[k]));auf=true});g.stroke();g.setLineDash([])};
+ d.werte.forEach((w,i)=>{if(i!==ia)linie(w,farbe(t1>t0?(d.ortszeit[i]-t0)/(t1-t0):0.5),1.2)});
+ if(iv>=0)linie(dv.werte[iv],'#173b46',2,true);if(ia>=0)linie(d.werte[ia],'#173b46',2.5);
+ g.fillStyle='#173b46';g.font='12px system-ui';g.fillText(`Bodentemperatur unter ${(messpunkte[0]||{}).name||''}`+(ia>=0?` – schwarz ${uhr(d.ortszeit[ia])} Uhr`:''),L,14);
+ $('mptabelle').innerHTML='<table><tr><th>Tiefe</th>'+d.ortszeit.map(t=>`<th>${uhr(t)}</th>`).join('')+'</tr>'+z.map((t,k)=>`<tr><td>${t} m</td>`+d.werte.map(w=>`<td>${w[k]===null?'':w[k]}</td>`).join('')+'</tr>').join('')+'</table>'}
+function csv(){if(reihe&&reihe.tiefe){const d=reihe.tiefe,z=['tiefe_m;'+d.ortszeit.join(';'),...d.tiefe_m.map((t,k)=>t+';'+d.werte.map(w=>w[k]===null?'':w[k]).join(';'))];
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([z.join('\n')],{type:'text/csv'}));a.download=`bodentemperatur_${$('efall').value}.csv`;a.click();return}
+ const S=reiheSerien();if(!S.length){meldung('Keine Tagesgänge.',1);return}const zeiten=[...new Set(S.flatMap(s=>s.x))].sort((a,b)=>a-b);
  const z=['ortszeit_h;'+S.map(s=>s.name).join(';'),...zeiten.map(x=>x+';'+S.map(s=>{const i=s.x.indexOf(x);return i<0||s.y[i]===null?'':s.y[i]}).join(';'))];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([z.join('\n')],{type:'text/csv'}));a.download=`tagesgang_${$('efall').value}_${$('mpgroesse').value}.csv`;a.click()}
 $('eskala').onchange=()=>{alleNeu();hashSchreiben();if(vgAktiv&&$('vgdetails').open)vgZeigen()};
