@@ -1,5 +1,5 @@
 {
- "hinweis": "Feste Farbskalen je Größe (Festlegung 14.11.2026, vorläufig): damit Karten verschiedener Zeiten, Fälle und Standorte vergleichbar sind und Ausreißer (z. B. Wasser) die Skala nicht stauchen. skala = [unten, oben] in der Einheit der Anzeige, differenz = größter Betrag der Unterschiedsskala. Werte außerhalb bekommen die Randfarbe; die Legende nennt ihren Anteil. Größen ohne Eintrag und der Schalter 'aus den Daten' nehmen das 2.–98. Perzentil der Karte. Größen der Rohliste (Erweitert) werden über das Muster ihres PALM-Namens zugeordnet. Rohgrößen in Kelvin (theta, tsurf*) haben kein Muster, weil die Rohliste nicht umrechnet. gruppen: Reihenfolge der Gruppen in den Auswahllisten; erklaerung: Text für Nicht-Meteorologen (Mauszeiger).",
+ "hinweis": "Feste Farbskalen je Größe (Festlegung 14.11.2026, vorläufig): damit Karten verschiedener Zeiten, Fälle und Standorte vergleichbar sind und Ausreißer (z. B. Wasser) die Skala nicht stauchen. skala = [unten, oben] in der Einheit der Anzeige, differenz = größter Betrag der Unterschiedsskala. Werte außerhalb bekommen die Randfarbe; die Legende nennt ihren Anteil. Größen ohne Eintrag und der Schalter 'aus den Daten' nehmen das 2.–98. Perzentil der Karte. Größen der Rohliste (Erweitert) werden über das Muster ihres PALM-Namens zugeordnet. Rohgrößen in Kelvin (theta, tsurf*) haben kein Muster, weil die Rohliste nicht umrechnet. gruppen: Reihenfolge der Gruppen in den Auswahllisten; erklaerung: Text für Nicht-Meteorologen (Mauszeiger). themen: ausführliche Erklärung mit Grafik (static/groessen/<bild>), für das i-Fenster der Oberfläche und die Hilfe; jede Größe verweist mit thema darauf.",
  "groessen": {
   "utci": {
    "gruppe": "Komfort",
@@ -9,7 +9,8 @@
     46
    ],
    "differenz": 5,
-   "erklaerung": "Wie belastend die Hitze für Menschen ist: Luft, Sonne, warme Flächen, Wind und Feuchte zusammen, als Temperatur ausgedrückt. Ab 26 °C beginnt Hitzestress."
+   "erklaerung": "Wie belastend die Hitze für Menschen ist: Luft, Sonne, warme Flächen, Wind und Feuchte zusammen, als Temperatur ausgedrückt. Ab 26 °C beginnt Hitzestress.",
+   "thema": "utci"
   },
   "utci_av": {
    "gruppe": "Komfort",
@@ -19,7 +20,8 @@
     46
    ],
    "differenz": 5,
-   "erklaerung": "Wie belastend die Hitze für Menschen ist: Luft, Sonne, warme Flächen, Wind und Feuchte zusammen, als Temperatur ausgedrückt. Ab 26 °C beginnt Hitzestress. 30-Minuten-Mittel, ruhiger als der Momentanwert."
+   "erklaerung": "Wie belastend die Hitze für Menschen ist: Luft, Sonne, warme Flächen, Wind und Feuchte zusammen, als Temperatur ausgedrückt. Ab 26 °C beginnt Hitzestress. 30-Minuten-Mittel, ruhiger als der Momentanwert.",
+   "thema": "utci"
   },
   "bio_utci": {
    "gruppe": "Komfort",
@@ -29,7 +31,8 @@
     46
    ],
    "differenz": 5,
-   "erklaerung": "Wie belastend die Hitze für Menschen ist: Luft, Sonne, warme Flächen, Wind und Feuchte zusammen, als Temperatur ausgedrückt. Ab 26 °C beginnt Hitzestress. Von PALM berechnet (Wind etwas anders gebildet als bei KlimaCheck)."
+   "erklaerung": "Wie belastend die Hitze für Menschen ist: Luft, Sonne, warme Flächen, Wind und Feuchte zusammen, als Temperatur ausgedrückt. Ab 26 °C beginnt Hitzestress. Von PALM berechnet (Wind etwas anders gebildet als bei KlimaCheck).",
+   "thema": "utci"
   },
   "bio_utci_av": {
    "gruppe": "Komfort",
@@ -39,7 +42,8 @@
     46
    ],
    "differenz": 5,
-   "erklaerung": "Wie belastend die Hitze für Menschen ist: Luft, Sonne, warme Flächen, Wind und Feuchte zusammen, als Temperatur ausgedrückt. Ab 26 °C beginnt Hitzestress. 30-Minuten-Mittel, ruhiger als der Momentanwert. Von PALM berechnet (Wind etwas anders gebildet als bei KlimaCheck)."
+   "erklaerung": "Wie belastend die Hitze für Menschen ist: Luft, Sonne, warme Flächen, Wind und Feuchte zusammen, als Temperatur ausgedrückt. Ab 26 °C beginnt Hitzestress. 30-Minuten-Mittel, ruhiger als der Momentanwert. Von PALM berechnet (Wind etwas anders gebildet als bei KlimaCheck).",
+   "thema": "utci"
   },
   "bio_perct": {
    "gruppe": "Komfort",
@@ -49,7 +53,8 @@
     50
    ],
    "differenz": 5,
-   "erklaerung": "Gefühlte Temperatur nach dem Klima-Michel-Modell (PALM). Ähnlich wie UTCI, andere Rechenweise; nur in LES-Läufen."
+   "erklaerung": "Gefühlte Temperatur nach dem Klima-Michel-Modell (PALM). Ähnlich wie UTCI, andere Rechenweise; nur in LES-Läufen.",
+   "thema": "pt"
   },
   "bio_mrt": {
    "gruppe": "Strahlung",
@@ -59,7 +64,8 @@
     80
    ],
    "differenz": 20,
-   "erklaerung": "Wie stark Sonne und warme Wände und Böden einen Menschen aufheizen, als Temperatur ausgedrückt. In der Sonne oft 20–30 °C über der Luft, im Schatten nahe der Luft."
+   "erklaerung": "Wie stark Sonne und warme Wände und Böden einen Menschen aufheizen, als Temperatur ausgedrückt. In der Sonne oft 20–30 °C über der Luft, im Schatten nahe der Luft.",
+   "thema": "mrt"
   },
   "bio_mrt_av": {
    "gruppe": "Strahlung",
@@ -69,7 +75,8 @@
     80
    ],
    "differenz": 20,
-   "erklaerung": "Wie stark Sonne und warme Wände und Böden einen Menschen aufheizen, als Temperatur ausgedrückt. In der Sonne oft 20–30 °C über der Luft, im Schatten nahe der Luft. 30-Minuten-Mittel, ruhiger als der Momentanwert."
+   "erklaerung": "Wie stark Sonne und warme Wände und Böden einen Menschen aufheizen, als Temperatur ausgedrückt. In der Sonne oft 20–30 °C über der Luft, im Schatten nahe der Luft. 30-Minuten-Mittel, ruhiger als der Momentanwert.",
+   "thema": "mrt"
   },
   "tsurf": {
    "gruppe": "Oberfläche",
@@ -79,7 +86,8 @@
     65
    ],
    "differenz": 15,
-   "erklaerung": "Temperatur der Oberfläche selbst (Boden, Weg, Dach). Fühlt man beim Anfassen oder Barfußgehen; heiße Flächen wärmen die Luft und strahlen abends nach."
+   "erklaerung": "Temperatur der Oberfläche selbst (Boden, Weg, Dach). Fühlt man beim Anfassen oder Barfußgehen; heiße Flächen wärmen die Luft und strahlen abends nach.",
+   "thema": "oberflaeche"
   },
   "theta": {
    "gruppe": "Luft",
@@ -89,7 +97,8 @@
     40
    ],
    "differenz": 3,
-   "erklaerung": "Lufttemperatur in 1,5 m (potentielle Temperatur, bei Hofhöhen praktisch gleich der gemessenen Temperatur)."
+   "erklaerung": "Lufttemperatur in 1,5 m (potentielle Temperatur, bei Hofhöhen praktisch gleich der gemessenen Temperatur).",
+   "thema": "luft"
   },
   "ta2m": {
    "gruppe": "Luft",
@@ -99,7 +108,8 @@
     40
    ],
    "differenz": 3,
-   "erklaerung": "Lufttemperatur 2 m über der Oberfläche, wie eine Wetterstation sie misst. Unterscheidet sich im Hof oft nur um wenige Zehntel Grad."
+   "erklaerung": "Lufttemperatur 2 m über der Oberfläche, wie eine Wetterstation sie misst. Unterscheidet sich im Hof oft nur um wenige Zehntel Grad.",
+   "thema": "luft"
   },
   "wind": {
    "gruppe": "Luft",
@@ -109,7 +119,8 @@
     5
    ],
    "differenz": 2,
-   "erklaerung": "Windgeschwindigkeit in Kopfhöhe. Mehr Wind kühlt Menschen, Gebäude und Bäume bremsen ihn."
+   "erklaerung": "Windgeschwindigkeit in Kopfhöhe. Mehr Wind kühlt Menschen, Gebäude und Bäume bremsen ihn.",
+   "thema": "wind"
   },
   "rad_net": {
    "gruppe": "Energiebilanz",
@@ -119,7 +130,8 @@
     750
    ],
    "differenz": 200,
-   "erklaerung": "Strahlungsbilanz: wie viel Energie aus Sonne und Himmel die Oberfläche netto aufnimmt. Diese Energie geht dann in Luft, Verdunstung oder Boden."
+   "erklaerung": "Strahlungsbilanz: wie viel Energie aus Sonne und Himmel die Oberfläche netto aufnimmt. Diese Energie geht dann in Luft, Verdunstung oder Boden.",
+   "thema": "bilanz"
   },
   "shf": {
    "gruppe": "Energiebilanz",
@@ -129,7 +141,8 @@
     400
    ],
    "differenz": 100,
-   "erklaerung": "Fühlbarer Wärmestrom: Energie, mit der die Oberfläche die Luft direkt erwärmt. Hoch über trockenen, heißen Belägen."
+   "erklaerung": "Fühlbarer Wärmestrom: Energie, mit der die Oberfläche die Luft direkt erwärmt. Hoch über trockenen, heißen Belägen.",
+   "thema": "bilanz"
   },
   "qsws": {
    "gruppe": "Energiebilanz",
@@ -139,7 +152,8 @@
     400
    ],
    "differenz": 100,
-   "erklaerung": "Latenter Wärmestrom: Energie, die in Verdunstung geht und dadurch kühlt. Hoch über Rasen, Beeten und Bäumen mit Wasser."
+   "erklaerung": "Latenter Wärmestrom: Energie, die in Verdunstung geht und dadurch kühlt. Hoch über Rasen, Beeten und Bäumen mit Wasser.",
+   "thema": "bilanz"
   },
   "ghf": {
    "gruppe": "Energiebilanz",
@@ -149,7 +163,8 @@
     250
    ],
    "differenz": 100,
-   "erklaerung": "Bodenwärmestrom: Energie, die tagsüber in den Boden geht und abends wieder herauskommt. Nur für natürliche Flächen, nicht für Dächer und Wände."
+   "erklaerung": "Bodenwärmestrom: Energie, die tagsüber in den Boden geht und abends wieder herauskommt. Nur für natürliche Flächen, nicht für Dächer und Wände.",
+   "thema": "bilanz"
   }
  },
  "muster": [
@@ -196,5 +211,47 @@
   "Oberfläche",
   "Luft",
   "Energiebilanz"
- ]
+ ],
+ "themen": {
+  "utci": {
+   "titel": "Gefühlte Hitze (UTCI)",
+   "bild": "utci.svg",
+   "text": "UTCI (Universal Thermal Climate Index) gibt an, welche Lufttemperatur in einer Vergleichsumgebung (windstill, Strahlung gleich der Luft, mäßig feucht) für den Körper dieselbe Belastung hätte wie die tatsächlichen Bedingungen. Eingänge sind Lufttemperatur, Feuchte, Wind und die Strahlungstemperatur T_mrt. Die Klassen der Wärmebelastung (Bröde et al. 2012): unter 26 °C keine, 26–32 mäßig, 32–38 stark, 38–46 sehr stark, über 46 extrem. Im Hof entscheidet meist die Strahlung: Schatten senkt UTCI stärker als jede Änderung der Luft. KlimaCheck rechnet UTCI selbst nach; PALM-BIO rechnet ihn ebenfalls, bildet den Wind aber etwas anders."
+  },
+  "pt": {
+   "titel": "Gefühlte Temperatur PT",
+   "bild": "utci.svg",
+   "text": "Die gefühlte Temperatur PT stammt aus dem Klima-Michel-Modell und wird von PALM berechnet, nur in LES-Läufen. Die Idee ist dieselbe wie bei UTCI (Luft, Feuchte, Wind und Strahlung auf einen Menschen), das Körpermodell ist ein anderes. PT und UTCI daher nicht gleichsetzen, sondern jeweils nur unter sich vergleichen."
+  },
+  "mrt": {
+   "titel": "Strahlung auf den Körper (T_mrt)",
+   "bild": "mrt.svg",
+   "text": "Die mittlere Strahlungstemperatur T_mrt ist die Temperatur einer gleichmäßigen Umgebung, mit der ein Mensch genauso viel Strahlung austauschen würde wie am tatsächlichen Ort. Sie fasst direkte Sonne, Himmelslicht, von Boden und Wänden zurückgeworfenes Licht und die Wärmestrahlung warmer Flächen zusammen. In der Sonne liegt sie weit über der Lufttemperatur, im Schatten nahe an ihr. Bäume, Sonnensegel und kühlere Beläge wirken vor allem hier."
+  },
+  "oberflaeche": {
+   "titel": "Oberflächentemperatur",
+   "bild": "oberflaeche.svg",
+   "text": "Die Temperatur der äußersten Schicht von Boden, Belag, Dach oder Wand. Sie hängt davon ab, wie viel Sonne ankommt, wie hell die Fläche ist (dunkle Flächen schlucken mehr), ob Wasser verdunsten kann und wie gut die Wärme in die Tiefe geleitet und gespeichert wird. Dunkle, trockene Beläge werden am heißesten, Rasen und feuchter Boden bleiben kühler, Wasser ändert sich am Tag kaum. Heiße Flächen wärmen die Luft darüber und strahlen auf Menschen ab."
+  },
+  "luft": {
+   "titel": "Lufttemperatur",
+   "bild": "luft.svg",
+   "text": "Die Lufttemperatur 2 m über der jeweiligen Oberfläche, wie eine Wetterhütte sie misst. Θ (potentielle Temperatur) ist die Rechengröße des Modells: die Temperatur, die die Luft auf Bodendruck gebracht hätte; in Hofhöhe ist sie praktisch gleich der Lufttemperatur. Weil die Luft ständig von außen nachströmt, unterscheiden sich Szenarien in der Lufttemperatur meist nur um wenige Zehntel Grad, auch wenn Oberflächen und T_mrt stark verschieden sind."
+  },
+  "wind": {
+   "titel": "Wind",
+   "bild": "wind.svg",
+   "text": "Die Windgeschwindigkeit in 1,5 m Höhe. Gebäude stauen den Wind vor sich, lenken ihn über sich hinweg und lassen dahinter einen schwachen Wirbel; in engen Durchgängen kann er schneller werden. Wind kühlt den Körper, deshalb kann ein windgeschützter, sonniger Platz belastender sein als ein windiger. Im Oberflächenmodus ist der Wind vorgegeben und überall gleich, nur die LES rechnet ihn aus."
+  },
+  "bilanz": {
+   "titel": "Energiebilanz der Oberfläche",
+   "bild": "bilanz.svg",
+   "text": "Eine Oberfläche nimmt Strahlung auf; die Strahlungsbilanz ist Sonne plus Himmel minus zurückgeworfenes Licht minus eigene Wärmestrahlung. Diese Energie verlässt die Fläche auf drei Wegen: als fühlbare Wärme in die Luft, als Verdunstung (latente Wärme) und als Wärmestrom in den Boden. Es gilt näherungsweise Strahlungsbilanz = fühlbar + latent + Boden. Auf trockenem Pflaster geht viel in fühlbare Wärme und in den Boden, auf feuchtem Rasen viel in Verdunstung. Werte in W/m², Vorzeichen wie PALM sie ausgibt; den Bodenwärmestrom gibt es nur auf natürlichen Flächen, nicht auf Dächern und Wänden."
+  },
+  "tiefe": {
+   "titel": "Bodentemperatur nach Tiefe",
+   "bild": "tiefe.svg",
+   "text": "Die Temperatur im Boden bzw. Belag in Schichten bis knapp 3 m Tiefe. Tagsüber dringt die Wärme von oben ein, nachts kühlt die oberste Schicht zuerst ab. Schon wenige Dezimeter tief ist der Tagesgang klein, darunter bleibt die Temperatur fast gleich. Wie stark und wie tief sich ein Belag aufheizt, hängt von seiner Wärmeleitung und seinem Wärmespeicher ab; daran lässt sich etwa Tartan mit Rasen vergleichen."
+  }
+ }
 }

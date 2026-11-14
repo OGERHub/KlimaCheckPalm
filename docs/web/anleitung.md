@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 14.11.2026, Version 0.9.9. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 14.11.2026, Version 0.9.10. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../softwarestand.md). Alle Skripte mit Aufruf: [Werkzeuge](../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../palm/methode-les-tagesgang.md).
 
@@ -413,6 +413,12 @@ Flächenmittel und die gemittelten Größen verwenden.
 
 ### Größen in der Ergebnisansicht
 
+**Erklärung mit Grafik:** Der Knopf **i** neben „Ansicht“, neben der Größe im Tagesgang und bei
+„Varianten gegen Basis“ sowie in den drei Kartentiteln öffnet ein Fenster: was die gewählte Größe ist,
+wovon sie abhängt, mit einer Schemazeichnung (keine Modellergebnisse). Dieselben Texte stehen am Ende
+dieser Hilfe unter „Größen erklärt“; Quelle ist `web/klimacheck_web/groessen.json` (`themen`), die
+Grafiken liegen in `web/klimacheck_web/static/groessen/`.
+
 Die Auswahllisten („Ansicht“ links, Größe im Tagesgang) sind nach Gruppen geordnet: Komfort,
 Strahlung, Oberfläche, Luft, Energiebilanz, mit „Erweitert“ dazu die Rohausgabe. Zeigt der Mauszeiger
 auf eine Größe, erklärt ein kurzer Text in einfachen Worten, was sie bedeutet; nach der Wahl steht er
@@ -481,6 +487,7 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 | Logs (erweitert) | Neu laden, Im Editor öffnen, Doppelklick | Log aktualisieren bzw. im Standardeditor öffnen |
 | Ergebnis | Simulation, Vergleich, Zeigen, Mittelwerte, Zeit | Karten wählen; „Unterschied zum Vergleich“ zur gleichen Ortszeit |
 | Ergebnis | Varianten gegen Basis: Größe, Basis, Varianten, Zeigen | mehrere Varianten als Unterschied zur Basis nebeneinander |
+| Ergebnis | i neben Auswahllisten und Kartentiteln | Erklärung der gewählten Größe mit Grafik |
 | Ergebnis | Skala, Link kopieren | feste oder datenbasierte Farbskala; Link auf die aktuelle Ansicht |
 | Maßnahmen | Fassade begrünen, Dach begrünen | Grünanteil an Wänden bzw. Dächern über Gebäude ziehen |
 | Bearbeiten | Ansicht → Schattenwurf / Sonnenstunden, Uhr, Abspielen | Schatten des Bearbeitungsstands ohne Simulation |

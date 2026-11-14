@@ -20,7 +20,7 @@ from . import ergebnisse, werkzeuge
 from .batch import Batches
 from .speicher import Speicher
 
-VERSION = "0.9.9"
+VERSION = "0.9.10"
 app = FastAPI(title=f"KlimaCheck Web {VERSION}")
 sp = Speicher()
 bt = Batches(sp, sp.k.batches)
@@ -231,6 +231,16 @@ def groessen_katalog():
 @app.get("/api/impressum")
 def impressum():
     return _fehler(werkzeuge.impressum)
+
+
+@app.get("/groessen/{name}")
+def groessen_bild(name: str):
+    """Erklärgrafiken der Ergebnisgrößen (static/groessen/*.svg) für das i-Fenster und die Hilfe."""
+    import re
+    d = STATIC / "groessen" / name
+    if not re.fullmatch(r"[a-z_]+\.svg", name) or not d.is_file():
+        raise HTTPException(status_code=404, detail="keine solche Grafik")
+    return FileResponse(d, media_type="image/svg+xml")
 
 
 @app.get("/hilfe")

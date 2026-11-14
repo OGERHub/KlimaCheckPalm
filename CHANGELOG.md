@@ -5,6 +5,14 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](docs/arbeitsstand.md).
 
+## 0.9.10 – 14.11.2026
+
+- Erklärfenster „i“ neben den Auswahllisten der Ergebnisgrößen und in den Kartentiteln: Text in
+  einfachen Worten und Schemazeichnung je Thema (UTCI, PT, T_mrt, Oberfläche, Luft, Wind,
+  Energiebilanz, Bodentemperatur). Quelle `groessen.json` (`themen`, je Größe `thema`), Grafiken in
+  `static/groessen/*.svg`, ausgeliefert über `GET /groessen/<name>.svg`. Die Hilfe hat dazu den
+  Abschnitt „Größen erklärt“.
+
 ## 0.9.9 – 14.11.2026
 
 - Fehler behoben: Mit einem Vergleich im Oberflächenmodus brach jeder Tagesgang an Messpunkten und

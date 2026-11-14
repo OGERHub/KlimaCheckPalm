@@ -98,8 +98,27 @@ def umsetzen(md: str) -> str:
     return "\n".join(aus)
 
 
+def groessen_erklaert() -> str:
+    """Abschnitt „Größen erklärt“ aus web/klimacheck_web/groessen.json (themen, Grafiken in static/groessen)."""
+    import json
+    k = json.loads((REPO / "web" / "klimacheck_web" / "groessen.json").read_text(encoding="utf-8"))
+    namen = {}
+    for g, e in k["groessen"].items():
+        namen.setdefault(e["thema"], []).append(g)
+    teile = []
+    for t, e in k["themen"].items():
+        wer = ", ".join(f"<code>{html.escape(g)}</code>" for g in namen.get(t, [])) or "eigene Darstellung im Tagesgang"
+        teile.append(f'<h3 id="thema_{t}">{html.escape(e["titel"])}</h3>'
+                     f'<img src="/groessen/{e["bild"]}" alt="{html.escape(e["titel"])}" style="max-width:480px;width:100%;border:1px solid #d5dfe0;border-radius:6px">'
+                     f'<p>{inline(e["text"])}</p><p class="q">Größen: {wer}</p>')
+    return ('<h2 id="groessen">Größen erklärt</h2><p>Dieselben Texte und Grafiken öffnet in der Oberfläche der Knopf '
+            '<b>i</b> neben den Auswahllisten und Kartentiteln. Die Grafiken sind Schemazeichnungen, keine Modellergebnisse.</p>'
+            + "".join(teile))
+
+
 def main() -> None:
     teile = [umsetzen(q.read_text(encoding="utf-8")) for q in QUELLEN]
+    teile.append(groessen_erklaert())
     bib = {e["key"]: e for e in read_bib()}
     lit = "".join(f'<li id="lit_{k}">{inline(apa(bib[k]))}' + (f' <a href="https://doi.org/{bib[k]["doi"]}">doi:{html.escape(bib[k]["doi"])}</a>' if bib[k].get("doi") else "")
                   + "</li>" for k in ZITIERT if k in bib)
@@ -110,8 +129,8 @@ table{{border-collapse:collapse;margin:8px 0}}td,th{{border:1px solid #d5dfe0;pa
 th{{background:#eef3f3}}pre{{background:#f3f6f6;padding:8px;border-radius:6px;overflow:auto}}code{{background:#f0f3f3;padding:0 3px}}
 .q{{color:#5c7177;font-size:.85em}}h1{{border-bottom:2px solid #173b46}}hr{{margin:30px 0}}
 </style></head><body>
-<p><a href="#kurzanleitung">Kurzanleitung</a> · <a href="#anleitung">Anleitung</a> · <a href="#schaltflaechen">Schaltflächen</a> · <a href="#literatur">Literatur</a></p>
-<div id="kurzanleitung">{teile[0]}</div><hr><div id="anleitung">{teile[1]}</div>
+<p><a href="#kurzanleitung">Kurzanleitung</a> · <a href="#anleitung">Anleitung</a> · <a href="#schaltflaechen">Schaltflächen</a> · <a href="#groessen">Größen erklärt</a> · <a href="#literatur">Literatur</a></p>
+<div id="kurzanleitung">{teile[0]}</div><hr><div id="anleitung">{teile[1]}</div><hr><div>{teile[2]}</div>
 <hr><h2 id="literatur">Literatur</h2><ul>{lit}</ul>
 <p class="q">Erzeugt aus der Projektdokumentation (docs/web) mit web/hilfe_bauen.py.</p></body></html>
 """, encoding="utf-8")

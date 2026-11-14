@@ -496,6 +496,13 @@ class Groessenkatalog(unittest.TestCase):
             self.assertGreater(e["differenz"], 0, n)
             self.assertIn(e["gruppe"], k["gruppen"], n)
             self.assertGreater(len(e.get("erklaerung", "")), 40, f"{n}: Erklärung für Nicht-Meteorologen fehlt")
+            self.assertIn(e["thema"], k["themen"], n)
+        for t, e in k["themen"].items():
+            self.assertTrue((WEB / "klimacheck_web" / "static" / "groessen" / e["bild"]).is_file(), t)
+            self.assertGreater(len(e["text"]), 150, t)
+        for svg in (WEB / "klimacheck_web" / "static" / "groessen").glob("*.svg"):
+            import xml.dom.minidom
+            xml.dom.minidom.parse(str(svg))                       # wohlgeformt
         for muster, ziel in k["muster"]:
             re.compile(muster)
             self.assertIn(ziel, g)
