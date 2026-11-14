@@ -5,6 +5,12 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](docs/arbeitsstand.md).
 
+## 0.9.8 – 14.11.2026
+
+- Rohausgabe (Erweitert) eindeutig bezeichnet: Lage (Ebene über dem tiefsten Punkt, geländefolgend,
+  Oberfläche bzw. 2 m/10 m) und Zeitbezug (Momentanwert oder 30-min-Mittel) statt „Schnitt“ und
+  „Schnitt, Mittel“; Tabelle der Zusätze in der Anleitung.
+
 ## 0.9.7 – 14.11.2026
 
 - Bodentemperatur nach Tiefe im Tagesgang (erster Messpunkt, alle Ausgabezeiten, Vergleich

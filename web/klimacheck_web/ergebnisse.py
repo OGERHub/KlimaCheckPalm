@@ -239,7 +239,9 @@ def meta(job: Path, fall: str) -> dict:
     return aus
 
 
-ROH_TEXT = {"xy": "Schnitt", "av": "Schnitt, Mittel", "mask": "über Grund", "mask_av": "über Grund, Mittel"}
+# Bezeichnung der Rohausgabe nach Datei: Momentanwert zum Ausgabezeitpunkt oder 30-Minuten-Mittel
+# (averaging_interval = 1800 s in fall_bauen.py); xy = waagerechte Ebene auf fester Höhe, mask = geländefolgend
+ROH_TEXT = {"xy": "Momentanwert", "av": "30-min-Mittel", "mask": "Momentanwert", "mask_av": "30-min-Mittel"}
 
 
 def _rohliste(job: Path, fall: str, art: str) -> list[tuple[str, str]]:
@@ -258,11 +260,11 @@ def _rohliste(job: Path, fall: str, art: str) -> list[tuple[str, str]]:
             einheit = getattr(v, "units", "")
             for k, h in enumerate(hoehen):
                 if "*" in name:
-                    lage = ""
+                    lage = ", an der Oberfläche bzw. 2 m/10 m über Grund"   # PALM-Größen mit * sind 2D je Säule
                 elif art.startswith("mask"):
-                    lage = f", {int(h)}. Ebene über Grund"
+                    lage = f", {int(h)}. Gitterebene über Grund (geländefolgend)"
                 else:
-                    lage = f", {h:g} m über tiefstem Punkt"
+                    lage = f", Ebene {h:g} m über dem tiefsten Punkt"
                 aus.append((f"roh|{art}|{name}|{k}", f"{name} ({einheit}){lage} – {ROH_TEXT[art]}"))
                 if "*" in name:
                     break

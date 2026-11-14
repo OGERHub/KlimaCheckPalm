@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 14.11.2026, Version 0.9.7. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 14.11.2026, Version 0.9.8. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../softwarestand.md). Alle Skripte mit Aufruf: [Werkzeuge](../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../palm/methode-les-tagesgang.md).
 
@@ -420,8 +420,15 @@ im Tooltip der Liste. Gruppen, Einheiten, Skalen und Erklärungen stehen in
 Normal: T_mrt, UTCI, Wind, **Lufttemperatur 2 m** (PALM `ta_2m*`: Temperatur 2 m über der jeweiligen
 Oberfläche, mit dem Druck dieser Höhe) und Oberflächentemperatur. Mit „Erweitert“ zusätzlich die
 potentielle Temperatur Θ und **alle ausgegebenen Felder roh** (PALM-Name, Einheit, Datei, Ebene, ohne
-Umrechnung): xy-Schnitte (feste Ebenen über dem tiefsten Punkt, über höherem Gelände leer),
-geländefolgende Maskenausgabe der LES und die 2-m/10-m-Diagnosen. Wasserflächen haben die
+Umrechnung). Die Bezeichnung nennt Lage und Zeitbezug:
+
+| Zusatz | Bedeutung |
+| --- | --- |
+| „Ebene x m über dem tiefsten Punkt“ | waagerechter Schnitt in fester Höhe über dem tiefsten Punkt des Gebiets; über höherem Gelände liegt die Ebene im Boden und ist leer |
+| „n. Gitterebene über Grund (geländefolgend)“ | Maskenausgabe der LES, folgt dem Gelände (1. Ebene = 0,5 m, 2. = 1,5 m bei 1 m Gitter) |
+| „an der Oberfläche bzw. 2 m/10 m über Grund“ | PALM-Größen mit `*`: ein Wert je Säule, an der Oberfläche (z. B. `tsurf*`) oder als Diagnose 2 m bzw. 10 m über ihr |
+| „Momentanwert“ | Wert genau zum Ausgabezeitpunkt (turbulent, unruhig) |
+| „30-min-Mittel“ | Mittel über die 30 Minuten vor dem Ausgabezeitpunkt (ruhiger, für Vergleiche besser) | Wasserflächen haben die
 Wassertemperatur des Falls (Messreihe, Meteo-Profil `wasser_t` oder Standortwert `wasser_t`; ohne Wert
 bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 
