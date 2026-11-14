@@ -506,13 +506,13 @@ Franke, J., Hellsten, A., Schlünzen, K. H., & Carissimo, B. (2007). *Best Pract
 
 **`palm4u_gui_handbuch`**
 
-Fraunhofer-Institut für Bauphysik IBP (o. J.). *PALM-4U GUI Handbuch* [Online-Handbuch (deutsch)]. https://palm_gui.pages.fraunhofer.de/palmgui_handbuch/ — Frühere Angaben nur aus Suchergebnis vom 11.11.2026. Direkter Abruf am 14.11.2026 über Webwerkzeug und HTTP gescheitert. **ZU PRÜFEN**: aktueller Handbuchinhalt und Installierbarkeit; frühere Suchangaben nicht als heutiger Funktionsnachweis verwendet.
+Fraunhofer-Institut für Bauphysik IBP (o. J.). *PALM-4U GUI Handbuch* [Online-Handbuch (deutsch)]. https://palm_gui.pages.fraunhofer.de/palmgui_handbuch/ — Erneuter öffentlicher HTTP-Abruf 14.11.2026: curl-Fehler 28 nach sechs Sekunden Verbindungszeitlimit, keine HTTP-Antwort. Aktueller Inhalt und Installation nicht geprüft. Frühere Suchnachweise ersetzen keinen heutigen Zugang.
 
 <a id="palm4u_gui_repo"></a>
 
 **`palm4u_gui_repo`**
 
-Fraunhofer-Institut für Bauphysik IBP (o. J.). *palm4u_gui (Quellcode der PALM-4U GUI)* [GitLab-Repository, Fraunhofer GitLab Community, angelegt 7. September 2023, Lizenz GNU AGPLv3]. https://gitlab.cc-asp.fraunhofer.de/palm_gui/palm4u_gui — Historischer Suchnachweis vom 11.11.2026: AGPLv3, Projektanlage 07.09.2023. Am 14.11.2026 erneut Repository, API und rohe README öffentlich abzurufen versucht: Zeitüberschreitung. Aktueller Code, letzte Aktivität und Selbstbetrieb **ZU PRÜFEN**; keine Einstellung daraus abgeleitet.
+Fraunhofer-Institut für Bauphysik IBP (o. J.). *palm4u_gui (Quellcode der PALM-4U GUI)* [GitLab-Repository, Fraunhofer GitLab Community, angelegt 7. September 2023, Lizenz GNU AGPLv3]. https://gitlab.cc-asp.fraunhofer.de/palm_gui/palm4u_gui — Nachprüfung 14.11.2026 ab 13:04 UTC: Repository, GitLab-Projekt-API und rohe README main/master per HTTP versucht; jeweils curl-Fehler 28 nach sechs Sekunden Verbindungszeitlimit, keine HTTP-Antwort. Daher nicht als aktuell öffentlich beziehbare PALM-25-Alternative gezählt. Aktueller Code, Version und Wartungsstand bleiben ungeprüft; keine globale Abschaltung daraus abgeleitet.
 
 <a id="fraunhofer2023palm4u"></a>
 
@@ -560,7 +560,7 @@ Gehrke, K. F., et al. (2021). Modeling of land–surface interactions in the PAL
 
 **`geo4palm_code2026`**
 
-GEO4PALM contributors (2025). *GEO4PALM: geprüfter öffentlicher Quellstand*. https://github.com/dongqi-DQ/GEO4PALM/tree/782807ec836500fa465dd002fc32a05bbba727a5 — HEAD über GitHub-API am 14.11.2026 geprüft: 24.11.2025. GPL-3.0 laut Repository. README, run_config_static.py und util/tools/palm_domain_utility.py selektiv statisch geprüft; kein Betrieb und keine Aussage über unbeobachtete aktuelle Nutzung.
+GEO4PALM contributors (2025). *GEO4PALM: geprüfter öffentlicher Quellstand*. https://github.com/dongqi-DQ/GEO4PALM/tree/782807ec836500fa465dd002fc32a05bbba727a5 — Commit-API und fixierte README am 14.11.2026 erneut HTTP 200: HEAD 782807ec836500fa465dd002fc32a05bbba727a5 vom 24.11.2025. GPL-3.0 laut Repository. README, run_config_static.py und util/tools/palm_domain_utility.py selektiv statisch gelesen. Domänen-GUI und Präprozessor belegt; kein aktueller PALM-25.10.1-End-to-End-Betrieb geprüft, keine laufende Nutzung daraus abgeleitet.
 
 <a id="gmd_artikeltypen"></a>
 
@@ -784,6 +784,12 @@ Journal of Open Source Education (o. J.). *About the Journal of Open Source Educ
 
 Journal of Open Source Software (o. J.). *Submitting a paper to JOSS* [Aktuelle offizielle Dokumentation]. https://joss.readthedocs.io/en/latest/submitting.html — Geprüft: Scope and significance und Pre-review screening criteria. Mehr als sechs Monate öffentliche aktive Entwicklung, nachgewiesene Forschungsnutzung und offene Entwicklungspraktiken; geplante Nutzung allein genügt nicht. Erfüllung dieser Kriterien durch KlimaCheck in diesem Auftrag nicht geprüft
 
+<a id="joss_ki_policy"></a>
+
+**`joss_ki_policy`**
+
+Journal of Open Source Software (o. J.). *JOSS Policies: AI usage policy* [Aktuelle offizielle Dokumentation]. https://joss.readthedocs.io/en/latest/policies.html — Gelesen 14.11.2026 (Abschnitt AI usage policy, Author AI usage): generative KI für die meisten Teile einer Einreichung erlaubt, ausdrücklich auch Softwareerstellung; Pflichtabschnitt zur KI-Nutzung im Paper mit Werkzeug und Version, Einsatzorten (Code, Dokumentation, Manuskript), Art der Unterstützung und Bestätigung, dass Menschen alle KI-Inhalte geprüft, verändert und validiert haben; Menschen treffen die wesentlichen Architektur- und Designentscheidungen; unvollständige Offenlegung gilt als Verstoß. Gesprächsweise KI-Nutzung im Austausch mit Editoren und Gutachtern untersagt (außer Übersetzung)
+
 <a id="jarvi2011"></a>
 
 **`jarvi2011`**
@@ -998,7 +1004,7 @@ Louis, J.-F. (1979). A parametric model of vertical eddy fluxes in the atmospher
 
 **`oasity_angebot2026`**
 
-LZE GmbH (2026). *OASITY: Designing the Urban Oasis*. https://oasity.lze-innovation.de/ — Aktuelles Anbieterangebot gelesen: PALM-4U-GUI-Basis; Free nur Eingabedaten für lokale nichtkommerzielle Simulationen, kostenpflichtiger Standard-Vollumfang, Teaching auf Anfrage. Keine Kontoanlage und kein Praxistest; Lizenz des gehosteten Produkts nicht aus der offenen Basis abgeleitet.
+LZE GmbH (2026). *OASITY: Designing the Urban Oasis*. https://oasity.lze-innovation.de/ — Angebotsseite am 14.11.2026 erneut direkt per HTTP 200 gelesen. HTML enthält Registrierungs-/Abonnementlinks über wp-login.php zum Bestellsystem. Free laut Anbieter nur Eingaben für lokale nichtkommerzielle Simulationen; Standard kostenpflichtig, Teaching auf Anfrage. Keine Kontoanlage, kein geprüfter Simulationsbetrieb, keine festgestellte PALM-Kernversion. Erreichbarer Vertrieb ist kein Implementierungs- oder PALM-25-Nachweis.
 
 <a id="macdonald1998"></a>
 
@@ -1268,13 +1274,19 @@ PALM Developers (2025). *PALM model system 25.10.1, mitgelieferte Dokumentation 
 
 **`lczwizard_code2026`**
 
-PALM developers (2026). *LCZ-wizard: öffentliche Releases*. https://gitlab.palm-model.org/tools/lcz-wizard/-/releases — Release-API am 14.11.2026 geprüft: v26.10 vom 27.10.2026, v25.10 vom 16.10.2026. Kein Schluss aus Releaseaktivität auf selbstständige Nutzbarkeit; Lizenzprüfung und Ausführung dieser Releasefassungen nicht durchgeführt.
+PALM developers (2026). *LCZ-wizard: öffentliche Releases*. https://gitlab.palm-model.org/tools/lcz-wizard/-/releases — Release-API am 14.11.2026 HTTP 200 gelesen: v25.10 vom 16.10.2026, Commit 14f37759df2fab9ae05a2319a210a196cee84769, beschreibt ausdrücklich Kompatibilität und Kopplung mit palm_csd/PALM 25.10. v26.10 vom 27.10.2026 bezieht sich dagegen auf PALM 26.10 und führt einen gemeinsamen Desktophelfer lcz_toolkit.py auf. Letzterer nicht der 25er Fassung zugeschrieben. Statistische LCZ-Präprozessierung; keine Ausführung oder Lizenzprüfung der Releasefassungen.
 
 <a id="pmc26_abstracts"></a>
 
 **`pmc26_abstracts`**
 
 PALM Model Conference (o. J.). *PALM Model Conference 2026 – Book of abstracts*. https://palm.muk.uni-hannover.de/trac/raw-attachment/wiki/conference/PMC26_boa_v01.pdf — Konferenz 23.–26.02.2026 in Offenbach. Abstract zur PCM/LSM-Kopplung aus der PALM-Planung uebernommen; Titel, Autoren und Inhalt **ZU PRÜFEN**.
+
+<a id="palm25101_werkzeuge"></a>
+
+**`palm25101_werkzeuge`**
+
+PALM Model System (o. J.). *Mit PALM 25.10.1 ausgelieferte GUI- und Visualisierungswerkzeuge* [Öffentlicher Quellstand, Commit d0c15822d0c60a665445286b3036ac04eef7a3d6]. https://gitlab.palm-model.org/releases/palm_model_system/-/tree/d0c15822d0c60a665445286b3036ac04eef7a3d6/packages — Am 14.11.2026 Paketbaum und Dateien über die öffentliche GitLab-API HTTP 200 gelesen: packages/gui/palmrungui/README.md Z. 1–3 und 35–41 sowie main.py Z. 20–40; packages/gui/gridfinder/palm_gf selektiv; packages/gui/watchdog/palm_wd Z. 20–44; packages/visualization/palmplot/README.md Z. 1–3 und 31–33. palmrun-GUI setzt bestehenden Fall voraus; main.py nennt Version 25.10.1. Gridfinder ist Gitterhilfe, watchdog ein Batchmonitor mit PyQt4-/ConfigParser-Importen; palmplot NCL-Visualisierung vorhandener NetCDF-Ausgaben. Keine Installation, kein Lauf und keine Vollprüfung aller Quelldateien. Zusätzlich READMEs von packages/static_driver/palm_csd und packages/dynamic_driver/palm_meteo desselben Commits öffentlich gelesen. Keine anderen lokalen Repositories aufgerufen.
 
 <a id="palm_source25101"></a>
 
@@ -1286,7 +1298,7 @@ PALM Model System (o. J.). *PALM Model System* [Offizielles oeffentliches GitLab
 
 **`palmmeteo_code2026`**
 
-PALM-tools contributors (2026). *PALM-meteo: öffentlicher Quellstand*. https://github.com/PALM-tools/palmmeteo — README, Lizenz- und Commit-Metadaten geprüft: HEAD 3118f50e8fd99288aee760b8b8e2cde4d6eb5b81, 15.08.2026, GPL-3.0. Fachlicher Präprozessor; keine erneute Ausführung im Rechercheauftrag.
+PALM-tools contributors (2026). *PALM-meteo: öffentlicher Quellstand*. https://github.com/PALM-tools/palmmeteo — Öffentliche Commit-API am 14.11.2026 HTTP 200: HEAD 3118f50e8fd99288aee760b8b8e2cde4d6eb5b81 vom 15.08.2026. README, Lizenzangaben und .gitlab-ci.yml selektiv gelesen; CI-Definition enthält Unit-/Integrationstests, deren erfolgreicher Lauf wurde nicht geprüft. Zusätzlich README des eingebundenen palm_meteo-Pakets im fixierten PALM-25.10.1-Release d0c15822d0c60a665445286b3036ac04eef7a3d6 öffentlich mit HTTP 200 gelesen. Präprozessor, keine vollständige Maßnahmen-/Analyseoberfläche; nicht ausgeführt.
 
 <a id="palyvos2008"></a>
 
@@ -1533,6 +1545,12 @@ U.S. Geological Survey (o. J.). *What are the band designations for the Landsat 
 **`ubakus_bitumen`**
 
 ubakus.de (o. J.). *U-Wert-Rechner, Baustoff ``Dichtbahn, Bitumen''* [Baustoffdatenbank im U-Wert-Rechner, Kategorie Dichtbahnen, Folien]. https://www.ubakus.de/u-wert-rechner/ — Im Rechner gelesen: 0,23 W/(m K), 1100 kg/m3, 1000 J/(kg K), Emissionsgrad 0,9, mu 50000; Angabe ``Technische Daten gemaess DIN EN ISO 10456:2010-05''; Datensatz zuletzt am 7.12.2013 bearbeitet
+
+<a id="ubiquity_ki_policy"></a>
+
+**`ubiquity_ki_policy`**
+
+Ubiquity Press (o. J.). *Policy on the Use of GenAI Tools in the Publication Process* [Verlagsrichtlinie (Verlag des Journal of Open Research Software)]. https://ubiquitypress.com/site/AI-policy — Gelesen 14.11.2026, Seite zuletzt geprüft vom Verlag am 07.11.2024: Autoren dürfen GenAI bei der Manuskripterstellung nach den folgenden Auflagen nutzen; die Auflagen selbst wurden beim Abruf nicht vollständig wiedergegeben. **ZU PRÜFEN** vor Einreichung: Auflagen für Autoren, Ort und Form der Offenlegung, Geltung für Code
 
 <a id="fsri_dachpappe"></a>
 
@@ -1835,8 +1853,6 @@ von Code, Daten oder Verfahren.
 - [`fairmode_wg4`](#fairmode_wg4): Version 1.1. URL: https://knowledge4policy.ec.europa.eu/sites/default/files/WG4_air_quality_modelling_microscale_guidance_document_v1.1.pdf. Jahr und vollstaendige Autorenliste nicht geprueft (ZU PRUEFEN). Gibt die COST-732-Regel wieder: Domain mindestens 5 Hmax hoeher als das hoechste Gebaeude.
 - [`heldens2020`](#heldens2020): Bibliografische Angaben geprueft 2026-11-11 (DLR elib, GMD-Artikelseite). Von palm_csd docs/vegetation.md fuer die Einzelbaumparameter zitiert; Inhalt der Baumformen im Artikel ZU PRUEFEN
 - [`markkanen2003`](#markkanen2003): Bibliografische Angaben geprueft 2026-11-11 (openpub.fmach.it). LAD-Profil 'Metal2003' in palm_csd; Vornamen Marcolla/Cescatti ZU PRUEFEN
-- [`palm4u_gui_repo`](#palm4u_gui_repo): Historischer Suchnachweis vom 11.11.2026: AGPLv3, Projektanlage 07.09.2023. Am 14.11.2026 erneut Repository, API und rohe README öffentlich abzurufen versucht: Zeitüberschreitung. Aktueller Code, letzte Aktivität und Selbstbetrieb ZU PRUEFEN; keine Einstellung daraus abgeleitet.
-- [`palm4u_gui_handbuch`](#palm4u_gui_handbuch): Frühere Angaben nur aus Suchergebnis vom 11.11.2026. Direkter Abruf am 14.11.2026 über Webwerkzeug und HTTP gescheitert. ZU PRUEFEN: aktueller Handbuchinhalt und Installierbarkeit; frühere Suchangaben nicht als heutiger Funktionsnachweis verwendet.
 - [`ammoneit2024computermodeling`](#ammoneit2024computermodeling): Verlagsmetadaten und Autorenabstract geprüft; Online-Erstveröffentlichung 30.08.2023, Heftjahr 2024. ZU PRUEFEN: Volltext, detaillierter Kursablauf und Instrumente; Volltextabruf über das verwendete Webwerkzeug mit HTTP 403 gescheitert. Keine Stichproben- oder Testkennwerte aus Sekundärquellen übernommen
 - [`ammoneit2022dissertation`](#ammoneit2022dissertation): ZU PRUEFEN: Originalvolltext und Instrumente. Metadatennachweis im Fachportal Pädagogik, FId 3403581, geprüft; Primärziel open.uni-marburg.de/handle/10.17192/z2022.0106 lieferte einen Bot-Schutz. Nur als offene Vertiefungsquelle verzeichnet, keine Ergebnisbehauptungen daraus abgeleitet
 - [`ammoneit_krell2024digitalesmodellieren`](#ammoneit_krell2024digitalesmodellieren): Verlagsinhaltsverzeichnis (Beginn Druckseite 464) und Autorenabstract (PDF-Seite 6) geprüft. ZU PRUEFEN: Artikelvolltext, Endseite und etwaiger DOI. Nur als Nachweis thematisch passender Publikationspraxis verwendet, nicht als empirischer Wirksamkeitsbeleg
@@ -1902,3 +1918,4 @@ von Code, Daten oder Verfahren.
 - [`W6903105851`](#W6903105851): Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
 - [`W7214109404`](#W7214109404): Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
 - [`W7221525412`](#W7221525412): Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
+- [`ubiquity_ki_policy`](#ubiquity_ki_policy): Gelesen 14.11.2026, Seite zuletzt geprüft vom Verlag am 07.11.2024: Autoren dürfen GenAI bei der Manuskripterstellung nach den folgenden Auflagen nutzen; die Auflagen selbst wurden beim Abruf nicht vollständig wiedergegeben. ZU PRUEFEN vor Einreichung: Auflagen für Autoren, Ort und Form der Offenlegung, Geltung für Code

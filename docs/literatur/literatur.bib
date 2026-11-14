@@ -1766,7 +1766,7 @@
   howpublished = {GitLab-Repository, Fraunhofer GitLab Community, angelegt 7. September 2023, Lizenz GNU AGPLv3},
   url          = {https://gitlab.cc-asp.fraunhofer.de/palm_gui/palm4u_gui},
   urldate      = {2026-11-14},
-  note         = {Historischer Suchnachweis vom 11.11.2026: AGPLv3, Projektanlage 07.09.2023. Am 14.11.2026 erneut Repository, API und rohe README öffentlich abzurufen versucht: Zeitüberschreitung. Aktueller Code, letzte Aktivität und Selbstbetrieb ZU PRUEFEN; keine Einstellung daraus abgeleitet.}
+  note         = {Nachprüfung 14.11.2026 ab 13:04 UTC: Repository, GitLab-Projekt-API und rohe README main/master per HTTP versucht; jeweils curl-Fehler 28 nach sechs Sekunden Verbindungszeitlimit, keine HTTP-Antwort. Daher nicht als aktuell öffentlich beziehbare PALM-25-Alternative gezählt. Aktueller Code, Version und Wartungsstand bleiben ungeprüft; keine globale Abschaltung daraus abgeleitet.}
 }
 @misc{palm4u_gui_handbuch,
   author       = {{Fraunhofer-Institut für Bauphysik IBP}},
@@ -1774,7 +1774,7 @@
   howpublished = {Online-Handbuch (deutsch)},
   url          = {https://palm_gui.pages.fraunhofer.de/palmgui_handbuch/},
   urldate      = {2026-11-14},
-  note         = {Frühere Angaben nur aus Suchergebnis vom 11.11.2026. Direkter Abruf am 14.11.2026 über Webwerkzeug und HTTP gescheitert. ZU PRUEFEN: aktueller Handbuchinhalt und Installierbarkeit; frühere Suchangaben nicht als heutiger Funktionsnachweis verwendet.}
+  note         = {Erneuter öffentlicher HTTP-Abruf 14.11.2026: curl-Fehler 28 nach sechs Sekunden Verbindungszeitlimit, keine HTTP-Antwort. Aktueller Inhalt und Installation nicht geprüft. Frühere Suchnachweise ersetzen keinen heutigen Zugang.}
 }
 @misc{palm4u_kb_lokal,
   author       = {{ProPolis / PALM-4U Support}},
@@ -2195,7 +2195,7 @@
   year         = {2026},
   url          = {https://oasity.lze-innovation.de/},
   urldate      = {2026-11-14},
-  note         = {Aktuelles Anbieterangebot gelesen: PALM-4U-GUI-Basis; Free nur Eingabedaten für lokale nichtkommerzielle Simulationen, kostenpflichtiger Standard-Vollumfang, Teaching auf Anfrage. Keine Kontoanlage und kein Praxistest; Lizenz des gehosteten Produkts nicht aus der offenen Basis abgeleitet.}
+  note         = {Angebotsseite am 14.11.2026 erneut direkt per HTTP 200 gelesen. HTML enthält Registrierungs-/Abonnementlinks über wp-login.php zum Bestellsystem. Free laut Anbieter nur Eingaben für lokale nichtkommerzielle Simulationen; Standard kostenpflichtig, Teaching auf Anfrage. Keine Kontoanlage, kein geprüfter Simulationsbetrieb, keine festgestellte PALM-Kernversion. Erreichbarer Vertrieb ist kein Implementierungs- oder PALM-25-Nachweis.}
 }
 
 @misc{fraunhofer2026oasity,
@@ -2285,7 +2285,7 @@
   version      = {782807ec836500fa465dd002fc32a05bbba727a5},
   url          = {https://github.com/dongqi-DQ/GEO4PALM/tree/782807ec836500fa465dd002fc32a05bbba727a5},
   urldate      = {2026-11-14},
-  note         = {HEAD über GitHub-API am 14.11.2026 geprüft: 24.11.2025. GPL-3.0 laut Repository. README, run_config_static.py und util/tools/palm_domain_utility.py selektiv statisch geprüft; kein Betrieb und keine Aussage über unbeobachtete aktuelle Nutzung.}
+  note         = {Commit-API und fixierte README am 14.11.2026 erneut HTTP 200: HEAD 782807ec836500fa465dd002fc32a05bbba727a5 vom 24.11.2025. GPL-3.0 laut Repository. README, run_config_static.py und util/tools/palm_domain_utility.py selektiv statisch gelesen. Domänen-GUI und Präprozessor belegt; kein aktueller PALM-25.10.1-End-to-End-Betrieb geprüft, keine laufende Nutzung daraus abgeleitet.}
 }
 
 @software{palmmeteo_code2026,
@@ -2295,7 +2295,7 @@
   version      = {3118f50e8fd99288aee760b8b8e2cde4d6eb5b81},
   url          = {https://github.com/PALM-tools/palmmeteo},
   urldate      = {2026-11-14},
-  note         = {README, Lizenz- und Commit-Metadaten geprüft: HEAD 3118f50e8fd99288aee760b8b8e2cde4d6eb5b81, 15.08.2026, GPL-3.0. Fachlicher Präprozessor; keine erneute Ausführung im Rechercheauftrag.}
+  note         = {Öffentliche Commit-API am 14.11.2026 HTTP 200: HEAD 3118f50e8fd99288aee760b8b8e2cde4d6eb5b81 vom 15.08.2026. README, Lizenzangaben und .gitlab-ci.yml selektiv gelesen; CI-Definition enthält Unit-/Integrationstests, deren erfolgreicher Lauf wurde nicht geprüft. Zusätzlich README des eingebundenen palm_meteo-Pakets im fixierten PALM-25.10.1-Release d0c15822d0c60a665445286b3036ac04eef7a3d6 öffentlich mit HTTP 200 gelesen. Präprozessor, keine vollständige Maßnahmen-/Analyseoberfläche; nicht ausgeführt.}
 }
 
 @misc{lczwizard_code2026,
@@ -2304,7 +2304,7 @@
   year         = {2026},
   url          = {https://gitlab.palm-model.org/tools/lcz-wizard/-/releases},
   urldate      = {2026-11-14},
-  note         = {Release-API am 14.11.2026 geprüft: v26.10 vom 27.10.2026, v25.10 vom 16.10.2026. Kein Schluss aus Releaseaktivität auf selbstständige Nutzbarkeit; Lizenzprüfung und Ausführung dieser Releasefassungen nicht durchgeführt.}
+  note         = {Release-API am 14.11.2026 HTTP 200 gelesen: v25.10 vom 16.10.2026, Commit 14f37759df2fab9ae05a2319a210a196cee84769, beschreibt ausdrücklich Kompatibilität und Kopplung mit palm_csd/PALM 25.10. v26.10 vom 27.10.2026 bezieht sich dagegen auf PALM 26.10 und führt einen gemeinsamen Desktophelfer lcz_toolkit.py auf. Letzterer nicht der 25er Fassung zugeschrieben. Statistische LCZ-Präprozessierung; keine Ausführung oder Lizenzprüfung der Releasefassungen.}
 }
 
 @software{glidesol_software2026,
@@ -3150,4 +3150,31 @@
   doi     = {10.1016/j.uclim.2026.103175},
   url     = {http://doi.org/10.1016/j.uclim.2026.103175},
   note    = {Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@misc{palm25101_werkzeuge,
+  author       = {{PALM Model System}},
+  title        = {Mit PALM 25.10.1 ausgelieferte GUI- und Visualisierungswerkzeuge},
+  howpublished = {Öffentlicher Quellstand, Commit d0c15822d0c60a665445286b3036ac04eef7a3d6},
+  url          = {https://gitlab.palm-model.org/releases/palm_model_system/-/tree/d0c15822d0c60a665445286b3036ac04eef7a3d6/packages},
+  urldate      = {2026-11-14},
+  note         = {Am 14.11.2026 Paketbaum und Dateien über die öffentliche GitLab-API HTTP 200 gelesen: packages/gui/palmrungui/README.md Z. 1--3 und 35--41 sowie main.py Z. 20--40; packages/gui/gridfinder/palm_gf selektiv; packages/gui/watchdog/palm_wd Z. 20--44; packages/visualization/palmplot/README.md Z. 1--3 und 31--33. palmrun-GUI setzt bestehenden Fall voraus; main.py nennt Version 25.10.1. Gridfinder ist Gitterhilfe, watchdog ein Batchmonitor mit PyQt4-/ConfigParser-Importen; palmplot NCL-Visualisierung vorhandener NetCDF-Ausgaben. Keine Installation, kein Lauf und keine Vollprüfung aller Quelldateien. Zusätzlich READMEs von packages/static_driver/palm_csd und packages/dynamic_driver/palm_meteo desselben Commits öffentlich gelesen. Keine anderen lokalen Repositories aufgerufen.}
+}
+
+@misc{joss_ki_policy,
+  author       = {{Journal of Open Source Software}},
+  title        = {JOSS Policies: AI usage policy},
+  howpublished = {Aktuelle offizielle Dokumentation},
+  url          = {https://joss.readthedocs.io/en/latest/policies.html},
+  urldate      = {2026-11-14},
+  note         = {Gelesen 14.11.2026 (Abschnitt AI usage policy, Author AI usage): generative KI für die meisten Teile einer Einreichung erlaubt, ausdrücklich auch Softwareerstellung; Pflichtabschnitt zur KI-Nutzung im Paper mit Werkzeug und Version, Einsatzorten (Code, Dokumentation, Manuskript), Art der Unterstützung und Bestätigung, dass Menschen alle KI-Inhalte geprüft, verändert und validiert haben; Menschen treffen die wesentlichen Architektur- und Designentscheidungen; unvollständige Offenlegung gilt als Verstoß. Gesprächsweise KI-Nutzung im Austausch mit Editoren und Gutachtern untersagt (außer Übersetzung)}
+}
+
+@misc{ubiquity_ki_policy,
+  author       = {{Ubiquity Press}},
+  title        = {Policy on the Use of GenAI Tools in the Publication Process},
+  howpublished = {Verlagsrichtlinie (Verlag des Journal of Open Research Software)},
+  url          = {https://ubiquitypress.com/site/AI-policy},
+  urldate      = {2026-11-14},
+  note         = {Gelesen 14.11.2026, Seite zuletzt geprüft vom Verlag am 07.11.2024: Autoren dürfen GenAI bei der Manuskripterstellung nach den folgenden Auflagen nutzen; die Auflagen selbst wurden beim Abruf nicht vollständig wiedergegeben. ZU PRUEFEN vor Einreichung: Auflagen für Autoren, Ort und Form der Offenlegung, Geltung für Code}
 }
