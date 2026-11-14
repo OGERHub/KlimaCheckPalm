@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 0.9.17</title>
+<title>KlimaCheck Web 0.9.18</title>
 <style>
 .schwebend{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(820px,94vw);max-height:80vh;overflow:auto;
  background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
@@ -723,7 +723,10 @@ async function logLaden(){if(!logFall)return;
  try{const d=await api(`/api/lauf/log?fall=${logFall}&datei=${$('logdatei').value}`);$('logfall').textContent=`${logFall}`;
   $('logtext').textContent=d.vorhanden?d.zeilen.join('\n'):'(noch nicht vorhanden)';$('logtext').scrollTop=1e9}catch(e){meldung(e.message,1)}}
 async function logEditor(){if(!logFall){meldung('Erst einen Fall wählen („Log“ in der Tabelle).',1);return}
+ if(!AMSERVER){location.href=`/api/lauf/log/datei?fall=${encodeURIComponent(logFall)}&datei=${$('logdatei').value}`;return}   // Browser auf anderem Rechner: herunterladen
  try{const d=await post('/api/lauf/log/oeffnen',{fall:logFall,datei:$('logdatei').value});meldung('Im Editor geöffnet: '+d.geoeffnet)}catch(e){meldung(e.message,1)}}
+const AMSERVER=['localhost','127.0.0.1','[::1]'].includes(location.hostname);   // sonst Client-Server im LAN
+if(!AMSERVER){$('logeditor').textContent='Herunterladen';$('logeditor').title='Ganzes Log herunterladen (der Server ist ein anderer Rechner)';$('logtext').title='Doppelklick: herunterladen'}
 $('logdatei').onchange=logLaden;$('logneu').onclick=logLaden;$('logeditor').onclick=logEditor;$('logtext').ondblclick=logEditor;
 async function protokollLaden(){if(!Z)return;
  try{const p=await api(`/api/protokoll?n=80&standort=${Z.standort}`);

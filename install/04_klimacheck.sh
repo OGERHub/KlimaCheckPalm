@@ -7,6 +7,11 @@ lauf bash "$KC_REPO/scripts/venv_anlegen.sh"
 mkdir -p "$KC_DATEN/projekte" "$KC_DATEN/gemeinsam/klima/meteo" "$KC_DATEN/pakete" "$KC_DATEN/szenarien" \
          "$KC_DATEN/batches" "$KC_DATEN/protokoll" "$(dirname "$KC_UMGEBUNG")"
 [ -d "$KC_PALM_CSD" ] || log "Hinweis: palm_csd fehlt unter $KC_PALM_CSD (PALM-Bäume gehen erst nach install/02_palm.sh)"
+# Zugangsschlüssel für Browser auf anderen Rechnern (Client-Server im LAN, web/starten.sh mit KC_HOST):
+# einen vorhandenen behalten, sonst einen neuen erzeugen. Die Datei ist deshalb nur für den Besitzer lesbar.
+ZUGANG=${KC_ZUGANG:-$(sed -n "s/^export KC_ZUGANG='\(.*\)'$/\1/p" "$KC_UMGEBUNG" 2>/dev/null || true)}
+[ -n "$ZUGANG" ] || ZUGANG=$(python3 -c 'import secrets; print(secrets.token_urlsafe(18))')
+umask 077
 cat > "$KC_UMGEBUNG" <<EOF
 # KlimaCheck-Umgebung, geschrieben von install/04_klimacheck.sh am $(date -u +%Y-%m-%dT%H:%M:%SZ)
 # Gelesen von web/starten.sh; für Burntest und Hand-Starts vorher "source" ausführen.
@@ -24,6 +29,10 @@ export KC_SZENARIEN='$KC_DATEN/szenarien'
 export KC_BATCHES='$KC_DATEN/batches'
 export KC_PROTOKOLL='$KC_DATEN/protokoll/web.jsonl'
 export KC_PALMRUN_OPTIONEN='-c gfortran_default -a "d3#" -X $KC_KERNE -v -z'
+# Web im lokalen Netz: KC_HOST setzen (0.0.0.0 = alle Adressen), Browser dann mit diesem Schlüssel
+export KC_ZUGANG='$ZUGANG'
+# export KC_HOST=0.0.0.0
 case ":\$PATH:" in *":$KC_PALM_BUILD/bin:"*) ;; *) export PATH='$KC_PALM_BUILD/bin':"\$PATH";; esac
 EOF
-log "Umgebungsdatei geschrieben: $KC_UMGEBUNG"
+chmod 600 "$KC_UMGEBUNG"
+log "Umgebungsdatei geschrieben: $KC_UMGEBUNG (enthält den Zugangsschlüssel KC_ZUGANG)"

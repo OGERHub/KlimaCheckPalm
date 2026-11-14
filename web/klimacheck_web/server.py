@@ -12,15 +12,15 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
-from . import ergebnisse, werkzeuge
+from . import ergebnisse, werkzeuge, zugang
 from .batch import Batches
 from .speicher import Speicher
 
-VERSION = "0.9.17"
+VERSION = "0.9.18"
 app = FastAPI(title=f"KlimaCheck Web {VERSION}")
 sp = Speicher()
 bt = Batches(sp, sp.k.batches)
@@ -51,6 +51,40 @@ def _json(a: np.ndarray, nachkomma: int = 2):
 async def kein_cache(request, call_next):
     r = await call_next(request)
     r.headers["Cache-Control"] = "no-store"
+    return r
+
+
+@app.middleware("http")                                     # zuletzt registriert = läuft zuerst
+async def zugang_pruefen(request: Request, call_next):
+    """Browser auf anderen Rechnern brauchen den Zugangsschlüssel (zugang.py)."""
+    host = request.client.host if request.client else None
+    if zugang.erlaubt(request.url.path, host, request.cookies.get(zugang.COOKIE), request.headers.get(zugang.KOPF)):
+        return await call_next(request)
+    if request.url.path.startswith("/api/"):
+        return JSONResponse({"detail": "Zugangsschlüssel fehlt oder ist falsch: /anmelden"}, status_code=401)
+    return RedirectResponse("/anmelden", status_code=303)
+
+
+@app.get("/anmelden")
+def anmelden_seite():
+    return HTMLResponse(zugang.SEITE)
+
+
+class Anmeldung(BaseModel):
+    schluessel: str
+
+
+@app.post("/api/anmelden")
+def anmelden(q: Anmeldung, request: Request):
+    host = request.client.host if request.client else None
+    if not zugang.pruefen(q.schluessel):
+        sp.protokolliere("anmeldung_abgelehnt", rechner=host)
+        raise HTTPException(status_code=401, detail="Zugangsschlüssel falsch"
+                            if zugang.schluessel() else "Auf dem Server ist kein Zugangsschlüssel (KC_ZUGANG) gesetzt")
+    sp.protokolliere("angemeldet", rechner=host)
+    r = JSONResponse({"ok": True})
+    r.set_cookie(zugang.COOKIE, zugang.merkmal(zugang.schluessel()), max_age=zugang.GUELTIG_S,
+                 httponly=True, samesite="strict")
     return r
 
 
@@ -327,8 +361,19 @@ class LogOeffnen(BaseModel):
 
 
 @app.post("/api/lauf/log/oeffnen")
-def log_oeffnen(q: LogOeffnen):
+def log_oeffnen(q: LogOeffnen, request: Request):
+    if not zugang.lokal(request.client.host if request.client else None):
+        raise HTTPException(status_code=400, detail="Im Editor öffnen geht nur am Server selbst; hier: herunterladen")
     return _fehler(lambda: sp.log_oeffnen(q.fall, q.datei))
+
+
+@app.get("/api/lauf/log/datei")
+def log_datei(fall: str, datei: str = "palmrun.log"):
+    """Ganzes Log zum Herunterladen (Browser auf einem anderen Rechner)."""
+    pfad = Path(_fehler(lambda: sp.lauf_log(fall, datei, 1))["datei"])
+    if not pfad.exists():
+        raise HTTPException(status_code=404, detail=f"{pfad.name} gibt es noch nicht")
+    return FileResponse(pfad, media_type="text/plain; charset=utf-8", filename=f"{fall}_{pfad.name}")
 
 
 @app.get("/api/faelle")

@@ -50,4 +50,15 @@ p.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8
 print("Impressum:", p, d)
 PYEOF
 fi
-exec "$PY" -m uvicorn klimacheck_web.server:app --app-dir . --host 127.0.0.1 --port ${KC_PORT:-8008}
+# Client-Server im lokalen Netz: KC_HOST=0.0.0.0 (oder die LAN-Adresse) macht den Server für Browser auf
+# anderen Rechnern erreichbar; die brauchen dann den Zugangsschlüssel KC_ZUGANG (klimacheck_web/zugang.py).
+# Vorgabe 127.0.0.1: nur dieser Rechner.
+HOST=${KC_HOST:-127.0.0.1}
+PORT=${KC_PORT:-8008}
+case "$HOST" in
+  127.0.0.1|localhost|::1) echo "KlimaCheck: http://127.0.0.1:$PORT (nur dieser Rechner)" >&2;;
+  *) [ -n "${KC_ZUGANG:-}" ] || { echo "KC_HOST=$HOST ohne Zugangsschlüssel: KC_ZUGANG in $U setzen (bash install/04_klimacheck.sh erzeugt einen)" >&2; exit 2; }
+     export KC_ZUGANG
+     echo "KlimaCheck: http://$(hostname):$PORT (im lokalen Netz; Schlüssel: KC_ZUGANG in $U; Firewall-Port $PORT/tcp)" >&2;;
+esac
+exec "$PY" -m uvicorn klimacheck_web.server:app --app-dir . --host "$HOST" --port "$PORT"

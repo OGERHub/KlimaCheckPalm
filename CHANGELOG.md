@@ -5,6 +5,15 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](docs/arbeitsstand.md).
 
+## 0.9.18 – 14.11.2026
+
+- Client-Server im lokalen Netz: Webserver und PALM auf dem Rechenrechner, Browser auf einem anderen Rechner.
+  `web/starten.sh` liest `KC_HOST` (Vorgabe 127.0.0.1) und `KC_PORT`; mit einer anderen Adresse nur mit
+  Zugangsschlüssel `KC_ZUGANG`, den `install/04_klimacheck.sh` erzeugt (Umgebungsdatei jetzt nur für den
+  Besitzer lesbar). Anmeldeseite `/anmelden`, Cookie mit abgeleitetem Merkmal, Kopf `X-KC-Zugang` für
+  Skripte (`klimacheck_web/zugang.py`); der Rechner selbst braucht keinen Schlüssel.
+- Log: auf einem anderen Rechner „Herunterladen“ (`GET /api/lauf/log/datei`) statt „Im Editor öffnen“.
+
 ## 0.9.17 – 14.11.2026
 
 - Erklärungen zu den Maßnahmen: Themen Vegetation (Stufe 1), Baum (Stufe 2), PALM-Baum (Stufe 3) und

@@ -1,4 +1,4 @@
-# web – Ist-/Plan-Oberfläche (KlimaCheck Web 0.9.17)
+# web – Ist-/Plan-Oberfläche (KlimaCheck Web 0.9.18)
 
 Bedienung: [Kurzanleitung](../docs/web/kurzanleitung.md) und [Anleitung](../docs/web/anleitung.md)
 (in der Oberfläche unter „Hilfe“; `static/hilfe.html` wird mit `python3 web/hilfe_bauen.py`

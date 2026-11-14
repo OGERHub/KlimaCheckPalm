@@ -1,6 +1,6 @@
 # Softwarestand
 
-Stand 14.11.2026, Version 0.9.17 ([CHANGELOG](../CHANGELOG.md)). Was im Repository implementiert und
+Stand 14.11.2026, Version 0.9.18 ([CHANGELOG](../CHANGELOG.md)). Was im Repository implementiert und
 getestet ist, welche Programme außerhalb laufen und wie ein Fall entsteht. Was offen ist, steht im
 [Arbeitsstand](arbeitsstand.md); die fachliche Begründung in der
 [Methode](palm/methode-les-tagesgang.md). Der Stand vom 11.11.2026 (Läufe, Puffervergleich,
@@ -16,7 +16,7 @@ Aufrufe aller Skripte: [Werkzeuge](werkzeuge.md).
 | `site/gemeinsam/scripts` | Landesadapter HE und NRW mit Quellenrezepten, Kartierung und Export (offene Daten), ENVI-met-Import und Lage, Standort- und Antriebsrezepte, DWD, Projektläufer, Datenmanifest | [site/README.md](../site/README.md), [Ablage](ablage.md), [ENVI-met-Adapter](envimet-adapter.md) |
 | `validation/palm/les_tag` | Fallbau für PALM (`fall_bauen.py`: Treiber, Namelist, PALM-meteo-Konfiguration, Kernmaske), gemessene Strahlung in den dynamischen Treiber, Prüfskripte | [Methode](palm/methode-les-tagesgang.md) |
 | `validation/palm/burntest` | Burntest A–D: Läufer, Matrix, Auswertung A–C | [Burntest](palm/burntest.md) |
-| `web/` | Weboberfläche 0.9.17 und Batchläufer (`klimacheck_web.batch`) | [web/README.md](../web/README.md), [Anleitung](web/anleitung.md) |
+| `web/` | Weboberfläche 0.9.18 und Batchläufer (`klimacheck_web.batch`) | [web/README.md](../web/README.md), [Anleitung](web/anleitung.md) |
 | `install/` | Einrichtung auf einem Rechner, Prüfung mit Rauchtest, Datenordner packen und umziehen; KlimaCheck-Patch für PALM-meteo (`install/patches`, GPL-3.0-or-later) | [install/README.md](../install/README.md) |
 | `scripts/` | Literaturliste, Dokumentationsprüfung, venv | [Werkzeuge](werkzeuge.md) |
 
