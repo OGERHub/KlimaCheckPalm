@@ -355,7 +355,8 @@ def schreibe_static(pfad: str, ergebnis: dict, origin_time: str) -> None:
     nc.title = m["title"]; nc.Conventions = "CF-1.7"
     nc.origin_lat, nc.origin_lon = m["origin_lat"], m["origin_lon"]
     nc.origin_x, nc.origin_y, nc.origin_z = m["origin_x"], m["origin_y"], 0.0
-    nc.origin_time = origin_time; nc.rotation_angle = float(ergebnis["bericht"].get("drehung_grad", 0.0))
+    # PALM verlangt 0–360° (DRV0041, netcdf_data_input_init); −0,39° (Stonemill) = 359,61° im Uhrzeigersinn
+    nc.origin_time = origin_time; nc.rotation_angle = float(ergebnis["bericht"].get("drehung_grad", 0.0)) % 360.0
     nc.source = f"KlimaCheck core palm_treiber, Katalog {ergebnis['bericht']['katalog_version']}"
     nc.createDimension("x", len(f["x"])); nc.createDimension("y", len(f["y"]))
     nc.createDimension("zlad", len(f["zlad"])); nc.createDimension("nsurface_fraction", 3)

@@ -63,6 +63,20 @@ class PaketStatic(unittest.TestCase):
             self.assertEqual(info["treiber"]["baeume_verwendet"], 1)
 
 
+class Koordinatensystem(unittest.TestCase):
+    def test_crs_utm32_beide_ellipsoide(self):
+        # ENVI-met-INX georeferenzieren in EPSG:32632 (WGS 84), Länderdaten in EPSG:25832 (GRS80)
+        with tempfile.TemporaryDirectory() as d:
+            for epsg, f in ((25832, 298.257222101), (32632, 298.257223563)):
+                with Dataset(Path(d) / f"{epsg}.nc", "w") as nc:
+                    fb.crs_variable(nc, epsg)
+                    self.assertEqual(nc["crs"].epsg_code, f"EPSG:{epsg}")
+                    self.assertEqual(nc["crs"].inverse_flattening, f)
+                    self.assertEqual(nc["crs"].longitude_of_central_meridian, 9.0)
+            with Dataset(Path(d) / "x.nc", "w") as nc, self.assertRaises(ValueError):
+                fb.crs_variable(nc, 4326)
+
+
 class Umgebung(unittest.TestCase):
     def test_ring_nicht_im_kern(self):
         """--kontext: Umgebungsring wird mitgerechnet, aber nicht ausgewertet."""

@@ -311,12 +311,13 @@ class Batches:
 
 
 def main(argv=None) -> None:
-    """Batch ohne Oberfläche anlegen: python3 -m klimacheck_web.batch anlegen datei.json
+    """Batch ohne Oberfläche: python3 -m klimacheck_web.batch anlegen datei.json | starten | status | liste |
+    loeschen <name> (Batchordner und nie gebaute Fallordner; gebaute Fälle bleiben)
     datei.json = {"name": ..., "standort": ..., "eintraege": [{"szenario": ..., "einstellungen": {...}}]}"""
     import argparse
     from .speicher import Speicher
     ap = argparse.ArgumentParser(description="KlimaCheck-Batch anlegen, starten, Status")
-    ap.add_argument("befehl", choices=("anlegen", "starten", "status", "liste"))
+    ap.add_argument("befehl", choices=("anlegen", "starten", "status", "liste", "loeschen"))
     ap.add_argument("ziel", nargs="?", help="JSON-Datei (anlegen) oder Batchname")
     a = ap.parse_args(argv)
     sp = Speicher()
@@ -327,6 +328,8 @@ def main(argv=None) -> None:
         d = json.loads(Path(a.ziel).read_text(encoding="utf-8"))
         st = bt.anlegen(d["name"], d["standort"], d["eintraege"], d.get("notiz", ""))
         print(f"angelegt: {st['skript']}\nstarten:  {st['start_befehl']}"); return
+    if a.befehl == "loeschen":
+        print(json.dumps(bt.loeschen(a.ziel), ensure_ascii=False, indent=1)); return
     st = bt.starten(a.ziel) if a.befehl == "starten" else bt.status(a.ziel)
     st.pop("skript_text", None)
     print(json.dumps(st, ensure_ascii=False, indent=1, default=str))

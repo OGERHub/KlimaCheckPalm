@@ -33,6 +33,15 @@ class Gitter(unittest.TestCase):
         self.assertLessEqual(np.max(np.diff(zu)), 4.0 + 1e-9)
         self.assertTrue(np.allclose(zu, _zu_palmmeteo(1.0, g["nz"], 25.0, 1.08, 4.0)))
 
+    def test_relief(self):
+        # Steinmühle 13.11.2026: Bäume bis 22,51 m auf Gelände mit 5 m Unterschied; PALM-meteo verlangt
+        # Streckungsbeginn über Gelände + Oberkante + 3 Ebenen (dort 27 + 3 = 30 m), vorher 28 m
+        g = vertikales_gitter(22.51, relief=5.0)
+        self.assertGreaterEqual(g["dz_stretch_level"], 30.0)
+        self.assertEqual(g["dz_stretch_level"], 33.0)
+        self.assertGreaterEqual(g["oberrand"], 7.5 * 22.51 + 5.0)
+        self.assertEqual(vertikales_gitter(22.51)["dz_stretch_level"], 28.0)          # ohne Gelände wie bisher
+
     def test_ungerader_level_waere_falsch(self):
         # Bei Level auf einer zu-Ebene (25,5) beginnen PALM und PALM-meteo eine Ebene versetzt
         a = _zu_palm(1.0, 60, 25.5, 1.08, 4.0); b = _zu_palmmeteo(1.0, 60, 25.5, 1.08, 4.0)

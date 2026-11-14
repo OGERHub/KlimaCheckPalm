@@ -63,17 +63,20 @@ def _zu_palmmeteo(dz, nz, level, faktor, dz_max):
 
 def vertikales_gitter(hmax: float, dz: float = 1.0, fein_puffer: float = 5.0,
                       faktor: float = 1.08, dz_max: float = 4.0, hoehe_faktor: float = 7.5,
-                      mindest_hoehe: float = 30.0, nz_vielfaches: int = 1) -> dict:
+                      mindest_hoehe: float = 30.0, nz_vielfaches: int = 1, relief: float = 0.0) -> dict:
     """Parameter für PALM (&initialization_parameters) und PALM-meteo (domain:).
 
     nz_vielfaches: nz auf ein Vielfaches aufrunden (Zerlegung für den FFT-Löser).
+    relief: Geländeunterschied im Gebiet (m). Die Objekte stehen bis zu `relief` höher als der
+    tiefste Punkt; feines Gitter und Gesamthöhe zählen ab dort. PALM-meteo verlangt, dass die
+    Streckung über Gelände plus Oberkante plus nscl_free (3) Ebenen beginnt (setup_staticdriver.py).
     """
     if faktor > 1.12:
         raise ValueError("Streckfaktor über 1,12 (PALM-Doku: Diskretisierungsfehler)")
-    level = math.ceil((hmax + fein_puffer) / dz) * dz              # ganzzahliges Vielfaches von dz
+    level = math.ceil((hmax + relief + fein_puffer) / dz) * dz     # ganzzahliges Vielfaches von dz
     if level <= 1.5 * dz:
         level = 2 * dz                                             # PAC0216: nicht in der Bodenschicht
-    ziel = max(hoehe_faktor * hmax, mindest_hoehe, level + 4 * dz)
+    ziel = max(hoehe_faktor * hmax + relief, mindest_hoehe, level + 4 * dz)
     nz = int(level / dz) + 1
     while True:
         zu = _zu_palm(dz, nz, level, faktor, dz_max)
@@ -87,7 +90,7 @@ def vertikales_gitter(hmax: float, dz: float = 1.0, fein_puffer: float = 5.0,
     oben = zu[-1] + dz_oben / 2.0
     return {
         "dz": dz, "nz": nz, "dz_stretch_level": level, "dz_stretch_factor": faktor,
-        "dz_max": dz_max, "zu": zu, "oberrand": oben, "h_max": hmax,
+        "dz_max": dz_max, "zu": zu, "oberrand": oben, "h_max": hmax, "relief": relief,
         "fein_bis": level, "rayleigh_damping_height": round(2.0 / 3.0 * zu[-1], 1),
     }
 

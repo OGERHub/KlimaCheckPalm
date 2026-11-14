@@ -59,13 +59,19 @@ FFT_RUNDUNG = False
 VIELFACHES = 8                                        # nx+1, ny+1, nz teilbar für 8 Kerne
 
 
+# UTM Zone 32N: gleiche Projektion, verschiedene Ellipsoide. 25832 = ETRS89 (GRS80, Köln, Länderdaten),
+# 32632 = WGS 84 (Georeferenz der ENVI-met-INX, z. B. Steinmühle ohne Lageeinpassung).
+UTM32_INVERSE_ABPLATTUNG = {25832: 298.257222101, 32632: 298.257223563}
+
+
 def crs_variable(nc: Dataset, epsg: int = EPSG) -> None:
     """Variable crs mit allen Attributen, die PALM liest (netcdf_data_input_mod.f90, Zeile 1004 ff.).
 
-    Werte = Definition UTM Zone 32N auf GRS80 (EPSG:25832). PALM-meteo verlangt die Variable.
+    Werte = Definition UTM Zone 32N auf GRS80 (EPSG:25832) bzw. WGS 84 (EPSG:32632). PALM-meteo
+    verlangt die Variable.
     """
-    if epsg != 25832:
-        raise ValueError(f"crs-Attribute nur für EPSG:25832 hinterlegt, nicht für EPSG:{epsg}")
+    if epsg not in UTM32_INVERSE_ABPLATTUNG:
+        raise ValueError(f"crs-Attribute nur für EPSG:{sorted(UTM32_INVERSE_ABPLATTUNG)} hinterlegt, nicht für EPSG:{epsg}")
     c = nc.createVariable("crs", "i4")
     c.long_name = "coordinate reference system"
     c.epsg_code = f"EPSG:{epsg}"
@@ -78,7 +84,7 @@ def crs_variable(nc: Dataset, epsg: int = EPSG) -> None:
     c.longitude_of_prime_meridian = 0.0
     c.scale_factor_at_central_meridian = 0.9996
     c.semi_major_axis = 6378137.0
-    c.inverse_flattening = 298.257222101
+    c.inverse_flattening = UTM32_INVERSE_ABPLATTUNG[epsg]
 
 
 def puffer_static(quelle: str, ziel: str, richtung: float, luv: float, lee: float, seite: float):
@@ -463,7 +469,10 @@ def main(argv=None) -> dict:
     else:
         hm_szene = hmax_static(a.quelle)
     hm = max(a.hmax or 0.0, hm_szene)
-    gitter = vertikales_gitter(hm, nz_vielfaches=VIELFACHES)
+    relief = 0.0                                          # Gelände im Paket (Steinmühle 0–5 m): Gitter darüber
+    if a.paket and szene.gelaende is not None and np.isfinite(szene.gelaende).any():
+        relief = float(np.nanmax(szene.gelaende) - np.nanmin(szene.gelaende))
+    gitter = vertikales_gitter(hm, nz_vielfaches=VIELFACHES, relief=relief)
     faktoren = (a.puffer, 2 * a.puffer, a.puffer / 2) if a.puffer else STUFEN[a.stufe]
     if a.puffer is not None and not 0.25 <= a.puffer <= 10:
         raise SystemExit("--puffer: 0,25 bis 10 (Vielfache von h_max)")
@@ -477,6 +486,7 @@ def main(argv=None) -> dict:
     else:
         nx, ny, dx, kern, info, lat, lon = puffer_static(a.quelle, ziel, f.richtung, luv, lee, seite)
     np.save(job / f"{a.fall}_kern.npy", kern)
+    proj_epsg = szene.epsg if a.paket else EPSG          # wie die Variable crs im statischen Treiber
 
     if a.modus == "oberflaeche":
         import math
@@ -499,12 +509,12 @@ def main(argv=None) -> dict:
         von_utc = tag + timedelta(hours=a.von - a.utc_versatz)
         yaml = synthetic_yaml_reihe(reihe, f, a.fall, str(Path(a.jobs).expanduser()), von_utc, a.bis - a.von,
                                     gitter=gitter, winddamp=not a.ohne_winddamp)
-        yaml = yaml.replace("domain:\n", f"domain:\n    proj_palm: 'EPSG:{EPSG}'\n", 1)
+        yaml = yaml.replace("domain:\n", f"domain:\n    proj_palm: 'EPSG:{proj_epsg}'\n", 1)
         (job / f"{a.fall}.yaml").write_text(yaml)
     else:
         yaml = synthetic_yaml(f, a.fall, str(Path(a.jobs).expanduser()), tag, a.von, a.bis,
                               gitter=gitter, utc_versatz=a.utc_versatz, winddamp=not a.ohne_winddamp)
-        yaml = yaml.replace("domain:\n", f"domain:\n    proj_palm: 'EPSG:{EPSG}'\n", 1)
+        yaml = yaml.replace("domain:\n", f"domain:\n    proj_palm: 'EPSG:{proj_epsg}'\n", 1)
         (job / f"{a.fall}.yaml").write_text(yaml)
 
     p3d = None if a.modus == "oberflaeche" else P3D.format(nxm=nx - 1, nym=ny - 1, nz=gitter["nz"], dx=dx, dz=gitter["dz"],
@@ -577,7 +587,8 @@ def main(argv=None) -> dict:
 
     print(f"Fall {a.fall} in {job}")
     print(f"  h_max {hm:.1f} m; Puffer luv/lee/seite {luv:.0f}/{lee:.0f}/{seite:.0f} m {info['rollen']}")
-    print(f"  Gitter {nx} x {ny} x {gitter['nz']}, fein bis {gitter['fein_bis']} m, Oberrand {gitter['oberrand']:.1f} m")
+    print(f"  Gitter {nx} x {ny} x {gitter['nz']}, fein bis {gitter['fein_bis']} m, Oberrand {gitter['oberrand']:.1f} m"
+          + (f", Gelände {gitter['relief']:.1f} m Unterschied" if gitter.get("relief") else ""))
     if a.modus == "oberflaeche":
         print(f"  Oberflächenmodus: Vorlauf 24 h bis {a.bis} Uhr Ortszeit, Ausgabe im Vorlauf; kein pmeteo nötig")
     else:
