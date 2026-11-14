@@ -30,7 +30,7 @@ Schritte (Vorgabe status):
   klima       antrieb_bauen.py je Antriebsrezept; Meteo-Profile werden nur geprüft
   faelle      Batch anlegen (klimacheck_web.batch); startet nichts
   vergleich   Vergleichspaare Variante gegen Basis und wo sie zu sehen sind
-  export      Ergebnisse nach QGIS (noch nicht gebaut)
+  export      Fälle und Vergleiche als GeoTIFF/QML nach <projekt>/export (klimacheck_web.export)
 """
 from __future__ import annotations
 
@@ -287,12 +287,14 @@ def vergleich_status(r: dict, bf: dict) -> None:
               + (f": Weboberfläche Fall {a[0]}, Vergleich {b[0]}" if bereit else ""))
 
 
-def faelle_schritt(r: dict, trocken: bool, rechnung: str | None = None, klima: str | None = None) -> int:
-    auswahl = [f for f in faelle(r) if rechnung in (None, f["rechnung"]) and klima in (None, f["klima"])]
+def faelle_schritt(r: dict, trocken: bool, rechnung: str | None = None, klima: str | None = None,
+                   szenario: str | None = None) -> int:
+    auswahl = [f for f in faelle(r) if rechnung in (None, f["rechnung"]) and klima in (None, f["klima"])
+               and szenario in (None, f["szenario"])]
     if not auswahl:
         raise SystemExit(f"keine Fälle mit Rechnung {rechnung!r} und Klima {klima!r}; im Projekt: Rechnungen "
                          f"{', '.join(r['rechnung'])}, Klima {', '.join(k['name'] for k in r['klima'])}")
-    teil = "_".join(x for x in (klima, rechnung) if x)
+    teil = "_".join(x for x in (szenario, klima, rechnung) if x)
     name = f"{r['batch']}_{teil}" if teil else r["batch"]
     d = {"name": name, "standort": r["name"], "notiz": f"Projekt {r['name']}" + (f", nur {teil}" if teil else ""),
          "eintraege": [{"szenario": f["szenario"], "einstellungen": f["einstellungen"]} for f in auswahl]}
@@ -343,6 +345,7 @@ def main(argv=None) -> int:
     a.add_argument("--rechnung", help="faelle: nur diese Rechnung (Batch <batch>_<rechnung>), z. B. erst die kurzen "
                    "Oberflächenläufe")
     a.add_argument("--klima", help="faelle: nur diese Klimabedingung, z. B. messung_20260627")
+    a.add_argument("--szenario", help="faelle: nur dieses Szenario (ist oder eine Variante), z. B. für Rauschläufe")
     o, rest = a.parse_known_args(argv)
     if rest and o.schritt not in STANDORT_SCHRITTE:
         a.error(f"unbekannte Angaben: {' '.join(rest)}")
@@ -370,7 +373,7 @@ def main(argv=None) -> int:
     if o.schritt == "klima":
         return klima_schritt(r, o.trocken)
     if o.schritt == "faelle":
-        return faelle_schritt(r, o.trocken, o.rechnung, o.klima)
+        return faelle_schritt(r, o.trocken, o.rechnung, o.klima, o.szenario)
     return export_schritt(r, o.trocken)
 
 

@@ -5,6 +5,14 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](docs/arbeitsstand.md).
 
+## 0.9.17 – 14.11.2026
+
+- Erklärungen zu den Maßnahmen: Themen Vegetation (Stufe 1), Baum (Stufe 2), PALM-Baum (Stufe 3) und
+  Begrünung mit Schemazeichnung; Knöpfe „i“ an den Eingabefeldern der Werkzeuge und eine Zeile
+  „Erklärungen“ unter den Werkzeugen (Belag, Vegetation, Baum, PALM-Baum, Begrünung, Gebäude).
+- Rechenprofile `les_rauschen_e1/e2` (andere Zufallsfolge, `ensemble`) und `projekt.py faelle --szenario`;
+  `meteo_richtungen.py` legt Meteo-Profile je Anströmrichtung an.
+
 ## 0.9.16 – 14.11.2026
 
 - Ergebnisse in drei Reitern: „Maßnahmen vergleichen“, „Simulationen vergleichen“ (neu: alle Größen des

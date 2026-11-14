@@ -259,6 +259,30 @@
    "bild": "gebaeude.svg",
    "ort": "Reiter „Maßnahmen“: Neubau, Abriss, Gebäude ändern",
    "text": "Ein Gebäude wirkt dreifach: Es wirft Schatten, bremst und lenkt den Wind, und seine Wände und sein Dach heizen sich auf und strahlen Wärme ab. Die Höhe bestimmt Schatten und Windwirkung; ein höheres Gebäude erhöht außerdem h_max und damit das Rechengitter aller Simulationen des Standorts. Der Gebäudetyp ist der Gebäudetyp von PALM (Wohn- oder Bürogebäude nach Baujahr): Er legt Wandaufbau, Dämmung, Fensteranteil, Helligkeit (Albedo) und Innenraumwerte fest. Schulen passen am ehesten zu Bürogebäuden. Wand- und Dachmaterial lassen sich nur wählen, wenn das Standortpaket eigene Materialsätze mitbringt (etwa aus einem ENVI-met-Modell); sonst gilt der Aufbau des Gebäudetyps. Abriss macht aus Gebäudezellen Boden mit dem gewählten Belag."
+  },
+  "vegetation": {
+   "titel": "Vegetation malen (Stufe 1): Baumzellen und Hecke",
+   "bild": "vegetation.svg",
+   "ort": "Reiter „Maßnahmen“: Vegetation malen",
+   "text": "Die einfachste Art, Grün zu setzen: Mit dem Pinsel werden Zellen zu Baum oder Hecke. Jede Baumzelle bekommt eine Blattdichte von 1,0 m² Blattfläche je m³ Luft vom 40-%-Punkt der Höhe bis zur Höhe, eine Hecke 2,0 m²/m³ vom Boden bis zur Höhe. Das sind die Annahmen der Altversion ohne Messgrundlage. Gut für schnelle Entwürfe; einzelne Bäume mit Krone und Stamm bilden Stufe 2 (Baum) oder Stufe 3 (PALM-Baum) genauer ab. Wirkung in PALM: Blätter werfen Schatten, bremsen den Wind und verdunsten Wasser (Transpiration), das kühlt die Luft in und unter der Krone. Der Belag darunter bleibt."
+  },
+  "baum": {
+   "titel": "Baum (Stufe 2): Krone aus Höhe, Ansatz und Radius",
+   "bild": "baum.svg",
+   "ort": "Reiter „Maßnahmen“: Baum, Baum entfernen",
+   "text": "Ein Baum als Rotationsellipsoid: Höhe bis zur Kronenspitze, Kronenansatz (wo die Krone beginnt) und Kronenradius bestimmen die Form, die Dichteklasse die Blattdichte in der Krone (licht 0,5, mittel 1,0, dicht 1,5 m²/m³; Annahme des Katalogs ohne Primärbeleg). Ein Baum wirkt vor allem über den Schatten: Unter der Krone sinken Strahlung auf den Körper (T_mrt) und gefühlte Hitze deutlich, die Lufttemperatur nur wenig. Dazu bremst die Krone den Wind und verdunstet Wasser. Je dichter und größer die Krone, desto mehr Schatten, aber auch desto weniger Wind darunter. Der Stamm darf nicht auf einem Gebäude stehen."
+  },
+  "palmbaum": {
+   "titel": "PALM-Baum (Stufe 3): Baum einer Gattung",
+   "bild": "palmbaum.svg",
+   "ort": "Reiter „Maßnahmen“ (Erweitert): PALM-Baum",
+   "text": "Ein Baum aus PALMs eigenem Baumgenerator palm_csd: Gattung wählen, Höhe, Kronendurchmesser und LAI (Blattfläche je Bodenfläche der Krone) nach Bedarf angeben. Fehlende Werte kommen aus der projekteigenen Baumbibliothek (nur Werte mit Quelle), sonst aus der Vorgabetabelle von palm_csd. palm_csd verteilt die Blätter je nach Kronenform (Ellipsoid, Zylinder, Kegel, umgekehrter Kegel, Paraboloid, umgekehrtes Paraboloid) und mit einem Höhenprofil nach Lalic und Mihailovic (2004) so, dass die Summe dem LAI entspricht; dazu kommen Äste und Stamm (BAD). Das ist die genaueste Stufe, braucht aber die meisten Angaben. Woher jeder Wert stammt, zeigt Info und der Fallbericht."
+  },
+  "begruenung": {
+   "titel": "Fassaden- und Dachbegrünung",
+   "bild": "begruenung.svg",
+   "ort": "Reiter „Maßnahmen“: Fassade begrünen, Dach begrünen",
+   "text": "Begrünung wird über Gebäude gezogen und als Anteil angegeben. Fassade: Anteil der Wandfläche je Geschoss (Erdgeschoss, Obergeschosse); Wand, Fenster und Grün ergeben zusammen 1, der Fensteranteil kommt aus dem Gebäudetyp (0–29 %), mehr Grün als 1 minus Fenster geht nicht. Dach: Anteil der Dachfläche, extensiv (flach, LAI 2) oder intensiv (Dachgarten, LAI 4). Grüne Flächen heizen sich weniger auf, weil Pflanzen verdunsten und das Substrat Wärme puffert; das kühlt vor allem Wand- und Dachoberflächen und das Gebäude, auf Kopfhöhe im Hof meist wenig. In PALM gilt die Fassadenbegrünung für alle Wände einer Gebäudesäule, nicht je Himmelsrichtung."
   }
  }
 }

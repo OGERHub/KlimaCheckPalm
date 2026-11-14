@@ -112,7 +112,7 @@ def groessen_erklaert() -> str:
         teile.append(f'<h3 id="thema_{t}">{html.escape(e["titel"])}</h3>'
                      f'<img src="/groessen/{e["bild"]}" alt="{html.escape(e["titel"])}" style="max-width:480px;width:100%;border:1px solid #d5dfe0;border-radius:6px">'
                      f'<p>{inline(e["text"])}</p><p class="q">{wer}</p>')
-    return ('<h2 id="groessen">Größen und Gebäude erklärt</h2><p>Dieselben Texte und Grafiken öffnet in der Oberfläche der Knopf '
+    return ('<h2 id="groessen">Größen und Maßnahmen erklärt</h2><p>Dieselben Texte und Grafiken öffnet in der Oberfläche der Knopf '
             '<b>i</b> neben den Auswahllisten und Kartentiteln. Die Grafiken sind Schemazeichnungen, keine Modellergebnisse.</p>'
             + "".join(teile))
 

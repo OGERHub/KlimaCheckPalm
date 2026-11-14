@@ -1,0 +1,217 @@
+# Studien: Steinmühle, Liebigstraße, Methodenfall
+
+Stand 14.11.2026, Version 0.9.17. Konzept für drei Studien: welche Läufe, welche Szenarien, wie verglichen
+wird, mit den Aufrufen. Die Variantennamen sind Vorschläge; die Szenarien legt der Projektleiter in der
+Weboberfläche an (Standort wählen, Reiter „Szenario“, „Anlegen“) und trägt die Namen dann in `varianten` der
+jeweiligen `projekt.json` ein. Grundlagen: [Ablage](ablage.md), [Anleitung](web/anleitung.md),
+[Burntest](palm/burntest.md), Publikationsstrategie in `docs/protokoll-publikationspotenzial-lehrerfortbildung.md`
+und `docs/recherche-anwendungsluecke-mikroklimasimulation.md` (beide Arbeitsstand 14.11.2026, nicht versioniert).
+
+## 1. Gemeinsame Bausteine
+
+**Klimabedingungen** (gleich in beiden Projekten, damit Standorte vergleichbar sind):
+
+| Name | Art | Inhalt | Zweck |
+| --- | --- | --- | --- |
+| `heiss37_r000` … `heiss37_r315` | ideal | heißer Strahlungstag, Tmax 37 °C (16 Uhr), Tmin 21 °C, rH 43–75 %, Wind 2 m/s in 10 m, wolkenlos; Anströmung in 45°-Schritten | Richtungsabhängigkeit, Hotspots, Robustheit der Rangfolge; entspricht den ENVI-met-Idealläufen (Simple Forcing, 45°) |
+| `messung_20260627` | messung | gemessener 27.06.2026, Station Steinmühle (`klima/antrieb_2026-06.json`) | realer Tag, Abgleich mit Beobachtung und ENVI-met Full Forcing |
+| `try2015_heiss`, `try2045_heiss` | (geplant) | heißeste Periode des Testreferenzjahrs 2015 bzw. 2045 | Gegenwart gegen Zukunft. **Noch nicht rechenbar:** KlimaCheck liest TRY-FOX-Dateien noch nicht als Antrieb, `try2045` liegt nicht vor ([Arbeitsstand](arbeitsstand.md), Klimabedingungen erweitern) |
+
+Die Idealprofile legt `meteo_richtungen.py` an; Werte außer Tmax und Wind sind die des heißen Tags
+(`core/klimacheck_core/antrieb.py`). Tmax 37 °C und 2 m/s sind Festlegungen des Projektleiters (14.11.2026).
+
+**Rechnungen** (`site/gemeinsam/rechenprofile.json`): `oberflaeche_standard` (Minuten je Lauf, für das
+Screening über alle Richtungen), `les_standard` (Stunden bis Tage je Lauf, Puffer-Faktor 2, Fenster Sonne über
+30°, für die Hauptaussagen), `les_rauschen_e1`, `les_rauschen_e2` (wie `les_standard`, andere Zufallsfolge, für
+die Rauschschwelle).
+
+**Rechenaufwand, grob:** Oberflächenmodus etwa 10 min je Lauf. LES Steinmühle (184 × 216 × 80 Punkte,
+Puffer 2, 8 Prozesse) für 9–18 Uhr: ein bis zwei Tage je Lauf; die genaue Rate liefert der laufende Fall
+`kc_steinmuehle_ist_1`. Deshalb rechnet die LES nur ausgewählte Richtungen.
+
+**Vergleichsregeln für alle Studien:**
+
+1. Maßnahmenwirkung nur als Variante − Basis bei gleicher Klimabedingung und gleicher Rechnung (Reiter
+   „Maßnahmen vergleichen“, Export `site/projekt.sh <projekt> export`).
+2. Unterschiede zwischen Rechnungen (LES gegen Oberflächenmodus), Richtungen oder Klimabedingungen im Reiter
+   „Simulationen vergleichen“; das ist eine eigene Frage, keine Maßnahmenwirkung.
+3. Kenngrößen: T_mrt und UTCI (30-min-Mittel), Oberflächentemperatur, Lufttemperatur 2 m; je Nutzungsfläche
+   (Fläche im Tagesgang, z. B. Pausenhof, Sportfeld, Gehweg) Mittel 10–17 Uhr und Maximum, Anteil UTCI ≥ 32 °C
+   (starke Wärmebelastung); Energiebilanz und Bodentemperatur nach Tiefe zur Erklärung.
+4. LES-Unterschiede gelten erst oberhalb der Rauschschwelle aus den Läufen `les_rauschen_e1/e2`
+   (Studie C, F4); vorher nur als Tendenz berichten.
+5. Oberflächenmodus nur relativ (Luft und Wind vorgegeben): Rangfolge und Muster, keine absoluten UTCI-Werte.
+
+## 2. Studie A: Steinmühle, Jugend forscht
+
+**Frage:** Wo liegen die Hitze-Hotspots auf dem Schulgelände, und welche Maßnahme senkt dort die
+Hitzebelastung am stärksten? Grundlage ist die Voranalyse möglicher Hotspots; die ENVI-met-Läufe der
+Schüler (Idealtage 45°, heißer Tag, TRY) werden mit PALM gegengerechnet.
+
+**Stufe A0, Hotspots im Ist-Zustand:** `ist` × 8 Richtungen × Oberflächenmodus, dazu `ist` ×
+`messung_20260627` und `ist` × `heiss37_r180` als LES (läuft bereits als `les_standard`).
+Auswertung: Karten T_mrt, Oberflächentemperatur, UTCI um 15 Uhr je Richtung; Hotspot = Fläche, die in mindestens
+sechs von acht Richtungen im obersten Fünftel von T_mrt liegt (Vorschlag), in der LES bestätigt. Ergebnis:
+Messflächen (Tagesgang-Flächen) und eine Hotspotkarte (Export, QGIS).
+
+**Szenarien (Vorschlag, nach A0 an den Hotspots zu setzen):**
+
+| Name | Maßnahme |
+| --- | --- |
+| `kam_baeume` | Bäume (Stufe 2 oder PALM-Baum) über den Hotspots, Kronen so, dass der Hotspot um 15 Uhr im Schatten liegt (Schatten-Ansicht prüfen) |
+| `kam_entsiegelung` | versiegelte Hotspotflächen zu Rasen bzw. Kies |
+| `kam_heller_belag` | dunkle Beläge zu hellen (Beton, Tenne) an den Hotspots |
+| `kam_gruendach` | Dachbegrünung extensiv auf den Flachdächern |
+| `kam_kombi` | Kombination der wirksamsten Einzelmaßnahmen nach A1 |
+
+**Stufe A1, Screening:** alle Szenarien × 8 Richtungen + Messung im Oberflächenmodus (5 Szenarien + ist =
+6 × 9 = 54 Läufe, etwa 9 h). Vergleich: je Richtung Variante − ist; Rangfolge der Maßnahmen je Richtung; robust ist
+eine Rangfolge, die in mindestens sechs von acht Richtungen gleich bleibt.
+
+**Stufe A2, LES:** `ist`, `kam_kombi` und die beste Einzelmaßnahme × `heiss37_r180` (Projektvorgabe Süd) und ×
+`messung_20260627`; falls A1 eine Richtung mit deutlich anderer Rangfolge zeigt, diese Richtung zusätzlich.
+6–9 LES-Läufe. Vergleich: Variante − ist (Maßnahmen vergleichen), Tagesgänge an den Hotspotflächen,
+Energiebilanz (warum wirkt die Maßnahme), dazu A1 gegen A2 für dieselben Paare (Simulationen vergleichen:
+trägt der Oberflächenmodus die Rangfolge?).
+
+**Stufe A3, ENVI-met-Abgleich:** gleiche Szenarien in ENVI-met (Schülerarbeit); Vergleich der Rangfolgen und
+der Muster von ΔT_mrt über den Export (GeoTIFF) in QGIS. Keine Aussage, welches Modell richtiger ist; ohne
+Messung nur Übereinstimmung oder Abweichung.
+
+## 3. Studie B: Liebigstraße, Plan gegen Realität
+
+**Frage** (Frühkonzept „Plan vs. Realität: Klimaanpassung ohne Grün?“, Ansätze 1a/1b): Was leistet der
+geplante Umbau der Liebigstraße klimaökologisch, und was wäre unter den strukturellen Bedingungen (überwiegend
+Tiefbau, kaum Grün) realistisch zusätzlich möglich?
+
+**Szenarien (Vorschlag):**
+
+| Name | Inhalt |
+| --- | --- |
+| `ist` | vor dem Umbau (Basis) |
+| `liebig_plan` | Umbau wie geplant (Planunterlagen, MoVe35); das vorhandene leere Szenario `liebig_rad` dafür füllen oder umbenennen |
+| `liebig_plan_baeume` | Plan + Straßenbäume, wo Leitungen und Querschnitt es zulassen |
+| `liebig_plan_entsiegelt` | Plan + entsiegelte Nebenflächen, helle Beläge |
+| `liebig_gruen` | Gegenentwurf mit Begrünung (Bäume, Entsiegelung, Fassaden), Obergrenze des Möglichen |
+
+**Stufe B1, Screening:** alle Szenarien × 8 Richtungen + Messung im Oberflächenmodus. Die Straße liegt in einer
+Achse; Anströmung längs und quer verändert Schatten und Belüftung, deshalb alle Richtungen.
+
+**Stufe B2, LES:** `ist`, `liebig_plan`, `liebig_gruen` × Hauptrichtung aus B1 (längs oder quer zur Straße,
+mit der größten Wirkung) × `heiss37` und × `messung_20260627`. Vergleich: Plan − ist (was der Umbau bewirkt),
+Grün − Plan (was zusätzlich möglich wäre), je Gehweg, Fahrbahn, Aufenthaltsflächen. Ergebnis für den Unterricht:
+„Was kann eine Maßnahme leisten – und was nicht?“ in Zahlen (ΔT_mrt, ΔUTCI, Anteil starker Belastung).
+
+**Stufe B3, TRY:** sobald der TRY-Antrieb gebaut ist, `ist` und `liebig_plan` × 2015/2045 (Oberflächenmodus,
+dann LES für ein Paar): Reicht der Plan unter künftiger Hitze?
+
+Der Vergleich mit einer grünen Referenzstraße (Frühkonzept, Ansatz 3) wäre ein eigenes Projekt mit eigenem
+Standortpaket; nicht Teil dieser Kette.
+
+## 4. Studie C: Methodenfall für den Softwareartikel (Burntest F)
+
+**Zweck:** Nach der Publikationsstrategie ist der erste Artikel eine Softwarebeschreibung (JORS-Metapaper,
+Zenodo-Archiv). Er braucht einen kleinen, vollständig nachvollziehbaren Demonstrationsfall und Nachweise, dass
+KlimaCheck seine eigenen Schritte richtig ausführt: Eingaben richtig übersetzen, Ausgaben richtig auswerten,
+einfache und erweiterte Bedienung identisch, Unterschiede über dem Rauschen. Physikalische Güte gegen Messungen ist
+nicht Teil davon und wird im Artikel als Grenze genannt.
+
+**Demonstrationsfall:** Steinmühle, `ist`, `kam_baeume`, `kam_entsiegelung` × `heiss37_r180` × `les_standard`
+(eine Frage, wenige Varianten, gleiches Wetter), ein Teil von Studie A2; dazu der Export für QGIS.
+
+**Burntest F:**
+
+| Teil | Frage | Läufe | Nachweis |
+| --- | --- | --- | --- |
+| F1 Eingabetreue | Ändert jede Maßnahme genau die beabsichtigten PALM-Eingaben und sonst nichts? | keine PALM-Läufe, nur Fallbau | Static Driver Variante gegen Basis: geänderte Zellen nur innerhalb der Maßnahmenflächen, Werte wie beabsichtigt |
+| F2 Auswertungstreue | Stimmen Karten, Tagesgänge und Export mit den PALM-Dateien überein? | fertige Fälle aus A2 | Größen direkt aus der NetCDF-Datei gegen `ergebnisse.feld` und GeoTIFF; UTCI KlimaCheck gegen PALM-BIO als Kenngröße |
+| F3 Reproduzierbarkeit, einfach = erweitert | Ergibt derselbe Fall zweimal gebaut (Oberfläche einfach, Kommandozeile mit expliziten Vorgaben) identische Eingaben? | keine PALM-Läufe | Static Driver und Namelist identisch bis auf den Fallnamen |
+| F4 Rauschschwelle | Wie groß sind Unterschiede zweier LES desselben Falls mit anderer Zufallsfolge? | `ist` × `heiss37_r180` × `les_rauschen_e1`, `_e2` (2 LES) | Flächenmittel und 95-%-Perzentil der Differenzen je Größe und Zeit; Schwelle für A2 und B2 |
+| F5 Laufzeit | Was kostet ein Fall? | aus allen Läufen | Wandzeit je LES-Minute und Gitter aus `MONITORING` (wie Kerntest) |
+| F6 Installation | Läuft die Kette auf einem frischen Rechner? | Installation | `install/installieren.sh`, `install/pruefen.sh --rauchtest` auf einem zweiten Rechner, Protokoll |
+
+Burntest D (Modusvergleich auf dem Legacy-Hof, 26 Läufe, etwa 8 Tage) wird durch die Paare Oberflächenmodus
+gegen LES aus A1/A2 auf der Steinmühle ersetzt; dieselbe Frage am echten Standort, ohne eigene Läufe.
+
+## 5. Aufrufe
+
+Alle auf hal2 im Repository, Umgebung geladen:
+
+```bash
+cd ~/dev/klimacheck && . ~/.config/klimacheck/umgebung.sh
+PY=.venv/bin/python
+```
+
+**Einmalig: Idealprofile und Klimabedingungen** (legt `heiss37_r000` … `r315` an und trägt sie in beide
+Projekte ein; erst `--trocken` ansehen):
+
+```bash
+$PY site/gemeinsam/scripts/meteo_richtungen.py heiss37 --t-max 37 --wind 2 --schritt 45 --projekt steinmuehle --trocken
+$PY site/gemeinsam/scripts/meteo_richtungen.py heiss37 --t-max 37 --wind 2 --schritt 45 --projekt steinmuehle
+$PY site/gemeinsam/scripts/meteo_richtungen.py heiss37 --t-max 37 --wind 2 --schritt 45 --projekt liebig
+site/projekt.sh steinmuehle      # Status: Klimabedingungen, Fälle
+```
+
+Die Profile entstehen beim ersten Aufruf; der zweite trägt sie nur noch ins Projekt ein.
+
+**Studie A0 (Hotspots, nur `ist`):**
+
+```bash
+site/projekt.sh steinmuehle faelle --szenario ist --rechnung oberflaeche_standard --trocken
+site/projekt.sh steinmuehle faelle --szenario ist --rechnung oberflaeche_standard
+# Batch starten: Weboberfläche, Rechnen → Batch, oder der angezeigte Startbefehl
+```
+
+**Studie A1/B1 (Screening), nachdem die Szenarien angelegt und in `varianten` eingetragen sind:**
+
+```bash
+site/projekt.sh steinmuehle faelle --rechnung oberflaeche_standard
+site/projekt.sh liebig faelle --rechnung oberflaeche_standard
+```
+
+**Studie A2/B2 (LES), je Szenario und Klimabedingung ein Batch:**
+
+```bash
+for sz in ist kam_kombi kam_baeume; do
+  for kl in heiss37_r180 messung_20260627; do
+    site/projekt.sh steinmuehle faelle --szenario $sz --klima $kl --rechnung les_standard
+  done
+done
+for sz in ist liebig_plan liebig_gruen; do
+  for kl in heiss37_r180 messung_20260627; do       # heiss37_r180 durch die Hauptrichtung aus B1 ersetzen
+    site/projekt.sh liebig faelle --szenario $sz --klima $kl --rechnung les_standard
+  done
+done
+```
+
+Die Batches rechnen nacheinander; jeder wartet, bis kein anderer PALM-Lauf rechnet.
+
+**Studie C, F4 (Rauschen):**
+
+```bash
+site/projekt.sh steinmuehle faelle --szenario ist --klima heiss37_r180 --rechnung les_rauschen_e1
+site/projekt.sh steinmuehle faelle --szenario ist --klima heiss37_r180 --rechnung les_rauschen_e2
+```
+
+**Studie C, F1 bis F4 auswerten** (`validation/palm/burntest_f.py`):
+
+```bash
+$PY validation/palm/burntest_f.py eingaben steinmuehle --szenario kam_baeume --klima heiss37_r180   # F1 + F3
+$PY validation/palm/burntest_f.py auswertung <fall>                                               # F2
+$PY validation/palm/burntest_f.py rauschen <fall_e0> <fall_e1> <fall_e2>                          # F4
+```
+
+**Export nach QGIS** (alle Fälle und Vergleiche eines Projekts):
+
+```bash
+site/projekt.sh steinmuehle export
+site/projekt.sh liebig export
+```
+
+## 6. Offene Punkte
+
+- TRY als Antrieb (FOX-Leser, heißeste Periode wählen) und die Datei für 2045.
+- Hotspot-Kriterium (oberstes Fünftel in sechs von acht Richtungen) ist ein Vorschlag; Festlegung nach A0.
+- Hauptrichtung für die LES: ohne Windstatistik für Hitzetage am Standort Projektvorgabe Süd; eine
+  Auswertung der Station (Richtung an Tagen über 30 °C) würde sie begründen.
+- Sonnensegel als Maßnahme fehlt noch.

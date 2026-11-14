@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 14.11.2026, Version 0.9.16. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 14.11.2026, Version 0.9.17. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../softwarestand.md). Alle Skripte mit Aufruf: [Werkzeuge](../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../palm/methode-les-tagesgang.md).
 
@@ -121,6 +121,10 @@ offenen Boden den PALM-Albedotyp „desert, sandy“ (0,43, Katalogfeld `palm_pa
 der Hilfe unter „Beläge erklärt“. Beläge ändern das Material der Zellen, deren Mittelpunkt in der
 Fläche liegt; Gebäude bleiben unverändert. Geänderte Zellen erhalten die Herkunft 1
 (festgelegt).
+
+Unter den Werkzeugen steht eine Zeile **Erklärungen** mit Knöpfen **i** für Belag, Vegetation, Baum, PALM-Baum,
+Begrünung und Gebäude; dieselben Knöpfe stehen bei den Eingabefeldern des jeweiligen Werkzeugs. Sie öffnen Text
+und Schemazeichnung (Hilfe: „Größen und Gebäude erklärt“).
 
 Vegetation gibt es in drei Stufen, die sich mischen lassen. Das Bearbeitungsformat ist von
 PALM unabhängig; die Übersetzung in die PALM-Felder Blattflächendichte (LAD) und

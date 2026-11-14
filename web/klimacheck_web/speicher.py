@@ -515,13 +515,13 @@ class Speicher:
         return fall
 
     EINSTELLUNGEN = ("stufe", "von", "bis", "tag", "winddamp", "baeume_weglassen", "sonne_ab", "modus", "antrieb",
-                     "puffer", "transpiration", "kontext", "antrieb_reihe")
+                     "puffer", "transpiration", "kontext", "antrieb_reihe", "ensemble")
 
     def fall_vorbereiten(self, sid: str, name: str, stufe: int = 1, von: int = 8, bis: int = 18,
                          tag: str = "2026-07-20", winddamp: bool = True, baeume_weglassen: bool = False,
                          sonne_ab: float | None = None, modus: str = "les", antrieb: str | None = None,
                          puffer: float | None = None, transpiration: bool = True, kontext: float = 0.0,
-                         notizen: dict | None = None, antrieb_reihe: str | None = None) -> dict:
+                         notizen: dict | None = None, antrieb_reihe: str | None = None, ensemble: int = 0) -> dict:
         """Fallnamen reservieren (Jobordner), Szenario und Antrieb einfrieren, Befehl für fall_bauen.py bilden.
         Gebaut wird nicht; das macht fall_bauen() oder das Startskript eines Batchs."""
         if modus not in ("les", "oberflaeche"):
@@ -534,6 +534,8 @@ class Speicher:
             raise ValueError("Umgebung: 0 bis 300 m")
         if antrieb and antrieb_reihe:
             raise ValueError("Meteo-Profil oder Messreihe, nicht beides")
+        if not 0 <= int(ensemble) <= 99 or (ensemble and modus != "les"):
+            raise ValueError("ensemble: 0–99, nur LES (andere Zufallsfolge der Anfangsstörungen)")
         reihe = Path(antrieb_reihe).expanduser() if antrieb_reihe else None
         if reihe is not None and not reihe.is_file():
             raise ValueError(f"Messreihe {reihe} gibt es nicht (Protokoll aus antrieb_bauen.py)")
@@ -565,6 +567,8 @@ class Speicher:
             cmd += ["--ohne-transpiration"]
         if kontext:
             cmd += ["--kontext", f"{kontext:g}"]
+        if ensemble:
+            cmd += ["--ensemble", str(int(ensemble))]
         if not winddamp:
             cmd.append("--ohne-winddamp")
         if baeume_weglassen:
