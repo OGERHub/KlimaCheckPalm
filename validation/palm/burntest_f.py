@@ -113,11 +113,27 @@ def eingaben(a) -> int:
                  "ausserhalb_massnahmen": int((d2 & ~erwartet).sum())}
     lad = {}
     if "lad" in s["ist"] or "lad" in s["v1"]:
-        x = s["ist"].get("lad", np.zeros_like(s["v1"].get("lad", 0)))
-        y = s["v1"].get("lad", np.zeros_like(x))
-        if x.shape == y.shape:
-            d = (~np.isclose(x, y, equal_nan=True)).any(axis=0)
-            lad = {"spalten_geaendert": int(d.sum()), "ausserhalb_kern": int((d & ~kern).sum())}
+        # Die Höhe des lad-Felds richtet sich nach dem höchsten Baum: andere Schichtzahl ist erlaubt, fehlende
+        # Schichten zählen als 0. Andere Grundfläche wäre ein Befund.
+        x, y = s["ist"].get("lad"), s["v1"].get("lad")
+        x = np.zeros((0,) + y.shape[1:]) if x is None else np.nan_to_num(x)
+        y = np.zeros((0,) + x.shape[1:]) if y is None else np.nan_to_num(y)
+        if x.shape[1:] != y.shape[1:]:
+            lad = {"befund": f"Grundfläche verschieden: {x.shape} gegen {y.shape}", "ausserhalb_kern": -1}
+        else:
+            nz = max(x.shape[0], y.shape[0])
+            x = np.pad(x, ((0, nz - x.shape[0]), (0, 0), (0, 0)))
+            y = np.pad(y, ((0, nz - y.shape[0]), (0, 0), (0, 0)))
+            d = (~np.isclose(x, y)).any(axis=0)
+            lad = {"spalten_geaendert": int(d.sum()), "ausserhalb_kern": int((d & ~kern).sum()),
+                   "schichten": [int(s["ist"]["lad"].shape[0]) if "lad" in s["ist"] else 0,
+                                 int(s["v1"]["lad"].shape[0]) if "lad" in s["v1"] else 0]}
+    # Bäume in der Variante müssen die Blattdichte ändern, ohne Bäume darf sie gleich bleiben
+    baum_neu = [(b.x, b.y, b.hoehe) for b in var_s.baeume] != [(b.x, b.y, b.hoehe) for b in ist_s.baeume]
+    if lad and "befund" not in lad:
+        lad["baeume_geaendert"] = baum_neu
+        if baum_neu and lad["spalten_geaendert"] == 0:
+            lad["befund"] = "Bäume geändert, Blattdichte nicht"; lad["ausserhalb_kern"] = -1
     ok = all(v == "gleich" for v in f3.values()) and f3_p3d == "gleich" and \
         all(v.get("ausserhalb_kern", 0) == 0 and v.get("ausserhalb_massnahmen", 0) == 0 for v in f1.values()) and \
         lad.get("ausserhalb_kern", 0) == 0
@@ -128,7 +144,9 @@ def eingaben(a) -> int:
              ["", "## F1 Variante gegen ist", "| Feld | geändert | außerhalb Kern | außerhalb Maßnahmen |", "| --- | --- | --- | --- |"] + \
              [f"| {n} | {v.get('geaendert', '–')} | {v.get('ausserhalb_kern', '–')} | {v.get('ausserhalb_massnahmen', v.get('befund', '–'))} |"
               for n, v in f1.items()] + \
-             ([f"", f"lad: {lad['spalten_geaendert']} Säulen geändert, {lad['ausserhalb_kern']} außerhalb des Kerns"] if lad else []) + \
+             ([f"", f"lad: {lad['befund']}"] if "befund" in lad else
+              [f"", f"lad: {lad['spalten_geaendert']} Säulen geändert, {lad['ausserhalb_kern']} außerhalb des Kerns "
+                    f"(Schichten ist {lad['schichten'][0]}, Variante {lad['schichten'][1]})"] if lad else []) + \
              ["", f"**Ergebnis: {'bestanden' if ok else 'NICHT bestanden'}**"]
     bericht("F1F3", f"{r['name']}_{a.szenario}", {"faelle": gebaut, "f3": f3, "f3_p3d": f3_p3d, "f1": f1, "lad": lad,
                                                    "massnahmenzellen": int(erwartet_karte.sum()), "bestanden": ok}, zeilen)
