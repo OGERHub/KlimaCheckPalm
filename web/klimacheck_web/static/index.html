@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 0.9.1</title>
+<title>KlimaCheck Web 0.9.2</title>
 <style>
 .schwebend{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(820px,94vw);max-height:80vh;overflow:auto;
  background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
@@ -49,7 +49,7 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
 .ergmeldung{font-size:.8rem;color:#8a4b00;min-height:16px}
 .kartengitter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:4px}.panel.kompakt{padding:8px 10px}
 .kartengitter .legende{font-size:.68rem;gap:1px 6px;margin:3px 0}.kartengitter .hover{min-height:14px;font-size:.7rem;margin:0}
-.kartengitter .skala{height:7px}#ergebnisinfo{margin-bottom:6px}details p{margin:4px 0}.kartengitter h3{margin:2px 0 3px}
+.kartengitter .skala{height:7px}#ergebnisinfo{margin-bottom:6px}details p{margin:4px 0}.kartengitter h3{margin:2px 0 3px;min-height:1.9em;display:flex;align-items:flex-end}
 .kartengitter h3 select{font-weight:600;max-width:100%}.laie{font-size:.74rem;color:#50666b;min-height:2.8em;margin-bottom:4px}
 #karte_utci,#karte_mrt,#karte_ofl{cursor:crosshair;touch-action:none}#mpliste button{min-height:18px;padding:0 5px;margin-left:3px}
 @media(max-width:1250px){main{grid-template-columns:1fr 390px;gap:12px}.rechts{grid-column:1/-1}.trenner{display:none}}
@@ -221,7 +221,7 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
 <div class="trenner" data-t="2" title="Ziehen: Spaltenbreite ändern, Doppelklick: zurücksetzen"></div>
 <div class="rechts">
  <section class="panel kompakt">
-  <div class="row"><label>Simulation <select id="efall" title="Simulationen mit Ausgabe; während eines Laufs erscheinen die Ausgaben halbstündlich."></select></label>
+  <div class="row"><label>Simulation <select id="efall" title="Simulationen mit Ausgabe. Während eines Laufs zeigt die Vorschau den letzten vollständigen Ausgabestand (alle 30 min Modellzeit); die vollständige Ausgabe mit Maske gibt es erst am Ende."></select></label>
    <label>Vergleich <select id="evergleich" title="Zweite Simulation, z. B. der Ist-Zustand zum Plan"><option value="">— keiner —</option></select></label>
    <label>Zeigen <select id="eanzeige" title="Werte der Simulation oder Unterschied Simulation − Vergleich zur gleichen Uhrzeit">
     <option value="sim">Werte</option><option value="diff">Unterschied zum Vergleich</option></select></label>
@@ -519,7 +519,7 @@ async function faelleLaden(){
  const hm=Z.h_max_alle_szenarien;
  $('faelle').innerHTML='<tr><th>Szenario</th><th>Art</th><th>Status</th><th></th></tr>'+faelle.map(f=>{
   const st=f.status.zustand,fs=f.status.fortschritt,alt=Math.abs(f.h_max_m-hm)>0.05?' <span class="warn" title="anderes h_max: anderes Gitter">≠h_max</span>':'';
-  const stt=st==='laeuft'&&fs?`läuft ${Math.round(fs.anteil*100)} % · ${fs.vorlauf?'Vorlauf':'LES'} ${uhr(fs.ortszeit_h)}`:(ZUSTAND[st]||st);
+  const stt=st==='laeuft'&&fs?laufText(fs):(ZUSTAND[st]||st);
   const startbar=(st==='gebaut'||st==='abgebrochen')&&!belegt.length;
   const gebaut=f.gebaut_utc?new Date(f.gebaut_utc).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
   return `<tr><td><b>${f.szenario_name}</b>${alt}<br><span class="hint">${f.fall} · ${gebaut}</span></td><td>${f.modus==='oberflaeche'?'Oberfläche':'LES'}<br><span class="hint">${f.antrieb_name||'heisser_tag'}, ${f.les_ortszeit.join('–')} h</span></td>
@@ -533,7 +533,7 @@ async function faelleLaden(){
  $('faelle').querySelectorAll('[data-grund]').forEach(b=>b.onclick=async()=>{try{const d=await api(`/api/lauf/log?fall=${b.dataset.grund}&datei=palmrun.log&zeilen=400`);
   const z=d.zeilen.filter(l=>/error|Error|ERROR|exception|SIGFPE|\.f90:\d+|crashed/.test(l)).slice(0,12);meldung(`${b.dataset.grund} abgebrochen:\n`+(z.join('\n')||d.zeilen.slice(-8).join('\n')),1)}catch(e){meldung(e.message,1)}});
  $('faelle').querySelectorAll('[data-profil]').forEach(b=>b.onclick=()=>profileLaden(b.dataset.profil));
- const mitAusgabe=faelle.filter(f=>['fertig','ausgabe_vorhanden','laeuft'].includes(f.status.zustand));
+ const mitAusgabe=faelle.filter(f=>['fertig','ausgabe_vorhanden','laeuft'].includes(f.status.zustand)||(f.status.zustand==='abgebrochen'&&f.status.ausgabe));
  faelle.filter(f=>f.status.zustand==='laeuft').forEach(f=>{delete metaCache[f.fall]});   // laufende Fälle: neue Ausgaben, Tagesgang wächst mit
  const alt=$('efall').value,altv=$('evergleich').value;
  const opt=f=>`<option value="${f.fall}">${f.szenario_name} · ${f.modus==='oberflaeche'?'Oberfläche':'LES'} · ${f.fall}</option>`;
@@ -581,7 +581,7 @@ async function batchZeigen(name){clearTimeout(batchUhr);
  $('bdstart').disabled=d.laeuft||d.eintraege.some(e=>e.status.zustand!=='geplant');
  $('bdweg').disabled=d.laeuft;
  $('bdfaelle').innerHTML='<tr><th>#</th><th>Szenario</th><th>Einstellungen</th><th>Status</th></tr>'+d.eintraege.map(e=>{const st=e.status,fs=st.fortschritt;
-  const t=st.zustand==='laeuft'&&fs?`läuft ${Math.round(fs.anteil*100)} % · ${fs.vorlauf?'Vorlauf':'LES'} ${uhr(fs.ortszeit_h)}`:st.zustand==='laeuft'?'wird gebaut / pmeteo':(ZUSTAND[st.zustand]||st.zustand);
+  const t=st.zustand==='laeuft'&&fs?laufText(fs):st.zustand==='laeuft'?'wird gebaut / pmeteo':(ZUSTAND[st.zustand]||st.zustand);
   return `<tr><td>${e.nr}</td><td><b>${e.szenario}</b><br><span class="hint">${e.fall}</span></td><td class="hint">${einstText({einstellungen:{antrieb:e.profil,puffer:'Vorgabe',tag:'',...e.einstellungen}})}</td><td class="${st.zustand==='abgebrochen'?'fehler':''}">${t}</td></tr>`}).join('');
  $('bdbefehl').textContent=`${d.start_befehl}\ntail -f ${d.log}`;
  $('bdlog').textContent=d.log_ende.join('\n')||'(noch nichts protokolliert)';$('bdlog').scrollTop=1e9;
@@ -639,6 +639,8 @@ const MPFARBE=['#d62728','#1f77b4','#2ca02c','#9467bd','#ff7f0e','#17becf','#8c5
 let messpunkte=[],mpStandort=null,reihe=null,reiheSchluessel='',zug2=null;
 function mpLaden(){if(!Z||mpStandort===Z.standort)return;mpStandort=Z.standort;try{messpunkte=JSON.parse(localStorage.getItem('kc_mp_'+Z.standort)||'[]')}catch(e){messpunkte=[]}}
 function mpSpeichern(){try{localStorage.setItem('kc_mp_'+Z.standort,JSON.stringify(messpunkte))}catch(e){}}
+// Fortschritt je Phase (Vorlauf, LES) mit Restzeit aus dem beobachteten Tempo
+function laufText(fs){return `läuft · ${fs.vorlauf?'Vorlauf':'LES'} ${Math.round(fs.anteil*100)} % · ${uhr(fs.ortszeit_h)}`+(fs.rest_h!=null?` · noch ca. ${fs.rest_h<1?Math.round(fs.rest_h*60)+' min':String(fs.rest_h).replace('.',',')+' h'}`:'')}
 function ergebnisLeer(t){KK.forEach(k=>{const c=$(KARTEN[k].c);c.getContext('2d').clearRect(0,0,c.width,c.height);$('meld_'+k).textContent=t;$('leg_'+k).innerHTML=''});felder={};reiheZeichnen()}
 async function meta(fall){if(!metaCache[fall])metaCache[fall]=await api(`/api/ergebnis/meta?fall=${fall}`);return metaCache[fall]}
 function groesseFuer(k,m){if(k==='utci'&&$('k1art').value==='pt')return m.groessen.bio_perct?'bio_perct':null;
@@ -670,7 +672,7 @@ async function ergebnisseLaden(neueAchse){
  zeitText();ergebnisInfo(a,b,m);
  for(const k of KK){const g=groesseFuer(k,m);
   if(!g){felder[k]=null;const c=$(KARTEN[k].c);c.getContext('2d').clearRect(0,0,c.width,c.height);$('leg_'+k).innerHTML='';$('skala_'+k).style.background='none';
-   $('meld_'+k).textContent=k==='utci'&&$('k1art').value==='pt'?'PT gibt es nur in LES-Läufen.':a&&a.status.zustand==='laeuft'&&!Object.keys(m.groessen).length?'Läuft – die Ausgaben erscheinen halbstündlich.':(a&&a.modus==='oberflaeche'?'Fehlt: Fall vor Version 0.3.1 gebaut. Neu rechnen.':'Diese Größe fehlt in der Ausgabe.');continue}
+   $('meld_'+k).textContent=k==='utci'&&$('k1art').value==='pt'?'PT gibt es nur in LES-Läufen.':a&&a.status.zustand==='laeuft'&&!Object.keys(m.groessen).length?'Läuft – Karten ab der ersten Ausgabe der LES (alle 30 min Modellzeit), im Vorlauf noch keine.':(a&&a.modus==='oberflaeche'?'Fehlt: Fall vor Version 0.3.1 gebaut. Neu rechnen.':'Diese Größe fehlt in der Ausgabe.');continue}
   await karteLaden(k,fall,g,m)}
  if($('ansicht').value.startsWith('erg:'))await linksLaden();
  await reiheLaden();

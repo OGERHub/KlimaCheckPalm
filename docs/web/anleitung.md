@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 14.11.2026, Version 0.9.1. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 14.11.2026, Version 0.9.2. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../softwarestand.md). Alle Skripte mit Aufruf: [Werkzeuge](../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../palm/methode-les-tagesgang.md).
 
@@ -262,7 +262,7 @@ Die Tabelle „Simulationen dieses Standorts“ zeigt je Simulation Szenario, Ba
 Aktionen, die neueste oben: **Starten** bzw. **Neu starten**, **Profile** (die stündlichen Randprofile von Θ, q und
 Wind bis zum Modelloberrand, wie sie an PALM-meteo gehen, als Grafik oder Tabelle), **Log**
 (erweitert) und bei abgebrochenen Läufen **Warum?** (die Fehlerzeilen aus dem PALM-Log im
-Statusfeld). Gestartet wird `starten.sh` im Jobordner im Hintergrund: im Modus LES zuerst `pmeteo` (dynamischer Treiber), dann `palmrun` auf 8 Kernen;
+Statusfeld). Gestartet wird `starten.sh` im Jobordner im Hintergrund: im Modus LES zuerst `pmeteo` (dynamischer Treiber), dann `palmrun` mit so vielen Prozessen, wie der Rechner physische Leistungskerne hat (Hybrid-Prozessoren: nur P-Kerne, Zweierpotenz, höchstens `KC_KERNE`; hal2: 8; `core/klimacheck_core/laufzeit.py`);
 danach `FERTIG`. Der Lauf läuft weiter, wenn der Browser geschlossen wird.
 
 - **palmrun:** Die Startskripte rufen `palmrun` mit vollem Pfad auf. Der Server sucht es beim
@@ -271,8 +271,9 @@ danach `FERTIG`. Der Lauf läuft weiter, wenn der Browser geschlossen wird.
 - **Ein Lauf zur Zeit:** Läuft schon ein PALM-Lauf (auch ein von Hand gestarteter; erkannt an
   einer frischen Datei `RUN_CONTROL` in `KC_PALM_ARBEIT/tmp`), ist „Starten“ gesperrt. Zwei
   Läufe auf denselben Kernen bremsen sich gegenseitig und machen Laufzeiten unbrauchbar.
-- **Status:** gebaut, läuft (mit Anteil, Vorlauf oder LES und simulierter Ortszeit aus
-  `RUN_CONTROL`), fertig, abgebrochen, Ausgabe vorhanden. Die Tabelle aktualisiert sich alle
+- **Status:** gebaut, läuft (Phase Vorlauf oder LES mit ihrem eigenen Anteil, simulierte Ortszeit aus
+  `RUN_CONTROL` und nach 5 min Beobachtung die Restzeit aus dem gemessenen Tempo; der Vorlauf kostet
+  nur Minuten, die LES Stunden), fertig, abgebrochen, Ausgabe vorhanden. Die Tabelle aktualisiert sich alle
   15 s.
 - **Während des Laufs:** PALM schreibt die Ausgabe halbstündlich; die Zeitpunkte erscheinen im
   Ergebnisteil nach und nach.
@@ -315,7 +316,14 @@ LES-Minute); größere Gebiete brauchen entsprechend länger.
 
 ## 10. Ergebnisse
 
-Simulation wählen, Zeitregler schieben. Rechts stehen drei Karten nebeneinander; Erklärungen in einfachen Worten und die Angaben zur gewählten Simulation stehen links im Kasten **Zu den Ergebnissen**:
+Simulation wählen, Zeitregler schieben. **Laufende und abgebrochene Simulationen** zeigen eine Vorschau:
+PALM schreibt die xy-Schnitte während des Laufs je Prozess in Binärdateien (`PLOT2D_XY_*`) und fügt
+sie erst am Ende zu NetCDF zusammen; die Oberfläche setzt die Teilfelder selbst zusammen
+(`web/klimacheck_web/vorschau.py`), alle 30 min Modellzeit ein Stand, ab der ersten Ausgabe der LES.
+Die Vorschau kennt nur die festen xy-Ebenen (über höherem Gelände ohne Wert), nicht die
+geländefolgende Maske. Ein abgebrochener Lauf lässt sich mit
+`validation/palm/les_tag/ausgabe_retten.sh <fall>` vollständig als NetCDF retten. Rechts stehen drei
+Karten nebeneinander; Erklärungen in einfachen Worten und die Angaben zur gewählten Simulation stehen links im Kasten **Zu den Ergebnissen**:
 
 - **Gefühlte Hitze (UTCI)** in den Farben der UTCI-Wärmebelastungsklassen (keine unter 26 °C,
   mäßig ab 26 °C, stark ab 32 °C, sehr stark ab 38 °C, extrem ab 46 °C; Klassen nach

@@ -242,11 +242,19 @@ class AntriebUndLauf(unittest.TestCase):
         rc.write_text(" Run time and time step information:\n 4486  -007:59:48  12.84   299.27\n")
         f = self.sp._fortschritt(fall)
         self.assertTrue(f["vorlauf"])
-        self.assertAlmostEqual(f["anteil"], (86400 - 28788) / (86400 + 9 * 3600), places=4)
+        self.assertAlmostEqual(f["anteil"], (86400 - 28788) / 86400, places=4)   # Anteil am Vorlauf
         rc.write_text("  0   1396  001:30:00.02   0.2560A  -3.5\n")
         f = self.sp._fortschritt(fall)
         self.assertFalse(f["vorlauf"])
         self.assertAlmostEqual(f["ortszeit_h"], 10.5, places=3)
+        self.assertAlmostEqual(f["anteil"], 1.5 / 9, places=4)                    # Anteil an der LES
+        self.assertIsNone(f["rest_h"])                                         # noch keine 5 min beobachtet
+        import os
+        st = rc.stat().st_mtime
+        rc.write_text("  0   1396  002:30:00.02   0.2560A  -3.5\n")
+        os.utime(rc, (st + 3600, st + 3600))                                   # 1 h LES in 1 h Wandzeit
+        f = self.sp._fortschritt(fall)
+        self.assertAlmostEqual(f["rest_h"], 6.5, places=1)                     # 9 h − 2,5 h bei Tempo 1
         self.assertEqual(self.sp.aktive_laeufe(), [fall])
         with self.assertRaises(ValueError):                                  # Rechner belegt
             self.sp.lauf_starten(fall)

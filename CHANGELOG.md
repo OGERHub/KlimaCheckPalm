@@ -5,6 +5,22 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](docs/arbeitsstand.md).
 
+## 0.9.2 – 14.11.2026
+
+- Vorschau laufender und abgebrochener PALM-Läufe: Die xy-Schnitte werden aus den Binärdateien
+  `PLOT2D_XY_*` zusammengesetzt (`web/klimacheck_web/vorschau.py`, Format nachgelesen in PALM 25.10.1,
+  Test mit nachgebauter Ausgabe). Bisher zeigte die Oberfläche während einer LES nichts.
+- Fortschritt je Phase (Vorlauf, LES) mit Restzeit aus dem beobachteten Tempo; bisher zählte der
+  24-h-Vorlauf mit, und eine LES stand ab Beginn über 70 %.
+- `validation/palm/les_tag/ausgabe_retten.sh`: Ausgabe abgebrochener Läufe mit PALMs
+  `combine_plot_fields.x` nach NetCDF retten.
+- Kernregel: physische Leistungskerne (Hybrid: nur P-Kerne), Zweierpotenz, höchstens `KC_KERNE`, ohne
+  Erkennung 8 (`core/klimacheck_core/laufzeit.py`); `validation/palm/kerne_test.sh` misst, ob mehr
+  Prozesse lohnen.
+- Hinweistext der Karten berichtigt, Karten unten bündig.
+- Zwei veraltete Tests berichtigt (UTCI-Windgrenze, Baumbibliothek für Acer); sie scheiterten nur
+  auf hal2, wo pythermalcomfort und palm_csd vorhanden sind.
+
 ## 0.9.1 – 14.11.2026
 
 - Planung eines eigenen Kerns: Der Plan ruht, ist aber nicht aufgegeben (Projektleiter). Sein

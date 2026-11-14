@@ -24,6 +24,9 @@ Median der gültigen Zellen), T_mrt aus rtm_mrt, Wind = 10-m-Wind des Meteo-Prof
 Turbulenz). LES: Luft und Wind 1,5 m über Grund aus der geländefolgenden Maskenausgabe
 (<fall>_masked*.nc, PALM mask_k_over_surface, ab 14.11.2026), sonst aus den xy-Schnitten (ältere
 Läufe; über höherem Gelände dort ohne Wert). Lufttemperatur 2 m: PALM ta_2m* (Größe ta2m).
+Laufende Fälle (noch keine NetCDF-Ausgabe): Vorschau aus den Binärdateien PLOT2D_XY_* im
+temporären Laufordner (vorschau.py), alle bis dahin vollständigen Ausgabezeiten, nur xy-Schnitte
+(über höherem Gelände ohne Wert, keine Maske, keine 2-m-Diagnosen außer ta_2m* als xy-Größe).
 Räumliche Unterschiede kommen damit fast nur aus T_mrt; die Werte taugen für den relativen
 Vergleich von Szenarien, nicht als absolute Hitzebelastung.
 """
@@ -91,7 +94,101 @@ def _name(groesse: str, art: str) -> str | None:
     return "rtm_mrt" if art in ("3d", "ofl") else GROESSEN[groesse][1]
 
 
+# --- Vorschau laufender Fälle (PLOT2D_XY, ohne netCDF4) ---------------------------------------------
+VORSCHAU = {   # Größe: (av, PALM-Name, Umrechnung K -> °C)
+    "tsurf": (0, "tsurf*_xy", True), "bio_mrt": (0, "bio_mrt*_xy", False), "bio_utci": (0, "bio_utci*_xy", False),
+    "bio_perct": (0, "bio_perct*_xy", False), "bio_mrt_av": (1, "bio_mrt*_xy", False),
+    "bio_utci_av": (1, "bio_utci*_xy", False), "ta2m": (1, "ta_2m*_xy", False), "theta": (1, "theta_xy", True),
+    "wind": (1, "u_xy", False), "utci": (0, "bio_mrt*_xy", False), "utci_av": (1, "bio_mrt*_xy", False),
+}
+VORSCHAU_HINWEIS = " – Vorschau aus dem laufenden Lauf (xy-Schnitt, über höherem Gelände ohne Wert)"
+
+
+def vorschau_ordner(fall: str) -> Path | None:
+    """Temporärer Laufordner <KC_PALM_ARBEIT>/tmp/<fall>.<pid> mit PLOT2D_XY-Dateien, sonst None."""
+    import sys
+    kern_pfad = Path(__file__).resolve().parents[2] / "core"
+    if str(kern_pfad) not in sys.path:
+        sys.path.insert(0, str(kern_pfad))
+    from klimacheck_core import ablage
+    kand = sorted((ablage.laeufe() / "tmp").glob(f"{fall}.*"), key=lambda q: q.stat().st_mtime)
+    kand = [k for k in kand if (k / "PLOT2D_XY_000000").exists()]
+    return kand[-1] if kand else None
+
+
+def _vorschau(job: Path, fall: str) -> dict | None:
+    if _datei(job, fall, "xy") is not None or _datei(job, fall, "3d") is not None:
+        return None                                      # NetCDF-Ausgabe vorhanden: Lauf ist fertig
+    tmp = vorschau_ordner(fall)
+    p3d = job / "INPUT" / f"{fall}_p3d"
+    if tmp is None or not p3d.exists():
+        return None
+    from . import vorschau
+    try:
+        return vorschau.lesen(tmp, p3d.read_text(encoding="utf-8", errors="replace"))
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def _vorschau_meta(fall: str, v: dict) -> dict:
+    aus = {"fall": fall, "groessen": {}, "zeiten": {"vorschau": v["zeiten"][0], "vorschau_av": v["zeiten"][1]},
+           "art": {}, "experte": [], "vorschau": True}
+    probe = {a: (v["felder"](a, -1) if v["zeiten"][a] else {}) for a in (0, 1)}
+    for g, (a, name, _) in VORSCHAU.items():
+        namen = {n for n, _ in probe[a]}
+        noetig = {name} | ({"theta_xy", "q_xy", "u_xy", "v_xy"} if g in ("utci", "utci_av") else set()) | \
+            ({"v_xy"} if g == "wind" else set())
+        if v["zeiten"][a] and noetig <= namen:
+            aus["groessen"][g] = GROESSEN[g][2] + VORSCHAU_HINWEIS
+            aus["art"][g] = "vorschau_av" if a else "vorschau"
+    if "ta2m" in aus["groessen"]:
+        aus["experte"].append("theta")
+    return aus
+
+
+def _vorschau_feld(job: Path, fall: str, v: dict, groesse: str, zeit: int) -> tuple[np.ndarray, float]:
+    import json
+    if groesse not in VORSCHAU:
+        raise ValueError(f"Größe {groesse!r} gibt es in der Vorschau nicht")
+    a, name, kelvin = VORSCHAU[groesse]
+    t = float(v["zeiten"][a][zeit])
+    f = v["felder"](a, zeit)
+    dz = float(json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8")).get("gitter", {}).get("dz", 1.0))
+    zu = {s: (s - 0.5) * dz for s in v["schnitte"]}            # Skalare auf zu(k), w auf zw(k) = k dz
+    s15 = min(zu, key=lambda s: abs(zu[s] - 1.5)) if zu else None
+    kern = np.load(job / f"{fall}_kern.npy")
+    ny, nx = int(kern.any(axis=1).sum()), int(kern.any(axis=0).sum())
+
+    def kernfeld(x):
+        return x[: kern.shape[0], : kern.shape[1]][kern].reshape(ny, nx)[::-1]
+
+    if groesse in ("wind", "utci", "utci_av"):
+        u, vv = f[("u_xy", s15)], f[("v_xy", s15)]
+        uc, vc = 0.5 * (u + np.roll(u, -1, axis=1)), 0.5 * (vv + np.roll(vv, -1, axis=0))
+        hoehe = zu[s15]
+        unten = [s for s in v["schnitte"] if s * dz <= hoehe]
+        oben = [s for s in v["schnitte"] if s * dz >= hoehe]
+        if ("w_xy", s15) in f and unten and oben:
+            su, so = max(unten), min(oben)
+            g = 0.0 if su == so else (hoehe - su * dz) / ((so - su) * dz)
+            wc = (1 - g) * f[("w_xy", su)] + g * f[("w_xy", so)]
+        else:
+            wc = np.zeros_like(uc)
+        ws = np.sqrt(uc ** 2 + vc ** 2 + wc ** 2)
+        if groesse == "wind":
+            return kernfeld(ws), t
+        k = _komfort()
+        ta = kernfeld(f[("theta_xy", s15)]) - 273.15 - 0.0098 * hoehe       # wie PALM-BIO
+        return k.utci(ta, kernfeld(f[(name, None)]), k.wind_auf_10m(kernfeld(ws), hoehe),
+                      k.rh_aus_q(kernfeld(f[("q_xy", s15)]), ta)), t
+    feldwert = f[(name, None if "*" in name else s15)]
+    return kernfeld(feldwert - 273.15 if kelvin else feldwert), t
+
+
 def meta(job: Path, fall: str) -> dict:
+    v = _vorschau(job, fall)
+    if v is not None:
+        return _vorschau_meta(fall, v)
     from netCDF4 import Dataset
     aus = {"fall": fall, "groessen": {}, "zeiten": {}, "art": {}}
     vorhanden = {}
@@ -316,6 +413,9 @@ def _utci_les(job: Path, fall: str, art: str, zeit: int) -> tuple[np.ndarray, fl
 
 def feld(job: Path, fall: str, groesse: str, zeit: int = -1) -> tuple[np.ndarray, float]:
     """Kernfeld (Kartenorientierung) und Zeit in s seit Simulationsbeginn."""
+    v = _vorschau(job, fall)
+    if v is not None:
+        return _vorschau_feld(job, fall, v, groesse, zeit)
     from netCDF4 import Dataset
     if groesse.startswith("roh|"):
         return _roh(job, fall, groesse, zeit)

@@ -1,6 +1,6 @@
 # Werkzeuge – Übersicht mit Standardaufrufen
 
-Stand 14.11.2026, Version 0.9.1. Zentrale Liste aller Skripte im Repository: wozu, wie aufrufen, wo dokumentiert.
+Stand 14.11.2026, Version 0.9.2. Zentrale Liste aller Skripte im Repository: wozu, wie aufrufen, wo dokumentiert.
 Ein Test (`web/tests/test_web.py`, Klasse `Werkzeugliste`) prüft, dass jedes Skript hier steht und
 jeder Pfad existiert.
 
@@ -80,6 +80,7 @@ und `basis` über `site/projekt.sh` ([Ablage](ablage.md)).
 | `validation/palm/les_tag/fall_bauen.py` | einen PALM-Fall bauen (statischer und dynamischer Treiber, Namelist) | `$PY validation/palm/les_tag/fall_bauen.py --paket $KC_DATEN/pakete/legacy_hof --jobs ~/dev/_palm_runs/JOBS --fall kc_test --puffer 5 --sonne-ab 30` (weitere: `--szenario`, `--modus oberflaeche`, `--antrieb`, `--antrieb-reihe <protokoll.json>`, `--kontext`, `--ohne-transpiration`, `--minuten`, `--ensemble`) | [Methode](palm/methode-les-tagesgang.md) |
 | `validation/palm/les_tag/strahlung_einfuegen.py` | gemessene Strahlung (`<fall>_strahlung.json` aus `fall_bauen.py --antrieb-reihe`) nach `pmeteo` in den dynamischen Treiber, für `radiation_scheme = 'external'`; prüft Abdeckung; der Batch-Läufer ruft es selbst auf | `python3 validation/palm/les_tag/strahlung_einfuegen.py <job>/INPUT/<fall>_dynamic <job>/<fall>_strahlung.json` (PALM-meteo-venv) | [Methode, 4.5](palm/methode-les-tagesgang.md) |
 | PALM-meteo, `palmrun` | Fall rechnen (das schreiben Web und Batch selbst) | `$KC_PMETEO_VENV/bin/pmeteo -c ~/dev/_palm_runs/JOBS/kc_test/kc_test.yaml` und `cd ~/dev/_palm_runs && palmrun -r kc_test $KC_PALMRUN_OPTIONEN` | [Softwarestand](softwarestand.md), Abschnitt 4 |
+| `validation/palm/kerne_test.sh` | Wie viele PALM-Prozesse lohnen sich? Derselbe kurze LES-Fall (12 Uhr, Vorgabe 5 min) nacheinander mit 8, 16 … Prozessen; Wandzeit, Vorlauf, LES je Minute; bricht ab, wenn PALM schon rechnet | `bash validation/palm/kerne_test.sh steinmuehle` (`KERNE="8 16"`, `MINUTEN=5`, `WASSER=<°C>`); Ergebnis `$KC_PALM_ARBEIT/KERNTEST/` | [Arbeitsstand](arbeitsstand.md) |
 | `validation/palm/burntest/burntest.py` | Burntest: Robustheit, Rauschen, Sensitivität | `$PY validation/palm/burntest/burntest.py plan`, `… laufen --stufen A`, `… status` | [Burntest](palm/burntest.md) |
 | `validation/palm/burntest/stufe_d.sh` | Burntest Stufe D: ohne Angabe nur die Probe (Wind 180°), mit `--rest` der Rest, wenn beide Probe-LES fertig sind; wartet auf andere Burntests | `nohup bash validation/palm/burntest/stufe_d.sh > /dev/null 2>&1 &`, `… stufe_d.sh --rest` | [Burntest](palm/burntest.md) |
 | `validation/palm/burntest/auswerten.py` | Burntest-Bericht | `$PY validation/palm/burntest/auswerten.py` | ebd. |
@@ -89,6 +90,7 @@ und `basis` über `site/projekt.sh` ([Ablage](ablage.md)).
 
 | Werkzeug | Zweck | Standardaufruf | Doku |
 | --- | --- | --- | --- |
+| `validation/palm/les_tag/ausgabe_retten.sh` | Ausgabe eines abgebrochenen Laufs retten: xy-Schnitte aus `PLOT2D_XY_*` mit PALMs `combine_plot_fields.x` nach NetCDF, Kopie nach `OUTPUT/` | `bash validation/palm/les_tag/ausgabe_retten.sh <fall>` | [Anleitung](web/anleitung.md), Abschnitt 10 |
 | `validation/palm/les_tag/treiber_pruefen.py` | dynamischen Treiber auf NaN, Inf, Extremwerte prüfen | `$PY validation/palm/les_tag/treiber_pruefen.py ~/dev/_palm_runs/JOBS/<fall>/INPUT/<fall>_dynamic` | [Methode](palm/methode-les-tagesgang.md) |
 | `validation/palm/les_tag/nan_pruefen.py` | NaN und Extremwerte je Ausgabezeit einer xy-Datei | `$PY validation/palm/les_tag/nan_pruefen.py <datei_xy.nc>` | ebd. |
 | `validation/palm/static_vergleich.py` | zwei statische Treiber vergleichen | `$PY validation/palm/static_vergleich.py A_static B_static` | ebd. |
@@ -97,6 +99,7 @@ und `basis` über `site/projekt.sh` ([Ablage](ablage.md)).
 | `validation/palm/schattenreichweite.py` | Schattenreichweite je Himmelsrichtung (für den Umgebungsring) | `$PY validation/palm/schattenreichweite.py --breite 50.77 --laenge 8.76 --hoehe 20` | [Schattenkontext](palm/schattenkontext.md) |
 | `validation/palm/karte_bodenschnitt.py` | Bodenschnitt eines Laufs als Karten | `$PY validation/palm/karte_bodenschnitt.py <xy.nc> karte.png --stunden 6 12 15` | [Softwarestand](softwarestand.md) |
 | `validation/palm/cdf_lesen.py` | NetCDF ohne netCDF4 lesen (Modul) | – | ebd. |
+| `web/klimacheck_web/vorschau.py` | Vorschau laufender Fälle: xy-Schnitte aus den Binärdateien `PLOT2D_XY_*` im temporären Laufordner zusammensetzen (Modul; die Weboberfläche nutzt es, solange es keine NetCDF-Ausgabe gibt) | – | [Anleitung](web/anleitung.md) |
 
 ## 5. Dokumentation
 

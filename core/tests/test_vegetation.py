@@ -91,8 +91,12 @@ class PalmBaum(unittest.TestCase):
         self.assertEqual(len(s.pflanzen), 1)
         erg = pids_felder(s, KAT)
         self.assertIn("bad", erg["felder"])
-        self.assertTrue(all(h == "palm_csd tree_defaults.csv"
-                            for h in erg["bericht"]["palm_baeume"][0]["herkunft"].values()))
+        her = erg["bericht"]["palm_baeume"][0]["herkunft"]
+        # Acer steht seit 12.11.2026 in der Baumbibliothek (LAI, Kronenform mit Literatur), der Rest aus palm_csd
+        for k in ("lai", "form"):
+            if k in her:
+                self.assertTrue(her[k].startswith("Baumbibliothek"), (k, her[k]))
+        self.assertTrue(all(h == "palm_csd tree_defaults.csv" for k, h in her.items() if k not in ("lai", "form")))
         s2, _ = szenario.anwenden(s, [{"typ": "palm_baum_entfernen", "x": 1025.0, "y": 2020.0}], KAT)
         self.assertEqual(s2.pflanzen, [])
         with self.assertRaises(ValueError):

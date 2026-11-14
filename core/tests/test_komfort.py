@@ -27,4 +27,6 @@ class Utci(unittest.TestCase):
         self.assertTrue(u[0] < u[1] < u[2])                  # mehr Strahlung, mehr Belastung
 
     def test_ausserhalb_polynom_nan(self):
-        self.assertTrue(np.isnan(utci(30.0, 30.0, 30.0, 40.0)))   # 30 m/s liegt außerhalb 0,5–17 m/s
+        # 30 m/s liegt außerhalb 0,5–17 m/s: ohne Begrenzung NaN, mit Begrenzung (Vorgabe, wie PALM) 17 m/s
+        self.assertTrue(np.isnan(utci(30.0, 30.0, 30.0, 40.0, wind_begrenzen=False)))
+        self.assertEqual(float(utci(30.0, 30.0, 30.0, 40.0)), float(utci(30.0, 30.0, 17.0, 40.0)))

@@ -17,7 +17,8 @@ KC_PMETEO_VENV="${KC_PMETEO_VENV:-$KC_PMETEO/.venv}"
 KC_PALM_CSD="${KC_PALM_CSD:-$KC_PALM_SRC/packages/static_driver/palm_csd}"
 KC_DATEN="${KC_DATEN:-$HOME/klimacheck_daten}"          # Daten nicht unter dev/ (docs/ablage.md)
 KC_VENV="${KC_VENV:-$KC_REPO/.venv}"
-KC_KERNE="${KC_KERNE:-8}"
+# Kerne: physische Leistungskerne (Hybrid: nur P-Kerne), Zweierpotenz, ohne Erkennung 8 (core/klimacheck_core/laufzeit.py)
+KC_KERNE="${KC_KERNE:-$(python3 "$KC_REPO/core/klimacheck_core/laufzeit.py" kerne 2>/dev/null || echo 8)}"
 KC_UMGEBUNG="${KC_UMGEBUNG:-$HOME/.config/klimacheck/umgebung.sh}"
 KC_INSTALL_LOG="${KC_INSTALL_LOG:-$KC_DATEN/protokoll/install_$(date -u +%Y%m%dT%H%M%SZ).log}"
 

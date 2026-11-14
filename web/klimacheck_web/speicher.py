@@ -28,6 +28,7 @@ import numpy as np
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "core"))
 from klimacheck_core import ablage  # noqa: E402
+from klimacheck_core import laufzeit  # noqa: E402
 from klimacheck_core.domain import ausschneiden, h_max  # noqa: E402
 from klimacheck_core.palm_baum import aufgeloest  # noqa: E402
 from klimacheck_core.standort import lade_katalog, pruefe  # noqa: E402
@@ -60,7 +61,7 @@ class Konfig:
     palm_arbeit: Path = field(default_factory=ablage.laeufe)
     pmeteo_venv: Path = field(default_factory=lambda: _pfad("KC_PMETEO_VENV", "~/dev/_palm_meteo/.venv"))
     palmrun_optionen: str = field(default_factory=lambda: os.environ.get(
-        "KC_PALMRUN_OPTIONEN", '-c gfortran_default -a "d3#" -X 8 -v -z'))
+        "KC_PALMRUN_OPTIONEN", f'-c gfortran_default -a "d3#" -X {laufzeit.kerne()} -v -z'))
     python: str = field(default_factory=lambda: os.environ.get("KC_PYTHON", sys.executable))
     protokoll: Path = field(default_factory=lambda: ablage.unter("KC_PROTOKOLL", "protokoll/web.jsonl"))
     batches: Path = field(default_factory=lambda: ablage.unter("KC_BATCHES", "batches"))
@@ -88,6 +89,7 @@ class Speicher:
         self._sperre = threading.Lock()
         self._sperre_log = threading.Lock()
         self._prozesse: dict[str, subprocess.Popen] = {}
+        self._tempo: dict[str, tuple] = {}     # Fall -> (Phase, Wandzeit, simulierte Zeit) der ersten Beobachtung
 
     def gattungen(self) -> list[dict]:
         from klimacheck_core.palm_baum import gattungen
@@ -446,9 +448,26 @@ class Speicher:
         t = (int(h) * 3600 + int(mi) * 60 + float(s)) * (-1 if vz else 1)
         f = json.loads((self.k.jobs / fall / f"{fall}_fall.json").read_text(encoding="utf-8"))
         ende = 0.0 if f.get("modus") == "oberflaeche" else (f["les_ortszeit"][1] - f["les_ortszeit"][0]) * 3600.0
-        gesamt = 86400.0 + ende
-        return {"simulierte_zeit_s": t, "vorlauf": t < 0, "anteil": max(0.0, min(1.0, (t + 86400.0) / gesamt)),
-                "ortszeit_h": f.get("zeit_null_ortszeit", f["les_ortszeit"][0]) + t / 3600.0}
+        # Anteil je Phase: der 24-h-Vorlauf kostet nur Minuten Wandzeit, die LES Stunden. Über die ganze
+        # simulierte Zeit gerechnet stünde eine LES schon bei Beginn bei über 70 % und bewegte sich kaum.
+        if t < 0 or ende <= 0:
+            anteil = (t + 86400.0) / 86400.0
+        else:
+            anteil = t / ende
+        # Restzeit aus dem beobachteten Tempo dieser Phase (Wandzeit = Änderungszeit von RUN_CONTROL),
+        # erst nach mindestens 5 min Beobachtung; nach einem Neustart des Servers beginnt sie neu
+        phase = "vorlauf" if t < 0 else "les"
+        wand = kand[-1].stat().st_mtime
+        erst = self._tempo.get(fall)
+        if erst is None or erst[0] != phase or t < erst[2]:
+            self._tempo[fall] = erst = (phase, wand, t)
+        rest_h = None
+        if wand - erst[1] >= 300.0 and t > erst[2]:
+            tempo = (t - erst[2]) / (wand - erst[1])             # simulierte s je Wand-s
+            ziel = 0.0 if phase == "vorlauf" else ende
+            rest_h = round(max(0.0, ziel - t) / tempo / 3600.0, 1)
+        return {"simulierte_zeit_s": t, "vorlauf": t < 0, "anteil": max(0.0, min(1.0, anteil)), "phase": phase,
+                "rest_h": rest_h, "ortszeit_h": f.get("zeit_null_ortszeit", f["les_ortszeit"][0]) + t / 3600.0}
 
     def _freier_fall(self, sid: str, name: str, modus: str = "les") -> str:
         # volle Modellkennung im Namen (bis 13.11.2026 auf 8 Zeichen gekürzt, z. B. kc_legacyho_…);
@@ -590,6 +609,12 @@ class Speicher:
         ende = log.read_text(errors="replace").splitlines()[-3:] if log.exists() else []
         self.protokolliere(aktion, fall=fall, log_ende=ende)
 
+    def _teilausgabe(self, job: Path, fall: str) -> bool:
+        """Abgebrochener Lauf mit lesbarer Ausgabe: gerettete NetCDF (ausgabe_retten.sh) oder PLOT2D_XY im tmp."""
+        if list((job / "OUTPUT").glob(f"{fall}_xy*.nc")):
+            return True
+        return any((d / "PLOT2D_XY_000000").exists() for d in (self.k.palm_arbeit / "tmp").glob(f"{fall}.*"))
+
     def lauf_status(self, fall: str) -> dict:
         job = self.k.jobs / self._fall(fall)
         if (job / "FERTIG").exists():
@@ -601,7 +626,7 @@ class Speicher:
             if not log.exists():
                 log = job / ("pmeteo.log" if (job / "pmeteo.log").exists() else "fall_bauen.log")
             return {"zustand": "abgebrochen", "log": log.read_text(errors="replace").splitlines()[-5:]
-                    if log.exists() else []}
+                    if log.exists() else [], "ausgabe": self._teilausgabe(job, fall)}
         if (job / "BATCH").exists() and not (job / f"{fall}_fall.json").exists() and not (job / "starten.pid").exists():
             return {"zustand": "geplant", "batch": (job / "BATCH").read_text().strip()}
         p = self._prozesse.get(fall)
@@ -620,4 +645,7 @@ class Speicher:
         if not log.exists():
             log = job / "pmeteo.log"
         ende = log.read_text(errors="replace").splitlines()[-5:] if log.exists() else []
-        return {"zustand": zustand, "log": ende, "fortschritt": self._fortschritt(fall) if zustand == "laeuft" else None}
+        aus = {"zustand": zustand, "log": ende, "fortschritt": self._fortschritt(fall) if zustand == "laeuft" else None}
+        if zustand == "abgebrochen":
+            aus["ausgabe"] = self._teilausgabe(job, fall)
+        return aus

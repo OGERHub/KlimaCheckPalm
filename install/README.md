@@ -1,6 +1,6 @@
 # KlimaCheck auf einem anderen Rechner einrichten
 
-Stand 14.11.2026, Version 0.9.1. **Noch auf keinem frischen Rechner ausgeführt.** Die Skripte bilden die
+Stand 14.11.2026, Version 0.9.2. **Noch auf keinem frischen Rechner ausgeführt.** Die Skripte bilden die
 Einrichtung von hal2 nach (PALM 25.10.1, PALM-meteo mit zwei Korrekturen, KlimaCheck-venv);
 `pruefen.sh` lief auf hal2-Ordnern. Bitte beim ersten Einsatz das Protokoll aufheben.
 
@@ -52,7 +52,9 @@ fest und setzt `PATH` für `palmrun`.
   Konfiguration des PALM-Installers und ändert nur die Pfade. Laufzeiten und das Verhalten bei
   Gleitkommafehlern können deshalb abweichen. Wer hal2 genau nachbilden will, kopiert dessen
   Datei und passt die Pfadzeilen an.
-- **Kerne:** Die Fälle sind für 8 Prozesse gebaut (`-X 8`). Mit weniger Kernen `KC_KERNE` setzen
+- **Kerne:** `KC_KERNE` ist ohne Angabe die Zahl der physischen Leistungskerne (Hybrid-Prozessoren: nur
+  P-Kerne, abgerundet auf eine Zweierpotenz, ohne Erkennung 8; `core/klimacheck_core/laufzeit.py`), auf
+  hal2 8. Mit weniger Kernen `KC_KERNE` setzen
   und `04_klimacheck.sh` wiederholen; die Gebietszerlegung muss zur Gittergröße passen.
 - **palm_csd:** Die Vorgabe in `core/klimacheck_core/palm_baum.py` zeigt auf
   `palm_model_system-master`; die Umgebungsdatei setzt `KC_PALM_CSD` auf den festgelegten Commit.
