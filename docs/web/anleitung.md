@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 14.11.2026, Version 0.9.15. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 14.11.2026, Version 0.9.16. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../softwarestand.md). Alle Skripte mit Aufruf: [Werkzeuge](../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../palm/methode-les-tagesgang.md).
 
@@ -362,6 +362,26 @@ in einen Farbton staucht. Die Skalen stehen in `web/klimacheck_web/groessen.json
 vorläufig), Unterschiedskarten haben eine eigene. „Aus den Daten“ nimmt das 2.–98. Perzentil der
 Karte. Die Legende nennt den Anteil der Zellen außerhalb der Skala.
 
+**Drei Reiter** gliedern die Ergebnisse: „Maßnahmen vergleichen“, „Simulationen vergleichen“, „Eine
+Simulation“. Der gewählte Reiter steht im Link.
+
+**Simulationen vergleichen:** A ist die oben gewählte Simulation, B wird im Reiter gewählt (etwa LES gegen
+Oberflächenmodus, zwei Wetterlagen, zwei Puffer). Für alle Größen des Katalogs (Gruppen ankreuzbar; „Mittel“
+wählt 30-min-Mittel, wo es sie gibt) stehen je Zeile A, B und A − B zur gleichen Ortszeit, A und B mit derselben
+Farbskala. Die Tabelle darüber nennt je Größe Mittel A, Mittel B, A − B mit 5.–95. Perzentil und bei UTCI den
+Flächenanteil mit starker Wärmebelastung (ab 32 °C). Der Hinweis nennt, worin sich die Läufe außer den
+Maßnahmen unterscheiden (Modus, Wetter, Gitter, Szenario). Der Tagesgang zeigt in diesem Reiter B gestrichelt.
+
+**Für QGIS exportieren** (Knopf oben): alle Größen der gewählten Simulation als GeoTIFF in EPSG des Standorts,
+ein Band je Ausgabezeit (Bandname = Ortszeit), dazu je Raster eine QML-Datei mit der festen Farbskala (QGIS lädt
+sie beim Hinzufügen der Ebene). Mit Vergleich des aktuellen Reiters (Basis bei „Maßnahmen vergleichen“, B bei
+„Simulationen vergleichen“, „Vergleich mit Simulation“ bei „Eine Simulation“) zusätzlich `<größe>_minus_vergleich.tif`.
+Messpunkte und Flächen kommen als `messpunkte.gpkg`, ihre Tagesgänge als `tagesgang.csv`; `LIESMICH.txt`
+beschreibt den Inhalt. Der Export liegt unter `KC_DATEN/exporte/` und wird als ZIP heruntergeladen. Ohne
+Oberfläche: `python3 -m klimacheck_web.export <fall> [--vergleich <fall>]` oder für ein ganzes Projekt
+`site/projekt.sh <projekt> export` (Fälle nach `<projekt>/export/<fall>/`, Varianten gegen Basis nach
+`<projekt>/export/<variante>_gegen_ist_<klima>_<rechnung>/`).
+
 **Maßnahmen vergleichen** (Varianten gegen Basis) ist die Hauptansicht für den Unterricht: Was
 bringt jede Maßnahme? Der Bereich steht direkt unter der Auswahl und ist offen. Er zeigt eine Größe
 für alle Varianten nebeneinander, je zwei in einer Reihe, jede als Unterschied Variante − Basis zur
@@ -523,6 +543,9 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 | Ergebnis | Maßnahmen vergleichen: Größe, Basis, Varianten, Neu laden | jede Variante als Unterschied zum Ist-Zustand nebeneinander |
 | Ergebnis (erweitert) | Vergleich mit Simulation, Zeigen | zwei beliebige Simulationen; „Unterschied zum Vergleich“ zur gleichen Ortszeit |
 | Ergebnis | i neben Auswahllisten und Kartentiteln | Erklärung der gewählten Größe mit Grafik |
+| Ergebnis | Reiter Maßnahmen vergleichen, Simulationen vergleichen, Eine Simulation | Ansicht wählen |
+| Ergebnis | Simulationen vergleichen: B, Gruppen, Neu laden | alle Größen A, B, A − B und Tabelle |
+| Ergebnis | Für QGIS exportieren | GeoTIFF, QML, GeoPackage, CSV als ZIP und unter KC_DATEN/exporte |
 | Ergebnis | Skala, Link kopieren | feste oder datenbasierte Farbskala; Link auf die aktuelle Ansicht |
 | Maßnahmen | Fassade begrünen, Dach begrünen | Grünanteil an Wänden bzw. Dächern über Gebäude ziehen |
 | Bearbeiten | Ansicht → Schattenwurf / Sonnenstunden, Uhr, Abspielen | Schatten des Bearbeitungsstands ohne Simulation |

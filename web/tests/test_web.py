@@ -534,6 +534,53 @@ class Groessenkatalog(unittest.TestCase):
         self.assertTrue(set(ergebnisse.BILANZ) <= set(ergebnisse.VORSCHAU))
 
 
+@unittest.skipUnless(HAT_NC and importlib.util.find_spec("rasterio") and importlib.util.find_spec("geopandas"),
+                     "netCDF4, rasterio oder geopandas fehlt")
+class Export(unittest.TestCase):
+    """GeoTIFF mit Lage aus dem Standort (auch gedreht), Band je Zeit, Unterschied, QML, Messpunkte."""
+    def test_export(self):
+        from types import SimpleNamespace
+        from netCDF4 import Dataset
+        import rasterio
+        import geopandas as gpd
+        from klimacheck_core.standort import modell_zu_welt
+        from klimacheck_web import export
+        with tempfile.TemporaryDirectory() as tmp:
+            r = Path(tmp); jobs = r / "jobs"
+            ny, nx = 4, 6
+            s = Standort("hof", 50.0, 7.0, 25832, 1000.0, 2000.0, 2.0, np.zeros((ny, nx)), np.full((ny, nx), 3),
+                         np.ones((ny, nx), int), drehung_grad=-10.0)
+            for fall, wert in (("a", 310.0), ("b", 305.0)):
+                job = jobs / fall; (job / "OUTPUT").mkdir(parents=True)
+                np.save(job / f"{fall}_kern.npy", np.ones((ny, nx), bool))
+                (job / f"{fall}_fall.json").write_text(json.dumps({"standort_id": "hof", "zeit_null_ortszeit": 12.0}))
+                with Dataset(job / "OUTPUT" / f"{fall}_xy.000.nc", "w") as nc:
+                    for d, n in (("time", 2), ("zu1_xy", 1), ("y", ny), ("x", nx)):
+                        nc.createDimension(d, n)
+                    nc.createVariable("time", "f8", ("time",))[:] = [1800.0, 3600.0]
+                    t = np.full((2, 1, ny, nx), wert); t[:, :, 3, 0] = wert + 4.0       # PALM-Zeile 3 = Norden
+                    nc.createVariable("tsurf*_xy", "f4", ("time", "zu1_xy", "y", "x"))[:] = t
+            sp = SimpleNamespace(k=SimpleNamespace(jobs=jobs, daten=r), standort=lambda sid: (s, {}))
+            orte = [{"name": "P1", "i": 0, "j": 0}, {"name": "F1", "i0": 1, "j0": 1, "i1": 2, "j1": 3}]
+            z = export.exportieren(sp, "a", r / "ex", "b", ["tsurf"], None, orte)
+            with rasterio.open(z / "tsurf.tif") as t:
+                self.assertEqual(t.count, 2)
+                self.assertEqual(t.descriptions, ("12:30 Ortszeit", "13:00 Ortszeit"))
+                self.assertEqual(t.crs.to_epsg(), 25832)
+                a = t.read(1)
+                self.assertAlmostEqual(float(a[0, 0]), 310.0 + 4.0 - 273.15, places=3)    # Kartenzeile 0 = Norden
+                x, y = t.transform * (0.5, 0.5)                                            # Mitte der Zelle oben links
+                ux, uy = modell_zu_welt(s, 1.0, (ny - 0.5) * 2.0)
+                self.assertAlmostEqual(x, float(ux), places=6); self.assertAlmostEqual(y, float(uy), places=6)
+            with rasterio.open(z / "tsurf_minus_vergleich.tif") as t:
+                np.testing.assert_allclose(t.read(2), 5.0, atol=1e-4)
+            self.assertIn("singlebandpseudocolor", (z / "tsurf.qml").read_text())
+            g = gpd.read_file(z / "messpunkte.gpkg")
+            self.assertEqual(list(g["name"]), ["P1", "F1"])
+            self.assertEqual(g.geometry.iloc[1].geom_type, "Polygon")
+            self.assertIn("tagesgang.csv", (z / "LIESMICH.txt").read_text())
+
+
 class Belagswerte(unittest.TestCase):
     """materialien_palm.json (scripts/palm_materialwerte.py) deckt jeden Katalogbelag mit plausiblen Werten ab."""
     def test_vollstaendig(self):

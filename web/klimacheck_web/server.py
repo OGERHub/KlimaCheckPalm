@@ -20,7 +20,7 @@ from . import ergebnisse, werkzeuge
 from .batch import Batches
 from .speicher import Speicher
 
-VERSION = "0.9.15"
+VERSION = "0.9.16"
 app = FastAPI(title=f"KlimaCheck Web {VERSION}")
 sp = Speicher()
 bt = Batches(sp, sp.k.batches)
@@ -233,6 +233,35 @@ def impressum():
     return _fehler(werkzeuge.impressum)
 
 
+class Export(BaseModel):
+    fall: str
+    vergleich: str | None = None
+    groessen: list[str] | None = None
+    zeit: int | None = None
+    orte: list[dict] = []
+
+
+@app.post("/api/export")
+def export(q: Export):
+    """Export für QGIS (klimacheck_web.export) in <KC_DATEN>/exporte/…, Rückgabe als ZIP zum Herunterladen."""
+    import shutil
+    from . import export as ex
+
+    def lesen():
+        if len(q.orte) > 20:
+            raise ValueError("höchstens 20 Messpunkte")
+        ziel = ex.exportieren(sp, sp._fall(q.fall), None, sp._fall(q.vergleich) if q.vergleich else None,
+                              q.groessen, q.zeit, q.orte)
+        zipdatei = shutil.make_archive(str(ziel), "zip", root_dir=ziel)
+        sp.protokolliere("export", fall=q.fall, vergleich=q.vergleich, ziel=str(ziel),
+                         befehle=[f"python3 -m klimacheck_web.export {q.fall}" + (f" --vergleich {q.vergleich}" if q.vergleich else "")
+                                  + f" --ziel {ziel}"])
+        return zipdatei
+    pfad = _fehler(lesen)
+    return FileResponse(pfad, media_type="application/zip", filename=Path(pfad).name,
+                        headers={"X-Export-Ordner": str(Path(pfad).with_suffix(""))})
+
+
 @app.get("/api/materialwerte")
 def materialwerte():
     """Oberflächenwerte der Katalogbeläge aus PALM (scripts/palm_materialwerte.py) für die Erklärung."""
@@ -342,12 +371,7 @@ def _nullzeit(fn: str) -> float:
 def _entsprechung(fall: str, groesse: str) -> str | None:
     """Größe des Vergleichsfalls, die zu `groesse` passt: dieselbe, sonst ohne Mittelung (der
     Oberflächenmodus hat keine 30-min-Mittel, etwa utci_av -> utci); None, wenn es keine gibt."""
-    m = ergebnisse.meta(sp.k.jobs / sp._fall(fall), fall)
-    if groesse in m["groessen"]:
-        return groesse
-    if groesse.endswith("_av") and groesse[:-3] in m["groessen"]:
-        return groesse[:-3]
-    return None
+    return ergebnisse.entsprechung(ergebnisse.meta(sp.k.jobs / sp._fall(fall), fall), groesse)
 
 
 @app.get("/api/ergebnis")

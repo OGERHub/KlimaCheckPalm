@@ -311,6 +311,30 @@ def faelle_schritt(r: dict, trocken: bool, rechnung: str | None = None, klima: s
     return 0
 
 
+def export_schritt(r: dict, trocken: bool) -> int:
+    """Alle Fälle mit Ausgabe nach <projekt>/export/<fall>/ und je Vergleichspaar (Variante gegen Basis, beide
+    fertig) den Unterschied nach export/<variante>_gegen_ist_<klima>_<rechnung>/ (klimacheck_web.export)."""
+    from klimacheck_web.export import exportieren
+    sp = speicher()
+    bf = batch_faelle(r, sp)
+    ziel = Path(r["_ordner"]) / "export"
+    auftraege = [(fall, None, ziel / fall) for (_, _, _), (fall, st) in sorted(bf.items())
+                 if st in ("fertig", "abgebr.") and (sp.k.jobs / fall / "OUTPUT").is_dir()]
+    for v, kl, re_ in product(r["varianten"], r["klima"], r["rechnung"]):
+        a, b = bf.get((v, kl["name"], re_)), bf.get((BASIS, kl["name"], re_))
+        if a and b and a[1] == b[1] == "fertig":
+            auftraege.append((a[0], b[0], ziel / f"{v}_gegen_{BASIS}_{kl['name']}_{re_}"))
+    if not auftraege:
+        zeile("fehlt", "kein Fall mit Ausgabe; erst rechnen (Schritt faelle)")
+        return 1
+    for fall, vg, z in auftraege:
+        zeile("export", f"{fall}" + (f" − {vg}" if vg else "") + f" → {z}")
+        if not trocken:
+            exportieren(sp, fall, z, vg)
+    print("In QGIS: Ebene hinzufügen → Raster, die .tif-Dateien wählen; die Stile (.qml) kommen mit.")
+    return 0
+
+
 def main(argv=None) -> int:
     a = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     a.add_argument("projekt", help="Name oder Pfad zur projekt.json")
@@ -335,7 +359,9 @@ def main(argv=None) -> int:
             bf = batch_faelle(r, sp)
         vergleich_status(r, bf)
         if o.schritt == "status":
-            print("Export nach QGIS: noch nicht gebaut")
+            ex = Path(r["_ordner"]) / "export"
+            print(f"Export nach QGIS: {len([d for d in ex.iterdir() if d.is_dir()]) if ex.is_dir() else 0} Ordner in {ex} "
+                  "(Schritt: export)")
         return 0
     if o.schritt in STANDORT_SCHRITTE:
         return standort_schritt(r, o.schritt, rest)
@@ -345,8 +371,7 @@ def main(argv=None) -> int:
         return klima_schritt(r, o.trocken)
     if o.schritt == "faelle":
         return faelle_schritt(r, o.trocken, o.rechnung, o.klima)
-    print("Export nach QGIS ist noch nicht gebaut.")
-    return 3
+    return export_schritt(r, o.trocken)
 
 
 if __name__ == "__main__":

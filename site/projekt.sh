@@ -12,6 +12,7 @@
 #   site/projekt.sh <projekt> faelle --rechnung oberflaeche_standard   # nur eine Rechnung, z. B. erst die kurzen
 #   site/projekt.sh <projekt> faelle --klima messung_20260627         # nur eine Klimabedingung
 #   site/projekt.sh <projekt> vergleich        # Vergleichspaare Variante gegen Basis
+#   site/projekt.sh <projekt> export           # Fälle und Vergleiche als GeoTIFF/QML nach <projekt>/export (QGIS)
 #   … jeweils mit --trocken: nur zeigen, was geschähe
 set -uo pipefail
 HIER="$(cd "$(dirname "$0")" && pwd)"

@@ -206,6 +206,16 @@ def _vorschau_feld(job: Path, fall: str, v: dict, groesse: str, zeit: int) -> tu
     return kernfeld(feldwert - 273.15 if kelvin else feldwert), t
 
 
+def entsprechung(m: dict, groesse: str) -> str | None:
+    """Größe eines Vergleichsfalls (meta m), die zu `groesse` passt: dieselbe, sonst ohne Mittelung (der
+    Oberflächenmodus hat keine 30-min-Mittel, etwa utci_av -> utci); None, wenn es keine gibt."""
+    if groesse in m["groessen"]:
+        return groesse
+    if groesse.endswith("_av") and groesse[:-3] in m["groessen"]:
+        return groesse[:-3]
+    return None
+
+
 def meta(job: Path, fall: str) -> dict:
     v = _vorschau(job, fall)
     if v is not None:

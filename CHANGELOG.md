@@ -5,6 +5,17 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](docs/arbeitsstand.md).
 
+## 0.9.16 – 14.11.2026
+
+- Ergebnisse in drei Reitern: „Maßnahmen vergleichen“, „Simulationen vergleichen“ (neu: alle Größen des
+  Katalogs als A, B, A − B mit gemeinsamer Skala, Tabelle mit Mitteln, Perzentilen, UTCI-Anteil stark),
+  „Eine Simulation“. Reiter im Link.
+- Export für QGIS (`klimacheck_web/export.py`, `POST /api/export`, Knopf „Für QGIS exportieren“,
+  `site/projekt.sh <projekt> export`): GeoTIFF je Größe mit einem Band je Uhrzeit und Lage aus dem
+  Standort (auch gedreht), Unterschied zum Vergleich, QML-Stil mit fester Skala, Messpunkte als GeoPackage,
+  Tagesgänge als CSV, LIESMICH.txt.
+- `ergebnisse.entsprechung` (Vergleichsgröße) gemeinsam für Server und Export.
+
 ## 0.9.15 – 14.11.2026
 
 - UTCI der LES ohne Maskenausgabe (Vorschau laufender Läufe, gerettete Läufe): aus den geländefolgenden

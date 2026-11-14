@@ -1,6 +1,6 @@
 # KlimaCheck Web – Kurzanleitung
 
-Stand 14.11.2026, Version 0.9.15. Ausführlich: [Anleitung](anleitung.md). Alle Skripte: [Werkzeuge](../werkzeuge.md).
+Stand 14.11.2026, Version 0.9.16. Ausführlich: [Anleitung](anleitung.md). Alle Skripte: [Werkzeuge](../werkzeuge.md).
 
 1. **Starten:** einmalig einrichten mit `bash install/installieren.sh` (neuer Rechner) bzw.
    `bash install/04_klimacheck.sh` (PALM schon da), siehe [Installation](../../install/README.md);
@@ -23,9 +23,10 @@ Stand 14.11.2026, Version 0.9.15. Ausführlich: [Anleitung](anleitung.md). Alle 
    2 m; mit „Erweitert“ stehen alle Ausgabegrößen von PALM zur Wahl. **Maßnahmen vergleichen**
    (gleich unter der Auswahl) zeigt jede gerechnete Variante als Unterschied zum Ist-Zustand, alle
    mit derselben Farbskala: Das ist die Hauptansicht im Unterricht. Zwei beliebige Simulationen
-   gegenüberstellen (etwa LES gegen Oberflächenmodus) geht mit „Erweitert“ über „Vergleich mit
-   Simulation“. Klick in eine
-   Karte setzt einen **Messpunkt**, Ziehen eine Fläche; darunter erscheint der Tagesgang. Weitere
+   (etwa LES gegen Oberflächenmodus) stellt der Reiter **Simulationen vergleichen** mit allen Größen
+   und einer Tabelle gegenüber; **Eine Simulation** zeigt die Karten einzeln. **Für QGIS exportieren**
+   schreibt GeoTIFF mit Farbskala, Messpunkte und Tagesgänge. Im Reiter „Eine Simulation“ setzt ein
+   Klick in eine Karte einen **Messpunkt**, Ziehen eine Fläche; darunter erscheint der Tagesgang. Weitere
    Ausgaben links unter „Ansicht“.
 7. **Erweitert** (oben) blendet Wetterfelder, Modus (LES oder Oberflächenmodus), Puffer, Fenster,
    PALM-Bäume, Logs und Protokoll ein.

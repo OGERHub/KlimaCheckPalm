@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 0.9.15</title>
+<title>KlimaCheck Web 0.9.16</title>
 <style>
 .schwebend{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(820px,94vw);max-height:80vh;overflow:auto;
  background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
@@ -49,7 +49,8 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
 .ergmeldung{font-size:.8rem;color:#8a4b00;min-height:16px}
 .kartengitter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:4px}.panel.kompakt{padding:8px 10px}
 .kartengitter .legende{font-size:.68rem;gap:1px 6px;margin:3px 0}.kartengitter .hover{min-height:14px;font-size:.7rem;margin:0}
-.kartengitter .skala{height:7px}.kartengitter.vg2{grid-template-columns:repeat(2,minmax(0,1fr))}#ergebnisinfo{margin-bottom:6px}details p{margin:4px 0}.kartengitter h3{margin:2px 0 3px;min-height:1.9em;display:flex;align-items:flex-end}
+.kartengitter .skala{height:7px}.kartengitter.vg2{grid-template-columns:repeat(2,minmax(0,1fr))}
+body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle th{white-space:nowrap}#ergebnisinfo{margin-bottom:6px}details p{margin:4px 0}.kartengitter h3{margin:2px 0 3px;min-height:1.9em;display:flex;align-items:flex-end}
 .kartengitter h3 select{font-weight:600;max-width:100%}.laie{font-size:.74rem;color:#50666b;min-height:2.8em;margin-bottom:4px}
 #karte_utci,#karte_mrt,#karte_ofl{cursor:crosshair;touch-action:none}#mpliste button{min-height:18px;padding:0 5px;margin-left:3px}
 .ibtn{border-radius:50%;width:22px;height:22px;min-height:22px;padding:0;font:italic 700 13px Georgia,serif;color:#173b46;background:#e7f0f1;border:1px solid #9fb3b6;margin-left:3px;vertical-align:middle}
@@ -239,16 +240,21 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
 <div class="rechts">
  <section class="panel kompakt">
   <div class="row"><label>Simulation <select id="efall" title="Simulationen mit Ausgabe. Während eines Laufs zeigt die Vorschau den letzten vollständigen Ausgabestand (alle 30 min Modellzeit); die vollständige Ausgabe mit Maske gibt es erst am Ende."></select></label>
-   <label class="adv">Vergleich mit Simulation <select id="evergleich" title="Zwei beliebige Simulationen gegenüberstellen, z. B. LES gegen Oberflächenmodus oder zwei Wetterlagen. Für den Vergleich von Maßnahmen: „Maßnahmen vergleichen“ unten."><option value="">— keiner —</option></select></label>
-   <label class="adv">Zeigen <select id="eanzeige" title="Werte der Simulation oder Unterschied Simulation − Vergleich zur gleichen Uhrzeit">
+   <label class="adv nureinzeln">Vergleich mit Simulation <select id="evergleich" title="Zwei beliebige Simulationen gegenüberstellen, z. B. LES gegen Oberflächenmodus oder zwei Wetterlagen. Für den Vergleich von Maßnahmen: „Maßnahmen vergleichen“ unten."><option value="">— keiner —</option></select></label>
+   <label class="adv nureinzeln">Zeigen <select id="eanzeige" title="Werte der Simulation oder Unterschied Simulation − Vergleich zur gleichen Uhrzeit">
     <option value="sim">Werte</option><option value="diff">Unterschied zum Vergleich</option></select></label>
    <label title="30-Minuten-Mittel (ruhiger) oder Momentanwert"><input id="emittel" type="checkbox" checked> Mittel</label>
    <label title="Fest: gleiche Farbskala je Größe für alle Zeiten, Simulationen und Standorte (vergleichbar, Ausreißer wie Wasser stauchen nichts). Aus den Daten: 2.–98. Perzentil dieser Karte.">Skala <select id="eskala"><option value="fest">fest</option><option value="daten">aus den Daten</option></select></label>
-   <button id="linkkopieren" title="Kopiert einen Link auf genau diese Ansicht (Standort, Szenario, Simulation, Vergleich, Uhrzeit, Skala). Wer ihn öffnet, sieht dasselbe – sofern die Simulation auf diesem Rechner vorliegt.">Link kopieren</button></div>
+   <button id="linkkopieren" title="Kopiert einen Link auf genau diese Ansicht (Standort, Szenario, Simulation, Vergleich, Uhrzeit, Skala). Wer ihn öffnet, sieht dasselbe – sofern die Simulation auf diesem Rechner vorliegt.">Link kopieren</button>
+   <button id="qgisexport" title="Alle Größen der Simulation als GeoTIFF (ein Band je Uhrzeit) mit QGIS-Stil, dazu der Unterschied zum Vergleich des aktuellen Reiters und die Messpunkte mit Tagesgang (GeoPackage, CSV). Liegt danach als ZIP im Download und unter KC_DATEN/exporte.">Für QGIS exportieren</button></div>
   <div class="row"><input id="ezeit" type="range" min="0" max="0" value="0" style="flex:1" title="Uhrzeit"><b id="ezeittext"></b></div>
   <div id="vergleichhinweis" class="hint warn"></div>
+  <div class="reiter" id="ergreiter" style="margin:8px 0 -4px">
+   <button data-r="massnahmen" class="an" title="Jede Variante als Unterschied zum Ist-Zustand: was bringt welche Maßnahme? Hauptansicht im Unterricht">Maßnahmen vergleichen</button>
+   <button data-r="simulationen" title="Zwei beliebige Simulationen (z. B. LES gegen Oberflächenmodus, zwei Wetterlagen): alle Größen nebeneinander mit Unterschied und Tabelle">Simulationen vergleichen</button>
+   <button data-r="einzeln" title="Die oben gewählte Simulation im Einzelnen: Karten, Messpunkte, Tagesgang">Eine Simulation</button></div>
  </section>
- <section class="panel kompakt">
+ <section class="panel kompakt" data-reiter="massnahmen">
   <details id="vgdetails" open><summary><b style="font-size:1rem">Maßnahmen vergleichen</b> <span class="hint">Was bringt jede Maßnahme? Jede Variante als Unterschied zum Ist-Zustand (Basis), alle mit derselben Farbskala, zur Uhrzeit des Reglers oben. Blau = kühler, rot = wärmer.</span></summary>
    <div class="row"><label>Größe <select id="vggroesse" title="Größe für alle Varianten"></select></label><button class="ibtn" data-erkl="vggroesse" title="Erklärung mit Grafik">i</button>
     <label>Basis <select id="vgbasis" title="Bezug, meist der Ist-Zustand. Gezeigt wird Variante − Basis zur gleichen Ortszeit. Vorgewählt sind Varianten mit gleichem Modus und gleichem Wetter, sonst wäre der Unterschied nicht nur die Maßnahme."></select></label>
@@ -259,7 +265,15 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
    <div id="vghinweis" class="hint"></div>
   </details>
  </section>
- <section class="panel kompakt">
+ <section class="panel kompakt" data-reiter="simulationen">
+  <div class="row"><b style="font-size:1rem">Simulationen vergleichen</b><span class="hint">A ist die oben gewählte Simulation. Je Größe A, B und A − B zur gleichen Ortszeit, A und B mit derselben Farbskala.</span></div>
+  <div class="row"><label>B <select id="svb" title="Zweite Simulation"></select></label><span id="svgruppen" class="hint"></span>
+   <button id="svladen" title="Karten und Tabelle neu laden">Neu laden</button></div>
+  <div id="svhinweis" class="hint warn"></div>
+  <div style="overflow:auto"><table id="svtabelle"></table></div>
+  <div id="svkarten"></div>
+ </section>
+ <section class="panel kompakt" data-reiter="einzeln">
   <div class="row"><b>Eine Simulation im Einzelnen</b><span class="hint">gefühlte Hitze, Strahlung und Oberfläche der oben gewählten Simulation</span></div>
   <div class="kartengitter">
    <div><h3><select id="k1art" title="UTCI: Hitzebelastung (von KlimaCheck berechnet). PT: gefühlte Temperatur aus PALM, nur LES.">
@@ -274,7 +288,7 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
     <div class="skala" id="skala_ofl"></div><div id="leg_ofl" class="legende"></div><div id="hover_ofl" class="hover"></div><div id="meld_ofl" class="ergmeldung"></div></div>
   </div>
  </section>
- <section class="panel kompakt">
+ <section class="panel kompakt" data-reiter="einzeln simulationen">
   <div class="row"><b>Tagesgang</b><select id="mpgroesse" title="Größe für den Tagesgang: jede Ausgabe der gewählten Simulation"></select><button class="ibtn" data-erkl="mpgroesse" title="Was zeigt die gewählte Größe? Erklärung mit Grafik">i</button>
    <select id="mpart" title="Grafik oder Tabelle"><option value="grafik">Grafik</option><option value="tabelle">Tabelle</option></select>
    <button id="mpcsv" title="Tagesgänge als CSV-Datei">CSV</button><button id="mpleeren" title="Alle Messpunkte entfernen">Alle entfernen</button>
@@ -306,11 +320,12 @@ let K=null,Z=null,werkzeug='info',zug=null,faelle=[],belegt=[],ANTRIEBE=[],logFa
 let HASH=new URLSearchParams(location.hash.slice(1)),hashZeit=HASH.has('t')?+HASH.get('t'):null;
 function hashSchreiben(){if(HASH||!Z)return;const q=new URLSearchParams({standort:$('standort').value,szenario:Z.szenario});
  ['efall','evergleich','eanzeige','k1art','eskala'].forEach(id=>{if($(id).value)q.set(id.replace(/^e(?=[a-z])/,''),$(id).value)});
- q.set('mittel',$('emittel').checked?'1':'0');if($('efall').value)q.set('t',$('ezeit').value);
+ q.set('mittel',$('emittel').checked?'1':'0');q.set('reiter',REITER);if(REITER==='simulationen'&&$('svb').value)q.set('b',$('svb').value);if($('efall').value)q.set('t',$('ezeit').value);
  history.replaceState(null,'','#'+q.toString())}
 function hashAnwenden(){if(!HASH)return;const h=HASH;HASH=null;
  ['efall','evergleich','eanzeige','k1art','eskala'].filter(id=>$('erweitert').checked||!['evergleich','eanzeige'].includes(id)).forEach(id=>{const v=h.get(id.replace(/^e(?=[a-z])/,''));if(v!==null&&$(id).querySelector(`option[value="${CSS.escape(v)}"]`))$(id).value=v});
- if(h.has('mittel'))$('emittel').checked=h.get('mittel')!=='0'}
+ if(h.has('mittel'))$('emittel').checked=h.get('mittel')!=='0';
+ if(['massnahmen','simulationen','einzeln'].includes(h.get('reiter')))reiterSetzen(h.get('reiter'),true);if(h.get('b'))svWunsch=h.get('b')}
 const ctx=$('karte').getContext('2d');
 // PALM building_type 1–6 (urban_surface_mod.f90, building_type_name)
 const GTYP={1:'Wohngebäude bis 1950',2:'Wohngebäude 1951–2000',3:'Wohngebäude ab 2001',4:'Bürogebäude bis 1950',5:'Bürogebäude 1951–2000',6:'Bürogebäude ab 2001'};
@@ -732,7 +747,7 @@ function ergebnisLeer(t){KK.forEach(k=>{const c=$(KARTEN[k].c);c.getContext('2d'
 async function meta(fall){if(!metaCache[fall])metaCache[fall]=await api(`/api/ergebnis/meta?fall=${fall}`);return metaCache[fall]}
 function groesseFuer(k,m){if(k==='utci'&&$('k1art').value==='pt')return m.groessen.bio_perct?'bio_perct':null;
  const K2=KARTEN[k],w=$('emittel').checked?K2.mittel:K2.moment;return m.groessen[w]?w:(m.groessen[K2.moment]?K2.moment:(m.groessen[K2.mittel]?K2.mittel:null))}
-function diffAn(){return $('eanzeige').value==='diff'&&!!$('evergleich').value}
+function diffAn(){return REITER==='einzeln'&&$('eanzeige').value==='diff'&&!!$('evergleich').value}
 function nullzeit(fall){const a=faelle.find(f=>f.fall===fall);return a?(a.zeit_null_ortszeit??a.les_ortszeit[0]):0}
 // Startzeit der Anzeige: Ausgabe nächst 15 Uhr Ortszeit (Nachmittagsmaximum), sonst die letzte
 function standardIndex(t,fall){const h0=nullzeit(fall);let b=t.length-1,d=1e9;t.forEach((s,i)=>{const x=Math.abs(h0+s/3600-15);if(x<d){d=x;b=i}});return b}
@@ -764,7 +779,7 @@ async function ergebnisseLaden(neueAchse){
    $('meld_'+k).textContent=k==='utci'&&$('k1art').value==='pt'?'PT gibt es nur in LES-Läufen.':a&&a.status.zustand==='laeuft'&&!Object.keys(m.groessen).length?'Läuft – Karten ab der ersten Ausgabe der LES (alle 30 min Modellzeit), im Vorlauf noch keine.':(a&&a.modus==='oberflaeche'?'Fehlt: Fall vor Version 0.3.1 gebaut. Neu rechnen.':'Diese Größe fehlt in der Ausgabe.');continue}
   await karteLaden(k,fall,g,m)}
  if($('ansicht').value.startsWith('erg:'))await linksLaden();
- await reiheLaden();hashSchreiben();vgListen(m);if(vgAktiv&&$('vgdetails').open)await vgZeigen();
+ await reiheLaden();hashSchreiben();vgListen(m);svListen(m);if(REITER==='massnahmen')await vgZeigen();if(REITER==='simulationen')await svZeigen();
 }
 function fallText(f){if(!f)return'';const w=f.les_ortszeit?f.les_ortszeit.join('–')+' Uhr':'';
  return `<b>${f.szenario_name}</b> · ${f.modus==='oberflaeche'?'Oberflächenmodus (schnell, nur relativ)':'LES'} · Wetter ${f.antrieb_name||'heisser_tag'} · ${w}`+(f.fokus?` · <i>Lernziel: ${besc(f.fokus)}</i>`:'')}
@@ -835,7 +850,7 @@ KK.forEach(k=>{const c=$(KARTEN[k].c);
 const BILANZFARBE={rad_net:'#d4a017',shf:'#c0392b',qsws:'#2471a3',ghf:'#6e4b2a'};
 async function reiheLaden(){const fall=$('efall').value,g=$('mpgroesse').value;
  if(!fall||!g||!messpunkte.length){reihe=null;reiheSchluessel='';reiheZeichnen();return}
- if(g==='tiefe'){const v=$('evergleich').value,schl=JSON.stringify([fall,'tiefe',v,messpunkte[0],(metaCache[fall]||{}).zeiten]);if(schl===reiheSchluessel&&reihe){reiheZeichnen();return}
+ if(g==='tiefe'){const v=vergleichFall(),schl=JSON.stringify([fall,'tiefe',v,messpunkte[0],(metaCache[fall]||{}).zeiten]);if(schl===reiheSchluessel&&reihe){reiheZeichnen();return}
   $('mphinweis').textContent='lade Bodentemperatur …';
   try{const d=await post('/api/ergebnis/tiefe',{fall,ort:messpunkte[0]});let dv=null;if(v){try{dv=await post('/api/ergebnis/tiefe',{fall:v,ort:messpunkte[0]})}catch(e){}}
    reihe={tiefe:d,tiefeVergleich:dv};reiheSchluessel=schl;
@@ -849,7 +864,7 @@ async function reiheLaden(){const fall=$('efall').value,g=$('mpgroesse').value;
    $('mphinweis').textContent=`Energiebilanz an ${messpunkte[0].name} in W/m², Vorzeichen wie PALM sie ausgibt; Bodenwärmestrom nur auf natürlichen Flächen (nicht auf Dächern und Wänden).`}
   catch(e){reihe=null;reiheSchluessel='';$('mphinweis').textContent=e.message}
   reiheZeichnen();return}
- const v=$('evergleich').value,schl=JSON.stringify([fall,v,g,messpunkte,(metaCache[fall]||{}).zeiten]);
+ const v=vergleichFall(),schl=JSON.stringify([fall,v,g,messpunkte,(metaCache[fall]||{}).zeiten]);
  if(schl===reiheSchluessel&&reihe){reiheZeichnen();return}
  $('mphinweis').textContent='lade Tagesgang …';
  try{reihe=await post('/api/ergebnis/reihe',{fall,groesse:g,orte:messpunkte,vergleich:v||null});reiheSchluessel=schl;$('mphinweis').textContent=reihe.hinweis||''}
@@ -903,7 +918,7 @@ function csv(){if(reihe&&reihe.tiefe){const d=reihe.tiefe,z=['tiefe_m;'+d.ortsze
  const S=reiheSerien();if(!S.length){meldung('Keine Tagesgänge.',1);return}const zeiten=[...new Set(S.flatMap(s=>s.x))].sort((a,b)=>a-b);
  const z=['ortszeit_h;'+S.map(s=>s.name).join(';'),...zeiten.map(x=>x+';'+S.map(s=>{const i=s.x.indexOf(x);return i<0||s.y[i]===null?'':s.y[i]}).join(';'))];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([z.join('\n')],{type:'text/csv'}));a.download=`tagesgang_${$('efall').value}_${$('mpgroesse').value}.csv`;a.click()}
-$('eskala').onchange=()=>{alleNeu();hashSchreiben();if(vgAktiv&&$('vgdetails').open)vgZeigen()};
+$('eskala').onchange=()=>{alleNeu();hashSchreiben();if(REITER==='massnahmen')vgZeigen()};
 $('linkkopieren').onclick=async()=>{hashSchreiben();try{await navigator.clipboard.writeText(location.href);meldung('Link zur Ansicht kopiert.')}catch(e){meldung('Link zur Ansicht (Zwischenablage nicht erreichbar, bitte kopieren): '+location.href)}};
 $('mpgroesse').onchange=reiheLaden;$('mpart').onchange=reiheZeichnen;$('mpcsv').onclick=csv;
 $('mpleeren').onclick=async()=>{if(!messpunkte.length||!await frage('Alle Messpunkte entfernen?'))return;messpunkte=[];mpSpeichern();alleNeu();reiheLaden()};
@@ -941,7 +956,7 @@ async function vgZeigen(){const nr=++vgAuftrag,g=$('vggroesse').value,basis=$('v
   $('vgl'+n).innerHTML=!z.length?'<span>keine Werte (Größe fehlt in Variante oder Basis)</span>':`<span>Mittel ${mi>0?'+':''}${mi.toFixed(2)}</span><span>Spanne ${Math.min(...z).toFixed(1)} … ${Math.max(...z).toFixed(1)}</span>`+(aussen?`<span class="hint">${aussen} % außerhalb</span>`:'');
   c.onpointermove=ev=>{const r=c.getBoundingClientRect(),i=Math.floor((ev.clientY-r.top)/r.height*ny),j=Math.floor((ev.clientX-r.left)/r.width*nx),x=(D[i]||[])[j];c.title=x==null?'Gebäude/kein Wert':`${x>0?'+':''}${x}`}});
  const b=fb(basis);$('vghinweis').textContent=`${(sichtbareGroessen(metaCache[$('efall').value]||{groessen:{}}).find(([k])=>k===g)||[,g])[1]}: Variante − Basis (${b.szenario_name}) um ${uhr(h)} Uhr, ${kat?'feste Skala':'Skala aus den Daten (98. Perzentil aller Karten)'}. Blau niedriger, rot höher.`+(fehlt.length?' Nicht gezeigt: '+fehlt.join('; '):'')}
-$('vgzeigen').onclick=vgZeigen;$('vgdetails').addEventListener('toggle',()=>{if($('vgdetails').open&&$('efall').value)vgZeigen()});$('vgbasis').onchange=()=>{const m=metaCache[$('efall').value];if(m)vgListen(m);if(vgAktiv)vgZeigen()};
+$('vgzeigen').onclick=vgZeigen;$('vgbasis').onchange=()=>{const m=metaCache[$('efall').value];if(m)vgListen(m);if(vgAktiv)vgZeigen()};
 $('vggroesse').onchange=()=>{if(vgAktiv)vgZeigen()};$('vgwahl').onchange=()=>{if(vgAktiv)vgZeigen()};
 // ---------- Erklärfenster (i): Text und Grafik je Thema aus groessen.json ----------
 // Belag erklären: Text aus den PALM-Werten, Balken im Vergleich zu allen Belägen
@@ -1001,9 +1016,70 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('erklaerbox').styl
  k.addEventListener('pointerdown',e=>{if(e.target.closest('button,a'))return;const r=b.getBoundingClientRect();d=[e.clientX-r.left,e.clientY-r.top];k.setPointerCapture(e.pointerId)});
  k.addEventListener('pointermove',e=>{if(!d)return;b.style.transform='none';b.style.left=(e.clientX-d[0])+'px';b.style.top=(e.clientY-d[1])+'px'});
  k.addEventListener('pointerup',()=>d=null)})();
+// ---------- Export für QGIS ----------
+$('qgisexport').onclick=async()=>{const fall=$('efall').value;if(!fall){meldung('Erst eine Simulation mit Ausgabe wählen.',1);return}
+ const v=REITER==='massnahmen'?($('vgbasis').value!==fall?$('vgbasis').value:''):vergleichFall(),b=$('qgisexport');b.disabled=true;
+ meldung(`Export von ${fall}${v?' (Unterschied zu '+v+')':''} läuft; alle Größen und Uhrzeiten, das dauert etwas …`);
+ try{const r=await fetch('/api/export',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fall,vergleich:v||null,orte:messpunkte})});
+  if(!r.ok){const d=await r.json().catch(()=>({detail:r.statusText}));throw Error(d.detail)}
+  const blob=await r.blob(),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${fall}${v?'_gegen_'+v:''}.zip`;a.click();
+  meldung(`Export fertig: ${r.headers.get('X-Export-Ordner')||''} (auch als ZIP heruntergeladen). In QGIS die .tif-Dateien als Rasterebene hinzufügen; die Farbskala (.qml) kommt mit.`);befehleLaden()}
+ catch(e){meldung('Export: '+e.message,1)}finally{b.disabled=false}};
+// ---------- Ergebnisreiter ----------
+let REITER='massnahmen',svWunsch=null,svAuftrag=0;
+function reiterSetzen(r,still){REITER=r;document.querySelectorAll('#ergreiter button').forEach(b=>b.classList.toggle('an',b.dataset.r===r));
+ document.querySelectorAll('[data-reiter]').forEach(e=>e.style.display=e.dataset.reiter.split(' ').includes(r)?'':'none');
+ ['massnahmen','simulationen','einzeln'].forEach(x=>document.body.classList.toggle('r_'+x,x===r));
+ if(still||!$('efall').value)return;reiheLaden();hashSchreiben();if(r==='massnahmen')vgZeigen();if(r==='simulationen')svZeigen();if(r==='einzeln')alleNeu()}
+document.querySelectorAll('#ergreiter button').forEach(b=>b.onclick=()=>reiterSetzen(b.dataset.r));
+// Vergleichsfall für Tagesgang: im Reiter „Simulationen vergleichen“ B, sonst „Vergleich mit Simulation“
+function vergleichFall(){return REITER==='simulationen'?$('svb').value:(REITER==='einzeln'?$('evergleich').value:'')}
+function vergleichbarkeit(a,b){let h='';if(!a||!b)return h;if((a.modus||'les')!==(b.modus||'les'))h+='Verschiedener Modus (LES gegen Oberflächenmodus). ';
+ if((a.antrieb_name||'heisser_tag')!==(b.antrieb_name||'heisser_tag')||JSON.stringify(a.antrieb||{})!==JSON.stringify(b.antrieb||{}))h+='Verschiedenes Wetter. ';
+ if(Math.abs(a.h_max_m-b.h_max_m)>0.05)h+='Verschiedenes Gitter (h_max). ';if(a.szenario_name!==b.szenario_name)h+=`Verschiedene Szenarien (${a.szenario_name}, ${b.szenario_name}). `;return h}
+function svListen(m){const L=mitAusgabeListe(),A=$('efall').value,alt=svWunsch||$('svb').value;svWunsch=null;
+ $('svb').innerHTML=L.filter(f=>f.fall!==A).map(f=>`<option value="${f.fall}">${besc(f.szenario_name)} · ${f.modus==='oberflaeche'?'Oberfläche':'LES'} · ${f.fall}</option>`).join('');
+ if([...$('svb').options].some(o=>o.value===alt))$('svb').value=alt;
+ if(!$('svgruppen').innerHTML&&KATALOG)$('svgruppen').innerHTML='Gruppen: '+KATALOG.gruppen.map(g=>`<label style="font-weight:400"><input type="checkbox" value="${g}" checked> ${g}</label>`).join(' ')}
+// Größenliste für den Vergleich: je Größe Mittel oder Momentanwert nach „Mittel“, nur Größen mit Katalogeintrag
+function svGroessen(m){const gr=new Set([...document.querySelectorAll('#svgruppen input:checked')].map(i=>i.value)),aus=[],da=new Set();
+ sichtbareGroessen(m).forEach(([g])=>{const e=katalogEintrag(g);if(g.startsWith('roh|')||!e||!gr.has(e.gruppe))return;const b=g.replace(/_av$/,'');if(da.has(b))return;
+  const av=m.groessen[b+'_av'],w=$('emittel').checked?(av?b+'_av':b):(m.groessen[b]?b:b+'_av');if(!m.groessen[w])return;da.add(b);aus.push(w)});return aus}
+const quant=(w,q)=>w.length?perzentil(w,q):NaN,mittel=w=>w.length?w.reduce((a,b)=>a+b,0)/w.length:NaN;
+function malKarte(c,F,fn){const ny=F.length,nx=F[0].length,p=Math.max(2,Math.floor(380/Math.max(nx,ny))),g=c.getContext('2d');c.width=nx*p;c.height=ny*p;
+ for(let i=0;i<ny;i++)for(let j=0;j<nx;j++){const v=F[i][j];g.fillStyle=v===null||!isFinite(v)?'#777':fn(v);g.fillRect(j*p,i*p,p,p)}
+ c.onpointermove=ev=>{const r=c.getBoundingClientRect(),i=Math.floor((ev.clientY-r.top)/r.height*ny),j=Math.floor((ev.clientX-r.left)/r.width*nx),v=(F[i]||[])[j];c.title=v==null||!isFinite(v)?'kein Wert':String(Math.round(v*100)/100)}}
+async function svZeigen(){const nr=++svAuftrag,A=$('efall').value,B=$('svb').value,h=ortszeitJetzt();
+ if(!A||!B||h===null){$('svkarten').innerHTML='';$('svtabelle').innerHTML='';$('svhinweis').textContent=B?'':'Für den Vergleich braucht es eine zweite Simulation mit Ausgabe.';return}
+ const m=await meta(A),fa=faelle.find(f=>f.fall===A),fb=faelle.find(f=>f.fall===B),hw=vergleichbarkeit(fa,fb);
+ $('svhinweis').textContent=(hw?'Achtung: '+hw+'Der Unterschied zeigt dann mehr als eine Maßnahme. ':'')+`A ${fa?fa.szenario_name:A}, B ${fb?fb.szenario_name:B}, ${uhr(h)} Uhr.`;
+ const gs=svGroessen(m);$('svkarten').innerHTML='';const zeilen=[],fehlt=[];
+ $('svtabelle').innerHTML='<tr><td class="hint">lade …</td></tr>';
+ for(const g of gs){const i=vgIndex(A,g,m,h);if(i<0){fehlt.push(m.groessen[g]+': keine Ausgabe um '+uhr(h));continue}
+  let d;try{d=await api(`/api/ergebnis?fall=${A}&groesse=${encodeURIComponent(g)}&zeit=${i}&vergleich=${B}`)}catch(e){fehlt.push(m.groessen[g]+': '+e.message);continue}
+  if(nr!==svAuftrag)return;
+  const FA=d.feld,FD=d.differenz,FB=FA.map((z,y)=>z.map((v,x)=>v===null||FD[y][x]===null?null:v-FD[y][x]));
+  const wa=FA.flat().filter(v=>v!==null&&isFinite(v)),wb=FB.flat().filter(v=>v!==null&&isFinite(v)),wd=FD.flat().filter(v=>v!==null&&isFinite(v));
+  const kat=$('eskala').value==='fest'?katalogEintrag(g):null,ein=(katalogEintrag(g)||{}).einheit||'';
+  let lo,hi;if(kat)[lo,hi]=kat.skala;else{const w=wa.concat(wb);lo=quant(w,0.02);hi=quant(w,0.98);if(!(hi>lo))hi=lo+1}
+  const dm=kat?kat.differenz:(quant(wd.map(Math.abs),0.98)||1),utci=istUtci(g);
+  const fw=v=>utci?UTCI_KLASSEN.find(([a,b])=>v>=a&&v<b)[3]:farbe((v-lo)/(hi-lo));
+  const thema=(katalogEintrag(g)||{}).thema,k=zeilen.length,titel=m.groessen[g].replace(/ – .*/,'');
+  const div=document.createElement('div');div.innerHTML=`<h3 style="margin:14px 0 4px">${besc(titel)}${thema?` <button class="ibtn" data-erkl="=${thema}" title="Erklärung mit Grafik">i</button>`:''}</h3>
+   <div class="kartengitter"><div><div class="hint">A</div><canvas id="sva${k}"></canvas></div><div><div class="hint">B</div><canvas id="svb${k}"></canvas></div><div><div class="hint">A − B</div><canvas id="svd${k}"></canvas></div></div>
+   <div class="row hint"><span>${utci?'Farben: UTCI-Klassen':`Skala ${lo.toFixed(1)} … ${hi.toFixed(1)} ${ein}`}</span><span style="flex:1"></span><span>Unterschied ±${dm.toFixed(1)}: blau A niedriger, rot A höher</span></div>`;
+  $('svkarten').appendChild(div);div.querySelectorAll('[data-erkl]').forEach(b=>b.onclick=()=>erklaeren(b.dataset.erkl));
+  malKarte($('sva'+k),FA,fw);malKarte($('svb'+k),FB,fw);malKarte($('svd'+k),FD,v=>divfarbe(v/dm));
+  const z=x=>isFinite(x)?x.toFixed(2):'–',stark=w=>w.length?Math.round(100*w.filter(v=>v>=32).length/w.length)+' %':'–';
+  zeilen.push(`<tr><td>${besc(titel)}</td><td>${ein}</td><td>${z(mittel(wa))}</td><td>${z(mittel(wb))}</td><td><b>${z(mittel(wd))}</b></td><td>${z(quant(wd,0.05))} … ${z(quant(wd,0.95))}</td><td>${istUtci(g)?stark(wa)+' / '+stark(wb):''}</td></tr>`);
+  $('svtabelle').innerHTML='<tr><th>Größe</th><th>Einheit</th><th>Mittel A</th><th>Mittel B</th><th>A − B</th><th>A − B (5.–95. Perzentil)</th><th>UTCI ≥ 32 °C (stark) A / B</th></tr>'+zeilen.join('')}
+ if(!zeilen.length)$('svtabelle').innerHTML='';
+ if(fehlt.length)$('svhinweis').textContent+=' Nicht gezeigt: '+fehlt.join('; ')}
+$('svb').onchange=()=>{svZeigen();reiheLaden();hashSchreiben()};$('svladen').onclick=svZeigen;$('svgruppen').onchange=svZeigen;
 // Auswahllisten: die Erklärung der gewählten Option steht im Tooltip der Liste (vor deren eigenem Text)
 document.addEventListener('change',e=>{const l=e.target;if(l.tagName!=='SELECT')return;if(l.dataset.titel===undefined)l.dataset.titel=l.title||'';
  const o=l.selectedOptions[0];l.title=(o&&o.title?o.title+(l.dataset.titel?'\n\n':''):'')+l.dataset.titel});
+reiterSetzen(REITER,true);
 start();
 </script>
 </body>

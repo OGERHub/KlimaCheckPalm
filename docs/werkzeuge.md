@@ -1,6 +1,6 @@
 # Werkzeuge – Übersicht mit Standardaufrufen
 
-Stand 14.11.2026, Version 0.9.15. Zentrale Liste aller Skripte im Repository: wozu, wie aufrufen, wo dokumentiert.
+Stand 14.11.2026, Version 0.9.16. Zentrale Liste aller Skripte im Repository: wozu, wie aufrufen, wo dokumentiert.
 Ein Test (`web/tests/test_web.py`, Klasse `Werkzeugliste`) prüft, dass jedes Skript hier steht und
 jeder Pfad existiert.
 
@@ -105,6 +105,7 @@ und `basis` über `site/projekt.sh` ([Ablage](ablage.md)).
 
 | Werkzeug | Zweck | Standardaufruf | Doku |
 | --- | --- | --- | --- |
+| `web/klimacheck_web/export.py` | Simulation für QGIS exportieren: GeoTIFF je Größe (Band je Ausgabezeit, Bandname Ortszeit), optional Unterschied zu einer zweiten Simulation, QML-Stil mit fester Skala je Raster, Messpunkte als GeoPackage mit `tagesgang.csv`, `LIESMICH.txt`; auch über den Knopf „Für QGIS exportieren“ (`POST /api/export`) und `site/projekt.sh <projekt> export` | `cd web && ../.venv/bin/python -m klimacheck_web.export <fall> [--vergleich <fall>] [--ziel <ordner>] [--groessen …] [--zeit <index>]` | [Anleitung](web/anleitung.md), Abschnitt 10 |
 | `scripts/palm_materialwerte.py` | Oberflächenwerte der Katalogbeläge (Albedo, Emissivität, z0, Wärmeleitung und -speicher der obersten Schicht, LAI) aus den PALM-Tabellen nach `web/klimacheck_web/materialien_palm.json`; nach einem PALM-Update erneut | `python3 scripts/palm_materialwerte.py [--palm ~/dev/_palm_src/palm_model_system-master]` | [Anleitung](web/anleitung.md), Abschnitt 6 |
 | `scripts/bib_zusammenfuehren.py` | weitere BibTeX-Dateien in die Gesamtreferenz `literatur.bib` übernehmen: Doppelte über DOI oder Titel, vorhandene Fassung gewinnt, ohne Abstract, Vermerk „ZU PRUEFEN“; Biblatex-Felder und „Vorname Name“ werden umgestellt | `python3 scripts/bib_zusammenfuehren.py a.bib b.bib [--ohne kennung] --schreiben` | [README](../README.md) |
 | `scripts/literatur.py` | `literatur.md` aus `literatur.bib` erzeugen | `python3 scripts/literatur.py --write` | [README](../README.md), Dokumentation pflegen |
