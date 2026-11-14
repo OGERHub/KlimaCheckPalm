@@ -562,11 +562,13 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 
 ## 13. Bekannte Grenzen
 
-- Sonnensegel, Fassaden- und Dachmaßnahmen fehlen noch.
-- Die Baumbibliothek ist leer; PALM-Bäume nutzen bis dahin die palm_csd-Vorgaben.
-- Keine Gruppensitzungen; alle Nutzer teilen sich einen Zustand.
-- Ein Lauf zur Zeit, keine Warteschlange.
-- Keine Prüfung gegen Messungen; der Antrieb ist synthetisch.
+- Sonnensegel fehlen als Maßnahme (Fassaden- und Dachbegrünung, Gebäude gibt es).
+- Die Baumbibliothek enthält nur Werte mit Literaturquelle; fehlt ein Wert, gilt die palm_csd-Vorgabe.
+- Keine Gruppensitzungen und keine Anmeldung; alle Nutzer teilen sich einen Zustand, der Server ist nur lokal
+  erreichbar.
+- Ein Lauf zur Zeit; Batches rechnen nacheinander.
+- Keine Prüfung gegen Messungen. Der Antrieb ist ein idealer Tag oder eine gemessene Reihe; TRY ist noch nicht
+  als Antrieb eingebunden.
 - Die Oberfläche bildet das Gitter nordorientiert ab; ein gedrehter Hof braucht das umschließende
   Rechteck.
 
