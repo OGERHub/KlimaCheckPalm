@@ -38,7 +38,8 @@ sys.path.insert(0, str(REPO / "site" / "gemeinsam" / "scripts"))
 ZIEL = REPO / "validation" / "ergebnisse" / f"{dt.date.today().isoformat()}_burntest_f"
 
 FLAECHENFELDER = ("buildings_2d", "building_type", "pavement_type", "vegetation_type", "soil_type", "water_type",
-                  "surface_fraction", "building_fraction", "vegetation_pars", "pavement_pars", "albedo_pars")
+                  "surface_fraction", "building_fraction", "building_general_pars", "vegetation_pars", "pavement_pars",
+                  "albedo_pars")
 
 
 def bericht(teil: str, name: str, daten: dict, zeilen: list[str]) -> None:
@@ -105,8 +106,11 @@ def eingaben(a) -> int:
         x, y = s["ist"].get(n), s["v1"].get(n)
         if x is None and y is None:
             continue
-        if x is None or y is None or x.shape != y.shape:
-            f1[n] = {"befund": "nur in einem Fall oder andere Form"}; continue
+        # Ein Feld nur in einem Fall (z. B. building_fraction erst mit Dachgrün): fehlend = überall Füllwert
+        x = np.full_like(y, np.nan) if x is None else x
+        y = np.full_like(x, np.nan) if y is None else y
+        if x.shape != y.shape:
+            f1[n] = {"befund": f"andere Form {x.shape} gegen {y.shape}", "ausserhalb_kern": -1}; continue
         d = ~np.isclose(x, y, equal_nan=True)
         d2 = d.any(axis=tuple(range(d.ndim - 2))) if d.ndim > 2 else d
         f1[n] = {"geaendert": int(d2.sum()), "ausserhalb_kern": int((d2 & ~kern).sum()),
@@ -134,7 +138,10 @@ def eingaben(a) -> int:
         lad["baeume_geaendert"] = baum_neu
         if baum_neu and lad["spalten_geaendert"] == 0:
             lad["befund"] = "Bäume geändert, Blattdichte nicht"; lad["ausserhalb_kern"] = -1
-    ok = all(v == "gleich" for v in f3.values()) and f3_p3d == "gleich" and \
+    # Maßnahmen ohne jede Wirkung auf die Eingaben wären ein Fehler (z. B. Dachgrün, das nicht ankommt)
+    wirkung = any(v.get("geaendert", 0) > 0 for v in f1.values()) or lad.get("spalten_geaendert", 0) > 0
+    leer = int(erwartet_karte.sum()) > 0 and not wirkung
+    ok = not leer and all(v == "gleich" for v in f3.values()) and f3_p3d == "gleich" and \
         all(v.get("ausserhalb_kern", 0) == 0 and v.get("ausserhalb_massnahmen", 0) == 0 for v in f1.values()) and \
         lad.get("ausserhalb_kern", 0) == 0
     zeilen = [f"# Burntest F1/F3: {r['name']}, {a.szenario}, {a.klima}, {a.rechnung}", "",
@@ -147,6 +154,7 @@ def eingaben(a) -> int:
              ([f"", f"lad: {lad['befund']}"] if "befund" in lad else
               [f"", f"lad: {lad['spalten_geaendert']} Säulen geändert, {lad['ausserhalb_kern']} außerhalb des Kerns "
                     f"(Schichten ist {lad['schichten'][0]}, Variante {lad['schichten'][1]})"] if lad else []) + \
+             (["", "Befund: Maßnahmen im Standort, aber keine Änderung in den PALM-Eingaben"] if leer else []) + \
              ["", f"**Ergebnis: {'bestanden' if ok else 'NICHT bestanden'}**"]
     bericht("F1F3", f"{r['name']}_{a.szenario}", {"faelle": gebaut, "f3": f3, "f3_p3d": f3_p3d, "f1": f1, "lad": lad,
                                                    "massnahmenzellen": int(erwartet_karte.sum()), "bestanden": ok}, zeilen)
