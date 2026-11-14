@@ -19,7 +19,13 @@ einem Paket mit dynamik_ausdehnung (Steinmühle) geprüft.
 """
 from __future__ import annotations
 
+import sys
 from dataclasses import asdict, dataclass, field, replace
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "core"))
+from klimacheck_core.laufzeit import FEST_MIN, WAND_JE_LES_MIN, WAND_JE_LES_MIN_PUFFER  # noqa: E402,F401  (Werte: laufzeit.py)
+from klimacheck_core import laufzeit as _lz  # noqa: E402
 
 GROSS = [-1.0e9, -1.0e9, 1.0e9, 1.0e9]          # Rechteck über das ganze Paket
 # Modell der Matrix: die Szenarien unten setzen Koordinaten dieses Standortpakets. Die Kennung steht
@@ -182,22 +188,15 @@ def auswahl(stufen: str = "ABC", nur: list[str] | None = None) -> list[Lauf]:
 # Laufzeit: Wandzeit-Minuten je simulierter LES-Minute und Faktor für Vorlauf + Start.
 # Gemessen kc_legacyho_ist_les_5 (328 x 176 Zellen, Puffer 5, 8 Kerne): 36 min Wandzeit
 # für 17 min LES; 24-h-Vorlauf 6 min; pmeteo unter 1 min.
-WAND_JE_LES_MIN = 2.1
-# Je Puffer gemessen (Wandzeit-Minuten je LES-Minute, 8 Kerne, Legacy-Hof). Puffer 2:
-# kb_d_r180_ist_les (136 x 192 x 56), 459 LES-Minuten in rund 741 min Wandzeit (12.-13.11.2026,
-# vom Projektleiter abgebrochen) = 1,6. Puffer 5: 2,1 aus kc_legacyho_ist_les_5 (s. o.); die
-# 10-min-LES der Stufe A liegen wegen des LES-Anlaufs höher (Median 3,5) und taugen nicht für
-# lange Fenster. Ein Wert aus burntest.gemessen() für denselben Puffer geht vor.
-WAND_JE_LES_MIN_PUFFER = {2.0: 1.6, 5.0: 2.1}
-FEST_MIN = 8.0
+# Werte und Herkunft in core/klimacheck_core/laufzeit.py (gemeinsam mit dem Batch der Weboberfläche).
+# Ein Wert aus burntest.gemessen() für denselben Puffer geht vor.
 
 
 def rate(l: Lauf, wand_je_les_min=None) -> float:
     """Wandzeit je LES-Minute für diesen Lauf: Zahl, Tabelle je Puffer oder Vorgabe je Puffer."""
     if isinstance(wand_je_les_min, (int, float)):
         return float(wand_je_les_min)
-    tab = {**WAND_JE_LES_MIN_PUFFER, **(wand_je_les_min or {})}
-    return tab.get(float(l.puffer), WAND_JE_LES_MIN)
+    return _lz.rate(l.puffer, wand_je_les_min)
 
 
 def schaetzung_min(l: Lauf, wand_je_les_min=None) -> float:

@@ -52,7 +52,7 @@ Szenarien (`matrix.SZENARIEN`): **baum** ist das Testszenario des Projektleiters
 extensiv. Der Umgebungsring (`--kontext`) fehlt, weil das Legacy-Paket nicht über den Hof
 hinausreicht; er wird mit dem Steinmühle-Paket geprüft.
 
-Die Schätzung rechnet je Puffer (`matrix.WAND_JE_LES_MIN_PUFFER`, 8 Kerne): Puffer 5 etwa
+Die Schätzung rechnet je Puffer (`core/klimacheck_core/laufzeit.py`, gemeinsam mit dem Batch der Weboberfläche, 8 Kerne): Puffer 5 etwa
 2,1 min Wandzeit je LES-Minute (`kc_legacyho_ist_les_5`, 328 × 176 Zellen), Puffer 2 etwa 1,6
 (`kb_d_r180_ist_les`, 459 LES-Minuten in rund 741 min). Dazu kommen 8 min fest je Lauf.
 `burntest.py plan` ersetzt die Werte durch den Median der schon gemessenen Läufe desselben

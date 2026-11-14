@@ -28,8 +28,10 @@ STRAHLUNG_EINFUEGEN = Path(__file__).resolve().parents[2] / "validation" / "palm
 
 NAME = re.compile(r"^[a-z0-9_]{1,32}$")
 MAX_EINTRAEGE = 40
-WAND_JE_LES_MIN = 2.1      # grob, Legacy-Hof 328 x 176 Zellen auf 8 Kernen (docs/palm/burntest.md)
-FEST_MIN = 8.0
+import sys  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "core"))
+from klimacheck_core import laufzeit  # noqa: E402
+from klimacheck_core.laufzeit import FEST_MIN  # noqa: E402,F401
 
 
 def jetzt() -> str:
@@ -106,7 +108,7 @@ def schaetzung_min(einst: dict) -> float:
         stunden = 7.0                                   # Sonne über 30° im Sommer etwa 7–8 h
     else:
         stunden = max(0, int(einst.get("bis", 18)) - int(einst.get("von", 8)))
-    return FEST_MIN + WAND_JE_LES_MIN * 60.0 * stunden
+    return laufzeit.schaetzung_min(60.0 * stunden, einst.get("puffer") or 5.0)
 
 
 class Batches:
