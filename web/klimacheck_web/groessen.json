@@ -251,7 +251,14 @@
   "tiefe": {
    "titel": "Bodentemperatur nach Tiefe",
    "bild": "tiefe.svg",
-   "text": "Die Temperatur im Boden bzw. Belag in Schichten bis knapp 3 m Tiefe. Tagsüber dringt die Wärme von oben ein, nachts kühlt die oberste Schicht zuerst ab. Schon wenige Dezimeter tief ist der Tagesgang klein, darunter bleibt die Temperatur fast gleich. Wie stark und wie tief sich ein Belag aufheizt, hängt von seiner Wärmeleitung und seinem Wärmespeicher ab; daran lässt sich etwa Tartan mit Rasen vergleichen."
+   "text": "Die Temperatur im Boden bzw. Belag in Schichten bis knapp 3 m Tiefe. Tagsüber dringt die Wärme von oben ein, nachts kühlt die oberste Schicht zuerst ab. Schon wenige Dezimeter tief ist der Tagesgang klein, darunter bleibt die Temperatur fast gleich. Wie stark und wie tief sich ein Belag aufheizt, hängt von seiner Wärmeleitung und seinem Wärmespeicher ab; daran lässt sich etwa Tartan mit Rasen vergleichen.",
+   "ort": "Tagesgang, unter „Zusammen“: Bodentemperatur nach Tiefe"
+  },
+  "gebaeude": {
+   "titel": "Gebäude: Höhe, Typ, Material",
+   "bild": "gebaeude.svg",
+   "ort": "Reiter „Maßnahmen“: Neubau, Abriss, Gebäude ändern",
+   "text": "Ein Gebäude wirkt dreifach: Es wirft Schatten, bremst und lenkt den Wind, und seine Wände und sein Dach heizen sich auf und strahlen Wärme ab. Die Höhe bestimmt Schatten und Windwirkung; ein höheres Gebäude erhöht außerdem h_max und damit das Rechengitter aller Simulationen des Standorts. Der Gebäudetyp ist der Gebäudetyp von PALM (Wohn- oder Bürogebäude nach Baujahr): Er legt Wandaufbau, Dämmung, Fensteranteil, Helligkeit (Albedo) und Innenraumwerte fest. Schulen passen am ehesten zu Bürogebäuden. Wand- und Dachmaterial lassen sich nur wählen, wenn das Standortpaket eigene Materialsätze mitbringt (etwa aus einem ENVI-met-Modell); sonst gilt der Aufbau des Gebäudetyps. Abriss macht aus Gebäudezellen Boden mit dem gewählten Belag."
   }
  }
 }

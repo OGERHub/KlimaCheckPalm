@@ -107,11 +107,12 @@ def groessen_erklaert() -> str:
         namen.setdefault(e["thema"], []).append(g)
     teile = []
     for t, e in k["themen"].items():
-        wer = ", ".join(f"<code>{html.escape(g)}</code>" for g in namen.get(t, [])) or "eigene Darstellung im Tagesgang"
+        wer = ("Größen: " + ", ".join(f"<code>{html.escape(g)}</code>" for g in namen[t])) if t in namen \
+            else html.escape(e.get("ort", ""))
         teile.append(f'<h3 id="thema_{t}">{html.escape(e["titel"])}</h3>'
                      f'<img src="/groessen/{e["bild"]}" alt="{html.escape(e["titel"])}" style="max-width:480px;width:100%;border:1px solid #d5dfe0;border-radius:6px">'
-                     f'<p>{inline(e["text"])}</p><p class="q">Größen: {wer}</p>')
-    return ('<h2 id="groessen">Größen erklärt</h2><p>Dieselben Texte und Grafiken öffnet in der Oberfläche der Knopf '
+                     f'<p>{inline(e["text"])}</p><p class="q">{wer}</p>')
+    return ('<h2 id="groessen">Größen und Gebäude erklärt</h2><p>Dieselben Texte und Grafiken öffnet in der Oberfläche der Knopf '
             '<b>i</b> neben den Auswahllisten und Kartentiteln. Die Grafiken sind Schemazeichnungen, keine Modellergebnisse.</p>'
             + "".join(teile))
 

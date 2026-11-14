@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 14.11.2026, Version 0.9.12. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 14.11.2026, Version 0.9.13. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../softwarestand.md). Alle Skripte mit Aufruf: [Werkzeuge](../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../palm/methode-les-tagesgang.md).
 
@@ -148,6 +148,24 @@ verwendet.
 Bäume ohne vollständige Maße (z. B. aus dem Baumkataster ohne Kronenansatz) werden orange
 gestrichelt gezeigt und nicht ergänzt. Der Fallbau bricht dann ab, außer „unvollständige
 Bäume weglassen“ ist gesetzt; die weggelassenen Bäume stehen im Fallbericht.
+
+### Gebäude: Neubau, Abriss, Gebäude ändern
+
+- **Neubau:** Form wählen, dann ein Rechteck ziehen oder den Grundriss als **Polygon** klicken
+  (Ecken nacheinander, Doppelklick schließt, Esc verwirft). Dazu Höhe in m, Gebäudetyp und, wenn das
+  Standortpaket eigene Materialsätze hat (z. B. Steinmühle, Liebig aus ENVI-met), Wand- und
+  Dachmaterial. Alle Zellen, deren Mittelpunkt in der Fläche liegt, werden Gebäude; Zellvegetation,
+  Begrünung und Bäume mit Stamm in der Fläche entfallen (die Liste der Maßnahmen nennt sie).
+- **Abriss:** Fläche ziehen oder klicken; Gebäudezellen darin werden Boden mit dem gewählten Belag.
+- **Gebäude ändern:** Höhe, Gebäudetyp oder Material eintragen und auf ein Gebäude klicken; geändert
+  wird das ganze zusammenhängende Gebäude (wie PALM es nummeriert). Leere Felder bleiben.
+- **Gebäudetyp** ist der Gebäudetyp von PALM, `building_type` 1–6 (Wohn- oder Bürogebäude nach
+  Baujahr, `urban_surface_mod.f90`); er legt Wandaufbau, Fensteranteil, Albedo und Innenraumwerte
+  fest. Vorgabe des Katalogs ist 5 (Büro 1951–2000), Schulen passen am ehesten zu Büro.
+- Ein Neubau oder Aufstocken über die bisherige höchste Oberkante erhöht h_max und damit das Gitter
+  aller Simulationen des Standorts; ältere Fälle markiert die Tabelle dann mit „≠h_max“.
+- Die Formen Rechteck und Polygon gibt es auch für „Belag Fläche“. Info zeigt bei Gebäuden Höhe,
+  Typ und Material. Der Knopf **i** neben dem Gebäudetyp erklärt, was Höhe, Typ und Material bewirken.
 
 ### Fassaden- und Dachbegrünung
 
@@ -482,7 +500,8 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 | Szenario | Letzte Maßnahme zurücknehmen | Rückgängig |
 | Szenario | Beschreibung, Lernziel, Speichern | Text zur Variante in der Szenariodatei ablegen |
 | Maßnahmen | Info | Klick zeigt Details der Stelle |
-| Maßnahmen | Belag Kreis / Belag Rechteck | Material im Kreis (Klick) bzw. Rechteck (Ziehen) |
+| Maßnahmen | Belag Kreis / Belag Fläche | Material im Kreis (Klick) bzw. in einer Fläche (Rechteck ziehen oder Polygon klicken) |
+| Maßnahmen | Neubau, Abriss, Gebäude ändern | Gebäude zeichnen (Höhe, Typ, Material), abreißen, ganzes Gebäude ändern |
 | Maßnahmen | Vegetation malen | Baumzellen, Hecke oder entfernen im Kreis (Stufe 1) |
 | Maßnahmen | Baum / Baum entfernen | Ellipsoidbaum setzen bzw. nächsten entfernen (Stufe 2) |
 | Maßnahmen (erweitert) | PALM-Baum / PALM-Baum entfernen | Baum einer Gattung über palm_csd (Stufe 3) |

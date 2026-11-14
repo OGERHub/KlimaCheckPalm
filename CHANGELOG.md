@@ -5,6 +5,15 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](docs/arbeitsstand.md).
 
+## 0.9.13 – 14.11.2026
+
+- Gebäude digitalisieren: Maßnahmen `gebaeude` (Neubau mit Höhe, PALM-Gebäudetyp 1–6, Wand-/Dachsatz
+  aus den Paket-Materialien), `abriss` (Gebäudezellen werden Boden) und `gebaeude_aendern` (ganzes
+  zusammenhängendes Gebäude); in der Oberfläche die Werkzeuge Neubau, Abriss, Gebäude ändern.
+- Flächen auch als Polygon (`polygon`, Strahlverfahren), in der Oberfläche Ecken klicken, Doppelklick
+  schließt; gilt für Neubau, Abriss und „Belag Fläche“.
+- Erklärfenster und Hilfe: Thema „Gebäude“ mit Grafik.
+
 ## 0.9.12 – 14.11.2026
 
 - Puffer-Vorgabe Faktor 2 statt 5 (Festlegung Projektleiter 14.11.2026: läuft stabil, Burntest D

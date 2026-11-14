@@ -7,8 +7,9 @@ Alle Lagen in Metern im Paket-CRS.
 Maßnahmen (dict, Schlüssel "typ"):
 
   belag           material (Name aus dem Materialkatalog) und entweder
-                  kreis = [x, y, r], rechteck = [x0, y0, x1, y1] (achsparallel im CRS) oder
-                  viereck = [[x, y] × 4] (konvex, z. B. ein Rechteck im gedrehten Gitter).
+                  kreis = [x, y, r], rechteck = [x0, y0, x1, y1] (achsparallel im CRS),
+                  viereck = [[x, y] × 4] (konvex, z. B. ein Rechteck im gedrehten Gitter) oder
+                  polygon = [[x, y], …] (mindestens 3 Ecken, auch konkav, ohne Selbstüberschneidung).
                   Betroffen sind Zellen, deren Mittelpunkt innen liegt.
                   Gebäudezellen bleiben unverändert und werden gezählt.
                   Herkunft der geänderten Zellen: 1 (festgelegt), denn der
@@ -32,6 +33,17 @@ Maßnahmen (dict, Schlüssel "typ"):
                   PALM-Treiber), geschoss = "eg" | "og" | "beide". Nur Gebäudezellen.
   dachgruen       Dachbegrünung in kreis oder rechteck: anteil (0–1), art = "extensiv" |
                   "intensiv". Nur Gebäudezellen. anteil 0 entfernt die Begrünung.
+  gebaeude        Neubau auf einer Fläche (rechteck, viereck oder polygon): hoehe [m], optional
+                  gebaeudetyp (PALM building_type 1–6, urban_surface_mod.f90 building_type_name;
+                  sonst Katalogvorgabe), wand und dach (Code eines Gebäudesatzes aus den
+                  Paket-Materialien; 0 oder fehlend = Vorgabe des Gebäudetyps). Alle Zellen der
+                  Fläche werden Gebäude (auch bestehende: dann neue Höhe); Zellvegetation, Begrünung
+                  und Bäume mit Stamm in der Fläche entfallen und werden berichtet.
+  abriss          Gebäudezellen in der Fläche werden Boden mit material (Name aus dem Katalog).
+  gebaeude_aendern
+                  x, y: das ganze zusammenhängende Gebäude an dieser Stelle (4er-Nachbarschaft wie
+                  building_id) bekommt die angegebenen Werte: hoehe, gebaeudetyp, wand, dach (je optional,
+                  mindestens einer).
 
 Welche Stufe eine Maßnahme nutzt, ist Sache der Bearbeitung; die Übersetzung nach
 PALM für alle Stufen macht vegetation.lad_feld.
@@ -45,13 +57,20 @@ import numpy as np
 from .standort import Baum, Standort, modell_zu_welt
 
 TYPEN = ("belag", "baum", "baum_entfernen", "vegetation_zellen", "palm_baum", "palm_baum_entfernen",
-         "fassadengruen", "dachgruen")
+         "fassadengruen", "dachgruen", "gebaeude", "abriss", "gebaeude_aendern")
+GEBAEUDETYPEN = range(1, 7)                     # PALM building_type 1–6 (7 = Brücke, nicht als Gebäude)
+HOEHE_MAX = 300.0
 GESCHOSSE = ("eg", "og", "beide")
 DACHARTEN = {"intensiv": 1, "extensiv": 2}      # PALM green_type_roof (urban_surface_mod.f90, Z. 2104–2124)
 VEG_ARTEN = {"keine": 0, "baum": 1, "hecke": 2}
-def _flaeche(m: dict) -> None:
-    if sum(k in m for k in ("kreis", "rechteck", "viereck")) != 1:
-        raise ValueError(f"{m['typ']} braucht genau eines von kreis, rechteck oder viereck")
+FORMEN = ("kreis", "rechteck", "viereck", "polygon")
+
+
+def _flaeche(m: dict, formen=FORMEN) -> None:
+    if sum(k in m for k in FORMEN) != 1 or not any(k in m for k in formen):
+        raise ValueError(f"{m['typ']} braucht genau eines von {', '.join(formen)}")
+    if "polygon" in m and (len(m["polygon"]) < 3 or any(len(p) != 2 for p in m["polygon"])):
+        raise ValueError("polygon = [[x, y], …] mit mindestens 3 Ecken")
     if "viereck" in m and (len(m["viereck"]) != 4 or any(len(p) != 2 for p in m["viereck"])):
         raise ValueError("viereck = [[x, y], [x, y], [x, y], [x, y]]")
     if "kreis" in m and (len(m["kreis"]) != 3 or m["kreis"][2] <= 0):
@@ -70,6 +89,15 @@ def _maske(m: dict, X, Y):
         k = [(p[(i + 1) % 4, 0] - p[i, 0]) * (Y - p[i, 1]) - (p[(i + 1) % 4, 1] - p[i, 1]) * (X - p[i, 0])
              for i in range(4)]
         return np.all([a >= 0 for a in k], axis=0) | np.all([a <= 0 for a in k], axis=0)
+    if "polygon" in m:                                  # Strahlverfahren (gerade Zahl Schnitte = außen)
+        p = np.asarray(m["polygon"], float)
+        innen = np.zeros(np.shape(X), bool)
+        for (xa, ya), (xb, yb) in zip(p, np.roll(p, -1, axis=0)):
+            quert = (ya > Y) != (yb > Y)
+            with np.errstate(divide="ignore", invalid="ignore"):
+                xs = xa + (Y - ya) * (xb - xa) / (yb - ya)
+            innen ^= quert & (X < xs)
+        return innen
     x0, y0, x1, y1 = m["rechteck"]
     return (X >= x0) & (X < x1) & (Y >= y0) & (Y < y1)
 
@@ -112,6 +140,18 @@ def pruefe_massnahme(m: dict, katalog: dict) -> None:
             raise ValueError(f"fassadengruen: geschoss {m.get('geschoss')!r}; erlaubt {GESCHOSSE}")
         if typ == "dachgruen" and m.get("art", "extensiv") not in DACHARTEN:
             raise ValueError(f"dachgruen: art {m.get('art')!r}; erlaubt {list(DACHARTEN)}")
+    elif typ in ("gebaeude", "abriss"):
+        _flaeche(m, ("rechteck", "viereck", "polygon"))
+        if typ == "abriss":
+            _code(katalog, m.get("material"))
+        else:
+            _gebaeudewerte(m, pflicht_hoehe=True)
+    elif typ == "gebaeude_aendern":
+        if m.get("x") is None or m.get("y") is None:
+            raise ValueError("gebaeude_aendern: x und y nötig")
+        if not any(m.get(k) is not None for k in ("hoehe", "gebaeudetyp", "wand", "dach")):
+            raise ValueError("gebaeude_aendern: mindestens eines von hoehe, gebaeudetyp, wand, dach")
+        _gebaeudewerte(m, pflicht_hoehe=False)
     elif typ == "palm_baum":
         for k in ("gattung", "x", "y"):
             if m.get(k) is None:
@@ -137,6 +177,39 @@ def pruefe_massnahme(m: dict, katalog: dict) -> None:
             raise ValueError(f"{typ}: x und y nötig")
 
 
+def _gebaeudewerte(m: dict, pflicht_hoehe: bool) -> None:
+    h = m.get("hoehe")
+    if (h is None and pflicht_hoehe) or (h is not None and not 0 < float(h) <= HOEHE_MAX):
+        raise ValueError(f"{m['typ']}: hoehe über 0 bis {HOEHE_MAX:g} m")
+    if m.get("gebaeudetyp") is not None and int(m["gebaeudetyp"]) not in GEBAEUDETYPEN:
+        raise ValueError(f"{m['typ']}: gebaeudetyp 1–6 (PALM building_type)")
+    for k in ("wand", "dach"):
+        if m.get(k) is not None and int(m[k]) < 0:
+            raise ValueError(f"{m['typ']}: {k} ist ein Materialcode >= 0")
+
+
+def _gebaeude_setzen(s: Standort, felder: dict, sel, m: dict, katalog: dict) -> None:
+    """Gebäudewerte auf die Zellen sel schreiben (felder: Arbeitskopien, werden angelegt, wenn nötig)."""
+    saetze = {int(c) for c in ((s.materialien or {}).get("gebaeude") or {})}
+    for k in ("wand", "dach"):
+        c = m.get(k)
+        if c is not None and int(c) > 0 and int(c) not in saetze:
+            raise ValueError(f"{m['typ']}: {k} = {c} ist kein Gebäudesatz dieses Standorts ({sorted(saetze) or 'keine'})")
+    if m.get("hoehe") is not None:
+        felder["hoehe"][sel] = float(m["hoehe"])
+    if felder["typ"] is None:
+        felder["typ"] = np.where(s.gebaeude_hoehe > 0, katalog["gebaeude"]["palm_building_type"], 0).astype(int)
+    if m.get("gebaeudetyp") is not None:
+        felder["typ"][sel] = int(m["gebaeudetyp"])
+    elif m["typ"] == "gebaeude":
+        felder["typ"][sel] = np.where(felder["typ"][sel] > 0, felder["typ"][sel], katalog["gebaeude"]["palm_building_type"])
+    for k, n in (("wand", "wand_code"), ("dach", "dach_code")):
+        if m.get(k) is not None or (m["typ"] == "gebaeude" and felder[n] is not None):
+            if felder[n] is None:
+                felder[n] = np.zeros(s.form, int)
+            felder[n][sel] = int(m.get(k) or 0)
+
+
 def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Standort, dict]:
     """Neuer Standort mit allen Maßnahmen in Reihenfolge, plus Bericht je Maßnahme."""
     boden, herkunft = s.boden_code.copy(), s.herkunft.copy()
@@ -146,7 +219,10 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Stando
     baeume = [Baum(**vars(b)) for b in s.baeume]
     gruen = {n: (None if getattr(s, n) is None else getattr(s, n).copy())
              for n in ("gruen_eg", "gruen_og", "gruen_dach", "gruen_dach_art")}
-    geb = s.gebaeude_hoehe > 0
+    gf = {"hoehe": s.gebaeude_hoehe.copy(), "typ": None if s.gebaeude_typ is None else s.gebaeude_typ.copy(),
+          "wand_code": None if s.wand_code is None else s.wand_code.copy(),
+          "dach_code": None if s.dach_code is None else s.dach_code.copy()}
+    geb = gf["hoehe"] > 0
     X, Y = _zellmitten(s)
     bericht = []
     for i, m in enumerate(massnahmen):
@@ -182,6 +258,55 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Stando
                     gruen["gruen_dach_art"] = np.zeros(s.form, int)
                 gruen["gruen_dach_art"][sel] = DACHARTEN[m.get("art", "extensiv")] if float(m["anteil"]) > 0 else 0
             bericht.append({"nr": i, "typ": m["typ"], "gebaeudezellen": int(sel.sum()), "anteil": float(m["anteil"])})
+        elif m["typ"] == "gebaeude":
+            sel = _maske(m, X, Y)
+            if not sel.any():
+                raise ValueError(f"Maßnahme {i}: Neubau trifft keine Zelle (Fläche kleiner als eine Zelle?)")
+            neu = sel & ~geb
+            _gebaeude_setzen(s, gf, sel, m, katalog)
+            boden[sel] = 0
+            herkunft[sel] = 1
+            if vt is not None:
+                vt[sel], vh[sel] = 0, 0.0
+            for n in ("gruen_eg", "gruen_og", "gruen_dach", "gruen_dach_art"):
+                if gruen[n] is not None:
+                    gruen[n][neu] = 0
+            zelle = lambda x, y: (s.form[0] - 1 - int(np.floor((y - s.y0) / s.zelle)), int(np.floor((x - s.x0) / s.zelle)))
+            drin = lambda x, y: (lambda z: 0 <= z[0] < s.form[0] and 0 <= z[1] < s.form[1] and sel[z])(zelle(x, y))
+            weg_b = [b for b in baeume if drin(b.x, b.y)]
+            weg_p = [p for p in pflanzen if drin(p["x"], p["y"])]
+            baeume = [b for b in baeume if b not in weg_b]
+            pflanzen = [p for p in pflanzen if p not in weg_p]
+            geb = gf["hoehe"] > 0
+            bericht.append({"nr": i, "typ": "gebaeude", "zellen": int(sel.sum()), "davon_neu": int(neu.sum()),
+                            "hoehe": float(m["hoehe"]), "baeume_entfernt": len(weg_b) + len(weg_p)})
+        elif m["typ"] == "abriss":
+            sel = _maske(m, X, Y) & geb
+            if not sel.any():
+                raise ValueError(f"Maßnahme {i}: Abriss trifft kein Gebäude")
+            gf["hoehe"][sel] = 0.0
+            for n in ("typ", "wand_code", "dach_code"):
+                if gf[n] is not None:
+                    gf[n][sel] = 0
+            for n in ("gruen_eg", "gruen_og", "gruen_dach", "gruen_dach_art"):
+                if gruen[n] is not None:
+                    gruen[n][sel] = 0
+            boden[sel] = _code(katalog, m["material"])
+            herkunft[sel] = 1
+            geb = gf["hoehe"] > 0
+            bericht.append({"nr": i, "typ": "abriss", "zellen": int(sel.sum()), "material": m["material"]})
+        elif m["typ"] == "gebaeude_aendern":
+            ze = s.form[0] - 1 - int(np.floor((m["y"] - s.y0) / s.zelle))
+            sp = int(np.floor((m["x"] - s.x0) / s.zelle))
+            if not (0 <= ze < s.form[0] and 0 <= sp < s.form[1]) or not geb[ze, sp]:
+                raise ValueError(f"Maßnahme {i}: an dieser Stelle steht kein Gebäude")
+            from .palm_treiber import gebaeude_ids
+            ids = gebaeude_ids(geb)
+            sel = ids == ids[ze, sp]
+            _gebaeude_setzen(s, gf, sel, m, katalog)
+            herkunft[sel] = 1
+            bericht.append({"nr": i, "typ": "gebaeude_aendern", "zellen": int(sel.sum()),
+                            **{k: m[k] for k in ("hoehe", "gebaeudetyp", "wand", "dach") if m.get(k) is not None}})
         elif m["typ"] in ("baum", "palm_baum"):
             sp = int(np.floor((m["x"] - s.x0) / s.zelle))
             ze = s.form[0] - 1 - int(np.floor((m["y"] - s.y0) / s.zelle))
@@ -215,4 +340,5 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Stando
             weg = baeume.pop(j)
             bericht.append({"nr": i, "typ": "baum_entfernen", "baum": [weg.x, weg.y, weg.herkunft]})
     return (replace(s, boden_code=boden, herkunft=herkunft, baeume=baeume, veg_typ=vt, veg_hoehe=vh,
-                    pflanzen=pflanzen, **gruen), {"massnahmen": bericht})
+                    pflanzen=pflanzen, gebaeude_hoehe=gf["hoehe"], gebaeude_typ=gf["typ"],
+                    wand_code=gf["wand_code"], dach_code=gf["dach_code"], **gruen), {"massnahmen": bericht})

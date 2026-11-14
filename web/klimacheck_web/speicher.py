@@ -321,6 +321,14 @@ class Speicher:
                                            "art": m.get("art"), "vegetation_type": m.get("vegetation_type")}
                                   for c, m in ((a.materialien or {}).get("boden") or {}).items()},
             "gebaeude_hoehe": np.round(a.gebaeude_hoehe, 1).tolist(),
+            # Gebäude: PALM building_type je Zelle (0 = kein Gebäude bzw. Vorgabe), Wand-/Dachsatz aus den
+            # Paket-Materialien (0 = Vorgabe des Typs) und die Namen der Sätze für die Auswahl
+            "gebaeude_typ": None if a.gebaeude_typ is None else a.gebaeude_typ.astype(int).tolist(),
+            "gebaeude_typ_vorgabe": int(self.katalog["gebaeude"]["palm_building_type"]),
+            "wand_code": None if a.wand_code is None else a.wand_code.astype(int).tolist(),
+            "dach_code": None if a.dach_code is None else a.dach_code.astype(int).tolist(),
+            "gebaeude_materialien": {int(c): m.get("name") or m.get("herkunft", f"Satz {c}")
+                                     for c, m in ((a.materialien or {}).get("gebaeude") or {}).items()},
             "boden_code": a.boden_code.astype(int).tolist(),
             "herkunft": a.herkunft.astype(int).tolist(),
             "baeume": [dict(vars(b), vollstaendig=None not in (b.hoehe, b.kronenansatz, b.kronenradius, b.dichte))

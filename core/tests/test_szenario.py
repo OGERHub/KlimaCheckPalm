@@ -59,5 +59,54 @@ class Massnahmen(unittest.TestCase):
             anwenden(hof(), [{"typ": "baum_entfernen", "x": 1000.0, "y": 2000.0}], KAT)
 
 
+
+class Gebaeude(unittest.TestCase):
+    def test_neubau_polygon(self):
+        # L-Form: x 1010–1016 / y 2000–2004 (6 × 4) und x 1010–1013 / y 2004–2008 (3 × 4) = 36 Zellen
+        L = [[1010, 2000], [1016, 2000], [1016, 2004], [1013, 2004], [1013, 2008], [1010, 2008]]
+        s, b = anwenden(hof(), [{"typ": "gebaeude", "polygon": L, "hoehe": 12.0, "gebaeudetyp": 2}], KAT)
+        neu = s.gebaeude_hoehe == 12.0
+        self.assertEqual(int(neu.sum()), 36)
+        self.assertEqual(b["massnahmen"][0]["davon_neu"], 36)
+        self.assertTrue(np.all(s.boden_code[neu] == 0) and np.all(s.herkunft[neu] == 1))
+        self.assertTrue(np.all(s.gebaeude_typ[neu] == 2))
+        self.assertTrue(np.all(s.gebaeude_typ[s.gebaeude_hoehe == 9.0] == KAT["gebaeude"]["palm_building_type"]))
+        self.assertEqual(pruefe(s, KAT), [])
+        self.assertIsNone(hof().gebaeude_typ)                       # Ist unverändert
+
+    def test_neubau_entfernt_baum(self):
+        s, b = anwenden(hof(), [{"typ": "gebaeude", "rechteck": [1019, 2004, 1023, 2008], "hoehe": 6.0}], KAT)
+        self.assertEqual(b["massnahmen"][0]["baeume_entfernt"], 1)
+        self.assertEqual(s.baeume, [])
+
+    def test_abriss_und_aendern(self):
+        s, b = anwenden(hof(), [{"typ": "abriss", "rechteck": [1000, 2016, 1003, 2020], "material": "rasen"},
+                                {"typ": "gebaeude_aendern", "x": 1004.5, "y": 2017.5, "hoehe": 15.0}], KAT)
+        self.assertEqual(b["massnahmen"][0]["zellen"], 12)
+        self.assertEqual(int((s.gebaeude_hoehe == 15.0).sum()), 8)  # Rest 2 × 4 Zellen, zusammenhängend
+        self.assertEqual(int((s.gebaeude_hoehe > 0).sum()), 8)
+        self.assertEqual(int((s.boden_code == 3).sum()), 12)
+        self.assertEqual(pruefe(s, KAT), [])
+
+    def test_paketmaterial(self):
+        from dataclasses import replace
+        h = replace(hof(), materialien={"gebaeude": {"1": {"name": "Backstein", "albedo": 0.4}}})
+        s, _ = anwenden(h, [{"typ": "gebaeude", "rechteck": [1010, 2000, 1012, 2002], "hoehe": 5, "wand": 1, "dach": 0}], KAT)
+        self.assertEqual(int((s.wand_code == 1).sum()), 4)
+        self.assertEqual(int(s.dach_code.sum()), 0)
+        self.assertEqual(pruefe(s, KAT), [])
+
+    def test_fehler(self):
+        for m in ({"typ": "gebaeude", "rechteck": [1010, 2000, 1012, 2002], "hoehe": 0},
+                  {"typ": "gebaeude", "kreis": [1010, 2000, 3], "hoehe": 5},
+                  {"typ": "gebaeude", "rechteck": [1010, 2000, 1012, 2002], "hoehe": 5, "gebaeudetyp": 7},
+                  {"typ": "gebaeude", "rechteck": [1010, 2000, 1012, 2002], "hoehe": 5, "wand": 3},   # kein Paketsatz
+                  {"typ": "abriss", "rechteck": [1010, 2000, 1012, 2002], "material": "rasen"},      # kein Gebäude
+                  {"typ": "gebaeude_aendern", "x": 1015.5, "y": 2005.5, "hoehe": 4},
+                  {"typ": "gebaeude_aendern", "x": 1001.5, "y": 2017.5}):
+            with self.assertRaises(ValueError, msg=str(m)):
+                anwenden(hof(), [m], KAT)
+
+
 if __name__ == "__main__":
     unittest.main()

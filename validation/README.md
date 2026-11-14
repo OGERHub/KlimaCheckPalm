@@ -1,6 +1,6 @@
 # validation – Fallbau, Prüfläufe und Validierung
 
-Stand 14.11.2026, Version 0.9.12. Was hier liegt:
+Stand 14.11.2026, Version 0.9.13. Was hier liegt:
 
 | Ordner | Inhalt | Doku |
 |---|---|---|

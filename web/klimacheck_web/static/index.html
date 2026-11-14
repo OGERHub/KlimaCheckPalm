@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 0.9.12</title>
+<title>KlimaCheck Web 0.9.13</title>
 <style>
 .schwebend{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(820px,94vw);max-height:80vh;overflow:auto;
  background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
@@ -123,16 +123,28 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
   <div class="row" id="werkzeuge">
    <button data-w="info" class="an" title="Klick auf die Karte zeigt Material, Höhe, Vegetation, Bäume und Herkunft der Stelle.">Info</button>
    <button data-w="kreis" title="Klick: Belag im Kreis.">Belag Kreis</button>
-   <button data-w="rechteck" title="Ziehen: Belag im Rechteck.">Belag Rechteck</button>
+   <button data-w="rechteck" title="Belag in einer Fläche: Rechteck ziehen oder Polygon klicken (Form wählen).">Belag Fläche</button>
    <button data-w="vzelle" title="Stufe 1: Baumzellen oder Hecke mit dem Pinsel malen oder entfernen (Legacy-Logik).">Vegetation malen</button>
    <button data-w="baum" title="Stufe 2: Baum aus Höhe, Kronenansatz, Kronenradius und Dichte (Ellipsoid).">Baum</button>
    <button data-w="entfernen" title="Nächsten Baum (Stufe 2) im Umkreis von 1 m entfernen.">Baum entfernen</button>
    <button data-w="fassade" title="Fassadenbegrünung: über Gebäude ziehen. Anteil der Wandfläche, Erdgeschoss/Obergeschosse.">Fassade begrünen</button>
    <button data-w="dach" title="Dachbegrünung: über Gebäude ziehen. Anteil der Dachfläche, extensiv oder intensiv.">Dach begrünen</button>
+   <button data-w="neubau" title="Neues Gebäude: Rechteck ziehen oder Grundriss als Polygon klicken; Höhe und Gebäudetyp wählen.">Neubau</button>
+   <button data-w="abriss" title="Gebäude abreißen: Fläche ziehen oder klicken; die Gebäudezellen werden Boden mit dem gewählten Belag.">Abriss</button>
+   <button data-w="gaendern" title="Klick auf ein Gebäude: Höhe, Typ oder Material des ganzen Gebäudes ändern (Aufstocken, Sanierung).">Gebäude ändern</button>
    <button data-w="p3d" class="adv" title="Stufe 3: PALM-Baum einer Gattung; LAD/BAD erzeugt der Baumgenerator von PALM (palm_csd).">PALM-Baum</button>
    <button data-w="p3dweg" class="adv" title="Nächsten PALM-Baum im Umkreis von 2 m entfernen.">PALM-Baum entfernen</button></div>
-  <div class="werkzeugfeld" data-fuer="kreis rechteck"><div class="row"><label>Material <select id="material" title="Belag aus dem Materialkatalog"></select></label>
+  <div class="werkzeugfeld" data-fuer="kreis rechteck abriss"><div class="row"><label>Material <select id="material" title="Belag aus dem Materialkatalog; beim Abriss der neue Boden"></select></label>
    <label data-fuer="kreis">Radius m <input id="radius" type="number" value="3" min="0.5" step="0.5"></label></div></div>
+  <div class="werkzeugfeld" data-fuer="rechteck neubau abriss"><div class="row"><label>Form <select id="form" title="Rechteck: ziehen. Polygon: Ecken nacheinander anklicken, Doppelklick schließt, Esc bricht ab.">
+   <option value="rechteck">Rechteck (ziehen)</option><option value="polygon">Polygon (Ecken klicken, Doppelklick schließt)</option></select></label></div></div>
+  <div class="werkzeugfeld" data-fuer="neubau gaendern"><div class="row">
+   <label>Höhe m <input id="gh" type="number" value="10" min="1" max="300" step="0.5" title="Höhe der Oberkante über Grund; beim Ändern leer = unverändert"></label>
+   <label>Gebäudetyp <select id="gtyp" title="PALM-Gebäudetyp: bestimmt Wandaufbau, Fensteranteil, Albedo und Innenraumwerte (urban_surface_mod.f90). Schulen passen am ehesten zu Büro."></select></label><button class="ibtn" data-erkl="@gebaeude" title="Erklärung">i</button></div>
+   <div class="row" id="gmatzeile"><label>Wand <select id="gwand" title="Materialsatz der Wand aus dem Standortpaket; Vorgabe = Aufbau des Gebäudetyps"></select></label>
+   <label>Dach <select id="gdach" title="Materialsatz des Dachs aus dem Standortpaket; Vorgabe = Aufbau des Gebäudetyps"></select></label></div>
+   <div class="hint" data-fuer="gaendern">Klick auf ein Gebäude ändert das ganze zusammenhängende Gebäude. Leere oder „unverändert“ gelassene Felder bleiben, wie sie sind.</div>
+   <div class="hint" data-fuer="neubau">Ein höheres Gebäude erhöht h_max und damit das Gitter aller Simulationen dieses Standorts.</div></div>
   <div class="werkzeugfeld" data-fuer="vzelle"><div class="row"><label>Art <select id="vart"><option value="baum">Baumzellen</option><option value="hecke">Hecke</option><option value="keine">entfernen</option></select></label>
    <label>Höhe m <input id="vh" type="number" value="12" min="0.5" step="0.5"></label><label>Radius m <input id="vradius" type="number" value="2" min="0.5" step="0.5"></label></div></div>
   <div class="werkzeugfeld" data-fuer="baum"><div class="row"><label>Höhe <input id="bh" type="number" value="12" min="1" step="0.5"></label>
@@ -286,9 +298,9 @@ const AFELD=[['t_min','Tmin °C'],['h_t_min','um h'],['t_max','Tmax °C'],['h_t_
  ['rh_max','rH max %'],['h_rh_max','um h'],['wind_10m','Wind 10 m'],['richtung','aus °'],['z0','z0 m'],['wasser_t','Wasser °C']];
 // Wassertemperatur: optional, nur für Standorte mit Wasserflächen (sonst Standortwert bzw. Messreihe)
 const antriebWerte=()=>{const w={};AFELD.forEach(([k])=>{const v=$('af_'+k).value;if(k!=='wasser_t'||v!=='')w[k]=+v});return w};
-const WHINWEIS={info:'Info: Klick auf die Karte zeigt Details.',kreis:'Klick setzt Belag im Kreis.',rechteck:'Ziehen setzt Belag im Rechteck.',
+const WHINWEIS={info:'Info: Klick auf die Karte zeigt Details.',kreis:'Klick setzt Belag im Kreis.',rechteck:'Belag: Rechteck ziehen bzw. Ecken klicken, Doppelklick schließt.',
  vzelle:'Klick malt Vegetation im Kreis (Stufe 1).',baum:'Klick setzt einen Baum (Stufe 2).',entfernen:'Klick entfernt den nächsten Baum (1 m).',
- p3d:'Klick setzt einen PALM-Baum (Stufe 3).',fassade:'Ziehen über Gebäude begrünt die Fassaden.',dach:'Ziehen über Gebäude begrünt die Dächer.',p3dweg:'Klick entfernt den nächsten PALM-Baum (2 m).'};
+ p3d:'Klick setzt einen PALM-Baum (Stufe 3).',neubau:'Neubau: Rechteck ziehen bzw. Ecken klicken, Doppelklick schließt.',abriss:'Abriss: Fläche über Gebäude ziehen bzw. Ecken klicken.',gaendern:'Klick auf ein Gebäude ändert das ganze Gebäude.',fassade:'Ziehen über Gebäude begrünt die Fassaden.',dach:'Ziehen über Gebäude begrünt die Dächer.',p3dweg:'Klick entfernt den nächsten PALM-Baum (2 m).'};
 let K=null,Z=null,werkzeug='info',zug=null,faelle=[],belegt=[],ANTRIEBE=[],logFall=null,profil=null,metaCache={},felder={},KATALOG=null;
 // Ansicht in der Adresse (#standort=…&szenario=…&fall=…): einmal beim Start lesen, danach bei jeder Änderung schreiben.
 let HASH=new URLSearchParams(location.hash.slice(1)),hashZeit=HASH.has('t')?+HASH.get('t'):null;
@@ -300,6 +312,9 @@ function hashAnwenden(){if(!HASH)return;const h=HASH;HASH=null;
  ['efall','evergleich','eanzeige','k1art','eskala'].filter(id=>$('erweitert').checked||!['evergleich','eanzeige'].includes(id)).forEach(id=>{const v=h.get(id.replace(/^e(?=[a-z])/,''));if(v!==null&&$(id).querySelector(`option[value="${CSS.escape(v)}"]`))$(id).value=v});
  if(h.has('mittel'))$('emittel').checked=h.get('mittel')!=='0'}
 const ctx=$('karte').getContext('2d');
+// PALM building_type 1–6 (urban_surface_mod.f90, building_type_name)
+const GTYP={1:'Wohngebäude bis 1950',2:'Wohngebäude 1951–2000',3:'Wohngebäude ab 2001',4:'Bürogebäude bis 1950',5:'Bürogebäude 1951–2000',6:'Bürogebäude ab 2001'};
+let poly=null;   // Polygon im Zeichnen: [{x,y,mx,my}], maus = [mx,my]
 
 function meldung(t,fehler){$('status').textContent=t;$('status').className=fehler?'fehler':''}
 (async()=>{try{const i=await (await fetch('/api/impressum',{cache:'no-store'})).json();const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -362,6 +377,11 @@ function zeigen(){
  $('szkopie').innerHTML=Z.szenarien.map(n=>`<option>${n}</option>`).join('');$('szkopie').value=Z.szenario;
  $('szbeschreibung_box').style.display=Z.szenario==='ist'?'none':'block';$('szbeschreibung').value=Z.beschreibung||'';$('szfokus').value=Z.fokus||'';
  $('ortinfo').textContent=`${Z.spalten} × ${Z.zeilen} m · Szenario ${Z.szenario}`;
+ {const alt=[$('gtyp').value,$('gwand').value,$('gdach').value],gm=Z.gebaeude_materialien||{};
+  $('gtyp').innerHTML='<option value="">Vorgabe bzw. unverändert</option>'+Object.entries(GTYP).map(([k,t])=>`<option value="${k}">${k} ${t}${+k===Z.gebaeude_typ_vorgabe?' (Vorgabe)':''}</option>`).join('');
+  const mo='<option value="">Vorgabe bzw. unverändert</option><option value="0">Aufbau des Gebäudetyps</option>'+Object.entries(gm).map(([c,n])=>`<option value="${c}">${besc(n)}</option>`).join('');
+  $('gwand').innerHTML=mo;$('gdach').innerHTML=mo;$('gmatzeile').style.display=Object.keys(gm).length?'':'none';
+  [$('gtyp').value,$('gwand').value,$('gdach').value]=alt.map((v,i)=>[...[$('gtyp'),$('gwand'),$('gdach')][i].options].some(o=>o.value===v)?v:'')}
  $('massnahmen').innerHTML=Z.massnahmen.map(m=>`<li>${beschreibe(m)}</li>`).join('')||'<li class="hint">keine (Ist-Zustand)</li>';
  const unv=Z.baeume.filter(b=>!b.vollstaendig).length;
  $('befunde').innerHTML=(Z.befunde.length?`<b class="warn">${Z.befunde.length} Befunde:</b> `+Z.befunde.slice(0,5).map(t=>t.replace(/</g,'&lt;')).join('; ')+(Z.befunde.length>5?' …':''):'Keine Befunde: Szene für PALM verwendbar.')+(unv?`<br>${unv} Bäume ohne vollständige Maße (orange gestrichelt).`:'');
@@ -380,6 +400,9 @@ function beschreibe(m){
  if(m.typ==='palm_baum_entfernen')return 'PALM-Baum entfernt';
  if(m.typ==='fassadengruen')return `Fassade begrünt ${Math.round(m.anteil*100)} % (${({beide:'alle Geschosse',eg:'Erdgeschoss',og:'Obergeschosse'})[m.geschoss||'beide']})`;
  if(m.typ==='dachgruen')return `Dach begrünt ${Math.round(m.anteil*100)} %, ${m.art||'extensiv'}`;
+ if(m.typ==='gebaeude')return `Neubau ${m.hoehe} m`+(m.gebaeudetyp?`, ${GTYP[m.gebaeudetyp]}`:'')+(m.polygon?`, Polygon (${m.polygon.length} Ecken)`:'');
+ if(m.typ==='abriss')return `Abriss, Boden ${m.material}`;
+ if(m.typ==='gebaeude_aendern')return 'Gebäude geändert: '+[m.hoehe!=null?`Höhe ${m.hoehe} m`:'',m.gebaeudetyp?GTYP[m.gebaeudetyp]:'',m.wand!=null?'Wand':'',m.dach!=null?'Dach':''].filter(Boolean).join(', ');
  return 'Baum entfernt';
 }
 $('szbeschreiben').onclick=async()=>{try{Z=await post('/api/szenario/beschreibung',{standort:Z.standort,szenario:Z.szenario,beschreibung:$('szbeschreibung').value,fokus:$('szfokus').value});zeigen();meldung('Beschreibung gespeichert.')}catch(e){meldung(e.message,1)}};
@@ -436,6 +459,8 @@ function zeichnen(){
    :`<span>0 h</span><span class="skala" style="flex:1;background:linear-gradient(90deg,#313695,#4575b4,#abd9e9,#fee090,#f46d43,#a50026)"></span><span>${mx.toFixed(1)} h direkte Sonne am ${$('tag').value}</span>`;
   return}
  if(zug&&zug.b){const [x0,y0]=zug.a,[x1,y1]=zug.b;ctx.strokeStyle='#d00';ctx.lineWidth=2;ctx.strokeRect(Math.min(x0,x1),Math.min(y0,y1),Math.abs(x1-x0),Math.abs(y1-y0))}
+ if(poly&&poly.length){ctx.strokeStyle='#d00';ctx.lineWidth=2;ctx.beginPath();poly.forEach((e,k)=>k?ctx.lineTo(e.mx,e.my):ctx.moveTo(e.mx,e.my));if(poly.maus)ctx.lineTo(...poly.maus);ctx.stroke();
+  ctx.fillStyle='#d00';poly.forEach(e=>{ctx.beginPath();ctx.arc(e.mx,e.my,3,0,7);ctx.fill()})}
  $('legende').innerHTML=a==='herkunft'?Object.values(HERK).map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join(''):
   [...new Set(Z.boden_code.flat())].filter(c=>c>0).map(c=>`<span><i style="background:${mfarbe(c)}"></i>${mname(c)}</span>`).join('')+'<span><i style="background:#777"></i>Gebäude</span><span><i style="background:#1f5f2a"></i>Baumzellen</span><span><i style="background:#6b8e23"></i>Hecke</span><span><i style="background:rgba(80,160,60,.7)"></i>Gründach</span><span><i style="background:#fff;border:2px solid #2e8b3a"></i>Fassadengrün</span><span><i style="border:2px solid #1d5e24;border-radius:50%"></i>Baum</span><span><i style="border:2px solid #0b4f6c;border-radius:50%"></i>PALM-Baum</span>';
 }
@@ -453,7 +478,7 @@ $('schattenplay').onclick=()=>{if(schattenSpiel){clearInterval(schattenSpiel);sc
 $('tag').addEventListener('change',schattenLaden);
 function inMeter(ev,c){const r=c.getBoundingClientRect(),p=px();const mx=(ev.clientX-r.left)*c.width/r.width,my=(ev.clientY-r.top)*c.height/r.height;
  const [x,y]=modellZuWelt(mx/p*Z.zelle_m,(Z.zeilen-my/p)*Z.zelle_m);return{mx,my,x,y,i:Math.floor(my/p),j:Math.floor(mx/p)}}
-function werkzeugWahl(w){werkzeug=w;document.querySelectorAll('#werkzeuge button').forEach(x=>x.classList.toggle('an',x.dataset.w===w));
+function werkzeugWahl(w){werkzeug=w;poly=null;if(w==='gaendern')$('gh').value='';else if(w==='neubau'&&!$('gh').value)$('gh').value=10;if(Z)zeichnen();document.querySelectorAll('#werkzeuge button').forEach(x=>x.classList.toggle('an',x.dataset.w===w));
  document.querySelectorAll('.werkzeugfeld').forEach(f=>f.classList.toggle('an',f.dataset.fuer.split(' ').includes(w)));
  document.querySelectorAll('.werkzeugfeld [data-fuer]').forEach(l=>l.style.display=l.dataset.fuer.split(' ').includes(w)?'':'none');
  if(Z&&Z.szenario!=='ist')$('werkzeughinweis').textContent=WHINWEIS[w]}
@@ -465,7 +490,7 @@ function info(q){
  const nah=Z.baeume.filter(b=>Math.hypot(b.x-q.x,b.y-q.y)<=Math.max(3,b.kronenradius||0)).map(b=>`Baum ${b.art||''}: H ${b.hoehe} m, Ansatz ${b.kronenansatz} m, r ${b.kronenradius} m, ${b.dichte||'?'} (${b.herkunft})`);
  const pal=(Z.pflanzen||[]).filter(p=>Math.hypot(p.x-q.x,p.y-q.y)<=Math.max(3,p.werte.kronendurchmesser/2)).map(p=>`PALM-Baum ${p.gattung}: H ${p.werte.hoehe} m, Ø ${p.werte.kronendurchmesser} m, LAI ${p.werte.lai} – Herkunft: ${Object.entries(p.herkunft_werte).map(([k,v])=>k+': '+v).join(', ')}`);
  $('infobox').style.display='block';
- $('infobox').innerHTML=`<b>x ${q.x.toFixed(1)}, y ${q.y.toFixed(1)}</b> (EPSG:25832)<br>`+(h>0?`Gebäude, Höhe ${h} m`:`Belag ${mat?mat.name:'?'}${mat&&mat.palm?' (PALM: '+mat.palm+')':''}`)+
+ $('infobox').innerHTML=`<b>x ${q.x.toFixed(1)}, y ${q.y.toFixed(1)}</b> (EPSG:25832)<br>`+(h>0?`Gebäude, Höhe ${h} m, ${GTYP[(Z.gebaeude_typ&&Z.gebaeude_typ[q.i][q.j])||Z.gebaeude_typ_vorgabe]||'Typ ?'}`+((wc=>wc?`, Wand ${besc((Z.gebaeude_materialien||{})[wc]||wc)}`:'')(Z.wand_code&&Z.wand_code[q.i][q.j]))+((dc=>dc?`, Dach ${besc((Z.gebaeude_materialien||{})[dc]||dc)}`:'')(Z.dach_code&&Z.dach_code[q.i][q.j])):`Belag ${mat?mat.name:'?'}${mat&&mat.palm?' (PALM: '+mat.palm+')':''}`)+
   `<br>Herkunft: ${(HERK[Z.herkunft[q.i][q.j]]||['','?'])[1]}`+(h>0&&(Z.gruen_eg||Z.gruen_og||Z.gruen_dach)?`<br>Begrünung: Fassade EG ${Math.round(100*((Z.gruen_eg||[])[q.i]||[])[q.j]||0)} %, OG ${Math.round(100*((Z.gruen_og||[])[q.i]||[])[q.j]||0)} %, Dach ${Math.round(100*((Z.gruen_dach||[])[q.i]||[])[q.j]||0)} %`:'')+(vt?`<br>${vt===1?'Baumzellen':'Hecke'}, Höhe ${Z.veg_hoehe[q.i][q.j]} m (Stufe 1)`:'')+
   (nah.length||pal.length?'<br>'+[...nah,...pal].join('<br>'):'');
 }
@@ -478,9 +503,27 @@ $('karte').addEventListener('pointerdown',ev=>{if(!Z)return;const q=inMeter(ev,$
  else if(werkzeug==='vzelle'){const m={typ:'vegetation_zellen',art:$('vart').value,kreis:[rund(q.x),rund(q.y),+$('vradius').value]};if(m.art!=='keine')m.hoehe=+$('vh').value;setze(m)}
  else if(werkzeug==='p3d'){const m={typ:'palm_baum',gattung:$('part').value,x:rund(q.x),y:rund(q.y)};if($('ph').value)m.hoehe=+$('ph').value;if($('pk').value)m.kronendurchmesser=+$('pk').value;if($('pl').value)m.lai=+$('pl').value;setze(m)}
  else if(werkzeug==='p3dweg')setze({typ:'palm_baum_entfernen',x:rund(q.x),y:rund(q.y)});
- else if(['rechteck','fassade','dach'].includes(werkzeug)){zug={a:[q.mx,q.my],ma:[q.x,q.y]};$('karte').setPointerCapture(ev.pointerId)}});
+ else if(werkzeug==='gaendern'){const w=gebaeudeWerte(false);if(!Object.keys(w).length){meldung('Erst Höhe, Gebäudetyp oder Material angeben, dann auf das Gebäude klicken.',1);return}
+  setze({typ:'gebaeude_aendern',x:rund(q.x),y:rund(q.y),...w})}
+ else if(['rechteck','neubau','abriss'].includes(werkzeug)&&$('form').value==='polygon'){if(!poly)poly=[];poly.push({x:rund(q.x),y:rund(q.y),mx:q.mx,my:q.my});zeichnen()}
+ else if(['rechteck','fassade','dach','neubau','abriss'].includes(werkzeug)){zug={a:[q.mx,q.my],ma:[q.x,q.y]};$('karte').setPointerCapture(ev.pointerId)}});
+// Höhe, Typ, Material für Neubau (neu) bzw. Ändern; leere Felder fehlen in der Maßnahme
+function gebaeudeWerte(neu){const w={};if($('gh').value!=='')w.hoehe=+$('gh').value;if($('gtyp').value)w.gebaeudetyp=+$('gtyp').value;
+ if($('gwand').value!=='')w.wand=+$('gwand').value;if($('gdach').value!=='')w.dach=+$('gdach').value;return w}
+// Maßnahme für eine gezeichnete Fläche (rechteck, viereck oder polygon) je Werkzeug
+function flaecheSetzen(fl){
+ if(werkzeug==='fassade')setze({typ:'fassadengruen',anteil:+$('gruenanteil').value/100,geschoss:$('gruengeschoss').value,...fl});
+ else if(werkzeug==='dach')setze({typ:'dachgruen',anteil:+$('gruenanteil').value/100,art:$('dachart').value,...fl});
+ else if(werkzeug==='neubau'){const w=gebaeudeWerte(true);if(!(w.hoehe>0)){meldung('Neubau: Höhe angeben.',1);return}setze({typ:'gebaeude',...fl,...w})}
+ else if(werkzeug==='abriss')setze({typ:'abriss',material:$('material').value,...fl});
+ else setze({typ:'belag',material:$('material').value,...fl})}
+$('karte').addEventListener('dblclick',ev=>{if(!poly)return;ev.preventDefault();
+ const p=[];poly.forEach(e=>{const l=p[p.length-1];if(!l||Math.hypot(l.x-e.x,l.y-e.y)>=Z.zelle_m/2)p.push(e)});poly=null;   // Doppelklick setzt doppelte Ecken
+ if(p.length<3){meldung('Polygon braucht mindestens 3 Ecken.',1);zeichnen();return}flaecheSetzen({polygon:p.map(e=>[e.x,e.y])})});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&poly){poly=null;zeichnen();meldung('Polygon verworfen.')}});
 $('karte').addEventListener('pointermove',ev=>{if(!Z)return;const q=inMeter(ev,$('karte'));
  if(zug){zug.b=[q.mx,q.my];zug.mb=[q.x,q.y];zeichnen();return}
+ if(poly){poly.maus=[q.mx,q.my];zeichnen()}
  if(q.i<0||q.j<0||q.i>=Z.zeilen||q.j>=Z.spalten)return;const h=Z.gebaeude_hoehe[q.i][q.j],vt=Z.veg_typ?Z.veg_typ[q.i][q.j]:0;
  const e=$('ansicht').value.startsWith('erg:')?felder.links:null,ev2=e&&e.feld[q.i]?(diffAn()&&e.differenz?e.differenz[q.i][q.j]:e.feld[q.i][q.j]):undefined;
  $('hover').textContent=`x ${q.x.toFixed(1)} · y ${q.y.toFixed(1)} · ${h>0?'Gebäude '+h+' m':mname(Z.boden_code[q.i][q.j])}${vt?(vt===1?' · Baumzellen ':' · Hecke ')+Z.veg_hoehe[q.i][q.j]+' m':''}${ev2!==undefined?' · Wert '+(ev2===null?'–':ev2):''}`});
@@ -489,9 +532,7 @@ $('karte').addEventListener('pointerup',ev=>{if(!zug)return;const z=zug;zug=null
  if(Z.drehung_grad){const p=px(),[ma,na]=z.a,[mb,nb]=z.b,e=[[ma,na],[mb,na],[mb,nb],[ma,nb]];   // Rechteck auf der Karte = Viereck in der Welt
   fl={viereck:e.map(([mx,my])=>modellZuWelt(mx/p*Z.zelle_m,(Z.zeilen-my/p)*Z.zelle_m).map(rund))}}
  else fl={rechteck:[rund(Math.min(xa,xb)),rund(Math.min(ya,yb)),rund(Math.max(xa,xb)),rund(Math.max(ya,yb))]};
- if(werkzeug==='fassade')setze({typ:'fassadengruen',anteil:+$('gruenanteil').value/100,geschoss:$('gruengeschoss').value,...fl});
- else if(werkzeug==='dach')setze({typ:'dachgruen',anteil:+$('gruenanteil').value/100,art:$('dachart').value,...fl});
- else setze({typ:'belag',material:$('material').value,...fl})});
+ flaecheSetzen(fl)});
 
 // ---------- Wetter ----------
 async function antriebeLaden(wahl){
@@ -898,7 +939,7 @@ $('vgzeigen').onclick=vgZeigen;$('vgdetails').addEventListener('toggle',()=>{if(
 $('vggroesse').onchange=()=>{if(vgAktiv)vgZeigen()};$('vgwahl').onchange=()=>{if(vgAktiv)vgZeigen()};
 // ---------- Erklärfenster (i): Text und Grafik je Thema aus groessen.json ----------
 function erklaeren(quelle){if(!KATALOG||!KATALOG.themen)return;let thema=null,kurz='',titel='';
- if(quelle.startsWith('='))thema=quelle.slice(1);
+ if(quelle.startsWith('=')||quelle.startsWith('@'))thema=quelle.slice(1);
  else{const l=$(quelle),v=(l.value||'').replace(/^erg:/,''),o=l.selectedOptions[0];titel=o?o.textContent:'';
   if(quelle==='k1art')thema=v==='pt'?'pt':'utci';
   else if(KATALOG.themen[v])thema=v;                                   // bilanz, tiefe
