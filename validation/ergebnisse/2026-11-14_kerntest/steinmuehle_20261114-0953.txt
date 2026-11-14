@@ -1,0 +1,5 @@
+# Kerntest steinmuehle, 5 LES-min ab 12 Uhr, 2026-11-14T08:53:01Z, Code v0.9.3-4-gdc48d12, Model name: Intel(R) Core(TM) i9-14900HX
+== 8 Prozesse: kt_steinmuehle_x8_0953
+  Prozesse 8: fertig; Wandzeit 23.1 min, Vorlauf 9.2 min, LES 12.9 min = 2.59 min je LES-min, Gitter [216, 320, 80], Schritte 876
+== 16 Prozesse: kt_steinmuehle_x16_1016
+  Prozesse 16: fertig; Wandzeit 25.0 min, Vorlauf 10.7 min, LES 13.3 min = 2.66 min je LES-min, Gitter [216, 320, 80], Schritte 876

@@ -4,27 +4,27 @@
 # MONITORING/<fall>_cpu, ausgewertet wie im Burntest: burntest.cpu_datei).
 #
 #   bash validation/palm/kerne_test.sh [projekt]                 # Vorgabe steinmuehle, 8 und 16 Prozesse
-#   KERNE="8 16 24" MINUTEN=5 bash validation/palm/kerne_test.sh steinmuehle
+#   KERNE="8 16 24" MINUTEN=5 PUFFER=2 bash validation/palm/kerne_test.sh steinmuehle
 #
 # Vorher das Basismodell bauen (site/projekt.sh <projekt> basis); Wasser braucht wasser_t im Paket oder
-# WASSER=<°C>. LES-Fenster 12–13 Uhr Ortszeit (kleiner Zeitschritt um Mittag), heißer Tag, Puffer-Faktor 5,
+# WASSER=<°C>. LES-Fenster 12–13 Uhr Ortszeit (kleiner Zeitschritt um Mittag), heißer Tag, Puffer-Faktor PUFFER (Vorgabe 2),
 # davon MINUTEN Minuten gerechnet. Ergebnis: $KC_PALM_ARBEIT/KERNTEST/<projekt>_<zeit>.txt.
 # Wartet nicht: bricht ab, wenn schon ein PALM-Lauf rechnet.
 set -euo pipefail
 U="${KC_UMGEBUNG:-$HOME/.config/klimacheck/umgebung.sh}"; [ -f "$U" ] && . "$U"
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
-P="${1:-steinmuehle}"; KERNE="${KERNE:-8 16}"; MINUTEN="${MINUTEN:-5}"
+P="${1:-steinmuehle}"; KERNE="${KERNE:-8 16}"; MINUTEN="${MINUTEN:-5}"; PUFFER="${PUFFER:-2}"
 R="${KC_PALM_ARBEIT:-$HOME/dev/_palm_runs}"; J="${KC_JOBS:-$R/JOBS}"
 PAKET="${KC_DATEN:-$HOME/klimacheck_daten}/projekte/$P/paket"
 PY="${KC_VENV:-$REPO/.venv}/bin/python"; PM="${KC_PMETEO_VENV:-$HOME/dev/_palm_meteo/.venv}"
 [ -f "$PAKET/paket.json" ] || { echo "kein Paket $PAKET (site/projekt.sh $P basis)" >&2; exit 2; }
 pgrep -x palm >/dev/null && { echo "es rechnet schon ein PALM-Lauf" >&2; exit 2; }
 mkdir -p "$R/KERNTEST"; E="$R/KERNTEST/${P}_$(date +%Y%m%d-%H%M).txt"
-echo "# Kerntest $P, $MINUTEN LES-min ab 12 Uhr, $(date -u +%FT%TZ), Code $(git -C "$REPO" describe --always --dirty), $(lscpu | grep 'Model name' | sed 's/ \+/ /g')" | tee "$E"
+echo "# Kerntest $P, Puffer $PUFFER, $MINUTEN LES-min ab 12 Uhr, $(date -u +%FT%TZ), Code $(git -C "$REPO" describe --always --dirty), $(lscpu | grep 'Model name' | sed 's/ \+/ /g')" | tee "$E"
 for n in $KERNE; do
   f="kt_${P}_x${n}_$(date +%H%M)"
   echo "== $n Prozesse: $f" | tee -a "$E"
-  "$PY" "$REPO/validation/palm/les_tag/fall_bauen.py" --paket "$PAKET" --jobs "$J" --fall "$f" --puffer 5 \
+  "$PY" "$REPO/validation/palm/les_tag/fall_bauen.py" --paket "$PAKET" --jobs "$J" --fall "$f" --puffer "$PUFFER" \
       --tag 2026-07-20 --von 12 --bis 13 --minuten "$MINUTEN" --ohne-winddamp --unvollstaendige-baeume-weglassen \
       ${WASSER:+--wasser-temperatur "$WASSER"} > "$J/$f.fallbau.log" 2>&1 || { echo "Fallbau gescheitert: $J/$f.fallbau.log" | tee -a "$E"; continue; }
   ( . "$PM/bin/activate" && pmeteo -c "$J/$f/$f.yaml" > "$J/$f/pmeteo.log" 2>&1 ) || { echo "pmeteo gescheitert" | tee -a "$E"; continue; }

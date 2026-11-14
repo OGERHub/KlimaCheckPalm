@@ -290,7 +290,7 @@ Die Tabelle „Simulationen dieses Standorts“ zeigt je Simulation Szenario, Ba
 Aktionen, die neueste oben: **Starten** bzw. **Neu starten**, **Profile** (die stündlichen Randprofile von Θ, q und
 Wind bis zum Modelloberrand, wie sie an PALM-meteo gehen, als Grafik oder Tabelle), **Log**
 (erweitert) und bei abgebrochenen Läufen **Warum?** (die Fehlerzeilen aus dem PALM-Log im
-Statusfeld). Gestartet wird `starten.sh` im Jobordner im Hintergrund: im Modus LES zuerst `pmeteo` (dynamischer Treiber), dann `palmrun` mit so vielen Prozessen, wie der Rechner physische Leistungskerne hat (Hybrid-Prozessoren: nur P-Kerne, Zweierpotenz, höchstens `KC_KERNE`; hal2: 8; `core/klimacheck_core/laufzeit.py`);
+Statusfeld). Gestartet wird `starten.sh` im Jobordner im Hintergrund: im Modus LES zuerst `pmeteo` (dynamischer Treiber), dann `palmrun` mit so vielen Prozessen, wie der Rechner physische Leistungskerne hat (Hybrid-Prozessoren: nur P-Kerne, Zweierpotenz, höchstens `KC_KERNE`; hal2: 8; `core/klimacheck_core/laufzeit.py`; gemessen 14.11.2026 auf der Steinmühle: 8 Prozesse 2,59, 16 Prozesse 2,66 min Wandzeit je LES-Minute, `validation/palm/kerne_test.sh`);
 danach `FERTIG`. Der Lauf läuft weiter, wenn der Browser geschlossen wird.
 
 - **palmrun:** Die Startskripte rufen `palmrun` mit vollem Pfad auf. Der Server sucht es beim

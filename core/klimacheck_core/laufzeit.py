@@ -38,6 +38,8 @@ def schaetzung_min(les_minuten: float, puffer=2.0, tabelle: dict | None = None) 
 # in npex × npey Teile zerlegt; höchstens KC_KERNE. Ohne Erkennung 8 (hal2: 8 P-Kerne, i9-14900HX).
 # PALM rechnet im Gleichschritt, der langsamste Prozess bestimmt das Tempo; auf E-Kernen brachen Läufe am
 # 11.11.2026 ab (docs/palm/stand-und-naechste-schritte.md). Mehr als die P-Kerne nur nach Messung.
+# Messung 14.11.2026 (validation/palm/kerne_test.sh, Steinmühle, Puffer 5, 216 x 320 x 80 Punkte, 5 LES-Minuten
+# ab 12 Uhr, 876 Schritte): 8 Prozesse 2,59 min Wandzeit je LES-Minute, 16 Prozesse 2,66; 16 bringen nichts.
 KERNE_VORGABE = 8
 
 
