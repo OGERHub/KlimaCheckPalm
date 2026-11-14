@@ -1,6 +1,6 @@
 # ROADMAP – Vorgehensweise
 
-> Aktueller Arbeitsstand (was steht, läuft, offen ist): [docs/arbeitsstand.md](docs/arbeitsstand.md).
+> **Verlauf vom 10.11.2026, nicht fortgeschrieben.** Was steht und offen ist: [Arbeitsstand](docs/arbeitsstand.md); was implementiert ist: [Softwarestand](docs/softwarestand.md).
 
 Stand 10.11.2026, fortgeschrieben nach den Nutzerkorrekturen. Verbindliche
 Arbeitsfolge: [umsetzungsfolge.md](docs/umsetzungsfolge.md). Fachliche Bezüge:
@@ -85,7 +85,7 @@ begründen keine empirische Gütefreigabe.
 | Arbeit | Bedarf / Verhältnis zum Modellaufbau | Prüfung |
 | --- | --- | --- |
 | Realer Export (B2) | Bereits in Stufe 1 aus vorhandenen Importergebnissen ermöglichen | Realpaket gegen Schema und Eingangsdaten; Herkunft und unbekannte Werte erhalten |
-| CityGML-Zusammenführung (B1) | Separate Wartung in `site/klimacheck_site`; kein vorgeschaltetes Hindernis für den ersten Export | Betroffene bestehende Importtests vor/nach dem Refactoring |
+| CityGML-Zusammenführung (B1) | Separate Wartung in `site/klimacheck_site` (heute `site/gemeinsam/scripts`); kein vorgeschaltetes Hindernis für den ersten Export | Betroffene bestehende Importtests vor/nach dem Refactoring |
 | Hessen-CityGML (B3) | Für den Standort Steinmühle einrichten, sobald dieser gebraucht wird | Keine Nullkoordinaten; geprüftes Standortpaket |
 | Nachdigitalisierung (B4) | Reale Unklarheiten bei Belägen, Kronen und Grenzen bearbeiten | Eigenschaftsbezogene Herkunft und Fallback-Anteile |
 | Dritter Standort (B5) | Übertragbarkeit nach verfügbarem Exportweg prüfen | Paket ohne standortspezifische Codeänderung |

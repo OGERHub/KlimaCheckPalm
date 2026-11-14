@@ -1,5 +1,7 @@
 # KlimaCheck – Modell- und Implementierungsziel (PALM-priorisierte Planung)
 
+> **Verlauf vom 10.11.2026, nicht fortgeschrieben.** Was steht und offen ist: [Arbeitsstand](arbeitsstand.md); was implementiert ist: [Softwarestand](softwarestand.md).
+
 Stand: 10.11.2026 · Planungsentscheidung, **kein** Implementierungs- oder Validierungsnachweis.
 
 ## 1. Auftrag und Vorrangentscheidung

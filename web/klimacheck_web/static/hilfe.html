@@ -7,7 +7,7 @@ th{background:#eef3f3}pre{background:#f3f6f6;padding:8px;border-radius:6px;overf
 </style></head><body>
 <p><a href="#kurzanleitung">Kurzanleitung</a> · <a href="#anleitung">Anleitung</a> · <a href="#schaltflaechen">Schaltflächen</a> · <a href="#literatur">Literatur</a></p>
 <div id="kurzanleitung"><h1>KlimaCheck Web – Kurzanleitung</h1>
-<p>Stand 11.11.2026, Version 0.6.1. Ausführlich: <a href="#anleitung">Anleitung</a>. Alle Skripte: Werkzeuge <span class="q">(Projektdokumentation)</span>.</p>
+<p>Stand 14.11.2026, Version 0.9.0. Ausführlich: <a href="#anleitung">Anleitung</a>. Alle Skripte: Werkzeuge <span class="q">(Projektdokumentation)</span>.</p>
 <ol>
 <li><b>Starten:</b> einmalig einrichten mit <code>bash install/installieren.sh</code> (neuer Rechner) bzw. <code>bash install/04_klimacheck.sh</code> (PALM schon da), siehe Installation <span class="q">(Projektdokumentation)</span>; dann <code>web/starten.sh</code> und im Browser <code>http://127.0.0.1:8008</code>.
 <li><b>Standort</b> oben wählen (<code>legacy_hof_v08</code> oder, nach dem Export, <code>helios</code>).
@@ -18,7 +18,7 @@ th{background:#eef3f3}pre{background:#f3f6f6;padding:8px;border-radius:6px;overf
 <li><b>Erweitert</b> (oben) blendet Wetterfelder, Modus (LES oder Oberflächenmodus), Puffer, Fenster, PALM-Bäume, Logs und Protokoll ein.
 </ol>
 <p>Ist und Plan sind nur dann fair vergleichbar, wenn Modus, Wetter und h_max gleich sind; die Oberfläche warnt sonst.</p></div><hr><div id="anleitung"><h1>KlimaCheck Web – Anleitung</h1>
-<p>Stand 11.11.2026, Version 0.6.1. Kurzfassung: <a href="#kurzanleitung">Kurzanleitung</a>. Technischer Stand und Tests: Softwarestand <span class="q">(Projektdokumentation)</span>. Alle Skripte mit Aufruf: Werkzeuge <span class="q">(Projektdokumentation)</span>. Fachliche Begründung des LES-Aufbaus: Methode LES-Tagesgang <span class="q">(Projektdokumentation)</span>.</p>
+<p>Stand 14.11.2026, Version 0.9.0. Kurzfassung: <a href="#kurzanleitung">Kurzanleitung</a>. Technischer Stand und Tests: Softwarestand <span class="q">(Projektdokumentation)</span>. Alle Skripte mit Aufruf: Werkzeuge <span class="q">(Projektdokumentation)</span>. Fachliche Begründung des LES-Aufbaus: Methode LES-Tagesgang <span class="q">(Projektdokumentation)</span>.</p>
 <h2>1. Zweck und Grenzen</h2>
 <p>KlimaCheck Web ist die Oberfläche für den Vergleich von Schulhof-Szenarien mit dem Stadtklimamodell PALM (<a href="#lit_maronga2020">Maronga et al. 2020</a>). Ein Szenario ist der Ist-Zustand eines Standorts plus eine Liste von Maßnahmen (Beläge, Vegetation). Aus jedem Szenario wird ein PALM-Fall gebaut und gerechnet; die Oberfläche zeigt Ergebnisse und Differenzen im Hof.</p>
 <p>Vorrang haben Laufzeit und der <b>relative</b> Vergleich von Szenarien, nicht die absolute Güte einzelner Werte (Projektentscheidung 11.11.2026). Der Antrieb ist ein synthetischer Strahlungstag, keine Messung. Ergebnisse sind nicht gegen Messungen geprüft.</p>

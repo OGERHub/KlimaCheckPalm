@@ -1,5 +1,7 @@
 # KlimaCheck – Konkrete Umsetzungsfolge (PALM-Priorität)
 
+> **Verlauf vom 10.11.2026, nicht fortgeschrieben.** Was steht und offen ist: [Arbeitsstand](arbeitsstand.md); was implementiert ist: [Softwarestand](softwarestand.md).
+
 Stand: 10.11.2026 · Diese Fassung ersetzt die bisherige Eigenkern-Reihenfolge; die unveränderte Fassung liegt in [legacy_planung/umsetzungsfolge.md](legacy_planung/umsetzungsfolge.md). Keine behauptete Implementierung. Stufen sind Abhängigkeiten, **keine globale Freigabekette**. Das Einfrieren von v0.8 nach ADR 0001 gilt unverändert; die PALM-Priorität hält [ADR 0002](adr/0002-palm-vorrang.md) fest.
 
 ## P0 – Verbindliche PALM-Bestandsaufnahme und Entkopplungsprüfung (Physik-Priorität 1)

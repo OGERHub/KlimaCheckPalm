@@ -1,0 +1,46 @@
+# CHANGELOG
+
+Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselbe
+(`web/klimacheck_web/server.py`, `VERSION`). Vorgänger ist KlimaCheck v0.8 (eingefroren in `legacy/`,
+git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
+[Arbeitsstand](docs/arbeitsstand.md).
+
+## 0.9.0 – 14.11.2026
+
+Erster konsistenter Stand nach dem Neustart vom 10.11.2026 (Commits `v0.8-frozen..` bis zu diesem
+Eintrag).
+
+**Rechenkern und Methode**
+- PALM 25.10.1 als Rechenkern ([ADR 0002](docs/adr/0002-palm-vorrang.md)): LES-Tagesgang über
+  Offline-Nesting mit PALM-meteo und Oberflächenmodus ([ADR 0003](docs/adr/0003-les-tagesgang-offline-nesting.md),
+  [Methode](docs/palm/methode-les-tagesgang.md)); Puffer-Faktor 5, LES-Fenster nach Sonnenhöhe,
+  `winddamp` aus.
+- Antrieb ideal (Meteo-Profil wie ENVI-met Simple Forcing) oder gemessen (Station plus DWD-Strahlung
+  und -Druck, Strahlung `external` in der LES); Wassertemperatur Pflicht.
+- Geländefolgende Ausgabe (Maske, 2-m/10-m-Diagnosen), Lufttemperatur 2 m, Gitter über Gelände.
+- UTCI von KlimaCheck in beiden Modi, T_mrt aus dem Strahlungsmodell; Schattenwurf ohne PALM-Lauf.
+- PALM-Bäume über palm_csd mit Baumbibliothek (nur mit Literatur); Fassaden- und Dachbegrünung.
+
+**Standorte und Projekte**
+- Standortpaket ([spec](spec/standortpaket.md)) als einzige Schnittstelle; gedrehte Pakete.
+- Basismodelle aus offenen Daten (Hauptweg: Landesadapter Hessen und NRW mit Quellenrezepten, QGIS)
+  oder aus ENVI-met (Sonderweg: INX über Parameterlisten, Lage einpassen).
+- Projekte im Datenordner `KC_DATEN` mit eigenem git-Verlauf und Prüfsummen
+  ([Ablage](docs/ablage.md)); Projektläufer `site/projekt.sh` (laden, hof, basis, klima, faelle,
+  vergleich). Projekte: `liebig`, `steinmuehle` (ENVI-met), `opendata_steinmuehle` (offene Daten).
+- Alle Pakete in EPSG:25832.
+
+**Weboberfläche** (vorher als 0.2–0.7 gezählt, zuletzt 0.6.1)
+- Szenarien, Meteo-Profile, Modus LES oder Oberfläche, Batches, Ergebnisse mit Messpunkten,
+  Tagesgang und Differenzkarten; Expertenansicht mit allen Ausgabegrößen; alle ausgeführten Befehle
+  im Erweitert-Modus; Projektablage vor Altablage.
+
+**Prüfung und Betrieb**
+- Burntest (Robustheit, Rauschen, Sensitivität, Modusvergleich), Stufe A gerechnet, nicht ausgewertet.
+- Installation auf anderen Rechnern (`install/`), Installationsprüfung mit Projekten.
+- Laufzeitschätzung, Daten- und Arbeitsordner je an einer Stelle (`core/klimacheck_core/{laufzeit,ablage}.py`).
+- Lizenz: Code AGPL-3.0-or-later, Doku CC BY 4.0.
+- Aufgeräumt: Pilotimport HE/NRW nach `legacy/`, LES-Versuchsskripte gelöscht.
+
+**Grenzen dieses Stands:** nicht gegen Messungen geprüft; Strahlung im Oberflächenmodus wolkenlos
+(PALM-Vorlauf); Download-Weg ohne Geländemodell; Installation auf einem frischen Rechner nie ausgeführt.

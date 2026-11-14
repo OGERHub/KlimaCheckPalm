@@ -1,5 +1,7 @@
 # Kurzbericht – PALM-priorisierte Neuplanung der KlimaCheck-Physik
 
+> **Verlauf vom 10.11.2026, nicht fortgeschrieben.** Was steht und offen ist: [Arbeitsstand](arbeitsstand.md); was implementiert ist: [Softwarestand](softwarestand.md).
+
 Stand 10.11.2026. Dokumentänderung und Entscheidungsgrundlage, **keine** durchgeführte Code-Entkopplung, Kompilierung, Simulation oder Validierung. Ausgangspunkt sind die vier gelieferten Plandokumente; die Originalbytes wurden unverändert nach [legacy_planung/](legacy_planung/) gesichert (byteweise gegen Commit `6e902fe` verglichen).
 
 ## Ergebnis der Neuplanung

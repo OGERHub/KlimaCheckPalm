@@ -7,49 +7,42 @@ verändern – und begründen Maßnahmen mit dem Modell.
 
 **Ziel ab 1.0:** an beliebigen Standorten einsetzbar, physikalisch belastbar und
 schlicht, schnell auf einem normalen Mehrkernrechner, mit einfacher Web-Oberfläche.
-Kein eigener LES-/RANS-Löser; diagnostischer Wind über URock ist optional.
-PALM-basierte Physik hat Vorrang. Ob PALM-Module ohne vollständige
-atmosphärische Simulation betrieben werden können, wird zuerst am Quellcode geprüft.
+Gerechnet wird mit PALM 25.10.1 (LES-Tagesgang über Offline-Nesting oder Oberflächenmodus,
+[ADR 0003](docs/adr/0003-les-tagesgang-offline-nesting.md)); KlimaCheck baut die Eingaben, steuert
+die Läufe und bereitet die Ergebnisse auf. Einen eigenen Strömungs- oder Strahlungslöser gibt es nicht.
 
 ## Aufbau
 
 | Ordner | Inhalt |
 | --- | --- |
-| `core/` | Strang A: neuer physikalischer Kern (im Aufbau) |
-| `site/` | Strang B: Standortaufbau aus offenen Geodaten und QGIS-Nachdigitalisierung |
+| `core/` | Strang A: Adapter Standortpaket → PALM (Treiber, Gitter, Antrieb, Szenarien, UTCI) ([core/README.md](core/README.md)) |
+| `site/` | Strang B: Basismodelle aus offenen Daten (Landesadapter, QGIS) oder ENVI-met, Projektläufer ([site/README.md](site/README.md)) |
 | `spec/` | Standortpaket – die einzige Schnittstelle zwischen Strang A und B |
-| `web/` | Weboberfläche 0.1: Standort, Szenarien, PALM-Fälle bauen/starten, Ergebnisse im Kern ([web/README.md](web/README.md)) |
-| `validation/` | Prüfstand: analytische Tests und offene Messdatensätze |
-| `legacy/` | KlimaCheck v0.8, eingefroren am 2026-11-10, mit Dokumentation und Prüfberichten |
-| `docs/` | Entscheidungen (ADR) und Ausbauliste Physik |
+| `web/` | Weboberfläche: Standort, Szenarien, Antrieb, Fälle und Batches, Ergebnisse ([web/README.md](web/README.md)) |
+| `validation/` | Fallbau für PALM (`palm/les_tag`), Burntest, Messreihen, Prüfstand |
+| `install/` | Einrichtung auf einem Rechner (PALM, PALM-meteo, venv, Prüfung) ([install/README.md](install/README.md)) |
+| `scripts/` | Dokumentationspflege und venv |
+| `legacy/` | KlimaCheck v0.8 und Pilotimport HE/NRW, eingefroren |
+| `docs/` | Arbeitsstand, Methode, Entscheidungen (ADR), Werkzeuge, Ablage, Literatur |
+
+Die Daten (Projekte, Basismodelle, Antriebe, Batches) liegen nicht im Code-Repository, sondern im
+Datenordner `KC_DATEN` mit eigenem git-Verlauf ([Ablage](docs/ablage.md)). Die PALM-Läufe liegen in
+`KC_PALM_ARBEIT` (Vorgabe `~/dev/_palm_runs`).
 
 Die beiden Stränge bleiben getrennt: `core/` importiert nichts aus `site/`, und
 `site/` liefert nur ein Standortpaket nach `spec/`.
 
 ## Stand
 
-Neustart am 2026-11-10, siehe [ADR 0001](docs/adr/0001-neustart-und-einfrieren-v08.md),
-[ADR 0002](docs/adr/0002-palm-vorrang.md)
-und [ROADMAP](ROADMAP.md).
-Am 2026-11-11 kam [ADR 0003](docs/adr/0003-les-tagesgang-offline-nesting.md) hinzu: ein LES-Tagesgang mit PALM über Offline-Nesting. Die Methode steht in [docs/palm/methode-les-tagesgang.md](docs/palm/methode-les-tagesgang.md), was implementiert ist, in [docs/softwarestand.md](docs/softwarestand.md).
+Was steht, läuft und offen ist, führt allein der [Arbeitsstand](docs/arbeitsstand.md); was im
+Repository implementiert ist, der [Softwarestand](docs/softwarestand.md); die Änderungen je Version
+das [CHANGELOG](CHANGELOG.md). Entscheidungen: [ADR 0001](docs/adr/0001-neustart-und-einfrieren-v08.md)
+(Neustart, v0.8 eingefroren), [ADR 0002](docs/adr/0002-palm-vorrang.md) (PALM-Vorrang),
+[ADR 0003](docs/adr/0003-les-tagesgang-offline-nesting.md) (LES-Tagesgang). Methode:
+[methode-les-tagesgang.md](docs/palm/methode-les-tagesgang.md).
 
-Stand 11.11.2026: PALM 25.10.1 läuft als LES-Tagesgang aus Standortpaketen (Puffer-Faktor 5), dazu
-der Oberflächenmodus. Die Web-Oberfläche (Version 0.6.1) bearbeitet Szenarien, rechnet einzeln oder als
-Batch und zeigt UTCI, T_mrt und Oberflächentemperatur mit Messpunkten und Differenzkarten. Standortadapter
-gibt es für NRW (Heliosschule) und Hessen (Steinmühle, Hof-Umriss noch provisorisch). Nicht gegen
-Messungen geprüft; Burntest (Robustheit, Rauschen, Sensitivität) vorbereitet, noch nicht gerechnet.
-Installation auf anderen Rechnern: [install/README.md](install/README.md).
-
-Das [Modell- und Implementierungsziel](docs/modell-und-implementierungsziel.md)
-legt PALM (USM/BSM, RTM, LSM, PCM, BIO) als vorrangige physikalische Grundlage
-fest. Die QGIS-Kette **SOLWEIG + URock + SpatialTC** bleibt Referenz;
-begründete Bausteine aus TEB, PALM-SLUrb und microclimc bleiben Kandidaten. Die
-[Bausteinzuordnung](docs/literatur/zuordnung-bausteine.md) nennt für sämtliche
-Kennungen Verfahren, Quellen, Codefundstellen und Prüfungen.
-
-Für den Unterricht steht bis dahin `legacy/klimacheck-v0.8` zur Verfügung
-(`bash start.sh`) – mit den Grenzen, die in der Lehrerhandreichung v0.8 und in der
-Ausbauliste (Befunde Q1, Q2) beschrieben sind.
+Für den Unterricht steht weiter `legacy/klimacheck-v0.8` zur Verfügung (`bash start.sh`), mit den
+Grenzen aus der Lehrerhandreichung v0.8.
 
 ## Werkzeuge
 
@@ -73,13 +66,8 @@ Die Prüfung vergleicht die Kennungen mit der DOCX und kontrolliert lokale
 Verweise und Literaturziele. Legacy wird bei konkreten Übernahmen gezielt
 als Referenz herangezogen; es gibt keine erneute Legacy-Abnahme als Vorbedingung.
 
-Die [Umsetzungsfolge](docs/umsetzungsfolge.md) beginnt mit der
-PALM-Bestandsaufnahme und Entkopplungsprüfung (P0). Datenvertrag und
-Minimalstandort (P1) sowie Benchmarks (P2) laufen parallel; danach folgen der
-PALM-basierte Physikpfad (P3), Ist/Plan mit Gruppenbetrieb (P4) und
-Validierung (P5). Die sechs fachlichen Stufen der [ROADMAP](ROADMAP.md) bleiben
-als Inhalts- und Prüfgliederung erhalten. URock ist keine Voraussetzung; eine
-PALM-Installation ist Teil von P0.
+Planung vom 10.11.2026 (Umsetzungsfolge P0–P5, ROADMAP, Modellziel) ist Verlauf: Sie steht in
+[umsetzungsfolge.md](docs/umsetzungsfolge.md) und [ROADMAP](ROADMAP.md) und wird nicht fortgeschrieben.
 
 ## Lizenz
 

@@ -1,6 +1,6 @@
 # PALM-Strang: Verlauf 10./11.11.2026
 
-> **Verlauf, nicht mehr fortgeschrieben.** Offene Punkte stehen im [Softwarestand](../softwarestand.md), Abschnitt 5. Die Messwerte unten (Skalierung, Streuung, Kernbindung) gelten weiter.
+> **Verlauf, nicht mehr fortgeschrieben.** Offene Punkte stehen im [Arbeitsstand](../arbeitsstand.md). Am Ende: die Abschnitte 3–7 des Softwarestands vom 11.11.2026, am 14.11.2026 hierher verschoben. Die Messwerte unten (Skalierung, Streuung, Kernbindung) gelten weiter.
 
 > **Neuester Stand (11.11.2026, 10 Uhr):** LES-Tagesgang über Offline-Nesting, siehe [methode-les-tagesgang.md](methode-les-tagesgang.md), [ADR 0003](../adr/0003-les-tagesgang-offline-nesting.md) und [Softwarestand](../softwarestand.md). Die Abschnitte unten beschreiben den Stand davor.
 
@@ -116,3 +116,135 @@ Klarhimmel. Für echte Profile: ERA5.
 - LES mit offenen Rändern in beiden Richtungen lehnt PALM ab (PAC0260).
   Korrigiert: Einströmung von Süden (`bc_ns = 'dirichlet/radiation'`),
   zyklisch in x, `psolver = 'multigrid'`.
+
+## Softwarestand vom 11.11.2026, Abschnitte 3–7 (Verlauf)
+
+Relative Verweise unten gelten ab `docs/`; Befehle mit `--quelle` und die Versuchsskripte sind überholt.
+
+### S3. Ablauf eines LES-Tagesfalls
+
+```text
+statischer Treiber (Legacy-Szene)          SimpleForcing (Tmin/Tmax, rH, Wind)
+            │                                        │
+            ▼                                        ▼
+  fall_bauen.py ── Puffer, crs, Gitter (domain.py) ── synthetic_yaml (antrieb.py)
+            │                                        │
+            ├── INPUT/<fall>_static                  └── <fall>.yaml
+            ├── INPUT/<fall>_p3d                              │
+            └── <fall>_kern.npy                               ▼
+                                                     pmeteo  →  INPUT/<fall>_dynamic
+                                      │
+                                      ▼
+                    palmrun -c gfortran_default -r <fall> -a "d3#" -X 8
+```
+
+```bash
+cd ~/dev/_palm_meteo && . .venv/bin/activate
+python3 ~/dev/klimacheck/validation/palm/les_tag/fall_bauen.py \
+  --quelle ~/dev/_palm_runs/JOBS/kc_les_0721/INPUT/kc_les_0721_static \
+  --jobs ~/dev/_palm_runs/JOBS --fall kc_tag_p1 --stufe 1
+pmeteo -c ~/dev/_palm_runs/JOBS/kc_tag_p1/kc_tag_p1.yaml
+cd ~/dev/_palm_runs
+palmrun -c gfortran_default -r kc_tag_p1 -a "d3#" -X 8 -v -z < /dev/null > kc_tag_p1.log 2>&1
+```
+
+Aus einem Standortpaket (Strang 2, siehe Abschnitt 7):
+
+```bash
+python3 ~/dev/klimacheck/validation/palm/les_tag/fall_bauen.py \
+  --paket <paketordner> [--szenario plan.json] --hmax <h_max aller Szenarien> \
+  --jobs ~/dev/_palm_runs/JOBS --fall kc_hel_ist_1 --stufe 1
+```
+
+Optionen von `fall_bauen.py`:
+
+- `--stufe 1|2|3`: Puffer 1/1/0,5, 2/3/1 oder 5/10/2,5 · h_max;
+- `--tag`, `--von`, `--bis`: LES-Fenster in Ortszeit, Vorgabe 8–18 Uhr;
+- `--utc-versatz`: Vorgabe 2 (MESZ);
+- `--sonne-ab 30`: LES-Fenster = Sonnenhöhe über 30° (Projektentscheidung 11.11.2026), mit der
+  Sonnenformel von PALM (`antrieb.sonnenhoehe`), auf volle Stunden gerundet. Köln, 20. Juli: 09:04–18:01 MESZ → 9–18 Uhr;
+- `--ohne-winddamp`;
+- `--paket`, `--szenario`, `--hmax`: Szene aus Standortpaket, Maßnahmen, h_max über alle Szenarien;
+- `--unvollstaendige-baeume-weglassen`: sonst Abbruch bei Bäumen ohne vollständige Maße;
+- `--antrieb profil.json`: Meteo-Profil (SimpleForcing-Felder), sonst heißer Tag;
+- `--modus oberflaeche`: nur Vorlauf bis Fensterende mit Ausgabe im Vorlauf, kein dynamischer Treiber.
+
+### S4. Stand der Läufe
+
+| Lauf | Zweck | Ergebnis |
+|---|---|---|
+| `kc_meteo_tag` | PALM-meteo `synthetic` mit stündlichem Tagesgang | nach Patch fehlerfrei; Θ, q und u am Rand geprüft (u unter 7 m durch `winddamp` gedämpft) |
+| `kc_tag_p1` (30 min LES ab 08 Uhr) | erster LES-Tagesfall, Puffer Stufe 1, 136 × 120 × 56 | lief; Vorlauf 24 h in rund 2 min, Zeitschritt 0,24–0,29 s |
+| `kc_tag_v1`, `kc_tag_v2` | Puffervergleich Stufe 1 gegen 2 (Legacy-Static-Driver) | Kernmittel unter den Schwellen (Abschnitt 6) |
+| `kc_legacyho_ist_les_1` … `_4` | LES aus dem Standortpaket, Puffer Stufe 1 | Abbruch mit SIGFPE im ersten LES-Schritt; Ursache: Puffer zu klein |
+| `kc_legacyho_ist_les_5` | LES aus dem Standortpaket, Puffer Stufe 3 (= Faktor 5), 328 × 176 | stabil; 26 min LES gerechnet (etwa 2,1 min Wandzeit je LES-Minute), dann vom Projektleiter beendet |
+| `kc_legacyho_*_ofl_1` | Oberflächenmodus Ist und Pläne | fertig; T_mrt und UTCI erst in neu gebauten Fällen |
+
+### S5. Offene Punkte (Stand 11.11.2026, 22 Uhr)
+
+Erledigt seit der letzten Fassung: Puffer-Testreihe und Ursache der LES-Abbrüche (Puffer zu klein,
+Vorgabe jetzt Faktor 5); Lauf ohne `winddamp` (kein nachweisbarer Einfluss im Hof); T_mrt und UTCI im
+Oberflächenmodus; Begrünung, Umgebungsring, Schatten, Batch, Installation, Hessen-Adapter.
+
+Offen:
+
+- **Burntest rechnen** (Stufe A etwa 6 h, B 11 h, C 18 h; [palm/burntest.md](burntest.md)). Erst danach
+  Rauschschwellen für Differenzkarten; erste PALM-Läufe mit Fassaden- und Dachbegrünung.
+- **Voller LES-Tag aus einem Standortpaket** mit Puffer-Faktor 5 (Laufzeit, Stabilität über 9 h).
+- **Steinmühle:** echter Hof-Umriss, Import auf hal2 ausführen, Gelände (DGM) noch nicht übernommen.
+- **Helios:** realer Export und erster Lauf aus dem Paket.
+- **Installation** auf einem frischen Rechner noch nicht ausgeführt ([install/README.md](../../install/README.md)).
+- **Tests mit Zusatzpaketen** (site, `test_fall_bauen.py`, Batch gegen echtes palmrun) auf hal2 ausführen.
+- Oberflächenmodus: T_mrt (`rtm_mrt`) und nachberechnete UTCI noch nicht gegen BIO einer LES verglichen.
+- Flächige Vegetation (Vegetationshöhenraster, LAD-Profil nach palm_csd) noch nicht angebunden;
+  Baumbibliothek mit Literaturquellen füllen; Sonnensegel im statischen Treiber.
+- Wetterzeitreihe im Oberflächenmodus (Eingriff in PALM), zurückgestellt.
+- Unabhängige Gegenprobe des statischen Treibers mit SanDyPALM (optional, [palm/decisions.md](decisions.md)).
+- PALM-meteo-Korrekturen an die PALM-Gruppe melden.
+- ENVI-met-Pflanzendaten bleiben nur in `legacy/`.
+- **ENVI-met-Adapter** ([envimet-adapter.md](../envimet-adapter.md)): INX-Leser und Regeln für alle Klassen stehen, das Liebig-Modell wird lückenlos übersetzt; Korrekturen der Materialliste stehen auch in der ENVI-met-Projektdatenbank, das Stonemill-Modell hat Schul-/Bürobauteile, Ufergehölz als frei belegbare Gehölzfläche und wird vollständig übersetzt ([Beispielrechnung](../envimet-wirksamkeit.md)); Drehsinn bestätigt und Liebig-Ursprung eingepasst (15,6 m Versatz in der INX korrigiert), beide Modelle als Standortpaket gebaut und geprüft; offen sind Literatur-LAI für Picea, Juglans, Salix, Malus, Schreiben des statischen Treibers auf hal2 und ein PALM-Prüflauf.
+
+### S6. Vergleichslauf Puffer (Stand 11.11.2026, 10:30)
+
+- Start (Skript am 14.11.2026 gelöscht, im git-Verlauf): `validation/palm/les_tag/vergleich_starten.sh` baut `kc_tag_v1` (Stufe 1) und `kc_tag_v2` (Stufe 2) mit LES von 12–13 Uhr und rechnet beide nacheinander.
+- Auswertung: `validation/palm/les_tag/vergleich_auswerten.py --jobs ~/dev/_palm_runs/JOBS`. Sie vergleicht im Kern Θ, Windbetrag (1,5 m, Mittel über das letzte Intervall), T_mrt und UTCI (BIO) mit den Schwellen 0,2 K, 0,1 m/s, 1 K und 1 K (Projektentscheidung).
+- Der erste Startversuch brach ab. Ursache war ein Fehler in `fall_bauen.py`: Die Hilfsvariable der Rundungsschleife hieß wie der Ausgabepfad und überschrieb ihn, sodass der Treiber unter dem Namen der Punktzahl (z. B. `120`) ins aktuelle Verzeichnis geschrieben wurde. Behoben.
+- Ausgabenamen: In der Datei `*_av_xy` heißen die Mittelwerte `theta_xy`, `u_xy`, `v_xy`, ohne den Zusatz `_av`.
+- `kc_tag_v1` (Stufe 1, LES 12–13 Uhr) ist fertig: über die ganze Stunde stabil, Zeitschritt um 0,24 s, maximale Geschwindigkeiten unter 4 m/s. Die Ergebnisse sind laut Sichtprüfung des Projektleiters plausibel. Der Lauf war etwa 12 % schneller als nach `kc_tag_p1` erwartet. `kc_tag_v2` (Stufe 2) folgt automatisch.
+- Puffervergleich ausgewertet: Stufe 1 reicht für die Ergebnisse, alle Kernmittel unter den Schwellen; für die Stabilität der Tages-LES mit Standortpaket aber zu klein (Nachtrag in der Methode), Vorgabe jetzt Faktor 5. Bericht: [validation/ergebnisse/2026-11-11_puffervergleich](../../validation/ergebnisse/2026-11-11_puffervergleich/bericht.md).
+- **Vorbereitet (11.11.2026, 13:25; Skript am 14.11.2026 gelöscht):** `validation/palm/les_tag/lauf12_starten.sh` rechnet nacheinander:
+  - `kc_ofl_v1`: Oberflächenmodus-Referenz zu `kc_tag_v1` mit gleichem statischem Treiber und Tag, Spinup-Sinus 28 ± 7 °C, Wind fest 2 m/s, Boden 301,15 K und 0,25 wie im Treiber, Ende 13 Uhr MESZ;
+  - `kc_tag_v1_ow`: wie `kc_tag_v1`, aber ohne `winddamp`.
+  - Wenn beide fertig sind, legt das Skript `~/dev/_palm_runs/LAUF12_FERTIG` an.
+  - Danach folgt separat der Tageslauf `kc_tag_tag` (08–18 Uhr). Ob er mit oder ohne `winddamp` rechnet, entscheidet `kc_tag_v1_ow`.
+
+### S7. Strang 2: Datenweg und Weboberfläche (Stand 11.11.2026)
+
+```text
+helios-autoimport (LoD2, OSM, ALKIS, Bäume) → QGIS-Nachdigitalisierung (_edit-Ebenen)
+   → modellkarte_aktualisieren.py (modell_materialien)
+   → standortpaket_exportieren.py  →  Standortpaket
+   → web: Szenarien (core.szenario)  →  fall_bauen.py --paket --szenario --hmax
+   → pmeteo, palmrun  →  web: Ergebnisse im Kern, Differenz Plan − Ist
+```
+
+- Das Kartierungs-GeoPackage `data/helios_kartierung.gpkg` war nie im Repository
+  (`data/` ist ignoriert); Importer und Tests setzten es voraus. `gpkg_anlegen.py`
+  legt es aus dem Ebenen-/Feldbestand des QGIS-Projekts
+  `site/qgis-stand-2026-10-30` an; `land_nrw.py` ruft es auf, wenn die
+  Datei fehlt. Ein vorhandenes GeoPackage wird nie überschrieben.
+- Zuordnung beim Export: Herkunft 1/2/3 aus dem Status in `modell_materialien`;
+  Gebäudezellen Code 0 mit Herkunft 2 (amtliche LoD2-Geometrie, ungeprüft);
+  Gebäudehöhe = LoD2 `measuredHeight` je Gebäude (keine Dachform);
+  Kronen aus `kronen_edit` (Radius des flächengleichen Kreises), Punkte aus
+  `baeume_edit` (`krone_m` als Durchmesser gelesen, Annahme). Referenzbäume nur auf
+  Wunsch. Fehlendes (Höhe, Kronenansatz, Dichte) wird gemeldet, nicht ergänzt.
+  `baeume_edit` hat kein Feld für den Kronenansatz; Punktbäume sind daher
+  unvollständig, bis sie als Krone in `kronen_edit` erfasst sind.
+- Lage `breite`/`laenge` = Südwestecke des Rasters (PALM `origin_lat/lon`); beim Fallbau
+  wird sie für die gepufferte Domain aus `origin_x/y` neu berechnet.
+- Ausgeführt in dieser Sitzung: `core`-Tests (30) und Ablage-Tests der Weboberfläche (3).
+  Nicht ausgeführt, weil fiona/rasterio/geopandas/netCDF4/fastapi in den
+  verfügbaren Umgebungen fehlen: `test_standortpaket.py`, `test_autoimport.py`,
+  `test_fall_bauen.py`, der Ergebnis-Test und der Serverstart. Diese sind auf hal2
+  auszuführen, bevor ein Ergebnis darauf aufbaut.

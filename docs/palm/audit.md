@@ -1,5 +1,7 @@
 # PALM-Entkopplungsaudit (P0.2) – Codelektüre
 
+> **Verlauf vom 10.11.2026, nicht fortgeschrieben.** Was steht und offen ist: [Arbeitsstand](../arbeitsstand.md); was implementiert ist: [Softwarestand](../softwarestand.md).
+
 Stand: 10.11.2026. **Codelektüre, kein Build, kein Lauf.** PALM wurde nicht
 übersetzt; Laufzeiten, Speicherbedarf und Lauffähigkeit sind nicht gemessen.
 

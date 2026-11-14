@@ -1,5 +1,7 @@
 # KlimaCheck – Ausbauliste Physik (PALM-priorisierter Strang A)
 
+> **Verlauf vom 10.11.2026, nicht fortgeschrieben.** Was steht und offen ist: [Arbeitsstand](arbeitsstand.md); was implementiert ist: [Softwarestand](softwarestand.md).
+
 Stand: 10.11.2026. Verbindlich gemeinsam mit [Modellziel](modell-und-implementierungsziel.md) und [Umsetzungsfolge](umsetzungsfolge.md) zu lesen. Die vollständige historische Ausbauliste mit den ursprünglichen 54 Einzelkennungen und ihren Einzelverfahren ist **wortgleich** unter [legacy_planung/ausbauliste-physik.md](legacy_planung/ausbauliste-physik.md) archiviert. Diese neue Ausbauliste ist die führende Entscheidungsübersicht. Sie behauptet keine erfolgreichen PALM-Extraktionen, Benchmarks oder Validierungen.
 
 ## Neue Leitentscheidung
