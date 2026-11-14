@@ -53,7 +53,7 @@ def bericht(teil: str, name: str, daten: dict, zeilen: list[str]) -> None:
 def static(job: Path, fall: str) -> dict[str, np.ndarray]:
     from netCDF4 import Dataset
     with Dataset(job / "INPUT" / f"{fall}_static") as nc:
-        return {n: np.ma.filled(v[:], np.nan).astype(float) for n, v in nc.variables.items() if v.ndim >= 2}
+        return {n: np.ma.filled(np.ma.asarray(v[:]).astype(float), np.nan) for n, v in nc.variables.items() if v.ndim >= 2}
 
 
 # ---------------------------------------------------------------- F1 + F3
@@ -164,7 +164,7 @@ def auswertung(a) -> int:
             with Dataset(d) as nc, rasterio.open(ex / f"{g}.tif") as tif:
                 nt = len(nc["time"])
                 for k in range(nt):
-                    roh = np.ma.filled(nc[name][k], np.nan).astype(float)
+                    roh = np.ma.filled(np.ma.asarray(nc[name][k]).astype(float), np.nan)
                     roh = roh[0] if roh.ndim == 3 else roh
                     roh = roh[: kern.shape[0], : kern.shape[1]][kern].reshape(ny, nx)[::-1]
                     roh[np.abs(roh) > 1e5] = np.nan
