@@ -337,8 +337,10 @@ Tagesgang: `fall_bauen.py --antrieb-reihe <name>_protokoll.json`. Das Protokoll 
 
 ## 8. Eingriffe in Werkzeuge
 
-Alle Eingriffe liegen außerhalb des Repos (GPL-Code). Die Patches stehen unter
-`~/dev/_palm_runs/patches/`, die Originale als `.orig` neben den Dateien.
+Der PALM-Code bleibt außerhalb des Repos (GPL). Beide Korrekturen an PALM-meteo stehen als ein Patch in
+`install/patches/palm_meteo_25.10.1_klimacheck.patch` (GPL-3.0-or-later) und werden von
+`install/03_palm_meteo.sh` angewendet, die Originale als `.orig` neben den Dateien. Die ersten
+Einzelpatches liegen auf hal2 unter `~/dev/_palm_runs/patches/`.
 
 1. **PALM-meteo `synthetic.py`, `interp_next_time`:**
    - Fehler: Eine Liste wird mit einem Datum indiziert. Ab dem zweiten

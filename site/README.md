@@ -47,12 +47,15 @@ Heruntergeladene Daten (`inputs/`, `data/`) sind nicht im Repository.
 ## Bedienung
 
 ```bash
-site/standort.sh site/steinmuehle-autoimport info                 # Land, Adapter, Mitte, Fenster, QGIS-Projekt
-site/standort.sh site/steinmuehle-autoimport laden                # Daten holen, QGIS öffnen
-site/standort.sh site/steinmuehle-autoimport laden --mitte 482911.9 5624335.3 --fenster 600
-site/standort.sh site/steinmuehle-autoimport hof                  # Hof-GeoJSON nach campus_edit
-site/standort.sh site/steinmuehle-autoimport export               # Standortpaket nach $KC_PAKETE/<name>
+# Projekte (Standortordner = <KC_DATEN>/projekte/<projekt>/eingaben)
+site/projekt.sh opendata_steinmuehle laden                        # Daten holen, QGIS öffnen
+site/projekt.sh opendata_steinmuehle laden --mitte 482911.9 5624335.3 --fenster 600
+site/projekt.sh opendata_steinmuehle hof                          # Hof-GeoJSON nach campus_edit
+site/projekt.sh opendata_steinmuehle basis                        # Paket bauen, prüfen, sicher ersetzen
+# Standortordner ohne Projekt (Helios, noch nicht umgezogen)
+site/standort.sh site/helios-autoimport info                      # Land, Adapter, Mitte, Fenster, QGIS-Projekt
 site/standort.sh site/helios-autoimport laden --ohne-baeume       # Adapteroptionen werden durchgereicht
+site/standort.sh site/helios-autoimport export                    # Standortpaket nach $KC_PAKETE/<name>
 ```
 
 `export` ohne Angaben nimmt `--ziel $KC_PAKETE/<name> --kern-ebene campus_edit --rand 100`;

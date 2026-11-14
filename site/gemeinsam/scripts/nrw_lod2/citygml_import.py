@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 import re
 from lxml import etree
-from shapely.geometry import Polygon, MultiPolygon, mapping, box
+from shapely.geometry import Polygon, mapping, box
 from shapely.ops import unary_union
 from pyproj import Transformer
 import numpy as np

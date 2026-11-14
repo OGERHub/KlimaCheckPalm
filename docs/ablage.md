@@ -106,7 +106,7 @@ PALM verschiebt Gelände selbst auf den tiefsten Punkt (`topography_mod.f90`, `o
   `OpenData_Steinmuehle` ist seit 14.11.2026 das Projekt `opendata_steinmuehle`.
 - **Namen der Basismodelle** (Entscheidung 14.11.2026): `KAM_` steht für Klimaadaptationsmaßnahme
   und kennzeichnet die Modelle aus dem ENVI-met-Vorläufer (`KAM_Liebigstrasse`, `KAM_Steinmuehle`).
-  Das Steinmühle-Modell aus offenen Daten (`site/steinmuehle-autoimport`, Landesadapter Hessen) heißt
+  Das Steinmühle-Modell aus offenen Daten (Projekt `opendata_steinmuehle`, Landesadapter Hessen) heißt
   `OpenData_Steinmuehle` (Titel „OpenData_Steinmühle“, vorher `steinmuehle_marburg`). Der Schlüssel
   `steinmuehle_marburg` im eingefrorenen Pilotimport (`legacy/pilotimport-he-nrw`) bleibt als
   historischer Stand.

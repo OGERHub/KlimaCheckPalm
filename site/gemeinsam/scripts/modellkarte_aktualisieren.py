@@ -8,7 +8,6 @@ Referenzlayer (OSM etc.) ersetzen niemals eine Prüfung oder explizite Nachdigit
 """
 from __future__ import annotations
 import json, sqlite3, sys
-from collections import defaultdict
 from pathlib import Path
 import fiona
 from shapely.geometry import shape, MultiPolygon, Polygon, GeometryCollection, mapping

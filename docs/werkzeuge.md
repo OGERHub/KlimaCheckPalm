@@ -1,6 +1,6 @@
 # Werkzeuge – Übersicht mit Standardaufrufen
 
-Stand 13.11.2026. Zentrale Liste aller Skripte im Repository: wozu, wie aufrufen, wo dokumentiert.
+Stand 14.11.2026, Version 0.9.0. Zentrale Liste aller Skripte im Repository: wozu, wie aufrufen, wo dokumentiert.
 Ein Test (`web/tests/test_web.py`, Klasse `Werkzeugliste`) prüft, dass jedes Skript hier steht und
 jeder Pfad existiert.
 
@@ -30,11 +30,13 @@ PY=.venv/bin/python                           # KlimaCheck-venv (scripts/venv_an
 ## 2. Standortdaten
 
 Ein Einstieg für alle Standorte; der Standortordner enthält nur Daten und Konfiguration, `land` in
-seiner `standort.json` wählt den Landesadapter ([site/README.md](../site/README.md)).
+seiner `standort.json` wählt den Landesadapter ([site/README.md](../site/README.md)). Für Projekte ist
+der Standortordner `<KC_DATEN>/projekte/<projekt>/eingaben`; dann gehen `laden`, `hof`, `modellkarte`
+und `basis` über `site/projekt.sh` ([Ablage](ablage.md)).
 
 | Werkzeug | Zweck | Standardaufruf | Doku |
 | --- | --- | --- | --- |
-| `site/standort.sh` | Daten laden, Hof eintragen, Materialkarte, Standortpaket exportieren | `site/standort.sh site/steinmuehle-autoimport info`, `… laden`, `… laden --mitte X Y --fenster 600`, `… hof`, `… export` | [site/README.md](../site/README.md) |
+| `site/standort.sh` | Daten laden, Hof eintragen, Materialkarte, Standortpaket exportieren | `site/standort.sh site/helios-autoimport info`, `… laden`, `… laden --mitte X Y --fenster 600`, `… hof`, `… export` (Projekte: `site/projekt.sh <projekt> laden`) | [site/README.md](../site/README.md) |
 | `site/gemeinsam/scripts/land_nrw.py` | Landesadapter NRW: LoD2-Kacheln, ALKIS, OSM, optional Baumkataster | über `site/standort.sh <ordner> laden` (`--nur-osm`, `--ohne-alkis`, `--ohne-baeume`, `--force-lod2`) | ebd. |
 | `site/gemeinsam/scripts/land_he.py` | Landesadapter Hessen: INSPIRE-WFS-Gebäude, ALKIS, OSM | über `site/standort.sh <ordner> laden` (`--nur-osm`, `--ohne-alkis`, `--force-lod2`) | [Steinmühle](../site/steinmuehle-autoimport/README.md) |
 | `site/gemeinsam/scripts/laender.py` | Quellenrezepte der Länder (`site/gemeinsam/laender/*.json`) lesen; Adapter holen Adressen, Featuretyp und Kachelmuster von hier (Modul) | – | [site/README.md](../site/README.md) |
@@ -52,7 +54,7 @@ seiner `standort.json` wählt den Landesadapter ([site/README.md](../site/README
 | `site/gemeinsam/scripts/nrw_lod2/nrw_tile_download.py`, `citygml_batch.py`, `citygml_import.py` | NRW-LoD2-Kacheln laden und lesen (Module des NRW-Adapters) | – | ebd. |
 | `site/gemeinsam/scripts/envimet_import.py` | eigenes ENVI-met-Modell (INX) über die Parameterliste nach PALM-Größen übersetzen; meldet Lücken und Warnungen | `$PY site/gemeinsam/scripts/envimet_import.py pruefen <KC_DATEN>/projekte/<projekt>/eingaben/<modell>.inx <KC_DATEN>/gemeinsam/listen/<liste>.xlsx [weitere Listen] --bericht bericht.json` | [ENVI-met-Adapter](envimet-adapter.md) |
 | `site/gemeinsam/scripts/envimet_wirksamkeit.py` | Beispielrechnung U-Wert, Speicher, Tagesgang je Bauteil: ENVI-met alt, korrigiert, PALM | `$PY site/gemeinsam/scripts/envimet_wirksamkeit.py <KC_DATEN>/projekte/<projekt>/eingaben/<modell>.inx --alt <Listen> --neu <Listen> --csv aus.csv` | [Beispielrechnung](envimet-wirksamkeit.md) |
-| `site/gemeinsam/scripts/standort_bauen.py` | Standortpaket aus dem Standortrezept eines Projekts (`<KC_DATEN>/projekte/<projekt>/basis/standort.json`, [Ablage](ablage.md)) bauen: Eingaben prüfen, Prüfsummen, altes Paket nach `.sicherung/`, Tausch erst nach vollständigem Schreiben; `--trocken` zeigt Änderungen | `$PY site/gemeinsam/scripts/standort_bauen.py <KC_DATEN>/projekte/liebig/basis/standort.json [--trocken]` | [ENVI-met-Adapter](envimet-adapter.md) |
+| `site/gemeinsam/scripts/standort_bauen.py` | Standortpaket aus dem Standortrezept eines Projekts (`<KC_DATEN>/projekte/<projekt>/basis/standort.json`, [Ablage](ablage.md)) bauen, Quelle `download` (Export aus `eingaben/`) oder `envimet` (INX): Eingaben prüfen, Prüfsummen, altes Paket nach `.sicherung/`, Tausch erst nach vollständigem Schreiben; `--trocken` zeigt Änderungen | `$PY site/gemeinsam/scripts/standort_bauen.py <KC_DATEN>/projekte/liebig/basis/standort.json [--trocken]` (meist über `site/projekt.sh <projekt> basis`) | [Ablage](ablage.md), [ENVI-met-Adapter](envimet-adapter.md) |
 | `site/gemeinsam/scripts/antrieb_bauen.py` | Antrieb aus einem Antriebsrezept (`<KC_DATEN>/projekte/<projekt>/klima/<rezept>.json`, je Station und Zeitraum, `modelle` für weitere INX): Stationsexport + DWD-Strahlung und -Druck → FOX, SIMX (Full/Simple), KlimaCheck-JSON; Prüfsummen, `HERKUNFT.md`, altes Ergebnis nach `.sicherung/`; `--trocken` baut in einen Temporärordner | `$PY site/gemeinsam/scripts/antrieb_bauen.py <KC_DATEN>/projekte/steinmuehle/klima/antrieb_2026-06.json [--holen] [--trocken]` | [ENVI-met-Adapter](envimet-adapter.md) |
 | `site/projekt.sh` | Einstieg für Projekte: lädt die Umgebungsdatei (`KC_DATEN`, venv) und ruft `projekt.py`; ohne Angabe Liste der Projekte. Offene Daten (Quelle download): `laden`, `hof`, `modellkarte` über `site/standort.sh` mit `eingaben/` als Standortordner | `site/projekt.sh opendata_steinmuehle laden`, `site/projekt.sh opendata_steinmuehle basis`, `site/projekt.sh liebig faelle --trocken` | [Ablage](ablage.md) |
 | `site/projekt_neu.sh` | Projekt unbeaufsichtigt neu rechnen: wartet, bis kein PALM-Lauf und kein Batch läuft, baut das Basismodell neu, schreibt das Manifest, löscht den alten Batch, legt die Fälle neu an und startet sie; Protokoll `$KC_PALM_ARBEIT/projekt_neu_<projekt>.log` | `nohup site/projekt_neu.sh steinmuehle --klima messung_20260627 > /dev/null 2>&1 &` | [Ablage](ablage.md) |
@@ -77,7 +79,7 @@ seiner `standort.json` wählt den Landesadapter ([site/README.md](../site/README
 | `web/klimacheck_web/batch.py` | Batch ohne Oberfläche anlegen, starten, Status, löschen | `$PY -m klimacheck_web.batch anlegen batch.json` (in `web/`; dann `starten <name>`, `status <name>`, `liste`, `loeschen <name>`: Batchordner und nie gebaute Fallordner) | [Anleitung](web/anleitung.md), Abschnitt Batch |
 | `validation/palm/les_tag/fall_bauen.py` | einen PALM-Fall bauen (statischer und dynamischer Treiber, Namelist) | `$PY validation/palm/les_tag/fall_bauen.py --paket $KC_DATEN/pakete/legacy_hof --jobs ~/dev/_palm_runs/JOBS --fall kc_test --puffer 5 --sonne-ab 30` (weitere: `--szenario`, `--modus oberflaeche`, `--antrieb`, `--antrieb-reihe <protokoll.json>`, `--kontext`, `--ohne-transpiration`, `--minuten`, `--ensemble`) | [Methode](palm/methode-les-tagesgang.md) |
 | `validation/palm/les_tag/strahlung_einfuegen.py` | gemessene Strahlung (`<fall>_strahlung.json` aus `fall_bauen.py --antrieb-reihe`) nach `pmeteo` in den dynamischen Treiber, für `radiation_scheme = 'external'`; prüft Abdeckung; der Batch-Läufer ruft es selbst auf | `python3 validation/palm/les_tag/strahlung_einfuegen.py <job>/INPUT/<fall>_dynamic <job>/<fall>_strahlung.json` (PALM-meteo-venv) | [Methode, 4.5](palm/methode-les-tagesgang.md) |
-| PALM-meteo, `palmrun` | Fall rechnen (das schreiben Web und Batch selbst) | `$KC_PMETEO_VENV/bin/pmeteo -c ~/dev/_palm_runs/JOBS/kc_test/kc_test.yaml` und `cd ~/dev/_palm_runs && palmrun -r kc_test $KC_PALMRUN_OPTIONEN` | [Softwarestand](softwarestand.md), Abschnitt 3 |
+| PALM-meteo, `palmrun` | Fall rechnen (das schreiben Web und Batch selbst) | `$KC_PMETEO_VENV/bin/pmeteo -c ~/dev/_palm_runs/JOBS/kc_test/kc_test.yaml` und `cd ~/dev/_palm_runs && palmrun -r kc_test $KC_PALMRUN_OPTIONEN` | [Softwarestand](softwarestand.md), Abschnitt 4 |
 | `validation/palm/burntest/burntest.py` | Burntest: Robustheit, Rauschen, Sensitivität | `$PY validation/palm/burntest/burntest.py plan`, `… laufen --stufen A`, `… status` | [Burntest](palm/burntest.md) |
 | `validation/palm/burntest/stufe_d.sh` | Burntest Stufe D: ohne Angabe nur die Probe (Wind 180°), mit `--rest` der Rest, wenn beide Probe-LES fertig sind; wartet auf andere Burntests | `nohup bash validation/palm/burntest/stufe_d.sh > /dev/null 2>&1 &`, `… stufe_d.sh --rest` | [Burntest](palm/burntest.md) |
 | `validation/palm/burntest/auswerten.py` | Burntest-Bericht | `$PY validation/palm/burntest/auswerten.py` | ebd. |
@@ -90,7 +92,7 @@ seiner `standort.json` wählt den Landesadapter ([site/README.md](../site/README
 | `validation/palm/les_tag/treiber_pruefen.py` | dynamischen Treiber auf NaN, Inf, Extremwerte prüfen | `$PY validation/palm/les_tag/treiber_pruefen.py ~/dev/_palm_runs/JOBS/<fall>/INPUT/<fall>_dynamic` | [Methode](palm/methode-les-tagesgang.md) |
 | `validation/palm/les_tag/nan_pruefen.py` | NaN und Extremwerte je Ausgabezeit einer xy-Datei | `$PY validation/palm/les_tag/nan_pruefen.py <datei_xy.nc>` | ebd. |
 | `validation/palm/static_vergleich.py` | zwei statische Treiber vergleichen | `$PY validation/palm/static_vergleich.py A_static B_static` | ebd. |
-| `validation/palm/les_tag/vergleich_auswerten.py` | zwei LES-Fälle im Kern vergleichen | `$PY validation/palm/les_tag/vergleich_auswerten.py --jobs ~/dev/_palm_runs/JOBS --a kc_tag_v1 --b kc_tag_v2` | [Softwarestand](softwarestand.md), Abschnitt 6 |
+| `validation/palm/les_tag/vergleich_auswerten.py` | zwei LES-Fälle im Kern vergleichen | `$PY validation/palm/les_tag/vergleich_auswerten.py --jobs ~/dev/_palm_runs/JOBS --a kc_tag_v1 --b kc_tag_v2` | [Verlauf](palm/stand-und-naechste-schritte.md), Abschnitt S6 |
 | `validation/palm/les_tag/vergleich_oberflaeche.py` | Oberflächenmodus gegen LES im Kern | `$PY validation/palm/les_tag/vergleich_oberflaeche.py --jobs ~/dev/_palm_runs/JOBS --ofl kc_ofl_v1 --tag kc_tag_v1` | ebd. |
 | `validation/palm/schattenreichweite.py` | Schattenreichweite je Himmelsrichtung (für den Umgebungsring) | `$PY validation/palm/schattenreichweite.py --breite 50.77 --laenge 8.76 --hoehe 20` | [Schattenkontext](palm/schattenkontext.md) |
 | `validation/palm/karte_bodenschnitt.py` | Bodenschnitt eines Laufs als Karten | `$PY validation/palm/karte_bodenschnitt.py <xy.nc> karte.png --stunden 6 12 15` | [Softwarestand](softwarestand.md) |

@@ -185,8 +185,9 @@ Wind folgt einem logarithmischen Profil durch 10 m mit der Rauigkeit z0.
 | rH min, um h | 43 %, 16 Uhr | Minimum der relativen Feuchte |
 | rH max, um h | 75 %, 4 Uhr | Maximum |
 | Wind 10 m | 2 m/s | Windgeschwindigkeit in 10 m |
-| aus ° | 90 | Herkunftsrichtung (90 = Ost) |
+| aus ° | 180 | Herkunftsrichtung (180 = Süd, 90 = Ost; Festlegung 11.11.2026) |
 | z0 | 0,1 m | Rauigkeitslänge für das Windprofil |
+| Wasser °C | leer | Wassertemperatur der Wasserflächen; leer = Standortwert `wasser_t` des Basismodells, bei gemessenem Antrieb gilt das Tagesmittel der Messreihe |
 
 `heisser_tag` ist fest. Eigene Profile: Felder ändern, Namen eintragen, „Als Profil
 speichern“ (Datei `$KC_DATEN/gemeinsam/klima/meteo/<name>.json`). Der Himmel ist immer wolkenlos

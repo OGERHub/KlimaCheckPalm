@@ -20,7 +20,7 @@ einem Paket mit dynamik_ausdehnung (Steinmühle) geprüft.
 from __future__ import annotations
 
 import sys
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "core"))

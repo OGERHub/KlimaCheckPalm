@@ -5,13 +5,12 @@ Der Stand der NACHDIGITALISIERTEN Ebenen wird nie gelöscht/überschrieben.
 Externe Requests erfolgen nur bei --osm-download bzw. --baum-url.
 """
 from __future__ import annotations
-import argparse, json, os, sqlite3, sys, hashlib
+import argparse, json, os, sqlite3, sys
 from pathlib import Path
 import fiona
 import requests
 import geopandas as gpd
 from shapely.geometry import shape, Point, Polygon, MultiPolygon, LineString, MultiLineString, GeometryCollection, box, mapping
-from shapely.ops import unary_union
 from pyproj import Transformer
 import numpy as np
 import shapely

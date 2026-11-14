@@ -28,7 +28,7 @@ Gezählt am 14.11.2026 in einer Umgebung nur mit numpy (übersprungen = braucht 
 |---|---|---|
 | `core/tests` | 72 | 67 bestanden, 5 übersprungen (palm_csd, pythermalcomfort) |
 | `web/tests` | 33 | 28 bestanden, 5 übersprungen (netCDF4) |
-| `site/gemeinsam/tests` | 98 | 90 bestanden, 8 übersprungen (fiona, geopandas, rasterio, shapely, pyproj, netCDF4) |
+| `site/gemeinsam/tests` | 101 | 93 bestanden, 8 übersprungen (fiona, geopandas, rasterio, shapely, pyproj, netCDF4) |
 | `validation/palm/burntest/test_burntest.py` | 14 | 13 bestanden, 1 übersprungen |
 | `validation/palm/les_tag/test_fall_bauen.py`, `test_strahlung_einfuegen.py`, `validation/palm/test_legacy_standort.py` | – | brauchen netCDF4, pyproj |
 

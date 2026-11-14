@@ -6,11 +6,9 @@ missing building heights. Source CRS must be declared, not inferred from
 coordinates. Only CityGML 1/2 GroundSurface/RoofSurface/WallSurface supported.
 """
 from __future__ import annotations
-from contextlib import contextmanager
-import json
 from pathlib import Path, PurePosixPath
 import tempfile
-from zipfile import ZipFile, BadZipFile
+from zipfile import ZipFile
 from citygml_import import parse_file
 
 

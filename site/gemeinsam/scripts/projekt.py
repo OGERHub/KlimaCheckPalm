@@ -59,7 +59,9 @@ def rechenprofile() -> dict:
     return {k: v for k, v in json.loads(RECHENPROFILE.read_text(encoding="utf-8")).items() if not k.startswith("_")}
 
 
-def lies(angabe: str) -> dict:
+def lies(angabe: str, voll: bool = True) -> dict:
+    """Projektrezept lesen und prüfen; voll=False (laden, hof, modellkarte, basis) verlangt noch keine
+    Klimabedingungen und Rechnungen, damit ein neues Projekt mit dem Basismodell beginnen kann."""
     datei = Path(angabe)
     if datei.suffix != ".json":
         datei = daten.projekt(angabe) / "projekt.json"
@@ -71,7 +73,8 @@ def lies(angabe: str) -> dict:
     r.setdefault("basis", "basis/standort.json")
     r.setdefault("varianten", [])
     r.setdefault("batch", f"{r['name']}_projekt")
-    f = [k for k in ("klima", "rechnung") if not r.get(k)]
+    r.setdefault("klima", []); r.setdefault("rechnung", [])
+    f = [k for k in ("klima", "rechnung") if voll and not r.get(k)]
     if BASIS in r["varianten"]:
         f.append(f"varianten ohne {BASIS!r} (die Basis ist das Projekt)")
     for k in r.get("klima", []):
@@ -319,7 +322,7 @@ def main(argv=None) -> int:
     o, rest = a.parse_known_args(argv)
     if rest and o.schritt not in STANDORT_SCHRITTE:
         a.error(f"unbekannte Angaben: {' '.join(rest)}")
-    r = lies(o.projekt)
+    r = lies(o.projekt, voll=o.schritt not in STANDORT_SCHRITTE + ("basis",))
     print(f"Projekt {r['name']} ({r['_ordner']}): {r.get('titel', '')}")
     if o.schritt in ("status", "vergleich"):
         sp = speicher()

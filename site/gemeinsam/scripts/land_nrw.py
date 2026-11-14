@@ -12,18 +12,13 @@ import argparse
 from datetime import datetime, timezone
 import io
 import json
-import math
 import os
 from pathlib import Path
 import re
 import sys
-import tempfile
-from urllib.parse import urlencode
-import requests
-import fiona
 import geopandas as gpd
 from pyproj import Transformer
-from shapely.geometry import Point, shape, box, mapping
+from shapely.geometry import shape, box
 sys.path.insert(0,str(Path(__file__).parent))
 sys.path.insert(0,str(Path(__file__).parent/'nrw_lod2'))
 from standort_mitte import standort_setzen
