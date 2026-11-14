@@ -72,7 +72,8 @@ eigene Angaben ersetzen die jeweilige Vorgabe. `--kein-qgis` lädt nur Daten.
 | `mitte_epsg25832`, `fenster_m` | optional: Importgebiet zusätzlich als Quadrat um die Mitte (`laden --mitte`, `--fenster`) |
 | `baumquelle`, `baumkataster_arcgis` | Herkunft der Bäume, optional ein städtisches Baumkataster (ArcGIS, nur NRW-Adapter); Lizenz und Beleg der Gebäudedaten kommen aus dem Länderrezept (`gemeinsam/laender/<land>.json`, Quelle `lod2`) |
 
-## Bekannte Dubletten
+## Pilotimport HE/NRW
 
-`gemeinsam/scripts/nrw_lod2/` enthält `citygml_import.py`, `citygml_batch.py` und
-`nrw_tile_download.py`; der Pilotimport hat eigene Kopien. Zusammenführen in Phase B1 (ROADMAP).
+Der Pilotimport v0.1.6 (Oktober 2026) ist durch die Landesadapter in `gemeinsam/scripts` abgelöst
+und am 14.11.2026 gelöscht; er steht im git-Verlauf vor Commit `e38e93b` unter
+`site/pilotimport-he-nrw`. Die CityGML-Leser gibt es nur noch in `gemeinsam/scripts/nrw_lod2/`.

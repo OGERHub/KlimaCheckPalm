@@ -22,7 +22,7 @@ die Läufe und bereitet die Ergebnisse auf. Einen eigenen Strömungs- oder Strah
 | `validation/` | Fallbau für PALM (`palm/les_tag`), Burntest, Messreihen, Prüfstand |
 | `install/` | Einrichtung auf einem Rechner (PALM, PALM-meteo, venv, Prüfung) ([install/README.md](install/README.md)) |
 | `scripts/` | Dokumentationspflege und venv |
-| `legacy/` | KlimaCheck v0.8 und Pilotimport HE/NRW, eingefroren |
+| `legacy/` | KlimaCheck v0.8 und Planung eines eigenen Kerns (Diskussionsstand 14.11.2026), eingefroren |
 | `docs/` | Arbeitsstand, Methode, Entscheidungen (ADR), Werkzeuge, Ablage, Literatur |
 
 Die Daten (Projekte, Basismodelle, Antriebe, Batches) liegen nicht im Code-Repository, sondern im
@@ -66,8 +66,9 @@ Die Prüfung vergleicht die Kennungen mit der DOCX und kontrolliert lokale
 Verweise und Literaturziele. Legacy wird bei konkreten Übernahmen gezielt
 als Referenz herangezogen; es gibt keine erneute Legacy-Abnahme als Vorbedingung.
 
-Planung vom 10.11.2026 (Umsetzungsfolge P0–P5, ROADMAP, Modellziel) ist Verlauf: Sie steht in
-[umsetzungsfolge.md](docs/umsetzungsfolge.md) und [ROADMAP](ROADMAP.md) und wird nicht fortgeschrieben.
+Die Planung eines eigenen Kerns (Modellziel, ROADMAP, Umsetzungsfolge P0–P5, Ausbauliste) ruht, ist
+aber nicht aufgegeben; ihr Diskussionsstand steht in
+[legacy/planung-eigener-kern](legacy/planung-eigener-kern/README.md).
 
 ## Lizenz
 

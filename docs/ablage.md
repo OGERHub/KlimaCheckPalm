@@ -110,8 +110,7 @@ PALM verschiebt Gelände selbst auf den tiefsten Punkt (`topography_mod.f90`, `o
   und kennzeichnet die Modelle aus dem ENVI-met-Vorläufer (`KAM_Liebigstrasse`, `KAM_Steinmuehle`).
   Das Steinmühle-Modell aus offenen Daten (Projekt `opendata_steinmuehle`, Landesadapter Hessen) heißt
   `OpenData_Steinmuehle` (vorher `steinmuehle_marburg`). Der Schlüssel
-  `steinmuehle_marburg` im eingefrorenen Pilotimport (`legacy/pilotimport-he-nrw`) bleibt als
-  historischer Stand.
+  `steinmuehle_marburg` steht nur noch im gelöschten Pilotimport (git-Verlauf vor `e38e93b`).
 - **Liebigstraße und Steinmühle (ENVI-met)** sind die ersten Projekte. Ihre Basismodelle stammen aus dem
   Vorläufer-Skript des Projektleiters und waren operationell in ENVI-met; eine Herkunft aus Download
   und QGIS-Nachkartierung gibt es für sie nicht (bewusste Lücke, Entscheidung 13.11.2026).

@@ -1,9 +1,9 @@
 # Bausteine → Verfahren → offene Implementierung → Prüfung
 
 Stand: 10.11.2026. Vollständige Zuordnung der 54 Einzelbausteine und der fünf
-Querschnittsbefunde aus der [archivierten Ausbauliste](../legacy_planung/ausbauliste-physik.md); die führende Übersicht ist die [PALM-priorisierte Ausbauliste](../ausbauliste-physik.md).
-Das [Modell- und Implementierungsziel](../modell-und-implementierungsziel.md)
-und die [Umsetzungsfolge](../umsetzungsfolge.md) (P0–P5, PALM-Vorrang) legen die Nutzung fest.
+Querschnittsbefunde aus der [archivierten Ausbauliste](../../legacy/planung-eigener-kern/vor-palm-prioritaet/ausbauliste-physik.md); die führende Übersicht ist die [PALM-priorisierte Ausbauliste](../../legacy/planung-eigener-kern/palm-prioritaet/ausbauliste-physik.md).
+Das [Modell- und Implementierungsziel](../../legacy/planung-eigener-kern/palm-prioritaet/modell-und-implementierungsziel.md)
+und die [Umsetzungsfolge](../../legacy/planung-eigener-kern/palm-prioritaet/umsetzungsfolge.md) (P0–P5, PALM-Vorrang) legen die Nutzung fest.
 Sie beschreiben Abhängigkeiten ohne globale Freigabekette. Der neue Kern ist
 noch nicht implementiert; PALM wird für P0 eingerichtet; andere Fremdmodelle nur bei konkretem Bedarf.
 Verbindliche KlimaCheck-Eingänge und Näherungen einschließlich Konvektion,
@@ -31,7 +31,7 @@ keinen eigenen RANS-Löser voraus; URock ist diagnostisch.
 | Nr. | Entscheidung / Verfahren | Quelle und Implementierung | Prüfung / Umsetzung |
 | --- | --- | --- | --- |
 | Q1 | Gemeinsame Strahlungsfelder mit unterschiedlichen, passend orientierten/gewichteten Empfängerflüssen für Boden, Fassaden und Personen. | [ADR 0001](../adr/0001-neustart-und-einfrieren-v08.md); [resler2017](literatur.md#resler2017), [P-R](codefundstellen.md#p-r). | Flüsse je Fläche genau einmal buchen; Boden-, Fassaden- und Personenprojektion getrennt prüfen. Temperatur-Rückkopplung im dynamischen Kern berücksichtigen. |
-| Q2 | Bestands- und Maßnahmenvegetation in derselben Szene abbilden. | [Ausbauliste](../ausbauliste-physik.md); [lindberg2011](literatur.md#lindberg2011), [P-V](codefundstellen.md#p-v). | Identische Kronen wirken unabhängig von ihrer Herkunft identisch auf Strahlung. |
+| Q2 | Bestands- und Maßnahmenvegetation in derselben Szene abbilden. | [Ausbauliste](../../legacy/planung-eigener-kern/palm-prioritaet/ausbauliste-physik.md); [lindberg2011](literatur.md#lindberg2011), [P-V](codefundstellen.md#p-v). | Identische Kronen wirken unabhängig von ihrer Herkunft identisch auf Strahlung. |
 | Q3 | Ein Wetter-/Zeitobjekt für alle Module. | [energyplus_epw](literatur.md#energyplus_epw); QGIS-Kette [U-C](codefundstellen.md#u-c). | Wetterzeile, Sonnenstand und Ergebniszeit stimmen überein; keine mehrfachen synthetischen Tagesgänge. |
 | Q4 | Alle räumlichen Parameter in Metern; Auflösung getrennt führen. | Projektentscheidung; [U-W](codefundstellen.md#u-w), [P-R](codefundstellen.md#p-r). | Gleiche metrische Szene mit verschiedenen Rasterweiten; Konvergenz getrennt von Bitgleichheit. |
 | Q5 | Legacy bleibt eingefroren; neuer modularer Kern. | [ADR 0001](../adr/0001-neustart-und-einfrieren-v08.md). | Legacy-Hash bleibt erhalten; keine Übernahme des Patchkerns als neue Physik. |

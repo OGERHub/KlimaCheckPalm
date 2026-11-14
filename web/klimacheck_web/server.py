@@ -20,7 +20,7 @@ from . import ergebnisse, werkzeuge
 from .batch import Batches
 from .speicher import Speicher
 
-VERSION = "0.9.0"
+VERSION = "0.9.1"
 app = FastAPI(title=f"KlimaCheck Web {VERSION}")
 sp = Speicher()
 bt = Batches(sp, sp.k.batches)

@@ -5,9 +5,9 @@ Stand 14.11.2026. Der Kern rechnet keine Atmosphäre. Er übersetzt ein Standort
 legt Gitter und Puffer fest und rechnet aus PALM-Ausgaben nach, was PALM selbst nicht liefert
 (UTCI im Oberflächenmodus). Grundlage: [ADR 0002](../docs/adr/0002-palm-vorrang.md) (PALM-Vorrang) und
 [ADR 0003](../docs/adr/0003-les-tagesgang-offline-nesting.md) (LES-Tagesgang über Offline-Nesting).
-Die Modulplanung eines eigenen Kerns vom 10.11.2026 (Geometrie, Strahlung, Leitung, Konvektion,
-Wasser) ist damit abgelöst; sie steht im git-Verlauf dieser Datei und in
-[docs/legacy_planung](../docs/legacy_planung/README.md).
+Die Planung eines eigenen Kerns (Geometrie, Strahlung, Leitung, Konvektion, Wasser, Kopplung) ruht,
+ist aber nicht aufgegeben; ihr Diskussionsstand mit der Modulplanung steht in
+[legacy/planung-eigener-kern](../legacy/planung-eigener-kern/README.md).
 
 ## Module (`klimacheck_core/`)
 

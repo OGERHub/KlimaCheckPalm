@@ -77,7 +77,7 @@ Ziele (anderes Modell) brauchen nur einen weiteren Adapter.
 Standortdaten, meteorologischer Antrieb, physikalische Initialisierung und
 Auswertegeometrie haben getrennte Verträge. Sie werden im Lauf zusammengeführt;
 kein einzelner Wettereinleser verwaltet all diese Aufgaben. Siehe
-[Modellziel](../docs/modell-und-implementierungsziel.md).
+[Modellziel](../legacy/planung-eigener-kern/palm-prioritaet/modell-und-implementierungsziel.md).
 Temperatur-/Wasserzustände, Windübertragung, Außenrandwerte und Cache-Regeln
 richten sich nach dem [physikalischen Zustandsvertrag](physikalischer-zustandsvertrag.md).
 

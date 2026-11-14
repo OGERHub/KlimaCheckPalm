@@ -5,6 +5,16 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](docs/arbeitsstand.md).
 
+## 0.9.1 – 14.11.2026
+
+- Planung eines eigenen Kerns: Der Plan ruht, ist aber nicht aufgegeben (Projektleiter). Sein
+  Diskussionsstand steht in [legacy/planung-eigener-kern](legacy/planung-eigener-kern/README.md):
+  Modellziel, ROADMAP, Umsetzungsfolge, Ausbauliste, Kurzbericht (vor und nach der PALM-Priorität),
+  Modulplanung des Kerns, Prüfplan, Ziel der Oberfläche. Die Verlaufshinweise aus 0.9.0, die den Plan
+  als abgelöst bezeichneten, sind zurückgenommen.
+- Pilotimport HE/NRW gelöscht statt nach `legacy/` verschoben (git-Verlauf vor `e38e93b`).
+- Erster Bau von `opendata_steinmuehle` mit dem Projektläufer auf hal2 (Datenordner `6044a23`).
+
 ## 0.9.0 – 14.11.2026
 
 Erster konsistenter Stand nach dem Neustart vom 10.11.2026 (Commits `v0.8-frozen..` bis zu diesem
@@ -40,7 +50,7 @@ Eintrag).
 - Installation auf anderen Rechnern (`install/`), Installationsprüfung mit Projekten.
 - Laufzeitschätzung, Daten- und Arbeitsordner je an einer Stelle (`core/klimacheck_core/{laufzeit,ablage}.py`).
 - Lizenz: Code AGPL-3.0-or-later, Doku CC BY 4.0.
-- Aufgeräumt: Pilotimport HE/NRW nach `legacy/`, LES-Versuchsskripte gelöscht.
+- Aufgeräumt: LES-Versuchsskripte gelöscht.
 
 **Grenzen dieses Stands:** nicht gegen Messungen geprüft; Strahlung im Oberflächenmodus wolkenlos
 (PALM-Vorlauf); Download-Weg ohne Geländemodell; Installation auf einem frischen Rechner nie ausgeführt.

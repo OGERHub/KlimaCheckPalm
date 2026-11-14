@@ -1,6 +1,7 @@
 # Methode: LES eines Schulhofs über den Tag mit PALM
 
-Stand: 11.11.2026. Diese Beschreibung fasst die Methode zusammen, die am
+Stand: 11.11.2026, ergänzt bis 14.11.2026 (gemessener Antrieb 4.5, Gelände 6.2, Ausgabe und
+Verortung 7, Patch 8). Diese Beschreibung fasst die Methode zusammen, die am
 11.11.2026 aus PALM-Doku, PALM-Quelltext und Literatur abgeleitet und mit dem
 Projektleiter festgelegt wurde. Das Arbeitsprotokoll mit allen Zwischenschritten,
 Irrwegen und Prüfungen steht in [sparsamer-aufbau-100m.md](sparsamer-aufbau-100m.md).
