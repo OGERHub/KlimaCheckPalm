@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 0.9.11</title>
+<title>KlimaCheck Web 0.9.12</title>
 <style>
 .schwebend{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(820px,94vw);max-height:80vh;overflow:auto;
  background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
@@ -158,8 +158,8 @@ pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;paddi
    <div class="row"><input id="antriebname" type="text" placeholder="profilname" size="12"><button id="antriebspeichern" title="Felder als eigenes Profil speichern (heisser_tag bleibt fest).">Als Profil speichern</button></div>
    <div class="row"><label>Modus <select id="modus" title="LES: Strömung aufgelöst, mit T_mrt/UTCI (Stunden). Oberfläche: nur Vorlauf, keine T_mrt/UTCI (Minuten).">
     <option value="les">LES (Strömung aufgelöst)</option><option value="oberflaeche">Oberflächenmodus (nur Vorlauf)</option></select></label>
-    <label title="Homogener Rasenpuffer um das Gebiet: luv Faktor · h_max, lee das Doppelte, seitlich die Hälfte (5 = frühere Stufe 3). Zu klein: LES bricht im ersten Schritt ab (Faktor 1 = Stufe 1 tat das). Größer = langsamer.">Puffer
-     <input id="puffer" type="range" min="1" max="6" step="0.5" value="5" style="width:8em"></label><span id="puffertext" class="hint"></span></div>
+    <label title="Homogener Rasenpuffer um das Gebiet: luv Faktor · h_max, lee das Doppelte, seitlich die Hälfte. Vorgabe 2: läuft stabil und schneller. Zu klein: LES bricht im ersten Schritt ab (Faktor 1 tat das). Größer = langsamer.">Puffer
+     <input id="puffer" type="range" min="1" max="6" step="0.5" value="2" style="width:8em"></label><span id="puffertext" class="hint"></span></div>
    <div class="row"><label title="Echte Umgebung (Nachbargebäude, Flächen) um den Hof mitrechnen, damit sie Schatten werfen und den Wind umlenken. Nur so weit, wie das Standortpaket reicht; ausgewertet wird nur der Hof. Faustregel bei Sonne über 30°: Ost und West bis 1,7 × Nachbarhöhe, Süd 0,6 ×, Nord fast nichts.">Umgebung m
     <input id="kontext" type="number" value="0" min="0" max="300" step="5"></label><span class="hint">0 = nur Hof; z. B. 35 m bei 20 m hohen Nachbarn</span></div>
    <div class="row"><label><input id="sonnefenster" type="checkbox" checked> Fenster Sonnenhöhe &gt;</label><input id="sonneab" type="number" value="30" min="5" max="60" step="5">°

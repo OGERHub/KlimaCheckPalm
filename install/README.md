@@ -1,6 +1,6 @@
 # KlimaCheck auf einem anderen Rechner einrichten
 
-Stand 14.11.2026, Version 0.9.11. **Noch auf keinem frischen Rechner ausgeführt.** Die Skripte bilden die
+Stand 14.11.2026, Version 0.9.12. **Noch auf keinem frischen Rechner ausgeführt.** Die Skripte bilden die
 Einrichtung von hal2 nach (PALM 25.10.1, PALM-meteo mit zwei Korrekturen, KlimaCheck-venv);
 `pruefen.sh` lief auf hal2-Ordnern. Bitte beim ersten Einsatz das Protokoll aufheben.
 

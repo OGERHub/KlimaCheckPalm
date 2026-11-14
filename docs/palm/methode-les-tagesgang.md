@@ -308,8 +308,11 @@ Tagesgang: `fall_bauen.py --antrieb-reihe <name>_protokoll.json`. Das Protokoll 
   kleinster stabiler Faktor wird nicht bestimmt, weil er von Modellkonfiguration und
   Anströmrichtung abhängt (Entscheidung 11.11.2026).
   Ein Lauf des Projektleiters mit Stufe 2 (luv 2, lee 3, seitlich 1 · h_max) lief am Abend des
-  11.11.2026 stabil (Zwischenstand während des Laufs; Fallname und Ende nachtragen). Die Vorgabe bleibt
-  Faktor 5.
+  11.11.2026 stabil (Zwischenstand während des Laufs; Fallname und Ende nachtragen). Die Vorgabe blieb
+  zunächst Faktor 5.
+- **Festlegung 14.11.2026 (Projektleiter): Vorgabe Faktor 2.** Faktor 2 läuft stabil (Burntest D,
+  `kb_d_r180_ist_les`, 459 LES-Minuten, 12.–13.11.2026) und ist schneller; Weboberfläche,
+  Rechenprofile (`site/gemeinsam/rechenprofile.json`) und Laufzeitschätzung nehmen 2.
 - **Ausreichend** ist ein Puffer, wenn sich Θ, Wind, T_mrt und UTCI in 1,1 m
   im Kern gegenüber der vorigen Stufe weniger als eine vorher festgelegte
   Schwelle ändern.

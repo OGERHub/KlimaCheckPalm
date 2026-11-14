@@ -191,7 +191,7 @@ Offen:
 
 - **Burntest rechnen** (Stufe A etwa 6 h, B 11 h, C 18 h; [palm/burntest.md](burntest.md)). Erst danach
   Rauschschwellen für Differenzkarten; erste PALM-Läufe mit Fassaden- und Dachbegrünung.
-- **Voller LES-Tag aus einem Standortpaket** mit Puffer-Faktor 5 (Laufzeit, Stabilität über 9 h).
+- **Voller LES-Tag aus einem Standortpaket** mit Puffer-Faktor 2 (Vorgabe seit 14.11.; Laufzeit, Stabilität über 9 h).
 - **Steinmühle:** echter Hof-Umriss, Import auf hal2 ausführen, Gelände (DGM) noch nicht übernommen.
 - **Helios:** realer Export und erster Lauf aus dem Paket.
 - **Installation** auf einem frischen Rechner noch nicht ausgeführt ([install/README.md](../../install/README.md)).

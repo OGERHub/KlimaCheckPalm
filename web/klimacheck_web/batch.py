@@ -108,7 +108,7 @@ def schaetzung_min(einst: dict) -> float:
         stunden = 7.0                                   # Sonne über 30° im Sommer etwa 7–8 h
     else:
         stunden = max(0, int(einst.get("bis", 18)) - int(einst.get("von", 8)))
-    return laufzeit.schaetzung_min(60.0 * stunden, einst.get("puffer") or 5.0)
+    return laufzeit.schaetzung_min(60.0 * stunden, einst.get("puffer") or 2.0)
 
 
 class Batches:

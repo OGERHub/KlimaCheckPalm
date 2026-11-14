@@ -27,7 +27,7 @@ def rate(puffer, tabelle: dict | None = None) -> float:
         return WAND_JE_LES_MIN
 
 
-def schaetzung_min(les_minuten: float, puffer=5.0, tabelle: dict | None = None) -> float:
+def schaetzung_min(les_minuten: float, puffer=2.0, tabelle: dict | None = None) -> float:
     return FEST_MIN + rate(puffer, tabelle) * max(0.0, les_minuten)
 
 

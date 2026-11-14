@@ -5,6 +5,13 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](docs/arbeitsstand.md).
 
+## 0.9.12 – 14.11.2026
+
+- Puffer-Vorgabe Faktor 2 statt 5 (Festlegung Projektleiter 14.11.2026: läuft stabil, Burntest D
+  `kb_d_r180_ist_les` über 459 LES-Minuten, und schneller). Weboberfläche, Rechenprofile
+  (`les_standard`, `oberflaeche_standard`), Batch- und Laufzeitschätzung; Anleitung und Methode.
+  `kerne_test.sh` folgt, sobald der laufende Kerntest beendet ist.
+
 ## 0.9.11 – 14.11.2026
 
 - „Maßnahmen vergleichen“ (bisher „Varianten gegen Basis“) ist die Hauptansicht: direkt unter der

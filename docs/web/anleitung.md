@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 14.11.2026, Version 0.9.11. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 14.11.2026, Version 0.9.12. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../softwarestand.md). Alle Skripte mit Aufruf: [Werkzeuge](../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../palm/methode-les-tagesgang.md).
 
@@ -64,7 +64,7 @@ Die Seite startet nichts.
 
 **Einfach und erweitert.** Ohne „Erweitert“ sieht man nur, was für einen einfachen oder mittleren
 Lauf nötig ist: Beläge, Vegetation malen, Baum (Stufe 2), Wetterauswahl und „Simulation starten“
-mit den Vorgaben (LES, Fenster Sonnenhöhe über 30°, Puffer-Faktor 5, ohne winddamp, Transpiration an,
+mit den Vorgaben (LES, Fenster Sonnenhöhe über 30°, Puffer-Faktor 2, ohne winddamp, Transpiration an,
 unvollständige Bäume weglassen). „Erweitert“ zeigt zusätzlich Wetterfelder mit Profilspeicherung, Modus, Puffer,
 Fenster, Tag, winddamp, PALM-Bäume, „Nur vorbereiten“, Logs, Protokoll und die ausgeführten
 Kommandozeilenbefehle (unter der Statuszeile der letzte, im Reiter „Logs“ alle). Die Wahl bleibt im
@@ -232,16 +232,18 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_<n>`; ein bestehender Ordner wird nie
 - **Fenster „Sonnenhöhe über 30°“** (Vorgabe): mit der Sonnenformel von PALM berechnet und auf
   volle Stunden gerundet; Köln, 20. Juli: 9–18 Uhr. Sonst gelten „von–bis“.
 - **Puffer:** homogener Rasen um das dynamische Gebiet, stufenlos als Faktor · h_max (Schieber,
-  1 bis 6): luv Faktor · h_max, lee das Doppelte, seitlich die Hälfte; Faktor 5 entspricht der
-  früheren Stufe 3 (luv 5, lee 10, seitlich 2,5). **Vorgabe 5.** Mit dem Standortpaket des
+  1 bis 6): luv Faktor · h_max, lee das Doppelte, seitlich die Hälfte. **Vorgabe 2** (Festlegung
+  14.11.2026): Mit Faktor 2 lief die LES stabil, unter anderem `kb_d_r180_ist_les` über 459
+  LES-Minuten (12.–13.11.2026, [Burntest](../palm/burntest.md)), und sie ist schneller als mit 5 (etwa
+  1,6 statt 2,1 min Wandzeit je LES-Minute auf dem Legacy-Hof). Mit dem Standortpaket des
   Legacy-Hofs brach die LES mit Stufe 1 (luv 1, lee 1, seitlich 0,5) im ersten Schritt ab und lief
-  mit Stufe 3 (`kc_legacyho_ist_les_5`, 11.11.2026). Ein kleinster Faktor wird bewusst nicht
+  mit Stufe 3 (= Faktor 5, `kc_legacyho_ist_les_5`, 11.11.2026); von dort stammt die frühere Vorgabe 5. Ein kleinster Faktor wird bewusst nicht
   bestimmt: Er hängt von der Modellkonfiguration und der Anströmrichtung ab. Der Puffer richtet
   sich nach der Windrichtung des Meteo-Profils (luv = Anströmseite); beim heißen Tag kommt der
   Wind aus Süden (180°, seit 11.11.2026; vorher Osten, 90°), also luv im Süden, lee im Norden.
   Südwest (225°) wäre ebenso realistisch, macht aber Süd und West zu Anströmseiten und das Gebiet
-  in beiden Richtungen groß (etwa doppelte Laufzeit). Die Laufzeit wächst etwa mit der Fläche (Stufe 3: 328 × 176 statt 136 × 120
-  Zellen).
+  in beiden Richtungen groß (etwa doppelte Laufzeit). Die Laufzeit wächst etwa mit der Fläche (Faktor 5: 328 × 176 statt 136 × 120
+  Zellen bei Stufe 1).
 - **h_max und Gitter:** h_max ist die höchste Oberkante (Gebäude, alle Vegetationsstufen)
   **über alle Szenarien des Standorts**; alle Fälle bekommen damit dasselbe Gitter. 1 m bis
   h_max + 5 m, darüber gestreckt bis 4 m, Gesamthöhe mindestens 7,5 · h_max
