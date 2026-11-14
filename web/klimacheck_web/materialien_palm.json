@@ -1,5 +1,13 @@
 {
- "quelle": "PALM 25.10.1: land_surface_model_mod.f90 (pavement_pars Z. 511, pavement_subsurface_pars_1 Z. 531, _2 Z. 552, vegetation_pars Z. 447, water_pars Z. 573), radiation_model_mod.f90 (albedo_pars Z. 475, breitbandig, Sonne 60° nach Briegleb 1992); Belag: oberste Schicht 0–1 cm. Erzeugt mit scripts/palm_materialwerte.py",
+ "quelle": "PALM 25.10.1: land_surface_model_mod.f90 (pavement_pars Z. 511, pavement_subsurface_pars_1 Z. 531, _2 Z. 552, vegetation_pars Z. 447, water_pars Z. 573, soil_pars Z. 498), radiation_model_mod.f90 (albedo_pars Z. 475, breitbandig, Sonne 60° nach Briegleb 1992); Belag: oberste Schicht 0–1 cm. Erzeugt mit scripts/palm_materialwerte.py",
+ "boden_konstanten": {
+  "lambda_h_dry": 0.19,
+  "lambda_h_sm": 3.44,
+  "lambda_h_water": 0.57,
+  "rho_c_soil": 2190000.0,
+  "rho_c_water": 4200000.0
+ },
+ "boden_formel": "rho_c = rho_c_soil*(1-m_sat) + rho_c_water*m; lambda_sat = lambda_h_sm**(1-m_sat) * lambda_h_water**m; ke = 1 + log10(max(0.1, m/m_sat)); lambda = ke*(lambda_sat-lambda_h_dry) + lambda_h_dry (land_surface_model_mod.f90, Bodenschichten)",
  "materialien": {
   "pflaster_standard": {
    "art": "belag",
@@ -55,6 +63,15 @@
    "z0_m": 0.005,
    "lai": 0.0,
    "bedeckung": 0.0,
+   "r_c_min_s_m": 0.0,
+   "waermeleitung_decke_w_m2k": 0.0,
+   "boden": {
+    "soil_type": 2,
+    "porenraum": 0.439,
+    "feldkapazitaet": 0.347,
+    "welkepunkt": 0.151,
+    "restwasser": 0.01
+   },
    "palm_name": "bare soil / medium"
   },
   "rasen": {
@@ -65,6 +82,15 @@
    "z0_m": 0.03,
    "lai": 2.0,
    "bedeckung": 1.0,
+   "r_c_min_s_m": 110.0,
+   "waermeleitung_decke_w_m2k": 10.0,
+   "boden": {
+    "soil_type": 2,
+    "porenraum": 0.439,
+    "feldkapazitaet": 0.347,
+    "welkepunkt": 0.151,
+    "restwasser": 0.01
+   },
    "palm_name": "short grass / medium"
   },
   "asphalt": {
@@ -213,6 +239,15 @@
    "z0_m": 0.005,
    "lai": 0.0,
    "bedeckung": 0.0,
+   "r_c_min_s_m": 0.0,
+   "waermeleitung_decke_w_m2k": 0.0,
+   "boden": {
+    "soil_type": 1,
+    "porenraum": 0.403,
+    "feldkapazitaet": 0.244,
+    "welkepunkt": 0.059,
+    "restwasser": 0.025
+   },
    "palm_name": "bare soil / coarse"
   },
   "kies": {
@@ -259,6 +294,15 @@
    "z0_m": 0.1,
    "lai": 3.0,
    "bedeckung": 1.0,
+   "r_c_min_s_m": 180.0,
+   "waermeleitung_decke_w_m2k": 10.0,
+   "boden": {
+    "soil_type": 2,
+    "porenraum": 0.439,
+    "feldkapazitaet": 0.347,
+    "welkepunkt": 0.151,
+    "restwasser": 0.01
+   },
    "palm_name": "crops, mixed farming / medium"
   },
   "gehoelz": {
@@ -269,6 +313,15 @@
    "z0_m": 0.25,
    "lai": 1.5,
    "bedeckung": 0.5,
+   "r_c_min_s_m": 225.0,
+   "waermeleitung_decke_w_m2k": 10.0,
+   "boden": {
+    "soil_type": 2,
+    "porenraum": 0.439,
+    "feldkapazitaet": 0.347,
+    "welkepunkt": 0.151,
+    "restwasser": 0.01
+   },
    "palm_name": "deciduous shrubs / medium"
   },
   "wasser": {
@@ -286,6 +339,15 @@
    "z0_m": 0.005,
    "lai": 0.0,
    "bedeckung": 0.0,
+   "r_c_min_s_m": 0.0,
+   "waermeleitung_decke_w_m2k": 0.0,
+   "boden": {
+    "soil_type": 2,
+    "porenraum": 0.439,
+    "feldkapazitaet": 0.347,
+    "welkepunkt": 0.151,
+    "restwasser": 0.01
+   },
    "palm_name": "bare soil / medium"
   },
   "tartan": {

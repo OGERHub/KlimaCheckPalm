@@ -134,7 +134,10 @@ def belaege_erklaert() -> str:
             'und kühlen abends schnell ab, gut leitende (Pflaster) heizen sich weniger auf, geben aber bis in die Nacht '
             'Wärme ab. LAI: Blattfläche je Bodenfläche; Pflanzen verdunsten und kühlen. Sand bekommt abweichend von '
             'PALMs Vorgabe für offenen Boden (Albedo 0,08) den PALM-Albedotyp „desert, sandy“ (0,43), Festlegung 14.11.2026. '
-            'Das i-Fenster zeigt bei versiegelten Belägen außerdem die Wärmeeindringzahl √(λ·ρc) und den Schichtaufbau bis 3 m.</p>'
+            'Das i-Fenster zeigt bei versiegelten Belägen außerdem die Wärmeeindringzahl √(λ·ρc) und den Schichtaufbau bis 3 m, bei '
+            'Pflanzen den kleinsten Bestandeswiderstand und die wirksame Blattfläche, bei Pflanzen und offenem Boden die '
+            'Wärmeeindringzahl des Bodens nach Bodenfeuchte (PALM berechnet Wärmeleitung und Wärmespeicher des Bodens aus Bodenart '
+            'und Wassergehalt; trockener Boden wird oben heißer).</p>'
             '<table><tr><th>Belag</th><th>PALM-Typ</th><th>Art</th><th>Albedo</th><th>Wärmeleitung W/(m·K)</th>'
             '<th>Wärmespeicher MJ/(m³·K)</th><th>LAI</th></tr>' + zeilen + '</table>'
             f'<p class="q">Quelle: {html.escape(d["quelle"])}</p>')

@@ -6,7 +6,10 @@ Gelesen werden die Tabellen in land_surface_model_mod.f90 (pavement_pars,
 pavement_subsurface_pars_1/_2, vegetation_pars, water_pars) und radiation_model_mod.f90
 (albedo_pars, Spalte breitbandig). Je Material des KlimaCheck-Katalogs (palm-Zuordnung) entstehen:
 Albedo, Emissivität, Rauigkeit z0; bei Belägen Wärmeleitfähigkeit und Wärmespeicher der obersten
-Schicht (0–1 cm); bei Vegetation LAI und Bedeckungsgrad; bei Wasser nur Albedo und Emissivität.
+Schicht (0–1 cm) und Schichtaufbau; bei Vegetation LAI, Bedeckungsgrad, kleinster Bestandeswiderstand
+und Wärmeleitung der Blatt-/Streuschicht; bei Vegetation und offenem Boden die Bodenart (soil_pars:
+Porenraum, Feldkapazität, Welkepunkt, Restwasser) und die Konstanten, aus denen PALM Wärmeleitung und
+Wärmespeicher des Bodens je nach Feuchte berechnet; bei Wasser nur Albedo und Emissivität.
 
 Aufruf (nach einem PALM-Update erneut):
   python3 scripts/palm_materialwerte.py [--palm ~/dev/_palm_src/palm_model_system-master]
@@ -52,6 +55,13 @@ def main() -> None:
     veg, z_veg = tabelle(lsm, "vegetation_pars")               # r_c_min, lai, c_veg, g_d, z0, z0h, …, albedo_type (10), emis (11)
     wat, z_wat = tabelle(lsm, "water_pars")                    # temp, z0, z0h, lambda_s, lambda_u, albedo_type (5), emis (6)
     alb, z_alb = tabelle(rad, "albedo_pars")                   # bb, lw, sw, uv
+    soi, z_soi = tabelle(lsm, "soil_pars")                     # alpha_vg, l_vg, n_vg, gamma_w_sat, m_sat, m_fc, m_wilt, m_res
+    konst = {}
+    for n in ("lambda_h_dry", "lambda_h_sm", "lambda_h_water", "rho_c_soil", "rho_c_water"):
+        m = re.search(rf"::\s*{n}\s*=\s*([-0-9.E+]+)_wp", lsm)
+        if not m:
+            raise SystemExit(f"Konstante {n} nicht gefunden")
+        konst[n] = float(m.group(1))
     kat = json.loads(KATALOG.read_text(encoding="utf-8"))
     aus = {}
     for code, m in kat["materialien"].items():
@@ -69,16 +79,23 @@ def main() -> None:
             at = int((m.get("palm_pars") or {}).get("vegetation_pars", {}).get("10", r[10]))   # Katalog überschreibt
             w = {"art": "boden" if t == 1 else "vegetation", "albedo": alb[at - 1][0], "emissivitaet": r[11],
                  "albedo_eigen": at != int(r[10]),
-                 "z0_m": r[4], "lai": r[1], "bedeckung": r[2]}
+                 "z0_m": r[4], "lai": r[1], "bedeckung": r[2],
+                 "r_c_min_s_m": r[0], "waermeleitung_decke_w_m2k": r[6]}
+            st = p.get("soil_type", 2); b = soi[st - 1]
+            w["boden"] = {"soil_type": st, "porenraum": b[4], "feldkapazitaet": b[5], "welkepunkt": b[6], "restwasser": b[7]}
         else:
             t = p["water_type"]; r = wat[t - 1]
             w = {"art": "wasser", "albedo": alb[int(r[5]) - 1][0], "emissivitaet": r[6], "z0_m": r[1]}
         aus[m["name"]] = dict(w, palm_name=m["palm_name"])
     ZIEL.write_text(json.dumps({
         "quelle": f"PALM {version}: land_surface_model_mod.f90 (pavement_pars Z. {z_pav}, pavement_subsurface_pars_1 "
-                  f"Z. {z_lam}, _2 Z. {z_rho}, vegetation_pars Z. {z_veg}, water_pars Z. {z_wat}), radiation_model_mod.f90 "
+                  f"Z. {z_lam}, _2 Z. {z_rho}, vegetation_pars Z. {z_veg}, water_pars Z. {z_wat}, soil_pars Z. {z_soi}), radiation_model_mod.f90 "
                   f"(albedo_pars Z. {z_alb}, breitbandig, Sonne 60° nach Briegleb 1992); Belag: oberste Schicht 0–1 cm. "
                   f"Erzeugt mit scripts/palm_materialwerte.py",
+        "boden_konstanten": konst,
+        "boden_formel": "rho_c = rho_c_soil*(1-m_sat) + rho_c_water*m; lambda_sat = lambda_h_sm**(1-m_sat) * "
+                        "lambda_h_water**m; ke = 1 + log10(max(0.1, m/m_sat)); lambda = ke*(lambda_sat-lambda_h_dry) + "
+                        "lambda_h_dry (land_surface_model_mod.f90, Bodenschichten)",
         "materialien": aus}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print("geschrieben:", ZIEL, len(aus), "Materialien")
 

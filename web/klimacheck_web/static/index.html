@@ -971,12 +971,35 @@ function belagText(n,w){const z=x=>String(x).replace('.',','),a=w.albedo,hell=a<
   t+=`Versiegelt: kein Wasser, keine Verdunstung; die aufgenommene Energie wärmt Luft und Untergrund oder wird als Wärme abgestrahlt. Wärmeleitung der obersten Schicht ${z(l)} W/(m·K): `+
    (l<0.5?'schlecht – die Wärme bleibt oben, die Oberfläche wird sehr heiß und kühlt abends schnell ab.':l>1.5?'gut – die Wärme verteilt sich in die Tiefe, die Oberfläche wird weniger heiß, gibt die Wärme aber bis in die Nacht ab.':'mittel.')+
    ` Wärmespeicher ${z(w.waermespeicher_mj_m3k)} MJ/(m³·K). Zusammen ergeben beide die Wärmeeindringzahl ${eindring(w)}: je kleiner, desto weniger Wärme nimmt der Belag in die Tiefe auf und desto heißer wird seine Oberfläche in der Sonne.`}
- else if(w.art==='vegetation')t+=`Pflanzen verdunsten Wasser und kühlen dadurch die Fläche (Blattfläche je Bodenfläche LAI ${z(w.lai)}${w.bedeckung<1?`, ${Math.round(w.bedeckung*100)} % bedeckt`:''}). Solange der Boden feucht ist, bleibt die Fläche deutlich kühler als ein Belag.`;
- else if(w.art==='boden')t+='Offener Boden ohne Pflanzen: Er verdunstet nur, solange er oben feucht ist, und trocknet in der Sonne aus.'+(w.albedo_eigen?' Für Sand nimmt KlimaCheck statt der dunklen Vorgabe für offenen Boden (Albedo 0,08) den PALM-Albedotyp „desert, sandy“ (0,43), weil heller Sand viel Licht zurückwirft (Festlegung 14.11.2026). Wärmeleitung und Wärmespeicher berechnet PALM aus Körnung (grob) und Bodenfeuchte.':' Wärmeleitung und Wärmespeicher berechnet PALM aus Bodenart und Bodenfeuchte; trockener Boden leitet schlecht und wird oben heiß.');
+ else if(w.art==='vegetation')t+=`Pflanzen verdunsten Wasser und kühlen dadurch die Fläche (Blattfläche je Bodenfläche LAI ${z(w.lai)}${w.bedeckung<1?`, ${Math.round(w.bedeckung*100)} % bedeckt`:''}). Wie leicht sie verdunsten, begrenzt der kleinste Bestandeswiderstand ${z(w.r_c_min_s_m)} s/m (klein = verdunstet leichter); bei Trockenheit schließen die Pflanzen ihre Spaltöffnungen, der Widerstand steigt, die Kühlung lässt nach. Solange der Boden feucht ist, bleibt die Fläche deutlich kühler als ein Belag. Zwischen Pflanzendecke und Boden rechnet PALM mit einer Wärmeleitung von ${z(w.waermeleitung_decke_w_m2k)} W/(m²·K).`+bodenText(w);
+ else if(w.art==='boden')t+='Offener Boden ohne Pflanzen: Er verdunstet nur, solange er oben feucht ist, und trocknet in der Sonne aus. Ohne Pflanzendecke ist die Oberfläche direkt die oberste Bodenschicht.'+(w.albedo_eigen?' Für Sand nimmt KlimaCheck statt der dunklen Vorgabe für offenen Boden (Albedo 0,08) den PALM-Albedotyp „desert, sandy“ (0,43), weil heller Sand viel Licht zurückwirft (Festlegung 14.11.2026).':'')+bodenText(w);
  else t+='Wasser schluckt viel Sonnenlicht, erwärmt sich aber kaum, weil es die Wärme verteilt und speichert; seine Temperatur kommt aus der Wassertemperatur des Falls.';
  return t+' Werte aus den PALM-Tabellen, keine eigene Messung; die Zuordnung Belag → PALM-Typ ist eine Annahme des Katalogs.'}
 // Wärmeeindringzahl der obersten Schicht √(λ·ρc): klein = Wärme bleibt oben, Oberfläche wird in der Sonne heißer
 const eindring=w=>w.waermeleitung_w_mk!=null?Math.round(Math.sqrt(w.waermeleitung_w_mk*w.waermespeicher_mj_m3k*1e6)):null;
+// Boden nach PALM (land_surface_model_mod.f90, Bodenschichten): Wärmespeicher und -leitung hängen von der Feuchte m ab
+const BODENART={1:'grob (sandig)',2:'mittel (lehmig)',3:'mittelfein',4:'fein (tonig)',5:'sehr fein',6:'organisch'};
+function bodenWerte(b,m){const K=MWERTE.boden_konstanten,ls=K.lambda_h_sm**(1-b.porenraum)*K.lambda_h_water**m,
+ ke=1+Math.log10(Math.max(0.1,m/b.porenraum)),l=ke*(ls-K.lambda_h_dry)+K.lambda_h_dry,rc=K.rho_c_soil*(1-b.porenraum)+K.rho_c_water*m;
+ return{l,rc:rc/1e6,e:Math.sqrt(l*rc)}}
+function bodenText(w){const b=w.boden;if(!b||!MWERTE.boden_konstanten)return'';const z=x=>String(x).replace('.',','),r=x=>z(Math.round(x*100)/100);
+ const t=bodenWerte(b,b.welkepunkt),f=bodenWerte(b,b.feldkapazitaet);
+ return ` Boden darunter: PALM-Bodenart ${b.soil_type}, ${BODENART[b.soil_type]||''}; Porenraum ${z(b.porenraum)}, Feldkapazität ${z(b.feldkapazitaet)}, Welkepunkt ${z(b.welkepunkt)} m³/m³. Wärmeleitung und Wärmespeicher hängen am Wassergehalt: trocken (Welkepunkt) ${r(t.l)} W/(m·K) und ${r(t.rc)} MJ/(m³·K), Wärmeeindringzahl ${Math.round(t.e)}; feucht (Feldkapazität) ${r(f.l)} W/(m·K) und ${r(f.rc)} MJ/(m³·K), Wärmeeindringzahl ${Math.round(f.e)}. Trockener Boden nimmt die Wärme also schlechter auf und wird oben heißer. Startwert: im Oberflächenmodus 0,25 m³/m³ in allen Bodenschichten, in der LES die Bodenfeuchte aus dem dynamischen Treiber (init_soil_m von PALM-meteo); PALM rechnet sie dann fort.`}
+// Kurve Wärmeeindringzahl über der Bodenfeuchte, mit Welkepunkt, Feldkapazität und Asphalt/Pflaster zum Vergleich
+function bodenGrafik(w){const b=w.boden;if(!b||!MWERTE.boden_konstanten)return'';const W=520,H=210,L=56,R=20,O=36,U=34,EM=2400;
+ const X=m=>L+(W-L-R)*m/b.porenraum,Y=e=>H-U-(H-U-O)*e/EM,z=x=>String(x).replace('.',',');let pfad='';
+ for(let i=0;i<=60;i++){const m=b.restwasser+(b.porenraum-b.restwasser)*i/60;pfad+=(i?'L':'M')+X(m).toFixed(1)+' '+Y(bodenWerte(b,m).e).toFixed(1)}
+ const M=MWERTE.materialien,ref=[['asphalt','Asphalt'],['pflaster','Pflaster'],['tartan','Tartan']].filter(([k])=>M[k]&&eindring(M[k]));
+ let h=ref.map(([k,n])=>{const y=Y(eindring(M[k]));return`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#9fb3b6" stroke-dasharray="3 3"/><text x="${W-R}" y="${y-3}" text-anchor="end" fill="#50666b">${n}</text>`}).join('');
+ [[b.welkepunkt,'Welkepunkt (trocken)'],[b.feldkapazitaet,'Feldkapazität (feucht)']].forEach(([m,n],i)=>{const e=bodenWerte(b,m).e;
+  h+=`<line x1="${X(m)}" x2="${X(m)}" y1="${O}" y2="${H-U}" stroke="#173b46" stroke-dasharray="2 4"/><circle cx="${X(m)}" cy="${Y(e)}" r="4" fill="#c0392b"/><text x="${L+8}" y="${O+12+i*13}" fill="#173b46">${n} bei ${z(m)} m³/m³: ${Math.round(e)}</text>`});
+ [0,500,1000,1500,2000].forEach(e=>{h+=`<text x="${L-6}" y="${Y(e)+4}" text-anchor="end" fill="#50666b">${e}</text>`});
+ [0,0.1,0.2,0.3,0.4,0.5,0.6,0.7].filter(m=>m<=b.porenraum+1e-9).forEach(m=>{h+=`<text x="${X(m)}" y="${H-U+14}" text-anchor="middle" fill="#50666b">${z(m)}</text>`});
+ return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:520px;display:block;margin:6px auto" font-family="system-ui" font-size="11">`+
+  `<text x="0" y="13" font-weight="600" fill="#173b46">Boden: Wärmeeindringzahl √(λ·ρc) nach Bodenfeuchte, J/(m²·K·s½)</text>`+
+  `<text x="0" y="27" fill="#50666b">klein = Oberfläche wird heißer; gestrichelt: versiegelte Beläge (oberste Schicht)</text>`+
+  `<line x1="${L}" x2="${L}" y1="${O}" y2="${H-U}" stroke="#50666b"/><line x1="${L}" x2="${W-R}" y1="${H-U}" y2="${H-U}" stroke="#50666b"/>`+h+
+  `<path d="${pfad}" fill="none" stroke="#c0392b" stroke-width="2"/><text x="${(L+W-R)/2}" y="${H-4}" text-anchor="middle" fill="#50666b">Bodenfeuchte m³/m³ (bis Porenraum ${z(b.porenraum)})</text></svg>`}
 function belagGrafik(n){const M=MWERTE.materialien,ks=Object.keys(M).filter(k=>k!=='pflaster_standard'&&k!=='kultisol_offen'),W=520,zeile=17,L=120;
  const gleich=k=>k===n||(n==='pflaster_standard'&&k==='pflaster')||(n==='kultisol_offen'&&k==='boden_offen');
  const balken=(titel,wert,max,nur)=>{const ls=ks.filter(k=>wert(M[k])!=null&&(!nur||M[k].art===nur));
@@ -986,7 +1009,10 @@ function belagGrafik(n){const M=MWERTE.materialien,ks=Object.keys(M).filter(k=>k
     `<text x="${L+4+b}" y="${y+11}" fill="#50666b">${String(v).replace('.',',')}</text>`}).join('')+'</svg>'};
  const w=M[n]||M[{pflaster_standard:'pflaster',kultisol_offen:'boden_offen'}[n]];
  return balken('Albedo: Anteil zurückgeworfenes Sonnenlicht (dunkel = klein = heißer)',x=>x.albedo,0.5)+
-  (w&&w.art==='belag'?balken('Wärmeeindringzahl √(λ·ρc) der obersten Schicht, J/(m²·K·s½): klein = Oberfläche wird heißer',eindring,2400,'belag')+schichtGrafik(w):'')}
+  (w&&w.art==='belag'?balken('Wärmeeindringzahl √(λ·ρc) der obersten Schicht, J/(m²·K·s½): klein = Oberfläche wird heißer',eindring,2400,'belag')+schichtGrafik(w):'')+
+  (w&&w.art==='vegetation'?balken('Kleinster Bestandeswiderstand r_c,min, s/m: klein = verdunstet leichter',x=>x.art==='vegetation'?x.r_c_min_s_m:null,260,'vegetation')+
+   balken('Wirksame Blattfläche LAI × Bedeckung, m²/m²: groß = mehr Verdunstung',x=>x.art==='vegetation'?Math.round(x.lai*x.bedeckung*100)/100:null,4,'vegetation'):'')+
+  (w&&(w.art==='vegetation'||w.art==='boden')?bodenGrafik(w):'')}
 // Schichtaufbau eines Belags bis 3 m (Tiefe im Wurzelmaßstab), Farbe nach Wärmeleitung
 function schichtGrafik(w){const S=w.schichten||[];if(!S.length)return'';const W=520,O=34,H=250,Y=t=>O+(H-O-10)*Math.sqrt(t/3),X0=150,BR=120;
  const farbeL=l=>farbe(Math.min(1,l/2.5));let oben=0,html='';
