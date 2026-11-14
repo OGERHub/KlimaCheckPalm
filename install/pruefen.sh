@@ -2,7 +2,8 @@
 # Prüft eine KlimaCheck-Installation, ohne etwas zu ändern. Jede Zeile ok / FEHLT / Hinweis.
 #   bash install/pruefen.sh              # Werkzeuge, Pfade, Pakete, Tests
 #   bash install/pruefen.sh --rauchtest  # zusätzlich ein PALM-Lauf im Oberflächenmodus (etwa 10 min,
-#                                        # Burntest a_ofl, braucht das Paket legacy_hof)
+#                                        # Burntest a_ofl, wird immer neu gerechnet, braucht das Paket
+#                                        # legacy_hof)
 set -uo pipefail
 source "$(dirname "$0")/lib.sh"
 [ -f "$KC_UMGEBUNG" ] && source "$KC_UMGEBUNG"
@@ -26,7 +27,15 @@ pruef "KlimaCheck-Korrekturen angewendet" "cd '$KC_PMETEO' && patch -p1 -R --dry
 echo "KlimaCheck"
 pruef "Umgebungsdatei $KC_UMGEBUNG" "test -f '$KC_UMGEBUNG'" "install/04_klimacheck.sh"
 pruef "venv $KC_VENV mit allen Paketen" "'$KC_VENV/bin/python' -c 'import fastapi, uvicorn, netCDF4, rasterio, geopandas, fiona, pyproj, scipy, pythermalcomfort'" "scripts/venv_anlegen.sh"
-pruef "Standortpakete in $KC_DATEN/pakete" "ls '$KC_DATEN'/pakete/*/paket.json" "install/daten_packen.sh auf dem alten Rechner"
+pruef "Datenordner $KC_DATEN mit projekte/ und gemeinsam/" "test -d '$KC_DATEN/projekte' && test -d '$KC_DATEN/gemeinsam'" "install/04_klimacheck.sh oder install/daten_umziehen.sh"
+pruef "Burntest-Paket legacy_hof (${KC_PAKETE:-$KC_DATEN/pakete})" "test -f '${KC_PAKETE:-$KC_DATEN/pakete}/legacy_hof/paket.json'" "install/daten_packen.sh auf dem alten Rechner"
+for pj in "$KC_DATEN"/projekte/*/projekt.json; do
+  [ -f "$pj" ] || continue
+  pd=$(dirname "$pj"); pn=$(basename "$pd")
+  pruef "Projekt $pn: Basismodell gebaut" "test -f '$pd/paket/paket.json'" "site/projekt.sh $pn basis"
+done
+pruef "Prüfsummen des Datenordners (MANIFEST.sha256)" "KC_DATEN='$KC_DATEN' '$KC_VENV/bin/python' '$KC_REPO/site/gemeinsam/scripts/daten_manifest.py' pruefen" \
+      "Ausgabe von daten_manifest.py pruefen lesen; nach gewolltem Neubau daten_manifest.py schreiben"
 echo "Tests"
 cd "$KC_REPO"
 for t in "-m unittest discover -s core/tests" "-m unittest discover -s web/tests" \
@@ -36,8 +45,8 @@ for t in "-m unittest discover -s core/tests" "-m unittest discover -s web/tests
 done
 if [ "${1:-}" = "--rauchtest" ]; then
   echo "Rauchtest (PALM im Oberflächenmodus, Burntest a_ofl)"
-  pruef "PALM-Lauf a_ofl fertig" "'$KC_VENV/bin/python' validation/palm/burntest/burntest.py laufen --nur a_ofl && grep -q '\"status\": \"fertig\"' '$KC_PALM_ARBEIT/BURNTEST/a_ofl.json'" \
-        "siehe $KC_PALM_ARBEIT/JOBS/kb_a_ofl/palmrun.log"
+  pruef "PALM-Lauf a_ofl fertig" "'$KC_VENV/bin/python' validation/palm/burntest/burntest.py laufen --nur a_ofl --neu && grep -q '\"status\": \"fertig\"' '$KC_PALM_ARBEIT/BURNTEST/a_ofl.json'" \
+        "siehe $KC_PALM_ARBEIT/JOBS/kb_legacy_hof_a_ofl/palmrun.log"
 fi
 log "Prüfung beendet: $n Punkte fehlen. Protokoll $KC_INSTALL_LOG"
 exit $(( n > 0 ))

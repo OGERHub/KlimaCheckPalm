@@ -21,7 +21,7 @@ PY=.venv/bin/python                           # KlimaCheck-venv (scripts/venv_an
 | `install/02_palm.sh` | PALM 25.10.1 holen (Prüfsumme), bauen, Arbeitsordner mit `gfortran_default` | `bash install/02_palm.sh` | ebd. |
 | `install/03_palm_meteo.sh` | PALM-meteo mit KlimaCheck-Patch und venv | `bash install/03_palm_meteo.sh` | ebd. |
 | `install/04_klimacheck.sh` | KlimaCheck-venv und Umgebungsdatei (auch auf hal2 sinnvoll) | `bash install/04_klimacheck.sh` (`KC_KERNE=4` für weniger Kerne) | ebd. |
-| `install/pruefen.sh` | Installation prüfen, ohne etwas zu ändern | `bash install/pruefen.sh` (`--rauchtest`: ein PALM-Lauf, etwa 10 min) | ebd. |
+| `install/pruefen.sh` | Installation prüfen, ohne etwas zu ändern: Werkzeuge, PALM, PALM-meteo, venv, Datenordner (`projekte/`, `gemeinsam/`, Basismodell je Projekt, Prüfsummen), Burntest-Paket, Tests | `bash install/pruefen.sh` (`--rauchtest`: Burntest `a_ofl` neu, etwa 10 min) | ebd. |
 | `install/daten_packen.sh` | Datenordner (Projekte, Gemeinsames, Altablage, git-Verlauf) für einen anderen Rechner packen | `bash install/daten_packen.sh` | ebd. |
 | `install/daten_umziehen.sh` | Datenordner `KC_DATEN` an einen neuen Ort verschieben und die Umgebungsdatei neu schreiben; bricht ab, wenn ein Batch läuft | `bash install/daten_umziehen.sh /datadisk/klimacheck_daten` | ebd., [Ablage](ablage.md) |
 | `install/lib.sh` | gemeinsame Vorgaben der Installationsskripte (nicht direkt aufrufen) | – | ebd. |

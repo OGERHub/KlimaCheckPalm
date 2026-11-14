@@ -232,16 +232,19 @@ class Burntest:
         return erg
 
 
-def gemessen(bt: Path) -> float:
-    werte = []
+def gemessen(bt: Path) -> dict:
+    """Median der gemessenen Wandzeit je LES-Minute je Puffer, nur aus LES-Fenstern ab 60 min
+    (kurze Läufe enthalten den LES-Anlauf und überschätzen lange Fenster, Stufe A: Median 3,5)."""
+    werte: dict[float, list] = {}
     for f in bt.glob("*.json"):
         try:
-            v = json.loads(f.read_text()).get("wand_je_les_min")
+            d = json.loads(f.read_text())
         except (json.JSONDecodeError, OSError):
             continue
-        if v:
-            werte.append(v)
-    return statistics.median(werte) if werte else mx.WAND_JE_LES_MIN
+        v, lauf = d.get("wand_je_les_min"), d.get("lauf", {})
+        if v and (lauf.get("minuten") or 0) >= 60:
+            werte.setdefault(float(lauf.get("puffer", 0)), []).append(v)
+    return {p: statistics.median(w) for p, w in werte.items()}
 
 
 def status_text(bt: Path) -> str:
@@ -275,7 +278,7 @@ def main(argv=None) -> None:
     laeufe = mx.auswahl(a.stufen, a.nur.split(",") if a.nur else None)
     bt = a.runs / "BURNTEST"
     if a.befehl == "plan":
-        print(mx.plan_text(laeufe, gemessen(bt) if bt.exists() else mx.WAND_JE_LES_MIN)); return
+        print(mx.plan_text(laeufe, gemessen(bt) if bt.exists() else None)); return
     if a.befehl == "status":
         print(status_text(bt)); return
     if "C" in a.stufen.upper() and not a.trocken:

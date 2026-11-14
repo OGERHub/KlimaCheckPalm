@@ -52,9 +52,12 @@ Szenarien (`matrix.SZENARIEN`): **baum** ist das Testszenario des Projektleiters
 extensiv. Der Umgebungsring (`--kontext`) fehlt, weil das Legacy-Paket nicht über den Hof
 hinausreicht; er wird mit dem Steinmühle-Paket geprüft.
 
-Die Schätzung beruht auf `kc_legacyho_ist_les_5` (328 × 176 Zellen, 8 Kerne): etwa 2,1 min
-Wandzeit je LES-Minute, 6 min für den 24-h-Vorlauf. `burntest.py plan` ersetzt den Wert durch
-den Median der schon gemessenen Läufe.
+Die Schätzung rechnet je Puffer (`matrix.WAND_JE_LES_MIN_PUFFER`, 8 Kerne): Puffer 5 etwa
+2,1 min Wandzeit je LES-Minute (`kc_legacyho_ist_les_5`, 328 × 176 Zellen), Puffer 2 etwa 1,6
+(`kb_d_r180_ist_les`, 459 LES-Minuten in rund 741 min). Dazu kommen 8 min fest je Lauf.
+`burntest.py plan` ersetzt die Werte durch den Median der schon gemessenen Läufe desselben
+Puffers, aber nur aus LES-Fenstern ab 60 min: die 10-min-Läufe der Stufe A enthalten den
+LES-Anlauf und lägen mit 3,5 zu hoch.
 
 ## Stufe D: Modusvergleich für die Didaktik
 

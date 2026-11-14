@@ -4,7 +4,8 @@
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 lauf bash "$KC_REPO/scripts/venv_anlegen.sh"
-mkdir -p "$KC_DATEN/pakete" "$KC_DATEN/szenarien" "$KC_DATEN/batches" "$KC_DATEN/protokoll" "$(dirname "$KC_UMGEBUNG")"
+mkdir -p "$KC_DATEN/projekte" "$KC_DATEN/gemeinsam/klima/meteo" "$KC_DATEN/pakete" "$KC_DATEN/szenarien" \
+         "$KC_DATEN/batches" "$KC_DATEN/protokoll" "$(dirname "$KC_UMGEBUNG")"
 [ -d "$KC_PALM_CSD" ] || log "Hinweis: palm_csd fehlt unter $KC_PALM_CSD (PALM-Bäume gehen erst nach install/02_palm.sh)"
 cat > "$KC_UMGEBUNG" <<EOF
 # KlimaCheck-Umgebung, geschrieben von install/04_klimacheck.sh am $(date -u +%Y-%m-%dT%H:%M:%SZ)

@@ -77,6 +77,10 @@ class Matrix(unittest.TestCase):
         self.assertAlmostEqual(mx.schaetzung_min(a["a_r180"], 2.0), mx.FEST_MIN + 20.0)
         self.assertAlmostEqual(mx.schaetzung_min(a["a_ofl"], 2.0), mx.FEST_MIN)
         self.assertIn("Summe", mx.plan_text(mx.auswahl("B")))
+        d = {l.id: l for l in mx.matrix()}
+        self.assertAlmostEqual(mx.rate(d["dk_r180_ist_les"]), 1.6)               # Puffer 2, gemessen
+        self.assertAlmostEqual(mx.rate(d["a_r180"]), 2.1)                        # Puffer 5
+        self.assertAlmostEqual(mx.rate(d["a_r180"], {5.0: 3.0}), 3.0)           # Messung geht vor
 
 
 class Protokoll(unittest.TestCase):
@@ -109,7 +113,7 @@ class Protokoll(unittest.TestCase):
     def test_status_leer(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertIn("a_r090           offen", bt.status_text(Path(tmp)))
-            self.assertEqual(bt.gemessen(Path(tmp)), mx.WAND_JE_LES_MIN)
+            self.assertEqual(bt.gemessen(Path(tmp)), {})
 
 
 class Kennzahlen(unittest.TestCase):

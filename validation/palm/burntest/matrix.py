@@ -183,15 +183,29 @@ def auswahl(stufen: str = "ABC", nur: list[str] | None = None) -> list[Lauf]:
 # Gemessen kc_legacyho_ist_les_5 (328 x 176 Zellen, Puffer 5, 8 Kerne): 36 min Wandzeit
 # für 17 min LES; 24-h-Vorlauf 6 min; pmeteo unter 1 min.
 WAND_JE_LES_MIN = 2.1
+# Je Puffer gemessen (Wandzeit-Minuten je LES-Minute, 8 Kerne, Legacy-Hof). Puffer 2:
+# kb_d_r180_ist_les (136 x 192 x 56), 459 LES-Minuten in rund 741 min Wandzeit (12.-13.11.2026,
+# vom Projektleiter abgebrochen) = 1,6. Puffer 5: 2,1 aus kc_legacyho_ist_les_5 (s. o.); die
+# 10-min-LES der Stufe A liegen wegen des LES-Anlaufs höher (Median 3,5) und taugen nicht für
+# lange Fenster. Ein Wert aus burntest.gemessen() für denselben Puffer geht vor.
+WAND_JE_LES_MIN_PUFFER = {2.0: 1.6, 5.0: 2.1}
 FEST_MIN = 8.0
 
 
-def schaetzung_min(l: Lauf, wand_je_les_min: float = WAND_JE_LES_MIN) -> float:
+def rate(l: Lauf, wand_je_les_min=None) -> float:
+    """Wandzeit je LES-Minute für diesen Lauf: Zahl, Tabelle je Puffer oder Vorgabe je Puffer."""
+    if isinstance(wand_je_les_min, (int, float)):
+        return float(wand_je_les_min)
+    tab = {**WAND_JE_LES_MIN_PUFFER, **(wand_je_les_min or {})}
+    return tab.get(float(l.puffer), WAND_JE_LES_MIN)
+
+
+def schaetzung_min(l: Lauf, wand_je_les_min=None) -> float:
     les = (l.minuten or (l.bis - l.von) * 60.0) if l.modus == "les" else 0.0
-    return FEST_MIN + wand_je_les_min * les
+    return FEST_MIN + rate(l, wand_je_les_min) * les
 
 
-def plan_text(laeufe: list[Lauf], wand_je_les_min: float = WAND_JE_LES_MIN) -> str:
+def plan_text(laeufe: list[Lauf], wand_je_les_min=None) -> str:
     zeilen, summe = [], 0.0
     for l in laeufe:
         t = schaetzung_min(l, wand_je_les_min); summe += t
@@ -199,7 +213,9 @@ def plan_text(laeufe: list[Lauf], wand_je_les_min: float = WAND_JE_LES_MIN) -> s
                       f"{l.von:02d}–{l.bis:02d} h  LES {l.minuten or 0:>3.0f} min  "
                       f"{'' if l.transpiration else 'ohne Transp.  '}{'e' + str(l.ensemble) + '  ' if l.ensemble else ''}"
                       f"{l.modus if l.modus != 'les' else ''}  ≈ {t:.0f} min  ({l.zweck})")
-    zeilen.append(f"Summe ≈ {summe / 60:.1f} h Wandzeit (Schätzung {wand_je_les_min:.2f} min je LES-Minute)")
+    raten = sorted({(l.puffer, rate(l, wand_je_les_min)) for l in laeufe if l.modus == "les"})
+    zeilen.append(f"Summe ≈ {summe / 60:.1f} h Wandzeit (Schätzung je LES-Minute: "
+                  + ", ".join(f"Puffer {p:g} {r:.2f} min" for p, r in raten) + ")")
     return "\n".join(zeilen)
 
 
