@@ -40,6 +40,7 @@ echo "Tests"
 cd "$KC_REPO"
 for t in "-m unittest discover -s core/tests" "-m unittest discover -s web/tests" \
          "-m unittest validation/palm/les_tag/test_fall_bauen.py" "-m unittest validation/palm/burntest/test_burntest.py" \
+         "-m unittest validation/palm/les_tag/test_strahlung_einfuegen.py" "-m unittest validation/palm/test_legacy_standort.py" \
          "-m unittest discover -s site/gemeinsam/tests"; do
   pruef "python $t" "'$KC_VENV/bin/python' $t"
 done

@@ -50,8 +50,6 @@ seiner `standort.json` wählt den Landesadapter ([site/README.md](../site/README
 | `site/gemeinsam/scripts/standort_konfig.py` | `standort.json` des Standortordners (`KC_SITE_ROOT`) lesen (Modul) | – | ebd. |
 | `site/gemeinsam/scripts/hessen_wfs.py` | Hessen-INSPIRE-WFS abrufen und lesen (Modul; aus dem Pilotimport) | – | ebd. |
 | `site/gemeinsam/scripts/nrw_lod2/nrw_tile_download.py`, `citygml_batch.py`, `citygml_import.py` | NRW-LoD2-Kacheln laden und lesen (Module des NRW-Adapters) | – | ebd. |
-| `site/pilotimport-he-nrw/pilot_import.py` | Pilotimport beider Standorte (Stand Oktober 2026) | `$PY site/pilotimport-he-nrw/pilot_import.py --site both` | ebd. |
-| `site/pilotimport-he-nrw/citygml_batch.py`, `citygml_import.py`, `nrw_tile_download.py` | CityGML-Leser des Pilotimports (Kopien, siehe Dubletten) | – | ebd. |
 | `site/gemeinsam/scripts/envimet_import.py` | eigenes ENVI-met-Modell (INX) über die Parameterliste nach PALM-Größen übersetzen; meldet Lücken und Warnungen | `$PY site/gemeinsam/scripts/envimet_import.py pruefen <KC_DATEN>/projekte/<projekt>/eingaben/<modell>.inx <KC_DATEN>/gemeinsam/listen/<liste>.xlsx [weitere Listen] --bericht bericht.json` | [ENVI-met-Adapter](envimet-adapter.md) |
 | `site/gemeinsam/scripts/envimet_wirksamkeit.py` | Beispielrechnung U-Wert, Speicher, Tagesgang je Bauteil: ENVI-met alt, korrigiert, PALM | `$PY site/gemeinsam/scripts/envimet_wirksamkeit.py <KC_DATEN>/projekte/<projekt>/eingaben/<modell>.inx --alt <Listen> --neu <Listen> --csv aus.csv` | [Beispielrechnung](envimet-wirksamkeit.md) |
 | `site/gemeinsam/scripts/standort_bauen.py` | Standortpaket aus dem Standortrezept eines Projekts (`<KC_DATEN>/projekte/<projekt>/basis/standort.json`, [Ablage](ablage.md)) bauen: Eingaben prüfen, Prüfsummen, altes Paket nach `.sicherung/`, Tausch erst nach vollständigem Schreiben; `--trocken` zeigt Änderungen | `$PY site/gemeinsam/scripts/standort_bauen.py <KC_DATEN>/projekte/liebig/basis/standort.json [--trocken]` | [ENVI-met-Adapter](envimet-adapter.md) |
@@ -113,11 +111,10 @@ Anleitungen auch `hilfe_bauen.py`.
 
 Sie rechnen feste Fälle mit festen Pfaden auf hal2 und dokumentieren, wie die Befunde vom
 10./11.11.2026 entstanden ([Verlauf](palm/stand-und-naechste-schritte.md)). Für neue Fragen
-Batch oder Burntest verwenden.
+Batch oder Burntest verwenden. Die LES-Versuchsskripte (`vergleich_starten.sh`, `lauf12_starten.sh`,
+`startzeit_test.sh`, `fpe_test.sh`, `isolieren.sh`) wurden am 14.11.2026 gelöscht. Ihre Befunde stehen in
+der Methode; die Skripte liegen im git-Verlauf vor Commit `e33b5b0`.
 
 | Werkzeug | Befund |
 | --- | --- |
 | `validation/palm/messreihe/messreihe.sh`, `nacht.sh`, `durchsatz.sh`, `faelle.py`, `auswerten.py` | Laufzeit, Skalierung, Streuung im Oberflächenmodus |
-| `validation/palm/les_tag/vergleich_starten.sh` | Puffervergleich Stufe 1 gegen 2 |
-| `validation/palm/les_tag/lauf12_starten.sh` | Oberflächenmodus gegen LES, Lauf ohne `winddamp` |
-| `validation/palm/les_tag/startzeit_test.sh`, `fpe_test.sh`, `isolieren.sh` | Eingrenzung der LES-Abbrüche (Ursache: Puffer zu klein) |

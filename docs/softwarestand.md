@@ -163,13 +163,13 @@ Offen:
 
 ## 6. Vergleichslauf Puffer (Stand 11.11.2026, 10:30)
 
-- Start: `validation/palm/les_tag/vergleich_starten.sh` baut `kc_tag_v1` (Stufe 1) und `kc_tag_v2` (Stufe 2) mit LES von 12–13 Uhr und rechnet beide nacheinander.
+- Start (Skript am 14.11.2026 gelöscht, im git-Verlauf): `validation/palm/les_tag/vergleich_starten.sh` baut `kc_tag_v1` (Stufe 1) und `kc_tag_v2` (Stufe 2) mit LES von 12–13 Uhr und rechnet beide nacheinander.
 - Auswertung: `validation/palm/les_tag/vergleich_auswerten.py --jobs ~/dev/_palm_runs/JOBS`. Sie vergleicht im Kern Θ, Windbetrag (1,5 m, Mittel über das letzte Intervall), T_mrt und UTCI (BIO) mit den Schwellen 0,2 K, 0,1 m/s, 1 K und 1 K (Projektentscheidung).
 - Der erste Startversuch brach ab. Ursache war ein Fehler in `fall_bauen.py`: Die Hilfsvariable der Rundungsschleife hieß wie der Ausgabepfad und überschrieb ihn, sodass der Treiber unter dem Namen der Punktzahl (z. B. `120`) ins aktuelle Verzeichnis geschrieben wurde. Behoben.
 - Ausgabenamen: In der Datei `*_av_xy` heißen die Mittelwerte `theta_xy`, `u_xy`, `v_xy`, ohne den Zusatz `_av`.
 - `kc_tag_v1` (Stufe 1, LES 12–13 Uhr) ist fertig: über die ganze Stunde stabil, Zeitschritt um 0,24 s, maximale Geschwindigkeiten unter 4 m/s. Die Ergebnisse sind laut Sichtprüfung des Projektleiters plausibel. Der Lauf war etwa 12 % schneller als nach `kc_tag_p1` erwartet. `kc_tag_v2` (Stufe 2) folgt automatisch.
 - Puffervergleich ausgewertet: Stufe 1 reicht für die Ergebnisse, alle Kernmittel unter den Schwellen; für die Stabilität der Tages-LES mit Standortpaket aber zu klein (Nachtrag in der Methode), Vorgabe jetzt Faktor 5. Bericht: [validation/ergebnisse/2026-11-11_puffervergleich](../validation/ergebnisse/2026-11-11_puffervergleich/bericht.md).
-- **Vorbereitet (11.11.2026, 13:25):** `validation/palm/les_tag/lauf12_starten.sh` rechnet nacheinander:
+- **Vorbereitet (11.11.2026, 13:25; Skript am 14.11.2026 gelöscht):** `validation/palm/les_tag/lauf12_starten.sh` rechnet nacheinander:
   - `kc_ofl_v1`: Oberflächenmodus-Referenz zu `kc_tag_v1` mit gleichem statischem Treiber und Tag, Spinup-Sinus 28 ± 7 °C, Wind fest 2 m/s, Boden 301,15 K und 0,25 wie im Treiber, Ende 13 Uhr MESZ;
   - `kc_tag_v1_ow`: wie `kc_tag_v1`, aber ohne `winddamp`.
   - Wenn beide fertig sind, legt das Skript `~/dev/_palm_runs/LAUF12_FERTIG` an.
