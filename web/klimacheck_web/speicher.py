@@ -376,6 +376,12 @@ class Speicher:
         if not NAME.match(name) or name == self.ANTRIEB_VORGABE:
             raise ValueError("Profilname: 1–24 Zeichen a–z, 0–9, _ (nicht 'heisser_tag')")
         from klimacheck_core.antrieb import SimpleForcing, stundenprofile
+        werte = dict(werte)
+        wasser = werte.pop("wasser_t", None)                   # Wassertemperatur der Wasserflächen (fall_bauen.py)
+        if wasser in ("", None):
+            wasser = None
+        elif not 0.0 <= float(wasser) <= 40.0:
+            raise ValueError("Wassertemperatur: 0 bis 40 °C")
         f = SimpleForcing(**{k: float(v) if k.startswith(("t_", "rh_", "wind", "richtung", "z0")) else int(v)
                              for k, v in werte.items()})
         stundenprofile(f)                                      # prüft die Eingaben (Uhrzeiten, Werte)
@@ -383,6 +389,8 @@ class Speicher:
             raise ValueError("Profil: t_min < t_max, rh_min < rh_max, Wind > 0, z0 > 0")
         self._antrieb_ordner().mkdir(parents=True, exist_ok=True)
         d = {"werte": {k: getattr(f, k) for k in werte}, "erstellt": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        if wasser is not None:
+            d["werte"]["wasser_t"] = float(wasser)
         (self._antrieb_ordner() / f"{name}.json").write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
         self.protokolliere("meteo_profil_gespeichert", profil=name, werte=d["werte"])
         return self.antrieb(name)

@@ -21,8 +21,9 @@ externe Prüfung E1). LES: Eingänge in 1,5 m aus derselben Datei. Oberflächenm
 Luft Θ und q in der untersten xy-Höhe (die im Vorlauf vorgegebene Luft, im Hof praktisch
 homogen; mit Gelände liegen die festen xy-Ebenen in höheren Zellen im Boden, dort gilt der
 Median der gültigen Zellen), T_mrt aus rtm_mrt, Wind = 10-m-Wind des Meteo-Profils (fest, ohne
-Turbulenz). LES mit Gelände: theta, q, u, v der xy-Schnitte fehlen über höherem Gelände; eine
-geländefolgende Ausgabe (PALM mask_k_over_surface) ist noch nicht eingebaut.
+Turbulenz). LES: Luft und Wind 1,5 m über Grund aus der geländefolgenden Maskenausgabe
+(<fall>_masked*.nc, PALM mask_k_over_surface, ab 14.11.2026), sonst aus den xy-Schnitten (ältere
+Läufe; über höherem Gelände dort ohne Wert). Lufttemperatur 2 m: PALM ta_2m* (Größe ta2m).
 Räumliche Unterschiede kommen damit fast nur aus T_mrt; die Werte taugen für den relativen
 Vergleich von Szenarien, nicht als absolute Hitzebelastung.
 """

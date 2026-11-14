@@ -258,7 +258,9 @@ const $=id=>document.getElementById(id);
 const FARBE={pflaster_standard:'#bdb4a6',kultisol_offen:'#8d6e4a',rasen:'#8cc06b',asphalt:'#585f63',beton:'#ababab',pflaster:'#c49a6c',sand:'#e8d79a',kies:'#cdc6b6',beet:'#6f8f3a',gehoelz:'#3d7a3a',wasser:'#5aa0d8',boden_offen:'#a9825a',tartan:'#b5473a',kunstrasen:'#3fae5a',tennenbelag:'#c8743c'};
 const HERK={1:['#2f8f5b','geprüft/festgelegt'],2:['#3e76b8','automatisch'],3:['#e08a2c','Fallback']};
 const AFELD=[['t_min','Tmin °C'],['h_t_min','um h'],['t_max','Tmax °C'],['h_t_max','um h'],['rh_min','rH min %'],['h_rh_min','um h'],
- ['rh_max','rH max %'],['h_rh_max','um h'],['wind_10m','Wind 10 m'],['richtung','aus °'],['z0','z0 m']];
+ ['rh_max','rH max %'],['h_rh_max','um h'],['wind_10m','Wind 10 m'],['richtung','aus °'],['z0','z0 m'],['wasser_t','Wasser °C']];
+// Wassertemperatur: optional, nur für Standorte mit Wasserflächen (sonst Standortwert bzw. Messreihe)
+const antriebWerte=()=>{const w={};AFELD.forEach(([k])=>{const v=$('af_'+k).value;if(k!=='wasser_t'||v!=='')w[k]=+v});return w};
 const WHINWEIS={info:'Info: Klick auf die Karte zeigt Details.',kreis:'Klick setzt Belag im Kreis.',rechteck:'Ziehen setzt Belag im Rechteck.',
  vzelle:'Klick malt Vegetation im Kreis (Stufe 1).',baum:'Klick setzt einen Baum (Stufe 2).',entfernen:'Klick entfernt den nächsten Baum (1 m).',
  p3d:'Klick setzt einen PALM-Baum (Stufe 3).',fassade:'Ziehen über Gebäude begrünt die Fassaden.',dach:'Ziehen über Gebäude begrünt die Dächer.',p3dweg:'Klick entfernt den nächsten PALM-Baum (2 m).'};
@@ -461,14 +463,14 @@ async function antriebeLaden(wahl){
 }
 function antriebFelder(){
  const a=ANTRIEBE.find(x=>x.name===$('antrieb').value);if(!a)return;
- $('antriebfelder').innerHTML=AFELD.map(([k,t])=>`<label style="font-weight:400">${t} <input id="af_${k}" type="number" step="any" value="${a.werte[k]}" style="width:4em"></label>`).join(' ');
+ $('antriebfelder').innerHTML=AFELD.map(([k,t])=>`<label style="font-weight:400">${t} <input id="af_${k}" type="number" step="any" value="${a.werte[k]??''}" style="width:4em"${k==='wasser_t'?' placeholder="Standort" title="Wassertemperatur der Wasserflächen; leer = Standortwert bzw. Messreihe"':''}></label>`).join(' ');
  AFELD.forEach(([k])=>$('af_'+k).oninput=()=>{if($('tagesgangbox').style.display!=='none')tagesgang()});
  if($('tagesgangbox').style.display!=='none')tagesgang();rechenHinweis();
 }
 $('antrieb').onchange=antriebFelder;
 $('tagesgangzeigen').onclick=()=>{const b=$('tagesgangbox');b.style.display=b.style.display==='none'?'block':'none';if(b.style.display==='block')tagesgang()};
 async function tagesgang(){
- const werte={};AFELD.forEach(([k])=>werte[k]=+$('af_'+k).value);
+ const werte=antriebWerte();
  let d;try{d=await post('/api/antrieb/vorschau',{name:'vorschau',werte})}catch(e){$('tagesganginfo').textContent=e.message;return}
  const c=$('tagesgang'),g=c.getContext('2d'),W=c.width,H=c.height,L=34,R=34,O=8,U=20;g.clearRect(0,0,W,H);
  const x=h=>L+(W-L-R)*h/23,tmin=Math.floor(Math.min(...d.t_c)-1),tmax=Math.ceil(Math.max(...d.t_c)+1);
@@ -480,7 +482,7 @@ async function tagesgang(){
  g.fillStyle='#c0392b';g.fillText(tmax+' °C',2,O+8);g.fillText(tmin+' °C',2,H-U);g.fillStyle='#2e6fb5';g.fillText('100 %',W-R+3,O+8);g.fillText('0 %',W-R+3,H-U);
  $('tagesganginfo').textContent=`Rot T ${Math.min(...d.t_c)}–${Math.max(...d.t_c)} °C · blau rH ${Math.min(...d.rh)}–${Math.max(...d.rh)} % · grau Mischungsschicht bis ${Math.max(...d.zi_m)} m · Wind 10 m ${d.wind_10m} m/s`;
 }
-$('antriebspeichern').onclick=async()=>{const werte={};AFELD.forEach(([k])=>werte[k]=+$('af_'+k).value);
+$('antriebspeichern').onclick=async()=>{const werte=antriebWerte();
  try{const a=await post('/api/antrieb',{name:$('antriebname').value.trim(),werte});await antriebeLaden(a.name);meldung(`Wetterprofil ${a.name} gespeichert.`)}catch(e){meldung(e.message,1)}};
 function rechenHinweis(){const e=$('erweitert').checked;
  $('rechenhinweis').textContent=e?'':`LES (Strömung aufgelöst, mit T_mrt und UTCI), Fenster: Sonne höher als 30° (Köln, 20. Juli: 9–18 Uhr, etwa 5–6 h Rechenzeit), Wetter: ${$('antrieb').value}.`}

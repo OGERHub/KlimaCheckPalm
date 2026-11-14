@@ -147,7 +147,8 @@ def antrieb_vorschau(q: Antrieb):
     """Stündlicher Tagesgang des Meteo-Profils (core.antrieb, linear wie ENVI-met Simple Forcing)."""
     def rechnen():
         from klimacheck_core.antrieb import SimpleForcing, stundenprofile
-        f = SimpleForcing(**{k: float(v) if not k.startswith("h_") else int(v) for k, v in q.werte.items()})
+        f = SimpleForcing(**{k: float(v) if not k.startswith("h_") else int(v) for k, v in q.werte.items()
+                             if k != "wasser_t"})                # Wassertemperatur: nur für den Fallbau
         p = stundenprofile(f)
         k10 = int(np.argmin(abs(p["z"] - 10.0)))
         return {"stunde": list(range(24)), "t_c": [round(float(x), 2) for x in p["t"]],

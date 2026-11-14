@@ -120,6 +120,34 @@ class Befehle(unittest.TestCase):
             self.assertEqual(len(lauf_befehle("f", job, r, "-X 8", r / "venv", False)), 1)   # Oberfläche
 
 
+class Rechenprofile(unittest.TestCase):
+    """site/gemeinsam/rechenprofile.json und die Vorgaben der Weboberfläche müssen gleich sein
+    (am 13.11.2026 hatten die Profile Puffer-Stufe 1 und winddamp an, die Oberfläche Faktor 5 und aus)."""
+    def test_les_standard_wie_oberflaeche(self):
+        import re
+        html = (WEB / "klimacheck_web" / "static" / "index.html").read_text(encoding="utf-8")
+        prof = json.loads((WEB.parent / "site" / "gemeinsam" / "rechenprofile.json").read_text(encoding="utf-8"))
+
+        def eingabe(i):
+            m = re.search(r'<input id="%s"[^>]*>' % i, html)
+            self.assertIsNotNone(m, i)
+            return m.group(0)
+
+        def wert(i):
+            return float(re.search(r'value="([^"]+)"', eingabe(i)).group(1))
+
+        def an(i):
+            return " checked" in eingabe(i)
+
+        oberflaeche = {"puffer": wert("puffer"), "sonne_ab": wert("sonneab") if an("sonnefenster") else None,
+                       "winddamp": an("winddamp"), "transpiration": an("transpiration"),
+                       "kontext": wert("kontext"), "baeume_weglassen": an("weglassen")}
+        for name in ("les_standard", "oberflaeche_standard"):
+            p = prof[name]
+            for k, v in oberflaeche.items():
+                self.assertEqual(p.get(k), v, f"{name}.{k}: Profil {p.get(k)!r}, Oberfläche {v!r}")
+
+
 class Gelaende(unittest.TestCase):
     def test_vorgegebene_luft_homogen(self):
         # Steinmühle 13.11.2026: xy-Ebene über höherem Gelände im Boden (Füllwert) -> Median der gültigen
@@ -128,6 +156,20 @@ class Gelaende(unittest.TestCase):
         self.assertEqual(homogen(a).tolist(), [[300.0, 301.0], [302.0, 301.0]])
         with self.assertRaises(ValueError):
             homogen(np.full((2, 2), np.nan))
+
+
+class MeteoProfilWasser(unittest.TestCase):
+    def test_wasser_t_gespeichert_und_geprueft(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = Path(d)
+            sp = Speicher(Konfig(pakete=r / "pakete", szenarien=r / "sz", jobs=r / "jobs", daten=r,
+                                 protokoll=r / "web.jsonl"), lader=hof)
+            w = dict(sp.antrieb("heisser_tag")["werte"])
+            a = sp.antrieb_speichern("mit_wasser", dict(w, wasser_t=25.9))
+            self.assertEqual(a["werte"]["wasser_t"], 25.9)
+            self.assertNotIn("wasser_t", sp.antrieb_speichern("ohne_wasser", dict(w, wasser_t=""))["werte"])
+            with self.assertRaises(ValueError):
+                sp.antrieb_speichern("zu_warm", dict(w, wasser_t=60))
 
 
 class Projektablage(unittest.TestCase):

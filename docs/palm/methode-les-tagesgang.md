@@ -332,8 +332,8 @@ Tagesgang: `fall_bauen.py --antrieb-reihe <name>_protokoll.json`. Das Protokoll 
 | Strahlung | `clear-sky`, RTM mit Reflexionen | |
 | Pflanzen | PCM aus dem statischen Treiber, `canopy_drag_coeff` = 0,3, `plant_canopy_transpiration = .T.` (ab 11.11.2026, externe Prüfung E7); ohne Krone kein PCM (PCM0013) | |
 | Komfort | BIO, `thermal_comfort = .T.`; Ausgabe `bio_mrt*`, `bio_utci*`, `bio_perct*` | |
-| Ausgabe | Schnitte in zu(1) = 0,5 m und zu(2) = 1,5 m, Mittel über 1800 s | |
-| Verortung | Variable `crs` mit allen von PALM gelesenen Attributen (UTM 32N, EPSG:25832); `origin_x/y` aus `origin_lat/lon` der Szene | PALM-meteo verlangt `crs`; PALM liest dann den vollen Attributsatz (`netcdf_data_input_mod.f90`, Zeile 1004 ff.). Es sind keine Echtweltdaten. |
+| Ausgabe | Schnitte in zu(1) = 0,5 m und zu(2) = 1,5 m über dem tiefsten Punkt, Mittel über 1800 s; ab 14.11.2026 zusätzlich geländefolgend: Maske 1 (`mask_k_over_surface` = 1, 2: 0,5 und 1,5 m über Grund) für u, v, w, Θ, q und die 2D-Diagnosen `theta_2m*`, `ta_2m*`, `qv_2m*`, `wspeed_10m*` | Über Gelände liegen die festen Schnitte im Boden (`data_output_mask.f90`, Zeilen 309–326; `topography_mod.f90`, Zeile 1854); die Maske gibt PALM nur in der LES aus, die 2D-Diagnosen auch im Vorlauf (`time_integration_spinup.f90`, Zeilen 494–498) |
+| Verortung | Variable `crs` mit allen von PALM gelesenen Attributen (UTM 32N, EPSG:25832 oder, für nicht eingepasste ENVI-met-Pakete, EPSG:32632); `origin_x/y` aus `origin_lat/lon` der Szene; `rotation_angle` modulo 360° | PALM-meteo verlangt `crs`; PALM liest dann den vollen Attributsatz (`netcdf_data_input_mod.f90`, Zeile 1004 ff.). Es sind keine Echtweltdaten. |
 
 ## 8. Eingriffe in Werkzeuge
 

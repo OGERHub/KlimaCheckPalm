@@ -210,6 +210,15 @@ def faelle(r: dict) -> list[dict]:
             for sz, kl, re_ in product([BASIS] + r["varianten"], r["klima"], r["rechnung"])]
 
 
+def vergleichbar(e: dict) -> dict:
+    """Einstellungen ohne ortsabhängige Pfade: die Messreihe zählt mit ihrem Dateinamen, damit ein
+    Umzug des Datenordners (anderer absoluter Pfad) angelegte Batches nicht unkenntlich macht."""
+    e = dict(e)
+    if e.get("antrieb_reihe"):
+        e["antrieb_reihe"] = Path(e["antrieb_reihe"]).name
+    return e
+
+
 def batch_faelle(r: dict, sp) -> dict:
     """(szenario, klima, rechnung) -> (Fallname, Zustand) aus den angelegten Batches des Projekts
     (<batch> und <batch>_<rechnung> aus faelle --rechnung)."""
@@ -218,7 +227,7 @@ def batch_faelle(r: dict, sp) -> dict:
     aus = {}
     for f in faelle(r):
         for e in eintraege:
-            if e["szenario"] == f["szenario"] and e["einstellungen"] == f["einstellungen"]:
+            if e["szenario"] == f["szenario"] and vergleichbar(e["einstellungen"]) == vergleichbar(f["einstellungen"]):
                 job = sp.k.jobs / e["fall"]
                 st = "fertig" if (job / "FERTIG").exists() else "abgebr." if (job / "ABGEBROCHEN").exists() else "offen"
                 aus[(f["szenario"], f["klima"], f["rechnung"])] = (e["fall"], st)

@@ -104,6 +104,13 @@ class Projekt(MitDatenordner):
         self.assertEqual((f[0]["szenario"], e["antrieb"], e["tag"], e["modus"]),
                          ("ist", "heisser_tag", "2026-07-20", "oberflaeche"))
 
+    def test_vergleichbar_nach_umzug(self):
+        # Batches speichern den absoluten Pfad der Messreihe; nach einem Umzug zählt nur der Dateiname
+        alt = {"modus": "les", "antrieb_reihe": "/home/a/dev/klimacheck_daten/projekte/p/klima/x/r_protokoll.json"}
+        neu = dict(alt, antrieb_reihe="/datadisk/klimacheck_daten/projekte/p/klima/x/r_protokoll.json")
+        self.assertEqual(projekt.vergleichbar(alt), projekt.vergleichbar(neu))
+        self.assertEqual(projekt.vergleichbar({"modus": "les"}), {"modus": "les"})
+
     def test_abgelehnt(self):
         for k in ({"varianten": ["ist"]},
                   {"klima": [{"name": "h", "art": "ideal", "profil": "x", "werte": {"t_max": 30}}]},
