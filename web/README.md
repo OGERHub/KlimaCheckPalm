@@ -12,19 +12,21 @@ Prozess, statisches HTML/JavaScript), Rechenkern ist PALM.
 ## Datenweg
 
 ```
-site/helios-autoimport  ──standortpaket_exportieren.py──▶  Standortpaket (spec/standortpaket.md)
-                                                                 │
-web (Szenario = Maßnahmenliste, core/klimacheck_core/szenario.py)│
-                                                                 ▼
+Projekt (KC_DATEN/projekte/<p>): basis/ → paket/      Altablage: KC_PAKETE/<id>
+   (offene Daten: standortpaket_exportieren.py, ENVI-met: envimet_standort.py; site/projekt.sh <p> basis)
+                                         │  Standortpaket (spec/standortpaket.md)
+web (Szenario = Maßnahmenliste, core/klimacheck_core/szenario.py; Meteo-Profil oder Messreihe)
+                                         ▼
 validation/palm/les_tag/fall_bauen.py --paket --szenario --hmax  ──▶  PALM-Job (KC_JOBS/<fall>)
-                                                                 │
-pmeteo (Offline-Nesting-Treiber) → palmrun (8 Kerne)             ▼
-web/klimacheck_web/ergebnisse.py  ◀── OUTPUT/<fall>_xy, _av_xy (Kern, Puffer ausgeblendet)
+                                         │
+pmeteo (nur LES) → strahlung_einfuegen.py (gemessene Strahlung) → palmrun (8 Kerne)
+                                         ▼
+web/klimacheck_web/ergebnisse.py ◀── OUTPUT: Maske (geländefolgend), 2-m/10-m-Diagnosen, xy, BIO; UTCI von KlimaCheck
 ```
 
 - Szenario `ist` ist der unveränderte Standort. Weitere Szenarien sind JSON-Dateien
-  `KC_SZENARIEN/<standort>/<name>.json` mit einer geordneten Liste von Maßnahmen
-  (Belag als Kreis oder Rechteck, Baum setzen, Baum entfernen; Lagen in Metern im
+  `projekte/<standort>/varianten/<name>.json` (Altablage `KC_SZENARIEN/<standort>/<name>.json`) mit einer geordneten Liste von Maßnahmen
+  (Belag, Vegetation, Bäume, Fassaden- und Dachbegrünung; Lagen in Metern im
   Paket-CRS). Löschen benennt die Datei in `.geloescht` um.
 - Eine Maßnahme wird vor dem Speichern auf den Standort angewendet; ungültige
   Maßnahmen (Baum auf Gebäude, fehlende Maße, unbekanntes Material) werden nicht
@@ -34,8 +36,8 @@ web/klimacheck_web/ergebnisse.py  ◀── OUTPUT/<fall>_xy, _av_xy (Kern, Puff
   (Projektentscheidung, `docs/palm/methode-les-tagesgang.md`). Die Fallliste
   markiert Fälle, deren h_max vom aktuellen Wert abweicht (`≠h_max`): diese sind
   mit neueren Fällen nicht gitter­gleich.
-- Fallnamen `kc_<standort>_<szenario>_<n>`; ein bestehender Jobordner wird nie
-  überschrieben.
+- Fallnamen `kc_<standort>_<szenario>[_ofl]_<n>`, höchstens 80 Zeichen (PALM); ein bestehender
+  Jobordner wird nie überschrieben.
 - Vegetation in drei Stufen, frei kombinierbar: Zellvegetation mit Pinsel (Baumzellen, Hecke,
   entfernen; Legacy-Logik), Parameterbaum (Höhe, Ansatz, Radius, Dichte) und PALM-Baum
   (Gattung aus palm_csd, Höhe/Kronendurchmesser/LAI optional, sonst Vorgabe). Die Übersetzung
@@ -60,14 +62,14 @@ bash ~/dev/klimacheck/scripts/venv_anlegen.sh --test   # anlegen und alle Tests 
 gerade eine andere venv aktiv ist, und prüft vorab die Pakete. Der Fallbau läuft mit demselben Python
 (`KC_PYTHON`). PALM-meteo bleibt in seiner eigenen venv (`KC_PMETEO_VENV`).
 
-Umgebungsvariablen (Vorgaben in `klimacheck_web/speicher.py`, Datenwurzel in `core/klimacheck_core/ablage.py`):
+Umgebungsvariablen (Daten- und Arbeitsordner in `core/klimacheck_core/ablage.py`, übrige in `klimacheck_web/speicher.py`):
 
 | Variable | Vorgabe | Inhalt |
 | --- | --- | --- |
 | `KC_DATEN` | `~/klimacheck_daten` | Wurzel des Datenordners ([Ablage](../docs/ablage.md)); die Ordner darunter gelten, solange ihre eigene Variable nicht gesetzt ist |
-| `KC_PAKETE` | `$KC_DATEN/pakete` | je Standort ein Paketordner (Altablage) |
-| `KC_SZENARIEN` | `$KC_DATEN/szenarien` | Szenario-JSON (Altablage) |
-| `KC_JOBS` | `~/dev/_palm_runs/JOBS` | PALM-Jobordner (muss `KC_PALM_ARBEIT/JOBS` sein) |
+| `KC_PAKETE` | `$KC_DATEN/pakete` | je Standort ein Paketordner (Altablage; zuerst gilt `$KC_DATEN/projekte/<id>/paket`) |
+| `KC_SZENARIEN` | `$KC_DATEN/szenarien` | Szenario-JSON (Altablage; Projekte: `varianten/`) |
+| `KC_JOBS` | `$KC_PALM_ARBEIT/JOBS` | PALM-Jobordner (`palmrun` sucht dort; `core/klimacheck_core/ablage.py`) |
 | `KC_PALM_ARBEIT` | `~/dev/_palm_runs` | Arbeitsordner von `palmrun` |
 | `KC_PMETEO_VENV` | `~/dev/_palm_meteo/.venv` | venv mit `pmeteo` |
 | `KC_PALMRUN_OPTIONEN` | `-c gfortran_default -a "d3#" -X 8 -v -z` | |
@@ -88,13 +90,13 @@ und Nord-Süd-Orientierung der PALM-Ausgabe.
 
 ## Noch nicht enthalten
 
-Sonnensegel (folgen mit dem Static-Driver-Ausbau), Fassaden-/Dachmaßnahmen,
+Sonnensegel (folgen mit dem Static-Driver-Ausbau), Projekt-Reiter (Schritte aus `projekt.py`),
 Gruppensitzungen (getrennter Zustand je Gruppe), Datenkorrektur unvollständiger
 Bäume in der Oberfläche (gehört zur Nachdigitalisierung in QGIS).
 
-## Ziel und Prüfanforderungen (ursprünglicher Plan)
+## Ziel und Prüfanforderungen (ursprünglicher Plan vom 10.11.2026, Verlauf)
 
-Im Aufbau. Der technische Vorschlag bleibt FastAPI mit statischem
+Der Text unten ist die Planung vor dem PALM-Umbau. Der technische Vorschlag bleibt FastAPI mit statischem
 HTML/JavaScript. Szenarioverwaltung, Ergebniszuordnung und Gruppenisolation
 können parallel zum frühen Kernaufbau entstehen; sie warten nicht auf eine
 vollständige empirische Modellvalidierung.

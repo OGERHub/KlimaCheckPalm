@@ -1,6 +1,6 @@
 # KlimaCheck auf einem anderen Rechner einrichten
 
-Stand 11.11.2026. **Noch auf keinem frischen Rechner ausgeführt.** Die Skripte bilden die
+Stand 14.11.2026, Version 0.9.0. **Noch auf keinem frischen Rechner ausgeführt.** Die Skripte bilden die
 Einrichtung von hal2 nach (PALM 25.10.1, PALM-meteo mit zwei Korrekturen, KlimaCheck-venv);
 `pruefen.sh` lief auf hal2-Ordnern. Bitte beim ersten Einsatz das Protokoll aufheben.
 
@@ -9,7 +9,7 @@ Einrichtung von hal2 nach (PALM 25.10.1, PALM-meteo mit zwei Korrekturen, KlimaC
 ```bash
 git clone <repo> ~/dev/klimacheck && cd ~/dev/klimacheck
 bash install/installieren.sh --ja          # Systempakete (sudo), PALM, PALM-meteo, venv, Prüfung
-# Daten vom alten Rechner: dort  bash install/daten_packen.sh  , hier  tar -xzf … -C ~/dev
+# Daten vom alten Rechner: dort  bash install/daten_packen.sh  , hier  tar -xzf … -C ~   (Elternordner von KC_DATEN)
 bash install/pruefen.sh --rauchtest        # alles prüfen, dazu ein PALM-Lauf im Oberflächenmodus
 web/starten.sh                             # Oberfläche auf http://127.0.0.1:8008
 ```
@@ -26,7 +26,7 @@ Ohne Internetzugang zu gitlab.palm-model.org das PALM-Archiv vom alten Rechner m
 | `02_palm.sh` | PALM-Archiv des festgelegten Commits holen, SHA-256 prüfen, mit dem PALM-Installer bauen, Arbeitsordner anlegen, dort `palmbuild -c gfortran_default` | `~/dev/_palm_src/…`, `~/dev/_palm_build/bin/palmrun`, `~/dev/_palm_runs/.palm.config.gfortran_default` |
 | `03_palm_meteo.sh` | PALM-meteo aus dem PALM-Quelltext kopieren, KlimaCheck-Korrekturen anwenden, venv mit dem PALM-meteo-Skript `setup` | `~/dev/_palm_meteo/.venv/bin/pmeteo` |
 | `04_klimacheck.sh` | KlimaCheck-venv (`scripts/venv_anlegen.sh`), Datenordner, Umgebungsdatei | `<repo>/.venv`, `~/.config/klimacheck/umgebung.sh` |
-| `pruefen.sh` | Werkzeuge, Kerne, PALM, PALM-meteo, venv, Daten, Tests; mit `--rauchtest` Burntest-Lauf `a_ofl` | Liste ok/FEHLT, Rückgabewert 0 nur ohne Fehlendes |
+| `pruefen.sh` | Werkzeuge, Kerne, PALM, PALM-meteo, venv, Datenordner (Projekte, Prüfsummen), Tests; mit `--rauchtest` Burntest-Lauf `a_ofl` (neu gerechnet) | Liste ok/FEHLT, Rückgabewert 0 nur ohne Fehlendes |
 | `daten_umziehen.sh` | Datenordner an einen neuen Ort verschieben (z. B. `/datadisk/klimacheck_daten`), Umgebungsdatei neu schreiben; bricht ab, wenn ein Batch läuft | `bash install/daten_umziehen.sh <ziel>` |
 | `daten_packen.sh` | auf dem alten Rechner: Datenordner packen (Projekte, Gemeinsames, Altablage, git-Verlauf) | `klimacheck_daten_<datum>.tar.gz` |
 

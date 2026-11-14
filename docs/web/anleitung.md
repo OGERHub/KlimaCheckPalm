@@ -36,7 +36,7 @@ venv, Prüfung), auf einem Rechner mit PALM `bash install/04_klimacheck.sh`
 | `KC_DATEN` | `~/klimacheck_daten` | Wurzel des Datenordners ([Ablage](../ablage.md)); die Ordner darunter gelten, solange ihre eigene Variable nicht gesetzt ist |
 | `KC_PAKETE` | `$KC_DATEN/pakete` | Standortpakete (Altablage; Projekte unter `$KC_DATEN/projekte/<id>/paket`) |
 | `KC_SZENARIEN` | `$KC_DATEN/szenarien` | Szenarien je Standort (Altablage; Projekte: `varianten/`); Meteo-Profile in `$KC_DATEN/gemeinsam/klima/meteo` |
-| `KC_JOBS` | `~/dev/_palm_runs/JOBS` | PALM-Jobordner |
+| `KC_JOBS` | `$KC_PALM_ARBEIT/JOBS` | PALM-Jobordner |
 | `KC_PALM_ARBEIT` | `~/dev/_palm_runs` | Arbeitsordner von `palmrun` (mit `tmp/`) |
 | `KC_PMETEO_VENV` | `~/dev/_palm_meteo/.venv` | venv mit `pmeteo` |
 | `KC_PALM_CSD` | `~/dev/_palm_src/palm_model_system-master/packages/static_driver/palm_csd` | Baumgenerator von PALM |

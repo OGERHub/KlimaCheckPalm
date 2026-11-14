@@ -328,7 +328,7 @@ def ergebnis(fall: str, groesse: str, zeit: int = -1, vergleich: str | None = No
 @app.get("/api/schatten")
 def schatten(standort: str, szenario: str = "ist", tag: str = "2026-07-20", uhr: float = 15.0,
              sonnenstunden: bool = False):
-    """Geometrischer Schattenwurf des Bearbeitungsstands (core/schatten.py), ohne PALM-Lauf."""
+    """Geometrischer Schattenwurf des Bearbeitungsstands (core/klimacheck_core/schatten.py), ohne PALM-Lauf."""
     def rechnen():
         from datetime import date
         from klimacheck_core import schatten as sch

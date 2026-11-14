@@ -1,13 +1,26 @@
-# validation – Komponentenprüfung, Benchmarks und Modellvalidierung
+# validation – Fallbau, Prüfläufe und Validierung
 
-Der neue Modellkern und der automatische Prüfberichtslauf sind aufzubauen.
-Die unten genannten Fälle sind Prüfvorhaben, keine bestandenen Tests.
-Maßgebend sind [ROADMAP](../ROADMAP.md) und
-[Umsetzungsfolge](../docs/umsetzungsfolge.md).
-Eingänge und Prüfinvarianten richten sich nach dem
-[physikalischen Zustandsvertrag](../spec/physikalischer-zustandsvertrag.md).
+Stand 14.11.2026, Version 0.9.0. Was hier liegt:
 
-## Zeitpunkt und Aussageumfang
+| Ordner | Inhalt | Doku |
+|---|---|---|
+| `palm/les_tag/` | Fallbau für PALM (`fall_bauen.py`), gemessene Strahlung in den dynamischen Treiber, Treiber- und NaN-Prüfung, Vergleichsauswertungen | [Methode](../docs/palm/methode-les-tagesgang.md) |
+| `palm/burntest/` | Burntest A–D: Robustheit, Rauschen, Sensitivität, Modusvergleich | [Burntest](../docs/palm/burntest.md) |
+| `palm/messreihe/` | Messreihe des Oberflächenmodus (Laufzeit, Skalierung, Streuung), Verlauf 10./11.11. | [Verlauf](../docs/palm/stand-und-naechste-schritte.md) |
+| `palm/*.py` | Legacy-Hof als Standortpaket, synthetischer Schulhof, Treibervergleich, Karten, NetCDF-Leser, Schattenreichweite | [Werkzeuge](../docs/werkzeuge.md) |
+| `ergebnisse/` | abgeschlossene Prüfberichte mit Datum | – |
+
+Ein Vergleich gegen Messungen (Station Steinmühle, 27.06.2026) ist noch nicht gebaut
+([Arbeitsstand](../docs/arbeitsstand.md)). Nichts hier ist eine Validierung.
+
+## Prüfplan vom 10.11.2026 (Verlauf)
+
+> Geschrieben für einen eigenen Modellkern vor der PALM-Entscheidung
+> ([ADR 0002](../docs/adr/0002-palm-vorrang.md), [ADR 0003](../docs/adr/0003-les-tagesgang-offline-nesting.md)).
+> Die Komponententests unten gelten nur noch, soweit KlimaCheck die Größe selbst rechnet (UTCI,
+> Schatten, Antrieb); die empirischen Fälle bleiben Kandidaten für die Validierung der PALM-Kette.
+
+### Zeitpunkt und Aussageumfang
 
 Analytische und numerische Komponententests beginnen mit der jeweiligen
 Implementierung. Sie benötigen keine vorherige Legacy-Abnahme. Eine vollständige
@@ -29,7 +42,7 @@ Fehlende Abhängigkeiten oder Messdaten bedeuten „nicht ausgeführt“ für de
 betroffenen Test; sie gelten nicht als Erfolg und sperren keine unabhängige
 Arbeit. Energieabschluss und Fremdcode-Parität sind keine Messvalidierung.
 
-## Sofortige Komponenten- und Integrationstests
+### Sofortige Komponenten- und Integrationstests
 
 | Fall | Zu prüfender Inhalt |
 | --- | --- |
@@ -48,7 +61,7 @@ Arbeit. Energieabschluss und Fremdcode-Parität sind keine Messvalidierung.
 | Szenarien und Gruppen | Änderungen, Ergebniszuordnung und getrennte Zustände; parallel zum Physikaufbau implementierbar. |
 | Gebiet und Außenkontext | Dynamisches Gebiet festhalten und Geometriekontext vergrößern; Schatten/Sichtfaktoren/Tmrt vergleichen. Kontexttemperaturen und Randreservoir prüfen; Temperaturwechsel erhält Sichtfaktoren, ändert aber LW-Flüsse. |
 
-## Frühe Leistungsprüfung
+### Frühe Leistungsprüfung
 
 Ab ausführbarer Geometrie/Strahlung Benchmarks für **100 × 100 m** und
 **300 × 200 m**, jeweils **1 m Auflösung**, automatisch ausführen.
@@ -63,7 +76,7 @@ ergänzen; die Unterrichtslaufzeit auf der definierten Helios-Szene prüfen.
 Die Gebietsmaße und Laufzeitziele sind Vorgaben, keine gemessenen Ergebnisse.
 Es gibt keine globale Benchmark-Freigabe als Voraussetzung unabhängiger Module.
 
-## Empirische Modellvalidierung bei geeigneten Randbedingungen
+### Empirische Modellvalidierung bei geeigneten Randbedingungen
 
 | Fall | Sachgerechter Einsatz und Grenzen |
 | --- | --- |
@@ -80,7 +93,7 @@ Ein verfehlter empirischer Zielwert begrenzt die belastbaren Modellaussagen
 und kann Verbesserungen begründen; unabhängige Entwicklungsarbeiten bleiben
 möglich. Ein einzelner Korrelations- oder Bowen-Wert reicht nicht aus.
 
-## Automatische Prüfprotokolle
+### Automatische Prüfprotokolle
 
 Ein gemeinsamer Berichtslauf unter `validation/` soll Tests und Benchmarks
 aufrufen und einmalig die Laufmetadaten erfassen. Er erzeugt unter

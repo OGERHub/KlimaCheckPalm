@@ -1,6 +1,7 @@
 # Burntest: Robustheit, Rauschen, Sensitivität
 
-Stand 11.11.2026. **Vorbereitet, noch nicht gerechnet.** Skripte unter
+Stand 14.11.2026. **Stufe A gerechnet (12.11.2026), noch nicht ausgewertet; B und C offen; D-Probe
+abgebrochen (13.11.) und zurückgestellt.** Skripte unter
 `validation/palm/burntest/` (`matrix.py`, `burntest.py`, `auswerten.py`), Tests
 `validation/palm/burntest/test_burntest.py`.
 
