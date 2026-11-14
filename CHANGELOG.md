@@ -5,6 +5,15 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](docs/arbeitsstand.md).
 
+## 0.9.11 – 14.11.2026
+
+- „Maßnahmen vergleichen“ (bisher „Varianten gegen Basis“) ist die Hauptansicht: direkt unter der
+  Auswahl, offen, lädt selbst, Karten größer (zwei je Reihe), Lernziel je Variante. Basis ist der
+  Ist-Zustand mit Modus und Wetter der gewählten Simulation; vorgewählt sind alle Varianten mit
+  gleichem Modus und Wetter.
+- „Vergleich mit Simulation“ und „Zeigen“ nur noch mit „Erweitert“ (zwei beliebige Simulationen,
+  etwa LES gegen Oberflächenmodus); ohne „Erweitert“ zurückgesetzt.
+
 ## 0.9.10 – 14.11.2026
 
 - Erklärfenster „i“ neben den Auswahllisten der Ergebnisgrößen und in den Kartentiteln: Text in

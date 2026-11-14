@@ -56,7 +56,7 @@ Weitere Bausteine:
 2. **Feste Skalen je Größe, getrennt für Differenzen.** *(Umgesetzt 14.11.2026, `groessen.json`, Version 0.9.3.)* Das löst direkt unser Problem mit
    Ausreißern (Wasser bei 9,85 °C stauchte die Dächer in einen hellen Ton). Vorschlag: feste Skala
    als Vorgabe, „aus den Daten“ (2.–98. Perzentil) als Schalter.
-3. **Viele Größen oder viele Varianten nebeneinander.** *(Varianten gegen Basis umgesetzt 14.11.2026, Version 0.9.6; „ein Fall, mehrere Größen“ offen.)* Für unser Projektmodell (Basis gegen
+3. **Viele Größen oder viele Varianten nebeneinander.** *(Varianten gegen Basis umgesetzt 14.11.2026, Version 0.9.6, als Hauptansicht „Maßnahmen vergleichen“ 0.9.11; „ein Fall, mehrere Größen“ offen.)* Für unser Projektmodell (Basis gegen
    Varianten je Klima und Rechnung) ist das die natürliche Ansicht: eine Größe, alle Varianten als
    Differenz zur Basis in einem Raster, gleiche Skala.
 4. **Größengruppen als Zeitreihe an einem Punkt.** *(Umgesetzt 14.11.2026 als Energiebilanz im Tagesgang, Version 0.9.3.)* Energiebilanz an einem Messpunkt

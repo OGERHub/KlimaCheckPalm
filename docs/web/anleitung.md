@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 14.11.2026, Version 0.9.10. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 14.11.2026, Version 0.9.11. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../softwarestand.md). Alle Skripte mit Aufruf: [Werkzeuge](../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../palm/methode-les-tagesgang.md).
 
@@ -56,9 +56,11 @@ Die Seite startet nichts.
   Ergebnisgröße der gewählten Simulation).
 - **Mitte:** Bedienleiste mit Reitern **Szenario**, **Maßnahmen**, **Rechnen** und (erweitert)
   **Logs**; unten das Statusfeld mit Meldungen und Fehlern.
-- **Rechts:** Auswahl von Simulation, Vergleich, „Zeigen“ (Werte oder Unterschied), Mittelwerten
-  und Zeit; darunter drei Karten nebeneinander: gefühlte Hitze (UTCI, wahlweise PT),
-  Strahlung auf den Körper (T_mrt) und Oberflächentemperatur; darunter **Messpunkte und Tagesgang**.
+- **Rechts:** oben Auswahl von Simulation, Mittelwerten, Skala und Uhrzeit (erweitert auch
+  „Vergleich mit Simulation“ und „Zeigen“); darunter **Maßnahmen vergleichen** (jede Variante als
+  Unterschied zum Ist-Zustand); dann **Eine Simulation im Einzelnen** mit drei Karten: gefühlte
+  Hitze (UTCI, wahlweise PT), Strahlung auf den Körper (T_mrt) und Oberflächentemperatur; darunter
+  **Messpunkte und Tagesgang**.
 
 **Einfach und erweitert.** Ohne „Erweitert“ sieht man nur, was für einen einfachen oder mittleren
 Lauf nötig ist: Beläge, Vegetation malen, Baum (Stufe 2), Wetterauswahl und „Simulation starten“
@@ -336,12 +338,19 @@ in einen Farbton staucht. Die Skalen stehen in `web/klimacheck_web/groessen.json
 vorläufig), Unterschiedskarten haben eine eigene. „Aus den Daten“ nimmt das 2.–98. Perzentil der
 Karte. Die Legende nennt den Anteil der Zellen außerhalb der Skala.
 
-**Varianten gegen Basis:** Der aufklappbare Bereich unter den Karten zeigt eine Größe für mehrere
-Varianten nebeneinander, jede als Unterschied Variante − Basis zur Uhrzeit des Zeitreglers, alle mit
-derselben Skala (fest aus dem Katalog oder 98. Perzentil aller gezeigten Karten). Basis ist meist der
-Ist-Zustand; vorgewählt sind bis zu sechs Varianten im Modus der Basis. „Zeigen“ lädt die Karten;
-solange der Bereich offen ist, folgen sie Zeitregler, Größe und Auswahl. Varianten ohne Ausgabe zu
-dieser Uhrzeit oder ohne die Größe werden genannt, nicht gezeigt.
+**Maßnahmen vergleichen** (Varianten gegen Basis) ist die Hauptansicht für den Unterricht: Was
+bringt jede Maßnahme? Der Bereich steht direkt unter der Auswahl und ist offen. Er zeigt eine Größe
+für alle Varianten nebeneinander, je zwei in einer Reihe, jede als Unterschied Variante − Basis zur
+Uhrzeit des Zeitreglers, alle mit derselben Skala (fest aus dem Katalog oder 98. Perzentil aller
+gezeigten Karten); blau kühler, rot wärmer. Basis ist der Ist-Zustand mit Modus und Wetter der oben
+gewählten Simulation. Vorgewählt sind alle Varianten mit gleichem Modus und gleichem Wetter, denn nur
+dann zeigt der Unterschied allein die Maßnahme; andere lassen sich ankreuzen. Unter dem Namen steht
+das Lernziel der Variante. Die Karten folgen Zeitregler, Größe und Auswahl; Varianten ohne Ausgabe
+zu dieser Uhrzeit oder ohne die Größe werden genannt, nicht gezeigt.
+
+**Vergleich mit Simulation** (Erweitert) ist etwas anderes: zwei beliebige Simulationen
+gegenüberstellen, etwa LES gegen Oberflächenmodus, zwei Wetterlagen oder zwei Puffer. Ohne „Erweitert“
+ist dieser Vergleich ausgeblendet und zurückgesetzt.
 
 **Ansicht als Link:** Die Adresse im Browser enthält nach `#` die aktuelle Ansicht (Standort,
 Szenario, Simulation, Vergleich, Zeigen, UTCI/PT, Skala, Mittel, Uhrzeit). „Link kopieren“ legt sie
@@ -375,7 +384,7 @@ vergrößern.
 Jede weitere Ausgabe (Θ, Wind, Flüsse, PALM-BIO-UTCI …) zeigt die linke Karte unter „Ansicht“ →
 „Ergebnis der gewählten Simulation“, mit den Kronen als Umriss.
 
-**Unterschied:** Vergleich wählen und „Zeigen: Unterschied zum Vergleich“. Alle Karten und die
+**Unterschied** (Erweitert): „Vergleich mit Simulation“ wählen und „Zeigen: Unterschied zum Vergleich“. Alle Karten und die
 Tagesgänge zeigen dann Simulation − Vergleich zur gleichen Uhrzeit: blau niedriger, rot höher,
 weiß kein Unterschied; die Legende nennt den mittleren Unterschied im Hof in Worten.
 
@@ -414,7 +423,7 @@ Flächenmittel und die gemittelten Größen verwenden.
 ### Größen in der Ergebnisansicht
 
 **Erklärung mit Grafik:** Der Knopf **i** neben „Ansicht“, neben der Größe im Tagesgang und bei
-„Varianten gegen Basis“ sowie in den drei Kartentiteln öffnet ein Fenster: was die gewählte Größe ist,
+„Maßnahmen vergleichen“ sowie in den drei Kartentiteln öffnet ein Fenster: was die gewählte Größe ist,
 wovon sie abhängt, mit einer Schemazeichnung (keine Modellergebnisse). Dieselben Texte stehen am Ende
 dieser Hilfe unter „Größen erklärt“; Quelle ist `web/klimacheck_web/groessen.json` (`themen`), die
 Grafiken liegen in `web/klimacheck_web/static/groessen/`.
@@ -485,8 +494,9 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 | Tabelle | Log (erweitert) / Warum? | Logs zeigen / Fehlerzeilen eines Abbruchs |
 | Tabelle | Löschen | Simulation mit Eingaben, Ausgabe und Logs endgültig löschen (nach Rückfrage; nicht während des Laufs, nur von KlimaCheck gebaute Fälle) |
 | Logs (erweitert) | Neu laden, Im Editor öffnen, Doppelklick | Log aktualisieren bzw. im Standardeditor öffnen |
-| Ergebnis | Simulation, Vergleich, Zeigen, Mittelwerte, Zeit | Karten wählen; „Unterschied zum Vergleich“ zur gleichen Ortszeit |
-| Ergebnis | Varianten gegen Basis: Größe, Basis, Varianten, Zeigen | mehrere Varianten als Unterschied zur Basis nebeneinander |
+| Ergebnis | Simulation, Mittelwerte, Zeit | Simulation und Uhrzeit wählen |
+| Ergebnis | Maßnahmen vergleichen: Größe, Basis, Varianten, Neu laden | jede Variante als Unterschied zum Ist-Zustand nebeneinander |
+| Ergebnis (erweitert) | Vergleich mit Simulation, Zeigen | zwei beliebige Simulationen; „Unterschied zum Vergleich“ zur gleichen Ortszeit |
 | Ergebnis | i neben Auswahllisten und Kartentiteln | Erklärung der gewählten Größe mit Grafik |
 | Ergebnis | Skala, Link kopieren | feste oder datenbasierte Farbskala; Link auf die aktuelle Ansicht |
 | Maßnahmen | Fassade begrünen, Dach begrünen | Grünanteil an Wänden bzw. Dächern über Gebäude ziehen |
