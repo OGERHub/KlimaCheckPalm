@@ -85,8 +85,14 @@ site/projekt.sh steinmuehle faelle --klima messung_20260627    # nur der gemesse
 ## Übergang
 
 - Die Weboberfläche liest Paket und Varianten zuerst aus `projekte/<id>/`, sonst aus der alten
-  Ablage (`pakete/<id>`, `szenarien/<id>`). `legacy_hof`, `steinmuehle_marburg` (Download-Weg) und
+  Ablage (`pakete/<id>`, `szenarien/<id>`). `legacy_hof`, `OpenData_Steinmuehle` (Download-Weg) und
   Helios bleiben vorerst dort.
+- **Namen der Basismodelle** (Entscheidung 14.11.2026): `KAM_` steht für Klimaadaptationsmaßnahme
+  und kennzeichnet die Modelle aus dem ENVI-met-Vorläufer (`KAM_Liebigstrasse`, `KAM_Steinmuehle`).
+  Das Steinmühle-Modell aus offenen Daten (`site/steinmuehle-autoimport`, Landesadapter Hessen) heißt
+  `OpenData_Steinmuehle` (Titel „OpenData_Steinmühle“, vorher `steinmuehle_marburg`). Der Schlüssel
+  `steinmuehle_marburg` im eingefrorenen Pilotimport (`site/pilotimport-he-nrw`) bleibt als
+  historischer Stand.
 - **Liebigstraße und Steinmühle** sind die ersten Projekte. Ihre Basismodelle stammen aus dem
   Vorläufer-Skript des Projektleiters und waren operationell in ENVI-met; eine Herkunft aus Download
   und QGIS-Nachkartierung gibt es für sie nicht (bewusste Lücke, Entscheidung 13.11.2026).

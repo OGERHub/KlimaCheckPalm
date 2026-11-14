@@ -12,7 +12,7 @@ Standortpaket nach `spec/standortpaket.md`.
 | `gemeinsam/scripts/` | alle Skripte: Landesadapter `land_nrw.py`, `land_he.py`; gemeinsame Teile `quellen.py` (OSM, ALKIS, HTTP), `import_referenzen.py`, `gpkg_anlegen.py`, `modellkarte_aktualisieren.py`, `standortpaket_exportieren.py`, `hof_eintragen.py`, `standort_konfig.py`, `standort_mitte.py`; Leser `hessen_wfs.py`, `nrw_lod2/` |
 | `gemeinsam/tests/` | Tests der Skripte (GIS-Teile brauchen fiona, rasterio, geopandas) |
 | `helios-autoimport/` | **Standortordner** Heliosschule Köln (Land NRW): `standort.json`, Hofgrenze, QGIS-Projekt, `data/`, `inputs/` |
-| `steinmuehle-autoimport/` | **Standortordner** Steinmühle Marburg (Land HE), gleich aufgebaut |
+| `steinmuehle-autoimport/` | **Standortordner** Steinmühle Marburg aus offenen Daten (Land HE), Paket `OpenData_Steinmuehle`, gleich aufgebaut |
 | `pilotimport-he-nrw/` | Pilotimport HE/NRW v0.1.6 (Befunde, eigene Tests; nutzt `gemeinsam/scripts/hessen_wfs.py`) |
 | `qgis-stand-2026-10-30/` | Helios QGIS v0.1, zuletzt am 2026-10-30 gespeichert (verweist auf das v0.1-Datenformat) |
 

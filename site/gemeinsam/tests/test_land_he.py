@@ -31,7 +31,7 @@ class Konfig(unittest.TestCase):
             "import standort_konfig as k, json;"
             "print(json.dumps([k.KONFIG['name'], k.GPKG.name, k.HOF.name, k.KONFIG['land']]))")
         self.assertEqual((name, gpkg, hof, land),
-                         ("steinmuehle_marburg", "steinmuehle_kartierung.gpkg", "hof_steinmuehle.geojson", "HE"))
+                         ("OpenData_Steinmuehle", "steinmuehle_kartierung.gpkg", "hof_steinmuehle.geojson", "HE"))
 
     @unittest.skipIf(GEO, f"fehlt: {GEO}")
     def test_aoi_aus_hof_und_puffer(self):
