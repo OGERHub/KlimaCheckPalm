@@ -26,7 +26,7 @@ out/
 /docs/data/
 # Lokale Betreuungsnotizen Steinmühle
 /docs/stonemill/
-AGENTS.md
+AGENTS.local.md
 # Raster gehören in den Datenordner (docs/ablage.md), nie ins Code-Repo; Pläne über „Plan hochladen“
 *.tif
 *.tiff

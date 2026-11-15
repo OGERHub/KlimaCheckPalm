@@ -1,7 +1,7 @@
 # KlimaCheck Web – Anleitung
 
 Stand 15.11.2026, Version 0.9.26. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
-Technischer Stand und Tests: [Softwarestand](../softwarestand.md). Alle Skripte mit Aufruf: [Werkzeuge](../werkzeuge.md).
+Technischer Stand und Tests: [Softwarestand](../../STATE.md#software). Alle Skripte mit Aufruf: [Werkzeuge](../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../palm/methode-les-tagesgang.md).
 
 ## 1. Zweck und Grenzen

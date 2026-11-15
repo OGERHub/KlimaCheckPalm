@@ -1,8 +1,8 @@
 # PALM-Strang: Verlauf 10./11.11.2026
 
-> **Verlauf, nicht mehr fortgeschrieben.** Offene Punkte stehen im [Arbeitsstand](../arbeitsstand.md). Am Ende: die Abschnitte 3–7 des Softwarestands vom 11.11.2026, am 14.11.2026 hierher verschoben. Die Messwerte unten (Skalierung, Streuung, Kernbindung) gelten weiter.
+> **Verlauf, nicht mehr fortgeschrieben.** Offene Punkte stehen im [Arbeitsstand](../../STATE.md). Am Ende: die Abschnitte 3–7 des Softwarestands vom 11.11.2026, am 14.11.2026 hierher verschoben. Die Messwerte unten (Skalierung, Streuung, Kernbindung) gelten weiter.
 
-> **Neuester Stand (11.11.2026, 10 Uhr):** LES-Tagesgang über Offline-Nesting, siehe [methode-les-tagesgang.md](methode-les-tagesgang.md), [ADR 0003](../adr/0003-les-tagesgang-offline-nesting.md) und [Softwarestand](../softwarestand.md). Die Abschnitte unten beschreiben den Stand davor.
+> **Neuester Stand (11.11.2026, 10 Uhr):** LES-Tagesgang über Offline-Nesting, siehe [methode-les-tagesgang.md](methode-les-tagesgang.md), [ADR 0003](../adr/0003-les-tagesgang-offline-nesting.md) und [Softwarestand](../../STATE.md#software). Die Abschnitte unten beschreiben den Stand davor.
 
 Stand: 11.11.2026, 01 Uhr. Übergabe für die nächste Arbeitssitzung.
 
@@ -52,7 +52,7 @@ Stand: 11.11.2026, 01 Uhr. Übergabe für die nächste Arbeitssitzung.
 4. Wetterantrieb: Patch an `time_integration_spinup.f90` (pt, q, Wind aus
    Zeitreihe statt Sinusformel) und `radiation_control` (`external` auch im
    Spinup), dazu Einleser für TRY/EPW. GPLv3-Patch, getrennt im Repo führen. **Überholt:** Entscheidung
-   13.11.2026, PALM wird nicht gepatcht ([Arbeitsstand](../arbeitsstand.md), Merkzettel).
+   13.11.2026, PALM wird nicht gepatcht ([Arbeitsstand](../../STATE.md), Merkzettel).
 5. Szenariomanager auf dem Standortpaket, danach Oberfläche (asynchrone
    Läufe; Server mit mehreren 8-Kern-Läufen parallel).
 

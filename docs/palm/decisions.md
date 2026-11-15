@@ -1,6 +1,6 @@
 # Wiederverwendungsentscheidungen (P0.4) – vorläufig
 
-> **Verlauf vom 10./11.11.2026, nicht fortgeschrieben.** Was steht und offen ist: [Arbeitsstand](../arbeitsstand.md); was implementiert ist: [Softwarestand](../softwarestand.md).
+> **Verlauf vom 10./11.11.2026, nicht fortgeschrieben.** Was steht und offen ist: [Arbeitsstand](../../STATE.md); was implementiert ist: [Softwarestand](../../STATE.md#software).
 
 Stand: 10.11.2026, nur aus der Codelektüre ([audit.md](audit.md)).
 Schlüssel: D = direkt nutzbar, A = mit Adapter, R = begrenztes Refactoring,

@@ -197,7 +197,7 @@ Tagesgang: `fall_bauen.py --antrieb-reihe <name>_protokoll.json`. Das Protokoll 
   den Vorlauf als eigenständigen Modus mit Strahlung aus WRF über das `external`-Schema. Ob 25.04
   hier anders programmiert ist oder ob dafür PALM angepasst wurde, ist ungeklärt; der Vergleich mit
   dem 25.04-Quelltext steht aus. Entscheidung Projektleiter 13.11.2026: PALM wird nicht gepatcht,
-  die Einschränkung gilt ([Arbeitsstand](../arbeitsstand.md), Merkzettel).
+  die Einschränkung gilt ([Arbeitsstand](../../STATE.md), Merkzettel).
 
 **Strahlungsquellen** (geprüft 13.11.2026):
 

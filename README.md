@@ -11,6 +11,10 @@ Gerechnet wird mit PALM 25.10.1 (LES-Tagesgang über Offline-Nesting oder Oberfl
 [ADR 0003](docs/adr/0003-les-tagesgang-offline-nesting.md)); KlimaCheck baut die Eingaben, steuert
 die Läufe und bereitet die Ergebnisse auf. Einen eigenen Strömungs- oder Strahlungslöser gibt es nicht.
 
+**Zentrale Dokumente:** [AGENTS.md](AGENTS.md) (Arbeitsregeln), [ARCHITECTURE.md](ARCHITECTURE.md) (Aufbau),
+[SCIENCE.md](SCIENCE.md) (Physik und Näherungen), [STATE.md](STATE.md) (Stand), [DECISIONS.md](DECISIONS.md)
+(Entscheidungen), [CHANGELOG.md](CHANGELOG.md).
+
 ## Aufbau
 
 | Ordner | Inhalt |
@@ -35,8 +39,8 @@ Die beiden Stränge bleiben getrennt: `core/` importiert nichts aus `site/`, und
 
 ## Stand
 
-Was steht, läuft und offen ist, führt allein der [Arbeitsstand](docs/arbeitsstand.md); was im
-Repository implementiert ist, der [Softwarestand](docs/softwarestand.md); die Änderungen je Version
+Was steht, läuft und offen ist, führt allein der [Arbeitsstand](STATE.md); was im
+Repository implementiert ist, der [Softwarestand](STATE.md#software); die Änderungen je Version
 das [CHANGELOG](CHANGELOG.md). Entscheidungen: [ADR 0001](docs/adr/0001-neustart-und-einfrieren-v08.md)
 (Neustart, v0.8 eingefroren), [ADR 0002](docs/adr/0002-palm-vorrang.md) (PALM-Vorrang),
 [ADR 0003](docs/adr/0003-les-tagesgang-offline-nesting.md) (LES-Tagesgang). Methode:

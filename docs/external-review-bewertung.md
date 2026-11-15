@@ -1,6 +1,6 @@
 # Bewertung der externen Prüfung
 
-> **Verlauf vom 11.11.2026, nicht fortgeschrieben.** Was steht und offen ist: [Arbeitsstand](arbeitsstand.md); was implementiert ist: [Softwarestand](softwarestand.md).
+> **Verlauf vom 11.11.2026, nicht fortgeschrieben.** Was steht und offen ist: [Arbeitsstand](../STATE.md); was implementiert ist: [Softwarestand](../STATE.md#software).
 
 Stand 11.11.2026. Bezug: [externe Prüfung](external-review.md), Basis Commit `72ea59f` bis `2002a21`.
 Maßstab dieser Bewertung sind die Projektziele für die PALM-Kette: **Laufzeit** und **relativer
@@ -73,5 +73,5 @@ gibt `fall_bauen.py` jetzt auch `q_xy_av` und `w_xy_av` aus; ältere Läufe zeig
   eines bestimmten Tages; die Methodenbeschreibung ist so zu lesen.
 - **Z2** „Stufe 1 reicht“ gilt für den geprüften Fall (eine Stunde, ein Szenario), nicht allgemein.
 - **Fehlende Nachweise** (Messvergleich, Konvergenz, Kinderphysiologie) bleiben offen und sind im
-  [Softwarestand](softwarestand.md) geführt.
+  [Softwarestand](../STATE.md#software) geführt.
 - Legacy-Test `test_tmrt3d.py` erwartet Version 0.7.0; Legacy bleibt eingefroren.

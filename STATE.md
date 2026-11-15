@@ -1,0 +1,166 @@
+# STATE – Stand der Umsetzung
+
+Stand 15.11.2026, Version 0.9.26 ([CHANGELOG](CHANGELOG.md)). Einzige Stelle für das, was steht, läuft und offen
+ist, und für das, was im Repository implementiert ist. Reihenfolge der offenen Punkte nach Absprache mit dem
+Projektleiter; Einzelaufgaben in [docs/todo-analyse.md](docs/todo-analyse.md). Regeln: [AGENTS.md](AGENTS.md),
+Architektur: [ARCHITECTURE.md](ARCHITECTURE.md), Physik: [SCIENCE.md](SCIENCE.md), Entscheidungen:
+[DECISIONS.md](DECISIONS.md). Zusammengeführt am 15.11.2026 aus `docs/arbeitsstand.md` und
+`docs/softwarestand.md` (beide jetzt Verweise). Planung eines eigenen Kerns (ruht, nicht aufgegeben):
+[legacy/planung-eigener-kern](legacy/planung-eigener-kern/README.md).
+
+## Steht
+
+| Bereich | Stand | Einstieg |
+|---|---|---|
+| Datenablage | Projekte unter `KC_DATEN` (hal2: `/datadisk/klimacheck_daten`), eigenes git-Repository mit Prüfsummen-Manifest für große Dateien | [Ablage](docs/ablage.md), `install/daten_umziehen.sh`, `daten_manifest.py` |
+| Projekte | Hauptweg offene Daten: `opendata_steinmuehle` (mit dem Projektläufer gebaut 14.11.2026: 499 × 505 Zellen, 74 Gebäude, keine Befunde). Sonderweg ENVI-met: `liebig`, `steinmuehle` (Vorläufer-Skript, bewusste Herkunftslücke, Pakete bitgleich neu gebaut). Klima: idealer Tag und gemessener 27.06.2026 | `site/projekt.sh <projekt> [laden\|hof\|basis\|klima\|faelle\|vergleich]`, [Ablage](docs/ablage.md) |
+| Ideale Klimabedingung | Meteo-Profile (Tagesgang aus Min/Max) | Weboberfläche, `gemeinsam/klima/meteo/` |
+| Gemessener Antrieb | Stationsexport Technikerschule Steinmühle plus DWD 01639 (Strahlung, Druck) mit Herkunft; FOX, SIMX, Messreihe für PALM | `antrieb_bauen.py`, [Methode 4.5](docs/palm/methode-les-tagesgang.md) |
+| Länderrezepte | Hessen und NRW (WFS, WMS, WCS, Kachelverzeichnisse), Lizenzen live geprüft | `site/gemeinsam/laender/`, `laender_pruefen.py` |
+| Weboberfläche | Projektablage vor Altablage; im Erweitert-Modus alle ausgeführten Kommandozeilenbefehle (Statuszeile, Reiter „Logs“, `/api/befehle`); georeferenzierter Plan (GeoTIFF) als Zeichenvorlage in „Hof bearbeiten“, Zoom, Spalten an den Rand klappen, Herunterladen je Fall (Ergebnisse, Rohpaket), Wurzel- und Erbprojekte | `web/starten.sh`, [Anleitung](docs/web/anleitung.md), [Plan als Vorlage](docs/web/anleitung.md#plan-als-vorlage) |
+| Standort und Projekt | Erbprojekte (`"standort"` in `projekt.json`) nutzen Basismodell, Pläne und kuratiertes Klima eines Standorts; Varianten, Fälle, Ergebnisse eigen; **+ Projekt** in der Oberfläche | [Ablage](docs/ablage.md#standort-und-projekt) |
+| Fallnamen | Modellkennung im Namen: `kc_<standort>_…`, `kb_legacy_hof_…`; höchstens 80 Zeichen (PALM) | |
+| Burntest | Stufe A gerechnet (12 Fälle, Jobordner `kb_a_*`), noch nicht ausgewertet; Ergebnisse tragen Code-Stand und Paket | [Burntest](docs/palm/burntest.md) |
+| Koordinaten | alle Pakete in EPSG:25832 (ENVI-met-Lagen in 32632 werden umgestellt) | [ENVI-met-Adapter](docs/envimet-adapter.md) |
+| Lizenz | Code AGPL-3.0-or-later, Doku CC BY 4.0 | [README](README.md#lizenz) |
+| Ergebnisse je Fall | Szenario-Paket (GIS-Fassung), Lauf- und Vergleichsbericht (einmalig, Prüfsummen), Ablage in drei Schichten: Ergebnisse nach `projekte/<p>/ergebnisse/<fall>/` nach jedem Lauf, Rohausgabe auf dem Server, Rohpaket mit Prüfung | [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgabe), [Werkzeuge](docs/werkzeuge.md) |
+| Modellanpassungen | sichtbar je Fall (`palm_anpassungen`, Log, Bericht, Oberfläche): Rauigkeitsgrenze (LSM0048), Gründach-Unterbau auf Metalldächern | [Methode §9](docs/palm/methode-les-tagesgang.md) |
+| Konsistente Datensätze (15.11.) | OpenData Steinmühle Oberflächenmodus: `ist`, `dc_entsiegelung`, `dc_baeume`, `dc_kombi`, `dc_alle` (heiss37_r180); KAM Steinmühle `ist_1`/`ist_ofl_1` (gemessener 27.06., Schichtdicken-Fehler, siehe Offen); Legacy-Hof Burntest A `kb_a_*` (Konzeptprobe) | `_palm_runs/JOBS`, [Aufgaben](docs/todo-analyse.md) |
+
+## Läuft
+
+- LES `kc_opendata_steinmuehle_ist_4` (heiss37_r180, 9–18 Uhr) seit 15.11., 12:12 UTC; etwa 5,5 min Wandzeit je
+  LES-Minute, also rund 50 h.
+- Danach die Kette `batches_kette.sh` mit dem konsistenten OpenData-LES-Satz: `ist` Ensemble e1/e2,
+  `dc_entsiegelung`, `dc_baeume`, `dc_kombi`, `dc_alle`; legt jeden Batch selbst ab.
+- Liebig: Gegenprobe mit Gründach-Fix im Oberflächenmodus durchgelaufen (15.11.); LES-Probe ist der wartende Batch
+  `liebig_a_ist_heiss37_stil` (baut `kc_liebig_ist_3` erst beim Start, also mit Fix). Bisektionsreste entfernt,
+  behalten: `kc_liebig_ist_2` (Absturz) und `_u4` (Beleg).
+
+Prüfung des ganzen Repositoriums auf Aufgaben und Unstimmigkeiten: [todo-analyse.md](docs/todo-analyse.md).
+Ideen für den Ergebnisexplorer aus CityTherm: [bewertung-citytherm.md](docs/bewertung-citytherm.md).
+
+## Merkzettel: bewusst hingenommene Einschränkungen
+
+- **Strahlung im Oberflächenmodus** (Entscheidung Projektleiter 13.11.2026: PALM wird nicht gepatcht,
+  die Einschränkung gilt). PALM 25.10.1 rechnet im Vorlauf bei `external` immer wolkenlos
+  (`radiation_model_mod.f90`, Zeile 1641–1646 und 3398–3403). Gemessene Strahlung wirkt deshalb nur in
+  der LES; im Oberflächenmodus wirken von einer Messung nur die Tageskennwerte. `projekt.py`
+  kennzeichnet solche Fälle im Status mit `*`. Wieder aufnehmen, wenn eine PALM-Version die Strahlung
+  im Vorlauf liest: [Radović et al. (2026)](docs/literatur/literatur.md#radovic2026) rechnen mit PALM 25.04
+  den Vorlauf mit WRF-Strahlung; ob 25.04 anders ist oder angepasst war, ist ungeklärt.
+- Herkunftslücke der Basismodelle Liebigstraße und Steinmühle (Vorläufer-Skript, keine
+  Nachkartierung; Entscheidung 13.11.2026).
+
+## Offen, in dieser Reihenfolge
+
+**Studien und Burntest F:** Konzept, Läufe und Aufrufe in [Studien](docs/studien.md) (Steinmühle Jugend forscht,
+Liebigstraße Plan gegen Realität, Methodenfall für den Softwareartikel). Publikationsweg (Zenodo, JORS-Metapaper,
+KI-Offenlegung) in der [Publikationsstrategie](docs/publikation.md); der Demonstrationsfall rechnet seit 14.11.2026
+auf `opendata_steinmuehle` (Szenarien `dc_*` angelegt, Läufe offen).
+
+0. **Liebigstraße stabil rechnen** (Absturz eingegrenzt und behoben, im Oberflächenmodus bestätigt, LES-Probe offen), danach
+   **Doku, Prüfung und Parameterhilfe aufräumen**, bevor neue Studien starten: Parameter der Weboberfläche mit
+   Mouseover und Hilfetext für Nicht-Meteorologen. Meteodaten (Meteolage, ERA5-Land, Stationen) offline
+   vorbereiten, noch nicht integrieren. Einzelpunkte: [Aufgaben](docs/todo-analyse.md), Abschnitt 1.
+   Weiter vom Hauptweg: Gelände (DGM1) in den Download-Weg, Helios als Projekt; Burntest A mit `auswerten.py`
+   auswerten.
+
+1. **Projekt-Reiter** in der Weboberfläche: Übersicht und Schritte aus `projekt.py`, je Knopf der
+   `site/projekt.sh`-Befehl.
+2. **Liebig-Fälle:** Maßnahmen für `liebig_rad` festlegen (bisher keine, Vergleich ergäbe null),
+   Fälle anlegen, wenn die Pipeline frei ist.
+3. **Auswertung Stufe D** in `auswerten.py` (bisher nur A–C): Differenzkarten Maßnahme − Ist in beiden
+   Modi, Rangfolge, UTCI-Klassen; danach Entscheidung über den Rest von Stufe D.
+4. **Klimabedingungen erweitern** (Analyse und Reihenfolge der Adapter: [Antrieb: Wege, Bedarf, Adapter](docs/palm/antrieb-wege.md)): TRY als Antrieb (FOX-Leser), CMIP-artige Szenarien (Recherche
+   offen), weitere Strahlungsquellen (DWD stündlich mit Zeitbezug WOZ, LSA SAF, CAMS, ERA5).
+5. **Arbeitsablauf je Studie:** neues Projekt aus Mitte, Ausdehnung und Klima (Schritt 1),
+   Download und QGIS mit dem Projektordner verbinden (Schritt 2), Export nach QGIS (Schritt 5).
+
+Weiter offen, ohne feste Reihenfolge:
+
+- Literatur: `literatur.bib` ist seit 14.11.2026 die Gesamtreferenz (299 Einträge). 60 Einträge aus
+  `PALM_SOLWEIG_ENVI-met_Literatur.bib`, `palm-seed.bib`, `envimet.bib`, `seedreferences.bib` und
+  `participation_references.bib` sind übernommen und als „ZU PRUEFEN“ vermerkt; ein ChatGPT-Verlauf aus
+  `envimet.bib` ist nicht übernommen. Den Partizipationsbericht (`participation-review.md`,
+  `participation-artikel.md`) analysieren wir erst nach Version 1.0.
+
+- Stationsdaten Steinmühle: Koordinaten, Messhöhe, Abrufdatum, Lizenz nicht dokumentiert; Liebig
+  liegt 3,4–3,9 km von der Station.
+- ENVI-met `windDir` bei gedrehtem Modell (geografisch oder Modellrahmen) ungeklärt; betrifft nur
+  die SIMX, PALM rechnet die Richtung selbst um.
+- Lage Liebig gegen ALKIS, Lage Stonemill ungeprüft (Meridiankonvergenz bewusst hingenommen, [todo-analyse](docs/todo-analyse.md));
+  Mineralgemisch `–` genähert ([ENVI-met-Adapter](docs/envimet-adapter.md), „Offen“).
+- Rauschschwellen für Ist gegen Plan (Burntest B, C), Laufzeit eines vollen Tages, zeitlich
+  gemittelte T_mrt und UTCI, Sonnensegel als Maßnahme ([Methode](docs/palm/methode-les-tagesgang.md),
+  Abschnitt 11).
+- Altablage `legacy_hof` und Helios in Projekte überführen (`opendata_steinmuehle` erledigt 14.11.). Arbeitsstände aus
+  `docs/data` am 15.11. in den Datenordner verschoben ([Ablage](docs/ablage.md)).
+- KAM Steinmühle mit korrigierten Schichtdicken neu rechnen, falls gebraucht.
+- Literaturprüfung PALM–ENVI-met-Vergleiche (Übertragung von Materialien und Begrünung, Modellanpassungen).
+- Zugang von außen und Netzbetrieb mit mehreren Nutzern ([Netzbetrieb](docs/web/netzbetrieb.md)).
+- PALM-meteo-Issue-Entwurf (`_palm_runs/patches`) nicht eingereicht.
+
+
+# Software
+Datenweg Helios) steht als Verlauf in [stand-und-naechste-schritte.md](docs/palm/stand-und-naechste-schritte.md).
+
+## Software 1. Bausteine im Repository
+
+Aufrufe aller Skripte: [Werkzeuge](docs/werkzeuge.md).
+
+| Bereich | Inhalt | Beschreibung |
+|---|---|---|
+| `core/klimacheck_core` | Standortpaket, statischer Treiber, Vegetation und palm_csd-Bäume, Szenarien, Antrieb (ideal und gemessen), Gitter und Puffer, UTCI, Schatten, Daten- und Arbeitsordner, Laufzeitschätzung | [core/README.md](core/README.md) |
+| `site/gemeinsam/scripts` | Landesadapter HE und NRW mit Quellenrezepten, Kartierung und Export (offene Daten), ENVI-met-Import und Lage, Standort- und Antriebsrezepte, DWD, Projektläufer, Datenmanifest | [site/README.md](site/README.md), [Ablage](docs/ablage.md), [ENVI-met-Adapter](docs/envimet-adapter.md) |
+| `validation/palm/les_tag` | Fallbau für PALM (`fall_bauen.py`: Treiber, Namelist, PALM-meteo-Konfiguration, Kernmaske), gemessene Strahlung in den dynamischen Treiber, Prüfskripte | [Methode](docs/palm/methode-les-tagesgang.md) |
+| `validation/palm/burntest` | Burntest A–D: Läufer, Matrix, Auswertung A–C | [Burntest](docs/palm/burntest.md) |
+| `web/` | Weboberfläche 0.9.26 und Batchläufer (`klimacheck_web.batch`) | [web/README.md](web/README.md), [Anleitung](docs/web/anleitung.md) |
+| `install/` | Einrichtung auf einem Rechner, Prüfung mit Rauchtest, Datenordner packen und umziehen; KlimaCheck-Patch für PALM-meteo (`install/patches`, GPL-3.0-or-later) | [install/README.md](install/README.md) |
+| `scripts/` | Literaturliste, Dokumentationsprüfung, venv | [Werkzeuge](docs/werkzeuge.md) |
+
+## Software 2. Tests
+
+Gezählt am 15.11.2026 in einer Umgebung nur mit numpy (übersprungen = braucht Zusatzpakete):
+
+| Suite | Tests | ohne Zusatzpakete |
+|---|---|---|
+| `core/tests` | 91 | 85 bestanden, 6 übersprungen |
+| `web/tests` | 69 | 52 bestanden, 17 übersprungen (netCDF4, rasterio, fastapi) |
+| `site/gemeinsam/tests` | 114 | 106 bestanden, 8 übersprungen |
+| `validation/palm/burntest` | 14 | 13 bestanden, 1 übersprungen |
+| `validation/palm/les_tag/test_fall_bauen.py`, `test_strahlung_einfuegen.py`, `validation/palm/test_legacy_standort.py` | – | brauchen netCDF4, pyproj |
+
+Vollständig mit der Repo-venv auf dem Rechenrechner: `bash install/pruefen.sh`.
+
+## Software 3. Programme außerhalb des Repositoriums
+
+| Programm | Version | Ort (Vorgabe) | Eingriffe |
+|---|---|---|---|
+| PALM | 25.10.1, Commit `d0c15822` | `~/dev/_palm_src`, Build `~/dev/_palm_build`, Läufe `KC_PALM_ARBEIT` (`~/dev/_palm_runs`) | keine; Build mit `CMAKE_POLICY_VERSION_MINIMUM=3.5` (CMake 4) |
+| PALM-meteo | aus PALM 25.10.1 (`packages/dynamic_driver/palm_meteo`) | `~/dev/_palm_meteo` mit `.venv` | `install/patches/palm_meteo_25.10.1_klimacheck.patch` (Zeitreihen mit mehr als zwei Zeitpunkten, Streckung wie PALM) |
+| palm_csd | aus PALM 25.10.1 | `KC_PALM_CSD` | keine; zur Laufzeit geladen |
+
+Einrichtung: `install/02_palm.sh`, `install/03_palm_meteo.sh`. PALM und PALM-meteo (GPLv3) liegen
+nicht im Repository ([ADR 0002](docs/adr/0002-palm-vorrang.md)).
+
+## Software 4. Wie ein Fall entsteht
+
+```text
+Projekt (KC_DATEN/projekte/<p>)                       Weboberfläche
+  basis/standort.json ── site/projekt.sh <p> basis ──► paket/   ◄── Standort wählen, Szenario
+  klima/*.json        ── site/projekt.sh <p> klima ──► Messreihe       Meteo-Profil
+  projekt.json        ── site/projekt.sh <p> faelle ─► Batch  ◄────── Batch oder Einzelfall
+                                                         │
+                                 klimacheck_web.batch: starten.sh je Fall
+                                                         │
+   fall_bauen.py --paket --szenario --hmax --antrieb|--antrieb-reihe --modus les|oberflaeche
+        → INPUT/<fall>_static, _p3d, <fall>.yaml, <fall>_kern.npy, <fall>_fall.json
+   pmeteo -c <fall>.yaml → INPUT/<fall>_dynamic          (nur LES)
+   strahlung_einfuegen.py                                 (nur LES mit gemessener Strahlung)
+   palmrun -r <fall> -c gfortran_default -a "d3#" -X 8
+                                                         │
+                     Weboberfläche: Ergebnisse (Maske, 2-m-Diagnosen, UTCI), Differenzen
+```
+
+Jeder ausgeführte Befehl steht im `batch.log` und im Erweitert-Modus der Weboberfläche.

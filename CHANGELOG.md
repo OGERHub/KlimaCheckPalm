@@ -3,10 +3,13 @@
 Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselbe
 (`web/klimacheck_web/server.py`, `VERSION`). Vorgänger ist KlimaCheck v0.8 (eingefroren in `legacy/`,
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
-[Arbeitsstand](docs/arbeitsstand.md).
+[Arbeitsstand](STATE.md).
 
 ## 0.9.26 – 15.11.2026
 
+- Zentrale Dokumente im Wurzelordner: AGENTS (Regeln, versioniert; Lokales in `AGENTS.local.md`), ARCHITECTURE,
+  SCIENCE, STATE (Arbeits- und Softwarestand zusammengeführt), DECISIONS (Index aller Entscheidungen); CLAUDE.md
+  verweist auf AGENTS.md. `pruefe_dokumentation.py` prüft sie mit.
 - Standort und Projekt getrennt (schlank, ohne Umzug; [Ablage](docs/ablage.md#standort-und-projekt)): Ein
   Projekt kann mit `"standort"` auf das Basismodell eines anderen verweisen und hat eigene Varianten, Klimafassungen
   und Ergebnisse; kuratierte Meteorologie und Pläne bleiben beim Standort. Anlegen mit **+ Projekt**.

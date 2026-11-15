@@ -58,7 +58,10 @@ def main() -> None:
     # legacy/ (auch legacy/planung-eigener-kern) ist eingefroren; seine relativen Links gelten am alten Ort.
     files = list((ROOT / "docs").rglob("*.md"))
     files += list((ROOT / "spec").rglob("*.md"))
-    files += [ROOT / p for p in ["CLAUDE.md", "README.md", "CHANGELOG.md", "core/README.md", "web/README.md", "validation/README.md"]]
+    zentral = ["AGENTS.md", "ARCHITECTURE.md", "SCIENCE.md", "STATE.md", "DECISIONS.md", "CLAUDE.md"]   # AGENTS.md
+    problems += [f"zentrale Datei fehlt: {p}" for p in zentral if not (ROOT / p).exists()]
+    files += [ROOT / p for p in zentral + ["README.md", "CHANGELOG.md", "core/README.md", "web/README.md",
+                                           "validation/README.md", "install/README.md"] if (ROOT / p).exists()]
     checked = 0
     for path in files:
         text = path.read_text()

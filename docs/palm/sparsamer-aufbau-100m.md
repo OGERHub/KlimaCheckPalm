@@ -1,6 +1,6 @@
 # Sparsamster PALM-Aufbau für einen Schulhof auf 100 × 100 m
 
-> **Arbeitsprotokoll.** Die bereinigte Methode mit Begründungen steht in [methode-les-tagesgang.md](methode-les-tagesgang.md), der Softwarestand in [../softwarestand.md](../softwarestand.md). Abschnitte 1–6 sind durch die Abschnitte 7–8 teilweise überholt (zyklische Ränder, Testmatrix A/B/C).
+> **Arbeitsprotokoll.** Die bereinigte Methode mit Begründungen steht in [methode-les-tagesgang.md](methode-les-tagesgang.md), der Softwarestand in [../softwarestand.md](../../STATE.md#software). Abschnitte 1–6 sind durch die Abschnitte 7–8 teilweise überholt (zyklische Ränder, Testmatrix A/B/C).
 
 Stand 2026-11-11. Recherche in der Dokumentation und im Quelltext von PALM 25.10.1 (Commit `d0c15822`, [@palm_src_docs_25_10]). Pfade sind relativ zu `packages/palm/model/` im Quellbaum. Es wurde nichts gerechnet. Die Fälle `kc_cpu_h800` und `kc_cpu_h1500` sind damit verworfen (siehe Abschnitt 6).
 

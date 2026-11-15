@@ -1,6 +1,6 @@
 # Externe Prüfung: wissenschaftliche, konzeptionelle und technische Belastbarkeit
 
-> **Verlauf vom 11.11.2026, nicht fortgeschrieben.** Was steht und offen ist: [Arbeitsstand](arbeitsstand.md); was implementiert ist: [Softwarestand](softwarestand.md).
+> **Verlauf vom 11.11.2026, nicht fortgeschrieben.** Was steht und offen ist: [Arbeitsstand](../STATE.md); was implementiert ist: [Softwarestand](../STATE.md#software).
 
 Prüfdatum: 11.11.2026. Basis: Commit `72ea59f759ce32b6f5118414844c92dcf1250099` und während der Prüfung vorhandener Arbeitsbaum. Währenddessen wurde fremdseitig Commit `2002a21520baa063b01198ff2df279f01fee57a5` angelegt; die genannten Web-Erweiterungen und 15 Materialklassen sind darin enthalten. Geprüft wurden Repository-Inventar, Implementierungen, Tests, zugängliche externe Originalimplementierungen und die unten bezeichneten Originalquellen. **Eine bestandene Code-, Paritäts- oder Sensitivitätsprüfung ist keine empirische Validierung.**
 

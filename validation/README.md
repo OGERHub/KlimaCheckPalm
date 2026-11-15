@@ -11,7 +11,7 @@ Stand 14.11.2026, Version 0.9.18. Was hier liegt:
 | `ergebnisse/` | abgeschlossene Prüfberichte mit Datum | – |
 
 Ein Vergleich gegen Messungen (Station Steinmühle, 27.06.2026) ist noch nicht gebaut
-([Arbeitsstand](../docs/arbeitsstand.md)). Nichts hier ist eine Validierung.
+([Arbeitsstand](../STATE.md)). Nichts hier ist eine Validierung.
 
 ## Prüfplan eines eigenen Kerns
 
