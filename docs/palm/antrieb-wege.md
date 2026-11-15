@@ -292,6 +292,34 @@ Strömung keine Randartefakte zeigt, etwa einen Strahl, der vom Einströmrand qu
 läuft. Verglichen werden die Paare: Bei Windstille sollten Lufttemperatur und UTCI im Hof höher und
 die Unterschiede zwischen Sonne und Schatten größer sein.
 
+**Was bei Schwachwind eigentlich weht (Projektleiter, 15.11.2026).** Die Windspitzen, die eine Station an heißen,
+windschwachen Tagen misst, sind zum großen Teil thermische Ablösungen (Thermikblasen über heißen Flächen), keine
+großräumige Strömung. Daraus folgt dreierlei:
+
+1. Die idealisierten Läufe in 45°-Schritten fangen die Richtungsfrage ein Stück weit ab; bei Schwachwind ist
+   aber wichtiger, ob die kurzen thermischen Spitzen abgebildet werden.
+2. Eine LES erzeugt diese Ablösungen selbst, aus der Erwärmung der Oberflächen. Ein RANS-Modell muss sie
+   wegmitteln und braucht dafür einen Grundwind von um 2 m/s; darunter wird es instabil
+   ([ENVI-met nennt unter 0,8 m/s eine Prüfgrenze](../literatur/literatur.md#envimet_support)). RANS kann
+   Ablösungen nur sehr schwach nachbilden.
+3. Auch die LES erzeugt Ablösungen nur dort, wo Gitter, Oberflächen und Antrieb sie zulassen. Die Stellen, an
+   denen sie entstehen, werden damit entscheidend für die Belastung bei Windstille. Die Oberflächentemperatur aus
+   dem schnellen Oberflächenmodus zeigt, wo die heißen Flächen liegen, also wo Ablösungen zu erwarten sind; als
+   Gesamtmodell ergänzen sich Oberflächenmodus (wo) und LES (was dort geschieht).
+
+**Folgen für Läufe und Auswertung (Vorschlag):**
+- Die Rauschschwelle hängt von der Lage ab: Bei Windstille dominieren die Ablösungen die Momentanfelder, die
+  Unterschiede zweier LES mit anderer Zufallsfolge werden größer als bei 2 m/s. Für die Schwachwindlage braucht
+  es ein eigenes Rauschpaar, sonst gilt die Schwelle aus `heiss37_r180` nicht.
+- Auswertung über die 30-min-Mittel (die LES gibt sie aus) und über die Vertikalgeschwindigkeit: wo treten
+  Aufwinde gehäuft auf (Häufigkeit von w > 0 bzw. Mittel von w in 1,5 m und in einigen Metern Höhe; `w_xy_av`
+  und die Maskenausgabe gibt es schon). Das ist eine Größe für die Mikroebene.
+- Grenze des Gitters: Das Modellgebiet reicht nur gut 100 m hoch (opendata Steinmühle: Oberrand 130,9 m). Die
+  oberflächennahen Ablösungen sind aufgelöst, die großen Thermikschläuche einer konvektiven Grenzschicht nicht;
+  deren Wirkung kommt nur über die Randprofile aus PALM-meteo herein.
+- In der Meteolage-Analyse: Stationswind an Hitzetagen ist daher kein Maß für den Grundwind, mit dem ein
+  RANS-Modell anzutreiben wäre. Stundenmittel und Böen (eigenes DWD-Produkt) getrennt betrachten.
+
 **Wie es danach weitergeht.**
 
 - Läuft es stabil: Mindestwind als Vorgabe auf 0 oder auf einen kleinen Wert senken und die
