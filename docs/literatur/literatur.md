@@ -154,11 +154,23 @@ Bröde, P., Fiala, D., Błażejczyk, K., Holmér, I., Jendritzky, G., Kampmann, 
 
 Bueno, B., Norford, L., Hidalgo, J., & Pigeon, G. (2013). The urban weather generator. *Journal of Building Performance Simulation, 6*(4), 269–281. https://doi.org/10.1080/19401493.2012.718797 — Heftjahr 2013 am Verlagsoriginal geprueft; online 31.08.2012. Schluessel historisch.
 
+<a id="gmodg_try2017"></a>
+
+**`gmodg_try2017`**
+
+Bundesinstitut für Bau-, Stadt- und Raumforschung (BBSR) (o. J.). *Testreferenzjahre (TRY) 2017* [Webseite GModG, Praxishilfen]. https://www.gmodg.bund.de/GModG/DE/Praxishilfen/Testreferenzjahre/TRY2017/TRY2017-node.html — Gelesen 15.11.2026: Handbuch und Projektbericht kostenfrei; ortsgenaue TRY-2017-Datensätze kostenfrei im Klimaberatungsmodul des DWD, nach einmaliger Einrichtung eines Nutzerkontos; Zukunftsdatensätze für 2031–2060. Nutzungsbedingungen und automatisierter Abruf auf der Seite nicht genannt
+
 <a id="bbsr2017try"></a>
 
 **`bbsr2017try`**
 
 Bundesinstitut für Bau-, Stadt- und Raumforschung (BBSR), & Deutscher Wetterdienst (DWD) (2017). *Ortsgenaue Testreferenzjahre von Deutschland für mittlere, extreme und zukünftige Witterungsverhältnisse – Handbuch*. — Existenz und Jahr belegt (baulinks 29.6.2017); genauer Titel, Herausgeber und URL **ZU PRÜFEN**
+
+<a id="geonutzv"></a>
+
+**`geonutzv`**
+
+Bundesministerium der Justiz (o. J.). *Verordnung zur Festlegung der Nutzungsbestimmungen für die Bereitstellung von Geodaten des Bundes (GeoNutzV)* [gesetze-im-internet.de]. https://www.gesetze-im-internet.de/geonutzv/BJNR054700013.html — Gelesen 15.11.2026: § 2 geldleistungsfreie Bereitstellung für kommerzielle und nicht-kommerzielle Zwecke, Vervielfältigen, Bearbeiten, Weitergeben und Zusammenführen erlaubt, soweit keine abweichenden Rechtsvorschriften oder Rechte Dritter entgegenstehen; § 3 Quellenvermerke im optischen Zusammenhang, Bearbeitungen mit Veränderungshinweis. Zu Abrufwegen und automatisiertem Abruf keine Aussage
 
 <a id="gmodg_anlage2"></a>
 
@@ -261,6 +273,12 @@ Defraeye, T., Blocken, B., & Carmeliet, J. (2011). Convective heat transfer coef
 **`dpg_phydidb_publikation`**
 
 Deutsche Physikalische Gesellschaft, Fachverband Didaktik der Physik (2025). *Aktuelles: Informationen zur Publikation der Tagungsbeiträge* [Webseite mit Stand 08.12.2025]. https://www.dpg-physik.de/vereinigungen/fachlich/ohne-sektion/fvdd/aktuelles?set_language=de — DPG bezeichnet PhyDid B als leicht referierte Internetzeitschrift für Tagungsbeiträge. Die dort angekündigte Frühjahrstagung März 2026 liegt am Abrufdatum bereits zurück; keine Fristen für 2027 daraus abgeleitet
+
+<a id="dwd_cdc_nutzungsbedingungen"></a>
+
+**`dwd_cdc_nutzungsbedingungen`**
+
+Deutscher Wetterdienst (o. J.). *Nutzungsbedingungen Climate Data Center (OpenData)* [PDF auf opendata.dwd.de, Stand Mai 2024]. https://opendata.dwd.de/climate_environment/CDC/Nutzungsbedingungen_German.pdf — Gelesen 15.11.2026: für den CDC-OpenData-Bereich gilt CC BY 4.0, Einzelheiten unter dwd.de/copyright. Ob das Klimaberatungsmodul (TRY-Download) darunterfällt, lässt sich daraus nicht ableiten
 
 <a id="klimprax2017"></a>
 
@@ -398,7 +416,7 @@ ENVI-met (o. J.). *ENVI-met LITE version*. https://help.envi-met.com/en/articles
 
 **`envimet_support`**
 
-ENVI-met (o. J.). *Tutorials & Forum (Learning Support)*. https://www.envi-met.com/learning-support — Hinweis: spezifische Feuchte in 2500 m auf etwa 8 g/kg senken, um Instabilitaeten zu vermeiden. Seite gelesen 11.11.2026.
+ENVI-met (o. J.). *Tutorials & Forum (Learning Support)*. https://www.envi-met.com/learning-support — Hinweis: spezifische Feuchte in 2500 m auf etwa 8 g/kg senken, um Instabilitaeten zu vermeiden. Technische FAQ bei abstuerzenden Laeufen: Randbedingungen pruefen, u. a. ob die Windgeschwindigkeit zu niedrig (< 0,8 m/s) oder zu hoch (> 5 m/s) ist; BIO-met: UTCI unter 0,5 m/s nicht berechenbar. Seite gelesen 11.11.2026 und 15.11.2026.
 
 <a id="envimet_v3_config"></a>
 
