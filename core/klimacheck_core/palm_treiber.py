@@ -149,8 +149,9 @@ def albedo_typ(a: float) -> tuple[int, float]:
 # die äußerste Dachschicht (urban_surface_mod.f90, usm_wall_heat_model, Z. 3733–3768); der Kopplungsterm geht nicht
 # in die Zeitschrittregel ein (usm_timestep, Z. 5326–5354). Bei 1 cm Stahl (lambda 45) schaukelt die explizite
 # Rechnung auf (Liebig 15.11.2026: SIGFPE urban_surface_mod.f90:5097). Festlegung Projektleiter 15.11.2026
-# (Option B): unter Gründach statt eines solchen Dachs den häufigsten Dachsatz des Pakets mit unkritischer
-# Außenschicht; sichtbar als Modellanpassung (palm_anpassungen).
+# (Option B): unter Gründach statt eines solchen Dachs den häufigsten gedämmten Dachsatz des Pakets mit
+# unkritischer Außenschicht (sonst den häufigsten unkritischen); sichtbar als Modellanpassung (palm_anpassungen).
+GEDAEMMT_LAMBDA = 0.1             # W/(m K): Dämmschicht
 GRUEN_LEITWERT_MAX = 100.0          # W/(m² K): lambda/Dicke der Außenschicht; Stahl 1 cm: 4500, Bitumen 1 cm: 23
 
 
@@ -170,12 +171,15 @@ def gruendach_unterbau(s: Standort, gs: dict, geb: np.ndarray) -> tuple[dict, li
                 and (gruen & (s.dach_code == int(c))).any()}
     if not kritisch:
         return {}, []
-    kandidaten = [(int((geb & (s.dach_code == int(c))).sum()), c) for c, sz in gs.items()
+    # Vorrang: gedämmte Dächer (eine Schicht mit lambda <= 0,1, ein Gründach liegt auf einem Flachdach mit Dämmung),
+    # darunter der im Paket häufigste; ohne solchen Satz der häufigste unkritische
+    kandidaten = [(min(lg["lambda"] for lg in sz["schichten"]) <= GEDAEMMT_LAMBDA,
+                   int((geb & (s.dach_code == int(c))).sum()), c) for c, sz in gs.items()
                   if leitwert_aussen(sz) <= GRUEN_LEITWERT_MAX and float(sz.get("fenster", 0.0)) == 0.0
                   and (geb & (s.dach_code == int(c))).any()]
     if not kandidaten:
         raise ValueError("Gründach auf Metalldach, aber kein Dachsatz mit unkritischer Außenschicht im Paket")
-    ersatz = max(kandidaten)[1]
+    ersatz = max(kandidaten)[2]
     ersetzt, bericht = {}, []
     for c, sz in kritisch.items():
         sel = gruen & (s.dach_code == int(c))

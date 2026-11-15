@@ -40,7 +40,22 @@ STAHL = {"schichten": [{"dicke": 0.01, "lambda": 45.0, "rho_c": 3.744e6}] * 4, "
          "z0": 0.02, "name": "Stahl"}
 
 
+DAEMM = {"schichten": [{"dicke": 0.01, "lambda": 0.23, "rho_c": 1.1e6}, {"dicke": 0.1, "lambda": 0.036, "rho_c": 1.176e5}]
+         + [{"dicke": 0.06, "lambda": 0.21, "rho_c": 6e5}] * 2, "albedo": 0.4, "emissivity": 0.94, "z0": 0.02,
+         "name": "Flachdach gedämmt"}
+
+
 class Gruendach(unittest.TestCase):
+    def test_gedaemmt_vor_haeufig(self):
+        mat = {"boden": MAT["boden"], "gebaeude": dict(MAT["gebaeude"], **{"3": STAHL, "4": DAEMM})}
+        s = paket(); s.materialien = mat
+        s.gebaeude_hoehe[1, 0:3] = 6.0; s.boden_code[1, 0:3] = 0; s.wand_code[1, 0:3] = 1
+        s.dach_code[0, 1] = 3; s.dach_code[1, 0] = 4                # Satz 1 häufiger, Satz 4 gedämmt
+        s.dach_code[1, 1:3] = 1
+        s.gruen_dach = np.zeros(s.form); s.gruen_dach[0, 1] = 1.0
+        b = pids_felder(s, K)["bericht"]["paket_materialien"]["gruendach_unterbau"]
+        self.assertEqual(b[0]["ersatz"], "4")
+
     def test_metalldach_unter_gruen_ersetzt(self):
         mat = {"boden": MAT["boden"], "gebaeude": dict(MAT["gebaeude"], **{"3": STAHL})}
         s = paket(); s.materialien = mat
