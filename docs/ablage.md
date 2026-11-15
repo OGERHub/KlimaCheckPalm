@@ -3,6 +3,34 @@
 Stand 14.11.2026. Entscheidung des Projektleiters: Studien liegen in Datenordnern, getrennt vom Code,
 und sind für wissenschaftliche Nutzung zusätzlich versionierbar.
 
+## Überblick: Eingabe, Fall, Ausgabe
+
+```
+EINGABE (KC_DATEN/projekte/<p>/)          RECHNEN (Server)                  AUSGABE
+eingaben/  Rohdaten mit HERKUNFT.md
+   │ standort_bauen.py
+   ▼
+paket/     Standortpaket ──────────┐
+varianten/ Szenario (Maßnahmen) ───┼─► fall_bauen.py ─► KC_JOBS/<fall>/ ─► PALM ─► OUTPUT/*.nc
+Antrieb    Profil oder Reihe ──────┘   friert alles ein                             │
+                                                                                     ▼
+                         Szenario-Paket · Laufbericht · Analysepaket · Rohpaket (auf Abruf)
+```
+
+| Paket | Inhalt | Ort | Entsteht |
+| --- | --- | --- | --- |
+| Standortpaket | Raster des Basismodells (Gebäudehöhe, Gelände, Belag, Vegetation, Wand-/Dachcode, Grün), `materialien.json`, `paket.json` (Lage, EPSG, Drehung), `bericht.json` (Warnungen des Imports) | `projekte/<p>/paket/` | `standort_bauen.py` (`projekt.py basis`) |
+| Szenario | Maßnahmen gegenüber dem Basismodell | `projekte/<p>/varianten/<name>.json` | Weboberfläche oder Hand |
+| Antrieb | Meteo-Profil oder Mess-/TRY-Reihe mit Herkunft | `gemeinsam/klima/…`, `projekte/<p>/klima/…` | `antrieb_bauen.py`, `reihe_bauen.py` |
+| Fall | eingefroren: `INPUT/` (Static Driver, Namelist, ggf. dynamischer Treiber), `_szenario.json`, `_antrieb.json`, `_fall.json`; nach dem Lauf `OUTPUT/`, `MONITORING/` | `KC_JOBS/<fall>/` | `fall_bauen.py`, PALM |
+| Szenario-Paket | Maßnahmen als GeoPackage, Modellzustand und Unterschied zur Basis als GeoTIFF, Manifest mit Prüfsumme des Szenarios | `KC_JOBS/<fall>/<fall>_szenario_paket/` | `fall_bauen.py` |
+| Laufbericht | HTML, JSON, `.sha256`: Steckbrief, PALM-Anpassungen, Namelist, Kennzahlen, Prüfsummen aller Lauf-Dateien | `KC_JOBS/<fall>/<fall>_bericht.*` | `klimacheck_web.bericht` |
+| Analysepaket | GeoTIFF je Größe und Ausgabezeit, QML, GPKG, CSV; nur Untersuchungsgebiet | `ergebnisse/<fall>/analyse/` | `klimacheck_web.export` |
+| Ergebnisablage (Schicht 2) | Bericht, `lauf/`, `szenario_paket/`, `analyse/`, `ablage.json` | `projekte/<p>/ergebnisse/<fall>/` | `klimacheck_web.ablegen`, nach jedem Lauf selbst |
+| Rohpaket (Schicht 3) | tar des Jobordners, prüfbar gegen den Bericht | `KC_PALM_ARBEIT/LIEFERUNG/` | `lauf_paket.py packen`, auf Abruf |
+
+Was wo gespiegelt und versioniert wird: Abschnitt [Drei Schichten](#drei-schichten-eingaben-ergebnisse-rohausgabe).
+
 ## Wurzel und Aufbau
 
 Wurzel ist `KC_DATEN`, frei wählbar (Vorgabe `~/klimacheck_daten` in `core/klimacheck_core/ablage.py`,

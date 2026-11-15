@@ -27,7 +27,8 @@ die Läufe und bereitet die Ergebnisse auf. Einen eigenen Strömungs- oder Strah
 
 Die Daten (Projekte, Basismodelle, Antriebe, Batches) liegen nicht im Code-Repository, sondern im
 Datenordner `KC_DATEN` mit eigenem git-Verlauf ([Ablage](docs/ablage.md)). Die PALM-Läufe liegen in
-`KC_PALM_ARBEIT` (Vorgabe `~/dev/_palm_runs`).
+`KC_PALM_ARBEIT` (Vorgabe `~/dev/_palm_runs`). Welches Paket was enthält, von der Eingabe bis zur Ausgabe:
+[Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgabe).
 
 Die beiden Stränge bleiben getrennt: `core/` importiert nichts aus `site/`, und
 `site/` liefert nur ein Standortpaket nach `spec/`.
