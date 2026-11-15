@@ -10,7 +10,17 @@ source "$(dirname "$0")/lib.sh"
 n=0
 ok()    { printf '  ok     %s\n' "$*" | tee -a "$KC_INSTALL_LOG"; }
 fehlt() { printf '  FEHLT  %s\n' "$*" | tee -a "$KC_INSTALL_LOG"; n=$((n + 1)); }
-pruef() { if eval "$2" > /dev/null 2>&1; then ok "$1"; else fehlt "$1${3:+ – $3}"; fi; }
+# Bei Fehlschlag die letzten Zeilen der Ausgabe zeigen und die ganze Ausgabe ins Protokoll schreiben
+pruef() {
+  local aus; aus=$(mktemp)
+  if eval "$2" > "$aus" 2>&1; then ok "$1"
+  else
+    fehlt "$1${3:+ – $3}"
+    tail -n 15 "$aus" | sed 's/^/         | /'
+    { echo "--- Ausgabe: $1"; cat "$aus"; echo "---"; } >> "$KC_INSTALL_LOG"
+  fi
+  rm -f "$aus"
+}
 log "Prüfung KlimaCheck-Installation, Repository $KC_REPO ($(git -C "$KC_REPO" describe --always --dirty 2>/dev/null))"
 echo "Werkzeuge"
 for w in gfortran mpif90 mpirun nf-config cmake git patch; do pruef "$w" "command -v $w" "install/01_systempakete.sh"; done
