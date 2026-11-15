@@ -1,0 +1,129 @@
+"""Plan als Zeichenvorlage (klimacheck_web/plan.py): Ablage mit Herkunft, Umrechnung aufs gedrehte Modellgitter.
+
+Braucht rasterio, sonst übersprungen.
+  python3 -m unittest web/tests/test_plan.py
+"""
+import importlib.util
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+WEB = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(WEB))
+sys.path.insert(0, str(WEB.parent / "core"))
+from klimacheck_core.standort import Standort, modell_zu_welt  # noqa: E402
+
+HAT_RIO = importlib.util.find_spec("rasterio") is not None
+
+
+def standort(drehung=0.0):
+    ny, nx = 20, 30
+    z = np.zeros((ny, nx))
+    return Standort("hof", 50.0, 7.0, 25832, 1000.0, 2000.0, 1.0, z, np.full((ny, nx), 4), np.ones((ny, nx)),
+                    drehung_grad=drehung)
+
+
+def geotiff(x0, y0, breite_m, hoehe_m, crs="EPSG:25832", aufloesung=0.5):
+    """RGB-GeoTIFF: Westhälfte rot, Osthälfte blau (Welt-Ost)."""
+    import rasterio
+    from rasterio.io import MemoryFile
+    from rasterio.transform import from_origin
+    w, h = int(breite_m / aufloesung), int(hoehe_m / aufloesung)
+    a = np.zeros((3, h, w), dtype=np.uint8)
+    a[0, :, : w // 2] = 255
+    a[2, :, w // 2:] = 255
+    kw = dict(driver="GTiff", width=w, height=h, count=3, dtype="uint8",
+              transform=from_origin(x0, y0 + hoehe_m, aufloesung, aufloesung))
+    if crs:
+        kw["crs"] = crs
+    with MemoryFile() as m:
+        with m.open(**kw) as d:
+            d.write(a)
+        return m.read()
+
+
+@unittest.skipUnless(HAT_RIO, "rasterio fehlt")
+class Plan(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.p = Path(self.tmp.name) / "projekte" / "hof"
+        self.p.mkdir(parents=True)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_gitter_wie_modell_zu_welt(self):
+        from klimacheck_web.plan import gitter_transform
+        for dreh in (0.0, 74.2, -30.0):
+            s, p = standort(dreh), 3
+            tr = gitter_transform(s, p)
+            for c, r in ((0, 0), (17, 41), (89, 59)):
+                u, v = (c + 0.5) * s.zelle / p, s.form[0] * s.zelle - (r + 0.5) * s.zelle / p
+                erwartet = modell_zu_welt(s, u, v)
+                np.testing.assert_allclose(tr * (c + 0.5, r + 0.5), erwartet, atol=1e-6)
+
+    def test_ohne_koordinatensystem_abgelehnt(self):
+        from klimacheck_web import plan
+        with self.assertRaisesRegex(ValueError, "Koordinatensystem"):
+            plan.ablegen(self.p, standort(), "foto.tif", geotiff(990, 1990, 50, 40, crs=None))
+        with self.assertRaisesRegex(ValueError, "GeoTIFF"):
+            plan.ablegen(self.p, standort(), "foto.png", b"x")
+        self.assertFalse((self.p / "eingaben" / "planung").exists())
+
+    def test_ausserhalb_abgelehnt(self):
+        from klimacheck_web import plan
+        with self.assertRaisesRegex(ValueError, "überdeckt"):
+            plan.ablegen(self.p, standort(), "weit.tif", geotiff(5000, 5000, 50, 40))
+
+    def test_ablegen_herkunft_und_bild(self):
+        import rasterio  # noqa: F401
+        from rasterio.io import MemoryFile
+        from klimacheck_web import plan
+        s = standort()
+        r = plan.ablegen(self.p, s, "Pflanzplan Liebig.tif", geotiff(990, 1990, 50, 40), "Test")
+        self.assertEqual((r["name"], r["neu"]), ("pflanzplan_liebig", True))
+        self.assertEqual(r["ueberdeckung"], 1.0)
+        o = self.p / "eingaben" / "planung"
+        h = json.loads((o / "pflanzplan_liebig.herkunft.json").read_text())
+        self.assertEqual((h["original"], h["bemerkung"], h["epsg_plan"]), ("Pflanzplan Liebig.tif", "Test", 25832))
+        self.assertIn(f"{h['sha256']}  pflanzplan_liebig.tif", (o / "PRUEFSUMMEN.sha256").read_text())
+        self.assertFalse(plan.ablegen(self.p, s, "Pflanzplan Liebig.tif", geotiff(990, 1990, 50, 40))["neu"])
+        with self.assertRaisesRegex(ValueError, "anderem Inhalt"):
+            plan.ablegen(self.p, s, "Pflanzplan Liebig.tif", geotiff(991, 1990, 50, 40))
+        self.assertEqual([x["name"] for x in plan.liste(self.p)], ["pflanzplan_liebig"])
+        # Bild: Seitenverhältnis der Karte, Gebiet 1000–1030 liegt ganz im Plan 990–1040, Grenze rot/blau bei x=1015
+        with MemoryFile(plan.bild(s, plan.pfad(self.p, "pflanzplan_liebig"))) as m, m.open() as d:
+            b = d.read()
+        k = plan.pixel_je_zelle(s)
+        self.assertEqual(b.shape, (4, 20 * k, 30 * k))
+        self.assertTrue((b[3] == 255).all())
+        self.assertEqual(tuple(b[:3, 10 * k, 2 * k]), (255, 0, 0))
+        self.assertEqual(tuple(b[:3, 10 * k, 28 * k]), (0, 0, 255))
+
+    def test_gedreht_und_teilweise(self):
+        """Drehung 90°: Karte oben = Welt-Ost, Karte rechts = Welt-Süd (core.standort.modell_zu_welt)."""
+        from rasterio.io import MemoryFile
+        from klimacheck_web import plan
+        s = standort(90.0)
+        r = plan.ablegen(self.p, s, "halb.tif", geotiff(990, 1985, 40, 25))   # rot x<1010, blau x>1010; y ≥ 1985
+        self.assertAlmostEqual(r["ueberdeckung"], 0.5, delta=0.1)
+        with MemoryFile(plan.bild(s, plan.pfad(self.p, "halb"))) as m, m.open() as d:
+            b = d.read()
+        k = plan.pixel_je_zelle(s)
+        self.assertEqual(tuple(b[:, 2 * k, 5 * k]), (0, 0, 255, 255))      # u=5, v=18: x=1018, y=1995
+        self.assertEqual(tuple(b[:, 18 * k, 5 * k]), (255, 0, 0, 255))     # v=2: x=1002
+        self.assertEqual(b[3, 10 * k, 25 * k], 0)                           # u=25: y=1975, außerhalb des Plans
+
+    def test_name_und_pfad(self):
+        from klimacheck_web import plan
+        self.assertEqual(plan.name_aus("../x/Plan  1.TIF"), "plan_1")
+        with self.assertRaises(ValueError):
+            plan.pfad(self.p, "../geheim")
+
+
+if __name__ == "__main__":
+    unittest.main()

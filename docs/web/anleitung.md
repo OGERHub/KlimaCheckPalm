@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 15.11.2026, Version 0.9.25. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 15.11.2026, Version 0.9.26. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../softwarestand.md). Alle Skripte mit Aufruf: [Werkzeuge](../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../palm/methode-les-tagesgang.md).
 
@@ -200,6 +200,30 @@ zeigt Gründächer grün gefüllt und begrünte Fassaden mit grünem Rand; die I
 Übersetzung nach PALM: `building_fraction` je Gebäudesäule, Wand + Fenster + Grün = 1, Fenster
 nach Gebäudetyp, Fassadengrün höchstens 1 − Fensteranteil
 ([Begrünung](../palm/begruenung.md)). In PALM gilt die Fassadenbegrünung für alle Wände der Säule.
+
+### Plan als Vorlage
+
+Ein georeferenzierter Plan (Pflanz-, Pflaster- oder Bebauungsplan) lässt sich unter die Bearbeitungskarte
+legen und abzeichnen. Er ist **nur Zeichenvorlage**: In die Simulation gehen allein die Maßnahmen ein, die man
+mit den Werkzeugen setzt und die in der Szenario-JSON stehen.
+
+1. **Georeferenzieren in QGIS** (Layer › Georeferenzierer): Plan oder Foto laden, Passpunkte an eindeutige
+   Stellen setzen (Gebäudeecken, Flurstücksgrenzen aus ALKIS, Bordsteinecken), Ziel-KBS des Standorts wählen
+   (meist EPSG:25832), bei schräg fotografierten oder gefalteten Plänen Thin Plate Spline, Ausgabe GeoTIFF.
+   Ein georeferenziertes PDF (GeoPDF) öffnet QGIS ohne Passpunkte; Exportieren › Speichern unter › GeoTIFF.
+2. **Hochladen:** in „Hof bearbeiten“ **Plan hochladen** und das GeoTIFF wählen. Der Server prüft
+   Koordinatensystem und Lage (der Plan muss das Gebiet wenigstens teilweise überdecken) und legt es mit
+   Herkunft ab: `projekte/<p>/eingaben/planung/<name>.tif`, dazu `<name>.herkunft.json` (Originalname, Zeit,
+   Prüfsumme, KBS, Überdeckung) und eine Zeile in `PRUEFSUMMEN.sha256`. Planverfasser und Planstand bitte in
+   `HERKUNFT.md` desselben Ordners nachtragen; ins Daten-git trägt man den Plan selbst ein.
+3. **Anzeigen:** Plan wählen, **Deckkraft** einstellen. Der Server rechnet den Plan auf das (gedrehte)
+   Modellgitter um, andere KBS werden umprojiziert. Bäume, PALM-Bäume und das gerade gezeichnete Polygon
+   liegen darüber; in den Ergebnisansichten und bei Schatten wird der Plan nicht gezeigt.
+4. **Abzeichnen** mit den vorhandenen Werkzeugen: PALM-Baum je Gattung per Klick, Belag Fläche als Polygon,
+   Vegetation malen. Die Prüfung der Maßnahmen meldet wie immer, wenn ein Baum auf einem Gebäude landet.
+
+Nur Standorte im Datenordner (`projekte/<p>/`) haben Pläne. Passpunkte im Browser setzen geht nicht; dafür
+bleibt QGIS das Werkzeug.
 
 ### Schatten und Sonnenstunden (sofort, ohne Simulation)
 
@@ -578,6 +602,7 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 | Kopf | Erweitert | weitere Einstellungen ein- oder ausblenden |
 | Kopf | Hilfe | diese Seite |
 | Hof bearbeiten | Ansicht | Material, Herkunft oder Gebäudehöhe |
+| Hof bearbeiten | Plan, Deckkraft, Plan hochladen | georeferenziertes GeoTIFF als Zeichenvorlage ablegen und unter der Karte zeigen (nicht im Modell) |
 | Szenario | Anlegen | neues Szenario als Kopie des gewählten |
 | Szenario | Export / Import | Szenario als JSON herunterladen bzw. aus JSON anlegen (geprüft) |
 | Szenario | Löschen | Datei in `.geloescht` umbenennen |

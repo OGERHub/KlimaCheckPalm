@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 0.9.25</title>
+<title>KlimaCheck Web 0.9.26</title>
 <style>
 .schwebend{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(820px,94vw);max-height:80vh;overflow:auto;
  background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
@@ -81,6 +81,9 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div class="row"><label>Ansicht <select id="ansicht" title="Material: Bodenbelag. Herkunft: geprüft/festgelegt, automatisch, Fallback. Gebäudehöhe: Grautöne nach Höhe.">
    <optgroup label="Eingaben"><option value="material">Material</option><option value="herkunft">Herkunft</option><option value="hoehe">Gebäudehöhe</option></optgroup>
    <optgroup label="Sonne und Schatten (sofort, ohne Simulation)"><option value="schatten">Schattenwurf zur Uhrzeit</option><option value="sonnenstunden">Sonnenstunden am Tag</option></optgroup></select></label><button class="ibtn" data-erkl="ansicht" title="Was zeigt die gewählte Ergebnisgröße? Erklärung mit Grafik">i</button></div>
+  <div class="row" id="planzeile"><label>Plan <select id="plan"><option value="">keiner</option></select></label>
+   <label>Deckkraft <input id="plandeck" type="range" min="0.1" max="1" step="0.05" value="0.6" style="width:7em"></label>
+   <label class="knopf" id="planknopf" title="Georeferenziertes GeoTIFF (z. B. aus dem QGIS-Georeferenzierer) als Zeichenvorlage ablegen">Plan hochladen<input id="planhoch" type="file" accept=".tif,.tiff" style="display:none"></label></div>
   <div class="row" id="schattenzeile" style="display:none"><label title="Uhrzeit (Ortszeit, Sommerzeit) am Tag aus „Rechnen“">Uhr <input id="schattenuhr" type="range" min="5" max="21.5" step="0.25" value="15" style="width:12em"></label>
    <b id="schattentext"></b><button id="schattenplay" title="Tagesgang des Schattens abspielen">▶ Abspielen</button></div>
   <canvas id="karte" width="600" height="600" aria-label="Bearbeitbare Karte des Hofs"></canvas>
@@ -343,7 +346,7 @@ function hashAnwenden(){if(!HASH)return;const h=HASH;HASH=null;
 const ctx=$('karte').getContext('2d');
 // PALM building_type 1–6 (urban_surface_mod.f90, building_type_name)
 const GTYP={1:'Wohngebäude bis 1950',2:'Wohngebäude 1951–2000',3:'Wohngebäude ab 2001',4:'Bürogebäude bis 1950',5:'Bürogebäude 1951–2000',6:'Bürogebäude ab 2001'};
-let poly=null,MWERTE=null;   // Polygon im Zeichnen: [{x,y,mx,my}], maus = [mx,my]
+let poly=null,MWERTE=null,PLANBILD=null,planStandort=null;   // Polygon im Zeichnen: [{x,y,mx,my}], maus = [mx,my]
 
 // Rückfrage im Fenster statt confirm(): der eingebaute Browser der Desktop-App zeigt confirm() nicht an
 function frage(text){return new Promise(ok=>{const d=document.createElement('div');d.className='schwebend';d.setAttribute('role','dialog');d.style.top='25vh';d.style.width='min(460px,92vw)';
@@ -405,9 +408,29 @@ async function start(){
  }catch(e){meldung(e.message,1)}
 }
 async function laden(sz){
- try{Z=await api(`/api/zustand?standort=${$('standort').value}&szenario=${sz}`);zeigen();await faelleLaden();meldung(`Szenario ${Z.szenario} geladen.`)}catch(e){meldung(e.message,1)}
+ try{Z=await api(`/api/zustand?standort=${$('standort').value}&szenario=${sz}`);if(planStandort!==Z.standort){planStandort=Z.standort;PLANBILD=null;await planeLaden()}zeigen();await faelleLaden();meldung(`Szenario ${Z.szenario} geladen.`)}catch(e){meldung(e.message,1)}
 }
 $('standort').onchange=()=>{metaCache={};laden('ist')};$('szenario').onchange=()=>laden($('szenario').value);
+
+// ---------- Plan als Zeichenvorlage (plan.py): nur Anzeige, nie Teil des Modells ----------
+async function planeLaden(){const alt=$('plan').value;
+ try{const l=await api(`/api/plan?standort=${Z.standort}`);$('plan').innerHTML='<option value="">keiner</option>'+l.map(p=>`<option value="${besc(p.name)}" title="${besc(p.bemerkung||p.datei)}">${besc(p.name)}</option>`).join('');
+  $('plan').disabled=false;$('planknopf').style.display='';if(l.some(p=>p.name===alt))$('plan').value=alt;else $('plan').value=''}
+ catch(e){$('plan').innerHTML='<option value="">nur bei Projekten</option>';$('plan').disabled=true;$('planknopf').style.display='none'}
+ await planBild()}
+async function planBild(){const n=$('plan').value,sid=Z&&Z.standort;PLANBILD=null;if(!n||!sid){if(Z)zeichnen();return}
+ try{const r=await fetch(`/api/plan/bild?standort=${sid}&name=${encodeURIComponent(n)}`,{cache:'no-store'});
+  if(!r.ok){const d=await r.json().catch(()=>({detail:r.statusText}));throw Error(d.detail||'Fehler')}
+  const im=new Image();im.onload=()=>{if($('plan').value===n&&Z&&Z.standort===sid){PLANBILD=im;zeichnen()}};im.src=URL.createObjectURL(await r.blob())}
+ catch(e){meldung('Plan: '+e.message,1)}}
+function planMalen(){if(!PLANBILD||!$('plan').value)return;ctx.save();ctx.globalAlpha=+$('plandeck').value;ctx.drawImage(PLANBILD,0,0,$('karte').width,$('karte').height);ctx.restore()}
+$('plan').onchange=planBild;$('plandeck').oninput=()=>{if(Z)zeichnen()};
+$('planhoch').onchange=async ev=>{const d=ev.target.files[0];if(!d||!Z)return;meldung(`Plan ${d.name} wird geprüft …`);
+ try{const r=await fetch(`/api/plan?standort=${Z.standort}&datei=${encodeURIComponent(d.name)}`,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:d});
+  const j=await r.json().catch(()=>({detail:r.statusText}));if(!r.ok)throw Error(j.detail||'Fehler');
+  await planeLaden();$('plan').value=j.name;await planBild();
+  meldung(`Plan ${j.name} ${j.neu?'abgelegt':'lag schon vor'}; er überdeckt ${Math.round(j.ueberdeckung*100)} % des Gebiets. Nur Vorlage: Maßnahmen mit den Werkzeugen setzen.`)}
+ catch(e){meldung(e.message,1)}finally{ev.target.value='';befehleLaden()}};
 
 // ---------- Szenario ----------
 function zeigen(){
@@ -481,6 +504,7 @@ function zeichnen(){
   const v=Z.veg_typ?Z.veg_typ[i][j]:0;
   if(v&&a!=='herkunft'){ctx.fillStyle=v===1?'#1f5f2acc':'#6b8e23cc';ctx.fillRect(j*p+p*.15,i*p+p*.15,p*.7,p*.7)}
  }
+ planMalen();
  for(const b of Z.baeume){const [cx,cy]=aufKarte(b.x,b.y);ctx.beginPath();ctx.arc(cx,cy,(b.kronenradius||1)/Z.zelle_m*p,0,7);ctx.setLineDash(b.vollstaendig?[]:[4,3]);
   ctx.lineWidth=2;ctx.strokeStyle=b.vollstaendig?'#1d5e24':'#e07b00';ctx.fillStyle=b.vollstaendig?'#2e7d3266':'#e07b0022';ctx.fill();ctx.stroke();ctx.setLineDash([])}
  for(const q of Z.pflanzen||[]){const [cx,cy]=aufKarte(q.x,q.y);ctx.beginPath();ctx.arc(cx,cy,q.werte.kronendurchmesser/2/Z.zelle_m*p,0,7);
@@ -503,7 +527,8 @@ function zeichnen(){
  if(poly&&poly.length){ctx.strokeStyle='#d00';ctx.lineWidth=2;ctx.beginPath();poly.forEach((e,k)=>k?ctx.lineTo(e.mx,e.my):ctx.moveTo(e.mx,e.my));if(poly.maus)ctx.lineTo(...poly.maus);ctx.stroke();
   ctx.fillStyle='#d00';poly.forEach(e=>{ctx.beginPath();ctx.arc(e.mx,e.my,3,0,7);ctx.fill()})}
  $('legende').innerHTML=a==='herkunft'?Object.values(HERK).map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join(''):
-  [...new Set(Z.boden_code.flat())].filter(c=>c>0).map(c=>`<span><i style="background:${mfarbe(c)}"></i>${mname(c)}</span>`).join('')+'<span><i style="background:#777"></i>Gebäude</span><span><i style="background:#1f5f2a"></i>Baumzellen</span><span><i style="background:#6b8e23"></i>Hecke</span><span><i style="background:rgba(80,160,60,.7)"></i>Gründach</span><span><i style="background:#fff;border:2px solid #2e8b3a"></i>Fassadengrün</span><span><i style="border:2px solid #1d5e24;border-radius:50%"></i>Baum</span><span><i style="border:2px solid #0b4f6c;border-radius:50%"></i>PALM-Baum</span>';
+  [...new Set(Z.boden_code.flat())].filter(c=>c>0).map(c=>`<span><i style="background:${mfarbe(c)}"></i>${mname(c)}</span>`).join('')+'<span><i style="background:#777"></i>Gebäude</span><span><i style="background:#1f5f2a"></i>Baumzellen</span><span><i style="background:#6b8e23"></i>Hecke</span><span><i style="background:rgba(80,160,60,.7)"></i>Gründach</span><span><i style="background:#fff;border:2px solid #2e8b3a"></i>Fassadengrün</span><span><i style="border:2px solid #1d5e24;border-radius:50%"></i>Baum</span><span><i style="border:2px solid #0b4f6c;border-radius:50%"></i>PALM-Baum</span>'+
+  (PLANBILD&&$('plan').value?`<span class="hint" style="width:100%">Plan ${besc($('plan').value)} als Vorlage (nicht im Modell)</span>`:'');
 }
 $('ansicht').onchange=()=>{const a=$('ansicht').value;$('schattenzeile').style.display=a==='schatten'?'flex':'none';
  if(a.startsWith('erg:'))linksLaden();else if(a==='schatten'||a==='sonnenstunden')schattenLaden();else zeichnen()};

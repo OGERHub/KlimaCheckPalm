@@ -5,6 +5,14 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](docs/arbeitsstand.md).
 
+## 0.9.26 – 15.11.2026
+
+- Plan als Zeichenvorlage: In „Hof bearbeiten“ lässt sich ein georeferenziertes GeoTIFF (z. B. aus dem
+  QGIS-Georeferenzierer) hochladen und mit einstellbarer Deckkraft unter die Karte legen. Der Server prüft
+  Koordinatensystem und Lage, legt den Plan mit Herkunft und Prüfsumme in `projekte/<p>/eingaben/planung/` ab
+  und rechnet ihn auf das gedrehte Modellgitter um (`klimacheck_web/plan.py`, `/api/plan`). Der Plan ist nie
+  Teil des Modells; abgezeichnet wird mit den vorhandenen Werkzeugen in die Szenario-JSON.
+
 ## 0.9.25 – 15.11.2026
 
 - Parameterhilfe: alle Eingabefelder mit Mouseover und i-Fenster (Text, Quelle), Hilfe-Abschnitt „Eingaben erklärt“;

@@ -1,6 +1,6 @@
 # Softwarestand
 
-Stand 15.11.2026, Version 0.9.25 ([CHANGELOG](../CHANGELOG.md)); Neuerungen seit 0.9.18 im CHANGELOG. Was im Repository implementiert und
+Stand 15.11.2026, Version 0.9.26 ([CHANGELOG](../CHANGELOG.md)); Neuerungen seit 0.9.18 im CHANGELOG. Was im Repository implementiert und
 getestet ist, welche Programme außerhalb laufen und wie ein Fall entsteht. Was offen ist, steht im
 [Arbeitsstand](arbeitsstand.md); die fachliche Begründung in der
 [Methode](palm/methode-les-tagesgang.md). Der Stand vom 11.11.2026 (Läufe, Puffervergleich,

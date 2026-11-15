@@ -13,14 +13,14 @@ from pathlib import Path
 
 import numpy as np
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel
 
-from . import ergebnisse, werkzeuge, zugang
+from . import ergebnisse, plan, werkzeuge, zugang
 from .batch import Batches
 from .speicher import Speicher
 
-VERSION = "0.9.25"
+VERSION = "0.9.26"
 app = FastAPI(title=f"KlimaCheck Web {VERSION}")
 sp = Speicher()
 bt = Batches(sp, sp.k.batches)
@@ -221,6 +221,40 @@ class Import(BaseModel):
 @app.post("/api/szenario/import")
 def szenario_import(q: Import):
     return _fehler(lambda: (sp.szenario_import(q.standort, q.name, q.inhalt), sp.zustand(q.standort, q.name))[1])
+
+
+def _projekt_ordner(standort: str) -> Path:
+    sp._sid(standort)
+    o = sp.daten / "projekte" / standort
+    if not o.is_dir():
+        raise ValueError(f"Pläne gibt es nur für Projekte im Datenordner (projekte/{standort} fehlt)")
+    return o
+
+
+@app.get("/api/plan")
+def plan_liste(standort: str):
+    """Georeferenzierte Pläne des Projekts (eingaben/planung/*.tif), nur Zeichenvorlage."""
+    return _fehler(lambda: plan.liste(_projekt_ordner(standort)))
+
+
+@app.post("/api/plan")
+async def plan_hochladen(standort: str, datei: str, request: Request, bemerkung: str = ""):
+    """GeoTIFF als Rohdaten im Rumpf (kein Formular); Prüfung und Herkunft in plan.ablegen."""
+    inhalt = await request.body()
+
+    def ablegen():
+        r = plan.ablegen(_projekt_ordner(standort), sp.standort(standort)[0], datei, inhalt, bemerkung)
+        sp.protokolliere("plan_abgelegt", standort=standort, plan=r["name"], neu=r["neu"],
+                         ueberdeckung=round(r["ueberdeckung"], 3))
+        return dict(r, plaene=plan.liste(_projekt_ordner(standort)))
+    return _fehler(ablegen)
+
+
+@app.get("/api/plan/bild")
+def plan_bild(standort: str, name: str):
+    """Plan als PNG im Modellgitter des Standorts (wie die Karte: Spalten × Zeilen, Modell-Nord oben)."""
+    o = _fehler(lambda: _projekt_ordner(standort))
+    return Response(_fehler(lambda: plan.bild(sp.standort(standort)[0], plan.pfad(o, name))), media_type="image/png")
 
 
 @app.get("/api/befehle")

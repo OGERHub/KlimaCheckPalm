@@ -1,0 +1,197 @@
+"""Georeferenzierte Pläne als Zeichenvorlage in „Hof bearbeiten“ (docs/web/anleitung.md, „Plan als Vorlage“).
+
+Ein Plan ist ein GeoTIFF mit Koordinatensystem, z. B. aus dem QGIS-Georeferenzierer. Er liegt mit Herkunft in
+``projekte/<p>/eingaben/planung/`` und wird für die Anzeige auf das (gedrehte) Modellgitter des Standorts
+umgerechnet. Er ist nie Teil des Modells: digitalisiert wird mit den Werkzeugen der Oberfläche in die
+Szenario-JSON.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+
+import numpy as np
+
+ENDUNGEN = (".tif", ".tiff")
+MAX_BYTES = 200 * 1024 * 1024
+MAX_KANTE_PX = 1400                     # längste Bildkante der Anzeige
+_cache: dict[tuple, bytes] = {}
+
+
+def ordner(projekt: Path) -> Path:
+    return projekt / "eingaben" / "planung"
+
+
+def name_aus(dateiname: str) -> str:
+    stamm = Path(dateiname or "").stem.lower()
+    stamm = re.sub(r"[^a-z0-9_-]+", "_", stamm).strip("_-")[:60]
+    if not stamm:
+        raise ValueError("Dateiname ohne verwendbare Zeichen")
+    return stamm
+
+
+def gitter_transform(s, p: int):
+    """Affine (rasterio) für ein Bild mit p Pixeln je Zelle, Zeile 0 = Modell-Nord, wie die Karte im Browser.
+
+    Pixel (Spalte c, Zeile r) liegt bei u = c·d, v = H − r·d (d = zelle/p, H = zeilen·zelle);
+    Welt nach core.standort.modell_zu_welt.
+    """
+    from rasterio.transform import Affine
+    t = np.radians(s.drehung_grad)
+    d, hoehe = s.zelle / p, s.form[0] * s.zelle
+    return Affine(d * np.cos(t), -d * np.sin(t), s.x0 + hoehe * np.sin(t),
+                  -d * np.sin(t), -d * np.cos(t), s.y0 + hoehe * np.cos(t))
+
+
+def pixel_je_zelle(s) -> int:
+    return max(1, MAX_KANTE_PX // max(s.form))
+
+
+def _rgba(r, ziel_tr, breite, hoehe, epsg) -> np.ndarray:
+    """Plan auf das Zielgitter umrechnen; außerhalb des Plans durchsichtig."""
+    from rasterio.enums import Resampling
+    from rasterio.warp import reproject
+    ziel_crs = f"EPSG:{epsg}"
+
+    def umrechnen(band, art=Resampling.bilinear, nodata=None):
+        aus = np.zeros((hoehe, breite), dtype=np.float32)
+        reproject(band.astype(np.float32), aus, src_transform=r.transform, src_crs=r.crs, src_nodata=nodata,
+                  dst_transform=ziel_tr, dst_crs=ziel_crs, dst_nodata=0, resampling=art)
+        return aus
+
+    if r.count == 1 and r.colorinterp[0].name == "palette":
+        tab = r.colormap(1)
+        idx = r.read(1)
+        lut = np.zeros((256, 4), dtype=np.uint8)
+        for k, v in tab.items():
+            if 0 <= k < 256:
+                lut[k] = v
+        quelle = np.moveaxis(lut[idx], -1, 0)
+    else:
+        quelle = r.read()
+    if quelle.dtype != np.uint8:                         # z. B. 16 bit: 2.–98. Perzentil auf 0–255
+        q = quelle.astype(np.float64)
+        lo, hi = np.nanpercentile(q, 2), np.nanpercentile(q, 98)
+        quelle = np.clip((q - lo) / max(hi - lo, 1e-9) * 255, 0, 255).astype(np.uint8)
+    if quelle.shape[0] in (1, 2):                        # Grau (+ Alpha)
+        quelle = np.concatenate([quelle[:1]] * 3 + [quelle[1:]], axis=0)
+    farben = [umrechnen(quelle[i]) for i in range(3)]
+    if quelle.shape[0] >= 4:
+        maske_q = quelle[3]
+    else:
+        maske_q = r.dataset_mask()                       # 0 = nodata, 255 = gültig
+    maske = umrechnen((maske_q > 0).astype(np.uint8) * 255, Resampling.nearest)   # außerhalb: 0
+    alpha = np.where(maske > 127, 255, 0)
+    return np.stack(farben + [alpha]).round().clip(0, 255).astype(np.uint8)
+
+
+def png(rgba: np.ndarray) -> bytes:
+    from rasterio.io import MemoryFile
+    with MemoryFile() as m:
+        with m.open(driver="PNG", width=rgba.shape[2], height=rgba.shape[1], count=4, dtype="uint8") as d:
+            d.write(rgba)
+        return m.read()
+
+
+def bild(s, pfad: Path) -> bytes:
+    """PNG des Plans im Modellgitter (Seitenverhältnis der Karte, Norden der Karte oben)."""
+    import rasterio
+    p = pixel_je_zelle(s)
+    schluessel = (str(pfad), pfad.stat().st_mtime_ns, s.form, s.x0, s.y0, s.drehung_grad, s.zelle, p)
+    if schluessel not in _cache:
+        with rasterio.open(pfad) as r:
+            if r.crs is None:
+                raise ValueError(f"{pfad.name}: kein Koordinatensystem")
+            rgba = _rgba(r, gitter_transform(s, p), s.form[1] * p, s.form[0] * p, s.epsg)
+        if len(_cache) > 8:
+            _cache.clear()
+        _cache[schluessel] = png(rgba)
+    return _cache[schluessel]
+
+
+def _ueberdeckung(s, r) -> float:
+    """Anteil der Modellzellen (Stichprobe), deren Mittelpunkt im Planrechteck liegt."""
+    from klimacheck_core.standort import modell_zu_welt
+    from rasterio.warp import transform as umproj
+    ny, nx = s.form
+    jj, ii = np.meshgrid(np.arange(0, nx, max(1, nx // 40)) + 0.5, np.arange(0, ny, max(1, ny // 40)) + 0.5)
+    x, y = modell_zu_welt(s, jj * s.zelle, (ny - ii) * s.zelle)
+    x, y = (np.asarray(v).ravel() for v in (x, y))
+    px_, py_ = umproj(f"EPSG:{s.epsg}", r.crs, x.tolist(), y.tolist())
+    spalte, zeile = ~r.transform * (np.asarray(px_), np.asarray(py_))
+    drin = (spalte >= 0) & (spalte < r.width) & (zeile >= 0) & (zeile < r.height)
+    return float(drin.mean())
+
+
+def liste(projekt: Path) -> list[dict]:
+    o = ordner(projekt)
+    aus = []
+    for f in sorted(o.glob("*")) if o.is_dir() else []:
+        if f.suffix.lower() not in ENDUNGEN:
+            continue
+        h = f.with_name(f.stem + ".herkunft.json")
+        d = json.loads(h.read_text(encoding="utf-8")) if h.exists() else {}
+        aus.append({"name": f.stem, "datei": f.name, "bytes": f.stat().st_size,
+                    "bemerkung": d.get("bemerkung", ""), "hochgeladen": d.get("hochgeladen"),
+                    "ueberdeckung": d.get("ueberdeckung"), "epsg_plan": d.get("epsg_plan")})
+    return aus
+
+
+def pfad(projekt: Path, name: str) -> Path:
+    if not re.fullmatch(r"[a-z0-9_-]{1,60}", name or ""):
+        raise ValueError("Planname ungültig")
+    for e in ENDUNGEN:
+        f = ordner(projekt) / f"{name}{e}"
+        if f.exists():
+            return f
+    raise FileNotFoundError(f"Plan {name} nicht vorhanden")
+
+
+def ablegen(projekt: Path, s, dateiname: str, inhalt: bytes, bemerkung: str = "") -> dict:
+    """GeoTIFF prüfen und mit Herkunft ablegen; gleicher Inhalt unter gleichem Namen ist kein Fehler."""
+    from rasterio.errors import RasterioIOError
+    from rasterio.io import MemoryFile
+    if Path(dateiname or "").suffix.lower() not in ENDUNGEN:
+        raise ValueError("Nur GeoTIFF (.tif). Fotos und PDF erst in QGIS georeferenzieren "
+                         "(Layer › Georeferenzierer, Ausgabe GeoTIFF), siehe Hilfe, Anleitung „Plan als Vorlage“.")
+    if not inhalt:
+        raise ValueError("Leere Datei")
+    if len(inhalt) > MAX_BYTES:
+        raise ValueError(f"Plan größer als {MAX_BYTES // 2**20} MB")
+    name = name_aus(dateiname)
+    try:
+        with MemoryFile(inhalt) as m, m.open() as r:
+            if r.crs is None:
+                raise ValueError(f"{dateiname}: kein Koordinatensystem. Erst in QGIS georeferenzieren "
+                                 "(Ausgabe GeoTIFF mit Ziel-KBS, z. B. EPSG:25832).")
+            if r.transform.is_identity:
+                raise ValueError(f"{dateiname}: keine Georeferenz (Einheitstransformation)")
+            anteil = _ueberdeckung(s, r)
+            epsg_plan = r.crs.to_epsg()
+            baender = r.count
+    except RasterioIOError as e:
+        raise ValueError(f"{dateiname}: kein lesbares GeoTIFF ({e})") from e
+    if anteil == 0:
+        raise ValueError(f"{dateiname}: Plan überdeckt das Gebiet des Standorts nicht (Koordinatensystem prüfen)")
+    sha = hashlib.sha256(inhalt).hexdigest()
+    o = ordner(projekt)
+    o.mkdir(parents=True, exist_ok=True)
+    ziel = o / f"{name}.tif"
+    if ziel.exists():
+        if hashlib.sha256(ziel.read_bytes()).hexdigest() == sha:
+            return {"name": name, "neu": False, "ueberdeckung": anteil}
+        raise ValueError(f"Plan {name} gibt es schon mit anderem Inhalt; Datei umbenennen")
+    ziel.write_bytes(inhalt)
+    herkunft = {"datei": ziel.name, "original": dateiname, "sha256": sha, "bytes": len(inhalt),
+                "hochgeladen": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "bemerkung": bemerkung, "epsg_plan": epsg_plan, "baender": baender,
+                "ueberdeckung": round(anteil, 3), "standort_epsg": s.epsg,
+                "verwendung": "nur Zeichenvorlage, nicht Teil des Modells"}
+    (o / f"{name}.herkunft.json").write_text(json.dumps(herkunft, ensure_ascii=False, indent=1) + "\n",
+                                             encoding="utf-8")
+    with open(o / "PRUEFSUMMEN.sha256", "a", encoding="utf-8") as fh:
+        fh.write(f"{sha}  {ziel.name}\n")
+    return {"name": name, "neu": True, "ueberdeckung": anteil}

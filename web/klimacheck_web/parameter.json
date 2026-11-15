@@ -252,6 +252,18 @@
    "text": "Ohne Wert bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen. Bei gemessenem Antrieb gilt das Tagesmittel der Messreihe.",
    "quelle": "anleitung.md#7-wetter-meteo-profil",
    "titel": "Wassertemperatur"
+  },
+  "plan": {
+   "titel": "Plan als Vorlage",
+   "kurz": "Georeferenzierter Plan unter der Karte, nur zum Abzeichnen; nicht Teil des Modells.",
+   "text": "Zeigt einen georeferenzierten Plan (GeoTIFF aus projekte/<p>/eingaben/planung/) unter Bäumen und Maßnahmen, umgerechnet auf das gedrehte Modellgitter des Standorts. Maßnahmen setzt man darauf mit den Werkzeugen; sie landen wie immer in der Szenario-JSON. Der Plan selbst geht nie in eine Simulation ein. Georeferenzieren in QGIS (Layer › Georeferenzierer, Passpunkte an Gebäudeecken oder Flurstücksgrenzen aus ALKIS, Ausgabe GeoTIFF mit Ziel-KBS des Standorts, z. B. EPSG:25832). Andere KBS rechnet der Server um.",
+   "quelle": "anleitung.md#plan-als-vorlage"
+  },
+  "plandeck": {
+   "titel": "Deckkraft des Plans",
+   "kurz": "Wie stark der Plan die Eingabekarte überdeckt (0,1 bis 1).",
+   "text": "Bei 1 verdeckt der Plan Belag und Gebäude ganz, bei kleinen Werten scheint die Eingabekarte durch. Bäume, PALM-Bäume und das gerade gezeichnete Polygon liegen immer darüber.",
+   "quelle": "anleitung.md#plan-als-vorlage"
   }
  }
 }
