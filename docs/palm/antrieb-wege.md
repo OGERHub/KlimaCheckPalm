@@ -144,14 +144,19 @@ Sommer) und, für reale Tage, die eigene Messung. Der stündliche 1-km-Basisdate
 [Krähenmann et al.](../literatur/literatur.md#dwd_try_basis_v001)) wird deshalb vorerst nicht als Quelle
 angebunden; höchstens einmalig für den Server, wenn ein bestimmter realer Tag aus diesem Zeitraum gebraucht wird.
 
-**Gebaut (15.11.2026, Zelle 507694087595, Steinmühle), Vorschlag zur Prüfung:**
-- `projekte/steinmuehle/klima/try2015_hitze`: TRY2015 extremer Sommer, 08.–10.07.
-  - Heißestes Drei-Tage-Fenster mit wenig Wind (2,1 m/s) und wenig Bewölkung (1,5 Achtel).
-  - Liegt in Periode 27 von `heat_periods.csv`.
-  - T bis 33,6 °C, gemittelte Richtung 63°.
-- `projekte/steinmuehle/klima/try2045_hitze`: TRY2045 extremer Sommer, 09.–11.08.
-  - Tmax im Mittel 35,0 °C, Bewölkung 1,2 Achtel.
-  - T bis 36,4 °C, gemittelte Richtung 317°.
+**Gebaut (15.11.2026), Fenster abgestimmt mit dem Projektleiter;** gleiche Fenster für die Steinmühle
+(`projekte/steinmuehle/klima/`, Kachel 507694087595) und die Liebigstraße (`projekte/liebig/klima/`, Kachel
+508068087732), weil beide Kacheln dieselben Witterungsabschnitte enthalten:
+
+| Reihe | Datei | Tage | Charakter (Tmax je Tag, Steinmühle) |
+| --- | --- | --- | --- |
+| `try2015_hitze` | TRY2015 extremer Sommer | 08.–10.07. | Aufbau einer Hitzeperiode, wenig Wind, kaum Wolken: 30,1 / 32,3 / 33,7 °C |
+| `try2015_spitze` | TRY2015 extremer Sommer | 19.–21.07. | einzelner Spitzentag vor Abkühlung: 26,6 / 29,7 / 33,3 °C, am 22.07. 23,7 °C |
+| `try2045_hitze` | TRY2045 extremer Sommer | 08.–12.08. | fünf heiße Tage mit zwei Spitzen: 35,2 / 36,6 / 34,1 / 34,2 / 36,9 °C |
+
+Die Tagesmaxima stammen aus den TRY-Zeilen; die Reihen enthalten Werte zur vollen Stunde (Mittel zweier Zeilen)
+und liegen deshalb etwas darunter. An der Liebigstraße ist der Wind schwächer: In `try2015_hitze` liegt er dort in
+82 von 98 Stunden unter dem Mindestwind von 2 m/s.
 
 ### 4.3 Eigene Messung
 
