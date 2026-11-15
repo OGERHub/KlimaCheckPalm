@@ -303,9 +303,10 @@ großräumige Strömung. Daraus folgt dreierlei:
    ([ENVI-met nennt unter 0,8 m/s eine Prüfgrenze](../literatur/literatur.md#envimet_support)). RANS kann
    Ablösungen nur sehr schwach nachbilden.
 3. Auch die LES erzeugt Ablösungen nur dort, wo Gitter, Oberflächen und Antrieb sie zulassen. Die Stellen, an
-   denen sie entstehen, werden damit entscheidend für die Belastung bei Windstille. Die Oberflächentemperatur aus
-   dem schnellen Oberflächenmodus zeigt, wo die heißen Flächen liegen, also wo Ablösungen zu erwarten sind; als
-   Gesamtmodell ergänzen sich Oberflächenmodus (wo) und LES (was dort geschieht).
+   denen sie entstehen, werden damit entscheidend für die Belastung bei Windstille. Die Oberflächentemperatur ist
+   zusammen mit der Struktur (Gebäude, Kanten, Flächenwechsel) im Verhältnis zur Windrichtung eine gute
+   Grundlage, Ablösungen vorherzusagen, so wie ein Streckenflieger Thermik sucht. Das macht den schnellen
+   Oberflächenmodus wertvoll, ohne dass er die LES ersetzt oder ihr die Orte vorgibt.
 
 **Folgen für Läufe und Auswertung (Vorschlag):**
 - Die Rauschschwelle hängt von der Lage ab: Bei Windstille dominieren die Ablösungen die Momentanfelder, die
