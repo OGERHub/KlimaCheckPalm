@@ -164,6 +164,8 @@ wurden gefunden, lokal behoben und gegengeprüft (Abschnitt 8).
 
 ### 4.5 Gemessener Antrieb (Messreihe)
 
+Übersicht aller Antriebswege, Bedarf von PALM und Adapter: [Antrieb: Wege, Bedarf, Adapter](antrieb-wege.md).
+
 Für reale Tage, etwa die Steinmühle am 26./27.06.2026, ersetzt eine Messreihe den linearen
 Tagesgang: `fall_bauen.py --antrieb-reihe <name>_protokoll.json`. Das Protokoll stammt aus
 `antrieb_bauen.py` (Stationsdaten und DWD-Strahlung und -Druck,
