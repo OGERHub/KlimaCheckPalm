@@ -256,7 +256,11 @@ class Batches:
                 f"fall_{e['nr']}",
                 "",
             ]
-        ende = ['log "BATCH ENDE"', 'touch "$B/ENDE"', ""]
+        ende = [  # Sicherheitsnetz: legt ab, was je Fall nicht abgelegt wurde (docs/ablage.md, Schicht 2)
+            f"log {q('Ergebnisse ablegen: klimacheck_web.ablegen --batch ' + d['name'])}",
+            f"(cd {q(str(WEB))} && {q(sys.executable)} -m klimacheck_web.ablegen --batch {q(d['name'])} --git) "
+            '>> "$B/ablegen.log" 2>&1 || log "Ablegen fehlgeschlagen, siehe ablegen.log"',
+            'log "BATCH ENDE"', 'touch "$B/ENDE"', ""]
         return "\n".join(kopf + teile + ende)
 
     # --- starten, Status, Liste, löschen -------------------------------------------------

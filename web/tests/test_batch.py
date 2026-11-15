@@ -73,6 +73,8 @@ class Batch(unittest.TestCase):
         self.sp.neues_szenario("hof", "plan")
         self.sp.massnahme("hof", "plan", BAUM)
         self.env = dict(os.environ)            # palmrun steht mit vollem Pfad im Skript, nicht im PATH
+        # Ablegen am Batch-Ende ruft python -m klimacheck_web.ablegen: nur in den Testordner, nie in echte Daten
+        self.env.update(KC_DATEN=str(r), KC_JOBS=str(r / "jobs"), KC_BATCHES=str(r / "batches"))
         # Das Startskript wartet, solange ein echter PALM-Prozess läuft (pgrep -x palm). Der Test darf vom
         # Rechner nicht abhängen: ein pgrep, das nie etwas findet, steht vorn im PATH.
         ruhe = r / "ruhe"; ruhe.mkdir()
@@ -135,7 +137,7 @@ class Batch(unittest.TestCase):
         self.assertTrue(st["beendet"])
         log = "\n".join(st["log_ende"])
         for teil in ("BATCH START lauf", "Fall bauen", "pmeteo -c", "palmrun -r", "fertig",
-                     "abgebrochen: surface_layer_fluxes_mod.f90:817", "BATCH ENDE"):
+                     "abgebrochen: surface_layer_fluxes_mod.f90:817", "Ergebnisse ablegen", "BATCH ENDE"):
             self.assertIn(teil, log)
         self.assertNotIn(f"{faelle[2]}: pmeteo", log)                        # Oberflächenmodus ohne pmeteo
         f = json.loads((self.r / "jobs" / faelle[1] / f"{faelle[1]}_fall.json").read_text())
