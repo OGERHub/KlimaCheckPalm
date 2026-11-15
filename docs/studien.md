@@ -1,6 +1,6 @@
 # Studien: Steinmühle, Liebigstraße, Methodenfall
 
-Stand 14.11.2026, Version 0.9.18. Konzept für drei Studien: welche Läufe, welche Szenarien, wie verglichen
+Stand 15.11.2026 (Studie A neu gefasst), Version 0.9.23. Konzept für drei Studien: welche Läufe, welche Szenarien, wie verglichen
 wird, mit den Aufrufen. Die Variantennamen sind Vorschläge; die Szenarien legt der Projektleiter in der
 Weboberfläche an (Standort wählen, Reiter „Szenario“, „Anlegen“) und trägt die Namen dann in `varianten` der
 jeweiligen `projekt.json` ein. Ausnahme: Die Szenarien des Demonstrationsfalls (Studie C) legt ein Skript an.
@@ -43,41 +43,45 @@ Puffer 2, 8 Prozesse) für 9–18 Uhr: ein bis zwei Tage je Lauf; die genaue Rat
    (Studie C, F4); vorher nur als Tendenz berichten.
 5. Oberflächenmodus nur relativ (Luft und Wind vorgegeben): Rangfolge und Muster, keine absoluten UTCI-Werte.
 
-## 2. Studie A: Steinmühle, Jugend forscht
+## 2. Studie A: Steinmühle, Jugend forscht – wann reicht welches Modell?
 
-**Frage:** Wo liegen die Hitze-Hotspots auf dem Schulgelände, und welche Maßnahme senkt dort die
-Hitzebelastung am stärksten? Grundlage ist die Voranalyse möglicher Hotspots; die ENVI-met-Läufe der
-Schüler (Idealtage 45°, heißer Tag, TRY) werden mit PALM gegengerechnet.
+Neu gefasst 15.11.2026 nach Diskussion mit dem Projektleiter; die Fassung vom 14.11. (Hotspots und
+Maßnahmen-Screening) steht im git-Verlauf. Gemeinsame Werkzeuge:
+[Auswertung](auswertung-konzept.md). Stoßrichtung anders als das [Paper](paper/auswertung.md): hier ist die
+Frage selbst das Ergebnis.
 
-**Stufe A0, Hotspots im Ist-Zustand:** `ist` × 8 Richtungen × Oberflächenmodus, dazu `ist` ×
-`messung_20260627` und `ist` × `heiss37_r180` als LES (läuft bereits als `les_standard`).
-Auswertung: Karten T_mrt, Oberflächentemperatur, UTCI um 15 Uhr je Richtung; Hotspot = Fläche, die in mindestens
-sechs von acht Richtungen im obersten Fünftel von T_mrt liegt (Vorschlag), in der LES bestätigt. Ergebnis:
-Messflächen (Tagesgang-Flächen) und eine Hotspotkarte (Export, QGIS).
+**Frage (Jugend-forscht-Projekt):** Unter welchen Bedingungen reicht ein schnelles Modell (Strahlung und Oberfläche) für eine
+Planungsaussage, und wann braucht es die LES? Bedingungen sind Datengrundlage, Wetterlage und Maßstab der
+Aussage.
 
-**Szenarien (Vorschlag, nach A0 an den Hotspots zu setzen):**
+**Faktoren:**
 
-| Name | Maßnahme |
+| Faktor | Stufen |
 | --- | --- |
-| `kam_baeume` | Bäume (Stufe 2 oder PALM-Baum) über den Hotspots, Kronen so, dass der Hotspot um 15 Uhr im Schatten liegt (Schatten-Ansicht prüfen) |
-| `kam_entsiegelung` | versiegelte Hotspotflächen zu Rasen bzw. Kies |
-| `kam_heller_belag` | dunkle Beläge zu hellen (Beton, Tenne) an den Hotspots |
-| `kam_gruendach` | Dachbegrünung extensiv auf den Flachdächern |
-| `kam_kombi` | Kombination der wirksamsten Einzelmaßnahmen nach A1 |
+| Datenstufe | D1 `opendata_steinmuehle` (offene Daten, automatisiert); D2 `steinmuehle` (ENVI-met-Modell des Jugend-forscht-Projekts, Handarbeit, Herkunftslücke dokumentiert) |
+| Modellstufe | M1 Oberflächenmodus (Strahlung, Oberflächenenergiebilanz, T_mrt; Luft und Wind vorgegeben); M2 LES. ENVI-met (RANS) rechnet das Jugend-forscht-Projekt selbst als externe Referenz |
+| Lage | L1 Schwachwind-Hitze, feucht; L2 häufigste Anströmung bei Hitze. Beide aus dem Projektschritt `wind`; bis dahin Platzhalter `heiss37_still` und `heiss37_r180` |
+| Maßnahme | drei Bäume im Innenhof, gleiche Lage und Maße in D1 und D2 (einmal als Koordinaten festgelegt) |
+| Maßstab | Bank (Messfläche), Innenhof (Zone), Hof (gesamt) |
 
-**Stufe A1, Screening:** alle Szenarien × 8 Richtungen + Messung im Oberflächenmodus (5 Szenarien + ist =
-6 × 9 = 54 Läufe, etwa 9 h). Vergleich: je Richtung Variante − ist; Rangfolge der Maßnahmen je Richtung; robust ist
-eine Rangfolge, die in mindestens sechs von acht Richtungen gleich bleibt.
+**Kriterium, vorab festgelegt** (je Maßstab und Größe T_mrt, Oberflächentemperatur, UTCI): Das schnelle Modell
+reicht, wenn (1) das Vorzeichen von Bäume − ist mit der LES übereinstimmt, (2) die Rangfolge übereinstimmt,
+sobald mehrere Varianten verglichen werden, und (3) |Δ_M1 − Δ_M2| unter der Rauschschwelle der LES liegt.
+Erwartung, nicht Ergebnis: bei T_mrt eher ja, bei UTCI und Luft eher nein, bei L1 deutlicher als bei L2.
 
-**Stufe A2, LES:** `ist`, `kam_kombi` und die beste Einzelmaßnahme × `heiss37_r180` (Projektvorgabe Süd) und ×
-`messung_20260627`; falls A1 eine Richtung mit deutlich anderer Rangfolge zeigt, diese Richtung zusätzlich.
-6–9 LES-Läufe. Vergleich: Variante − ist (Maßnahmen vergleichen), Tagesgänge an den Hotspotflächen,
-Energiebilanz (warum wirkt die Maßnahme), dazu A1 gegen A2 für dieselben Paare (Simulationen vergleichen:
-trägt der Oberflächenmodus die Rangfolge?).
+**Läufe:** 2 Datenstufen × 2 Lagen × (ist, Bäume) × 2 Modellstufen = 16, davon 8 LES. Dazu je Datenstufe ein
+Rauschpaar (D1 aus dem Paper, C2; D2 eigenes Paar). L1 setzt voraus, dass die LES bei Schwachwind stabil läuft
+([Antrieb, 4.9](palm/antrieb-wege.md#49-schwachwind-und-windstille); Probe an der Liebigstraße in der Kette).
+Rechenzeit grob: LES D2 etwa 20 h, D1 etwa 48 h; die 8 LES zusammen rund 11 Tage.
 
-**Stufe A3, ENVI-met-Abgleich:** gleiche Szenarien in ENVI-met (Schülerarbeit); Vergleich der Rangfolgen und
-der Muster von ΔT_mrt über den Export (GeoTIFF) in QGIS. Keine Aussage, welches Modell richtiger ist; ohne
-Messung nur Übereinstimmung oder Abweichung.
+**Vergleich D1 gegen D2:** Die Gitter sind verschieden (184 × 216 gegen 336 × 400 Punkte, beide 1 m,
+EPSG:25832). Verglichen wird nur in gemeinsamen Zonen, nicht Zelle für Zelle.
+
+**Auswertung:** Zonenstatistik (Makro), UTCI-Zerlegung und Energiebilanz (Prozess: warum weichen M1 und M2 ab),
+Reichweite der Baumwirkung (Mikro: bis wohin reicht der Schatten, bis wohin die Luftwirkung).
+
+**Offen:** Lagen aus `wind` (Schwellen für Schwachwind und Feuchte); Lage der drei Bäume; Zonen digitalisieren
+(Bank, Innenhof); Rolle der Schülerinnen und Schüler bei Auswertung und Nennung.
 
 ## 3. Studie B: Liebigstraße, Plan gegen Realität
 
@@ -162,6 +166,8 @@ site/projekt.sh steinmuehle      # Status: Klimabedingungen, Fälle
 ```
 
 Die Profile entstehen beim ersten Aufruf; der zweite trägt sie nur noch ins Projekt ein.
+
+*Die Aufrufe A0–A2 gehören zur Fassung von Studie A vom 14.11.2026 (Hotspots, Maßnahmen-Screening); die Aufrufe für die neue Fassung folgen, sobald Lagen, Bäume und Zonen festgelegt sind.*
 
 **Studie A0 (Hotspots, nur `ist`):**
 
