@@ -93,9 +93,10 @@ class Plan(unittest.TestCase):
         self.assertEqual((h["original"], h["bemerkung"], h["epsg_plan"]), ("Pflanzplan Liebig.tif", "Test", 25832))
         self.assertIn(f"{h['sha256']}  ./pflanzplan_liebig.tif", (o / "PRUEFSUMMEN.sha256").read_text())
         self.assertFalse(plan.ablegen(self.p, s, "Pflanzplan Liebig.tif", geotiff(990, 1990, 50, 40))["neu"])
-        with self.assertRaisesRegex(ValueError, "anderem Inhalt"):
-            plan.ablegen(self.p, s, "Pflanzplan Liebig.tif", geotiff(991, 1990, 50, 40))
-        self.assertEqual([x["name"] for x in plan.liste(self.p)], ["pflanzplan_liebig"])
+        r2 = plan.ablegen(self.p, s, "Pflanzplan Liebig.tif", geotiff(991, 1990, 50, 40))   # neue Fassung
+        self.assertEqual((r2["name"], r2["neu"], r2["fassung_von"]), ("pflanzplan_liebig_2", True, "pflanzplan_liebig"))
+        self.assertFalse(plan.ablegen(self.p, s, "anders benannt.tif", geotiff(991, 1990, 50, 40))["neu"])
+        self.assertEqual([x["name"] for x in plan.liste(self.p)], ["pflanzplan_liebig", "pflanzplan_liebig_2"])
         # Bild: Seitenverhältnis der Karte, Gebiet 1000–1030 liegt ganz im Plan 990–1040, Grenze rot/blau bei x=1015
         with MemoryFile(plan.bild(s, plan.pfad(self.p, "pflanzplan_liebig"))) as m, m.open() as d:
             b = d.read()

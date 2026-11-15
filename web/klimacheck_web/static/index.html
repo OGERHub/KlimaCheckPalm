@@ -438,7 +438,7 @@ $('planhoch').onchange=async ev=>{const d=ev.target.files[0];if(!d||!Z)return;me
  try{const r=await fetch(`/api/plan?standort=${Z.standort}&datei=${encodeURIComponent(d.name)}`,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:d});
   const j=await r.json().catch(()=>({detail:r.statusText}));if(!r.ok)throw Error(j.detail||'Fehler');
   await planeLaden();$('plan').value=j.name;await planBild();
-  meldung(`Plan ${j.name} ${j.neu?'abgelegt':'lag schon vor'}; er überdeckt ${Math.round(j.ueberdeckung*100)} % des Gebiets. Nur Vorlage: Maßnahmen mit den Werkzeugen setzen.`)}
+  meldung(`Plan ${j.name} ${j.neu?(j.fassung_von?`als neue Fassung von ${j.fassung_von} abgelegt`:'abgelegt'):'lag schon vor (gleicher Inhalt)'}; er überdeckt ${Math.round(j.ueberdeckung*100)} % des Gebiets. Nur Vorlage: Maßnahmen mit den Werkzeugen setzen.`)}
  catch(e){meldung(e.message,1)}finally{ev.target.value='';befehleLaden()}};
 
 // ---------- Szenario ----------

@@ -224,7 +224,9 @@ mit den Werkzeugen setzt und die in der Szenario-JSON stehen.
    Koordinatensystem und Lage (der Plan muss das Gebiet wenigstens teilweise überdecken) und legt es mit
    Herkunft ab: `projekte/<p>/eingaben/planung/<name>.tif`, dazu `<name>.herkunft.json` (Originalname, Zeit,
    Prüfsumme, KBS, Überdeckung) und eine Zeile in `PRUEFSUMMEN.sha256`. Planverfasser und Planstand bitte in
-   `HERKUNFT.md` desselben Ordners nachtragen; ins Daten-git trägt man den Plan selbst ein.
+   `HERKUNFT.md` desselben Ordners nachtragen; ins Daten-git trägt man den Plan selbst ein. Abgelegte Pläne
+   werden nie überschrieben: Eine geänderte Datei unter belegtem Namen wird `<name>_2`, `_3` …, eine schon
+   vorhandene (gleiche Prüfsumme) wird nicht noch einmal abgelegt.
 3. **Anzeigen:** Plan wählen, **Deckkraft** einstellen; ausblenden mit „keiner“ (der Plan bleibt abgelegt). Der Server rechnet den Plan auf das (gedrehte)
    Modellgitter um, andere KBS werden umprojiziert. Bäume, PALM-Bäume und das gerade gezeichnete Polygon
    liegen darüber; in den Ergebnisansichten und bei Schatten wird der Plan nicht gezeigt.

@@ -192,19 +192,24 @@ def ablegen(projekt: Path, s, dateiname: str, inhalt: bytes, bemerkung: str = ""
     sha = hashlib.sha256(inhalt).hexdigest()
     o = ordner(projekt)
     o.mkdir(parents=True, exist_ok=True)
+    # Gleicher Inhalt schon da (unter welchem Namen auch immer): nichts tun. Anderer Inhalt unter belegtem
+    # Namen: neue Fassung <name>_2, _3 …; abgelegte Pläne werden nie überschrieben (Herkunft).
+    for alt in sorted(o.glob("*.tif")):
+        if hashlib.sha256(alt.read_bytes()).hexdigest() == sha:
+            return {"name": alt.stem, "neu": False, "ueberdeckung": anteil, "fassung_von": None}
+    basis, n = name, 1
+    while (o / f"{name}.tif").exists():
+        n += 1
+        name = f"{basis}_{n}"
     ziel = o / f"{name}.tif"
-    if ziel.exists():
-        if hashlib.sha256(ziel.read_bytes()).hexdigest() == sha:
-            return {"name": name, "neu": False, "ueberdeckung": anteil}
-        raise ValueError(f"Plan {name} gibt es schon mit anderem Inhalt; Datei umbenennen")
     ziel.write_bytes(inhalt)
     herkunft = {"datei": ziel.name, "original": dateiname, "sha256": sha, "bytes": len(inhalt),
                 "hochgeladen": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 "bemerkung": bemerkung, "epsg_plan": epsg_plan, "baender": baender,
-                "ueberdeckung": round(anteil, 3), "standort_epsg": s.epsg,
+                "ueberdeckung": round(anteil, 3), "standort_epsg": s.epsg, "fassung_von": basis if n > 1 else None,
                 "verwendung": "nur Zeichenvorlage, nicht Teil des Modells"}
     (o / f"{name}.herkunft.json").write_text(json.dumps(herkunft, ensure_ascii=False, indent=1) + "\n",
                                              encoding="utf-8")
     with open(o / "PRUEFSUMMEN.sha256", "a", encoding="utf-8") as fh:
         fh.write(f"{sha}  ./{ziel.name}\n")   # wie sha256sum im Ordner (docs/ablage.md)
-    return {"name": name, "neu": True, "ueberdeckung": anteil}
+    return {"name": name, "neu": True, "ueberdeckung": anteil, "fassung_von": basis if n > 1 else None}
