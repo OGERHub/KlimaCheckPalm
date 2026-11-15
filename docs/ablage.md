@@ -59,6 +59,10 @@ hat der Server: Nur er rechnet und legt Ergebnisse ab; dezentrale Kopien sind Sp
   `KC_PALM_ARBEIT/LIEFERUNG/`; der Empfänger prüft das Entpackte mit `lauf_paket.py pruefen <ordner>` gegen die
   Prüfsummen im Laufbericht. Der Übertragungsweg (Download, FTP, Freigabe) ist noch offen; ssh für Nutzer ist
   nicht vorgesehen. Zur Veröffentlichung Rohausgabe und Manifest in ein Archiv (z. B. Zenodo).
+- **Raster nie in git**, auch nicht über git-lfs (Festlegung 15.11.2026): schon ein Oberflächenfall legt etwa
+  84 MB GeoTIFF ab, eine Kette hat Dutzende Fälle. Ein Klon des Datenordners bringt aus Schicht 2 nur die
+  Textdateien (Bericht, Kennzahlen, Fallangaben, `ablage.json`); die Raster kommen auf demselben Weg wie
+  Schicht 3 und werden gegen `ablage.json` geprüft.
 
 ## Bedienung
 
