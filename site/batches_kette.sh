@@ -35,3 +35,9 @@ for n in "$@"; do
     && echo "$(date -u +%FT%TZ)  $n: Ergebnisse abgelegt" \
     || echo "$(date -u +%FT%TZ)  $n: Ablegen fehlgeschlagen, siehe $d/ablegen.log"
 done
+# Schlussrunde: auch übersprungene Batches (vorher gestartet, z. B. aus der Oberfläche) ablegen
+[ -n "$TROCKEN" ] && exit 0
+for n in "$@"; do
+  ( cd "$WEB" && "$PY" -m klimacheck_web.ablegen --batch "$n" --git ) >> "$B/$n/ablegen.log" 2>&1 || true
+done
+echo "$(date -u +%FT%TZ)  Kette fertig, Ergebnisse abgelegt"
