@@ -120,6 +120,18 @@ def groessen_erklaert() -> str:
             + "".join(teile))
 
 
+def eingaben_erklaert() -> str:
+    """Abschnitt „Eingaben erklärt“ aus web/klimacheck_web/parameter.json (dieselben Texte wie Mouseover und i)."""
+    import json
+    d = json.loads((REPO / "web" / "klimacheck_web" / "parameter.json").read_text(encoding="utf-8"))
+    zeilen = "".join(f'<tr id="par_{html.escape(k)}"><td>{html.escape(e["titel"])}</td><td>{inline(e["kurz"])}</td>'
+                     f'<td>{inline(e["text"])}</td><td class="q">{html.escape(e["quelle"])}</td></tr>'
+                     for k, e in d["felder"].items())
+    return ('<h2 id="eingaben">Eingaben erklärt</h2><p>Dieselben Texte zeigt die Oberfläche als Mouseover über dem Feld '
+            'und im Fenster des kleinen <b>i</b> daneben. Quelle: Abschnitt der Anleitung oder Methode.</p>'
+            '<table><tr><th>Feld</th><th>Kurz</th><th>Erklärung</th><th>Quelle</th></tr>' + zeilen + '</table>')
+
+
 def belaege_erklaert() -> str:
     """Tabelle „Beläge erklärt“ aus web/klimacheck_web/materialien_palm.json (scripts/palm_materialwerte.py)."""
     import json
@@ -148,7 +160,7 @@ def belaege_erklaert() -> str:
 
 def main() -> None:
     teile = [umsetzen(q.read_text(encoding="utf-8")) for q in QUELLEN]
-    teile.append(groessen_erklaert() + belaege_erklaert())
+    teile.append(groessen_erklaert() + belaege_erklaert() + eingaben_erklaert())
     bib = {e["key"]: e for e in read_bib()}
     lit = "".join(f'<li id="lit_{k}">{inline(apa(bib[k]))}' + (f' <a href="https://doi.org/{bib[k]["doi"]}">doi:{html.escape(bib[k]["doi"])}</a>' if bib[k].get("doi") else "")
                   + "</li>" for k in ZITIERT if k in bib)
@@ -159,7 +171,7 @@ table{{border-collapse:collapse;margin:8px 0}}td,th{{border:1px solid #d5dfe0;pa
 th{{background:#eef3f3}}pre{{background:#f3f6f6;padding:8px;border-radius:6px;overflow:auto}}code{{background:#f0f3f3;padding:0 3px}}
 .q{{color:#5c7177;font-size:.85em}}h1{{border-bottom:2px solid #173b46}}hr{{margin:30px 0}}
 </style></head><body>
-<p><a href="#kurzanleitung">Kurzanleitung</a> · <a href="#anleitung">Anleitung</a> · <a href="#netzbetrieb">Netzbetrieb</a> · <a href="#schaltflaechen">Schaltflächen</a> · <a href="#groessen">Größen erklärt</a> · <a href="#belaege">Beläge</a> · <a href="#literatur">Literatur</a></p>
+<p><a href="#kurzanleitung">Kurzanleitung</a> · <a href="#anleitung">Anleitung</a> · <a href="#netzbetrieb">Netzbetrieb</a> · <a href="#schaltflaechen">Schaltflächen</a> · <a href="#groessen">Größen erklärt</a> · <a href="#belaege">Beläge</a> · <a href="#eingaben">Eingaben erklärt</a> · <a href="#literatur">Literatur</a></p>
 <div id="kurzanleitung">{teile[0]}</div><hr><div id="anleitung">{teile[1]}</div><hr><div id="netzbetrieb">{teile[2]}</div><hr><div>{teile[3]}</div>
 <hr><h2 id="literatur">Literatur</h2><ul>{lit}</ul>
 <p class="q">Erzeugt aus der Projektdokumentation (docs/web) mit web/hilfe_bauen.py.</p></body></html>

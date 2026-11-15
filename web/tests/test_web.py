@@ -790,3 +790,17 @@ class Zugang(unittest.TestCase):
             self.assertEqual(c.post("/api/anmelden", json={"schluessel": "geheim"}).status_code, 200)
             self.assertEqual(c.get("/api/katalog").status_code, 200)        # Cookie gesetzt
             self.assertEqual(c.post("/api/lauf/log/oeffnen", json={"fall": "x", "datei": "palmrun.log"}).status_code, 400)
+
+
+class Parameterhilfe(unittest.TestCase):
+    def test_felder_existieren_und_vollstaendig(self):
+        import json, re
+        d = json.loads((WEB / "klimacheck_web" / "parameter.json").read_text(encoding="utf-8"))
+        html = (WEB / "klimacheck_web" / "static" / "index.html").read_text(encoding="utf-8")
+        ids = set(re.findall(r'id="([A-Za-z0-9_]+)"', html))
+        ids |= {"af_" + k for k in re.findall(r"\['([a-z_0-9]+)','", html.split("const AFELD=", 1)[1].split(";", 1)[0])}
+        for k, e in d["felder"].items():
+            self.assertIn(k, ids, f"parameter.json: Feld {k} fehlt in index.html")
+            for f in ("titel", "kurz", "text", "quelle"):
+                self.assertTrue(e.get(f), f"{k}: {f} leer")
+

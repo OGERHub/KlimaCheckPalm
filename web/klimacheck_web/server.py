@@ -255,6 +255,13 @@ def werkzeuge_liste():
                             "quelle": "docs/werkzeuge.md"})
 
 
+@app.get("/api/parameter")
+def parameter_erklaert():
+    """Erklärungen der Eingabefelder (klimacheck_web/parameter.json)."""
+    import json as jsonmod
+    return jsonmod.loads((Path(__file__).resolve().parent / "parameter.json").read_text(encoding="utf-8"))
+
+
 @app.get("/api/groessen")
 def groessen_katalog():
     """Größenkatalog mit festen Farbskalen (klimacheck_web/groessen.json)."""

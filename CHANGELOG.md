@@ -7,6 +7,8 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.9.25 – 15.11.2026
 
+- Parameterhilfe: alle Eingabefelder mit Mouseover und i-Fenster (Text, Quelle), Hilfe-Abschnitt „Eingaben erklärt“;
+  eine Quelle `web/klimacheck_web/parameter.json` (`/api/parameter`).
 - **Liebig-Absturz behoben** (SIGFPE `urban_surface_mod.f90:5097`): Gründach auf Stahldach macht die Kopplung Grün–Dach
   in PALM instabil. Unter Gründach nimmt der Treiber jetzt die Schichten des häufigsten unkritischen Dachsatzes
   (Entscheidung Projektleiter, Option B), ausgewiesen als Modellanpassung. Eingegrenzt mit `usm_bisektion.py`.

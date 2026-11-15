@@ -1,0 +1,257 @@
+{
+ "hinweis": "Erklärungen der Eingabefelder der Weboberfläche (Mouseover, i-Fenster, Hilfe „Eingaben erklärt“). Texte aus docs/web/anleitung.md, docs/palm/ und dem Code; 'quelle' ist der Abschnitt. Freigegeben vom Projektleiter 15.11.2026.",
+ "felder": {
+  "radius": {
+   "kurz": "Radius des Kreises in Metern, in dem der Belag gesetzt wird.",
+   "text": "Alle Zellen, deren Mittelpunkt im Kreis liegt, bekommen das gewählte Material. Gebäude bleiben unverändert; geänderte Zellen gelten als festgelegt (Herkunft 1).",
+   "quelle": "anleitung.md#6-maßnahmen-und-vegetation",
+   "titel": "Radius (Belag)"
+  },
+  "vart": {
+   "kurz": "Baumzellen, Hecke oder Vegetation entfernen (Stufe 1, einfach).",
+   "text": "Stufe 1 malt Vegetation zellweise. Baumzellen: Blattflächendichte 1,0 m²/m³ von 40 % der Höhe bis zur Höhe; Hecke: 2,0 m²/m³ vom Boden bis zur Höhe. Beide Werte sind Annahmen ohne Messgrundlage (Legacy-Regel).",
+   "quelle": "anleitung.md#6-maßnahmen-und-vegetation",
+   "titel": "Vegetation: Art"
+  },
+  "vh": {
+   "kurz": "Höhe der gemalten Vegetation in Metern.",
+   "text": "Oberkante der Baumzellen bzw. der Hecke. Eine Höhe über der bisher höchsten Oberkante des Standorts erhöht h_max und damit das Gitter aller Simulationen des Standorts.",
+   "quelle": "anleitung.md#8-simulation-vorbereiten",
+   "titel": "Vegetation: Höhe"
+  },
+  "vradius": {
+   "kurz": "Pinselradius in Metern.",
+   "text": "Größe des Kreises, in dem ein Klick Vegetation malt oder entfernt.",
+   "quelle": "anleitung.md#6-maßnahmen-und-vegetation",
+   "titel": "Vegetation: Pinselradius"
+  },
+  "bh": {
+   "kurz": "Gesamthöhe des Baums in Metern.",
+   "text": "Stufe 2 (Parameterbaum): Die Krone ist ein Rotationsellipsoid zwischen Kronenansatz und Gesamthöhe.",
+   "quelle": "anleitung.md#6-maßnahmen-und-vegetation",
+   "titel": "Baum: Höhe"
+  },
+  "ba": {
+   "kurz": "Höhe der Kronenunterkante in Metern.",
+   "text": "Unter dem Kronenansatz ist nur der Stamm; die Krone reicht vom Kronenansatz bis zur Gesamthöhe.",
+   "quelle": "anleitung.md#6-maßnahmen-und-vegetation",
+   "titel": "Baum: Kronenansatz"
+  },
+  "br": {
+   "kurz": "Waagerechter Radius der Krone in Metern.",
+   "text": "Halbe Kronenbreite des Ellipsoids. Die Krone darf über benachbarte Zellen reichen.",
+   "quelle": "anleitung.md#6-maßnahmen-und-vegetation",
+   "titel": "Baum: Kronenradius"
+  },
+  "bart": {
+   "kurz": "Dichteklasse der Krone (licht, mittel, dicht).",
+   "text": "Die Klasse legt die Blattflächendichte der Krone fest (Werte im Materialkatalog, Annahme). Dichtere Kronen werfen mehr Schatten und verdunsten mehr.",
+   "quelle": "anleitung.md#6-maßnahmen-und-vegetation",
+   "titel": "Baum: Dichte"
+  },
+  "gruengeschoss": {
+   "kurz": "Welche Geschosse begrünt werden: alle, Erdgeschoss oder Obergeschosse.",
+   "text": "PALM unterscheidet Erdgeschoss und Obergeschosse; die Begrünung gilt für alle Wände der gewählten Ebene einer Gebäudesäule. Grün plus Fenster plus Wand ergeben 1, der Grünanteil ist höchstens 1 − Fensteranteil.",
+   "quelle": "palm/begruenung.md",
+   "titel": "Fassadengrün: Geschosse"
+  },
+  "dachart": {
+   "kurz": "Extensives (flach, LAI 2) oder intensives Gründach (Dachgarten, LAI 4).",
+   "text": "Werte aus PALM (urban_surface_mod.f90): extensiv mit 20 cm Substrat, intensiv mit 80 cm. Auf Metalldächern ersetzt KlimaCheck die Dachschichten unter dem Grün (sichtbare Modellanpassung).",
+   "quelle": "palm/methode-les-tagesgang.md",
+   "titel": "Gründach: Art"
+  },
+  "ph": {
+   "kurz": "Baumhöhe in Metern; leer = Vorgabe der Gattung.",
+   "text": "Stufe 3 (PALM-Baum über palm_csd). Fehlende Werte kommen aus der Maßnahme, der Baumbibliothek (nur Werte mit Literaturquelle) oder der Vorgabetabelle von palm_csd; die Herkunft steht im Fallbericht.",
+   "quelle": "anleitung.md#6-maßnahmen-und-vegetation",
+   "titel": "PALM-Baum: Höhe"
+  },
+  "pk": {
+   "kurz": "Kronendurchmesser in Metern; leer = Vorgabe der Gattung.",
+   "text": "Wie Höhe: Maßnahme, Baumbibliothek, sonst palm_csd-Vorgabe (Berliner Baumstatistik).",
+   "quelle": "anleitung.md#6-maßnahmen-und-vegetation",
+   "titel": "PALM-Baum: Kronendurchmesser"
+  },
+  "pl": {
+   "kurz": "Blattflächenindex (LAI) der Krone; leer = Vorgabe.",
+   "text": "Blattfläche je Grundfläche in m²/m². Das vertikale Profil der Blattflächendichte folgt Lalic und Mihailovic (2004), normiert auf den LAI.",
+   "quelle": "anleitung.md#6-maßnahmen-und-vegetation",
+   "titel": "PALM-Baum: LAI"
+  },
+  "windmin": {
+   "kurz": "Mindestwind dieses Falls in m/s (nur mit Messreihe); die Reihe selbst bleibt unverändert.",
+   "text": "Stunden mit schwächerem gemessenem Wind werden auf diesen Wert angehoben. Vorgabe 2 m/s; das macht stille Tage windiger als gemessen. 0 lässt den Wind, wie er ist; ob die LES mit Offline-Nesting bei Windstille stabil läuft, wird noch geprüft.",
+   "quelle": "palm/antrieb-wege.md#49-schwachwind-und-windstille",
+   "titel": "Mindestwind"
+  },
+  "modus": {
+   "kurz": "LES: aufgelöste Strömung (Stunden). Oberfläche: nur Vorlauf der Oberflächen (Minuten).",
+   "text": "LES rechnet 24 h Vorlauf der Oberflächen, danach die Strömung im LES-Fenster mit Rändern aus PALM-meteo. Der Oberflächenmodus rechnet nur den Vorlauf: Luft und Wind sind vorgegeben, nur Strahlung und Oberflächen werden gerechnet; die Ergebnisse taugen für den Vergleich von Varianten, nicht als absolute Hitzebelastung.",
+   "quelle": "anleitung.md#8-simulation-vorbereiten",
+   "titel": "Modus"
+  },
+  "puffer": {
+   "kurz": "Homogener Rasen um das Gebiet, als Vielfaches der höchsten Oberkante (Vorgabe 2).",
+   "text": "Luvseitig Faktor · h_max, leeseitig das Doppelte, seitlich die Hälfte. Mit Faktor 2 lief die LES stabil und schneller als mit 5. Die Laufzeit wächst etwa mit der Fläche.",
+   "quelle": "anleitung.md#8-simulation-vorbereiten",
+   "titel": "Puffer"
+  },
+  "kontext": {
+   "kurz": "Ring echter Umgebung um den Hof in Metern, der mitgerechnet wird.",
+   "text": "Nachbargebäude und -flächen werfen Schatten und lenken den Wind; ausgewertet wird nur der Hof. Faustregel bei Sonne über 30°: Ost und West bis 1,7 × Nachbarhöhe, Süd 0,6 ×, Nord fast nichts. Größer heißt langsamer.",
+   "quelle": "palm/schattenkontext.md",
+   "titel": "Umgebung"
+  },
+  "sonnefenster": {
+   "kurz": "LES-Fenster aus der Sonnenhöhe statt fester Uhrzeiten.",
+   "text": "Das Fenster umfasst die Stunden, in denen die Sonne höher steht als der angegebene Winkel (PALM-Formel), auf volle Stunden gerundet. Köln, 20. Juli, 30°: 9–18 Uhr.",
+   "quelle": "anleitung.md#8-simulation-vorbereiten",
+   "titel": "Fenster nach Sonnenhöhe"
+  },
+  "sonneab": {
+   "kurz": "Mindest-Sonnenhöhe in Grad für das LES-Fenster (Vorgabe 30).",
+   "text": "Unter dieser Sonnenhöhe wird keine LES gerechnet; die Oberflächen laufen im Vorlauf trotzdem den ganzen Tag.",
+   "quelle": "anleitung.md#8-simulation-vorbereiten",
+   "titel": "Mindest-Sonnenhöhe"
+  },
+  "von": {
+   "kurz": "Beginn des LES-Fensters (Ortszeit), wenn nicht nach Sonnenhöhe.",
+   "text": "Ganze Stunde Ortszeit. Jede LES-Stunde kostet Stunden Rechenzeit.",
+   "quelle": "anleitung.md#8-simulation-vorbereiten",
+   "titel": "Fenster von"
+  },
+  "bis": {
+   "kurz": "Ende des LES-Fensters (Ortszeit), wenn nicht nach Sonnenhöhe.",
+   "text": "Ganze Stunde Ortszeit; im Oberflächenmodus endet hier der Vorlauf.",
+   "quelle": "anleitung.md#8-simulation-vorbereiten",
+   "titel": "Fenster bis"
+  },
+  "tag": {
+   "kurz": "Datum des gerechneten Tags (Sonnenstand); bei Messreihen der Tag aus der Reihe.",
+   "text": "Bestimmt den Sonnenstand. Mit einer Messreihe muss der Tag in der Reihe liegen; bei einer Gesamtreihe wählt der Kalender den Tag.",
+   "quelle": "anleitung.md#7-wetter-meteo-profil",
+   "titel": "Tag"
+  },
+  "winddamp": {
+   "kurz": "Dämpfung des Randwinds unter 7 m in PALM-meteo; Vorgabe aus.",
+   "text": "Im Hof ohne nachweisbare Wirkung, daher standardmäßig aus.",
+   "quelle": "anleitung.md#8-simulation-vorbereiten",
+   "titel": "winddamp"
+  },
+  "transpiration": {
+   "kurz": "Verdunstungskühlung der Baumkronen; Vorgabe an.",
+   "text": "PALM plant_canopy_transpiration. Ausschalten nur zur Diagnose: Die Kronen geben dann ihre aufgenommene Energie nur als fühlbare Wärme ab.",
+   "quelle": "anleitung.md#8-simulation-vorbereiten",
+   "titel": "Transpiration"
+  },
+  "weglassen": {
+   "kurz": "Bäume mit fehlenden Maßen auslassen statt abzubrechen.",
+   "text": "Bäume ohne vollständige Maße (z. B. aus dem Baumkataster ohne Kronenansatz) werden nicht ergänzt. Ohne diese Option bricht der Fallbau ab; mit ihr stehen die ausgelassenen Bäume im Fallbericht.",
+   "quelle": "anleitung.md#6-maßnahmen-und-vegetation",
+   "titel": "Unvollständige Bäume weglassen"
+  },
+  "batchname": {
+   "kurz": "Name des Batchs (a–z, 0–9, _).",
+   "text": "Beim Anlegen werden Fallnamen reserviert und Szenario und Wetter je Fall eingefroren; spätere Änderungen in der Oberfläche ändern den Batch nicht.",
+   "quelle": "anleitung.md#batch-mehrere-simulationen-nacheinander",
+   "titel": "Batchname"
+  },
+  "emittel": {
+   "kurz": "30-Minuten-Mittel statt Momentanwerte zeigen.",
+   "text": "Momentanwerte einzelner Zellen sind durch Turbulenz unruhig; für Aussagen Flächenmittel und gemittelte Größen verwenden.",
+   "quelle": "anleitung.md#10-ergebnisse",
+   "titel": "Mittelwerte"
+  },
+  "eskala": {
+   "kurz": "Feste Farbskala je Größe oder aus den Daten (2.–98. Perzentil).",
+   "text": "Die feste Skala macht Karten über Zeiten, Simulationen und Standorte vergleichbar; die Legende nennt den Anteil der Zellen außerhalb.",
+   "quelle": "anleitung.md#10-ergebnisse",
+   "titel": "Farbskala"
+  },
+  "szbeschreibung": {
+   "kurz": "Was die Variante ändert.",
+   "text": "Wird mit dem Szenario gespeichert und exportiert.",
+   "quelle": "anleitung.md#5-szenarien",
+   "titel": "Beschreibung"
+  },
+  "szfokus": {
+   "kurz": "Was man an der Variante sehen soll (Lernziel).",
+   "text": "Steht bei der Simulation in der Ergebnisansicht, z. B. „Schatten senkt die gefühlte Temperatur, die Lufttemperatur kaum“.",
+   "quelle": "anleitung.md#5-szenarien",
+   "titel": "Lernziel"
+  },
+  "af_t_min": {
+   "kurz": "Tagesminimum der Lufttemperatur in °C.",
+   "text": "Der Antrieb folgt dem Simple Forcing von ENVI-met: Temperatur und Feuchte laufen linear zwischen Minimum und Maximum zu festen Uhrzeiten.",
+   "quelle": "anleitung.md#7-wetter-meteo-profil",
+   "titel": "Tmin"
+  },
+  "af_h_t_min": {
+   "kurz": "Uhrzeit (Ortszeit) des Temperaturminimums.",
+   "text": "Typisch kurz vor Sonnenaufgang (Vorgabe 5 Uhr).",
+   "quelle": "anleitung.md#7-wetter-meteo-profil",
+   "titel": "Uhrzeit Tmin"
+  },
+  "af_t_max": {
+   "kurz": "Tagesmaximum der Lufttemperatur in °C.",
+   "text": "Zusammen mit dem Minimum der Tagesgang; darüber wächst eine Mischungsschicht (Paketmethode nach Holzworth 1964).",
+   "quelle": "anleitung.md#7-wetter-meteo-profil",
+   "titel": "Tmax"
+  },
+  "af_h_t_max": {
+   "kurz": "Uhrzeit (Ortszeit) des Temperaturmaximums.",
+   "text": "Typisch am Nachmittag (Vorgabe 16 Uhr).",
+   "quelle": "anleitung.md#7-wetter-meteo-profil",
+   "titel": "Uhrzeit Tmax"
+  },
+  "af_rh_min": {
+   "kurz": "Minimum der relativen Feuchte in %.",
+   "text": "Fällt meist mit dem Temperaturmaximum zusammen.",
+   "quelle": "anleitung.md#7-wetter-meteo-profil",
+   "titel": "rH min"
+  },
+  "af_h_rh_min": {
+   "kurz": "Uhrzeit des Feuchteminimums.",
+   "text": "Ortszeit, ganze Stunde.",
+   "quelle": "anleitung.md#7-wetter-meteo-profil",
+   "titel": "Uhrzeit rH min"
+  },
+  "af_rh_max": {
+   "kurz": "Maximum der relativen Feuchte in %.",
+   "text": "Fällt meist mit dem Temperaturminimum zusammen.",
+   "quelle": "anleitung.md#7-wetter-meteo-profil",
+   "titel": "rH max"
+  },
+  "af_h_rh_max": {
+   "kurz": "Uhrzeit des Feuchtemaximums.",
+   "text": "Ortszeit, ganze Stunde.",
+   "quelle": "anleitung.md#7-wetter-meteo-profil",
+   "titel": "Uhrzeit rH max"
+  },
+  "af_wind_10m": {
+   "kurz": "Windgeschwindigkeit in 10 m Höhe in m/s; 0 = windstill.",
+   "text": "Fester Wind für den ganzen Tag, logarithmisches Profil durch 10 m mit der Rauigkeit z0. Im Oberflächenmodus geht er in die UTCI ein; bei 0 ist die LES noch ungetestet.",
+   "quelle": "anleitung.md#7-wetter-meteo-profil",
+   "titel": "Wind 10 m"
+  },
+  "af_richtung": {
+   "kurz": "Herkunftsrichtung des Winds in Grad (180 = Süd, 90 = Ost).",
+   "text": "Bestimmt auch, wo der Puffer luvseitig liegt.",
+   "quelle": "anleitung.md#7-wetter-meteo-profil",
+   "titel": "Windrichtung"
+  },
+  "af_z0": {
+   "kurz": "Rauigkeitslänge der Umgebung in m für das Windprofil (Vorgabe 0,1).",
+   "text": "Bestimmt die Form des Windprofils, mit dem KlimaCheck den Antrieb für PALM-meteo baut: u(z) = u10 · ln(z/z0) / ln(10 m/z0) (`core/klimacheck_core/antrieb.py`, `_profile`). Größeres z0 heißt stärkere Scherung in Bodennähe bei gleichem 10-m-Wind. Die Flächen im Modell haben ihre eigene Rauigkeit aus Belag und Gebäuden; z0 hier beschreibt die Umgebung, aus der der Wind kommt.",
+   "quelle": "anleitung.md#7-wetter-meteo-profil",
+   "titel": "Rauigkeitslänge z0"
+  },
+  "af_wasser_t": {
+   "kurz": "Wassertemperatur der Wasserflächen in °C; leer = Standortwert.",
+   "text": "Ohne Wert bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen. Bei gemessenem Antrieb gilt das Tagesmittel der Messreihe.",
+   "quelle": "anleitung.md#7-wetter-meteo-profil",
+   "titel": "Wassertemperatur"
+  }
+ }
+}
