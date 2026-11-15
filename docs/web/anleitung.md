@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 15.11.2026, Version 0.9.19. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 15.11.2026, Version 0.9.20. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../softwarestand.md). Alle Skripte mit Aufruf: [Werkzeuge](../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../palm/methode-les-tagesgang.md).
 
@@ -252,6 +252,12 @@ Kommandozeile mit `antrieb_bauen.py`, weil dort Stationsexport, DWD-Abruf und He
 ([Werkzeuge](../werkzeuge.md)). Der Browser schickt nur die Kennung der Reihe (Pfad relativ zum Datenordner), der
 Server nimmt nur gebaute Reihen an. Auch mit `reihe_bauen.py` aus einem Testreferenzjahr oder einer eigenen CSV
 gebaute Reihen erscheinen hier.
+
+**Kalender.** Bei einer Gesamtreihe (ein ganzes Testreferenzjahr, `reihe_bauen.py … --ganz`) zeigt „Kalender“ die
+Monate: Farbe nach Herkunft (TRY olivgelb, Messung grün), grau = für einen Fall nicht nutzbar, fett rot = Tmax ab
+30 °C. Ein Klick wählt den Tag. Der Fall nimmt nur diesen Tag mit Vortag und Folgetag und mittelt die feste
+Richtung für PALM über diesen Tag ([Antrieb, 4.10](../palm/antrieb-wege.md#410-gesamtreihe-und-kalender)).
+**Mindestwind m/s** gilt nur für den Fall; die Reihe bleibt, wie sie ist.
 
 **Schwacher Wind.** Die Zeile unter einer Messreihe sagt, in wie vielen Stunden der Wind auf den Mindestwind
 angehoben wurde und welche feste Richtung PALM bekommt. Der Mindestwind (Vorgabe 2 m/s) macht den Tag windiger als

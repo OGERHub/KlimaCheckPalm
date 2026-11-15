@@ -7,13 +7,18 @@ Abschnitt 3), dazu HERKUNFT.md. Liegt das Ergebnis unter <KC_DATEN>/projekte/<pr
 erscheint es in der Weboberfläche unter „Wetter“ → „Messreihen“. Nichts wird abgerufen; die Eingaben legt
 man vorher selbst ab (Ablage: docs/palm/antrieb-wege.md, Abschnitt 6).
 
-  try   DWD-Testreferenzjahr (*.dat, Format laut TRY-Handbuch 2017): gewählter Zeitraum einer TRY-Zelle.
+  try   DWD-Testreferenzjahr (*.dat, Format laut TRY-Handbuch 2017): gewählter Zeitraum einer TRY-Zelle
+        oder mit --ganz das ganze Jahr als Gesamtreihe (Tag, Mindestwind und Richtung wählt dann der Fall;
+        in der Oberfläche über den Kalender).
         $PY site/gemeinsam/scripts/reihe_bauen.py try <TRY….dat> --von 07-24 --bis 07-26 \\
             --ziel <KC_DATEN>/projekte/<projekt>/klima/<name> [--jahr 2045] [--wind-min 2] [--richtung 180]
+        $PY site/gemeinsam/scripts/reihe_bauen.py try <KC_DATEN>/gemeinsam/klima/try/<kachel>/TRY2015_<kachel>_Somm.dat \\
+            --ganz --ziel <KC_DATEN>/gemeinsam/klima/try/<kachel>/reihen/try2015_somm_<kachel>
   csv   Eigene Stundenreihe (Ecowitt, Weather Underground, Logger …), von Hand in die Spalten unten gebracht.
         Neben der CSV muss eine HERKUNFT.md liegen (Anbieter/Gerät, Ort, Messhöhe, Zeitraum, Abruf, Lizenz,
         Bearbeitung); sie wird ins Ergebnis übernommen.
-        $PY site/gemeinsam/scripts/reihe_bauen.py csv <reihe.csv> --ziel <…>/klima/<name> [--wind-min 2]
+        $PY site/gemeinsam/scripts/reihe_bauen.py csv <reihe.csv> --ziel <…>/klima/<name> [--wind-min 2] [--ganz]
+        --ganz: Gesamtreihe wie bei try (Tag, Richtung und Mindestwind je Fall).
 
 CSV-Spalten (Komma, Punkt als Dezimalzeichen, eine Zeile je volle Stunde, lückenlos):
   zeit_utc   ISO-Zeit in UTC, Wert zur vollen Stunde (z. B. 2026-06-27T12:00:00)       Pflicht
@@ -155,6 +160,14 @@ def csv_stunden(datei: Path) -> list[dict]:
 
 
 # ---------------------------------------------------------------- gemeinsam
+def tage_mit_fenster(stunden: list[dict]) -> list[dt.date]:
+    """Tage, für die Vortag 0 Uhr bis Folgetag 1 Uhr (MEZ) lückenlos vorliegen (Ausschnitt eines Falls)."""
+    da = {s["mez"] for s in stunden}
+    tage = sorted({s["mez"].date() for s in stunden})
+    return [d for d in tage if all(dt.datetime.combine(d - dt.timedelta(days=1), dt.time()) + dt.timedelta(hours=h) in da
+                                   for h in range(49 + 1))]
+
+
 def protokoll(stunden: list[dict], wind_min: float, richtung: float | None, tage: list[dt.date],
               quelle: dict) -> dict:
     zeiten = [s["mez"] for s in stunden]
@@ -181,6 +194,7 @@ def protokoll(stunden: list[dict], wind_min: float, richtung: float | None, tage
                 e[k] = s[k]
         aus.append(e)
     return {"quelle": quelle, "station": f"{quelle['art']} {quelle['datei']}", "tage": [t.isoformat() for t in tage], "zeit_modell_utc": 1.0,
+            "gesamt": False,
             "wind_min": wind_min, "richtung": r,
             "richtung_herkunft": "--richtung" if richtung is not None else
             "Vektormittel der Richtung, gewichtet mit der Geschwindigkeit, gewählte Tage 6–20 Uhr MESZ",
@@ -192,7 +206,7 @@ def protokoll(stunden: list[dict], wind_min: float, richtung: float | None, tage
 def schreiben(ziel: Path, name: str, prot: dict, herkunft: str, trocken: bool, ersetzen: bool = False) -> None:
     st = prot["stunden"]
     t = [s["t_c"] for s in st]
-    print(f"{name}: {len(st)} Stunden {st[0]['modellzeit']} bis {st[-1]['modellzeit']} (MEZ), Tage {', '.join(prot['tage'])}; "
+    print(f"{name}: {len(st)} Stunden {st[0]['modellzeit']} bis {st[-1]['modellzeit']} (MEZ), Tage {(prot['tage'][0] + ' bis ' + prot['tage'][-1] + ' (Gesamtreihe)') if prot.get('gesamt') else ', '.join(prot['tage'])}; "
           f"T {min(t)}–{max(t)} °C; Richtung {prot['richtung']}° ({prot['richtung_herkunft']}); "
           f"Wind in {prot['wind_angehoben']} von {len(st)} Stunden auf {prot['wind_min']} m/s angehoben; "
           f"Strahlung {prot['strahlung']}")
@@ -224,8 +238,8 @@ def main(argv=None) -> int:
     u = ap.add_subparsers(dest="art", required=True)
     t = u.add_parser("try", help="DWD-Testreferenzjahr")
     t.add_argument("datei", type=Path)
-    t.add_argument("--von", required=True, help="erster Tag, MM-TT")
-    t.add_argument("--bis", required=True, help="letzter Tag, MM-TT")
+    t.add_argument("--von", help="erster Tag, MM-TT")
+    t.add_argument("--bis", help="letzter Tag, MM-TT")
     t.add_argument("--jahr", type=int, help="Kalenderjahr (Vorgabe aus dem Dateinamen: TRY2015 → 2015, TRY2045 → 2045)")
     c = u.add_parser("csv", help="eigene Stundenreihe")
     c.add_argument("datei", type=Path)
@@ -234,6 +248,8 @@ def main(argv=None) -> int:
         p.add_argument("--name", help="Name der Reihe (Vorgabe: Name des Zielordners)")
         p.add_argument("--wind-min", type=float, default=2.0)
         p.add_argument("--richtung", type=float, help="feste Richtung für PALM, Grad; sonst Mittel der Daten")
+        p.add_argument("--ganz", action="store_true",
+                       help="Gesamtreihe: alle Tage; Tag, Richtung und Mindestwind wählt der Fall (Kalender)")
         p.add_argument("--trocken", action="store_true")
         p.add_argument("--ersetzen", action="store_true", help="eine früher gebaute Reihe gleichen Namens überschreiben")
     a = ap.parse_args(argv)
@@ -246,17 +262,26 @@ def main(argv=None) -> int:
         jahr = a.jahr or int((re.search(r"TRY(\d{4})", a.datei.name) or [None, 2015])[1])
         if jahr % 4 == 0:
             raise SystemExit(f"--jahr {jahr} ist ein Schaltjahr; das TRY hat 365 Tage")
-        von, bis = tag_lesen(a.von, jahr), tag_lesen(a.bis, jahr)
-        if bis < von:
-            raise SystemExit("--bis vor --von (über den Jahreswechsel nicht unterstützt)")
         alle = try_stunden(daten, jahr)
-        # ein Tag davor (Vorlauf, Bodenstart) und bis 24 Uhr MESZ des letzten Tags
-        a0 = dt.datetime.combine(von - dt.timedelta(days=1), dt.time())
-        a1 = dt.datetime.combine(bis + dt.timedelta(days=1), dt.time(1))
-        stunden = [s for s in alle if a0 <= s["mez"] <= a1]
-        if len(stunden) != int((a1 - a0).total_seconds() // 3600) + 1:
-            raise SystemExit("Zeitraum reicht über den Jahresanfang oder das Jahresende des TRY hinaus")
-        tage = [von + dt.timedelta(days=k) for k in range((bis - von).days + 1)]
+        if a.ganz:
+            if a.von or a.bis:
+                raise SystemExit("--ganz oder --von/--bis")
+            stunden = alle
+            tage = tage_mit_fenster(stunden)
+            von, bis = tage[0], tage[-1]
+        else:
+            if not (a.von and a.bis):
+                raise SystemExit("--von und --bis angeben oder --ganz")
+            von, bis = tag_lesen(a.von, jahr), tag_lesen(a.bis, jahr)
+            if bis < von:
+                raise SystemExit("--bis vor --von (über den Jahreswechsel nicht unterstützt)")
+            # ein Tag davor (Vorlauf, Bodenstart) und bis 24 Uhr MESZ des letzten Tags
+            a0 = dt.datetime.combine(von - dt.timedelta(days=1), dt.time())
+            a1 = dt.datetime.combine(bis + dt.timedelta(days=1), dt.time(1))
+            stunden = [s for s in alle if a0 <= s["mez"] <= a1]
+            if len(stunden) != int((a1 - a0).total_seconds() // 3600) + 1:
+                raise SystemExit("Zeitraum reicht über den Jahresanfang oder das Jahresende des TRY hinaus")
+            tage = [von + dt.timedelta(days=k) for k in range((bis - von).days + 1)]
         prot = protokoll(stunden, a.wind_min, a.richtung, tage,
                          {"art": "TRY", "datei": a.datei.name, "sha256": sha256(a.datei), "kopf": kopf, "jahr": jahr})
         prot["kontrolle_rh_aus_x_max_abweichung"] = round(max(abs(magnus_rh(s["t_c"], s["q_gkg"], s["p_hpa"]) - s["rh"])
@@ -269,8 +294,12 @@ def main(argv=None) -> int:
                     f"(`{rel(a.datei.parent, a.ziel)}`); dort von Hand festzuhalten.\n\nQuellenvermerk bei Weitergabe (GeoNutzV § 3): "
                     "„Quelle: Deutscher Wetterdienst (DWD) / Bundesinstitut für Bau-, Stadt- und Raumforschung (BBSR), "
                     "bearbeitet (KlimaCheck reihe_bauen.py)“.\n\n## Auswahl\n\n"
-                    f"Tage {von:%m-%d} bis {bis:%m-%d}, Kalenderjahr gesetzt auf {jahr} (das TRY hat kein Jahr); "
-                    "dazu der Vortag für Vorlauf und Bodenstart.\n\n## Verarbeitung\n\n"
+                    + (f"Gesamtreihe: das ganze Jahr, Kalenderjahr gesetzt auf {jahr} (das TRY hat kein Jahr). Nutzbar "
+                       f"sind die Tage {von:%m-%d} bis {bis:%m-%d} (Vortag und Folgetag nötig). Tag, Mindestwind und "
+                       "Richtung für PALM legt jeder Fall fest (klimacheck_core.antrieb.reihe_ausschnitt); die Werte "
+                       "unten gelten für die Gesamtreihe.\n\n" if a.ganz else
+                       f"Tage {von:%m-%d} bis {bis:%m-%d}, Kalenderjahr gesetzt auf {jahr} (das TRY hat kein Jahr); "
+                       "dazu der Vortag für Vorlauf und Bodenstart.\n\n") + "## Verarbeitung\n\n"
                     "- Werte zur vollen Stunde h (MEZ): t, RF, x, B, D als Mittel der Zeilen h und h+1 (t und RF "
                     "sind ½ h vor HH gemessen, B und D Mittel der vergangenen Stunde); Wind, Richtung, Druck und A "
                     "aus Zeile h.\n- Globalstrahlung = B + D, diffus = D, langwellig = A.\n"
@@ -282,13 +311,18 @@ def main(argv=None) -> int:
             raise SystemExit(f"{roh} fehlt: Neben der CSV muss stehen, woher die Daten kommen (Anbieter/Gerät, Ort, "
                              "Messhöhe, Zeitraum, Abruf, Lizenz, Bearbeitung)")
         stunden = csv_stunden(a.datei)
-        tage = sorted({s["mez"].date() for s in stunden})[1:-1] or sorted({s["mez"].date() for s in stunden})
+        tage = (tage_mit_fenster(stunden) if a.ganz else
+                sorted({s["mez"].date() for s in stunden})[1:-1] or sorted({s["mez"].date() for s in stunden}))
         prot = protokoll(stunden, a.wind_min, a.richtung, tage,
                          {"art": "CSV", "datei": a.datei.name, "sha256": sha256(a.datei),
                           "herkunft_roh": roh.read_text(encoding="utf-8")})
         herkunft = (f"# Herkunft: {name}\n\nGebaut am {jetzt} mit `site/gemeinsam/scripts/reihe_bauen.py csv` aus "
                     f"`{rel(a.datei, a.ziel)}` (sha256 `{prot['quelle']['sha256']}`).\n\n## Angaben zu den Rohdaten "
                     f"(aus `{rel(roh, a.ziel)}`)\n\n" + roh.read_text(encoding="utf-8").strip() + "\n\n## Annahmen\n\n" + annahmen(prot))
+    if a.ganz:
+        prot["gesamt"] = True
+        prot["richtung_herkunft"] = ("--richtung" if a.richtung is not None else
+                                     "Vektormittel über alle Tage (Übersicht); jeder Fall mittelt für seinen Tag neu")
     schreiben(a.ziel, name, prot, herkunft, a.trocken, a.ersetzen)
     return 0
 

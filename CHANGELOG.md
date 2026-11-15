@@ -5,6 +5,20 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](docs/arbeitsstand.md).
 
+## 0.9.20 – 15.11.2026
+
+- Gesamtreihe und Kalender: `reihe_bauen.py … --ganz` baut eine Quelle ganz (z. B. ein TRY-Jahr); unter „Wetter“
+  zeigt „Kalender“ die Tage nach Herkunft und Nutzbarkeit, ein Klick wählt den Tag. Der Fall schneidet Vortag bis
+  Folgetag aus (`klimacheck_core.antrieb.reihe_ausschnitt`) und mittelt die Richtung für PALM über den Tag.
+  Gebaut: TRY 2015 und 2045 extremer Sommer für Steinmühle und Liebigstraße.
+  [Antrieb, 4.10](docs/palm/antrieb-wege.md#410-gesamtreihe-und-kalender)
+- Mindestwind je Fall (`wind_min`, Oberfläche und Projektrezept), die Reihe bleibt unverändert.
+- Behoben: „Simulation starten“, „Nur vorbereiten“ und im Browser angelegte Batches brachen ab. Seit 0.9.17 fehlte
+  dem Anfragemodell das Feld `ensemble`, seit 0.9.18 verdeckte eine zweite Funktion `_reihe` im Server die
+  Übersetzung der Messreihen-Kennung. Die Server-Tests laufen ohne FastAPI nicht; neue Quelltextprüfung
+  `web/tests/test_struktur.py` läuft immer. Batches aus `projekt.py` waren nicht betroffen.
+- Messreihen-Kennung wird geprüft, ohne alle Reihen zu lesen (Gesamtreihen sind einige MB groß).
+
 ## 0.9.19 – 15.11.2026
 
 - Schwachwind: Meteo-Profile mit Wind 0 (windstill) werden angenommen; Beispiel `heiss37_still`. Die Oberfläche zeigt

@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 0.9.19</title>
+<title>KlimaCheck Web 0.9.20</title>
 <style>
 .schwebend{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(820px,94vw);max-height:80vh;overflow:auto;
  background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
@@ -41,6 +41,11 @@ td button{min-height:22px;padding:1px 6px;font-size:.72rem;margin:1px}
 .skala{height:10px;border-radius:3px;border:1px solid #9caaae}
 #status{padding:8px;border-radius:6px;font-size:.82rem;margin:8px 0;white-space:pre-wrap;background:#e7f0f1}
 #status.fehler{background:#fbe9e7;color:#8a1c14}
+.kalender{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 10px;max-height:340px;overflow:auto}
+.kalender b{font-size:.74rem}.kalender .monat{display:grid;grid-template-columns:repeat(7,1fr);gap:1px}
+.kalender .monat span{font-size:.66rem;text-align:center;padding:1px 0;border-radius:2px;cursor:pointer}
+.kalender .monat span.aus{cursor:default;opacity:.55}.kalender .monat span.gewaehlt{outline:2px solid #173b46}
+.kalender .monat span.heiss{font-weight:700;color:#8a1c14}
 #befehlbox{margin:-4px 0 8px}#befehlbox summary{cursor:pointer;font-size:.8rem;color:#50666b}
 #befehlzeile{font:.72rem/1.35 ui-monospace,monospace;background:#f3f5f5;border-radius:6px;padding:6px 8px;margin-top:4px;white-space:pre-wrap;word-break:break-all}
 .befehl{font:.72rem/1.35 ui-monospace,monospace;white-space:pre-wrap;word-break:break-all;margin:1px 0}
@@ -165,10 +170,14 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
 
  <div id="s_rechnen" class="seite">
   <div class="row"><label>Wetter <select id="antrieb" title="Idealtag: Tagesgang aus Tmin/Tmax und rH, linear interpoliert wie ENVI-met Simple Forcing, wolkenlos. Messreihe: gemessene Stundenwerte einer Station mit DWD-Strahlung (gebaut mit antrieb_bauen.py, Herkunft in HERKUNFT.md)."></select></label>
-   <button id="tagesgangzeigen" title="Tagesgang des Wetters als Grafik">Tagesgang</button></div>
+   <button id="tagesgangzeigen" title="Tagesgang des Wetters als Grafik">Tagesgang</button>
+   <button id="kalenderzeigen" style="display:none" title="Kalender der Messreihe: Tage nach Herkunft gefärbt; Klick wählt den Tag">Kalender</button></div>
+  <div id="kalenderbox" style="display:none;margin:4px 0 6px"><div id="kalenderlegende" class="legende"></div><div id="kalender" class="kalender"></div></div>
   <div id="tagesgangbox" style="display:none">
    <canvas id="tagesgang" width="520" height="160" aria-label="Tagesgang"></canvas><div id="tagesganginfo" class="hint"></div></div>
   <div id="reiheinfo" class="hint" style="display:none;margin:2px 0 6px"></div>
+  <div class="row" id="windminzeile" style="display:none"><label title="Wind je Stunde mindestens so stark (m/s). 0 = wie gemessen (Schwachwind; LES dabei noch in Prüfung). Gilt nur für diesen Fall; die Reihe bleibt unverändert.">Mindestwind m/s
+   <input id="windmin" type="number" min="0" max="10" step="0.5" style="width:4em"></label><span class="hint" id="windmintext"></span></div>
   <div class="adv">
    <div class="row nurideal" id="antriebfelder"></div>
    <div class="row nurideal"><input id="antriebname" type="text" placeholder="profilname" size="12"><button id="antriebspeichern" title="Felder als eigenes Profil speichern (heisser_tag bleibt fest).">Als Profil speichern</button></div>
@@ -571,7 +580,7 @@ async function antriebeLaden(wahl){
  ANTRIEBE=await api('/api/antriebe');try{REIHEN=await api('/api/messreihen')}catch(e){REIHEN=[]}
  const b=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  $('antrieb').innerHTML='<optgroup label="Idealtag (Simple Forcing, wolkenlos)">'+ANTRIEBE.map(a=>`<option value="${b(a.name)}">${b(a.name)}${a.fest?' (Vorgabe)':''}: ${a.werte.t_min}–${a.werte.t_max} °C</option>`).join('')+'</optgroup>'+
-  (REIHEN.length?'<optgroup label="Messreihen (gemessen)">'+REIHEN.map(r=>`<option value="reihe:${b(r.id)}">${b(r.name)} (${b(r.projekt)}): ${r.tage.join(', ')}, ${r.t_min}–${r.t_max} °C</option>`).join('')+'</optgroup>':'');
+  (REIHEN.length?'<optgroup label="Messreihen (gemessen)">'+REIHEN.map(r=>`<option value="reihe:${b(r.id)}">${b(r.name)} (${b(r.projekt)}): ${r.gesamt?`Gesamtreihe ${r.tage[0]} bis ${r.tage[r.tage.length-1]}`:r.tage.join(', ')}, ${r.t_min}–${r.t_max} °C</option>`).join('')+'</optgroup>':'');
  if(wahl)$('antrieb').value=wahl;antriebFelder();
 }
 function antriebFelder(){
@@ -580,10 +589,14 @@ function antriebFelder(){
  $('reiheinfo').style.display=r?'block':'none';
  if(r){$('reiheinfo').textContent=`Messreihe ${r.name}: ${r.stunden} Stunden, ${r.von.replace('T',' ').slice(0,16)} bis ${r.bis.replace('T',' ').slice(0,16)} (Modellzeit); `+
    `Station ${r.station||'?'}`+(r.dwd_station?`, DWD-Station ${r.dwd_station}`:'')+`; Strahlung ${r.strahlung}. `+
+   (r.gesamt?'Gesamtreihe: Tag im Kalender wählen; Ausschnitt, Mindestwind und Richtung für PALM legt der Fall fest. ':
    (r.wind_min!=null?(r.wind_angehoben?`Wind in ${r.wind_angehoben} von ${r.stunden} Stunden auf ${r.wind_min} m/s angehoben (Mindestwind). `:`Wind wie gemessen (Mindestwind ${r.wind_min} m/s, nie unterschritten). `):'')+
-   (r.richtung!=null?`Richtung für PALM fest ${r.richtung}°. `:'')+`Herkunft: ${r.herkunft||'HERKUNFT.md fehlt'}. Der Tag muss in der Reihe liegen.`;
+   (r.richtung!=null?`Richtung für PALM fest ${r.richtung}°. `:''))+`Herkunft: ${r.herkunft||'HERKUNFT.md fehlt'}. Der Tag muss in der Reihe liegen.`;
   $('tag').min=r.tage[0];$('tag').max=r.tage[r.tage.length-1];if(!r.tage.includes($('tag').value))$('tag').value=r.tage[r.tage.length-1];
+  $('kalenderzeigen').style.display='';$('windminzeile').style.display=r.wind_min!=null?'flex':'none';$('windmin').value=r.wind_min??'';windminText();
+  if($('kalenderbox').style.display!=='none')kalenderLaden();
   if($('tagesgangbox').style.display!=='none')tagesgang();rechenHinweis();return}
+ $('kalenderzeigen').style.display='none';$('kalenderbox').style.display='none';$('windminzeile').style.display='none';
  $('tag').removeAttribute('min');$('tag').removeAttribute('max');
  const a=ANTRIEBE.find(x=>x.name===$('antrieb').value);if(!a)return;
  $('antriebfelder').innerHTML=AFELD.map(([k,t])=>`<label style="font-weight:400">${t} <input id="af_${k}" type="number" step="any" value="${a.werte[k]??''}" style="width:4em"${k==='wasser_t'?' placeholder="Standort" title="Wassertemperatur der Wasserflächen; leer = Standortwert bzw. Messreihe"':''}></label>`).join(' ');
@@ -591,6 +604,27 @@ function antriebFelder(){
  if($('tagesgangbox').style.display!=='none')tagesgang();rechenHinweis();
 }
 $('antrieb').onchange=antriebFelder;
+// Mindestwind des Falls: nur gesendet, wenn er vom Wert der Reihe abweicht (die Reihe selbst bleibt unverändert)
+function windminWert(){const r=reiheWahl(),v=$('windmin').value;return r&&r.wind_min!=null&&v!==''&&+v!==r.wind_min?+v:null}
+function windminText(){const r=reiheWahl();$('windmintext').textContent=r&&r.wind_min!=null?(windminWert()!==null?`abweichend von der Reihe (${r.wind_min} m/s)`:`wie die Reihe`):''}
+$('windmin').oninput=windminText;
+// Kalender (wie ENVI-met): Tage nach Herkunft gefärbt, grau = für einen Fall nicht nutzbar (Vortag oder Folgetag fehlt)
+const KFARBE={TRY:'#c9c43a',Station:'#57b85a',Messung:'#57b85a',CSV:'#57b85a',ERA5:'#a9a6e8'};
+let KAL=null;
+async function kalenderLaden(){const r=reiheWahl();if(!r)return;
+ try{KAL=await api(`/api/messreihe/kalender?id=${encodeURIComponent(r.id)}`)}catch(e){$('kalender').textContent=e.message;return}kalenderZeichnen()}
+function kalenderZeichnen(){if(!KAL)return;const monate={},gew=$('tag').value;
+ KAL.tage.forEach(d=>(monate[d.tag.slice(0,7)]=monate[d.tag.slice(0,7)]||[]).push(d));
+ const MN=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+ $('kalender').innerHTML=Object.entries(monate).map(([m,ds])=>{const erst=new Date(m+'-01T12:00:00').getDay(),leer=(erst+6)%7;
+  return `<div><b>${MN[+m.slice(5)-1]} ${m.slice(0,4)}</b><div class="monat">`+'<span class="aus"></span>'.repeat(leer)+ds.map(d=>{
+   const f=d.nutzbar?(KFARBE[d.quelle.split('/')[0]]||'#57b85a'):'#cfd6d8';
+   return `<span data-tag="${d.tag}" class="${d.nutzbar?'':'aus'}${d.tag===gew?' gewaehlt':''}${d.t_max>=30?' heiss':''}" style="background:${f}" title="${d.tag}: ${d.quelle}, ${d.stunden} h, Tmax ${d.t_max??'–'} °C, Wind ${d.wind} m/s${d.nutzbar?'':' – nicht nutzbar (Vortag oder Folgetag fehlt)'}">${+d.tag.slice(8)}</span>`}).join('')+'</div></div>'}).join('');
+ const arten=[...new Set(KAL.tage.map(d=>d.quelle))];
+ $('kalenderlegende').innerHTML=arten.map(a=>`<span><i style="background:${KFARBE[a.split('/')[0]]||'#57b85a'}"></i>${a}</span>`).join('')+'<span><i style="background:#cfd6d8"></i>nicht nutzbar</span><span style="color:#8a1c14;font-weight:700">fett rot: Tmax ≥ 30 °C</span>';
+ $('kalender').querySelectorAll('span[data-tag]:not(.aus)').forEach(e=>e.onclick=()=>{$('tag').value=e.dataset.tag;$('tag').dispatchEvent(new Event('change'));kalenderZeichnen();rechenHinweis()})}
+$('kalenderzeigen').onclick=()=>{const b=$('kalenderbox');b.style.display=b.style.display==='none'?'block':'none';if(b.style.display==='block')kalenderLaden()};
+$('tag').addEventListener('change',()=>{if($('kalenderbox').style.display!=='none')kalenderZeichnen()});
 $('tagesgangzeigen').onclick=()=>{const b=$('tagesgangbox');b.style.display=b.style.display==='none'?'block':'none';if(b.style.display==='block')tagesgang()};
 async function tagesgang(){
  const r=reiheWahl();if(r)return tagesgangReihe(r);
@@ -641,7 +675,7 @@ function rechenHinweis(){const e=$('erweitert').checked;
 function pufferText(){const f=+$('puffer').value,h=Z?Z.h_max_alle_szenarien:0;$('puffertext').textContent=`${f} · h_max`+(h?`: luv ${(f*h).toFixed(0)} m, lee ${(2*f*h).toFixed(0)} m, seitlich ${(f*h/2).toFixed(0)} m`:'')}
 $('puffer').oninput=pufferText;
 function fallEinstellungen(){return{standort:Z.standort,szenario:Z.szenario,stufe:1,puffer:+$('puffer').value,transpiration:$('transpiration').checked,kontext:+$('kontext').value,von:+$('von').value,bis:+$('bis').value,tag:$('tag').value,
- modus:$('modus').value,...(reiheWahl()?{antrieb:null,antrieb_reihe:reiheWahl().id}:{antrieb:$('antrieb').value,antrieb_reihe:null}),winddamp:$('winddamp').checked,baeume_weglassen:$('weglassen').checked,sonne_ab:$('sonnefenster').checked?+$('sonneab').value:null}}
+ modus:$('modus').value,...(reiheWahl()?{antrieb:null,antrieb_reihe:reiheWahl().id,wind_min:windminWert()}:{antrieb:$('antrieb').value,antrieb_reihe:null,wind_min:null}),winddamp:$('winddamp').checked,baeume_weglassen:$('weglassen').checked,sonne_ab:$('sonnefenster').checked?+$('sonneab').value:null}}
 async function rechne(nurBauen){const b=nurBauen?$('nurbauen'):$('rechnen');b.disabled=true;meldung(`Bereite die Simulation für „${Z.szenario}“ vor …`);
  try{const f=await post(nurBauen?'/api/fall':'/api/berechnen',fallEinstellungen());
   const st=f.status||{};
@@ -690,7 +724,7 @@ async function faelleLaden(){
 let batchEintraege=[],batchOffen=null,batchUhr=null;
 function einstText(e){const s=e.einstellungen;
  return `${s.modus==='oberflaeche'?'Oberfläche':'LES'} · ${s.antrieb_reihe?'Messreihe '+String(s.antrieb_reihe).split('/').pop().replace('_protokoll.json',''):s.antrieb} · `+(s.sonne_ab!=null?`Sonne > ${s.sonne_ab}°`:`${s.von}–${s.bis} Uhr`)+
-  ` · Puffer ${s.puffer}`+(s.transpiration?'':' · ohne Transpiration')+(s.kontext?` · Umgebung ${s.kontext} m`:'')+(s.winddamp?' · winddamp':'')+` · ${s.tag}`}
+  (s.wind_min!=null?` · Mindestwind ${s.wind_min} m/s`:'')+` · Puffer ${s.puffer}`+(s.transpiration?'':' · ohne Transpiration')+(s.kontext?` · Umgebung ${s.kontext} m`:'')+(s.winddamp?' · winddamp':'')+` · ${s.tag}`}
 function batchSzenarien(){const alt=new Set([...document.querySelectorAll('#batchszen input:checked')].map(i=>i.value));
  $('batchszen').innerHTML=Z.szenarien.map(n=>`<label><input type="checkbox" value="${n}" ${alt.has(n)||(!alt.size&&n===Z.szenario)?'checked':''}> ${n}</label>`).join(' ')}
 function batchListe(){

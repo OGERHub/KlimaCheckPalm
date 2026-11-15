@@ -1,6 +1,6 @@
 # Antrieb für PALM: Wege, Bedarf, Adapter
 
-Stand 15.11.2026, Version 0.9.19. Analyse vor der Umsetzung, ergänzt um die ersten Adapter (TRY, eigene CSV) und die Ablage: Auf welchen Wegen lässt sich KlimaCheck
+Stand 15.11.2026, Version 0.9.20. Analyse vor der Umsetzung, ergänzt um die ersten Adapter (TRY, eigene CSV) und die Ablage: Auf welchen Wegen lässt sich KlimaCheck
 antreiben, was braucht PALM dafür in welcher Auflösung und in welchem Format, und welches Futter braucht
 jeder Adapter. Gelesen wurden der PALM-Quelltext 25.10.1 (`netcdf_data_input_mod.f90`,
 `nesting_offl_mod.f90`, `land_surface_model_mod.f90`, `radiation_model_mod.f90`), PALM-meteo
@@ -306,6 +306,43 @@ schwer zu parametrisieren: Sie hängt von Bodenart, Verdichtung und Bewässerung
 Vergleich von Varianten ist ein gleicher, fester Wert die ehrlichere Wahl; für Aussagen über den
 Betrag der Verdunstung ist er eine Grenze.
 
+### 4.10 Gesamtreihe und Kalender
+
+**Idee (Projektleiter, 15.11.2026, nach dem Kalender von ENVI-met):** Statt für jede Frage ein Fenster als
+eigene Reihe zu bauen, wird jede Quelle einmal ganz gebaut. Ein Kalender zeigt die Tage nach Herkunft und
+Nutzbarkeit; der Fall wählt den Tag. Für fest definierte Ergebnisse (Studien, Burntest) bleibt das
+benannte Fenster der einfachere Weg; für freies Modellieren ist der Kalender flexibler.
+
+**Umsetzung (0.9.20):**
+
+- `reihe_bauen.py try … --ganz` (auch `csv … --ganz`) baut die Gesamtreihe: alle Stunden, im Protokoll
+  `"gesamt": true` und in `tage` alle Tage, für die Vortag 0 Uhr bis Folgetag 1 Uhr (MEZ) lückenlos vorliegen.
+  Beim TRY sind das der 03.01. bis 30.12. (die Datei beginnt am 01.01. um 1 Uhr MEZ).
+- Ablage je TRY-Zelle: `gemeinsam/klima/try/<zelle>/reihen/try<jahr>_<variante>_<zelle>/`. Gebaut am
+  15.11.2026: extremer Sommer 2015 und 2045 für die Zellen Steinmühle (`507694087595`) und Liebigstraße
+  (`508068087732`), je 8760 Stunden, rund 2,9 MB.
+- Beim Anlegen eines Falls schneidet `klimacheck_core.antrieb.reihe_ausschnitt` den Tag aus: Vortag 0 Uhr bis
+  Folgetag 1 Uhr, also derselbe Ausschnitt, den `reihe_bauen.py --von T --bis T` schreibt (Test:
+  `test_reihe_bauen.py`, Stunden gleich). Die feste Richtung für PALM wird für diesen Tag neu gemittelt
+  (6–20 Uhr MESZ), außer sie war mit `--richtung` vorgegeben. Eingefroren wird nur der Ausschnitt.
+- Mindestwind je Fall: Einstellung `wind_min` (Oberfläche „Mindestwind m/s“ unter der Messreihe; im
+  Projektrezept `"wind_min": 0` bei einer Klimabedingung `messung`). Die Reihe bleibt unverändert; der Fall
+  rechnet `wind = max(wind_gemessen, wind_min)`. Damit braucht der Schwachwindvergleich (Abschnitt 4.9)
+  keine eigene `_still`-Reihe mehr.
+- Oberfläche: „Kalender“ neben „Tagesgang“ zeigt die Monate der Reihe; Farbe = Herkunft (TRY olivgelb,
+  Station oder eigene Messung grün, grau = für einen Fall nicht nutzbar), fett rot = Tmax ≥ 30 °C; Klick
+  wählt den Tag. Daten: `GET /api/messreihe/kalender`.
+
+**Beispiel Liebigstraße, 10.07.2015:** Der Ausschnitt aus der Gesamtreihe stimmt in allen 50 Stunden mit
+`try2015_hitze` überein. Die Richtung für PALM ist 31,8° (nur dieser Tag) statt 66,9° (Mittel über
+08.–10.07.); mit Mindestwind 2 m/s werden 43 der 50 Stunden angehoben.
+
+**Noch nicht:**
+- ein Fall über mehrere Tage (heute ein Tag: Vorlauf und LES-Fenster an diesem Tag);
+- Quellen mischen (Lücken der Messung aus einer anderen Quelle füllen, Herkunft je Stunde in `quelle`);
+  der Kalender liest `quelle` je Stunde schon, wenn es sie gibt;
+- Station plus DWD als Gesamtreihe: `antrieb_bauen.py` schreibt weiter Fenster.
+
 ## 5. Folgerungen
 
 1. **Ein Zwischenformat für alle Punktquellen.** Die Reihe ist der Vertrag zwischen Adaptern und PALM.
@@ -342,6 +379,7 @@ Eine Reihe muss nicht vollautomatisch entstehen. Wer sie von Hand zusammenstellt
 | Ecowitt, Weather Underground, andere Einzelquellen | `projekte/<projekt>/eingaben/<quelle>_<zeitraum>/`: die Rohdatei, wie geladen, und die von Hand gebaute `reihe.csv` | `HERKUNFT.md` (unten), mit den Bearbeitungsschritten von der Rohdatei zur CSV |
 | Rezept für Station + DWD | `projekte/<projekt>/klima/<rezept>.json` | – |
 | Gebaute Reihe | `projekte/<projekt>/klima/<name>/` mit `<name>_protokoll.json` und `HERKUNFT.md` | entsteht mit `antrieb_bauen.py` oder `reihe_bauen.py`; erscheint in der Oberfläche unter „Wetter“ → „Messreihen“ |
+| Gesamtreihe einer TRY-Zelle | `gemeinsam/klima/try/<zelle>/reihen/try<jahr>_<variante>_<zelle>/` | `reihe_bauen.py try … --ganz`; Tag im Kalender der Oberfläche (Abschnitt 4.10) |
 
 **Pflichtangaben in `HERKUNFT.md` für eigene Daten:**
 - Anbieter oder Gerät (Typ, Sensoren) und Betreiber.
@@ -366,6 +404,8 @@ $PY site/gemeinsam/scripts/try_holen.py --lage <breite> <länge>             # l
 D=$KC_DATEN/gemeinsam/klima/try/507694087595
 $PY site/gemeinsam/scripts/reihe_bauen.py try $D/TRY2045_507694087595_Somm.dat --von 08-09 --bis 08-11 \
     --ziel $KC_DATEN/projekte/steinmuehle/klima/try2045_hitze --trocken
+$PY site/gemeinsam/scripts/reihe_bauen.py try $D/TRY2045_507694087595_Somm.dat --ganz \
+    --ziel $D/reihen/try2045_somm_507694087595                                 # Gesamtreihe für den Kalender
 $PY site/gemeinsam/scripts/reihe_bauen.py csv $KC_DATEN/projekte/<p>/eingaben/ecowitt_2026-07/reihe.csv \
     --ziel $KC_DATEN/projekte/<p>/klima/ecowitt_2026-07
 ```

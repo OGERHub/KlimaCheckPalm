@@ -129,6 +129,13 @@ class Projekt(MitDatenordner):
         self.rezept(klima=[kl])
         r = projekt.lies("p1")
         self.assertEqual(projekt.messreihe(r, r["klima"][0]), self.p / "klima" / "m" / "m_protokoll.json")
+        self.assertNotIn("wind_min", projekt.einstellungen(r, r["klima"][0], "oberflaeche_standard"))
+        self.rezept(klima=[dict(kl, wind_min=0)])
+        r = projekt.lies("p1")
+        self.assertEqual(projekt.einstellungen(r, r["klima"][0], "oberflaeche_standard")["wind_min"], 0.0)
+        self.rezept(klima=[{"name": "h", "art": "ideal", "profil": "x", "tag": "2026-07-20", "wind_min": 0}])
+        with self.assertRaises(SystemExit):
+            projekt.lies("p1")
 
 
 if __name__ == "__main__":

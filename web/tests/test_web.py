@@ -227,6 +227,50 @@ class Projektablage(unittest.TestCase):
             self.sp.messreihe_tag(m[0]["id"], "2026-06-28")
 
 
+class Gesamtreihe(unittest.TestCase):
+    """Gesamtreihe (reihe_bauen.py --ganz): Kalender je Tag und Ausschnitt beim Einfrieren des Falls."""
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        r = Path(self.tmp.name)
+        (r / "pakete" / "hof").mkdir(parents=True)
+        (r / "pakete" / "hof" / "paket.json").write_text(json.dumps({"name": "hof", "spalten": 30, "zeilen": 20}))
+        self.sp = Speicher(Konfig(pakete=r / "pakete", szenarien=r / "sz", jobs=r / "jobs", palm_arbeit=r, daten=r), lader=hof)
+        k = r / "gemeinsam" / "klima" / "try" / "z" / "reihen" / "ganz"
+        k.mkdir(parents=True)
+        import datetime as dt
+        t0 = dt.datetime(2015, 7, 1, 1)
+        st = [{"modellzeit": (t0 + dt.timedelta(hours=h)).isoformat(), "utc": (t0 + dt.timedelta(hours=h - 1)).isoformat(),
+               "t_c": 20.0 + (h % 24) / 2, "rh": 60.0, "wind_gemessen": 0.5, "wind": 2.0, "richtung_gemessen": 90.0,
+               "p_hpa": 1000.0} for h in range(10 * 24)]
+        (k / "ganz_protokoll.json").write_text(json.dumps({
+            "quelle": {"art": "TRY"}, "station": "TRY x", "gesamt": True, "wind_min": 2.0, "richtung": 180.0,
+            "richtung_herkunft": "Vektormittel", "tage": [f"2015-07-{d:02d}" for d in range(3, 10)], "stunden": st}))
+        self.id = "gemeinsam/klima/try/z/reihen/ganz/ganz_protokoll.json"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_kalender(self):
+        m = {x["id"]: x for x in self.sp.messreihen()}[self.id]
+        self.assertTrue(m["gesamt"])
+        k = self.sp.messreihe_kalender(self.id)
+        tage = {d["tag"]: d for d in k["tage"]}
+        self.assertEqual((k["art"], tage["2015-07-05"]["nutzbar"], tage["2015-07-01"]["nutzbar"]), ("TRY", True, False))
+        self.assertEqual((tage["2015-07-05"]["t_max"], tage["2015-07-05"]["quelle"]), (31.5, "TRY"))
+
+    def test_fall_schneidet_tag_aus(self):
+        v = self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=str(self.sp.messreihe_pfad(self.id)),
+                                     wind_min=0.0)
+        p = json.loads((v["job"] / f"{v['fall']}_antrieb_reihe.json").read_text())
+        self.assertEqual((p["gesamt"], p["tage"], len(p["stunden"]), p["richtung"], p["wind_angehoben"]),
+                         (False, ["2015-07-05"], 50, 90.0, 0))
+        self.assertEqual(p["stunden"][0]["modellzeit"], "2015-07-04T00:00:00")
+        with self.assertRaises(ValueError):                                    # Vortag fehlt
+            self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-01", antrieb_reihe=str(self.sp.messreihe_pfad(self.id)))
+        with self.assertRaises(ValueError):                                    # Mindestwind nur mit Messreihe
+            self.sp.fall_vorbereiten("hof", "ist", wind_min=0.0)
+
+
 class AntriebUndLauf(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

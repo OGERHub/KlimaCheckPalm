@@ -129,6 +129,56 @@ class Reihe:
         return i
 
 
+def richtungsmittel(rs, ws) -> float | None:
+    """Mit der Geschwindigkeit gewichtetes Mittel der Richtungen (Vektormittel), Grad; None ohne Richtung."""
+    x = sum(w * math.sin(math.radians(r)) for r, w in zip(rs, ws) if r is not None)
+    y = sum(w * math.cos(math.radians(r)) for r, w in zip(rs, ws) if r is not None)
+    if x == 0 and y == 0:
+        return None
+    return round(math.degrees(math.atan2(x, y)) % 360.0, 1)
+
+
+def reihe_ausschnitt(prot: dict, tag, wind_min: float | None = None) -> dict:
+    """Protokoll einer Reihe für einen Fall einfrieren (docs/palm/antrieb-wege.md, Abschnitt 4.10).
+
+    Gesamtreihe (prot["gesamt"], z. B. ein ganzes TRY-Jahr): Ausschnitt Vortag 0 Uhr bis Folgetag 1 Uhr
+    Modellzeit (MEZ), wie reihe_bauen.py ihn für einen einzelnen Tag schneidet; die feste Richtung für PALM
+    wird für den Tag neu gemittelt (6–20 Uhr MESZ), außer sie war beim Bauen fest vorgegeben.
+    wind_min (Einstellung des Falls): Wind je Stunde neu = max(wind_gemessen, wind_min).
+    Ohne Gesamtreihe und ohne wind_min bleibt das Protokoll unverändert.
+    """
+    from datetime import date, datetime as _dt
+    if isinstance(tag, str):
+        tag = date.fromisoformat(tag)
+    p = dict(prot)
+    st = list(prot["stunden"])
+    if prot.get("gesamt"):
+        a0 = _dt.combine(tag - timedelta(days=1), _dt.min.time())
+        a1 = _dt.combine(tag + timedelta(days=1), _dt.min.time()) + timedelta(hours=1)
+        st = [h for h in st if a0 <= _dt.fromisoformat(h["modellzeit"]) <= a1]
+        if len(st) != int((a1 - a0).total_seconds() // 3600) + 1:
+            raise ValueError(f"Reihe deckt {tag} mit Vortag und Folgetag nicht lückenlos ab")
+        p.update(gesamt=False, tage=[tag.isoformat()],
+                 ausschnitt={"aus": "Gesamtreihe", "von": st[0]["modellzeit"], "bis": st[-1]["modellzeit"]})
+        if prot.get("richtung_herkunft") != "--richtung":
+            th = [h for h in st if h["modellzeit"][:10] == tag.isoformat() and 5 <= int(h["modellzeit"][11:13]) <= 19]
+            r = richtungsmittel([h.get("richtung_gemessen") for h in th], [h.get("wind_gemessen") or 0 for h in th])
+            if r is not None:
+                p.update(richtung=r, richtung_herkunft="Vektormittel der Richtung, gewichtet mit der Geschwindigkeit, "
+                                                       "Falltag 6–20 Uhr MESZ")
+    if wind_min is not None:
+        if not 0 <= wind_min <= 10:
+            raise ValueError("Mindestwind: 0 bis 10 m/s")
+        if any(h.get("wind_gemessen") is None for h in st):
+            raise ValueError("Mindestwind neu setzen geht nur mit wind_gemessen in jeder Stunde")
+        st = [dict(h, wind=max(h["wind_gemessen"], wind_min)) for h in st]
+        p["wind_min"] = wind_min
+    p["stunden"] = st
+    if "wind_gemessen" in (st[0] if st else {}):
+        p["wind_angehoben"] = sum(h["wind"] > h["wind_gemessen"] for h in st)
+    return p
+
+
 def reihe_laden(pfad) -> Reihe:
     """Protokoll von station_antrieb.py/antrieb_bauen.py (<name>_protokoll.json) als Reihe."""
     import json

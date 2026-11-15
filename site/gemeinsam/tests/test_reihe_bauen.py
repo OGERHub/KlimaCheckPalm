@@ -55,6 +55,31 @@ class TRY(unittest.TestCase):
                               "--richtung", "200"])
             self.assertEqual(json.loads((ziel / "try_test_protokoll.json").read_text())["richtung"], 200.0)
 
+    def test_gesamtreihe_und_ausschnitt(self):
+        """--ganz: ganzes Jahr; der Ausschnitt eines Falls gleicht der für diesen Tag gebauten Reihe."""
+        from klimacheck_core.antrieb import reihe_ausschnitt
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            f = try_datei(t)
+            reihe_bauen.main(["try", str(f), "--ganz", "--ziel", str(t / "ganz")])
+            g = json.loads((t / "ganz" / "ganz_protokoll.json").read_text())
+            self.assertTrue(g["gesamt"])
+            self.assertEqual(len(g["stunden"]), 365 * 24)
+            self.assertEqual((g["tage"][0], g["tage"][-1]), ("2015-01-03", "2015-12-30"))   # TRY beginnt 01.01. 1 Uhr MEZ
+            reihe_bauen.main(["try", str(f), "--von", "07-08", "--bis", "07-08", "--ziel", str(t / "tag")])
+            e = json.loads((t / "tag" / "tag_protokoll.json").read_text())
+            a = reihe_ausschnitt(g, "2015-07-08")
+            self.assertEqual(a["stunden"], e["stunden"])
+            self.assertEqual((a["richtung"], a["tage"], a["gesamt"]), (e["richtung"], e["tage"], False))
+            still = reihe_ausschnitt(g, "2015-07-08", wind_min=0.0)
+            self.assertEqual({h["wind"] for h in still["stunden"]}, {1.0})
+            self.assertEqual(still["wind_angehoben"], 0)
+            with self.assertRaises(ValueError):
+                reihe_ausschnitt(g, "2015-01-01")                        # Vortag fehlt
+            with self.assertRaises(SystemExit):
+                reihe_bauen.main(["try", str(f), "--ganz", "--von", "07-08", "--ziel", str(t / "x")])
+
+
 
 class CSV(unittest.TestCase):
     def schreiben(self, t: Path, herkunft=True) -> Path:

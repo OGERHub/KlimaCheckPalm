@@ -422,7 +422,8 @@ class Speicher:
                         "von": st[0].get("modellzeit"), "bis": st[-1].get("modellzeit"),
                         "t_min": min(t) if t else None, "t_max": max(t) if t else None,
                         "wind_min": p.get("wind_min"), "wind_angehoben": p.get("wind_angehoben"),
-                        "richtung": p.get("richtung"),
+                        "richtung": p.get("richtung"), "gesamt": bool(p.get("gesamt")),
+                        "quelle_art": (p.get("quelle") or {}).get("art") or ("Station" if p.get("dwd") is not None else None),
                         "station": Path(str(p.get("station", ""))).name, "dwd_station": sid,
                         "strahlung": "gemessen (DWD)" if dwd.get("strahlung") else
                         f"aus der Quelle ({(p.get('quelle') or {}).get('art', '?')})" if "sw_global" in st[0] else
@@ -433,8 +434,15 @@ class Speicher:
 
     def messreihe_pfad(self, kennung: str) -> Path:
         """Pfad einer Messreihe aus ihrer Kennung; nur gebaute Reihen im Datenordner."""
-        if kennung not in {m["id"] for m in self.messreihen()}:
-            raise ValueError(f"Messreihe {kennung!r} gibt es nicht (gebaut mit antrieb_bauen.py)")
+        # ohne messreihen() zu lesen (Gesamtreihen sind einige MB groß): dieselben Regeln wie dort
+        teile = Path(kennung).parts
+        d = (self.daten / kennung).resolve()
+        if (".." in teile or Path(kennung).is_absolute() or any(t.startswith(".") for t in teile)
+                or not kennung.endswith("_protokoll.json") or teile[:1] not in (("projekte",), ("gemeinsam",))
+                or (teile[0] == "projekte" and (len(teile) < 4 or teile[2] != "klima"))
+                or (teile[0] == "gemeinsam" and teile[1:2] != ("klima",))
+                or not d.is_relative_to(self.daten.resolve()) or not d.is_file()):
+            raise ValueError(f"Messreihe {kennung!r} gibt es nicht (gebaut mit antrieb_bauen.py oder reihe_bauen.py)")
         return self.daten / kennung
 
     def messreihe_tag(self, kennung: str, tag: str) -> dict:
@@ -445,6 +453,25 @@ class Speicher:
             raise ValueError(f"Messreihe {kennung}: keine Stunden am {tag}")
         return {"stunde": [int(h["modellzeit"][11:13]) for h in st],
                 **{k: [h.get(k) for h in st] for k in ("t_c", "rh", "wind", "wind_gemessen", "sw_global", "lw")}}
+
+    # Kalender einer Reihe: je Ortstag Herkunft, Nutzbarkeit für einen Fall und Kennwerte (Oberfläche „Wetter“)
+    def messreihe_kalender(self, kennung: str) -> dict:
+        p = json.loads(self.messreihe_pfad(kennung).read_text(encoding="utf-8"))
+        art = (p.get("quelle") or {}).get("art") or ("Station" if p.get("dwd") is not None else "Messung")
+        nutzbar = set(p.get("tage", []))
+        tage: dict[str, dict] = {}
+        for h in p["stunden"]:
+            d = tage.setdefault(h["modellzeit"][:10], {"t": [], "w": [], "quellen": set()})
+            if h.get("t_c") is not None:
+                d["t"].append(h["t_c"])
+            d["w"].append(h.get("wind_gemessen", h.get("wind")))
+            d["quellen"].add(h.get("quelle", art))
+        return {"name": Path(kennung).stem.removesuffix("_protokoll"), "gesamt": bool(p.get("gesamt")),
+                "art": art, "tage": [{"tag": k, "stunden": len(v["t"]), "nutzbar": k in nutzbar,
+                                      "quelle": "/".join(sorted(v["quellen"])),
+                                      "t_max": max(v["t"]) if v["t"] else None,
+                                      "wind": round(sum(x for x in v["w"] if x is not None) / max(1, len(v["w"])), 1)}
+                                     for k, v in sorted(tage.items())]}
 
     def antrieb(self, name: str) -> dict:
         for a in self.antriebe():
@@ -562,13 +589,14 @@ class Speicher:
         return fall
 
     EINSTELLUNGEN = ("stufe", "von", "bis", "tag", "winddamp", "baeume_weglassen", "sonne_ab", "modus", "antrieb",
-                     "puffer", "transpiration", "kontext", "antrieb_reihe", "ensemble")
+                     "puffer", "transpiration", "kontext", "antrieb_reihe", "ensemble", "wind_min")
 
     def fall_vorbereiten(self, sid: str, name: str, stufe: int = 1, von: int = 8, bis: int = 18,
                          tag: str = "2026-07-20", winddamp: bool = True, baeume_weglassen: bool = False,
                          sonne_ab: float | None = None, modus: str = "les", antrieb: str | None = None,
                          puffer: float | None = None, transpiration: bool = True, kontext: float = 0.0,
-                         notizen: dict | None = None, antrieb_reihe: str | None = None, ensemble: int = 0) -> dict:
+                         notizen: dict | None = None, antrieb_reihe: str | None = None, ensemble: int = 0,
+                         wind_min: float | None = None) -> dict:
         """Fallnamen reservieren (Jobordner), Szenario und Antrieb einfrieren, Befehl für fall_bauen.py bilden.
         Gebaut wird nicht; das macht fall_bauen() oder das Startskript eines Batchs."""
         if modus not in ("les", "oberflaeche"):
@@ -583,9 +611,18 @@ class Speicher:
             raise ValueError("Meteo-Profil oder Messreihe, nicht beides")
         if not 0 <= int(ensemble) <= 99 or (ensemble and modus != "les"):
             raise ValueError("ensemble: 0–99, nur LES (andere Zufallsfolge der Anfangsstörungen)")
+        if wind_min is not None and (not antrieb_reihe or not 0 <= float(wind_min) <= 10):
+            raise ValueError("Mindestwind: 0 bis 10 m/s, nur mit Messreihe (beim Idealtag gilt Wind 10 m des Profils)")
         reihe = Path(antrieb_reihe).expanduser() if antrieb_reihe else None
         if reihe is not None and not reihe.is_file():
             raise ValueError(f"Messreihe {reihe} gibt es nicht (Protokoll aus antrieb_bauen.py)")
+        aus = None                                              # Gesamtreihe: Ausschnitt des Tags (Kalender)
+        if reihe is not None:
+            prot = json.loads(reihe.read_text(encoding="utf-8"))
+            if prot.get("gesamt") or wind_min is not None:
+                from klimacheck_core.antrieb import reihe_ausschnitt
+                aus = reihe_ausschnitt(prot, tag, None if wind_min is None else float(wind_min))
+                aus["ausschnitt_quelle"] = str(reihe)
         sz = self.szenario(sid, name) if name != "ist" else None
         profil = ({"name": f"reihe_{reihe.stem.removesuffix('_protokoll')}"} if reihe is not None
                   else self.antrieb(antrieb or self.ANTRIEB_VORGABE))
@@ -603,7 +640,10 @@ class Speicher:
             cmd += ["--sonne-ab", str(sonne_ab)]
         if reihe is not None:                                   # Messreihe einfrieren wie ein Profil
             kopie = job / f"{fall}_antrieb_reihe.json"
-            kopie.write_bytes(reihe.read_bytes())
+            if aus is not None:
+                kopie.write_text(json.dumps(aus, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            else:
+                kopie.write_bytes(reihe.read_bytes())
             cmd += ["--antrieb-reihe", str(kopie), "--modus", modus]
         else:
             (job / f"{fall}_antrieb.json").write_text(json.dumps(profil, ensure_ascii=False, indent=2), encoding="utf-8")

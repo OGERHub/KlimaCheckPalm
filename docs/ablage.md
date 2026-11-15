@@ -86,6 +86,10 @@ PALM verschiebt Gelände selbst auf den tiefsten Punkt (`topography_mod.f90`, `o
 - **Fertige Reihe statt Antriebsrezept:** Im Projektrezept darf eine Messung auch direkt eine mit
   `reihe_bauen.py` gebaute Reihe nennen: `{"name": "try2015_hitze", "art": "messung", "reihe":
   "klima/try2015_hitze/try2015_hitze_protokoll.json", "tag": "2015-07-09"}` (genau eines von `rezept` oder `reihe`).
+  Eine Gesamtreihe (`reihe_bauen.py --ganz`) geht ebenso, etwa
+  `"reihe": "../../gemeinsam/klima/try/508068087732/reihen/try2015_somm_508068087732/try2015_somm_508068087732_protokoll.json"`;
+  der Fall schneidet den Tag aus. `"wind_min": 0` setzt den Mindestwind des Falls
+  ([Antrieb, 4.10](palm/antrieb-wege.md#410-gesamtreihe-und-kalender)).
 - **Herkunft:** jede Eingabe mit `HERKUNFT.md` oder `herkunft.json` (Anbieter, Kennung, Zeitraum,
   Abrufdatum, Lizenz, Verarbeitung).
 

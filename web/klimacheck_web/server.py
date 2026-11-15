@@ -20,7 +20,7 @@ from . import ergebnisse, werkzeuge, zugang
 from .batch import Batches
 from .speicher import Speicher
 
-VERSION = "0.9.19"
+VERSION = "0.9.20"
 app = FastAPI(title=f"KlimaCheck Web {VERSION}")
 sp = Speicher()
 bt = Batches(sp, sp.k.batches)
@@ -334,9 +334,11 @@ class Fall(BaseModel):
     transpiration: bool = True
     kontext: float = 0.0
     antrieb_reihe: str | None = None
+    ensemble: int = 0
+    wind_min: float | None = None          # nur mit Messreihe: Mindestwind des Falls, sonst der der Reihe
 
 
-def _reihe(e: dict) -> dict:
+def _reihe_kennung(e: dict) -> dict:
     """antrieb_reihe aus dem Browser ist eine Kennung aus /api/messreihen; hier in den Pfad übersetzen."""
     if e.get("antrieb_reihe"):
         e = dict(e, antrieb_reihe=str(sp.messreihe_pfad(e["antrieb_reihe"])), antrieb=None)
@@ -344,7 +346,7 @@ def _reihe(e: dict) -> dict:
 
 
 def _einstellungen(q: BaseModel) -> dict:
-    return _reihe({k: getattr(q, k) for k in sp.EINSTELLUNGEN})
+    return _reihe_kennung({k: getattr(q, k) for k in sp.EINSTELLUNGEN})
 
 
 @app.post("/api/fall")
@@ -355,6 +357,11 @@ def fall_bauen(q: Fall):
 @app.get("/api/messreihen")
 def messreihen():
     return _fehler(sp.messreihen)
+
+
+@app.get("/api/messreihe/kalender")
+def messreihe_kalender(id: str):
+    return _fehler(lambda: sp.messreihe_kalender(id))
 
 
 @app.get("/api/messreihe/tag")
@@ -599,7 +606,7 @@ def batches(standort: str | None = None):
 
 @app.post("/api/batch")
 def batch_anlegen(q: NeuerBatch):
-    return _fehler(lambda: bt.anlegen(q.name, q.standort, [dict(e.model_dump(), einstellungen=_reihe(e.einstellungen))
+    return _fehler(lambda: bt.anlegen(q.name, q.standort, [dict(e.model_dump(), einstellungen=_reihe_kennung(e.einstellungen))
                                                              for e in q.eintraege], q.notiz))
 
 

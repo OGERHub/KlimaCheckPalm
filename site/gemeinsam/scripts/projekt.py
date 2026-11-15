@@ -17,7 +17,9 @@ projekt.json verweist nur (Pfade relativ zu seinem Ordner):
   varianten  Namen der Szenarien in varianten/
   klima      [{"name", "art": "ideal", "profil", "tag"} | {"name", "art": "messung", "rezept", "tag"}
               | {"name", "art": "messung", "reihe": "klima/<name>/<name>_protokoll.json", "tag"}]
-             reihe: fertig gebaute Messreihe (reihe_bauen.py, z. B. aus TRY), Pfad relativ zum Projekt
+             reihe: fertig gebaute Messreihe (reihe_bauen.py, z. B. aus TRY), Pfad relativ zum Projekt;
+             auch eine Gesamtreihe (--ganz), aus der der Fall den Tag schneidet
+             wind_min (optional, nur messung): Mindestwind des Falls, z. B. 0 für Schwachwind
   rechnung   Namen von Rechenprofilen
   batch      Name des erzeugten Batchs
 Der Läufer rechnet nichts selbst; jeder Schritt ruft die vorhandenen Werkzeuge und druckt den Aufruf.
@@ -85,6 +87,8 @@ def lies(angabe: str, voll: bool = True) -> dict:
         if k.get("art") not in ("ideal", "messung") or \
                 (k.get("art") == "messung" and bool(k.get("rezept")) == bool(k.get("reihe"))):
             f.append(f"klima[{k.get('name')}]: art ideal (profil) oder messung (rezept oder reihe)")
+        if k.get("wind_min") is not None and (k.get("art") != "messung" or not 0 <= float(k["wind_min"]) <= 10):
+            f.append(f"klima[{k.get('name')}]: wind_min 0–10 m/s, nur bei art messung")
     unbekannt = set(r.get("rechnung", [])) - set(rechenprofile())
     if unbekannt:
         f.append(f"rechnung: unbekannte Rechenprofile {sorted(unbekannt)} (site/gemeinsam/rechenprofile.json)")
@@ -236,6 +240,8 @@ def einstellungen(r: dict, kl: dict, rechnung: str) -> dict:
         e["tag"] = kl["tag"]
     if kl["art"] == "messung":
         e["antrieb_reihe"] = str(messreihe(r, kl))
+        if kl.get("wind_min") is not None:                 # Mindestwind des Falls statt dem der Reihe
+            e["wind_min"] = float(kl["wind_min"])
     else:
         e["antrieb"] = kl.get("profil", "heisser_tag")
     return e
