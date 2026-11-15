@@ -14,6 +14,8 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
   Skripte (`klimacheck_web/zugang.py`); der Rechner selbst braucht keinen Schlüssel.
 - Log: auf einem anderen Rechner „Herunterladen“ (`GET /api/lauf/log/datei`) statt „Im Editor öffnen“.
 - Anleitung [Netzbetrieb](docs/web/netzbetrieb.md), auch in der Hilfe.
+- `site/gemeinsam/scripts/try_holen.py`: TRY-Kachel für einen Ort mit dem eigenen DWD-Konto aus dem Klimaberatungsmodul
+  holen und mit Herkunft ablegen (REST-Ablauf des Portals, gelesen 15.11.2026).
 - Antrieb aus Testreferenzjahr und eigener CSV: `site/gemeinsam/scripts/reihe_bauen.py` (`try`, `csv`); Windrichtung je
   Stunde im Protokoll; Ablage der Rohdaten und Pflichtangaben in [Antrieb: Wege, Bedarf, Adapter](docs/palm/antrieb-wege.md).
 - Messreihen in der Oberfläche: „Wetter“ bietet neben den Idealtagen die mit `antrieb_bauen.py` gebauten Messreihen

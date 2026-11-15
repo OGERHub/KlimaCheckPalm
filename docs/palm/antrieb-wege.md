@@ -261,7 +261,7 @@ Eine Reihe muss nicht vollautomatisch entstehen. Wer sie von Hand zusammenstellt
 
 | Was | Wohin | Pflicht daneben |
 | --- | --- | --- |
-| DWD-TRY-Dateien einer Zelle (alle Varianten, Handbuch) | `gemeinsam/klima/try/<zelle>/` | `HERKUNFT.md`: Bezugsweg, Abrufdatum, Nutzung (GeoNutzV, Quellenvermerk), Ort der Zelle; `eingaben.sha256`. Jeder Nutzer lädt seine Kachel selbst mit dem eigenen Konto im Klimaberatungsmodul des DWD; KlimaCheck liefert keine TRY-Dateien mit und ruft das Portal nicht ab |
+| DWD-TRY-Dateien einer Zelle (alle Varianten, Handbuch) | `gemeinsam/klima/try/<zelle>/` | `HERKUNFT.md`: Bezugsweg, Abrufdatum, Nutzung (GeoNutzV, Quellenvermerk), Ort der Zelle; `eingaben.sha256`. Jeder Nutzer lädt seine Kachel mit dem eigenen Konto im Klimaberatungsmodul des DWD, im Browser oder mit `try_holen.py --lage …` (fragt Login und Zustimmungen ab, speichert nichts davon); KlimaCheck liefert keine TRY-Dateien mit |
 | DWD-Stationsdaten | `gemeinsam/dwd/<station>/` | schreibt `dwd_holen.py` selbst |
 | Export einer eigenen Station (Schule, Logger) | `projekte/<projekt>/eingaben/station_<zeitraum>/` | `HERKUNFT.md` (unten) |
 | Ecowitt, Weather Underground, andere Einzelquellen | `projekte/<projekt>/eingaben/<quelle>_<zeitraum>/`: die Rohdatei, wie geladen, und die von Hand gebaute `reihe.csv` | `HERKUNFT.md` (unten), mit den Bearbeitungsschritten von der Rohdatei zur CSV |
@@ -286,6 +286,8 @@ CSV-Format (Spalten `zeit_utc`, `t_c`, `rh`, `wind`, optional `richtung`, `p_hpa
 
 ```bash
 cd ~/dev/klimacheck && . ~/.config/klimacheck/umgebung.sh; PY=.venv/bin/python
+$PY site/gemeinsam/scripts/try_holen.py --lage 50.8027 8.7712 --trocken   # Login, zeigt die Zelle
+$PY site/gemeinsam/scripts/try_holen.py --lage 50.8027 8.7712             # lädt und legt ab
 D=$KC_DATEN/gemeinsam/klima/try/507694087595
 $PY site/gemeinsam/scripts/reihe_bauen.py try $D/TRY2045_507694087595_Somm.dat --von 08-09 --bis 08-11 \
     --ziel $KC_DATEN/projekte/steinmuehle/klima/try2045_hitze --trocken
