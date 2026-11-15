@@ -421,6 +421,8 @@ class Speicher:
                         "tage": p.get("tage", []), "stunden": len(st),
                         "von": st[0].get("modellzeit"), "bis": st[-1].get("modellzeit"),
                         "t_min": min(t) if t else None, "t_max": max(t) if t else None,
+                        "wind_min": p.get("wind_min"), "wind_angehoben": p.get("wind_angehoben"),
+                        "richtung": p.get("richtung"),
                         "station": Path(str(p.get("station", ""))).name, "dwd_station": sid,
                         "strahlung": "gemessen (DWD)" if dwd.get("strahlung") else
                         f"aus der Quelle ({(p.get('quelle') or {}).get('art', '?')})" if "sw_global" in st[0] else
@@ -463,8 +465,8 @@ class Speicher:
         f = SimpleForcing(**{k: float(v) if k.startswith(("t_", "rh_", "wind", "richtung", "z0")) else int(v)
                              for k, v in werte.items()})
         stundenprofile(f)                                      # prüft die Eingaben (Uhrzeiten, Werte)
-        if not (f.t_min < f.t_max and f.rh_min < f.rh_max and f.wind_10m > 0 and f.z0 > 0):
-            raise ValueError("Profil: t_min < t_max, rh_min < rh_max, Wind > 0, z0 > 0")
+        if not (f.t_min < f.t_max and f.rh_min < f.rh_max and f.wind_10m >= 0 and f.z0 > 0):
+            raise ValueError("Profil: t_min < t_max, rh_min < rh_max, Wind >= 0 (0 = windstill), z0 > 0")
         self._antrieb_ordner().mkdir(parents=True, exist_ok=True)
         d = {"werte": {k: getattr(f, k) for k in werte}, "erstellt": datetime.now(timezone.utc).isoformat(timespec="seconds")}
         if wasser is not None:

@@ -5,6 +5,17 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](docs/arbeitsstand.md).
 
+## 0.9.19 – 15.11.2026
+
+- Schwachwind: Meteo-Profile mit Wind 0 (windstill) werden angenommen; Beispiel `heiss37_still`. Die Oberfläche zeigt
+  bei Messreihen, in wie vielen Stunden der Wind auf den Mindestwind angehoben wurde und die feste Richtung für PALM.
+  Erklärung, Grenze und Probe in [Antrieb, Abschnitt 4.9](docs/palm/antrieb-wege.md#49-schwachwind-und-windstille).
+  LES bei Windstille ist noch nicht geprüft.
+- Projektrezept: Klima `art: messung` kann statt eines Antriebsrezepts eine fertige Reihe nennen (`reihe`, z. B. aus
+  `reihe_bauen.py try`).
+- Rechenprofil `les_mittag` (LES 12–15 Uhr Ortszeit) für kurze Stabilitätsproben.
+- Bodenfeuchte bleibt fest 0,25 m³/m³; begründet in Abschnitt 4.9.
+
 ## 0.9.18 – 14.11.2026
 
 - Client-Server im lokalen Netz: Webserver und PALM auf dem Rechenrechner, Browser auf einem anderen Rechner.

@@ -83,6 +83,9 @@ PALM verschiebt Gelände selbst auf den tiefsten Punkt (`topography_mod.f90`, `o
 - **Ein Ort je Sache:** Varianten und Meteo-Profile liegen nur im Datenordner; das Projektrezept
   nennt sie beim Namen. Ein Antriebsrezept gibt es je Station und Zeitraum; andere Projekte
   verweisen darauf.
+- **Fertige Reihe statt Antriebsrezept:** Im Projektrezept darf eine Messung auch direkt eine mit
+  `reihe_bauen.py` gebaute Reihe nennen: `{"name": "try2015_hitze", "art": "messung", "reihe":
+  "klima/try2015_hitze/try2015_hitze_protokoll.json", "tag": "2015-07-09"}` (genau eines von `rezept` oder `reihe`).
 - **Herkunft:** jede Eingabe mit `HERKUNFT.md` oder `herkunft.json` (Anbieter, Kennung, Zeitraum,
   Abrufdatum, Lizenz, Verarbeitung).
 

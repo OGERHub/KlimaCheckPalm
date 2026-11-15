@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 0.9.18</title>
+<title>KlimaCheck Web 0.9.19</title>
 <style>
 .schwebend{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(820px,94vw);max-height:80vh;overflow:auto;
  background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
@@ -579,7 +579,9 @@ function antriebFelder(){
  document.querySelectorAll('.nurideal').forEach(e=>e.style.display=r?'none':'');
  $('reiheinfo').style.display=r?'block':'none';
  if(r){$('reiheinfo').textContent=`Messreihe ${r.name}: ${r.stunden} Stunden, ${r.von.replace('T',' ').slice(0,16)} bis ${r.bis.replace('T',' ').slice(0,16)} (Modellzeit); `+
-   `Station ${r.station||'?'}`+(r.dwd_station?`, DWD-Station ${r.dwd_station}`:'')+`; Strahlung ${r.strahlung}. Herkunft: ${r.herkunft||'HERKUNFT.md fehlt'}. Der Tag muss in der Reihe liegen.`;
+   `Station ${r.station||'?'}`+(r.dwd_station?`, DWD-Station ${r.dwd_station}`:'')+`; Strahlung ${r.strahlung}. `+
+   (r.wind_min!=null?(r.wind_angehoben?`Wind in ${r.wind_angehoben} von ${r.stunden} Stunden auf ${r.wind_min} m/s angehoben (Mindestwind). `:`Wind wie gemessen (Mindestwind ${r.wind_min} m/s, nie unterschritten). `):'')+
+   (r.richtung!=null?`Richtung für PALM fest ${r.richtung}°. `:'')+`Herkunft: ${r.herkunft||'HERKUNFT.md fehlt'}. Der Tag muss in der Reihe liegen.`;
   $('tag').min=r.tage[0];$('tag').max=r.tage[r.tage.length-1];if(!r.tage.includes($('tag').value))$('tag').value=r.tage[r.tage.length-1];
   if($('tagesgangbox').style.display!=='none')tagesgang();rechenHinweis();return}
  $('tag').removeAttribute('min');$('tag').removeAttribute('max');

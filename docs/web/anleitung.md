@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 14.11.2026, Version 0.9.18. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 15.11.2026, Version 0.9.19. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../softwarestand.md). Alle Skripte mit Aufruf: [Werkzeuge](../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../palm/methode-les-tagesgang.md).
 
@@ -232,7 +232,7 @@ Wind folgt einem logarithmischen Profil durch 10 m mit der Rauigkeit z0.
 | Tmax, um h | 35 °C, 16 Uhr | Tagesmaximum |
 | rH min, um h | 43 %, 16 Uhr | Minimum der relativen Feuchte |
 | rH max, um h | 75 %, 4 Uhr | Maximum |
-| Wind 10 m | 2 m/s | Windgeschwindigkeit in 10 m |
+| Wind 10 m | 2 m/s | Windgeschwindigkeit in 10 m; 0 = windstill (LES dabei noch ungetestet, siehe unten) |
 | aus ° | 180 | Herkunftsrichtung (180 = Süd, 90 = Ost; Festlegung 11.11.2026) |
 | z0 | 0,1 m | Rauigkeitslänge für das Windprofil |
 | Wasser °C | leer | Wassertemperatur der Wasserflächen; leer = Standortwert `wasser_t` des Basismodells, bei gemessenem Antrieb gilt das Tagesmittel der Messreihe |
@@ -250,7 +250,15 @@ zeigt die gemessenen Werte des Tags (Temperatur, Feuchte, Globalstrahlung). Die 
 in den Jobordner kopiert (eingefroren), für einzelne Läufe wie im Batch. Neue Messreihen entstehen nur auf der
 Kommandozeile mit `antrieb_bauen.py`, weil dort Stationsexport, DWD-Abruf und Herkunftsangaben zusammenkommen
 ([Werkzeuge](../werkzeuge.md)). Der Browser schickt nur die Kennung der Reihe (Pfad relativ zum Datenordner), der
-Server nimmt nur gebaute Reihen an.
+Server nimmt nur gebaute Reihen an. Auch mit `reihe_bauen.py` aus einem Testreferenzjahr oder einer eigenen CSV
+gebaute Reihen erscheinen hier.
+
+**Schwacher Wind.** Die Zeile unter einer Messreihe sagt, in wie vielen Stunden der Wind auf den Mindestwind
+angehoben wurde und welche feste Richtung PALM bekommt. Der Mindestwind (Vorgabe 2 m/s) macht den Tag windiger als
+gemessen, an heißen, stillen Tagen oft in den meisten Stunden. Reihen ohne Anhebung entstehen mit
+`reihe_bauen.py … --wind-min 0`, Idealtage mit „Wind 10 m“ = 0. Der Oberflächenmodus rechnet damit ohne
+Weiteres; ob die LES mit Offline-Nesting bei Windstille stabil läuft, wird erst geprüft
+([Antrieb, Abschnitt 4.9](../palm/antrieb-wege.md#49-schwachwind-und-windstille)).
 
 ## 8. Simulation vorbereiten
 

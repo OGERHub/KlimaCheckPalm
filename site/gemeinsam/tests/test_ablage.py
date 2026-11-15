@@ -115,6 +115,7 @@ class Projekt(MitDatenordner):
         for k in ({"varianten": ["ist"]},
                   {"klima": [{"name": "h", "art": "ideal", "profil": "x", "werte": {"t_max": 30}}]},
                   {"klima": [{"name": "m", "art": "messung"}]},
+                  {"klima": [{"name": "m", "art": "messung", "rezept": "klima/a.json", "reihe": "klima/m/m_protokoll.json"}]},
                   {"rechnung": ["gibt_es_nicht"]},
                   {"rechnung": []}):
             self.rezept(**k)
@@ -122,6 +123,12 @@ class Projekt(MitDatenordner):
                 projekt.lies("p1")
         with self.assertRaises(SystemExit):
             projekt.lies("fehlt")
+
+    def test_fertige_reihe(self):
+        kl = {"name": "m", "art": "messung", "reihe": "klima/m/m_protokoll.json", "tag": "2015-07-09"}
+        self.rezept(klima=[kl])
+        r = projekt.lies("p1")
+        self.assertEqual(projekt.messreihe(r, r["klima"][0]), self.p / "klima" / "m" / "m_protokoll.json")
 
 
 if __name__ == "__main__":

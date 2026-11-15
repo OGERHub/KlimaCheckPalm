@@ -1,6 +1,6 @@
 # Antrieb für PALM: Wege, Bedarf, Adapter
 
-Stand 15.11.2026, Version 0.9.18. Analyse vor der Umsetzung, ergänzt um die ersten Adapter (TRY, eigene CSV) und die Ablage: Auf welchen Wegen lässt sich KlimaCheck
+Stand 15.11.2026, Version 0.9.19. Analyse vor der Umsetzung, ergänzt um die ersten Adapter (TRY, eigene CSV) und die Ablage: Auf welchen Wegen lässt sich KlimaCheck
 antreiben, was braucht PALM dafür in welcher Auflösung und in welchem Format, und welches Futter braucht
 jeder Adapter. Gelesen wurden der PALM-Quelltext 25.10.1 (`netcdf_data_input_mod.f90`,
 `nesting_offl_mod.f90`, `land_surface_model_mod.f90`, `radiation_model_mod.f90`), PALM-meteo
@@ -22,6 +22,7 @@ LES-Tagesgang](methode-les-tagesgang.md), Abschnitt 4; [Methodennotiz TRY](metho
 | 6 Wettermodell (ergänzt) | Ausgaben von ICON, WRF oder ALADIN | echte 3D-Anfangs- und Randwerte, Windfeld, Schichtung, ggf. Strahlung | nicht umgesetzt; PALM-meteo kann es nativ |
 | 7 Klimaänderung als Delta (ergänzt) | Messung oder Idealtag plus Änderungssignal (z. B. +ΔT) | wie 1 oder 3 | nicht umgesetzt |
 | 8 Boden und Wasser (ergänzt) | Bodenfeuchte und -temperatur nach Tiefe, Wassertemperatur | Startwerte der Bodenschichten, Wassertemperatur | Wasser umgesetzt; Boden fest (Abschnitt 2.4) |
+| 9 Schwachwind (Annahme, ergänzt) | Reihe oder Idealtag ohne Mindestwind | Wind wie gemessen, bis 0 m/s | Eingaben möglich seit 0.9.19, LES-Stabilität in Probe (Abschnitt 4.9) |
 
 Kern der Analyse: Alle Wege außer 6 enden im selben Zwischenformat, einer stündlichen Punktreihe
 (Abschnitt 3). Aus ihr konstruiert KlimaCheck die Profile mit denselben Annahmen. Die Wege
@@ -218,7 +219,7 @@ größeres Gebiet, Rechenzeit).
 **Gewinn:** der einzige Weg ohne konstruierte Profile. Er wäre auch der natürliche Weg für
 Schwachwind: Ein Wettermodell liefert, was die Atmosphäre tatsächlich tat, statt eines angehobenen
 Mindestwinds. Ob die LES von KlimaCheck mit synthetischen Profilen bei Wind nahe null stabil läuft,
-ist nicht getestet.
+ist nicht getestet (Probe in Abschnitt 4.9).
 
 ### 4.7 Klimaänderung als Delta
 
@@ -235,6 +236,75 @@ also die Wirkung von Entsiegelung und Grün (siehe Belag-Erklärung in der Oberf
 Jahr. **Adapter (fehlt):** Bodenwerte in die Reihe aufnehmen und an `soil_m`/`soil_t` in der YAML
 sowie an `soil_moisture` in der Namelist geben. Die Tiefen sind auf die vier Bodenschichten
 abzubilden (0,05, 0,25, 0,7, 1,5 m in der YAML).
+
+### 4.9 Schwachwind und Windstille
+
+**Worum es geht.** An heißen Tagen ist es in Höfen oft fast windstill. Gerade dann ist die
+Belastung am größten, und gerade dann zählen Schatten und Verdunstung am meisten. Bisher hebt
+KlimaCheck schwachen Wind an: `antrieb_bauen.py` und `reihe_bauen.py` setzen jede Stunde auf
+mindestens `--wind-min` (Vorgabe 2 m/s), der Idealtag `heisser_tag` hat 2 m/s. Die Vorgabe ist aus
+dem ENVI-met-Weg übernommen; eine Begründung für genau 2 m/s steht im Repository nicht. An der
+Liebigstraße wird so in `try2015_hitze` der Wind in 82 von 98 Stunden angehoben, das Modell rechnet
+also einen windigeren Tag als den gemessenen.
+
+**Warum ein LES das grundsätzlich kann.** Ein LES löst die großen Wirbel selbst auf. Ohne
+Grundströmung treibt die Sonne die Luft trotzdem an: Warme Luft steigt über heißen Flächen auf,
+kühlere sinkt nach (freie Konvektion). Das ist der Normalfall der Konvektionsstudien, für die LES
+entwickelt wurden. Ein Mindestwind ist also keine Eigenschaft von PALM.
+
+**Warum es hier trotzdem ungetestet ist.** KlimaCheck rechnet nicht in einem periodischen Kasten,
+sondern mit Offline-Nesting: Die Ränder bekommen stündliche Profile aus dem Treiber, am Einströmrand
+erzeugt der synthetische Turbulenzgenerator (STG) Wirbel. Beides ist für eine Grundströmung gebaut.
+Im PALM-Quelltext 25.10.1 sind die Teilungen im STG mit kleinen Zuschlägen abgesichert (`+1E-5`,
+`+1E-10`), eine offensichtliche Teilung durch den Mittelwind gibt es nicht. Wie sich Rand und STG
+bei 0 m/s verhalten, ob Luft unkontrolliert ein- oder ausströmt, und ob die Zeitschrittsteuerung
+damit zurechtkommt, ist mit KlimaCheck-Fällen noch nicht gerechnet worden. Der Oberflächenmodus ist
+nicht betroffen: Er rechnet keinen Wind, sondern nimmt den 10-m-Wind des Profils fest.
+
+**Was jetzt geht (0.9.19).**
+
+- Idealtag mit Wind 0: Beim Speichern eines Profils ist „Wind 10 m“ = 0 erlaubt (vorher nur über 0);
+  Beispielprofil `gemeinsam/klima/meteo/heiss37_still.json` (wie `heiss37_r180`, Wind 0).
+- Reihe wie gemessen: `reihe_bauen.py … --wind-min 0` hebt nichts an; das Protokoll zählt
+  `wind_angehoben` = 0. Beispiel `projekte/liebig/klima/try2015_hitze_still` (TRY 2015 extremer
+  Sommer, 08.–10.07., gemessener Wind 0,3–2,4 m/s).
+- Die Oberfläche zeigt bei jeder Messreihe, in wie vielen Stunden der Wind angehoben wurde und welche
+  feste Richtung PALM bekommt.
+- Projekte können eine fertige Reihe direkt nennen: im Projektrezept
+  `{"name": "try2015_hitze_still", "art": "messung", "reihe": "klima/try2015_hitze_still/try2015_hitze_still_protokoll.json"}`
+  statt eines Antriebsrezepts.
+- Rechenprofil `les_mittag`: LES 12–15 Uhr Ortszeit, sonst wie `les_standard`. Kurz genug für eine
+  Probe, und es liegt in der Zeit stärkster Einstrahlung.
+
+**Die Probe.** Liebigstraße, Ist-Zustand, je ein Paar mit und ohne Mindestwind:
+
+```bash
+site/projekt.sh liebig faelle --szenario ist --klima heiss37_r180 --rechnung les_mittag
+site/projekt.sh liebig faelle --szenario ist --klima heiss37_still --rechnung les_mittag
+site/projekt.sh liebig faelle --szenario ist --klima try2015_hitze --rechnung les_mittag
+site/projekt.sh liebig faelle --szenario ist --klima try2015_hitze_still --rechnung les_mittag
+```
+
+Als stabil gilt ein Lauf, wenn er (1) ohne Abbruch durchläuft, (2) keine NaN in den Ausgaben hat,
+(3) der Zeitschritt nicht dauerhaft auf das Minimum fällt (CFL-Meldungen im Log), (4) die
+Lufttemperatur im Hof im Bereich der Randwerte plus der beobachteten Überwärmung bleibt und (5) die
+Strömung keine Randartefakte zeigt, etwa einen Strahl, der vom Einströmrand quer durch das Gebiet
+läuft. Verglichen werden die Paare: Bei Windstille sollten Lufttemperatur und UTCI im Hof höher und
+die Unterschiede zwischen Sonne und Schatten größer sein.
+
+**Wie es danach weitergeht.**
+
+- Läuft es stabil: Mindestwind als Vorgabe auf 0 oder auf einen kleinen Wert senken und die
+  Begründung hier festhalten; Burntest-Fall mit Wind 0 aufnehmen.
+- Läuft es nicht: Mindestwind behalten und in der Oberfläche als bekannte Grenze zeigen. Der
+  bessere Weg für echte Windstille ist dann ein Wettermodell (Abschnitt 4.6) oder ein periodischer
+  Lauf ohne Nesting, beides eigene Vorhaben.
+
+**Boden bleibt fest.** Die Bodenfeuchte bleibt beim Platzhalter 0,25 m³/m³ (Abschnitt 4.8). Sie ist
+schwer zu parametrisieren: Sie hängt von Bodenart, Verdichtung und Bewässerung ab und ändert sich
+über wenige Meter. Ein geschätzter Wert je Fläche wäre eine weitere Annahme, keine Messung. Für den
+Vergleich von Varianten ist ein gleicher, fester Wert die ehrlichere Wahl; für Aussagen über den
+Betrag der Verdunstung ist er eine Grenze.
 
 ## 5. Folgerungen
 

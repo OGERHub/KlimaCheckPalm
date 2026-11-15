@@ -15,7 +15,9 @@ Fälle = (Basis + Varianten) x Klima x Rechnungen.
 projekt.json verweist nur (Pfade relativ zu seinem Ordner):
   basis      Standortrezept, Vorgabe basis/standort.json
   varianten  Namen der Szenarien in varianten/
-  klima      [{"name", "art": "ideal", "profil", "tag"} | {"name", "art": "messung", "rezept", "tag"}]
+  klima      [{"name", "art": "ideal", "profil", "tag"} | {"name", "art": "messung", "rezept", "tag"}
+              | {"name", "art": "messung", "reihe": "klima/<name>/<name>_protokoll.json", "tag"}]
+             reihe: fertig gebaute Messreihe (reihe_bauen.py, z. B. aus TRY), Pfad relativ zum Projekt
   rechnung   Namen von Rechenprofilen
   batch      Name des erzeugten Batchs
 Der Läufer rechnet nichts selbst; jeder Schritt ruft die vorhandenen Werkzeuge und druckt den Aufruf.
@@ -80,8 +82,9 @@ def lies(angabe: str, voll: bool = True) -> dict:
     for k in r.get("klima", []):
         if k.get("art") == "ideal" and "werte" in k:
             f.append(f"klima[{k.get('name')}]: Werte gehören ins Meteo-Profil, hier nur 'profil'")
-        if k.get("art") not in ("ideal", "messung") or (k.get("art") == "messung" and not k.get("rezept")):
-            f.append(f"klima[{k.get('name')}]: art ideal (profil) oder messung (rezept)")
+        if k.get("art") not in ("ideal", "messung") or \
+                (k.get("art") == "messung" and bool(k.get("rezept")) == bool(k.get("reihe"))):
+            f.append(f"klima[{k.get('name')}]: art ideal (profil) oder messung (rezept oder reihe)")
     unbekannt = set(r.get("rechnung", [])) - set(rechenprofile())
     if unbekannt:
         f.append(f"rechnung: unbekannte Rechenprofile {sorted(unbekannt)} (site/gemeinsam/rechenprofile.json)")
@@ -169,6 +172,8 @@ def antriebsrezept(r: dict, kl: dict) -> dict:
 
 
 def messreihe(r: dict, kl: dict) -> Path:
+    if kl.get("reihe"):                                    # fertige Reihe (reihe_bauen.py)
+        return p(r, kl["reihe"])
     ar = antriebsrezept(r, kl)
     return pfad(ar["ziel"], Path(ar["_ordner"])) / f"{ar['name']}_protokoll.json"
 
@@ -185,6 +190,12 @@ def klima_status(r: dict, sp) -> None:
         prot = messreihe(r, kl)
         if not prot.exists():
             zeile("fehlt", f"{kl['name']}: Messreihe {prot}; Schritt: klima")
+            continue
+        if kl.get("reihe"):
+            pr = json.loads(prot.read_text(encoding="utf-8"))
+            zeile("ok", f"{kl['name']}: Messreihe {prot.name} ({(pr.get('quelle') or {}).get('art', '?')}), Tag "
+                  f"{kl.get('tag')}; Wind in {pr.get('wind_angehoben', '?')} von {len(pr['stunden'])} Stunden auf "
+                  f"{pr.get('wind_min', '?')} m/s angehoben")
             continue
         ar = antriebsrezept(r, kl)
         try:
@@ -204,6 +215,9 @@ def klima_schritt(r: dict, trocken: bool) -> int:
     for kl in r["klima"]:
         if kl["art"] == "ideal":
             print(f"{kl['name']}: Meteo-Profil {kl.get('profil', 'heisser_tag')} (Weboberfläche), nichts zu bauen")
+            continue
+        if kl.get("reihe"):
+            print(f"{kl['name']}: fertige Messreihe {kl['reihe']} (reihe_bauen.py), nichts zu bauen")
             continue
         datei = p(r, kl["rezept"])
         if datei in gesehen:                               # mehrere Tage aus demselben Antriebsrezept
