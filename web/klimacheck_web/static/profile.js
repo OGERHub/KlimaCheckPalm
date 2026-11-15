@@ -1,0 +1,99 @@
+/* Darstellung und Auswahl der vom Server durchgesetzten Unterrichtsprofile. */
+'use strict';
+var KCProfil = (() => {
+ let stand=null, beobachter=null;
+ const elem=id=>document.getElementById(id);
+ const werkzeuge={kreis:'belag',rechteck:'belag',vzelle:'vegetation_zellen',baum:'baum',entfernen:'baum_entfernen',p3d:'palm_baum',p3dweg:'palm_baum_entfernen',fassade:'fassadengruen',dach:'dachgruen',neubau:'gebaeude',abriss:'abriss',gaendern:'gebaeude_aendern'};
+ const gruppe=g=>({utci:'utci',bio_utci:'utci',bio_perct:'pt',bio_mrt:'mrt',tsurf:'ofl',ta2m:'luft',ta_2m:'luft',wind:'wind',bilanz:'bilanz',tiefe:'tiefe',rad_net:'bilanz',shf:'bilanz',qsws:'bilanz',ghf:'bilanz'}[g.replace(/_av$/,'')]||'weitere');
+ const aktiv=()=>stand&&!stand.admin;
+ const auswahl=(feld,w)=>!aktiv()||stand.profil.unterricht[feld]===null||stand.profil.unterricht[feld].includes(w);
+ const recht=r=>!aktiv()||stand.profil.rechte.includes(r);
+ const frei=k=>!aktiv()||stand.offen||stand.profil.rechnung.veraenderbar===null||stand.profil.rechnung.veraenderbar.includes(k);
+ function weg(el,an){if(el)el.classList.toggle('profil-weg',!!an)}
+ function darstellung(wunsch){if(!stand)return false;const d=stand.profil.darstellung;return (stand.admin||d.wechsel)&&wunsch!==null?wunsch:d.modus==='ausfuehrlich'}
+ function werkzeug(w){return w==='info'||(recht('szenarien_bearbeiten')&&auswahl('werkzeuge',werkzeuge[w]))}
+ function groesse(g){return auswahl('auswertungen',gruppe(g))}
+ function gefuehrt(){return !!(aktiv()&&!stand.offen)}
+ function baum(m){
+  if(!aktiv()||!['baum','palm_baum'].includes(m.typ)||stand.profil.unterricht.baumvorlagen===null)return m;
+  const id=elem('baumvorlage').value,t=stand.profil.unterricht.baumvorlagen.find(t=>t.id===id&&t.massnahme.typ===m.typ);
+  if(!t)throw Error('Eine freigegebene Baumvorlage wählen.');
+  return {...t.massnahme,x:m.x,y:m.y,vorlage:t.id};
+ }
+ function baumfeld(w){
+  const t=aktiv()?stand.profil.unterricht.baumvorlagen:null,typ=werkzeuge[w],an=t!==null&&['baum','palm_baum'].includes(typ);
+  weg(elem('baumvorlagenbox'),!an);
+  if(!an)return;
+  const s=elem('baumvorlage'),alt=s.value;s.replaceChildren();
+  t.filter(t=>t.massnahme.typ===typ).forEach(t=>{const o=document.createElement('option');o.value=t.id;o.textContent=t.name;s.appendChild(o)});
+  if([...s.options].some(o=>o.value===alt))s.value=alt;
+  document.querySelectorAll('.werkzeugfeld').forEach(f=>{if(f.dataset.fuer===w)f.classList.remove('an')});
+ }
+ function einstellungen(b){
+  if(!aktiv()||stand.offen)return b;
+  const aus={...b};Object.entries(stand.rechnung).forEach(([k,v])=>{if(!frei(k))aus[k]=v});return aus;
+ }
+ function rechenfelder(){
+  if(!aktiv()||stand.offen)return;
+  const ids={puffer:'puffer',transpiration:'transpiration',kontext:'kontext',von:'von',bis:'bis',tag:'tag',modus:'modus',winddamp:'winddamp',baeume_weglassen:'weglassen',sonne_ab:'sonneab'};
+  Object.entries(ids).forEach(([k,id])=>{const e=elem(id),v=stand.rechnung[k];if(!e)return;
+   if(e.type==='checkbox')e.checked=!!v;else if(v!==null)e.value=v;e.disabled=!frei(k)});
+  elem('sonnefenster').checked=stand.rechnung.sonne_ab!==null;elem('sonnefenster').disabled=!frei('sonne_ab');
+  const a=stand.rechnung.antrieb_reihe?'reihe:'+stand.rechnung.antrieb_reihe:stand.rechnung.antrieb;
+  if([...elem('antrieb').options].some(o=>o.value===a))elem('antrieb').value=a;
+  if(typeof antriebFelder==='function')antriebFelder();
+  if(!frei('tag'))elem('tag').value=stand.rechnung.tag;
+  elem('antrieb').disabled=!frei('antrieb')&&!frei('antrieb_reihe');
+  elem('windmin').disabled=!frei('wind_min');
+ }
+ function kurztexte(){
+  const lang=document.body.classList.contains('erweitert');
+  document.querySelectorAll('[title],[data-langtitel]').forEach(e=>{
+   if(lang){if(e.dataset.langtitel&&!e.hasAttribute('title'))e.title=e.dataset.langtitel}
+   else if(e.title&&e.title.length>65){e.dataset.langtitel=e.title;e.removeAttribute('title')}
+  });
+ }
+ function sichtbarkeit(){
+  if(!stand)return;
+  document.querySelectorAll('#werkzeuge [data-w]').forEach(e=>{
+   weg(e,!werkzeug(e.dataset.w));
+   if(gefuehrt()&&['p3d','p3dweg'].includes(e.dataset.w))e.classList.remove('adv');
+  });
+  const zuordnung={projektneu:'projekte_verwalten',szneu:'szenarien_bearbeiten',zurueck:'szenarien_bearbeiten',szbeschreiben:'szenarien_bearbeiten',szloeschen:'szenarien_loeschen',szexport:'exportieren',szimport:'importieren',qgisexport:'exportieren',lieferknopf:'exportieren',rechnen:'rechnen',nurbauen:'rechnen',batchbox:'batch',antriebspeichern:'wetter_bearbeiten',planknopf:'plaene_hochladen'};
+  Object.entries(zuordnung).forEach(([id,r])=>{const e=elem(id);weg(e&&e.tagName==='INPUT'&&e.type==='file'?e.parentElement:e,!recht(r))});
+  document.querySelectorAll('[data-loeschen]').forEach(e=>weg(e,!recht('laeufe_loeschen')));
+  document.querySelectorAll('[data-start]').forEach(e=>weg(e,!recht('rechnen')));
+  document.querySelectorAll('[data-profil],[data-log],[data-grund],[data-s="s_protokoll"],a[href="/werkzeuge"]').forEach(e=>weg(e,!recht('diagnose')));
+  weg(elem('befehlbox'),!recht('diagnose'));
+  if(aktiv()){
+   const wechsel=stand.profil.darstellung.wechsel;weg(elem('erweitert').closest('label'),!wechsel);elem('erweitert').disabled=!wechsel;
+   document.querySelectorAll('#antriebfelder input').forEach(e=>e.disabled=!recht('wetter_bearbeiten'));
+  }
+  const mo={utci:'utci',pt:'pt'};[...elem('k1art').options].forEach(o=>o.disabled=!auswahl('auswertungen',mo[o.value]));
+  if(elem('k1art').selectedOptions[0]?.disabled)elem('k1art').value=[...elem('k1art').options].find(o=>!o.disabled)?.value||'';
+  weg(elem('karte_utci').parentElement,!auswahl('auswertungen','utci')&&!auswahl('auswertungen','pt'));
+  weg(elem('karte_mrt').parentElement,!auswahl('auswertungen','mrt'));weg(elem('karte_ofl').parentElement,!auswahl('auswertungen','ofl'));
+  const gitter=elem('karte_utci').parentElement.parentElement,n=[...gitter.children].filter(e=>!e.classList.contains('profil-weg')).length;
+  gitter.style.gridTemplateColumns=`repeat(${Math.max(1,n)},minmax(0,1fr))`;
+  const ansicht=elem('ansicht');[...ansicht.options].filter(o=>['schatten','sonnenstunden'].includes(o.value)).forEach(o=>o.disabled=!auswahl('auswertungen','schatten'));
+  if(ansicht.selectedOptions[0]?.disabled)ansicht.value='material';
+ }
+ function anwenden(){
+  if(!stand)return;
+  elem('profilname').textContent=stand.admin?'Admin':stand.offen?'':stand.profil.titel;
+  const s=elem('material'),alt=s.value;[...s.options].forEach(o=>{if(!auswahl('materialien',o.value))o.remove()});
+  if([...s.options].some(o=>o.value===alt))s.value=alt;
+  sichtbarkeit();kurztexte();
+ }
+ async function laden(){const r=await fetch('/api/profil',{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.detail||'Unterrichtsprofil nicht lesbar');stand=d;return d}
+ function beobachten(){
+  if(beobachter)return;
+  beobachter=new MutationObserver(()=>{sichtbarkeit();kurztexte()});
+  beobachter.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['title']});
+  setInterval(async()=>{try{const r=await fetch('/api/profil',{cache:'no-store'});if(!r.ok)return;const d=await r.json();if(d.revision!==stand.revision||d.admin!==stand.admin)location.reload()}catch(e){}},20000);
+ }
+ return {laden,anwenden,beobachten,darstellung,werkzeug,groesse,gefuehrt,baum,baumfeld,einstellungen,rechenfelder,kurztexte,
+         // Reine Funktionen auch ohne Browser prüfbar.
+         gruppe,auswahl,recht,_setzen:d=>{stand=d}};
+})();
+if(typeof module!=='undefined')module.exports=KCProfil;

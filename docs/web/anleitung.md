@@ -82,13 +82,15 @@ Die Seite startet nichts.
   unter der Tabelle der Mittelwerte, vor den Karten. Jede Ergebniskarte lässt sich mit Strg + Mausrad oder den
   Knöpfen oben rechts (−, +, ⟲) vergrößern; verschoben wird mit den Rollbalken.
 
-**Einfach und erweitert.** Ohne „Erweitert“ sieht man nur, was für einen einfachen oder mittleren
-Lauf nötig ist: Beläge, Vegetation malen, Baum (Stufe 2), Wetterauswahl und „Simulation starten“
-mit den Vorgaben (LES, Fenster Sonnenhöhe über 30°, Puffer-Faktor 2, ohne winddamp, Transpiration an,
-unvollständige Bäume weglassen). „Erweitert“ zeigt zusätzlich Wetterfelder mit Profilspeicherung, Modus, Puffer,
-Fenster, Tag, winddamp, PALM-Bäume, „Nur vorbereiten“, Logs, Protokoll und die ausgeführten
-Kommandozeilenbefehle (unter der Statuszeile der letzte, im Reiter „Logs“ alle). Die Wahl bleibt im
-Browser gespeichert.
+**Darstellung und Freigaben.** „Erweitert“ betrifft die Detailanzeige, nicht die Berechtigung.
+Im einfachen Modus entfallen lange Erklärungstexte und Tooltips; die i-Grafiken bleiben zugänglich.
+Auch Neubau, Abriss und Gebäudeänderungen können dort freigegeben sein. „Erweitert“ zeigt zusätzliche
+Rechenfelder und Diagnosen, soweit das aktive Unterrichtsprofil sie erlaubt. Ob die Detailanzeige
+wechselbar ist, legt das Profil fest. Freigegebene Benutzerwahlen bleiben im Browser gespeichert.
+Der Link **Admin** in der Menüleiste führt zur gesondert passwortgeschützten Profilpflege.
+[Unterrichtsprofile und Adminzugang](unterrichtsprofile.md) erklärt Auswahl, Rechte und Konfiguration.
+Ohne bewusst aktivierte Einschränkung gilt zunächst das offene Profil mit dem bisherigen Funktionsumfang;
+vorhandene Recheneinstellungen werden dadurch nicht zurückgesetzt.
 
 **Felder ein- und ausklappen.** Über jeder Spalte klappt **einklappen** sie an den Rand; stehen bleibt ein
 schmaler Griff mit ihrem Namen, ein Klick darauf klappt sie wieder auf. Dasselbe geht mit **Felder** in der

@@ -62,15 +62,18 @@ curl -H "X-KC-Zugang: <Schlüssel>" http://hal2:8008/api/health
 
 ## Was man wissen sollte
 
-- Alle Nutzer teilen einen Schlüssel und sehen dieselben Projekte, Szenarien und Läufe. Rollen (etwa nur
-  ansehen) gibt es nicht.
+- Der LAN-Zugang verwendet weiter einen gemeinsamen Schlüssel. Zusätzlich gibt es den gesonderten
+  Adminzugang (`KC_ADMIN_PASSWORT`) und ein aktives [Unterrichtsprofil](unterrichtsprofile.md), das
+  Projekte, Werkzeuge, Auswertungen und Webaktionen für Browser ohne Admin-Anmeldung festlegt.
+  Individuelle Konten und Gruppenrechte gibt es nicht. Zunächst ist das kompatible offene Profil aktiv.
 - Gerechnet wird nur auf dem Server, nacheinander: Ein Batch wartet, bis kein anderer PALM-Lauf rechnet.
   Mehrere Browser beschleunigen nichts, sie teilen sich den Rechner.
 - Die Verbindung ist unverschlüsseltes HTTP. Nur in einem vertrauenswürdigen lokalen Netz betreiben, nicht
   aus dem Internet erreichbar machen.
 - Neuer Schlüssel: Zeile `KC_ZUGANG` in `umgebung.sh` ändern, Server neu starten; alle bisherigen
   Anmeldungen verfallen.
-- Am Server selbst (`http://127.0.0.1:8008`) braucht es keinen Schlüssel.
+- Am Server selbst (`http://127.0.0.1:8008`) braucht es keinen LAN-Schlüssel. Für Adminaktionen
+  bleibt das gesonderte Adminpasswort erforderlich.
 
 ## Uni-Netz über VPN (Befund 15.11.2026)
 

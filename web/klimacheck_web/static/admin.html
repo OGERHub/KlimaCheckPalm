@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KlimaCheck – Admin</title>
+<style>
+body{font:16px system-ui,sans-serif;color:#202d32;background:#eef2f2;max-width:1050px;margin:20px auto;padding:0 16px}
+header,.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header a{margin-left:auto}
+section,fieldset{background:white;border:1px solid #c4d3d6;border-radius:8px;padding:16px;margin:16px 0}
+fieldset fieldset{padding:10px}legend{font-weight:600}label{display:inline-flex;gap:6px;align-items:center;margin:5px 14px 5px 0}
+input,select,button,textarea{font:inherit;padding:5px;max-width:100%}input[type=number]{width:85px}
+input[type=checkbox]{width:18px;height:18px}button{cursor:pointer;border:1px solid #9fb3b6;border-radius:6px;background:#f1f6f6}
+button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%;font:14px ui-monospace,monospace}
+.hinweis{font-size:.88rem;color:#50666b}.auswahl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.baum{border-left:3px solid #9fb3b6;padding:8px 12px;margin:10px 0}.fehler{color:#a8231c}[hidden]{display:none!important}
+#meldung{position:sticky;bottom:0;padding:10px;background:#fff;border:1px solid #bdcfd1;white-space:pre-wrap}
+</style></head><body>
+<header><h1>KlimaCheck · Admin</h1><a href="/">Zur Oberfläche</a><button id="abmelden" hidden>Abmelden</button></header>
+<section id="anmeldung"><h2>Admin-Anmeldung</h2>
+<form id="login"><label>Passwort <input id="passwort" type="password" autocomplete="current-password" required></label>
+<button class="haupt">Anmelden</button></form><p id="einrichtung" class="hinweis"></p></section>
+<div id="editor" hidden>
+ <section><div class="row"><label>Aktives Unterrichtsprofil <select id="aktiv"></select></label>
+ <button id="speichern" class="haupt">Speichern und anwenden</button><button id="neuladen">Neu laden</button></div>
+ <p class="hinweis">Gilt für Browser ohne Admin-Anmeldung. Laufende Simulationen werden nicht verändert oder beendet.</p>
+ <p id="datei" class="hinweis"></p></section>
+ <section><div class="row"><label>Profil bearbeiten <select id="profil"></select></label>
+ <label>Neue Kennung <input id="neuekennung" placeholder="z. B. klasse_10" maxlength="32"></label>
+ <button id="kopieren">Als neues Profil kopieren</button><button id="loeschen">Profil entfernen</button></div>
+ <label>Titel <input id="titel" size="45" maxlength="200"></label>
+ <fieldset><legend>1 · Darstellung</legend><label>Vorgabe <select id="darstellung"><option value="einfach">Einfach: kurze Oberfläche, i-Grafiken</option><option value="ausfuehrlich">Ausführlich</option></select></label>
+ <label><input id="wechsel" type="checkbox"> Nutzende dürfen die Detailanzeige wechseln</label></fieldset>
+ <fieldset><legend>2 · Unterrichtsprofil</legend><div id="auswahlen"></div>
+  <fieldset><legend>Baumvorlagen</legend><label><input id="baumalle" type="checkbox"> Freie Baumparameter erlauben</label>
+   <div id="baeume"></div><button id="baumneu">Baumvorlage hinzufügen</button></fieldset>
+  <fieldset><legend>Rechnung</legend><label>Startwetter <select id="startwetter"></select></label>
+   <label>Vorhandenes Rechenprofil <select id="rechenprofil"></select></label>
+   <details><summary>Werte und veränderbare Einstellungen</summary><p class="hinweis">Unangekreuzte Einstellungen sind festgelegt. Wetterauswahl benötigt bei mehreren Wetterlagen die Freigabe von antrieb und antrieb_reihe.</p>
+    <label><input id="rechnungalle" type="checkbox"> Alle Recheneinstellungen veränderbar</label><div id="rechenwerte"></div></details></fieldset>
+ </fieldset>
+ <fieldset><legend>3 · Berechtigung</legend><div id="rechte" class="auswahl"></div></fieldset>
+ </section>
+ <section><details><summary>JSON direkt bearbeiten und austauschen</summary>
+ <p class="hinweis">Formular und JSON sind dieselbe Konfiguration. „JSON ins Formular übernehmen“ prüft die Syntax; gespeichert wird erst mit „Speichern und anwenden“.</p>
+ <button id="jsonzeigen">Formular als JSON anzeigen</button><button id="jsonuebernehmen">JSON ins Formular übernehmen</button>
+ <button id="download">JSON herunterladen</button><label>JSON laden <input id="upload" type="file" accept=".json,application/json"></label>
+ <textarea id="json" rows="18" spellcheck="false"></textarea></details></section>
+</div><p id="meldung" role="status">Lade Anmeldestatus …</p>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let D=null,K=null,revision=null,aktuell=null;
+const klon=x=>JSON.parse(JSON.stringify(x));
+function melden(t,fehler=false){$('meldung').textContent=t;$('meldung').className=fehler?'fehler':''}
+async function api(p,b){const r=await fetch(p,b===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(!r.ok)throw Error(d.detail||'Fehler');return d}
+function optionen(s,werte,wahl){s.replaceChildren();Object.entries(werte).forEach(([k,n])=>{const o=document.createElement('option');o.value=k;o.textContent=n;s.appendChild(o)});if(wahl in werte)s.value=wahl}
+function checks(id,werte,auswahl,alle=true){const f=$(id);f.replaceChildren();
+ if(alle){const l=document.createElement('label');l.innerHTML=`<input type="checkbox" data-alle ${auswahl===null?'checked':''}> Alle (auch neue Einträge)`;f.appendChild(l)}
+ const g=document.createElement('div');g.className='auswahl';const katalog={...werte};(auswahl||[]).forEach(k=>{if(!(k in katalog))katalog[k]=k+' (zurzeit nicht verfügbar)'});
+ Object.entries(katalog).forEach(([k,n])=>{const l=document.createElement('label');l.innerHTML=`<input type="checkbox" data-wert="${esc(k)}" ${auswahl===null||auswahl.includes(k)?'checked':''}> ${esc(n)}`;g.appendChild(l)});f.appendChild(g);
+ const a=f.querySelector('[data-alle]'),sperren=()=>{g.querySelectorAll('input').forEach(e=>e.disabled=!!a?.checked)};if(a)a.onchange=sperren;sperren()}
+function lesenChecks(id){const f=$(id);return f.querySelector('[data-alle]')?.checked?null:[...f.querySelectorAll('[data-wert]:checked')].map(e=>e.dataset.wert)}
+function wetterStart(p){const frei=lesenChecks('wahl_wetter'),werte={...K.vorgaben,...K.rechenprofile[p.rechnung.profil],...p.rechnung.werte},alt=$('startwetter').value||werte.antrieb_reihe||werte.antrieb;
+ const aus=Object.fromEntries(Object.entries(K.wetter).filter(([k])=>frei===null||frei.includes(k)));(frei||[]).forEach(k=>{if(!(k in aus))aus[k]=k+' (zurzeit nicht verfügbar)'});optionen($('startwetter'),aus,alt)}
+function rechnungZeigen(p){const werte={...K.vorgaben,...K.rechenprofile[$('rechenprofil').value],...p.rechnung.werte},frei=p.rechnung.veraenderbar;$('rechnungalle').checked=frei===null;
+ $('rechenwerte').innerHTML=Object.entries(werte).map(([k,v])=>`<div><label><input type="checkbox" data-frei="${esc(k)}" ${frei===null||frei.includes(k)?'checked':''}> ${esc(k)}</label>`+
+  (typeof v==='boolean'?`<select data-rechenwert="${esc(k)}"><option value="true" ${v?'selected':''}>an</option><option value="false" ${!v?'selected':''}>aus</option></select>`:
+   `<input data-rechenwert="${esc(k)}" ${['tag','modus','antrieb','antrieb_reihe'].includes(k)?'data-text="1"':''} value="${esc(v===null?(['antrieb','antrieb_reihe'].includes(k)?'':'null'):v)}" aria-label="${esc(k)}">`)+`</div>`).join('');
+ const sperren=()=>{$('rechenwerte').querySelectorAll('[data-frei]').forEach(e=>e.disabled=$('rechnungalle').checked)};$('rechnungalle').onchange=sperren;sperren()}
+function baeumeZeigen(t){$('baeume').replaceChildren();(t||[]).forEach(v=>{
+ const b=document.createElement('div');b.className='baum';b.dataset.baum='1';b._vorlage=klon(v);const m=v.massnahme;
+ b.innerHTML=`<label><input data-aktiv type="checkbox" checked> Verwenden</label><label>Kennung <input data-id value="${esc(v.id)}" size="12"></label><label>Name <input data-name value="${esc(v.name)}"></label>`+
+ `<label>Typ <select data-typ><option value="baum" ${m.typ==='baum'?'selected':''}>Parameterbaum</option><option value="palm_baum" ${m.typ==='palm_baum'?'selected':''}>PALM-Baum</option></select></label>`+
+ `<label data-palm>Gattung <input data-param="gattung" value="${esc(m.gattung||'Default')}"></label>`+
+ ['hoehe','kronenansatz','kronenradius','kronendurchmesser','stammdurchmesser','lai','form'].map(k=>`<label data-${['kronenansatz','kronenradius'].includes(k)?'einfach':['kronendurchmesser','stammdurchmesser','lai','form'].includes(k)?'palm':'beide'}>${esc(k)} <input data-param="${k}" type="number" step="any" value="${m[k]??''}"></label>`).join('')+
+ `<label data-einfach>Dichte <select data-param="dichte">${['licht','mittel','dicht'].map(k=>`<option ${k===(m.dichte||'mittel')?'selected':''}>${k}</option>`).join('')}</select></label>`;
+ const sicht=()=>{const palm=b.querySelector('[data-typ]').value==='palm_baum';b.querySelectorAll('[data-palm]').forEach(e=>e.hidden=!palm);b.querySelectorAll('[data-einfach]').forEach(e=>e.hidden=palm)};b.querySelector('[data-typ]').onchange=sicht;sicht();$('baeume').appendChild(b)});
+ baumsperre()}
+function baumsperre(){$('baeume').querySelectorAll('input,select').forEach(e=>e.disabled=$('baumalle').checked)}
+function baeumeLesen(){return [...$('baeume').children].filter(b=>b.querySelector('[data-aktiv]').checked).map(b=>{
+ const typ=b.querySelector('[data-typ]').value,m={typ},erlaubt=typ==='baum'?['hoehe','kronenansatz','kronenradius','dichte']:['gattung','hoehe','kronendurchmesser','stammdurchmesser','lai','form'];
+ erlaubt.forEach(k=>{const v=b.querySelector(`[data-param="${k}"]`).value;if(v!=='')m[k]=['gattung','dichte'].includes(k)?v:Number(v)});
+ if(b._vorlage.massnahme.art&&typ==='baum')m.art=b._vorlage.massnahme.art;
+ return {id:b.querySelector('[data-id]').value,name:b.querySelector('[data-name]').value,massnahme:m}})}
+function einsammeln(){if(!D||!aktuell)return;const p=D.profile[aktuell];p.titel=$('titel').value;p.darstellung={modus:$('darstellung').value,wechsel:$('wechsel').checked};
+ for(const f of ['werkzeuge','materialien','wetter','auswertungen','projekte'])p.unterricht[f]=lesenChecks('wahl_'+f);
+ p.unterricht.baumvorlagen=$('baumalle').checked?null:baeumeLesen();p.rechte=lesenChecks('rechte');
+ p.rechnung.profil=$('rechenprofil').value;p.rechnung.veraenderbar=$('rechnungalle').checked?null:[...$('rechenwerte').querySelectorAll('[data-frei]:checked')].map(e=>e.dataset.frei);
+ const vorher={...K.vorgaben,...K.rechenprofile[p.rechnung.profil]};p.rechnung.werte={};
+ $('rechenwerte').querySelectorAll('[data-rechenwert]').forEach(e=>{let v;try{v=e.dataset.text?(e.value||null):JSON.parse(e.value)}catch(x){throw Error(e.dataset.rechenwert+': Zahl oder null eingeben')}
+  if(JSON.stringify(v)!==JSON.stringify(vorher[e.dataset.rechenwert]))p.rechnung.werte[e.dataset.rechenwert]=v});
+ const wetter=$('startwetter').value;if(wetter){const reihe=K.messreihen.includes(wetter)||wetter===p.rechnung.werte.antrieb_reihe;p.rechnung.werte.antrieb=reihe?null:wetter;p.rechnung.werte.antrieb_reihe=reihe?wetter:null;
+  for(const k of ['antrieb','antrieb_reihe'])if(p.rechnung.werte[k]===vorher[k])delete p.rechnung.werte[k]}
+ D.aktiv=$('aktiv').value}
+function zeigen(name){aktuell=name;const p=D.profile[name];optionen($('aktiv'),Object.fromEntries(Object.entries(D.profile).map(([k,p])=>[k,p.titel])),D.aktiv);
+ optionen($('profil'),Object.fromEntries(Object.entries(D.profile).map(([k,p])=>[k,p.titel])),name);$('titel').value=p.titel;$('darstellung').value=p.darstellung.modus;$('wechsel').checked=p.darstellung.wechsel;
+ $('auswahlen').replaceChildren();for(const [f,titel] of Object.entries({werkzeuge:'Werkzeuge',materialien:'Materialien',wetter:'Wetterlagen',auswertungen:'Auswertungen',projekte:'Projekte'})){
+  const field=document.createElement('fieldset'),leg=document.createElement('legend'),div=document.createElement('div');leg.textContent=titel;div.id='wahl_'+f;field.append(leg,div);$('auswahlen').appendChild(field);checks(div.id,K[f],p.unterricht[f])}
+ checks('rechte',K.rechte,p.rechte,false);$('baumalle').checked=p.unterricht.baumvorlagen===null;baeumeZeigen(p.unterricht.baumvorlagen);
+ optionen($('rechenprofil'),Object.fromEntries(Object.keys(K.rechenprofile).map(k=>[k,k])),p.rechnung.profil);rechnungZeigen(p);$('startwetter').replaceChildren();wetterStart(p);$('wahl_wetter').onchange=()=>wetterStart(p);$('json').value=JSON.stringify(D,null,2)}
+async function laden(){const [d,k]=await Promise.all([api('/api/admin/profile'),api('/api/admin/katalog')]);D=d.konfiguration;K=k;revision=d.revision;aktuell=null;$('datei').textContent=d.datei;zeigen(D.aktiv);$('editor').hidden=false;$('anmeldung').hidden=true;$('abmelden').hidden=false;melden('Profile geladen. Änderungen gelten nach dem Speichern.')}
+async function sicher(fn){try{await fn()}catch(e){melden(e.message,true)}}
+$('login').onsubmit=e=>{e.preventDefault();sicher(async()=>{await api('/api/admin/anmelden',{passwort:$('passwort').value});$('passwort').value='';await laden()})};
+$('abmelden').onclick=()=>sicher(async()=>{await api('/api/admin/abmelden',{});location.reload()});
+$('profil').onchange=()=>sicher(()=>{const n=$('profil').value;einsammeln();zeigen(n)});
+$('rechenprofil').onchange=()=>sicher(()=>{const n=$('rechenprofil').value;einsammeln();D.profile[aktuell].rechnung.profil=n;D.profile[aktuell].rechnung.werte={};rechnungZeigen(D.profile[aktuell])});
+$('baumalle').onchange=baumsperre;
+$('baumneu').onclick=()=>sicher(()=>{const t=baeumeLesen();let i=1;while(t.some(t=>t.id==='baum_'+i))i++;t.push({id:'baum_'+i,name:'Neuer Baum',massnahme:{typ:'baum',hoehe:12,kronenansatz:3,kronenradius:4,dichte:'mittel'}});$('baumalle').checked=false;baeumeZeigen(t)});
+$('kopieren').onclick=()=>sicher(()=>{einsammeln();const n=$('neuekennung').value.trim();if(!/^[a-z0-9_]{1,32}$/.test(n)||D.profile[n])throw Error('Neue, noch freie Kennung eingeben: a–z, 0–9, _');D.profile[n]=klon(D.profile[aktuell]);D.profile[n].titel+=' (Kopie)';zeigen(n);$('neuekennung').value=''});
+$('loeschen').onclick=()=>sicher(()=>{einsammeln();if(Object.keys(D.profile).length===1)throw Error('Mindestens ein Profil behalten');if(aktuell===D.aktiv)throw Error('Zuerst ein anderes aktives Profil wählen');delete D.profile[aktuell];zeigen(D.aktiv)});
+$('speichern').onclick=()=>sicher(async()=>{einsammeln();const d=await api('/api/admin/profile',{konfiguration:D,revision});D=d.konfiguration;revision=d.revision;zeigen(aktuell);melden('Gespeichert. Aktiv: '+D.profile[D.aktiv].titel+'. Andere Browser übernehmen die Ansicht innerhalb von 20 Sekunden; die API prüft ab sofort das Profil.')});
+$('neuladen').onclick=()=>sicher(laden);
+$('jsonzeigen').onclick=()=>sicher(()=>{einsammeln();$('json').value=JSON.stringify(D,null,2)});
+$('jsonuebernehmen').onclick=()=>sicher(()=>{const d=JSON.parse($('json').value);if(d.version!==1||!d.profile?.[d.aktiv])throw Error('version, aktiv und profile prüfen');D=d;zeigen(D.aktiv);melden('JSON übernommen, noch nicht gespeichert.')});
+$('download').onclick=()=>sicher(()=>{einsammeln();const url=URL.createObjectURL(new Blob([JSON.stringify(D,null,2)+'\n'],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='unterrichtsprofile.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+$('upload').onchange=()=>sicher(async()=>{const f=$('upload').files[0];if(f)$('json').value=await f.text();melden('JSON geladen. Zum Bearbeiten ins Formular übernehmen.')});
+sicher(async()=>{const s=await api('/api/admin/session');if(s.admin)await laden();else{melden('Admin-Anmeldung erforderlich.');if(!s.eingerichtet)$('einrichtung').textContent='Auf dem Server KC_ADMIN_PASSWORT setzen. Es gibt kein voreingestelltes Passwort.'}});
+</script></body></html>

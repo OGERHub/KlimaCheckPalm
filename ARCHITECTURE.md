@@ -58,5 +58,9 @@ Ausführlich: [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgab
 - Nur Linux (Debian/Ubuntu); Einrichtung mit `install/` ([install/README.md](install/README.md)).
 - Ein Rechenrechner (hal2) mit Webserver (`web/starten.sh`, Port 8008); Browser im lokalen Netz mit
   Zugangsschlüssel ([docs/web/netzbetrieb.md](docs/web/netzbetrieb.md)).
+- Darstellung, Unterrichtsauswahl und Webrechte sind getrennt. JSON-Profile (`KC_PROFILE`) werden
+  über eine gesondert passwortgeschützte Adminseite gepflegt und an der API durchgesetzt; zunächst
+  gilt das kompatible offene Profil. Laufende Jobs und CLI-Werkzeuge bleiben unabhängig davon.
+  [Unterrichtsprofile](docs/web/unterrichtsprofile.md).
 - Läufe nacheinander über Batches und Ketten; jeder ausgeführte Befehl steht im Protokoll und in der Oberfläche.
 - Lizenz: Code AGPL-3.0-or-later, Dokumentation CC BY 4.0.

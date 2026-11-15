@@ -13,6 +13,7 @@ festgehalten. Alle Daten 2026.
 
 | Datum | Entscheidung | Begründung | Verworfen | Ausführlich |
 | --- | --- | --- | --- | --- |
+| 15.11. | Darstellung, Unterrichtsprofil und Berechtigung getrennt; Profile als JSON, Pflege über passwortgeschützte Adminseite in der Menüleiste; Durchsetzung an der Web-API | einfache Pflege und frei gestaltbare Aufgaben ohne selbst freischaltbare Verwaltungsrechte; ohne aktive Einschränkung bestehende Aufrufe weiter zulassen | YAML, bloßes Ausblenden, umfassende Kontenverwaltung | [Unterrichtsprofile](docs/web/unterrichtsprofile.md) |
 | 15.11. | Zentrale Dokumente AGENTS, ARCHITECTURE, SCIENCE, STATE, DECISIONS im Wurzelordner; Arbeits- und Softwarestand in STATE zusammengeführt; Rechnerbezogenes in `AGENTS.local.md` | eine Stelle je Frage | neue Dateien neben den alten | [AGENTS.md](AGENTS.md) |
 | 15.11. | Standort und Projekt getrennt, schlank: Erbprojekte verweisen mit `"standort"`, kein Umzug | Schülergruppen am selben Hof mit eigenen Varianten und Ergebnissen | voller Umbau mit `standorte/` (Aufwand; später möglich) | [Ablage](docs/ablage.md#standort-und-projekt) |
 | 15.11. | Meteorologie kuratiert beim Standort, im Projekt gespiegelt (Verweis), Änderungen als Fassung im Projekt, zurück nur durch Kuratieren | ortsgebunden, aber verbesserbar, ohne andere Projekte zu ändern | Kopie je Projekt; Projekte schreiben in den Standort | [Ablage](docs/ablage.md#standort-und-projekt) |

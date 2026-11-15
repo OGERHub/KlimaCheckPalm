@@ -7,6 +7,13 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Unterrichtsprofile als JSON mit gesondertem Adminpasswort (`KC_ADMIN_PASSWORT`), Adminlink in der
+  Menüleiste und Formularen für Darstellung, Unterrichtsauswahl und Rechte. Die API prüft Freigaben
+  einschließlich Import, Kopieren und späterem Batchstart. Zunächst bleibt der offene Arbeitsmodus
+  aktiv; bestehende Jobs und Rechenwege werden nicht umgestellt. Einfacher Modus mit weniger
+  Erklärungstext und langen Tooltips, vorhandenen i-Grafiken und frei konfigurierbaren Werkzeugen.
+  [Bedienung und Kompatibilität](docs/web/unterrichtsprofile.md).
+
 - Punktmaßnahmen berücksichtigen die Drehung des Standortgitters: Baum und PALM-Baum setzen,
   bestehende Gebäude per Punkt ändern und überbaute Bäume bei Neubauten entfernen nutzen jetzt
   die vorhandene Rücktransformation von Welt- in Modellkoordinaten. Zuvor konnten gültige Baumpositionen

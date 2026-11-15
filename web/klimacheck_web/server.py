@@ -10,13 +10,14 @@ Rechenkern. Lokal starten:
 from __future__ import annotations
 
 from pathlib import Path
+import threading
 
 import numpy as np
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel
 
-from . import ergebnisse, lieferung, plan, werkzeuge, zugang
+from . import ergebnisse, lieferung, plan, profile, werkzeuge, zugang
 from .batch import Batches
 from .speicher import Speicher
 
@@ -25,6 +26,16 @@ app = FastAPI(title=f"KlimaCheck Web {VERSION}")
 sp = Speicher()
 bt = Batches(sp, sp.k.batches)
 STATIC = Path(__file__).parent / "static"
+
+
+def profil_speicher():
+    import os
+    return profile.Profile(Path(os.environ.get("KC_PROFILE", str(sp.k.daten / "gemeinsam/unterrichtsprofile.json"))).expanduser())
+
+
+def _sichtbar(liste, feld, kennung):
+    p = profile.AKTUELL.get()
+    return [e for e in liste if profile.auswahl(p, feld, e.get(kennung))]
 
 
 def _fehler(fn):
@@ -58,8 +69,41 @@ async def kein_cache(request, call_next):
 async def zugang_pruefen(request: Request, call_next):
     """Browser auf anderen Rechnern brauchen den Zugangsschlüssel (zugang.py)."""
     host = request.client.host if request.client else None
-    if zugang.erlaubt(request.url.path, host, request.cookies.get(zugang.COOKIE), request.headers.get(zugang.KOPF)):
-        return await call_next(request)
+    pfad = request.url.path
+    admin = profile.ist_admin(request.cookies.get(profile.COOKIE))
+    offen = {"/admin", "/api/admin/anmelden", "/api/admin/session"}
+    if admin or pfad in offen or zugang.erlaubt(pfad, host, request.cookies.get(zugang.COOKIE), request.headers.get(zugang.KOPF)):
+        # Ein auf localhost offener LAN-Zugang verleiht niemals Adminrechte.
+        if pfad.startswith("/api/admin/") and pfad not in offen and not admin:
+            return JSONResponse({"detail": "Admin-Anmeldung erforderlich"}, status_code=401)
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            from urllib.parse import urlsplit
+            origin = request.headers.get("origin")
+            if (origin and (urlsplit(origin).netloc != request.url.netloc or urlsplit(origin).scheme != request.url.scheme)) or request.headers.get("sec-fetch-site") == "cross-site":
+                return JSONResponse({"detail": "Fremder Ursprung nicht erlaubt"}, status_code=403)
+        p = None
+        try:
+            if not admin and pfad not in offen and pfad not in ("/anmelden", "/api/anmelden"):
+                konfig = profil_speicher().lesen()
+                p = konfig["profile"][konfig["aktiv"]]
+                if not profile.offen(p):
+                    body = {}
+                    # Die API verwendet JSON-Modelle; nur der Plan-Upload hat einen Binärkörper.
+                    # Auch +json und Anfragen ohne Content-Type dürfen die Prüfung nicht umgehen.
+                    if request.method == "POST" and pfad != "/api/plan":
+                        body = await request.json()
+                        if not isinstance(body, dict):
+                            return JSONResponse({"detail": "JSON-Objekt erwartet"}, status_code=400)
+                    profile.pruefe_anfrage(sp, bt, p, request.method, pfad, dict(request.query_params), body)
+        except profile.Verboten as e:
+            return JSONResponse({"detail": str(e)}, status_code=403)
+        except (ValueError, OSError, KeyError, TypeError) as e:
+            return JSONResponse({"detail": f"Profil oder Anfrage ungültig: {e}"}, status_code=400)
+        token = profile.AKTUELL.set(None if profile.offen(p) else p)
+        try:
+            return await call_next(request)
+        finally:
+            profile.AKTUELL.reset(token)
     if request.url.path.startswith("/api/"):
         return JSONResponse({"detail": "Zugangsschlüssel fehlt oder ist falsch: /anmelden"}, status_code=401)
     return RedirectResponse("/anmelden", status_code=303)
@@ -93,6 +137,109 @@ def root():
     return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-store"})   # nie veraltete Oberfläche
 
 
+@app.get("/profile.js")
+def profil_script():
+    return FileResponse(STATIC / "profile.js", media_type="text/javascript")
+
+
+@app.get("/admin")
+def admin_seite():
+    return FileResponse(STATIC / "admin.html")
+
+
+@app.get("/api/admin/session")
+def admin_session(request: Request):
+    return {"admin": profile.ist_admin(request.cookies.get(profile.COOKIE)),
+            "eingerichtet": bool(profile.admin_passwort())}
+
+
+class AdminAnmeldung(BaseModel):
+    passwort: str
+
+
+_admin_versuche = {}  # je Adresse höchstens fünf Fehlversuche pro Minute
+_admin_sperre = threading.Lock()
+
+
+@app.post("/api/admin/anmelden")
+def admin_anmelden(q: AdminAnmeldung, request: Request):
+    import time
+    host = request.client.host if request.client else "unbekannt"
+    jetzt = time.monotonic()
+    with _admin_sperre:
+        for k, v in list(_admin_versuche.items()):
+            if jetzt - v[0] >= 60:
+                del _admin_versuche[k]
+        seit, zahl = _admin_versuche.get(host, (jetzt, 0))
+        if zahl >= 5:
+            raise HTTPException(status_code=429, detail="Bitte eine Minute warten")
+        if not profile.passwort_pruefen(q.passwort):
+            _admin_versuche[host] = (seit, zahl + 1)
+            raise HTTPException(status_code=401, detail="Adminpasswort falsch" if profile.admin_passwort()
+                                else "KC_ADMIN_PASSWORT ist auf dem Server noch nicht gesetzt")
+        _admin_versuche.pop(host, None)
+    r = JSONResponse({"ok": True})
+    r.set_cookie(profile.COOKIE, profile.admin_cookie(), max_age=profile.GUELTIG_S,
+                 httponly=True, samesite="strict", secure=request.url.scheme == "https")
+    return r
+
+
+@app.post("/api/admin/abmelden")
+def admin_abmelden():
+    r = JSONResponse({"ok": True})
+    r.delete_cookie(profile.COOKIE)
+    return r
+
+
+def _revision(d):
+    return profile.revision(d)
+
+
+@app.get("/api/admin/profile")
+def admin_profile():
+    d = _fehler(profil_speicher().lesen)
+    return {"konfiguration": d, "revision": _revision(d), "datei": str(profil_speicher().datei)}
+
+
+@app.get("/api/admin/katalog")
+def admin_katalog():
+    import json
+    reihen = sp.messreihen()
+    return {"werkzeuge": profile.WERKZEUGE, "rechte": profile.RECHTE, "auswertungen": profile.AUSWERTUNGEN,
+            "materialien": {m["name"]: m["name"] for m in sp.katalog["materialien"].values()},
+            "projekte": {s["id"]: s.get("name") or s["id"] for s in sp.standorte()},
+            "wetter": {a["name"]: a["name"] for a in sp.antriebe()} | {r["id"]: r["name"] for r in reihen},
+            "messreihen": [r["id"] for r in reihen],
+            "rechenprofile": {k: v for k, v in json.loads((profile.REPO / "site/gemeinsam/rechenprofile.json").read_text()).items() if isinstance(v, dict)},
+            "einstellungen": list(profile.RECHNUNG), "vorgaben": profile.RECHNUNG}
+
+
+class ProfilSpeichern(BaseModel):
+    konfiguration: dict
+    revision: str
+
+
+@app.post("/api/admin/profile")
+def admin_profile_speichern(q: ProfilSpeichern):
+    try:
+        d = profil_speicher().speichern(q.konfiguration, q.revision)
+    except profile.Konflikt as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    except (ValueError, TypeError, OSError) as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    sp.protokolliere("unterrichtsprofil_gespeichert", profil=d["aktiv"])
+    return {"konfiguration": d, "revision": _revision(d), "datei": str(profil_speicher().datei)}
+
+
+@app.get("/api/profil")
+def unterrichtsprofil(request: Request):
+    d = _fehler(profil_speicher().lesen)
+    p = d["profile"][d["aktiv"]]
+    admin = profile.ist_admin(request.cookies.get(profile.COOKIE))
+    return {"id": d["aktiv"], "revision": _revision(d), "admin": admin, "profil": p,
+            "rechnung": profile.rechenwerte(p), "offen": profile.offen(p)}
+
+
 @app.get("/api/health")
 def health():
     return {"ok": True, "version": VERSION, "daten": str(sp.daten), "pakete": str(sp.k.pakete), "jobs": str(sp.k.jobs),
@@ -116,7 +263,7 @@ def gattungen():
 
 @app.get("/api/standorte")
 def standorte():
-    return sp.standorte()
+    return _sichtbar(sp.standorte(), "projekte", "id")
 
 
 @app.get("/api/zustand")
@@ -163,7 +310,7 @@ def rueckgaengig(q: Ziel):
 
 @app.get("/api/antriebe")
 def antriebe():
-    return _fehler(sp.antriebe)
+    return _sichtbar(_fehler(sp.antriebe), "wetter", "name")
 
 
 class Antrieb(BaseModel):
@@ -278,12 +425,12 @@ def projekt_neu(q: NeuesProjekt):
 @app.get("/api/befehle")
 def befehle(n: int = 50, standort: str | None = None):
     """Über die Oberfläche ausgeführte Kommandozeilenbefehle (Protokolleinträge mit Feld befehle)."""
-    return sp.befehle_lesen(n, standort)
+    return _sichtbar(sp.befehle_lesen(n, standort), "projekte", "standort")
 
 
 @app.get("/api/protokoll")
 def protokoll(n: int = 100, standort: str | None = None):
-    return sp.protokoll_lesen(n, standort)
+    return _sichtbar(sp.protokoll_lesen(n, standort), "projekte", "standort")
 
 
 @app.get("/api/lauf/log")
@@ -293,7 +440,17 @@ def lauf_log(fall: str, datei: str = "palmrun.log", zeilen: int = 200):
 
 @app.get("/api/belegt")
 def belegt():
-    return {"laeufe": sp.aktive_laeufe()}
+    laeufe = sp.aktive_laeufe()
+    p = profile.AKTUELL.get()
+    if p is not None and p["unterricht"]["projekte"] is not None:
+        import json
+        sichtbar = []
+        for fall in laeufe:
+            f = sp.k.jobs / fall / f"{fall}_fall.json"
+            if f.exists() and profile.auswahl(p, "projekte", json.loads(f.read_text()).get("standort_id")):
+                sichtbar.append(fall)
+        laeufe = sichtbar
+    return {"laeufe": laeufe}
 
 
 @app.get("/werkzeuge")
@@ -447,17 +604,29 @@ def _reihe_kennung(e: dict) -> dict:
 
 
 def _einstellungen(q: BaseModel) -> dict:
-    return _reihe_kennung({k: getattr(q, k) for k in sp.EINSTELLUNGEN})
+    p = profile.AKTUELL.get()
+    if p is None:
+        return _reihe_kennung({k: getattr(q, k) for k in sp.EINSTELLUNGEN})
+    geliefert = {k: v for k, v in q.model_dump(exclude_unset=True).items() if k in sp.EINSTELLUNGEN}
+    return _reihe_kennung(profile.einstellungen(p, geliefert))
+
+
+def _web_snapshot(q, f):
+    p = profile.AKTUELL.get()
+    if p is not None:
+        geliefert = {k: v for k, v in q.model_dump(exclude_unset=True).items() if k in sp.EINSTELLUNGEN}
+        profile.snapshot(sp, f["fall"], profile.einstellungen(p, geliefert), q.standort)
+    return f
 
 
 @app.post("/api/fall")
 def fall_bauen(q: Fall):
-    return _fehler(lambda: sp.fall_bauen(q.standort, q.szenario, **_einstellungen(q)))
+    return _fehler(lambda: _web_snapshot(q, sp.fall_bauen(q.standort, q.szenario, **_einstellungen(q))))
 
 
 @app.get("/api/messreihen")
 def messreihen():
-    return _fehler(sp.messreihen)
+    return _sichtbar(_fehler(sp.messreihen), "wetter", "id")
 
 
 @app.get("/api/messreihe/kalender")
@@ -472,7 +641,7 @@ def messreihe_tag(id: str, tag: str):
 
 @app.post("/api/berechnen")
 def berechnen(q: Fall):
-    return _fehler(lambda: sp.berechnen(q.standort, q.szenario, **_einstellungen(q)))
+    return _fehler(lambda: _web_snapshot(q, sp.berechnen(q.standort, q.szenario, **_einstellungen(q))))
 
 
 @app.get("/api/fall/profile")
@@ -503,7 +672,7 @@ def log_datei(fall: str, datei: str = "palmrun.log"):
 
 @app.get("/api/faelle")
 def faelle(standort: str | None = None):
-    return _fehler(lambda: sp.faelle(standort))
+    return _sichtbar(_fehler(lambda: sp.faelle(standort)), "projekte", "standort_id")
 
 
 @app.delete("/api/fall")
@@ -527,7 +696,13 @@ def lauf_status(fall: str):
 
 @app.get("/api/ergebnis/meta")
 def ergebnis_meta(fall: str):
-    return _fehler(lambda: ergebnisse.meta(sp.k.jobs / sp._fall(fall), fall))
+    def lesen():
+        m = dict(ergebnisse.meta(sp.k.jobs / sp._fall(fall), fall))
+        m["groessen"] = {g: n for g, n in m["groessen"].items() if profile.groesse_erlaubt(profile.AKTUELL.get(), g)}
+        if not profile.auswahl(profile.AKTUELL.get(), "auswertungen", "tiefe"):
+            m["tiefe"] = False
+        return m
+    return _fehler(lesen)
 
 
 def _nullzeit(fn: str) -> float:
@@ -702,13 +877,21 @@ class NeuerBatch(BaseModel):
 
 @app.get("/api/batches")
 def batches(standort: str | None = None):
-    return _fehler(lambda: bt.liste(standort))
+    return _sichtbar(_fehler(lambda: bt.liste(standort)), "projekte", "standort")
 
 
 @app.post("/api/batch")
 def batch_anlegen(q: NeuerBatch):
-    return _fehler(lambda: bt.anlegen(q.name, q.standort, [dict(e.model_dump(), einstellungen=_reihe_kennung(e.einstellungen))
-                                                             for e in q.eintraege], q.notiz))
+    def anlegen():
+        p = profile.AKTUELL.get()
+        werte = [profile.einstellungen(p, e.einstellungen) for e in q.eintraege]
+        d = bt.anlegen(q.name, q.standort, [dict(e.model_dump(), einstellungen=_reihe_kennung(w))
+                                          for e, w in zip(q.eintraege, werte)], q.notiz)
+        if p is not None:
+            for e, w in zip(d["eintraege"], werte):
+                profile.snapshot(sp, e["fall"], w, q.standort)
+        return d
+    return _fehler(anlegen)
 
 
 @app.get("/api/batch")

@@ -1,0 +1,32 @@
+{
+ "version": 1,
+ "aktiv": "offen",
+ "profile": {
+  "offen": {
+   "titel": "Offener Arbeitsmodus (bisheriger Funktionsumfang)",
+   "darstellung": {"modus": "einfach", "wechsel": true},
+   "unterricht": {
+    "werkzeuge": null, "materialien": null, "baumvorlagen": null,
+    "wetter": null, "auswertungen": null, "projekte": null
+   },
+   "rechnung": {"profil": "les_standard", "werte": {}, "veraenderbar": null},
+   "rechte": ["szenarien_bearbeiten", "szenarien_loeschen", "importieren", "exportieren", "rechnen", "batch", "projekte_verwalten", "wetter_bearbeiten", "plaene_hochladen", "laeufe_loeschen", "diagnose"]
+  },
+  "unterricht": {
+   "titel": "Schulhof gestalten",
+   "darstellung": {"modus": "einfach", "wechsel": false},
+   "unterricht": {
+    "werkzeuge": ["belag", "baum", "baum_entfernen", "palm_baum_entfernen", "fassadengruen", "dachgruen", "gebaeude", "abriss", "gebaeude_aendern"],
+    "materialien": ["rasen", "asphalt", "pflaster", "sand", "kies", "beet", "wasser"],
+    "baumvorlagen": [
+     {"id": "laubbaum", "name": "Laubbaum, 12 m", "massnahme": {"typ": "baum", "hoehe": 12, "kronenansatz": 3, "kronenradius": 4, "dichte": "mittel"}}
+    ],
+    "wetter": ["heisser_tag"],
+    "auswertungen": ["utci", "pt", "mrt"],
+    "projekte": null
+   },
+   "rechnung": {"profil": "les_standard", "werte": {}, "veraenderbar": []},
+   "rechte": ["szenarien_bearbeiten", "rechnen"]
+  }
+ }
+}

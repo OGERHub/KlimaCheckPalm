@@ -126,6 +126,7 @@ und `basis` über `site/projekt.sh` ([Ablage](ablage.md)).
 | `scripts/literatur.py` | `literatur.md` aus `literatur.bib` erzeugen | `python3 scripts/literatur.py --write` | [README](../README.md), Dokumentation pflegen |
 | `scripts/pruefe_dokumentation.py` | Kennungen, Literatur und Verweise prüfen | `python3 scripts/pruefe_dokumentation.py` | ebd. |
 | `web/hilfe_bauen.py` | Hilfeseite der Oberfläche aus den Anleitungen | `python3 web/hilfe_bauen.py` | [web/README.md](../web/README.md) |
+| `web/klimacheck_web/profile.py` | Unterrichtsprofile: JSON-Prüfung, Darstellung, Auswahl, Webrechte und Admin-Anmeldung (Modul; keine eigene Physik) | **Admin** in der Menüleiste; Prüfung: `python3 -m unittest discover -s web/tests -p test_profile.py`, `node web/tests/test_profile_ui.js` | [Unterrichtsprofile](web/unterrichtsprofile.md) |
 
 Nach jeder Änderung an der Doku: `literatur.py --write`, `pruefe_dokumentation.py`, bei den
 Anleitungen auch `hilfe_bauen.py`.
