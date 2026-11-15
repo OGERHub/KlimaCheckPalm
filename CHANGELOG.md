@@ -7,6 +7,11 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.9.25 – 15.11.2026
 
+- **Fehler behoben, Gebäudeschichten aus Paket-Materialien (ENVI-met-Import: KAM Steinmühle, Liebig):**
+  `building_thickness` enthielt die kumulierte Tiefe statt der Dicke je Schicht. PALM addiert die Werte selbst
+  (`urban_surface_mod.f90`, Z. 2624–2645), die Wände und Dächer waren also zu dick und zu träge. Betroffen sind
+  alle Fälle aus Paketen mit `materialien.json` (`kc_steinmuehle_ist_1`, `kc_steinmuehle_ist_ofl_1`,
+  `kc_liebig_*`); OpenData Steinmühle (Gebäudetypen) nicht.
 - Szenario-Paket je Fall: `fall_bauen.py` schreibt `<fall>_szenario_paket/` (GeoPackage der Maßnahmen, Bäume,
   Untersuchungsgebiet; GeoTIFF Zustand und Unterschied zur Basis; Manifest mit Prüfsummen). Fehler brechen den
   Fall nicht ab.

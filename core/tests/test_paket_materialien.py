@@ -56,7 +56,7 @@ class Materialien(unittest.TestCase):
     def test_gebaeude_schichten_und_glasdach(self):
         f = pids_felder(paket(), K)["felder"]
         y = -1                                                     # Norden = oberste Zeile in PALM
-        self.assertTrue(np.allclose(f["building_thickness"][0, :, y, 0], [0.15, 0.30, 0.375, 0.45]))
+        self.assertTrue(np.allclose(f["building_thickness"][0, :, y, 0], [0.15, 0.15, 0.075, 0.075]))
         bf = f["building_fraction"][:, y, :]
         self.assertAlmostEqual(float(bf[2, 0] + bf[5, 0]), 1.0, 6)  # Dach Ziegel: Wand 1, Fenster 0
         self.assertEqual((float(bf[2, 1]), float(bf[5, 1])), (0.0, 1.0))  # Glasdach
@@ -73,8 +73,8 @@ class Materialien(unittest.TestCase):
         y = -1
         bf = f["building_fraction"][:, y, 0]
         self.assertTrue(np.allclose([bf[0], bf[3], bf[1], bf[4]], [0.8, 0.2, 0.8, 0.2]))   # Wand/Fenster EG und OG
-        self.assertTrue(np.allclose(f["building_thickness"][3, :, y, 0], [0.01, 0.02, 0.025, 0.03]))
-        self.assertTrue(np.allclose(f["building_thickness"][0, :, y, 0], [0.15, 0.30, 0.375, 0.45]))
+        self.assertTrue(np.allclose(f["building_thickness"][3, :, y, 0], [0.01, 0.01, 0.005, 0.005]))
+        self.assertTrue(np.allclose(f["building_thickness"][0, :, y, 0], [0.15, 0.15, 0.075, 0.075]))
         self.assertAlmostEqual(float(f["building_emissivity"][3, y, 0]), 0.84, 6)
         self.assertEqual(int(f["building_albedo_type"][3, y, 0]), albedo_typ(0.05)[0])
         self.assertAlmostEqual(float(f["building_transmissivity"][0, y, 0]), 0.9, 6)

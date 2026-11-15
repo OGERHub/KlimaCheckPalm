@@ -149,8 +149,10 @@ def parameterfelder(s: Standort, geb: np.ndarray) -> tuple[dict, dict]:
     """PIDS-Parameterfelder aus s.materialien (Kartenorientierung) und Bericht.
 
     Füllwert bedeutet: PALM nimmt den Wert des Basistyps (pavement_type, vegetation_type, …).
-    Gebäude: Schichten außen -> innen; building_thickness enthält wie building_depth in
-    urban_surface_mod die Tiefe der Schichtgrenzen (kumuliert). Albedo der Gebäudeflächen über
+    Gebäude: Schichten außen -> innen; building_thickness enthält die Dicke jeder Schicht. PALM bildet
+    daraus selbst die Tiefen der Schichtgrenzen: zw(0) = Dicke(0), zw(k) = zw(k-1) + Dicke(k)
+    (urban_surface_mod.f90, PALM 25.10.1, Z. 2624–2645; palm_csd: "building surface layer thicknesses").
+    Bis 15.11.2026 stand hier die kumulierte Tiefe; PALM addierte sie noch einmal (Wände zu dick). Albedo der Gebäudeflächen über
     den nächstliegenden Albedotyp (PALM kennt dort keine freie Albedo je Fläche).
     """
     ny, nx = s.form
@@ -224,7 +226,7 @@ def parameterfelder(s: Standort, geb: np.ndarray) -> tuple[dict, dict]:
                 lagen = sz["schichten"]
                 if len(lagen) != NZW:
                     raise ValueError(f"Gebäudesatz {code}: {len(lagen)} Schichten, PALM verlangt {NZW}")
-                tiefe = np.cumsum([lg["dicke"] for lg in lagen])
+                tiefe = [lg["dicke"] for lg in lagen]          # Dicke je Schicht, nicht kumuliert
                 w = float(sz.get("fenster", 0.0))
                 at, ab = albedo_typ(sz["albedo"])
                 bericht["albedo_abweichung_max"] = max(bericht["albedo_abweichung_max"], abs(ab - sz["albedo"]))
@@ -233,7 +235,7 @@ def parameterfelder(s: Standort, geb: np.ndarray) -> tuple[dict, dict]:
                 fl = sz.get("fenster_schichten") or lagen
                 if len(fl) != NZW:
                     raise ValueError(f"Gebäudesatz {code}: {len(fl)} Fensterschichten, PALM verlangt {NZW}")
-                ftiefe = np.cumsum([lg["dicke"] for lg in fl])
+                ftiefe = [lg["dicke"] for lg in fl]
                 fat, fab = albedo_typ(sz.get("fenster_albedo", sz["albedo"]))
                 if "fenster_albedo" in sz:
                     bericht["albedo_abweichung_max"] = max(bericht["albedo_abweichung_max"], abs(fab - sz["fenster_albedo"]))

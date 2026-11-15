@@ -64,7 +64,7 @@ def pruefen(pfad):
         rc, lam, th = (feld(nc, n) for n in ("building_heat_capacity", "building_heat_conductivity",
                                                "building_thickness"))
         if rc and lam and th:
-            dz = np.diff(np.concatenate([np.zeros((9, 1) + th[0].shape[2:]), th[0]], axis=1), axis=1)
+            dz = th[0]          # Dicke je Schicht (PALM: zw(k) = zw(k-1) + Dicke(k)); vor 15.11.2026 kumuliert geschrieben
             dt = rc[0] / lam[0] * dz ** 2 * 0.125
             grenzen = {}
             for i in range(9):
