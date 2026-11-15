@@ -432,7 +432,7 @@ Oberfläche: `python3 -m klimacheck_web.export <fall> [--vergleich <fall>]` oder
 `site/projekt.sh <projekt> export` (Fälle nach `<projekt>/export/<fall>/`, Varianten gegen Basis nach
 `<projekt>/export/<variante>_gegen_ist_<klima>_<rechnung>/`).
 
-**Laufbericht** (Kommandozeile): `cd web && python3 -m klimacheck_web.bericht <fall>` schreibt einmalig
+**Laufbericht** (Kommandozeile): `cd web && ../.venv/bin/python -m klimacheck_web.bericht <fall>` schreibt einmalig
 `<fall>_bericht.html` mit Steckbrief, PALM-Anpassungen, Szenario, Antrieb, PALM-Namelist, Kennzahlen im
 Untersuchungsgebiet und Prüfsummen, dazu JSON und `.sha256`; `--vergleich <fall_B>` schreibt den Vergleich B − A
 nach `vergleich/`. Fälle mit Szenario haben ab 0.9.25 den Ordner `<fall>_szenario_paket/` (GeoPackage und GeoTIFF

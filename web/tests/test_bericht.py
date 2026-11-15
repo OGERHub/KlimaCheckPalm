@@ -24,7 +24,7 @@ def job(wurzel: Path, fall: str, versatz: float) -> Path:
     (j / "MONITORING" / f"{fall}_header.000").write_text(HEADER)
     (j / "MONITORING" / f"{fall}_parin.000").write_text("&initialization_parameters\n dx = 1.0,\n/\n")
     (j / f"{fall}_fall.json").write_text(json.dumps({"fall": fall, "standort_id": "s", "antrieb_name": "h",
-                                                     "modus": "les", "palm_anpassungen": ["Rauigkeit begrenzt"],
+                                                     "modus": "les", "zeit_null_ortszeit": 9, "palm_anpassungen": ["Rauigkeit begrenzt"],
                                                      "versatz": versatz}))
     (j / f"{fall}_szenario.json").write_text(json.dumps({"massnahmen": [{"typ": "baum", "x": 1, "y": 2}]}))
     return j
@@ -60,6 +60,7 @@ class Bericht(unittest.TestCase):
             z = d["kennzahlen"]["groessen"]["utci"]["zeiten"]
             self.assertEqual([round(x["mittel"], 3) for x in z], [30.0, 31.0])
             self.assertEqual(z[0]["zellen"], 19)
+            self.assertEqual([x["ortszeit_h"] for x in z], [10.0, 11.0])
             self.assertIn("MONITORING/a_parin.000", d["lauf"]["pruefsummen"])
             self.assertNotIn("a_bericht.html", d["lauf"]["pruefsummen"])
             self.assertIn(b.sha256(h), s.read_text())

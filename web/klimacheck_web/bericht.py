@@ -27,6 +27,10 @@ from pathlib import Path
 
 import numpy as np
 
+_CORE = Path(__file__).resolve().parents[2] / "core"      # klimacheck_core ohne gesetzten PYTHONPATH
+if _CORE.is_dir() and str(_CORE) not in sys.path:
+    sys.path.insert(0, str(_CORE))
+
 UTCI_KLASSEN = [(-1e9, 9, "keine/leichte Kältebelastung und darunter"), (9, 26, "keine thermische Belastung"),
                 (26, 32, "mäßige Wärmebelastung"), (32, 38, "starke Wärmebelastung"),
                 (38, 46, "sehr starke Wärmebelastung"), (46, 1e9, "extreme Wärmebelastung")]
@@ -90,6 +94,11 @@ def utci_anteile(f: np.ndarray) -> dict[str, float]:
     return {name: (float(((v >= lo) & (v < hi)).mean()) if v.size else 0.0) for lo, hi, name in UTCI_KLASSEN}
 
 
+def ortszeit_null(fj: dict) -> float:
+    """Ortszeit (h) der Modellzeit 0 wie in export.py und server.py."""
+    return float(fj.get("zeit_null_ortszeit", (fj.get("les_ortszeit") or [0])[0]))
+
+
 def kennzahlen(job: Path, fall: str) -> dict:
     """Kennzahlen je Größe und Ausgabezeit im Untersuchungsgebiet; {"fehler": ...} ohne netCDF4."""
     try:
@@ -97,7 +106,11 @@ def kennzahlen(job: Path, fall: str) -> dict:
         m = e.meta(job, fall)
     except Exception as ex:                                     # noqa: BLE001
         return {"fehler": f"{type(ex).__name__}: {ex}"}
-    aus = {"groessen": {}, "felder": {}}
+    try:
+        t0 = ortszeit_null(json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        t0 = 0.0
+    aus = {"groessen": {}, "felder": {}, "ortszeit_null_h": t0}
     for g in KENN_GROESSEN:
         if g not in m["groessen"]:
             continue
@@ -109,7 +122,7 @@ def kennzahlen(job: Path, fall: str) -> dict:
                 f, t = e.feld(job, fall, g, i)
             except Exception as ex:                             # noqa: BLE001
                 reihe.append({"index": i, "fehler": str(ex)}); continue
-            s = dict(statistik(f), index=i, zeit_s=t)
+            s = dict(statistik(f), index=i, zeit_s=t, ortszeit_h=(t0 + t / 3600.0) % 24)
             if g == "utci":
                 s["klassen"] = utci_anteile(f)
             reihe.append(s); felder.append(f)
@@ -131,7 +144,7 @@ def unterschiede(ka: dict, kb: dict) -> dict:
             a, b = za[i], zb[i]
             if "mittel" not in a or "mittel" not in b:
                 continue
-            r = {"index": i, "zeit_a_s": a["zeit_s"], "zeit_b_s": b["zeit_s"], "d_mittel": b["mittel"] - a["mittel"],
+            r = {"index": i, "zeit_a_s": a["zeit_s"], "zeit_b_s": b["zeit_s"], "ortszeit_h": a.get("ortszeit_h"), "d_mittel": b["mittel"] - a["mittel"],
                  "d_p95": b["p95"] - a["p95"], "d_max": b["max"] - a["max"]}
             if i < len(fa) and i < len(fb) and fa[i].shape == fb[i].shape:
                 d = fb[i] - fa[i]
@@ -197,21 +210,26 @@ def _kv(d: dict) -> str:
                                        for k, v in d.items()])
 
 
-def _kenn_html(k: dict) -> str:
+def _kenn_html(k: dict, modus: str | None = None) -> str:
     if "fehler" in k:
         return f'<p class="warn">Kennzahlen nicht berechnet: {_e(k["fehler"])}</p>'
     t = []
+    if modus == "oberflaeche":
+        t.append('<p class="warn">Oberflächenmodus: Luft und Wind sind vorgegeben, nicht berechnet. Θ zeigt die '
+                 'Vorgabe der untersten Höhe; die 2-m-Diagnose (Lufttemperatur 2 m) folgt ihr im Vorlauf nicht und ist '
+                 'hier nicht zu deuten (Ursache nicht geprüft). Aussagekräftig sind T_mrt, Oberflächentemperatur und '
+                 'UTCI relativ zwischen Varianten.</p>')
     for g, d in k["groessen"].items():
-        zeilen = [[z["index"], z.get("zeit_s", 0) / 3600, z.get("zellen"), z.get("min"), z.get("p5"), z.get("mittel"),
+        zeilen = [[z["index"], z.get("ortszeit_h"), z.get("zellen"), z.get("min"), z.get("p5"), z.get("mittel"),
                    z.get("median"), z.get("p95"), z.get("max")] for z in d["zeiten"]]
         t.append(f"<h3>{_e(d['text'])}</h3>" + _tabelle(
-            ["Nr", "Zeit (h)", "Zellen", "Min", "P5", "Mittel", "Median", "P95", "Max"], zeilen, {1, 3, 4, 5, 6, 7, 8}))
+            ["Nr", "Ortszeit (h)", "Zellen", "Min", "P5", "Mittel", "Median", "P95", "Max"], zeilen, {1, 3, 4, 5, 6, 7, 8}))
         if g == "utci":
             namen = [n for *_, n in UTCI_KLASSEN]
-            zeilen = [[z["index"], z.get("zeit_s", 0) / 3600] + [100 * z.get("klassen", {}).get(n, 0) for n in namen]
+            zeilen = [[z["index"], z.get("ortszeit_h")] + [100 * z.get("klassen", {}).get(n, 0) for n in namen]
                       for z in d["zeiten"] if "klassen" in z]
             t.append("<p>UTCI-Klassen, Anteil der Zellen in %</p>" +
-                     _tabelle(["Nr", "Zeit (h)"] + namen, zeilen, set(range(1, 2 + len(namen)))))
+                     _tabelle(["Nr", "Ortszeit (h)"] + namen, zeilen, set(range(1, 2 + len(namen)))))
     return "".join(t) or "<p>Keine Kenngrößen in der Ausgabe gefunden.</p>"
 
 
@@ -284,7 +302,8 @@ def _ohne_felder(k: dict) -> dict:
 
 def bericht(job: Path, fall: str) -> list[Path]:
     L, k, meta = lauf(job, fall), kennzahlen(job, fall), _meta()
-    inhalt = (_lauf_html(L) + "<h2>Kennzahlen im Untersuchungsgebiet</h2>" + _kenn_html(k) +
+    inhalt = (_lauf_html(L) + "<h2>Kennzahlen im Untersuchungsgebiet</h2>" +
+              _kenn_html(k, L["fall_json"].get("modus")) +
               "<h2>Grenzen</h2><ul>" + "".join(f"<li>{_e(g)}</li>" for g in GRENZEN) + "</ul>" +
               "<h2>Prüfsummen</h2>" + _pruef_html(L))
     daten = dict(meta, lauf={kk: vv for kk, vv in L.items() if kk not in ("palm_header",)},
@@ -302,19 +321,19 @@ def vergleich(job_a: Path, fall_a: str, job_b: Path, fall_b: str) -> list[Path]:
     teile = ["<h2>Vergleichbarkeit</h2><p>B − A ist nur als Maßnahmenwirkung deutbar, wenn alles außer dem "
              "Szenario gleich ist.</p>" + _tabelle(["Feld", "A", "B", "gleich"], zeilen)]
     for g, reihe in d.items():
-        z = [[r["index"], r["zeit_a_s"] / 3600, r["d_mittel"], r["d_p95"], r["d_max"],
+        z = [[r["index"], r.get("ortszeit_h"), r["d_mittel"], r["d_p95"], r["d_max"],
               r["zelle"].get("min") if isinstance(r["zelle"], dict) else r["zelle"],
               r["zelle"].get("max") if isinstance(r["zelle"], dict) else None,
               100 * r["anteil_kuehler_1K"] if r.get("anteil_kuehler_1K") is not None else None,
               100 * r["anteil_waermer_1K"] if r.get("anteil_waermer_1K") is not None else None] for r in reihe]
         teile.append(f"<h3>{_e(ka['groessen'][g]['text'])}: B − A</h3>" + _tabelle(
-            ["Nr", "Zeit (h)", "Δ Mittel", "Δ P95", "Δ Max", "Zelle Δ min", "Zelle Δ max", "% ≤ −1", "% ≥ +1"],
+            ["Nr", "Ortszeit A (h)", "Δ Mittel", "Δ P95", "Δ Max", "Zelle Δ min", "Zelle Δ max", "% ≤ −1", "% ≥ +1"],
             z, set(range(1, 9))))
     if not d:
         teile.append('<p class="warn">Keine Unterschiede berechnet: ' + _e(ka.get("fehler") or kb.get("fehler")
                                                                           or "keine gemeinsamen Größen") + "</p>")
-    teile += [f"<h2>A: {_e(fall_a)}</h2>" + _lauf_html(La) + _kenn_html(ka),
-              f"<h2>B: {_e(fall_b)}</h2>" + _lauf_html(Lb) + _kenn_html(kb),
+    teile += [f"<h2>A: {_e(fall_a)}</h2>" + _lauf_html(La) + _kenn_html(ka, fa.get("modus")),
+              f"<h2>B: {_e(fall_b)}</h2>" + _lauf_html(Lb) + _kenn_html(kb, fb.get("modus")),
               "<h2>Grenzen</h2><ul>" + "".join(f"<li>{_e(g)}</li>" for g in GRENZEN) + "</ul>",
               "<h2>Prüfsummen</h2>" + _pruef_html(La) + _pruef_html(Lb)]
     daten = dict(meta, a={kk: vv for kk, vv in La.items() if kk != "palm_header"},
