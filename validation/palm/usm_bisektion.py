@@ -14,6 +14,7 @@ geänderten Static Driver. Ausgegeben werden die palmrun-Aufrufe; gerechnet wird
   u2  ohne Glasdach: Dächer mit Fensteranteil 1 werden Wand
   u3  u1 und u2
   u4  ohne eigene Gebäudeparameter: alle building_*-Felder Füllwert (Vorgaben des Gebäudetyps)
+  u5  Gebäude unter 2 m auf 2 m angehoben (Liebig: 84 Zellen mit 1 m Höhe, auf 1–3 m Gelände)
 """
 from __future__ import annotations
 
@@ -60,8 +61,16 @@ def ohne_parameter(nc):
     return n
 
 
+def niedrige_gebaeude(nc, mindest=2.0):
+    v = nc["buildings_2d"]; v.set_auto_mask(False); a = v[:]
+    sel = (a != v._FillValue) & (a > 0) & (a < mindest)
+    a[sel] = mindest
+    v[:] = a
+    return int(sel.sum())
+
+
 VARIANTEN = {"u0": [], "u1": [ohne_gruendach], "u2": [ohne_glasdach], "u3": [ohne_gruendach, ohne_glasdach],
-             "u4": [ohne_parameter]}
+             "u4": [ohne_parameter], "u5": [niedrige_gebaeude]}
 
 
 def main() -> int:
