@@ -5,6 +5,15 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](docs/arbeitsstand.md).
 
+## 0.9.23 – 15.11.2026
+
+- PALM brach jeden Fall von `opendata_steinmuehle` nach Sekunden mit LSM0048 ab: Gehölz (`vegetation_type` 16,
+  z0 0,25 m) liegt bei dz 1 m genau auf PALMs Grenze 0,5 · z_mo. Jetzt `allow_roughness_limitation = .T.`
+  (Entscheidung Projektleiter), und jede Begrenzung wird sichtbar: `fall_bauen.py` prüft vorab
+  (`palm_treiber.rauigkeit_begrenzt`), schreibt `palm_anpassungen` in `<fall>_fall.json` und ins Log, die Oberfläche
+  zeigt „⚠ PALM-Anpassung“ in der Fallliste und bei den Ergebnissen.
+  [Methode, Abschnitt 9](docs/palm/methode-les-tagesgang.md#9-warnungen-im-ersten-lauf-und-ihr-umgang)
+
 ## 0.9.22 – 15.11.2026
 
 - Webserver: Lesezugriffe auf NetCDF-Dateien laufen nacheinander (Sperre in `ergebnisse.py`). „Simulationen

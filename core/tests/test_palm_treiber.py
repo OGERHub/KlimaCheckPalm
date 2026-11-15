@@ -93,3 +93,21 @@ class Felder(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Rauigkeit(unittest.TestCase):
+    """15.11.2026: Gehölz (vegetation_type 16, z0 0,25 m) ließ PALM bei dz 1 m mit LSM0048 abbrechen."""
+    def test_gehoelz_bei_1m(self):
+        import numpy as np
+        from klimacheck_core.palm_treiber import FILL_F, NV, V_Z0, rauigkeit_begrenzt, rauigkeit_text
+        veg = np.array([[3, 16], [16, 7]], np.int8)
+        b = rauigkeit_begrenzt({"vegetation_type": veg}, 1.0, {16: "gehoelz", 7: "wald"})
+        self.assertEqual([(x["vegetation_type"], x["zellen"], x["z0_m"], x["z0_palm_m"]) for x in b],
+                         [(7, 1, 2.0, 0.25), (16, 2, 0.25, 0.25)])
+        self.assertIn("Wert bleibt gleich", rauigkeit_text(b[1], 1.0))
+        self.assertEqual(rauigkeit_begrenzt({"vegetation_type": veg[:1, :1]}, 1.0), [])     # Rasen nie
+        vp = np.full((NV, 2, 2), FILL_F, np.float32)
+        vp[V_Z0, 0, 1] = 0.2                                                   # eigener Wert unter der Grenze
+        b = rauigkeit_begrenzt({"vegetation_type": veg, "vegetation_pars": vp}, 1.0)
+        self.assertEqual([(x["vegetation_type"], x["zellen"]) for x in b], [(7, 1), (16, 1)])
+        self.assertEqual(rauigkeit_begrenzt({"vegetation_type": veg}, 2.0)[0]["vegetation_type"], 7)   # dz 2: Gehölz ok

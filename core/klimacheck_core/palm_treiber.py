@@ -109,6 +109,12 @@ ALBEDO_TYP = {1: 0.06, 2: 0.19, 3: 0.23, 4: 0.23, 5: 0.25, 6: 0.14, 7: 0.17, 8: 
 # Indizes (land_surface_model_mod.f90, PALM 25.10.1, Zeile 417–443)
 NV, NP, NW, NS, NA = 12, 4, 7, 8, 7          # vegetation_pars, pavement_pars, water_pars, soil_pars, albedo_pars
 V_LAI, V_Z0, V_EMIS, P_Z0, P_EMIS, W_Z0, W_EMIS = 1, 4, 11, 0, 3, 1, 6
+# vegetation_pars-Vorgaben je vegetation_type: (z0, z0h = z0q) in m (land_surface_model_mod.f90, PALM 25.10.1,
+# Zeile 447–466, Spalten ind_v_z0 = 4 und ind_v_z0qh = 5)
+VEG_Z0 = {1: (0.005, 0.5e-4), 2: (0.10, 0.001), 3: (0.03, 0.3e-4), 4: (2.0, 2.0), 5: (2.0, 2.0), 6: (2.0, 2.0),
+          7: (2.0, 2.0), 8: (0.47, 0.47e-2), 9: (0.013, 0.013e-2), 10: (0.034, 0.034e-2), 11: (0.5, 0.5e-2),
+          12: (0.17, 0.17e-2), 13: (1.3e-3, 1.3e-4), 14: (0.83, 0.83e-2), 15: (0.10, 0.10e-2), 16: (0.25, 0.25e-2),
+          17: (2.0, 2.0), 18: (1.10, 1.10)}
 SOIL_PARS = ("alpha_vangenuchten", "l_vangenuchten", "n_vangenuchten", "hydraulic_conductivity",
              "saturation_moisture", "field_capacity", "wilting_point", "residual_moisture")
 NZ_SOIL = 8                                  # dz_soil_default (Pflicht, sobald Belag aus dem Treiber kommt)
@@ -441,3 +447,47 @@ def schreibe_static(pfad: str, ergebnis: dict, origin_time: str) -> None:
             v.lod = np.int32(2)
         v[:] = f[n]
     nc.close()
+
+
+def rauigkeit_begrenzt(felder: dict, dz: float, namen: dict | None = None) -> list[dict]:
+    """Natürliche Flächen, deren Rauigkeit PALM mit allow_roughness_limitation begrenzt.
+
+    PALM (land_surface_model_mod.f90, lsm_init, Zeile 3868–3913) prüft je Fläche z0 >= 0,5 · z_mo und
+    z0h, z0q >= z_mo, mit z_mo = Abstand der ersten Gitterebene von der Oberfläche (dz/2 für waagrechte
+    Flächen). Ohne allow_roughness_limitation bricht PALM ab (LSM0048), mit setzt es z0 bzw. z0h, z0q auf
+    0,5 · z_mo. Hier dieselbe Prüfung vorab für vegetation_type (Vorgaben VEG_Z0, Überschreibungen in
+    vegetation_pars), damit jede Begrenzung im Fall steht (namen: vegetation_type -> Text).
+    Senkrechte natürliche Flächen an Geländestufen (z_mo = dx/2) sind nicht erfasst.
+    """
+    z_mo = 0.5 * dz
+    veg = np.asarray(felder["vegetation_type"])
+    z0 = np.full(veg.shape, np.nan)
+    z0h = np.full(veg.shape, np.nan)
+    for t, (a, b) in VEG_Z0.items():
+        z0[veg == t], z0h[veg == t] = a, b
+    vp = felder.get("vegetation_pars")
+    if vp is not None:
+        o = np.asarray(vp[V_Z0])
+        m = (o != FILL_F) & (veg > 0)
+        z0[m] = o[m]
+    zu_gross = (z0 >= 0.5 * z_mo) | (z0h >= z_mo)
+    aus = []
+    for t in sorted({int(v) for v in veg[zu_gross]}):
+        for w in sorted({float(v) for v in z0[zu_gross & (veg == t)]}):
+            sel = zu_gross & (veg == t) & (z0 == w)
+            aus.append({"vegetation_type": t, "name": (namen or {}).get(t, f"vegetation_type {t}"),
+                        "zellen": int(sel.sum()), "z0_m": round(w, 4), "z0_palm_m": round(min(w, 0.5 * z_mo), 4),
+                        "z0h_m": round(float(np.nanmax(z0h[sel])), 5),
+                        "z0h_palm_m": round(min(float(np.nanmax(z0h[sel])), 0.5 * z_mo)
+                                            if float(np.nanmax(z0h[sel])) >= z_mo else float(np.nanmax(z0h[sel])), 5),
+                        "grenze_m": round(0.5 * z_mo, 4)})
+    return aus
+
+
+def rauigkeit_text(b: dict, dz: float) -> str:
+    """Ein Satz für Log, Fall und Oberfläche."""
+    gleich = " (Wert bleibt gleich; PALM prüft mit >=)" if b["z0_palm_m"] == b["z0_m"] else ""
+    return (f"PALM begrenzt die Rauigkeit: {b['name']} (vegetation_type {b['vegetation_type']}), {b['zellen']} Zellen, "
+            f"z0 {b['z0_m']} -> {b['z0_palm_m']} m{gleich}; Grenze 0,5 · z_mo = {b['grenze_m']} m bei dz {dz:g} m "
+            "(allow_roughness_limitation)")
+

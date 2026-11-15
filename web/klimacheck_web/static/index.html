@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 0.9.22</title>
+<title>KlimaCheck Web 0.9.23</title>
 <style>
 .schwebend{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(820px,94vw);max-height:80vh;overflow:auto;
  background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
@@ -692,7 +692,7 @@ async function faelleLaden(){
  $('belegt').textContent=belegt.length?`Rechner belegt: ${belegt.join(', ')} – es läuft immer nur eine Simulation.`:'';
  const hm=Z.h_max_alle_szenarien;
  $('faelle').innerHTML='<tr><th>Szenario</th><th>Art</th><th>Status</th><th></th></tr>'+faelle.map(f=>{
-  const st=f.status.zustand,fs=f.status.fortschritt,alt=Math.abs(f.h_max_m-hm)>0.05?' <span class="warn" title="anderes h_max: anderes Gitter">≠h_max</span>':'';
+  const st=f.status.zustand,fs=f.status.fortschritt,alt=(Math.abs(f.h_max_m-hm)>0.05?' <span class="warn" title="anderes h_max: anderes Gitter">≠h_max</span>':'')+anpassungMarke(f);
   const stt=st==='laeuft'&&fs?laufText(fs):(ZUSTAND[st]||st);
   const startbar=(st==='gebaut'||st==='abgebrochen')&&!belegt.length;
   const gebaut=f.gebaut_utc?new Date(f.gebaut_utc).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
@@ -859,8 +859,11 @@ async function ergebnisseLaden(neueAchse){
 }
 function fallText(f){if(!f)return'';const w=f.les_ortszeit?f.les_ortszeit.join('–')+' Uhr':'';
  return `<b>${f.szenario_name}</b> · ${f.modus==='oberflaeche'?'Oberflächenmodus (schnell, nur relativ)':'LES'} · Wetter ${f.antrieb_name||'heisser_tag'} · ${w}`+(f.fokus?` · <i>Lernziel: ${besc(f.fokus)}</i>`:'')}
+// Änderungen, die PALM selbst an den Eingaben vornimmt (z. B. Rauigkeit begrenzt): sichtbar statt still im Log
+const anpassungMarke=f=>(f.palm_anpassungen||[]).length?` <span class="warn" title="${besc(f.palm_anpassungen.join('\n'))}">⚠ PALM-Anpassung</span>`:'';
+const anpassungText=(f,w)=>(f&&(f.palm_anpassungen||[]).length)?`<br><span class="warn">⚠ ${w}: ${f.palm_anpassungen.map(besc).join('; ')}</span>`:'';
 function ergebnisInfo(a,b,m){const tit=k=>{const g=groesseFuer(k,m);return g?m.groessen[g]:'–'};
- $('ergebnisinfo').innerHTML=(a?'Simulation: '+fallText(a):'')+(b?'<br>Vergleich: '+fallText(b):'')+
+ $('ergebnisinfo').innerHTML=(a?'Simulation: '+fallText(a):'')+(b?'<br>Vergleich: '+fallText(b):'')+anpassungText(a,'Simulation')+anpassungText(b,'Vergleich')+
   `<br>Karten: ${tit('utci')} · ${tit('mrt')} · ${tit('ofl')}${$('emittel').checked?'':' (Momentanwerte)'}`}
 async function feldHolen(fall,g,m){const t=m.zeiten[(m.art&&m.art[g])||'xy']||[],idx=Math.min(+$('ezeit').value,t.length-1);
  return api(`/api/ergebnis?fall=${fall}&groesse=${encodeURIComponent(g)}&zeit=${idx}`+(diffAn()?`&vergleich=${$('evergleich').value}`:''))}

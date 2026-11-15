@@ -50,6 +50,7 @@ from pyproj import Transformer
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "core"))
 from klimacheck_core.antrieb import (SimpleForcing, les_fenster, reihe_als_simple, reihe_laden, wasser_tagesmittel,  # noqa: E402
                                      strahlung_reihe, synthetic_yaml, synthetic_yaml_reihe)
+from klimacheck_core.palm_treiber import rauigkeit_text  # noqa: E402
 from klimacheck_core.domain import (ausschneiden, h_max, mit_puffer, puffer_zellen,  # noqa: E402
                                     vertikales_gitter)
 
@@ -190,6 +191,16 @@ def paket_static(s, ziel: str, richtung: float, luv: float, lee: float, seite: f
         kern = kern & innen
         info["kontext_zellen"] = dict(ring)
     erg = pids_felder(sp, katalog, dz=dz)             # LAD auf dem dz des Modellgitters; streng
+    from klimacheck_core.palm_treiber import rauigkeit_begrenzt
+    namen = {}                                         # vegetation_type -> Beläge (Katalog und Paket)
+    for m in katalog["materialien"].values():
+        if "vegetation_type" in m["palm"]:
+            namen.setdefault(m["palm"]["vegetation_type"], []).append(m["name"])
+    for sz in ((sp.materialien or {}).get("boden") or {}).values():
+        if sz.get("art") == "vegetation":
+            namen.setdefault(sz.get("vegetation_type", 1), []).append(sz.get("name", "Paketbelag"))
+    erg["bericht"]["rauigkeit_begrenzt"] = rauigkeit_begrenzt(
+        erg["felder"], dz, {t: ", ".join(sorted(set(n))) for t, n in namen.items()})
     from klimacheck_core.palm_treiber import wasserzellen, wassertemperatur_setzen
     if wasserzellen(erg["felder"]):
         if wasser_t is None:
@@ -267,6 +278,7 @@ P3D = """&initialization_parameters
  /
  &land_surface_parameters
     constant_roughness     = .T.,
+    allow_roughness_limitation = .T.,
     aero_resist_kray       = .T.,
     conserve_water_content = .T.,
  /
@@ -333,6 +345,7 @@ P3D_OFL = """! Oberflaechenmodus: nur Vorlauf (spinup), keine aufgeloeste Stroem
  /
  &land_surface_parameters
     constant_roughness     = .T.,
+    allow_roughness_limitation = .T.,
     aero_resist_kray       = .T.,
     conserve_water_content = .T.,
     soil_temperature       = {soil_t}, {soil_t}, {soil_t}, {soil_t}, {soil_t}, {soil_t}, {soil_t}, {soil_t},
@@ -624,6 +637,8 @@ def main(argv=None) -> dict:
         "drehung_grad": szene.drehung_grad if a.paket else 0.0,
         "richtung_geografisch": (f.richtung + (szene.drehung_grad if a.paket else 0.0)) % 360.0,
         "origin_lat": lat, "origin_lon": lon,
+        "palm_anpassungen": [rauigkeit_text(b, gitter["dz"]) for b in
+                             ((info.get("treiber") or {}).get("rauigkeit_begrenzt") or [])] if a.paket else [],
     }
     fremd = set(notizen) & set(zusammen)
     if fremd:
@@ -633,6 +648,8 @@ def main(argv=None) -> dict:
                                                         default=str) + "\n", encoding="utf-8")
 
     print(f"Fall {a.fall} in {job}")
+    for t in zusammen["palm_anpassungen"]:
+        print(f"  ACHTUNG Modellanpassung: {t}")
     print(f"  h_max {hm:.1f} m; Puffer luv/lee/seite {luv:.0f}/{lee:.0f}/{seite:.0f} m {info['rollen']}")
     print(f"  Gitter {nx} x {ny} x {gitter['nz']}, fein bis {gitter['fein_bis']} m, Oberrand {gitter['oberrand']:.1f} m"
           + (f", Gelände {gitter['relief']:.1f} m Unterschied" if gitter.get("relief") else ""))
