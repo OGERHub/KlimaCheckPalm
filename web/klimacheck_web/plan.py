@@ -198,5 +198,5 @@ def ablegen(projekt: Path, s, dateiname: str, inhalt: bytes, bemerkung: str = ""
     (o / f"{name}.herkunft.json").write_text(json.dumps(herkunft, ensure_ascii=False, indent=1) + "\n",
                                              encoding="utf-8")
     with open(o / "PRUEFSUMMEN.sha256", "a", encoding="utf-8") as fh:
-        fh.write(f"{sha}  {ziel.name}\n")
+        fh.write(f"{sha}  ./{ziel.name}\n")   # wie sha256sum im Ordner (docs/ablage.md)
     return {"name": name, "neu": True, "ueberdeckung": anteil}

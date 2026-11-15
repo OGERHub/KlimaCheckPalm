@@ -91,7 +91,7 @@ class Plan(unittest.TestCase):
         o = self.p / "eingaben" / "planung"
         h = json.loads((o / "pflanzplan_liebig.herkunft.json").read_text())
         self.assertEqual((h["original"], h["bemerkung"], h["epsg_plan"]), ("Pflanzplan Liebig.tif", "Test", 25832))
-        self.assertIn(f"{h['sha256']}  pflanzplan_liebig.tif", (o / "PRUEFSUMMEN.sha256").read_text())
+        self.assertIn(f"{h['sha256']}  ./pflanzplan_liebig.tif", (o / "PRUEFSUMMEN.sha256").read_text())
         self.assertFalse(plan.ablegen(self.p, s, "Pflanzplan Liebig.tif", geotiff(990, 1990, 50, 40))["neu"])
         with self.assertRaisesRegex(ValueError, "anderem Inhalt"):
             plan.ablegen(self.p, s, "Pflanzplan Liebig.tif", geotiff(991, 1990, 50, 40))
