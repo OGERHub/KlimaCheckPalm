@@ -95,11 +95,14 @@ auf derselben Talachse. Stündlich, fester Zeitraum, mit Herkunft.
 - *Schwachwind:* alles unterhalb dessen, was RANS-Modelle in der Praxis stabil rechnen (Projektleiter: Vorgabe meist
   um 2 m/s, je niedriger, desto instabiler). Belegt ist bisher: ENVI-met nennt in seiner technischen FAQ bei
   abstürzenden Läufen ausdrücklich die Prüfung, ob der Wind zu schwach (unter 0,8 m/s) oder zu stark (über 5 m/s)
-  ist ([ENVI-met Learning Support](literatur/literatur.md#envimet_support)). ENVI-met 5.x startet nach Erfahrung des
-  Projektleiters immer mit 2 m/s als Vorgabe, und das aus Stabilitätsgründen; Angaben aus Version 3 und 4 sind
-  nicht vergleichbar, weil sich das Modell in 5.x stark geändert hat. Die öffentliche Hilfeseite zu den
-  Simulationseinstellungen (Stand 23.09.2025) nennt keine Vorgabewerte. Als Quelle noch offen: Dokumentation von
-  ENVI-met 5.x bzw. 6.0 und die Handbücher von MUKLIMO_3, MITRAS, FITNAH. Die LES rechnet
+  ist ([ENVI-met Learning Support](literatur/literatur.md#envimet_support)). ENVI-met 5.x startet immer mit 2 m/s als
+  Vorgabe; nach Erfahrung des Projektleiters aus Stabilitätsgründen. Beleg: Bildschirmfoto einer neu angelegten
+  Simulation in ENVI-Guide („Basic Meteorology“: „Constant wind speed in 10 m height at inflow border (m/s)“ 2,00,
+  Richtung 90°, Rauigkeit 0,1 m), aufgenommen vom Projektleiter am 15.11.2026
+  ([palm/belege/envimet_guide_basic_meteorology_2026-11-15.png](palm/belege/envimet_guide_basic_meteorology_2026-11-15.png);
+  ENVI-met-Version auf dem Bild nicht sichtbar, nachtragen). Angaben aus Version 3 und 4 sind nicht vergleichbar,
+  weil sich das Modell in 5.x stark geändert hat. Die öffentliche Hilfeseite zu den Simulationseinstellungen
+  (Stand 23.09.2025) nennt keine Vorgabewerte. Noch offen: die Handbücher von MUKLIMO_3, MITRAS, FITNAH. Die LES rechnet
   grundsätzlich bis 0 m/s ([Antrieb, 4.9](palm/antrieb-wege.md#49-schwachwind-und-windstille)).
 - *Untergrenze des Index:* UTCI ist unter 0,5 m/s Wind in 10 m nicht definiert (ENVI-met BIO-met, ebd.); KlimaCheck
   begrenzt den 10-m-Wind für UTCI wie PALM auf 0,5–17 m/s ([Bewertung der externen Prüfung](external-review-bewertung.md)).
