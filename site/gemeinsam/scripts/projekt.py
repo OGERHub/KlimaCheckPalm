@@ -355,6 +355,11 @@ def faelle_schritt(r: dict, trocken: bool, rechnung: str | None = None, klima: s
     if not rest:
         print("Alle ausgewählten Fälle sind fertig oder schon eingeplant; kein neuer Batch.")
         return 0
+    from klimacheck_web.batch import MAX_EINTRAEGE
+    if len(rest) > MAX_EINTRAEGE:                      # vor dem Anlegen, mit Hinweis statt Traceback
+        raise SystemExit(f"{len(rest)} Fälle, ein Batch fasst höchstens {MAX_EINTRAEGE}. Mit --szenario, --klima und "
+                         f"--rechnung eingrenzen (Klima: {', '.join(k['name'] for k in r['klima'])}; Rechnungen: "
+                         f"{', '.join(r['rechnung'])}); Aufrufe je Studie in docs/studien.md, Abschnitt 5.")
     n = 1
     while (sp.k.batches / batchname(r, teil, n)).exists():
         n += 1
