@@ -261,7 +261,7 @@ Eine Reihe muss nicht vollautomatisch entstehen. Wer sie von Hand zusammenstellt
 
 | Was | Wohin | Pflicht daneben |
 | --- | --- | --- |
-| DWD-TRY-Dateien einer Zelle (alle Varianten, Handbuch) | `gemeinsam/klima/try/<zelle>/` | `HERKUNFT.md`: Bezugsweg, Abrufdatum, Lizenz, Ort der Zelle; `eingaben.sha256` |
+| DWD-TRY-Dateien einer Zelle (alle Varianten, Handbuch) | `gemeinsam/klima/try/<zelle>/` | `HERKUNFT.md`: Bezugsweg, Abrufdatum, Nutzung (GeoNutzV, Quellenvermerk), Ort der Zelle; `eingaben.sha256`. Jeder Nutzer lädt seine Kachel selbst mit dem eigenen Konto im Klimaberatungsmodul des DWD; KlimaCheck liefert keine TRY-Dateien mit und ruft das Portal nicht ab |
 | DWD-Stationsdaten | `gemeinsam/dwd/<station>/` | schreibt `dwd_holen.py` selbst |
 | Export einer eigenen Station (Schule, Logger) | `projekte/<projekt>/eingaben/station_<zeitraum>/` | `HERKUNFT.md` (unten) |
 | Ecowitt, Weather Underground, andere Einzelquellen | `projekte/<projekt>/eingaben/<quelle>_<zeitraum>/`: die Rohdatei, wie geladen, und die von Hand gebaute `reihe.csv` | `HERKUNFT.md` (unten), mit den Bearbeitungsschritten von der Rohdatei zur CSV |
