@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 0.9.23</title>
+<title>KlimaCheck Web 0.9.24</title>
 <style>
 .schwebend{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(820px,94vw);max-height:80vh;overflow:auto;
  background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
@@ -121,7 +121,6 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <div class="row"><button id="szbeschreiben">Beschreibung speichern</button></div></div>
   <h3>Maßnahmen dieses Szenarios</h3>
   <ol id="massnahmen"></ol>
-  <div class="row"><button id="zurueck" title="Entfernt die zuletzt gesetzte Maßnahme.">Letzte Maßnahme zurücknehmen</button></div>
   <div id="befunde" class="hint"></div>
   <div id="hmax" class="hint"></div>
  </div>
@@ -165,6 +164,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <div class="row"><label>Höhe <input id="ph" type="number" min="1" step="0.5" placeholder="Vorg."></label><label>Krone Ø <input id="pk" type="number" min="1" step="0.5" placeholder="Vorg."></label><label>LAI <input id="pl" type="number" min="0.5" step="0.1" placeholder="Vorg."></label></div>
    <div class="hint">Leere Felder: Vorgabe der Gattung (Baumbibliothek mit Quelle, sonst palm_csd).</div></div>
   <div class="hint" id="werkzeughinweis">Info: Klick auf die Karte zeigt Details.</div>
+  <div class="row"><button id="zurueck" title="Entfernt die zuletzt gesetzte Maßnahme dieses Szenarios (Liste im Reiter „Szenario“).">Letzte Maßnahme zurücknehmen</button></div>
   <div class="row hint">Erklärungen: Belag <button class="ibtn" data-erkl="material" title="Gewählter Belag mit PALM-Werten">i</button> Vegetation <button class="ibtn" data-erkl="@vegetation" title="Was bewirkt das? Erklärung mit Grafik">i</button> Baum <button class="ibtn" data-erkl="@baum" title="Was bewirkt das? Erklärung mit Grafik">i</button> PALM-Baum <button class="ibtn" data-erkl="@palmbaum" title="Was bewirkt das? Erklärung mit Grafik">i</button> Begrünung <button class="ibtn" data-erkl="@begruenung" title="Was bewirkt das? Erklärung mit Grafik">i</button> Gebäude <button class="ibtn" data-erkl="@gebaeude" title="Was bewirkt das? Erklärung mit Grafik">i</button></div>
  </div>
 

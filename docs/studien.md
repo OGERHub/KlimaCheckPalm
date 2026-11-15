@@ -62,7 +62,7 @@ Aussage.
 | Datenstufe | D1 `opendata_steinmuehle` (offene Daten, automatisiert); D2 `steinmuehle` (ENVI-met-Modell des Jugend-forscht-Projekts, Handarbeit, Herkunftslücke dokumentiert) |
 | Modellstufe | M1 Oberflächenmodus (Strahlung, Oberflächenenergiebilanz, T_mrt; Luft und Wind vorgegeben); M2 LES. ENVI-met (RANS) rechnet das Jugend-forscht-Projekt selbst als externe Referenz |
 | Lage | L1 Schwachwind-Hitze, feucht; L2 häufigste Anströmung bei Hitze. Beide aus dem Projektschritt `wind`; bis dahin Platzhalter `heiss37_still` und `heiss37_r180` |
-| Maßnahme | drei Bäume im Innenhof, gleiche Lage und Maße in D1 und D2 (einmal als Koordinaten festgelegt) |
+| Maßnahme | drei Bäume im Innenhof, gleiche Lage und Maße in D1 und D2 (einmal als Koordinaten festgelegt); Innenbereich und Maßnahmengebiet markiert im Szenario `core` ([Auswertung, Zonen](auswertung-konzept.md#3-zonen)) |
 | Maßstab | Bank (Messfläche), Innenhof (Zone), Hof (gesamt) |
 
 **Kriterium, vorab festgelegt** (je Maßstab und Größe T_mrt, Oberflächentemperatur, UTCI): Das schnelle Modell
@@ -248,11 +248,7 @@ site/projekt.sh opendata_steinmuehle export
 - Hotspot-Kriterium (oberstes Fünftel in sechs von acht Richtungen) ist ein Vorschlag; Festlegung nach A0.
 - Hauptrichtung für die LES: ohne Windstatistik für Hitzetage am Standort Projektvorgabe Süd; eine
   Auswertung der Station (Richtung an Tagen über 30 °C) würde sie begründen.
-- Sonnensegel als Maßnahme fehlt noch. Möglicher Weg (nachgelesen im PALM-Quelltext 25.10.1, nicht erprobt):
-  dreidimensionale Gebäude im Static Driver (`buildings_3d`, Attribut `lod = 2`, `topography_mod.f90`, Zeile
-  767–804); PALM kennt überhängende Strukturen mit nach unten gerichteten Flächen (`surface_data_handling.f90`,
-  `radiation_model_mod.f90`). Ein Segel wäre eine angehobene Platte von mindestens einer Gitterzelle Dicke
-  (1 m) mit dünnem Wandaufbau. Grenzen: Die Platte bremst die Strömung wie ein Körper, ist undurchlässig und hat
-  Wärmekapazität; KlimaCheck schreibt bisher nur `buildings_2d`. Alternative als dichte Kronenschicht (LAD)
-  wäre teildurchlässig, gäbe aber Wärme wie Vegetation an die Luft ab. Vor einer Umsetzung an einem Testfall
-  prüfen.
+- Sonnensegel: nicht als eigene Maßnahme (Entscheidung Projektleiter 15.11.2026). Wenn überhaupt, dann als
+  poröser Baum ohne Verdunstung, also eine Krone mit Blattflächendichte und abgeschalteter Transpiration. Der
+  Weg über angehobene 3D-Gebäude (`buildings_3d`, `lod = 2`) wäre undurchlässig, mindestens 1 m dick und hätte
+  Wärmekapazität.

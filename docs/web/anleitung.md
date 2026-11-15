@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 15.11.2026, Version 0.9.23. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 15.11.2026, Version 0.9.24. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../softwarestand.md). Alle Skripte mit Aufruf: [Werkzeuge](../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../palm/methode-les-tagesgang.md).
 
@@ -111,7 +111,7 @@ festgelegt, 2 automatisch, 3 Fallback) und Gebäudehöhe. Der Mauszeiger zeigt K
   `KC_SZENARIEN/<standort>/<name>.json`. Eine Maßnahme wird vorher auf den Standort
   angewendet; ungültige Maßnahmen (Baum auf Gebäude, fehlende Maße, unbekanntes Material)
   werden abgelehnt und nicht gespeichert.
-- **Zurücknehmen:** entfernt die letzte Maßnahme.
+- **Zurücknehmen:** „Letzte Maßnahme zurücknehmen“ im Reiter „Maßnahmen“ entfernt die letzte Maßnahme.
 - **Export / Import:** Export lädt die Maßnahmenliste als JSON herunter. Import legt aus einer
   solchen Datei ein neues Szenario an (Name aus dem Namensfeld, sonst aus dem Dateinamen) und
   prüft vorher alle Maßnahmen gegen den Standort.
@@ -571,9 +571,9 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 | Szenario | Anlegen | neues Szenario als Kopie des gewählten |
 | Szenario | Export / Import | Szenario als JSON herunterladen bzw. aus JSON anlegen (geprüft) |
 | Szenario | Löschen | Datei in `.geloescht` umbenennen |
-| Szenario | Letzte Maßnahme zurücknehmen | Rückgängig |
 | Szenario | Beschreibung, Lernziel, Speichern | Text zur Variante in der Szenariodatei ablegen |
 | Maßnahmen | Info | Klick zeigt Details der Stelle |
+| Maßnahmen | Letzte Maßnahme zurücknehmen | Rückgängig (vorher im Reiter Szenario) |
 | Maßnahmen | Belag Kreis / Belag Fläche | Material im Kreis (Klick) bzw. in einer Fläche (Rechteck ziehen oder Polygon klicken) |
 | Maßnahmen | Neubau, Abriss, Gebäude ändern | Gebäude zeichnen (Höhe, Typ, Material), abreißen, ganzes Gebäude ändern |
 | Maßnahmen | Vegetation malen | Baumzellen, Hecke oder entfernen im Kreis (Stufe 1) |

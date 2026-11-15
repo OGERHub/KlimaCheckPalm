@@ -5,6 +5,13 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](docs/arbeitsstand.md).
 
+## 0.9.24 – 15.11.2026
+
+- „Letzte Maßnahme zurücknehmen“ steht jetzt im Reiter „Maßnahmen“ (vorher „Szenario“).
+- Konzepte: Untersuchungsgebiet `opendata_steinmuehle` ist `campus_edit` (Festlegung Projektleiter), das
+  100 × 100-m-Quadrat nur noch Vorgabe für geführte einfache Projekte; Zonen-Markierung im Szenario `core`;
+  Sonnensegel nicht als eigene Maßnahme.
+
 ## 0.9.23 – 15.11.2026
 
 - PALM brach jeden Fall von `opendata_steinmuehle` nach Sekunden mit LSM0048 ab: Gehölz (`vegetation_type` 16,

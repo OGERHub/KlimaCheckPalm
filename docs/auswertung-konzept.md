@@ -44,7 +44,14 @@ GeoPackage, CSV, Herkunft).
 Flächen (Aufenthaltsfläche, Bank, Maßnahmenfläche, Innenhof, Hof) als GeoPackage im Projekt, bearbeitbar in
 QGIS und in der Oberfläche. Maßnahmenflächen werden nicht digitalisiert: Sie stehen im eingefrorenen Szenario
 jedes Falls und kommen über das Szenario-Paket; der Hof aus dem Standortpaket. Digitalisiert werden nur
-Nutzungsflächen wie Bank oder Innenhof. Beschreibende Statistik je Zone und Ausgabezeit: Mittel, Perzentile,
+Nutzungsflächen wie Bank oder Innenhof.
+
+Festlegungen sind dabei immer gesetzt, auch das Untersuchungsgebiet selbst (Projektleiter 15.11.2026); sie
+werden deshalb mit Urheber und Datum dokumentiert. Erste Markierung für die Steinmühle (offene Daten):
+Szenario `core` vom 15.11.2026 in `projekte/opendata_steinmuehle/varianten/core.json`, nur als Markierung,
+nicht zum Rechnen: Maßnahmengebiet grob in Tartan, etwa x 482852–482963, y 5624292–5624407 (EPSG:25832, rund
+110 × 115 m); Innenbereich in Sand, x 482889,6–482942,1, y 5624315,8–5624358,7 (rund 52 × 43 m). Wird beim
+Anlegen der Zonen in das GeoPackage übernommen. Beschreibende Statistik je Zone und Ausgabezeit: Mittel, Perzentile,
 Flächenanteil je UTCI-Klasse ([Bröde et al. 2012](literatur/literatur.md#broede2012)).
 
 **Offen:** eine Leitkennzahl über Fläche und Zeit (etwa Fläche × Stunden über UTCI 32 °C) nur, wenn sie in der
