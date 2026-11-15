@@ -1,0 +1,127 @@
+"""Ergebnisse eines fertigen Falls in den Datenordner ablegen (Schicht 2 in docs/ablage.md).
+
+    python -m klimacheck_web.ablegen <fall> [--git]
+    python -m klimacheck_web.ablegen --alle [--git]      fertige Fälle nachholen, die noch nicht abgelegt sind
+
+Ziel: <KC_DATEN>/projekte/<standort_id>/ergebnisse/<fall>/, ohne Projektordner <KC_DATEN>/ergebnisse/<fall>/:
+  <fall>_bericht.html/.json/.sha256   Laufbericht (klimacheck_web.bericht; im Jobordner erzeugt, falls er fehlt)
+  lauf/                               fall.json, antrieb.json, szenario.json, PALM parin, header, cpu
+  szenario_paket/                     Kopie von <fall>_szenario_paket/ (falls vorhanden)
+  analyse/                            Export des Untersuchungsgebiets (klimacheck_web.export: GeoTIFF je Größe,
+                                      ein Band je Ausgabezeit, QML, GPKG, CSV, LIESMICH.txt)
+  ablage.json                         SHA-256 jeder abgelegten Datei, Prüfsumme des Berichts, Code-Stand, Fehler
+
+Einmalig: Ein vorhandener Zielordner bleibt unverändert. Der Server ist die einzige Stelle, die rechnet und
+ablegt; der Datenordner ist der Spiegel zum Lesen. Mit --git werden nur die Textdateien dieses Ordners ins
+git des Datenordners eingetragen (Raster und GeoPackages schließt dessen .gitignore aus; ihre Prüfsummen stehen
+in ablage.json). Fehler beim Export brechen das Ablegen nicht ab, sie stehen in ablage.json.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+_CORE = Path(__file__).resolve().parents[2] / "core"
+if _CORE.is_dir() and str(_CORE) not in sys.path:
+    sys.path.insert(0, str(_CORE))
+
+from . import bericht as br  # noqa: E402
+
+LAUF_DATEIEN = ("{f}_fall.json", "{f}_antrieb.json", "{f}_szenario.json",
+                "MONITORING/{f}_parin.000", "MONITORING/{f}_header.000", "MONITORING/{f}_cpu.000")
+
+
+def ziel_ordner(daten: Path, job: Path, fall: str) -> Path:
+    try:
+        sid = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8")).get("standort_id")
+    except (OSError, ValueError):
+        sid = None
+    if sid and (daten / "projekte" / sid).is_dir():
+        return daten / "projekte" / sid / "ergebnisse" / fall
+    return daten / "ergebnisse" / fall
+
+
+def _git(daten: Path, ziel: Path, fall: str) -> str:
+    """Nur diesen Ordner eintragen und committen; andere Änderungen im Datenordner bleiben unberührt."""
+    if not (daten / ".git").exists():
+        return "kein git im Datenordner"
+    rel = str(ziel.relative_to(daten))
+    r = subprocess.run(["git", "-C", str(daten), "add", "--", rel], capture_output=True, text=True)
+    if r.returncode:
+        return "git add: " + r.stderr.strip()
+    r = subprocess.run(["git", "-C", str(daten), "commit", "-q", "-m", f"Ergebnisse {fall} abgelegt", "--", rel],
+                       capture_output=True, text=True)
+    return "eingetragen" if r.returncode == 0 else "git commit: " + (r.stderr or r.stdout).strip()
+
+
+def ablegen(sp, fall: str, git: bool = False) -> dict:
+    job = sp.k.jobs / fall
+    if not (job / "FERTIG").exists():
+        return {"fall": fall, "status": "nicht fertig, übersprungen"}
+    ziel = ziel_ordner(sp.k.daten, job, fall)
+    if ziel.exists() and any(ziel.iterdir()):
+        return {"fall": fall, "status": "schon abgelegt", "ziel": str(ziel)}
+    fehler = {}
+    if not (job / f"{fall}_bericht.json").exists():
+        try:
+            br.bericht(job, fall)
+        except Exception as e:                                       # noqa: BLE001
+            fehler["bericht"] = f"{type(e).__name__}: {e}"
+    ziel.mkdir(parents=True)
+    for n in ("html", "json", "sha256"):
+        q = job / f"{fall}_bericht.{n}"
+        if q.exists():
+            shutil.copy2(q, ziel / q.name)
+    (ziel / "lauf").mkdir()
+    for muster in LAUF_DATEIEN:
+        q = job / muster.format(f=fall)
+        if q.exists():
+            shutil.copy2(q, ziel / "lauf" / q.name)
+    if (job / f"{fall}_szenario_paket").is_dir():
+        shutil.copytree(job / f"{fall}_szenario_paket", ziel / "szenario_paket")
+    try:
+        from .export import exportieren
+        exportieren(sp, fall, ziel / "analyse")
+    except Exception as e:                                           # noqa: BLE001
+        fehler["analyse"] = f"{type(e).__name__}: {e}"
+    from klimacheck_core.szenario_paket import code_stand
+    b = job / f"{fall}_bericht.json"
+    meta = {
+        "fall": fall, "abgelegt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "werkzeug": "klimacheck_web.ablegen", "code_stand": code_stand(), "quelle_job": str(job),
+        "bericht_sha256": br.sha256(b) if b.exists() else None,
+        "hinweis": "Spiegel zum Lesen. Rohausgabe (NetCDF, Treiber) bleibt auf dem Server; ihre Prüfsummen "
+                   "stehen im Bericht unter lauf.pruefsummen.",
+        "fehler": fehler,
+        "dateien": {p.relative_to(ziel).as_posix(): br.sha256(p) for p in sorted(ziel.rglob("*")) if p.is_file()},
+    }
+    (ziel / "ablage.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    aus = {"fall": fall, "status": "abgelegt", "ziel": str(ziel), "fehler": fehler}
+    if git:
+        aus["git"] = _git(sp.k.daten, ziel, fall)
+    return aus
+
+
+def main(argv=None) -> int:
+    from .speicher import Speicher
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("fall", nargs="?")
+    ap.add_argument("--alle", action="store_true", help="alle fertigen, noch nicht abgelegten Fälle")
+    ap.add_argument("--git", action="store_true", help="Textdateien des Ordners ins Daten-git eintragen")
+    a = ap.parse_args(argv)
+    if bool(a.fall) == a.alle:
+        ap.error("genau eines: <fall> oder --alle")
+    sp = Speicher()
+    faelle = [a.fall] if a.fall else sorted(p.parent.name for p in sp.k.jobs.glob("*/FERTIG"))
+    for f in faelle:
+        print(json.dumps(ablegen(sp, f, a.git), ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

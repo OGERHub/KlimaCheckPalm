@@ -34,6 +34,9 @@ from klimacheck_core import laufzeit  # noqa: E402
 from klimacheck_core.laufzeit import FEST_MIN  # noqa: E402,F401
 
 
+WEB = Path(__file__).resolve().parents[1]          # web/: von dort findet python -m klimacheck_web
+
+
 def jetzt() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -95,6 +98,9 @@ def lauf_block(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, p
           f"{befehl} < /dev/null > {j}/palmrun.log 2>&1\n"
           f"if grep -q 'palmrun finished' {j}/palmrun.log; then touch {j}/FERTIG; "
           + (f"log {q(fall + ': fertig')}; " if log else "") +
+          # Ergebnisse in den Datenordner (docs/ablage.md, Schicht 2); Fehler stören den Lauf nicht
+          f"(cd {q(str(WEB))} && {q(sys.executable)} -m klimacheck_web.ablegen {q(fall)} --git) "
+          f">> {j}/ablegen.log 2>&1 || true; " +
           f"else touch {j}/ABGEBROCHEN; "
           + (f"log \"{fall}: abgebrochen: $(grep -m1 -o '[A-Za-z0-9_]*\\.f90:[0-9]*' {j}/palmrun.log)\"; "
              if log else "") + "fi\n")

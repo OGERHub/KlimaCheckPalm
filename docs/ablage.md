@@ -38,7 +38,27 @@ git-Repository.
 
 Im Code-Repository bleiben Werkzeuge, Länderrezepte (`site/gemeinsam/laender/`), die
 Standard-Rechenprofile, Tests und Doku. Die Läufe (`~/dev/_palm_runs/JOBS`) bleiben außerhalb; ein
-Projekt kennt seine Fälle über den Batch, Auswertungen landen in `export/`.
+Projekt kennt seine Fälle über den Batch, Auswertungen landen in `export/` und `ergebnisse/`.
+
+## Drei Schichten: Eingaben, Ergebnisse, Rohausgabe
+
+Festlegung des Projektleiters, 15.11.2026. Der Datenordner darf dezentral liegen (Klon des git). Die Hoheit
+hat der Server: Nur er rechnet und legt Ergebnisse ab; dezentrale Kopien sind Spiegel zum Lesen.
+
+| Schicht | Inhalt | Ort | dezentral |
+| --- | --- | --- | --- |
+| 1 Eingaben | Paket, Varianten, Reihen, Batches | `KC_DATEN`, git | Klon |
+| 2 Ergebnis je Fall | Laufbericht (HTML, JSON, `.sha256`), Fallangaben und PALM-Namelist, Szenario-Paket, Analysepaket des Untersuchungsgebiets (GeoTIFF je Größe, ein Band je Ausgabezeit; GPKG, CSV) | `projekte/<p>/ergebnisse/<fall>/`, ohne Projekt `ergebnisse/<fall>/`; Text in git, Raster und GeoPackages mit Prüfsumme in `ablage.json` | gespiegelt |
+| 3 Rohausgabe | `OUTPUT/*.nc`, Treiber, Logs (GB je Fall) | nur Server, `KC_JOBS/<fall>/` | auf Abruf |
+
+- **Schicht 2** schreibt `python -m klimacheck_web.ablegen <fall> --git`, einmalig. Jeder Lauf ruft es nach
+  `FERTIG` selbst auf (Einzelstart und Batch; Batches, die vor 0.9.25 angelegt wurden, nicht). Nachholen:
+  `… ablegen --alle --git`. Eingetragen werden nur die Dateien dieses Ordners; andere Änderungen im
+  Datenordner bleiben unberührt. Damit steht auch die Prüfsumme des Berichts im git.
+- **Schicht 3** übergibt `site/gemeinsam/scripts/lauf_paket.py packen <jobordner>` als tar nach
+  `KC_PALM_ARBEIT/LIEFERUNG/`; der Empfänger prüft das Entpackte mit `lauf_paket.py pruefen <ordner>` gegen die
+  Prüfsummen im Laufbericht. Der Übertragungsweg (Download, FTP, Freigabe) ist noch offen; ssh für Nutzer ist
+  nicht vorgesehen. Zur Veröffentlichung Rohausgabe und Manifest in ein Archiv (z. B. Zenodo).
 
 ## Bedienung
 

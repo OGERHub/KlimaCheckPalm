@@ -174,6 +174,7 @@ class Batch(unittest.TestCase):
         t = lauf_block("kc_a_1", Path("/j/kc_a_1"), Path("/p"), "-c x", Path("/v"), False, palmrun="/b/bin/palmrun")
         self.assertIn("/b/bin/palmrun -r kc_a_1", t)
         self.assertIn("export PATH=/b/bin:", t)
+        self.assertIn("-m klimacheck_web.ablegen kc_a_1 --git) >> /j/kc_a_1/ablegen.log 2>&1 || true", t)
 
     def test_ohne_palmrun_kein_start(self):
         self.sp.k.palmrun = ""
