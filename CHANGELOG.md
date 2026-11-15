@@ -13,8 +13,12 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
   und rechnet ihn auf das gedrehte Modellgitter um (`klimacheck_web/plan.py`, `/api/plan`). Der Plan ist nie
   Teil des Modells; abgezeichnet wird mit den vorhandenen Werkzeugen in die Szenario-JSON.
 - Zoom in „Hof bearbeiten“ (+, −, Ganz, Strg + Mausrad, bis 800 %); der Plan wird dabei feiner nachgeladen.
-- Felder in der Kopfzeile: Hof, Steuerung und Ergebnisse einzeln ein- und ausklappen, die übrigen nutzen die
-  ganze Breite.
+- Spalten an den Rand klappen: „einklappen“ über jeder Spalte, ein Griff mit dem Namen bleibt stehen; dasselbe
+  über „Felder“ in der Kopfzeile. Die übrigen Spalten nutzen die ganze Breite.
+- Herunterladen je Fall (Knopf „Herunterladen“ bei den Ergebnissen, `klimacheck_web/lieferung.py`): abgelegte
+  Ergebnisse als ZIP, Rohpaket über `lauf_paket.py packen` im Hintergrund, dann als tar mit Prüfsumme.
+- Vergleiche mit Oberflächenläufen fragen Größen, die dem Vergleichsfall fehlen (Mittel, PALM-BIO), nicht mehr
+  beim Server an, sondern sagen es gleich; Standorte ohne Projekt melden bei Plänen keinen Fehler mehr.
 
 ## 0.9.25 – 15.11.2026
 

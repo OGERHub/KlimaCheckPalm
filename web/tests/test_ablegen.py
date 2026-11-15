@@ -57,6 +57,41 @@ class Ablegen(unittest.TestCase):
             self.assertEqual(st.strip(), "?? fremd.txt")          # nur der Ergebnisordner wurde eingetragen
             self.assertEqual(ablegen.ablegen(sp, "a")["status"], "schon abgelegt")
 
+    def test_herunterladen(self):
+        """lieferung.py: Stand, ZIP der Ergebnisse, Rohpaket im Hintergrund (lauf_paket.py)."""
+        import time
+        import zipfile
+        from klimacheck_web import lieferung
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t); jobs, daten = t / "JOBS", t / "daten"
+            (daten / "projekte" / "s").mkdir(parents=True)
+            fertig(jobs, "a")
+            sp = SimpleNamespace(k=SimpleNamespace(jobs=jobs, daten=daten), daten=daten,
+                                 lauf_status=lambda f: {"zustand": "fertig"})
+            st = lieferung.stand(sp, "a")
+            self.assertFalse(st["ergebnisse"]["vorhanden"])
+            with self.assertRaisesRegex(ValueError, "noch nicht abgelegt"):
+                lieferung.ergebnisse_zip(sp, "a")
+            ablegen.ablegen(sp, "a")
+            st = lieferung.stand(sp, "a")
+            self.assertEqual(st["ergebnisse"]["ordner"], "projekte/s/ergebnisse/a")
+            z = lieferung.ergebnisse_zip(sp, "a")
+            try:
+                namen = zipfile.ZipFile(z).namelist()
+            finally:
+                z.unlink()
+            self.assertIn("a/ablage.json", namen)
+            self.assertIn("a/analyse/utci.tif", namen)
+            self.assertFalse(st["rohpaket"]["fertig"])
+            lieferung.roh_packen(sp, "a")
+            for _ in range(100):
+                if lieferung.stand(sp, "a")["rohpaket"]["fertig"]:
+                    break
+                time.sleep(0.1)
+            r = lieferung.stand(sp, "a")["rohpaket"]
+            self.assertTrue(r["fertig"], (t / "LIEFERUNG" / "a_roh.log").read_text())
+            self.assertEqual(r["sha256"], lauf_paket.sha256(t / "LIEFERUNG" / "a_roh.tar"))
+
     def test_ohne_projekt_und_nicht_fertig(self):
         with tempfile.TemporaryDirectory() as t:
             t = Path(t); jobs, daten = t / "JOBS", t / "daten"

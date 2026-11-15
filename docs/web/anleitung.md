@@ -86,9 +86,10 @@ Fenster, Tag, winddamp, PALM-Bäume, „Nur vorbereiten“, Logs, Protokoll und 
 Kommandozeilenbefehle (unter der Statuszeile der letzte, im Reiter „Logs“ alle). Die Wahl bleibt im
 Browser gespeichert.
 
-**Felder ein- und ausklappen.** Mit **Felder** in der Kopfzeile lassen sich die drei Spalten einzeln
-ausblenden; die übrigen nutzen dann die ganze Breite, etwa die Bearbeitungskarte allein zum Abzeichnen eines
-Plans. Eine Spalte bleibt immer sichtbar. Die Spaltenbreiten zieht man nur, wenn alle drei sichtbar sind. Die
+**Felder ein- und ausklappen.** Über jeder Spalte klappt **einklappen** sie an den Rand; stehen bleibt ein
+schmaler Griff mit ihrem Namen, ein Klick darauf klappt sie wieder auf. Dasselbe geht mit **Felder** in der
+Kopfzeile. Die übrigen Spalten nutzen dann die ganze Breite, etwa die Bearbeitungskarte allein zum Abzeichnen
+eines Plans. Eine Spalte bleibt immer sichtbar. Die Spaltenbreiten zieht man nur, wenn alle drei sichtbar sind. Die
 Wahl bleibt im Browser gespeichert.
 
 **Zoomen in „Hof bearbeiten“.** **+** und **−** über der Karte oder Strg + Mausrad (um die Mausposition)
@@ -612,6 +613,7 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 | Kopf | Standort, Szenario | Standortpaket bzw. Szenario laden (`ist` = Ist-Zustand) |
 | Kopf | Erweitert | weitere Einstellungen ein- oder ausblenden |
 | Kopf | Felder: Hof, Steuerung, Ergebnisse | Spalte ein- oder ausklappen, die übrigen werden breiter |
+| Jede Spalte | einklappen / Griff am Rand | Spalte an den Rand klappen bzw. wieder aufklappen |
 | Kopf | Hilfe | diese Seite |
 | Hof bearbeiten | Ansicht | Material, Herkunft oder Gebäudehöhe |
 | Hof bearbeiten | +, −, Ganz (Strg + Mausrad) | Karte vergrößern, verkleinern, ganzes Gebiet |
@@ -633,6 +635,7 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 | Rechnen | Simulation starten | vorbereiten und, wenn frei, starten |
 | Rechnen (erweitert) | Nur vorbereiten | nur Eingaben schreiben |
 | Tabelle | Starten / Neu starten | vorbereitete oder abgebrochene Simulation starten |
+| Ergebnisse | Herunterladen | abgelegte Ergebnisse als ZIP; Rohpaket (alle Lauf-Dateien) auf dem Server packen und als tar laden, mit Prüfsumme |
 | Tabelle | Profile | Randprofile Θ, q, Wind je Stunde als Grafik oder Tabelle |
 | Tabelle | Log (erweitert) / Warum? | Logs zeigen / Fehlerzeilen eines Abbruchs |
 | Tabelle | Löschen | Simulation mit Eingaben, Ausgabe und Logs endgültig löschen (nach Rückfrage; nicht während des Laufs, nur von KlimaCheck gebaute Fälle) |

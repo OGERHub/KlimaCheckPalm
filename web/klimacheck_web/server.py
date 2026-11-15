@@ -16,7 +16,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel
 
-from . import ergebnisse, plan, werkzeuge, zugang
+from . import ergebnisse, lieferung, plan, werkzeuge, zugang
 from .batch import Batches
 from .speicher import Speicher
 
@@ -234,7 +234,11 @@ def _projekt_ordner(standort: str) -> Path:
 @app.get("/api/plan")
 def plan_liste(standort: str):
     """Georeferenzierte Pläne des Projekts (eingaben/planung/*.tif), nur Zeichenvorlage."""
-    return _fehler(lambda: plan.liste(_projekt_ordner(standort)))
+    def liste():
+        sp._sid(standort)
+        o = sp.daten / "projekte" / standort
+        return {"projekt": o.is_dir(), "plaene": plan.liste(o) if o.is_dir() else []}
+    return _fehler(liste)
 
 
 @app.post("/api/plan")
@@ -246,7 +250,7 @@ async def plan_hochladen(standort: str, datei: str, request: Request, bemerkung:
         r = plan.ablegen(_projekt_ordner(standort), sp.standort(standort)[0], datei, inhalt, bemerkung)
         sp.protokolliere("plan_abgelegt", standort=standort, plan=r["name"], neu=r["neu"],
                          ueberdeckung=round(r["ueberdeckung"], 3))
-        return dict(r, plaene=plan.liste(_projekt_ordner(standort)))
+        return r
     return _fehler(ablegen)
 
 
@@ -335,6 +339,48 @@ def export(q: Export):
     pfad = _fehler(lesen)
     return FileResponse(pfad, media_type="application/zip", filename=Path(pfad).name,
                         headers={"X-Export-Ordner": str(Path(pfad).with_suffix(""))})
+
+
+@app.get("/api/lieferung")
+def lieferung_stand(fall: str):
+    """Was es zu einem Fall herunterzuladen gibt: Ergebnisse (Schicht 2), Rohpaket (Schicht 3)."""
+    return _fehler(lambda: lieferung.stand(sp, sp._fall(fall)))
+
+
+@app.get("/api/lieferung/ergebnisse")
+def lieferung_ergebnisse(fall: str):
+    import os
+    from starlette.background import BackgroundTask
+    pfad = _fehler(lambda: lieferung.ergebnisse_zip(sp, sp._fall(fall)))
+    sp.protokolliere("heruntergeladen", fall=fall, was="ergebnisse")
+    return FileResponse(pfad, media_type="application/zip", filename=f"{fall}_ergebnisse.zip",
+                        background=BackgroundTask(os.remove, pfad))
+
+
+class FallWahl(BaseModel):
+    fall: str
+
+
+@app.post("/api/lieferung/roh")
+def lieferung_roh_packen(q: FallWahl):
+    """Rohpaket im Hintergrund packen (lauf_paket.py packen), Befehl im Protokoll."""
+    def los():
+        r = lieferung.roh_packen(sp, sp._fall(q.fall))
+        sp.protokolliere("rohpaket", fall=q.fall, befehle=[r["befehl"]])
+        return r
+    return _fehler(los)
+
+
+@app.get("/api/lieferung/roh")
+def lieferung_roh(fall: str):
+    def pfad():
+        s = lieferung.stand(sp, sp._fall(fall))["rohpaket"]
+        if not s["fertig"]:
+            raise ValueError(f"{fall}: Rohpaket noch nicht gepackt")
+        return lieferung.lieferordner(sp) / s["datei"]
+    p = _fehler(pfad)
+    sp.protokolliere("heruntergeladen", fall=fall, was="rohpaket")
+    return FileResponse(p, media_type="application/x-tar", filename=p.name)
 
 
 @app.get("/api/materialwerte")

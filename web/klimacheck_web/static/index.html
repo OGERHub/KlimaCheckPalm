@@ -14,7 +14,16 @@
 .top h1{font-size:1.1rem;margin:0}.top select{min-width:9em}.top label{color:#dfeef0;font-weight:500}.top a{color:#fff}
 main{display:grid;grid-template-columns:var(--bl,minmax(280px,.8fr)) 8px var(--bm,370px) 8px minmax(420px,1fr);gap:4px;padding:12px;align-items:start}
 .felderwahl{display:flex;gap:3px;align-items:center;font-size:.78rem;color:#dfeef0;font-weight:500}.felderwahl button{min-height:24px;padding:1px 8px;background:#2b5764;color:#cfe0e3;border-color:#3f6c78}.felderwahl button.an{background:#e8f1f2;color:#173b46}
-.zu{display:none!important}
+.weg{display:none!important}
+.links,.mitte,.rechts{position:relative}
+.zu>*:not(.griff){display:none!important}.mitte.zu{padding:0;overflow:visible}
+.griff{display:none}.zu>.griff{display:flex;align-items:center;justify-content:flex-start;gap:6px;width:100%;min-height:calc(100vh - 90px);position:sticky;top:52px;
+ writing-mode:vertical-rl;padding:10px 0;border-radius:8px;border:1px solid #bdcfd1;background:#dfe9ea;color:#173b46;font-weight:600;cursor:pointer}
+.griff:hover{background:#cfe0e2}
+.klapp{position:absolute;top:-19px;z-index:4;min-height:17px;height:17px;line-height:15px;padding:0 7px;font-size:.72rem;border-radius:6px;opacity:.6}.klapp:hover{opacity:1}
+.links>.klapp{left:2px}.rechts>.klapp{right:2px}.mitte>.klapp{top:4px;right:4px}   /* .mitte scrollt selbst: Knopf innen, sonst abgeschnitten */.zu>.klapp{display:none!important}
+main{padding-top:22px}
+@media(max-width:1250px){.zu>.griff{writing-mode:horizontal-tb;min-height:0;position:static}}
 .trenner{align-self:stretch;cursor:col-resize;border-radius:4px;min-height:200px}.trenner:hover,.trenner.zieht{background:#c9d8da}
 .panel{background:#fff;border:1px solid #dce4e5;border-radius:10px;padding:12px;box-shadow:0 1px 6px #0000000b;margin-bottom:12px}
 .panel h2{font-size:.95rem;margin:0 0 8px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
@@ -268,7 +277,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <label title="30-Minuten-Mittel (ruhiger) oder Momentanwert"><input id="emittel" type="checkbox" checked> Mittel</label>
    <label title="Fest: gleiche Farbskala je Größe für alle Zeiten, Simulationen und Standorte (vergleichbar, Ausreißer wie Wasser stauchen nichts). Aus den Daten: 2.–98. Perzentil dieser Karte.">Skala <select id="eskala"><option value="fest">fest</option><option value="daten">aus den Daten</option></select></label>
    <button id="linkkopieren" title="Kopiert einen Link auf genau diese Ansicht (Standort, Szenario, Simulation, Vergleich, Uhrzeit, Skala). Wer ihn öffnet, sieht dasselbe – sofern die Simulation auf diesem Rechner vorliegt.">Link kopieren</button>
-   <button id="qgisexport" title="Alle Größen der Simulation als GeoTIFF (ein Band je Uhrzeit) mit QGIS-Stil, dazu der Unterschied zum Vergleich des aktuellen Reiters und die Messpunkte mit Tagesgang (GeoPackage, CSV). Liegt danach als ZIP im Download und unter KC_DATEN/exporte.">Für QGIS exportieren</button></div>
+   <button id="qgisexport" title="Alle Größen der Simulation als GeoTIFF (ein Band je Uhrzeit) mit QGIS-Stil, dazu der Unterschied zum Vergleich des aktuellen Reiters und die Messpunkte mit Tagesgang (GeoPackage, CSV). Liegt danach als ZIP im Download und unter KC_DATEN/exporte.">Für QGIS exportieren</button><button id="lieferknopf" title="Abgelegte Ergebnisse (Bericht, Szenario-Paket, Analysepaket, Prüfsummen) als ZIP; Rohausgabe als tar, wird bei Bedarf auf dem Server gepackt">Herunterladen</button></div>
   <div class="row"><input id="ezeit" type="range" min="0" max="0" value="0" style="flex:1" title="Uhrzeit"><b id="ezeittext"></b></div>
   <div id="vergleichhinweis" class="hint warn"></div>
   <div class="reiter" id="ergreiter" style="margin:8px 0 -4px">
@@ -419,7 +428,7 @@ $('standort').onchange=()=>{metaCache={};laden('ist')};$('szenario').onchange=()
 
 // ---------- Plan als Zeichenvorlage (plan.py): nur Anzeige, nie Teil des Modells ----------
 async function planeLaden(){const alt=$('plan').value;
- try{const l=await api(`/api/plan?standort=${Z.standort}`);$('plan').innerHTML='<option value="">keiner</option>'+l.map(p=>`<option value="${besc(p.name)}" title="${besc(p.bemerkung||p.datei)}">${besc(p.name)}</option>`).join('');
+ try{const d=await api(`/api/plan?standort=${Z.standort}`);if(!d.projekt)throw Error('kein Projekt');const l=d.plaene;$('plan').innerHTML='<option value="">keiner</option>'+l.map(p=>`<option value="${besc(p.name)}" title="${besc(p.bemerkung||p.datei)}">${besc(p.name)}</option>`).join('');
   $('plan').disabled=false;$('planknopf').style.display='';if(l.some(p=>p.name===alt))$('plan').value=alt;else $('plan').value=''}
  catch(e){$('plan').innerHTML='<option value="">nur bei Projekten</option>';$('plan').disabled=true;$('planknopf').style.display='none'}
  await planBild()}
@@ -709,12 +718,21 @@ function rechenHinweis(){const e=$('erweitert').checked;
 
 // ---------- Felder ein- und ausklappen (im Browser gespeichert) ----------
 let FELDER={links:true,mitte:true,rechts:true};
+const FNAME={links:'Hof bearbeiten',mitte:'Steuerung',rechts:'Ergebnisse'};
+// Zugeklappt bleibt am Rand ein Griff stehen (Klick klappt wieder auf); oben über jeder Spalte ein Knopf zum Zuklappen
+['links','mitte','rechts'].forEach(k=>{const c=document.querySelector('.'+k);
+ const g=document.createElement('button');g.type='button';g.className='griff';g.title=FNAME[k]+' aufklappen';g.innerHTML=`<span>${k==='rechts'?'‹':'›'}</span>${FNAME[k]}`;
+ g.onclick=()=>{FELDER[k]=true;felderSetzen()};
+ const z=document.createElement('button');z.type='button';z.className='klapp';z.title=FNAME[k]+' an den Rand klappen';z.textContent=k==='links'?'‹ einklappen':k==='rechts'?'einklappen ›':'‹ einklappen ›';
+ z.onclick=()=>{if(Object.values(FELDER).filter(Boolean).length===1)return;FELDER[k]=false;felderSetzen()};c.prepend(z,g)});
 function felderSetzen(){const m=document.querySelector('main'),an=['links','mitte','rechts'].filter(k=>FELDER[k]),alle=an.length===3;
  ['links','mitte','rechts'].forEach(k=>document.querySelector('.'+k).classList.toggle('zu',!FELDER[k]));
- document.querySelectorAll('.trenner').forEach(t=>t.classList.toggle('zu',!alle));
+ document.querySelectorAll('.klapp').forEach(b=>b.disabled=an.length===1);
+ document.querySelectorAll('.trenner').forEach(t=>t.classList.toggle('weg',!alle));
  document.querySelectorAll('.felderwahl button').forEach(b=>b.classList.toggle('an',FELDER[b.dataset.sp]));
  if(alle||innerWidth<=1250)m.style.removeProperty('grid-template-columns');          // Vorgabe bzw. schmale Fenster: CSS
- else m.style.gridTemplateColumns=an.map(k=>k==='mitte'&&an.length>1?'var(--bm,370px)':k==='links'&&FELDER.rechts?'var(--bl,minmax(280px,.8fr))':'minmax(0,1fr)').join(' ');
+ else m.style.gridTemplateColumns=['links','mitte','rechts'].map(k=>!FELDER[k]?'30px':k==='mitte'&&(FELDER.links||FELDER.rechts)?'var(--bm,370px)':
+  k==='links'&&FELDER.rechts?'var(--bl,minmax(280px,.8fr))':'minmax(0,1fr)').join(' ');
  try{localStorage.setItem('kc_felder',JSON.stringify(FELDER))}catch(e){}
  if(Z)zeichnen();try{KK.forEach(k=>felder[k]&&kartenZeichnen(k));reiheZeichnen()}catch(e){}}
 document.querySelectorAll('.felderwahl button').forEach(b=>b.onclick=()=>{const k=b.dataset.sp;
@@ -927,7 +945,10 @@ const anpassungText=(f,w)=>(f&&(f.palm_anpassungen||[]).length)?`<br><span class
 function ergebnisInfo(a,b,m){const tit=k=>{const g=groesseFuer(k,m);return g?m.groessen[g]:'–'};
  $('ergebnisinfo').innerHTML=(a?'Simulation: '+fallText(a):'')+(b?'<br>Vergleich: '+fallText(b):'')+anpassungText(a,'Simulation')+anpassungText(b,'Vergleich')+
   `<br>Karten: ${tit('utci')} · ${tit('mrt')} · ${tit('ofl')}${$('emittel').checked?'':' (Momentanwerte)'}`}
+// Größe im Vergleichsfall? Oberflächenläufe haben z. B. keine 30-min-Mittel und kein PALM-BIO
+async function fehltImVergleich(B,g,m){if(!B)return'';try{const mb=await meta(B);return mb.groessen[g]?'':`Vergleich ${B} hat „${m.groessen[g]||g}“ nicht (Oberflächenmodus: keine Mittel, kein PALM-BIO)`}catch(e){return''}}
 async function feldHolen(fall,g,m){const t=m.zeiten[(m.art&&m.art[g])||'xy']||[],idx=Math.min(+$('ezeit').value,t.length-1);
+ if(diffAn()){const f=await fehltImVergleich($('evergleich').value,g,m);if(f)throw Error(f)}
  return api(`/api/ergebnis?fall=${fall}&groesse=${encodeURIComponent(g)}&zeit=${idx}`+(diffAn()?`&vergleich=${$('evergleich').value}`:''))}
 async function karteLaden(k,fall,g,m){$('meld_'+k).textContent='lade …';
  try{const d=await feldHolen(fall,g,m);d.g=g;d.titel=m.groessen[g];felder[k]=d;kartenZeichnen(k);$('meld_'+k).textContent=''}
@@ -1008,7 +1029,8 @@ async function reiheLaden(){const fall=$('efall').value,g=$('mpgroesse').value;
  const v=vergleichFall(),schl=JSON.stringify([fall,v,g,messpunkte,(metaCache[fall]||{}).zeiten]);
  if(schl===reiheSchluessel&&reihe){reiheZeichnen();return}
  $('mphinweis').textContent='lade Tagesgang …';
- try{reihe=await post('/api/ergebnis/reihe',{fall,groesse:g,orte:messpunkte,vergleich:v||null});reiheSchluessel=schl;$('mphinweis').textContent=reihe.hinweis||''}
+ const ohneV=v?await fehltImVergleich(v,g,metaCache[fall]||{groessen:{}}):'';
+ try{reihe=await post('/api/ergebnis/reihe',{fall,groesse:g,orte:messpunkte,vergleich:(v&&!ohneV)?v:null});reiheSchluessel=schl;$('mphinweis').textContent=[reihe.hinweis,ohneV&&ohneV+'; Tagesgang ohne Vergleich'].filter(Boolean).join(' · ')}
  catch(e){reihe=null;reiheSchluessel='';$('mphinweis').textContent=e.message}
  reiheZeichnen()}
 function reiheSerien(){if(!reihe||reihe.tiefe)return[];if(reihe.bilanz)return reihe.bilanz;const S=reihe.simulation,V=reihe.vergleich,aus=[];
@@ -1084,6 +1106,7 @@ async function vgZeigen(){const nr=++vgAuftrag,g=$('vggroesse').value,basis=$('v
  const wahl=[...document.querySelectorAll('#vgwahl input:checked')].map(i=>i.value);
  if(!g||!basis||!wahl.length||h===null){$('vggitter').innerHTML='';$('vghinweis').textContent=!document.querySelector('#vgwahl input')?'Noch keine Variante mit Ergebnis: im Reiter „Szenario“ eine Variante anlegen, unter „Maßnahmen“ ändern und unter „Rechnen“ mit demselben Wetter rechnen wie den Ist-Zustand.':'Größe, Basis und mindestens eine Variante wählen.';return}
  $('vghinweis').textContent='lade …';const aus=[],fehlt=[];
+ {const mb=await meta(basis).catch(()=>null);if(mb&&!mb.groessen[g]){$('vggitter').innerHTML='';$('vghinweis').textContent=`Die Basis ${basis} hat diese Größe nicht (Oberflächenmodus: keine Mittel, kein PALM-BIO). Momentanwerte wählen oder eine andere Basis.`;return}}
  for(const v of wahl){try{const m=await meta(v);if(!m.groessen[g]){fehlt.push(v+': Größe fehlt');continue}const i=vgIndex(v,g,m,h);if(i<0){fehlt.push(v+`: keine Ausgabe um ${uhr(h)}`);continue}
    const d=await api(`/api/ergebnis?fall=${v}&groesse=${encodeURIComponent(g)}&zeit=${i}&vergleich=${basis}`);aus.push({v,d})}catch(e){fehlt.push(v+': '+e.message)}
   if(nr!==vgAuftrag)return}
@@ -1191,6 +1214,28 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('erklaerbox').styl
  k.addEventListener('pointerdown',e=>{if(e.target.closest('button,a'))return;const r=b.getBoundingClientRect();d=[e.clientX-r.left,e.clientY-r.top];k.setPointerCapture(e.pointerId)});
  k.addEventListener('pointermove',e=>{if(!d)return;b.style.transform='none';b.style.left=(e.clientX-d[0])+'px';b.style.top=(e.clientY-d[1])+'px'});
  k.addEventListener('pointerup',()=>d=null)})();
+// ---------- Herunterladen: Ergebnisse (Schicht 2), Rohpaket (Schicht 3), docs/ablage.md ----------
+const groesseText=b=>b==null?'':b>2**30?(b/2**30).toFixed(1)+' GB':b>2**20?(b/2**20).toFixed(1)+' MB':Math.round(b/1024)+' kB';
+async function lieferungZeigen(){const fall=$('efall').value;if(!fall){meldung('Erst eine Simulation wählen.',1);return}
+ let d;try{d=await api(`/api/lieferung?fall=${fall}`)}catch(e){meldung(e.message,1);return}
+ const alt=document.getElementById('lieferbox');if(alt)alt.remove();const b=document.createElement('div');b.id='lieferbox';b.className='schwebend';b.setAttribute('role','dialog');b.style.top='18vh';b.style.width='min(560px,94vw)';
+ const e=d.ergebnisse,r=d.rohpaket,f=encodeURIComponent(fall);
+ b.innerHTML=`<div class="schwebkopf"><b style="flex:1">Herunterladen: ${besc(fall)}</b><button data-zu title="Schließen">×</button></div>
+  <p><b>Ergebnisse</b> <span class="hint">(Bericht, Fallangaben, Szenario-Paket, Analysepaket, Prüfsummen; ${besc(e.ordner)})</span><br>`+
+  (e.vorhanden?`<a class="knopf" href="/api/lieferung/ergebnisse?fall=${f}" download>ZIP laden</a> <span class="hint">${e.dateien.length} Dateien, ${groesseText(e.bytes)}, abgelegt ${besc((e.abgelegt||'').slice(0,16).replace('T',' '))} UTC</span>`
+   :'<span class="hint">Noch nicht abgelegt; geschieht nach dem Lauf selbst, sonst <code>python -m klimacheck_web.ablegen '+besc(fall)+'</code>.</span>')+`</p>
+  <p><b>Rohpaket</b> <span class="hint">(alle Lauf-Dateien mit NetCDF; Prüfung beim Empfänger mit <code>lauf_paket.py pruefen</code> gegen den Bericht)</span><br>`+
+  (r.fertig?`<a class="knopf" href="/api/lieferung/roh?fall=${f}" download>${besc(r.datei)} laden</a> <span class="hint">${groesseText(r.bytes)}, SHA-256 ${besc((r.sha256||'').slice(0,12))}…</span>`
+   :r.laeuft?`<span class="hint">wird gepackt … (${groesseText(r.bytes)} bisher)</span> <button data-neu>Aktualisieren</button>`
+   :r.bericht?`<button data-packen>Auf dem Server packen</button> <span class="hint">kann bei LES einige GB groß sein</span>`
+   :'<span class="hint">Kein Laufbericht; erst <code>python -m klimacheck_web.bericht '+besc(fall)+'</code>.</span>')+
+  `<br><span class="hint">Befehl: <code>${besc(r.befehl)}</code></span></p>`;
+ b.querySelector('[data-zu]').onclick=()=>b.remove();
+ const n=b.querySelector('[data-neu]');if(n)n.onclick=lieferungZeigen;
+ const k=b.querySelector('[data-packen]');if(k)k.onclick=async()=>{try{await post('/api/lieferung/roh',{fall});meldung(`Rohpaket ${fall} wird gepackt.`);lieferungZeigen()}catch(x){meldung(x.message,1)}};
+ document.body.appendChild(b)}
+$('lieferknopf').onclick=lieferungZeigen;
+
 // ---------- Export für QGIS ----------
 $('qgisexport').onclick=async()=>{const fall=$('efall').value;if(!fall){meldung('Erst eine Simulation mit Ausgabe wählen.',1);return}
  const v=REITER==='massnahmen'?($('vgbasis').value!==fall?$('vgbasis').value:''):vergleichFall(),b=$('qgisexport');b.disabled=true;
@@ -1230,7 +1275,9 @@ async function svZeigen(){const nr=++svAuftrag,A=$('efall').value,B=$('svb').val
  $('svhinweis').textContent=(hw?'Achtung: '+hw+'Der Unterschied zeigt dann mehr als eine Maßnahme. ':'')+`A ${fa?fa.szenario_name:A}, B ${fb?fb.szenario_name:B}, ${uhr(h)} Uhr.`;
  const gs=svGroessen(m);$('svkarten').innerHTML='';const zeilen=[],fehlt=[];
  $('svtabelle').innerHTML='<tr><td class="hint">lade …</td></tr>';
- for(const g of gs){const i=vgIndex(A,g,m,h);if(i<0){fehlt.push(m.groessen[g]+': keine Ausgabe um '+uhr(h));continue}
+ const mbv=await meta(B).catch(()=>null);
+ for(const g of gs){if(mbv&&!mbv.groessen[g]){fehlt.push(m.groessen[g]+': nur in A');continue}
+  const i=vgIndex(A,g,m,h);if(i<0){fehlt.push(m.groessen[g]+': keine Ausgabe um '+uhr(h));continue}
   let d;try{d=await api(`/api/ergebnis?fall=${A}&groesse=${encodeURIComponent(g)}&zeit=${i}&vergleich=${B}`)}catch(e){fehlt.push(m.groessen[g]+': '+e.message);continue}
   if(nr!==svAuftrag)return;
   const FA=d.feld,FD=d.differenz,FB=FA.map((z,y)=>z.map((v,x)=>v===null||FD[y][x]===null?null:v-FD[y][x]));
