@@ -16,7 +16,8 @@ und `docs/recherche-anwendungsluecke-mikroklimasimulation.md` (beide Arbeitsstan
 | --- | --- | --- | --- |
 | `heiss37_r000` … `heiss37_r315` | ideal | heißer Strahlungstag, Tmax 37 °C (16 Uhr), Tmin 21 °C, rH 43–75 %, Wind 2 m/s in 10 m, wolkenlos; Anströmung in 45°-Schritten | Richtungsabhängigkeit, Hotspots, Robustheit der Rangfolge; entspricht den ENVI-met-Idealläufen (Simple Forcing, 45°) |
 | `messung_20260627` | messung | gemessener 27.06.2026, Station Steinmühle (`klima/antrieb_2026-06.json`) | realer Tag, Abgleich mit Beobachtung und ENVI-met Full Forcing |
-| `try2015_heiss`, `try2045_heiss` | (geplant) | heißeste Periode des Testreferenzjahrs 2015 bzw. 2045 | Gegenwart gegen Zukunft. **Noch nicht rechenbar:** KlimaCheck liest TRY-FOX-Dateien noch nicht als Antrieb, `try2045` liegt nicht vor ([Arbeitsstand](arbeitsstand.md), Klimabedingungen erweitern) |
+| `try2015_hitze`, `try2015_spitze`, `try2045_hitze` (Fenster) und die TRY-Gesamtreihen | messung | Testreferenzjahr 2015 bzw. 2045, extremer Sommer, je Zelle (`reihe_bauen.py`; Kalender in der Oberfläche) | Gegenwart gegen Zukunft. Rechenbar seit 0.9.18 bzw. 0.9.20 ([Antrieb, 4.2 und 4.10](palm/antrieb-wege.md#42-testreferenzjahr)) |
+
 
 Die Idealprofile legt `meteo_richtungen.py` an; Werte außer Tmax und Wind sind die des heißen Tags
 (`core/klimacheck_core/antrieb.py`). Tmax 37 °C und 2 m/s sind Festlegungen des Projektleiters (14.11.2026).
@@ -247,4 +248,11 @@ site/projekt.sh opendata_steinmuehle export
 - Hotspot-Kriterium (oberstes Fünftel in sechs von acht Richtungen) ist ein Vorschlag; Festlegung nach A0.
 - Hauptrichtung für die LES: ohne Windstatistik für Hitzetage am Standort Projektvorgabe Süd; eine
   Auswertung der Station (Richtung an Tagen über 30 °C) würde sie begründen.
-- Sonnensegel als Maßnahme fehlt noch.
+- Sonnensegel als Maßnahme fehlt noch. Möglicher Weg (nachgelesen im PALM-Quelltext 25.10.1, nicht erprobt):
+  dreidimensionale Gebäude im Static Driver (`buildings_3d`, Attribut `lod = 2`, `topography_mod.f90`, Zeile
+  767–804); PALM kennt überhängende Strukturen mit nach unten gerichteten Flächen (`surface_data_handling.f90`,
+  `radiation_model_mod.f90`). Ein Segel wäre eine angehobene Platte von mindestens einer Gitterzelle Dicke
+  (1 m) mit dünnem Wandaufbau. Grenzen: Die Platte bremst die Strömung wie ein Körper, ist undurchlässig und hat
+  Wärmekapazität; KlimaCheck schreibt bisher nur `buildings_2d`. Alternative als dichte Kronenschicht (LAD)
+  wäre teildurchlässig, gäbe aber Wärme wie Vegetation an die Luft ab. Vor einer Umsetzung an einem Testfall
+  prüfen.

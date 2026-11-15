@@ -41,12 +41,21 @@ GeoPackage, CSV, Herkunft).
 
 ## 3. Zonen
 
-Digitalisierte Flächen (Aufenthaltsfläche, Bank, Maßnahmenfläche, Innenhof, Hof) als GeoPackage im Projekt,
-bearbeitbar in QGIS und in der Oberfläche. Beschreibende Statistik je Zone und Ausgabezeit: Mittel, Perzentile,
+Flächen (Aufenthaltsfläche, Bank, Maßnahmenfläche, Innenhof, Hof) als GeoPackage im Projekt, bearbeitbar in
+QGIS und in der Oberfläche. Maßnahmenflächen werden nicht digitalisiert: Sie stehen im eingefrorenen Szenario
+jedes Falls und kommen über das Szenario-Paket; der Hof aus dem Standortpaket. Digitalisiert werden nur
+Nutzungsflächen wie Bank oder Innenhof. Beschreibende Statistik je Zone und Ausgabezeit: Mittel, Perzentile,
 Flächenanteil je UTCI-Klasse ([Bröde et al. 2012](literatur/literatur.md#broede2012)).
 
 **Offen:** eine Leitkennzahl über Fläche und Zeit (etwa Fläche × Stunden über UTCI 32 °C) nur, wenn sie in der
-Literatur belegt ist; sonst heißt sie ausdrücklich „beschreibende Summe“.
+Literatur belegt ist; sonst heißt sie ausdrücklich „beschreibende Summe“. Auch sie muss für den wissenschaftlichen
+Zweig aus den Ausgaben ableitbar sein.
+
+**Offen, Personenbezug (Anmerkung Projektleiter 15.11.2026):** UTCI beschreibt eine feste Referenzperson. Andere
+Stoffwechsel- und Personentypen, darunter vulnerable Gruppen (Kinder, Ältere), bildet der UTCI so nicht ab. Für
+den wissenschaftlichen Zweig braucht es einen Index mit Personenparametern (PET, mPET) oder eine begründete
+Übertragung; vorher Literaturrecherche. Bisher rechnet KlimaCheck UTCI und zeigt PALMs PT; PET ist nicht
+ausgegeben (externe Prüfung E8).
 
 ## 4. Analyseebenen
 
@@ -60,18 +69,39 @@ Literatur belegt ist; sonst heißt sie ausdrücklich „beschreibende Summe“.
 A − B ist schon umgesetzt: Zelle für Zelle zur gleichen Ortszeit (`server.py`, `ergebnis`); unter „Maßnahmen
 vergleichen“ ist A die Variante, B die Basis. Die Rauschschwelle wird noch nicht angewandt.
 
-## 5. Projektschritt `wind`
+## 5. Projektschritt Meteolage (`wind`)
 
-Vor den Standardfällen eines Projekts: Häufigkeit der Kombination Hitze, Schwachwind und hohe Feuchte an nahen
-DWD-Stationen (Marburg: Cölbe und Gießen, gleiche Achse), stündlich, fester Zeitraum, mit Herkunft. Die Richtung
-nur für die windigeren Hitzestunden. Hitzestunden sind nicht unabhängig (wenige Episoden je Wetterlage):
-Unsicherheit über Episoden schätzen, nicht über Stunden. Ergebnis: die Standardlagen des Projekts, eine
-Schwachwind-Hitzelage als Hauptfall und eine Lage mit der häufigsten Anströmung bei Hitze als Gegenprobe.
+Vor den Standardfällen eines Projekts. Leitsatz (Projektleiter, 15.11.2026): **Wind nie ohne Temperatur und
+Feuchte auswerten.** Diese Kombination braucht jede Modellkonstellation, und sie bildet zusammen mit der
+Bewölkung die verfügbare Strahlung ab.
 
-**Offen:** Schwellen für „schwach“ und „feucht“ (Wind, Taupunkt oder relative Feuchte) aus der Literatur oder als
-benannte Projektfestlegung; Zeitraum. Später optional ERA5-Land am Gitterpunkt (großräumige Anströmung gegen
-Kanalisierung im Tal) und die objektive Wetterlagenklassifikation des DWD. Voranalyse des Projektleiters
-(Windrosen aller Stunden, ohne Hitzebedingung): Repository `gisma/LV-19-d19-006-25-R`,
+**Gegenstand:** die gemeinsame Verteilung von Temperatur, Feuchte (Taupunkt; genauer als relative Feuchte,
+aber nur zusammen mit der Temperatur deutbar) und Windgeschwindigkeit, dazu die Strahlung. Entscheidend ist der
+Impuls, also der Bereich 0 bis wenige m/s, nicht die Gradzahl der Richtung; die Richtung nur für die windigeren
+Hitzestunden.
+
+**Quelle:** grundsätzlich ERA5-Land am Gitterpunkt des Standorts (einheitlich für jeden Ort, lange Reihe;
+Abruf mit eigenem Copernicus-Konto). Nahe DWD-Stationen als örtliche Gegenprobe; für Marburg Cölbe und Gießen
+auf derselben Talachse. Stündlich, fester Zeitraum, mit Herkunft.
+
+**Schwellen:**
+- *Schwachwind:* alles unterhalb der Standard-Parametrisierung der Modelle, bei RANS-Modellen etwa 2 m/s (Angabe
+  des Projektleiters, Quelle noch zu belegen); die LES rechnet grundsätzlich bis 0 m/s
+  ([Antrieb, 4.9](palm/antrieb-wege.md#49-schwachwind-und-windstille)).
+- *Feucht und belastend:* nicht als einzelner Feuchtewert, sondern über die Belastungskurven des Menschen. Die
+  Funktionsschar von UTCI, PET und mPET zeigt, wie Feuchte im Zusammenspiel mit Wind und Temperatur belastet.
+  Welche Bereiche unter welchen Bedingungen tatsächlich vorkommen, ist aus realen und modellierten Datensätzen
+  herauszusuchen. Dafür zuerst Literaturrecherche; das Konzept lässt sich vorher bauen.
+- Für den einfachen Modus ist diese Analyse Voraussetzung: Er rechnet nur Lagen, die sie begründet.
+
+**Statistik:** Hitzestunden sind nicht unabhängig (wenige Episoden je Wetterlage): Unsicherheit über Episoden
+schätzen, nicht über Stunden.
+
+**Ergebnis:** die Standardlagen des Projekts, eine Schwachwind-Hitzelage als Hauptfall und eine Lage mit der
+häufigsten Anströmung bei Hitze als Gegenprobe, jeweils mit Temperatur und Feuchte.
+
+**Später:** objektive Wetterlagenklassifikation des DWD. Voranalyse des Projektleiters (Windrosen aller
+Stunden, ohne Hitzebedingung): Repository `gisma/LV-19-d19-006-25-R`,
 `src/S2_features/02-3_processing_burgwald-dwd-windfield.R`.
 
 ## 6. Wer braucht was, wann
@@ -84,7 +114,7 @@ Kanalisierung im Tal) und die objektive Wetterlagenklassifikation des DWD. Voran
 | Makro | ja | ja | ja |
 | Prozess | Demonstration an einem Fall | Kern | LES und Rauschschwelle |
 | Mikro | Demonstration an einem Fall | Kern | LES und Rauschschwelle |
-| `wind` | nein (Demofall idealisiert, als Grenze nennen) | ja, bestimmt die Lagen | nein |
+| Meteolage (`wind`) | nein (Demofall idealisiert, als Grenze nennen) | ja, bestimmt die Lagen | nein |
 
-Reihenfolge der Umsetzung (Vorschlag): Szenario-Paket, Bericht, Zonen, `wind`; Prozess und Mikro, sobald die
+Reihenfolge der Umsetzung (Vorschlag): Szenario-Paket, Bericht, Zonen, Meteolage; Prozess und Mikro, sobald die
 ersten LES und die Rauschschwelle vorliegen.
