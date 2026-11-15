@@ -1,7 +1,9 @@
 """Tests für Szenario-Maßnahmen (nur numpy). Erwartungen aus Zellgeometrie abgezählt."""
 import sys
 import unittest
+from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
@@ -107,6 +109,87 @@ class Gebaeude(unittest.TestCase):
             with self.assertRaises(ValueError, msg=str(m)):
                 anwenden(hof(), [m], KAT)
 
+
+
+class GedrehteMassnahmen(unittest.TestCase):
+    """Analytisch bei +90°: x=x0+v, y=y0-u; Zeile 0 bleibt Modell-Nord.
+
+    Nur die PALM-Gattungsauflösung wird ersetzt, damit kein externes palm_csd
+    geladen wird. Maßnahmenprüfung und geometrische Verarbeitung bleiben real.
+    """
+
+    def standort(self, winkel=90):
+        return replace(hof(), zelle=2.0, drehung_grad=winkel, baeume=[])
+
+    def baum(self, typ, x, y):
+        if typ == "palm_baum":
+            return {"typ": typ, "x": x, "y": y, "gattung": "Default"}
+        return {"typ": typ, "x": x, "y": y, "hoehe": 8.0,
+                "kronenansatz": 2.0, "kronenradius": 3.0, "dichte": "licht"}
+
+    @patch("klimacheck_core.palm_baum.aufgeloest", return_value=({}, {}))
+    def test_baum_innen_bei_beiden_drehrichtungen(self, _aufgeloest):
+        # Modellpunkt (25, 7) m -> Zeile 16, Spalte 12 bei 2-m-Zellen.
+        for winkel, x, y in ((0, 1025, 2007), (90, 1007, 1975), (-90, 993, 2025)):
+            for typ in ("baum", "palm_baum"):
+                with self.subTest(winkel=winkel, typ=typ):
+                    s, _ = anwenden(self.standort(winkel), [self.baum(typ, x, y)], KAT)
+                    if typ == "baum":
+                        self.assertEqual([(b.x, b.y) for b in s.baeume], [(x, y)])
+                    else:
+                        self.assertEqual([(p["x"], p["y"]) for p in s.pflanzen], [(x, y)])
+
+    @patch("klimacheck_core.palm_baum.aufgeloest", return_value=({}, {}))
+    def test_gerundeter_punkt_bei_74_23_grad(self, _aufgeloest):
+        # Synthetisches leeres Gitter mit den dokumentierten Liebig-Geometrieparametern.
+        # Weltpunkt auf 0,1 m gerundet wie im Browser; Modellpunkt ca. (80,493; 160,474).
+        form = (329, 162)
+        basis = replace(self.standort(), x0=483443.09, y0=5628169.85, zelle=1.0,
+                        drehung_grad=74.23, gebaeude_hoehe=np.zeros(form),
+                        boden_code=np.full(form, 4), herkunft=np.full(form, 3))
+        for typ in ("baum", "palm_baum"):
+            with self.subTest(typ=typ):
+                s, _ = anwenden(basis, [self.baum(typ, 483619.4, 5628136.0)], KAT)
+                self.assertEqual(len(s.baeume) + len(s.pflanzen), 1)
+        self.assertEqual(basis.baeume, [])
+        self.assertEqual(basis.pflanzen, [])
+
+    @patch("klimacheck_core.palm_baum.aufgeloest", return_value=({}, {}))
+    def test_baum_aussen_und_auf_gebaeude(self, _aufgeloest):
+        for typ in ("baum", "palm_baum"):
+            with self.subTest(typ=typ, lage="außen"):
+                # Modellpunkt (-1, 1): außerhalb, obwohl x>x0 und y>y0.
+                with self.assertRaisesRegex(ValueError, "Baum außerhalb des Gebiets"):
+                    anwenden(self.standort(), [self.baum(typ, 1001, 2001)], KAT)
+            with self.subTest(typ=typ, lage="Gebäude"):
+                # Modellpunkt (1, 39): nordwestliche Gebäudezelle [0, 0].
+                with self.assertRaisesRegex(ValueError, "Baumstamm steht auf einem Gebäude"):
+                    anwenden(self.standort(), [self.baum(typ, 1039, 1999)], KAT)
+
+    def test_gebaeude_anklicken(self):
+        basis = self.standort()
+        basis.gebaeude_hoehe[10, 10] = 6.0  # zweites, nicht verbundenes Gebäude
+        s, b = anwenden(basis, [{"typ": "gebaeude_aendern", "x": 1035, "y": 1995,
+                                "hoehe": 15.0}], KAT)  # Modellpunkt (5, 35), Zelle [2, 2]
+        self.assertEqual(b["massnahmen"][0]["zellen"], 20)
+        self.assertTrue(np.all(s.gebaeude_hoehe[:4, :5] == 15.0))
+        self.assertEqual(s.gebaeude_hoehe[10, 10], 6.0)
+        self.assertTrue(np.all(basis.gebaeude_hoehe[:4, :5] == 9.0))
+
+    def test_neubau_entfernt_nur_ueberbaute_baeume(self):
+        basis = self.standort()
+        innen, aussen = (1007, 1975), (1011, 1975)  # Modellpunkte (25, 7) und (25, 11)
+        basis.baeume = [Baum(x, y, 8.0, 2.0, 3.0, "licht") for x, y in (innen, aussen)]
+        basis.pflanzen = [dict(x=x, y=y, gattung="Default") for x, y in (innen, aussen)]
+        # Modell-Rechteck u=24..28, v=4..8 -> vier 2-m-Zellen.
+        polygon = [[1004, 1976], [1004, 1972], [1008, 1972], [1008, 1976]]
+        s, b = anwenden(basis, [{"typ": "gebaeude", "polygon": polygon, "hoehe": 6.0}], KAT)
+        self.assertEqual(b["massnahmen"][0]["zellen"], 4)
+        self.assertEqual(b["massnahmen"][0]["baeume_entfernt"], 2)
+        self.assertEqual([(baum.x, baum.y) for baum in s.baeume], [aussen])
+        self.assertEqual([(p["x"], p["y"]) for p in s.pflanzen], [aussen])
+        self.assertEqual(len(basis.baeume), 2)
+        self.assertEqual(len(basis.pflanzen), 2)
 
 
 class KatalogParameter(unittest.TestCase):

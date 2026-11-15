@@ -54,7 +54,7 @@ from dataclasses import replace
 
 import numpy as np
 
-from .standort import Baum, Standort, modell_zu_welt
+from .standort import Baum, Standort, modell_zu_welt, welt_zu_modell
 
 TYPEN = ("belag", "baum", "baum_entfernen", "vegetation_zellen", "palm_baum", "palm_baum_entfernen",
          "fassadengruen", "dachgruen", "gebaeude", "abriss", "gebaeude_aendern")
@@ -109,6 +109,12 @@ def _zellmitten(s: Standort):
     v = (np.arange(ny)[::-1] + 0.5) * s.zelle
     U, V = np.meshgrid(u, v)
     return modell_zu_welt(s, U, V)
+
+
+def _zelle(s: Standort, x: float, y: float) -> tuple[int, int]:
+    """Weltpunkt -> (Zeile, Spalte) im Modellgitter; auch außerhalb, Zeile 0 = Modell-Nord."""
+    u, v = welt_zu_modell(s, x, y)
+    return s.form[0] - 1 - int(np.floor(v / s.zelle)), int(np.floor(u / s.zelle))
 
 
 def _code(katalog: dict, name: str) -> int:
@@ -271,8 +277,7 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Stando
             for n in ("gruen_eg", "gruen_og", "gruen_dach", "gruen_dach_art"):
                 if gruen[n] is not None:
                     gruen[n][neu] = 0
-            zelle = lambda x, y: (s.form[0] - 1 - int(np.floor((y - s.y0) / s.zelle)), int(np.floor((x - s.x0) / s.zelle)))
-            drin = lambda x, y: (lambda z: 0 <= z[0] < s.form[0] and 0 <= z[1] < s.form[1] and sel[z])(zelle(x, y))
+            drin = lambda x, y: (lambda z: 0 <= z[0] < s.form[0] and 0 <= z[1] < s.form[1] and sel[z])(_zelle(s, x, y))
             weg_b = [b for b in baeume if drin(b.x, b.y)]
             weg_p = [p for p in pflanzen if drin(p["x"], p["y"])]
             baeume = [b for b in baeume if b not in weg_b]
@@ -296,8 +301,7 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Stando
             geb = gf["hoehe"] > 0
             bericht.append({"nr": i, "typ": "abriss", "zellen": int(sel.sum()), "material": m["material"]})
         elif m["typ"] == "gebaeude_aendern":
-            ze = s.form[0] - 1 - int(np.floor((m["y"] - s.y0) / s.zelle))
-            sp = int(np.floor((m["x"] - s.x0) / s.zelle))
+            ze, sp = _zelle(s, m["x"], m["y"])
             if not (0 <= ze < s.form[0] and 0 <= sp < s.form[1]) or not geb[ze, sp]:
                 raise ValueError(f"Maßnahme {i}: an dieser Stelle steht kein Gebäude")
             from .palm_treiber import gebaeude_ids
@@ -308,8 +312,7 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Stando
             bericht.append({"nr": i, "typ": "gebaeude_aendern", "zellen": int(sel.sum()),
                             **{k: m[k] for k in ("hoehe", "gebaeudetyp", "wand", "dach") if m.get(k) is not None}})
         elif m["typ"] in ("baum", "palm_baum"):
-            sp = int(np.floor((m["x"] - s.x0) / s.zelle))
-            ze = s.form[0] - 1 - int(np.floor((m["y"] - s.y0) / s.zelle))
+            ze, sp = _zelle(s, m["x"], m["y"])
             if not (0 <= ze < s.form[0] and 0 <= sp < s.form[1]):
                 raise ValueError(f"Maßnahme {i}: Baum außerhalb des Gebiets")
             if geb[ze, sp]:

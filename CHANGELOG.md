@@ -5,6 +5,14 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](STATE.md).
 
+## Unveröffentlicht
+
+- Punktmaßnahmen berücksichtigen die Drehung des Standortgitters: Baum und PALM-Baum setzen,
+  bestehende Gebäude per Punkt ändern und überbaute Bäume bei Neubauten entfernen nutzen jetzt
+  die vorhandene Rücktransformation von Welt- in Modellkoordinaten. Zuvor konnten gültige Baumpositionen
+  fälschlich als „außerhalb des Gebiets“ abgewiesen werden. Regressionstests prüfen beide Drehrichtungen,
+  Gebiet und Gebäude, überbaute Bäume sowie einen gerundeten Punkt bei 74,23° Drehung.
+
 ## 0.9.26 – 15.11.2026
 
 - Ergebnisreiter neu geordnet: Eine Simulation (Vorgabe), Simulationen vergleichen, Maßnahmen vergleichen.
