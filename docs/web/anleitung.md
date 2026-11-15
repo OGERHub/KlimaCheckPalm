@@ -67,7 +67,9 @@ Die Seite startet nichts.
 
 ## 3. Aufbau der Oberfläche
 
-- **Kopfzeile:** Standort, Szenario, Schalter **Erweitert**, **Felder** (Hof, Steuerung, Ergebnisse), Hilfe.
+- **Kopfzeile:** Standort bzw. Projekt, **+ Projekt** (neues Projekt am selben Standort, z. B. für eine
+  Schülergruppe; [Standort und Projekt](../ablage.md#standort-und-projekt)), Szenario, Schalter **Erweitert**,
+  **Felder** (Hof, Steuerung, Ergebnisse), Hilfe.
 - **Links:** „Hof bearbeiten“ (Karte für Maßnahmen und Info; unter „Ansicht“ auch jede
   Ergebnisgröße der gewählten Simulation).
 - **Mitte:** Bedienleiste mit Reitern **Szenario**, **Maßnahmen**, **Rechnen** und (erweitert)
@@ -611,6 +613,7 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 | Bereich | Schaltfläche | Wirkung |
 | --- | --- | --- |
 | Kopf | Standort, Szenario | Standortpaket bzw. Szenario laden (`ist` = Ist-Zustand) |
+| Kopf | + Projekt | neues Projekt am Standort des gewählten: eigene Varianten und Ergebnisse, Basis, Pläne und Klima vom Standort |
 | Kopf | Erweitert | weitere Einstellungen ein- oder ausblenden |
 | Kopf | Felder: Hof, Steuerung, Ergebnisse | Spalte ein- oder ausklappen, die übrigen werden breiter |
 | Jede Spalte | einklappen / Griff am Rand | Spalte an den Rand klappen bzw. wieder aufklappen |

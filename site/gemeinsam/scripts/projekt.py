@@ -14,6 +14,9 @@ Fälle = (Basis + Varianten) x Klima x Rechnungen.
 
 projekt.json verweist nur (Pfade relativ zu seinem Ordner):
   basis      Standortrezept, Vorgabe basis/standort.json
+  standort   statt basis: Name eines anderen Projekts, dessen Basismodell genutzt wird (Projekt an fremdem
+             Standort, z. B. Schülergruppen am selben Hof); klima kann dessen kuratierte Reihen über
+             ../<standort>/klima/… nennen (Verweis, keine Kopie)
   varianten  Namen der Szenarien in varianten/
   klima      [{"name", "art": "ideal", "profil", "tag"} | {"name", "art": "messung", "rezept", "tag"}
               | {"name", "art": "messung", "reihe": "klima/<name>/<name>_protokoll.json", "tag"}]
@@ -74,6 +77,13 @@ def lies(angabe: str, voll: bool = True) -> dict:
     r = json.loads(datei.read_text(encoding="utf-8"))
     r["_ordner"] = datei.resolve().parent
     r["name"] = r["_ordner"].name
+    # Projekt an einem fremden Standort (docs/ablage.md, Standort und Projekt): Basis, Paket, Pläne und kuratiertes
+    # Klima kommen vom Standort; eigen sind Varianten, eigene Klimafassungen, Fälle, Ergebnisse
+    r["_standort"] = r.get("standort") or r["name"]
+    if r["_standort"] != r["name"]:
+        if "basis" in r:
+            raise SystemExit(f"{datei}: 'basis' und 'standort' zugleich; die Basis gehört zum Standort {r['_standort']}")
+        r["basis"] = str(daten.projekt(r["_standort"]) / "basis" / "standort.json")
     r.setdefault("basis", "basis/standort.json")
     r.setdefault("varianten", [])
     r.setdefault("batch", f"{r['name']}_projekt")
@@ -122,9 +132,17 @@ def standortrezept(r: dict) -> dict:
 
 def basis_status(r: dict, sp) -> None:
     import standort_bauen as sb
-    sr = standortrezept(r)
+    if not Path(p(r, r["basis"])).exists() and r["_standort"] != r["name"]:   # Standort der Altablage
+        paket = sp.paket_ordner(r["name"])
+        print(f"Basis (model_base): Standort {r['_standort']} ohne Standortrezept (Altablage), Paket {paket}")
+        sr = None
+    else:
+        sr = standortrezept(r)
+    if sr is None:
+        varianten_status(r, sp)
+        return
     paket = sp.paket_ordner(r["name"])
-    print(f"Basis (model_base): Standort {r['name']}" + (f" ({sr['titel']})" if sr.get("titel") else "")
+    print(f"Basis (model_base): Standort {r['_standort']}" + (f" ({sr['titel']})" if sr.get("titel") else "")
           + f", Quelle {sr['quelle']}")
     if sr.get("herkunft_hinweis"):
         zeile("Hinweis", sr["herkunft_hinweis"])
@@ -136,6 +154,10 @@ def basis_status(r: dict, sp) -> None:
         g = geaendert(pruefsummen(sb.eingaben(sr)), alte_summen(paket))
         zeile("veraltet" if g else "ok", f"Paket {paket}" + (f"; seit dem Bau geändert oder ohne Prüfsummen: "
                                                               f"{', '.join(g)}" if g else ""))
+    varianten_status(r, sp)
+
+
+def varianten_status(r: dict, sp) -> None:
     print("Varianten (model_adapted)")
     if not r["varianten"]:
         zeile("–", "keine; nur die Basis wird gerechnet")
@@ -153,6 +175,8 @@ def standort_schritt(r: dict, schritt: str, rest: list[str]) -> int:
     """Download-Weg: site/standort.sh mit dem Standortordner des Projekts (eingaben/)."""
     import subprocess
     import standort_bauen as sb
+    if (f := fremder_standort(r, schritt)) is not None:
+        return f
     sr = standortrezept(r)
     if sr["quelle"] != "download":
         print(f"{schritt}: nur für Basismodelle aus offenen Daten (Quelle download), hier {sr['quelle']}")
@@ -162,8 +186,18 @@ def standort_schritt(r: dict, schritt: str, rest: list[str]) -> int:
     return subprocess.call(cmd)
 
 
+def fremder_standort(r: dict, schritt: str) -> int | None:
+    if r["_standort"] != r["name"]:
+        print(f"{schritt}: Das Basismodell gehört zum Standort {r['_standort']}; dort ausführen: "
+              f"site/projekt.sh {r['_standort']} {schritt}")
+        return 2
+    return None
+
+
 def basis_schritt(r: dict, trocken: bool) -> int:
     import standort_bauen as sb
+    if (f := fremder_standort(r, "basis")) is not None:
+        return f
     datei = p(r, r["basis"])
     print(f"$ {PY} site/gemeinsam/scripts/standort_bauen.py {datei}" + (" --trocken" if trocken else ""))
     return sb.main([str(datei)] + (["--trocken"] if trocken else []))

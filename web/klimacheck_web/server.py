@@ -224,10 +224,11 @@ def szenario_import(q: Import):
 
 
 def _projekt_ordner(standort: str) -> Path:
+    """Pläne gehören zum Standort (docs/ablage.md); ein Projekt an fremdem Standort sieht dessen Pläne."""
     sp._sid(standort)
-    o = sp.daten / "projekte" / standort
+    o = sp.standort_ordner(standort)
     if not o.is_dir():
-        raise ValueError(f"Pläne gibt es nur für Projekte im Datenordner (projekte/{standort} fehlt)")
+        raise ValueError(f"Pläne gibt es nur für Standorte im Datenordner ({o} fehlt)")
     return o
 
 
@@ -236,8 +237,9 @@ def plan_liste(standort: str):
     """Georeferenzierte Pläne des Projekts (eingaben/planung/*.tif), nur Zeichenvorlage."""
     def liste():
         sp._sid(standort)
-        o = sp.daten / "projekte" / standort
-        return {"projekt": o.is_dir(), "plaene": plan.liste(o) if o.is_dir() else []}
+        o = sp.standort_ordner(standort)
+        return {"projekt": o.is_dir(), "plaene": plan.liste(o) if o.is_dir() else [],
+                "standort": sp.standort_von(standort)}
     return _fehler(liste)
 
 
@@ -259,6 +261,18 @@ def plan_bild(standort: str, name: str, p: int = 0):
     """Plan als PNG im Modellgitter des Standorts (wie die Karte: Spalten × Zeilen, Modell-Nord oben)."""
     o = _fehler(lambda: _projekt_ordner(standort))
     return Response(_fehler(lambda: plan.bild(sp.standort(standort)[0], plan.pfad(o, name), p or None)), media_type="image/png")
+
+
+class NeuesProjekt(BaseModel):
+    name: str
+    standort: str
+    titel: str = ""
+
+
+@app.post("/api/projekt")
+def projekt_neu(q: NeuesProjekt):
+    """Neues Projekt am Standort von q.standort (docs/ablage.md, Standort und Projekt)."""
+    return _fehler(lambda: (sp.projekt_anlegen(q.name, q.standort, q.titel), {"standorte": sp.standorte(), "id": q.name})[1])
 
 
 @app.get("/api/befehle")

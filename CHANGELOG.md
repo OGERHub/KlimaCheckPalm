@@ -7,6 +7,9 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.9.26 – 15.11.2026
 
+- Standort und Projekt getrennt (schlank, ohne Umzug; [Ablage](docs/ablage.md#standort-und-projekt)): Ein
+  Projekt kann mit `"standort"` auf das Basismodell eines anderen verweisen und hat eigene Varianten, Klimafassungen
+  und Ergebnisse; kuratierte Meteorologie und Pläne bleiben beim Standort. Anlegen mit **+ Projekt**.
 - Plan als Zeichenvorlage: In „Hof bearbeiten“ lässt sich ein georeferenziertes GeoTIFF (z. B. aus dem
   QGIS-Georeferenzierer) hochladen und mit einstellbarer Deckkraft unter die Karte legen. Der Server prüft
   Koordinatensystem und Lage, legt den Plan mit Herkunft und Prüfsumme in `projekte/<p>/eingaben/planung/` ab

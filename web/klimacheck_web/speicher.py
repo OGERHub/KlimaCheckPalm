@@ -189,9 +189,55 @@ class Speicher:
     def _projekt(self, sid: str) -> Path:
         return self.daten / "projekte" / sid
 
+    def standort_von(self, sid: str) -> str:
+        """Standort eines Projekts (docs/ablage.md, Standort und Projekt): eigenes Paket, sonst der Verweis
+        "standort" in projekt.json (Projekt ohne Paket, z. B. eine Schülergruppe am selben Hof)."""
+        if (self._projekt(sid) / "paket" / "paket.json").exists():
+            return sid
+        pj = self._projekt(sid) / "projekt.json"
+        if pj.exists():
+            ref = json.loads(pj.read_text(encoding="utf-8")).get("standort")
+            if ref and ref != sid and "/" not in ref and not ref.startswith(".") and (
+                    (self._projekt(ref) / "paket" / "paket.json").exists() or (self.k.pakete / ref / "paket.json").exists()):
+                return ref                                         # auch ein Paket der Altablage (legacy_hof)
+        return sid
+
+    def standort_ordner(self, sid: str) -> Path:
+        """Ordner des Standorts (Paket, Eingaben, Pläne, kuratiertes Klima); bei eigenem Paket das Projekt selbst."""
+        return self._projekt(self.standort_von(sid))
+
     def paket_ordner(self, sid: str) -> Path:
-        p = self._projekt(sid) / "paket"
-        return p if (p / "paket.json").exists() else self.k.pakete / sid
+        ref = self.standort_von(sid)
+        p = self._projekt(ref) / "paket"
+        return p if (p / "paket.json").exists() else self.k.pakete / ref
+
+    def projekt_anlegen(self, name: str, standort: str, titel: str = "") -> Path:
+        """Neues Projekt an einem vorhandenen Standort (Schülergruppe, eigene Fragestellung): projekt.json mit
+        Verweis, leeres varianten/. Klimabedingungen und Rechnungen des Standort-Projekts werden übernommen;
+        Messreihen als Verweis ../<standort>/… (kuratiert beim Standort, nicht kopiert)."""
+        if not NAME.match(name or ""):
+            raise ValueError("Projektname: 1–24 Zeichen a–z, 0–9, _")
+        o = self._projekt(name)
+        if o.exists():
+            raise ValueError(f"Projekt {name} gibt es schon")
+        self._sid(standort)
+        ref = self.standort_von(standort)
+        quelle = self._projekt(ref) / "projekt.json"
+        q = json.loads(quelle.read_text(encoding="utf-8")) if quelle.exists() else {}
+        klima = []
+        for k in q.get("klima", []):
+            k = dict(k)
+            for f in ("rezept", "reihe"):
+                if k.get(f) and not Path(k[f]).is_absolute() and not k[f].startswith("~"):
+                    k[f] = str(Path("..") / ref / k[f]) if not k[f].startswith("../") else k[f]
+            klima.append(k)
+        d = {"titel": titel or f"Projekt {name} am Standort {ref}", "standort": ref, "varianten": [],
+             "klima": klima, "rechnung": list(q.get("rechnung", [])), "batch": f"{name}_projekt",
+             "angelegt": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        (o / "varianten").mkdir(parents=True)
+        (o / "projekt.json").write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        self.protokolliere("projekt_angelegt", projekt=name, standort=ref)
+        return o
 
     def _varianten(self, sid: str) -> Path:
         return self._projekt(sid) / "varianten" if self._projekt(sid).is_dir() else self.k.szenarien / sid
@@ -199,6 +245,17 @@ class Speicher:
     # Standorte -----------------------------------------------------------
     def standorte(self) -> list[dict]:
         aus, gesehen = [], set()
+        verweise = [(pj.parent.name, pj) for pj in sorted(self.daten.glob("projekte/*/projekt.json"))
+                    if not (pj.parent / "paket").is_dir()]
+        for sid, pj in verweise:                                   # Projekte an einem fremden Standort
+            ref = self.standort_von(sid)
+            if ref != sid:
+                kopf = json.loads((self.paket_ordner(sid) / "paket.json").read_text(encoding="utf-8"))
+                titel = json.loads(pj.read_text(encoding="utf-8")).get("titel")
+                gesehen.add(sid)
+                aus.append({"id": sid, "name": titel or f"{sid} ({kopf.get('name') or ref})",
+                            "zellen": [kopf["spalten"], kopf["zeilen"]], "dynamik_ausdehnung": kopf.get("dynamik_ausdehnung"),
+                            "erstellt": kopf.get("erstellt"), "ablage": "projekt", "standort": ref})
         for p in sorted(self.daten.glob("projekte/*/paket/paket.json")) + sorted(self.k.pakete.glob("*/paket.json")):
             sid = p.parent.parent.name if p.parent.name == "paket" and p.parent.parent.parent.name == "projekte" \
                 else p.parent.name
@@ -218,9 +275,10 @@ class Speicher:
 
     def standort(self, sid: str):
         self._sid(sid)
-        if sid not in self._cache:
-            self._cache[sid] = self.lader(self.paket_ordner(sid))
-        return self._cache[sid]
+        k = str(self.paket_ordner(sid))                 # Projekte am selben Standort teilen das geladene Paket
+        if k not in self._cache:
+            self._cache[k] = self.lader(self.paket_ordner(sid))
+        return self._cache[k]
 
     # Szenarien -----------------------------------------------------------
     def _sz_datei(self, sid: str, name: str) -> Path:

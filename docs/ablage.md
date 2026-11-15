@@ -64,6 +64,33 @@ git-Repository.
   protokoll/                     Protokoll der Weboberfläche
 ```
 
+## Standort und Projekt
+
+Entscheidung 15.11.2026 (Projektleiter), schlanke Fassung ohne Umzug:
+
+- **Standort** = Ort und Basismodell: Lage, Eingaben mit Herkunft, Standortrezept, Paket, Vorlagen
+  (`eingaben/planung/`) und **kuratierte Meteorologie** (`klima/`). Ein Projekt mit eigenem `paket/` ist zugleich
+  Standort; das sind die bisherigen Projekte (`liebig`, `steinmuehle`, `opendata_steinmuehle`) und die Pakete der
+  Altablage (`legacy_hof`).
+- **Projekt** = Arbeit an einem Standort mit eigener Fragestellung, z. B. eine Schülergruppe. Ein Projekt ohne
+  `paket/` verweist in `projekt.json` mit `"standort": "<standort>"` auf seinen Standort:
+
+  ```
+  projekte/sus1/
+    projekt.json      {"titel", "standort": "legacy_hof", "varianten", "klima", "rechnung", "batch"}
+    varianten/        eigene Varianten
+    klima/<name>/     eigene, geänderte Fassungen von Messreihen (mit Abstammung und Änderung)
+    ergebnisse/       eigene Fälle (Fallnamen tragen das Projekt: kc_sus1_…)
+  ```
+
+- **Meteorologie:** gehört kuratiert zum Standort. Ein Projekt verweist auf sie (`"reihe": "../<standort>/klima/…"`),
+  kopiert sie nicht; wer sie ändert, legt eine Fassung im Projekt an. Zurück zum Standort nur durch Kuratieren
+  (bewusster Schritt mit Herkunftsprüfung), nie automatisch.
+- **Anlegen:** in der Weboberfläche **+ Projekt** (Kopfzeile) am Standort des gewählten Projekts; übernimmt
+  Klimabedingungen und Rechnungen des Standort-Projekts als Verweise. Basis, Laden und Hof eines Projekts an
+  fremdem Standort führt `projekt.py` nicht aus, sondern verweist auf den Standort.
+- **Später möglich:** Standorte nach `standorte/` verschieben; am Konzept ändert das nichts.
+
 Im Code-Repository bleiben Werkzeuge, Länderrezepte (`site/gemeinsam/laender/`), die
 Standard-Rechenprofile, Tests und Doku. Die Läufe (`~/dev/_palm_runs/JOBS`) bleiben außerhalb; ein
 Projekt kennt seine Fälle über den Batch, Auswertungen landen in `export/` und `ergebnisse/`.

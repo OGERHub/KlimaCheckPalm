@@ -79,7 +79,8 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
 </head>
 <body>
 <header class="top"><h1>KlimaCheck</h1>
- <label>Standort <select id="standort" title="Standortpaket. Gezeigt wird nur das dynamische Gebiet (Kern)."></select></label>
+ <label>Standort <select id="standort" title="Projekt bzw. Standort. Projekte an einem fremden Standort (z. B. Schülergruppen) teilen dessen Basismodell, Pläne und kuratiertes Klima; Varianten und Ergebnisse sind eigen. Gezeigt wird nur das dynamische Gebiet (Kern)."></select></label>
+ <button id="projektneu" title="Neues Projekt am Standort des gewählten Projekts anlegen (eigene Varianten, Fälle, Ergebnisse; Basismodell, Pläne und Klima vom Standort)" style="min-height:26px;padding:1px 8px">+ Projekt</button>
  <label>Szenario <select id="szenario" title="'ist' = unveränderter Standort; andere Szenarien = gespeicherte Maßnahmenlisten."></select></label>
  <label title="Blendet Meteo-Profil, PALM-Bäume, Modus, Puffer, Logs, Protokoll und die ausgeführten Kommandozeilenbefehle ein."><input id="erweitert" type="checkbox"> Erweitert</label>
  <span class="felderwahl" style="margin-left:auto" title="Felder ein- und ausklappen; die übrigen nutzen dann die ganze Breite">Felder
@@ -360,7 +361,7 @@ function hashAnwenden(){if(!HASH)return;const h=HASH;HASH=null;
 const ctx=$('karte').getContext('2d');
 // PALM building_type 1–6 (urban_surface_mod.f90, building_type_name)
 const GTYP={1:'Wohngebäude bis 1950',2:'Wohngebäude 1951–2000',3:'Wohngebäude ab 2001',4:'Bürogebäude bis 1950',5:'Bürogebäude 1951–2000',6:'Bürogebäude ab 2001'};
-let poly=null,MWERTE=null,PLANBILD=null,planStandort=null;   // Polygon im Zeichnen: [{x,y,mx,my}], maus = [mx,my]
+let STANDORTE=[],poly=null,MWERTE=null,PLANBILD=null,planStandort=null;   // Polygon im Zeichnen: [{x,y,mx,my}], maus = [mx,my]
 
 // Rückfrage im Fenster statt confirm(): der eingebaute Browser der Desktop-App zeigt confirm() nicht an
 function frage(text){return new Promise(ok=>{const d=document.createElement('div');d.className='schwebend';d.setAttribute('role','dialog');d.style.top='25vh';d.style.width='min(460px,92vw)';
@@ -413,7 +414,7 @@ async function start(){
   try{const g=await api('/api/gattungen');$('part').innerHTML=g.map(p=>`<option value="${p.gattung}">${p.gattung} (${p.hoehe_m} m, Ø ${p.kronendurchmesser_m} m${p.projektwerte?', Projektwerte':''})</option>`).join('')}
   catch(e){$('part').innerHTML='<option value="">palm_csd nicht verfügbar</option>'}
   await antriebeLaden();
-  const so=await api('/api/standorte');
+  const so=await api('/api/standorte');STANDORTE=so;
   if(!so.length){meldung('Keine Standortpakete gefunden (KC_PAKETE prüfen, Hilfe Abschnitt Start).',1);return}
   $('standort').innerHTML=so.map(s=>`<option value="${s.id}">${s.name||s.id}</option>`).join('');
   const hs=HASH&&HASH.get('standort'),hz=HASH&&HASH.get('szenario');if(hs&&so.some(s=>s.id===hs))$('standort').value=hs;
@@ -424,7 +425,19 @@ async function start(){
 async function laden(sz){
  try{Z=await api(`/api/zustand?standort=${$('standort').value}&szenario=${sz}`);if(planStandort!==Z.standort){planStandort=Z.standort;PLANBILD=null;ZOOM=1;$('karte').style.width='';$('zoomtext').textContent='100 %';await planeLaden()}zeigen();await faelleLaden();meldung(`Szenario ${Z.szenario} geladen.`)}catch(e){meldung(e.message,1)}
 }
-$('standort').onchange=()=>{metaCache={};laden('ist')};$('szenario').onchange=()=>laden($('szenario').value);
+$('standort').onchange=()=>{metaCache={};laden('ist')};
+$('projektneu').onclick=()=>{if(!Z)return;const d=document.createElement('div');d.className='schwebend';d.setAttribute('role','dialog');d.style.top='20vh';d.style.width='min(460px,92vw)';
+ const st=(STANDORTE.find(x=>x.id===Z.standort)||{}).standort||Z.standort;
+ d.innerHTML=`<div class="schwebkopf"><b style="flex:1">Neues Projekt am Standort ${besc(st)}</b><button data-zu>×</button></div>
+  <div class="row"><label>Name <input id="pjname" type="text" placeholder="z. B. sus_gruppe1" maxlength="24"></label></div>
+  <div class="row"><label style="flex:1">Titel <input id="pjtitel" type="text" style="width:100%" placeholder="Fragestellung der Gruppe"></label></div>
+  <p class="hint">Basismodell, Pläne und kuratiertes Klima kommen vom Standort; Varianten, Fälle und Ergebnisse gehören dem Projekt.</p>
+  <div class="row" style="justify-content:flex-end"><button data-zu>Abbrechen</button><button data-ok class="an">Anlegen</button></div>`;
+ d.querySelectorAll('[data-zu]').forEach(b=>b.onclick=()=>d.remove());
+ d.querySelector('[data-ok]').onclick=async()=>{try{const r=await post('/api/projekt',{name:d.querySelector('#pjname').value.trim(),standort:Z.standort,titel:d.querySelector('#pjtitel').value.trim()});
+  d.remove();STANDORTE=r.standorte;$('standort').innerHTML=STANDORTE.map(x=>`<option value="${x.id}">${besc(x.name||x.id)}</option>`).join('');$('standort').value=r.id;metaCache={};await laden('ist');
+  meldung(`Projekt ${r.id} angelegt: jetzt im Reiter „Szenario“ eine Variante anlegen.`)}catch(e){meldung(e.message,1)}};
+ document.body.appendChild(d);d.querySelector('#pjname').focus()};$('szenario').onchange=()=>laden($('szenario').value);
 
 // ---------- Plan als Zeichenvorlage (plan.py): nur Anzeige, nie Teil des Modells ----------
 async function planeLaden(){const alt=$('plan').value;

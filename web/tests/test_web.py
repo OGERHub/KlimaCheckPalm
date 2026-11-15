@@ -248,6 +248,32 @@ class Projektablage(unittest.TestCase):
         self.assertTrue((self.r / "sz" / "alt" / "plan_b.json").exists())
         self.assertEqual(self.sp.szenarien("neu"), ["ist", "plan_a"])
 
+    def test_projekt_an_fremdem_standort(self):
+        """Standort und Projekt (docs/ablage.md): Paket vom Standort, Varianten eigen, Klima als Verweis."""
+        (self.r / "projekte" / "neu" / "projekt.json").write_text(json.dumps({"rechnung": ["les_standard"], "klima": [
+            {"name": "m", "art": "messung", "reihe": "klima/m/m_protokoll.json", "tag": "2026-06-27"},
+            {"name": "s", "art": "messung", "rezept": "../steinmuehle/klima/a.json", "tag": "2026-06-27"},
+            {"name": "h", "art": "ideal", "profil": "heisser_tag", "tag": "2026-07-20"}]}))
+        self.sp.projekt_anlegen("sus1", "neu", "Gruppe 1")
+        self.sp.projekt_anlegen("sus2", "alt")
+        pj = json.loads((self.r / "projekte" / "sus1" / "projekt.json").read_text())
+        self.assertEqual((pj["standort"], pj["rechnung"], pj["varianten"]), ("neu", ["les_standard"], []))
+        self.assertEqual([k.get("reihe") or k.get("rezept") or k["profil"] for k in pj["klima"]],
+                         ["../neu/klima/m/m_protokoll.json", "../steinmuehle/klima/a.json", "heisser_tag"])
+        st = {d["id"]: d for d in self.sp.standorte()}
+        self.assertEqual((st["sus1"]["standort"], st["sus1"]["name"], st["sus2"]["standort"]), ("neu", "Gruppe 1", "alt"))
+        self.assertEqual(self.sp.paket_ordner("sus1"), self.r / "projekte" / "neu" / "paket")
+        self.assertEqual(self.sp.paket_ordner("sus2"), self.r / "pakete" / "alt")
+        self.assertEqual(self.sp.standort_ordner("sus1"), self.r / "projekte" / "neu")
+        self.sp.neues_szenario("sus1", "plan_a")
+        self.assertTrue((self.r / "projekte" / "sus1" / "varianten" / "plan_a.json").exists())
+        self.assertEqual(self.sp.szenarien("neu"), ["ist"])                 # Varianten der Gruppe bleiben im Projekt
+        self.assertIs(self.sp.standort("sus1"), self.sp.standort("neu"))    # Paket einmal geladen
+        with self.assertRaisesRegex(ValueError, "schon"):
+            self.sp.projekt_anlegen("sus1", "neu")
+        with self.assertRaisesRegex(ValueError, "unbekannt"):
+            self.sp.projekt_anlegen("sus3", "gibtsnicht")
+
     def test_meteo_im_gemeinsamen_ordner(self):
         self.assertEqual(self.sp._antrieb_ordner(), self.r / "gemeinsam" / "klima" / "meteo")
 
