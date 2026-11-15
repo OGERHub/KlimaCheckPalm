@@ -75,10 +75,10 @@ Die Seite startet nichts.
 - **Mitte:** Bedienleiste mit Reitern **Szenario**, **Maßnahmen**, **Rechnen** und (erweitert)
   **Logs**; unten das Statusfeld mit Meldungen und Fehlern.
 - **Rechts:** oben Auswahl von Simulation, Mittelwerten, Skala und Uhrzeit (erweitert auch
-  „Vergleich mit Simulation“ und „Zeigen“); darunter **Maßnahmen vergleichen** (jede Variante als
-  Unterschied zum Ist-Zustand); dann **Eine Simulation im Einzelnen** mit drei Karten: gefühlte
-  Hitze (UTCI, wahlweise PT), Strahlung auf den Körper (T_mrt) und Oberflächentemperatur; darunter
-  **Messpunkte und Tagesgang**.
+  „Vergleich mit Simulation“ und „Zeigen“); darunter drei Reiter in dieser Reihenfolge: **Eine Simulation**
+  (Vorgabe; drei Karten: gefühlte Hitze UTCI, wahlweise PT, Strahlung auf den Körper T_mrt,
+  Oberflächentemperatur), **Simulationen vergleichen** (A gegen B) und **Maßnahmen vergleichen** (jede Variante
+  als Unterschied zur Basis); in allen dreien darunter **Messpunkte und Tagesgang**.
 
 **Einfach und erweitert.** Ohne „Erweitert“ sieht man nur, was für einen einfachen oder mittleren
 Lauf nötig ist: Beläge, Vegetation malen, Baum (Stufe 2), Wetterauswahl und „Simulation starten“
@@ -526,10 +526,11 @@ Jede weitere Ausgabe (Θ, Wind, Flüsse, PALM-BIO-UTCI …) zeigt die linke Kart
 Tagesgänge zeigen dann Simulation − Vergleich zur gleichen Uhrzeit: blau niedriger, rot höher,
 weiß kein Unterschied; die Legende nennt den mittleren Unterschied im Hof in Worten.
 
-**Messpunkte:** Klick in eine der drei Karten setzt einen Messpunkt (P1, P2 …), Ziehen eine Fläche
+**Messpunkte:** Klick in eine Ergebniskarte setzt einen Messpunkt (P1, P2 …), Ziehen eine Fläche
 (F1 …, Mittelwert der Zellen). Bis zu acht; sie bleiben für den Standort im Browser gespeichert und
 gelten für jede Simulation. Das Feld „Messpunkte und Tagesgang“ zeigt für eine wählbare Größe den
-Tagesgang an allen Punkten (unter den Karten) (mit Vergleich gestrichelt, oder als Unterschied), als Grafik oder
+Tagesgang an allen Punkten, in jedem Reiter und in allen Karten eingezeichnet. Gibt es einen Vergleich (B, die
+Basis bzw. „Vergleich mit Simulation“), wählt man „A und B“ (Vergleich gestrichelt) oder „Unterschied A − B“; als Grafik oder
 Tabelle, mit dem aktuellen Zeitpunkt als senkrechte Linie; „CSV“ lädt die Werte herunter. Läuft die
 gewählte Simulation noch, wachsen die Tagesgänge mit jeder neuen Ausgabe (alle 15 s geprüft).
 

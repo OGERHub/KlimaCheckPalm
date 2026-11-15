@@ -7,6 +7,9 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.9.26 – 15.11.2026
 
+- Ergebnisreiter neu geordnet: Eine Simulation (Vorgabe), Simulationen vergleichen, Maßnahmen vergleichen.
+  Messpunkte erscheinen in allen Karten und lassen sich überall setzen; der Tagesgang steht in jedem Reiter, mit
+  Vergleich wahlweise als „A und B“ oder „Unterschied A − B“.
 - Zentrale Dokumente im Wurzelordner: AGENTS (Regeln, versioniert; Lokales in `AGENTS.local.md`), ARCHITECTURE,
   SCIENCE, STATE (Arbeits- und Softwarestand zusammengeführt), DECISIONS (Index aller Entscheidungen); CLAUDE.md
   verweist auf AGENTS.md. `pruefe_dokumentation.py` prüft sie mit.
