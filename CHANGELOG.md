@@ -15,6 +15,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 - Bodenfeuchte richtiggestellt: 0,25 m³/m³ ist der Startwert in allen Schichten (PALM-LSM: 8 Schichten,
   zusammen 2,93 m); im Vorlauf fest, danach prognostisch. Vorher stand „fest“.
 - ENVI-guide-5.9.0-Beleg um General und Radiation Settings ergänzt.
+- Oberflächenmodus: „Lufttemperatur 2 m“ war das Anfangsprofil (PALMs 2-m-/10-m-Diagnosen werden im Vorlauf
+  nicht fortgeschrieben, `theta_2m*` überall 29,00 °C). Die Größe fehlt dort jetzt, die Rohausgabe ist so
+  beschriftet; der Laufbericht nennt den Grund. UTCI des Oberflächenmodus war nicht betroffen (nutzt die
+  vorgegebene Luft der untersten Höhe).
 
 ## 0.9.24 – 15.11.2026
 

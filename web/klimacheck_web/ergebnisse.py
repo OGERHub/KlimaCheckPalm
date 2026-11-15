@@ -262,7 +262,10 @@ def meta(job: Path, fall: str) -> dict:
         with Dataset(d) as nc:
             aus["zeiten"][art] = [float(t) for t in nc["time"][:]]
             vorhanden[art] = set(nc.variables)
+    ofl = _oberflaeche(job, fall)
     for g, (_, _v, text) in GROESSEN.items():
+        if g == "ta2m" and ofl:
+            continue                                     # Anfangsprofil, siehe OFL_ANFANGSWERT
         art = _art(job, fall, g)
         name = _name(g, art)
         da = vorhanden.get("3d" if art == "ofl" else art, set())
@@ -299,12 +302,31 @@ def meta(job: Path, fall: str) -> dict:
 ROH_TEXT = {"xy": "Momentanwert", "av": "30-min-Mittel", "mask": "Momentanwert", "mask_av": "30-min-Mittel"}
 
 
+# Im Oberflächenmodus nicht fortgeschriebene 2-m/10-m-Diagnosen (PALM 25.10.1): Der Vorlauf rechnet keine
+# Strömung und setzt Θ nur in der ersten Gitterschicht über den Oberflächen (time_integration_spinup.f90,
+# Z. 280–310). calc_2m_temperature, calc_2m_mixing_ratio und calc_wind_10m (diagnostic_output_quantities_mod.f90)
+# interpolieren bei z_mo < 2 m bzw. < 10 m zwischen höheren Gitterebenen, die im Vorlauf auf dem Anfangsprofil
+# bleiben. Geprüft an kc_opendata_steinmuehle_dc_alle_ofl_3: theta_2m* überall 29,00 °C (= pt_surface 302,15 K)
+# zu jeder Zeit, die vorgegebene Luft in 0,5 m dagegen 26,6–35,7 °C.
+OFL_ANFANGSWERT = ("theta_2m*", "ta_2m*", "qv_2m*", "wspeed_10m*")
+
+
+def _oberflaeche(job: Path, fall: str) -> bool:
+    import json
+    f = job / f"{fall}_fall.json"
+    try:
+        return json.loads(f.read_text(encoding="utf-8")).get("modus") == "oberflaeche"
+    except (OSError, ValueError):
+        return False
+
+
 def _rohliste(job: Path, fall: str, art: str) -> list[tuple[str, str]]:
     """Alle Felder (Zeit, Ebene, y, x) einer Ausgabedatei als Expertengrößen 'roh|art|name|ebene'."""
     d = _datei(job, fall, art)
     if d is None:
         return []
     aus = []
+    ofl = _oberflaeche(job, fall)
     with Dataset(d) as nc:
         for name, v in nc.variables.items():
             if len(v.dimensions) != 4 or v.dimensions[0] != "time":
@@ -319,7 +341,9 @@ def _rohliste(job: Path, fall: str, art: str) -> list[tuple[str, str]]:
                     lage = f", {int(h)}. Gitterebene über Grund (geländefolgend)"
                 else:
                     lage = f", Ebene {h:g} m über dem tiefsten Punkt"
-                aus.append((f"roh|{art}|{name}|{k}", f"{name} ({einheit}){lage} – {ROH_TEXT[art]}"))
+                zusatz = (" – im Oberflächenmodus Anfangsprofil, im Vorlauf nicht fortgeschrieben"
+                          if ofl and name.replace("_xy", "").replace("_av", "") in OFL_ANFANGSWERT else "")
+                aus.append((f"roh|{art}|{name}|{k}", f"{name} ({einheit}){lage} – {ROH_TEXT[art]}{zusatz}"))
                 if "*" in name:
                     break
     return aus

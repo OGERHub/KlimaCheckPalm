@@ -74,5 +74,15 @@ class Bericht(unittest.TestCase):
             self.assertEqual(h2.parent.name, "vergleich")
 
 
+class Oberflaeche(unittest.TestCase):
+    def test_modus_erkannt(self):
+        with tempfile.TemporaryDirectory() as t:
+            j = Path(t)
+            (j / "f_fall.json").write_text(json.dumps({"modus": "oberflaeche"}))
+            self.assertTrue(ergebnisse._oberflaeche(j, "f"))
+            self.assertFalse(ergebnisse._oberflaeche(j, "fehlt"))
+            self.assertIn("ta_2m*", ergebnisse.OFL_ANFANGSWERT)
+
+
 if __name__ == "__main__":
     unittest.main()

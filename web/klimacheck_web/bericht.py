@@ -216,9 +216,10 @@ def _kenn_html(k: dict, modus: str | None = None) -> str:
     t = []
     if modus == "oberflaeche":
         t.append('<p class="warn">Oberflächenmodus: Luft und Wind sind vorgegeben, nicht berechnet. Θ zeigt die '
-                 'Vorgabe der untersten Höhe; die 2-m-Diagnose (Lufttemperatur 2 m) folgt ihr im Vorlauf nicht und ist '
-                 'hier nicht zu deuten (Ursache nicht geprüft). Aussagekräftig sind T_mrt, Oberflächentemperatur und '
-                 'UTCI relativ zwischen Varianten.</p>')
+                 'Vorgabe der untersten Höhe. Die 2-m- und 10-m-Diagnosen von PALM (theta_2m*, ta_2m*, qv_2m*, '
+                 'wspeed_10m*) bleiben im Vorlauf auf dem Anfangsprofil und fehlen deshalb hier '
+                 '(ergebnisse.OFL_ANFANGSWERT). Aussagekräftig sind T_mrt, Oberflächentemperatur und UTCI relativ '
+                 'zwischen Varianten.</p>')
     for g, d in k["groessen"].items():
         zeilen = [[z["index"], z.get("ortszeit_h"), z.get("zellen"), z.get("min"), z.get("p5"), z.get("mittel"),
                    z.get("median"), z.get("p95"), z.get("max")] for z in d["zeiten"]]

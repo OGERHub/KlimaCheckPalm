@@ -534,6 +534,10 @@ auf eine Größe, erklärt ein kurzer Text in einfachen Worten, was sie bedeutet
 im Tooltip der Liste. Gruppen, Einheiten, Skalen und Erklärungen stehen in
 `web/klimacheck_web/groessen.json`.
 
+Im Oberflächenmodus fehlt „Lufttemperatur 2 m“ (ab 0.9.25): PALMs 2-m- und 10-m-Diagnosen bleiben im Vorlauf auf
+dem Anfangsprofil (siehe [Methode, Ausgabe](../palm/methode-les-tagesgang.md)); in der Rohausgabe sind sie so
+beschriftet.
+
 Normal: T_mrt, UTCI, Wind, **Lufttemperatur 2 m** (PALM `ta_2m*`: Temperatur 2 m über der jeweiligen
 Oberfläche, mit dem Druck dieser Höhe) und Oberflächentemperatur. Mit „Erweitert“ zusätzlich die
 potentielle Temperatur Θ und **alle ausgegebenen Felder roh** (PALM-Name, Einheit, Datei, Ebene, ohne
