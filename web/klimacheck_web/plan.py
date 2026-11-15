@@ -89,7 +89,11 @@ def _rgba(r, ziel_tr, breite, hoehe, epsg) -> np.ndarray:
 
 
 def png(rgba: np.ndarray) -> bytes:
+    """PNG ohne Georeferenz (die Lage steckt im Modellgitter); rasterio warnt sonst bei jedem Bild."""
+    import warnings
+    from rasterio.errors import NotGeoreferencedWarning
     from rasterio.io import MemoryFile
+    warnings.filterwarnings("ignore", category=NotGeoreferencedWarning)
     with MemoryFile() as m:
         with m.open(driver="PNG", width=rgba.shape[2], height=rgba.shape[1], count=4, dtype="uint8") as d:
             d.write(rgba)
@@ -121,7 +125,8 @@ def _ueberdeckung(s, r) -> float:
     x, y = modell_zu_welt(s, jj * s.zelle, (ny - ii) * s.zelle)
     x, y = (np.asarray(v).ravel() for v in (x, y))
     px_, py_ = umproj(f"EPSG:{s.epsg}", r.crs, x.tolist(), y.tolist())
-    spalte, zeile = ~r.transform * (np.asarray(px_), np.asarray(py_))
+    i, px_, py_ = ~r.transform, np.asarray(px_), np.asarray(py_)
+    spalte, zeile = i.a * px_ + i.b * py_ + i.c, i.d * px_ + i.e * py_ + i.f
     drin = (spalte >= 0) & (spalte < r.width) & (zeile >= 0) & (zeile < r.height)
     return float(drin.mean())
 

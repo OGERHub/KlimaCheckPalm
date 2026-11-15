@@ -64,7 +64,8 @@ class Plan(unittest.TestCase):
             for c, r in ((0, 0), (17, 41), (89, 59)):
                 u, v = (c + 0.5) * s.zelle / p, s.form[0] * s.zelle - (r + 0.5) * s.zelle / p
                 erwartet = modell_zu_welt(s, u, v)
-                np.testing.assert_allclose(tr * (c + 0.5, r + 0.5), erwartet, atol=1e-6)
+                x, y = c + 0.5, r + 0.5
+                np.testing.assert_allclose((tr.a * x + tr.b * y + tr.c, tr.d * x + tr.e * y + tr.f), erwartet, atol=1e-6)
 
     def test_ohne_koordinatensystem_abgelehnt(self):
         from klimacheck_web import plan
