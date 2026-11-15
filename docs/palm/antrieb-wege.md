@@ -135,6 +135,15 @@ voneinander ab: Über das ganze Jahr ist die rH aus x im Mittel 0,5 Prozentpunkt
 Streuung beträgt 2,5 Prozentpunkte, in Einzelstunden bis 15 Prozentpunkte. Der Adapter nutzt RF und
 vermerkt die größte Abweichung im gewählten Fenster.
 
+**Bezug und Einsatz (Projektleiter, 15.11.2026):** Die TRY-Jahre stammen aus dem Klimaberatungsmodul des DWD
+(Kundenportal, manueller Download je Kachel). Sie sind die abgestimmten Referenzdaten für Planungszwecke. Für
+Extremsimulationen gelten sie nur eingeschränkt: Der Bezugszeitraum 1995–2012 enthielt nach Einschätzung des
+Projektleiters außer 2003 keine Hitze wie die Jahre seit etwa 2018. Für Extreme dient deshalb TRY2045 (extremer
+Sommer) und, für reale Tage, die eigene Messung. Der stündliche 1-km-Basisdatensatz der TRY auf opendata.dwd.de
+(`grids_germany/hourly/Project_TRY/`, 1995–2012, je Größe Monatsdateien als NetCDF;
+[Krähenmann et al.](../literatur/literatur.md#dwd_try_basis_v001)) wird deshalb vorerst nicht als Quelle
+angebunden; höchstens einmalig für den Server, wenn ein bestimmter realer Tag aus diesem Zeitraum gebraucht wird.
+
 **Gebaut (15.11.2026, Zelle 507694087595, Steinmühle), Vorschlag zur Prüfung:**
 - `projekte/steinmuehle/klima/try2015_hitze`: TRY2015 extremer Sommer, 08.–10.07.
   - Heißestes Drei-Tage-Fenster mit wenig Wind (2,1 m/s) und wenig Bewölkung (1,5 Achtel).
