@@ -157,6 +157,15 @@ class Gelaende(unittest.TestCase):
         with self.assertRaises(ValueError):
             homogen(np.full((2, 2), np.nan))
 
+    def test_wind_im_oberflaechenmodus_vorgegeben(self):
+        # 15.11.2026: im Vorlauf ist u_xy/v_xy nur Startfeld und über Gelände Füllwert -> Profilwind
+        from klimacheck_web.ergebnisse import _ofl_wind
+        with tempfile.TemporaryDirectory() as d:
+            job = Path(d)
+            (job / "f_fall.json").write_text(json.dumps({"modus": "oberflaeche", "antrieb": {"wind_10m": 2.5}}))
+            (job / "g_fall.json").write_text(json.dumps({"modus": "les", "antrieb": {"wind_10m": 2.5}}))
+            self.assertEqual((_ofl_wind(job, "f"), _ofl_wind(job, "g"), _ofl_wind(job, "x")), (2.5, None, None))
+
 
 class MeteoProfilWasser(unittest.TestCase):
     def test_wasser_t_gespeichert_und_geprueft(self):

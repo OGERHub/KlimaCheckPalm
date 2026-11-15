@@ -5,6 +5,14 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](docs/arbeitsstand.md).
 
+## 0.9.21 – 15.11.2026
+
+- Ergebnisse im Oberflächenmodus: „Wind“ zeigt den vorgegebenen 10-m-Wind des Meteo-Profils (einheitlich), mit dem
+  auch die UTCI dieses Modus gerechnet wird. Vorher zeigte die Karte u_xy/v_xy der festen 1,5-m-Ebene: im Vorlauf nur
+  das Startfeld (PALM `time_integration_spinup.f90` setzt u, v nur in der ersten Schicht über den Oberflächen und
+  danach zurück) und über höherem Gelände Füllwerte (grau). Der Vergleich LES gegen Oberfläche zeigt bei Wind damit
+  „LES 1,5 m minus Vorgabe“.
+
 ## 0.9.20 – 15.11.2026
 
 - Gesamtreihe und Kalender: `reihe_bauen.py … --ganz` baut eine Quelle ganz (z. B. ein TRY-Jahr); unter „Wetter“

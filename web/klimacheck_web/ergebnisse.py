@@ -21,7 +21,7 @@ externe Prüfung E1). LES: Eingänge in 1,5 m aus derselben Datei. Oberflächenm
 Luft Θ und q in der untersten xy-Höhe (die im Vorlauf vorgegebene Luft, im Hof praktisch
 homogen; mit Gelände liegen die festen xy-Ebenen in höheren Zellen im Boden, dort gilt der
 Median der gültigen Zellen), T_mrt aus rtm_mrt, Wind = 10-m-Wind des Meteo-Profils (fest, ohne
-Turbulenz). LES: Luft und Wind 1,5 m über Grund aus der geländefolgenden Maskenausgabe
+Turbulenz; so zeigt ihn auch die Karte „Wind“). LES: Luft und Wind 1,5 m über Grund aus der geländefolgenden Maskenausgabe
 (<fall>_masked*.nc, PALM mask_k_over_surface, ab 14.11.2026), sonst aus den xy-Schnitten (ältere
 Läufe; über höherem Gelände dort ohne Wert). Lufttemperatur 2 m: PALM ta_2m* (Größe ta2m).
 Laufende Fälle (noch keine NetCDF-Ausgabe): Vorschau aus den Binärdateien PLOT2D_XY_* im
@@ -81,6 +81,23 @@ def _art(job: Path, fall: str, groesse: str) -> str:
         if d is None or not _hat(d, "bio_mrt*_xy"):
             return "3d"                                  # Oberflächenmodus: T_mrt aus rtm_mrt
     return art
+
+
+def _ofl_wind(job: Path, fall: str) -> float | None:
+    """Oberflächenmodus: fester 10-m-Wind des Meteo-Profils, sonst None.
+
+    Im Vorlauf rechnet PALM keine Strömung (time_integration_spinup.f90: u, v nur in der ersten Schicht über
+    den Oberflächen auf u_init, mindestens 0,1 m/s, danach zurückgesetzt). u_xy, v_xy sind dort Startwerte,
+    und die feste xy-Ebene liegt über höherem Gelände im Boden (Füllwerte). Gezeigt wird deshalb der Wind,
+    mit dem KlimaCheck auch die UTCI des Oberflächenmodus rechnet."""
+    import json
+    f = job / f"{fall}_fall.json"
+    if not f.exists():
+        return None
+    fj = json.loads(f.read_text(encoding="utf-8"))
+    if fj.get("modus") != "oberflaeche":
+        return None
+    return float((fj.get("antrieb") or {}).get("wind_10m", 2.0))
 
 
 def _hat(d: Path, name: str) -> bool:
@@ -242,6 +259,8 @@ def meta(job: Path, fall: str) -> dict:
                 art, " – Momentanwert" if art != GROESSEN[g][0] else "")
             if g in ("utci", "utci_av") and art in ("xy", "av"):
                 zusatz = " – nachberechnet aus der LES-Ausgabe"
+            if g == "wind" and art == "xy" and _ofl_wind(job, fall) is not None:
+                text, zusatz = "Wind (m/s)", " – vorgegeben: 10-m-Wind des Meteo-Profils, im Vorlauf nicht berechnet"
             if g == "theta" and art == "xy":               # Oberflächenmodus: nur unterste Höhe ist Luftvorgabe
                 text, zusatz = "Θ unterste Höhe (°C)", " – im Vorlauf vorgegebene Luft"
             aus["groessen"][g] = text + zusatz
@@ -489,6 +508,8 @@ def feld(job: Path, fall: str, groesse: str, zeit: int = -1) -> tuple[np.ndarray
         if m is not None:                                 # LES: geländefolgend 1,5 m über Grund
             a = m["ws"] if groesse == "wind" else m["th"] - 273.15
             f = a[: kern.shape[0], : kern.shape[1]][kern].reshape(ny, nx)
+        elif groesse == "wind" and _ofl_wind(job, fall) is not None:
+            f = np.full((ny, nx), _ofl_wind(job, fall))  # Oberflächenmodus: vorgegeben, einheitlich
         elif groesse == "wind":
             f = np.hypot(schnitt("u_xy"), schnitt("v_xy"))
         elif art == "3d":                                 # rtm_mrt (K), 0 außerhalb der MRT-Boxen
