@@ -1,7 +1,9 @@
 """Ergebnisse eines fertigen Falls in den Datenordner ablegen (Schicht 2 in docs/ablage.md).
 
     python -m klimacheck_web.ablegen <fall> [--git]
-    python -m klimacheck_web.ablegen --alle [--git]      fertige Fälle nachholen, die noch nicht abgelegt sind
+    python -m klimacheck_web.ablegen --batch <name> [--batch …] [--git]   fertige Fälle dieser Batches nachholen
+    python -m klimacheck_web.ablegen --projekt <id> [--git]              fertige Fälle dieses Projekts (standort_id)
+    python -m klimacheck_web.ablegen --alle [--git]                      alle fertigen Fälle in KC_JOBS
 
 Ziel: <KC_DATEN>/projekte/<standort_id>/ergebnisse/<fall>/, ohne Projektordner <KC_DATEN>/ergebnisse/<fall>/:
   <fall>_bericht.html/.json/.sha256   Laufbericht (klimacheck_web.bericht; im Jobordner erzeugt, falls er fehlt)
@@ -107,17 +109,42 @@ def ablegen(sp, fall: str, git: bool = False) -> dict:
     return aus
 
 
+def auswahl(sp, batches: list[str] | None = None, projekt: str | None = None, alle: bool = False) -> list[str]:
+    """Fertige Fälle nach Batch (batch.json, eintraege[].fall), Projekt (fall.json, standort_id) oder alle."""
+    fertig = {p.parent.name for p in sp.k.jobs.glob("*/FERTIG")}
+    if alle:
+        return sorted(fertig)
+    faelle = set()
+    for b in batches or []:
+        d = sp.k.batches / b / "batch.json"
+        if not d.exists():
+            raise SystemExit(f"Batch {b}: {d} fehlt")
+        faelle |= {e["fall"] for e in json.loads(d.read_text(encoding="utf-8"))["eintraege"]}
+    if projekt:
+        for f in fertig:
+            try:
+                if json.loads((sp.k.jobs / f / f"{f}_fall.json").read_text(encoding="utf-8")).get("standort_id") == projekt:
+                    faelle.add(f)
+            except (OSError, ValueError):
+                pass
+    return sorted(faelle & fertig)
+
+
 def main(argv=None) -> int:
     from .speicher import Speicher
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("fall", nargs="?")
-    ap.add_argument("--alle", action="store_true", help="alle fertigen, noch nicht abgelegten Fälle")
+    ap.add_argument("--batch", action="append", metavar="NAME", help="fertige Fälle dieses Batches; mehrfach")
+    ap.add_argument("--projekt", metavar="ID", help="fertige Fälle dieses Projekts (standort_id)")
+    ap.add_argument("--alle", action="store_true", help="alle fertigen Fälle in KC_JOBS")
     ap.add_argument("--git", action="store_true", help="Textdateien des Ordners ins Daten-git eintragen")
     a = ap.parse_args(argv)
-    if bool(a.fall) == a.alle:
-        ap.error("genau eines: <fall> oder --alle")
+    wahl = [bool(a.fall), bool(a.batch or a.projekt), a.alle]
+    if sum(wahl) != 1:
+        ap.error("genau eines: <fall>, --batch/--projekt oder --alle")
     sp = Speicher()
-    faelle = [a.fall] if a.fall else sorted(p.parent.name for p in sp.k.jobs.glob("*/FERTIG"))
+    faelle = [a.fall] if a.fall else auswahl(sp, a.batch, a.projekt, a.alle)
+    print(f"{len(faelle)} Fälle", file=sys.stderr)
     for f in faelle:
         print(json.dumps(ablegen(sp, f, a.git), ensure_ascii=False))
     return 0

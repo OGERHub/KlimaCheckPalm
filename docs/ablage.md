@@ -53,7 +53,7 @@ hat der Server: Nur er rechnet und legt Ergebnisse ab; dezentrale Kopien sind Sp
 
 - **Schicht 2** schreibt `python -m klimacheck_web.ablegen <fall> --git`, einmalig. Jeder Lauf ruft es nach
   `FERTIG` selbst auf (Einzelstart und Batch; Batches, die vor 0.9.25 angelegt wurden, nicht). Nachholen:
-  `… ablegen --alle --git`. Eingetragen werden nur die Dateien dieses Ordners; andere Änderungen im
+  `… ablegen --batch <name> --git` (mehrfach), `--projekt <id>` oder `--alle`. Eingetragen werden nur die Dateien dieses Ordners; andere Änderungen im
   Datenordner bleiben unberührt. Damit steht auch die Prüfsumme des Berichts im git.
 - **Schicht 3** übergibt `site/gemeinsam/scripts/lauf_paket.py packen <jobordner>` als tar nach
   `KC_PALM_ARBEIT/LIEFERUNG/`; der Empfänger prüft das Entpackte mit `lauf_paket.py pruefen <ordner>` gegen die

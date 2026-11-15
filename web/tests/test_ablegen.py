@@ -67,6 +67,21 @@ class Ablegen(unittest.TestCase):
             self.assertIn("nicht fertig", ablegen.ablegen(sp, "c")["status"])
 
 
+class Auswahl(unittest.TestCase):
+    def test_batch_projekt_alle(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t); jobs, bat = t / "JOBS", t / "batches"
+            fertig(jobs, "a", "p1"); fertig(jobs, "b", "p2"); job(jobs, "c", 0.0)
+            (bat / "x").mkdir(parents=True)
+            (bat / "x" / "batch.json").write_text(json.dumps({"eintraege": [{"fall": "a"}, {"fall": "c"}]}))
+            sp = SimpleNamespace(k=SimpleNamespace(jobs=jobs, batches=bat))
+            self.assertEqual(ablegen.auswahl(sp, ["x"]), ["a"])          # c ist nicht fertig
+            self.assertEqual(ablegen.auswahl(sp, projekt="p2"), ["b"])
+            self.assertEqual(ablegen.auswahl(sp, alle=True), ["a", "b"])
+            with self.assertRaises(SystemExit):
+                ablegen.auswahl(sp, ["fehlt"])
+
+
 @mock.patch.object(ergebnisse, "feld", falsches_feld)
 @mock.patch.object(ergebnisse, "meta", falsches_meta)
 class Rohpaket(unittest.TestCase):
