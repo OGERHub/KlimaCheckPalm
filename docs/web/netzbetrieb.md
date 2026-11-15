@@ -72,6 +72,22 @@ curl -H "X-KC-Zugang: <Schlüssel>" http://hal2:8008/api/health
   Anmeldungen verfallen.
 - Am Server selbst (`http://127.0.0.1:8008`) braucht es keinen Schlüssel.
 
+## Uni-Netz über VPN (Befund 15.11.2026)
+
+hal2 hängt im WLAN (`wlo1`, 192.168.8.x) und über das VPN der Universität im Uni-Netz (`tun0`, 137.248.x; die
+Adresse kann mit jeder VPN-Verbindung wechseln, `ip -4 addr show tun0`). Das Uni-Netz lässt Verbindungen zu einem
+VPN-Client nur zu, wenn auch der aufrufende Rechner im VPN ist. Rechner ohne VPN erreichen hal2 nicht, auch
+wenn der Server auf `0.0.0.0` lauscht und auf hal2 keine Firewall aktiv ist. Also:
+
+- im selben WLAN: `http://<wlo1-Adresse>:8008`;
+- aus dem Uni-Netz: beide Rechner im VPN, dann `http://<tun0-Adresse>:8008`;
+- Dauerbetrieb für andere: feste Adresse für hal2 im Institutsnetz (Frage an das HRZ), keine Portweiterleitung
+  (unverschlüsseltes HTTP mit gemeinsamem Schlüssel).
+
+Ohne aktive Firewall (`sudo ufw status`: inactive) erreicht jeder den Server, der hal2 erreicht. Für längeren
+Betrieb ufw einschalten und Port 8008 nur für die gewollten Netze öffnen (vorher `sudo ufw allow ssh`, falls
+hal2 per ssh bedient wird).
+
 ## Wenn es nicht geht
 
 | Beobachtung | Ursache, Abhilfe |
