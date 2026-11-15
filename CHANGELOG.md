@@ -7,6 +7,9 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.9.25 – 15.11.2026
 
+- **Liebig-Absturz behoben** (SIGFPE `urban_surface_mod.f90:5097`): Gründach auf Stahldach macht die Kopplung Grün–Dach
+  in PALM instabil. Unter Gründach nimmt der Treiber jetzt die Schichten des häufigsten unkritischen Dachsatzes
+  (Entscheidung Projektleiter, Option B), ausgewiesen als Modellanpassung. Eingegrenzt mit `usm_bisektion.py`.
 - **Fehler behoben, Gebäudeschichten aus Paket-Materialien (ENVI-met-Import: KAM Steinmühle, Liebig):**
   `building_thickness` enthielt die kumulierte Tiefe statt der Dicke je Schicht. PALM addiert die Werte selbst
   (`urban_surface_mod.f90`, Z. 2624–2645), die Wände und Dächer waren also zu dick und zu träge. Betroffen sind

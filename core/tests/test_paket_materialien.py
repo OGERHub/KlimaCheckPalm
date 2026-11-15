@@ -36,6 +36,32 @@ def paket(drehung=0.0):
                     materialien=MAT, wand_code=w, dach_code=d, drehung_grad=drehung)
 
 
+STAHL = {"schichten": [{"dicke": 0.01, "lambda": 45.0, "rho_c": 3.744e6}] * 4, "albedo": 0.7, "emissivity": 0.1,
+         "z0": 0.02, "name": "Stahl"}
+
+
+class Gruendach(unittest.TestCase):
+    def test_metalldach_unter_gruen_ersetzt(self):
+        mat = {"boden": MAT["boden"], "gebaeude": dict(MAT["gebaeude"], **{"3": STAHL})}
+        s = paket(); s.materialien = mat
+        s.dach_code[0, 1] = 3                                        # zweite Zelle: Stahldach
+        s.gruen_dach = np.zeros(s.form); s.gruen_dach[0, 1] = 1.0
+        erg = pids_felder(s, K)
+        b = erg["bericht"]["paket_materialien"]["gruendach_unterbau"]
+        self.assertEqual([(x["satz"], x["zellen"], x["ersatz"]) for x in b], [("3", 1, "1")])
+        th = erg["felder"]["building_thickness"][2, :, -1, :]
+        self.assertTrue(np.allclose(th[:, 1], [0.15, 0.15, 0.075, 0.075]))  # Gründach: Satz 1 statt Stahl
+        lam = erg["felder"]["building_heat_conductivity"][2, :, -1, :]
+        self.assertTrue(np.allclose(lam[:, 1], 0.4))
+
+    def test_ohne_gruen_unveraendert(self):
+        mat = {"boden": MAT["boden"], "gebaeude": dict(MAT["gebaeude"], **{"3": STAHL})}
+        s = paket(); s.materialien = mat; s.dach_code[0, 1] = 3
+        erg = pids_felder(s, K)
+        self.assertEqual(erg["bericht"]["paket_materialien"]["gruendach_unterbau"], [])
+        self.assertTrue(np.allclose(erg["felder"]["building_heat_conductivity"][2, :, -1, 1], 45.0))
+
+
 class Materialien(unittest.TestCase):
     def test_pruefung_kennt_paketcodes(self):
         self.assertEqual(pruefe(paket(), K), [])

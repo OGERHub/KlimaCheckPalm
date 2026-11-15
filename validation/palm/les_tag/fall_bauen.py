@@ -50,7 +50,7 @@ from pyproj import Transformer
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "core"))
 from klimacheck_core.antrieb import (SimpleForcing, les_fenster, reihe_als_simple, reihe_laden, wasser_tagesmittel,  # noqa: E402
                                      strahlung_reihe, synthetic_yaml, synthetic_yaml_reihe)
-from klimacheck_core.palm_treiber import rauigkeit_text  # noqa: E402
+from klimacheck_core.palm_treiber import gruendach_text, rauigkeit_text  # noqa: E402
 from klimacheck_core.domain import (ausschneiden, h_max, mit_puffer, puffer_zellen,  # noqa: E402
                                     vertikales_gitter)
 
@@ -651,8 +651,10 @@ def main(argv=None) -> dict:
         "drehung_grad": szene.drehung_grad if a.paket else 0.0,
         "richtung_geografisch": (f.richtung + (szene.drehung_grad if a.paket else 0.0)) % 360.0,
         "origin_lat": lat, "origin_lon": lon,
-        "palm_anpassungen": [rauigkeit_text(b, gitter["dz"]) for b in
-                             ((info.get("treiber") or {}).get("rauigkeit_begrenzt") or [])] if a.paket else [],
+        "palm_anpassungen": ([rauigkeit_text(b, gitter["dz"]) for b in
+                              ((info.get("treiber") or {}).get("rauigkeit_begrenzt") or [])] +
+                             [gruendach_text(b) for b in (((info.get("treiber") or {}).get("paket_materialien") or {})
+                                                          .get("gruendach_unterbau") or [])]) if a.paket else [],
     }
     fremd = set(notizen) & set(zusammen)
     if fremd:

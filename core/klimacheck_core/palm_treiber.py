@@ -145,6 +145,53 @@ def albedo_typ(a: float) -> tuple[int, float]:
     return t, ALBEDO_TYP[t]
 
 
+# Gründach auf Dächern mit sehr leitfähiger, dünner Außenschicht (Metall): PALM koppelt die Grünschicht direkt an
+# die äußerste Dachschicht (urban_surface_mod.f90, usm_wall_heat_model, Z. 3733–3768); der Kopplungsterm geht nicht
+# in die Zeitschrittregel ein (usm_timestep, Z. 5326–5354). Bei 1 cm Stahl (lambda 45) schaukelt die explizite
+# Rechnung auf (Liebig 15.11.2026: SIGFPE urban_surface_mod.f90:5097). Festlegung Projektleiter 15.11.2026
+# (Option B): unter Gründach statt eines solchen Dachs den häufigsten Dachsatz des Pakets mit unkritischer
+# Außenschicht; sichtbar als Modellanpassung (palm_anpassungen).
+GRUEN_LEITWERT_MAX = 100.0          # W/(m² K): lambda/Dicke der Außenschicht; Stahl 1 cm: 4500, Bitumen 1 cm: 23
+
+
+def leitwert_aussen(sz: dict) -> float:
+    lg = sz["schichten"][0]
+    return float(lg["lambda"]) / float(lg["dicke"])
+
+
+def gruendach_unterbau(s: Standort, gs: dict, geb: np.ndarray) -> tuple[dict, list[dict]]:
+    """Ersatzsatz je Gründachzelle mit kritischem Dach: (dach_code-Raster für die Schichten, Bericht)."""
+    if s.dach_code is None or s.gruen_dach is None:
+        return {}, []
+    gruen = geb & (s.gruen_dach > 0)
+    if not gruen.any():
+        return {}, []
+    kritisch = {c: sz for c, sz in gs.items() if leitwert_aussen(sz) > GRUEN_LEITWERT_MAX
+                and (gruen & (s.dach_code == int(c))).any()}
+    if not kritisch:
+        return {}, []
+    kandidaten = [(int((geb & (s.dach_code == int(c))).sum()), c) for c, sz in gs.items()
+                  if leitwert_aussen(sz) <= GRUEN_LEITWERT_MAX and float(sz.get("fenster", 0.0)) == 0.0
+                  and (geb & (s.dach_code == int(c))).any()]
+    if not kandidaten:
+        raise ValueError("Gründach auf Metalldach, aber kein Dachsatz mit unkritischer Außenschicht im Paket")
+    ersatz = max(kandidaten)[1]
+    ersetzt, bericht = {}, []
+    for c, sz in kritisch.items():
+        sel = gruen & (s.dach_code == int(c))
+        ersetzt[c] = (sel, ersatz)
+        bericht.append({"satz": c, "name": sz.get("name", ""), "zellen": int(sel.sum()),
+                        "leitwert": round(leitwert_aussen(sz), 1), "ersatz": ersatz,
+                        "ersatz_name": gs[ersatz].get("name", ""), "ersatz_leitwert": round(leitwert_aussen(gs[ersatz]), 1)})
+    return ersetzt, bericht
+
+
+def gruendach_text(b: dict) -> str:
+    return (f"Gründach auf Dachsatz {b['satz']} ({b['name']}), {b['zellen']} Zellen: Außenschicht lambda/Dicke "
+            f"{b['leitwert']} W/(m²K) > {GRUEN_LEITWERT_MAX:g}; Dachschichten unter Grün aus Satz {b['ersatz']} "
+            f"({b['ersatz_name']}, {b['ersatz_leitwert']} W/(m²K)), sonst instabile Kopplung Grün–Dach in PALM")
+
+
 def parameterfelder(s: Standort, geb: np.ndarray) -> tuple[dict, dict]:
     """PIDS-Parameterfelder aus s.materialien (Kartenorientierung) und Bericht.
 
@@ -255,6 +302,12 @@ def parameterfelder(s: Standort, geb: np.ndarray) -> tuple[dict, dict]:
                     g["building_fraction"][t + 3][sel] = w
                     g["building_fraction"][t + 6][sel] = 0.0
                     fenster[st][sel] = w
+        ersetzt, bericht["gruendach_unterbau"] = gruendach_unterbau(s, gs, geb)
+        for c, (sel, e) in ersetzt.items():           # nur die thermischen Dachschichten (Index 2); Wandanteil ist 0
+            for k, lg in enumerate(gs[e]["schichten"]):
+                g["building_heat_capacity"][2, k][sel] = lg["rho_c"]
+                g["building_heat_conductivity"][2, k][sel] = lg["lambda"]
+                g["building_thickness"][2, k][sel] = lg["dicke"]
         f.update(g)
         f["_fenster"] = fenster
     f.update(typen)
