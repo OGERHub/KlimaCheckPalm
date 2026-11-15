@@ -9,7 +9,7 @@ die den Ort enthält, lässt das Portal die ZIP erzeugen, lädt sie, meldet sich
     <KC_DATEN>/gemeinsam/klima/try/<kachel>/   TRY…_<kachel>_{Jahr,Somm,Wint}.dat, Handbuch, eingaben.sha256, HERKUNFT.md
 
 Aufruf:
-    $PY site/gemeinsam/scripts/try_holen.py --lage 50.8027 8.7712 [--benutzer NAME] [--trocken]
+    $PY site/gemeinsam/scripts/try_holen.py --lage <breite> <länge> [--benutzer NAME] [--trocken]
     $PY site/gemeinsam/scripts/try_holen.py --zip <im Browser geladene ZIP> [--lage …]   # nur ablegen
 
 Ablauf im Portal (gelesen am 15.11.2026 aus https://kunden.dwd.de/obt/, js/base.js, js/main.js, checkout.jsp):

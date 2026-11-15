@@ -286,8 +286,8 @@ CSV-Format (Spalten `zeit_utc`, `t_c`, `rh`, `wind`, optional `richtung`, `p_hpa
 
 ```bash
 cd ~/dev/klimacheck && . ~/.config/klimacheck/umgebung.sh; PY=.venv/bin/python
-$PY site/gemeinsam/scripts/try_holen.py --lage 50.8027 8.7712 --trocken   # Login, zeigt die Zelle
-$PY site/gemeinsam/scripts/try_holen.py --lage 50.8027 8.7712             # lädt und legt ab
+$PY site/gemeinsam/scripts/try_holen.py --lage <breite> <länge> --trocken   # Login, zeigt die Zelle
+$PY site/gemeinsam/scripts/try_holen.py --lage <breite> <länge>             # lädt und legt ab
 D=$KC_DATEN/gemeinsam/klima/try/507694087595
 $PY site/gemeinsam/scripts/reihe_bauen.py try $D/TRY2045_507694087595_Somm.dat --von 08-09 --bis 08-11 \
     --ziel $KC_DATEN/projekte/steinmuehle/klima/try2045_hitze --trocken
