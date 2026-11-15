@@ -88,6 +88,23 @@ Ohne aktive Firewall (`sudo ufw status`: inactive) erreicht jeder den Server, de
 Betrieb ufw einschalten und Port 8008 nur für die gewollten Netze öffnen (vorher `sudo ufw allow ssh`, falls
 hal2 per ssh bedient wird).
 
+## Zugang von außen: Optionen (offen, nachrangig; Stand 15.11.2026)
+
+Nicht entschieden, nicht umgesetzt. Ein Uni-Rechner braucht feste Adresse und Firewall-Freigabe vom HRZ; ein
+DSL-Anschluss zuhause braucht eine öffentliche IPv4 (oft nicht vorhanden: DS-Lite, Carrier-NAT), und beides
+verlangt öffentlich HTTPS und Konten statt eines gemeinsamen Schlüssels über HTTP. Ohne Portfreigabe denkbar:
+
+| Weg | Passt für |
+| --- | --- |
+| Mesh-VPN (WireGuard-basiert), App auf hal2 und jedem Client | kleines festes Team; KlimaCheck unverändert |
+| Tunnel von hal2 zu einem gemieteten Server mit HTTPS und Anmeldung | breiter Zugang; braucht Konten in KlimaCheck |
+| Tunnel-Dienst eines Anbieters | schnell; Verkehr über den Anbieter, Datenschutz prüfen |
+| Ergebnisse (Schicht 2, [Ablage](../ablage.md)) statisch spiegeln | nur Lesen und Herunterladen |
+| Weboberfläche auf einer VM im Rechenzentrum, Rechnen auf hal2 | Dauerbetrieb; wieder HRZ |
+
+Vorschlag: Mesh-VPN für das Team plus statische Spiegelung; öffentlicher Zugang (Schulklassen) als eigenes
+Vorhaben mit HTTPS, Konten, Rollen und Datenschutzkonzept.
+
 ## Wenn es nicht geht
 
 | Beobachtung | Ursache, Abhilfe |
