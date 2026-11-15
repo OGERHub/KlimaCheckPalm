@@ -99,8 +99,8 @@ auf derselben Talachse. Stündlich, fester Zeitraum, mit Herkunft.
   Vorgabe; nach Erfahrung des Projektleiters aus Stabilitätsgründen. Beleg: Bildschirmfoto einer neu angelegten
   Simulation in ENVI-Guide („Basic Meteorology“: „Constant wind speed in 10 m height at inflow border (m/s)“ 2,00,
   Richtung 90°, Rauigkeit 0,1 m), aufgenommen vom Projektleiter am 15.11.2026
-  ([Basic Meteorology](palm/belege/envimet_guide_basic_meteorology_2026-11-15.png); Version ENVI-guide 5.9.0,
-  [About-Fenster](palm/belege/envimet_guide_5.9.0_about_2026-11-15.png)). Angaben aus Version 3 und 4 sind nicht vergleichbar,
+  ([Basic Meteorology](palm/belege/envimet_guide_5.9.0_basic_meteorology.png); Version ENVI-guide 5.9.0,
+  [About-Fenster](palm/belege/envimet_guide_5.9.0_about.png); alle Vorgaben: [ENVI-guide 5.9.0, Vorgaben](palm/belege/envimet_guide_5.9.0_vorgaben.md)). Angaben aus Version 3 und 4 sind nicht vergleichbar,
   weil sich das Modell in 5.x stark geändert hat. Die öffentliche Hilfeseite zu den Simulationseinstellungen
   (Stand 23.09.2025) nennt keine Vorgabewerte. Noch offen: die Handbücher von MUKLIMO_3, MITRAS, FITNAH. Die LES rechnet
   grundsätzlich bis 0 m/s ([Antrieb, 4.9](palm/antrieb-wege.md#49-schwachwind-und-windstille)).
