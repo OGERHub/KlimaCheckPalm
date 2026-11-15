@@ -8,7 +8,7 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 ## 0.9.23 – 15.11.2026
 
 - PALM brach jeden Fall von `opendata_steinmuehle` nach Sekunden mit LSM0048 ab: Gehölz (`vegetation_type` 16,
-  z0 0,25 m) liegt bei dz 1 m genau auf PALMs Grenze 0,5 · z_mo. Jetzt `allow_roughness_limitation = .T.`
+  z0 0,25 m) liegt bei dz 1 m genau auf PALMs Grenze 0,5 · z_mo. Jetzt `allow_roughness_limitation = .T.` (in `&initialization_parameters`; zuerst falsch in `&land_surface_parameters`, PAC0247)
   (Entscheidung Projektleiter), und jede Begrenzung wird sichtbar: `fall_bauen.py` prüft vorab
   (`palm_treiber.rauigkeit_begrenzt`), schreibt `palm_anpassungen` in `<fall>_fall.json` und ins Log, die Oberfläche
   zeigt „⚠ PALM-Anpassung“ in der Fallliste und bei den Ergebnissen.

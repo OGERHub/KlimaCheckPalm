@@ -222,6 +222,7 @@ def paket_static(s, ziel: str, richtung: float, luv: float, lee: float, seite: f
 P3D = """&initialization_parameters
     nx = {nxm}, ny = {nym}, nz = {nz},
     dx = {dx}, dy = {dx}, dz = {dz},
+    allow_roughness_limitation = .T.,
     dz_stretch_level = {lev}, dz_stretch_factor = {fak}, dz_max = {dzmax},
     fft_method           = 'fftw',
     humidity             = .T.,
@@ -278,7 +279,6 @@ P3D = """&initialization_parameters
  /
  &land_surface_parameters
     constant_roughness     = .T.,
-    allow_roughness_limitation = .T.,
     aero_resist_kray       = .T.,
     conserve_water_content = .T.,
  /
@@ -303,6 +303,7 @@ P3D_OFL = """! Oberflaechenmodus: nur Vorlauf (spinup), keine aufgeloeste Stroem
 &initialization_parameters
     nx = {nxm}, ny = {nym}, nz = {nz},
     dx = {dx}, dy = {dx}, dz = {dz},
+    allow_roughness_limitation = .T.,
     dz_stretch_level = {lev}, dz_stretch_factor = {fak}, dz_max = {dzmax},
     fft_method           = 'fftw',
     humidity             = .T.,
@@ -345,7 +346,6 @@ P3D_OFL = """! Oberflaechenmodus: nur Vorlauf (spinup), keine aufgeloeste Stroem
  /
  &land_surface_parameters
     constant_roughness     = .T.,
-    allow_roughness_limitation = .T.,
     aero_resist_kray       = .T.,
     conserve_water_content = .T.,
     soil_temperature       = {soil_t}, {soil_t}, {soil_t}, {soil_t}, {soil_t}, {soil_t}, {soil_t}, {soil_t},
