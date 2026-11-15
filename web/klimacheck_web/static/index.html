@@ -416,7 +416,7 @@ async function start(){
   await antriebeLaden();
   const so=await api('/api/standorte');STANDORTE=so;
   if(!so.length){meldung('Keine Standortpakete gefunden (KC_PAKETE prüfen, Hilfe Abschnitt Start).',1);return}
-  $('standort').innerHTML=so.map(s=>`<option value="${s.id}">${s.name||s.id}</option>`).join('');
+  standortListe();
   const hs=HASH&&HASH.get('standort'),hz=HASH&&HASH.get('szenario');if(hs&&so.some(s=>s.id===hs))$('standort').value=hs;
   await laden(hz||'ist');if(hz&&!(Z&&Z.szenario===hz))await laden('ist');
  parameterHilfe();
@@ -425,6 +425,12 @@ async function start(){
 async function laden(sz){
  try{Z=await api(`/api/zustand?standort=${$('standort').value}&szenario=${sz}`);if(planStandort!==Z.standort){planStandort=Z.standort;PLANBILD=null;ZOOM=1;$('karte').style.width='';$('zoomtext').textContent='100 %';await planeLaden()}zeigen();await faelleLaden();meldung(`Szenario ${Z.szenario} geladen.`)}catch(e){meldung(e.message,1)}
 }
+// Wurzel- und Erbprojekte: je Standort eine Gruppe, zuerst das Wurzelprojekt (eigenes Basismodell), darunter
+// die Projekte, die von ihm erben (docs/ablage.md, Standort und Projekt)
+function standortListe(){const wurzel=STANDORTE.filter(x=>!x.standort),erben=r=>STANDORTE.filter(x=>x.standort===r.id);
+ $('standort').innerHTML=wurzel.map(r=>`<optgroup label="Standort ${besc(r.name||r.id)}"><option value="${r.id}" title="Wurzelprojekt: eigenes Basismodell">${besc(r.name||r.id)} (Wurzel)</option>`+
+  erben(r).map(x=>`<option value="${x.id}" title="Erbprojekt: Basismodell, Pläne und Klima von ${besc(r.id)}">↳ ${besc(x.name||x.id)}</option>`).join('')+'</optgroup>').join('')}
+function erbText(){const e=STANDORTE.find(x=>x.id===Z.standort);return e&&e.standort?` · erbt von ${e.standort}`:(STANDORTE.some(x=>x.standort===Z.standort)?' · Wurzelprojekt':'')}
 $('standort').onchange=()=>{metaCache={};laden('ist')};
 $('projektneu').onclick=()=>{if(!Z)return;const d=document.createElement('div');d.className='schwebend';d.setAttribute('role','dialog');d.style.top='20vh';d.style.width='min(460px,92vw)';
  const st=(STANDORTE.find(x=>x.id===Z.standort)||{}).standort||Z.standort;
@@ -435,7 +441,7 @@ $('projektneu').onclick=()=>{if(!Z)return;const d=document.createElement('div');
   <div class="row" style="justify-content:flex-end"><button data-zu>Abbrechen</button><button data-ok class="an">Anlegen</button></div>`;
  d.querySelectorAll('[data-zu]').forEach(b=>b.onclick=()=>d.remove());
  d.querySelector('[data-ok]').onclick=async()=>{try{const r=await post('/api/projekt',{name:d.querySelector('#pjname').value.trim(),standort:Z.standort,titel:d.querySelector('#pjtitel').value.trim()});
-  d.remove();STANDORTE=r.standorte;$('standort').innerHTML=STANDORTE.map(x=>`<option value="${x.id}">${besc(x.name||x.id)}</option>`).join('');$('standort').value=r.id;metaCache={};await laden('ist');
+  d.remove();STANDORTE=r.standorte;standortListe();$('standort').value=r.id;metaCache={};await laden('ist');
   meldung(`Projekt ${r.id} angelegt: jetzt im Reiter „Szenario“ eine Variante anlegen.`)}catch(e){meldung(e.message,1)}};
  document.body.appendChild(d);d.querySelector('#pjname').focus()};$('szenario').onchange=()=>laden($('szenario').value);
 
@@ -468,7 +474,7 @@ function zeigen(){
  $('szenario').innerHTML=Z.szenarien.map(n=>`<option ${n===Z.szenario?'selected':''}>${n}</option>`).join('');
  $('szkopie').innerHTML=Z.szenarien.map(n=>`<option>${n}</option>`).join('');$('szkopie').value=Z.szenario;
  $('szbeschreibung_box').style.display=Z.szenario==='ist'?'none':'block';$('szbeschreibung').value=Z.beschreibung||'';$('szfokus').value=Z.fokus||'';
- $('ortinfo').textContent=`${Z.spalten} × ${Z.zeilen} m · Szenario ${Z.szenario}`;
+ $('ortinfo').textContent=`${Z.spalten} × ${Z.zeilen} m · Szenario ${Z.szenario}${erbText()}`;
  {const alt=[$('gtyp').value,$('gwand').value,$('gdach').value],gm=Z.gebaeude_materialien||{};
   $('gtyp').innerHTML='<option value="">Vorgabe bzw. unverändert</option>'+Object.entries(GTYP).map(([k,t])=>`<option value="${k}">${k} ${t}${+k===Z.gebaeude_typ_vorgabe?' (Vorgabe)':''}</option>`).join('');
   const mo='<option value="">Vorgabe bzw. unverändert</option><option value="0">Aufbau des Gebäudetyps</option>'+Object.entries(gm).map(([c,n])=>`<option value="${c}">${besc(n)}</option>`).join('');
