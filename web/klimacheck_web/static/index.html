@@ -15,6 +15,8 @@
 main{display:grid;grid-template-columns:var(--bl,minmax(280px,.8fr)) 8px var(--bm,370px) 8px minmax(420px,1fr);gap:4px;padding:12px;align-items:start}
 .felderwahl{display:flex;gap:3px;align-items:center;font-size:.78rem;color:#dfeef0;font-weight:500}.felderwahl button{min-height:24px;padding:1px 8px;background:#2b5764;color:#cfe0e3;border-color:#3f6c78}.felderwahl button.an{background:#e8f1f2;color:#173b46}
 .weg{display:none!important}
+.zoomrahmen{position:relative}.zoombox{overflow:auto;max-height:75vh}.zoomknoepfe{position:absolute;top:4px;right:4px;z-index:3;display:flex;gap:2px;opacity:.75}
+.zoomknoepfe:hover{opacity:1}.zoomknoepfe button{min-height:22px;padding:0 7px;font-size:.8rem;background:#ffffffe0}
 .links,.mitte,.rechts{position:relative}
 .zu>*:not(.griff){display:none!important}.mitte.zu{padding:0;overflow:visible}
 .griff{display:none}.zu>.griff{display:flex;align-items:center;justify-content:flex-start;gap:6px;width:100%;min-height:calc(100vh - 90px);position:sticky;top:52px;
@@ -302,7 +304,6 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <button id="svladen" title="Karten und Tabelle neu laden">Neu laden</button></div>
   <div id="svhinweis" class="hint warn"></div>
   <div style="overflow:auto"><table id="svtabelle"></table></div>
-  <div id="svkarten"></div>
  </section>
  <section class="panel kompakt" data-reiter="einzeln">
   <div class="row"><b>Eine Simulation im Einzelnen</b><span class="hint">gefühlte Hitze, Strahlung und Oberfläche der oben gewählten Simulation</span></div>
@@ -329,6 +330,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div id="mptabelle" style="display:none;max-height:230px;overflow:auto"></div>
   <div id="mphinweis" class="hint"></div>
  </section>
+ <section class="panel kompakt" data-reiter="simulationen"><div id="svkarten"></div></section>
 </div>
 </main>
 <div id="erklaerbox" class="schwebend" style="display:none" role="dialog" aria-label="Erklärung der Größe">
@@ -1013,7 +1015,7 @@ function malMesspunkte(g2d,p){messpunkte.forEach((o,n)=>{const f=MPFARBE[n%MPFAR
  else{g2d.beginPath();g2d.arc((o.j+.5)*p,(o.i+.5)*p,Math.max(5,p*1.5),0,7);g2d.fillStyle=f;g2d.fill();g2d.strokeStyle='#fff';g2d.stroke();var x=(o.j+.5)*p+7,y=(o.i+.5)*p-6}
  g2d.font='bold 13px system-ui';g2d.lineWidth=3;g2d.strokeStyle='#fff';g2d.strokeText(o.name,x,y);g2d.fillStyle=f;g2d.fillText(o.name,x,y)})}
 function kartenZeichnen(k){const e=felder[k];if(!e)return;const d=e.feld,ny=d.length,nx=d[0].length,p=Math.max(2,Math.floor(600/Math.max(nx,ny)));
- const c=$(KARTEN[k].c),g=c.getContext('2d');c.width=nx*p;c.height=ny*p;e.p=p;const r=malFeld(g,e,p);malMesspunkte(g,p);
+ const c=$(KARTEN[k].c),g=c.getContext('2d');c.width=nx*p;c.height=ny*p;e.p=p;const r=malFeld(g,e,p);malMesspunkte(g,p);zoombar(c);
  $('skala_'+k).style.background=r.skala;$('skala_'+k).style.display=r.skala==='none'?'none':'block';$('leg_'+k).innerHTML=r.leg}
 function alleNeu(){KK.forEach(k=>felder[k]&&kartenZeichnen(k));zeichnen()}
 function zelle(ev,k){const e=felder[k];if(!e)return null;const c=$(KARTEN[k].c),r=c.getBoundingClientRect(),d=e.feld;
@@ -1027,6 +1029,16 @@ KK.forEach(k=>{const c=$(KARTEN[k].c);
   if(messpunkte.length>=8){meldung('Höchstens 8 Messpunkte; erst einen entfernen.',1);return}
   const flaeche=Math.abs(q.i-a.i)+Math.abs(q.j-a.j)>1,n=messpunkte.filter(o=>('i0' in o)===flaeche).length+1;
   messpunkte.push(flaeche?{name:'F'+n,i0:a.i,j0:a.j,i1:q.i,j1:q.j}:{name:'P'+n,i:a.i,j:a.j});mpSpeichern();alleNeu();reiheLaden()})});
+// Ergebniskarten vergrößern: Strg + Mausrad um die Mausposition oder Knöpfe; nur Darstellung (CSS-Breite)
+function zoombar(c){if(c.dataset.zoom)return;c.dataset.zoom='1';const r=document.createElement('div'),box=document.createElement('div'),k=document.createElement('div');
+ r.className='zoomrahmen';box.className='zoombox';k.className='zoomknoepfe';c.parentNode.insertBefore(r,c);box.appendChild(c);r.append(box,k);
+ k.innerHTML='<button title="Verkleinern (Strg + Mausrad)">−</button><button title="Vergrößern (Strg + Mausrad)">+</button><button title="Ganze Karte">⟲</button>';
+ let z=1;const setz=(nz,um)=>{const a=c.getBoundingClientRect(),b=box.getBoundingClientRect();
+  const fx=um?(um[0]-a.left)/a.width:(box.scrollLeft+box.clientWidth/2)/a.width,fy=um?(um[1]-a.top)/a.height:(box.scrollTop+box.clientHeight/2)/a.height;
+  const ax=um?um[0]-b.left:box.clientWidth/2,ay=um?um[1]-b.top:box.clientHeight/2;z=Math.max(1,Math.min(8,nz));c.style.width=(100*z)+'%';
+  const n=c.getBoundingClientRect();box.scrollLeft=fx*n.width-ax;box.scrollTop=fy*n.height-ay};
+ const [aus,ein,ganz]=k.querySelectorAll('button');aus.onclick=()=>setz(z/1.5);ein.onclick=()=>setz(z*1.5);ganz.onclick=()=>setz(1);
+ box.addEventListener('wheel',ev=>{if(!ev.ctrlKey)return;ev.preventDefault();setz(z*(ev.deltaY<0?1.5:1/1.5),[ev.clientX,ev.clientY])},{passive:false})}
 // Messpunkte auch in den Vergleichskarten setzen: Klick = Punkt, Ziehen = Fläche (wie in den Einzelkarten)
 function mpSetzbar(c,ny,nx,neu){let a=null;const z=ev=>{const r=c.getBoundingClientRect();return{i:Math.max(0,Math.min(ny-1,Math.floor((ev.clientY-r.top)/r.height*ny))),j:Math.max(0,Math.min(nx-1,Math.floor((ev.clientX-r.left)/r.width*nx)))}};
  c.style.cursor='crosshair';c.onpointerdown=ev=>{a=z(ev);c.setPointerCapture(ev.pointerId)};
@@ -1141,7 +1153,7 @@ async function vgZeigen(){const nr=++vgAuftrag,g=$('vggroesse').value,basis=$('v
  $('vggitter').innerHTML=aus.map((a,n)=>`<div><h3 title="${besc(fb(a.v).fokus||'')}">${besc(fb(a.v).szenario_name)}</h3>${fb(a.v).fokus?`<div class="laie">Lernziel: ${besc(fb(a.v).fokus)}</div>`:''}<canvas id="vgk${n}" aria-label="Unterschied ${besc(fb(a.v).szenario_name)}"></canvas><div class="legende" id="vgl${n}"></div></div>`).join('');
  aus.forEach((a,n)=>{const D=a.d.differenz,ny=D.length,nx=D[0].length,p=Math.max(2,Math.floor(700/Math.max(nx,ny))),c=$('vgk'+n),gg=c.getContext('2d');c.width=nx*p;c.height=ny*p;
   for(let i=0;i<ny;i++)for(let j=0;j<nx;j++){const x=D[i][j];gg.fillStyle=x===null?'#777':divfarbe(x/hi);gg.fillRect(j*p,i*p,p,p)}
-  malMesspunkte(gg,p);mpSetzbar(c,ny,nx,()=>vgZeigen());
+  malMesspunkte(gg,p);mpSetzbar(c,ny,nx,()=>vgZeigen());zoombar(c);
   const z=D.flat().filter(x=>x!==null),mi=z.length?z.reduce((s,x)=>s+x,0)/z.length:0,aussen=z.length?Math.round(100*z.filter(x=>Math.abs(x)>hi).length/z.length):0;
   $('vgl'+n).innerHTML=!z.length?'<span>keine Werte (Größe fehlt in Variante oder Basis)</span>':`<span>Mittel ${mi>0?'+':''}${mi.toFixed(2)}</span><span>Spanne ${Math.min(...z).toFixed(1)} … ${Math.max(...z).toFixed(1)}</span>`+(aussen?`<span class="hint">${aussen} % außerhalb</span>`:'');
   c.onpointermove=ev=>{const r=c.getBoundingClientRect(),i=Math.floor((ev.clientY-r.top)/r.height*ny),j=Math.floor((ev.clientX-r.left)/r.width*nx),x=(D[i]||[])[j];c.title=x==null?'Gebäude/kein Wert':`${x>0?'+':''}${x}`}});
@@ -1296,7 +1308,7 @@ function svGroessen(m){const gr=new Set([...document.querySelectorAll('#svgruppe
 const quant=(w,q)=>w.length?perzentil(w,q):NaN,mittel=w=>w.length?w.reduce((a,b)=>a+b,0)/w.length:NaN;
 function malKarte(c,F,fn){const ny=F.length,nx=F[0].length,p=Math.max(2,Math.floor(380/Math.max(nx,ny))),g=c.getContext('2d');c.width=nx*p;c.height=ny*p;
  for(let i=0;i<ny;i++)for(let j=0;j<nx;j++){const v=F[i][j];g.fillStyle=v===null||!isFinite(v)?'#777':fn(v);g.fillRect(j*p,i*p,p,p)}
- malMesspunkte(g,p);mpSetzbar(c,ny,nx,()=>svZeigen());
+ malMesspunkte(g,p);mpSetzbar(c,ny,nx,()=>svZeigen());zoombar(c);
  c.onpointermove=ev=>{const r=c.getBoundingClientRect(),i=Math.floor((ev.clientY-r.top)/r.height*ny),j=Math.floor((ev.clientX-r.left)/r.width*nx),v=(F[i]||[])[j];c.title=v==null||!isFinite(v)?'kein Wert':String(Math.round(v*100)/100)}}
 async function svZeigen(){const nr=++svAuftrag,A=$('efall').value,B=$('svb').value,h=ortszeitJetzt();
  if(!A||!B||h===null){$('svkarten').innerHTML='';$('svtabelle').innerHTML='';$('svhinweis').textContent=B?'':'Für den Vergleich braucht es eine zweite Simulation mit Ausgabe.';return}

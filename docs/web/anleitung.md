@@ -78,7 +78,9 @@ Die Seite startet nichts.
   „Vergleich mit Simulation“ und „Zeigen“); darunter drei Reiter in dieser Reihenfolge: **Eine Simulation**
   (Vorgabe; drei Karten: gefühlte Hitze UTCI, wahlweise PT, Strahlung auf den Körper T_mrt,
   Oberflächentemperatur), **Simulationen vergleichen** (A gegen B) und **Maßnahmen vergleichen** (jede Variante
-  als Unterschied zur Basis); in allen dreien darunter **Messpunkte und Tagesgang**.
+  als Unterschied zur Basis); in allen dreien **Messpunkte und Tagesgang**, bei „Simulationen vergleichen“ direkt
+  unter der Tabelle der Mittelwerte, vor den Karten. Jede Ergebniskarte lässt sich mit Strg + Mausrad oder den
+  Knöpfen oben rechts (−, +, ⟲) vergrößern; verschoben wird mit den Rollbalken.
 
 **Einfach und erweitert.** Ohne „Erweitert“ sieht man nur, was für einen einfachen oder mittleren
 Lauf nötig ist: Beläge, Vegetation malen, Baum (Stufe 2), Wetterauswahl und „Simulation starten“
