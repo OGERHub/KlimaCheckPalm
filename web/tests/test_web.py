@@ -166,6 +166,44 @@ class Gelaende(unittest.TestCase):
             (job / "g_fall.json").write_text(json.dumps({"modus": "les", "antrieb": {"wind_10m": 2.5}}))
             self.assertEqual((_ofl_wind(job, "f"), _ofl_wind(job, "g"), _ofl_wind(job, "x")), (2.5, None, None))
 
+    def test_netcdf_zugriffe_nacheinander(self):
+        # 15.11.2026: gleichzeitige NetCDF-Zugriffe aus dem Thread-Pool brachten den Server zum Absturz
+        import threading
+        import time
+        import types
+        from klimacheck_web import ergebnisse
+        offen, hoechstens = [0], [0]
+
+        class Falsch:
+            def __init__(self, pfad):
+                pass
+
+            def __enter__(self):
+                offen[0] += 1
+                hoechstens[0] = max(hoechstens[0], offen[0])
+                time.sleep(0.02)
+                return self
+
+            def __exit__(self, *a):
+                offen[0] -= 1
+
+        alt = sys.modules.get("netCDF4")
+        sys.modules["netCDF4"] = types.SimpleNamespace(Dataset=Falsch)
+        try:
+            def lesen():
+                with ergebnisse.Dataset("x"):
+                    with ergebnisse.Dataset("y"):                # verschachtelt im selben Thread
+                        pass
+            t = [threading.Thread(target=lesen) for _ in range(6)]
+            [x.start() for x in t]
+            [x.join() for x in t]
+        finally:
+            if alt is None:
+                sys.modules.pop("netCDF4", None)
+            else:
+                sys.modules["netCDF4"] = alt
+        self.assertEqual(hoechstens[0], 2)                        # nur die eigene Verschachtelung
+
 
 class MeteoProfilWasser(unittest.TestCase):
     def test_wasser_t_gespeichert_und_geprueft(self):

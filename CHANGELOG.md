@@ -5,6 +5,13 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](docs/arbeitsstand.md).
 
+## 0.9.22 – 15.11.2026
+
+- Webserver: Lesezugriffe auf NetCDF-Dateien laufen nacheinander (Sperre in `ergebnisse.py`). „Simulationen
+  vergleichen“ schickt viele Anfragen zugleich, FastAPI bearbeitet sie in mehreren Threads; netCDF-C/HDF5 sind dafür
+  nicht ausgelegt, der Server brach am 15.11.2026 dabei zweimal ohne Traceback ab. `web/starten.sh` setzt
+  `PYTHONFAULTHANDLER=1`, damit ein solcher Absturz künftig den Python-Stack zeigt.
+
 ## 0.9.21 – 15.11.2026
 
 - Ergebnisse im Oberflächenmodus: „Wind“ zeigt den vorgegebenen 10-m-Wind des Meteo-Profils (einheitlich), mit dem

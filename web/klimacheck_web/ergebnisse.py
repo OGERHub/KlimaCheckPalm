@@ -32,9 +32,26 @@ Vergleich von Szenarien, nicht als absolute Hitzebelastung.
 """
 from __future__ import annotations
 
+import threading
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
+
+# netCDF-C und HDF5 sind nicht für gleichzeitige Zugriffe aus mehreren Threads gebaut. FastAPI führt die
+# Ergebnis-Anfragen in einem Thread-Pool aus, und „Simulationen vergleichen“ schickt viele davon zugleich;
+# am 15.11.2026 brach der Server dabei ohne Traceback ab. Alle Zugriffe auf NetCDF-Dateien laufen deshalb
+# nacheinander (RLock: verschachtelte Zugriffe im selben Thread sind erlaubt).
+_NC_SPERRE = threading.RLock()
+
+
+@contextmanager
+def Dataset(pfad, *a, **k):
+    """netCDF4.Dataset unter der Sperre _NC_SPERRE; Nutzung wie netCDF4.Dataset in einem with-Block."""
+    from netCDF4 import Dataset as _Dataset
+    with _NC_SPERRE:
+        with _Dataset(pfad, *a, **k) as nc:
+            yield nc
 
 GROESSEN = {
     "ta2m": ("av", "ta_2m*_xy", "Lufttemperatur 2 m (°C)"),   # PALM: Θ mit Druck der Höhe, 2 m über Grund
@@ -101,7 +118,6 @@ def _ofl_wind(job: Path, fall: str) -> float | None:
 
 
 def _hat(d: Path, name: str) -> bool:
-    from netCDF4 import Dataset
     with Dataset(d) as nc:
         return name in nc.variables
 
@@ -237,7 +253,6 @@ def meta(job: Path, fall: str) -> dict:
     v = _vorschau(job, fall)
     if v is not None:
         return _vorschau_meta(fall, v)
-    from netCDF4 import Dataset
     aus = {"fall": fall, "groessen": {}, "zeiten": {}, "art": {}}
     vorhanden = {}
     for art in ("xy", "av", "3d", "mask", "mask_av"):
@@ -286,7 +301,6 @@ ROH_TEXT = {"xy": "Momentanwert", "av": "30-min-Mittel", "mask": "Momentanwert",
 
 def _rohliste(job: Path, fall: str, art: str) -> list[tuple[str, str]]:
     """Alle Felder (Zeit, Ebene, y, x) einer Ausgabedatei als Expertengrößen 'roh|art|name|ebene'."""
-    from netCDF4 import Dataset
     d = _datei(job, fall, art)
     if d is None:
         return []
@@ -313,7 +327,6 @@ def _rohliste(job: Path, fall: str, art: str) -> list[tuple[str, str]]:
 
 def _roh(job: Path, fall: str, groesse: str, zeit: int) -> tuple[np.ndarray, float]:
     """Expertengröße roh, ohne Umrechnung, nur Kern; u/v auf ihrem versetzten Gitter wie ausgegeben."""
-    from netCDF4 import Dataset
     _, art, name, k = groesse.split("|")
     if art not in ROH_TEXT:
         raise ValueError(f"Ausgabeart {art!r} unbekannt")
@@ -349,7 +362,6 @@ def homogen(a: np.ndarray, fall: str = "") -> np.ndarray:
 def _utci_oberflaeche(job: Path, fall: str, zeit: int) -> tuple[np.ndarray, float]:
     """UTCI im Oberflächenmodus aus vorgegebener Luft, rtm_mrt und dem 10-m-Wind des Profils."""
     import json
-    from netCDF4 import Dataset
     k = _komfort()
     rh_aus_q, utci = k.rh_aus_q, k.utci
     tmrt, t = feld(job, fall, "bio_mrt", zeit)
@@ -392,7 +404,6 @@ def _maske(job: Path, fall: str, av: bool, t: float) -> dict | None:
     den xy-Schnitten. Fehlt die Datei (ältere Läufe), None.
     """
     import json
-    from netCDF4 import Dataset
     d = _datei(job, fall, "mask_av" if av else "mask")
     if d is None:
         return None
@@ -424,7 +435,6 @@ def _utci_les(job: Path, fall: str, art: str, zeit: int) -> tuple[np.ndarray, fl
     interpoliert, fehlt w, dann 0), mit komfort.wind_auf_10m auf 10 m. T_mrt aus BIO
     (bio_mrt*_xy derselben Datei). Θ → T trockenadiabatisch wie PALM-BIO.
     """
-    from netCDF4 import Dataset
     k = _komfort()
     kern = np.load(job / f"{fall}_kern.npy")
     ny, nx = int(kern.any(axis=1).sum()), int(kern.any(axis=0).sum())
@@ -474,7 +484,6 @@ def feld(job: Path, fall: str, groesse: str, zeit: int = -1) -> tuple[np.ndarray
     v = _vorschau(job, fall)
     if v is not None:
         return _vorschau_feld(job, fall, v, groesse, zeit)
-    from netCDF4 import Dataset
     if groesse.startswith("roh|"):
         return _roh(job, fall, groesse, zeit)
     if groesse not in GROESSEN:
@@ -535,7 +544,6 @@ def tiefe(job: Path, fall: str, ort: dict) -> dict:
     zs_3d = -zs (netcdf_interface_mod.f90 Z. 1558), nur auf Flächen des Landoberflächenmodells
     (Boden, Rasen, Pflaster, Sportbeläge); Gebäude und Dächer haben keinen Wert.
     """
-    from netCDF4 import Dataset
     d = _datei(job, fall, "3d")
     if d is None or not _hat(d, "t_soil"):
         raise ValueError(f"{fall}: keine Bodentemperatur in der Ausgabe (Fall vor Version 0.9.7 gebaut)")

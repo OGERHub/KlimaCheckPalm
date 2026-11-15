@@ -61,4 +61,6 @@ case "$HOST" in
      export KC_ZUGANG
      echo "KlimaCheck: http://$(hostname):$PORT (im lokalen Netz; Schlüssel: KC_ZUGANG in $U; Firewall-Port $PORT/tcp)" >&2;;
 esac
+# Bei einem harten Absturz (z. B. in einer C-Bibliothek) den Python-Stack ausgeben statt still zu enden
+export PYTHONFAULTHANDLER=1
 exec "$PY" -m uvicorn klimacheck_web.server:app --app-dir . --host "$HOST" --port "$PORT"
