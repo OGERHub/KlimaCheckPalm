@@ -22,13 +22,14 @@ git-Repository.
     paket/                       gebautes Basismodell (Standortpaket)
     varianten/<name>.json        angepasste Modelle (model_adapted): Szenarien mit Maßnahmen
     klima/<rezept>.json          Antriebsrezepte (antrieb_bauen.py), gebaut nach klima/<rezept>/
+    klima/<name>/                Messreihen (reihe_bauen.py, antrieb_bauen.py): <name>_protokoll.json, HERKUNFT.md
     export/                      Ergebnisse für QGIS
     MANIFEST.sha256              Prüfsummen der großen Dateien
   gemeinsam/                     von mehreren Projekten genutzt
     listen/                      ENVI-met-Parameterlisten (Materialien, Pflanzen)
     vorlagen/                    SIMX-Vorlagen
     klima/meteo/<name>.json      Meteo-Profile (ideale Antriebe, Weboberfläche)
-    klima/try/                   TRY-Antriebe (FOX)
+    klima/try/                   TRY-Antriebe (FOX); klima/try/<zelle>/ DWD-TRY-Dateien einer Zelle mit HERKUNFT.md
     dwd/<station>/               DWD-Rohdaten (dwd_holen.py)
     MANIFEST.sha256
   batches/                       Batches (vorerst gemeinsam für alle Projekte)

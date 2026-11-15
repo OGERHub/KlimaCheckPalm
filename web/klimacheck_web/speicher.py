@@ -422,7 +422,9 @@ class Speicher:
                         "von": st[0].get("modellzeit"), "bis": st[-1].get("modellzeit"),
                         "t_min": min(t) if t else None, "t_max": max(t) if t else None,
                         "station": Path(str(p.get("station", ""))).name, "dwd_station": sid,
-                        "strahlung": "gemessen (DWD)" if dwd.get("strahlung") else "berechnet",
+                        "strahlung": "gemessen (DWD)" if dwd.get("strahlung") else
+                        f"aus der Quelle ({(p.get('quelle') or {}).get('art', '?')})" if "sw_global" in st[0] else
+                        "keine (PALM rechnet clear-sky)",
                         "herkunft": next((str(h.relative_to(self.daten)) for h in (d.parent / "HERKUNFT.md",
                                           d.parent.parent / "HERKUNFT.md") if h.exists()), None)})
         return aus

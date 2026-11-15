@@ -1,6 +1,6 @@
 # Antrieb für PALM: Wege, Bedarf, Adapter
 
-Stand 15.11.2026, Version 0.9.18. Analyse vor der Umsetzung: Auf welchen Wegen lässt sich KlimaCheck
+Stand 15.11.2026, Version 0.9.18. Analyse vor der Umsetzung, ergänzt um die ersten Adapter (TRY, eigene CSV) und die Ablage: Auf welchen Wegen lässt sich KlimaCheck
 antreiben, was braucht PALM dafür in welcher Auflösung und in welchem Format, und welches Futter braucht
 jeder Adapter. Gelesen wurden der PALM-Quelltext 25.10.1 (`netcdf_data_input_mod.f90`,
 `nesting_offl_mod.f90`, `land_surface_model_mod.f90`, `radiation_model_mod.f90`), PALM-meteo
@@ -15,8 +15,8 @@ LES-Tagesgang](methode-les-tagesgang.md), Abschnitt 4; [Methodennotiz TRY](metho
 | Weg | Futter | Was PALM davon sieht | Stand in KlimaCheck |
 | --- | --- | --- | --- |
 | 1 Idealtag (Simple Forcing) | Tmin, Tmax, rH min/max mit Uhrzeiten, Wind 10 m, Richtung, z0 | konstruierte, horizontal homogene Profile; Strahlung clear-sky | umgesetzt, in der Oberfläche |
-| 2 Testreferenzjahr (TRY) | TRY-Datei der Rasterzelle (2015 oder 2045), gewählte Periode | wie 3, aber synthetische Stundenreihe | nicht umgesetzt; `try2015.FOX` liegt vor |
-| 3 Eigene Messung | Stations-CSV (T, rH, Wind) mit Metadaten; DWD-Strahlung und -Druck | konstruierte Profile aus gemessenen Stundenwerten; gemessene Strahlung (`external`) | umgesetzt (Kommandozeile), wählbar in der Oberfläche |
+| 2 Testreferenzjahr (TRY) | TRY-Datei der Rasterzelle (2015 oder 2045), gewählte Periode | wie 3, aber synthetische Stundenreihe; mit Windrichtung, Bedeckung und Strahlung | umgesetzt 15.11.2026: `reihe_bauen.py try` |
+| 3 Eigene Messung | Stations-CSV (T, rH, Wind) mit Metadaten; DWD-Strahlung und -Druck; oder eine von Hand zusammengestellte Stunden-CSV (Ecowitt, Weather Underground, Logger) | konstruierte Profile aus gemessenen Stundenwerten; gemessene Strahlung (`external`) | umgesetzt: `antrieb_bauen.py` (Station + DWD), `reihe_bauen.py csv` (eigene CSV mit HERKUNFT.md) |
 | 4 Adapter zu anderen Modellen | ENVI-met FOX/SIMX (als Quelle) | wie 3 | nur Gegenrichtung umgesetzt (KlimaCheck schreibt FOX/SIMX für ENVI-met) |
 | 5 DWD-Stationsnetz (ergänzt) | nächste DWD-Station: T, rH, Wind mit Richtung, Strahlung, Druck | wie 3, mit gemessener Windrichtung | teilweise: `dwd_holen.py` holt nur Strahlung und Lufttemperatur/Druck |
 | 6 Wettermodell (ergänzt) | Ausgaben von ICON, WRF oder ALADIN | echte 3D-Anfangs- und Randwerte, Windfeld, Schichtung, ggf. Strahlung | nicht umgesetzt; PALM-meteo kann es nativ |
@@ -111,14 +111,38 @@ Vergleich von Maßnahmen unter kontrollierten Bedingungen (Richtungsstudien `hei
 
 ### 4.2 Testreferenzjahr
 
-**Futter:** die TRY-Datei der Rasterzelle des Standorts vom DWD (2015 oder 2045, jeweils mit
-Herkunftsangaben) und die gewählte Periode, etwa die heißesten Tage. TRY-Daten sind synthetische, aber
-aus Messrastern abgeleitete Stundenreihen und stehen für das Klima einer größeren Fläche, nicht für
-die Stadt ([Methodennotiz TRY](methodennotiz-antrieb-try.md), Abschnitt 1). **Adapter (fehlt):**
-TRY-Datei → Reihe. Spaltenaufbau und Einheiten sind vor der Umsetzung im DWD-Handbuch nachzulesen.
-Alternativ FOX → Reihe aus der vorhandenen `try2015.FOX`, die je Stunde T, Feuchte, Wind mit Richtung und
-die Strahlung enthält. **Vorteil:** stündlich wechselnde Windrichtung und Strahlung aus derselben Quelle,
-auch für 2045.
+**Futter:** die TRY-Datei der Rasterzelle des Standorts vom DWD (2015 oder 2045, Jahr, extremer Sommer oder Winter)
+mit Herkunftsangaben, und die gewählten Tage. TRY-Daten sind synthetische, aber aus Messrastern abgeleitete
+Stundenreihen und stehen für das Klima einer größeren Fläche, nicht für die Stadt ([Methodennotiz
+TRY](methodennotiz-antrieb-try.md), Abschnitt 1). Das TRY hat **kein Kalenderjahr**.
+
+**Adapter:** `site/gemeinsam/scripts/reihe_bauen.py try` (umgesetzt 15.11.2026). Zeitbezug laut TRY-Handbuch
+(Juli 2017, Abschnitt 3.1, beiliegend in `gemeinsam/klima/try/<zelle>/`):
+- Alle Zeiten sind MEZ, die Stunde HH läuft von 1 bis 24.
+- Temperatur und Feuchte sind ½ h vor HH gemessen.
+- Wind und Richtung sind das 10-min-Mittel vor HH.
+- Direkte (B) und diffuse (D) Strahlung sind Mittel der vergangenen Stunde.
+- Die atmosphärische Wärmestrahlung (A) gilt zur vollen Stunde.
+
+Der Adapter bildet daraus Werte zur vollen Stunde wie bei den Stationsreihen. T, RF, x, B und D sind das Mittel
+der Zeilen h und h+1. Wind, Richtung, Druck und A kommen aus Zeile h. Global = B + D. Das Kalenderjahr setzt
+`--jahr`, Vorgabe aus dem Dateinamen.
+
+**Auswahl der Tage von Hand** (`--von`, `--bis`). Hilfen sind die heißesten Drei-Tage-Fenster und Kriterien
+für Hochdruck, also wenig Wind und wenig Bewölkung. Für die Zelle der Steinmühle liegen
+`heat_periods.csv` und das R-Skript des Projektleiters bei. In RF und x des TRY selbst weichen die Feuchten
+voneinander ab: Über das ganze Jahr ist die rH aus x im Mittel 0,5 Prozentpunkte höher als RF, die
+Streuung beträgt 2,5 Prozentpunkte, in Einzelstunden bis 15 Prozentpunkte. Der Adapter nutzt RF und
+vermerkt die größte Abweichung im gewählten Fenster.
+
+**Gebaut (15.11.2026, Zelle 507694087595, Steinmühle), Vorschlag zur Prüfung:**
+- `projekte/steinmuehle/klima/try2015_hitze`: TRY2015 extremer Sommer, 08.–10.07.
+  - Heißestes Drei-Tage-Fenster mit wenig Wind (2,1 m/s) und wenig Bewölkung (1,5 Achtel).
+  - Liegt in Periode 27 von `heat_periods.csv`.
+  - T bis 33,6 °C, gemittelte Richtung 63°.
+- `projekte/steinmuehle/klima/try2045_hitze`: TRY2045 extremer Sommer, 09.–11.08.
+  - Tmax im Mittel 35,0 °C, Bewölkung 1,2 Achtel.
+  - T bis 36,4 °C, gemittelte Richtung 317°.
 
 ### 4.3 Eigene Messung
 
@@ -146,7 +170,19 @@ Zwei Richtungen:
 - **ENVI-met → KlimaCheck (fehlt):** FOX → Reihe. Damit ließe sich jeder vorhandene ENVI-met-Antrieb
   übernehmen, auch der TRY-Antrieb der Liebigstraße. Das Futter ist die FOX-Datei und ihre Herkunft.
 
-### 4.5 DWD-Stationsnetz
+### 4.5 Windrichtung, wenn sie fehlt
+
+Eine eigene Station ohne Windfahne oder eine weit entfernte DWD-Station auf einer Kuppe liefert keine
+brauchbare Richtung für den Hof. Besser ist die Richtung aus Modelldaten am nächsten Gitterpunkt
+(Wettermodell oder Reanalyse). Dort liegt der Wind oberhalb der Grenzschicht; die bodennahe Richtung lässt
+sich daraus über die Ekman-Spirale annähern: In der Reibungsschicht dreht der Wind zum Boden hin gegen den
+Uhrzeigersinn (Nordhalbkugel), zum tieferen Druck. Der anzusetzende Drehwinkel über Land ist vor einer
+Umsetzung aus der Literatur festzulegen (ZU PRUEFEN). Umsetzung: ein Adapter, der die Richtung je Stunde in
+eine vorhandene Reihe einträgt, mit Quelle und Drehwinkel in der Herkunft. PALM nutzt heute ohnehin eine
+feste Richtung je Lauf (Abschnitt 3); die Reihe hält die Richtung je Stunde schon fest (`richtung_gemessen`),
+die feste Richtung ist das mit der Geschwindigkeit gewichtete Mittel der gewählten Tage oder eine Vorgabe.
+
+### 4.5a DWD-Stationsnetz
 
 Für Standorte ohne eigene Station. **Futter:** die nächste DWD-Station mit T, rH, Wind mit Richtung,
 Strahlung und Druck. **Adapter:** `dwd_holen.py` (holt heute `solar` und `air_temperature`) und
@@ -208,3 +244,42 @@ abzubilden (0,05, 0,25, 0,7, 1,5 m in der YAML).
 Der Hinweistext im Belag-Fenster der Oberfläche sagte bis 15.11.2026, die LES übernehme die
 Bodenfeuchte „aus dem dynamischen Treiber (PALM-meteo)“. Das stimmt technisch, der Wert dort ist aber
 der feste Platzhalter 0,25 m³/m³ aus `antrieb.py`. Korrigiert in derselben Änderung wie dieses Dokument.
+
+## 7. Ablage: wo die Daten für eine Reihe hingehören
+
+Eine Reihe muss nicht vollautomatisch entstehen. Wer sie von Hand zusammenstellt, legt die Teile so ab
+(Datenordner `<KC_DATEN>`, [Ablage](../ablage.md)):
+
+| Was | Wohin | Pflicht daneben |
+| --- | --- | --- |
+| DWD-TRY-Dateien einer Zelle (alle Varianten, Handbuch) | `gemeinsam/klima/try/<zelle>/` | `HERKUNFT.md`: Bezugsweg, Abrufdatum, Lizenz, Ort der Zelle; `eingaben.sha256` |
+| DWD-Stationsdaten | `gemeinsam/dwd/<station>/` | schreibt `dwd_holen.py` selbst |
+| Export einer eigenen Station (Schule, Logger) | `projekte/<projekt>/eingaben/station_<zeitraum>/` | `HERKUNFT.md` (unten) |
+| Ecowitt, Weather Underground, andere Einzelquellen | `projekte/<projekt>/eingaben/<quelle>_<zeitraum>/`: die Rohdatei, wie geladen, und die von Hand gebaute `reihe.csv` | `HERKUNFT.md` (unten), mit den Bearbeitungsschritten von der Rohdatei zur CSV |
+| Rezept für Station + DWD | `projekte/<projekt>/klima/<rezept>.json` | – |
+| Gebaute Reihe | `projekte/<projekt>/klima/<name>/` mit `<name>_protokoll.json` und `HERKUNFT.md` | entsteht mit `antrieb_bauen.py` oder `reihe_bauen.py`; erscheint in der Oberfläche unter „Wetter“ → „Messreihen“ |
+
+**Pflichtangaben in `HERKUNFT.md` für eigene Daten:**
+- Anbieter oder Gerät (Typ, Sensoren) und Betreiber.
+- Ort: Koordinaten mit Bezug und Höhe.
+- Messhöhen von Temperatur, Feuchte und Wind; Umgebung (Dach, Wiese, Hof).
+- Zeitzone und Zeitbezug der Werte (Stundenmittel, Momentanwert).
+- Zeitraum, Abrufdatum und Abrufweg.
+- Lizenz oder Nutzungserlaubnis.
+- Bearbeitung von der Rohdatei zur CSV: Spalten, Einheiten (etwa °F → °C, mph → m/s), Mittelung,
+  Lückenbehandlung.
+
+`reihe_bauen.py csv` baut ohne diese Datei nicht und übernimmt sie in die Herkunft der Reihe. Das
+CSV-Format (Spalten `zeit_utc`, `t_c`, `rh`, `wind`, optional `richtung`, `p_hpa`, `sw_global`, `sw_dif`,
+`lw`, `wasser_c`) steht im Kopf des Skripts und in [Werkzeuge](../werkzeuge.md).
+
+**Aufrufe:**
+
+```bash
+cd ~/dev/klimacheck && . ~/.config/klimacheck/umgebung.sh; PY=.venv/bin/python
+D=$KC_DATEN/gemeinsam/klima/try/507694087595
+$PY site/gemeinsam/scripts/reihe_bauen.py try $D/TRY2045_507694087595_Somm.dat --von 08-09 --bis 08-11 \
+    --ziel $KC_DATEN/projekte/steinmuehle/klima/try2045_hitze --trocken
+$PY site/gemeinsam/scripts/reihe_bauen.py csv $KC_DATEN/projekte/<p>/eingaben/ecowitt_2026-07/reihe.csv \
+    --ziel $KC_DATEN/projekte/<p>/klima/ecowitt_2026-07
+```
