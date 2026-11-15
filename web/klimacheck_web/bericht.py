@@ -1,0 +1,355 @@
+"""Lauf- und Vergleichsbericht eines PALM-Falls (docs/auswertung-konzept.md).
+
+    python -m klimacheck_web.bericht <fall> [--vergleich <fall_B>] [--jobs <KC_JOBS>]
+
+Schreibt einmalig in den Jobordner und überschreibt nie:
+  <fall>_bericht.html            Bericht zum Lesen (Steckbrief, Herkunft, Szenario, Antrieb, PALM-Anpassungen,
+                                 PALM-Namelist und Kopf, Rechenzeit, Kennzahlen im Untersuchungsgebiet, Prüfsummen,
+                                 Grenzen)
+  <fall>_bericht.json            dieselben Angaben maschinenlesbar (Datenpaket)
+  <fall>_bericht.sha256          Prüfsummen von HTML und JSON
+Vergleich: vergleich/<A>__<B>.html/.json/.sha256 im Jobordner von A, Kennzahlen B − A je Ausgabezeit.
+
+Manipulation erkennbar, nicht verhindert: Bericht und JSON enthalten die SHA-256 aller Eingaben, Ausgaben und
+Protokolle des Laufs; die .sha256-Datei die des Berichts selbst. Wer eine Datei ändert, bricht die Kette.
+Kennzahlen brauchen netCDF4 (venv); fehlt es, steht der Grund im Bericht und der Rest wird trotzdem geschrieben.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import html
+import json
+import re
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+import numpy as np
+
+UTCI_KLASSEN = [(-1e9, 9, "keine/leichte Kältebelastung und darunter"), (9, 26, "keine thermische Belastung"),
+                (26, 32, "mäßige Wärmebelastung"), (32, 38, "starke Wärmebelastung"),
+                (38, 46, "sehr starke Wärmebelastung"), (46, 1e9, "extreme Wärmebelastung")]
+KENN_GROESSEN = ("utci", "bio_mrt", "ta2m", "theta", "wind", "tsurf")
+GRENZEN = [
+    "Bodenfeuchte: Startwert 0,25 m³/m³ in allen Schichten, keine Messung (docs/palm/antrieb-wege.md, 2.4).",
+    "Materialien und Vegetation sind Zuordnungen aus Kartierung und Katalog, keine Messungen.",
+    "Oberflächenmodus: Luft und Wind sind vorgegeben, nur Strahlung und Oberflächen werden gerechnet; "
+    "Ergebnisse nur relativ zwischen Varianten deuten.",
+    "Kennzahlen gelten für das Untersuchungsgebiet (Kern ohne Puffer) und die Ausgabehöhe der jeweiligen Größe.",
+]
+
+
+def sha256(p: Path) -> str:
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def _lesen(p: Path) -> str | None:
+    try:
+        return p.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+
+
+def pruefsummen(job: Path, fall: str) -> dict[str, str]:
+    """SHA-256 aller Lauf-Dateien (ohne Berichte und Vergleiche), Pfade relativ zum Jobordner."""
+    aus = {}
+    for p in sorted(job.rglob("*")):
+        r = p.relative_to(job).as_posix()
+        if not p.is_file() or r.startswith("vergleich/") or "_bericht." in p.name or p.suffix == ".pid":
+            continue
+        aus[r] = sha256(p)
+    return aus
+
+
+def rechenzeit_s(text: str | None) -> float | None:
+    m = re.search(r"^\s*total\s+([\d.]+)", text or "", re.M)
+    return float(m.group(1)) if m else None
+
+
+def palm_version(text: str | None) -> str | None:
+    m = re.search(r"\*\s*(PALM\s+[\w.\-]+)", text or "")
+    return m.group(1) if m else None
+
+
+def statistik(f: np.ndarray) -> dict:
+    v = f[np.isfinite(f)]
+    if v.size == 0:
+        return {"zellen": 0}
+    q = np.percentile(v, [5, 50, 95])
+    return {"zellen": int(v.size), "min": float(v.min()), "p5": float(q[0]), "mittel": float(v.mean()),
+            "median": float(q[1]), "p95": float(q[2]), "max": float(v.max())}
+
+
+def utci_anteile(f: np.ndarray) -> dict[str, float]:
+    v = f[np.isfinite(f)]
+    return {name: (float(((v >= lo) & (v < hi)).mean()) if v.size else 0.0) for lo, hi, name in UTCI_KLASSEN}
+
+
+def kennzahlen(job: Path, fall: str) -> dict:
+    """Kennzahlen je Größe und Ausgabezeit im Untersuchungsgebiet; {"fehler": ...} ohne netCDF4."""
+    try:
+        from . import ergebnisse as e
+        m = e.meta(job, fall)
+    except Exception as ex:                                     # noqa: BLE001
+        return {"fehler": f"{type(ex).__name__}: {ex}"}
+    aus = {"groessen": {}, "felder": {}}
+    for g in KENN_GROESSEN:
+        if g not in m["groessen"]:
+            continue
+        art = m["art"][g]
+        zeiten = m["zeiten"].get(art, [])
+        reihe, felder = [], []
+        for i in range(len(zeiten)):
+            try:
+                f, t = e.feld(job, fall, g, i)
+            except Exception as ex:                             # noqa: BLE001
+                reihe.append({"index": i, "fehler": str(ex)}); continue
+            s = dict(statistik(f), index=i, zeit_s=t)
+            if g == "utci":
+                s["klassen"] = utci_anteile(f)
+            reihe.append(s); felder.append(f)
+        aus["groessen"][g] = {"text": m["groessen"][g], "art": art, "zeiten": reihe}
+        aus["felder"][g] = felder                               # nur für den Vergleich, nicht ins JSON
+    return aus
+
+
+def unterschiede(ka: dict, kb: dict) -> dict:
+    """B − A je gemeinsamer Größe und Zeitindex; Zellstatistik nur bei gleichem Gitter."""
+    aus = {}
+    for g in ka.get("groessen", {}):
+        if g not in kb.get("groessen", {}):
+            continue
+        za, zb = ka["groessen"][g]["zeiten"], kb["groessen"][g]["zeiten"]
+        fa, fb = ka["felder"][g], kb["felder"][g]
+        reihe = []
+        for i in range(min(len(za), len(zb))):
+            a, b = za[i], zb[i]
+            if "mittel" not in a or "mittel" not in b:
+                continue
+            r = {"index": i, "zeit_a_s": a["zeit_s"], "zeit_b_s": b["zeit_s"], "d_mittel": b["mittel"] - a["mittel"],
+                 "d_p95": b["p95"] - a["p95"], "d_max": b["max"] - a["max"]}
+            if i < len(fa) and i < len(fb) and fa[i].shape == fb[i].shape:
+                d = fb[i] - fa[i]
+                r["zelle"] = statistik(d)
+                v = d[np.isfinite(d)]
+                r["anteil_kuehler_1K"] = float((v <= -1).mean()) if v.size else None
+                r["anteil_waermer_1K"] = float((v >= 1).mean()) if v.size else None
+            else:
+                r["zelle"] = "Gitter verschieden, nur Gebietswerte"
+            reihe.append(r)
+        aus[g] = reihe
+    return aus
+
+
+def lauf(job: Path, fall: str) -> dict:
+    """Alle Angaben eines Laufs ohne Felder (für JSON und HTML)."""
+    def js(p):
+        try:
+            return json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+    mon = job / "MONITORING"
+    header, parin, cpu = (_lesen(mon / f"{fall}_{n}.000") for n in ("header", "parin", "cpu"))
+    fj = js(job / f"{fall}_fall.json") or {}
+    return {
+        "fall": fall, "job": str(job), "fertig": (job / "FERTIG").exists(),
+        "fall_json": fj, "antrieb_json": js(job / f"{fall}_antrieb.json"),
+        "szenario": js(job / f"{fall}_szenario.json"),
+        "szenario_paket": js(job / f"{fall}_szenario_paket" / "paket.json"),
+        "palm_version": palm_version(header), "rechenzeit_s": rechenzeit_s(cpu),
+        "palm_parin": parin, "palm_header": header,
+        "palm_anpassungen": fj.get("palm_anpassungen", []),
+        "pruefsummen": pruefsummen(job, fall),
+    }
+
+
+# --- HTML ---------------------------------------------------------------------------------------------------
+STIL = """body{font:14px/1.45 system-ui,sans-serif;max-width:1100px;margin:2em auto;padding:0 1em;color:#222}
+h1{font-size:1.5em}h2{border-bottom:1px solid #ccc;margin-top:2em}table{border-collapse:collapse;margin:.5em 0}
+td,th{border:1px solid #ccc;padding:2px 6px;text-align:left;vertical-align:top}th{background:#f2f2f2}
+td.z{text-align:right;font-variant-numeric:tabular-nums}pre{background:#f7f7f7;padding:.6em;overflow:auto;
+font-size:12px;max-height:30em}.warn{background:#fff3cd;border:1px solid #e0c060;padding:.5em}
+code{font-size:12px}details{margin:.5em 0}"""
+
+
+def _e(x) -> str:
+    return html.escape("" if x is None else str(x))
+
+
+def _z(x, n=2) -> str:
+    return f"{x:.{n}f}" if isinstance(x, (int, float)) and x is not None else _e(x)
+
+
+def _tabelle(kopf: list[str], zeilen: list[list], zahl: set[int] = frozenset()) -> str:
+    h = "<tr>" + "".join(f"<th>{_e(k)}</th>" for k in kopf) + "</tr>"
+    z = "".join("<tr>" + "".join(f'<td class="z">{_z(c)}</td>' if i in zahl else f"<td>{_e(c)}</td>"
+                                 for i, c in enumerate(r)) + "</tr>" for r in zeilen)
+    return f"<table>{h}{z}</table>"
+
+
+def _kv(d: dict) -> str:
+    return _tabelle(["Feld", "Wert"], [[k, json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else v]
+                                       for k, v in d.items()])
+
+
+def _kenn_html(k: dict) -> str:
+    if "fehler" in k:
+        return f'<p class="warn">Kennzahlen nicht berechnet: {_e(k["fehler"])}</p>'
+    t = []
+    for g, d in k["groessen"].items():
+        zeilen = [[z["index"], z.get("zeit_s", 0) / 3600, z.get("zellen"), z.get("min"), z.get("p5"), z.get("mittel"),
+                   z.get("median"), z.get("p95"), z.get("max")] for z in d["zeiten"]]
+        t.append(f"<h3>{_e(d['text'])}</h3>" + _tabelle(
+            ["Nr", "Zeit (h)", "Zellen", "Min", "P5", "Mittel", "Median", "P95", "Max"], zeilen, {1, 3, 4, 5, 6, 7, 8}))
+        if g == "utci":
+            namen = [n for *_, n in UTCI_KLASSEN]
+            zeilen = [[z["index"], z.get("zeit_s", 0) / 3600] + [100 * z.get("klassen", {}).get(n, 0) for n in namen]
+                      for z in d["zeiten"] if "klassen" in z]
+            t.append("<p>UTCI-Klassen, Anteil der Zellen in %</p>" +
+                     _tabelle(["Nr", "Zeit (h)"] + namen, zeilen, set(range(1, 2 + len(namen)))))
+    return "".join(t) or "<p>Keine Kenngrößen in der Ausgabe gefunden.</p>"
+
+
+def _lauf_html(L: dict) -> str:
+    fj = L["fall_json"]
+    steck = {k: fj.get(k) for k in ("standort", "standort_id", "szenario_name", "antrieb_name", "modus", "batch",
+                                    "origin_utc", "les_ortszeit", "dx_m", "zellen", "gitter", "ensemble")}
+    steck.update({"PALM": L["palm_version"], "Rechenzeit (h)": round(L["rechenzeit_s"] / 3600, 2)
+                  if L["rechenzeit_s"] else None, "fertig": L["fertig"]})
+    anp = L["palm_anpassungen"]
+    teile = [f"<h2>Steckbrief</h2>{_kv(steck)}",
+             "<h2>PALM-Anpassungen</h2>" + ('<div class="warn"><ul>' + "".join(f"<li>{_e(a)}</li>" for a in anp)
+                                            + "</ul></div>" if anp else "<p>Keine.</p>")]
+    sz = L["szenario"] or {}
+    mass = sz.get("massnahmen", [])
+    teile.append("<h2>Szenario</h2>" + (_tabelle(["Nr", "Typ", "Angaben"], [[i, m.get("typ"), json.dumps(
+        {k: v for k, v in m.items() if k != "typ"}, ensure_ascii=False)] for i, m in enumerate(mass, 1)])
+        if mass else "<p>Keine Maßnahmen (Bestand).</p>"))
+    if fj.get("szenario_bericht"):
+        teile.append("<details><summary>Umsetzungsbericht der Maßnahmen</summary><pre>" +
+                     _e(json.dumps(fj["szenario_bericht"], ensure_ascii=False, indent=1)) + "</pre></details>")
+    p = L["szenario_paket"]
+    teile.append("<p>Szenario-Paket (GIS-Fassung): " + (f"<code>{_e(fj.get('fall'))}_szenario_paket/</code>, "
+                 f"Szenario-SHA-256 <code>{_e(p.get('szenario_sha256'))}</code>" if p else "nicht vorhanden") + "</p>")
+    teile.append("<h2>Antrieb</h2>" + _kv(fj.get("antrieb") or {}) +
+                 ("<details><summary>Antriebsdatei</summary><pre>" + _e(json.dumps(L["antrieb_json"],
+                  ensure_ascii=False, indent=1)) + "</pre></details>" if L["antrieb_json"] else ""))
+    teile.append("<h2>Alle Fallangaben</h2><details><summary>fall.json</summary><pre>" +
+                 _e(json.dumps(fj, ensure_ascii=False, indent=1)) + "</pre></details>")
+    teile.append("<h2>PALM-Parameter</h2><details open><summary>Namelist wie von PALM gelesen (parin)</summary><pre>"
+                 + _e(L["palm_parin"] or "fehlt") + "</pre></details><details><summary>PALM-Kopf (header)</summary><pre>"
+                 + _e(L["palm_header"] or "fehlt") + "</pre></details>")
+    return "".join(teile)
+
+
+def _seite(titel: str, inhalt: str, meta: dict) -> str:
+    return (f"<!DOCTYPE html><html lang=\"de\"><head><meta charset=\"utf-8\"><title>{_e(titel)}</title>"
+            f"<style>{STIL}</style></head><body><h1>{_e(titel)}</h1><p>Erstellt {_e(meta['erstellt'])} mit "
+            f"<code>{_e(meta['werkzeug'])}</code>, Code-Stand <code>{_e(meta['code_stand'])}</code>. "
+            "Einmalig geschrieben; die Prüfsummen unten und in der .sha256-Datei machen Änderungen erkennbar.</p>"
+            f"{inhalt}</body></html>\n")
+
+
+def _pruef_html(L: dict) -> str:
+    return (f"<details><summary>{len(L['pruefsummen'])} Dateien von {_e(L['fall'])}</summary>" +
+            _tabelle(["Datei", "SHA-256"], [[k, v] for k, v in L["pruefsummen"].items()]) + "</details>")
+
+
+def _meta() -> dict:
+    from klimacheck_core.szenario_paket import code_stand
+    return {"erstellt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "werkzeug": "klimacheck_web.bericht", "code_stand": code_stand()}
+
+
+def _schreiben(ziel: Path, name: str, html_text: str, daten: dict) -> list[Path]:
+    h, j, s = ziel / f"{name}.html", ziel / f"{name}.json", ziel / f"{name}.sha256"
+    for p in (h, j, s):
+        if p.exists():
+            raise FileExistsError(f"{p} gibt es schon; Berichte werden nie überschrieben")
+    ziel.mkdir(parents=True, exist_ok=True)
+    h.write_text(html_text, encoding="utf-8")
+    j.write_text(json.dumps(daten, ensure_ascii=False, indent=1, default=str) + "\n", encoding="utf-8")
+    s.write_text(f"{sha256(h)}  {h.name}\n{sha256(j)}  {j.name}\n", encoding="utf-8")
+    return [h, j, s]
+
+
+def _ohne_felder(k: dict) -> dict:
+    return {kk: vv for kk, vv in k.items() if kk != "felder"}
+
+
+def bericht(job: Path, fall: str) -> list[Path]:
+    L, k, meta = lauf(job, fall), kennzahlen(job, fall), _meta()
+    inhalt = (_lauf_html(L) + "<h2>Kennzahlen im Untersuchungsgebiet</h2>" + _kenn_html(k) +
+              "<h2>Grenzen</h2><ul>" + "".join(f"<li>{_e(g)}</li>" for g in GRENZEN) + "</ul>" +
+              "<h2>Prüfsummen</h2>" + _pruef_html(L))
+    daten = dict(meta, lauf={kk: vv for kk, vv in L.items() if kk not in ("palm_header",)},
+                 kennzahlen=_ohne_felder(k), grenzen=GRENZEN)
+    return _schreiben(job, f"{fall}_bericht", _seite(f"Laufbericht {fall}", inhalt, meta), daten)
+
+
+def vergleich(job_a: Path, fall_a: str, job_b: Path, fall_b: str) -> list[Path]:
+    La, Lb, meta = lauf(job_a, fall_a), lauf(job_b, fall_b), _meta()
+    ka, kb = kennzahlen(job_a, fall_a), kennzahlen(job_b, fall_b)
+    d = unterschiede(ka, kb) if "fehler" not in ka and "fehler" not in kb else {}
+    fa, fb = La["fall_json"], Lb["fall_json"]
+    gleich = ["standort_id", "antrieb_name", "modus", "dx_m", "zellen", "gitter", "origin_utc", "les_ortszeit"]
+    zeilen = [[k, fa.get(k), fb.get(k), "ja" if fa.get(k) == fb.get(k) else "NEIN"] for k in gleich]
+    teile = ["<h2>Vergleichbarkeit</h2><p>B − A ist nur als Maßnahmenwirkung deutbar, wenn alles außer dem "
+             "Szenario gleich ist.</p>" + _tabelle(["Feld", "A", "B", "gleich"], zeilen)]
+    for g, reihe in d.items():
+        z = [[r["index"], r["zeit_a_s"] / 3600, r["d_mittel"], r["d_p95"], r["d_max"],
+              r["zelle"].get("min") if isinstance(r["zelle"], dict) else r["zelle"],
+              r["zelle"].get("max") if isinstance(r["zelle"], dict) else None,
+              100 * r["anteil_kuehler_1K"] if r.get("anteil_kuehler_1K") is not None else None,
+              100 * r["anteil_waermer_1K"] if r.get("anteil_waermer_1K") is not None else None] for r in reihe]
+        teile.append(f"<h3>{_e(ka['groessen'][g]['text'])}: B − A</h3>" + _tabelle(
+            ["Nr", "Zeit (h)", "Δ Mittel", "Δ P95", "Δ Max", "Zelle Δ min", "Zelle Δ max", "% ≤ −1", "% ≥ +1"],
+            z, set(range(1, 9))))
+    if not d:
+        teile.append('<p class="warn">Keine Unterschiede berechnet: ' + _e(ka.get("fehler") or kb.get("fehler")
+                                                                          or "keine gemeinsamen Größen") + "</p>")
+    teile += [f"<h2>A: {_e(fall_a)}</h2>" + _lauf_html(La) + _kenn_html(ka),
+              f"<h2>B: {_e(fall_b)}</h2>" + _lauf_html(Lb) + _kenn_html(kb),
+              "<h2>Grenzen</h2><ul>" + "".join(f"<li>{_e(g)}</li>" for g in GRENZEN) + "</ul>",
+              "<h2>Prüfsummen</h2>" + _pruef_html(La) + _pruef_html(Lb)]
+    daten = dict(meta, a={kk: vv for kk, vv in La.items() if kk != "palm_header"},
+                 b={kk: vv for kk, vv in Lb.items() if kk != "palm_header"},
+                 kennzahlen_a=_ohne_felder(ka), kennzahlen_b=_ohne_felder(kb), unterschiede=d, grenzen=GRENZEN)
+    return _schreiben(job_a / "vergleich", f"{fall_a}__{fall_b}",
+                      _seite(f"Vergleich {fall_b} − {fall_a}", "".join(teile), meta), daten)
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("fall")
+    ap.add_argument("--vergleich", metavar="FALL_B", help="Vergleichsbericht B − A statt Laufbericht")
+    ap.add_argument("--jobs", type=Path, help="Jobordner (Vorgabe: KC_JOBS bzw. Ablage)")
+    a = ap.parse_args(argv)
+    if a.jobs is None:
+        from klimacheck_core import ablage
+        a.jobs = ablage.jobs()
+    ja = a.jobs / a.fall
+    if not ja.is_dir():
+        raise SystemExit(f"Jobordner fehlt: {ja}")
+    try:
+        if a.vergleich:
+            jb = a.jobs / a.vergleich
+            if not jb.is_dir():
+                raise SystemExit(f"Jobordner fehlt: {jb}")
+            dateien = vergleich(ja, a.fall, jb, a.vergleich)
+        else:
+            dateien = bericht(ja, a.fall)
+    except FileExistsError as e:
+        raise SystemExit(str(e))
+    for p in dateien:
+        print(p)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

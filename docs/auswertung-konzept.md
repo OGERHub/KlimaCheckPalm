@@ -21,6 +21,14 @@ und trägt dessen Prüfsumme; beide liegen zusammen im Paket des Falls:
   Gebäudehöhe, Blattflächendichte als Säulensumme) und Unterschied zur Basis;
 - der Static Driver als eingefrorenes Original.
 
+**Umgesetzt (0.9.25):** `core/klimacheck_core/szenario_paket.py`, aufgerufen von `fall_bauen.py` für jeden Fall
+mit Standortpaket und Szenario; Ordner `<job>/<fall>_szenario_paket/` mit `massnahmen.gpkg` (Ebenen
+`massnahmen`, `massnahmen_punkte`, `baeume`, `pflanzen`, `untersuchungsgebiet`), `zustand.tif`,
+`unterschied.tif` (Szenario − Basis, Band `geaendert`) und `paket.json` (SHA-256 des Szenarios und aller Dateien,
+Code-Stand). Der Static Driver liegt daneben in `INPUT/` und steht mit Prüfsumme im Laufbericht. Ein Fehler beim
+Schreiben bricht den Fall nicht ab, er steht als `szenario_paket.fehler` in `<fall>_fall.json`. Noch nicht: Zonen
+(Abschnitt 3); das Untersuchungsgebiet ist vorerst der Kern ohne Umgebungsring.
+
 Kein Rückweg nach QGIS (Entscheidung 15.11.2026): QGIS ist Rohzulieferer oder Quelle des Standortpakets; was dort
 geschah, steht in dessen Herkunft (`rezept.json`, `export_bericht.json`, `eingaben.sha256`).
 
@@ -34,6 +42,11 @@ Basisdokument zu einem Lauf bzw. einem Vergleich, menschenlesbar, einmal am Ende
 - von KlimaCheck: Standortpaket mit Prüfsumme, Szenario, Antrieb mit Herkunft, Modellanpassungen
   (`palm_anpassungen`, z. B. z0), Code-Stand, PALM- und PALM-meteo-Version, Rechenzeit;
 - Ergebnisse je Zone, Karten, Tagesgänge; Grenzen.
+
+**Umgesetzt (0.9.25, erste Stufe):** `web/klimacheck_web/bericht.py` (Aufruf in [Werkzeuge](werkzeuge.md)). HTML
+plus JSON als Datenpaket plus `.sha256`; Kennzahlen im Untersuchungsgebiet je Ausgabezeit (Min, P5, Mittel,
+Median, P95, Max; UTCI-Klassenanteile), im Vergleich B − A je Zeit und Zelle mit Prüfung der Vergleichbarkeit
+(Standort, Antrieb, Modus, Gitter, Zeit). Noch nicht: Zonen, Karten, Tagesganggrafiken, PALM-meteo-Version, PDF/A.
 
 **Sicherung:** Manipulation soll auffallen, verhindern lässt sie sich nicht. Prüfsummen aller Eingaben und des
 Datenpakets im Bericht, die Prüfsumme des Berichts im git des Datenordners. Daneben das Datenpaket (GeoTIFF,

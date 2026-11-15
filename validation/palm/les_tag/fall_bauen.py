@@ -501,6 +501,7 @@ def main(argv=None) -> dict:
     origin = (tag + timedelta(hours=a.von - a.utc_versatz)).strftime("%Y-%m-%d %H:%M:%S")   # Datumsübertrag
     if a.paket:
         szene, kopf, ring = paket_laden(a.paket, a.kontext)
+        basis = szene                          # anwenden() gibt einen neuen Standort zurück
         sz_bericht = None
         if a.szenario:
             from klimacheck_core.standort import lade_katalog
@@ -545,6 +546,18 @@ def main(argv=None) -> dict:
     else:
         nx, ny, dx, kern, info, lat, lon = puffer_static(a.quelle, ziel, f.richtung, luv, lee, seite)
     np.save(job / f"{a.fall}_kern.npy", kern)
+    sz_paket = None
+    if a.paket and a.szenario:                 # GIS-Fassung des Szenarios; Fehler bricht den Fall nie ab
+        try:
+            from klimacheck_core.standort import lade_katalog
+            from klimacheck_core.szenario_paket import schreiben as paket_schreiben
+            m = paket_schreiben(job / f"{a.fall}_szenario_paket", a.fall, Path(a.szenario), sz["massnahmen"],
+                                basis, szene, ring, lade_katalog(), gitter["dz"])
+            sz_paket = {"ordner": f"{a.fall}_szenario_paket", "szenario_sha256": m["szenario_sha256"]}
+            print(f"  Szenario-Paket: {job / (a.fall + '_szenario_paket')}")
+        except Exception as e:                 # noqa: BLE001 – Paket ist Beigabe, kein Teil des Laufs
+            sz_paket = {"fehler": f"{type(e).__name__}: {e}"}
+            print(f"  Szenario-Paket nicht geschrieben: {sz_paket['fehler']}")
     proj_epsg = szene.epsg if a.paket else EPSG          # wie die Variable crs im statischen Treiber
 
     if a.modus == "oberflaeche":
@@ -613,6 +626,7 @@ def main(argv=None) -> dict:
         "fall": a.fall, "quelle": a.quelle or a.paket, "art": "paket" if a.paket else "legacy_static",
         "standort": kopf.get("name") if a.paket else None,
         "szenario": a.szenario, "szenario_bericht": sz_bericht if a.paket else None,
+        "szenario_paket": sz_paket,
         "baeume_weggelassen": ([(b.x, b.y, b.herkunft) for b in weg]
                                if a.paket and a.unvollstaendige_baeume_weglassen else []),
         "h_max_m": hm, "h_max_szene_m": hm_szene, "stufe": a.stufe, "puffer_faktor": a.puffer,

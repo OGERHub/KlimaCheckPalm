@@ -72,9 +72,14 @@ Sonne folgt aus Ort und Zeit, Wolken gibt es nicht.
 
 - **Atmosphäre:** Das erste Stundenprofil ist der Anfangszustand. Vorher läuft ein Vorlauf von 24 h
   (`spinup_time = 86400`), der nur die Oberflächen einschwingt.
-- **Boden:** `init_soil_t` ist das Mittel der Lufttemperatur der 24 h vor dem Start, `init_soil_m` ist
-  **in beiden Modi fest 0,25 m³/m³** in allen vier Schichten (`_synthetic_text` in `antrieb.py`; im
-  Oberflächenmodus `soil_moisture` in der Namelist). Gemessene Bodenwerte gehen nicht ein.
+- **Boden:** `init_soil_t` ist das Mittel der Lufttemperatur der 24 h vor dem Start, der **Anfangswert** der
+  Bodenfeuchte ist in beiden Modi 0,25 m³/m³ in allen Schichten (`_synthetic_text` in `antrieb.py` mit vier
+  Stützhöhen 0,05/0,25/0,7/1,5 m; im Oberflächenmodus `soil_moisture` in der Namelist für die acht Schichten).
+  Das PALM-LSM ist mehrschichtig: acht Schichten von 0,01 bis 1,86 m Dicke, zusammen 2,93 m
+  (`dz_soil_default` in `land_surface_model_mod.f90`, PALM 25.10.1). Im Vorlauf bleibt die Feuchte stehen
+  (`calc_soil_moisture_during_spinup = .F.`, Vorgabe), danach rechnet PALM sie prognostisch weiter
+  (`lsm_soil_model`). Gemessene Bodenwerte gehen nicht ein. Wie PALM die vier Stützhöhen des dynamischen
+  Treibers auf die acht Schichten legt, ist nicht nachgelesen.
 - **Wasser:** Tagesmittel der gemessenen Wassertemperatur, sonst Wert aus dem Meteo-Profil oder dem
   Standortpaket.
 
@@ -234,8 +239,8 @@ also die Wirkung von Entsiegelung und Grün (siehe Belag-Erklärung in der Oberf
 
 **Futter:** gemessene Werte nach Tiefe zum Starttag. Die Steinmühle hat sie im Wäldchen das ganze
 Jahr. **Adapter (fehlt):** Bodenwerte in die Reihe aufnehmen und an `soil_m`/`soil_t` in der YAML
-sowie an `soil_moisture` in der Namelist geben. Die Tiefen sind auf die vier Bodenschichten
-abzubilden (0,05, 0,25, 0,7, 1,5 m in der YAML).
+sowie an `soil_moisture` in der Namelist geben. Die Tiefen sind auf die Stützhöhen der YAML
+(0,05, 0,25, 0,7, 1,5 m) und die acht Schichten der Namelist abzubilden.
 
 ### 4.9 Schwachwind und Windstille
 
@@ -329,10 +334,11 @@ großräumige Strömung. Daraus folgt dreierlei:
   bessere Weg für echte Windstille ist dann ein Wettermodell (Abschnitt 4.6) oder ein periodischer
   Lauf ohne Nesting, beides eigene Vorhaben.
 
-**Boden bleibt fest.** Die Bodenfeuchte bleibt beim Platzhalter 0,25 m³/m³ (Abschnitt 4.8). Sie ist
+**Bodenstart bleibt fest.** Die Bodenfeuchte startet beim Platzhalter 0,25 m³/m³ (Abschnitt 4.8) und
+entwickelt sich ab Ende des Vorlaufs prognostisch. Sie ist
 schwer zu parametrisieren: Sie hängt von Bodenart, Verdichtung und Bewässerung ab und ändert sich
 über wenige Meter. Ein geschätzter Wert je Fläche wäre eine weitere Annahme, keine Messung. Für den
-Vergleich von Varianten ist ein gleicher, fester Wert die ehrlichere Wahl; für Aussagen über den
+Vergleich von Varianten ist ein gleicher, fester Startwert die ehrlichere Wahl; für Aussagen über den
 Betrag der Verdunstung ist er eine Grenze.
 
 ### 4.10 Gesamtreihe und Kalender
@@ -393,7 +399,7 @@ benannte Fenster der einfachere Weg; für freies Modellieren ist der Kalender fl
 
 Der Hinweistext im Belag-Fenster der Oberfläche sagte bis 15.11.2026, die LES übernehme die
 Bodenfeuchte „aus dem dynamischen Treiber (PALM-meteo)“. Das stimmt technisch, der Wert dort ist aber
-der feste Platzhalter 0,25 m³/m³ aus `antrieb.py`. Korrigiert in derselben Änderung wie dieses Dokument.
+der feste Startwert 0,25 m³/m³ aus `antrieb.py`. Korrigiert in derselben Änderung wie dieses Dokument.
 
 ## 7. Ablage: wo die Daten für eine Reihe hingehören
 

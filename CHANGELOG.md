@@ -5,6 +5,17 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](docs/arbeitsstand.md).
 
+## 0.9.25 – 15.11.2026
+
+- Szenario-Paket je Fall: `fall_bauen.py` schreibt `<fall>_szenario_paket/` (GeoPackage der Maßnahmen, Bäume,
+  Untersuchungsgebiet; GeoTIFF Zustand und Unterschied zur Basis; Manifest mit Prüfsummen). Fehler brechen den
+  Fall nicht ab.
+- Lauf- und Vergleichsbericht: `python -m klimacheck_web.bericht <fall> [--vergleich <fall_B>]`, einmalig, mit
+  PALM-Namelist, Anpassungen, Kennzahlen und Prüfsummen.
+- Bodenfeuchte richtiggestellt: 0,25 m³/m³ ist der Startwert in allen Schichten (PALM-LSM: 8 Schichten,
+  zusammen 2,93 m); im Vorlauf fest, danach prognostisch. Vorher stand „fest“.
+- ENVI-guide-5.9.0-Beleg um General und Radiation Settings ergänzt.
+
 ## 0.9.24 – 15.11.2026
 
 - „Letzte Maßnahme zurücknehmen“ steht jetzt im Reiter „Maßnahmen“ (vorher „Szenario“).

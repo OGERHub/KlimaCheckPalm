@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 15.11.2026, Version 0.9.24. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 15.11.2026, Version 0.9.25. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../softwarestand.md). Alle Skripte mit Aufruf: [Werkzeuge](../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../palm/methode-les-tagesgang.md).
 
@@ -431,6 +431,12 @@ beschreibt den Inhalt. Der Export liegt unter `KC_DATEN/exporte/` und wird als Z
 Oberfläche: `python3 -m klimacheck_web.export <fall> [--vergleich <fall>]` oder für ein ganzes Projekt
 `site/projekt.sh <projekt> export` (Fälle nach `<projekt>/export/<fall>/`, Varianten gegen Basis nach
 `<projekt>/export/<variante>_gegen_ist_<klima>_<rechnung>/`).
+
+**Laufbericht** (Kommandozeile): `cd web && python3 -m klimacheck_web.bericht <fall>` schreibt einmalig
+`<fall>_bericht.html` mit Steckbrief, PALM-Anpassungen, Szenario, Antrieb, PALM-Namelist, Kennzahlen im
+Untersuchungsgebiet und Prüfsummen, dazu JSON und `.sha256`; `--vergleich <fall_B>` schreibt den Vergleich B − A
+nach `vergleich/`. Fälle mit Szenario haben ab 0.9.25 den Ordner `<fall>_szenario_paket/` (GeoPackage und GeoTIFF
+des Szenarios, [Auswertung](../auswertung-konzept.md#1-szenario-paket-je-fall)).
 
 **Maßnahmen vergleichen** (Varianten gegen Basis) ist die Hauptansicht für den Unterricht: Was
 bringt jede Maßnahme? Der Bereich steht direkt unter der Auswahl und ist offen. Er zeigt eine Größe
