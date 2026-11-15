@@ -18,6 +18,10 @@ Ohne Internetzugang zu gitlab.palm-model.org das PALM-Archiv vom alten Rechner m
 (`~/dev/_palm_src/palm_model_system-d0c15822….tar.gz`) und
 `bash install/installieren.sh --ja --archiv <datei>` aufrufen.
 
+**Betriebssystem:** nur Linux (Debian/Ubuntu, apt). Windows mit WSL2 ist verworfen (Entscheidung 15.11.2026).
+Erste Prüfung der Skripte auf einem frischen Rechner: der Arbeitsrechner des Projektleiters nach der
+Neuinstallation mit Linux; ENVI-met läuft dort unter Wine weiter.
+
 ## Schritte
 
 | Skript | Was | Ergebnis |
