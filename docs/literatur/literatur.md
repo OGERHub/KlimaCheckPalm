@@ -320,7 +320,7 @@ Dunlop, L., Diepen, M. T. v., & Hudson, P. (2026). Extreme Heat Adaptation in UK
 
 **`dwd_solar_10min`**
 
-DWD Climate Data Center (CDC) (o. J.). *10-minute station observations of solar incoming radiation, longwave downward radiation and sunshine duration for Germany*. https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/10_minutes/solar/DESCRIPTION_obsgermany_climate_10min_solar_en.pdf — DESCRIPTION-PDF gelesen 12.11.2026 (sha256 727ce34c…, in docs/data/dwd/01639/): Summen der vorangegangenen 10 min in J/cm2, UTC ab 2000, Global- und Diffusstrahlung auf die Horizontale; CC BY 4.0
+DWD Climate Data Center (CDC) (o. J.). *10-minute station observations of solar incoming radiation, longwave downward radiation and sunshine duration for Germany*. https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/10_minutes/solar/DESCRIPTION_obsgermany_climate_10min_solar_en.pdf — DESCRIPTION-PDF gelesen 12.11.2026 (sha256 727ce34c…, in <KC_DATEN>/gemeinsam/dwd/01639/): Summen der vorangegangenen 10 min in J/cm2, UTC ab 2000, Global- und Diffusstrahlung auf die Horizontale; CC BY 4.0
 
 <a id="dwd_solar_hourly"></a>
 
