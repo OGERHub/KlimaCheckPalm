@@ -175,5 +175,7 @@ PALM verschiebt Gelände selbst auf den tiefsten Punkt (`topography_mod.f90`, `o
 - **Liebigstraße und Steinmühle (ENVI-met)** sind die ersten Projekte. Ihre Basismodelle stammen aus dem
   Vorläufer-Skript des Projektleiters und waren operationell in ENVI-met; eine Herkunft aus Download
   und QGIS-Nachkartierung gibt es für sie nicht (bewusste Lücke, Entscheidung 13.11.2026).
-- In `docs/data` bleiben Arbeitsstände (INX-Sicherungen, Korrekturpakete, Datenbanken, PDFs), bis
-  über sie entschieden ist.
+- Arbeitsstände der ENVI-met-Korrektur vom 11./12.11.2026 (früher unversioniert in `docs/data`, verschoben
+  15.11.2026, Entscheidung Projektleiter): Datenbanken, Korrekturskripte, Korrekturpaket, Übergabe und
+  Wirksamkeits-CSVs in `gemeinsam/envimet/`; Original-INX und Zwischenstände in `projekte/<p>/eingaben/historie/`;
+  Volltexte und Tabellen Dritter in `gemeinsam/quellen/` (nur lokal, nur Prüfsumme). Je Ordner `HERKUNFT.md`.
