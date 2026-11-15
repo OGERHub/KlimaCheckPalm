@@ -12,6 +12,8 @@ CODE = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(CODE / "core"))
 from klimacheck_core import ablage  # noqa: E402
 
+sha256 = ablage.sha256                        # eine Stelle für Prüfsummen
+
 
 def wurzel() -> Path:
     return ablage.wurzel()

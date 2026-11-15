@@ -47,7 +47,6 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime as dt
-import hashlib
 import json
 import math
 import os
@@ -64,8 +63,8 @@ def rel(pfad: Path, ziel: Path) -> str:
     return os.path.relpath(Path(pfad).resolve(), Path(ziel).resolve())
 
 
-def sha256(p: Path) -> str:
-    return hashlib.sha256(p.read_bytes()).hexdigest()
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from daten import sha256  # noqa: E402,F401  (eine Stelle für Prüfsummen)
 
 
 def richtungsmittel(rs, ws) -> float | None:

@@ -16,7 +16,6 @@ pruefen meldet fehlende, geänderte und nicht gelistete große Dateien und jede 
 from __future__ import annotations
 
 import argparse
-import hashlib
 import sys
 from pathlib import Path
 
@@ -46,12 +45,7 @@ def dateien(b: Path) -> list[Path]:
     return sorted(p for p in b.rglob("*") if p.is_file() and ".sicherung" not in p.parts and p.name != NAME)
 
 
-def sha256(p: Path) -> str:
-    h = hashlib.sha256()
-    with open(p, "rb") as f:
-        for blk in iter(lambda: f.read(1 << 20), b""):
-            h.update(blk)
-    return h.hexdigest()
+sha256 = daten.sha256
 
 
 def lies(b: Path) -> dict[str, str]:

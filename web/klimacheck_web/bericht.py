@@ -17,7 +17,6 @@ Kennzahlen brauchen netCDF4 (venv); fehlt es, steht der Grund im Bericht und der
 from __future__ import annotations
 
 import argparse
-import hashlib
 import html
 import json
 import re
@@ -44,12 +43,7 @@ GRENZEN = [
 ]
 
 
-def sha256(p: Path) -> str:
-    h = hashlib.sha256()
-    with open(p, "rb") as f:
-        for b in iter(lambda: f.read(1 << 20), b""):
-            h.update(b)
-    return h.hexdigest()
+from klimacheck_core.ablage import sha256  # noqa: E402  (eine Stelle für Prüfsummen)
 
 
 def _lesen(p: Path) -> str | None:

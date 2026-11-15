@@ -7,6 +7,7 @@ Die Shell-Vorgabe steht in install/lib.sh, web/starten.sh und site/standort.sh u
 """
 from __future__ import annotations
 
+import hashlib
 import os
 from pathlib import Path
 
@@ -35,3 +36,13 @@ def unter(variable: str, teil: str) -> Path:
     """Eigene Variable, sonst <KC_DATEN>/<teil>."""
     v = os.environ.get(variable)
     return Path(v).expanduser() if v else wurzel() / teil
+
+
+def sha256(pfad) -> str:
+    """SHA-256 einer Datei, blockweise gelesen (eine Stelle für alle Prüfsummen von KlimaCheck;
+    Ausnahme: site/gemeinsam/scripts/lauf_paket.py bleibt ohne Abhängigkeiten für Empfänger)."""
+    h = hashlib.sha256()
+    with open(pfad, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()

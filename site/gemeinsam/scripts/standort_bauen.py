@@ -32,7 +32,6 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import hashlib
 import json
 import os
 import subprocess
@@ -143,12 +142,7 @@ def eingaben(r: dict) -> list[Path]:
     return e
 
 
-def sha256(p: Path) -> str:
-    h = hashlib.sha256()
-    with open(p, "rb") as f:
-        for blk in iter(lambda: f.read(1 << 20), b""):
-            h.update(blk)
-    return h.hexdigest()
+sha256 = ablage.sha256
 
 
 def pruefsummen(dateien: list[Path]) -> dict[str, str]:

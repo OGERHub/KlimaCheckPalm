@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import hashlib
 import io
 import re
 import sys
@@ -35,12 +34,8 @@ J_CM2_10MIN_ZU_W_M2 = 1e4 / 600.0
 SUMMEN = {"DS_10", "GS_10", "LS_10"}
 
 
-def sha256(p: Path) -> str:
-    h = hashlib.sha256()
-    with open(p, "rb") as f:
-        for blk in iter(lambda: f.read(1 << 20), b""):
-            h.update(blk)
-    return h.hexdigest()
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from daten import sha256  # noqa: E402,F401  (eine Stelle für Prüfsummen)
 
 
 def lies(zip_pfad: Path, von: dt.datetime | None = None, bis: dt.datetime | None = None) -> tuple[dict, dict]:

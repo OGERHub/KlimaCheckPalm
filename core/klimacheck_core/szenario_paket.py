@@ -18,7 +18,6 @@ Geometrie- und Rasterlogik hier kommt mit numpy aus.
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import math
 import subprocess
@@ -31,12 +30,7 @@ KREIS_ECKEN = 64
 FLAECHEN = ("kreis", "rechteck", "viereck", "polygon")
 
 
-def sha256(pfad: Path) -> str:
-    h = hashlib.sha256()
-    with open(pfad, "rb") as f:
-        for b in iter(lambda: f.read(1 << 20), b""):
-            h.update(b)
-    return h.hexdigest()
+from .ablage import sha256  # noqa: E402,F401  (eine Stelle für Prüfsummen)
 
 
 def flaeche(m: dict) -> list[tuple[float, float]] | None:

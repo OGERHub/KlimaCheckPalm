@@ -18,7 +18,7 @@ import sys
 import tarfile
 from pathlib import Path
 
-def sha256(p: Path) -> str:
+def sha256(p: Path) -> str:              # bewusst eigene Kopie (ablage.sha256): läuft beim Empfänger ohne Repository
     h = hashlib.sha256()
     with open(p, "rb") as f:
         for b in iter(lambda: f.read(1 << 20), b""):
