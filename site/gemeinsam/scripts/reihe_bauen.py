@@ -266,7 +266,9 @@ def main(argv=None) -> int:
                     "DWD-Testreferenzjahr (ortsgenaue TRY, Projekt von BBR und DWD; Aufbau und Zeitbezug laut "
                     "TRY-Handbuch, Juli 2017). Kopf der Datei:\n\n" + "\n".join(f"    {z}" for z in kopf) +
                     f"\n\nAbruf, Lizenz und Ort der Zelle: siehe HERKUNFT.md im Ordner der Rohdaten "
-                    f"(`{rel(a.datei.parent, a.ziel)}`); dort von Hand festzuhalten.\n\n## Auswahl\n\n"
+                    f"(`{rel(a.datei.parent, a.ziel)}`); dort von Hand festzuhalten.\n\nQuellenvermerk bei Weitergabe (GeoNutzV § 3): "
+                    "„Quelle: Deutscher Wetterdienst (DWD) / Bundesinstitut für Bau-, Stadt- und Raumforschung (BBSR), "
+                    "bearbeitet (KlimaCheck reihe_bauen.py)“.\n\n## Auswahl\n\n"
                     f"Tage {von:%m-%d} bis {bis:%m-%d}, Kalenderjahr gesetzt auf {jahr} (das TRY hat kein Jahr); "
                     "dazu der Vortag für Vorlauf und Bodenstart.\n\n## Verarbeitung\n\n"
                     "- Werte zur vollen Stunde h (MEZ): t, RF, x, B, D als Mittel der Zeilen h und h+1 (t und RF "
