@@ -242,6 +242,15 @@ Jahr. **Adapter (fehlt):** Bodenwerte in die Reihe aufnehmen und an `soil_m`/`so
 sowie an `soil_moisture` in der Namelist geben. Die Tiefen sind auf die Stützhöhen der YAML
 (0,05, 0,25, 0,7, 1,5 m) und die acht Schichten der Namelist abzubilden.
 
+**Festlegung Projektleiter (15.11.2026):**
+- Gemessene Bodenfeuchte ersetzt nur den Startwert, die Tiefenverteilung bleibt PALMs Vorgabe. Das wird nicht zu
+  einem Profil ausgebaut, weil außer in Sonderexperimenten höchstens der Oberboden gemessen ist.
+- Die Wäldchen-Messungen der Steinmühle sind für den Standort begründbar übertragbar: Der Standort steht auf
+  Bauschutt mit Mutterboden, einem Kultisol.
+- PALM wird nicht an das Bodenprofil von ENVI-met angeglichen. Jedes Modell behält sein Standardprofil.
+  ENVI-met nutzt den Boden als Randbedingung, PALM hat ein gekoppeltes Landoberflächenmodell. Diese Kopplung ist
+  auf das eigene Profil abgestimmt, deshalb sind die ENVI-met-Schichten für PALM keine Wahrheit.
+
 ### 4.9 Schwachwind und Windstille
 
 **Worum es geht.** An heißen Tagen ist es in Höfen oft fast windstill. Gerade dann ist die
