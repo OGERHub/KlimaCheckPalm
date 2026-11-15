@@ -46,8 +46,16 @@ def gitter_transform(s, p: int):
                   -d * np.sin(t), -d * np.cos(t), s.y0 + hoehe * np.cos(t))
 
 
-def pixel_je_zelle(s) -> int:
-    return max(1, MAX_KANTE_PX // max(s.form))
+MAX_P = 16                              # feinste Anzeige: 16 Pixel je Zelle (6,25 cm bei 1-m-Gitter)
+MAX_BILD_PX = 6000                      # längste Bildkante auch beim Hineinzoomen
+
+
+def pixel_je_zelle(s, wunsch: int | None = None) -> int:
+    """Pixel je Zelle des Anzeigebildes: Vorgabe nach MAX_KANTE_PX, auf Wunsch feiner (Zoom), begrenzt."""
+    grob = max(1, MAX_KANTE_PX // max(s.form))
+    if not wunsch:
+        return grob
+    return max(grob, min(int(wunsch), MAX_P, MAX_BILD_PX // max(s.form)))      # nie gröber als die Vorgabe
 
 
 def _rgba(r, ziel_tr, breite, hoehe, epsg) -> np.ndarray:
@@ -100,10 +108,10 @@ def png(rgba: np.ndarray) -> bytes:
         return m.read()
 
 
-def bild(s, pfad: Path) -> bytes:
-    """PNG des Plans im Modellgitter (Seitenverhältnis der Karte, Norden der Karte oben)."""
+def bild(s, pfad: Path, p: int | None = None) -> bytes:
+    """PNG des Plans im Modellgitter (Seitenverhältnis der Karte, Norden der Karte oben); p Pixel je Zelle."""
     import rasterio
-    p = pixel_je_zelle(s)
+    p = pixel_je_zelle(s, p)
     schluessel = (str(pfad), pfad.stat().st_mtime_ns, s.form, s.x0, s.y0, s.drehung_grad, s.zelle, p)
     if schluessel not in _cache:
         with rasterio.open(pfad) as r:

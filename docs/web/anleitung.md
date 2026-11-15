@@ -67,7 +67,7 @@ Die Seite startet nichts.
 
 ## 3. Aufbau der Oberfläche
 
-- **Kopfzeile:** Standort, Szenario, Schalter **Erweitert**, Hilfe.
+- **Kopfzeile:** Standort, Szenario, Schalter **Erweitert**, **Felder** (Hof, Steuerung, Ergebnisse), Hilfe.
 - **Links:** „Hof bearbeiten“ (Karte für Maßnahmen und Info; unter „Ansicht“ auch jede
   Ergebnisgröße der gewählten Simulation).
 - **Mitte:** Bedienleiste mit Reitern **Szenario**, **Maßnahmen**, **Rechnen** und (erweitert)
@@ -85,6 +85,15 @@ unvollständige Bäume weglassen). „Erweitert“ zeigt zusätzlich Wetterfelde
 Fenster, Tag, winddamp, PALM-Bäume, „Nur vorbereiten“, Logs, Protokoll und die ausgeführten
 Kommandozeilenbefehle (unter der Statuszeile der letzte, im Reiter „Logs“ alle). Die Wahl bleibt im
 Browser gespeichert.
+
+**Felder ein- und ausklappen.** Mit **Felder** in der Kopfzeile lassen sich die drei Spalten einzeln
+ausblenden; die übrigen nutzen dann die ganze Breite, etwa die Bearbeitungskarte allein zum Abzeichnen eines
+Plans. Eine Spalte bleibt immer sichtbar. Die Spaltenbreiten zieht man nur, wenn alle drei sichtbar sind. Die
+Wahl bleibt im Browser gespeichert.
+
+**Zoomen in „Hof bearbeiten“.** **+** und **−** über der Karte oder Strg + Mausrad (um die Mausposition)
+vergrößern bis 800 %, **Ganz** zeigt wieder das ganze Gebiet. Verschoben wird mit den Rollbalken oder dem
+Mausrad. Ein Plan wird beim Hineinzoomen in feinerer Auflösung nachgeladen (bis 16 Pixel je Zelle).
 
 ## 4. Standorte
 
@@ -216,7 +225,7 @@ mit den Werkzeugen setzt und die in der Szenario-JSON stehen.
    Herkunft ab: `projekte/<p>/eingaben/planung/<name>.tif`, dazu `<name>.herkunft.json` (Originalname, Zeit,
    Prüfsumme, KBS, Überdeckung) und eine Zeile in `PRUEFSUMMEN.sha256`. Planverfasser und Planstand bitte in
    `HERKUNFT.md` desselben Ordners nachtragen; ins Daten-git trägt man den Plan selbst ein.
-3. **Anzeigen:** Plan wählen, **Deckkraft** einstellen. Der Server rechnet den Plan auf das (gedrehte)
+3. **Anzeigen:** Plan wählen, **Deckkraft** einstellen; ausblenden mit „keiner“ (der Plan bleibt abgelegt). Der Server rechnet den Plan auf das (gedrehte)
    Modellgitter um, andere KBS werden umprojiziert. Bäume, PALM-Bäume und das gerade gezeichnete Polygon
    liegen darüber; in den Ergebnisansichten und bei Schatten wird der Plan nicht gezeigt.
 4. **Abzeichnen** mit den vorhandenen Werkzeugen: PALM-Baum je Gattung per Klick, Belag Fläche als Polygon,
@@ -600,8 +609,10 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 | --- | --- | --- |
 | Kopf | Standort, Szenario | Standortpaket bzw. Szenario laden (`ist` = Ist-Zustand) |
 | Kopf | Erweitert | weitere Einstellungen ein- oder ausblenden |
+| Kopf | Felder: Hof, Steuerung, Ergebnisse | Spalte ein- oder ausklappen, die übrigen werden breiter |
 | Kopf | Hilfe | diese Seite |
 | Hof bearbeiten | Ansicht | Material, Herkunft oder Gebäudehöhe |
+| Hof bearbeiten | +, −, Ganz (Strg + Mausrad) | Karte vergrößern, verkleinern, ganzes Gebiet |
 | Hof bearbeiten | Plan, Deckkraft, Plan hochladen | georeferenziertes GeoTIFF als Zeichenvorlage ablegen und unter der Karte zeigen (nicht im Modell) |
 | Szenario | Anlegen | neues Szenario als Kopie des gewählten |
 | Szenario | Export / Import | Szenario als JSON herunterladen bzw. aus JSON anlegen (geprüft) |

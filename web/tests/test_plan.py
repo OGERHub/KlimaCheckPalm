@@ -119,6 +119,16 @@ class Plan(unittest.TestCase):
         self.assertEqual(tuple(b[:, 18 * k, 5 * k]), (255, 0, 0, 255))     # v=2: x=1002
         self.assertEqual(b[3, 10 * k, 25 * k], 0)                           # u=25: y=1975, außerhalb des Plans
 
+    def test_aufloesung_nach_zoom(self):
+        from klimacheck_web import plan
+        klein, gross = standort(), Standort("x", 50, 7, 25832, 0, 0, 1.0, np.zeros((329, 162)), np.zeros((329, 162)),
+                                             np.zeros((329, 162)))
+        self.assertEqual(plan.pixel_je_zelle(gross), 4)                  # 1400 // 329
+        self.assertEqual(plan.pixel_je_zelle(gross, 8), 8)
+        self.assertEqual(plan.pixel_je_zelle(gross, 99), plan.MAX_P)
+        self.assertEqual(plan.pixel_je_zelle(gross, 2), 4)               # nie gröber als die Vorgabe
+        self.assertEqual(plan.pixel_je_zelle(klein, 8), plan.pixel_je_zelle(klein))
+
     def test_name_und_pfad(self):
         from klimacheck_web import plan
         self.assertEqual(plan.name_aus("../x/Plan  1.TIF"), "plan_1")

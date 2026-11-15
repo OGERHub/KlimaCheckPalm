@@ -12,6 +12,9 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
   Koordinatensystem und Lage, legt den Plan mit Herkunft und Prüfsumme in `projekte/<p>/eingaben/planung/` ab
   und rechnet ihn auf das gedrehte Modellgitter um (`klimacheck_web/plan.py`, `/api/plan`). Der Plan ist nie
   Teil des Modells; abgezeichnet wird mit den vorhandenen Werkzeugen in die Szenario-JSON.
+- Zoom in „Hof bearbeiten“ (+, −, Ganz, Strg + Mausrad, bis 800 %); der Plan wird dabei feiner nachgeladen.
+- Felder in der Kopfzeile: Hof, Steuerung und Ergebnisse einzeln ein- und ausklappen, die übrigen nutzen die
+  ganze Breite.
 
 ## 0.9.25 – 15.11.2026
 

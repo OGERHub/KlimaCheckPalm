@@ -251,10 +251,10 @@ async def plan_hochladen(standort: str, datei: str, request: Request, bemerkung:
 
 
 @app.get("/api/plan/bild")
-def plan_bild(standort: str, name: str):
+def plan_bild(standort: str, name: str, p: int = 0):
     """Plan als PNG im Modellgitter des Standorts (wie die Karte: Spalten × Zeilen, Modell-Nord oben)."""
     o = _fehler(lambda: _projekt_ordner(standort))
-    return Response(_fehler(lambda: plan.bild(sp.standort(standort)[0], plan.pfad(o, name))), media_type="image/png")
+    return Response(_fehler(lambda: plan.bild(sp.standort(standort)[0], plan.pfad(o, name), p or None)), media_type="image/png")
 
 
 @app.get("/api/befehle")
