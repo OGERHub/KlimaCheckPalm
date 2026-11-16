@@ -16,7 +16,8 @@ function umgebung(aktiv='C'){
   ergebnisseLaden:async()=>{zaehler.daten++},
   meta:async(f,neu)=>{zaehler.meta++;c.metaCache[f]=m;return m},
   zeitAchse:m=>m.zeiten.xy,zeitText:()=>{},standardIndex:()=>1,vgListen:()=>{},svListen:()=>{},reiheLaden:()=>{},
-  svZeigen:()=>zaehler.sv++,vgZeigen:()=>zaehler.vg++,alleNeu:()=>zaehler.einzeln++,einzelZusatzLaden:()=>{},einzelAuftrag:0,
+  svZeigen:()=>zaehler.sv++,vgZeigen:()=>zaehler.vg++,alleNeu:()=>zaehler.einzeln++,einzelZusatzLaden:()=>{},einzelAuftrag:0,zeichnen:()=>{},
+  KCSchnitte:undefined, // Bereits laufender Server ohne die neue Modulroute bleibt bedienbar.
   setTimeout:(fn,ms)=>{timer.set(++id,{fn,ms});return id},clearTimeout:n=>timer.delete(n)};
  vm.createContext(c);
  vm.runInContext(abschnitt('const ZUSTAND=','// ---------- Batch ----------'),c);

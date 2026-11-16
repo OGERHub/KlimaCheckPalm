@@ -162,6 +162,16 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div id="svhinweis" class="hint"></div>
   <div style="overflow:auto"><table id="svtabelle"></table></div>
  </section>
+ <section class="panel kompakt adv" data-reiter="einzeln" id="schnittpanel">
+  <details id="schnittdetails"><summary><b>Räumlicher Schnitt bis 25 m</b></summary>
+  <div class="row"><label>Größe <select id="schnittgroesse" disabled></select></label>
+   <label>Schnitt <select id="schnittachse" disabled><option value="z">XY – Höhe Z</option><option value="y">XZ – Position Y</option><option value="x">YZ – Position X</option></select></label>
+   <label><span id="schnittpositionsname">Z = </span><select id="schnittposition" disabled></select></label></div>
+  <div id="schnitthinweis" class="hint">Für fertige LES-Läufe mit gespeicherter 3D-Ausgabe.</div>
+  <canvas id="schnittgrafik" width="900" height="350" style="display:none" aria-label="Räumlicher Schnitt der gewählten Simulation"></canvas>
+  <div id="schnittlegende" class="hint"></div>
+  </details>
+ </section>
  <section class="panel kompakt" data-reiter="einzeln simulationen massnahmen">
   <div class="row"><b>Tagesgang</b><select id="mpgroesse" title="Größe für den Tagesgang: jede Ausgabe der gewählten Simulation"></select><button class="ibtn" data-erkl="mpgroesse" title="Was zeigt die gewählte Größe? Erklärung mit Grafik">i</button>
    <select id="mpzeige" title="Mit Vergleich (Reiter „Simulationen vergleichen“: B, „Maßnahmen vergleichen“: Basis): beide Tagesgänge oder ihr Unterschied" style="display:none"><option value="beide">A und B</option><option value="diff">Unterschied A − B</option></select>
@@ -348,6 +358,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
 </div>
 <footer id="impressum" class="hint" style="text-align:center;padding:6px 0 12px"></footer>
 <script src="/profile.js"></script>
+<script src="/schnitte.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const FARBE={pflaster_standard:'#bdb4a6',kultisol_offen:'#8d6e4a',rasen:'#8cc06b',asphalt:'#585f63',beton:'#ababab',pflaster:'#c49a6c',sand:'#e8d79a',kies:'#cdc6b6',beet:'#6f8f3a',gehoelz:'#3d7a3a',wasser:'#5aa0d8',boden_offen:'#a9825a',tartan:'#b5473a',kunstrasen:'#3fae5a',tennenbelag:'#c8743c'};
@@ -549,7 +560,7 @@ function zeichnen(){
   if(e&&e.feld.length===Z.zeilen&&e.feld[0].length===Z.spalten){const r=malFeld(ctx,e,p);
    for(const b of Z.baeume){const [cx,cy]=aufKarte(b.x,b.y);ctx.beginPath();ctx.arc(cx,cy,(b.kronenradius||1)/Z.zelle_m*p,0,7);ctx.lineWidth=1.5;ctx.strokeStyle='#1d5e24';ctx.stroke()}
    for(const q of Z.pflanzen||[]){const [cx,cy]=aufKarte(q.x,q.y);ctx.beginPath();ctx.arc(cx,cy,q.werte.kronendurchmesser/2/Z.zelle_m*p,0,7);ctx.lineWidth=1.5;ctx.strokeStyle='#0b4f6c';ctx.stroke()}
-   malMesspunkte(ctx,p);$('legende').innerHTML=r.leg+`<span class="hint" style="width:100%">${e.titel||''}${diffAn()?' – Unterschied':''}, ${$('ezeittext').textContent||''}; Kronen als Umriss</span>`;return}
+   malMesspunkte(ctx,p);globalThis.KCSchnitte?.linie(ctx,p);$('legende').innerHTML=r.leg+`<span class="hint" style="width:100%">${e.titel||''}${diffAn()?' – Unterschied':''}, ${$('ezeittext').textContent||''}; Kronen als Umriss</span>`;return}
   ctx.fillStyle='#f4f4f0';ctx.fillRect(0,0,$('karte').width,$('karte').height);ctx.fillStyle='#50666b';ctx.font='14px system-ui';
   ctx.fillText(e?'Ergebnisgitter passt nicht zum Standort.':'Erst rechts eine Simulation mit Ausgabe wählen.',12,24);$('legende').innerHTML='';return}Z.gebaeude_hoehe.forEach(r=>r.forEach(v=>hmax=Math.max(hmax,v)));
  for(let i=0;i<Z.zeilen;i++)for(let j=0;j<Z.spalten;j++){
@@ -582,13 +593,14 @@ function zeichnen(){
   $('legende').innerHTML=a==='schatten'?(felder.schatten.sonnenhoehe>0?`<span><i style="background:rgb(60,66,96)"></i>Schatten (Gebäude ganz, Kronen teilweise)</span><span>Sonne ${felder.schatten.sonnenhoehe}° hoch aus ${himmel(felder.schatten.azimut)} (${felder.schatten.azimut}°)</span>`:'<span>Sonne unter dem Horizont</span>')+
    '<span class="hint" style="width:100%">Nur Geometrie im gezeigten Gebiet, Himmel wolkenlos; Gebäude außerhalb werfen hier keinen Schatten.</span>'
    :`<span>0 h</span><span class="skala" style="flex:1;background:linear-gradient(90deg,#313695,#4575b4,#abd9e9,#fee090,#f46d43,#a50026)"></span><span>${mx.toFixed(1)} h direkte Sonne am ${$('tag').value}</span>`;
-  return}
+  globalThis.KCSchnitte?.linie(ctx,p);return}
  if(zug&&zug.b){const [x0,y0]=zug.a,[x1,y1]=zug.b;ctx.strokeStyle='#d00';ctx.lineWidth=2;ctx.strokeRect(Math.min(x0,x1),Math.min(y0,y1),Math.abs(x1-x0),Math.abs(y1-y0))}
  if(poly&&poly.length){ctx.strokeStyle='#d00';ctx.lineWidth=2;ctx.beginPath();poly.forEach((e,k)=>k?ctx.lineTo(e.mx,e.my):ctx.moveTo(e.mx,e.my));if(poly.maus)ctx.lineTo(...poly.maus);ctx.stroke();
   ctx.fillStyle='#d00';poly.forEach(e=>{ctx.beginPath();ctx.arc(e.mx,e.my,3,0,7);ctx.fill()})}
  $('legende').innerHTML=a==='herkunft'?Object.values(HERK).map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join(''):
   [...new Set(Z.boden_code.flat())].filter(c=>c>0).map(c=>`<span><i style="background:${mfarbe(c)}"></i>${mname(c)}</span>`).join('')+'<span><i style="background:#777"></i>Gebäude</span><span><i style="background:#1f5f2a"></i>Baumzellen</span><span><i style="background:#6b8e23"></i>Hecke</span><span><i style="background:rgba(80,160,60,.7)"></i>Gründach</span><span><i style="background:#fff;border:2px solid #2e8b3a"></i>Fassadengrün</span><span><i style="border:2px solid #1d5e24;border-radius:50%"></i>Baum</span><span><i style="border:2px solid #0b4f6c;border-radius:50%"></i>PALM-Baum</span>'+
   (PLANBILD&&$('plan').value?`<span class="hint" style="width:100%">Plan ${besc($('plan').value)} als Vorlage (nicht im Modell)</span>`:'');
+ globalThis.KCSchnitte?.linie(ctx,p);
 }
 $('ansicht').onchange=()=>{const a=$('ansicht').value;$('schattenzeile').style.display=a==='schatten'?'flex':'none';
  if(a.startsWith('erg:'))linksLaden();else if(a==='schatten'||a==='sonnenstunden')schattenLaden();else zeichnen()};
@@ -953,7 +965,7 @@ function mpLaden(){if(!Z||mpStandort===Z.standort)return;mpStandort=Z.standort;t
 function mpSpeichern(){try{localStorage.setItem('kc_mp_'+Z.standort,JSON.stringify(messpunkte))}catch(e){}}
 // Fortschritt je Phase (Vorlauf, LES) mit Restzeit aus dem beobachteten Tempo
 function laufText(fs){return `läuft · ${fs.vorlauf?'Vorlauf':'LES'} ${Math.round(fs.anteil*100)} % · ${uhr(fs.ortszeit_h)}`+(fs.rest_h!=null?` · noch ca. ${fs.rest_h<1?Math.round(fs.rest_h*60)+' min':String(fs.rest_h).replace('.',',')+' h'}`:'')}
-function ergebnisLeer(t){KK.forEach(k=>{const c=$(KARTEN[k].c);c.getContext('2d').clearRect(0,0,c.width,c.height);$('meld_'+k).textContent=t;$('leg_'+k).innerHTML=''});felder={};einzelAuftrag++;einzelFelder=[];$('ezkarten').innerHTML='';reiheZeichnen()}
+function ergebnisLeer(t){KK.forEach(k=>{const c=$(KARTEN[k].c);c.getContext('2d').clearRect(0,0,c.width,c.height);$('meld_'+k).textContent=t;$('leg_'+k).innerHTML=''});felder={};einzelAuftrag++;einzelFelder=[];$('ezkarten').innerHTML='';globalThis.KCSchnitte?.leeren();reiheZeichnen()}
 async function meta(fall,neu=false){if(neu||!metaCache[fall])metaCache[fall]=await api(`/api/ergebnis/meta?fall=${fall}`);return metaCache[fall]}
 function groesseFuer(k,m){if(!KCProfil.auswahl('auswertungen',k==='utci'&&$('k1art').value==='pt'?'pt':k))return null;if(k==='utci'&&$('k1art').value==='pt')return m.groessen.bio_perct?'bio_perct':null;
  const K2=KARTEN[k],w=$('emittel').checked?K2.mittel:K2.moment;return m.groessen[w]?w:(m.groessen[K2.moment]?K2.moment:(m.groessen[K2.mittel]?K2.mittel:null))}
@@ -991,14 +1003,14 @@ async function ergebnisseLaden(neueAchse){
    $('meld_'+k).textContent=k==='utci'&&$('k1art').value==='pt'?'PT gibt es nur in LES-Läufen.':a&&a.status.zustand==='laeuft'&&!Object.keys(m.groessen).length?'Läuft – Karten ab der ersten Ausgabe der LES (alle 30 min Modellzeit), im Vorlauf noch keine.':(a&&a.modus==='oberflaeche'?'Fehlt: Fall vor Version 0.3.1 gebaut. Neu rechnen.':'Diese Größe fehlt in der Ausgabe.');continue}
   await karteLaden(k,fall,g,m)}
  if($('ansicht').value.startsWith('erg:'))await linksLaden();
- await reiheLaden();hashSchreiben();vgListen(m);svListen(m);if(REITER==='massnahmen')await vgZeigen();if(REITER==='simulationen')await svZeigen();await einzelZusatzLaden();
+ await reiheLaden();hashSchreiben();vgListen(m);svListen(m);if(REITER==='massnahmen')await vgZeigen();if(REITER==='simulationen')await svZeigen();await einzelZusatzLaden();await globalThis.KCSchnitte?.aktualisieren();
 }
 let ergebnisLadung=null;
 function ergebnisseNeuLaden(){
  if(ergebnisLadung)return ergebnisLadung;
  const knoepfe=['ergebnisneu','svladen','vgzeigen'].map($);knoepfe.forEach(b=>b.disabled=true);
  for(const f of [$('efall').value,$('svb').value,$('vgbasis').value])if(f)delete metaCache[f];
- reiheSchluessel='';ergebnisLadung=ergebnisseLaden(false).finally(()=>{ergebnisLadung=null;knoepfe.forEach(b=>b.disabled=false)});
+ reiheSchluessel='';globalThis.KCSchnitte?.cacheLeeren();ergebnisLadung=ergebnisseLaden(false).finally(()=>{ergebnisLadung=null;knoepfe.forEach(b=>b.disabled=false)});
  return ergebnisLadung;
 }
 $('ergebnisneu').onclick=ergebnisseNeuLaden;
@@ -1061,7 +1073,7 @@ function malMesspunkte(g2d,p){messpunkte.forEach((o,n)=>{const f=MPFARBE[n%MPFAR
 function kartenZeichnen(k){const e=felder[k];if(!e)return;const d=e.feld,ny=d.length,nx=d[0].length,p=Math.max(2,Math.floor(600/Math.max(nx,ny)));
  const c=$(KARTEN[k].c),g=c.getContext('2d');c.width=nx*p;c.height=ny*p;e.p=p;const r=malFeld(g,e,p);malMesspunkte(g,p);zoombar(c);
  $('skala_'+k).style.background=r.skala;$('skala_'+k).style.display=r.skala==='none'?'none':'block';$('leg_'+k).innerHTML=r.leg}
-function alleNeu(){KK.forEach(k=>felder[k]&&kartenZeichnen(k));einzelZusatzZeichnen();zeichnen()}
+function alleNeu(){KK.forEach(k=>felder[k]&&kartenZeichnen(k));einzelZusatzZeichnen();globalThis.KCSchnitte?.zeichnen();zeichnen()}
 let einzelAuftrag=0,einzelFelder=[];
 async function einzelZusatzLaden(){const nr=++einzelAuftrag;einzelFelder=[];$('ezkarten').innerHTML='';
  if(REITER!=='einzeln'||!document.body.classList.contains('erweitert'))return;
@@ -1365,7 +1377,7 @@ let REITER='einzeln',svWunsch=null,svAuftrag=0;
 function reiterSetzen(r,still){REITER=r;document.querySelectorAll('#ergreiter button').forEach(b=>b.classList.toggle('an',b.dataset.r===r));
  document.querySelectorAll('[data-reiter]').forEach(e=>e.style.display=e.dataset.reiter.split(' ').includes(r)?'':'none');
  ['massnahmen','simulationen','einzeln'].forEach(x=>document.body.classList.toggle('r_'+x,x===r));
- if(still||!$('efall').value)return;reiheLaden();hashSchreiben();if(r==='massnahmen')vgZeigen();if(r==='simulationen')svZeigen();if(r==='einzeln'){alleNeu();einzelZusatzLaden()}else einzelAuftrag++}
+ if(still||!$('efall').value)return;reiheLaden();hashSchreiben();if(r==='massnahmen')vgZeigen();if(r==='simulationen')svZeigen();if(r==='einzeln'){alleNeu();einzelZusatzLaden();globalThis.KCSchnitte?.aktualisieren()}else{einzelAuftrag++;globalThis.KCSchnitte?.leeren();zeichnen()}}
 document.querySelectorAll('#ergreiter button').forEach(b=>b.onclick=()=>reiterSetzen(b.dataset.r));
 // Vergleichsfall für Tagesgang: B im Simulationsvergleich, Basis im Maßnahmenvergleich.
 function vergleichFall(){const v=REITER==='simulationen'?$('svb').value:REITER==='massnahmen'&&$('vgbasis').value!==$('efall').value?$('vgbasis').value:'';
@@ -1426,6 +1438,7 @@ $('svb').onchange=()=>{svZeigen();reiheLaden();hashSchreiben()};$('svladen').onc
 document.addEventListener('change',e=>{const l=e.target;if(l.tagName!=='SELECT')return;if(l.dataset.titel===undefined)l.dataset.titel=l.title||'';
  const o=l.selectedOptions[0];l.title=(o&&o.title?o.title+(l.dataset.titel?'\n\n':''):'')+l.dataset.titel});
 reiterSetzen(REITER,true);
+if(!globalThis.KCSchnitte)$('schnitthinweis').textContent='Das Schnittmodul wurde nicht geladen. Nach Aktualisierung des Webservers die Browserseite vollständig neu laden.';
 start();
 </script>
 </body>

@@ -17,7 +17,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel
 
-from . import ergebnisse, lieferung, plan, profile, werkzeuge, zugang
+from . import ergebnisse, lieferung, plan, profile, schnitte, werkzeuge, zugang
 from .batch import Batches
 from .speicher import Speicher
 
@@ -145,6 +145,11 @@ def root():
 @app.get("/profile.js")
 def profil_script():
     return FileResponse(STATIC / "profile.js", media_type="text/javascript")
+
+
+@app.get("/schnitte.js")
+def schnitt_script():
+    return FileResponse(STATIC / "schnitte.js", media_type="text/javascript")
 
 
 @app.get("/admin")
@@ -771,6 +776,24 @@ def ergebnis(fall: str, groesse: str, zeit: int = -1, vergleich: str | None = No
                 raise ValueError(f"Kern {f.shape} und {g.shape} verschieden: Fälle nicht vergleichbar")
             aus.update(vergleich=vergleich, vergleich_groesse=gv, differenz=_json(f - g))
         return aus
+    return _fehler(lesen)
+
+
+@app.get("/api/ergebnis/schnitte/meta")
+def schnitt_meta(fall: str, mittel: bool = True):
+    def lesen():
+        m = schnitte.meta(sp.k.jobs / sp._fall(fall), fall, mittel)
+        m["groessen"] = {g: v for g, v in m["groessen"].items() if profile.groesse_erlaubt(profile.AKTUELL.get(), g)}
+        return m
+    return _fehler(lesen)
+
+
+@app.get("/api/ergebnis/schnitt")
+def schnitt_feld(fall: str, groesse: str, normal: str, position: float, zeit_s: float, mittel: bool = True):
+    def lesen():
+        d = schnitte.feld(sp.k.jobs / sp._fall(fall), fall, groesse, normal, position, zeit_s, mittel)
+        d["feld"] = _json(d["feld"])
+        return d
     return _fehler(lesen)
 
 

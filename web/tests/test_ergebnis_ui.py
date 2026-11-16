@@ -38,10 +38,23 @@ class ErgebnisUI(unittest.TestCase):
             profile.Profile(fall.pfad).speichern(fall.d)
             fall.job("a")
             fall.job("b")
+            # Abgeschlossener Fall mit einer kleinen echten 3D-NetCDF-Datei.
+            from netCDF4 import Dataset
+            job_a = fall.sp.k.jobs / 'a'
+            f_a = job_a / 'a_fall.json'; f = json.loads(f_a.read_text()); f.update(dx_m=1, drehung_grad=0); f_a.write_text(json.dumps(f))
+            (job_a / 'FERTIG').write_text('')
+            np.save(job_a / 'a_kern.npy', np.ones((20, 30), bool))
+            (job_a / 'OUTPUT').mkdir()
+            for art in ('3d', 'av_3d'):
+                with Dataset(job_a / 'OUTPUT' / f'a_{art}.000.nc', 'w') as nc:
+                    for dim, c in {'time':[0,21600], 'zu_3d':[.5,1.5,25,26], 'y':np.arange(20)+.5, 'x':np.arange(30)+.5}.items():
+                        nc.createDimension(dim,len(c)); v=nc.createVariable(dim,'f8',(dim,)); v[:]=c; v.units='s' if dim=='time' else 'm'
+                    v=nc.createVariable('theta','f8',('time','zu_3d','y','x'),fill_value=-999999)
+                    v.units='K'; v[:]=300; v[:,:,0,0]=-999999
             liste = [dict(fall=f, szenario_name=s, modus="les", les_ortszeit=[9, 18],
                           h_max_m=10, status={"zustand": z})
                      for f, s, z in (("a", "ist", "fertig"), ("b", "plan", "laeuft"))]
-            stand = {"bis": 3, "felder": 0, "oberflaeche_b": False}
+            stand = {"bis": 3, "felder": 0, "schnitte": 0, "oberflaeche_b": False}
             # Absichtlich entgegen der Gruppenfolge geliefert.
             groessen = {"wind": "Wind (m/s)", "rad_net": "Strahlungsbilanz (W/m²)",
                         "ta2m": "Lufttemperatur (°C)", "tsurf": "Oberflächentemperatur (°C)",
@@ -62,6 +75,11 @@ class ErgebnisUI(unittest.TestCase):
                     raise ValueError(f"{f}: {g} fehlt")
                 t = meta(None, f)["zeiten"]["av" if g.endswith("_av") else "xy"][zeit]
                 return np.full((20, 30), 34.0 if f == "a" else 32.0), t
+
+            schnitt_lesen = server.schnitte.feld
+            def schnitt(*a, **kw):
+                stand['schnitte'] += 1
+                return schnitt_lesen(*a, **kw)
 
             skript = """<script>(async()=>{try{
               const ok=(v,m)=>{if(!v)throw Error(m)};
@@ -89,7 +107,26 @@ class ErgebnisUI(unittest.TestCase):
               erweitertSetzen(false);await ergebnisseLaden(false);
               ok(!$('ezkarten').children.length&&getComputedStyle($('einzelzusatz')).display==='none','Zusatzkarten im einfachen Modus');
               ok($('einzelkarten').children.length===3,'Einfacher Modus hat nicht genau drei Kartenplätze');
+              ok(getComputedStyle($('schnittpanel')).display==='none','Schnittpanel im einfachen Modus sichtbar');
               erweitertSetzen(true);await ergebnisseLaden(false);
+              ok(!$('schnittdetails').open,'Schnittbereich soll anfangs eingeklappt sein');
+              ok($('schnittpanel').getBoundingClientRect().top<$('mpgrafik').getBoundingClientRect().top&&$('schnittpanel').getBoundingClientRect().top<$('einzelkarten').getBoundingClientRect().top,'Schnittauswahl nicht oberhalb der Grafiken');
+              const zugeklappt=(await api('/__ergebnis_test_stand')).schnitte;
+              await KCSchnitte.aktualisieren();ok((await api('/__ergebnis_test_stand')).schnitte===zugeklappt,'Eingeklappter Schnitt liest Felder');
+              $('schnittdetails').open=true;await new Promise(r=>setTimeout(r,0));await KCSchnitte.aktualisieren();
+              ok(!$('schnittposition').disabled&&getComputedStyle($('schnittgrafik')).display!=='none','3D-Schnitt einer fertigen LES fehlt');
+              ok([...$('schnittposition').options].map(o=>+o.value).join('|')==='0.5|1.5|25','Z-Auswahl nicht auf gespeicherte Punkte bis 25 m begrenzt');
+              $('schnittachse').value='y';await $('schnittachse').onchange();
+              ok($('schnittposition').options.length===20&&$('schnitthinweis').textContent.includes('Y ='),'XZ-Auswahl dünnt Y aus oder fehlt');
+              $('schnittachse').value='x';await $('schnittachse').onchange();
+              ok($('schnittposition').options.length===30&&$('schnitthinweis').textContent.includes('X ='),'YZ-Auswahl dünnt X aus oder fehlt');
+              $('schnittachse').value='z';await $('schnittachse').onchange();$('schnittposition').value='25';await $('schnittposition').onchange();
+              ok($('schnitthinweis').textContent.includes('Z = 25 m'),'Gewählte Schnitthöhe nicht angewendet');
+              const schnittzahl=(await api('/__ergebnis_test_stand')).schnitte;await faelleLaden(false);
+              ok((await api('/__ergebnis_test_stand')).schnitte===schnittzahl,'Statusabfrage hat 3D-Felder nachgeladen');
+              $('schnittdetails').open=false;await new Promise(r=>setTimeout(r,0));await KCSchnitte.aktualisieren();
+              ok((await api('/__ergebnis_test_stand')).schnitte===schnittzahl,'Zuklappen liest neue Felder');
+              $('schnittdetails').open=true;await new Promise(r=>setTimeout(r,0));await KCSchnitte.aktualisieren();
               ok(einzelFelder.some(e=>e.g==='wind'&&e.feld),'Windkarte im Expertenmodus fehlt');
               ok(einzelFelder.some(e=>e.g==='bio_perct'&&e.feld),'Zusätzliche PT-Karte fehlt');
               ok([...$('ezkarten').children].map(e=>e.firstElementChild.textContent).join('|')==='Komfort|Luft|Energiebilanz','Zusatzkarten folgen nicht der Gruppenwahl');
@@ -163,6 +200,11 @@ class ErgebnisUI(unittest.TestCase):
               document.querySelector('[data-r="einzeln"]').click();
               $('efall').value='b';n=await anzahl();await $('efall').onchange();
               ok(await anzahl()>n&&felder.utci.feld[0][0]===32,'Simulationswechsel lädt nicht');
+              ok($('schnittposition').disabled&&getComputedStyle($('schnittgrafik')).display==='none','Laufender Fall zeigt räumlichen Schnitt');
+              ok($('schnitthinweis').textContent.includes('Oberflächenmodus'),'Konkreter Sperrgrund für Oberflächenmodus fehlt');
+              const lauf=faelle.find(f=>f.fall==='b');lauf.modus='les';await KCSchnitte.aktualisieren();
+              ok($('schnitthinweis').textContent.includes('Status „läuft“'),'Konkreter Sperrgrund für laufende LES fehlt');
+              lauf.modus='oberflaeche';await KCSchnitte.aktualisieren();
               const eingeschraenkt=await api('/api/profil');eingeschraenkt.admin=false;
               eingeschraenkt.profil.unterricht.auswertungen=['utci','pt','mrt','ofl'];
               KCProfil._setzen(eingeschraenkt);erweitertSetzen(true);KCProfil.anwenden();await ergebnisseLaden(false);
@@ -203,7 +245,8 @@ class ErgebnisUI(unittest.TestCase):
             with patch.object(fall.sp, "faelle", return_value=liste), \
                  patch.object(fall.sp, "gattungen", return_value=[]), \
                  patch.object(server.ergebnisse, "meta", side_effect=meta), \
-                 patch.object(server.ergebnisse, "feld", side_effect=feld):
+                 patch.object(server.ergebnisse, "feld", side_effect=feld), \
+                 patch.object(server.schnitte, "feld", side_effect=schnitt):
                 thread = threading.Thread(target=webserver.run, kwargs={"sockets": [sock]}, daemon=True)
                 thread.start()
                 for _ in range(100):

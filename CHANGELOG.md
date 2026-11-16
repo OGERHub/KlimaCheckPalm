@@ -7,6 +7,17 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Schnittpanel im Expertenmodus für fertige LES-Fälle: XY/XZ/YZ und gespeicherte
+  X/Y/Z-Positionen wählen, Zeitregler und Mittelwertschalter weiterverwenden.
+  Die Auswahl steht oberhalb der Grafiken und ist einklappbar; geschlossen werden
+  keine Schnittfelder geladen. Sperrhinweise unterscheiden Laufstatus, Oberflächenmodus,
+  fehlendes Schnittmodul und fehlende Luftvolumenfelder in der gewählten 3D-Datei.
+  Neue LES-Fälle geben u/v/w, Θ und q als Momentan- und Mittelwerte bis maximal
+  25 m Modellhöhe aus. Keine horizontale Ausdünnung und keine Interpolation;
+  versetzte Komponentengitter bleiben erhalten. Bestehende Fälle werden nicht verändert.
+  Leser, API und Oberfläche mit künstlichen NetCDF-Feldern geprüft; PALM-Endlauf mit
+  dieser Ausgabeerweiterung noch nicht ausgeführt.
+
 - Web: Steuerung am rechten Rand, Ergebnisse in der Mitte, Hof links. Einklappen,
   Spaltenbreiten und Zugrichtung des rechten Trenners an die neue Anordnung angepasst.
 

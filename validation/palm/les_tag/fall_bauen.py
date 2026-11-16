@@ -395,6 +395,26 @@ def nz_do3d(hm: float, gitter: dict) -> int:
     return int(min(gitter["nz"], math.ceil(hm / gitter["dz"]) + 3))
 
 
+def les_schnittausgabe(p3d: str, gitter: dict) -> tuple[str, dict]:
+    """PALMs vorhandene Volumenausgabe für spätere Schnitte bis Z = 25 m einschalten.
+
+    nz_do3d begrenzt nach Gitterindex. Die zwischen den zu-Ebenen liegenden
+    zw-Ebenen begrenzen auch die versetzte w-Ausgabe; keine horizontale Ausdünnung.
+    """
+    zu = np.asarray(gitter["zu"], dtype=float)
+    zw = (zu[:-1] + zu[1:]) / 2
+    n = int(np.count_nonzero(zw <= 25.0))
+    if n < 1:
+        raise ValueError("Kein vollständiges atmosphärisches Ausgabeniveau unter 25 m")
+    felder = ("u", "v", "w", "theta", "q")
+    neu = "'t_soil', " + ", ".join(f"'{g}'" for g in (*felder, *(g + "_av" for g in felder))) + ","
+    if p3d.count("'t_soil',") != 1 or p3d.count("    section_xy") != 1:
+        raise ValueError("LES-Ausgabetemplate für die Schnittausgabe nicht eindeutig")
+    p3d = p3d.replace("'t_soil',", neu, 1).replace("    section_xy", f"    nz_do3d             = {n},\n    section_xy", 1)
+    return p3d, {"obergrenze_m": 25.0, "hoehenbezug": "PALM-Modell-Z", "nz_do3d": n,
+                 "felder": list(felder), "mittelwerte": True}
+
+
 ANTRIEB_FELDER = ("t_min", "h_t_min", "t_max", "h_t_max", "rh_min", "h_rh_min", "rh_max", "h_rh_max",
                   "wind_10m", "richtung", "z0")
 
@@ -595,6 +615,9 @@ def main(argv=None) -> dict:
                      pt_mean=(f.t_min + f.t_max) / 2 + 273.15, pt_amp=(f.t_max - f.t_min) / 2,
                      lon=lon, lat=lat,
                      end_time=a.minuten * 60.0 if a.minuten else (a.bis - a.von) * 3600.0)
+    schnittausgabe = None
+    if p3d:
+        p3d, schnittausgabe = les_schnittausgabe(p3d, gitter)
     if p3d and a.minuten and a.minuten * 60.0 < 1800.0:       # kurze Läufe: Ausgabe und Mittel am Ende
         dt = f"{a.minuten * 60.0:.1f}"
         for alt_z, neu_z in (("dt_data_output      = 1800.0", f"dt_data_output      = {dt}"),
@@ -638,6 +661,7 @@ def main(argv=None) -> dict:
         "les_ortszeit": [a.von, a.bis], "les_fenster_sonne": fenster, "origin_utc": origin, "winddamp": not a.ohne_winddamp,
         "kern_orientierung": "PALM: Zeile 0 = Süden, Spalte 0 = Westen",
         "modus": a.modus, "pmeteo_noetig": a.modus == "les",
+        "schnittausgabe": schnittausgabe,
         "ensemble": a.ensemble, "les_minuten": a.minuten,
         "zeit_null_ortszeit": a.bis if a.modus == "oberflaeche" else a.von,
         "antrieb": {k: getattr(f, k) for k in ANTRIEB_FELDER},

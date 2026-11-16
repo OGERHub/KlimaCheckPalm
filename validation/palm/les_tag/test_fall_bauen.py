@@ -96,6 +96,29 @@ class Burntestargumente(unittest.TestCase):
                 fb.main(["--quelle", "x", "--jobs", "y", "--fall", "kc_x", *zus])
 
 
+class Schnittausgabe(unittest.TestCase):
+    def test_les_volumen_begrenzt_ohne_xy_oder_physik_zu_aendern(self):
+        for hm in (2, 19, 40):
+            g = fb.vertikales_gitter(hm)
+            vorher = fb.P3D
+            nachher, info = fb.les_schnittausgabe(vorher, g)
+            n = info["nz_do3d"]
+            if hm == 40:
+                self.assertEqual(n, 25)  # Uniformes dz=1 m bis 45 m: zw(25)=25 m.
+            zw = (g["zu"][:-1] + g["zu"][1:]) / 2
+            self.assertLessEqual(zw[n - 1], 25)
+            self.assertGreater(zw[n], 25)
+            self.assertEqual(info["obergrenze_m"], 25)
+            for name in ("u", "v", "w", "theta", "q"):
+                self.assertIn(f"'{name}'", nachher)
+                self.assertIn(f"'{name}_av'", nachher)
+            # Außer zusätzlichen Ausgaben und nz_do3d bleibt die ganze Namelist gleich.
+            ohne = nachher.replace(f"    nz_do3d             = {n},\n", "")
+            zus = "'t_soil', " + ", ".join(f"'{s}'" for s in ("u", "v", "w", "theta", "q", "u_av", "v_av", "w_av", "theta_av", "q_av")) + ","
+            self.assertEqual(ohne.replace(zus, "'t_soil',"), vorher)
+        self.assertNotIn("'theta_av'", fb.P3D_OFL)
+
+
 class Oberflaechenmodus(unittest.TestCase):
     def test_mrt_ebene_wie_bio_init(self):
         self.assertEqual(fb.mrt_ebene(1.0), 1)          # INT(1,099 / dz)

@@ -469,6 +469,62 @@ dieselbe Auswahlregel wie der Simulationsvergleich; Farbskalen, Zoom und Messpun
 die bestehenden Kartenfunktionen. Weitere Rohausgaben bleiben über „Ansicht“ links erreichbar.
 Ein gesperrter Detailschalter lässt diese zusätzlichen Panels nicht zu.
 
+### Räumliche Schnitte (Erweitert)
+
+Unter „Ausgewählte Simulation“ steht im Expertenmodus oberhalb von Tagesgang und Karten
+der Bereich **Räumlicher Schnitt bis 25 m**. Er ist anfangs eingeklappt; ein Klick auf
+die Überschrift öffnet Auswahl und Schnittgrafik. Geschlossen werden keine Schnittfelder geladen.
+Es liest ausschließlich fertige LES-Fälle mit Abschlussmarker `FERTIG` und passenden 3D-Dateien.
+Laufende, abgebrochene und Oberflächenläufe werden dafür nicht geöffnet. Bei älteren Fällen
+ohne gespeichertes Luftvolumen nennt das Panel die fehlende Ausgabe; die bisherigen Karten bleiben verfügbar.
+Graue Auswahlfelder werden durch einen konkreten Hinweis erklärt: fehlender Abschlussstatus,
+Oberflächenmodus, nicht geladenes Schnittmodul oder ungeeignete beziehungsweise fehlende Daten.
+Eine Datei mit Endung `_3d.nc` kann lediglich Bodentemperaturen enthalten; entscheidend sind die
+tatsächlich gespeicherten Luftvolumenfelder in der gewählten Momentan- oder Mittelwertdatei.
+
+- **Größe:** Potenzielle Temperatur Θ in °C, Feuchte q in g/kg sowie Windkomponenten U, V und W in m/s,
+  soweit in der Datei vorhanden. U und V folgen den Modellachsen, bei gedrehten Gebieten nicht den
+  geografischen Ost-/Nordrichtungen. Es wird kein Windbetrag oder Komfortindex daraus ergänzt.
+- **Schnitt:** XY hält die Höhe Z fest, XZ die Position Y, YZ die Position X.
+- **Position:** ausschließlich gespeicherte Koordinaten. X/Y beziehen sich auf den Kernursprung,
+  Z auf den PALM-Modellnullpunkt. Z ist keine geländefolgende Höhe über Grund. Es werden nur Punkte
+  zwischen 0 und 25 m angeboten. Die Begrenzung dünnt X/Y nicht aus.
+- **Zeit und Mittel:** der bestehende Zeitregler und Mittelwertschalter gelten weiter.
+  Fehlt eine gemittelte 3D-Datei, werden vorhandene Momentanwerte ausdrücklich als solche bezeichnet.
+  Der Zeitabgleich verwendet das bereits für Ergebnisvergleiche geltende Fenster von 0,26 Stunden;
+  der tatsächlich verwendete Zeitpunkt steht am Schnitt. Fehlende Zeitpunkte werden gemeldet.
+
+Die Achsen verwenden die tatsächlichen Koordinaten und Höhenabstände. Farben verwenden das
+2.–98. Perzentil des Schnitts; Grau bezeichnet fehlende Werte, etwa Gebäude oder Gelände.
+Es gibt keine räumliche Interpolation. U/V/W bleiben auf den jeweils versetzten Originalgittern;
+ihre auswählbaren Positionen können sich deshalb unterscheiden. Zellgrenzen zur Darstellung
+liegen zwischen den gespeicherten Koordinaten; außerhalb der Daten wird nicht ergänzt.
+Bei XZ/YZ erscheint im Hof eine gestrichelte Schnittlinie, sofern Zellweite, Rasterform und
+Drehung mit dem aktuellen Standort übereinstimmen. Die Linie ersetzt keine Prüfung, ob sich
+das Basismodell seit der Simulation verändert hat.
+
+Aktive Änderungen laden den betreffenden Schnitt; die periodische Statusabfrage liest keine
+3D-Felder nach. „Neu laden“ aktualisiert auch den Schnitt. Das Panel bleibt in der einfachen
+Darstellung verborgen; die Profilfreigabe „Weitere PALM-Ausgaben“ gilt auch an der API.
+
+**Ausgabe für neue LES-Fälle:** Der Fallbau ergänzt die vorhandene PALM-Volumenausgabe um
+`u`, `v`, `w`, `theta`, `q` und deren Mittelwerte. `nz_do3d` begrenzt die Ausgabe über den
+Index der Höhenebene bis maximal 25 m; das vollständige Rechengitter bleibt unverändert.
+Die Begrenzung berücksichtigt die versetzte W-Höhe. Die Ausgaben behalten das bestehende
+Intervall, regulär 1800 s, bei. Sie enthalten horizontal auch den PALM-Puffer; der Leser
+extrahiert nur den Kern. Die Ausgabevorgabe wird in `schnittausgabe` der Fallzusammenfassung
+festgehalten. Vorhandene Jobs, Namelists und Ergebnisse werden nicht nachträglich angepasst.
+PALMs `data_output` und `nz_do3d`: [PALM 25.10, Namelists](../literatur/literatur.md#PALMDevelopers25_10Documentation),
+Abschnitte `data_output` und `nz_do3d` (am 16.11.2026 geprüft).
+
+**Prüfumfang:** synthetische NetCDF-Dateien mit analytischer räumlicher Verteilung prüfen
+Orientierung, Kernbeschnitt, versetzte Gitter, ungleichmäßige Höhen, Einheiten, Füllwerte,
+Mittelwerte, Zeit- und Höhenbegrenzung sowie unveränderte Quelldateien. API- und Browsertests
+prüfen die Bedienung und Profilsperren. Ein PALM-Endlauf mit der ergänzten Ausgabe und ein
+Abgleich gegen eine reale PALM-3D-Datei stehen noch aus.
+
+### Laden und Vergleichen
+
 Aktive Änderungen an Simulation, Vergleichspartner, Uhrzeit, Reiter und Darstellungsoptionen
 laden die Ansicht automatisch. Zum Aktualisieren einer unveränderten Auswahl gibt es
 **Neu laden**, bei „Ausgewählte Simulation“ oben bei der Simulationsauswahl. Die periodische Statusaktualisierung baut die
