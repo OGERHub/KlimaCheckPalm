@@ -1,0 +1,264 @@
+"""Frontend-Regressionen mit künstlichen Daten; keine laufende Serverinstanz oder PALM-Dateien."""
+import base64
+import html
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+WEB = Path(__file__).resolve().parents[1]
+
+
+class ErgebnisUI(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("google-chrome") or shutil.which("chromium"), "Chrome/Chromium fehlt")
+    def test_admin_ergebnisse_mit_laufendem_vergleich(self):
+        """Echte Oberfläche und API; Ausgabezeitpunkte und Felder ausschließlich künstlich."""
+        import socket
+        import threading
+        import time
+        import numpy as np
+        import uvicorn
+        from fastapi.responses import HTMLResponse
+        from web.tests.test_profile import ProfilAPI, profile
+
+        ProfilAPI.setUpClass()
+        fall = ProfilAPI("test_localhost_ist_kein_admin")
+        fall.setUp()
+        server = fall.server
+        routen = list(server.app.router.routes)
+        webserver = thread = sock = None
+        try:
+            p = fall.schule()
+            p["unterricht"]["auswertungen"] = []
+            p["rechte"] = []
+            profile.Profile(fall.pfad).speichern(fall.d)
+            fall.job("a")
+            fall.job("b")
+            liste = [dict(fall=f, szenario_name=s, modus="les", les_ortszeit=[9, 18],
+                          h_max_m=10, status={"zustand": z})
+                     for f, s, z in (("a", "ist", "fertig"), ("b", "plan", "laeuft"))]
+            stand = {"bis": 3, "felder": 0, "oberflaeche_b": False}
+            # Absichtlich entgegen der Gruppenfolge geliefert.
+            groessen = {"wind": "Wind (m/s)", "rad_net": "Strahlungsbilanz (W/m²)",
+                        "ta2m": "Lufttemperatur (°C)", "tsurf": "Oberflächentemperatur (°C)",
+                        "bio_mrt": "T_mrt (°C)", "bio_mrt_av": "T_mrt (°C) – Mittel",
+                        "bio_perct": "PT (°C)", "utci": "UTCI (°C)", "utci_av": "UTCI (°C) – Mittel"}
+
+            def meta(_, f):
+                t = list(range(0, (6 if f == "a" else stand["bis"]) * 3600 + 1, 3600))
+                gs = {g: v for g, v in groessen.items() if not (f == "b" and stand["oberflaeche_b"]
+                      and (g.endswith("_av") or g in ("bio_perct", "ta2m")))}
+                return {"groessen": gs, "zeiten": {"xy": t, "av": t},
+                        "art": {g: "av" if g.endswith("_av") else "xy" for g in gs},
+                        "experte": [], "tiefe": False}
+
+            def feld(_, f, g, zeit):
+                stand["felder"] += 1
+                if g not in meta(None, f)["groessen"]:
+                    raise ValueError(f"{f}: {g} fehlt")
+                t = meta(None, f)["zeiten"]["av" if g.endswith("_av") else "xy"][zeit]
+                return np.full((20, 30), 34.0 if f == "a" else 32.0), t
+
+            skript = """<script>(async()=>{try{
+              const ok=(v,m)=>{if(!v)throw Error(m)};
+              for(let i=0;i<150&&(!Z||!$('efall').value);i++)await new Promise(r=>setTimeout(r,20));
+              ok(Z,'Standort fehlt: '+$('status').textContent);
+              $('standort').value='hof';await laden('ist');
+              ok((await api('/api/profil')).admin,'Testbrowser hat keine Adminrechte');
+              ok(!$('erweitert').disabled,'Admin-Detailschalter gesperrt');
+              const spalten=['links','rechts','mitte'],positionen=()=>spalten.map(k=>document.querySelector('.'+k).getBoundingClientRect());
+              let pos=positionen();ok(pos[0].right<pos[1].left&&pos[1].right<pos[2].left,'Spalten nicht Hof – Ergebnisse – Steuerung');
+              ok([...document.querySelectorAll('.felderwahl button')].map(b=>b.dataset.sp).join('|')===spalten.join('|'),'Felderwahl folgt nicht der Spaltenfolge');
+              for(let maske=1;maske<8;maske++){
+                FELDER=Object.fromEntries(spalten.map((k,i)=>[k,!!(maske&(1<<i))]));felderSetzen();pos=positionen();
+                ok(pos[0].right<pos[1].left&&pos[1].right<pos[2].left,'Einklappen vertauscht Spalten: '+maske);
+                spalten.forEach((k,i)=>{if(!FELDER[k])ok(Math.abs(pos[i].width-30)<1,'Eingeklappte Breite falsch: '+k)});
+              }
+              FELDER={links:true,rechts:true,mitte:true};felderSetzen();
+              const rahmen=document.createElement('iframe');rahmen.style.width='1000px';rahmen.style.height='400px';
+              rahmen.srcdoc='<style>'+document.querySelector('style').textContent+'</style><main><div class="links">Hof</div><div class="trenner"></div><div class="rechts">Ergebnisse</div><div class="trenner"></div><div class="mitte panel">Steuerung</div></main>';
+              await new Promise(r=>{rahmen.onload=r;document.body.appendChild(rahmen)});
+              const klein=k=>rahmen.contentDocument.querySelector('.'+k).getBoundingClientRect();
+              ok(klein('mitte').left>klein('links').left&&klein('rechts').top>=klein('links').bottom,'Zweispaltiges Layout verändert');
+              rahmen.style.width='700px';await new Promise(r=>setTimeout(r,30));
+              ok(klein('rechts').top>=klein('links').bottom&&klein('mitte').top>=klein('rechts').bottom,'Schmale Ansicht folgt nicht Hof – Ergebnisse – Steuerung');rahmen.remove();
+              erweitertSetzen(false);await ergebnisseLaden(false);
+              ok(!$('ezkarten').children.length&&getComputedStyle($('einzelzusatz')).display==='none','Zusatzkarten im einfachen Modus');
+              ok($('einzelkarten').children.length===3,'Einfacher Modus hat nicht genau drei Kartenplätze');
+              erweitertSetzen(true);await ergebnisseLaden(false);
+              ok(einzelFelder.some(e=>e.g==='wind'&&e.feld),'Windkarte im Expertenmodus fehlt');
+              ok(einzelFelder.some(e=>e.g==='bio_perct'&&e.feld),'Zusätzliche PT-Karte fehlt');
+              ok([...$('ezkarten').children].map(e=>e.firstElementChild.textContent).join('|')==='Komfort|Luft|Energiebilanz','Zusatzkarten folgen nicht der Gruppenwahl');
+              ok(!einzelFelder.some(e=>e.g==='utci'||e.g==='utci_av'),'UTCI doppelt in Zusatzkarten');
+              ok(felder.utci.g==='utci_av'&&felder.mrt.g==='bio_mrt_av','Vorhandene Mittelwertregel verändert');
+              $('emittel').checked=false;await $('emittel').onchange();
+              ok(felder.utci.g==='utci'&&felder.mrt.g==='bio_mrt','Momentanwertauswahl verändert');
+              $('emittel').checked=true;await $('emittel').onchange();
+              const komfort=[...$('ezgruppen').querySelectorAll('input')].find(i=>i.value==='Komfort');
+              komfort.checked=false;await $('ezgruppen').onchange();
+              ok(!einzelFelder.some(e=>e.g==='bio_perct')&&felder.utci,'Gruppenwahl greift nicht oder entfernt Hauptkarte');
+              komfort.checked=true;await $('ezgruppen').onchange();
+              ok(ortszeitJetzt()===15,'Startzeit ist nicht 15 Uhr');
+              for(const k of ['utci','mrt','ofl']){
+                ok(felder[k]&&felder[k].feld[0][0]===34,'Admin-Feld fehlt: '+k);
+                ok($('ergebniskarte_'+k).getClientRects().length,'Karte nach Zoom versteckt: '+k);
+              }
+              $('k1art').value='pt';await $('k1art').onchange();
+              ok(felder.utci.g==='bio_perct','PT fehlt');
+              $('k1art').value='utci';await $('k1art').onchange();
+              let sv,vg;const svOriginal=svZeigen,vgOriginal=vgZeigen;
+              svZeigen=(...a)=>(sv=svOriginal(...a));vgZeigen=(...a)=>(vg=vgOriginal(...a));
+              const anzahl=async()=>(await api('/__ergebnis_test_stand')).felder;
+              let n=await anzahl();
+              document.querySelector('[data-r="simulationen"]').click();await sv;
+              ok(!$('svhinweis').textContent.includes('Achtung:'),'Ist gegen Maßnahme warnt trotz gleicher Rechenbedingungen');
+              ok(await anzahl()===n,'Nicht vorhandene 15-Uhr-Ausgabe angefordert');
+              ok($('svkarten').textContent.includes('noch nicht verfügbar'),'Wartehinweis fehlt');
+              ok(getComputedStyle($('svhinweis')).color==='rgb(180, 35, 24)'&&getComputedStyle($('svhinweis'),'::before').content.includes('⚠'),'Warnfarbe oder Warnsymbol fehlt');
+              ok($('svkarten').textContent.includes('UTCI')&&$('svkarten').textContent.includes('PT')&&$('svkarten').textContent.includes('T_mrt'),'Analyseüberschriften verschwunden');
+              document.querySelector('[data-r="massnahmen"]').click();await vg;
+              ok($('vggitter').textContent.includes('plan')&&$('vggitter').textContent.includes('noch nicht verfügbar'),'Maßnahmenvergleich verschwindet bei fehlender Uhrzeit');
+              await post('/__ergebnis_test_fortschritt',{});n=await anzahl();
+              const vorher=$('vggitter').innerHTML;await faelleLaden(false);
+              ok(await anzahl()===n&&$('vggitter').innerHTML===vorher,'Status hat Karten nachgeladen');
+              ok(ortszeitJetzt()===15,'Status hat Uhrzeit verschoben');
+              await $('vgzeigen').onclick();
+              ok($('vggitter').querySelector('canvas'),'Manuelles Neuladen zeigt keine Maßnahmenkarte');
+              ok($('vgl0').textContent.includes('-2.00'),'Maßnahmendifferenz muss Variante minus Basis sein');
+              n=await anzahl();document.querySelector('[data-r="simulationen"]').click();await sv;
+              ok(await anzahl()>n,'Reiterwechsel lädt Vergleich nicht');
+              ok($('svkarten').querySelectorAll('canvas').length===21,'Vergleichsgruppen unvollständig');
+              const reihenfolge=[...$('svkarten').children].map(e=>e.querySelector('h3').firstChild.textContent.trim());
+              ok(reihenfolge.join('|')==='PT (°C)|UTCI (°C)|T_mrt (°C)|Oberflächentemperatur (°C)|Wind (m/s)|Lufttemperatur (°C)|Strahlungsbilanz (W/m²)','Vergleichskarten folgen nicht der Gruppenwahl: '+reihenfolge.join('|'));
+              const tabellenfolge=[...$('svtabelle').querySelectorAll('tr')].slice(1).map(e=>e.firstElementChild.textContent);
+              ok(tabellenfolge.join('|')===reihenfolge.join('|'),'Tabellen- und Kartenreihenfolge verschieden');
+              ok(!$('svhinweis').classList.contains('warn')&&getComputedStyle($('svhinweis'),'::before').content==='none','Normale Vergleichsangaben als Warnung markiert');
+              const partner=faelle.find(f=>f.fall==='b');partner.modus='oberflaeche';await svZeigen();
+              ok($('svhinweis').classList.contains('warn')&&getComputedStyle($('svhinweis'),'::before').content.includes('⚠'),'Physikunterschied ohne Warnsymbol');
+              partner.modus='les';await svZeigen();
+              ok($('svtabelle').textContent.includes('2.00'),'Simulationsdifferenz muss A minus B sein');
+              n=await anzahl();$('svb').onchange();await sv;ok(await anzahl()>n,'Vergleichswechsel lädt nicht');
+              await post('/__ergebnis_test_oberflaeche',{});await faelleLaden(false);await $('svladen').onclick();
+              const vergleichskarten=[...$('svkarten').children];
+              ok(vergleichskarten.some(e=>e.querySelector('h3').textContent.includes('UTCI')&&e.querySelectorAll('canvas').length===3),'UTCI beim Vergleich LES-Mittel gegen Oberfläche ausgeblendet');
+              ok(vergleichskarten.some(e=>e.querySelector('h3').textContent.includes('T_mrt')&&e.querySelectorAll('canvas').length===3),'T_mrt beim Vergleich LES-Mittel gegen Oberfläche ausgeblendet');
+              ok(!vergleichskarten.some(e=>e.querySelector('h3').textContent.includes('PT (')),'Fehlende PT durch andere Größe ersetzt');
+              ok([...$('svkarten').querySelectorAll('.hint')].filter(e=>e.textContent==='B · Momentanwert').length===2,'Abweichender Zeitbezug für UTCI/T_mrt nicht beschriftet');
+              messpunkte=[{name:'P1',i:1,j:1}];$('mpgroesse').value='utci_av';reiheSchluessel='';await reiheLaden();
+              ok(reihe&&reihe.vergleich&&reihe.vergleich.werte[0][0]===32,'UTCI-Tagesgang von B ausgeblendet');
+              ok($('mphinweis').textContent.includes('Momentanwerte'),'Zeitbezug des Tagesgangs nicht sichtbar');
+              document.querySelector('[data-r="einzeln"]').click();await ergebnisseLaden(false);
+              ok(!document.getElementById('evergleich')&&!document.getElementById('eanzeige'),'Vergleichssteuerung noch in Einzelansicht');
+              ok(vergleichFall()===''&&!diffAn()&&felder.utci&&!felder.utci.differenz,'Einzelansicht verwendet einen Vergleich');
+              ok(reihe&&!reihe.vergleich,'Tagesgang in Einzelansicht verwendet einen Vergleich');
+              messpunkte=[];await ergebnisseLaden(false);
+              reiterSetzen('massnahmen',true);$('vgbasis').value='b';vgListen(metaCache.a);$('vggroesse').value='utci_av';
+              document.querySelector('#vgwahl input[value="a"]').checked=true;await vgZeigen();
+              ok($('vggitter').querySelector('canvas')&&$('vghinweis').textContent.includes('Basis: Momentanwert.'),'Maßnahmenvergleich verwendet vorhandene Basiszuordnung nicht');
+              ok($('vgl0').textContent.includes('+2.00'),'Maßnahmenvergleich verändert Differenzrichtung');
+              document.querySelector('[data-r="einzeln"]').click();
+              $('efall').value='b';n=await anzahl();await $('efall').onchange();
+              ok(await anzahl()>n&&felder.utci.feld[0][0]===32,'Simulationswechsel lädt nicht');
+              const eingeschraenkt=await api('/api/profil');eingeschraenkt.admin=false;
+              eingeschraenkt.profil.unterricht.auswertungen=['utci','pt','mrt','ofl'];
+              KCProfil._setzen(eingeschraenkt);erweitertSetzen(true);KCProfil.anwenden();await ergebnisseLaden(false);
+              ok(!document.body.classList.contains('erweitert')&&$('erweitert').disabled,'Profil lässt Expertenmodus zu');
+              ok(!$('ezkarten').children.length&&getComputedStyle($('einzelzusatz')).display==='none','Zusatzkarten unter eingeschränktem Profil');
+              ok(['utci','mrt','ofl'].every(k=>$('ergebniskarte_'+k).getClientRects().length),'Dreieransicht unter eingeschränktem Profil fehlt');
+              await KCProfil.laden();KCProfil.anwenden();
+              const d=await api('/api/admin/profile'),q=structuredClone(d.konfiguration.profile.offen);
+              q.titel='Eigenes offenes Profil';d.konfiguration.profile.eigen=q;d.konfiguration.aktiv='eigen';
+              await post('/api/admin/profile',{konfiguration:d.konfiguration,revision:d.revision});
+              await KCProfil.laden();KCProfil.anwenden();
+              ok($('profilname').textContent===q.titel,'Offenes benanntes Profil fehlt in Titelleiste');
+              document.body.dataset.test='PASS';
+            }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
+
+            async def seite():
+                r = HTMLResponse((server.STATIC / "index.html").read_text().replace("</body>", skript + "</body>"))
+                r.set_cookie(profile.COOKIE, profile.admin_cookie(), httponly=True, samesite="strict")
+                return r
+
+            async def fortschritt():
+                stand["bis"] = 6
+                return {"ok": True}
+
+            async def oberflaeche():
+                stand["oberflaeche_b"] = True
+                liste[1]["modus"] = "oberflaeche"
+                return {"ok": True}
+
+            server.app.add_api_route("/__ergebnis_test", seite)
+            server.app.add_api_route("/__ergebnis_test_stand", lambda: dict(stand))
+            server.app.add_api_route("/__ergebnis_test_fortschritt", fortschritt, methods=["POST"])
+            server.app.add_api_route("/__ergebnis_test_oberflaeche", oberflaeche, methods=["POST"])
+            sock = socket.socket()
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+            webserver = uvicorn.Server(uvicorn.Config(server.app, log_level="error", access_log=False, lifespan="off"))
+            with patch.object(fall.sp, "faelle", return_value=liste), \
+                 patch.object(fall.sp, "gattungen", return_value=[]), \
+                 patch.object(server.ergebnisse, "meta", side_effect=meta), \
+                 patch.object(server.ergebnisse, "feld", side_effect=feld):
+                thread = threading.Thread(target=webserver.run, kwargs={"sockets": [sock]}, daemon=True)
+                thread.start()
+                for _ in range(100):
+                    if webserver.started:
+                        break
+                    time.sleep(0.02)
+                self.assertTrue(webserver.started)
+                r = subprocess.run([shutil.which("google-chrome") or shutil.which("chromium"),
+                                    "--headless", "--no-sandbox", "--disable-gpu", "--disable-background-networking",
+                                    "--disable-component-update", "--disable-sync", "--no-first-run", "--no-default-browser-check",
+                                    f"--user-data-dir={fall.r / 'chrome_ergebnis'}", "--window-size=1800,1100", "--dump-dom", "--virtual-time-budget=15000",
+                                    f"http://127.0.0.1:{port}/__ergebnis_test#standort=hof&vergleich=b&anzeige=diff&reiter=einzeln"],
+                                   capture_output=True, text=True, timeout=35)
+                self.assertEqual(r.returncode, 0, r.stderr[-1000:])
+                marke = re.search(r'<body[^>]*data-test="([^"]+)"', r.stdout)
+                self.assertIsNotNone(marke, r.stdout[-1500:])
+                self.assertEqual(html.unescape(marke[1]), "PASS")
+        finally:
+            if webserver:
+                webserver.should_exit = True
+            if thread:
+                thread.join(timeout=3)
+            if sock:
+                sock.close()
+            server.app.router.routes[:] = routen
+            fall.tearDown()
+            ProfilAPI.tearDownClass()
+
+    @unittest.skipUnless(shutil.which("node"), "Node fehlt")
+    def test_status_und_aktive_wechsel(self):
+        r = subprocess.run([shutil.which("node"), str(WEB / "tests/test_ergebnis_ui.js")],
+                           capture_output=True, text=True, timeout=15)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    @unittest.skipUnless(shutil.which("google-chrome") or shutil.which("chromium"), "Chrome/Chromium fehlt")
+    def test_geschlossene_dropdowns_bleiben_im_panel(self):
+        quelle = (WEB / "klimacheck_web/static/index.html").read_text()
+        css = re.search(r"<style>(.*?)</style>", quelle, re.S)[1]
+        lang = "UTCI (°C) – nachberechnet, Luft und Wind vorgegeben: nur relativ; " * 3
+        felder = "".join(f'<section class="panel" id="p{i}" style="width:{w}px"><div class="row">'
+                          f'<label>Simulation <select id="s{i}"><option>{lang}</option></select></label></div>'
+                          f'<div class="row"><b>Tagesgang</b><select id="g{i}"><option>{lang}</option></select></div></section>'
+                          for i, w in enumerate((200, 360, 760)))
+        js = """<script>document.body.dataset.test=JSON.stringify([0,1,2].map(i=>{
+          const p=document.getElementById('p'+i).getBoundingClientRect();
+          return ['s','g'].map(k=>{const s=document.getElementById(k+i).getBoundingClientRect();return s.left>=p.left&&s.right<=p.right});
+        }).flat());</script>"""
+        seite = f'<html><head><meta charset="utf-8"><style>{css}</style></head><body>{felder}{js}</body></html>'
+        with tempfile.TemporaryDirectory(prefix="kc-dropdown-") as d:
+            cmd = [shutil.which("google-chrome") or shutil.which("chromium"), "--headless", "--no-sandbox",
+                   "--disable-gpu", "--disable-background-networking", "--disable-component-update", "--disable-sync",
+                   "--no-first-run", "--no-default-browser-check", f"--user-data-dir={d}", "--dump-dom",
+                   "data:text/html;base64," + base64.b64encode(seite.encode()).decode()]
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=20)
+        self.assertEqual(r.returncode, 0, r.stderr[-1000:])
+        m = re.search(r'data-test="([^"]+)"', r.stdout)
+        self.assertIsNotNone(m, r.stdout[-1000:])
+        self.assertEqual(json.loads(html.unescape(m[1])), [True] * 6)

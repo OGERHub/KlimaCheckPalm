@@ -726,6 +726,8 @@ def ergebnis_meta(fall: str):
     def lesen():
         m = dict(ergebnisse.meta(sp.k.jobs / sp._fall(fall), fall))
         m["groessen"] = {g: n for g, n in m["groessen"].items() if profile.groesse_erlaubt(profile.AKTUELL.get(), g)}
+        m["entsprechungen"] = {g: ergebnisse.entsprechung(m, g) for g in ergebnisse.GROESSEN
+                               if profile.groesse_erlaubt(profile.AKTUELL.get(), g)}
         if not profile.auswahl(profile.AKTUELL.get(), "auswertungen", "tiefe"):
             m["tiefe"] = False
         return m

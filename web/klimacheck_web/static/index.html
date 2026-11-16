@@ -16,12 +16,12 @@
 #profilname{font-size:1.1rem;font-weight:400;text-align:center;max-width:24ch;overflow-wrap:anywhere}
 @media(max-width:900px){.top{grid-template-columns:minmax(0,1fr) auto}.kopf-rechts{grid-column:1/-1;justify-content:flex-start}}
 .top h1{font-size:1.1rem;margin:0}.top select{min-width:9em}.top label{color:#dfeef0;font-weight:500}.top a{color:#fff}
-main{display:grid;grid-template-columns:var(--bl,minmax(280px,.8fr)) 8px var(--bm,370px) 8px minmax(420px,1fr);gap:4px;padding:12px;align-items:start}
+main{display:grid;grid-template-columns:var(--bl,minmax(280px,.8fr)) 8px minmax(420px,1fr) 8px var(--bm,370px);gap:4px;padding:12px;align-items:start}
 .felderwahl{display:flex;gap:3px;align-items:center;font-size:.78rem;color:#dfeef0;font-weight:500}.felderwahl button{min-height:24px;padding:1px 8px;background:#2b5764;color:#cfe0e3;border-color:#3f6c78}.felderwahl button.an{background:#e8f1f2;color:#173b46}
 .weg{display:none!important}
 .zoomrahmen{position:relative}.zoombox{overflow:auto;max-height:75vh}.zoomknoepfe{position:absolute;top:4px;right:4px;z-index:3;display:flex;gap:2px;opacity:.75}
 .zoomknoepfe:hover{opacity:1}.zoomknoepfe button{min-height:22px;padding:0 7px;font-size:.8rem;background:#ffffffe0}
-.links,.mitte,.rechts{position:relative}
+.links,.mitte,.rechts{position:relative;min-width:0}
 .zu>*:not(.griff){display:none!important}.mitte.zu{padding:0;overflow:visible}
 .griff{display:none}.zu>.griff{display:flex;align-items:center;justify-content:flex-start;gap:6px;width:100%;min-height:calc(100vh - 90px);position:sticky;top:52px;
  writing-mode:vertical-rl;padding:10px 0;border-radius:8px;border:1px solid #bdcfd1;background:#dfe9ea;color:#173b46;font-weight:600;cursor:pointer}
@@ -37,13 +37,14 @@ main{padding-top:22px}
 .mitte{position:sticky;top:52px;max-height:calc(100vh - 64px);overflow:auto}
 canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border:1px solid #bdcbd0;background:#f2f6f3}
 #karte{cursor:crosshair;touch-action:none}#kartebox{overflow:auto;max-height:78vh}
-.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:5px 0}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:5px 0}.row>label{min-width:0;max-width:100%}
 button,select,input{font:inherit;font-size:.86rem}button,.knopf{border-radius:7px;border:1px solid #bdcfd1;background:#f1f6f6;padding:5px 9px;cursor:pointer;min-height:30px}
 button:hover,.knopf:hover{background:#e0ebec}button.an{background:#173b46;color:#fff}button:disabled{opacity:.5;cursor:default}
 button.haupt{background:#1f7a4d;color:#fff;border-color:#1f7a4d;font-weight:600;width:100%;min-height:40px}
 select,input[type=text],input[type=number],input[type=date]{padding:4px 6px;border:1px solid #c4d3d6;border-radius:6px;background:#fff}
+select{min-width:0;max-width:100%;text-overflow:ellipsis}.row>label>select{max-width:100%}
 input[type=number]{width:4.8em}label{font-size:.78rem;font-weight:550}
-.hint{color:#597077;font-size:.76rem;line-height:1.4}.warn{color:#8a4b00}.fehler{color:#a8231c}
+.hint{color:#597077;font-size:.76rem;line-height:1.4}.warn{color:#b42318}.warn:not(:empty)::before{content:"⚠︎ ";font-weight:700}.fehler{color:#a8231c}
 .reiter{display:flex;gap:4px;border-bottom:1px solid #dbe5e6;margin:-4px 0 8px}.reiter button{border:none;border-radius:6px 6px 0 0;background:none;font-weight:600;color:#50666b}
 .reiter button.an{background:#173b46;color:#fff}
 .seite{display:none}.seite.an{display:block}
@@ -82,8 +83,8 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
 .ip{width:16px;height:16px;min-height:16px;font-size:10px;margin-left:2px}
 .ibtn{border-radius:50%;width:22px;height:22px;min-height:22px;padding:0;font:italic 700 13px Georgia,serif;color:#173b46;background:#e7f0f1;border:1px solid #9fb3b6;margin-left:3px;vertical-align:middle}
 #erklaerbox img{width:100%;max-width:520px;display:block;margin:6px auto;border:1px solid #dce4e5;border-radius:6px}
-@media(max-width:1250px){main{grid-template-columns:1fr 390px;gap:12px}.rechts{grid-column:1/-1}.trenner{display:none}}
-@media(max-width:820px){main{grid-template-columns:1fr}.mitte{position:static;max-height:none}}
+@media(max-width:1250px){main{grid-template-columns:1fr 390px;gap:12px}.mitte{grid-column:2;grid-row:1}.rechts{grid-column:1/-1;grid-row:2}.trenner{display:none}}
+@media(max-width:820px){main{grid-template-columns:1fr}.mitte,.rechts{grid-column:1;grid-row:auto}.mitte{position:static;max-height:none}}
 </style>
 </head>
 <body>
@@ -94,7 +95,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
  <label title="Blendet Meteo-Profil, PALM-Bäume, Modus, Puffer, Logs, Protokoll und die ausgeführten Kommandozeilenbefehle ein."><input id="erweitert" type="checkbox"> Erweitert</label>
  </div><span id="profilname"></span><div class="kopf-rechts">
  <span class="felderwahl" title="Felder ein- und ausklappen; die übrigen nutzen dann die ganze Breite">Felder
-  <button data-sp="links" class="an" title="Hof bearbeiten und Ergebnisübersicht (links)">Hof</button><button data-sp="mitte" class="an" title="Szenario, Maßnahmen, Rechnen (Mitte)">Steuerung</button><button data-sp="rechts" class="an" title="Ergebniskarten (rechts)">Ergebnisse</button></span>
+  <button data-sp="links" class="an" title="Hof bearbeiten und Ergebnisübersicht (links)">Hof</button><button data-sp="rechts" class="an" title="Ergebniskarten (Mitte)">Ergebnisse</button><button data-sp="mitte" class="an" title="Szenario, Maßnahmen, Rechnen (rechts)">Steuerung</button></span>
  <a href="/werkzeuge" target="_blank" class="adv" title="Alle Werkzeuge und Standort-Rezepte mit ihren Aufrufen (aus docs/werkzeuge.md)">Werkzeuge</a>
  <a href="/hilfe" target="_blank" title="Kurzanleitung, Anleitung, Schaltflächen, Literatur">Hilfe</a>
  <a href="/admin" id="adminlink">Admin</a></div>
@@ -130,6 +131,66 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
 </div>
 
 <div class="trenner" data-t="1" title="Ziehen: Spaltenbreite ändern, Doppelklick: zurücksetzen"></div>
+<div class="rechts">
+ <section class="panel kompakt">
+  <div class="row"><label>Simulation <select id="efall" title="Simulationen mit Ausgabe. Während eines Laufs zeigt die Vorschau den letzten vollständigen Ausgabestand (alle 30 min Modellzeit); die vollständige Ausgabe mit Maske gibt es erst am Ende."></select></label>
+   <label title="30-Minuten-Mittel (ruhiger) oder Momentanwert"><input id="emittel" type="checkbox" checked> Mittel</label>
+   <label title="Fest: gleiche Farbskala je Größe für alle Zeiten, Simulationen und Standorte (vergleichbar, Ausreißer wie Wasser stauchen nichts). Aus den Daten: 2.–98. Perzentil dieser Karte.">Skala <select id="eskala"><option value="fest">fest</option><option value="daten">aus den Daten</option></select></label>
+   <button id="ergebnisneu" class="nureinzeln" title="Die gewählte Ansicht mit dem aktuellen Ausgabestand neu laden">Neu laden</button>
+   <button id="linkkopieren" title="Kopiert einen Link auf genau diese Ansicht (Standort, Szenario, Simulation, Vergleich, Uhrzeit, Skala). Wer ihn öffnet, sieht dasselbe – sofern die Simulation auf diesem Rechner vorliegt.">Link kopieren</button>
+   <button id="qgisexport" title="Alle Größen der Simulation als GeoTIFF (ein Band je Uhrzeit) mit QGIS-Stil, dazu der Unterschied zum Vergleich des aktuellen Reiters und die Messpunkte mit Tagesgang (GeoPackage, CSV). Liegt danach als ZIP im Download und unter KC_DATEN/exporte.">Für QGIS exportieren</button><button id="lieferknopf" title="Abgelegte Ergebnisse (Bericht, Szenario-Paket, Analysepaket, Prüfsummen) als ZIP; Rohausgabe als tar, wird bei Bedarf auf dem Server gepackt">Herunterladen</button></div>
+  <div class="row"><input id="ezeit" type="range" min="0" max="0" value="0" style="flex:1" title="Uhrzeit"><b id="ezeittext"></b></div>
+  <div class="reiter" id="ergreiter" style="margin:8px 0 -4px">
+   <button data-r="einzeln" class="an" title="Die oben gewählte Simulation: Karten, Messpunkte, Tagesgang">Ausgewählte Simulation</button>
+   <button data-r="simulationen" title="Zwei beliebige Simulationen (z. B. LES gegen Oberflächenmodus, zwei Wetterlagen): alle Größen nebeneinander mit Unterschied und Tabelle">Simulationen vergleichen</button><button data-r="massnahmen" title="Jede Variante als Unterschied zum Ist-Zustand: was bringt welche Maßnahme? Hauptansicht im Unterricht">Maßnahmen vergleichen</button></div>
+ </section>
+ <section class="panel kompakt" data-reiter="massnahmen">
+  <details id="vgdetails" open><summary><b style="font-size:1rem">Maßnahmen vergleichen</b> <span class="hint">Was bringt jede Maßnahme? Jede Variante als Unterschied zum Ist-Zustand (Basis), alle mit derselben Farbskala, zur Uhrzeit des Reglers oben. Blau = kühler, rot = wärmer.</span></summary>
+   <div class="row"><label>Größe <select id="vggroesse" title="Größe für alle Varianten"></select></label><button class="ibtn" data-erkl="vggroesse" title="Erklärung mit Grafik">i</button>
+    <label>Basis <select id="vgbasis" title="Bezug, meist der Ist-Zustand. Gezeigt wird Variante − Basis zur gleichen Ortszeit. Vorgewählt sind Varianten mit gleichem Modus und gleichem Wetter, sonst wäre der Unterschied nicht nur die Maßnahme."></select></label>
+    <button id="vgzeigen" title="Karten neu laden; sie folgen Uhrzeit, Größe und Auswahl, solange dieser Bereich offen ist">Neu laden</button></div>
+   <div class="row hint" id="vgwahl"></div>
+   <div class="row"><span id="vglo" class="hint"></span><div class="skala" style="flex:1;background:linear-gradient(90deg,rgb(33,102,172),#f7f7f7,rgb(178,24,43))"></div><span id="vghi" class="hint"></span></div>
+   <div class="kartengitter vg2" id="vggitter"></div>
+   <div id="vghinweis" class="hint"></div>
+  </details>
+ </section>
+ <section class="panel kompakt" data-reiter="simulationen">
+  <div class="row"><b style="font-size:1rem">Simulationen vergleichen</b><span class="hint">A ist die oben gewählte Simulation. Je Größe A, B und A − B zur gleichen Ortszeit, A und B mit derselben Farbskala.</span></div>
+  <div class="row"><label>B <select id="svb" title="Zweite Simulation"></select></label><span id="svgruppen" class="hint"></span>
+   <button id="svladen" title="Karten und Tabelle neu laden">Neu laden</button></div>
+  <div id="svhinweis" class="hint"></div>
+  <div style="overflow:auto"><table id="svtabelle"></table></div>
+ </section>
+ <section class="panel kompakt" data-reiter="einzeln simulationen massnahmen">
+  <div class="row"><b>Tagesgang</b><select id="mpgroesse" title="Größe für den Tagesgang: jede Ausgabe der gewählten Simulation"></select><button class="ibtn" data-erkl="mpgroesse" title="Was zeigt die gewählte Größe? Erklärung mit Grafik">i</button>
+   <select id="mpzeige" title="Mit Vergleich (Reiter „Simulationen vergleichen“: B, „Maßnahmen vergleichen“: Basis): beide Tagesgänge oder ihr Unterschied" style="display:none"><option value="beide">A und B</option><option value="diff">Unterschied A − B</option></select>
+   <select id="mpart" title="Grafik oder Tabelle"><option value="grafik">Grafik</option><option value="tabelle">Tabelle</option></select>
+   <button id="mpcsv" title="Tagesgänge als CSV-Datei">CSV</button><button id="mpleeren" title="Alle Messpunkte entfernen">Alle entfernen</button>
+   <span id="mpliste" class="legende" style="margin:0"></span></div>
+  <canvas id="mpgrafik" width="900" height="230" aria-label="Tagesgang an den Messpunkten"></canvas>
+  <div id="mptabelle" style="display:none;max-height:230px;overflow:auto"></div>
+  <div id="mphinweis" class="hint"></div>
+ </section>
+ <section class="panel kompakt" data-reiter="einzeln">
+  <div class="row"><b>Ausgewählte Simulation</b><span class="hint">gefühlte Hitze, Strahlung und Oberfläche der oben gewählten Simulation</span></div>
+  <div class="kartengitter" id="einzelkarten">
+   <div id="ergebniskarte_utci"><h3><select id="k1art" title="UTCI: Hitzebelastung (von KlimaCheck berechnet). PT: gefühlte Temperatur aus PALM, nur LES.">
+     <option value="utci">Gefühlte Hitze (UTCI)</option><option value="pt">Gefühlte Temp. PT</option></select><button class="ibtn" data-erkl="k1art" title="Erklärung mit Grafik">i</button></h3>
+    <canvas id="karte_utci" width="600" height="600" aria-label="Karte gefühlte Hitze"></canvas>
+    <div class="skala" id="skala_utci"></div><div id="leg_utci" class="legende"></div><div id="hover_utci" class="hover"></div><div id="meld_utci" class="ergmeldung"></div></div>
+   <div id="ergebniskarte_mrt"><h3 title="Mittlere Strahlungstemperatur">Strahlung T<sub>mrt</sub><button class="ibtn" data-erkl="=mrt" title="Erklärung mit Grafik">i</button></h3>
+    <canvas id="karte_mrt" width="600" height="600" aria-label="Karte T_mrt"></canvas>
+    <div class="skala" id="skala_mrt"></div><div id="leg_mrt" class="legende"></div><div id="hover_mrt" class="hover"></div><div id="meld_mrt" class="ergmeldung"></div></div>
+   <div id="ergebniskarte_ofl"><h3>Oberflächentemperatur<button class="ibtn" data-erkl="=oberflaeche" title="Erklärung mit Grafik">i</button></h3>
+    <canvas id="karte_ofl" width="600" height="600" aria-label="Karte Oberflächentemperatur"></canvas>
+    <div class="skala" id="skala_ofl"></div><div id="leg_ofl" class="legende"></div><div id="hover_ofl" class="hover"></div><div id="meld_ofl" class="ergmeldung"></div></div>
+  </div>
+  <div class="adv" id="einzelzusatz"><div class="row hint" id="ezgruppen"></div><div id="ezkarten"></div></div>
+ </section>
+ <section class="panel kompakt" data-reiter="simulationen"><div id="svkarten"></div></section>
+</div>
+<div class="trenner" data-t="2" title="Ziehen: Spaltenbreite ändern, Doppelklick: zurücksetzen"></div>
 <div class="mitte panel">
  <div class="reiter" id="reiter">
   <button data-s="s_szenario" class="an" title="Szenarien anlegen, laden, austauschen">Szenario</button>
@@ -280,68 +341,6 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div id="befehlzeile">$ (noch kein Befehl)</div></details>
 </div>
 
-<div class="trenner" data-t="2" title="Ziehen: Spaltenbreite ändern, Doppelklick: zurücksetzen"></div>
-<div class="rechts">
- <section class="panel kompakt">
-  <div class="row"><label>Simulation <select id="efall" title="Simulationen mit Ausgabe. Während eines Laufs zeigt die Vorschau den letzten vollständigen Ausgabestand (alle 30 min Modellzeit); die vollständige Ausgabe mit Maske gibt es erst am Ende."></select></label>
-   <label class="adv nureinzeln">Vergleich mit Simulation <select id="evergleich" title="Zwei beliebige Simulationen gegenüberstellen, z. B. LES gegen Oberflächenmodus oder zwei Wetterlagen. Für den Vergleich von Maßnahmen: „Maßnahmen vergleichen“ unten."><option value="">— keiner —</option></select></label>
-   <label class="adv nureinzeln">Zeigen <select id="eanzeige" title="Werte der Simulation oder Unterschied Simulation − Vergleich zur gleichen Uhrzeit">
-    <option value="sim">Werte</option><option value="diff">Unterschied zum Vergleich</option></select></label>
-   <label title="30-Minuten-Mittel (ruhiger) oder Momentanwert"><input id="emittel" type="checkbox" checked> Mittel</label>
-   <label title="Fest: gleiche Farbskala je Größe für alle Zeiten, Simulationen und Standorte (vergleichbar, Ausreißer wie Wasser stauchen nichts). Aus den Daten: 2.–98. Perzentil dieser Karte.">Skala <select id="eskala"><option value="fest">fest</option><option value="daten">aus den Daten</option></select></label>
-   <button id="linkkopieren" title="Kopiert einen Link auf genau diese Ansicht (Standort, Szenario, Simulation, Vergleich, Uhrzeit, Skala). Wer ihn öffnet, sieht dasselbe – sofern die Simulation auf diesem Rechner vorliegt.">Link kopieren</button>
-   <button id="qgisexport" title="Alle Größen der Simulation als GeoTIFF (ein Band je Uhrzeit) mit QGIS-Stil, dazu der Unterschied zum Vergleich des aktuellen Reiters und die Messpunkte mit Tagesgang (GeoPackage, CSV). Liegt danach als ZIP im Download und unter KC_DATEN/exporte.">Für QGIS exportieren</button><button id="lieferknopf" title="Abgelegte Ergebnisse (Bericht, Szenario-Paket, Analysepaket, Prüfsummen) als ZIP; Rohausgabe als tar, wird bei Bedarf auf dem Server gepackt">Herunterladen</button></div>
-  <div class="row"><input id="ezeit" type="range" min="0" max="0" value="0" style="flex:1" title="Uhrzeit"><b id="ezeittext"></b></div>
-  <div id="vergleichhinweis" class="hint warn"></div>
-  <div class="reiter" id="ergreiter" style="margin:8px 0 -4px">
-   <button data-r="einzeln" class="an" title="Die oben gewählte Simulation im Einzelnen: Karten, Messpunkte, Tagesgang">Eine Simulation</button>
-   <button data-r="simulationen" title="Zwei beliebige Simulationen (z. B. LES gegen Oberflächenmodus, zwei Wetterlagen): alle Größen nebeneinander mit Unterschied und Tabelle">Simulationen vergleichen</button><button data-r="massnahmen" title="Jede Variante als Unterschied zum Ist-Zustand: was bringt welche Maßnahme? Hauptansicht im Unterricht">Maßnahmen vergleichen</button></div>
- </section>
- <section class="panel kompakt" data-reiter="massnahmen">
-  <details id="vgdetails" open><summary><b style="font-size:1rem">Maßnahmen vergleichen</b> <span class="hint">Was bringt jede Maßnahme? Jede Variante als Unterschied zum Ist-Zustand (Basis), alle mit derselben Farbskala, zur Uhrzeit des Reglers oben. Blau = kühler, rot = wärmer.</span></summary>
-   <div class="row"><label>Größe <select id="vggroesse" title="Größe für alle Varianten"></select></label><button class="ibtn" data-erkl="vggroesse" title="Erklärung mit Grafik">i</button>
-    <label>Basis <select id="vgbasis" title="Bezug, meist der Ist-Zustand. Gezeigt wird Variante − Basis zur gleichen Ortszeit. Vorgewählt sind Varianten mit gleichem Modus und gleichem Wetter, sonst wäre der Unterschied nicht nur die Maßnahme."></select></label>
-    <button id="vgzeigen" title="Karten neu laden; sie folgen Uhrzeit, Größe und Auswahl, solange dieser Bereich offen ist">Neu laden</button></div>
-   <div class="row hint" id="vgwahl"></div>
-   <div class="row"><span id="vglo" class="hint"></span><div class="skala" style="flex:1;background:linear-gradient(90deg,rgb(33,102,172),#f7f7f7,rgb(178,24,43))"></div><span id="vghi" class="hint"></span></div>
-   <div class="kartengitter vg2" id="vggitter"></div>
-   <div id="vghinweis" class="hint"></div>
-  </details>
- </section>
- <section class="panel kompakt" data-reiter="simulationen">
-  <div class="row"><b style="font-size:1rem">Simulationen vergleichen</b><span class="hint">A ist die oben gewählte Simulation. Je Größe A, B und A − B zur gleichen Ortszeit, A und B mit derselben Farbskala.</span></div>
-  <div class="row"><label>B <select id="svb" title="Zweite Simulation"></select></label><span id="svgruppen" class="hint"></span>
-   <button id="svladen" title="Karten und Tabelle neu laden">Neu laden</button></div>
-  <div id="svhinweis" class="hint warn"></div>
-  <div style="overflow:auto"><table id="svtabelle"></table></div>
- </section>
- <section class="panel kompakt" data-reiter="einzeln">
-  <div class="row"><b>Eine Simulation im Einzelnen</b><span class="hint">gefühlte Hitze, Strahlung und Oberfläche der oben gewählten Simulation</span></div>
-  <div class="kartengitter">
-   <div><h3><select id="k1art" title="UTCI: Hitzebelastung (von KlimaCheck berechnet). PT: gefühlte Temperatur aus PALM, nur LES.">
-     <option value="utci">Gefühlte Hitze (UTCI)</option><option value="pt">Gefühlte Temp. PT</option></select><button class="ibtn" data-erkl="k1art" title="Erklärung mit Grafik">i</button></h3>
-    <canvas id="karte_utci" width="600" height="600" aria-label="Karte gefühlte Hitze"></canvas>
-    <div class="skala" id="skala_utci"></div><div id="leg_utci" class="legende"></div><div id="hover_utci" class="hover"></div><div id="meld_utci" class="ergmeldung"></div></div>
-   <div><h3 title="Mittlere Strahlungstemperatur">Strahlung T<sub>mrt</sub><button class="ibtn" data-erkl="=mrt" title="Erklärung mit Grafik">i</button></h3>
-    <canvas id="karte_mrt" width="600" height="600" aria-label="Karte T_mrt"></canvas>
-    <div class="skala" id="skala_mrt"></div><div id="leg_mrt" class="legende"></div><div id="hover_mrt" class="hover"></div><div id="meld_mrt" class="ergmeldung"></div></div>
-   <div><h3>Oberflächentemperatur<button class="ibtn" data-erkl="=oberflaeche" title="Erklärung mit Grafik">i</button></h3>
-    <canvas id="karte_ofl" width="600" height="600" aria-label="Karte Oberflächentemperatur"></canvas>
-    <div class="skala" id="skala_ofl"></div><div id="leg_ofl" class="legende"></div><div id="hover_ofl" class="hover"></div><div id="meld_ofl" class="ergmeldung"></div></div>
-  </div>
- </section>
- <section class="panel kompakt" data-reiter="einzeln simulationen massnahmen">
-  <div class="row"><b>Tagesgang</b><select id="mpgroesse" title="Größe für den Tagesgang: jede Ausgabe der gewählten Simulation"></select><button class="ibtn" data-erkl="mpgroesse" title="Was zeigt die gewählte Größe? Erklärung mit Grafik">i</button>
-   <select id="mpzeige" title="Mit Vergleich (Reiter „Simulationen vergleichen“: B, „Maßnahmen vergleichen“: Basis, „Eine Simulation“: Vergleich mit Simulation): beide Tagesgänge oder ihr Unterschied" style="display:none"><option value="beide">A und B</option><option value="diff">Unterschied A − B</option></select>
-   <select id="mpart" title="Grafik oder Tabelle"><option value="grafik">Grafik</option><option value="tabelle">Tabelle</option></select>
-   <button id="mpcsv" title="Tagesgänge als CSV-Datei">CSV</button><button id="mpleeren" title="Alle Messpunkte entfernen">Alle entfernen</button>
-   <span id="mpliste" class="legende" style="margin:0"></span></div>
-  <canvas id="mpgrafik" width="900" height="230" aria-label="Tagesgang an den Messpunkten"></canvas>
-  <div id="mptabelle" style="display:none;max-height:230px;overflow:auto"></div>
-  <div id="mphinweis" class="hint"></div>
- </section>
- <section class="panel kompakt" data-reiter="simulationen"><div id="svkarten"></div></section>
-</div>
 </main>
 <div id="erklaerbox" class="schwebend" style="display:none" role="dialog" aria-label="Erklärung der Größe">
  <div id="erklaerkopf" class="schwebkopf"><b id="erklaertitel"></b><span style="flex:1"></span><a id="erklaerhilfe" href="/hilfe" target="_blank" class="hint">in der Hilfe</a><button id="erklaerzu" title="Schließen (Esc)">✕</button></div>
@@ -364,11 +363,11 @@ let PARAM=null,K=null,Z=null,werkzeug='info',zug=null,faelle=[],belegt=[],ANTRIE
 // Ansicht in der Adresse (#standort=…&szenario=…&fall=…): einmal beim Start lesen, danach bei jeder Änderung schreiben.
 let HASH=new URLSearchParams(location.hash.slice(1)),hashZeit=HASH.has('t')?+HASH.get('t'):null;
 function hashSchreiben(){if(HASH||!Z)return;const q=new URLSearchParams({standort:$('standort').value,szenario:Z.szenario});
- ['efall','evergleich','eanzeige','k1art','eskala'].forEach(id=>{if($(id).value)q.set(id.replace(/^e(?=[a-z])/,''),$(id).value)});
+ ['efall','k1art','eskala'].forEach(id=>{if($(id).value)q.set(id.replace(/^e(?=[a-z])/,''),$(id).value)});
  q.set('mittel',$('emittel').checked?'1':'0');q.set('reiter',REITER);if(REITER==='simulationen'&&$('svb').value)q.set('b',$('svb').value);if($('efall').value)q.set('t',$('ezeit').value);
  history.replaceState(null,'','#'+q.toString())}
 function hashAnwenden(){if(!HASH)return;const h=HASH;HASH=null;
- ['efall','evergleich','eanzeige','k1art','eskala'].filter(id=>$('erweitert').checked||!['evergleich','eanzeige'].includes(id)).forEach(id=>{const v=h.get(id.replace(/^e(?=[a-z])/,''));if(v!==null&&$(id).querySelector(`option[value="${CSS.escape(v)}"]`))$(id).value=v});
+ ['efall','k1art','eskala'].forEach(id=>{const v=h.get(id.replace(/^e(?=[a-z])/,''));if(v!==null&&$(id).querySelector(`option[value="${CSS.escape(v)}"]`))$(id).value=v});
  if(h.has('mittel'))$('emittel').checked=h.get('mittel')!=='0';
  if(['massnahmen','simulationen','einzeln'].includes(h.get('reiter')))reiterSetzen(h.get('reiter'),true);if(h.get('b'))svWunsch=h.get('b')}
 const ctx=$('karte').getContext('2d');
@@ -411,7 +410,7 @@ function uhr(h){h=((h%24)+24)%24;let m=Math.round((h%1)*60),s=Math.floor(h);if(m
 // ---------- Reiter, Erweitert ----------
 document.querySelectorAll('#reiter button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#reiter button').forEach(x=>x.classList.toggle('an',x===b));
  document.querySelectorAll('.seite').forEach(s=>s.classList.toggle('an',s.id===b.dataset.s))});
-function erweitertSetzen(an){an=KCProfil.darstellung(an);$('erweitert').checked=an;document.body.classList.toggle('erweitert',an);if(!an&&$('evergleich').value){$('evergleich').value='';$('eanzeige').value='sim';if($('efall').value)ergebnisseLaden(false)}try{localStorage.setItem('kc_erweitert',an?'1':'0')}catch(e){}
+function erweitertSetzen(an){an=KCProfil.darstellung(an);$('erweitert').checked=an;document.body.classList.toggle('erweitert',an);try{localStorage.setItem('kc_erweitert',an?'1':'0')}catch(e){}
  if(!an&&['p3d','p3dweg'].includes(werkzeug)&&!KCProfil.gefuehrt())werkzeugWahl('info');rechenHinweis();KCProfil.kurztexte();KCProfil.baumnamenSetzen()}
 $('erweitert').onchange=()=>{erweitertSetzen($('erweitert').checked);befehleLaden();if($('efall').value)ergebnisseLaden(false)};
 
@@ -754,9 +753,9 @@ let FELDER={links:true,mitte:true,rechts:true};
 const FNAME={links:'Hof bearbeiten',mitte:'Steuerung',rechts:'Ergebnisse'};
 // Zugeklappt bleibt am Rand ein Griff stehen (Klick klappt wieder auf); oben über jeder Spalte ein Knopf zum Zuklappen
 ['links','mitte','rechts'].forEach(k=>{const c=document.querySelector('.'+k);
- const g=document.createElement('button');g.type='button';g.className='griff';g.title=FNAME[k]+' aufklappen';g.innerHTML=`<span>${k==='rechts'?'‹':'›'}</span>${FNAME[k]}`;
+ const g=document.createElement('button');g.type='button';g.className='griff';g.title=FNAME[k]+' aufklappen';g.innerHTML=`<span>${k==='mitte'?'‹':k==='links'?'›':'‹ ›'}</span>${FNAME[k]}`;
  g.onclick=()=>{FELDER[k]=true;felderSetzen()};
- const z=document.createElement('button');z.type='button';z.className='klapp';z.title=FNAME[k]+' an den Rand klappen';z.textContent=k==='links'?'‹ einklappen':k==='rechts'?'einklappen ›':'‹ einklappen ›';
+ const z=document.createElement('button');z.type='button';z.className='klapp';z.title=FNAME[k]+' an den Rand klappen';z.textContent=k==='links'?'‹ einklappen':k==='mitte'?'einklappen ›':'‹ einklappen ›';
  z.onclick=()=>{if(Object.values(FELDER).filter(Boolean).length===1)return;FELDER[k]=false;felderSetzen()};c.prepend(z,g)});
 function felderSetzen(){const m=document.querySelector('main'),an=['links','mitte','rechts'].filter(k=>FELDER[k]),alle=an.length===3;
  ['links','mitte','rechts'].forEach(k=>document.querySelector('.'+k).classList.toggle('zu',!FELDER[k]));
@@ -764,7 +763,7 @@ function felderSetzen(){const m=document.querySelector('main'),an=['links','mitt
  document.querySelectorAll('.trenner').forEach(t=>t.classList.toggle('weg',!alle));
  document.querySelectorAll('.felderwahl button').forEach(b=>b.classList.toggle('an',FELDER[b.dataset.sp]));
  if(alle||innerWidth<=1250)m.style.removeProperty('grid-template-columns');          // Vorgabe bzw. schmale Fenster: CSS
- else m.style.gridTemplateColumns=['links','mitte','rechts'].map(k=>!FELDER[k]?'30px':k==='mitte'&&(FELDER.links||FELDER.rechts)?'var(--bm,370px)':
+ else m.style.gridTemplateColumns=['links','rechts','mitte'].map(k=>!FELDER[k]?'30px':k==='mitte'&&(FELDER.links||FELDER.rechts)?'var(--bm,370px)':
   k==='links'&&FELDER.rechts?'var(--bl,minmax(280px,.8fr))':'minmax(0,1fr)').join(' ');
  try{localStorage.setItem('kc_felder',JSON.stringify(FELDER))}catch(e){}
  if(Z)zeichnen();try{KK.forEach(k=>felder[k]&&kartenZeichnen(k));reiheZeichnen()}catch(e){}}
@@ -778,7 +777,7 @@ addEventListener('resize',()=>{clearTimeout(felderSetzen.t);felderSetzen.t=setTi
  try{const s=JSON.parse(localStorage.getItem('kc_spalten')||'null');if(s){m.style.setProperty('--bl',s.bl+'px');m.style.setProperty('--bm',s.bm+'px')}}catch(e){}
  document.querySelectorAll('.trenner').forEach(tr=>{let x0=null,w0=0;
   tr.addEventListener('pointerdown',e=>{x0=e.clientX;w0=(tr.dataset.t==='1'?L:M).getBoundingClientRect().width;tr.classList.add('zieht');tr.setPointerCapture(e.pointerId)});
-  tr.addEventListener('pointermove',e=>{if(x0===null)return;const w=Math.max(tr.dataset.t==='1'?240:300,w0+e.clientX-x0);m.style.setProperty(tr.dataset.t==='1'?'--bl':'--bm',w+'px')});
+  tr.addEventListener('pointermove',e=>{if(x0===null)return;const w=Math.max(tr.dataset.t==='1'?240:300,w0+(tr.dataset.t==='1'?e.clientX-x0:x0-e.clientX));m.style.setProperty(tr.dataset.t==='1'?'--bl':'--bm',w+'px')});
   tr.addEventListener('pointerup',()=>{if(x0===null)return;x0=null;tr.classList.remove('zieht');
    try{localStorage.setItem('kc_spalten',JSON.stringify({bl:L.getBoundingClientRect().width,bm:M.getBoundingClientRect().width}))}catch(e){}
    KK.forEach(k=>felder[k]&&kartenZeichnen(k));reiheZeichnen()});
@@ -799,9 +798,23 @@ async function rechne(nurBauen){const b=nurBauen?$('nurbauen'):$('rechnen');b.di
 $('rechnen').onclick=()=>rechne(false);$('nurbauen').onclick=()=>rechne(true);
 const ZUSTAND={geplant:'geplant',gebaut:'vorbereitet',laeuft:'läuft',fertig:'fertig',abgebrochen:'abgebrochen',ausgabe_vorhanden:'Ausgabe vorhanden',unbekannt:'?'};
 const mitAusgabeListe=()=>faelle.filter(f=>['fertig','ausgabe_vorhanden','laeuft'].includes(f.status.zustand)||(f.status.zustand==='abgebrochen'&&f.status.ausgabe));
-async function faelleLaden(){
- try{faelle=await api(`/api/faelle?standort=${Z.standort}`)}catch(e){faelle=[]}
+let faelleUhr=null,faelleAnfrage=null,faelleStandort=null,faelleMitErgebnissen=false;
+function faelleLaden(anzeigen=true){
+ clearTimeout(faelleUhr);faelleUhr=null;const sid=Z.standort;
+ if(faelleAnfrage){
+  if(faelleStandort===sid){faelleMitErgebnissen=faelleMitErgebnissen||anzeigen;return faelleAnfrage}
+  return faelleAnfrage.then(()=>faelleLaden(anzeigen));
+ }
+ faelleStandort=sid;faelleMitErgebnissen=anzeigen;
+ faelleAnfrage=faelleAktualisieren(sid).finally(()=>{faelleAnfrage=null;
+  if(Z&&Z.standort===sid&&faelle.some(f=>f.status.zustand==='laeuft'))faelleUhr=setTimeout(()=>faelleLaden(false),15000);
+ });return faelleAnfrage;
+}
+async function faelleAktualisieren(sid){
+ let neu;try{neu=await api(`/api/faelle?standort=${sid}`)}catch(e){if(Z.standort===sid)meldung('Laufstatus nicht aktualisiert: '+e.message,1);return}
+ if(Z.standort!==sid)return;const vorher=faelle;faelle=neu;
  try{belegt=(await api('/api/belegt')).laeufe}catch(e){belegt=[]}
+ if(Z.standort!==sid)return;
  $('belegt').textContent=belegt.length?`Rechner belegt: ${belegt.join(', ')} – es läuft immer nur eine Simulation.`:'';
  const hm=Z.h_max_alle_szenarien;
  $('faelle').innerHTML='<tr><th>Szenario</th><th>Art</th><th>Status</th><th></th></tr>'+faelle.map(f=>{
@@ -821,16 +834,24 @@ async function faelleLaden(){
   const z=d.zeilen.filter(l=>/error|Error|ERROR|exception|SIGFPE|\.f90:\d+|crashed/.test(l)).slice(0,12);meldung(`${b.dataset.grund} abgebrochen:\n`+(z.join('\n')||d.zeilen.slice(-8).join('\n')),1)}catch(e){meldung(e.message,1)}});
  $('faelle').querySelectorAll('[data-profil]').forEach(b=>b.onclick=()=>profileLaden(b.dataset.profil));
  const mitAusgabe=mitAusgabeListe();
- faelle.filter(f=>f.status.zustand==='laeuft').forEach(f=>{delete metaCache[f.fall]});   // laufende Fälle: neue Ausgaben, Tagesgang wächst mit
- const alt=$('efall').value,altv=$('evergleich').value;
+ const alt=$('efall').value;
+ // Laufende und gerade beendete Fälle beim nächsten aktiven Wechsel frisch lesen.
+ // Die angezeigte Zeitachse wird bei reinen Statusabfragen unten separat erneuert.
+ for(const f of faelle)if((f.status.zustand==='laeuft'||vorher.some(v=>v.fall===f.fall&&v.status.zustand==='laeuft'))&&(faelleMitErgebnissen||f.fall!==alt))delete metaCache[f.fall];
  const opt=f=>`<option value="${f.fall}">${f.szenario_name} · ${f.modus==='oberflaeche'?'Oberfläche':'LES'} · ${f.fall}</option>`;
  $('efall').innerHTML=mitAusgabe.length?mitAusgabe.map(opt).join(''):'<option value="">noch keine fertige Simulation</option>';
- $('evergleich').innerHTML='<option value="">— keiner —</option>'+mitAusgabe.map(opt).join('');
- if(alt&&mitAusgabe.some(f=>f.fall===alt))$('efall').value=alt;if(altv&&mitAusgabe.some(f=>f.fall===altv))$('evergleich').value=altv;
+ if(alt&&mitAusgabe.some(f=>f.fall===alt))$('efall').value=alt;
  if(logFall&&faelle.some(f=>f.fall===logFall&&f.status.zustand==='laeuft'))logLaden();
  hashAnwenden();
- if(mitAusgabe.length)await ergebnisseLaden(false);else{ergebnisLeer('Noch keine Simulation mit Ausgabe. Im Reiter „Rechnen“ starten.');hashSchreiben()}
- if(faelle.some(f=>f.status.zustand==='laeuft'))setTimeout(faelleLaden,15000);
+ if(!faelleMitErgebnissen&&$('efall').value){
+  const fall=$('efall').value,waechst=[...vorher,...faelle].some(f=>f.fall===fall&&f.status.zustand==='laeuft');
+  try{const m=waechst||!metaCache[fall]?await meta(fall,true):metaCache[fall];
+   if(Z.standort===sid&&$('efall').value===fall){zeitAchseSetzen(m,false,true);vgListen(m);svListen(m)}
+  }catch(e){meldung('Ausgabezeitpunkte nicht aktualisiert: '+e.message,1)}
+ }
+ if(faelleMitErgebnissen){
+  if(mitAusgabe.length)await ergebnisseLaden(false);else{ergebnisLeer('Noch keine Simulation mit Ausgabe. Im Reiter „Rechnen“ starten.');hashSchreiben()}
+ }
 }
 
 // ---------- Batch ----------
@@ -874,7 +895,7 @@ async function batchZeigen(name){clearTimeout(batchUhr);
  $('bdbefehl').textContent=`${d.start_befehl}\ntail -f ${d.log}`;
  $('bdlog').textContent=d.log_ende.join('\n')||'(noch nichts protokolliert)';$('bdlog').scrollTop=1e9;
  $('bdskript').textContent=d.skript_text;
- if(d.laeuft)batchUhr=setTimeout(()=>{if(batchOffen===name&&$('batchbox').open){batchZeigen(name);faelleLaden()}},15000)}
+ if(d.laeuft)batchUhr=setTimeout(()=>{if(batchOffen===name&&$('batchbox').open){batchZeigen(name);faelleLaden(false)}},15000)}
 $('bdneu').onclick=()=>batchOffen&&batchZeigen(batchOffen);
 $('bdbefehl').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($('bdbefehl').textContent.split('\n')[0]).then(()=>meldung('Startbefehl kopiert.'))};
 $('bdstart').onclick=async()=>{try{const d=await post('/api/batch/start',{name:batchOffen});meldung(`Batch ${d.name} gestartet.`+(d.hinweis?` ${d.hinweis}.`:''));batchZeigen(batchOffen);batchesLaden();faelleLaden()}catch(e){meldung(e.message,1)}};
@@ -932,11 +953,11 @@ function mpLaden(){if(!Z||mpStandort===Z.standort)return;mpStandort=Z.standort;t
 function mpSpeichern(){try{localStorage.setItem('kc_mp_'+Z.standort,JSON.stringify(messpunkte))}catch(e){}}
 // Fortschritt je Phase (Vorlauf, LES) mit Restzeit aus dem beobachteten Tempo
 function laufText(fs){return `läuft · ${fs.vorlauf?'Vorlauf':'LES'} ${Math.round(fs.anteil*100)} % · ${uhr(fs.ortszeit_h)}`+(fs.rest_h!=null?` · noch ca. ${fs.rest_h<1?Math.round(fs.rest_h*60)+' min':String(fs.rest_h).replace('.',',')+' h'}`:'')}
-function ergebnisLeer(t){KK.forEach(k=>{const c=$(KARTEN[k].c);c.getContext('2d').clearRect(0,0,c.width,c.height);$('meld_'+k).textContent=t;$('leg_'+k).innerHTML=''});felder={};reiheZeichnen()}
-async function meta(fall){if(!metaCache[fall])metaCache[fall]=await api(`/api/ergebnis/meta?fall=${fall}`);return metaCache[fall]}
+function ergebnisLeer(t){KK.forEach(k=>{const c=$(KARTEN[k].c);c.getContext('2d').clearRect(0,0,c.width,c.height);$('meld_'+k).textContent=t;$('leg_'+k).innerHTML=''});felder={};einzelAuftrag++;einzelFelder=[];$('ezkarten').innerHTML='';reiheZeichnen()}
+async function meta(fall,neu=false){if(neu||!metaCache[fall])metaCache[fall]=await api(`/api/ergebnis/meta?fall=${fall}`);return metaCache[fall]}
 function groesseFuer(k,m){if(!KCProfil.auswahl('auswertungen',k==='utci'&&$('k1art').value==='pt'?'pt':k))return null;if(k==='utci'&&$('k1art').value==='pt')return m.groessen.bio_perct?'bio_perct':null;
  const K2=KARTEN[k],w=$('emittel').checked?K2.mittel:K2.moment;return m.groessen[w]?w:(m.groessen[K2.moment]?K2.moment:(m.groessen[K2.mittel]?K2.mittel:null))}
-function diffAn(){return REITER==='einzeln'&&$('eanzeige').value==='diff'&&!!$('evergleich').value}
+function diffAn(){return false}
 function nullzeit(fall){const a=faelle.find(f=>f.fall===fall);return a?(a.zeit_null_ortszeit??a.les_ortszeit[0]):0}
 // Startzeit der Anzeige: Ausgabe nächst 15 Uhr Ortszeit (Nachmittagsmaximum), sonst die letzte
 function standardIndex(t,fall){const h0=nullzeit(fall);let b=t.length-1,d=1e9;t.forEach((s,i)=>{const x=Math.abs(h0+s/3600-15);if(x<d){d=x;b=i}});return b}
@@ -946,6 +967,13 @@ function zeitText(){const h=ortszeitJetzt(),s=h===null?'':`${uhr(h)} Uhr${h<0?' 
  $('ezeittext').textContent=s}
 // Erweitert: alle ausgegebenen Felder (m.experte), sonst nur die vertrauten Größen
 const sichtbareGroessen=m=>Object.entries(m.groessen).filter(([g])=>KCProfil.groesse(g)&&(!(m.experte||[]).includes(g)||document.body.classList.contains('erweitert')));
+function zeitAchseSetzen(m,neueAchse=false,nurStatus=false){
+ const t=zeitAchse(m),s=$('ezeit'),alt=+s.value,max=Math.max(0,t.length-1);
+ if(nurStatus){s.max=max;s.value=Math.min(alt,max)}
+ else if(neueAchse!==false||+s.max!==max){const erst=+s.max===0,amEnde=+s.value===+s.max;s.max=max;
+  if(hashZeit!==null){s.value=Math.min(Math.max(0,hashZeit),max);hashZeit=null}else if(neueAchse!==false||erst)s.value=standardIndex(t,$('efall').value);else s.value=amEnde?max:Math.min(alt,max)}
+ zeitText();
+}
 async function ergebnisseLaden(neueAchse){
  mpLaden();const fall=$('efall').value;if(!fall){ergebnisLeer('');return}
  let m;try{m=await meta(fall)}catch(e){ergebnisLeer('Ausgabe nicht lesbar: '+e.message);return}
@@ -955,34 +983,38 @@ async function ergebnisseLaden(neueAchse){
   ((['rad_net','shf','qsws','ghf'].some(g=>m.groessen[g])||m.tiefe)?'<optgroup label="Zusammen">'+(['rad_net','shf','qsws','ghf'].some(g=>m.groessen[g])?'<option value="bilanz" title="Strahlungsbilanz, fühlbarer, latenter und Bodenwärmestrom am ersten Messpunkt: wohin die Sonnenenergie geht.">Energiebilanz der Oberfläche (erster Messpunkt)</option>':'')+
    (m.tiefe?'<option value="tiefe" title="Temperatur im Boden bzw. Belag unter dem ersten Messpunkt von der Oberfläche bis knapp 3 m Tiefe, je Ausgabezeit eine Linie: Man sieht, wie die Tageswärme in den Boden wandert und wie tief sie kommt.">Bodentemperatur nach Tiefe (erster Messpunkt)</option>':'')+'</optgroup>':'');
  $('mpgroesse').value=m.groessen[altG]||(['bilanz','tiefe'].includes(altG)&&$('mpgroesse').querySelector(`[value=${altG}]`))?altG:(groesseFuer('utci',m)||Object.keys(m.groessen)[0]||'');
- const t=zeitAchse(m);
- if(neueAchse!==false||+$('ezeit').max!==Math.max(0,t.length-1)){const erst=+$('ezeit').max===0,amEnde=+$('ezeit').value===+$('ezeit').max;$('ezeit').max=Math.max(0,t.length-1);
-  if(hashZeit!==null){$('ezeit').value=Math.min(Math.max(0,hashZeit),t.length-1);hashZeit=null}else if(neueAchse!==false||erst)$('ezeit').value=standardIndex(t,fall);else $('ezeit').value=amEnde?t.length-1:Math.min(+$('ezeit').value,t.length-1)}
- const a=faelle.find(f=>f.fall===fall),b=faelle.find(f=>f.fall===$('evergleich').value);let hinweis='';
- if(a&&b){if((a.modus||'les')!==(b.modus||'les'))hinweis+='Verschiedener Modus. ';if((a.antrieb_name||'heisser_tag')!==(b.antrieb_name||'heisser_tag')||JSON.stringify(a.antrieb||{})!==JSON.stringify(b.antrieb||{}))hinweis+='Verschiedenes Wetter (z. B. Windrichtung). ';
-  if(Math.abs(a.h_max_m-b.h_max_m)>0.05)hinweis+='Verschiedenes Gitter (h_max). '}
- $('vergleichhinweis').textContent=$('eanzeige').value==='diff'&&!b?'Für den Unterschied einen Vergleich wählen.':(hinweis?'Achtung: '+hinweis+'Der Unterschied enthält dann mehr als die Wirkung der Maßnahmen.':'');
- zeitText();ergebnisInfo(a,b,m);
+ zeitAchseSetzen(m,neueAchse);
+ const a=faelle.find(f=>f.fall===fall);
+ zeitText();ergebnisInfo(a,null,m);
  for(const k of KK){const g=groesseFuer(k,m);
   if(!g){felder[k]=null;const c=$(KARTEN[k].c);c.getContext('2d').clearRect(0,0,c.width,c.height);$('leg_'+k).innerHTML='';$('skala_'+k).style.background='none';
    $('meld_'+k).textContent=k==='utci'&&$('k1art').value==='pt'?'PT gibt es nur in LES-Läufen.':a&&a.status.zustand==='laeuft'&&!Object.keys(m.groessen).length?'Läuft – Karten ab der ersten Ausgabe der LES (alle 30 min Modellzeit), im Vorlauf noch keine.':(a&&a.modus==='oberflaeche'?'Fehlt: Fall vor Version 0.3.1 gebaut. Neu rechnen.':'Diese Größe fehlt in der Ausgabe.');continue}
   await karteLaden(k,fall,g,m)}
  if($('ansicht').value.startsWith('erg:'))await linksLaden();
- await reiheLaden();hashSchreiben();vgListen(m);svListen(m);if(REITER==='massnahmen')await vgZeigen();if(REITER==='simulationen')await svZeigen();
+ await reiheLaden();hashSchreiben();vgListen(m);svListen(m);if(REITER==='massnahmen')await vgZeigen();if(REITER==='simulationen')await svZeigen();await einzelZusatzLaden();
 }
+let ergebnisLadung=null;
+function ergebnisseNeuLaden(){
+ if(ergebnisLadung)return ergebnisLadung;
+ const knoepfe=['ergebnisneu','svladen','vgzeigen'].map($);knoepfe.forEach(b=>b.disabled=true);
+ for(const f of [$('efall').value,$('svb').value,$('vgbasis').value])if(f)delete metaCache[f];
+ reiheSchluessel='';ergebnisLadung=ergebnisseLaden(false).finally(()=>{ergebnisLadung=null;knoepfe.forEach(b=>b.disabled=false)});
+ return ergebnisLadung;
+}
+$('ergebnisneu').onclick=ergebnisseNeuLaden;
 function fallText(f){if(!f)return'';const w=f.les_ortszeit?f.les_ortszeit.join('–')+' Uhr':'';
  return `<b>${f.szenario_name}</b> · ${f.modus==='oberflaeche'?'Oberflächenmodus (schnell, nur relativ)':'LES'} · Wetter ${f.antrieb_name||'heisser_tag'} · ${w}`+(f.fokus?` · <i>Lernziel: ${besc(f.fokus)}</i>`:'')}
 // Änderungen, die PALM selbst an den Eingaben vornimmt (z. B. Rauigkeit begrenzt): sichtbar statt still im Log
-const anpassungMarke=f=>(f.palm_anpassungen||[]).length?` <span class="warn" title="${besc(f.palm_anpassungen.join('\n'))}">⚠ PALM-Anpassung</span>`:'';
-const anpassungText=(f,w)=>(f&&(f.palm_anpassungen||[]).length)?`<br><span class="warn">⚠ ${w}: ${f.palm_anpassungen.map(besc).join('; ')}</span>`:'';
+const anpassungMarke=f=>(f.palm_anpassungen||[]).length?` <span class="warn" title="${besc(f.palm_anpassungen.join('\n'))}">PALM-Anpassung</span>`:'';
+const anpassungText=(f,w)=>(f&&(f.palm_anpassungen||[]).length)?`<br><span class="warn">${w}: ${f.palm_anpassungen.map(besc).join('; ')}</span>`:'';
 function ergebnisInfo(a,b,m){const tit=k=>{const g=groesseFuer(k,m);return g?m.groessen[g]:'–'};
  $('ergebnisinfo').innerHTML=(a?'Simulation: '+fallText(a):'')+(b?'<br>Vergleich: '+fallText(b):'')+anpassungText(a,'Simulation')+anpassungText(b,'Vergleich')+
   `<br>Karten: ${tit('utci')} · ${tit('mrt')} · ${tit('ofl')}${$('emittel').checked?'':' (Momentanwerte)'}`}
 // Größe im Vergleichsfall? Oberflächenläufe haben z. B. keine 30-min-Mittel und kein PALM-BIO
-async function fehltImVergleich(B,g,m){if(!B)return'';try{const mb=await meta(B);return mb.groessen[g]?'':`Vergleich ${B} hat „${m.groessen[g]||g}“ nicht (Oberflächenmodus: keine Mittel, kein PALM-BIO)`}catch(e){return''}}
+function vergleichsgroesse(m,g){if(m.groessen[g])return g;const v=(m.entsprechungen||{})[g];return v&&m.groessen[v]?v:null}
+async function fehltImVergleich(B,g,m){if(!B)return'';try{const mb=await meta(B);return vergleichsgroesse(mb,g)?'':`Vergleich ${B} hat „${m.groessen[g]||g}“ nicht (Oberflächenmodus: keine Mittel, kein PALM-BIO)`}catch(e){return''}}
 async function feldHolen(fall,g,m){const t=m.zeiten[(m.art&&m.art[g])||'xy']||[],idx=Math.min(+$('ezeit').value,t.length-1);
- if(diffAn()){const f=await fehltImVergleich($('evergleich').value,g,m);if(f)throw Error(f)}
- return api(`/api/ergebnis?fall=${fall}&groesse=${encodeURIComponent(g)}&zeit=${idx}`+(diffAn()?`&vergleich=${$('evergleich').value}`:''))}
+ return api(`/api/ergebnis?fall=${fall}&groesse=${encodeURIComponent(g)}&zeit=${idx}`)}
 async function karteLaden(k,fall,g,m){$('meld_'+k).textContent='lade …';
  try{const d=await feldHolen(fall,g,m);d.g=g;d.titel=m.groessen[g];felder[k]=d;kartenZeichnen(k);$('meld_'+k).textContent=''}
  catch(e){felder[k]=null;$('meld_'+k).textContent=e.message}}
@@ -1029,7 +1061,32 @@ function malMesspunkte(g2d,p){messpunkte.forEach((o,n)=>{const f=MPFARBE[n%MPFAR
 function kartenZeichnen(k){const e=felder[k];if(!e)return;const d=e.feld,ny=d.length,nx=d[0].length,p=Math.max(2,Math.floor(600/Math.max(nx,ny)));
  const c=$(KARTEN[k].c),g=c.getContext('2d');c.width=nx*p;c.height=ny*p;e.p=p;const r=malFeld(g,e,p);malMesspunkte(g,p);zoombar(c);
  $('skala_'+k).style.background=r.skala;$('skala_'+k).style.display=r.skala==='none'?'none':'block';$('leg_'+k).innerHTML=r.leg}
-function alleNeu(){KK.forEach(k=>felder[k]&&kartenZeichnen(k));zeichnen()}
+function alleNeu(){KK.forEach(k=>felder[k]&&kartenZeichnen(k));einzelZusatzZeichnen();zeichnen()}
+let einzelAuftrag=0,einzelFelder=[];
+async function einzelZusatzLaden(){const nr=++einzelAuftrag;einzelFelder=[];$('ezkarten').innerHTML='';
+ if(REITER!=='einzeln'||!document.body.classList.contains('erweitert'))return;
+ const fall=$('efall').value,m=metaCache[fall];if(!m||!KATALOG)return;
+ if(!$('ezgruppen').innerHTML)$('ezgruppen').innerHTML='Weitere Karten: '+KATALOG.gruppen.map(g=>`<label style="font-weight:400"><input type="checkbox" value="${besc(g)}" checked> ${besc(g)}</label>`).join(' ');
+ const fest=new Set(KK.map(k=>groesseFuer(k,m))),gs=svGroessen(m,'ezgruppen').filter(g=>!fest.has(g));
+ let gruppe=null,gitter;
+ for(const g of gs){if(nr!==einzelAuftrag)return;const kat=katalogEintrag(g);
+  if(kat.gruppe!==gruppe){gruppe=kat.gruppe;const block=document.createElement('section');block.innerHTML=`<h3>${besc(gruppe)}</h3><div class="kartengitter vg2"></div>`;$('ezkarten').appendChild(block);gitter=block.lastElementChild}
+  const div=document.createElement('div'),n=einzelFelder.length,titel=m.groessen[g],thema=kat.thema;
+  div.innerHTML=`<h3>${besc(titel)}${thema?` <button class="ibtn" title="Erklärung mit Grafik">i</button>`:''}</h3><canvas id="ezkarte${n}"></canvas><div class="skala"></div><div class="legende"></div><div class="hint">lade …</div>`;
+  gitter.appendChild(div);const knopf=div.querySelector('button');if(knopf)knopf.onclick=()=>erklaeren('='+thema);
+  const e={g,titel,div,c:div.querySelector('canvas')};einzelFelder.push(e);
+  try{const d=await feldHolen(fall,g,m);if(nr!==einzelAuftrag)return;Object.assign(e,d);e.div.lastElementChild.textContent='';einzelZusatzKarte(e)}
+  catch(err){if(nr!==einzelAuftrag)return;e.div.lastElementChild.textContent=err.message}
+ }
+}
+function einzelZusatzKarte(e){if(!e.feld||!e.c.isConnected)return;const ny=e.feld.length,nx=e.feld[0].length,p=Math.max(2,Math.floor(600/Math.max(nx,ny))),ctx=e.c.getContext('2d');
+ e.c.width=nx*p;e.c.height=ny*p;const r=malFeld(ctx,e,p);malMesspunkte(ctx,p);zoombar(e.c);
+ const skala=e.div.querySelector('.skala');skala.style.background=r.skala;skala.style.display=r.skala==='none'?'none':'block';e.div.querySelector('.legende').innerHTML=r.leg;
+ mpSetzbar(e.c,ny,nx,einzelZusatzZeichnen);
+ e.c.onpointermove=ev=>{const r=e.c.getBoundingClientRect(),i=Math.floor((ev.clientY-r.top)/r.height*ny),j=Math.floor((ev.clientX-r.left)/r.width*nx),d=diffAn()&&e.differenz?e.differenz:e.feld,v=(d[i]||[])[j];e.c.title=v==null?'Gebäude/kein Wert':String(v)};
+}
+function einzelZusatzZeichnen(){einzelFelder.forEach(e=>einzelZusatzKarte(e))}
+$('ezgruppen').onchange=einzelZusatzLaden;
 function zelle(ev,k){const e=felder[k];if(!e)return null;const c=$(KARTEN[k].c),r=c.getBoundingClientRect(),d=e.feld;
  return{i:Math.max(0,Math.min(d.length-1,Math.floor((ev.clientY-r.top)/r.height*d.length))),j:Math.max(0,Math.min(d[0].length-1,Math.floor((ev.clientX-r.left)/r.width*d[0].length)))}}
 KK.forEach(k=>{const c=$(KARTEN[k].c);
@@ -1135,7 +1192,7 @@ $('linkkopieren').onclick=async()=>{hashSchreiben();try{await navigator.clipboar
 $('mpgroesse').onchange=reiheLaden;$('mpart').onchange=reiheZeichnen;$('mpzeige').onchange=reiheZeichnen;$('mpcsv').onclick=csv;
 $('mpleeren').onclick=async()=>{if(!messpunkte.length||!await frage('Alle Messpunkte entfernen?'))return;messpunkte=[];mpSpeichern();alleNeu();reiheLaden()};
 $('efall').onchange=()=>ergebnisseLaden(true);
-['evergleich','eanzeige','emittel','k1art'].forEach(id=>$(id).onchange=()=>ergebnisseLaden(false));
+['emittel','k1art'].forEach(id=>$(id).onchange=()=>ergebnisseLaden(false));
 $('ezeit').onchange=()=>ergebnisseLaden(false);$('ezeit').oninput=zeitText;
 // ---------- Varianten gegen Basis ----------
 let vgAktiv=true,vgAuftrag=0;   // offen und aktiv von Anfang an: im Schulbetrieb die Hauptansicht
@@ -1151,26 +1208,34 @@ function vgListen(m){const L=mitAusgabeListe();
  $('vgwahl').innerHTML='Varianten: '+L.filter(f=>f.fall!==$('vgbasis').value).map((f,n)=>{const an=neu?(!b||gleich(f,b)):alt.has(f.fall);
   return `<label style="font-weight:400"><input type="checkbox" value="${f.fall}" ${an?'checked':''}> ${besc(f.szenario_name)} <span class="hint">${f.fall}</span></label>`}).join(' ')}
 function vgIndex(f,g,m,h){const t=m.zeiten[(m.art&&m.art[g])||'xy']||[];let b=-1,d=1e9;t.forEach((s,i)=>{const x=Math.abs(nullzeit(f)+s/3600-h);if(x<d){d=x;b=i}});return d<=0.26?b:-1}
+function ausgabeHinweis(f,g,m,h){
+ if(vgIndex(f,g,m,h)>=0)return'';
+ const t=m.zeiten[(m.art&&m.art[g])||'xy']||[],letzte=t.length?nullzeit(f)+t[t.length-1]/3600:null;
+ const laeuft=faelle.some(a=>a.fall===f&&a.status.zustand==='laeuft');
+ return `${f}: Ausgabe um ${uhr(h)} Uhr ${laeuft&&(letzte===null||h>letzte)?'noch nicht':'nicht'} verfügbar.`+(letzte===null?' Noch kein vollständiger Ausgabezeitpunkt.':` Letzte vollständige Ausgabe: ${uhr(letzte)} Uhr.`);
+}
+function wartekarte(titel,hinweis){return `<div><h3>${besc(titel)}</h3><p class="hint">${besc(hinweis)}</p></div>`}
 async function vgZeigen(){const nr=++vgAuftrag,g=$('vggroesse').value,basis=$('vgbasis').value,h=ortszeitJetzt();vgAktiv=true;
  const wahl=[...document.querySelectorAll('#vgwahl input:checked')].map(i=>i.value);
  if(!g||!basis||!wahl.length||h===null){$('vggitter').innerHTML='';$('vghinweis').textContent=!document.querySelector('#vgwahl input')?'Noch keine Variante mit Ergebnis: im Reiter „Szenario“ eine Variante anlegen, unter „Maßnahmen“ ändern und unter „Rechnen“ mit demselben Wetter rechnen wie den Ist-Zustand.':'Größe, Basis und mindestens eine Variante wählen.';return}
- $('vghinweis').textContent='lade …';const aus=[],fehlt=[];
- {const mb=await meta(basis).catch(()=>null);if(mb&&!mb.groessen[g]){$('vggitter').innerHTML='';$('vghinweis').textContent=`Die Basis ${basis} hat diese Größe nicht (Oberflächenmodus: keine Mittel, kein PALM-BIO). Momentanwerte wählen oder eine andere Basis.`;return}}
- for(const v of wahl){try{const m=await meta(v);if(!m.groessen[g]){fehlt.push(v+': Größe fehlt');continue}const i=vgIndex(v,g,m,h);if(i<0){fehlt.push(v+`: keine Ausgabe um ${uhr(h)}`);continue}
+ $('vghinweis').textContent='lade …';const aus=[],fehlt=[],wartend=[];
+ {const mb=await meta(basis).catch(()=>null);if(mb&&!vergleichsgroesse(mb,g)){$('vggitter').innerHTML='';$('vghinweis').textContent=`Die Basis ${basis} hat diese Größe nicht (Oberflächenmodus: keine Mittel, kein PALM-BIO). Momentanwerte wählen oder eine andere Basis.`;return}
+  if(mb){const hinweis=ausgabeHinweis(basis,vergleichsgroesse(mb,g),mb,h);if(hinweis){$('vggitter').innerHTML=wartekarte(g,hinweis);$('vghinweis').textContent=hinweis;return}}}
+ for(const v of wahl){try{const m=await meta(v);if(!m.groessen[g]){fehlt.push(v+': Größe fehlt');continue}const i=vgIndex(v,g,m,h);if(i<0){const hinweis=ausgabeHinweis(v,g,m,h);wartend.push({v,hinweis});fehlt.push(hinweis);continue}
    const d=await api(`/api/ergebnis?fall=${v}&groesse=${encodeURIComponent(g)}&zeit=${i}&vergleich=${basis}`);aus.push({v,d})}catch(e){fehlt.push(v+': '+e.message)}
   if(nr!==vgAuftrag)return}
  const w=aus.flatMap(a=>a.d.differenz.flat()).filter(x=>x!==null),kat=$('eskala').value==='fest'?katalogEintrag(g):null;
  const hi=kat?kat.differenz:(perzentil(w.map(Math.abs),0.98)||1);$('vglo').textContent=(-hi).toFixed(1);$('vghi').textContent='+'+hi.toFixed(1);
  const fb=f=>faelle.find(x=>x.fall===f)||{szenario_name:f};
- $('vggitter').innerHTML=aus.map((a,n)=>`<div><h3 title="${besc(fb(a.v).fokus||'')}">${besc(fb(a.v).szenario_name)}</h3>${fb(a.v).fokus?`<div class="laie">Lernziel: ${besc(fb(a.v).fokus)}</div>`:''}<canvas id="vgk${n}" aria-label="Unterschied ${besc(fb(a.v).szenario_name)}"></canvas><div class="legende" id="vgl${n}"></div></div>`).join('');
+ $('vggitter').innerHTML=aus.map((a,n)=>`<div><h3 title="${besc(fb(a.v).fokus||'')}">${besc(fb(a.v).szenario_name)}</h3>${fb(a.v).fokus?`<div class="laie">Lernziel: ${besc(fb(a.v).fokus)}</div>`:''}<canvas id="vgk${n}" aria-label="Unterschied ${besc(fb(a.v).szenario_name)}"></canvas><div class="legende" id="vgl${n}"></div></div>`).join('')+wartend.map(a=>wartekarte(fb(a.v).szenario_name,a.hinweis)).join('');
  aus.forEach((a,n)=>{const D=a.d.differenz,ny=D.length,nx=D[0].length,p=Math.max(2,Math.floor(700/Math.max(nx,ny))),c=$('vgk'+n),gg=c.getContext('2d');c.width=nx*p;c.height=ny*p;
   for(let i=0;i<ny;i++)for(let j=0;j<nx;j++){const x=D[i][j];gg.fillStyle=x===null?'#777':divfarbe(x/hi);gg.fillRect(j*p,i*p,p,p)}
   malMesspunkte(gg,p);mpSetzbar(c,ny,nx,()=>vgZeigen());zoombar(c);
   const z=D.flat().filter(x=>x!==null),mi=z.length?z.reduce((s,x)=>s+x,0)/z.length:0,aussen=z.length?Math.round(100*z.filter(x=>Math.abs(x)>hi).length/z.length):0;
   $('vgl'+n).innerHTML=!z.length?'<span>keine Werte (Größe fehlt in Variante oder Basis)</span>':`<span>Mittel ${mi>0?'+':''}${mi.toFixed(2)}</span><span>Spanne ${Math.min(...z).toFixed(1)} … ${Math.max(...z).toFixed(1)}</span>`+(aussen?`<span class="hint">${aussen} % außerhalb</span>`:'');
   c.onpointermove=ev=>{const r=c.getBoundingClientRect(),i=Math.floor((ev.clientY-r.top)/r.height*ny),j=Math.floor((ev.clientX-r.left)/r.width*nx),x=(D[i]||[])[j];c.title=x==null?'Gebäude/kein Wert':`${x>0?'+':''}${x}`}});
- const b=fb(basis);$('vghinweis').textContent=`${(sichtbareGroessen(metaCache[$('efall').value]||{groessen:{}}).find(([k])=>k===g)||[,g])[1]}: Variante − Basis (${b.szenario_name}) um ${uhr(h)} Uhr, ${kat?'feste Skala':'Skala aus den Daten (98. Perzentil aller Karten)'}. Blau niedriger, rot höher.`+(fehlt.length?' Nicht gezeigt: '+fehlt.join('; '):'')}
-$('vgzeigen').onclick=vgZeigen;$('vgbasis').onchange=()=>{const m=metaCache[$('efall').value];if(m)vgListen(m);if(vgAktiv)vgZeigen();if(REITER==='massnahmen')reiheLaden()};
+ const b=fb(basis);$('vghinweis').textContent=`${(sichtbareGroessen(metaCache[$('efall').value]||{groessen:{}}).find(([k])=>k===g)||[,g])[1]}: Variante − Basis (${b.szenario_name}) um ${uhr(h)} Uhr, ${kat?'feste Skala':'Skala aus den Daten (98. Perzentil aller Karten)'}. Blau niedriger, rot höher.`+(metaCache[basis]&&vergleichsgroesse(metaCache[basis],g)!==g?' Basis: Momentanwert.':'')+(fehlt.length?' Nicht gezeigt: '+fehlt.join('; '):'')}
+$('vgzeigen').onclick=ergebnisseNeuLaden;$('vgbasis').onchange=()=>{const m=metaCache[$('efall').value];if(m)vgListen(m);if(vgAktiv)vgZeigen();if(REITER==='massnahmen')reiheLaden()};
 $('vggroesse').onchange=()=>{if(vgAktiv)vgZeigen()};$('vgwahl').onchange=()=>{if(vgAktiv)vgZeigen()};
 // ---------- Erklärfenster (i): Text und Grafik je Thema aus groessen.json ----------
 // Belag erklären: Text aus den PALM-Werten, Balken im Vergleich zu allen Belägen
@@ -1300,38 +1365,43 @@ let REITER='einzeln',svWunsch=null,svAuftrag=0;
 function reiterSetzen(r,still){REITER=r;document.querySelectorAll('#ergreiter button').forEach(b=>b.classList.toggle('an',b.dataset.r===r));
  document.querySelectorAll('[data-reiter]').forEach(e=>e.style.display=e.dataset.reiter.split(' ').includes(r)?'':'none');
  ['massnahmen','simulationen','einzeln'].forEach(x=>document.body.classList.toggle('r_'+x,x===r));
- if(still||!$('efall').value)return;reiheLaden();hashSchreiben();if(r==='massnahmen')vgZeigen();if(r==='simulationen')svZeigen();if(r==='einzeln')alleNeu()}
+ if(still||!$('efall').value)return;reiheLaden();hashSchreiben();if(r==='massnahmen')vgZeigen();if(r==='simulationen')svZeigen();if(r==='einzeln'){alleNeu();einzelZusatzLaden()}else einzelAuftrag++}
 document.querySelectorAll('#ergreiter button').forEach(b=>b.onclick=()=>reiterSetzen(b.dataset.r));
-// Vergleichsfall für Tagesgang: im Reiter „Simulationen vergleichen“ B, sonst „Vergleich mit Simulation“
-function vergleichFall(){const v=REITER==='simulationen'?$('svb').value:REITER==='einzeln'?$('evergleich').value:($('vgbasis').value!==$('efall').value?$('vgbasis').value:'');
+// Vergleichsfall für Tagesgang: B im Simulationsvergleich, Basis im Maßnahmenvergleich.
+function vergleichFall(){const v=REITER==='simulationen'?$('svb').value:REITER==='massnahmen'&&$('vgbasis').value!==$('efall').value?$('vgbasis').value:'';
  $('mpzeige').style.display=v?'':'none';return v}
 const mpDiff=()=>diffAn()||(!!vergleichFall()&&$('mpzeige').value==='diff');
 function vergleichbarkeit(a,b){let h='';if(!a||!b)return h;if((a.modus||'les')!==(b.modus||'les'))h+='Verschiedener Modus (LES gegen Oberflächenmodus). ';
  if((a.antrieb_name||'heisser_tag')!==(b.antrieb_name||'heisser_tag')||JSON.stringify(a.antrieb||{})!==JSON.stringify(b.antrieb||{}))h+='Verschiedenes Wetter. ';
- if(Math.abs(a.h_max_m-b.h_max_m)>0.05)h+='Verschiedenes Gitter (h_max). ';if(a.szenario_name!==b.szenario_name)h+=`Verschiedene Szenarien (${a.szenario_name}, ${b.szenario_name}). `;return h}
+ if(Math.abs(a.h_max_m-b.h_max_m)>0.05)h+='Verschiedenes Gitter (h_max). ';return h}
 function svListen(m){const L=mitAusgabeListe(),A=$('efall').value,alt=svWunsch||$('svb').value;svWunsch=null;
  $('svb').innerHTML=L.filter(f=>f.fall!==A).map(f=>`<option value="${f.fall}">${besc(f.szenario_name)} · ${f.modus==='oberflaeche'?'Oberfläche':'LES'} · ${f.fall}</option>`).join('');
  if([...$('svb').options].some(o=>o.value===alt))$('svb').value=alt;
  if(!$('svgruppen').innerHTML&&KATALOG)$('svgruppen').innerHTML='Gruppen: '+KATALOG.gruppen.map(g=>`<label style="font-weight:400"><input type="checkbox" value="${g}" checked> ${g}</label>`).join(' ')}
 // Größenliste für den Vergleich: je Größe Mittel oder Momentanwert nach „Mittel“, nur Größen mit Katalogeintrag
-function svGroessen(m){const gr=new Set([...document.querySelectorAll('#svgruppen input:checked')].map(i=>i.value)),aus=[],da=new Set();
+function svGroessen(m,wahl='svgruppen'){const gr=new Set([...document.querySelectorAll('#'+wahl+' input:checked')].map(i=>i.value)),aus=[],da=new Set();
  sichtbareGroessen(m).forEach(([g])=>{const e=katalogEintrag(g);if(g.startsWith('roh|')||!e||!gr.has(e.gruppe))return;const b=g.replace(/_av$/,'');if(da.has(b))return;
-  const av=m.groessen[b+'_av'],w=$('emittel').checked?(av?b+'_av':b):(m.groessen[b]?b:b+'_av');if(!m.groessen[w])return;da.add(b);aus.push(w)});return aus}
+  const av=m.groessen[b+'_av'],w=$('emittel').checked?(av?b+'_av':b):(m.groessen[b]?b:b+'_av');if(!m.groessen[w])return;da.add(b);aus.push(w)});
+ const ord=(KATALOG&&KATALOG.gruppen)||[],rang=g=>{const i=ord.indexOf(katalogEintrag(g).gruppe);return i<0?ord.length:i};
+ return aus.sort((a,b)=>rang(a)-rang(b))}
 const quant=(w,q)=>w.length?perzentil(w,q):NaN,mittel=w=>w.length?w.reduce((a,b)=>a+b,0)/w.length:NaN;
 function malKarte(c,F,fn){const ny=F.length,nx=F[0].length,p=Math.max(2,Math.floor(380/Math.max(nx,ny))),g=c.getContext('2d');c.width=nx*p;c.height=ny*p;
  for(let i=0;i<ny;i++)for(let j=0;j<nx;j++){const v=F[i][j];g.fillStyle=v===null||!isFinite(v)?'#777':fn(v);g.fillRect(j*p,i*p,p,p)}
  malMesspunkte(g,p);mpSetzbar(c,ny,nx,()=>svZeigen());zoombar(c);
  c.onpointermove=ev=>{const r=c.getBoundingClientRect(),i=Math.floor((ev.clientY-r.top)/r.height*ny),j=Math.floor((ev.clientX-r.left)/r.width*nx),v=(F[i]||[])[j];c.title=v==null||!isFinite(v)?'kein Wert':String(Math.round(v*100)/100)}}
 async function svZeigen(){const nr=++svAuftrag,A=$('efall').value,B=$('svb').value,h=ortszeitJetzt();
- if(!A||!B||h===null){$('svkarten').innerHTML='';$('svtabelle').innerHTML='';$('svhinweis').textContent=B?'':'Für den Vergleich braucht es eine zweite Simulation mit Ausgabe.';return}
+ if(!A||!B||h===null){$('svkarten').innerHTML='';$('svtabelle').innerHTML='';$('svhinweis').classList.remove('warn');$('svhinweis').textContent=B?'':'Für den Vergleich braucht es eine zweite Simulation mit Ausgabe.';return}
  const m=await meta(A),fa=faelle.find(f=>f.fall===A),fb=faelle.find(f=>f.fall===B),hw=vergleichbarkeit(fa,fb);
- $('svhinweis').textContent=(hw?'Achtung: '+hw+'Der Unterschied zeigt dann mehr als eine Maßnahme. ':'')+`A ${fa?fa.szenario_name:A}, B ${fb?fb.szenario_name:B}, ${uhr(h)} Uhr.`;
+ $('svhinweis').classList.toggle('warn',!!hw);$('svhinweis').textContent=(hw?'Achtung: '+hw+'Der Unterschied zeigt dann mehr als eine Maßnahme. ':'')+`A ${fa?fa.szenario_name:A}, B ${fb?fb.szenario_name:B}, ${uhr(h)} Uhr.`;
  const gs=svGroessen(m);$('svkarten').innerHTML='';const zeilen=[],fehlt=[];
  $('svtabelle').innerHTML='<tr><td class="hint">lade …</td></tr>';
  const mbv=await meta(B).catch(()=>null);
- for(const g of gs){if(mbv&&!mbv.groessen[g]){fehlt.push(m.groessen[g]+': nur in A');continue}
-  const i=vgIndex(A,g,m,h);if(i<0){fehlt.push(m.groessen[g]+': keine Ausgabe um '+uhr(h));continue}
-  let d;try{d=await api(`/api/ergebnis?fall=${A}&groesse=${encodeURIComponent(g)}&zeit=${i}&vergleich=${B}`)}catch(e){fehlt.push(m.groessen[g]+': '+e.message);continue}
+ for(const g of gs){if(nr!==svAuftrag)return;const gv=mbv?vergleichsgroesse(mbv,g):g;if(mbv&&!gv){fehlt.push(m.groessen[g]+': nur in A');continue}
+  const i=vgIndex(A,g,m,h),hinweis=i<0?ausgabeHinweis(A,g,m,h):(mbv?ausgabeHinweis(B,gv,mbv,h):'');
+  if(hinweis){const titel=m.groessen[g].replace(/ – .*/,''),ein=(katalogEintrag(g)||{}).einheit||'';
+   $('svkarten').insertAdjacentHTML('beforeend',wartekarte(titel,hinweis));
+   zeilen.push(`<tr><td>${besc(titel)}</td><td>${besc(ein)}</td><td colspan="5">${besc(hinweis)}</td></tr>`);fehlt.push(hinweis);continue}
+  let d;try{d=await api(`/api/ergebnis?fall=${A}&groesse=${encodeURIComponent(g)}&zeit=${i}&vergleich=${B}`)}catch(e){if(nr!==svAuftrag)return;fehlt.push(m.groessen[g]+': '+e.message);continue}
   if(nr!==svAuftrag)return;
   const FA=d.feld,FD=d.differenz,FB=FA.map((z,y)=>z.map((v,x)=>v===null||FD[y][x]===null?null:v-FD[y][x]));
   const wa=FA.flat().filter(v=>v!==null&&isFinite(v)),wb=FB.flat().filter(v=>v!==null&&isFinite(v)),wd=FD.flat().filter(v=>v!==null&&isFinite(v));
@@ -1341,7 +1411,7 @@ async function svZeigen(){const nr=++svAuftrag,A=$('efall').value,B=$('svb').val
   const fw=v=>utci?UTCI_KLASSEN.find(([a,b])=>v>=a&&v<b)[3]:farbe((v-lo)/(hi-lo));
   const thema=(katalogEintrag(g)||{}).thema,k=zeilen.length,titel=m.groessen[g].replace(/ – .*/,'');
   const div=document.createElement('div');div.innerHTML=`<h3 style="margin:14px 0 4px">${besc(titel)}${thema?` <button class="ibtn" data-erkl="=${thema}" title="Erklärung mit Grafik">i</button>`:''}</h3>
-   <div class="kartengitter"><div><div class="hint">A</div><canvas id="sva${k}"></canvas></div><div><div class="hint">B</div><canvas id="svb${k}"></canvas></div><div><div class="hint">A − B</div><canvas id="svd${k}"></canvas></div></div>
+   <div class="kartengitter"><div><div class="hint">A</div><canvas id="sva${k}"></canvas></div><div><div class="hint">B${d.vergleich_groesse&&d.vergleich_groesse!==g?' · Momentanwert':''}</div><canvas id="svb${k}"></canvas></div><div><div class="hint">A − B</div><canvas id="svd${k}"></canvas></div></div>
    <div class="row hint"><span>${utci?'Farben: UTCI-Klassen':`Skala ${lo.toFixed(1)} … ${hi.toFixed(1)} ${ein}`}</span><span style="flex:1"></span><span>Unterschied ±${dm.toFixed(1)}: blau A niedriger, rot A höher</span></div>`;
   $('svkarten').appendChild(div);div.querySelectorAll('[data-erkl]').forEach(b=>b.onclick=()=>erklaeren(b.dataset.erkl));
   malKarte($('sva'+k),FA,fw);malKarte($('svb'+k),FB,fw);malKarte($('svd'+k),FD,v=>divfarbe(v/dm));
@@ -1349,8 +1419,9 @@ async function svZeigen(){const nr=++svAuftrag,A=$('efall').value,B=$('svb').val
   zeilen.push(`<tr><td>${besc(titel)}</td><td>${ein}</td><td>${z(mittel(wa))}</td><td>${z(mittel(wb))}</td><td><b>${z(mittel(wd))}</b></td><td>${z(quant(wd,0.05))} … ${z(quant(wd,0.95))}</td><td>${istUtci(g)?stark(wa)+' / '+stark(wb):''}</td></tr>`);
   $('svtabelle').innerHTML='<tr><th>Größe</th><th>Einheit</th><th>Mittel A</th><th>Mittel B</th><th>A − B</th><th>A − B (5.–95. Perzentil)</th><th>UTCI ≥ 32 °C (stark) A / B</th></tr>'+zeilen.join('')}
  if(!zeilen.length)$('svtabelle').innerHTML='';
- if(fehlt.length)$('svhinweis').textContent+=' Nicht gezeigt: '+fehlt.join('; ')}
-$('svb').onchange=()=>{svZeigen();reiheLaden();hashSchreiben()};$('svladen').onclick=svZeigen;$('svgruppen').onchange=svZeigen;
+ else $('svtabelle').innerHTML='<tr><th>Größe</th><th>Einheit</th><th>Mittel A</th><th>Mittel B</th><th>A − B</th><th>A − B (5.–95. Perzentil)</th><th>UTCI ≥ 32 °C (stark) A / B</th></tr>'+zeilen.join('');
+ if(fehlt.length){$('svhinweis').classList.add('warn');$('svhinweis').textContent+=' Nicht gezeigt: '+fehlt.join('; ')}}
+$('svb').onchange=()=>{svZeigen();reiheLaden();hashSchreiben()};$('svladen').onclick=ergebnisseNeuLaden;$('svgruppen').onchange=svZeigen;
 // Auswahllisten: die Erklärung der gewählten Option steht im Tooltip der Liste (vor deren eigenem Text)
 document.addEventListener('change',e=>{const l=e.target;if(l.tagName!=='SELECT')return;if(l.dataset.titel===undefined)l.dataset.titel=l.title||'';
  const o=l.selectedOptions[0];l.title=(o&&o.title?o.title+(l.dataset.titel?'\n\n':''):'')+l.dataset.titel});

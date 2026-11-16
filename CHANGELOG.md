@@ -7,6 +7,39 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Web: Steuerung am rechten Rand, Ergebnisse in der Mitte, Hof links. Einklappen,
+  Spaltenbreiten und Zugrichtung des rechten Trenners an die neue Anordnung angepasst.
+
+- Web: UTCI und Tₘᵣₜ bleiben beim Vergleich LES-Mittel gegen Oberflächen-Momentanwert
+  sichtbar. Die Anzeige verwendet die bestehende Backendzuordnung statt einer abweichenden
+  Namensprüfung; B ist gegebenenfalls als Momentanwert beschriftet. Dieselbe Prüfung gilt
+  für den Tagesgang. Fehlende PT-/PALM-BIO-Größen werden nicht ersetzt.
+
+- Web: Warnungen dunkelrot mit Warnsymbol; normale A/B- und Uhrzeitangaben im
+  Simulationsvergleich ohne Warnformat. Bereits vorhandene Warnsymbole werden nicht verdoppelt.
+
+- Web: Vergleichskarten, Vergleichstabelle und zusätzliche Expertenkarten folgen der
+  Gruppenwahl: Komfort, Strahlung, Oberfläche, Luft, Energiebilanz. Die Auswahl von
+  Größen und Mittel-/Momentanwerten bleibt unverändert.
+
+- Web: Der Vergleich Ist gegen Maßnahme warnt nicht mehr allein wegen verschiedener
+  Szenarionamen. Warnungen zu verschiedenem Rechenmodus, Wetterantrieb und Gitter bleiben bestehen.
+
+- Web: „Eine Simulation“ heißt „Ausgewählte Simulation“. Im einfachen Modus bleiben
+  die drei bisherigen Kartenplätze (UTCI/PT, Tₘᵣₜ, Oberfläche); nur „Erweitert“ ergänzt
+  weitere Karten des Größenkatalogs mit Gruppenwahl, bestehenden Skalen, Zoom und Messpunkten.
+  Profilrechte gelten weiterhin. Kartencontainer sind unabhängig von der Zoom-Verschachtelung;
+  benannte aktive Profile erscheinen auch bei vollständig offener Auswahl im Titel.
+  In Vergleichen bleibt eine noch fehlende Ausgabe zur gewählten Uhrzeit als Hinweis mit
+  Analyse- beziehungsweise Variantenüberschrift sichtbar, ohne eine Kartenanfrage dafür.
+
+- Web: Periodische Laufstatus-Abfragen laden keine Karten, Vergleiche oder Tagesgänge neu.
+  Neue Ausgabezeitpunkte bleiben verfügbar, die gewählte Uhrzeit bleibt stehen. Aktive Wechsel
+  von Szenario, Simulation, Vergleich, Reiter und Uhrzeit laden weiterhin automatisch.
+  „Neu laden“ erneuert denselben gewählten Datenstand einschließlich Metadaten und Tagesgang.
+  Statusabfragen teilen sich einen Timer; Abfragefehler erhalten die vorhandene Auswahl.
+  Geschlossene Dropdowns bleiben auch mit langen Texten innerhalb ihrer Panels.
+
 - Baumvorlagen und freie Parameter getrennt: Angehakte Vorlagen bleiben die Auswahl,
   auch wenn ihre Parameter verändert werden dürfen. Die Web-API prüft die ausgewählte
   Vorlage und PALM-Gattung weiterhin. Der gesamte Katalog wird nur über eine separate

@@ -19,7 +19,7 @@ Stand 15.11.2026, Version 0.9.26. Ausführlich: [Anleitung](anleitung.md). Alle 
    dauerte auf hal2 (8 Kerne) etwa 5–6 h; andere Rechner messen sich mit dem Burntest selbst.
    **Mehrere Simulationen:** unter „Batch“ Szenarien ankreuzen, hinzufügen, **Batch anlegen**,
    **Batch starten**. Das Startskript läuft auch ohne Oberfläche; `batch.log` zeigt jeden Befehl.
-6. **Ergebnis** (rechts): Simulation wählen, Zeitregler schieben. Die Karten zeigen gefühlte
+6. **Ergebnis** (Mitte): Simulation wählen, Zeitregler schieben. Die Karten zeigen gefühlte
    Hitze (UTCI-Klassen), Strahlung auf den Körper (T_mrt), Oberflächentemperatur und Lufttemperatur in
    2 m; mit „Erweitert“ stehen alle Ausgabegrößen von PALM zur Wahl. **Maßnahmen vergleichen**
    (gleich unter der Auswahl) zeigt jede gerechnete Variante als Unterschied zum Ist-Zustand, alle

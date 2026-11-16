@@ -32,3 +32,5 @@ AGENTS.local.md
 *.tiff
 *.TIF
 *.TIFF
+# Lokale Volltextsammlung, nicht zur Veröffentlichung
+/docs/literatur/participation_references.tar.gz

@@ -90,16 +90,16 @@ var KCProfil = (() => {
   }
   const mo={utci:'utci',pt:'pt'};[...elem('k1art').options].forEach(o=>o.disabled=!auswahl('auswertungen',mo[o.value]));
   if(elem('k1art').selectedOptions[0]?.disabled)elem('k1art').value=[...elem('k1art').options].find(o=>!o.disabled)?.value||'';
-  weg(elem('karte_utci').parentElement,!auswahl('auswertungen','utci')&&!auswahl('auswertungen','pt'));
-  weg(elem('karte_mrt').parentElement,!auswahl('auswertungen','mrt'));weg(elem('karte_ofl').parentElement,!auswahl('auswertungen','ofl'));
-  const gitter=elem('karte_utci').parentElement.parentElement,n=[...gitter.children].filter(e=>!e.classList.contains('profil-weg')).length;
+  weg(elem('ergebniskarte_utci'),!auswahl('auswertungen','utci')&&!auswahl('auswertungen','pt'));
+  weg(elem('ergebniskarte_mrt'),!auswahl('auswertungen','mrt'));weg(elem('ergebniskarte_ofl'),!auswahl('auswertungen','ofl'));
+  const gitter=elem('einzelkarten'),n=[...gitter.children].filter(e=>!e.classList.contains('profil-weg')).length;
   gitter.style.gridTemplateColumns=`repeat(${Math.max(1,n)},minmax(0,1fr))`;
   const ansicht=elem('ansicht');[...ansicht.options].filter(o=>['schatten','sonnenstunden'].includes(o.value)).forEach(o=>o.disabled=!auswahl('auswertungen','schatten'));
   if(ansicht.selectedOptions[0]?.disabled)ansicht.value='material';
  }
  function anwenden(){
   if(!stand)return;
-  elem('profilname').textContent=stand.offen?'':stand.profil.titel;
+  elem('profilname').textContent=stand.profil.titel;
   elem('adminlink').title=stand.admin?'Admin angemeldet':'Profilverwaltung';
   const s=elem('material'),alt=s.value;[...s.options].forEach(o=>{if(!auswahl('materialien',o.value))o.remove()});
   if([...s.options].some(o=>o.value===alt))s.value=alt;

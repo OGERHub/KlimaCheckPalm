@@ -69,13 +69,13 @@ Die Seite startet nichts.
 
 - **Kopfzeile:** Standort bzw. Projekt, **+ Projekt** (neues Projekt am selben Standort, z. B. für eine
   Schülergruppe; [Standort und Projekt](../ablage.md#standort-und-projekt)), Szenario, Schalter **Erweitert**,
-  **Felder** (Hof, Steuerung, Ergebnisse), Hilfe.
+  **Felder** (Hof, Ergebnisse, Steuerung), Hilfe.
 - **Links:** „Hof bearbeiten“ (Karte für Maßnahmen und Info; unter „Ansicht“ auch jede
   Ergebnisgröße der gewählten Simulation).
-- **Mitte:** Bedienleiste mit Reitern **Szenario**, **Maßnahmen**, **Rechnen** und (erweitert)
+- **Rechts:** Bedienleiste mit Reitern **Szenario**, **Maßnahmen**, **Rechnen** und (erweitert)
   **Logs**; unten das Statusfeld mit Meldungen und Fehlern.
-- **Rechts:** oben Auswahl von Simulation, Mittelwerten, Skala und Uhrzeit (erweitert auch
-  „Vergleich mit Simulation“ und „Zeigen“); darunter drei Reiter in dieser Reihenfolge: **Eine Simulation**
+- **Mitte:** oben Auswahl von Simulation, Mittelwerten, Skala und Uhrzeit;
+  darunter drei Reiter in dieser Reihenfolge: **Ausgewählte Simulation**
   (Vorgabe; drei Karten: gefühlte Hitze UTCI, wahlweise PT, Strahlung auf den Körper T_mrt,
   Oberflächentemperatur), **Simulationen vergleichen** (A gegen B) und **Maßnahmen vergleichen** (jede Variante
   als Unterschied zur Basis); in allen dreien **Messpunkte und Tagesgang**, bei „Simulationen vergleichen“ direkt
@@ -393,7 +393,10 @@ danach `FERTIG`. Der Lauf läuft weiter, wenn der Browser geschlossen wird.
   nur Minuten, die LES Stunden), fertig, abgebrochen, Ausgabe vorhanden. Die Tabelle aktualisiert sich alle
   15 s.
 - **Während des Laufs:** PALM schreibt die Ausgabe halbstündlich; die Zeitpunkte erscheinen im
-  Ergebnisteil nach und nach.
+  Ergebnisteil nach und nach. Die Statusabfrage lädt keine Karten, Vergleiche oder Tagesgänge
+  erneut und verschiebt die gewählte Uhrzeit nicht. Ein aktiver Wechsel von Simulation,
+  Szenario, Vergleich, Reiter oder Uhrzeit lädt die passende Ansicht automatisch.
+  **Neu laden** aktualisiert dieselbe Auswahl auf den inzwischen verfügbaren Ausgabestand.
 - **Laufzeit (gemessen):** LES auf dem Legacy-Hof (136 × 120 × 56 Punkte) etwa 35 min je
   LES-Stunde plus 2 min Vorlauf auf unbelastetem hal2; ein Tag 9–18 Uhr also etwa 5,5 h. Der
   Oberflächenmodus brauchte für 24 h Vorlauf 297 s.
@@ -445,7 +448,7 @@ sie erst am Ende zu NetCDF zusammen; die Oberfläche setzt die Teilfelder selbst
 Die Vorschau kennt nur die festen xy-Ebenen (über höherem Gelände ohne Wert), nicht die
 geländefolgende Maske. Ein abgebrochener Lauf lässt sich mit
 `validation/palm/les_tag/ausgabe_retten.sh <fall>` vollständig als NetCDF retten. Rechts stehen drei
-Karten nebeneinander; Erklärungen in einfachen Worten und die Angaben zur gewählten Simulation stehen links im Kasten **Zu den Ergebnissen**:
+Karten nebeneinander in der mittleren Spalte; Erklärungen in einfachen Worten und die Angaben zur gewählten Simulation stehen links im Kasten **Zu den Ergebnissen**:
 
 
 **Farbskala:** „Skala fest“ (Vorgabe) nimmt je Größe dieselbe Skala für alle Zeiten, Simulationen und
@@ -454,15 +457,43 @@ in einen Farbton staucht. Die Skalen stehen in `web/klimacheck_web/groessen.json
 vorläufig), Unterschiedskarten haben eine eigene. „Aus den Daten“ nimmt das 2.–98. Perzentil der
 Karte. Die Legende nennt den Anteil der Zellen außerhalb der Skala.
 
-**Drei Reiter** gliedern die Ergebnisse: „Maßnahmen vergleichen“, „Simulationen vergleichen“, „Eine
-Simulation“. Der gewählte Reiter steht im Link.
+**Drei Reiter** gliedern die Ergebnisse: „Ausgewählte Simulation“, „Simulationen vergleichen“ und
+„Maßnahmen vergleichen“. Der gewählte Reiter steht im Link.
+
+**Ausgewählte Simulation:** Im einfachen Modus bleiben die drei bisherigen Kartenplätze:
+UTCI beziehungsweise PT, Tₘᵣₜ und Oberflächentemperatur, soweit im Profil freigegeben.
+Nur mit **Erweitert** erscheinen darunter zusätzliche Karten nach den Gruppen des vorhandenen
+Größenkatalogs. Gruppen lassen sich an- und abwählen; die drei oberen Karten bleiben davon
+unberührt. Bereits oben gezeigte Größen werden nicht nochmals geladen. „Mittel“ verwendet
+dieselbe Auswahlregel wie der Simulationsvergleich; Farbskalen, Zoom und Messpunkte verwenden
+die bestehenden Kartenfunktionen. Weitere Rohausgaben bleiben über „Ansicht“ links erreichbar.
+Ein gesperrter Detailschalter lässt diese zusätzlichen Panels nicht zu.
+
+Aktive Änderungen an Simulation, Vergleichspartner, Uhrzeit, Reiter und Darstellungsoptionen
+laden die Ansicht automatisch. Zum Aktualisieren einer unveränderten Auswahl gibt es
+**Neu laden**, bei „Ausgewählte Simulation“ oben bei der Simulationsauswahl. Die periodische Statusaktualisierung baut die
+Ergebnisse nicht neu auf. Bei einer fehlgeschlagenen Statusabfrage bleibt die vorhandene
+Auswahl erhalten. Lange Texte in geschlossenen Auswahllisten werden auf die Panelbreite begrenzt.
+Fehlt in einem Vergleich die Ausgabe zur gewählten Uhrzeit, bleibt die Analyse- beziehungsweise
+Variantenüberschrift mit einem Hinweis und dem letzten verfügbaren Zeitpunkt stehen. Bei einem
+laufenden Fall heißt dies gegebenenfalls „noch nicht verfügbar“. Die Auswahl springt deshalb
+nicht auf eine andere Uhrzeit; fehlende Zeitpunkte werden nicht als fehlende Größen behandelt.
 
 **Simulationen vergleichen:** A ist die oben gewählte Simulation, B wird im Reiter gewählt (etwa LES gegen
 Oberflächenmodus, zwei Wetterlagen, zwei Puffer). Für alle Größen des Katalogs (Gruppen ankreuzbar; „Mittel“
 wählt 30-min-Mittel, wo es sie gibt) stehen je Zeile A, B und A − B zur gleichen Ortszeit, A und B mit derselben
 Farbskala. Die Tabelle darüber nennt je Größe Mittel A, Mittel B, A − B mit 5.–95. Perzentil und bei UTCI den
 Flächenanteil mit starker Wärmebelastung (ab 32 °C). Der Hinweis nennt, worin sich die Läufe außer den
-Maßnahmen unterscheiden (Modus, Wetter, Gitter, Szenario). Der Tagesgang zeigt in diesem Reiter B gestrichelt.
+Maßnahmen unterscheiden (Modus, Wetter, Gitter). Ein anderer Szenarioname allein löst keine Warnung aus:
+Ist gegen Maßnahme ist der beabsichtigte Vergleich. Der Tagesgang zeigt in diesem Reiter B gestrichelt.
+Warnungen erscheinen dunkelrot mit Warnsymbol; normale Angaben zu A, B und Uhrzeit bleiben ohne Warnformat.
+Hat B keine Mittelwerte, verwendet die Anzeige die bereits vorhandene Backendzuordnung
+zum entsprechenden Momentanwert, beispielsweise `utci_av` → `utci` und `bio_mrt_av` → `bio_mrt`.
+Die B-Karte ist dann als „Momentanwert“ beschriftet; der Tagesgang nennt den abweichenden
+Zeitbezug ebenfalls. Tatsächlich fehlende Größen wie PT im Oberflächenmodus werden nicht ersetzt.
+Die Karten und Tabellenzeilen folgen der Gruppenwahl: Komfort, Strahlung, Oberfläche, Luft,
+Energiebilanz. Dieselbe Reihenfolge gilt für die zusätzlichen Expertenkarten unter
+„Ausgewählte Simulation“. Innerhalb einer Gruppe bleibt die bisherige Größenreihenfolge erhalten.
 
 **Für QGIS exportieren** (Knopf oben): alle Größen der gewählten Simulation als GeoTIFF in EPSG des Standorts,
 ein Band je Ausgabezeit (Bandname = Ortszeit), dazu je Raster eine QML-Datei mit der festen Farbskala (QGIS lädt

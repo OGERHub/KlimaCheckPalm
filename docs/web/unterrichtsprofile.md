@@ -37,6 +37,10 @@ Serverprüfung: `web/klimacheck_web/profile.py`, Anbindung: `server.py`.
 
 Adminrechte gelten auch beim Wechsel zur normalen Oberfläche, bis zur Abmeldung
 oder bis das Cookie abläuft. Die Darstellung bleibt unabhängig davon wählbar.
+Der aktive Profiltitel steht auch bei uneingeschränkter Auswahl in der Titelleiste.
+Adminrechte lassen sämtliche Auswertungsgruppen zu. Die einfache Darstellung zeigt weiterhin
+nur die drei bisherigen Kartenplätze unter „Ausgewählte Simulation“, soweit freigegeben;
+weitere Kartenpanels erscheinen ausschließlich mit eingeschaltetem „Erweitert“.
 Nach dem Speichern führt **Abmelden** direkt zurück zur normalen Oberfläche.
 Zum Prüfen der Schüleransicht einen anderen Browser oder ein privates Fenster
 verwenden. Der normale LAN-Schlüssel `KC_ZUGANG` verleiht keine Adminrechte;
@@ -155,3 +159,9 @@ einer eigenen kurzlebigen lokalen Testinstanz. Es wird kein PALM gestartet.
 `node web/tests/test_profile_ui.js` prüft zusätzlich die reinen
 Darstellungs- und Auswahlentscheidungen. Diese Prüfungen sind keine neue
 physikalische Validierung und kein Nachweis anhand echter laufender Jobs.
+
+`web/tests/test_ergebnis_ui.py` prüft zusätzlich die Ergebnisoberfläche im Browser mit
+künstlichen Feldern: Adminzugriff trotz eingeschränktem Profil, UTCI/PT/Tₘᵣₜ, beide Vergleiche,
+fehlende und später verfügbare Ausgabezeitpunkte, aktive Wechsel, manuelles Neuladen und
+Statusabfragen ohne Kartenreload. Die Zusatzkarten sind im Expertenmodus verfügbar und
+im einfachen beziehungsweise gesperrten Modus verborgen. Kein Test startet PALM.

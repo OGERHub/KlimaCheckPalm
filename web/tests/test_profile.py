@@ -195,6 +195,21 @@ class ProfilAPI(unittest.TestCase):
             self.assertEqual(self.api("GET", "/api/ergebnis?fall=alt&groesse=utci")[0], 200)
         self.assertEqual(vorher, {p.name: p.read_bytes() for p in job.iterdir()})
 
+    def test_metadaten_liefern_bestehende_vergleichszuordnung(self):
+        self.job()
+        self.schule()
+        m = {"groessen": {"utci": "UTCI", "bio_mrt": "MRT", "tsurf": "Oberfläche"}, "zeiten": {"xy": [0]}}
+        vorher = copy.deepcopy(m)
+        with patch.object(self.server.ergebnisse, "meta", return_value=m):
+            code, _, d = self.api("GET", "/api/ergebnis/meta?fall=alt")
+        self.assertEqual(code, 200)
+        self.assertEqual(d["entsprechungen"]["utci_av"], "utci")
+        self.assertEqual(d["entsprechungen"]["bio_mrt_av"], "bio_mrt")
+        self.assertIsNone(d["entsprechungen"]["bio_perct"])
+        self.assertIsNone(d["entsprechungen"]["bio_utci_av"])
+        self.assertNotIn("tsurf", d["entsprechungen"])  # Nicht freigegebene Gruppe.
+        self.assertEqual(m, vorher)
+
     def test_adminaktionen_und_direkte_api_sind_gesperrt(self):
         self.schule()
         for method, pfad, d in (("POST", "/api/projekt", {"name": "neu", "standort": "hof"}),
