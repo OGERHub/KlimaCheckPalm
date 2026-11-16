@@ -218,6 +218,38 @@ class ProfilAPI(unittest.TestCase):
         self.sp.massnahme("hof", "plan", {"typ": "belag", "material": "beton", "kreis": [1015, 2005, 1]})
         self.assertEqual(self.api("POST", "/api/szenario", {"standort": "hof", "name": "kopie", "kopie_von": "plan"})[0], 403)
 
+    def test_freie_parameter_behalten_die_vorlagenauswahl(self):
+        p = self.schule()
+        p["unterricht"]["baumparameter_frei"] = True
+        profile.Profile(self.pfad).speichern(self.d)
+        self.sp.neues_szenario("hof", "plan")
+        t = p["unterricht"]["baumvorlagen"][0]
+        m = dict(t["massnahme"], x=1012.5, y=2003.5, hoehe=15, vorlage=t["id"])
+        q = {"standort": "hof", "szenario": "plan", "massnahme": m}
+        self.assertEqual(self.api("POST", "/api/massnahme", q)[0], 200)
+        self.assertEqual(self.sp.szenario("hof", "plan")["massnahmen"][0]["hoehe"], 15)
+        q["massnahme"] = dict(m, vorlage="nicht_freigegeben")
+        self.assertEqual(self.api("POST", "/api/massnahme", q)[0], 403)
+        p["unterricht"]["baumparameter_frei"] = False
+        profile.Profile(self.pfad).speichern(self.d)
+        q["massnahme"] = m
+        self.assertEqual(self.api("POST", "/api/massnahme", q)[0], 403)
+
+    def test_freie_palm_parameter_geben_keine_andere_gattung_frei(self):
+        p = self.schule()
+        p["unterricht"]["baumparameter_frei"] = True
+        p["unterricht"]["werkzeuge"].append("palm_baum")
+        p["unterricht"]["baumvorlagen"] = [{"id": "linde", "name": "Tilia",
+            "massnahme": {"typ": "palm_baum", "gattung": "Tilia"}}]
+        profile.pruefe(self.d)
+        m = {"typ": "palm_baum", "gattung": "Tilia", "vorlage": "linde", "hoehe": 15, "lai": 4}
+        profile.massnahmen_pruefen(p, [m])
+        for anders in (dict(m, gattung="Larix"), dict(m, vorlage="fremd"), dict(m, unbekannt=1)):
+            with self.subTest(m=anders), self.assertRaises(profile.Verboten):
+                profile.massnahmen_pruefen(p, [anders])
+        # Bestehende, unveränderte Vorlagen bleiben ohne neue Metadaten zulässig.
+        profile.massnahmen_pruefen(p, [{"typ": "palm_baum", "gattung": "Tilia"}])
+
     def test_import_prueft_inhalt_trotz_freigabe(self):
         p = self.schule();p["rechte"].append("importieren");profile.Profile(self.pfad).speichern(self.d)
         m = {"typ": "vegetation_zellen", "art": "baum", "hoehe": 15, "kreis": [1010, 2010, 1]}
@@ -322,6 +354,28 @@ class ProfilAPI(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertIn(b"Max-Age=0", h[b"set-cookie"])
 
+    def test_vollstaendiger_katalog_und_aufgeloeste_werte(self):
+        werte={"typ":82,"hoehe":13,"kronendurchmesser":4,"lai":3.64,"form":1}
+        with patch.object(self.sp,"gattungen",return_value=[{"typ":82,"gattung":"Tilia"},{"typ":1,"gattung":"Abies"}]), \
+             patch("klimacheck_core.palm_baum.aufgeloest",return_value=(werte,{"lai":"Baumbibliothek"})):
+            code,_,d=self.api("GET","/api/admin/katalog",admin=True)
+            self.assertEqual(code,200)
+            self.assertEqual([v["name"] for v in d["baumkatalog"]],["Abies","Tilia"])
+            self.assertEqual(d["baumkatalog"][0]["werte"],werte)
+            self.assertFalse(d["baumkatalog"][0]["bibliothek"])
+            self.assertTrue(d["baumkatalog"][1]["bibliothek"])
+            self.assertEqual(d["baumkatalog"][1]["massnahme"],{"typ":"palm_baum","gattung":"Tilia"})
+            self.assertEqual(d["baumnamen"]["Larix"],"Lärche")
+            self.assertEqual(self.api("GET","/api/gattungen")[2][0]["lai_sommer"],3.64)
+
+    def test_katalogausfall_laesst_gespeicherte_vorlagen_erhalten(self):
+        with patch.object(self.sp,"gattungen",side_effect=RuntimeError("Testkatalog fehlt")):
+            code,_,d=self.api("GET","/api/admin/katalog",admin=True)
+        self.assertEqual(code,200)
+        self.assertEqual(d["baumkatalog"],[])
+        self.assertIn("Testkatalog fehlt",d["baumhinweis"])
+        self.assertIn("werkzeuge",d)
+
     def test_browser_editor_und_einfache_oberflaeche(self):
         import shutil
         import socket
@@ -335,7 +389,46 @@ class ProfilAPI(unittest.TestCase):
         from fastapi.responses import HTMLResponse
         admin_test = """<script>(async()=>{try{
           await api('/api/admin/anmelden',{passwort:'nur_test'});await laden();
+          D.profile.eigene=klon(D.profile.unterricht);
+          D.profile.eigene.unterricht.baumvorlagen=['RiekeBaum','ChristBaum'].map((name,i)=>({id:'eigen_'+i,name,massnahme:{typ:'baum',hoehe:18+i,kronenansatz:3,kronenradius:4,dichte:'mittel'}}));
           $('profil').value='unterricht';$('profil').dispatchEvent(new Event('change'));
+          const namen=[...$('baumkatalog').querySelectorAll('[data-baumwahl]')].map(c=>c._vorlage.name);
+          if(namen.slice(-2).join(',')!=='ChristBaum,RiekeBaum')throw Error('Eigene benannte Bäume nicht am Ende');
+          const abies=[...$('baumkatalog').querySelectorAll('[data-baumwahl]')].find(c=>c._vorlage.massnahme.gattung==='Tilia');
+          if(!abies||abies.checked)throw Error('Baumkatalog nicht zur Auswahl vorhanden');abies.click();
+          $('baumalle').click();
+          if(abies.disabled)throw Error('Freie Parameter sperren die Baumauswahl');
+          einsammeln();
+          if(!D.profile.unterricht.unterricht.baumparameter_frei||D.profile.unterricht.unterricht.baumvorlagen.length!==2)throw Error('Freie Parameter haben die Auswahl erweitert');
+          if(!abies.parentElement.textContent.includes('Bibliothekswerte'))throw Error('Bibliothekskennzeichnung fehlt');
+          if(getComputedStyle(abies.parentElement.querySelector('b')).color!=='rgb(27, 107, 66)')throw Error('Bibliotheksfarbe fehlt');
+          if(!$('wahl_werkzeuge').querySelector('[data-wert="palm_baum"]').checked)throw Error('Passendes Werkzeug nicht freigegeben');
+          $('baumsuche').value='tILia';$('baumsuche').dispatchEvent(new Event('input'));
+          if(abies.parentElement.hidden)throw Error('Katalogsuche findet Gattung nicht');
+          $('baumsuche').value='';$('baumsuche').dispatchEvent(new Event('input'));
+          $('neuekennung').value='klasse_test';$('kopieren').click();
+          if(!D.profile.klasse_test||$('profil').value!=='klasse_test')throw Error('Kopierknopf hat kein Profil angelegt: '+$('meldung').textContent);
+          $('speichern').click();
+          let gespeichert=false;for(let i=0;i<50;i++){
+            const stand=await api('/api/admin/profile');if(stand.konfiguration.profile.klasse_test){gespeichert=true;break}
+            await new Promise(r=>setTimeout(r,20));
+          }
+          if(!gespeichert)throw Error('Profilkopie nicht gespeichert: '+$('meldung').textContent);
+          await laden();if(!D.profile.klasse_test)throw Error('Profilkopie nach Neuladen verschwunden');
+          if(!D.profile.klasse_test.unterricht.baumvorlagen.some(t=>t.massnahme.gattung==='Tilia'&&Object.keys(t.massnahme).length===2))throw Error('Auswahl nicht als vorhandene Gattung gespeichert');
+          if(!D.profile.klasse_test.unterricht.baumvorlagen.some(t=>t.id==='laubbaum'))throw Error('Eigene Vorlage beim Speichern verloren');
+          if(!D.profile.klasse_test.unterricht.baumparameter_frei)throw Error('Anpassbarkeit nicht gespeichert');
+          $('profil').value='unterricht';$('profil').dispatchEvent(new Event('change'));
+          if(!$('baumalle').checked||$('baumkatalogalle').checked||abies.disabled)throw Error('Auswahl und Anpassbarkeit nach Neuladen falsch');
+          const aktivesProfil=D.aktiv;
+          $('neuekennung').value='';$('kopieren').click();
+          if(!D.profile.unterricht_kopie||$('profil').value!=='unterricht_kopie')throw Error('Kopieren ohne Kennung funktioniert nicht: '+$('meldung').textContent);
+          if(D.aktiv!==aktivesProfil)throw Error('Kopieren hat das aktive Profil geändert');
+          if(!$('kopiestatus').textContent.includes('Speichern'))throw Error('Speicherhinweis fehlt');
+          $('profil').value='unterricht';$('profil').dispatchEvent(new Event('change'));$('kopieren').click();
+          if(!D.profile.unterricht_kopie_2)throw Error('Freie Kennung bei wiederholtem Kopieren fehlt');
+          $('profil').value='unterricht';$('profil').dispatchEvent(new Event('change'));
+          $('baumalle').checked=false;
           $('wahl_werkzeuge').querySelector('[data-wert="gebaeude"]').checked=false;
           $('aktiv').value='unterricht';einsammeln();
           const d=await api('/api/admin/profile',{konfiguration:D,revision});
@@ -351,6 +444,24 @@ class ProfilAPI(unittest.TestCase):
           if(!$('karte_ofl').parentElement.classList.contains('profil-weg'))throw Error('Oberfläche sichtbar');
           werkzeugWahl('baum');if($('baumvorlage').options.length!==1)throw Error('Baumvorlage fehlt');
           const b=KCProfil.baum({typ:'baum',x:1012,y:2003,hoehe:99});if(b.hoehe!==12)throw Error('Baumvorlage nicht übernommen');
+          if(!$('part').options[0].textContent.startsWith('Lärche (Larix)'))throw Error('Deutscher Name fehlt');
+          if(getComputedStyle($('profilname')).fontSize!==getComputedStyle(document.querySelector('.top h1')).fontSize||getComputedStyle($('profilname')).fontWeight!=='400')throw Error('Profiltypografie falsch');
+          werkzeugWahl('p3d');
+          if(!$('baumvorlage').selectedOptions[0].textContent.includes('Bibliothekswerte'))throw Error('Kennzeichnung in Auswahlbox fehlt');
+          if(getComputedStyle($('baumvorlage')).color!=='rgb(27, 107, 66)')throw Error('Farbe in Auswahlbox fehlt');
+          const palm=KCProfil.baum({typ:'palm_baum',x:1012,y:2003,gattung:'Default'});if(palm.gattung!=='Tilia'||Object.keys(palm).some(k=>k==='hoehe'||k==='lai'))throw Error('Katalogvorlage wurde durch eigene Parameter ersetzt');
+          const stand=await api('/api/profil');stand.profil.unterricht.baumparameter_frei=true;KCProfil._setzen(stand);
+          werkzeugWahl('p3d');
+          if($('baumvorlage').options.length!==1||!$('part').closest('label').classList.contains('profil-weg'))throw Error('Freie Parameter öffnen weitere Gattungen');
+          if(!document.querySelector('.werkzeugfeld[data-fuer="p3d"]').classList.contains('an'))throw Error('PALM-Parameter nicht bearbeitbar');
+          $('ph').value='15';$('pk').value='6';$('pl').value='4';
+          const angepasst=KCProfil.baum({typ:'palm_baum',x:1012,y:2003,gattung:'Larix',hoehe:+$('ph').value,kronendurchmesser:+$('pk').value,lai:+$('pl').value});
+          if(angepasst.gattung!=='Tilia'||angepasst.hoehe!==15||angepasst.lai!==4)throw Error('PALM-Anpassung oder Vorlagenauswahl falsch');
+          werkzeugWahl('baum');if($('bh').value!=='12')throw Error('Vorlagenwerte nicht vorbelegt');
+          $('bh').value='16';const frei=KCProfil.baum({typ:'baum',x:1012,y:2003,hoehe:+$('bh').value,kronenansatz:+$('ba').value,kronenradius:+$('br').value,dichte:$('bd').value});
+          if(frei.hoehe!==16||frei.vorlage!=='laubbaum')throw Error('Parameterbaum nicht anpassbar');
+          stand.profil.unterricht.baumvorlagen.unshift({id:'rieke',name:'RiekeBaum',massnahme:{typ:'baum',hoehe:14,kronenansatz:3,kronenradius:4,dichte:'mittel'}});werkzeugWahl('baum');
+          if($('baumvorlage').options[1].textContent!=='RiekeBaum')throw Error('Eigener Baum in Auswahl nicht am Ende');
           document.body.dataset.test='PASS';
         }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
         # Testseiten nur auf dieser kurzlebigen, lokal gebundenen Instanz.
@@ -371,7 +482,8 @@ class ProfilAPI(unittest.TestCase):
                 if server.started:break
                 time.sleep(0.02)
             self.assertTrue(server.started)
-            with patch.object(self.sp, "gattungen", return_value=[]):
+            with patch.object(self.sp, "gattungen", return_value=[{"typ":82,"gattung":"Tilia","hoehe_m":12,"kronendurchmesser_m":3,"form":3,"lai_sommer":4,"projektwerte":True},{"typ":44,"gattung":"Larix","hoehe_m":12,"kronendurchmesser_m":3,"form":3,"lai_sommer":4,"projektwerte":False}]), \
+                 patch("klimacheck_core.palm_baum.aufgeloest", return_value=({"typ":1,"hoehe":12,"kronendurchmesser":3,"lai":4,"form":3}, {"lai":"Testbibliothek"})):
                 for seite in ("admin", "main"):
                     r = subprocess.run([chrome, "--headless", "--no-sandbox", "--disable-gpu", "--disable-background-networking",
                                         "--disable-component-update", "--disable-sync", "--no-first-run", "--no-default-browser-check",
@@ -389,6 +501,16 @@ class ProfilAPI(unittest.TestCase):
 
 
 class Schema(unittest.TestCase):
+    def test_alte_profile_und_optionale_parameterfreigabe(self):
+        d = json.loads(profile.VORLAGE.read_text())
+        self.assertEqual(profile.pruefe(d), d)
+        d["profile"]["offen"]["unterricht"]["baumparameter_frei"] = True
+        self.assertTrue(profile.offen(profile.pruefe(d)["profile"]["offen"]))
+        for ungueltig in (None, "true", 1):
+            d["profile"]["offen"]["unterricht"]["baumparameter_frei"] = ungueltig
+            with self.subTest(wert=ungueltig), self.assertRaises(ValueError):
+                profile.pruefe(d)
+
     def test_unbekannte_und_nan_werte_ablehnen(self):
         d = json.loads(profile.VORLAGE.read_text())
         profile.pruefe(d)

@@ -7,6 +7,25 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Baumvorlagen und freie Parameter getrennt: Angehakte Vorlagen bleiben die Auswahl,
+  auch wenn ihre Parameter verändert werden dürfen. Die Web-API prüft die ausgewählte
+  Vorlage und PALM-Gattung weiterhin. Der gesamte Katalog wird nur über eine separate
+  Freigabe geöffnet. RiekeBaum und ChristBaum stehen am Ende der Auswahllisten.
+
+- Admin: alle Baumvorlagen des vorhandenen PALM-Katalogs ankreuzen und
+  durchsuchen; Werte werden über den bestehenden PALM-Adapter aufgelöst. Gespeicherte
+  eigene Vorlagen bleiben auswählbar. Eigene Neuanlagen sind optional.
+  Bibliothekswerte sind in Liste und Auswahlboxen grün gekennzeichnet; die normale
+  Gattungsauswahl zeigt ebenfalls die aufgelösten Werte.
+  Im einfachen Modus erscheinen deutsche Anzeigenamen aus einer Lookup-Tabelle.
+  Nach dem Abmelden geht es zurück zur Oberfläche. Der Profilname steht mittig in
+  der Kopfleiste, gleich groß wie der Titel, normal gewichtet; die übrigen Schriftgrößen
+  der Kopfleiste sind vereinheitlicht.
+
+- Admin: Profilkopien erhalten bei leerer Kennung automatisch einen freien Namen.
+  Eine Rückmeldung direkt am Kopierbereich nennt die Kopie und den noch nötigen Speicherschritt;
+  Kopieren, Speichern und Neuladen sind im Browsertest abgedeckt.
+
 - Unterrichtsprofile als JSON mit gesondertem Adminpasswort (`KC_ADMIN_PASSWORT`), Adminlink in der
   Menüleiste und Formularen für Darstellung, Unterrichtsauswahl und Rechte. Die API prüft Freigaben
   einschließlich Import, Kopieren und späterem Batchstart. Zunächst bleibt der offene Arbeitsmodus

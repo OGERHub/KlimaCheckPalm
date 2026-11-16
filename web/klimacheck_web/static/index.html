@@ -10,7 +10,11 @@
 .schwebkopf button{border:0;background:none;font-size:16px;cursor:pointer}
 :root{color-scheme:light;font-family:system-ui,-apple-system,sans-serif;color:#202d32;background:#eef2f2}
 *{box-sizing:border-box}body{margin:0}
-.top{background:#173b46;color:#fff;padding:8px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+.top{background:#173b46;color:#fff;padding:8px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:center;position:sticky;top:0;z-index:5}
+.kopf-links,.kopf-rechts{display:flex;gap:10px;align-items:center;flex-wrap:wrap;min-width:0}.kopf-rechts{justify-content:flex-end}
+.top label,.top button,.top select,.top input,.top a,.top .felderwahl{font-size:.86rem}
+#profilname{font-size:1.1rem;font-weight:400;text-align:center;max-width:24ch;overflow-wrap:anywhere}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr) auto}.kopf-rechts{grid-column:1/-1;justify-content:flex-start}}
 .top h1{font-size:1.1rem;margin:0}.top select{min-width:9em}.top label{color:#dfeef0;font-weight:500}.top a{color:#fff}
 main{display:grid;grid-template-columns:var(--bl,minmax(280px,.8fr)) 8px var(--bm,370px) 8px minmax(420px,1fr);gap:4px;padding:12px;align-items:start}
 .felderwahl{display:flex;gap:3px;align-items:center;font-size:.78rem;color:#dfeef0;font-weight:500}.felderwahl button{min-height:24px;padding:1px 8px;background:#2b5764;color:#cfe0e3;border-color:#3f6c78}.felderwahl button.an{background:#e8f1f2;color:#173b46}
@@ -83,16 +87,17 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
 </style>
 </head>
 <body>
-<header class="top"><h1>KlimaCheck</h1>
+<header class="top"><div class="kopf-links"><h1>KlimaCheck</h1>
  <label>Standort <select id="standort" title="Projekt bzw. Standort. Projekte an einem fremden Standort (z. B. Schülergruppen) teilen dessen Basismodell, Pläne und kuratiertes Klima; Varianten und Ergebnisse sind eigen. Gezeigt wird nur das dynamische Gebiet (Kern)."></select></label>
  <button id="projektneu" title="Neues Projekt am Standort des gewählten Projekts anlegen (eigene Varianten, Fälle, Ergebnisse; Basismodell, Pläne und Klima vom Standort)" style="min-height:26px;padding:1px 8px">+ Projekt</button>
  <label>Szenario <select id="szenario" title="'ist' = unveränderter Standort; andere Szenarien = gespeicherte Maßnahmenlisten."></select></label>
  <label title="Blendet Meteo-Profil, PALM-Bäume, Modus, Puffer, Logs, Protokoll und die ausgeführten Kommandozeilenbefehle ein."><input id="erweitert" type="checkbox"> Erweitert</label>
- <span class="felderwahl" style="margin-left:auto" title="Felder ein- und ausklappen; die übrigen nutzen dann die ganze Breite">Felder
+ </div><span id="profilname"></span><div class="kopf-rechts">
+ <span class="felderwahl" title="Felder ein- und ausklappen; die übrigen nutzen dann die ganze Breite">Felder
   <button data-sp="links" class="an" title="Hof bearbeiten und Ergebnisübersicht (links)">Hof</button><button data-sp="mitte" class="an" title="Szenario, Maßnahmen, Rechnen (Mitte)">Steuerung</button><button data-sp="rechts" class="an" title="Ergebniskarten (rechts)">Ergebnisse</button></span>
  <a href="/werkzeuge" target="_blank" class="adv" title="Alle Werkzeuge und Standort-Rezepte mit ihren Aufrufen (aus docs/werkzeuge.md)">Werkzeuge</a>
  <a href="/hilfe" target="_blank" title="Kurzanleitung, Anleitung, Schaltflächen, Literatur">Hilfe</a>
- <a href="/admin" id="adminlink">Admin</a><span id="profilname" style="font-size:.75rem"></span>
+ <a href="/admin" id="adminlink">Admin</a></div>
 </header>
 <main>
 <div class="links">
@@ -407,7 +412,7 @@ function uhr(h){h=((h%24)+24)%24;let m=Math.round((h%1)*60),s=Math.floor(h);if(m
 document.querySelectorAll('#reiter button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#reiter button').forEach(x=>x.classList.toggle('an',x===b));
  document.querySelectorAll('.seite').forEach(s=>s.classList.toggle('an',s.id===b.dataset.s))});
 function erweitertSetzen(an){an=KCProfil.darstellung(an);$('erweitert').checked=an;document.body.classList.toggle('erweitert',an);if(!an&&$('evergleich').value){$('evergleich').value='';$('eanzeige').value='sim';if($('efall').value)ergebnisseLaden(false)}try{localStorage.setItem('kc_erweitert',an?'1':'0')}catch(e){}
- if(!an&&['p3d','p3dweg'].includes(werkzeug)&&!KCProfil.gefuehrt())werkzeugWahl('info');rechenHinweis();KCProfil.kurztexte()}
+ if(!an&&['p3d','p3dweg'].includes(werkzeug)&&!KCProfil.gefuehrt())werkzeugWahl('info');rechenHinweis();KCProfil.kurztexte();KCProfil.baumnamenSetzen()}
 $('erweitert').onchange=()=>{erweitertSetzen($('erweitert').checked);befehleLaden();if($('efall').value)ergebnisseLaden(false)};
 
 // ---------- Start ----------
@@ -420,7 +425,7 @@ async function start(){
   $('material').innerHTML=K.materialien.map(m=>`<option value="${m.name}">${m.name}${m.palm?' ('+m.palm+')':''}</option>`).join('');$('material').value='rasen';
   KCProfil.anwenden();
   $('bd').innerHTML=K.dichten.map(d=>`<option>${d}</option>`).join('');$('bd').value='mittel';
-  try{const g=await api('/api/gattungen');$('part').innerHTML=g.map(p=>`<option value="${p.gattung}">${p.gattung} (${p.hoehe_m} m, Ø ${p.kronendurchmesser_m} m${p.projektwerte?', Projektwerte':''})</option>`).join('')}
+  try{const g=await api('/api/gattungen');$('part').innerHTML=g.map(p=>`<option value="${p.gattung}"${p.projektwerte?' data-bibliothek="1" style="color:#1b6b42"':''}>${p.gattung}</option>`).join('');for(const o of $('part').options){const p=g.find(p=>p.gattung===o.value);o.dataset.gattung=p.gattung;o.dataset.name=p.gattung;o.dataset.zusatz=` (${p.hoehe_m} m, Ø ${p.kronendurchmesser_m} m)`}KCProfil.baumkatalog(g)}
   catch(e){$('part').innerHTML='<option value="">palm_csd nicht verfügbar</option>'}
   await antriebeLaden();KCProfil.rechenfelder();
   const so=await api('/api/standorte');STANDORTE=so;

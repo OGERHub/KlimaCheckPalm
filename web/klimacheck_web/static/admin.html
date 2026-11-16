@@ -23,14 +23,21 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
  <p class="hinweis">Gilt für Browser ohne Admin-Anmeldung. Laufende Simulationen werden nicht verändert oder beendet.</p>
  <p id="datei" class="hinweis"></p></section>
  <section><div class="row"><label>Profil bearbeiten <select id="profil"></select></label>
- <label>Neue Kennung <input id="neuekennung" placeholder="z. B. klasse_10" maxlength="32"></label>
+ <label>Neue Kennung (optional) <input id="neuekennung" placeholder="leer = automatisch" maxlength="32"></label>
  <button id="kopieren">Als neues Profil kopieren</button><button id="loeschen">Profil entfernen</button></div>
+ <p id="kopiestatus" class="hinweis" role="status" hidden></p>
  <label>Titel <input id="titel" size="45" maxlength="200"></label>
  <fieldset><legend>1 · Darstellung</legend><label>Vorgabe <select id="darstellung"><option value="einfach">Einfach: kurze Oberfläche, i-Grafiken</option><option value="ausfuehrlich">Ausführlich</option></select></label>
  <label><input id="wechsel" type="checkbox"> Nutzende dürfen die Detailanzeige wechseln</label></fieldset>
  <fieldset><legend>2 · Unterrichtsprofil</legend><div id="auswahlen"></div>
   <fieldset><legend>Baumvorlagen</legend><label><input id="baumalle" type="checkbox"> Freie Baumparameter erlauben</label>
-   <div id="baeume"></div><button id="baumneu">Baumvorlage hinzufügen</button></fieldset>
+   <label><input id="baumkatalogalle" type="checkbox"> Alle Baumvorlagen zulassen (auch neue Einträge)</label>
+   <p class="hinweis">Freie Parameter erlauben die Anpassung der angehakten Vorlagen. Die Auswahl wird dadurch nicht erweitert.</p>
+   <p id="baumhinweis" class="hinweis"></p>
+   <label>Suchen <input id="baumsuche" type="search" placeholder="Name oder Gattung"></label>
+   <div id="baumkatalog" class="auswahl"></div>
+   <details><summary>Eigene Vorlage zusätzlich anlegen</summary>
+    <div id="baeume"></div><button id="baumneu">Eigene Baumvorlage hinzufügen</button></details></fieldset>
   <fieldset><legend>Rechnung</legend><label>Startwetter <select id="startwetter"></select></label>
    <label>Vorhandenes Rechenprofil <select id="rechenprofil"></select></label>
    <details><summary>Werte und veränderbare Einstellungen</summary><p class="hinweis">Unangekreuzte Einstellungen sind festgelegt. Wetterauswahl benötigt bei mehreren Wetterlagen die Freigabe von antrieb und antrieb_reihe.</p>
@@ -74,15 +81,43 @@ function baeumeZeigen(t){$('baeume').replaceChildren();(t||[]).forEach(v=>{
  `<label data-einfach>Dichte <select data-param="dichte">${['licht','mittel','dicht'].map(k=>`<option ${k===(m.dichte||'mittel')?'selected':''}>${k}</option>`).join('')}</select></label>`;
  const sicht=()=>{const palm=b.querySelector('[data-typ]').value==='palm_baum';b.querySelectorAll('[data-palm]').forEach(e=>e.hidden=!palm);b.querySelectorAll('[data-einfach]').forEach(e=>e.hidden=palm)};b.querySelector('[data-typ]').onchange=sicht;sicht();$('baeume').appendChild(b)});
  baumsperre()}
-function baumsperre(){$('baeume').querySelectorAll('input,select').forEach(e=>e.disabled=$('baumalle').checked)}
-function baeumeLesen(){return [...$('baeume').children].filter(b=>b.querySelector('[data-aktiv]').checked).map(b=>{
+const baumschluessel=m=>JSON.stringify(Object.keys(m).sort().map(k=>[k,m[k]]));
+function baumlisteZeigen(t){
+ const pool=new Map(),selektiert=new Set((t||[]).map(v=>baumschluessel(v.massnahme)));
+ const dazu=(v,quelle)=>{const key=baumschluessel(v.massnahme);if(!pool.has(key))pool.set(key,{...klon(v),quelle})};
+ (t||[]).forEach(v=>dazu(v,'Gespeicherte Vorlage'));
+ (K.baumkatalog||[]).forEach(v=>{const key=baumschluessel(v.massnahme);if(pool.has(key))Object.assign(pool.get(key),{werte:v.werte,herkunft:v.herkunft,bibliothek:v.bibliothek});else dazu(v,v.bibliothek?'Repository-Baumbibliothek':'PALM-Katalog')});
+ Object.values(D.profile).forEach(p=>(p.unterricht.baumvorlagen||[]).forEach(v=>dazu(v,'Gespeicherte Vorlage')));
+ $('baumkatalog').replaceChildren();
+ const hinten=v=>/^(rieke|christ?)baum\b/i.test(v.name);
+ [...pool.values()].sort((a,b)=>Number(hinten(a))-Number(hinten(b))||a.name.localeCompare(b.name,'de')).forEach(v=>{
+  const l=document.createElement('label');l.style.alignItems='flex-start';const c=document.createElement('input');c.type='checkbox';c.dataset.baumwahl='1';c._vorlage=v;c.checked=t===null||selektiert.has(baumschluessel(v.massnahme));
+  const text=document.createElement('span'),name=document.createElement('b'),info=document.createElement('small'),deutsch=(K.baumnamen||{})[v.massnahme.gattung];name.textContent=(deutsch&&v.name===v.massnahme.gattung?deutsch+' ('+v.name+')':v.name)+(v.bibliothek?' · Bibliothekswerte':'');if(v.bibliothek)name.style.color='#1b6b42';
+  const w=v.werte||v.massnahme;info.textContent=[v.quelle,w.hoehe!=null?'H '+w.hoehe+' m':'',w.kronendurchmesser!=null?'Krone Ø '+w.kronendurchmesser+' m':w.kronenradius!=null?'Krone r '+w.kronenradius+' m':'',w.lai!=null?'LAI '+w.lai:''].filter(Boolean).join(' · ');
+  info.style.display='block';text.append(name,info);l.append(c,text);$('baumkatalog').appendChild(l);
+  c.onchange=()=>{if(!c.checked)return;const f=$('wahl_werkzeuge');if(f.querySelector('[data-alle]')?.checked)return;
+   for(const typ of [v.massnahme.typ,v.massnahme.typ==='palm_baum'?'palm_baum_entfernen':'baum_entfernen']){const e=f.querySelector(`[data-wert="${typ}"]`);if(e)e.checked=true}};
+ });
+ $('baumhinweis').textContent=K.baumhinweis||((K.baumkatalog||[]).length?'Alle Baumvorlagen sind auswählbar. Angepasste Bibliothekswerte sind grün markiert. Die passenden Baumwerkzeuge werden bei Auswahl mit freigegeben.':'Gespeicherte Vorlagen auswählen. Der Katalog ist derzeit nicht verfügbar.');
+ $('baumsuche').value='';baumSuche();baumsperre();
+}
+function baumSuche(){const q=$('baumsuche').value.toLocaleLowerCase('de');$('baumkatalog').querySelectorAll('label').forEach(l=>l.hidden=!l.textContent.toLocaleLowerCase('de').includes(q))}
+function baumsperre(){const alle=$('baumkatalogalle').checked;for(const id of ['baeume','baumkatalog'])$(id).querySelectorAll('input,select').forEach(e=>e.disabled=alle);$('baumalle').disabled=alle;if(alle)$('baumalle').checked=true}
+function eigeneBaeumeLesen(){return [...$('baeume').children].filter(b=>b.querySelector('[data-aktiv]').checked).map(b=>{
  const typ=b.querySelector('[data-typ]').value,m={typ},erlaubt=typ==='baum'?['hoehe','kronenansatz','kronenradius','dichte']:['gattung','hoehe','kronendurchmesser','stammdurchmesser','lai','form'];
  erlaubt.forEach(k=>{const v=b.querySelector(`[data-param="${k}"]`).value;if(v!=='')m[k]=['gattung','dichte'].includes(k)?v:Number(v)});
  if(b._vorlage.massnahme.art&&typ==='baum')m.art=b._vorlage.massnahme.art;
  return {id:b.querySelector('[data-id]').value,name:b.querySelector('[data-name]').value,massnahme:m}})}
+function baeumeLesen(){const aus=[],ids=new Set(),schluessel=new Set();
+ const vorlagen=[...$('baumkatalog').querySelectorAll('[data-baumwahl]:checked')].map(c=>klon(c._vorlage)).concat(eigeneBaeumeLesen());
+ for(const v of vorlagen){const key=baumschluessel(v.massnahme);if(schluessel.has(key))continue;schluessel.add(key);
+  const basis=v.id;let id=basis;for(let i=2;ids.has(id);i++){const ende='_'+i;id=basis.slice(0,32-ende.length)+ende}ids.add(id);
+  aus.push({id,name:v.name,massnahme:v.massnahme});
+ }return aus;
+}
 function einsammeln(){if(!D||!aktuell)return;const p=D.profile[aktuell];p.titel=$('titel').value;p.darstellung={modus:$('darstellung').value,wechsel:$('wechsel').checked};
  for(const f of ['werkzeuge','materialien','wetter','auswertungen','projekte'])p.unterricht[f]=lesenChecks('wahl_'+f);
- p.unterricht.baumvorlagen=$('baumalle').checked?null:baeumeLesen();p.rechte=lesenChecks('rechte');
+ p.unterricht.baumvorlagen=$('baumkatalogalle').checked?null:baeumeLesen();p.unterricht.baumparameter_frei=$('baumalle').checked;p.rechte=lesenChecks('rechte');
  p.rechnung.profil=$('rechenprofil').value;p.rechnung.veraenderbar=$('rechnungalle').checked?null:[...$('rechenwerte').querySelectorAll('[data-frei]:checked')].map(e=>e.dataset.frei);
  const vorher={...K.vorgaben,...K.rechenprofile[p.rechnung.profil]};p.rechnung.werte={};
  $('rechenwerte').querySelectorAll('[data-rechenwert]').forEach(e=>{let v;try{v=e.dataset.text?(e.value||null):JSON.parse(e.value)}catch(x){throw Error(e.dataset.rechenwert+': Zahl oder null eingeben')}
@@ -94,17 +129,26 @@ function zeigen(name){aktuell=name;const p=D.profile[name];optionen($('aktiv'),O
  optionen($('profil'),Object.fromEntries(Object.entries(D.profile).map(([k,p])=>[k,p.titel])),name);$('titel').value=p.titel;$('darstellung').value=p.darstellung.modus;$('wechsel').checked=p.darstellung.wechsel;
  $('auswahlen').replaceChildren();for(const [f,titel] of Object.entries({werkzeuge:'Werkzeuge',materialien:'Materialien',wetter:'Wetterlagen',auswertungen:'Auswertungen',projekte:'Projekte'})){
   const field=document.createElement('fieldset'),leg=document.createElement('legend'),div=document.createElement('div');leg.textContent=titel;div.id='wahl_'+f;field.append(leg,div);$('auswahlen').appendChild(field);checks(div.id,K[f],p.unterricht[f])}
- checks('rechte',K.rechte,p.rechte,false);$('baumalle').checked=p.unterricht.baumvorlagen===null;baeumeZeigen(p.unterricht.baumvorlagen);
+ checks('rechte',K.rechte,p.rechte,false);$('baumalle').checked=p.unterricht.baumparameter_frei??p.unterricht.baumvorlagen===null;$('baumkatalogalle').checked=p.unterricht.baumvorlagen===null;baumlisteZeigen(p.unterricht.baumvorlagen);baeumeZeigen([]);
  optionen($('rechenprofil'),Object.fromEntries(Object.keys(K.rechenprofile).map(k=>[k,k])),p.rechnung.profil);rechnungZeigen(p);$('startwetter').replaceChildren();wetterStart(p);$('wahl_wetter').onchange=()=>wetterStart(p);$('json').value=JSON.stringify(D,null,2)}
 async function laden(){const [d,k]=await Promise.all([api('/api/admin/profile'),api('/api/admin/katalog')]);D=d.konfiguration;K=k;revision=d.revision;aktuell=null;$('datei').textContent=d.datei;zeigen(D.aktiv);$('editor').hidden=false;$('anmeldung').hidden=true;$('abmelden').hidden=false;melden('Profile geladen. Änderungen gelten nach dem Speichern.')}
 async function sicher(fn){try{await fn()}catch(e){melden(e.message,true)}}
 $('login').onsubmit=e=>{e.preventDefault();sicher(async()=>{await api('/api/admin/anmelden',{passwort:$('passwort').value});$('passwort').value='';await laden()})};
-$('abmelden').onclick=()=>sicher(async()=>{await api('/api/admin/abmelden',{});location.reload()});
+$('abmelden').onclick=()=>sicher(async()=>{await api('/api/admin/abmelden',{});location.href='/'});
 $('profil').onchange=()=>sicher(()=>{const n=$('profil').value;einsammeln();zeigen(n)});
 $('rechenprofil').onchange=()=>sicher(()=>{const n=$('rechenprofil').value;einsammeln();D.profile[aktuell].rechnung.profil=n;D.profile[aktuell].rechnung.werte={};rechnungZeigen(D.profile[aktuell])});
-$('baumalle').onchange=baumsperre;
-$('baumneu').onclick=()=>sicher(()=>{const t=baeumeLesen();let i=1;while(t.some(t=>t.id==='baum_'+i))i++;t.push({id:'baum_'+i,name:'Neuer Baum',massnahme:{typ:'baum',hoehe:12,kronenansatz:3,kronenradius:4,dichte:'mittel'}});$('baumalle').checked=false;baeumeZeigen(t)});
-$('kopieren').onclick=()=>sicher(()=>{einsammeln();const n=$('neuekennung').value.trim();if(!/^[a-z0-9_]{1,32}$/.test(n)||D.profile[n])throw Error('Neue, noch freie Kennung eingeben: a–z, 0–9, _');D.profile[n]=klon(D.profile[aktuell]);D.profile[n].titel+=' (Kopie)';zeigen(n);$('neuekennung').value=''});
+$('baumkatalogalle').onchange=baumsperre;
+$('baumsuche').oninput=baumSuche;
+$('baumneu').onclick=()=>sicher(()=>{const t=eigeneBaeumeLesen(),alle=baeumeLesen();let i=1;while(alle.some(t=>t.id==='baum_'+i))i++;t.push({id:'baum_'+i,name:'Neuer Baum',massnahme:{typ:'baum',hoehe:12,kronenansatz:3,kronenradius:4,dichte:'mittel'}});$('baumkatalogalle').checked=false;baeumeZeigen(t);baumsperre()});
+$('kopieren').onclick=()=>sicher(()=>{
+ let n=$('neuekennung').value.trim();
+ if(!n){const basis=aktuell.slice(0,26)+'_kopie';n=basis;for(let i=2;D.profile[n];i++){const ende='_'+i;n=basis.slice(0,32-ende.length)+ende}}
+ const fehler=!/^[a-z0-9_]{1,32}$/.test(n)?'Kennung: 1–32 Zeichen a–z, 0–9, _. Leer lassen für einen automatischen Namen.':D.profile[n]?'Diese Profilkennung ist bereits vergeben. Eine andere wählen oder das Feld leer lassen.':null;
+ if(fehler){$('kopiestatus').textContent=fehler;$('kopiestatus').className='hinweis fehler';$('kopiestatus').hidden=false;$('neuekennung').focus();throw Error(fehler)}
+ einsammeln();D.profile[n]=klon(D.profile[aktuell]);D.profile[n].titel+=' (Kopie)';zeigen(n);$('neuekennung').value='';
+ const text='Kopie „'+n+'“ angelegt. Zum Behalten oben „Speichern und anwenden“ wählen.';
+ $('kopiestatus').textContent=text;$('kopiestatus').className='hinweis';$('kopiestatus').hidden=false;melden(text);
+});
 $('loeschen').onclick=()=>sicher(()=>{einsammeln();if(Object.keys(D.profile).length===1)throw Error('Mindestens ein Profil behalten');if(aktuell===D.aktiv)throw Error('Zuerst ein anderes aktives Profil wählen');delete D.profile[aktuell];zeigen(D.aktiv)});
 $('speichern').onclick=()=>sicher(async()=>{einsammeln();const d=await api('/api/admin/profile',{konfiguration:D,revision});D=d.konfiguration;revision=d.revision;zeigen(aktuell);melden('Gespeichert. Aktiv: '+D.profile[D.aktiv].titel+'. Andere Browser übernehmen die Ansicht innerhalb von 20 Sekunden; die API prüft ab sofort das Profil.')});
 $('neuladen').onclick=()=>sicher(laden);

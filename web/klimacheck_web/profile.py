@@ -121,7 +121,10 @@ def pruefe(d):
         _objekt(a, ("modus", "wechsel"), name + ".darstellung")
         if a["modus"] not in ("einfach", "ausfuehrlich") or type(a["wechsel"]) is not bool:
             raise ValueError("Darstellung: einfach/ausfuehrlich und wechsel = true/false")
-        _objekt(u, ("werkzeuge", "materialien", "baumvorlagen", "wetter", "auswertungen", "projekte"), name + ".unterricht")
+        felder = ("werkzeuge", "materialien", "baumvorlagen", "wetter", "auswertungen", "projekte")
+        _objekt(u, felder + (("baumparameter_frei",) if "baumparameter_frei" in u else ()), name + ".unterricht")
+        if "baumparameter_frei" in u and type(u["baumparameter_frei"]) is not bool:
+            raise ValueError("baumparameter_frei: true oder false")
         for k in ("werkzeuge", "materialien", "wetter", "auswertungen", "projekte"):
             _liste(u[k], name + "." + k, {"werkzeuge": WERKZEUGE, "auswertungen": AUSWERTUNGEN}.get(k))
         _liste(p["rechte"], name + ".rechte", RECHTE)
@@ -249,7 +252,29 @@ def hat(p, recht):
 def offen(p):
     return p is None or (set(p["rechte"]) == set(RECHTE) and p["rechnung"]["veraenderbar"] is None
                          and p["rechnung"]["profil"] == "les_standard" and not p["rechnung"]["werte"]
-                         and all(v is None for v in p["unterricht"].values()))
+                         and alle_auswahlen(p))
+
+
+def alle_auswahlen(p):
+    return all(p["unterricht"][k] is None for k in
+               ("werkzeuge", "materialien", "baumvorlagen", "wetter", "auswertungen", "projekte"))
+
+
+def baum_erlaubt(p, m, vorlagen):
+    parameter = {k: v for k, v in m.items() if k not in ("x", "y", "vorlage")}
+    if not parameter.get("art"):
+        parameter.pop("art", None)
+    if any(parameter == v["massnahme"] for v in vorlagen):
+        return True
+    if not p["unterricht"].get("baumparameter_frei", False):
+        return False
+    # Veränderbar sind die Baumparameter, nicht die freigegebene Gattung oder der Typ.
+    aenderbar = ({"hoehe", "kronenansatz", "kronenradius", "dichte", "art"} if m["typ"] == "baum" else
+                 {"hoehe", "kronendurchmesser", "stammdurchmesser", "lai", "form"})
+    fest = {k: v for k, v in parameter.items() if k not in aenderbar}
+    return any(m.get("vorlage") == t["id"] and
+               fest == {k: v for k, v in t["massnahme"].items() if k not in aenderbar}
+               for t in vorlagen)
 
 
 def auswahl(p, feld, wert):
@@ -279,12 +304,8 @@ def massnahmen_pruefen(p, massnahmen):
         if p is not None and m.get("typ") in ("baum", "palm_baum"):
             t = p["unterricht"]["baumvorlagen"]
             if t is not None:
-                parameter = {k: v for k, v in m.items() if k not in ("x", "y", "vorlage")}
-                # Freitext-Art des bisherigen Baumwerkzeugs ist optional.
-                if not parameter.get("art"):
-                    parameter.pop("art", None)
-                if not any(parameter == v["massnahme"] for v in t):
-                    raise Verboten("Baumparameter entsprechen keiner freigegebenen Vorlage")
+                if not baum_erlaubt(p, m, t):
+                    raise Verboten("Baum oder Parameter sind im Unterrichtsprofil nicht freigegeben")
 
 
 def einstellungen(p, geliefert):
@@ -324,7 +345,7 @@ def start_pruefen(sp, p, fall):
     fall_pruefen(sp, p, fall)
     # Im vollständig offenen Modus bleiben vorhandene Jobs ohne neue Metadaten startbar.
     if p is None or (p["rechnung"]["veraenderbar"] is None and
-                     all(v is None for v in p["unterricht"].values())):
+                     alle_auswahlen(p)):
         return
     job = sp.k.jobs / sp._fall(fall)
     meta = job / f"{fall}_webprofil.json"

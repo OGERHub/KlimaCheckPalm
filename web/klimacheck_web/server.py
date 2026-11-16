@@ -38,6 +38,11 @@ def _sichtbar(liste, feld, kennung):
     return [e for e in liste if profile.auswahl(p, feld, e.get(kennung))]
 
 
+def _baumnamen():
+    import json
+    return json.loads((Path(__file__).parent / "baumnamen.json").read_text(encoding="utf-8"))
+
+
 def _fehler(fn):
     try:
         return fn()
@@ -205,7 +210,20 @@ def admin_profile():
 def admin_katalog():
     import json
     reihen = sp.messreihen()
+    baumkatalog, baumhinweis = [], ""
+    try:
+        from klimacheck_core.palm_baum import aufgeloest, bibliothek
+        repo_gattungen = set(bibliothek()["gattungen"])
+        for g in sorted(sp.gattungen(), key=lambda e: e["gattung"]):
+            massnahme = {"typ": "palm_baum", "gattung": g["gattung"]}
+            werte, herkunft = aufgeloest(massnahme)
+            baumkatalog.append({"id": f"palm_{g['typ']}", "name": g["gattung"],
+                                "massnahme": massnahme, "werte": werte, "herkunft": herkunft,
+                                "bibliothek": g["gattung"] in repo_gattungen})
+    except (RuntimeError, ImportError, OSError, ValueError) as e:
+        baumhinweis = f"Baumbibliothek kann nicht vollständig aufgelöst werden: {e}. Gespeicherte Vorlagen bleiben erhalten."
     return {"werkzeuge": profile.WERKZEUGE, "rechte": profile.RECHTE, "auswertungen": profile.AUSWERTUNGEN,
+            "baumkatalog": baumkatalog, "baumhinweis": baumhinweis, "baumnamen": _baumnamen(),
             "materialien": {m["name"]: m["name"] for m in sp.katalog["materialien"].values()},
             "projekte": {s["id"]: s.get("name") or s["id"] for s in sp.standorte()},
             "wetter": {a["name"]: a["name"] for a in sp.antriebe()} | {r["id"]: r["name"] for r in reihen},
@@ -258,7 +276,16 @@ def katalog():
 @app.get("/api/gattungen")
 def gattungen():
     """PALM-Baumgattungen (palm_csd tree_defaults) mit Vorgaben; Projektwerte markiert."""
-    return _fehler(lambda: sorted(sp.gattungen(), key=lambda g: g["gattung"]))
+    def lesen():
+        from klimacheck_core.palm_baum import aufgeloest
+        aus = []
+        namen = _baumnamen()
+        for g in sp.gattungen():
+            w, _ = aufgeloest({"gattung": g["gattung"]})
+            aus.append(dict(g, deutsch=namen.get(g["gattung"]), hoehe_m=w["hoehe"], kronendurchmesser_m=w["kronendurchmesser"],
+                            form=w["form"], lai_sommer=w["lai"]))
+        return sorted(aus, key=lambda g: g["gattung"])
+    return _fehler(lesen)
 
 
 @app.get("/api/standorte")

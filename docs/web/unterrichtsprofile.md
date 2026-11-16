@@ -14,15 +14,30 @@ Serverprüfung: `web/klimacheck_web/profile.py`, Anbindung: `server.py`.
 2. **Admin** öffnen und das Passwort eingeben. Die Anmeldung gilt acht Stunden
    im jeweiligen Browser. **Abmelden** beendet sie dort. Eine Passwortänderung
    macht bisherige Admin-Cookies nach Übernahme durch den Server ungültig.
-3. Ein Profil bearbeiten oder unter einer neuen Kennung kopieren. Werkzeuge,
-   Materialien, Wetterlagen, Auswertungen und Projekte an-/abhaken; Baumvorlagen
-   über die Eingabefelder pflegen. Die Rechte stehen in einem eigenen Abschnitt.
+3. Ein Profil bearbeiten oder kopieren. Eine neue Kennung ist optional; ohne
+   Eingabe erzeugt der Kopierknopf einen freien Namen wie `unterricht_kopie`.
+   Die Rückmeldung am Kopierbereich nennt den Namen und den noch nötigen
+   Speicherschritt. Kopieren verändert nicht das aktive Profil. Werkzeuge,
+   Materialien, Wetterlagen, Auswertungen und Projekte an-/abhaken. Bei den Bäumen
+   die vorhandenen Vorlagen des vollständigen PALM-Katalogs und gespeicherte eigene
+   Vorlagen ankreuzen; die Suche filtert die Liste. Die zugehörigen Baumwerkzeuge
+   werden beim Ankreuzen mit freigegeben. Neue Parametersätze sind optional unter
+   „Eigene Vorlage zusätzlich anlegen“ erreichbar. Die Rechte stehen separat.
+   **Freie Baumparameter erlauben** macht die angehakten Vorlagen veränderbar,
+   ohne weitere Bäume freizugeben. Ohne das Häkchen gelten ihre Werte fest.
+   **Alle Baumvorlagen zulassen** öffnet ausdrücklich den gesamten Katalog samt
+   freien Parametern. RiekeBaum und ChristBaum stehen am Ende der Listen.
+   Repository-Vorlagen sind grün und mit „Bibliothekswerte“ gekennzeichnet,
+   auch in den Baum-Auswahlboxen der normalen Oberfläche.
+   Im einfachen Modus werden deutsche Namen aus `web/klimacheck_web/baumnamen.json`
+   vorangestellt, beispielsweise „Lärche (Larix)“. Die botanische Kennung bleibt erhalten.
 4. Oben das **aktive Unterrichtsprofil** wählen und **Speichern und anwenden**.
    Die API prüft folgende Anfragen sofort dagegen; andere Browser laden ihre
    Oberfläche spätestens nach dem nächsten Profilabruf neu (alle 20 Sekunden).
 
 Adminrechte gelten auch beim Wechsel zur normalen Oberfläche, bis zur Abmeldung
 oder bis das Cookie abläuft. Die Darstellung bleibt unabhängig davon wählbar.
+Nach dem Speichern führt **Abmelden** direkt zurück zur normalen Oberfläche.
 Zum Prüfen der Schüleransicht einen anderen Browser oder ein privates Fenster
 verwenden. Der normale LAN-Schlüssel `KC_ZUGANG` verleiht keine Adminrechte;
 auch localhost braucht für Adminaktionen das gesonderte Passwort.
@@ -46,6 +61,7 @@ nächsten Anfrage gelesen. Eine beschädigte Datei muss direkt berichtigt werden
 | `unterricht.werkzeuge` | Maßnahmentypen des vorhandenen Szenariomoduls |
 | `unterricht.materialien` | Erlaubte Bodenmaterialien aus dem vorhandenen Katalog |
 | `unterricht.baumvorlagen` | Benannte Parameterbäume oder PALM-Bäume ohne Position; die Position wird auf der Karte gewählt |
+| `unterricht.baumparameter_frei` | Optionales Boolean: Parameter der ausgewählten Vorlagen veränderbar; bei einer Liste ohne diesen Schlüssel gelten deren Werte fest |
 | `unterricht.wetter` | Namen idealer Wetterprofile oder Kennungen vorhandener Messreihen |
 | `unterricht.auswertungen` | Gruppen wie `utci`, `pt`, `mrt`, `ofl`, `luft`, `wind`, `bilanz`, `tiefe`, `weitere` |
 | `unterricht.projekte` | Freigegebene Projekt-/Standortkennungen |
@@ -55,11 +71,25 @@ nächsten Anfrage gelesen. Eine beschädigte Datei muss direkt berichtigt werden
 | `rechte` | Explizit freigegebene Webaktionen |
 
 Bei Auswahllisten heißt `null`: alle, einschließlich später hinzukommender
-Einträge. `[]` heißt: keine. Bei `baumvorlagen` bedeutet `null` freie Parameter;
-eine Liste erlaubt ausschließlich deren Parametersätze. Die vorhandene
-Parameterprüfung bleibt bestehen. PALM-Gattungen werden wie bisher bei der
-Anwendung gegen palm_csd aufgelöst; die Profilpflege benötigt diese Installation
-nicht. Bei mehreren wählbaren Wetterlagen `antrieb` und `antrieb_reihe` als
+Einträge. `[]` heißt: keine. Bei `baumvorlagen` bedeutet `null` wie bisher alle
+Bäume mit freien Parametern. Eine Liste legt die angebotenen Vorlagen fest;
+`baumparameter_frei: true` erlaubt deren Anpassung. Bei PALM-Bäumen bleibt die
+Gattung auf die ausgewählte Vorlage begrenzt; Höhe, Kronendurchmesser und LAI
+sind über die bestehenden Felder veränderbar. Bei Parameterbäumen werden Höhe,
+Kronenansatz, Kronenradius, Dichte und Art vorbelegt und bearbeitbar.
+Die API akzeptiert Anpassungen nur mit Bezug auf eine freigegebene Vorlage;
+unveränderte bisherige Maßnahmen bleiben auch ohne diesen Bezug zulässig.
+Die vorhandene
+Parameterprüfung bleibt bestehen. Im vollständigen Katalog sind Gattungen mit Eintrag in
+`core/klimacheck_core/baumbibliothek.json` grün hervorgehoben; alle anderen Katalogeinträge
+bleiben ebenfalls auswählbar. Die Anzeige nutzt die vorhandene
+Parameterauflösung: Repository-Werte haben Vorrang, fehlende Parameter stammen aus
+PALM. Gespeichert wird die Gattungsreferenz ohne erfundene oder zusätzlich festgeschriebene
+Parameter. Bereits gespeicherte eigene Parametersätze bleiben unverändert auswählbar.
+Ist der externe Katalog nicht verfügbar, nennt die Oberfläche dies ausdrücklich.
+PALM-Gattungen werden wie bisher bei der
+Anwendung gegen palm_csd aufgelöst. Ohne verfügbare Installation bleiben gespeicherte
+Vorlagen und die übrige Profilpflege zugänglich. Bei mehreren wählbaren Wetterlagen `antrieb` und `antrieb_reihe` als
 veränderbar freigeben. Das Startwetter ist im Formular separat wählbar; bei
 Messreihen muss auch der vorgegebene Tag im verfügbaren Zeitraum liegen oder
 die Tagwahl freigegeben werden. Wetter-, Projekt- und Profilkennungen sind keine Dateipfade.
@@ -88,7 +118,7 @@ Modus bedeutet keine Änderung der Modellphysik und ist selbst keine Berechtigun
 ## Durchsetzung und Kompatibilität
 
 Die Web-API prüft Rechte, Projekte, Maßnahmentypen, Bodenmaterialien,
-Baumparametersätze, Wetter und Auswertungsgruppen. Import und Kopieren werden
+Baumvorlagen samt Parameterfreigabe, Wetter und Auswertungsgruppen. Import und Kopieren werden
 ebenfalls geprüft. Vor der Vorbereitung einer Simulation wird die ganze
 Maßnahmenliste gegen das aktive Profil geprüft. Versteckte oder manipulierte
 Browserfelder erlauben keine Abweichung von festgelegten Rechenwerten.

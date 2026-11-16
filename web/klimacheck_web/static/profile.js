@@ -1,7 +1,7 @@
 /* Darstellung und Auswahl der vom Server durchgesetzten Unterrichtsprofile. */
 'use strict';
 var KCProfil = (() => {
- let stand=null, beobachter=null;
+ let stand=null, beobachter=null,bibliothek=new Set(),namen=new Map();
  const elem=id=>document.getElementById(id);
  const werkzeuge={kreis:'belag',rechteck:'belag',vzelle:'vegetation_zellen',baum:'baum',entfernen:'baum_entfernen',p3d:'palm_baum',p3dweg:'palm_baum_entfernen',fassade:'fassadengruen',dach:'dachgruen',neubau:'gebaeude',abriss:'abriss',gaendern:'gebaeude_aendern'};
  const gruppe=g=>({utci:'utci',bio_utci:'utci',bio_perct:'pt',bio_mrt:'mrt',tsurf:'ofl',ta2m:'luft',ta_2m:'luft',wind:'wind',bilanz:'bilanz',tiefe:'tiefe',rad_net:'bilanz',shf:'bilanz',qsws:'bilanz',ghf:'bilanz'}[g.replace(/_av$/,'')]||'weitere');
@@ -18,17 +18,36 @@ var KCProfil = (() => {
   if(!aktiv()||!['baum','palm_baum'].includes(m.typ)||stand.profil.unterricht.baumvorlagen===null)return m;
   const id=elem('baumvorlage').value,t=stand.profil.unterricht.baumvorlagen.find(t=>t.id===id&&t.massnahme.typ===m.typ);
   if(!t)throw Error('Eine freigegebene Baumvorlage wählen.');
+  if(stand.profil.unterricht.baumparameter_frei){
+   const basis={...t.massnahme},felder=m.typ==='baum'?['hoehe','kronenansatz','kronenradius','dichte','art']:['hoehe','kronendurchmesser','lai'];
+   for(const k of felder){delete basis[k];if(m[k]!==undefined)basis[k]=m[k]}
+   return {...basis,x:m.x,y:m.y,vorlage:t.id};
+  }
   return {...t.massnahme,x:m.x,y:m.y,vorlage:t.id};
  }
  function baumfeld(w){
   const t=aktiv()?stand.profil.unterricht.baumvorlagen:null,typ=werkzeuge[w],an=t!==null&&['baum','palm_baum'].includes(typ);
   weg(elem('baumvorlagenbox'),!an);
+  weg(elem('part').closest('label'),an&&typ==='palm_baum');
   if(!an)return;
   const s=elem('baumvorlage'),alt=s.value;s.replaceChildren();
-  t.filter(t=>t.massnahme.typ===typ).forEach(t=>{const o=document.createElement('option');o.value=t.id;o.textContent=t.name;s.appendChild(o)});
+  const hinten=v=>/^(rieke|christ?)baum\b/i.test(v.name);
+  t.filter(t=>t.massnahme.typ===typ).sort((a,b)=>Number(hinten(a))-Number(hinten(b))).forEach(t=>{const o=document.createElement('option');o.value=t.id;const latein=t.massnahme.gattung;o.dataset.name=t.name;if(latein)o.dataset.gattung=latein;o.textContent=t.name;if(bibliothek.has(latein)){o.dataset.bibliothek='1';o.style.color='#1b6b42'}s.appendChild(o)});
   if([...s.options].some(o=>o.value===alt))s.value=alt;
-  document.querySelectorAll('.werkzeugfeld').forEach(f=>{if(f.dataset.fuer===w)f.classList.remove('an')});
+  const frei=!!stand.profil.unterricht.baumparameter_frei;
+  const vorbelegen=()=>{bibliotheksfarbe(s);if(!frei)return;const m=t.find(v=>v.id===s.value)?.massnahme||{};
+   const felder=typ==='baum'?{bh:'hoehe',ba:'kronenansatz',br:'kronenradius',bd:'dichte',bart:'art'}:{ph:'hoehe',pk:'kronendurchmesser',pl:'lai'};
+   Object.entries(felder).forEach(([id,k])=>{elem(id).value=m[k]??''});
+  };
+  baumnamenSetzen();vorbelegen();s.onchange=vorbelegen;
+  document.querySelectorAll('.werkzeugfeld').forEach(f=>{if(f.dataset.fuer===w)f.classList.toggle('an',frei)});
  }
+ function bibliotheksfarbe(s){s.style.color=s.selectedOptions[0]?.dataset.bibliothek==='1'?'#1b6b42':''}
+ function baumnamenSetzen(){if(typeof document==='undefined')return;const einfach=!document.body.classList.contains('erweitert');
+  for(const id of ['part','baumvorlage'])for(const o of elem(id).options){if(!o.dataset.gattung)continue;const latein=o.dataset.gattung,deutsch=namen.get(latein),eigen=o.dataset.name!==latein;
+   o.textContent=(einfach&&deutsch&&!eigen?deutsch+' ('+latein+')':o.dataset.name)+(o.dataset.zusatz||'')+(o.dataset.bibliothek==='1'?' · Bibliothekswerte':'')}
+ }
+ function baumkatalog(g){bibliothek=new Set(g.filter(v=>v.projektwerte).map(v=>v.gattung));namen=new Map(g.map(v=>[v.gattung,v.deutsch]));baumnamenSetzen();const s=elem('part');bibliotheksfarbe(s);s.addEventListener('change',()=>bibliotheksfarbe(s))}
  function einstellungen(b){
   if(!aktiv()||stand.offen)return b;
   const aus={...b};Object.entries(stand.rechnung).forEach(([k,v])=>{if(!frei(k))aus[k]=v});return aus;
@@ -80,10 +99,11 @@ var KCProfil = (() => {
  }
  function anwenden(){
   if(!stand)return;
-  elem('profilname').textContent=stand.admin?'Admin':stand.offen?'':stand.profil.titel;
+  elem('profilname').textContent=stand.offen?'':stand.profil.titel;
+  elem('adminlink').title=stand.admin?'Admin angemeldet':'Profilverwaltung';
   const s=elem('material'),alt=s.value;[...s.options].forEach(o=>{if(!auswahl('materialien',o.value))o.remove()});
   if([...s.options].some(o=>o.value===alt))s.value=alt;
-  sichtbarkeit();kurztexte();
+  sichtbarkeit();kurztexte();baumnamenSetzen();
  }
  async function laden(){const r=await fetch('/api/profil',{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.detail||'Unterrichtsprofil nicht lesbar');stand=d;return d}
  function beobachten(){
@@ -92,7 +112,7 @@ var KCProfil = (() => {
   beobachter.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['title']});
   setInterval(async()=>{try{const r=await fetch('/api/profil',{cache:'no-store'});if(!r.ok)return;const d=await r.json();if(d.revision!==stand.revision||d.admin!==stand.admin)location.reload()}catch(e){}},20000);
  }
- return {laden,anwenden,beobachten,darstellung,werkzeug,groesse,gefuehrt,baum,baumfeld,einstellungen,rechenfelder,kurztexte,
+ return {laden,anwenden,beobachten,darstellung,werkzeug,groesse,gefuehrt,baum,baumfeld,einstellungen,rechenfelder,kurztexte,baumkatalog,baumnamenSetzen,
          // Reine Funktionen auch ohne Browser prüfbar.
          gruppe,auswahl,recht,_setzen:d=>{stand=d}};
 })();
