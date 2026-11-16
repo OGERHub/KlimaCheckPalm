@@ -45,6 +45,15 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
  </fieldset>
  <fieldset><legend>3 · Berechtigung</legend><div id="rechte" class="auswahl"></div></fieldset>
  </section>
+ <section id="nutzerverwaltung" hidden><h2>Nutzerzugänge</h2>
+ <p id="nutzer_modus" class="hinweis"></p>
+ <p class="hinweis">Kennungen bezeichnen Personen oder Gruppen; E-Mail-Adressen werden nicht verifiziert.
+ Zuordnungen gelten nach dem Speichern sofort. Entfernen und Tokenwechsel sperren bestehende Nutzersitzungen;
+ laufende Simulationen bleiben bestehen.</p>
+ <div style="overflow-x:auto"><table><thead><tr><th>E-Mail / Kennung</th><th>Zugangstoken</th><th>Profil</th><th>Aktionen</th></tr></thead>
+ <tbody id="nutzer_liste"></tbody></table></div>
+ <div class="row"><button id="nutzer_neu">Nutzer hinzufügen</button><button id="nutzer_speichern" class="haupt">Nutzer speichern</button>
+ <button id="nutzer_laden">Nutzer neu laden</button></div><p id="nutzer_meldung" class="hinweis" role="status"></p></section>
  <section><details><summary>JSON direkt bearbeiten und austauschen</summary>
  <p class="hinweis">Formular und JSON sind dieselbe Konfiguration. „JSON ins Formular übernehmen“ prüft die Syntax; gespeichert wird erst mit „Speichern und anwenden“.</p>
  <button id="jsonzeigen">Formular als JSON anzeigen</button><button id="jsonuebernehmen">JSON ins Formular übernehmen</button>
@@ -131,7 +140,7 @@ function zeigen(name){aktuell=name;const p=D.profile[name];optionen($('aktiv'),O
   const field=document.createElement('fieldset'),leg=document.createElement('legend'),div=document.createElement('div');leg.textContent=titel;div.id='wahl_'+f;field.append(leg,div);$('auswahlen').appendChild(field);checks(div.id,K[f],p.unterricht[f])}
  checks('rechte',K.rechte,p.rechte,false);$('baumalle').checked=p.unterricht.baumparameter_frei??p.unterricht.baumvorlagen===null;$('baumkatalogalle').checked=p.unterricht.baumvorlagen===null;baumlisteZeigen(p.unterricht.baumvorlagen);baeumeZeigen([]);
  optionen($('rechenprofil'),Object.fromEntries(Object.keys(K.rechenprofile).map(k=>[k,k])),p.rechnung.profil);rechnungZeigen(p);$('startwetter').replaceChildren();wetterStart(p);$('wahl_wetter').onchange=()=>wetterStart(p);$('json').value=JSON.stringify(D,null,2)}
-async function laden(){const [d,k]=await Promise.all([api('/api/admin/profile'),api('/api/admin/katalog')]);D=d.konfiguration;K=k;revision=d.revision;aktuell=null;$('datei').textContent=d.datei;zeigen(D.aktiv);$('editor').hidden=false;$('anmeldung').hidden=true;$('abmelden').hidden=false;melden('Profile geladen. Änderungen gelten nach dem Speichern.')}
+async function laden(){const [d,k]=await Promise.all([api('/api/admin/profile'),api('/api/admin/katalog')]);D=d.konfiguration;K=k;revision=d.revision;aktuell=null;$('datei').textContent=d.datei;zeigen(D.aktiv);$('editor').hidden=false;$('anmeldung').hidden=true;$('abmelden').hidden=false;melden('Profile geladen. Änderungen gelten nach dem Speichern.');globalThis.KCBenutzer?.laden()}
 async function sicher(fn){try{await fn()}catch(e){melden(e.message,true)}}
 $('login').onsubmit=e=>{e.preventDefault();sicher(async()=>{await api('/api/admin/anmelden',{passwort:$('passwort').value});$('passwort').value='';await laden()})};
 $('abmelden').onclick=()=>sicher(async()=>{await api('/api/admin/abmelden',{});location.href='/'});
@@ -150,11 +159,11 @@ $('kopieren').onclick=()=>sicher(()=>{
  $('kopiestatus').textContent=text;$('kopiestatus').className='hinweis';$('kopiestatus').hidden=false;melden(text);
 });
 $('loeschen').onclick=()=>sicher(()=>{einsammeln();if(Object.keys(D.profile).length===1)throw Error('Mindestens ein Profil behalten');if(aktuell===D.aktiv)throw Error('Zuerst ein anderes aktives Profil wählen');delete D.profile[aktuell];zeigen(D.aktiv)});
-$('speichern').onclick=()=>sicher(async()=>{einsammeln();const d=await api('/api/admin/profile',{konfiguration:D,revision});D=d.konfiguration;revision=d.revision;zeigen(aktuell);melden('Gespeichert. Aktiv: '+D.profile[D.aktiv].titel+'. Andere Browser übernehmen die Ansicht innerhalb von 20 Sekunden; die API prüft ab sofort das Profil.')});
+$('speichern').onclick=()=>sicher(async()=>{einsammeln();const d=await api('/api/admin/profile',{konfiguration:D,revision});D=d.konfiguration;revision=d.revision;zeigen(aktuell);melden('Gespeichert. Aktiv: '+D.profile[D.aktiv].titel+'. Andere Browser übernehmen die Ansicht innerhalb von 20 Sekunden; die API prüft ab sofort das Profil.');globalThis.KCBenutzer?.profileAktualisieren()});
 $('neuladen').onclick=()=>sicher(laden);
 $('jsonzeigen').onclick=()=>sicher(()=>{einsammeln();$('json').value=JSON.stringify(D,null,2)});
 $('jsonuebernehmen').onclick=()=>sicher(()=>{const d=JSON.parse($('json').value);if(d.version!==1||!d.profile?.[d.aktiv])throw Error('version, aktiv und profile prüfen');D=d;zeigen(D.aktiv);melden('JSON übernommen, noch nicht gespeichert.')});
 $('download').onclick=()=>sicher(()=>{einsammeln();const url=URL.createObjectURL(new Blob([JSON.stringify(D,null,2)+'\n'],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='unterrichtsprofile.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
 $('upload').onchange=()=>sicher(async()=>{const f=$('upload').files[0];if(f)$('json').value=await f.text();melden('JSON geladen. Zum Bearbeiten ins Formular übernehmen.')});
 sicher(async()=>{const s=await api('/api/admin/session');if(s.admin)await laden();else{melden('Admin-Anmeldung erforderlich.');if(!s.eingerichtet)$('einrichtung').textContent='Auf dem Server KC_ADMIN_PASSWORT setzen. Es gibt kein voreingestelltes Passwort.'}});
-</script></body></html>
+</script><script src="/benutzer.js"></script></body></html>

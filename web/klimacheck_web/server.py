@@ -17,7 +17,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel
 
-from . import ergebnisse, lieferung, plan, profile, schnitte, werkzeuge, zugang
+from . import benutzer, ergebnisse, lieferung, plan, profile, schnitte, werkzeuge, zugang
 from .batch import Batches
 from .speicher import Speicher
 
@@ -31,6 +31,19 @@ STATIC = Path(__file__).parent / "static"
 def profil_speicher():
     import os
     return profile.Profile(Path(os.environ.get("KC_PROFILE", str(sp.k.daten / "gemeinsam/unterrichtsprofile.json"))).expanduser())
+
+
+def benutzer_speicher():
+    import os
+    return benutzer.Benutzer(Path(os.environ.get("KC_BENUTZER", str(Path.home() / ".config/klimacheck/benutzer_profile.json"))).expanduser())
+
+
+def nutzerprofil(request):
+    """Middleware und Profilantwort verwenden denselben Stand je Anfrage."""
+    if not hasattr(request.state, "nutzerprofil"):
+        request.state.nutzerprofil = benutzer.aufloesen(benutzer_speicher().lesen(),
+            request.cookies.get(benutzer.COOKIE), profil_speicher().lesen())
+    return request.state.nutzerprofil
 
 
 def _sichtbar(liste, feld, kennung):
@@ -77,7 +90,11 @@ async def zugang_pruefen(request: Request, call_next):
     pfad = request.url.path
     admin = profile.ist_admin(request.cookies.get(profile.COOKIE))
     offen = {"/admin", "/api/admin/anmelden", "/api/admin/session"}
-    if admin or pfad in offen or zugang.erlaubt(pfad, host, request.cookies.get(zugang.COOKIE), request.headers.get(zugang.KOPF)):
+    try:
+        public = benutzer.oeffentlich()
+    except ValueError as e:
+        return JSONResponse({"detail": str(e)}, status_code=403)
+    if public or admin or pfad in offen or pfad == "/benutzer.js" or zugang.erlaubt(pfad, host, request.cookies.get(zugang.COOKIE), request.headers.get(zugang.KOPF)):
         # Ein auf localhost offener LAN-Zugang verleiht niemals Adminrechte.
         if pfad.startswith("/api/admin/") and pfad not in offen and not admin:
             return JSONResponse({"detail": "Admin-Anmeldung erforderlich"}, status_code=401)
@@ -88,9 +105,17 @@ async def zugang_pruefen(request: Request, call_next):
                 return JSONResponse({"detail": "Fremder Ursprung nicht erlaubt"}, status_code=403)
         p = None
         try:
-            if not admin and pfad not in offen and pfad not in ("/anmelden", "/api/anmelden"):
-                konfig = profil_speicher().lesen()
-                p = konfig["profile"][konfig["aktiv"]]
+            if not admin and pfad not in offen and pfad not in ("/anmelden", "/api/anmelden", "/benutzer.js"):
+                if public:
+                    try:
+                        p = nutzerprofil(request)["profil"]
+                    except (ValueError, OSError, KeyError, TypeError):
+                        if pfad.startswith("/api/"):
+                            return JSONResponse({"detail": "Anmeldung erforderlich oder Nutzerprofil nicht mehr verfügbar"}, status_code=403)
+                        return HTMLResponse(benutzer.SEITE, status_code=403)
+                else:
+                    konfig = profil_speicher().lesen()
+                    p = konfig["profile"][konfig["aktiv"]]
                 if not profile.offen(p):
                     body = {}
                     # Die API verwendet JSON-Modelle; nur der Plan-Upload hat einen Binärkörper.
@@ -116,7 +141,7 @@ async def zugang_pruefen(request: Request, call_next):
 
 @app.get("/anmelden")
 def anmelden_seite():
-    return HTMLResponse(zugang.SEITE)
+    return HTMLResponse(benutzer.SEITE if benutzer.oeffentlich() else zugang.SEITE)
 
 
 class Anmeldung(BaseModel):
@@ -125,6 +150,15 @@ class Anmeldung(BaseModel):
 
 @app.post("/api/anmelden")
 def anmelden(q: Anmeldung, request: Request):
+    if benutzer.oeffentlich():
+        try:
+            cookie = benutzer.anmelden(benutzer_speicher().lesen(), q.schluessel, profil_speicher().lesen())
+        except (ValueError, OSError, KeyError, TypeError):
+            raise HTTPException(status_code=403, detail="Zugangstoken ungültig oder kein gültiges Profil zugeordnet") from None
+        r = JSONResponse({"ok": True})
+        r.set_cookie(benutzer.COOKIE, cookie, max_age=benutzer.GUELTIG_S,
+                     httponly=True, samesite="lax", secure=True)
+        return r
     host = request.client.host if request.client else None
     if not zugang.pruefen(q.schluessel):
         sp.protokolliere("anmeldung_abgelehnt", rechner=host)
@@ -145,6 +179,11 @@ def root():
 @app.get("/profile.js")
 def profil_script():
     return FileResponse(STATIC / "profile.js", media_type="text/javascript")
+
+
+@app.get("/benutzer.js")
+def benutzer_script():
+    return FileResponse(STATIC / "benutzer.js", media_type="text/javascript")
 
 
 @app.get("/schnitte.js")
@@ -190,7 +229,7 @@ def admin_anmelden(q: AdminAnmeldung, request: Request):
         _admin_versuche.pop(host, None)
     r = JSONResponse({"ok": True})
     r.set_cookie(profile.COOKIE, profile.admin_cookie(), max_age=profile.GUELTIG_S,
-                 httponly=True, samesite="strict", secure=request.url.scheme == "https")
+                 httponly=True, samesite="strict", secure=benutzer.oeffentlich() or request.url.scheme == "https")
     return r
 
 
@@ -199,6 +238,33 @@ def admin_abmelden():
     r = JSONResponse({"ok": True})
     r.delete_cookie(profile.COOKIE)
     return r
+
+
+class BenutzerSpeichern(BaseModel):
+    konfiguration: dict
+    revision: str
+
+
+@app.get("/api/admin/benutzer")
+def admin_benutzer():
+    d = _fehler(benutzer_speicher().lesen)
+    return {"konfiguration": d, "revision": _revision(d), "oeffentlich": benutzer.oeffentlich()}
+
+
+@app.post("/api/admin/benutzer/token")
+def admin_benutzer_token():
+    return {"token": benutzer.token_neu()}
+
+
+@app.post("/api/admin/benutzer")
+def admin_benutzer_speichern(q: BenutzerSpeichern):
+    try:
+        d = benutzer_speicher().speichern(q.konfiguration, q.revision, profil_speicher().lesen())
+    except profile.Konflikt as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    except (ValueError, OSError, KeyError, TypeError) as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    return {"konfiguration": d, "revision": _revision(d), "oeffentlich": benutzer.oeffentlich()}
 
 
 def _revision(d):
@@ -257,9 +323,11 @@ def admin_profile_speichern(q: ProfilSpeichern):
 @app.get("/api/profil")
 def unterrichtsprofil(request: Request):
     d = _fehler(profil_speicher().lesen)
-    p = d["profile"][d["aktiv"]]
     admin = profile.ist_admin(request.cookies.get(profile.COOKIE))
-    return {"id": d["aktiv"], "revision": _revision(d), "admin": admin, "profil": p,
+    zuordnung = nutzerprofil(request) if benutzer.oeffentlich() and not admin else None
+    p = zuordnung["profil"] if zuordnung else d["profile"][d["aktiv"]]
+    return {"id": zuordnung["id"] if zuordnung else d["aktiv"],
+            "revision": zuordnung["revision"] if zuordnung else _revision(d), "admin": admin, "profil": p,
             "rechnung": profile.rechenwerte(p), "offen": profile.offen(p)}
 
 

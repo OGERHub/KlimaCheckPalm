@@ -5,6 +5,13 @@ im Browser eines beliebigen anderen Rechners im selben Netz. Technik: `web/start
 `KC_HOST`), Zugangsschlüssel `KC_ZUGANG` (`web/klimacheck_web/zugang.py`). Kurzfassung in der
 [Anleitung](anleitung.md), Abschnitt 1.
 
+Ergänzung 17.11.2026: Der hier beschriebene LAN-Betrieb bleibt unverändert.
+Für den optionalen öffentlichen Tokenzugang hinter dem vorhandenen HTTPS-Tunnel
+siehe [individuelle Zugangstokens](unterrichtsprofile.md#individuelle-zugangstokens).
+Dieser Modus wird ausdrücklich mit `KC_PUBLIC_MODE=1` eingeschaltet und benötigt
+die lokale Bindung `127.0.0.1`. Die bestehende Tunnelinstallation wurde bei der
+Implementierung weder geändert noch als öffentliches Deployment geprüft.
+
 ## Auf dem Server (hal2), einmalig
 
 1. Zugangsschlüssel anlegen. `install/04_klimacheck.sh` schreibt die Umgebungsdatei neu, behält die Pfade
@@ -65,7 +72,8 @@ curl -H "X-KC-Zugang: <Schlüssel>" http://hal2:8008/api/health
 - Der LAN-Zugang verwendet weiter einen gemeinsamen Schlüssel. Zusätzlich gibt es den gesonderten
   Adminzugang (`KC_ADMIN_PASSWORT`) und ein aktives [Unterrichtsprofil](unterrichtsprofile.md), das
   Projekte, Werkzeuge, Auswertungen und Webaktionen für Browser ohne Admin-Anmeldung festlegt.
-  Individuelle Konten und Gruppenrechte gibt es nicht. Zunächst ist das kompatible offene Profil aktiv.
+  Im LAN-Modus gilt dieses Profil global. Individuelle Tokenzuordnungen gehören zum gesonderten
+  öffentlichen Betriebsmodus. Zunächst ist das kompatible offene Profil aktiv.
 - Gerechnet wird nur auf dem Server, nacheinander: Ein Batch wartet, bis kein anderer PALM-Lauf rechnet.
   Mehrere Browser beschleunigen nichts, sie teilen sich den Rechner.
 - Die Verbindung ist unverschlüsseltes HTTP. Nur in einem vertrauenswürdigen lokalen Netz betreiben, nicht
@@ -93,7 +101,9 @@ hal2 per ssh bedient wird).
 
 ## Zugang von außen: Optionen (offen, nachrangig; Stand 15.11.2026)
 
-Nicht entschieden, nicht umgesetzt. Ein Uni-Rechner braucht feste Adresse und Firewall-Freigabe vom HRZ; ein
+Historischer Stand 15.11.2026, vor dem optionalen Tokenzugang: nicht entschieden, nicht umgesetzt.
+Der inzwischen ergänzte Anwendungszugang ist oben verlinkt; die folgende Liste dokumentiert die damaligen Optionen.
+Ein Uni-Rechner braucht feste Adresse und Firewall-Freigabe vom HRZ; ein
 DSL-Anschluss zuhause braucht eine öffentliche IPv4 (oft nicht vorhanden: DS-Lite, Carrier-NAT), und beides
 verlangt öffentlich HTTPS und Konten statt eines gemeinsamen Schlüssels über HTTP. Ohne Portfreigabe denkbar:
 

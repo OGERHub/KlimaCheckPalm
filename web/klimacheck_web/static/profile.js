@@ -110,7 +110,7 @@ var KCProfil = (() => {
   if(beobachter)return;
   beobachter=new MutationObserver(()=>{sichtbarkeit();kurztexte()});
   beobachter.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['title']});
-  setInterval(async()=>{try{const r=await fetch('/api/profil',{cache:'no-store'});if(!r.ok)return;const d=await r.json();if(d.revision!==stand.revision||d.admin!==stand.admin)location.reload()}catch(e){}},20000);
+  setInterval(async()=>{try{const r=await fetch('/api/profil',{cache:'no-store'});if(r.status===403){location.href='/anmelden';return}if(!r.ok)return;const d=await r.json();if(d.revision!==stand.revision||d.admin!==stand.admin)location.reload()}catch(e){}},20000);
  }
  return {laden,anwenden,beobachten,darstellung,werkzeug,groesse,gefuehrt,baum,baumfeld,einstellungen,rechenfelder,kurztexte,baumkatalog,baumnamenSetzen,
          // Reine Funktionen auch ohne Browser prüfbar.

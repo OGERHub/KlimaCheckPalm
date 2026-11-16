@@ -128,6 +128,7 @@ und `basis` über `site/projekt.sh` ([Ablage](ablage.md)).
 | `scripts/pruefe_dokumentation.py` | Kennungen, Literatur und Verweise prüfen | `python3 scripts/pruefe_dokumentation.py` | ebd. |
 | `web/hilfe_bauen.py` | Hilfeseite der Oberfläche aus den Anleitungen | `python3 web/hilfe_bauen.py` | [web/README.md](../web/README.md) |
 | `web/klimacheck_web/profile.py` | Unterrichtsprofile: JSON-Prüfung, Darstellung, Auswahl, Webrechte und Admin-Anmeldung (Modul; keine eigene Physik) | **Admin** in der Menüleiste; Prüfung: `python3 -m unittest discover -s web/tests -p test_profile.py`, `node web/tests/test_profile_ui.js` | [Unterrichtsprofile](web/unterrichtsprofile.md) |
+| `web/klimacheck_web/benutzer.py` | Individueller Tokenzugang zu vorhandenen Profilen; signierte Nutzersitzungen und atomare JSON-Pflege (Modul, keine Jobverwaltung) | Optional `KC_PUBLIC_MODE=1`, `KC_HOST=127.0.0.1`; **Admin → Nutzerzugänge**; Prüfung: `python3 -m unittest web.tests.test_benutzer` | [Tokenzugang](web/unterrichtsprofile.md#individuelle-zugangstokens) |
 
 Nach jeder Änderung an der Doku: `literatur.py --write`, `pruefe_dokumentation.py`, bei den
 Anleitungen auch `hilfe_bauen.py`.

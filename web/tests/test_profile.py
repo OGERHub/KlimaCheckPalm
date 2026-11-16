@@ -101,6 +101,7 @@ class ProfilAPI(unittest.TestCase):
         self.server._admin_versuche.clear()
         self.pfad = self.r / "profile.json"
         self.env = patch.dict(os.environ, {"KC_PROFILE": str(self.pfad), "KC_ADMIN_PASSWORT": "nur_test",
+                                          "KC_BENUTZER": str(self.r / "benutzer_profile.json"),
                                           "KC_PALM_CSD": str(self.r / "kein_palm"), "KC_IMPRESSUM": str(self.r / "impressum.json")})
         self.env.start()
         self.d = json.loads(profile.VORLAGE.read_text())

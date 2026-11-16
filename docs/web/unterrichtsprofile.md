@@ -34,6 +34,8 @@ Serverprüfung: `web/klimacheck_web/profile.py`, Anbindung: `server.py`.
 4. Oben das **aktive Unterrichtsprofil** wählen und **Speichern und anwenden**.
    Die API prüft folgende Anfragen sofort dagegen; andere Browser laden ihre
    Oberfläche spätestens nach dem nächsten Profilabruf neu (alle 20 Sekunden).
+   Dies ist die globale LAN-Vorgabe. Im optionalen öffentlichen Tokenbetrieb
+   gilt stattdessen die unten beschriebene individuelle Zuordnung.
 
 Adminrechte gelten auch beim Wechsel zur normalen Oberfläche, bis zur Abmeldung
 oder bis das Cookie abläuft. Die Darstellung bleibt unabhängig davon wählbar.
@@ -147,7 +149,79 @@ Kontenverwaltung oder Zuordnung einzelner Schüler zu getrennten Gruppenrechten.
 Es gibt keine neuen Rechenkontingente oder Mengenlimits. Der bestehende Schutz
 des Ist-Zustands und die bisherigen Parameterprüfungen gelten weiter.
 
+## Individuelle Zugangstokens
+
+Der Standard bleibt `KC_PUBLIC_MODE=0`: bisheriger LAN-Schlüssel und bisheriges
+aktives Profil. Die Nutzerdatei wird in diesem Modus für normale Anfragen nicht
+benötigt. Die zusätzliche Nutzertabelle kann im Adminbereich bereits vorbereitet werden.
+
+Für den öffentlichen Zugang über den vorhandenen HTTPS-Tunnel in der vorhandenen
+Startumgebung `KC_PUBLIC_MODE=1` und `KC_HOST=127.0.0.1` setzen. Der nächste reguläre
+Aufruf von `bash web/starten.sh` übernimmt sie; eine andere Bindeadresse wird im
+öffentlichen Modus abgelehnt. Der Tunnel selbst und seine Zugangsdaten werden weder
+ausgelesen noch geändert. KlimaCheck benötigt keine Cloudflare-Anmeldung.
+Die tatsächliche Tunnelkonfiguration und ein öffentlicher Ende-zu-Ende-Test sind
+damit nicht geprüft. LAN und öffentlicher Tokenbetrieb sind getrennte Betriebsmodi.
+
+Im Adminbereich unter **Nutzerzugänge**:
+
+1. **Nutzer hinzufügen** erzeugt ein Token mit 128 Bit Zufall; Kennung und vorhandenes
+   Profil wählen, dann **Nutzer speichern**. Eine Kennung kann eine Person oder Gruppe
+   bezeichnen; eine E-Mail-Adresse wird nicht verifiziert. Gespeicherte Kennungen sind
+   nicht umbenennbar; ein neuer Zugang wird über Hinzufügen angelegt.
+2. Das Token über **Kopieren** an die betreffenden Nutzenden weitergeben. Sie geben es
+   auf der Anmeldeseite ein. Nur POST ist vorgesehen, kein Token in einer Start-URL.
+3. Eine andere Profilzuordnung mit **Nutzer speichern** anwenden. Die nächste API-Anfrage
+   verwendet das neue Profil; die vorhandene Profilabfrage aktualisiert die sichtbare
+   Oberfläche innerhalb von 20 Sekunden. Es gibt keinen zusätzlichen Ergebnis-Ladetimer.
+4. **Token neu generieren** speichert bei einem vorhandenen Nutzer das neue Token sofort
+   und erhöht seine Sitzungsrevision. Bisherige Nutzersitzungen werden ungültig.
+   Bei noch nicht gespeicherten Nutzern wird zunächst nur das Token des Entwurfs ersetzt.
+5. **Entfernen** entzieht einem gespeicherten Nutzer sofort bei der nächsten Anfrage
+   den Zugriff. Laufende Simulationen werden weder beendet noch gelöscht.
+   Beide Sofortaktionen übernehmen keine sonstigen ungespeicherten Profiländerungen
+   in der Nutzertabelle. **Nutzer neu laden** verwirft ungespeicherte Tabellenänderungen.
+
+Die Datei liegt unter `KC_BENUTZER`, standardmäßig
+`~/.config/klimacheck/benutzer_profile.json`, außerhalb der statischen Webdateien
+und außerhalb von Code- und Daten-Git. Eine eigene Pfadvorgabe muss diese Trennung
+ebenfalls einhalten; die `.gitignore` des Code-Repositories gilt nicht im Daten-Git.
+Sie enthält das Objekt `benutzer`; dessen Schlüssel sind die Kennungen, deren Werte
+`token`, `profil` und die positive ganzzahlige `sitzungsrevision` enthalten. Sie enthält
+Zugangsgeheimnisse und gehört nicht in git. Dateiname und temporäre Schreibdateien sind
+zusätzlich in der Repository-`.gitignore` ausgeschlossen. Erst Speichern legt die Datei an,
+mit Dateirechten 0600; gespeichert wird atomar und mit derselben Hash-Konfliktprüfung
+wie bei Profilen. Die Implementierung ist für den vorhandenen einzelnen Webprozess bestimmt.
+
+Nutzer-Cookies heißen `kc_nutzer`, gelten acht Stunden und enthalten Kennung, Ablaufzeit
+und Sitzungsrevision, **keine Profilrechte oder Zugangstokens**. Die Ablaufzeit und Signatur
+werden serverseitig geprüft. `HttpOnly`, `SameSite=Lax` und im öffentlichen Betrieb
+`Secure` sind gesetzt. Der bestehende, über Neustarts unverändert zu haltende
+`KC_ADMIN_PASSWORT` signiert sie mit einem eigenen Namespace und einer Bindung an
+das aktuelle Nutzertoken. Eine Änderung des Adminpassworts entwertet auch Nutzersitzungen.
+Admin- und Nutzer-Cookies sind nicht austauschbar.
+
+Middleware und `/api/profil` nutzen dieselbe aktuelle Auflösung. Fehlender oder ungültiger
+Cookie, entfernte Kennung, defekte Nutzerdatei oder fehlendes zugeordnetes Profil führen
+bei geschützten Anfragen zu HTTP 403. Die Anmeldung und ihre benötigten Ressourcen
+sowie die gesonderte Admin-Anmeldung bleiben erreichbar. Eine Browseranfrage ohne
+Zugang erhält das Anmeldeformular mit Status 403; `/anmelden` selbst liefert es mit
+Status 200. Ein Zugriffsentzug führt bei der bestehenden Profilabfrage zurück zur
+Anmeldeseite. Ein fehlendes Profil wird niemals als offener Admin-Kontext behandelt.
+Localhost, der alte LAN-Cookie und `X-KC-Zugang` sind im öffentlichen Modus keine
+alternativen Zugänge. Adminrechte über den vorhandenen Admin-Login bleiben erhalten.
+
+Zuordnungen vergeben die bereits vorhandenen Profilrechte. Sie führen keine neuen
+Eigentumsregeln, getrennten persönlichen Projektkopien, Rechenkontingente oder Job-Queues ein.
+
 ## Prüfung
+
+`web/tests/test_benutzer.py` prüft POST-Anmeldung, Secure-/HttpOnly-Cookies, Ablauf,
+Signaturmanipulation, Trennung von Admin und Nutzer, Zugriffsentzug, Tokenwechsel,
+Profilwechsel ohne Neuanmeldung, fehlerhafte Konfiguration, Hash-Konflikte und
+unveränderte künstliche Jobdateien. Ein isolierter Browser prüft die zusätzliche
+Nutzertabelle, Profilwahl, Konflikthinweis und sofortiges Entfernen beziehungsweise
+Tokenwechsel. Kein Test verwendet den echten Tunnel oder startet PALM.
 
 `web/tests/test_profile.py` prüft die echte ASGI-API mit künstlichen Standorten
 und Jobs: Adminschutz auch auf localhost, Anmeldung und Ablauf, Rechte und

@@ -27,6 +27,9 @@ out/
 # Lokale Betreuungsnotizen Steinmühle
 /docs/stonemill/
 AGENTS.local.md
+# Individuelle Zugangstokens gehören ausschließlich in die lokale Konfiguration
+benutzer_profile.json
+benutzer_profile.json.*
 # Raster gehören in den Datenordner (docs/ablage.md), nie ins Code-Repo; Pläne über „Plan hochladen“
 *.tif
 *.tiff

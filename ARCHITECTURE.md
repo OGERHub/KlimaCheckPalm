@@ -62,5 +62,10 @@ Ausführlich: [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgab
   über eine gesondert passwortgeschützte Adminseite gepflegt und an der API durchgesetzt; zunächst
   gilt das kompatible offene Profil. Laufende Jobs und CLI-Werkzeuge bleiben unabhängig davon.
   [Unterrichtsprofile](docs/web/unterrichtsprofile.md).
+- Optionaler öffentlicher Betrieb hinter dem vorhandenen HTTPS-Tunnel: `KC_PUBLIC_MODE=1`,
+  Webserver nur auf `127.0.0.1`; individuelle Zugangstokens ordnen Personen oder Gruppen
+  vorhandenen Profilen zu. JSON-Pflege im Adminbereich, separate signierte Nutzersitzungen;
+  keine Änderung an Jobverwaltung oder Modellverfahren. Der LAN-Modus bleibt unverändert.
+  [Tokenzugang](docs/web/unterrichtsprofile.md#individuelle-zugangstokens).
 - Läufe nacheinander über Batches und Ketten; jeder ausgeführte Befehl steht im Protokoll und in der Oberfläche.
 - Lizenz: Code AGPL-3.0-or-later, Dokumentation CC BY 4.0.

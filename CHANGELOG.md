@@ -7,6 +7,14 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Optionaler individueller Tokenzugang (`KC_PUBLIC_MODE=1`): Kennung zu vorhandenem
+  Unterrichtsprofil, zusätzliche Nutzertabelle im Adminbereich, POST-Anmeldung und
+  separate signierte Cookies mit acht Stunden Laufzeit. Profilwechsel gelten bei
+  der nächsten Anfrage; Entfernen und Tokenwechsel sperren bisherige Nutzersitzungen.
+  Öffentlicher Start ausschließlich auf `127.0.0.1`, ohne Localhost-/LAN-Schlüssel-Umgehung.
+  Standard-LAN-Modus, Ergebnisoberfläche und Laufverwaltung bleiben unverändert.
+  ASGI- und isolierte Browsertests mit künstlichen Daten; kein Deployment oder Serverneustart.
+
 - Schnittpanel im Expertenmodus für fertige LES-Fälle: XY/XZ/YZ und gespeicherte
   X/Y/Z-Positionen wählen, Zeitregler und Mittelwertschalter weiterverwenden.
   Die Auswahl steht oberhalb der Grafiken und ist einklappbar; geschlossen werden

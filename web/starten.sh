@@ -55,6 +55,12 @@ fi
 # Vorgabe 127.0.0.1: nur dieser Rechner.
 HOST=${KC_HOST:-127.0.0.1}
 PORT=${KC_PORT:-8008}
+export KC_PUBLIC_MODE=${KC_PUBLIC_MODE:-0}
+case "$KC_PUBLIC_MODE" in
+  0) ;;
+  1) [ "$HOST" = 127.0.0.1 ] || { echo "KC_PUBLIC_MODE=1 benötigt KC_HOST=127.0.0.1 (HTTPS-Zugang über den vorhandenen Tunnel)." >&2; exit 2; };;
+  *) echo "KC_PUBLIC_MODE muss 0 oder 1 sein." >&2; exit 2;;
+esac
 case "$HOST" in
   127.0.0.1|localhost|::1) echo "KlimaCheck: http://127.0.0.1:$PORT (nur dieser Rechner)" >&2;;
   *) [ -n "${KC_ZUGANG:-}" ] || { echo "KC_HOST=$HOST ohne Zugangsschlüssel: KC_ZUGANG in $U setzen (bash install/04_klimacheck.sh erzeugt einen)" >&2; exit 2; }
