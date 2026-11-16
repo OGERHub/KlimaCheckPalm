@@ -396,22 +396,18 @@ def nz_do3d(hm: float, gitter: dict) -> int:
 
 
 def les_schnittausgabe(p3d: str, gitter: dict) -> tuple[str, dict]:
-    """PALMs vorhandene Volumenausgabe für spätere Schnitte bis Z = 25 m einschalten.
+    """Luftvolumen über die volle LES-Rechendomain für spätere Schnitte speichern.
 
-    nz_do3d begrenzt nach Gitterindex. Die zwischen den zu-Ebenen liegenden
-    zw-Ebenen begrenzen auch die versetzte w-Ausgabe; keine horizontale Ausdünnung.
+    Kein nz_do3d setzen: PALM 25.10 schreibt standardmäßig bis nz+1.
+    Bestehende XY-/Masken-Ausgaben, Gitter und Ausgabeintervalle bleiben gleich.
     """
-    zu = np.asarray(gitter["zu"], dtype=float)
-    zw = (zu[:-1] + zu[1:]) / 2
-    n = int(np.count_nonzero(zw <= 25.0))
-    if n < 1:
-        raise ValueError("Kein vollständiges atmosphärisches Ausgabeniveau unter 25 m")
     felder = ("u", "v", "w", "theta", "q")
     neu = "'t_soil', " + ", ".join(f"'{g}'" for g in (*felder, *(g + "_av" for g in felder))) + ","
-    if p3d.count("'t_soil',") != 1 or p3d.count("    section_xy") != 1:
+    if p3d.count("'t_soil',") != 1 or re.search(r"^\s*nz_do3d\s*=", p3d, re.MULTILINE):
         raise ValueError("LES-Ausgabetemplate für die Schnittausgabe nicht eindeutig")
-    p3d = p3d.replace("'t_soil',", neu, 1).replace("    section_xy", f"    nz_do3d             = {n},\n    section_xy", 1)
-    return p3d, {"obergrenze_m": 25.0, "hoehenbezug": "PALM-Modell-Z", "nz_do3d": n,
+    p3d = p3d.replace("'t_soil',", neu, 1)
+    return p3d, {"umfang": "vollstaendige_rechendomain", "obergrenze_m": None,
+                 "hoehenbezug": "PALM-Modell-Z", "nz_do3d": int(gitter["nz"]) + 1,
                  "felder": list(felder), "mittelwerte": True}
 
 

@@ -35,12 +35,12 @@ var KCSchnitte=(()=>{
    if(key!==schluessel){daten=null;el('schnittgrafik').style.display='none';el('schnittlegende').textContent='';el('schnitthinweis').textContent='Schnitt laden …';
     schluessel=key;ladend=api(`/api/ergebnis/schnitt?fall=${encodeURIComponent(fall)}&groesse=${g}&normal=${a}&position=${encodeURIComponent(p.value)}&zeit_s=${(h-nullzeit(fall))*3600}&mittel=${mittel}`)}
    const d=await ladend;if(nr!==auftrag)return;daten=d;zeichnenSchnitt();zeichnen();
-   el('schnitthinweis').textContent=`${a.toUpperCase()} = ${fmt(d.position_m)} m · ${d.mittel?'Mittelwert':'Momentanwert'} · ${uhr(nullzeit(fall)+d.zeit_s/3600)} Uhr · Z über dem PALM-Modellnullpunkt (maximal 25 m). X/Y folgen den Modellachsen.`+(m.fehler?.length?' '+m.fehler.join('; '):'');
+   el('schnitthinweis').textContent=`${a.toUpperCase()} = ${fmt(d.position_m)} m · ${d.mittel?'Mittelwert':'Momentanwert'} · ${uhr(nullzeit(fall)+d.zeit_s/3600)} Uhr · Z über dem PALM-Modellnullpunkt. X/Y folgen den Modellachsen.`+(m.fehler?.length?' '+m.fehler.join('; '):'');
   }catch(e){if(nr!==auftrag)return;leeren();el('schnitthinweis').textContent=e.message;zeichnen()}
  }
- function grenzen(c,achse,dx){if(c.length===1)return [Math.max(0,c[0]-dx/2),achse==='z'?Math.min(25,c[0]+dx/2):c[0]+dx/2];
+ function grenzen(c,achse,dx){if(c.length===1)return [Math.max(0,c[0]-dx/2),c[0]+dx/2];
   const b=[Math.max(0,c[0]-(c[1]-c[0])/2)];for(let i=1;i<c.length;i++)b.push((c[i-1]+c[i])/2);
-  b.push(c[c.length-1]+(c[c.length-1]-c[c.length-2])/2);if(achse==='z')b[b.length-1]=Math.min(25,b[b.length-1]);return b}
+  b.push(c[c.length-1]+(c[c.length-1]-c[c.length-2])/2);return b}
  function zeichnenSchnitt(){if(!daten)return;const d=daten,c=el('schnittgrafik'),g=c.getContext('2d'),L=60,R=18,O=15,U=40;
   const hx=grenzen(d.h_m,d.horizontal,d.dx_m),vy=grenzen(d.v_m,d.vertikal,d.dx_m),breite=hx.at(-1)-hx[0],hoehe=vy.at(-1)-vy[0],f=Math.min(800/breite,440/hoehe);
   c.width=Math.ceil(breite*f)+L+R;c.height=Math.ceil(hoehe*f)+O+U;c.style.display='block';

@@ -28,8 +28,8 @@ def beispiel(job, fall="f", mittel=False):
     pfad = job / "OUTPUT" / f"{fall}_{'av_' if mittel else ''}3d.000.nc"
     with Dataset(pfad, "w") as nc:
         coords = {"time": [0, 1800], "x": np.arange(7) + .5, "y": np.arange(6) + .5,
-                  "xu": np.arange(8), "yv": np.arange(7), "zu_3d": [.5, 1.5, 3, 6, 12, 24, 26],
-                  "zw_3d": [0, 1, 2, 4, 8, 16, 25, 26]}
+                  "xu": np.arange(8), "yv": np.arange(7), "zu_3d": [.5, 1.5, 3, 6, 12, 24, 26, 60, 120],
+                  "zw_3d": [0, 1, 2, 4, 8, 16, 25, 26, 60, 120]}
         for name, c in coords.items():
             nc.createDimension(name, len(c))
             v = nc.createVariable(name, "f8", (name,)); v[:] = c; v.units = "s" if name == "time" else "m"
@@ -57,19 +57,20 @@ class Extraktion(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def test_achsen_kern_und_hoehenlimit(self):
+    def test_achsen_kern_und_volle_gespeicherte_hoehe(self):
         m = schnitte.meta(self.job, "f")
         self.assertFalse(m["mittel"])
         self.assertEqual(m["kern_form"], [4, 5])
         self.assertEqual(m["drehung_grad"], 23)
         self.assertEqual(m["groessen"]["theta"]["koordinaten"]["x"], [.5, 1.5, 2.5, 3.5, 4.5])
-        self.assertEqual(m["groessen"]["theta"]["koordinaten"]["z"], [.5, 1.5, 3, 6, 12, 24])
+        self.assertEqual(m["groessen"]["theta"]["koordinaten"]["z"], [.5, 1.5, 3, 6, 12, 24, 26, 60, 120])
         self.assertEqual(m["groessen"]["u"]["koordinaten"]["x"], [0, 1, 2, 3, 4])
-        self.assertEqual(m["groessen"]["w"]["koordinaten"]["z"][-1], 25)
+        self.assertEqual(m["groessen"]["w"]["koordinaten"]["z"][-1], 120)
+        self.assertEqual(m["obergrenze_m"], 120)
 
     def test_drei_ebenen_gegen_analytisches_feld(self):
         # F = 100 Z + 10 Y + X auf globalen PALM-Koordinaten; Kernursprung X/Y = 1 m.
-        for normal, position, h, v in (("z", 1.5, "x", "y"), ("y", 1.5, "x", "z"), ("x", 2.5, "y", "z")):
+        for normal, position, h, v in (("z", 1.5, "x", "y"), ("z", 120, "x", "y"), ("y", 1.5, "x", "z"), ("x", 2.5, "y", "z")):
             d = schnitte.feld(self.job, "f", "theta", normal, position, 0)
             self.assertEqual((d["horizontal"], d["vertikal"]), (h, v))
             for i, vc in enumerate(d["v_m"]):
@@ -98,7 +99,7 @@ class Extraktion(unittest.TestCase):
         np.testing.assert_allclose(a["feld"]-b["feld"], 50)
 
     def test_laufend_oberflaeche_und_unpassende_auswahl(self):
-        for normal, position, zeit in (("z", 26, 0), ("x", .7, 0), ("x", 2, 20000), ("falsch", 0, 0)):
+        for normal, position, zeit in (("z", 121, 0), ("x", .7, 0), ("x", 2, 20000), ("falsch", 0, 0)):
             with self.assertRaises(ValueError): schnitte.feld(self.job, "f", "theta", normal, position, zeit)
         (self.job / "FERTIG").unlink()
         with self.assertRaisesRegex(ValueError, "fertig"): schnitte.meta(self.job, "f")

@@ -12,8 +12,13 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
   Die Auswahl steht oberhalb der Grafiken und ist einklappbar; geschlossen werden
   keine Schnittfelder geladen. Sperrhinweise unterscheiden Laufstatus, Oberflächenmodus,
   fehlendes Schnittmodul und fehlende Luftvolumenfelder in der gewählten 3D-Datei.
-  Neue LES-Fälle geben u/v/w, Θ und q als Momentan- und Mittelwerte bis maximal
-  25 m Modellhöhe aus. Keine horizontale Ausdünnung und keine Interpolation;
+  Neue LES-Fälle geben u/v/w, Θ und q als Momentan- und Mittelwerte über die volle
+  Rechendomain einschließlich Puffer und vollständiger Höhe aus. Die zunächst vereinbarte
+  25-m-Grenze wurde am 17.11. aufgehoben; auch die Schnittanzeige zeigt alle gespeicherten
+  nicht negativen Höhen. Keine horizontale Ausdünnung und keine Interpolation;
+  ausdrückliche Begründung des Projektleiters: Die Kosten der Rechenzeit rechtfertigen,
+  vollständige räumliche Ergebnisse auch für spätere Fragestellungen jenseits von UTCI
+  und Schnittauswertung aufzubewahren ([ADR 0004](docs/adr/0004-vollstaendige-3d-ausgabe.md)).
   versetzte Komponentengitter bleiben erhalten. Bestehende Fälle werden nicht verändert.
   Leser, API und Oberfläche mit künstlichen NetCDF-Feldern geprüft; PALM-Endlauf mit
   dieser Ausgabeerweiterung noch nicht ausgeführt.

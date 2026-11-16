@@ -115,13 +115,13 @@ class ErgebnisUI(unittest.TestCase):
               await KCSchnitte.aktualisieren();ok((await api('/__ergebnis_test_stand')).schnitte===zugeklappt,'Eingeklappter Schnitt liest Felder');
               $('schnittdetails').open=true;await new Promise(r=>setTimeout(r,0));await KCSchnitte.aktualisieren();
               ok(!$('schnittposition').disabled&&getComputedStyle($('schnittgrafik')).display!=='none','3D-Schnitt einer fertigen LES fehlt');
-              ok([...$('schnittposition').options].map(o=>+o.value).join('|')==='0.5|1.5|25','Z-Auswahl nicht auf gespeicherte Punkte bis 25 m begrenzt');
+              ok([...$('schnittposition').options].map(o=>+o.value).join('|')==='0.5|1.5|25|26','Z-Auswahl unterschlägt gespeicherte Höhen über 25 m');
               $('schnittachse').value='y';await $('schnittachse').onchange();
               ok($('schnittposition').options.length===20&&$('schnitthinweis').textContent.includes('Y ='),'XZ-Auswahl dünnt Y aus oder fehlt');
               $('schnittachse').value='x';await $('schnittachse').onchange();
               ok($('schnittposition').options.length===30&&$('schnitthinweis').textContent.includes('X ='),'YZ-Auswahl dünnt X aus oder fehlt');
-              $('schnittachse').value='z';await $('schnittachse').onchange();$('schnittposition').value='25';await $('schnittposition').onchange();
-              ok($('schnitthinweis').textContent.includes('Z = 25 m'),'Gewählte Schnitthöhe nicht angewendet');
+              $('schnittachse').value='z';await $('schnittachse').onchange();$('schnittposition').value='26';await $('schnittposition').onchange();
+              ok($('schnitthinweis').textContent.includes('Z = 26 m'),'Gewählte Schnitthöhe über 25 m nicht angewendet');
               const schnittzahl=(await api('/__ergebnis_test_stand')).schnitte;await faelleLaden(false);
               ok((await api('/__ergebnis_test_stand')).schnitte===schnittzahl,'Statusabfrage hat 3D-Felder nachgeladen');
               $('schnittdetails').open=false;await new Promise(r=>setTimeout(r,0));await KCSchnitte.aktualisieren();

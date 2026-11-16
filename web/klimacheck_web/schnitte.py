@@ -12,7 +12,6 @@ import numpy as np
 
 from .ergebnisse import Dataset
 
-Z_MAX = 25.0
 GROESSEN = {
     "theta": ("Potenzielle Temperatur Θ", "°C", ("K",), -273.15, 1.0),
     "q": ("Feuchte q", "g/kg", ("kg/kg", "kg kg-1", "kg kg^-1"), 0.0, 1000.0),
@@ -70,7 +69,7 @@ def _layout(nc, g: str, f: dict, kern: tuple) -> dict:
         if c.ndim != 1 or not np.isfinite(c).all() or (len(c) > 1 and not (np.diff(c) > 0).all()):
             raise ValueError(f"{d}: Koordinaten sind nicht endlich und streng aufsteigend")
         if a == "z":
-            wahl = (c >= 0) & (c <= Z_MAX)
+            wahl = c >= 0
             lokal = c
         else:
             lo, hi = (x0, x1) if a == "x" else (y0, y1)
@@ -91,7 +90,7 @@ def meta(job: Path, fall: str, mittel: bool = True) -> dict:
     f, kern = _fall(job, fall)
     datei, av = _datei(job, fall, mittel)
     aus = {"fall": fall, "mittel": av, "hoehenbezug": "Z über dem PALM-Modellnullpunkt",
-           "obergrenze_m": Z_MAX, "drehung_grad": f.get("drehung_grad", 0.0),
+           "obergrenze_m": None, "drehung_grad": f.get("drehung_grad", 0.0),
            "dx_m": float(f["dx_m"]), "kern_form": [kern[3] - kern[2], kern[1] - kern[0]],
            "groessen": {}, "fehler": []}
     with Dataset(datei) as nc:
@@ -107,6 +106,7 @@ def meta(job: Path, fall: str, mittel: bool = True) -> dict:
             try:
                 l = _layout(nc, g, f, kern)
                 aus["groessen"][g] = {"titel": titel, "einheit": einheit, "koordinaten": l["koordinaten"]}
+                aus["obergrenze_m"] = max(aus["obergrenze_m"] or 0.0, l["koordinaten"]["z"][-1])
             except ValueError as e:
                 aus["fehler"].append(str(e))
     return aus
