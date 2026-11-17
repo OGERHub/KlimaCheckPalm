@@ -123,7 +123,7 @@ async def zugang_pruefen(request: Request, call_next):
     host = request.client.host if request.client else None
     pfad = request.url.path
     admin = profile.ist_admin(request.cookies.get(profile.COOKIE))
-    offen = {"/admin", "/api/admin/anmelden", "/api/admin/session", "/api/abmelden", "/api/zugang", "/datenschutz"}
+    offen = {"/admin", "/api/admin/anmelden", "/api/admin/session", "/api/abmelden", "/api/zugang", "/datenschutz", "/kc_logo.png"}
     try:
         public = benutzer.oeffentlich()
     except ValueError as e:
@@ -241,6 +241,11 @@ def eigener_zugang_loeschen(request: Request):
 @app.get("/datenschutz")
 def datenschutz_seite():
     return FileResponse(STATIC / "datenschutz.html", media_type="text/html")
+
+
+@app.get("/kc_logo.png")
+def anmeldelogo():
+    return FileResponse(Path(__file__).resolve().parents[2] / "docs" / "logo" / "kc_logo.png", media_type="image/png")
 
 
 @app.get("/")

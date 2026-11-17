@@ -137,6 +137,34 @@
       "palm_name": "clay (sports)",
       "annahme": true,
       "hinweis": "Tenne/Ascheplatz; PALM pavement_type 15"
+    },
+    "16": {
+      "name": "granit_fahrbahn",
+      "palm": {
+        "pavement_type": 5
+      },
+      "palm_name": "paving stones",
+      "annahme": true,
+      "palm_pars": {
+        "albedo_pars": {
+          "0": 0.22
+        }
+      },
+      "hinweis": "Geschätzte Breitband-Albedo 0,22 für gemischtes Granitpflaster mit dunklen Fugen; Foto mit 1 × 1 m Referenzfläche, keine Albedomessung. Übrige Parameter unverändert aus PALM paving stones (Typ 5), Näherung für Granitpflaster."
+    },
+    "17": {
+      "name": "granit_parktasche",
+      "palm": {
+        "pavement_type": 5
+      },
+      "palm_name": "paving stones",
+      "annahme": true,
+      "palm_pars": {
+        "albedo_pars": {
+          "0": 0.22
+        }
+      },
+      "hinweis": "Geschätzte Breitband-Albedo 0,22 für Granitpflaster der Parktasche mit dunklen Fugen; Foto mit 1 × 1 m Referenzfläche, keine Albedomessung. Kein belastbarer Albedounterschied zur Fahrbahn aus den unkalibrierten Fotos ableitbar. Übrige Parameter unverändert aus PALM paving stones (Typ 5), Näherung für Granitpflaster."
     }
   },
   "unterbau_belag": {

@@ -1372,6 +1372,12 @@ PALM Model Conference (o. J.). *PALM Model Conference 2026 – Book of abstracts
 
 PALM Model System (o. J.). *Mit PALM 25.10.1 ausgelieferte GUI- und Visualisierungswerkzeuge* [Öffentlicher Quellstand, Commit d0c15822d0c60a665445286b3036ac04eef7a3d6]. https://gitlab.palm-model.org/releases/palm_model_system/-/tree/d0c15822d0c60a665445286b3036ac04eef7a3d6/packages — Am 14.11.2026 Paketbaum und Dateien über die öffentliche GitLab-API HTTP 200 gelesen: packages/gui/palmrungui/README.md Z. 1–3 und 35–41 sowie main.py Z. 20–40; packages/gui/gridfinder/palm_gf selektiv; packages/gui/watchdog/palm_wd Z. 20–44; packages/visualization/palmplot/README.md Z. 1–3 und 31–33. palmrun-GUI setzt bestehenden Fall voraus; main.py nennt Version 25.10.1. Gridfinder ist Gitterhilfe, watchdog ein Batchmonitor mit PyQt4-/ConfigParser-Importen; palmplot NCL-Visualisierung vorhandener NetCDF-Ausgaben. Keine Installation, kein Lauf und keine Vollprüfung aller Quelldateien. Zusätzlich READMEs von packages/static_driver/palm_csd und packages/dynamic_driver/palm_meteo desselben Commits öffentlich gelesen. Keine anderen lokalen Repositories aufgerufen.
 
+<a id="palm_pavement_types2510"></a>
+
+**`palm_pavement_types2510`**
+
+PALM Model System (o. J.). *Overview of dimensions, parameters and input data*. https://docs.palm-model.org/25.10/Tools/palm_csd/types/ — PALM 25.10, Abschnitt pavement_type gelesen: sett 4, paving_stones 5, cobblestone 6. Kein eigener Granittyp; keine Messquelle fuer die festgelegte Albedo
+
 <a id="palm_source25101"></a>
 
 **`palm_source25101`**

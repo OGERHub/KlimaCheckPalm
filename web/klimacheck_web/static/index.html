@@ -88,7 +88,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
 </style>
 </head>
 <body>
-<header class="top"><div class="kopf-links"><h1>KlimaCheck</h1>
+<header class="top"><div class="kopf-links"><img src="/kc_logo.png" alt="" style="height:32px;width:auto;max-width:100px;object-fit:contain;flex-shrink:0"><h1>KlimaCheck</h1>
  <label>Standort <select id="standort" title="Projekt bzw. Standort. Projekte an einem fremden Standort (z. B. Schülergruppen) teilen dessen Basismodell, Pläne und kuratiertes Klima; Varianten und Ergebnisse sind eigen. Gezeigt wird nur das dynamische Gebiet (Kern)."></select></label>
  <button id="projektneu" title="Neues Projekt am Standort des gewählten Projekts anlegen (eigene Varianten, Fälle, Ergebnisse; Basismodell, Pläne und Klima vom Standort)" style="min-height:26px;padding:1px 8px">+ Projekt</button>
  <label>Szenario <select id="szenario" title="'ist' = unveränderter Standort; andere Szenarien = gespeicherte Maßnahmenlisten."></select></label>
@@ -365,7 +365,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
 const $=id=>document.getElementById(id);
 $('abmelden').onclick=async()=>{const b=$('abmelden');b.disabled=true;try{await KCProfil.abmelden()}catch(e){meldung(e.message,true);b.disabled=false}};
 $('zugangloeschen').onclick=async()=>{if(!await frage('Eigenen Personen-/Gruppenzugang endgültig löschen? Das Token funktioniert danach für niemanden aus deiner Gruppe mehr. Projekte, Szenarien und Simulationsergebnisse bleiben erhalten und unterliegen weiter den jeweiligen offenen Projektlizenzen. Laufende Simulationen laufen weiter.'))return;const b=$('zugangloeschen');b.disabled=true;try{await KCProfil.zugangLoeschen()}catch(e){meldung(e.message,true);b.disabled=false}};
-const FARBE={pflaster_standard:'#bdb4a6',kultisol_offen:'#8d6e4a',rasen:'#8cc06b',asphalt:'#585f63',beton:'#ababab',pflaster:'#c49a6c',sand:'#e8d79a',kies:'#cdc6b6',beet:'#6f8f3a',gehoelz:'#3d7a3a',wasser:'#5aa0d8',boden_offen:'#a9825a',tartan:'#b5473a',kunstrasen:'#3fae5a',tennenbelag:'#c8743c'};
+const FARBE={granit_parktasche:'#c4904e',granit_fahrbahn:'#718da8',pflaster_standard:'#bdb4a6',kultisol_offen:'#8d6e4a',rasen:'#8cc06b',asphalt:'#585f63',beton:'#ababab',pflaster:'#c49a6c',sand:'#e8d79a',kies:'#cdc6b6',beet:'#6f8f3a',gehoelz:'#3d7a3a',wasser:'#5aa0d8',boden_offen:'#a9825a',tartan:'#b5473a',kunstrasen:'#3fae5a',tennenbelag:'#c8743c'};
 const HERK={1:['#2f8f5b','geprüft/festgelegt'],2:['#3e76b8','automatisch'],3:['#e08a2c','Fallback']};
 const AFELD=[['t_min','Tmin °C'],['h_t_min','um h'],['t_max','Tmax °C'],['h_t_max','um h'],['rh_min','rH min %'],['h_rh_min','um h'],
  ['rh_max','rH max %'],['h_rh_max','um h'],['wind_10m','Wind 10 m'],['richtung','aus °'],['z0','z0 m'],['wasser_t','Wasser °C']];
@@ -436,7 +436,7 @@ async function start(){
   try{KATALOG=await api('/api/groessen')}catch(e){KATALOG=null}
   try{PARAM=await api('/api/parameter')}catch(e){PARAM=null}            // Erklärungen der Eingabefelder
   try{MWERTE=await api('/api/materialwerte')}catch(e){MWERTE=null}   // Belagswerte aus PALM für das i-Fenster   // Skalen, Gruppen, Erklärungen der Ergebnisgrößen
-  $('material').innerHTML=K.materialien.map(m=>`<option value="${m.name}">${m.name}${m.palm?' ('+m.palm+')':''}</option>`).join('');$('material').value='rasen';
+  $('material').innerHTML=K.materialien.map(m=>`<option value="${m.name}">${m.name==='granit_fahrbahn'?'Granit-Fahrbahn':m.name==='granit_parktasche'?'Granit-Parktasche':m.name}${m.palm?' ('+m.palm+')':''}</option>`).join('');$('material').value='rasen';
   KCProfil.anwenden();
   $('bd').innerHTML=K.dichten.map(d=>`<option>${d}</option>`).join('');$('bd').value='mittel';
   try{const g=await api('/api/gattungen');$('part').innerHTML=g.map(p=>`<option value="${p.gattung}"${p.projektwerte?' data-bibliothek="1" style="color:#1b6b42"':''}>${p.gattung}</option>`).join('');for(const o of $('part').options){const p=g.find(p=>p.gattung===o.value);o.dataset.gattung=p.gattung;o.dataset.name=p.gattung;o.dataset.zusatz=` (${p.hoehe_m} m, Ø ${p.kronendurchmesser_m} m)`}KCProfil.baumkatalog(g)}
@@ -1259,7 +1259,7 @@ $('vgzeigen').onclick=ergebnisseNeuLaden;$('vgbasis').onchange=()=>{const m=meta
 $('vggroesse').onchange=()=>{if(vgAktiv)vgZeigen()};$('vgwahl').onchange=()=>{if(vgAktiv)vgZeigen()};
 // ---------- Erklärfenster (i): Text und Grafik je Thema aus groessen.json ----------
 // Belag erklären: Text aus den PALM-Werten, Balken im Vergleich zu allen Belägen
-const MNAME={pflaster_standard:'Pflaster (Standard)',kultisol_offen:'offener Boden (Kultisol)',rasen:'Rasen',asphalt:'Asphalt',beton:'Beton',pflaster:'Pflaster',sand:'Sand',kies:'Kies',beet:'Beet',gehoelz:'Gehölz',wasser:'Wasser',boden_offen:'offener Boden',tartan:'Tartan',kunstrasen:'Kunstrasen',tennenbelag:'Tenne'};
+const MNAME={granit_parktasche:'Granit-Parktasche',granit_fahrbahn:'Granit-Fahrbahn',pflaster_standard:'Pflaster (Standard)',kultisol_offen:'offener Boden (Kultisol)',rasen:'Rasen',asphalt:'Asphalt',beton:'Beton',pflaster:'Pflaster',sand:'Sand',kies:'Kies',beet:'Beet',gehoelz:'Gehölz',wasser:'Wasser',boden_offen:'offener Boden',tartan:'Tartan',kunstrasen:'Kunstrasen',tennenbelag:'Tenne'};
 function belagText(n,w){const z=x=>String(x).replace('.',','),a=w.albedo,hell=a<0.15?'dunkel: schluckt fast alles Sonnenlicht und wird in der Sonne heiß':a<0.28?'mittelhell':'hell: wirft viel Sonnenlicht zurück';
  let t=`In PALM: ${w.palm_name}. Albedo ${z(a)} – die Fläche wirft ${Math.round(a*100)} % des Sonnenlichts zurück, ${hell}. `;
  if(w.art==='belag'){const l=w.waermeleitung_w_mk;
@@ -1269,7 +1269,7 @@ function belagText(n,w){const z=x=>String(x).replace('.',','),a=w.albedo,hell=a<
  else if(w.art==='vegetation')t+=`Pflanzen verdunsten Wasser und kühlen dadurch die Fläche (Blattfläche je Bodenfläche LAI ${z(w.lai)}${w.bedeckung<1?`, ${Math.round(w.bedeckung*100)} % bedeckt`:''}). Wie leicht sie verdunsten, begrenzt der kleinste Bestandeswiderstand ${z(w.r_c_min_s_m)} s/m (klein = verdunstet leichter); bei Trockenheit schließen die Pflanzen ihre Spaltöffnungen, der Widerstand steigt, die Kühlung lässt nach. Solange der Boden feucht ist, bleibt die Fläche deutlich kühler als ein Belag. Zwischen Pflanzendecke und Boden rechnet PALM mit einer Wärmeleitung von ${z(w.waermeleitung_decke_w_m2k)} W/(m²·K).`+bodenText(w);
  else if(w.art==='boden')t+='Offener Boden ohne Pflanzen: Er verdunstet nur, solange er oben feucht ist, und trocknet in der Sonne aus. Ohne Pflanzendecke ist die Oberfläche direkt die oberste Bodenschicht.'+(w.albedo_eigen?' Für Sand nimmt KlimaCheck statt der dunklen Vorgabe für offenen Boden (Albedo 0,08) den PALM-Albedotyp „desert, sandy“ (0,43), weil heller Sand viel Licht zurückwirft (Festlegung 14.11.2026).':'')+bodenText(w);
  else t+='Wasser schluckt viel Sonnenlicht, erwärmt sich aber kaum, weil es die Wärme verteilt und speichert; seine Temperatur kommt aus der Wassertemperatur des Falls.';
- return t+' Werte aus den PALM-Tabellen, keine eigene Messung; die Zuordnung Belag → PALM-Typ ist eine Annahme des Katalogs.'}
+ return t+(w.hinweis?' '+w.hinweis:'')+' Standardwerte aus den PALM-Tabellen, katalogeigene Überschreibungen wie oben angegeben; keine eigene Messung. Die Zuordnung Belag → PALM-Typ ist eine Annahme des Katalogs.'}
 // Wärmeeindringzahl der obersten Schicht √(λ·ρc): klein = Wärme bleibt oben, Oberfläche wird in der Sonne heißer
 const eindring=w=>w.waermeleitung_w_mk!=null?Math.round(Math.sqrt(w.waermeleitung_w_mk*w.waermespeicher_mj_m3k*1e6)):null;
 // Boden nach PALM (land_surface_model_mod.f90, Bodenschichten): Wärmespeicher und -leitung hängen von der Feuchte m ab

@@ -7,6 +7,11 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Zweite Oberfläche `granit_parktasche` mit derselben geschätzten Albedo 0,22;
+  getrennte Auswahl und Kartenfarbe, übrige PALM-Pflasterparameter unverändert.
+- Oberfläche `granit_fahrbahn`: geschätzte Albedo 0,22 für gemischtes Granitpflaster,
+  übrige Werte aus der vorhandenen PALM-Pflasterparametrisierung (Typ 5). Über den
+  bestehenden Katalog im Interface und als Albedo-Parameter im Static Driver verfügbar.
 - Öffentliche Seite „Impressum und Datenschutz“ vor Tokenanmeldung, mit Pflicht-Checkbox
   zur Kenntnisnahme und serverseitiger Prüfung. LAN-Anmeldung bleibt unverändert.
 - Besuchshistorie auf 90 Tage ab letztem Kontakt je Besuch begrenzt; Bereinigung

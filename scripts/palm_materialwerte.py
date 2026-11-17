@@ -86,6 +86,12 @@ def main() -> None:
         else:
             t = p["water_type"]; r = wat[t - 1]
             w = {"art": "wasser", "albedo": alb[int(r[5]) - 1][0], "emissivitaet": r[6], "z0_m": r[1]}
+        albedo = (m.get("palm_pars") or {}).get("albedo_pars", {}).get("0")
+        if albedo is not None:
+            w["albedo"] = float(albedo)
+            w["albedo_eigen"] = True
+        if m.get("hinweis"):
+            w["hinweis"] = m["hinweis"]
         aus[m["name"]] = dict(w, palm_name=m["palm_name"])
     ZIEL.write_text(json.dumps({
         "quelle": f"PALM {version}: land_surface_model_mod.f90 (pavement_pars Z. {z_pav}, pavement_subsurface_pars_1 "

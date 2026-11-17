@@ -187,7 +187,7 @@ def aufloesen(d, cookie, konfiguration):
 
 SEITE = """<!doctype html><html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>KlimaCheck – Anmelden</title>
-<style>body{font:16px system-ui,sans-serif;max-width:26rem;margin:4rem auto;padding:0 1rem;color:#202d32}
+<style>html{min-height:100%;background:#eef3f3 url('/kc_logo.png') center/contain no-repeat fixed}body{font:16px system-ui,sans-serif;max-width:26rem;margin:4rem auto;padding:1.5rem;color:#202d32;background:rgba(255,255,255,.9);border-radius:12px}
 input,button{font:inherit;padding:.5rem}input{width:100%;box-sizing:border-box;margin:.6rem 0}input[type=checkbox]{width:auto;margin-right:.5rem}.hinweise{display:block;margin:.8rem 0;line-height:1.5}#m{color:#a8231c}</style>
 </head><body><h1>KlimaCheck</h1><p>Bitte das persönliche Zugangstoken oder das Token deiner Gruppe eingeben.</p>
 <form id="f"><label>Zugangstoken <input id="s" type="password" autocomplete="current-password" required></label>

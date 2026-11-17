@@ -442,6 +442,102 @@
     }
    ],
    "palm_name": "clay (sports)"
+  },
+  "granit_fahrbahn": {
+   "art": "belag",
+   "albedo": 0.22,
+   "emissivitaet": 0.93,
+   "z0_m": 0.05,
+   "waermeleitung_w_mk": 2.19,
+   "waermespeicher_mj_m3k": 2.25,
+   "schichten": [
+    {
+     "bis_m": 0.01,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.25
+    },
+    {
+     "bis_m": 0.03,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.25
+    },
+    {
+     "bis_m": 0.07,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.25
+    },
+    {
+     "bis_m": 0.15,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.0
+    },
+    {
+     "bis_m": 0.3,
+     "waermeleitung_w_mk": 2.1,
+     "waermespeicher_mj_m3k": 2.0
+    },
+    {
+     "bis_m": 0.5,
+     "waermeleitung_w_mk": 0.4,
+     "waermespeicher_mj_m3k": 1.4
+    },
+    {
+     "bis_m": 1.25,
+     "waermeleitung_w_mk": 0.4,
+     "waermespeicher_mj_m3k": 1.4
+    }
+   ],
+   "palm_name": "paving stones",
+   "albedo_eigen": true,
+   "hinweis": "Geschätzte Breitband-Albedo 0,22 für gemischtes Granitpflaster mit dunklen Fugen; Foto mit 1 × 1 m Referenzfläche, keine Albedomessung. Übrige Parameter unverändert aus PALM paving stones (Typ 5), Näherung für Granitpflaster."
+  },
+  "granit_parktasche": {
+   "art": "belag",
+   "albedo": 0.22,
+   "emissivitaet": 0.93,
+   "z0_m": 0.05,
+   "waermeleitung_w_mk": 2.19,
+   "waermespeicher_mj_m3k": 2.25,
+   "schichten": [
+    {
+     "bis_m": 0.01,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.25
+    },
+    {
+     "bis_m": 0.03,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.25
+    },
+    {
+     "bis_m": 0.07,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.25
+    },
+    {
+     "bis_m": 0.15,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.0
+    },
+    {
+     "bis_m": 0.3,
+     "waermeleitung_w_mk": 2.1,
+     "waermespeicher_mj_m3k": 2.0
+    },
+    {
+     "bis_m": 0.5,
+     "waermeleitung_w_mk": 0.4,
+     "waermespeicher_mj_m3k": 1.4
+    },
+    {
+     "bis_m": 1.25,
+     "waermeleitung_w_mk": 0.4,
+     "waermespeicher_mj_m3k": 1.4
+    }
+   ],
+   "palm_name": "paving stones",
+   "albedo_eigen": true,
+   "hinweis": "Geschätzte Breitband-Albedo 0,22 für Granitpflaster der Parktasche mit dunklen Fugen; Foto mit 1 × 1 m Referenzfläche, keine Albedomessung. Kein belastbarer Albedounterschied zur Fahrbahn aus den unkalibrierten Fotos ableitbar. Übrige Parameter unverändert aus PALM paving stones (Typ 5), Näherung für Granitpflaster."
   }
  }
 }
