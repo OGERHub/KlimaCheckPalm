@@ -50,10 +50,21 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
  <p class="hinweis">Kennungen bezeichnen Personen oder Gruppen; E-Mail-Adressen werden nicht verifiziert.
  Zuordnungen gelten nach dem Speichern sofort. Entfernen und Tokenwechsel sperren bestehende Nutzersitzungen;
  laufende Simulationen bleiben bestehen.</p>
- <div style="overflow-x:auto"><table><thead><tr><th>E-Mail / Kennung</th><th>Zugangstoken</th><th>Profil</th><th>Aktionen</th></tr></thead>
+ <p class="hinweis">Eigene Projekte können Sie über „+ Projekt“ in der normalen Oberfläche anlegen und hier zuordnen.
+ Ohne Projekt und Startszenario bleibt ein Zugang gesperrt; bestehende Tokens werden dabei nicht ersetzt.</p>
+ <div style="overflow-x:auto"><table><thead><tr><th>E-Mail / Kennung</th><th>Zugangstoken</th><th>Profil</th><th>Freigegebene Projekte</th><th>Startprojekt</th><th>Startszenario</th><th>Aktionen</th></tr></thead>
  <tbody id="nutzer_liste"></tbody></table></div>
  <div class="row"><button id="nutzer_neu">Nutzer hinzufügen</button><button id="nutzer_speichern" class="haupt">Nutzer speichern</button>
- <button id="nutzer_laden">Nutzer neu laden</button></div><p id="nutzer_meldung" class="hinweis" role="status"></p></section>
+ <button id="nutzer_laden">Nutzer neu laden</button></div><p id="nutzer_meldung" class="hinweis" role="status"></p>
+ <h3>Zuletzt gesehen</h3><p class="hinweis">Letzter gespeicherter Profilabruf je Kennung.
+ Die Browser fragen ihr Profil bereits alle 20 Sekunden ab. Die Zeitstempel belegen keine durchgehende Verbindung.
+ Der Verlauf bleibt über Webserverneustarts erhalten. Ein Besuch beginnt beim Öffnen oder Neuladen der Oberfläche.</p>
+ <button id="nutzer_praesenzladen">Übersicht aktualisieren</button><p id="nutzer_praesenzstatus" class="hinweis" role="status"></p>
+ <table><thead><tr><th>Kennung / Gruppe</th><th>Freigegebene Projekte</th><th>Letzter Kontakt</th></tr></thead>
+ <tbody id="nutzer_praesenz"></tbody></table>
+ <details><summary>Besuchsverlauf</summary><p id="nutzer_historydatei" class="hinweis"></p>
+ <table><thead><tr><th>Kennung / Gruppe</th><th>Projekte beim Öffnen</th><th>Beginn</th><th>Letzter Kontakt</th></tr></thead>
+ <tbody id="nutzer_history"></tbody></table></details></section>
  <section><details><summary>JSON direkt bearbeiten und austauschen</summary>
  <p class="hinweis">Formular und JSON sind dieselbe Konfiguration. „JSON ins Formular übernehmen“ prüft die Syntax; gespeichert wird erst mit „Speichern und anwenden“.</p>
  <button id="jsonzeigen">Formular als JSON anzeigen</button><button id="jsonuebernehmen">JSON ins Formular übernehmen</button>

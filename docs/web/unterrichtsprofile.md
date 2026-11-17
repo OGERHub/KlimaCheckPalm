@@ -166,7 +166,13 @@ damit nicht geprüft. LAN und öffentlicher Tokenbetrieb sind getrennte Betriebs
 Im Adminbereich unter **Nutzerzugänge**:
 
 1. **Nutzer hinzufügen** erzeugt ein Token mit 128 Bit Zufall; Kennung und vorhandenes
-   Profil wählen, dann **Nutzer speichern**. Eine Kennung kann eine Person oder Gruppe
+   Profil wählen, unter **Freigegebene Projekte** ein oder mehrere Projekte anhaken,
+   danach **Startprojekt** und **Startszenario** wählen und **Nutzer speichern**.
+   Eigene Gruppenprojekte werden über die vorhandene Funktion **+ Projekt** in der
+   normalen Oberfläche als Admin angelegt; vorhandene Ausgangsvarianten können dort
+   mit den bisherigen Szenariowerkzeugen erstellt beziehungsweise importiert werden.
+   Die Projektwahl bietet die vom Profil freigegebenen Projekte an.
+   Eine Kennung kann eine Person oder Gruppe
    bezeichnen; eine E-Mail-Adresse wird nicht verifiziert. Gespeicherte Kennungen sind
    nicht umbenennbar; ein neuer Zugang wird über Hinzufügen angelegt.
 2. Das Token über **Kopieren** an die betreffenden Nutzenden weitergeben. Sie geben es
@@ -174,6 +180,12 @@ Im Adminbereich unter **Nutzerzugänge**:
 3. Eine andere Profilzuordnung mit **Nutzer speichern** anwenden. Die nächste API-Anfrage
    verwendet das neue Profil; die vorhandene Profilabfrage aktualisiert die sichtbare
    Oberfläche innerhalb von 20 Sekunden. Es gibt keinen zusätzlichen Ergebnis-Ladetimer.
+   Dasselbe gilt für eine geänderte Projekt-/Startzuordnung. Beim Öffnen bestimmt
+   ausschließlich die aktuelle Tokenzuordnung das Startprojekt und Startszenario;
+   ein abweichender URL-Hash wird dafür nicht verwendet. Innerhalb des eigenen Projekts
+   bleiben Szenarien gemäß Profil auswählbar und anlegbar. Weitere angehakte Projekte
+   lassen sich oben auswählen und öffnen wie bisher mit `ist`; anschließend können
+   deren Szenarien gewählt werden. Neue Projekte legt der Admin an.
 4. **Token neu generieren** speichert bei einem vorhandenen Nutzer das neue Token sofort
    und erhöht seine Sitzungsrevision. Bisherige Nutzersitzungen werden ungültig.
    Bei noch nicht gespeicherten Nutzern wird zunächst nur das Token des Entwurfs ersetzt.
@@ -187,11 +199,20 @@ Die Datei liegt unter `KC_BENUTZER`, standardmäßig
 und außerhalb von Code- und Daten-Git. Eine eigene Pfadvorgabe muss diese Trennung
 ebenfalls einhalten; die `.gitignore` des Code-Repositories gilt nicht im Daten-Git.
 Sie enthält das Objekt `benutzer`; dessen Schlüssel sind die Kennungen, deren Werte
-`token`, `profil` und die positive ganzzahlige `sitzungsrevision` enthalten. Sie enthält
+`token`, `profil`, die positive ganzzahlige `sitzungsrevision`, `projekt` und
+`startszenario` sowie `projekte` als Liste freigegebener Projektkennungen enthalten.
+`projekt` ist das Startprojekt und muss in `projekte` enthalten sein. Sie enthält
 Zugangsgeheimnisse und gehört nicht in git. Dateiname und temporäre Schreibdateien sind
 zusätzlich in der Repository-`.gitignore` ausgeschlossen. Erst Speichern legt die Datei an,
 mit Dateirechten 0600; gespeichert wird atomar und mit derselben Hash-Konfliktprüfung
 wie bei Profilen. Die Implementierung ist für den vorhandenen einzelnen Webprozess bestimmt.
+
+**Bestehende Nutzerdateien:** Alte Einträge ohne `projekt`/`startszenario` bleiben
+im Adminformular lesbar und erscheinen als nicht zugeordnet. Es wird kein Projekt
+automatisch ausgewählt oder kopiert. Die Tokens bleiben unverändert; der Admin
+ergänzt die Zuordnung und speichert sie. Bis dahin ist die betreffende Nutzeranmeldung
+gesperrt. Auch ein entferntes Projekt oder Startszenario sperrt den Zugang bis zur
+Korrektur durch den Admin. Es werden keine echten Nutzerdateien beim Codeupdate umgeschrieben.
 
 Nutzer-Cookies heißen `kc_nutzer`, gelten acht Stunden und enthalten Kennung, Ablaufzeit
 und Sitzungsrevision, **keine Profilrechte oder Zugangstokens**. Die Ablaufzeit und Signatur
@@ -211,8 +232,52 @@ Anmeldeseite. Ein fehlendes Profil wird niemals als offener Admin-Kontext behand
 Localhost, der alte LAN-Cookie und `X-KC-Zugang` sind im öffentlichen Modus keine
 alternativen Zugänge. Adminrechte über den vorhandenen Admin-Login bleiben erhalten.
 
-Zuordnungen vergeben die bereits vorhandenen Profilrechte. Sie führen keine neuen
-Eigentumsregeln, getrennten persönlichen Projektkopien, Rechenkontingente oder Job-Queues ein.
+Zuordnungen vergeben die vorhandenen Profilrechte innerhalb der freigegebenen Projekte.
+Die zusätzliche Projektgrenze gilt auch bei einem vollständig offenen Unterrichtsprofil:
+Standorte, Szenarien, Fälle und Batches außerhalb der Projektliste sind weder über die Oberfläche noch
+über direkte API-Anfragen erreichbar. Der Admin behält projektübergreifenden Zugriff.
+Die bestehende Projektvererbung liefert das gemeinsame Basismodell; Varianten, Fälle
+und Ergebnisse gehören weiterhin zu ihrem Projekt. Es entstehen keine automatischen
+persönlichen Projektkopien, Rechenkontingente oder neuen Job-Queues.
+
+### Zuletzt gesehen
+
+Im Adminbereich unter **Nutzerzugänge → Zuletzt gesehen** stehen Kennung/Gruppe,
+freigegebene Projekte und letzter erfolgreicher Profilabruf. **Übersicht aktualisieren**
+liest den aktuellen Stand; die Adminübersicht erhält keinen periodischen Timer.
+Die normalen Browser fragen ihr Profil bereits alle 20 Sekunden ab. Diese bestehende
+Anfrage aktualisiert den Zeitstempel, ohne weitere Ergebnisdaten zu laden.
+
+Die Übersicht dient der Abstimmung von Entwicklungsarbeiten. Sie zeigt keine
+gesicherte durchgehende Verbindung: geschlossene oder pausierte Browser senden
+keinen zuverlässigen Abmeldehinweis. Es gibt keine Anzeige einzelner Arbeitsschritte,
+IP-Adressen oder Browsermerkmale. Mehrere Browser mit demselben Gruppentoken erscheinen
+als eine Kennung.
+
+Die Übersicht **Besuchsverlauf** bleibt über Webserverneustarts erhalten. Ein Besuch
+beginnt beim Öffnen oder Neuladen der Oberfläche, auch mit einem noch gültigen
+Anmelde-Cookie. Die bestehende Profilabfrage aktualisiert den letzten Kontakt
+dieses Besuchs; sie erzeugt keine neue Besuchszeile und ändert weder Profilrevision
+noch Ergebnisdaten. Mehrere offene Fenster können getrennte Besuche derselben
+Kennung darstellen. Entfernte Nutzer verschwinden aus der aktuellen Kontaktübersicht;
+ihre vergangenen Besuche bleiben in der Historie erhalten.
+
+Gespeichert werden ausschließlich eine technische Besuchskennung, die Nutzerkennung,
+die beim Öffnen freigegebenen Projekte, Beginn und letzter Kontakt. Die separate Datei
+`benutzer_history.json` liegt neben der unter `KC_BENUTZER` gewählten Nutzerdatei,
+standardmäßig unter `~/.config/klimacheck/benutzer_history.json`. Sie enthält keine
+Zugangstokens oder Passwörter, wird atomar mit Dateirechten 0600 gespeichert und
+ist zusätzlich in `.gitignore` ausgeschlossen. Die Anwendungsdaten und die
+Profilkonfiguration werden dafür nicht geändert. Es gibt keine automatische
+Löschung vergangener Besuche.
+
+Die Datei wird erst beim ersten Kontakt angelegt; das Öffnen der Adminübersicht
+allein legt sie nicht an. Eine defekte vorhandene History-Datei wird nicht
+überschrieben. Lese- oder Schreibfehler werden im Adminbereich angezeigt;
+Nutzende können weiterarbeiten, ihre aktuellen Kontakte bleiben dann zunächst
+im Arbeitsspeicher. Bei einem Lesefehler ist nach Korrektur der Datei ein regulärer
+Webserverneustart nötig. Besuche aus der Zeit vor Einführung der Historie können
+nicht nachträglich rekonstruiert werden.
 
 ## Prüfung
 
@@ -221,7 +286,15 @@ Signaturmanipulation, Trennung von Admin und Nutzer, Zugriffsentzug, Tokenwechse
 Profilwechsel ohne Neuanmeldung, fehlerhafte Konfiguration, Hash-Konflikte und
 unveränderte künstliche Jobdateien. Ein isolierter Browser prüft die zusätzliche
 Nutzertabelle, Profilwahl, Konflikthinweis und sofortiges Entfernen beziehungsweise
-Tokenwechsel. Kein Test verwendet den echten Tunnel oder startet PALM.
+Tokenwechsel, Projekt-/Startauswahl und die manuelle Kontaktübersicht. Zwei gleichzeitig
+verwendete Tokens prüfen die Projekttrennung auch bei offenem Profil; ein Browser
+prüft die tatsächliche Anmeldung und den Start im eigenen Erbprojekt trotz fremdem
+URL-Hash. Kontaktzeitstempel, Adminschutz, erneutes Laden der History in einer frischen Instanz,
+gleichzeitige Besuche und Altdateien werden separat geprüft. `web/tests/test_besuche.py`
+prüft zusätzlich die unabhängige History-Datei, Schreibfehler, defekte Dateien,
+fehlende Zugangstokens im Verlauf und die Erhaltung vergangener Besuche nach Entfernen
+eines Nutzers.
+Kein Test verwendet den echten Tunnel oder startet PALM.
 
 `web/tests/test_profile.py` prüft die echte ASGI-API mit künstlichen Standorten
 und Jobs: Adminschutz auch auf localhost, Anmeldung und Ablauf, Rechte und

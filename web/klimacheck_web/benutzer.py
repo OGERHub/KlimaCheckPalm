@@ -48,8 +48,21 @@ def pruefe(d):
         if (not isinstance(kennung, str) or not 1 <= len(kennung) <= 200 or kennung != kennung.strip()
                 or any(ord(c) < 32 or ord(c) == 127 for c in kennung)):
             raise ValueError("Kennung: 1–200 Zeichen, keine Rand-Leerzeichen oder Steuerzeichen")
-        if not isinstance(n, dict) or set(n) != {"token", "profil", "sitzungsrevision"}:
-            raise ValueError("Nutzereintrag: token, profil und sitzungsrevision erwartet")
+        if (not isinstance(n, dict) or not {"token", "profil", "sitzungsrevision"} <= set(n)
+                or set(n) - {"token", "profil", "sitzungsrevision", "projekt", "startszenario", "projekte"}):
+            raise ValueError("Nutzereintrag: token, profil, sitzungsrevision sowie projekt/startszenario erwartet")
+        projekt, start = n.get("projekt"), n.get("startszenario")
+        if (projekt is None) != (start is None):
+            raise ValueError("Projekt und Startszenario müssen gemeinsam zugewiesen werden")
+        for wert, ort in ((projekt, "Projekt"), (start, "Startszenario")):
+            if wert is not None and (not isinstance(wert, str) or not re.fullmatch(r"[a-z0-9_]{1,24}", wert)):
+                raise ValueError(f"{ort}: 1–24 Zeichen a–z, 0–9, _")
+        projekte = n.get("projekte", [projekt] if projekt else [])
+        if (not isinstance(projekte, list) or any(not isinstance(p, str) or not re.fullmatch(r"[a-z0-9_]{1,24}", p) for p in projekte)
+                or len(set(projekte)) != len(projekte)):
+            raise ValueError("Freigegebene Projekte: Liste eindeutiger Projektkennungen erforderlich")
+        if (projekt is None and projekte) or (projekt is not None and projekt not in projekte):
+            raise ValueError("Das Startprojekt muss zu den freigegebenen Projekten gehören")
         t = n["token"]
         if not isinstance(t, str) or not re.fullmatch(r"[A-Za-z0-9_-]{22,128}", t):
             raise ValueError("Zugangstoken: automatisch generiertes Token mit mindestens 22 Zeichen erforderlich")
@@ -60,7 +73,12 @@ def pruefe(d):
             raise ValueError("Ungültige Profilkennung")
         if type(n["sitzungsrevision"]) is not int or n["sitzungsrevision"] < 1:
             raise ValueError("Sitzungsrevision: positive ganze Zahl erforderlich")
-    return copy.deepcopy(d)
+    d = copy.deepcopy(d)
+    for n in d["benutzer"].values():
+        n.setdefault("projekt", None)
+        n.setdefault("startszenario", None)
+        n.setdefault("projekte", [n["projekt"]] if n["projekt"] else [])
+    return d
 
 
 class Benutzer:
@@ -74,7 +92,7 @@ class Benutzer:
         with profile._sperre:
             return self._lesen()
 
-    def speichern(self, d, erwartet, profilkonfiguration):
+    def speichern(self, d, erwartet, profilkonfiguration, projekt_pruefen=None):
         d = pruefe(d)
         with profile._sperre:
             alt = self._lesen()
@@ -83,6 +101,8 @@ class Benutzer:
             for kennung, n in d["benutzer"].items():
                 if n["profil"] not in profilkonfiguration["profile"]:
                     raise ValueError(f"{kennung}: zugewiesenes Profil existiert nicht")
+                if n["projekt"] is not None and projekt_pruefen:
+                    projekt_pruefen(n, profilkonfiguration["profile"][n["profil"]])
                 vorher = alt["benutzer"].get(kennung)
                 n["sitzungsrevision"] = (vorher["sitzungsrevision"] + int(n["token"] != vorher["token"])) if vorher else 1
             text = json.dumps(d, ensure_ascii=False, indent=2) + "\n"
@@ -116,7 +136,8 @@ def anmelden(d, eingabe, konfiguration):
     for kennung, n in d["benutzer"].items():
         if hmac.compare_digest(eingabe.encode(), n["token"].encode()):
             treffer = (kennung, n)
-    if treffer is None or treffer[1]["profil"] not in konfiguration["profile"]:
+    if (treffer is None or treffer[1]["profil"] not in konfiguration["profile"]
+            or not treffer[1].get("projekt") or not treffer[1].get("startszenario")):
         raise KeinZugang("Zugangstoken ungültig oder kein gültiges Profil zugeordnet")
     kennung, n = treffer
     inhalt = base64.urlsafe_b64encode(json.dumps({"kennung": kennung, "revision": n["sitzungsrevision"],
@@ -141,9 +162,14 @@ def aufloesen(d, cookie, konfiguration):
                 or not hmac.compare_digest(sig.encode(), _signatur(inhalt, n["token"]).encode())):
             raise ValueError()
         p = konfiguration["profile"][n["profil"]]
+        if not n.get("projekt") or not n.get("startszenario"):
+            raise ValueError()
         return {"kennung": payload["kennung"], "id": n["profil"], "profil": p,
+                "projekt": n["projekt"], "startszenario": n["startszenario"],
+                "projekte": list(n["projekte"]),
                 "revision": profile.revision({"profile": konfiguration, "kennung": payload["kennung"],
-                    "profil": n["profil"], "sitzungsrevision": n["sitzungsrevision"]})}
+                    "profil": n["profil"], "sitzungsrevision": n["sitzungsrevision"],
+                    "projekt": n["projekt"], "startszenario": n["startszenario"], "projekte": n["projekte"]})}
     except (ValueError, KeyError, TypeError, UnicodeError, OverflowError):
         raise KeinZugang("Anmeldung erforderlich oder Nutzerprofil nicht mehr verfügbar") from None
 

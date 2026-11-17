@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 from web.tests import test_profile as hilfe
-from klimacheck_web import benutzer, profile, zugang
+from klimacheck_web import benutzer, besuche, profile, zugang
 
 
 class NutzerAPI(unittest.TestCase):
@@ -30,9 +30,11 @@ class NutzerAPI(unittest.TestCase):
         self.env = patch.dict(os.environ, {'KC_PUBLIC_MODE': '1', 'KC_BENUTZER': str(self.path), 'KC_ZUGANG': 'lan_alt'})
         self.env.start()
         self.h.schule()
+        self.h.server.kontakte = besuche.Besuche()
         self.store = benutzer.Benutzer(self.path)
         self.token = benutzer.token_neu()
-        self.d = {'benutzer': {'Gruppe Ä': {'token': self.token, 'profil': 'unterricht', 'sitzungsrevision': 1}}}
+        self.d = {'benutzer': {'Gruppe Ä': {'token': self.token, 'profil': 'unterricht', 'sitzungsrevision': 1,
+                                          'projekt': 'hof', 'startszenario': 'ist'}}}
         self.save(self.d)
 
     def tearDown(self):
@@ -69,6 +71,7 @@ class NutzerAPI(unittest.TestCase):
         self.assertFalse(p['admin'])
         self.assertEqual(p['id'], 'unterricht')
         self.assertEqual(p['profil'], self.h.d['profile']['unterricht'])
+        self.assertEqual(p['start'], {'projekt': 'hof', 'szenario': 'ist', 'projekte':['hof']})
         self.assertEqual(self.req('GET', '/api/admin/benutzer', cookie=cookie)[0], 401)
         self.assertEqual(self.req('GET', '/api/befehle', cookie=cookie)[0], 403)
 
@@ -186,6 +189,186 @@ class NutzerAPI(unittest.TestCase):
             self.assertFalse(p.parent.exists())
         os.environ['KC_BENUTZER'] = str(self.path)
 
+    def test_zwei_tokens_trennen_projekte_auch_bei_offenem_profil(self):
+        d = self.store.lesen()
+        d['benutzer']['Gruppe Ä']['profil'] = 'offen'
+        token_b = benutzer.token_neu()
+        d['benutzer']['Gruppe B'] = {'token': token_b, 'profil': 'offen', 'sitzungsrevision': 1,
+                                    'projekt': 'fremd', 'startszenario': 'ist'}
+        self.save(d)
+        a = self.login()
+        self.token = token_b; b = self.login()
+        async def gleichzeitig():
+            return await asyncio.gather(*[hilfe.asgi(self.h.server.app, 'GET', '/api/standorte', cookie=c) for c in (a,b)])
+        antworten = asyncio.run(gleichzeitig())
+        self.assertEqual([[p['id'] for p in r[2]] for r in antworten], [['hof'], ['fremd']])
+        for cookie, eigen, fremd in ((a,'hof','fremd'), (b,'fremd','hof')):
+            self.assertEqual(self.req('GET', '/api/zustand?standort='+eigen, cookie=cookie)[0], 200)
+            self.assertEqual(self.req('GET', '/api/zustand?standort='+fremd, cookie=cookie)[0], 403)
+            self.assertEqual(self.req('POST', '/api/szenario', {'standort':eigen,'name':'gruppe_plan'}, cookie=cookie)[0], 200)
+            self.assertEqual(self.req('POST', '/api/szenario', {'standort':fremd,'name':'unerlaubt'}, cookie=cookie)[0], 403)
+            self.assertEqual(self.req('POST', '/api/projekt', {'name':'anderes','standort':eigen}, cookie=cookie)[0], 403)
+        self.assertEqual(len(self.req('GET','/api/standorte',admin=True)[2]), 2)
+        self.assertEqual(self.req('GET','/api/profil',admin=True)[2]['start'], None)
+
+    def test_erbprojekt_und_startwechsel_ohne_tokenwechsel(self):
+        self.h.sp.projekt_anlegen('gruppe', 'hof', 'Gruppe am Hof')
+        self.h.sp.neues_szenario('gruppe', 'startplan')
+        d = self.store.lesen(); d['benutzer']['Gruppe Ä'].update(projekt='gruppe', startszenario='startplan',projekte=['gruppe'])
+        self.save(d)
+        cookie = self.login()
+        p = self.req('GET','/api/profil',cookie=cookie)[2]
+        self.assertEqual(p['start'], {'projekt':'gruppe','szenario':'startplan','projekte':['gruppe']})
+        self.assertEqual([p['id'] for p in self.req('GET','/api/standorte',cookie=cookie)[2]], ['gruppe'])
+        d['benutzer']['Gruppe Ä']['startszenario'] = 'ist'; self.save(d)
+        neu = self.req('GET','/api/profil',cookie=cookie)[2]
+        self.assertNotEqual(p['revision'], neu['revision'])
+        self.assertEqual(neu['start']['szenario'], 'ist')
+
+    def test_fremde_faelle_und_batches_gesperrt(self):
+        d = self.store.lesen(); d['benutzer']['Gruppe Ä']['profil'] = 'offen'; self.save(d)
+        cookie = self.login(); self.h.job('fremder_fall', sid='fremd')
+        for methode, url, daten in [('GET','/api/lauf?fall=fremder_fall',None),
+                ('POST','/api/lauf',{'fall':'fremder_fall'}),
+                ('GET','/api/ergebnis?fall=fremder_fall&groesse=utci',None),
+                ('GET','/api/ergebnis?fall=alt&vergleich=fremder_fall',None)]:
+            if 'fall=alt' in url:self.h.job('alt',sid='hof')
+            self.assertEqual(self.req(methode,url,daten,cookie=cookie)[0],403,url)
+        with patch.object(self.h.server.bt,'_lesen',return_value={'standort':'fremd'}):
+            self.assertEqual(self.req('GET','/api/batch?name=andere',cookie=cookie)[0],403)
+
+    def test_altdatei_ohne_zuordnung_bleibt_editierbar_aber_gesperrt(self):
+        d = copy.deepcopy(self.d)
+        del d['benutzer']['Gruppe Ä']['projekt']; del d['benutzer']['Gruppe Ä']['startszenario']
+        self.path.write_text(json.dumps(d)); vorher = self.path.read_bytes()
+        code, _, a = self.req('GET','/api/admin/benutzer',admin=True)
+        self.assertEqual(code,200)
+        self.assertIsNone(a['konfiguration']['benutzer']['Gruppe Ä']['projekt'])
+        self.assertEqual(self.path.read_bytes(), vorher)
+        self.assertEqual(self.req('POST','/api/anmelden',{'schluessel':self.token})[0],403)
+        self.save(self.d)
+        self.assertEqual(self.store.lesen()['benutzer']['Gruppe Ä']['token'],self.token)
+        self.login()
+
+    def test_mehrere_projekte_und_entzug_ohne_neuanmeldung(self):
+        self.h.sp.projekt_anlegen('drittes','hof','Nicht freigegeben')
+        d=self.store.lesen();d['benutzer']['Gruppe Ä'].update(profil='offen',projekte=['hof','fremd'])
+        self.save(d);cookie=self.login()
+        self.assertEqual({p['id'] for p in self.req('GET','/api/standorte',cookie=cookie)[2]}, {'hof','fremd'})
+        self.assertEqual(self.req('GET','/api/zustand?standort=drittes',cookie=cookie)[0],403)
+        self.h.job('zweiter_fall',sid='fremd')
+        self.assertEqual(self.req('GET','/api/lauf?fall=zweiter_fall',cookie=cookie)[0],200)
+        vorher=self.req('GET','/api/profil',cookie=cookie)[2]
+        d['benutzer']['Gruppe Ä']['projekte']=['hof'];self.save(d)
+        self.assertEqual(self.req('GET','/api/lauf?fall=zweiter_fall',cookie=cookie)[0],403)
+        self.assertEqual(self.req('GET','/api/zustand?standort=hof',cookie=cookie)[0],200)
+        self.assertNotEqual(vorher['revision'],self.req('GET','/api/profil',cookie=cookie)[2]['revision'])
+        original=self.path.read_bytes();d['benutzer']['Gruppe Ä']['projekte']=['fremd']
+        code,_,_=self.req('POST','/api/admin/benutzer',{'konfiguration':d,'revision':profile.revision(self.store.lesen())},admin=True)
+        self.assertEqual(code,400);self.assertEqual(self.path.read_bytes(),original)
+
+    def test_zuletzt_gesehen_nur_admin_und_getrennt_persistiert(self):
+        cookie = self.login(); vorher = self.path.read_bytes()
+        liste = self.req('GET','/api/admin/praesenz',admin=True)[2]['kontakte']
+        self.assertIsNone(liste[0]['zuletzt_gesehen'])
+        history=self.path.with_name('benutzer_history.json')
+        self.assertFalse(history.exists())
+        with patch.object(benutzer.time,'time',return_value=1234567890):
+            self.h.server.kontakte.gesehen(history,'Gruppe Ä',['hof'],neu=True)
+        zeit = self.req('GET','/api/admin/praesenz',admin=True)[2]['kontakte'][0]['zuletzt_gesehen']
+        self.assertEqual(zeit,'2009-02-13T23:31:30+00:00')
+        self.req('GET','/api/profil',cookie=cookie)
+        liste = self.req('GET','/api/admin/praesenz',admin=True)[2]['kontakte']
+        self.assertNotEqual(liste[0]['zuletzt_gesehen'],zeit)
+        self.assertEqual(liste[0]['projekt'],'hof')
+        self.assertEqual(self.req('GET','/api/admin/praesenz',cookie=cookie)[0],401)
+        self.assertEqual(self.path.read_bytes(),vorher)
+        self.assertEqual(besuche.Besuche().uebersicht(history,self.store.lesen())['kontakte'][0]['zuletzt_gesehen'],liste[0]['zuletzt_gesehen'])
+        self.save({'benutzer':{}})
+        self.assertEqual(self.req('GET','/api/admin/praesenz',admin=True)[2]['kontakte'],[])
+        self.assertTrue(self.req('GET','/api/admin/praesenz',admin=True)[2]['besuche'])
+
+    def test_oeffnen_und_heartbeat_trennen_besuche_ohne_profilreload(self):
+        cookie=self.login();original=self.path.read_bytes()
+        a=self.req('GET','/api/profil?besuch=neu',cookie=cookie)[2]
+        b=self.req('GET','/api/profil?besuch='+a['besuch'],cookie=cookie)[2]
+        c=self.req('GET','/api/profil?besuch=neu',cookie=cookie)[2]
+        self.assertEqual(a['besuch'],b['besuch']);self.assertNotEqual(a['besuch'],c['besuch'])
+        self.assertEqual(a['revision'],b['revision']);self.assertEqual(a['revision'],c['revision'])
+        verlauf=self.req('GET','/api/admin/praesenz',admin=True)[2]['besuche']
+        self.assertEqual(len(verlauf),2)
+        self.assertEqual(verlauf[0]['id'],c['besuch'])
+        self.assertEqual(self.path.read_bytes(),original)
+        self.h.server.kontakte=besuche.Besuche()
+        self.assertEqual(len(self.req('GET','/api/admin/praesenz',admin=True)[2]['besuche']),2)
+
+
+class ProjektstartBrowser(unittest.TestCase):
+    @unittest.skipUnless(shutil.which('google-chrome') or shutil.which('chromium'), 'Chrome/Chromium fehlt')
+    def test_tokenstart_ignoriert_fremden_hash_auch_ohne_sichtbares_wurzelprojekt(self):
+        import socket
+        import threading
+        import time
+        import uvicorn
+        from fastapi.responses import HTMLResponse
+        from fastapi.routing import APIRoute
+        NutzerAPI.setUpClass()
+        h = NutzerAPI('test_post_anmeldung_cookie_und_identisches_profil'); h.setUp()
+        server = h.h.server; routen = list(server.app.router.routes)
+        webserver = thread = sock = None
+        try:
+            import numpy as np
+            from klimacheck_core.standort import Standort
+            def modell(_):
+                return Standort('hof',50,7,25832,1000,2000,1,np.zeros((329,162)),
+                                np.full((329,162),4),np.full((329,162),3)), {'name':'Hof'}
+            h.h.sp.lader=modell
+            for f in h.h.sp.k.pakete.glob('*/paket.json'):
+                kopf=json.loads(f.read_text());kopf.update(spalten=162,zeilen=329);f.write_text(json.dumps(kopf))
+            h.h.sp.projekt_anlegen('gruppe','hof','Eigenes Gruppenprojekt')
+            h.h.sp.neues_szenario('gruppe','startplan')
+            d = h.store.lesen(); d['benutzer']['Gruppe Ä'].update(projekt='gruppe',startszenario='startplan',projekte=['gruppe','fremd'])
+            h.save(d)
+            test = r'''<script>(async()=>{try{
+              for(let i=0;i<600&&(!Z||Z.szenario!=='startplan');i++)await new Promise(r=>setTimeout(r,10));
+              const ok=(b,t)=>{if(!b)throw Error(t)};
+              ok(Z&&Z.standort==='gruppe'&&Z.szenario==='startplan','Tokenstart wurde durch URL oder Standardauswahl ersetzt');
+              ok($('standort').options.length===2&&$('standort').value==='gruppe'&&!$('standort').disabled,'Mehrprojektwahl oder eigenes Erbprojekt ohne Wurzel fehlt');
+              ok((await fetch('/api/zustand?standort=hof')).status===403,'Nicht freigegebenes Wurzelprojekt lesbar');
+              const r=await fetch('/api/szenario',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({standort:'gruppe',name:'eigener_plan'})});
+              ok(r.ok,'Neue Szenarien im eigenen Projekt gesperrt');await laden('eigener_plan');
+              ok(Z.szenario==='eigener_plan','Wechsel zum eigenen Szenario gesperrt');
+              $('standort').value='fremd';$('standort').onchange();
+              for(let i=0;i<300&&Z.standort!=='fremd';i++)await new Promise(r=>setTimeout(r,10));
+              ok(Z.standort==='fremd'&&Z.szenario==='ist','Weiteres Projekt öffnet nicht mit ist');document.body.dataset.test='PASS';
+            }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>'''
+            def seite():
+                return HTMLResponse((server.STATIC/'index.html').read_text().replace('</body>',test+'</body>'))
+            def login():
+                script = '<script>fetch("/api/anmelden",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({schluessel:'+json.dumps(h.token)+'})}).then(r=>{if(r.ok)location.href="/#standort=fremd&szenario=ist";else document.body.dataset.test="ANMELDUNG FEHLGESCHLAGEN"})</script>'
+                return HTMLResponse(benutzer.SEITE+script)
+            server.app.router.routes.insert(0,APIRoute('/',seite,methods=['GET']))
+            server.app.router.routes.insert(0,APIRoute('/anmelden',login,methods=['GET']))
+            sock=socket.socket();sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
+            webserver=uvicorn.Server(uvicorn.Config(server.app,log_level='error',access_log=False,lifespan='off'))
+            with patch.object(h.h.sp,'gattungen',return_value=[]):
+                thread=threading.Thread(target=webserver.run,kwargs={'sockets':[sock]},daemon=True);thread.start()
+                for _ in range(200):
+                    if webserver.started:break
+                    time.sleep(.01)
+                self.assertTrue(webserver.started)
+                chrom=shutil.which('google-chrome') or shutil.which('chromium')
+                r=subprocess.run([chrom,'--headless','--no-sandbox','--disable-gpu','--no-proxy-server',
+                    '--disable-background-networking','--no-first-run','--user-data-dir='+str(h.h.r/'browser_start'),
+                    '--dump-dom','--virtual-time-budget=12000',f'http://127.0.0.1:{port}/anmelden'],capture_output=True,text=True,timeout=30)
+                self.assertIn('data-test="PASS"',r.stdout,r.stdout[-3500:]+r.stderr[-500:])
+        finally:
+            if webserver:webserver.should_exit=True
+            if thread:thread.join(timeout=3)
+            if sock:sock.close()
+            server.app.router.routes[:]=routen
+            h.tearDown();NutzerAPI.tearDownClass()
+
 
 class Startmodus(unittest.TestCase):
     def test_oeffentlicher_start_laesst_keine_netzbindung_zu(self):
@@ -238,7 +421,11 @@ class NutzerTabelle(unittest.TestCase):
          antwort={ok:true,status:200,json:async()=>({revision:'andere_zuordnung',admin:false})};
          await timer[0].fn();assert.equal(nachladen,1);
          antwort={ok:false,status:403};await timer[0].fn();assert.equal(location.href,'/anmelden');
-         assert.equal(nachladen,1)})().catch(e=>{console.error(e);process.exitCode=1});
+         assert.equal(nachladen,1);
+         P._setzen({revision:'gleich',admin:false,besuch:'bekannter_besuch'});
+         global.fetch=async url=>{assert.equal(url,'/api/profil?besuch=bekannter_besuch');return{ok:true,status:200,json:async()=>({revision:'gleich',admin:false})}};
+         await timer[0].fn();assert.equal(timer.length,1);assert.equal(nachladen,1)
+        })().catch(e=>{console.error(e);process.exitCode=1});
         '''
         r = subprocess.run(['node', '-e', js], cwd=web.parent, capture_output=True, text=True, timeout=5)
         self.assertEqual(r.returncode, 0, r.stdout+r.stderr)
@@ -250,12 +437,13 @@ class NutzerTabelle(unittest.TestCase):
         admin = (web/'klimacheck_web/static/admin.html').read_text()
         anfang = admin.index(' <section id="nutzerverwaltung"')
         ende = admin.index(' <section><details><summary>JSON direkt', anfang)
-        stub = r'''let db={benutzer:{}},rev=0,zaehler=0,konflikt=false;
+        stub = r'''let db={benutzer:{}},rev=0,zaehler=0,konflikt=false,praesenzen=0;
         globalThis.fetch=async(url,opt={})=>{let ok=true,status=200,d;
          if(url==='/api/admin/session')d={admin:true};
          else if(url==='/api/admin/profile')d={konfiguration:{profile:{schule:{titel:'Schule'},kurs:{titel:'Kurs'}}}};
+         else if(url==='/api/admin/praesenz'){praesenzen++;d={kontakte:[{kennung:'Gruppe 1',projekte:['gruppe','zweites'],zuletzt_gesehen:'2026-11-17T06:00:00+00:00'}],besuche:[{kennung:'Gruppe 1',projekte:['gruppe'],beginn:'2026-11-17T05:00:00+00:00',zuletzt_gesehen:'2026-11-17T06:00:00+00:00'},{kennung:'Gruppe 1',projekte:['gruppe'],beginn:'2026-11-16T05:00:00+00:00',zuletzt_gesehen:'2026-11-16T06:00:00+00:00'}]}}
          else if(url.endsWith('/token'))d={token:'T'.repeat(21)+(++zaehler)};
-         else if(!opt.method)d={konfiguration:JSON.parse(JSON.stringify(db)),revision:String(rev),oeffentlich:true};
+         else if(!opt.method)d={konfiguration:JSON.parse(JSON.stringify(db)),revision:String(rev),oeffentlich:true,projekte:[{id:'gruppe',name:'Gruppe',szenarien:['ist','start']},{id:'zweites',name:'Zweites Projekt',szenarien:['ist']}]};
          else{const b=JSON.parse(opt.body);if(konflikt){ok=false;status=409;d={detail:'Nutzer wurden inzwischen geändert'};konflikt=false}
           else{db=b.konfiguration;d={konfiguration:JSON.parse(JSON.stringify(db)),revision:String(++rev),oeffentlich:true}}}
          return{ok,status,json:async()=>d}};
@@ -265,7 +453,14 @@ class NutzerTabelle(unittest.TestCase):
         async function pruefung(){await warten(()=>!document.getElementById('nutzerverwaltung').hidden);
          await klick('nutzer_neu');let tr=document.querySelector('#nutzer_liste tr');
          tr._kennung.value='Gruppe 1';tr._profil.value='kurs';const erstes=tr._token.value;
+         const wahl=tr.querySelector('[data-projekt="gruppe"]');wahl.checked=true;wahl.onchange();tr._start.value='start';
+         const zweiteWahl=tr.querySelector('[data-projekt="zweites"]');zweiteWahl.checked=true;zweiteWahl.onchange();
          await klick('nutzer_speichern');pruefen(db.benutzer['Gruppe 1'].profil==='kurs','Profil nicht gespeichert');
+         pruefen(db.benutzer['Gruppe 1'].projekt==='gruppe'&&db.benutzer['Gruppe 1'].startszenario==='start','Projekt und Startszenario nicht gespeichert');
+         pruefen(db.benutzer['Gruppe 1'].projekte.join('|')==='gruppe|zweites','Mehrfachauswahl nicht gespeichert');
+         const kontakte=praesenzen;await klick('nutzer_praesenzladen');pruefen(praesenzen===kontakte+1,'Übersicht nicht manuell aktualisiert');
+         pruefen(document.getElementById('nutzer_praesenz').textContent.includes('Gruppe 1'),'Kontaktübersicht fehlt');
+         pruefen(document.getElementById('nutzer_history').children.length===2,'Mehrere gespeicherte Besuche fehlen');
          tr=document.querySelector('#nutzer_liste tr');tr._profil.value='schule';konflikt=true;
          await klick('nutzer_speichern');pruefen(db.benutzer['Gruppe 1'].profil==='kurs','Konflikt überschreibt Daten');
          pruefen(document.getElementById('nutzer_meldung').textContent.includes('inzwischen'),'Konflikt unsichtbar');

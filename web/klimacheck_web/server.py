@@ -17,7 +17,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel
 
-from . import benutzer, ergebnisse, lieferung, plan, profile, schnitte, werkzeuge, zugang
+from . import benutzer, besuche, ergebnisse, lieferung, plan, profile, schnitte, werkzeuge, zugang
 from .batch import Batches
 from .speicher import Speicher
 
@@ -25,6 +25,7 @@ VERSION = "0.9.26"
 app = FastAPI(title=f"KlimaCheck Web {VERSION}")
 sp = Speicher()
 bt = Batches(sp, sp.k.batches)
+kontakte = besuche.Besuche()
 STATIC = Path(__file__).parent / "static"
 
 
@@ -38,12 +39,45 @@ def benutzer_speicher():
     return benutzer.Benutzer(Path(os.environ.get("KC_BENUTZER", str(Path.home() / ".config/klimacheck/benutzer_profile.json"))).expanduser())
 
 
+def history_datei():
+    return benutzer_speicher().datei.with_name("benutzer_history.json")
+
+
 def nutzerprofil(request):
     """Middleware und Profilantwort verwenden denselben Stand je Anfrage."""
     if not hasattr(request.state, "nutzerprofil"):
-        request.state.nutzerprofil = benutzer.aufloesen(benutzer_speicher().lesen(),
+        z = benutzer.aufloesen(benutzer_speicher().lesen(),
             request.cookies.get(benutzer.COOKIE), profil_speicher().lesen())
+        projektzuordnung_pruefen(z, z["profil"])
+        request.state.nutzerprofil = z
     return request.state.nutzerprofil
+
+
+def projektzuordnung_pruefen(n, p):
+    for projekt in n["projekte"]:
+        sp._sid(projekt)
+        if not profile.auswahl(p, "projekte", projekt):
+            raise ValueError("Ein zugewiesenes Projekt ist im Unterrichtsprofil nicht freigegeben")
+    if n["startszenario"] not in sp.szenarien(n["projekt"]):
+        raise ValueError("Das zugewiesene Startszenario existiert im Projekt nicht")
+
+
+def projekt_anfrage_pruefen(projekte, methode, pfad, q, d):
+    """Zusätzliche Tokengrenze; fachliche Profilregeln bleiben unverändert."""
+    a = {**q, **d}
+    if (a.get("standort") is not None and a["standort"] not in projekte) or (methode == "POST" and pfad == "/api/projekt"):
+        raise profile.Verboten("Dieser Zugang ist auf seine zugewiesenen Projekte begrenzt")
+    grenze = {"unterricht": {"projekte": projekte}}
+    for k in ("fall", "vergleich"):
+        if a.get(k):
+            profile.fall_pruefen(sp, grenze, a[k])
+    if pfad.startswith("/api/batch") and a.get("name"):
+        if bt._lesen(a["name"])["standort"] not in projekte:
+            raise profile.Verboten("Batch gehört nicht zum zugewiesenen Projekt")
+
+
+def projektkatalog():
+    return [{**p, "szenarien": sp.szenarien(p["id"])} for p in sp.standorte()]
 
 
 def _sichtbar(liste, feld, kennung):
@@ -104,11 +138,13 @@ async def zugang_pruefen(request: Request, call_next):
             if (origin and (urlsplit(origin).netloc != request.url.netloc or urlsplit(origin).scheme != request.url.scheme)) or request.headers.get("sec-fetch-site") == "cross-site":
                 return JSONResponse({"detail": "Fremder Ursprung nicht erlaubt"}, status_code=403)
         p = None
+        zuordnung = None
         try:
             if not admin and pfad not in offen and pfad not in ("/anmelden", "/api/anmelden", "/benutzer.js"):
                 if public:
                     try:
-                        p = nutzerprofil(request)["profil"]
+                        zuordnung = nutzerprofil(request)
+                        p = zuordnung["profil"]
                     except (ValueError, OSError, KeyError, TypeError):
                         if pfad.startswith("/api/"):
                             return JSONResponse({"detail": "Anmeldung erforderlich oder Nutzerprofil nicht mehr verfügbar"}, status_code=403)
@@ -116,7 +152,7 @@ async def zugang_pruefen(request: Request, call_next):
                 else:
                     konfig = profil_speicher().lesen()
                     p = konfig["profile"][konfig["aktiv"]]
-                if not profile.offen(p):
+                if zuordnung or not profile.offen(p):
                     body = {}
                     # Die API verwendet JSON-Modelle; nur der Plan-Upload hat einen Binärkörper.
                     # Auch +json und Anfragen ohne Content-Type dürfen die Prüfung nicht umgehen.
@@ -124,16 +160,21 @@ async def zugang_pruefen(request: Request, call_next):
                         body = await request.json()
                         if not isinstance(body, dict):
                             return JSONResponse({"detail": "JSON-Objekt erwartet"}, status_code=400)
-                    profile.pruefe_anfrage(sp, bt, p, request.method, pfad, dict(request.query_params), body)
+                    if zuordnung:
+                        projekt_anfrage_pruefen(zuordnung["projekte"], request.method, pfad, dict(request.query_params), body)
+                    if not profile.offen(p):
+                        profile.pruefe_anfrage(sp, bt, p, request.method, pfad, dict(request.query_params), body)
         except profile.Verboten as e:
             return JSONResponse({"detail": str(e)}, status_code=403)
         except (ValueError, OSError, KeyError, TypeError) as e:
             return JSONResponse({"detail": f"Profil oder Anfrage ungültig: {e}"}, status_code=400)
         token = profile.AKTUELL.set(None if profile.offen(p) else p)
+        projekt_token = profile.PROJEKTE.set(tuple(zuordnung["projekte"]) if zuordnung else None)
         try:
             return await call_next(request)
         finally:
             profile.AKTUELL.reset(token)
+            profile.PROJEKTE.reset(projekt_token)
     if request.url.path.startswith("/api/"):
         return JSONResponse({"detail": "Zugangsschlüssel fehlt oder ist falsch: /anmelden"}, status_code=401)
     return RedirectResponse("/anmelden", status_code=303)
@@ -153,6 +194,8 @@ def anmelden(q: Anmeldung, request: Request):
     if benutzer.oeffentlich():
         try:
             cookie = benutzer.anmelden(benutzer_speicher().lesen(), q.schluessel, profil_speicher().lesen())
+            z = benutzer.aufloesen(benutzer_speicher().lesen(), cookie, profil_speicher().lesen())
+            projektzuordnung_pruefen(z, z["profil"])
         except (ValueError, OSError, KeyError, TypeError):
             raise HTTPException(status_code=403, detail="Zugangstoken ungültig oder kein gültiges Profil zugeordnet") from None
         r = JSONResponse({"ok": True})
@@ -248,7 +291,13 @@ class BenutzerSpeichern(BaseModel):
 @app.get("/api/admin/benutzer")
 def admin_benutzer():
     d = _fehler(benutzer_speicher().lesen)
-    return {"konfiguration": d, "revision": _revision(d), "oeffentlich": benutzer.oeffentlich()}
+    return {"konfiguration": d, "revision": _revision(d), "oeffentlich": benutzer.oeffentlich(),
+            "projekte": _fehler(projektkatalog)}
+
+
+@app.get("/api/admin/praesenz")
+def admin_praesenz():
+    return kontakte.uebersicht(history_datei(), _fehler(benutzer_speicher().lesen))
 
 
 @app.post("/api/admin/benutzer/token")
@@ -259,7 +308,7 @@ def admin_benutzer_token():
 @app.post("/api/admin/benutzer")
 def admin_benutzer_speichern(q: BenutzerSpeichern):
     try:
-        d = benutzer_speicher().speichern(q.konfiguration, q.revision, profil_speicher().lesen())
+        d = benutzer_speicher().speichern(q.konfiguration, q.revision, profil_speicher().lesen(), projektzuordnung_pruefen)
     except profile.Konflikt as e:
         raise HTTPException(status_code=409, detail=str(e)) from e
     except (ValueError, OSError, KeyError, TypeError) as e:
@@ -325,10 +374,16 @@ def unterrichtsprofil(request: Request):
     d = _fehler(profil_speicher().lesen)
     admin = profile.ist_admin(request.cookies.get(profile.COOKIE))
     zuordnung = nutzerprofil(request) if benutzer.oeffentlich() and not admin else None
+    besuch = None
+    if zuordnung:
+        wunsch = request.query_params.get("besuch", "")
+        besuch = kontakte.gesehen(history_datei(), zuordnung["kennung"], zuordnung["projekte"], wunsch, neu=wunsch == "neu")
     p = zuordnung["profil"] if zuordnung else d["profile"][d["aktiv"]]
     return {"id": zuordnung["id"] if zuordnung else d["aktiv"],
             "revision": zuordnung["revision"] if zuordnung else _revision(d), "admin": admin, "profil": p,
-            "rechnung": profile.rechenwerte(p), "offen": profile.offen(p)}
+            "rechnung": profile.rechenwerte(p), "offen": profile.offen(p),
+            "besuch": besuch, "start": {"projekt": zuordnung["projekt"], "szenario": zuordnung["startszenario"],
+                      "projekte": zuordnung["projekte"]} if zuordnung else None}
 
 
 @app.get("/api/health")
@@ -542,7 +597,7 @@ def lauf_log(fall: str, datei: str = "palmrun.log", zeilen: int = 200):
 def belegt():
     laeufe = sp.aktive_laeufe()
     p = profile.AKTUELL.get()
-    if p is not None and p["unterricht"]["projekte"] is not None:
+    if profile.PROJEKTE.get() is not None or (p is not None and p["unterricht"]["projekte"] is not None):
         import json
         sichtbar = []
         for fall in laeufe:

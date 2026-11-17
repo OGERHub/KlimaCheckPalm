@@ -441,8 +441,10 @@ async function start(){
   const so=await api('/api/standorte');STANDORTE=so;
   if(!so.length){meldung('Keine Standortpakete gefunden (KC_PAKETE prüfen, Hilfe Abschnitt Start).',1);return}
   standortListe();
-  const hs=HASH&&HASH.get('standort'),hz=HASH&&HASH.get('szenario');if(hs&&so.some(s=>s.id===hs))$('standort').value=hs;
-  await laden(hz||'ist');if(hz&&!(Z&&Z.szenario===hz))await laden('ist');
+  const zuordnung=KCProfil.startzuordnung();
+  if(zuordnung){$('standort').value=zuordnung.projekt;await laden(zuordnung.szenario)}
+  else{const hs=HASH&&HASH.get('standort'),hz=HASH&&HASH.get('szenario');if(hs&&so.some(s=>s.id===hs))$('standort').value=hs;
+   await laden(hz||'ist');if(hz&&!(Z&&Z.szenario===hz))await laden('ist')}
  parameterHilfe();KCProfil.anwenden();KCProfil.beobachten();
  }catch(e){meldung(e.message,1)}
 }
@@ -451,7 +453,9 @@ async function laden(sz){
 }
 // Wurzel- und Erbprojekte: je Standort eine Gruppe, zuerst das Wurzelprojekt (eigenes Basismodell), darunter
 // die Projekte, die von ihm erben (docs/ablage.md, Standort und Projekt)
-function standortListe(){const wurzel=STANDORTE.filter(x=>!x.standort),erben=r=>STANDORTE.filter(x=>x.standort===r.id);
+function standortListe(){const zuordnung=KCProfil.startzuordnung();$('standort').disabled=!!zuordnung&&STANDORTE.length<2;
+ if(zuordnung){$('standort').innerHTML=STANDORTE.map(p=>`<option value="${besc(p.id)}">${besc(p.name||p.id)}</option>`).join('');return}
+ const wurzel=STANDORTE.filter(x=>!x.standort),erben=r=>STANDORTE.filter(x=>x.standort===r.id);
  $('standort').innerHTML=wurzel.map(r=>`<optgroup label="Standort ${besc(r.name||r.id)}"><option value="${r.id}" title="Wurzelprojekt: eigenes Basismodell">${besc(r.name||r.id)} (Wurzel)</option>`+
   erben(r).map(x=>`<option value="${x.id}" title="Erbprojekt: Basismodell, Pläne und Klima von ${besc(r.id)}">↳ ${besc(x.name||x.id)}</option>`).join('')+'</optgroup>').join('')}
 function erbText(){const e=STANDORTE.find(x=>x.id===Z.standort);return e&&e.standort?` · erbt von ${e.standort}`:(STANDORTE.some(x=>x.standort===Z.standort)?' · Wurzelprojekt':'')}

@@ -24,6 +24,7 @@ VORLAGE = Path(__file__).with_name("unterrichtsprofile.json")
 COOKIE = "kc_admin"
 GUELTIG_S = 8 * 3600
 AKTUELL = ContextVar("kc_unterrichtsprofil", default=None)  # None = Admin/außerhalb einer Webanfrage
+PROJEKTE = ContextVar("kc_tokenprojekte", default=None)  # Zusätzliche Projektgrenze des Tokens.
 RECHNUNG = {"stufe": 1, "von": 9, "bis": 18, "tag": "2026-07-20", "winddamp": False,
             "baeume_weglassen": True, "sonne_ab": 30.0, "modus": "les", "antrieb": "heisser_tag",
             "puffer": 2.0, "transpiration": True, "kontext": 0.0, "antrieb_reihe": None,
@@ -278,6 +279,8 @@ def baum_erlaubt(p, m, vorlagen):
 
 
 def auswahl(p, feld, wert):
+    if feld == "projekte" and PROJEKTE.get() is not None and wert not in PROJEKTE.get():
+        return False
     if p is None:
         return True
     w = p["unterricht"][feld]

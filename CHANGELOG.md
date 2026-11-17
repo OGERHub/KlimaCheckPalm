@@ -7,6 +7,18 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Tokenzugang bindet Personen/Gruppen an ein oder mehrere per Häkchen freigegebene
+  Projekte mit festgelegtem Startprojekt und Startszenario;
+  URL-Hash oder Browserzustand überschreiben diese Startzuordnung nicht. Weitere
+  Projekte öffnen beim Wechsel mit `ist`, ihre Szenarien bleiben gemäß Profil nutzbar. Auch offene Profile erhalten
+  die zusätzliche Projektgrenze an der API. Bestehende Tokens bleiben erhalten;
+  Altzuordnungen ohne Projekt sind im Adminformular ergänzbar und bis dahin gesperrt.
+  Adminübersicht „Zuletzt gesehen“ mit Kennung, Projekt und letztem Profilabruf;
+  mit separater, atomar gespeicherter Besuchshistorie über Webserverneustarts hinweg.
+  Öffnen oder Neuladen eröffnet einen Besuch; vorhandene Profilabfragen aktualisieren
+  seinen letzten Kontakt. Manuell aktualisierbare Adminansicht, kein zusätzlicher
+  Browser-Timer und keine Änderung der Profilrevision durch Kontaktzeitstempel.
+
 - Optionaler individueller Tokenzugang (`KC_PUBLIC_MODE=1`): Kennung zu vorhandenem
   Unterrichtsprofil, zusätzliche Nutzertabelle im Adminbereich, POST-Anmeldung und
   separate signierte Cookies mit acht Stunden Laufzeit. Profilwechsel gelten bei

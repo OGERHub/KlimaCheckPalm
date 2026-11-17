@@ -7,7 +7,8 @@ var KCProfil = (() => {
  const gruppe=g=>({utci:'utci',bio_utci:'utci',bio_perct:'pt',bio_mrt:'mrt',tsurf:'ofl',ta2m:'luft',ta_2m:'luft',wind:'wind',bilanz:'bilanz',tiefe:'tiefe',rad_net:'bilanz',shf:'bilanz',qsws:'bilanz',ghf:'bilanz'}[g.replace(/_av$/,'')]||'weitere');
  const aktiv=()=>stand&&!stand.admin;
  const auswahl=(feld,w)=>!aktiv()||stand.profil.unterricht[feld]===null||stand.profil.unterricht[feld].includes(w);
- const recht=r=>!aktiv()||stand.profil.rechte.includes(r);
+ const startzuordnung=()=>stand&&!stand.admin?stand.start||null:null;
+ const recht=r=>!(startzuordnung()&&r==='projekte_verwalten')&&(!aktiv()||stand.profil.rechte.includes(r));
  const frei=k=>!aktiv()||stand.offen||stand.profil.rechnung.veraenderbar===null||stand.profil.rechnung.veraenderbar.includes(k);
  function weg(el,an){if(el)el.classList.toggle('profil-weg',!!an)}
  function darstellung(wunsch){if(!stand)return false;const d=stand.profil.darstellung;return (stand.admin||d.wechsel)&&wunsch!==null?wunsch:d.modus==='ausfuehrlich'}
@@ -105,14 +106,14 @@ var KCProfil = (() => {
   if([...s.options].some(o=>o.value===alt))s.value=alt;
   sichtbarkeit();kurztexte();baumnamenSetzen();
  }
- async function laden(){const r=await fetch('/api/profil',{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.detail||'Unterrichtsprofil nicht lesbar');stand=d;return d}
+ async function laden(){const r=await fetch('/api/profil?besuch=neu',{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.detail||'Unterrichtsprofil nicht lesbar');stand=d;return d}
  function beobachten(){
   if(beobachter)return;
   beobachter=new MutationObserver(()=>{sichtbarkeit();kurztexte()});
   beobachter.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['title']});
-  setInterval(async()=>{try{const r=await fetch('/api/profil',{cache:'no-store'});if(r.status===403){location.href='/anmelden';return}if(!r.ok)return;const d=await r.json();if(d.revision!==stand.revision||d.admin!==stand.admin)location.reload()}catch(e){}},20000);
+  setInterval(async()=>{try{const r=await fetch('/api/profil'+(stand.besuch?'?besuch='+encodeURIComponent(stand.besuch):''),{cache:'no-store'});if(r.status===403){location.href='/anmelden';return}if(!r.ok)return;const d=await r.json();if(d.revision!==stand.revision||d.admin!==stand.admin)location.reload()}catch(e){}},20000);
  }
- return {laden,anwenden,beobachten,darstellung,werkzeug,groesse,gefuehrt,baum,baumfeld,einstellungen,rechenfelder,kurztexte,baumkatalog,baumnamenSetzen,
+ return {laden,anwenden,beobachten,darstellung,startzuordnung,werkzeug,groesse,gefuehrt,baum,baumfeld,einstellungen,rechenfelder,kurztexte,baumkatalog,baumnamenSetzen,
          // Reine Funktionen auch ohne Browser prüfbar.
          gruppe,auswahl,recht,_setzen:d=>{stand=d}};
 })();

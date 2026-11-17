@@ -64,7 +64,11 @@ Ausführlich: [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgab
   [Unterrichtsprofile](docs/web/unterrichtsprofile.md).
 - Optionaler öffentlicher Betrieb hinter dem vorhandenen HTTPS-Tunnel: `KC_PUBLIC_MODE=1`,
   Webserver nur auf `127.0.0.1`; individuelle Zugangstokens ordnen Personen oder Gruppen
-  vorhandenen Profilen zu. JSON-Pflege im Adminbereich, separate signierte Nutzersitzungen;
+  vorhandenen Profilen, einer Liste freigegebener Projekte sowie Startprojekt und Startszenario zu.
+  Weitere Projekte öffnen mit `ist`; Szenarien gemäß Profil, Projekte außerhalb der Liste auch an der API gesperrt.
+  Adminübersicht „Zuletzt gesehen“ und persistenter Besuchsverlauf aus bestehender Profilabfrage,
+  ohne neuen Browser-Timer; separate `benutzer_history.json` neben der Nutzerkonfiguration.
+  JSON-Pflege im Adminbereich, separate signierte Nutzersitzungen;
   keine Änderung an Jobverwaltung oder Modellverfahren. Der LAN-Modus bleibt unverändert.
   [Tokenzugang](docs/web/unterrichtsprofile.md#individuelle-zugangstokens).
 - Läufe nacheinander über Batches und Ketten; jeder ausgeführte Befehl steht im Protokoll und in der Oberfläche.
