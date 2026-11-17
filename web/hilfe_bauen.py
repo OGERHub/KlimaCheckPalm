@@ -177,6 +177,16 @@ th{{background:#eef3f3}}pre{{background:#f3f6f6;padding:8px;border-radius:6px;ov
 <p class="q">Erzeugt aus der Projektdokumentation (docs/web) mit web/hilfe_bauen.py.</p></body></html>
 """, encoding="utf-8")
     print("geschrieben:", ZIEL)
+    datenschutz = REPO / "docs" / "web" / "datenschutz.md"
+    ziel = ZIEL.with_name("datenschutz.html")
+    ziel.write_text('<!doctype html><html lang="de"><head><meta charset="utf-8">'
+                    '<meta name="viewport" content="width=device-width,initial-scale=1">'
+                    '<title>KlimaCheck – Impressum und Datenschutz</title>'
+                    '<style>body{font:16px system-ui,sans-serif;max-width:850px;margin:2rem auto;'
+                    'padding:0 1rem;line-height:1.6;color:#202d32}h2{margin-top:2rem}</style>'
+                    '</head><body><p><a href="/anmelden">Zur Anmeldung</a></p>' +
+                    umsetzen(datenschutz.read_text(encoding="utf-8")) + '</body></html>', encoding="utf-8")
+    print("geschrieben:", ziel)
 
 
 if __name__ == "__main__":

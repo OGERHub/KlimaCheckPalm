@@ -17,6 +17,8 @@ import tempfile
 import threading
 import time
 
+AUFBEWAHRUNG_S = 90 * 24 * 3600
+
 
 def pruefe(d):
     if not isinstance(d, dict) or set(d) != {"version", "besuche"} or type(d["version"]) is not int or d["version"] != 1 or not isinstance(d["besuche"], list):
@@ -37,7 +39,7 @@ def pruefe(d):
 
 
 class Besuche:
-    """Lazy laden: Konstruktion und rein lesende Abfragen legen keine Datei an."""
+    """Lazy laden; abgelaufene Besuche bei Zugriff auch aus der Datei entfernen."""
     def __init__(self):
         self._daten, self._fehler, self._lesefehler = {}, {}, set()
         self._sperre = threading.Lock()
@@ -52,7 +54,14 @@ class Besuche:
                 self._daten[datei] = {"version": 1, "besuche": []}
                 self._lesefehler.add(datei)
                 self._fehler[datei] = f"History konnte nicht gelesen werden: {e}. Aktuelle Kontakte bleiben nur im Arbeitsspeicher."
-        return self._daten[datei]
+        d = self._daten[datei]
+        grenze = time.time() - AUFBEWAHRUNG_S
+        behalten = [b for b in d["besuche"]
+                    if datetime.fromisoformat(b["zuletzt_gesehen"]).timestamp() > grenze]
+        if len(behalten) != len(d["besuche"]):
+            d["besuche"] = behalten
+            self._speichern(datei, d)
+        return d
 
     def _speichern(self, datei, d):
         if datei in self._lesefehler:

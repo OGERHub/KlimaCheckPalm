@@ -12,12 +12,40 @@ from klimacheck_web import besuche
 
 class History(unittest.TestCase):
     def setUp(self):
+        self.uhr = patch.object(besuche.time, 'time', return_value=1000)
+        self.zeit = self.uhr.start()
         self.tmp=tempfile.TemporaryDirectory();self.pfad=Path(self.tmp.name)/'benutzer_history.json'
         self.h=besuche.Besuche()
         self.n={'benutzer':{'a':{'projekt':'p','projekte':['p'],'token':'NICHT_SPEICHERN'}}}
 
     def tearDown(self):
+        self.uhr.stop()
         self.tmp.cleanup()
+
+    def test_90_tage_grenze_aus_datei_und_cache_entfernen(self):
+        tag = 24 * 3600
+        self.zeit.return_value = 1_000_000
+        alt = self.h.gesehen(self.pfad, 'a', ['p'], neu=True)
+        self.zeit.return_value += tag
+        neu = self.h.gesehen(self.pfad, 'a', ['p'], neu=True)
+        self.zeit.return_value = 1_000_000 + 90 * tag
+        for h in (self.h, besuche.Besuche()):
+            d = h.uebersicht(self.pfad, self.n)
+            self.assertEqual([b['id'] for b in d['besuche']], [neu])
+            self.assertEqual([b['id'] for b in json.loads(self.pfad.read_text())['besuche']], [neu])
+        self.assertNotIn(alt, self.pfad.read_text())
+
+    def test_letzter_kontakt_zaehlt_und_heartbeat_bereinigt(self):
+        tag = 24 * 3600
+        self.zeit.return_value = 1_000_000
+        alt = self.h.gesehen(self.pfad, 'a', ['p'], neu=True)
+        aktiv = self.h.gesehen(self.pfad, 'a', ['p'], neu=True)
+        self.zeit.return_value += 89 * tag
+        self.assertEqual(aktiv, self.h.gesehen(self.pfad, 'a', ['p'], aktiv))
+        self.zeit.return_value += 2 * tag
+        self.assertEqual(aktiv, self.h.gesehen(self.pfad, 'a', ['p'], aktiv))
+        self.assertEqual([b['id'] for b in json.loads(self.pfad.read_text())['besuche']], [aktiv])
+        self.assertNotIn(alt, self.pfad.read_text())
 
     def test_lesen_legt_keine_datei_an(self):
         d=self.h.uebersicht(self.pfad,self.n)

@@ -151,6 +151,43 @@ des Ist-Zustands und die bisherigen Parameterprüfungen gelten weiter.
 
 ## Individuelle Zugangstokens
 
+### Eigenen Zugang löschen
+
+**Eigenen Zugang löschen** entfernt nach Bestätigung ausschließlich den durch das
+aktuelle Nutzercookie identifizierten Eintrag aus der Nutzerdatei. Bei Gruppentokens
+verlieren alle Gruppenmitglieder diesen Zugang; andere Zugänge bleiben bestehen.
+Vorhandene Sitzungen dieses Zugangs sind bei der nächsten Anfrage ungültig.
+Die bestehende atomare Speicherung und dieselbe Dateisperre schützen vor dem
+Überschreiben paralleler Adminänderungen. Der Auftrag akzeptiert keine Zielkennung.
+Ein veralteter Admin-Speicherversuch erhält weiterhin einen Revisionskonflikt.
+
+Projekte, Szenarien, Simulationsergebnisse, Besuchshistorie und laufende Simulationen
+werden nicht gelöscht. Die geltenden offenen Lizenzen der Projektdaten bleiben
+bestehen; die Zugangslöschung veröffentlicht keine bisher nicht veröffentlichten
+Daten. Im LAN-Modus gibt es keinen individuellen Zugang zum Selbstlöschen.
+
+### Abmelden und Zugang wechseln
+
+In der Kopfleiste beendet **Abmelden / Zugang wechseln** die Zugangssitzung dieses
+Browsers und öffnet `/anmelden`. Nutzer-, Admin- und LAN-Zugangscookie werden
+gelöscht, damit kein parallel vorhandener Adminzugang die Tokenanmeldung umgeht.
+Auch bei einer inzwischen ungültigen Nutzerzuordnung ist die Abmeldung erreichbar.
+Der vorhandene Schutz gegen schreibende Anfragen fremder Ursprünge gilt weiter.
+Andere Browser bleiben angemeldet; Tokens werden nicht widerrufen. Projekte,
+Besuchshistorie und laufende Simulationen bleiben erhalten. Im lokalen LAN-Modus
+gilt am Server weiterhin die bestehende Localhost-Ausnahme.
+
+[Impressum und Datenschutz](datenschutz.md) werden durch den vorhandenen Hilfegenerator
+als öffentliche Seite `/datenschutz` erzeugt und vor der Tokenanmeldung verlinkt.
+Die Pflicht-Checkbox bestätigt die Kenntnisnahme; das Backend verlangt dafür
+`hinweise_gelesen: true`. Bestehende Sitzungen und die LAN-Anmeldung bleiben unverändert.
+Der Text beschreibt die belegten Datenverarbeitungen.
+Er enthält Verantwortlichenangaben, die persönliche Betriebsvariante und die
+geprüften Cloudflare-Standardbedingungen. Der [Prüfvermerk](datenschutz-pruefvermerk.md)
+behandelt Schulen und Minderjährige gesondert. Besuchseinträge werden nach 90 Tagen
+ab letztem Kontakt bei Zugriff bereinigt. Die Aufbewahrung technischer
+Serverprotokolle bleibt gesondert zu bestimmen; es wird keine pauschale Einwilligung behauptet.
+
 Der Standard bleibt `KC_PUBLIC_MODE=0`: bisheriger LAN-Schlüssel und bisheriges
 aktives Profil. Die Nutzerdatei wird in diesem Modus für normale Anfragen nicht
 benötigt. Die zusätzliche Nutzertabelle kann im Adminbereich bereits vorbereitet werden.
@@ -268,8 +305,11 @@ die beim Öffnen freigegebenen Projekte, Beginn und letzter Kontakt. Die separat
 standardmäßig unter `~/.config/klimacheck/benutzer_history.json`. Sie enthält keine
 Zugangstokens oder Passwörter, wird atomar mit Dateirechten 0600 gespeichert und
 ist zusätzlich in `.gitignore` ausgeschlossen. Die Anwendungsdaten und die
-Profilkonfiguration werden dafür nicht geändert. Es gibt keine automatische
-Löschung vergangener Besuche.
+Profilkonfiguration werden dafür nicht geändert. Bei Profilabfragen und beim
+Öffnen der Adminübersicht werden Besuche nach 90 Tagen ab ihrem jeweiligen letzten
+Kontakt aus Arbeitsspeicher und Datei entfernt. Das gilt auch nach einem Neustart;
+ohne Zugriff gibt es keinen separaten Löschdienst. Der Verlauf ist ein begrenztes
+Nutzungsindiz für Gruppenzugänge, kein Beleg fachlicher Arbeitsleistung.
 
 Die Datei wird erst beim ersten Kontakt angelegt; das Öffnen der Adminübersicht
 allein legt sie nicht an. Eine defekte vorhandene History-Datei wird nicht

@@ -7,6 +7,21 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Öffentliche Seite „Impressum und Datenschutz“ vor Tokenanmeldung, mit Pflicht-Checkbox
+  zur Kenntnisnahme und serverseitiger Prüfung. LAN-Anmeldung bleibt unverändert.
+- Besuchshistorie auf 90 Tage ab letztem Kontakt je Besuch begrenzt; Bereinigung
+  bei Profilabfrage und Adminübersicht, aus Datei und Arbeitsspeicher, auch nach
+  Neustart. Keine Änderung an Projekten, Simulationen oder Profilrevisionen.
+- „Abmelden / Zugang wechseln“ beendet Nutzer-, Admin- und LAN-Sitzung im aktuellen
+  Browser; Projekte und laufende Simulationen bleiben erhalten. Datenschutzentwurf
+  für eigenständigen persönlichen Betrieb vorbereitet: Rechtsgrundlage und
+  Interessenabwägung, Cloudflare-Standardverträge, bundeslandübergreifende Schulrollen
+  und Minderjährigenschutz mit Primärquellen dokumentiert. Aufbewahrung technischer
+  Serverprotokolle gesondert zu bestimmen.
+- Nutzende können ihren eigenen Personen-/Gruppenzugang nach Bestätigung löschen.
+  Andere Zugänge, Projektdaten und laufende Simulationen bleiben erhalten; die
+  offenen Projektlizenzen gelten weiter. Löschung und Adminpflege nutzen dieselbe
+  Dateisperre und atomare Speicherung.
 - Tokenzugang bindet Personen/Gruppen an ein oder mehrere per Häkchen freigegebene
   Projekte mit festgelegtem Startprojekt und Startszenario;
   URL-Hash oder Browserzustand überschreiben diese Startzuordnung nicht. Weitere

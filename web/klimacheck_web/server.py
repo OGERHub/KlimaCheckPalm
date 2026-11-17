@@ -15,7 +15,7 @@ import threading
 import numpy as np
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, StrictBool
 
 from . import benutzer, besuche, ergebnisse, lieferung, plan, profile, schnitte, werkzeuge, zugang
 from .batch import Batches
@@ -123,7 +123,7 @@ async def zugang_pruefen(request: Request, call_next):
     host = request.client.host if request.client else None
     pfad = request.url.path
     admin = profile.ist_admin(request.cookies.get(profile.COOKIE))
-    offen = {"/admin", "/api/admin/anmelden", "/api/admin/session"}
+    offen = {"/admin", "/api/admin/anmelden", "/api/admin/session", "/api/abmelden", "/api/zugang", "/datenschutz"}
     try:
         public = benutzer.oeffentlich()
     except ValueError as e:
@@ -187,11 +187,14 @@ def anmelden_seite():
 
 class Anmeldung(BaseModel):
     schluessel: str
+    hinweise_gelesen: StrictBool = False
 
 
 @app.post("/api/anmelden")
 def anmelden(q: Anmeldung, request: Request):
     if benutzer.oeffentlich():
+        if not q.hinweise_gelesen:
+            raise HTTPException(status_code=400, detail="Bitte Impressum und Datenschutzhinweise zur Kenntnis nehmen und das Kästchen markieren.")
         try:
             cookie = benutzer.anmelden(benutzer_speicher().lesen(), q.schluessel, profil_speicher().lesen())
             z = benutzer.aufloesen(benutzer_speicher().lesen(), cookie, profil_speicher().lesen())
@@ -212,6 +215,32 @@ def anmelden(q: Anmeldung, request: Request):
     r.set_cookie(zugang.COOKIE, zugang.merkmal(zugang.schluessel()), max_age=zugang.GUELTIG_S,
                  httponly=True, samesite="strict")
     return r
+
+
+@app.post("/api/abmelden")
+def abmelden():
+    """Nur die Zugangscookies dieses Browsers löschen, auch bei abgelaufener Zuordnung."""
+    r = JSONResponse({"ok": True})
+    for name in (benutzer.COOKIE, profile.COOKIE, zugang.COOKIE):
+        r.delete_cookie(name, path="/", httponly=True, secure=benutzer.oeffentlich())
+    return r
+
+
+@app.delete("/api/zugang")
+def eigener_zugang_loeschen(request: Request):
+    """Identität ausschließlich aus gültigem Nutzercookie, nie aus einer übergebenen Kennung."""
+    if not benutzer.oeffentlich():
+        raise HTTPException(status_code=403, detail="Kein individueller Tokenzugang im LAN-Modus")
+    try:
+        benutzer_speicher().loeschen(request.cookies.get(benutzer.COOKIE), profil_speicher().lesen())
+    except benutzer.KeinZugang:
+        raise HTTPException(status_code=403, detail="Gültige Nutzeranmeldung erforderlich") from None
+    return abmelden()
+
+
+@app.get("/datenschutz")
+def datenschutz_seite():
+    return FileResponse(STATIC / "datenschutz.html", media_type="text/html")
 
 
 @app.get("/")
@@ -382,6 +411,7 @@ def unterrichtsprofil(request: Request):
     return {"id": zuordnung["id"] if zuordnung else d["aktiv"],
             "revision": zuordnung["revision"] if zuordnung else _revision(d), "admin": admin, "profil": p,
             "rechnung": profile.rechenwerte(p), "offen": profile.offen(p),
+            "zugang_loeschbar": bool(zuordnung),
             "besuch": besuch, "start": {"projekt": zuordnung["projekt"], "szenario": zuordnung["startszenario"],
                       "projekte": zuordnung["projekte"]} if zuordnung else None}
 

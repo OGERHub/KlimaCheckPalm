@@ -178,6 +178,12 @@ Bundesministerium der Justiz (o. J.). *Verordnung zur Festlegung der Nutzungsbes
 
 Bundesrepublik Deutschland (o. J.). *Gebäudeenergiegesetz (GEG), Anlage 2: Technische Ausführung des Referenzgebäudes (Nichtwohngebäude)* [gesetze-im-internet.de]. https://www.gesetze-im-internet.de/geg/anlage_2.html — Gelesen: Nr. 1.4 Dach U = 0,20 W/(m2 K) (Raum-Solltemperatur >= 19 C); Nr. 1.1 Aussenwand U = 0,28 W/(m2 K) laut Wiedergaben bei lxgesetze.de und buzer.de; dort heisst das Gesetz inzwischen Gebaeudemodernisierungsgesetz (GModG)
 
+<a id="tdddg2026"></a>
+
+**`tdddg2026`**
+
+Bundesrepublik Deutschland (2026). *Telekommunikation-Digitale-Dienste-Datenschutz-Gesetz*. https://www.gesetze-im-internet.de/ttdsg/BJNR198210021.html — Amtliche Bereitstellung, Stand nach Aenderung 10.03.2026 laut Seite. Paragraph 25 Absatz 2 Nummer 2 gelesen: unbedingt erforderliche Speicherung/Zugriffe; keine pauschale Ausnahme fuer alle Browserablagen
+
 <a id="Buo2026Cool"></a>
 
 **`Buo2026Cool`**
@@ -232,6 +238,30 @@ Climate Service Center Germany (GERICS) (o. J.). *Graphische Benutzeroberfläche
 
 Climate Service Center Germany (GERICS), & Fraunhofer-Institut für Bauphysik IBP (o. J.). *PALM-4U Hub* [Webseite (laut Seite im Aufbau)]. https://www.palm-4u-hub.de/ — Originalseite erneut gelesen: Under-construction-Hinweis und Platzhalter für Rechenzeitantrag; keine aktuelle Nutzungs-/Wartungserhebung. Neueres OASITY-Angebot getrennt recherchiert; aus dem Hub allein keine Einstellung der GUI abgeleitet.
 
+<a id="cloudflare_dpa"></a>
+
+**`cloudflare_dpa`**
+
+Cloudflare (o. J.). *Cloudflare Data Processing Addendum*. https://www.cloudflare.com/cloudflare-customer-dpa/ — Geprueft: Abschnitte 2.3, 6.1 bis 6.4 und Annex 1; Rollen, Drittlandtransfers, DPF, SCC und Anbieteranschrift. Oeffentliche Bedingungen, keine Pruefung individueller Vereinbarungen
+
+<a id="cloudflare_gdprfaq"></a>
+
+**`cloudflare_gdprfaq`**
+
+Cloudflare (o. J.). *GDPR FAQs*. https://www.cloudflare.com/trust-hub/gdpr/ — Frage zu Self-Service Agreements und grenzueberschreitenden Transfers gelesen: Einbeziehung des DPA und der Uebermittlungsmechanismen. DPF-Zertifizierung als Anbieterangabe, nicht separat im Register geprueft
+
+<a id="cloudflare_privacy2025"></a>
+
+**`cloudflare_privacy2025`**
+
+Cloudflare (2025). *Cloudflare Privacy Policy*. https://www.cloudflare.com/privacypolicy/ — Wirksam 04.11.2025 laut Seite. Geprueft: Abschnitte 2, 6, 11 und 19; Endnutzer-/Netzwerkdaten, Rollen, zweckbezogene Aufbewahrung und Kontakt. Keine konkrete Konto-Aufbewahrung eingesehen
+
+<a id="cloudflare_selfserve2025"></a>
+
+**`cloudflare_selfserve2025`**
+
+Cloudflare (2025). *Self-Serve Subscription Agreement*. https://www.cloudflare.com/terms/ — Stand 12.09.2025 laut Seite. Geprueft: Abschnitte 2.6 und 6.1; kostenlose Dienste und Einbeziehung des DPA. Kein Einblick in das konkrete Konto
+
 <a id="cams_solar_timeseries"></a>
 
 **`cams_solar_timeseries`**
@@ -262,11 +292,23 @@ Dachverband Lehm e.V. (2009). *Lehmbau Regeln: Begriffe, Baustoffe, Bauteile* (3
 
 Dane, G. Z., Özçam, Z., Altındaş, G., & Velibeyoğlu, K. (2026). A Participatory Urban Digital Twin Development Roadmap for Climate‐Responsive Urban Planning: The Case of İzmir, Türkiye. *Urban Planning*. https://doi.org/10.17645/up.12635 — Lokaler Originalvolltext selektiv erneut gelesen: methodische Abschnitte und Roadmap-Ergebnisse. Anforderungs-/Roadmap-Entwicklung; kein Nachweis eines bereits durchlaufenen Beteiligungs-Simulationssystems.
 
+<a id="dsk_lernplattform2016"></a>
+
+**`dsk_lernplattform2016`**
+
+Datenschutzkonferenz (2016). *Orientierungshilfe der Datenschutzaufsichtsbehoerden fuer Online-Lernplattformen im Schulunterricht*. https://datenschutz.hessen.de/sites/datenschutz.hessen.de/files/2022-08/oh_lernplattformen.pdf — Titelseite und Einleitung gelesen: Stand April 2016, vor Anwendbarkeit der DSGVO. Historischer Fund, kein alleiniger Beleg aktueller Rechtsgrundlagen
+
 <a id="defraeye2011"></a>
 
 **`defraeye2011`**
 
 Defraeye, T., Blocken, B., & Carmeliet, J. (2011). Convective heat transfer coefficients for exterior building surfaces: Existing correlations and CFD modelling. *Energy Conversion and Management, 52*(1), 512–522. https://doi.org/10.1016/j.enconman.2010.07.026 — Bibliografie und Abstract am Verlagsoriginal geprueft. Keine quantifizierte Streubreite aus dem Volltext abgeleitet.
+
+<a id="hbdi_schulpflichten"></a>
+
+**`hbdi_schulpflichten`**
+
+Der Hessische Beauftragte fuer Datenschutz und Informationsfreiheit (o. J.). *Datenschutzrechtliche Pflichten einer Schule nach der DS-GVO*. https://datenschutz.hessen.de/datenschutz/hochschulen-schulen-und-archive/datenschutzrechtliche-pflichten-einer-schule-nach-der-ds-gvo — Abschnitte zu schulischer Verantwortlichkeit, Rechenschaft und Schutzmassnahmen gelesen; hessischer Anwendungshinweis, keine bundesweite schulrechtliche Einzelfallfreigabe
 
 <a id="dpg_phydidb_publikation"></a>
 
@@ -478,6 +520,18 @@ Erbs, D. G., Klein, S. A., & Duffie, J. A. (1982). Estimation of the diffuse rad
 
 EUMETSAT LSA SAF (o. J.). *Radiation products*. https://lsa-saf.eumetsat.int/en/data/products/radiation/ — Gelesen 13.11.2026: MDSSFTD (LSA-207) kurzwellig gesamt und diffus, 15 min, 3 km, 2004 bis NRT; MDSLF (LSA-204) langwellig abwaerts, 30 min, operationell ab 2016, Data Record 2004–2015 als Demonstration; Registrierung am Data Server noetig; CC BY 4.0
 
+<a id="edpb_controller2021"></a>
+
+**`edpb_controller2021`**
+
+Europaeischer Datenschutzausschuss (2021). *Leitlinien 07/2020 zu den Begriffen Verantwortlicher und Auftragsverarbeiter in der DSGVO*. https://datenschutz.hessen.de/sites/datenschutz.hessen.de/files/2022-08/eppb_guidelines_202007_controllerprocessor_final_de.pdf — Version 2.0, angenommen 07.07.2021. Zusammenfassung und Randnummern 17 bis 20 gelesen: tatsaechliche Rollen, Organisation und Einzelperson; Rollenabschnitte fuer Abgrenzung der Auftragsverarbeitung herangezogen
+
+<a id="edpb_legitimate2026"></a>
+
+**`edpb_legitimate2026`**
+
+European Data Protection Board (2026). *Guidelines 1/2024 on processing of personal data based on Article 6(1)(f) GDPR*. https://www.edpb.europa.eu/system/files/2026-11/edpb_guidelines_202401_legitimateinterest_v2_en.pdf — Version 2.0, angenommen 10.11.2026 laut Dokument. Randnummern 6 bis 9, 28 bis 29 und 92 bis 99 gelesen; dreistufige Abwaegung, Kinder und oeffentliche Stellen
+
 <a id="evola2019"></a>
 
 **`evola2019`**
@@ -675,6 +729,18 @@ Heldens, W., Burmeister, C., Kanani-Sühring, F., Maronga, B., Pavlik, D., Sühr
 **`hellsten2021`**
 
 Hellsten, A., Ketelsen, K., Sühring, M., Auvinen, M., Maronga, B., Knigge, C., Barmpas, F., Tsegas, G., Moussiopoulos, N., & Raasch, S. (2021). A nested multi-scale system implemented in the large-eddy simulation model PALM model system 6.0. *Geoscientific Model Development, 14*(6), 3185–3214. https://doi.org/10.5194/gmd-14-3185-2021 — Geprueft 2026-11-11 an Artikelseite und PDF-Kopf. Einleitung: vertikale Ausdehnung der LES-Domain soll mit der ABL-Hoehe skalieren, horizontale ueber mehrere ABL-Hoehen; Kurzfassung: Nesting spart bis zu 80 Prozent CPU-Zeit gegenueber feinen Referenzlaeufen. Verweist auf Huq et al. 2019 (rein vertikales Nesting).
+
+<a id="hmkb_einwilligung"></a>
+
+**`hmkb_einwilligung`**
+
+Hessisches Ministerium fuer Kultus, Bildung und Chancen (o. J.). *Einwilligung und Einwilligungserklaerung*. https://kultus.hessen.de/digitalisierung/datenschutz-an-schulen/datenschutzrechtliche-begriffe/einwilligung — Abschnitte zu Freiwilligkeit, Information, Widerruf und Minderjaehrigen gelesen. Schulischer Anwendungshinweis; Altersorientierung nicht als allgemeine bundesweite Zugangsschwelle uebernommen
+
+<a id="hmkb_verarbeitung"></a>
+
+**`hmkb_verarbeitung`**
+
+Hessisches Ministerium fuer Kultus, Bildung und Chancen (o. J.). *Verarbeitung personenbezogener Daten*. https://kultus.hessen.de/digitalisierung/datenschutz-an-schulen/datenschutzrechtliche-begriffe/verarbeitungsvorgaenge — Abschnitte zu Datenminimierung, Speicherbegrenzung, Zweckbindung und Auftragsverarbeitung gelesen. Nicht als ausserhalb Hessens geltendes Schulrecht verwendet
 
 <a id="holzworth1964"></a>
 

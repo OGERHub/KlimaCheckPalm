@@ -32,3 +32,27 @@ assert.equal(P.recht('szenarien_bearbeiten'),true);
 P._setzen({profil:d.profile.offen,admin:true,offen:true,start:{projekt:'gruppe',szenario:'plan'}});
 assert.equal(P.startzuordnung(),null);
 assert.equal(P.recht('projekte_verwalten'),true);
+
+(async()=>{
+ const aufrufe=[],ziele=[];
+ global.fetch=async(url,optionen)=>{aufrufe.push([url,optionen.method]);return {ok:true}};
+ global.location={assign:ziel=>ziele.push(ziel)};
+ await P.abmelden();await P.zugangLoeschen();
+ assert.deepEqual(aufrufe,[['/api/abmelden','POST'],['/api/zugang','DELETE']]);
+ assert.deepEqual(ziele,['/anmelden','/anmelden']);
+ global.fetch=async()=>({ok:false});
+ await assert.rejects(()=>P.abmelden());await assert.rejects(()=>P.zugangLoeschen());
+ assert.equal(ziele.length,2,'Bei Fehler keine Weiterleitung als vermeintlich abgemeldet');
+ console.log('Profil-UI: Abmelden und Zugangslöschung geprüft.');
+ const originalIntervall=global.setInterval,abrufe=[];let kontakt;
+ try{
+  P._setzen({besuch:'abgelaufen',revision:'gleich',admin:false});
+  global.MutationObserver=class{observe(){}};global.document={body:{}};
+  global.setInterval=fn=>{kontakt=fn};
+  global.fetch=async url=>{abrufe.push(url);return {ok:true,json:async()=>({besuch:'neu',revision:'gleich',admin:false})}};
+  global.location.reload=()=>{throw Error('Besuchswechsel darf keinen Reload auslösen')};
+  P.beobachten();await kontakt();await kontakt();
+  assert.deepEqual(abrufe,['/api/profil?besuch=abgelaufen','/api/profil?besuch=neu']);
+ }finally{global.setInterval=originalIntervall}
+ console.log('Profil-UI: Erneuerte Besuchskennung ohne neuen Timer übernommen.');
+})().catch(e=>{console.error(e);process.exitCode=1});

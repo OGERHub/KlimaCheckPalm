@@ -44,6 +44,9 @@ class NutzerAPI(unittest.TestCase):
     def req(self, method, path, data=None, cookie=None, admin=False, headers=None):
         if admin:
             cookie = profile.COOKIE + '=' + profile.admin_cookie()
+        if method == 'POST' and path == '/api/anmelden' and data is not None:
+            data = dict(data)
+            data.setdefault('hinweise_gelesen', True)
         return asyncio.run(hilfe.asgi(self.h.server.app, method, path, data, cookie, headers))
 
     def save(self, d, revision=None):
@@ -74,6 +77,66 @@ class NutzerAPI(unittest.TestCase):
         self.assertEqual(p['start'], {'projekt': 'hof', 'szenario': 'ist', 'projekte':['hof']})
         self.assertEqual(self.req('GET', '/api/admin/benutzer', cookie=cookie)[0], 401)
         self.assertEqual(self.req('GET', '/api/befehle', cookie=cookie)[0], 403)
+
+    def test_datenschutz_oeffentlich_und_kenntnisnahme_pflicht(self):
+        code, _, seite = self.req('GET', '/datenschutz')
+        self.assertEqual(code, 200)
+        self.assertIn(b'Christoph Reudenbach', seite)
+        self.assertIn(b'90 Tagen', seite)
+        login = self.req('GET', '/anmelden')[2].decode()
+        self.assertIn('href="/datenschutz"', login)
+        self.assertIn('id="hinweise" type="checkbox" required', login)
+        for wert in (None, False, 'true'):
+            d = {'schluessel': self.token}
+            if wert is not None:
+                d['hinweise_gelesen'] = wert
+            code, headers, _ = asyncio.run(hilfe.asgi(self.h.server.app, 'POST', '/api/anmelden', d))
+            self.assertIn(code, (400, 422))
+            self.assertNotIn(b'set-cookie', headers)
+        self.assertEqual(self.req('POST', '/api/anmelden', {'schluessel': self.token, 'hinweise_gelesen':True})[0], 200)
+
+    def test_abmelden_loescht_alle_zugangscookies_ohne_datenaenderung(self):
+        vorher = self.path.read_bytes()
+        self.assertEqual(self.req('POST', '/api/abmelden')[0], 200)
+        antwort = self.h.server.abmelden()
+        cookies = [v.decode() for k, v in antwort.raw_headers if k == b'set-cookie']
+        self.assertEqual(len(cookies), 3)
+        for name in (benutzer.COOKIE, profile.COOKIE, zugang.COOKIE):
+            c = next(c for c in cookies if c.startswith(name+'='))
+            for merkmal in ('Max-Age=0', 'Path=/', 'HttpOnly', 'Secure'):
+                self.assertIn(merkmal, c)
+        self.assertEqual(self.path.read_bytes(), vorher)
+        self.assertEqual(self.req('POST', '/api/abmelden', headers={'Origin':'https://fremd.example'})[0], 403)
+
+    def test_selbstloeschung_nur_eigener_zugang_projektdaten_bleiben(self):
+        d = copy.deepcopy(self.d)
+        d['benutzer']['Andere Gruppe'] = dict(d['benutzer']['Gruppe Ä'], token=benutzer.token_neu())
+        self.save(d)
+        cookie = self.login()
+        self.req('GET', '/api/profil?besuch=neu', cookie=cookie)
+        self.assertTrue(self.req('GET', '/api/profil', cookie=cookie)[2]['zugang_loeschbar'])
+        dateien = {p:p.read_bytes() for p in self.h.r.rglob('*') if p.is_file() and p != self.path}
+        alt = profile.revision(self.store.lesen())
+        # Frei übergebene Zielkennung darf keine andere Gruppe auswählen.
+        code, _, _ = self.req('DELETE', '/api/zugang?kennung=Andere%20Gruppe', cookie=cookie)
+        self.assertEqual(code, 200)
+        self.assertEqual(set(self.store.lesen()['benutzer']), {'Andere Gruppe'})
+        self.assertEqual(self.req('GET', '/api/profil', cookie=cookie)[0], 403)
+        self.assertEqual(self.req('POST', '/api/anmelden', {'schluessel':self.token})[0], 403)
+        self.assertEqual({p:p.read_bytes() for p in self.h.r.rglob('*') if p.is_file() and p != self.path}, dateien)
+        with self.assertRaises(profile.Konflikt):
+            self.store.speichern(d, alt, self.h.d)
+
+    def test_selbstloeschung_braucht_nutzercookie_und_eigenen_ursprung(self):
+        vorher = self.path.read_bytes()
+        for cookie in (None, 'kc_nutzer=ungueltig'):
+            self.assertEqual(self.req('DELETE', '/api/zugang', cookie=cookie)[0], 403)
+        self.assertEqual(self.req('DELETE', '/api/zugang', admin=True)[0], 403)
+        cookie = self.login()
+        self.assertEqual(self.req('DELETE', '/api/zugang', cookie=cookie, headers={'Origin':'https://fremd.example'})[0], 403)
+        self.assertEqual(self.path.read_bytes(), vorher)
+        with patch.dict(os.environ, {'KC_PUBLIC_MODE':'0'}):
+            self.assertEqual(self.req('DELETE', '/api/zugang', cookie=cookie)[0], 403)
 
     def test_alle_lan_umgehungen_und_query_token_abgelehnt(self):
         for cookie, headers in ((None, None), (zugang.COOKIE+'='+zugang.merkmal('lan_alt'), None),
@@ -275,8 +338,9 @@ class NutzerAPI(unittest.TestCase):
         self.assertFalse(history.exists())
         with patch.object(benutzer.time,'time',return_value=1234567890):
             self.h.server.kontakte.gesehen(history,'Gruppe Ä',['hof'],neu=True)
-        zeit = self.req('GET','/api/admin/praesenz',admin=True)[2]['kontakte'][0]['zuletzt_gesehen']
+            zeit = self.req('GET','/api/admin/praesenz',admin=True)[2]['kontakte'][0]['zuletzt_gesehen']
         self.assertEqual(zeit,'2009-02-13T23:31:30+00:00')
+        self.assertIsNone(self.req('GET','/api/admin/praesenz',admin=True)[2]['kontakte'][0]['zuletzt_gesehen'])
         self.req('GET','/api/profil',cookie=cookie)
         liste = self.req('GET','/api/admin/praesenz',admin=True)[2]['kontakte']
         self.assertNotEqual(liste[0]['zuletzt_gesehen'],zeit)
@@ -345,7 +409,7 @@ class ProjektstartBrowser(unittest.TestCase):
             def seite():
                 return HTMLResponse((server.STATIC/'index.html').read_text().replace('</body>',test+'</body>'))
             def login():
-                script = '<script>fetch("/api/anmelden",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({schluessel:'+json.dumps(h.token)+'})}).then(r=>{if(r.ok)location.href="/#standort=fremd&szenario=ist";else document.body.dataset.test="ANMELDUNG FEHLGESCHLAGEN"})</script>'
+                script = '<script>fetch("/api/anmelden",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hinweise_gelesen:true,schluessel:'+json.dumps(h.token)+'})}).then(r=>{if(r.ok)location.href="/#standort=fremd&szenario=ist";else document.body.dataset.test="ANMELDUNG FEHLGESCHLAGEN"})</script>'
                 return HTMLResponse(benutzer.SEITE+script)
             server.app.router.routes.insert(0,APIRoute('/',seite,methods=['GET']))
             server.app.router.routes.insert(0,APIRoute('/anmelden',login,methods=['GET']))

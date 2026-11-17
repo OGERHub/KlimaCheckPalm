@@ -105,22 +105,33 @@ class Benutzer:
                     projekt_pruefen(n, profilkonfiguration["profile"][n["profil"]])
                 vorher = alt["benutzer"].get(kennung)
                 n["sitzungsrevision"] = (vorher["sitzungsrevision"] + int(n["token"] != vorher["token"])) if vorher else 1
-            text = json.dumps(d, ensure_ascii=False, indent=2) + "\n"
-            self.datei.parent.mkdir(parents=True, exist_ok=True)
-            name = None
-            try:
-                # Dieselbe atomare Speicherung und derselbe Konkurrenzschutz wie bei Profilen.
-                with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=self.datei.parent,
-                                                 prefix=self.datei.name + ".", delete=False) as f:
-                    name = f.name
-                    f.write(text)
-                    f.flush()
-                    os.fsync(f.fileno())
-                os.replace(name, self.datei)
-            finally:
-                if name and os.path.exists(name):
-                    os.unlink(name)
+            self._schreiben(d)
             return d
+
+    def loeschen(self, cookie, konfiguration):
+        """Nur den aktuell authentifizierten Zugang atomar entfernen; keine Projektdaten."""
+        with profile._sperre:
+            d = self._lesen()
+            n = aufloesen(d, cookie, konfiguration)
+            del d["benutzer"][n["kennung"]]
+            self._schreiben(d)
+
+    def _schreiben(self, d):
+        # Aufruf unter profile._sperre; bestehende atomare Speicherung auch für Selbstlöschung.
+        text = json.dumps(d, ensure_ascii=False, indent=2) + "\n"
+        self.datei.parent.mkdir(parents=True, exist_ok=True)
+        name = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=self.datei.parent,
+                                             prefix=self.datei.name + ".", delete=False) as f:
+                name = f.name
+                f.write(text)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(name, self.datei)
+        finally:
+            if name and os.path.exists(name):
+                os.unlink(name)
 
 
 def _signatur(inhalt, token):
@@ -177,12 +188,14 @@ def aufloesen(d, cookie, konfiguration):
 SEITE = """<!doctype html><html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>KlimaCheck – Anmelden</title>
 <style>body{font:16px system-ui,sans-serif;max-width:26rem;margin:4rem auto;padding:0 1rem;color:#202d32}
-input,button{font:inherit;padding:.5rem}input{width:100%;box-sizing:border-box;margin:.6rem 0}#m{color:#a8231c}</style>
+input,button{font:inherit;padding:.5rem}input{width:100%;box-sizing:border-box;margin:.6rem 0}input[type=checkbox]{width:auto;margin-right:.5rem}.hinweise{display:block;margin:.8rem 0;line-height:1.5}#m{color:#a8231c}</style>
 </head><body><h1>KlimaCheck</h1><p>Bitte das persönliche Zugangstoken oder das Token deiner Gruppe eingeben.</p>
 <form id="f"><label>Zugangstoken <input id="s" type="password" autocomplete="current-password" required></label>
+<p><a href="/datenschutz" target="_blank" rel="noopener">Impressum und Datenschutzhinweise lesen</a></p>
+<label class="hinweise"><input id="hinweise" type="checkbox" required>Ich habe die Hinweise zur Kenntnis genommen. Beim Löschen meines Zugangs bleiben Projekte und Ergebnisse sowie deren offene Lizenzen erhalten.</label>
 <button>Anmelden</button></form><p id="m" role="status"></p><a href="/admin">Admin-Anmeldung</a>
 <script>document.getElementById('f').onsubmit=async e=>{e.preventDefault();const m=document.getElementById('m');
 try{const r=await fetch('/api/anmelden',{method:'POST',headers:{'Content-Type':'application/json'},
-body:JSON.stringify({schluessel:document.getElementById('s').value})});
+body:JSON.stringify({schluessel:document.getElementById('s').value,hinweise_gelesen:document.getElementById('hinweise').checked})});
 if(r.ok){location.href='/'}else{const d=await r.json();m.textContent=d.detail||'Anmeldung abgelehnt'}}
 catch(e){m.textContent='Anmeldung nicht erreichbar. Bitte erneut versuchen.'}};</script></body></html>"""
