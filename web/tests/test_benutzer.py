@@ -145,7 +145,7 @@ class NutzerAPI(unittest.TestCase):
         self.assertEqual(self.req('GET', '/?token='+self.token)[0], 403)
         self.assertEqual(self.req('GET', '/api/anmelden?token='+self.token)[0], 405)
         self.assertEqual(self.req('POST', '/api/anmelden', {'schluessel': 'lan_alt'})[0], 403)
-        for path in ('/anmelden', '/admin', '/benutzer.js', '/api/admin/session'):
+        for path in ('/anmelden', '/admin', '/benutzer.js', '/anmeldelink.js', '/api/admin/session'):
             self.assertEqual(self.req('GET', path)[0], 200, path)
         self.assertEqual(self.req('POST', '/api/admin/anmelden', {'passwort': 'nur_test'})[0], 200)
 
@@ -365,6 +365,44 @@ class NutzerAPI(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(),original)
         self.h.server.kontakte=besuche.Besuche()
         self.assertEqual(len(self.req('GET','/api/admin/praesenz',admin=True)[2]['besuche']),2)
+
+
+class DirektlinkBrowser(unittest.TestCase):
+    @unittest.skipUnless(shutil.which('google-chrome') or shutil.which('chromium'), 'Chrome/Chromium fehlt')
+    def test_fragment_link_meldet_mit_bestehendem_cookieverfahren_an(self):
+        import socket
+        import threading
+        import time
+        import uvicorn
+        from fastapi import Request
+        from fastapi.responses import HTMLResponse
+        from fastapi.routing import APIRoute
+        NutzerAPI.setUpClass()
+        h=NutzerAPI('test_post_anmeldung_cookie_und_identisches_profil');h.setUp()
+        app=h.h.server.app;routen=list(app.router.routes)
+        webserver=thread=sock=None
+        try:
+            async def ziel(request:Request):
+                gut=request.cookies.get(zugang.COOKIE)==zugang.merkmal('testzugang') and not request.url.query
+                return HTMLResponse('<body data-test="'+('PASS' if gut else 'KEIN COOKIE')+'">Ziel</body>')
+            app.router.routes.insert(0,APIRoute('/',ziel,methods=['GET']))
+            with patch.dict(os.environ,{'KC_PUBLIC_MODE':'0','KC_ZUGANG':'testzugang'}):
+                sock=socket.socket();sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
+                webserver=uvicorn.Server(uvicorn.Config(app,log_level='error',access_log=False,lifespan='off'))
+                thread=threading.Thread(target=webserver.run,kwargs={'sockets':[sock]},daemon=True);thread.start()
+                for _ in range(100):
+                    if webserver.started:break
+                    time.sleep(.02)
+                self.assertTrue(webserver.started)
+                result=subprocess.run([shutil.which('google-chrome') or shutil.which('chromium'),'--headless','--no-sandbox','--disable-gpu','--disable-background-networking','--no-first-run','--no-default-browser-check',
+                    '--user-data-dir='+str(h.h.r/'chrome_link'),'--dump-dom','--virtual-time-budget=5000',f'http://127.0.0.1:{port}/anmelden#token=testzugang'],capture_output=True,text=True,timeout=25)
+                self.assertEqual(result.returncode,0,result.stderr[-500:])
+                self.assertIn('data-test="PASS"',result.stdout,result.stdout[-1000:])
+        finally:
+            if webserver:webserver.should_exit=True
+            if thread:thread.join(timeout=3)
+            if sock:sock.close()
+            app.router.routes[:]=routen;h.tearDown();NutzerAPI.tearDownClass()
 
 
 class ProjektstartBrowser(unittest.TestCase):

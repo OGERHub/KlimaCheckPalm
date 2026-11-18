@@ -7,6 +7,9 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Anmeldelink `/anmelden#token=…`: vorhandene Token-/Cookie-Anmeldung im Browser
+  übernehmen, URL bereinigen; persönliche Hinweisbestätigung bleibt erhalten.
+
 - Admin → Profile → Assistent: eigener Lernpfad aus vorhandenen Bausteinen mit
   Auswahl/Reihenfolge, eigenen Überschriften, Aufgaben, Grafiken und Feldnamen.
   Profilgebundene Inhalte und erhaltene Einheiten; Rechte bleiben getrennt.

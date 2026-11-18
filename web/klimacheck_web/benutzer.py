@@ -198,4 +198,4 @@ input,button{font:inherit;padding:.5rem}input{width:100%;box-sizing:border-box;m
 try{const r=await fetch('/api/anmelden',{method:'POST',headers:{'Content-Type':'application/json'},
 body:JSON.stringify({schluessel:document.getElementById('s').value,hinweise_gelesen:document.getElementById('hinweise').checked})});
 if(r.ok){location.href='/'}else{const d=await r.json();m.textContent=d.detail||'Anmeldung abgelehnt'}}
-catch(e){m.textContent='Anmeldung nicht erreichbar. Bitte erneut versuchen.'}};</script></body></html>"""
+catch(e){m.textContent='Anmeldung nicht erreichbar. Bitte erneut versuchen.'}};</script><script src="/anmeldelink.js"></script></body></html>"""

@@ -130,7 +130,7 @@ async def zugang_pruefen(request: Request, call_next):
         public = benutzer.oeffentlich()
     except ValueError as e:
         return JSONResponse({"detail": str(e)}, status_code=403)
-    if public or admin or pfad in offen or pfad in ("/benutzer.js", "/pipeline.js", "/kartenwerte.js", "/fallformular.js") or zugang.erlaubt(pfad, host, request.cookies.get(zugang.COOKIE), request.headers.get(zugang.KOPF)):
+    if public or admin or pfad in offen or pfad in ("/benutzer.js", "/pipeline.js", "/kartenwerte.js", "/fallformular.js", "/anmeldelink.js") or zugang.erlaubt(pfad, host, request.cookies.get(zugang.COOKIE), request.headers.get(zugang.KOPF)):
         # Ein auf localhost offener LAN-Zugang verleiht niemals Adminrechte.
         if pfad.startswith("/api/admin/") and pfad not in offen and not admin:
             return JSONResponse({"detail": "Admin-Anmeldung erforderlich"}, status_code=401)
@@ -142,7 +142,7 @@ async def zugang_pruefen(request: Request, call_next):
         p = None
         zuordnung = None
         try:
-            if not admin and pfad not in offen and pfad not in ("/anmelden", "/api/anmelden", "/benutzer.js", "/pipeline.js", "/kartenwerte.js", "/fallformular.js"):
+            if not admin and pfad not in offen and pfad not in ("/anmelden", "/api/anmelden", "/benutzer.js", "/pipeline.js", "/kartenwerte.js", "/fallformular.js", "/anmeldelink.js"):
                 if public:
                     try:
                         zuordnung = nutzerprofil(request)
@@ -273,6 +273,11 @@ def kartenwerte_script():
 @app.get("/fallformular.js")
 def fallformular_script():
     return FileResponse(STATIC / "fallformular.js", media_type="text/javascript")
+
+
+@app.get("/anmeldelink.js")
+def anmeldelink_script():
+    return FileResponse(STATIC / "anmeldelink.js", media_type="text/javascript")
 
 
 @app.get("/schnitte.js")

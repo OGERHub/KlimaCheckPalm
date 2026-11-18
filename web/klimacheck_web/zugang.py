@@ -70,5 +70,5 @@ document.getElementById('f').onsubmit=async e=>{e.preventDefault();
  const r=await fetch('/api/anmelden',{method:'POST',headers:{'Content-Type':'application/json'},
   body:JSON.stringify({schluessel:document.getElementById('s').value})});
  if(r.ok){location.href='/'}else{const d=await r.json().catch(()=>({}));document.getElementById('m').textContent=d.detail||'Abgelehnt'}};
-</script></body></html>
+</script><script src="/anmeldelink.js"></script></body></html>
 """

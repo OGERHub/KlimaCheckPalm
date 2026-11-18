@@ -10,6 +10,10 @@ Nutzer- und Zeitfilter (lokale Uhrzeit, überschneidende Besuche).
 Tab- und Auswahlwechsel bewahren ungespeicherte Eingaben.
 Serverprüfung: `web/klimacheck_web/profile.py`, Anbindung: `server.py`.
 
+Anmeldelinks können `/anmelden#token=TOKEN` verwenden. Bei persönlichen Zugängen
+wird das Token übernommen; die Hinweisbestätigung bleibt erforderlich.
+Details: [Direktlink](netzbetrieb.md#direktlink-zur-anmeldung).
+
 ## Eigenen Lernpfad zusammenstellen
 
 **Admin → Profile → Assistent** öffnet den Formularbaukasten. Zuerst ein Profil

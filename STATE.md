@@ -199,6 +199,15 @@ Projekt (KC_DATEN/projekte/<p>)                       Weboberfläche
 
 Jeder ausgeführte Befehl steht im `batch.log` und im Erweitert-Modus der Weboberfläche.
 
+## Direktlink-Anmeldung
+
+Direktlink-Anmeldung am 19.11.2026 ergänzt: `/anmelden#token=…` führt beim
+gemeinsamen Schlüssel über das vorhandene POST-Verfahren zur Cookie-Sitzung;
+persönliche Tokens behalten ihre Hinweisbestätigung. URL-Übernahme/Bereinigung
+und echter isolierter Browserdurchlauf mit künstlichen Daten geprüft. Öffentliche
+Zieladresse antwortete anonym mit HTTP 403; kein gültiger realer Schlüssel und
+kein öffentliches Deployment wurden geprüft. [Netzbetrieb](docs/web/netzbetrieb.md#direktlink-zur-anmeldung).
+
 ## Vorgelagertes Fallrezept
 
 Lehrpfad-Baukasten im Profil-Untertab Assistent ergänzt: vorhandene Schritte

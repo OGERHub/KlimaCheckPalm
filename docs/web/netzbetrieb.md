@@ -12,6 +12,28 @@ Dieser Modus wird ausdrücklich mit `KC_PUBLIC_MODE=1` eingeschaltet und benöti
 die lokale Bindung `127.0.0.1`. Die bestehende Tunnelinstallation wurde bei der
 Implementierung weder geändert noch als öffentliches Deployment geprüft.
 
+## Direktlink zur Anmeldung
+
+Syntax für einen gültigen Zugangsschlüssel beziehungsweise ein persönliches Token:
+
+```text
+https://SERVER/anmelden#token=TOKEN
+```
+
+Der Browser übernimmt das Token in die bestehende Anmeldung und bereinigt die
+sichtbare URL. Im gemeinsamen Zugangsmodus folgt sofort die normale POST-/Cookie-
+Anmeldung. Beim persönlichen öffentlichen Zugang wird das Token vorausgefüllt;
+die vorhandene Bestätigung der Hinweise bleibt erforderlich. Ein ungültiger
+Schlüssel erzeugt keine Sitzung. Ein Token im Query-Teil wird ebenfalls vom
+Formular übernommen; die empfohlene Linkform verwendet den Fragmentteil `#token=`.
+API-Aufrufe erhalten dadurch keine zusätzliche Freigabe.
+
+Die Funktion ist nach einem regulären Webserver-Neustart verfügbar. Bestehende
+Cookies, Projektgrenzen und Tokenprüfungen bleiben wirksam. Geprüft am 19.11.2026
+mit künstlichen Schlüsseln: vollständiger isolierter Browserdurchlauf zur
+Cookie-Sitzung, persönliche Hinweisprüfung und URL-Übernahme. Keine reale
+Zugangskonfiguration verändert und kein produktiver Server neu gestartet.
+
 ## Auf dem Server (hal2), einmalig
 
 1. Zugangsschlüssel anlegen. `install/04_klimacheck.sh` schreibt die Umgebungsdatei neu, behält die Pfade
