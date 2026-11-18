@@ -51,6 +51,14 @@ class ErgebnisUI(unittest.TestCase):
                         nc.createDimension(dim,len(c)); v=nc.createVariable(dim,'f8',(dim,)); v[:]=c; v.units='s' if dim=='time' else 'm'
                     v=nc.createVariable('theta','f8',('time','zu_3d','y','x'),fill_value=-999999)
                     v.units='K'; v[:]=300; v[:,:,0,0]=-999999
+            # Raumbezug aus den archivierten Eingaben; der aktuelle Hof hat andere Koordinaten.
+            for name in ('a','b'):
+                j=fall.sp.k.jobs/name;inp=j/'INPUT';inp.mkdir(exist_ok=True)
+                fj=j/f'{name}_fall.json';kopf=json.loads(fj.read_text());kopf['dx_m']=1;fj.write_text(json.dumps(kopf))
+                np.save(j/f'{name}_kern.npy',np.ones((20,30),bool))
+                with Dataset(inp/f'{name}_static','w') as nc:
+                    nc.origin_x=350000.;nc.origin_y=5600000.;nc.rotation_angle=90.
+                    nc.createVariable('crs','i4').epsg_code='EPSG:25832'
             liste = [dict(fall=f, szenario_name=s, modus="les", les_ortszeit=[9, 18],
                           h_max_m=10, status={"zustand": z})
                      for f, s, z in (("a", "ist", "fertig"), ("b", "plan", "laeuft"))]
@@ -83,11 +91,23 @@ class ErgebnisUI(unittest.TestCase):
 
             skript = """<script>(async()=>{try{
               const ok=(v,m)=>{if(!v)throw Error(m)};
+              let kopie='';Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{kopie=t}}});
+              async function ablesen(c,erwartet){const r=c.getBoundingClientRect(),e={clientX:r.left+r.width/2,clientY:r.top+r.height/2};
+                c.dispatchEvent(new PointerEvent('pointermove',{...e,bubbles:true}));const t=$('kartenwert-tooltip');
+                ok(t&&!t.hidden&&t.textContent.includes('X =')&&t.textContent.includes('Y ='),'Position nicht sichtbar: '+c.id);
+                ok(t.textContent.includes(erwartet),'Ablesung falsch: '+t.textContent);
+                if(c.id!=='karte')ok(t.textContent.includes('Ost =')&&t.textContent.includes('Nord =')&&t.textContent.includes('EPSG:25832'),'Projizierte Koordinate fehlt: '+c.id);
+                const vorher=messpunkte.length;c.dispatchEvent(new PointerEvent('pointerdown',{...e,button:2,bubbles:true}));c.dispatchEvent(new PointerEvent('pointerup',{...e,button:2,bubbles:true}));
+                let blockiert=false;await c.oncontextmenu({...e,preventDefault:()=>blockiert=true});
+                ok(blockiert&&kopie.includes(erwartet)&&kopie.includes('X ='),'Zwischenablage fehlt: '+c.id);ok(messpunkte.length===vorher,'Rechtsklick setzt Messpunkt');
+                c.dispatchEvent(new PointerEvent('pointerleave'));ok(t.hidden,'Tooltip bleibt nach Verlassen sichtbar');
+              }
               for(let i=0;i<150&&(!Z||!$('efall').value);i++)await new Promise(r=>setTimeout(r,20));
               ok(Z,'Standort fehlt: '+$('status').textContent);
               $('standort').value='hof';await laden('ist');
               ok((await api('/api/profil')).admin,'Testbrowser hat keine Adminrechte');
               ok(!$('erweitert').disabled,'Admin-Detailschalter gesperrt');
+              ok(!$('kartenwerte_an').closest('header')&&$('kartenwerte_an').closest('.links'),'Werteschalter gehört zu den Kartenwerkzeugen');
               const spalten=['links','rechts','mitte'],positionen=()=>spalten.map(k=>document.querySelector('.'+k).getBoundingClientRect());
               let pos=positionen();ok(pos[0].right<pos[1].left&&pos[1].right<pos[2].left,'Spalten nicht Hof – Ergebnisse – Steuerung');
               ok([...document.querySelectorAll('.felderwahl button')].map(b=>b.dataset.sp).join('|')===spalten.join('|'),'Felderwahl folgt nicht der Spaltenfolge');
@@ -115,10 +135,13 @@ class ErgebnisUI(unittest.TestCase):
               await KCSchnitte.aktualisieren();ok((await api('/__ergebnis_test_stand')).schnitte===zugeklappt,'Eingeklappter Schnitt liest Felder');
               $('schnittdetails').open=true;await new Promise(r=>setTimeout(r,0));await KCSchnitte.aktualisieren();
               ok(!$('schnittposition').disabled&&getComputedStyle($('schnittgrafik')).display!=='none','3D-Schnitt einer fertigen LES fehlt');
+              await ablesen($('schnittgrafik'),'Z =');
               ok([...$('schnittposition').options].map(o=>+o.value).join('|')==='0.5|1.5|25|26','Z-Auswahl unterschlägt gespeicherte Höhen über 25 m');
               $('schnittachse').value='y';await $('schnittachse').onchange();
+              await ablesen($('schnittgrafik'),'Z =');
               ok($('schnittposition').options.length===20&&$('schnitthinweis').textContent.includes('Y ='),'XZ-Auswahl dünnt Y aus oder fehlt');
               $('schnittachse').value='x';await $('schnittachse').onchange();
+              await ablesen($('schnittgrafik'),'Z =');
               ok($('schnittposition').options.length===30&&$('schnitthinweis').textContent.includes('X ='),'YZ-Auswahl dünnt X aus oder fehlt');
               $('schnittachse').value='z';await $('schnittachse').onchange();$('schnittposition').value='26';await $('schnittposition').onchange();
               ok($('schnitthinweis').textContent.includes('Z = 26 m'),'Gewählte Schnitthöhe über 25 m nicht angewendet');
@@ -139,6 +162,18 @@ class ErgebnisUI(unittest.TestCase):
               komfort.checked=false;await $('ezgruppen').onchange();
               ok(!einzelFelder.some(e=>e.g==='bio_perct')&&felder.utci,'Gruppenwahl greift nicht oder entfernt Hauptkarte');
               komfort.checked=true;await $('ezgruppen').onchange();
+              await ablesen(einzelFelder.find(e=>e.g==='wind').c,'m/s');
+              await ablesen($('karte_ofl'),'°C');await ablesen($('karte'),'EPSG:25832');
+              $('kartenwerte_an').checked=false;$('kartenwerte_an').onchange();ok([...document.querySelectorAll('[data-kartenwerte]')].every(e=>!e.checked),'Kartenschalter sind nicht synchron');
+              const r=$('karte_ofl').getBoundingClientRect(),pe={clientX:r.left+r.width/2,clientY:r.top+r.height/2};
+              $('karte_ofl').dispatchEvent(new PointerEvent('pointermove',pe));ok($('kartenwert-tooltip').hidden,'Schalter blendet Tooltip nicht aus');
+              await $('karte_ofl').oncontextmenu({...pe,preventDefault:()=>{}});ok(kopie.includes('Ost ='),'Kopieren ist mit abgeschalteter Ablesung gesperrt');
+              $('kartenwerte_an').checked=true;$('kartenwerte_an').onchange();
+              const setzeOriginal=setze,werkzeugOriginal=werkzeug;let gesetzt=0;setze=()=>gesetzt++;werkzeug='kreis';
+              $('karte').dispatchEvent(new PointerEvent('pointerdown',{button:2,bubbles:true}));setze=setzeOriginal;werkzeug=werkzeugOriginal;
+              ok(!gesetzt,'Rechtsklick zeichnet Maßnahme');
+              werkzeug='kreis';const hr=$('karte').getBoundingClientRect();$('karte').dispatchEvent(new PointerEvent('pointermove',{clientX:hr.left+hr.width/2,clientY:hr.top+hr.height/2}));
+              ok($('kartenwert-tooltip').hidden,'Tooltip behindert Digitalisierung');werkzeug=werkzeugOriginal;
               ok(ortszeitJetzt()===15,'Startzeit ist nicht 15 Uhr');
               for(const k of ['utci','mrt','ofl']){
                 ok(felder[k]&&felder[k].feld[0][0]===34,'Admin-Feld fehlt: '+k);
@@ -165,9 +200,13 @@ class ErgebnisUI(unittest.TestCase):
               ok(ortszeitJetzt()===15,'Status hat Uhrzeit verschoben');
               await $('vgzeigen').onclick();
               ok($('vggitter').querySelector('canvas'),'Manuelles Neuladen zeigt keine Maßnahmenkarte');
+              await ablesen($('vgk0'),'Unterschied');
+              ok(kopie.includes(' K'),'Temperaturdifferenz ohne K');
               ok($('vgl0').textContent.includes('-2.00'),'Maßnahmendifferenz muss Variante minus Basis sein');
               n=await anzahl();document.querySelector('[data-r="simulationen"]').click();await sv;
               ok(await anzahl()>n,'Reiterwechsel lädt Vergleich nicht');
+              await ablesen($('sva0'),'Fall a');await ablesen($('svb0'),'Fall b');await ablesen($('svd0'),'A a − B b');
+              ok(kopie.includes(' K'),'A/B-Temperaturdifferenz ohne K');
               ok($('svkarten').querySelectorAll('canvas').length===21,'Vergleichsgruppen unvollständig');
               const reihenfolge=[...$('svkarten').children].map(e=>e.querySelector('h3').firstChild.textContent.trim());
               ok(reihenfolge.join('|')==='PT (°C)|UTCI (°C)|T_mrt (°C)|Oberflächentemperatur (°C)|Wind (m/s)|Lufttemperatur (°C)|Strahlungsbilanz (W/m²)','Vergleichskarten folgen nicht der Gruppenwahl: '+reihenfolge.join('|'));

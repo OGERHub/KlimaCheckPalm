@@ -503,6 +503,38 @@ def _utci_les(job: Path, fall: str, art: str, zeit: int) -> tuple[np.ndarray, fl
     return k.utci(ta, aus["mrt"], k.wind_auf_10m(aus["ws"], hoehe), k.rh_aus_q(aus["q"], ta)), t
 
 
+def raumbezug(job: Path, fall: str) -> dict:
+    """Kernursprung aus gespeichertem Static-Header und Maske; keine Rasterfelder laden."""
+    try:
+        import json
+        import re
+        f = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
+        k = np.load(job / f"{fall}_kern.npy", mmap_mode="r", allow_pickle=False)
+        if k.ndim != 2 or not k.any():
+            raise ValueError("Kernmaske fehlt")
+        ys, xs = np.nonzero(k)
+        dx = float(f["dx_m"])
+        with Dataset(job / "INPUT" / f"{fall}_static") as nc:
+            crs = nc.variables.get("crs")
+            code = re.fullmatch(r"(?:EPSG:)?(\d+)", str(getattr(crs, "epsg_code", "")))
+            if not code:
+                raise ValueError("EPSG-Code fehlt im gespeicherten Static")
+            epsg = int(code.group(1));winkel = float(getattr(nc, "rotation_angle", f.get("drehung_grad", 0)))
+            if hasattr(nc, "origin_x") and hasattr(nc, "origin_y"):
+                ost, nord = float(nc.origin_x), float(nc.origin_y)
+            else:
+                from pyproj import Transformer
+                ost, nord = Transformer.from_crs(4326, epsg, always_xy=True).transform(float(nc.origin_lon), float(nc.origin_lat))
+        if not np.isfinite([dx, ost, nord, winkel]).all() or dx <= 0:
+            raise ValueError("Raumbezug enthält ungültige Zahlen")
+        t = np.radians(winkel);u, v = xs.min()*dx, ys.min()*dx
+        return {"epsg": epsg, "x0": float(ost+u*np.cos(t)+v*np.sin(t)),
+                "y0": float(nord-u*np.sin(t)+v*np.cos(t)), "drehung_grad": winkel, "dx_m": dx,
+                "quelle": "Gespeicherter INPUT-Static und Kernmaske"}
+    except (OSError, ValueError, KeyError, AttributeError, TypeError) as e:
+        return {"hinweis": "Projizierter Raumbezug dieses Falls nicht verfügbar: "+str(e)}
+
+
 def feld(job: Path, fall: str, groesse: str, zeit: int = -1) -> tuple[np.ndarray, float]:
     """Kernfeld (Kartenorientierung) und Zeit in s seit Simulationsbeginn."""
     v = _vorschau(job, fall)

@@ -20,6 +20,7 @@ main{display:grid;grid-template-columns:var(--bl,minmax(280px,.8fr)) 8px minmax(
 .felderwahl{display:flex;gap:3px;align-items:center;font-size:.78rem;color:#dfeef0;font-weight:500}.felderwahl button{min-height:24px;padding:1px 8px;background:#2b5764;color:#cfe0e3;border-color:#3f6c78}.felderwahl button.an{background:#e8f1f2;color:#173b46}
 .weg{display:none!important}
 .zoomrahmen{position:relative}.zoombox{overflow:auto;max-height:75vh}.zoomknoepfe{position:absolute;top:4px;right:4px;z-index:3;display:flex;gap:2px;opacity:.75}
+.zoomknoepfe label{display:inline-flex;align-items:center;gap:3px;background:#ffffffe0;color:#173b46;border:1px solid #bdcfd1;border-radius:5px;padding:0 4px;font-size:.72rem;white-space:nowrap}
 .zoomknoepfe:hover{opacity:1}.zoomknoepfe button{min-height:22px;padding:0 7px;font-size:.8rem;background:#ffffffe0}
 .links,.mitte,.rechts{position:relative;min-width:0}
 .zu>*:not(.griff){display:none!important}.mitte.zu{padding:0;overflow:visible}
@@ -35,6 +36,9 @@ main{padding-top:22px}
 .panel h2{font-size:.95rem;margin:0 0 8px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .panel h3{font-size:.85rem;margin:12px 0 6px}
 .mitte{position:sticky;top:52px;max-height:calc(100vh - 64px);overflow:auto}
+.kartenablesung{font-size:.8rem;min-height:1.4em;overflow-wrap:anywhere;color:#36535c}
+#kartenwert-tooltip{position:fixed;z-index:10000;pointer-events:none;white-space:pre-line;background:#14343a;color:#fff;border:1px solid #fff;border-radius:5px;padding:8px 10px;font-size:.82rem;box-shadow:0 2px 8px #0004}
+#kartenwert-marke{position:fixed;z-index:9999;pointer-events:none;width:9px;height:9px;border:2px solid white;outline:1px solid #173b46;transform:translate(-50%,-50%)}
 canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border:1px solid #bdcbd0;background:#f2f6f3}
 #karte{cursor:crosshair;touch-action:none}#kartebox{overflow:auto;max-height:78vh}
 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:5px 0}.row>label{min-width:0;max-width:100%}
@@ -115,6 +119,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div class="row" id="schattenzeile" style="display:none"><label title="Uhrzeit (Ortszeit, Sommerzeit) am Tag aus „Rechnen“">Uhr <input id="schattenuhr" type="range" min="5" max="21.5" step="0.25" value="15" style="width:12em"></label>
    <b id="schattentext"></b><button id="schattenplay" title="Tagesgang des Schattens abspielen">▶ Abspielen</button></div>
   <div class="row" id="zoomzeile"><button id="zoomaus" title="Verkleinern (Strg + Mausrad)">−</button><b id="zoomtext">100 %</b><button id="zoomein" title="Vergrößern (Strg + Mausrad)">+</button><button id="zoomganz" title="Ganzes Gebiet zeigen">Ganz</button><span class="hint">Verschieben mit den Rollbalken oder dem Mausrad</span></div>
+  <div class="row hint"><label title="Positions- und Wertanzeige ein-/ausschalten. Rechtsklick kopiert auch bei ausgeschalteter Anzeige."><input id="kartenwerte_an" data-kartenwerte type="checkbox" checked> Werte am Zeiger</label></div>
   <div id="kartebox"><canvas id="karte" width="600" height="600" aria-label="Bearbeitbare Karte des Hofs"></canvas></div>
   <div id="hover"></div><div id="legende"></div><div id="infobox"></div>
  </section>
@@ -171,7 +176,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <label><span id="schnittpositionsname">Z = </span><select id="schnittposition" disabled></select></label></div>
   <div id="schnitthinweis" class="hint">Für fertige LES-Läufe mit gespeicherter 3D-Ausgabe.</div>
   <canvas id="schnittgrafik" width="900" height="350" style="display:none" aria-label="Räumlicher Schnitt der gewählten Simulation"></canvas>
-  <div id="schnittlegende" class="hint"></div>
+  <div id="schnittwerte" class="hover kartenablesung"></div><div id="schnittlegende" class="hint"></div>
   </details>
  </section>
  <section class="panel kompakt" data-reiter="einzeln simulationen massnahmen">
@@ -298,11 +303,16 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
     <label title="Verdunstungskühlung der Baumkronen (PALM plant_canopy_transpiration). Aus: Kronen geben nur fühlbare Wärme ab."><input id="transpiration" type="checkbox" checked> Transpiration</label>
     <label title="Sonst Abbruch bei Bäumen ohne vollständige Maße"><input id="weglassen" type="checkbox" checked> unvollständige Bäume weglassen</label></div>
   </div>
+  <details class="adv"><summary>Einordnung des Laufs</summary>
+   <label>Zweck <input id="laufzweck" maxlength="80" list="laufzwecke" placeholder="automatisch"></label>
+   <datalist id="laufzwecke"><option>Bezugsfall</option><option>Referenzvergleich</option><option>Maßnahmenvergleich</option><option>Streuungsanalyse</option></datalist>
+   <label>Tags <input id="lauftags" placeholder="z. B. bäume, referenz" aria-describedby="lauftagshinweis"></label>
+   <p id="lauftagshinweis" class="hint">Freie Begriffe durch Komma trennen. Leer: aus Szenario und Maßnahmen bestimmen. Gilt auch beim Hinzufügen zum Batch.</p></details>
   <div class="hint" id="rechenhinweis">LES, Fenster: Sonne höher als 30°, heißer Tag.</div>
   <div class="row"><button id="rechnen" class="haupt" title="Bereitet die Simulation für das gewählte Szenario vor und startet sie, sobald der Rechner frei ist.">Simulation starten</button></div>
   <div class="row adv"><button id="nurbauen" title="Nur Eingabedateien schreiben, nicht starten.">Nur vorbereiten</button></div>
   <div id="belegt" class="hint warn"></div>
-  <details id="batchbox"><summary><b>Batch: mehrere Simulationen nacheinander</b></summary>
+  <details id="batchbox"><summary><b>Batch: mehrere Simulationen planen</b></summary>
    <div class="hint langehilfe">Szenarien ankreuzen und mit den Einstellungen oben hinzufügen. Für eine Variante (anderes Wetter, Puffer, Fenster …) die Einstellungen ändern und erneut hinzufügen.
     „Batch anlegen“ friert Szenarien und Wetter ein und schreibt ein Startskript mit allen Befehlen im Klartext; es läuft auch ohne Web-Oberfläche weiter.
     Jeder Schritt steht mit Zeit und Befehl im Batch-Protokoll.</div>
@@ -316,7 +326,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <table id="batches"></table>
    <div id="batchdetail" style="display:none">
     <div class="row"><b id="bdname"></b><span id="bdinfo" class="hint"></span><span style="flex:1"></span>
-     <button id="bdstart" class="haupt" title="Startskript im Hintergrund ausführen; wartet, solange ein anderer PALM-Lauf rechnet">Batch starten</button>
+     <button id="bdstart" class="haupt" title="Fälle im Hintergrund zum Ressourcenscheduler geben; sie warten bei zu wenig freien Kernen oder Arbeitsspeicher">Batch starten</button>
      <button id="bdneu" title="Neu laden">Neu laden</button><button id="bdweg" title="Batch löschen; gebaute Simulationen bleiben erhalten">Löschen</button></div>
     <table id="bdfaelle"></table>
     <div class="hint adv">Von Hand starten oder auf einem anderen Terminal verfolgen:</div>
@@ -360,6 +370,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
 </div>
 <footer class="hint" style="text-align:center;padding:6px 0 12px"><a href="/datenschutz" target="_blank" rel="noopener">Impressum und Datenschutz</a><span id="impressum"></span></footer>
 <script src="/profile.js"></script>
+<script src="/kartenwerte.js"></script>
 <script src="/schnitte.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -624,7 +635,7 @@ $('schattenplay').onclick=()=>{if(schattenSpiel){clearInterval(schattenSpiel);sc
 $('tag').addEventListener('change',schattenLaden);
 function inMeter(ev,c){const r=c.getBoundingClientRect(),p=px();const mx=(ev.clientX-r.left)*c.width/r.width,my=(ev.clientY-r.top)*c.height/r.height;
  const [x,y]=modellZuWelt(mx/p*Z.zelle_m,(Z.zeilen-my/p)*Z.zelle_m);return{mx,my,x,y,i:Math.floor(my/p),j:Math.floor(mx/p)}}
-function werkzeugWahl(w){if(!KCProfil.werkzeug(w))return;werkzeug=w;poly=null;if(w==='gaendern')$('gh').value='';else if(w==='neubau'&&!$('gh').value)$('gh').value=10;if(Z)zeichnen();document.querySelectorAll('#werkzeuge button').forEach(x=>x.classList.toggle('an',x.dataset.w===w));
+function werkzeugWahl(w){if(!KCProfil.werkzeug(w))return;KCKartenwerte.ausblenden();werkzeug=w;poly=null;if(w==='gaendern')$('gh').value='';else if(w==='neubau'&&!$('gh').value)$('gh').value=10;if(Z)zeichnen();document.querySelectorAll('#werkzeuge button').forEach(x=>x.classList.toggle('an',x.dataset.w===w));
  document.querySelectorAll('.werkzeugfeld').forEach(f=>f.classList.toggle('an',f.dataset.fuer.split(' ').includes(w)));
  document.querySelectorAll('.werkzeugfeld [data-fuer]').forEach(l=>l.style.display=l.dataset.fuer.split(' ').includes(w)?'':'none');
  if(Z&&Z.szenario!=='ist')$('werkzeughinweis').textContent=WHINWEIS[w];KCProfil.baumfeld(w)}
@@ -640,7 +651,7 @@ function info(q){
   `<br>Herkunft: ${(HERK[Z.herkunft[q.i][q.j]]||['','?'])[1]}`+(h>0&&(Z.gruen_eg||Z.gruen_og||Z.gruen_dach)?`<br>Begrünung: Fassade EG ${Math.round(100*((Z.gruen_eg||[])[q.i]||[])[q.j]||0)} %, OG ${Math.round(100*((Z.gruen_og||[])[q.i]||[])[q.j]||0)} %, Dach ${Math.round(100*((Z.gruen_dach||[])[q.i]||[])[q.j]||0)} %`:'')+(vt?`<br>${vt===1?'Baumzellen':'Hecke'}, Höhe ${Z.veg_hoehe[q.i][q.j]} m (Stufe 1)`:'')+
   (nah.length||pal.length?'<br>'+[...nah,...pal].join('<br>'):'');
 }
-$('karte').addEventListener('pointerdown',ev=>{if(!Z)return;const q=inMeter(ev,$('karte'));
+$('karte').addEventListener('pointerdown',ev=>{if(ev.button!==0||!Z)return;const q=inMeter(ev,$('karte'));
  if(werkzeug==='info'){info(q);return}
  if(Z.szenario==='ist'){meldung('Maßnahmen nur in einem Szenario: im Reiter „Szenario“ eines anlegen.',1);return}
  if(werkzeug==='kreis')setze({typ:'belag',material:$('material').value,kreis:[rund(q.x),rund(q.y),+$('radius').value]});
@@ -670,10 +681,16 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&poly){poly=null;zei
 $('karte').addEventListener('pointermove',ev=>{if(!Z)return;const q=inMeter(ev,$('karte'));
  if(zug){zug.b=[q.mx,q.my];zug.mb=[q.x,q.y];zeichnen();return}
  if(poly){poly.maus=[q.mx,q.my];zeichnen()}
- if(q.i<0||q.j<0||q.i>=Z.zeilen||q.j>=Z.spalten)return;const h=Z.gebaeude_hoehe[q.i][q.j],vt=Z.veg_typ?Z.veg_typ[q.i][q.j]:0;
- const e=$('ansicht').value.startsWith('erg:')?felder.links:null,ev2=e&&e.feld[q.i]?(diffAn()&&e.differenz?e.differenz[q.i][q.j]:e.feld[q.i][q.j]):undefined;
- $('hover').textContent=`x ${q.x.toFixed(1)} · y ${q.y.toFixed(1)} · ${h>0?'Gebäude '+h+' m':mname(Z.boden_code[q.i][q.j])}${vt?(vt===1?' · Baumzellen ':' · Hecke ')+Z.veg_hoehe[q.i][q.j]+' m':''}${ev2!==undefined?' · Wert '+(ev2===null?'–':ev2):''}`});
-$('karte').addEventListener('pointerup',ev=>{if(!zug)return;const z=zug;zug=null;if(!z.mb){zeichnen();return}
+});
+KCKartenwerte.binden($('karte'),ev=>{if(!Z||zug)return null;const q=inMeter(ev,$('karte'));
+ if(q.i<0||q.j<0||q.i>=Z.zeilen||q.j>=Z.spalten)return null;
+ if($('ansicht').value.startsWith('erg:'))return felder.links?.feld?.length===Z.zeilen&&felder.links.feld[0].length===Z.spalten?kartenProbe(felder.links,q):null;
+ const x=(q.j+.5)*Z.zelle_m,y=(Z.zeilen-q.i-.5)*Z.zelle_m,[ost,nord]=modellZuWelt(x,y),h=Z.gebaeude_hoehe[q.i][q.j];
+ const werte=[{name:h>0?'Gebäudehöhe':'Belag',wert:h>0?h:mname(Z.boden_code[q.i][q.j]),einheit:h>0?'m':''}];
+ const a=$('ansicht').value,sch=felder.schatten;if(sch&&sch.art===a){const v=sch.feld[q.i]?.[q.j];werte.push({name:a==='schatten'?'Direkte Sonne':'Sonnenstunden',wert:v==null?null:a==='schatten'?100*v:v,einheit:a==='schatten'?'%':'h'})}
+ return {titel:Z.szenario,kontext:'Standort '+Z.standort,position:{X:x,Y:y,Ost:ost,Nord:nord},bezug:'Zellmitte · Ost/Nord: EPSG:25832',werte};
+},$('hover'),meldung,()=>werkzeug==='info'&&!zug&&!poly);
+$('karte').addEventListener('pointerup',ev=>{if(ev.button!==0||!zug)return;const z=zug;zug=null;if(!z.mb){zeichnen();return}
  const [xa,ya]=z.ma,[xb,yb]=z.mb;let fl;
  if(Z.drehung_grad){const p=px(),[ma,na]=z.a,[mb,nb]=z.b,e=[[ma,na],[mb,na],[mb,nb],[ma,nb]];   // Rechteck auf der Karte = Viereck in der Welt
   fl={viereck:e.map(([mx,my])=>modellZuWelt(mx/p*Z.zelle_m,(Z.zeilen-my/p)*Z.zelle_m).map(rund))}}
@@ -808,15 +825,16 @@ function pufferText(){const f=+$('puffer').value,h=Z?Z.h_max_alle_szenarien:0;$(
 $('puffer').oninput=pufferText;
 function fallEinstellungen(){return KCProfil.einstellungen({standort:Z.standort,szenario:Z.szenario,stufe:1,puffer:+$('puffer').value,transpiration:$('transpiration').checked,kontext:+$('kontext').value,von:+$('von').value,bis:+$('bis').value,tag:$('tag').value,
  modus:$('modus').value,...(reiheWahl()?{antrieb:null,antrieb_reihe:reiheWahl().id,wind_min:windminWert()}:{antrieb:$('antrieb').value,antrieb_reihe:null,wind_min:null}),winddamp:$('winddamp').checked,baeume_weglassen:$('weglassen').checked,sonne_ab:$('sonnefenster').checked?+$('sonneab').value:null})}
+function laufKennzeichnung(){return {zweck:$('laufzweck').value.trim()||null,tags:$('lauftags').value.trim()?$('lauftags').value.split(',').map(t=>t.trim()).filter(Boolean):null}}
 async function rechne(nurBauen){const b=nurBauen?$('nurbauen'):$('rechnen');b.disabled=true;meldung(`Bereite die Simulation für „${Z.szenario}“ vor …`);
- try{const f=await post(nurBauen?'/api/fall':'/api/berechnen',fallEinstellungen());
+ try{const f=await post(nurBauen?'/api/fall':'/api/berechnen',{...fallEinstellungen(),...laufKennzeichnung()});
   const st=f.status||{};
   meldung(`Simulation ${f.fall} (${f.modus==='oberflaeche'?'Oberflächenmodus':'LES'}, Wetter ${f.antrieb_name}, ${f.les_ortszeit.join('–')} Uhr) `+
    (nurBauen?'vorbereitet. Starten in der Tabelle.':st.zustand==='laeuft'?'gestartet. Fortschritt in der Tabelle.':(st.hinweis||'vorbereitet.'))+
    (f.baeume_weggelassen&&f.baeume_weggelassen.length?`\n${f.baeume_weggelassen.length} unvollständige Bäume weggelassen.`:''));
   await faelleLaden()}catch(e){meldung(e.message,1)}finally{b.disabled=false}}
 $('rechnen').onclick=()=>rechne(false);$('nurbauen').onclick=()=>rechne(true);
-const ZUSTAND={geplant:'geplant',gebaut:'vorbereitet',laeuft:'läuft',fertig:'fertig',abgebrochen:'abgebrochen',ausgabe_vorhanden:'Ausgabe vorhanden',unbekannt:'?'};
+const ZUSTAND={geplant:'geplant',gebaut:'vorbereitet',wartet:'wartet auf Kerne / Arbeitsspeicher',laeuft:'läuft',fertig:'fertig',abgebrochen:'abgebrochen',ausgabe_vorhanden:'Ausgabe vorhanden',unbekannt:'?'};
 const mitAusgabeListe=()=>faelle.filter(f=>['fertig','ausgabe_vorhanden','laeuft'].includes(f.status.zustand)||(f.status.zustand==='abgebrochen'&&f.status.ausgabe));
 let faelleUhr=null,faelleAnfrage=null,faelleStandort=null,faelleMitErgebnissen=false;
 function faelleLaden(anzeigen=true){
@@ -827,7 +845,7 @@ function faelleLaden(anzeigen=true){
  }
  faelleStandort=sid;faelleMitErgebnissen=anzeigen;
  faelleAnfrage=faelleAktualisieren(sid).finally(()=>{faelleAnfrage=null;
-  if(Z&&Z.standort===sid&&faelle.some(f=>f.status.zustand==='laeuft'))faelleUhr=setTimeout(()=>faelleLaden(false),15000);
+  if(Z&&Z.standort===sid&&faelle.some(f=>['laeuft','wartet'].includes(f.status.zustand)))faelleUhr=setTimeout(()=>faelleLaden(false),15000);
  });return faelleAnfrage;
 }
 async function faelleAktualisieren(sid){
@@ -835,16 +853,16 @@ async function faelleAktualisieren(sid){
  if(Z.standort!==sid)return;const vorher=faelle;faelle=neu;
  try{belegt=(await api('/api/belegt')).laeufe}catch(e){belegt=[]}
  if(Z.standort!==sid)return;
- $('belegt').textContent=belegt.length?`Rechner belegt: ${belegt.join(', ')} – es läuft immer nur eine Simulation.`:'';
+ $('belegt').textContent=belegt.length?`Laufend: ${belegt.join(', ')}. Weitere Simulationen starten bei freien Kernen und ausreichendem Arbeitsspeicher.`:'';
  const hm=Z.h_max_alle_szenarien;
  $('faelle').innerHTML='<tr><th>Szenario</th><th>Art</th><th>Status</th><th></th></tr>'+faelle.map(f=>{
   const st=f.status.zustand,fs=f.status.fortschritt,alt=(Math.abs(f.h_max_m-hm)>0.05?' <span class="warn" title="anderes h_max: anderes Gitter">≠h_max</span>':'')+anpassungMarke(f);
   const stt=st==='laeuft'&&fs?laufText(fs):(ZUSTAND[st]||st);
-  const startbar=(st==='gebaut'||st==='abgebrochen')&&!belegt.length;
+  const startbar=st==='gebaut'||st==='abgebrochen';
   const gebaut=f.gebaut_utc?new Date(f.gebaut_utc).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
   return `<tr><td><b>${f.szenario_name}</b>${alt}<br><span class="hint">${f.fall} · ${gebaut}</span></td><td>${f.modus==='oberflaeche'?'Oberfläche':'LES'}<br><span class="hint">${f.antrieb_name||'heisser_tag'}, ${f.les_ortszeit.join('–')} h</span></td>
    <td class="${st==='abgebrochen'?'fehler':''}">${stt}</td><td>${startbar?`<button data-start="${f.fall}" title="Simulation starten">${st==='abgebrochen'?'Neu starten':'Starten'}</button>`:''}
-   <button data-profil="${f.fall}" title="Randprofile (Θ, q, Wind) als Grafik oder Tabelle">Profile</button><button data-log="${f.fall}" class="adv" title="Logs anzeigen">Log</button>${st==='abgebrochen'?`<button data-grund="${f.fall}" title="Ende des PALM-Logs anzeigen">Warum?</button>`:''}${st!=='laeuft'?`<button data-loeschen="${f.fall}" title="Simulation mit Eingaben, Ausgabe und Logs löschen">Löschen</button>`:''}</td></tr>`}).join('');
+   <button data-profil="${f.fall}" title="Randprofile (Θ, q, Wind) als Grafik oder Tabelle">Profile</button><button data-log="${f.fall}" class="adv" title="Logs anzeigen">Log</button>${st==='abgebrochen'?`<button data-grund="${f.fall}" title="Ende des PALM-Logs anzeigen">Warum?</button>`:''}${!['laeuft','wartet'].includes(st)?`<button data-loeschen="${f.fall}" title="Simulation mit Eingaben, Ausgabe und Logs löschen">Löschen</button>`:''}</td></tr>`}).join('');
  $('faelle').querySelectorAll('[data-loeschen]').forEach(b=>b.onclick=async()=>{const fl=b.dataset.loeschen;
   if(!await frage(`Simulation ${fl} mit Eingaben, Ausgabe und Logs endgültig löschen?`))return;
   try{await api(`/api/fall?fall=${fl}`,{method:'DELETE'});meldung(`${fl} gelöscht.`);delete metaCache[fl];if(logFall===fl)logFall=null;faelleLaden()}catch(e){meldung(e.message,1)}});
@@ -883,16 +901,16 @@ function batchSzenarien(){const alt=new Set([...document.querySelectorAll('#batc
  $('batchszen').innerHTML=Z.szenarien.map(n=>`<label><input type="checkbox" value="${n}" ${alt.has(n)||(!alt.size&&n===Z.szenario)?'checked':''}> ${n}</label>`).join(' ')}
 function batchListe(){
  $('batchliste').innerHTML=batchEintraege.length?'<tr><th>#</th><th>Szenario</th><th>Einstellungen</th><th></th></tr>'+batchEintraege.map((e,i)=>
-  `<tr><td>${i+1}</td><td><b>${e.szenario}</b></td><td class="hint">${einstText(e)}</td><td><button data-bweg="${i}" title="Eintrag entfernen">✕</button></td></tr>`).join(''):
+  `<tr><td>${i+1}</td><td><b>${e.szenario}</b></td><td class="hint">${einstText(e)}${e.zweck?'<br>Zweck: '+besc(e.zweck):''}${e.tags?.length?'<br>Tags: '+besc(e.tags.join(', ')):''}</td><td><button data-bweg="${i}" title="Eintrag entfernen">✕</button></td></tr>`).join(''):
   '<tr><td class="hint">Noch keine Einträge.</td></tr>';
  $('batchliste').querySelectorAll('[data-bweg]').forEach(b=>b.onclick=()=>{batchEintraege.splice(+b.dataset.bweg,1);batchListe()});
  const h=batchEintraege.reduce((s,e)=>s+(e.einstellungen.modus==='oberflaeche'?8:8+2.1*60*(e.einstellungen.sonne_ab!=null?7:Math.max(0,e.einstellungen.bis-e.einstellungen.von))),0)/60;
- $('batchdauer').textContent=batchEintraege.length?`${batchEintraege.length} Simulationen, grob ${h.toFixed(1)} h Rechenzeit nacheinander (Maß: Legacy-Hof auf 8 Kernen; größere Gebiete dauern länger).`:''}
+ $('batchdauer').textContent=batchEintraege.length?`${batchEintraege.length} Simulationen. Summe grober Einzelzeiten: ${h.toFixed(1)} h; parallele Starts nach freien Kernen und Arbeitsspeicher.`:''}
 $('batchbox').addEventListener('toggle',()=>{if($('batchbox').open){batchSzenarien();batchListe();batchesLaden()}});
 $('batchdazu').onclick=()=>{const sz=[...document.querySelectorAll('#batchszen input:checked')].map(i=>i.value);
  if(!sz.length){meldung('Mindestens ein Szenario ankreuzen.',1);return}
  const {standort,szenario,...einst}=fallEinstellungen();
- sz.forEach(n=>batchEintraege.push({szenario:n,einstellungen:{...einst}}));batchListe();meldung(`${sz.length} Einträge hinzugefügt.`)};
+ sz.forEach(n=>batchEintraege.push({szenario:n,einstellungen:{...einst},...laufKennzeichnung()}));batchListe();meldung(`${sz.length} Einträge hinzugefügt.`)};
 $('batchanlegen').onclick=async()=>{const name=$('batchname').value.trim();
  if(!batchEintraege.length){meldung('Batch ohne Einträge.',1);return}
  try{const d=await post('/api/batch',{name,standort:Z.standort,eintraege:batchEintraege});batchEintraege=[];batchListe();
@@ -1103,18 +1121,28 @@ function einzelZusatzKarte(e){if(!e.feld||!e.c.isConnected)return;const ny=e.fel
  e.c.width=nx*p;e.c.height=ny*p;const r=malFeld(ctx,e,p);malMesspunkte(ctx,p);zoombar(e.c);
  const skala=e.div.querySelector('.skala');skala.style.background=r.skala;skala.style.display=r.skala==='none'?'none':'block';e.div.querySelector('.legende').innerHTML=r.leg;
  mpSetzbar(e.c,ny,nx,einzelZusatzZeichnen);
- e.c.onpointermove=ev=>{const r=e.c.getBoundingClientRect(),i=Math.floor((ev.clientY-r.top)/r.height*ny),j=Math.floor((ev.clientX-r.left)/r.width*nx),d=diffAn()&&e.differenz?e.differenz:e.feld,v=(d[i]||[])[j];e.c.title=v==null?'Gebäude/kein Wert':String(v)};
+ kartenWerte(e.c,e);
 }
 function einzelZusatzZeichnen(){einzelFelder.forEach(e=>einzelZusatzKarte(e))}
 $('ezgruppen').onchange=einzelZusatzLaden;
+function kartenProbe(e,q,zusatz={}){if(!q||!e?.feld?.length)return null;
+ const ny=e.feld.length,nx=e.feld[0].length,f=faelle.find(f=>f.fall===e.fall)||{},dx=e.raumbezug?.dx_m||f.dx_m||Z?.zelle_m;
+ const position=dx?{X:(q.j+.5)*dx,Y:(ny-q.i-.5)*dx}:{},titel=e.titel||e.g||e.groesse||'Kartenwert';
+ const einheit=e.einheit||(katalogEintrag(e.g||e.groesse)||{}).einheit||(titel.match(/\(([^()]*)\)/)||[])[1]||'';
+ const diff=zusatz.differenz??(diffAn()&&!!e.differenz),u=diff&&einheit==='°C'?'K':einheit;
+ const werte=[{name:diff?'Unterschied':titel,wert:(diff?e.differenz:e.feld)?.[q.i]?.[q.j],einheit:u}];
+ if(diff){werte.push({name:'Simulation '+(e.fall||''),wert:e.feld[q.i]?.[q.j],einheit});if(e.vergleich_feld)werte.push({name:'Vergleich '+(e.vergleich||''),wert:e.vergleich_feld[q.i]?.[q.j],einheit})}
+ return KCKartenwerte.projiziert({titel,position,bezug:'Zellmitte · X/Y entlang der Modellachsen, Ursprung Südwest',
+  kontext:[e.fall?'Fall '+e.fall:'',e.zeit_s!=null&&e.fall?uhr(nullzeit(e.fall)+e.zeit_s/3600)+' Uhr':'',diff?'Simulation − Vergleich':'',e.kontext,zusatz.kontext].filter(Boolean).join(' · '),werte},e.raumbezug);
+}
+function kartenWerte(c,e,zeile=null,zusatz={}){KCKartenwerte.binden(c,ev=>{const d=typeof e==='function'?e():e;
+ return d?.feld?.length?kartenProbe(d,KCKartenwerte.raster(ev,c,d.feld.length,d.feld[0].length),zusatz):null},zeile,meldung)}
 function zelle(ev,k){const e=felder[k];if(!e)return null;const c=$(KARTEN[k].c),r=c.getBoundingClientRect(),d=e.feld;
  return{i:Math.max(0,Math.min(d.length-1,Math.floor((ev.clientY-r.top)/r.height*d.length))),j:Math.max(0,Math.min(d[0].length-1,Math.floor((ev.clientX-r.left)/r.width*d[0].length)))}}
 KK.forEach(k=>{const c=$(KARTEN[k].c);
- c.addEventListener('pointermove',ev=>{const e=felder[k],q=zelle(ev,k);if(!e||!q)return;const v=e.feld[q.i][q.j],dv=diffAn()&&e.differenz?e.differenz[q.i][q.j]:null;
-  $('hover_'+k).textContent=v===null?'Zeiger: Gebäude/kein Wert':(dv!==null?`Zeiger: Unterschied ${dv>0?'+':''}${dv} (Simulation ${v})`:`Zeiger: ${v}`)});
- c.addEventListener('pointerleave',()=>{$('hover_'+k).textContent=''});
- c.addEventListener('pointerdown',ev=>{const q=zelle(ev,k);if(!q)return;zug2={k,a:q};c.setPointerCapture(ev.pointerId)});
- c.addEventListener('pointerup',ev=>{if(!zug2||zug2.k!==k)return;const q=zelle(ev,k)||zug2.a,a=zug2.a;zug2=null;
+ kartenWerte(c,()=>felder[k],$('hover_'+k));
+ c.addEventListener('pointerdown',ev=>{if(ev.button!==0)return;const q=zelle(ev,k);if(!q)return;zug2={k,a:q};c.setPointerCapture(ev.pointerId)});
+ c.addEventListener('pointerup',ev=>{if(ev.button!==0)return;if(!zug2||zug2.k!==k)return;const q=zelle(ev,k)||zug2.a,a=zug2.a;zug2=null;
   if(messpunkte.length>=8){meldung('Höchstens 8 Messpunkte; erst einen entfernen.',1);return}
   const flaeche=Math.abs(q.i-a.i)+Math.abs(q.j-a.j)>1,n=messpunkte.filter(o=>('i0' in o)===flaeche).length+1;
   messpunkte.push(flaeche?{name:'F'+n,i0:a.i,j0:a.j,i1:q.i,j1:q.j}:{name:'P'+n,i:a.i,j:a.j});mpSpeichern();alleNeu();reiheLaden()})});
@@ -1126,12 +1154,13 @@ function zoombar(c){if(c.dataset.zoom)return;c.dataset.zoom='1';const r=document
   const fx=um?(um[0]-a.left)/a.width:(box.scrollLeft+box.clientWidth/2)/a.width,fy=um?(um[1]-a.top)/a.height:(box.scrollTop+box.clientHeight/2)/a.height;
   const ax=um?um[0]-b.left:box.clientWidth/2,ay=um?um[1]-b.top:box.clientHeight/2;z=Math.max(1,Math.min(8,nz));c.style.width=(100*z)+'%';
   const n=c.getBoundingClientRect();box.scrollLeft=fx*n.width-ax;box.scrollTop=fy*n.height-ay};
+ const l=document.createElement('label'),w=document.createElement('input');w.type='checkbox';w.setAttribute('data-kartenwerte','');l.title='Werte am Zeiger in allen Karten ein-/ausschalten; Rechtsklick kopiert weiterhin';l.append(w,document.createTextNode('Werte'));k.appendChild(l);KCKartenwerte.schalter(w);
  const [aus,ein,ganz]=k.querySelectorAll('button');aus.onclick=()=>setz(z/1.5);ein.onclick=()=>setz(z*1.5);ganz.onclick=()=>setz(1);
  box.addEventListener('wheel',ev=>{if(!ev.ctrlKey)return;ev.preventDefault();setz(z*(ev.deltaY<0?1.5:1/1.5),[ev.clientX,ev.clientY])},{passive:false})}
 // Messpunkte auch in den Vergleichskarten setzen: Klick = Punkt, Ziehen = Fläche (wie in den Einzelkarten)
 function mpSetzbar(c,ny,nx,neu){let a=null;const z=ev=>{const r=c.getBoundingClientRect();return{i:Math.max(0,Math.min(ny-1,Math.floor((ev.clientY-r.top)/r.height*ny))),j:Math.max(0,Math.min(nx-1,Math.floor((ev.clientX-r.left)/r.width*nx)))}};
- c.style.cursor='crosshair';c.onpointerdown=ev=>{a=z(ev);c.setPointerCapture(ev.pointerId)};
- c.onpointerup=ev=>{if(!a)return;const q=z(ev),b=a;a=null;if(messpunkte.length>=8){meldung('Höchstens 8 Messpunkte; erst einen entfernen.',1);return}
+ c.style.cursor='crosshair';c.onpointerdown=ev=>{if(ev.button!==0)return;a=z(ev);c.setPointerCapture(ev.pointerId)};
+ c.onpointerup=ev=>{if(ev.button!==0||!a)return;const q=z(ev),b=a;a=null;if(messpunkte.length>=8){meldung('Höchstens 8 Messpunkte; erst einen entfernen.',1);return}
   const flaeche=Math.abs(q.i-b.i)+Math.abs(q.j-b.j)>1,n=messpunkte.filter(o=>('i0' in o)===flaeche).length+1;
   messpunkte.push(flaeche?{name:'F'+n,i0:b.i,j0:b.j,i1:q.i,j1:q.j}:{name:'P'+n,i:b.i,j:b.j});mpSpeichern();alleNeu();reiheLaden();neu()}}
 // ---------- Messpunkte: Tagesgang ----------
@@ -1253,7 +1282,7 @@ async function vgZeigen(){const nr=++vgAuftrag,g=$('vggroesse').value,basis=$('v
   malMesspunkte(gg,p);mpSetzbar(c,ny,nx,()=>vgZeigen());zoombar(c);
   const z=D.flat().filter(x=>x!==null),mi=z.length?z.reduce((s,x)=>s+x,0)/z.length:0,aussen=z.length?Math.round(100*z.filter(x=>Math.abs(x)>hi).length/z.length):0;
   $('vgl'+n).innerHTML=!z.length?'<span>keine Werte (Größe fehlt in Variante oder Basis)</span>':`<span>Mittel ${mi>0?'+':''}${mi.toFixed(2)}</span><span>Spanne ${Math.min(...z).toFixed(1)} … ${Math.max(...z).toFixed(1)}</span>`+(aussen?`<span class="hint">${aussen} % außerhalb</span>`:'');
-  c.onpointermove=ev=>{const r=c.getBoundingClientRect(),i=Math.floor((ev.clientY-r.top)/r.height*ny),j=Math.floor((ev.clientX-r.left)/r.width*nx),x=(D[i]||[])[j];c.title=x==null?'Gebäude/kein Wert':`${x>0?'+':''}${x}`}});
+  kartenWerte(c,{...a.d,g,titel:metaCache[a.v]?.groessen[g]||g,vergleich:basis},null,{differenz:true,kontext:'Variante − Basis '+basis})});
  const b=fb(basis);$('vghinweis').textContent=`${(sichtbareGroessen(metaCache[$('efall').value]||{groessen:{}}).find(([k])=>k===g)||[,g])[1]}: Variante − Basis (${b.szenario_name}) um ${uhr(h)} Uhr, ${kat?'feste Skala':'Skala aus den Daten (98. Perzentil aller Karten)'}. Blau niedriger, rot höher.`+(metaCache[basis]&&vergleichsgroesse(metaCache[basis],g)!==g?' Basis: Momentanwert.':'')+(fehlt.length?' Nicht gezeigt: '+fehlt.join('; '):'')}
 $('vgzeigen').onclick=ergebnisseNeuLaden;$('vgbasis').onchange=()=>{const m=metaCache[$('efall').value];if(m)vgListen(m);if(vgAktiv)vgZeigen();if(REITER==='massnahmen')reiheLaden()};
 $('vggroesse').onchange=()=>{if(vgAktiv)vgZeigen()};$('vgwahl').onchange=()=>{if(vgAktiv)vgZeigen()};
@@ -1405,10 +1434,11 @@ function svGroessen(m,wahl='svgruppen'){const gr=new Set([...document.querySelec
  const ord=(KATALOG&&KATALOG.gruppen)||[],rang=g=>{const i=ord.indexOf(katalogEintrag(g).gruppe);return i<0?ord.length:i};
  return aus.sort((a,b)=>rang(a)-rang(b))}
 const quant=(w,q)=>w.length?perzentil(w,q):NaN,mittel=w=>w.length?w.reduce((a,b)=>a+b,0)/w.length:NaN;
-function malKarte(c,F,fn){const ny=F.length,nx=F[0].length,p=Math.max(2,Math.floor(380/Math.max(nx,ny))),g=c.getContext('2d');c.width=nx*p;c.height=ny*p;
+function malKarte(c,F,fn,e={}){const ny=F.length,nx=F[0].length,p=Math.max(2,Math.floor(380/Math.max(nx,ny))),g=c.getContext('2d');c.width=nx*p;c.height=ny*p;
  for(let i=0;i<ny;i++)for(let j=0;j<nx;j++){const v=F[i][j];g.fillStyle=v===null||!isFinite(v)?'#777':fn(v);g.fillRect(j*p,i*p,p,p)}
  malMesspunkte(g,p);mpSetzbar(c,ny,nx,()=>svZeigen());zoombar(c);
- c.onpointermove=ev=>{const r=c.getBoundingClientRect(),i=Math.floor((ev.clientY-r.top)/r.height*ny),j=Math.floor((ev.clientX-r.left)/r.width*nx),v=(F[i]||[])[j];c.title=v==null||!isFinite(v)?'kein Wert':String(Math.round(v*100)/100)}}
+ kartenWerte(c,{...e,feld:F},null,{differenz:false})}
+
 async function svZeigen(){const nr=++svAuftrag,A=$('efall').value,B=$('svb').value,h=ortszeitJetzt();
  if(!A||!B||h===null){$('svkarten').innerHTML='';$('svtabelle').innerHTML='';$('svhinweis').classList.remove('warn');$('svhinweis').textContent=B?'':'Für den Vergleich braucht es eine zweite Simulation mit Ausgabe.';return}
  const m=await meta(A),fa=faelle.find(f=>f.fall===A),fb=faelle.find(f=>f.fall===B),hw=vergleichbarkeit(fa,fb);
@@ -1434,7 +1464,7 @@ async function svZeigen(){const nr=++svAuftrag,A=$('efall').value,B=$('svb').val
    <div class="kartengitter"><div><div class="hint">A</div><canvas id="sva${k}"></canvas></div><div><div class="hint">B${d.vergleich_groesse&&d.vergleich_groesse!==g?' · Momentanwert':''}</div><canvas id="svb${k}"></canvas></div><div><div class="hint">A − B</div><canvas id="svd${k}"></canvas></div></div>
    <div class="row hint"><span>${utci?'Farben: UTCI-Klassen':`Skala ${lo.toFixed(1)} … ${hi.toFixed(1)} ${ein}`}</span><span style="flex:1"></span><span>Unterschied ±${dm.toFixed(1)}: blau A niedriger, rot A höher</span></div>`;
   $('svkarten').appendChild(div);div.querySelectorAll('[data-erkl]').forEach(b=>b.onclick=()=>erklaeren(b.dataset.erkl));
-  malKarte($('sva'+k),FA,fw);malKarte($('svb'+k),FB,fw);malKarte($('svd'+k),FD,v=>divfarbe(v/dm));
+  malKarte($('sva'+k),FA,fw,{fall:A,g,titel,zeit_s:d.zeit_s,raumbezug:d.raumbezug});malKarte($('svb'+k),FB,fw,{fall:B,g,titel,raumbezug:d.vergleich_raumbezug,zeit_s:d.vergleich_zeit_s??(mbv?.zeiten[(mbv.art&&mbv.art[gv])||'xy']||[])[vgIndex(B,gv,mbv,h)]});malKarte($('svd'+k),FD,v=>divfarbe(v/dm),{fall:A,g,titel:titel+' – Unterschied A − B',einheit:ein==='°C'?'K':ein,zeit_s:d.zeit_s,raumbezug:d.raumbezug,kontext:'A '+A+' − B '+B});
   const z=x=>isFinite(x)?x.toFixed(2):'–',stark=w=>w.length?Math.round(100*w.filter(v=>v>=32).length/w.length)+' %':'–';
   zeilen.push(`<tr><td>${besc(titel)}</td><td>${ein}</td><td>${z(mittel(wa))}</td><td>${z(mittel(wb))}</td><td><b>${z(mittel(wd))}</b></td><td>${z(quant(wd,0.05))} … ${z(quant(wd,0.95))}</td><td>${istUtci(g)?stark(wa)+' / '+stark(wb):''}</td></tr>`);
   $('svtabelle').innerHTML='<tr><th>Größe</th><th>Einheit</th><th>Mittel A</th><th>Mittel B</th><th>A − B</th><th>A − B (5.–95. Perzentil)</th><th>UTCI ≥ 32 °C (stark) A / B</th></tr>'+zeilen.join('')}

@@ -126,6 +126,10 @@ und `basis` über `site/projekt.sh` ([Ablage](ablage.md)).
 | `scripts/materialdatenbank_extrahieren.py` | Gemeinsame Materialdatenbank samt Herkunft, Schichten, Pflanzen und Nutzungsabgleich; bestehende ENVI-met- und PALM-Leser; keine Änderung produktiver Eingaben | `.venv/bin/python -B scripts/materialdatenbank_extrahieren.py --palm <PALM-Quellbaum> --listen <KC_DATEN>/gemeinsam/listen --solweig-quellen /tmp/klimacheck-materialquellen --hole-solweig` | [Materialdatenbank](materialdatenbank.md); `--hole-solweig` liest ausschließlich festgehaltene SOLWEIG-Quellstände, kein Installieren oder Modellstart |
 | Bestandsaufbereitung mit demselben Extraktor | Gespeicherte Rohangaben einschließlich SI-Vorwerten, Schichtbelegen, Varianten und offenen Nachweisen aufbereiten; keine erneuten externen Quellenzugriffe | `.venv/bin/python -B scripts/materialdatenbank_extrahieren.py --bestand core/klimacheck_core/materialdatenbank.json` | [Fixliste und Grenzen](materialdatenbank.md#aufbereitung-und-freigegebene-fixliste); erzeugt JSON und Bericht, führt keine Tests oder Literaturrecherche aus |
 | `scripts/referenz_vergleichen.py` | Standort nach Maßnahmen eingefroren gegen denselben bestehenden PALM-Adapter vergleichen; JSON auf stdout, keine Modellrechnung | `.venv/bin/python -B scripts/referenz_vergleichen.py --paket <Paketordner> --dz 1` | [Referenzvertrag](../spec/referenzzustand.md); prüft Transportparität vor Fallanpassungen, nicht archivierte Laufdateien. Externer palm_csd-Zugriff bei PALM-Bäumen nur mit entsprechender Freigabe |
+| `scripts/referenz_ausschneiden.py` | Mittigen Ausschnitt bis 50 × 50 m als neues Paket mit Herkunft und Prüfsummen erzeugen; bestehende Eingaben bleiben erhalten | `.venv/bin/python -B scripts/referenz_ausschneiden.py --paket <Quellpaket> --ziel <neuer-Datenordner>`; alternativ `--legacy` statt `--paket` | [Referenzausschnitt](#referenzausschnitt-bis-50--50-m) |
+| `scripts/ressourcen_starten.py` | Befehl nach gemeinsamer Prüfung physischer Kerne und real verfügbaren RAMs starten; wartende Fälle bei Ressourcenmangel zurückhalten | `.venv/bin/python -B scripts/ressourcen_starten.py --ordner <KC_BATCHES>/.ressourcen --key <eindeutiger-Fallpfad> --kerne 8 --fallmetadaten <fall_fall.json> -- <Befehl> [Argumente]` | [Ressourcenscheduler](web/anleitung.md#ressourcenscheduler); alle Starter müssen denselben Ordner verwenden; keine Live-Abbruch-/Speicherlasttests |
+| `scripts/pipeline_ansehen.py` | Gesamte Job-/Batchpipeline rein lesend als JSON aufnehmen | `.venv/bin/python -B scripts/pipeline_ansehen.py --jobs <JOBS> --batches <KC_BATCHES> --palm-arbeit <KC_PALM_ARBEIT>` | [Aufnahme und Einordnung](pipeline-pruefung.md) |
+| `web/klimacheck_web/pipeline.py` | Gemeinsame Datenaufnahme für Adminübersicht und Kommandozeile; Status und Zweck ohne Änderungen an Jobs, Logs oder Prozessen | Admin → Simulationen · gesamte Pipeline; `GET /api/admin/pipeline` | [Adminübersicht](web/anleitung.md#pipelineübersicht-im-adminbereich) |
 | Archivvergleich mit demselben Werkzeug | Zwei vorhandene INPUT-Static-Driver feldweise/streamend vergleichen, Quelle über SHA-256 identifizieren; JSON auf stdout | `.venv/bin/python -B scripts/referenz_vergleichen.py --static-a <INPUT_A_static> --static-b <INPUT_B_static>` | [Liebig-Befund](v2-bericht.md#ergänzung-tatsächlich-gelesene-liebig-static-driver); separate Prüfung archivierter Eingaben, kein impliziter Vergleich mit einem neu aufgelösten Szenario |
 | `scripts/bib_zusammenfuehren.py` | weitere BibTeX-Dateien in die Gesamtreferenz `literatur.bib` übernehmen: Doppelte über DOI oder Titel, vorhandene Fassung gewinnt, ohne Abstract, Vermerk „ZU PRUEFEN“; Biblatex-Felder und „Vorname Name“ werden umgestellt | `python3 scripts/bib_zusammenfuehren.py a.bib b.bib [--ohne kennung] --schreiben` | [README](../README.md) |
 | `scripts/literatur.py` | `literatur.md` aus `literatur.bib` erzeugen | `python3 scripts/literatur.py --write` | [README](../README.md), Dokumentation pflegen |
@@ -138,6 +142,35 @@ und `basis` über `site/projekt.sh` ([Ablage](ablage.md)).
 Nach jeder Änderung an der Doku: `literatur.py --write`, `pruefe_dokumentation.py`, bei den
 Anleitungen auch `hilfe_bauen.py`.
 
+### Referenzausschnitt bis 50 × 50 m
+
+`scripts/referenz_ausschneiden.py` erzeugt einen eigenständigen technischen Prüffall.
+Die Vorgabe des Projektleiters ist höchstens 50 × 50 m; `--kante-m` erlaubt kleinere
+Ausschnitte. Die Mitte bezieht sich auf `dynamik_ausdehnung`, sofern angegeben,
+sonst auf das ganze Raster. Ausschnitt entlang der Modellachsen, ohne Skalierung;
+die Kantenlänge wird auf volle vorhandene Rasterzellen abgerundet. Bei ungerader
+Zellzahldifferenz liegt die Mitte eine halbe Zelle nach Modell-Nord/West.
+
+Alle vom Standortleser unterstützten Rasterfelder, Materialsätze, die Drehung und absolute Geländehöhen bleiben
+erhalten. Breite/Länge werden für die neue Südwestecke berechnet. Die bestehende
+Baumauswahl berücksichtigt Parameterbaumkronen und einen pauschalen 15-m-Rand
+für PALM-Baumpunkte; letzterer ist eine bestehende Auswahlregel, keine gemessene
+Kronenweite. Quellprüfsummen vor und nach dem Lesen sichern gegen dabei erkannte
+Änderungen. Die ursprünglichen Paketkopfdaten einschließlich vorhandener
+Herkunfts-/Lizenzangaben stehen in `paket.json`; `HERKUNFT.md` beschreibt die
+Verarbeitung, `MANIFEST.sha256` identifiziert die erzeugten Dateien.
+
+Quelle und Ziel müssen getrennt liegen; bestehende Ziele und Ziele im
+Code-Repository werden abgelehnt. Externe Pfade benötigen die konkrete Freigabe
+nach `AGENTS.local.md`. Die Alternative `--legacy` verwendet die eingefrorene
+synthetische Hofgeometrie über den vorhandenen Adapter, ohne Legacy zu ändern.
+
+Das Werkzeug erzeugt keinen PALM-Fall und startet keine Simulation. Abgeschnittene
+Gebäude und fehlende Umgebung begrenzen die Aussage auf technische Prüfungen.
+Randpuffer, Antrieb, Initialisierung und kurze Simulationsdauer sind separat
+festzulegen; die spätere Rechendomain kann durch Puffer größer als 50 × 50 m werden.
+Kurze Rechenzeit ist damit noch nicht gemessen oder zugesichert.
+
 ## 6. Abgeschlossene Versuchsskripte (hal2, nur zum Nachvollziehen)
 
 Sie rechnen feste Fälle mit festen Pfaden auf hal2 und dokumentieren, wie die Befunde vom
@@ -149,3 +182,27 @@ der Methode; die Skripte liegen im git-Verlauf vor Commit `e33b5b0`.
 | Werkzeug | Befund |
 | --- | --- |
 | `validation/palm/messreihe/messreihe.sh`, `nacht.sh`, `durchsatz.sh`, `faelle.py`, `auswerten.py` | Laufzeit, Skalierung, Streuung im Oberflächenmodus |
+
+### Vorgelagertes Fallrezept
+
+`validation/palm/les_tag/fall_bauen.py` verwendet für Web, Batch und direkte
+Aufrufe denselben [Vertrag](../spec/fallrezept.md). Rezepte und Eingabekopien
+liegen im Jobordner, nie im Code-Repository. Reine Vorbereitung, ohne PALM-Eingaben
+oder Simulation (Platzhalterpfade durch eigene Datenpfade ersetzen):
+
+```bash
+.venv/bin/python -B validation/palm/les_tag/fall_bauen.py --paket /daten/mein_paket --jobs /daten/JOBS --fall kc_mein_test --von 12 --bis 13 --zweck Referenzvergleich --lauf-tag referenz --nur-rezept
+```
+
+Der anschließende Bau benötigt nur das Rezept; er startet ebenfalls keine Simulation:
+
+```bash
+.venv/bin/python -B validation/palm/les_tag/fall_bauen.py --rezept /daten/JOBS/kc_mein_test/kc_mein_test_rezept.json
+```
+
+Zusätzliche Parameterüberschreibungen sind beim Rezeptaufruf ausgeschlossen.
+Web-/Batchbefehle übergeben zusätzlich `--rezept-sha256 HASH`, um den beim
+Vorbereiten vereinbarten Stand festzuhalten. Andere Einstellungen erfordern eine
+neue Vorbereitung mit neuer Fallkennung. Unbekannte Felder/Versionen und geänderte
+Eingaben sind Fehler vor dem Modellbau; ein vorhandener gebauter Fall wird nicht
+überschrieben. Die vorhandenen Einzelargumente bleiben als Entwurfseingang erhalten.

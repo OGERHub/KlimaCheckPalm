@@ -107,6 +107,22 @@ class Extraktion(unittest.TestCase):
         f = self.job / "f_fall.json"; d = json.loads(f.read_text()); d["modus"] = "oberflaeche"; f.write_text(json.dumps(d))
         with self.assertRaisesRegex(ValueError, "LES"): schnitte.meta(self.job, "f")
 
+    def test_projizierter_bezug_aus_fall_static_und_kern(self):
+        from klimacheck_web import ergebnisse
+        eingabe=self.job/'INPUT';eingabe.mkdir()
+        with Dataset(eingabe/'f_static','w') as nc:
+            nc.origin_x=1000.;nc.origin_y=2000.;nc.rotation_angle=90.
+            nc.createVariable('crs','i4').epsg_code='EPSG:25832'
+        vorher={str(p.relative_to(self.job)):p.read_bytes() for p in self.job.rglob('*') if p.is_file()}
+        r=ergebnisse.raumbezug(self.job,'f')
+        self.assertEqual(r['epsg'],25832)
+        self.assertAlmostEqual(r['x0'],1001)
+        self.assertAlmostEqual(r['y0'],1999)
+        self.assertEqual(r['drehung_grad'],90)
+        d=schnitte.feld(self.job,'f','theta','z',1.5,0)
+        self.assertEqual(d['raumbezug'],r)
+        self.assertEqual(vorher,{str(p.relative_to(self.job)):p.read_bytes() for p in self.job.rglob('*') if p.is_file()})
+
     def test_bestehende_dateien_bleiben_unveraendert(self):
         vorher = {str(p.relative_to(self.job)): p.read_bytes() for p in self.job.rglob('*') if p.is_file()}
         schnitte.meta(self.job, "f"); schnitte.feld(self.job, "f", "theta", "y", .5, 0)

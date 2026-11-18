@@ -385,10 +385,9 @@ danach `FERTIG`. Der Lauf läuft weiter, wenn der Browser geschlossen wird.
 - **palmrun:** Die Startskripte rufen `palmrun` mit vollem Pfad auf. Der Server sucht es beim
   Start in `KC_PALMRUN`, im `PATH` und unter `~/dev/_palm_build/bin`; `/api/health` zeigt den
   gefundenen Pfad. Fehlt es, verweigert die Oberfläche den Start mit Hinweis.
-- **Ein Lauf zur Zeit:** Läuft schon ein PALM-Lauf (auch ein von Hand gestarteter; erkannt an
-  einer frischen Datei `RUN_CONTROL` in `KC_PALM_ARBEIT/tmp`), ist „Starten“ gesperrt. Zwei
-  Läufe auf denselben Kernen bremsen sich gegenseitig und machen Laufzeiten unbrauchbar.
-- **Status:** gebaut, läuft (Phase Vorlauf oder LES mit ihrem eigenen Anteil, simulierte Ortszeit aus
+- **Parallel starten:** Weitere Simulationen dürfen gestartet werden. Der gemeinsame Scheduler
+  lässt sie nur bei freien Kernen und ausreichendem Arbeitsspeicher rechnen; sonst warten sie.
+- **Status:** gebaut, wartet auf Kerne / Arbeitsspeicher, läuft (Phase Vorlauf oder LES mit ihrem eigenen Anteil, simulierte Ortszeit aus
   `RUN_CONTROL` und nach 5 min Beobachtung die Restzeit aus dem gemessenen Tempo; der Vorlauf kostet
   nur Minuten, die LES Stunden), fertig, abgebrochen, Ausgabe vorhanden. Die Tabelle aktualisiert sich alle
   15 s.
@@ -401,7 +400,140 @@ danach `FERTIG`. Der Lauf läuft weiter, wenn der Browser geschlossen wird.
   LES-Stunde plus 2 min Vorlauf auf unbelastetem hal2; ein Tag 9–18 Uhr also etwa 5,5 h. Der
   Oberflächenmodus brauchte für 24 h Vorlauf 297 s.
 
-### Batch: mehrere Simulationen nacheinander
+### Ressourcenscheduler
+
+Neue Einzelstarts, der speicherintensive Fallbau und neue Batchfälle verwenden
+`scripts/ressourcen_starten.py` mit derselben Reservierungstabelle unter
+`KC_BATCHES/.ressourcen`. Zulassung und Reservierung stehen unter einer kurzen
+Dateisperre. Gerechnet wird ohne diese Sperre; ein Fall wird nicht doppelt gestartet.
+Die Reihenfolge wartender Anfragen ist nicht garantiert.
+
+Die Obergrenze ist die Zahl tatsächlich verfügbarer physischer Kerne minus zwei.
+Hyperthreads zählen nicht doppelt. `KC_RECHNER_KERNE` kann diese Obergrenze
+zusätzlich verkleinern. Die Anforderung je Fall folgt der Prozesszahl `-X`
+aus `KC_PALMRUN_OPTIONEN`; zusätzliche OpenMP-/BLAS-Threads werden unterdrückt.
+
+Für den Speicher zählt der vom Kernel aktuell gemeldete `MemAvailable`, kein
+fiktives RAM-Kontingent. Mindestens 20 % dieses verfügbaren Speichers bleiben bei
+der Zulassung frei. Bereits gesetzte Reserven werden während einer laufenden
+Reservierungsperiode nicht schrittweise verkleinert. `KC_RAM_RESERVE_GIB` kann
+zusätzlich eine höhere absolute Reserve verlangen. Der noch nicht belegte Teil
+zugelassener Speicherbedarfe wird ebenfalls berücksichtigt; tatsächlich belegter
+Speicher wird über PSS ohne Mehrfachzählung geteilter Seiten erfasst.
+
+Für vorhandene Fallmetadaten schätzt ein offengelegter Blockansatz den Bedarf aus
+Gitter einschließlich Halos, atmosphärischen und horizontalen Feldern, Oberflächen
+und Prozesssockel. **Vorgaben ohne vollständiges PALM-Allokationsaudit:** 192
+64-Bit-Volumenfelder, 256 horizontale Felder, 512 Werte je geschätzter Oberfläche,
+128 MiB je Prozess und Faktor 1,5 als Zuschlag. Diese Zahlen sind Annahmen und
+keine garantierte Speicherobergrenze. Ohne Gittermetadaten gilt zunächst
+`KC_LAUF_RAM_GIB=16` GiB als ausdrücklich deklarierter Ersatzbedarf.
+
+Während neuer Läufe wird die reale Verfügbarkeit weiter gelesen. Unterschreitet
+sie die freizuhaltende Reserve, wird dies gemeldet und weitere Starts bleiben
+gesperrt. Bereits laufende Simulationen werden nicht automatisch beendet oder
+pausiert. Der Scheduler erzeugt keine systemd-Speichergrenzen und führt keine
+absichtlichen Speicherabbrüche oder Lasttests durch. Die Zulassung kann bei
+unterschätztem Bedarf oder zusätzlichem Speicherverbrauch anderer Programme
+keine jederzeitige freie Reserve garantieren; die Blockschätzung ist kein Ersatz
+für deren weitere fachliche Prüfung.
+
+Bestehende Batchskripte und Prozesse bleiben unverändert. Neue Skripte entstehen
+mit der aktualisierten Webserverversion. Am 18.11.2026 wurde ausschließlich der Webserver
+neu gestartet; PALM-Prozessidentitäten blieben dabei erhalten.
+Nur die Git-Einträge fertiger Ergebnisablagen werden kurz serialisiert.
+
+### Fallrezept: Modellgestaltung und Rechnung verbinden
+
+Die Oberfläche bündelt zwei Aufgaben: **Standort/Szenario** beschreibt das räumliche
+Modell; **Rechnen** wählt Wetter, Datum, Zeitfenster, Rechenart und Einstellungen.
+Ein Szenario ist noch kein Rechenlauf. Aus dieser Auswahl entsteht vor dem Fallbau
+`<fall>_rezept.json` als verbindlicher Übergabestand. Unterrichts- und Rechenprofile
+sind Vorgaben für diese Auswahl; beim Bau wird nicht erneut ein inzwischen geändertes
+Profil eingelesen. Der Fallbauer liest das vollständige Rezept.
+
+**Nur vorbereiten** erstellt weiterhin Rezept und PALM-Eingaben. **Simulation starten**
+erledigt anschließend den ressourcengesteuerten Start. Batches erhalten ihr Rezept
+bereits beim Anlegen, auch wenn der Fall erst später gebaut wird. Die Projektplanung
+`projekt.json` erzeugt über denselben Batchweg diese Fallrezepte.
+Für eine reine Rezeptvorbereitung ohne Modellbau gibt es den CLI-Aufruf
+`--nur-rezept`; Aufrufe stehen bei den [Werkzeugen](../werkzeuge.md#vorgelagertes-fallrezept).
+
+Das Rezept umfasst vollständige Rechenparameter, Standort-/Szenariozuordnung,
+Wetter-/Szenariokopien, Ausgabeprofil, Zweck/Tags und bei Web-/Batchvorbereitung die
+PALM-Startkonfiguration. Basisraster bleiben am Datenort und werden per Prüfsumme
+gebunden. Geänderte Quellen oder ein veränderter Rezepthash sperren den neuen Bau.
+Ein schon gebauter Fall wird nicht überschrieben. Für andere Einstellungen einen
+neuen Fall vorbereiten. Die nachträgliche `_fall.json` enthält abgeleitete Größen
+und den Rezeptbezug; sie ist kein Ersatz für die vorgelagerte Steuerdatei.
+
+In der Adminübersicht lassen sich Rezept und Bauprotokoll gemeinsam unter
+**Metadaten** öffnen. Neue Ergebnisablagen übernehmen Rezept und Eingabekopien;
+bestehende Ablagen werden nicht nachträglich verändert. Ein reines CLI-Rezept
+kann ausdrücklich ohne PALM-Startkonfiguration vorbereitet werden und ist damit
+nur für den Fallbau bestimmt. Vertrag: [Fallrezept](../../spec/fallrezept.md).
+
+### Pipelineübersicht im Adminbereich
+
+Die Adminseite hat die Tabs **Simulationen**, **Profile**, **Nutzerzugänge** und
+**JSON**. Ein Wechsel blendet vorhandene Bereiche um; ungespeicherte Eingaben
+bleiben erhalten. Die Auswahl steht im URL-Fragment (`#tab=…`) und lässt sich
+mit den Pfeiltasten sowie Pos1/Ende bedienen.
+
+Nach Admin-Anmeldung zeigt **Simulationen · gesamte Pipeline** alle Projekte
+gemeinsam: laufende und tatsächlich wartende Fälle, noch nicht gestartete Batches,
+vorbereitete Einzelfälle und auf Wunsch abgeschlossene Fälle bzw. Eingabeartefakte.
+Anzahl, Fallname, Projekt, Batch, Wetter, Zeitraum, Gitter, Maßnahmentypen, Zweck
+und Empfehlung sind je Fall sichtbar. Empfehlungen beziehen sich auf den
+technischen Referenzvergleich; Studien können zusätzliche Läufe begründen.
+
+Fälle sind nach Domain gruppiert. Domainfarben und beschriftete Chips unterscheiden
+Standorte und Inhalte. Die Filter **Domain**, **Zweck** und **Inhalt / Tags** wirken
+gemeinsam mit der Archivauswahl auf die geladene Aufnahme, ohne neue Serverabfrage.
+Neue Domains, Zwecke und Tags erscheinen automatisch. Farben sind aus der jeweiligen
+Kennung bestimmt und bleiben beim Filtern stabil; mehrere Kategorien können dieselbe
+Farbe haben. Farben stehen immer neben Text und bewerten keine Ergebnisqualität.
+
+Unter **Rechnen → Einordnung des Laufs** lassen sich ein freier Zweck und mehrere
+kommagetrennte Tags angeben. Leer gelassene Felder werden aus Szenario,
+Maßnahmentypen und Ensemble automatisch belegt. Eine Belagsänderung bedeutet dabei
+nicht automatisch Entsiegelung. Beim Hinzufügen zum Batch wird die Eingabe je Eintrag
+übernommen; beim Vorbereiten werden Domain (Basismodell des Projekts), Zweck, Tags
+und Herkunft in `<fall>_kennzeichnung.json` eingefroren. Batch und späterer Fallbau
+übernehmen dieselbe Kennzeichnung in `laufkennzeichnung`. Sie verändert keine
+Rechenparameter. Die API akzeptiert `zweck` und `tags` am Fall bzw. Batcheintrag;
+`null` bedeutet automatisch, eine leere Tagliste ausdrücklich keine Tags.
+Der direkte Fallbau unterstützt `--zweck`, wiederholtes `--lauf-tag` oder alternativ
+`--kennzeichnung` mit der eingefrorenen JSON-Datei.
+
+Bestehende Fälle werden ausschließlich lesend eingeordnet und sichtbar als
+**abgeleitet** gekennzeichnet. Ihre Eingabedateien bleiben unverändert.
+**Metadaten** öffnet je Fall die gespeicherten Fallangaben, Batcheinstellungen und
+Einordnung. Gitter werden als Zellzahlen plus Zellweite in Metern gezeigt.
+Bei noch nicht gebauten Fällen steht ausdrücklich, dass das endgültige Gitter erst
+beim Fallbau entsteht; fehlende Angaben alter Metadaten werden ebenfalls benannt.
+Es werden dafür keine Modellfelder geöffnet oder Gitter rechnerisch nachgebaut.
+
+**Profile** gliedert die Bearbeitung in Darstellung, Auswahl, Bäume, Rechnung und
+Rechte. **Nutzerzugänge** bietet die Untertabs Zugänge bearbeiten, Zuletzt gesehen
+und Besuchsverlauf. Eine Suche plus Dropdown wählt den einzelnen Zugang; sein
+Formular passt auch auf schmale Bildschirme. Wechsel und Suche bewahren
+ungespeicherte Eingaben, gespeichert werden weiterhin alle Zugänge gemeinsam.
+Der Besuchsverlauf lässt sich nach Nutzer/Gruppe und lokaler Von-/Bis-Uhrzeit
+filtern. Angezeigt werden Besuche, die den Zeitraum überschneiden. Leere Grenzen
+sind offen; **Filter zurücksetzen** hebt alle drei Filter auf. Filter wirken auf
+die bereits geladene Aufnahme und ändern keine gespeicherten Besuche.
+
+**Übersicht aktualisieren** liest ausschließlich Metadaten und Prozesszustände.
+Es gibt keinen zusätzlichen periodischen Timer und keine Start-, Abbruch- oder
+Löschaktion. Verwaiste Prozessnummern werden nicht als laufende Batches gezählt.
+Datenfehler bleiben sichtbar. Die Übersicht zeigt auch physische Kerne, die
+Obergrenze nach Abzug von zwei Kernen, PALM-Prozesszahl sowie aktuell verfügbaren
+RAM und dessen Mindestreserve. API: `GET /api/admin/pipeline`, nur mit gültiger
+Admin-Anmeldung. Eine konkrete Bestandsaufnahme und ihre Grenzen stehen im
+[Pipelinebericht](../pipeline-pruefung.md).
+
+### Batch: mehrere Simulationen planen
 
 Für Vergleiche (Ist gegen mehrere Pläne, ein Plan unter mehreren Wetterlagen) stellt man im
 Reiter „Rechnen“ unter **Batch** eine Liste zusammen, statt jede Simulation einzeln zu starten.
@@ -414,10 +546,11 @@ verantworten, sich aber nicht mit Namelists, Treiberdateien und `palmrun` befass
    Wetterprofil je Fall eingefroren: spätere Änderungen in der Oberfläche ändern den Batch nicht.
    Gebaut wird noch nichts.
 
-Mehrere Batches dürfen gleichzeitig gestartet sein: Sie rechnen nacheinander. Jeder Batch hält für seine ganze
-Dauer die Sperre `KC_BATCHES/.rechner.lock` (`flock`); ein später gestarteter wartet darauf („warte: ein anderer
-Batch rechnet“ im Batch-Log) und beginnt, sobald der vorige fertig ist. Zusätzlich wartet jeder Fall, solange
-ein von Hand gestarteter PALM-Lauf rechnet. Batches, die vor 0.9.18 angelegt wurden, kennen die Sperre nicht.
+Neue Batchfälle dürfen innerhalb eines Batches und zwischen Batches parallel laufen.
+Jeder Fall wartet auf seine CPU-/RAM-Reservierung; die pauschale Rechnersperre wird
+von neuen Skripten nicht mehr verwendet. Die Summe grober Einzelzeiten ist keine
+Vorhersage der Wandzeit eines parallelen Batches. Bestehende Batchskripte werden
+nicht verändert.
 3. **Batch starten**, oder den angezeigten Befehl in einem Terminal ausführen. Das Skript läuft
    ohne Web-Oberfläche und ohne Browser weiter.
 
@@ -468,6 +601,41 @@ unberührt. Bereits oben gezeigte Größen werden nicht nochmals geladen. „Mit
 dieselbe Auswahlregel wie der Simulationsvergleich; Farbskalen, Zoom und Messpunkte verwenden
 die bestehenden Kartenfunktionen. Weitere Rohausgaben bleiben über „Ansicht“ links erreichbar.
 Ein gesperrter Detailschalter lässt diese zusätzlichen Panels nicht zu.
+
+### Werte in Karten und Schnitten ablesen
+
+Der Schalter **Werte am Zeiger** bei den Hof-Kartenwerkzeugen und **Werte**
+neben den Zoomknöpfen der Ergebnis-/Schnittkarten schaltet Tooltip und
+Zeigermarkierung für alle Karten ein oder aus. Die Schalter sind synchron. Die Auswahl bleibt in diesem
+Browser erhalten. Beim Zeichnen von Maßnahmen bleibt die schwebende Anzeige
+auf der Hofkarte zusätzlich automatisch aus; mit dem Infowerkzeug ist sie
+wieder verfügbar. **Rechtsklick** kopiert die Ablesung auch bei ausgeschalteter
+Anzeige. Dabei werden weder Maßnahmen noch Messpunkte gesetzt.
+
+Eingeschaltet erscheinen Position und Werte sofort neben dem Zeiger und unter
+der Karte. Die Textkopie enthält Größe/Einheit, Fall und vorhandene Ausgabezeit.
+Das gilt für Hof-/Schattenkarten, Einzel- und Zusatzkarten, Varianten-/
+Simulationsvergleiche und alle Schnittachsen.
+
+Die Ablesung unterscheidet **projizierte Ost-/Nordkoordinaten mit EPSG-Code**
+von **Modell-X/Y** in Metern. Die Hofkarte verwendet den Raumbezug des aktuellen
+Standorts. Ergebnis- und Schnittkarten verwenden den gespeicherten INPUT-Static
+und die Kernmaske ihres Falls: Randpuffer und Gitterdrehung werden berücksichtigt.
+Ein fehlender Fallraumbezug wird ausdrücklich genannt; die Koordinaten eines
+anderen, aktuell geöffneten Standorts werden dafür nicht eingesetzt.
+
+Rasterkarten zeigen Zellmitten; Modell-X läuft nach Modell-Ost, Modell-Y nach
+Modell-Nord, der Ursprung liegt im Südwesten des ausgewerteten Kerns. Schnitte
+nennen alle drei gespeicherten Koordinaten einschließlich der festen Schnittebene.
+Z bezieht sich auf den PALM-Modellnullpunkt und hat hier keinen ausgewiesenen
+geodätischen Höhenbezug. Es wird nicht zwischen Gitterpositionen interpoliert.
+
+Fehlende Werte bleiben **kein Wert**; eine echte Null wird als 0 angezeigt.
+Temperaturunterschiede stehen in K, absolute Temperaturen in °C bzw. der Einheit
+der gewählten Größe. Die Kopie nennt bei Vergleichen die Richtung der Differenz.
+Hover und Rechtsklick verwenden ausschließlich bereits geladene Daten und lösen
+keine neue Feldabfrage aus. Falls die Zwischenablage im Browser gesperrt ist,
+bleibt der Text unter der Karte zum Markieren und Kopieren stehen.
 
 ### Räumliche Schnitte (Erweitert)
 
@@ -767,7 +935,8 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 - Die Baumbibliothek enthält nur Werte mit Literaturquelle; fehlt ein Wert, gilt die palm_csd-Vorgabe.
 - Keine Gruppensitzungen und keine Anmeldung; alle Nutzer teilen sich einen Zustand, der Server ist nur lokal
   erreichbar.
-- Ein Lauf zur Zeit; Batches rechnen nacheinander.
+- Speicherbedarfe werden vor dem Start geschätzt; unerwartetes Wachstum anderer Programme kann die freie Reserve verringern.
+  In diesem Fall werden keine weiteren Fälle zugelassen; bestehende Simulationen werden nicht automatisch beendet.
 - Keine Prüfung gegen Messungen. Der Antrieb ist ein idealer Tag oder eine gemessene Reihe; TRY ist noch nicht
   als Antrieb eingebunden.
 - Die Oberfläche bildet das Gitter nordorientiert ab; ein gedrehter Hof braucht das umschließende

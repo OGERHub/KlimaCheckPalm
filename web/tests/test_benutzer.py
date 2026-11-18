@@ -500,7 +500,7 @@ class NutzerTabelle(unittest.TestCase):
         code = (web/'klimacheck_web/static/benutzer.js').read_text()
         admin = (web/'klimacheck_web/static/admin.html').read_text()
         anfang = admin.index(' <section id="nutzerverwaltung"')
-        ende = admin.index(' <section><details><summary>JSON direkt', anfang)
+        ende = admin.index(' </div>\n <div id="admin-panel-json"', anfang)
         stub = r'''let db={benutzer:{}},rev=0,zaehler=0,konflikt=false,praesenzen=0;
         globalThis.fetch=async(url,opt={})=>{let ok=true,status=200,d;
          if(url==='/api/admin/session')d={admin:true};
@@ -515,8 +515,18 @@ class NutzerTabelle(unittest.TestCase):
         const klick=async id=>{document.getElementById(id).click();await warten(()=>!document.getElementById(id).disabled)};
         const pruefen=(b,t)=>{if(!b)throw Error(t)};
         async function pruefung(){await warten(()=>!document.getElementById('nutzerverwaltung').hidden);
-         await klick('nutzer_neu');let tr=document.querySelector('#nutzer_liste tr');
+         await klick('nutzer_neu');let tr=document.querySelector('#nutzer_liste > div');
          tr._kennung.value='Gruppe 1';tr._profil.value='kurs';const erstes=tr._token.value;
+         await klick('nutzer_neu');const tr2=document.querySelectorAll('#nutzer_liste > div')[1];tr2._kennung.value='Zweite Gruppe';tr2._kennung.oninput();
+         const auswahl=document.getElementById('nutzer_auswahl'),suche=document.getElementById('nutzer_suche');
+         pruefen(auswahl.options.length===2,'Dropdown enthält nicht beide Zugänge');
+         auswahl.value=tr.id;auswahl.onchange();pruefen(!tr.hidden&&tr2.hidden,'Auswahl blendet falsches Formular ein');
+         pruefen(tr._profil.value==='kurs'&&tr._token.value===erstes,'Auswahl verliert Eingaben');
+         suche.value='zWeItE';suche.oninput();pruefen(auswahl.options.length===1&&!tr2.hidden&&tr.hidden,'Suche filtert Kennungen nicht');
+         suche.value='kein Treffer';suche.oninput();pruefen(auswahl.disabled&&tr.hidden&&tr2.hidden,'Leere Suche erklärt sich nicht');
+         suche.value='';suche.oninput();auswahl.value=tr2.id;auswahl.onchange();
+         [...tr2.querySelectorAll('button')].find(b=>b.textContent==='Entfernen').click();await warten(()=>!document.getElementById('nutzer_neu').disabled);
+         pruefen(!tr.hidden&&auswahl.options.length===1,'Entfernen hinterlässt leere Auswahl');
          const wahl=tr.querySelector('[data-projekt="gruppe"]');wahl.checked=true;wahl.onchange();tr._start.value='start';
          const zweiteWahl=tr.querySelector('[data-projekt="zweites"]');zweiteWahl.checked=true;zweiteWahl.onchange();
          await klick('nutzer_speichern');pruefen(db.benutzer['Gruppe 1'].profil==='kurs','Profil nicht gespeichert');
@@ -525,7 +535,13 @@ class NutzerTabelle(unittest.TestCase):
          const kontakte=praesenzen;await klick('nutzer_praesenzladen');pruefen(praesenzen===kontakte+1,'Übersicht nicht manuell aktualisiert');
          pruefen(document.getElementById('nutzer_praesenz').textContent.includes('Gruppe 1'),'Kontaktübersicht fehlt');
          pruefen(document.getElementById('nutzer_history').children.length===2,'Mehrere gespeicherte Besuche fehlen');
-         tr=document.querySelector('#nutzer_liste tr');tr._profil.value='schule';konflikt=true;
+         const von=document.getElementById('verlauf_von'),bis=document.getElementById('verlauf_bis'),nutzer=document.getElementById('verlauf_nutzer');
+         nutzer.value='Gruppe 1';von.value='2026-11-17T00:00';von.onchange();pruefen(document.getElementById('nutzer_history').children.length===1,'Zeitfilter zeigt falsche Besuche');
+         bis.value='2026-11-16T00:00';bis.onchange();pruefen(document.getElementById('verlauf_filterstatus').textContent.includes('Von muss'),'Ungültige Zeitspanne nicht erklärt');
+         document.getElementById('verlauf_zuruecksetzen').click();pruefen(document.getElementById('nutzer_history').children.length===2&&nutzer.value==='','Filter nicht zurückgesetzt');
+         bis.value='2026-11-16T23:59';bis.onchange();pruefen(document.getElementById('nutzer_history').children.length===1,'Bis-Filter zeigt falsche Besuche');
+         document.getElementById('verlauf_zuruecksetzen').click();pruefen(praesenzen===kontakte+1,'Filter hat Server neu abgefragt');
+         tr=document.querySelector('#nutzer_liste > div');tr._profil.value='schule';konflikt=true;
          await klick('nutzer_speichern');pruefen(db.benutzer['Gruppe 1'].profil==='kurs','Konflikt überschreibt Daten');
          pruefen(document.getElementById('nutzer_meldung').textContent.includes('inzwischen'),'Konflikt unsichtbar');
          const b=[...tr.querySelectorAll('button')].find(b=>b.textContent==='Token neu generieren');b.click();await warten(()=>!b.disabled);

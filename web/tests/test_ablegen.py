@@ -5,6 +5,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -35,6 +36,27 @@ def falscher_export(sp, fall, ziel):
 @mock.patch.object(ergebnisse, "meta", falsches_meta)
 @mock.patch.object(export, "exportieren", falscher_export)
 class Ablegen(unittest.TestCase):
+    def test_gleichzeitige_git_eintraege(self):
+        with tempfile.TemporaryDirectory(dir="/tmp") as t:
+            daten = Path(t)
+            subprocess.run(["git", "init", "-q", str(daten)], check=True)
+            for k, v in (("user.name", "t"), ("user.email", "t@t")):
+                subprocess.run(["git", "-C", str(daten), "config", k, v], check=True)
+            ziele = []
+            for n in range(3):
+                ziel = daten / f"fall_{n}"
+                ziel.mkdir()
+                (ziel / "bericht.txt").write_text(str(n))
+                ziele.append(ziel)
+            (daten / "fremd.txt").write_text("nicht eintragen")
+            with ThreadPoolExecutor(max_workers=3) as pool:
+                ergebnisse = list(pool.map(lambda z: ablegen._git(daten, z, z.name), ziele))
+            self.assertEqual(ergebnisse, ["eingetragen"] * 3)
+            log = subprocess.check_output(["git", "-C", str(daten), "rev-list", "--count", "HEAD"], text=True)
+            self.assertEqual(log.strip(), "3")
+            status = subprocess.check_output(["git", "-C", str(daten), "status", "--porcelain"], text=True)
+            self.assertEqual(status.strip(), "?? fremd.txt")
+
     def test_projekt_einmalig_und_git(self):
         with tempfile.TemporaryDirectory() as t:
             t = Path(t); jobs, daten = t / "JOBS", t / "daten"
@@ -43,7 +65,9 @@ class Ablegen(unittest.TestCase):
             for k, v in (("user.name", "t"), ("user.email", "t@t")):
                 subprocess.run(["git", "-C", str(daten), "config", k, v], check=True)
             (daten / "fremd.txt").write_text("nicht anfassen")
-            fertig(jobs, "a")
+            j = fertig(jobs, "a")
+            for name in ("a_rezept.json", "a_kennzeichnung.json", "a_antrieb_reihe.json"):
+                (j / name).write_text(json.dumps({"test": name}))
             sp = SimpleNamespace(k=SimpleNamespace(jobs=jobs, daten=daten))
             r = ablegen.ablegen(sp, "a", git=True)
             ziel = daten / "projekte" / "s" / "ergebnisse" / "a"
@@ -51,6 +75,9 @@ class Ablegen(unittest.TestCase):
             m = json.loads((ziel / "ablage.json").read_text())
             self.assertIn("a_bericht.html", m["dateien"])
             self.assertIn("lauf/a_parin.000", m["dateien"])
+            for name in ("a_rezept.json", "a_kennzeichnung.json", "a_antrieb_reihe.json"):
+                self.assertEqual((ziel / "lauf" / name).read_bytes(), (j / name).read_bytes())
+                self.assertIn("lauf/"+name, m["dateien"])
             self.assertIn("analyse/utci.tif", m["dateien"])
             self.assertEqual(m["bericht_sha256"], ablegen.br.sha256(jobs / "a" / "a_bericht.json"))
             st = subprocess.run(["git", "-C", str(daten), "status", "--short"], capture_output=True, text=True).stdout

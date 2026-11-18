@@ -4,7 +4,7 @@ var KCSchnitte=(()=>{
  const el=id=>document.getElementById(id),metadaten=new Map(),positionen={};
  let auftrag=0,daten=null,schluessel='',ladend=null,letzteWahl='';
  const fmt=v=>Number(v.toFixed(3)).toLocaleString('de-DE'),normal=()=>el('schnittachse').value;
- function leeren(){auftrag++;daten=null;schluessel='';ladend=null;el('schnittgrafik').style.display='none';el('schnittlegende').textContent=''}
+ function leeren(){KCKartenwerte.ausblenden();el('schnittwerte').textContent='';el('schnittgrafik').oncontextmenu=null;el('schnittgrafik').onpointermove=null;auftrag++;daten=null;schluessel='';ladend=null;el('schnittgrafik').style.display='none';el('schnittlegende').textContent=''}
  function cacheLeeren(){metadaten.clear();leeren()}
  function sperren(text){['schnittgroesse','schnittachse','schnittposition'].forEach(id=>el(id).disabled=true);el('schnitthinweis').textContent=text}
  async function aktualisieren(){const nr=++auftrag,panel=el('schnittpanel');
@@ -50,9 +50,15 @@ var KCSchnitte=(()=>{
   for(let i=0;i<=4;i++){const x=hx[0]+breite*i/4,y=vy[0]+hoehe*i/4;g.fillText(fmt(x),X(x)-12,c.height-22);g.fillText(fmt(y),4,Y(y)+4)}
   g.fillText(d.horizontal.toUpperCase()+' (m)',c.width-65,c.height-5);g.fillText(d.vertikal.toUpperCase()+' (m)',4,12);
   el('schnittlegende').textContent=w.length?`Skala aus den Daten (2.–98. Perzentil): ${fmt(lo)} … ${fmt(hi)} ${d.einheit}. Grau: Gebäude, Gelände oder kein Wert.`:'Keine gültigen Werte in dieser Ebene.';
-  zoombar(c);c.onpointermove=e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)*c.width/r.width,y=(e.clientY-r.top)*c.height/r.height,xx=hx[0]+(x-L)/f,yy=vy.at(-1)-(y-O)/f;
+  zoombar(c);KCKartenwerte.binden(c,e=>{if(daten!==d)return null;
+   const r=c.getBoundingClientRect(),x=(e.clientX-r.left)*c.width/r.width,y=(e.clientY-r.top)*c.height/r.height,
+    xx=hx[0]+(x-L)/f,yy=vy.at(-1)-(y-O)/f;
    const j=hx.findIndex((v,k)=>k<hx.length-1&&xx>=v&&xx<hx[k+1]),i=vy.findIndex((v,k)=>k<vy.length-1&&yy>=v&&yy<vy[k+1]);
-   c.title=i<0||j<0?'':`${d.horizontal.toUpperCase()} ${fmt(d.h_m[j])} m, ${d.vertikal.toUpperCase()} ${fmt(d.v_m[i])} m: ${d.feld[i][j]===null?'kein Wert':fmt(d.feld[i][j])+' '+d.einheit}`};
+   if(i<0||j<0)return null;
+   return KCKartenwerte.projiziert({titel:d.titel,position:{[d.normal.toUpperCase()]:d.position_m,[d.horizontal.toUpperCase()]:d.h_m[j],[d.vertikal.toUpperCase()]:d.v_m[i]},
+    kontext:`Fall ${d.fall} · ${d.mittel?'Mittelwert':'Momentanwert'} · ${uhr(nullzeit(d.fall)+d.zeit_s/3600)} Uhr`,
+    bezug:'Gespeicherte Gitterposition · X/Y: Modellachsen · Z: PALM-Modellnullpunkt',werte:[{name:d.titel,wert:d.feld[i][j],einheit:d.einheit}]},d.raumbezug);
+  },el('schnittwerte'),meldung);
  }
  function linie(g,p){if(!daten||!el('schnittdetails').open||REITER!=='einzeln'||!document.body.classList.contains('erweitert')||!KCProfil.auswahl('auswertungen','weitere')||daten.fall!==el('efall').value||daten.normal==='z'||!Z)return;
   if(daten.kern_form[0]!==Z.zeilen||daten.kern_form[1]!==Z.spalten||daten.dx_m!==Z.zelle_m||Math.abs(daten.drehung_grad-(Z.drehung_grad||0))>1e-6)return;

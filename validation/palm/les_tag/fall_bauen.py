@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """PALM-Fall bauen (LES-Tagesgang oder Oberflächenmodus): Standortpaket oder Legacy-Treiber -> PALM-Job.
 
+Vor jedem Modellbau wird <fall>_rezept.json als vollständige Eingabe eingefroren.
+--nur-rezept bereitet ausschließlich diesen Stand vor; --rezept DATEI baut daraus.
+Das spätere <fall>_fall.json ist Bauprotokoll mit Rezeptbezug (spec/fallrezept.md).
+
 Normalerweise rufen Weboberfläche und Batch (web/klimacheck_web/batch.py) dieses Skript auf; der
 vollständige Befehl steht im batch.log. Zwei Quellen für die Szene:
 
@@ -48,7 +52,7 @@ from netCDF4 import Dataset
 from pyproj import Transformer
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "core"))
-from klimacheck_core.antrieb import (SimpleForcing, les_fenster, reihe_als_simple, reihe_laden, wasser_tagesmittel,  # noqa: E402
+from klimacheck_core.antrieb import (ANTRIEB_FELDER, SimpleForcing, les_fenster, reihe_als_simple, reihe_laden, wasser_tagesmittel,  # noqa: E402
                                      strahlung_reihe, synthetic_yaml, synthetic_yaml_reihe)
 from klimacheck_core.palm_treiber import gruendach_text, rauigkeit_text  # noqa: E402
 from klimacheck_core.domain import (ausschneiden, h_max, mit_puffer, puffer_zellen,  # noqa: E402
@@ -411,10 +415,6 @@ def les_schnittausgabe(p3d: str, gitter: dict) -> tuple[str, dict]:
                  "felder": list(felder), "mittelwerte": True}
 
 
-ANTRIEB_FELDER = ("t_min", "h_t_min", "t_max", "h_t_max", "rh_min", "h_rh_min", "rh_max", "h_rh_max",
-                  "wind_10m", "richtung", "z0")
-
-
 def wasser_aus_antrieb(pfad: str | None) -> float | None:
     """Wassertemperatur (°C) aus einer Antriebsdatei (Feld wasser_t in werte oder oben), sonst None."""
     if not pfad:
@@ -436,7 +436,7 @@ def antrieb_laden(pfad: str | None) -> SimpleForcing:
     return SimpleForcing(**d)
 
 
-def main(argv=None) -> dict:
+def _entwurf(argv):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     q = ap.add_mutually_exclusive_group(required=True)
     q.add_argument("--quelle", help="Legacy-Static-Driver (netCDF)")
@@ -470,6 +470,9 @@ def main(argv=None) -> dict:
                     help="gemessener Antrieb: <name>_protokoll.json aus antrieb_bauen.py (stündlich T, rH, Wind, "
                          "Druck, optional Strahlung); LES-Profile aus der Reihe, Strahlung extern; statt --antrieb")
     ap.add_argument("--szenario", help="Szenario-JSON (Maßnahmenliste, core.szenario); nur mit --paket")
+    ap.add_argument("--zweck", help="Zweck des Laufs, freie Kategorie")
+    ap.add_argument("--lauf-tag", action="append", help="Inhaltliches Tag, mehrfach möglich")
+    ap.add_argument("--kennzeichnung", help="Eingefrorene Laufkennzeichnung aus der Vorbereitung")
     ap.add_argument("--notiz", action="append", default=[], metavar="SCHLUESSEL=WERT",
                     help="zusätzlicher Eintrag in <fall>_fall.json (Text), z. B. standort_id=helios; mehrfach")
     ap.add_argument("--ensemble", type=int, default=0, metavar="N",
@@ -479,6 +482,10 @@ def main(argv=None) -> dict:
                     help="LES nach M Minuten beenden (end_time), der Treiber deckt weiter --von bis --bis ab")
     ap.add_argument("--unvollstaendige-baeume-weglassen", action="store_true",
                     help="Bäume mit fehlenden Maßen auslassen statt abzubrechen (wird in <fall>_fall.json vermerkt)")
+    ap.add_argument("--nur-rezept", action="store_true", help="Nur vollständiges Fallrezept einfrieren, keine PALM-Eingaben bauen")
+    ap.epilog = "Alternativ: --rezept DATEI [--rezept-sha256 HASH] [--nur-rezept]; keine Parameterüberschreibung."
+    from klimacheck_core.fallrezept import VORGABEN
+    ap.set_defaults(**{k: v for k, v in VORGABEN.items() if k in {x.dest for x in ap._actions}})
     a = ap.parse_args(argv)
     if a.szenario and not a.paket:
         ap.error("--szenario nur zusammen mit --paket")
@@ -488,15 +495,59 @@ def main(argv=None) -> dict:
         if not gleich or not re.fullmatch(r"[a-z_][a-z0-9_]{0,40}", k):
             ap.error(f"--notiz {n!r}: SCHLUESSEL=WERT, Schlüssel klein mit _")
         notizen[k] = v
-    if not 0 <= a.ensemble <= 99:
-        ap.error("--ensemble muss zwischen 0 und 99 liegen")
-    if a.minuten is not None and not 0 < a.minuten <= (a.bis - a.von) * 60:
-        ap.error("--minuten muss größer 0 und höchstens (--bis − --von) · 60 sein")
+    from klimacheck_core.fallrezept import cli_werte
+    try:
+        cli_werte(a)
+    except ValueError as e:
+        ap.error(str(e))
     if a.antrieb and a.antrieb_reihe:
         ap.error("--antrieb und --antrieb-reihe schließen sich aus")
-    if a.modus == "oberflaeche" and (a.ensemble or a.minuten):
-        ap.error("--ensemble und --minuten nur im LES-Modus")
 
+    from klimacheck_core.laufkennzeichnung import erstellen, lesen, pruefen
+    pruefen(a.zweck, a.lauf_tag)
+    if a.kennzeichnung and (a.zweck is not None or a.lauf_tag is not None):
+        ap.error("--kennzeichnung nicht mit --zweck/--lauf-tag kombinieren")
+    kennzeichnung = lesen(json.loads(Path(a.kennzeichnung).read_text(encoding="utf-8"))) if a.kennzeichnung else None
+    return a, notizen, kennzeichnung
+
+
+def main(argv=None) -> dict:
+    from klimacheck_core import fallrezept
+    raw = list(sys.argv[1:] if argv is None else argv)
+    if any(x.split("=", 1)[0] == "--rezept" for x in raw):
+        ap = argparse.ArgumentParser(description="Fall aus vorgelagertem Rezept bauen")
+        ap.add_argument("--rezept", required=True)
+        ap.add_argument("--rezept-sha256")
+        ap.add_argument("--nur-rezept", action="store_true")
+        q = ap.parse_args(raw)
+        rezept = fallrezept.laden(q.rezept, erwartet=q.rezept_sha256)
+        nur_rezept = q.nur_rezept
+    else:
+        a, notizen, kennzeichnung = _entwurf(raw)
+        werte = fallrezept.cli_werte(a)
+        if not a.nur_rezept and (Path(a.jobs).expanduser() / a.fall / f"{a.fall}_fall.json").exists():
+            raise ValueError("Fall bereits gebaut; neue Fallkennung verwenden")
+        if kennzeichnung is None:
+            from klimacheck_core.laufkennzeichnung import erstellen
+            sz = json.loads(Path(a.szenario).read_text()) if a.szenario else {}
+            domain = notizen.get("standort_id", Path(a.paket).name if a.paket else "legacy_static")
+            kennzeichnung = erstellen(domain, zweck=a.zweck, tags=a.lauf_tag,
+                szenario=notizen.get("szenario_name", sz.get("name", "ist")), ensemble=a.ensemble,
+                typen=[m["typ"] for m in sz.get("massnahmen", [])])
+        rezept = fallrezept.vorbereiten(fall=a.fall, jobs=a.jobs,
+            eingaben={k: getattr(a, k) for k in fallrezept.EINGABEN}, werte=werte,
+            notizen=notizen, kennzeichnung=kennzeichnung)
+        nur_rezept = a.nur_rezept
+    if not nur_rezept and (Path(rezept["jobs"]) / rezept["fall"] / f"{rezept['fall']}_fall.json").exists():
+        raise ValueError("Fall bereits gebaut; neue Fallkennung verwenden")
+    rezeptpfad = fallrezept.speichern(rezept)
+    rezeptinfo = dict(datei=str(rezeptpfad), sha256=fallrezept.sha256(rezeptpfad), version=1)
+    if nur_rezept:
+        print(f"Fallrezept: {rezeptpfad}")
+        return dict(fall=rezept["fall"], fallrezept=rezeptinfo)
+    a = fallrezept.argumente(rezept)
+    notizen, kennzeichnung = rezept["notizen"], rezept["laufkennzeichnung"]
+    sz = {}
     f = antrieb_laden(a.antrieb)                          # Vorgabe heißer Tag
     tag = datetime.fromisoformat(a.tag)
     reihe = None
@@ -642,6 +693,8 @@ def main(argv=None) -> dict:
         pf.write_text(pf.read_text().replace("    plant_canopy_transpiration = .T.,\n", ""))
 
     zusammen = {
+        "fallrezept": rezeptinfo,
+        "laufkennzeichnung": kennzeichnung,
         "fall": a.fall, "quelle": a.quelle or a.paket, "art": "paket" if a.paket else "legacy_static",
         "standort": kopf.get("name") if a.paket else None,
         "szenario": a.szenario, "szenario_bericht": sz_bericht if a.paket else None,
@@ -680,6 +733,7 @@ def main(argv=None) -> dict:
     if fremd:
         raise ValueError(f"--notiz überschreibt Felder {sorted(fremd)}")
     zusammen.update(notizen)
+    fallrezept.eingaben_pruefen(rezept)  # Auch Änderungen während des Baus nicht als konsistent protokollieren.
     (job / f"{a.fall}_fall.json").write_text(json.dumps(zusammen, ensure_ascii=False, indent=2,
                                                         default=str) + "\n", encoding="utf-8")
 

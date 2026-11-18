@@ -730,6 +730,12 @@ Heldens, W., Burmeister, C., Kanani-Sühring, F., Maronga, B., Pavlik, D., Sühr
 
 Hellsten, A., Ketelsen, K., Sühring, M., Auvinen, M., Maronga, B., Knigge, C., Barmpas, F., Tsegas, G., Moussiopoulos, N., & Raasch, S. (2021). A nested multi-scale system implemented in the large-eddy simulation model PALM model system 6.0. *Geoscientific Model Development, 14*(6), 3185–3214. https://doi.org/10.5194/gmd-14-3185-2021 — Geprueft 2026-11-11 an Artikelseite und PDF-Kopf. Einleitung: vertikale Ausdehnung der LES-Domain soll mit der ABL-Hoehe skalieren, horizontale ueber mehrere ABL-Hoehen; Kurzfassung: Nesting spart bis zu 80 Prozent CPU-Zeit gegenueber feinen Referenzlaeufen. Verweist auf Huq et al. 2019 (rein vertikales Nesting).
 
+<a id="linux_cgroup_v2"></a>
+
+**`linux_cgroup_v2`**
+
+Heo, T. (2015). *Control Group v2*. https://docs.kernel.org/admin-guide/cgroup-v2.html — Autor und Datumszeile Oktober 2015 laut Kopf der laufend gepflegten Primaerdokumentation. Geprueft: Vererbung an Kindprozesse, cgroup.events, memory.max und memory.oom.group
+
 <a id="hmkb_einwilligung"></a>
 
 **`hmkb_einwilligung`**
@@ -1587,6 +1593,18 @@ Sustainable Energy Authority of Ireland (o. J.). *DEAP Guide: Thermal conductivi
 **`suter2022`**
 
 Suter, I., Grylls, T., Sützl, B. S., Owens, S. O., Wilson, C. E., & van Reeuwijk, M. (2022). uDALES 1.0: a large-eddy simulation model for urban environments. *Geoscientific Model Development, 15*, 5309–5335. https://doi.org/10.5194/gmd-15-5309-2022
+
+<a id="systemd_resource_control"></a>
+
+**`systemd_resource_control`**
+
+systemd-Projekt (o. J.). *systemd.resource-control: Resource control unit settings*. https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html — Primaerdokumentation geprueft: CPUQuota, MemoryMax, MemorySwapMax und Delegation. Online-Fassung systemd 262; lokale Schutzgrenzen getrennt mit systemd 255 geprueft
+
+<a id="systemd_run"></a>
+
+**`systemd_run`**
+
+systemd-Projekt (o. J.). *systemd-run: Run programs in transient scope units, service units, or path-, socket-, or timer-triggered service units*. https://www.freedesktop.org/software/systemd/man/latest/systemd-run.html — Primaerdokumentation geprueft: synchrone Ausfuehrung und Umgebungsvererbung mit –scope, –user, –collect und Property-Uebergabe
 
 <a id="W3022320731"></a>
 

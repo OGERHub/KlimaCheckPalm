@@ -7,6 +7,39 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Abschaltbare Positions-/Wertablesung mit Zeigermarkierung in Schnitt- und Rasterkarten;
+  beim Digitalisieren automatisch unterdrückt. Projizierte Koordinaten mit EPSG aus
+  dem gespeicherten Fallraumbezug zusätzlich zu Modell-X/Y; Drehung/Puffer berücksichtigt.
+  Rechtsklick kopiert Koordinaten, Einheit, Fall und Zeit ohne Zeichen-/Messpunktaktion.
+  Alle drei Schnittachsen, Zusatz- und Vergleichskarten; keine Feldabfragen beim Ablesen.
+
+- Gemeinsames vorgelagertes Fallrezept für Web, Projektbatch und CLI: vollständige
+  Einstellungen vor Modellbau, eingefrorene JSON-Eingaben, Quell-/Rezepthashes,
+  explizites Ausgabeprofil und festgehaltene Startkonfiguration. Reine Rezeptvorbereitung
+  mit `--nur-rezept`, Bau über `--rezept`; Bauprotokoll und Ergebnisablage erhalten den
+  Bezug. Keine Migration bestehender Fälle und kein Überschreiben gebauter Fälle.
+
+- Laufkennzeichnung mit freiem Zweck und mehreren Tags beim Vorbereiten einfrieren;
+  dynamische Kategorien/Filter, stabile Farben und sichtbar abgeleitete Altfälle.
+  Metadaten je Pipelinefall aufklappbar, fehlende Rasterangaben erklärt.
+- Profil-Untertabs, Nutzerformulare über Suchdropdown statt breiter Tabelle;
+  Kontaktübersicht und Besuchsverlauf getrennt, Verlauf nach Nutzer und Zeitraum filtern.
+
+- Adminseite mit Tabs Simulationen, Profile, Nutzerzugänge und JSON; Tastaturbedienung
+  und ungespeicherte Eingaben bleiben beim Wechsel erhalten. Fallliste nach Domain
+  gruppiert, Domain-/Inhaltsfarben mit Textlabels sowie kombinierte Filter ergänzt.
+- Rein lesende Pipelineübersicht im Adminbereich: tatsächliche laufende/wartende
+  Prozesse, geplante und vorbereitete Fälle, Archiv, Zweck und Empfehlung für
+  den technischen Referenzvergleich. Keine Start-/Abbruch-/Löschaktionen.
+- Gemeinsamer Ressourcenscheduler statt pauschaler Ein-Lauf-Sperre: physische
+  Kerne minus zwei, real verfügbarer RAM und mindestens 20 % davon als Reserve,
+  angenommene Speicherblöcke mit Zuschlag. Keine automatische Speicherbeendigung
+  und keine Live-Abbruchtests. Laufende Altfälle unverändert; Git-Ergebnisablage
+  gegen gleichzeitige Indexzugriffe geschützt. Keine neuen Laufzeitbenchmarks.
+- Technische Referenzpakete: mittigen Ausschnitt bis 50 × 50 m aus vorhandenen
+  Standortpaketen oder synthetischer Legacy-Geometrie erzeugen, ohne Skalierung
+  oder Änderungen an laufenden Fällen. Herkunft, Quellprüfsummen und neues
+  Dateimanifest; kein Modellstart und keine zugesicherte Rechenzeit.
 - V2-Referenzvertrag und paralleler Standort-Resolver: vollständige Momentaufnahme
   nach Maßnahmen, unveränderliche Raster/Metadaten, Herkunft und gemeinsame
   Materialverweise; keine produktive Umstellung und noch kein vollständiger Laufzustand.

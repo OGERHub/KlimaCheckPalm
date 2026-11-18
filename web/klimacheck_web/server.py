@@ -128,7 +128,7 @@ async def zugang_pruefen(request: Request, call_next):
         public = benutzer.oeffentlich()
     except ValueError as e:
         return JSONResponse({"detail": str(e)}, status_code=403)
-    if public or admin or pfad in offen or pfad == "/benutzer.js" or zugang.erlaubt(pfad, host, request.cookies.get(zugang.COOKIE), request.headers.get(zugang.KOPF)):
+    if public or admin or pfad in offen or pfad in ("/benutzer.js", "/pipeline.js", "/kartenwerte.js") or zugang.erlaubt(pfad, host, request.cookies.get(zugang.COOKIE), request.headers.get(zugang.KOPF)):
         # Ein auf localhost offener LAN-Zugang verleiht niemals Adminrechte.
         if pfad.startswith("/api/admin/") and pfad not in offen and not admin:
             return JSONResponse({"detail": "Admin-Anmeldung erforderlich"}, status_code=401)
@@ -140,7 +140,7 @@ async def zugang_pruefen(request: Request, call_next):
         p = None
         zuordnung = None
         try:
-            if not admin and pfad not in offen and pfad not in ("/anmelden", "/api/anmelden", "/benutzer.js"):
+            if not admin and pfad not in offen and pfad not in ("/anmelden", "/api/anmelden", "/benutzer.js", "/pipeline.js", "/kartenwerte.js"):
                 if public:
                     try:
                         zuordnung = nutzerprofil(request)
@@ -263,6 +263,11 @@ def benutzer_script():
     return FileResponse(STATIC / "benutzer.js", media_type="text/javascript")
 
 
+@app.get("/kartenwerte.js")
+def kartenwerte_script():
+    return FileResponse(STATIC / "kartenwerte.js", media_type="text/javascript", headers={"Cache-Control": "no-store"})
+
+
 @app.get("/schnitte.js")
 def schnitt_script():
     return FileResponse(STATIC / "schnitte.js", media_type="text/javascript")
@@ -358,6 +363,17 @@ def _revision(d):
 def admin_profile():
     d = _fehler(profil_speicher().lesen)
     return {"konfiguration": d, "revision": _revision(d), "datei": str(profil_speicher().datei)}
+
+
+@app.get("/api/admin/pipeline")
+def admin_pipeline():
+    from .pipeline import uebersicht
+    return _fehler(lambda: uebersicht(sp.k))
+
+
+@app.get("/pipeline.js")
+def pipeline_js():
+    return FileResponse(STATIC / "pipeline.js", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/admin/katalog")
@@ -767,6 +783,8 @@ def hilfe():
 
 
 class Fall(BaseModel):
+    zweck: str | None = None
+    tags: list[str] | None = None
     standort: str
     szenario: str
     stufe: int = 1
@@ -811,7 +829,7 @@ def _web_snapshot(q, f):
 
 @app.post("/api/fall")
 def fall_bauen(q: Fall):
-    return _fehler(lambda: _web_snapshot(q, sp.fall_bauen(q.standort, q.szenario, **_einstellungen(q))))
+    return _fehler(lambda: _web_snapshot(q, sp.fall_bauen(q.standort, q.szenario, zweck=q.zweck, tags=q.tags, **_einstellungen(q))))
 
 
 @app.get("/api/messreihen")
@@ -831,7 +849,7 @@ def messreihe_tag(id: str, tag: str):
 
 @app.post("/api/berechnen")
 def berechnen(q: Fall):
-    return _fehler(lambda: _web_snapshot(q, sp.berechnen(q.standort, q.szenario, **_einstellungen(q))))
+    return _fehler(lambda: _web_snapshot(q, sp.berechnen(q.standort, q.szenario, zweck=q.zweck, tags=q.tags, **_einstellungen(q))))
 
 
 @app.get("/api/fall/profile")
@@ -915,7 +933,8 @@ def _entsprechung(fall: str, groesse: str) -> str | None:
 def ergebnis(fall: str, groesse: str, zeit: int = -1, vergleich: str | None = None):
     def lesen():
         f, t = ergebnisse.feld(sp.k.jobs / sp._fall(fall), fall, groesse, zeit)
-        aus = {"fall": fall, "groesse": groesse, "zeit_s": t, "feld": _json(f)}
+        aus = {"fall": fall, "groesse": groesse, "zeit_s": t, "feld": _json(f),
+               "raumbezug": ergebnisse.raumbezug(sp.k.jobs / sp._fall(fall), fall)}
         if vergleich:
             null = _nullzeit
             ortszeit = null(fall) + t / 3600.0
@@ -932,7 +951,8 @@ def ergebnis(fall: str, groesse: str, zeit: int = -1, vergleich: str | None = No
             g, _ = ergebnisse.feld(sp.k.jobs / sp._fall(vergleich), vergleich, gv, iv)
             if g.shape != f.shape:
                 raise ValueError(f"Kern {f.shape} und {g.shape} verschieden: Fälle nicht vergleichbar")
-            aus.update(vergleich=vergleich, vergleich_groesse=gv, differenz=_json(f - g))
+            aus.update(vergleich=vergleich, vergleich_groesse=gv, vergleich_zeit_s=float(zv[iv]), differenz=_json(f - g),
+                       vergleich_raumbezug=ergebnisse.raumbezug(sp.k.jobs / sp._fall(vergleich), vergleich))
         return aus
     return _fehler(lesen)
 
@@ -1074,6 +1094,8 @@ def ergebnis_reihe(r: Reihe):
 
 
 class BatchEintrag(BaseModel):
+    zweck: str | None = None
+    tags: list[str] | None = None
     szenario: str = "ist"
     einstellungen: dict = {}
 

@@ -3,6 +3,31 @@
 % Feld "note" sagt, wo; "ZU PRUEFEN" markiert Felder ohne Primaerbeleg.
 % Stand: 2026-11-10
 
+@misc{systemd_resource_control,
+  author = {{systemd-Projekt}},
+  title = {systemd.resource-control: Resource control unit settings},
+  url = {https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html},
+  urldate = {2026-11-18},
+  note = {Primaerdokumentation geprueft: CPUQuota, MemoryMax, MemorySwapMax und Delegation. Online-Fassung systemd 262; lokale Schutzgrenzen getrennt mit systemd 255 geprueft}
+}
+
+@misc{systemd_run,
+  author = {{systemd-Projekt}},
+  title = {systemd-run: Run programs in transient scope units, service units, or path-, socket-, or timer-triggered service units},
+  url = {https://www.freedesktop.org/software/systemd/man/latest/systemd-run.html},
+  urldate = {2026-11-18},
+  note = {Primaerdokumentation geprueft: synchrone Ausfuehrung und Umgebungsvererbung mit --scope, --user, --collect und Property-Uebergabe}
+}
+
+@misc{linux_cgroup_v2,
+  author = {Heo, Tejun},
+  title = {Control Group v2},
+  year = {2015},
+  url = {https://docs.kernel.org/admin-guide/cgroup-v2.html},
+  urldate = {2026-11-18},
+  note = {Autor und Datumszeile Oktober 2015 laut Kopf der laufend gepflegten Primaerdokumentation. Geprueft: Vererbung an Kindprozesse, cgroup.events, memory.max und memory.oom.group}
+}
+
 @misc{cloudflare_selfserve2025,
   author = {{Cloudflare}},
   title = {Self-Serve Subscription Agreement},

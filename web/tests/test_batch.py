@@ -9,6 +9,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import shlex
+from unittest import mock
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parents[1]
@@ -25,15 +27,21 @@ import json, sys
 from pathlib import Path
 a = sys.argv[2:]
 w = lambda k: a[a.index(k) + 1]
-job = Path(w("--jobs")) / w("--fall")
-notiz = dict(n.split("=", 1) for n in [a[i + 1] for i, x in enumerate(a) if x == "--notiz"])
+rezeptdatei = Path(w("--rezept"))
+import hashlib
+if hashlib.sha256(rezeptdatei.read_bytes()).hexdigest() != w("--rezept-sha256"):
+    print("Rezept verändert", file=sys.stderr); sys.exit(2)
+r = json.loads(rezeptdatei.read_text())
+job = Path(r["jobs"]) / r["fall"]
+notiz = r["notizen"]
 if notiz.get("szenario_name") == "kaputt":
     print("Fehler: absichtlich", file=sys.stderr); sys.exit(2)
-f = {"fall": w("--fall"), "modus": w("--modus"), "pmeteo_noetig": w("--modus") == "les",
-     "les_ortszeit": [int(w("--von")), int(w("--bis"))], **notiz}
-(job / (w("--fall") + "_fall.json")).write_text(json.dumps(f, indent=2))
-(job / (w("--fall") + ".yaml")).write_text("x")
-print("gebaut", w("--fall"))
+f = {"fall": r["fall"], "modus": r["rechnung"]["modus"], "pmeteo_noetig": r["rechnung"]["modus"] == "les",
+     "les_ortszeit": [r["rechnung"]["von"], r["rechnung"]["bis"]], "laufkennzeichnung": r["laufkennzeichnung"],
+     "fallrezept": {"datei": str(rezeptdatei), "sha256": w("--rezept-sha256"), "version":1}, **notiz}
+(job / (r["fall"] + "_fall.json")).write_text(json.dumps(f, indent=2))
+(job / (r["fall"] + ".yaml")).write_text("x")
+print("gebaut", r["fall"])
 """
 PALMRUN = """#!/bin/bash
 fall=$2
@@ -54,6 +62,11 @@ def ausfuehrbar(p: Path, text: str) -> str:
 
 class Batch(unittest.TestCase):
     def setUp(self):
+        # Diese Ablaufattrappen prüfen PALM-Befehle, keine echten Rechnerressourcen.
+        patcher = mock.patch("klimacheck_web.batch.ressourcen_befehl",
+                             side_effect=lambda k, fall, job, befehl: shlex.join(befehl))
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self.tmp = tempfile.TemporaryDirectory()
         r = self.r = Path(self.tmp.name)
         (r / "pakete" / "hof").mkdir(parents=True)
@@ -102,12 +115,50 @@ class Batch(unittest.TestCase):
         b2 = self.bt.anlegen("vergleich2", "hof", self.eintraege()[:1])    # neue Namen, keine Kollision
         self.assertNotIn(b2["eintraege"][0]["fall"], faelle)
         skript = st["skript_text"]
-        for teil in ("--ohne-transpiration", "--notiz batch=vergleich1", "palmrun -r", "pmeteo -c",
+        for teil in ("--rezept", "--rezept-sha256", "palmrun -r", "pmeteo -c",
                      "kill -TERM", "nohup bash"):
             self.assertIn(teil, skript)
         self.assertEqual(subprocess.run(["bash", "-n", st["skript"]]).returncode, 0)   # Syntax
+        rezept = json.loads((self.r / "jobs" / faelle[1] / f"{faelle[1]}_rezept.json").read_text())
+        self.assertFalse(rezept["rechnung"]["transpiration"])
+        self.assertEqual(rezept["notizen"]["batch"], "vergleich1")
+        self.assertFalse((self.r / "jobs" / faelle[1] / "INPUT").exists())
         self.assertGreater(st["schaetzung_min"], 2 * 60)
         self.assertEqual(sorted(b["name"] for b in self.bt.liste("hof")), ["vergleich1", "vergleich2"])
+
+    def test_kennzeichnung_vorbereitung_batch_und_fall(self):
+        e = self.eintraege()[:1]
+        e[0].update(zweck="Referenzvergleich", tags=["neue-kategorie", "bäume"])
+        d = self.bt.anlegen("tags", "hof", e)
+        fall = d["eintraege"][0]["fall"]
+        job = self.r / "jobs" / fall
+        k = json.loads((job / f"{fall}_kennzeichnung.json").read_text())
+        self.assertEqual(k["zweck"], "Referenzvergleich")
+        self.assertEqual(k["tags"], ["neue-kategorie", "bäume"])
+        self.assertEqual(k, d["eintraege"][0]["laufkennzeichnung"])
+        e[0]["tags"].append("nachtraeglich")
+        subprocess.run(d["eintraege"][0]["befehl"], check=True, capture_output=True)
+        self.assertEqual(json.loads((job / f"{fall}_fall.json").read_text())["laufkennzeichnung"], k)
+        v = self.sp.fall_vorbereiten("hof", "plan")
+        self.assertEqual(v["laufkennzeichnung"]["tags"], ["bäume"])
+        self.assertEqual(v["laufkennzeichnung"]["zweck"], "Maßnahmenvergleich")
+        with self.assertRaises(ValueError):
+            self.bt.anlegen("ungueltig", "hof", [{"tags": ["<script>"], "szenario": "ist"}])
+        self.assertFalse((self.r / "batches" / "ungueltig").exists())
+
+    def test_eingefrorene_ausfuehrung_und_rezept_hash(self):
+        from klimacheck_web.batch import fall_konfig
+        d = self.bt.anlegen("konfig", "hof", self.eintraege()[:1])
+        e = d["eintraege"][0];job = self.r / "jobs" / e["fall"]
+        self.sp.k.palmrun_optionen = "-c geaendert -X 99"
+        fk = fall_konfig(self.sp.k, e["fall"], job, e["fallrezept"])
+        self.assertEqual(fk.palmrun_optionen, "-c test -X 8")
+        text = self.bt.skript(d)
+        self.assertNotIn("palmrun -r " + e["fall"] + " -c geaendert", text)
+        p = Path(e["fallrezept"]["datei"])
+        r = json.loads(p.read_text());r["rechnung"]["bis"] = 14;p.write_text(json.dumps(r))
+        with self.assertRaisesRegex(ValueError, "verändert"):
+            fall_konfig(self.sp.k, e["fall"], job, e["fallrezept"])
 
     def test_pruefung_vor_anlegen(self):
         with self.assertRaises(ValueError):
@@ -183,6 +234,29 @@ class Batch(unittest.TestCase):
         with self.assertRaises(ValueError) as e:
             self.bt.anlegen("ohne", "hof", self.eintraege()[:1])
         self.assertIn("palmrun nicht gefunden", str(e.exception))
+
+    def test_einzelstart_trotz_anderem_lauf_und_warteschutz(self):
+        alt = self.r / "jobs" / "kc_alt_1"
+        alt.mkdir()
+        (alt / "starten.pid").write_text(str(os.getpid()))
+        fall = "kc_hof_neu_1"
+        job = self.r / "jobs" / fall
+        job.mkdir()
+        (job / f"{fall}_fall.json").write_text(json.dumps({"pmeteo_noetig": False}))
+        with mock.patch.dict(os.environ, self.env):
+            status = self.sp.lauf_starten(fall)
+            self.assertIn(status["zustand"], ("wartet", "laeuft", "fertig"))
+            self.sp._prozesse[fall].wait(timeout=10)
+        self.assertEqual(self.sp.lauf_status(fall)["zustand"], "fertig")
+        # Eine wartende Anfrage darf weder erneut gestartet noch gelöscht werden.
+        (job / "FERTIG").unlink()
+        (job / "WARTET").write_text("RAM reserviert")
+        (job / "starten.pid").write_text(str(os.getpid()))
+        self.assertEqual(self.sp.lauf_status(fall)["zustand"], "wartet")
+        with self.assertRaises(ValueError):
+            self.sp.lauf_starten(fall)
+        with self.assertRaises(ValueError):
+            self.sp.fall_loeschen(fall)
 
 
 if __name__ == "__main__":

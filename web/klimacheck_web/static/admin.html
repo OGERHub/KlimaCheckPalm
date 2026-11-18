@@ -12,12 +12,56 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
 .hinweis{font-size:.88rem;color:#50666b}.auswahl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
 .baum{border-left:3px solid #9fb3b6;padding:8px 12px;margin:10px 0}.fehler{color:#a8231c}[hidden]{display:none!important}
 #meldung{position:sticky;bottom:0;padding:10px;background:#fff;border:1px solid #bdcfd1;white-space:pre-wrap}
+.admin-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:2px solid #c4d3d6;padding:0 0 10px;margin:20px 0 0}
+.admin-tabs [role=tab]{padding:10px 16px;background:#fff;border-color:#b2c5c8;font-weight:600}
+.admin-tabs [aria-selected=true]{background:#173f49;color:#fff;border-color:#173f49}
+.admin-tabs [role=tab]:focus-visible{outline:3px solid #b76c17;outline-offset:3px}
+.pipeline-legende{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.pipeline-chip{display:inline-block;padding:3px 9px;border:1px solid;border-radius:20px;font-size:.82rem;font-weight:600;line-height:1.35;margin:2px 4px 2px 0}
+.domain-liebig{--domain-farbe:#245b96;--domain-hintergrund:#edf4fc}.domain-opendata{--domain-farbe:#176c58;--domain-hintergrund:#eaf5ef}.domain-steinmuehle{--domain-farbe:#71508d;--domain-hintergrund:#f3edf8}.domain-synthetisch{--domain-farbe:#775832;--domain-hintergrund:#f7f1e6}.domain-sonstige{--domain-farbe:#52636f;--domain-hintergrund:#edf1f4}
+.domain-chip{color:var(--domain-farbe);background:var(--domain-hintergrund);border-color:var(--domain-farbe)}
+.pipeline-domain td{background:var(--domain-hintergrund);color:var(--domain-farbe);border-top:2px solid var(--domain-farbe);padding:12px 10px;font-weight:700}
+.pipeline-fall td:first-child{border-left:5px solid var(--domain-farbe)}
+.inhalt-ist{color:#174f78;background:#eaf3fb;border-color:#9ebbd0}.inhalt-entsiegelung,.inhalt-belag{color:#79500b;background:#fff5d8;border-color:#d7b469}.inhalt-baeume{color:#1e6433;background:#eaf6e9;border-color:#91bc92}.inhalt-kombi{color:#623b8c;background:#f3eafa;border-color:#b499cc}.inhalt-gesamt{color:#873d66;background:#faecf4;border-color:#cd9bb5}.inhalt-streuung{color:#3e5675;background:#edf0f8;border-color:#a3b0cb}.inhalt-pruefung,.inhalt-referenz{color:#4d5862;background:#f0f2f4;border-color:#aeb8c0}.inhalt-variante{color:#8a4c27;background:#fff0e6;border-color:#d5a486}
+#pipeline table{border-collapse:collapse;width:100%;font-size:.9rem}#pipeline th,#pipeline td{text-align:left;vertical-align:top;padding:10px;border-bottom:1px solid #dbe4e5}#pipeline thead th{background:#f2f6f6}#pipeline td:first-child{min-width:210px;overflow-wrap:anywhere}#pipeline td:nth-child(3),#pipeline td:nth-child(4){min-width:190px}#pipeline_fehler{white-space:pre-wrap}
+
+.admin-subtabs{margin:12px 0;gap:5px}.admin-subtabs [role=tab]{padding:7px 11px;font-size:.9rem}
+.nutzer-formular{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0}
+.nutzer-feld{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:0;min-width:0}
+.nutzer-feld input,.nutzer-feld select{width:100%;box-sizing:border-box}
+.nutzer-projekte,.nutzer-aktionen{grid-column:1/-1}.nutzer-projekte{margin:0}.nutzer-aktionen{display:flex;flex-wrap:wrap;gap:8px}
+.nutzer-projekte>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px}
+#pipeline details{margin-top:10px}#pipeline summary{cursor:pointer;color:#245b96;font-weight:600}
+#pipeline pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:32rem;overflow:auto;font-size:.8rem;max-width:44rem}
+.farb-0{--domain-farbe:#245b96;--domain-hintergrund:#edf4fc}.farb-1{--domain-farbe:#176c58;--domain-hintergrund:#eaf5ef}.farb-2{--domain-farbe:#71508d;--domain-hintergrund:#f3edf8}.farb-3{--domain-farbe:#775832;--domain-hintergrund:#f7f1e6}.farb-4{--domain-farbe:#873d66;--domain-hintergrund:#faecf4}.farb-5{--domain-farbe:#3e5675;--domain-hintergrund:#edf0f8}
+.inhalt-chip[class*=farb-]{color:var(--domain-farbe);background:var(--domain-hintergrund);border-color:var(--domain-farbe)}
+@media(max-width:650px){.nutzer-formular{grid-template-columns:1fr}.admin-tabs [role=tab]{padding:7px 9px}}
 </style></head><body>
 <header><h1>KlimaCheck · Admin</h1><a href="/">Zur Oberfläche</a><button id="abmelden" hidden>Abmelden</button></header>
 <section id="anmeldung"><h2>Admin-Anmeldung</h2>
 <form id="login"><label>Passwort <input id="passwort" type="password" autocomplete="current-password" required></label>
 <button class="haupt">Anmelden</button></form><p id="einrichtung" class="hinweis"></p></section>
 <div id="editor" hidden>
+ <nav class="admin-tabs" role="tablist" aria-label="Adminbereiche">
+  <button id="admin-tab-simulationen" type="button" role="tab" aria-controls="admin-panel-simulationen" aria-selected="true" tabindex="0" data-admin-tab="simulationen">Simulationen</button>
+  <button id="admin-tab-profile" type="button" role="tab" aria-controls="admin-panel-profile" aria-selected="false" tabindex="-1" data-admin-tab="profile">Profile</button>
+  <button id="admin-tab-nutzer" type="button" role="tab" aria-controls="admin-panel-nutzer" aria-selected="false" tabindex="-1" data-admin-tab="nutzer">Nutzerzugänge</button>
+  <button id="admin-tab-json" type="button" role="tab" aria-controls="admin-panel-json" aria-selected="false" tabindex="-1" data-admin-tab="json">JSON</button>
+ </nav>
+ <div id="admin-panel-simulationen" role="tabpanel" aria-labelledby="admin-tab-simulationen">
+ <section id="pipeline"><h2>Simulationen · gesamte Pipeline</h2>
+ <div class="row"><button id="pipeline_laden">Übersicht aktualisieren</button>
+ <label>Domain <select id="pipeline_domain"><option value="">Alle Domains</option></select></label>
+ <label>Zweck <select id="pipeline_zweck"><option value="">Alle Zwecke</option></select></label>
+ <label>Inhalt / Tags <select id="pipeline_inhalt"><option value="">Alle Inhalte</option></select></label>
+ <label><input id="pipeline_archiv" type="checkbox"> Abgeschlossene Fälle und Eingabeartefakte anzeigen</label></div>
+ <div id="pipeline_legende" class="pipeline-legende" aria-label="Domainfarben"></div>
+ <p id="pipeline_status" class="hinweis" role="status"></p><p id="pipeline_ressourcen" class="hinweis"></p>
+ <p class="hinweis">Die Empfehlung bezieht sich auf den technischen Referenzvergleich. Fachliche Studien können weitere Läufe begründen.
+ Diese Übersicht startet, stoppt und löscht keine Simulation.</p>
+ <div style="overflow-x:auto"><table><thead><tr><th>Fall / Projekt</th><th>Status / Rechnung</th><th>Zweck</th><th>Empfehlung</th></tr></thead>
+ <tbody id="pipeline_faelle"></tbody></table></div><p id="pipeline_filterstatus" class="hinweis" role="status"></p><p id="pipeline_fehler" class="fehler"></p></section>
+ </div>
+ <div id="admin-panel-profile" role="tabpanel" aria-labelledby="admin-tab-profile" hidden>
  <section><div class="row"><label>Aktives Unterrichtsprofil <select id="aktiv"></select></label>
  <button id="speichern" class="haupt">Speichern und anwenden</button><button id="neuladen">Neu laden</button></div>
  <p class="hinweis">Gilt für Browser ohne Admin-Anmeldung. Laufende Simulationen werden nicht verändert oder beendet.</p>
@@ -27,9 +71,10 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
  <button id="kopieren">Als neues Profil kopieren</button><button id="loeschen">Profil entfernen</button></div>
  <p id="kopiestatus" class="hinweis" role="status" hidden></p>
  <label>Titel <input id="titel" size="45" maxlength="200"></label>
- <fieldset><legend>1 · Darstellung</legend><label>Vorgabe <select id="darstellung"><option value="einfach">Einfach: kurze Oberfläche, i-Grafiken</option><option value="ausfuehrlich">Ausführlich</option></select></label>
+<nav class="admin-tabs admin-subtabs" role="tablist" aria-label="profile"><button id="sub-profile-darstellung" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-darstellung" aria-selected="true" tabindex="0">Darstellung</button><button id="sub-profile-auswahl" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-auswahl" aria-selected="false" tabindex="-1">Auswahl</button><button id="sub-profile-baeume" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-baeume" aria-selected="false" tabindex="-1">Bäume</button><button id="sub-profile-rechnung" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-rechnung" aria-selected="false" tabindex="-1">Rechnung</button><button id="sub-profile-rechte" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-rechte" aria-selected="false" tabindex="-1">Rechte</button></nav><div id="subpanel-profile-darstellung" role="tabpanel" aria-labelledby="sub-profile-darstellung">
+ <fieldset><legend>Darstellung</legend><label>Vorgabe <select id="darstellung"><option value="einfach">Einfach: kurze Oberfläche, i-Grafiken</option><option value="ausfuehrlich">Ausführlich</option></select></label>
  <label><input id="wechsel" type="checkbox"> Nutzende dürfen die Detailanzeige wechseln</label></fieldset>
- <fieldset><legend>2 · Unterrichtsprofil</legend><div id="auswahlen"></div>
+</div><div id="subpanel-profile-auswahl" role="tabpanel" aria-labelledby="sub-profile-auswahl" hidden><div id="auswahlen"></div></div><div id="subpanel-profile-baeume" role="tabpanel" aria-labelledby="sub-profile-baeume" hidden>
   <fieldset><legend>Baumvorlagen</legend><label><input id="baumalle" type="checkbox"> Freie Baumparameter erlauben</label>
    <label><input id="baumkatalogalle" type="checkbox"> Alle Baumvorlagen zulassen (auch neue Einträge)</label>
    <p class="hinweis">Freie Parameter erlauben die Anpassung der angehakten Vorlagen. Die Auswahl wird dadurch nicht erweitert.</p>
@@ -38,38 +83,53 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
    <div id="baumkatalog" class="auswahl"></div>
    <details><summary>Eigene Vorlage zusätzlich anlegen</summary>
     <div id="baeume"></div><button id="baumneu">Eigene Baumvorlage hinzufügen</button></details></fieldset>
+</div><div id="subpanel-profile-rechnung" role="tabpanel" aria-labelledby="sub-profile-rechnung" hidden>
   <fieldset><legend>Rechnung</legend><label>Startwetter <select id="startwetter"></select></label>
    <label>Vorhandenes Rechenprofil <select id="rechenprofil"></select></label>
    <details><summary>Werte und veränderbare Einstellungen</summary><p class="hinweis">Unangekreuzte Einstellungen sind festgelegt. Wetterauswahl benötigt bei mehreren Wetterlagen die Freigabe von antrieb und antrieb_reihe.</p>
     <label><input id="rechnungalle" type="checkbox"> Alle Recheneinstellungen veränderbar</label><div id="rechenwerte"></div></details></fieldset>
- </fieldset>
- <fieldset><legend>3 · Berechtigung</legend><div id="rechte" class="auswahl"></div></fieldset>
+</div><div id="subpanel-profile-rechte" role="tabpanel" aria-labelledby="sub-profile-rechte" hidden>
+ <fieldset><legend>Berechtigung</legend><div id="rechte" class="auswahl"></div></fieldset></div>
  </section>
+ </div>
+ <div id="admin-panel-nutzer" role="tabpanel" aria-labelledby="admin-tab-nutzer" hidden>
  <section id="nutzerverwaltung" hidden><h2>Nutzerzugänge</h2>
+ <nav class="admin-tabs admin-subtabs" role="tablist" aria-label="nutzer"><button id="sub-nutzer-zugaenge" type="button" role="tab" data-subtab="nutzer" aria-controls="subpanel-nutzer-zugaenge" aria-selected="true" tabindex="0">Zugänge bearbeiten</button><button id="sub-nutzer-kontakt" type="button" role="tab" data-subtab="nutzer" aria-controls="subpanel-nutzer-kontakt" aria-selected="false" tabindex="-1">Zuletzt gesehen</button><button id="sub-nutzer-verlauf" type="button" role="tab" data-subtab="nutzer" aria-controls="subpanel-nutzer-verlauf" aria-selected="false" tabindex="-1">Besuchsverlauf</button></nav><div id="subpanel-nutzer-zugaenge" role="tabpanel" aria-labelledby="sub-nutzer-zugaenge">
  <p id="nutzer_modus" class="hinweis"></p>
  <p class="hinweis">Kennungen bezeichnen Personen oder Gruppen; E-Mail-Adressen werden nicht verifiziert.
  Zuordnungen gelten nach dem Speichern sofort. Entfernen und Tokenwechsel sperren bestehende Nutzersitzungen;
  laufende Simulationen bleiben bestehen.</p>
  <p class="hinweis">Eigene Projekte können Sie über „+ Projekt“ in der normalen Oberfläche anlegen und hier zuordnen.
  Ohne Projekt und Startszenario bleibt ein Zugang gesperrt; bestehende Tokens werden dabei nicht ersetzt.</p>
- <div style="overflow-x:auto"><table><thead><tr><th>E-Mail / Kennung</th><th>Zugangstoken</th><th>Profil</th><th>Freigegebene Projekte</th><th>Startprojekt</th><th>Startszenario</th><th>Aktionen</th></tr></thead>
- <tbody id="nutzer_liste"></tbody></table></div>
+ <div class="row"><label>Suchen <input id="nutzer_suche" type="search" placeholder="Kennung oder Gruppe"></label>
+ <label>Zugang auswählen <select id="nutzer_auswahl" aria-label="Person oder Gruppe"></select></label></div>
+ <div id="nutzer_liste"></div>
  <div class="row"><button id="nutzer_neu">Nutzer hinzufügen</button><button id="nutzer_speichern" class="haupt">Nutzer speichern</button>
  <button id="nutzer_laden">Nutzer neu laden</button></div><p id="nutzer_meldung" class="hinweis" role="status"></p>
+</div><div id="subpanel-nutzer-kontakt" role="tabpanel" aria-labelledby="sub-nutzer-kontakt" hidden>
  <h3>Zuletzt gesehen</h3><p class="hinweis">Letzter gespeicherter Profilabruf je Kennung.
  Die Browser fragen ihr Profil bereits alle 20 Sekunden ab. Die Zeitstempel belegen keine durchgehende Verbindung.
  Der Verlauf bleibt über Webserverneustarts erhalten. Ein Besuch beginnt beim Öffnen oder Neuladen der Oberfläche.</p>
  <button id="nutzer_praesenzladen">Übersicht aktualisieren</button><p id="nutzer_praesenzstatus" class="hinweis" role="status"></p>
  <table><thead><tr><th>Kennung / Gruppe</th><th>Freigegebene Projekte</th><th>Letzter Kontakt</th></tr></thead>
  <tbody id="nutzer_praesenz"></tbody></table>
- <details><summary>Besuchsverlauf</summary><p id="nutzer_historydatei" class="hinweis"></p>
+</div><div id="subpanel-nutzer-verlauf" role="tabpanel" aria-labelledby="sub-nutzer-verlauf" hidden>
+ <h3>Besuchsverlauf</h3>
+ <div class="row"><label>Nutzer / Gruppe <select id="verlauf_nutzer"><option value="">Alle Nutzer</option></select></label>
+ <label>Von <input id="verlauf_von" type="datetime-local"></label><label>Bis <input id="verlauf_bis" type="datetime-local"></label>
+ <button id="verlauf_zuruecksetzen" type="button">Filter zurücksetzen</button></div>
+ <p class="hinweis">Lokale Uhrzeit. Zeigt Besuche, deren Beginn oder letzter Kontakt im Zeitraum liegt oder die ihn überspannen.</p>
+ <p id="verlauf_filterstatus" class="hinweis" role="status"></p><p id="nutzer_historydatei" class="hinweis"></p>
  <table><thead><tr><th>Kennung / Gruppe</th><th>Projekte beim Öffnen</th><th>Beginn</th><th>Letzter Kontakt</th></tr></thead>
- <tbody id="nutzer_history"></tbody></table></details></section>
- <section><details><summary>JSON direkt bearbeiten und austauschen</summary>
+ <tbody id="nutzer_history"></tbody></table></div></section>
+ </div>
+ <div id="admin-panel-json" role="tabpanel" aria-labelledby="admin-tab-json" hidden>
+ <section><h2>JSON bearbeiten und austauschen</h2>
  <p class="hinweis">Formular und JSON sind dieselbe Konfiguration. „JSON ins Formular übernehmen“ prüft die Syntax; gespeichert wird erst mit „Speichern und anwenden“.</p>
  <button id="jsonzeigen">Formular als JSON anzeigen</button><button id="jsonuebernehmen">JSON ins Formular übernehmen</button>
  <button id="download">JSON herunterladen</button><label>JSON laden <input id="upload" type="file" accept=".json,application/json"></label>
- <textarea id="json" rows="18" spellcheck="false"></textarea></details></section>
+ <textarea id="json" rows="18" spellcheck="false" aria-label="Unterrichtsprofile als JSON"></textarea></section>
+ </div>
 </div><p id="meldung" role="status">Lade Anmeldestatus …</p>
 <script>
 'use strict';
@@ -151,7 +211,7 @@ function zeigen(name){aktuell=name;const p=D.profile[name];optionen($('aktiv'),O
   const field=document.createElement('fieldset'),leg=document.createElement('legend'),div=document.createElement('div');leg.textContent=titel;div.id='wahl_'+f;field.append(leg,div);$('auswahlen').appendChild(field);checks(div.id,K[f],p.unterricht[f])}
  checks('rechte',K.rechte,p.rechte,false);$('baumalle').checked=p.unterricht.baumparameter_frei??p.unterricht.baumvorlagen===null;$('baumkatalogalle').checked=p.unterricht.baumvorlagen===null;baumlisteZeigen(p.unterricht.baumvorlagen);baeumeZeigen([]);
  optionen($('rechenprofil'),Object.fromEntries(Object.keys(K.rechenprofile).map(k=>[k,k])),p.rechnung.profil);rechnungZeigen(p);$('startwetter').replaceChildren();wetterStart(p);$('wahl_wetter').onchange=()=>wetterStart(p);$('json').value=JSON.stringify(D,null,2)}
-async function laden(){const [d,k]=await Promise.all([api('/api/admin/profile'),api('/api/admin/katalog')]);D=d.konfiguration;K=k;revision=d.revision;aktuell=null;$('datei').textContent=d.datei;zeigen(D.aktiv);$('editor').hidden=false;$('anmeldung').hidden=true;$('abmelden').hidden=false;melden('Profile geladen. Änderungen gelten nach dem Speichern.');globalThis.KCBenutzer?.laden()}
+async function laden(){const [d,k]=await Promise.all([api('/api/admin/profile'),api('/api/admin/katalog')]);D=d.konfiguration;K=k;revision=d.revision;aktuell=null;$('datei').textContent=d.datei;zeigen(D.aktiv);$('editor').hidden=false;$('anmeldung').hidden=true;$('abmelden').hidden=false;melden('Profile geladen. Änderungen gelten nach dem Speichern.');globalThis.KCBenutzer?.laden();globalThis.KCPipeline?.laden()}
 async function sicher(fn){try{await fn()}catch(e){melden(e.message,true)}}
 $('login').onsubmit=e=>{e.preventDefault();sicher(async()=>{await api('/api/admin/anmelden',{passwort:$('passwort').value});$('passwort').value='';await laden()})};
 $('abmelden').onclick=()=>sicher(async()=>{await api('/api/admin/abmelden',{});location.href='/'});
@@ -177,4 +237,28 @@ $('jsonuebernehmen').onclick=()=>sicher(()=>{const d=JSON.parse($('json').value)
 $('download').onclick=()=>sicher(()=>{einsammeln();const url=URL.createObjectURL(new Blob([JSON.stringify(D,null,2)+'\n'],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='unterrichtsprofile.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
 $('upload').onchange=()=>sicher(async()=>{const f=$('upload').files[0];if(f)$('json').value=await f.text();melden('JSON geladen. Zum Bearbeiten ins Formular übernehmen.')});
 sicher(async()=>{const s=await api('/api/admin/session');if(s.admin)await laden();else{melden('Admin-Anmeldung erforderlich.');if(!s.eingerichtet)$('einrichtung').textContent='Auf dem Server KC_ADMIN_PASSWORT setzen. Es gibt kein voreingestelltes Passwort.'}});
-</script><script src="/benutzer.js"></script></body></html>
+</script><script src="/benutzer.js"></script><script src="/pipeline.js"></script>
+<script id="admin-tabs-script">
+(()=>{'use strict';
+ const tabs=[...document.querySelectorAll('[data-admin-tab]')];
+ function waehlen(name,merken=true){const ziel=tabs.find(t=>t.dataset.adminTab===name)||tabs[0];
+  for(const t of tabs){const aktiv=t===ziel;t.setAttribute('aria-selected',String(aktiv));t.tabIndex=aktiv?0:-1;document.getElementById(t.getAttribute('aria-controls')).hidden=!aktiv}
+  if(merken){const hash=new URLSearchParams(location.hash.slice(1));hash.set('tab',ziel.dataset.adminTab);history.replaceState(null,'','#'+hash.toString())}
+ }
+ for(const t of tabs){t.onclick=()=>waehlen(t.dataset.adminTab);t.onkeydown=e=>{const i=tabs.indexOf(t);let n;
+  if(e.key==='ArrowRight')n=(i+1)%tabs.length;else if(e.key==='ArrowLeft')n=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=tabs.length-1;else return;
+  e.preventDefault();waehlen(tabs[n].dataset.adminTab);tabs[n].focus();
+ }}
+ const ausHash=()=>waehlen(new URLSearchParams(location.hash.slice(1)).get('tab'),false);
+ addEventListener('hashchange',ausHash);ausHash();
+})();
+</script>
+<script id="admin-subtabs-script">
+(()=>{'use strict';
+ const gruppen=new Map();for(const t of document.querySelectorAll('[data-subtab]')){const key=t.dataset.subtab;if(!gruppen.has(key))gruppen.set(key,[]);gruppen.get(key).push(t)}
+ for(const tabs of gruppen.values()){
+  const waehlen=ziel=>{for(const t of tabs){const aktiv=t===ziel;t.setAttribute('aria-selected',String(aktiv));t.tabIndex=aktiv?0:-1;document.getElementById(t.getAttribute('aria-controls')).hidden=!aktiv}};
+  for(const t of tabs){t.onclick=()=>waehlen(t);t.onkeydown=e=>{let i=tabs.indexOf(t);if(e.key==='ArrowRight')i=(i+1)%tabs.length;else if(e.key==='ArrowLeft')i=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')i=0;else if(e.key==='End')i=tabs.length-1;else return;e.preventDefault();waehlen(tabs[i]);tabs[i].focus()}}
+ }
+})();
+</script></body></html>

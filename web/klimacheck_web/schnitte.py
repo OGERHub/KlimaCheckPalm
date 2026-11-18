@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .ergebnisse import Dataset
+from .ergebnisse import Dataset, raumbezug
 
 GROESSEN = {
     "theta": ("Potenzielle Temperatur Θ", "°C", ("K",), -273.15, 1.0),
@@ -152,5 +152,6 @@ def feld(job: Path, fall: str, groesse: str, normal: str, position: float,
             "normal": normal, "position_m": float(coords[normal][int(fest[0])]),
             "zeit_s": float(zeiten[t]), "mittel": av, "horizontal": h, "vertikal": v,
             "h_m": coords[h], "v_m": coords[v], "feld": a,
+            "raumbezug": raumbezug(job, fall),
             "kern_form": [kern[3] - kern[2], kern[1] - kern[0]], "dx_m": float(f["dx_m"]),
             "drehung_grad": f.get("drehung_grad", 0.0)}

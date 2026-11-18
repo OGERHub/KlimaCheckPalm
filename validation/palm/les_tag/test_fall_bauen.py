@@ -174,21 +174,72 @@ class GemessenerAntrieb(unittest.TestCase):
     def test_les_mit_strahlung(self):
         import json
         z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_r", "--tag", "2026-06-27",
-                     "--von", "8", "--bis", "18", "--antrieb-reihe", str(self.reihe)])
+                     "--von", "8", "--bis", "18", "--antrieb-reihe", str(self.reihe),
+                     "--zweck", "Referenzvergleich", "--lauf-tag", "neue-kategorie", "--lauf-tag", "bäume"])
         job = self.jobs / "kc_r"
         self.assertIn("origin_time: 2026-06-27 06:00:00", (job / "kc_r.yaml").read_text())
         self.assertIn("radiation_scheme     = 'external'", (job / "INPUT" / "kc_r_p3d").read_text())
         s = json.loads((job / "kc_r_strahlung.json").read_text())
         self.assertEqual((s["time_rad"][-1], len(s["rad_sw_in"])), (36000.0, 11))
+        self.assertEqual(z["laufkennzeichnung"]["zweck"], "Referenzvergleich")
+        self.assertEqual(z["laufkennzeichnung"]["tags"], ["neue-kategorie", "bäume"])
         self.assertTrue(z["strahlung_noetig"])
         self.assertEqual(z["antrieb"]["t_max"], 32.0)
 
     def test_oberflaeche_ohne_strahlung(self):
+        import json
+        k = {"version": 1, "domain": "hof", "zweck": "Vorbereitete Frage", "tags": ["test"]}
+        snapshot = self.jobs.parent / "kennzeichnung.json"
+        snapshot.write_text(json.dumps(k))
         z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_o", "--tag", "2026-06-27",
-                     "--von", "8", "--bis", "18", "--modus", "oberflaeche", "--antrieb-reihe", str(self.reihe)])
+                     "--von", "8", "--bis", "18", "--modus", "oberflaeche", "--antrieb-reihe", str(self.reihe),
+                     "--kennzeichnung", str(snapshot)])
+        self.assertEqual(z["laufkennzeichnung"]["zweck"], k["zweck"])
+        self.assertEqual(z["laufkennzeichnung"]["domain"], "hof")
         self.assertFalse((self.jobs / "kc_o" / "kc_o_strahlung.json").exists())
         self.assertFalse(z["strahlung_noetig"])
         self.assertIn("nicht verwendet", z["antrieb_reihe"]["strahlung"])
+
+    def test_nur_rezept_und_spaeterer_bau(self):
+        import json
+        from unittest.mock import patch
+        args = ["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_vorher", "--tag", "2026-06-27",
+                "--von", "8", "--bis", "18", "--antrieb-reihe", str(self.reihe)]
+        # Die reine Vorbereitung darf nicht einmal die Geometrie des Static-Drivers laden.
+        with patch.object(fb, "hmax_static", side_effect=AssertionError("Geometrie zu früh geladen")):
+            v = fb.main(args + ["--nur-rezept"])
+        rezept = Path(v["fallrezept"]["datei"])
+        vorher = rezept.read_bytes()
+        self.assertFalse((rezept.parent / "INPUT").exists())
+        self.reihe.write_text("{}")   # Ursprüngliches Wetter darf die spätere Rechnung nicht verändern.
+        z = fb.main(["--rezept", str(rezept), "--rezept-sha256", v["fallrezept"]["sha256"]])
+        self.assertEqual(rezept.read_bytes(), vorher)
+        self.assertEqual(z["antrieb"]["t_max"], 32.0)
+        self.assertEqual(z["fallrezept"], v["fallrezept"])
+        gebaut = (rezept.parent / "INPUT" / "kc_vorher_p3d").read_bytes()
+        with self.assertRaisesRegex(ValueError, "bereits gebaut"):
+            fb.main(["--rezept", str(rezept)])
+        self.assertEqual((rezept.parent / "INPUT" / "kc_vorher_p3d").read_bytes(), gebaut)
+        self.assertEqual(json.loads((rezept.parent / "kc_vorher_fall.json").read_text())["fallrezept"], v["fallrezept"])
+        with self.assertRaises(SystemExit):
+            fb.main(["--rezept", str(rezept), "--bis", "20"])
+
+    def test_rezept_vor_geometrie_und_falsche_quelle_sperrt_bau(self):
+        from unittest.mock import patch
+        original = fb.hmax_static
+        def pruefen(p):
+            self.assertTrue((self.jobs / "kc_frueh" / "kc_frueh_rezept.json").exists())
+            self.assertFalse((self.jobs / "kc_frueh" / "INPUT").exists())
+            return original(p)
+        with patch.object(fb, "hmax_static", side_effect=pruefen):
+            z = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_frueh"])
+        self.assertIn("sha256", z["fallrezept"])
+        v = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_gesperrt", "--nur-rezept"])
+        with open(self.static, "ab") as f:
+            f.write(b"andere Quelle")
+        with self.assertRaisesRegex(ValueError, "Eingaben.*verändert"):
+            fb.main(["--rezept", v["fallrezept"]["datei"]])
+        self.assertFalse((self.jobs / "kc_gesperrt" / "INPUT").exists())
 
     def test_nicht_beides(self):
         with self.assertRaises(SystemExit):

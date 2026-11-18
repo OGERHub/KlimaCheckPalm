@@ -10,6 +10,15 @@ KlimaCheck ist ein Bildungs- und Planungswerkzeug um **PALM** als Rechenkern
 rechnet keine eigene Strömung und keine eigene Oberflächenenergiebilanz. Physik und zulässige Näherungen:
 [SCIENCE.md](SCIENCE.md).
 
+Die vorgelagerte `projekt.json` plant Fälle. Jeder neue Einzel-/Batchfall
+verwendet vor dem Modellbau ein vollständiges `<fall>_rezept.json`, geprüft durch
+`core/klimacheck_core/fallrezept.py`. Recheneinstellungen, Eingabestand,
+Ausgabeprofil, Startkonfiguration und organisatorische Kennzeichnung sind darin
+gebunden; Web, Projektbatch und CLI verwenden denselben Fallbauer. Das spätere
+`_fall.json` protokolliert die Ableitungen und den Rezepthash.
+Vertrag: [Fallrezept](spec/fallrezept.md). Die Adminpipeline liest diese Metadaten
+und leitet fehlende Altangaben sichtbar ab, ohne etwas zurückzuschreiben.
+
 ## Stränge und Schnittstellen
 
 | Strang | Ordner | Aufgabe | darf importieren |
@@ -98,5 +107,8 @@ Ausführlich: [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgab
   JSON-Pflege im Adminbereich, separate signierte Nutzersitzungen;
   keine Änderung an Jobverwaltung oder Modellverfahren. Der LAN-Modus bleibt unverändert.
   [Tokenzugang](docs/web/unterrichtsprofile.md#individuelle-zugangstokens).
-- Läufe nacheinander über Batches und Ketten; jeder ausgeführte Befehl steht im Protokoll und in der Oberfläche.
+- Neue Einzelstarts und Batchfälle über gemeinsamen Ressourcenscheduler: parallele Ausführung bis physische Kerne minus zwei,
+  mit realer RAM-Verfügbarkeitsprüfung und freizuhaltender Reserve. Keine automatische Speicherbeendigung.
+  Rein lesende Gesamtübersicht im Adminbereich. Bestehende Skripte werden nicht nachträglich geändert.
+  Jeder ausgeführte Befehl steht im Protokoll und in der Oberfläche. [Betrieb und Grenzen](docs/web/anleitung.md#ressourcenscheduler).
 - Lizenz: Code AGPL-3.0-or-later, Dokumentation CC BY 4.0.

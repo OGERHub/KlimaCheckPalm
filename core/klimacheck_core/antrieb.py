@@ -29,6 +29,10 @@ T0 = 273.15                    # degc_to_k in PALM
 RD_D_RV = 287.0 / 461.51       # r_d / r_v in PALM
 
 
+ANTRIEB_FELDER = ("t_min", "h_t_min", "t_max", "h_t_max", "rh_min", "h_rh_min", "rh_max", "h_rh_max",
+                  "wind_10m", "richtung", "z0")
+
+
 @dataclass
 class SimpleForcing:
     """Einstellbare Eingaben; Vorgabe = heißer Tag (Projektleiter, 2026-11-11)."""

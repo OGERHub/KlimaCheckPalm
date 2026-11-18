@@ -1,0 +1,209 @@
+"""Rein lesende Gesamtübersicht: keine Statusmarken, Logs oder Prozesse verändern."""
+from __future__ import annotations
+
+import json
+import os
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+
+OFFEN = {"laeuft", "wartet", "vorbereitung", "geplant", "vorbereitet"}
+
+
+def _json(pfad, fehler):
+    try:
+        return json.loads(pfad.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as e:
+        fehler.append(f"{pfad}: {e}")
+        return {}
+
+
+def _pid(pfad, proc):
+    try:
+        pid = int(pfad.read_text().strip())
+        stat = (proc / str(pid) / "stat").read_text().rsplit(")", 1)[1].split()
+        if stat[0] == "Z":
+            return None
+        args = (proc / str(pid) / "cmdline").read_bytes().decode(errors="replace").split("\0")
+        return {"pid": pid, "args": args}
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def _palm_jobs(proc, arbeitsordner):
+    aus = {}
+    if not proc.exists():
+        return aus
+    for p in proc.iterdir():
+        if not p.name.isdigit():
+            continue
+        try:
+            if (p / "comm").read_text().strip() != "palm":
+                continue
+            cwd = Path(os.readlink(p / "cwd"))
+            if cwd.parent == arbeitsordner / "tmp":
+                fall = cwd.name.rsplit(".", 1)[0]
+                aus.setdefault(fall, []).append(int(p.name))
+        except OSError:
+            continue
+    return aus
+
+
+def _zweck(fall, d, einstellungen, szenario):
+    """Empfehlungen beziehen sich ausdrücklich auf den technischen Referenzvergleich."""
+    ensemble = d.get("ensemble", einstellungen.get("ensemble", 0))
+    if fall.startswith("kb_"):
+        return "Bestehender technischer Prüflauf", "Kein neuer Lauf nötig; vorhandene Ergebnisse behalten."
+    if ensemble:
+        return (f"LES-Streuung, Zufallsfolge {ensemble} (Studie C/F4)",
+                "Für Eingabeparität nicht erforderlich; für Streuungsabschätzung neben dem Ist-Lauf begründet.")
+    zwecke = {"dc_entsiegelung": "Wirkung der Entsiegelung",
+              "dc_baeume": "Wirkung sechs zusätzlicher Parameterbäume",
+              "dc_kombi": "Gemeinsame Wirkung von Entsiegelung und sechs Bäumen",
+              "dc_alle": "Gesamtvariante einschließlich Gebäudeänderungen und Begrünung"}
+    if szenario in zwecke:
+        return (zwecke[szenario] + " (Studie C/C1)",
+                "Für Eingabeparität nicht erforderlich; für den dokumentierten Maßnahmenvergleich begründet.")
+    if d.get("standort_id") == "legacy_hof" or "legacy" in fall:
+        return "Älterer synthetischer Demonstrationsfall", "Für den neuen 50-m-Referenzfall kein zusätzlicher Langlauf nötig."
+    if szenario and szenario != "ist":
+        return ("Standortvariante: " + szenario,
+                "Fachlicher Zweck gesondert; vor Maßnahmenvergleich gleichen Antrieb, Zeitraum und Gitter sicherstellen.")
+    if d.get("standort_id") == "liebig" or fall.startswith("kc_liebig"):
+        return ("Liebig-Istzustand unter der festgelegten Wetterlage",
+                "Laufenden Fall fertig rechnen lassen; keine Voraussetzung für den technischen 50-m-Vergleich.")
+    return "Standort-Istzustand / Bezugsfall", "Vorhandenen Bezugsfall nutzen; erneuter Lauf nur bei geänderten Eingaben."
+
+
+def uebersicht(konfig, *, proc=Path("/proc")):
+    jobs, batches = Path(konfig.jobs), Path(konfig.batches)
+    fehler, batchliste, zuordnung = [], [], {}
+    for datei in sorted(batches.glob("*/batch.json")):
+        d = _json(datei, fehler)
+        if not isinstance(d, dict) or not isinstance(d.get("eintraege", []), list):
+            fehler.append(f"{datei}: ungültige Batchstruktur")
+            continue
+        name = datei.parent.name
+        p = _pid(datei.parent / "batch.pid", proc)
+        # PID-Dateien allein belegen keine Identität: auch den Skriptpfad vergleichen.
+        identisch = bool(p and any(Path(a).name == "starten.sh" and Path(a).parent.name == name for a in p["args"]))
+        aktiv = identisch and not (datei.parent / "ENDE").exists()
+        batchliste.append({"name": name, "aktiv": aktiv, "beendet": (datei.parent / "ENDE").exists(),
+                           "pid": p["pid"] if aktiv else None, "notiz": d.get("notiz", ""),
+                           "faelle": [e.get("fall") for e in d.get("eintraege", [])]})
+        for e in d.get("eintraege", []):
+            fall = e.get("fall")
+            if not isinstance(fall, str) or Path(fall).name != fall or fall in (".", ".."):
+                fehler.append(f"{datei}: ungültiger Fallname")
+                continue
+            zuordnung.setdefault(fall, []).append({"name": name, "aktiv": aktiv, "eintrag": e,
+                                                   "standort": d.get("standort"), "notiz": d.get("notiz", "")})
+    palm = _palm_jobs(proc, Path(konfig.palm_arbeit))
+    ordner = {p.name for p in jobs.iterdir() if p.is_dir()} if jobs.exists() else set()
+    faelle = []
+    for fall in sorted(ordner | set(zuordnung) | set(palm)):
+        job = jobs / fall
+        d = _json(job / f"{fall}_fall.json", fehler)
+        if not isinstance(d, dict):
+            fehler.append(f"{fall}: ungültige Fallmetadaten")
+            d = {}
+        rezept = _json(job / f"{fall}_rezept.json", fehler)
+        if rezept:
+            from klimacheck_core.fallrezept import pruefen
+            try:
+                rezept = pruefen(rezept)
+            except (ValueError, TypeError) as e:
+                fehler.append(f"{fall}: ungültiges Fallrezept: {e}")
+                rezept = {}
+        refs = zuordnung.get(fall, [])
+        refs.sort(key=lambda b: not b["aktiv"])
+        eintrag = refs[0]["eintrag"] if refs else {}
+        einstellungen = rezept.get("rechnung") or eintrag.get("einstellungen", {})
+        eigener_pid = _pid(job / "starten.pid", proc)
+        # Auch hier keine beliebigen wiederverwendeten PIDs als laufenden Fall ausweisen.
+        eigener_aktiv = bool(eigener_pid and any(str(job) in a or any(b["aktiv"] and b["name"] in a for b in refs)
+                                               for a in eigener_pid["args"]))
+        if fall in palm:
+            status = "laeuft"
+        elif (job / "FERTIG").exists():
+            status = "fertig"
+        elif (job / "ABGEBROCHEN").exists():
+            status = "abgebrochen"
+        elif (job / "WARTET").exists() and eigener_aktiv:
+            status = "wartet"
+        elif eigener_aktiv:
+            status = "vorbereitung"
+        elif any(b["aktiv"] for b in refs):
+            status = "wartet"
+        elif not job.is_dir():
+            status = "job_fehlt"
+        elif d or rezept:
+            status = "vorbereitet"
+        elif refs:
+            status = "geplant"
+        else:
+            status = "eingabeartefakt"
+        sz = d.get("szenario_name", rezept.get("projekt", {}).get("szenario", eintrag.get("szenario")))
+        zweck, empfehlung = _zweck(fall, d, einstellungen, sz)
+        gefroren = _json(job / f"{fall}_szenario.json", fehler)
+        massnahmen = gefroren.get("massnahmen", []) if isinstance(gefroren, dict) else []
+        typen = Counter(m.get("typ", "unbekannt") for m in massnahmen if isinstance(m, dict))
+        from klimacheck_core.laufkennzeichnung import erstellen, lesen
+        sid = d.get("standort_id") or rezept.get("projekt", {}).get("kennung") or (refs[0]["standort"] if refs else None)
+        kenn = rezept.get("laufkennzeichnung") or d.get("laufkennzeichnung") or eintrag.get("laufkennzeichnung")
+        if kenn is None:
+            kenn = _json(job / f"{fall}_kennzeichnung.json", fehler) or None
+        if kenn is not None:
+            try:
+                kenn = lesen(kenn)
+            except ValueError as e:
+                fehler.append(f"{fall}: {e}")
+                kenn = None
+        if kenn is None:
+            kenn = erstellen(sid or "ohne_projekt", szenario=sz,
+                             ensemble=d.get("ensemble", einstellungen.get("ensemble", 0)), typen=typen)
+            kenn["quelle"] = "abgeleitet"
+        else:
+            zweck = kenn["zweck"]
+            empfehlung = "Nach hinterlegtem Zweck beurteilen; Vergleichbarkeit von Antrieb, Zeitraum und Gitter prüfen."
+        rastergrund = ("Gitter aus den gespeicherten Fallmetadaten" if d.get("zellen") else
+                       "Noch nicht gebaut; das endgültige Gitter entsteht beim Fallbau" if status in ("geplant", "wartet", "vorbereitung", "vorbereitet") and not d else
+                       "Keine Gitterangabe in den vorhandenen Fallmetadaten")
+        faelle.append({"fall": fall, "status": status, "offen": status in OFFEN,
+                       "standort": sid,
+                       "szenario": sz, "modus": d.get("modus", einstellungen.get("modus")),
+                       "wetter": d.get("antrieb_name", einstellungen.get("antrieb", einstellungen.get("antrieb_reihe"))),
+                       "zeitfenster": d.get("les_ortszeit") or ([einstellungen["von"], einstellungen["bis"]]
+                                                                 if "von" in einstellungen and "bis" in einstellungen else None),
+                       "sonne_ab": einstellungen.get("sonne_ab"),
+                       "ensemble": d.get("ensemble", einstellungen.get("ensemble", 0)),
+                       "gitter": d.get("zellen"), "dx_m": d.get("dx_m"), "gitter_hinweis": rastergrund,
+                       "laufkennzeichnung": kenn,
+                       "metadaten": {"fall": d, "fallrezept": rezept, "batch_einstellungen": einstellungen,
+                                     "szenario_massnahmentypen": dict(typen)}, "batches": [b["name"] for b in refs],
+                       "palm_pids": palm.get(fall, []), "massnahmentypen": dict(typen),
+                       "zweck": zweck, "empfehlung_referenz": empfehlung,
+                       "beleg": "docs/studien.md, Abschnitt 4; docs/palm/burntest.md" if sz in ("dc_entsiegelung", "dc_baeume", "dc_kombi", "dc_alle") or d.get("ensemble", einstellungen.get("ensemble", 0)) else "Fall-/Batchmetadaten"})
+    faelle.sort(key=lambda f: (not f["offen"], f["status"] != "laeuft", f["status"] != "wartet", f["fall"]))
+    mem = {}
+    try:
+        mem = {z.split(":")[0]: int(z.split()[1])*1024 for z in (proc / "meminfo").read_text().splitlines()
+               if z.startswith(("MemTotal:", "MemAvailable:"))}
+    except (OSError, ValueError) as e:
+        fehler.append(f"RAM-Status nicht lesbar: {e}")
+    from klimacheck_core.ressourcen import physische_kerne
+    try:
+        physisch = len(physische_kerne())
+    except OSError:
+        physisch = None
+    return {"zeit_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "faelle": faelle, "batches": batchliste, "zaehler": dict(Counter(f["status"] for f in faelle)),
+            "offene_faelle": sum(f["offen"] for f in faelle), "jobordner": len(ordner), "fehler": fehler,
+            "ressourcen": {"physische_kerne": physisch, "kerne_budget": max(0, physisch-2) if physisch is not None else None,
+                            "palm_prozesse": sum(len(p) for p in palm.values()),
+                            "ram_gesamt_bytes": mem.get("MemTotal"), "ram_verfuegbar_bytes": mem.get("MemAvailable"),
+                            "ram_mindestreserve_bytes": (mem["MemAvailable"]+4)//5 if "MemAvailable" in mem else None},
+            "grenze": "Zweck aus eingefrorenen Metadaten; Empfehlungen gelten für den technischen Referenzvergleich. "
+                      "Keine Prüfung von Simulationsergebnissen und keine automatische Abbruch-/Löschentscheidung."}

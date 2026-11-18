@@ -77,6 +77,13 @@ async def asgi(app, methode, url, daten=None, cookie=None, headers=None, content
 
 
 class ProfilAPI(unittest.TestCase):
+    def test_pipeline_nur_admin(self):
+        with patch('klimacheck_web.pipeline.uebersicht',return_value={'offene_faelle':3,'faelle':[]}):
+            self.assertEqual(self.api('GET','/api/admin/pipeline')[0],401)
+            code,_,d=self.api('GET','/api/admin/pipeline',admin=True)
+            self.assertEqual(code,200)
+            self.assertEqual(d['offene_faelle'],3)
+
     @classmethod
     def setUpClass(cls):
         try:
@@ -104,6 +111,11 @@ class ProfilAPI(unittest.TestCase):
                                           "KC_BENUTZER": str(self.r / "benutzer_profile.json"),
                                           "KC_PALM_CSD": str(self.r / "kein_palm"), "KC_IMPRESSUM": str(self.r / "impressum.json")})
         self.env.start()
+        # Ein früher importierter Adapter hält KC_PALM_CSD bereits als Modulkonstante.
+        # Daher die externe Ladegrenze selbst abschotten, nicht allein die Umgebung.
+        extern = patch("klimacheck_core.palm_baum._vegetation", side_effect=RuntimeError("Kein externer Katalog im Test"))
+        extern.start()
+        self.addCleanup(extern.stop)
         self.d = json.loads(profile.VORLAGE.read_text())
 
     def tearDown(self):
@@ -293,6 +305,21 @@ class ProfilAPI(unittest.TestCase):
             self.assertTrue(bauen.call_args.kwargs["transpiration"])
         self.assertTrue((self.sp.k.jobs / "neu/neu_webprofil.json").exists())
 
+    def test_laufkennzeichnung_an_fall_und_batch_api(self):
+        self.job("neu")
+        for route, methode in (("/api/fall", "fall_bauen"), ("/api/berechnen", "berechnen")):
+            with patch.object(self.sp, methode, return_value={"fall": "neu"}) as bauen:
+                code, _, _ = self.api("POST", route, {"standort": "hof", "szenario": "ist",
+                                                      "zweck": "Neue Frage", "tags": ["neues-tag"]}, admin=True)
+                self.assertEqual(code, 200)
+                self.assertEqual(bauen.call_args.kwargs["tags"], ["neues-tag"])
+                self.assertEqual(bauen.call_args.kwargs["zweck"], "Neue Frage")
+        with patch.object(self.server.bt, "anlegen", return_value={"eintraege": []}) as anlegen:
+            code, _, _ = self.api("POST", "/api/batch", {"name": "neu", "standort": "hof", "eintraege": [
+                {"szenario": "ist", "zweck": "Neue Frage", "tags": ["neues-tag"], "einstellungen": {}}]}, admin=True)
+            self.assertEqual(code, 200)
+            self.assertEqual(anlegen.call_args.args[2][0]["tags"], ["neues-tag"])
+
     def test_projekte_und_rohauswertungen_nicht_umgehbar(self):
         p = self.schule();p["unterricht"]["projekte"] = ["hof"];profile.Profile(self.pfad).speichern(self.d)
         self.job("fremder", "fremd")
@@ -366,6 +393,7 @@ class ProfilAPI(unittest.TestCase):
         self.assertIn("les_standard", self.api("GET", "/api/admin/katalog", admin=True)[2]["rechenprofile"])
         self.assertIn(b"Admin", self.api("GET", "/")[2])
         self.assertEqual(self.api("GET", "/profile.js")[0], 200)
+        self.assertEqual(self.api("GET", "/kartenwerte.js")[0], 200)
         code, h, _ = self.api("POST", "/api/admin/abmelden", {}, admin=True)
         self.assertEqual(code, 200)
         self.assertIn(b"Max-Age=0", h[b"set-cookie"])
@@ -405,6 +433,16 @@ class ProfilAPI(unittest.TestCase):
         from fastapi.responses import HTMLResponse
         admin_test = """<script>(async()=>{try{
           await api('/api/admin/anmelden',{passwort:'nur_test'});await laden();
+          $('admin-tab-profile').click();
+          if($('admin-panel-profile').hidden||!$('admin-panel-simulationen').hidden)throw Error('Profil-Tab nicht sichtbar');
+          const titelVorTabwechsel=$('titel').value;$('titel').value='Ungespeicherte Tabprobe';
+          $('admin-tab-simulationen').click();$('admin-tab-profile').click();
+          if($('titel').value!=='Ungespeicherte Tabprobe')throw Error('Tabwechsel verliert Eingabe');
+          $('titel').value=titelVorTabwechsel;
+          $('sub-profile-baeume').click();
+          if($('subpanel-profile-baeume').hidden||!$('subpanel-profile-darstellung').hidden)throw Error('Baum-Untertab nicht aktiv');
+          $('baumalle').checked=true;$('sub-profile-rechnung').click();$('sub-profile-baeume').click();
+          if(!$('baumalle').checked)throw Error('Untertabwechsel verliert Eingabe');
           D.profile.eigene=klon(D.profile.unterricht);
           D.profile.eigene.unterricht.baumvorlagen=['RiekeBaum','ChristBaum'].map((name,i)=>({id:'eigen_'+i,name,massnahme:{typ:'baum',hoehe:18+i,kronenansatz:3,kronenradius:4,dichte:'mittel'}}));
           $('profil').value='unterricht';$('profil').dispatchEvent(new Event('change'));

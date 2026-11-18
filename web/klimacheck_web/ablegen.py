@@ -21,6 +21,7 @@ in ablage.json). Fehler beim Export brechen das Ablegen nicht ab, sie stehen in 
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import shutil
 import subprocess
@@ -34,7 +35,8 @@ if _CORE.is_dir() and str(_CORE) not in sys.path:
 
 from . import bericht as br  # noqa: E402
 
-LAUF_DATEIEN = ("{f}_fall.json", "{f}_antrieb.json", "{f}_szenario.json",
+LAUF_DATEIEN = ("{f}_fall.json", "{f}_rezept.json", "{f}_kennzeichnung.json",
+                "{f}_antrieb.json", "{f}_antrieb_reihe.json", "{f}_szenario.json",
                 "MONITORING/{f}_parin.000", "MONITORING/{f}_header.000", "MONITORING/{f}_cpu.000")
 
 
@@ -52,6 +54,20 @@ def _git(daten: Path, ziel: Path, fall: str) -> str:
     """Nur diesen Ordner eintragen und committen; andere Änderungen im Datenordner bleiben unberührt."""
     if not (daten / ".git").exists():
         return "kein git im Datenordner"
+    pfad = subprocess.run(["git", "-C", str(daten), "rev-parse", "--git-path", "klimacheck-ablage.lock"],
+                          capture_output=True, text=True)
+    if pfad.returncode:
+        return "git-Pfad: " + pfad.stderr.strip()
+    lockdatei = Path(pfad.stdout.strip())
+    if not lockdatei.is_absolute():
+        lockdatei = daten / lockdatei
+    with lockdatei.open("a+") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return _git_eintragen(daten, ziel, fall)
+
+
+def _git_eintragen(daten: Path, ziel: Path, fall: str) -> str:
+    """add und commit bilden gemeinsam einen geschützten Ablageschritt."""
     rel = str(ziel.relative_to(daten))
     r = subprocess.run(["git", "-C", str(daten), "add", "--", rel], capture_output=True, text=True)
     if r.returncode:

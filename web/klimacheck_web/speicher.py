@@ -30,6 +30,7 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "core"))
 from klimacheck_core import ablage  # noqa: E402
 from klimacheck_core import laufzeit  # noqa: E402
+from klimacheck_core.fallrezept import VORGABEN as FALLVORGABEN  # noqa: E402
 from klimacheck_core.domain import ausschneiden, h_max  # noqa: E402
 from klimacheck_core.palm_baum import aufgeloest  # noqa: E402
 from klimacheck_core.standort import lade_katalog, pruefe  # noqa: E402
@@ -162,13 +163,9 @@ class Speicher:
         return {"geoeffnet": pfad}
 
     def berechnen(self, sid: str, name: str, **kw) -> dict:
-        """Fall bauen und, wenn der Rechner frei ist, gleich starten."""
+        """Fall bauen und zum gemeinsamen Ressourcenscheduler geben."""
         f = self.fall_bauen(sid, name, **kw)
-        belegt = self.aktive_laeufe()
-        if belegt:
-            f["status"] = {"zustand": "gebaut", "hinweis": f"Rechner belegt durch {', '.join(belegt)}; später starten"}
-        else:
-            f["status"] = self.lauf_starten(f["fall"])
+        f["status"] = self.lauf_starten(f["fall"])
         return f
 
     def lauf_log(self, fall: str, datei: str, zeilen: int = 200) -> dict:
@@ -432,7 +429,7 @@ class Speicher:
             raise ValueError(f"{fall!r} ist kein mit KlimaCheck gebauter Fall; nicht gelöscht")
         if job.resolve().parent != self.k.jobs.resolve():
             raise ValueError(f"{fall!r} liegt nicht im Jobordner")
-        if self.lauf_status(fall)["zustand"] == "laeuft" or fall in self.aktive_laeufe():
+        if self.lauf_status(fall)["zustand"] in ("laeuft", "wartet") or fall in self.aktive_laeufe():
             raise ValueError(f"{fall!r} läuft noch; erst nach Ende oder Abbruch löschen")
         f = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
         shutil.rmtree(job)
@@ -591,7 +588,8 @@ class Speicher:
                 pid = int(pid_datei.read_text().strip())
             except ValueError:
                 continue
-            if not (job / "FERTIG").exists() and not (job / "ABGEBROCHEN").exists() and Path(f"/proc/{pid}").exists():
+            if (not (job / "FERTIG").exists() and not (job / "ABGEBROCHEN").exists()
+                    and not (job / "WARTET").exists() and Path(f"/proc/{pid}").exists()):
                 aus.append(job.name)
         return sorted(set(aus))
 
@@ -649,28 +647,31 @@ class Speicher:
     EINSTELLUNGEN = ("stufe", "von", "bis", "tag", "winddamp", "baeume_weglassen", "sonne_ab", "modus", "antrieb",
                      "puffer", "transpiration", "kontext", "antrieb_reihe", "ensemble", "wind_min")
 
-    def fall_vorbereiten(self, sid: str, name: str, stufe: int = 1, von: int = 8, bis: int = 18,
-                         tag: str = "2026-07-20", winddamp: bool = True, baeume_weglassen: bool = False,
-                         sonne_ab: float | None = None, modus: str = "les", antrieb: str | None = None,
-                         puffer: float | None = None, transpiration: bool = True, kontext: float = 0.0,
-                         notizen: dict | None = None, antrieb_reihe: str | None = None, ensemble: int = 0,
-                         wind_min: float | None = None) -> dict:
+    def fall_vorbereiten(self, sid: str, name: str,
+                         stufe: int = FALLVORGABEN["stufe"], von: int = FALLVORGABEN["von"],
+                         bis: int = FALLVORGABEN["bis"], tag: str = FALLVORGABEN["tag"],
+                         winddamp: bool = FALLVORGABEN["winddamp"],
+                         baeume_weglassen: bool = FALLVORGABEN["baeume_weglassen"],
+                         sonne_ab: float | None = FALLVORGABEN["sonne_ab"],
+                         modus: str = FALLVORGABEN["modus"], antrieb: str | None = None,
+                         puffer: float | None = FALLVORGABEN["puffer"],
+                         transpiration: bool = FALLVORGABEN["transpiration"],
+                         kontext: float = FALLVORGABEN["kontext"], notizen: dict | None = None,
+                         antrieb_reihe: str | None = None, ensemble: int = FALLVORGABEN["ensemble"],
+                         wind_min: float | None = FALLVORGABEN["wind_min"],
+                         zweck: str | None = None, tags: list[str] | None = None) -> dict:
         """Fallnamen reservieren (Jobordner), Szenario und Antrieb einfrieren, Befehl für fall_bauen.py bilden.
         Gebaut wird nicht; das macht fall_bauen() oder das Startskript eines Batchs."""
-        if modus not in ("les", "oberflaeche"):
-            raise ValueError("Modus: les oder oberflaeche")
-        if sonne_ab is None and not (0 <= von < bis <= 24):
-            raise ValueError("LES-Fenster: 0 <= von < bis <= 24 Uhr")
-        if puffer is not None and not 0.25 <= puffer <= 10:
-            raise ValueError("Puffer: 0,25 bis 10 · h_max")
-        if kontext and not 0 <= kontext <= 300:
-            raise ValueError("Umgebung: 0 bis 300 m")
+        from klimacheck_core import fallrezept
+        from klimacheck_core.laufkennzeichnung import erstellen, pruefen
+        zweck, tags = pruefen(zweck, tags)
+        fallrezept.rechnung(dict(stufe=stufe, von=von, bis=bis, tag=tag, winddamp=winddamp,
+            baeume_weglassen=baeume_weglassen, sonne_ab=sonne_ab, modus=modus, puffer=puffer,
+            transpiration=transpiration, kontext=kontext, ensemble=ensemble, wind_min=wind_min))
         if antrieb and antrieb_reihe:
             raise ValueError("Meteo-Profil oder Messreihe, nicht beides")
-        if not 0 <= int(ensemble) <= 99 or (ensemble and modus != "les"):
-            raise ValueError("ensemble: 0–99, nur LES (andere Zufallsfolge der Anfangsstörungen)")
-        if wind_min is not None and (not antrieb_reihe or not 0 <= float(wind_min) <= 10):
-            raise ValueError("Mindestwind: 0 bis 10 m/s, nur mit Messreihe (beim Idealtag gilt Wind 10 m des Profils)")
+        if wind_min is not None and not antrieb_reihe:
+            raise ValueError("Mindestwind nur mit Messreihe")
         reihe = Path(antrieb_reihe).expanduser() if antrieb_reihe else None
         if reihe is not None and not reihe.is_file():
             raise ValueError(f"Messreihe {reihe} gibt es nicht (Protokoll aus antrieb_bauen.py)")
@@ -684,49 +685,54 @@ class Speicher:
         sz = self.szenario(sid, name) if name != "ist" else None
         profil = ({"name": f"reihe_{reihe.stem.removesuffix('_protokoll')}"} if reihe is not None
                   else self.antrieb(antrieb or self.ANTRIEB_VORGABE))
+        kennzeichnung = erstellen(self.standort_von(sid), zweck=zweck, tags=tags, szenario=name, ensemble=ensemble,
+                                  typen=[m["typ"] for m in (sz or {}).get("massnahmen", [])])
         fall = self._freier_fall(sid, name, modus)
         job = self.k.jobs / fall
         job.mkdir(parents=True)
-        cmd = [self.k.python, str(FALL_BAUEN), "--paket", str(self.paket_ordner(sid)),
-               "--jobs", str(self.k.jobs), "--fall", fall, "--stufe", str(stufe),
-               "--hmax", f"{self.hmax(sid):.2f}", "--von", str(von), "--bis", str(bis), "--tag", tag]
+        kenn_datei = job / f"{fall}_kennzeichnung.json"
+        kenn_datei.write_text(json.dumps(kennzeichnung, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        eingaben = dict(paket=str(self.paket_ordner(sid)), quelle=None, szenario=None,
+                        antrieb=None, antrieb_reihe=None)
         if sz is not None:
             sz_datei = job / f"{fall}_szenario.json"
             sz_datei.write_text(json.dumps(sz, ensure_ascii=False, indent=2), encoding="utf-8")
-            cmd += ["--szenario", str(sz_datei)]
-        if sonne_ab is not None:
-            cmd += ["--sonne-ab", str(sonne_ab)]
-        if reihe is not None:                                   # Messreihe einfrieren wie ein Profil
+            eingaben["szenario"] = str(sz_datei)
+        if reihe is not None:
             kopie = job / f"{fall}_antrieb_reihe.json"
             if aus is not None:
                 kopie.write_text(json.dumps(aus, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
             else:
                 kopie.write_bytes(reihe.read_bytes())
-            cmd += ["--antrieb-reihe", str(kopie), "--modus", modus]
+            eingaben["antrieb_reihe"] = str(kopie)
         else:
-            (job / f"{fall}_antrieb.json").write_text(json.dumps(profil, ensure_ascii=False, indent=2), encoding="utf-8")
-            cmd += ["--antrieb", str(job / f"{fall}_antrieb.json"), "--modus", modus]
-        if puffer is not None:
-            cmd += ["--puffer", f"{puffer:g}"]
-        if not transpiration:
-            cmd += ["--ohne-transpiration"]
-        if kontext:
-            cmd += ["--kontext", f"{kontext:g}"]
-        if ensemble:
-            cmd += ["--ensemble", str(int(ensemble))]
-        if not winddamp:
-            cmd.append("--ohne-winddamp")
-        if baeume_weglassen:
-            cmd.append("--unvollstaendige-baeume-weglassen")
-        for k, v in {"standort_id": sid, "szenario_name": name, "antrieb_name": profil["name"],
-                     **(notizen or {})}.items():
-            cmd += ["--notiz", f"{k}={v}"]
-        return {"fall": fall, "job": job, "befehl": cmd, "profil": profil["name"], "standort": sid, "szenario": name}
+            kopie = job / f"{fall}_antrieb.json"
+            kopie.write_text(json.dumps(profil, ensure_ascii=False, indent=2), encoding="utf-8")
+            eingaben["antrieb"] = str(kopie)
+        notizen = {"standort_id": sid, "szenario_name": name, "antrieb_name": profil["name"], **(notizen or {})}
+        rezept = fallrezept.vorbereiten(fall=fall, jobs=self.k.jobs, eingaben=eingaben,
+            werte=dict(stufe=stufe, von=von, bis=bis, tag=tag, winddamp=winddamp,
+                       baeume_weglassen=baeume_weglassen, sonne_ab=sonne_ab, modus=modus,
+                       puffer=puffer, transpiration=transpiration, kontext=kontext, ensemble=ensemble,
+                       wind_min=wind_min, hmax=round(self.hmax(sid), 2)),
+            notizen=notizen, kennzeichnung=kennzeichnung,
+            projekt=dict(kennung=sid, domain=self.standort_von(sid), szenario=name),
+            ausfuehrung=dict(palm_arbeit=str(self.k.palm_arbeit), palmrun=self.k.palmrun,
+                            palmrun_optionen=self.k.palmrun_optionen, pmeteo_venv=str(self.k.pmeteo_venv)) if self.k.palmrun else None)
+        datei = fallrezept.speichern(rezept)
+        rezeptinfo = dict(datei=str(datei), sha256=fallrezept.sha256(datei), version=1)
+        cmd = [self.k.python, str(FALL_BAUEN), "--rezept", str(datei), "--rezept-sha256", rezeptinfo["sha256"]]
+        return {"fall": fall, "job": job, "befehl": cmd, "profil": profil["name"], "standort": sid, "szenario": name,
+                "laufkennzeichnung": kennzeichnung, "fallrezept": rezeptinfo}
 
     def fall_bauen(self, sid: str, name: str, **kw) -> dict:
         v = self.fall_vorbereiten(sid, name, **kw)
         fall, job, cmd = v["fall"], v["job"], v["befehl"]
-        r = subprocess.run(cmd, capture_output=True, text=True)
+        from .batch import ressourcen_befehl, fall_konfig
+        k = fall_konfig(self.k, fall, job, v["fallrezept"], start_erforderlich=False)
+        start = ressourcen_befehl(k, fall, job, cmd)
+        r = subprocess.run(shlex.split(start), capture_output=True, text=True)
+        (job / "starten.pid").unlink(missing_ok=True)
         (job / "fall_bauen.log").write_text(r.stdout + r.stderr, encoding="utf-8")
         if r.returncode:
             self.protokolliere("fall_fehler", standort=sid, szenario=name, fall=fall, befehl=cmd, fehler=r.stderr[-2000:],
@@ -743,36 +749,49 @@ class Speicher:
             raise ValueError(f"Fall {fall!r} unbekannt")
         return fall
 
-    def palmrun_pruefen(self) -> None:
-        if not self.k.palmrun or not os.access(self.k.palmrun, os.X_OK):
+    def palmrun_pruefen(self, konfig=None) -> None:
+        k = self.k if konfig is None else konfig
+        if not k.palmrun or not os.access(k.palmrun, os.X_OK):
             raise ValueError("palmrun nicht gefunden: Server mit PALM im PATH starten, KC_PALMRUN setzen "
                              "oder bash install/04_klimacheck.sh ausführen und web/starten.sh neu starten")
 
     def lauf_starten(self, fall: str) -> dict:
+        with self._sperre:
+            return self._lauf_starten(fall)
+
+    def _lauf_starten(self, fall: str) -> dict:
         job = self.k.jobs / self._fall(fall)
         if not (job / f"{fall}_fall.json").exists():
             raise ValueError(f"Fall {fall!r} nicht gebaut")
-        if self.lauf_status(fall)["zustand"] in ("laeuft", "fertig"):
+        if self.lauf_status(fall)["zustand"] in ("laeuft", "wartet", "fertig") or fall in self.aktive_laeufe():
             raise ValueError(f"Fall {fall!r} läuft bereits oder ist fertig")
-        belegt = self.aktive_laeufe()
-        if belegt:
-            raise ValueError(f"Rechner belegt durch {', '.join(belegt)}: ein Lauf zur Zeit (8 Kerne), "
-                             "sonst verfälschen sich Laufzeiten und beide Läufe werden langsam")
-        self.palmrun_pruefen()
         fj = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
-        from .batch import lauf_befehle, lauf_block
+        from .batch import lauf_befehle, lauf_block, ressourcen_befehl, fall_konfig
+        k = fall_konfig(self.k, fall, job, fj.get("fallrezept"))
+        self.palmrun_pruefen(k)
         for marke in ("FERTIG", "ABGEBROCHEN", ".protokolliert"):
             (job / marke).unlink(missing_ok=True)
         skript = job / "starten.sh"
-        skript.write_text("#!/bin/bash\n# Einzelstart aus der Web-Oberfläche\n" +
-                          lauf_block(fall, job, self.k.palm_arbeit, self.k.palmrun_optionen, self.k.pmeteo_venv,
-                                     fj.get("pmeteo_noetig", True), palmrun=self.k.palmrun), encoding="utf-8")
-        p = subprocess.Popen(["bash", str(skript)], stdout=open(job / "starten.log", "w"),
-                             stderr=subprocess.STDOUT, start_new_session=True)
+        innen = job / "ausfuehren.sh"
+        innen.write_text("#!/bin/bash\n# Lauf innerhalb der Ressourcenobergrenzen\n" +
+                          lauf_block(fall, job, k.palm_arbeit, k.palmrun_optionen, k.pmeteo_venv,
+                                     fj.get("pmeteo_noetig", True), palmrun=k.palmrun), encoding="utf-8")
+        start = ressourcen_befehl(k, fall, job, ["bash", str(innen)])
+        skript.write_text("#!/bin/bash\n# Einzelstart über gemeinsamen Ressourcenscheduler\n" + start +
+                          f"\nrc=$?\nif [ $rc -ne 0 ]; then touch {shlex.quote(str(job / 'ABGEBROCHEN'))}; fi\nexit $rc\n",
+                          encoding="utf-8")
+        (job / "WARTET").write_text("Warte auf Ressourcenprüfung\n")
+        try:
+            with (job / "starten.log").open("w") as logfile:
+                p = subprocess.Popen(["bash", str(skript)], stdout=logfile,
+                                     stderr=subprocess.STDOUT, start_new_session=True)
+        except OSError:
+            (job / "WARTET").unlink(missing_ok=True)
+            raise
         self._prozesse[fall] = p
         (job / "starten.pid").write_text(str(p.pid))
-        innen = lauf_befehle(fall, job, self.k.palm_arbeit, self.k.palmrun_optionen, self.k.pmeteo_venv,
-                             fj.get("pmeteo_noetig", True), palmrun=self.k.palmrun)
+        innen = lauf_befehle(fall, job, k.palm_arbeit, k.palmrun_optionen, k.pmeteo_venv,
+                             fj.get("pmeteo_noetig", True), palmrun=k.palmrun)
         self.protokolliere("lauf_gestartet", standort=fj.get("standort_id"), fall=fall, pid=p.pid, skript=str(skript),
                            befehle=[f"bash {shlex.quote(str(skript))} > {shlex.quote(str(job / 'starten.log'))} 2>&1",
                                     *(f"# darin: {b}" for b in innen)])
@@ -798,6 +817,14 @@ class Speicher:
 
     def lauf_status(self, fall: str) -> dict:
         job = self.k.jobs / self._fall(fall)
+        if (job / "WARTET").exists() and (job / "starten.pid").exists():
+            try:
+                pid = int((job / "starten.pid").read_text())
+                from klimacheck_core.ressourcen import prozesskennung
+                if prozesskennung(pid) is not None:
+                    return {"zustand": "wartet", "hinweis": (job / "WARTET").read_text().strip()}
+            except (OSError, ValueError):
+                pass
         if (job / "FERTIG").exists():
             self._ende_protokollieren(job, fall, "lauf_fertig")
             return {"zustand": "fertig"}

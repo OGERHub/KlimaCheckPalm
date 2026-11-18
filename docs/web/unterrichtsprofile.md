@@ -3,6 +3,11 @@
 Darstellung, Unterrichtsprofil und Berechtigung sind getrennt. Die Datei
 `web/klimacheck_web/unterrichtsprofile.json` liefert die Vorgaben; die Adminseite
 unter **Admin** in der Menüleiste bearbeitet dieselbe Struktur über Formulare.
+Die Profilbearbeitung hat Untertabs für Darstellung, Auswahl, Bäume, Rechnung und
+Rechte. Nutzerzugänge werden über eine Suche und ein Dropdown einzeln bearbeitet;
+Kontaktübersicht und Besuchsverlauf sind eigene Untertabs. Der Verlauf bietet
+Nutzer- und Zeitfilter (lokale Uhrzeit, überschneidende Besuche).
+Tab- und Auswahlwechsel bewahren ungespeicherte Eingaben.
 Serverprüfung: `web/klimacheck_web/profile.py`, Anbindung: `server.py`.
 
 ## Aktivieren und pflegen
@@ -14,7 +19,7 @@ Serverprüfung: `web/klimacheck_web/profile.py`, Anbindung: `server.py`.
 2. **Admin** öffnen und das Passwort eingeben. Die Anmeldung gilt acht Stunden
    im jeweiligen Browser. **Abmelden** beendet sie dort. Eine Passwortänderung
    macht bisherige Admin-Cookies nach Übernahme durch den Server ungültig.
-3. Ein Profil bearbeiten oder kopieren. Eine neue Kennung ist optional; ohne
+3. Im Tab **Profile** ein Profil bearbeiten oder kopieren. Eine neue Kennung ist optional; ohne
    Eingabe erzeugt der Kopierknopf einen freien Namen wie `unterricht_kopie`.
    Die Rückmeldung am Kopierbereich nennt den Namen und den noch nötigen
    Speicherschritt. Kopieren verändert nicht das aktive Profil. Werkzeuge,

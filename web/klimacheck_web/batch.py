@@ -1,4 +1,4 @@
-"""Batchläufe: mehrere Fälle (Szenario + Einstellungen) als ein Startskript nacheinander.
+"""Batchläufe: mehrere Fälle (Szenario + Einstellungen) mit gemeinsamem Ressourcenscheduler.
 
 Ablage KC_BATCHES/<name>/ (Vorgabe $KC_DATEN/batches):
 
@@ -32,9 +32,41 @@ import sys  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "core"))
 from klimacheck_core import laufzeit  # noqa: E402
 from klimacheck_core.laufzeit import FEST_MIN  # noqa: E402,F401
+from klimacheck_core.ressourcen import kernanforderung  # noqa: E402
 
 
 WEB = Path(__file__).resolve().parents[1]          # web/: von dort findet python -m klimacheck_web
+
+
+def ressourcen_befehl(k, fall, job, befehl):
+    """Einzelstart und Batch nutzen denselben rechnerweiten Planer, auch ohne Webserver."""
+    skript = WEB.parent / "scripts" / "ressourcen_starten.py"
+    return shlex.join([sys.executable, str(skript), "--ordner", str(k.batches / ".ressourcen"),
+                       "--key", str(job.resolve()), "--kerne", str(kernanforderung(k.palmrun_optionen)),
+                       "--wartedatei", str(job / "WARTET"),
+                       "--fallmetadaten", str(job / f"{fall}_fall.json"), "--", *befehl])
+
+
+def fall_konfig(k, fall, job, rezeptinfo=None, *, start_erforderlich=True):
+    """Neue Fälle starten mit ihrer eingefrorenen Konfiguration; Altfälle unverändert."""
+    from dataclasses import replace
+    from klimacheck_core import fallrezept
+    p = job / f"{fall}_rezept.json"
+    if not p.exists():
+        if rezeptinfo:
+            raise ValueError("Zugeordnetes Fallrezept fehlt")
+        return k
+    d = fallrezept.laden(p, erwartet=(rezeptinfo or {}).get("sha256"), quellen_pruefen=False)
+    if d["fall"] != fall or Path(d["jobs"]) / fall != job.resolve():
+        raise ValueError("Fallrezept gehört zu einem anderen Job")
+    if d["ausfuehrung"] is None:
+        if not start_erforderlich:
+            return k
+        raise ValueError("Fallrezept enthält keine Startkonfiguration; neuen Fall mit Ausführung vorbereiten")
+    a = dict(d["ausfuehrung"])
+    for name in ("palm_arbeit", "pmeteo_venv"):
+        a[name] = Path(a[name])
+    return replace(k, **a)
 
 
 def jetzt() -> str:
@@ -152,8 +184,10 @@ class Batches:
         if len(eintraege) > MAX_EINTRAEGE:
             raise ValueError(f"höchstens {MAX_EINTRAEGE} Einträge je Batch")
         self.sp._sid(sid)
+        from klimacheck_core.laufkennzeichnung import pruefen
         erlaubt = set(self.sp.EINSTELLUNGEN)
         for e in eintraege:                              # erst alles prüfen, dann Ordner anlegen
+            pruefen(e.get("zweck"), e.get("tags"))
             fremd = set(e.get("einstellungen", {})) - erlaubt
             if fremd:
                 raise ValueError(f"unbekannte Einstellungen {sorted(fremd)}")
@@ -164,10 +198,11 @@ class Batches:
         try:
             for i, e in enumerate(eintraege, 1):
                 v = self.sp.fall_vorbereiten(sid, e.get("szenario", "ist"), **e.get("einstellungen", {}),
-                                             notizen={"batch": name})
+                                             notizen={"batch": name}, zweck=e.get("zweck"), tags=e.get("tags"))
                 (v["job"] / "BATCH").write_text(name)
                 vorbereitet.append({"nr": i, "fall": v["fall"], "szenario": v["szenario"], "profil": v["profil"],
                                     "einstellungen": e.get("einstellungen", {}), "befehl": v["befehl"],
+                                    "laufkennzeichnung": v["laufkennzeichnung"], "fallrezept": v["fallrezept"],
                                     "schaetzung_min": round(schaetzung_min(e.get("einstellungen", {})))})
         except Exception:
             for v in vorbereitet:                        # reservierte, ungebaute Fallordner zurücknehmen
@@ -194,7 +229,7 @@ class Batches:
         kopf = [
             "#!/bin/bash",
             f"# KlimaCheck-Batch {d['name']} · Standort {d['standort']} · angelegt {d['erstellt']}",
-            f"# {len(d['eintraege'])} Fälle nacheinander, geschätzt {d['schaetzung_min'] / 60:.1f} h (grob).",
+            f"# {len(d['eintraege'])} Fälle, Parallelität nach freien Kernen und RAM.",
             "#",
             "# Starten (läuft ohne Web-Oberfläche weiter):",
             f"#   {d['start_befehl']}",
@@ -204,40 +239,31 @@ class Batches:
             f"#   kill -TERM -- -$(cat {q(str(b / 'batch.pid'))})",
             "#",
             "# Ein Fall, der abbricht, hält den Batch nicht an; der nächste Fall folgt.",
-            "# Läuft schon ein anderer PALM-Lauf (Prozess palm), wartet das Skript vor jedem Fall. Batches rechnen",
-            "# nacheinander: jeder hält für seine ganze Dauer die Sperre KC_BATCHES/.rechner.lock (flock); ein zweiter",
-            "# gestarteter Batch wartet darauf, auch in den Pausen zwischen zwei Fällen (pmeteo, Fallbau).",
+            "# Fälle dürfen parallel rechnen. Der gemeinsame Scheduler reserviert Kerne und RAM je Fall.",
+            "# Bei Ressourcenmangel wird gewartet; keine automatische Beendigung wegen Speicherverbrauch.",
             "set -u",
             f"B={q(str(b))}",
             'LOG="$B/batch.log"',
             "log() { printf '%s  %s\\n' \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\" \"$*\" >> \"$LOG\"; }",
+            'if [ "${1:-}" != "--fall" ]; then',
             'rm -f "$B/ENDE"',
             'echo $$ > "$B/batch.pid"',
             f"log \"BATCH START {d['name']} · pid $$ · $(hostname) · $(id -un)\"",
             f"log \"Repository {repo} · $(git -C {q(str(repo))} describe --always --dirty 2>/dev/null)\"",
             f"log {q('palmrun-Optionen: ' + k.palmrun_optionen)}",
             "trap 'log \"BATCH ABGEBROCHEN (Signal)\"; touch \"$B/ENDE\"; exit 1' TERM INT",
-            f"exec 9> {q(str(k.batches / '.rechner.lock'))}",
-            "if ! flock -n 9; then log \"warte: ein anderer Batch rechnet (Sperre .rechner.lock)\"; flock 9; "
-            "log \"Sperre erhalten\"; fi",
-            "warten() {",
-            "  local n=0",
-            "  while pgrep -x palm > /dev/null; do",
-            "    [ $((n % 30)) -eq 0 ] && log \"warte: anderer PALM-Lauf aktiv ($(pgrep -x palm | wc -l) Prozesse)\"",
-            "    n=$((n + 1)); sleep 60",
-            "  done",
-            "}",
+            "fi",
             "",
         ]
         teile = []
         for e in d["eintraege"]:
             job = k.jobs / e["fall"]
+            fk = fall_konfig(k, e["fall"], job, e.get("fallrezept"))
             befehl = " ".join(q(x) for x in e["befehl"])
             teile += [
                 f"# --- Fall {e['nr']}/{len(d['eintraege'])}: {e['fall']} · Szenario {e['szenario']} · "
                 f"Profil {e['profil']} · {json.dumps(e['einstellungen'], ensure_ascii=False)}",
                 f"fall_{e['nr']}() {{",
-                "  warten",
                 f"  log {q(e['fall'] + ': Fall bauen')}",
                 f"  log {q(befehl)}",
                 f"  echo $$ > {q(str(job / 'starten.pid'))}",
@@ -246,16 +272,25 @@ class Batches:
                 f"touch {q(str(job / 'ABGEBROCHEN'))}; return 0; }}",
                 f"  if grep -q '\"pmeteo_noetig\": true' {q(str(job / (e['fall'] + '_fall.json')))}; then P=1; else P=0; fi",
                 "  if [ $P -eq 1 ]; then",
-                "    " + lauf_block(e["fall"], job, k.palm_arbeit, k.palmrun_optionen, k.pmeteo_venv, True,
-                                     log="log", palmrun=k.palmrun).replace("\n", "\n    ").rstrip(),
+                "    " + lauf_block(e["fall"], job, fk.palm_arbeit, fk.palmrun_optionen, fk.pmeteo_venv, True,
+                                     log="log", palmrun=fk.palmrun).replace("\n", "\n    ").rstrip(),
                 "  else",
-                "    " + lauf_block(e["fall"], job, k.palm_arbeit, k.palmrun_optionen, k.pmeteo_venv, False,
-                                     log="log", palmrun=k.palmrun).replace("\n", "\n    ").rstrip(),
+                "    " + lauf_block(e["fall"], job, fk.palm_arbeit, fk.palmrun_optionen, fk.pmeteo_venv, False,
+                                     log="log", palmrun=fk.palmrun).replace("\n", "\n    ").rstrip(),
                 "  fi",
                 "}",
-                f"fall_{e['nr']}",
                 "",
             ]
+        teile += ['if [ "${1:-}" = "--fall" ]; then', '  case "${2:-}" in']
+        teile += [f"    {e['nr']}) fall_{e['nr']} ;;" for e in d["eintraege"]]
+        teile += ['    *) exit 2 ;;', '  esac', '  exit 0', 'fi', 'PIDS=()']
+        for e in d["eintraege"]:
+            job = k.jobs / e["fall"]
+            fk = fall_konfig(k, e["fall"], job, e.get("fallrezept"))
+            start = ressourcen_befehl(fk, e["fall"], job, ["bash", str(b / "starten.sh"), "--fall", str(e["nr"])])
+            teile += [f"( {start}; rc=$?; if [ $rc -ne 0 ]; then touch {q(str(job / 'ABGEBROCHEN'))}; fi; exit $rc ) "
+                      f"> {q(str(job / 'starten.log'))} 2>&1 &", 'PIDS+=("$!")']
+        teile += ['for pid in "${PIDS[@]}"; do wait "$pid" || log "Fallprozess $pid fehlgeschlagen, siehe starten.log"; done']
         ende = [  # Sicherheitsnetz: legt ab, was je Fall nicht abgelegt wurde (docs/ablage.md, Schicht 2)
             f"log {q('Ergebnisse ablegen: klimacheck_web.ablegen --batch ' + d['name'])}",
             f"(cd {q(str(WEB))} && {q(sys.executable)} -m klimacheck_web.ablegen --batch {q(d['name'])} --git) "
@@ -267,14 +302,16 @@ class Batches:
     def starten(self, name: str) -> dict:
         d = self._lesen(name)
         b = self._ordner(name)
-        self.sp.palmrun_pruefen()
+        for e in d["eintraege"]:
+            self.sp.palmrun_pruefen(fall_konfig(self.sp.k, e["fall"], self.sp.k.jobs / e["fall"], e.get("fallrezept")))
         if self.laeuft(name):
             raise ValueError(f"Batch {name!r} läuft schon")
         st = self.status(name)
         if any(e["status"]["zustand"] not in ("geplant",) for e in st["eintraege"]):
             raise ValueError("Batch wurde schon gestartet; für einen neuen Durchgang neuen Batch anlegen")
-        p = subprocess.Popen(["bash", d["skript"]], stdout=open(b / "starten.out", "w"),
-                             stderr=subprocess.STDOUT, start_new_session=True)
+        with (b / "starten.out").open("w") as logfile:
+            p = subprocess.Popen(["bash", d["skript"]], stdout=logfile,
+                                 stderr=subprocess.STDOUT, start_new_session=True)
         (b / "batch.pid").write_text(str(p.pid))
         self.sp._prozesse[f"batch:{name}"] = p
         belegt = self.sp.aktive_laeufe()
@@ -283,7 +320,7 @@ class Batches:
                                        f"tail -f {shlex.quote(d['log'])}   # Ablauf"])
         st = self.status(name)
         if belegt:
-            st["hinweis"] = f"Rechner belegt durch {', '.join(belegt)}; der Batch wartet und beginnt danach"
+            st["hinweis"] = f"Aktiv: {', '.join(belegt)}; Batchfälle starten bei freien Kernen und ausreichendem RAM"
         return st
 
     def status(self, name: str, log_zeilen: int = 30) -> dict:

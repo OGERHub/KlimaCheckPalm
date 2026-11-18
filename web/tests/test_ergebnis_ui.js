@@ -26,6 +26,17 @@ function umgebung(aktiv='C'){
 }
 async function testen(){
  {
+  const {c,$,timer}=umgebung();
+  const liste=[['neu','gebaut'],['wartend','wartet']].map(([fall,zustand])=>({fall,status:{zustand},szenario_name:'ist',h_max_m:19,les_ortszeit:[11,18]}));
+  c.api=async p=>p.startsWith('/api/faelle')?liste:{laeufe:['bestehender_lauf']};
+  await c.faelleLaden(false);
+  assert($('faelle').innerHTML.includes('data-start="neu"'),'Ein anderer Lauf darf die Startanfrage nicht pauschal sperren');
+  assert(!$('faelle').innerHTML.includes('data-loeschen="wartend"'),'Wartende Fälle bleiben geschützt');
+  assert($('faelle').innerHTML.includes('wartet auf Kerne / Arbeitsspeicher'));
+  assert($('belegt').textContent.includes('Arbeitsspeicher'));
+  assert.equal(timer.size,1,'Auch ausschließlich wartende Fälle müssen weiter abgefragt werden');
+ }
+ {
   const werte={},ereignisse={},ablage=new Map([['kc_spalten',JSON.stringify({bl:320,bm:370})]]);
   const haupt={style:{setProperty:(k,v)=>werte[k]=v,removeProperty:k=>delete werte[k]}};
   const L={getBoundingClientRect:()=>({width:parseFloat(werte['--bl'])||320})},M={getBoundingClientRect:()=>({width:parseFloat(werte['--bm'])||370})};

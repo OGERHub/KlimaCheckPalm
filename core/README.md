@@ -25,6 +25,9 @@ ist aber nicht aufgegeben; ihr Diskussionsstand mit der Modulplanung steht in
 | `schatten.py` | geometrischer Schattenwurf und Sonnenstunden für die Bearbeitungskarte (ohne PALM-Lauf) | `test_schatten.py` |
 | `ablage.py` | Datenwurzel `KC_DATEN`, PALM-Arbeits- und Jobordner; einzige Vorgabe in Python | `test_ablage.py` |
 | `laufzeit.py` | Laufzeitschätzung je Puffer für Burntest und Batch | `test_laufzeit.py` |
+| `fallrezept.py` | Vollständiger vorgelagerter Fallvertrag, Eingabekopien/Prüfsummen, gemeinsame CLI-/Web-/Batchvorgaben | `test_fallrezept.py` |
+| `laufkennzeichnung.py` | Organisatorische Domain-/Zweck-/Tagzuordnung; von Rechenparametern getrennt | `test_laufkennzeichnung.py` |
+| `ressourcen.py` | Gemeinsame Zulassung bis physische Kerne minus zwei, Schätzung von Speicherblöcken und Prüfung real verfügbaren RAMs; keine automatische Speicherbeendigung | `test_ressourcen.py` |
 
 Wer die Module aufruft: `validation/palm/les_tag/fall_bauen.py` (Fallbau), die Weboberfläche
 ([web/](../web/README.md)) und die Projektwerkzeuge in `site/gemeinsam/scripts`

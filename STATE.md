@@ -8,10 +8,29 @@ Architektur: [ARCHITECTURE.md](ARCHITECTURE.md), Physik: [SCIENCE.md](SCIENCE.md
 `docs/softwarestand.md` (beide jetzt Verweise). Planung eines eigenen Kerns (ruht, nicht aufgegeben):
 [legacy/planung-eigener-kern](legacy/planung-eigener-kern/README.md).
 
+Adminerweiterung 18.11.2026: Laufzweck und Tags werden bei neuen Fällen/Batchfällen
+eingefroren, Kategorien dynamisch angezeigt; Bestandseinordnung bleibt abgeleitet.
+Metadaten je Fall aufklappbar, Rasterherkunft ausdrücklich angezeigt. Profile mit
+Untertabs, einzelne Nutzerformulare über Suchdropdown; Besuchsverlauf mit Nutzer-
+und Zeitfiltern. Komponenten- und Browserprüfungen mit künstlichen Eingaben,
+keine Simulationen gestartet. Einzelheiten: [Anleitung](docs/web/anleitung.md#pipelineübersicht-im-adminbereich).
+
+Kartenablesung 18.11.2026: sofort sichtbare Koordinaten und Werte für XY/XZ/YZ,
+Hof-/Schattenkarten, Einzel-/Zusatz- und Vergleichskarten. Abschaltbar mit
+Browserpersistenz, auf der Hofkarte beim Digitalisieren automatisch unterdrückt.
+Projizierte Ost-/Nordkoordinaten samt EPSG zusätzlich zu Modell-X/Y aus dem
+gespeicherten Fall-Static und der Kernmaske, einschließlich Drehung. Rechtsklick kopiert
+Text ohne Maßnahme oder Messpunkt; Clipboardfallback für LAN-Browser. Node- und
+Browserprüfungen mit synthetischen Feldern sowie analytische Schnittprüfungen.
+Die Oberfläche lädt beim Ablesen keine Modelldaten nach.
+
 ## Steht
 
 | Bereich | Stand | Einstieg |
 |---|---|---|
+| Adminnavigation und Fallkennzeichnung | 18.11.2026, Basis `fb03895` plus uncommittierter Arbeitsstand: Tabs Simulationen/Profile/Nutzerzugänge/JSON mit Tastaturbedienung und erhaltener Formulareingabe; Fälle nach Domain gruppiert und mit Domain-/Inhaltsfarben samt Textlabels versehen. Kombinierte Domain-, Inhalts- und Archivfilter ohne zusätzliche Serverabfrage. Node-Bedienungstests sowie isolierte Browserprüfungen für Profil- und Nutzerbearbeitung bestanden; keine Simulationen oder Warteschlangen verändert | [Adminübersicht](docs/web/anleitung.md#pipelineübersicht-im-adminbereich) |
+| Pipeline und vereinfachte Ressourcenplanung | 18.11.2026, Basis `fb03895` plus uncommittierter Branch `scheduler-ressourcen`: rein lesende Aufnahme mit neun offenen Fällen (einer laufend, zwei wartend, vier geplant, zwei vorbereitet); Adminübersicht mit Zweck, Einordnung, Archivfilter und realen RAM-/CPU-Werten ergänzt. Gezielte Berechnungs-, Pipeline-, Berechtigungs-, Start-/Ablage- und Frontendtests bestanden. Adminübersicht im Webserver aktiviert und per authentifizierter API geprüft; ausschließlich Webserver neu gestartet, dieselben acht PALM-PIDs und Startzeiten davor/danach bestätigt. Keine Modellstarts. Nach Nutzerkorrektur keine systemd-/OOM-Beendigung mehr, keine Live-Abbruchtests. Speicherschätzung mit ausdrücklich angenommenen Feldzahlen bleibt eine Planung, keine garantierte PALM-Allokationsobergrenze | [Aufnahme und Empfehlungen](docs/pipeline-pruefung.md), [Betriebsregeln](docs/web/anleitung.md#ressourcenscheduler) |
+| Technischer Referenzausschnitt bis 50 × 50 m | Werkzeug für gittertreue mittige Ausschnitte vorhandener Standortpakete oder der synthetischen Legacy-Szene; erhält Materialangaben und Drehung, schreibt ausschließlich neue externe Pakete mit Herkunft und Prüfsummen. Am 18.11.2026 auf Basis `fb03895` mit dem ergänzten, uncommittierten Werkzeug: acht Ausschnitttests und zwei Werkzeugverzeichnis-Tests bestanden; Legacy-Ausschnitt erzeugt, Transportvergleich seiner 13 Felder ohne Abweichung. Kein Modellstart; realer Liebig-Ausschnitt und Laufzeitmessung offen. Dokumentationsprüfung weiterhin mit den drei bekannten Fehlzielen | [Werkzeug und Grenzen](docs/werkzeuge.md#referenzausschnitt-bis-50--50-m) |
 | V2-Abschluss des ersten Folgeabschnitts | 18.11.2026: 37 Material-, Referenz- und Static-Vergleichstests gemeinsam bestanden, externe palm_csd-Importe und _palm_src-Dateizugriffe dabei gesperrt. Vollständiges Materialschema, Syntax und aktueller Extraktorhash geprüft; Literaturansicht synchron. Dokumentationsprüfung weiterhin mit denselben drei bekannten Fehlzielen. O01/O02 als begrenzte Standortstufe, synthetischer Teil O03 sowie N01/N02 umgesetzt; O08 nur Archivvergleich abgeschlossen. Reale Paket-/Resolver-Fallparität, fachliche Profil-/Literaturfragen und späterer Modellanschluss bleiben offen | [Commits und Aufgabenstatus](docs/v2-bericht.md) |
 | V2: realer Liebig-Archivvergleich | 18.11.2026: drei freigegebene INPUT-Static-Driver mit je 40 Feldern lesend verglichen. ist_2_u4 → ist_3: 31 gleich, 9 unterschiedliche Parameterbelegungen (erst Füllwerte, dann explizite Gebäudewerte). ist_3 → Maßnahmenfall: 32 gleich, 8 abweichend; origin_time zusätzlich 3 h verschieden. Ein synthetischer NetCDF-Test und zwölf Referenztests bestanden. Kein Nachweis einer Resolveränderung, keine Ergebnis-/Prozessprüfung; Paket-/Resolver-Fallparität mangels zusätzlicher Freigaben noch offen | [Prüfbericht](docs/v2-liebig-static-vergleich.json), [Einordnung](docs/v2-bericht.md#ergänzung-tatsächlich-gelesene-liebig-static-driver) |
 | V2-N02: Rasterizer-Katalog | 18.11.2026: eigene unvollständige CODES-Tabelle durch Laden des verbindlichen Kernkatalogs ersetzt. Zwei isolierte Tests prüfen alle 17 Namen, unveränderte Codes 1–12 und neue Codes 13–17. Rasterizer nicht gestartet, keine Projektdaten verändert; Extraktor prüft die berechnete Zuordnung statisch ohne Modulimport | [V2-O05](docs/v2-bericht.md#offene-schritte-und-abnahmekriterien), `core/tests/test_materialcodes.py` |
@@ -179,3 +198,45 @@ Projekt (KC_DATEN/projekte/<p>)                       Weboberfläche
 ```
 
 Jeder ausgeführte Befehl steht im `batch.log` und im Erweitert-Modus der Weboberfläche.
+
+## Vorgelagertes Fallrezept
+
+Umgesetzt am 18.11.2026 im Arbeitsstand: `core/klimacheck_core/fallrezept.py`
+prüft und vervollständigt den gemeinsamen Vertrag aus [spec/fallrezept.md](spec/fallrezept.md).
+Web-Einzelfälle und Batches erhalten vor dem Modellbau `<fall>_rezept.json`.
+Die vorgelagerte `projekt.json` des [Projektläufers](site/gemeinsam/scripts/projekt.py)
+plant weiterhin Varianten × Klima × Rechenprofile; dessen Batchvorbereitung
+verwendet denselben Vertrag. Direkte CLI-Argumente werden zuerst in ein Rezept
+übersetzt. `--nur-rezept` erzeugt ausschließlich die Vorbereitung;
+`--rezept DATEI` baut daraus, ohne zusätzliche Parameterüberschreibung.
+
+Das Rezept enthält Projekt/Domain/Szenario, alle Recheneinstellungen einschließlich
+expliziter automatischer Ableitungsregeln, eingefrorenes Wetter und Szenario,
+Ausgabeprofil, Zweck/Tags und gegebenenfalls die PALM-Startkonfiguration.
+Eingabeprüfsummen erkennen geänderte Basisdateien und hinzugefügte optionale
+Paketdateien. Neue Batchbefehle binden außerdem den Rezepthash; Einzelstarts
+verwenden die gespeicherte Startkonfiguration. Reiner CLI-Fallbau ohne diese
+Konfiguration startet keine Simulation. Bereits gebaute Fälle werden vom neuen
+Fallbau nicht überschrieben, alte Startskripte und Fälle nicht umgeschrieben.
+
+Das nachträgliche `_fall.json` bleibt Bauprotokoll und verweist auf das Rezept
+samt Hash. Die rein lesende Adminübersicht zeigt Rezepte auch vor dem Fallbau;
+die Ergebnisablage übernimmt Rezept und eingefrorene Eingaben. Vertrags-,
+CLI-, Web-, Batch- und Ablagetests mit künstlichen Eingaben; keine echten
+Simulationen oder Speicherlasttests gestartet.
+
+Nächster fachlicher Schritt bleibt der kleine technische Referenzvergleich.
+Eine gemeinsame Steuerdatei belegt noch keine physikalische Ergebnisparität.
+
+Testabschottung 18.11.2026: Ein bestehender Profil-Katalogtest importierte
+unerwartet externes `palm_csd`, weil dessen Pfad bereits als Modulkonstante
+vorlag. Die Testfixture sperrt jetzt die externe Ladefunktion selbst;
+Katalogtests verwenden ausdrücklich gesetzte Attrappen. Kein Modelllauf wurde
+dabei gestartet.
+
+Betriebsprüfung 18.11.2026, Arbeitsstand auf Basis von
+`fb0389593bd1d9b9d65fe0731a0bc3746059b8b0` (Erweiterungen noch uncommittet):
+Nur den Webserver für die Adminerweiterung neu gestartet, Admin-API erreichbar
+und ohne gemeldete Metadatenfehler. Unmittelbar davor/danach alle acht
+PALM-Prozessidentitäten einschließlich Startzeiten unverändert;
+laufender Fall `kc_opendata_steinmuehle_ist_5`.
