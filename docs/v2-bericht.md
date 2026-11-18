@@ -6,6 +6,32 @@ Korrekturen. Dieser Bericht trennt implementierte Änderungen, geprüfte
 Übereinstimmung und noch offene Nachweise. Die Kennungen bleiben bei
 Fortschreibungen erhalten.
 
+## Gesicherte Umsetzungsschritte
+
+| Commit | Schritt und Grenze |
+| --- | --- |
+| `26acce9` | Materialbestand und Korrekturen V2-K01–K07. |
+| `25a446d` | V2-Bericht mit quantifiziertem Katalogvergleich und offenen Abnahmekriterien. |
+| `90707f7` | Referenzvertrag 0.1; Standort und nachgelagerte Fallstufe getrennt. |
+| `d637202` | Unveränderlicher Standort-Resolver, zunächst acht gezielte Tests. |
+| `2198aae` | Feldweiser Parallelvergleich; gemeinsam zwölf Referenztests. |
+| `6540394` | Testisolierung nach Vorfall V2-T01; zwölf Tests unter externer Zugriffssperre erneut bestanden. |
+| `68859b7` | N01: 29 Tiefenbeschriftungen korrigiert; keine anderen Cachewerte geändert. |
+| `c680191` | N02: alle 17 Materialcodes aus Kernkatalog, bestehende Codes erhalten. |
+| `1c5c23f` | Drei reale INPUT-Static-Driver untereinander verglichen; Paket-/Resolver-Fallparität weiterhin offen. |
+
+Die zugehörigen Commit-Nachrichten enthalten jeweils Anlass, Änderung, Prüfung
+und verbleibende Grenzen. Keine Simulation wurde gestartet, gestoppt oder verändert.
+
+Gemeinsame Abschlussprüfung am 18.11.2026: **37 Tests bestanden**, während
+externe palm_csd-Importe, Generator-/Verfügbarkeitsfunktionen und Dateiöffnungen
+unter `_palm_src` ausdrücklich gesperrt waren. Geprüft wurden die neuen
+Material-, Referenz- und Static-Vergleichskomponenten; kein vollständiger
+Gesamttest aller alten Repositorykomponenten. Zusätzlich vollständiges
+Materialschema, Syntax, Extraktorhash und Whitespace geprüft. Die Literaturansicht
+ist synchron. Die Dokumentationsprüfung meldet weiterhin genau die drei unter
+O10 geführten fehlenden Bestandsziele. Keine neue unabhängige Literaturprüfung.
+
 ## Zweck und Grenze der Homogenisierung
 
 KlimaCheck besitzt bisher mehrere Parameterwege: Katalogvorgaben, importierte

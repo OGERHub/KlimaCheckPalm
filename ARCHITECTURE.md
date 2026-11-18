@@ -44,6 +44,14 @@ gespeicherter Rohangaben (`--bestand`, ohne externe Quellenzugriffe). SI-Vorwert
 Schichtbelege, Varianten und offene Literatur-/Normalisierungsfragen werden dabei
 explizit geprüft beziehungsweise ausgewiesen; fehlende Daten werden nicht ersetzt.
 
+Die zusätzliche API `core/klimacheck_core/referenzzustand.py` friert den Standort
+nach Maßnahmen als unveränderliche Referenzstufe 0.1 ein. Sie wird nicht durch
+produktive Fallbau-/GUI-Wege aufgerufen. Antrieb und thermische Initialisierung
+sind dadurch noch nicht vollständig physikalisch aufgelöst. Der Parallelvergleich
+verwendet denselben vorhandenen PALM-Adapter; Transportparität und unabhängige
+Modellvalidierung sind getrennte Nachweise. Vertrag und Fortschritt:
+[Referenzzustand](spec/referenzzustand.md), [V2-Bericht](docs/v2-bericht.md).
+
 ## Vom Ort zum Ergebnis
 
 ```text

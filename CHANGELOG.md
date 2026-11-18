@@ -7,6 +7,16 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- V2-Referenzvertrag und paralleler Standort-Resolver: vollständige Momentaufnahme
+  nach Maßnahmen, unveränderliche Raster/Metadaten, Herkunft und gemeinsame
+  Materialverweise; keine produktive Umstellung und noch kein vollständiger Laufzustand.
+- Feldweiser Transportvergleich sowie lesender, speichersparsamer Vergleich
+  archivierter INPUT-Static-Driver. Reale Liebig-Befunde mit Dateihashes und
+  klarer Trennung von Eingabeunterschieden, Maßnahmen und Ergebnisvalidierung.
+- Materialhilfe: 29 Tiefenbeschriftungen berichtigt; übrige Cachewerte unverändert.
+  OpenData-Rasterizer lädt alle 17 Materialcodes aus dem Kernkatalog; Codes 1–12 erhalten.
+- Referenztests nach erkanntem unzulässigem indirektem Verfügbarkeitszugriff
+  auf isolierte synthetische Fixtures umgestellt; Vorfall V2-T01 dokumentiert.
 - Materialdatenbank Schema 0.2: zehn falsch skalierte hydraulische Vorwerte
   aus unveränderten Rohangaben korrigiert, getrennte Schichtbelege und Tiefenableitung,
   sechs normalisierte Eigenschaften der zweiten Pflanzenvariante und drei explizite
