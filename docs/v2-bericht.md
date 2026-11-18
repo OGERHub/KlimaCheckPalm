@@ -107,7 +107,7 @@ durch den v2-Commit.
 
 | Kennung | Status | Was und warum | Erledigt, wenn … |
 | --- | --- | --- | --- |
-| V2-O01 | offen; nächster Schritt | Vertrag des Referenzzustands: Einheiten, Raumbezug, Oberfläche, Untergrund, Pflanzen, Gebäude und Antrieb sowie Vorrangregeln festlegen. | Alle dargestellten Angaben haben Bedeutung, Herkunft, Gültigkeitsbereich und expliziten Umgang mit fehlenden/mehrdeutigen Angaben. |
+| V2-O01 | Vertrag 0.1 erstellt und gegen Bestandscode geprüft | [Referenzvertrag](../spec/referenzzustand.md): Standort nach Maßnahmen, Raum-/Höhenbezug, Herkunft, fehlende Laufblöcke und konkrete Adapterreihenfolge. Vollständiger thermischer/meteorologischer Laufzustand bleibt spätere Stufe. | Vertrag enthält Bedeutung und Abnahmegrenzen; Implementierung und Feldparität folgen in O02/O03. |
 | V2-O02 | offen | Resolver parallel zum bestehenden Fallbau implementieren; erst eine konkrete Szene macht die wirksamen Kombinationen sichtbar. | Auflösung ist wiederholbar, Überschreibungen nachvollziehbar, keine verdeckten Ersatzwerte; produktive Leser bleiben zunächst unverändert. |
 | V2-O03 | offen | Referenzzustand gegen bisherige Modelleingaben vergleichen. | Abweichungen von Typen, Parameterfeldern, Masken, Schichten, Geometrie und Bezugssystemen werden feldweise gemeldet; tolerierte numerische Unterschiede ausdrücklich begründet. |
 | V2-O04 | offen; bestehender Fehler N01 | Falsche Tiefenbeschriftung der Materialhilfe korrigieren. | Beschriftungen stimmen mit den vorhandenen PALM-Schichtdicken überein; Modelleingaben bleiben unverändert. |
