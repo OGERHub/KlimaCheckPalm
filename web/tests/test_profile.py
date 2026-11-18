@@ -485,6 +485,7 @@ class ProfilAPI(unittest.TestCase):
     def test_admin_katalog_abmelden_und_statische_seiten(self):
         self.assertEqual(self.api("GET", "/api/admin/katalog")[0], 401)
         self.assertIn("les_standard", self.api("GET", "/api/admin/katalog", admin=True)[2]["rechenprofile"])
+        self.assertTrue(self.api("GET", "/api/admin/katalog", admin=True)[2]["profilvorlagen"]["bachelor_modellieren_2026"]["darstellung"]["assistent"]["lernmodus"])
         self.assertIn(b"Admin", self.api("GET", "/")[2])
         self.assertEqual(self.api("GET", "/profile.js")[0], 200)
         self.assertEqual(self.api("GET", "/kartenwerte.js")[0], 200)
@@ -527,6 +528,12 @@ class ProfilAPI(unittest.TestCase):
         from fastapi.responses import HTMLResponse
         admin_test = """<script>(async()=>{try{
           await api('/api/admin/anmelden',{passwort:'nur_test'});await laden();
+          const aktivVorher=D.aktiv,bachelor='bachelor_modellieren_2026';delete D.profile[bachelor];
+          $('profilvorlage').value=bachelor;await $('vorlageuebernehmen').onclick();
+          if(aktuell!==bachelor||D.aktiv!==aktivVorher||D.profile[bachelor].unterricht.projekte.length)throw Error('Vorlage verändert Aktivierung oder Projektfreigabe');
+          D.profile[bachelor].titel='Eigener Kurstitel';await $('vorlageuebernehmen').onclick();
+          if(D.profile[bachelor].titel!=='Eigener Kurstitel')throw Error('Vorlagenübernahme überschreibt bestehendes Profil');
+          zeigen(aktivVorher);
           $('admin-tab-profile').click();
           if($('admin-panel-profile').hidden||!$('admin-panel-simulationen').hidden)throw Error('Profil-Tab nicht sichtbar');
           const titelVorTabwechsel=$('titel').value;$('titel').value='Ungespeicherte Tabprobe';
@@ -690,6 +697,43 @@ class ProfilAPI(unittest.TestCase):
           if(rezeptPlan.rezept.rechnung.modus!=='oberflaeche')throw Error('Entdecken speichert lange LES');
           document.body.dataset.test='PASS';
         }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
+        kurs_test = """<script>(async()=>{try{
+          for(let i=0;i<100&&!Z;i++)await new Promise(r=>setTimeout(r,30));
+          if(!Z)throw Error('Beispielort fehlt');
+          const profil=KCProfil.aktuell().profil;if(!profil.darstellung.assistent.lernmodus)throw Error('Kursprofil fehlt');
+          await fallFormularOeffnen();const ff=document.getElementById('fallformular');
+          if(!ff?.open||!ff.dataset.lernpfad||ff.matches(':modal'))throw Error('Lernpfad nicht schwebend');
+          if(ff.querySelectorAll('nav button').length!==5||ff.querySelector('#ff-speichern'))throw Error('Lernpfad zeigt Fallbau statt Aufträge');
+          let klicks=0;const extern=document.createElement('button');extern.textContent='Karte bedienen';extern.onclick=()=>klicks++;document.body.append(extern);extern.click();
+          if(klicks!==1||extern.inert||document.body.inert)throw Error('Hintergrund nicht bedienbar');
+          const notiz=ff.querySelector('#ff-lernnotiz');notiz.value='Asphalt-Hotspot; LST ist keine Lufttemperatur';notiz.dispatchEvent(new Event('input'));
+          ff.querySelector('#ff-erledigt').click();ff.querySelector('#ff-aktion-ansehen').click();
+          if(document.getElementById('fallformular')!==ff||!ff.open)throw Error('Kartenaktion verliert Lernpfad');
+          if(ff.querySelector('#ff-fortschritt').textContent!=='1 von 5 Aufträgen selbst geprüft')throw Error('Fortschritt fehlt');
+          ff.querySelector('nav button:nth-child(3)').click();
+          if(!ff.querySelector('#ff-aktion-baum')||!ff.querySelector('#ff-aktion-rechteck'))throw Error('Maßnahmenaktionen fehlen');
+          ff.querySelector('#ff-aktion-baum').click();for(let i=0;i<100&&werkzeug!=='baum';i++)await new Promise(r=>setTimeout(r,20));
+          if(werkzeug!=='baum'||!ff.open)throw Error('Digitalisieren verliert Orientierung');
+          ff.querySelector('nav button:nth-child(4)').click();ff.querySelector('#ff-aktion-vergleichen').click();await new Promise(r=>setTimeout(r,10));
+          if(!ff.querySelector('#ff-aktionshinweis').textContent.includes('Noch kein Ist-/Maßnahmenpaar'))throw Error('Fehlende Ergebnisse nicht ehrlich angezeigt');
+          ff.querySelector('#ff-minimieren').click();if(!ff.querySelector('.ff-lerninhalt').hidden)throw Error('Verkleinern fehlt');
+          await fallFormularOeffnen();if(document.getElementById('fallformular')!==ff||ff.querySelector('.ff-lerninhalt').hidden)throw Error('Erneuter Einstieg verliert Lernpfad');
+          ff.querySelector('nav button').click();if(ff.querySelector('#ff-lernnotiz').value!==notiz.value||!ff.querySelector('#ff-erledigt').checked)throw Error('Notiz oder Fortschritt verloren');
+          const kopf=ff.querySelector('.ff-kopf'),r=kopf.getBoundingClientRect();kopf.setPointerCapture=()=>{};
+          kopf.dispatchEvent(new PointerEvent('pointerdown',{button:0,pointerId:1,clientX:r.x+5,clientY:r.y+5}));
+          kopf.dispatchEvent(new PointerEvent('pointermove',{pointerId:1,clientX:r.x+25,clientY:r.y+25}));kopf.dispatchEvent(new PointerEvent('pointerup',{pointerId:1}));
+          if(!ff.style.left)throw Error('Lernpfad nicht verschiebbar');
+          let exporttext='';const erzeugen=URL.createObjectURL;URL.createObjectURL=b=>{b.text().then(t=>exporttext=t);return erzeugen(b)};
+          ff.querySelector('#ff-lernnotiz-download').click();await new Promise(r=>setTimeout(r,20));
+          if(!exporttext.includes(notiz.value)||!exporttext.includes('kein Simulations- oder Validierungsnachweis'))throw Error('Lernnotiz exportiert falschen Inhalt');
+          ff.querySelector('#ff-schliessen').click();await fallFormularOeffnen();
+          const neu=document.getElementById('fallformular');if(neu.querySelector('#ff-lernnotiz').value!==notiz.value)throw Error('Wiederöffnen verliert Notiz');
+          const projekt=Z.standort;Z.standort='anderes_projekt';neu.querySelector('#ff-aktion-ansehen').click();await new Promise(r=>setTimeout(r,10));
+          if(!neu.querySelector('#ff-aktionshinweis').textContent.includes('Projekt wurde gewechselt'))throw Error('Alte Aufgabe wirkt unbemerkt auf neues Projekt');Z.standort=projekt;
+          const cfg=profil.darstellung.assistent,editor=KCFallformular.editor(document.createElement('div'),cfg),zurueck=editor.lesen();
+          if(!zurueck.lernmodus||JSON.stringify(zurueck.schritte)!==JSON.stringify(cfg.schritte.map(s=>({baustein:s.baustein,titel:s.titel,text:s.text,grafik:s.grafik,abschluss:s.abschluss,aktionen:s.aktionen}))))throw Error('Admineditor verliert Kursaufträge');
+          document.body.dataset.test='PASS';
+        }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
         # Testseiten nur auf dieser kurzlebigen, lokal gebundenen Instanz.
         async def admin_seite():
             return HTMLResponse((self.server.STATIC / "admin.html").read_text().replace("</body>", admin_test + "</body>"))
@@ -697,9 +741,12 @@ class ProfilAPI(unittest.TestCase):
             return HTMLResponse((self.server.STATIC / "index.html").read_text().replace("</body>", main_test + "</body>"))
         async def kind_seite():
             return HTMLResponse((self.server.STATIC / "index.html").read_text().replace("</body>", kind_test + "</body>"))
+        async def kurs_seite():
+            return HTMLResponse((self.server.STATIC / "index.html").read_text().replace("</body>", kurs_test + "</body>"))
         self.server.app.add_api_route("/__test_admin", admin_seite)
         self.server.app.add_api_route("/__test_main", main_seite)
         self.server.app.add_api_route("/__test_entdecken", kind_seite)
+        self.server.app.add_api_route("/__test_kurs", kurs_seite)
         sock = socket.socket()
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -713,11 +760,16 @@ class ProfilAPI(unittest.TestCase):
             self.assertTrue(server.started)
             with patch.object(self.sp, "gattungen", return_value=[{"typ":82,"gattung":"Tilia","hoehe_m":12,"kronendurchmesser_m":3,"form":3,"lai_sommer":4,"projektwerte":True},{"typ":44,"gattung":"Larix","hoehe_m":12,"kronendurchmesser_m":3,"form":3,"lai_sommer":4,"projektwerte":False}]), \
                  patch("klimacheck_core.palm_baum.aufgeloest", return_value=({"typ":1,"hoehe":12,"kronendurchmesser":3,"lai":4,"form":3}, {"lai":"Testbibliothek"})):
-                for seite in ("admin", "main", "entdecken"):
+                for seite in ("admin", "main", "entdecken", "kurs"):
                     if seite == "entdecken":
                         konfig = profile.Profile(self.pfad).lesen()
                         konfig["aktiv"] = "entdecken"
                         konfig["profile"]["entdecken"]["unterricht"]["projekte"] = ["hof"]
+                        profile.Profile(self.pfad).speichern(konfig)
+                    if seite == "kurs":
+                        konfig = profile.Profile(self.pfad).lesen()
+                        konfig["aktiv"] = "bachelor_modellieren_2026"
+                        konfig["profile"][konfig["aktiv"]]["unterricht"]["projekte"] = ["hof"]
                         profile.Profile(self.pfad).speichern(konfig)
                     r = subprocess.run([chrome, "--headless", "--no-sandbox", "--disable-gpu", "--disable-background-networking",
                                         "--disable-component-update", "--disable-sync", "--no-first-run", "--no-default-browser-check",
@@ -735,6 +787,28 @@ class ProfilAPI(unittest.TestCase):
 
 
 class Schema(unittest.TestCase):
+    def test_bachelorkurs_ohne_laufstart_und_ohne_projektfreigabe(self):
+        d = profile.pruefe(json.loads(profile.VORLAGE.read_text()))
+        p = d["profile"]["bachelor_modellieren_2026"]
+        self.assertEqual(p["unterricht"]["projekte"], [])
+        self.assertEqual(profile.rechenwerte(p)["modus"], "oberflaeche")
+        self.assertEqual(p["rechnung"]["veraenderbar"], [])
+        self.assertFalse(profile.hat(p, "rechnen"))
+        self.assertFalse(profile.hat(p, "batch"))
+        a = p["darstellung"]["assistent"]
+        self.assertTrue(a["lernmodus"])
+        self.assertEqual(len(a["schritte"]), 5)
+        for s in a["schritte"]:
+            self.assertTrue(s["abschluss"])
+        for wert in ("true", 1, None):
+            b = copy.deepcopy(a)
+            b["lernmodus"] = wert
+            with self.assertRaises(ValueError):profile.assistent_pruefen(b)
+        for feld, wert in (("abschluss", ""), ("aktionen", ["starten"]), ("aktionen", None), ("aktionen", ["baum", "baum"])):
+            b = copy.deepcopy(a)
+            b["schritte"][0][feld] = wert
+            with self.assertRaises(ValueError):profile.assistent_pruefen(b)
+
     def test_assistentenbaukasten_prueft_module_texte_und_beschriftungen(self):
         d=json.loads(profile.VORLAGE.read_text())
         a={"titel":"Unser Lernpfad","einleitung":"Aufgabe", "schritte":[{"baustein":k,"titel":k,"text":"","grafik":"baum"} for k in ("ueberblick","rechnung","modell","pruefen")],"beschriftungen":{"tag":"Messtag"}}

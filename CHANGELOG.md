@@ -7,6 +7,12 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Schwebender Bachelor-Lernpfad `bachelor_modellieren_2026`: Hotspot, Hypothese,
+  Maßnahme, Befund/Prognose und Modellkritik. Verschieben, Verkleinern, Notizen,
+  Selbstprüfung und Textexport; vorhandene Oberflächenpaare gezielt auswählen.
+  Aufträge, Abschlusskriterien und Kartenaktionen im Admin-Baukasten editierbar.
+  Profilvorlage zunächst ohne Projekt- oder Rechenfreigabe; keine Modellstarts.
+
 - Anmeldelink `/anmelden#token=…`: vorhandene Token-/Cookie-Anmeldung im Browser
   übernehmen, URL bereinigen; persönliche Hinweisbestätigung bleibt erhalten.
 

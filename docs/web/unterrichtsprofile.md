@@ -45,6 +45,51 @@ Technische Ablage: optional `darstellung.assistent` mit `titel`, `einleitung`,
 `schritte` (Baustein, Titel, Text, Grafik) und `beschriftungen`. Bestehende Profile
 ohne diesen Block verwenden den Standardassistenten.
 
+### Schwebender Lernpfad für den Bachelor-Kurs
+
+Die Profilvorlage **`bachelor_modellieren_2026`** verbindet die vorhandene
+Satelliten-LST-Auswertung mit physikalischer Oberflächenmodellierung in einer
+Kurssitzung: Hotspot und Frage → Prozesshypothese → eine Maßnahme → Befund oder
+Prognose → Urteil und Grenzen. Der Oberflächenmodus gibt Luft und Wind vor;
+aus ihm wird keine berechnete Luftabkühlung abgeleitet. LES bleibt außerhalb
+dieses Kurspfads. Didaktische Grundlagen und Modellgrenzen: [SCIENCE](../../SCIENCE.md).
+
+Im Admin-Baukasten **Schwebender Lernpfad** einschalten, je Schritt einen
+Arbeitsauftrag, ein **Weiter, wenn …**-Kriterium und bei Bedarf Kartenaktionen
+angeben. Alle fünf Denk-/Dokumentationsschritte sind im Kurs Pflicht;
+Digitalisieren und neue Rechnungen sind es nicht. Das Fenster ist nicht modal:
+am Kopf verschieben, verkleinern und über **Assistent** fortsetzen. Die Karte
+bleibt bedienbar. Notizen, aktuelle Position und eigene Häkchen bleiben beim
+Schrittwechsel und Wiederöffnen innerhalb derselben geöffneten Seite erhalten.
+Sie werden weder serverseitig gespeichert noch nach dem Neuladen wiederhergestellt.
+**Lernnotiz herunterladen** sichert Aufträge, Notizen, Selbstprüfung und letzte
+Kartenhinweise lokal als Text. Häkchen sind keine fachliche Bewertung.
+
+Der Vergleichsschritt bietet ausschließlich abgeschlossene Oberflächenfälle
+des gewählten Projekts als Ist-/Maßnahmenauswahl an. Modus, Gittergröße, Antrieb
+und Zeitbezug werden vor dem Öffnen verglichen; die vorhandene Ergebnisansicht
+bleibt für weitere Hinweise zuständig. Neu gezeichnete Ideen werden nicht als
+berechnete Variante ausgegeben. Fehlt ein Paar, wird die Erwartung ausdrücklich
+als noch ungeprüfte Prognose dokumentiert. Kein Lernpfadknopf startet ein Modell.
+
+Über **Admin → Profile → Mitgelieferte Profilvorlage** lässt sich der Kurs
+als neues Profil übernehmen. Ein vorhandenes Profil derselben Kennung wird
+nicht überschrieben. Erst **Speichern und anwenden** schreibt den Entwurf;
+das aktive Profil wird dabei nicht automatisch gewechselt.
+
+Die mitgelieferte Profilvorlage hat zunächst **keine Projektfreigabe und keine
+Rechenrechte**. Sie wird nicht automatisch zum aktiven Profil und legt keine
+Nutzergruppe an. Zuerst einen vorhandenen Marburger Fall zuordnen, anschließend
+das Profil den gewünschten Zugängen zuweisen. Ein eigenes Gruppenprojekt und
+Kopien von Ergebnissen sind davon getrennte Einrichtungsschritte.
+
+Technisch ergänzt der optionale Schalter `darstellung.assistent.lernmodus`
+die vorhandenen Text-/Grafikmodule um `abschluss` und `aktionen` je Schritt.
+Alte Profile funktionieren unverändert. **Vor Installation eines solchen Profils
+eine Webinstanz mit der neuen Profilprüfung laden**; ältere laufende Prozesse
+kennen die zusätzlichen Schlüssel nicht. Die versionierte Vorlage allein
+ändert keine bestehende lokale Profildatei.
+
 ## Aktivieren und pflegen
 
 ### Drei Arbeitsabläufe

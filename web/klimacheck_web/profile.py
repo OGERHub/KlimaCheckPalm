@@ -22,6 +22,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 ASSISTENT_SCHRITTE = {"ueberblick", "modell", "wetter", "rechnung", "pruefen"}
 ASSISTENT_GRAFIKEN = {"", "gebaeude", "utci", "begruenung", "baum", "palmbaum", "tiefe", "oberflaeche", "wind", "bilanz", "luft", "mrt", "vegetation"}
+ASSISTENT_AKTIONEN = {"ansehen", "baum", "rechteck", "vergleichen"}
 VORLAGE = Path(__file__).with_name("unterrichtsprofile.json")
 COOKIE = "kc_admin"
 GUELTIG_S = 8 * 3600
@@ -112,7 +113,9 @@ def rechenwerte(p):
 
 def assistent_pruefen(a):
     """Inhalte und Anordnung prüfen; Berechtigungen bleiben davon getrennt."""
-    _objekt(a,("titel","einleitung","schritte","beschriftungen"),"Assistent")
+    _objekt(a,("titel","einleitung","schritte","beschriftungen") + (("lernmodus",) if "lernmodus" in a else ()),"Assistent")
+    if "lernmodus" in a and type(a["lernmodus"]) is not bool:
+        raise ValueError("Assistent: lernmodus braucht true/false")
     def text(v,maximum,leer=True):
         if not isinstance(v,str) or len(v)>maximum or (not leer and not v.strip()):
             raise ValueError("Assistent: Text fehlt oder ist zu lang")
@@ -122,7 +125,15 @@ def assistent_pruefen(a):
         raise ValueError("Assistent: zwei bis fünf vorhandene Bausteine auswählen")
     ids=[]
     for s in schritte:
-        _objekt(s,("baustein","titel","text","grafik"),"Assistent-Schritt")
+        _objekt(s,("baustein","titel","text","grafik") + tuple(k for k in ("abschluss","aktionen") if k in s),"Assistent-Schritt")
+        if "abschluss" in s:
+            text(s["abschluss"],1000)
+        if a.get("lernmodus"):
+            text(s.get("abschluss"),1000,False)
+        if "aktionen" in s:
+            _liste(s["aktionen"],"Assistent-Aktionen",ASSISTENT_AKTIONEN)
+            if s["aktionen"] is None:
+                raise ValueError("Assistent: Aktionen brauchen eine explizite Liste")
         if not isinstance(s["baustein"],str) or not isinstance(s["grafik"],str) or s["baustein"] not in ASSISTENT_SCHRITTE or s["grafik"] not in ASSISTENT_GRAFIKEN:
             raise ValueError("Assistent: unbekannter Baustein oder Grafik")
         text(s["titel"],100,False);text(s["text"],2000);ids.append(s["baustein"])

@@ -210,6 +210,23 @@ kein öffentliches Deployment wurden geprüft. [Netzbetrieb](docs/web/netzbetrie
 
 ## Vorgelagertes Fallrezept
 
+Bachelor-Lernpfad am 19.11.2026 ergänzt: fünf Schritte vom Satelliten-Hotspot
+zur physikalischen Oberflächenmodellierung, verschiebbares nicht modales Fenster,
+Notizen und Selbstprüfung mit lokalem Textexport. Admin-Baukasten unterstützt
+Abschlusskriterien und Kartenaktionen; mitgelieferte Profilvorlagen lassen sich
+ohne Überschreiben bestehender Profile und ohne Aktivierungswechsel übernehmen.
+Profilvorlage `bachelor_modellieren_2026`
+ohne Projekt-/Rechenfreigabe; keine Aktivierung, Gruppe oder Datenkopie eingerichtet.
+40 Profil-/API-/Strukturprüfungen einschließlich isolierter Browserprüfung
+bestanden. Rein lesende Fallaufnahme: OpenData-Steinmühle hat fünf als fertig
+markierte Oberflächenfälle; Ist, Bäume und Entsiegelung stimmen in den geprüften
+Gitter-/Wetter-/Zeitmetadaten überein. Ergebnisse nicht fachlich ausgewertet,
+keine Simulation gestartet und kein Webserver neu gestartet.
+Literatur und Webhilfe aktualisiert; Dokumentationsprüfung weiterhin mit den
+drei bekannten fehlenden Zielen. Die angeforderte Quarto-Kursseite samt drei
+eigenen SVG-Schemata wurde lokal ohne Renderwarnungen geprüft; Übertragung ins
+Kursrepository zunächst durch HTTP 403 des GitHub-Connectors verhindert.
+
 Lehrpfad-Baukasten im Profil-Untertab Assistent ergänzt: vorhandene Schritte
 auswählen/ordnen, Titel, Aufgaben, Erklärtexte, bestehende Grafiken und
 Feldbeschriftungen anpassen. Bestehende Profile ohne Anpassung bleiben verwendbar.

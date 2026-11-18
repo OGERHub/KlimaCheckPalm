@@ -34,8 +34,49 @@ globalThis.KCFallformular=(()=>{
   ziel.append(l);return {input,setzen:v=>{if(auto){auto.checked=v===null;input.disabled=gesperrt||auto.checked}if(art==='bool')input.checked=!!v;else input.value=v??''},lesen:()=>art==='bool'?input.checked:auto?.checked?null:art==='date'?input.value:art==='select'?(key==='stufe'?Number(input.value):input.value):Number(input.value)};
  }
  function vorgabe(){return {titel:'Simulationsassistent',einleitung:'',schritte:Object.entries({ueberblick:'Überblick',modell:'Modell',wetter:'Wetter',rechnung:'Rechnung',pruefen:'Prüfen'}).map(([baustein,titel])=>({baustein,titel,text:'',grafik:''})),beschriftungen:{}}}
+ const AKTIONEN={ansehen:'Ort auf der Karte ansehen',baum:'Baum als Maßnahme setzen',rechteck:'Fläche entsiegeln',vergleichen:'Vorhandene Ergebnisse vergleichen'},lernstaende=new Map();
+ function schweben(dialog,titel,inhalt){
+  dialog.classList.add('ff-schwebend');const kopf=el('header',undefined,'ff-kopf'),min=knopf('Verkleinern',()=>{inhalt.hidden=!inhalt.hidden;min.textContent=inhalt.hidden?'Fortsetzen':'Verkleinern';min.setAttribute('aria-expanded',String(!inhalt.hidden))});
+  min.id='ff-minimieren';min.setAttribute('aria-expanded','true');const zu=knopf('Schließen',()=>{dialog.close();dialog.remove()});zu.id='ff-schliessen';kopf.append(titel,min,zu);dialog.append(kopf,inhalt);
+  let drag=null;kopf.onpointerdown=e=>{if(e.button!==0||e.target.closest('button'))return;const r=dialog.getBoundingClientRect();drag={x:e.clientX-r.left,y:e.clientY-r.top};kopf.setPointerCapture(e.pointerId);e.preventDefault()};
+  kopf.onpointermove=e=>{if(!drag)return;dialog.style.left=Math.max(0,Math.min(innerWidth-dialog.offsetWidth,e.clientX-drag.x))+'px';dialog.style.top=Math.max(0,Math.min(innerHeight-kopf.offsetHeight,e.clientY-drag.y))+'px';dialog.style.right='auto'};
+  kopf.onpointerup=kopf.onpointercancel=()=>{drag=null};document.body.append(dialog);dialog.show();return dialog;
+ }
+ function lernpfad(ctx,cfg){
+  const sid=ctx.werte.standort,key=JSON.stringify([ctx.profil?.kennung,sid,cfg]);
+  let stand=lernstaende.get(key);if(!stand){stand={schritt:0,notizen:{},fertig:{},aktionen:{}};lernstaende.set(key,stand)}
+  const dialog=el('dialog',undefined,'ff-dialog');dialog.id='fallformular';dialog.dataset.lernpfad='true';dialog.dataset.konfiguration=JSON.stringify(cfg);dialog.setAttribute('aria-labelledby','ff-titel');
+  const titel=el('h2',cfg.titel);titel.id='ff-titel';const body=el('div',undefined,'ff-lerninhalt');
+  body.append(el('p',cfg.einleitung),el('small','Projekt: '+sid+' · Lernnotizen bleiben in dieser geöffneten Seite erhalten. Kein automatischer Modellstart.'));
+  const fortschritt=el('p');fortschritt.id='ff-fortschritt';fortschritt.setAttribute('role','status');const nav=el('nav',undefined,'ff-tabs');nav.setAttribute('aria-label','Lernschritte');
+  const panel=el('section'),fuss=el('div',undefined,'row');body.append(fortschritt,nav,panel,fuss);
+  function zeichnen(){
+   const s=cfg.schritte[stand.schritt];fortschritt.textContent=Object.values(stand.fertig).filter(Boolean).length+' von '+cfg.schritte.length+' Aufträgen selbst geprüft';
+   nav.replaceChildren();cfg.schritte.forEach((x,i)=>{const b=knopf((i+1)+' · '+x.titel,()=>{stand.schritt=i;zeichnen()});b.setAttribute('aria-current',i===stand.schritt?'step':'false');nav.append(b)});
+   panel.replaceChildren(el('h3',(stand.schritt+1)+' · '+s.titel),el('strong','Auftrag'),el('p',s.text));if(s.grafik)panel.append(bild(s.grafik));
+   const aktionen=el('div',undefined,'row'),hinweis=el('p',stand.aktionen[s.baustein]||'');hinweis.id='ff-aktionshinweis';hinweis.setAttribute('role','status');
+   const auswahl={};if(s.aktionen?.includes('vergleichen')){const faelle=ctx.vergleichsfaelle?.()||[];for(const [key,name,ist] of [['basis','Ist-Zustand',true],['fall','Vorhandene Maßnahme',false]]){
+    const select=el('select');select.id='ff-vergleich-'+key;for(const f of faelle.filter(f=>(f.szenario_name==='ist')===ist))select.append(new Option(f.szenario_name+' · '+f.fall,f.fall));
+    if(!select.options.length){select.append(new Option('Noch kein fertiger Oberflächenfall',''));select.disabled=true}const lab=el('label',name+' ');lab.append(select);panel.append(lab);auswahl[key]=select}
+    panel.append(el('small','Diese Auswahl zeigt gespeicherte Fälle. Eine neu gezeichnete Idee wird dadurch nicht berechnet.'))}
+   for(const id of s.aktionen||[]){if(['baum','rechteck'].includes(id)&&!ctx.werkzeugErlaubt?.(id))continue;
+    const b=knopf(AKTIONEN[id],async()=>{b.disabled=true;try{if(ctx.aktuell&&ctx.aktuell().standort!==sid)throw Error('Das Projekt wurde gewechselt. Öffne den Assistenten für das neue Projekt; diese Notizen gehören zu '+sid+'.');hinweis.textContent=await ctx.kartenAktion?.(id,Object.fromEntries(Object.entries(auswahl).map(([k,v])=>[k,v.value])))||'Auf der Karte weiterarbeiten; der Lernpfad bleibt geöffnet.'}catch(e){hinweis.textContent=e.message}finally{stand.aktionen[s.baustein]=hinweis.textContent;b.disabled=false}});b.id='ff-aktion-'+id;aktionen.append(b)}
+   panel.append(aktionen,hinweis,el('strong','Weiter, wenn …'),el('p',s.abschluss));
+   const label=el('label','Meine Beobachtung / Begründung '),notiz=el('textarea');notiz.rows=3;notiz.maxLength=4000;notiz.id='ff-lernnotiz';notiz.value=stand.notizen[s.baustein]||'';notiz.oninput=()=>{stand.notizen[s.baustein]=notiz.value};label.append(notiz);panel.append(label);
+   const fertig=el('input');fertig.type='checkbox';fertig.checked=!!stand.fertig[s.baustein];fertig.id='ff-erledigt';fertig.onchange=()=>{stand.fertig[s.baustein]=fertig.checked;fortschritt.textContent=Object.values(stand.fertig).filter(Boolean).length+' von '+cfg.schritte.length+' Aufträgen selbst geprüft'};
+   const fl=el('label',' Abschlusskriterium selbst geprüft ');fl.prepend(fertig);panel.append(fl);
+   fuss.replaceChildren();const zurueck=knopf('Zurück',()=>{stand.schritt--;zeichnen()});zurueck.disabled=stand.schritt===0;
+   const weiter=knopf('Weiter',()=>{stand.schritt++;zeichnen()});weiter.disabled=stand.schritt===cfg.schritte.length-1;
+   const download=knopf('Lernnotiz herunterladen',()=>{const aktuell=ctx.aktuell?.()||ctx.werte;
+    const text=[cfg.titel,'Projekt: '+sid,'Aktuelle Kartenauswahl: '+aktuell.standort+' / '+aktuell.szenario,'Datum: '+new Date().toISOString(),
+     'Lernnotizen und Selbsteinschätzung; kein Simulations- oder Validierungsnachweis.',...cfg.schritte.map(s=>'\n'+s.titel+'\nAuftrag: '+s.text+'\nAbschlusskriterium: '+s.abschluss+'\nSelbst geprüft: '+(stand.fertig[s.baustein]?'ja':'nein')+'\nLetzte Kartenaktion: '+(stand.aktionen[s.baustein]||'(keine)')+'\nNotiz: '+(stand.notizen[s.baustein]||'(offen)'))].join('\n');
+    const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'})),a=el('a');a.href=url;a.download='lernnotiz_'+sid+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});download.id='ff-lernnotiz-download';fuss.append(zurueck,weiter,download);
+  }zeichnen();return schweben(dialog,titel,body);
+ }
  function feldschema(key,s,cfg){const name=cfg.beschriftungen[key];if(!name)return s;const unit=s[0].match(/\((m\/s|°C|m|%|°|h|× Gebäudehöhe)\)$/);return [name+(unit&&!name.includes(unit[1])?' ('+unit[1]+')':''),...s.slice(1)]}
  async function oeffnen(ctx){
+  const lerncfg=ctx.profil?.profil.darstellung.assistent;
+  if(lerncfg?.lernmodus&&!ctx.vorlage){const alt=document.getElementById('fallformular');if(alt?.dataset.lernpfad&&alt.dataset.projekt===ctx.werte.standort&&alt.dataset.konfiguration===JSON.stringify(lerncfg)){alt.querySelector('#ff-minimieren')[alt.querySelector('.ff-lerninhalt').hidden?'click':'focus']();return alt}alt?.remove();const neu=lernpfad(ctx,lerncfg);neu.dataset.projekt=ctx.werte.standort;return neu}
   document.getElementById('fallformular')?.remove();
   const meta=await ctx.api('/api/fall/formular'),d=ctx.vorlage,r={...meta.vorgaben,...(d?d.rezept.rechnung:ctx.werte)},sid=d?d.rezept.projekt.kennung:ctx.werte.standort,cfg=ctx.profil?.profil.darstellung.assistent||vorgabe();
   const dialog=el('dialog',undefined,'ff-dialog');dialog.id='fallformular';dialog.setAttribute('aria-labelledby','ff-titel');
@@ -129,9 +170,10 @@ globalThis.KCFallformular=(()=>{
   const body=el('fieldset');body.disabled=body.hidden=!eigen.checked;eigen.onchange=()=>{body.disabled=body.hidden=!eigen.checked};
   const titel=el('input');titel.id='assistent-titel';titel.maxLength=100;titel.value=cfg.titel;const tl=el('label','Fenstertitel ');tl.append(titel);
   const intro=el('textarea');intro.id='assistent-einleitung';intro.rows=3;intro.maxLength=2000;intro.value=cfg.einleitung;const il=el('label','Einleitung / Aufgabe ');il.append(intro);
-  const liste=el('div');liste.id='assistent-schritte';body.append(tl,il,el('p','Überblick und Prüfen bilden den Rahmen. Weitere vorhandene Bausteine ankreuzen und mit ↑ / ↓ ordnen. Rechte bleiben im Lehrprofil festgelegt.'),liste);
+  const lernmodus=el('input');lernmodus.type='checkbox';lernmodus.id='assistent-lernmodus';lernmodus.checked=!!cfg.lernmodus;const ll=el('label','Schwebender Lernpfad mit Aufträgen und Notizen (ohne Fallbau) ');ll.append(lernmodus);
+  const liste=el('div');liste.id='assistent-schritte';body.append(tl,il,ll,el('p','Überblick und Prüfen bilden den Rahmen. Im Lernpfad dienen die Bausteine als Lernschritte; Texte, Abschlusskriterien und Kartenaktionen ersetzen die Rechenformulare. Rechte bleiben im Lehrprofil festgelegt.'),liste);
   let schritte=[...cfg.schritte.filter(s=>s.baustein!=='pruefen').map(s=>({...s,aktiv:true})),...standard.schritte.filter(s=>!cfg.schritte.some(x=>x.baustein===s.baustein)).map(s=>({...s,aktiv:false})),{...cfg.schritte.find(s=>s.baustein==='pruefen'),aktiv:true}],zeilen=[];
-  function merken(){for(const z of zeilen)Object.assign(z.s,{aktiv:z.an.checked,titel:z.t.value,text:z.text.value,grafik:z.g.value})}
+  function merken(){for(const z of zeilen)Object.assign(z.s,{aktiv:z.an.checked,titel:z.t.value,text:z.text.value,grafik:z.g.value,abschluss:z.abschluss.value,aktionen:z.aktionen.filter(x=>x.input.checked).map(x=>x.id)})}
   function zeichnen(){liste.replaceChildren();zeilen=[];schritte.forEach((s,i)=>{
    const box=el('fieldset');box.dataset.assistentBaustein=s.baustein;box.append(el('legend',standard.schritte.find(x=>x.baustein===s.baustein).titel));
    const an=el('input');an.type='checkbox';an.checked=s.aktiv;an.disabled=['ueberblick','pruefen'].includes(s.baustein);const al=el('label','Anbieten ');al.append(an);
@@ -139,13 +181,15 @@ globalThis.KCFallformular=(()=>{
    const text=el('textarea');text.value=s.text;text.rows=3;text.maxLength=2000;text.dataset.assistentText=s.baustein;const textlab=el('label','Erklärung / Arbeitsauftrag ');textlab.append(text);
    const g=el('select');g.dataset.assistentGrafik=s.baustein;for(const [v,name] of Object.entries({'':'Keine Grafik',gebaeude:'Gebäude',utci:'Gefühlte Hitze',begruenung:'Begrünung',baum:'Baum',palmbaum:'PALM-Baum',tiefe:'Bodenaufbau',oberflaeche:'Oberflächen',wind:'Wind',bilanz:'Energiebilanz',luft:'Luft',mrt:'Strahlung',vegetation:'Vegetation'}))g.append(new Option(name,v));g.value=s.grafik;
    const gl=el('label','Vorhandene Grafik ');gl.append(g);const vorschau=bild(g.value||'baum');vorschau.hidden=!g.value;vorschau.style.cssText='max-width:180px;max-height:100px';g.onchange=()=>{vorschau.hidden=!g.value;if(g.value)vorschau.src='/groessen/'+g.value+'.svg'};
+   const abschluss=el('textarea');abschluss.value=s.abschluss||'';abschluss.maxLength=1000;abschluss.rows=2;abschluss.dataset.assistentAbschluss=s.baustein;const abl=el('label','Lernpfad: Weiter, wenn … (Abschlusskriterium) ');abl.append(abschluss);
+   const akt=el('fieldset');akt.append(el('legend','Lernpfad: Kartenaktionen (optional)'));const aktionen=[];for(const [id,name] of Object.entries(AKTIONEN)){const input=el('input');input.type='checkbox';input.checked=!!s.aktionen?.includes(id);const l=el('label',name+' ');l.append(input);akt.append(l);aktionen.push({id,input})}
    const reihe=el('div',undefined,'row');for(const [delta,zeichen] of [[-1,'↑'],[1,'↓']]){const b=knopf(zeichen,()=>{merken();const j=i+delta;[schritte[i],schritte[j]]=[schritte[j],schritte[i]];zeichnen()});b.setAttribute('aria-label','Baustein '+s.titel+(delta<0?' nach oben':' nach unten'));b.disabled=i===0||i===schritte.length-1||i+delta===0||i+delta===schritte.length-1;reihe.append(b)}
-   box.append(al,lab,textlab,gl,vorschau,reihe);liste.append(box);zeilen.push({s,an,t,text,g});
+   box.append(al,lab,textlab,gl,vorschau,abl,akt,reihe);liste.append(box);zeilen.push({s,an,t,text,g,abschluss,aktionen});
   })}zeichnen();
   const labels=el('details');labels.append(el('summary','Feldbeschriftungen anpassen (optional)'));const beschriftungen={};for(const [k,s] of Object.entries(felder)){
    const input=el('input');input.maxLength=120;input.placeholder=s[0];input.value=cfg.beschriftungen[k]||'';input.dataset.assistentFeld=k;const l=el('label',s[0]+' ');l.append(input);labels.append(l);beschriftungen[k]=input;
   }body.append(labels);rahmen.append(body);ziel.append(rahmen);
-  return {lesen:()=>{if(!eigen.checked)return null;merken();return {titel:titel.value.trim(),einleitung:intro.value,schritte:schritte.filter(s=>s.aktiv).map(({baustein,titel,text,grafik})=>({baustein,titel,text,grafik})),beschriftungen:Object.fromEntries(Object.entries(beschriftungen).filter(([,i])=>i.value.trim()).map(([k,i])=>[k,i.value.trim()]))}}};
+  return {lesen:()=>{if(!eigen.checked)return null;merken();return {titel:titel.value.trim(),einleitung:intro.value,...(lernmodus.checked?{lernmodus:true}:{}),schritte:schritte.filter(s=>s.aktiv).map(({baustein,titel,text,grafik,abschluss,aktionen})=>({baustein,titel,text,grafik,...(lernmodus.checked?{abschluss:abschluss||'',aktionen:aktionen||[]}: {})})),beschriftungen:Object.fromEntries(Object.entries(beschriftungen).filter(([,i])=>i.value.trim()).map(([k,i])=>[k,i.value.trim()]))}}};
  }
  return {oeffnen,karten,editor,wege:WEGE,vorgabe,felder:{...FELDER,...WETTER}};
 })();

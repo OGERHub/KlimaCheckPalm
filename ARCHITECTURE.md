@@ -25,6 +25,11 @@ Rezeptvertrags. Bearbeitung einer Vorlage erzeugt einen neuen Fall aus ihren
 eingefrorenen Eingaben. Profil-/Projekt- und Wetterrechte werden an der API
 erneut geprüft. Logs liegen als Diagnose-Untertab ebenfalls unter Simulation.
 
+Profilgebundene Lernpfade können dieselben Text-/Grafikbausteine als schwebende,
+nicht modale Aufträge mit Abschlusskriterien, Kartenaktionen und lokalen
+Lernnotizen nutzen. Dieser Lernmodus erzeugt und startet keine Fallrezepte;
+Simulation und Lernfortschritt bleiben getrennt. [Unterrichtsprofile](docs/web/unterrichtsprofile.md).
+
 Neue paketbasierte Fälle frieren zusätzlich den Standort nach Maßnahmen als
 `<fall>_domain.nc` ein, per Hash im Bauprotokoll gebunden. QGIS-Export entsteht
 daraus, ohne aktuelle Projektdaten nachzuladen. Das vollständige NetCDF-Eingabearchiv

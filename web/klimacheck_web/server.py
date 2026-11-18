@@ -405,6 +405,7 @@ def admin_katalog():
     except (RuntimeError, ImportError, OSError, ValueError) as e:
         baumhinweis = f"Baumbibliothek kann nicht vollständig aufgelöst werden: {e}. Gespeicherte Vorlagen bleiben erhalten."
     return {"werkzeuge": profile.WERKZEUGE, "rechte": profile.RECHTE, "auswertungen": profile.AUSWERTUNGEN,
+            "profilvorlagen": profile.pruefe(json.loads(profile.VORLAGE.read_text(encoding="utf-8")))["profile"],
             "baumkatalog": baumkatalog, "baumhinweis": baumhinweis, "baumnamen": _baumnamen(),
             "materialien": {m["name"]: m["name"] for m in sp.katalog["materialien"].values()},
             "projekte": {s["id"]: s.get("name") or s["id"] for s in sp.standorte()},
