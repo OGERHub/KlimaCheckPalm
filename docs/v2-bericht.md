@@ -103,6 +103,35 @@ abweichen. Siehe [Nutzungsabgleich R01–R03](materialdatenbank.md#konsistenz-de
 Diese Unterschiede sind Bestandsverhalten, keine nachgewiesenen neuen Laufänderungen
 durch den v2-Commit.
 
+### Ergänzung: tatsächlich gelesene Liebig-Static-Driver
+
+Am 18.11.2026 wurden ausschließlich lesend drei freigegebene INPUT-Dateien
+verglichen. Reproduzierbarer Einzelbefund mit SHA-256 jeder Datei, allen
+Feldnamen, Formen, Datentypen, Masken, gültigen Wertanzahlen und Maximaldifferenzen:
+[v2-liebig-static-vergleich.json](v2-liebig-static-vergleich.json).
+Die Felder werden nacheinander gelesen; keine drei vollständigen 3D-Datensätze
+werden gleichzeitig im Speicher gehalten. Es wurden weder Ausgaben noch
+Prozessstatus geprüft.
+
+| Vergleich | Gleich / abweichend / fehlend | Tatsächlicher Befund |
+| --- | --- | --- |
+| kc_liebig_ist_2_u4 → kc_liebig_ist_3 | 31 / 9 / 0 von 40 Feldern | Die neun Gebäudefelder sind im ersten Input vollständig Füllwert, im zweiten teilweise explizit belegt. Beispielsweise 0 → 312.024 gültige Werte für Gebäudeschichtdicke bzw. Wärmekapazität. Raumbezug und geprüfte globale Metadaten gleich. |
+| kc_liebig_ist_3 → kc_liebig_kliebig_sz1_1 | 32 / 8 / 0 von 40 Feldern | Unterschiede in Albedo-, LAD-, Belags-, Boden- und Flächenanteilsfeldern. Zusätzlich origin_time 10:00 → 07:00 UTC am 20.07.2026; die Bedeutung für den tatsächlich gefahrenen zeitlichen Ablauf wurde hier nicht geprüft. |
+
+Füllwerte in optionalen PIDS-Parameterfeldern sind nach dem
+[bestehenden Adaptervertrag](../core/klimacheck_core/palm_treiber.py#L199)
+Modellvorgaben. Eine unterschiedliche Maskenbelegung ist deshalb ein
+Unterschied der expliziten Eingaben, kein Nachweis eines ungültigen Laufs.
+Wenn beide Seiten keine gemeinsamen gültigen Zahlen haben, lautet die
+Maximaldifferenz im Prüfbericht `null`, nicht 0.
+
+**Einordnung:** Schon die bestehenden Ist-Inputs sind hinsichtlich expliziter
+Gebäudeparameter nicht gleich. Das ist ein zusätzlicher Grund für das Einfrieren
+des wirksamen Referenzzustands. Der Archivvergleich weist keine Änderung durch
+den neuen Resolver und keine Temperatur-/Komfortabweichung nach. Die
+Transportparität des aktuellen Liebig-Pakets gegen diese archivierten Inputs
+bleibt eine eigene offene Prüfung.
+
 ## Offene Schritte und Abnahmekriterien
 
 Prüfkorrektur V2-T01: Die ersten Referenztests importierten
@@ -123,7 +152,7 @@ sperrt externe palm_csd-Importe und Dateizugriffe ausdrücklich.
 | V2-O05 | Code korrigiert; N02 behoben, realer Rasterizerlauf nicht ausgeführt | OpenData-Rasterizer lädt Materialnamen und Codes aus dem vorhandenen Kernkatalog. Die zwölf bisherigen Codes bleiben gleich; fünf weitere Namen sind verfügbar. | Zwei gezielte Tests für alle 17 Namen, feste bisherige Codes und neue Codes 13–17 bestanden. Keine QGIS-/Rasterdatei verändert; keine Aussage über bereits kartierte Zellen. Der Extraktor erkennt die Katalogableitung statisch, ohne den schreibenden Rasterizer zu importieren. |
 | V2-O06 | offen | Ungeklärte Pflanzenprofile, Variantenwahl und fehlende KC_Klasse für PLANT/– behandeln. | Quellen-/Projektentscheidung liegt vor oder die konkrete Nichtauflösbarkeit wird weiterhin gemeldet; keine ungeprüfte Standardwahl. |
 | V2-O07 | offen | Wissenschaftliche Originalbelege gezielt für tatsächlich eingesetzte Eigenschaften prüfen. | Je Eigenschaft ist festgehalten: geprüfte Originalstelle, reine Modellvorgabe, Annahme, nicht geprüft oder Quelle nicht verfügbar. Das Register allein erfüllt dieses Kriterium nicht. |
-| V2-O08 | Metadaten gelesen; feldweiser Abgleich offen | Freigegebener Liebig-Paketstand und drei INPUT-Static-Driver lesend inventarisiert. Je 312 × 384 Zellen, Gelände 0–4 m, Drehung 74,22694688786993°. | `kc_liebig_ist_2_u4`, `kc_liebig_ist_3`, `kc_liebig_kliebig_sz1_1`: Metadaten/zt geprüft, keine Ausgabefelder und kein laufender Prozessstatus. Vollständiger Eingabevergleich einschließlich Fallanpassungen noch nicht durchgeführt. |
+| V2-O08 | Archivvergleich erledigt; Paket-/Resolver-Fallvergleich offen | Drei freigegebene INPUT-Static-Driver mit je 40 Feldern paarweise geprüft; genaue Ergebnisse und Herkunft im JSON-Bericht. Metadaten: 312 × 384 Zellen, Gelände 0–4 m, Drehung 74,22694688786993°. | Noch kein vollständiger Abgleich des eingefrorenen Liebig-Pakets gegen den realen Fall inklusive Puffer/Anpassungen. Vollständiges Rasterladen wurde als nicht von der Metadatenfreigabe gedeckt automatisch abgelehnt; zusätzliche Raster- und palm_csd-Freigaben sind angefragt. Keine Ausgaben oder Prozesse geprüft. |
 | V2-O09 | später; nicht entschieden | Anschluss eines weiteren Modells bzw. ultraleichten Kerns auf Basis des Referenzzustands abgrenzen. | Benötigte Prozesse, zulässige Reduktionen und ein prüfbarer Laufzeit-/Gütevergleich festgelegt sind. |
 | V2-O10 | offen; Dokumentationsbestand | Drei bestehende fehlende Verweisziele (Liebigstrasse_Literatur.bib und zwei Entwicklungsgrafiken). | Originalziele verfügbar oder Verweise anhand des tatsächlich vorhandenen Bestands korrigiert sind; keine Ersatzquellen erfinden. |
 

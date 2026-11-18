@@ -44,6 +44,7 @@ class Vergleich(unittest.TestCase):
         self.assertEqual(rows["wert"]["werteabweichungen"], 1)
         self.assertEqual(rows["wert"]["max_abs_diff"], 1.)
         self.assertEqual(rows["maske"]["maskenabweichungen"], 1)
+        self.assertEqual((rows["maske"]["gueltige_werte_a"], rows["maske"]["gueltige_werte_b"]), (1, 2))
 
     def test_maskierte_fuellspeicher_und_negative_gelaendehoehen(self):
         a = np.ma.array([-127., 1., 2.], mask=[False, True, False], dtype=np.float32)

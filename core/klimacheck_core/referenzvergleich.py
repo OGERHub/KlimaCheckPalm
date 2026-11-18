@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import numpy as np
+import hashlib
+from pathlib import Path
 
 from .palm_treiber import FILL_F, FILL_I1, FILL_I4, pids_felder
 
@@ -37,6 +39,8 @@ def vergleiche_felder(a, b, *, atol=0., rtol=0.):
             xv, yv = x[valid], y[valid]
             same = xv == yv if atol == rtol == 0 else np.isclose(xv, yv, atol=atol, rtol=rtol)
             rec.update(maskenabweichungen=int(np.count_nonzero(mx != my)),
+                       gueltige_werte_a=int(np.count_nonzero(~mx)),
+                       gueltige_werte_b=int(np.count_nonzero(~my)),
                        werteabweichungen=int(np.count_nonzero(~same)),
                        verglichene_werte=int(valid.sum()),
                        max_abs_diff=float(np.max(np.abs(xv.astype(float) - yv.astype(float)))) if valid.any() else None)
@@ -60,3 +64,39 @@ def palm_parallel(standort, referenz, *, dz=None):
             "dz_m": dz if dz is not None else standort.zelle,
             **vergleiche_felder(a["felder"], b["felder"]),
             "grenze": "Keine unabhängige Modellvalidierung; kein Vergleich mit archiviertem Static Driver"}
+
+
+def static_vergleichen(pfad_a, pfad_b):
+    """Archivierte Static Driver feldweise/streamend vergleichen, rein lesend."""
+    from netCDF4 import Dataset
+
+    def source(path):
+        digest = hashlib.sha256()
+        with Path(path).open("rb") as handle:
+            for block in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(block)
+        return {"pfad": str(path), "sha256": digest.hexdigest()}
+
+    records = []
+    metadata = []
+    with Dataset(pfad_a, "r") as a, Dataset(pfad_b, "r") as b:
+        for name in sorted(set(a.variables) | set(b.variables)):
+            left = {name: a.variables[name][:]} if name in a.variables else {}
+            right = {name: b.variables[name][:]} if name in b.variables else {}
+            row = vergleiche_felder(left, right)["felder"][0]
+            if name in a.variables and name in b.variables:
+                da, db = a.variables[name].dimensions, b.variables[name].dimensions
+                row.update(dimensionen_a=list(da), dimensionen_b=list(db))
+                if da != db:
+                    row["status"] = "abweichend"
+            records.append(row)
+        for name in ["origin_x", "origin_y", "origin_z", "origin_lat", "origin_lon", "rotation_angle", "origin_time"]:
+            va, vb = getattr(a, name, None), getattr(b, name, None)
+            va = va.item() if isinstance(va, np.generic) else va
+            vb = vb.item() if isinstance(vb, np.generic) else vb
+            metadata.append({"attribut": name, "a": va, "b": vb, "gleich": va == vb})
+    counts = {status: sum(r["status"] == status for r in records) for status in ["gleich", "abweichend", "fehlt"]}
+    return {"pruefung": "Archivierte INPUT-Static-Driver untereinander",
+            "grenze": "Kein Vergleich mit neuem Referenzzustand und keine Ergebnis-/Laufstatusprüfung",
+            "a": source(pfad_a), "b": source(pfad_b), "felder": records, **counts,
+            "metadaten": metadata, "metadatenabweichungen": sum(not r["gleich"] for r in metadata)}
