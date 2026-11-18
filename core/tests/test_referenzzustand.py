@@ -11,8 +11,7 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "core"))
 from klimacheck_core.referenzzustand import aufloesen  # noqa: E402
 from klimacheck_core.standort import lade_katalog, modell_zu_welt  # noqa: E402
-from test_paket_materialien import paket  # noqa: E402
-from test_palm_treiber import mini  # noqa: E402
+from referenz_prueffaelle import mini, paket  # noqa: E402
 
 
 class Referenz(unittest.TestCase):

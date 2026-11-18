@@ -11,8 +11,7 @@ sys.path.insert(0, str(REPO / "core"))
 from klimacheck_core.referenzvergleich import palm_parallel, vergleiche_felder  # noqa: E402
 from klimacheck_core.referenzzustand import aufloesen  # noqa: E402
 from klimacheck_core.standort import Baum, lade_katalog  # noqa: E402
-from test_paket_materialien import paket  # noqa: E402
-from test_palm_treiber import mini  # noqa: E402
+from referenz_prueffaelle import mini, paket  # noqa: E402
 
 
 class Vergleich(unittest.TestCase):

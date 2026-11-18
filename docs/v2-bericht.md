@@ -105,6 +105,15 @@ durch den v2-Commit.
 
 ## Offene Schritte und Abnahmekriterien
 
+Prüfkorrektur V2-T01: Die ersten Referenztests importierten
+`test_paket_materialien.py`. Dessen `skipUnless(palm_baum.verfuegbar())`
+ruft schon beim Import eine externe Verfügbarkeitsprüfung auf. Dadurch wurde
+vor Freigabe des zusätzlichen palm_csd-Zugriffs ein unzulässiger indirekter
+Zugriff versucht; tatsächlich gelesene externe Dateien wurden dabei nicht
+protokolliert. Die neuen Tests verwenden stattdessen isolierte synthetische
+Standorte aus `core/tests/referenz_prueffaelle.py`. Die Wiederholungsprüfung
+sperrt externe palm_csd-Importe und Dateizugriffe ausdrücklich.
+
 | Kennung | Status | Was und warum | Erledigt, wenn … |
 | --- | --- | --- | --- |
 | V2-O01 | Vertrag 0.1 erstellt und gegen Bestandscode geprüft | [Referenzvertrag](../spec/referenzzustand.md): Standort nach Maßnahmen, Raum-/Höhenbezug, Herkunft, fehlende Laufblöcke und konkrete Adapterreihenfolge. Vollständiger thermischer/meteorologischer Laufzustand bleibt spätere Stufe. | Vertrag enthält Bedeutung und Abnahmegrenzen; Implementierung und Feldparität folgen in O02/O03. |
