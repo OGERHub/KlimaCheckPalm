@@ -697,6 +697,32 @@ class Export(BaseModel):
     orte: list[dict] = []
 
 
+class ModellExport(BaseModel):
+    fall: str
+    art: str = "gpkg"
+
+
+@app.post("/api/modell/export")
+def modell_export(q: ModellExport):
+    import shutil
+    import tempfile
+    from starlette.background import BackgroundTask
+    from . import modellexport
+    def schreiben():
+        ordner = Path(tempfile.mkdtemp(prefix="klimacheck-modellexport-"))
+        try:
+            suffix = ".gpkg" if q.art == "gpkg" else ".nc"
+            pfad = modellexport.schreiben(sp, q.fall, q.art, ordner / f"{q.fall}_{q.art}{suffix}")
+            sp.protokolliere("modellexport", fall=q.fall, format=q.art)
+            return pfad
+        except BaseException:
+            shutil.rmtree(ordner)
+            raise
+    pfad = _fehler(schreiben)
+    return FileResponse(pfad, media_type="application/octet-stream", filename=pfad.name,
+                        background=BackgroundTask(shutil.rmtree, pfad.parent))
+
+
 @app.post("/api/export")
 def export(q: Export):
     """Export für QGIS (klimacheck_web.export) in <KC_DATEN>/exporte/…, Rückgabe als ZIP zum Herunterladen."""
@@ -830,6 +856,50 @@ def _web_snapshot(q, f):
 @app.post("/api/fall")
 def fall_bauen(q: Fall):
     return _fehler(lambda: _web_snapshot(q, sp.fall_bauen(q.standort, q.szenario, zweck=q.zweck, tags=q.tags, **_einstellungen(q))))
+
+
+@app.post("/api/fall/vorbereiten")
+def rezept_vorbereiten(q: Fall):
+    def vorbereiten():
+        v = sp.fall_vorbereiten(q.standort, q.szenario, zweck=q.zweck, tags=q.tags, **_einstellungen(q))
+        # Auch offene Profile erhalten eine Projektbindung für spätere Profilwechsel.
+        profile.snapshot(sp, v["fall"], profile.einstellungen(profile.AKTUELL.get(), {
+            k: val for k, val in q.model_dump(exclude_unset=True).items() if k in sp.EINSTELLUNGEN
+        }) if profile.AKTUELL.get() is not None else {k: getattr(q, k) for k in sp.EINSTELLUNGEN}, q.standort)
+        return sp.fall_rezept(v["fall"])
+    return _fehler(vorbereiten)
+
+
+@app.get("/api/fall/rezepte")
+def rezept_liste(standort: str):
+    return _fehler(lambda: sp.fall_rezepte(standort))
+
+
+@app.get("/api/fall/rezept")
+def rezept_lesen(fall: str):
+    return _fehler(lambda: sp.fall_rezept(fall))
+
+
+@app.get("/api/fall/rezept/datei")
+def rezept_datei(fall: str):
+    _fehler(lambda: sp.fall_rezept(fall))
+    return FileResponse(sp.k.jobs / fall / f"{fall}_rezept.json", media_type="application/json", filename=f"{fall}_rezept.json")
+
+
+class RezeptBau(BaseModel):
+    fall: str
+    sha256: str
+    starten: bool = False
+
+
+@app.post("/api/fall/ausfuehren")
+def rezept_ausfuehren(q: RezeptBau):
+    def bauen():
+        f = sp.rezept_bauen(q.fall, q.sha256)
+        if q.starten:
+            f["status"] = sp.lauf_starten(q.fall)
+        return f
+    return _fehler(bauen)
 
 
 @app.get("/api/messreihen")

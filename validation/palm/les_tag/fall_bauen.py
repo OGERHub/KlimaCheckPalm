@@ -598,6 +598,14 @@ def main(argv=None) -> dict:
     luv, lee, seite = (k * hm for k in faktoren)
     job = Path(a.jobs).expanduser() / a.fall
     (job / "INPUT").mkdir(parents=True, exist_ok=True)
+    domain_export = None
+    if a.paket:
+        from klimacheck_core.modellexport import domain_schreiben
+        from klimacheck_core.standort import lade_katalog
+        domain_datei = domain_schreiben(job / f"{a.fall}_domain.nc", szene, lade_katalog(),
+            metadaten=dict(fallrezept=rezept, umgebungsring_zellen=ring,
+                           hinweis="Nach Maßnahmen und expliziter Baumauswahl, vor PALM-Fallanpassungen"))
+        domain_export = dict(datei=domain_datei.name, sha256=fallrezept.sha256(domain_datei))
     ziel = str(job / "INPUT" / f"{a.fall}_static")
     if a.paket:
         wasser = a.wasser_temperatur
@@ -699,6 +707,7 @@ def main(argv=None) -> dict:
         "standort": kopf.get("name") if a.paket else None,
         "szenario": a.szenario, "szenario_bericht": sz_bericht if a.paket else None,
         "szenario_paket": sz_paket,
+        "domain_export": domain_export,
         "baeume_weggelassen": ([(b.x, b.y, b.herkunft) for b in weg]
                                if a.paket and a.unvollstaendige_baeume_weglassen else []),
         "h_max_m": hm, "h_max_szene_m": hm_szene, "stufe": a.stufe, "puffer_faktor": a.puffer,

@@ -7,6 +7,18 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Neue Paketfälle speichern den vollständigen Domainzustand nach Maßnahmen.
+  Fallbezogener GeoPackage-Export mit Rasterzellen, Gebäude-/Boden-/Wand-/Dachcodes,
+  Bäumen und Materialtabellen; Domain-NetCDF sowie vollständiges NetCDF-Eingabearchiv
+  mit Rezept, Meteo, PALM-Eingaben und Prüfsummen. Kein Nachbauen historischer
+  Geometrien aus aktuellen Projekten; blockweises Schreiben ohne Modellstart.
+
+- Rechnen zeigt das vorgelagerte Fallrezept vor dem Bau, mit JSON-Download und
+  Auswahl gespeicherter Rezepte. Eingaben bauen und starten verwenden genau
+  diesen Plan samt Hash; nachträgliche Formularänderungen benötigen ein neues Rezept.
+  Die aktuelle Auswahl ist vorher als Vorschau lesbar; leere Details und unbrauchbare
+  Aktionen bleiben verborgen. Batchrezepte sind hier lesend, doppelte Bauaufträge gesperrt.
+
 - Abschaltbare Positions-/Wertablesung mit Zeigermarkierung in Schnitt- und Rasterkarten;
   beim Digitalisieren automatisch unterdrückt. Projizierte Koordinaten mit EPSG aus
   dem gespeicherten Fallraumbezug zusätzlich zu Modell-X/Y; Drehung/Puffer berücksichtigt.

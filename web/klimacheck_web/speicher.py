@@ -727,7 +727,52 @@ class Speicher:
 
     def fall_bauen(self, sid: str, name: str, **kw) -> dict:
         v = self.fall_vorbereiten(sid, name, **kw)
-        fall, job, cmd = v["fall"], v["job"], v["befehl"]
+        return self.rezept_bauen(v["fall"], v["fallrezept"]["sha256"])
+
+    def fall_rezept(self, fall: str) -> dict:
+        """Gespeicherter Plan, ohne Modellfelder oder externe Installationen zu laden."""
+        from klimacheck_core import fallrezept
+        job = self.k.jobs / self._fall(fall)
+        pfad = job / f"{fall}_rezept.json"
+        r = fallrezept.laden(pfad, quellen_pruefen=False)
+        if r["fall"] != fall or Path(r["jobs"]).resolve() != self.k.jobs.resolve():
+            raise ValueError("Rezept gehört nicht zu diesem Jobordner")
+        return dict(fall=fall, rezept=r, sha256=fallrezept.sha256(pfad),
+                    gebaut=(job / f"{fall}_fall.json").exists())
+
+    def fall_rezepte(self, sid: str) -> list[dict]:
+        aus = []
+        for p in self.k.jobs.glob("*/*_rezept.json"):
+            r = json.loads(p.read_text(encoding="utf-8"))
+            if r.get("projekt", {}).get("kennung") == sid:
+                aus.append(dict(fall=r["fall"], szenario=r["projekt"]["szenario"],
+                                gebaut=(p.parent / f'{r["fall"]}_fall.json').exists()))
+        return sorted(aus, key=lambda r: r["fall"], reverse=True)
+
+    def rezept_bauen(self, fall: str, sha256: str) -> dict:
+        """Genau den angezeigten Plan bauen; keine aktuellen Formularwerte übernehmen."""
+        import fcntl
+        job = self.k.jobs / self._fall(fall)
+        with (job / ".web-fallbau.lock").open("a") as sperre:
+            try:
+                fcntl.flock(sperre, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as e:
+                raise ValueError("Dieser Fall wird bereits gebaut") from e
+            return self._rezept_bauen(fall, sha256)
+
+    def _rezept_bauen(self, fall: str, sha256: str) -> dict:
+        from klimacheck_core import fallrezept
+        d = self.fall_rezept(fall)
+        if d["gebaut"]:
+            raise ValueError("Fall bereits gebaut; Starten in der Simulationstabelle")
+        job = self.k.jobs / fall
+        pfad = job / f"{fall}_rezept.json"
+        rezept = fallrezept.laden(pfad, erwartet=sha256)
+        if rezept["notizen"].get("batch"):
+            raise ValueError("Dieser Fall gehört zu einem Batch; bitte dort bauen und starten")
+        sid, name = rezept["projekt"]["kennung"], rezept["projekt"]["szenario"]
+        cmd = [self.k.python, str(FALL_BAUEN), "--rezept", str(pfad), "--rezept-sha256", sha256]
+        v = dict(fallrezept=dict(datei=str(pfad), sha256=sha256, version=rezept["version"]))
         from .batch import ressourcen_befehl, fall_konfig
         k = fall_konfig(self.k, fall, job, v["fallrezept"], start_erforderlich=False)
         start = ressourcen_befehl(k, fall, job, cmd)
@@ -739,8 +784,8 @@ class Speicher:
                                befehle=[self.befehl_text(cmd)], rc=r.returncode)
             raise RuntimeError(f"fall_bauen fehlgeschlagen:\n{r.stderr[-2000:]}")
         f = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
-        self.protokolliere("fall_gebaut", standort=sid, szenario=name, fall=fall, modus=kw.get("modus", "les"),
-                           profil=v["profil"], befehl=cmd, zellen=f.get("zellen"), h_max_m=f.get("h_max_m"),
+        self.protokolliere("fall_gebaut", standort=sid, szenario=name, fall=fall, modus=rezept["rechnung"]["modus"],
+                           profil=rezept["notizen"].get("antrieb_name"), befehl=cmd, zellen=f.get("zellen"), h_max_m=f.get("h_max_m"),
                            fenster=f.get("les_ortszeit"), befehle=[self.befehl_text(cmd)])
         return f
 

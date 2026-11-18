@@ -10,6 +10,7 @@
 .schwebkopf button{border:0;background:none;font-size:16px;cursor:pointer}
 :root{color-scheme:light;font-family:system-ui,-apple-system,sans-serif;color:#202d32;background:#eef2f2}
 *{box-sizing:border-box}body{margin:0}
+[hidden]{display:none!important}
 .top{background:#173b46;color:#fff;padding:8px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:center;position:sticky;top:0;z-index:5}
 .kopf-links,.kopf-rechts{display:flex;gap:10px;align-items:center;flex-wrap:wrap;min-width:0}.kopf-rechts{justify-content:flex-end}
 .top label,.top button,.top select,.top input,.top a,.top .felderwahl{font-size:.86rem}
@@ -309,8 +310,19 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <label>Tags <input id="lauftags" placeholder="z. B. bäume, referenz" aria-describedby="lauftagshinweis"></label>
    <p id="lauftagshinweis" class="hint">Freie Begriffe durch Komma trennen. Leer: aus Szenario und Maßnahmen bestimmen. Gilt auch beim Hinzufügen zum Batch.</p></details>
   <div class="hint" id="rechenhinweis">LES, Fenster: Sonne höher als 30°, heißer Tag.</div>
-  <div class="row"><button id="rechnen" class="haupt" title="Bereitet die Simulation für das gewählte Szenario vor und startet sie, sobald der Rechner frei ist.">Simulation starten</button></div>
-  <div class="row adv"><button id="nurbauen" title="Nur Eingabedateien schreiben, nicht starten.">Nur vorbereiten</button></div>
+  <div id="rezeptauswahl" class="hint" style="white-space:pre-line;margin:8px 0" aria-live="polite"></div>
+  <div class="row"><button id="rezeptneu" class="haupt">Fallrezept erstellen und prüfen</button></div>
+  <label id="rezeptwahllabel" hidden>Gespeichertes Fallrezept <select id="rezeptwahl"><option value="">Noch kein Rezept ausgewählt</option></select></label>
+  <div id="rezepthinweis" class="hint">Mit „Fallrezept erstellen und prüfen“ die aktuellen Einstellungen festhalten. Das startet keine Simulation. Danach werden Rezept und Bauaktionen angezeigt.</div>
+  <details id="rezeptansicht" hidden><summary>Vollständiges Fallrezept</summary><pre id="rezeptinhalt" style="max-height:24em;overflow:auto;white-space:pre-wrap"></pre></details>
+  <a id="rezeptdownload" hidden>Fallrezept herunterladen (JSON)</a>
+  <details id="modellexport" hidden><summary>Domain und Modelleingaben herunterladen</summary>
+   <p class="hint">Für gebaute Fälle: Domain und Materialien in QGIS öffnen oder den gespeicherten Zustand als NetCDF laden.
+    Das vollständige Eingabearchiv enthält zusätzlich Fallsteuerung und Meteodaten; bei LES erst mit erzeugtem Meteotreiber, vor dem Start oder nach Laufende.</p>
+   <div class="row"><button id="modellgpkg" disabled>Domain für QGIS (.gpkg)</button><button id="modelldomain" disabled>Domain (.nc)</button><button id="modellnetcdf" disabled>Alle Modelleingaben (.nc)</button></div>
+  </details>
+  <div class="row" id="rezeptstart" hidden><button id="rechnen" class="haupt" disabled title="Genau das ausgewählte Rezept bauen und beim Ressourcenscheduler anmelden.">Mit diesem Rezept starten</button></div>
+  <div class="row" id="rezeptbau" hidden><button id="nurbauen" disabled title="Modell-Eingabedateien aus dem ausgewählten Rezept bauen, ohne Simulation zu starten.">Nur Eingaben bauen</button></div>
   <div id="belegt" class="hint warn"></div>
   <details id="batchbox"><summary><b>Batch: mehrere Simulationen planen</b></summary>
    <div class="hint langehilfe">Szenarien ankreuzen und mit den Einstellungen oben hinzufügen. Für eine Variante (anderes Wetter, Puffer, Fenster …) die Einstellungen ändern und erneut hinzufügen.
@@ -826,13 +838,59 @@ $('puffer').oninput=pufferText;
 function fallEinstellungen(){return KCProfil.einstellungen({standort:Z.standort,szenario:Z.szenario,stufe:1,puffer:+$('puffer').value,transpiration:$('transpiration').checked,kontext:+$('kontext').value,von:+$('von').value,bis:+$('bis').value,tag:$('tag').value,
  modus:$('modus').value,...(reiheWahl()?{antrieb:null,antrieb_reihe:reiheWahl().id,wind_min:windminWert()}:{antrieb:$('antrieb').value,antrieb_reihe:null,wind_min:null}),winddamp:$('winddamp').checked,baeume_weglassen:$('weglassen').checked,sonne_ab:$('sonnefenster').checked?+$('sonneab').value:null})}
 function laufKennzeichnung(){return {zweck:$('laufzweck').value.trim()||null,tags:$('lauftags').value.trim()?$('lauftags').value.split(',').map(t=>t.trim()).filter(Boolean):null}}
-async function rechne(nurBauen){const b=nurBauen?$('nurbauen'):$('rechnen');b.disabled=true;meldung(`Bereite die Simulation für „${Z.szenario}“ vor …`);
- try{const f=await post(nurBauen?'/api/fall':'/api/berechnen',{...fallEinstellungen(),...laufKennzeichnung()});
+function rezeptAuswahlAktualisieren(){if(!Z)return;const e=fallEinstellungen();
+ $('rezeptauswahl').textContent=`Aktuelle Auswahl (noch kein gespeichertes Rezept):\n${e.standort} / ${e.szenario} · ${e.modus==='oberflaeche'?'Oberflächenrechnung':'LES'}\nWetter: ${e.antrieb_reihe?'Messreihe '+e.antrieb_reihe:e.antrieb||'Vorgabe'} · Datum: ${e.tag}\n`+
+  (e.sonne_ab!=null?`Fenster: Sonne höher als ${e.sonne_ab}° (Stunden werden beim Bau bestimmt)`:`Fenster: ${e.von}–${e.bis} Uhr Ortszeit`)+
+  `\nUmgebung: ${e.kontext} m · Puffer: ${e.puffer??'Stufenvorgabe'}${e.puffer!=null?' × Gebäudehöhe':''} · Transpiration: ${e.transpiration?'an':'aus'}`;
+}
+['input','change'].forEach(art=>document.addEventListener(art,ev=>{
+ if(['puffer','transpiration','kontext','von','bis','tag','modus','antrieb','windmin','winddamp','weglassen','sonnefenster','sonneab','laufzweck','lauftags'].includes(ev.target.id))rezeptAuswahlAktualisieren();
+}));
+let rezeptPlan=null,rezeptProjekt=null,rezeptBeschaeftigt=false;
+function rezeptAnzeigen(d){rezeptPlan=d;rezeptProjekt=Z.standort;
+ $('rezeptansicht').hidden=!d;$('modellexport').hidden=!d||!d.gebaut;
+ $('rezeptstart').hidden=$('rezeptbau').hidden=!d||d.gebaut||!!d.rezept.notizen?.batch;
+ $('rezeptinhalt').textContent=d?JSON.stringify(d.rezept,null,2):'';
+ $('rezeptdownload').hidden=!d;
+ if(d)$('rezeptdownload').href='/api/fall/rezept/datei?fall='+encodeURIComponent(d.fall);
+ const r=d&&d.rezept;
+ $('rezepthinweis').textContent=r?`${d.fall} · ${r.projekt.szenario} · ${r.rechnung.tag} · ${r.rechnung.modus} · ${r.rechnung.von}–${r.rechnung.bis} Uhr${r.rechnung.sonne_ab!=null?' (Sonnenfenster)':''}. `+
+  (d.gebaut?'Bereits gebaut; Start und Status in der Simulationstabelle.':r.notizen?.batch?'Batch „'+r.notizen.batch+'“: Rezept hier einsehen; Bau und Start im Batch.':'Die folgenden Aktionen verwenden dieses eingefrorene Rezept. Geänderte Einstellungen oben benötigen ein neues Rezept.'):'Mit „Fallrezept erstellen und prüfen“ die aktuellen Einstellungen festhalten. Das startet keine Simulation. Danach werden Rezept und Bauaktionen angezeigt.';
+ $('rechnen').disabled=$('nurbauen').disabled=!d||d.gebaut||!!r?.notizen?.batch||rezeptBeschaeftigt;
+ ['modellgpkg','modelldomain','modellnetcdf'].forEach(k=>$(k).disabled=!d||!d.gebaut);
+}
+async function rezepteLaden(wahl=null){const sid=Z.standort,alt=wahl||(rezeptProjekt===sid?$('rezeptwahl').value:'');
+ const liste=await api('/api/fall/rezepte?standort='+encodeURIComponent(sid));if(Z.standort!==sid)return;
+ $('rezeptwahllabel').hidden=liste.length===0;
+ $('rezeptwahl').replaceChildren(new Option('Rezept auswählen …',''),...liste.map(r=>new Option(`${r.szenario} · ${r.fall}${r.gebaut?' (gebaut)':''}`,r.fall)));
+ $('rezeptwahl').value=liste.some(r=>r.fall===alt)?alt:'';
+ if(!$('rezeptwahl').value)rezeptAnzeigen(null);
+}
+$('rezeptwahl').onchange=async()=>{try{const fall=$('rezeptwahl').value,sid=Z.standort;
+ const d=fall?await api('/api/fall/rezept?fall='+encodeURIComponent(fall)):null;
+ if(Z.standort===sid&&$('rezeptwahl').value===fall)rezeptAnzeigen(d)}catch(e){rezeptAnzeigen(null);meldung(e.message,1)}};
+$('rezeptneu').onclick=async()=>{const sid=Z.standort;$('rezeptneu').disabled=true;
+ meldung('Erstelle das Fallrezept aus der aktuellen Auswahl. Es wird noch keine Simulation gestartet.');
+ try{const d=await post('/api/fall/vorbereiten',{...fallEinstellungen(),...laufKennzeichnung()});
+ if(Z.standort!==sid)return;await rezepteLaden(d.fall);if(Z.standort!==sid)return;rezeptAnzeigen(d);$('rezeptansicht').open=true;
+ meldung('Fallrezept gespeichert. Prüfen oder herunterladen; anschließend Eingaben bauen oder starten.');
+ }catch(e){meldung(e.message,1)}finally{$('rezeptneu').disabled=false}};
+async function modellHerunterladen(art,b){const d=rezeptPlan;if(!d||rezeptProjekt!==Z.standort||!d.gebaut)return;b.disabled=true;
+ meldung(`Export von ${d.fall} wird erstellt …`);
+ try{const r=await fetch('/api/modell/export',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fall:d.fall,art})});
+ if(!r.ok){const e=await r.json();throw Error(e.detail)}
+ const url=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=url;a.download=`${d.fall}_${art}.${art==='gpkg'?'gpkg':'nc'}`;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+ meldung(art==='gpkg'?'GeoPackage heruntergeladen: Modellzellen, Domain, Bäume und Materialtabellen in QGIS öffnen.':'NetCDF heruntergeladen.');
+ }catch(e){meldung('Modellexport: '+e.message,1)}finally{b.disabled=!rezeptPlan||!rezeptPlan.gebaut}}
+['gpkg','domain','netcdf'].forEach(art=>$('modell'+art).onclick=()=>modellHerunterladen(art,$('modell'+art)));
+async function rechne(nurBauen){if(!rezeptPlan||rezeptPlan.gebaut||rezeptPlan.rezept.notizen?.batch||rezeptProjekt!==Z.standort||rezeptBeschaeftigt)return;
+ const plan=rezeptPlan;rezeptBeschaeftigt=true;rezeptAnzeigen(plan);meldung(`Baue Eingaben aus ${plan.fall} …`);
+ try{const f=await post('/api/fall/ausfuehren',{fall:plan.fall,sha256:plan.sha256,starten:!nurBauen});
   const st=f.status||{};
   meldung(`Simulation ${f.fall} (${f.modus==='oberflaeche'?'Oberflächenmodus':'LES'}, Wetter ${f.antrieb_name}, ${f.les_ortszeit.join('–')} Uhr) `+
    (nurBauen?'vorbereitet. Starten in der Tabelle.':st.zustand==='laeuft'?'gestartet. Fortschritt in der Tabelle.':(st.hinweis||'vorbereitet.'))+
    (f.baeume_weggelassen&&f.baeume_weggelassen.length?`\n${f.baeume_weggelassen.length} unvollständige Bäume weggelassen.`:''));
-  await faelleLaden()}catch(e){meldung(e.message,1)}finally{b.disabled=false}}
+  plan.gebaut=true;await faelleLaden()}catch(e){meldung(e.message,1)}finally{rezeptBeschaeftigt=false;if(rezeptPlan===plan)rezeptAnzeigen(plan)}}
 $('rechnen').onclick=()=>rechne(false);$('nurbauen').onclick=()=>rechne(true);
 const ZUSTAND={geplant:'geplant',gebaut:'vorbereitet',wartet:'wartet auf Kerne / Arbeitsspeicher',laeuft:'läuft',fertig:'fertig',abgebrochen:'abgebrochen',ausgabe_vorhanden:'Ausgabe vorhanden',unbekannt:'?'};
 const mitAusgabeListe=()=>faelle.filter(f=>['fertig','ausgabe_vorhanden','laeuft'].includes(f.status.zustand)||(f.status.zustand==='abgebrochen'&&f.status.ausgabe));
@@ -849,6 +907,9 @@ function faelleLaden(anzeigen=true){
  });return faelleAnfrage;
 }
 async function faelleAktualisieren(sid){
+ rezeptAuswahlAktualisieren();
+ if(rezeptProjekt!==sid)rezeptAnzeigen(null);
+ try{await rezepteLaden()}catch(e){meldung('Fallrezepte nicht geladen: '+e.message,1)}
  let neu;try{neu=await api(`/api/faelle?standort=${sid}`)}catch(e){if(Z.standort===sid)meldung('Laufstatus nicht aktualisiert: '+e.message,1);return}
  if(Z.standort!==sid)return;const vorher=faelle;faelle=neu;
  try{belegt=(await api('/api/belegt')).laeufe}catch(e){belegt=[]}
@@ -862,7 +923,8 @@ async function faelleAktualisieren(sid){
   const gebaut=f.gebaut_utc?new Date(f.gebaut_utc).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
   return `<tr><td><b>${f.szenario_name}</b>${alt}<br><span class="hint">${f.fall} · ${gebaut}</span></td><td>${f.modus==='oberflaeche'?'Oberfläche':'LES'}<br><span class="hint">${f.antrieb_name||'heisser_tag'}, ${f.les_ortszeit.join('–')} h</span></td>
    <td class="${st==='abgebrochen'?'fehler':''}">${stt}</td><td>${startbar?`<button data-start="${f.fall}" title="Simulation starten">${st==='abgebrochen'?'Neu starten':'Starten'}</button>`:''}
-   <button data-profil="${f.fall}" title="Randprofile (Θ, q, Wind) als Grafik oder Tabelle">Profile</button><button data-log="${f.fall}" class="adv" title="Logs anzeigen">Log</button>${st==='abgebrochen'?`<button data-grund="${f.fall}" title="Ende des PALM-Logs anzeigen">Warum?</button>`:''}${!['laeuft','wartet'].includes(st)?`<button data-loeschen="${f.fall}" title="Simulation mit Eingaben, Ausgabe und Logs löschen">Löschen</button>`:''}</td></tr>`}).join('');
+   ${f.fallrezept?`<button data-rezept="${f.fall}">Rezept</button>`:''}<button data-profil="${f.fall}" title="Randprofile (Θ, q, Wind) als Grafik oder Tabelle">Profile</button><button data-log="${f.fall}" class="adv" title="Logs anzeigen">Log</button>${st==='abgebrochen'?`<button data-grund="${f.fall}" title="Ende des PALM-Logs anzeigen">Warum?</button>`:''}${!['laeuft','wartet'].includes(st)?`<button data-loeschen="${f.fall}" title="Simulation mit Eingaben, Ausgabe und Logs löschen">Löschen</button>`:''}</td></tr>`}).join('');
+ $('faelle').querySelectorAll('[data-rezept]').forEach(b=>b.onclick=async()=>{try{await rezepteLaden(b.dataset.rezept);await $('rezeptwahl').onchange();$('rezeptansicht').open=true;$('rezeptansicht').scrollIntoView({block:'nearest'})}catch(e){meldung(e.message,1)}});
  $('faelle').querySelectorAll('[data-loeschen]').forEach(b=>b.onclick=async()=>{const fl=b.dataset.loeschen;
   if(!await frage(`Simulation ${fl} mit Eingaben, Ausgabe und Logs endgültig löschen?`))return;
   try{await api(`/api/fall?fall=${fl}`,{method:'DELETE'});meldung(`${fl} gelöscht.`);delete metaCache[fl];if(logFall===fl)logFall=null;faelleLaden()}catch(e){meldung(e.message,1)}});

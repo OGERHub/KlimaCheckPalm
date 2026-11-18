@@ -47,3 +47,14 @@ alte Startskripte werden nicht umgeschrieben; alte CLI-Argumente sind weiterhin
 ein Eingang, der vor dem Bau in den gemeinsamen Vertrag übersetzt wird.
 
 Aufrufe und Beispiele: [Werkzeuge](../docs/werkzeuge.md#vorgelagertes-fallrezept).
+
+In der Weboberfläche: **Rechnen → Fallrezept erstellen und prüfen**. Das Rezept
+wird angezeigt und als JSON zum Herunterladen angeboten; PALM-Eingabedateien
+entstehen erst mit **Nur Eingaben bauen** oder **Mit diesem Rezept starten**.
+Beide Aktionen verwenden ausschließlich das ausgewählte Rezept samt Hash.
+Änderungen oben im Formular erfordern ein neues Rezept. Das Dropdown enthält
+auch frühere Pläne desselben Projekts; gebaute Fälle haben zusätzlich einen
+Rezeptknopf in der Simulationstabelle. Altfälle ohne Rezept werden nicht
+nachträglich rekonstruiert. Projekt- und Unterrichtsrechte gelten auf allen Wegen.
+Batchrezepte sind hier lesbar; ihr Bau/Start bleibt im Batch. Gleichzeitige
+Web-Bauaufträge für denselben Fall werden durch eine Dateisperre zurückgewiesen.

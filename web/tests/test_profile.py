@@ -145,6 +145,50 @@ class ProfilAPI(unittest.TestCase):
         self.assertEqual(self.api("POST", "/api/admin/profile", {})[0], 401)
         self.assertEqual(self.api("GET", "/api/admin/profile", admin=True)[0], 200)
 
+    def test_rezept_vor_bau_anzeigen_download_und_projektgrenze(self):
+        code, _, d = self.api("POST", "/api/fall/vorbereiten", {"standort": "hof", "szenario": "ist"})
+        self.assertEqual(code, 200, d)
+        fall = d["fall"]
+        self.assertFalse(d["gebaut"])
+        self.assertFalse((self.sp.k.jobs / fall / "INPUT").exists())
+        self.assertEqual(self.api("GET", f"/api/fall/rezept?fall={fall}")[2], d)
+        code, headers, r = self.api("GET", f"/api/fall/rezept/datei?fall={fall}")
+        self.assertEqual(code, 200)
+        self.assertIn(b"attachment", headers[b"content-disposition"])
+        self.assertEqual(r, d["rezept"])
+        self.assertEqual(self.api("GET", "/api/fall/rezepte?standort=hof")[2][0]["fall"], fall)
+        p = self.schule()
+        p["unterricht"]["projekte"] = ["fremd"]
+        profile.Profile(self.pfad).speichern(self.d)
+        for url in (f"/api/fall/rezept?fall={fall}", f"/api/fall/rezept/datei?fall={fall}", "/api/fall/rezepte?standort=hof"):
+            self.assertEqual(self.api("GET", url)[0], 403)
+        with patch.object(self.sp, "rezept_bauen") as bauen:
+            self.assertEqual(self.api("POST", "/api/fall/ausfuehren", {"fall": fall, "sha256": d["sha256"]})[0], 403)
+            bauen.assert_not_called()
+
+    def test_modellexport_aus_snapshot_ohne_aktuelles_projekt(self):
+        from klimacheck_core.modellexport import domain_schreiben
+        from klimacheck_core.standort import lade_katalog
+        from klimacheck_core.ablage import sha256
+        job = self.job()
+        p = domain_schreiben(job / "alt_domain.nc", self.sp.standort("hof")[0], lade_katalog())
+        f = json.loads((job / "alt_fall.json").read_text())
+        f["domain_export"] = {"datei": p.name, "sha256": sha256(p)}
+        (job / "alt_fall.json").write_text(json.dumps(f))
+        with patch.object(self.sp, "standort", side_effect=AssertionError("Aktuelles Projekt darf nicht gelesen werden")):
+            code, h, raw = self.api("POST", "/api/modell/export", {"fall": "alt", "art": "gpkg"})
+        self.assertEqual(code, 200, raw)
+        self.assertTrue(raw.startswith(b"SQLite format 3"))
+        self.assertIn(b"attachment", h[b"content-disposition"])
+        p.write_bytes("verändert".encode())
+        self.assertEqual(self.api("POST", "/api/modell/export", {"fall": "alt", "art": "domain"})[0], 400)
+        p = self.schule()
+        p["rechte"] = [r for r in p["rechte"] if r != "exportieren"]
+        profile.Profile(self.pfad).speichern(self.d)
+        with patch("klimacheck_web.modellexport.schreiben") as schreiben:
+            self.assertEqual(self.api("POST", "/api/modell/export", {"fall": "alt", "art": "gpkg"})[0], 403)
+            schreiben.assert_not_called()
+
     def test_passwort_cookie_ablauf_rotation_und_csrf(self):
         code, h, _ = self.api("POST", "/api/admin/anmelden", {"passwort": "nur_test"})
         self.assertEqual(code, 200)
@@ -516,6 +560,20 @@ class ProfilAPI(unittest.TestCase):
           if(frei.hoehe!==16||frei.vorlage!=='laubbaum')throw Error('Parameterbaum nicht anpassbar');
           stand.profil.unterricht.baumvorlagen.unshift({id:'rieke',name:'RiekeBaum',massnahme:{typ:'baum',hoehe:14,kronenansatz:3,kronenradius:4,dichte:'mittel'}});werkzeugWahl('baum');
           if($('baumvorlage').options[1].textContent!=='RiekeBaum')throw Error('Eigener Baum in Auswahl nicht am Ende');
+          document.querySelector('[data-s="s_rechnen"]').click();await rezepteLaden();rezeptAuswahlAktualisieren();
+          if(!$('rezeptauswahl').textContent.includes('Aktuelle Auswahl')||!$('rezeptauswahl').textContent.includes(Z.szenario))throw Error('Aktuelle Rezeptauswahl leer');
+          if(getComputedStyle($('rezeptstart')).display!=='none'||!$('rezeptansicht').hidden||!$('modellexport').hidden)throw Error('Leere Rezeptaktionen sichtbar');
+          await $('rezeptneu').onclick();
+          if(!rezeptPlan||!$('rezeptinhalt').textContent.includes('rechnung')||$('rezeptansicht').hidden)throw Error('Rezept wurde nicht sichtbar erstellt: '+$('status').textContent);
+          if(getComputedStyle($('rezeptstart')).display==='none'||$('rechnen').disabled)throw Error('Bauaktion nach Vorbereitung fehlt');
+          if(!$('modellexport').hidden)throw Error('Ungebauter Fall bietet leere Exporte an');
+          const fall=rezeptPlan.fall,hash=rezeptPlan.sha256;
+          const download=await fetch($('rezeptdownload').href),inhalt=await download.json();
+          if(!download.ok||inhalt.fall!==fall||inhalt.projekt.szenario!==Z.szenario)throw Error('Rezeptdownload enthält falschen Fall');
+          $('rezeptwahl').value='';await $('rezeptwahl').onchange();
+          if(rezeptPlan||!$('rezeptansicht').hidden)throw Error('Leere Auswahl zeigt alte Details');
+          $('rezeptwahl').value=fall;await $('rezeptwahl').onchange();
+          if(rezeptPlan?.sha256!==hash)throw Error('Gespeichertes Rezept nicht erneut auswählbar');
           document.body.dataset.test='PASS';
         }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
         # Testseiten nur auf dieser kurzlebigen, lokal gebundenen Instanz.

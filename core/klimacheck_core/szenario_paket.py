@@ -2,7 +2,8 @@
 
 Referenz ist die eingefrorene Szenariobeschreibung für PALM (<fall>_szenario.json) und der daraus gebaute Static
 Driver. Dieses Paket wird beim Fallbau aus genau diesem Szenario erzeugt, nie von Hand, und trägt dessen
-Prüfsumme. Es gibt keinen Rückweg nach QGIS.
+Prüfsumme. Der zusätzliche Domain-/Materialexport steht in modellexport.py;
+eine automatische Übernahme von QGIS-Änderungen in bestehende Fälle gibt es nicht.
 
 Inhalt von <job>/<fall>_szenario_paket/:
   massnahmen.gpkg   Ebenen massnahmen (Flächen wie gezeichnet), massnahmen_punkte (Bäume, Entfernen, Klickpunkte),
@@ -187,7 +188,7 @@ def schreiben(ziel: Path, fall: str, szenario_datei: Path | None, massnahmen: li
         "massnahmen": len(massnahmen), "epsg": szene.epsg, "zelle_m": szene.zelle, "form": list(szene.form),
         "drehung_grad": szene.drehung_grad, "umgebungsring_zellen": ring or {},
         "hinweis": "Abgeleitet aus dem eingefrorenen Szenario; Referenz bleibt das Szenario und der Static Driver. "
-                   "Kein Rückweg nach QGIS.",
+                   "QGIS-Änderungen werden nicht automatisch in den Fall übernommen.",
         **(extra or {}),
         "dateien": {p.name: sha256(p) for p in sorted(ziel.iterdir()) if p.is_file()},
     }

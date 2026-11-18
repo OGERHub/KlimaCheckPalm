@@ -372,9 +372,11 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d):
         ("POST", "/api/projekt"): "projekte_verwalten", ("POST", "/api/antrieb"): "wetter_bearbeiten",
         ("POST", "/api/plan"): "plaene_hochladen", ("POST", "/api/fall"): "rechnen",
         ("POST", "/api/berechnen"): "rechnen", ("POST", "/api/lauf"): "rechnen",
+        ("POST", "/api/fall/vorbereiten"): "rechnen", ("POST", "/api/fall/ausfuehren"): "rechnen",
         ("DELETE", "/api/fall"): "laeufe_loeschen", ("POST", "/api/batch"): "batch",
         ("POST", "/api/batch/start"): "batch", ("DELETE", "/api/batch"): "batch",
         ("POST", "/api/export"): "exportieren", ("POST", "/api/lieferung/roh"): "exportieren",
+        ("POST", "/api/modell/export"): "exportieren",
         ("POST", "/api/lauf/log/oeffnen"): "diagnose"}
     lesen_post = {"/api/antrieb/vorschau", "/api/ergebnis/reihe", "/api/ergebnis/bilanz", "/api/ergebnis/tiefe"}
     recht = erlaubt.get((methode, pfad))
@@ -420,10 +422,10 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d):
             raise Verboten("Nur die freigegebene Wetterlage darf angezeigt werden")
     if pfad == "/api/szenario":
         szenario_pruefen(sp, p, sid, d.get("kopie_von", "ist"))
-    if pfad in ("/api/fall", "/api/berechnen"):
-        einstellungen(p, {k: v for k, v in d.items() if k not in ("standort", "szenario")})
+    if pfad in ("/api/fall", "/api/berechnen", "/api/fall/vorbereiten"):
+        einstellungen(p, {k: v for k, v in d.items() if k not in ("standort", "szenario", "zweck", "tags")})
         szenario_pruefen(sp, p, sid, d.get("szenario"))
-    if pfad == "/api/lauf":
+    if pfad in ("/api/lauf", "/api/fall/ausfuehren"):
         start_pruefen(sp, p, d["fall"])
     if pfad == "/api/batch":
         if not hat(p, "rechnen"):

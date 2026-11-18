@@ -310,9 +310,11 @@ Weiteres; ob die LES mit Offline-Nesting bei Windstille stabil läuft, wird erst
 
 ## 8. Simulation vorbereiten
 
-**Simulation starten** bereitet die Simulation vor (neuer Jobordner `KC_JOBS/<fall>`) und startet sie
-sofort, wenn der Rechner frei ist; sonst bleibt sie „vorbereitet“ und wird in der Tabelle gestartet.
-„Nur vorbereiten“ (erweitert) schreibt nur die Eingaben.
+**Fallrezept erstellen und prüfen** reserviert einen neuen Jobordner `KC_JOBS/<fall>`
+und friert die Auswahl ein. Das vollständige Rezept lässt sich aufklappen und als
+JSON herunterladen. **Nur Eingaben bauen** erzeugt daraus die Modelldateien;
+**Mit diesem Rezept starten** baut sie und meldet den Fall beim Ressourcenscheduler an.
+Bei belegtem Rechner wartet der Start auf freie Kerne und Arbeitsspeicher.
 Fallnamen: `kc_<standort>_<szenario>[_ofl]_<n>`; ein bestehender Ordner wird nie
 überschrieben.
 
@@ -452,8 +454,18 @@ Ein Szenario ist noch kein Rechenlauf. Aus dieser Auswahl entsteht vor dem Fallb
 sind Vorgaben für diese Auswahl; beim Bau wird nicht erneut ein inzwischen geändertes
 Profil eingelesen. Der Fallbauer liest das vollständige Rezept.
 
-**Nur vorbereiten** erstellt weiterhin Rezept und PALM-Eingaben. **Simulation starten**
-erledigt anschließend den ressourcengesteuerten Start. Batches erhalten ihr Rezept
+**Rechnen → Fallrezept erstellen und prüfen** zeigt das Rezept vor dem Modellbau.
+Die **aktuelle Auswahl** zeigt bereits vorher Projekt/Szenario, Wetter, Datum,
+Rechenfenster und räumliche Einstellungen. Sie ist eine Vorschau der Bedienelemente;
+erst der Knopf friert daraus das verbindliche Rezept ein. Ohne gespeicherten Plan
+erscheinen keine leeren Rezeptdetails oder Bauaktionen. Exporte werden erst für
+einen gebauten Fall angeboten.
+Das Dropdown öffnet frühere Rezepte desselben Projekts, der Link lädt die JSON-Datei
+herunter. **Nur Eingaben bauen** und **Mit diesem Rezept starten** verwenden genau
+das angezeigte Rezept einschließlich Prüfsumme. Änderungen oben im Formular
+benötigen ein neues Rezept. In der Simulationstabelle öffnet **Rezept** den
+gespeicherten Stand eines gebauten Falls; Altfälle ohne Rezept bleiben unverändert.
+Batches erhalten ihr Rezept
 bereits beim Anlegen, auch wenn der Fall erst später gebaut wird. Die Projektplanung
 `projekt.json` erzeugt über denselben Batchweg diese Fallrezepte.
 Für eine reine Rezeptvorbereitung ohne Modellbau gibt es den CLI-Aufruf
@@ -472,6 +484,30 @@ In der Adminübersicht lassen sich Rezept und Bauprotokoll gemeinsam unter
 bestehende Ablagen werden nicht nachträglich verändert. Ein reines CLI-Rezept
 kann ausdrücklich ohne PALM-Startkonfiguration vorbereitet werden und ist damit
 nur für den Fallbau bestimmt. Vertrag: [Fallrezept](../../spec/fallrezept.md).
+
+### Domain, Materialien und vollständige Modelleingaben exportieren
+
+Unter **Rechnen** ein gespeichertes Rezept eines gebauten Falls auswählen und
+**Domain und Modelleingaben herunterladen** öffnen:
+
+- **Domain für QGIS (.gpkg)**: Datei in QGIS öffnen; `modellzellen` enthält alle
+  Rasterattribute einschließlich Gebäudehöhe und Boden-/Wand-/Dachcodes.
+  `domain`, `baeume` und `pflanzen` ergänzen Umriss und Punktobjekte. Die Tabelle
+  `materialien` enthält vollständige Definitionen; ihre `referenz` lässt sich mit
+  `boden_ref`, `wand_ref` oder `dach_ref` der Zellen verbinden.
+- **Domain (.nc)**: gespeicherter Standort nach Maßnahmen, mit allen Rastern,
+  Materialdefinitionen, Pflanzenparametern und Raumbezug.
+- **Alle Modelleingaben (.nc)**: Fallrezept, Bauprotokoll, gesamte PALM-Eingaben und
+  Meteo, als bytegetreue Originaldateien und zusätzlich lesbare NetCDF-Gruppen.
+  Bei LES muss der dynamische Meteotreiber bereits erzeugt sein. Während der Fall
+  läuft oder wartet, ist dieser Gesamtexport gesperrt; Domainexport bleibt möglich.
+
+Die Domain entspricht dem Modellraster einschließlich gewählter Umgebung,
+vor zusätzlichem PALM-Puffer und Fallanpassungen. Es sind Zellpolygone und
+Gebäudehöhen, keine wiederhergestellten ursprünglichen CAD-Geometrien.
+Altfälle ohne gespeicherten Domainzustand erhalten keine erfundene Rekonstruktion.
+QGIS-Änderungen werden nicht automatisch in Fälle übernommen. Struktur und Grenzen:
+[Modellexport](../../spec/modellexport.md).
 
 ### Pipelineübersicht im Adminbereich
 
@@ -904,8 +940,8 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 | Rechnen | Wetter, Tagesgang | Wetterprofil wählen, Tagesgang als Grafik |
 | Rechnen (erweitert) | Als Profil speichern | eigene Wetterwerte speichern |
 | Rechnen (erweitert) | Modus, Puffer, Fenster, Tag, winddamp, unvollständige Bäume | Einstellungen der Simulation |
-| Rechnen | Simulation starten | vorbereiten und, wenn frei, starten |
-| Rechnen (erweitert) | Nur vorbereiten | nur Eingaben schreiben |
+| Rechnen | Fallrezept erstellen und prüfen | Auswahl einfrieren, Rezept anzeigen und herunterladen |
+| Rechnen | Nur Eingaben bauen / Mit diesem Rezept starten | angezeigtes Rezept bauen; optional ressourcengesteuert starten |
 | Tabelle | Starten / Neu starten | vorbereitete oder abgebrochene Simulation starten |
 | Ergebnisse | Herunterladen | abgelegte Ergebnisse als ZIP; Rohpaket (alle Lauf-Dateien) auf dem Server packen und als tar laden, mit Prüfsumme |
 | Tabelle | Profile | Randprofile Θ, q, Wind je Stunde als Grafik oder Tabelle |

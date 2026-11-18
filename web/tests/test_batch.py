@@ -126,6 +126,44 @@ class Batch(unittest.TestCase):
         self.assertGreater(st["schaetzung_min"], 2 * 60)
         self.assertEqual(sorted(b["name"] for b in self.bt.liste("hof")), ["vergleich1", "vergleich2"])
 
+    def test_sichtbares_rezept_und_bau_desselben_plans(self):
+        v = self.sp.fall_vorbereiten("hof", "plan", von=11, bis=14, sonne_ab=None)
+        d = self.sp.fall_rezept(v["fall"])
+        self.assertFalse(d["gebaut"])
+        self.assertEqual(self.sp.fall_rezepte("hof")[0]["fall"], v["fall"])
+        self.assertEqual(self.sp.fall_rezepte("fremd"), [])
+        pfad = Path(v["fallrezept"]["datei"])
+        vorher = pfad.read_bytes()
+        self.sp.massnahme("hof", "plan", dict(BAUM, x=1017.))
+        with self.assertRaises(ValueError):
+            self.sp.rezept_bauen(v["fall"], "0" * 64)
+        f = self.sp.rezept_bauen(v["fall"], d["sha256"])
+        self.assertEqual(f["les_ortszeit"], [11, 14])
+        self.assertEqual(pfad.read_bytes(), vorher)
+        self.assertTrue(self.sp.fall_rezept(v["fall"])["gebaut"])
+        with self.assertRaises(ValueError):
+            self.sp.rezept_bauen(v["fall"], d["sha256"])
+
+    def test_rezept_bau_verweigert_geaenderte_quellen(self):
+        v = self.sp.fall_vorbereiten("hof", "ist")
+        p = self.r / "pakete" / "hof" / "paket.json"
+        p.write_text('{"name":"verändert"}')
+        with self.assertRaises(ValueError):
+            self.sp.rezept_bauen(v["fall"], v["fallrezept"]["sha256"])
+        self.assertFalse((v["job"] / f'{v["fall"]}_fall.json').exists())
+
+    def test_rezept_doppelbau_und_batchsteuerung_geschuetzt(self):
+        import fcntl
+        v = self.sp.fall_vorbereiten("hof", "ist")
+        with (v["job"] / ".web-fallbau.lock").open("a") as sperre:
+            fcntl.flock(sperre, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            with self.assertRaisesRegex(ValueError,"bereits gebaut"):
+                self.sp.rezept_bauen(v["fall"],v["fallrezept"]["sha256"])
+        b = self.bt.anlegen("einmal", "hof", self.eintraege()[:1])
+        e = b["eintraege"][0]
+        with self.assertRaisesRegex(ValueError,"Batch"):
+            self.sp.rezept_bauen(e["fall"],e["fallrezept"]["sha256"])
+
     def test_kennzeichnung_vorbereitung_batch_und_fall(self):
         e = self.eintraege()[:1]
         e[0].update(zweck="Referenzvergleich", tags=["neue-kategorie", "bäume"])

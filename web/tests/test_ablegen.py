@@ -66,7 +66,7 @@ class Ablegen(unittest.TestCase):
                 subprocess.run(["git", "-C", str(daten), "config", k, v], check=True)
             (daten / "fremd.txt").write_text("nicht anfassen")
             j = fertig(jobs, "a")
-            for name in ("a_rezept.json", "a_kennzeichnung.json", "a_antrieb_reihe.json"):
+            for name in ("a_rezept.json", "a_kennzeichnung.json", "a_antrieb_reihe.json", "a_domain.nc"):
                 (j / name).write_text(json.dumps({"test": name}))
             sp = SimpleNamespace(k=SimpleNamespace(jobs=jobs, daten=daten))
             r = ablegen.ablegen(sp, "a", git=True)
@@ -75,7 +75,7 @@ class Ablegen(unittest.TestCase):
             m = json.loads((ziel / "ablage.json").read_text())
             self.assertIn("a_bericht.html", m["dateien"])
             self.assertIn("lauf/a_parin.000", m["dateien"])
-            for name in ("a_rezept.json", "a_kennzeichnung.json", "a_antrieb_reihe.json"):
+            for name in ("a_rezept.json", "a_kennzeichnung.json", "a_antrieb_reihe.json", "a_domain.nc"):
                 self.assertEqual((ziel / "lauf" / name).read_bytes(), (j / name).read_bytes())
                 self.assertIn("lauf/"+name, m["dateien"])
             self.assertIn("analyse/utci.tif", m["dateien"])

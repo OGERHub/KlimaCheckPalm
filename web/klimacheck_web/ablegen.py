@@ -35,7 +35,7 @@ if _CORE.is_dir() and str(_CORE) not in sys.path:
 
 from . import bericht as br  # noqa: E402
 
-LAUF_DATEIEN = ("{f}_fall.json", "{f}_rezept.json", "{f}_kennzeichnung.json",
+LAUF_DATEIEN = ("{f}_fall.json", "{f}_rezept.json", "{f}_kennzeichnung.json", "{f}_domain.nc",
                 "{f}_antrieb.json", "{f}_antrieb_reihe.json", "{f}_szenario.json",
                 "MONITORING/{f}_parin.000", "MONITORING/{f}_header.000", "MONITORING/{f}_cpu.000")
 

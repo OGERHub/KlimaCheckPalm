@@ -201,6 +201,32 @@ Jeder ausgeführte Befehl steht im `batch.log` und im Erweitert-Modus der Webobe
 
 ## Vorgelagertes Fallrezept
 
+Technischer 50 × 50-m-Exportvergleich am 18.11.2026 bestanden, ohne Modellstart;
+Eingabequellen unverändert. Reproduzierbares Rezept und tatsächliche Befunde:
+[Exportprüfung](docs/referenz-exportpruefung.md). Leere Rezept-/Exportbereiche
+werden ausgeblendet; Batchrezepte bleiben hier lesend, doppelte Web-Bauaufträge
+für denselben Fall sind gesperrt.
+Die aktuelle Auswahl wird vor dem Speichern verständlich zusammengefasst.
+Isolierter Browsertest prüft Erstellen, gefüllte Anzeige, JSON-Download und erneute
+Auswahl sowie tatsächliches Ausblenden leerer Aktionen. Die weitere Kern-Roadmap
+(Legacy weiterführen, PALM reduzieren, SOLWEIG) wurde ausdrücklich noch nicht begonnen.
+
+Domain-/Materialexport ergänzt: neue Paketfälle speichern `<fall>_domain.nc`
+vor PALM-Anpassungen und binden dessen Hash im Bauprotokoll. Rechnen bietet
+GeoPackage, Domain-NetCDF und vollständiges NetCDF-Eingabearchiv an. Lesbare
+NetCDF-Gruppen plus bytegetreue Originaldateien; LES ohne Dynamic unvollständig,
+Gesamtexport während laufender/wartender Fälle gesperrt. Synthetischer Paketfallbau,
+Rundlauf aller Raster/Materialien, analytischer 90°-Raumbezug, Originalbytes,
+NetCDF-Packwerte und API-Rechte geprüft (18.11.2026, Arbeitsstand). Keine Prüfung
+mit realen Standortdateien und kein echter PALM-Lauf. [Vertrag](spec/modellexport.md).
+
+Sichtbarer Zugang ergänzt: Rechnen erstellt zunächst einen Plan, zeigt das
+vollständige Rezept und bietet JSON-Download sowie ein Dropdown gespeicherter
+Rezepte. Erst die anschließende Aktion baut genau diesen Plan samt Hash.
+Gebauter Fall und reine Planung bleiben unterscheidbar; Projekt-/Profilrechte
+gelten auch für Anzeige, Download und Bau. Synthetische API-/Batchtests und
+Node-Oberflächentests am 18.11.2026 im Arbeitsstand geprüft; kein Modellstart.
+
 Umgesetzt am 18.11.2026 im Arbeitsstand: `core/klimacheck_core/fallrezept.py`
 prüft und vervollständigt den gemeinsamen Vertrag aus [spec/fallrezept.md](spec/fallrezept.md).
 Web-Einzelfälle und Batches erhalten vor dem Modellbau `<fall>_rezept.json`.

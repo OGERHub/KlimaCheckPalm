@@ -31,6 +31,26 @@ def hof():
 
 
 class PaketStatic(unittest.TestCase):
+    def test_fallbau_friert_domain_vor_palm_anpassungen_ein(self):
+        from klimacheck_core.standort import schreibe_paket
+        from klimacheck_core.modellexport import domain_laden
+        from klimacheck_core.ablage import sha256
+        with tempfile.TemporaryDirectory() as tmp:
+            r = Path(tmp)
+            s = hof()
+            s.baeume = []  # Keine externen Pflanzenvorlagen.
+            schreibe_paket(s, r / "paket")
+            f = fb.main(["--paket", str(r / "paket"), "--jobs", str(r / "jobs"),
+                         "--fall", "eingefroren", "--modus", "oberflaeche", "--von", "8", "--bis", "10"])
+            job = r / "jobs" / "eingefroren"
+            p = job / f["domain_export"]["datei"]
+            self.assertEqual(sha256(p), f["domain_export"]["sha256"])
+            neu, _, meta = domain_laden(p)
+            self.assertEqual(neu.form, s.form)
+            np.testing.assert_array_equal(neu.gebaeude_hoehe, s.gebaeude_hoehe)
+            self.assertEqual(meta["fallrezept"]["fall"], "eingefroren")
+            self.assertTrue((job / "INPUT" / "eingefroren_static").exists())
+
     def test_static_aus_standort(self):
         with tempfile.TemporaryDirectory() as tmp:
             ziel = str(Path(tmp) / "f_static")
