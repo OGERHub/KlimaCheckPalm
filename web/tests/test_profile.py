@@ -189,6 +189,56 @@ class ProfilAPI(unittest.TestCase):
             self.assertEqual(self.api("POST", "/api/modell/export", {"fall": "alt", "art": "gpkg"})[0], 403)
             schreiben.assert_not_called()
 
+    def test_fallformular_speichert_und_prueft_feste_werte(self):
+        p = self.schule()
+        meta = self.api("GET","/api/fall/formular")[2]
+        self.assertEqual(meta["veraenderbar"],[])
+        body = dict(standort="hof",szenario="ist",rechnung=meta["vorgaben"],antrieb="heisser_tag")
+        code,_,d = self.api("POST","/api/fall/formular",body)
+        self.assertEqual(code,200,d)
+        copie = dict(body,fall=d["fall"],sha256=d["sha256"],rechnung=d["rezept"]["rechnung"])
+        code,_,neu = self.api("POST","/api/fall/formular",copie)
+        self.assertEqual(code,200,neu)
+        self.assertNotEqual(neu["fall"],d["fall"])
+        for change in ({"puffer":3.},{"utc_versatz":3}):
+            self.assertEqual(self.api("POST","/api/fall/formular",dict(copie,rechnung={**copie["rechnung"],**change}))[0],403)
+        self.assertEqual(self.api("POST","/api/fall/formular",dict(copie,wetter=d["wetter"]))[0],403)
+        p["unterricht"]["projekte"] = ["fremd"]
+        profile.Profile(self.pfad).speichern(self.d)
+        self.assertEqual(self.api("POST","/api/fall/formular",copie)[0],403)
+
+    def test_formular_wetter_und_detailwerte_ohne_modellstart(self):
+        meta = self.api("GET","/api/fall/formular")[2]
+        body = dict(standort="hof",szenario="ist",rechnung={**meta["vorgaben"],"utc_versatz":1,"sonne_ab":None},antrieb="heisser_tag")
+        code,_,d = self.api("POST","/api/fall/formular",body)
+        self.assertEqual(code,200,d)
+        self.assertEqual(d["rezept"]["rechnung"]["utc_versatz"],1)
+        copie = dict(body,fall=d["fall"],sha256=d["sha256"],wetter={**d["wetter"],"t_max":39.})
+        code,_,neu = self.api("POST","/api/fall/formular",copie)
+        self.assertEqual(code,200,neu)
+        self.assertEqual(neu["wetter"]["t_max"],39.)
+        self.assertEqual(self.api("POST","/api/fall/formular",dict(copie,wetter={**d["wetter"],"rh_max":120.}))[0],400)
+        self.assertFalse((self.sp.k.jobs/neu["fall"]/"INPUT").exists())
+
+    def test_entdecken_profil_benoetigt_zugewiesenen_hof(self):
+        self.d["aktiv"] = "entdecken"
+        profile.Profile(self.pfad).speichern(self.d)
+        meta = self.api("GET","/api/fall/formular")[2]
+        q = dict(standort="hof",szenario="ist",rechnung=meta["vorgaben"],antrieb="heisser_tag",ablauf="wissenschaft")
+        self.assertEqual(self.api("POST","/api/fall/formular",q)[0],403)
+        self.d["profile"]["entdecken"]["unterricht"]["projekte"] = ["hof"]
+        profile.Profile(self.pfad).speichern(self.d)
+        code,_,d = self.api("POST","/api/fall/formular",q)
+        self.assertEqual(code,200,d)
+        self.assertEqual(d["rezept"]["notizen"]["arbeitsablauf"],"entdecken")
+        self.assertEqual(d["rezept"]["rechnung"]["modus"],"oberflaeche")
+        self.d["profile"]["entdecken"]["rechnung"]["veraenderbar"] = None
+        profile.Profile(self.pfad).speichern(self.d)
+        with patch.object(self.sp,"fall_vorbereiten") as bauen:
+            self.assertEqual(self.api("POST","/api/fall",{"standort":"hof","szenario":"ist","modus":"les"})[0],403)
+            self.assertEqual(self.api("POST","/api/fall/formular",dict(q,rechnung={**q["rechnung"],"modus":"les"}))[0],400)
+            bauen.assert_not_called()
+
     def test_passwort_cookie_ablauf_rotation_und_csrf(self):
         code, h, _ = self.api("POST", "/api/admin/anmelden", {"passwort": "nur_test"})
         self.assertEqual(code, 200)
@@ -528,9 +578,21 @@ class ProfilAPI(unittest.TestCase):
           $('profil').value='unterricht';$('profil').dispatchEvent(new Event('change'));
           $('baumalle').checked=false;
           $('wahl_werkzeuge').querySelector('[data-wert="gebaeude"]').checked=false;
+          $('sub-profile-assistent').click();$('assistent-eigen').click();
+          $('assistent-titel').value='Unser Schattenlabor';$('assistent-einleitung').value='Untersucht unseren Hof.';
+          document.querySelector('[data-assistent-baustein="wetter"] input[type="checkbox"]').checked=false;
+          document.querySelector('[data-assistent-titel="modell"]').value='Unser Hof';
+          document.querySelector('[data-assistent-text="modell"]').value='Wo wäre ein Baum hilfreich?';
+          document.querySelector('[data-assistent-grafik="modell"]').value='baum';
+          document.querySelector('[data-assistent-feld="tag"]').value='Unser Messtag';
+          document.querySelector('[data-assistent-feld="t_min"]').value='Wie kühl wird es?';
+          document.querySelector('[data-assistent-baustein="rechnung"] button').click();
+          document.querySelector('[data-assistent-baustein="rechnung"] button').click();
           $('aktiv').value='unterricht';einsammeln();
           const d=await api('/api/admin/profile',{konfiguration:D,revision});
           if(d.konfiguration.aktiv!=='unterricht'||d.konfiguration.profile.unterricht.unterricht.werkzeuge.includes('gebaeude'))throw Error('Formular nicht gespeichert');
+          const a=d.konfiguration.profile.unterricht.darstellung.assistent;
+          if(a.titel!=='Unser Schattenlabor'||a.schritte[1].baustein!=='rechnung'||a.schritte.some(s=>s.baustein==='wetter')||a.beschriftungen.tag!=='Unser Messtag')throw Error('Eigener Assistent nicht gespeichert');
           document.body.dataset.test='PASS';
         }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
         main_test = """<script>(async()=>{try{
@@ -574,6 +636,58 @@ class ProfilAPI(unittest.TestCase):
           if(rezeptPlan||!$('rezeptansicht').hidden)throw Error('Leere Auswahl zeigt alte Details');
           $('rezeptwahl').value=fall;await $('rezeptwahl').onchange();
           if(rezeptPlan?.sha256!==hash)throw Error('Gespeichertes Rezept nicht erneut auswählbar');
+          const vorlage=rezeptPlan;await fallFormularOeffnen(vorlage);
+          let ff=document.getElementById('fallformular');if(!ff?.open)throw Error('Fallformular nicht geöffnet: '+$('status').textContent);
+          if(ff.querySelector('h2').textContent!=='Unser Schattenlabor'||!ff.querySelector('[data-fallfeld="tag"]').parentElement.textContent.includes('Unser Messtag'))throw Error('Eigene Beschriftungen fehlen');
+          if(!ff.querySelector('[data-fallfeld="t_min"]').parentElement.textContent.includes('Wie kühl wird es? (°C)'))throw Error('Einheit bei eigener Beschriftung verloren');
+          const abfolge=[...ff.querySelectorAll('[role="tab"]')].filter(b=>!b.hidden).map(b=>b.id);
+          if(abfolge.join(',')!=='ff-tab-ueberblick,ff-tab-rechnung,ff-tab-modell,ff-tab-pruefen')throw Error('Eigene Schrittfolge nicht umgesetzt');
+          if(!ff.querySelector('#ff-panel-modell').textContent.includes('Wo wäre ein Baum hilfreich?')||!ff.querySelector('#ff-panel-modell img[src="/groessen/baum.svg"]'))throw Error('Eigener Auftrag oder Grafik fehlt');
+          if(ff.querySelectorAll('[role="tab"]').length!==5||ff.querySelectorAll('[data-ablauf]').length!==3)throw Error('Drei Einstiege oder Falltabs fehlen');
+          ff.querySelector('[data-ablauf="wissenschaft"]').click();ff.querySelector('#ff-tab-rechnung').click();
+          if(!ff.querySelector('[data-fallfeld="puffer"]').disabled||!ff.querySelector('[data-fallfeld="utc_versatz"]').disabled)throw Error('Wissenschaftsansicht hebt Profilgrenzen auf');
+          ff.querySelector('#ff-tab-pruefen').click();ff.querySelector('#ff-zweck').value='GUI-Fragestellung';
+          ff.querySelector('#ff-tab-ueberblick').click();ff.querySelector('[data-ablauf="entdecken"]').click();
+          if(!ff.querySelector('#ff-tab-wetter').hidden||!ff.querySelector('#ff-tab-rechnung').hidden||!ff.querySelector('#ff-szenario').disabled)throw Error('Entdecken zeigt zu viele Einstellungen');
+          ff.querySelector('[data-ablauf="unterricht"]').click();if(ff.querySelector('#ff-tab-rechnung').hidden)throw Error('Unterrichtsweg nicht wiederhergestellt');
+          ff.querySelector('#ff-tab-pruefen').click();if(ff.querySelector('#ff-zweck').value!=='GUI-Fragestellung')throw Error('Tabwechsel verliert Eingabe');
+          ff.querySelector('#ff-speichern').click();
+          for(let i=0;i<100&&document.getElementById('fallformular');i++)await new Promise(r=>setTimeout(r,20));
+          if(document.getElementById('fallformular'))throw Error('GUI-Speichern fehlgeschlagen: '+ff.querySelector('.ff-status').textContent);
+          if(rezeptPlan.fall===vorlage.fall||rezeptPlan.rezept.laufkennzeichnung.zweck!=='GUI-Fragestellung')throw Error('GUI hat keine neue Fassung gespeichert');
+          const unveraendert=await api('/api/fall/rezept?fall='+vorlage.fall);if(unveraendert.sha256!==vorlage.sha256)throw Error('Vorlage verändert');
+          await fallKartenAktion('baum');if(Z.szenario==='ist'||werkzeug!=='baum')throw Error('Geführte Baumaktion legt keine eigene Idee an');
+          document.querySelector('[data-s="s_rechnen"]').click();
+          if(document.querySelector('[data-s="s_rechnen"]').textContent!=='Simulation')throw Error('Reiter nicht umbenannt');
+          if(!$('s_rechnen').contains($('falleinstellen'))||$('falleinstellen').getBoundingClientRect().width>220)throw Error('Assistent nicht als Minibutton in Simulation');
+          if(!$('s_rechnen').contains($('s_protokoll'))||document.querySelector('#reiter [data-s="s_protokoll"]'))throw Error('Logs noch als Hauptreiter');
+          if(!$('simulation-logs').classList.contains('profil-weg'))throw Error('Logs ohne Diagnosefreigabe sichtbar');
+          await post('/api/admin/anmelden',{passwort:'nur_test'});KCProfil._setzen(await api('/api/profil'));KCProfil.anwenden();
+          $('simulation-logs').click();if($('s_protokoll').hidden||!$('simulation-planung').hidden)throw Error('Log-Untertab nicht bedienbar');
+          $('simulation-planen').click();if(!$('s_protokoll').hidden||$('simulation-planung').hidden)throw Error('Planung nach Logs nicht wiederhergestellt');
+          document.body.dataset.test='PASS';
+        }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
+        kind_test = """<script>(async()=>{try{
+          for(let i=0;i<100&&!Z;i++)await new Promise(r=>setTimeout(r,30));
+          if(!Z)throw Error('Beispielhof fehlt');await faelleLaden(false);
+          if(!document.body.classList.contains('kc-entdecken'))throw Error('Entdecken nicht vorbelegt');
+          document.querySelector('[data-s="s_rechnen"]').click();$('falleinstellen').click();
+          for(let i=0;i<100&&!document.getElementById('fallformular');i++)await new Promise(r=>setTimeout(r,20));
+          let einstieg=document.getElementById('fallformular');if(!einstieg?.open)throw Error('Entdecken öffnet kein eigenes Fenster');
+          if(einstieg.querySelectorAll('[data-ablauf]').length!==1)throw Error('Profil bietet andere Abläufe an');
+          if($('falleinstellen').textContent.includes('Klasse'))throw Error('Alterszusatz noch im Einstieg');
+          einstieg.querySelector('#ff-aktion-baum').click();
+          for(let i=0;i<100&&(Z.szenario==='ist'||werkzeug!=='baum');i++)await new Promise(r=>setTimeout(r,20));
+          if(Z.szenario==='ist'||werkzeug!=='baum')throw Error('Eigene Hofidee fehlt');
+          await fallFormularOeffnen();const ff=document.getElementById('fallformular');if(!ff?.open)throw Error('Idee nicht vorbereitbar');
+          if(!ff.querySelector('#ff-tab-wetter').hidden||!ff.querySelector('#ff-tab-rechnung').hidden)throw Error('Rechentechnik bei Kindern sichtbar');
+          if(ff.querySelector('[data-fallfeld="modus"] option[value="les"]')||document.querySelector('#modus option[value="les"]'))throw Error('LES in Entdecken vorhanden');
+          if(!ff.querySelector('[data-fallfeld="tag"]').disabled||!ff.querySelector('#ff-szenario').disabled)throw Error('Lehrvorgaben nicht fest');
+          ff.querySelector('#ff-tab-pruefen').click();ff.querySelector('#ff-speichern').click();
+          for(let i=0;i<100&&document.getElementById('fallformular');i++)await new Promise(r=>setTimeout(r,20));
+          if(document.getElementById('fallformular'))throw Error('Idee speichern: '+ff.querySelector('.ff-status').textContent);
+          if(rezeptPlan?.rezept.notizen.arbeitsablauf!=='entdecken')throw Error('Falscher gespeicherter Ablauf');
+          if(rezeptPlan.rezept.rechnung.modus!=='oberflaeche')throw Error('Entdecken speichert lange LES');
           document.body.dataset.test='PASS';
         }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
         # Testseiten nur auf dieser kurzlebigen, lokal gebundenen Instanz.
@@ -581,8 +695,11 @@ class ProfilAPI(unittest.TestCase):
             return HTMLResponse((self.server.STATIC / "admin.html").read_text().replace("</body>", admin_test + "</body>"))
         async def main_seite():
             return HTMLResponse((self.server.STATIC / "index.html").read_text().replace("</body>", main_test + "</body>"))
+        async def kind_seite():
+            return HTMLResponse((self.server.STATIC / "index.html").read_text().replace("</body>", kind_test + "</body>"))
         self.server.app.add_api_route("/__test_admin", admin_seite)
         self.server.app.add_api_route("/__test_main", main_seite)
+        self.server.app.add_api_route("/__test_entdecken", kind_seite)
         sock = socket.socket()
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -596,7 +713,12 @@ class ProfilAPI(unittest.TestCase):
             self.assertTrue(server.started)
             with patch.object(self.sp, "gattungen", return_value=[{"typ":82,"gattung":"Tilia","hoehe_m":12,"kronendurchmesser_m":3,"form":3,"lai_sommer":4,"projektwerte":True},{"typ":44,"gattung":"Larix","hoehe_m":12,"kronendurchmesser_m":3,"form":3,"lai_sommer":4,"projektwerte":False}]), \
                  patch("klimacheck_core.palm_baum.aufgeloest", return_value=({"typ":1,"hoehe":12,"kronendurchmesser":3,"lai":4,"form":3}, {"lai":"Testbibliothek"})):
-                for seite in ("admin", "main"):
+                for seite in ("admin", "main", "entdecken"):
+                    if seite == "entdecken":
+                        konfig = profile.Profile(self.pfad).lesen()
+                        konfig["aktiv"] = "entdecken"
+                        konfig["profile"]["entdecken"]["unterricht"]["projekte"] = ["hof"]
+                        profile.Profile(self.pfad).speichern(konfig)
                     r = subprocess.run([chrome, "--headless", "--no-sandbox", "--disable-gpu", "--disable-background-networking",
                                         "--disable-component-update", "--disable-sync", "--no-first-run", "--no-default-browser-check",
                                         f"--user-data-dir={self.r / ('chrome_' + seite)}", "--dump-dom", "--virtual-time-budget=5000",
@@ -613,6 +735,15 @@ class ProfilAPI(unittest.TestCase):
 
 
 class Schema(unittest.TestCase):
+    def test_assistentenbaukasten_prueft_module_texte_und_beschriftungen(self):
+        d=json.loads(profile.VORLAGE.read_text())
+        a={"titel":"Unser Lernpfad","einleitung":"Aufgabe", "schritte":[{"baustein":k,"titel":k,"text":"","grafik":"baum"} for k in ("ueberblick","rechnung","modell","pruefen")],"beschriftungen":{"tag":"Messtag"}}
+        d["profile"]["unterricht"]["darstellung"]["assistent"]=a
+        profile.pruefe(d)
+        for fehler in (dict(a,schritte=[]),dict(a,beschriftungen={"palmrun":"Start"}),dict(a,titel=""),dict(a,schritte=a["schritte"]+a["schritte"][:1])):
+            d["profile"]["unterricht"]["darstellung"]["assistent"]=fehler
+            with self.assertRaises(ValueError):profile.pruefe(d)
+
     def test_alte_profile_und_optionale_parameterfreigabe(self):
         d = json.loads(profile.VORLAGE.read_text())
         self.assertEqual(profile.pruefe(d), d)

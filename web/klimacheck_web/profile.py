@@ -20,6 +20,8 @@ from contextvars import ContextVar
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+ASSISTENT_SCHRITTE = {"ueberblick", "modell", "wetter", "rechnung", "pruefen"}
+ASSISTENT_GRAFIKEN = {"", "gebaeude", "utci", "begruenung", "baum", "palmbaum", "tiefe", "oberflaeche", "wind", "bilanz", "luft", "mrt", "vegetation"}
 VORLAGE = Path(__file__).with_name("unterrichtsprofile.json")
 COOKIE = "kc_admin"
 GUELTIG_S = 8 * 3600
@@ -102,7 +104,36 @@ def rechenwerte(p):
     gemeinsam = json.loads((REPO / "site/gemeinsam/rechenprofile.json").read_text(encoding="utf-8"))
     if r["profil"] not in gemeinsam or not isinstance(gemeinsam[r["profil"]], dict):
         raise ValueError(f"Rechenprofil {r['profil']!r} unbekannt")
-    return {**RECHNUNG, **gemeinsam[r["profil"]], **r["werte"]}
+    aus = {**RECHNUNG, **gemeinsam[r["profil"]], **r["werte"]}
+    if p["darstellung"].get("ablauf") == "entdecken":
+        aus.update(modus="oberflaeche",ensemble=0)
+    return aus
+
+
+def assistent_pruefen(a):
+    """Inhalte und Anordnung prüfen; Berechtigungen bleiben davon getrennt."""
+    _objekt(a,("titel","einleitung","schritte","beschriftungen"),"Assistent")
+    def text(v,maximum,leer=True):
+        if not isinstance(v,str) or len(v)>maximum or (not leer and not v.strip()):
+            raise ValueError("Assistent: Text fehlt oder ist zu lang")
+    text(a["titel"],100,False);text(a["einleitung"],2000)
+    schritte=a["schritte"]
+    if not isinstance(schritte,list) or not 2<=len(schritte)<=5:
+        raise ValueError("Assistent: zwei bis fünf vorhandene Bausteine auswählen")
+    ids=[]
+    for s in schritte:
+        _objekt(s,("baustein","titel","text","grafik"),"Assistent-Schritt")
+        if not isinstance(s["baustein"],str) or not isinstance(s["grafik"],str) or s["baustein"] not in ASSISTENT_SCHRITTE or s["grafik"] not in ASSISTENT_GRAFIKEN:
+            raise ValueError("Assistent: unbekannter Baustein oder Grafik")
+        text(s["titel"],100,False);text(s["text"],2000);ids.append(s["baustein"])
+    if len(set(ids))!=len(ids) or ids[0]!="ueberblick" or ids[-1]!="pruefen":
+        raise ValueError("Assistent: Überblick zuerst, Prüfen zuletzt; jeden Baustein höchstens einmal")
+    from klimacheck_core.fallrezept import VORGABEN
+    from klimacheck_core.antrieb import ANTRIEB_FELDER
+    if not isinstance(a["beschriftungen"],dict) or set(a["beschriftungen"])-set(VORGABEN)-set(ANTRIEB_FELDER):
+        raise ValueError("Assistent: unbekannte Feldbeschriftung")
+    for value in a["beschriftungen"].values():
+        text(value,120,False)
 
 
 def pruefe(d):
@@ -119,7 +150,11 @@ def pruefe(d):
         if not isinstance(p["titel"], str) or not 1 <= len(p["titel"]) <= 200:
             raise ValueError(f"{name}: Titel nötig (bis 200 Zeichen)")
         a, u, r = p["darstellung"], p["unterricht"], p["rechnung"]
-        _objekt(a, ("modus", "wechsel"), name + ".darstellung")
+        _objekt(a, ("modus", "wechsel") + tuple(k for k in ("ablauf","assistent") if k in a), name + ".darstellung")
+        if "assistent" in a:
+            assistent_pruefen(a["assistent"])
+        if a.get("ablauf", "wahl") not in ("wahl", "wissenschaft", "unterricht", "entdecken"):
+            raise ValueError("Unbekannter Arbeitsablauf")
         if a["modus"] not in ("einfach", "ausfuehrlich") or type(a["wechsel"]) is not bool:
             raise ValueError("Darstellung: einfach/ausfuehrlich und wechsel = true/false")
         felder = ("werkzeuge", "materialien", "baumvorlagen", "wetter", "auswertungen", "projekte")
@@ -251,7 +286,7 @@ def hat(p, recht):
 
 
 def offen(p):
-    return p is None or (set(p["rechte"]) == set(RECHTE) and p["rechnung"]["veraenderbar"] is None
+    return p is None or (p["darstellung"].get("ablauf") != "entdecken" and set(p["rechte"]) == set(RECHTE) and p["rechnung"]["veraenderbar"] is None
                          and p["rechnung"]["profil"] == "les_standard" and not p["rechnung"]["werte"]
                          and alle_auswahlen(p))
 
@@ -323,6 +358,8 @@ def einstellungen(p, geliefert):
             raise Verboten(f"Recheneinstellung {k} ist durch das Unterrichtsprofil festgelegt")
         werte[k] = v
     wetter = werte.get("antrieb_reihe") or werte.get("antrieb")
+    if p["darstellung"].get("ablauf") == "entdecken" and (werte["modus"] != "oberflaeche" or werte["ensemble"]):
+        raise Verboten("Entdecken verwendet ausschließlich die Oberflächenrechnung")
     if not auswahl(p, "wetter", wetter):
         raise Verboten("Diese Wetterlage ist im Unterrichtsprofil nicht freigegeben")
     return werte
@@ -355,6 +392,8 @@ def start_pruefen(sp, p, fall):
     if not meta.exists():
         raise Verboten("Vorbereiteter Altfall: Start durch Admin oder im offenen Profil")
     m = json.loads(meta.read_text(encoding="utf-8"))
+    if m.get("wetter_bearbeitet") and not hat(p,"wetter_bearbeiten"):
+        raise Verboten("Eigene Wetterwerte sind nicht freigegeben")
     einstellungen(p, m["einstellungen"])
     sz = job / f"{fall}_szenario.json"
     if sz.exists():
@@ -373,6 +412,7 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d):
         ("POST", "/api/plan"): "plaene_hochladen", ("POST", "/api/fall"): "rechnen",
         ("POST", "/api/berechnen"): "rechnen", ("POST", "/api/lauf"): "rechnen",
         ("POST", "/api/fall/vorbereiten"): "rechnen", ("POST", "/api/fall/ausfuehren"): "rechnen",
+        ("POST", "/api/fall/formular"): "rechnen",
         ("DELETE", "/api/fall"): "laeufe_loeschen", ("POST", "/api/batch"): "batch",
         ("POST", "/api/batch/start"): "batch", ("DELETE", "/api/batch"): "batch",
         ("POST", "/api/export"): "exportieren", ("POST", "/api/lieferung/roh"): "exportieren",

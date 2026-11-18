@@ -36,6 +36,6 @@ vm.createContext(sc);vm.runInContext(subcode,sc);
 const st=id=>subtabs.find(t=>t.id===id);
 st('sub-profile-baeume').onclick();assert.equal(subpanels.get('subpanel-profile-baeume').hidden,false);assert.equal(subpanels.get('subpanel-profile-darstellung').hidden,true);
 st('sub-nutzer-kontakt').onclick();assert.equal(subpanels.get('subpanel-profile-baeume').hidden,false);
-st('sub-profile-baeume').onkeydown({key:'End',preventDefault:()=>{}});assert.equal(subpanels.get('subpanel-profile-rechte').hidden,false);
+st('sub-profile-baeume').onkeydown({key:'End',preventDefault:()=>{}});assert.equal(subpanels.get('subpanel-profile-assistent').hidden,false);
 for(const p of subpanels.values())assert.equal(p.eingabe,'ungespeichert');
 console.log('Untertabs: unabhängige Gruppen, Tastatur und unveränderte Eingaben geprüft.');

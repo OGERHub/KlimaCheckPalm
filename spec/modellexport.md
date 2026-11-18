@@ -71,5 +71,5 @@ Originaldateiblöcke sind auf 1 MiB begrenzt. Im Web gilt dieselbe NetCDF-Sperre
 für Ergebniszugriffe. Synthetische Rundlauf-, Raumbezugs-, Material-, Hash- und
 Rechtetests prüfen diese Verträge; keine physikalische Modellvalidierung.
 
-Webzugang: **Rechnen → gespeichertes Fallrezept → Domain und Modelleingaben
+Webzugang: **Simulation → gespeichertes Fallrezept → Domain und Modelleingaben
 herunterladen**. Siehe [Fallrezept](fallrezept.md).

@@ -93,6 +93,8 @@ def _baumnamen():
 def _fehler(fn):
     try:
         return fn()
+    except profile.Verboten as e:
+        raise HTTPException(status_code=403, detail=str(e)) from e
     except (ValueError, FileNotFoundError) as e:
         sp.protokolliere("abgelehnt", meldung=str(e)[:500])
         raise HTTPException(status_code=400, detail=str(e)) from e
@@ -128,7 +130,7 @@ async def zugang_pruefen(request: Request, call_next):
         public = benutzer.oeffentlich()
     except ValueError as e:
         return JSONResponse({"detail": str(e)}, status_code=403)
-    if public or admin or pfad in offen or pfad in ("/benutzer.js", "/pipeline.js", "/kartenwerte.js") or zugang.erlaubt(pfad, host, request.cookies.get(zugang.COOKIE), request.headers.get(zugang.KOPF)):
+    if public or admin or pfad in offen or pfad in ("/benutzer.js", "/pipeline.js", "/kartenwerte.js", "/fallformular.js") or zugang.erlaubt(pfad, host, request.cookies.get(zugang.COOKIE), request.headers.get(zugang.KOPF)):
         # Ein auf localhost offener LAN-Zugang verleiht niemals Adminrechte.
         if pfad.startswith("/api/admin/") and pfad not in offen and not admin:
             return JSONResponse({"detail": "Admin-Anmeldung erforderlich"}, status_code=401)
@@ -140,7 +142,7 @@ async def zugang_pruefen(request: Request, call_next):
         p = None
         zuordnung = None
         try:
-            if not admin and pfad not in offen and pfad not in ("/anmelden", "/api/anmelden", "/benutzer.js", "/pipeline.js", "/kartenwerte.js"):
+            if not admin and pfad not in offen and pfad not in ("/anmelden", "/api/anmelden", "/benutzer.js", "/pipeline.js", "/kartenwerte.js", "/fallformular.js"):
                 if public:
                     try:
                         zuordnung = nutzerprofil(request)
@@ -266,6 +268,11 @@ def benutzer_script():
 @app.get("/kartenwerte.js")
 def kartenwerte_script():
     return FileResponse(STATIC / "kartenwerte.js", media_type="text/javascript", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/fallformular.js")
+def fallformular_script():
+    return FileResponse(STATIC / "fallformular.js", media_type="text/javascript")
 
 
 @app.get("/schnitte.js")
@@ -873,6 +880,94 @@ def rezept_vorbereiten(q: Fall):
 @app.get("/api/fall/rezepte")
 def rezept_liste(standort: str):
     return _fehler(lambda: sp.fall_rezepte(standort))
+
+
+@app.get("/api/fall/formular")
+def fallformular():
+    from klimacheck_core.fallrezept import VORGABEN
+    p = profile.AKTUELL.get()
+    werte = profile.rechenwerte(p) if p is not None else profile.RECHNUNG
+    frei = None if p is None else p["rechnung"]["veraenderbar"]
+    return dict(vorgaben={**VORGABEN, **{k:v for k,v in werte.items() if k in VORGABEN}},
+                veraenderbar=list(VORGABEN) if frei is None else frei,
+                wetter_bearbeiten=profile.hat(p,"wetter_bearbeiten"),rechnen=profile.hat(p,"rechnen"))
+
+
+class RezeptFormular(BaseModel):
+    model_config = {"extra": "forbid"}
+    fall: str | None = None
+    sha256: str | None = None
+    standort: str
+    szenario: str
+    rechnung: dict
+    antrieb: str | None = None
+    antrieb_reihe: str | None = None
+    wetter: dict | None = None
+    zweck: str | None = None
+    tags: list[str] | None = None
+    ablauf: str | None = None
+
+
+@app.post("/api/fall/formular")
+def formular_speichern(q: RezeptFormular):
+    def speichern():
+        import json
+        from klimacheck_core.fallrezept import rechnung, VORGABEN
+        p = profile.AKTUELL.get()
+        ablauf = q.ablauf or "unterricht"
+        if ablauf not in ("wissenschaft","unterricht","entdecken"):
+            raise ValueError("Unbekannter Arbeitsablauf")
+        fest = p["darstellung"].get("ablauf","wahl") if p is not None else "wahl"
+        if fest != "wahl":
+            ablauf = fest
+        if not profile.hat(p,"rechnen"):
+            raise profile.Verboten("Simulationen vorbereiten ist nicht freigegeben")
+        r = rechnung(q.rechnung)
+        if ablauf == "entdecken" and (r["modus"] != "oberflaeche" or r["ensemble"] or r["minuten"] is not None):
+            raise ValueError("Entdecken verwendet ausschließlich die Oberflächenrechnung")
+        basis = dict(VORGABEN)
+        alt_meta = {}
+        if q.fall:
+            if not q.sha256:
+                raise ValueError("Prüfsumme der Rezeptvorlage fehlt")
+            alt = sp.fall_rezept(q.fall)["rezept"]
+            if (q.standort,q.szenario) != (alt["projekt"]["kennung"],alt["projekt"]["szenario"]):
+                raise ValueError("Vorlage gehört zu einem anderen Projekt/Szenario; neuen Fall einstellen")
+            basis = alt["rechnung"]
+            meta = sp.k.jobs / q.fall / f"{q.fall}_webprofil.json"
+            if meta.exists():
+                alt_meta = json.loads(meta.read_text())
+            e = {**alt_meta.get("einstellungen",{}),**{k:v for k,v in r.items() if k in sp.EINSTELLUNGEN}}
+            if "antrieb" not in e:
+                e.update(antrieb=alt["notizen"].get("antrieb_name"),antrieb_reihe=None)
+            if p is not None and alt["eingaben"]["szenario"]:
+                profile.massnahmen_pruefen(p,json.loads(Path(alt["eingaben"]["szenario"]).read_text())["massnahmen"])
+        else:
+            e = {**{k:v for k,v in r.items() if k in sp.EINSTELLUNGEN},"antrieb":q.antrieb,"antrieb_reihe":q.antrieb_reihe}
+            if p is not None:
+                profile.szenario_pruefen(sp,p,q.standort,q.szenario)
+        geprueft = profile.einstellungen(p,e)
+        if p is not None and p["rechnung"]["veraenderbar"] is not None:
+            for k,v in r.items():
+                if k not in sp.EINSTELLUNGEN and v != basis[k]:
+                    raise profile.Verboten("Diese Detaileinstellung ist im Unterrichtsprofil festgelegt: "+k)
+        if (q.wetter is not None or alt_meta.get("wetter_bearbeitet")) and not profile.hat(p,"wetter_bearbeiten"):
+            raise profile.Verboten("Eigene Wetterwerte sind nicht freigegeben")
+        if q.fall:
+            d = sp.rezept_kopieren(q.fall,q.sha256,r,zweck=q.zweck,tags=q.tags,wetter_werte=q.wetter,ablauf=ablauf)
+        else:
+            normal = _reihe_kennung(geprueft)
+            extras = {k:v for k,v in r.items() if k not in sp.EINSTELLUNGEN and not (k=="hmax" and v is None)}
+            v = sp.fall_vorbereiten(q.standort,q.szenario,**normal,rechenwerte=extras,
+                                   wetter_werte=q.wetter,zweck=q.zweck,tags=q.tags,notizen={"arbeitsablauf":ablauf})
+            d = sp.fall_rezept(v["fall"])
+        profile.snapshot(sp,d["fall"],geprueft,q.standort)
+        if q.wetter is not None or alt_meta.get("wetter_bearbeitet"):
+            meta = sp.k.jobs / d["fall"] / f'{d["fall"]}_webprofil.json'
+            m = json.loads(meta.read_text());m["wetter_bearbeitet"] = True
+            meta.write_text(json.dumps(m,ensure_ascii=False,indent=2)+"\n")
+        return d
+    return _fehler(speichern)
 
 
 @app.get("/api/fall/rezept")

@@ -164,6 +164,26 @@ class Batch(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Batch"):
             self.sp.rezept_bauen(e["fall"],e["fallrezept"]["sha256"])
 
+    def test_formularkopie_erhaelt_eingefrorenes_modell_und_original(self):
+        v = self.sp.fall_vorbereiten("hof","plan")
+        old = self.sp.fall_rezept(v["fall"])
+        snapshot = {p.name:p.read_bytes() for p in v["job"].iterdir() if p.is_file()}
+        self.sp.massnahme("hof","plan",dict(BAUM,x=1018.))
+        werte = {**old["rezept"]["rechnung"],"von":10,"bis":12,"sonne_ab":None,"transpiration":False}
+        d = self.sp.rezept_kopieren(v["fall"],old["sha256"],werte,zweck="GUI-Prüfung",tags=["neu"])
+        self.assertNotEqual(d["fall"],v["fall"])
+        self.assertEqual(d["rezept"]["rechnung"],werte)
+        a,b = Path(old["rezept"]["eingaben"]["szenario"]),Path(d["rezept"]["eingaben"]["szenario"])
+        self.assertEqual(a.read_bytes(),b.read_bytes())
+        self.assertEqual(len(json.loads(b.read_text())["massnahmen"]),1)
+        self.assertEqual(snapshot,{p.name:p.read_bytes() for p in v["job"].iterdir() if p.is_file()})
+        with self.assertRaises(ValueError):
+            self.sp.rezept_kopieren(v["fall"],"0"*64,werte)
+        wetter = {**old["wetter"],"t_max":38.}
+        neu = self.sp.rezept_kopieren(v["fall"],old["sha256"],werte,wetter_werte=wetter)
+        self.assertEqual(neu["wetter"]["t_max"],38.)
+        self.assertEqual(self.sp.fall_rezept(v["fall"])["wetter"],old["wetter"])
+
     def test_kennzeichnung_vorbereitung_batch_und_fall(self):
         e = self.eintraege()[:1]
         e[0].update(zweck="Referenzvergleich", tags=["neue-kategorie", "bäume"])

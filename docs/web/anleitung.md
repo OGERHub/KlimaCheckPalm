@@ -72,8 +72,7 @@ Die Seite startet nichts.
   **Felder** (Hof, Ergebnisse, Steuerung), Hilfe.
 - **Links:** „Hof bearbeiten“ (Karte für Maßnahmen und Info; unter „Ansicht“ auch jede
   Ergebnisgröße der gewählten Simulation).
-- **Rechts:** Bedienleiste mit Reitern **Szenario**, **Maßnahmen**, **Rechnen** und (erweitert)
-  **Logs**; unten das Statusfeld mit Meldungen und Fehlern.
+- **Rechts:** Bedienleiste mit Reitern **Szenario**, **Maßnahmen**, **Simulation**; dort liegen **Planen** und (mit Diagnosefreigabe) **Logs** als Untertabs; unten das Statusfeld mit Meldungen und Fehlern.
 - **Mitte:** oben Auswahl von Simulation, Mittelwerten, Skala und Uhrzeit;
   darunter drei Reiter in dieser Reihenfolge: **Ausgewählte Simulation**
   (Vorgabe; drei Karten: gefühlte Hitze UTCI, wahlweise PT, Strahlung auf den Körper T_mrt,
@@ -251,7 +250,7 @@ aktuellen Bearbeitungsstands, ohne PALM-Lauf:
 - **Schattenwurf zur Uhrzeit:** Uhrzeit mit dem Schieber wählen oder **Abspielen** für den
   Tagesgang. Dunkel ist Schatten; Gebäude schatten ganz ab, Kronen teilweise nach ihrer
   Blattdichte. Der Pfeil oben rechts zeigt zur Sonne, die Legende nennt Höhe und Richtung.
-- **Sonnenstunden am Tag:** Stunden direkter Sonne je Zelle am Tag aus „Rechnen“.
+- **Sonnenstunden am Tag:** Stunden direkter Sonne je Zelle am Tag aus „Simulation“.
 
 Jede Maßnahme (Baum, Hecke, PALM-Baum) ändert den Schatten sofort. Verfahren: Strahl je Zelle zur
 Sonne, Gebäude undurchsichtig, Kronen nach Beer-Lambert mit dem Extinktionskoeffizienten 0,6 aus
@@ -447,14 +446,42 @@ Nur die Git-Einträge fertiger Ergebnisablagen werden kurz serialisiert.
 
 ### Fallrezept: Modellgestaltung und Rechnung verbinden
 
+Die anklickbaren Einstiegskarten bieten **Forschung**, **Unterricht** und
+**Entdecken** an, soweit das Lehrprofil die Wahl erlaubt. Sie erscheinen im Simulationsassistenten mit den vorhandenen Erklärgrafiken
+und führen zu Karte, Maßnahmen und Vergleich. Auch Entdecken öffnet ein eigenes
+Fenster; der Beispielhof und seine Aktionen sind dort erreichbar.
+**Baum pflanzen** oder **Boden verändern** legt bei Bedarf eine eigene Variante
+an. Ein Temperaturvergleich braucht tatsächlich berechnete Ergebnisse.
+
+**Assistent** öffnet die zentrale Fallseite mit Untertabs:
+Überblick → Modell → Wetter → Rechnung → Prüfen. Projekt und Szenario, ideale
+Wettertage oder Messreihen, Datum und Rechenparameter werden über Felder und
+Auswahllisten eingestellt. Weitere Parameter stehen unter Details. Festgelegte
+Werte sind sichtbar gesperrt. Bei Entdecken bleiben Wetter und Rechentechnik im
+Hintergrund; die Lehrkraft gibt sie vor. **Weiter/Zurück** und die Tabs behalten
+Eingaben. Vor dem Speichern erscheint eine verständliche Zusammenfassung.
+
+Ein gespeichertes Rezept lässt sich über **Dieses Rezept im Assistenten bearbeiten**
+öffnen und **als neues Rezept speichern**. Dabei bleiben eingefrorene Geometrie,
+Quelldateien und das Originalrezept erhalten. Ideale Wetterwerte dürfen nur mit
+entsprechender Freigabe geändert werden. Für einen anderen Tag/Mindestwind einer
+eingefrorenen Messreihe einen neuen Fall aus der Reihe anlegen.
+
+Einrichtung der drei Zielgruppen: [Unterrichtsprofile](unterrichtsprofile.md#drei-arbeitsabläufe).
+Unter **Admin → Profile → Assistent** lassen sich die bestehenden Bausteine
+zu einem eigenen Lernpfad ordnen und mit eigenen Überschriften, Texten, Grafiken
+und Feldbeschriftungen versehen. [Anleitung](unterrichtsprofile.md#eigenen-lernpfad-zusammenstellen).
+Oberflächenrechnung steht in der Auswahl vor LES. Entdecken bietet ausschließlich
+Oberflächenrechnung an; bestehende Simulationen werden nicht verändert.
+
 Die Oberfläche bündelt zwei Aufgaben: **Standort/Szenario** beschreibt das räumliche
-Modell; **Rechnen** wählt Wetter, Datum, Zeitfenster, Rechenart und Einstellungen.
+Modell; **Simulation** wählt Wetter, Datum, Zeitfenster, Rechenart und Einstellungen.
 Ein Szenario ist noch kein Rechenlauf. Aus dieser Auswahl entsteht vor dem Fallbau
 `<fall>_rezept.json` als verbindlicher Übergabestand. Unterrichts- und Rechenprofile
 sind Vorgaben für diese Auswahl; beim Bau wird nicht erneut ein inzwischen geändertes
 Profil eingelesen. Der Fallbauer liest das vollständige Rezept.
 
-**Rechnen → Fallrezept erstellen und prüfen** zeigt das Rezept vor dem Modellbau.
+**Simulation → Fallrezept erstellen und prüfen** zeigt das Rezept vor dem Modellbau.
 Die **aktuelle Auswahl** zeigt bereits vorher Projekt/Szenario, Wetter, Datum,
 Rechenfenster und räumliche Einstellungen. Sie ist eine Vorschau der Bedienelemente;
 erst der Knopf friert daraus das verbindliche Rezept ein. Ohne gespeicherten Plan
@@ -487,7 +514,7 @@ nur für den Fallbau bestimmt. Vertrag: [Fallrezept](../../spec/fallrezept.md).
 
 ### Domain, Materialien und vollständige Modelleingaben exportieren
 
-Unter **Rechnen** ein gespeichertes Rezept eines gebauten Falls auswählen und
+Unter **Simulation** ein gespeichertes Rezept eines gebauten Falls auswählen und
 **Domain und Modelleingaben herunterladen** öffnen:
 
 - **Domain für QGIS (.gpkg)**: Datei in QGIS öffnen; `modellzellen` enthält alle
@@ -530,7 +557,7 @@ Neue Domains, Zwecke und Tags erscheinen automatisch. Farben sind aus der jeweil
 Kennung bestimmt und bleiben beim Filtern stabil; mehrere Kategorien können dieselbe
 Farbe haben. Farben stehen immer neben Text und bewerten keine Ergebnisqualität.
 
-Unter **Rechnen → Einordnung des Laufs** lassen sich ein freier Zweck und mehrere
+Unter **Simulation → Einordnung des Laufs** lassen sich ein freier Zweck und mehrere
 kommagetrennte Tags angeben. Leer gelassene Felder werden aus Szenario,
 Maßnahmentypen und Ensemble automatisch belegt. Eine Belagsänderung bedeutet dabei
 nicht automatisch Entsiegelung. Beim Hinzufügen zum Batch wird die Eingabe je Eintrag
@@ -572,7 +599,7 @@ Admin-Anmeldung. Eine konkrete Bestandsaufnahme und ihre Grenzen stehen im
 ### Batch: mehrere Simulationen planen
 
 Für Vergleiche (Ist gegen mehrere Pläne, ein Plan unter mehreren Wetterlagen) stellt man im
-Reiter „Rechnen“ unter **Batch** eine Liste zusammen, statt jede Simulation einzeln zu starten.
+Reiter „Simulation“ unter **Batch** eine Liste zusammen, statt jede Simulation einzeln zu starten.
 Gedacht für alle, die die Parametrisierung (Szenario, Wetter, Fenster, Puffer, Transpiration)
 verantworten, sich aber nicht mit Namelists, Treiberdateien und `palmrun` befassen wollen.
 
@@ -937,11 +964,11 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 | Maßnahmen | Vegetation malen | Baumzellen, Hecke oder entfernen im Kreis (Stufe 1) |
 | Maßnahmen | Baum / Baum entfernen | Ellipsoidbaum setzen bzw. nächsten entfernen (Stufe 2) |
 | Maßnahmen (erweitert) | PALM-Baum / PALM-Baum entfernen | Baum einer Gattung über palm_csd (Stufe 3) |
-| Rechnen | Wetter, Tagesgang | Wetterprofil wählen, Tagesgang als Grafik |
-| Rechnen (erweitert) | Als Profil speichern | eigene Wetterwerte speichern |
-| Rechnen (erweitert) | Modus, Puffer, Fenster, Tag, winddamp, unvollständige Bäume | Einstellungen der Simulation |
-| Rechnen | Fallrezept erstellen und prüfen | Auswahl einfrieren, Rezept anzeigen und herunterladen |
-| Rechnen | Nur Eingaben bauen / Mit diesem Rezept starten | angezeigtes Rezept bauen; optional ressourcengesteuert starten |
+| Simulation | Wetter, Tagesgang | Wetterprofil wählen, Tagesgang als Grafik |
+| Simulation (erweitert) | Als Profil speichern | eigene Wetterwerte speichern |
+| Simulation (erweitert) | Modus, Puffer, Fenster, Tag, winddamp, unvollständige Bäume | Einstellungen der Simulation |
+| Simulation | Fallrezept erstellen und prüfen | Auswahl einfrieren, Rezept anzeigen und herunterladen |
+| Simulation | Nur Eingaben bauen / Mit diesem Rezept starten | angezeigtes Rezept bauen; optional ressourcengesteuert starten |
 | Tabelle | Starten / Neu starten | vorbereitete oder abgebrochene Simulation starten |
 | Ergebnisse | Herunterladen | abgelegte Ergebnisse als ZIP; Rohpaket (alle Lauf-Dateien) auf dem Server packen und als tar laden, mit Prüfsumme |
 | Tabelle | Profile | Randprofile Θ, q, Wind je Stunde als Grafik oder Tabelle |
@@ -958,7 +985,7 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 | Ergebnis | Skala, Link kopieren | feste oder datenbasierte Farbskala; Link auf die aktuelle Ansicht |
 | Maßnahmen | Fassade begrünen, Dach begrünen | Grünanteil an Wänden bzw. Dächern über Gebäude ziehen |
 | Bearbeiten | Ansicht → Schattenwurf / Sonnenstunden, Uhr, Abspielen | Schatten des Bearbeitungsstands ohne Simulation |
-| Rechnen (erweitert) | Puffer (Schieber), Umgebung m, Transpiration | Puffer als Faktor · h_max; Verdunstung der Kronen an/aus |
+| Simulation (erweitert) | Puffer (Schieber), Umgebung m, Transpiration | Puffer als Faktor · h_max; Verdunstung der Kronen an/aus |
 | Spalten | Trennlinie ziehen, Doppelklick | Spaltenbreite ändern bzw. zurücksetzen |
 | Ergebniskarten | Auswahl über der ersten Karte | UTCI (KlimaCheck) oder PT (PALM, nur LES) |
 | Ergebniskarten | Klick / Ziehen in eine Karte | Messpunkt bzw. Fläche setzen |

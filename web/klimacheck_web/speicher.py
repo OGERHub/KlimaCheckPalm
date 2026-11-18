@@ -659,15 +659,21 @@ class Speicher:
                          kontext: float = FALLVORGABEN["kontext"], notizen: dict | None = None,
                          antrieb_reihe: str | None = None, ensemble: int = FALLVORGABEN["ensemble"],
                          wind_min: float | None = FALLVORGABEN["wind_min"],
-                         zweck: str | None = None, tags: list[str] | None = None) -> dict:
+                         zweck: str | None = None, tags: list[str] | None = None,
+                         rechenwerte: dict | None = None, wetter_werte: dict | None = None) -> dict:
         """Fallnamen reservieren (Jobordner), Szenario und Antrieb einfrieren, Befehl für fall_bauen.py bilden.
         Gebaut wird nicht; das macht fall_bauen() oder das Startskript eines Batchs."""
         from klimacheck_core import fallrezept
         from klimacheck_core.laufkennzeichnung import erstellen, pruefen
         zweck, tags = pruefen(zweck, tags)
-        fallrezept.rechnung(dict(stufe=stufe, von=von, bis=bis, tag=tag, winddamp=winddamp,
+        rechnung = fallrezept.rechnung(dict(stufe=stufe, von=von, bis=bis, tag=tag, winddamp=winddamp,
             baeume_weglassen=baeume_weglassen, sonne_ab=sonne_ab, modus=modus, puffer=puffer,
-            transpiration=transpiration, kontext=kontext, ensemble=ensemble, wind_min=wind_min))
+            transpiration=transpiration, kontext=kontext, ensemble=ensemble, wind_min=wind_min,
+            **(rechenwerte or {})))
+        if wetter_werte is not None:
+            wetter_werte = self.rezept_wetter_pruefen(wetter_werte)
+            if antrieb_reihe:
+                raise ValueError("Messreihe kann nicht durch ideale Wetterwerte ersetzt werden")
         if antrieb and antrieb_reihe:
             raise ValueError("Meteo-Profil oder Messreihe, nicht beides")
         if wind_min is not None and not antrieb_reihe:
@@ -685,6 +691,8 @@ class Speicher:
         sz = self.szenario(sid, name) if name != "ist" else None
         profil = ({"name": f"reihe_{reihe.stem.removesuffix('_protokoll')}"} if reihe is not None
                   else self.antrieb(antrieb or self.ANTRIEB_VORGABE))
+        if wetter_werte is not None:
+            profil = {"name": "fallwetter", "werte": wetter_werte}
         kennzeichnung = erstellen(self.standort_von(sid), zweck=zweck, tags=tags, szenario=name, ensemble=ensemble,
                                   typen=[m["typ"] for m in (sz or {}).get("massnahmen", [])])
         fall = self._freier_fall(sid, name, modus)
@@ -711,10 +719,7 @@ class Speicher:
             eingaben["antrieb"] = str(kopie)
         notizen = {"standort_id": sid, "szenario_name": name, "antrieb_name": profil["name"], **(notizen or {})}
         rezept = fallrezept.vorbereiten(fall=fall, jobs=self.k.jobs, eingaben=eingaben,
-            werte=dict(stufe=stufe, von=von, bis=bis, tag=tag, winddamp=winddamp,
-                       baeume_weglassen=baeume_weglassen, sonne_ab=sonne_ab, modus=modus,
-                       puffer=puffer, transpiration=transpiration, kontext=kontext, ensemble=ensemble,
-                       wind_min=wind_min, hmax=round(self.hmax(sid), 2)),
+            werte={**rechnung, "hmax": (rechenwerte or {}).get("hmax", round(self.hmax(sid), 2))},
             notizen=notizen, kennzeichnung=kennzeichnung,
             projekt=dict(kennung=sid, domain=self.standort_von(sid), szenario=name),
             ausfuehrung=dict(palm_arbeit=str(self.k.palm_arbeit), palmrun=self.k.palmrun,
@@ -724,6 +729,55 @@ class Speicher:
         cmd = [self.k.python, str(FALL_BAUEN), "--rezept", str(datei), "--rezept-sha256", rezeptinfo["sha256"]]
         return {"fall": fall, "job": job, "befehl": cmd, "profil": profil["name"], "standort": sid, "szenario": name,
                 "laufkennzeichnung": kennzeichnung, "fallrezept": rezeptinfo}
+
+    @staticmethod
+    def rezept_wetter_pruefen(werte):
+        from klimacheck_core.fallrezept import _wetter
+        from klimacheck_core.antrieb import SimpleForcing, ANTRIEB_FELDER, stundenprofile
+        w = _wetter(werte)
+        f = SimpleForcing(**{k:w[k] for k in ANTRIEB_FELDER})
+        if not (f.t_min < f.t_max and 0 <= f.rh_min < f.rh_max <= 100 and f.wind_10m >= 0
+                and f.z0 > 0 and 0 <= f.richtung <= 360):
+            raise ValueError("Wetter: Min < Max, Feuchte 0–100 %, Wind ≥ 0, Rauigkeit > 0, Richtung 0–360°")
+        if "wasser_t" in w and not 0 <= w["wasser_t"] <= 40:
+            raise ValueError("Wassertemperatur: 0–40 °C")
+        if any(type(w[k]) is not int for k in ("h_t_min", "h_t_max", "h_rh_min", "h_rh_max")):
+            raise ValueError("Wetterzeitpunkte müssen ganze Stunden sein")
+        stundenprofile(f)
+        return w
+
+    def rezept_kopieren(self, fall, sha256, rechnung, *, zweck=None, tags=None, wetter_werte=None, ablauf=None):
+        """Gefrorene Eingaben als Vorlage verwenden, ohne den heutigen Projektstand zu laden."""
+        from klimacheck_core import fallrezept
+        from klimacheck_core.laufkennzeichnung import erstellen
+        self.fall_rezept(fall)
+        alt = fallrezept.laden(self.k.jobs / fall / f"{fall}_rezept.json", erwartet=sha256)
+        r = fallrezept.rechnung(rechnung)
+        if alt["eingaben"]["antrieb_reihe"] and any(r[k] != alt["rechnung"][k] for k in ("tag", "wind_min")):
+            raise ValueError("Tag/Mindestwind der eingefrorenen Messreihe bleiben fest; dafür einen neuen Fall aus der Reihe anlegen")
+        if wetter_werte is not None:
+            wetter_werte = self.rezept_wetter_pruefen(wetter_werte)
+            if not alt["eingaben"]["antrieb"]:
+                raise ValueError("Messreihe besitzt keine idealen Wetterparameter")
+        sid, name = alt["projekt"]["kennung"], alt["projekt"]["szenario"]
+        kenn = erstellen(alt["projekt"]["domain"],zweck=zweck or alt["laufkennzeichnung"]["zweck"],
+                         tags=alt["laufkennzeichnung"]["tags"] if tags is None else tags)
+        notizen = {k:v for k,v in alt["notizen"].items() if not k.startswith("batch")}
+        notizen["vorlage_fall"] = fall
+        if ablauf is not None:
+            notizen["arbeitsablauf"] = ablauf
+        with self._sperre:
+            neu = self._freier_fall(sid, name, r["modus"])
+            (self.k.jobs / neu).mkdir(parents=True)
+        entwurf = fallrezept.vorbereiten(fall=neu,jobs=self.k.jobs,eingaben=alt["eingaben"],werte=r,
+            notizen=notizen,kennzeichnung=kenn,projekt=alt["projekt"],ausfuehrung=alt["ausfuehrung"])
+        if wetter_werte is not None:
+            # Nur die neue, noch unveröffentlichte Eingabekopie verändern.
+            Path(entwurf["eingaben"]["antrieb"]).write_text(json.dumps({"werte":wetter_werte},ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+            entwurf["notizen"]["antrieb_name"] = "fallwetter"
+            entwurf["pruefsummen"] = fallrezept._quellen(entwurf["eingaben"])
+        fallrezept.speichern(entwurf)
+        return self.fall_rezept(neu)
 
     def fall_bauen(self, sid: str, name: str, **kw) -> dict:
         v = self.fall_vorbereiten(sid, name, **kw)
@@ -737,7 +791,8 @@ class Speicher:
         r = fallrezept.laden(pfad, quellen_pruefen=False)
         if r["fall"] != fall or Path(r["jobs"]).resolve() != self.k.jobs.resolve():
             raise ValueError("Rezept gehört nicht zu diesem Jobordner")
-        return dict(fall=fall, rezept=r, sha256=fallrezept.sha256(pfad),
+        wetter = json.loads(Path(r["eingaben"]["antrieb"]).read_text()) if r["eingaben"]["antrieb"] else None
+        return dict(fall=fall, rezept=r, wetter= None if wetter is None else wetter.get("werte",wetter), sha256=fallrezept.sha256(pfad),
                     gebaut=(job / f"{fall}_fall.json").exists())
 
     def fall_rezepte(self, sid: str) -> list[dict]:

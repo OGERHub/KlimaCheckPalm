@@ -48,7 +48,7 @@ ein Eingang, der vor dem Bau in den gemeinsamen Vertrag übersetzt wird.
 
 Aufrufe und Beispiele: [Werkzeuge](../docs/werkzeuge.md#vorgelagertes-fallrezept).
 
-In der Weboberfläche: **Rechnen → Fallrezept erstellen und prüfen**. Das Rezept
+In der Weboberfläche: **Simulation → Fallrezept erstellen und prüfen**. Das Rezept
 wird angezeigt und als JSON zum Herunterladen angeboten; PALM-Eingabedateien
 entstehen erst mit **Nur Eingaben bauen** oder **Mit diesem Rezept starten**.
 Beide Aktionen verwenden ausschließlich das ausgewählte Rezept samt Hash.
@@ -58,3 +58,38 @@ Rezeptknopf in der Simulationstabelle. Altfälle ohne Rezept werden nicht
 nachträglich rekonstruiert. Projekt- und Unterrichtsrechte gelten auf allen Wegen.
 Batchrezepte sind hier lesbar; ihr Bau/Start bleibt im Batch. Gleichzeitige
 Web-Bauaufträge für denselben Fall werden durch eine Dateisperre zurückgewiesen.
+
+## Fallformular und geführte Abläufe
+
+**Simulation → Assistent** öffnet die fallbezogene Nutzer-GUI.
+Der Simulationsassistent ist ein geführter Arbeitsweg für neue und gespeicherte
+Fälle. Sein kleiner Einstiegsbutton liegt im Untertab Planen; Logs sind ein
+eigener Untertab desselben Hauptreiters. Alle drei Varianten öffnen ein Fenster.
+Die Tabs Überblick, Modell, Wetter, Rechnung und Prüfen bewahren Eingaben beim
+Wechsel. Menschlich lesbare Felder, Einheiten, Auswahllisten und ausdrücklich
+benannte automatische Ableitungen ersetzen die JSON-Handbearbeitung. Technische
+Pfade, Ausgabeprofil und Prüfsummen verwaltet die Anwendung. Das Standard-
+Ausgabeprofil bleibt fest; zusätzliche Ausgabeprofile werden nicht vorgetäuscht.
+
+**Dieses Rezept im Assistenten bearbeiten** verwendet die gespeicherten
+Rechenparameter und eingefrorenen Eingaben als Vorlage. **Als neues Rezept
+speichern** erzeugt einen neuen Fall; vorhandene Rezepte und Ergebnisse bleiben
+unverändert. Auch Batchrezepte können so eine eigenständige Kopie liefern.
+Eine aktuelle Projektansicht wird dabei nicht als historische Geometrie ausgegeben.
+Eigene ideale Wetterwerte benötigen das entsprechende Profilrecht. Datum und
+Mindestwind einer bereits eingefrorenen Messreihe sind fest; ein anderer Ausschnitt
+benötigt einen neuen Fall aus der verfügbaren Reihe. Gültige Quellprüfsummen sind
+auch für eine Kopie erforderlich.
+
+Die Abläufe Forschung, Unterricht und Entdecken verwenden denselben Vertrag.
+Der gewählte Ablauf steht als `notizen.arbeitsablauf` im neuen Rezept. Die Abläufe
+verwenden dieselben Modellbausteine und Berechtigungsprüfungen. Entdecken ist auf
+Oberflächenrechnung ohne LES/Ensemble begrenzt; bestehende Rezepte bleiben unverändert.
+Im Lehrprofil sind
+feste Rechenwerte und die angebotenen Projekt-/Wetter-/Werkzeugauswahlen weiterhin
+verbindlich. Browseranzeige und API prüfen diese Grenzen getrennt.
+
+Ein eigener Lehrpfad liegt optional im Lehrprofil unter `darstellung.assistent`.
+Er kombiniert die vorhandenen Formularmodule, eigene Texte/Grafiken und
+Feldbeschriftungen. Der Rezeptvertrag und die technischen Parameternamen bleiben
+dabei unverändert. [Baukasten-Anleitung](../docs/web/unterrichtsprofile.md#eigenen-lernpfad-zusammenstellen).

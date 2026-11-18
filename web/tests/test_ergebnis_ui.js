@@ -10,7 +10,7 @@ function umgebung(aktiv='C'){
  const liste=['A','B','C'].map(fall=>({fall,szenario_name:'ist',status:{zustand:fall===aktiv?'laeuft':'fertig'},h_max_m:19,les_ortszeit:[11,18]}));
  const m={groessen:{utci:'UTCI'},zeiten:{xy:[0,3600,7200]}};
  const c={$,Z:{standort:'hof',h_max_alle_szenarien:19},rezeptAuswahlAktualisieren:()=>{},rezeptProjekt:'hof',rezeptAnzeigen:()=>{},rezepteLaden:async()=>{},faelle:[],belegt:[],logFall:null,metaCache:{A:m,B:m},hashZeit:null,REITER:'simulationen',vgAktiv:true,
-  document:{body:{classList:{toggle:()=>{}}},querySelectorAll:()=>[]},
+  fallWegeEinrichten:()=>{},document:{body:{classList:{toggle:()=>{}}},querySelectorAll:()=>[]},
   api:async p=>{if(p.startsWith('/api/faelle')){zaehler.status++;if(c.fehler)throw Error('Testausfall');return liste}return {laeufe:[]}},
   anpassungMarke:()=>'',laufText:()=>'',hashAnwenden:()=>{},hashSchreiben:()=>{},ergebnisLeer:()=>{},meldung:()=>{},logLaden:()=>{},
   ergebnisseLaden:async()=>{zaehler.daten++},

@@ -19,6 +19,12 @@ gebunden; Web, Projektbatch und CLI verwenden denselben Fallbauer. Das spätere
 Vertrag: [Fallrezept](spec/fallrezept.md). Die Adminpipeline liest diese Metadaten
 und leitet fehlende Altangaben sichtbar ab, ohne etwas zurückzuschreiben.
 
+Die geführte Nutzeroberfläche öffnet sich unter **Simulation → Assistent**.
+Forschung, Unterricht und Entdecken sind profilzugeordnete Ansichten desselben
+Rezeptvertrags. Bearbeitung einer Vorlage erzeugt einen neuen Fall aus ihren
+eingefrorenen Eingaben. Profil-/Projekt- und Wetterrechte werden an der API
+erneut geprüft. Logs liegen als Diagnose-Untertab ebenfalls unter Simulation.
+
 Neue paketbasierte Fälle frieren zusätzlich den Standort nach Maßnahmen als
 `<fall>_domain.nc` ein, per Hash im Bauprotokoll gebunden. QGIS-Export entsteht
 daraus, ohne aktuelle Projektdaten nachzuladen. Das vollständige NetCDF-Eingabearchiv

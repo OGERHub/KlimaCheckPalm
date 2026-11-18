@@ -71,9 +71,13 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
  <button id="kopieren">Als neues Profil kopieren</button><button id="loeschen">Profil entfernen</button></div>
  <p id="kopiestatus" class="hinweis" role="status" hidden></p>
  <label>Titel <input id="titel" size="45" maxlength="200"></label>
-<nav class="admin-tabs admin-subtabs" role="tablist" aria-label="profile"><button id="sub-profile-darstellung" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-darstellung" aria-selected="true" tabindex="0">Darstellung</button><button id="sub-profile-auswahl" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-auswahl" aria-selected="false" tabindex="-1">Auswahl</button><button id="sub-profile-baeume" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-baeume" aria-selected="false" tabindex="-1">Bäume</button><button id="sub-profile-rechnung" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-rechnung" aria-selected="false" tabindex="-1">Rechnung</button><button id="sub-profile-rechte" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-rechte" aria-selected="false" tabindex="-1">Rechte</button></nav><div id="subpanel-profile-darstellung" role="tabpanel" aria-labelledby="sub-profile-darstellung">
+<nav class="admin-tabs admin-subtabs" role="tablist" aria-label="profile"><button id="sub-profile-darstellung" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-darstellung" aria-selected="true" tabindex="0">Darstellung</button><button id="sub-profile-auswahl" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-auswahl" aria-selected="false" tabindex="-1">Auswahl</button><button id="sub-profile-baeume" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-baeume" aria-selected="false" tabindex="-1">Bäume</button><button id="sub-profile-rechnung" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-rechnung" aria-selected="false" tabindex="-1">Rechnung</button><button id="sub-profile-rechte" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-rechte" aria-selected="false" tabindex="-1">Rechte</button><button id="sub-profile-assistent" type="button" role="tab" data-subtab="profile" aria-controls="subpanel-profile-assistent" aria-selected="false" tabindex="-1">Assistent</button></nav><div id="subpanel-profile-darstellung" role="tabpanel" aria-labelledby="sub-profile-darstellung">
  <fieldset><legend>Darstellung</legend><label>Vorgabe <select id="darstellung"><option value="einfach">Einfach: kurze Oberfläche, i-Grafiken</option><option value="ausfuehrlich">Ausführlich</option></select></label>
- <label><input id="wechsel" type="checkbox"> Nutzende dürfen die Detailanzeige wechseln</label></fieldset>
+ <label><input id="wechsel" type="checkbox"> Nutzende dürfen die Detailanzeige wechseln</label>
+ <label>Arbeitsablauf <select id="ablauf"><option value="wahl">Drei Einstiege zur Wahl</option><option value="wissenschaft">Forschung</option><option value="unterricht">Unterricht</option><option value="entdecken">Entdecken</option></select></label>
+ <p class="hinweis">Für „Entdecken“ einen Beispielhof und wenige Werkzeuge zuweisen. Der Ablauf ändert die Bedienung; Rechte und Projektfreigaben gelten zusätzlich.</p></fieldset>
+</div><div id="subpanel-profile-assistent" role="tabpanel" aria-labelledby="sub-profile-assistent" hidden>
+ <div id="assistent-baukasten"></div>
 </div><div id="subpanel-profile-auswahl" role="tabpanel" aria-labelledby="sub-profile-auswahl" hidden><div id="auswahlen"></div></div><div id="subpanel-profile-baeume" role="tabpanel" aria-labelledby="sub-profile-baeume" hidden>
   <fieldset><legend>Baumvorlagen</legend><label><input id="baumalle" type="checkbox"> Freie Baumparameter erlauben</label>
    <label><input id="baumkatalogalle" type="checkbox"> Alle Baumvorlagen zulassen (auch neue Einträge)</label>
@@ -131,10 +135,11 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
  <textarea id="json" rows="18" spellcheck="false" aria-label="Unterrichtsprofile als JSON"></textarea></section>
  </div>
 </div><p id="meldung" role="status">Lade Anmeldestatus …</p>
+<script src="/fallformular.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let D=null,K=null,revision=null,aktuell=null;
+let D=null,K=null,revision=null,aktuell=null,assistentEditor=null;
 const klon=x=>JSON.parse(JSON.stringify(x));
 function melden(t,fehler=false){$('meldung').textContent=t;$('meldung').className=fehler?'fehler':''}
 async function api(p,b){const r=await fetch(p,b===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(!r.ok)throw Error(d.detail||'Fehler');return d}
@@ -148,6 +153,7 @@ function lesenChecks(id){const f=$(id);return f.querySelector('[data-alle]')?.ch
 function wetterStart(p){const frei=lesenChecks('wahl_wetter'),werte={...K.vorgaben,...K.rechenprofile[p.rechnung.profil],...p.rechnung.werte},alt=$('startwetter').value||werte.antrieb_reihe||werte.antrieb;
  const aus=Object.fromEntries(Object.entries(K.wetter).filter(([k])=>frei===null||frei.includes(k)));(frei||[]).forEach(k=>{if(!(k in aus))aus[k]=k+' (zurzeit nicht verfügbar)'});optionen($('startwetter'),aus,alt)}
 function rechnungZeigen(p){const werte={...K.vorgaben,...K.rechenprofile[$('rechenprofil').value],...p.rechnung.werte},frei=p.rechnung.veraenderbar;$('rechnungalle').checked=frei===null;
+ if($('ablauf').value==='entdecken'){werte.modus='oberflaeche';werte.ensemble=0}
  $('rechenwerte').innerHTML=Object.entries(werte).map(([k,v])=>`<div><label><input type="checkbox" data-frei="${esc(k)}" ${frei===null||frei.includes(k)?'checked':''}> ${esc(k)}</label>`+
   (typeof v==='boolean'?`<select data-rechenwert="${esc(k)}"><option value="true" ${v?'selected':''}>an</option><option value="false" ${!v?'selected':''}>aus</option></select>`:
    `<input data-rechenwert="${esc(k)}" ${['tag','modus','antrieb','antrieb_reihe'].includes(k)?'data-text="1"':''} value="${esc(v===null?(['antrieb','antrieb_reihe'].includes(k)?'':'null'):v)}" aria-label="${esc(k)}">`)+`</div>`).join('');
@@ -195,7 +201,8 @@ function baeumeLesen(){const aus=[],ids=new Set(),schluessel=new Set();
   aus.push({id,name:v.name,massnahme:v.massnahme});
  }return aus;
 }
-function einsammeln(){if(!D||!aktuell)return;const p=D.profile[aktuell];p.titel=$('titel').value;p.darstellung={modus:$('darstellung').value,wechsel:$('wechsel').checked};
+function einsammeln(){if(!D||!aktuell)return;const p=D.profile[aktuell];p.titel=$('titel').value;p.darstellung={modus:$('darstellung').value,wechsel:$('wechsel').checked,ablauf:$('ablauf').value};
+ const a=assistentEditor?.lesen();if(a)p.darstellung.assistent=a;
  for(const f of ['werkzeuge','materialien','wetter','auswertungen','projekte'])p.unterricht[f]=lesenChecks('wahl_'+f);
  p.unterricht.baumvorlagen=$('baumkatalogalle').checked?null:baeumeLesen();p.unterricht.baumparameter_frei=$('baumalle').checked;p.rechte=lesenChecks('rechte');
  p.rechnung.profil=$('rechenprofil').value;p.rechnung.veraenderbar=$('rechnungalle').checked?null:[...$('rechenwerte').querySelectorAll('[data-frei]:checked')].map(e=>e.dataset.frei);
@@ -206,7 +213,8 @@ function einsammeln(){if(!D||!aktuell)return;const p=D.profile[aktuell];p.titel=
   for(const k of ['antrieb','antrieb_reihe'])if(p.rechnung.werte[k]===vorher[k])delete p.rechnung.werte[k]}
  D.aktiv=$('aktiv').value}
 function zeigen(name){aktuell=name;const p=D.profile[name];optionen($('aktiv'),Object.fromEntries(Object.entries(D.profile).map(([k,p])=>[k,p.titel])),D.aktiv);
- optionen($('profil'),Object.fromEntries(Object.entries(D.profile).map(([k,p])=>[k,p.titel])),name);$('titel').value=p.titel;$('darstellung').value=p.darstellung.modus;$('wechsel').checked=p.darstellung.wechsel;
+ assistentEditor=KCFallformular.editor($('assistent-baukasten'),p.darstellung.assistent);
+ optionen($('profil'),Object.fromEntries(Object.entries(D.profile).map(([k,p])=>[k,p.titel])),name);$('titel').value=p.titel;$('darstellung').value=p.darstellung.modus;$('wechsel').checked=p.darstellung.wechsel;$('ablauf').value=p.darstellung.ablauf||'wahl';
  $('auswahlen').replaceChildren();for(const [f,titel] of Object.entries({werkzeuge:'Werkzeuge',materialien:'Materialien',wetter:'Wetterlagen',auswertungen:'Auswertungen',projekte:'Projekte'})){
   const field=document.createElement('fieldset'),leg=document.createElement('legend'),div=document.createElement('div');leg.textContent=titel;div.id='wahl_'+f;field.append(leg,div);$('auswahlen').appendChild(field);checks(div.id,K[f],p.unterricht[f])}
  checks('rechte',K.rechte,p.rechte,false);$('baumalle').checked=p.unterricht.baumparameter_frei??p.unterricht.baumvorlagen===null;$('baumkatalogalle').checked=p.unterricht.baumvorlagen===null;baumlisteZeigen(p.unterricht.baumvorlagen);baeumeZeigen([]);

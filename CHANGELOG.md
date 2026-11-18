@@ -7,6 +7,21 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Admin → Profile → Assistent: eigener Lernpfad aus vorhandenen Bausteinen mit
+  Auswahl/Reihenfolge, eigenen Überschriften, Aufgaben, Grafiken und Feldnamen.
+  Profilgebundene Inhalte und erhaltene Einheiten; Rechte bleiben getrennt.
+- Oberflächenrechnung vor LES; Entdecken ausschließlich mit Oberflächenrechnung,
+  auch an der API. Keine Umstellung vorhandener Fälle oder laufender Prozesse.
+
+- Fallbezogene GUI mit geführten Tabs, verständlichen Eingaben, Auswahllisten und
+  Prüfung vor dem Speichern; gespeicherte Rezepte ohne JSON-Handarbeit als neue
+  Fassung bearbeiten. Serverseitige Parameter-, Wetter- und Projektgrenzen.
+- Drei anklickbare Abläufe mit vorhandenen Grafiken: Forschung, Unterricht
+  und Entdecken. Einstieg über Simulation → Assistent, Logs als Untertab.
+  Entdecken öffnet ebenfalls ein eigenes Fenster. Arbeitsablauf im Lehrprofil
+  festlegbar; Beispielhof, eigene Ideen und wenige freigegebene Kartenaktionen.
+  Neue Musterprofile bleiben ohne automatische Umstellung bestehender Zugänge.
+
 - Neue Paketfälle speichern den vollständigen Domainzustand nach Maßnahmen.
   Fallbezogener GeoPackage-Export mit Rasterzellen, Gebäude-/Boden-/Wand-/Dachcodes,
   Bäumen und Materialtabellen; Domain-NetCDF sowie vollständiges NetCDF-Eingabearchiv

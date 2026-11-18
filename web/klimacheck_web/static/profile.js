@@ -84,7 +84,8 @@ var KCProfil = (() => {
   document.querySelectorAll('[data-loeschen]').forEach(e=>weg(e,!recht('laeufe_loeschen')));
   document.querySelectorAll('[data-start]').forEach(e=>weg(e,!recht('rechnen')));
   weg(elem('modellexport'),!recht('exportieren'));
-  document.querySelectorAll('[data-profil],[data-log],[data-grund],[data-s="s_protokoll"],a[href="/werkzeuge"]').forEach(e=>weg(e,!recht('diagnose')));
+  ['falleinstellen','rezeptbearbeiten'].forEach(id=>weg(elem(id),!recht('rechnen')));
+  document.querySelectorAll('[data-profil],[data-log],[data-grund],[data-simseite="s_protokoll"],a[href="/werkzeuge"]').forEach(e=>weg(e,!recht('diagnose')));
   weg(elem('befehlbox'),!recht('diagnose'));
   if(aktiv()){
    const wechsel=stand.profil.darstellung.wechsel;weg(elem('erweitert').closest('label'),!wechsel);elem('erweitert').disabled=!wechsel;
@@ -125,7 +126,7 @@ var KCProfil = (() => {
   beobachter.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['title']});
   setInterval(async()=>{try{const r=await fetch('/api/profil'+(stand.besuch?'?besuch='+encodeURIComponent(stand.besuch):''),{cache:'no-store'});if(r.status===403){location.href='/anmelden';return}if(!r.ok)return;const d=await r.json();stand.besuch=d.besuch;if(d.revision!==stand.revision||d.admin!==stand.admin)location.reload()}catch(e){}},20000);
  }
- return {laden,abmelden,zugangLoeschen,anwenden,beobachten,darstellung,startzuordnung,werkzeug,groesse,gefuehrt,baum,baumfeld,einstellungen,rechenfelder,kurztexte,baumkatalog,baumnamenSetzen,
+ return {laden,abmelden,zugangLoeschen,anwenden,beobachten,darstellung,startzuordnung,werkzeug,groesse,gefuehrt,baum,baumfeld,einstellungen,rechenfelder,kurztexte,baumkatalog,baumnamenSetzen,aktuell:()=>stand,
          // Reine Funktionen auch ohne Browser prüfbar.
          gruppe,auswahl,recht,_setzen:d=>{stand=d}};
 })();

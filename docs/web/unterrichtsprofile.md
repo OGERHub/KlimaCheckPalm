@@ -10,7 +10,73 @@ Nutzer- und Zeitfilter (lokale Uhrzeit, überschneidende Besuche).
 Tab- und Auswahlwechsel bewahren ungespeicherte Eingaben.
 Serverprüfung: `web/klimacheck_web/profile.py`, Anbindung: `server.py`.
 
+## Eigenen Lernpfad zusammenstellen
+
+**Admin → Profile → Assistent** öffnet den Formularbaukasten. Zuerst ein Profil
+kopieren, damit die vorhandenen Abläufe erhalten bleiben. Dann **Eigenen Lernpfad
+verwenden** einschalten und im Formular bearbeiten:
+
+1. Fenstertitel und Einleitung beziehungsweise Aufgabenstellung eingeben.
+2. Die gewünschten vorhandenen Bausteine ankreuzen: Modell, Wetter und Rechnung.
+   Mit den Auf-/Ab-Knöpfen die Reihenfolge verändern. Überblick bleibt am Anfang,
+   Prüfen und Speichern am Ende.
+3. Je Schritt die Beschriftung und den Erklärungstext eingeben; eine vorhandene
+   Erklärgrafik aus der Auswahlliste wählen und deren Vorschau prüfen.
+4. Unter **Feldbeschriftungen anpassen** bei Bedarf eigene Begriffe verwenden,
+   etwa „Unser Messtag“. Leere Felder verwenden die Standardbeschriftung.
+   Einheiten der Eingabefelder bleiben erhalten.
+5. **Speichern und anwenden** speichert den Lernpfad mit dem Lehrprofil. Den
+   gewünschten Nutzern dieses Profil und den passenden Hof zuweisen. Nutzende
+   öffnen ihren Pfad über **Simulation → Assistent**.
+
+Die erste Fassung kombiniert die vorhandenen Formularmodule; zusätzliche
+Physikmodule, Quizarten oder beliebig wiederholte Bausteine entstehen dadurch
+nicht. Jeder vorhandene Baustein kommt höchstens einmal vor. Die Auswahl- und
+Rechteuntertabs bleiben zuständig für zugelassene Materialien, Bäume, Wetter,
+Projekte und veränderbare Rechenwerte. Eine andere Beschriftung oder Schrittfolge
+schaltet keine zusätzliche Funktion frei. Texte werden als Text angezeigt,
+Grafiken aus dem vorhandenen Katalog gewählt.
+
+Technische Ablage: optional `darstellung.assistent` mit `titel`, `einleitung`,
+`schritte` (Baustein, Titel, Text, Grafik) und `beschriftungen`. Bestehende Profile
+ohne diesen Block verwenden den Standardassistenten.
+
 ## Aktivieren und pflegen
+
+### Drei Arbeitsabläufe
+
+Unter **Profile → Darstellung → Arbeitsablauf** kann die Lehrkraft drei Einstiege
+zur Wahl anbieten oder einen festlegen:
+
+| Ablauf | Bedienung | Vorbereitung durch Lehrkraft / Administration |
+| --- | --- | --- |
+| Forschung | vollständige Fall-GUI, Details geöffnet; Modell, Wetter, Rechnung und Ausgabe prüfen | geeignete Projekte/Daten und freigegebene Parameter festlegen |
+| Unterricht – Lehrkräfte und SuS | geführte Tabs, verständliche Vorgaben, weitere Parameter unter Details; Hof ansehen, Maßnahmen erproben und Ist/Plan vergleichen | Profil kopieren, Fragestellung, Vorlagen, Wetter und veränderbare Parameter auswählen |
+| Entdecken | Beispielhof, wenige große Aktionen, Bäume pflanzen und Boden verändern; Wetter und Rechendetails im Hintergrund | genau einen Beispielhof/Projektzugang zuweisen, wenige Werkzeuge und Materialien freigeben, Wetter und Rechnung festlegen |
+
+Die mitgelieferte Konfiguration enthält zusätzlich die Muster `wissenschaft`
+und `entdecken`. Bestehende lokale Profil-Dateien werden nicht automatisch
+überschrieben: dort ein vorhandenes Profil kopieren und den Ablauf einstellen.
+Die Entdecken-Vorlage hat anfangs **keine Projektfreigabe** und kann erst nach
+Zuweisung eines Beispielhofs verwendet werden. Für diese Vorlage nur Belag/Baum,
+wenige Materialien und feste Baumparameter freigeben; technische Rechte wie
+Diagnose, Projekte verwalten und Wetter bearbeiten weglassen. Vor dem Unterricht
+Ausgangsfall und gewünschte Vergleichsfälle vorbereiten. Neue Ideen brauchen
+zunächst eine Rechnung; die Oberfläche erzeugt keine fiktiven Temperaturergebnisse.
+
+Die Rechenartauswahl nennt **Oberflächenrechnung zuerst, LES danach**. Entdecken
+verwendet ausschließlich die Oberflächenrechnung: LES wird in den Auswahlen
+entfernt und auch an der API zurückgewiesen. Für dieses Lehrprofil wird die
+wirksame Rechenart auf Oberflächenrechnung und die Ensemblekennung auf null
+gesetzt. Vorhandene Fälle und laufende Prozesse werden nicht umgestellt.
+
+Die Workflowkarten verwenden die vorhandenen Erklärgrafiken; Aktionen führen zur
+bestehenden Hofkarte und Ergebnisanzeige. Beim ersten Eingriff in den Ist-Zustand
+entsteht eine eigene Variante `meine_idee…`, der Ausgangshof bleibt erhalten.
+Präsentationswechsel schaltet keine Rechte frei. Ein festgelegter Ablauf wird
+im Formular beibehalten; API-Prüfungen gelten auch für manipulierte Aufrufe.
+
+### Zugang einrichten
 
 1. Auf dem Server `KC_ADMIN_PASSWORT` setzen, beispielsweise als exportierte
    Umgebungsvariable in der bereits verwendeten Umgebungsdatei. Es gibt kein

@@ -201,6 +201,26 @@ Jeder ausgeführte Befehl steht im `batch.log` und im Erweitert-Modus der Webobe
 
 ## Vorgelagertes Fallrezept
 
+Lehrpfad-Baukasten im Profil-Untertab Assistent ergänzt: vorhandene Schritte
+auswählen/ordnen, Titel, Aufgaben, Erklärtexte, bestehende Grafiken und
+Feldbeschriftungen anpassen. Bestehende Profile ohne Anpassung bleiben verwendbar.
+Browsertest führt eine eigene Konfiguration vom Adminformular bis zur Nutzeransicht
+durch und prüft den Erhalt von Einheiten. LES ist zweite Auswahl; Entdecken
+entfernt LES und begrenzt neue Vorbereitungen serverseitig auf Oberflächenrechnung.
+Manipulierte LES-Anfragen werden auch bei freien Rechenparametern abgewiesen.
+
+Fallbezogener Simulationsassistent ergänzt (18.11.2026, Arbeitsstand): Überblick, Modell,
+Wetter, Rechnung, Prüfen mit Eingabeerhalt; neue Fälle und unveränderte Vorlagen
+als neue Fassung speichern. Drei klickbare Abläufe mit vorhandenen Grafiken:
+Forschung, Unterricht und Entdecken. Einstieg als kleiner Button unter Simulation,
+Logs als Untertab; Entdecken öffnet ebenfalls ein eigenes geführtes Fenster.
+Admin kann einen Ablauf festlegen;
+die Entdecken-Vorlage benötigt vor Verwendung eine Projektzuweisung. Browsertests
+prüfen alle Einstiege, feste Felder, Vorlagenbearbeitung, eigene Hofvariante und
+den separaten Entdecken-Weg. API-/Kopiertests prüfen Parameter-/Projektgrenzen,
+Wetterrechte und unveränderte Eingaben. Keine echten Modellläufe, keine Änderung
+lokaler Profil-Dateien oder laufender Web-/PALM-Prozesse.
+
 Technischer 50 × 50-m-Exportvergleich am 18.11.2026 bestanden, ohne Modellstart;
 Eingabequellen unverändert. Reproduzierbares Rezept und tatsächliche Befunde:
 [Exportprüfung](docs/referenz-exportpruefung.md). Leere Rezept-/Exportbereiche

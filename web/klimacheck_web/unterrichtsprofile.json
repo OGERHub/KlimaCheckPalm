@@ -27,6 +27,24 @@
    },
    "rechnung": {"profil": "les_standard", "werte": {}, "veraenderbar": []},
    "rechte": ["szenarien_bearbeiten", "rechnen"]
+  },
+  "wissenschaft": {
+   "titel": "Forschung",
+   "darstellung": {"modus": "ausfuehrlich", "wechsel": true, "ablauf": "wissenschaft"},
+   "unterricht": {"werkzeuge": null, "materialien": null, "baumvorlagen": null, "wetter": null, "auswertungen": null, "projekte": null},
+   "rechnung": {"profil": "les_standard", "werte": {}, "veraenderbar": null},
+   "rechte": ["szenarien_bearbeiten", "szenarien_loeschen", "importieren", "exportieren", "rechnen", "batch", "projekte_verwalten", "wetter_bearbeiten", "plaene_hochladen", "laeufe_loeschen", "diagnose"]
+  },
+  "entdecken": {
+   "titel": "Unser Beispielhof – Entdecken",
+   "darstellung": {"modus": "einfach", "wechsel": false, "ablauf": "entdecken"},
+   "unterricht": {
+    "werkzeuge": ["belag", "baum", "baum_entfernen"], "materialien": ["rasen", "pflaster"],
+    "baumvorlagen": [{"id": "laubbaum", "name": "Laubbaum", "massnahme": {"typ": "baum", "hoehe": 12, "kronenansatz": 3, "kronenradius": 4, "dichte": "mittel"}}],
+    "baumparameter_frei": false, "wetter": ["heisser_tag"], "auswertungen": ["utci", "mrt", "schatten"], "projekte": []
+   },
+   "rechnung": {"profil": "les_standard", "werte": {}, "veraenderbar": []},
+   "rechte": ["szenarien_bearbeiten", "rechnen"]
   }
  }
 }
