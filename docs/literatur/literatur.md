@@ -1660,6 +1660,18 @@ UMEP Developers (o. J.). *SOLWEIG Manual*. https://umep-docs.readthedocs.io/en/l
 
 UMEP developers (o. J.). *Outdoor Thermal Comfort: Spatial Thermal Comfort* [UMEP Manual]. https://umep-docs.readthedocs.io/en/latest/post_processor/Outdoor%20Thermal%20Comfort%20Spatial%20TC.html — Dokumentiert die QGIS-Kette SOLWEIG + URock + SpatialTC. Die Angabe nur PET ist gegenueber dem geprueften Code veraltet.
 
+<a id="solweig_port_materialquelle2026"></a>
+
+**`solweig_port_materialquelle2026`**
+
+UMEP-dev (o. J.). *SOLWEIG: Materialparameter des experimentellen Ports* [Quellcode und Parameterdatei]. https://github.com/UMEP-dev/solweig/tree/c76dacf48dcdac9decda1353348a68df4789482b — Commit c76dacf48dcdac9decda1353348a68df4789482b. pysrc/solweig/data/default_materials.json, Materialleser, Konstanten, Bodentemperatur-Komponenten und LICENSE direkt gelesen. Laut Projektbeschreibung experimenteller kompatibilitaetsorientierter Port, nicht die Referenzimplementierung. Keine eigene Modellrechnung oder Validierung.
+
+<a id="umep_materialquelle2026"></a>
+
+**`umep_materialquelle2026`**
+
+UMEP-dev (o. J.). *UMEP: SOLWEIG-Referenzklassen und Parameterverwendung* [Quellcode und numerische Klassentabelle]. https://github.com/UMEP-dev/UMEP/tree/0a4b7f97391ac1b9188ee49aa76f078bb3d389de — Commit 0a4b7f97391ac1b9188ee49aa76f078bb3d389de. SOLWEIG/landcoverclasses_2016a.txt, SOLWEIG/solweig.py, SOLWEIG/SOLWEIGpython/Tgmaps_v1.py und LICENSE direkt gelesen. Parameterextraktion, keine eigene Modellrechnung oder Validierung.
+
 <a id="umep_processing_source"></a>
 
 **`umep_processing_source`**

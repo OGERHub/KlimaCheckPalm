@@ -7,6 +7,16 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Materialdatenbank Schema 0.2: zehn falsch skalierte hydraulische Vorwerte
+  aus unveränderten Rohangaben korrigiert, getrennte Schichtbelege und Tiefenableitung,
+  sechs normalisierte Eigenschaften der zweiten Pflanzenvariante und drei explizite
+  Profil-Lücken. Literaturprüfstatus und Nullwertgründe je Eigenschaft; Wiederaufbereitung
+  ohne externe Quellenzugriffe. 20 gezielte Tests und vollständige Schema-Prüfung bestanden.
+- Gemeinsame Materialdatenbank für Entwicklung v2: vorhandene Materialien, Aufbauten,
+  Boden/Wasser und Pflanzenprofile/-parameter aus aktuellen Projektlisten,
+  PALM/palm_csd, SOLWEIG und eingefrorenem Legacy extrahiert; Quellen je Eigenschaft,
+  Korrekturen, Modellreduktionen und Konsistenzbefunde dokumentiert. Bestehende
+  produktive Adapter und GUI lesen weiterhin ihre bisherigen Parameterdateien.
 - Zweite Oberfläche `granit_parktasche` mit derselben geschätzten Albedo 0,22;
   getrennte Auswahl und Kartenfarbe, übrige PALM-Pflasterparameter unverändert.
 - Oberfläche `granit_fahrbahn`: geschätzte Albedo 0,22 für gemischtes Granitpflaster,

@@ -25,6 +25,25 @@ rechnet keine eigene Strömung und keine eigene Oberflächenenergiebilanz. Physi
   (PALM 25.10.1, Commit `d0c15822`); einzige Änderung ist der PALM-meteo-Patch in `install/patches/`.
 - `legacy/` (v0.8) ist eingefroren ([ADR 0001](docs/adr/0001-neustart-und-einfrieren-v08.md)).
 
+### Gemeinsamer Materialbestand (Entwicklung v2)
+
+`core/klimacheck_core/materialdatenbank.json` führt vorhandene Stoffe, Aufbauten,
+Boden/Wasser und 1D-/3D-Pflanzen in einem Datenmodell mit Herkunft je Eigenschaft
+zusammen. Projektkorrekturen, Modellzuordnungen und ursprüngliche Angaben bleiben
+nachvollziehbar. Wiederholbarer Extraktor: `scripts/materialdatenbank_extrahieren.py`;
+Vertrag: `spec/materialdatenbank.schema.json`; Umfang, Belege und Inkonsistenzen:
+[Materialdatenbank](docs/materialdatenbank.md).
+
+Dies ist zunächst ein extrahierter Referenzbestand, noch kein vollständiger
+Szenenresolver. Produktive Adapter, Fallbau und Weboberfläche nutzen ihre bisherigen
+Eingaben. Die Umstellung auf diesen Bestand ist ein eigener späterer Schritt mit
+Nachweis unveränderter Modelleingaben; keine neue Modellphysik wird damit eingeführt.
+
+Schema 0.2 unterscheidet ursprüngliche Quellenextraktion und spätere Aufbereitung
+gespeicherter Rohangaben (`--bestand`, ohne externe Quellenzugriffe). SI-Vorwerte,
+Schichtbelege, Varianten und offene Literatur-/Normalisierungsfragen werden dabei
+explizit geprüft beziehungsweise ausgewiesen; fehlende Daten werden nicht ersetzt.
+
 ## Vom Ort zum Ergebnis
 
 ```text
