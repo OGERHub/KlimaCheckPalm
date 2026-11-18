@@ -23,8 +23,10 @@ sys.path.insert(0,str(Path(__file__).parent))
 from import_referenzen import AOI  # noqa: E402  (Hof + 50 m)
 BREITE=int(round(AOI[2]-AOI[0]));HOEHE=int(round(AOI[3]-AOI[1]))
 
-# Codes are stable for downstream KlimaCheck / QGIS analysis.
-CODES={'pflaster_standard':1,'kultisol_offen':2,'rasen':3,'asphalt':4,'beton':5,'pflaster':6,'sand':7,'kies':8,'beet':9,'gehoelz':10,'wasser':11,'boden_offen':12}
+# Verbindlicher Kernkatalog; bestehende Codes bleiben für QGIS stabil.
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "core"))
+from klimacheck_core.standort import lade_katalog  # noqa: E402
+CODES = {m["name"]: int(c) for c, m in lade_katalog()["materialien"].items()}
 
 
 def records(layer):

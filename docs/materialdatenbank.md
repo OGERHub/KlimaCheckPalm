@@ -1509,7 +1509,7 @@ Wissenschaftliche und Software-Referenzen: [PALM-Quellstand](literatur/literatur
 
 ## Aufbereitung und freigegebene Fixliste
 
-Aufbereitung: 2026-11-18T07:32:25.095379+00:00; Modus `gespeicherter_Bestand`; Extraktor-SHA-256 `a1492e61d0248f637de13684d12c4cbca43a06091ea21ea3f1e5ac738bc037f6`.
+Aufbereitung: 2026-11-18T07:43:22.297438+00:00; Modus `gespeicherter_Bestand`; Extraktor-SHA-256 `89bc2f5fc4f77c676f4a3369e665df79dbcffe13fde45ad53ab17d063e51417e`.
 
 Bei einer Bestandsaufbereitung bleiben Datum, Commit und Quellenhashes der ursprünglichen Extraktion erhalten. Keine erneute Sichtung externer Quellen, keine neue Literaturrecherche, keine Modellvalidierung. Der Eingangsbestand ist über seine SHA-256 in `aufbereitung` belegt.
 

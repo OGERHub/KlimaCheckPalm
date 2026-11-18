@@ -457533,10 +457533,10 @@
   }
  ],
  "aufbereitung": {
-  "zeitpunkt_utc": "2026-11-18T07:32:25.095379+00:00",
+  "zeitpunkt_utc": "2026-11-18T07:43:22.297438+00:00",
   "modus": "gespeicherter_Bestand",
-  "extraktor_sha256": "a1492e61d0248f637de13684d12c4cbca43a06091ea21ea3f1e5ac738bc037f6",
-  "eingangsbestand_sha256": "7a9c0c3ef30b30074f8becc60dd34254bd6cca3b063589bd33210b2066f92400",
+  "extraktor_sha256": "89bc2f5fc4f77c676f4a3369e665df79dbcffe13fde45ad53ab17d063e51417e",
+  "eingangsbestand_sha256": "09904521b3fc309f1e68fbbe16fd408503373c773055c72b1c8dc0aacda90eb4",
   "externe_quellen_erneut_gelesen": false,
   "einheitenkorrekturen": [
    {
