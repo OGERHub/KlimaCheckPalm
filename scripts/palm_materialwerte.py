@@ -22,7 +22,7 @@ import re
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-GRENZEN = [0.01, 0.03, 0.07, 0.15, 0.30, 0.50, 1.25, 3.00]   # Schichtgrenzen der Belagstabellen [m]
+GRENZEN = [0.01, 0.03, 0.07, 0.13, 0.27, 0.53, 1.07, 2.93]   # Summe dz_soil_default, PALM 25.10.1 [m]
 KATALOG = REPO / "core" / "klimacheck_core" / "materialkatalog_v0_1.json"
 ZIEL = REPO / "web" / "klimacheck_web" / "materialien_palm.json"
 

@@ -33,22 +33,22 @@
      "waermespeicher_mj_m3k": 2.25
     },
     {
-     "bis_m": 0.15,
+     "bis_m": 0.13,
      "waermeleitung_w_mk": 2.19,
      "waermespeicher_mj_m3k": 2.0
     },
     {
-     "bis_m": 0.3,
+     "bis_m": 0.27,
      "waermeleitung_w_mk": 2.1,
      "waermespeicher_mj_m3k": 2.0
     },
     {
-     "bis_m": 0.5,
+     "bis_m": 0.53,
      "waermeleitung_w_mk": 0.4,
      "waermespeicher_mj_m3k": 1.4
     },
     {
-     "bis_m": 1.25,
+     "bis_m": 1.07,
      "waermeleitung_w_mk": 0.4,
      "waermespeicher_mj_m3k": 1.4
     }
@@ -117,22 +117,22 @@
      "waermespeicher_mj_m3k": 1.94
     },
     {
-     "bis_m": 0.15,
+     "bis_m": 0.13,
      "waermeleitung_w_mk": 2.1,
      "waermespeicher_mj_m3k": 2.0
     },
     {
-     "bis_m": 0.3,
+     "bis_m": 0.27,
      "waermeleitung_w_mk": 2.1,
      "waermespeicher_mj_m3k": 2.0
     },
     {
-     "bis_m": 0.5,
+     "bis_m": 0.53,
      "waermeleitung_w_mk": 0.4,
      "waermespeicher_mj_m3k": 1.4
     },
     {
-     "bis_m": 1.25,
+     "bis_m": 1.07,
      "waermeleitung_w_mk": 0.4,
      "waermespeicher_mj_m3k": 1.4
     }
@@ -163,22 +163,22 @@
      "waermespeicher_mj_m3k": 2.11
     },
     {
-     "bis_m": 0.15,
+     "bis_m": 0.13,
      "waermeleitung_w_mk": 2.1,
      "waermespeicher_mj_m3k": 2.0
     },
     {
-     "bis_m": 0.3,
+     "bis_m": 0.27,
      "waermeleitung_w_mk": 2.1,
      "waermespeicher_mj_m3k": 2.0
     },
     {
-     "bis_m": 0.5,
+     "bis_m": 0.53,
      "waermeleitung_w_mk": 0.4,
      "waermespeicher_mj_m3k": 1.4
     },
     {
-     "bis_m": 1.25,
+     "bis_m": 1.07,
      "waermeleitung_w_mk": 0.4,
      "waermespeicher_mj_m3k": 1.4
     }
@@ -209,22 +209,22 @@
      "waermespeicher_mj_m3k": 2.25
     },
     {
-     "bis_m": 0.15,
+     "bis_m": 0.13,
      "waermeleitung_w_mk": 2.19,
      "waermespeicher_mj_m3k": 2.0
     },
     {
-     "bis_m": 0.3,
+     "bis_m": 0.27,
      "waermeleitung_w_mk": 2.1,
      "waermespeicher_mj_m3k": 2.0
     },
     {
-     "bis_m": 0.5,
+     "bis_m": 0.53,
      "waermeleitung_w_mk": 0.4,
      "waermespeicher_mj_m3k": 1.4
     },
     {
-     "bis_m": 1.25,
+     "bis_m": 1.07,
      "waermeleitung_w_mk": 0.4,
      "waermespeicher_mj_m3k": 1.4
     }
@@ -274,12 +274,12 @@
      "waermespeicher_mj_m3k": 1.76
     },
     {
-     "bis_m": 0.15,
+     "bis_m": 0.13,
      "waermeleitung_w_mk": 1.4,
      "waermespeicher_mj_m3k": 1.76
     },
     {
-     "bis_m": 0.3,
+     "bis_m": 0.27,
      "waermeleitung_w_mk": 1.4,
      "waermespeicher_mj_m3k": 1.76
     }
@@ -374,7 +374,7 @@
      "waermespeicher_mj_m3k": 2.12
     },
     {
-     "bis_m": 0.15,
+     "bis_m": 0.13,
      "waermeleitung_w_mk": 0.12,
      "waermespeicher_mj_m3k": 2.12
     }
@@ -405,7 +405,7 @@
      "waermespeicher_mj_m3k": 0.63
     },
     {
-     "bis_m": 0.15,
+     "bis_m": 0.13,
      "waermeleitung_w_mk": 0.42,
      "waermespeicher_mj_m3k": 0.63
     }
@@ -436,7 +436,7 @@
      "waermespeicher_mj_m3k": 1.77
     },
     {
-     "bis_m": 0.15,
+     "bis_m": 0.13,
      "waermeleitung_w_mk": 0.84,
      "waermespeicher_mj_m3k": 1.77
     }
@@ -467,22 +467,22 @@
      "waermespeicher_mj_m3k": 2.25
     },
     {
-     "bis_m": 0.15,
+     "bis_m": 0.13,
      "waermeleitung_w_mk": 2.19,
      "waermespeicher_mj_m3k": 2.0
     },
     {
-     "bis_m": 0.3,
+     "bis_m": 0.27,
      "waermeleitung_w_mk": 2.1,
      "waermespeicher_mj_m3k": 2.0
     },
     {
-     "bis_m": 0.5,
+     "bis_m": 0.53,
      "waermeleitung_w_mk": 0.4,
      "waermespeicher_mj_m3k": 1.4
     },
     {
-     "bis_m": 1.25,
+     "bis_m": 1.07,
      "waermeleitung_w_mk": 0.4,
      "waermespeicher_mj_m3k": 1.4
     }
@@ -515,22 +515,22 @@
      "waermespeicher_mj_m3k": 2.25
     },
     {
-     "bis_m": 0.15,
+     "bis_m": 0.13,
      "waermeleitung_w_mk": 2.19,
      "waermespeicher_mj_m3k": 2.0
     },
     {
-     "bis_m": 0.3,
+     "bis_m": 0.27,
      "waermeleitung_w_mk": 2.1,
      "waermespeicher_mj_m3k": 2.0
     },
     {
-     "bis_m": 0.5,
+     "bis_m": 0.53,
      "waermeleitung_w_mk": 0.4,
      "waermespeicher_mj_m3k": 1.4
     },
     {
-     "bis_m": 1.25,
+     "bis_m": 1.07,
      "waermeleitung_w_mk": 0.4,
      "waermespeicher_mj_m3k": 1.4
     }

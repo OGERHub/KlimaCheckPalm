@@ -60,7 +60,7 @@ Dies sind aufgeloeste Katalogvorgaben, keine Werte einer bereits gebauten realen
 
 ## Konsistenz der aktuellen Nutzung
 
-Die folgenden Befunde stammen aus Code-/Tabellenabgleich und der Klassenprobe. Bestehende produktive Adapter wurden nicht korrigiert.
+Die folgenden Befunde beschreiben den historischen Quellen-/Nutzungsstand der ursprünglichen Extraktion. Spätere Korrekturen und ihr aktueller Prüfstatus stehen im [V2-Bericht](v2-bericht.md#offene-schritte-und-abnahmekriterien); alte Befunde werden hier nicht als neue Prüfung ausgegeben.
 
 ### N01: nachgewiesene_Inkonsistenz
 
@@ -1509,7 +1509,7 @@ Wissenschaftliche und Software-Referenzen: [PALM-Quellstand](literatur/literatur
 
 ## Aufbereitung und freigegebene Fixliste
 
-Aufbereitung: 2026-11-18T06:18:06.137240+00:00; Modus `gespeicherter_Bestand`; Extraktor-SHA-256 `ccf8ba593840fb7bbbe1db31b15f8f8898f49951da45b673fd638768f26fb88d`.
+Aufbereitung: 2026-11-18T07:32:25.095379+00:00; Modus `gespeicherter_Bestand`; Extraktor-SHA-256 `a1492e61d0248f637de13684d12c4cbca43a06091ea21ea3f1e5ac738bc037f6`.
 
 Bei einer Bestandsaufbereitung bleiben Datum, Commit und Quellenhashes der ursprünglichen Extraktion erhalten. Keine erneute Sichtung externer Quellen, keine neue Literaturrecherche, keine Modellvalidierung. Der Eingangsbestand ist über seine SHA-256 in `aufbereitung` belegt.
 
