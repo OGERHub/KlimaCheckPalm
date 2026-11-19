@@ -12,7 +12,7 @@ var KCProfil = (() => {
  const frei=k=>!aktiv()||stand.offen||stand.profil.rechnung.veraenderbar===null||stand.profil.rechnung.veraenderbar.includes(k);
  function weg(el,an){if(el)el.classList.toggle('profil-weg',!!an)}
  function darstellung(wunsch){if(!stand)return false;const d=stand.profil.darstellung;return (stand.admin||d.wechsel)&&wunsch!==null?wunsch:d.modus==='ausfuehrlich'}
- function werkzeug(w){return w==='info'||(recht('szenarien_bearbeiten')&&auswahl('werkzeuge',werkzeuge[w]))}
+ function werkzeug(w){return w==='info'||(stand?.szenarioschutz===1&&recht('szenarien_bearbeiten')&&auswahl('werkzeuge',werkzeuge[w]))}
  function groesse(g){return auswahl('auswertungen',gruppe(g))}
  function gefuehrt(){return !!(aktiv()&&!stand.offen)}
  function baum(m){
@@ -75,16 +75,19 @@ var KCProfil = (() => {
  }
  function sichtbarkeit(){
   if(!stand)return;
+  const sicher=stand.szenarioschutz===1;if(elem('schutzversion'))elem('schutzversion').hidden=sicher;
+  if(!sicher)for(const id of ['szneu','szimport','szbeschreiben','szloeschen','zurueck','rechnen','nurbauen','rezeptneu','rezeptbau','bdstart']){if(elem(id))elem(id).disabled=true}
   document.querySelectorAll('#werkzeuge [data-w]').forEach(e=>{
    weg(e,!werkzeug(e.dataset.w));
    if(gefuehrt()&&['p3d','p3dweg'].includes(e.dataset.w))e.classList.remove('adv');
   });
-  const zuordnung={projektneu:'projekte_verwalten',szneu:'szenarien_bearbeiten',zurueck:'szenarien_bearbeiten',szbeschreiben:'szenarien_bearbeiten',szloeschen:'szenarien_loeschen',szexport:'exportieren',szimport:'importieren',qgisexport:'exportieren',lieferknopf:'exportieren',rechnen:'rechnen',nurbauen:'rechnen',rezeptneu:'rechnen',batchbox:'batch',antriebspeichern:'wetter_bearbeiten',planknopf:'plaene_hochladen'};
+  const zuordnung={projektneu:'projekte_verwalten',szneu:'szenarien_bearbeiten',zurueck:'szenarien_bearbeiten',szbeschreiben:'szenarien_bearbeiten',szloeschen:'szenarien_bearbeiten',szexport:'exportieren',szimport:'importieren',qgisexport:'exportieren',lieferknopf:'exportieren',rechnen:'rechnen',nurbauen:'rechnen',rezeptneu:'rechnen',batchbox:'batch',antriebspeichern:'wetter_bearbeiten',planknopf:'plaene_hochladen'};
   Object.entries(zuordnung).forEach(([id,r])=>{const e=elem(id);weg(e&&e.tagName==='INPUT'&&e.type==='file'?e.parentElement:e,!recht(r))});
   document.querySelectorAll('[data-loeschen]').forEach(e=>weg(e,!recht('laeufe_loeschen')));
   document.querySelectorAll('[data-start]').forEach(e=>weg(e,!recht('rechnen')));
   weg(elem('modellexport'),!recht('exportieren'));
-  ['falleinstellen','rezeptbearbeiten'].forEach(id=>weg(elem(id),!recht('rechnen')));
+  weg(elem('falleinstellen'),!recht('rechnen')&&!stand.profil.darstellung.assistent?.lernmodus);
+  weg(elem('rezeptbearbeiten'),!recht('rechnen'));
   document.querySelectorAll('[data-profil],[data-log],[data-grund],[data-simseite="s_protokoll"],a[href="/werkzeuge"]').forEach(e=>weg(e,!recht('diagnose')));
   weg(elem('befehlbox'),!recht('diagnose'));
   if(aktiv()){

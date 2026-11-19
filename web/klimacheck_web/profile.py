@@ -28,6 +28,9 @@ COOKIE = "kc_admin"
 GUELTIG_S = 8 * 3600
 AKTUELL = ContextVar("kc_unterrichtsprofil", default=None)  # None = Admin/außerhalb einer Webanfrage
 PROJEKTE = ContextVar("kc_tokenprojekte", default=None)  # Zusätzliche Projektgrenze des Tokens.
+SZENARIEN = ContextVar("kc_tokenszenarien", default=None)  # Sichtbarkeit und Bearbeitung getrennt.
+AKTEUR = ContextVar("kc_akteur", default=None)  # Keine personenbezogenen Angaben in Modelleingaben.
+ORDNUNG = ContextVar("kc_ordnung", default=None)  # Private Ersteller-/Archivmetadaten je Anfrage.
 RECHNUNG = {"stufe": 1, "von": 9, "bis": 18, "tag": "2026-07-20", "winddamp": False,
             "baeume_weglassen": True, "sonne_ab": 30.0, "modus": "les", "antrieb": "heisser_tag",
             "puffer": 2.0, "transpiration": True, "kontext": 0.0, "antrieb_reihe": None,
@@ -333,6 +336,12 @@ def auswahl(p, feld, wert):
     return w is None or wert in w
 
 
+def szenario_erlaubt(projekt, name, schreiben=False, freigaben=None):
+    grenzen = SZENARIEN.get() if freigaben is None else freigaben
+    grenze = (grenzen or {}).get(projekt)
+    return grenze is None or name in grenze["bearbeitbar" if schreiben else "sichtbar"]
+
+
 def gruppe(g):
     b = g.removesuffix("_av")
     return {"utci": "utci", "bio_utci": "utci", "bio_perct": "pt", "bio_mrt": "mrt",
@@ -419,6 +428,7 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d):
         ("POST", "/api/szenario"): "szenarien_bearbeiten", ("POST", "/api/massnahme"): "szenarien_bearbeiten",
         ("POST", "/api/rueckgaengig"): "szenarien_bearbeiten", ("POST", "/api/szenario/beschreibung"): "szenarien_bearbeiten",
         ("DELETE", "/api/szenario"): "szenarien_loeschen", ("POST", "/api/szenario/import"): "importieren",
+        ("POST", "/api/szenario/archiv"): "szenarien_bearbeiten", ("POST", "/api/fall/archiv"): "rechnen",
         ("POST", "/api/projekt"): "projekte_verwalten", ("POST", "/api/antrieb"): "wetter_bearbeiten",
         ("POST", "/api/plan"): "plaene_hochladen", ("POST", "/api/fall"): "rechnen",
         ("POST", "/api/berechnen"): "rechnen", ("POST", "/api/lauf"): "rechnen",

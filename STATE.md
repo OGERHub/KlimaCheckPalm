@@ -1,12 +1,42 @@
 # STATE – Stand der Umsetzung
 
-Stand 15.11.2026, Version 0.9.26 ([CHANGELOG](CHANGELOG.md)). Einzige Stelle für das, was steht, läuft und offen
+Stand 19.11.2026, Version 0.9.26 plus unveröffentlichter Arbeitsstand ([CHANGELOG](CHANGELOG.md)). Einzige Stelle für das, was steht, läuft und offen
 ist, und für das, was im Repository implementiert ist. Reihenfolge der offenen Punkte nach Absprache mit dem
 Projektleiter; Einzelaufgaben in [docs/todo-analyse.md](docs/todo-analyse.md). Regeln: [AGENTS.md](AGENTS.md),
 Architektur: [ARCHITECTURE.md](ARCHITECTURE.md), Physik: [SCIENCE.md](SCIENCE.md), Entscheidungen:
 [DECISIONS.md](DECISIONS.md). Zusammengeführt am 15.11.2026 aus `docs/arbeitsstand.md` und
 `docs/softwarestand.md` (beide jetzt Verweise). Planung eines eigenen Kerns (ruht, nicht aufgegeben):
 [legacy/planung-eigener-kern](legacy/planung-eigener-kern/README.md).
+
+## Fortsetzung ab 19.11.2026
+
+Konsolidierungsbasis: Branch `simulationsassistent`, Commit `c3f1261` plus bereits
+vorhandene uncommittierte Web-/Dienständerungen. `fb03895` ist der ältere
+V2-Abschluss, nicht der aktuelle Checkout. Historische Testberichte gelten nur
+für ihren angegebenen Stand und Prüfumfang; sie bestätigen weder den gesamten
+aktuellen Arbeitsbaum noch das Deployment des aktuellen Backends.
+
+| Arbeit | Stand und nächster konkreter Schritt |
+| --- | --- |
+| Thread-Aussetzer | Ursache offen. Der Hauptthread hat inzwischen wieder geantwortet; andere Antwortläufe bleiben unterbrochen. Statuswechsel sind kein Ursachenbeleg. Diagnose und Beleglücken: [Arbeitsfortsetzung](docs/arbeitsfortsetzung.md#thread-aussetzer). |
+| Dienstbetrieb | Skripte und Vorlagen vorbereitet; unabhängige Sicherheitsprüfung offen. Zuerst Rechtepfade, Dateieigentum, Nutzerwechsel und feste Neustartziele lesend prüfen. Keine Installation oder Aktivierung durch Agenten; generelles [Verbot der Rechteerhöhung](AGENTS.md#arbeitsweise). |
+| Webimplementierung | Assistent, Freigaben, Versionierung, Ergebniskatalog und Neuigkeiten im Arbeitsstand. Vorhandene isolierte Nachweise sind unten aufgeführt; der aktuelle Backendstand im laufenden Dienst ist nicht bestätigt. Nächster Schritt ist die gezielte Prüfung dieser Nutzerabläufe ohne produktiven Neustart. |
+| V2-Referenzzustand | Materialkorrekturen, Standortstufe und synthetischer Transport-/Exportvergleich umgesetzt. Als Nächstes den realen Paket-/Resolver-Fallvergleich abgrenzen; Referenzfall und noch fehlende konkrete externe Lesefreigaben bleiben offen. Kein Modellstart. [O03/O08](docs/v2-bericht.md#offene-schritte-und-abnahmekriterien). |
+| Fachliche Lücken | Pflanzenprofile/Varianten und Originalbelege offen; eigenschaftsweise unabhängig bearbeitbar. [O06/O07](docs/v2-bericht.md#offene-schritte-und-abnahmekriterien). |
+| Weitere Rechenkerne | Legacy-Fortführung, reduzierter PALM-Weg und SOLWEIG bleiben Optionen; keine Auswahl oder neue Implementierung beschlossen. Erst Prozesse, Reduktionen und Vergleichsfälle festlegen. [O09](docs/v2-bericht.md#offene-schritte-und-abnahmekriterien). |
+
+Dies ist die aktuelle Fortsetzungsfolge. Die allgemeine Studien-/Ausbauliste weiter
+unten bleibt als eigener Arbeitsvorrat erhalten. Threaddiagnose und fehlende
+externe Datenfreigaben sperren keine davon technisch unabhängige Repo-Arbeit.
+Ausführliche Herkunft und Abgrenzung: [Arbeitsfortsetzung](docs/arbeitsfortsetzung.md).
+
+Prüfung dieser Konsolidierung am 19.11.2026 auf `c3f1261` plus Arbeitsstand:
+Whitespaceprüfung bestanden, Parameter-JSON und lokale Verweise der neuen
+Übergabe statisch geprüft. Python-Test, Literatur-/Dokumentationsprüfung und
+Hilfegenerator scheiterten vor Ausführung an `bwrap … Operation not permitted`.
+Betroffene Hilfetexte direkt synchronisiert; reguläre Generator-/Testläufe
+bleiben nachzuholen. Kein frischer Gesamttest, keine Dienstaktion und keine
+Behebung der Threadursache behauptet. [Prüfumfang](docs/arbeitsfortsetzung.md#prüfung-der-konsolidierung).
 
 Adminerweiterung 18.11.2026: Laufzweck und Tags werden bei neuen Fällen/Batchfällen
 eingefroren, Kategorien dynamisch angezeigt; Bestandseinordnung bleibt abgeleitet.
@@ -26,6 +56,35 @@ Die Oberfläche lädt beim Ablesen keine Modelldaten nach.
 
 ## Steht
 
+Watchdog-Ergänzung 19.11.2026, Ausgangscommit `c3f1261` plus Arbeitsstand:
+getrennte Web-/Tunnelprüfungen, zeitgleiches Lastbild, begrenzte Wiederanlaufpolitik
+und eigene Webdienstvorlage vorbereitet. Neun isolierte Tests bestanden;
+System-/Nutzer-Unitvorlagen mit lokalem systemd geprüft. Ein produktiver
+Beobachtungsabruf ohne Aktionsbefugnis erfolgreich, keine neuen Dienste installiert
+oder aktiviert. Dauerhafte Aktivierung und Umstellung des bisherigen Webprozesses
+auf den Nutzerdienst stehen noch aus. [Bedienung](docs/web/netzbetrieb.md#dienste-und-erreichbarkeits-watchdog).
+
+Gemeinsame Suite-Bedienung, ebenfalls 19.11.2026 auf `c3f1261` plus Arbeitsstand:
+`scripts/dienste.sh` für Start/Stopp/Neustart/Status und ausdrückliche Einrichtung.
+Acht Tests gegen Kommandoattrappen; keine realen Dienstaktionen in diesen Tests.
+Stoppreihenfolge, Erkennung eines noch aktiven alten Webprozesses sowie korrekte
+Nutzerzuordnung bei sudo-/Root-Aufruf gesichert. Zusammen mit den neun Watchdogtests
+17 Prüfungen bestanden; Aktivierung weiterhin separat.
+
+Ergänzung 19.11.2026, Branch `simulationsassistent`, uncommittierter Stand:
+private Erstellerzuordnung, getrennte Szenariosichtbarkeit/Bearbeitbarkeit,
+Pflichttyp/-tags bei neuen Szenarien, bytegetreue Versionen und Wiederherstellung
+als neue Kopie. Archivorganisation statt normaler Löschen-Aktionen, Schutz fertiger
+Läufe, ausdrückliche Adminfreigabe gemeinsamer Szenariobearbeitung sowie
+Ergebniskatalog mit Direktlinks und Sammelfreigabe. Altbestand einschließlich
+Teil-/Testläufen bleibt innerhalb zulässiger Projekte lesend erreichbar.
+Assistent erster Reiter im
+Bedienfenster; In-App-Neuigkeiten mit Entwurf/Vorschau/Veröffentlichung und lokaler
+Lesemarkierung ergänzt. 130 synthetische Python-Komponenten-/API-/Browserprüfungen
+und gezielte Node-Prüfungen bestanden; kein Modellstart und kein Neustart des
+produktiven Webservers durch diese Arbeiten. Die Aktivierung des aktuellen Backends
+im laufenden Dienst ist damit nicht bestätigt. [Betriebsanleitung](docs/web/betriebsanleitung.md).
+
 | Bereich | Stand | Einstieg |
 |---|---|---|
 | Adminnavigation und Fallkennzeichnung | 18.11.2026, Basis `fb03895` plus uncommittierter Arbeitsstand: Tabs Simulationen/Profile/Nutzerzugänge/JSON mit Tastaturbedienung und erhaltener Formulareingabe; Fälle nach Domain gruppiert und mit Domain-/Inhaltsfarben samt Textlabels versehen. Kombinierte Domain-, Inhalts- und Archivfilter ohne zusätzliche Serverabfrage. Node-Bedienungstests sowie isolierte Browserprüfungen für Profil- und Nutzerbearbeitung bestanden; keine Simulationen oder Warteschlangen verändert | [Adminübersicht](docs/web/anleitung.md#pipelineübersicht-im-adminbereich) |
@@ -36,14 +95,14 @@ Die Oberfläche lädt beim Ablesen keine Modelldaten nach.
 | V2-N02: Rasterizer-Katalog | 18.11.2026: eigene unvollständige CODES-Tabelle durch Laden des verbindlichen Kernkatalogs ersetzt. Zwei isolierte Tests prüfen alle 17 Namen, unveränderte Codes 1–12 und neue Codes 13–17. Rasterizer nicht gestartet, keine Projektdaten verändert; Extraktor prüft die berechnete Zuordnung statisch ohne Modulimport | [V2-O05](docs/v2-bericht.md#offene-schritte-und-abnahmekriterien), `core/tests/test_materialcodes.py` |
 | V2-N01: Materialhilfe | 18.11.2026: 29 falsche Tiefenbeschriftungen im Parameterabzug berichtigt; Generatorgrenzen entsprechen kumulierten PALM-Standarddicken bis 2,93 m. Sämtliche übrigen Cachewerte vor/nach Korrektur gleich. Zwei gezielte Tests bestanden; Modelleingaben nicht verändert. Alter Quellenbefund wird als historischer Ausgangsstand gekennzeichnet | [V2-O04](docs/v2-bericht.md#offene-schritte-und-abnahmekriterien), `core/tests/test_materialhilfe.py` |
 | V2-Testisolierung | 18.11.2026: V2-T01 korrigiert. Der frühere Import eines vorhandenen Testmoduls löste über dessen Dekorator eine nicht freigegebene externe palm_csd-Verfügbarkeitsprüfung aus; Umfang externer Dateilesen dabei nicht protokolliert. Referenztests verwenden jetzt isolierte synthetische Prüffälle; erneute Prüfung unter ausdrücklicher Sperre externer palm_csd-Importe und Dateizugriffe | [V2-Prüfkorrektur](docs/v2-bericht.md#offene-schritte-und-abnahmekriterien), `core/tests/referenz_prueffaelle.py` |
-| V2-Parallelvergleich | 18.11.2026: Resolver und Feldvergleich zusammen zwölf Tests bestanden; Unterschiede in Feldnamen, Form, Datentyp, Maske und einzelnen Werten nachgewiesen erkannt. Zwei synthetische Bestandsszenen exakt transportiert. Vergleich mit demselben Adapter, keine unabhängige Modellvalidierung. Drei reale Liebig-INPUT-Static-Driver ausschließlich inventarisiert (312 × 384, zt 0–4 m); deren vollständige Feldparität noch offen | `core/klimacheck_core/referenzvergleich.py`, `scripts/referenz_vergleichen.py`, [V2-O03/O08](docs/v2-bericht.md#offene-schritte-und-abnahmekriterien) |
+| V2-Parallelvergleich | 18.11.2026: Resolver und Feldvergleich zusammen zwölf Tests bestanden; Unterschiede in Feldnamen, Form, Datentyp, Maske und einzelnen Werten nachgewiesen erkannt. Zwei synthetische Bestandsszenen exakt transportiert. Vergleich mit demselben Adapter, keine unabhängige Modellvalidierung. Drei reale Liebig-INPUT-Static-Driver ausschließlich inventarisiert (312 × 384, zt 0–4 m); der spätere paarweise Archivvergleich ist gesondert dokumentiert. Reale Paket-/Resolver-Fallparität bleibt offen | `core/klimacheck_core/referenzvergleich.py`, `scripts/referenz_vergleichen.py`, [V2-O03/O08](docs/v2-bericht.md#offene-schritte-und-abnahmekriterien) |
 | V2-Resolver: Standortstufe | 18.11.2026: zusätzliche API `referenzzustand.aufloesen`; alle Standortfelder, Rasterbytes und Metadaten unveränderlich eingefroren, Kennung inhaltsabhängig, verwendete Materialdefinitionen rekursiv referenziert, Katalog-/Datenbankwidersprüche abgewiesen. Acht gezielte Tests; keine produktive Einbindung. Laufblöcke als Originalkonfigurationen/gegebenenfalls offen, keine behauptete thermische Vollständigkeit | [Vertrag](spec/referenzzustand.md), `core/klimacheck_core/referenzzustand.py`, [V2-O02](docs/v2-bericht.md#offene-schritte-und-abnahmekriterien) |
 | V2-Referenzvertrag 0.1 | 18.11.2026: O01 gegen Standort-Datenklasse, Maßnahmenfolge, Treiberreihenfolge, Baumvorrang und nachgelagerte Fallanpassungen abgeglichen. Erste Stufe ist der unveränderliche Standort nach Maßnahmen; Antrieb, thermischer Zustand und Auswertegeometrie bleiben getrennt und gegebenenfalls offen. Keine produktive Umstellung | [Vertrag](spec/referenzzustand.md), [V2-Aufgaben](docs/v2-bericht.md#offene-schritte-und-abnahmekriterien) |
 | V2-Bericht und Laufbezug | 18.11.2026, Ausgangscommit `26acce9`: Korrekturen V2-K01–K07 und offene Schritte V2-O01–O10 mit Abnahmekriterien erfasst. 17 Katalogoberflächen × Albedo/Emissivität/z0 gegen bisherigen Webabzug geprüft: 51 Werte gleich, maximale Differenz 0. Produktive Modellpfade im Fix-Commit unverändert. Kein Nachweis gleicher Ergebnisse eines konkreten Laufs; reale Eingaben werden separat geprüft | [V2-Bericht](docs/v2-bericht.md) |
 | Abschlussprüfung Materialbestand | 18.11.2026: Syntax (AST), Einrückung (`tabnanny`) und Whitespace geprüft; 20 gezielte Materialdatenbanktests bestanden; vollständige Schema-0.2-Prüfung bestanden. Ruff, Flake8, Pyflakes und Pylint sind nicht installiert; kein solcher Lintlauf behauptet. Literaturansicht synchron (319 Einträge). Dokumentationsprüfung meldet drei bestehende fehlende Ziele: Liebigstrasse_Literatur.bib, KlimaCheck_Entwicklungsgang.png und KlimaCheck_Wendepunkte.png; diese aufgabenfremden Dateien wurden nicht ergänzt. Webhilfe ausschließlich im Speicher mit bestehendem Generator geprüft; produktive GUI-Dateien nicht geschrieben | [Fixliste und Bericht](docs/materialdatenbank.md#aufbereitung-und-freigegebene-fixliste) |
 | Materialbestand: sieben freigegebene Korrekturen | 17.11.2026, Arbeitsstand auf `5064e52`: Schema 0.2 aus dem gespeicherten Bestand aufbereitet; keine externen Quelldateien erneut gelesen. Zehn hydraulische Vorwerte berichtigt, aktuelle Projektwerte erhalten; getrennte ENVI-met-Schichtbelege und Tiefenableitung; zweite Pflanzenvariante mit sechs normalisierten Eigenschaften, drei ungeklärten Profilfeldern und unveränderter Auswahlwarnung. Nullwertgründe und offener Literaturprüfstatus eigenschaftsbezogen dokumentiert. 20 gezielte Tests bestanden; vollständige Draft-2020-12-Schema-Prüfung mit System-Python bestanden (`jsonschema` fehlt in der Projekt-venv). Keine Modelle oder produktiven GUI-Wege verändert | [Fixliste, Einzelkorrekturen und offene Belege](docs/materialdatenbank.md#aufbereitung-und-freigegebene-fixliste) |
 | Datenablage | Projekte unter `KC_DATEN` (hal2: `/datadisk/klimacheck_daten`), eigenes git-Repository mit Prüfsummen-Manifest für große Dateien | [Ablage](docs/ablage.md), `install/daten_umziehen.sh`, `daten_manifest.py` |
-| Gemeinsamer Materialbestand (v2-Branch) | Extraktion am 17.11.2026, Ausgangscommit `5064e52`: 1.303 Definitionen aus 51 Quelldateien; Materialien, Aufbauten, Boden/Wasser, Begrünung, 1D-Pflanzenprofile und 3D-Pflanzenparameter. Projektlisten und Korrekturen mit vorhandenen Lesern, PALM 25.10.1/palm_csd und feste UMEP-/SOLWEIG-Quellstände. Herkunft je Eigenschaft, Varianten, Reduktionen und zwei Nutzungsinkonsistenzen dokumentiert. 111 Core-Tests bestanden; 40 ENVI-met-Tests bestanden, 1 mangels matplotlib übersprungen; vollständige JSON-Schema-Prüfung bestanden und Legacy-Hash unverändert. Kein realer Modelllauf, keine Umstellung produktiver Eingaben, noch kein Szenenresolver | [Materialdatenbank und Befunde](docs/materialdatenbank.md), `scripts/materialdatenbank_extrahieren.py`, `spec/materialdatenbank.schema.json` |
+| Gemeinsamer Materialbestand (v2-Branch) | Extraktion am 17.11.2026, Ausgangscommit `5064e52`: 1.303 Definitionen aus 51 Quelldateien; Materialien, Aufbauten, Boden/Wasser, Begrünung, 1D-Pflanzenprofile und 3D-Pflanzenparameter. Projektlisten und Korrekturen mit vorhandenen Lesern, PALM 25.10.1/palm_csd und feste UMEP-/SOLWEIG-Quellstände. Herkunft je Eigenschaft, Varianten, Reduktionen und zwei Nutzungsinkonsistenzen dokumentiert. 111 Core-Tests bestanden; 40 ENVI-met-Tests bestanden, 1 mangels matplotlib übersprungen; vollständige JSON-Schema-Prüfung bestanden und Legacy-Hash unverändert. Kein realer Modelllauf, keine Umstellung produktiver Eingaben, erste Resolver-Standortstufe später ergänzt; vollständiger Laufzustand offen | [Materialdatenbank und Befunde](docs/materialdatenbank.md), `scripts/materialdatenbank_extrahieren.py`, `spec/materialdatenbank.schema.json` |
 | Projekte | Hauptweg offene Daten: `opendata_steinmuehle` (mit dem Projektläufer gebaut 14.11.2026: 499 × 505 Zellen, 74 Gebäude, keine Befunde). Sonderweg ENVI-met: `liebig`, `steinmuehle` (Vorläufer-Skript, bewusste Herkunftslücke, Pakete bitgleich neu gebaut). Klima: idealer Tag und gemessener 27.06.2026 | `site/projekt.sh <projekt> [laden\|hof\|basis\|klima\|faelle\|vergleich]`, [Ablage](docs/ablage.md) |
 | Ideale Klimabedingung | Meteo-Profile (Tagesgang aus Min/Max) | Weboberfläche, `gemeinsam/klima/meteo/` |
 | Gemessener Antrieb | Stationsexport Technikerschule Steinmühle plus DWD 01639 (Strahlung, Druck) mit Herkunft; FOX, SIMX, Messreihe für PALM | `antrieb_bauen.py`, [Methode 4.5](docs/palm/methode-les-tagesgang.md) |
@@ -62,6 +121,10 @@ Die Oberfläche lädt beim Ablesen keine Modelldaten nach.
 | Konsistente Datensätze (15.11.) | OpenData Steinmühle Oberflächenmodus: `ist`, `dc_entsiegelung`, `dc_baeume`, `dc_kombi`, `dc_alle` (heiss37_r180); KAM Steinmühle `ist_1`/`ist_ofl_1` (gemessener 27.06., Schichtdicken-Fehler, siehe Offen); Legacy-Hof Burntest A `kb_a_*` (Konzeptprobe) | `_palm_runs/JOBS`, [Aufgaben](docs/todo-analyse.md) |
 
 ## Läuft
+
+Historischer Betriebsstand vom 15.11.2026, keine aktuelle Prozessaufnahme.
+Die damaligen Laufangaben sind keine Freigabe zum Lesen oder Steuern externer
+Läufe und belegen nicht, welche Rechnung am 19.11.2026 noch läuft.
 
 - LES `kc_opendata_steinmuehle_ist_4` (heiss37_r180, 9–18 Uhr) seit 15.11., 12:12 UTC; etwa 5,5 min Wandzeit je
   LES-Minute, also rund 50 h.
@@ -313,8 +376,10 @@ die Ergebnisablage übernimmt Rezept und eingefrorene Eingaben. Vertrags-,
 CLI-, Web-, Batch- und Ablagetests mit künstlichen Eingaben; keine echten
 Simulationen oder Speicherlasttests gestartet.
 
-Nächster fachlicher Schritt bleibt der kleine technische Referenzvergleich.
-Eine gemeinsame Steuerdatei belegt noch keine physikalische Ergebnisparität.
+Der kleine synthetische technische Referenz-/Exportvergleich wurde am 18.11.2026
+ausgeführt; Nachweis und Grenzen stehen in der [Exportprüfung](docs/referenz-exportpruefung.md).
+Offen bleiben reale Standort-/Resolver-Fallparität und physikalische Ergebnisvergleiche.
+Eine gemeinsame Steuerdatei und bestandene Transporttests belegen diese nicht.
 
 Testabschottung 18.11.2026: Ein bestehender Profil-Katalogtest importierte
 unerwartet externes `palm_csd`, weil dessen Pfad bereits als Modulkonstante

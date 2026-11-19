@@ -18,6 +18,8 @@ import re
 import secrets
 import tempfile
 import time
+import uuid
+from datetime import datetime, timezone
 
 from . import profile
 
@@ -41,7 +43,7 @@ def token_neu():
 
 
 def pruefe(d):
-    if not isinstance(d, dict) or set(d) != {"benutzer"} or not isinstance(d["benutzer"], dict):
+    if not isinstance(d, dict) or not {"benutzer"} <= set(d) or set(d) - {"benutzer", "szenarioeigentum", "laufordnung"} or not isinstance(d["benutzer"], dict):
         raise ValueError("Nutzerkonfiguration: Objekt benutzer erwartet")
     tokens = set()
     for kennung, n in d["benutzer"].items():
@@ -49,9 +51,11 @@ def pruefe(d):
                 or any(ord(c) < 32 or ord(c) == 127 for c in kennung)):
             raise ValueError("Kennung: 1–200 Zeichen, keine Rand-Leerzeichen oder Steuerzeichen")
         if (not isinstance(n, dict) or not {"token", "profil", "sitzungsrevision"} <= set(n)
-                or set(n) - {"token", "profil", "sitzungsrevision", "projekt", "startszenario", "projekte"}):
+                or set(n) - {"token", "profil", "sitzungsrevision", "projekt", "startszenario", "projekte", "szenarien", "zugangs_id"}):
             raise ValueError("Nutzereintrag: token, profil, sitzungsrevision sowie projekt/startszenario erwartet")
         projekt, start = n.get("projekt"), n.get("startszenario")
+        if "zugangs_id" in n and (not isinstance(n["zugangs_id"], str) or not re.fullmatch(r"[a-f0-9]{32}", n["zugangs_id"])):
+            raise ValueError("Ungültige dauerhafte Zugangskennung")
         if (projekt is None) != (start is None):
             raise ValueError("Projekt und Startszenario müssen gemeinsam zugewiesen werden")
         for wert, ort in ((projekt, "Projekt"), (start, "Startszenario")):
@@ -63,6 +67,22 @@ def pruefe(d):
             raise ValueError("Freigegebene Projekte: Liste eindeutiger Projektkennungen erforderlich")
         if (projekt is None and projekte) or (projekt is not None and projekt not in projekte):
             raise ValueError("Das Startprojekt muss zu den freigegebenen Projekten gehören")
+        grenzen = n.get("szenarien", {})
+        if not isinstance(grenzen, dict) or set(grenzen) - set(projekte):
+            raise ValueError("Szenariofreigaben müssen zu freigegebenen Projekten gehören")
+        for sid, grenze in grenzen.items():
+            if not isinstance(grenze, dict) or set(grenze) != {"sichtbar", "bearbeitbar"}:
+                raise ValueError("Szenariofreigabe: sichtbar und bearbeitbar erforderlich")
+            for art, namen in grenze.items():
+                if (not isinstance(namen, list) or any(not isinstance(x, str) or not re.fullmatch(r"[a-z0-9_]{1,24}", x) for x in namen)
+                        or len(set(namen)) != len(namen)):
+                    raise ValueError("Szenariofreigabe: eindeutige Szenariokennungen erforderlich")
+            if not grenze["sichtbar"] or not set(grenze["bearbeitbar"]) <= set(grenze["sichtbar"]):
+                raise ValueError("Mindestens ein sichtbares Szenario; Bearbeiten setzt Sichtbarkeit voraus")
+            if "ist" in grenze["bearbeitbar"]:
+                raise ValueError("Das Ist-Szenario bleibt schreibgeschützt")
+        if projekt in grenzen and start not in grenzen[projekt]["sichtbar"]:
+            raise ValueError("Das Startszenario muss sichtbar sein")
         t = n["token"]
         if not isinstance(t, str) or not re.fullmatch(r"[A-Za-z0-9_-]{22,128}", t):
             raise ValueError("Zugangstoken: automatisch generiertes Token mit mindestens 22 Zeichen erforderlich")
@@ -73,6 +93,24 @@ def pruefe(d):
             raise ValueError("Ungültige Profilkennung")
         if type(n["sitzungsrevision"]) is not int or n["sitzungsrevision"] < 1:
             raise ValueError("Sitzungsrevision: positive ganze Zahl erforderlich")
+    for feld in ("szenarioeigentum", "laufordnung"):
+        eintraege = d.get(feld, {})
+        if not isinstance(eintraege, dict):
+            raise ValueError("Ungültige Eigentums-/Archivverwaltung")
+        for key, e in eintraege.items():
+            muster = r"[a-z0-9_]{1,24}/[a-z0-9_]{1,24}" if feld == "szenarioeigentum" else r"[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,199}"
+            if not isinstance(key, str) or not re.fullmatch(muster, key) or not isinstance(e, dict):
+                raise ValueError("Ungültige Zuordnung in der Eigentumsverwaltung")
+            if set(e) - {"ersteller_id", "ersteller", "erstellt", "kopie_von", "archiviert", "freigegeben", "typ", "tags"}:
+                raise ValueError("Unbekannte Eigentumsangabe")
+            if not all(isinstance(e.get(k), str) and e[k] for k in ("ersteller_id", "ersteller", "erstellt")) or type(e.get("archiviert")) is not bool:
+                raise ValueError("Unvollständige Eigentums-/Archivangabe")
+            if "freigegeben" in e and type(e["freigegeben"]) is not bool:
+                raise ValueError("Ungültige Ergebnisfreigabe")
+            if "typ" in e or "tags" in e:
+                szenariokennung(e.get("typ"), e.get("tags"))
+            if e.get("kopie_von") is not None and (not isinstance(e["kopie_von"], str) or not re.fullmatch(r"[a-z0-9_]{1,24}", e["kopie_von"])):
+                raise ValueError("Ungültige Kopiervorlage")
     d = copy.deepcopy(d)
     for n in d["benutzer"].values():
         n.setdefault("projekt", None)
@@ -101,10 +139,19 @@ class Benutzer:
             for kennung, n in d["benutzer"].items():
                 if n["profil"] not in profilkonfiguration["profile"]:
                     raise ValueError(f"{kennung}: zugewiesenes Profil existiert nicht")
+                vorher = alt["benutzer"].get(kennung)
+                n["zugangs_id"] = zugangs_id(kennung, vorher) if vorher else uuid.uuid4().hex
                 if n["projekt"] is not None and projekt_pruefen:
                     projekt_pruefen(n, profilkonfiguration["profile"][n["profil"]])
-                vorher = alt["benutzer"].get(kennung)
                 n["sitzungsrevision"] = (vorher["sitzungsrevision"] + int(n["token"] != vorher["token"])) if vorher else 1
+            # Nur die vorgesehenen Organisationsaktionen ändern Ersteller oder Archiv.
+            for feld in ("szenarioeigentum", "laufordnung"):
+                if feld in alt:
+                    d[feld] = copy.deepcopy(alt[feld])
+                else:
+                    d.pop(feld, None)
+            geloescht = {zugangs_id(k, n) for k, n in alt["benutzer"].items() if k not in d["benutzer"]}
+            self._namen_entfernen(d, geloescht)
             self._schreiben(d)
             return d
 
@@ -113,8 +160,72 @@ class Benutzer:
         with profile._sperre:
             d = self._lesen()
             n = aufloesen(d, cookie, konfiguration)
+            self._namen_entfernen(d, {n["zugangs_id"]})
             del d["benutzer"][n["kennung"]]
             self._schreiben(d)
+
+    @staticmethod
+    def _namen_entfernen(d, kennungen):
+        for feld in ("szenarioeigentum", "laufordnung"):
+            for e in d.get(feld, {}).values():
+                if e["ersteller_id"] in kennungen:
+                    e["ersteller"] = "Ehemaliger Zugang"
+
+    def szenario_registrieren(self, akteur, projekt, szenario, kopie_von=None, *, typ, tags):
+        """Ersteller und private Kopienfreigabe atomar im selben Register speichern."""
+        with profile._sperre:
+            d = self._lesen()
+            if akteur["id"] not in ("admin", "lan"):
+                n = d["benutzer"][akteur["kennung"]]
+                if projekt not in n["projekte"] or zugangs_id(akteur["kennung"], n) != akteur["id"]:
+                    raise KeinZugang("Zugang oder Projektzuordnung inzwischen geändert")
+                n["zugangs_id"] = akteur["id"]
+                grenzen = n.get("szenarien", {})
+                if projekt in grenzen:
+                    for art in ("sichtbar", "bearbeitbar"):
+                        if szenario not in grenzen[projekt][art]:
+                            grenzen[projekt][art].append(szenario)
+            key = projekt + "/" + szenario
+            if key in d.get("szenarioeigentum", {}):
+                raise ValueError("Für dieses Szenario ist bereits ein Ersteller erfasst")
+            typ, tags = szenariokennung(typ, tags)
+            d.setdefault("szenarioeigentum", {})[key] = {**eigentum(akteur, kopie_von), "typ": typ, "tags": tags}
+            self._schreiben(pruefe(d))
+            return d
+
+    def lauf_registrieren(self, akteur, fall):
+        with profile._sperre:
+            d = self._lesen()
+            if fall not in d.get("laufordnung", {}):
+                d.setdefault("laufordnung", {})[fall] = {**eigentum(akteur), "freigegeben": False}
+                self._schreiben(pruefe(d))
+
+    def laeufe_freigeben(self, faelle, freigegeben):
+        with profile._sperre:
+            d = self._lesen()
+            for fall in faelle:
+                e = d.setdefault("laufordnung", {}).setdefault(fall,
+                    eigentum({"id": "altbestand", "kennung": "Altbestand – Ersteller nicht erfasst"}))
+                e["freigegeben"] = freigegeben
+            self._schreiben(pruefe(d))
+            return d
+
+    def archivieren(self, akteur, feld, key, archiviert):
+        if feld not in ("szenarioeigentum", "laufordnung") or type(archiviert) is not bool:
+            raise ValueError("Ungültige Archivaktion")
+        with profile._sperre:
+            d = self._lesen()
+            e = d.get(feld, {}).get(key)
+            if not akteur["admin"] and (not e or e["ersteller_id"] != akteur["id"]):
+                raise profile.Verboten("Nur eigene Arbeiten können archiviert werden")
+            if e is None:
+                e = eigentum({"id": "altbestand", "kennung": "Altbestand – Ersteller nicht erfasst"})
+                if feld == "laufordnung":
+                    e["freigegeben"] = True
+                d.setdefault(feld, {})[key] = e
+            e["archiviert"] = archiviert
+            self._schreiben(pruefe(d))
+            return d
 
     def _schreiben(self, d):
         # Aufruf unter profile._sperre; bestehende atomare Speicherung auch für Selbstlöschung.
@@ -140,6 +251,45 @@ def _signatur(inhalt, token):
         raise KeinZugang("Adminpasswort ist nicht eingerichtet")
     schluessel = hmac.new(geheim.encode(), b"kc-nutzer-schluessel:\0" + token.encode(), hashlib.sha256).digest()
     return hmac.new(schluessel, ("kc-nutzer:v1:" + inhalt).encode(), hashlib.sha256).hexdigest()
+
+
+def zugangs_id(kennung, n):
+    if n.get("zugangs_id"):
+        return n["zugangs_id"]
+    return hmac.new(profile.admin_passwort().encode(), ("kc-bestandskennung:"+kennung).encode(), hashlib.sha256).hexdigest()[:32]
+
+
+def eigentum(akteur, kopie_von=None):
+    return {"ersteller_id": akteur["id"], "ersteller": akteur["kennung"],
+            "erstellt": datetime.now(timezone.utc).isoformat(), "kopie_von": kopie_von, "archiviert": False}
+
+
+def szenariokennung(typ, tags):
+    from klimacheck_core.laufkennzeichnung import pruefen
+    typ, tags = pruefen(typ, tags)
+    if typ is None or not tags:
+        raise ValueError("Für neue Szenarien sind Typ und mindestens ein Tag erforderlich")
+    return typ.casefold(), tags
+
+
+def freigaben(d, akteur, projekte, szenarien, manuell=None):
+    """Privater Standard; ausdrückliche Adminfreigaben trennen Lesen und Schreiben."""
+    aus = {}
+    for sid in projekte:
+        sichtbar, bearbeiten = [], []
+        wunsch = (manuell or {}).get(sid)
+        for name in szenarien(sid):
+            e = d.get("szenarioeigentum", {}).get(sid+"/"+name)
+            eigen = bool(e and e["ersteller_id"] == akteur["id"])
+            lesen = name == "ist" or e is None or eigen
+            if wunsch is not None:
+                lesen = name in wunsch["sichtbar"]
+            if lesen:
+                sichtbar.append(name)
+                if name != "ist" and (eigen if wunsch is None else name in wunsch["bearbeitbar"]):
+                    bearbeiten.append(name)
+        aus[sid] = {"sichtbar": sichtbar, "bearbeitbar": bearbeiten}
+    return aus
 
 
 def anmelden(d, eingabe, konfiguration):
@@ -176,11 +326,14 @@ def aufloesen(d, cookie, konfiguration):
         if not n.get("projekt") or not n.get("startszenario"):
             raise ValueError()
         return {"kennung": payload["kennung"], "id": n["profil"], "profil": p,
+                "zugangs_id": zugangs_id(payload["kennung"], n),
                 "projekt": n["projekt"], "startszenario": n["startszenario"],
                 "projekte": list(n["projekte"]),
+                "szenarien": copy.deepcopy(n.get("szenarien", {})),
                 "revision": profile.revision({"profile": konfiguration, "kennung": payload["kennung"],
                     "profil": n["profil"], "sitzungsrevision": n["sitzungsrevision"],
-                    "projekt": n["projekt"], "startszenario": n["startszenario"], "projekte": n["projekte"]})}
+                    "projekt": n["projekt"], "startszenario": n["startszenario"], "projekte": n["projekte"],
+                    **({"szenarien": n["szenarien"]} if "szenarien" in n else {})})}
     except (ValueError, KeyError, TypeError, UnicodeError, OverflowError):
         raise KeinZugang("Anmeldung erforderlich oder Nutzerprofil nicht mehr verfügbar") from None
 

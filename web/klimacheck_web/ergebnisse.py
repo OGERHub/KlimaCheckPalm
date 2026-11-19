@@ -27,8 +27,9 @@ Läufe; über höherem Gelände dort ohne Wert). Lufttemperatur 2 m: PALM ta_2m*
 Laufende Fälle (noch keine NetCDF-Ausgabe): Vorschau aus den Binärdateien PLOT2D_XY_* im
 temporären Laufordner (vorschau.py), alle bis dahin vollständigen Ausgabezeiten, nur xy-Schnitte
 (über höherem Gelände ohne Wert, keine Maske, keine 2-m-Diagnosen außer ta_2m* als xy-Größe).
-Räumliche Unterschiede kommen damit fast nur aus T_mrt; die Werte taugen für den relativen
-Vergleich von Szenarien, nicht als absolute Hitzebelastung.
+Im Oberflächenmodus kommen räumliche Unterschiede fast nur aus T_mrt. Der UTCI ist ein
+bedingter Modellwert bei vorgegebener Luft und vorgegebenem Wind; die Übereinstimmung mit einer realen
+Messsituation ist gesondert nachzuweisen, auch für Differenzen zwischen Szenarien.
 """
 from __future__ import annotations
 
@@ -273,7 +274,7 @@ def meta(job: Path, fall: str) -> dict:
             continue                                     # ältere Läufe ohne q bzw. ohne gemittelte Eingänge
         if name in da:
             zusatz = {"3d": " – Strahlungsmodell, Vorlauf",
-                      "ofl": " – nachberechnet, Luft und Wind vorgegeben: nur relativ"}.get(
+                      "ofl": " – Modellwert, Luft und Wind vorgegeben"}.get(
                 art, " – Momentanwert" if art != GROESSEN[g][0] else "")
             if g in ("utci", "utci_av") and art in ("xy", "av"):
                 zusatz = " – nachberechnet aus der LES-Ausgabe"

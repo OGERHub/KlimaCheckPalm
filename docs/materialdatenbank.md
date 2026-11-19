@@ -107,7 +107,7 @@ Zahlenweiser Gegencheck: 42 hinterlegte Albedotypen und 18 Rauigkeitspaare stimm
 ## Noch offene Nachweise
 
 - Keine Rechnung einer realen Domain und kein Vergleich mit Messungen ausgefuehrt. Bestehende Ergebnisdateien oder laufende Pipelines wurden nicht gelesen oder veraendert.
-- Der Szenenresolver ist der naechste Schritt: konkrete Kombinationen aus Oberflaeche, Untergrund, Pflanze, Gebaeudeflaeche und Laufbedingungen sind noch nicht in einen vollstaendigen Fallzustand eingefroren.
+- Der Szenenresolver ist als Standortstufe 0.1 implementiert: Standort nach Massnahmen und verwendete Definitionen werden eingefroren. Ein vollstaendiger thermischer/meteorologischer Fallzustand und der reale Paket-/Resolver-Fallvergleich bleiben offen; aktueller Status in [V2-O01–O03/O08](v2-bericht.md#offene-schritte-und-abnahmekriterien).
 - Beim ENVI-met-3D-Katalog sind skalare Geometrie-/Blatteigenschaften und Metadaten erhalten; die urspruenglichen Voxelmatrizen wurden nicht als neue Pflanzendarstellung uebernommen. PALM-Pflanzen bleiben parametrische Vorlagen mit sechs Formkennungen und versioniertem Generatorbezug.
 - Unabhaengige Literaturpruefung aller urspruenglichen Datenbankangaben ist nicht Bestandteil dieser Extraktion. Die Literaturstatus der Projektlisten bleiben erhalten; nicht belegte Annahmen werden nicht aufgewertet.
 - Keine automatische Gleichsetzung von Stoffen allein wegen gleicher Namen und keine Behauptung identischer Modellphysik. Effektive PALM-Schichtwerte und reduzierte Legacy-Speichertiefen bleiben entsprechend benannt.

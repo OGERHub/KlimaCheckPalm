@@ -1,0 +1,20 @@
+[Unit]
+Description=KlimaCheck Webserver
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+WorkingDirectory=@WEB@
+Environment=@UMGEBUNG@
+ExecStart=/usr/bin/bash @START@
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+# PALM- und Batchkinder werden beim Webserverneustart nicht mitsignalisiert.
+KillMode=process
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

@@ -1,6 +1,6 @@
 # SCIENCE – physikalische Grundlagen und zulässige Näherungen
 
-Stand 15.11.2026. Normative Kurzfassung: was gerechnet wird, welche Näherungen gelten und wo sie begründet sind.
+Stand 19.11.2026. Normative Kurzfassung: was gerechnet wird, welche Näherungen gelten und wo sie begründet sind.
 Ausführlich und mit Quellen: [Methode LES-Tagesgang](docs/palm/methode-les-tagesgang.md),
 [Antrieb: Wege, Bedarf, Adapter](docs/palm/antrieb-wege.md), [Begrünung](docs/palm/begruenung.md),
 [Auswertung](docs/auswertung-konzept.md). Entscheidungen: [DECISIONS.md](DECISIONS.md).
@@ -21,9 +21,15 @@ Ausführlich und mit Quellen: [Methode LES-Tagesgang](docs/palm/methode-les-tage
 | | LES-Tagesgang (Hauptweg) | Oberflächenmodus (schnell) |
 | --- | --- | --- |
 | Was | gebäudeauflösende LES mit Offline-Nesting (Dirichlet an Seiten und oben, synthetische Turbulenz am Einlass), Mischungsschicht-Antrieb nach ENVI-met „Simple Forcing“ ([ADR 0003](docs/adr/0003-les-tagesgang-offline-nesting.md)) | PALM-Vorlauf: Oberflächen und Strahlung prognostisch, Luft und Wind vorgegeben, keine Strömung |
-| Aussage | absolute Werte im Rahmen der Methode | **nur relativ** (Varianten untereinander); räumliche Unterschiede fast nur aus T_mrt und Oberflächentemperatur |
+| Aussage | Modellwerte im Rahmen der Methode; örtliche Messgüte gesondert nachzuweisen | bedingte Modellwerte für Oberflächen, T_mrt und daraus berechneten UTCI bei vorgegebener Luft und vorgegebenem Wind; räumliche Unterschiede fast nur aus T_mrt und Oberflächentemperatur |
 | 2-m-Diagnosen (`ta_2m`, `theta_2m`, `qv_2m`, `wspeed_10m`) | gültig | nur Anfangsprofil, in der Oberfläche ausgeblendet |
 | Strahlung aus Messung | wirkt | wirkt nicht: PALM rechnet im Vorlauf bei `external` wolkenlos (hingenommen, DECISIONS 13.11.2026) |
+
+Ein absoluter numerischer Modellwert ist keine nachgewiesene Vorhersage einer
+konkreten Messsituation. Im Oberflächenmodus müssen Wettervorgaben, wolkenlose
+Strahlung und festgehaltene Bodenfeuchte bei der Interpretation genannt werden.
+Auch Differenzen zwischen Varianten sind nicht allein durch ihre Bildung
+empirisch abgesichert. Die Klarstellung ändert keine Rechnung oder Modellannahme.
 
 ## Zulässige Näherungen
 
@@ -41,7 +47,8 @@ Ausführlich und mit Quellen: [Methode LES-Tagesgang](docs/palm/methode-les-tage
 
 ## Nicht zulässig
 
-- Ergebnisse des Oberflächenmodus als absolute Werte oder 2-m-Lufttemperatur auszugeben.
+- Bedingte Modellwerte ohne Gütenachweis als validierte reale Hitzebelastung auszugeben
+  oder im Oberflächenmodus eine lokal prognostizierte 2-m-Lufttemperatur zu behaupten.
 - Differenzen zwischen Fällen mit verschiedenem Gitter, Antrieb oder Rechenprofil als Maßnahmenwirkung zu deuten
   (die Oberfläche warnt bei „Simulationen vergleichen“).
 - Einen bestandenen Paritäts- oder Energietest als Validierung zu bezeichnen.

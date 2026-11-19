@@ -569,7 +569,10 @@ class Ergebnis(unittest.TestCase):
                 nc.createVariable("rtm_mrt", "f4", ("time", "zu_3d", "y", "x"))[:] = m
             me = ergebnisse.meta(job, "f")
             self.assertEqual(me["art"]["utci"], "ofl")
-            self.assertIn("nur relativ", me["groessen"]["utci"])
+            self.assertIn("UTCI (°C)", me["groessen"]["utci"])
+            self.assertIn("Modellwert", me["groessen"]["utci"])
+            self.assertIn("Luft und Wind vorgegeben", me["groessen"]["utci"])
+            self.assertNotIn("nur relativ", me["groessen"]["utci"])
             u, t = ergebnisse.feld(job, "f", "utci", 0)
             self.assertEqual(t, -3600.0)
             self.assertTrue(np.isfinite(u).all())

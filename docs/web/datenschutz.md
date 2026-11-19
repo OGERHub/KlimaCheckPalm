@@ -1,6 +1,6 @@
 # Impressum und Datenschutzhinweise für KlimaCheck
 
-Stand: 17. November 2026.
+Stand: 19. November 2026.
 
 Diese Hinweise betreffen das eigenständig persönlich betriebene KlimaCheck-Angebot
 für Lehre, Forschung und Schulprojekte.
@@ -72,6 +72,15 @@ Profil- und Projektzuordnungen sowie das Startszenario. Eine Kennung kann eine
 Person oder eine ganze Gruppe bezeichnen. Eine E-Mail-Adresse ist für die technische
 Funktion nicht erforderlich. Das Token ist vertraulich zu behandeln.
 
+Für neue Szenarien und Modellläufe werden zusätzlich eine dauerhafte,
+nichtsprechende Erstellerkennung, die Zugangsanzeige, der Erstellzeitpunkt sowie
+Archiv-/Freigabeangaben im privaten Zugangsregister gespeichert. Szenarien erhalten
+Typ und Tags zur Organisation. Neue Arbeiten sind zunächst nur dem eigenen Zugang
+und Admins zugänglich; Freigaben werden ausdrücklich verwaltet. Gruppen mit einem
+gemeinsamen Zugang werden nicht in einzelne Personen unterschieden. Frühere
+Szenariostände bleiben als lokale Sicherung mit Prüfsumme beim Projekt erhalten;
+diese Historie ist nur Ersteller und Admins zugänglich.
+
 Nach der Anmeldung speichert der Browser das signierte Cookie `kc_nutzer`. Es
 enthält die Kennung, die Sitzungsrevision und den Ablaufzeitpunkt, nicht das
 Zugangstoken. Die Gültigkeit beträgt höchstens acht Stunden. Im öffentlichen
@@ -104,7 +113,12 @@ Die Oberfläche speichert unter anderem Anzeigeeinstellungen, Spaltenaufteilung 
 projektbezogene Messpunkte im Local Storage des Browsers. Diese Einträge werden
 durch die Abmeldung oder Zugangslöschung nicht automatisch entfernt. Sie lassen
 sich über das Löschen der Website-Daten im Browser entfernen. Der Zugriff auf
-Serverprojekte wird weiterhin serverseitig geprüft.
+Serverprojekte wird weiterhin serverseitig geprüft. Für redaktionelle Neuigkeiten
+speichert der Browser nach dem Schließen ausschließlich die Kennung der zuletzt
+gelesenen Veröffentlichung (`kc_neuigkeit_gelesen`). Diese Kennung wird nicht an
+den Server gesendet. Es gibt keine serverseitige Lesestatistik und keinen
+automatischen E-Mail-Versand. Der Hinweis ist je Browser wieder über „Neuigkeiten“
+erreichbar; Löschen der Website-Daten entfernt die lokale Lesemarkierung.
 
 ## Cloudflare-Tunnel
 
@@ -137,6 +151,11 @@ Dabei wird ausschließlich dessen Eintrag in der Zugangsverwaltung entfernt. Das
 Token funktioniert danach nicht mehr; bereits vorhandene Sitzungen dieses Zugangs
 werden bei der nächsten Anfrage abgewiesen. Bei Gruppentokens gilt das für die
 gesamte Gruppe. Andere Personen-/Gruppenzugänge bleiben bestehen.
+
+Im privaten Erstellerregister wird die Zugangsanzeige durch „Ehemaliger Zugang“
+ersetzt. Die nichtsprechende Herkunftskennung bleibt zur Zuordnung der erhaltenen
+Arbeit bestehen. Dies löscht keine frei eingegebenen Namen in fachlichen Texten;
+solche Angaben sollten dort nicht eingetragen werden.
 
 **Projekte, Szenarien und Simulationsergebnisse werden dadurch nicht gelöscht.**
 Laufende Simulationen laufen weiter. Die Projektdaten sollen als offene fachliche

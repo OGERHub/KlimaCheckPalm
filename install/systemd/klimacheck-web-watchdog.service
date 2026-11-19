@@ -1,0 +1,17 @@
+[Unit]
+Description=KlimaCheck: lokalen Webserver prüfen und begrenzt wiederherstellen
+After=klimacheck-web.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/libexec/klimacheck-netz-watchdog.py --rolle web --zustand %S/klimacheck-watchdog/web.json --anwenden
+StateDirectory=klimacheck-watchdog
+StateDirectoryMode=0700
+UMask=0077
+Nice=10
+IOSchedulingClass=idle
+CPUQuota=20%
+TimeoutStartSec=50
+NoNewPrivileges=yes
+StandardOutput=journal
+StandardError=journal

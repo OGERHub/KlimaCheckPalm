@@ -1,6 +1,6 @@
 # ARCHITECTURE – verbindlicher Aufbau
 
-Stand 15.11.2026, Version 0.9.26. Kurzfassung; ausführlich in den verlinkten Dokumenten. Begründungen und
+Stand 19.11.2026, Version 0.9.26 plus unveröffentlichter Arbeitsstand. Kurzfassung; ausführlich in den verlinkten Dokumenten. Begründungen und
 verworfene Alternativen: [DECISIONS.md](DECISIONS.md). Was davon umgesetzt ist: [STATE.md](STATE.md).
 
 ## Grundsatz
@@ -109,6 +109,16 @@ Ausführlich: [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgab
 ## Betrieb
 
 - Nur Linux (Debian/Ubuntu); Einrichtung mit `install/` ([install/README.md](install/README.md)).
+- Betriebsanleitungen erteilen Agenten keine Installations- oder Rechtefreigabe.
+  Das generelle Verbot privilegierter Ausführung steht in [AGENTS.md](AGENTS.md#arbeitsweise).
+  Die vorbereiteten Watchdog-/Dienständerungen sind noch unabhängig auf Sicherheit
+  zu prüfen; ihr Vorhandensein bestätigt keine Installation oder Aktivierung.
+- Erreichbarkeit optional mit getrennten systemd-Wächtern für Tunnel und Webdienst:
+  Proben von lokaler API, Tunnelmetriken, Internetziel und öffentlicher API samt
+  zeitgleichem Lastbild. Begrenzte Wiederanläufe betreffen ausschließlich den
+  jeweiligen Dienst, keine PALM-/Netzwerk-/Rechnerneustarts. Einrichtung als
+  geprüftes Paket, Aktivierung außerhalb des Repositorys erst nach konkreter
+  Pfadfreigabe. [Netzbetrieb](docs/web/netzbetrieb.md#dienste-und-erreichbarkeits-watchdog).
 - Ein Rechenrechner (hal2) mit Webserver (`web/starten.sh`, Port 8008); Browser im lokalen Netz mit
   Zugangsschlüssel ([docs/web/netzbetrieb.md](docs/web/netzbetrieb.md)).
 - Darstellung, Unterrichtsauswahl und Webrechte sind getrennt. JSON-Profile (`KC_PROFILE`) werden
@@ -122,8 +132,20 @@ Ausführlich: [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgab
   Adminübersicht „Zuletzt gesehen“ und persistenter Besuchsverlauf aus bestehender Profilabfrage,
   ohne neuen Browser-Timer; separate `benutzer_history.json` neben der Nutzerkonfiguration.
   JSON-Pflege im Adminbereich, separate signierte Nutzersitzungen;
-  keine Änderung an Jobverwaltung oder Modellverfahren. Der LAN-Modus bleibt unverändert.
+  keine Änderung an Modellverfahren. Szenarioschutz gilt auch im gemeinsamen LAN-Zugang.
   [Tokenzugang](docs/web/unterrichtsprofile.md#individuelle-zugangstokens).
+- Szenarien erhalten vorgelagert Ersteller, Typ und Tags. Neue Arbeiten privat;
+  Freigaben je Zugang trennen Lesen und Bearbeiten; fremde Originale im Standard
+  geschützt, gemeinsame Bearbeitung ausdrücklich durch Admin freigebbar.
+  Private Register `szenarioeigentum` und `laufordnung` in `KC_BENUTZER`, keine
+  personenbezogenen Kennungen in Modellgeometrie. Vor Änderungen bytegetreue
+  Szenarioversionen unter `varianten/.verlauf/`, Wiederherstellung als neue Kopie.
+  Fertige Fälle unveränderlich; Ergebnisfreigaben betreffen fertige oder vorhandene
+  Teilausgaben, keine aktuellen Szenarien. Altbestand ohne Register bleibt innerhalb
+  zulässiger Projekte lesend erreichbar. Archivierung verändert nur die Organisation.
+  Redaktionelle Hinweise getrennt unter `KC_DATEN/gemeinsam/neuigkeiten.json`,
+  Veröffentlichung durch Admin, lokale Lesemarkierung ohne Serverseitenstatistik.
+  [Betriebsanleitung](docs/web/betriebsanleitung.md).
 - Neue Einzelstarts und Batchfälle über gemeinsamen Ressourcenscheduler: parallele Ausführung bis physische Kerne minus zwei,
   mit realer RAM-Verfügbarkeitsprüfung und freizuhaltender Reserve. Keine automatische Speicherbeendigung.
   Rein lesende Gesamtübersicht im Adminbereich. Bestehende Skripte werden nicht nachträglich geändert.

@@ -123,6 +123,8 @@ class ProfilAPI(unittest.TestCase):
         self.tmp.cleanup()
 
     def api(self, method, url, d=None, admin=False, headers=None, content_type="application/json"):
+        if method == "POST" and url in ("/api/szenario", "/api/szenario/import") and isinstance(d, dict):
+            d = {"typ": "test", "tags": ["synthetisch"], **d}
         cookie = profile.COOKIE + "=" + profile.admin_cookie() if admin else None
         return asyncio.run(asgi(self.server.app, method, url, d, cookie, headers, content_type))
 
@@ -137,7 +139,16 @@ class ProfilAPI(unittest.TestCase):
         (job / f"{name}_fall.json").write_text(json.dumps({"fall": name, "standort_id": sid, "szenario_name": "ist",
                                                         "modus": "les", "les_ortszeit": [9, 18]}))
         self.sp.lauf_status = lambda *a, **kw: {"zustand": status}
+        from klimacheck_web import benutzer
+        benutzer.Benutzer(self.r / "benutzer_profile.json").lauf_registrieren(
+            getattr(self, "akteur_fixture", {"id": "lan", "kennung": "Gemeinsamer LAN-Zugang", "admin": False}), name)
         return job
+
+    def eigenes_szenario(self, sid, name):
+        from klimacheck_web import benutzer
+        self.sp.neues_szenario(sid, name)
+        benutzer.Benutzer(self.r / "benutzer_profile.json").szenario_registrieren(
+            {"id": "lan", "kennung": "Gemeinsamer LAN-Zugang", "admin": False}, sid, name, typ="test", tags=["synthetisch"])
 
     def test_localhost_ist_kein_admin(self):
         self.assertEqual(self.api("GET", "/admin")[0], 200)
@@ -329,7 +340,7 @@ class ProfilAPI(unittest.TestCase):
 
     def test_baumvorlage_material_und_kopie(self):
         p = self.schule()
-        self.sp.neues_szenario("hof", "plan")
+        self.eigenes_szenario("hof", "plan")
         m = dict(p["unterricht"]["baumvorlagen"][0]["massnahme"], x=1012.5, y=2003.5)
         q = {"standort": "hof", "szenario": "plan", "massnahme": m}
         self.assertEqual(self.api("POST", "/api/massnahme", q)[0], 200)
@@ -344,7 +355,7 @@ class ProfilAPI(unittest.TestCase):
         p = self.schule()
         p["unterricht"]["baumparameter_frei"] = True
         profile.Profile(self.pfad).speichern(self.d)
-        self.sp.neues_szenario("hof", "plan")
+        self.eigenes_szenario("hof", "plan")
         t = p["unterricht"]["baumvorlagen"][0]
         m = dict(t["massnahme"], x=1012.5, y=2003.5, hoehe=15, vorlage=t["id"])
         q = {"standort": "hof", "szenario": "plan", "massnahme": m}
@@ -380,7 +391,7 @@ class ProfilAPI(unittest.TestCase):
         self.assertNotIn("import", self.sp.szenarien("hof"))
 
     def test_gebaeudegestaltung_bleibt_erlaubt(self):
-        self.schule();self.sp.neues_szenario("hof", "plan")
+        self.schule();self.eigenes_szenario("hof", "plan")
         for m in ({"typ": "gebaeude", "rechteck": [1010, 2000, 1012, 2002], "hoehe": 10},
                   {"typ": "gebaeude_aendern", "x": 1010.5, "y": 2000.5, "hoehe": 15},
                   {"typ": "abriss", "rechteck": [1010, 2000, 1012, 2002], "material": "rasen"}):
@@ -425,7 +436,7 @@ class ProfilAPI(unittest.TestCase):
 
     def test_json_ohne_content_type_umgeht_keine_profilpruefung(self):
         p = self.schule();p["unterricht"]["projekte"] = ["hof"];profile.Profile(self.pfad).speichern(self.d)
-        self.sp.neues_szenario("fremd", "plan")
+        self.eigenes_szenario("fremd", "plan")
         for typ in ("application/vnd.klimacheck+json", None):
             for pfad, d in (("/api/rueckgaengig", {"standort": "fremd", "szenario": "plan"}),
                             ("/api/szenario/beschreibung", {"standort": "fremd", "szenario": "plan", "beschreibung": "unerlaubt"})):
@@ -444,7 +455,8 @@ class ProfilAPI(unittest.TestCase):
             self.assertEqual(self.api("POST", "/api/lauf", {"fall": "alt"}, admin=True)[0], 200)
 
     def test_batch_altstart_im_offenen_modus_unveraendert(self):
-        with patch.object(self.server.bt, "starten", return_value={"name": "altbatch"}) as starten:
+        self.job('altbatch_fall')
+        with patch.object(self.server.bt, "_lesen", return_value={"standort":"hof","eintraege":[{"fall":"altbatch_fall","szenario":"ist"}]}), patch.object(self.server.bt, "starten", return_value={"name": "altbatch"}) as starten:
             self.assertEqual(self.api("POST", "/api/batch/start", {"name": "altbatch"})[0], 200)
             starten.assert_called_once_with("altbatch")
 
@@ -667,7 +679,7 @@ class ProfilAPI(unittest.TestCase):
           await fallKartenAktion('baum');if(Z.szenario==='ist'||werkzeug!=='baum')throw Error('Geführte Baumaktion legt keine eigene Idee an');
           document.querySelector('[data-s="s_rechnen"]').click();
           if(document.querySelector('[data-s="s_rechnen"]').textContent!=='Simulation')throw Error('Reiter nicht umbenannt');
-          if(!$('s_rechnen').contains($('falleinstellen'))||$('falleinstellen').getBoundingClientRect().width>220)throw Error('Assistent nicht als Minibutton in Simulation');
+          if($('reiter').firstElementChild!==$('falleinstellen'))throw Error('Assistent nicht als erster Reiter im Bedienfenster');
           if(!$('s_rechnen').contains($('s_protokoll'))||document.querySelector('#reiter [data-s="s_protokoll"]'))throw Error('Logs noch als Hauptreiter');
           if(!$('simulation-logs').classList.contains('profil-weg'))throw Error('Logs ohne Diagnosefreigabe sichtbar');
           await post('/api/admin/anmelden',{passwort:'nur_test'});KCProfil._setzen(await api('/api/profil'));KCProfil.anwenden();
@@ -692,7 +704,7 @@ class ProfilAPI(unittest.TestCase):
           if(einstieg.querySelectorAll('[data-ablauf]').length!==1)throw Error('Profil bietet andere Abläufe an');
           if($('falleinstellen').textContent.includes('Klasse'))throw Error('Alterszusatz noch im Einstieg');
           einstieg.querySelector('#ff-aktion-baum').click();
-          for(let i=0;i<100&&(Z.szenario==='ist'||werkzeug!=='baum');i++)await new Promise(r=>setTimeout(r,20));
+          for(let i=0;i<100&&(Z.szenario==='ist'||werkzeug!=='baum'||einstieg.querySelector('#ff-szenario').value!==Z.szenario);i++)await new Promise(r=>setTimeout(r,20));
           if(Z.szenario==='ist'||werkzeug!=='baum')throw Error('Eigene Hofidee fehlt');
           if(document.getElementById('fallformular')!==einstieg||!einstieg.open||einstieg.querySelector('#ff-szenario').value!==Z.szenario)throw Error('Kartenaktion schließt Assistenten oder verliert neues Szenario');
           await fallFormularOeffnen();const ff=document.getElementById('fallformular');if(!ff?.open)throw Error('Idee nicht vorbereitbar');
@@ -711,7 +723,8 @@ class ProfilAPI(unittest.TestCase):
           if(!Z)throw Error('Beispielort fehlt');
           const profil=KCProfil.aktuell().profil;if(!profil.darstellung.assistent.lernmodus)throw Error('Kursprofil fehlt');
           await lernprofileLaden();if(!$('lernprofilbox').hidden)throw Error('Admin-Vorschau für normalen Kurszugang sichtbar');
-          await fallFormularOeffnen();const ff=document.getElementById('fallformular');
+          if(getComputedStyle($('falleinstellen')).display==='none')throw Error('Assistent für Lernzugang ohne Rechenrechte versteckt');$('falleinstellen').click();
+          for(let i=0;i<100&&!document.getElementById('fallformular');i++)await new Promise(r=>setTimeout(r,20));const ff=document.getElementById('fallformular');
           if(!ff?.open||!ff.dataset.lernpfad||ff.matches(':modal'))throw Error('Lernpfad nicht schwebend');
           if(ff.querySelectorAll('nav button').length!==5||ff.querySelector('#ff-speichern'))throw Error('Lernpfad zeigt Fallbau statt Aufträge');
           let klicks=0;const extern=document.createElement('button');extern.textContent='Karte bedienen';extern.onclick=()=>klicks++;document.body.append(extern);extern.click();

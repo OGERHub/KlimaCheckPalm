@@ -2,7 +2,7 @@
 'use strict';
 globalThis.KCBenutzer=(()=>{
  const el=id=>document.getElementById(id),klon=x=>JSON.parse(JSON.stringify(x));
- let gespeichert=null,revision=null,profile={},projekte=[],ladend=null,aktiv=null,nummer=0,besuche=[];
+ let gespeichert=null,revision=null,profile={},projekte=[],ladend=null,aktiv=null,nummer=0,besuche=[],szenariofreigaben=false,standardfreigaben={};
  function meldung(text,fehler=false){el('nutzer_meldung').textContent=text;el('nutzer_meldung').className=fehler?'fehler':'hinweis'}
  async function anfrage(url,body){const r=await fetch(url,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const d=await r.json();if(!r.ok)throw Error(d.detail||'Nutzerverwaltung nicht erreichbar');return d}
@@ -19,14 +19,28 @@ globalThis.KCBenutzer=(()=>{
   const ids=new Set([...projekte.filter(p=>erlaubt==null||erlaubt.includes(p.id)).map(p=>p.id),...tr._projekte]);
   tr._projektbox.replaceChildren();tr._projektsumme.textContent=tr._projekte.size+' Projekte';
   for(const id of ids){const p=projekte.find(p=>p.id===id),l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=id;c.dataset.projekt=id;c.checked=tr._projekte.has(id);
-   l.append(c,document.createTextNode((p?.name||id)+(p&&erlaubt!=null&&!erlaubt.includes(id)?' – im Profil nicht freigegeben':!p?' – fehlt':'')));l.style.display='block';tr._projektbox.append(l);
+   const block=document.createElement('div');block.className='nutzer-projekt';l.append(c,document.createTextNode((p?.name||id)+(p&&erlaubt!=null&&!erlaubt.includes(id)?' – im Profil nicht freigegeben':!p?' – fehlt':'')));l.style.display='block';block.append(l);tr._projektbox.append(block);
+   const details=szenarioWahlZeigen(tr,id,p);details.hidden=!c.checked;block.append(details);
    c.onchange=()=>{const vorher=tr._projekt.value,sz=tr._start.value;if(c.checked)tr._projekte.add(id);else tr._projekte.delete(id);
-    const start=tr._projekte.has(vorher)?vorher:[...tr._projekte][0]||'';projektOptionen(tr,start);szenarioOptionen(tr,start===vorher?sz:'ist');tr._projektsumme.textContent=tr._projekte.size+' Projekte'}
+    const start=tr._projekte.has(vorher)?vorher:[...tr._projekte][0]||'';projektOptionen(tr,start);szenarioOptionen(tr,start===vorher?sz:'ist');tr._projektsumme.textContent=tr._projekte.size+' Projekte';details.hidden=!c.checked}
   }}
+ function standard(tr,id){const p=projekte.find(p=>p.id===id);return tr._standard[id]||{sichtbar:(p?.szenarien||[]).filter(n=>n==='ist'||!p?.eigentum?.[n]),bearbeitbar:[]}}
+ function sichtbare(tr,id){return (tr._szenarien[id]||standard(tr,id)).sichtbar}
+ function szenarioWahlZeigen(tr,id,p){const details=document.createElement('details'),summe=document.createElement('summary');details.dataset.projektSzenarien=id;details.append(summe);
+  if(!szenariofreigaben){summe.textContent='Szenariofreigaben';const text=document.createElement('p');text.textContent='Die Szenarioauswahl benötigt den aktualisierten Webserver.';details.append(text);return details}
+  const label=document.createElement('label'),alle=document.createElement('input');alle.type='checkbox';alle.dataset.szAlle=id;alle.checked=!tr._szenarien[id];label.append(alle,document.createTextNode(' Standard: eigene Arbeiten und geschützter Altbestand'));details.append(label);
+  const table=document.createElement('table');table.className='nutzer-szenarien';const kopf=document.createElement('tr');for(const text of ['Szenario','Erstellt von','Sichtbar','Bearbeitbar']){const th=document.createElement('th');th.textContent=text;kopf.append(th)}table.append(kopf);details.append(table);
+  const namen=[...new Set([...(p?.szenarien||[]),...(tr._szenarien[id]?.sichtbar||[])])],zeilen=[];
+  function aktualisieren(){const g=tr._szenarien[id]||standard(tr,id);summe.textContent=g.sichtbar.length+' sichtbar · '+g.bearbeitbar.length+' bearbeitbar';for(const z of zeilen){z.s.checked=g.sichtbar.includes(z.name);z.b.checked=z.name!=='ist'&&g.bearbeitbar.includes(z.name);z.s.disabled=false;z.b.disabled=z.name==='ist'}
+   if(tr._projekt.value===id){const vorher=tr._start.value,ok=sichtbare(tr,id);szenarioOptionen(tr,ok.includes(vorher)?vorher:ok.includes('ist')?'ist':ok[0]||'')}}
+  function merken(){alle.checked=false;tr._szenarien[id]={sichtbar:zeilen.filter(z=>z.s.checked).map(z=>z.name),bearbeitbar:zeilen.filter(z=>z.name!=='ist'&&z.b.checked).map(z=>z.name)};aktualisieren()}
+  for(const name of namen){const row=document.createElement('tr'),titel=document.createElement('td'),ersteller=document.createElement('td'),s=document.createElement('input'),b=document.createElement('input'),e=p?.eigentum?.[name],eigen=name!=='ist'&&!!tr._zugangsId&&e?.ersteller_id===tr._zugangsId;ersteller.textContent=name==='ist'?'Ist – geschützt':e?.ersteller||'Altbestand – geschützt';titel.textContent=name+(p&&!p.szenarien.includes(name)?' – fehlt':'');s.type=b.type='checkbox';s.dataset.szSichtbar=b.dataset.szBearbeitbar=name;s.setAttribute('aria-label',name+' sichtbar');b.setAttribute('aria-label',name+' bearbeitbar');row.append(titel,ersteller);for(const input of [s,b]){const td=document.createElement('td');td.append(input);row.append(td)}table.append(row);zeilen.push({name,s,b,eigen});s.onchange=()=>{if(!s.checked)b.checked=false;merken()};b.onchange=()=>{if(b.checked)s.checked=true;merken()}}
+  alle.onchange=()=>{if(alle.checked)delete tr._szenarien[id];else tr._szenarien[id]=klon(standard(tr,id));aktualisieren()};aktualisieren();return details;
+ }
  function szenarioOptionen(tr,wert){const s=tr._start,p=projekte.find(p=>p.id===tr._projekt.value);s.replaceChildren();
   const leer=document.createElement('option');leer.value='';leer.textContent='— Startszenario —';s.append(leer);
-  for(const name of p?.szenarien||[]){const o=document.createElement('option');o.value=name;o.textContent=name;s.append(o)}
-  if(wert&&![...s.options].some(o=>o.value===wert)){const o=document.createElement('option');o.value=wert;o.textContent=wert+' – fehlt';s.append(o)}s.value=wert||''}
+  for(const name of sichtbare(tr,tr._projekt.value)){const o=document.createElement('option');o.value=name;o.textContent=name;s.append(o)}
+  if(wert&&!(p?.szenarien||[]).includes(wert)){const o=document.createElement('option');o.value=wert;o.textContent=wert+' – fehlt';s.append(o)}s.value=[...s.options].some(o=>o.value===wert)?wert:sichtbare(tr,tr._projekt.value)[0]||''}
  async function praesenzLaden(){try{const d=await anfrage('/api/admin/praesenz');el('nutzer_praesenz').replaceChildren();
   for(const k of d.kontakte){const tr=document.createElement('tr'),ps=k.projekte?.length?k.projekte:k.projekt?[k.projekt]:[];for(const text of [k.kennung,ps.join(', ')||'nicht zugeordnet',k.zuletzt_gesehen?new Date(k.zuletzt_gesehen).toLocaleString('de-DE'):'kein Kontakt gespeichert']){const td=document.createElement('td');td.textContent=text;tr.append(td)}el('nutzer_praesenz').append(tr)}
   besuche=d.besuche||[];const auswahl=el('verlauf_nutzer'),vorher=auswahl.value;auswahl.replaceChildren();
@@ -63,7 +77,7 @@ globalThis.KCBenutzer=(()=>{
   const p=document.createElement('select');optionen(p,n.profil);p.setAttribute('aria-label','Unterrichtsprofil');
   const projekt=document.createElement('select'),start=document.createElement('select');projekt.setAttribute('aria-label','Startprojekt');start.setAttribute('aria-label','Startszenario');
   const wahl=document.createElement('fieldset'),summe=document.createElement('legend'),box=document.createElement('div');wahl.append(summe,box);wahl.className='nutzer-projekte';
-  tr._kennung=k;tr._token=t;tr._profil=p;tr._projekt=projekt;tr._start=start;tr._projekte=new Set(n.projekte??(n.projekt?[n.projekt]:[]));tr._projektbox=box;tr._projektsumme=summe;
+  tr._kennung=k;tr._token=t;tr._profil=p;tr._projekt=projekt;tr._start=start;tr._projekte=new Set(n.projekte??(n.projekt?[n.projekt]:[]));tr._szenarien=klon(n.szenarien||{});tr._standard=klon(standardfreigaben[kennung]||{});tr._zugangsId=n.zugangs_id;tr._projektbox=box;tr._projektsumme=summe;
   projektWahlZeigen(tr);
   projektOptionen(tr,n.projekt);szenarioOptionen(tr,n.startszenario);
   p.onchange=()=>{projektWahlZeigen(tr);projektOptionen(tr,projekt.value)};
@@ -78,15 +92,16 @@ globalThis.KCBenutzer=(()=>{
   ]){const b=document.createElement('button');b.textContent=titel;b.onclick=()=>aktion(fn);td.append(b)}tr.append(td);el('nutzer_liste').append(tr);k.oninput=()=>{el('nutzer_suche').value='';nutzerAuswahl(tr)};return tr}
  function anzeigen(){const kennung=aktiv?._kennung.value;el('nutzer_liste').replaceChildren();for(const [k,n] of Object.entries(gespeichert.benutzer))zeile(k,n,true);nutzerAuswahl([...el('nutzer_liste').children].find(tr=>tr._kennung.value===kennung))}
  async function laden(){if(ladend)return ladend;ladend=(async()=>{try{
-  const [d,p]=await Promise.all([anfrage('/api/admin/benutzer'),anfrage('/api/admin/profile')]);profile=p.konfiguration.profile;projekte=d.projekte||[];stand(d);anzeigen();
+  const [d,p]=await Promise.all([anfrage('/api/admin/benutzer'),anfrage('/api/admin/profile')]);profile=p.konfiguration.profile;projekte=d.projekte||[];standardfreigaben=d.standardfreigaben||{};szenariofreigaben=d.szenariofreigaben===true;stand(d);anzeigen();
   el('nutzerverwaltung').hidden=false;meldung('Nutzer geladen. Zuordnungen mit „Nutzer speichern“ anwenden; Entfernen und Tokenwechsel wirken sofort.')
   await praesenzLaden();
  }catch(e){meldung(e.message,true)}finally{ladend=null}})();return ladend}
  el('nutzer_neu').onclick=()=>aktion(async()=>{if(!Object.keys(profile).length)throw Error('Zuerst ein Unterrichtsprofil speichern');
   const token=(await anfrage('/api/admin/benutzer/token',{})).token;const tr=zeile('',{token,profil:Object.keys(profile)[0]},false);el('nutzer_suche').value='';nutzerAuswahl(tr);tr._kennung.focus();meldung('Kennung und Profil wählen, dann „Nutzer speichern“.')});
- el('nutzer_speichern').onclick=()=>aktion(async()=>{const d={benutzer:{}};
+ el('nutzer_speichern').onclick=()=>aktion(async()=>{const d=klon(gespeichert);d.benutzer={};
   for(const tr of el('nutzer_liste').children){const k=tr._kennung.value.trim();if(!k)throw Error('Bitte für jeden Nutzer eine Kennung eingeben');if(Object.hasOwn(d.benutzer,k))throw Error('Kennung doppelt: '+k);
-   Object.defineProperty(d.benutzer,k,{value:{token:tr._token.value,profil:tr._profil.value,sitzungsrevision:1,projekt:tr._projekt.value||null,startszenario:tr._start.value||null,projekte:[...tr._projekte]},enumerable:true,configurable:true,writable:true})}
+   const grenzen=Object.fromEntries(Object.entries(tr._szenarien).filter(([id])=>tr._projekte.has(id)));
+   Object.defineProperty(d.benutzer,k,{value:{token:tr._token.value,profil:tr._profil.value,sitzungsrevision:1,projekt:tr._projekt.value||null,startszenario:tr._start.value||null,projekte:[...tr._projekte],...(Object.keys(grenzen).length?{szenarien:grenzen}:{})},enumerable:true,configurable:true,writable:true})}
   await speichern(d);anzeigen();meldung('Nutzer gespeichert. Die API verwendet ab sofort die aktuellen Zuordnungen.')});
  el('nutzer_laden').onclick=()=>aktion(laden);
  el('nutzer_praesenzladen').onclick=()=>aktion(praesenzLaden);

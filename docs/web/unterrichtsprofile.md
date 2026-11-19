@@ -31,7 +31,7 @@ verwenden** einschalten und im Formular bearbeiten:
    Einheiten der Eingabefelder bleiben erhalten.
 5. **Speichern und anwenden** speichert den Lernpfad mit dem Lehrprofil. Den
    gewünschten Nutzern dieses Profil und den passenden Hof zuweisen. Nutzende
-   öffnen ihren Pfad über **Simulation → Assistent**.
+   öffnen ihren Pfad über **Assistent**, den ersten Reiter im Bedienfenster.
 
 Die erste Fassung kombiniert die vorhandenen Formularmodule; zusätzliche
 Physikmodule, Quizarten oder beliebig wiederholte Bausteine entstehen dadurch
@@ -71,7 +71,7 @@ Szenariokopie wird in der Auswahl übernommen. **Verkleinern/Fortsetzen** und
 der erneute Klick auf **Assistent** erhalten die laufende Bearbeitung.
 
 **Als Admin testen:** Unter **Simulation → Lernpfad testen** einen gespeicherten
-Lernpfad wählen und **Assistent** anklicken. Alternativ im Profileditor unter
+Lernpfad wählen und den ersten Reiter **Assistent** anklicken. Alternativ im Profileditor unter
 **Assistent → Gespeicherten Lernpfad in Simulation ansehen** wechseln. Die
 Vorschau ist sichtbar gekennzeichnet, verwendet den aktuell geöffneten Ort und
 ändert weder aktives Profil noch Projekt-/Nutzerzuordnung. Kartenänderungen
@@ -346,16 +346,17 @@ Im Adminbereich unter **Nutzerzugänge**:
    bezeichnen; eine E-Mail-Adresse wird nicht verifiziert. Gespeicherte Kennungen sind
    nicht umbenennbar; ein neuer Zugang wird über Hinzufügen angelegt.
 2. Das Token über **Kopieren** an die betreffenden Nutzenden weitergeben. Sie geben es
-   auf der Anmeldeseite ein. Nur POST ist vorgesehen, kein Token in einer Start-URL.
+   auf der Anmeldeseite ein oder verwenden den oben beschriebenen Fragment-Direktlink.
+   Die eigentliche Anmeldung erfolgt per POST.
 3. Eine andere Profilzuordnung mit **Nutzer speichern** anwenden. Die nächste API-Anfrage
    verwendet das neue Profil; die vorhandene Profilabfrage aktualisiert die sichtbare
    Oberfläche innerhalb von 20 Sekunden. Es gibt keinen zusätzlichen Ergebnis-Ladetimer.
    Dasselbe gilt für eine geänderte Projekt-/Startzuordnung. Beim Öffnen bestimmt
    ausschließlich die aktuelle Tokenzuordnung das Startprojekt und Startszenario;
    ein abweichender URL-Hash wird dafür nicht verwendet. Innerhalb des eigenen Projekts
-   bleiben Szenarien gemäß Profil auswählbar und anlegbar. Weitere angehakte Projekte
+   bleiben freigegebene Szenarien gemäß Profil auswählbar und eigene Kopien anlegbar. Weitere angehakte Projekte
    lassen sich oben auswählen und öffnen wie bisher mit `ist`; anschließend können
-   deren Szenarien gewählt werden. Neue Projekte legt der Admin an.
+   deren sichtbare Szenarien gewählt werden. Neue Projekte legt der Admin an.
 4. **Token neu generieren** speichert bei einem vorhandenen Nutzer das neue Token sofort
    und erhöht seine Sitzungsrevision. Bisherige Nutzersitzungen werden ungültig.
    Bei noch nicht gespeicherten Nutzern wird zunächst nur das Token des Entwurfs ersetzt.
@@ -376,6 +377,27 @@ Zugangsgeheimnisse und gehört nicht in git. Dateiname und temporäre Schreibdat
 zusätzlich in der Repository-`.gitignore` ausgeschlossen. Erst Speichern legt die Datei an,
 mit Dateirechten 0600; gespeichert wird atomar und mit derselben Hash-Konfliktprüfung
 wie bei Profilen. Die Implementierung ist für den vorhandenen einzelnen Webprozess bestimmt.
+
+**Szenarioschutz:** Unter jedem angehakten Projekt gibt es eine aufklappbare
+Szenarioauswahl mit getrennten Spalten **Sichtbar** und **Bearbeitbar**. Neue
+Szenarien gehören ihrem Ersteller und bleiben zunächst privat. Fremde Originale,
+Ist und Altbestand ohne erfassten Ersteller sind für normale Zugänge geschützt;
+Adminfreigaben erlauben Lesen, eigene Kopien und bei ausdrücklich gesetztem
+**Bearbeitbar** gemeinsame Änderungen. Ist bleibt unveränderlich. Optionaler Block `szenarien`
+je Zugang: Projektkennung → `sichtbar`/`bearbeitbar` als Namenslisten.
+Bearbeitbar setzt sichtbar voraus und ändert den Ersteller nicht. Ohne explizite
+Liste gilt der Standard aus eigenen Arbeiten und lesendem Altbestand.
+
+Jeder neue Zugang erhält eine beständige `zugangs_id`. Die getrennten privaten
+Register `szenarioeigentum` und `laufordnung` speichern Ersteller, Erstellzeit,
+Archivzustand sowie bei Szenarien Typ und Tags. Tokenwechsel erhalten die
+Erstellerkennung. Ein gelöschter und neu angelegter Zugang erbt keine Arbeiten
+über denselben Anzeigenamen. Modellgeometrie enthält diese privaten Kennungen
+nicht. Neue private Ergebnisse erscheinen erst nach bewusster Sammelfreigabe
+für andere Projektzugänge; Altbestand ohne Register bleibt lesend verfügbar,
+auch Teil- und Testläufe. Der Adminkatalog bietet direkte Ergebnislinks. Die aktuelle
+Szenariofreigabe bleibt davon getrennt. Details zu Versionen, Wiederherstellung,
+Exports und Neuigkeiten: [Betriebsanleitung](betriebsanleitung.md).
 
 **Bestehende Nutzerdateien:** Alte Einträge ohne `projekt`/`startszenario` bleiben
 im Adminformular lesbar und erscheinen als nicht zugeordnet. Es wird kein Projekt

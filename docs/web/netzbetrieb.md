@@ -149,3 +149,171 @@ Vorhaben mit HTTPS, Konten, Rollen und Datenschutzkonzept.
 | „Zugangsschlüssel falsch“ | Schlüssel aus `umgebung.sh` genau übernehmen; nach einer Änderung Server neu starten |
 | „Auf dem Server ist kein Zugangsschlüssel gesetzt“ | Server ohne `KC_ZUGANG` gestartet; Schritt 1, Neustart |
 | Nach Neustart erneut Anmeldung verlangt | Schlüssel wurde geändert; neu anmelden |
+
+## Dienste und Erreichbarkeits-Watchdog
+
+**Stand 19.11.2026:** Die Dienstimplementierung ist vorbereitet; unabhängige
+Sicherheitsprüfung und tatsächliche Inbetriebnahme sind getrennte offene Arbeiten.
+Die folgenden administrativen Befehle beschreiben die manuelle Betreiberaufgabe,
+keine Freigabe für Agenten. Für Agenten gilt generell: keine Rechteerhöhung,
+keine privilegierte Verfügbarkeitsprobe und keine Aufforderung zur Passworteingabe
+([Arbeitsregeln](../../AGENTS.md#arbeitsweise)). Vorfall und offene Threaddiagnose
+stehen in der [Arbeitsfortsetzung](../arbeitsfortsetzung.md).
+
+### Gemeinsame Dienstbefehle
+
+Im Repository als normaler Nutzer ausführen; das Skript fordert `sudo` nur für
+die notwendigen Systemdienstaktionen an:
+
+```bash
+cd /home/creu/dev/klimacheck
+bash scripts/dienste.sh status
+bash scripts/dienste.sh start
+bash scripts/dienste.sh stop
+bash scripts/dienste.sh neustart
+```
+
+`stop` hält zuerst beide Watchdogtimer und gegebenenfalls laufende Prüfungen an,
+erst danach Website und Cloudflare. `neustart` führt diese Stoppreihenfolge aus
+und startet Website, Tunnel und vorhandene Watchdogtimer wieder. Simulationen und
+Batchrechnungen werden nicht angehalten. Vor der Diensteumstellung kann das
+Skript den eindeutig zum Repository gehörenden eigenen Web-Hintergrundprozess
+steuern; es verwendet keine Sammelbefehle wie `pkill` oder `killall`.
+Noch nicht installierte Watchdogs werden ausdrücklich als fehlend gemeldet.
+
+Nach Freigabe der unten genannten externen Installationspfade genügt einmalig:
+
+```bash
+bash scripts/dienste.sh einrichten
+```
+
+Auch ein Aufruf über `sudo` ist möglich: Das Skript wechselt für die
+Nutzerdienststeuerung zum ursprünglichen `SUDO_USER` zurück und setzt dessen
+Sitzungsbus. In einer Root-Shell ohne diese Herkunft den normalen Zielnutzer
+ausdrücklich nennen:
+
+```bash
+bash scripts/dienste.sh --nutzer creu einrichten
+```
+
+`root` wird als Webnutzer weiterhin abgewiesen. Für einen anderen Rechner ist
+`creu` durch dessen normalen Login zu ersetzen. Die nötigen administrativen
+Aktionen fragen das Passwort im Terminal ab; es wird nicht im Skript gespeichert.
+
+Das installiert die vorbereiteten Dienstdateien, aktiviert Weiterbetrieb nach
+Abmeldung und Autostart, beendet gezielt den alten Webprozess und startet die
+Suite unter Dienstverwaltung. Das verursacht einen kurzen Web-/Tunnelneustart.
+Eine abweichende vorhandene Dienstdatei wird nicht überschrieben. Ist ein alter
+Hintergrundwebserver bei bereits vorhandener, inaktiver Web-Unit noch aktiv,
+verweigert `start` einen Doppelstart und verweist auf die einmalige Übernahme.
+
+### Dienste im Einzelnen
+
+Ein Hintergrundprozess ist noch kein verwalteter Dienst. Der bestehende
+Cloudflare-Tunnel heißt `cloudflared.service` und läuft als Systemdienst.
+`Restart=on-failure` startet einen beendeten fehlerhaften Prozess neu; ein lebender,
+aber verbindungsloser Prozess löst das nicht aus. `WatchdogSec` allein genügt
+ebenfalls nicht, denn dafür müsste der überwachte Dienst selbst passende
+Lebenszeichen senden. Grundlage: [systemd-Dokumentation](../literatur/literatur.md#systemd_service).
+
+Die neuen Vorlagen ergänzen den Nutzerdienst `klimacheck-web.service` sowie
+getrennte Watchdogs für Webserver und Tunnel. Sie sind erst nach Installation
+und Aktivierung wirksam. Der Webdienst verwendet weiterhin `web/starten.sh` und
+die vorhandene `~/.config/klimacheck/umgebung.sh`; kein neues Anmeldeverfahren.
+`KillMode=process` stellt sicher, dass ein Webserverneustart nicht gleichzeitig
+seine PALM-/Batchkinder beendet. Vor dem erstmaligen Start muss der bisherige
+einzelne Webprozess auf Port 8008 gezielt beendet werden, sonst ist der Port belegt.
+
+Nach der Einrichtung steuern:
+
+```bash
+systemctl --user status klimacheck-web --no-pager
+systemctl --user restart klimacheck-web
+journalctl --user -u klimacheck-web -f
+systemctl status cloudflared --no-pager
+sudo systemctl restart cloudflared
+journalctl -u cloudflared -f
+```
+
+### Was geprüft und wiederhergestellt wird
+
+Die betrieblichen Vorgaben sind eine Prüfung pro Minute, drei aufeinanderfolgende
+gleichartige Fehler vor einer Aktion, mindestens 15 Minuten Abstand und höchstens
+drei Neustartversuche innerhalb einer Stunde. Nach einer Messlücke von mehr als
+drei Minuten beginnt die Fehlerfolge neu. Das sind Schutzvorgaben, keine empirisch
+ermittelten Optimalwerte. Einzelne DNS-/HTTP-Prüfungen sind einschließlich des
+Resolverprozesses auf fünf Sekunden begrenzt.
+
+| Befund | Verhalten |
+| --- | --- |
+| Lokale API antwortet korrekt | Webprozess erreichbar; kein Neustart nur wegen hoher Last |
+| Lokale API wiederholt ohne Antwort, Last nicht auffällig | Nur den Nutzerdienst `klimacheck-web` neu starten |
+| Öffentliche API antwortet korrekt | Öffentlicher Pfad erreichbar, auch wenn einzelne Tunnelmetriken fehlen |
+| Öffentliche API gestört, lokale API und unabhängiger Internetabruf funktionieren | Tunnel nach Fehlerfolge begrenzt neu starten |
+| Internetabruf und öffentlicher Pfad gestört | Netz-/DNS-Störung protokollieren; keine Neustartschleife |
+| Umleitung, 401/403/404/429 | Zugriffs-/Konfigurationsproblem protokollieren; Neustart behebt keine Sicherheitsregel |
+| Hoher CPU-, Speicher- oder I/O-Druck | Überlastbefund protokollieren, automatische Wiederanlaufaktion zurückstellen |
+
+Der Tunnelwächter läuft als Systemdienst mit root-eigener Kopie des Skripts unter
+`/usr/local/libexec`; er startet ausschließlich `cloudflared.service` neu. Der
+Webwächter läuft im Nutzerkontext und startet ausschließlich dessen Webdienst neu.
+Keiner beendet Simulationen, startet Modellfälle, schaltet WLAN um oder startet
+den Rechner neu. Schlägt eine Zustandsdatei fehl, wird keine Wiederanlaufgrenze
+zurückgesetzt und keine automatische Aktion ausgeführt.
+
+Die Messung enthält UTC-Zeit, Abstand zum vorherigen Check, Antwortzeiten und
+HTTP-Status, aktive Tunnelverbindungen, Anfragezähler sowie Load, real verfügbaren
+RAM und Linux-PSI für CPU/Speicher/I/O. Es werden keine Antwortkörper, Tokens,
+Personenkennungen oder Modellfelder protokolliert. Erfolgte Anfragen werden als
+Zählerdifferenz mitgeführt, damit fehlende Registrierungsnachrichten nicht mehr
+als Beweis für einen vollständigen Ausfall behandelt werden. Die Cloudflare-
+Metrikdefinition stammt aus der [Primärdokumentation](../literatur/literatur.md#cloudflare_tunnel_observability).
+
+PSI-Schutzvorgaben: CPU-Warteanteil mindestens 50 %, voller Speicherdruck mindestens
+5 %, voller I/O-Druck mindestens 20 % oder weniger als 20 % des Gesamtrams real
+verfügbar. Diese Annahmen verhindern übereilte Neustarts bei Lastspitzen. Sie
+garantieren weder eine reaktionsschnelle Oberfläche noch freie Speicherbandbreite.
+
+Die Wächter senden keine E-Mails oder Nachrichten. Die Messungen stehen im
+Journal und der letzte Stand in einer begrenzten JSON-Zustandsdatei. Sie laufen
+auf demselben Rechner: Ein vollständiger Rechner- oder Internetstillstand verlangt
+für eine externe Alarmierung zusätzlich eine Prüfung von außerhalb.
+
+```bash
+systemctl list-timers klimacheck-tunnel-watchdog.timer
+journalctl -u klimacheck-tunnel-watchdog.service -f
+systemctl --user list-timers klimacheck-web-watchdog.timer
+journalctl --user -u klimacheck-web-watchdog.service -f
+```
+
+### Einrichtung nach Freigabe
+
+Zuerst ohne Eingriff vorbereiten und beobachten:
+
+```bash
+python3 -B install/watchdog_einrichten.py --nutzer creu --vorbereiten /tmp/kc-watchdog-paket
+python3 -B scripts/netz_watchdog.py --rolle tunnel --zustand /tmp/kc-watchdog-probe.json
+```
+
+Das Vorbereitungspaket enthält sechs konkrete Dateien und ein SHA-256-Manifest.
+Es überschreibt keine bestehenden Ziele. Die Installation benötigt eine konkrete
+Freigabe für `/usr/local/libexec/klimacheck-netz-watchdog.py`, die beiden
+`klimacheck-tunnel-watchdog`-Units unter `/etc/systemd/system/` und die drei
+Web-/Watchdog-Units unter `~/.config/systemd/user/`. Zustände liegen anschließend
+unter `/var/lib/klimacheck-watchdog/` und `~/.local/state/klimacheck-watchdog/`.
+
+```bash
+sudo python3 -B install/watchdog_einrichten.py --nutzer creu --installieren
+sudo systemctl daemon-reload
+systemctl --user daemon-reload
+# Erst nach gezieltem Beenden des alten einzelnen Webprozesses:
+systemctl --user enable --now klimacheck-web.service klimacheck-web-watchdog.timer
+sudo systemctl enable --now klimacheck-tunnel-watchdog.timer
+```
+
+Der Installer aktiviert noch nichts und überschreibt keine abweichenden vorhandenen
+Dienstdateien. Für Weiterbetrieb des Nutzerdienstes nach Abmeldung ist zusätzlich
+ein bestehender Nutzer-Manager beziehungsweise ausdrücklich eingerichtetes
+`loginctl enable-linger creu` erforderlich. Dies ist eine eigene Betriebsfreigabe.
+Zum gezielten Pausieren der Automatik die jeweiligen Timer stoppen; die beiden
+eigentlichen Dienste und PALM-Läufe bleiben dabei weiter aktiv.

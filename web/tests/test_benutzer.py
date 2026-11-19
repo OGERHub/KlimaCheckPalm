@@ -36,12 +36,16 @@ class NutzerAPI(unittest.TestCase):
         self.d = {'benutzer': {'Gruppe Ä': {'token': self.token, 'profil': 'unterricht', 'sitzungsrevision': 1,
                                           'projekt': 'hof', 'startszenario': 'ist'}}}
         self.save(self.d)
+        n = self.store.lesen()['benutzer']['Gruppe Ä']
+        self.h.akteur_fixture = {'id': n['zugangs_id'], 'kennung':'Gruppe Ä', 'admin':False}
 
     def tearDown(self):
         self.env.stop()
         self.h.tearDown()
 
     def req(self, method, path, data=None, cookie=None, admin=False, headers=None):
+        if method == 'POST' and path in ('/api/szenario','/api/szenario/import') and isinstance(data,dict):
+            data = {'typ':'test','tags':['synthetisch'],**data}
         if admin:
             cookie = profile.COOKIE + '=' + profile.admin_cookie()
         if method == 'POST' and path == '/api/anmelden' and data is not None:
@@ -60,6 +64,156 @@ class NutzerAPI(unittest.TestCase):
         code, headers, antwort = self.req('POST', '/api/anmelden', {'schluessel': self.token})
         self.assertEqual(code, 200, antwort)
         return headers[b'set-cookie'].decode().split(';', 1)[0]
+
+    def zweiter_zugang(self):
+        d=self.store.lesen();d['benutzer']['Gruppe Ä']['profil']='offen'
+        token=benutzer.token_neu()
+        d['benutzer']['Andere Gruppe']={'token':token,'profil':'offen','sitzungsrevision':1,'projekt':'hof','startszenario':'ist','projekte':['hof']}
+        self.save(d)
+        code,h,_=self.req('POST','/api/anmelden',{'schluessel':token})
+        self.assertEqual(code,200)
+        return self.login(),h[b'set-cookie'].decode().split(';',1)[0]
+
+    def test_neuigkeiten_nur_publiziert_und_nur_admin_schreibt(self):
+        cookie=self.login()
+        self.assertEqual(self.req('GET','/api/neuigkeiten')[0],403)
+        self.assertIsNone(self.req('GET','/api/neuigkeiten',cookie=cookie)[2]['neuigkeit'])
+        d=self.req('GET','/api/admin/neuigkeiten',admin=True)[2]
+        body={'entwurf':d['konfiguration']['entwurf'],'revision':d['revision'],'aktion':'veroeffentlichen'}
+        self.assertEqual(self.req('POST','/api/admin/neuigkeiten',body,cookie=cookie)[0],401)
+        code,_,neu=self.req('POST','/api/admin/neuigkeiten',body,admin=True)
+        self.assertEqual(code,200,neu)
+        self.assertEqual(self.req('POST','/api/admin/neuigkeiten',body,admin=True)[0],409)
+        n=self.req('GET','/api/neuigkeiten',cookie=cookie)[2]
+        self.assertEqual(set(n),{'neuigkeit'})
+        self.assertEqual(n['neuigkeit'],neu['konfiguration']['veroeffentlicht'])
+
+    def test_zugang_entfernen_entfernt_erstellername_aber_keine_arbeit(self):
+        a,b=self.zweiter_zugang()
+        self.assertEqual(self.req('POST','/api/szenario',{'standort':'hof','name':'bleibt'},cookie=a)[0],200)
+        datei=self.h.sp._sz_datei('hof','bleibt');vorher=datei.read_bytes()
+        job=self.h.job('fertig');(job/'FERTIG').touch()
+        uid=self.store.lesen()['szenarioeigentum']['hof/bleibt']['ersteller_id']
+        self.assertEqual(self.req('DELETE','/api/zugang',cookie=a)[0],200)
+        d=self.store.lesen()
+        for e in (d['szenarioeigentum']['hof/bleibt'],d['laufordnung']['fertig']):
+            self.assertEqual(e['ersteller'],'Ehemaliger Zugang');self.assertEqual(e['ersteller_id'],uid)
+        self.assertEqual(datei.read_bytes(),vorher)
+        self.assertEqual(self.req('GET','/api/zustand?standort=hof&szenario=bleibt',cookie=b)[0],403)
+
+    def test_neue_szenarien_privates_eigentum_und_fremde_referenzen(self):
+        a,b=self.zweiter_zugang()
+        code,_,z=self.req('POST','/api/szenario',{'standort':'hof','name':'mein_modell'},cookie=a)
+        self.assertEqual(code,200,z);self.assertTrue(z['szenario_bearbeitbar'])
+        datei=self.h.sp._sz_datei('hof','mein_modell');original=datei.read_bytes()
+        self.assertEqual(self.req('GET','/api/zustand?standort=hof&szenario=mein_modell',cookie=b)[0],403)
+        self.assertNotIn('mein_modell',self.req('GET','/api/zustand?standort=hof',cookie=b)[2]['szenarien'])
+        d=self.store.lesen();uid=d['benutzer']['Gruppe Ä']['zugangs_id']
+        self.assertEqual(d['szenarioeigentum']['hof/mein_modell']['ersteller_id'],uid)
+        self.assertNotIn(uid.encode(),original,'Private Erstellerkennung gehört nicht in exportierte Geometrie')
+        d['benutzer']['Andere Gruppe']['szenarien']={'hof':{'sichtbar':['ist','mein_modell'],'bearbeitbar':[]}}
+        self.save(d)
+        code,_,z=self.req('GET','/api/zustand?standort=hof&szenario=mein_modell',cookie=b)
+        self.assertEqual(code,200);self.assertFalse(z['szenario_bearbeitbar'])
+        for method,url,data in [('POST','/api/szenario/beschreibung',{'standort':'hof','szenario':'mein_modell','beschreibung':'kaputt','fokus':''}),
+                ('POST','/api/rueckgaengig',{'standort':'hof','szenario':'mein_modell'}),
+                ('POST','/api/massnahme',{'standort':'hof','szenario':'mein_modell','massnahme':{'typ':'belag','material':'rasen','rechteck':[1000,2000,1002,2002]}}),
+                ('DELETE','/api/szenario?standort=hof&szenario=mein_modell',None)]:
+            self.assertEqual(self.req(method,url,data,cookie=b)[0],403,url)
+        self.assertEqual(datei.read_bytes(),original)
+        code,_,kopie=self.req('POST','/api/szenario',{'standort':'hof','name':'eigene_kopie','kopie_von':'mein_modell'},cookie=b)
+        self.assertEqual(code,200,kopie);self.assertTrue(kopie['szenario_bearbeitbar'])
+        self.assertEqual(self.req('GET','/api/zustand?standort=hof&szenario=eigene_kopie',cookie=a)[0],403)
+        self.assertEqual(datei.read_bytes(),original)
+        d=self.store.lesen();d['benutzer']['Andere Gruppe']['szenarien']['hof']['bearbeitbar'].append('mein_modell')
+        vorher=self.path.read_bytes()
+        self.assertEqual(self.req('POST','/api/admin/benutzer',{'konfiguration':d,'revision':profile.revision(self.store.lesen())},cookie=b)[0],401)
+        self.assertEqual(self.path.read_bytes(),vorher)
+        self.save(d)
+        self.assertTrue(self.req('GET','/api/zustand?standort=hof&szenario=mein_modell',cookie=b)[2]['szenario_bearbeitbar'])
+        self.assertEqual(self.req('POST','/api/szenario/beschreibung',{'standort':'hof','szenario':'mein_modell','beschreibung':'Gemeinsam bearbeitet','fokus':''},cookie=b)[0],200)
+        self.assertEqual(self.store.lesen()['szenarioeigentum']['hof/mein_modell']['ersteller_id'],uid)
+        d=self.store.lesen();d['benutzer']['Andere Gruppe']['szenarien']['hof']['bearbeitbar'].remove('mein_modell');self.save(d)
+        self.assertEqual(self.req('POST','/api/rueckgaengig',{'standort':'hof','szenario':'mein_modell'},cookie=b)[0],403)
+
+    def test_altbestand_teil_und_testlaeufe_sichtbar_ohne_private_neuarbeit_zu_oeffnen(self):
+        a,b=self.zweiter_zugang()
+        j=self.h.job('alter_test');(j/'FERTIG').touch()
+        d=self.store.lesen();del d['laufordnung']['alter_test'];self.store._schreiben(d)
+        self.assertIn('alter_test',[f['fall'] for f in self.req('GET','/api/faelle?standort=hof',cookie=b)[2]])
+        self.assertEqual(self.req('GET','/api/lauf?fall=alter_test',cookie=b)[0],200)
+        self.assertEqual(self.req('POST','/api/lauf',{'fall':'alter_test'},cookie=b)[0],403)
+        self.assertEqual(self.req('POST','/api/fall/archiv',{'fall':'alter_test'},admin=True)[0],200)
+        self.assertEqual(self.req('GET','/api/lauf?fall=alter_test',cookie=b)[0],200,'Archivieren entzieht keine Lesesichtbarkeit')
+        ohne=self.h.job('alter_ohne_projekt');meta=ohne/'alter_ohne_projekt_fall.json';f=json.loads(meta.read_text());del f['standort_id'];meta.write_text(json.dumps(f));(ohne/'FERTIG').touch()
+        code,_,liste=self.req('GET','/api/faelle',admin=True);self.assertEqual(code,200,liste)
+        self.assertIn('alter_ohne_projekt',[f['fall'] for f in liste])
+        self.assertNotIn('alter_ohne_projekt',[f['fall'] for f in self.req('GET','/api/faelle',cookie=b)[2]])
+        teil=self.h.job('teiltest');(teil/'ABGEBROCHEN').touch();(teil/'OUTPUT').mkdir();(teil/'OUTPUT'/'teiltest_xy.000.nc').touch()
+        self.assertEqual(self.req('GET','/api/lauf?fall=teiltest',cookie=b)[0],403)
+        code,_,eingang=self.req('GET','/api/admin/freigaben',admin=True);self.assertEqual(code,200,eingang)
+        self.assertIn('Teilausgabe',next(f for f in eingang['faelle'] if f['fall']=='teiltest')['zustand'])
+        self.assertEqual(self.req('POST','/api/admin/freigaben',{'faelle':['teiltest']},admin=True)[0],200)
+        self.assertEqual(self.req('GET','/api/lauf?fall=teiltest',cookie=b)[0],200)
+
+    def test_fertige_lauefe_sammelfreigabe_und_archiv_ohne_datenverlust(self):
+        a,b=self.zweiter_zugang();job=self.h.job('kostbarer_lauf',status='gebaut')
+        (job/'FERTIG').write_text('fertig');(job/'kostbare_daten.bin').write_bytes(b'originale synthetische Modelldaten')
+        vorher={p.name:p.read_bytes() for p in job.iterdir() if p.is_file()}
+        self.assertEqual(self.req('GET','/api/lauf?fall=kostbarer_lauf',cookie=b)[0],403)
+        self.assertEqual(self.req('GET','/api/admin/freigaben',cookie=b)[0],401)
+        self.assertEqual(self.req('POST','/api/admin/freigaben',{'faelle':['kostbarer_lauf']},admin=True)[0],200)
+        self.assertEqual(self.req('GET','/api/lauf?fall=kostbarer_lauf',cookie=b)[0],200)
+        self.assertEqual(self.req('POST','/api/lauf',{'fall':'kostbarer_lauf'},cookie=b)[0],403)
+        with patch.object(self.h.sp,'palmrun_pruefen') as starten:
+            self.assertEqual(self.req('POST','/api/lauf',{'fall':'kostbarer_lauf'},cookie=a)[0],400)
+            starten.assert_not_called()
+        for kw in ({'cookie':a},{'admin':True}):
+            self.assertEqual(self.req('DELETE','/api/fall?fall=kostbarer_lauf',**kw)[0],403)
+        self.assertEqual(self.req('POST','/api/fall/archiv',{'fall':'kostbarer_lauf'},cookie=a)[0],200)
+        self.assertTrue(self.store.lesen()['laufordnung']['kostbarer_lauf']['archiviert'])
+        self.assertEqual(vorher,{p.name:p.read_bytes() for p in job.iterdir() if p.is_file()})
+        dvor=self.path.read_bytes()
+        self.assertEqual(self.req('POST','/api/admin/freigaben',{'faelle':['kostbarer_lauf','fehlt'],'freigegeben':False},admin=True)[0],400)
+        self.assertEqual(self.path.read_bytes(),dvor,'Eine ungültige Sammelauswahl darf nichts teilweise freigeben/entziehen')
+        self.assertEqual(self.req('POST','/api/admin/freigaben',{'faelle':['kostbarer_lauf'],'freigegeben':False},admin=True)[0],200)
+        self.assertEqual(self.req('GET','/api/lauf?fall=kostbarer_lauf',cookie=b)[0],403)
+
+    def test_versionensicherung_pflichttags_und_wiederherstellung_als_kopie(self):
+        a,b=self.zweiter_zugang()
+        self.assertEqual(self.req('POST','/api/szenario',{'standort':'hof','name':'arbeit'},cookie=a)[0],200)
+        path=self.h.sp._sz_datei('hof','arbeit');alt=path.read_bytes()
+        self.assertEqual(self.req('POST','/api/szenario/beschreibung',{'standort':'hof','szenario':'arbeit','beschreibung':'neue Beschreibung','fokus':'Frage'},cookie=a)[0],200)
+        code,_,v=self.req('GET','/api/szenario/versionen?standort=hof&szenario=arbeit',cookie=a)
+        self.assertEqual(code,200);self.assertEqual(v['gesamt'],1)
+        version=v['versionen'][0]['id'];sicherung=path.parent/'.verlauf'/'arbeit'/(version+'.json')
+        self.assertEqual(sicherung.read_bytes(),alt)
+        code,_,rest=self.req('POST','/api/szenario',{'standort':'hof','name':'wiederhergestellt','kopie_von':'arbeit','version':version},cookie=a)
+        self.assertEqual(code,200,rest);self.assertNotIn('neue Beschreibung',json.dumps(rest))
+        self.assertIn('neue Beschreibung',path.read_text())
+        original=path.read_bytes()
+        with patch('os.link',side_effect=OSError('Sicherung nicht möglich')):
+            self.assertEqual(self.req('POST','/api/szenario/beschreibung',{'standort':'hof','szenario':'arbeit','beschreibung':'verloren','fokus':''},cookie=a)[0],500)
+        self.assertEqual(path.read_bytes(),original)
+        for payload in ({'standort':'hof','name':'ohne_metadaten'}, {'standort':'hof','name':'ohne_tags','typ':'test','tags':[]}):
+            cookie=a
+            code,_,_=asyncio.run(hilfe.asgi(self.h.server.app,'POST','/api/szenario',payload,cookie))
+            self.assertIn(code,(400,422));self.assertFalse(self.h.sp._sz_datei('hof',payload['name']).exists())
+        d=self.store.lesen();d['benutzer']['Andere Gruppe']['szenarien']={'hof':{'sichtbar':['ist','arbeit'],'bearbeitbar':[]}};self.save(d)
+        self.assertEqual(self.req('GET','/api/szenario/versionen?standort=hof&szenario=arbeit',cookie=b)[0],403)
+        sicherung.write_text('{}')
+        self.assertEqual(self.req('POST','/api/szenario',{'standort':'hof','name':'kaputte_kopie','kopie_von':'arbeit','version':version},cookie=a)[0],400)
+        self.assertFalse(self.h.sp._sz_datei('hof','kaputte_kopie').exists())
+
+    def test_private_kopie_rollback_und_stabile_erstellerkennung(self):
+        a,_=self.zweiter_zugang();vorher=self.path.read_bytes()
+        with patch.object(benutzer.Benutzer,'_schreiben',side_effect=OSError('Registry nicht schreibbar')):
+            self.assertEqual(self.req('POST','/api/szenario',{'standort':'hof','name':'abgebrochen'},cookie=a)[0],500)
+        self.assertFalse(self.h.sp._sz_datei('hof','abgebrochen').exists());self.assertEqual(self.path.read_bytes(),vorher)
+        self.assertEqual(self.req('POST','/api/szenario',{'standort':'hof','name':'dauerhaft'},cookie=a)[0],200)
+        d=self.store.lesen();uid=d['benutzer']['Gruppe Ä']['zugangs_id'];self.token=benutzer.token_neu();d['benutzer']['Gruppe Ä']['token']=self.token;self.save(d)
+        self.assertEqual(self.store.lesen()['benutzer']['Gruppe Ä']['zugangs_id'],uid)
+        self.assertTrue(self.req('GET','/api/zustand?standort=hof&szenario=dauerhaft',cookie=self.login())[2]['szenario_bearbeitbar'])
 
     def test_post_anmeldung_cookie_und_identisches_profil(self):
         code, headers, _ = self.req('POST', '/api/anmelden', {'schluessel': self.token})
@@ -221,10 +375,10 @@ class NutzerAPI(unittest.TestCase):
         with patch.object(benutzer.time, 'time', return_value=100000+benutzer.GUELTIG_S):
             self.assertEqual(self.req('GET', '/api/profil', cookie=cookie)[0], 403)
 
-    def test_lan_modus_unveraendert_auch_bei_defekter_nutzerdatei(self):
+    def test_defekte_zugangsverwaltung_sperrt_auch_lan_szenariozugriff(self):
         self.path.write_text('keine Nutzerdatei')
         with patch.dict(os.environ, {'KC_PUBLIC_MODE': '0'}):
-            self.assertEqual(self.req('GET', '/api/profil')[0], 200)
+            self.assertEqual(self.req('GET', '/api/profil')[0], 403)
             self.assertEqual(zugang.SEITE.encode(), self.req('GET', '/anmelden')[2])
             code, headers, _ = self.req('POST', '/api/anmelden', {'schluessel': 'lan_alt'})
             self.assertEqual(code, 200)
@@ -437,7 +591,7 @@ class ProjektstartBrowser(unittest.TestCase):
               ok(Z&&Z.standort==='gruppe'&&Z.szenario==='startplan','Tokenstart wurde durch URL oder Standardauswahl ersetzt');
               ok($('standort').options.length===2&&$('standort').value==='gruppe'&&!$('standort').disabled,'Mehrprojektwahl oder eigenes Erbprojekt ohne Wurzel fehlt');
               ok((await fetch('/api/zustand?standort=hof')).status===403,'Nicht freigegebenes Wurzelprojekt lesbar');
-              const r=await fetch('/api/szenario',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({standort:'gruppe',name:'eigener_plan'})});
+              const r=await fetch('/api/szenario',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({standort:'gruppe',name:'eigener_plan',typ:'test',tags:['synthetisch']})});
               ok(r.ok,'Neue Szenarien im eigenen Projekt gesperrt');await laden('eigener_plan');
               ok(Z.szenario==='eigener_plan','Wechsel zum eigenen Szenario gesperrt');
               $('standort').value='fremd';$('standort').onchange();
@@ -545,7 +699,7 @@ class NutzerTabelle(unittest.TestCase):
          else if(url==='/api/admin/profile')d={konfiguration:{profile:{schule:{titel:'Schule'},kurs:{titel:'Kurs'}}}};
          else if(url==='/api/admin/praesenz'){praesenzen++;d={kontakte:[{kennung:'Gruppe 1',projekte:['gruppe','zweites'],zuletzt_gesehen:'2026-11-17T06:00:00+00:00'}],besuche:[{kennung:'Gruppe 1',projekte:['gruppe'],beginn:'2026-11-17T05:00:00+00:00',zuletzt_gesehen:'2026-11-17T06:00:00+00:00'},{kennung:'Gruppe 1',projekte:['gruppe'],beginn:'2026-11-16T05:00:00+00:00',zuletzt_gesehen:'2026-11-16T06:00:00+00:00'}]}}
          else if(url.endsWith('/token'))d={token:'T'.repeat(21)+(++zaehler)};
-         else if(!opt.method)d={konfiguration:JSON.parse(JSON.stringify(db)),revision:String(rev),oeffentlich:true,projekte:[{id:'gruppe',name:'Gruppe',szenarien:['ist','start']},{id:'zweites',name:'Zweites Projekt',szenarien:['ist']}]};
+         else if(!opt.method)d={konfiguration:JSON.parse(JSON.stringify(db)),revision:String(rev),oeffentlich:true,szenariofreigaben:true,projekte:[{id:'gruppe',name:'Gruppe',szenarien:['ist','start','fremd'],eigentum:{start:{ersteller_id:'owner',ersteller:'Gruppe 1'},fremd:{ersteller_id:'andere',ersteller:'Andere Gruppe'}}},{id:'zweites',name:'Zweites Projekt',szenarien:['ist']}]};
          else{const b=JSON.parse(opt.body);if(konflikt){ok=false;status=409;d={detail:'Nutzer wurden inzwischen geändert'};konflikt=false}
           else{db=b.konfiguration;d={konfiguration:JSON.parse(JSON.stringify(db)),revision:String(++rev),oeffentlich:true}}}
          return{ok,status,json:async()=>d}};
@@ -565,11 +719,20 @@ class NutzerTabelle(unittest.TestCase):
          suche.value='';suche.oninput();auswahl.value=tr2.id;auswahl.onchange();
          [...tr2.querySelectorAll('button')].find(b=>b.textContent==='Entfernen').click();await warten(()=>!document.getElementById('nutzer_neu').disabled);
          pruefen(!tr.hidden&&auswahl.options.length===1,'Entfernen hinterlässt leere Auswahl');
+         tr._zugangsId='owner';tr._standard={gruppe:{sichtbar:['ist','start'],bearbeitbar:['start']}};tr._profil.onchange();
          const wahl=tr.querySelector('[data-projekt="gruppe"]');wahl.checked=true;wahl.onchange();tr._start.value='start';
+         const standard=tr.querySelector('[data-sz-alle="gruppe"]');standard.checked=false;standard.onchange();
+         const eigen=tr.querySelector('[data-sz-bearbeitbar="start"]'),sichtbar=tr.querySelector('[data-sz-sichtbar="start"]'),fremd=tr.querySelector('[data-sz-bearbeitbar="fremd"]');
+         pruefen(!eigen.disabled&&eigen.checked&&!fremd.disabled&&tr.querySelector('[data-sz-bearbeitbar="ist"]').disabled,'Admin kann Bearbeitungsrechte nicht getrennt freigeben');
+         sichtbar.checked=false;sichtbar.onchange();pruefen(!eigen.checked&&!tr._start.querySelector('option[value="start"]'),'Unsichtbares Szenario bleibt bearbeitbar oder Start');
+         eigen.checked=true;eigen.onchange();pruefen(sichtbar.checked,'Bearbeitbar setzt nicht sichtbar');tr._start.value='start';
+         const fremdsichtbar=tr.querySelector('[data-sz-sichtbar="fremd"]');fremdsichtbar.checked=true;fremdsichtbar.onchange();
+         standard.checked=true;standard.onchange();fremd.checked=true;fremd.onchange();pruefen(!standard.checked&&fremdsichtbar.checked,'Individuelle Bearbeitungsfreigabe verlässt Standard nicht');
          const zweiteWahl=tr.querySelector('[data-projekt="zweites"]');zweiteWahl.checked=true;zweiteWahl.onchange();
          await klick('nutzer_speichern');pruefen(db.benutzer['Gruppe 1'].profil==='kurs','Profil nicht gespeichert');
          pruefen(db.benutzer['Gruppe 1'].projekt==='gruppe'&&db.benutzer['Gruppe 1'].startszenario==='start','Projekt und Startszenario nicht gespeichert');
          pruefen(db.benutzer['Gruppe 1'].projekte.join('|')==='gruppe|zweites','Mehrfachauswahl nicht gespeichert');
+         pruefen(db.benutzer['Gruppe 1'].szenarien.gruppe.sichtbar.join('|')==='ist|start|fremd'&&db.benutzer['Gruppe 1'].szenarien.gruppe.bearbeitbar.join('|')==='start|fremd','Sichtbarkeit und Bearbeitbarkeit nicht getrennt gespeichert');
          const kontakte=praesenzen;await klick('nutzer_praesenzladen');pruefen(praesenzen===kontakte+1,'Übersicht nicht manuell aktualisiert');
          pruefen(document.getElementById('nutzer_praesenz').textContent.includes('Gruppe 1'),'Kontaktübersicht fehlt');
          pruefen(document.getElementById('nutzer_history').children.length===2,'Mehrere gespeicherte Besuche fehlen');

@@ -6,6 +6,12 @@ Korrekturen. Dieser Bericht trennt implementierte Änderungen, geprüfte
 Übereinstimmung und noch offene Nachweise. Die Kennungen bleiben bei
 Fortschreibungen erhalten.
 
+Fortsetzungsabgleich 19.11.2026: Dies ist der V2-Teilbericht, kein vollständiger
+Status des inzwischen erweiterten Web-/Dienst-Arbeitsbaums. Aktueller Einstieg
+und Reihenfolge stehen in [STATE](../STATE.md#fortsetzung-ab-19112026).
+Der zusätzliche synthetische [Exportvergleich](referenz-exportpruefung.md) ist
+durchgeführt; er schließt den realen Paket-/Resolver-Fallvergleich O03/O08 nicht ab.
+
 ## Gesicherte Umsetzungsschritte
 
 | Commit | Schritt und Grenze |

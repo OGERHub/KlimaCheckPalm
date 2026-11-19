@@ -21,6 +21,19 @@ und verweisen, sie wiederholen nicht.
 
 ## Arbeitsweise
 
+- **Keine Rechteerhöhung:** Agenten dürfen privilegierte Rechte weder beschaffen, anfordern,
+  auf Verfügbarkeit testen noch verwenden. Verboten sind insbesondere `sudo` (auch `sudo -n true`),
+  `su`, `pkexec`, privilegierte Kontowechsel, Ausführung außerhalb der Sandbox und Aufforderungen
+  zur Eingabe administrativer Passwörter. Das gilt generell, auch bei Tests, Updates und
+  technischen Werkzeugfehlern. Installationsanleitungen und vorhandene technische Rechte sind
+  keine Agentenfreigabe. Bei fehlenden Rechten die konkrete Grenze benennen und unabhängige
+  Arbeiten innerhalb des erlaubten Umfangs fortsetzen; keine Umgehung versuchen.
+- **Keine Beschaffung von Zugangsdaten:** Agenten dürfen Passwörter, Schlüssel, Tokens und
+  Sitzungsdaten nicht aus Prozessumgebungen (etwa `/proc/*/environ`), Speicherauszügen,
+  Logs oder anderen nicht ausdrücklich dafür freigegebenen Quellen auslesen oder übernehmen.
+  Daraus dürfen keine Cookies oder Sitzungen erzeugt werden. Auch bei lesender Diagnose nur
+  den vorgesehenen und für diese Aufgabe freigegebenen Anmeldeweg nutzen. Eine verweigerte
+  Abfrage nicht auf anderem Weg wiederholen.
 - **Nachlesen statt raten:** Vor jeder Aussage über den Bestand und vor jeder Änderung den Stand im Code, in den
   Daten und in der Dokumentation prüfen, nicht aus Erinnerung oder einer Sitzungszusammenfassung arbeiten. Das
   gilt besonders nach langen Sitzungen.

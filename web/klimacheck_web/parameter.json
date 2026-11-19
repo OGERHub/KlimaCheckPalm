@@ -87,7 +87,7 @@
   },
   "modus": {
    "kurz": "LES: aufgelöste Strömung (Stunden). Oberfläche: nur Vorlauf der Oberflächen (Minuten).",
-   "text": "LES rechnet 24 h Vorlauf der Oberflächen, danach die Strömung im LES-Fenster mit Rändern aus PALM-meteo. Der Oberflächenmodus rechnet nur den Vorlauf: Luft und Wind sind vorgegeben, nur Strahlung und Oberflächen werden gerechnet; die Ergebnisse taugen für den Vergleich von Varianten, nicht als absolute Hitzebelastung.",
+   "text": "LES rechnet 24 h Vorlauf der Oberflächen, danach die Strömung im LES-Fenster mit Rändern aus PALM-meteo. Der Oberflächenmodus rechnet nur den Vorlauf: Luft und Wind sind vorgegeben, nur Strahlung und Oberflächen werden gerechnet. Oberflächentemperatur, Strahlungstemperatur und gefühlte Hitze gelten für diese Bedingungen; ihre Übereinstimmung mit Messungen ist gesondert zu prüfen. Änderungen der örtlichen Luft und des Windes werden dabei nicht berechnet.",
    "quelle": "anleitung.md#8-simulation-vorbereiten",
    "titel": "Modus"
   },

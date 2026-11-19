@@ -59,7 +59,7 @@ class ErgebnisUI(unittest.TestCase):
                 with Dataset(inp/f'{name}_static','w') as nc:
                     nc.origin_x=350000.;nc.origin_y=5600000.;nc.rotation_angle=90.
                     nc.createVariable('crs','i4').epsg_code='EPSG:25832'
-            liste = [dict(fall=f, szenario_name=s, modus="les", les_ortszeit=[9, 18],
+            liste = [dict(fall=f, standort_id='hof', szenario_name=s, modus="les", les_ortszeit=[9, 18],
                           h_max_m=10, status={"zustand": z})
                      for f, s, z in (("a", "ist", "fertig"), ("b", "plan", "laeuft"))]
             stand = {"bis": 3, "felder": 0, "schnitte": 0, "oberflaeche_b": False}

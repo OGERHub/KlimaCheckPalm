@@ -3,6 +3,22 @@
 % Feld "note" sagt, wo; "ZU PRUEFEN" markiert Felder ohne Primaerbeleg.
 % Stand: 2026-11-10
 
+@misc{cloudflare_tunnel_observability,
+  author = {{Cloudflare}},
+  title = {Observability},
+  url = {https://developers.cloudflare.com/tunnel/observability/},
+  urldate = {2026-11-19},
+  note = {Primaerdokumentation geprueft: lokaler Prometheus-Endpunkt, Standardports 20241 bis 20245 und aktive Tunnelverbindungen als cloudflared_tunnel_ha_connections. Kein Publikationsdatum ausgewiesen}
+}
+
+@misc{systemd_service,
+  author = {{systemd-Projekt}},
+  title = {systemd.service: Service unit configuration},
+  url = {https://www.freedesktop.org/software/systemd/man/262/systemd.service.html},
+  urldate = {2026-11-19},
+  note = {Primaerdokumentation geprueft: Restart=on-failure behandelt Prozessfehler; WatchdogSec erfordert regelmaessige sd_notify-Meldungen des Dienstes. Kein Publikationsdatum ausgewiesen}
+}
+
 @misc{systemd_resource_control,
   author = {{systemd-Projekt}},
   title = {systemd.resource-control: Resource control unit settings},

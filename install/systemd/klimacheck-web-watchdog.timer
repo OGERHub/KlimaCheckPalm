@@ -1,0 +1,11 @@
+[Unit]
+Description=KlimaCheck: Webserver jede Minute prüfen
+
+[Timer]
+OnStartupSec=90
+OnUnitActiveSec=60
+AccuracySec=5
+Unit=klimacheck-web-watchdog.service
+
+[Install]
+WantedBy=timers.target

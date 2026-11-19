@@ -18,7 +18,7 @@ from literatur import apa, read_bib  # noqa: E402
 
 ZITIERT: list[str] = []
 QUELLEN = [REPO / "docs" / "web" / "kurzanleitung.md", REPO / "docs" / "web" / "anleitung.md",
-           REPO / "docs" / "web" / "netzbetrieb.md"]
+           REPO / "docs" / "web" / "netzbetrieb.md", REPO / "docs" / "web" / "betriebsanleitung.md"]
 ZIEL = REPO / "web" / "klimacheck_web" / "static" / "hilfe.html"
 
 
@@ -42,6 +42,8 @@ def inline(t: str) -> str:
             return f'<a href="#netzbetrieb">{text}</a>'
         if ziel.startswith("anleitung.md"):
             return f'<a href="#anleitung">{text}</a>'
+        if ziel.startswith("betriebsanleitung.md"):
+            return f'<a href="#betrieb">{text}</a>'
         return f'{text} <span class="q">(Projektdokumentation)</span>'
     return re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, t)
 
@@ -171,8 +173,8 @@ table{{border-collapse:collapse;margin:8px 0}}td,th{{border:1px solid #d5dfe0;pa
 th{{background:#eef3f3}}pre{{background:#f3f6f6;padding:8px;border-radius:6px;overflow:auto}}code{{background:#f0f3f3;padding:0 3px}}
 .q{{color:#5c7177;font-size:.85em}}h1{{border-bottom:2px solid #173b46}}hr{{margin:30px 0}}
 </style></head><body>
-<p><a href="#kurzanleitung">Kurzanleitung</a> · <a href="#anleitung">Anleitung</a> · <a href="#netzbetrieb">Netzbetrieb</a> · <a href="#schaltflaechen">Schaltflächen</a> · <a href="#groessen">Größen erklärt</a> · <a href="#belaege">Beläge</a> · <a href="#eingaben">Eingaben erklärt</a> · <a href="#literatur">Literatur</a></p>
-<div id="kurzanleitung">{teile[0]}</div><hr><div id="anleitung">{teile[1]}</div><hr><div id="netzbetrieb">{teile[2]}</div><hr><div>{teile[3]}</div>
+<p><a href="#kurzanleitung">Kurzanleitung</a> · <a href="#anleitung">Anleitung</a> · <a href="#betrieb">Eigene Arbeiten und Freigaben</a> · <a href="#netzbetrieb">Netzbetrieb</a> · <a href="#schaltflaechen">Schaltflächen</a> · <a href="#groessen">Größen erklärt</a> · <a href="#belaege">Beläge</a> · <a href="#eingaben">Eingaben erklärt</a> · <a href="#literatur">Literatur</a></p>
+<div id="kurzanleitung">{teile[0]}</div><hr><div id="anleitung">{teile[1]}</div><hr><div id="betrieb">{teile[3]}</div><hr><div id="netzbetrieb">{teile[2]}</div><hr><div>{teile[4]}</div>
 <hr><h2 id="literatur">Literatur</h2><ul>{lit}</ul>
 <p class="q">Erzeugt aus der Projektdokumentation (docs/web) mit web/hilfe_bauen.py.</p></body></html>
 """, encoding="utf-8")

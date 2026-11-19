@@ -250,6 +250,12 @@ Cloudflare (o. J.). *Cloudflare Data Processing Addendum*. https://www.cloudflar
 
 Cloudflare (o. J.). *GDPR FAQs*. https://www.cloudflare.com/trust-hub/gdpr/ — Frage zu Self-Service Agreements und grenzueberschreitenden Transfers gelesen: Einbeziehung des DPA und der Uebermittlungsmechanismen. DPF-Zertifizierung als Anbieterangabe, nicht separat im Register geprueft
 
+<a id="cloudflare_tunnel_observability"></a>
+
+**`cloudflare_tunnel_observability`**
+
+Cloudflare (o. J.). *Observability*. https://developers.cloudflare.com/tunnel/observability/ — Primaerdokumentation geprueft: lokaler Prometheus-Endpunkt, Standardports 20241 bis 20245 und aktive Tunnelverbindungen als cloudflared_tunnel_ha_connections. Kein Publikationsdatum ausgewiesen
+
 <a id="cloudflare_privacy2025"></a>
 
 **`cloudflare_privacy2025`**
@@ -1605,6 +1611,12 @@ systemd-Projekt (o. J.). *systemd.resource-control: Resource control unit settin
 **`systemd_run`**
 
 systemd-Projekt (o. J.). *systemd-run: Run programs in transient scope units, service units, or path-, socket-, or timer-triggered service units*. https://www.freedesktop.org/software/systemd/man/latest/systemd-run.html — Primaerdokumentation geprueft: synchrone Ausfuehrung und Umgebungsvererbung mit –scope, –user, –collect und Property-Uebergabe
+
+<a id="systemd_service"></a>
+
+**`systemd_service`**
+
+systemd-Projekt (o. J.). *systemd.service: Service unit configuration*. https://www.freedesktop.org/software/systemd/man/262/systemd.service.html — Primaerdokumentation geprueft: Restart=on-failure behandelt Prozessfehler; WatchdogSec erfordert regelmaessige sd_notify-Meldungen des Dienstes. Kein Publikationsdatum ausgewiesen
 
 <a id="W3022320731"></a>
 

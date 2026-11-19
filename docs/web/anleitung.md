@@ -334,8 +334,10 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_<n>`; ein bestehender Ordner wird nie
   ([Tartarini und Schiavon 2020](../literatur/literatur.md#tartarini2020)), mit der vorgegebenen
   Luft (unterste Höhe), dem Mischungsverhältnis, T_mrt und dem **10-m-Wind des Meteo-Profils**
   (fest). Weil Luft und Wind im Hof praktisch gleich sind, kommen die räumlichen Unterschiede fast
-  nur aus T_mrt; die Werte taugen für den Vergleich von Szenarien, nicht als absolute
-  Hitzebelastung. PALM-BIO in der LES rechnet den Wind dagegen aus dem lokalen Wind auf 10 m hoch;
+  nur aus T_mrt. Die Werte beschreiben die Modellbelastung unter der vorgegebenen
+  Luft und dem vorgegebenen Wind; ihre Übereinstimmung mit einer realen Messsituation
+  ist gesondert nachzuweisen. Auch Szenariodifferenzen sind nicht automatisch empirisch
+  abgesichert. PALM-BIO in der LES rechnet den Wind dagegen aus dem lokalen Wind auf 10 m hoch;
   UTCI aus beiden Modi ist deshalb nicht direkt vergleichbar. Er ist schnell (Größenordnung Minuten) und eignet sich für Oberflächentemperaturen;
   er stellt den Austausch anders dar als die LES (siehe [Methode](../palm/methode-les-tagesgang.md),
   Vergleich Oberflächenmodus gegen LES).
@@ -875,7 +877,7 @@ Beim Wechsel der Simulation springt der Zeitregler auf die Ausgabe nächst 15 Uh
 | UTCI (Karte gefühlte Hitze) | von KlimaCheck nachberechnet ([Bröde et al. 2012](../literatur/literatur.md#broede2012) über pythermalcomfort): LES aus Θ, q, T_mrt und euklidischem Wind in 1,5 m, auf 10 m umgerechnet | beide Modi gleich gerechnet; „Mittelwerte“ nur bei Läufen ab Version 0.4 |
 | T_mrt, UTCI PALM-BIO, gefühlte Temperatur PT (nicht PET) | BIO-Ausgabe, Momentanwerte | nur LES; PALM-BIO bildet den Windbetrag aus der Summe der Komponentenbeträge (siehe [Bewertung der externen Prüfung](../external-review-bewertung.md), E1), daher nur zum Vergleich |
 | T_mrt (Oberflächenmodus) | Strahlungsmodell, `rtm_mrt` (3D-Ausgabe) | Momentanwert im Vorlauf; Dächer ohne Wert |
-| UTCI (Oberflächenmodus) | nachberechnet aus Luftvorgabe, q, `rtm_mrt`, 10-m-Profilwind | nur relativ; Dächer ohne Wert |
+| UTCI (Oberflächenmodus) | nachberechnet aus Luftvorgabe, q, `rtm_mrt`, 10-m-Profilwind | bedingter Modellwert; Luft und Wind vorgegeben, Messgüte separat nachzuweisen; Dächer ohne Wert |
 | Θ (Oberflächenmodus) | unterste xy-Höhe, im Vorlauf vorgegebene Luft | höhere Ebenen werden im Vorlauf nicht fortgeschrieben |
 | T_mrt, UTCI PALM-BIO Mittel | BIO aus gemittelten Eingängen | nur LES, ruhiger als Momentanwerte |
 

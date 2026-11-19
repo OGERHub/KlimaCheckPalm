@@ -7,6 +7,35 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Arbeitsregeln um das generelle Verbot privilegierter Agentenausführung und
+  Rechteproben ergänzt. Arbeitsstand/Roadmap konsolidiert, technische Exportprüfung
+  als durchgeführt eingeordnet und Rechtevorfall von ungeklärten Thread-Aussetzern
+  getrennt dokumentiert; spätere Hauptthreadantwort ausdrücklich festgehalten.
+- Aussagegrenze des Oberflächenmodus in Wissenschaft, Webhilfe, Parameterhilfe
+  und UTCI-Beschriftung präzisiert: bedingte Modellwerte bei vorgegebener Luft
+  und Wind, Messgüte separat nachzuweisen. Keine Änderung der Berechnung.
+
+- Erreichbarkeits-Watchdog mit getrennten Web-/Tunnelrollen, HTTP-/Metrikproben,
+  Zeitabständen und CPU/RAM/I/O-Druck. Begrenzte Dienstneustarts nach Fehlerfolge,
+  keine Eingriffe in PALM oder Netzwerkverbindungen. Eigener systemd-Nutzerwebdienst
+  und Watchdogtimer als geprüftes Einrichtungspaket, Aktivierung separat.
+- Gemeinsames Shellkommando `scripts/dienste.sh start|stop|neustart|status` sowie
+  ausdrückliche einmalige Einrichtung. Vor bewusstem Stopp zuerst Watchdogs
+  anhalten; keine PALM-Signale oder unkontrollierten Web-Doppelstarts.
+  Korrekte Nutzerzuordnung auch beim sudo-Aufruf; ausdrückliche Auswahl über
+  `--nutzer LOGIN` für Root-Shells ohne ursprüngliche Nutzerkennung.
+
+- Private Szenarien mit beständiger Erstellerzuordnung, Pflichttyp und Tags.
+  Sichtbarkeit und Bearbeitbarkeit je Zugang getrennt; gemeinsame Bearbeitung
+  ausdrücklich durch Admin freigebbar, Ist unveränderlich. Automatische Szenarioversionen, Wiederherstellung als
+  neue Kopie, Archivorganisation und Schutz fertiger Läufe vor Neustart.
+- Admin-Ergebniskatalog für fertige Ergebnisse und Teilausgaben, einschließlich
+  projektloser Alttests, mit Direktlinks, gefilterter Sammelfreigabe und Rücknahme.
+  Altbestand bleibt innerhalb zulässiger Projekte lesend verfügbar.
+  Assistent als erster Reiter im Bedienfenster. Redaktionelle
+  In-App-Neuigkeiten mit getrenntem Entwurf, Vorschau und Veröffentlichung;
+  lokale Lesemarkierung, kein E-Mail-Versand. Neue Betriebsanleitung in der Hilfe.
+
 - Auch normale Rezeptassistenten schwebend und verschiebbar, mit erhaltener
   Kartennutzung und Szenariokopie. Gespeicherte Lernpfade als gekennzeichnete,
   schreibgeschützte Admin-Vorschau unter Simulation und aus dem Profileditor.

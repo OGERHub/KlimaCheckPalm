@@ -1,0 +1,11 @@
+[Unit]
+Description=KlimaCheck: Tunnel jede Minute prüfen
+
+[Timer]
+OnBootSec=90
+OnUnitActiveSec=60
+AccuracySec=5
+Unit=klimacheck-tunnel-watchdog.service
+
+[Install]
+WantedBy=timers.target

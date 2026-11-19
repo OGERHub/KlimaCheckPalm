@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const html=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/admin.html'),'utf8');
 const code=html.match(/<script id="admin-tabs-script">([\s\S]*?)<\/script>/)[1];
 const panels=new Map(),tabs=[],ereignisse=new Map();let fokus=null;
-for(const name of ['simulationen','profile','nutzer','json']){
+for(const name of ['simulationen','profile','nutzer','json','neuigkeiten']){
  const id='admin-panel-'+name;panels.set(id,{hidden:true});
  const attrs={'aria-controls':id,'aria-selected':'false'};
  tabs.push({dataset:{adminTab:name},tabIndex:-1,setAttribute:(k,v)=>attrs[k]=v,getAttribute:k=>attrs[k],focus:()=>fokus=name});
@@ -17,9 +17,9 @@ vm.createContext(c);vm.runInContext(code,c);
 function aktiv(name){for(const t of tabs){assert.equal(t.getAttribute('aria-selected'),String(t.dataset.adminTab===name));assert.equal(panels.get(t.getAttribute('aria-controls')).hidden,t.dataset.adminTab!==name);assert.equal(t.tabIndex,t.dataset.adminTab===name?0:-1)}}
 aktiv('profile');tabs[0].onclick();aktiv('simulationen');assert.equal(c.location.hash,'#tab=simulationen');
 tabs[2].onclick();aktiv('nutzer');tabs[1].onclick();aktiv('profile');
-let verhindert=0;tabs[1].onkeydown({key:'End',preventDefault:()=>verhindert++});aktiv('json');assert.equal(fokus,'json');
-tabs[3].onkeydown({key:'ArrowRight',preventDefault:()=>verhindert++});aktiv('simulationen');
-tabs[0].onkeydown({key:'ArrowLeft',preventDefault:()=>verhindert++});aktiv('json');
+let verhindert=0;tabs[1].onkeydown({key:'End',preventDefault:()=>verhindert++});aktiv('neuigkeiten');assert.equal(fokus,'neuigkeiten');
+tabs[4].onkeydown({key:'ArrowRight',preventDefault:()=>verhindert++});aktiv('simulationen');
+tabs[0].onkeydown({key:'ArrowLeft',preventDefault:()=>verhindert++});aktiv('neuigkeiten');
 tabs[3].onkeydown({key:'Home',preventDefault:()=>verhindert++});aktiv('simulationen');assert.equal(verhindert,4);
 c.location.hash='#tab=unbekannt';ereignisse.get('hashchange')();aktiv('simulationen');
 console.log('Admin-Tabs: Hashwahl, Mausklick, Tastatur, Fokus und eine sichtbare Seite geprüft.');

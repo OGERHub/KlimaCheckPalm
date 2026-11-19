@@ -11,13 +11,14 @@ from __future__ import annotations
 
 from pathlib import Path
 import threading
+import json
 
 import numpy as np
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, StrictBool
 
-from . import benutzer, besuche, ergebnisse, lieferung, plan, profile, schnitte, werkzeuge, zugang
+from . import benutzer, besuche, ergebnisse, lieferung, neuigkeiten, plan, profile, schnitte, werkzeuge, zugang
 from .batch import Batches
 from .speicher import Speicher
 
@@ -43,12 +44,21 @@ def history_datei():
     return benutzer_speicher().datei.with_name("benutzer_history.json")
 
 
+def neuigkeiten_speicher():
+    return neuigkeiten.Neuigkeiten(sp.k.daten / "gemeinsam/neuigkeiten.json")
+
+
 def nutzerprofil(request):
     """Middleware und Profilantwort verwenden denselben Stand je Anfrage."""
     if not hasattr(request.state, "nutzerprofil"):
-        z = benutzer.aufloesen(benutzer_speicher().lesen(),
+        d = benutzer_speicher().lesen()
+        z = benutzer.aufloesen(d,
             request.cookies.get(benutzer.COOKIE), profil_speicher().lesen())
         projektzuordnung_pruefen(z, z["profil"])
+        akteur = {"id": z["zugangs_id"], "kennung": z["kennung"], "admin": False}
+        z["szenarien"] = benutzer.freigaben(d, akteur, z["projekte"], sp.szenarien, z.get("szenarien"))
+        z["revision"] = profile.revision({"basis": z["revision"], "szenarien": z["szenarien"]})
+        request.state.ordnung = d
         request.state.nutzerprofil = z
     return request.state.nutzerprofil
 
@@ -60,6 +70,9 @@ def projektzuordnung_pruefen(n, p):
             raise ValueError("Ein zugewiesenes Projekt ist im Unterrichtsprofil nicht freigegeben")
     if n["startszenario"] not in sp.szenarien(n["projekt"]):
         raise ValueError("Das zugewiesene Startszenario existiert im Projekt nicht")
+    for projekt, grenze in n.get("szenarien", {}).items():
+        if not set(grenze["sichtbar"]) <= set(sp.szenarien(projekt)):
+            raise ValueError("Eine Szenariofreigabe enthält ein nicht vorhandenes Szenario")
 
 
 def projekt_anfrage_pruefen(projekte, methode, pfad, q, d):
@@ -71,18 +84,116 @@ def projekt_anfrage_pruefen(projekte, methode, pfad, q, d):
     for k in ("fall", "vergleich"):
         if a.get(k):
             profile.fall_pruefen(sp, grenze, a[k])
-    if pfad.startswith("/api/batch") and a.get("name"):
+    if pfad.startswith("/api/batch") and a.get("name") and not (pfad == "/api/batch" and methode == "POST"):
         if bt._lesen(a["name"])["standort"] not in projekte:
             raise profile.Verboten("Batch gehört nicht zum zugewiesenen Projekt")
 
 
 def projektkatalog():
-    return [{**p, "szenarien": sp.szenarien(p["id"])} for p in sp.standorte()]
+    d = benutzer_speicher().lesen()
+    return [{**p, "szenarien": sp.szenarien(p["id"]),
+             "eigentum": {name: d.get("szenarioeigentum", {}).get(p["id"]+"/"+name)
+                          for name in sp.szenarien(p["id"])}} for p in sp.standorte()]
+
+
+def fall_zuordnung(fall):
+    job = sp.k.jobs / sp._fall(fall)
+    for suffix in ("fall", "rezept", "webprofil"):
+        datei = job / f"{fall}_{suffix}.json"
+        if datei.exists():
+            f = json.loads(datei.read_text(encoding="utf-8"))
+            if suffix == "rezept":
+                return f["projekt"]["kennung"], f["projekt"]["szenario"]
+            return f.get("standort_id"), f.get("szenario_name", f.get("szenario"))
+    raise ValueError("Fall ohne lesbare Projekt-/Szenariozuordnung")
+
+
+def lauf_erlaubt(fall, schreiben=False, akteur=None, ordnung=None, grenzen=None):
+    a = profile.AKTEUR.get() if akteur is None else akteur
+    if a is None or a["admin"]:
+        return True
+    d = profile.ORDNUNG.get() if ordnung is None else ordnung
+    e = (d or {}).get("laufordnung", {}).get(fall)
+    if e and e["ersteller_id"] == a["id"]:
+        return True
+    if schreiben:
+        return False
+    job = sp.k.jobs / sp._fall(fall)
+    if e is None:
+        # Bestand nicht durch die Einführung privater neuer Arbeiten verschwinden lassen.
+        return (job / f"{fall}_fall.json").exists()
+    return bool(e.get("freigegeben") and ((job / "FERTIG").exists() or sp._teilausgabe(job, fall)))
+
+
+def szenario_anfrage_pruefen(grenzen, methode, pfad, q, d, akteur=None, ordnung=None):
+    if not grenzen:
+        return
+    a = {**q, **d}
+    lesen_post = {"/api/antrieb/vorschau", "/api/ergebnis/reihe", "/api/ergebnis/bilanz", "/api/ergebnis/tiefe",
+                  "/api/export", "/api/modell/export", "/api/lieferung/roh", "/api/lauf/log/oeffnen"}
+    schreiben = methode not in ("GET", "HEAD", "OPTIONS") and pfad not in lesen_post
+    quelle_lesen = pfad in ("/api/fall", "/api/fall/vorbereiten", "/api/berechnen", "/api/fall/formular")
+    def pruefen(sid, sz, edit=False):
+        if not profile.szenario_erlaubt(sid, sz, edit, grenzen):
+            raise profile.Verboten("Szenario ist für diesen Zugang schreibgeschützt; zuerst eine Kopie anlegen" if edit
+                                   else "Szenario ist für diesen Zugang nicht sichtbar")
+    if a.get("standort") is not None:
+        if methode == "POST" and pfad == "/api/szenario":
+            pruefen(a["standort"], a.get("kopie_von", "ist"))
+        elif a.get("szenario") is not None or pfad in ("/api/zustand", "/api/schatten"):
+            pruefen(a["standort"], a.get("szenario", "ist"), schreiben and not quelle_lesen)
+        if pfad.startswith("/api/szenario/version") or (pfad == "/api/szenario" and a.get("version")):
+            sz = a.get("szenario", a.get("kopie_von", "ist"))
+            e = (ordnung or {}).get("szenarioeigentum", {}).get(a["standort"]+"/"+sz)
+            if not e or e["ersteller_id"] != (akteur or {}).get("id"):
+                raise profile.Verboten("Frühere Szenarioversionen sind nur für den Ersteller und Admins zugänglich")
+        if methode == "POST" and pfad == "/api/batch":
+            for e in a.get("eintraege", []):
+                pruefen(a["standort"], e.get("szenario", "ist"))
+    for k in ("fall", "vergleich"):
+        if a.get(k):
+            if not lauf_erlaubt(a[k], schreiben and k == "fall" and not quelle_lesen and pfad != "/api/fall/archiv", akteur, ordnung, grenzen):
+                raise profile.Verboten("Dieser Modelllauf ist privat oder nur lesend freigegeben")
+    if pfad.startswith("/api/batch") and a.get("name") and not (pfad == "/api/batch" and methode == "POST"):
+        b = bt._lesen(a["name"])
+        for e in b["eintraege"]:
+            if not lauf_erlaubt(e["fall"], schreiben, akteur, ordnung, grenzen):
+                raise profile.Verboten("Batch enthält nicht freigegebene Modellläufe")
+
+
+def szenario_anlegen_antwort(request, sid, name, erzeugen, *, typ, tags):
+    """Neue Kopie und ihre private Zugangsfreigabe zusammen abschließen."""
+    typ, tags = benutzer.szenariokennung(typ, tags)
+    with sp._sperre:
+        erzeugen()
+        z = getattr(request.state, "nutzerprofil", None)
+        akteur = profile.AKTEUR.get() or {"id": "admin", "kennung": "Admin", "admin": True}
+        try:
+            vorlage = sp.szenario(sid, name).get("kopie_von")
+            d = benutzer_speicher().szenario_registrieren(akteur, sid, name, vorlage, typ=typ, tags=tags)
+        except Exception:
+            sp._sz_datei(sid, name).unlink()
+            raise
+        grenzen = profile.SZENARIEN.get()
+        if z:
+            n = d["benutzer"][z["kennung"]]
+            grenzen = benutzer.freigaben(d, akteur, z["projekte"], sp.szenarien, n.get("szenarien"))
+        elif not akteur["admin"]:
+            grenzen = benutzer.freigaben(d, akteur, list((grenzen or {}).keys()), sp.szenarien)
+        token = profile.SZENARIEN.set(grenzen)
+        ordnung = profile.ORDNUNG.set(d)
+        try:
+            return sp.zustand(sid, name)
+        finally:
+            profile.SZENARIEN.reset(token)
+            profile.ORDNUNG.reset(ordnung)
 
 
 def _sichtbar(liste, feld, kennung):
     p = profile.AKTUELL.get()
-    return [e for e in liste if profile.auswahl(p, feld, e.get(kennung))]
+    return [e for e in liste if profile.auswahl(p, feld, e.get(kennung)) and
+            (feld != "projekte" or kennung == "id" or profile.szenario_erlaubt(e.get(kennung), e.get("szenario_name", e.get("szenario")))) and
+            (not e.get("fall") or lauf_erlaubt(e["fall"]))]
 
 
 def _baumnamen():
@@ -93,6 +204,8 @@ def _baumnamen():
 def _fehler(fn):
     try:
         return fn()
+    except profile.Konflikt as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
     except profile.Verboten as e:
         raise HTTPException(status_code=403, detail=str(e)) from e
     except (ValueError, FileNotFoundError) as e:
@@ -130,7 +243,7 @@ async def zugang_pruefen(request: Request, call_next):
         public = benutzer.oeffentlich()
     except ValueError as e:
         return JSONResponse({"detail": str(e)}, status_code=403)
-    if public or admin or pfad in offen or pfad in ("/benutzer.js", "/pipeline.js", "/kartenwerte.js", "/fallformular.js", "/anmeldelink.js") or zugang.erlaubt(pfad, host, request.cookies.get(zugang.COOKIE), request.headers.get(zugang.KOPF)):
+    if public or admin or pfad in offen or pfad in ("/benutzer.js", "/pipeline.js", "/freigaben.js", "/neuigkeiten.js", "/kartenwerte.js", "/fallformular.js", "/anmeldelink.js") or zugang.erlaubt(pfad, host, request.cookies.get(zugang.COOKIE), request.headers.get(zugang.KOPF)):
         # Ein auf localhost offener LAN-Zugang verleiht niemals Adminrechte.
         if pfad.startswith("/api/admin/") and pfad not in offen and not admin:
             return JSONResponse({"detail": "Admin-Anmeldung erforderlich"}, status_code=401)
@@ -142,7 +255,7 @@ async def zugang_pruefen(request: Request, call_next):
         p = None
         zuordnung = None
         try:
-            if not admin and pfad not in offen and pfad not in ("/anmelden", "/api/anmelden", "/benutzer.js", "/pipeline.js", "/kartenwerte.js", "/fallformular.js", "/anmeldelink.js"):
+            if not admin and pfad not in offen and pfad not in ("/anmelden", "/api/anmelden", "/benutzer.js", "/pipeline.js", "/freigaben.js", "/neuigkeiten.js", "/kartenwerte.js", "/fallformular.js", "/anmeldelink.js"):
                 if public:
                     try:
                         zuordnung = nutzerprofil(request)
@@ -164,19 +277,54 @@ async def zugang_pruefen(request: Request, call_next):
                             return JSONResponse({"detail": "JSON-Objekt erwartet"}, status_code=400)
                     if zuordnung:
                         projekt_anfrage_pruefen(zuordnung["projekte"], request.method, pfad, dict(request.query_params), body)
+                        szenario_anfrage_pruefen(zuordnung.get("szenarien", {}), request.method, pfad, dict(request.query_params), body,
+                            {"id": zuordnung["zugangs_id"], "admin": False}, request.state.ordnung)
                     if not profile.offen(p):
                         profile.pruefe_anfrage(sp, bt, p, request.method, pfad, dict(request.query_params), body)
         except profile.Verboten as e:
             return JSONResponse({"detail": str(e)}, status_code=403)
         except (ValueError, OSError, KeyError, TypeError) as e:
             return JSONResponse({"detail": f"Profil oder Anfrage ungültig: {e}"}, status_code=400)
+        akteur = {"id": "admin" if admin else "lan", "kennung": "Admin" if admin else "Gemeinsamer LAN-Zugang", "admin": admin}
+        grenzen = None
+        ordnung = getattr(request.state, "ordnung", None)
+        if zuordnung:
+            akteur = {"id": zuordnung["zugangs_id"], "kennung": zuordnung["kennung"], "admin": False}
+            grenzen = zuordnung["szenarien"]
+        elif not admin and p is not None:
+            try:
+                ordnung = benutzer_speicher().lesen()
+            except (ValueError, OSError):
+                return JSONResponse({"detail": "Zugangsverwaltung nicht lesbar; Szenarioschutz kann nicht geprüft werden"}, status_code=403)
+            projekte = [e["id"] for e in sp.standorte() if profile.auswahl(p, "projekte", e["id"])]
+            grenzen = benutzer.freigaben(ordnung, akteur, projekte, sp.szenarien)
+            try:
+                body = await request.json() if request.method == "POST" and pfad != "/api/plan" else {}
+                if not isinstance(body, dict):
+                    return JSONResponse({"detail": "JSON-Objekt erwartet"}, status_code=422)
+                szenario_anfrage_pruefen(grenzen, request.method, pfad, dict(request.query_params), body, akteur, ordnung)
+            except profile.Verboten as e:
+                return JSONResponse({"detail": str(e)}, status_code=403)
+            except (ValueError, OSError, KeyError, TypeError) as e:
+                return JSONResponse({"detail": f"Szenariozugang ungültig: {e}"}, status_code=400)
+        if ordnung is None and admin and not pfad.startswith("/api/admin/"):
+            try:
+                ordnung = benutzer_speicher().lesen()
+            except (ValueError, OSError):
+                return JSONResponse({"detail": "Zugangsverwaltung nicht lesbar"}, status_code=403)
         token = profile.AKTUELL.set(None if profile.offen(p) else p)
         projekt_token = profile.PROJEKTE.set(tuple(zuordnung["projekte"]) if zuordnung else None)
+        szenario_token = profile.SZENARIEN.set(grenzen)
+        akteur_token = profile.AKTEUR.set(akteur)
+        ordnung_token = profile.ORDNUNG.set(ordnung)
         try:
             return await call_next(request)
         finally:
             profile.AKTUELL.reset(token)
             profile.PROJEKTE.reset(projekt_token)
+            profile.SZENARIEN.reset(szenario_token)
+            profile.AKTEUR.reset(akteur_token)
+            profile.ORDNUNG.reset(ordnung_token)
     if request.url.path.startswith("/api/"):
         return JSONResponse({"detail": "Zugangsschlüssel fehlt oder ist falsch: /anmelden"}, status_code=401)
     return RedirectResponse("/anmelden", status_code=303)
@@ -296,6 +444,39 @@ def admin_session(request: Request):
             "eingerichtet": bool(profile.admin_passwort())}
 
 
+@app.get("/neuigkeiten.js")
+def neuigkeiten_script():
+    return FileResponse(STATIC / "neuigkeiten.js", media_type="text/javascript")
+
+
+@app.get("/api/neuigkeiten")
+def neuigkeiten_lesen():
+    return _fehler(lambda: {"neuigkeit": neuigkeiten_speicher().lesen()["veroeffentlicht"]})
+
+
+def neuigkeiten_admin_antwort(d):
+    return {"konfiguration": d, "revision": profile.revision(d)}
+
+
+@app.get("/api/admin/neuigkeiten")
+def neuigkeiten_admin_lesen():
+    return _fehler(lambda: neuigkeiten_admin_antwort(neuigkeiten_speicher().lesen()))
+
+
+class NeuigkeitSpeichern(BaseModel):
+    entwurf: dict
+    revision: str
+    aktion: str
+
+
+@app.post("/api/admin/neuigkeiten")
+def neuigkeiten_admin_speichern(q: NeuigkeitSpeichern):
+    try:
+        return _fehler(lambda: neuigkeiten_admin_antwort(neuigkeiten_speicher().speichern(q.entwurf, q.revision, q.aktion)))
+    except profile.Konflikt as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+
+
 class AdminAnmeldung(BaseModel):
     passwort: str
 
@@ -343,12 +524,53 @@ class BenutzerSpeichern(BaseModel):
 def admin_benutzer():
     d = _fehler(benutzer_speicher().lesen)
     return {"konfiguration": d, "revision": _revision(d), "oeffentlich": benutzer.oeffentlich(),
-            "projekte": _fehler(projektkatalog)}
+            "projekte": _fehler(projektkatalog), "szenariofreigaben": True,
+            "standardfreigaben": {k: benutzer.freigaben(d, {"id": benutzer.zugangs_id(k, n)}, n["projekte"], sp.szenarien)
+                                  for k, n in d["benutzer"].items()}}
 
 
 @app.get("/api/admin/praesenz")
 def admin_praesenz():
     return kontakte.uebersicht(history_datei(), _fehler(benutzer_speicher().lesen))
+
+
+@app.get("/api/admin/freigaben")
+def ergebnisfreigaben():
+    d = _fehler(benutzer_speicher().lesen)
+    aus = []
+    for p in sp.k.jobs.glob("*/*_fall.json"):
+        fertig = (p.parent / "FERTIG").exists()
+        if not fertig and not sp._teilausgabe(p.parent, p.parent.name):
+            continue
+        f = json.loads(p.read_text(encoding="utf-8"))
+        fall = p.parent.name
+        e = d.get("laufordnung", {}).get(fall, {})
+        sz = d.get("szenarioeigentum", {}).get(str(f.get("standort_id"))+"/"+str(f.get("szenario_name")), {})
+        aus.append({"fall": fall, "projekt": f.get("standort_id") or "", "szenario": f.get("szenario_name") or "",
+                    "zustand": "fertig" if fertig else "Teilausgabe – Lauf nicht abgeschlossen",
+                    "ersteller": e.get("ersteller", "Altbestand – Ersteller nicht erfasst"),
+                    "typ": sz.get("typ", "Einordnung offen"), "tags": sz.get("tags", []),
+                    "freigegeben": e.get("freigegeben", True), "archiviert": e.get("archiviert", False)})
+    return {"faelle": sorted(aus, key=lambda f: (f["projekt"], f["fall"]))}
+
+
+class ErgebnisFreigabe(BaseModel):
+    faelle: list[str]
+    freigegeben: StrictBool = True
+
+
+@app.post("/api/admin/freigaben")
+def ergebnisse_freigeben(q: ErgebnisFreigabe):
+    def freigeben():
+        if not q.faelle or len(q.faelle) > 200 or len(set(q.faelle)) != len(q.faelle):
+            raise ValueError("Eine bis 200 verschiedene Simulationen auswählen")
+        for fall in q.faelle:
+            job = sp.k.jobs / sp._fall(fall)
+            if (not (job / "FERTIG").exists() and not sp._teilausgabe(job, fall)) or not (job / f"{fall}_fall.json").exists():
+                raise ValueError("Nur Modellläufe mit fertiger oder vorhandener Teilausgabe können freigegeben werden")
+        benutzer_speicher().laeufe_freigeben(q.faelle, q.freigegeben)
+        return {"anzahl": len(q.faelle), "freigegeben": q.freigegeben}
+    return _fehler(freigeben)
 
 
 @app.post("/api/admin/benutzer/token")
@@ -359,7 +581,13 @@ def admin_benutzer_token():
 @app.post("/api/admin/benutzer")
 def admin_benutzer_speichern(q: BenutzerSpeichern):
     try:
-        d = benutzer_speicher().speichern(q.konfiguration, q.revision, profil_speicher().lesen(), projektzuordnung_pruefen)
+        alt = benutzer_speicher().lesen()
+        def zuordnung(n, p):
+            projektzuordnung_pruefen(n, p)
+            rechte = benutzer.freigaben(alt, {"id": n["zugangs_id"]}, n["projekte"], sp.szenarien, n.get("szenarien"))
+            if n["startszenario"] not in rechte[n["projekt"]]["sichtbar"]:
+                raise ValueError("Das Startszenario ist für diesen Zugang nicht sichtbar")
+        d = benutzer_speicher().speichern(q.konfiguration, q.revision, profil_speicher().lesen(), zuordnung)
     except profile.Konflikt as e:
         raise HTTPException(status_code=409, detail=str(e)) from e
     except (ValueError, OSError, KeyError, TypeError) as e:
@@ -386,6 +614,11 @@ def admin_pipeline():
 @app.get("/pipeline.js")
 def pipeline_js():
     return FileResponse(STATIC / "pipeline.js", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/freigaben.js")
+def freigaben_js():
+    return FileResponse(STATIC / "freigaben.js", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/admin/katalog")
@@ -444,8 +677,9 @@ def unterrichtsprofil(request: Request):
     p = zuordnung["profil"] if zuordnung else d["profile"][d["aktiv"]]
     return {"id": zuordnung["id"] if zuordnung else d["aktiv"],
             "revision": zuordnung["revision"] if zuordnung else _revision(d), "admin": admin, "profil": p,
-            "rechnung": profile.rechenwerte(p), "offen": profile.offen(p),
+            "rechnung": profile.rechenwerte(p), "offen": profile.offen(p), "szenarioschutz": 1,
             "zugang_loeschbar": bool(zuordnung),
+            "szenarien": zuordnung["szenarien"] if zuordnung else None,
             "besuch": besuch, "start": {"projekt": zuordnung["projekt"], "szenario": zuordnung["startszenario"],
                       "projekte": zuordnung["projekte"]} if zuordnung else None}
 
@@ -494,16 +728,39 @@ class NeuesSzenario(BaseModel):
     standort: str
     name: str
     kopie_von: str = "ist"
+    typ: str
+    tags: list[str]
+    version: str | None = None
 
 
 @app.post("/api/szenario")
-def szenario_neu(q: NeuesSzenario):
-    return _fehler(lambda: (sp.neues_szenario(q.standort, q.name, q.kopie_von), sp.zustand(q.standort, q.name))[1])
+def szenario_neu(q: NeuesSzenario, request: Request):
+    return _fehler(lambda: szenario_anlegen_antwort(request, q.standort, q.name,
+                         lambda: sp.neues_szenario(q.standort, q.name, q.kopie_von) if q.version is None else
+                         sp.szenario_import(q.standort, q.name, sp.szenario_version(q.standort, q.kopie_von, q.version),
+                                            kopie_von=q.kopie_von, vorlagenversion=q.version), typ=q.typ, tags=q.tags))
 
 
 @app.delete("/api/szenario")
 def szenario_loeschen(standort: str, szenario: str):
-    return _fehler(lambda: (sp.loesche_szenario(standort, szenario), sp.zustand(standort, "ist"))[1])
+    raise HTTPException(status_code=403, detail="Szenarien werden archiviert; Originaldateien bleiben erhalten")
+
+
+class SzenarioArchiv(BaseModel):
+    standort: str
+    szenario: str
+    archiviert: StrictBool = True
+
+
+@app.post("/api/szenario/archiv")
+def szenario_archiv(q: SzenarioArchiv):
+    def ordnen():
+        if q.szenario == "ist":
+            raise ValueError("Ist bleibt als Referenz erhalten")
+        sp.szenario(q.standort, q.szenario)
+        benutzer_speicher().archivieren(profile.AKTEUR.get(), "szenarioeigentum", q.standort+"/"+q.szenario, q.archiviert)
+        return {"archiviert": q.archiviert}
+    return _fehler(ordnen)
 
 
 class Massnahme(BaseModel):
@@ -582,11 +839,19 @@ class Import(BaseModel):
     standort: str
     name: str
     inhalt: dict
+    typ: str
+    tags: list[str]
 
 
 @app.post("/api/szenario/import")
-def szenario_import(q: Import):
-    return _fehler(lambda: (sp.szenario_import(q.standort, q.name, q.inhalt), sp.zustand(q.standort, q.name))[1])
+def szenario_import(q: Import, request: Request):
+    return _fehler(lambda: szenario_anlegen_antwort(request, q.standort, q.name,
+                         lambda: sp.szenario_import(q.standort, q.name, q.inhalt), typ=q.typ, tags=q.tags))
+
+
+@app.get("/api/szenario/versionen")
+def szenario_versionen(standort: str, szenario: str):
+    return _fehler(lambda: sp.szenario_versionen(standort, szenario))
 
 
 def _projekt_ordner(standort: str) -> Path:
@@ -661,13 +926,15 @@ def lauf_log(fall: str, datei: str = "palmrun.log", zeilen: int = 200):
 def belegt():
     laeufe = sp.aktive_laeufe()
     p = profile.AKTUELL.get()
-    if profile.PROJEKTE.get() is not None or (p is not None and p["unterricht"]["projekte"] is not None):
+    if profile.PROJEKTE.get() is not None or profile.SZENARIEN.get() is not None or (p is not None and p["unterricht"]["projekte"] is not None):
         import json
         sichtbar = []
         for fall in laeufe:
             f = sp.k.jobs / fall / f"{fall}_fall.json"
-            if f.exists() and profile.auswahl(p, "projekte", json.loads(f.read_text()).get("standort_id")):
-                sichtbar.append(fall)
+            if f.exists():
+                meta = json.loads(f.read_text())
+                if profile.auswahl(p, "projekte", meta.get("standort_id")) and lauf_erlaubt(fall):
+                    sichtbar.append(fall)
         laeufe = sichtbar
     return {"laeufe": laeufe}
 
@@ -859,10 +1126,19 @@ def _einstellungen(q: BaseModel) -> dict:
 
 
 def _web_snapshot(q, f):
+    akteur = profile.AKTEUR.get()
+    if akteur:
+        benutzer_speicher().lauf_registrieren(akteur, f["fall"])
     p = profile.AKTUELL.get()
     if p is not None:
         geliefert = {k: v for k, v in q.model_dump(exclude_unset=True).items() if k in sp.EINSTELLUNGEN}
         profile.snapshot(sp, f["fall"], profile.einstellungen(p, geliefert), q.standort)
+    return f
+
+
+def lauf_erfassen(f):
+    if profile.AKTEUR.get():
+        benutzer_speicher().lauf_registrieren(profile.AKTEUR.get(), f["fall"])
     return f
 
 
@@ -879,13 +1155,13 @@ def rezept_vorbereiten(q: Fall):
         profile.snapshot(sp, v["fall"], profile.einstellungen(profile.AKTUELL.get(), {
             k: val for k, val in q.model_dump(exclude_unset=True).items() if k in sp.EINSTELLUNGEN
         }) if profile.AKTUELL.get() is not None else {k: getattr(q, k) for k in sp.EINSTELLUNGEN}, q.standort)
-        return sp.fall_rezept(v["fall"])
+        return lauf_erfassen(sp.fall_rezept(v["fall"]))
     return _fehler(vorbereiten)
 
 
 @app.get("/api/fall/rezepte")
 def rezept_liste(standort: str):
-    return _fehler(lambda: sp.fall_rezepte(standort))
+    return [r for r in _fehler(lambda: sp.fall_rezepte(standort)) if lauf_erlaubt(r["fall"])]
 
 
 @app.get("/api/fall/formular")
@@ -972,7 +1248,7 @@ def formular_speichern(q: RezeptFormular):
             meta = sp.k.jobs / d["fall"] / f'{d["fall"]}_webprofil.json'
             m = json.loads(meta.read_text());m["wetter_bearbeitet"] = True
             meta.write_text(json.dumps(m,ensure_ascii=False,indent=2)+"\n")
-        return d
+        return lauf_erfassen(d)
     return _fehler(speichern)
 
 
@@ -1051,16 +1327,41 @@ def log_datei(fall: str, datei: str = "palmrun.log"):
 
 @app.get("/api/faelle")
 def faelle(standort: str | None = None):
-    return _sichtbar(_fehler(lambda: sp.faelle(standort)), "projekte", "standort_id")
+    liste = [f for f in _fehler(lambda: sp.faelle(standort))
+             if profile.auswahl(profile.AKTUELL.get(), "projekte", f.get("standort_id")) and lauf_erlaubt(f["fall"])]
+    d, a = profile.ORDNUNG.get() or {}, profile.AKTEUR.get() or {"id": "admin", "admin": True}
+    for f in liste:
+        e = d.get("laufordnung", {}).get(f["fall"]) or {}
+        eigen = e.get("ersteller_id") == a["id"]
+        f["organisation"] = {"eigen": eigen, "archiviert": e.get("archiviert", False), "freigegeben": e.get("freigegeben", not e),
+                             "ersteller": e.get("ersteller", "Altbestand – Ersteller nicht erfasst") if a["admin"] else "Eigene Arbeit" if eigen else "Referenz"}
+    return liste
 
 
 @app.delete("/api/fall")
-def fall_loeschen(fall: str):
+def fall_loeschen(fall: str, bestaetigung: str = ""):
+    if not (profile.AKTEUR.get() or {}).get("admin") or bestaetigung != fall:
+        raise HTTPException(status_code=403, detail="Endgültiges Löschen nur durch Admin mit genauer Fallkennung; sonst archivieren")
     return _fehler(lambda: sp.fall_loeschen(fall))
 
 
 class Lauf(BaseModel):
     fall: str
+
+
+class LaufArchiv(BaseModel):
+    fall: str
+    archiviert: StrictBool = True
+
+
+@app.post("/api/fall/archiv")
+def fall_archiv(q: LaufArchiv):
+    def ordnen():
+        if sp.lauf_status(q.fall)["zustand"] in ("laeuft", "wartet"):
+            raise ValueError("Laufende oder wartende Simulationen bleiben in der aktiven Übersicht")
+        benutzer_speicher().archivieren(profile.AKTEUR.get(), "laufordnung", q.fall, q.archiviert)
+        return {"archiviert": q.archiviert}
+    return _fehler(ordnen)
 
 
 @app.post("/api/lauf")
@@ -1280,7 +1581,8 @@ class NeuerBatch(BaseModel):
 
 @app.get("/api/batches")
 def batches(standort: str | None = None):
-    return _sichtbar(_fehler(lambda: bt.liste(standort)), "projekte", "standort")
+    return [b for b in _fehler(lambda: bt.liste(standort)) if profile.auswahl(profile.AKTUELL.get(), "projekte", b["standort"]) and
+            all(lauf_erlaubt(e["fall"]) for e in bt._lesen(b["name"])["eintraege"])]
 
 
 @app.post("/api/batch")
@@ -1290,6 +1592,8 @@ def batch_anlegen(q: NeuerBatch):
         werte = [profile.einstellungen(p, e.einstellungen) for e in q.eintraege]
         d = bt.anlegen(q.name, q.standort, [dict(e.model_dump(), einstellungen=_reihe_kennung(w))
                                           for e, w in zip(q.eintraege, werte)], q.notiz)
+        for e in d["eintraege"]:
+            lauf_erfassen(e)
         if p is not None:
             for e, w in zip(d["eintraege"], werte):
                 profile.snapshot(sp, e["fall"], w, q.standort)

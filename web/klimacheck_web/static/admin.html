@@ -23,6 +23,7 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
 .pipeline-fall td:first-child{border-left:5px solid var(--domain-farbe)}
 .inhalt-ist{color:#174f78;background:#eaf3fb;border-color:#9ebbd0}.inhalt-entsiegelung,.inhalt-belag{color:#79500b;background:#fff5d8;border-color:#d7b469}.inhalt-baeume{color:#1e6433;background:#eaf6e9;border-color:#91bc92}.inhalt-kombi{color:#623b8c;background:#f3eafa;border-color:#b499cc}.inhalt-gesamt{color:#873d66;background:#faecf4;border-color:#cd9bb5}.inhalt-streuung{color:#3e5675;background:#edf0f8;border-color:#a3b0cb}.inhalt-pruefung,.inhalt-referenz{color:#4d5862;background:#f0f2f4;border-color:#aeb8c0}.inhalt-variante{color:#8a4c27;background:#fff0e6;border-color:#d5a486}
 #pipeline table{border-collapse:collapse;width:100%;font-size:.9rem}#pipeline th,#pipeline td{text-align:left;vertical-align:top;padding:10px;border-bottom:1px solid #dbe4e5}#pipeline thead th{background:#f2f6f6}#pipeline td:first-child{min-width:210px;overflow-wrap:anywhere}#pipeline td:nth-child(3),#pipeline td:nth-child(4){min-width:190px}#pipeline_fehler{white-space:pre-wrap}
+.nutzer-projekt{border:1px solid #dbe4e5;border-radius:5px;padding:8px;min-width:220px}.nutzer-szenarien{border-collapse:collapse;width:100%;font-size:.9rem}.nutzer-szenarien th,.nutzer-szenarien td{padding:5px;text-align:left;border-bottom:1px solid #dbe4e5}.nutzer-szenarien td:first-child{overflow-wrap:anywhere}
 
 .admin-subtabs{margin:12px 0;gap:5px}.admin-subtabs [role=tab]{padding:7px 11px;font-size:.9rem}
 .nutzer-formular{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0}
@@ -46,6 +47,7 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
   <button id="admin-tab-profile" type="button" role="tab" aria-controls="admin-panel-profile" aria-selected="false" tabindex="-1" data-admin-tab="profile">Profile</button>
   <button id="admin-tab-nutzer" type="button" role="tab" aria-controls="admin-panel-nutzer" aria-selected="false" tabindex="-1" data-admin-tab="nutzer">Nutzerzugänge</button>
   <button id="admin-tab-json" type="button" role="tab" aria-controls="admin-panel-json" aria-selected="false" tabindex="-1" data-admin-tab="json">JSON</button>
+  <button id="admin-tab-neuigkeiten" type="button" role="tab" aria-controls="admin-panel-neuigkeiten" aria-selected="false" tabindex="-1" data-admin-tab="neuigkeiten">Neuigkeiten</button>
  </nav>
  <div id="admin-panel-simulationen" role="tabpanel" aria-labelledby="admin-tab-simulationen">
  <section id="pipeline"><h2>Simulationen · gesamte Pipeline</h2>
@@ -60,7 +62,17 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
  Diese Übersicht startet, stoppt und löscht keine Simulation.</p>
  <div style="overflow-x:auto"><table><thead><tr><th>Fall / Projekt</th><th>Status / Rechnung</th><th>Zweck</th><th>Empfehlung</th></tr></thead>
  <tbody id="pipeline_faelle"></tbody></table></div><p id="pipeline_filterstatus" class="hinweis" role="status"></p><p id="pipeline_fehler" class="fehler"></p></section>
+ <section id="freigaben" hidden><h2>Vorhandene Ergebnisse und Freigaben</h2><p>Fallnamen öffnen direkt die Ergebnisse. Auch Teil- und Testläufe sind Beispiele; Teilausgaben werden ausdrücklich gekennzeichnet. Altbestand bleibt im zulässigen Projekt lesend sichtbar, neue Läufe bleiben zunächst privat. Ausgewählte Ergebnisstände können für alle Zugänge ihres Projekts lesend freigegeben werden; aktuelle Szenarien bleiben davon getrennt.</p>
+ <div class="row"><button id="freigaben_laden">Aktualisieren</button><label>Projekt <select id="freigaben_projekt"><option value="">Alle Projekte</option></select></label><label>Ansicht <select id="freigaben_ansicht"><option value="alle">Alle vorhandenen Ergebnisse</option><option value="offen">Noch nicht freigegeben</option><option value="geteilt">Freigegeben</option></select></label><label>Suchen <input id="freigaben_suche" type="search" placeholder="Fall, Ersteller, Typ, Tags"></label></div>
+ <label><input id="freigaben_alle" type="checkbox"> Alle angezeigten auswählen</label><div style="overflow-x:auto"><table><thead><tr><th>Auswahl</th><th>Fall / Projekt · Ergebnis öffnen</th><th>Stand</th><th>Erstellt von</th><th>Typ / Tags</th><th>Freigabe</th></tr></thead><tbody id="freigaben_liste"></tbody></table></div>
+ <div class="row"><button id="freigaben_teilen">Auswahl lesend freigeben</button><button id="freigaben_entziehen">Lesefreigabe der Auswahl entziehen</button></div><p id="freigaben_status" class="hinweis" role="status"></p></section>
  </div>
+ <div id="admin-panel-neuigkeiten" role="tabpanel" aria-labelledby="admin-tab-neuigkeiten" hidden>
+ <section><h2>Neuigkeiten nach der Anmeldung</h2><p>Entwürfe sind nur hier sichtbar. Erst „Veröffentlichen“ schaltet den Hinweis für angemeldete Nutzende frei. Er erscheint einmal je Veröffentlichung und Browser und bleibt über „Neuigkeiten“ erreichbar. Es werden keine E-Mails und keine Lesebestätigungen an den Server gesendet.</p>
+ <label>Titel <input id="news_titel" maxlength="160" style="width:100%"></label>
+ <label>Nachricht <textarea id="news_text" rows="8" maxlength="12000" style="width:100%"></textarea></label>
+ <label>Hilfelink (optional) <input id="news_link" placeholder="/hilfe#betrieb" maxlength="160"></label>
+ <div class="row"><button id="news_laden">Neu laden</button><button id="news_vorschau">Vorschau</button><button data-news-aktion="entwurf">Entwurf speichern</button><button data-news-aktion="veroeffentlichen" class="haupt">Veröffentlichen</button><button data-news-aktion="zurueckziehen">Veröffentlichung zurückziehen</button></div><p id="news_status" role="status"></p></section></div>
  <div id="admin-panel-profile" role="tabpanel" aria-labelledby="admin-tab-profile" hidden>
  <section><div class="row"><label>Aktives Unterrichtsprofil <select id="aktiv"></select></label>
  <button id="speichern" class="haupt">Speichern und anwenden</button><button id="neuladen">Neu laden</button></div>
@@ -223,7 +235,7 @@ function zeigen(name){aktuell=name;const p=D.profile[name];optionen($('aktiv'),O
   const field=document.createElement('fieldset'),leg=document.createElement('legend'),div=document.createElement('div');leg.textContent=titel;div.id='wahl_'+f;field.append(leg,div);$('auswahlen').appendChild(field);checks(div.id,K[f],p.unterricht[f])}
  checks('rechte',K.rechte,p.rechte,false);$('baumalle').checked=p.unterricht.baumparameter_frei??p.unterricht.baumvorlagen===null;$('baumkatalogalle').checked=p.unterricht.baumvorlagen===null;baumlisteZeigen(p.unterricht.baumvorlagen);baeumeZeigen([]);
  optionen($('rechenprofil'),Object.fromEntries(Object.keys(K.rechenprofile).map(k=>[k,k])),p.rechnung.profil);rechnungZeigen(p);$('startwetter').replaceChildren();wetterStart(p);$('wahl_wetter').onchange=()=>wetterStart(p);$('json').value=JSON.stringify(D,null,2)}
-async function laden(){const [d,k]=await Promise.all([api('/api/admin/profile'),api('/api/admin/katalog')]);D=d.konfiguration;K=k;revision=d.revision;aktuell=null;$('datei').textContent=d.datei;optionen($('profilvorlage'),Object.fromEntries(Object.entries(K.profilvorlagen||{}).map(([id,p])=>[id,p.titel])));$('vorlageuebernehmen').disabled=!Object.keys(K.profilvorlagen||{}).length;zeigen(D.aktiv);$('editor').hidden=false;$('anmeldung').hidden=true;$('abmelden').hidden=false;melden('Profile geladen. Änderungen gelten nach dem Speichern.');globalThis.KCBenutzer?.laden();globalThis.KCPipeline?.laden()}
+async function laden(){const [d,k]=await Promise.all([api('/api/admin/profile'),api('/api/admin/katalog')]);D=d.konfiguration;K=k;revision=d.revision;aktuell=null;$('datei').textContent=d.datei;optionen($('profilvorlage'),Object.fromEntries(Object.entries(K.profilvorlagen||{}).map(([id,p])=>[id,p.titel])));$('vorlageuebernehmen').disabled=!Object.keys(K.profilvorlagen||{}).length;zeigen(D.aktiv);$('editor').hidden=false;$('anmeldung').hidden=true;$('abmelden').hidden=false;melden('Profile geladen. Änderungen gelten nach dem Speichern.');globalThis.KCBenutzer?.laden();globalThis.KCPipeline?.laden();globalThis.KCFreigaben?.laden();globalThis.KCNeuigkeiten?.laden()}
 async function sicher(fn){try{await fn()}catch(e){melden(e.message,true)}}
 $('login').onsubmit=e=>{e.preventDefault();sicher(async()=>{await api('/api/admin/anmelden',{passwort:$('passwort').value});$('passwort').value='';await laden()})};
 $('abmelden').onclick=()=>sicher(async()=>{await api('/api/admin/abmelden',{});location.href='/'});
@@ -250,7 +262,7 @@ $('jsonuebernehmen').onclick=()=>sicher(()=>{const d=JSON.parse($('json').value)
 $('download').onclick=()=>sicher(()=>{einsammeln();const url=URL.createObjectURL(new Blob([JSON.stringify(D,null,2)+'\n'],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='unterrichtsprofile.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
 $('upload').onchange=()=>sicher(async()=>{const f=$('upload').files[0];if(f)$('json').value=await f.text();melden('JSON geladen. Zum Bearbeiten ins Formular übernehmen.')});
 sicher(async()=>{const s=await api('/api/admin/session');if(s.admin)await laden();else{melden('Admin-Anmeldung erforderlich.');if(!s.eingerichtet)$('einrichtung').textContent='Auf dem Server KC_ADMIN_PASSWORT setzen. Es gibt kein voreingestelltes Passwort.'}});
-</script><script src="/benutzer.js"></script><script src="/pipeline.js"></script>
+</script><script src="/benutzer.js"></script><script src="/pipeline.js"></script><script src="/freigaben.js"></script><script src="/neuigkeiten.js"></script>
 <script id="admin-tabs-script">
 (()=>{'use strict';
  const tabs=[...document.querySelectorAll('[data-admin-tab]')];

@@ -88,7 +88,7 @@ class Speicher:
         self.lader = lader
         self.katalog = lade_katalog()
         self._cache: dict[str, tuple] = {}
-        self._sperre = threading.Lock()
+        self._sperre = threading.RLock()  # Kopie und private Erstellerzuordnung gemeinsam abschließen.
         self._sperre_log = threading.Lock()
         self._prozesse: dict[str, subprocess.Popen] = {}
         self._tempo: dict[str, tuple] = {}     # Fall -> (Phase, Wandzeit, simulierte Zeit) der ersten Beobachtung
@@ -299,9 +299,51 @@ class Speicher:
     def _speichern(self, sid: str, sz: dict) -> None:
         d = self._sz_datei(sid, sz["name"])
         d.parent.mkdir(parents=True, exist_ok=True)
+        if d.exists():
+            import hashlib
+            import tempfile
+            import time
+            ziel = d.parent / ".verlauf" / sz["name"]
+            ziel.mkdir(parents=True, exist_ok=True)
+            if not ziel.resolve().is_relative_to(d.parent.resolve()):
+                raise ValueError("Szenariosicherung liegt außerhalb des Projekts")
+            name = None
+            try:
+                h = hashlib.sha256()
+                with d.open("rb") as quelle, tempfile.NamedTemporaryFile(dir=ziel, prefix=".", suffix=".tmp", delete=False) as f:
+                    name = f.name
+                    for block in iter(lambda: quelle.read(1024 * 1024), b""):
+                        h.update(block);f.write(block)
+                    f.flush();os.fsync(f.fileno())
+                os.link(name, ziel / f"{time.time_ns()}-{h.hexdigest()}.json")
+            finally:
+                if name:
+                    Path(name).unlink(missing_ok=True)
         tmp = d.with_suffix(".tmp")
         tmp.write_text(json.dumps(sz, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         tmp.replace(d)
+
+    def szenario_versionen(self, sid, name):
+        basis = self._sz_datei(sid, name).parent / ".verlauf" / name
+        if not basis.resolve().is_relative_to(self._varianten(sid).resolve()):
+            raise ValueError("Szenariosicherung liegt außerhalb des Projekts")
+        dateien = sorted(basis.glob("*.json"), reverse=True)
+        return {"gesamt": len(dateien), "versionen": [
+            {"id": p.stem, "bytes": p.stat().st_size,
+             "zeit": datetime.fromtimestamp(int(p.stem.split('-')[0])/1e9, timezone.utc).isoformat()}
+            for p in dateien[:200] if re.fullmatch(r"[0-9]{1,20}-[a-f0-9]{64}", p.stem)]}
+
+    def szenario_version(self, sid, name, version):
+        import hashlib
+        if not re.fullmatch(r"[0-9]{1,20}-[a-f0-9]{64}", version):
+            raise ValueError("Ungültige Szenarioversion")
+        d = self._sz_datei(sid, name).parent / ".verlauf" / name / (version + ".json")
+        if not d.resolve().is_relative_to(self._varianten(sid).resolve()):
+            raise ValueError("Szenariosicherung liegt außerhalb des Projekts")
+        with d.open("rb") as f:
+            if hashlib.file_digest(f, "sha256").hexdigest() != version.split('-')[1]:
+                raise ValueError("Sicherung verändert: Prüfsumme stimmt nicht")
+        return json.loads(d.read_text(encoding="utf-8"))
 
     def neues_szenario(self, sid: str, name: str, kopie_von: str = "ist") -> dict:
         with self._sperre:
@@ -366,10 +408,16 @@ class Speicher:
         return h_max([self.angewendet(sid, n)[0] for n in self.szenarien(sid)])
 
     def zustand(self, sid: str, name: str) -> dict:
+        from . import profile
         s, kopf = self.standort(sid)
         a, bericht = self.angewendet(sid, name)
         return {
-            "standort": sid, "szenario": name, "szenarien": self.szenarien(sid),
+            "standort": sid, "szenario": name, "szenarien": [n for n in self.szenarien(sid) if profile.szenario_erlaubt(sid, n)],
+            "szenario_bearbeitbar": name != "ist" and profile.szenario_erlaubt(sid, name, True),
+            "szenario_organisation": {n: {
+                "eigen": (profile.ORDNUNG.get() or {}).get("szenarioeigentum", {}).get(sid+"/"+n, {}).get("ersteller_id") == (profile.AKTEUR.get() or {}).get("id", "admin"),
+                "archiviert": (profile.ORDNUNG.get() or {}).get("szenarioeigentum", {}).get(sid+"/"+n, {}).get("archiviert", False)}
+                for n in self.szenarien(sid) if profile.szenario_erlaubt(sid, n)},
             "zelle_m": a.zelle, "x0": a.x0, "y0": a.y0, "zeilen": a.form[0], "spalten": a.form[1],
             "drehung_grad": a.drehung_grad,
             "paket_materialien": {int(c): {"name": m.get("name") or m.get("herkunft", f"Paket {c}").replace("ENVI-met ", ""),
@@ -558,7 +606,7 @@ class Speicher:
         return self.antrieb(name)
 
     # Szenario-Austausch --------------------------------------------------
-    def szenario_import(self, sid: str, name: str, inhalt: dict) -> dict:
+    def szenario_import(self, sid: str, name: str, inhalt: dict, *, kopie_von=None, vorlagenversion=None) -> dict:
         m = inhalt.get("massnahmen")
         if not isinstance(m, list):
             raise ValueError("Szenario-Datei ohne Liste 'massnahmen'")
@@ -567,6 +615,7 @@ class Speicher:
             if name == "ist" or self._sz_datei(sid, name).exists():
                 raise ValueError(f"Szenario {name!r} existiert bereits")
             sz = {"name": name, "basis": sid, "importiert_aus": inhalt.get("name"),
+                  **({"kopie_von": kopie_von, "vorlagenversion": vorlagenversion} if vorlagenversion else {}),
                   "erstellt": datetime.now(timezone.utc).isoformat(timespec="seconds"), "massnahmen": m,
                   **{k: str(inhalt[k]) for k in ("beschreibung", "fokus") if inhalt.get(k)}}
             self._speichern(sid, sz)
@@ -665,6 +714,12 @@ class Speicher:
         Gebaut wird nicht; das macht fall_bauen() oder das Startskript eines Batchs."""
         from klimacheck_core import fallrezept
         from klimacheck_core.laufkennzeichnung import erstellen, pruefen
+        from . import profile
+        kennung = (profile.ORDNUNG.get() or {}).get("szenarioeigentum", {}).get(sid+"/"+name, {})
+        if zweck is None:
+            zweck = kennung.get("typ")
+        if tags is None:
+            tags = kennung.get("tags")
         zweck, tags = pruefen(zweck, tags)
         rechnung = fallrezept.rechnung(dict(stufe=stufe, von=von, bis=bis, tag=tag, winddamp=winddamp,
             baeume_weglassen=baeume_weglassen, sonne_ab=sonne_ab, modus=modus, puffer=puffer,
@@ -808,6 +863,8 @@ class Speicher:
         """Genau den angezeigten Plan bauen; keine aktuellen Formularwerte übernehmen."""
         import fcntl
         job = self.k.jobs / self._fall(fall)
+        if (job / "FERTIG").exists():
+            raise ValueError("Abgeschlossener Lauf bleibt unverändert; ein neues Fallrezept verwenden")
         with (job / ".web-fallbau.lock").open("a") as sperre:
             try:
                 fcntl.flock(sperre, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -861,6 +918,8 @@ class Speicher:
 
     def _lauf_starten(self, fall: str) -> dict:
         job = self.k.jobs / self._fall(fall)
+        if (job / "FERTIG").exists():
+            raise ValueError("Abgeschlossener Lauf bleibt unverändert; für eine neue Rechnung eine Kopie verwenden")
         if not (job / f"{fall}_fall.json").exists():
             raise ValueError(f"Fall {fall!r} nicht gebaut")
         if self.lauf_status(fall)["zustand"] in ("laeuft", "wartet", "fertig") or fall in self.aktive_laeufe():
