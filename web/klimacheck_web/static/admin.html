@@ -79,6 +79,7 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
  <p class="hinweis">Für „Entdecken“ einen Beispielhof und wenige Werkzeuge zuweisen. Der Ablauf ändert die Bedienung; Rechte und Projektfreigaben gelten zusätzlich.</p></fieldset>
 </div><div id="subpanel-profile-assistent" role="tabpanel" aria-labelledby="sub-profile-assistent" hidden>
  <div id="assistent-baukasten"></div>
+ <p><a id="assistent-vorschau" href="/">Gespeicherten Lernpfad in Simulation ansehen</a><br><small>Admin-Vorschau ohne Projekt-/Nutzerzuordnung oder Kartenänderungen; verwendet den gespeicherten Stand.</small></p>
 </div><div id="subpanel-profile-auswahl" role="tabpanel" aria-labelledby="sub-profile-auswahl" hidden><div id="auswahlen"></div></div><div id="subpanel-profile-baeume" role="tabpanel" aria-labelledby="sub-profile-baeume" hidden>
   <fieldset><legend>Baumvorlagen</legend><label><input id="baumalle" type="checkbox"> Freie Baumparameter erlauben</label>
    <label><input id="baumkatalogalle" type="checkbox"> Alle Baumvorlagen zulassen (auch neue Einträge)</label>
@@ -215,6 +216,8 @@ function einsammeln(){if(!D||!aktuell)return;const p=D.profile[aktuell];p.titel=
  D.aktiv=$('aktiv').value}
 function zeigen(name){aktuell=name;const p=D.profile[name];optionen($('aktiv'),Object.fromEntries(Object.entries(D.profile).map(([k,p])=>[k,p.titel])),D.aktiv);
  assistentEditor=KCFallformular.editor($('assistent-baukasten'),p.darstellung.assistent);
+ $('assistent-vorschau').href='/#lernprofil='+encodeURIComponent(name);
+ $('assistent-vorschau').parentElement.hidden=!p.darstellung.assistent?.lernmodus;
  optionen($('profil'),Object.fromEntries(Object.entries(D.profile).map(([k,p])=>[k,p.titel])),name);$('titel').value=p.titel;$('darstellung').value=p.darstellung.modus;$('wechsel').checked=p.darstellung.wechsel;$('ablauf').value=p.darstellung.ablauf||'wahl';
  $('auswahlen').replaceChildren();for(const [f,titel] of Object.entries({werkzeuge:'Werkzeuge',materialien:'Materialien',wetter:'Wetterlagen',auswertungen:'Auswertungen',projekte:'Projekte'})){
   const field=document.createElement('fieldset'),leg=document.createElement('legend'),div=document.createElement('div');leg.textContent=titel;div.id='wahl_'+f;field.append(leg,div);$('auswahlen').appendChild(field);checks(div.id,K[f],p.unterricht[f])}

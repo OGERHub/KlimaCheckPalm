@@ -13,6 +13,7 @@
 [hidden]{display:none!important}
 .ff-dialog{width:min(850px,96vw);max-height:92vh;overflow:auto;border:1px solid #9fb3b6;border-radius:10px;color:#202d32}.ff-dialog::backdrop{background:#173b4670}
 .ff-dialog.ff-schwebend{position:fixed;inset:80px 12px auto auto;margin:0;width:min(430px,94vw);max-height:calc(100dvh - 90px);z-index:1500;box-shadow:0 5px 25px #173b4650;background:white;box-sizing:border-box}.ff-kopf{display:flex;align-items:center;gap:6px;cursor:move;touch-action:none}.ff-kopf h2{flex:1;font-size:1.05rem;margin:0}.ff-kopf button{font-size:.8rem}.ff-lerninhalt textarea{display:block;width:100%;box-sizing:border-box}.ff-lerninhalt label{display:block;margin:10px 0}.ff-lerninhalt .ff-tabs [aria-current=step]{background:#dcefe2;border:2px solid #237747}.ff-lerninhalt section>img{height:110px}
+.ff-dialog.ff-formular{width:min(680px,94vw)}.ff-kopf{position:sticky;top:-1px;background:white;z-index:2;padding-bottom:8px}.ff-vorschauhinweis{padding:8px;background:#fff1ce;border-left:3px solid #ac7600}
 .ff-dialog h2{margin:0 0 10px}.ff-tabs{display:flex;gap:5px;flex-wrap:wrap;margin:12px 0}.ff-tabs [aria-selected=true],.ff-karte[aria-pressed=true]{background:#dcefe2;border:2px solid #237747}
 .ff-dialog section{min-height:180px}.ff-dialog section p{line-height:1.5}.ff-felder{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}.ff-feld{display:flex;flex-direction:column;gap:5px}.ff-feld input,.ff-feld select{max-width:100%;min-height:34px}.ff-feld input[type=checkbox]{min-height:auto;align-self:start}.ff-feld small{font-weight:400;color:#53666d}.ff-auto{font-weight:400;font-size:.85rem}.ff-status{min-height:1.5em}
 .ff-karten{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ff-karte{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:10px;font-weight:650}.ff-karte img{height:65px;width:100%;object-fit:contain}.ff-karte small{font-weight:400;line-height:1.4}.fallwegstart{max-width:1100px;margin:10px auto;padding:0 12px}.fallwegstart .ff-karte img{height:48px}.fallwegstart .ff-karte small{font-size:.8rem}.ff-start{margin:10px 0}.ff-start button{width:100%}.kc-entdecken .adv{display:none!important}.kc-entdecken #batchbox{display:none!important}
@@ -292,7 +293,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <button id="simulation-logs" type="button" role="tab" data-simseite="s_protokoll" aria-controls="s_protokoll" aria-selected="false" tabindex="-1">Logs</button>
   </nav>
   <div id="simulation-planung" role="tabpanel" aria-labelledby="simulation-planen">
-  <div class="row ff-start"><button id="falleinstellen" type="button" title="Simulationsassistent: Schritt für Schritt zur Simulation">Assistent</button><span id="fallablaufname" class="hint"></span></div>
+  <div class="row ff-start"><button id="falleinstellen" type="button" title="Simulationsassistent: Schritt für Schritt zur Simulation">Assistent</button><span id="fallablaufname" class="hint"></span><label id="lernprofilbox" hidden>Lernpfad testen <select id="lernprofil"><option value="">Zugewiesenes Profil</option></select></label></div>
   <div class="row"><label>Wetter <select id="antrieb" title="Idealtag: Tagesgang aus Tmin/Tmax und rH, linear interpoliert wie ENVI-met Simple Forcing, wolkenlos. Messreihe: gemessene Stundenwerte einer Station mit DWD-Strahlung (gebaut mit antrieb_bauen.py, Herkunft in HERKUNFT.md)."></select></label>
    <button id="tagesgangzeigen" title="Tagesgang des Wetters als Grafik">Tagesgang</button>
    <button id="kalenderzeigen" style="display:none" title="Kalender der Messreihe: Tage nach Herkunft gefärbt; Klick wählt den Tag">Kalender</button></div>
@@ -881,7 +882,7 @@ async function fallKartenAktion(art,auswahl={}){try{
  if(art==='ansehen'){document.querySelector('[data-s="s_szenario"]').click();werkzeugWahl('info');return}
  if(art==='vergleichen'){const bereit=mitAusgabeListe(),plan=bereit.find(f=>auswahl.fall?f.fall===auswahl.fall:f.szenario_name===Z.szenario),ist=bereit.find(f=>auswahl.basis?f.fall===auswahl.basis:f.szenario_name==='ist');
   if(!plan||!ist||plan.fall===ist.fall){const text='Noch kein Ist-/Maßnahmenpaar verfügbar. Halte deine erwartete Wirkung als Hypothese fest; ein Modellvergleich bleibt offen. Es wird keine Simulation gestartet.';meldung(text);return text}
-  if(KCProfil.aktuell()?.profil.darstellung.assistent?.lernmodus){
+  if(auswahl.lernmodus||KCProfil.aktuell()?.profil.darstellung.assistent?.lernmodus){
    if(plan.modus!=='oberflaeche'||ist.modus!=='oberflaeche'||['standort_id','zellen','gitter','h_max_m','puffer_faktor','antrieb','antrieb_name','les_ortszeit','origin_utc','zeit_null_ortszeit'].some(k=>plan[k]==null||ist[k]==null||JSON.stringify(plan[k])!==JSON.stringify(ist[k])))throw Error('Dieses Fallpaar hat unterschiedliche, unvollständige oder unpassende Rechenbedingungen. Wähle zwei vergleichbare Oberflächenfälle.');
   }
   $('efall').value=plan.fall;await ergebnisseLaden(true);$('vgbasis').value=ist.fall;reiterSetzen('massnahmen',false);return 'Gespeicherter Vergleich: '+plan.fall+' gegenüber '+ist.fall+'. Prüfe die gleiche Uhrzeit und notiere die ausgewertete Größe.'}
@@ -892,12 +893,21 @@ async function fallKartenAktion(art,auswahl={}){try{
  if(art==='rechteck'&&[...$('material').options].some(o=>o.value==='rasen'))$('material').value='rasen';
  meldung(art==='baum'?'Klicke auf den Hof, um einen Baum zu pflanzen.':'Ziehe auf dem Hof eine Fläche für den ausgewählten Boden.');
  }catch(e){meldung(e.message,1);throw e}}
+const lernprofilWunsch=new URLSearchParams(location.hash.slice(1)).get('lernprofil')||'';let lernprofilKatalog={},lernprofilAnfrage=null,lernprofilGestartet=false;
+async function lernprofileLaden(){const admin=!!KCProfil.aktuell()?.admin;$('lernprofilbox').hidden=!admin;if(!admin){$('lernprofil').value='';lernprofilKatalog={};return}if(lernprofilAnfrage)return lernprofilAnfrage;
+ lernprofilAnfrage=(async()=>{const d=await api('/api/admin/profile');if(!KCProfil.aktuell()?.admin)return;const alt=$('lernprofil').value||lernprofilWunsch;lernprofilKatalog=Object.fromEntries(Object.entries(d.konfiguration.profile).filter(([,p])=>p.darstellung.assistent?.lernmodus));$('lernprofil').replaceChildren(new Option('Zugewiesenes Profil',''),...Object.entries(lernprofilKatalog).map(([id,p])=>new Option(p.titel,id)));if(lernprofilKatalog[alt])$('lernprofil').value=alt;
+  if(Z&&lernprofilWunsch&&!lernprofilGestartet&&lernprofilKatalog[lernprofilWunsch]){lernprofilGestartet=true;setTimeout(()=>{if(!KCProfil.aktuell()?.admin)return;document.querySelector('[data-s="s_rechnen"]')?.click();fallFormularOeffnen()},0)}
+ })().finally(()=>{lernprofilAnfrage=null});return lernprofilAnfrage;
+}
 function fallWegeEinrichten(){if(!globalThis.KCFallformular)return;const p=KCProfil.aktuell(),fest=p&&!p.admin?p.profil.darstellung.ablauf||'wahl':'wahl';
+ if($('lernprofilbox').hidden===!!p?.admin)lernprofileLaden().catch(e=>meldung(e.message,1));
  if(fallWegeProfil!==fest){fallWegeProfil=fest;fallAblaufSetzen(fest==='wahl'?'unterricht':fest)}
 }
-async function fallFormularOeffnen(vorlage=null){try{await KCFallformular.oeffnen({api,post,modell:Z,werte:fallEinstellungen(),aktuell:()=>({standort:Z.standort,szenario:Z.szenario}),vergleichsfaelle:()=>mitAusgabeListe().filter(f=>f.modus==='oberflaeche'&&f.status.zustand==='fertig'),vorlage,antriebe:ANTRIEBE,messreihen:REIHEN,profil:KCProfil.aktuell(),ablauf:fallAblauf,ablaufSetzen:fallAblaufSetzen,kartenAktion:fallKartenAktion,werkzeugErlaubt:KCProfil.werkzeug,...laufKennzeichnung(),
+async function fallFormularOeffnen(vorlage=null){try{let profil=KCProfil.aktuell();if(profil?.admin)await lernprofileLaden();const id=!vorlage&&profil?.admin?$('lernprofil').value:'',vorschau=!!id;if(vorschau)profil={...profil,kennung:id,profil:lernprofilKatalog[id]};
+ await KCFallformular.oeffnen({api,post,modell:Z,modellAktuell:()=>Z,werte:fallEinstellungen(),aktuell:()=>({standort:Z.standort,szenario:Z.szenario}),vergleichsfaelle:()=>mitAusgabeListe().filter(f=>f.modus==='oberflaeche'&&f.status.zustand==='fertig'),vorlage,antriebe:ANTRIEBE,messreihen:REIHEN,profil,vorschau,ablauf:fallAblauf,ablaufSetzen:fallAblaufSetzen,kartenAktion:(art,auswahl)=>{if(vorschau&&!['ansehen','vergleichen'].includes(art))throw Error('Kartenänderungen sind in der Admin-Vorschau ausgeschaltet.');return fallKartenAktion(art,{...auswahl,lernmodus:!!profil?.profil.darstellung.assistent?.lernmodus})},werkzeugErlaubt:w=>!vorschau&&KCProfil.werkzeug(w),...laufKennzeichnung(),
  gespeichert:async d=>{await rezepteLaden(d.fall);rezeptAnzeigen(d);meldung('Fallrezept gespeichert. Du kannst es prüfen oder mit diesem Rezept bauen und starten.')}})}catch(e){meldung(e.message,1)}}
 $('falleinstellen').onclick=()=>fallFormularOeffnen();$('rezeptbearbeiten').onclick=()=>rezeptPlan&&fallFormularOeffnen(rezeptPlan);
+$('lernprofil').onfocus=()=>lernprofileLaden().catch(e=>meldung(e.message,1));
 function rezeptAnzeigen(d){rezeptPlan=d;rezeptProjekt=Z.standort;
  $('rezeptbearbeiten').hidden=!d;
  $('rezeptansicht').hidden=!d;$('modellexport').hidden=!d||!d.gebaut;

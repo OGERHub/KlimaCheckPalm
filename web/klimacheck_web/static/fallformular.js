@@ -45,9 +45,10 @@ globalThis.KCFallformular=(()=>{
  function lernpfad(ctx,cfg){
   const sid=ctx.werte.standort,key=JSON.stringify([ctx.profil?.kennung,sid,cfg]);
   let stand=lernstaende.get(key);if(!stand){stand={schritt:0,notizen:{},fertig:{},aktionen:{}};lernstaende.set(key,stand)}
-  const dialog=el('dialog',undefined,'ff-dialog');dialog.id='fallformular';dialog.dataset.lernpfad='true';dialog.dataset.konfiguration=JSON.stringify(cfg);dialog.setAttribute('aria-labelledby','ff-titel');
+  const dialog=el('dialog',undefined,'ff-dialog');dialog.id='fallformular';dialog.dataset.lernpfad='true';dialog.dataset.vorschau=String(!!ctx.vorschau);dialog.dataset.konfiguration=JSON.stringify(cfg);dialog.setAttribute('aria-labelledby','ff-titel');
   const titel=el('h2',cfg.titel);titel.id='ff-titel';const body=el('div',undefined,'ff-lerninhalt');
   body.append(el('p',cfg.einleitung),el('small','Projekt: '+sid+' · Lernnotizen bleiben in dieser geöffneten Seite erhalten. Kein automatischer Modellstart.'));
+  if(ctx.vorschau)body.prepend(el('p','Admin-Vorschau: '+ctx.profil.kennung+'. Gespeicherter Lernpfad am aktuell geöffneten Ort; keine Projektfreigabe oder Nutzerzuordnung. Kartenänderungen sind in der Vorschau ausgeschaltet.','ff-vorschauhinweis'));
   const fortschritt=el('p');fortschritt.id='ff-fortschritt';fortschritt.setAttribute('role','status');const nav=el('nav',undefined,'ff-tabs');nav.setAttribute('aria-label','Lernschritte');
   const panel=el('section'),fuss=el('div',undefined,'row');body.append(fortschritt,nav,panel,fuss);
   function zeichnen(){
@@ -76,12 +77,12 @@ globalThis.KCFallformular=(()=>{
  function feldschema(key,s,cfg){const name=cfg.beschriftungen[key];if(!name)return s;const unit=s[0].match(/\((m\/s|°C|m|%|°|h|× Gebäudehöhe)\)$/);return [name+(unit&&!name.includes(unit[1])?' ('+unit[1]+')':''),...s.slice(1)]}
  async function oeffnen(ctx){
   const lerncfg=ctx.profil?.profil.darstellung.assistent;
-  if(lerncfg?.lernmodus&&!ctx.vorlage){const alt=document.getElementById('fallformular');if(alt?.dataset.lernpfad&&alt.dataset.projekt===ctx.werte.standort&&alt.dataset.konfiguration===JSON.stringify(lerncfg)){alt.querySelector('#ff-minimieren')[alt.querySelector('.ff-lerninhalt').hidden?'click':'focus']();return alt}alt?.remove();const neu=lernpfad(ctx,lerncfg);neu.dataset.projekt=ctx.werte.standort;return neu}
+  if(lerncfg?.lernmodus&&!ctx.vorlage){const alt=document.getElementById('fallformular');if(alt?.dataset.lernpfad&&alt.dataset.projekt===ctx.werte.standort&&alt.dataset.vorschau===String(!!ctx.vorschau)&&alt.dataset.konfiguration===JSON.stringify(lerncfg)){alt.querySelector('#ff-minimieren')[alt.querySelector('.ff-lerninhalt').hidden?'click':'focus']();return alt}alt?.remove();const neu=lernpfad(ctx,lerncfg);neu.dataset.projekt=ctx.werte.standort;return neu}
+  const bisher=document.getElementById('fallformular');if(bisher?.dataset.formular==='true'&&bisher.dataset.projekt===ctx.werte.standort&&bisher.dataset.vorlage===(ctx.vorlage?.fall||'')&&bisher.querySelector('#ff-szenario')?.value===ctx.werte.szenario){const min=bisher.querySelector('#ff-minimieren');if(bisher.querySelector('form').hidden)min.click();else min.focus();return bisher}
   document.getElementById('fallformular')?.remove();
   const meta=await ctx.api('/api/fall/formular'),d=ctx.vorlage,r={...meta.vorgaben,...(d?d.rezept.rechnung:ctx.werte)},sid=d?d.rezept.projekt.kennung:ctx.werte.standort,cfg=ctx.profil?.profil.darstellung.assistent||vorgabe();
-  const dialog=el('dialog',undefined,'ff-dialog');dialog.id='fallformular';dialog.setAttribute('aria-labelledby','ff-titel');
+  const dialog=el('dialog',undefined,'ff-dialog ff-formular');dialog.id='fallformular';dialog.dataset.formular='true';dialog.dataset.projekt=sid;dialog.dataset.vorlage=d?.fall||'';dialog.setAttribute('aria-labelledby','ff-titel');
   const titel=el('h2',d?'Simulationsassistent – Rezept bearbeiten':'Simulationsassistent');titel.id='ff-titel';
-  const close=knopf('Schließen',()=>{dialog.close();dialog.remove()});dialog.append(titel,close);
   const form=el('form'),nav=el('nav',undefined,'ff-tabs');form.noValidate=true;nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Fall einstellen');
   const panels={},tabs={},controls={},weatherControls={};let modus=ctx.ablauf||'unterricht',wetterDirty=false,wetterOriginal={},vorEntdecken=null;
   const ablaufVorgabe=ctx.profil?.admin?'wahl':ctx.profil?.profil.darstellung.ablauf||'wahl';
@@ -112,7 +113,7 @@ globalThis.KCFallformular=(()=>{
   const aktionen=el('div',undefined,'row');
   for(const [id,text] of Object.entries({ansehen:'Hof ansehen',baum:'Baum pflanzen',rechteck:'Boden verändern',vergleichen:'Vergleichen'})){
    if(['baum','rechteck'].includes(id)&&!ctx.werkzeugErlaubt?.(id))continue;
-   const b=knopf(text,async()=>{dialog.close();dialog.remove();await ctx.kartenAktion?.(id)});b.id='ff-aktion-'+id;aktionen.append(b);
+   const b=knopf(text,async()=>{try{if(ctx.aktuell&&ctx.aktuell().standort!==sid)throw Error('Das Projekt wurde gewechselt. Öffne den Assistenten für das neue Projekt.');await ctx.kartenAktion?.(id);const z=ctx.modellAktuell?.();if(!d&&z?.standort===sid){sz.replaceChildren(...z.szenarien.map(s=>new Option(s,s)));sz.value=z.szenario}}catch(e){status.textContent=e.message}});b.id='ff-aktion-'+id;aktionen.append(b);
   }panels.ueberblick.append(aktionen);
   karten(choice,ablaufVorgabe,weg);
   const vorschau=el('canvas');vorschau.width=300;vorschau.height=180;vorschau.setAttribute('aria-label','Vorschau des gewählten Hofs');
@@ -154,7 +155,7 @@ globalThis.KCFallformular=(()=>{
   function pruefen(){const v=lesen();summary.replaceChildren(el('h3','Dein Fall'),el('p',sid+' / '+sz.value+' · '+v.tag),el('p',(v.modus==='les'?'LES':'Oberflächenrechnung')+' · '+(v.sonne_ab===null?v.von+'–'+v.bis+' Uhr':'Sonne höher als '+v.sonne_ab+'°')),
    el('p',d?'Vorlage: '+d.fall+'; Geometrie und Quellen bleiben eingefroren.':'Wetter: '+weather.selectedOptions[0]?.textContent),el('p','Beim Speichern werden die Einstellungen geprüft und als neuer Fall festgehalten.'));}
   for(const s of cfg.schritte){const intro=el('div',undefined,'ff-schritttext');if(s.text)intro.append(el('p',s.text));if(s.grafik)intro.append(bild(s.grafik));panels[s.baustein].prepend(intro)}
-  form.append(nav,...Object.values(panels),status,back,next,save);dialog.append(form);document.body.append(dialog);weg(modus);tab('ueberblick');dialog.showModal();
+  form.append(nav,...Object.values(panels),status,back,next,save);weg(modus);tab('ueberblick');schweben(dialog,titel,form);
   form.onsubmit=async ev=>{ev.preventDefault();if(panels.pruefen.hidden){tab('pruefen');return}const invalid=form.querySelector(':invalid');if(invalid){const panel=invalid.closest('[role="tabpanel"]');if(panel)tab(panel.id.replace('ff-panel-',''));let parent=invalid.parentElement;while(parent&&parent!==panel){if(parent.tagName==='DETAILS')parent.open=true;parent=parent.parentElement}invalid.reportValidity();return}
    save.disabled=true;status.textContent='Prüfe und speichere das Fallrezept …';
    try{const rechnung=lesen(),a=weather.value,body={standort:sid,szenario:sz.value,rechnung,ablauf:modus,zweck:zweck.value.trim()||null,tags:tags.value.trim()?tags.value.split(',').map(s=>s.trim()).filter(Boolean):null};

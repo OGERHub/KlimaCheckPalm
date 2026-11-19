@@ -7,6 +7,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Auch normale Rezeptassistenten schwebend und verschiebbar, mit erhaltener
+  Kartennutzung und Szenariokopie. Gespeicherte Lernpfade als gekennzeichnete,
+  schreibgeschützte Admin-Vorschau unter Simulation und aus dem Profileditor.
+
 - Schwebender Bachelor-Lernpfad `bachelor_modellieren_2026`: Hotspot, Hypothese,
   Maßnahme, Befund/Prognose und Modellkritik. Verschieben, Verkleinern, Notizen,
   Selbstprüfung und Textexport; vorhandene Oberflächenpaare gezielt auswählen.

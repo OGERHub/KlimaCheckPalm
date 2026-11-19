@@ -210,6 +210,22 @@ kein öffentliches Deployment wurden geprüft. [Netzbetrieb](docs/web/netzbetrie
 
 ## Vorgelagertes Fallrezept
 
+Assistenten-Einstieg am 19.11.2026 korrigiert: auch die normalen Formulare
+schwebend und verschiebbar; Kartenaktionen behalten die Bearbeitung und
+übernehmen die neue Szenariokopie. Admins können gespeicherte Lernpfade
+unabhängig vom zugewiesenen Profil als schreibgeschützte Vorschau unter
+Simulation oder aus dem Profileditor öffnen. Isolierte Browserprüfung bestätigt
+Nichtmodalität, Eingabeerhalt, unveränderte Profilkonfiguration und fehlende
+Änderungsaktionen in der Vorschau. Keine aktive Zuordnung oder laufende
+Simulation verändert. Die lokale Kursseite wurde im freigegebenen Checkout
+`/home/creu/edu/gisma-courses/geo-mar-mod-2026` ergänzt; zwölf HTML-Seiten gebaut,
+neun Seiten durch Themenblöcke/Untertabs gegliedert. Pandoc-Vergleich bestätigt
+unveränderte bestehende Texte und Codebeispiele; vorhandene lokale Kursarbeit
+beibehalten. Alle lokalen Links und Anker der zwölf HTML-Seiten geprüft;
+Browserprüfung für Untertabs und verlinkte Unterkapitel einschließlich schmaler
+PALM-Ansicht bestanden. 40 KlimaCheck-Komponenten-/API-/Strukturprüfungen samt
+Browserablauf bestanden; Direktvorschau aus einem anderen aktiven Profil geprüft.
+
 Bachelor-Lernpfad am 19.11.2026 ergänzt: fünf Schritte vom Satelliten-Hotspot
 zur physikalischen Oberflächenmodellierung, verschiebbares nicht modales Fenster,
 Notizen und Selbstprüfung mit lokalem Textexport. Admin-Baukasten unterstützt

@@ -5,7 +5,7 @@ const html=fs.readFileSync(__dirname+'/../klimacheck_web/static/index.html','utf
 const elements=new Map(),calls=[];
 const $=k=>{if(!elements.has(k))elements.set(k,{value:'',disabled:false,replaceChildren(...options){this.options=options}});return elements.get(k)};
 const plan={fall:'fall_a',sha256:'abc',gebaut:false,rezept:{projekt:{szenario:'ist'},rechnung:{tag:'2026-07-20',modus:'les',von:8,bis:18}}};
-const c={$,Z:{standort:'hof',szenario:'ist'},Option:function(text,value){this.text=text;this.value=value},
+const c={$,URLSearchParams,location:{hash:''},Z:{standort:'hof',szenario:'ist'},Option:function(text,value){this.text=text;this.value=value},
  api:async()=>[{fall:'fall_a',szenario:'ist',gebaut:false}],post:async(url,data)=>{calls.push({url,data});return {fall:'fall_a',les_ortszeit:[8,18]}},
  meldung:()=>{},faelleLaden:async()=>{},fallEinstellungen:()=>{throw Error('Bau darf Formularwerte nicht erneut lesen')},laufKennzeichnung:()=>({})};
 vm.createContext(c);vm.runInContext(html.slice(html.indexOf('let rezeptPlan='),html.indexOf('const ZUSTAND=')),c);
@@ -33,7 +33,7 @@ vm.createContext(c);vm.runInContext(html.slice(html.indexOf('let rezeptPlan='),h
  const kontext={Z:{szenario:'meine_neue_skizze'},KCProfil:{aktuell:()=>({profil:{darstellung:{assistent:{lernmodus:true}}}})},
   mitAusgabeListe:()=>bereit,$:id=>{if(!felder.has(id))felder.set(id,{value:''});return felder.get(id)},
   ergebnisseLaden:async()=>{ereignisse.push('laden')},reiterSetzen:()=>{ereignisse.push('anzeigen')},meldung:()=>{}};
- vm.createContext(kontext);vm.runInContext(html.slice(html.indexOf('async function fallKartenAktion('),html.indexOf('function fallWegeEinrichten(')),kontext);
+ vm.createContext(kontext);vm.runInContext(html.slice(html.indexOf('async function fallKartenAktion('),html.indexOf('const lernprofilWunsch=')),kontext);
  const fehlt=await kontext.fallKartenAktion('vergleichen',{});assert.match(fehlt,/Noch kein Ist-/);assert.equal(ereignisse.length,0);
  const text=await kontext.fallKartenAktion('vergleichen',{fall:'baum_ofl',basis:'ist_ofl'});
  assert.match(text,/baum_ofl gegenüber ist_ofl/);assert.equal(felder.get('efall').value,'baum_ofl');assert.equal(felder.get('vgbasis').value,'ist_ofl');assert.deepEqual(ereignisse,['laden','anzeigen']);

@@ -645,6 +645,7 @@ class ProfilAPI(unittest.TestCase):
           if(rezeptPlan?.sha256!==hash)throw Error('Gespeichertes Rezept nicht erneut auswählbar');
           const vorlage=rezeptPlan;await fallFormularOeffnen(vorlage);
           let ff=document.getElementById('fallformular');if(!ff?.open)throw Error('Fallformular nicht geöffnet: '+$('status').textContent);
+          if(ff.matches(':modal')||!ff.classList.contains('ff-schwebend')||!ff.querySelector('#ff-minimieren'))throw Error('Normaler Assistent noch modal oder nicht verschiebbar');
           if(ff.querySelector('h2').textContent!=='Unser Schattenlabor'||!ff.querySelector('[data-fallfeld="tag"]').parentElement.textContent.includes('Unser Messtag'))throw Error('Eigene Beschriftungen fehlen');
           if(!ff.querySelector('[data-fallfeld="t_min"]').parentElement.textContent.includes('Wie kühl wird es? (°C)'))throw Error('Einheit bei eigener Beschriftung verloren');
           const abfolge=[...ff.querySelectorAll('[role="tab"]')].filter(b=>!b.hidden).map(b=>b.id);
@@ -672,6 +673,13 @@ class ProfilAPI(unittest.TestCase):
           await post('/api/admin/anmelden',{passwort:'nur_test'});KCProfil._setzen(await api('/api/profil'));KCProfil.anwenden();
           $('simulation-logs').click();if($('s_protokoll').hidden||!$('simulation-planung').hidden)throw Error('Log-Untertab nicht bedienbar');
           $('simulation-planen').click();if(!$('s_protokoll').hidden||$('simulation-planung').hidden)throw Error('Planung nach Logs nicht wiederhergestellt');
+          await lernprofileLaden();if($('lernprofilbox').hidden)throw Error('Admin-Lernpfadvorschau fehlt');
+          const vorVorschau=await api('/api/admin/profile'),profilVorVorschau=KCProfil.aktuell().profil;
+          $('lernprofil').value='bachelor_modellieren_2026';await fallFormularOeffnen();
+          const preview=document.getElementById('fallformular');if(preview.dataset.vorschau!=='true'||preview.matches(':modal')||!preview.querySelector('.ff-vorschauhinweis'))throw Error('Kursvorschau nicht schwebend oder nicht gekennzeichnet');
+          preview.querySelector('nav button:nth-child(3)').click();if(preview.querySelector('#ff-aktion-baum')||preview.querySelector('#ff-aktion-rechteck'))throw Error('Vorschau erlaubt Kartenänderungen');
+          if(KCProfil.aktuell().profil!==profilVorVorschau||(await api('/api/admin/profile')).revision!==vorVorschau.revision)throw Error('Vorschau verändert Profilkonfiguration');
+          preview.querySelector('#ff-schliessen').click();$('lernprofil').value='';
           document.body.dataset.test='PASS';
         }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
         kind_test = """<script>(async()=>{try{
@@ -686,6 +694,7 @@ class ProfilAPI(unittest.TestCase):
           einstieg.querySelector('#ff-aktion-baum').click();
           for(let i=0;i<100&&(Z.szenario==='ist'||werkzeug!=='baum');i++)await new Promise(r=>setTimeout(r,20));
           if(Z.szenario==='ist'||werkzeug!=='baum')throw Error('Eigene Hofidee fehlt');
+          if(document.getElementById('fallformular')!==einstieg||!einstieg.open||einstieg.querySelector('#ff-szenario').value!==Z.szenario)throw Error('Kartenaktion schließt Assistenten oder verliert neues Szenario');
           await fallFormularOeffnen();const ff=document.getElementById('fallformular');if(!ff?.open)throw Error('Idee nicht vorbereitbar');
           if(!ff.querySelector('#ff-tab-wetter').hidden||!ff.querySelector('#ff-tab-rechnung').hidden)throw Error('Rechentechnik bei Kindern sichtbar');
           if(ff.querySelector('[data-fallfeld="modus"] option[value="les"]')||document.querySelector('#modus option[value="les"]'))throw Error('LES in Entdecken vorhanden');
@@ -701,6 +710,7 @@ class ProfilAPI(unittest.TestCase):
           for(let i=0;i<100&&!Z;i++)await new Promise(r=>setTimeout(r,30));
           if(!Z)throw Error('Beispielort fehlt');
           const profil=KCProfil.aktuell().profil;if(!profil.darstellung.assistent.lernmodus)throw Error('Kursprofil fehlt');
+          await lernprofileLaden();if(!$('lernprofilbox').hidden)throw Error('Admin-Vorschau für normalen Kurszugang sichtbar');
           await fallFormularOeffnen();const ff=document.getElementById('fallformular');
           if(!ff?.open||!ff.dataset.lernpfad||ff.matches(':modal'))throw Error('Lernpfad nicht schwebend');
           if(ff.querySelectorAll('nav button').length!==5||ff.querySelector('#ff-speichern'))throw Error('Lernpfad zeigt Fallbau statt Aufträge');
@@ -734,6 +744,18 @@ class ProfilAPI(unittest.TestCase):
           if(!zurueck.lernmodus||JSON.stringify(zurueck.schritte)!==JSON.stringify(cfg.schritte.map(s=>({baustein:s.baustein,titel:s.titel,text:s.text,grafik:s.grafik,abschluss:s.abschluss,aktionen:s.aktionen}))))throw Error('Admineditor verliert Kursaufträge');
           document.body.dataset.test='PASS';
         }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
+        vorschau_test = """<script>(async()=>{try{
+          for(let i=0;i<100&&!Z;i++)await new Promise(r=>setTimeout(r,30));if(!Z)throw Error('Vorschauort fehlt');
+          await post('/api/admin/anmelden',{passwort:'nur_test'});KCProfil._setzen(await api('/api/profil'));KCProfil.anwenden();
+          if(KCProfil.aktuell().profil.darstellung.assistent)throw Error('Prüfung braucht ein anderes zugewiesenes Profil');
+          const vorher=await api('/api/admin/profile');fallWegeEinrichten();
+          for(let i=0;i<100&&!document.getElementById('fallformular');i++)await new Promise(r=>setTimeout(r,20));
+          const ff=document.getElementById('fallformular');if(!ff?.open||ff.dataset.vorschau!=='true'||ff.matches(':modal'))throw Error('Direktlink öffnet kein schwebendes Vorschaufenster');
+          if(document.getElementById('s_rechnen').classList.contains('weg'))throw Error('Vorschau öffnet nicht Simulation');
+          if($('lernprofil').value!=='bachelor_modellieren_2026'||!ff.textContent.includes('Admin-Vorschau'))throw Error('Falscher Vorschaupfad');
+          if((await api('/api/admin/profile')).revision!==vorher.revision)throw Error('Direktvorschau verändert Profile');
+          document.body.dataset.test='PASS';
+        }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
         # Testseiten nur auf dieser kurzlebigen, lokal gebundenen Instanz.
         async def admin_seite():
             return HTMLResponse((self.server.STATIC / "admin.html").read_text().replace("</body>", admin_test + "</body>"))
@@ -743,10 +765,13 @@ class ProfilAPI(unittest.TestCase):
             return HTMLResponse((self.server.STATIC / "index.html").read_text().replace("</body>", kind_test + "</body>"))
         async def kurs_seite():
             return HTMLResponse((self.server.STATIC / "index.html").read_text().replace("</body>", kurs_test + "</body>"))
+        async def vorschau_seite():
+            return HTMLResponse((self.server.STATIC / "index.html").read_text().replace("</body>", vorschau_test + "</body>"))
         self.server.app.add_api_route("/__test_admin", admin_seite)
         self.server.app.add_api_route("/__test_main", main_seite)
         self.server.app.add_api_route("/__test_entdecken", kind_seite)
         self.server.app.add_api_route("/__test_kurs", kurs_seite)
+        self.server.app.add_api_route("/__test_vorschau", vorschau_seite)
         sock = socket.socket()
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -760,7 +785,7 @@ class ProfilAPI(unittest.TestCase):
             self.assertTrue(server.started)
             with patch.object(self.sp, "gattungen", return_value=[{"typ":82,"gattung":"Tilia","hoehe_m":12,"kronendurchmesser_m":3,"form":3,"lai_sommer":4,"projektwerte":True},{"typ":44,"gattung":"Larix","hoehe_m":12,"kronendurchmesser_m":3,"form":3,"lai_sommer":4,"projektwerte":False}]), \
                  patch("klimacheck_core.palm_baum.aufgeloest", return_value=({"typ":1,"hoehe":12,"kronendurchmesser":3,"lai":4,"form":3}, {"lai":"Testbibliothek"})):
-                for seite in ("admin", "main", "entdecken", "kurs"):
+                for seite in ("admin", "main", "entdecken", "kurs", "vorschau"):
                     if seite == "entdecken":
                         konfig = profile.Profile(self.pfad).lesen()
                         konfig["aktiv"] = "entdecken"
@@ -771,10 +796,14 @@ class ProfilAPI(unittest.TestCase):
                         konfig["aktiv"] = "bachelor_modellieren_2026"
                         konfig["profile"][konfig["aktiv"]]["unterricht"]["projekte"] = ["hof"]
                         profile.Profile(self.pfad).speichern(konfig)
+                    if seite == "vorschau":
+                        konfig = profile.Profile(self.pfad).lesen()
+                        konfig["aktiv"] = "offen"
+                        profile.Profile(self.pfad).speichern(konfig)
                     r = subprocess.run([chrome, "--headless", "--no-sandbox", "--disable-gpu", "--disable-background-networking",
                                         "--disable-component-update", "--disable-sync", "--no-first-run", "--no-default-browser-check",
                                         f"--user-data-dir={self.r / ('chrome_' + seite)}", "--dump-dom", "--virtual-time-budget=5000",
-                                        f"http://127.0.0.1:{port}/__test_{seite}"], capture_output=True, text=True, timeout=25)
+                                        f"http://127.0.0.1:{port}/__test_{seite}"+("#lernprofil=bachelor_modellieren_2026" if seite=="vorschau" else "")], capture_output=True, text=True, timeout=25)
                     self.assertEqual(r.returncode, 0, r.stderr[-1000:])
                     import re
                     marke = re.search(r'<body[^>]*data-test="([^"]+)"', r.stdout)

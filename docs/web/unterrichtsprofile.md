@@ -65,6 +65,19 @@ Sie werden weder serverseitig gespeichert noch nach dem Neuladen wiederhergestel
 **Lernnotiz herunterladen** sichert Aufträge, Notizen, Selbstprüfung und letzte
 Kartenhinweise lokal als Text. Häkchen sind keine fachliche Bewertung.
 
+Auch der normale Rezeptassistent ist schwebend und verschiebbar. Seine
+Kartenaktionen halten das Fenster und die Eingaben offen; eine neu angelegte
+Szenariokopie wird in der Auswahl übernommen. **Verkleinern/Fortsetzen** und
+der erneute Klick auf **Assistent** erhalten die laufende Bearbeitung.
+
+**Als Admin testen:** Unter **Simulation → Lernpfad testen** einen gespeicherten
+Lernpfad wählen und **Assistent** anklicken. Alternativ im Profileditor unter
+**Assistent → Gespeicherten Lernpfad in Simulation ansehen** wechseln. Die
+Vorschau ist sichtbar gekennzeichnet, verwendet den aktuell geöffneten Ort und
+ändert weder aktives Profil noch Projekt-/Nutzerzuordnung. Kartenänderungen
+sind darin ausgeschaltet. Normale Zugänge sehen diese Auswahl nicht; für sie
+muss das Kursprofil einem Zugang und einem zulässigen Projekt zugeordnet sein.
+
 Der Vergleichsschritt bietet ausschließlich abgeschlossene Oberflächenfälle
 des gewählten Projekts als Ist-/Maßnahmenauswahl an. Modus, Gittergröße, Antrieb
 und Zeitbezug werden vor dem Öffnen verglichen; die vorhandene Ergebnisansicht
