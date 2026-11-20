@@ -3,11 +3,82 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-OFFEN = {"laeuft", "wartet", "vorbereitung", "geplant", "vorbereitet"}
+OFFEN = {"laeuft", "wartet", "vorbereitung", "geplant", "vorbereitet", "batch_offen"}
+MODELLZEIT = re.compile(r"^\s*\d+\s+(?:\d+\s+)?(-?)(\d+):(\d+):(\d+(?:\.\d+)?)\s")
+
+
+def modellsekunden(zeilen):
+    for zeile in reversed(zeilen):
+        m = MODELLZEIT.match(zeile)
+        if m:
+            vz, h, minuten, s = m.groups()
+            return (int(h) * 3600 + int(minuten) * 60 + float(s)) * (-1 if vz else 1)
+    return None
+
+
+def _fortschritt(arbeitsdateien, fallmeta):
+    """Momentaufnahme aus den Verzeichnissen lebender PALM-Prozesse."""
+    if len(arbeitsdateien) != 1:
+        return None
+    for datei in sorted(arbeitsdateien):
+        try:
+            with datei.open("rb") as f:
+                stat = os.fstat(f.fileno())
+                offset = max(0, stat.st_size - 65536)
+                f.seek(offset)
+                zeilen = f.read(65536).decode(errors="replace").splitlines()
+            t = modellsekunden(zeilen[bool(offset):])
+        except OSError:
+            continue
+        if t is None:
+            continue
+        modus, fenster = fallmeta.get("modus"), fallmeta.get("les_ortszeit")
+        vorlauf = t < 0 or modus == "oberflaeche"
+        anteil = None
+        if vorlauf and (modus == "oberflaeche" or (modus == "les" and fallmeta.get("fallrezept"))):
+            anteil = (86400 + t) / 86400
+        elif not vorlauf and modus == "les":
+            minuten = fallmeta.get("les_minuten")
+            if isinstance(minuten, (float, int)) and minuten > 0:
+                ende = minuten * 60
+            elif (isinstance(fenster, list) and len(fenster) == 2
+                  and all(isinstance(v, (int, float)) for v in fenster)):
+                ende = (fenster[1] - fenster[0]) * 3600
+            else:
+                ende = 0
+            if ende > 0:
+                anteil = t / ende
+        nullzeit = fallmeta.get("zeit_null_ortszeit")
+        if not isinstance(nullzeit, (int, float)) and isinstance(fenster, list) and len(fenster) == 2:
+            nullzeit = fenster[1 if modus == "oberflaeche" else 0]
+        return {"phase": "Vorlauf" if vorlauf else "LES" if modus == "les" else "Rechnung",
+                "anteil": None if anteil is None else max(0.0, min(1.0, anteil)),
+                "simulierte_zeit_s": t,
+                "ortszeit_h": nullzeit + t / 3600 if isinstance(nullzeit, (int, float)) else None,
+                "stand_utc": datetime.fromtimestamp(stat.st_mtime, timezone.utc).isoformat(timespec="seconds")}
+    return None
+
+
+def lauftitel(projekt, szenario, modus, ensemble=None, titel=None):
+    """Anzeigetext für denselben Fall in Pipeline, Simulation und Ergebniswahl."""
+    namen = {"liebig": "Liebigstraße", "opendata_steinmuehle": "OpenData Steinmühle",
+             "steinmuehle": "Steinmühle", "legacy_hof": "Synthetischer Hof"}
+    szenarien = {"ist": "Ist-Zustand", "dc_baeume": "Bäume", "dc_entsiegelung": "Entsiegelung",
+                 "dc_kombi": "Bäume und Entsiegelung", "dc_alle": "Gesamtvariante"}
+    verfahren = {"les": "LES", "oberflaeche": "Oberflächenrechnung"}
+    if isinstance(titel, str) and titel.strip():
+        return titel.strip()
+    teile = [namen.get(projekt, projekt or "Ohne Projekt"),
+             szenarien.get(szenario, szenario or "Szenario unbekannt"),
+             verfahren.get(modus, "Verfahren unbekannt")]
+    if type(ensemble) is int and ensemble > 0:
+        teile.append(f"Zufallsfolge {ensemble}")
+    return " · ".join(teile)
 
 
 def _json(pfad, fehler):
@@ -27,7 +98,7 @@ def _pid(pfad, proc):
         if stat[0] == "Z":
             return None
         args = (proc / str(pid) / "cmdline").read_bytes().decode(errors="replace").split("\0")
-        return {"pid": pid, "args": args}
+        return {"pid": pid, "args": args, "angehalten": stat[0] in ("T", "t")}
     except (OSError, ValueError, IndexError):
         return None
 
@@ -45,7 +116,9 @@ def _palm_jobs(proc, arbeitsordner):
             cwd = Path(os.readlink(p / "cwd"))
             if cwd.parent == arbeitsordner / "tmp":
                 fall = cwd.name.rsplit(".", 1)[0]
-                aus.setdefault(fall, []).append(int(p.name))
+                gruppe = aus.setdefault(fall, {"pids": [], "dateien": set()})
+                gruppe["pids"].append(int(p.name))
+                gruppe["dateien"].add(cwd / "RUN_CONTROL")
         except OSError:
             continue
     return aus
@@ -90,15 +163,21 @@ def uebersicht(konfig, *, proc=Path("/proc")):
         # PID-Dateien allein belegen keine Identität: auch den Skriptpfad vergleichen.
         identisch = bool(p and any(Path(a).name == "starten.sh" and Path(a).parent.name == name for a in p["args"]))
         aktiv = identisch and not (datei.parent / "ENDE").exists()
+        pausiert = bool(aktiv and p["angehalten"])
         batchliste.append({"name": name, "aktiv": aktiv, "beendet": (datei.parent / "ENDE").exists(),
                            "pid": p["pid"] if aktiv else None, "notiz": d.get("notiz", ""),
                            "faelle": [e.get("fall") for e in d.get("eintraege", [])]})
-        for e in d.get("eintraege", []):
+        eintraege = d.get("eintraege", [])
+        for position, e in enumerate(eintraege, 1):
+            if not isinstance(e, dict):
+                fehler.append(f"{datei}: ungültiger Batcheintrag")
+                continue
             fall = e.get("fall")
             if not isinstance(fall, str) or Path(fall).name != fall or fall in (".", ".."):
                 fehler.append(f"{datei}: ungültiger Fallname")
                 continue
-            zuordnung.setdefault(fall, []).append({"name": name, "aktiv": aktiv, "eintrag": e,
+            zuordnung.setdefault(fall, []).append({"name": name, "aktiv": aktiv, "pausiert": pausiert,
+                                                   "position": position, "anzahl": len(eintraege), "eintrag": e,
                                                    "standort": d.get("standort"), "notiz": d.get("notiz", "")})
     palm = _palm_jobs(proc, Path(konfig.palm_arbeit))
     ordner = {p.name for p in jobs.iterdir() if p.is_dir()} if jobs.exists() else set()
@@ -123,8 +202,13 @@ def uebersicht(konfig, *, proc=Path("/proc")):
         einstellungen = rezept.get("rechnung") or eintrag.get("einstellungen", {})
         eigener_pid = _pid(job / "starten.pid", proc)
         # Auch hier keine beliebigen wiederverwendeten PIDs als laufenden Fall ausweisen.
-        eigener_aktiv = bool(eigener_pid and any(str(job) in a or any(b["aktiv"] and b["name"] in a for b in refs)
-                                               for a in eigener_pid["args"]))
+        args = eigener_pid["args"] if eigener_pid else []
+        batch_kind = any(
+            any(Path(a).name == "starten.sh" and Path(a).parent.name == b["name"] for a in args)
+            and any(args[i:i + 2] == ["--fall", str(b["eintrag"].get("nr", b["position"]))]
+                    for i in range(len(args)))
+            for b in refs)
+        eigener_aktiv = bool(batch_kind or any(a == str(job) or Path(a).parent == job for a in args))
         if fall in palm:
             status = "laeuft"
         elif (job / "FERTIG").exists():
@@ -135,8 +219,8 @@ def uebersicht(konfig, *, proc=Path("/proc")):
             status = "wartet"
         elif eigener_aktiv:
             status = "vorbereitung"
-        elif any(b["aktiv"] for b in refs):
-            status = "wartet"
+        elif any(b["aktiv"] for b in refs) and job.is_dir():
+            status = "batch_offen"
         elif not job.is_dir():
             status = "job_fehlt"
         elif d or rezept:
@@ -169,21 +253,40 @@ def uebersicht(konfig, *, proc=Path("/proc")):
             zweck = kenn["zweck"]
             empfehlung = "Nach hinterlegtem Zweck beurteilen; Vergleichbarkeit von Antrieb, Zeitraum und Gitter prüfen."
         rastergrund = ("Gitter aus den gespeicherten Fallmetadaten" if d.get("zellen") else
-                       "Noch nicht gebaut; das endgültige Gitter entsteht beim Fallbau" if status in ("geplant", "wartet", "vorbereitung", "vorbereitet") and not d else
+                       "Noch nicht gebaut; das endgültige Gitter entsteht beim Fallbau" if status in OFFEN and not d else
                        "Keine Gitterangabe in den vorhandenen Fallmetadaten")
+        gruppe = palm.get(fall, {})
+        wartegrund = None
+        if status == "wartet":
+            try:
+                with (job / "WARTET").open(encoding="utf-8", errors="replace") as f:
+                    wartegrund = f.read(512).strip()
+            except OSError:
+                pass
+        modus = d.get("modus", einstellungen.get("modus"))
+        ensemble = d.get("ensemble", einstellungen.get("ensemble"))
         faelle.append({"fall": fall, "status": status, "offen": status in OFFEN,
+                       "titel": lauftitel(sid, sz, modus, ensemble, rezept.get("notizen", {}).get("titel")),
                        "standort": sid,
-                       "szenario": sz, "modus": d.get("modus", einstellungen.get("modus")),
-                       "wetter": d.get("antrieb_name", einstellungen.get("antrieb", einstellungen.get("antrieb_reihe"))),
+                       "szenario": sz, "modus": modus,
+                       "wetter": d.get("antrieb_name") or rezept.get("notizen", {}).get("antrieb_name")
+                                 or einstellungen.get("antrieb") or einstellungen.get("antrieb_reihe"),
                        "zeitfenster": d.get("les_ortszeit") or ([einstellungen["von"], einstellungen["bis"]]
                                                                  if "von" in einstellungen and "bis" in einstellungen else None),
                        "sonne_ab": einstellungen.get("sonne_ab"),
-                       "ensemble": d.get("ensemble", einstellungen.get("ensemble", 0)),
+                       "ensemble": ensemble,
+                       "teilausgabe": status == "abgebrochen" and (
+                           any((job / "OUTPUT").glob(f"{fall}_xy*.nc")) or
+                           any(p.exists() for p in (Path(konfig.palm_arbeit) / "tmp").glob(f"{fall}.*/PLOT2D_XY_000000"))),
+                       "gebaut": bool(d), "rezept_gespeichert": bool(rezept),
+                       "fortschritt": _fortschritt(gruppe["dateien"], d) if gruppe else None,
+                       "wartegrund": wartegrund,
+                       "batchfolge": [{k: b[k] for k in ("name", "position", "anzahl", "aktiv", "pausiert")} for b in refs],
                        "gitter": d.get("zellen"), "dx_m": d.get("dx_m"), "gitter_hinweis": rastergrund,
                        "laufkennzeichnung": kenn,
                        "metadaten": {"fall": d, "fallrezept": rezept, "batch_einstellungen": einstellungen,
                                      "szenario_massnahmentypen": dict(typen)}, "batches": [b["name"] for b in refs],
-                       "palm_pids": palm.get(fall, []), "massnahmentypen": dict(typen),
+                       "palm_pids": sorted(gruppe.get("pids", [])), "massnahmentypen": dict(typen),
                        "zweck": zweck, "empfehlung_referenz": empfehlung,
                        "beleg": "docs/studien.md, Abschnitt 4; docs/palm/burntest.md" if sz in ("dc_entsiegelung", "dc_baeume", "dc_kombi", "dc_alle") or d.get("ensemble", einstellungen.get("ensemble", 0)) else "Fall-/Batchmetadaten"})
     faelle.sort(key=lambda f: (not f["offen"], f["status"] != "laeuft", f["status"] != "wartet", f["fall"]))
@@ -202,7 +305,7 @@ def uebersicht(konfig, *, proc=Path("/proc")):
             "faelle": faelle, "batches": batchliste, "zaehler": dict(Counter(f["status"] for f in faelle)),
             "offene_faelle": sum(f["offen"] for f in faelle), "jobordner": len(ordner), "fehler": fehler,
             "ressourcen": {"physische_kerne": physisch, "kerne_budget": max(0, physisch-2) if physisch is not None else None,
-                            "palm_prozesse": sum(len(p) for p in palm.values()),
+                            "palm_prozesse": sum(len(p["pids"]) for p in palm.values()),
                             "ram_gesamt_bytes": mem.get("MemTotal"), "ram_verfuegbar_bytes": mem.get("MemAvailable"),
                             "ram_mindestreserve_bytes": (mem["MemAvailable"]+4)//5 if "MemAvailable" in mem else None},
             "grenze": "Zweck aus eingefrorenen Metadaten; Empfehlungen gelten für den technischen Referenzvergleich. "

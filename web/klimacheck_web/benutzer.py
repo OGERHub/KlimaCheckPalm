@@ -42,17 +42,45 @@ def token_neu():
     return secrets.token_urlsafe(16)
 
 
+def registrierungsdaten(email, alias):
+    email = email.strip().lower() if isinstance(email, str) else ""
+    alias = alias.strip() if isinstance(alias, str) else ""
+    if len(email) > 254 or not re.fullmatch(r"[^\s@<>]+@[^\s@<>.]+(?:\.[^\s@<>.]+)+", email):
+        raise ValueError("Bitte eine gültige E-Mail-Adresse angeben")
+    if (not 1 <= len(alias) <= 60 or "@" in alias
+            or any(ord(c) < 32 or ord(c) == 127 or c in "<>" for c in alias)):
+        raise ValueError("Alias: 1–60 Zeichen, ohne E-Mail-Adresse oder HTML")
+    return email, alias
+
+
 def pruefe(d):
-    if not isinstance(d, dict) or not {"benutzer"} <= set(d) or set(d) - {"benutzer", "szenarioeigentum", "laufordnung"} or not isinstance(d["benutzer"], dict):
+    if not isinstance(d, dict) or not {"benutzer"} <= set(d) or set(d) - {"benutzer", "szenarioeigentum", "laufordnung", "referenzen", "arbeitsraeume"} or not isinstance(d["benutzer"], dict):
         raise ValueError("Nutzerkonfiguration: Objekt benutzer erwartet")
-    tokens = set()
+    def projektkennung(s):
+        return isinstance(s, str) and bool(re.fullmatch(r"[a-z0-9_]{1,24}", s))
+
+    referenzen, raeume = d.get("referenzen", []), d.get("arbeitsraeume", {})
+    if (not isinstance(referenzen, list) or not all(projektkennung(s) for s in referenzen)
+            or len(referenzen) != len(set(referenzen)) or not isinstance(raeume, dict)
+            or any(not projektkennung(s) or not isinstance(k, str) or not re.fullmatch(r"[a-f0-9]{32}", k)
+                   for s, k in raeume.items()) or set(referenzen) & set(raeume)):
+        raise ValueError("Ungültiger Referenzkatalog oder Arbeitsraum")
+    tokens, emails = set(), set()
     for kennung, n in d["benutzer"].items():
         if (not isinstance(kennung, str) or not 1 <= len(kennung) <= 200 or kennung != kennung.strip()
                 or any(ord(c) < 32 or ord(c) == 127 for c in kennung)):
             raise ValueError("Kennung: 1–200 Zeichen, keine Rand-Leerzeichen oder Steuerzeichen")
         if (not isinstance(n, dict) or not {"token", "profil", "sitzungsrevision"} <= set(n)
-                or set(n) - {"token", "profil", "sitzungsrevision", "projekt", "startszenario", "projekte", "szenarien", "zugangs_id"}):
+                or set(n) - {"token", "profil", "sitzungsrevision", "projekt", "startszenario", "projekte", "szenarien", "zugangs_id", "konto"}):
             raise ValueError("Nutzereintrag: token, profil, sitzungsrevision sowie projekt/startszenario erwartet")
+        if "konto" in n:
+            konto = n["konto"]
+            if not isinstance(konto, dict) or set(konto) != {"email", "alias", "freigegeben"} or type(konto["freigegeben"]) is not bool:
+                raise ValueError("Ungültiges Nutzerkonto")
+            email, alias = registrierungsdaten(konto["email"], konto["alias"])
+            if email != konto["email"] or alias != konto["alias"] or email in emails:
+                raise ValueError("Registrierungsadresse doppelt oder nicht normalisiert")
+            emails.add(email)
         projekt, start = n.get("projekt"), n.get("startszenario")
         if "zugangs_id" in n and (not isinstance(n["zugangs_id"], str) or not re.fullmatch(r"[a-f0-9]{32}", n["zugangs_id"])):
             raise ValueError("Ungültige dauerhafte Zugangskennung")
@@ -130,6 +158,37 @@ class Benutzer:
         with profile._sperre:
             return self._lesen()
 
+    def registrieren(self, email, alias, profil_id):
+        """Registrierungsantrag ohne aktivierte Sitzung oder freigegebene Eingaben."""
+        email, alias = registrierungsdaten(email, alias)
+        with profile._sperre:
+            d = self._lesen()
+            if any(n.get("konto", {}).get("email") == email for n in d["benutzer"].values()):
+                return
+            if sum(n.get("konto", {}).get("freigegeben") is False for n in d["benutzer"].values()) >= 200:
+                raise ValueError("Derzeit können keine weiteren Registrierungen angenommen werden")
+            uid = uuid.uuid4().hex
+            d["benutzer"]["konto_" + uid] = {
+                "zugangs_id": uid, "token": token_neu(), "profil": profil_id, "sitzungsrevision": 1,
+                "konto": {"email": email, "alias": alias, "freigegeben": False},
+                "projekt": None, "startszenario": None, "projekte": [],
+            }
+            self._schreiben(pruefe(d))
+
+    def arbeitsraum_registrieren(self, kennung, uid, projekt, referenz):
+        with profile._sperre:
+            d = self._lesen()
+            n = d["benutzer"].get(kennung, {})
+            if n.get("zugangs_id") != uid or not n.get("konto", {}).get("freigegeben"):
+                raise KeinZugang("Das Konto ist nicht mehr freigegeben")
+            if referenz not in d.get("referenzen", []):
+                raise KeinZugang("Die Vorlage ist nicht mehr als Referenz freigegeben")
+            raeume = d.setdefault("arbeitsraeume", {})
+            if projekt in raeume:
+                raise ValueError("Der Arbeitsraum ist bereits zugeordnet")
+            raeume[projekt] = uid
+            self._schreiben(pruefe(d))
+
     def speichern(self, d, erwartet, profilkonfiguration, projekt_pruefen=None):
         d = pruefe(d)
         with profile._sperre:
@@ -140,19 +199,25 @@ class Benutzer:
                 if n["profil"] not in profilkonfiguration["profile"]:
                     raise ValueError(f"{kennung}: zugewiesenes Profil existiert nicht")
                 vorher = alt["benutzer"].get(kennung)
+                if vorher and "konto" in vorher and "konto" not in n:
+                    n["konto"] = copy.deepcopy(vorher["konto"])
+                if "konto" in n and (not vorher or "konto" not in vorher or n["konto"]["email"] != vorher["konto"]["email"]):
+                    raise ValueError("Registrierungsadressen werden über den Registrierungsweg angelegt")
                 n["zugangs_id"] = zugangs_id(kennung, vorher) if vorher else uuid.uuid4().hex
                 if n["projekt"] is not None and projekt_pruefen:
                     projekt_pruefen(n, profilkonfiguration["profile"][n["profil"]])
-                n["sitzungsrevision"] = (vorher["sitzungsrevision"] + int(n["token"] != vorher["token"])) if vorher else 1
+                n["sitzungsrevision"] = (vorher["sitzungsrevision"] + int(
+                    n["token"] != vorher["token"]
+                    or n.get("konto", {}).get("freigegeben") != vorher.get("konto", {}).get("freigegeben"))) if vorher else 1
             # Nur die vorgesehenen Organisationsaktionen ändern Ersteller oder Archiv.
-            for feld in ("szenarioeigentum", "laufordnung"):
+            for feld in ("szenarioeigentum", "laufordnung", "arbeitsraeume"):
                 if feld in alt:
                     d[feld] = copy.deepcopy(alt[feld])
                 else:
                     d.pop(feld, None)
             geloescht = {zugangs_id(k, n) for k, n in alt["benutzer"].items() if k not in d["benutzer"]}
             self._namen_entfernen(d, geloescht)
-            self._schreiben(d)
+            self._schreiben(pruefe(d))
             return d
 
     def loeschen(self, cookie, konfiguration):
@@ -177,7 +242,8 @@ class Benutzer:
             d = self._lesen()
             if akteur["id"] not in ("admin", "lan"):
                 n = d["benutzer"][akteur["kennung"]]
-                if projekt not in n["projekte"] or zugangs_id(akteur["kennung"], n) != akteur["id"]:
+                eigener_raum = d.get("arbeitsraeume", {}).get(projekt) == akteur["id"] and n.get("konto", {}).get("freigegeben")
+                if (projekt not in n["projekte"] and not eigener_raum) or zugangs_id(akteur["kennung"], n) != akteur["id"]:
                     raise KeinZugang("Zugang oder Projektzuordnung inzwischen geändert")
                 n["zugangs_id"] = akteur["id"]
                 grenzen = n.get("szenarien", {})
@@ -260,7 +326,7 @@ def zugangs_id(kennung, n):
 
 
 def eigentum(akteur, kopie_von=None):
-    return {"ersteller_id": akteur["id"], "ersteller": akteur["kennung"],
+    return {"ersteller_id": akteur["id"], "ersteller": akteur.get("alias") or akteur["kennung"],
             "erstellt": datetime.now(timezone.utc).isoformat(), "kopie_von": kopie_von, "archiviert": False}
 
 
@@ -297,13 +363,18 @@ def anmelden(d, eingabe, konfiguration):
     for kennung, n in d["benutzer"].items():
         if hmac.compare_digest(eingabe.encode(), n["token"].encode()):
             treffer = (kennung, n)
-    if (treffer is None or treffer[1]["profil"] not in konfiguration["profile"]
-            or not treffer[1].get("projekt") or not treffer[1].get("startszenario")):
+    if (treffer is None or treffer[1]["profil"] not in konfiguration["profile"] or not anmeldung_erlaubt(treffer[1])):
         raise KeinZugang("Zugangstoken ungültig oder kein gültiges Profil zugeordnet")
     kennung, n = treffer
     inhalt = base64.urlsafe_b64encode(json.dumps({"kennung": kennung, "revision": n["sitzungsrevision"],
         "bis": int(time.time()) + GUELTIG_S}, ensure_ascii=False, separators=(",", ":")).encode()).decode().rstrip("=")
     return "v1." + inhalt + "." + _signatur(inhalt, n["token"])
+
+
+def anmeldung_erlaubt(n):
+    if "konto" in n:
+        return n["konto"]["freigegeben"]
+    return bool(n.get("projekt") and n.get("startszenario"))
 
 
 def aufloesen(d, cookie, konfiguration):
@@ -323,9 +394,11 @@ def aufloesen(d, cookie, konfiguration):
                 or not hmac.compare_digest(sig.encode(), _signatur(inhalt, n["token"]).encode())):
             raise ValueError()
         p = konfiguration["profile"][n["profil"]]
-        if not n.get("projekt") or not n.get("startszenario"):
+        if not anmeldung_erlaubt(n):
             raise ValueError()
+        konto = n.get("konto")
         return {"kennung": payload["kennung"], "id": n["profil"], "profil": p,
+                **({"alias": konto["alias"], "konto": True} if konto else {}),
                 "zugangs_id": zugangs_id(payload["kennung"], n),
                 "projekt": n["projekt"], "startszenario": n["startszenario"],
                 "projekte": list(n["projekte"]),
@@ -347,8 +420,22 @@ input,button{font:inherit;padding:.5rem}input{width:100%;box-sizing:border-box;m
 <p><a href="/datenschutz" target="_blank" rel="noopener">Impressum und Datenschutzhinweise lesen</a></p>
 <label class="hinweise"><input id="hinweise" type="checkbox" required>Ich habe die Hinweise zur Kenntnis genommen. Beim Löschen meines Zugangs bleiben Projekte und Ergebnisse sowie deren offene Lizenzen erhalten.</label>
 <button>Anmelden</button></form><p id="m" role="status"></p><a href="/admin">Admin-Anmeldung</a>
+<details><summary>Zugang beantragen</summary>
+<form id="registrierung"><label>E-Mail-Adresse <input id="regmail" type="email" autocomplete="email" maxlength="254" required></label>
+<label>Arbeitsalias <input id="regalias" autocomplete="nickname" maxlength="60" required></label>
+<p>Die Adresse dient der Administration zur Zuordnung. In der Anwendung arbeitest du unter deinem Alias.</p>
+<label class="hinweise"><input id="reghinweise" type="checkbox" required>Ich habe die oben verlinkten Datenschutzhinweise zur Kenntnis genommen.</label>
+<button>Registrierung anfragen</button><p id="regmeldung" role="status"></p></form></details>
 <script>document.getElementById('f').onsubmit=async e=>{e.preventDefault();const m=document.getElementById('m');
 try{const r=await fetch('/api/anmelden',{method:'POST',headers:{'Content-Type':'application/json'},
 body:JSON.stringify({schluessel:document.getElementById('s').value,hinweise_gelesen:document.getElementById('hinweise').checked})});
 if(r.ok){location.href='/'}else{const d=await r.json();m.textContent=d.detail||'Anmeldung abgelehnt'}}
-catch(e){m.textContent='Anmeldung nicht erreichbar. Bitte erneut versuchen.'}};</script><script src="/anmeldelink.js"></script></body></html>"""
+catch(e){m.textContent='Anmeldung nicht erreichbar. Bitte erneut versuchen.'}};
+document.getElementById('registrierung').onsubmit=async e=>{
+ e.preventDefault();const form=e.currentTarget,b=form.querySelector('button'),m=document.getElementById('regmeldung');b.disabled=true;
+ try{const r=await fetch('/api/registrieren',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+  email:document.getElementById('regmail').value,alias:document.getElementById('regalias').value,
+  hinweise_gelesen:document.getElementById('reghinweise').checked})});
+  const d=await r.json();m.textContent=r.ok?d.meldung:d.detail||'Registrierung nicht möglich';if(r.ok)form.reset()
+ }catch(e){m.textContent='Registrierung ist derzeit nicht erreichbar.'}finally{b.disabled=false}
+};</script><script src="/anmeldelink.js"></script></body></html>"""

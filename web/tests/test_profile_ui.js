@@ -3,6 +3,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const vm=require('node:vm');
 const P=require('../klimacheck_web/static/profile.js');
 const d=JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/unterrichtsprofile.json'),'utf8'));
 P._setzen({profil:d.profile.offen,admin:false,offen:true});
@@ -35,7 +36,56 @@ P._setzen({profil:d.profile.offen,admin:true,offen:true,start:{projekt:'gruppe',
 assert.equal(P.startzuordnung(),null);
 assert.equal(P.recht('projekte_verwalten'),true);
 
+const sichtbarkeit=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/profile.js'),'utf8')
+ .split('\n').find(z=>z.includes("elem('meinearbeit').hidden"));
+for(const stand of [{}, {arbeitsuebersicht:false}, {arbeitsuebersicht:true}]){
+ const taste={hidden:false};
+ vm.runInNewContext(sichtbarkeit,{stand,elem:()=>taste});
+ assert.equal(taste.hidden,stand.arbeitsuebersicht!==true);
+}
+
+async function meineArbeit(lesenUndExportieren, alterServer=false){
+ const html=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/index.html'),'utf8');
+ const anfang=html.indexOf("$('meinearbeit').onclick=");
+ const ende=html.indexOf("$('projektneu').onclick=",anfang);
+ assert(anfang>=0&&ende>anfang);
+ class Element{
+  constructor(tag){this.tag=tag;this.children=[]}
+  append(...kinder){this.children.push(...kinder)}
+  setAttribute(){}
+  addEventListener(){}
+  showModal(){this.offen=true}
+  alle(){return [this,...this.children.flatMap(k=>k instanceof Element?k.alle():[])]}
+ }
+ const knopf=new Element('button'),body=new Element('body');
+ const fall={fall:'kc_eigen_ist_1',titel:'Hof · Ist · LES',stand:'Fertig',rezept:true,ergebnis:true,ergebniszip:true};
+ const api=async p=>{
+  assert.equal(p,'/api/meine-arbeit');
+  if(alterServer)throw Object.assign(Error('Not Found'),{status:404});
+  return {raeume:[{id:'hof',name:'Mein Projekt',szenarien:['eigene_variante'],laeufe:[fall,{...fall,fall:'ohne_zip',ergebniszip:false}]}]};
+ };
+ vm.runInNewContext(html.slice(anfang,ende),{
+  $:id=>{assert.equal(id,'meinearbeit');return knopf},
+  document:{body,getElementById:()=>null,createElement:tag=>new Element(tag)},
+  api,STANDORTE:[],KCProfil:{aktuell:()=>({}),recht:()=>lesenUndExportieren}
+ });
+ await knopf.onclick();
+ assert.equal(body.children[0].offen,true);
+ const elemente=body.alle();
+ if(alterServer){
+  assert(elemente.some(e=>e.textContent==='Die Arbeitsübersicht ist auf diesem Webserver noch nicht verfügbar.'));
+  return;
+ }
+ assert(elemente.some(e=>e.textContent==='eigene_variante'));
+ assert.equal(elemente.some(e=>e.textContent==='Zum Szenarioimport'),lesenUndExportieren);
+ assert.equal(elemente.some(e=>e.textContent==='JSON exportieren'),lesenUndExportieren);
+ assert.deepEqual(elemente.filter(e=>e.href).map(e=>e.href),
+  lesenUndExportieren?['/api/lieferung/ergebnisse?fall=kc_eigen_ist_1']:[]);
+}
+
 (async()=>{
+ await meineArbeit(true);await meineArbeit(false);await meineArbeit(true,true);
+ console.log('Meine Arbeit: API-Verfügbarkeit, Rechte und vorhandene ZIP-Archive geprüft.');
  const aufrufe=[],ziele=[];
  global.fetch=async(url,optionen)=>{aufrufe.push([url,optionen.method]);return {ok:true}};
  global.location={assign:ziel=>ziele.push(ziel)};

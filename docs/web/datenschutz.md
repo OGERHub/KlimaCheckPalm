@@ -51,8 +51,9 @@ Eine Kenntnisnahme dieser Hinweise erlaubt keine beliebige weitere Datennutzung.
 
 ## Nutzung in Schulen und durch Minderjährige
 
-Es sind weder Klarnamen noch persönliche E-Mail-Adressen technisch erforderlich;
-die Schule oder Gruppe kann eine nichtsprechende Kennung verwenden. Das ist wegen
+Die Schule oder Gruppe kann einen bestehenden Gruppenzugang mit einer
+nichtsprechenden Kennung verwenden. Dieser Zugang benötigt keine persönliche
+E-Mail-Adresse. Das ist wegen
 technischer Zugriffsdaten keine Zusage vollständiger Anonymität. In fachlichen
 Projekttexten sollen keine personenbezogenen Schülerangaben eingetragen werden.
 
@@ -69,8 +70,15 @@ erläutert diese Rollen bundeslandübergreifend.
 
 Gespeichert werden eine vom Administrator vergebene Kennung, das Zugangstoken,
 Profil- und Projektzuordnungen sowie das Startszenario. Eine Kennung kann eine
-Person oder eine ganze Gruppe bezeichnen. Eine E-Mail-Adresse ist für die technische
-Funktion nicht erforderlich. Das Token ist vertraulich zu behandeln.
+Person oder eine ganze Gruppe bezeichnen. Das Token ist vertraulich zu behandeln.
+
+Die Anmeldung für ein persönliches Konto erfordert einen Alias und eine
+E-Mail-Adresse für die administrative Prüfung des Antrags. Im Zugangsregister
+werden außerdem die Freigabe, das Profil und eine dauerhafte, nichtsprechende
+Kontokennung gespeichert. Die Adresse bleibt in der Zugangsverwaltung. In der
+Arbeitsoberfläche und als Erstellername wird der Alias verwendet. KlimaCheck
+versendet bei der Registrierung keine E-Mail. Die Verwaltung prüft den Antrag
+und übergibt den Zugangsschlüssel gesondert.
 
 Für neue Szenarien und Modellläufe werden zusätzlich eine dauerhafte,
 nichtsprechende Erstellerkennung, die Zugangsanzeige, der Erstellzeitpunkt sowie

@@ -65,6 +65,92 @@ class NutzerAPI(unittest.TestCase):
         self.assertEqual(code, 200, antwort)
         return headers[b'set-cookie'].decode().split(';', 1)[0]
 
+    def registrierung(self, adresse, alias):
+        status, _, antwort = self.req('POST', '/api/registrieren',
+                                      {'email': adresse, 'alias': alias, 'hinweise_gelesen': True})
+        self.assertEqual(status, 202, antwort)
+        self.assertEqual(set(antwort), {'meldung'})
+        d = self.store.lesen()
+        return next((k, n) for k, n in d['benutzer'].items()
+                    if n.get('konto', {}).get('email') == adresse.strip().lower())
+
+    def konto_login(self, n):
+        status, h, antwort = self.req('POST', '/api/anmelden', {'schluessel': n['token']})
+        self.assertEqual(status, 200, antwort)
+        return h[b'set-cookie'].decode().split(';', 1)[0]
+
+    def test_registriertes_konto_braucht_freigabe_aber_kein_startprojekt(self):
+        k, n = self.registrierung('Person@Beispiel.invalid', 'Hofplanerin')
+        self.assertEqual(self.req('POST', '/api/anmelden', {'schluessel': n['token']})[0], 403)
+        self.assertEqual(self.registrierung('person@beispiel.invalid', 'anderer Alias')[0], k)
+        self.assertEqual(self.store.lesen()['benutzer'][k]['konto']['alias'], 'Hofplanerin')
+        d = self.store.lesen()
+        d['benutzer'][k]['konto']['freigegeben'] = True
+        self.save(d)
+        cookie = self.konto_login(n)
+        status, _, p = self.req('GET', '/api/profil', cookie=cookie)
+        self.assertEqual(status, 200, p)
+        self.assertEqual(p['alias'], 'Hofplanerin')
+        self.assertIs(p['arbeitsuebersicht'], True)
+        self.assertNotIn('person@beispiel.invalid', json.dumps(p))
+        self.assertIsNone(p['start']['projekt'])
+        self.assertEqual(self.req('GET', '/api/meine-arbeit', cookie=cookie)[2], {'raeume': []})
+
+    def test_eigener_arbeitsraum_referenz_und_alias_von_anderem_konto_getrennt(self):
+        a, na = self.registrierung('a@beispiel.invalid', 'Plan A')
+        b, nb = self.registrierung('b@beispiel.invalid', 'Plan B')
+        d = self.store.lesen()
+        for k in (a, b):
+            d['benutzer'][k]['profil'] = 'offen'
+            d['benutzer'][k]['konto']['freigegeben'] = True
+        d['referenzen'] = ['hof']
+        self.save(d)
+        ca, cb = self.konto_login(na), self.konto_login(nb)
+        self.assertEqual(self.req('GET', '/api/zustand?standort=hof&szenario=ist', cookie=ca)[0], 200)
+        self.assertEqual(self.req('POST', '/api/szenario', {'standort':'hof','name':'privat'}, cookie=ca)[0], 403)
+        self.assertEqual(self.req('POST', '/api/arbeitsraum', {'standort':'fremd','titel':'Fremd'}, cookie=ca)[0], 403)
+        code, _, r = self.req('POST', '/api/arbeitsraum', {'standort':'hof','titel':'Mein Hof'}, cookie=ca)
+        self.assertEqual(code, 200, r)
+        sid = r['id']
+        self.assertEqual(self.req('POST', f'/api/plan?standort={sid}&datei=plan.tif', cookie=ca)[0], 403)
+        self.assertEqual(self.req('POST', '/api/szenario', {'standort':sid,'name':'variante'}, cookie=ca)[0], 200)
+        self.assertEqual(self.req('GET', f'/api/zustand?standort={sid}&szenario=variante', cookie=cb)[0], 403)
+        self.assertEqual(self.req('GET', f'/api/zustand?standort={sid}&szenario=variante', admin=True)[0], 200)
+
+        def fertiger_fall(fall, standort, szenario):
+            job = self.h.sp.k.jobs / fall
+            job.mkdir(parents=True)
+            (job / f'{fall}_fall.json').write_text(json.dumps({
+                'standort_id': standort, 'szenario_name': szenario, 'modus': 'les',
+            }))
+            (job / 'FERTIG').touch()
+
+        fertiger_fall('kc_hof_ist_1', 'hof', 'ist')
+        fertiger_fall('kc_hof_ist_2', sid, 'variante')
+        self.store.lauf_registrieren({'id': na['zugangs_id'], 'kennung': a, 'alias': 'Plan A'}, 'kc_hof_ist_2')
+        self.assertEqual(self.req('GET', '/api/lauf?fall=kc_hof_ist_1', cookie=cb)[0], 200)
+        self.assertEqual(self.req('GET', '/api/lauf?fall=kc_hof_ist_2', cookie=cb)[0], 403)
+        self.assertEqual(self.req('GET', '/api/lauf?fall=kc_hof_ist_2', cookie=ca)[0], 200)
+        arbeit = self.req('GET', '/api/meine-arbeit', cookie=ca)[2]
+        self.assertEqual(arbeit['raeume'][0]['szenarien'], ['variante'])
+        self.assertEqual(arbeit['raeume'][0]['laeufe'][0]['stand'], 'Fertig')
+        self.assertTrue(arbeit['raeume'][0]['laeufe'][0]['ergebnis'])
+        self.assertFalse(arbeit['raeume'][0]['laeufe'][0]['ergebniszip'])
+        ablage = self.h.sp.daten / 'projekte' / sid / 'ergebnisse' / 'kc_hof_ist_2'
+        ablage.mkdir(parents=True)
+        (ablage / 'ablage.json').write_text('{}')
+        self.assertTrue(self.req('GET', '/api/meine-arbeit', cookie=ca)[2]['raeume'][0]['laeufe'][0]['ergebniszip'])
+        self.assertEqual(self.req('GET', '/api/lieferung/ergebnisse?fall=kc_hof_ist_2', cookie=cb)[0], 403)
+        self.assertEqual(self.req('GET', '/api/meine-arbeit', cookie=cb)[2], {'raeume': []})
+        d = self.store.lesen()
+        e = d['szenarioeigentum'][sid+'/variante']
+        self.assertEqual(e['ersteller'], 'Plan A')
+        self.assertEqual(e['ersteller_id'], na['zugangs_id'])
+        d['referenzen'] = []
+        self.save(d)
+        self.assertEqual(self.req('GET', f'/api/zustand?standort={sid}&szenario=variante', cookie=ca)[0], 200)
+        self.assertEqual(self.req('GET', '/api/zustand?standort=hof', cookie=ca)[0], 403)
+
     def zweiter_zugang(self):
         d=self.store.lesen();d['benutzer']['Gruppe Ä']['profil']='offen'
         token=benutzer.token_neu()
@@ -73,6 +159,13 @@ class NutzerAPI(unittest.TestCase):
         code,h,_=self.req('POST','/api/anmelden',{'schluessel':token})
         self.assertEqual(code,200)
         return self.login(),h[b'set-cookie'].decode().split(';',1)[0]
+
+    def test_meine_arbeit_zeigt_gruppenzugaengen_nur_eigene_arbeiten(self):
+        a, b = self.zweiter_zugang()
+        self.assertIs(self.req('GET', '/api/profil', cookie=a)[2]['arbeitsuebersicht'], True)
+        self.assertEqual(self.req('POST', '/api/szenario', {'standort': 'hof', 'name': 'eigene_variante'}, cookie=a)[0], 200)
+        self.assertEqual(self.req('GET', '/api/meine-arbeit', cookie=a)[2]['raeume'][0]['szenarien'], ['eigene_variante'])
+        self.assertEqual(self.req('GET', '/api/meine-arbeit', cookie=b)[2]['raeume'][0]['szenarien'], [])
 
     def test_neuigkeiten_nur_publiziert_und_nur_admin_schreibt(self):
         cookie=self.login()

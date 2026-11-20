@@ -1,6 +1,6 @@
 # ARCHITECTURE – verbindlicher Aufbau
 
-Stand 19.11.2026, Version 0.9.26 plus unveröffentlichter Arbeitsstand. Kurzfassung; ausführlich in den verlinkten Dokumenten. Begründungen und
+Stand 20.11.2026, Version 1.0.0. Kurzfassung; ausführlich in den verlinkten Dokumenten. Begründungen und
 verworfene Alternativen: [DECISIONS.md](DECISIONS.md). Was davon umgesetzt ist: [STATE.md](STATE.md).
 
 ## Grundsatz
@@ -134,6 +134,13 @@ Ausführlich: [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgab
   JSON-Pflege im Adminbereich, separate signierte Nutzersitzungen;
   keine Änderung an Modellverfahren. Szenarioschutz gilt auch im gemeinsamen LAN-Zugang.
   [Tokenzugang](docs/web/unterrichtsprofile.md#individuelle-zugangstokens).
+- Persönliche Konten im öffentlichen Betrieb beantragen den Zugang mit E-Mail und
+  Alias. Die Administration weist das Profil zu, schaltet das Konto frei und gibt
+  das Token weiter. Die stabile `zugangs_id` verbindet Konto und private
+  Arbeitsräume. Die Referenzauswahl liegt zentral in `KC_BENUTZER`. Arbeitsräume
+  referenzieren das gemeinsame Standortpaket und halten eigene Szenarien,
+  Rezepte und Fälle. Projektbezogene Gruppentokens bleiben als eigener Zugangsweg
+  verfügbar. [Arbeitsräume und Referenzen](docs/web/arbeitsraeume-und-referenzen.md).
 - Szenarien erhalten vorgelagert Ersteller, Typ und Tags. Neue Arbeiten privat;
   Freigaben je Zugang trennen Lesen und Bearbeiten; fremde Originale im Standard
   geschützt, gemeinsame Bearbeitung ausdrücklich durch Admin freigebbar.

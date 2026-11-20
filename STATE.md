@@ -1,6 +1,6 @@
 # STATE – Stand der Umsetzung
 
-Stand 19.11.2026, Version 0.9.26 plus unveröffentlichter Arbeitsstand ([CHANGELOG](CHANGELOG.md)). Einzige Stelle für das, was steht, läuft und offen
+Stand 20.11.2026, Version 1.0.0 vorbereitet ([CHANGELOG](CHANGELOG.md)). Einzige Stelle für das, was steht, läuft und offen
 ist, und für das, was im Repository implementiert ist. Reihenfolge der offenen Punkte nach Absprache mit dem
 Projektleiter; Einzelaufgaben in [docs/todo-analyse.md](docs/todo-analyse.md). Regeln: [AGENTS.md](AGENTS.md),
 Architektur: [ARCHITECTURE.md](ARCHITECTURE.md), Physik: [SCIENCE.md](SCIENCE.md), Entscheidungen:
@@ -10,14 +10,15 @@ Architektur: [ARCHITECTURE.md](ARCHITECTURE.md), Physik: [SCIENCE.md](SCIENCE.md
 
 ## Fortsetzung ab 19.11.2026
 
-Konsolidierungsbasis: Branch `simulationsassistent`, Commit `c3f1261` plus bereits
-vorhandene uncommittierte Web-/Dienständerungen. `fb03895` ist der ältere
-V2-Abschluss, nicht der aktuelle Checkout. Historische Testberichte gelten nur
-für ihren angegebenen Stand und Prüfumfang; sie bestätigen weder den gesamten
-aktuellen Arbeitsbaum noch das Deployment des aktuellen Backends.
+Der Stand für 1.0.0 bündelt den Branch `simulationsassistent` und die danach
+ergänzten Funktionen für Laufübersicht, Nutzerkonten und Laptop-Transport.
+Die produktive Aktivierung ist ein eigener Arbeitsschritt. Historische
+Testberichte gelten für den jeweils dokumentierten Stand und Prüfumfang.
 
 | Arbeit | Stand und nächster konkreter Schritt |
 | --- | --- |
+| Laufanzeigen | Lesbare Titel in Adminpipeline, Simulation und Ergebniswahl. Adminpipeline mit Phasenfortschritt aus lebendem PALM-Arbeitsordner, Wartegrund, Batchposition, Laufdetails und Vergleich. Sicherheitsrelevante Live-Aktivierung ist getrennt. Offen ist die vorgelagerte Eingabe von Serientitel, Fragestellung und Bezugslauf. [Lauftypisierung](docs/web/lauftypisierung.md) |
+| Nutzerverwaltung und Referenzen | Registrierung mit E-Mail und Alias, Adminfreigabe, private Arbeitsräume und „Meine Arbeit“ im Repository. Gemeinsame Ist-Referenzen werden zentral ausgewählt. Offen sind Produktivprüfung, Bestandszuordnung vorhandener Zugänge, Versionenauswahl für Referenzdaten und die Veröffentlichung fertiger privater Läufe im gemeinsamen Katalog. [Arbeitsräume und Referenzen](docs/web/arbeitsraeume-und-referenzen.md) |
 | Thread-Aussetzer | Ursache offen. Der Hauptthread hat inzwischen wieder geantwortet; andere Antwortläufe bleiben unterbrochen. Statuswechsel sind kein Ursachenbeleg. Diagnose und Beleglücken: [Arbeitsfortsetzung](docs/arbeitsfortsetzung.md#thread-aussetzer). |
 | Dienstbetrieb | Skripte und Vorlagen vorbereitet; unabhängige Sicherheitsprüfung offen. Zuerst Rechtepfade, Dateieigentum, Nutzerwechsel und feste Neustartziele lesend prüfen. Keine Installation oder Aktivierung durch Agenten; generelles [Verbot der Rechteerhöhung](AGENTS.md#arbeitsweise). |
 | Webimplementierung | Assistent, Freigaben, Versionierung, Ergebniskatalog und Neuigkeiten im Arbeitsstand. Vorhandene isolierte Nachweise sind unten aufgeführt; der aktuelle Backendstand im laufenden Dienst ist nicht bestätigt. Nächster Schritt ist die gezielte Prüfung dieser Nutzerabläufe ohne produktiven Neustart. |
@@ -212,7 +213,7 @@ Aufrufe aller Skripte: [Werkzeuge](docs/werkzeuge.md).
 | `site/gemeinsam/scripts` | Landesadapter HE und NRW mit Quellenrezepten, Kartierung und Export (offene Daten), ENVI-met-Import und Lage, Standort- und Antriebsrezepte, DWD, Projektläufer, Datenmanifest | [site/README.md](site/README.md), [Ablage](docs/ablage.md), [ENVI-met-Adapter](docs/envimet-adapter.md) |
 | `validation/palm/les_tag` | Fallbau für PALM (`fall_bauen.py`: Treiber, Namelist, PALM-meteo-Konfiguration, Kernmaske), gemessene Strahlung in den dynamischen Treiber, Prüfskripte | [Methode](docs/palm/methode-les-tagesgang.md) |
 | `validation/palm/burntest` | Burntest A–D: Läufer, Matrix, Auswertung A–C | [Burntest](docs/palm/burntest.md) |
-| `web/` | Weboberfläche 0.9.26 und Batchläufer (`klimacheck_web.batch`) | [web/README.md](web/README.md), [Anleitung](docs/web/anleitung.md) |
+| `web/` | Weboberfläche 1.0.0 und Batchläufer (`klimacheck_web.batch`) | [web/README.md](web/README.md), [Anleitung](docs/web/anleitung.md) |
 | `install/` | Einrichtung auf einem Rechner, Prüfung mit Rauchtest, Datenordner packen und umziehen; KlimaCheck-Patch für PALM-meteo (`install/patches`, GPL-3.0-or-later) | [install/README.md](install/README.md) |
 | `scripts/` | Literaturliste, Dokumentationsprüfung, venv | [Werkzeuge](docs/werkzeuge.md) |
 

@@ -5,6 +5,33 @@ Zeigt die Oberfläche den Hinweis auf einen erforderlichen Serverneustart,
 bleibt sie bis zum Laden der neuen Serverfassung lesend. Ein Neuladen des Browsers
 allein aktualisiert keinen noch laufenden alten Serverprozess.
 
+## Persönlichen Zugang und Arbeitsraum nutzen
+
+1. Auf der Anmeldeseite unter **Persönlichen Zugang beantragen** die E-Mail-Adresse
+   und einen Alias eintragen. Die Administration prüft den Antrag, wählt ein
+   Profil und gibt den Zugang frei. Das Token wird auf einem vereinbarten Weg
+   übergeben. Der Server versendet dafür keine Nachricht.
+2. Nach der Anmeldung steht **Meine Arbeit** in der Kopfzeile. Zum Anlegen
+   eines Arbeitsraums eine freigegebene Referenz und einen eigenen Titel wählen.
+   Am neuen Arbeitsraum unter **Szenario** eine Variante von **Ist** anlegen.
+   Der Ist-Stand und die gemeinsamen Wetterprofile und Pläne bleiben geschützt.
+3. **Meine Arbeit** sammelt die eigenen Szenarien, Rezepte und Läufe je Arbeitsraum.
+   Mit den jeweiligen Profilrechten von dort zum Szenarioimport wechseln, ein
+   Szenario als JSON sichern, ein Rezept mit seinen Modelleingaben öffnen oder
+   verfügbare Ergebnisse als ZIP herunterladen. Laufübersicht und
+   Archivierungsfunktionen für einzelne Fälle liegen unter **Simulation**.
+
+Unter **Admin → Nutzerzugänge** stehen ausstehende Registrierungen im
+Nutzer-Dropdown. Alias prüfen, Profil wählen, **Konto freigeben** setzen und
+speichern. Im selben Bereich stehen **Gemeinsame Referenzen** zur Auswahl.
+Persönliche Konten sehen die freigegebenen Ist-Stände und dazugehörigen
+fertigen Ergebnisse gemäß Profil. Geerbte Verweise auf Standortpaket und Klima
+bleiben bei vorhandenen Arbeitsräumen erhalten, wenn ein Katalogeintrag
+zurückgenommen wird. Die Verwaltung für vorhandene Personen- und Gruppentokens
+mit Projektzuordnung bleibt weiter verfügbar.
+Auch diese Zugänge finden unter **Meine Arbeit** ihre Szenarien und Fälle
+innerhalb der zugewiesenen Projekte.
+
 ## Mit einer eigenen Kopie beginnen
 
 1. Mit dem zugewiesenen Personen- oder Gruppenzugang anmelden. Ein Gruppenzugang

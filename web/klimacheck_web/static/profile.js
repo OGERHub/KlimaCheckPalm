@@ -82,12 +82,20 @@ var KCProfil = (() => {
    if(gefuehrt()&&['p3d','p3dweg'].includes(e.dataset.w))e.classList.remove('adv');
   });
   const zuordnung={projektneu:'projekte_verwalten',szneu:'szenarien_bearbeiten',zurueck:'szenarien_bearbeiten',szbeschreiben:'szenarien_bearbeiten',szloeschen:'szenarien_bearbeiten',szexport:'exportieren',szimport:'importieren',qgisexport:'exportieren',lieferknopf:'exportieren',rechnen:'rechnen',nurbauen:'rechnen',rezeptneu:'rechnen',batchbox:'batch',antriebspeichern:'wetter_bearbeiten',planknopf:'plaene_hochladen'};
-  Object.entries(zuordnung).forEach(([id,r])=>{const e=elem(id);weg(e&&e.tagName==='INPUT'&&e.type==='file'?e.parentElement:e,!recht(r))});
+  const referenz=stand.konto&&elem('standort').selectedOptions[0]?.dataset.bereich==='referenz';
+  const referenzAktionen=['szneu','szimport','batchbox','rechnen','nurbauen','rezeptneu'];
+  Object.entries(zuordnung).forEach(([id,r])=>{
+   const e=elem(id),gemeinsam=stand.konto&&['antriebspeichern','planknopf'].includes(id);
+   weg(e&&e.tagName==='INPUT'&&e.type==='file'?e.parentElement:e,!recht(r)||gemeinsam||(referenz&&referenzAktionen.includes(id)));
+  });
+  weg(elem('antriebname'),stand.konto);
+  weg(elem('szneueinstellungen'),referenz);
+  if(elem('referenzhinweis'))elem('referenzhinweis').hidden=!(referenz&&recht('szenarien_bearbeiten'));
   document.querySelectorAll('[data-loeschen]').forEach(e=>weg(e,!recht('laeufe_loeschen')));
   document.querySelectorAll('[data-start]').forEach(e=>weg(e,!recht('rechnen')));
   weg(elem('modellexport'),!recht('exportieren'));
-  weg(elem('falleinstellen'),!recht('rechnen')&&!stand.profil.darstellung.assistent?.lernmodus);
-  weg(elem('rezeptbearbeiten'),!recht('rechnen'));
+  weg(elem('falleinstellen'),referenz||(!recht('rechnen')&&!stand.profil.darstellung.assistent?.lernmodus));
+  weg(elem('rezeptbearbeiten'),referenz||!recht('rechnen'));
   document.querySelectorAll('[data-profil],[data-log],[data-grund],[data-simseite="s_protokoll"],a[href="/werkzeuge"]').forEach(e=>weg(e,!recht('diagnose')));
   weg(elem('befehlbox'),!recht('diagnose'));
   if(aktiv()){
@@ -105,7 +113,12 @@ var KCProfil = (() => {
  }
  function anwenden(){
   if(!stand)return;
-  elem('profilname').textContent=stand.profil.titel;
+  elem('profilname').textContent=stand.alias?stand.alias+' · '+stand.profil.titel:stand.profil.titel;
+  if(elem('meinearbeit'))elem('meinearbeit').hidden=stand.arbeitsuebersicht!==true;
+  if(stand.konto&&elem('logeditor')){
+   elem('logeditor').textContent='Herunterladen';elem('logeditor').title='Ganzes Log herunterladen';
+   elem('logtext').title='Doppelklick: herunterladen';
+  }
   elem('adminlink').title=stand.admin?'Admin angemeldet':'Profilverwaltung';
   if(elem('zugangloeschen'))elem('zugangloeschen').hidden=!stand.zugang_loeschbar;
   const s=elem('material'),alt=s.value;[...s.options].forEach(o=>{if(!auswahl('materialien',o.value))o.remove()});

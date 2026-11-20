@@ -1,6 +1,8 @@
 # Entwurf für verständliche Laufanzeigen
 
-Dieser Vorschlag beschreibt die nächste Überarbeitung der Laufanzeigen. Die
+Die Kurzansicht, gegliederten Details und der Vergleich sind im Arbeitsstand
+umgesetzt. Die Eingabefelder für eine erweiterte Serien- und Zwecktypisierung
+bleiben ein Entwurf. Die
 Analyse beruht auf Fallbuilder, Rezeptvertrag, Pipelinecode und dokumentierter
 Bestandsaufnahme. Laufende Dienste und aktuelle Jobdaten wurden dafür nicht
 abgefragt.
@@ -85,11 +87,12 @@ unterscheiden lassen, lautet die Aussage genau so.
 
 ## Reihenfolge der Umsetzung
 
-1. Vorhandene Metadaten einheitlich in Kurzansicht und Laufdetails übersetzen.
+1. **Umgesetzt:** Vorhandene Metadaten einheitlich in Kurzansicht und Laufdetails übersetzen.
    Beginn in der Adminpipeline, danach dieselben Titel und Begriffe bei
    Simulationen, Ergebniswahl und Freigaben verwenden.
-2. Beim Anlegen Zweck, optionale Fragestellung, Titel und Bezug erfassen. Die
+2. **Offen:** Beim Anlegen Zweck, optionale Fragestellung, Titel und Bezug erfassen. Die
    Angaben gemeinsam mit den Eingaben im Rezept speichern. Alte Rezepte
    weiterhin lesen und fehlende Angaben im Anzeigeformat offen lassen.
-3. Vergleichsansicht ergänzen. Reihen und Wiederholungen aus ausdrücklichen
+3. **Teilweise umgesetzt:** Die Vergleichsansicht zeigt belegte Unterschiede und
+   fehlende Angaben. Reihen und Wiederholungen künftig aus ausdrücklichen
    Zuordnungen bilden. Eine Endnummer ist kein Ersatz für eine Serienkennung.

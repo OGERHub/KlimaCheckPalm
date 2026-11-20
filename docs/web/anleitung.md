@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 15.11.2026, Version 0.9.26. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 20.11.2026, Version 1.0.0. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../../STATE.md#software). Alle Skripte mit Aufruf: [Werkzeuge](../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../palm/methode-les-tagesgang.md).
 
@@ -540,17 +540,21 @@ QGIS-Änderungen werden nicht automatisch in Fälle übernommen. Struktur und Gr
 
 ### Pipelineübersicht im Adminbereich
 
-Die Adminseite hat die Tabs **Simulationen**, **Profile**, **Nutzerzugänge** und
-**JSON**. Ein Wechsel blendet vorhandene Bereiche um; ungespeicherte Eingaben
+Die Adminseite hat die Tabs **Simulationen**, **Profile**, **Nutzerzugänge**,
+**JSON** und **Neuigkeiten**. Ein Wechsel blendet vorhandene Bereiche um; ungespeicherte Eingaben
 bleiben erhalten. Die Auswahl steht im URL-Fragment (`#tab=…`) und lässt sich
 mit den Pfeiltasten sowie Pos1/Ende bedienen.
 
 Nach Admin-Anmeldung zeigt **Simulationen · gesamte Pipeline** alle Projekte
 gemeinsam: laufende und tatsächlich wartende Fälle, noch nicht gestartete Batches,
 vorbereitete Einzelfälle und auf Wunsch abgeschlossene Fälle bzw. Eingabeartefakte.
-Anzahl, Fallname, Projekt, Batch, Wetter, Zeitraum, Gitter, Maßnahmentypen, Zweck
-und Empfehlung sind je Fall sichtbar. Empfehlungen beziehen sich auf den
-technischen Referenzvergleich; Studien können zusätzliche Läufe begründen.
+**Läuft gerade** zeigt Phase, Fortschrittswert und Modellzeit, soweit PALM sie
+liefert, sowie den Zeitstempel des letzten Fortschrittswerts. Die Prozentzahl
+gilt für die angezeigte Phase. **Wartet oder ist als Nächstes vorgesehen**
+unterscheidet Ressourcenwartezeit, offene Batches und Fälle, die erst gestartet
+werden müssen. Die Batchposition bezeichnet den Platz in der gespeicherten Liste.
+Eine garantierte globale Startreihenfolge gibt es bei der parallelen
+Ressourcenzulassung nicht. **Übersicht aktualisieren** erfasst einen neuen Stand.
 
 Fälle sind nach Domain gruppiert. Domainfarben und beschriftete Chips unterscheiden
 Standorte und Inhalte. Die Filter **Domain**, **Zweck** und **Inhalt / Tags** wirken
@@ -571,10 +575,15 @@ Rechenparameter. Die API akzeptiert `zweck` und `tags` am Fall bzw. Batcheintrag
 Der direkte Fallbau unterstützt `--zweck`, wiederholtes `--lauf-tag` oder alternativ
 `--kennzeichnung` mit der eingefrorenen JSON-Datei.
 
-Bestehende Fälle werden ausschließlich lesend eingeordnet und sichtbar als
-**abgeleitet** gekennzeichnet. Ihre Eingabedateien bleiben unverändert.
-**Metadaten** öffnet je Fall die gespeicherten Fallangaben, Batcheinstellungen und
-Einordnung. Gitter werden als Zellzahlen plus Zellweite in Metern gezeigt.
+Bei älteren Fällen ohne gespeicherte Einordnung steht **Für die Anzeige
+automatisch zugeordnet**. Beim Anlegen automatisch gesetzte Angaben werden
+davon unterschieden. Lesbare Lauftitel stehen über den technischen Kennungen.
+Die Endnummern der Kennungen sind keine Nummern für Zufallsfolgen oder Versuchsvarianten.
+**Laufdetails** gliedert Zuordnung, Modell und Wetter, Gitter und Ausgaben
+sowie Ausführung und Herkunft. Roh-JSON ist getrennt aufklappbar.
+**Zwei Läufe vergleichen** markiert Unterschiede und fehlende Angaben.
+Gleiche Angaben sind kein Nachweis identischer Modelleingaben.
+Gitter werden als Zellzahlen plus Zellweite in Metern gezeigt.
 Bei noch nicht gebauten Fällen steht ausdrücklich, dass das endgültige Gitter erst
 beim Fallbau entsteht; fehlende Angaben alter Metadaten werden ebenfalls benannt.
 Es werden dafür keine Modellfelder geöffnet oder Gitter rechnerisch nachgebaut.

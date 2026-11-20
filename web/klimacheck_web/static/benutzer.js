@@ -63,9 +63,9 @@ globalThis.KCBenutzer=(()=>{
   el('nutzer_modus').textContent=d.oeffentlich?'Öffentlicher Tokenzugang ist aktiv. Das zugewiesene Profil gilt je Nutzer. Das oben gewählte aktive Unterrichtsprofil bleibt die LAN-Vorgabe.':'LAN-Modus: Der bisherige Zugang bleibt unverändert. Individuelle Tokens gelten erst bei Serverstart mit KC_PUBLIC_MODE=1.'}
  async function speichern(d){const antwort=await anfrage('/api/admin/benutzer',{konfiguration:d,revision});stand(antwort);return antwort}
  function nutzerAuswahl(wahl=aktiv){const liste=[...el('nutzer_liste').children],suche=el('nutzer_suche').value.trim().toLocaleLowerCase('de');
-  const treffer=liste.filter(tr=>!suche||tr._kennung.value.toLocaleLowerCase('de').includes(suche));
+  const treffer=liste.filter(tr=>!suche||[tr._kennung.value,tr._konto?.alias.value,tr._konto?.email].join(' ').toLocaleLowerCase('de').includes(suche));
   if(!treffer.includes(wahl))wahl=treffer[0];aktiv=wahl;
-  const select=el('nutzer_auswahl');select.replaceChildren();for(const tr of treffer){const o=document.createElement('option');o.value=tr.id;o.textContent=tr._kennung.value||'Neuer Zugang';select.append(o)}
+  const select=el('nutzer_auswahl');select.replaceChildren();for(const tr of treffer){const o=document.createElement('option');o.value=tr.id;o.textContent=tr._konto?(tr._konto.alias.value+(tr._konto.freigegeben.checked?'':' · Anfrage offen')):tr._kennung.value||'Neuer Zugang';select.append(o)}
   select.disabled=!treffer.length;if(wahl)select.value=wahl.id;else{const o=document.createElement('option');o.textContent=liste.length?'Kein passender Zugang':'Noch keine Zugänge';select.append(o)}
   for(const tr of liste)tr.hidden=tr!==wahl;
  }
@@ -82,15 +82,29 @@ globalThis.KCBenutzer=(()=>{
   projektOptionen(tr,n.projekt);szenarioOptionen(tr,n.startszenario);
   p.onchange=()=>{projektWahlZeigen(tr);projektOptionen(tr,projekt.value)};
   projekt.onchange=()=>szenarioOptionen(tr,projekte.find(x=>x.id===projekt.value)?.szenarien.includes('ist')?'ist':'');
-  for(const [name,feld] of [['E-Mail / Kennung',k],['Zugangstoken',t],['Unterrichtsprofil',p],['Startprojekt',projekt],['Startszenario',start]]){const l=document.createElement('label');l.className='nutzer-feld';l.append(document.createTextNode(name),feld);tr.append(l)}
-  tr.append(wahl);const td=document.createElement('div');td.className='nutzer-aktionen';
+  let felder=[['E-Mail / Kennung',k],['Zugangstoken',t],['Unterrichtsprofil',p],['Startprojekt',projekt],['Startszenario',start]];
+  if(n.konto){
+   const email=document.createElement('input'),alias=document.createElement('input'),freigegeben=document.createElement('input');
+   email.value=n.konto.email;email.readOnly=true;alias.value=n.konto.alias;alias.maxLength=60;
+   freigegeben.type='checkbox';freigegeben.checked=n.konto.freigegeben;
+   tr._konto={email:n.konto.email,alias,freigegeben};alias.oninput=freigegeben.onchange=()=>nutzerAuswahl(tr);
+   felder=[['Registrierungsadresse (privat)',email],['Arbeitsalias',alias],['Unterrichtsprofil',p],['Konto freigeben',freigegeben],['Zugangstoken',t]];
+  }
+  for(const [name,feld] of felder){const l=document.createElement('label');l.className='nutzer-feld';l.append(document.createTextNode(name),feld);tr.append(l)}
+  if(!n.konto)tr.append(wahl);const td=document.createElement('div');td.className='nutzer-aktionen';
   for(const [titel,fn] of [
    ['Kopieren',async()=>{await navigator.clipboard.writeText(t.value);meldung('Token kopiert. Nur an die betreffende Person oder Gruppe weitergeben.')}],
    ['Token neu generieren',async()=>{const neu=(await anfrage('/api/admin/benutzer/token',{})).token;
     if(tr.dataset.gespeichert){const d=klon(gespeichert);d.benutzer[tr.dataset.gespeichert].token=neu;await speichern(d);meldung('Neues Token gespeichert. Bisherige Nutzersitzungen sind gesperrt.')}else meldung('Token erzeugt. Der neue Zugang gilt erst nach „Nutzer speichern“.');t.value=neu}],
    ['Entfernen',async()=>{if(tr.dataset.gespeichert){const d=klon(gespeichert);delete d.benutzer[tr.dataset.gespeichert];await speichern(d)}tr.remove();nutzerAuswahl();meldung('Nutzer entfernt. Laufende Simulationen bleiben bestehen.')}]
   ]){const b=document.createElement('button');b.textContent=titel;b.onclick=()=>aktion(fn);td.append(b)}tr.append(td);el('nutzer_liste').append(tr);k.oninput=()=>{el('nutzer_suche').value='';nutzerAuswahl(tr)};return tr}
- function anzeigen(){const kennung=aktiv?._kennung.value;el('nutzer_liste').replaceChildren();for(const [k,n] of Object.entries(gespeichert.benutzer))zeile(k,n,true);nutzerAuswahl([...el('nutzer_liste').children].find(tr=>tr._kennung.value===kennung))}
+ function anzeigen(){const kennung=aktiv?._kennung.value;el('nutzer_liste').replaceChildren();for(const [k,n] of Object.entries(gespeichert.benutzer))zeile(k,n,true);nutzerAuswahl([...el('nutzer_liste').children].find(tr=>tr._kennung.value===kennung));
+  const box=el('nutzer_referenzen');if(!box)return;box.replaceChildren();
+  for(const p of projekte.filter(p=>!p.standort&&!gespeichert.arbeitsraeume?.[p.id])){
+   const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=p.id;
+   c.checked=(gespeichert.referenzen||[]).includes(p.id);l.append(c,document.createTextNode(p.name||p.id));box.append(l)
+  }
+ }
  async function laden(){if(ladend)return ladend;ladend=(async()=>{try{
   const [d,p]=await Promise.all([anfrage('/api/admin/benutzer'),anfrage('/api/admin/profile')]);profile=p.konfiguration.profile;projekte=d.projekte||[];standardfreigaben=d.standardfreigaben||{};szenariofreigaben=d.szenariofreigaben===true;stand(d);anzeigen();
   el('nutzerverwaltung').hidden=false;meldung('Nutzer geladen. Zuordnungen mit „Nutzer speichern“ anwenden; Entfernen und Tokenwechsel wirken sofort.')
@@ -99,9 +113,12 @@ globalThis.KCBenutzer=(()=>{
  el('nutzer_neu').onclick=()=>aktion(async()=>{if(!Object.keys(profile).length)throw Error('Zuerst ein Unterrichtsprofil speichern');
   const token=(await anfrage('/api/admin/benutzer/token',{})).token;const tr=zeile('',{token,profil:Object.keys(profile)[0]},false);el('nutzer_suche').value='';nutzerAuswahl(tr);tr._kennung.focus();meldung('Kennung und Profil wählen, dann „Nutzer speichern“.')});
  el('nutzer_speichern').onclick=()=>aktion(async()=>{const d=klon(gespeichert);d.benutzer={};
+  const referenzen=el('nutzer_referenzen');if(referenzen)d.referenzen=[...referenzen.querySelectorAll('input:checked')].map(e=>e.value);
   for(const tr of el('nutzer_liste').children){const k=tr._kennung.value.trim();if(!k)throw Error('Bitte für jeden Nutzer eine Kennung eingeben');if(Object.hasOwn(d.benutzer,k))throw Error('Kennung doppelt: '+k);
    const grenzen=Object.fromEntries(Object.entries(tr._szenarien).filter(([id])=>tr._projekte.has(id)));
-   Object.defineProperty(d.benutzer,k,{value:{token:tr._token.value,profil:tr._profil.value,sitzungsrevision:1,projekt:tr._projekt.value||null,startszenario:tr._start.value||null,projekte:[...tr._projekte],...(Object.keys(grenzen).length?{szenarien:grenzen}:{})},enumerable:true,configurable:true,writable:true})}
+   const wert=tr._konto?{...gespeichert.benutzer[k],profil:tr._profil.value,konto:{email:tr._konto.email,alias:tr._konto.alias.value.trim(),freigegeben:tr._konto.freigegeben.checked}}
+    :{token:tr._token.value,profil:tr._profil.value,sitzungsrevision:1,projekt:tr._projekt.value||null,startszenario:tr._start.value||null,projekte:[...tr._projekte],...(Object.keys(grenzen).length?{szenarien:grenzen}:{})};
+   Object.defineProperty(d.benutzer,k,{value:wert,enumerable:true,configurable:true,writable:true})}
   await speichern(d);anzeigen();meldung('Nutzer gespeichert. Die API verwendet ab sofort die aktuellen Zuordnungen.')});
  el('nutzer_laden').onclick=()=>aktion(laden);
  el('nutzer_praesenzladen').onclick=()=>aktion(praesenzLaden);

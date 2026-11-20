@@ -5,7 +5,23 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](STATE.md).
 
-## Unveröffentlicht
+## 1.0.0 – 20.11.2026
+
+Die Version bündelt zentrale Fallrezepte, den schwebenden Simulationsassistenten
+und Lernpfade, die Verwaltung eigener Arbeiten und gemeinsamer Referenzen
+sowie die Anzeige und den Export von Modellläufen. Betriebswerkzeuge ergänzen
+die Verwaltung. Prüfstand und offene Facharbeiten stehen im [Arbeitsstand](STATE.md).
+
+- `scripts/laptop_schlafen.sh` versetzt den lokalen Linux-Rechenlaptop
+  für den Transport in den Energiesparmodus.
+- Adminpipeline mit eigener Ansicht für aktuelle und vorgesehene Läufe.
+  Fortschritt je Rechenphase, Modellzeit, Wartegründe und Batchpositionen.
+  Lesbare Lauftitel auch in Simulation und Ergebniswahl. Laufdetails und
+  paarweiser Vergleich mit Kennzeichnung fehlender Angaben.
+- Persönliche Registrierung per E-Mail und Alias mit Adminfreigabe. Private
+  Arbeitsräume gehen vom Konto aus und nutzen zentrale, lesbare Ist-Referenzen.
+  „Meine Arbeit“ bündelt die eigenen Szenarien, Rezepte, Simulationen und
+  verfügbare Importe und Exporte. Bestehende Gruppenzugänge bleiben nutzbar.
 
 - Arbeitsregeln um das generelle Verbot privilegierter Agentenausführung und
   Rechteproben ergänzt. Arbeitsstand/Roadmap konsolidiert, technische Exportprüfung

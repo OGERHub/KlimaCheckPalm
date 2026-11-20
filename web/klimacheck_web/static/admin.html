@@ -32,6 +32,14 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
 .nutzer-projekte,.nutzer-aktionen{grid-column:1/-1}.nutzer-projekte{margin:0}.nutzer-aktionen{display:flex;flex-wrap:wrap;gap:8px}
 .nutzer-projekte>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px}
 #pipeline details{margin-top:10px}#pipeline summary{cursor:pointer;color:#245b96;font-weight:600}
+#pipeline .lauf-zentrale{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;margin:16px 0}
+#pipeline .lauf-zentrale>div{border:1px solid #c4d3d6;border-radius:6px;padding:12px}
+#pipeline .lauf-zentrale h3{margin:0 0 8px}#pipeline .lauf-zentrale li{margin:8px 0}
+#pipeline progress{width:100%;height:.9rem}#pipeline .fallkennung{color:#496069;overflow-wrap:anywhere}
+#pipeline dl{display:grid;grid-template-columns:minmax(7rem,1fr) 2fr;gap:4px 10px}
+#pipeline dt{font-weight:600}#pipeline dd{margin:0;overflow-wrap:anywhere}
+#pipeline .vergleich-anders{background:#fff3cf}#pipeline .vergleich-offen{color:#546972}
+#pipeline .laufvergleich select{max-width:min(32rem,100%)}
 #pipeline pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:32rem;overflow:auto;font-size:.8rem;max-width:44rem}
 .farb-0{--domain-farbe:#245b96;--domain-hintergrund:#edf4fc}.farb-1{--domain-farbe:#176c58;--domain-hintergrund:#eaf5ef}.farb-2{--domain-farbe:#71508d;--domain-hintergrund:#f3edf8}.farb-3{--domain-farbe:#775832;--domain-hintergrund:#f7f1e6}.farb-4{--domain-farbe:#873d66;--domain-hintergrund:#faecf4}.farb-5{--domain-farbe:#3e5675;--domain-hintergrund:#edf0f8}
 .inhalt-chip[class*=farb-]{color:var(--domain-farbe);background:var(--domain-hintergrund);border-color:var(--domain-farbe)}
@@ -58,11 +66,19 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
  <label><input id="pipeline_archiv" type="checkbox"> Abgeschlossene Fälle und Eingabeartefakte anzeigen</label></div>
  <div id="pipeline_legende" class="pipeline-legende" aria-label="Domainfarben"></div>
  <p id="pipeline_status" class="hinweis" role="status"></p><p id="pipeline_ressourcen" class="hinweis"></p>
- <p class="hinweis">Die Empfehlung bezieht sich auf den technischen Referenzvergleich. Fachliche Studien können weitere Läufe begründen.
- Diese Übersicht startet, stoppt und löscht keine Simulation.</p>
- <div style="overflow-x:auto"><table><thead><tr><th>Fall / Projekt</th><th>Status / Rechnung</th><th>Zweck</th><th>Empfehlung</th></tr></thead>
+ <div class="lauf-zentrale">
+  <div><h3>Läuft gerade</h3><ul id="pipeline_laufend"></ul></div>
+  <div><h3>Wartet oder ist als Nächstes vorgesehen</h3><ul id="pipeline_naechste"></ul>
+   <p class="hinweis">Die Batchposition zeigt den Platz in der Batchliste. Wann ein wartender Fall startet, hängt von freien Kernen und Arbeitsspeicher ab.</p></div>
+ </div>
+ <details class="laufvergleich"><summary>Zwei Läufe vergleichen</summary>
+  <div class="row"><label>Lauf A <select id="pipeline_vergleich_a"></select></label>
+  <label>Lauf B <select id="pipeline_vergleich_b"></select></label></div>
+  <div id="pipeline_vergleich" style="overflow-x:auto" aria-live="polite"></div>
+ </details>
+ <div style="overflow-x:auto"><table><thead><tr><th>Lauf</th><th>Status und Fortschritt</th><th>Modell und Wetter</th><th>Zweck und Tags</th></tr></thead>
  <tbody id="pipeline_faelle"></tbody></table></div><p id="pipeline_filterstatus" class="hinweis" role="status"></p><p id="pipeline_fehler" class="fehler"></p></section>
- <section id="freigaben" hidden><h2>Vorhandene Ergebnisse und Freigaben</h2><p>Fallnamen öffnen direkt die Ergebnisse. Auch Teil- und Testläufe sind Beispiele; Teilausgaben werden ausdrücklich gekennzeichnet. Altbestand bleibt im zulässigen Projekt lesend sichtbar, neue Läufe bleiben zunächst privat. Ausgewählte Ergebnisstände können für alle Zugänge ihres Projekts lesend freigegeben werden; aktuelle Szenarien bleiben davon getrennt.</p>
+ <section id="freigaben" hidden><h2>Vorhandene Ergebnisse und Freigaben</h2><p>Fallnamen öffnen direkt die Ergebnisse. Teilausgaben sind gekennzeichnet. Die Lesefreigabe gilt für Zugänge mit Projektrecht. Persönliche Konten sehen fertige gemeinsame Ergebnisse in der Referenzbibliothek. Die Veröffentlichung aus privaten Arbeitsräumen ist noch offen.</p>
  <div class="row"><button id="freigaben_laden">Aktualisieren</button><label>Projekt <select id="freigaben_projekt"><option value="">Alle Projekte</option></select></label><label>Ansicht <select id="freigaben_ansicht"><option value="alle">Alle vorhandenen Ergebnisse</option><option value="offen">Noch nicht freigegeben</option><option value="geteilt">Freigegeben</option></select></label><label>Suchen <input id="freigaben_suche" type="search" placeholder="Fall, Ersteller, Typ, Tags"></label></div>
  <label><input id="freigaben_alle" type="checkbox"> Alle angezeigten auswählen</label><div style="overflow-x:auto"><table><thead><tr><th>Auswahl</th><th>Fall / Projekt · Ergebnis öffnen</th><th>Stand</th><th>Erstellt von</th><th>Typ / Tags</th><th>Freigabe</th></tr></thead><tbody id="freigaben_liste"></tbody></table></div>
  <div class="row"><button id="freigaben_teilen">Auswahl lesend freigeben</button><button id="freigaben_entziehen">Lesefreigabe der Auswahl entziehen</button></div><p id="freigaben_status" class="hinweis" role="status"></p></section>
@@ -117,9 +133,14 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
  <p class="hinweis">Kennungen bezeichnen Personen oder Gruppen; E-Mail-Adressen werden nicht verifiziert.
  Zuordnungen gelten nach dem Speichern sofort. Entfernen und Tokenwechsel sperren bestehende Nutzersitzungen;
  laufende Simulationen bleiben bestehen.</p>
- <p class="hinweis">Eigene Projekte können Sie über „+ Projekt“ in der normalen Oberfläche anlegen und hier zuordnen.
- Ohne Projekt und Startszenario bleibt ein Zugang gesperrt; bestehende Tokens werden dabei nicht ersetzt.</p>
- <div class="row"><label>Suchen <input id="nutzer_suche" type="search" placeholder="Kennung oder Gruppe"></label>
+ <p class="hinweis">Neue Konten werden unter ihrem Arbeitsalias angezeigt. Prüfen Sie Registrierungsadresse
+ und Profil, setzen Sie „Konto freigeben“ und speichern Sie. Das Zugangstoken wird anschließend getrennt übergeben.
+ Bestehende Personen- und Gruppenzugänge behalten ihre Projektzuordnung.</p>
+ <details id="nutzer_referenzbox"><summary>Gemeinsame Referenzen für registrierte Konten</summary>
+ <p class="hinweis">Hier ausgewählte Basismodelle samt Ist-Stand sind für registrierte Konten mit passendem Profil lesbar.
+ Vor der Aufnahme prüfen, ob Grundlagen und vorhandene Ist-Ergebnisse gemeinsam genutzt werden dürfen.</p>
+ <div id="nutzer_referenzen" class="auswahl"></div></details>
+ <div class="row"><label>Suchen <input id="nutzer_suche" type="search" placeholder="Alias, Kennung oder E-Mail"></label>
  <label>Zugang auswählen <select id="nutzer_auswahl" aria-label="Person oder Gruppe"></select></label></div>
  <div id="nutzer_liste"></div>
  <div class="row"><button id="nutzer_neu">Nutzer hinzufügen</button><button id="nutzer_speichern" class="haupt">Nutzer speichern</button>

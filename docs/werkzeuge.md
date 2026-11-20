@@ -83,6 +83,7 @@ und `basis` über `site/projekt.sh` ([Ablage](ablage.md)).
 | `web/starten.sh` | Web-Oberfläche (Szenarien, Simulation, Batch, Ergebnisse); im Modus „Erweitert“ führt „Werkzeuge“ zu dieser Liste mit kopierbaren Aufrufen und den Standort-Rezepten; Impressum in der Fußzeile | `web/starten.sh`, dann `http://127.0.0.1:8008`; `web/starten.sh --name "…" --web "…" --kontakt "…"` schreibt das Impressum nach `~/.config/klimacheck/impressum.json` (`--impressum DATEI` für eine andere) | [Kurzanleitung](web/kurzanleitung.md), [Anleitung](web/anleitung.md), [Netzbetrieb](web/netzbetrieb.md) |
 | `scripts/netz_watchdog.py` | Lokalen Webserver, Tunnel, Internet und öffentlichen Zugriff getrennt messen; Last/RAM/PSI mitprotokollieren. Standard nur Beobachtung, explizit begrenzte Dienstneustarts; keine PALM-Signale | `python3 -B scripts/netz_watchdog.py --rolle tunnel --zustand /tmp/klimacheck-watchdog.json`; Rolle `web` für lokale Prüfung; `--anwenden` erst nach Diensteinrichtung | [Watchdog](web/netzbetrieb.md#dienste-und-erreichbarkeits-watchdog) |
 | `scripts/dienste.sh` | Gemeinsame Bedienung von Website, Cloudflare und Watchdogs; Stoppreihenfolge verhindert automatisches Wiederhochfahren, PALM bleibt erhalten. Erkennt auch bisherigen eigenen Web-Hintergrundprozess | `bash scripts/dienste.sh start`, `stop`, `neustart`, `status`; einmalige Dienstinstallation/-übernahme: `bash scripts/dienste.sh einrichten` | [Gemeinsame Befehle](web/netzbetrieb.md#gemeinsame-dienstbefehle) |
+| `scripts/laptop_schlafen.sh` | Den lokalen Rechenlaptop für den Transport in den Energiesparmodus schicken | `bash scripts/laptop_schlafen.sh` im Terminal direkt am Laptop | [Transport](#simulationen-beim-transport-pausieren) |
 | `install/watchdog_einrichten.py` | Konkretes systemd-Dienstpaket vorbereiten oder nach Pfadfreigabe root-eigene Watchdogkopie und System-/Nutzerdienste installieren; startet selbst keine Dienste | `python3 -B install/watchdog_einrichten.py --nutzer creu --vorbereiten /tmp/kc-watchdog-paket`; Installation: `sudo python3 -B install/watchdog_einrichten.py --nutzer creu --installieren` | [Watchdogeinrichtung](web/netzbetrieb.md#einrichtung-nach-freigabe) |
 | `web/klimacheck_web/batch.py` | Batch ohne Oberfläche anlegen, starten, Status, löschen | `$PY -m klimacheck_web.batch anlegen batch.json` (in `web/`; dann `starten <name>`, `status <name>`, `liste`, `loeschen <name>`: Batchordner und nie gebaute Fallordner) | [Anleitung](web/anleitung.md), Abschnitt Batch |
 | `validation/palm/les_tag/fall_bauen.py` | einen PALM-Fall bauen (statischer und dynamischer Treiber, Namelist) | `$PY validation/palm/les_tag/fall_bauen.py --paket $KC_DATEN/pakete/legacy_hof --jobs ~/dev/_palm_runs/JOBS --fall kc_test --puffer 5 --sonne-ab 30` (weitere: `--szenario`, `--modus oberflaeche`, `--antrieb`, `--antrieb-reihe <protokoll.json>`, `--kontext`, `--ohne-transpiration`, `--minuten`, `--ensemble`) | [Methode](palm/methode-les-tagesgang.md) |
@@ -152,6 +153,23 @@ Konsolidierter Einstieg und offene Diagnose: [Arbeitsfortsetzung](arbeitsfortset
 
 Nach jeder Änderung an der Doku: `literatur.py --write`, `pruefe_dokumentation.py`, bei den
 Anleitungen auch `hilfe_bauen.py`.
+
+### Simulationen beim Transport pausieren
+
+Im Terminal direkt am Linux-Laptop aus dem Repository ausführen:
+
+```bash
+bash scripts/laptop_schlafen.sh
+```
+
+Der Rechner geht in den Energiesparmodus. Bei erfolgreichem Aufwachen laufen
+lokale PALM-Prozesse und die Batchwarteschlange automatisch weiter. Der
+laufende Modellzustand bleibt im RAM und braucht Akku. Vor dem Einpacken
+abwarten, bis das Gerät tatsächlich schläft. Läuft PALM auf einem separaten
+Rechner, rechnet dieser beim Schlafen des Laptops weiter.
+
+Das Skript setzt eine aktive lokale Sitzung voraus. Wenn Linux den
+Energiesparmodus ablehnt, zeigt das Terminal die Fehlermeldung.
 
 ### Referenzausschnitt bis 50 × 50 m
 

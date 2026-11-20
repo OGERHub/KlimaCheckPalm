@@ -12,6 +12,7 @@ from __future__ import annotations
 from pathlib import Path
 import threading
 import json
+import uuid
 
 import numpy as np
 from fastapi import FastAPI, HTTPException, Request
@@ -22,7 +23,7 @@ from . import benutzer, besuche, ergebnisse, lieferung, neuigkeiten, plan, profi
 from .batch import Batches
 from .speicher import Speicher
 
-VERSION = "0.9.26"
+VERSION = "1.0.0"
 app = FastAPI(title=f"KlimaCheck Web {VERSION}")
 sp = Speicher()
 bt = Batches(sp, sp.k.batches)
@@ -54,13 +55,55 @@ def nutzerprofil(request):
         d = benutzer_speicher().lesen()
         z = benutzer.aufloesen(d,
             request.cookies.get(benutzer.COOKIE), profil_speicher().lesen())
-        projektzuordnung_pruefen(z, z["profil"])
-        akteur = {"id": z["zugangs_id"], "kennung": z["kennung"], "admin": False}
-        z["szenarien"] = benutzer.freigaben(d, akteur, z["projekte"], sp.szenarien, z.get("szenarien"))
-        z["revision"] = profile.revision({"basis": z["revision"], "szenarien": z["szenarien"]})
+        akteur = nutzerakteur(z)
+        if z.get("konto"):
+            konto_arbeitsbereiche(d, z)
+        else:
+            projektzuordnung_pruefen(z, z["profil"])
+            if set(z["projekte"]) & d.get("arbeitsraeume", {}).keys():
+                raise profile.Verboten("Privater Arbeitsraum ist keinem bestehenden Gruppenzugang zuweisbar")
+            z["szenarien"] = benutzer.freigaben(d, akteur, z["projekte"], sp.szenarien, z.get("szenarien"))
+        z["revision"] = profile.revision({"basis": z["revision"], "szenarien": z["szenarien"], "alias": z.get("alias")})
         request.state.ordnung = d
         request.state.nutzerprofil = z
     return request.state.nutzerprofil
+
+
+def nutzerakteur(z):
+    return {"id": z["zugangs_id"], "kennung": z["kennung"], "admin": False,
+            "konto": z.get("konto", False), "alias": z.get("alias")}
+
+
+def konto_arbeitsbereiche(d, z):
+    """Projektkennungen sind nur die Adaptergrenze zur vorhandenen Fallablage."""
+    katalog = {p["id"]: p for p in sp.standorte()}
+    referenzen = [s for s in d.get("referenzen", [])
+                  if s in katalog and profile.auswahl(z["profil"], "projekte", s)]
+    eigen = [s for s, uid in d.get("arbeitsraeume", {}).items() if uid == z["zugangs_id"] and s in katalog]
+    projekte = eigen + referenzen
+    z["eigene_raeume"], z["referenzen"], z["projekte"] = eigen, referenzen, projekte
+    z["projekt"] = z["projekt"] if z["projekt"] in projekte else next(iter(projekte), None)
+    z["startszenario"] = "ist" if z["projekt"] else None
+    z["profil"] = {**z["profil"], "unterricht": {**z["profil"]["unterricht"], "projekte": projekte}}
+    z["szenarien"] = benutzer.freigaben(d, nutzerakteur(z), eigen, sp.szenarien)
+    z["szenarien"].update({s: {"sichtbar": ["ist"], "bearbeitbar": []} for s in referenzen})
+
+
+def konto_anfrage_pruefen(z, methode, pfad, q, d):
+    if methode in ("GET", "HEAD", "OPTIONS"):
+        return
+    if pfad == "/api/arbeitsraum":
+        return
+    if pfad == "/api/antrieb":
+        raise profile.Verboten("Gemeinsame Wetterprofile werden vom Admin gepflegt")
+    if pfad == "/api/plan":
+        raise profile.Verboten("Gemeinsame Standortpläne werden vom Admin gepflegt")
+    if pfad == "/api/lauf/log/oeffnen":
+        raise profile.Verboten("Protokolle bitte herunterladen")
+    lesen = {"/api/antrieb/vorschau", "/api/ergebnis/reihe", "/api/ergebnis/bilanz",
+             "/api/ergebnis/tiefe", "/api/modell/export", "/api/export", "/api/lieferung/roh"}
+    if (d.get("standort", q.get("standort")) in z["referenzen"] and pfad not in lesen):
+        raise profile.Verboten("Referenz ist schreibgeschützt. Zuerst einen eigenen Arbeitsraum anlegen.")
 
 
 def projektzuordnung_pruefen(n, p):
@@ -119,6 +162,17 @@ def lauf_erlaubt(fall, schreiben=False, akteur=None, ordnung=None, grenzen=None)
     if schreiben:
         return False
     job = sp.k.jobs / sp._fall(fall)
+    if a.get("konto"):
+        # Für Konten ist ausschließlich fertiger Ist-Bestand einer gemeinsamen
+        # Referenz automatisch lesbar. Private registrierte Arbeiten bleiben privat.
+        if not (job / "FERTIG").exists():
+            return False
+        try:
+            sid, szenario = fall_zuordnung(fall)
+        except ValueError:
+            return False
+        return sid in (d or {}).get("referenzen", []) and (
+            bool(e.get("freigegeben")) if e is not None else szenario == "ist")
     if e is None:
         # Bestand nicht durch die Einführung privater neuer Arbeiten verschwinden lassen.
         return (job / f"{fall}_fall.json").exists()
@@ -126,8 +180,6 @@ def lauf_erlaubt(fall, schreiben=False, akteur=None, ordnung=None, grenzen=None)
 
 
 def szenario_anfrage_pruefen(grenzen, methode, pfad, q, d, akteur=None, ordnung=None):
-    if not grenzen:
-        return
     a = {**q, **d}
     lesen_post = {"/api/antrieb/vorschau", "/api/ergebnis/reihe", "/api/ergebnis/bilanz", "/api/ergebnis/tiefe",
                   "/api/export", "/api/modell/export", "/api/lieferung/roh", "/api/lauf/log/oeffnen"}
@@ -175,7 +227,9 @@ def szenario_anlegen_antwort(request, sid, name, erzeugen, *, typ, tags):
             sp._sz_datei(sid, name).unlink()
             raise
         grenzen = profile.SZENARIEN.get()
-        if z:
+        if z and z.get("konto"):
+            grenzen = {**grenzen, **benutzer.freigaben(d, akteur, z["eigene_raeume"], sp.szenarien)}
+        elif z:
             n = d["benutzer"][z["kennung"]]
             grenzen = benutzer.freigaben(d, akteur, z["projekte"], sp.szenarien, n.get("szenarien"))
         elif not akteur["admin"]:
@@ -238,7 +292,7 @@ async def zugang_pruefen(request: Request, call_next):
     host = request.client.host if request.client else None
     pfad = request.url.path
     admin = profile.ist_admin(request.cookies.get(profile.COOKIE))
-    offen = {"/admin", "/api/admin/anmelden", "/api/admin/session", "/api/abmelden", "/api/zugang", "/datenschutz", "/kc_logo.png"}
+    offen = {"/admin", "/api/admin/anmelden", "/api/admin/session", "/api/abmelden", "/api/zugang", "/api/registrieren", "/datenschutz", "/kc_logo.png"}
     try:
         public = benutzer.oeffentlich()
     except ValueError as e:
@@ -277,8 +331,10 @@ async def zugang_pruefen(request: Request, call_next):
                             return JSONResponse({"detail": "JSON-Objekt erwartet"}, status_code=400)
                     if zuordnung:
                         projekt_anfrage_pruefen(zuordnung["projekte"], request.method, pfad, dict(request.query_params), body)
+                        if zuordnung.get("konto"):
+                            konto_anfrage_pruefen(zuordnung, request.method, pfad, dict(request.query_params), body)
                         szenario_anfrage_pruefen(zuordnung.get("szenarien", {}), request.method, pfad, dict(request.query_params), body,
-                            {"id": zuordnung["zugangs_id"], "admin": False}, request.state.ordnung)
+                            nutzerakteur(zuordnung), request.state.ordnung)
                     if not profile.offen(p):
                         profile.pruefe_anfrage(sp, bt, p, request.method, pfad, dict(request.query_params), body)
         except profile.Verboten as e:
@@ -289,19 +345,26 @@ async def zugang_pruefen(request: Request, call_next):
         grenzen = None
         ordnung = getattr(request.state, "ordnung", None)
         if zuordnung:
-            akteur = {"id": zuordnung["zugangs_id"], "kennung": zuordnung["kennung"], "admin": False}
+            akteur = nutzerakteur(zuordnung)
             grenzen = zuordnung["szenarien"]
         elif not admin and p is not None:
             try:
                 ordnung = benutzer_speicher().lesen()
             except (ValueError, OSError):
                 return JSONResponse({"detail": "Zugangsverwaltung nicht lesbar; Szenarioschutz kann nicht geprüft werden"}, status_code=403)
-            projekte = [e["id"] for e in sp.standorte() if profile.auswahl(p, "projekte", e["id"])]
+            projekte = [e["id"] for e in sp.standorte() if e["id"] not in ordnung.get("arbeitsraeume", {})
+                        and profile.auswahl(p, "projekte", e["id"])]
             grenzen = benutzer.freigaben(ordnung, akteur, projekte, sp.szenarien)
             try:
                 body = await request.json() if request.method == "POST" and pfad != "/api/plan" else {}
                 if not isinstance(body, dict):
                     return JSONResponse({"detail": "JSON-Objekt erwartet"}, status_code=422)
+                a = {**request.query_params, **body}
+                privat = ordnung.get("arbeitsraeume", {})
+                if (a.get("standort") in privat or (privat and any(
+                        fall_zuordnung(a[k])[0] in privat for k in ("fall", "vergleich") if a.get(k)
+                        and (sp.k.jobs / sp._fall(a[k])).exists()))):
+                    raise profile.Verboten("Arbeitsraum ist privat")
                 szenario_anfrage_pruefen(grenzen, request.method, pfad, dict(request.query_params), body, akteur, ordnung)
             except profile.Verboten as e:
                 return JSONResponse({"detail": str(e)}, status_code=403)
@@ -313,7 +376,8 @@ async def zugang_pruefen(request: Request, call_next):
             except (ValueError, OSError):
                 return JSONResponse({"detail": "Zugangsverwaltung nicht lesbar"}, status_code=403)
         token = profile.AKTUELL.set(None if profile.offen(p) else p)
-        projekt_token = profile.PROJEKTE.set(tuple(zuordnung["projekte"]) if zuordnung else None)
+        projekt_token = profile.PROJEKTE.set(tuple(zuordnung["projekte"]) if zuordnung else
+                                           tuple(grenzen) if grenzen is not None and ordnung.get("arbeitsraeume") else None)
         szenario_token = profile.SZENARIEN.set(grenzen)
         akteur_token = profile.AKTEUR.set(akteur)
         ordnung_token = profile.ORDNUNG.set(ordnung)
@@ -335,6 +399,28 @@ def anmelden_seite():
     return HTMLResponse(benutzer.SEITE if benutzer.oeffentlich() else zugang.SEITE)
 
 
+class Registrierung(BaseModel):
+    email: str
+    alias: str
+    hinweise_gelesen: StrictBool = False
+
+
+@app.post("/api/registrieren", status_code=202)
+def registrieren(q: Registrierung):
+    if not benutzer.oeffentlich():
+        raise HTTPException(status_code=404)
+    if not q.hinweise_gelesen:
+        raise HTTPException(status_code=400, detail="Bitte die Datenschutzhinweise zur Kenntnis nehmen")
+    try:
+        profil_id = profil_speicher().lesen()["aktiv"]
+        benutzer_speicher().registrieren(q.email, q.alias, profil_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from None
+    except OSError:
+        raise HTTPException(status_code=503, detail="Registrierung ist derzeit nicht verfügbar") from None
+    return {"meldung": "Registrierungsanfrage erhalten. Die Administration prüft sie und gibt den Zugang frei."}
+
+
 class Anmeldung(BaseModel):
     schluessel: str
     hinweise_gelesen: StrictBool = False
@@ -348,7 +434,8 @@ def anmelden(q: Anmeldung, request: Request):
         try:
             cookie = benutzer.anmelden(benutzer_speicher().lesen(), q.schluessel, profil_speicher().lesen())
             z = benutzer.aufloesen(benutzer_speicher().lesen(), cookie, profil_speicher().lesen())
-            projektzuordnung_pruefen(z, z["profil"])
+            if not z.get("konto"):
+                projektzuordnung_pruefen(z, z["profil"])
         except (ValueError, OSError, KeyError, TypeError):
             raise HTTPException(status_code=403, detail="Zugangstoken ungültig oder kein gültiges Profil zugeordnet") from None
         r = JSONResponse({"ok": True})
@@ -536,6 +623,7 @@ def admin_praesenz():
 
 @app.get("/api/admin/freigaben")
 def ergebnisfreigaben():
+    from .pipeline import lauftitel
     d = _fehler(benutzer_speicher().lesen)
     aus = []
     for p in sp.k.jobs.glob("*/*_fall.json"):
@@ -547,6 +635,7 @@ def ergebnisfreigaben():
         e = d.get("laufordnung", {}).get(fall, {})
         sz = d.get("szenarioeigentum", {}).get(str(f.get("standort_id"))+"/"+str(f.get("szenario_name")), {})
         aus.append({"fall": fall, "projekt": f.get("standort_id") or "", "szenario": f.get("szenario_name") or "",
+                    "titel": lauftitel(f.get("standort_id"), f.get("szenario_name"), f.get("modus"), f.get("ensemble"), f.get("titel")),
                     "zustand": "fertig" if fertig else "Teilausgabe – Lauf nicht abgeschlossen",
                     "ersteller": e.get("ersteller", "Altbestand – Ersteller nicht erfasst"),
                     "typ": sz.get("typ", "Einordnung offen"), "tags": sz.get("tags", []),
@@ -582,8 +671,17 @@ def admin_benutzer_token():
 def admin_benutzer_speichern(q: BenutzerSpeichern):
     try:
         alt = benutzer_speicher().lesen()
+        if isinstance(q.konfiguration.get("referenzen"), list):
+            for sid in q.konfiguration["referenzen"]:
+                sp._sid(sid)
+                if sp.standort_von(sid) != sid:
+                    raise ValueError("Als Referenz ein Projekt mit eigenem Basismodell auswählen")
         def zuordnung(n, p):
+            if n.get("konto"):
+                return
             projektzuordnung_pruefen(n, p)
+            if set(n["projekte"]) & alt.get("arbeitsraeume", {}).keys():
+                raise ValueError("Private Arbeitsräume werden durch ihr Konto verwaltet")
             rechte = benutzer.freigaben(alt, {"id": n["zugangs_id"]}, n["projekte"], sp.szenarien, n.get("szenarien"))
             if n["startszenario"] not in rechte[n["projekt"]]["sichtbar"]:
                 raise ValueError("Das Startszenario ist für diesen Zugang nicht sichtbar")
@@ -679,6 +777,9 @@ def unterrichtsprofil(request: Request):
             "revision": zuordnung["revision"] if zuordnung else _revision(d), "admin": admin, "profil": p,
             "rechnung": profile.rechenwerte(p), "offen": profile.offen(p), "szenarioschutz": 1,
             "zugang_loeschbar": bool(zuordnung),
+            "arbeitsuebersicht": bool(zuordnung),
+            "konto": bool(zuordnung and zuordnung.get("konto")),
+            "alias": zuordnung.get("alias") if zuordnung else None,
             "szenarien": zuordnung["szenarien"] if zuordnung else None,
             "besuch": besuch, "start": {"projekt": zuordnung["projekt"], "szenario": zuordnung["startszenario"],
                       "projekte": zuordnung["projekte"]} if zuordnung else None}
@@ -716,7 +817,87 @@ def gattungen():
 
 @app.get("/api/standorte")
 def standorte():
-    return _sichtbar(sp.standorte(), "projekte", "id")
+    liste = _sichtbar(sp.standorte(), "projekte", "id")
+    d = profile.ORDNUNG.get() or {}
+    a = profile.AKTEUR.get() or {}
+    if a.get("konto"):
+        raeume = d.get("arbeitsraeume", {})
+        return [{**p, "bereich": "meine_arbeit" if raeume.get(p["id"]) == a["id"] else "referenz"} for p in liste]
+    return liste
+
+
+class NeuerArbeitsraum(BaseModel):
+    standort: str
+    titel: str
+
+
+@app.post("/api/arbeitsraum")
+def arbeitsraum_anlegen(q: NeuerArbeitsraum, request: Request):
+    z = getattr(request.state, "nutzerprofil", None)
+    if not z or not z.get("konto") or not profile.hat(z["profil"], "szenarien_bearbeiten"):
+        raise HTTPException(status_code=403, detail="Freigegebenes Nutzerkonto mit Modellierungsrecht erforderlich")
+    if q.standort not in z["referenzen"]:
+        raise HTTPException(status_code=403, detail="Bitte ein Basismodell aus der Referenzbibliothek wählen")
+    titel = q.titel.strip()
+    if not 1 <= len(titel) <= 100 or any(ord(c) < 32 for c in titel):
+        raise HTTPException(status_code=400, detail="Titel: 1–100 Zeichen ohne Steuerzeichen")
+
+    def anlegen():
+        sid = "raum_" + uuid.uuid4().hex[:18]
+        with sp._sperre:
+            if sp._projekt(sid).exists():
+                raise ValueError("Arbeitsraumkennung ist bereits vergeben. Bitte erneut versuchen.")
+            # Die Eigentumsgrenze steht, bevor die Projektdatei im Standortkatalog sichtbar wird.
+            benutzer_speicher().arbeitsraum_registrieren(z["kennung"], z["zugangs_id"], sid, q.standort)
+            sp.projekt_anlegen(sid, q.standort, titel)
+        return {"id": sid}
+    return _fehler(anlegen)
+
+
+@app.get("/api/meine-arbeit")
+def meine_arbeit(request: Request):
+    z = getattr(request.state, "nutzerprofil", None)
+    if not z:
+        raise HTTPException(status_code=403, detail="Persönlicher Zugang oder Gruppenzugang erforderlich")
+    d = profile.ORDNUNG.get() or {}
+    from .pipeline import lauftitel
+    eigene_projekte = set(z["eigene_raeume"] if z.get("konto") else z["projekte"])
+    raeume = {p["id"]: {"id": p["id"], "name": p.get("name") or p["id"],
+                        "szenarien": [], "laeufe": []} for p in standorte() if p["id"] in eigene_projekte}
+    for s, e in d.get("szenarioeigentum", {}).items():
+        sid, name = s.split("/", 1)
+        if (sid in raeume and e["ersteller_id"] == z["zugangs_id"] and not e["archiviert"]
+                and name in z["szenarien"][sid]["sichtbar"]):
+            raeume[sid]["szenarien"].append(name)
+    for fall, e in d.get("laufordnung", {}).items():
+        if e["ersteller_id"] != z["zugangs_id"] or e["archiviert"]:
+            continue
+        try:
+            sid, sz = fall_zuordnung(fall)
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        if sid not in raeume:
+            continue
+        job = sp.k.jobs / fall
+        rezept = (job / f"{fall}_rezept.json").is_file()
+        meta = job / f"{fall}_fall.json"
+        try:
+            m = json.loads(meta.read_text(encoding="utf-8")) if meta.is_file() else {}
+            if not isinstance(m, dict):
+                m = {}
+        except (OSError, ValueError):
+            m = {}
+        ergebnis = (job / "FERTIG").is_file() or sp._teilausgabe(job, fall)
+        ergebniszip = bool(m and (lieferung.ziel_ordner(sp.daten, job, fall) / "ablage.json").is_file())
+        stand = ("Fertig" if (job / "FERTIG").is_file()
+                 else "Teilausgabe vorhanden" if ergebnis
+                 else "Abgebrochen" if (job / "ABGEBROCHEN").is_file()
+                 else "Im Batch vorgesehen" if (job / "BATCH").is_file() and not m
+                 else "Modell gebaut" if m else "Rezept gespeichert" if rezept else "Fall ohne Eingaben")
+        raeume[sid]["laeufe"].append({"fall": fall, "szenario": sz, "stand": stand, "rezept": rezept,
+                                      "ergebnis": ergebnis, "ergebniszip": ergebniszip,
+                                      "titel": lauftitel(raeume[sid]["name"], sz, m.get("modus"), m.get("ensemble"))})
+    return {"raeume": list(raeume.values())}
 
 
 @app.get("/api/zustand")
@@ -1327,10 +1508,12 @@ def log_datei(fall: str, datei: str = "palmrun.log"):
 
 @app.get("/api/faelle")
 def faelle(standort: str | None = None):
+    from .pipeline import lauftitel
     liste = [f for f in _fehler(lambda: sp.faelle(standort))
              if profile.auswahl(profile.AKTUELL.get(), "projekte", f.get("standort_id")) and lauf_erlaubt(f["fall"])]
     d, a = profile.ORDNUNG.get() or {}, profile.AKTEUR.get() or {"id": "admin", "admin": True}
     for f in liste:
+        f["titel"] = lauftitel(f.get("standort_id"), f.get("szenario_name"), f.get("modus"), f.get("ensemble"), f.get("titel"))
         e = d.get("laufordnung", {}).get(f["fall"]) or {}
         eigen = e.get("ersteller_id") == a["id"]
         f["organisation"] = {"eigen": eigen, "archiviert": e.get("archiviert", False), "freigegeben": e.get("freigegeben", not e),

@@ -1,6 +1,6 @@
 # KlimaCheck Web – Kurzanleitung
 
-Stand 15.11.2026, Version 0.9.26. Ausführlich: [Anleitung](anleitung.md). Alle Skripte: [Werkzeuge](../werkzeuge.md).
+Stand 20.11.2026, Version 1.0.0. Ausführlich: [Anleitung](anleitung.md). Alle Skripte: [Werkzeuge](../werkzeuge.md).
 
 1. **Starten:** einmalig einrichten mit `bash install/installieren.sh` (neuer Rechner) bzw.
    `bash install/04_klimacheck.sh` (PALM schon da), siehe [Installation](../../install/README.md);
