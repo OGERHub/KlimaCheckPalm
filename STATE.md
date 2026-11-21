@@ -51,8 +51,9 @@ Zurück: Sicherung `benutzer_profile.json.modell1-<Zeitstempel>` zurückkopieren
 
 ### Danach, in dieser Reihenfolge
 
-1. **Datenbasis auf den Referenzstand umziehen** (Umfang mit dem Projektleiter festlegen, bevor etwas bewegt
-   wird).
+1. **Webserver und Modellkern trennbar machen** (Zielbild in [ARCHITECTURE.md](ARCHITECTURE.md#zielbild-webserver-modellkern-und-nutzerdaten-getrennt-festlegung-21112026)):
+   gemeinsamer Netzspeicher bleibt; Aufträge und Laufstatus über Dateien statt Prozessstart und `/proc` im
+   Webserver. Erst die Stellen im Code auflisten und mit dem Projektleiter die Reihenfolge festlegen.
 2. **Leerprojekt als Standard für individuelle Zugänge** (Festlegung 21.11.): ohne Open Data ein Quadrat von
    100 × 100 m mit leerem Ist; ein Luftbild hochladen und im Quadrat verschieben, bis es so liegt wie gewünscht,
    dann darauf digitalisieren. Heute nimmt „Plan hochladen“ nur georeferenzierte GeoTIFF
