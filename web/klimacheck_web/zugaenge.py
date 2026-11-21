@@ -1,0 +1,283 @@
+"""Zugangsmodell 2: ein Zugang, ein Eigentümer je Projekt, Legacy für alle (Festlegung 21.11.2026).
+
+Ein **Zugang** (Person oder Gruppe) hat Loginname, Passwort (nur als scrypt-Hash), Unterrichtsprofil
+(was er tun darf: Lernpfad, Auswahl, Rechte), Bereich und den Schalter Beobachter. Ein **Projekt** hat
+genau einen Eigentümer-Zugang (oder keinen: dann nur Admin) sowie eine Freigabe seines Ist:
+``keine``, ``bereich`` (Zugänge desselben Bereichs) oder ``alle``.
+
+Sichtbarkeit (ohne Ausnahmelisten):
+
+- **Legacy** (``legacy_hof``) sieht jeder Zugang: den Stamm (festgelegte Szenarien und Läufe) und seine
+  eigenen daraus abgeleiteten Szenarien und Läufe. Ableitungen anderer bleiben privat.
+- **Eigene Projekte**: alles, alle Szenarien und Läufe.
+- **Freigegebene fremde Projekte**: nur das Ist und dessen fertige Läufe, nur lesend; Vorlage für eine
+  eigene Kopie.
+- **Beobachter** sehen zusätzlich alles lesend, verwalten aber nichts.
+- Sonst nichts. Die Verwaltung (Admin) ist eine eigene Anmeldung und nicht Teil dieses Moduls.
+
+Das Ist eines Projekts darf der Eigentümer nur bearbeiten, solange es nicht freigegeben und keine
+Kopie ist (eigenes, von Grund auf angelegtes Projekt). Freigegebene Stände bleiben stabil.
+
+Das Modul ist frei von Web-Abhängigkeiten, damit die Regeln ohne Server prüfbar sind.
+"""
+from __future__ import annotations
+
+import base64
+import copy
+import hashlib
+import hmac
+import re
+import secrets
+import uuid
+from datetime import datetime, timezone
+
+VERSION = 2
+LEGACY = "legacy_hof"
+FREIGABEN = ("keine", "bereich", "alle")
+LOGIN = re.compile(r"^[a-z0-9][a-z0-9_.-]{1,39}$")
+KENNUNG = re.compile(r"^[a-z0-9_]{1,40}$")
+HAUPT = "haupt"
+
+
+# ---------------------------------------------------------------- Passwort
+
+def passwort_hash(passwort: str, *, n: int = 2 ** 14, r: int = 8, p: int = 1) -> str:
+    if not isinstance(passwort, str) or len(passwort) < 8 or len(passwort) > 200:
+        raise ValueError("Passwort: 8 bis 200 Zeichen")
+    salz = secrets.token_bytes(16)
+    h = hashlib.scrypt(passwort.encode(), salt=salz, n=n, r=r, p=p, dklen=32)
+    b = lambda x: base64.b64encode(x).decode()
+    return f"scrypt${n}${r}${p}${b(salz)}${b(h)}"
+
+
+def passwort_pruefen(passwort: str, gespeichert: str) -> bool:
+    try:
+        art, n, r, p, salz, h = gespeichert.split("$")
+        if art != "scrypt":
+            return False
+        neu = hashlib.scrypt(str(passwort).encode(), salt=base64.b64decode(salz), n=int(n), r=int(r), p=int(p),
+                             dklen=len(base64.b64decode(h)))
+        return hmac.compare_digest(neu, base64.b64decode(h))
+    except (ValueError, TypeError):
+        return False
+
+
+def startpasswort() -> str:
+    """Lesbares Startpasswort für die Admin-Vergabe (wird nur einmal angezeigt)."""
+    return secrets.token_urlsafe(12)
+
+
+# ---------------------------------------------------------------- Datenmodell
+
+def leer() -> dict:
+    return {"version": VERSION, "zugaenge": {}, "projekte": {},
+            "legacy": {"projekt": LEGACY, "stamm_szenarien": ["ist"], "stamm_laeufe": []},
+            "szenarioeigentum": {}, "laufordnung": {}}
+
+
+def zugang_neu(login: str, passwort: str, profil: str, *, bereich: str = HAUPT, beobachter: bool = False,
+               alias: str | None = None) -> dict:
+    if not LOGIN.match(login or ""):
+        raise ValueError("Loginname: Kleinbuchstaben, Ziffern, _ . -; 2 bis 40 Zeichen")
+    return {"id": uuid.uuid4().hex, "login": login, "passwort": passwort_hash(passwort), "profil": profil,
+            "bereich": bereich, "beobachter": bool(beobachter), "aktiv": True, "alias": alias or login,
+            "sitzungsrevision": 1}
+
+
+def pruefe(d: dict) -> dict:
+    """Strukturprüfung; wirft ValueError mit konkreter Stelle."""
+    if d.get("version") != VERSION:
+        raise ValueError("Nutzerdatei hat nicht das Zugangsmodell 2")
+    ids, logins = set(), set()
+    for key, z in d["zugaenge"].items():
+        if key != z.get("login") or not LOGIN.match(key):
+            raise ValueError(f"Zugang {key!r}: Schlüssel muss der Loginname sein")
+        for feld in ("id", "passwort", "profil", "bereich", "sitzungsrevision"):
+            if feld not in z:
+                raise ValueError(f"Zugang {key}: Feld {feld} fehlt")
+        if not KENNUNG.match(z["bereich"]):
+            raise ValueError(f"Zugang {key}: ungültiger Bereich")
+        if z["id"] in ids:
+            raise ValueError(f"Zugang {key}: doppelte id")
+        ids.add(z["id"]); logins.add(key)
+        if type(z.get("beobachter", False)) is not bool or type(z.get("aktiv", True)) is not bool:
+            raise ValueError(f"Zugang {key}: Schalter müssen wahr/falsch sein")
+    for sid, p in d["projekte"].items():
+        if not KENNUNG.match(sid):
+            raise ValueError(f"Projekt {sid!r}: ungültige Kennung")
+        if p.get("eigentuemer") is not None and p["eigentuemer"] not in ids:
+            raise ValueError(f"Projekt {sid}: Eigentümer ist kein Zugang")
+        if p.get("freigabe", "keine") not in FREIGABEN:
+            raise ValueError(f"Projekt {sid}: Freigabe {p.get('freigabe')!r} unbekannt")
+        if not KENNUNG.match(p.get("bereich", HAUPT)):
+            raise ValueError(f"Projekt {sid}: ungültiger Bereich")
+    lg = d["legacy"]
+    if not isinstance(lg.get("stamm_szenarien"), list) or not isinstance(lg.get("stamm_laeufe"), list):
+        raise ValueError("Legacy-Stamm: Listen erwartet")
+    return d
+
+
+def nach_id(d: dict, zid: str) -> dict | None:
+    return next((z for z in d["zugaenge"].values() if z["id"] == zid), None)
+
+
+def projekt(d: dict, sid: str) -> dict:
+    return d["projekte"].get(sid) or {"eigentuemer": None, "bereich": HAUPT, "freigabe": "keine"}
+
+
+# ---------------------------------------------------------------- Rollen und Sichtbarkeit
+
+def rolle(d: dict, z: dict, sid: str) -> str | None:
+    """Beziehung eines Zugangs zu einem Projekt: eigentum, legacy, vorlage, beobachter oder None."""
+    if sid == d["legacy"]["projekt"]:
+        return "legacy"
+    p = projekt(d, sid)
+    if p.get("eigentuemer") == z["id"]:
+        return "eigentum"
+    f = p.get("freigabe", "keine")
+    if f == "alle" or (f == "bereich" and p.get("bereich", HAUPT) == z.get("bereich", HAUPT)):
+        return "vorlage"
+    if z.get("beobachter"):
+        return "beobachter"
+    return None
+
+
+def sichtbare_projekte(d: dict, z: dict, alle: list[str]) -> list[str]:
+    reihenfolge = {"legacy": 0, "eigentum": 1, "vorlage": 2, "beobachter": 3}
+    treffer = [(reihenfolge[r], sid) for sid in alle if (r := rolle(d, z, sid))]
+    return [sid for _, sid in sorted(treffer)]
+
+
+def _ersteller(d, feld, key):
+    e = d.get(feld, {}).get(key)
+    return e.get("ersteller_id") if e else None
+
+
+def szenario_sichtbar(d: dict, z: dict, sid: str, name: str) -> bool:
+    r = rolle(d, z, sid)
+    if r in ("eigentum", "beobachter"):
+        return True
+    if r == "legacy":
+        return name in d["legacy"]["stamm_szenarien"] or _ersteller(d, "szenarioeigentum", f"{sid}/{name}") == z["id"]
+    if r == "vorlage":
+        return name == "ist"
+    return False
+
+
+def szenario_bearbeitbar(d: dict, z: dict, sid: str, name: str) -> bool:
+    r = rolle(d, z, sid)
+    if r == "eigentum":
+        if name != "ist":
+            return True
+        p = projekt(d, sid)
+        return p.get("freigabe", "keine") == "keine" and not p.get("kopie_von")
+    if r == "legacy":
+        return name not in d["legacy"]["stamm_szenarien"] and _ersteller(d, "szenarioeigentum", f"{sid}/{name}") == z["id"]
+    return False
+
+
+def szenario_anlegen_erlaubt(d: dict, z: dict, sid: str) -> bool:
+    """Neue Szenarien: im eigenen Projekt und in Legacy (dort privat)."""
+    return rolle(d, z, sid) in ("eigentum", "legacy")
+
+
+def lauf_sichtbar(d: dict, z: dict, fall: str, sid: str | None, szenario: str | None, fertig: bool) -> bool:
+    if sid is None:
+        return bool(z.get("beobachter")) or _ersteller(d, "laufordnung", fall) == z["id"]
+    r = rolle(d, z, sid)
+    if r in ("eigentum", "beobachter"):
+        return True
+    if _ersteller(d, "laufordnung", fall) == z["id"]:
+        return True
+    if r == "legacy":
+        return fall in d["legacy"]["stamm_laeufe"]
+    if r == "vorlage":
+        return szenario == "ist" and fertig
+    return False
+
+
+def lauf_schreibbar(d: dict, z: dict, fall: str, sid: str | None) -> bool:
+    """Löschen, Archivieren, Neustart: Ersteller oder Eigentümer des Projekts; Stamm nie."""
+    if fall in d["legacy"]["stamm_laeufe"]:
+        return False
+    return _ersteller(d, "laufordnung", fall) == z["id"] or (sid is not None and rolle(d, z, sid) == "eigentum")
+
+
+# ---------------------------------------------------------------- Verwaltung
+
+def jetzt() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def eintragen(d: dict, feld: str, key: str, z: dict, **extra) -> None:
+    """Ersteller festhalten (Information und private Legacy-Ableitungen)."""
+    d.setdefault(feld, {}).setdefault(key, {"ersteller_id": z["id"], "ersteller": z.get("alias") or z["login"],
+                                            "erstellt": jetzt(), **extra})
+
+
+def klonen(d: dict, quelle: str, login: str) -> tuple[dict, str]:
+    """Zugang mit gleichem Profil, Bereich und Beobachter-Schalter; neues Login und Passwort, kein Eigentum."""
+    q = d["zugaenge"][quelle]
+    if login in d["zugaenge"]:
+        raise ValueError("Loginname ist vergeben")
+    pw = startpasswort()
+    z = zugang_neu(login, pw, q["profil"], bereich=q["bereich"], beobachter=q.get("beobachter", False))
+    d["zugaenge"][login] = z
+    return z, pw
+
+
+def passwort_setzen(d: dict, login: str, passwort: str) -> None:
+    z = d["zugaenge"][login]
+    z["passwort"] = passwort_hash(passwort)
+    z["sitzungsrevision"] += 1
+
+
+# ---------------------------------------------------------------- Migration aus Modell 1
+
+def migrieren(alt: dict, plan: dict) -> tuple[dict, dict]:
+    """Nutzerdatei Modell 1 -> Modell 2 nach einem ausdrücklichen Plan; nichts wird geraten.
+
+    plan = {"zugaenge": {alter_schluessel: {"login": ..., "profil"?: ..., "bereich"?: ..., "beobachter"?: bool,
+                                             "entfernen"?: true}},
+            "projekte": {sid: {"eigentuemer": login|None, "bereich"?: ..., "freigabe"?: ...}},
+            "legacy": {"stamm_szenarien": [...], "stamm_laeufe": [...]},
+            "neue_zugaenge": {login: {"klon_von": login}}}
+    Das bisherige Token wird Startpasswort (nur gehasht gespeichert). Rückgabe: (neu, bericht).
+    """
+    neu = leer()
+    bericht = {"zugaenge": [], "projekte": [], "hinweise": []}
+    idmap = {}
+    for key, n in alt.get("benutzer", {}).items():
+        p = plan["zugaenge"].get(key)
+        if p is None:
+            raise ValueError(f"Plan nennt den Bestandszugang {key[:3]}… nicht")
+        if p.get("entfernen"):
+            bericht["zugaenge"].append({"login": p.get("login", "?"), "aktion": "entfernt"})
+            continue
+        z = zugang_neu(p["login"], n["token"] if len(n["token"]) >= 8 else startpasswort(),
+                       p.get("profil", n["profil"]), bereich=p.get("bereich", HAUPT),
+                       beobachter=p.get("beobachter", False), alias=(n.get("konto") or {}).get("alias") or p["login"])
+        z["id"] = n.get("zugangs_id") or z["id"]               # Erstellerverweise bleiben gültig
+        idmap[key] = z["id"]
+        neu["zugaenge"][p["login"]] = z
+        bericht["zugaenge"].append({"login": p["login"], "aktion": "übernommen", "profil": z["profil"],
+                                    "bereich": z["bereich"], "beobachter": z["beobachter"],
+                                    "vorher_projekte": list(n.get("projekte", []))})
+    for login, p in plan.get("neue_zugaenge", {}).items():
+        z, _ = klonen(neu, p["klon_von"], login)
+        bericht["zugaenge"].append({"login": login, "aktion": f"Klon von {p['klon_von']}", "profil": z["profil"]})
+    logins = {z["login"]: z["id"] for z in neu["zugaenge"].values()}
+    for sid, p in plan["projekte"].items():
+        eig = p.get("eigentuemer")
+        if eig is not None and eig not in logins:
+            raise ValueError(f"Projekt {sid}: Eigentümer {eig} ist kein Zugang im Plan")
+        neu["projekte"][sid] = {"eigentuemer": logins.get(eig), "bereich": p.get("bereich", HAUPT),
+                                "freigabe": p.get("freigabe", "keine"), "kopie_von": p.get("kopie_von")}
+        bericht["projekte"].append({"projekt": sid, "eigentuemer": eig, "freigabe": neu["projekte"][sid]["freigabe"],
+                                    "bereich": neu["projekte"][sid]["bereich"]})
+    neu["legacy"].update(copy.deepcopy(plan.get("legacy", {})))
+    for feld in ("szenarioeigentum", "laufordnung"):
+        neu[feld] = copy.deepcopy(alt.get(feld, {}))
+    if alt.get("arbeitsraeume") or alt.get("referenzen"):
+        bericht["hinweise"].append("Arbeitsräume/Referenzen im Bestand: im Plan als Projekte abbilden")
+    return pruefe(neu), bericht
