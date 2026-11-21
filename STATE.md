@@ -1,12 +1,64 @@
 # STATE – Stand der Umsetzung
 
-Stand 20.11.2026, Version 1.0.0 vorbereitet ([CHANGELOG](CHANGELOG.md)). Einzige Stelle für das, was steht, läuft und offen
+Stand 21.11.2026 (Referenzstand Zugangsmodell 2, unten), Version 1.0.0 vorbereitet ([CHANGELOG](CHANGELOG.md)). Einzige Stelle für das, was steht, läuft und offen
 ist, und für das, was im Repository implementiert ist. Reihenfolge der offenen Punkte nach Absprache mit dem
 Projektleiter; Einzelaufgaben in [docs/todo-analyse.md](docs/todo-analyse.md). Regeln: [AGENTS.md](AGENTS.md),
 Architektur: [ARCHITECTURE.md](ARCHITECTURE.md), Physik: [SCIENCE.md](SCIENCE.md), Entscheidungen:
 [DECISIONS.md](DECISIONS.md). Zusammengeführt am 15.11.2026 aus `docs/arbeitsstand.md` und
 `docs/softwarestand.md` (beide jetzt Verweise). Planung eines eigenen Kerns (ruht, nicht aufgegeben):
 [legacy/planung-eigener-kern](legacy/planung-eigener-kern/README.md).
+
+## Referenzstand 21.11.2026: Zugangsmodell 2
+
+**Referenz ist `main` ab Commit `ebb9e24`** (nicht gepusht), sobald die Schritte unten auf hal2 durchgelaufen
+sind. Bis dahin läuft der Webserver unverändert aus `~/dev/klimacheck` (Zweig `simulationsassistent` mit
+uncommitteten Änderungen, die inhaltlich dem alten `main` entsprechen; nicht anfassen).
+
+Enthalten: Zugangsmodell 2 im Server ([Zugangsmodell 2](docs/web/zugaenge.md)), Adminbereich Zugänge,
+Kopfzeile ohne Feldknöpfe, Materialdatenbank offen/lokal, Wand-z0 und Fenster nach PALM-Vorgabe,
+`scripts/fall_ableiten.py`. Geprüft in der VM: `test_zugaenge` (16), alle UI-Skripte; **nicht geprüft**:
+Servertests mit FastAPI (`test_zugaenge_web`, `test_benutzer`, `test_web`), daher Schritt 3.
+
+Privater Plan: `~/.config/klimacheck/zugaenge_plan.json` (Logins `eschick`, `stonemill`,
+`steinmuehle_gruppe` als Klon, `rammonei`, `gisma` Beobachter, `bachelor2026` in `lehre_uni` mit Projekt
+`liebig_kurs2026`; Bereiche `lehre_uni`, `lehre_schule` mit `steinmuehle`; Legacy-Stamm `kc_legacy_hof_ist_3`
+und `kc_legacy_hof_ist_strahlung`; 15 Altläufe archiviert). Trockenlauf vom 21.11. siehe Schritt 4.
+
+### Umstellung in dieser Reihenfolge (hal2, Nacht 21./22.11.)
+
+1. **Vor dem Neustart** laufende PALM-Läufe und Batches prüfen (Admin → Simulationen, `ls $KC_BATCHES`):
+   ein Neustart beendet sie. Die KAM- und Liebig-Läufe bleiben fachlich wie sie sind.
+2. Rechner neu starten. Dann `cd ~/dev/klimacheck-1.0 && source ~/.config/klimacheck/umgebung.sh`;
+   `git log --oneline -1` muss `ebb9e24` (oder später auf `main`) zeigen.
+3. Tests: `$KC_PYTHON -m unittest web.tests.test_zugaenge web.tests.test_zugaenge_web web.tests.test_benutzer web.tests.test_web`.
+   Bei Fehlern hier anhalten; der alte Stand bleibt startbar.
+4. Trockenlauf: `$KC_PYTHON scripts/zugaenge_migrieren.py --alt ~/.config/klimacheck/benutzer_profile.json --plan ~/.config/klimacheck/zugaenge_plan.json`.
+   Erwartet (Projekte/Läufe nachher): eschick 2/3, stonemill 3/10, steinmuehle_gruppe 3/5,
+   bachelor2026 2/1, rammonei 1/1, gisma 8/30; Verschieben `kurs2026_1` nach `liebig_kurs2026`.
+5. Umstellen: derselbe Aufruf mit `--schreiben`. **Startpasswort von `steinmuehle_gruppe` notieren**
+   (erscheint nur einmal). Die übrigen Zugänge melden sich mit Login und ihrem bisherigen Token als Passwort an.
+6. In `~/.config/klimacheck/umgebung.sh` `KC_REPO='/home/creu/dev/klimacheck-1.0'` setzen (Installations- und
+   Prüfskripte); `KC_VENV` bleibt.
+7. Server starten: `~/dev/klimacheck-1.0/web/starten.sh`.
+8. Sichtprüfung: Anmeldung als `eschick` (Liebig eigen, Legacy), `steinmuehle_gruppe` (beide Steinmühle-Projekte
+   nur lesend, „Als eigenes Projekt kopieren“), Admin → Nutzerzugänge → „Ansicht als“ `rammonei` (nur Legacy).
+9. Strahlungslauf zum Legacy-Stamm: `$KC_PYTHON scripts/fall_ableiten.py --von kc_legacy_hof_ist_3 --fall kc_legacy_hof_ist_strahlung --modus oberflaeche`,
+   dann rechnen.
+10. Datenordner committen (`KC_DATEN`, Materialwerte und Pakete vom 21.11.), `main` pushen.
+
+Zurück: Sicherung `benutzer_profile.json.modell1-<Zeitstempel>` zurückkopieren, Szenario `kurs2026_1` samt
+`.verlauf` nach `projekte/liebig/varianten/` zurück, `KC_REPO` zurück, alten Server aus `~/dev/klimacheck` starten.
+
+### Danach, in dieser Reihenfolge
+
+1. **Datenbasis auf den Referenzstand umziehen** (Umfang mit dem Projektleiter festlegen, bevor etwas bewegt
+   wird).
+2. **Leerprojekt als Standard für individuelle Zugänge** (Festlegung 21.11.): ohne Open Data ein Quadrat von
+   100 × 100 m mit leerem Ist; ein Luftbild hochladen und im Quadrat verschieben, bis es so liegt wie gewünscht,
+   dann darauf digitalisieren. Heute nimmt „Plan hochladen“ nur georeferenzierte GeoTIFF
+   (`web/klimacheck_web/plan.py`). Zu klären: Einheit (Meter) und Gitterweite, Drehen und Maßstab des Bildes
+   neben dem Verschieben, Ortsangabe für den Sonnenstand (Breite/Länge), Rechte am hochgeladenen Bild, Bodenvorgabe
+   des leeren Ist.
 
 ## Fortsetzung ab 19.11.2026
 
