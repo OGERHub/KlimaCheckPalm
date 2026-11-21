@@ -13,6 +13,8 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
   etwa um den Faktor 10–20. Betroffen: die KAM-Pakete Liebig und Steinmühle und alle daraus
   gebauten Fälle (`kc_liebig_*`, `kc_steinmuehle_*`); OpenData-Fälle ohne Gebäudesätze nicht.
   Pakete neu bauen, betroffene Läufe neu rechnen.
+- ENVI-met-Adapter: Bodenprofile überschreiben z0 nicht mehr mit `z0_Length`; es gilt PALMs Vorgabe
+  des gewählten `pavement_`/`vegetation_`/`water_type` (KAM-Beläge bisher 0,01 m, PALM-Belag 0,05 m).
 
 ## 1.0.0 – 20.11.2026
 
