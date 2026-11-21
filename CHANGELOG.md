@@ -19,6 +19,12 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
   statt der ENVI-met-Glaswand `–` (3 cm massives Glas, Transmission 0,9: Einfachscheibe). Bewachsene
   Flächen und Wasser bekommen PALMs Emissivität statt der des Bodenprofils. Fallbauer: Satzfeld
   `fenster_palm_vorgabe` lässt die Fensterfelder des Static Drivers leer.
+- Materialdatenbank (V2) geteilt: Der versionierte Teil enthält keine ENVI-met-Datenbankwerte mehr; belegte
+  Projektwerte stehen als flache Einträge `material:`/`aufbau:`/`boden:`/`pflanze_1d:` (ENVI-met-Kennung nur
+  als Zuordnung), alle `envimet:*`-Einträge, ENVI-met-Regeln und -Quellen lokal unter
+  `<KC_DATEN>/gemeinsam/envimet/`. Lader `klimacheck_core.materialbestand`; Extraktor schreibt beide Teile,
+  `--bestand ... --listen` liest den ENVI-met-Teil neu. ENVI-met-Belegbilder aus `docs/palm/belege/`
+  nach `<KC_DATEN>/gemeinsam/envimet/belege/` verschoben. Test gegen ENVI-met-Inhalte im Repository.
 - Materialliste (lokal): 65 Albedo-, Emissivitäts- und Kies-Hydraulikwerte der KAM-Modelle aus der
   ENVI-met-Datenbank durch PALM-Werte bzw. Kotthaus et al. (2014) ersetzt, nicht belegbare durch die
   nächste PALM-Klasse; Rückübertragungstabelle für ENVI-met lokal (`docs/envimet-adapter.md`).

@@ -1,5 +1,7 @@
 # Gemeinsame Materialdatenbank
 
+Aufteilung: Der offene Teil im Repository enthält PALM, SOLWEIG, Katalog, Legacy und die belegten Projektmaterialien (flache Einträge `material:`, `aufbau:`, `boden:`, `pflanze_1d:`). ENVI-met-Datenbankwerte, die daraus abgeleiteten Legacy-Reduktionen und die ENVI-met-Prüfungen stehen nur im lokalen Teil `<KC_DATEN>/gemeinsam/envimet/materialdatenbank_envimet.json` (Lader: `klimacheck_core.materialbestand`). Für PALM gelten PALM- und Literaturwerte; ENVI-met-Werte sind keine Parametrisierungsquelle.
+
 Extraktion: 2026-11-17T21:42:07.393372+00:00; Ausgangscommit `5064e5278840ac182ae3109a39686f7039d8ec3a`.
 
 Dieser Stand fuehrt vorhandene Definitionen in einem Datenmodell zusammen. Herkunft bleibt je Eigenschaft erhalten. Modelltypen sind Zuordnungen; eine gleiche Bezeichnung behauptet keine physikalische Gleichheit. Die produktiven Adapter und die GUI lesen weiterhin ihre bisherigen Dateien.
@@ -11,10 +13,10 @@ Die vollstaendige maschinenlesbare Fassung steht in [materialdatenbank.json](../
 | Komponente | Zusaetzliche Eintraege | Tatsaechlicher Umfang |
 | --- | ---: | --- |
 | PALM/palm_csd | 503 | Alle LSM-/RTM-Typentabellen, Belag- und Gebaeudeschichten, Dachsubstrate, Bodenhydraulik, Wurzeln, Baum- und Profilvorgaben; keine Modellrechnung |
-| ENVI-met und Projektlisten | 724 | Alle vorhandenen sechs Legacy-EDB-Klassen, 3D-Pflanzenmetadaten, alle sieben aktuellen Listen samt Varianten/Korrekturen; Klassenuebersetzung mit bestehendem Adapter |
 | KlimaCheck-Katalog und Vegetationsregeln | 18 | Alle Katalogoberflaechen mit vollstaendiger PALM-Aufloesung und ausdruecklichen Projektueberschreibungen; vorhandene Reduktionsregeln |
 | Eingefrorene Legacy-Verwendung | 23 | Urspruengliche MATERIAL/SPECIAL-Tupel und reduzierte Stoffparameter; kein Eingriff in Legacy |
 | SOLWEIG | 35 | UMEP- und UMEP-processing-Referenzparameter sowie experimenteller Port; Materialwerte, homogene Waende, empirische Temperaturkoeffizienten und Baumvorgaben; keine lokale Installation an den geprueften Standardpfaden, feste GitHub-Commits gelesen |
+| Belegte Projektmaterialien | 68 | Flache Einträge aus den ENVI-met-Projektmodellen, nur Eigenschaften mit Literatur- oder PALM-Beleg; ENVI-met-Kennung als Zuordnung |
 
 ## Gemeinsame Eintraege
 
@@ -22,16 +24,16 @@ Eigenschaften stehen in SI-Einheiten, soweit ihre Bedeutung geklaert ist. Quellp
 
 | Kategorie | Zahl |
 | --- | ---: |
-| aufbau | 239 |
-| begruenung | 10 |
-| boden | 64 |
+| aufbau | 87 |
+| begruenung | 2 |
+| boden | 37 |
 | initialisierung | 1 |
-| material | 384 |
+| material | 277 |
 | modellparameter | 14 |
 | oberflaeche | 80 |
 | optik | 42 |
-| pflanze_1d | 39 |
-| pflanze_3d | 423 |
+| pflanze_1d | 3 |
+| pflanze_3d | 87 |
 | wasser | 7 |
 
 ## Aktuelle Katalogoberflaechen
@@ -107,7 +109,7 @@ Zahlenweiser Gegencheck: 42 hinterlegte Albedotypen und 18 Rauigkeitspaare stimm
 ## Noch offene Nachweise
 
 - Keine Rechnung einer realen Domain und kein Vergleich mit Messungen ausgefuehrt. Bestehende Ergebnisdateien oder laufende Pipelines wurden nicht gelesen oder veraendert.
-- Der Szenenresolver ist als Standortstufe 0.1 implementiert: Standort nach Massnahmen und verwendete Definitionen werden eingefroren. Ein vollstaendiger thermischer/meteorologischer Fallzustand und der reale Paket-/Resolver-Fallvergleich bleiben offen; aktueller Status in [V2-O01–O03/O08](v2-bericht.md#offene-schritte-und-abnahmekriterien).
+- Der Szenenresolver ist der naechste Schritt: konkrete Kombinationen aus Oberflaeche, Untergrund, Pflanze, Gebaeudeflaeche und Laufbedingungen sind noch nicht in einen vollstaendigen Fallzustand eingefroren.
 - Beim ENVI-met-3D-Katalog sind skalare Geometrie-/Blatteigenschaften und Metadaten erhalten; die urspruenglichen Voxelmatrizen wurden nicht als neue Pflanzendarstellung uebernommen. PALM-Pflanzen bleiben parametrische Vorlagen mit sechs Formkennungen und versioniertem Generatorbezug.
 - Unabhaengige Literaturpruefung aller urspruenglichen Datenbankangaben ist nicht Bestandteil dieser Extraktion. Die Literaturstatus der Projektlisten bleiben erhalten; nicht belegte Annahmen werden nicht aufgewertet.
 - Keine automatische Gleichsetzung von Stoffen allein wegen gleicher Namen und keine Behauptung identischer Modellphysik. Effektive PALM-Schichtwerte und reduzierte Legacy-Speichertiefen bleiben entsprechend benannt.
@@ -124,749 +126,69 @@ Die Parameterlisten werden ueber den bestehenden Leser eingelesen; Reihenfolge u
   --solweig-quellen /tmp/klimacheck-materialquellen --hole-solweig
 ```
 
+ENVI-met-Teil aus den aktuellen Listen neu lesen, PALM/SOLWEIG aus dem gespeicherten Bestand (kein Netz nötig):
+
+```bash
+.venv/bin/python -B scripts/materialdatenbank_extrahieren.py --bestand core/klimacheck_core/materialdatenbank.json \
+  --listen /datadisk/klimacheck_daten/gemeinsam/listen
+```
+
 Das Ausgangscommit bezeichnet den vorhandenen Repositorystand; der noch uncommittete Extraktor ist zusaetzlich mit seiner eigenen SHA-256 unter den Quellen erfasst.
 
 ## Auswahl und Nachweis
 
-Die Herkunftsangaben belegen die Extraktion, nicht die empirische Guete der Werte. Literaturverweise aus Projektlisten sind uebernommen und nicht erneut anhand aller Volltexte geprueft. PALM-/SOLWEIG-Zahlen sind Modellvorgaben. Zahlen aus ENVI-met behalten den Datenbankstatus; ihre Weitergaberechte sind durch die Quelldatei nicht geklaert. Keine fremden Programmdateien wurden ins Repository kopiert.
-
-## Adapterluecken der vollstaendigen Klassenprobe
-
-Die Probe verwendet Anzahl 1 je Kennung und keine reale Domain. Damit wird keine Aussage ueber tatsaechlich betroffene Zellen oder Laeufe getroffen.
-
-- PLANT/–: KC_Klasse fehlt (gras, halbnatuerlich, hecke_alt, hecke_neu, gehoelz) – betrifft PLANT/– (1 Zellen)
-- PLANT3D/–: 2 Varianten in der Liste, aus der Kennung nicht eindeutig – betrifft PLANT3D/– (1 Bäume)
-
-Zusaetzlich sind 5 Originalbloecke ohne Materialkennung unter `regeln.envimet_quellbloecke_ohne_kennung` erhalten. Sie sind keine referenzierbaren Materialdefinitionen und werden nicht still mit einer erfundenen ENVI-met-Kennung versehen.
+Die Herkunftsangaben belegen die Extraktion, nicht die empirische Guete der Werte. Literaturverweise aus Projektlisten sind uebernommen und nicht erneut anhand aller Volltexte geprueft. PALM-/SOLWEIG-Zahlen sind Modellvorgaben. Zahlen aus der ENVI-met-Datenbank stehen nur im lokalen Teil; ihre Weitergaberechte sind nicht geklaert. Keine fremden Programmdateien wurden ins Repository kopiert.
 
 ## Verzeichnis aller Definitionen
 
 | Kennung | Kategorie | Name | Eigenschaften | Ausgangsschichten |
 | --- | --- | --- | ---: | ---: |
-| `envimet:GREENING:–` | begruenung | LEGACY: green + mixed substrate | 5 | 3 |
-| `envimet:GREENING:–` | begruenung | LEGACY: green + sandy loam substrate | 5 | 3 |
-| `envimet:GREENING:–` | begruenung | LEGACY: green + mixed substrate | 5 | 3 |
-| `envimet:GREENING:–` | begruenung | LEGACY: only green | 5 | 0 |
-| `envimet:GREENING:–` | begruenung | LEGACY: green + sandy loam substrate | 5 | 3 |
-| `envimet:GREENING:–` | begruenung | green + sandy substrate | 5 | 3 |
-| `envimet:GREENING:–` | begruenung | green + sandy loam substrate | 5 | 3 |
-| `envimet:GREENING:–` | begruenung | only green | 5 | 0 |
-| `envimet:MATERIAL:000000` | material | Default Concrete | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Aluminium | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Brick: aerated | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Default Brick: burned | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Brick: reinforced | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Brick: burned | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Concrete: heavyweight | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Concrete: lightweight | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Concrete: hollow block | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Concrete: filled block | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Concrete: cast dense | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Default Concrete | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Copper | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: good insulation | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: no insulation | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: moderate insulation | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Heat protection glass | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Plexiglass | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: foamed glass | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: clear float glass | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: glass brick surface | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Default Insulation | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Iron | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Masonry: heavyweight | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Air | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Concrete, Photoactive | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Default Plaster | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: PVC | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Roofing: tile | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Roofing: terracotta | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Shading Plexiglass | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Steel | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Concrete: lightweight and wet | 8 | 0 |
-| `envimet:MATERIAL:010000` | material | LEGACY: Default Concrete | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Aluminium | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Brick: aerated | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Default Brick: burned | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Brick: reinforced | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Default Brick: burned | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Concrete: heavyweight | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Concrete: lightweight | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Concrete: hollow block | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Concrete: filled block | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Concrete: cast dense | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Default Concrete | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Copper | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: good insulation (Ferro-concrete, good insulation, plaster) | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: no insulation (brick, plaster) | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: moderate insulation (concrete, moderate insulation, plaster) | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Default Ferro-Concrete | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Heat protection glass | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Plexiglass | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: foamed glass | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: clear float glass | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: glass brick surface | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Default Insulation | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Iron | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Masonry: heavyweight | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Air | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Concrete, Photoactive | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Default Plaster | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: PVC | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Roofing: tile | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Roofing: terracotta | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Shading Plexiglass | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Steel | 8 | 0 |
-| `envimet:MATERIAL:–` | material | LEGACY: Concrete: lightweight and wet | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Aluminium | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Brick: aerated | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Default Brick: burned | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Brick: reinforced | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Bright Brick: burned | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Default Brick: burned | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Concrete: heavyweight | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Concrete: lightweight | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Concrete: hollow block | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Concrete: filled block | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Concrete: cast dense | 8 | 0 |
-| `envimet:MATERIAL:–` | material | default concrete_eternit | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Default Concrete | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Copper | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Dark Plaster | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Default Ferro-Concrete | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Heat protection glass | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Plexiglass | 8 | 0 |
-| `envimet:MATERIAL:–` | material | foamed glass | 8 | 0 |
-| `envimet:MATERIAL:–` | material | clear float glass | 8 | 0 |
-| `envimet:MATERIAL:–` | material | glass brick surface | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Default Insulation | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Iron | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Masonry: heavyweight | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Air | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Default Plaster | 8 | 0 |
-| `envimet:MATERIAL:–` | material | PVC | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Roofing: tile | 8 | 0 |
-| `envimet:MATERIAL:–` | material | roofing_tile_dark | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Shading Plexiglass | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Steel | 8 | 0 |
-| `envimet:MATERIAL:–` | material | roofing_tile_slate | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Concrete: lightweight and wet | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Asphalt Bitumen_dark | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Naeherung: helles Stahlblech | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Naeherung: dunkel beschichtetes Stahlblech | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Naeherung: graue Flachdachbahn | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Naeherung: helle Flachdachbahn | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Naeherung: rohes Stahlblech | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Burned Brick to Glass ratio: 90 to 10 | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Concrete to Glass ratio: 90 to 10 | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Insulation to Glass ratio: 90 to 10 | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Plaster to Glass ratio: 90 to 10 | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Roof Tile to Glass ratio: 90 to 10 | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Burned Brick to Glass ratio: 70 to 30 | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Concrete to Glass ratio: 70 to 30 | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Insulation to Glass ratio: 70 to 30 | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Plaster to Glass ratio: 70 to 30 | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Roof Tile to Glass ratio: 70 to 30 | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Burned Brick to Glass ratio: 50 to 50 | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Concrete to Glass ratio: 50 to 50 | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Insulation to Glass ratio: 50 to 50 | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Plaster to Glass ratio: 50 to 50 | 8 | 0 |
-| `envimet:MATERIAL:–` | material | Roof Tile to Glass ratio: 50 to 50 | 8 | 0 |
-| `envimet:MATERIAL:0PHOTO` | material | Photovoltaic | 8 | 0 |
-| `envimet:PLANT3D:000003` | pflanze_3d | LEGACY: Robinia Pseudoacacia | 5 | 0 |
-| `envimet:PLANT3D:000007` | pflanze_3d | LEGACY: Acer Platanoides | 5 | 0 |
-| `envimet:PLANT3D:000040` | pflanze_3d | Pendunculate Oak (GALK) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Tilia Cordata | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Tilia Platyphyllos | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Gleditsia Triacanthos | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Acer Pseudoplatanus | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Acer Campestre | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Senegalia Greggii | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Albizia Julibrissin | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Acer Negundo | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Fagus Sylvatica | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Quercus Robur | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Carpinus Betulus | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Fraxinus Excelsior | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Ulmus × Hollandica | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Betula Pendula | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Platanus × Acerifolia | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Larix Decidua | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Pine | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Abies Alba | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Picea Abies | 8 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Fraxinus | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Pine like Tree | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Ulmus Minor | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Jacaranda mimosifolia | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cercis Siliquastrum | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Koelreuteria paniculata | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Privet | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | DemoTree 10 Iterations | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Olea Europaea | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Populus Alba | 8 | 0 |
-| `envimet:PLANT3D:–:variante:2` | pflanze_3d | Palm | 6 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Populus Nigra | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Pinus Pinea | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Tilia | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Palm Washingtonia | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Sophora Japonica | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Tamarix Gallica | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Citrus x Aurantium | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cypress | 5 | 0 |
-| `envimet:PLANT3D:000140` | pflanze_3d | Wild Cherry Plena (GALK) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Tilia Alternative | 5 | 0 |
-| `envimet:PLANT3D:010010` | pflanze_3d | Little Leaf Lime (young) | 8 | 0 |
-| `envimet:PLANT3D:010020` | pflanze_3d | Field Maple (young) | 8 | 0 |
-| `envimet:PLANT3D:010025` | pflanze_3d | Rowan (young) | 5 | 0 |
-| `envimet:PLANT3D:010027` | pflanze_3d | Pine Tree (young) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Field Maple Elsrijk (young) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Field Maple Elegant (young) | 8 | 0 |
-| `envimet:PLANT3D:010030` | pflanze_3d | Norway Maple (young) | 5 | 0 |
-| `envimet:PLANT3D:010031` | pflanze_3d | Bluebell Tree (young) | 5 | 0 |
-| `envimet:PLANT3D:010033` | pflanze_3d | Sycamore Maple (young) | 5 | 0 |
-| `envimet:PLANT3D:010035` | pflanze_3d | Silver Maple (young) | 5 | 0 |
-| `envimet:PLANT3D:010039` | pflanze_3d | Spaeth's Alder (young) | 5 | 0 |
-| `envimet:PLANT3D:010040` | pflanze_3d | Pendunculate Oak (young) | 5 | 0 |
-| `envimet:PLANT3D:010050` | pflanze_3d | Horse Chestnut (young) | 5 | 0 |
-| `envimet:PLANT3D:010051` | pflanze_3d | Red-flowered Horse Chestnut (young) | 5 | 0 |
-| `envimet:PLANT3D:010060` | pflanze_3d | London Plane Tree (young) | 5 | 0 |
-| `envimet:PLANT3D:010070` | pflanze_3d | Hornbeam (young) | 8 | 0 |
-| `envimet:PLANT3D:010080` | pflanze_3d | Common Ash (young) | 5 | 0 |
-| `envimet:PLANT3D:010090` | pflanze_3d | Common Robinia (young) | 8 | 0 |
-| `envimet:PLANT3D:010111` | pflanze_3d | Hanging Birch (young) | 5 | 0 |
-| `envimet:PLANT3D:010130` | pflanze_3d | Swedish Whitebeam (young) | 5 | 0 |
-| `envimet:PLANT3D:010140` | pflanze_3d | Wild Cherry Plena (young) | 8 | 0 |
-| `envimet:PLANT3D:010150` | pflanze_3d | Ginkgo / Fan Leave Tree (young) | 5 | 0 |
-| `envimet:PLANT3D:010160` | pflanze_3d | American Sweet Gum (young) | 5 | 0 |
-| `envimet:PLANT3D:010190` | pflanze_3d | Tree Hazel (young) | 8 | 0 |
-| `envimet:PLANT3D:010430` | pflanze_3d | Persian Walnut (young) | 8 | 0 |
-| `envimet:PLANT3D:010440` | pflanze_3d | Common Beech (young) | 8 | 0 |
-| `envimet:PLANT3D:010461` | pflanze_3d | Englisch Hawthorn Paul's Scarlett (young) | 5 | 0 |
-| `envimet:PLANT3D:010641` | pflanze_3d | Indian Bean Tree (young) | 5 | 0 |
-| `envimet:PLANT3D:010700` | pflanze_3d | Willow Tree (young) | 8 | 0 |
-| `envimet:PLANT3D:010721` | pflanze_3d | Wild Fruit Tree (young) | 5 | 0 |
-| `envimet:PLANT3D:010800` | pflanze_3d | Bird Cherry (young) | 5 | 0 |
-| `envimet:PLANT3D:010900` | pflanze_3d | Thuja (young) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Conic, large trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Conic, large trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Conic, large trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Conic, large trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Conic, large trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Conic, large trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Conic, medium trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Conic, medium trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Conic, medium trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Conic, medium trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Conic, medium trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Conic, medium trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Conic, small trunk, dense, large (25m) | 8 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Conic, small trunk, dense, medium (15m) | 8 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Conic, small trunk, dense, small (5m) | 8 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Conic, small trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Conic, small trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Conic, small trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, large trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, large trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, large trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, large trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, large trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, large trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, medium trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, medium trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, medium trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, medium trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, medium trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, medium trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, small trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, small trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, small trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, small trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, small trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, small trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Heart-shaped, large trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Heart-shaped, large trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Heart-shaped, large trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Heart-shaped, large trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Heart-shaped, large trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Heart-shaped, large trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Heart-shaped, medium trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Heart-shaped, medium trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Heart-shaped, medium trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Heart-shaped, medium trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Heart-shaped, medium trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Heart-shaped, medium trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Heart-shaped, small trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Heart-shaped, small trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Heart-shaped, small trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Heart-shaped, small trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Heart-shaped, small trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Heart-shaped, small trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, large trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, large trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, large trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, large trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, large trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, large trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, medium trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, medium trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, medium trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, medium trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, medium trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, medium trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, small trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, small trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, small trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, small trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, small trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Cylindric, small trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Palm, large trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Palm, large trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Palm, large trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Palm, medium trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Palm, small trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Spherical, large trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Spherical, large trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Spherical, large trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Spherical, large trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Spherical, large trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Spherical, large trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Spherical, medium trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Spherical, medium trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Spherical, medium trunk, dense, small (5m) | 8 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Spherical, medium trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Spherical, medium trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Spherical, medium trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Spherical, small trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Spherical, small trunk, dense, medium (15m) | 8 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Spherical, small trunk, dense, small (5m) | 8 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Spherical, small trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Spherical, small trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | LEGACY: Spherical, small trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:020010` | pflanze_3d | Little Leaf Lime (middle) | 8 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Little Leaf Lime Rancho (middle) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Little Leaf Lime Greenspire (middle) | 5 | 0 |
-| `envimet:PLANT3D:020020` | pflanze_3d | Field Maple (middle) | 8 | 0 |
-| `envimet:PLANT3D:020025` | pflanze_3d | Rowan (middle) | 5 | 0 |
-| `envimet:PLANT3D:020027` | pflanze_3d | Pine Tree (middle) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Field Maple Elsrijk (middle) | 8 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Field Maple Elegant (middle) | 5 | 0 |
-| `envimet:PLANT3D:020030` | pflanze_3d | Norway Maple (middle) | 5 | 0 |
-| `envimet:PLANT3D:020031` | pflanze_3d | Bluebell Tree (middle) | 5 | 0 |
-| `envimet:PLANT3D:020032` | pflanze_3d | Sweet Chestnut/Maron (middle) | 8 | 0 |
-| `envimet:PLANT3D:020033` | pflanze_3d | Sycamore Maple (middle) | 8 | 0 |
-| `envimet:PLANT3D:020034` | pflanze_3d | Red Oak (middle) | 5 | 0 |
-| `envimet:PLANT3D:020035` | pflanze_3d | Silver Maple (middle) | 5 | 0 |
-| `envimet:PLANT3D:020037` | pflanze_3d | Tree of Heaven (middle) | 5 | 0 |
-| `envimet:PLANT3D:020039` | pflanze_3d | Spaeth's Alder (middle) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Norway Maple Cleveland (middle) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Norway Maple Globosum (middle) | 8 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Norway Maple Olmsted (middle) | 5 | 0 |
-| `envimet:PLANT3D:020040` | pflanze_3d | Pendunculate Oak (middle) | 5 | 0 |
-| `envimet:PLANT3D:020041` | pflanze_3d | Hungarian Oak (middle) II | 5 | 0 |
-| `envimet:PLANT3D:020050` | pflanze_3d | Horse Chestnut (middle) | 5 | 0 |
-| `envimet:PLANT3D:020051` | pflanze_3d | Red-flowered Horse Chestnut (middle) | 5 | 0 |
-| `envimet:PLANT3D:020060` | pflanze_3d | London Plane Tree (middle) | 5 | 0 |
-| `envimet:PLANT3D:020070` | pflanze_3d | Hornbeam (middle) | 5 | 0 |
-| `envimet:PLANT3D:020080` | pflanze_3d | Common Ash (middle) | 5 | 0 |
-| `envimet:PLANT3D:020090` | pflanze_3d | Common Robinia (middle) | 8 | 0 |
-| `envimet:PLANT3D:020100` | pflanze_3d | Apple Tree (middle) | 8 | 0 |
-| `envimet:PLANT3D:020111` | pflanze_3d | Hanging Birch (middle) | 5 | 0 |
-| `envimet:PLANT3D:020121` | pflanze_3d | Dutch Elm (middle) | 5 | 0 |
-| `envimet:PLANT3D:020130` | pflanze_3d | Swedisch Whitebeam (middle) | 5 | 0 |
-| `envimet:PLANT3D:020140` | pflanze_3d | Wild Cherry Plena (middle) | 8 | 0 |
-| `envimet:PLANT3D:020150` | pflanze_3d | Ginkgo / Fan Leave Tree (middle) | 8 | 0 |
-| `envimet:PLANT3D:020160` | pflanze_3d | American Sweet Gum (middle) | 5 | 0 |
-| `envimet:PLANT3D:020170` | pflanze_3d | American Gelditschie / Leather Sleeve Tree (middle) | 8 | 0 |
-| `envimet:PLANT3D:020180` | pflanze_3d | Flower-/ Manna-Ash (middle) | 5 | 0 |
-| `envimet:PLANT3D:020190` | pflanze_3d | Tree Hazel (middle) | 5 | 0 |
-| `envimet:PLANT3D:020200` | pflanze_3d | Quaking Aspen (middle) II | 5 | 0 |
-| `envimet:PLANT3D:020210` | pflanze_3d | Silver Lime (middle) | 5 | 0 |
-| `envimet:PLANT3D:020440` | pflanze_3d | Oak (middle) | 5 | 0 |
-| `envimet:PLANT3D:020592` | pflanze_3d | Japanese Pagoda Tree (middle) | 5 | 0 |
-| `envimet:PLANT3D:020600` | pflanze_3d | White Willow (middle) | 8 | 0 |
-| `envimet:PLANT3D:020652` | pflanze_3d | Tulip Tree (middle) | 8 | 0 |
-| `envimet:PLANT3D:020702` | pflanze_3d | Willow Tree (middle) | 5 | 0 |
-| `envimet:PLANT3D:020810` | pflanze_3d | Bird Cherry Schloss Tiefurt (middle) | 5 | 0 |
-| `envimet:PLANT3D:021041` | pflanze_3d | Hungarian Oak (middle) | 5 | 0 |
-| `envimet:PLANT3D:021200` | pflanze_3d | Quaking Aspen (middle) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Conic, large trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Conic, large trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Conic, large trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Conic, large trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Conic, large trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Conic, large trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Conic, medium trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Conic, medium trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Conic, medium trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Conic, medium trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Conic, medium trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Conic, medium trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Conic, small trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Conic, small trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Conic, small trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Conic, small trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Conic, small trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Conic, small trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, large trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, large trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, large trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, large trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, large trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, large trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, medium trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, medium trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, medium trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, medium trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, medium trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, medium trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, small trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, small trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, small trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, small trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, small trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, small trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Heart-shaped, large trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Heart-shaped, large trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Heart-shaped, large trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Heart-shaped, large trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Heart-shaped, large trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Heart-shaped, large trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Heart-shaped, medium trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Heart-shaped, medium trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Heart-shaped, medium trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Heart-shaped, medium trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Heart-shaped, medium trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Heart-shaped, medium trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Heart-shaped, small trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Heart-shaped, small trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Heart-shaped, small trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Heart-shaped, small trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Heart-shaped, small trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Heart-shaped, small trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Populus alba (Silberpappel) | 2 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, large trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, large trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, large trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, large trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, large trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, large trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, medium trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, medium trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, medium trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, medium trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, medium trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, medium trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, small trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, small trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, small trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, small trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, small trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Cylindric, small trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Spherical, large trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Spherical, large trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Spherical, large trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Spherical, large trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Spherical, large trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Spherical, large trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Spherical, medium trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Spherical, medium trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Spherical, medium trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Spherical, medium trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Spherical, medium trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Spherical, medium trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Spherical, small trunk, dense, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Spherical, small trunk, dense, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Spherical, small trunk, dense, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Spherical, small trunk, sparse, large (25m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Spherical, small trunk, sparse, medium (15m) | 5 | 0 |
-| `envimet:PLANT3D:–` | pflanze_3d | Spherical, small trunk, sparse, small (5m) | 5 | 0 |
-| `envimet:PLANT3D:030010` | pflanze_3d | Little Leaf Lime (old) | 8 | 0 |
-| `envimet:PLANT3D:030020` | pflanze_3d | Field Maple (old) | 8 | 0 |
-| `envimet:PLANT3D:030030` | pflanze_3d | Norway Maple (old) | 5 | 0 |
-| `envimet:PLANT3D:030032` | pflanze_3d | Sweet Chestnut/Maron (old) | 5 | 0 |
-| `envimet:PLANT3D:030033` | pflanze_3d | Sycamore Maple (old) | 5 | 0 |
-| `envimet:PLANT3D:030034` | pflanze_3d | Red Oak (old) | 5 | 0 |
-| `envimet:PLANT3D:030035` | pflanze_3d | Silver Maple (old) | 5 | 0 |
-| `envimet:PLANT3D:030037` | pflanze_3d | Tree of Heaven (old) | 5 | 0 |
-| `envimet:PLANT3D:030039` | pflanze_3d | Spaeth's Alder (old) | 5 | 0 |
-| `envimet:PLANT3D:030040` | pflanze_3d | Pendunculate Oak (old) | 8 | 0 |
-| `envimet:PLANT3D:030051` | pflanze_3d | Red-flowered Horse Chestnut (old) | 5 | 0 |
-| `envimet:PLANT3D:030052` | pflanze_3d | Horse Chestnut (old) | 5 | 0 |
-| `envimet:PLANT3D:030060` | pflanze_3d | London Plane Tree (old) | 5 | 0 |
-| `envimet:PLANT3D:030070` | pflanze_3d | Hornbeam (old) | 5 | 0 |
-| `envimet:PLANT3D:030080` | pflanze_3d | Common Ash (old) | 5 | 0 |
-| `envimet:PLANT3D:030090` | pflanze_3d | Common Robinia (old) | 5 | 0 |
-| `envimet:PLANT3D:030111` | pflanze_3d | Hanging Birch (old) | 5 | 0 |
-| `envimet:PLANT3D:030120` | pflanze_3d | Dutch Elm (old) | 5 | 0 |
-| `envimet:PLANT3D:030140` | pflanze_3d | Wild Cherry Plena (old) | 5 | 0 |
-| `envimet:PLANT3D:030150` | pflanze_3d | Ginkgo / Fan Leave Tree (old) | 5 | 0 |
-| `envimet:PLANT3D:030170` | pflanze_3d | American Gleditschie / Leather Sleeve Tree (old) | 5 | 0 |
-| `envimet:PLANT3D:030440` | pflanze_3d | Oak (old) | 5 | 0 |
-| `envimet:PLANT3D:030450` | pflanze_3d | Beech (old) | 8 | 0 |
-| `envimet:PLANT3D:030600` | pflanze_3d | White Willow (old) | 5 | 0 |
-| `envimet:PLANT3D:040030` | pflanze_3d | Norway Maple (very old) | 5 | 0 |
-| `envimet:PLANT3D:040112` | pflanze_3d | Hanging Birch 2 (very old) | 5 | 0 |
-| `envimet:PLANT3D:042010` | pflanze_3d | Little Leaf Lime (very old) II | 5 | 0 |
-| `envimet:PLANT3D:ED00NN` | pflanze_3d | Example Tree | 5 | 0 |
-| `envimet:PLANT:000000` | pflanze_1d | LEGACY: Grass 50 cm aver. dense | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | LEGACY: Tree 20 m medium dense.,distinct crown layer | 11 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | LEGACY: Grass 50 cm aver. dense | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | LEGACY: Hedge dense, 2m | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | LEGACY: luzerne 18cm | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | LEGACY: Tree 15 m medium dense, distinct crown layer | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | LEGACY: Tree 20 m very dense, free stem crown layer | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | LEGACY: Tree 15 m very dense, distinct crown layer | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | LEGACY: Tree 20 m very dense, distinct crown layer | 11 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | LEGACY: soja 90. soja 63cm | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | LEGACY: Tree 10 m medium dense, leafless base | 11 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | LEGACY: Tree 10 m very dense, leafless base | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | LEGACY: Grass 50 cm aver. dense | 10 | 0 |
-| `envimet:PLANT:010000` | pflanze_1d | LEGACY: Funkia (Hosta) | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | LEGACY: Fern (Nephrolepis) | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | LEGACY: Funkia (Hosta) | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | LEGACY: Hedge dense, 2m | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | LEGACY: Hedge dense, 4m | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | LEGACY: Ivy (Hedera helix) | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | LEGACY: Luzerne 18cm | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | LEGACY: Soja 63cm | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | LEGACY: Grass 25 cm aver. dense | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | LEGACY: Grass 50 cm aver. dense | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | Fern (Nephrolepis) | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | Funkia (Hosta) | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | Hedge dense, 1m | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | Hedge dense, 2m | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | Hedge dense, 4m | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | Ivy (Hedera helix) | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | Luzerne 18cm | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | Soja 63cm | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | Naeherung: hohe Stauden / Graeser | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | Naeherung: niedrige Stauden / Graeser | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | Grass 25 cm aver. dense | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | Grass 50 cm aver. dense | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | Naeherung: lockeres Gras 25 cm | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | Hedge light, 1m | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | Hedge light, 2m | 10 | 0 |
-| `envimet:PLANT:–` | pflanze_1d | Hedge light, 4m | 10 | 0 |
-| `envimet:PROFILE:000000` | aufbau | Default Sandy Loam | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Asphalt road with red coating | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Basalt Brick Road | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Granit shining | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Dark Granit Pavement | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Granit Pavement (single stones) | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Brick road (yellow stones) | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Brick road (red stones) | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Loamy Soil | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Unsealed Soil (Loamy Soil) | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: PhotocatTest | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Concrete Pavement Dark | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Concrete Pavement Gray | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Concrete Pavement Light | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Pavement (Concrete), used/ dirty | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Sandy Soil | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Asphalt Road | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Terre battue (Smashed brick) | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Wet Concrete TEST | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Wood Planks | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Deep Water | 3 | 19 |
-| `envimet:PROFILE:010000` | aufbau | LEGACY: Default Unsealed Soil (Sandy Loam) | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Asphalt road with red coating | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Basalt Brick Road | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Darker Wood Planks | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Granit shining | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Dark Granit Pavement | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Granit Pavement (single stones) | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Brick road (yellow stones) | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Brick road (red stones) | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Loamy Soil | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: PhotocatTest | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Concrete Pavement Dark | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Concrete Pavement Gray | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Concrete Pavement Light | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Pavement (Concrete), used/ dirty | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Sandy Soil | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Default Unsealed Soil (Sandy Loam) | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Asphalt Road | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Terre battue (Smashed brick) | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Wet Concrete TEST | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Wood Planks | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | LEGACY: Deep Water | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | Asphalt road with red coating | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | Basalt Brick Road | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | Darker Wood Planks | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | Granit shining | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | Dark Granit Pavement | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | Granit Pavement (single stones) | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | Brick road (yellow stones) | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | Brick road (red stones) | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | Naeherung: heller loser Schotter/Kies | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | Loamy Soil | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | Concrete Pavement Dark | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | Naeherung: durchlaessiges Parkplatzpflaster | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | Concrete Pavement Gray | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | Concrete Pavement Light | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | Pavement (Concrete), used/ dirty | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | Sandy Soil | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | Default Unsealed Soil (Sandy Loam) | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | Asphalt Road | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | natural_stone_sealed_red | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | water_bound_surface_urban_squares | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | dark_basalt_gravel_urban_squares | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | concrete_pavement_gray_with_gravel | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | Wood Planks | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | Deep Water | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | Gravel | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | Kunstrasen | 3 | 19 |
-| `envimet:PROFILE:–` | aufbau | Tartarn | 3 | 19 |
-| `envimet:PROFILE:CELLAR` | aufbau | Default soil profile underneath a building | 3 | 19 |
-| `envimet:SOIL:–` | boden | LEGACY: Asphalt (with Basalt) | 5 | 0 |
-| `envimet:SOIL:–` | boden | LEGACY: Asphalt (with Gravel) | 5 | 0 |
-| `envimet:SOIL:–` | boden | LEGACY: Basalt | 6 | 0 |
-| `envimet:SOIL:–` | boden | LEGACY: Brick | 5 | 0 |
-| `envimet:SOIL:–` | boden | LEGACY: Smashed brick | 5 | 0 |
-| `envimet:SOIL:–` | boden | LEGACY: Mineral concrete wet | 5 | 0 |
-| `envimet:SOIL:–` | boden | LEGACY: Granite | 5 | 0 |
-| `envimet:SOIL:–` | boden | LEGACY: Loam | 10 | 0 |
-| `envimet:SOIL:–` | boden | LEGACY: Loamy Sand | 10 | 0 |
-| `envimet:SOIL:–` | boden | LEGACY: Clay Loam | 5 | 0 |
-| `envimet:SOIL:–` | boden | LEGACY: Mineral Concrete | 5 | 0 |
-| `envimet:SOIL:–` | boden | LEGACY: Sand | 10 | 0 |
-| `envimet:SOIL:–` | boden | LEGACY: Sandy Loam | 10 | 0 |
-| `envimet:SOIL:–` | boden | LEGACY: Silt Loam | 5 | 0 |
-| `envimet:SOIL:–` | boden | LEGACY: Sandy Clay | 5 | 0 |
-| `envimet:SOIL:–` | boden | LEGACY: Styrofoam | 5 | 0 |
-| `envimet:SOIL:–` | boden | LEGACY: Peat | 5 | 0 |
-| `envimet:SOIL:–` | boden | LEGACY: Silty Clay Loam | 5 | 0 |
-| `envimet:SOIL:–` | boden | LEGACY: Clay | 5 | 0 |
-| `envimet:SOIL:–` | boden | LEGACY: Sandy Clay Loam | 5 | 0 |
-| `envimet:SOIL:–` | boden | LEGACY: Wood Planks | 6 | 0 |
-| `envimet:SOIL:–` | boden | LEGACY: Water | 5 | 0 |
-| `envimet:SOIL:–` | boden | LEGACY: Cement Concrete | 6 | 0 |
-| `envimet:SOIL:–` | boden | Asphalt (with Basalt) | 6 | 0 |
-| `envimet:SOIL:–` | boden | Asphalt (with Gravel) | 5 | 0 |
-| `envimet:SOIL:–` | boden | Basalt | 6 | 0 |
-| `envimet:SOIL:–` | boden | Brick | 6 | 0 |
-| `envimet:SOIL:–` | boden | Smashed brick | 5 | 0 |
-| `envimet:SOIL:–` | boden | Mineral concrete wet | 5 | 0 |
-| `envimet:SOIL:–` | boden | Granite | 6 | 0 |
-| `envimet:SOIL:–` | boden | Naeherung: durchlaessiger Kies/Schotter | 10 | 0 |
-| `envimet:SOIL:–` | boden | Loam | 10 | 0 |
-| `envimet:SOIL:–` | boden | Loamy Sand | 10 | 0 |
-| `envimet:SOIL:–` | boden | Clay Loam | 5 | 0 |
-| `envimet:SOIL:–` | boden | Mineral Concrete | 6 | 0 |
-| `envimet:SOIL:–` | boden | Sand | 10 | 0 |
-| `envimet:SOIL:–` | boden | Sandy Loam | 10 | 0 |
-| `envimet:SOIL:–` | boden | Silt Loam | 5 | 0 |
-| `envimet:SOIL:–` | boden | Sandy Clay | 5 | 0 |
-| `envimet:SOIL:–` | boden | Styrofoam | 6 | 0 |
-| `envimet:SOIL:–` | boden | Peat | 5 | 0 |
-| `envimet:SOIL:–` | boden | Silty Clay Loam | 5 | 0 |
-| `envimet:SOIL:–` | boden | Clay | 5 | 0 |
-| `envimet:SOIL:–` | boden | Sandy Clay Loam | 5 | 0 |
-| `envimet:SOIL:–` | boden | Naeherung: ungebundene mineralische Tragschicht | 10 | 0 |
-| `envimet:SOIL:–` | boden | Wood Planks | 6 | 0 |
-| `envimet:SOIL:–` | boden | Water | 6 | 0 |
-| `envimet:SOIL:–` | boden | Cement Concrete | 6 | 0 |
-| `envimet:SOIL:–` | boden | Elastikschicht Gummigranulat | 2 | 0 |
-| `envimet:SOIL:–` | boden | Kunstrasen Fasern+Verfuellung | 2 | 0 |
-| `envimet:SOIL:–` | boden | Tartan PU/EPDM | 2 | 0 |
-| `envimet:WALL:000000` | aufbau | Default Wall - moderate insulation | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Aluminium (single layer) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Brick wall (aerated) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Brick wall (burned) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Brick wall (reinforced) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Concrete Wall (heavy) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Concrete wall (light weight) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Concrete wall (hollow block) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Concrete wall (Filled block) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Concrete Wall (cast dense) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Concrete slab (hollow block, def | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Copper (single layer) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Passive wall - good insulation | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Wall - no insulation | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Wall - moderate insulation | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Heat Protection Glass (one layer | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Plexiglass (one layered) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Foamed Glass (one layered) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Clear Float glass (one layered) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Glass Bricks (one layered) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Heat protection glass (one air l | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Iron (single layer) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Default Wall - moderate insulati | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Concrete Wall, Photoactive | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Roofing: Tile | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Roofing: Terracotta | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Shading Plexiglass | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Steel (one layer) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: PVC Sun Sail | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: WetRoof | 1 | 3 |
-| `envimet:WALL:010000` | aufbau | LEGACY: Default Wall - moderate insulati | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Aluminium (single layer) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Brick wall (aerated) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Brick wall (burned) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Brick wall (reinforced) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Concrete Wall (heavy) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Concrete wall (light weight) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Concrete wall (hollow block) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Concrete wall (Filled block) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Concrete Wall (cast dense) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Copper (single layer) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Passive wall - good insulation | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Wall - no insulation | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Wall - moderate insulation | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Heat Protection Glass (one layer | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Plexiglass (one layered) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Foamed Glass (one layered) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Clear Float glass (one layered) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Glass Bricks (one layered) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Heat protection glass (one air l | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Iron (single layer) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Default Wall - moderate insulati | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Concrete Wall, Photoactive | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Roofing: Tile | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Roofing: Terracotta | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Shading Plexiglass | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: Steel (one layer) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: PVC Sun Sail | 1 | 3 |
-| `envimet:WALL:–` | aufbau | LEGACY: WetRoof | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Aluminium (single layer) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Brick wall (aerated) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Brick wall (burned) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Brick wall (reinforced) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Concrete Wall (heavy) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Concrete wall (light weight) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Concrete wall (hollow block) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Concrete wall (Filled block) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Concrete Wall (cast dense) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Copper (single layer) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Heat Protection Glass (one layered) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Plexiglass (one layered) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Foamed Glass (one layered) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Clear Float glass (one layered) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Glass Bricks (one layered) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Heat protection glass (one air layer) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Iron (single layer) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Default Wall - moderate insulation | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Photovoltaic Concrete Insulation Wall | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Roofing: Tile | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Shading Plexiglass | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Steel (one layer) | 1 | 3 |
-| `envimet:WALL:–` | aufbau | PVC Sun Sail | 1 | 3 |
-| `envimet:WALL:–` | aufbau | WetRoof | 1 | 3 |
-| `envimet:WALL:–` | aufbau | insulated_roof_asphalt_bitumen_dark | 1 | 3 |
-| `envimet:WALL:–` | aufbau | insulated_roof_pvc | 1 | 3 |
-| `envimet:WALL:–` | aufbau | insulated_metal_roof_bright_steel | 1 | 3 |
-| `envimet:WALL:–` | aufbau | insulated_roof_fibre_cement_eternit | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Naeherung: dunkles isoliertes Stahlblechdach | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Naeherung: isoliertes graues Flachdach | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Naeherung: isoliertes weisses Flachdach | 1 | 3 |
-| `envimet:WALL:–` | aufbau | insulated_metal_roof_raw_steel | 1 | 3 |
-| `envimet:WALL:–` | aufbau | roofing_tile_dark_5cm | 1 | 3 |
-| `envimet:WALL:–` | aufbau | roofing_tile_slate_3cm | 1 | 3 |
-| `envimet:WALL:–` | aufbau | roofing_tile_terracotta_5cm | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Backstein 20 % Fenster | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Schule/Buero Flachdach | 1 | 3 |
-| `envimet:WALL:–` | aufbau | Schule/Buero Aussenwand WDVS | 1 | 3 |
+| `aufbau:asphalt_road` | aufbau | Asphalt Road | 2 | 0 |
+| `aufbau:basalt_brick_road` | aufbau | Basalt Brick Road | 2 | 0 |
+| `aufbau:brick_road_yellow_stones` | aufbau | Brick road (yellow stones) | 2 | 0 |
+| `aufbau:concrete_pavement_gray` | aufbau | Concrete Pavement Gray | 2 | 0 |
+| `aufbau:concrete_pavement_gray_with_gravel` | aufbau | concrete_pavement_gray_with_gravel | 2 | 0 |
+| `aufbau:concrete_pavement_light` | aufbau | Concrete Pavement Light | 2 | 0 |
+| `aufbau:dark_basalt_gravel_urban_squares` | aufbau | dark_basalt_gravel_urban_squares | 2 | 0 |
+| `aufbau:default_unsealed_soil_sandy_loam` | aufbau | Default Unsealed Soil (Sandy Loam) | 1 | 0 |
+| `aufbau:granit_pavement_single_stones` | aufbau | Granit Pavement (single stones) | 2 | 0 |
+| `aufbau:gravel` | aufbau | Gravel | 2 | 0 |
+| `aufbau:kunstrasen` | aufbau | Kunstrasen | 2 | 0 |
+| `aufbau:loamy_soil` | aufbau | Loamy Soil | 1 | 0 |
+| `aufbau:naeherung_durchlaessiges_parkplatzpflaster` | aufbau | Naeherung: durchlaessiges Parkplatzpflaster | 2 | 0 |
+| `aufbau:naeherung_heller_loser_schotter_kies` | aufbau | Naeherung: heller loser Schotter/Kies | 2 | 0 |
+| `aufbau:natural_stone_sealed_red` | aufbau | natural_stone_sealed_red | 2 | 0 |
+| `aufbau:pavement_concrete_used_dirty` | aufbau | Pavement (Concrete), used/ dirty | 2 | 0 |
+| `aufbau:sandy_soil` | aufbau | Sandy Soil | 1 | 0 |
+| `aufbau:schule_buero_aussenwand_wdvs` | aufbau | Schule/Buero Aussenwand WDVS | 0 | 3 |
+| `aufbau:schule_buero_flachdach` | aufbau | Schule/Buero Flachdach | 0 | 3 |
+| `aufbau:tartarn` | aufbau | Tartarn | 2 | 0 |
+| `aufbau:water_bound_surface_urban_squares` | aufbau | water_bound_surface_urban_squares | 2 | 0 |
+| `aufbau:wood_planks` | aufbau | Wood Planks | 2 | 0 |
+| `boden:asphalt_with_basalt` | boden | Asphalt (with Basalt) | 2 | 0 |
+| `boden:basalt` | boden | Basalt | 2 | 0 |
+| `boden:brick` | boden | Brick | 2 | 0 |
+| `boden:cement_concrete` | boden | Cement Concrete | 2 | 0 |
+| `boden:elastikschicht_gummigranulat` | boden | Elastikschicht Gummigranulat | 2 | 0 |
+| `boden:granite` | boden | Granite | 2 | 0 |
+| `boden:kunstrasen_fasern_verfuellung` | boden | Kunstrasen Fasern+Verfuellung | 2 | 0 |
+| `boden:legacy_basalt` | boden | LEGACY: Basalt | 2 | 0 |
+| `boden:legacy_cement_concrete` | boden | LEGACY: Cement Concrete | 2 | 0 |
+| `boden:legacy_loam` | boden | LEGACY: Loam | 8 | 0 |
+| `boden:legacy_loamy_sand` | boden | LEGACY: Loamy Sand | 8 | 0 |
+| `boden:legacy_sand` | boden | LEGACY: Sand | 8 | 0 |
+| `boden:legacy_sandy_loam` | boden | LEGACY: Sandy Loam | 8 | 0 |
+| `boden:legacy_wood_planks` | boden | LEGACY: Wood Planks | 2 | 0 |
+| `boden:loam` | boden | Loam | 8 | 0 |
+| `boden:loamy_sand` | boden | Loamy Sand | 8 | 0 |
+| `boden:mineral_concrete` | boden | Mineral Concrete | 2 | 0 |
+| `boden:naeherung_durchlaessiger_kies_schotter` | boden | Naeherung: durchlaessiger Kies/Schotter | 2 | 0 |
+| `boden:naeherung_ungebundene_mineralische_tragschicht` | boden | Naeherung: ungebundene mineralische Tragschicht | 2 | 0 |
+| `boden:sand` | boden | Sand | 8 | 0 |
+| `boden:sandy_loam` | boden | Sandy Loam | 8 | 0 |
+| `boden:styrofoam` | boden | Styrofoam | 2 | 0 |
+| `boden:tartan_pu_epdm` | boden | Tartan PU/EPDM | 2 | 0 |
+| `boden:wood_planks` | boden | Wood Planks | 2 | 0 |
 | `klimacheck:laufvorgaben` | initialisierung | KlimaCheck Fallbau: Boden- und Kronenvorgaben | 0 | 0 |
 | `klimacheck:oberflaeche:asphalt` | oberflaeche | asphalt | 5 | 0 |
 | `klimacheck:oberflaeche:beet` | oberflaeche | beet | 15 | 0 |
@@ -896,18 +218,27 @@ Zusaetzlich sind 5 Originalbloecke ohne Materialkennung unter `regeln.envimet_qu
 | `legacy:oberflaeche:none` | oberflaeche | none | 7 | 0 |
 | `legacy:oberflaeche:normal-roof` | oberflaeche | normal-roof | 7 | 0 |
 | `legacy:oberflaeche:tree` | oberflaeche | tree | 7 | 0 |
-| `legacy:reduziert:Beton` | material | Beton (reduziert) | 8 | 0 |
-| `legacy:reduziert:Glas` | material | Glas (reduziert) | 8 | 0 |
 | `legacy:reduziert:Lehm` | material | Lehm (reduziert) | 8 | 0 |
-| `legacy:reduziert:Ziegel` | material | Ziegel (reduziert) | 8 | 0 |
-| `legacy:reduzierter_aufbau:beton:0` | aufbau | Beton · ungedämmt | 10 | 1 |
-| `legacy:reduzierter_aufbau:beton:1` | aufbau | Beton · gedämmt | 10 | 1 |
-| `legacy:reduzierter_aufbau:glas:0` | aufbau | Glas · ungedämmt | 10 | 1 |
-| `legacy:reduzierter_aufbau:glas:1` | aufbau | Glas · gedämmt | 10 | 1 |
 | `legacy:reduzierter_aufbau:lehm:0` | aufbau | Lehm · ungedämmt | 10 | 1 |
 | `legacy:reduzierter_aufbau:lehm:1` | aufbau | Lehm · gedämmt | 10 | 1 |
-| `legacy:reduzierter_aufbau:ziegel:0` | aufbau | Ziegel · ungedämmt | 10 | 1 |
-| `legacy:reduzierter_aufbau:ziegel:1` | aufbau | Ziegel · gedämmt | 10 | 1 |
+| `material:asphalt_bitumen_dark` | material | Asphalt Bitumen_dark | 6 | 0 |
+| `material:concrete_lightweight` | material | Concrete: lightweight | 4 | 0 |
+| `material:default_concrete` | material | Default Concrete | 4 | 0 |
+| `material:default_concrete_eternit` | material | default concrete_eternit | 6 | 0 |
+| `material:default_insulation` | material | Default Insulation | 4 | 0 |
+| `material:default_plaster` | material | Default Plaster | 6 | 0 |
+| `material:legacy_default_brick_burned` | material | LEGACY: Default Brick: burned | 6 | 0 |
+| `material:naeherung_dunkel_beschichtetes_stahlblech` | material | Naeherung: dunkel beschichtetes Stahlblech | 6 | 0 |
+| `material:naeherung_graue_flachdachbahn` | material | Naeherung: graue Flachdachbahn | 6 | 0 |
+| `material:naeherung_helle_flachdachbahn` | material | Naeherung: helle Flachdachbahn | 6 | 0 |
+| `material:naeherung_helles_stahlblech` | material | Naeherung: helles Stahlblech | 6 | 0 |
+| `material:naeherung_rohes_stahlblech` | material | Naeherung: rohes Stahlblech | 6 | 0 |
+| `material:plexiglass` | material | Plexiglass | 1 | 0 |
+| `material:pvc` | material | PVC | 5 | 0 |
+| `material:roofing_tile` | material | Roofing: tile | 6 | 0 |
+| `material:roofing_tile_dark` | material | roofing_tile_dark | 6 | 0 |
+| `material:roofing_tile_slate` | material | roofing_tile_slate | 6 | 0 |
+| `material:steel` | material | Steel | 6 | 0 |
 | `palm:albedo_pars:1` | optik | PALM albedo_pars, Typ 1 | 4 | 0 |
 | `palm:albedo_pars:10` | optik | PALM albedo_pars, Typ 10 | 4 | 0 |
 | `palm:albedo_pars:11` | optik | PALM albedo_pars, Typ 11 | 4 | 0 |
@@ -1411,6 +742,9 @@ Zusaetzlich sind 5 Originalbloecke ohne Materialkennung unter `regeln.envimet_qu
 | `pflanze:palm:Ulmus` | pflanze_3d | Ulmus | 11 | 0 |
 | `pflanze:palm:Zelkova` | pflanze_3d | Zelkova | 11 | 0 |
 | `pflanze:palm:Zenobia` | pflanze_3d | Zenobia | 11 | 0 |
+| `pflanze_1d:legacy_tree_10_m_medium_dense_leafless_base` | pflanze_1d | LEGACY: Tree 10 m medium dense, leafless base | 1 | 0 |
+| `pflanze_1d:legacy_tree_20_m_medium_dense_distinct_crown_layer` | pflanze_1d | LEGACY: Tree 20 m medium dense.,distinct crown layer | 1 | 0 |
+| `pflanze_1d:legacy_tree_20_m_very_dense_distinct_crown_layer` | pflanze_1d | LEGACY: Tree 20 m very dense, distinct crown layer | 1 | 0 |
 | `solweig:port:Bare_soil` | oberflaeche | Bare_soil | 10 | 0 |
 | `solweig:port:Brick_wall` | material | Brick_wall | 11 | 0 |
 | `solweig:port:Cobble_stone_2014a` | oberflaeche | Cobble_stone_2014a | 10 | 0 |
@@ -1453,8 +787,6 @@ Jede Quelle besitzt SHA-256, Version, Pfad und Lizenzstatus in der JSON-Datei. X
 
 | Quelle | Version | SHA-256 |
 | --- | --- | --- |
-| `palm:LICENSE` | 25.10.1 | `d65fb9e1be98b1c6799c8d4c3dd702828a0b8e895473c1e5e0f92b206acb50f0` |
-| `palm:VERSION` | 25.10.1 | `cab0fab6fbdbcf33da9eb88b428b1a3d2da2de1f40685d9eff8fcd87a1334c82` |
 | `palm:packages/palm/model/src/land_surface_model_mod.f90` | 25.10.1 | `d9970299f12dcd904d19bd4f897c0bda590160116aafa106e68d4db8ace3d435` |
 | `palm:packages/palm/model/src/radiation_model_mod.f90` | 25.10.1 | `98fcab9bf5fc8d7360f3ef5e665d4a68d47a547869ef0d7f8d90def4263e9e2d` |
 | `palm:packages/palm/model/src/urban_surface_mod.f90` | 25.10.1 | `f93fa456b2fa4036f29dfe855b36cf0966d142da51dd4b99b7a4b3fe249ffb6e` |
@@ -1462,14 +794,7 @@ Jede Quelle besitzt SHA-256, Version, Pfad und Lizenzstatus in der JSON-Datei. X
 | `palm:packages/static_driver/palm_csd/palm_csd/data/tree_defaults.csv` | 25.10.1 | `3a980089ae3d8a74f89b8ca723e9a34eb5b08d68115d3d81969c126e3f754635` |
 | `palm:packages/static_driver/palm_csd/palm_csd/data/value_defaults.csv` | 25.10.1 | `5ff1e5556fb70a32b7858a278530093678131821469f67c606d758ce23b7b968` |
 | `repository:core/klimacheck_core/baumbibliothek.json` | Repository-/Dateistand | `e578b4ca9d27292cc62bed00a20ac7a876ed547db3190f03a8c5f139e2cd07ea` |
-| `repository:legacy/klimacheck-v0.8/source/database_withAGs_species.edb` | Repository-/Dateistand | `f2dbfdeb2d02ab26af18d0540cd9229f91dc6a156dd23429d9ad909688b03b25` |
-| `repository:legacy/klimacheck-v0.8/app/plant_library/catalog.json` | Repository-/Dateistand | `3b41a220cc6e78693c42062286ff62dc9e404ebdbe0a6f842b54dc0ed2851f10` |
-| `projektlisten:ENVI_met_PALM_Material_Literaturmatrix.xlsx` | Repository-/Dateistand | `5f816e4b30bc3be58e6dbc52610b104385cf4b1eea92f8a14584c10b1e7f63b5` |
-| `projektlisten:ENVI_met_Plants_Greenings_Quellenmatrix.xlsx` | Repository-/Dateistand | `faaa106d089b0cd74785b6c5bf12bda9f3fdc28259030d69a7802c0a29744fa8` |
-| `projektlisten:vg_projektboeden.csv` | Repository-/Dateistand | `c4eab3933339aca55d8e72a5d3f2ec909fb7675d5ac52291728cba6cb0ccf720` |
 | `projektlisten:pflanzen_zuordnung.csv` | Repository-/Dateistand | `68985e0e9f6fd4ad7d8ce75250f9f4d18dc5ef167743376e559545bc909d95aa` |
-| `projektlisten:default_wand_000000.csv` | Repository-/Dateistand | `26632c1cdb29582572e0c85e224eb391b2bdf97855310709472b4f8df989cc5d` |
-| `projektlisten:fenster_zuordnung.csv` | Repository-/Dateistand | `4fa987ac402b25e9cd8504cf60ca25464848ce1f2d73875fe0c6d1b77694019a` |
 | `projektlisten:material_quellen.csv` | Repository-/Dateistand | `2f4cb8fb3c7cc09f7f2bf72331d8f807a1801f4ae389afa3902cc3dba3941038` |
 | `repository:core/klimacheck_core/materialkatalog_v0_1.json` | Repository-/Dateistand | `5181369628da869f9d5239a0c9d30eb17647edfbeff6c6d9a0e00917ac1a4d56` |
 | `repository:core/klimacheck_core/vegetation.py` | Repository-/Dateistand | `591cb7b139e73a0fd25f3c4d5185ec840533d0e0425612dd02419f7ab34e5bf6` |
@@ -1483,33 +808,17 @@ Jede Quelle besitzt SHA-256, Version, Pfad und Lizenzstatus in der JSON-Datei. X
 | `repository:legacy/klimacheck-v0.8/app/core.py` | Repository-/Dateistand | `fa8ec01113de2f051009c7f4bc6269487e365f3cb14da338f8b1f319c26d515a` |
 | `repository:legacy/klimacheck-v0.8/MATERIALPARAMETER.csv` | Repository-/Dateistand | `2fda1c8cfe4b500c4156605297ac3b75d03dc78f26fc2745d3fa5e9b843f2f69` |
 | `repository:legacy/klimacheck-v0.8/app/reduced_materials.py` | Repository-/Dateistand | `34d545d5cefa2af3e30e049a39f5f0e1c57f3de59eab6ade6cd067658a868e87` |
-| `repository:legacy/klimacheck-v0.8/app/envi_materials.py` | Repository-/Dateistand | `1cad61d4965e4a375ef67cf09381029022f904e2417ed345619f4f2821f5fba4` |
-| `repository:legacy/klimacheck-v0.8/app/material_library/catalog.json` | Repository-/Dateistand | `d3cb6aac8827798aa16b3ec5a873ba04a79e78ad86a1cae183b027ea711325a0` |
-| `repository:legacy/klimacheck-v0.8/app/envelope.py` | Repository-/Dateistand | `0ab6a873518324290f4e17293f6c9bfd6073c30996ebe303a4804ebab1562487` |
-| `solweig_UMEP:LICENSE` | 0a4b7f97391ac1b9188ee49aa76f078bb3d389de | `3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986` |
 | `solweig_UMEP:SOLWEIG/landcoverclasses_2016a.txt` | 0a4b7f97391ac1b9188ee49aa76f078bb3d389de | `98ca44fe1f4dc9bea17898a880db496ddbc62ed340f5ea9b83768f0ed6187117` |
-| `solweig_UMEP:SOLWEIG/solweig.py` | 0a4b7f97391ac1b9188ee49aa76f078bb3d389de | `d78c7a5b34217a700d1e8aff3eef6e6ff0d94b687f74273489347e9da241e9ce` |
-| `solweig_UMEP:SOLWEIG/SOLWEIGpython/Tgmaps_v1.py` | 0a4b7f97391ac1b9188ee49aa76f078bb3d389de | `b330b7cd4dd56b1b51811adfceb90f756ce9c314442802b2ba493c71716f08da` |
-| `solweig_UMEP-processing:LICENSE` | a7798db1698c29fa5ba667e082e7ad564c20e8e8 | `3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986` |
 | `solweig_UMEP-processing:processor/parametersforsolweig.json` | a7798db1698c29fa5ba667e082e7ad564c20e8e8 | `d6c623b56d19b5f83b051c7c70a4a0dc7fd826f8bd806b0553e1536e8618cb98` |
-| `solweig_solweig:LICENSE` | c76dacf48dcdac9decda1353348a68df4789482b | `8b1ba204bb69a0ade2bfcf65ef294a920f6bb361b317dba43c7ef29d96332b9b` |
-| `solweig_solweig:CITATION.cff` | c76dacf48dcdac9decda1353348a68df4789482b | `bb1e1947b5a17bcca0c127dfc3f23dd9f192dc691b3466c921036e802963db97` |
-| `solweig_solweig:pyproject.toml` | c76dacf48dcdac9decda1353348a68df4789482b | `aee7d303fea2c04ee6251b64dc06829d53288acb3acb5946c5a2e4a3ced895fb` |
 | `solweig_solweig:pysrc/solweig/data/default_materials.json` | c76dacf48dcdac9decda1353348a68df4789482b | `d6b8ecf2ac576b10acac79f4070e2c55a5726655e65268039973cf903e02b23e` |
-| `solweig_solweig:pysrc/solweig/models/materials.py` | c76dacf48dcdac9decda1353348a68df4789482b | `79f0351785113f23c4b574d78b577828eb43f32f6fa2382eabf7a4492b78df53` |
-| `solweig_solweig:pysrc/solweig/constants.py` | c76dacf48dcdac9decda1353348a68df4789482b | `193b39920cbf949d80dd1d5e708134c17f0fbd00d120f8c7a6d8634f8e151574` |
-| `solweig_solweig:pysrc/solweig/components/ground_scheme.py` | c76dacf48dcdac9decda1353348a68df4789482b | `ba82a43e22192839c707eda464d5495296af291820dc06cdb973bd4cc78add28` |
-| `solweig_solweig:pysrc/solweig/components/ground.py` | c76dacf48dcdac9decda1353348a68df4789482b | `3a3264829e97293d7bb17a32dcef659e0821492fddefe13e0092a408b22ad05e` |
-| `solweig_solweig:docs/physics/ground_temperature.md` | c76dacf48dcdac9decda1353348a68df4789482b | `d9cea21b0feedfd9549431b12559c4c657a29f479c952c364c8773dee1e0bba7` |
 | `repository:scripts/palm_materialwerte.py` | Repository-/Dateistand | `36581aec8fe44cf4d06ce8c004e1c226ebc862c8dff1f6bafc5dda4216b2931f` |
 | `repository:web/klimacheck_web/static/index.html` | Repository-/Dateistand | `0717ebd480cb8f0e93a836f61f039f73cac1fda094adbc1c75cbd014d63a7097` |
-| `repository:scripts/materialdatenbank_extrahieren.py` | Repository-/Dateistand | `936bc527f25b20c10003eec4edf14a0a4c8cfa6dc25b96207f20cbadad317e15` |
 
 Wissenschaftliche und Software-Referenzen: [PALM-Quellstand](literatur/literatur.md#palm_source25101), [UMEP-processing](literatur/literatur.md#umep_processing_source), [UMEP-Referenzklassen](literatur/literatur.md#umep_materialquelle2026), [experimenteller SOLWEIG-Port](literatur/literatur.md#solweig_port_materialquelle2026). Die Dateiquellen und Uebertragungen stehen eigenschaftsbezogen in der JSON-Datei.
 
 ## Aufbereitung und freigegebene Fixliste
 
-Aufbereitung: 2026-11-18T07:43:22.297438+00:00; Modus `gespeicherter_Bestand`; Extraktor-SHA-256 `89bc2f5fc4f77c676f4a3369e665df79dbcffe13fde45ad53ab17d063e51417e`.
+Aufbereitung: 2026-11-21T12:26:35.387399+00:00; Modus `gespeicherter_Bestand`; Extraktor-SHA-256 `49965cead3f2fa52080d5b4836960a6a9d8128d784e8b6c3bfb5405cd910190c`.
 
 Bei einer Bestandsaufbereitung bleiben Datum, Commit und Quellenhashes der ursprünglichen Extraktion erhalten. Keine erneute Sichtung externer Quellen, keine neue Literaturrecherche, keine Modellvalidierung. Der Eingangsbestand ist über seine SHA-256 in `aufbereitung` belegt.
 
@@ -1533,16 +842,6 @@ Prüfaufruf: `.venv/bin/python -B -m unittest discover -s core/tests -p test_mat
 
 | Eintrag | Vorher [falsch als m/s geführt] | Nachher [m/s] |
 | --- | ---: | ---: |
-| `envimet:SOIL:–` | 7 | 7e-06 |
-| `envimet:SOIL:–` | 156.3 | 0.0001563 |
-| `envimet:SOIL:–` | 176 | 0.000176 |
-| `envimet:SOIL:–` | 34.1 | 3.41e-05 |
-| `envimet:SOIL:–` | 250 | 0.00025 |
-| `envimet:SOIL:–` | 7 | 7e-06 |
-| `envimet:SOIL:–` | 156.3 | 0.0001563 |
-| `envimet:SOIL:–` | 176 | 0.000176 |
-| `envimet:SOIL:–` | 34.1 | 3.41e-05 |
-| `envimet:SOIL:–` | 120 | 0.00011999999999999999 |
 
 ### Offene Literaturprüfung je Eigenschaft
 
@@ -1550,807 +849,64 @@ Die folgenden Verweise sind ein Arbeitsregister, kein Nachweis fehlender Literat
 
 | Eintrag | Betroffene normalisierte Eigenschaften | Angegebene Literaturstellen; ungeprüft |
 | --- | --- | --- |
-| `envimet:GREENING:–` | emissivitaet, albedo, lai, vegetationsschichtdicke, luftspalt | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:GREENING:–` | emissivitaet, albedo, lai, vegetationsschichtdicke, luftspalt | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:GREENING:–` | emissivitaet, albedo, lai, vegetationsschichtdicke, luftspalt | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:GREENING:–` | emissivitaet, albedo, lai, vegetationsschichtdicke, luftspalt | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:GREENING:–` | emissivitaet, albedo, lai, vegetationsschichtdicke, luftspalt | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:GREENING:–` | emissivitaet, albedo, lai, vegetationsschichtdicke, luftspalt | Systemdatenbank / database(2).edb |
-| `envimet:GREENING:–` | emissivitaet, albedo, lai, vegetationsschichtdicke, luftspalt | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:GREENING:–` | emissivitaet, albedo, lai, vegetationsschichtdicke, luftspalt | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:000000` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet | Rocks, Clays, Water and Salts – thermophysical properties (2013); https://www.mdpi.com/2076-3263/3/1/63; database(2).edb |
-| `envimet:MATERIAL:–` | spezifische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: Ziegel, Quelle [2] IEA Annex 14 |
-| `envimet:MATERIAL:–` | waermeleitfaehigkeit, dichte | Johra (2021) Datensatz [johra2021]: brick (25 °C), Messung Aalborg [1] |
-| `envimet:MATERIAL:–` | volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: brick (25 °C), Messung Aalborg [1]; Johra (2021) Datensatz [johra2021]: Ziegel, Quelle [2] IEA Annex 14 |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:010000` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet | Rocks, Clays, Water and Salts – thermophysical properties (2013); https://www.mdpi.com/2076-3263/3/1/63; database(2).edb |
-| `envimet:MATERIAL:–` | spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: heavy brick, Quelle [2] IEA Annex 14 |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet | NUREG-1805 – Building material thermal properties; https://dgaconsulting.net/tools/building-material-thermal-properties/; database(2).edb |
-| `envimet:MATERIAL:–` | spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: cellular concrete 2, Quelle [10] CSTB RT 2012 |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet | FSRI – Fiber Cement Board Measured Data; https://materials.fsri.org/materialdetail/fiber-cement-board; projectfiles/projectdatabase(2).edb |
-| `envimet:MATERIAL:–` | spezifische_waermekapazitaet | berechnet: Kapazität 1680 kJ/(m³·K) (fibre-cement sheet, compressed) [nathers_accurate] / 1800 kg/m³ |
-| `envimet:MATERIAL:–` | waermeleitfaehigkeit, dichte | Fibre cement slates [seai_deap] |
-| `envimet:MATERIAL:–` | volumetrische_waermekapazitaet | Fibre cement slates [seai_deap]; berechnet: Kapazität 1680 kJ/(m³·K) (fibre-cement sheet, compressed) [nathers_accurate] / 1800 kg/m³ |
-| `envimet:MATERIAL:–` | absorption | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | transmission, albedo, emissivitaet | ENVI-met-Datenbank (database.edb), Default Concrete |
-| `envimet:MATERIAL:–` | spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: medium concrete 3, Quelle [4] ISO 12524:2000 |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Rocks, Clays, Water and Salts – thermophysical properties (2013); https://www.mdpi.com/2076-3263/3/1/63; database(2).edb |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, dichte, volumetrische_waermekapazitaet | PLEXIGLAS Massivplatten – Hersteller-EPD Röhm; https://www.plexiglas.de/files/plexiglas-content/pdf/sonstige-dokumente/EPD-Umwelterklaerung-PLEXIGLAS-Massivplatten.pdf; database(2).edb |
-| `envimet:MATERIAL:–` | waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: PMMA, Quelle [4] ISO 12524:2000 |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption | ASHRAE Handbook 2025, Chapter 26 – Material Properties; https://handbook.ashrae.org/Handbooks/F25/SI/F25_Ch26/F25_Ch26_si.aspx; database(2).edb |
-| `envimet:MATERIAL:–` | transmission, albedo, emissivitaet | ENVI-met-Systemdatenbank (database.edb), Default Wall 000000 |
-| `envimet:MATERIAL:–` | spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: rock wool 1, Quelle [2] IEA Annex 14 |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | transmission, albedo, emissivitaet | ENVI-met-Datenbank (database.edb), Default Plaster |
-| `envimet:MATERIAL:–` | spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: plaster 1, Quelle [10] CSTB RT 2012 |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | ASHRAE Handbook 2025, Chapter 26 – Material Properties; https://handbook.ashrae.org/Handbooks/F25/SI/F25_Ch26/F25_Ch26_si.aspx; database(2).edb |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; database(2).edb |
-| `envimet:MATERIAL:–` | spezifische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: gebrannter Ton (heavy brick), Quelle [2] IEA Annex 14 |
-| `envimet:MATERIAL:–` | waermeleitfaehigkeit, dichte | Clay tiles [seai_deap] |
-| `envimet:MATERIAL:–` | volumetrische_waermekapazitaet | Clay tiles [seai_deap]; Johra (2021) Datensatz [johra2021]: gebrannter Ton (heavy brick), Quelle [2] IEA Annex 14 |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet | Review – Solar Reflectivity of Building Envelope Materials (2023); https://www.mdpi.com/2075-5309/13/11/2868; projectfiles/projectdatabase(2).edb |
-| `envimet:MATERIAL:–` | spezifische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: gebrannter Ton (heavy brick), Quelle [2] IEA Annex 14 |
-| `envimet:MATERIAL:–` | waermeleitfaehigkeit, dichte | Clay tiles [seai_deap] |
-| `envimet:MATERIAL:–` | volumetrische_waermekapazitaet | Clay tiles [seai_deap]; Johra (2021) Datensatz [johra2021]: gebrannter Ton (heavy brick), Quelle [2] IEA Annex 14 |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, waermeleitfaehigkeit | NUREG-1805 – Building material thermal properties; https://dgaconsulting.net/tools/building-material-thermal-properties/; database(2).edb |
-| `envimet:MATERIAL:–` | spezifische_waermekapazitaet, dichte, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: steel 1, Quelle [2] IEA Annex 14 (45 W/(m·K) bestaetigt) |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet | Thermal conductivity of rocks from Central/South Germany (2025); https://www.mdpi.com/2076-3263/15/1/19; projectfiles/projectdatabase(2).edb |
-| `envimet:MATERIAL:–` | spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: slate, Quelle [4] ISO 12524:2000 |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; projectfiles/projectdatabase(2).edb |
-| `envimet:MATERIAL:–` | spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | ubakus: Dichtbahn, Bitumen (Daten gemaess DIN EN ISO 10456:2010-05) [ubakus_bitumen] |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, waermeleitfaehigkeit | Cool Roof Rating Council – Rated Roof Products Directory; https://coolroofs.org/directory/roof; projectfiles/projectdatabase(2).edb |
-| `envimet:MATERIAL:–` | spezifische_waermekapazitaet, dichte, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: steel 1, Quelle [2] IEA Annex 14 (45 W/(m·K) bestaetigt) |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, waermeleitfaehigkeit | Cool Roof Rating Council – Rated Roof Products Directory; https://coolroofs.org/directory/roof; projectfiles/projectdatabase(2).edb |
-| `envimet:MATERIAL:–` | spezifische_waermekapazitaet, dichte, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: steel 1, Quelle [2] IEA Annex 14 (45 W/(m·K) bestaetigt) |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet | Review – Solar Reflectivity of Building Envelope Materials (2023); https://www.mdpi.com/2075-5309/13/11/2868; projectfiles/projectdatabase(2).edb |
-| `envimet:MATERIAL:–` | spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | ubakus: Dichtbahn, Bitumen (Daten gemaess DIN EN ISO 10456:2010-05) [ubakus_bitumen] |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet | Cool Roof Rating Council – Rated Roof Products Directory; https://coolroofs.org/directory/roof; projectfiles/projectdatabase(2).edb |
-| `envimet:MATERIAL:–` | spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | ubakus: Dichtbahn, Bitumen (Daten gemaess DIN EN ISO 10456:2010-05) [ubakus_bitumen] |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, waermeleitfaehigkeit | Cool Roof Rating Council – Rated Roof Products Directory; https://coolroofs.org/directory/roof; projectfiles/projectdatabase(2).edb |
-| `envimet:MATERIAL:–` | spezifische_waermekapazitaet, dichte, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: steel 1, Quelle [2] IEA Annex 14 (45 W/(m·K) bestaetigt) |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:–` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:MATERIAL:0PHOTO` | absorption, transmission, albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:000003` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:000007` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:000040` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:–:variante:2` | albedo, transmission, minimaler_blattwiderstand, hoehe, kronendurchmesser, tiefe | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:000140` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:010010` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:010020` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:010025` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:010027` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:010030` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:010031` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:010033` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:010035` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:010039` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:010040` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:010050` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:010051` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:010060` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:010070` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:010080` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:010090` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:010111` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:010130` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:010140` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:010150` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:010160` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:010190` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:010430` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:010440` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:010461` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:010641` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:010700` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:010721` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:010800` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:010900` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020010` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020020` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:020025` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020027` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020030` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020031` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020032` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:020033` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:020034` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020035` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020037` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020039` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020040` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020041` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020050` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020051` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020060` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020070` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020080` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020090` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:020100` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:020111` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020121` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020130` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020140` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:020150` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:020160` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020170` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:020180` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020190` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020200` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020210` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020440` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020592` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020600` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:020652` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:020702` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:020810` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:021041` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:021200` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser | Kopie von PLANT3D/– Var. 1 (LEGACY: Populus Alba) aus database.edb, Projektdatenbank 12.11.2026 |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:–` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:030010` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:030020` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:030030` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:030032` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:030033` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:030034` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:030035` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:030037` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:030039` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:030040` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:030051` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:030052` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:030060` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:030070` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:030080` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:030090` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:030111` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:030120` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:030140` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:030150` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:030170` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:030440` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:030450` | hoehe, kronendurchmesser, tiefe, albedo, transmission, minimaler_blattwiderstand, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT3D:030600` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:040030` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:040112` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:042010` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT3D:ED00NN` | hoehe, kronendurchmesser, tiefe, albedo, transmission | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:000000` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren, lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT:–` | lai | Iio & Ito 2014 [iio2014]: Laubbaumbestaende Europa (Fagus, Salix, Alnus, Fraxinus, Populus, Acer, Quercus, Carpinus, Tilia), n = 233, HSA; mitteldicht: Median (P25 4,5 / Median 5,7 / P75 6,9) |
-| `envimet:PLANT:–` | lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren, lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren, lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren, lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren, lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren, lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren, lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT:–` | lai | Iio & Ito 2014 [iio2014]: Laubbaumbestaende Europa (Fagus, Salix, Alnus, Fraxinus, Populus, Acer, Quercus, Carpinus, Tilia), n = 233, HSA; dicht: 75. Perzentil (P25 4,5 / Median 5,7 / P75 6,9) |
-| `envimet:PLANT:–` | lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren, lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT:–` | lai | Iio & Ito 2014 [iio2014]: Laubbaumbestaende Europa (Fagus, Salix, Alnus, Fraxinus, Populus, Acer, Quercus, Carpinus, Tilia), n = 233, HSA; mitteldicht: Median (P25 4,5 / Median 5,7 / P75 6,9) |
-| `envimet:PLANT:–` | lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren, lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren, lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:010000` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren, lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren, lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT:–` | lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT:–` | lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT:–` | lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren, lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren, lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren, lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren, lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren, lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren, lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren, lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT:–` | lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT:–` | lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT:–` | lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT:–` | lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT:–` | lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren, lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren, lai_profil_unskaliert | Projekt-/Userdatenbank / projectdatabase(2).edb |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren, lai_profil_unskaliert | Projekt-/Userdatenbank / projectdatabase(2).edb |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT:–` | lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT:–` | lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren, lai_profil_unskaliert | Projekt-/Userdatenbank / projectdatabase(2).edb |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT:–` | lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT:–` | lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PLANT:–` | albedo, emissivitaet, transmission, minimaler_blattwiderstand, hoehe, tiefe, lad, rad, saisonfaktoren | Systemdatenbank / database(2).edb |
-| `envimet:PLANT:–` | lai_profil_unskaliert | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:000000` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:010000` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; database(2).edb |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; database(2).edb |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; database(2).edb |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; projectfiles/projectdatabase(2).edb |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; database(2).edb |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; projectfiles/projectdatabase(2).edb |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; database(2).edb |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; database(2).edb |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; database(2).edb |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; database(2).edb |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; database(2).edb |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; database(2).edb |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; projectfiles/projectdatabase(2).edb |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | PALM 25.10 – Static Driver Parameter; https://docs.palm-model.com/25.10/Reference/LES_Model/IO-Files/Drivers/static/; projectfiles/projectdatabase(2).edb |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; projectfiles/projectdatabase(2).edb |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; projectfiles/projectdatabase(2).edb |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; database(2).edb |
-| `envimet:PROFILE:–` | z0m, albedo, emissivitaet | PALM 25.10 – Static Driver Parameter; https://docs.palm-model.com/25.10/Reference/LES_Model/IO-Files/Drivers/static/; database(2).edb |
-| `envimet:PROFILE:–` | z0m, emissivitaet | wie – (Projektdatenbank) |
-| `envimet:PROFILE:–` | albedo | wie – (Projektdatenbank); Annahme heller Kies |
-| `envimet:PROFILE:–` | z0m | Singh et al. (2024) – Systematic review synthetic grass; https://pmc.ncbi.nlm.nih.gov/articles/PMC11272752/; Vom Nutzer eingefügter XML-Paste (20.03.2026) |
-| `envimet:PROFILE:–` | albedo | PALM 25.10.1 pavement_pars/albedo_pars, Kunstrasen (dort: Yaghoobian et al. 2009) [palm_source25101] |
-| `envimet:PROFILE:–` | emissivitaet | PALM 25.10.1 pavement_pars/albedo_pars, Kunstrasen (dort: Gustin et al. 2018) [palm_source25101] |
-| `envimet:PROFILE:–` | z0m | All Weather Running Track – Structure and materials (2010); https://www.jstage.jst.go.jp/article/gomu/83/5/83_5_125/_article/-char/ja/; Vom Nutzer eingefügter XML-Paste (20.03.2026) |
-| `envimet:PROFILE:–` | albedo, emissivitaet | PALM 25.10.1 pavement_pars/albedo_pars, Tartan (dort: Heldens 2010) [palm_source25101] |
-| `envimet:PROFILE:CELLAR` | z0m, albedo, emissivitaet | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit | Rocks, Clays, Water and Salts – thermophysical properties (2013); https://www.mdpi.com/2076-3263/3/1/63; database(2).edb |
-| `envimet:SOIL:–` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: basalt, Quelle [4] ISO 12524:2000 (2850 kg/m³, 1000 J/(kg·K)) |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit, restwasser, vg_alpha, vg_n, vg_l | PALM 25.10.1 land_surface_model_mod soil_pars [palm_source25101], Klasse 2 medium; Zuordnung FAO-Texturklasse [hwsd2012] |
-| `envimet:SOIL:–` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Carsel & Parrish (1988), Referenzwerte van Genuchten – reproduziert in WRR 2019; https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2021WR031600; database(2).edb |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit, restwasser, vg_alpha, vg_n, vg_l | PALM 25.10.1 land_surface_model_mod soil_pars [palm_source25101], Klasse 1 coarse; Zuordnung FAO-Texturklasse [hwsd2012] |
-| `envimet:SOIL:–` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Carsel & Parrish (1988), Referenzwerte van Genuchten – reproduziert in WRR 2019; https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2021WR031600; database(2).edb |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit, restwasser, vg_alpha, vg_n, vg_l | PALM 25.10.1 land_surface_model_mod soil_pars [palm_source25101], Klasse 1 coarse; Zuordnung FAO-Texturklasse [hwsd2012] |
-| `envimet:SOIL:–` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Carsel & Parrish (1988), Referenzwerte van Genuchten – reproduziert in WRR 2019; https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2021WR031600; database(2).edb |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit, restwasser, vg_alpha, vg_n, vg_l | PALM 25.10.1 land_surface_model_mod soil_pars [palm_source25101], Klasse 2 medium; Zuordnung FAO-Texturklasse [hwsd2012] |
-| `envimet:SOIL:–` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Carsel & Parrish (1988), Referenzwerte van Genuchten – reproduziert in WRR 2019; https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2021WR031600; database(2).edb |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit | Wood buildings – material thermal characteristics (2021); https://pmc.ncbi.nlm.nih.gov/articles/PMC8068281/; database(2).edb |
-| `envimet:SOIL:–` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: pine wood 1, Quelle [2] IEA Annex 14 (450 kg/m³, 1880 J/(kg·K)) |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; database(2).edb |
-| `envimet:SOIL:–` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: medium concrete 3, Quelle [4] ISO 12524:2000 (2200 kg/m³, 1000 J/(kg·K)) |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; database(2).edb |
-| `envimet:SOIL:–` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | PALM 25.10.1 pavement_subsurface_pars, pavement_type 2 Asphalt (dort: Masson et al. 2002) [palm_source25101] |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit | Thermal conductivity of rocks from Central/South Germany (2025); https://www.mdpi.com/2076-3263/15/1/19; database(2).edb |
-| `envimet:SOIL:–` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: basalt, Quelle [4] ISO 12524:2000 (2850 kg/m³, 1000 J/(kg·K)) |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; database(2).edb |
-| `envimet:SOIL:–` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: heavy brick, Quelle [2] IEA Annex 14 (2100 kg/m³, 840 J/(kg·K)) |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit | Rocks, Clays, Water and Salts – thermophysical properties (2013); https://www.mdpi.com/2076-3263/3/1/63; database(2).edb |
-| `envimet:SOIL:–` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: granite, Quelle [4] ISO 12524:2000 (2600 kg/m³, 1000 J/(kg·K)) |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; projectfiles/projectdatabase(2).edb; = ns der Projektdatenbank |
-| `envimet:SOIL:–` | feldkapazitaet, welkepunkt, restwasser, vg_alpha, vg_n, vg_l | PALM 25.10.1 land_surface_model_mod soil_pars [palm_source25101], Klasse 1 coarse; θs und Ks bleiben aus der Projektdatenbank |
-| `envimet:SOIL:–` | hydraulische_leitfaehigkeit | = hydro_lf der Projektdatenbank |
-| `envimet:SOIL:–` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; projectfiles/projectdatabase(2).edb |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit, restwasser, vg_alpha, vg_n, vg_l | PALM 25.10.1 land_surface_model_mod soil_pars [palm_source25101], Klasse 2 medium; Zuordnung FAO-Texturklasse [hwsd2012] |
-| `envimet:SOIL:–` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Carsel & Parrish (1988), Referenzwerte van Genuchten – reproduziert in WRR 2019; https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2021WR031600; database(2).edb |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit, restwasser, vg_alpha, vg_n, vg_l | PALM 25.10.1 land_surface_model_mod soil_pars [palm_source25101], Klasse 1 coarse; Zuordnung FAO-Texturklasse [hwsd2012] |
-| `envimet:SOIL:–` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Carsel & Parrish (1988), Referenzwerte van Genuchten – reproduziert in WRR 2019; https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2021WR031600; database(2).edb |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; database(2).edb |
-| `envimet:SOIL:–` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Naeherung ungebundenes Mineralgemisch: stone chippings 1800 kg/m³, 1000 J/(kg·K) [iesve_tabelle6] |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit, restwasser, vg_alpha, vg_n, vg_l | PALM 25.10.1 land_surface_model_mod soil_pars [palm_source25101], Klasse 1 coarse; Zuordnung FAO-Texturklasse [hwsd2012] |
-| `envimet:SOIL:–` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Carsel & Parrish (1988), Referenzwerte van Genuchten – reproduziert in WRR 2019; https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2021WR031600; database(2).edb |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit, restwasser, vg_alpha, vg_n, vg_l | PALM 25.10.1 land_surface_model_mod soil_pars [palm_source25101], Klasse 2 medium; Zuordnung FAO-Texturklasse [hwsd2012] |
-| `envimet:SOIL:–` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Carsel & Parrish (1988), Referenzwerte van Genuchten – reproduziert in WRR 2019; https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2021WR031600; database(2).edb |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit | NIST (2026) – Expanded polystyrene thermal conductivity; https://www.nist.gov/publications/standard-reference-materials-srm-1453a-expanded-polystyrene-board-thermal-conductivity; database(2).edb |
-| `envimet:SOIL:–` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: EPS 5, Quelle [2] IEA Annex 14 (30 kg/m³, 1470 J/(kg·K)) |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; projectfiles/projectdatabase(2).edb; = ns der Projektdatenbank |
-| `envimet:SOIL:–` | feldkapazitaet, welkepunkt, restwasser, vg_alpha, vg_n, vg_l | PALM 25.10.1 land_surface_model_mod soil_pars [palm_source25101], Klasse 1 coarse; θs und Ks bleiben aus der Projektdatenbank |
-| `envimet:SOIL:–` | hydraulische_leitfaehigkeit | = hydro_lf der Projektdatenbank |
-| `envimet:SOIL:–` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; projectfiles/projectdatabase(2).edb |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit | Wood buildings – material thermal characteristics (2021); https://pmc.ncbi.nlm.nih.gov/articles/PMC8068281/; database(2).edb |
-| `envimet:SOIL:–` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: pine wood 1, Quelle [2] IEA Annex 14 (450 kg/m³, 1880 J/(kg·K)) |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, volumetrische_waermekapazitaet, waermeleitfaehigkeit, hydraulische_leitfaehigkeit | PALM 25.10 – Static Driver Parameter; https://docs.palm-model.com/25.10/Reference/LES_Model/IO-Files/Drivers/static/; database(2).edb |
-| `envimet:SOIL:–` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit | Urban Heat Island – Reflective and Permeable Pavements (2021); https://www.mdpi.com/2673-4109/2/2/26; database(2).edb |
-| `envimet:SOIL:–` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: medium concrete 3, Quelle [4] ISO 12524:2000 (2200 kg/m³, 1000 J/(kg·K)) |
-| `envimet:SOIL:–` | waermeleitfaehigkeit, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: cellular rubber, Quelle [4] ISO 12524:2000 (270 kg/m³, 1400 J/(kg·K)); Naeherung |
-| `envimet:SOIL:–` | waermeleitfaehigkeit, volumetrische_waermekapazitaet | PALM 25.10.1 pavement_subsurface_pars, pavement_type 14 Kunstrasen (dort: Yaghoobian et al. 2009) [palm_source25101] |
-| `envimet:SOIL:–` | waermeleitfaehigkeit, volumetrische_waermekapazitaet | PALM 25.10.1 pavement_subsurface_pars, pavement_type 13 Tartan (dort: Heldens 2010) [palm_source25101] |
-| `envimet:WALL:000000` | z0m | ENVI-met-Systemdatenbank (database.edb), Default Wall 000000 |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | ASHRAE Handbook 2025, Chapter 26 – Material Properties; https://handbook.ashrae.org/Handbooks/F25/SI/F25_Ch26/F25_Ch26_si.aspx; database(2).edb |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:010000` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | ASHRAE Handbook 2025, Chapter 26 – Material Properties; https://handbook.ashrae.org/Handbooks/F25/SI/F25_Ch26/F25_Ch26_si.aspx; database(2).edb |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | PALM 25.10 – building window and glass characteristics; https://docs.palm-model.com/25.10/Reference/LES_Model/IO-Files/Drivers/static/; database(2).edb |
-| `envimet:WALL:–` | z0m | PALM 25.10 – building window and glass characteristics; https://docs.palm-model.com/25.10/Reference/LES_Model/IO-Files/Drivers/static/; database(2).edb |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | ASHRAE Handbook 2025, Chapter 26 – Material Properties; https://handbook.ashrae.org/Handbooks/F25/SI/F25_Ch26/F25_Ch26_si.aspx; database(2).edb |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `envimet:WALL:–` | z0m | Review – Solar Reflectivity of Building Envelope Materials (2023); https://www.mdpi.com/2075-5309/13/11/2868; projectfiles/projectdatabase(2).edb |
-| `envimet:WALL:–` | z0m | Review – Solar Reflectivity of Building Envelope Materials (2023); https://www.mdpi.com/2075-5309/13/11/2868; projectfiles/projectdatabase(2).edb |
-| `envimet:WALL:–` | z0m | Review – Solar Reflectivity of Building Envelope Materials (2023); https://www.mdpi.com/2075-5309/13/11/2868; projectfiles/projectdatabase(2).edb |
-| `envimet:WALL:–` | z0m | Review – Solar Reflectivity of Building Envelope Materials (2023); https://www.mdpi.com/2075-5309/13/11/2868; projectfiles/projectdatabase(2).edb |
-| `envimet:WALL:–` | z0m | Review – Solar Reflectivity of Building Envelope Materials (2023); https://www.mdpi.com/2075-5309/13/11/2868; projectfiles/projectdatabase(2).edb |
-| `envimet:WALL:–` | z0m | Review – Solar Reflectivity of Building Envelope Materials (2023); https://www.mdpi.com/2075-5309/13/11/2868; projectfiles/projectdatabase(2).edb |
-| `envimet:WALL:–` | z0m | Review – Solar Reflectivity of Building Envelope Materials (2023); https://www.mdpi.com/2075-5309/13/11/2868; projectfiles/projectdatabase(2).edb |
-| `envimet:WALL:–` | z0m | Review – Solar Reflectivity of Building Envelope Materials (2023); https://www.mdpi.com/2075-5309/13/11/2868; projectfiles/projectdatabase(2).edb |
-| `envimet:WALL:–` | z0m | Review – Solar Reflectivity of Building Envelope Materials (2023); https://www.mdpi.com/2075-5309/13/11/2868; projectfiles/projectdatabase(2).edb |
-| `envimet:WALL:–` | z0m | Review – Solar Reflectivity of Building Envelope Materials (2023); https://www.mdpi.com/2075-5309/13/11/2868; projectfiles/projectdatabase(2).edb |
-| `envimet:WALL:–` | z0m | Review – Solar Reflectivity of Building Envelope Materials (2023); https://www.mdpi.com/2075-5309/13/11/2868; projectfiles/projectdatabase(2).edb |
-| `envimet:WALL:–` | z0m | wie WALL – (ENVI-met-Systemdatenbank database.edb) |
-| `envimet:WALL:–` | z0m | ENVI-met Default Wall 000000 |
-| `envimet:WALL:–` | z0m | ENVI-met Default Wall 000000 |
+| `aufbau:asphalt_road` | albedo | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 2 (asphalt); radiation_model_mod albedo_pars; dort zitiert: Masson et al. (2002) |
+| `aufbau:asphalt_road` | emissivitaet | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 2 (asphalt); radiation_model_mod albedo_pars; dort zitiert: Oke (1987) |
+| `aufbau:basalt_brick_road` | albedo | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 4 (sett); radiation_model_mod albedo_pars; dort zitiert: own estimation; PALM-Klasse, Material nicht gemessen |
+| `aufbau:basalt_brick_road` | emissivitaet | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 4 (sett); radiation_model_mod albedo_pars; dort zitiert: Mandanici et al. (2016) |
+| `aufbau:brick_road_yellow_stones` | albedo, emissivitaet | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: B014 Ziegelton gelb/grau, verwittert |
+| `aufbau:concrete_pavement_gray` | albedo | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 5 (paving stones); radiation_model_mod albedo_pars; dort zitiert: Oke (1987) |
+| `aufbau:concrete_pavement_gray` | emissivitaet | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 5 (paving stones); radiation_model_mod albedo_pars; dort zitiert: Göttsche & Hulley (2012) |
+| `aufbau:concrete_pavement_gray_with_gravel` | albedo | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 5 (paving stones); radiation_model_mod albedo_pars; dort zitiert: Oke (1987) |
+| `aufbau:concrete_pavement_gray_with_gravel` | emissivitaet | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 5 (paving stones); radiation_model_mod albedo_pars; dort zitiert: Göttsche & Hulley (2012) |
+| `aufbau:concrete_pavement_light` | albedo | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: C006 Beton weiß, verwittert (hellster gemessener Beton) |
+| `aufbau:concrete_pavement_light` | emissivitaet | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: C006 Beton weiß, verwittert |
+| `aufbau:dark_basalt_gravel_urban_squares` | albedo | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 9 (gravel); radiation_model_mod albedo_pars; dort zitiert: Masson et al. (2002) |
+| `aufbau:dark_basalt_gravel_urban_squares` | emissivitaet | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 9 (gravel); radiation_model_mod albedo_pars; dort zitiert: Göttsche & Hulley (2012) |
+| `aufbau:default_unsealed_soil_sandy_loam` | emissivitaet | PALM 25.10.1 [palm_source25101] land_surface_model_mod vegetation_pars Typ 1 (bare soil) |
+| `aufbau:granit_pavement_single_stones` | albedo | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: Granit G001–G005, Mittel 0,398 |
+| `aufbau:granit_pavement_single_stones` | emissivitaet | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: Granit G001–G005, Mittel 0,912 |
+| `aufbau:gravel` | albedo | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 9 (gravel); radiation_model_mod albedo_pars; dort zitiert: Masson et al. (2002); PALM-Klasse, Material nicht gemessen |
+| `aufbau:gravel` | emissivitaet | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 9 (gravel); radiation_model_mod albedo_pars; dort zitiert: Göttsche & Hulley (2012) |
+| `aufbau:kunstrasen` | albedo | PALM 25.10.1 pavement_pars/albedo_pars, Kunstrasen (dort: Yaghoobian et al. 2009) [palm_source25101] |
+| `aufbau:kunstrasen` | emissivitaet | PALM 25.10.1 pavement_pars/albedo_pars, Kunstrasen (dort: Gustin et al. 2018) [palm_source25101] |
+| `aufbau:loamy_soil` | emissivitaet | PALM 25.10.1 [palm_source25101] land_surface_model_mod vegetation_pars Typ 1 (bare soil) |
+| `aufbau:naeherung_durchlaessiges_parkplatzpflaster` | albedo | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 5 (paving stones); radiation_model_mod albedo_pars; dort zitiert: Oke (1987) |
+| `aufbau:naeherung_durchlaessiges_parkplatzpflaster` | emissivitaet | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 5 (paving stones); radiation_model_mod albedo_pars; dort zitiert: Göttsche & Hulley (2012) |
+| `aufbau:naeherung_heller_loser_schotter_kies` | albedo | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 9 (gravel); radiation_model_mod albedo_pars; dort zitiert: Masson et al. (2002); PALM-Klasse, Material nicht gemessen |
+| `aufbau:naeherung_heller_loser_schotter_kies` | emissivitaet | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 9 (gravel); radiation_model_mod albedo_pars; dort zitiert: Göttsche & Hulley (2012) |
+| `aufbau:natural_stone_sealed_red` | albedo | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: Sandstein S001/S003/S005, Mittel 0,373 |
+| `aufbau:natural_stone_sealed_red` | emissivitaet | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: Sandstein S001/S003/S005, Mittel 0,917 |
+| `aufbau:pavement_concrete_used_dirty` | albedo, emissivitaet | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 3 (concrete); radiation_model_mod albedo_pars; dort zitiert: Yaghoobian et al. (2009) |
+| `aufbau:sandy_soil` | emissivitaet | PALM 25.10.1 [palm_source25101] land_surface_model_mod vegetation_pars Typ 1 (bare soil) |
+| `aufbau:tartarn` | albedo, emissivitaet | PALM 25.10.1 pavement_pars/albedo_pars, Tartan (dort: Heldens 2010) [palm_source25101] |
+| `aufbau:water_bound_surface_urban_squares` | albedo | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 9 (gravel); radiation_model_mod albedo_pars; dort zitiert: Masson et al. (2002); PALM-Klasse, Material nicht gemessen |
+| `aufbau:water_bound_surface_urban_squares` | emissivitaet | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 9 (gravel); radiation_model_mod albedo_pars; dort zitiert: Göttsche & Hulley (2012) |
+| `aufbau:wood_planks` | albedo | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 8 (wood); radiation_model_mod albedo_pars; dort zitiert: Roberts et al. (2006) |
+| `aufbau:wood_planks` | emissivitaet | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 8 (wood); radiation_model_mod albedo_pars; dort zitiert: Oke (1987) |
+| `boden:asphalt_with_basalt` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | PALM 25.10.1 pavement_subsurface_pars, pavement_type 2 Asphalt (dort: Masson et al. 2002) [palm_source25101] |
+| `boden:basalt` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: basalt, Quelle [4] ISO 12524:2000 (2850 kg/m³, 1000 J/(kg·K)) |
+| `boden:brick` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: heavy brick, Quelle [2] IEA Annex 14 (2100 kg/m³, 840 J/(kg·K)) |
+| `boden:cement_concrete` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: medium concrete 3, Quelle [4] ISO 12524:2000 (2200 kg/m³, 1000 J/(kg·K)) |
+| `boden:elastikschicht_gummigranulat` | waermeleitfaehigkeit, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: cellular rubber, Quelle [4] ISO 12524:2000 (270 kg/m³, 1400 J/(kg·K)); Naeherung |
+| `boden:granite` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: granite, Quelle [4] ISO 12524:2000 (2600 kg/m³, 1000 J/(kg·K)) |
+| `boden:kunstrasen_fasern_verfuellung` | waermeleitfaehigkeit, volumetrische_waermekapazitaet | PALM 25.10.1 pavement_subsurface_pars, pavement_type 14 Kunstrasen (dort: Yaghoobian et al. 2009) [palm_source25101] |
+| `boden:legacy_basalt` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: basalt, Quelle [4] ISO 12524:2000 (2850 kg/m³, 1000 J/(kg·K)) |
+| `boden:legacy_cement_concrete` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: medium concrete 3, Quelle [4] ISO 12524:2000 (2200 kg/m³, 1000 J/(kg·K)) |
+| `boden:legacy_loam` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit, restwasser, vg_alpha, vg_n, vg_l | PALM 25.10.1 land_surface_model_mod soil_pars [palm_source25101], Klasse 2 medium; Zuordnung FAO-Texturklasse [hwsd2012] |
+| `boden:legacy_loamy_sand` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit, restwasser, vg_alpha, vg_n, vg_l | PALM 25.10.1 land_surface_model_mod soil_pars [palm_source25101], Klasse 1 coarse; Zuordnung FAO-Texturklasse [hwsd2012] |
+| `boden:legacy_sand` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit, restwasser, vg_alpha, vg_n, vg_l | PALM 25.10.1 land_surface_model_mod soil_pars [palm_source25101], Klasse 1 coarse; Zuordnung FAO-Texturklasse [hwsd2012] |
+| `boden:legacy_sandy_loam` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit, restwasser, vg_alpha, vg_n, vg_l | PALM 25.10.1 land_surface_model_mod soil_pars [palm_source25101], Klasse 2 medium; Zuordnung FAO-Texturklasse [hwsd2012] |
+| `boden:legacy_wood_planks` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: pine wood 1, Quelle [2] IEA Annex 14 (450 kg/m³, 1880 J/(kg·K)) |
+| `boden:loam` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit, restwasser, vg_alpha, vg_n, vg_l | PALM 25.10.1 land_surface_model_mod soil_pars [palm_source25101], Klasse 2 medium; Zuordnung FAO-Texturklasse [hwsd2012] |
+| `boden:loamy_sand` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit, restwasser, vg_alpha, vg_n, vg_l | PALM 25.10.1 land_surface_model_mod soil_pars [palm_source25101], Klasse 1 coarse; Zuordnung FAO-Texturklasse [hwsd2012] |
+| `boden:mineral_concrete` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Naeherung ungebundenes Mineralgemisch: stone chippings 1800 kg/m³, 1000 J/(kg·K) [iesve_tabelle6] |
+| `boden:naeherung_durchlaessiger_kies_schotter` | wassergehalt_gesaettigt, hydraulische_leitfaehigkeit | PALM 25.10.1 [palm_source25101] land_surface_model_mod soil_pars Klasse 1 coarse; PALM-Klasse, Material nicht gemessen |
+| `boden:naeherung_ungebundene_mineralische_tragschicht` | wassergehalt_gesaettigt, hydraulische_leitfaehigkeit | PALM 25.10.1 [palm_source25101] land_surface_model_mod soil_pars Klasse 1 coarse; PALM-Klasse, Material nicht gemessen |
+| `boden:sand` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit, restwasser, vg_alpha, vg_n, vg_l | PALM 25.10.1 land_surface_model_mod soil_pars [palm_source25101], Klasse 1 coarse; Zuordnung FAO-Texturklasse [hwsd2012] |
+| `boden:sandy_loam` | wassergehalt_gesaettigt, feldkapazitaet, welkepunkt, hydraulische_leitfaehigkeit, restwasser, vg_alpha, vg_n, vg_l | PALM 25.10.1 land_surface_model_mod soil_pars [palm_source25101], Klasse 2 medium; Zuordnung FAO-Texturklasse [hwsd2012] |
+| `boden:styrofoam` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: EPS 5, Quelle [2] IEA Annex 14 (30 kg/m³, 1470 J/(kg·K)) |
+| `boden:tartan_pu_epdm` | waermeleitfaehigkeit, volumetrische_waermekapazitaet | PALM 25.10.1 pavement_subsurface_pars, pavement_type 13 Tartan (dort: Heldens 2010) [palm_source25101] |
+| `boden:wood_planks` | volumetrische_waermekapazitaet, waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: pine wood 1, Quelle [2] IEA Annex 14 (450 kg/m³, 1880 J/(kg·K)) |
 | `klimacheck:oberflaeche:asphalt` | z0m, z0h, albedo_typ, emissivitaet, albedo | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
 | `klimacheck:oberflaeche:beet` | minimaler_bestandeswiderstand, lai, bedeckungsgrad, leitfaehigkeit_vpd_faktor, z0m, z0h, waermeleitwert_decke_stabil, waermeleitwert_decke_instabil, strahlungsschwelle, oberflaechenwaermekapazitaet, albedo_typ, emissivitaet, albedo, wurzelanteile_referenzschichten, wurzel_referenztiefen | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
 | `klimacheck:oberflaeche:beton` | z0m, z0h, albedo_typ, emissivitaet, albedo | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
@@ -2379,18 +935,64 @@ Die folgenden Verweise sind ein Arbeitsregister, kein Nachweis fehlender Literat
 | `legacy:oberflaeche:none` | albedo, emissivitaet, mass, evap, wmax, wetness, initialer_wasseranteil | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
 | `legacy:oberflaeche:normal-roof` | albedo, emissivitaet, mass, evap, wmax, wetness, initialer_wasseranteil | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
 | `legacy:oberflaeche:tree` | albedo, emissivitaet, mass, evap, wmax, wetness, initialer_wasseranteil | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
-| `legacy:reduziert:Beton` | albedo, emissivitaet, transmission, dichte, spezifische_waermekapazitaet, waermeleitfaehigkeit, speichertiefe, volumetrische_waermekapazitaet | ENVI-met |
-| `legacy:reduziert:Glas` | albedo, emissivitaet, transmission, dichte, spezifische_waermekapazitaet, waermeleitfaehigkeit, speichertiefe, volumetrische_waermekapazitaet | ENVI-met |
 | `legacy:reduziert:Lehm` | albedo, emissivitaet, transmission, dichte, spezifische_waermekapazitaet, waermeleitfaehigkeit, speichertiefe, volumetrische_waermekapazitaet | Lehmbau-Regeln (optics estimated) |
-| `legacy:reduziert:Ziegel` | albedo, emissivitaet, transmission, dichte, spezifische_waermekapazitaet, waermeleitfaehigkeit, speichertiefe, volumetrische_waermekapazitaet | ENVI-met |
-| `legacy:reduzierter_aufbau:beton:0` | albedo, emissivitaet, absorption, transmission, dichte, spezifische_waermekapazitaet, waermeleitfaehigkeit, speichertiefe, waermewiderstand, volumetrische_waermekapazitaet | ENVI-met database_withAGs_species.edb, MATERIAL – |
-| `legacy:reduzierter_aufbau:beton:1` | albedo, emissivitaet, absorption, transmission, dichte, spezifische_waermekapazitaet, waermeleitfaehigkeit, speichertiefe, waermewiderstand, volumetrische_waermekapazitaet | ENVI-met database_withAGs_species.edb, MATERIAL – |
-| `legacy:reduzierter_aufbau:glas:0` | albedo, emissivitaet, absorption, transmission, dichte, spezifische_waermekapazitaet, waermeleitfaehigkeit, speichertiefe, waermewiderstand, volumetrische_waermekapazitaet | ENVI-met database_withAGs_species.edb, MATERIAL – |
-| `legacy:reduzierter_aufbau:glas:1` | albedo, emissivitaet, absorption, transmission, dichte, spezifische_waermekapazitaet, waermeleitfaehigkeit, speichertiefe, waermewiderstand, volumetrische_waermekapazitaet | ENVI-met database_withAGs_species.edb, MATERIAL – |
 | `legacy:reduzierter_aufbau:lehm:0` | albedo, emissivitaet, absorption, transmission, dichte, spezifische_waermekapazitaet, waermeleitfaehigkeit, speichertiefe, waermewiderstand, volumetrische_waermekapazitaet | Lehmbau-Regeln: ρ=1600 kg/m³, λ=0.73 W/(m K), c=1000 J/(kg K); α=0.30, ε=0.93 als vorläufige Oberflächenannahmen |
 | `legacy:reduzierter_aufbau:lehm:1` | albedo, emissivitaet, absorption, transmission, dichte, spezifische_waermekapazitaet, waermeleitfaehigkeit, speichertiefe, waermewiderstand, volumetrische_waermekapazitaet | Lehmbau-Regeln: ρ=1600 kg/m³, λ=0.73 W/(m K), c=1000 J/(kg K); α=0.30, ε=0.93 als vorläufige Oberflächenannahmen |
-| `legacy:reduzierter_aufbau:ziegel:0` | albedo, emissivitaet, absorption, transmission, dichte, spezifische_waermekapazitaet, waermeleitfaehigkeit, speichertiefe, waermewiderstand, volumetrische_waermekapazitaet | ENVI-met database_withAGs_species.edb, MATERIAL – |
-| `legacy:reduzierter_aufbau:ziegel:1` | albedo, emissivitaet, absorption, transmission, dichte, spezifische_waermekapazitaet, waermeleitfaehigkeit, speichertiefe, waermewiderstand, volumetrische_waermekapazitaet | ENVI-met database_withAGs_species.edb, MATERIAL – |
+| `material:asphalt_bitumen_dark` | albedo | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: A007 Dachpappe (tarmac roofing paper), grau, neu |
+| `material:asphalt_bitumen_dark` | emissivitaet | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: A007 Dachpappe, grau, neu |
+| `material:asphalt_bitumen_dark` | spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | ubakus: Dichtbahn, Bitumen (Daten gemaess DIN EN ISO 10456:2010-05) [ubakus_bitumen] |
+| `material:concrete_lightweight` | spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: cellular concrete 2, Quelle [10] CSTB RT 2012 |
+| `material:default_concrete` | spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: medium concrete 3, Quelle [4] ISO 12524:2000 |
+| `material:default_concrete_eternit` | albedo | PALM 25.10.1 [palm_source25101] radiation_model_mod albedo_pars Typ 41 (building roof - bright; Quelle im Code nicht genannt); PALM-Klasse, Material nicht gemessen |
+| `material:default_concrete_eternit` | emissivitaet | PALM 25.10.1 [palm_source25101] urban_surface_mod building_pars Parameter 100 (roof emissivity, building_type 5) |
+| `material:default_concrete_eternit` | spezifische_waermekapazitaet | berechnet: Kapazität 1680 kJ/(m³·K) (fibre-cement sheet, compressed) [nathers_accurate] / 1800 kg/m³ |
+| `material:default_concrete_eternit` | waermeleitfaehigkeit, dichte | Fibre cement slates [seai_deap] |
+| `material:default_concrete_eternit` | volumetrische_waermekapazitaet | Fibre cement slates [seai_deap]; berechnet: Kapazität 1680 kJ/(m³·K) (fibre-cement sheet, compressed) [nathers_accurate] / 1800 kg/m³ |
+| `material:default_insulation` | spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: rock wool 1, Quelle [2] IEA Annex 14 |
+| `material:default_plaster` | albedo | PALM 25.10.1 [palm_source25101] radiation_model_mod albedo_pars Typ 35 (building wall - bright facade; Quelle im Code nicht genannt); PALM-Klasse, Material nicht gemessen |
+| `material:default_plaster` | emissivitaet | PALM 25.10.1 [palm_source25101] urban_surface_mod building_pars Parameter 14 (wall emissivity, alle building_type) |
+| `material:default_plaster` | spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: plaster 1, Quelle [10] CSTB RT 2012 |
+| `material:legacy_default_brick_burned` | albedo | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: Ziegelton rot B004/B011/B013, Mittel 0,327 |
+| `material:legacy_default_brick_burned` | emissivitaet | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: Ziegelton rot B004/B011/B013, Mittel 0,937 |
+| `material:legacy_default_brick_burned` | spezifische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: Ziegel, Quelle [2] IEA Annex 14 |
+| `material:legacy_default_brick_burned` | waermeleitfaehigkeit, dichte | Johra (2021) Datensatz [johra2021]: brick (25 °C), Messung Aalborg [1] |
+| `material:legacy_default_brick_burned` | volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: brick (25 °C), Messung Aalborg [1]; Johra (2021) Datensatz [johra2021]: Ziegel, Quelle [2] IEA Annex 14 |
+| `material:naeherung_dunkel_beschichtetes_stahlblech` | albedo, emissivitaet | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: Z005 Metall lackiert schiefergrau, neu |
+| `material:naeherung_dunkel_beschichtetes_stahlblech` | spezifische_waermekapazitaet, dichte, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: steel 1, Quelle [2] IEA Annex 14 (45 W/(m·K) bestaetigt) |
+| `material:naeherung_dunkel_beschichtetes_stahlblech` | waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: steel 1, Quelle [2] IEA Annex 14 |
+| `material:naeherung_graue_flachdachbahn` | albedo | PALM 25.10.1 [palm_source25101] radiation_model_mod albedo_pars Typ 41 (building roof - bright; Quelle im Code nicht genannt); PALM-Klasse, Material nicht gemessen |
+| `material:naeherung_graue_flachdachbahn` | emissivitaet | PALM 25.10.1 [palm_source25101] urban_surface_mod building_pars Parameter 100 (roof emissivity, building_type 5) |
+| `material:naeherung_graue_flachdachbahn` | spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | ubakus: Dichtbahn, Bitumen (Daten gemaess DIN EN ISO 10456:2010-05) [ubakus_bitumen] |
+| `material:naeherung_helle_flachdachbahn` | albedo | PALM 25.10.1 [palm_source25101] radiation_model_mod albedo_pars Typ 41 (building roof - bright; Quelle im Code nicht genannt); PALM-Klasse, Material nicht gemessen |
+| `material:naeherung_helle_flachdachbahn` | emissivitaet | PALM 25.10.1 [palm_source25101] urban_surface_mod building_pars Parameter 100 (roof emissivity, building_type 5) |
+| `material:naeherung_helle_flachdachbahn` | spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | ubakus: Dichtbahn, Bitumen (Daten gemaess DIN EN ISO 10456:2010-05) [ubakus_bitumen] |
+| `material:naeherung_helles_stahlblech` | albedo | PALM 25.10.1 [palm_source25101] radiation_model_mod albedo_pars Typ 24 (metal); dort zitiert: Oke (1987); PALM-Klasse, Material nicht gemessen |
+| `material:naeherung_helles_stahlblech` | emissivitaet | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 7 (metal); radiation_model_mod albedo_pars; dort zitiert: Mandanici et al. (2016); PALM-Klasse, Material nicht gemessen |
+| `material:naeherung_helles_stahlblech` | spezifische_waermekapazitaet, dichte, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: steel 1, Quelle [2] IEA Annex 14 (45 W/(m·K) bestaetigt) |
+| `material:naeherung_helles_stahlblech` | waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: steel 1, Quelle [2] IEA Annex 14 |
+| `material:naeherung_rohes_stahlblech` | albedo | PALM 25.10.1 [palm_source25101] radiation_model_mod albedo_pars Typ 24 (metal); dort zitiert: Oke (1987); PALM-Klasse, Material nicht gemessen |
+| `material:naeherung_rohes_stahlblech` | emissivitaet | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 7 (metal); radiation_model_mod albedo_pars; dort zitiert: Mandanici et al. (2016); PALM-Klasse, Material nicht gemessen |
+| `material:naeherung_rohes_stahlblech` | spezifische_waermekapazitaet, dichte, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: steel 1, Quelle [2] IEA Annex 14 (45 W/(m·K) bestaetigt) |
+| `material:naeherung_rohes_stahlblech` | waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: steel 1, Quelle [2] IEA Annex 14 |
+| `material:plexiglass` | waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: PMMA, Quelle [4] ISO 12524:2000 |
+| `material:pvc` | albedo, emissivitaet | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: V002 PVC-Dachbahn hellgrau, neu |
+| `material:pvc` | spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte | Johra (2021) Datensatz [johra2021]: PVC, Quelle IEA Annex 14 |
+| `material:roofing_tile` | albedo | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: Keramik rot R001/R004/R010/R012/R013, Mittel 0,198 |
+| `material:roofing_tile` | emissivitaet | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: Keramik rot R001/R004/R010/R012/R013, Mittel 0,940 |
+| `material:roofing_tile` | spezifische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: gebrannter Ton (heavy brick), Quelle [2] IEA Annex 14 |
+| `material:roofing_tile` | waermeleitfaehigkeit, dichte | Clay tiles [seai_deap] |
+| `material:roofing_tile` | volumetrische_waermekapazitaet | Clay tiles [seai_deap]; Johra (2021) Datensatz [johra2021]: gebrannter Ton (heavy brick), Quelle [2] IEA Annex 14 |
+| `material:roofing_tile_dark` | albedo, emissivitaet | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: R007 Keramik schwarz, neu |
+| `material:roofing_tile_dark` | spezifische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: gebrannter Ton (heavy brick), Quelle [2] IEA Annex 14 |
+| `material:roofing_tile_dark` | waermeleitfaehigkeit, dichte | Clay tiles [seai_deap] |
+| `material:roofing_tile_dark` | volumetrische_waermekapazitaet | Clay tiles [seai_deap]; Johra (2021) Datensatz [johra2021]: gebrannter Ton (heavy brick), Quelle [2] IEA Annex 14 |
+| `material:roofing_tile_slate` | albedo | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: Schiefer L001u/L001d, Mittel 0,115 |
+| `material:roofing_tile_slate` | emissivitaet | Kotthaus et al. (2014) Tab. C.1 [kotthaus2014]: Schiefer L001u/L001d, Mittel 0,915 |
+| `material:roofing_tile_slate` | spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: slate, Quelle [4] ISO 12524:2000 |
+| `material:steel` | albedo | PALM 25.10.1 [palm_source25101] radiation_model_mod albedo_pars Typ 24 (metal); dort zitiert: Oke (1987); PALM-Klasse, Material nicht gemessen |
+| `material:steel` | emissivitaet | PALM 25.10.1 [palm_source25101] land_surface_model_mod pavement_pars Typ 7 (metal); radiation_model_mod albedo_pars; dort zitiert: Mandanici et al. (2016); PALM-Klasse, Material nicht gemessen |
+| `material:steel` | spezifische_waermekapazitaet, dichte, volumetrische_waermekapazitaet | Johra (2021) Datensatz [johra2021]: steel 1, Quelle [2] IEA Annex 14 (45 W/(m·K) bestaetigt) |
+| `material:steel` | waermeleitfaehigkeit | Johra (2021) Datensatz [johra2021]: steel 1, Quelle [2] IEA Annex 14 |
 | `palm:albedo_pars:1` | albedo, albedo_langwellig, albedo_kurzwellig, albedo_uv | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
 | `palm:albedo_pars:10` | albedo, albedo_langwellig, albedo_kurzwellig, albedo_uv | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
 | `palm:albedo_pars:11` | albedo, albedo_langwellig, albedo_kurzwellig, albedo_uv | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
@@ -2876,6 +1478,9 @@ Die folgenden Verweise sind ein Arbeitsregister, kein Nachweis fehlender Literat
 | `pflanze:palm:Ulmus` | form, kronenverhaeltnis, kronendurchmesser, hoehe, lai, lai_winter, z_max_rel, alpha, beta, bad_scale, stammdurchmesser | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
 | `pflanze:palm:Zelkova` | form, kronenverhaeltnis, kronendurchmesser, hoehe, lai, lai_winter, z_max_rel, alpha, beta, bad_scale, stammdurchmesser | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
 | `pflanze:palm:Zenobia` | form, kronenverhaeltnis, kronendurchmesser, hoehe, lai, lai_winter, z_max_rel, alpha, beta, bad_scale, stammdurchmesser | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
+| `pflanze_1d:legacy_tree_10_m_medium_dense_leafless_base` | lai | Iio & Ito 2014 [iio2014]: Laubbaumbestaende Europa (Fagus, Salix, Alnus, Fraxinus, Populus, Acer, Quercus, Carpinus, Tilia), n = 233, HSA; mitteldicht: Median (P25 4,5 / Median 5,7 / P75 6,9) |
+| `pflanze_1d:legacy_tree_20_m_medium_dense_distinct_crown_layer` | lai | Iio & Ito 2014 [iio2014]: Laubbaumbestaende Europa (Fagus, Salix, Alnus, Fraxinus, Populus, Acer, Quercus, Carpinus, Tilia), n = 233, HSA; mitteldicht: Median (P25 4,5 / Median 5,7 / P75 6,9) |
+| `pflanze_1d:legacy_tree_20_m_very_dense_distinct_crown_layer` | lai | Iio & Ito 2014 [iio2014]: Laubbaumbestaende Europa (Fagus, Salix, Alnus, Fraxinus, Populus, Acer, Quercus, Carpinus, Tilia), n = 233, HSA; dicht: 75. Perzentil (P25 4,5 / Median 5,7 / P75 6,9) |
 | `solweig:port:Bare_soil` | albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, TmaxLST, Ts_deg, Tstart, volumetrische_waermekapazitaet, temperaturleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
 | `solweig:port:Brick_wall` | albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, volumetrische_waermekapazitaet, wanddicke, TmaxLST, Ts_deg, Tstart, temperaturleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
 | `solweig:port:Cobble_stone_2014a` | albedo, emissivitaet, spezifische_waermekapazitaet, waermeleitfaehigkeit, dichte, TmaxLST, Ts_deg, Tstart, volumetrische_waermekapazitaet, temperaturleitfaehigkeit | Keine gesonderte wissenschaftliche Literaturstelle im Eigenschaftsbeleg angegeben; Dateiherkunft vorhanden. |
@@ -2908,39 +1513,8 @@ Die folgenden Verweise sind ein Arbeitsregister, kein Nachweis fehlender Literat
 
 | Eintrag | Feld | Konkreter Grund |
 | --- | --- | --- |
-| `envimet:PLANT3D:–:variante:2` | Originalfeld LAD-Profile | Quellfeld enthält kein numerisches 1D-Profil; keine Voxelkrone daraus ableiten. |
-| `envimet:PLANT3D:–:variante:2` | Originalfeld RAD-Profile | Quelleinheit 'relativ oder m²/m³*' ist für rad nicht eindeutig nach m2/m3 übersetzbar. |
-| `envimet:PLANT3D:–:variante:2` | Originalfeld Season-Profile | Quelleinheit 'nicht in Quelle benannt' ist für saisonfaktoren nicht eindeutig nach 1 übersetzbar. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Thermischer Quellwert nicht positiv; bleibt im Originalparameter erhalten. Kein aufgeloester physikalischer Stoffwert. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Quellfeld 0 ist hier kein verwendbarer thermischer Stoffwert; PALM berechnet feuchteabhaengig. Originalwert steht in quellparameter. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Quellfeld 0 ist hier kein verwendbarer thermischer Stoffwert; PALM berechnet feuchteabhaengig. Originalwert steht in quellparameter. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Thermischer Quellwert nicht positiv; bleibt im Originalparameter erhalten. Kein aufgeloester physikalischer Stoffwert. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Quellfeld 0 ist hier kein verwendbarer thermischer Stoffwert; PALM berechnet feuchteabhaengig. Originalwert steht in quellparameter. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Quellfeld 0 ist hier kein verwendbarer thermischer Stoffwert; PALM berechnet feuchteabhaengig. Originalwert steht in quellparameter. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Thermischer Quellwert nicht positiv; bleibt im Originalparameter erhalten. Kein aufgeloester physikalischer Stoffwert. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Thermischer Quellwert nicht positiv; bleibt im Originalparameter erhalten. Kein aufgeloester physikalischer Stoffwert. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Thermischer Quellwert nicht positiv; bleibt im Originalparameter erhalten. Kein aufgeloester physikalischer Stoffwert. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Thermischer Quellwert nicht positiv; bleibt im Originalparameter erhalten. Kein aufgeloester physikalischer Stoffwert. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Thermischer Quellwert nicht positiv; bleibt im Originalparameter erhalten. Kein aufgeloester physikalischer Stoffwert. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Thermischer Quellwert nicht positiv; bleibt im Originalparameter erhalten. Kein aufgeloester physikalischer Stoffwert. |
-| `envimet:SOIL:–` | volumetrische_waermekapazitaet | Thermischer Quellwert nicht positiv; bleibt im Originalparameter erhalten. Kein aufgeloester physikalischer Stoffwert. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Thermischer Quellwert nicht positiv; bleibt im Originalparameter erhalten. Kein aufgeloester physikalischer Stoffwert. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Thermischer Quellwert nicht positiv; bleibt im Originalparameter erhalten. Kein aufgeloester physikalischer Stoffwert. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Quellfeld 0 ist hier kein verwendbarer thermischer Stoffwert; PALM berechnet feuchteabhaengig. Originalwert steht in quellparameter. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Quellfeld 0 ist hier kein verwendbarer thermischer Stoffwert; PALM berechnet feuchteabhaengig. Originalwert steht in quellparameter. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Quellfeld 0 ist hier kein verwendbarer thermischer Stoffwert; PALM berechnet feuchteabhaengig. Originalwert steht in quellparameter. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Thermischer Quellwert nicht positiv; bleibt im Originalparameter erhalten. Kein aufgeloester physikalischer Stoffwert. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Quellfeld 0 ist hier kein verwendbarer thermischer Stoffwert; PALM berechnet feuchteabhaengig. Originalwert steht in quellparameter. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Quellfeld 0 ist hier kein verwendbarer thermischer Stoffwert; PALM berechnet feuchteabhaengig. Originalwert steht in quellparameter. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Thermischer Quellwert nicht positiv; bleibt im Originalparameter erhalten. Kein aufgeloester physikalischer Stoffwert. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Thermischer Quellwert nicht positiv; bleibt im Originalparameter erhalten. Kein aufgeloester physikalischer Stoffwert. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Thermischer Quellwert nicht positiv; bleibt im Originalparameter erhalten. Kein aufgeloester physikalischer Stoffwert. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Thermischer Quellwert nicht positiv; bleibt im Originalparameter erhalten. Kein aufgeloester physikalischer Stoffwert. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Thermischer Quellwert nicht positiv; bleibt im Originalparameter erhalten. Kein aufgeloester physikalischer Stoffwert. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Thermischer Quellwert nicht positiv; bleibt im Originalparameter erhalten. Kein aufgeloester physikalischer Stoffwert. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Quellfeld 0 ist hier kein verwendbarer thermischer Stoffwert; PALM berechnet feuchteabhaengig. Originalwert steht in quellparameter. |
-| `envimet:SOIL:–` | volumetrische_waermekapazitaet | Thermischer Quellwert nicht positiv; bleibt im Originalparameter erhalten. Kein aufgeloester physikalischer Stoffwert. |
-| `envimet:SOIL:–` | waermeleitfaehigkeit | Thermischer Quellwert nicht positiv; bleibt im Originalparameter erhalten. Kein aufgeloester physikalischer Stoffwert. |
+| `aufbau:schule_buero_aussenwand_wdvs` | eigenschaften | Schichtaufbau; Eigenschaften bei den Schichtmaterialien |
+| `aufbau:schule_buero_flachdach` | eigenschaften | Schichtaufbau; Eigenschaften bei den Schichtmaterialien |
 | `klimacheck:laufvorgaben` | eigenschaften | Modell-/Initialisierungsparameter im Originalformat; keine gemeinsamen Stoffeigenschaften definiert. |
 | `palm:belagaufbau:1` | eigenschaften | Schichtdefinition; Eigenschaften liegen bei den referenzierten Materialien. |
 | `palm:belagaufbau:10` | eigenschaften | Schichtdefinition; Eigenschaften liegen bei den referenzierten Materialien. |

@@ -11,13 +11,21 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO/"scripts"))
+sys.path.insert(0, str(REPO/"core"))
 import materialdatenbank_extrahieren as extraction
+from klimacheck_core import materialbestand as mb
+
+OFFEN = json.loads((REPO/"core/klimacheck_core/materialdatenbank.json").read_text())
+LOKAL = mb.lokaler_pfad()
+HAT_LOKAL = LOKAL.exists()
+GESAMT = mb.laden(lokal=True) if HAT_LOKAL else OFFEN
+nur_lokal = unittest.skipUnless(HAT_LOKAL, "lokaler ENVI-met-Teil fehlt (KC_DATEN/gemeinsam/envimet)")
 
 
 class Materialdatenbank(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.db=json.loads((REPO/"core/klimacheck_core/materialdatenbank.json").read_text())
+        cls.db=GESAMT
         cls.entries=cls.db["eintraege"]
 
     def value(self, ident, key):
@@ -40,6 +48,7 @@ class Materialdatenbank(unittest.TestCase):
         self.assertAlmostEqual(stack[3]["dicke_m"],.06)
         self.assertIsNone(stack[-1]["material_ref"])  # Bodenvorgabe, kein Stoff lambda=9999999.9
 
+    @nur_lokal
     def test_projektkorrektur_und_ursprung_bleiben_erhalten(self):
         # material_quellen.csv: korrigierter Default-Plaster, rho=1350, c=1000, lambda=.56.
         mat=self.entries["envimet:MATERIAL:–"]["eigenschaften"]
@@ -81,6 +90,7 @@ class Materialdatenbank(unittest.TestCase):
         self.assertEqual(self.value("solweig:port:Concrete_wall","waermeleitfaehigkeit"),1.7)
         self.assertIsNone(self.value("solweig:processing:Dark_asphalt","spezifische_waermekapazitaet"))
 
+    @nur_lokal
     def test_greening_substrat_und_effektive_legacy_daemmung(self):
         # GREENING/–: drei Substratschichten zu 5 cm; Pflanzenreferenz bleibt erhalten.
         green=self.entries["envimet:GREENING:–"]
@@ -91,6 +101,7 @@ class Materialdatenbank(unittest.TestCase):
         self.assertAlmostEqual(rec["eigenschaften"]["waermewiderstand"]["wert"],.08/.07)
         self.assertEqual(len(rec["schichten"]),1)
 
+    @nur_lokal
     def test_nicht_verwendeter_nullwert_ist_keine_bodenleitfaehigkeit(self):
         rec=self.entries["envimet:SOIL:–"]
         self.assertIsNone(rec["eigenschaften"]["waermeleitfaehigkeit"]["wert"])
@@ -105,6 +116,7 @@ class Materialdatenbank(unittest.TestCase):
                     self.assertIn(ev["quelle"],self.db["quellen"])
                     self.assertGreater(ev["zeile"],0)
 
+    @nur_lokal
     def test_pflanzenprofile_haben_getrennte_wurzel_und_blattgeometrie(self):
         plants=[p for p in self.entries.values() if p.get("blattprofil_1d")]
         self.assertTrue(plants)
@@ -172,8 +184,9 @@ class Leseregeln(unittest.TestCase):
         self.assertIn("RAD-Profile",rec["normalisierung_offen"])
         self.assertIn("LAD-Profile",rec["normalisierung_offen"])
 
+    @nur_lokal
     def test_bestand_hat_erklaerte_nullwerte_und_literaturstatus(self):
-        data=json.loads((REPO/"core/klimacheck_core/materialdatenbank.json").read_text())
+        data=GESAMT
         for rec in data["eintraege"].values():
             for group in ["eigenschaften","quellparameter"]:
                 for prop in rec[group].values():
@@ -199,10 +212,66 @@ class Leseregeln(unittest.TestCase):
         self.assertEqual(lines["/a/wert"],2)
         self.assertEqual(lines["/b/wert"],3)
 
+    @nur_lokal
     def test_pflanzenvarianten_nicht_weggeworfen(self):
-        db=json.loads((REPO/"core/klimacheck_core/materialdatenbank.json").read_text())
+        db=GESAMT
         self.assertIn("envimet:PLANT3D:–:variante:2",db["eintraege"])
         self.assertIn("auswahl_offen",db["eintraege"]["envimet:PLANT3D:–"])
+
+
+class OffenerTeil(unittest.TestCase):
+    """Der versionierte Teil enthält keine ENVI-met-Datenbankinhalte (Entscheidung 21.11.2026)."""
+
+    def test_keine_envimet_eintraege_quellen_oder_werte(self):
+        text=(REPO/"core/klimacheck_core/materialdatenbank.json").read_text()
+        self.assertEqual(OFFEN.get("teil"),"offen")
+        self.assertFalse([k for k in OFFEN["eintraege"] if k.startswith("envimet:")])
+        self.assertNotRegex(text,r"envimet:[A-Z0-9]+:")
+        self.assertNotIn(".edb",text)
+        self.assertNotIn("Ausgangswert ",text.replace("Ausgangswerte",""))
+        self.assertFalse([k for k in OFFEN["quellen"] if mb.ENVI_QUELLEN.search(k)])
+        self.assertNotIn("envimet:",(REPO/"docs/materialdatenbank.md").read_text())
+
+    def test_projektmaterialien_nur_mit_freiem_beleg(self):
+        bib=extraction._bibschluessel();flach=0
+        for ident,rec in OFFEN["eintraege"].items():
+            if ident.split(":")[0] not in set(extraction.PROJEKT_KATEGORIE.values()):continue
+            flach+=1
+            self.assertIn("envimet_id",rec["zuordnungen"])
+            for prop in rec["eigenschaften"].values():
+                self.assertTrue(prop["belege"]);self.assertTrue(all(extraction._frei(ev,bib) for ev in prop["belege"]))
+            for lg in rec.get("schichten",[]):
+                self.assertTrue(all(extraction._frei(ev,bib) for ev in lg["belege"]))
+        self.assertGreater(flach,0)
+
+    def test_belege_haben_quellen(self):
+        for rec in OFFEN["eintraege"].values():
+            for ev in mb._alle_belege(rec):
+                if ev.get("quelle"):self.assertIn(ev["quelle"],OFFEN["quellen"])
+
+    def test_aufteilen_und_zusammenfuehren(self):
+        ev={"quelle":"repository:x.py","zeile":1};edb={"quelle":"repository:legacy/a.edb","zeile":2}
+        daten={"schema_version":"0.2","quellen":{"repository:x.py":{},"repository:legacy/a.edb":{}},
+               "eintraege":{"palm:a":{"id":"palm:a","eigenschaften":{"albedo":{"wert":.3,"belege":[ev]}}},
+                            "envimet:MATERIAL:X":{"id":"envimet:MATERIAL:X","eigenschaften":{"albedo":{"wert":.4,"belege":[edb]}}},
+                            "legacy:r":{"id":"legacy:r","eigenschaften":{},"referenzen":{"a":"envimet:MATERIAL:X"}}},
+               "regeln":{"envimet_probe":{"belege":[edb]},"palm_gitter":{"belege":[ev]}},"abdeckung":[],"befunde":[],
+               "aufbereitung":{"einheitenkorrekturen":[{"id":"envimet:MATERIAL:X"}]}}
+        offen,lokal=mb.aufteilen(daten)
+        self.assertEqual(set(offen["eintraege"]),{"palm:a"})
+        self.assertEqual(set(lokal["eintraege"]),{"envimet:MATERIAL:X","legacy:r"})
+        self.assertEqual(set(offen["quellen"]),{"repository:x.py"})
+        self.assertEqual(offen["aufbereitung"]["einheitenkorrekturen"],[])
+        self.assertEqual(set(mb.zusammenfuehren(offen,lokal)["eintraege"]),set(daten["eintraege"]))
+        self.assertLess(mb.vorrang("palm:a"),mb.vorrang("material:a"));self.assertEqual(mb.vorrang("envimet:X"),len(mb.VORRANG)-1)
+
+    def test_repository_ohne_envimet_dateien(self):
+        import subprocess
+        dateien=subprocess.run(["git","ls-files"],cwd=REPO,capture_output=True,text=True).stdout.split()
+        if not dateien:self.skipTest("kein git")
+        erlaubt=("legacy/",)                              # eingefroren; Bereinigung der Historie später
+        self.assertFalse([d for d in dateien if d.endswith(".edb") and not d.startswith(erlaubt)])
+        self.assertFalse([d for d in dateien if "/belege/envimet_" in d])
 
 
 if __name__=="__main__":unittest.main()

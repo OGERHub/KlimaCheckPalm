@@ -60,6 +60,16 @@ Belege: [Architektur](../ARCHITECTURE.md#gemeinsamer-materialbestand-entwicklung
 [Katalog und Zellüberschreibungen:348](../core/klimacheck_core/palm_treiber.py#L348),
 [Vorrangregel der Bäume:73](../core/klimacheck_core/palm_baum.py#L73).
 
+## Aufteilung offen/lokal (21.11.2026)
+
+Der versionierte Bestand enthält keine ENVI-met-Datenbankwerte mehr. Die 734 `envimet:*`- und daraus
+abgeleiteten Legacy-Einträge, ENVI-met-Regeln und -Quellen stehen im lokalen Teil
+`<KC_DATEN>/gemeinsam/envimet/materialdatenbank_envimet.json`; `klimacheck_core.materialbestand.laden(lokal=True)`
+führt beide Teile nur zum Nachvollzug zusammen. Belegte Projektwerte (Literatur aus `literatur.bib` oder
+PALM) stehen als flache Einträge `material:`, `aufbau:`, `boden:`, `pflanze_1d:` im offenen Teil, mit
+Projekten und Liste als Herkunft. Ein Test prüft, dass der offene Teil, der Bericht und das Repository
+(außer dem eingefrorenen `legacy/`) keine ENVI-met-Einträge, -Datenbanken oder -Bildschirmfotos enthalten.
+
 ## Erledigte Korrekturen
 
 Alle folgenden Punkte sind in `26acce9` enthalten. Die ausführlichen Einzelwerte,

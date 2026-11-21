@@ -5,6 +5,7 @@
   "required": ["schema_version", "erstellt_utc", "repo_commit", "quellen", "eintraege", "regeln", "abdeckung", "befunde", "aufbereitung"],
   "properties": {
     "schema_version": {"const": "0.2"},
+    "teil": {"enum": ["offen", "lokal_envimet", "offen+lokal_envimet"], "description": "offen: versionierter Teil ohne ENVI-met-Datenbankwerte; lokal_envimet: nur unter KC_DATEN"},
     "erstellt_utc": {"type": "string"},
     "repo_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
     "quellen": {

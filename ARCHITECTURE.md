@@ -60,6 +60,16 @@ nachvollziehbar. Wiederholbarer Extraktor: `scripts/materialdatenbank_extrahiere
 Vertrag: `spec/materialdatenbank.schema.json`; Umfang, Belege und Inkonsistenzen:
 [Materialdatenbank](docs/materialdatenbank.md).
 
+Ziel (Festlegung 21.11.2026): Die Datenbank wird der einzige gepflegte Ort aller
+Parametrisierungen; PALM ist das Referenzsystem und hat Vorrang. Werte anderer Modellfamilien
+(ENVI-met, SOLWEIG, MITRAS als Beispiel) sind eigene Kalibrierungen und werden nicht 1:1
+übertragen; ein leichter eigener Kern oder SOLWEIG soll später dieselbe Parametrisierung lesen.
+Der Bestand ist geteilt: Der versionierte Teil enthält PALM, SOLWEIG, Katalog, Legacy und die
+belegten Projektmaterialien als flache Einträge (`material:`, `aufbau:`, `boden:`,
+`pflanze_1d:`, ENVI-met-Kennung nur als Zuordnung); alles aus einer ENVI-met-Datenbank steht im
+lokalen Teil `<KC_DATEN>/gemeinsam/envimet/materialdatenbank_envimet.json`. Lader und Vorrang:
+`core/klimacheck_core/materialbestand.py`.
+
 Dies ist zunächst ein extrahierter Referenzbestand, noch kein vollständiger
 Szenenresolver. Produktive Adapter, Fallbau und Weboberfläche nutzen ihre bisherigen
 Eingaben. Die Umstellung auf diesen Bestand ist ein eigener späterer Schritt mit
