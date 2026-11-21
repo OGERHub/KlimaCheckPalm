@@ -70,7 +70,8 @@ def startpasswort() -> str:
 # ---------------------------------------------------------------- Datenmodell
 
 def leer() -> dict:
-    return {"version": VERSION, "zugaenge": {}, "projekte": {},
+    return {"version": VERSION, "bereiche": {HAUPT: {"name": "Allgemein", "obergruppe": None}},
+            "zugaenge": {}, "projekte": {},
             "legacy": {"projekt": LEGACY, "stamm_szenarien": ["ist"], "stamm_laeufe": []},
             "szenarioeigentum": {}, "laufordnung": {}}
 
@@ -88,6 +89,12 @@ def pruefe(d: dict) -> dict:
     """Strukturprüfung; wirft ValueError mit konkreter Stelle."""
     if d.get("version") != VERSION:
         raise ValueError("Nutzerdatei hat nicht das Zugangsmodell 2")
+    bereiche = d.get("bereiche", {})
+    for b, e in bereiche.items():
+        if not KENNUNG.match(b) or not isinstance(e.get("name"), str):
+            raise ValueError(f"Bereich {b!r}: Kennung und Name erforderlich")
+        if e.get("obergruppe") is not None and e["obergruppe"] not in bereiche:
+            raise ValueError(f"Bereich {b}: Obergruppe {e['obergruppe']} fehlt")
     ids, logins = set(), set()
     for key, z in d["zugaenge"].items():
         if key != z.get("login") or not LOGIN.match(key):
@@ -95,8 +102,8 @@ def pruefe(d: dict) -> dict:
         for feld in ("id", "passwort", "profil", "bereich", "sitzungsrevision"):
             if feld not in z:
                 raise ValueError(f"Zugang {key}: Feld {feld} fehlt")
-        if not KENNUNG.match(z["bereich"]):
-            raise ValueError(f"Zugang {key}: ungültiger Bereich")
+        if z["bereich"] not in bereiche:
+            raise ValueError(f"Zugang {key}: Bereich {z['bereich']} nicht angelegt")
         if z["id"] in ids:
             raise ValueError(f"Zugang {key}: doppelte id")
         ids.add(z["id"]); logins.add(key)
@@ -109,8 +116,8 @@ def pruefe(d: dict) -> dict:
             raise ValueError(f"Projekt {sid}: Eigentümer ist kein Zugang")
         if p.get("freigabe", "keine") not in FREIGABEN:
             raise ValueError(f"Projekt {sid}: Freigabe {p.get('freigabe')!r} unbekannt")
-        if not KENNUNG.match(p.get("bereich", HAUPT)):
-            raise ValueError(f"Projekt {sid}: ungültiger Bereich")
+        if p.get("bereich", HAUPT) not in bereiche:
+            raise ValueError(f"Projekt {sid}: Bereich {p.get('bereich')} nicht angelegt")
     lg = d["legacy"]
     if not isinstance(lg.get("stamm_szenarien"), list) or not isinstance(lg.get("stamm_laeufe"), list):
         raise ValueError("Legacy-Stamm: Listen erwartet")
@@ -245,7 +252,8 @@ def migrieren(alt: dict, plan: dict) -> tuple[dict, dict]:
     Das bisherige Token wird Startpasswort (nur gehasht gespeichert). Rückgabe: (neu, bericht).
     """
     neu = leer()
-    bericht = {"zugaenge": [], "projekte": [], "hinweise": []}
+    neu["bereiche"].update(copy.deepcopy(plan.get("bereiche", {})))
+    bericht = {"zugaenge": [], "projekte": [], "hinweise": [], "verschieben": [], "archiviert": []}
     idmap = {}
     for key, n in alt.get("benutzer", {}).items():
         p = plan["zugaenge"].get(key)
@@ -264,7 +272,8 @@ def migrieren(alt: dict, plan: dict) -> tuple[dict, dict]:
                                     "bereich": z["bereich"], "beobachter": z["beobachter"],
                                     "vorher_projekte": list(n.get("projekte", []))})
     for login, p in plan.get("neue_zugaenge", {}).items():
-        z, _ = klonen(neu, p["klon_von"], login)
+        z, pw = klonen(neu, p["klon_von"], login)
+        bericht.setdefault("startpasswoerter", {})[login] = pw     # nur zur einmaligen Ausgabe, nie gespeichert
         bericht["zugaenge"].append({"login": login, "aktion": f"Klon von {p['klon_von']}", "profil": z["profil"]})
     logins = {z["login"]: z["id"] for z in neu["zugaenge"].values()}
     for sid, p in plan["projekte"].items():
@@ -278,6 +287,18 @@ def migrieren(alt: dict, plan: dict) -> tuple[dict, dict]:
     neu["legacy"].update(copy.deepcopy(plan.get("legacy", {})))
     for feld in ("szenarioeigentum", "laufordnung"):
         neu[feld] = copy.deepcopy(alt.get(feld, {}))
+    for v in plan.get("verschieben", []):                       # Szenario in eigenes Projekt (Dateien: Skript)
+        if v["nach"] not in neu["projekte"]:
+            raise ValueError(f"Verschieben nach {v['nach']}: Projekt fehlt im Plan")
+        alt_key, neu_key = f"{v['von']}/{v['szenario']}", f"{v['nach']}/{v['szenario']}"
+        if alt_key in neu["szenarioeigentum"]:
+            neu["szenarioeigentum"][neu_key] = neu["szenarioeigentum"].pop(alt_key)
+        bericht["verschieben"].append({**v, "von_key": alt_key, "nach_key": neu_key})
+    for fall in plan.get("archivieren", []):
+        e = neu["laufordnung"].setdefault(fall, {"ersteller_id": "altbestand", "ersteller": "Altbestand",
+                                                 "erstellt": jetzt()})
+        e["archiviert"] = True
+        bericht["archiviert"].append(fall)
     if alt.get("arbeitsraeume") or alt.get("referenzen"):
         bericht["hinweise"].append("Arbeitsräume/Referenzen im Bestand: im Plan als Projekte abbilden")
     return pruefe(neu), bericht

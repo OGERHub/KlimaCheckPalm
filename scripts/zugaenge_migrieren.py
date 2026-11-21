@@ -67,6 +67,49 @@ def laeufe() -> list[tuple[str, str | None, str | None, bool]]:
     return aus
 
 
+def standort_von(sid: str) -> str:
+    """wie Speicher.standort_von: eigenes Paket, sonst Verweis in projekt.json."""
+    pr = daten() / "projekte" / sid
+    if (pr / "paket" / "paket.json").exists():
+        return sid
+    return json.loads((pr / "projekt.json").read_text(encoding="utf-8")).get("standort", sid)
+
+
+def verschieben(v: dict, titel: str, schreiben: bool) -> list[str]:
+    """Szenario v["szenario"] von Projekt v["von"] in Projekt v["nach"]; legt das Zielprojekt wie
+    Speicher.projekt_anlegen an (Verweis auf den Standort, Klimabedingungen übernommen). Gibt die Schritte zurück."""
+    P = daten() / "projekte"
+    ziel, quelle = P / v["nach"], P / v["von"] / "varianten"
+    schritte = []
+    if not (ziel / "projekt.json").exists():
+        ref = standort_von(v["von"])
+        q = json.loads((P / ref / "projekt.json").read_text(encoding="utf-8"))
+        klima = []
+        for k in q.get("klima", []):
+            k = dict(k)
+            for f in ("rezept", "reihe"):
+                if k.get(f) and not Path(k[f]).is_absolute() and not k[f].startswith(("~", "../")):
+                    k[f] = str(Path("..") / ref / k[f])
+            klima.append(k)
+        d = {"titel": titel or f"Projekt {v['nach']} am Standort {ref}", "standort": ref, "varianten": [],
+             "klima": klima, "rechnung": list(q.get("rechnung", [])), "batch": f"{v['nach']}_projekt",
+             "angelegt": datetime.now().astimezone().isoformat(timespec="seconds")}
+        schritte.append(f"Projekt {v['nach']} anlegen (Standort {ref})")
+        if schreiben:
+            (ziel / "varianten").mkdir(parents=True)
+            (ziel / "projekt.json").write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    for alt in (quelle / f"{v['szenario']}.json", quelle / ".verlauf" / v["szenario"]):
+        if alt.exists():
+            neu = ziel / "varianten" / alt.relative_to(quelle)
+            if neu.exists():
+                raise SystemExit(f"Ziel gibt es schon: {neu}")
+            schritte.append(f"{alt.relative_to(P)} -> {neu.relative_to(P)}")
+            if schreiben:
+                neu.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(alt), str(neu))
+    return schritte
+
+
 def vorher(alt: dict, profile: dict, key: str, L) -> tuple[list[str], int]:
     """Näherung der bisherigen Regeln (Projektliste ∩ Profil, Szenariolisten, Altbestand)."""
     n = alt["benutzer"][key]
@@ -94,7 +137,7 @@ def main(argv=None) -> int:
     plan = json.loads(o.plan.read_text(encoding="utf-8"))
     profile = json.loads((o.profile or daten() / "gemeinsam/unterrichtsprofile.json").read_text(encoding="utf-8"))["profile"]
     neu, bericht = za.migrieren(alt, plan)
-    alle, L = projekte(), laeufe()
+    alle, L = sorted(set(projekte()) | set(neu["projekte"])), laeufe()   # Plan-Projekte vor dem Anlegen mitzählen
     rueck = {v["login"]: k for k, v in plan["zugaenge"].items() if not v.get("entfernen")}
     print(f"Projekte {len(alle)}, Läufe {len(L)}; ohne Projektzuordnung: "
           f"{', '.join(f for f, sid, sz, _ in L if not sid or not sz) or '-'}\n")
@@ -124,9 +167,16 @@ def main(argv=None) -> int:
           + (f"; noch nicht vorhanden: {fehlt}" if fehlt else ""))
     for h in bericht["hinweise"]:
         print("Hinweis:", h)
+    for v in bericht["verschieben"]:
+        titel = plan["projekte"][v["nach"]].get("titel", "")
+        print("\nVerschieben:", *verschieben(v, titel, False), sep="\n  ")
+    if bericht["archiviert"]:
+        print(f"\nArchiviert ({len(bericht['archiviert'])}):", ", ".join(bericht["archiviert"]))
     if not o.schreiben:
         print("\nTrockenlauf: nichts geschrieben.")
         return 0
+    for v in bericht["verschieben"]:
+        verschieben(v, plan["projekte"][v["nach"]].get("titel", ""), True)
     sicherung = o.alt.with_name(o.alt.name + ".modell1-" + datetime.now().strftime("%Y%m%d-%H%M%S"))
     shutil.copy2(o.alt, sicherung)
     with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=o.alt.parent, delete=False) as f:

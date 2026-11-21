@@ -9,6 +9,7 @@ from klimacheck_web import zugaenge as za  # noqa: E402
 
 def bestand():
     d = za.leer()
+    d["bereiche"]["steinmuehle"] = {"name": "Steinmühle", "obergruppe": None}
     for login, bereich, beob in (("schicke", "haupt", False), ("stonemill", "steinmuehle", False),
                                  ("steinmuehle_gruppe", "steinmuehle", False), ("kurs", "haupt", False),
                                  ("beobachtung", "haupt", True)):
@@ -126,7 +127,8 @@ class Verwaltung(unittest.TestCase):
                 "neue_zugaenge": {"steinmuehle_gruppe": {"klon_von": "stonemill"}},
                 "projekte": {"liebig": {"eigentuemer": "schicke"},
                              "steinmuehle": {"eigentuemer": "stonemill", "bereich": "steinmuehle", "freigabe": "bereich"}},
-                "legacy": {"stamm_szenarien": ["ist"], "stamm_laeufe": ["legacy_hof_ist_les"]}}
+                "legacy": {"stamm_szenarien": ["ist"], "stamm_laeufe": ["legacy_hof_ist_les"]},
+                "bereiche": {"steinmuehle": {"name": "Steinmühle", "obergruppe": None}}}
         neu, bericht = za.migrieren(alt, plan)
         self.assertEqual(set(neu["zugaenge"]), {"schicke", "stonemill", "steinmuehle_gruppe"})
         self.assertEqual(neu["zugaenge"]["schicke"]["id"], "aaa")              # Erstellerverweise bleiben
@@ -136,6 +138,16 @@ class Verwaltung(unittest.TestCase):
         self.assertIn({"login": "?", "aktion": "entfernt"}, bericht["zugaenge"])
         with self.assertRaises(ValueError):
             za.migrieren(alt, {**plan, "zugaenge": {"a@x": {"login": "schicke"}}})   # Plan unvollständig
+        plan2 = {**plan, "bereiche": {**plan["bereiche"], "lehre_uni": {"name": "Lehre Universität", "obergruppe": None}},
+                 "projekte": {**plan["projekte"], "liebig_kurs": {"eigentuemer": "stonemill", "bereich": "lehre_uni",
+                                                                  "kopie_von": "liebig"}},
+                 "verschieben": [{"von": "liebig", "szenario": "x", "nach": "liebig_kurs"}],
+                 "archivieren": ["kb_a_r180"]}
+        neu, bericht = za.migrieren(alt, plan2)
+        self.assertIn("liebig_kurs/x", neu["szenarioeigentum"]); self.assertNotIn("liebig/x", neu["szenarioeigentum"])
+        self.assertTrue(neu["laufordnung"]["kb_a_r180"]["archiviert"])
+        with self.assertRaises(ValueError):                                     # Bereich muss angelegt sein
+            za.migrieren(alt, {**plan2, "bereiche": {}})
 
 
 if __name__ == "__main__":
