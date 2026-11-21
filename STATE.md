@@ -51,10 +51,11 @@ Zurück: Sicherung `benutzer_profile.json.modell1-<Zeitstempel>` zurückkopieren
 
 ### Danach, in dieser Reihenfolge
 
-1. **Webserver und Modellkern trennbar machen** (Zielbild in [ARCHITECTURE.md](ARCHITECTURE.md#zielbild-webserver-modellkern-und-nutzerdaten-getrennt-festlegung-21112026)):
-   gemeinsamer Netzspeicher bleibt; Aufträge und Laufstatus über Dateien statt Prozessstart und `/proc` im
-   Webserver. Erst die Stellen im Code auflisten und mit dem Projektleiter die Reihenfolge festlegen.
-2. **Leerprojekt als Standard für individuelle Zugänge** (Festlegung 21.11.): ohne Open Data ein Quadrat von
+1. **Webserver und Rechenknoten trennen** (vordringlich nach Ausfall des Hauptservers, 21.11.): Konzept
+   [Verteilter Betrieb](docs/verteilter-betrieb.md) zur Abstimmung; Aufträge und Status als Dateien in der
+   gemeinsamen Ablage, `KC_ROLLE`, Dienst auf dem Rechenknoten.
+2. **Leerprojekt als Standard für individuelle Zugänge** (Festlegung 21.11.; erste Anwendung der Trennung,
+   [Verteilter Betrieb, Abschnitt 7](docs/verteilter-betrieb.md#7-leerprojekt-erste-anwendung)): ohne Open Data ein Quadrat von
    100 × 100 m mit leerem Ist; ein Luftbild hochladen und im Quadrat verschieben, bis es so liegt wie gewünscht,
    dann darauf digitalisieren. Heute nimmt „Plan hochladen“ nur georeferenzierte GeoTIFF
    (`web/klimacheck_web/plan.py`). Zu klären: Einheit (Meter) und Gitterweite, Drehen und Maßstab des Bildes
@@ -75,7 +76,7 @@ Testberichte gelten für den jeweils dokumentierten Stand und Prüfumfang.
 | Thread-Aussetzer | Ursache offen. Der Hauptthread hat inzwischen wieder geantwortet; andere Antwortläufe bleiben unterbrochen. Statuswechsel sind kein Ursachenbeleg. Diagnose und Beleglücken: [Arbeitsfortsetzung](docs/arbeitsfortsetzung.md#thread-aussetzer). |
 | Dienstbetrieb | Skripte und Vorlagen vorbereitet; unabhängige Sicherheitsprüfung offen. Zuerst Rechtepfade, Dateieigentum, Nutzerwechsel und feste Neustartziele lesend prüfen. Keine Installation oder Aktivierung durch Agenten; generelles [Verbot der Rechteerhöhung](AGENTS.md#arbeitsweise). |
 | Webimplementierung | Assistent, Freigaben, Versionierung, Ergebniskatalog und Neuigkeiten im Arbeitsstand. Vorhandene isolierte Nachweise sind unten aufgeführt; der aktuelle Backendstand im laufenden Dienst ist nicht bestätigt. Nächster Schritt ist die gezielte Prüfung dieser Nutzerabläufe ohne produktiven Neustart. |
-| Übertrag ENVI-met → PALM | Festgelegt und umgesetzt 21.11.: nur PALM- und Literaturwerte, ENVI-met lokal, KAM-Pakete neu gebaut; Herkunftsprüfung 0 ungeklärte Werte. Offen: KAM-Läufe neu rechnen, Datenordner committen. Lage beider Modelle bestätigt (21.11.). [V2-Bericht, Übertrag](docs/v2-bericht.md#übertrag-envi-met--palm-stand-21112026) |
+| Übertrag ENVI-met → PALM | Festgelegt und umgesetzt 21.11.; Abnahmetests nachgeschoben (Projektleiter 21.11.): nur PALM- und Literaturwerte, ENVI-met lokal, KAM-Pakete neu gebaut; Herkunftsprüfung 0 ungeklärte Werte. Offen: KAM-Läufe neu rechnen, Datenordner committen. Lage beider Modelle bestätigt (21.11.). [V2-Bericht, Übertrag](docs/v2-bericht.md#übertrag-envi-met--palm-stand-21112026) |
 | V2-Referenzzustand | Eigener Strang für einen späteren zweiten Rechenweg, keine Bedingung für die Rechenbasis: Standortstufe und synthetischer Transportvergleich umgesetzt, realer Paket-/Resolver-Fallvergleich (O08) offen. [Offene Schritte](docs/v2-bericht.md#offene-schritte-und-abnahmekriterien) |
 | Fachliche Lücken | Pflanzenprofile/Varianten und Originalbelege offen; eigenschaftsweise unabhängig bearbeitbar. [O06/O07](docs/v2-bericht.md#offene-schritte-und-abnahmekriterien). |
 | Weitere Rechenkerne | Legacy-Fortführung, reduzierter PALM-Weg und SOLWEIG bleiben Optionen; keine Auswahl oder neue Implementierung beschlossen. Erst Prozesse, Reduktionen und Vergleichsfälle festlegen. [O09](docs/v2-bericht.md#offene-schritte-und-abnahmekriterien). |

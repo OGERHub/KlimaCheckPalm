@@ -192,3 +192,5 @@ Drei Teile sollen getrennt liegen können: der **Webserver** (Oberfläche, Szena
   - Offen: wo `fall_bauen.py` läuft (braucht Geo-Bibliotheken und palm_csd), Dateisperren im Netzspeicher,
     Benutzerkennungen und Uhrzeit beider Rechner.
 - **Später (etwa V3):** der Nutzerteil auch lokal beim Nutzer.
+- Ausgearbeitetes Konzept mit Auftrags- und Statusdateien, Rollen und Reihenfolge:
+  [Verteilter Betrieb](docs/verteilter-betrieb.md).
