@@ -55,7 +55,7 @@ Zurück: Sicherung `benutzer_profile.json.modell1-<Zeitstempel>` zurückkopieren
    [Verteilter Betrieb](docs/verteilter-betrieb.md) zur Abstimmung; Aufträge und Status als Dateien in der
    gemeinsamen Ablage, `KC_ROLLE`, Dienst auf dem Rechenknoten.
 2. **Leerprojekt als Standard für individuelle Zugänge** (Festlegung 21.11.; erste Anwendung der Trennung,
-   [Verteilter Betrieb, Abschnitt 7](docs/verteilter-betrieb.md#7-leerprojekt-erste-anwendung)): ohne Open Data ein Quadrat von
+   [Verteilter Betrieb, Abschnitt 9](docs/verteilter-betrieb.md#9-leerprojekt-erste-anwendung)): ohne Open Data ein Quadrat von
    100 × 100 m mit leerem Ist; ein Luftbild hochladen und im Quadrat verschieben, bis es so liegt wie gewünscht,
    dann darauf digitalisieren. Heute nimmt „Plan hochladen“ nur georeferenzierte GeoTIFF
    (`web/klimacheck_web/plan.py`). Zu klären: Einheit (Meter) und Gitterweite, Drehen und Maßstab des Bildes

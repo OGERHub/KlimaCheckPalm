@@ -126,8 +126,73 @@ Datenmenge über das Netz: je Lauf einmal die Ausgabe am Ende (Beispiel: `kc_ope
 derzeit 5,9 GB), dazu Lesezugriffe des Webs beim Anzeigen. Die Netzwerk-Erreichbarkeit nach außen
 (Tunnel) liegt nur am Webknoten.
 
-## 6. Reihenfolge
+## 6. Rechner austauschbar halten
 
+Hardware (Angabe des Projektleiters 21.11.): hal2 ist der Laptop und nicht der Rechenknoten. Webknoten wird
+ein älterer Desktop mit vier Kernen und ausreichend RAM und Platte; Rechenknoten der große Rechner oder ein
+älterer Hochleistungsrechner. Beide sollen austauschbar sein.
+
+- **Der Rechenknoten misst sich selbst.** Der vorhandene Ressourcenplaner (`core/klimacheck_core/ressourcen.py`)
+  liest zur Laufzeit die physischen Kerne (sysfs) und den verfügbaren Speicher (`/proc/meminfo`) und lässt
+  einen Lauf nur zu, wenn er in „physische Kerne minus zwei“ und eine RAM-Reserve von mindestens 20 % passt
+  (Festlegung 18.11.). Das gilt unverändert auf jedem Rechner; seine Sperrdatei liegt künftig auf der lokalen
+  Platte des Knotens, nicht auf der Freigabe.
+- **Knotenprofil statt fester Werte:** Kerne je PALM-Lauf (`-X` in `KC_PALMRUN_OPTIONEN`, heute fest 8),
+  Pfade zu palmrun und PALM-meteo, lokaler PALM-Arbeitsordner stehen in der Umgebung des Knotens, nicht im
+  Rezept. Der Herzschlag meldet Kerne, RAM und Kerne je Lauf; die Oberfläche zeigt vor dem Start, ob ein Fall
+  auf den vorhandenen Knoten passt, statt ihn endlos warten zu lassen.
+- **Webknoten** braucht nur Python mit den Webpaketen; vier Kerne reichen, weil er nicht rechnet.
+
+## 7. Schutz
+
+**Ist-Zustand (nachgelesen):** Der Tunnel leitet die öffentliche Adresse auf `127.0.0.1:8008` des Rechners
+weiter. Ob vor dem Tunnel bei Cloudflare eine eigene Zugangsprüfung (Cloudflare Access) eingerichtet ist,
+steht nicht im Repository; die Tunnelkonfiguration wurde laut [Netzbetrieb](web/netzbetrieb.md) nie als
+öffentliches Deployment geprüft. Der Schutz liegt damit in der Anwendung, und er hängt an einer Zeile der
+Umgebungsdatei:
+
+- Mit `KC_PUBLIC_MODE=1` verlangt jede Seite eine Anmeldung (Token, künftig Login und Passwort), der
+  Adminbereich zusätzlich das Adminpasswort.
+- Mit `KC_PUBLIC_MODE=0` gilt der LAN-Modus: Anfragen von `127.0.0.1` brauchen keinen Schlüssel
+  (`web/klimacheck_web/zugang.py`, `lokal`). Über den Tunnel kommt **jede** Anfrage von `127.0.0.1`. Stünde der
+  Schalter auf 0, wäre die Oberfläche über die öffentliche Adresse ohne Anmeldung bedienbar (Adminbereich
+  weiter mit Passwort). `web/starten.sh` verhindert das nicht, weil 0 und `127.0.0.1` die Vorgaben sind.
+- Aus demselben Grund sieht die Sperre nach fünf falschen Adminpasswörtern je Minute nur eine Adresse
+  (`127.0.0.1`): Sie bremst alle zugleich und unterscheidet keine Angreifer.
+- Das Adminpasswort steht im Klartext in `umgebung.sh` und ist zugleich der Schlüssel, mit dem alle
+  Nutzersitzungen signiert werden.
+
+**Maßnahmen** (klein, vor dem Umzug):
+
+1. Anfragen, die über den Tunnel kommen (Kopf `Cf-Connecting-Ip`), nie als lokal behandeln; der LAN-Modus
+   ohne Schlüssel gilt nur ohne diesen Kopf. Damit hängt der Schutz nicht mehr an einem Schalter.
+2. Die Absenderadresse für Sperren und Protokoll aus `Cf-Connecting-Ip` nehmen, wenn die Anfrage vom lokalen
+   Tunnel kommt.
+3. Eigenen zufälligen Sitzungsschlüssel (`KC_SITZUNG_SCHLUESSEL`) statt des Adminpassworts; das Adminpasswort
+   nur noch als Hash speichern.
+4. Optional bei Cloudflare: Access-Regel nur für `/admin` und `/api/admin/*` (zweite Anmeldung beim Anbieter),
+   die normale Oberfläche bleibt ohne zusätzliche Hürde für Gruppen.
+
+**Rechenknoten an den Webknoten binden:**
+
+- Der Rechenknoten hat **keinen offenen Port** und ist von außen nicht erreichbar. Er spricht nur mit der
+  Freigabe im lokalen Netz; Tunnel und öffentliche Adresse bleiben allein am Webknoten.
+- Die Freigabe wird nur für die Adresse des jeweils anderen Rechners exportiert (NFS-Export auf eine IP,
+  `root_squash`).
+- **Aufträge sind signiert.** Webknoten und Rechenknoten teilen einen Knotenschlüssel, der nicht auf der
+  Freigabe liegt (je `~/.config/klimacheck/knoten.schluessel`, beim Koppeln einmal übertragen). Der Webknoten
+  unterschreibt jeden Auftrag (HMAC über Inhalt und Zeit); der Rechenknoten verwirft unsignierte oder zu alte
+  Aufträge.
+- **Der Rechenknoten führt keine Skripte von der Freigabe aus.** Wer auf die Freigabe schreiben kann, könnte
+  sonst über `starten.sh` beliebige Befehle auf dem Rechenknoten ausführen. Er erzeugt die Befehle selbst aus
+  dem geprüften Rezept (`fallrezept.laden`, Prüfsumme im signierten Auftrag) mit den vorhandenen Bausteinen
+  (`lauf_block`, `ressourcen_befehl`); `starten.sh` im Fallordner bleibt als lesbares Protokoll.
+- Koppeln ist ein einmaliger Schritt (Schlüssel erzeugen, auf beide Rechner, Freigabe einbinden); einen
+  Rechenknoten tauschen heißt: neuen Knoten koppeln, alten Schlüssel löschen.
+
+## 8. Reihenfolge
+
+0. **Schutzmaßnahmen 1–3** aus Abschnitt 7, unabhängig vom Umzug.
 1. **Schnittstelle und Dienst** für `paket_bauen`, `fall_bauen` und `lauf`; `KC_ROLLE`; Status und
    Herzschlag. Auf einem Rechner mit `gesamt` und mit `web` + `rechner` nebeneinander prüfbar, bevor zwei
    Rechner im Spiel sind.
@@ -135,7 +200,7 @@ derzeit 5,9 GB), dazu Lesezugriffe des Webs beim Anzeigen. Die Netzwerk-Erreichb
 3. **Batches, Pipeline-Übersicht, Rohpaket, Stoppen.**
 4. **Umzug**: Datenablage einbinden, Webknoten mit `web`, Rechenknoten mit `rechner`.
 
-## 7. Leerprojekt (erste Anwendung)
+## 9. Leerprojekt (erste Anwendung)
 
 Ein neues Projekt ohne Open Data: Quadrat 100 × 100 m mit leerem Ist. Der Zugang lädt ein Luftbild hoch und
 schiebt es im Quadrat zurecht, dann digitalisiert er darauf. Im Konzept:
@@ -148,7 +213,7 @@ schiebt es im Quadrat zurecht, dann digitalisiert er darauf. Im Konzept:
 Vor der Umsetzung zu klären: Gitterweite, ob neben Verschieben auch Drehen und Maßstab nötig sind, Ortsangabe
 für den Sonnenstand (Breite und Länge), Bodenvorgabe des leeren Ist, Rechte am hochgeladenen Bild.
 
-## 8. Später
+## 10. Später
 
 Mehrere Rechenknoten an derselben Warteschlange (die Übernahme durch Umbenennen erlaubt das bereits). Der
 Nutzerteil lokal beim Nutzer (etwa V3).
