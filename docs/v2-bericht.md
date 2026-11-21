@@ -1,12 +1,22 @@
 # KlimaCheck V2: Homogenisierung, Korrekturen und Arbeitsstand
 
-Stand: 18.11.2026. Gesicherte Ausgangsstände: `5064e52` vor Einführung des
-gemeinsamen Materialbestands und `26acce9` mit Materialbestand und sieben
-Korrekturen. Dieser Bericht trennt implementierte Änderungen, geprüfte
-Übereinstimmung und noch offene Nachweise. Die Kennungen bleiben bei
-Fortschreibungen erhalten.
+Stand: 21.11.2026. Maßgeblich für den Übertrag ENVI-met → PALM ist der Abschnitt
+[Übertrag ENVI-met → PALM, Stand 21.11.2026](#übertrag-envi-met--palm-stand-21112026); er beruht auf der
+Festlegung vom 21.11. in [DECISIONS](../DECISIONS.md). Die Abschnitte mit Datum 18.11.2026 sind der Stand
+dieses Tages und bleiben zur Nachvollziehbarkeit erhalten. Bei Widerspruch gelten DECISIONS und
+[STATE](../STATE.md). Gesicherte Ausgangsstände: `5064e52` vor Einführung des gemeinsamen Materialbestands und
+`26acce9` mit Materialbestand und sieben Korrekturen. Dieser Bericht trennt implementierte Änderungen,
+geprüfte Übereinstimmung und noch offene Nachweise. Die Kennungen bleiben bei Fortschreibungen erhalten.
 
-Fortsetzungsabgleich 19.11.2026: Dies ist der V2-Teilbericht, kein vollständiger
+**Kurzfassung 21.11.2026.** Die KAM-Pakete Liebig und Steinmühle sind mit dem korrigierten Adapter neu gebaut.
+Jede dabei gelesene Stoffeigenschaft stammt aus PALM, aus Literatur in `literatur.bib` oder aus einer
+ausdrücklichen Festlegung des Projektleiters; ENVI-met-Werte wirken nur noch als Modellaufbau (Geometrie,
+Schichtfolgen, Zuordnungen) oder werden durch PALM ersetzt (Prüfung mit `scripts/paket_herkunft_pruefen.py`,
+0 ungeklärte Werte). Offen sind die Neuberechnung der KAM-Läufe, das Committen des Datenordners und die
+beiden Lageprüfungen. Der Referenzzustand (O02/O03/O08/O09) ist ein eigener Strang für einen späteren
+zweiten Rechenweg und keine Bedingung für die Rechenbasis.
+
+Fortsetzungsabgleich 19.11.2026 (historisch): Dies ist der V2-Teilbericht, kein vollständiger
 Status des inzwischen erweiterten Web-/Dienst-Arbeitsbaums. Aktueller Einstieg
 und Reihenfolge stehen in [STATE](../STATE.md#fortsetzung-ab-19112026).
 Der zusätzliche synthetische [Exportvergleich](referenz-exportpruefung.md) ist
@@ -25,6 +35,11 @@ durchgeführt; er schließt den realen Paket-/Resolver-Fallvergleich O03/O08 nic
 | `68859b7` | N01: 29 Tiefenbeschriftungen korrigiert; keine anderen Cachewerte geändert. |
 | `c680191` | N02: alle 17 Materialcodes aus Kernkatalog, bestehende Codes erhalten. |
 | `1c5c23f` | Drei reale INPUT-Static-Driver untereinander verglichen; Paket-/Resolver-Fallparität weiterhin offen. |
+| `0966c20` | 21.11.: Gebäudeflächen erhalten PALMs z0 (0,001 m) statt der ENVI-met-RoughnessLength. |
+| `4b48aa4` | 21.11.: Boden-z0 nach PALM-Vorgabe des Flächentyps statt `z0_Length`. |
+| `a58c41f` | 21.11.: Fenster nach PALM-Vorgabe des building_type; Emissivität von Vegetation und Wasser nach PALM. |
+| `335de7f` | 21.11.: Dokumentation PALM- und Literaturwerte statt ENVI-met-Optik, Rückübertrag nach ENVI-met. |
+| `cb60720` | 21.11.: Materialdatenbank getrennt in offenen Teil (PALM, Literatur) und lokalen ENVI-met-Teil. |
 
 Die zugehörigen Commit-Nachrichten enthalten jeweils Anlass, Änderung, Prüfung
 und verbleibende Grenzen. Keine Simulation wurde gestartet, gestoppt oder verändert.
@@ -70,6 +85,49 @@ PALM) stehen als flache Einträge `material:`, `aufbau:`, `boden:`, `pflanze_1d:
 Projekten und Liste als Herkunft. Ein Test prüft, dass der offene Teil, der Bericht und das Repository
 (außer dem eingefrorenen `legacy/`) keine ENVI-met-Einträge, -Datenbanken oder -Bildschirmfotos enthalten.
 
+## Übertrag ENVI-met → PALM, Stand 21.11.2026
+
+Festlegung 21.11.2026 ([DECISIONS](../DECISIONS.md)): Parametrisierung für PALM nur aus PALM-Werten und freier
+Literatur; ENVI-met-Datenbankwerte und -Belege nur lokal; Gebäude-z0, Fenster und Emissivität von
+Vegetation und Wasser nach PALM; nicht belegbare Materialien erhalten die nächste PALM-Klasse. Für einen
+späteren Rückweg nach ENVI-met steht je ersetztem Wert der Ausgangswert in
+`<KC_DATEN>/gemeinsam/envimet/rueckuebertrag_2026-11-21.csv` ([Rückübertrag](envimet-adapter.md#rückübertrag-in-die-envi-met-projektdatenbank)).
+
+Umgesetzt: Adapter (`0966c20`, `4b48aa4`, `a58c41f`), Parameterliste `material_quellen.csv` (Ersatzwerte aus
+PALM und [Kotthaus et al. 2014](literatur/literatur.md#kotthaus2014)), Pakete `projekte/liebig/paket` und
+`projekte/steinmuehle/paket` am 21.11. neu gebaut (im Datenordner, dort noch nicht committet).
+
+**Herkunftsprüfung der Pakete** (`scripts/paket_herkunft_pruefen.py`, 21.11.2026): baut beide Pakete wie
+`standort_bauen.py`, ohne zu schreiben, und ordnet jeden Wert ein, den der Adapter aus den Listen liest.
+
+| Art | Liebig | Steinmühle | Bedeutung |
+| --- | ---: | ---: | --- |
+| PALM | 92 | 81 | Quelle PALM 25.10.1 (`[palm_source25101]`) |
+| Literatur | 80 | 26 | nur Schlüssel aus `literatur.bib` |
+| Festlegung Projektleiter | 1 | 3 | Fensteranteil 20 %; Schichtaufbau Kies, Kunstrasen, Tartan (12.11.) |
+| PALM-Klasse | 5 | 6 | Zuordnung zu einem PALM-Vegetationstyp |
+| Modellaufbau | 112 | 57 | Pflanzenhöhen und -breiten, Schichtfolgen, Versiegelungsart, Bauteilschichten und -dicken aus dem ENVI-met-Modell; keine Stoffeigenschaft |
+| durch PALM ersetzt | 31 | 12 | Gebäude-z0 (`PALM_GEBAEUDE_Z0`), Boden-z0 des PALM-Flächentyps |
+| PALM-Typwert | 2 | 5 | Albedo 0 („keine Vorgabe“) und Emissivität des Wasserprofils `–`; im Paket nicht gesetzt |
+| undurchlässig | 13 | 2 | Transmission 0 äußerer Materialien (keine Fensterwirkung) |
+| Glas | 11 | – | Stoffwerte von `–`, `–`; diese Flächen sind ganz Fenster (Wandanteil 0) mit PALM-Fenster des building_type |
+| **ungeklärt** | **0** | **0** | |
+
+Aussagegrenze: Die Prüfung belegt die Quelle jedes gelesenen Werts, nicht die fachliche Richtigkeit der
+Literaturwerte und nicht das Rechenergebnis. Die Wirkung der Fenster- und Glasregeln folgt aus
+`envimet_standort.gebaeudesatz` und `palm_treiber` (`building_fraction`, leere Fensterfelder).
+
+**Folge für vorhandene Läufe:** `kc_liebig_ist_3`, `kc_liebig_ist_2_u4`, `kc_liebig_kliebig_sz1_1`,
+`kc_steinmuehle_ist_1` und `kc_steinmuehle_ist_ofl_1` wurden mit dem überhöhten Wandwärmeübergang gerechnet
+([todo-analyse](todo-analyse.md)); für absolute Aussagen und Validierung mit den neuen Paketen neu rechnen.
+OpenData-Läufe sind nicht betroffen.
+
+**Noch offen** (Umsetzung, keine offene Festlegung):
+
+1. KAM-Läufe mit den neuen Paketen rechnen.
+2. Datenordner committen (Liste und Pakete vom 21.11.).
+3. Lage Liebig gegen ALKIS bestätigen; Lage Stonemill prüfen ([ENVI-met-Adapter, Offen](envimet-adapter.md#offen)).
+
 ## Erledigte Korrekturen
 
 Alle folgenden Punkte sind in `26acce9` enthalten. Die ausführlichen Einzelwerte,
@@ -93,9 +151,13 @@ Codebelege: [Aufbereitung:786](../scripts/materialdatenbank_extrahieren.py#L786)
 [Schema](../spec/materialdatenbank.schema.json). Die Prüfergebnisse sind außerdem
 in [STATE.md](../STATE.md) festgehalten.
 
-## Erste Einschätzung gegenüber den aktuellen Läufen
+## Erste Einschätzung gegenüber den aktuellen Läufen (Stand 18.11.2026)
 
-**Im bisherigen Commit ist kein produktiver Physikwechsel implementiert.**
+Überholt für die KAM-Pakete: Seit 21.11. ist der produktive ENVI-met-Adapter geändert (siehe
+[Übertrag, Stand 21.11.2026](#übertrag-envi-met--palm-stand-21112026)). Die folgende Aussage gilt für den
+Materialbestand (`26acce9`), der weiterhin nicht von den produktiven Modellpfaden geladen wird.
+
+**Im damaligen Commit ist kein produktiver Physikwechsel implementiert.**
 Die neue Datenbank wird noch nicht durch die produktiven Modellpfade geladen.
 Das ist von der Frage zu trennen, ob ein später aus ihr aufgelöster Fall dieselben
 Eingaben wie ein bestimmter vorhandener Lauf erhält.
@@ -176,6 +238,9 @@ bleibt eine eigene offene Prüfung.
 
 ## Offene Schritte und Abnahmekriterien
 
+Stand 21.11.2026. O02, O03, O08 und O09 gehören zum Referenzzustand, einem eigenen Strang für einen späteren
+zweiten Rechenweg; sie sind keine Bedingung für die heutige Rechenbasis.
+
 Prüfkorrektur V2-T01: Die ersten Referenztests importierten
 `test_paket_materialien.py`. Dessen `skipUnless(palm_baum.verfuegbar())`
 ruft schon beim Import eine externe Verfügbarkeitsprüfung auf. Dadurch wurde
@@ -192,11 +257,11 @@ sperrt externe palm_csd-Importe und Dateizugriffe ausdrücklich.
 | V2-O03 | Synthetische Transportparität geprüft; reale Fallparität offen | `referenzvergleich` und `referenz_vergleichen.py`: alle Feldnamen, Formen, Datentypen, Masken und Werte vergleichen; Toleranzen nur explizit. | Zwölf Tests gemeinsam mit O02 bestanden. Vorhandene Prüffälle mit Parameterkrone sowie gedrehten Paket-/Gebäudeschichten exakt gleich; absichtliche Fehler werden erkannt. Derselbe Adapter wird zweimal verwendet: keine unabhängige Modellvalidierung. Reale Static-Driver-Parität folgt in O08. |
 | V2-O04 | erledigt; N01 behoben | 29 Tiefenbeschriftungen in Generator und vorhandenem Web-Parameterabzug korrigiert: kumuliert 0,01 / 0,03 / 0,07 / 0,13 / 0,27 / 0,53 / 1,07 / 2,93 m. | Zwei Tests gegen das belegte Bodengitter und alle angezeigten Schichten bestanden. Vorher/Nachher-Prüfung: sämtliche übrigen Cachewerte unverändert. Keine Änderung des Rechengitters oder thermischer Modelleingaben. Der alte N01 im Materialbericht ist als historischer Erstbefund gekennzeichnet. |
 | V2-O05 | Code korrigiert; N02 behoben, realer Rasterizerlauf nicht ausgeführt | OpenData-Rasterizer lädt Materialnamen und Codes aus dem vorhandenen Kernkatalog. Die zwölf bisherigen Codes bleiben gleich; fünf weitere Namen sind verfügbar. | Zwei gezielte Tests für alle 17 Namen, feste bisherige Codes und neue Codes 13–17 bestanden. Keine QGIS-/Rasterdatei verändert; keine Aussage über bereits kartierte Zellen. Der Extraktor erkennt die Katalogableitung statisch, ohne den schreibenden Rasterizer zu importieren. |
-| V2-O06 | offen | Ungeklärte Pflanzenprofile, Variantenwahl und fehlende KC_Klasse für PLANT/– behandeln. | Quellen-/Projektentscheidung liegt vor oder die konkrete Nichtauflösbarkeit wird weiterhin gemeldet; keine ungeprüfte Standardwahl. |
-| V2-O07 | offen | Wissenschaftliche Originalbelege gezielt für tatsächlich eingesetzte Eigenschaften prüfen. | Je Eigenschaft ist festgehalten: geprüfte Originalstelle, reine Modellvorgabe, Annahme, nicht geprüft oder Quelle nicht verfügbar. Das Register allein erfüllt dieses Kriterium nicht. |
+| V2-O06 | für die Rechenbasis erledigt (21.11.) | Ungeklärte Pflanzenprofile, Variantenwahl und fehlende KC_Klasse für PLANT/– behandeln. | In den KAM-Paketen sind alle Pflanzen zugeordnet (PALM-Vegetationstyp nach Festlegung 12.11., Emissivität nach PALM, `–` als `–`); `–` kommt in keinem Paket vor. Im allgemeinen Materialbestand bleibt `–` ohne KC_Klasse gemeldet, ohne Wirkung auf Rechnungen. |
+| V2-O07 | für die Rechenbasis erledigt (21.11.) | Wissenschaftliche Originalbelege gezielt für tatsächlich eingesetzte Eigenschaften prüfen. | Für jede in den KAM-Paketen eingesetzte Eigenschaft festgehalten: PALM-Vorgabe, Literatur mit Schlüssel, Festlegung des Projektleiters oder Modellaufbau; 0 ungeklärt (`scripts/paket_herkunft_pruefen.py`, Tabelle oben). Für den allgemeinen Materialbestand nicht wiederholt. |
 | V2-O08 | Archivvergleich erledigt; Paket-/Resolver-Fallvergleich offen | Drei freigegebene INPUT-Static-Driver mit je 40 Feldern paarweise geprüft; genaue Ergebnisse und Herkunft im JSON-Bericht. Metadaten: 312 × 384 Zellen, Gelände 0–4 m, Drehung 74,22694688786993°. | Noch kein vollständiger Abgleich des eingefrorenen Liebig-Pakets gegen den realen Fall inklusive Puffer/Anpassungen. Vollständiges Rasterladen wurde als nicht von der Metadatenfreigabe gedeckt automatisch abgelehnt; zusätzliche Raster- und palm_csd-Freigaben sind angefragt. Keine Ausgaben oder Prozesse geprüft. |
 | V2-O09 | später; nicht entschieden | Anschluss eines weiteren Modells bzw. ultraleichten Kerns auf Basis des Referenzzustands abgrenzen. | Benötigte Prozesse, zulässige Reduktionen und ein prüfbarer Laufzeit-/Gütevergleich festgelegt sind. |
-| V2-O10 | offen; Dokumentationsbestand | Drei bestehende fehlende Verweisziele (Liebigstrasse_Literatur.bib und zwei Entwicklungsgrafiken). | Originalziele verfügbar oder Verweise anhand des tatsächlich vorhandenen Bestands korrigiert sind; keine Ersatzquellen erfinden. |
+| V2-O10 | erledigt (21.11.) | Fehlende Verweisziele. | Die drei Ziele vom 18.11. werden nicht mehr gemeldet; die zuletzt fehlende `docs/palm/granit-fahrbahn.md` (Festlegung 17.11.) aus dem Arbeitsstand übernommen. `scripts/pruefe_dokumentation.py` meldet keine fehlenden Ziele. |
 
 Jeder Umsetzungsschritt erhält einen eigenen geprüften Commit mit Beschreibung,
 Prüfumfang und verbleibenden Grenzen. Die Freigabe für den späteren Laufvergleich

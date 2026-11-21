@@ -36,7 +36,9 @@ und verweisen, sie wiederholen nicht.
   Abfrage nicht auf anderem Weg wiederholen.
 - **Nachlesen statt raten:** Vor jeder Aussage über den Bestand und vor jeder Änderung den Stand im Code, in den
   Daten und in der Dokumentation prüfen, nicht aus Erinnerung oder einer Sitzungszusammenfassung arbeiten. Das
-  gilt besonders nach langen Sitzungen.
+  gilt besonders nach langen Sitzungen. Fragen nach dem Stand aus [STATE.md](STATE.md) und [DECISIONS.md](DECISIONS.md)
+  beantworten; Teilberichte (z. B. `docs/v2-bericht.md`) nur mit ihrem Stand-Datum und gegen jüngere Festlegungen
+  geprüft wiedergeben.
 - **Skripte statt Chat:** Wiederkehrende Aufrufe gehören als Skript oder Rezept ins Repository und in
   [docs/werkzeuge.md](docs/werkzeuge.md) (ein Test prüft, dass jedes Skript dort steht).
 - **Größere Eingriffe** (Umbau, Löschen, Umzug von Daten) vorher mit dem Projektleiter abstimmen; Umbauten in
