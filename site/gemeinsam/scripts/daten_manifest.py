@@ -22,11 +22,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import daten  # noqa: E402
 
-GROSS = (".tif", ".tiff", ".nc", ".zip", ".inx", ".fox", ".edb", ".gpkg", ".xlsx", ".pdf")
+# .dat: Reihen wie die DWD-Testreferenzjahre (je Zelle rund 4 MB); frei abrufbar, Herkunft in HERKUNFT.md
+GROSS = (".tif", ".tiff", ".nc", ".zip", ".inx", ".fox", ".edb", ".gpkg", ".xlsx", ".pdf", ".dat")
 GRENZE = 5 * 1024 * 1024
 NAME = "MANIFEST.sha256"
 GITIGNORE = "# Große Dateien: nicht in git, Prüfsummen in MANIFEST.sha256 (daten_manifest.py)\n" + "".join(
-    f"*{e}\n*{e.upper()}\n" for e in GROSS) + "batches/*/starten.out\nprotokoll/\n.sicherung/\n**/.sicherung/\n"
+    f"*{e}\n*{e.upper()}\n" for e in GROSS) + ("batches/*/starten.out\nprotokoll/\n.sicherung/\n**/.sicherung/\n"
+    "# Betriebsdateien der Rechenläufe\nbatches/.rechner.lock\nbatches/.ressourcen/\nbatches/kette*.out\nbatches/*/batch.pid\n")
 
 
 def bereiche(angaben: list[str]) -> list[Path]:
