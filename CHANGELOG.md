@@ -5,6 +5,15 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](STATE.md).
 
+## Unveröffentlicht
+
+- ENVI-met-Adapter: Gebäudeflächen bekommen PALMs z0 = 0,001 m statt der ENVI-met-`RoughnessLength`
+  (0,01–0,02 m). PALM verwendet z0 an senkrechten Wänden linear als relative Rauigkeit im
+  TUF3D-Wärmeübergang; die übertragenen Werte erhöhten den konvektiven Übergang an den Fassaden
+  etwa um den Faktor 10–20. Betroffen: die KAM-Pakete Liebig und Steinmühle und alle daraus
+  gebauten Fälle (`kc_liebig_*`, `kc_steinmuehle_*`); OpenData-Fälle ohne Gebäudesätze nicht.
+  Pakete neu bauen, betroffene Läufe neu rechnen.
+
 ## 1.0.0 – 20.11.2026
 
 Die Version bündelt zentrale Fallrezepte, den schwebenden Simulationsassistenten
