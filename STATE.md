@@ -75,7 +75,7 @@ Testberichte gelten für den jeweils dokumentierten Stand und Prüfumfang.
 | Thread-Aussetzer | Ursache offen. Der Hauptthread hat inzwischen wieder geantwortet; andere Antwortläufe bleiben unterbrochen. Statuswechsel sind kein Ursachenbeleg. Diagnose und Beleglücken: [Arbeitsfortsetzung](docs/arbeitsfortsetzung.md#thread-aussetzer). |
 | Dienstbetrieb | Skripte und Vorlagen vorbereitet; unabhängige Sicherheitsprüfung offen. Zuerst Rechtepfade, Dateieigentum, Nutzerwechsel und feste Neustartziele lesend prüfen. Keine Installation oder Aktivierung durch Agenten; generelles [Verbot der Rechteerhöhung](AGENTS.md#arbeitsweise). |
 | Webimplementierung | Assistent, Freigaben, Versionierung, Ergebniskatalog und Neuigkeiten im Arbeitsstand. Vorhandene isolierte Nachweise sind unten aufgeführt; der aktuelle Backendstand im laufenden Dienst ist nicht bestätigt. Nächster Schritt ist die gezielte Prüfung dieser Nutzerabläufe ohne produktiven Neustart. |
-| Übertrag ENVI-met → PALM | Festgelegt und umgesetzt 21.11.: nur PALM- und Literaturwerte, ENVI-met lokal, KAM-Pakete neu gebaut; Herkunftsprüfung 0 ungeklärte Werte. Offen: KAM-Läufe neu rechnen, Datenordner committen, Lage Liebig gegen ALKIS und Lage Stonemill. [V2-Bericht, Übertrag](docs/v2-bericht.md#übertrag-envi-met--palm-stand-21112026) |
+| Übertrag ENVI-met → PALM | Festgelegt und umgesetzt 21.11.: nur PALM- und Literaturwerte, ENVI-met lokal, KAM-Pakete neu gebaut; Herkunftsprüfung 0 ungeklärte Werte. Offen: KAM-Läufe neu rechnen, Datenordner committen. Lage beider Modelle bestätigt (21.11.). [V2-Bericht, Übertrag](docs/v2-bericht.md#übertrag-envi-met--palm-stand-21112026) |
 | V2-Referenzzustand | Eigener Strang für einen späteren zweiten Rechenweg, keine Bedingung für die Rechenbasis: Standortstufe und synthetischer Transportvergleich umgesetzt, realer Paket-/Resolver-Fallvergleich (O08) offen. [Offene Schritte](docs/v2-bericht.md#offene-schritte-und-abnahmekriterien) |
 | Fachliche Lücken | Pflanzenprofile/Varianten und Originalbelege offen; eigenschaftsweise unabhängig bearbeitbar. [O06/O07](docs/v2-bericht.md#offene-schritte-und-abnahmekriterien). |
 | Weitere Rechenkerne | Legacy-Fortführung, reduzierter PALM-Weg und SOLWEIG bleiben Optionen; keine Auswahl oder neue Implementierung beschlossen. Erst Prozesse, Reduktionen und Vergleichsfälle festlegen. [O09](docs/v2-bericht.md#offene-schritte-und-abnahmekriterien). |
@@ -241,7 +241,8 @@ Weiter offen, ohne feste Reihenfolge:
   liegt 3,4–3,9 km von der Station.
 - ENVI-met `windDir` bei gedrehtem Modell (geografisch oder Modellrahmen) ungeklärt; betrifft nur
   die SIMX, PALM rechnet die Richtung selbst um.
-- Lage Liebig gegen ALKIS, Lage Stonemill ungeprüft (Meridiankonvergenz bewusst hingenommen, [todo-analyse](docs/todo-analyse.md));
+- Lage Liebig vom Projektleiter manuell bestätigt, Stonemill aus denselben offenen Daten wie OpenData Steinmühle,
+  Drehung aus ENVI-met (21.11.); Meridiankonvergenz bewusst hingenommen ([todo-analyse](docs/todo-analyse.md));
   Mineralgemisch `–` genähert ([ENVI-met-Adapter](docs/envimet-adapter.md), „Offen“).
 - Rauschschwellen für Ist gegen Plan (Burntest B, C), Laufzeit eines vollen Tages, zeitlich
   gemittelte T_mrt und UTCI, Sonnensegel als Maßnahme ([Methode](docs/palm/methode-les-tagesgang.md),

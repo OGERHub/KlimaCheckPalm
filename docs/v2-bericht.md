@@ -12,8 +12,8 @@ geprüfte Übereinstimmung und noch offene Nachweise. Die Kennungen bleiben bei 
 Jede dabei gelesene Stoffeigenschaft stammt aus PALM, aus Literatur in `literatur.bib` oder aus einer
 ausdrücklichen Festlegung des Projektleiters; ENVI-met-Werte wirken nur noch als Modellaufbau (Geometrie,
 Schichtfolgen, Zuordnungen) oder werden durch PALM ersetzt (Prüfung mit `scripts/paket_herkunft_pruefen.py`,
-0 ungeklärte Werte). Offen sind die Neuberechnung der KAM-Läufe, das Committen des Datenordners und die
-beiden Lageprüfungen. Der Referenzzustand (O02/O03/O08/O09) ist ein eigener Strang für einen späteren
+0 ungeklärte Werte). Offen sind die Neuberechnung der KAM-Läufe und das Committen des Datenordners; die Lage beider Modelle ist
+bestätigt. Der Referenzzustand (O02/O03/O08/O09) ist ein eigener Strang für einen späteren
 zweiten Rechenweg und keine Bedingung für die Rechenbasis.
 
 Fortsetzungsabgleich 19.11.2026 (historisch): Dies ist der V2-Teilbericht, kein vollständiger
@@ -126,7 +126,9 @@ OpenData-Läufe sind nicht betroffen.
 
 1. KAM-Läufe mit den neuen Paketen rechnen.
 2. Datenordner committen (Liste und Pakete vom 21.11.).
-3. Lage Liebig gegen ALKIS bestätigen; Lage Stonemill prüfen ([ENVI-met-Adapter, Offen](envimet-adapter.md#offen)).
+
+Lage: Liebig vom Projektleiter manuell bestätigt; Stonemill auf denselben offenen Daten wie OpenData
+Steinmühle, Drehung aus ENVI-met (Angabe 21.11.2026, [ENVI-met-Adapter, Offen](envimet-adapter.md#offen)).
 
 ## Erledigte Korrekturen
 

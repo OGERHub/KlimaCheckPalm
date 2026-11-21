@@ -42,7 +42,7 @@ empirisch abgesichert. Die Klarstellung ändert keine Rechnung oder Modellannahm
 | Gründach auf sehr leitfähigem Dach (z. B. Stahl): Unterbau aus dem häufigsten gedämmten Dachsatz | vermeidet die instabile Kopplung Grün–Dach in PALM (SIGFPE) | [Methode 9](docs/palm/methode-les-tagesgang.md#9-warnungen-im-ersten-lauf-und-ihr-umgang) |
 | Puffer aus homogenem Rasen um den Hof, in der Oberfläche ausgeblendet | Gebäude nicht am Rand, Vorlauf für die Turbulenz | [Methode 6.3](docs/palm/methode-les-tagesgang.md#63-puffer) |
 | UTCI rechnet KlimaCheck (`klimacheck_core.komfort`) aus PALM-Feldern in 1,5 m, in beiden Modi; PALM-BIO-Werte nur zum Vergleich; gefühlte Temperatur als PT, nicht PET | eine Formel für beide Rechenarten | `web/klimacheck_web/ergebnisse.py`, [Auswertung](docs/auswertung-konzept.md) |
-| Koordinaten ENVI-met: EPSG:32632 als 25832 mit unveränderten Zahlen; Meridiankonvergenz hingenommen | kleine Lage- und Drehungsfehler; Lage gegen ALKIS ungeprüft | [ENVI-met-Adapter](docs/envimet-adapter.md), [Aufgaben](docs/todo-analyse.md) |
+| Koordinaten ENVI-met: EPSG:32632 als 25832 mit unveränderten Zahlen; Meridiankonvergenz hingenommen | kleine Lage- und Drehungsfehler; Lage Liebig manuell bestätigt, Stonemill aus offenen Daten (21.11.2026) | [ENVI-met-Adapter](docs/envimet-adapter.md), [Aufgaben](docs/todo-analyse.md) |
 | Basismodelle Liebig und Steinmühle (ENVI-met) ohne Nachkartierung | bewusste Herkunftslücke | DECISIONS 13.11.2026 |
 
 ## Nicht zulässig
