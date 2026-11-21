@@ -364,9 +364,9 @@ class Benutzer:
 
 
 def _signatur(inhalt, token):
-    geheim = profile.admin_passwort()
+    geheim = profile.sitzungsschluessel()
     if not geheim:
-        raise KeinZugang("Adminpasswort ist nicht eingerichtet")
+        raise KeinZugang("Sitzungsschlüssel ist nicht eingerichtet")
     schluessel = hmac.new(geheim.encode(), b"kc-nutzer-schluessel:\0" + token.encode(), hashlib.sha256).digest()
     return hmac.new(schluessel, ("kc-nutzer:v1:" + inhalt).encode(), hashlib.sha256).hexdigest()
 

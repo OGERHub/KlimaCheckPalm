@@ -388,6 +388,21 @@ curl -H &quot;X-KC-Zugang: &lt;Schlüssel&gt;&quot; http://hal2:8008/api/health
 <p>(unverschlüsseltes HTTP mit gemeinsamem Schlüssel).</p>
 </ul>
 <p>Ohne aktive Firewall (<code>sudo ufw status</code>: inactive) erreicht jeder den Server, der hal2 erreicht. Für längeren Betrieb ufw einschalten und Port 8008 nur für die gewollten Netze öffnen (vorher <code>sudo ufw allow ssh</code>, falls hal2 per ssh bedient wird).</p>
+<h2>Schutz hinter dem Tunnel (21.11.2026)</h2>
+<p>Der Tunnel stellt jede Anfrage über <code>127.0.0.1</code> zu. Damit die Absicherung nicht an <code>KC_PUBLIC_MODE</code> allein hängt (Befund <span class="q">(Projektdokumentation)</span>):</p>
+<ul>
+<li><b>Tunnel ist nie lokal.</b> Trägt eine Anfrage einen Kopf <code>Cf-Connecting-Ip</code>, <code>Cf-Ray</code>, <code>X-Forwarded-For</code> oder
+<p><code>Forwarded</code>, gilt sie nicht als Anfrage vom Rechner selbst (<code>zugang.lokal</code>). Im LAN-Modus braucht sie dann den Zugangsschlüssel, auch wenn sie von <code>127.0.0.1</code> kommt.</p>
+<li><b>Absender für Sperren und Protokoll</b> ist bei Anfragen vom lokalen Tunnel die Adresse aus <code>Cf-Connecting-Ip</code>
+<p>(<code>zugang.absender</code>); die Sperre nach fünf falschen Adminpasswörtern je Minute gilt damit je Browser.</p>
+<li><b>Eigener Sitzungsschlüssel</b> <code>KC_SITZUNG_SCHLUESSEL</code> signiert Admin- und Nutzersitzungen; das Adminpasswort als
+<p>Hash <code>KC_ADMIN_PASSWORT_HASH</code> statt im Klartext. Ohne Sitzungsschlüssel gilt übergangsweise das bisherige Verhalten (Klartext-Passwort als Schlüssel); <code>web/starten.sh</code> weist im öffentlichen Modus darauf hin.</p>
+</ul>
+<p>Umstellen (einmalig; beendet alle Sitzungen, danach Webserver neu starten):</p>
+<pre>
+python3 scripts/geheimnisse.py adminpasswort --schreiben    # fragt das neue Passwort, legt Hash und Sitzungsschlüssel an
+</pre>
+<p><code>install/04_klimacheck.sh</code> erhält beim Neuschreiben der Umgebungsdatei die Zeilen <code>KC_PUBLIC_MODE</code>, <code>KC_HOST</code>, <code>KC_PORT</code>, <code>KC_ADMIN_PASSWORT(_HASH)</code> und <code>KC_SITZUNG_SCHLUESSEL</code> und legt einen Sitzungsschlüssel an, falls keiner da ist.</p>
 <h2>Zugang von außen: Optionen (offen, nachrangig; Stand 15.11.2026)</h2>
 <p>Historischer Stand 15.11.2026, vor dem optionalen Tokenzugang: nicht entschieden, nicht umgesetzt. Der inzwischen ergänzte Anwendungszugang ist oben verlinkt; die folgende Liste dokumentiert die damaligen Optionen. Ein Uni-Rechner braucht feste Adresse und Firewall-Freigabe vom HRZ; ein DSL-Anschluss zuhause braucht eine öffentliche IPv4 (oft nicht vorhanden: DS-Lite, Carrier-NAT), und beides verlangt öffentlich HTTPS und Konten statt eines gemeinsamen Schlüssels über HTTP. Ohne Portfreigabe denkbar:</p>
 <table><tr><th>Weg</th><th>Passt für</th></tr><tr><td>Mesh-VPN (WireGuard-basiert), App auf hal2 und jedem Client</td><td>kleines festes Team; KlimaCheck unverändert</td></tr><tr><td>Tunnel von hal2 zu einem gemieteten Server mit HTTPS und Anmeldung</td><td>breiter Zugang; braucht Konten in KlimaCheck</td></tr><tr><td>Tunnel-Dienst eines Anbieters</td><td>schnell; Verkehr über den Anbieter, Datenschutz prüfen</td></tr><tr><td>Ergebnisse (Schicht 2, Ablage <span class="q">(Projektdokumentation)</span>) statisch spiegeln</td><td>nur Lesen und Herunterladen</td></tr><tr><td>Weboberfläche auf einer VM im Rechenzentrum, Rechnen auf hal2</td><td>Dauerbetrieb; wieder HRZ</td></tr></table>

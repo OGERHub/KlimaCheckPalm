@@ -86,7 +86,7 @@ def zuordnung_v2(request, d):
             raise benutzer.KeinZugang("Zugang der Ansicht gibt es nicht mehr")
     else:
         try:
-            z = za.aufloesen(d, request.cookies.get(za.COOKIE), profile.admin_passwort(), int(time.time()))
+            z = za.aufloesen(d, request.cookies.get(za.COOKIE), profile.sitzungsschluessel(), int(time.time()))
         except za.KeinZugang as e:
             raise benutzer.KeinZugang(str(e)) from None
     konfig = profil_speicher().lesen()
@@ -366,6 +366,7 @@ async def kein_cache(request, call_next):
 async def zugang_pruefen(request: Request, call_next):
     """Browser auf anderen Rechnern brauchen den Zugangsschlüssel (zugang.py)."""
     host = request.client.host if request.client else None
+    koepfe = request.headers
     pfad = request.url.path
     admin = profile.ist_admin(request.cookies.get(profile.COOKIE))
     if (admin and request.cookies.get(ANSICHT) and not pfad.startswith(("/api/admin/", "/admin"))
@@ -377,7 +378,7 @@ async def zugang_pruefen(request: Request, call_next):
         public = benutzer.oeffentlich()
     except ValueError as e:
         return JSONResponse({"detail": str(e)}, status_code=403)
-    if public or admin or pfad in offen or pfad in ("/benutzer.js", "/pipeline.js", "/freigaben.js", "/neuigkeiten.js", "/kartenwerte.js", "/fallformular.js", "/anmeldelink.js", "/zugaenge.js") or zugang.erlaubt(pfad, host, request.cookies.get(zugang.COOKIE), request.headers.get(zugang.KOPF)):
+    if public or admin or pfad in offen or pfad in ("/benutzer.js", "/pipeline.js", "/freigaben.js", "/neuigkeiten.js", "/kartenwerte.js", "/fallformular.js", "/anmeldelink.js", "/zugaenge.js") or zugang.erlaubt(pfad, host, request.cookies.get(zugang.COOKIE), request.headers.get(zugang.KOPF), koepfe):
         # Ein auf localhost offener LAN-Zugang verleiht niemals Adminrechte.
         if pfad.startswith("/api/admin/") and pfad not in offen and not admin:
             return JSONResponse({"detail": "Admin-Anmeldung erforderlich"}, status_code=401)
@@ -531,7 +532,7 @@ def anmelden(q: Anmeldung, request: Request):
         import time
         if not q.hinweise_gelesen:
             raise HTTPException(status_code=400, detail="Bitte Impressum und Datenschutzhinweise zur Kenntnis nehmen und das Kästchen markieren.")
-        host = request.client.host if request.client else "unbekannt"
+        host = zugang.absender(request.client.host if request.client else None, request.headers)
         jetzt = time.monotonic()
         with _admin_sperre:
             for k, v in list(_anmeldeversuche.items()):
@@ -542,7 +543,7 @@ def anmelden(q: Anmeldung, request: Request):
                 raise HTTPException(status_code=429, detail="Zu viele Versuche. Bitte eine Minute warten.")
         try:
             d = benutzer_speicher().lesen()
-            z, cookie = za.anmelden(d, q.login or "", q.schluessel, profile.admin_passwort(), int(time.time()))
+            z, cookie = za.anmelden(d, q.login or "", q.schluessel, profile.sitzungsschluessel(), int(time.time()))
             if z["profil"] not in profil_speicher().lesen()["profile"]:
                 raise za.KeinZugang("kein Profil")
         except (za.KeinZugang, ValueError, OSError, KeyError, TypeError):
@@ -569,7 +570,7 @@ def anmelden(q: Anmeldung, request: Request):
         r.set_cookie(benutzer.COOKIE, cookie, max_age=benutzer.GUELTIG_S,
                      httponly=True, samesite="lax", secure=True)
         return r
-    host = request.client.host if request.client else None
+    host = zugang.absender(request.client.host if request.client else None, request.headers)
     if not zugang.pruefen(q.schluessel):
         sp.protokolliere("anmeldung_abgelehnt", rechner=host)
         raise HTTPException(status_code=401, detail="Zugangsschlüssel falsch"
@@ -662,7 +663,7 @@ def admin_seite():
 @app.get("/api/admin/session")
 def admin_session(request: Request):
     return {"admin": profile.ist_admin(request.cookies.get(profile.COOKIE)), "ansicht_als": request.cookies.get(ANSICHT),
-            "eingerichtet": bool(profile.admin_passwort())}
+            "eingerichtet": profile.admin_eingerichtet()}
 
 
 @app.get("/neuigkeiten.js")
@@ -709,7 +710,7 @@ _admin_sperre = threading.Lock()
 @app.post("/api/admin/anmelden")
 def admin_anmelden(q: AdminAnmeldung, request: Request):
     import time
-    host = request.client.host if request.client else "unbekannt"
+    host = zugang.absender(request.client.host if request.client else None, request.headers)
     jetzt = time.monotonic()
     with _admin_sperre:
         for k, v in list(_admin_versuche.items()):
@@ -720,7 +721,7 @@ def admin_anmelden(q: AdminAnmeldung, request: Request):
             raise HTTPException(status_code=429, detail="Bitte eine Minute warten")
         if not profile.passwort_pruefen(q.passwort):
             _admin_versuche[host] = (seit, zahl + 1)
-            raise HTTPException(status_code=401, detail="Adminpasswort falsch" if profile.admin_passwort()
+            raise HTTPException(status_code=401, detail="Adminpasswort falsch" if profile.admin_eingerichtet()
                                 else "KC_ADMIN_PASSWORT ist auf dem Server noch nicht gesetzt")
         _admin_versuche.pop(host, None)
     r = JSONResponse({"ok": True})
@@ -1731,7 +1732,7 @@ class LogOeffnen(BaseModel):
 
 @app.post("/api/lauf/log/oeffnen")
 def log_oeffnen(q: LogOeffnen, request: Request):
-    if not zugang.lokal(request.client.host if request.client else None):
+    if not zugang.lokal(request.client.host if request.client else None, request.headers):
         raise HTTPException(status_code=400, detail="Im Editor öffnen geht nur am Server selbst; hier: herunterladen")
     return _fehler(lambda: sp.log_oeffnen(q.fall, q.datei))
 

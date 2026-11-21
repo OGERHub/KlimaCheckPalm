@@ -11,6 +11,10 @@ mkdir -p "$KC_DATEN/projekte" "$KC_DATEN/gemeinsam/klima/meteo" "$KC_DATEN/paket
 # einen vorhandenen behalten, sonst einen neuen erzeugen. Die Datei ist deshalb nur für den Besitzer lesbar.
 ZUGANG=${KC_ZUGANG:-$(sed -n "s/^export KC_ZUGANG='\(.*\)'$/\1/p" "$KC_UMGEBUNG" 2>/dev/null || true)}
 [ -n "$ZUGANG" ] || ZUGANG=$(python3 -c 'import secrets; print(secrets.token_urlsafe(18))')
+# Von Hand gesetzte Betriebs- und Schlüsselzeilen bleiben erhalten (die Datei wird sonst neu geschrieben).
+BEHALTEN=$(grep -E "^export (KC_PUBLIC_MODE|KC_HOST|KC_PORT|KC_ADMIN_PASSWORT|KC_ADMIN_PASSWORT_HASH|KC_SITZUNG_SCHLUESSEL)=" "$KC_UMGEBUNG" 2>/dev/null || true)
+grep -q "^export KC_SITZUNG_SCHLUESSEL=" <<<"$BEHALTEN" || \
+  BEHALTEN="$BEHALTEN"$'\n'"export KC_SITZUNG_SCHLUESSEL='$(python3 -c 'import secrets; print(secrets.token_urlsafe(36))')'"
 umask 077
 cat > "$KC_UMGEBUNG" <<EOF
 # KlimaCheck-Umgebung, geschrieben von install/04_klimacheck.sh am $(date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -32,6 +36,8 @@ export KC_PALMRUN_OPTIONEN='-c gfortran_default -a "d3#" -X $KC_KERNE -v -z'
 # Web im lokalen Netz: KC_HOST setzen (0.0.0.0 = alle Adressen), Browser dann mit diesem Schlüssel
 export KC_ZUGANG='$ZUGANG'
 # export KC_HOST=0.0.0.0
+# Betrieb und Schlüssel (erhalten; Adminpasswort als Hash: python3 scripts/geheimnisse.py adminpasswort --schreiben)
+$BEHALTEN
 case ":\$PATH:" in *":$KC_PALM_BUILD/bin:"*) ;; *) export PATH='$KC_PALM_BUILD/bin':"\$PATH";; esac
 EOF
 chmod 600 "$KC_UMGEBUNG"

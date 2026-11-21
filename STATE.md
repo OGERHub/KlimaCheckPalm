@@ -39,7 +39,9 @@ und `kc_legacy_hof_ist_strahlung`; 15 Altläufe archiviert). Trockenlauf vom 21.
    (erscheint nur einmal). Die übrigen Zugänge melden sich mit Login und ihrem bisherigen Token als Passwort an.
 6. In `~/.config/klimacheck/umgebung.sh` `KC_REPO='/home/creu/dev/klimacheck-1.0'` setzen (Installations- und
    Prüfskripte); `KC_VENV` bleibt.
-7. Server starten: `~/dev/klimacheck-1.0/web/starten.sh`.
+7. Schlüssel umstellen: `$KC_PYTHON scripts/geheimnisse.py adminpasswort --schreiben` (neues Adminpasswort als
+   Hash, eigener Sitzungsschlüssel; [Schutz hinter dem Tunnel](docs/web/netzbetrieb.md#schutz-hinter-dem-tunnel-21112026)).
+   Danach `source ~/.config/klimacheck/umgebung.sh`. Server starten: `~/dev/klimacheck-1.0/web/starten.sh`.
 8. Sichtprüfung: Anmeldung als `eschick` (Liebig eigen, Legacy), `steinmuehle_gruppe` (beide Steinmühle-Projekte
    nur lesend, „Als eigenes Projekt kopieren“), Admin → Nutzerzugänge → „Ansicht als“ `rammonei` (nur Legacy).
 9. Strahlungslauf zum Legacy-Stamm: `$KC_PYTHON scripts/fall_ableiten.py --von kc_legacy_hof_ist_3 --fall kc_legacy_hof_ist_strahlung --modus oberflaeche`,

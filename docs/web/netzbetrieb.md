@@ -121,6 +121,29 @@ Ohne aktive Firewall (`sudo ufw status`: inactive) erreicht jeder den Server, de
 Betrieb ufw einschalten und Port 8008 nur für die gewollten Netze öffnen (vorher `sudo ufw allow ssh`, falls
 hal2 per ssh bedient wird).
 
+## Schutz hinter dem Tunnel (21.11.2026)
+
+Der Tunnel stellt jede Anfrage über `127.0.0.1` zu. Damit die Absicherung nicht an `KC_PUBLIC_MODE` allein
+hängt ([Befund](../verteilter-betrieb.md#7-schutz)):
+
+- **Tunnel ist nie lokal.** Trägt eine Anfrage einen Kopf `Cf-Connecting-Ip`, `Cf-Ray`, `X-Forwarded-For` oder
+  `Forwarded`, gilt sie nicht als Anfrage vom Rechner selbst (`zugang.lokal`). Im LAN-Modus braucht sie dann den
+  Zugangsschlüssel, auch wenn sie von `127.0.0.1` kommt.
+- **Absender für Sperren und Protokoll** ist bei Anfragen vom lokalen Tunnel die Adresse aus `Cf-Connecting-Ip`
+  (`zugang.absender`); die Sperre nach fünf falschen Adminpasswörtern je Minute gilt damit je Browser.
+- **Eigener Sitzungsschlüssel** `KC_SITZUNG_SCHLUESSEL` signiert Admin- und Nutzersitzungen; das Adminpasswort als
+  Hash `KC_ADMIN_PASSWORT_HASH` statt im Klartext. Ohne Sitzungsschlüssel gilt übergangsweise das bisherige
+  Verhalten (Klartext-Passwort als Schlüssel); `web/starten.sh` weist im öffentlichen Modus darauf hin.
+
+Umstellen (einmalig; beendet alle Sitzungen, danach Webserver neu starten):
+
+```bash
+python3 scripts/geheimnisse.py adminpasswort --schreiben    # fragt das neue Passwort, legt Hash und Sitzungsschlüssel an
+```
+
+`install/04_klimacheck.sh` erhält beim Neuschreiben der Umgebungsdatei die Zeilen `KC_PUBLIC_MODE`, `KC_HOST`,
+`KC_PORT`, `KC_ADMIN_PASSWORT(_HASH)` und `KC_SITZUNG_SCHLUESSEL` und legt einen Sitzungsschlüssel an, falls keiner da ist.
+
 ## Zugang von außen: Optionen (offen, nachrangig; Stand 15.11.2026)
 
 Historischer Stand 15.11.2026, vor dem optionalen Tokenzugang: nicht entschieden, nicht umgesetzt.

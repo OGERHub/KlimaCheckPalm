@@ -60,17 +60,38 @@ class Verboten(ValueError):
 
 
 def admin_passwort() -> str:
+    """Adminpasswort im Klartext (Übergang). Nur noch für die Prüfung ohne Hash und für die bestehenden
+    Bestandskennungen des Tokenmodells (benutzer.zugangs_id); Sitzungen nutzen sitzungsschluessel()."""
     return os.environ.get("KC_ADMIN_PASSWORT", "")
 
 
+def admin_passwort_hash() -> str:
+    return os.environ.get("KC_ADMIN_PASSWORT_HASH", "")
+
+
+def admin_eingerichtet() -> bool:
+    return bool(admin_passwort_hash() or admin_passwort())
+
+
+def sitzungsschluessel() -> str:
+    """Schlüssel für alle Sitzungen (Admin, Nutzer). Eigener Zufallswert KC_SITZUNG_SCHLUESSEL; ohne ihn
+    übergangsweise das Klartext-Adminpasswort wie bisher. Ein neuer Schlüssel beendet alle Sitzungen."""
+    s = os.environ.get("KC_SITZUNG_SCHLUESSEL", "")
+    if s and len(s) < 32:
+        raise ValueError("KC_SITZUNG_SCHLUESSEL: mindestens 32 Zeichen (scripts/geheimnisse.py sitzungsschluessel)")
+    return s or admin_passwort()
+
+
 def admin_cookie() -> str:
+    if not sitzungsschluessel():
+        raise ValueError("Kein Sitzungsschlüssel: KC_SITZUNG_SCHLUESSEL setzen (scripts/geheimnisse.py sitzungsschluessel)")
     bis = str(int(time.time()) + GUELTIG_S)
-    sig = hmac.new(admin_passwort().encode(), ("kc-admin:" + bis).encode(), hashlib.sha256).hexdigest()
+    sig = hmac.new(sitzungsschluessel().encode(), ("kc-admin:" + bis).encode(), hashlib.sha256).hexdigest()
     return bis + "." + sig
 
 
 def ist_admin(cookie: str | None) -> bool:
-    geheim = admin_passwort()
+    geheim = sitzungsschluessel()
     if not geheim or not cookie:
         return False
     try:
@@ -85,8 +106,13 @@ def ist_admin(cookie: str | None) -> bool:
 
 
 def passwort_pruefen(eingabe: str) -> bool:
+    """Adminpasswort prüfen: gegen KC_ADMIN_PASSWORT_HASH (scrypt), sonst gegen den Klartext (Übergang)."""
+    h = admin_passwort_hash()
+    if h:
+        from . import zugaenge
+        return zugaenge.passwort_pruefen(eingabe or "", h)
     geheim = admin_passwort()
-    return bool(geheim) and hmac.compare_digest(eingabe.encode(), geheim.encode())
+    return bool(geheim) and hmac.compare_digest((eingabe or "").encode(), geheim.encode())
 
 
 def _objekt(wert, schluessel, ort):

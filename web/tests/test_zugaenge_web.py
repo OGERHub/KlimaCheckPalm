@@ -128,5 +128,39 @@ class ZugangsmodellZwei(unittest.TestCase):
         self.assertEqual(self.req('GET', '/api/admin/zugaenge', cookie=ansicht, admin=True)[0], 200)
 
 
+class TunnelSchutz(unittest.TestCase):
+    """Anfragen über den Tunnel kommen von 127.0.0.1, gelten aber nie als lokal."""
+    @classmethod
+    def setUpClass(cls):
+        hilfe.ProfilAPI.setUpClass()
+
+    @classmethod
+    def tearDownClass(cls):
+        hilfe.ProfilAPI.tearDownClass()
+
+    def setUp(self):
+        self.h = hilfe.ProfilAPI('test_localhost_ist_kein_admin')
+        self.h.setUp()
+        self.addCleanup(self.h.tearDown)
+        self.h.server._admin_versuche.clear()
+
+    def req(self, method, path, data=None, headers=None):
+        return asyncio.run(hilfe.asgi(self.h.server.app, method, path, data, None, headers))
+
+    def test_lan_modus_ueber_tunnel_gesperrt(self):
+        with patch.dict(os.environ, {'KC_PUBLIC_MODE': '0', 'KC_ZUGANG': 'geheim'}):
+            self.assertEqual(self.req('GET', '/api/standorte')[0], 200)                       # am Rechner selbst
+            self.assertEqual(self.req('GET', '/api/standorte', headers={'Cf-Connecting-Ip': '203.0.113.7'})[0], 401)
+            self.assertEqual(self.req('GET', '/api/standorte', headers={'Cf-Connecting-Ip': '203.0.113.7',
+                                                                       'X-KC-Zugang': 'geheim'})[0], 200)
+
+    def test_adminsperre_je_absender(self):
+        a, b = {'Cf-Connecting-Ip': '203.0.113.7'}, {'Cf-Connecting-Ip': '198.51.100.9'}
+        for _ in range(5):
+            self.assertEqual(self.req('POST', '/api/admin/anmelden', {'passwort': 'falsch'}, a)[0], 401)
+        self.assertEqual(self.req('POST', '/api/admin/anmelden', {'passwort': 'falsch'}, a)[0], 429)
+        self.assertEqual(self.req('POST', '/api/admin/anmelden', {'passwort': 'falsch'}, b)[0], 401)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -15,8 +15,12 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import ipaddress
 import os
 
+# Köpfe, die ein vorgeschalteter Tunnel oder Proxy setzt (Cloudflare: Cf-Connecting-Ip, Cf-Ray). Kommt eine
+# Anfrage mit einem davon, stammt sie nicht vom Rechner selbst, auch wenn der Tunnel sie über 127.0.0.1 zustellt.
+TUNNEL_KOEPFE = ("cf-connecting-ip", "cf-ray", "x-forwarded-for", "forwarded")
 COOKIE = "kc_zugang"
 KOPF = "x-kc-zugang"
 LOKAL = {"127.0.0.1", "::1", "localhost"}
@@ -33,12 +37,29 @@ def merkmal(s: str) -> str:
     return hmac.new(s.encode(), b"klimacheck-sitzung", hashlib.sha256).hexdigest()
 
 
-def lokal(host: str | None) -> bool:
-    return (host or "") in LOKAL
+def ueber_tunnel(koepfe) -> bool:
+    return any(k in (koepfe or {}) for k in TUNNEL_KOEPFE)
 
 
-def erlaubt(pfad: str, host: str | None, cookie: str | None, kopf: str | None) -> bool:
-    if pfad in OFFEN or lokal(host):
+def lokal(host: str | None, koepfe=None) -> bool:
+    """Anfrage vom Rechner selbst: lokale Adresse und kein Tunnel- oder Proxykopf."""
+    return (host or "") in LOKAL and not ueber_tunnel(koepfe)
+
+
+def absender(host: str | None, koepfe=None) -> str:
+    """Adresse des Browsers für Sperren und Protokoll. Den Kopf Cf-Connecting-Ip glauben wir nur, wenn die
+    Verbindung selbst vom Rechner kommt (der lokale Tunnelprozess); sonst zählt die Verbindungsadresse."""
+    wert = (koepfe or {}).get("cf-connecting-ip")
+    if (host or "") in LOKAL and wert:
+        try:
+            return str(ipaddress.ip_address(wert.strip()))
+        except ValueError:
+            pass
+    return host or "unbekannt"
+
+
+def erlaubt(pfad: str, host: str | None, cookie: str | None, kopf: str | None, koepfe=None) -> bool:
+    if pfad in OFFEN or lokal(host, koepfe):
         return True
     s = schluessel()
     if not s:

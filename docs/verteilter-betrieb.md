@@ -162,7 +162,7 @@ Umgebungsdatei:
 - Das Adminpasswort steht im Klartext in `umgebung.sh` und ist zugleich der Schlüssel, mit dem alle
   Nutzersitzungen signiert werden.
 
-**Maßnahmen** (klein, vor dem Umzug):
+**Maßnahmen** (klein, vor dem Umzug; 1–3 umgesetzt 21.11.2026, [Schutz hinter dem Tunnel](web/netzbetrieb.md#schutz-hinter-dem-tunnel-21112026)):
 
 1. Anfragen, die über den Tunnel kommen (Kopf `Cf-Connecting-Ip`), nie als lokal behandeln; der LAN-Modus
    ohne Schlüssel gilt nur ohne diesen Kopf. Damit hängt der Schutz nicht mehr an einem Schalter.

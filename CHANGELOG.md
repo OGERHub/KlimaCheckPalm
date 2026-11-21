@@ -7,6 +7,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Schutz hinter dem Tunnel: Anfragen mit Tunnelköpfen gelten nie als lokal; Sperren und Protokoll mit der
+  Absenderadresse aus `Cf-Connecting-Ip`; eigener Sitzungsschlüssel und Adminpasswort als Hash
+  (`scripts/geheimnisse.py`, [Netzbetrieb](docs/web/netzbetrieb.md#schutz-hinter-dem-tunnel-21112026)).
+
 - Zugangsmodell 2 im Server: Login und Passwort, ein Eigentümer je Projekt, Bereiche mit Obergruppe, Freigabe
   des Ist (keine/Bereich/alle), Legacy-Stamm für alle, Beobachter, „Ansicht als Zugang“, Projekt als Kopie
   einer Vorlage; Adminbereich mit Zugängen, Projekten, Bereichen und Legacy-Stamm
