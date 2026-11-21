@@ -153,6 +153,11 @@ def modell2(d) -> bool:
     return isinstance(d, dict) and d.get("version") == za.VERSION
 
 
+def pruefe_modell(d):
+    """Strukturprüfung passend zum Modell der Nutzerdatei (Tokenmodell oder Zugangsmodell 2)."""
+    return za.pruefe(d) if modell2(d) else pruefe(d)
+
+
 def _nur_modell1(d, was):
     if modell2(d):
         raise ValueError(f"{was} gibt es im Zugangsmodell 2 nicht mehr (docs/web/zugaenge.md)")
@@ -300,7 +305,7 @@ class Benutzer:
                 raise ValueError("Für dieses Szenario ist bereits ein Ersteller erfasst")
             typ, tags = szenariokennung(typ, tags)
             d.setdefault("szenarioeigentum", {})[key] = {**eigentum(akteur, kopie_von), "typ": typ, "tags": tags}
-            self._schreiben(pruefe(d))
+            self._schreiben(pruefe_modell(d))
             return d
 
     def lauf_registrieren(self, akteur, fall):
@@ -308,7 +313,7 @@ class Benutzer:
             d = self._lesen()
             if fall not in d.get("laufordnung", {}):
                 d.setdefault("laufordnung", {})[fall] = {**eigentum(akteur), "freigegeben": False}
-                self._schreiben(pruefe(d))
+                self._schreiben(pruefe_modell(d))
 
     def laeufe_freigeben(self, faelle, freigegeben):
         with profile._sperre:
@@ -342,7 +347,7 @@ class Benutzer:
                     e["freigegeben"] = True
                 d.setdefault(feld, {})[key] = e
             e["archiviert"] = archiviert
-            self._schreiben(pruefe(d))
+            self._schreiben(pruefe_modell(d))
             return d
 
     def _schreiben(self, d):

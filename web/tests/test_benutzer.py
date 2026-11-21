@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 from web.tests import test_profile as hilfe
 from klimacheck_web import benutzer, besuche, profile, zugang
+from klimacheck_web import zugaenge as za
 
 
 class NutzerAPI(unittest.TestCase):
@@ -347,8 +348,8 @@ class NutzerAPI(unittest.TestCase):
         self.assertEqual(self.req('POST', '/api/abmelden')[0], 200)
         antwort = self.h.server.abmelden()
         cookies = [v.decode() for k, v in antwort.raw_headers if k == b'set-cookie']
-        self.assertEqual(len(cookies), 3)
-        for name in (benutzer.COOKIE, profile.COOKIE, zugang.COOKIE):
+        self.assertEqual(len(cookies), 5)                     # dazu Zugangsmodell 2 und Admin-Ansicht
+        for name in (benutzer.COOKIE, profile.COOKIE, zugang.COOKIE, za.COOKIE, self.h.server.ANSICHT):
             c = next(c for c in cookies if c.startswith(name+'='))
             for merkmal in ('Max-Age=0', 'Path=/', 'HttpOnly', 'Secure'):
                 self.assertIn(merkmal, c)

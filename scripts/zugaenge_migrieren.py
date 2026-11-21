@@ -184,6 +184,8 @@ def main(argv=None) -> int:
     os.chmod(f.name, 0o600)
     os.replace(f.name, o.alt)
     print(f"\ngeschrieben: {o.alt}; Sicherung: {sicherung}")
+    for login, pw in bericht.get("startpasswoerter", {}).items():          # nur hier, nie gespeichert
+        print(f"Startpasswort {login}: {pw}")
     return 0
 
 

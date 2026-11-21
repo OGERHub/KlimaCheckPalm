@@ -43,6 +43,10 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
 #pipeline pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:32rem;overflow:auto;font-size:.8rem;max-width:44rem}
 .farb-0{--domain-farbe:#245b96;--domain-hintergrund:#edf4fc}.farb-1{--domain-farbe:#176c58;--domain-hintergrund:#eaf5ef}.farb-2{--domain-farbe:#71508d;--domain-hintergrund:#f3edf8}.farb-3{--domain-farbe:#775832;--domain-hintergrund:#f7f1e6}.farb-4{--domain-farbe:#873d66;--domain-hintergrund:#faecf4}.farb-5{--domain-farbe:#3e5675;--domain-hintergrund:#edf0f8}
 .inhalt-chip[class*=farb-]{color:var(--domain-farbe);background:var(--domain-hintergrund);border-color:var(--domain-farbe)}
+.za-tabelle{border-collapse:collapse;font-size:.88rem}.za-tabelle th,.za-tabelle td{padding:3px 6px;border-bottom:1px solid #dbe4e5;vertical-align:middle;white-space:nowrap;text-align:left}
+.za-tabelle select,.za-zeile select,.za-zeile input{font-size:.86rem;padding:2px 4px;max-width:14rem}.za-tabelle button,.za-zeile button{padding:2px 7px;font-size:.84rem;margin:0 2px 0 0}
+.za-tabelle .za-mitte{text-align:center}.za-tabelle .za-bestaetigen{background:#fbe3c4;border-color:#b76c17}.za-ausgabe code{background:#eef6ee;padding:1px 5px;font-size:.9rem;user-select:all}
+.za-zeile{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
 @media(max-width:650px){.nutzer-formular{grid-template-columns:1fr}.admin-tabs [role=tab]{padding:7px 9px}}
 </style></head><body>
 <header><h1>KlimaCheck · Admin</h1><a href="/">Zur Oberfläche</a><button id="abmelden" hidden>Abmelden</button></header>
@@ -136,9 +140,10 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
  <p id="za_ansicht" class="hinweis" hidden><span id="za_ansicht_text"></span> <button id="za_ansicht_ende" type="button">Ansicht beenden</button></p>
  <p id="za_passwort" class="hinweis" hidden role="status">Startpasswort, wird nur jetzt angezeigt: <code id="za_passwort_text"></code>
  <button id="za_passwort_ok" type="button">Notiert, ausblenden</button></p>
- <div style="overflow-x:auto"><table><thead><tr><th>Login</th><th>Alias</th><th>Profil</th><th>Bereich</th><th>Beobachter</th><th>aktiv</th><th>Eigene Projekte</th><th>Aktionen</th></tr></thead>
+ <div style="overflow-x:auto"><table class="za-tabelle"><thead><tr><th>Login</th><th>Profil</th><th>Bereich</th><th title="Beobachter: sieht alles, ändert nichts">Beob.</th><th>aktiv</th><th>Eigene Projekte</th><th>Aktionen</th></tr></thead>
  <tbody id="za_zugaenge"></tbody></table></div>
- <div id="za_neu" class="row"></div>
+ <div id="za_neu" class="za-zeile"></div>
+ <div id="za_klon" class="za-zeile"></div>
  <h3>Projekte</h3><p class="hinweis">Eigentümer bearbeiten ihr Projekt. Freigabe „Bereich“ oder „alle“ macht das Ist samt
  fertigen Ist-Läufen lesend sichtbar; daraus kopieren Zugänge ein eigenes Projekt.</p>
  <div style="overflow-x:auto"><table><thead><tr><th>Projekt</th><th>Eigentümer</th><th>Bereich</th><th>Freigabe</th><th></th></tr></thead>

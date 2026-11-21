@@ -794,7 +794,7 @@ def admin_zugaenge_aendern(q: ZugangAktion):
         if q.aktion == "projekt_setzen":
             sp._sid(q.daten.get("projekt", ""))
         aus = benutzer_speicher().verwalten(q.aktion, q.daten, profil_speicher().lesen()["profile"].keys(), q.revision)
-        sp.protokolliere("zugaenge_geaendert", aktion=q.aktion)
+        sp.protokolliere("zugaenge_geaendert", art=q.aktion)
         antwort = admin_zugaenge()
         if aus.get("startpasswort"):
             antwort["startpasswort"] = aus["startpasswort"]       # nur in dieser Antwort, nie gespeichert

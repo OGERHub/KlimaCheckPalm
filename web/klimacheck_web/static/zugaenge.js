@@ -12,34 +12,47 @@ globalThis.KCZugaenge=(()=>{
  async function aktion(name,daten,text){
   const knoepfe=[...el('zugaenge2').querySelectorAll('button')];knoepfe.forEach(b=>b.disabled=true);
   try{const d=await anfrage('/api/admin/zugaenge',{aktion:name,daten,revision:D.revision});D=d;zeigen();
-   if(d.startpasswort){el('za_passwort').hidden=false;el('za_passwort_text').textContent=`${daten.login}: ${d.startpasswort}`}
+   if(d.startpasswort){el('za_passwort').hidden=false;el('za_passwort_text').textContent=`${daten.login}: ${d.startpasswort}`;
+    const r=[...el('za_zugaenge').children].find(r=>r.dataset.login===daten.login);
+    if(r){r.querySelector('.za-ausgabe').replaceChildren(neu('span',{text:' Passwort: '}),neu('code',{text:d.startpasswort}));r.scrollIntoView({block:'center'})}}
    meldung(text||'Gespeichert.')}
   catch(e){meldung(e.message,true)}finally{knoepfe.forEach(b=>b.disabled=false)}}
  const bereiche=()=>Object.entries(D.bereiche).map(([k,b])=>[k,b.name+(b.obergruppe?' ('+(D.bereiche[b.obergruppe]?.name||b.obergruppe)+')':'')]);
  const profile=()=>D.profile.map(p=>[p.id,p.name]);
  const eigene=z=>Object.entries(D.projekte).filter(([,p])=>p.eigentuemer===z.login).map(([s])=>s);
+ // Kompakte Zeile je Zugang; Passwort und Entfernen erst nach zweitem Klick (Bestätigung in der Zeile),
+ // ein neues Passwort erscheint in derselben Zeile.
+ const vorgemerkt=new Set();
+ function bestaetigt(schluessel,knopf,text){if(vorgemerkt.has(schluessel)){vorgemerkt.delete(schluessel);return true}
+  vorgemerkt.clear();vorgemerkt.add(schluessel);knopf.textContent=text;knopf.classList.add('za-bestaetigen');return false}
  function zugaengeZeigen(){
   const t=el('za_zugaenge');t.replaceChildren();
   for(const z of [...D.zugaenge].sort((a,b)=>a.login.localeCompare(b.login))){
-   const alias=neu('input',{value:z.alias||'',maxLength:60,'aria-label':'Alias '+z.login}),profil=wahl(profile(),z.profil),bereich=wahl(bereiche(),z.bereich);
+   const profil=wahl(profile(),z.profil),bereich=wahl(bereiche(),z.bereich);
    const beob=neu('input',{type:'checkbox',checked:!!z.beobachter,'aria-label':'Beobachter '+z.login}),aktiv=neu('input',{type:'checkbox',checked:z.aktiv!==false,'aria-label':'aktiv '+z.login});
-   const klon=neu('input',{placeholder:'neuer Login',maxLength:40,size:12,'aria-label':'Login des Klons von '+z.login});
-   const b=(text,fn)=>neu('button',{type:'button',text,onclick:fn});
-   t.append(neu('tr',{},neu('td',{},neu('strong',{text:z.login})),neu('td',{},alias),neu('td',{},profil),neu('td',{},bereich),
-    neu('td',{},beob),neu('td',{},aktiv),neu('td',{text:eigene(z).join(', ')||'–'}),
-    neu('td',{},b('Speichern',()=>aktion('zugang_aendern',{login:z.login,alias:alias.value,profil:profil.value,bereich:bereich.value,beobachter:beob.checked,aktiv:aktiv.checked},`Zugang ${z.login} gespeichert.`)),
-     b('Passwort neu',()=>aktion('passwort_neu',{login:z.login},`Neues Passwort für ${z.login}; bisherige Sitzungen sind beendet.`)),
-     klon,b('Klonen',()=>aktion('zugang_klonen',{quelle:z.login,login:klon.value.trim()},`Klon angelegt: Profil, Bereich und Beobachter von ${z.login}, kein Eigentum.`)),
-     b('Ansicht als',()=>ansicht(z.login)),
-     b('Entfernen',()=>{if(confirmFrei(z.login))aktion('zugang_entfernen',{login:z.login},`Zugang ${z.login} entfernt.`)}))))
+   const ausgabe=neu('span',{className:'za-ausgabe'});
+   const b=(text,fn,titel)=>{const k=neu('button',{type:'button',text,title:titel||''});k.onclick=()=>fn(k);return k};
+   const zeile=neu('tr',{},
+    neu('td',{title:'Alias: '+(z.alias||z.login)},neu('strong',{text:z.login})),
+    neu('td',{},profil),neu('td',{},bereich),
+    neu('td',{className:'za-mitte'},beob),neu('td',{className:'za-mitte'},aktiv),
+    neu('td',{text:eigene(z).join(', ')||'–'}),
+    neu('td',{className:'za-aktionen'},
+     b('Speichern',()=>aktion('zugang_aendern',{login:z.login,profil:profil.value,bereich:bereich.value,beobachter:beob.checked,aktiv:aktiv.checked},`Zugang ${z.login} gespeichert.`)),
+     b('Passwort neu',k=>{if(bestaetigt('pw:'+z.login,k,`Wirklich für ${z.login}?`))aktion('passwort_neu',{login:z.login},`Neues Passwort für ${z.login}; bisherige Sitzungen sind beendet.`)},
+       'Setzt ein neues Zufallspasswort; das bisherige gilt danach nicht mehr'),
+     b('Ansicht als',()=>ansicht(z.login),'Oberfläche in diesem Browser wie dieser Zugang sehen (nur lesend)'),
+     b('Entfernen',k=>{if(bestaetigt('rm:'+z.login,k,`${z.login} wirklich entfernen?`))aktion('zugang_entfernen',{login:z.login},`Zugang ${z.login} entfernt.`)}),
+     ausgabe));
+   zeile.dataset.login=z.login;t.append(zeile)
   }
-  const login=neu('input',{placeholder:'z. B. eschick',maxLength:40,'aria-label':'Login'}),profil=wahl(profile(),D.profile[0]?.id),bereich=wahl(bereiche(),'haupt'),beob=neu('input',{type:'checkbox','aria-label':'Beobachter'});
-  el('za_neu').replaceChildren(neu('label',{},'Login ',login),neu('label',{},'Profil ',profil),neu('label',{},'Bereich ',bereich),neu('label',{},beob,' Beobachter'),
-   neu('button',{type:'button',text:'Zugang anlegen',onclick:()=>aktion('zugang_anlegen',{login:login.value.trim(),profil:profil.value,bereich:bereich.value,beobachter:beob.checked},'Zugang angelegt.')}))
+  const login=neu('input',{placeholder:'neuer Login, z. B. eschick',maxLength:40,size:22,'aria-label':'Login'}),profil=wahl(profile(),D.profile[0]?.id),bereich=wahl(bereiche(),'haupt'),beob=neu('input',{type:'checkbox','aria-label':'Beobachter'});
+  el('za_neu').replaceChildren(login,profil,bereich,neu('label',{},beob,' Beobachter'),
+   neu('button',{type:'button',text:'Zugang anlegen',onclick:()=>aktion('zugang_anlegen',{login:login.value.trim(),profil:profil.value,bereich:bereich.value,beobachter:beob.checked},'Zugang angelegt.')}));
+  const quelle=wahl(D.zugaenge.map(z=>[z.login,z.login]).sort(),''),klon=neu('input',{placeholder:'neuer Login',maxLength:40,size:16,'aria-label':'Login des Klons'});
+  el('za_klon').replaceChildren(neu('span',{text:'Klonen (Profil, Bereich, Beobachter; kein Eigentum): '}),quelle,neu('span',{text:' als '}),klon,
+   neu('button',{type:'button',text:'Klonen',onclick:()=>aktion('zugang_klonen',{quelle:quelle.value,login:klon.value.trim()},`Klon ${klon.value.trim()} von ${quelle.value} angelegt.`)}));
  }
- // Entfernen: Bestätigung im Feld statt Browserdialog (zweimal klicken)
- const vorgemerkt=new Set();
- function confirmFrei(login){if(vorgemerkt.has(login)){vorgemerkt.delete(login);return true}vorgemerkt.add(login);meldung(`Zum Entfernen von ${login} noch einmal „Entfernen“ klicken.`);return false}
  function projekteZeigen(){
   const t=el('za_projekte');t.replaceChildren();const logins=[['','— nur Admin —'],...D.zugaenge.map(z=>[z.login,z.login])];
   for(const k of D.katalog){const p=D.projekte[k.id]||{eigentuemer:null,bereich:'haupt',freigabe:'keine'};
