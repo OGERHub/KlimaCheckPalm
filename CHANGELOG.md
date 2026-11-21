@@ -19,6 +19,9 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
   statt der ENVI-met-Glaswand `–` (3 cm massives Glas, Transmission 0,9: Einfachscheibe). Bewachsene
   Flächen und Wasser bekommen PALMs Emissivität statt der des Bodenprofils. Fallbauer: Satzfeld
   `fenster_palm_vorgabe` lässt die Fensterfelder des Static Drivers leer.
+- Materialliste (lokal): 65 Albedo-, Emissivitäts- und Kies-Hydraulikwerte der KAM-Modelle aus der
+  ENVI-met-Datenbank durch PALM-Werte bzw. Kotthaus et al. (2014) ersetzt, nicht belegbare durch die
+  nächste PALM-Klasse; Rückübertragungstabelle für ENVI-met lokal (`docs/envimet-adapter.md`).
 
 ## 1.0.0 – 20.11.2026
 
