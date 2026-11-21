@@ -26,6 +26,7 @@ import base64
 import copy
 import hashlib
 import hmac
+import json
 import re
 import secrets
 import uuid
@@ -237,6 +238,222 @@ def passwort_setzen(d: dict, login: str, passwort: str) -> None:
     z = d["zugaenge"][login]
     z["passwort"] = passwort_hash(passwort)
     z["sitzungsrevision"] += 1
+
+
+# ---------------------------------------------------------------- Anmeldung und Sitzung
+
+COOKIE = "kc_zugang2"
+GUELTIG_S = 30 * 24 * 3600
+
+
+class KeinZugang(ValueError):
+    """Anmeldung fehlt, ist abgelaufen oder passt nicht mehr zum Zugang."""
+
+
+def _sitzungssignatur(inhalt: str, z: dict, geheim: str) -> str:
+    if not geheim:
+        raise KeinZugang("Server ohne Adminpasswort: keine Sitzungen")
+    # Der Passwort-Hash geht in den Schlüssel ein: neues Passwort beendet alle Sitzungen des Zugangs.
+    k = hmac.new(geheim.encode(), b"kc-zugang-v2\0" + z["passwort"].encode(), hashlib.sha256).digest()
+    return hmac.new(k, inhalt.encode(), hashlib.sha256).hexdigest()
+
+
+def sitzung(z: dict, geheim: str, jetzt_s: int) -> str:
+    inhalt = base64.urlsafe_b64encode(json.dumps({"id": z["id"], "rev": z["sitzungsrevision"],
+                                                  "bis": jetzt_s + GUELTIG_S}, separators=(",", ":")).encode())
+    inhalt = inhalt.decode().rstrip("=")
+    return "v2." + inhalt + "." + _sitzungssignatur(inhalt, z, geheim)
+
+
+_BLIND = None
+
+
+def anmelden(d: dict, login: str, passwort: str, geheim: str, jetzt_s: int) -> tuple[dict, str]:
+    """Login und Passwort prüfen; bei unbekanntem Login gleich lange rechnen (kein Hinweis auf Logins)."""
+    global _BLIND
+    z = d["zugaenge"].get((login or "").strip().lower())
+    if z is None:
+        _BLIND = _BLIND or passwort_hash("blindpasswort")
+        passwort_pruefen(passwort or "", _BLIND)
+        raise KeinZugang("Login oder Passwort falsch")
+    if not passwort_pruefen(passwort or "", z["passwort"]) or not z.get("aktiv", True):
+        raise KeinZugang("Login oder Passwort falsch")
+    return z, sitzung(z, geheim, jetzt_s)
+
+
+def aufloesen(d: dict, cookie: str | None, geheim: str, jetzt_s: int) -> dict:
+    try:
+        if not cookie or len(cookie) > 1024:
+            raise ValueError
+        version, inhalt, sig = cookie.split(".")
+        if version != "v2":
+            raise ValueError
+        x = json.loads(base64.urlsafe_b64decode(inhalt + "=" * (-len(inhalt) % 4)))
+        if set(x) != {"id", "rev", "bis"} or type(x["bis"]) is not int or not jetzt_s < x["bis"] <= jetzt_s + GUELTIG_S:
+            raise ValueError
+        z = nach_id(d, x["id"])
+        if (z is None or not z.get("aktiv", True) or x["rev"] != z["sitzungsrevision"]
+                or not hmac.compare_digest(sig.encode(), _sitzungssignatur(inhalt, z, geheim).encode())):
+            raise ValueError
+        return z
+    except (ValueError, KeyError, TypeError, UnicodeError):
+        raise KeinZugang("Anmeldung erforderlich") from None
+
+
+# ---------------------------------------------------------------- Zuordnung für die Weboberfläche
+
+def zuordnung(d: dict, z: dict, profil: dict, alle: list[str], szenarien) -> dict:
+    """Sicht eines Zugangs in der Form, die Server und Oberfläche erwarten.
+
+    ``szenarien(sid)`` liefert die vorhandenen Szenarien eines Projekts. Das Profil bestimmt nur die
+    Fähigkeiten; seine Projektliste wird durch die sichtbaren Projekte ersetzt.
+    """
+    projekte = sichtbare_projekte(d, z, alle)
+    rollen = {sid: rolle(d, z, sid) for sid in projekte}
+    grenzen = {}
+    for sid in projekte:
+        namen = [n for n in szenarien(sid) if szenario_sichtbar(d, z, sid, n)]
+        grenzen[sid] = {"sichtbar": namen, "bearbeitbar": [n for n in namen if szenario_bearbeitbar(d, z, sid, n)]}
+    lesend = [sid for sid, r in rollen.items() if r in ("vorlage", "beobachter")]
+    eigen = [sid for sid, r in rollen.items() if r == "eigentum"]
+    start = next((s for s in projekte if rollen[s] == "eigentum"), None) or next(iter(projekte), None)
+    p = copy.deepcopy(profil)
+    p["unterricht"]["projekte"] = list(projekte)
+    return {"kennung": z["login"], "id": z["profil"], "profil": p, "zugangs_id": z["id"],
+            "alias": z.get("alias") or z["login"], "konto": True, "modell": VERSION,
+            "beobachter": bool(z.get("beobachter")), "bereich": z.get("bereich", HAUPT),
+            "projekte": projekte, "rollen": rollen, "referenzen": lesend,
+            "eigene_raeume": eigen + [s for s in projekte if rollen[s] == "legacy"],
+            "vorlagen": [sid for sid, r in rollen.items() if r == "vorlage"],
+            "szenarien": grenzen, "projekt": start, "startszenario": "ist" if start else None}
+
+
+def projekt_anlegen_erlaubt(d: dict, z: dict, vorlage: str) -> bool:
+    """Eigenes Projekt als Kopie eines freigegebenen Ist (oder des eigenen bzw. des Legacy-Ist)."""
+    return not z.get("beobachter") and rolle(d, z, vorlage) in ("vorlage", "eigentum", "legacy")
+
+
+def projekt_eintragen(d: dict, z: dict, sid: str, vorlage: str, titel: str = "") -> None:
+    if sid in d["projekte"]:
+        raise ValueError("Projektkennung ist vergeben")
+    d["projekte"][sid] = {"eigentuemer": z["id"], "bereich": z.get("bereich", HAUPT), "freigabe": "keine",
+                          "kopie_von": vorlage, "titel": titel, "angelegt": jetzt()}
+
+
+# ---------------------------------------------------------------- Verwaltung durch den Admin
+
+AKTIONEN = ("zugang_anlegen", "zugang_klonen", "zugang_aendern", "passwort_neu", "zugang_entfernen",
+            "projekt_setzen", "bereich_setzen", "bereich_entfernen", "legacy_setzen")
+
+
+def verwalten(d: dict, aktion: str, q: dict, profile: set[str]) -> dict:
+    """Eine Admin-Aktion auf einer Kopie ausführen; Rückgabe {"daten": neu, "startpasswort"?: …}."""
+    d = copy.deepcopy(d)
+    aus = {}
+    zg = d["zugaenge"]
+
+    def zugang(login):
+        if login not in zg:
+            raise ValueError(f"Zugang {login} gibt es nicht")
+        return zg[login]
+
+    def profil_ok(pid):
+        if pid not in profile:
+            raise ValueError(f"Profil {pid} gibt es nicht")
+        return pid
+
+    if aktion == "zugang_anlegen":
+        login = str(q.get("login", "")).strip().lower()
+        if login in zg:
+            raise ValueError("Loginname ist vergeben")
+        aus["startpasswort"] = pw = q.get("passwort") or startpasswort()
+        zg[login] = zugang_neu(login, pw, profil_ok(q.get("profil")), bereich=q.get("bereich", HAUPT),
+                               beobachter=bool(q.get("beobachter")), alias=q.get("alias") or None)
+    elif aktion == "zugang_klonen":
+        login = str(q.get("login", "")).strip().lower()
+        _, aus["startpasswort"] = klonen(d, q["quelle"], login)
+    elif aktion == "zugang_aendern":
+        z = zugang(q["login"])
+        if "profil" in q:
+            z["profil"] = profil_ok(q["profil"])
+        if "bereich" in q:
+            z["bereich"] = q["bereich"]
+        for feld in ("beobachter", "aktiv"):
+            if feld in q:
+                if type(q[feld]) is not bool:
+                    raise ValueError(f"{feld}: wahr oder falsch")
+                z[feld] = q[feld]
+        if "alias" in q:
+            alias = str(q["alias"]).strip()
+            if not 1 <= len(alias) <= 60 or "@" in alias or any(c in alias for c in "<>"):
+                raise ValueError("Alias: 1–60 Zeichen, keine E-Mail-Adresse, kein HTML")
+            z["alias"] = alias
+        z["sitzungsrevision"] += int(q.get("aktiv", True) is False)
+    elif aktion == "passwort_neu":
+        aus["startpasswort"] = pw = q.get("passwort") or startpasswort()
+        zugang(q["login"])
+        passwort_setzen(d, q["login"], pw)
+    elif aktion == "zugang_entfernen":
+        z = zugang(q["login"])
+        if any(p.get("eigentuemer") == z["id"] for p in d["projekte"].values()):
+            raise ValueError("Zugang besitzt Projekte: zuerst Eigentum übertragen")
+        for feld in ("szenarioeigentum", "laufordnung"):
+            for e in d.get(feld, {}).values():
+                if e.get("ersteller_id") == z["id"]:
+                    e["ersteller"] = "Ehemaliger Zugang"
+        del zg[q["login"]]
+    elif aktion == "projekt_setzen":
+        sid = q["projekt"]
+        if not KENNUNG.match(sid or ""):
+            raise ValueError("Projektkennung ungültig")
+        p = d["projekte"].setdefault(sid, {"eigentuemer": None, "bereich": HAUPT, "freigabe": "keine", "kopie_von": None})
+        if "eigentuemer" in q:
+            p["eigentuemer"] = None if q["eigentuemer"] in (None, "") else zugang(q["eigentuemer"])["id"]
+        for feld in ("bereich", "freigabe"):
+            if feld in q:
+                p[feld] = q[feld]
+    elif aktion == "bereich_setzen":
+        k = q["kennung"]
+        if not KENNUNG.match(k or ""):
+            raise ValueError("Bereichskennung: a–z, 0–9, _")
+        name = str(q.get("name", "")).strip()
+        if not 1 <= len(name) <= 80:
+            raise ValueError("Bereichsname: 1–80 Zeichen")
+        og = q.get("obergruppe") or None
+        b, schritte = og, 0
+        while b is not None:                                     # keine Kreise
+            if b == k or schritte > len(d["bereiche"]):
+                raise ValueError("Obergruppe ergäbe einen Kreis")
+            b, schritte = d["bereiche"].get(b, {}).get("obergruppe"), schritte + 1
+        d["bereiche"][k] = {"name": name, "obergruppe": og}
+    elif aktion == "bereich_entfernen":
+        k = q["kennung"]
+        if k == HAUPT:
+            raise ValueError("Der Bereich Allgemein bleibt")
+        if (any(z["bereich"] == k for z in zg.values()) or any(p.get("bereich") == k for p in d["projekte"].values())
+                or any(b.get("obergruppe") == k for b in d["bereiche"].values())):
+            raise ValueError("Bereich ist noch zugeordnet")
+        d["bereiche"].pop(k, None)
+    elif aktion == "legacy_setzen":
+        for feld in ("stamm_szenarien", "stamm_laeufe"):
+            if feld in q:
+                if not isinstance(q[feld], list) or not all(isinstance(x, str) for x in q[feld]):
+                    raise ValueError(f"{feld}: Liste von Kennungen")
+                d["legacy"][feld] = list(dict.fromkeys(q[feld]))
+        if "ist" not in d["legacy"]["stamm_szenarien"]:
+            raise ValueError("Das Legacy-Ist gehört immer zum Stamm")
+    else:
+        raise ValueError(f"Unbekannte Aktion {aktion!r}")
+    aus["daten"] = pruefe(d)
+    return aus
+
+
+def uebersicht(d: dict) -> dict:
+    """Admin-Sicht ohne Passwort-Hashes."""
+    namen = {z["id"]: z["login"] for z in d["zugaenge"].values()}
+    return {"zugaenge": [{k: v for k, v in z.items() if k not in ("passwort",)} for z in d["zugaenge"].values()],
+            "projekte": {sid: {**p, "eigentuemer": namen.get(p.get("eigentuemer"))} for sid, p in d["projekte"].items()},
+            "bereiche": copy.deepcopy(d["bereiche"]), "legacy": copy.deepcopy(d["legacy"])}
 
 
 # ---------------------------------------------------------------- Migration aus Modell 1

@@ -22,6 +22,7 @@ import uuid
 from datetime import datetime, timezone
 
 from . import profile
+from . import zugaenge as za
 
 COOKIE = "kc_nutzer"
 GUELTIG_S = profile.GUELTIG_S
@@ -147,12 +148,47 @@ def pruefe(d):
     return d
 
 
+def modell2(d) -> bool:
+    """Nutzerdatei im Zugangsmodell 2 (docs/web/zugaenge.md)?"""
+    return isinstance(d, dict) and d.get("version") == za.VERSION
+
+
+def _nur_modell1(d, was):
+    if modell2(d):
+        raise ValueError(f"{was} gibt es im Zugangsmodell 2 nicht mehr (docs/web/zugaenge.md)")
+
+
 class Benutzer:
     def __init__(self, datei: Path):
         self.datei = datei
 
     def _lesen(self):
-        return pruefe(json.loads(self.datei.read_text(encoding="utf-8"))) if self.datei.exists() else {"benutzer": {}}
+        if not self.datei.exists():
+            return {"benutzer": {}}
+        d = json.loads(self.datei.read_text(encoding="utf-8"))
+        return za.pruefe(d) if modell2(d) else pruefe(d)
+
+    def verwalten(self, aktion, q, profil_ids, erwartet=None):
+        """Admin-Aktion im Zugangsmodell 2; atomar, mit Revisionsprüfung."""
+        with profile._sperre:
+            d = self._lesen()
+            if not modell2(d):
+                raise ValueError("Die Zugangsverwaltung braucht das Zugangsmodell 2 (scripts/zugaenge_migrieren.py)")
+            if erwartet is not None and profile.revision(d) != erwartet:
+                raise profile.Konflikt("Zugänge wurden inzwischen geändert; bitte neu laden")
+            aus = za.verwalten(d, aktion, q, set(profil_ids))
+            self._schreiben(aus["daten"])
+            return aus
+
+    def projekt_registrieren(self, akteur, sid, vorlage, titel):
+        """Neues eigenes Projekt (Modell 2): Eigentum steht, bevor das Projekt im Katalog erscheint."""
+        with profile._sperre:
+            d = self._lesen()
+            z = za.nach_id(d, akteur["id"]) if modell2(d) else None
+            if z is None or not za.projekt_anlegen_erlaubt(d, z, vorlage):
+                raise KeinZugang("Diese Vorlage ist für den Zugang nicht freigegeben")
+            za.projekt_eintragen(d, z, sid, vorlage, titel)
+            self._schreiben(za.pruefe(d))
 
     def lesen(self):
         with profile._sperre:
@@ -163,6 +199,7 @@ class Benutzer:
         email, alias = registrierungsdaten(email, alias)
         with profile._sperre:
             d = self._lesen()
+            _nur_modell1(d, "Die Selbstregistrierung")
             if any(n.get("konto", {}).get("email") == email for n in d["benutzer"].values()):
                 return
             if sum(n.get("konto", {}).get("freigegeben") is False for n in d["benutzer"].values()) >= 200:
@@ -178,6 +215,7 @@ class Benutzer:
     def arbeitsraum_registrieren(self, kennung, uid, projekt, referenz):
         with profile._sperre:
             d = self._lesen()
+            _nur_modell1(d, "Der Arbeitsraum alter Art")
             n = d["benutzer"].get(kennung, {})
             if n.get("zugangs_id") != uid or not n.get("konto", {}).get("freigegeben"):
                 raise KeinZugang("Das Konto ist nicht mehr freigegeben")
@@ -193,6 +231,7 @@ class Benutzer:
         d = pruefe(d)
         with profile._sperre:
             alt = self._lesen()
+            _nur_modell1(alt, "Das Speichern der alten Nutzerliste")
             if profile.revision(alt) != erwartet:
                 raise profile.Konflikt("Nutzer wurden inzwischen geändert; bitte neu laden")
             for kennung, n in d["benutzer"].items():
@@ -224,6 +263,7 @@ class Benutzer:
         """Nur den aktuell authentifizierten Zugang atomar entfernen; keine Projektdaten."""
         with profile._sperre:
             d = self._lesen()
+            _nur_modell1(d, "Das Selbstlöschen")
             n = aufloesen(d, cookie, konfiguration)
             self._namen_entfernen(d, {n["zugangs_id"]})
             del d["benutzer"][n["kennung"]]
@@ -240,7 +280,11 @@ class Benutzer:
         """Ersteller und private Kopienfreigabe atomar im selben Register speichern."""
         with profile._sperre:
             d = self._lesen()
-            if akteur["id"] not in ("admin", "lan"):
+            if modell2(d) and akteur["id"] not in ("admin", "lan"):
+                z = za.nach_id(d, akteur["id"])
+                if z is None or z.get("beobachter") or not za.szenario_anlegen_erlaubt(d, z, projekt):
+                    raise KeinZugang("Neue Szenarien nur im eigenen Projekt oder in Legacy")
+            elif akteur["id"] not in ("admin", "lan"):
                 n = d["benutzer"][akteur["kennung"]]
                 eigener_raum = d.get("arbeitsraeume", {}).get(projekt) == akteur["id"] and n.get("konto", {}).get("freigegeben")
                 if (projekt not in n["projekte"] and not eigener_raum) or zugangs_id(akteur["kennung"], n) != akteur["id"]:
@@ -269,6 +313,7 @@ class Benutzer:
     def laeufe_freigeben(self, faelle, freigegeben):
         with profile._sperre:
             d = self._lesen()
+            _nur_modell1(d, "Die Einzelfreigabe von Läufen")
             for fall in faelle:
                 e = d.setdefault("laufordnung", {}).setdefault(fall,
                     eigentum({"id": "altbestand", "kennung": "Altbestand – Ersteller nicht erfasst"}))
@@ -282,7 +327,14 @@ class Benutzer:
         with profile._sperre:
             d = self._lesen()
             e = d.get(feld, {}).get(key)
-            if not akteur["admin"] and (not e or e["ersteller_id"] != akteur["id"]):
+            eigentuemer = False
+            if modell2(d) and not akteur["admin"]:
+                z = za.nach_id(d, akteur["id"])
+                sid = key.split("/", 1)[0] if feld == "szenarioeigentum" else None
+                eigentuemer = bool(z and sid and za.rolle(d, z, sid) == "eigentum")
+                if feld == "laufordnung" and key in d["legacy"]["stamm_laeufe"]:
+                    raise profile.Verboten("Läufe des Legacy-Stamms bleiben in der Übersicht")
+            if not akteur["admin"] and not eigentuemer and (not e or e["ersteller_id"] != akteur["id"]):
                 raise profile.Verboten("Nur eigene Arbeiten können archiviert werden")
             if e is None:
                 e = eigentum({"id": "altbestand", "kennung": "Altbestand – Ersteller nicht erfasst"})
@@ -439,3 +491,22 @@ document.getElementById('registrierung').onsubmit=async e=>{
   const d=await r.json();m.textContent=r.ok?d.meldung:d.detail||'Registrierung nicht möglich';if(r.ok)form.reset()
  }catch(e){m.textContent='Registrierung ist derzeit nicht erreichbar.'}finally{b.disabled=false}
 };</script><script src="/anmeldelink.js"></script></body></html>"""
+
+
+# Zugangsmodell 2: Login und Passwort statt Token; Zugänge vergibt die Administration.
+SEITE_V2 = """<!doctype html><html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>KlimaCheck – Anmelden</title>
+<style>html{min-height:100%;background:#eef3f3 url('/kc_logo.png') center/contain no-repeat fixed}body{font:16px system-ui,sans-serif;max-width:26rem;margin:4rem auto;padding:1.5rem;color:#202d32;background:rgba(255,255,255,.9);border-radius:12px}
+input,button{font:inherit;padding:.5rem}input{width:100%;box-sizing:border-box;margin:.6rem 0}input[type=checkbox]{width:auto;margin-right:.5rem}.hinweise{display:block;margin:.8rem 0;line-height:1.5}#m{color:#a8231c}</style>
+</head><body><h1>KlimaCheck</h1><p>Bitte mit dem Login und Passwort deines Zugangs (persönlich oder Gruppe) anmelden.</p>
+<form id="f"><label>Login <input id="l" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+<label>Passwort <input id="s" type="password" autocomplete="current-password" required></label>
+<p><a href="/datenschutz" target="_blank" rel="noopener">Impressum und Datenschutzhinweise lesen</a></p>
+<label class="hinweise"><input id="hinweise" type="checkbox" required>Ich habe die Hinweise zur Kenntnis genommen.</label>
+<button>Anmelden</button></form><p id="m" role="status"></p>
+<p>Noch kein Zugang? Bitte bei der Projektleitung melden.</p><a href="/admin">Admin-Anmeldung</a>
+<script>document.getElementById('f').onsubmit=async e=>{e.preventDefault();const m=document.getElementById('m');
+try{const r=await fetch('/api/anmelden',{method:'POST',headers:{'Content-Type':'application/json'},
+body:JSON.stringify({login:document.getElementById('l').value,schluessel:document.getElementById('s').value,hinweise_gelesen:document.getElementById('hinweise').checked})});
+if(r.ok){location.href='/'}else{const d=await r.json();m.textContent=d.detail||'Anmeldung abgelehnt'}}
+catch(e){m.textContent='Anmeldung nicht erreichbar. Bitte erneut versuchen.'}};</script></body></html>"""

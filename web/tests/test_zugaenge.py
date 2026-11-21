@@ -152,3 +152,104 @@ class Verwaltung(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Sitzung(unittest.TestCase):
+    def setUp(self):
+        self.d = bestand()
+        self.d["zugaenge"]["kurs"]["passwort"] = za.passwort_hash("kurspasswort")
+
+    def test_anmelden_und_aufloesen(self):
+        z, c = za.anmelden(self.d, "Kurs", "kurspasswort", "g", 1000)
+        self.assertEqual(za.aufloesen(self.d, c, "g", 1001)["login"], "kurs")
+        for falsch in (("kurs", "nein"), ("unbekannt", "kurspasswort")):
+            with self.assertRaises(za.KeinZugang):
+                za.anmelden(self.d, *falsch, "g", 1000)
+        with self.assertRaises(za.KeinZugang):                         # anderes Geheimnis
+            za.aufloesen(self.d, c, "h", 1001)
+        with self.assertRaises(za.KeinZugang):                         # abgelaufen
+            za.aufloesen(self.d, c, "g", 1000 + za.GUELTIG_S + 1)
+
+    def test_passwortwechsel_und_sperre_beenden_sitzung(self):
+        _, c = za.anmelden(self.d, "kurs", "kurspasswort", "g", 1000)
+        d2 = za.verwalten(self.d, "passwort_neu", {"login": "kurs", "passwort": "neuespasswort"}, {"offen"})["daten"]
+        with self.assertRaises(za.KeinZugang):
+            za.aufloesen(d2, c, "g", 1001)
+        d3 = za.verwalten(self.d, "zugang_aendern", {"login": "kurs", "aktiv": False}, {"offen"})["daten"]
+        with self.assertRaises(za.KeinZugang):
+            za.aufloesen(d3, c, "g", 1001)
+        with self.assertRaises(za.KeinZugang):
+            za.anmelden(d3, "kurs", "kurspasswort", "g", 1000)
+
+
+class Zuordnung(unittest.TestCase):
+    def setUp(self):
+        self.d = bestand()
+        self.sz = {"legacy_hof": ["ist", "meine_idee", "fremd"], "liebig": ["ist", "a"],
+                   "steinmuehle": ["ist", "s1"], "opendata_steinmuehle": ["ist", "dc"],
+                   "nelsonmandeladchule": ["ist"], "kopie": ["ist", "k"]}.get
+        self.profil = {"unterricht": {"projekte": ["liebig"]}}
+
+    def sicht(self, login):
+        return za.zuordnung(self.d, self.d["zugaenge"][login], self.profil, ALLE, self.sz)
+
+    def test_gruppe_sieht_vorlagen_nur_lesend(self):
+        s = self.sicht("steinmuehle_gruppe")
+        self.assertEqual(s["projekte"], ["legacy_hof", "opendata_steinmuehle", "steinmuehle"])
+        self.assertEqual(s["szenarien"]["steinmuehle"], {"sichtbar": ["ist"], "bearbeitbar": []})
+        self.assertEqual(s["referenzen"], ["opendata_steinmuehle", "steinmuehle"])
+        self.assertEqual(s["profil"]["unterricht"]["projekte"], s["projekte"])     # Profilliste ersetzt
+        self.assertEqual(self.profil["unterricht"]["projekte"], ["liebig"])        # Original unverändert
+
+    def test_legacy_ableitungen_privat(self):
+        s = self.sicht("kurs")
+        self.assertEqual(s["szenarien"]["legacy_hof"], {"sichtbar": ["ist", "meine_idee"], "bearbeitbar": ["meine_idee"]})
+        self.assertEqual(self.sicht("schicke")["szenarien"]["legacy_hof"]["sichtbar"], ["ist"])
+        self.assertIn("legacy_hof", s["eigene_raeume"])
+        self.assertEqual(s["projekt"], "kopie")
+
+    def test_beobachter_liest_alles(self):
+        s = self.sicht("beobachtung")
+        self.assertEqual(set(s["projekte"]), set(ALLE))
+        self.assertTrue(all(not g["bearbeitbar"] for sid, g in s["szenarien"].items() if sid != "legacy_hof"))
+        self.assertIn("nelsonmandeladchule", s["referenzen"])
+
+    def test_projekt_anlegen(self):
+        z = self.d["zugaenge"]
+        self.assertTrue(za.projekt_anlegen_erlaubt(self.d, z["steinmuehle_gruppe"], "steinmuehle"))
+        self.assertFalse(za.projekt_anlegen_erlaubt(self.d, z["steinmuehle_gruppe"], "liebig"))
+        self.assertFalse(za.projekt_anlegen_erlaubt(self.d, z["beobachtung"], "liebig"))
+        za.projekt_eintragen(self.d, z["steinmuehle_gruppe"], "gruppe1", "steinmuehle")
+        self.assertEqual(za.rolle(self.d, z["steinmuehle_gruppe"], "gruppe1"), "eigentum")
+        self.assertEqual(self.d["projekte"]["gruppe1"]["bereich"], "steinmuehle")
+
+
+class Admin(unittest.TestCase):
+    def test_aktionen(self):
+        d = bestand()
+        aus = za.verwalten(d, "zugang_anlegen", {"login": "rammonei", "profil": "offen"}, {"offen"})
+        self.assertTrue(aus["startpasswort"]); d2 = aus["daten"]
+        self.assertTrue(za.passwort_pruefen(aus["startpasswort"], d2["zugaenge"]["rammonei"]["passwort"]))
+        self.assertNotIn("rammonei", d["zugaenge"])                               # Eingabe unverändert
+        with self.assertRaises(ValueError):
+            za.verwalten(d2, "zugang_anlegen", {"login": "x1", "profil": "gibtsnicht"}, {"offen"})
+        with self.assertRaises(ValueError):                                       # besitzt Projekte
+            za.verwalten(d2, "zugang_entfernen", {"login": "schicke"}, {"offen"})
+        d3 = za.verwalten(d2, "projekt_setzen", {"projekt": "liebig", "eigentuemer": "rammonei", "freigabe": "alle"},
+                          {"offen"})["daten"]
+        self.assertEqual(d3["projekte"]["liebig"]["eigentuemer"], d3["zugaenge"]["rammonei"]["id"])
+        d4 = za.verwalten(d3, "zugang_entfernen", {"login": "schicke"}, {"offen"})["daten"]
+        self.assertNotIn("schicke", d4["zugaenge"])
+        d5 = za.verwalten(d4, "bereich_setzen", {"kennung": "lehre_schule", "name": "Lehre Schule"}, {"offen"})["daten"]
+        d5 = za.verwalten(d5, "bereich_setzen", {"kennung": "steinmuehle", "name": "Steinmühle",
+                                                 "obergruppe": "lehre_schule"}, {"offen"})["daten"]
+        with self.assertRaises(ValueError):                                       # Kreis
+            za.verwalten(d5, "bereich_setzen", {"kennung": "lehre_schule", "name": "L", "obergruppe": "steinmuehle"},
+                         {"offen"})
+        with self.assertRaises(ValueError):                                       # noch zugeordnet
+            za.verwalten(d5, "bereich_entfernen", {"kennung": "steinmuehle"}, {"offen"})
+        with self.assertRaises(ValueError):
+            za.verwalten(d5, "legacy_setzen", {"stamm_szenarien": []}, {"offen"})
+        u = za.uebersicht(d5)
+        self.assertTrue(all("passwort" not in z for z in u["zugaenge"]))
+        self.assertEqual(u["projekte"]["liebig"]["eigentuemer"], "rammonei")

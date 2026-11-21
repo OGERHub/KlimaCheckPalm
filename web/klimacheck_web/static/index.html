@@ -21,12 +21,12 @@
 @media(max-width:620px){.ff-felder,.ff-karten{grid-template-columns:1fr}.fallwegstart .ff-karten{grid-template-columns:repeat(3,minmax(0,1fr))}.fallwegstart .ff-karte small{display:none}}
 .top{background:#173b46;color:#fff;padding:8px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:center;position:sticky;top:0;z-index:5}
 .kopf-links,.kopf-rechts{display:flex;gap:10px;align-items:center;flex-wrap:wrap;min-width:0}.kopf-rechts{justify-content:flex-end}
-.top label,.top button,.top select,.top input,.top a,.top .felderwahl{font-size:.86rem}
+.top label,.top button,.top select,.top input,.top a{font-size:.86rem}
 #profilname{font-size:1.1rem;font-weight:400;text-align:center;max-width:24ch;overflow-wrap:anywhere}
 @media(max-width:900px){.top{grid-template-columns:minmax(0,1fr) auto}.kopf-rechts{grid-column:1/-1;justify-content:flex-start}}
 .top h1{font-size:1.1rem;margin:0}.top select{min-width:9em}.top label{color:#dfeef0;font-weight:500}.top a{color:#fff}
 main{display:grid;grid-template-columns:var(--bl,minmax(280px,.8fr)) 8px minmax(420px,1fr) 8px var(--bm,370px);gap:4px;padding:12px;align-items:start}
-.felderwahl{display:flex;gap:3px;align-items:center;font-size:.78rem;color:#dfeef0;font-weight:500}.felderwahl button{min-height:24px;padding:1px 8px;background:#2b5764;color:#cfe0e3;border-color:#3f6c78}.felderwahl button.an{background:#e8f1f2;color:#173b46}
+
 .weg{display:none!important}
 .zoomrahmen{position:relative}.zoombox{overflow:auto;max-height:75vh}.zoomknoepfe{position:absolute;top:4px;right:4px;z-index:3;display:flex;gap:2px;opacity:.75}
 .zoomknoepfe label{display:inline-flex;align-items:center;gap:3px;background:#ffffffe0;color:#173b46;border:1px solid #bdcfd1;border-radius:5px;padding:0 4px;font-size:.72rem;white-space:nowrap}
@@ -114,8 +114,6 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
  <label title="Blendet Meteo-Profil, PALM-Bäume, Modus, Puffer, Logs, Protokoll und die ausgeführten Kommandozeilenbefehle ein."><input id="erweitert" type="checkbox"> Erweitert</label>
  </div><span id="profilname"></span><div class="kopf-rechts">
  <button id="meinearbeit" type="button" hidden>Meine Arbeit</button>
- <span class="felderwahl" title="Felder ein- und ausklappen; die übrigen nutzen dann die ganze Breite">Felder
-  <button data-sp="links" class="an" title="Hof bearbeiten und Ergebnisübersicht (links)">Hof</button><button data-sp="rechts" class="an" title="Ergebniskarten (Mitte)">Ergebnisse</button><button data-sp="mitte" class="an" title="Szenario, Maßnahmen, Simulation (rechts)">Steuerung</button></span>
  <a href="/werkzeuge" target="_blank" class="adv" title="Alle Werkzeuge und Standort-Rezepte mit ihren Aufrufen (aus docs/werkzeuge.md)">Werkzeuge</a>
  <a href="/hilfe" target="_blank" title="Kurzanleitung, Anleitung, Schaltflächen, Literatur">Hilfe</a>
  <button id="neuigkeiten_oeffnen" type="button" hidden>Neuigkeiten</button>
@@ -235,7 +233,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
  <p id="schutzversion" class="warn" hidden>Die neuen Schutzfunktionen benötigen einen aktualisierten Webserver. Bis dahin bleibt diese Ansicht lesend; nach dem Serverneustart bitte die Seite neu laden.</p>
 
  <div id="s_szenario" class="seite an">
-  <p id="referenzhinweis" class="hint" hidden>Diese Referenz ist geschützt. <button id="referenzarbeit" type="button">Eigenen Arbeitsraum anlegen</button></p>
+  <p id="referenzhinweis" class="hint" hidden>Diese Vorlage ist geschützt. <button id="referenzarbeit" type="button">Als eigenes Projekt kopieren</button></p>
   <div id="szneueinstellungen">
   <div class="row"><input id="szname" type="text" placeholder="neuer_name" size="12" title="1–24 Zeichen a–z, 0–9, _">
    <label>Kopie von <select id="szkopie" title="Maßnahmen dieses Szenarios werden übernommen."></select></label>
@@ -529,7 +527,9 @@ async function laden(sz){
 // Wurzel- und Erbprojekte: je Standort eine Gruppe, zuerst das Wurzelprojekt (eigenes Basismodell), darunter
 // die Projekte, die von ihm erben (docs/ablage.md, Standort und Projekt)
 function standortListe(){const zuordnung=KCProfil.startzuordnung();$('standort').disabled=!!zuordnung&&STANDORTE.length<2;
- if(KCProfil.aktuell()?.konto){$('standort').innerHTML=[['meine_arbeit','Meine Arbeitsräume'],['referenz','Referenzbibliothek']].map(([art,titel])=>{
+ if(KCProfil.aktuell()?.konto){const v2=KCProfil.aktuell()?.modell===2;
+  $('standort').innerHTML=(v2?[['meine_arbeit','Meine Projekte'],['legacy','Gemeinsame Basis (Legacy)'],['referenz',KCProfil.aktuell()?.beobachter?'Alle Projekte (nur lesen)':'Vorlagen (nur lesen)']]
+   :[['meine_arbeit','Meine Arbeitsräume'],['referenz','Referenzbibliothek']]).map(([art,titel])=>{
   const opt=STANDORTE.filter(p=>p.bereich===art).map(p=>`<option data-bereich="${art}" value="${besc(p.id)}">${besc(p.name||p.id)}</option>`).join('');
   return opt?`<optgroup label="${titel}">${opt}</optgroup>`:''
  }).join('');return}
@@ -553,12 +553,13 @@ $('meinearbeit').onclick=async()=>{
   const arbeit=await api('/api/meine-arbeit');meld.textContent=arbeit.raeume.length?'':'Für diesen Zugang ist noch kein Arbeitsbereich verfügbar.';
   const rechte=['importieren','exportieren','szenarien_bearbeiten','rechnen'];
   const erlaubt=Object.fromEntries(rechte.map(r=>[r,KCProfil.recht(r)]));
-  const referenzen=STANDORTE.filter(p=>p.bereich==='referenz');
-  if(erlaubt.szenarien_bearbeiten&&referenzen.length){
-   const form=document.createElement('form'),wahl=document.createElement('select'),titel=document.createElement('input'),b=text('button','Arbeitsraum anlegen');
+  const v2=KCProfil.aktuell()?.modell===2,beob=KCProfil.aktuell()?.beobachter||KCProfil.aktuell()?.ansicht_als;
+  const referenzen=STANDORTE.filter(p=>p.bereich==='referenz'||v2&&!beob&&p.bereich==='legacy');
+  if(erlaubt.szenarien_bearbeiten&&referenzen.length&&!beob){
+   const form=document.createElement('form'),wahl=document.createElement('select'),titel=document.createElement('input'),b=text('button',v2?'Als eigenes Projekt kopieren':'Arbeitsraum anlegen');
    form.className='row';wahl.setAttribute('aria-label','Referenzstandort');for(const p of referenzen)wahl.add(new Option(p.name||p.id,p.id));
    if(referenzen.some(p=>p.id===$('standort').value))wahl.value=$('standort').value;
-   titel.placeholder='Titel des Arbeitsraums';titel.setAttribute('aria-label','Titel des Arbeitsraums');titel.required=true;titel.maxLength=100;
+   titel.placeholder=v2?'Titel des neuen Projekts':'Titel des Arbeitsraums';titel.setAttribute('aria-label',titel.placeholder);titel.required=true;titel.maxLength=100;
    form.append(wahl,titel,b);d.append(form);
    form.onsubmit=async e=>{e.preventDefault();b.disabled=true;try{const r=await post('/api/arbeitsraum',{standort:wahl.value,titel:titel.value.trim()});location.hash=new URLSearchParams({standort:r.id}).toString();location.reload()}catch(e){meld.textContent=e.message;b.disabled=false}};
   }
@@ -940,14 +941,11 @@ function felderSetzen(){const m=document.querySelector('main'),an=['links','mitt
  ['links','mitte','rechts'].forEach(k=>document.querySelector('.'+k).classList.toggle('zu',!FELDER[k]));
  document.querySelectorAll('.klapp').forEach(b=>b.disabled=an.length===1);
  document.querySelectorAll('.trenner').forEach(t=>t.classList.toggle('weg',!alle));
- document.querySelectorAll('.felderwahl button').forEach(b=>b.classList.toggle('an',FELDER[b.dataset.sp]));
  if(alle||innerWidth<=1250)m.style.removeProperty('grid-template-columns');          // Vorgabe bzw. schmale Fenster: CSS
  else m.style.gridTemplateColumns=['links','rechts','mitte'].map(k=>!FELDER[k]?'30px':k==='mitte'&&(FELDER.links||FELDER.rechts)?'var(--bm,370px)':
   k==='links'&&FELDER.rechts?'var(--bl,minmax(280px,.8fr))':'minmax(0,1fr)').join(' ');
  try{localStorage.setItem('kc_felder',JSON.stringify(FELDER))}catch(e){}
  if(Z)zeichnen();try{KK.forEach(k=>felder[k]&&kartenZeichnen(k));reiheZeichnen()}catch(e){}}
-document.querySelectorAll('.felderwahl button').forEach(b=>b.onclick=()=>{const k=b.dataset.sp;
- if(FELDER[k]&&Object.values(FELDER).filter(Boolean).length===1)return;FELDER[k]=!FELDER[k];felderSetzen()});
 try{const f=JSON.parse(localStorage.getItem('kc_felder')||'null');if(f&&Object.values(f).some(Boolean))FELDER=Object.assign(FELDER,f)}catch(e){}
 addEventListener('resize',()=>{clearTimeout(felderSetzen.t);felderSetzen.t=setTimeout(felderSetzen,200)});
 

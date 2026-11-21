@@ -20,6 +20,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from pydantic import BaseModel, StrictBool
 
 from . import benutzer, besuche, ergebnisse, lieferung, neuigkeiten, plan, profile, schnitte, werkzeuge, zugang
+from . import zugaenge as za
 from .batch import Batches
 from .speicher import Speicher
 
@@ -53,6 +54,10 @@ def nutzerprofil(request):
     """Middleware und Profilantwort verwenden denselben Stand je Anfrage."""
     if not hasattr(request.state, "nutzerprofil"):
         d = benutzer_speicher().lesen()
+        if benutzer.modell2(d):
+            request.state.ordnung = d
+            request.state.nutzerprofil = zuordnung_v2(request, d)
+            return request.state.nutzerprofil
         z = benutzer.aufloesen(d,
             request.cookies.get(benutzer.COOKIE), profil_speicher().lesen())
         akteur = nutzerakteur(z)
@@ -67,6 +72,61 @@ def nutzerprofil(request):
         request.state.ordnung = d
         request.state.nutzerprofil = z
     return request.state.nutzerprofil
+
+
+ANSICHT = "kc_ansicht"   # Admin: „Ansicht als Zugang X“ (Login im Cookie, gilt nur mit gültiger Adminsitzung)
+
+
+def zuordnung_v2(request, d):
+    """Sicht eines Zugangs im Zugangsmodell 2 (zugaenge.zuordnung), auch für die Admin-Ansicht als Zugang."""
+    import time
+    if getattr(request.state, "ansicht_als", None):
+        z = d["zugaenge"].get(request.state.ansicht_als)
+        if z is None:
+            raise benutzer.KeinZugang("Zugang der Ansicht gibt es nicht mehr")
+    else:
+        try:
+            z = za.aufloesen(d, request.cookies.get(za.COOKIE), profile.admin_passwort(), int(time.time()))
+        except za.KeinZugang as e:
+            raise benutzer.KeinZugang(str(e)) from None
+    konfig = profil_speicher().lesen()
+    if z["profil"] not in konfig["profile"]:
+        raise benutzer.KeinZugang("Dem Zugang ist kein vorhandenes Unterrichtsprofil zugeordnet")
+    zu = za.zuordnung(d, z, konfig["profile"][z["profil"]], [e["id"] for e in sp.standorte()], sp.szenarien)
+    zu["revision"] = profile.revision({"profile": konfig, "zugang": {k: v for k, v in z.items() if k != "passwort"},
+                                       "szenarien": zu["szenarien"], "rollen": zu["rollen"]})
+    zu["ansicht_als"] = bool(getattr(request.state, "ansicht_als", None))
+    return zu
+
+
+LESEN_POST = {"/api/antrieb/vorschau", "/api/ergebnis/reihe", "/api/ergebnis/bilanz", "/api/ergebnis/tiefe",
+              "/api/modell/export", "/api/export", "/api/lieferung/roh"}
+
+
+def v2_anfrage_pruefen(z, methode, pfad, q, d):
+    """Zusätzliche Regeln des Zugangsmodells 2: Beobachter und Admin-Ansicht nur lesend; neue Szenarien
+    nur im eigenen Projekt oder in Legacy."""
+    if methode in ("GET", "HEAD", "OPTIONS") or pfad in LESEN_POST or pfad == "/api/abmelden":
+        return
+    if z.get("beobachter") or z.get("ansicht_als"):
+        raise profile.Verboten("Dieser Zugang sieht alles, ändert aber nichts" if z.get("beobachter")
+                               else "Admin-Ansicht als Zugang: nur lesend")
+    if pfad == "/api/arbeitsraum":
+        return                                                   # Vorlage prüft der Endpunkt
+    a = {**q, **d}
+    if pfad == "/api/lauf/log/oeffnen":
+        raise profile.Verboten("Protokolle bitte herunterladen")
+    sid = a.get("standort")
+    if sid is None and a.get("fall"):
+        try:
+            sid = fall_zuordnung(a["fall"])[0]
+        except (ValueError, OSError, KeyError, TypeError):
+            sid = None
+    r = z["rollen"].get(sid) if sid is not None else None
+    if pfad == "/api/plan" and r != "eigentum":
+        raise profile.Verboten("Standortpläne pflegt der Eigentümer des Projekts")
+    if sid is not None and r not in ("eigentum", "legacy"):
+        raise profile.Verboten("Vorlage ist schreibgeschützt. Zuerst als eigenes Projekt kopieren (Meine Arbeit).")
 
 
 def nutzerakteur(z):
@@ -156,6 +216,20 @@ def lauf_erlaubt(fall, schreiben=False, akteur=None, ordnung=None, grenzen=None)
     if a is None or a["admin"]:
         return True
     d = profile.ORDNUNG.get() if ordnung is None else ordnung
+    if benutzer.modell2(d):
+        if a["id"] == "lan":                                     # gemeinsamer LAN-Schlüssel (kein Nutzermodus)
+            e = d.get("laufordnung", {}).get(fall)
+            return not schreiben or bool(e and e["ersteller_id"] == "lan")
+        z = za.nach_id(d, a["id"])
+        if z is None:
+            return False
+        try:
+            sid, szenario = fall_zuordnung(fall)
+        except (ValueError, OSError, KeyError, TypeError):
+            sid = szenario = None
+        if schreiben:
+            return not z.get("beobachter") and za.lauf_schreibbar(d, z, fall, sid)
+        return za.lauf_sichtbar(d, z, fall, sid, szenario, (sp.k.jobs / sp._fall(fall) / "FERTIG").exists())
     e = (d or {}).get("laufordnung", {}).get(fall)
     if e and e["ersteller_id"] == a["id"]:
         return True
@@ -227,7 +301,9 @@ def szenario_anlegen_antwort(request, sid, name, erzeugen, *, typ, tags):
             sp._sz_datei(sid, name).unlink()
             raise
         grenzen = profile.SZENARIEN.get()
-        if z and z.get("konto"):
+        if z and z.get("modell") == za.VERSION:
+            grenzen = za.zuordnung(d, za.nach_id(d, akteur["id"]), z["profil"], z["projekte"], sp.szenarien)["szenarien"]
+        elif z and z.get("konto"):
             grenzen = {**grenzen, **benutzer.freigaben(d, akteur, z["eigene_raeume"], sp.szenarien)}
         elif z:
             n = d["benutzer"][z["kennung"]]
@@ -292,12 +368,16 @@ async def zugang_pruefen(request: Request, call_next):
     host = request.client.host if request.client else None
     pfad = request.url.path
     admin = profile.ist_admin(request.cookies.get(profile.COOKIE))
+    if (admin and request.cookies.get(ANSICHT) and not pfad.startswith(("/api/admin/", "/admin"))
+            and pfad not in ("/api/abmelden",)):
+        request.state.ansicht_als = request.cookies.get(ANSICHT)    # Admin sieht wie dieser Zugang
+        admin = False
     offen = {"/admin", "/api/admin/anmelden", "/api/admin/session", "/api/abmelden", "/api/zugang", "/api/registrieren", "/datenschutz", "/kc_logo.png"}
     try:
         public = benutzer.oeffentlich()
     except ValueError as e:
         return JSONResponse({"detail": str(e)}, status_code=403)
-    if public or admin or pfad in offen or pfad in ("/benutzer.js", "/pipeline.js", "/freigaben.js", "/neuigkeiten.js", "/kartenwerte.js", "/fallformular.js", "/anmeldelink.js") or zugang.erlaubt(pfad, host, request.cookies.get(zugang.COOKIE), request.headers.get(zugang.KOPF)):
+    if public or admin or pfad in offen or pfad in ("/benutzer.js", "/pipeline.js", "/freigaben.js", "/neuigkeiten.js", "/kartenwerte.js", "/fallformular.js", "/anmeldelink.js", "/zugaenge.js") or zugang.erlaubt(pfad, host, request.cookies.get(zugang.COOKIE), request.headers.get(zugang.KOPF)):
         # Ein auf localhost offener LAN-Zugang verleiht niemals Adminrechte.
         if pfad.startswith("/api/admin/") and pfad not in offen and not admin:
             return JSONResponse({"detail": "Admin-Anmeldung erforderlich"}, status_code=401)
@@ -309,7 +389,7 @@ async def zugang_pruefen(request: Request, call_next):
         p = None
         zuordnung = None
         try:
-            if not admin and pfad not in offen and pfad not in ("/anmelden", "/api/anmelden", "/benutzer.js", "/pipeline.js", "/freigaben.js", "/neuigkeiten.js", "/kartenwerte.js", "/fallformular.js", "/anmeldelink.js"):
+            if not admin and pfad not in offen and pfad not in ("/anmelden", "/api/anmelden", "/benutzer.js", "/pipeline.js", "/freigaben.js", "/neuigkeiten.js", "/kartenwerte.js", "/fallformular.js", "/anmeldelink.js", "/zugaenge.js"):
                 if public:
                     try:
                         zuordnung = nutzerprofil(request)
@@ -331,7 +411,9 @@ async def zugang_pruefen(request: Request, call_next):
                             return JSONResponse({"detail": "JSON-Objekt erwartet"}, status_code=400)
                     if zuordnung:
                         projekt_anfrage_pruefen(zuordnung["projekte"], request.method, pfad, dict(request.query_params), body)
-                        if zuordnung.get("konto"):
+                        if zuordnung.get("modell") == za.VERSION:
+                            v2_anfrage_pruefen(zuordnung, request.method, pfad, dict(request.query_params), body)
+                        elif zuordnung.get("konto"):
                             konto_anfrage_pruefen(zuordnung, request.method, pfad, dict(request.query_params), body)
                         szenario_anfrage_pruefen(zuordnung.get("szenarien", {}), request.method, pfad, dict(request.query_params), body,
                             nutzerakteur(zuordnung), request.state.ordnung)
@@ -394,9 +476,22 @@ async def zugang_pruefen(request: Request, call_next):
     return RedirectResponse("/anmelden", status_code=303)
 
 
+def _modell2():
+    try:
+        return benutzer.modell2(benutzer_speicher().lesen())
+    except (ValueError, OSError):
+        return False
+
+
 @app.get("/anmelden")
 def anmelden_seite():
-    return HTMLResponse(benutzer.SEITE if benutzer.oeffentlich() else zugang.SEITE)
+    if benutzer.oeffentlich():
+        return HTMLResponse(za_seite() if _modell2() else benutzer.SEITE)
+    return HTMLResponse(zugang.SEITE)
+
+
+def za_seite():
+    return benutzer.SEITE_V2
 
 
 class Registrierung(BaseModel):
@@ -407,7 +502,7 @@ class Registrierung(BaseModel):
 
 @app.post("/api/registrieren", status_code=202)
 def registrieren(q: Registrierung):
-    if not benutzer.oeffentlich():
+    if not benutzer.oeffentlich() or _modell2():
         raise HTTPException(status_code=404)
     if not q.hinweise_gelesen:
         raise HTTPException(status_code=400, detail="Bitte die Datenschutzhinweise zur Kenntnis nehmen")
@@ -423,11 +518,43 @@ def registrieren(q: Registrierung):
 
 class Anmeldung(BaseModel):
     schluessel: str
+    login: str | None = None
     hinweise_gelesen: StrictBool = False
+
+
+_anmeldeversuche = {}  # Zugangsmodell 2: je Adresse höchstens zehn Fehlversuche pro Minute
 
 
 @app.post("/api/anmelden")
 def anmelden(q: Anmeldung, request: Request):
+    if benutzer.oeffentlich() and _modell2():
+        import time
+        if not q.hinweise_gelesen:
+            raise HTTPException(status_code=400, detail="Bitte Impressum und Datenschutzhinweise zur Kenntnis nehmen und das Kästchen markieren.")
+        host = request.client.host if request.client else "unbekannt"
+        jetzt = time.monotonic()
+        with _admin_sperre:
+            for k, v in list(_anmeldeversuche.items()):
+                if jetzt - v[0] >= 60:
+                    del _anmeldeversuche[k]
+            seit, zahl = _anmeldeversuche.get(host, (jetzt, 0))
+            if zahl >= 10:
+                raise HTTPException(status_code=429, detail="Zu viele Versuche. Bitte eine Minute warten.")
+        try:
+            d = benutzer_speicher().lesen()
+            z, cookie = za.anmelden(d, q.login or "", q.schluessel, profile.admin_passwort(), int(time.time()))
+            if z["profil"] not in profil_speicher().lesen()["profile"]:
+                raise za.KeinZugang("kein Profil")
+        except (za.KeinZugang, ValueError, OSError, KeyError, TypeError):
+            with _admin_sperre:
+                _anmeldeversuche[host] = (seit, zahl + 1)
+            raise HTTPException(status_code=403, detail="Login oder Passwort falsch") from None
+        with _admin_sperre:
+            _anmeldeversuche.pop(host, None)
+        sp.protokolliere("angemeldet", zugang=z["login"])
+        r = JSONResponse({"ok": True})
+        r.set_cookie(za.COOKIE, cookie, max_age=za.GUELTIG_S, httponly=True, samesite="lax", secure=True)
+        return r
     if benutzer.oeffentlich():
         if not q.hinweise_gelesen:
             raise HTTPException(status_code=400, detail="Bitte Impressum und Datenschutzhinweise zur Kenntnis nehmen und das Kästchen markieren.")
@@ -458,7 +585,7 @@ def anmelden(q: Anmeldung, request: Request):
 def abmelden():
     """Nur die Zugangscookies dieses Browsers löschen, auch bei abgelaufener Zuordnung."""
     r = JSONResponse({"ok": True})
-    for name in (benutzer.COOKIE, profile.COOKIE, zugang.COOKIE):
+    for name in (benutzer.COOKIE, profile.COOKIE, zugang.COOKIE, za.COOKIE, ANSICHT):
         r.delete_cookie(name, path="/", httponly=True, secure=benutzer.oeffentlich())
     return r
 
@@ -468,6 +595,8 @@ def eigener_zugang_loeschen(request: Request):
     """Identität ausschließlich aus gültigem Nutzercookie, nie aus einer übergebenen Kennung."""
     if not benutzer.oeffentlich():
         raise HTTPException(status_code=403, detail="Kein individueller Tokenzugang im LAN-Modus")
+    if _modell2():
+        raise HTTPException(status_code=403, detail="Zugänge verwaltet die Administration; bitte dort melden")
     try:
         benutzer_speicher().loeschen(request.cookies.get(benutzer.COOKIE), profil_speicher().lesen())
     except benutzer.KeinZugang:
@@ -510,6 +639,11 @@ def fallformular_script():
     return FileResponse(STATIC / "fallformular.js", media_type="text/javascript")
 
 
+@app.get("/zugaenge.js")
+def zugaenge_script():
+    return FileResponse(STATIC / "zugaenge.js", media_type="text/javascript")
+
+
 @app.get("/anmeldelink.js")
 def anmeldelink_script():
     return FileResponse(STATIC / "anmeldelink.js", media_type="text/javascript")
@@ -527,7 +661,7 @@ def admin_seite():
 
 @app.get("/api/admin/session")
 def admin_session(request: Request):
-    return {"admin": profile.ist_admin(request.cookies.get(profile.COOKIE)),
+    return {"admin": profile.ist_admin(request.cookies.get(profile.COOKIE)), "ansicht_als": request.cookies.get(ANSICHT),
             "eingerichtet": bool(profile.admin_passwort())}
 
 
@@ -610,6 +744,8 @@ class BenutzerSpeichern(BaseModel):
 @app.get("/api/admin/benutzer")
 def admin_benutzer():
     d = _fehler(benutzer_speicher().lesen)
+    if benutzer.modell2(d):
+        return {"modell": za.VERSION, "oeffentlich": benutzer.oeffentlich()}
     return {"konfiguration": d, "revision": _revision(d), "oeffentlich": benutzer.oeffentlich(),
             "projekte": _fehler(projektkatalog), "szenariofreigaben": True,
             "standardfreigaben": {k: benutzer.freigaben(d, {"id": benutzer.zugangs_id(k, n)}, n["projekte"], sp.szenarien)
@@ -618,13 +754,78 @@ def admin_benutzer():
 
 @app.get("/api/admin/praesenz")
 def admin_praesenz():
-    return kontakte.uebersicht(history_datei(), _fehler(benutzer_speicher().lesen))
+    d = _fehler(benutzer_speicher().lesen)
+    if benutzer.modell2(d):                                  # Besuchsübersicht erwartet Kennung -> Projekte
+        d = {"benutzer": {z["login"]: {"projekte": [s for s, pr in d["projekte"].items() if pr.get("eigentuemer") == z["id"]]}
+                          for z in d["zugaenge"].values()}}
+    return kontakte.uebersicht(history_datei(), d)
+
+
+@app.get("/api/admin/zugaenge")
+def admin_zugaenge():
+    """Zugangsmodell 2: Zugänge, Projekte, Bereiche, Legacy-Stamm (ohne Passwort-Hashes)."""
+    def lesen():
+        d = benutzer_speicher().lesen()
+        if not benutzer.modell2(d):
+            return {"modell": 1}
+        konfig = profil_speicher().lesen()
+        katalog = [{"id": e["id"], "name": e.get("name") or e["id"], "standort": e.get("standort")} for e in sp.standorte()]
+        legacy = d["legacy"]["projekt"]
+        laeufe = sorted(f["fall"] for f in sp.faelle(legacy)) if any(e["id"] == legacy for e in katalog) else []
+        return {"modell": za.VERSION, "revision": profile.revision(d), **za.uebersicht(d),
+                "profile": [{"id": k, "name": v.get("name", k)} for k, v in konfig["profile"].items()],
+                "katalog": katalog, "legacy_szenarien": sp.szenarien(legacy) if any(e["id"] == legacy for e in katalog) else [],
+                "legacy_laeufe": laeufe}
+    return _fehler(lesen)
+
+
+class ZugangAktion(BaseModel):
+    aktion: str
+    daten: dict
+    revision: str
+
+
+@app.post("/api/admin/zugaenge")
+def admin_zugaenge_aendern(q: ZugangAktion):
+    def aendern():
+        if q.aktion not in za.AKTIONEN:
+            raise ValueError("Unbekannte Aktion")
+        if q.aktion == "projekt_setzen":
+            sp._sid(q.daten.get("projekt", ""))
+        aus = benutzer_speicher().verwalten(q.aktion, q.daten, profil_speicher().lesen()["profile"].keys(), q.revision)
+        sp.protokolliere("zugaenge_geaendert", aktion=q.aktion)
+        antwort = admin_zugaenge()
+        if aus.get("startpasswort"):
+            antwort["startpasswort"] = aus["startpasswort"]       # nur in dieser Antwort, nie gespeichert
+        return antwort
+    return _fehler(aendern)
+
+
+class AnsichtAls(BaseModel):
+    login: str | None = None
+
+
+@app.post("/api/admin/ansicht")
+def admin_ansicht(q: AnsichtAls, request: Request):
+    """Admin sieht die Oberfläche wie ein Zugang (nur lesend); login leer beendet die Ansicht."""
+    r = JSONResponse({"ok": True, "login": q.login})
+    if not q.login:
+        r.delete_cookie(ANSICHT, path="/")
+        return r
+    d = _fehler(benutzer_speicher().lesen)
+    if not benutzer.modell2(d) or q.login not in d["zugaenge"]:
+        raise HTTPException(status_code=400, detail="Zugang gibt es nicht")
+    r.set_cookie(ANSICHT, q.login, max_age=profile.GUELTIG_S, httponly=True, samesite="strict",
+                 secure=benutzer.oeffentlich() or request.url.scheme == "https")
+    return r
 
 
 @app.get("/api/admin/freigaben")
 def ergebnisfreigaben():
     from .pipeline import lauftitel
     d = _fehler(benutzer_speicher().lesen)
+    if benutzer.modell2(d):
+        return {"faelle": [], "modell": za.VERSION}            # Einzelfreigaben entfallen: Projektfreigabe
     aus = []
     for p in sp.k.jobs.glob("*/*_fall.json"):
         fertig = (p.parent / "FERTIG").exists()
@@ -671,6 +872,8 @@ def admin_benutzer_token():
 def admin_benutzer_speichern(q: BenutzerSpeichern):
     try:
         alt = benutzer_speicher().lesen()
+        if benutzer.modell2(alt):
+            raise ValueError("Zugangsmodell 2: Zugänge über Admin → Zugänge verwalten")
         if isinstance(q.konfiguration.get("referenzen"), list):
             for sid in q.konfiguration["referenzen"]:
                 sp._sid(sid)
@@ -766,17 +969,21 @@ def admin_profile_speichern(q: ProfilSpeichern):
 @app.get("/api/profil")
 def unterrichtsprofil(request: Request):
     d = _fehler(profil_speicher().lesen)
-    admin = profile.ist_admin(request.cookies.get(profile.COOKIE))
+    admin = profile.ist_admin(request.cookies.get(profile.COOKIE)) and not getattr(request.state, "ansicht_als", None)
     zuordnung = nutzerprofil(request) if benutzer.oeffentlich() and not admin else None
     besuch = None
-    if zuordnung:
+    if zuordnung and not zuordnung.get("ansicht_als"):
         wunsch = request.query_params.get("besuch", "")
         besuch = kontakte.gesehen(history_datei(), zuordnung["kennung"], zuordnung["projekte"], wunsch, neu=wunsch == "neu")
     p = zuordnung["profil"] if zuordnung else d["profile"][d["aktiv"]]
     return {"id": zuordnung["id"] if zuordnung else d["aktiv"],
             "revision": zuordnung["revision"] if zuordnung else _revision(d), "admin": admin, "profil": p,
             "rechnung": profile.rechenwerte(p), "offen": profile.offen(p), "szenarioschutz": 1,
-            "zugang_loeschbar": bool(zuordnung),
+            "zugang_loeschbar": bool(zuordnung) and zuordnung.get("modell") != za.VERSION,
+            "modell": zuordnung.get("modell", 1) if zuordnung else None,
+            "beobachter": bool(zuordnung and zuordnung.get("beobachter")),
+            "ansicht_als": zuordnung["kennung"] if zuordnung and zuordnung.get("ansicht_als") else None,
+            "rollen": zuordnung.get("rollen") if zuordnung else None,
             "arbeitsuebersicht": bool(zuordnung),
             "konto": bool(zuordnung and zuordnung.get("konto")),
             "alias": zuordnung.get("alias") if zuordnung else None,
@@ -820,6 +1027,9 @@ def standorte():
     liste = _sichtbar(sp.standorte(), "projekte", "id")
     d = profile.ORDNUNG.get() or {}
     a = profile.AKTEUR.get() or {}
+    if benutzer.modell2(d) and not a.get("admin") and (z := za.nach_id(d, a.get("id"))):
+        art = {"eigentum": "meine_arbeit", "legacy": "legacy"}
+        return [{**p, "bereich": art.get(za.rolle(d, z, p["id"]), "referenz")} for p in liste]
     if a.get("konto"):
         raeume = d.get("arbeitsraeume", {})
         return [{**p, "bereich": "meine_arbeit" if raeume.get(p["id"]) == a["id"] else "referenz"} for p in liste]
@@ -836,6 +1046,8 @@ def arbeitsraum_anlegen(q: NeuerArbeitsraum, request: Request):
     z = getattr(request.state, "nutzerprofil", None)
     if not z or not z.get("konto") or not profile.hat(z["profil"], "szenarien_bearbeiten"):
         raise HTTPException(status_code=403, detail="Freigegebenes Nutzerkonto mit Modellierungsrecht erforderlich")
+    if z.get("modell") == za.VERSION:
+        return projekt_als_kopie(z, q)
     if q.standort not in z["referenzen"]:
         raise HTTPException(status_code=403, detail="Bitte ein Basismodell aus der Referenzbibliothek wählen")
     titel = q.titel.strip()
@@ -850,6 +1062,33 @@ def arbeitsraum_anlegen(q: NeuerArbeitsraum, request: Request):
             # Die Eigentumsgrenze steht, bevor die Projektdatei im Standortkatalog sichtbar wird.
             benutzer_speicher().arbeitsraum_registrieren(z["kennung"], z["zugangs_id"], sid, q.standort)
             sp.projekt_anlegen(sid, q.standort, titel)
+        return {"id": sid}
+    return _fehler(anlegen)
+
+
+def projekt_als_kopie(z, q):
+    """Zugangsmodell 2: eigenes Projekt als Kopie eines sichtbaren Ist (Vorlage, Legacy oder eigenes Projekt).
+    Das neue Projekt teilt Basismodell, Pläne und Klima des Standorts der Vorlage; Varianten und Läufe sind eigen."""
+    import re
+    titel = q.titel.strip()
+    if not 1 <= len(titel) <= 100 or any(ord(c) < 32 for c in titel):
+        raise HTTPException(status_code=400, detail="Titel: 1–100 Zeichen ohne Steuerzeichen")
+    if z.get("beobachter") or z.get("ansicht_als") or z["rollen"].get(q.standort) not in ("vorlage", "legacy", "eigentum"):
+        raise HTTPException(status_code=403, detail="Diese Vorlage ist für den Zugang nicht freigegeben")
+    stamm = re.sub(r"[^a-z0-9]+", "_", titel.lower().translate(str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})))
+    stamm = stamm.strip("_")[:17] or "projekt"
+
+    def anlegen():
+        with sp._sperre:
+            for _ in range(20):
+                sid = f"{stamm}_{uuid.uuid4().hex[:6]}"
+                if not sp._projekt(sid).exists():
+                    break
+            else:
+                raise ValueError("Projektkennung nicht frei. Bitte erneut versuchen.")
+            benutzer_speicher().projekt_registrieren(nutzerakteur(z), sid, q.standort, titel)
+            sp.projekt_anlegen(sid, q.standort, titel)
+        sp.protokolliere("projekt_kopiert", projekt=sid, vorlage=q.standort)
         return {"id": sid}
     return _fehler(anlegen)
 
@@ -1516,7 +1755,8 @@ def faelle(standort: str | None = None):
         f["titel"] = lauftitel(f.get("standort_id"), f.get("szenario_name"), f.get("modus"), f.get("ensemble"), f.get("titel"))
         e = d.get("laufordnung", {}).get(f["fall"]) or {}
         eigen = e.get("ersteller_id") == a["id"]
-        f["organisation"] = {"eigen": eigen, "archiviert": e.get("archiviert", False), "freigegeben": e.get("freigegeben", not e),
+        f["organisation"] = {"eigen": eigen, "archiviert": e.get("archiviert", False),
+                             "freigegeben": (not eigen) if benutzer.modell2(d) else e.get("freigegeben", not e),
                              "ersteller": e.get("ersteller", "Altbestand – Ersteller nicht erfasst") if a["admin"] else "Eigene Arbeit" if eigen else "Referenz"}
     return liste
 

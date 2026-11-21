@@ -69,7 +69,7 @@ Die Seite startet nichts.
 
 - **Kopfzeile:** Standort bzw. Projekt, **+ Projekt** (neues Projekt am selben Standort, z. B. für eine
   Schülergruppe; [Standort und Projekt](../ablage.md#standort-und-projekt)), Szenario, Schalter **Erweitert**,
-  **Felder** (Hof, Ergebnisse, Steuerung), Hilfe.
+  Hilfe.
 - **Links:** „Hof bearbeiten“ (Karte für Maßnahmen und Info; unter „Ansicht“ auch jede
   Ergebnisgröße der gewählten Simulation).
 - **Rechts:** Bedienleiste mit Reitern **Szenario**, **Maßnahmen**, **Simulation**; dort liegen **Planen** und (mit Diagnosefreigabe) **Logs** als Untertabs; unten das Statusfeld mit Meldungen und Fehlern.
@@ -92,8 +92,7 @@ Ohne bewusst aktivierte Einschränkung gilt zunächst das offene Profil mit dem 
 vorhandene Recheneinstellungen werden dadurch nicht zurückgesetzt.
 
 **Felder ein- und ausklappen.** Über jeder Spalte klappt **einklappen** sie an den Rand; stehen bleibt ein
-schmaler Griff mit ihrem Namen, ein Klick darauf klappt sie wieder auf. Dasselbe geht mit **Felder** in der
-Kopfzeile. Die übrigen Spalten nutzen dann die ganze Breite, etwa die Bearbeitungskarte allein zum Abzeichnen
+schmaler Griff mit ihrem Namen, ein Klick darauf klappt sie wieder auf. Die übrigen Spalten nutzen dann die ganze Breite, etwa die Bearbeitungskarte allein zum Abzeichnen
 eines Plans. Eine Spalte bleibt immer sichtbar. Die Spaltenbreiten zieht man nur, wenn alle drei sichtbar sind. Die
 Wahl bleibt im Browser gespeichert.
 

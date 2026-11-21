@@ -1,8 +1,10 @@
 # Zugangsmodell 2: Zugänge, Projekte, Bereiche
 
-Stand: Entwurf vom 21.11.2026 im Zweig `zugaenge-v2`. Die Regeln sind im Modul
-`web/klimacheck_web/zugaenge.py` umgesetzt und getestet (`web/tests/test_zugaenge.py`), der Server nutzt sie
-noch nicht. Bis zur Umstellung gilt das Tokenmodell aus [Unterrichtsprofile](unterrichtsprofile.md).
+Stand: 21.11.2026. Die Regeln stehen im Modul `web/klimacheck_web/zugaenge.py` (ohne Web-Abhängigkeiten,
+`web/tests/test_zugaenge.py`). Der Server wählt das Modell nach der Nutzerdatei: Steht dort `"version": 2`,
+gelten Login und Passwort und die Regeln unten (`web/tests/test_zugaenge_web.py`); sonst weiter das
+Tokenmodell aus [Unterrichtsprofile](unterrichtsprofile.md). Selbstregistrierung, Arbeitsräume alter Art,
+Szenariolisten je Zugang und Einzelfreigaben von Läufen gibt es im Modell 2 nicht mehr.
 
 ## Begriffe
 
@@ -30,12 +32,26 @@ noch nicht. Bis zur Umstellung gilt das Tokenmodell aus [Unterrichtsprofile](unt
 Läufe, die ein Zugang selbst gestartet hat, sieht er immer. Admin ist ein eigener Login mit „Ansicht als
 Zugang X“.
 
+## Anmeldung
+
+Login und Passwort auf `/anmelden`. Die Sitzung (Cookie `kc_zugang2`, 30 Tage) ist mit dem Adminpasswort und dem
+Passwort-Hash des Zugangs signiert: ein neues Passwort oder „aktiv“ aus beendet alle Sitzungen dieses Zugangs.
+Höchstens zehn Fehlversuche je Adresse und Minute.
+
 ## Verwaltung
 
+Admin → Nutzerzugänge zeigt im Modell 2 vier Tabellen: Zugänge (Alias, Profil, Bereich, Beobachter, aktiv;
+Passwort neu, Klonen, Ansicht als, Entfernen), Projekte (Eigentümer, Bereich, Freigabe), Bereiche (mit
+Obergruppe) und den Legacy-Stamm. Jede Aktion gilt sofort. Startpasswörter erscheinen nur in der Antwort der
+Aktion und werden nicht gespeichert.
+
+- **Ansicht als Zugang**: Der Admin sieht die Oberfläche in diesem Browser wie der Zugang, nur lesend; „Ansicht
+  beenden“ im Adminbereich oder Abmelden hebt das auf.
 - **Zugang klonen**: übernimmt Profil, Bereich und Beobachter, bekommt einen neuen Login und ein
   Startpasswort, aber kein Eigentum.
-- **Neues Projekt**: Kopie eines freigegebenen Ist-Zustands oder ein leeres Projekt (Platzhalter für
-  Open-Data-Import oder Digitalisieren).
+- **Neues Projekt** (Oberfläche: Meine Arbeit → „Als eigenes Projekt kopieren“): Kopie eines sichtbaren Ist
+  (Vorlage, Legacy oder eigenes Projekt). Das neue Projekt teilt Basismodell, Pläne und Klima des Standorts;
+  Varianten und Läufe sind eigen. Ein leeres Projekt (Open-Data-Import, Digitalisieren) ist noch offen.
 
 ## Umstellung
 
@@ -45,3 +61,19 @@ mit Logins, Eigentümern, Bereichen, Freigaben, Legacy-Stamm, zu verschiebenden 
 archivierenden Läufen. Ohne `--schreiben` zeigt es je Zugang die sichtbaren Projekte und Läufe vorher
 und nachher; mit `--schreiben` sichert es die alte Datei, legt Zielprojekte an, verschiebt
 Szenariodateien samt Verlauf und gibt Startpasswörter einmal aus.
+
+### Umstellung des laufenden Servers
+
+Die Nutzerdatei darf erst umgestellt werden, wenn der Server mit diesem Stand läuft; der alte Server kann
+die neue Datei nicht lesen. Auf hal2:
+
+```bash
+cd ~/dev/klimacheck-1.0 && source ~/.config/klimacheck/umgebung.sh
+$KC_PYTHON -m unittest web.tests.test_zugaenge web.tests.test_zugaenge_web web.tests.test_benutzer web.tests.test_web
+# Server beenden, dann:
+$KC_PYTHON scripts/zugaenge_migrieren.py --alt ~/.config/klimacheck/benutzer_profile.json \
+    --plan ~/.config/klimacheck/zugaenge_plan.json --schreiben      # Startpasswörter der Klone notieren
+web/starten.sh
+```
+
+Zurück: Sicherung `benutzer_profile.json.modell1-<Zeitstempel>` zurückkopieren und den alten Stand starten.

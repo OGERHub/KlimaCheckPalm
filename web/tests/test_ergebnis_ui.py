@@ -110,7 +110,7 @@ class ErgebnisUI(unittest.TestCase):
               ok(!$('kartenwerte_an').closest('header')&&$('kartenwerte_an').closest('.links'),'Werteschalter gehört zu den Kartenwerkzeugen');
               const spalten=['links','rechts','mitte'],positionen=()=>spalten.map(k=>document.querySelector('.'+k).getBoundingClientRect());
               let pos=positionen();ok(pos[0].right<pos[1].left&&pos[1].right<pos[2].left,'Spalten nicht Hof – Ergebnisse – Steuerung');
-              ok([...document.querySelectorAll('.felderwahl button')].map(b=>b.dataset.sp).join('|')===spalten.join('|'),'Felderwahl folgt nicht der Spaltenfolge');
+              ok(!document.querySelector('header .felderwahl')&&spalten.every(k=>document.querySelector('.'+k+'>.klapp')&&document.querySelector('.'+k+'>.griff')),'Spalten nicht über Klappknopf und Griff schaltbar');
               for(let maske=1;maske<8;maske++){
                 FELDER=Object.fromEntries(spalten.map((k,i)=>[k,!!(maske&(1<<i))]));felderSetzen();pos=positionen();
                 ok(pos[0].right<pos[1].left&&pos[1].right<pos[2].left,'Einklappen vertauscht Spalten: '+maske);

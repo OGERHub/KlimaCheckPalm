@@ -106,7 +106,8 @@ globalThis.KCBenutzer=(()=>{
   }
  }
  async function laden(){if(ladend)return ladend;ladend=(async()=>{try{
-  const [d,p]=await Promise.all([anfrage('/api/admin/benutzer'),anfrage('/api/admin/profile')]);profile=p.konfiguration.profile;projekte=d.projekte||[];standardfreigaben=d.standardfreigaben||{};szenariofreigaben=d.szenariofreigaben===true;stand(d);anzeigen();
+  const [d,p]=await Promise.all([anfrage('/api/admin/benutzer'),anfrage('/api/admin/profile')]);profile=p.konfiguration.profile;
+  if(d.modell===2){el('nutzer_alt').hidden=true;el('nutzerverwaltung').hidden=false;await globalThis.KCZugaenge?.laden();await praesenzLaden();return}projekte=d.projekte||[];standardfreigaben=d.standardfreigaben||{};szenariofreigaben=d.szenariofreigaben===true;stand(d);anzeigen();
   el('nutzerverwaltung').hidden=false;meldung('Nutzer geladen. Zuordnungen mit „Nutzer speichern“ anwenden; Entfernen und Tokenwechsel wirken sofort.')
   await praesenzLaden();
  }catch(e){meldung(e.message,true)}finally{ladend=null}})();return ladend}

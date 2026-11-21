@@ -82,10 +82,11 @@ var KCProfil = (() => {
    if(gefuehrt()&&['p3d','p3dweg'].includes(e.dataset.w))e.classList.remove('adv');
   });
   const zuordnung={projektneu:'projekte_verwalten',szneu:'szenarien_bearbeiten',zurueck:'szenarien_bearbeiten',szbeschreiben:'szenarien_bearbeiten',szloeschen:'szenarien_bearbeiten',szexport:'exportieren',szimport:'importieren',qgisexport:'exportieren',lieferknopf:'exportieren',rechnen:'rechnen',nurbauen:'rechnen',rezeptneu:'rechnen',batchbox:'batch',antriebspeichern:'wetter_bearbeiten',planknopf:'plaene_hochladen'};
-  const referenz=stand.konto&&elem('standort').selectedOptions[0]?.dataset.bereich==='referenz';
+  const bereich=elem('standort').selectedOptions[0]?.dataset.bereich;
+  const referenz=stand.konto&&(bereich==='referenz'||!!stand.beobachter||!!stand.ansicht_als);   // Zugangsmodell 2: nur lesend
   const referenzAktionen=['szneu','szimport','batchbox','rechnen','nurbauen','rezeptneu'];
   Object.entries(zuordnung).forEach(([id,r])=>{
-   const e=elem(id),gemeinsam=stand.konto&&['antriebspeichern','planknopf'].includes(id);
+   const e=elem(id),gemeinsam=stand.konto&&['antriebspeichern','planknopf'].includes(id)&&!(id==='planknopf'&&stand.modell===2&&bereich==='meine_arbeit'&&!referenz);
    weg(e&&e.tagName==='INPUT'&&e.type==='file'?e.parentElement:e,!recht(r)||gemeinsam||(referenz&&referenzAktionen.includes(id)));
   });
   weg(elem('antriebname'),stand.konto);
@@ -113,7 +114,7 @@ var KCProfil = (() => {
  }
  function anwenden(){
   if(!stand)return;
-  elem('profilname').textContent=stand.alias?stand.alias+' · '+stand.profil.titel:stand.profil.titel;
+  elem('profilname').textContent=(stand.ansicht_als?'Ansicht als ':'')+(stand.alias?stand.alias+' · '+stand.profil.titel:stand.profil.titel)+(stand.beobachter?' · Beobachter':'');
   if(elem('meinearbeit'))elem('meinearbeit').hidden=stand.arbeitsuebersicht!==true;
   if(stand.konto&&elem('logeditor')){
    elem('logeditor').textContent='Herunterladen';elem('logeditor').title='Ganzes Log herunterladen';

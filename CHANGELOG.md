@@ -7,6 +7,12 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Zugangsmodell 2 im Server: Login und Passwort, ein Eigentümer je Projekt, Bereiche mit Obergruppe, Freigabe
+  des Ist (keine/Bereich/alle), Legacy-Stamm für alle, Beobachter, „Ansicht als Zugang“, Projekt als Kopie
+  einer Vorlage; Adminbereich mit Zugängen, Projekten, Bereichen und Legacy-Stamm
+  ([Zugangsmodell 2](docs/web/zugaenge.md)). Das Tokenmodell gilt weiter, bis die Nutzerdatei umgestellt ist.
+- Kopfzeile: die drei Feldknöpfe entfallen; Spalten klappen über ihren eigenen Knopf und Griff.
+
 - ENVI-met-Adapter: Gebäudeflächen bekommen PALMs z0 = 0,001 m statt der ENVI-met-`RoughnessLength`
   (0,01–0,02 m). PALM verwendet z0 an senkrechten Wänden linear als relative Rauigkeit im
   TUF3D-Wärmeübergang; die übertragenen Werte erhöhten den konvektiven Übergang an den Fassaden

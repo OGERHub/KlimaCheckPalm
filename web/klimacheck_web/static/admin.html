@@ -129,6 +129,27 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
  <div id="admin-panel-nutzer" role="tabpanel" aria-labelledby="admin-tab-nutzer" hidden>
  <section id="nutzerverwaltung" hidden><h2>Nutzerzugänge</h2>
  <nav class="admin-tabs admin-subtabs" role="tablist" aria-label="nutzer"><button id="sub-nutzer-zugaenge" type="button" role="tab" data-subtab="nutzer" aria-controls="subpanel-nutzer-zugaenge" aria-selected="true" tabindex="0">Zugänge bearbeiten</button><button id="sub-nutzer-kontakt" type="button" role="tab" data-subtab="nutzer" aria-controls="subpanel-nutzer-kontakt" aria-selected="false" tabindex="-1">Zuletzt gesehen</button><button id="sub-nutzer-verlauf" type="button" role="tab" data-subtab="nutzer" aria-controls="subpanel-nutzer-verlauf" aria-selected="false" tabindex="-1">Besuchsverlauf</button></nav><div id="subpanel-nutzer-zugaenge" role="tabpanel" aria-labelledby="sub-nutzer-zugaenge">
+ <section id="zugaenge2" hidden><h3>Zugänge (Login und Passwort)</h3>
+ <p class="hinweis">Ein Zugang ist eine Person oder eine Gruppe. Login für Personen: erster Buchstabe des Vornamens und
+ Nachname, klein (z. B. <code>eschick</code>). Das Profil bestimmt nur, was der Zugang tun darf; welche Projekte er sieht,
+ folgt aus Eigentum, Bereich und Freigabe. Legacy sehen alle. Beobachter sehen alles nur lesend.</p>
+ <p id="za_ansicht" class="hinweis" hidden><span id="za_ansicht_text"></span> <button id="za_ansicht_ende" type="button">Ansicht beenden</button></p>
+ <p id="za_passwort" class="hinweis" hidden role="status">Startpasswort, wird nur jetzt angezeigt: <code id="za_passwort_text"></code>
+ <button id="za_passwort_ok" type="button">Notiert, ausblenden</button></p>
+ <div style="overflow-x:auto"><table><thead><tr><th>Login</th><th>Alias</th><th>Profil</th><th>Bereich</th><th>Beobachter</th><th>aktiv</th><th>Eigene Projekte</th><th>Aktionen</th></tr></thead>
+ <tbody id="za_zugaenge"></tbody></table></div>
+ <div id="za_neu" class="row"></div>
+ <h3>Projekte</h3><p class="hinweis">Eigentümer bearbeiten ihr Projekt. Freigabe „Bereich“ oder „alle“ macht das Ist samt
+ fertigen Ist-Läufen lesend sichtbar; daraus kopieren Zugänge ein eigenes Projekt.</p>
+ <div style="overflow-x:auto"><table><thead><tr><th>Projekt</th><th>Eigentümer</th><th>Bereich</th><th>Freigabe</th><th></th></tr></thead>
+ <tbody id="za_projekte"></tbody></table></div>
+ <h3>Bereiche</h3><p class="hinweis">Gruppen von Zugängen und Projekten, z. B. Lehre Universität, Lehre Schule mit Steinmühle.</p>
+ <table><thead><tr><th>Kennung</th><th>Name</th><th>Obergruppe</th><th></th></tr></thead><tbody id="za_bereiche"></tbody></table>
+ <div id="za_bereich_neu" class="row"></div>
+ <h3>Legacy-Stamm</h3><p class="hinweis">Für alle sichtbar und schreibgeschützt. Ableitungen gehören den jeweiligen Zugängen.</p>
+ <div id="za_legacy"></div>
+ <p id="za_meldung" class="hinweis" role="status"></p></section>
+ <div id="nutzer_alt">
  <p id="nutzer_modus" class="hinweis"></p>
  <p class="hinweis">Kennungen bezeichnen Personen oder Gruppen; E-Mail-Adressen werden nicht verifiziert.
  Zuordnungen gelten nach dem Speichern sofort. Entfernen und Tokenwechsel sperren bestehende Nutzersitzungen;
@@ -145,6 +166,7 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
  <div id="nutzer_liste"></div>
  <div class="row"><button id="nutzer_neu">Nutzer hinzufügen</button><button id="nutzer_speichern" class="haupt">Nutzer speichern</button>
  <button id="nutzer_laden">Nutzer neu laden</button></div><p id="nutzer_meldung" class="hinweis" role="status"></p>
+ </div>
 </div><div id="subpanel-nutzer-kontakt" role="tabpanel" aria-labelledby="sub-nutzer-kontakt" hidden>
  <h3>Zuletzt gesehen</h3><p class="hinweis">Letzter gespeicherter Profilabruf je Kennung.
  Die Browser fragen ihr Profil bereits alle 20 Sekunden ab. Die Zeitstempel belegen keine durchgehende Verbindung.
@@ -283,7 +305,7 @@ $('jsonuebernehmen').onclick=()=>sicher(()=>{const d=JSON.parse($('json').value)
 $('download').onclick=()=>sicher(()=>{einsammeln();const url=URL.createObjectURL(new Blob([JSON.stringify(D,null,2)+'\n'],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='unterrichtsprofile.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
 $('upload').onchange=()=>sicher(async()=>{const f=$('upload').files[0];if(f)$('json').value=await f.text();melden('JSON geladen. Zum Bearbeiten ins Formular übernehmen.')});
 sicher(async()=>{const s=await api('/api/admin/session');if(s.admin)await laden();else{melden('Admin-Anmeldung erforderlich.');if(!s.eingerichtet)$('einrichtung').textContent='Auf dem Server KC_ADMIN_PASSWORT setzen. Es gibt kein voreingestelltes Passwort.'}});
-</script><script src="/benutzer.js"></script><script src="/pipeline.js"></script><script src="/freigaben.js"></script><script src="/neuigkeiten.js"></script>
+</script><script src="/zugaenge.js"></script><script src="/benutzer.js"></script><script src="/pipeline.js"></script><script src="/freigaben.js"></script><script src="/neuigkeiten.js"></script>
 <script id="admin-tabs-script">
 (()=>{'use strict';
  const tabs=[...document.querySelectorAll('[data-admin-tab]')];
