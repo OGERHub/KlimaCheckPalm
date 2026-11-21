@@ -15,6 +15,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
   Pakete neu bauen, betroffene Läufe neu rechnen.
 - ENVI-met-Adapter: Bodenprofile überschreiben z0 nicht mehr mit `z0_Length`; es gilt PALMs Vorgabe
   des gewählten `pavement_`/`vegetation_`/`water_type` (KAM-Beläge bisher 0,01 m, PALM-Belag 0,05 m).
+- ENVI-met-Adapter: Fensterflächen (Fensteranteil, Glasdächer) bekommen PALMs Fenster des `building_type`
+  statt der ENVI-met-Glaswand `–` (3 cm massives Glas, Transmission 0,9: Einfachscheibe). Bewachsene
+  Flächen und Wasser bekommen PALMs Emissivität statt der des Bodenprofils. Fallbauer: Satzfeld
+  `fenster_palm_vorgabe` lässt die Fensterfelder des Static Drivers leer.
 
 ## 1.0.0 – 20.11.2026
 

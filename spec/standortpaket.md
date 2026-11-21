@@ -41,12 +41,12 @@ Affintransformation, Zeile 0 ist der Modell-Nordrand. Koordinaten in `pflanzen.j
 
 **Paket-Materialsätze** (`materialien.json`): Codes dürfen den Katalog nicht überschneiden.
 Bodensatz: `art` (`pavement`, `vegetation`, `water`), `herkunft`, optional `albedo` (fehlt oder
-null = Vorgabe des Basistyps), `emissivity`, `z0` (null = PALM-Vorgabe des Basistyps; der ENVI-met-Adapter setzt immer null), Basistyp (`pavement_type`, `vegetation_type`,
+null = Vorgabe des Basistyps), `emissivity`, `z0` (null = PALM-Vorgabe des Basistyps; der ENVI-met-Adapter setzt immer null; `emissivity` null ebenso, beim Adapter für Wasser und bewachsene Flächen), Basistyp (`pavement_type`, `vegetation_type`,
 `water_type`, `soil_type`), bei Vegetation optional `lai`; außer bei Wasser `schichten` mit genau
 8 Einträgen in PALM-Bodenschichten (`dz_soil_default`), je Schicht `art` `pavement` mit
 `lambda_h` [W/(m·K)] und `rho_c` [J/(m³·K)] oder `soil` mit den van-Genuchten-Größen von PALM
 `soil_pars`. Gebäudesatz: `schichten` (4, außen → innen, je `dicke` [m], `lambda`, `rho_c`),
-`albedo`, `emissivity`, `z0` (ENVI-met-Adapter: PALMs 0,001 m), `fenster` (Anteil 0–1), optional `transmissivitaet`, `herkunft`.
+`albedo`, `emissivity`, `z0` (ENVI-met-Adapter: PALMs 0,001 m), `fenster` (Anteil 0–1), optional `fenster_palm_vorgabe` (true: Fensterflächen bekommen Schichten, Optik und Transmissivität des PALM-`building_type`; dann keine Fensterwerte im Satz), optional `transmissivitaet`, `herkunft`.
  Eine Maske bzw.
 explizite Ausdehnung kennzeichnet das dynamische Gebiet. Gebäude/Bäume im
 äußeren Kontext bleiben Strahlungsgeometrie, ohne zwingend dynamische

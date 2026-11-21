@@ -282,17 +282,21 @@ def parameterfelder(s: Standort, geb: np.ndarray) -> tuple[dict, dict]:
                 at, ab = albedo_typ(sz["albedo"])
                 bericht["albedo_abweichung_max"] = max(bericht["albedo_abweichung_max"], abs(ab - sz["albedo"]))
                 # Fenster: eigene Schichten und Optik (fenster_schichten, fenster_albedo, fenster_emissivity),
-                # sonst wie die Wand dieser Ebene
+                # sonst wie die Wand dieser Ebene. fenster_palm_vorgabe: Fensterfelder bleiben leer, PALM nimmt
+                # Schichten, Optik und Transmissivität des building_type (urban_surface_mod.f90, usm_define_pars).
+                palm_fenster = bool(sz.get("fenster_palm_vorgabe"))
                 fl = sz.get("fenster_schichten") or lagen
                 if len(fl) != NZW:
                     raise ValueError(f"Gebäudesatz {code}: {len(fl)} Fensterschichten, PALM verlangt {NZW}")
                 ftiefe = [lg["dicke"] for lg in fl]
                 fat, fab = albedo_typ(sz.get("fenster_albedo", sz["albedo"]))
-                if "fenster_albedo" in sz:
+                if "fenster_albedo" in sz and not palm_fenster:
                     bericht["albedo_abweichung_max"] = max(bericht["albedo_abweichung_max"], abs(fab - sz["fenster_albedo"]))
                 for t, st in zip(typen_idx, stufen):
-                    for ti, ls, ts, a_t, em in ((t, lagen, tiefe, at, sz["emissivity"]),
-                                                (t + 3, fl, ftiefe, fat, sz.get("fenster_emissivity", sz["emissivity"]))):
+                    flaechen = [(t, lagen, tiefe, at, sz["emissivity"])]
+                    if not palm_fenster:
+                        flaechen.append((t + 3, fl, ftiefe, fat, sz.get("fenster_emissivity", sz["emissivity"])))
+                    for ti, ls, ts, a_t, em in flaechen:
                         for k, lg in enumerate(ls):
                             g["building_heat_capacity"][ti, k][sel] = lg["rho_c"]
                             g["building_heat_conductivity"][ti, k][sel] = lg["lambda"]
@@ -300,7 +304,7 @@ def parameterfelder(s: Standort, geb: np.ndarray) -> tuple[dict, dict]:
                         g["building_albedo_type"][ti][sel] = a_t
                         g["building_emissivity"][ti][sel] = em
                     g["building_roughness_length"][st][sel] = sz["z0"]
-                    if sz.get("transmissivitaet") is not None:
+                    if sz.get("transmissivitaet") is not None and not palm_fenster:
                         g["building_transmissivity"][st][sel] = sz["transmissivitaet"]
                     g["building_fraction"][t][sel] = 1.0 - w
                     g["building_fraction"][t + 3][sel] = w

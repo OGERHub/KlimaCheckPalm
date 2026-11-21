@@ -7,7 +7,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from klimacheck_core import palm_baum  # noqa: E402
-from klimacheck_core.palm_treiber import ALBEDO_TYP, FILL_F, albedo_typ, pids_felder  # noqa: E402
+from klimacheck_core.palm_treiber import ALBEDO_TYP, FILL_F, FILL_I4, albedo_typ, pids_felder  # noqa: E402
 from klimacheck_core.standort import Standort, lade_katalog, modell_zu_welt, pruefe, welt_zu_modell  # noqa: E402
 
 K = lade_katalog()
@@ -119,6 +119,23 @@ class Materialien(unittest.TestCase):
         self.assertAlmostEqual(float(f["building_emissivity"][3, y, 0]), 0.84, 6)
         self.assertEqual(int(f["building_albedo_type"][3, y, 0]), albedo_typ(0.05)[0])
         self.assertAlmostEqual(float(f["building_transmissivity"][0, y, 0]), 0.9, 6)
+
+    def test_fenster_palm_vorgabe_laesst_fensterfelder_leer(self):
+        s = paket()
+        s.materialien = dict(MAT, gebaeude=dict(MAT["gebaeude"], **{"3": dict(MAT["gebaeude"]["1"], fenster=0.2,
+                             fenster_palm_vorgabe=True)}))
+        s.wand_code[s.wand_code == 1] = 3
+        f = pids_felder(s, K)["felder"]
+        y = -1
+        bf = f["building_fraction"][:, y, 0]
+        self.assertTrue(np.allclose([bf[0], bf[3], bf[1], bf[4]], [0.8, 0.2, 0.8, 0.2]))
+        for ti in (3, 4):                     # Fenster EG und OG: Füllwert, PALM nimmt den building_type
+            self.assertTrue(np.all(f["building_thickness"][ti, :, y, 0] == FILL_F))
+            self.assertTrue(np.all(f["building_heat_conductivity"][ti, :, y, 0] == FILL_F))
+            self.assertEqual(float(f["building_emissivity"][ti, y, 0]), FILL_F)
+            self.assertEqual(int(f["building_albedo_type"][ti, y, 0]), FILL_I4)
+        self.assertEqual(float(f["building_transmissivity"][0, y, 0]), FILL_F)
+        self.assertTrue(np.allclose(f["building_thickness"][0, :, y, 0], [0.15, 0.15, 0.075, 0.075]))
 
     def test_puffer_und_ausschnitt_bei_drehung(self):
         from klimacheck_core.domain import ausschneiden, mit_puffer
