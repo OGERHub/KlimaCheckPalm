@@ -30,7 +30,7 @@ und `kc_legacy_hof_ist_strahlung`; 15 Altläufe archiviert). Trockenlauf vom 21.
    ein Neustart beendet sie. Die KAM- und Liebig-Läufe bleiben fachlich wie sie sind.
 2. Rechner neu starten. Dann `cd ~/dev/klimacheck-1.0 && source ~/.config/klimacheck/umgebung.sh`;
    `git log --oneline -1` muss `ebb9e24` (oder später auf `main`) zeigen.
-3. Tests: `$KC_PYTHON -m unittest web.tests.test_zugaenge web.tests.test_zugaenge_web web.tests.test_benutzer web.tests.test_web`.
+3. Tests: `$KC_PYTHON -m unittest web.tests.test_zugaenge web.tests.test_zugaenge_web web.tests.test_zugang_tunnel web.tests.test_benutzer web.tests.test_web`.
    Bei Fehlern hier anhalten; der alte Stand bleibt startbar.
 4. Trockenlauf: `$KC_PYTHON scripts/zugaenge_migrieren.py --alt ~/.config/klimacheck/benutzer_profile.json --plan ~/.config/klimacheck/zugaenge_plan.json`.
    Erwartet (Projekte/Läufe nachher): eschick 2/3, stonemill 3/10, steinmuehle_gruppe 3/5,
