@@ -122,13 +122,14 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
  <label>Szenario <select id="szenario" title="'ist' = unveränderter Standort; andere Szenarien = gespeicherte Maßnahmenlisten."></select></label>
  <label title="Blendet Meteo-Profil, PALM-Bäume, Modus, Puffer, Logs, Protokoll und die ausgeführten Kommandozeilenbefehle ein."><input id="erweitert" type="checkbox"> Erweitert</label>
  </div><span id="profilname"></span><div class="kopf-rechts">
- <button id="meinearbeit" type="button" hidden>Meine Arbeit</button>
- <a href="/werkzeuge" target="_blank" class="adv" title="Alle Werkzeuge und Standort-Rezepte mit ihren Aufrufen (aus docs/werkzeuge.md)">Werkzeuge</a>
- <a href="/hilfe" target="_blank" title="Kurzanleitung, Anleitung, Schaltflächen, Literatur">Hilfe</a>
+ <button id="meinearbeit" type="button" hidden data-i18n="ui.header.my_work">Meine Arbeit</button>
+ <a href="/werkzeuge" target="_blank" class="adv" title="Alle Werkzeuge und Standort-Rezepte mit ihren Aufrufen (aus docs/werkzeuge.md)" data-i18n="ui.header.tools" data-i18n-title="ui.header.tools_title">Werkzeuge</a>
+ <span id="sprachwahl"></span>
+ <a href="/hilfe" target="_blank" title="Kurzanleitung, Anleitung, Schaltflächen, Literatur" data-i18n="ui.header.help" data-i18n-title="ui.header.help_title">Hilfe</a>
  <button id="neuigkeiten_oeffnen" type="button" hidden>Neuigkeiten</button>
- <a href="/admin" id="adminlink">Admin</a>
- <button id="abmelden" type="button" title="Zugang dieses Browsers beenden; Projekte und Simulationen bleiben erhalten">Abmelden / Zugang wechseln</button>
- <button id="zugangloeschen" type="button" hidden>Eigenen Zugang löschen</button></div>
+ <a href="/admin" id="adminlink" data-i18n="ui.header.admin">Admin</a>
+ <button id="abmelden" type="button" title="Zugang dieses Browsers beenden; Projekte und Simulationen bleiben erhalten" data-i18n="ui.header.logout" data-i18n-title="ui.header.logout_title">Abmelden / Zugang wechseln</button>
+ <button id="zugangloeschen" type="button" hidden data-i18n="ui.header.delete_access">Eigenen Zugang löschen</button></div>
 </header>
 <main>
 <div class="links">

@@ -26,7 +26,8 @@ globalThis.KCFallformular=(()=>{
   rh_min:['field.forcing.rh_min_pct','%'],h_rh_min:['field.forcing.rh_min_time_h','h'],rh_max:['field.forcing.rh_max_pct','%'],h_rh_max:['field.forcing.rh_max_time_h','h'],
   wind_10m:['field.forcing.wind_10m_ms','m/s'],richtung:['field.forcing.wind_direction_deg','°'],z0:['field.forcing.z0_m','m']};
  const T=(key,params)=>globalThis.KCSprache?KCSprache.t(key,params):key;
- const U=(key,deutsch)=>{const v=T(key);return v===key?deutsch:v};      // Katalogtext, ohne Katalog der deutsche Text
+ const U=(key,deutsch,params={})=>{const v=T(key,params);return v===key?deutsch.replace(/\{([a-z_]+)\}/g,(m,n)=>String(params[n]??m)):v};   // Katalogtext, ohne Katalog der deutsche Text
+ function sprachwechsel(dialog,fn){const neu=()=>{if(!dialog.isConnected)return document.removeEventListener('kc-sprache',neu);fn()};document.addEventListener('kc-sprache',neu)}
  const SCHRITTE={ueberblick:['ui.case_form.step.overview','Überblick'],modell:['ui.case_form.step.model','Modell'],wetter:['ui.case_form.step.weather','Wetter'],
   rechnung:['ui.case_form.step.computation','Rechnung'],pruefen:['ui.case_form.step.review','Prüfen']};
  const WEGTEXTE={wissenschaft:['ui.case_form.path.research.title','ui.case_form.path.research.text'],unterricht:['ui.case_form.path.teaching.title','ui.case_form.path.teaching.text'],
@@ -60,9 +61,12 @@ globalThis.KCFallformular=(()=>{
  }
  function vorgabe(){return {titel:'Simulationsassistent',einleitung:'',schritte:Object.entries({ueberblick:'Überblick',modell:'Modell',wetter:'Wetter',rechnung:'Rechnung',pruefen:'Prüfen'}).map(([baustein,titel])=>({baustein,titel,text:'',grafik:''})),beschriftungen:{}}}
  const AKTIONEN={ansehen:'Ort auf der Karte ansehen',baum:'Baum als Maßnahme setzen',rechteck:'Fläche entsiegeln',vergleichen:'Vorhandene Ergebnisse vergleichen'},lernstaende=new Map();
+ const AKTIONSTEXTE={ansehen:'ui.learning.action.view',baum:'ui.learning.action.tree',rechteck:'ui.learning.action.unseal',vergleichen:'ui.learning.action.compare'};
+ const aktionText=id=>U(AKTIONSTEXTE[id],AKTIONEN[id]);
  function schweben(dialog,titel,inhalt){
-  dialog.classList.add('ff-schwebend');const kopf=el('header',undefined,'ff-kopf'),min=knopf('Verkleinern',()=>{inhalt.hidden=!inhalt.hidden;min.textContent=inhalt.hidden?'Fortsetzen':'Verkleinern';min.setAttribute('aria-expanded',String(!inhalt.hidden))});
-  min.id='ff-minimieren';min.setAttribute('aria-expanded','true');const zu=knopf('Schließen',()=>{dialog.close();dialog.remove()});zu.id='ff-schliessen';kopf.append(titel,min,zu);dialog.append(kopf,inhalt);
+  dialog.classList.add('ff-schwebend');const kopf=el('header',undefined,'ff-kopf'),min=knopf('',()=>{inhalt.hidden=!inhalt.hidden;kopfTexte();min.setAttribute('aria-expanded',String(!inhalt.hidden))});
+  min.id='ff-minimieren';min.setAttribute('aria-expanded','true');const zu=knopf('',()=>{dialog.close();dialog.remove()});zu.id='ff-schliessen';kopf.append(titel,min,zu);dialog.append(kopf,inhalt);
+  function kopfTexte(){min.textContent=inhalt.hidden?U('ui.dialog.resume','Fortsetzen'):U('ui.dialog.minimize','Verkleinern');zu.textContent=U('ui.dialog.close','Schließen')}kopfTexte();sprachwechsel(dialog,kopfTexte);
   let drag=null;kopf.onpointerdown=e=>{if(e.button!==0||e.target.closest('button'))return;const r=dialog.getBoundingClientRect();drag={x:e.clientX-r.left,y:e.clientY-r.top};kopf.setPointerCapture(e.pointerId);e.preventDefault()};
   kopf.onpointermove=e=>{if(!drag)return;dialog.style.left=Math.max(0,Math.min(innerWidth-dialog.offsetWidth,e.clientX-drag.x))+'px';dialog.style.top=Math.max(0,Math.min(innerHeight-kopf.offsetHeight,e.clientY-drag.y))+'px';dialog.style.right='auto'};
   kopf.onpointerup=kopf.onpointercancel=()=>{drag=null};document.body.append(dialog);dialog.show();return dialog;
@@ -72,32 +76,37 @@ globalThis.KCFallformular=(()=>{
   let stand=lernstaende.get(key);if(!stand){stand={schritt:0,notizen:{},fertig:{},aktionen:{}};lernstaende.set(key,stand)}
   const dialog=el('dialog',undefined,'ff-dialog');dialog.id='fallformular';dialog.dataset.lernpfad='true';dialog.dataset.vorschau=String(!!ctx.vorschau);dialog.dataset.konfiguration=JSON.stringify(cfg);dialog.setAttribute('aria-labelledby','ff-titel');
   const titel=el('h2',cfg.titel);titel.id='ff-titel';const body=el('div',undefined,'ff-lerninhalt');
-  body.append(el('p',cfg.einleitung),el('small','Projekt: '+sid+' · Lernnotizen bleiben in dieser geöffneten Seite erhalten. Kein automatischer Modellstart.'));
-  if(ctx.vorschau)body.prepend(el('p','Admin-Vorschau: '+ctx.profil.kennung+'. Gespeicherter Lernpfad am aktuell geöffneten Ort; keine Projektfreigabe oder Nutzerzuordnung. Kartenänderungen sind in der Vorschau ausgeschaltet.','ff-vorschauhinweis'));
-  const fortschritt=el('p');fortschritt.id='ff-fortschritt';fortschritt.setAttribute('role','status');const nav=el('nav',undefined,'ff-tabs');nav.setAttribute('aria-label','Lernschritte');
+  const hinweisProjekt=el('small'),hinweisVorschau=el('p',undefined,'ff-vorschauhinweis');body.append(el('p',cfg.einleitung),hinweisProjekt);
+  if(ctx.vorschau)body.prepend(hinweisVorschau);
+  if(globalThis.KCSprache){const wahl=KCSprache.auswahl();wahl.id='ff-sprache';body.prepend(wahl)}
+  function rahmen(){hinweisProjekt.textContent=U('ui.learning.project_note','Projekt: {project} · Lernnotizen bleiben in dieser geöffneten Seite erhalten. Kein automatischer Modellstart.',{project:sid});
+   if(ctx.vorschau)hinweisVorschau.textContent=U('ui.learning.admin_preview','Admin-Vorschau: {profile}. Gespeicherter Lernpfad am aktuell geöffneten Ort; keine Projektfreigabe oder Nutzerzuordnung. Kartenänderungen sind in der Vorschau ausgeschaltet.',{profile:ctx.profil.kennung});
+   nav.setAttribute('aria-label',U('ui.learning.steps','Lernschritte'))}
+  const fortschritt=el('p');fortschritt.id='ff-fortschritt';fortschritt.setAttribute('role','status');const nav=el('nav',undefined,'ff-tabs');
   const panel=el('section'),fuss=el('div',undefined,'row');body.append(fortschritt,nav,panel,fuss);
+  const fortschrittText=()=>U('ui.learning.progress','{done} von {total} Aufträgen selbst geprüft',{done:Object.values(stand.fertig).filter(Boolean).length,total:cfg.schritte.length});
   function zeichnen(){
-   const s=cfg.schritte[stand.schritt];fortschritt.textContent=Object.values(stand.fertig).filter(Boolean).length+' von '+cfg.schritte.length+' Aufträgen selbst geprüft';
+   rahmen();const s=cfg.schritte[stand.schritt];fortschritt.textContent=fortschrittText();
    nav.replaceChildren();cfg.schritte.forEach((x,i)=>{const b=knopf((i+1)+' · '+x.titel,()=>{stand.schritt=i;zeichnen()});b.setAttribute('aria-current',i===stand.schritt?'step':'false');nav.append(b)});
-   panel.replaceChildren(el('h3',(stand.schritt+1)+' · '+s.titel),el('strong','Auftrag'),el('p',s.text));if(s.grafik)panel.append(bild(s.grafik));
+   panel.replaceChildren(el('h3',(stand.schritt+1)+' · '+s.titel),el('strong',U('ui.learning.task','Auftrag')),el('p',s.text));if(s.grafik)panel.append(bild(s.grafik));
    const aktionen=el('div',undefined,'row'),hinweis=el('p',stand.aktionen[s.baustein]||'');hinweis.id='ff-aktionshinweis';hinweis.setAttribute('role','status');
-   const auswahl={};if(s.aktionen?.includes('vergleichen')){const faelle=ctx.vergleichsfaelle?.()||[];for(const [key,name,ist] of [['basis','Ist-Zustand',true],['fall','Vorhandene Maßnahme',false]]){
+   const auswahl={};if(s.aktionen?.includes('vergleichen')){const faelle=ctx.vergleichsfaelle?.()||[];for(const [key,name,ist] of [['basis',U('ui.learning.compare_baseline','Ist-Zustand'),true],['fall',U('ui.learning.compare_measure','Vorhandene Maßnahme'),false]]){
     const select=el('select');select.id='ff-vergleich-'+key;for(const f of faelle.filter(f=>(f.szenario_name==='ist')===ist))select.append(new Option(f.szenario_name+' · '+f.fall,f.fall));
-    if(!select.options.length){select.append(new Option('Noch kein fertiger Oberflächenfall',''));select.disabled=true}const lab=el('label',name+' ');lab.append(select);panel.append(lab);auswahl[key]=select}
-    panel.append(el('small','Diese Auswahl zeigt gespeicherte Fälle. Eine neu gezeichnete Idee wird dadurch nicht berechnet.'))}
+    if(!select.options.length){select.append(new Option(U('ui.learning.no_surface_case','Noch kein fertiger Oberflächenfall'),''));select.disabled=true}const lab=el('label',name+' ');lab.append(select);panel.append(lab);auswahl[key]=select}
+    panel.append(el('small',U('ui.learning.compare_note','Diese Auswahl zeigt gespeicherte Fälle. Eine neu gezeichnete Idee wird dadurch nicht berechnet.')))}
    for(const id of s.aktionen||[]){if(['baum','rechteck'].includes(id)&&!ctx.werkzeugErlaubt?.(id))continue;
-    const b=knopf(AKTIONEN[id],async()=>{b.disabled=true;try{if(ctx.aktuell&&ctx.aktuell().standort!==sid)throw Error('Das Projekt wurde gewechselt. Öffne den Assistenten für das neue Projekt; diese Notizen gehören zu '+sid+'.');hinweis.textContent=await ctx.kartenAktion?.(id,Object.fromEntries(Object.entries(auswahl).map(([k,v])=>[k,v.value])))||'Auf der Karte weiterarbeiten; der Lernpfad bleibt geöffnet.'}catch(e){hinweis.textContent=e.message}finally{stand.aktionen[s.baustein]=hinweis.textContent;b.disabled=false}});b.id='ff-aktion-'+id;aktionen.append(b)}
-   panel.append(aktionen,hinweis,el('strong','Weiter, wenn …'),el('p',s.abschluss));
-   const label=el('label','Meine Beobachtung / Begründung '),notiz=el('textarea');notiz.rows=3;notiz.maxLength=4000;notiz.id='ff-lernnotiz';notiz.value=stand.notizen[s.baustein]||'';notiz.oninput=()=>{stand.notizen[s.baustein]=notiz.value};label.append(notiz);panel.append(label);
-   const fertig=el('input');fertig.type='checkbox';fertig.checked=!!stand.fertig[s.baustein];fertig.id='ff-erledigt';fertig.onchange=()=>{stand.fertig[s.baustein]=fertig.checked;fortschritt.textContent=Object.values(stand.fertig).filter(Boolean).length+' von '+cfg.schritte.length+' Aufträgen selbst geprüft'};
-   const fl=el('label',' Abschlusskriterium selbst geprüft ');fl.prepend(fertig);panel.append(fl);
-   fuss.replaceChildren();const zurueck=knopf('Zurück',()=>{stand.schritt--;zeichnen()});zurueck.disabled=stand.schritt===0;
-   const weiter=knopf('Weiter',()=>{stand.schritt++;zeichnen()});weiter.disabled=stand.schritt===cfg.schritte.length-1;
-   const download=knopf('Lernnotiz herunterladen',()=>{const aktuell=ctx.aktuell?.()||ctx.werte;
-    const text=[cfg.titel,'Projekt: '+sid,'Aktuelle Kartenauswahl: '+aktuell.standort+' / '+aktuell.szenario,'Datum: '+new Date().toISOString(),
-     'Lernnotizen und Selbsteinschätzung; kein Simulations- oder Validierungsnachweis.',...cfg.schritte.map(s=>'\n'+s.titel+'\nAuftrag: '+s.text+'\nAbschlusskriterium: '+s.abschluss+'\nSelbst geprüft: '+(stand.fertig[s.baustein]?'ja':'nein')+'\nLetzte Kartenaktion: '+(stand.aktionen[s.baustein]||'(keine)')+'\nNotiz: '+(stand.notizen[s.baustein]||'(offen)'))].join('\n');
+    const b=knopf(aktionText(id),async()=>{b.disabled=true;try{if(ctx.aktuell&&ctx.aktuell().standort!==sid)throw Error(U('ui.learning.project_changed','Das Projekt wurde gewechselt. Öffne den Assistenten für das neue Projekt; diese Notizen gehören zu {project}.',{project:sid}));hinweis.textContent=await ctx.kartenAktion?.(id,Object.fromEntries(Object.entries(auswahl).map(([k,v])=>[k,v.value])))||U('ui.learning.continue_on_map','Auf der Karte weiterarbeiten; der Lernpfad bleibt geöffnet.')}catch(e){hinweis.textContent=e.message}finally{stand.aktionen[s.baustein]=hinweis.textContent;b.disabled=false}});b.id='ff-aktion-'+id;aktionen.append(b)}
+   panel.append(aktionen,hinweis,el('strong',U('ui.learning.done_when','Weiter, wenn …')),el('p',s.abschluss));
+   const label=el('label',U('ui.learning.note','Meine Beobachtung / Begründung')+' '),notiz=el('textarea');notiz.rows=3;notiz.maxLength=4000;notiz.id='ff-lernnotiz';notiz.value=stand.notizen[s.baustein]||'';notiz.oninput=()=>{stand.notizen[s.baustein]=notiz.value};label.append(notiz);panel.append(label);
+   const fertig=el('input');fertig.type='checkbox';fertig.checked=!!stand.fertig[s.baustein];fertig.id='ff-erledigt';fertig.onchange=()=>{stand.fertig[s.baustein]=fertig.checked;fortschritt.textContent=fortschrittText()};
+   const fl=el('label',' '+U('ui.learning.self_checked','Abschlusskriterium selbst geprüft')+' ');fl.prepend(fertig);panel.append(fl);
+   fuss.replaceChildren();const zurueck=knopf(U('ui.case_form.back','Zurück'),()=>{stand.schritt--;zeichnen()});zurueck.disabled=stand.schritt===0;
+   const weiter=knopf(U('ui.case_form.next','Weiter'),()=>{stand.schritt++;zeichnen()});weiter.disabled=stand.schritt===cfg.schritte.length-1;
+   const download=knopf(U('ui.learning.download','Lernnotiz herunterladen'),()=>{const aktuell=ctx.aktuell?.()||ctx.werte;
+    const text=[cfg.titel,U('ui.learning.file.project','Projekt: {project}',{project:sid}),U('ui.learning.file.selection','Aktuelle Kartenauswahl: {site} / {scenario}',{site:aktuell.standort,scenario:aktuell.szenario}),U('ui.learning.file.date','Datum: {date}',{date:new Date().toISOString()}),
+     U('ui.learning.file.disclaimer','Lernnotizen und Selbsteinschätzung; kein Simulations- oder Validierungsnachweis.'),...cfg.schritte.map(s=>'\n'+s.titel+'\n'+U('ui.learning.file.task','Auftrag: {text}',{text:s.text})+'\n'+U('ui.learning.file.criterion','Abschlusskriterium: {text}',{text:s.abschluss})+'\n'+U('ui.learning.file.checked','Selbst geprüft: {answer}',{answer:stand.fertig[s.baustein]?U('ui.learning.file.yes','ja'):U('ui.learning.file.no','nein')})+'\n'+U('ui.learning.file.last_action','Letzte Kartenaktion: {text}',{text:stand.aktionen[s.baustein]||U('ui.learning.file.none','(keine)')})+'\n'+U('ui.learning.file.note','Notiz: {text}',{text:stand.notizen[s.baustein]||U('ui.learning.file.open','(offen)')}))].join('\n');
     const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'})),a=el('a');a.href=url;a.download='lernnotiz_'+sid+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});download.id='ff-lernnotiz-download';fuss.append(zurueck,weiter,download);
-  }zeichnen();return schweben(dialog,titel,body);
+  }zeichnen();sprachwechsel(dialog,zeichnen);return schweben(dialog,titel,body);
  }
  function feldschema(key,s,cfg){const name=cfg.beschriftungen[key];if(!name)return s;const unit=s[0].match(/\((m\/s|°C|m|%|°|h|× Gebäudehöhe)\)$/);return [name+(unit&&!name.includes(unit[1])?' ('+unit[1]+')':''),...s.slice(1)]}
  async function oeffnen(ctx){

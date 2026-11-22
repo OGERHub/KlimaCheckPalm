@@ -363,12 +363,27 @@ class Oberflaeche(unittest.TestCase):
         de = sm.laden("de")
         for name in self.SKRIPTE:
             text = (PAKET / "static" / name).read_text(encoding="utf-8")
-            paare = re.findall(r"U\('(ui\.[a-z0-9_.]+)','([^']*)'\)", text) + re.findall(r"\['(ui\.[a-z0-9_.]+)','([^']*)'\]", text)
+            paare = re.findall(r"U\('(ui\.[a-z0-9_.]+)','([^']*)'[,)]", text) + re.findall(r"\['(ui\.[a-z0-9_.]+)','([^']*)'\]", text)
             for key, deutsch in paare:
                 if deutsch.startswith("ui."):                      # Schlüsselpaare (Titel, Text), kein Rückfalltext
                     continue
                 with self.subTest(skript=name, key=key):
                     self.assertEqual(de[key], deutsch)
+
+
+class Seitentexte(unittest.TestCase):
+    """data-i18n in index.html: Schlüssel in DE und EN; der deutsche Text im HTML gleicht dem Katalog."""
+
+    def test_seitenkopf(self):
+        de, en = sm.laden("de"), sm.laden("en")
+        html = (PAKET / "static" / "index.html").read_text(encoding="utf-8")
+        texte = re.findall(r'data-i18n="([a-z0-9_.]+)"[^>]*>([^<]*)<', html)
+        titel = re.findall(r'title="([^"]*)"[^>]*data-i18n-title="([a-z0-9_.]+)"', html)
+        self.assertTrue(texte)
+        for key, deutsch in texte + [(k, t) for t, k in titel]:
+            with self.subTest(key=key):
+                self.assertIn(key, en)
+                self.assertEqual(de[key], deutsch)
 
 
 if __name__ == "__main__":

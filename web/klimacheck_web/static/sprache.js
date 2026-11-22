@@ -16,5 +16,13 @@ globalThis.KCSprache=(()=>{
  function auswahl(){const s=document.createElement('select');s.className='kc-sprache';s.setAttribute('aria-label','Sprache / Language');
   for(const [c,n] of Object.entries(SPRACHEN))s.append(new Option(n,c));s.value=aktiv;
   s.onchange=()=>setzen(s.value);document.addEventListener('kc-sprache',e=>{s.value=e.detail.sprache});return s}
- return {laden,bereitstellen,setzen,t,auswahl,sprache:()=>aktiv,sprachen:SPRACHEN};
+ // Feste Seitentexte: data-i18n (Text) und data-i18n-title (Tooltip); der deutsche Text im HTML gilt ohne Katalog.
+ function anwenden(wurzel=document){
+  for(const e of wurzel.querySelectorAll('[data-i18n]')){if(!e.dataset.i18nDe)e.dataset.i18nDe=e.textContent;const v=texte[e.dataset.i18n];e.textContent=v??e.dataset.i18nDe}
+  for(const e of wurzel.querySelectorAll('[data-i18n-title]')){if(!e.dataset.i18nTitleDe)e.dataset.i18nTitleDe=e.title;const v=texte[e.dataset.i18nTitle];e.title=v??e.dataset.i18nTitleDe}}
+ document.addEventListener('kc-sprache',()=>anwenden());
+ // Zentrale Sprachwahl im Seitenkopf: <span id="sprachwahl"></span>
+ function kopf(){const ort=document.getElementById('sprachwahl');bereitstellen().catch(()=>null).then(()=>{anwenden();if(ort&&!ort.firstChild)ort.append(auswahl())})}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',kopf);else kopf();
+ return {laden,bereitstellen,setzen,t,auswahl,anwenden,sprache:()=>aktiv,sprachen:SPRACHEN};
 })();
