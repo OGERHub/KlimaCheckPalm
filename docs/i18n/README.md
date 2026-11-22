@@ -49,7 +49,8 @@ Umsetzung von [ADR 0005](../adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.m
 
 Basiscodes (aus der automatischen Kennzeichnung in `core/klimacheck_core/laufkennzeichnung.py`): Zweck
 `reference_case`, `intervention_comparison`, `ensemble_spread`; Tags `baseline`, `trees`, `pavements`,
-`green_roofs`, `green_facades`, `les_ensemble`, `test_case`. Alles andere ist natursprachlicher Zusatz.
+`green_roofs`, `green_facades`, `les_ensemble`, `test_case`, dazu seit 22.11.2026 `vegetation` und `buildings`
+(Tag je Maßnahmentyp: [Prüfbogen 3](sprachmodul-2c-rezept-antrieb.md), Abschnitt B). Alles andere ist natursprachlicher Zusatz.
 
 Weil freie Eingaben, die einem Code entsprechen, ständig vorkommen werden, sorgt das System dafür:
 
