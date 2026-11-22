@@ -116,11 +116,11 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
 </style>
 </head>
 <body>
-<header class="top"><div class="kopf-links"><img src="/kc_logo.png" alt="" style="height:32px;width:auto;max-width:100px;object-fit:contain;flex-shrink:0"><h1>KlimaCheck</h1>
- <label>Standort <select id="standort" title="Projekt bzw. Standort. Projekte an einem fremden Standort (z. B. Schülergruppen) teilen dessen Basismodell, Pläne und kuratiertes Klima; Varianten und Ergebnisse sind eigen. Gezeigt wird nur das dynamische Gebiet (Kern)."></select></label>
- <button id="projektneu" title="Neues Projekt am Standort des gewählten Projekts anlegen (eigene Varianten, Fälle, Ergebnisse; Basismodell, Pläne und Klima vom Standort)" style="min-height:26px;padding:1px 8px">+ Projekt</button>
- <label>Szenario <select id="szenario" title="'ist' = unveränderter Standort; andere Szenarien = gespeicherte Maßnahmenlisten."></select></label>
- <label title="Blendet Meteo-Profil, PALM-Bäume, Modus, Puffer, Logs, Protokoll und die ausgeführten Kommandozeilenbefehle ein."><input id="erweitert" type="checkbox"> Erweitert</label>
+<header class="top"><div class="kopf-links"><img src="/kc_logo.png" alt="" style="height:32px;width:auto;max-width:100px;object-fit:contain;flex-shrink:0"><h1 data-i18n="ui.page.t_klimacheck">KlimaCheck</h1>
+ <label>Standort <select id="standort" title="Projekt bzw. Standort. Projekte an einem fremden Standort (z. B. Schülergruppen) teilen dessen Basismodell, Pläne und kuratiertes Klima; Varianten und Ergebnisse sind eigen. Gezeigt wird nur das dynamische Gebiet (Kern)." data-i18n-title="ui.page.standort_title"></select></label>
+ <button id="projektneu" title="Neues Projekt am Standort des gewählten Projekts anlegen (eigene Varianten, Fälle, Ergebnisse; Basismodell, Pläne und Klima vom Standort)" data-i18n-title="ui.page.projektneu_title" style="min-height:26px;padding:1px 8px" data-i18n="ui.page.projektneu">+ Projekt</button>
+ <label>Szenario <select id="szenario" title="'ist' = unveränderter Standort; andere Szenarien = gespeicherte Maßnahmenlisten." data-i18n-title="ui.page.szenario_title"></select></label>
+ <label title="Blendet Meteo-Profil, PALM-Bäume, Modus, Puffer, Logs, Protokoll und die ausgeführten Kommandozeilenbefehle ein." data-i18n-title="ui.page.t_blendet_meteo_profil_palm_baume"><input id="erweitert" type="checkbox"> Erweitert</label>
  </div><span id="profilname"></span><div class="kopf-rechts">
  <button id="meinearbeit" type="button" hidden data-i18n="ui.header.my_work">Meine Arbeit</button>
  <a href="/werkzeuge" target="_blank" class="adv" title="Alle Werkzeuge und Standort-Rezepte mit ihren Aufrufen (aus docs/werkzeuge.md)" data-i18n="ui.header.tools" data-i18n-title="ui.header.tools_title">Werkzeuge</a>
@@ -135,52 +135,52 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
 <div class="links">
  <section class="panel">
   <h2>Hof bearbeiten <span id="ortinfo" class="hint"></span></h2>
-  <div class="row"><label>Ansicht <select id="ansicht" title="Material: Bodenbelag. Herkunft: geprüft/festgelegt, automatisch, Fallback. Gebäudehöhe: Grautöne nach Höhe.">
-   <optgroup label="Eingaben"><option value="material">Material</option><option value="herkunft">Herkunft</option><option value="hoehe">Gebäudehöhe</option></optgroup>
-   <optgroup label="Sonne und Schatten (sofort, ohne Simulation)"><option value="schatten">Schattenwurf zur Uhrzeit</option><option value="sonnenstunden">Sonnenstunden am Tag</option></optgroup></select></label><button class="ibtn" data-erkl="ansicht" title="Was zeigt die gewählte Ergebnisgröße? Erklärung mit Grafik">i</button></div>
-  <div class="row" id="planzeile"><label>Plan <select id="plan"><option value="">keiner</option></select></label>
+  <div class="row"><label>Ansicht <select id="ansicht" title="Material: Bodenbelag. Herkunft: geprüft/festgelegt, automatisch, Fallback. Gebäudehöhe: Grautöne nach Höhe." data-i18n-title="ui.page.ansicht_title">
+   <optgroup label="Eingaben"><option value="material" data-i18n="ui.page.t_material">Material</option><option value="herkunft" data-i18n="ui.page.t_herkunft">Herkunft</option><option value="hoehe" data-i18n="ui.page.t_gebaudehohe">Gebäudehöhe</option></optgroup>
+   <optgroup label="Sonne und Schatten (sofort, ohne Simulation)"><option value="schatten" data-i18n="ui.page.t_schattenwurf_zur_uhrzeit">Schattenwurf zur Uhrzeit</option><option value="sonnenstunden" data-i18n="ui.page.t_sonnenstunden_am_tag">Sonnenstunden am Tag</option></optgroup></select></label><button class="ibtn" data-erkl="ansicht" title="Was zeigt die gewählte Ergebnisgröße? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_zeigt_die_gewahlte_ergebnisgrosse">i</button></div>
+  <div class="row" id="planzeile"><label>Plan <select id="plan"><option value="" data-i18n="ui.page.t_keiner">keiner</option></select></label>
    <label>Deckkraft <input id="plandeck" type="range" min="0.1" max="1" step="0.05" value="0.6" style="width:7em"></label>
-   <label class="knopf" id="planknopf" title="Georeferenziertes GeoTIFF (z. B. aus dem QGIS-Georeferenzierer) als Zeichenvorlage ablegen">Plan hochladen<input id="planhoch" type="file" accept=".tif,.tiff" style="display:none"></label></div>
-  <div class="row" id="schattenzeile" style="display:none"><label title="Uhrzeit (Ortszeit, Sommerzeit) am Tag aus „Simulation“">Uhr <input id="schattenuhr" type="range" min="5" max="21.5" step="0.25" value="15" style="width:12em"></label>
-   <b id="schattentext"></b><button id="schattenplay" title="Tagesgang des Schattens abspielen">▶ Abspielen</button></div>
-  <div class="row" id="zoomzeile"><button id="zoomaus" title="Verkleinern (Strg + Mausrad)">−</button><b id="zoomtext">100 %</b><button id="zoomein" title="Vergrößern (Strg + Mausrad)">+</button><button id="zoomganz" title="Ganzes Gebiet zeigen">Ganz</button><span class="hint">Verschieben mit den Rollbalken oder dem Mausrad</span></div>
-  <div class="row hint"><label title="Positions- und Wertanzeige ein-/ausschalten. Rechtsklick kopiert auch bei ausgeschalteter Anzeige."><input id="kartenwerte_an" data-kartenwerte type="checkbox" checked> Werte am Zeiger</label></div>
+   <label class="knopf" id="planknopf" title="Georeferenziertes GeoTIFF (z. B. aus dem QGIS-Georeferenzierer) als Zeichenvorlage ablegen" data-i18n-title="ui.page.planknopf_title">Plan hochladen<input id="planhoch" type="file" accept=".tif,.tiff" style="display:none"></label></div>
+  <div class="row" id="schattenzeile" style="display:none"><label title="Uhrzeit (Ortszeit, Sommerzeit) am Tag aus „Simulation“" data-i18n-title="ui.page.t_uhrzeit_ortszeit_sommerzeit_am_tag">Uhr <input id="schattenuhr" type="range" min="5" max="21.5" step="0.25" value="15" style="width:12em"></label>
+   <b id="schattentext"></b><button id="schattenplay" title="Tagesgang des Schattens abspielen" data-i18n-title="ui.page.schattenplay_title">▶ Abspielen</button></div>
+  <div class="row" id="zoomzeile"><button id="zoomaus" title="Verkleinern (Strg + Mausrad)" data-i18n-title="ui.page.zoomaus_title">−</button><b id="zoomtext">100 %</b><button id="zoomein" title="Vergrößern (Strg + Mausrad)" data-i18n-title="ui.page.zoomein_title">+</button><button id="zoomganz" title="Ganzes Gebiet zeigen" data-i18n-title="ui.page.zoomganz_title" data-i18n="ui.page.zoomganz">Ganz</button><span class="hint" data-i18n="ui.page.t_verschieben_mit_den_rollbalken_oder">Verschieben mit den Rollbalken oder dem Mausrad</span></div>
+  <div class="row hint"><label title="Positions- und Wertanzeige ein-/ausschalten. Rechtsklick kopiert auch bei ausgeschalteter Anzeige." data-i18n-title="ui.page.t_positions_und_wertanzeige_ein_ausschalten"><input id="kartenwerte_an" data-kartenwerte type="checkbox" checked> Werte am Zeiger</label></div>
   <div id="kartebox"><canvas id="karte" width="600" height="600" aria-label="Bearbeitbare Karte des Hofs"></canvas></div>
   <div id="hover"></div><div id="legende"></div><div id="infobox"></div>
  </section>
  <section class="panel">
-  <h2>Zu den Ergebnissen</h2>
+  <h2 data-i18n="ui.page.t_zu_den_ergebnissen">Zu den Ergebnissen</h2>
   <div id="ergebnisinfo" class="hint"></div>
-  <details open class="langehilfe"><summary class="hint"><b>Was zeigen die Karten?</b></summary><div class="hint">
-   <p><b>Gefühlte Hitze (UTCI):</b> wie belastend es für Menschen ist – Luft, Sonne, warme Flächen, Wind und Feuchte zusammen. Farben = Belastungsklassen.</p>
+  <details open class="langehilfe"><summary class="hint"><b data-i18n="ui.page.t_was_zeigen_die_karten">Was zeigen die Karten?</b></summary><div class="hint">
+   <p><b data-i18n="ui.page.t_gefuhlte_hitze_utci">Gefühlte Hitze (UTCI):</b> wie belastend es für Menschen ist – Luft, Sonne, warme Flächen, Wind und Feuchte zusammen. Farben = Belastungsklassen.</p>
    <p><b>Strahlung T<sub>mrt</sub>:</b> wie stark Sonne und warme Wände und Böden einen Menschen aufheizen. Schatten senkt sie am meisten.</p>
-   <p><b>Oberflächentemperatur:</b> wie heiß Boden, Wege und Dächer werden – wichtig für Sitzen, Barfußgehen und die Wärme am Abend.</p>
-   <p><b>Unterschied:</b> blau = niedriger als im Vergleich, rot = höher. <b>Grau</b> = Gebäude oder kein Wert.</p>
-   <p><b>Messpunkte:</b> Klick in eine Ergebniskarte setzt einen Punkt, Ziehen eine Fläche (Mittelwert); bis 8, je Standort gespeichert, für jede Simulation. Der Tagesgang wächst während eines Laufs mit.</p>
-   <p>Weitere Ausgaben: links oben unter „Ansicht“. Werte nur im Hof. Wetter synthetisch, keine Messung. Oberflächenmodus: Luft und Wind vorgegeben, nur für Vergleiche.</p></div></details>
+   <p><b data-i18n="ui.page.t_oberflachentemperatur">Oberflächentemperatur:</b> wie heiß Boden, Wege und Dächer werden – wichtig für Sitzen, Barfußgehen und die Wärme am Abend.</p>
+   <p><b data-i18n="ui.page.t_unterschied">Unterschied:</b> blau = niedriger als im Vergleich, rot = höher. <b data-i18n="ui.page.t_grau">Grau</b> = Gebäude oder kein Wert.</p>
+   <p><b data-i18n="ui.page.t_messpunkte">Messpunkte:</b> Klick in eine Ergebniskarte setzt einen Punkt, Ziehen eine Fläche (Mittelwert); bis 8, je Standort gespeichert, für jede Simulation. Der Tagesgang wächst während eines Laufs mit.</p>
+   <p data-i18n="ui.page.t_weitere_ausgaben_links_oben_unter">Weitere Ausgaben: links oben unter „Ansicht“. Werte nur im Hof. Wetter synthetisch, keine Messung. Oberflächenmodus: Luft und Wind vorgegeben, nur für Vergleiche.</p></div></details>
  </section>
 
 </div>
 
-<div class="trenner" data-t="1" title="Ziehen: Spaltenbreite ändern, Doppelklick: zurücksetzen"></div>
+<div class="trenner" data-t="1" title="Ziehen: Spaltenbreite ändern, Doppelklick: zurücksetzen" data-i18n-title="ui.page.t_ziehen_spaltenbreite_andern_doppelklick_zurucksetzen"></div>
 <div class="rechts">
  <section class="panel kompakt">
-  <div class="row"><label>Simulation <select id="efall" title="Simulationen mit Ausgabe. Während eines Laufs zeigt die Vorschau den letzten vollständigen Ausgabestand (alle 30 min Modellzeit); die vollständige Ausgabe mit Maske gibt es erst am Ende."></select></label>
-   <label title="30-Minuten-Mittel (ruhiger) oder Momentanwert"><input id="emittel" type="checkbox" checked> Mittel</label>
-   <label title="Fest: gleiche Farbskala je Größe für alle Zeiten, Simulationen und Standorte (vergleichbar, Ausreißer wie Wasser stauchen nichts). Aus den Daten: 2.–98. Perzentil dieser Karte.">Skala <select id="eskala"><option value="fest">fest</option><option value="daten">aus den Daten</option></select></label>
-   <button id="ergebnisneu" class="nureinzeln" title="Die gewählte Ansicht mit dem aktuellen Ausgabestand neu laden">Neu laden</button>
-   <button id="linkkopieren" title="Kopiert einen Link auf genau diese Ansicht (Standort, Szenario, Simulation, Vergleich, Uhrzeit, Skala). Wer ihn öffnet, sieht dasselbe – sofern die Simulation auf diesem Rechner vorliegt.">Link kopieren</button>
-   <button id="qgisexport" title="Alle Größen der Simulation als GeoTIFF (ein Band je Uhrzeit) mit QGIS-Stil, dazu der Unterschied zum Vergleich des aktuellen Reiters und die Messpunkte mit Tagesgang (GeoPackage, CSV). Liegt danach als ZIP im Download und unter KC_DATEN/exporte.">Für QGIS exportieren</button><button id="lieferknopf" title="Abgelegte Ergebnisse (Bericht, Szenario-Paket, Analysepaket, Prüfsummen) als ZIP; Rohausgabe als tar, wird bei Bedarf auf dem Server gepackt">Herunterladen</button></div>
-  <div class="row"><input id="ezeit" type="range" min="0" max="0" value="0" style="flex:1" title="Uhrzeit"><b id="ezeittext"></b></div>
+  <div class="row"><label>Simulation <select id="efall" title="Simulationen mit Ausgabe. Während eines Laufs zeigt die Vorschau den letzten vollständigen Ausgabestand (alle 30 min Modellzeit); die vollständige Ausgabe mit Maske gibt es erst am Ende." data-i18n-title="ui.page.efall_title"></select></label>
+   <label title="30-Minuten-Mittel (ruhiger) oder Momentanwert" data-i18n-title="ui.page.t_30_minuten_mittel_ruhiger_oder"><input id="emittel" type="checkbox" checked> Mittel</label>
+   <label title="Fest: gleiche Farbskala je Größe für alle Zeiten, Simulationen und Standorte (vergleichbar, Ausreißer wie Wasser stauchen nichts). Aus den Daten: 2.–98. Perzentil dieser Karte." data-i18n-title="ui.page.t_fest_gleiche_farbskala_je_grosse">Skala <select id="eskala"><option value="fest" data-i18n="ui.page.t_fest">fest</option><option value="daten" data-i18n="ui.page.t_aus_den_daten">aus den Daten</option></select></label>
+   <button id="ergebnisneu" class="nureinzeln" title="Die gewählte Ansicht mit dem aktuellen Ausgabestand neu laden" data-i18n-title="ui.page.ergebnisneu_title" data-i18n="ui.page.ergebnisneu">Neu laden</button>
+   <button id="linkkopieren" title="Kopiert einen Link auf genau diese Ansicht (Standort, Szenario, Simulation, Vergleich, Uhrzeit, Skala). Wer ihn öffnet, sieht dasselbe – sofern die Simulation auf diesem Rechner vorliegt." data-i18n-title="ui.page.linkkopieren_title" data-i18n="ui.page.linkkopieren">Link kopieren</button>
+   <button id="qgisexport" title="Alle Größen der Simulation als GeoTIFF (ein Band je Uhrzeit) mit QGIS-Stil, dazu der Unterschied zum Vergleich des aktuellen Reiters und die Messpunkte mit Tagesgang (GeoPackage, CSV). Liegt danach als ZIP im Download und unter KC_DATEN/exporte." data-i18n-title="ui.page.qgisexport_title" data-i18n="ui.page.qgisexport">Für QGIS exportieren</button><button id="lieferknopf" title="Abgelegte Ergebnisse (Bericht, Szenario-Paket, Analysepaket, Prüfsummen) als ZIP; Rohausgabe als tar, wird bei Bedarf auf dem Server gepackt" data-i18n-title="ui.page.lieferknopf_title" data-i18n="ui.page.lieferknopf">Herunterladen</button></div>
+  <div class="row"><input id="ezeit" type="range" min="0" max="0" value="0" style="flex:1" title="Uhrzeit" data-i18n-title="ui.page.ezeit_title"><b id="ezeittext"></b></div>
   <div class="reiter" id="ergreiter" style="margin:8px 0 -4px">
-   <button data-r="einzeln" class="an" title="Die oben gewählte Simulation: Karten, Messpunkte, Tagesgang">Ausgewählte Simulation</button>
-   <button data-r="simulationen" title="Zwei beliebige Simulationen (z. B. LES gegen Oberflächenmodus, zwei Wetterlagen): alle Größen nebeneinander mit Unterschied und Tabelle">Simulationen vergleichen</button><button data-r="massnahmen" title="Jede Variante als Unterschied zum Ist-Zustand: was bringt welche Maßnahme? Hauptansicht im Unterricht">Maßnahmen vergleichen</button></div>
+   <button data-r="einzeln" class="an" title="Die oben gewählte Simulation: Karten, Messpunkte, Tagesgang" data-i18n-title="ui.page.t_die_oben_gewahlte_simulation_karten" data-i18n="ui.page.t_ausgewahlte_simulation">Ausgewählte Simulation</button>
+   <button data-r="simulationen" title="Zwei beliebige Simulationen (z. B. LES gegen Oberflächenmodus, zwei Wetterlagen): alle Größen nebeneinander mit Unterschied und Tabelle" data-i18n-title="ui.page.t_zwei_beliebige_simulationen_z_b" data-i18n="ui.page.t_simulationen_vergleichen">Simulationen vergleichen</button><button data-r="massnahmen" title="Jede Variante als Unterschied zum Ist-Zustand: was bringt welche Maßnahme? Hauptansicht im Unterricht" data-i18n-title="ui.page.t_jede_variante_als_unterschied_zum" data-i18n="ui.page.t_massnahmen_vergleichen">Maßnahmen vergleichen</button></div>
  </section>
  <section class="panel kompakt" data-reiter="massnahmen">
-  <details id="vgdetails" open><summary><b style="font-size:1rem">Maßnahmen vergleichen</b> <span class="hint">Was bringt jede Maßnahme? Jede Variante als Unterschied zum Ist-Zustand (Basis), alle mit derselben Farbskala, zur Uhrzeit des Reglers oben. Blau = kühler, rot = wärmer.</span></summary>
-   <div class="row"><label>Größe <select id="vggroesse" title="Größe für alle Varianten"></select></label><button class="ibtn" data-erkl="vggroesse" title="Erklärung mit Grafik">i</button>
-    <label>Basis <select id="vgbasis" title="Bezug, meist der Ist-Zustand. Gezeigt wird Variante − Basis zur gleichen Ortszeit. Vorgewählt sind Varianten mit gleichem Modus und gleichem Wetter, sonst wäre der Unterschied nicht nur die Maßnahme."></select></label>
-    <button id="vgzeigen" title="Karten neu laden; sie folgen Uhrzeit, Größe und Auswahl, solange dieser Bereich offen ist">Neu laden</button></div>
+  <details id="vgdetails" open><summary><b style="font-size:1rem" data-i18n="ui.page.t_massnahmen_vergleichen">Maßnahmen vergleichen</b> <span class="hint" data-i18n="ui.page.t_was_bringt_jede_massnahme_jede">Was bringt jede Maßnahme? Jede Variante als Unterschied zum Ist-Zustand (Basis), alle mit derselben Farbskala, zur Uhrzeit des Reglers oben. Blau = kühler, rot = wärmer.</span></summary>
+   <div class="row"><label>Größe <select id="vggroesse" title="Größe für alle Varianten" data-i18n-title="ui.page.vggroesse_title"></select></label><button class="ibtn" data-erkl="vggroesse" title="Erklärung mit Grafik" data-i18n-title="ui.page.t_erklarung_mit_grafik">i</button>
+    <label>Basis <select id="vgbasis" title="Bezug, meist der Ist-Zustand. Gezeigt wird Variante − Basis zur gleichen Ortszeit. Vorgewählt sind Varianten mit gleichem Modus und gleichem Wetter, sonst wäre der Unterschied nicht nur die Maßnahme." data-i18n-title="ui.page.vgbasis_title"></select></label>
+    <button id="vgzeigen" title="Karten neu laden; sie folgen Uhrzeit, Größe und Auswahl, solange dieser Bereich offen ist" data-i18n-title="ui.page.vgzeigen_title" data-i18n="ui.page.vgzeigen">Neu laden</button></div>
    <div class="row hint" id="vgwahl"></div>
    <div class="row"><span id="vglo" class="hint"></span><div class="skala" style="flex:1;background:linear-gradient(90deg,rgb(33,102,172),#f7f7f7,rgb(178,24,43))"></div><span id="vghi" class="hint"></span></div>
    <div class="kartengitter vg2" id="vggitter"></div>
@@ -188,16 +188,16 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   </details>
  </section>
  <section class="panel kompakt" data-reiter="simulationen">
-  <div class="row"><b style="font-size:1rem">Simulationen vergleichen</b><span class="hint">A ist die oben gewählte Simulation. Je Größe A, B und A − B zur gleichen Ortszeit, A und B mit derselben Farbskala.</span></div>
-  <div class="row"><label>B <select id="svb" title="Zweite Simulation"></select></label><span id="svgruppen" class="hint"></span>
-   <button id="svladen" title="Karten und Tabelle neu laden">Neu laden</button></div>
+  <div class="row"><b style="font-size:1rem" data-i18n="ui.page.t_simulationen_vergleichen">Simulationen vergleichen</b><span class="hint" data-i18n="ui.page.t_a_ist_die_oben_gewahlte">A ist die oben gewählte Simulation. Je Größe A, B und A − B zur gleichen Ortszeit, A und B mit derselben Farbskala.</span></div>
+  <div class="row"><label>B <select id="svb" title="Zweite Simulation" data-i18n-title="ui.page.svb_title"></select></label><span id="svgruppen" class="hint"></span>
+   <button id="svladen" title="Karten und Tabelle neu laden" data-i18n-title="ui.page.svladen_title" data-i18n="ui.page.svladen">Neu laden</button></div>
   <div id="svhinweis" class="hint"></div>
   <div style="overflow:auto"><table id="svtabelle"></table></div>
  </section>
  <section class="panel kompakt adv" data-reiter="einzeln" id="schnittpanel">
-  <details id="schnittdetails"><summary><b>Räumlicher Schnitt</b></summary>
+  <details id="schnittdetails"><summary><b data-i18n="ui.page.t_raumlicher_schnitt">Räumlicher Schnitt</b></summary>
   <div class="row"><label>Größe <select id="schnittgroesse" disabled></select></label>
-   <label>Schnitt <select id="schnittachse" disabled><option value="z">XY – Höhe Z</option><option value="y">XZ – Position Y</option><option value="x">YZ – Position X</option></select></label>
+   <label>Schnitt <select id="schnittachse" disabled><option value="z" data-i18n="ui.page.t_xy_hohe_z">XY – Höhe Z</option><option value="y" data-i18n="ui.page.t_xz_position_y">XZ – Position Y</option><option value="x" data-i18n="ui.page.t_yz_position_x">YZ – Position X</option></select></label>
    <label><span id="schnittpositionsname">Z = </span><select id="schnittposition" disabled></select></label></div>
   <div id="schnitthinweis" class="hint">Für fertige LES-Läufe mit gespeicherter 3D-Ausgabe.</div>
   <canvas id="schnittgrafik" width="900" height="350" style="display:none" aria-label="Räumlicher Schnitt der gewählten Simulation"></canvas>
@@ -205,26 +205,26 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   </details>
  </section>
  <section class="panel kompakt" data-reiter="einzeln simulationen massnahmen">
-  <div class="row"><b>Tagesgang</b><select id="mpgroesse" title="Größe für den Tagesgang: jede Ausgabe der gewählten Simulation"></select><button class="ibtn" data-erkl="mpgroesse" title="Was zeigt die gewählte Größe? Erklärung mit Grafik">i</button>
-   <select id="mpzeige" title="Mit Vergleich (Reiter „Simulationen vergleichen“: B, „Maßnahmen vergleichen“: Basis): beide Tagesgänge oder ihr Unterschied" style="display:none"><option value="beide">A und B</option><option value="diff">Unterschied A − B</option></select>
-   <select id="mpart" title="Grafik oder Tabelle"><option value="grafik">Grafik</option><option value="tabelle">Tabelle</option></select>
-   <button id="mpcsv" title="Tagesgänge als CSV-Datei">CSV</button><button id="mpleeren" title="Alle Messpunkte entfernen">Alle entfernen</button>
+  <div class="row"><b data-i18n="ui.page.t_tagesgang">Tagesgang</b><select id="mpgroesse" title="Größe für den Tagesgang: jede Ausgabe der gewählten Simulation" data-i18n-title="ui.page.mpgroesse_title"></select><button class="ibtn" data-erkl="mpgroesse" title="Was zeigt die gewählte Größe? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_zeigt_die_gewahlte_grosse">i</button>
+   <select id="mpzeige" title="Mit Vergleich (Reiter „Simulationen vergleichen“: B, „Maßnahmen vergleichen“: Basis): beide Tagesgänge oder ihr Unterschied" data-i18n-title="ui.page.mpzeige_title" style="display:none"><option value="beide" data-i18n="ui.page.t_a_und_b">A und B</option><option value="diff" data-i18n="ui.page.t_unterschied_a_b">Unterschied A − B</option></select>
+   <select id="mpart" title="Grafik oder Tabelle" data-i18n-title="ui.page.mpart_title"><option value="grafik" data-i18n="ui.page.t_grafik">Grafik</option><option value="tabelle" data-i18n="ui.page.t_tabelle">Tabelle</option></select>
+   <button id="mpcsv" title="Tagesgänge als CSV-Datei" data-i18n-title="ui.page.mpcsv_title" data-i18n="ui.page.mpcsv">CSV</button><button id="mpleeren" title="Alle Messpunkte entfernen" data-i18n-title="ui.page.mpleeren_title" data-i18n="ui.page.mpleeren">Alle entfernen</button>
    <span id="mpliste" class="legende" style="margin:0"></span></div>
   <canvas id="mpgrafik" width="900" height="230" aria-label="Tagesgang an den Messpunkten"></canvas>
   <div id="mptabelle" style="display:none;max-height:230px;overflow:auto"></div>
   <div id="mphinweis" class="hint"></div>
  </section>
  <section class="panel kompakt" data-reiter="einzeln">
-  <div class="row"><b>Ausgewählte Simulation</b><span class="hint">gefühlte Hitze, Strahlung und Oberfläche der oben gewählten Simulation</span></div>
+  <div class="row"><b data-i18n="ui.page.t_ausgewahlte_simulation">Ausgewählte Simulation</b><span class="hint" data-i18n="ui.page.t_gefuhlte_hitze_strahlung_und_oberflache">gefühlte Hitze, Strahlung und Oberfläche der oben gewählten Simulation</span></div>
   <div class="kartengitter" id="einzelkarten">
-   <div id="ergebniskarte_utci"><h3><select id="k1art" title="UTCI: Hitzebelastung (von KlimaCheck berechnet). PT: gefühlte Temperatur aus PALM, nur LES.">
-     <option value="utci">Gefühlte Hitze (UTCI)</option><option value="pt">Gefühlte Temp. PT</option></select><button class="ibtn" data-erkl="k1art" title="Erklärung mit Grafik">i</button></h3>
+   <div id="ergebniskarte_utci"><h3><select id="k1art" title="UTCI: Hitzebelastung (von KlimaCheck berechnet). PT: gefühlte Temperatur aus PALM, nur LES." data-i18n-title="ui.page.k1art_title">
+     <option value="utci" data-i18n="ui.page.t_gefuhlte_hitze_utci_2">Gefühlte Hitze (UTCI)</option><option value="pt" data-i18n="ui.page.t_gefuhlte_temp_pt">Gefühlte Temp. PT</option></select><button class="ibtn" data-erkl="k1art" title="Erklärung mit Grafik" data-i18n-title="ui.page.t_erklarung_mit_grafik">i</button></h3>
     <canvas id="karte_utci" width="600" height="600" aria-label="Karte gefühlte Hitze"></canvas>
     <div class="skala" id="skala_utci"></div><div id="leg_utci" class="legende"></div><div id="hover_utci" class="hover"></div><div id="meld_utci" class="ergmeldung"></div></div>
-   <div id="ergebniskarte_mrt"><h3 title="Mittlere Strahlungstemperatur">Strahlung T<sub>mrt</sub><button class="ibtn" data-erkl="=mrt" title="Erklärung mit Grafik">i</button></h3>
+   <div id="ergebniskarte_mrt"><h3 title="Mittlere Strahlungstemperatur" data-i18n-title="ui.page.t_mittlere_strahlungstemperatur">Strahlung T<sub>mrt</sub><button class="ibtn" data-erkl="=mrt" title="Erklärung mit Grafik" data-i18n-title="ui.page.t_erklarung_mit_grafik">i</button></h3>
     <canvas id="karte_mrt" width="600" height="600" aria-label="Karte T_mrt"></canvas>
     <div class="skala" id="skala_mrt"></div><div id="leg_mrt" class="legende"></div><div id="hover_mrt" class="hover"></div><div id="meld_mrt" class="ergmeldung"></div></div>
-   <div id="ergebniskarte_ofl"><h3>Oberflächentemperatur<button class="ibtn" data-erkl="=oberflaeche" title="Erklärung mit Grafik">i</button></h3>
+   <div id="ergebniskarte_ofl"><h3>Oberflächentemperatur<button class="ibtn" data-erkl="=oberflaeche" title="Erklärung mit Grafik" data-i18n-title="ui.page.t_erklarung_mit_grafik">i</button></h3>
     <canvas id="karte_ofl" width="600" height="600" aria-label="Karte Oberflächentemperatur"></canvas>
     <div class="skala" id="skala_ofl"></div><div id="leg_ofl" class="legende"></div><div id="hover_ofl" class="hover"></div><div id="meld_ofl" class="ergmeldung"></div></div>
   </div>
@@ -232,33 +232,33 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
  </section>
  <section class="panel kompakt" data-reiter="simulationen"><div id="svkarten"></div></section>
 </div>
-<div class="trenner" data-t="2" title="Ziehen: Spaltenbreite ändern, Doppelklick: zurücksetzen"></div>
+<div class="trenner" data-t="2" title="Ziehen: Spaltenbreite ändern, Doppelklick: zurücksetzen" data-i18n-title="ui.page.t_ziehen_spaltenbreite_andern_doppelklick_zurucksetzen"></div>
 <div class="mitte panel">
  <div class="reiter" id="reiter">
-  <button id="falleinstellen" type="button" aria-haspopup="dialog" title="Schwebenden Assistenten oder Lernpfad öffnen">Assistent</button>
-  <button data-s="s_szenario" class="an" title="Szenarien anlegen, laden, austauschen">Szenario</button>
-  <button data-s="s_massnahmen" title="Beläge und Vegetation setzen">Maßnahmen</button>
-  <button data-s="s_rechnen" title="Simulation vorbereiten, starten und verfolgen">Simulation</button>
+  <button id="falleinstellen" type="button" aria-haspopup="dialog" title="Schwebenden Assistenten oder Lernpfad öffnen" data-i18n-title="ui.page.falleinstellen_title">Assistent</button>
+  <button data-s="s_szenario" class="an" title="Szenarien anlegen, laden, austauschen" data-i18n-title="ui.page.t_szenarien_anlegen_laden_austauschen" data-i18n="ui.page.t_szenario">Szenario</button>
+  <button data-s="s_massnahmen" title="Beläge und Vegetation setzen" data-i18n-title="ui.page.t_belage_und_vegetation_setzen" data-i18n="ui.page.t_massnahmen">Maßnahmen</button>
+  <button data-s="s_rechnen" title="Simulation vorbereiten, starten und verfolgen" data-i18n-title="ui.page.t_simulation_vorbereiten_starten_und_verfolgen" data-i18n="ui.page.t_simulation">Simulation</button>
  </div>
- <p id="schutzversion" class="warn" hidden>Die neuen Schutzfunktionen benötigen einen aktualisierten Webserver. Bis dahin bleibt diese Ansicht lesend; nach dem Serverneustart bitte die Seite neu laden.</p>
+ <p id="schutzversion" class="warn" hidden data-i18n="ui.page.schutzversion">Die neuen Schutzfunktionen benötigen einen aktualisierten Webserver. Bis dahin bleibt diese Ansicht lesend; nach dem Serverneustart bitte die Seite neu laden.</p>
 
  <div id="s_szenario" class="seite an">
-  <p id="referenzhinweis" class="hint" hidden>Diese Vorlage ist geschützt. <button id="referenzarbeit" type="button">Als eigenes Projekt kopieren</button></p>
+  <p id="referenzhinweis" class="hint" hidden>Diese Vorlage ist geschützt. <button id="referenzarbeit" type="button" data-i18n="ui.page.referenzarbeit">Als eigenes Projekt kopieren</button></p>
   <div id="szneueinstellungen">
-  <div class="row"><input id="szname" type="text" placeholder="neuer_name" size="12" title="1–24 Zeichen a–z, 0–9, _">
-   <label>Kopie von <select id="szkopie" title="Maßnahmen dieses Szenarios werden übernommen."></select></label>
-   <button id="szneu" title="Neues Szenario anlegen. Gespeichert wird automatisch nach jeder Maßnahme.">Anlegen</button></div>
+  <div class="row"><input id="szname" type="text" placeholder="neuer_name" size="12" title="1–24 Zeichen a–z, 0–9, _" data-i18n-title="ui.page.szname_title">
+   <label>Kopie von <select id="szkopie" title="Maßnahmen dieses Szenarios werden übernommen." data-i18n-title="ui.page.szkopie_title"></select></label>
+   <button id="szneu" title="Neues Szenario anlegen. Gespeichert wird automatisch nach jeder Maßnahme." data-i18n-title="ui.page.szneu_title" data-i18n="ui.page.szneu">Anlegen</button></div>
   <div class="row"><label>Typ <input id="sztyp" value="maßnahme" list="sztypen" maxlength="80" required></label><datalist id="sztypen"><option value="maßnahme"><option value="referenz"><option value="unterricht"><option value="forschung"><option value="test"></datalist><label>Tags (mindestens einer, Komma trennt) <input id="sztags" maxlength="1000" placeholder="z. B. Bäume, Schatten" required></label></div>
   </div>
-  <div class="row"><button id="szexport" title="Szenario als JSON-Datei herunterladen.">Export</button>
-   <label class="knopf" title="Szenario aus JSON-Datei anlegen (Name aus dem Feld oben oder dem Dateinamen); wird vorher geprüft.">Import<input id="szimport" type="file" accept=".json" style="display:none"></label>
-   <button id="szloeschen" title="Nur die Übersicht ändern; Szenariodateien und Ergebnisse bleiben erhalten.">Archivieren</button></div>
-  <details><summary>Gesicherte Version als neue Kopie verwenden</summary><p>Vor Änderungen wird der vorherige Szenariostand gesichert. Das aktuelle Original wird beim Wiederherstellen nicht überschrieben.</p><button id="szversionenladen">Eigene Versionen laden</button><select id="szversion"><option value="">Aktuellen Stand kopieren</option></select><small>Danach oben einen neuen Namen, Typ und Tags eingeben und „Anlegen“ wählen.</small></details>
+  <div class="row"><button id="szexport" title="Szenario als JSON-Datei herunterladen." data-i18n-title="ui.page.szexport_title" data-i18n="ui.page.szexport">Export</button>
+   <label class="knopf" title="Szenario aus JSON-Datei anlegen (Name aus dem Feld oben oder dem Dateinamen); wird vorher geprüft." data-i18n-title="ui.page.t_szenario_aus_json_datei_anlegen">Import<input id="szimport" type="file" accept=".json" style="display:none"></label>
+   <button id="szloeschen" title="Nur die Übersicht ändern; Szenariodateien und Ergebnisse bleiben erhalten." data-i18n-title="ui.page.szloeschen_title">Archivieren</button></div>
+  <details><summary data-i18n="ui.page.t_gesicherte_version_als_neue_kopie">Gesicherte Version als neue Kopie verwenden</summary><p data-i18n="ui.page.t_vor_anderungen_wird_der_vorherige">Vor Änderungen wird der vorherige Szenariostand gesichert. Das aktuelle Original wird beim Wiederherstellen nicht überschrieben.</p><button id="szversionenladen" data-i18n="ui.page.szversionenladen">Eigene Versionen laden</button><select id="szversion"><option value="" data-i18n="ui.page.t_aktuellen_stand_kopieren">Aktuellen Stand kopieren</option></select><small data-i18n="ui.page.t_danach_oben_einen_neuen_namen">Danach oben einen neuen Namen, Typ und Tags eingeben und „Anlegen“ wählen.</small></details>
   <div id="szbeschreibung_box">
-   <label title="Was diese Variante zeigen soll, in eigenen Worten">Beschreibung<br><textarea id="szbeschreibung" rows="2" style="width:100%" maxlength="2000" placeholder="z. B. Hof mit drei Birken und entsiegelter Fläche vor dem Eingang"></textarea></label>
-   <label title="Worauf beim Vergleich geachtet werden soll (Lernziel)">Lernziel <input id="szfokus" type="text" maxlength="300" style="width:100%" placeholder="z. B. Wie stark kühlt Schatten die Strahlung T_mrt?"></label>
-   <div class="row"><button id="szbeschreiben">Beschreibung speichern</button></div></div>
-  <h3>Maßnahmen dieses Szenarios</h3>
+   <label title="Was diese Variante zeigen soll, in eigenen Worten" data-i18n-title="ui.page.t_was_diese_variante_zeigen_soll">Beschreibung<br><textarea id="szbeschreibung" rows="2" style="width:100%" maxlength="2000" placeholder="z. B. Hof mit drei Birken und entsiegelter Fläche vor dem Eingang"></textarea></label>
+   <label title="Worauf beim Vergleich geachtet werden soll (Lernziel)" data-i18n-title="ui.page.t_worauf_beim_vergleich_geachtet_werden">Lernziel <input id="szfokus" type="text" maxlength="300" style="width:100%" placeholder="z. B. Wie stark kühlt Schatten die Strahlung T_mrt?"></label>
+   <div class="row"><button id="szbeschreiben" data-i18n="ui.page.szbeschreiben">Beschreibung speichern</button></div></div>
+  <h3 data-i18n="ui.page.t_massnahmen_dieses_szenarios">Maßnahmen dieses Szenarios</h3>
   <ol id="massnahmen"></ol>
   <div id="befunde" class="hint"></div>
   <div id="hmax" class="hint"></div>
@@ -266,131 +266,131 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
 
  <div id="s_massnahmen" class="seite">
   <div class="row" id="werkzeuge">
-   <button data-w="info" class="an" title="Klick auf die Karte zeigt Material, Höhe, Vegetation, Bäume und Herkunft der Stelle.">Info</button>
-   <button data-w="kreis" title="Klick: Belag im Kreis.">Belag Kreis</button>
-   <button data-w="rechteck" title="Belag in einer Fläche: Rechteck ziehen oder Polygon klicken (Form wählen).">Belag Fläche</button>
-   <button data-w="vzelle" title="Stufe 1: Baumzellen oder Hecke mit dem Pinsel malen oder entfernen (Legacy-Logik).">Vegetation malen</button>
-   <button data-w="baum" title="Stufe 2: Baum aus Höhe, Kronenansatz, Kronenradius und Dichte (Ellipsoid).">Baum</button>
-   <button data-w="entfernen" title="Nächsten Baum (Stufe 2) im Umkreis von 1 m entfernen.">Baum entfernen</button>
-   <button data-w="fassade" title="Fassadenbegrünung: über Gebäude ziehen. Anteil der Wandfläche, Erdgeschoss/Obergeschosse.">Fassade begrünen</button>
-   <button data-w="dach" title="Dachbegrünung: über Gebäude ziehen. Anteil der Dachfläche, extensiv oder intensiv.">Dach begrünen</button>
-   <button data-w="neubau" title="Neues Gebäude: Rechteck ziehen oder Grundriss als Polygon klicken; Höhe und Gebäudetyp wählen.">Neubau</button>
-   <button data-w="abriss" title="Gebäude abreißen: Fläche ziehen oder klicken; die Gebäudezellen werden Boden mit dem gewählten Belag.">Abriss</button>
-   <button data-w="gaendern" title="Klick auf ein Gebäude: Höhe, Typ oder Material des ganzen Gebäudes ändern (Aufstocken, Sanierung).">Gebäude ändern</button>
-   <button data-w="p3d" class="adv" title="Stufe 3: PALM-Baum einer Gattung; LAD/BAD erzeugt der Baumgenerator von PALM (palm_csd).">PALM-Baum</button>
-   <button data-w="p3dweg" class="adv" title="Nächsten PALM-Baum im Umkreis von 2 m entfernen.">PALM-Baum entfernen</button></div>
+   <button data-w="info" class="an" title="Klick auf die Karte zeigt Material, Höhe, Vegetation, Bäume und Herkunft der Stelle." data-i18n-title="ui.page.t_klick_auf_die_karte_zeigt" data-i18n="ui.page.t_info">Info</button>
+   <button data-w="kreis" title="Klick: Belag im Kreis." data-i18n-title="ui.page.t_klick_belag_im_kreis" data-i18n="ui.page.t_belag_kreis">Belag Kreis</button>
+   <button data-w="rechteck" title="Belag in einer Fläche: Rechteck ziehen oder Polygon klicken (Form wählen)." data-i18n-title="ui.page.t_belag_in_einer_flache_rechteck" data-i18n="ui.page.t_belag_flache">Belag Fläche</button>
+   <button data-w="vzelle" title="Stufe 1: Baumzellen oder Hecke mit dem Pinsel malen oder entfernen (Legacy-Logik)." data-i18n-title="ui.page.t_stufe_1_baumzellen_oder_hecke" data-i18n="ui.page.t_vegetation_malen">Vegetation malen</button>
+   <button data-w="baum" title="Stufe 2: Baum aus Höhe, Kronenansatz, Kronenradius und Dichte (Ellipsoid)." data-i18n-title="ui.page.t_stufe_2_baum_aus_hohe" data-i18n="ui.page.t_baum">Baum</button>
+   <button data-w="entfernen" title="Nächsten Baum (Stufe 2) im Umkreis von 1 m entfernen." data-i18n-title="ui.page.t_nachsten_baum_stufe_2_im" data-i18n="ui.page.t_baum_entfernen">Baum entfernen</button>
+   <button data-w="fassade" title="Fassadenbegrünung: über Gebäude ziehen. Anteil der Wandfläche, Erdgeschoss/Obergeschosse." data-i18n-title="ui.page.t_fassadenbegrunung_uber_gebaude_ziehen_anteil" data-i18n="ui.page.t_fassade_begrunen">Fassade begrünen</button>
+   <button data-w="dach" title="Dachbegrünung: über Gebäude ziehen. Anteil der Dachfläche, extensiv oder intensiv." data-i18n-title="ui.page.t_dachbegrunung_uber_gebaude_ziehen_anteil" data-i18n="ui.page.t_dach_begrunen">Dach begrünen</button>
+   <button data-w="neubau" title="Neues Gebäude: Rechteck ziehen oder Grundriss als Polygon klicken; Höhe und Gebäudetyp wählen." data-i18n-title="ui.page.t_neues_gebaude_rechteck_ziehen_oder" data-i18n="ui.page.t_neubau">Neubau</button>
+   <button data-w="abriss" title="Gebäude abreißen: Fläche ziehen oder klicken; die Gebäudezellen werden Boden mit dem gewählten Belag." data-i18n-title="ui.page.t_gebaude_abreissen_flache_ziehen_oder" data-i18n="ui.page.t_abriss">Abriss</button>
+   <button data-w="gaendern" title="Klick auf ein Gebäude: Höhe, Typ oder Material des ganzen Gebäudes ändern (Aufstocken, Sanierung)." data-i18n-title="ui.page.t_klick_auf_ein_gebaude_hohe" data-i18n="ui.page.t_gebaude_andern">Gebäude ändern</button>
+   <button data-w="p3d" class="adv" title="Stufe 3: PALM-Baum einer Gattung; LAD/BAD erzeugt der Baumgenerator von PALM (palm_csd)." data-i18n-title="ui.page.t_stufe_3_palm_baum_einer" data-i18n="ui.page.t_palm_baum">PALM-Baum</button>
+   <button data-w="p3dweg" class="adv" title="Nächsten PALM-Baum im Umkreis von 2 m entfernen." data-i18n-title="ui.page.t_nachsten_palm_baum_im_umkreis" data-i18n="ui.page.t_palm_baum_entfernen">PALM-Baum entfernen</button></div>
   <div id="baumvorlagenbox" class="row profil-weg"><label>Baumvorlage <select id="baumvorlage"></select></label></div>
-  <div class="werkzeugfeld" data-fuer="kreis rechteck abriss"><div class="row"><label>Material <select id="material" title="Belag aus dem Materialkatalog; beim Abriss der neue Boden"></select></label><button class="ibtn" data-erkl="material" title="Was bedeutet dieser Belag? Werte aus PALM mit Vergleich">i</button>
+  <div class="werkzeugfeld" data-fuer="kreis rechteck abriss"><div class="row"><label>Material <select id="material" title="Belag aus dem Materialkatalog; beim Abriss der neue Boden" data-i18n-title="ui.page.material_title"></select></label><button class="ibtn" data-erkl="material" title="Was bedeutet dieser Belag? Werte aus PALM mit Vergleich" data-i18n-title="ui.page.t_was_bedeutet_dieser_belag_werte">i</button>
    <label data-fuer="kreis">Radius m <input id="radius" type="number" value="3" min="0.5" step="0.5"></label></div></div>
-  <div class="werkzeugfeld" data-fuer="rechteck neubau abriss"><div class="row"><label>Form <select id="form" title="Rechteck: ziehen. Polygon: Ecken nacheinander anklicken, Doppelklick schließt, Esc bricht ab.">
-   <option value="rechteck">Rechteck (ziehen)</option><option value="polygon">Polygon (Ecken klicken, Doppelklick schließt)</option></select></label></div></div>
+  <div class="werkzeugfeld" data-fuer="rechteck neubau abriss"><div class="row"><label>Form <select id="form" title="Rechteck: ziehen. Polygon: Ecken nacheinander anklicken, Doppelklick schließt, Esc bricht ab." data-i18n-title="ui.page.form_title">
+   <option value="rechteck" data-i18n="ui.page.t_rechteck_ziehen">Rechteck (ziehen)</option><option value="polygon" data-i18n="ui.page.t_polygon_ecken_klicken_doppelklick_schliesst">Polygon (Ecken klicken, Doppelklick schließt)</option></select></label></div></div>
   <div class="werkzeugfeld" data-fuer="neubau gaendern"><div class="row">
-   <label>Höhe m <input id="gh" type="number" value="10" min="1" max="300" step="0.5" title="Höhe der Oberkante über Grund; beim Ändern leer = unverändert"></label>
-   <label>Gebäudetyp <select id="gtyp" title="PALM-Gebäudetyp: bestimmt Wandaufbau, Fensteranteil, Albedo und Innenraumwerte (urban_surface_mod.f90). Schulen passen am ehesten zu Büro."></select></label><button class="ibtn" data-erkl="@gebaeude" title="Erklärung">i</button></div>
-   <div class="row" id="gmatzeile"><label>Wand <select id="gwand" title="Materialsatz der Wand aus dem Standortpaket; Vorgabe = Aufbau des Gebäudetyps"></select></label>
-   <label>Dach <select id="gdach" title="Materialsatz des Dachs aus dem Standortpaket; Vorgabe = Aufbau des Gebäudetyps"></select></label></div>
-   <div class="hint" data-fuer="gaendern">Klick auf ein Gebäude ändert das ganze zusammenhängende Gebäude. Leere oder „unverändert“ gelassene Felder bleiben, wie sie sind.</div>
-   <div class="hint" data-fuer="neubau">Ein höheres Gebäude erhöht h_max und damit das Gitter aller Simulationen dieses Standorts.</div></div>
-  <div class="werkzeugfeld" data-fuer="vzelle"><div class="row"><label>Art <select id="vart"><option value="baum">Baumzellen</option><option value="hecke">Hecke</option><option value="keine">entfernen</option></select></label>
-   <label>Höhe m <input id="vh" type="number" value="12" min="0.5" step="0.5"></label><label>Radius m <input id="vradius" type="number" value="2" min="0.5" step="0.5"></label><button class="ibtn" data-erkl="@vegetation" title="Was bewirkt das? Erklärung mit Grafik">i</button></div></div>
+   <label>Höhe m <input id="gh" type="number" value="10" min="1" max="300" step="0.5" title="Höhe der Oberkante über Grund; beim Ändern leer = unverändert" data-i18n-title="ui.page.gh_title"></label>
+   <label>Gebäudetyp <select id="gtyp" title="PALM-Gebäudetyp: bestimmt Wandaufbau, Fensteranteil, Albedo und Innenraumwerte (urban_surface_mod.f90). Schulen passen am ehesten zu Büro." data-i18n-title="ui.page.gtyp_title"></select></label><button class="ibtn" data-erkl="@gebaeude" title="Erklärung" data-i18n-title="ui.page.t_erklarung">i</button></div>
+   <div class="row" id="gmatzeile"><label>Wand <select id="gwand" title="Materialsatz der Wand aus dem Standortpaket; Vorgabe = Aufbau des Gebäudetyps" data-i18n-title="ui.page.gwand_title"></select></label>
+   <label>Dach <select id="gdach" title="Materialsatz des Dachs aus dem Standortpaket; Vorgabe = Aufbau des Gebäudetyps" data-i18n-title="ui.page.gdach_title"></select></label></div>
+   <div class="hint" data-fuer="gaendern" data-i18n="ui.page.t_klick_auf_ein_gebaude_andert">Klick auf ein Gebäude ändert das ganze zusammenhängende Gebäude. Leere oder „unverändert“ gelassene Felder bleiben, wie sie sind.</div>
+   <div class="hint" data-fuer="neubau" data-i18n="ui.page.t_ein_hoheres_gebaude_erhoht_h">Ein höheres Gebäude erhöht h_max und damit das Gitter aller Simulationen dieses Standorts.</div></div>
+  <div class="werkzeugfeld" data-fuer="vzelle"><div class="row"><label>Art <select id="vart"><option value="baum" data-i18n="ui.page.t_baumzellen">Baumzellen</option><option value="hecke" data-i18n="ui.page.t_hecke">Hecke</option><option value="keine" data-i18n="ui.page.t_entfernen">entfernen</option></select></label>
+   <label>Höhe m <input id="vh" type="number" value="12" min="0.5" step="0.5"></label><label>Radius m <input id="vradius" type="number" value="2" min="0.5" step="0.5"></label><button class="ibtn" data-erkl="@vegetation" title="Was bewirkt das? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_bewirkt_das_erklarung_mit">i</button></div></div>
   <div class="werkzeugfeld" data-fuer="baum"><div class="row"><label>Höhe <input id="bh" type="number" value="12" min="1" step="0.5"></label>
-   <label>Kronenansatz <input id="ba" type="number" value="3" min="0" step="0.5"></label><label>Kronenradius <input id="br" type="number" value="4" min="0.5" step="0.5"></label><button class="ibtn" data-erkl="@baum" title="Was bewirkt das? Erklärung mit Grafik">i</button></div>
-   <div class="row"><label>Dichte <select id="bd" title="Dichteklasse → LAD aus dem Materialkatalog (Annahme)"></select></label><input id="bart" type="text" placeholder="Art (Text)" size="10"></div></div>
-  <div class="werkzeugfeld" data-fuer="fassade dach"><div class="row"><label>Anteil % <input id="gruenanteil" type="number" value="50" min="0" max="100" step="5" title="0 entfernt die Begrünung"></label>
-   <label data-fuer="fassade">Geschosse <select id="gruengeschoss"><option value="beide">alle</option><option value="eg">Erdgeschoss</option><option value="og">Obergeschosse</option></select></label>
-   <label data-fuer="dach">Art <select id="dachart"><option value="extensiv">extensiv (flach, LAI 2)</option><option value="intensiv">intensiv (Dachgarten, LAI 4)</option></select></label><button class="ibtn" data-erkl="@begruenung" title="Was bewirkt das? Erklärung mit Grafik">i</button></div>
-   <div class="hint" data-fuer="fassade">Höchstens 100 % minus Fensteranteil (je Gebäudetyp 0–29 %). In PALM gilt die Begrünung für alle Wände der Gebäudesäule.</div></div>
-  <div class="werkzeugfeld" data-fuer="p3d"><div class="row"><label>Gattung <select id="part" style="max-width:15em" title="Gattungen aus palm_csd (tree_defaults.csv)"></select></label><button class="ibtn" data-erkl="@palmbaum" title="Was bewirkt das? Erklärung mit Grafik">i</button></div>
+   <label>Kronenansatz <input id="ba" type="number" value="3" min="0" step="0.5"></label><label>Kronenradius <input id="br" type="number" value="4" min="0.5" step="0.5"></label><button class="ibtn" data-erkl="@baum" title="Was bewirkt das? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_bewirkt_das_erklarung_mit">i</button></div>
+   <div class="row"><label>Dichte <select id="bd" title="Dichteklasse → LAD aus dem Materialkatalog (Annahme)" data-i18n-title="ui.page.bd_title"></select></label><input id="bart" type="text" placeholder="Art (Text)" size="10"></div></div>
+  <div class="werkzeugfeld" data-fuer="fassade dach"><div class="row"><label>Anteil % <input id="gruenanteil" type="number" value="50" min="0" max="100" step="5" title="0 entfernt die Begrünung" data-i18n-title="ui.page.gruenanteil_title"></label>
+   <label data-fuer="fassade">Geschosse <select id="gruengeschoss"><option value="beide" data-i18n="ui.page.t_alle">alle</option><option value="eg" data-i18n="ui.page.t_erdgeschoss">Erdgeschoss</option><option value="og" data-i18n="ui.page.t_obergeschosse">Obergeschosse</option></select></label>
+   <label data-fuer="dach">Art <select id="dachart"><option value="extensiv" data-i18n="ui.page.t_extensiv_flach_lai_2">extensiv (flach, LAI 2)</option><option value="intensiv" data-i18n="ui.page.t_intensiv_dachgarten_lai_4">intensiv (Dachgarten, LAI 4)</option></select></label><button class="ibtn" data-erkl="@begruenung" title="Was bewirkt das? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_bewirkt_das_erklarung_mit">i</button></div>
+   <div class="hint" data-fuer="fassade" data-i18n="ui.page.t_hochstens_100_minus_fensteranteil_je">Höchstens 100 % minus Fensteranteil (je Gebäudetyp 0–29 %). In PALM gilt die Begrünung für alle Wände der Gebäudesäule.</div></div>
+  <div class="werkzeugfeld" data-fuer="p3d"><div class="row"><label>Gattung <select id="part" style="max-width:15em" title="Gattungen aus palm_csd (tree_defaults.csv)" data-i18n-title="ui.page.part_title"></select></label><button class="ibtn" data-erkl="@palmbaum" title="Was bewirkt das? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_bewirkt_das_erklarung_mit">i</button></div>
    <div class="row"><label>Höhe <input id="ph" type="number" min="1" step="0.5" placeholder="Vorg."></label><label>Krone Ø <input id="pk" type="number" min="1" step="0.5" placeholder="Vorg."></label><label>LAI <input id="pl" type="number" min="0.5" step="0.1" placeholder="Vorg."></label></div>
-   <div class="hint">Leere Felder: Vorgabe der Gattung (Baumbibliothek mit Quelle, sonst palm_csd).</div></div>
+   <div class="hint" data-i18n="ui.page.t_leere_felder_vorgabe_der_gattung">Leere Felder: Vorgabe der Gattung (Baumbibliothek mit Quelle, sonst palm_csd).</div></div>
   <div class="hint" id="werkzeughinweis">Info: Klick auf die Karte zeigt Details.</div>
-  <div class="row"><button id="zurueck" title="Entfernt die zuletzt gesetzte Maßnahme dieses Szenarios (Liste im Reiter „Szenario“).">Letzte Maßnahme zurücknehmen</button></div>
-  <div class="row hint">Erklärungen: Belag <button class="ibtn" data-erkl="material" title="Gewählter Belag mit PALM-Werten">i</button> Vegetation <button class="ibtn" data-erkl="@vegetation" title="Was bewirkt das? Erklärung mit Grafik">i</button> Baum <button class="ibtn" data-erkl="@baum" title="Was bewirkt das? Erklärung mit Grafik">i</button> PALM-Baum <button class="ibtn" data-erkl="@palmbaum" title="Was bewirkt das? Erklärung mit Grafik">i</button> Begrünung <button class="ibtn" data-erkl="@begruenung" title="Was bewirkt das? Erklärung mit Grafik">i</button> Gebäude <button class="ibtn" data-erkl="@gebaeude" title="Was bewirkt das? Erklärung mit Grafik">i</button></div>
+  <div class="row"><button id="zurueck" title="Entfernt die zuletzt gesetzte Maßnahme dieses Szenarios (Liste im Reiter „Szenario“)." data-i18n-title="ui.page.zurueck_title" data-i18n="ui.page.zurueck">Letzte Maßnahme zurücknehmen</button></div>
+  <div class="row hint">Erklärungen: Belag <button class="ibtn" data-erkl="material" title="Gewählter Belag mit PALM-Werten" data-i18n-title="ui.page.t_gewahlter_belag_mit_palm_werten">i</button> Vegetation <button class="ibtn" data-erkl="@vegetation" title="Was bewirkt das? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_bewirkt_das_erklarung_mit">i</button> Baum <button class="ibtn" data-erkl="@baum" title="Was bewirkt das? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_bewirkt_das_erklarung_mit">i</button> PALM-Baum <button class="ibtn" data-erkl="@palmbaum" title="Was bewirkt das? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_bewirkt_das_erklarung_mit">i</button> Begrünung <button class="ibtn" data-erkl="@begruenung" title="Was bewirkt das? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_bewirkt_das_erklarung_mit">i</button> Gebäude <button class="ibtn" data-erkl="@gebaeude" title="Was bewirkt das? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_bewirkt_das_erklarung_mit">i</button></div>
  </div>
 
  <div id="s_rechnen" class="seite">
   <nav id="simulation-reiter" class="ff-tabs" role="tablist" aria-label="Simulation">
-   <button id="simulation-planen" type="button" role="tab" data-simseite="simulation-planung" aria-controls="simulation-planung" aria-selected="true">Planen</button>
-   <button id="simulation-logs" type="button" role="tab" data-simseite="s_protokoll" aria-controls="s_protokoll" aria-selected="false" tabindex="-1">Logs</button>
+   <button id="simulation-planen" type="button" role="tab" data-simseite="simulation-planung" aria-controls="simulation-planung" aria-selected="true" data-i18n="ui.page.simulation_planen">Planen</button>
+   <button id="simulation-logs" type="button" role="tab" data-simseite="s_protokoll" aria-controls="s_protokoll" aria-selected="false" tabindex="-1" data-i18n="ui.page.simulation_logs">Logs</button>
   </nav>
   <div id="simulation-planung" role="tabpanel" aria-labelledby="simulation-planen">
-  <div class="row ff-start"><span id="fallablaufname" class="hint"></span><label id="lernprofilbox" hidden>Lernpfad testen <select id="lernprofil"><option value="">Zugewiesenes Profil</option></select></label></div>
-  <div class="row"><label>Wetter <select id="antrieb" title="Idealtag: Tagesgang aus Tmin/Tmax und rH, linear interpoliert wie ENVI-met Simple Forcing, wolkenlos. Messreihe: gemessene Stundenwerte einer Station mit DWD-Strahlung (gebaut mit antrieb_bauen.py, Herkunft in HERKUNFT.md)."></select></label>
-   <button id="tagesgangzeigen" title="Tagesgang des Wetters als Grafik">Tagesgang</button>
-   <button id="kalenderzeigen" style="display:none" title="Kalender der Messreihe: Tage nach Herkunft gefärbt; Klick wählt den Tag">Kalender</button></div>
+  <div class="row ff-start"><span id="fallablaufname" class="hint"></span><label id="lernprofilbox" hidden>Lernpfad testen <select id="lernprofil"><option value="" data-i18n="ui.page.t_zugewiesenes_profil">Zugewiesenes Profil</option></select></label></div>
+  <div class="row"><label>Wetter <select id="antrieb" title="Idealtag: Tagesgang aus Tmin/Tmax und rH, linear interpoliert wie ENVI-met Simple Forcing, wolkenlos. Messreihe: gemessene Stundenwerte einer Station mit DWD-Strahlung (gebaut mit antrieb_bauen.py, Herkunft in HERKUNFT.md)." data-i18n-title="ui.page.antrieb_title"></select></label>
+   <button id="tagesgangzeigen" title="Tagesgang des Wetters als Grafik" data-i18n-title="ui.page.tagesgangzeigen_title" data-i18n="ui.page.tagesgangzeigen">Tagesgang</button>
+   <button id="kalenderzeigen" style="display:none" title="Kalender der Messreihe: Tage nach Herkunft gefärbt; Klick wählt den Tag" data-i18n-title="ui.page.kalenderzeigen_title" data-i18n="ui.page.kalenderzeigen">Kalender</button></div>
   <div id="kalenderbox" style="display:none;margin:4px 0 6px"><div id="kalenderlegende" class="legende"></div><div id="kalender" class="kalender"></div></div>
   <div id="tagesgangbox" style="display:none">
    <canvas id="tagesgang" width="520" height="160" aria-label="Tagesgang"></canvas><div id="tagesganginfo" class="hint"></div></div>
   <div id="reiheinfo" class="hint" style="display:none;margin:2px 0 6px"></div>
-  <div class="row" id="windminzeile" style="display:none"><label title="Wind je Stunde mindestens so stark (m/s). 0 = wie gemessen (Schwachwind; LES dabei noch in Prüfung). Gilt nur für diesen Fall; die Reihe bleibt unverändert.">Mindestwind m/s
+  <div class="row" id="windminzeile" style="display:none"><label title="Wind je Stunde mindestens so stark (m/s). 0 = wie gemessen (Schwachwind; LES dabei noch in Prüfung). Gilt nur für diesen Fall; die Reihe bleibt unverändert." data-i18n-title="ui.page.t_wind_je_stunde_mindestens_so">Mindestwind m/s
    <input id="windmin" type="number" min="0" max="10" step="0.5" style="width:4em"></label><span class="hint" id="windmintext"></span></div>
   <div class="adv">
    <div class="row nurideal" id="antriebfelder"></div>
-   <div class="row nurideal"><input id="antriebname" type="text" placeholder="profilname" size="12"><button id="antriebspeichern" title="Felder als eigenes Profil speichern (heisser_tag bleibt fest).">Als Profil speichern</button></div>
-   <div class="row"><label>Modus <select id="modus" title="Oberflächenrechnung: Oberflächen und Strahlung, Luft und Wind vorgegeben. LES: aufgelöste Luftströmung, deutlich aufwendiger.">
-    <option value="oberflaeche">Oberflächenmodus (nur Vorlauf)</option><option value="les">LES (Strömung aufgelöst)</option></select></label>
-    <label title="Homogener Rasenpuffer um das Gebiet: luv Faktor · h_max, lee das Doppelte, seitlich die Hälfte. Vorgabe 2: läuft stabil und schneller. Zu klein: LES bricht im ersten Schritt ab (Faktor 1 tat das). Größer = langsamer.">Puffer
+   <div class="row nurideal"><input id="antriebname" type="text" placeholder="profilname" size="12"><button id="antriebspeichern" title="Felder als eigenes Profil speichern (heisser_tag bleibt fest)." data-i18n-title="ui.page.antriebspeichern_title" data-i18n="ui.page.antriebspeichern">Als Profil speichern</button></div>
+   <div class="row"><label>Modus <select id="modus" title="Oberflächenrechnung: Oberflächen und Strahlung, Luft und Wind vorgegeben. LES: aufgelöste Luftströmung, deutlich aufwendiger." data-i18n-title="ui.page.modus_title">
+    <option value="oberflaeche" data-i18n="ui.page.t_oberflachenmodus_nur_vorlauf">Oberflächenmodus (nur Vorlauf)</option><option value="les" data-i18n="ui.page.t_les_stromung_aufgelost">LES (Strömung aufgelöst)</option></select></label>
+    <label title="Homogener Rasenpuffer um das Gebiet: luv Faktor · h_max, lee das Doppelte, seitlich die Hälfte. Vorgabe 2: läuft stabil und schneller. Zu klein: LES bricht im ersten Schritt ab (Faktor 1 tat das). Größer = langsamer." data-i18n-title="ui.page.t_homogener_rasenpuffer_um_das_gebiet">Puffer
      <input id="puffer" type="range" min="1" max="6" step="0.5" value="2" style="width:8em"></label><span id="puffertext" class="hint"></span></div>
-   <div class="row"><label title="Echte Umgebung (Nachbargebäude, Flächen) um den Hof mitrechnen, damit sie Schatten werfen und den Wind umlenken. Nur so weit, wie das Standortpaket reicht; ausgewertet wird nur der Hof. Faustregel bei Sonne über 30°: Ost und West bis 1,7 × Nachbarhöhe, Süd 0,6 ×, Nord fast nichts.">Umgebung m
-    <input id="kontext" type="number" value="0" min="0" max="300" step="5"></label><span class="hint">0 = nur Hof; z. B. 35 m bei 20 m hohen Nachbarn</span></div>
+   <div class="row"><label title="Echte Umgebung (Nachbargebäude, Flächen) um den Hof mitrechnen, damit sie Schatten werfen und den Wind umlenken. Nur so weit, wie das Standortpaket reicht; ausgewertet wird nur der Hof. Faustregel bei Sonne über 30°: Ost und West bis 1,7 × Nachbarhöhe, Süd 0,6 ×, Nord fast nichts." data-i18n-title="ui.page.t_echte_umgebung_nachbargebaude_flachen_um">Umgebung m
+    <input id="kontext" type="number" value="0" min="0" max="300" step="5"></label><span class="hint" data-i18n="ui.page.t_0_nur_hof_z_b">0 = nur Hof; z. B. 35 m bei 20 m hohen Nachbarn</span></div>
    <div class="row"><label><input id="sonnefenster" type="checkbox" checked> Fenster Sonnenhöhe &gt;</label><input id="sonneab" type="number" value="30" min="5" max="60" step="5">°
     <label>sonst <input id="von" type="number" value="9" min="0" max="23"></label>–<input id="bis" type="number" value="18" min="1" max="24"> Uhr</div>
    <div class="row"><label>Tag <input id="tag" type="date" value="2026-07-20"></label>
-    <label title="Randwinddämpfung in PALM-meteo; im Hof ohne nachweisbare Wirkung"><input id="winddamp" type="checkbox"> winddamp</label>
-    <label title="Verdunstungskühlung der Baumkronen (PALM plant_canopy_transpiration). Aus: Kronen geben nur fühlbare Wärme ab."><input id="transpiration" type="checkbox" checked> Transpiration</label>
-    <label title="Sonst Abbruch bei Bäumen ohne vollständige Maße"><input id="weglassen" type="checkbox" checked> unvollständige Bäume weglassen</label></div>
+    <label title="Randwinddämpfung in PALM-meteo; im Hof ohne nachweisbare Wirkung" data-i18n-title="ui.page.t_randwinddampfung_in_palm_meteo_im"><input id="winddamp" type="checkbox"> winddamp</label>
+    <label title="Verdunstungskühlung der Baumkronen (PALM plant_canopy_transpiration). Aus: Kronen geben nur fühlbare Wärme ab." data-i18n-title="ui.page.t_verdunstungskuhlung_der_baumkronen_palm_plant"><input id="transpiration" type="checkbox" checked> Transpiration</label>
+    <label title="Sonst Abbruch bei Bäumen ohne vollständige Maße" data-i18n-title="ui.page.t_sonst_abbruch_bei_baumen_ohne"><input id="weglassen" type="checkbox" checked> unvollständige Bäume weglassen</label></div>
   </div>
-  <details class="adv"><summary>Einordnung des Laufs</summary>
+  <details class="adv"><summary data-i18n="ui.page.t_einordnung_des_laufs">Einordnung des Laufs</summary>
    <label>Zweck <input id="laufzweck" maxlength="80" list="laufzwecke" placeholder="automatisch"></label>
    <datalist id="laufzwecke"><option>Bezugsfall</option><option>Referenzvergleich</option><option>Maßnahmenvergleich</option><option>Streuungsanalyse</option></datalist>
    <label>Tags <input id="lauftags" placeholder="z. B. bäume, referenz" aria-describedby="lauftagshinweis"></label>
-   <p id="lauftagshinweis" class="hint">Freie Begriffe durch Komma trennen. Leer: aus Szenario und Maßnahmen bestimmen. Gilt auch beim Hinzufügen zum Batch.</p></details>
+   <p id="lauftagshinweis" class="hint" data-i18n="ui.page.lauftagshinweis">Freie Begriffe durch Komma trennen. Leer: aus Szenario und Maßnahmen bestimmen. Gilt auch beim Hinzufügen zum Batch.</p></details>
   <div class="hint" id="rechenhinweis">LES, Fenster: Sonne höher als 30°, heißer Tag.</div>
   <div id="rezeptauswahl" class="hint" style="white-space:pre-line;margin:8px 0" aria-live="polite"></div>
-  <div class="row"><button id="rezeptneu" class="haupt">Fallrezept erstellen und prüfen</button></div>
-  <label id="rezeptwahllabel" hidden>Gespeichertes Fallrezept <select id="rezeptwahl"><option value="">Noch kein Rezept ausgewählt</option></select></label>
+  <div class="row"><button id="rezeptneu" class="haupt" data-i18n="ui.page.rezeptneu">Fallrezept erstellen und prüfen</button></div>
+  <label id="rezeptwahllabel" hidden>Gespeichertes Fallrezept <select id="rezeptwahl"><option value="" data-i18n="ui.page.t_noch_kein_rezept_ausgewahlt">Noch kein Rezept ausgewählt</option></select></label>
   <div id="rezepthinweis" class="hint">Mit „Fallrezept erstellen und prüfen“ die aktuellen Einstellungen festhalten. Das startet keine Simulation. Danach werden Rezept und Bauaktionen angezeigt.</div>
-  <button id="rezeptbearbeiten" hidden>Dieses Rezept im Assistenten bearbeiten</button>
-  <details id="rezeptansicht" hidden><summary>Technische JSON-Ansicht</summary><pre id="rezeptinhalt" style="max-height:24em;overflow:auto;white-space:pre-wrap"></pre></details>
-  <a id="rezeptdownload" hidden>Fallrezept herunterladen (JSON)</a>
-  <details id="modellexport" hidden><summary>Domain und Modelleingaben herunterladen</summary>
-   <p class="hint">Für gebaute Fälle: Domain und Materialien in QGIS öffnen oder den gespeicherten Zustand als NetCDF laden.
+  <button id="rezeptbearbeiten" hidden data-i18n="ui.page.rezeptbearbeiten">Dieses Rezept im Assistenten bearbeiten</button>
+  <details id="rezeptansicht" hidden><summary data-i18n="ui.page.t_technische_json_ansicht">Technische JSON-Ansicht</summary><pre id="rezeptinhalt" style="max-height:24em;overflow:auto;white-space:pre-wrap"></pre></details>
+  <a id="rezeptdownload" hidden data-i18n="ui.page.rezeptdownload">Fallrezept herunterladen (JSON)</a>
+  <details id="modellexport" hidden><summary data-i18n="ui.page.t_domain_und_modelleingaben_herunterladen">Domain und Modelleingaben herunterladen</summary>
+   <p class="hint" data-i18n="ui.page.t_fur_gebaute_falle_domain_und">Für gebaute Fälle: Domain und Materialien in QGIS öffnen oder den gespeicherten Zustand als NetCDF laden.
     Das vollständige Eingabearchiv enthält zusätzlich Fallsteuerung und Meteodaten; bei LES erst mit erzeugtem Meteotreiber, vor dem Start oder nach Laufende.</p>
-   <div class="row"><button id="modellgpkg" disabled>Domain für QGIS (.gpkg)</button><button id="modelldomain" disabled>Domain (.nc)</button><button id="modellnetcdf" disabled>Alle Modelleingaben (.nc)</button></div>
+   <div class="row"><button id="modellgpkg" disabled data-i18n="ui.page.modellgpkg">Domain für QGIS (.gpkg)</button><button id="modelldomain" disabled data-i18n="ui.page.modelldomain">Domain (.nc)</button><button id="modellnetcdf" disabled data-i18n="ui.page.modellnetcdf">Alle Modelleingaben (.nc)</button></div>
   </details>
-  <div class="row" id="rezeptstart" hidden><button id="rechnen" class="haupt" disabled title="Genau das ausgewählte Rezept bauen und beim Ressourcenscheduler anmelden.">Mit diesem Rezept starten</button></div>
-  <div class="row" id="rezeptbau" hidden><button id="nurbauen" disabled title="Modell-Eingabedateien aus dem ausgewählten Rezept bauen, ohne Simulation zu starten.">Nur Eingaben bauen</button></div>
+  <div class="row" id="rezeptstart" hidden><button id="rechnen" class="haupt" disabled title="Genau das ausgewählte Rezept bauen und beim Ressourcenscheduler anmelden." data-i18n-title="ui.page.rechnen_title" data-i18n="ui.page.rechnen">Mit diesem Rezept starten</button></div>
+  <div class="row" id="rezeptbau" hidden><button id="nurbauen" disabled title="Modell-Eingabedateien aus dem ausgewählten Rezept bauen, ohne Simulation zu starten." data-i18n-title="ui.page.nurbauen_title" data-i18n="ui.page.nurbauen">Nur Eingaben bauen</button></div>
   <div id="belegt" class="hint warn"></div>
-  <details id="batchbox"><summary><b>Batch: mehrere Simulationen planen</b></summary>
-   <div class="hint langehilfe">Szenarien ankreuzen und mit den Einstellungen oben hinzufügen. Für eine Variante (anderes Wetter, Puffer, Fenster …) die Einstellungen ändern und erneut hinzufügen.
+  <details id="batchbox"><summary><b data-i18n="ui.page.t_batch_mehrere_simulationen_planen">Batch: mehrere Simulationen planen</b></summary>
+   <div class="hint langehilfe" data-i18n="ui.page.t_szenarien_ankreuzen_und_mit_den">Szenarien ankreuzen und mit den Einstellungen oben hinzufügen. Für eine Variante (anderes Wetter, Puffer, Fenster …) die Einstellungen ändern und erneut hinzufügen.
     „Batch anlegen“ friert Szenarien und Wetter ein und schreibt ein Startskript mit allen Befehlen im Klartext; es läuft auch ohne Web-Oberfläche weiter.
     Jeder Schritt steht mit Zeit und Befehl im Batch-Protokoll.</div>
    <div class="row" id="batchszen"></div>
-   <div class="row"><button id="batchdazu" title="Je angekreuztes Szenario einen Eintrag mit den aktuellen Einstellungen anlegen">Mit aktuellen Einstellungen hinzufügen</button></div>
+   <div class="row"><button id="batchdazu" title="Je angekreuztes Szenario einen Eintrag mit den aktuellen Einstellungen anlegen" data-i18n-title="ui.page.batchdazu_title" data-i18n="ui.page.batchdazu">Mit aktuellen Einstellungen hinzufügen</button></div>
    <table id="batchliste"></table>
    <div class="row"><input id="batchname" type="text" placeholder="batchname (a–z, 0–9, _)" size="20">
-    <button id="batchanlegen" class="haupt" title="Fälle reservieren, Szenarien einfrieren, Startskript und Protokoll anlegen (noch nicht starten)">Batch anlegen</button></div>
+    <button id="batchanlegen" class="haupt" title="Fälle reservieren, Szenarien einfrieren, Startskript und Protokoll anlegen (noch nicht starten)" data-i18n-title="ui.page.batchanlegen_title" data-i18n="ui.page.batchanlegen">Batch anlegen</button></div>
    <div id="batchdauer" class="hint"></div>
-   <h3>Batches dieses Standorts</h3>
+   <h3 data-i18n="ui.page.t_batches_dieses_standorts">Batches dieses Standorts</h3>
    <table id="batches"></table>
    <div id="batchdetail" style="display:none">
     <div class="row"><b id="bdname"></b><span id="bdinfo" class="hint"></span><span style="flex:1"></span>
-     <button id="bdstart" class="haupt" title="Fälle im Hintergrund zum Ressourcenscheduler geben; sie warten bei zu wenig freien Kernen oder Arbeitsspeicher">Batch starten</button>
-     <button id="bdneu" title="Neu laden">Neu laden</button><button id="bdweg" title="Batch löschen; gebaute Simulationen bleiben erhalten">Löschen</button></div>
+     <button id="bdstart" class="haupt" title="Fälle im Hintergrund zum Ressourcenscheduler geben; sie warten bei zu wenig freien Kernen oder Arbeitsspeicher" data-i18n-title="ui.page.bdstart_title" data-i18n="ui.page.bdstart">Batch starten</button>
+     <button id="bdneu" title="Neu laden" data-i18n-title="ui.page.bdneu_title" data-i18n="ui.page.bdneu">Neu laden</button><button id="bdweg" title="Batch löschen; gebaute Simulationen bleiben erhalten" data-i18n-title="ui.page.bdweg_title" data-i18n="ui.page.bdweg">Löschen</button></div>
     <table id="bdfaelle"></table>
-    <div class="hint adv">Von Hand starten oder auf einem anderen Terminal verfolgen:</div>
-    <pre id="bdbefehl" class="log adv" title="Klick: in die Zwischenablage"></pre>
-    <div class="hint adv">Batch-Protokoll (letzte Zeilen, UTC):</div>
+    <div class="hint adv" data-i18n="ui.page.t_von_hand_starten_oder_auf">Von Hand starten oder auf einem anderen Terminal verfolgen:</div>
+    <pre id="bdbefehl" class="log adv" title="Klick: in die Zwischenablage" data-i18n-title="ui.page.bdbefehl_title"></pre>
+    <div class="hint adv" data-i18n="ui.page.t_batch_protokoll_letzte_zeilen_utc">Batch-Protokoll (letzte Zeilen, UTC):</div>
     <pre id="bdlog" class="log adv"></pre>
-    <details class="adv"><summary class="hint">Startskript ansehen</summary><pre id="bdskript" class="log" style="max-height:400px"></pre></details>
+    <details class="adv"><summary class="hint" data-i18n="ui.page.t_startskript_ansehen">Startskript ansehen</summary><pre id="bdskript" class="log" style="max-height:400px"></pre></details>
    </div>
   </details>
-  <h3>Simulationen dieses Standorts</h3>
-  <div class="row"><label>Übersicht <select id="laufansicht"><option value="aktiv">Aktive Übersicht</option><option value="eigene">Eigene Arbeiten</option><option value="referenzen">Freigegebene Ergebnisse</option><option value="archiv">Archiv</option><option value="alle">Alle sichtbaren</option></select></label><label>Suchen <input id="laufsuche" type="search" placeholder="Fall, Szenario oder Ersteller"></label></div>
+  <h3 data-i18n="ui.page.t_simulationen_dieses_standorts">Simulationen dieses Standorts</h3>
+  <div class="row"><label>Übersicht <select id="laufansicht"><option value="aktiv" data-i18n="ui.page.t_aktive_ubersicht">Aktive Übersicht</option><option value="eigene" data-i18n="ui.page.t_eigene_arbeiten">Eigene Arbeiten</option><option value="referenzen" data-i18n="ui.page.t_freigegebene_ergebnisse">Freigegebene Ergebnisse</option><option value="archiv" data-i18n="ui.page.t_archiv">Archiv</option><option value="alle" data-i18n="ui.page.t_alle_sichtbaren">Alle sichtbaren</option></select></label><label>Suchen <input id="laufsuche" type="search" placeholder="Fall, Szenario oder Ersteller"></label></div>
   <table id="faelle"></table>
   <div id="profilbox" class="schwebend" style="display:none" role="dialog" aria-label="Randprofile">
-   <div id="profilkopf" class="schwebkopf"><b>Randprofile</b> <span id="profilfall" class="hint"></span><span style="flex:1"></span><button id="profilzu" title="Schließen (Esc)">✕</button></div>
-   <div class="row"><label>Stunde <select id="profilstunde"></select></label><label>Ansicht <select id="profilart"><option value="grafik">Grafik</option><option value="tabelle">Tabelle</option></select></label></div>
+   <div id="profilkopf" class="schwebkopf"><b data-i18n="ui.page.t_randprofile">Randprofile</b> <span id="profilfall" class="hint"></span><span style="flex:1"></span><button id="profilzu" title="Schließen (Esc)" data-i18n-title="ui.page.profilzu_title">✕</button></div>
+   <div class="row"><label>Stunde <select id="profilstunde"></select></label><label>Ansicht <select id="profilart"><option value="grafik" data-i18n="ui.page.t_grafik">Grafik</option><option value="tabelle" data-i18n="ui.page.t_tabelle">Tabelle</option></select></label></div>
    <canvas id="profilgrafik" width="780" height="420" style="width:100%" aria-label="Vertikalprofile"></canvas>
    <div id="profiltabelle" style="max-height:60vh;overflow:auto"></div>
    <div id="profilhinweis" class="hint"></div>
@@ -399,27 +399,27 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
 
  <div id="s_protokoll" role="tabpanel" aria-labelledby="simulation-logs" hidden>
   <h3>Lauf-Log <span id="logfall" class="hint"></span></h3>
-  <div class="row"><select id="logdatei" title="palmrun.log: PALM; pmeteo.log: dynamischer Treiber; fall_bauen.log: Eingaben; starten.log: Startskript">
+  <div class="row"><select id="logdatei" title="palmrun.log: PALM; pmeteo.log: dynamischer Treiber; fall_bauen.log: Eingaben; starten.log: Startskript" data-i18n-title="ui.page.logdatei_title">
    <option>palmrun.log</option><option>pmeteo.log</option><option>fall_bauen.log</option><option>starten.log</option></select>
-   <button id="logneu" title="Neu laden">Neu laden</button><button id="logeditor" title="Log im Standardeditor dieses Rechners öffnen (auch per Doppelklick auf den Text)">Im Editor öffnen</button></div>
+   <button id="logneu" title="Neu laden" data-i18n-title="ui.page.logneu_title" data-i18n="ui.page.logneu">Neu laden</button><button id="logeditor" title="Log im Standardeditor dieses Rechners öffnen (auch per Doppelklick auf den Text)">Im Editor öffnen</button></div>
   <pre id="logtext" class="log" title="Doppelklick: im Standardeditor öffnen">Fall unter „Simulation“ → „Log“ wählen.</pre>
-  <h3>Befehle <span class="hint">alle über die Oberfläche ausgeführten Kommandozeilenbefehle, kopierbar</span></h3>
+  <h3>Befehle <span class="hint" data-i18n="ui.page.t_alle_uber_die_oberflache_ausgefuhrten">alle über die Oberfläche ausgeführten Kommandozeilenbefehle, kopierbar</span></h3>
   <div id="befehle" style="max-height:260px;overflow:auto"></div>
-  <h3>Protokoll <button id="protneu">Neu laden</button></h3>
+  <h3>Protokoll <button id="protneu" data-i18n="ui.page.protneu">Neu laden</button></h3>
   <div id="protokoll" style="max-height:300px;overflow:auto;font-size:.7rem"></div>
  </div>
  </div>
  <div id="status">Bereit.</div>
- <details id="befehlbox" class="adv" title="Zuletzt über die Oberfläche ausgeführter Kommandozeilenbefehl (Erweitert); alle unter „Logs“ → Befehle"><summary>Letzter Befehl <span id="befehlkopf" class="hint"></span></summary>
+ <details id="befehlbox" class="adv" title="Zuletzt über die Oberfläche ausgeführter Kommandozeilenbefehl (Erweitert); alle unter „Logs“ → Befehle" data-i18n-title="ui.page.befehlbox_title"><summary>Letzter Befehl <span id="befehlkopf" class="hint"></span></summary>
   <div id="befehlzeile">$ (noch kein Befehl)</div></details>
 </div>
 
 </main>
 <div id="erklaerbox" class="schwebend" style="display:none" role="dialog" aria-label="Erklärung der Größe">
- <div id="erklaerkopf" class="schwebkopf"><b id="erklaertitel"></b><span style="flex:1"></span><a id="erklaerhilfe" href="/hilfe" target="_blank" class="hint">in der Hilfe</a><button id="erklaerzu" title="Schließen (Esc)">✕</button></div>
+ <div id="erklaerkopf" class="schwebkopf"><b id="erklaertitel"></b><span style="flex:1"></span><a id="erklaerhilfe" href="/hilfe" target="_blank" class="hint" data-i18n="ui.page.erklaerhilfe">in der Hilfe</a><button id="erklaerzu" title="Schließen (Esc)" data-i18n-title="ui.page.erklaerzu_title">✕</button></div>
  <div id="erklaerkurz" class="hint" style="font-size:.85rem"></div><img id="erklaerbild" alt=""><div id="erklaergrafik"></div><div id="erklaertext" style="font-size:.88rem;line-height:1.45"></div>
 </div>
-<footer class="hint" style="text-align:center;padding:6px 0 12px"><a href="/datenschutz" target="_blank" rel="noopener">Impressum und Datenschutz</a><span id="impressum"></span></footer>
+<footer class="hint" style="text-align:center;padding:6px 0 12px"><a href="/datenschutz" target="_blank" rel="noopener" data-i18n="ui.page.t_impressum_und_datenschutz">Impressum und Datenschutz</a><span id="impressum"></span></footer>
 <script src="/profile.js"></script>
 <script src="/neuigkeiten.js"></script>
 <script src="/kartenwerte.js"></script>
