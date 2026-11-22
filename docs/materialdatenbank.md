@@ -62,7 +62,7 @@ Dies sind aufgeloeste Katalogvorgaben, keine Werte einer bereits gebauten realen
 
 ## Konsistenz der aktuellen Nutzung
 
-Die folgenden Befunde beschreiben den historischen Quellen-/Nutzungsstand der ursprünglichen Extraktion. Spätere Korrekturen und ihr aktueller Prüfstatus stehen im [V2-Bericht](v2-bericht.md#offene-schritte-und-abnahmekriterien); alte Befunde werden hier nicht als neue Prüfung ausgegeben.
+Die folgenden Befunde beschreiben den historischen Quellen-/Nutzungsstand der ursprünglichen Extraktion. Spätere Korrekturen und ihr aktueller Prüfstatus stehen im [Homogenisierungsbericht](homogenisierung.md#offene-schritte-und-abnahmekriterien); alte Befunde werden hier nicht als neue Prüfung ausgegeben.
 
 ### N01: nachgewiesene_Inkonsistenz
 

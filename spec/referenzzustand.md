@@ -1,6 +1,6 @@
 # Referenzzustand 0.1
 
-Stand 18.11.2026. Vertrag für V2-O01/O02. Ein Referenzzustand ist ein
+Stand 18.11.2026. Vertrag für HG-O01/O02. Ein Referenzzustand ist ein
 unveränderlicher, mit Prüfsumme identifizierter Eingabestand; kein neuer Solver.
 Die erste Implementierungsstufe friert den **Standort nach Maßnahmen** ein.
 Ein vollständiger thermischer/meteorologischer Laufzustand wird dadurch noch

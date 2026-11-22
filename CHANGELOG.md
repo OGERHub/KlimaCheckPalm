@@ -7,6 +7,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Anmeldung: Kenntnisnahme der Datenschutzhinweise einmal je Fassung (Datum und Prüfsumme der Seite beim Zugang);
+  das Kästchen erscheint erst nach geprüftem Login bzw. Token und nur, wenn die aktuelle Fassung noch nicht bestätigt ist
+  ([Datenschutzhinweise](docs/web/datenschutz.md#kenntnisnahme-bei-der-anmeldung)).
+
 - Laufbericht bündelt Eingaben mit Herkunft (Paket, Messreihe mit `HERKUNFT.md`), Materialgrundlagen (Sätze des Pakets im
   Stand des Laufs, Katalogmaterialien der Maßnahmen) und Ausgaben, mit Inhaltsverzeichnis (`laufmappe.py`). Der Fallbau
   kopiert die Textdateien des Pakets nach `<fall>_paketstand/`; ältere Läufe bekommen mit `bericht … --fassung2` eine
@@ -45,7 +49,7 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
   statt der ENVI-met-Glaswand `–` (3 cm massives Glas, Transmission 0,9: Einfachscheibe). Bewachsene
   Flächen und Wasser bekommen PALMs Emissivität statt der des Bodenprofils. Fallbauer: Satzfeld
   `fenster_palm_vorgabe` lässt die Fensterfelder des Static Drivers leer.
-- Materialdatenbank (V2) geteilt: Der versionierte Teil enthält keine ENVI-met-Datenbankwerte mehr; belegte
+- Materialdatenbank (Homogenisierung) geteilt: Der versionierte Teil enthält keine ENVI-met-Datenbankwerte mehr; belegte
   Projektwerte stehen als flache Einträge `material:`/`aufbau:`/`boden:`/`pflanze_1d:` (ENVI-met-Kennung nur
   als Zuordnung), alle `envimet:*`-Einträge, ENVI-met-Regeln und -Quellen lokal unter
   `<KC_DATEN>/gemeinsam/envimet/`. Lader `klimacheck_core.materialbestand`; Extraktor schreibt beide Teile,
@@ -175,7 +179,7 @@ die Verwaltung. Prüfstand und offene Facharbeiten stehen im [Arbeitsstand](STAT
   Standortpaketen oder synthetischer Legacy-Geometrie erzeugen, ohne Skalierung
   oder Änderungen an laufenden Fällen. Herkunft, Quellprüfsummen und neues
   Dateimanifest; kein Modellstart und keine zugesicherte Rechenzeit.
-- V2-Referenzvertrag und paralleler Standort-Resolver: vollständige Momentaufnahme
+- Referenzvertrag und paralleler Standort-Resolver: vollständige Momentaufnahme
   nach Maßnahmen, unveränderliche Raster/Metadaten, Herkunft und gemeinsame
   Materialverweise; keine produktive Umstellung und noch kein vollständiger Laufzustand.
 - Feldweiser Transportvergleich sowie lesender, speichersparsamer Vergleich
@@ -184,7 +188,7 @@ die Verwaltung. Prüfstand und offene Facharbeiten stehen im [Arbeitsstand](STAT
 - Materialhilfe: 29 Tiefenbeschriftungen berichtigt; übrige Cachewerte unverändert.
   OpenData-Rasterizer lädt alle 17 Materialcodes aus dem Kernkatalog; Codes 1–12 erhalten.
 - Referenztests nach erkanntem unzulässigem indirektem Verfügbarkeitszugriff
-  auf isolierte synthetische Fixtures umgestellt; Vorfall V2-T01 dokumentiert.
+  auf isolierte synthetische Fixtures umgestellt; Vorfall HG-T01 dokumentiert.
 - Materialdatenbank Schema 0.2: zehn falsch skalierte hydraulische Vorwerte
   aus unveränderten Rohangaben korrigiert, getrennte Schichtbelege und Tiefenableitung,
   sechs normalisierte Eigenschaften der zweiten Pflanzenvariante und drei explizite

@@ -1,4 +1,8 @@
-# KlimaCheck V2: Homogenisierung, Korrekturen und Arbeitsstand
+# KlimaCheck: Homogenisierung, Korrekturen und Arbeitsstand
+
+Umbenannt am 22.11.2026: früher „V2-Bericht“ (`docs/v2-bericht.md`), Kennungen `V2-…` heißen jetzt `HG-…`. Der Name
+„V2“ war irreführend, seit 1.1 die neue Ausgabe mit Trennung von Codes und Sprache meint
+([ADR 0005](adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md)).
 
 Stand: 21.11.2026. Maßgeblich für den Übertrag ENVI-met → PALM ist der Abschnitt
 [Übertrag ENVI-met → PALM, Stand 21.11.2026](#übertrag-envi-met--palm-stand-21112026); er beruht auf der
@@ -16,7 +20,7 @@ Schichtfolgen, Zuordnungen) oder werden durch PALM ersetzt (Prüfung mit `script
 bestätigt. Der Referenzzustand (O02/O03/O08/O09) ist ein eigener Strang für einen späteren
 zweiten Rechenweg und keine Bedingung für die Rechenbasis.
 
-Fortsetzungsabgleich 19.11.2026 (historisch): Dies ist der V2-Teilbericht, kein vollständiger
+Fortsetzungsabgleich 19.11.2026 (historisch): Dies ist der HG-Teilbericht, kein vollständiger
 Status des inzwischen erweiterten Web-/Dienst-Arbeitsbaums. Aktueller Einstieg
 und Reihenfolge stehen in [STATE](../STATE.md#fortsetzung-ab-19112026).
 Der zusätzliche synthetische [Exportvergleich](referenz-exportpruefung.md) ist
@@ -26,12 +30,12 @@ durchgeführt; er schließt den realen Paket-/Resolver-Fallvergleich O03/O08 nic
 
 | Commit | Schritt und Grenze |
 | --- | --- |
-| `26acce9` | Materialbestand und Korrekturen V2-K01–K07. |
-| `25a446d` | V2-Bericht mit quantifiziertem Katalogvergleich und offenen Abnahmekriterien. |
+| `26acce9` | Materialbestand und Korrekturen HG-K01–K07. |
+| `25a446d` | Homogenisierungsbericht mit quantifiziertem Katalogvergleich und offenen Abnahmekriterien. |
 | `90707f7` | Referenzvertrag 0.1; Standort und nachgelagerte Fallstufe getrennt. |
 | `d637202` | Unveränderlicher Standort-Resolver, zunächst acht gezielte Tests. |
 | `2198aae` | Feldweiser Parallelvergleich; gemeinsam zwölf Referenztests. |
-| `6540394` | Testisolierung nach Vorfall V2-T01; zwölf Tests unter externer Zugriffssperre erneut bestanden. |
+| `6540394` | Testisolierung nach Vorfall HG-T01; zwölf Tests unter externer Zugriffssperre erneut bestanden. |
 | `68859b7` | N01: 29 Tiefenbeschriftungen korrigiert; keine anderen Cachewerte geändert. |
 | `c680191` | N02: alle 17 Materialcodes aus Kernkatalog, bestehende Codes erhalten. |
 | `1c5c23f` | Drei reale INPUT-Static-Driver untereinander verglichen; Paket-/Resolver-Fallparität weiterhin offen. |
@@ -138,13 +142,13 @@ Quellenangaben und offenen Normalisierungen stehen im
 
 | Kennung | Status | Änderung und Grund | Tatsächlicher Nachweis / verbleibende Grenze |
 | --- | --- | --- | --- |
-| V2-K01 | erledigt | Zehn hydraulische Vorwerte von fälschlich unverändert als m/s geführten Angaben aus 10⁻⁶ m/s berichtigt. Originalzahlen bleiben erhalten. | Umrechnung, Vorwerthistorie und Wiederholbarkeit getestet; aktuelle Projektwerte werden dadurch nicht ersetzt. |
-| V2-K02 | erledigt | ENVI-met-Schichten erhalten getrennte Belege für Materialreferenz und Dicke; obere Tiefe wird als Summe vorheriger Dicken dokumentiert. | Unterschiedliche Quellenzeilen für Material und Dicke sowie die Summenbildung getestet. Keine neue bauliche Schichtung geschätzt. |
-| V2-K03 | erledigt mit ausgewiesenen Lücken | Zweite PLANT3D/0000PA-Variante mit sechs eindeutig übersetzbaren Eigenschaften normalisiert; keine automatische Variantenwahl. | Höhe, Albedo und Verzicht auf nicht eindeutig übersetzbare Profile getestet. LAD-, RAD- und Saisonprofil bleiben offen. |
-| V2-K04 | Register erledigt; Literaturprüfung offen | Prüfstatus je Eigenschaft/Rohparameter und vorhandene Quellenangaben erfasst. | Keine neue unabhängige Volltextprüfung; weder Verfügbarkeit noch fachliche Richtigkeit aller zitierten Originalbelege nachgewiesen. |
-| V2-K05 | Kennzeichnung erledigt; Datenlücken offen | Nullwerte und nicht normalisierte Originalfelder erhalten Gründe. Schicht-/Modellparameterdefinitionen ohne eigene Stoffeigenschaften bleiben erhalten. | Keine vollständig inhaltsleeren Definitionen im untersuchten Ausgangsbestand gefunden. Keine Ersatzwerte ergänzt; der fehlende Nachweis wird nicht zum positiven Befund. |
-| V2-K06 | erledigt im angegebenen Prüfumfang | Gezielte Regressionstests und Schema 0.2 ergänzt. | 20 Tests und vollständige Draft-2020-12-Schemaprüfung bestanden. Syntax, Einrückung und Whitespace geprüft; Ruff/Flake8/Pyflakes/Pylint nicht installiert. Keine empirische Modellvalidierung. |
-| V2-K07 | erledigt | Datenbank und Bericht aus gespeicherten Rohangaben gemeinsam neu erzeugt; Aufbereitung getrennt von ursprünglicher Extraktion belegt. | Eingangsbestand und Extraktor mit SHA-256 erfasst. In diesem Korrekturschritt keine erneuten externen Quellenzugriffe und keine Modellläufe. |
+| HG-K01 | erledigt | Zehn hydraulische Vorwerte von fälschlich unverändert als m/s geführten Angaben aus 10⁻⁶ m/s berichtigt. Originalzahlen bleiben erhalten. | Umrechnung, Vorwerthistorie und Wiederholbarkeit getestet; aktuelle Projektwerte werden dadurch nicht ersetzt. |
+| HG-K02 | erledigt | ENVI-met-Schichten erhalten getrennte Belege für Materialreferenz und Dicke; obere Tiefe wird als Summe vorheriger Dicken dokumentiert. | Unterschiedliche Quellenzeilen für Material und Dicke sowie die Summenbildung getestet. Keine neue bauliche Schichtung geschätzt. |
+| HG-K03 | erledigt mit ausgewiesenen Lücken | Zweite PLANT3D/0000PA-Variante mit sechs eindeutig übersetzbaren Eigenschaften normalisiert; keine automatische Variantenwahl. | Höhe, Albedo und Verzicht auf nicht eindeutig übersetzbare Profile getestet. LAD-, RAD- und Saisonprofil bleiben offen. |
+| HG-K04 | Register erledigt; Literaturprüfung offen | Prüfstatus je Eigenschaft/Rohparameter und vorhandene Quellenangaben erfasst. | Keine neue unabhängige Volltextprüfung; weder Verfügbarkeit noch fachliche Richtigkeit aller zitierten Originalbelege nachgewiesen. |
+| HG-K05 | Kennzeichnung erledigt; Datenlücken offen | Nullwerte und nicht normalisierte Originalfelder erhalten Gründe. Schicht-/Modellparameterdefinitionen ohne eigene Stoffeigenschaften bleiben erhalten. | Keine vollständig inhaltsleeren Definitionen im untersuchten Ausgangsbestand gefunden. Keine Ersatzwerte ergänzt; der fehlende Nachweis wird nicht zum positiven Befund. |
+| HG-K06 | erledigt im angegebenen Prüfumfang | Gezielte Regressionstests und Schema 0.2 ergänzt. | 20 Tests und vollständige Draft-2020-12-Schemaprüfung bestanden. Syntax, Einrückung und Whitespace geprüft; Ruff/Flake8/Pyflakes/Pylint nicht installiert. Keine empirische Modellvalidierung. |
+| HG-K07 | erledigt | Datenbank und Bericht aus gespeicherten Rohangaben gemeinsam neu erzeugt; Aufbereitung getrennt von ursprünglicher Extraktion belegt. | Eingangsbestand und Extraktor mit SHA-256 erfasst. In diesem Korrekturschritt keine erneuten externen Quellenzugriffe und keine Modellläufe. |
 
 Codebelege: [Aufbereitung:786](../scripts/materialdatenbank_extrahieren.py#L786),
 [Konsistenzprüfung:751](../scripts/materialdatenbank_extrahieren.py#L751),
@@ -243,7 +247,7 @@ bleibt eine eigene offene Prüfung.
 Stand 21.11.2026. O02, O03, O08 und O09 gehören zum Referenzzustand, einem eigenen Strang für einen späteren
 zweiten Rechenweg; sie sind keine Bedingung für die heutige Rechenbasis.
 
-Prüfkorrektur V2-T01: Die ersten Referenztests importierten
+Prüfkorrektur HG-T01: Die ersten Referenztests importierten
 `test_paket_materialien.py`. Dessen `skipUnless(palm_baum.verfuegbar())`
 ruft schon beim Import eine externe Verfügbarkeitsprüfung auf. Dadurch wurde
 vor Freigabe des zusätzlichen palm_csd-Zugriffs ein unzulässiger indirekter
@@ -254,16 +258,16 @@ sperrt externe palm_csd-Importe und Dateizugriffe ausdrücklich.
 
 | Kennung | Status | Was und warum | Erledigt, wenn … |
 | --- | --- | --- | --- |
-| V2-O01 | Vertrag 0.1 erstellt und gegen Bestandscode geprüft | [Referenzvertrag](../spec/referenzzustand.md): Standort nach Maßnahmen, Raum-/Höhenbezug, Herkunft, fehlende Laufblöcke und konkrete Adapterreihenfolge. Vollständiger thermischer/meteorologischer Laufzustand bleibt spätere Stufe. | Vertrag enthält Bedeutung und Abnahmegrenzen; Implementierung und Feldparität folgen in O02/O03. |
-| V2-O02 | Standortstufe 0.1 implementiert; vollständiger Laufzustand weiterhin offen | `referenzzustand.aufloesen` friert alle Standortfelder nach bestehenden Maßnahmenregeln ein, hält verwendete Katalog-/Paketdefinitionen und Quellen getrennt und markiert fehlende Laufblöcke. Keine externe Installation beim Auflösen. | Acht gezielte Prüffälle: verlustfreier Transport, Drehung, unveränderliche Raster/Metadaten, deterministische Identität, geänderte Eingaben, Maßnahmen, Materialverweise und widersprüchliche Katalogstände. Feldparität folgt in O03; thermische/meteo-Normalisierung ist hier nicht implementiert. |
-| V2-O03 | Synthetische Transportparität geprüft; reale Fallparität offen | `referenzvergleich` und `referenz_vergleichen.py`: alle Feldnamen, Formen, Datentypen, Masken und Werte vergleichen; Toleranzen nur explizit. | Zwölf Tests gemeinsam mit O02 bestanden. Vorhandene Prüffälle mit Parameterkrone sowie gedrehten Paket-/Gebäudeschichten exakt gleich; absichtliche Fehler werden erkannt. Derselbe Adapter wird zweimal verwendet: keine unabhängige Modellvalidierung. Reale Static-Driver-Parität folgt in O08. |
-| V2-O04 | erledigt; N01 behoben | 29 Tiefenbeschriftungen in Generator und vorhandenem Web-Parameterabzug korrigiert: kumuliert 0,01 / 0,03 / 0,07 / 0,13 / 0,27 / 0,53 / 1,07 / 2,93 m. | Zwei Tests gegen das belegte Bodengitter und alle angezeigten Schichten bestanden. Vorher/Nachher-Prüfung: sämtliche übrigen Cachewerte unverändert. Keine Änderung des Rechengitters oder thermischer Modelleingaben. Der alte N01 im Materialbericht ist als historischer Erstbefund gekennzeichnet. |
-| V2-O05 | Code korrigiert; N02 behoben, realer Rasterizerlauf nicht ausgeführt | OpenData-Rasterizer lädt Materialnamen und Codes aus dem vorhandenen Kernkatalog. Die zwölf bisherigen Codes bleiben gleich; fünf weitere Namen sind verfügbar. | Zwei gezielte Tests für alle 17 Namen, feste bisherige Codes und neue Codes 13–17 bestanden. Keine QGIS-/Rasterdatei verändert; keine Aussage über bereits kartierte Zellen. Der Extraktor erkennt die Katalogableitung statisch, ohne den schreibenden Rasterizer zu importieren. |
-| V2-O06 | für die Rechenbasis erledigt (21.11.) | Ungeklärte Pflanzenprofile, Variantenwahl und fehlende KC_Klasse für PLANT/– behandeln. | In den KAM-Paketen sind alle Pflanzen zugeordnet (PALM-Vegetationstyp nach Festlegung 12.11., Emissivität nach PALM, `–` als `–`); `–` kommt in keinem Paket vor. Im allgemeinen Materialbestand bleibt `–` ohne KC_Klasse gemeldet, ohne Wirkung auf Rechnungen. |
-| V2-O07 | für die Rechenbasis erledigt (21.11.) | Wissenschaftliche Originalbelege gezielt für tatsächlich eingesetzte Eigenschaften prüfen. | Für jede in den KAM-Paketen eingesetzte Eigenschaft festgehalten: PALM-Vorgabe, Literatur mit Schlüssel, Festlegung des Projektleiters oder Modellaufbau; 0 ungeklärt (`scripts/paket_herkunft_pruefen.py`, Tabelle oben). Für den allgemeinen Materialbestand nicht wiederholt. |
-| V2-O08 | Archivvergleich erledigt; Paket-/Resolver-Fallvergleich offen | Drei freigegebene INPUT-Static-Driver mit je 40 Feldern paarweise geprüft; genaue Ergebnisse und Herkunft im JSON-Bericht. Metadaten: 312 × 384 Zellen, Gelände 0–4 m, Drehung 74,22694688786993°. | Noch kein vollständiger Abgleich des eingefrorenen Liebig-Pakets gegen den realen Fall inklusive Puffer/Anpassungen. Vollständiges Rasterladen wurde als nicht von der Metadatenfreigabe gedeckt automatisch abgelehnt; zusätzliche Raster- und palm_csd-Freigaben sind angefragt. Keine Ausgaben oder Prozesse geprüft. |
-| V2-O09 | später; nicht entschieden | Anschluss eines weiteren Modells bzw. ultraleichten Kerns auf Basis des Referenzzustands abgrenzen. | Benötigte Prozesse, zulässige Reduktionen und ein prüfbarer Laufzeit-/Gütevergleich festgelegt sind. |
-| V2-O10 | erledigt (21.11.) | Fehlende Verweisziele. | Die drei Ziele vom 18.11. werden nicht mehr gemeldet; die zuletzt fehlende `docs/palm/granit-fahrbahn.md` (Festlegung 17.11.) aus dem Arbeitsstand übernommen. `scripts/pruefe_dokumentation.py` meldet keine fehlenden Ziele. |
+| HG-O01 | Vertrag 0.1 erstellt und gegen Bestandscode geprüft | [Referenzvertrag](../spec/referenzzustand.md): Standort nach Maßnahmen, Raum-/Höhenbezug, Herkunft, fehlende Laufblöcke und konkrete Adapterreihenfolge. Vollständiger thermischer/meteorologischer Laufzustand bleibt spätere Stufe. | Vertrag enthält Bedeutung und Abnahmegrenzen; Implementierung und Feldparität folgen in O02/O03. |
+| HG-O02 | Standortstufe 0.1 implementiert; vollständiger Laufzustand weiterhin offen | `referenzzustand.aufloesen` friert alle Standortfelder nach bestehenden Maßnahmenregeln ein, hält verwendete Katalog-/Paketdefinitionen und Quellen getrennt und markiert fehlende Laufblöcke. Keine externe Installation beim Auflösen. | Acht gezielte Prüffälle: verlustfreier Transport, Drehung, unveränderliche Raster/Metadaten, deterministische Identität, geänderte Eingaben, Maßnahmen, Materialverweise und widersprüchliche Katalogstände. Feldparität folgt in O03; thermische/meteo-Normalisierung ist hier nicht implementiert. |
+| HG-O03 | Synthetische Transportparität geprüft; reale Fallparität offen | `referenzvergleich` und `referenz_vergleichen.py`: alle Feldnamen, Formen, Datentypen, Masken und Werte vergleichen; Toleranzen nur explizit. | Zwölf Tests gemeinsam mit O02 bestanden. Vorhandene Prüffälle mit Parameterkrone sowie gedrehten Paket-/Gebäudeschichten exakt gleich; absichtliche Fehler werden erkannt. Derselbe Adapter wird zweimal verwendet: keine unabhängige Modellvalidierung. Reale Static-Driver-Parität folgt in O08. |
+| HG-O04 | erledigt; N01 behoben | 29 Tiefenbeschriftungen in Generator und vorhandenem Web-Parameterabzug korrigiert: kumuliert 0,01 / 0,03 / 0,07 / 0,13 / 0,27 / 0,53 / 1,07 / 2,93 m. | Zwei Tests gegen das belegte Bodengitter und alle angezeigten Schichten bestanden. Vorher/Nachher-Prüfung: sämtliche übrigen Cachewerte unverändert. Keine Änderung des Rechengitters oder thermischer Modelleingaben. Der alte N01 im Materialbericht ist als historischer Erstbefund gekennzeichnet. |
+| HG-O05 | Code korrigiert; N02 behoben, realer Rasterizerlauf nicht ausgeführt | OpenData-Rasterizer lädt Materialnamen und Codes aus dem vorhandenen Kernkatalog. Die zwölf bisherigen Codes bleiben gleich; fünf weitere Namen sind verfügbar. | Zwei gezielte Tests für alle 17 Namen, feste bisherige Codes und neue Codes 13–17 bestanden. Keine QGIS-/Rasterdatei verändert; keine Aussage über bereits kartierte Zellen. Der Extraktor erkennt die Katalogableitung statisch, ohne den schreibenden Rasterizer zu importieren. |
+| HG-O06 | für die Rechenbasis erledigt (21.11.) | Ungeklärte Pflanzenprofile, Variantenwahl und fehlende KC_Klasse für PLANT/– behandeln. | In den KAM-Paketen sind alle Pflanzen zugeordnet (PALM-Vegetationstyp nach Festlegung 12.11., Emissivität nach PALM, `–` als `–`); `–` kommt in keinem Paket vor. Im allgemeinen Materialbestand bleibt `–` ohne KC_Klasse gemeldet, ohne Wirkung auf Rechnungen. |
+| HG-O07 | für die Rechenbasis erledigt (21.11.) | Wissenschaftliche Originalbelege gezielt für tatsächlich eingesetzte Eigenschaften prüfen. | Für jede in den KAM-Paketen eingesetzte Eigenschaft festgehalten: PALM-Vorgabe, Literatur mit Schlüssel, Festlegung des Projektleiters oder Modellaufbau; 0 ungeklärt (`scripts/paket_herkunft_pruefen.py`, Tabelle oben). Für den allgemeinen Materialbestand nicht wiederholt. |
+| HG-O08 | Archivvergleich erledigt; Paket-/Resolver-Fallvergleich offen | Drei freigegebene INPUT-Static-Driver mit je 40 Feldern paarweise geprüft; genaue Ergebnisse und Herkunft im JSON-Bericht. Metadaten: 312 × 384 Zellen, Gelände 0–4 m, Drehung 74,22694688786993°. | Noch kein vollständiger Abgleich des eingefrorenen Liebig-Pakets gegen den realen Fall inklusive Puffer/Anpassungen. Vollständiges Rasterladen wurde als nicht von der Metadatenfreigabe gedeckt automatisch abgelehnt; zusätzliche Raster- und palm_csd-Freigaben sind angefragt. Keine Ausgaben oder Prozesse geprüft. |
+| HG-O09 | später; nicht entschieden | Anschluss eines weiteren Modells bzw. ultraleichten Kerns auf Basis des Referenzzustands abgrenzen. | Benötigte Prozesse, zulässige Reduktionen und ein prüfbarer Laufzeit-/Gütevergleich festgelegt sind. |
+| HG-O10 | erledigt (21.11.) | Fehlende Verweisziele. | Die drei Ziele vom 18.11. werden nicht mehr gemeldet; die zuletzt fehlende `docs/palm/granit-fahrbahn.md` (Festlegung 17.11.) aus dem Arbeitsstand übernommen. `scripts/pruefe_dokumentation.py` meldet keine fehlenden Ziele. |
 
 Jeder Umsetzungsschritt erhält einen eigenen geprüften Commit mit Beschreibung,
 Prüfumfang und verbleibenden Grenzen. Die Freigabe für den späteren Laufvergleich

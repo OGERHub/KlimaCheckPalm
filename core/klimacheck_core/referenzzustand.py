@@ -1,4 +1,4 @@
-"""Unveränderlicher Standort nach Maßnahmen; parallele V2-Referenzstufe 0.1.
+"""Unveränderlicher Standort nach Maßnahmen; parallele Referenzstufe 0.1.
 
 Keine Modellrechnung oder fremden Installationsimporte. Laufkonfigurationen
 werden erhalten, aber hier noch nicht physikalisch normalisiert/validiert.

@@ -1,12 +1,26 @@
 # STATE – Stand der Umsetzung
 
-Stand 21.11.2026 (Referenzstand Zugangsmodell 2, unten), Version 1.0.0 vorbereitet ([CHANGELOG](CHANGELOG.md)). Einzige Stelle für das, was steht, läuft und offen
+Stand 22.11.2026: 1.0 wird als deutsches Pre-Release eingefroren (Festlegung unten, Referenzstand Zugangsmodell 2 darunter; [CHANGELOG](CHANGELOG.md)). Einzige Stelle für das, was steht, läuft und offen
 ist, und für das, was im Repository implementiert ist. Reihenfolge der offenen Punkte nach Absprache mit dem
 Projektleiter; Einzelaufgaben in [docs/todo-analyse.md](docs/todo-analyse.md). Regeln: [AGENTS.md](AGENTS.md),
 Architektur: [ARCHITECTURE.md](ARCHITECTURE.md), Physik: [SCIENCE.md](SCIENCE.md), Entscheidungen:
 [DECISIONS.md](DECISIONS.md). Zusammengeführt am 15.11.2026 aus `docs/arbeitsstand.md` und
 `docs/softwarestand.md` (beide jetzt Verweise). Planung eines eigenen Kerns (ruht, nicht aufgegeben):
 [legacy/planung-eigener-kern](legacy/planung-eigener-kern/README.md).
+
+## Festlegung 22.11.2026: 1.0 einfrieren, 1.1 mit Trennung von Codes und Sprache
+
+[ADR 0005](docs/adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md). Bis zum Tag `v1.0.0-pre1` nur noch:
+
+1. Branch `kartenfenster` (Kartenfenster, Messpunkte, Bericht mit Laufmappe, Notiz) und Datenschutzbestätigung je
+   Fassung testen, committen, nach `main`.
+2. KAM-Neuläufe als neue Fälle (Steinmühle Oberfläche und LES mit Messreihe; Liebig `ist` LES `heiss37_still`;
+   `kliebig_sz1` LES `heisser_tag`); dabei den Belag-Unterbau-Fix im echten Lauf bestätigen.
+3. Berichte nachziehen (`klimacheck_web.ablegen` für fertige Läufe ohne Bericht, `bericht alle --fassung2`).
+4. STATE und [Aufgabenliste](docs/todo-analyse.md) auf den echten Stand.
+5. Alle Tests grün (Web aus dem Repo-Wurzelordner, Core, UI), dann Tag und Pflegezweig `release/1.0.x`.
+
+Trennung Web/Rechenknoten und Leerprojekt: 1.1 (Branch `getrennter-betrieb` ruht). 1.1 im selben Repository; Englisch und Deutsch als Kernsprachen in getrennten Sprachmodulen. Namensvorschlag für 1.1: Microclimate Check / Mikroklima-Check (ADR 0005); offen nur die kurze rechtliche Einschätzung.
 
 ## Referenzstand 21.11.2026: Zugangsmodell 2
 
@@ -28,7 +42,7 @@ Privater Plan: `~/.config/klimacheck/zugaenge_plan.json` (Logins `eschick`, `sto
 `liebig_kurs2026`; Bereiche `lehre_uni`, `lehre_schule` mit `steinmuehle`; Legacy-Stamm `kc_legacy_hof_ist_3`
 und `kc_legacy_hof_ist_strahlung`; 15 Altläufe archiviert). Trockenlauf vom 21.11. siehe Schritt 4.
 
-### Umstellung in dieser Reihenfolge (hal2, Nacht 21./22.11.)
+### Umstellung in dieser Reihenfolge (hal2, Nacht 21./22.11.; erledigt, Protokoll)
 
 1. **Vor dem Neustart** laufende PALM-Läufe und Batches prüfen (Admin → Simulationen, `ls $KC_BATCHES`):
    ein Neustart beendet sie. Die KAM- und Liebig-Läufe bleiben fachlich wie sie sind.
@@ -57,6 +71,8 @@ Zurück: Sicherung `benutzer_profile.json.modell1-<Zeitstempel>` zurückkopieren
 
 ### Danach, in dieser Reihenfolge
 
+Die beiden folgenden Punkte gehören seit 22.11. zu 1.1 ([ADR 0005](docs/adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md)).
+
 1. **Webserver und Rechenknoten trennen** (vordringlich nach Ausfall des Hauptservers, 21.11.): Konzept
    [Verteilter Betrieb](docs/verteilter-betrieb.md) zur Abstimmung; Aufträge und Status als Dateien in der
    gemeinsamen Ablage, `KC_ROLLE`, Dienst auf dem Rechenknoten.
@@ -78,14 +94,14 @@ Testberichte gelten für den jeweils dokumentierten Stand und Prüfumfang.
 | Arbeit | Stand und nächster konkreter Schritt |
 | --- | --- |
 | Laufanzeigen | Lesbare Titel in Adminpipeline, Simulation und Ergebniswahl. Adminpipeline mit Phasenfortschritt aus lebendem PALM-Arbeitsordner, Wartegrund, Batchposition, Laufdetails und Vergleich. Sicherheitsrelevante Live-Aktivierung ist getrennt. Offen ist die vorgelagerte Eingabe von Serientitel, Fragestellung und Bezugslauf. [Lauftypisierung](docs/web/lauftypisierung.md) |
-| Nutzerverwaltung | Abgelöst durch das Zugangsmodell 2 (21.11.): Umstellung nach der Checkliste [oben](#referenzstand-21112026-zugangsmodell-2). Registrierung, Arbeitsräume alter Art und Einzelfreigaben entfallen dann. [Zugangsmodell 2](docs/web/zugaenge.md) |
+| Nutzerverwaltung | Abgelöst durch das Zugangsmodell 2, umgestellt 21./22.11. nach der Checkliste [oben](#referenzstand-21112026-zugangsmodell-2); Registrierung, Arbeitsräume alter Art und Einzelfreigaben entfallen. Datenschutzbestätigung einmal je Fassung (22.11.). [Zugangsmodell 2](docs/web/zugaenge.md) |
 | Thread-Aussetzer | Ursache offen. Der Hauptthread hat inzwischen wieder geantwortet; andere Antwortläufe bleiben unterbrochen. Statuswechsel sind kein Ursachenbeleg. Diagnose und Beleglücken: [Arbeitsfortsetzung](docs/arbeitsfortsetzung.md#thread-aussetzer). |
 | Dienstbetrieb | Skripte und Vorlagen vorbereitet; unabhängige Sicherheitsprüfung offen. Zuerst Rechtepfade, Dateieigentum, Nutzerwechsel und feste Neustartziele lesend prüfen. Keine Installation oder Aktivierung durch Agenten; generelles [Verbot der Rechteerhöhung](AGENTS.md#arbeitsweise). |
 | Webimplementierung | Assistent, Freigaben, Versionierung, Ergebniskatalog und Neuigkeiten im Arbeitsstand. Vorhandene isolierte Nachweise sind unten aufgeführt; der aktuelle Backendstand im laufenden Dienst ist nicht bestätigt. Nächster Schritt ist die gezielte Prüfung dieser Nutzerabläufe ohne produktiven Neustart. |
-| Übertrag ENVI-met → PALM | Festgelegt und umgesetzt 21.11.; Abnahmetests nachgeschoben (Projektleiter 21.11.): nur PALM- und Literaturwerte, ENVI-met lokal, KAM-Pakete neu gebaut; Herkunftsprüfung 0 ungeklärte Werte. Offen: KAM-Läufe neu rechnen, Datenordner committen. Lage beider Modelle bestätigt (21.11.). [V2-Bericht, Übertrag](docs/v2-bericht.md#übertrag-envi-met--palm-stand-21112026) |
-| V2-Referenzzustand | Eigener Strang für einen späteren zweiten Rechenweg, keine Bedingung für die Rechenbasis: Standortstufe und synthetischer Transportvergleich umgesetzt, realer Paket-/Resolver-Fallvergleich (O08) offen. [Offene Schritte](docs/v2-bericht.md#offene-schritte-und-abnahmekriterien) |
-| Fachliche Lücken | Pflanzenprofile/Varianten und Originalbelege offen; eigenschaftsweise unabhängig bearbeitbar. [O06/O07](docs/v2-bericht.md#offene-schritte-und-abnahmekriterien). |
-| Weitere Rechenkerne | Legacy-Fortführung, reduzierter PALM-Weg und SOLWEIG bleiben Optionen; keine Auswahl oder neue Implementierung beschlossen. Erst Prozesse, Reduktionen und Vergleichsfälle festlegen. [O09](docs/v2-bericht.md#offene-schritte-und-abnahmekriterien). |
+| Übertrag ENVI-met → PALM | Festgelegt und umgesetzt 21.11.; Abnahmetests nachgeschoben (Projektleiter 21.11.): nur PALM- und Literaturwerte, ENVI-met lokal, KAM-Pakete neu gebaut; Herkunftsprüfung 0 ungeklärte Werte. KAM-Läufe werden neu gerechnet (22.11., „Läuft“); Datenordner committet (21.11.). Lage beider Modelle bestätigt (21.11.). [Homogenisierungsbericht, Übertrag](docs/homogenisierung.md#übertrag-envi-met--palm-stand-21112026) |
+| Referenzzustand | Eigener Strang für einen späteren zweiten Rechenweg, keine Bedingung für die Rechenbasis: Standortstufe und synthetischer Transportvergleich umgesetzt, realer Paket-/Resolver-Fallvergleich (O08) offen. [Offene Schritte](docs/homogenisierung.md#offene-schritte-und-abnahmekriterien) |
+| Fachliche Lücken | Pflanzenprofile/Varianten und Originalbelege offen; eigenschaftsweise unabhängig bearbeitbar. [O06/O07](docs/homogenisierung.md#offene-schritte-und-abnahmekriterien). |
+| Weitere Rechenkerne | Legacy-Fortführung, reduzierter PALM-Weg und SOLWEIG bleiben Optionen; keine Auswahl oder neue Implementierung beschlossen. Erst Prozesse, Reduktionen und Vergleichsfälle festlegen. [O09](docs/homogenisierung.md#offene-schritte-und-abnahmekriterien). |
 
 Dies ist die aktuelle Fortsetzungsfolge. Die allgemeine Studien-/Ausbauliste weiter
 unten bleibt als eigener Arbeitsvorrat erhalten. Threaddiagnose und fehlende
@@ -152,15 +168,15 @@ im laufenden Dienst ist damit nicht bestätigt. [Betriebsanleitung](docs/web/bet
 | Adminnavigation und Fallkennzeichnung | 18.11.2026, Basis `fb03895` plus uncommittierter Arbeitsstand: Tabs Simulationen/Profile/Nutzerzugänge/JSON mit Tastaturbedienung und erhaltener Formulareingabe; Fälle nach Domain gruppiert und mit Domain-/Inhaltsfarben samt Textlabels versehen. Kombinierte Domain-, Inhalts- und Archivfilter ohne zusätzliche Serverabfrage. Node-Bedienungstests sowie isolierte Browserprüfungen für Profil- und Nutzerbearbeitung bestanden; keine Simulationen oder Warteschlangen verändert | [Adminübersicht](docs/web/anleitung.md#pipelineübersicht-im-adminbereich) |
 | Pipeline und vereinfachte Ressourcenplanung | 18.11.2026, Basis `fb03895` plus uncommittierter Branch `scheduler-ressourcen`: rein lesende Aufnahme mit neun offenen Fällen (einer laufend, zwei wartend, vier geplant, zwei vorbereitet); Adminübersicht mit Zweck, Einordnung, Archivfilter und realen RAM-/CPU-Werten ergänzt. Gezielte Berechnungs-, Pipeline-, Berechtigungs-, Start-/Ablage- und Frontendtests bestanden. Adminübersicht im Webserver aktiviert und per authentifizierter API geprüft; ausschließlich Webserver neu gestartet, dieselben acht PALM-PIDs und Startzeiten davor/danach bestätigt. Keine Modellstarts. Nach Nutzerkorrektur keine systemd-/OOM-Beendigung mehr, keine Live-Abbruchtests. Speicherschätzung mit ausdrücklich angenommenen Feldzahlen bleibt eine Planung, keine garantierte PALM-Allokationsobergrenze | [Aufnahme und Empfehlungen](docs/pipeline-pruefung.md), [Betriebsregeln](docs/web/anleitung.md#ressourcenscheduler) |
 | Technischer Referenzausschnitt bis 50 × 50 m | Werkzeug für gittertreue mittige Ausschnitte vorhandener Standortpakete oder der synthetischen Legacy-Szene; erhält Materialangaben und Drehung, schreibt ausschließlich neue externe Pakete mit Herkunft und Prüfsummen. Am 18.11.2026 auf Basis `fb03895` mit dem ergänzten, uncommittierten Werkzeug: acht Ausschnitttests und zwei Werkzeugverzeichnis-Tests bestanden; Legacy-Ausschnitt erzeugt, Transportvergleich seiner 13 Felder ohne Abweichung. Kein Modellstart; realer Liebig-Ausschnitt und Laufzeitmessung offen. Dokumentationsprüfung weiterhin mit den drei bekannten Fehlzielen | [Werkzeug und Grenzen](docs/werkzeuge.md#referenzausschnitt-bis-50--50-m) |
-| V2-Abschluss des ersten Folgeabschnitts | 18.11.2026: 37 Material-, Referenz- und Static-Vergleichstests gemeinsam bestanden, externe palm_csd-Importe und _palm_src-Dateizugriffe dabei gesperrt. Vollständiges Materialschema, Syntax und aktueller Extraktorhash geprüft; Literaturansicht synchron. Dokumentationsprüfung weiterhin mit denselben drei bekannten Fehlzielen. O01/O02 als begrenzte Standortstufe, synthetischer Teil O03 sowie N01/N02 umgesetzt; O08 nur Archivvergleich abgeschlossen. Reale Paket-/Resolver-Fallparität, fachliche Profil-/Literaturfragen und späterer Modellanschluss bleiben offen | [Commits und Aufgabenstatus](docs/v2-bericht.md) |
-| V2: realer Liebig-Archivvergleich | 18.11.2026: drei freigegebene INPUT-Static-Driver mit je 40 Feldern lesend verglichen. ist_2_u4 → ist_3: 31 gleich, 9 unterschiedliche Parameterbelegungen (erst Füllwerte, dann explizite Gebäudewerte). ist_3 → Maßnahmenfall: 32 gleich, 8 abweichend; origin_time zusätzlich 3 h verschieden. Ein synthetischer NetCDF-Test und zwölf Referenztests bestanden. Kein Nachweis einer Resolveränderung, keine Ergebnis-/Prozessprüfung; Paket-/Resolver-Fallparität mangels zusätzlicher Freigaben noch offen | [Prüfbericht](docs/v2-liebig-static-vergleich.json), [Einordnung](docs/v2-bericht.md#ergänzung-tatsächlich-gelesene-liebig-static-driver) |
-| V2-N02: Rasterizer-Katalog | 18.11.2026: eigene unvollständige CODES-Tabelle durch Laden des verbindlichen Kernkatalogs ersetzt. Zwei isolierte Tests prüfen alle 17 Namen, unveränderte Codes 1–12 und neue Codes 13–17. Rasterizer nicht gestartet, keine Projektdaten verändert; Extraktor prüft die berechnete Zuordnung statisch ohne Modulimport | [V2-O05](docs/v2-bericht.md#offene-schritte-und-abnahmekriterien), `core/tests/test_materialcodes.py` |
-| V2-N01: Materialhilfe | 18.11.2026: 29 falsche Tiefenbeschriftungen im Parameterabzug berichtigt; Generatorgrenzen entsprechen kumulierten PALM-Standarddicken bis 2,93 m. Sämtliche übrigen Cachewerte vor/nach Korrektur gleich. Zwei gezielte Tests bestanden; Modelleingaben nicht verändert. Alter Quellenbefund wird als historischer Ausgangsstand gekennzeichnet | [V2-O04](docs/v2-bericht.md#offene-schritte-und-abnahmekriterien), `core/tests/test_materialhilfe.py` |
-| V2-Testisolierung | 18.11.2026: V2-T01 korrigiert. Der frühere Import eines vorhandenen Testmoduls löste über dessen Dekorator eine nicht freigegebene externe palm_csd-Verfügbarkeitsprüfung aus; Umfang externer Dateilesen dabei nicht protokolliert. Referenztests verwenden jetzt isolierte synthetische Prüffälle; erneute Prüfung unter ausdrücklicher Sperre externer palm_csd-Importe und Dateizugriffe | [V2-Prüfkorrektur](docs/v2-bericht.md#offene-schritte-und-abnahmekriterien), `core/tests/referenz_prueffaelle.py` |
-| V2-Parallelvergleich | 18.11.2026: Resolver und Feldvergleich zusammen zwölf Tests bestanden; Unterschiede in Feldnamen, Form, Datentyp, Maske und einzelnen Werten nachgewiesen erkannt. Zwei synthetische Bestandsszenen exakt transportiert. Vergleich mit demselben Adapter, keine unabhängige Modellvalidierung. Drei reale Liebig-INPUT-Static-Driver ausschließlich inventarisiert (312 × 384, zt 0–4 m); der spätere paarweise Archivvergleich ist gesondert dokumentiert. Reale Paket-/Resolver-Fallparität bleibt offen | `core/klimacheck_core/referenzvergleich.py`, `scripts/referenz_vergleichen.py`, [V2-O03/O08](docs/v2-bericht.md#offene-schritte-und-abnahmekriterien) |
-| V2-Resolver: Standortstufe | 18.11.2026: zusätzliche API `referenzzustand.aufloesen`; alle Standortfelder, Rasterbytes und Metadaten unveränderlich eingefroren, Kennung inhaltsabhängig, verwendete Materialdefinitionen rekursiv referenziert, Katalog-/Datenbankwidersprüche abgewiesen. Acht gezielte Tests; keine produktive Einbindung. Laufblöcke als Originalkonfigurationen/gegebenenfalls offen, keine behauptete thermische Vollständigkeit | [Vertrag](spec/referenzzustand.md), `core/klimacheck_core/referenzzustand.py`, [V2-O02](docs/v2-bericht.md#offene-schritte-und-abnahmekriterien) |
-| V2-Referenzvertrag 0.1 | 18.11.2026: O01 gegen Standort-Datenklasse, Maßnahmenfolge, Treiberreihenfolge, Baumvorrang und nachgelagerte Fallanpassungen abgeglichen. Erste Stufe ist der unveränderliche Standort nach Maßnahmen; Antrieb, thermischer Zustand und Auswertegeometrie bleiben getrennt und gegebenenfalls offen. Keine produktive Umstellung | [Vertrag](spec/referenzzustand.md), [V2-Aufgaben](docs/v2-bericht.md#offene-schritte-und-abnahmekriterien) |
-| V2-Bericht und Laufbezug | Fortgeschrieben 21.11.2026 (Übertrag ENVI-met → PALM, O06/O07/O10 für die Rechenbasis erledigt). 18.11.2026, Ausgangscommit `26acce9`: Korrekturen V2-K01–K07 und offene Schritte V2-O01–O10 mit Abnahmekriterien erfasst. 17 Katalogoberflächen × Albedo/Emissivität/z0 gegen bisherigen Webabzug geprüft: 51 Werte gleich, maximale Differenz 0. Produktive Modellpfade im Fix-Commit unverändert. Kein Nachweis gleicher Ergebnisse eines konkreten Laufs; reale Eingaben werden separat geprüft | [V2-Bericht](docs/v2-bericht.md) |
+| HG-Abschluss des ersten Folgeabschnitts | 18.11.2026: 37 Material-, Referenz- und Static-Vergleichstests gemeinsam bestanden, externe palm_csd-Importe und _palm_src-Dateizugriffe dabei gesperrt. Vollständiges Materialschema, Syntax und aktueller Extraktorhash geprüft; Literaturansicht synchron. Dokumentationsprüfung weiterhin mit denselben drei bekannten Fehlzielen. O01/O02 als begrenzte Standortstufe, synthetischer Teil O03 sowie N01/N02 umgesetzt; O08 nur Archivvergleich abgeschlossen. Reale Paket-/Resolver-Fallparität, fachliche Profil-/Literaturfragen und späterer Modellanschluss bleiben offen | [Commits und Aufgabenstatus](docs/homogenisierung.md) |
+| HG: realer Liebig-Archivvergleich | 18.11.2026: drei freigegebene INPUT-Static-Driver mit je 40 Feldern lesend verglichen. ist_2_u4 → ist_3: 31 gleich, 9 unterschiedliche Parameterbelegungen (erst Füllwerte, dann explizite Gebäudewerte). ist_3 → Maßnahmenfall: 32 gleich, 8 abweichend; origin_time zusätzlich 3 h verschieden. Ein synthetischer NetCDF-Test und zwölf Referenztests bestanden. Kein Nachweis einer Resolveränderung, keine Ergebnis-/Prozessprüfung; Paket-/Resolver-Fallparität mangels zusätzlicher Freigaben noch offen | [Prüfbericht](docs/v2-liebig-static-vergleich.json), [Einordnung](docs/homogenisierung.md#ergänzung-tatsächlich-gelesene-liebig-static-driver) |
+| HG-N02: Rasterizer-Katalog | 18.11.2026: eigene unvollständige CODES-Tabelle durch Laden des verbindlichen Kernkatalogs ersetzt. Zwei isolierte Tests prüfen alle 17 Namen, unveränderte Codes 1–12 und neue Codes 13–17. Rasterizer nicht gestartet, keine Projektdaten verändert; Extraktor prüft die berechnete Zuordnung statisch ohne Modulimport | [HG-O05](docs/homogenisierung.md#offene-schritte-und-abnahmekriterien), `core/tests/test_materialcodes.py` |
+| HG-N01: Materialhilfe | 18.11.2026: 29 falsche Tiefenbeschriftungen im Parameterabzug berichtigt; Generatorgrenzen entsprechen kumulierten PALM-Standarddicken bis 2,93 m. Sämtliche übrigen Cachewerte vor/nach Korrektur gleich. Zwei gezielte Tests bestanden; Modelleingaben nicht verändert. Alter Quellenbefund wird als historischer Ausgangsstand gekennzeichnet | [HG-O04](docs/homogenisierung.md#offene-schritte-und-abnahmekriterien), `core/tests/test_materialhilfe.py` |
+| HG-Testisolierung | 18.11.2026: HG-T01 korrigiert. Der frühere Import eines vorhandenen Testmoduls löste über dessen Dekorator eine nicht freigegebene externe palm_csd-Verfügbarkeitsprüfung aus; Umfang externer Dateilesen dabei nicht protokolliert. Referenztests verwenden jetzt isolierte synthetische Prüffälle; erneute Prüfung unter ausdrücklicher Sperre externer palm_csd-Importe und Dateizugriffe | [HG-Prüfkorrektur](docs/homogenisierung.md#offene-schritte-und-abnahmekriterien), `core/tests/referenz_prueffaelle.py` |
+| HG-Parallelvergleich | 18.11.2026: Resolver und Feldvergleich zusammen zwölf Tests bestanden; Unterschiede in Feldnamen, Form, Datentyp, Maske und einzelnen Werten nachgewiesen erkannt. Zwei synthetische Bestandsszenen exakt transportiert. Vergleich mit demselben Adapter, keine unabhängige Modellvalidierung. Drei reale Liebig-INPUT-Static-Driver ausschließlich inventarisiert (312 × 384, zt 0–4 m); der spätere paarweise Archivvergleich ist gesondert dokumentiert. Reale Paket-/Resolver-Fallparität bleibt offen | `core/klimacheck_core/referenzvergleich.py`, `scripts/referenz_vergleichen.py`, [HG-O03/O08](docs/homogenisierung.md#offene-schritte-und-abnahmekriterien) |
+| HG-Resolver: Standortstufe | 18.11.2026: zusätzliche API `referenzzustand.aufloesen`; alle Standortfelder, Rasterbytes und Metadaten unveränderlich eingefroren, Kennung inhaltsabhängig, verwendete Materialdefinitionen rekursiv referenziert, Katalog-/Datenbankwidersprüche abgewiesen. Acht gezielte Tests; keine produktive Einbindung. Laufblöcke als Originalkonfigurationen/gegebenenfalls offen, keine behauptete thermische Vollständigkeit | [Vertrag](spec/referenzzustand.md), `core/klimacheck_core/referenzzustand.py`, [HG-O02](docs/homogenisierung.md#offene-schritte-und-abnahmekriterien) |
+| Referenzvertrag 0.1 | 18.11.2026: O01 gegen Standort-Datenklasse, Maßnahmenfolge, Treiberreihenfolge, Baumvorrang und nachgelagerte Fallanpassungen abgeglichen. Erste Stufe ist der unveränderliche Standort nach Maßnahmen; Antrieb, thermischer Zustand und Auswertegeometrie bleiben getrennt und gegebenenfalls offen. Keine produktive Umstellung | [Vertrag](spec/referenzzustand.md), [HG-Aufgaben](docs/homogenisierung.md#offene-schritte-und-abnahmekriterien) |
+| Homogenisierungsbericht und Laufbezug | Fortgeschrieben 21.11.2026 (Übertrag ENVI-met → PALM, O06/O07/O10 für die Rechenbasis erledigt). 18.11.2026, Ausgangscommit `26acce9`: Korrekturen HG-K01–K07 und offene Schritte HG-O01–O10 mit Abnahmekriterien erfasst. 17 Katalogoberflächen × Albedo/Emissivität/z0 gegen bisherigen Webabzug geprüft: 51 Werte gleich, maximale Differenz 0. Produktive Modellpfade im Fix-Commit unverändert. Kein Nachweis gleicher Ergebnisse eines konkreten Laufs; reale Eingaben werden separat geprüft | [Homogenisierungsbericht](docs/homogenisierung.md) |
 | Abschlussprüfung Materialbestand | 18.11.2026: Syntax (AST), Einrückung (`tabnanny`) und Whitespace geprüft; 20 gezielte Materialdatenbanktests bestanden; vollständige Schema-0.2-Prüfung bestanden. Ruff, Flake8, Pyflakes und Pylint sind nicht installiert; kein solcher Lintlauf behauptet. Literaturansicht synchron (319 Einträge). Dokumentationsprüfung meldet drei bestehende fehlende Ziele: Liebigstrasse_Literatur.bib, KlimaCheck_Entwicklungsgang.png und KlimaCheck_Wendepunkte.png; diese aufgabenfremden Dateien wurden nicht ergänzt. Webhilfe ausschließlich im Speicher mit bestehendem Generator geprüft; produktive GUI-Dateien nicht geschrieben | [Fixliste und Bericht](docs/materialdatenbank.md#aufbereitung-und-freigegebene-fixliste) |
 | Materialbestand: sieben freigegebene Korrekturen | 17.11.2026, Arbeitsstand auf `5064e52`: Schema 0.2 aus dem gespeicherten Bestand aufbereitet; keine externen Quelldateien erneut gelesen. Zehn hydraulische Vorwerte berichtigt, aktuelle Projektwerte erhalten; getrennte ENVI-met-Schichtbelege und Tiefenableitung; zweite Pflanzenvariante mit sechs normalisierten Eigenschaften, drei ungeklärten Profilfeldern und unveränderter Auswahlwarnung. Nullwertgründe und offener Literaturprüfstatus eigenschaftsbezogen dokumentiert. 20 gezielte Tests bestanden; vollständige Draft-2020-12-Schema-Prüfung mit System-Python bestanden (`jsonschema` fehlt in der Projekt-venv). Keine Modelle oder produktiven GUI-Wege verändert | [Fixliste, Einzelkorrekturen und offene Belege](docs/materialdatenbank.md#aufbereitung-und-freigegebene-fixliste) |
 | Datenablage | Projekte unter `KC_DATEN` (hal2: `/datadisk/klimacheck_daten`), eigenes git-Repository mit Prüfsummen-Manifest für große Dateien | [Ablage](docs/ablage.md), `install/daten_umziehen.sh`, `daten_manifest.py` |
@@ -184,17 +200,18 @@ im laufenden Dienst ist damit nicht bestätigt. [Betriebsanleitung](docs/web/bet
 
 ## Läuft
 
-Historischer Betriebsstand vom 15.11.2026, keine aktuelle Prozessaufnahme.
-Die damaligen Laufangaben sind keine Freigabe zum Lesen oder Steuern externer
-Läufe und belegen nicht, welche Rechnung am 19.11.2026 noch läuft.
+Stand 22.11.2026, ~10 Uhr (Jobordner gelesen):
 
-- LES `kc_opendata_steinmuehle_ist_4` (heiss37_r180, 9–18 Uhr) seit 15.11., 12:12 UTC; etwa 5,5 min Wandzeit je
-  LES-Minute, also rund 50 h.
-- Danach die Kette `batches_kette.sh` mit dem konsistenten OpenData-LES-Satz: `ist` Ensemble e1/e2,
-  `dc_entsiegelung`, `dc_baeume`, `dc_kombi`, `dc_alle`; legt jeden Batch selbst ab.
-- Liebig: Gegenprobe mit Gründach-Fix im Oberflächenmodus durchgelaufen (15.11.); LES-Probe ist der wartende Batch
-  `liebig_a_ist_heiss37_stil` (baut `kc_liebig_ist_3` erst beim Start, also mit Fix). Bisektionsreste entfernt,
-  behalten: `kc_liebig_ist_2` (Absturz) und `_u4` (Beleg).
+- LES `kc_steinmuehle_ist_2` (KAM Steinmühle, Messreihe `reihe_steinmuehle_hitze_20260626-27`, 27.06., 9–18 Uhr),
+  gebaut 22.11., 07:27 Ortszeit.
+- Vorgesehen als Batch `kam_liebig_neu_20261122` (Kommandozeile, `klimacheck_web.batch`): Liebig `ist` LES
+  `heiss37_still` 12–15 Uhr und `kliebig_sz1` LES `heisser_tag` 9–18 Uhr; der Ressourcenplaner reiht sie hinter die
+  laufende LES.
+- Fertig 22.11.: `kc_steinmuehle_ist_ofl_3` (Oberflächenmodus, Messreihe). Berichte nachgezogen: `kc_liebig_ist_3`
+  und `kc_opendata_steinmuehle_ist_4` abgelegt, ältere fertige Läufe mit zweiter Berichtsfassung.
+
+Historisch, 15.11.2026: LES `kc_opendata_steinmuehle_ist_4` (inzwischen fertig), danach die Kette
+`batches_kette.sh` mit dem OpenData-LES-Satz; Liebig-LES-Probe `kc_liebig_ist_3` (inzwischen fertig).
 
 Prüfung des ganzen Repositoriums auf Aufgaben und Unstimmigkeiten: [todo-analyse.md](docs/todo-analyse.md).
 Ideen für den Ergebnisexplorer aus CityTherm: [bewertung-citytherm.md](docs/bewertung-citytherm.md).
@@ -218,7 +235,10 @@ Liebigstraße Plan gegen Realität, Methodenfall für den Softwareartikel). Publ
 KI-Offenlegung) in der [Publikationsstrategie](docs/publikation.md); der Demonstrationsfall rechnet seit 14.11.2026
 auf `opendata_steinmuehle` (Szenarien `dc_*` angelegt, Läufe offen).
 
-0. **Liebigstraße stabil rechnen** (Absturz eingegrenzt und behoben, im Oberflächenmodus bestätigt, LES-Probe offen), danach
+Nach [ADR 0005](docs/adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md) kommen neue Funktionen (Punkte 1–5 und die
+Liste darunter, soweit Funktionen) in 1.1; in 1.0 nur noch Fehlerbehebungen.
+
+0. **Liebigstraße stabil rechnen** (erledigt: LES `kc_liebig_ist_3` fertig, 18.11.), danach
    **Doku, Prüfung und Parameterhilfe aufräumen**, bevor neue Studien starten: Parameter der Weboberfläche mit
    Mouseover und Hilfetext für Nicht-Meteorologen. Meteodaten (Meteolage, ERA5-Land, Stationen) offline
    vorbereiten, noch nicht integrieren. Einzelpunkte: [Aufgaben](docs/todo-analyse.md), Abschnitt 1.
@@ -256,7 +276,7 @@ Weiter offen, ohne feste Reihenfolge:
   Abschnitt 11).
 - Altablage `legacy_hof` und Helios in Projekte überführen (`opendata_steinmuehle` erledigt 14.11.). Arbeitsstände aus
   `docs/data` am 15.11. in den Datenordner verschoben ([Ablage](docs/ablage.md)).
-- KAM Steinmühle mit korrigierten Schichtdicken neu rechnen, falls gebraucht.
+- KAM Steinmühle mit korrigierten Schichtdicken neu rechnen: läuft als KAM-Neuläufe (22.11., oben „Läuft“).
 - Literaturprüfung PALM–ENVI-met-Vergleiche (Übertragung von Materialien und Begrünung, Modellanpassungen).
 - Zugang von außen und Netzbetrieb mit mehreren Nutzern ([Netzbetrieb](docs/web/netzbetrieb.md)).
 - PALM-meteo-Issue-Entwurf (`_palm_runs/patches`) nicht eingereicht.

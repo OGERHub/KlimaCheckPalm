@@ -86,7 +86,7 @@ produktive Fallbau-/GUI-Wege aufgerufen. Antrieb und thermische Initialisierung
 sind dadurch noch nicht vollständig physikalisch aufgelöst. Der Parallelvergleich
 verwendet denselben vorhandenen PALM-Adapter; Transportparität und unabhängige
 Modellvalidierung sind getrennte Nachweise. Vertrag und Fortschritt:
-[Referenzzustand](spec/referenzzustand.md), [V2-Bericht](docs/v2-bericht.md).
+[Referenzzustand](spec/referenzzustand.md), [Homogenisierungsbericht](docs/homogenisierung.md).
 
 ## Vom Ort zum Ergebnis
 

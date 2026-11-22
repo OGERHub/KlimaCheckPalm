@@ -37,7 +37,7 @@ und verweisen, sie wiederholen nicht.
 - **Nachlesen statt raten:** Vor jeder Aussage über den Bestand und vor jeder Änderung den Stand im Code, in den
   Daten und in der Dokumentation prüfen, nicht aus Erinnerung oder einer Sitzungszusammenfassung arbeiten. Das
   gilt besonders nach langen Sitzungen. Fragen nach dem Stand aus [STATE.md](STATE.md) und [DECISIONS.md](DECISIONS.md)
-  beantworten; Teilberichte (z. B. `docs/v2-bericht.md`) nur mit ihrem Stand-Datum und gegen jüngere Festlegungen
+  beantworten; Teilberichte (z. B. `docs/homogenisierung.md`) nur mit ihrem Stand-Datum und gegen jüngere Festlegungen
   geprüft wiedergeben.
 - **Skripte statt Chat:** Wiederkehrende Aufrufe gehören als Skript oder Rezept ins Repository und in
   [docs/werkzeuge.md](docs/werkzeuge.md) (ein Test prüft, dass jedes Skript dort steht).
@@ -87,4 +87,6 @@ und verweisen, sie wiederholen nicht.
 ## Sprache
 
 Dokumentation, Commit-Nachrichten und Oberflächentexte auf Deutsch; Bezeichner im Code dürfen englisch sein.
+Gilt für 1.0. Für 1.1 gelten englische Codes und Texte aus Sprachmodulen (Englisch und Deutsch)
+([ADR 0005](docs/adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md)).
 Oberflächentexte für Nicht-Meteorologen verständlich (Parameterhilfe `web/klimacheck_web/parameter.json`).
