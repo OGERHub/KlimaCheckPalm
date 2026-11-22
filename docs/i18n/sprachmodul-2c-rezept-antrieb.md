@@ -144,14 +144,12 @@ Datenordners (nur bei Aufrufen ohne Oberfläche möglich), ist `series` leer und
 | server 1650 | Simulationen vorbereiten ist nicht freigegeben | `msg.access.permission_denied` | `permission` = `run_simulations` | |
 | server 1681 | Eigene Wetterwerte sind nicht freigegeben | `msg.access.permission_denied` | `permission` = `edit_weather` | |
 | server 1679 | Diese Detaileinstellung ist im Unterrichtsprofil festgelegt: + Feld | `msg.teaching_profile.setting_fixed` | `field` (Feldcode, Anzeige über Schicht 4) | |
-| server 158 | Gemeinsame Wetterprofile werden vom Admin gepflegt | `msg.access.admin_only` | `resource` = `weather_profiles` | |
 
 **Vorschlag für alle Bereiche:** „… ist nicht freigegeben“ wird überall `msg.access.permission_denied` mit dem Code des
-Rechts (Schicht 4, `permission.*`); die Anzeige setzt die Beschriftung des Rechts ein. Ebenso „… werden vom Admin
-gepflegt“ als `msg.access.admin_only` mit `resource` (z. B. `server.py` Z. 160 für Standortpläne, `site_plans`).
-Gleiche Bedeutung, gleicher Parametervertrag (B2). Entschieden 22.11.: `permission_denied` löst die Beschriftung über
-`permission.<code>` auf; `admin_only` bekommt lokalisierte Ressourcenbezeichnungen `resource.<code>` (zunächst
-`resource.weather_profiles`, `resource.site_plans`).
+Rechts (Schicht 4, `permission.*`); die Anzeige setzt die Beschriftung des Rechts ein. Entschieden 22.11.: `permission_denied` löst die Beschriftung über
+`permission.<code>` auf. `msg.access.admin_only` mit `resource` ist reserviert und hat in 1.1 keine Aufrufstelle: Die
+früheren Stellen (`server.py` Z. 158, 160) gehören zu Zugangsmodell 1, das entfällt ([Prüfbogen 4](sprachmodul-2d-zugang.md), A).
+Ressourcenbezeichnungen `resource.<code>` gibt es für `owner_only` (`site_plans`, Prüfbogen 4).
 
 ## Zusammenfassung
 
@@ -160,7 +158,7 @@ Gleiche Bedeutung, gleicher Parametervertrag (B2). Entschieden 22.11.: `permissi
 | neue Codes `msg.case_recipe.*` (B, C) | 15 |
 | Codes in D (`msg.forcing.*`) | 21 eindeutige: 18 neu, 2 unverändert aus Prüfbogen 1, 1 umbenannt (`fallrezept.py` Z. 96 → `msg.forcing.wind_min_requires_series`) |
 | Stellen auf `msg.common.out_of_range` | 3 (`speicher.py` Z. 639, 843; `antrieb.py` Z. 175) |
-| `msg.access.*`, `msg.teaching_profile.*` | 3 Codes für 4 Stellen |
+| `msg.access.*`, `msg.teaching_profile.*` | 2 Codes für 3 Stellen (`admin_only` reserviert, Prüfbogen 4) |
 | Fallbau (`msg.case_build.build_failed`) | 1 |
 | Wertcodes statt Text | 4 Stellen (Zweck/Tags, `quelle`, `richtung_herkunft`, `ausschnitt.aus`) |
 
@@ -169,8 +167,8 @@ Gleiche Bedeutung, gleicher Parametervertrag (B2). Entschieden 22.11.: `permissi
 1. Tags: `vegetation` für `paint_vegetation`; für jeden Maßnahmentyp aus Runde 8 ist der Tag festgelegt (Tabelle B);
    unbekannte Typen werden beim automatischen Tagging ausgelassen; frei vergebene Tags unberührt. Altbestand
    `vegetation_zellen` → `vegetation`.
-2. Freigaben: `msg.access.permission_denied` mit Rechtecode (Beschriftung über `permission.*`), `msg.access.admin_only`
-   mit Ressourcencode (Beschriftung über `resource.*`).
+2. Freigaben: `msg.access.permission_denied` mit Rechtecode (Beschriftung über `permission.*`); `msg.access.admin_only`
+   reserviert, ohne Aufrufstelle in 1.1 (Prüfbogen 4).
 3. `richtung_herkunft`: strukturierte Angabe für alle Erzeuger, auch `reihe_bauen.py`; Zeitfenster und Tagesbezug aus
    den verwendeten Einstellungen.
 4. `build_failed` mit öffentlichem `case_id`; `stderr`, `command` nur im Protokoll.

@@ -33,8 +33,9 @@ Klammern sind verdoppelt (`{{code}}`) und gelten beim Abgleich mit dem Altbestan
 3. **Ausnahme mit Code:** Klasse `Meldung(ValueError)` mit `code` und typisierten `params`; `str(e)` liefert vorerst
    den bisherigen deutschen Text. `Verboten` (403) und `Konflikt` (409) werden Unterklassen und behalten ihren Status.
 4. **`KeinZugang` zusammenführen:** heute zwei Klassen (`benutzer.py` Z. 31, `zugaenge.py` Z. 253); `server.py` übersetzt
-   die zweite in die erste (Z. 90–91). Nach der Zusammenführung prüft ein Test beide bisherigen Aufrufpfade (Auslösung
-   in `benutzer.py` und in `zugaenge.py`): Der zuständige Handler antwortet weiterhin mit HTTP 403.
+   die zweite in die erste (Z. 90–91). Nach der Zusammenführung prüft ein Test die verbleibenden Aufrufpfade (Zugangsmodell 1
+   entfällt, [Prüfbogen 4](sprachmodul-2d-zugang.md)): `zugaenge.anmelden`, `zugaenge.aufloesen`, `server.zuordnung_v2`
+   und die Modell-2-Stellen in `benutzer.py`. Der zuständige Handler antwortet weiterhin mit HTTP 403.
 5. **HTTP-Übergang:** `detail` bleibt vorerst der Text als String, damit bestehende Aufrufer (`.detail` in acht JS/HTML-
    Dateien) unverändert laufen. Zusätzlich das Feld `message: {code, params, text}`, `text` in der gewählten Sprache.
    `detail` entfällt erst, wenn alle unterstützten Aufrufer `message` lesen. Ist die eigene Oberfläche der einzige
