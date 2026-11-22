@@ -1,9 +1,11 @@
 """Lauf- und Vergleichsbericht eines PALM-Falls (docs/auswertung-konzept.md).
 
     python -m klimacheck_web.bericht <fall> [--vergleich <fall_B>] [--jobs <KC_JOBS>]
+    python -m klimacheck_web.bericht <fall>|alle --fassung2     zweite Fassung für ältere Läufe (laufmappe.py)
 
 Schreibt einmalig in den Jobordner und überschreibt nie:
-  <fall>_bericht.html            Bericht zum Lesen (Steckbrief, Herkunft, Szenario, Antrieb, PALM-Anpassungen,
+  <fall>_bericht.html            Bericht zum Lesen (Steckbrief, Eingaben und Herkunft, Materialgrundlagen,
+                                 Szenario, Antrieb, Ausgaben, PALM-Anpassungen,
                                  PALM-Namelist und Kopf, Rechenzeit, Kennzahlen im Untersuchungsgebiet, Prüfsummen,
                                  Grenzen)
   <fall>_bericht.json            dieselben Angaben maschinenlesbar (Datenpaket)
@@ -54,11 +56,13 @@ def _lesen(p: Path) -> str | None:
 
 
 def pruefsummen(job: Path, fall: str) -> dict[str, str]:
-    """SHA-256 aller Lauf-Dateien (ohne Berichte und Vergleiche), Pfade relativ zum Jobordner."""
+    """SHA-256 aller Lauf-Dateien (ohne Berichte, Vergleiche und Notiz), Pfade relativ zum Jobordner."""
     aus = {}
     for p in sorted(job.rglob("*")):
         r = p.relative_to(job).as_posix()
-        if not p.is_file() or r.startswith("vergleich/") or "_bericht." in p.name or p.suffix == ".pid":
+        if (not p.is_file() or r.startswith("vergleich/") or "_bericht." in p.name or p.suffix == ".pid"
+                or re.match(rf"{re.escape(fall)}_bericht_v\d+\.", p.name)
+                or p.name == f"{fall}_notiz.md" or p.name.endswith("_notiz.md.tmp")):   # Notiz bleibt änderbar
             continue
         aus[r] = sha256(p)
     return aus
@@ -228,19 +232,19 @@ def _kenn_html(k: dict, modus: str | None = None) -> str:
     return "".join(t) or "<p>Keine Kenngrößen in der Ausgabe gefunden.</p>"
 
 
-def _lauf_html(L: dict) -> str:
+def _lauf_html(L: dict, einschub: str = "") -> str:
     fj = L["fall_json"]
     steck = {k: fj.get(k) for k in ("standort", "standort_id", "szenario_name", "antrieb_name", "modus", "batch",
                                     "origin_utc", "les_ortszeit", "dx_m", "zellen", "gitter", "ensemble")}
     steck.update({"PALM": L["palm_version"], "Rechenzeit (h)": round(L["rechenzeit_s"] / 3600, 2)
                   if L["rechenzeit_s"] else None, "fertig": L["fertig"]})
     anp = L["palm_anpassungen"]
-    teile = [f"<h2>Steckbrief</h2>{_kv(steck)}",
+    teile = [f"<h2 id=\"steckbrief\">Steckbrief</h2>{_kv(steck)}",
              "<h2>PALM-Anpassungen</h2>" + ('<div class="warn"><ul>' + "".join(f"<li>{_e(a)}</li>" for a in anp)
-                                            + "</ul></div>" if anp else "<p>Keine.</p>")]
+                                            + "</ul></div>" if anp else "<p>Keine.</p>"), einschub]
     sz = L["szenario"] or {}
     mass = sz.get("massnahmen", [])
-    teile.append("<h2>Szenario</h2>" + (_tabelle(["Nr", "Typ", "Angaben"], [[i, m.get("typ"), json.dumps(
+    teile.append("<h2 id=\"szenario\">Szenario</h2>" + (_tabelle(["Nr", "Typ", "Angaben"], [[i, m.get("typ"), json.dumps(
         {k: v for k, v in m.items() if k != "typ"}, ensure_ascii=False)] for i, m in enumerate(mass, 1)])
         if mass else "<p>Keine Maßnahmen (Bestand).</p>"))
     if fj.get("szenario_bericht"):
@@ -249,7 +253,7 @@ def _lauf_html(L: dict) -> str:
     p = L["szenario_paket"]
     teile.append("<p>Szenario-Paket (GIS-Fassung): " + (f"<code>{_e(fj.get('fall'))}_szenario_paket/</code>, "
                  f"Szenario-SHA-256 <code>{_e(p.get('szenario_sha256'))}</code>" if p else "nicht vorhanden") + "</p>")
-    teile.append("<h2>Antrieb</h2>" + _kv(fj.get("antrieb") or {}) +
+    teile.append("<h2 id=\"antrieb\">Antrieb</h2>" + _kv(fj.get("antrieb") or {}) +
                  ("<details><summary>Antriebsdatei</summary><pre>" + _e(json.dumps(L["antrieb_json"],
                   ensure_ascii=False, indent=1)) + "</pre></details>" if L["antrieb_json"] else ""))
     teile.append("<h2>Alle Fallangaben</h2><details><summary>fall.json</summary><pre>" +
@@ -260,12 +264,17 @@ def _lauf_html(L: dict) -> str:
     return "".join(teile)
 
 
-def _seite(titel: str, inhalt: str, meta: dict) -> str:
+def _seite(titel: str, inhalt: str, meta: dict, vorspann: str = "") -> str:
     return (f"<!DOCTYPE html><html lang=\"de\"><head><meta charset=\"utf-8\"><title>{_e(titel)}</title>"
             f"<style>{STIL}</style></head><body><h1>{_e(titel)}</h1><p>Erstellt {_e(meta['erstellt'])} mit "
             f"<code>{_e(meta['werkzeug'])}</code>, Code-Stand <code>{_e(meta['code_stand'])}</code>. "
             "Einmalig geschrieben; die Prüfsummen unten und in der .sha256-Datei machen Änderungen erkennbar.</p>"
-            f"{inhalt}</body></html>\n")
+            f"{vorspann}{inhalt}</body></html>\n")
+
+
+INHALT = [("steckbrief", "Steckbrief"), ("eingaben", "Eingaben und Herkunft"), ("material", "Materialgrundlagen"),
+          ("szenario", "Szenario"), ("antrieb", "Antrieb"), ("kennzahlen", "Kennzahlen"), ("ausgaben", "Ausgaben"),
+          ("grenzen", "Grenzen"), ("pruefsummen", "Prüfsummen")]
 
 
 def _pruef_html(L: dict) -> str:
@@ -295,15 +304,54 @@ def _ohne_felder(k: dict) -> dict:
     return {kk: vv for kk, vv in k.items() if kk != "felder"}
 
 
-def bericht(job: Path, fall: str) -> list[Path]:
+def bericht(job: Path, fall: str, fassung: int = 1) -> list[Path]:
+    """Laufbericht. fassung=2: zweite Fassung <fall>_bericht_v2.* neben einer vorhandenen ersten (ältere Läufe,
+    ergänzt um Eingaben, Materialgrundlagen und Ausgaben); die erste bleibt unverändert."""
+    from .laufmappe import abschnitte
     L, k, meta = lauf(job, fall), kennzahlen(job, fall), _meta()
-    inhalt = (_lauf_html(L) + "<h2>Kennzahlen im Untersuchungsgebiet</h2>" +
+    mappe_html, mappe = abschnitte(job, fall, L["fall_json"], L["szenario"])
+    inhalt = (_lauf_html(L, mappe_html) + "<h2 id=\"kennzahlen\">Kennzahlen im Untersuchungsgebiet</h2>" +
               _kenn_html(k, L["fall_json"].get("modus")) +
-              "<h2>Grenzen</h2><ul>" + "".join(f"<li>{_e(g)}</li>" for g in GRENZEN) + "</ul>" +
-              "<h2>Prüfsummen</h2>" + _pruef_html(L))
-    daten = dict(meta, lauf={kk: vv for kk, vv in L.items() if kk not in ("palm_header",)},
-                 kennzahlen=_ohne_felder(k), grenzen=GRENZEN)
-    return _schreiben(job, f"{fall}_bericht", _seite(f"Laufbericht {fall}", inhalt, meta), daten)
+              "<h2 id=\"grenzen\">Grenzen</h2><ul>" + "".join(f"<li>{_e(g)}</li>" for g in GRENZEN) + "</ul>" +
+              "<h2 id=\"pruefsummen\">Prüfsummen</h2>" + _pruef_html(L))
+    # Ausgaben gehören inhaltlich nach den Kennzahlen: aus dem Einschub dorthin verschieben
+    a = inhalt.find('<h2 id="ausgaben">')
+    if a >= 0:
+        b = inhalt.find("<h2", a + 4)
+        teil = inhalt[a:b]
+        inhalt = inhalt[:a] + inhalt[b:]
+        g = inhalt.find('<h2 id="grenzen">')
+        inhalt = inhalt[:g] + teil + inhalt[g:]
+    vorspann = ("<p><b>Inhalt:</b> " + " · ".join(f'<a href="#{i}">{_e(t)}</a>' for i, t in INHALT) + "</p>")
+    if fassung == 2:
+        vorspann = (f'<p class="warn">Zweite Fassung für einen älteren Lauf, ergänzt um Eingaben und Herkunft, '
+                    f'Materialgrundlagen und Ausgaben. Die erste Fassung <code>{_e(fall)}_bericht.html</code> bleibt '
+                    "unverändert; Kennzahlen und Prüfsummen sind hier neu berechnet.</p>") + vorspann
+    daten = dict(meta, fassung=fassung, lauf={kk: vv for kk, vv in L.items() if kk not in ("palm_header",)},
+                 mappe=mappe, kennzahlen=_ohne_felder(k), grenzen=GRENZEN)
+    name = f"{fall}_bericht" if fassung == 1 else f"{fall}_bericht_v{fassung}"
+    return _schreiben(job, name, _seite(f"Laufbericht {fall}", inhalt, meta, vorspann), daten)
+
+
+def zweite_fassung(job: Path, fall: str, daten_ordner: Path | None = None) -> dict:
+    """Zweite Fassung für einen Lauf mit erster Fassung; liegt er schon in der Ablage, dorthin mitkopieren
+    (nicht in ablage.json, die nur den Stand beim Ablegen belegt)."""
+    import shutil
+    if not (job / f"{fall}_bericht.json").exists():
+        return {"fall": fall, "status": "keine erste Fassung; regulär beim Ablegen"}
+    if (job / f"{fall}_bericht_v2.json").exists():
+        dateien = [job / f"{fall}_bericht_v2.{n}" for n in ("html", "json", "sha256")]
+        status = "schon vorhanden"
+    else:
+        dateien, status = bericht(job, fall, fassung=2), "geschrieben"
+    if daten_ordner is not None:
+        from .ablegen import ziel_ordner
+        z = ziel_ordner(daten_ordner, job, fall)
+        if z.is_dir():
+            for p in dateien:
+                if not (z / p.name).exists():
+                    shutil.copy2(p, z / p.name)
+    return {"fall": fall, "status": status}
 
 
 def vergleich(job_a: Path, fall_a: str, job_b: Path, fall_b: str) -> list[Path]:
@@ -343,10 +391,25 @@ def main(argv=None) -> int:
     ap.add_argument("fall")
     ap.add_argument("--vergleich", metavar="FALL_B", help="Vergleichsbericht B − A statt Laufbericht")
     ap.add_argument("--jobs", type=Path, help="Jobordner (Vorgabe: KC_JOBS bzw. Ablage)")
+    ap.add_argument("--fassung2", action="store_true",
+                    help="zweite Fassung <fall>_bericht_v2.* neben der ersten (ältere Läufe); FALL 'alle' = alle fertigen")
     a = ap.parse_args(argv)
     if a.jobs is None:
         from klimacheck_core import ablage
         a.jobs = ablage.jobs()
+    if a.fassung2:
+        from klimacheck_core import ablage
+        try:
+            daten = ablage.wurzel()
+        except Exception:                                        # noqa: BLE001
+            daten = None
+        faelle = sorted(p.parent.name for p in a.jobs.glob("*/FERTIG")) if a.fall == "alle" else [a.fall]
+        for f in faelle:
+            try:
+                print(zweite_fassung(a.jobs / f, f, daten))
+            except Exception as e:                               # noqa: BLE001
+                print({"fall": f, "status": f"Fehler: {type(e).__name__}: {e}"})
+        return 0
     ja = a.jobs / a.fall
     if not ja.is_dir():
         raise SystemExit(f"Jobordner fehlt: {ja}")

@@ -384,8 +384,14 @@ Gitter, Puffern, Vegetationsbericht), `<fall>_antrieb.json`, bei Szenarien
 Die Tabelle „Simulationen dieses Standorts“ zeigt je Simulation Szenario, Bauzeit, Art, Status und
 Aktionen, die neueste oben: **Starten** bzw. **Neu starten**, **Profile** (die stündlichen Randprofile von Θ, q und
 Wind bis zum Modelloberrand, wie sie an PALM-meteo gehen, als Grafik oder Tabelle), **Log**
-(erweitert) und bei abgebrochenen Läufen **Warum?** (die Fehlerzeilen aus dem PALM-Log im
-Statusfeld). Gestartet wird `starten.sh` im Jobordner im Hintergrund: im Modus LES zuerst `pmeteo` (dynamischer Treiber), dann `palmrun` mit so vielen Prozessen, wie der Rechner physische Leistungskerne hat (Hybrid-Prozessoren: nur P-Kerne, Zweierpotenz, höchstens `KC_KERNE`; hal2: 8; `core/klimacheck_core/laufzeit.py`; gemessen 14.11.2026 auf der Steinmühle: 8 Prozesse 2,59, 16 Prozesse 2,66 min Wandzeit je LES-Minute, `validation/palm/kerne_test.sh`);
+(erweitert), bei abgebrochenen Läufen **Warum?** (die Fehlerzeilen aus dem PALM-Log im
+Statusfeld), bei abgelegten Läufen **Bericht** (der Laufbericht im neuen Browsertab: Steckbrief, Herkunft,
+Szenario, Wetter, PALM-Anpassungen, Kennzahlen, Prüfsummen; unveränderlich) und **Notiz**: Zweck, Tags und freier
+Text zum Lauf, jederzeit änderbar, z. B. „Vergleich altes/neues Paket“ oder „Duplikat, ignorieren“. Zweck, Tags und
+die erste Textzeile stehen dann unter dem Lauf in der Tabelle und werden mit durchsucht. Die Notiz ist eine
+Textdatei `<fall>_notiz.md` im Jobordner (mit jedem Editor lesbar), nach dem Ablegen auch `notiz.md` in den
+Ergebnissen; sie liegt bewusst außerhalb der Prüfsummen von Bericht und `ablage.json`. Die beim Bau
+festgehaltene Kennzeichnung (`<fall>_kennzeichnung.json`) bleibt unverändert. Gestartet wird `starten.sh` im Jobordner im Hintergrund: im Modus LES zuerst `pmeteo` (dynamischer Treiber), dann `palmrun` mit so vielen Prozessen, wie der Rechner physische Leistungskerne hat (Hybrid-Prozessoren: nur P-Kerne, Zweierpotenz, höchstens `KC_KERNE`; hal2: 8; `core/klimacheck_core/laufzeit.py`; gemessen 14.11.2026 auf der Steinmühle: 8 Prozesse 2,59, 16 Prozesse 2,66 min Wandzeit je LES-Minute, `validation/palm/kerne_test.sh`);
 danach `FERTIG`. Der Lauf läuft weiter, wenn der Browser geschlossen wird.
 
 - **palmrun:** Die Startskripte rufen `palmrun` mit vollem Pfad auf. Der Server sucht es beim
@@ -816,8 +822,16 @@ Oberfläche: `python3 -m klimacheck_web.export <fall> [--vergleich <fall>]` oder
 `<projekt>/export/<variante>_gegen_ist_<klima>_<rechnung>/`).
 
 **Laufbericht** (Kommandozeile): `cd web && ../.venv/bin/python -m klimacheck_web.bericht <fall>` schreibt einmalig
-`<fall>_bericht.html` mit Steckbrief, PALM-Anpassungen, Szenario, Antrieb, PALM-Namelist, Kennzahlen im
-Untersuchungsgebiet und Prüfsummen, dazu JSON und `.sha256`; `--vergleich <fall_B>` schreibt den Vergleich B − A
+`<fall>_bericht.html` mit Inhaltsverzeichnis, Steckbrief, PALM-Anpassungen, **Eingaben und Herkunft** (Standortpaket
+mit Herkunft, Warnungen und Korrekturen des Paketbaus; Wetter mit `HERKUNFT.md` der Messreihe), **Materialgrundlagen**
+(Boden- und Gebäudesätze des Pakets im Stand des Laufs mit Herkunft und Werten; Katalogmaterialien der Maßnahmen mit
+PALM-Werten), Szenario, Antrieb, Kennzahlen im Untersuchungsgebiet, **Ausgaben** (was in Ablage, Analysepaket und
+Rohpaket liegt) und Prüfsummen, dazu JSON und `.sha256` (`web/klimacheck_web/laufmappe.py`). Der Stand des Pakets:
+ab 22.11.2026 die Kopie `<fall>_paketstand/` aus dem Fallbau, sonst der Paketstand mit der Prüfsumme aus dem
+Fallrezept, sonst der zur Bauzeit gültige (aktuelles Paket oder erste `.sicherung` danach); ohne Beleg steht
+„nicht mehr belegbar“. Für ältere Läufe schreibt `… -m klimacheck_web.bericht <fall>|alle --fassung2` eine zweite
+Fassung `<fall>_bericht_v2.*` daneben (die erste bleibt unverändert) und legt sie in die Ablage, falls der Lauf dort
+schon liegt; der Knopf „Bericht“ zeigt dann die zweite Fassung; `--vergleich <fall_B>` schreibt den Vergleich B − A
 nach `vergleich/`. Fälle mit Szenario haben ab 0.9.25 den Ordner `<fall>_szenario_paket/` (GeoPackage und GeoTIFF
 des Szenarios, [Auswertung](../auswertung-konzept.md#1-szenario-paket-je-fall)).
 
@@ -987,6 +1001,8 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 | Tabelle | Starten / Neu starten | vorbereitete oder abgebrochene Simulation starten |
 | Ergebnisse | Herunterladen | abgelegte Ergebnisse als ZIP; Rohpaket (alle Lauf-Dateien) auf dem Server packen und als tar laden, mit Prüfsumme |
 | Tabelle | Profile | Randprofile Θ, q, Wind je Stunde als Grafik oder Tabelle |
+| Tabelle | Bericht | Laufbericht im neuen Tab (nur abgelegte Läufe) |
+| Tabelle | Notiz | Zweck, Tags und Text zum Lauf nachträglich festhalten (`<fall>_notiz.md`) |
 | Tabelle | Log (erweitert) / Warum? | Logs zeigen / Fehlerzeilen eines Abbruchs |
 | Tabelle | Löschen | Simulation mit Eingaben, Ausgabe und Logs endgültig löschen (nach Rückfrage; nicht während des Laufs, nur von KlimaCheck gebaute Fälle) |
 | Logs (erweitert) | Neu laden, Im Editor öffnen, Doppelklick | Log aktualisieren bzw. im Standardeditor öffnen |

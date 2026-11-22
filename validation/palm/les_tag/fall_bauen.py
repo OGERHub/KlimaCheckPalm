@@ -27,6 +27,7 @@ Richtung auf ein Vielfaches von 8, und in einen neuen PALM-Job-Ordner:
   INPUT/<fall>_p3d      Namelist (Offline-Nesting, STG, LSM/USM/PCM/RTM/BIO)
   <fall>.yaml           Konfiguration für PALM-meteo (synthetic)
   <fall>_kern.npy       Kernmaske (True = Hof), PALM-Orientierung (Zeile 0 = Süden)
+  <fall>_paketstand/    Kopie der Textdateien des Standortpakets (paket, rezept, bericht, materialien, pflanzen)
   <fall>_fall.json      Zusammenfassung (Quelle, Puffer, Gitter, Treiberbericht)
 
 Aufruf (in einer Umgebung mit netCDF4 und pyproj, z. B. der PALM-meteo-venv;
@@ -621,6 +622,13 @@ def main(argv=None) -> dict:
     else:
         nx, ny, dx, kern, info, lat, lon = puffer_static(a.quelle, ziel, f.richtung, luv, lee, seite)
     np.save(job / f"{a.fall}_kern.npy", kern)
+    if a.paket:                                # Paketstand (Text) für Bericht und Herkunft; Raster bleiben im Paket
+        import shutil
+        stand = job / f"{a.fall}_paketstand"
+        stand.mkdir(exist_ok=True)
+        for n in ("paket.json", "rezept.json", "bericht.json", "materialien.json", "pflanzen.json"):
+            if (Path(a.paket) / n).is_file():
+                shutil.copy2(Path(a.paket) / n, stand / n)
     sz_paket = None
     if a.paket and a.szenario:                 # GIS-Fassung des Szenarios; Fehler bricht den Fall nie ab
         try:

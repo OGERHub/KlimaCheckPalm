@@ -178,6 +178,45 @@ class Speicher:
         text = d.read_text(errors="replace").splitlines()[-zeilen:] if d.exists() else []
         return {"fall": fall, "datei": str(d), "zeilen": text, "vorhanden": d.exists()}
 
+    # Notiz und Bericht je Lauf (laufnotiz.py): Notiz frei änderbar, Bericht unveränderlich -------------
+    def lauf_notiz(self, fall: str) -> dict:
+        from . import laufnotiz as ln
+        job = self.k.jobs / self._fall(fall)
+        d = ln.datei(job, fall)
+        n = ln.lesen_text(d.read_text(encoding="utf-8", errors="replace")) if d.exists() else {"zweck": "", "tags": [], "text": ""}
+        k = job / f"{fall}_kennzeichnung.json"
+        kenn = json.loads(k.read_text(encoding="utf-8")) if k.exists() else {}
+        return {"fall": fall, **n, "vorhanden": d.exists(), "datei": d.name,
+                "geaendert_utc": datetime.fromtimestamp(d.stat().st_mtime, timezone.utc).isoformat(timespec="seconds") if d.exists() else None,
+                "kennzeichnung": {"zweck": kenn.get("zweck", ""), "tags": kenn.get("tags", [])},
+                "bericht": (job / f"{fall}_bericht.html").exists()}
+
+    def lauf_notiz_schreiben(self, fall: str, text: str, zweck: str, tags: list[str]) -> dict:
+        from . import laufnotiz as ln
+        from .ablegen import ziel_ordner
+        job = self.k.jobs / self._fall(fall)
+        text, zweck, tags = ln.pruefen(text, zweck, tags)
+        inhalt = ln.format_text(fall, text, zweck, tags)
+        ziele = [ln.datei(job, fall)]
+        abl = ziel_ordner(self.k.daten, job, fall)
+        if abl.is_dir():                                        # schon abgelegt: dort mitschreiben (nicht in ablage.json)
+            ziele.append(abl / "notiz.md")
+        for z in ziele:
+            tmp = z.with_name(z.name + ".tmp")
+            tmp.write_text(inhalt, encoding="utf-8")
+            os.replace(tmp, z)
+        self.protokolliere("lauf_notiz", fall=fall, zeichen=len(text), zweck=zweck, tags=tags)
+        return self.lauf_notiz(fall)
+
+    def lauf_bericht_datei(self, fall: str) -> Path:
+        job = self.k.jobs / self._fall(fall)
+        d = job / f"{fall}_bericht_v2.html"                         # zweite Fassung (ältere Läufe) zuerst
+        if not d.exists():
+            d = job / f"{fall}_bericht.html"
+        if not d.exists():
+            raise ValueError(f"Zu {fall} gibt es noch keinen Bericht; er entsteht beim Ablegen nach dem Lauf")
+        return d
+
     # Ablage (docs/ablage.md): projekte/<id>/ zuerst, sonst die alte Ablage pakete/<id>, szenarien/<id>
     @property
     def daten(self) -> Path:
@@ -466,6 +505,12 @@ class Speicher:
                 except (ValueError, OSError):
                     pass
             f["gebaut_utc"] = datetime.fromtimestamp(p.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")
+            nd = p.parent / f"{p.parent.name}_notiz.md"
+            if nd.exists():                                                     # Notiz (laufnotiz.py) für die Liste
+                from . import laufnotiz as ln
+                n = ln.lesen_text(nd.read_text(encoding="utf-8", errors="replace"))
+                f["notiz"] = {"kurz": ln.kurz(n["text"]), "zweck": n["zweck"], "tags": n["tags"]}
+            f["bericht"] = (p.parent / f"{p.parent.name}_bericht.html").exists()
             aus.append(f)
         return sorted(aus, key=lambda f: f["gebaut_utc"], reverse=True)
 

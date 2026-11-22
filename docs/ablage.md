@@ -24,9 +24,9 @@ Antrieb    Profil oder Reihe ──────┘   friert alles ein           
 | Antrieb | Meteo-Profil oder Mess-/TRY-Reihe mit Herkunft | `gemeinsam/klima/…`, `projekte/<p>/klima/…` | `antrieb_bauen.py`, `reihe_bauen.py` |
 | Fall | eingefroren: `INPUT/` (Static Driver, Namelist, ggf. dynamischer Treiber), `_szenario.json`, `_antrieb.json`, `_fall.json`; nach dem Lauf `OUTPUT/`, `MONITORING/` | `KC_JOBS/<fall>/` | `fall_bauen.py`, PALM |
 | Szenario-Paket | Maßnahmen als GeoPackage, Modellzustand und Unterschied zur Basis als GeoTIFF, Manifest mit Prüfsumme des Szenarios | `KC_JOBS/<fall>/<fall>_szenario_paket/` | `fall_bauen.py` |
-| Laufbericht | HTML, JSON, `.sha256`: Steckbrief, PALM-Anpassungen, Namelist, Kennzahlen, Prüfsummen aller Lauf-Dateien | `KC_JOBS/<fall>/<fall>_bericht.*` | `klimacheck_web.bericht` |
+| Laufbericht | HTML, JSON, `.sha256`: Steckbrief, Eingaben und Herkunft, Materialgrundlagen, Ausgaben, PALM-Anpassungen, Namelist, Kennzahlen, Prüfsummen aller Lauf-Dateien; ältere Läufe ggf. zweite Fassung `<fall>_bericht_v2.*`; Paketstand als `<fall>_paketstand/` | `KC_JOBS/<fall>/<fall>_bericht.*` | `klimacheck_web.bericht` |
 | Analysepaket | GeoTIFF je Größe und Ausgabezeit, QML, GPKG, CSV; nur Untersuchungsgebiet | `ergebnisse/<fall>/analyse/` | `klimacheck_web.export` |
-| Ergebnisablage (Schicht 2) | Bericht, `lauf/`, `szenario_paket/`, `analyse/`, `ablage.json` | `projekte/<p>/ergebnisse/<fall>/` | `klimacheck_web.ablegen`, nach jedem Lauf selbst |
+| Ergebnisablage (Schicht 2) | Bericht, `lauf/`, `szenario_paket/`, `analyse/`, `ablage.json`, `notiz.md` (änderbar, nicht in `ablage.json`) | `projekte/<p>/ergebnisse/<fall>/` | `klimacheck_web.ablegen`, nach jedem Lauf selbst |
 | Rohpaket (Schicht 3) | tar des Jobordners, prüfbar gegen den Bericht | `KC_PALM_ARBEIT/LIEFERUNG/` | `lauf_paket.py packen`, auf Abruf |
 
 Was wo gespiegelt und versioniert wird: Abschnitt [Drei Schichten](#drei-schichten-eingaben-ergebnisse-rohausgabe).

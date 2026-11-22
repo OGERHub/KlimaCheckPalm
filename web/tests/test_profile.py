@@ -111,6 +111,10 @@ class ProfilAPI(unittest.TestCase):
                                           "KC_BENUTZER": str(self.r / "benutzer_profile.json"),
                                           "KC_PALM_CSD": str(self.r / "kein_palm"), "KC_IMPRESSUM": str(self.r / "impressum.json")})
         self.env.start()
+        # Betriebswerte aus ~/.config/klimacheck/umgebung.sh (in der Shell geladen) gelten im Test nicht;
+        # patch.dict stellt sie beim Aufräumen wieder her
+        for k in ("KC_ADMIN_PASSWORT_HASH", "KC_SITZUNG_SCHLUESSEL", "KC_ZUGANG", "KC_PUBLIC_MODE"):
+            os.environ.pop(k, None)
         # Ein früher importierter Adapter hält KC_PALM_CSD bereits als Modulkonstante.
         # Daher die externe Ladegrenze selbst abschotten, nicht allein die Umgebung.
         extern = patch("klimacheck_core.palm_baum._vegetation", side_effect=RuntimeError("Kein externer Katalog im Test"))

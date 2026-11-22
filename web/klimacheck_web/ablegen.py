@@ -7,11 +7,12 @@
 
 Ziel: <KC_DATEN>/projekte/<standort_id>/ergebnisse/<fall>/, ohne Projektordner <KC_DATEN>/ergebnisse/<fall>/:
   <fall>_bericht.html/.json/.sha256   Laufbericht (klimacheck_web.bericht; im Jobordner erzeugt, falls er fehlt)
-  lauf/                               fall.json, antrieb.json, szenario.json, PALM parin, header, cpu
+  lauf/                               fall.json, antrieb.json, szenario.json, PALM parin, header, cpu, <fall>_paketstand/
   szenario_paket/                     Kopie von <fall>_szenario_paket/ (falls vorhanden)
   analyse/                            Export des Untersuchungsgebiets (klimacheck_web.export: GeoTIFF je Größe,
                                       ein Band je Ausgabezeit, QML, GPKG, CSV, LIESMICH.txt)
   ablage.json                         SHA-256 jeder abgelegten Datei, Prüfsumme des Berichts, Code-Stand, Fehler
+  notiz.md                            Notiz zum Lauf (laufnotiz.py), änderbar, daher nicht in ablage.json
 
 Einmalig: Ein vorhandener Zielordner bleibt unverändert. Der Server ist die einzige Stelle, die rechnet und
 ablegt; der Datenordner ist der Spiegel zum Lesen. Mit --git werden nur die Textdateien dieses Ordners ins
@@ -92,14 +93,16 @@ def ablegen(sp, fall: str, git: bool = False) -> dict:
             fehler["bericht"] = f"{type(e).__name__}: {e}"
     ziel.mkdir(parents=True)
     for n in ("html", "json", "sha256"):
-        q = job / f"{fall}_bericht.{n}"
-        if q.exists():
-            shutil.copy2(q, ziel / q.name)
+        for q in (job / f"{fall}_bericht.{n}", job / f"{fall}_bericht_v2.{n}"):
+            if q.exists():
+                shutil.copy2(q, ziel / q.name)
     (ziel / "lauf").mkdir()
     for muster in LAUF_DATEIEN:
         q = job / muster.format(f=fall)
         if q.exists():
             shutil.copy2(q, ziel / "lauf" / q.name)
+    if (job / f"{fall}_paketstand").is_dir():
+        shutil.copytree(job / f"{fall}_paketstand", ziel / "lauf" / f"{fall}_paketstand")
     if (job / f"{fall}_szenario_paket").is_dir():
         shutil.copytree(job / f"{fall}_szenario_paket", ziel / "szenario_paket")
     try:
@@ -119,6 +122,8 @@ def ablegen(sp, fall: str, git: bool = False) -> dict:
         "dateien": {p.relative_to(ziel).as_posix(): br.sha256(p) for p in sorted(ziel.rglob("*")) if p.is_file()},
     }
     (ziel / "ablage.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    if (job / f"{fall}_notiz.md").exists():                          # änderbar, daher nach ablage.json und nicht darin
+        shutil.copy2(job / f"{fall}_notiz.md", ziel / "notiz.md")
     aus = {"fall": fall, "status": "abgelegt", "ziel": str(ziel), "fehler": fehler}
     if git:
         aus["git"] = _git(sp.k.daten, ziel, fall)

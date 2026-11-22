@@ -1751,6 +1751,31 @@ def log_datei(fall: str, datei: str = "palmrun.log"):
     return FileResponse(pfad, media_type="text/plain; charset=utf-8", filename=f"{fall}_{pfad.name}")
 
 
+class LaufNotiz(BaseModel):
+    fall: str
+    text: str = ""
+    zweck: str = ""
+    tags: list[str] = []
+
+
+@app.get("/api/lauf/notiz")
+def lauf_notiz(fall: str):
+    return _fehler(lambda: sp.lauf_notiz(fall))
+
+
+@app.post("/api/lauf/notiz")
+def lauf_notiz_schreiben(q: LaufNotiz):
+    """Notiz zum Lauf (laufnotiz.py); Schreibrecht wie beim Lauf selbst (szenario_anfrage_pruefen)."""
+    return _fehler(lambda: sp.lauf_notiz_schreiben(q.fall, q.text, q.zweck, q.tags))
+
+
+@app.get("/api/lauf/bericht")
+def lauf_bericht(fall: str):
+    """Laufbericht (HTML, unveränderlich) zum Lesen im Browser."""
+    return FileResponse(_fehler(lambda: sp.lauf_bericht_datei(fall)), media_type="text/html; charset=utf-8",
+                        headers={"Cache-Control": "no-store"})
+
+
 @app.get("/api/faelle")
 def faelle(standort: str | None = None):
     from .pipeline import lauftitel

@@ -7,6 +7,14 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Laufbericht bündelt Eingaben mit Herkunft (Paket, Messreihe mit `HERKUNFT.md`), Materialgrundlagen (Sätze des Pakets im
+  Stand des Laufs, Katalogmaterialien der Maßnahmen) und Ausgaben, mit Inhaltsverzeichnis (`laufmappe.py`). Der Fallbau
+  kopiert die Textdateien des Pakets nach `<fall>_paketstand/`; ältere Läufe bekommen mit `bericht … --fassung2` eine
+  zweite Fassung neben der unveränderten ersten.
+
+- Laufliste: Knopf **Bericht** (Laufbericht im Browser) und **Notiz** (Zweck, Tags, Text je Lauf als `<fall>_notiz.md`,
+  nachträglich änderbar, außerhalb der Prüfsummen; `web/klimacheck_web/laufnotiz.py`, [Anleitung](docs/web/anleitung.md)).
+
 - Ergebniskarten im eigenen Fenster (⤢): verschiebbar, in der Größe ziehbar, mehrere nebeneinander mit gemeinsamem
   Zeiger; Zoom, Ausschnitt und Fenster bleiben beim Neuzeichnen erhalten (`web/klimacheck_web/static/kartenfenster.js`,
   [Anleitung](docs/web/anleitung.md)).
