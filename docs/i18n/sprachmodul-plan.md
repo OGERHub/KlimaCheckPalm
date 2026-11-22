@@ -24,6 +24,7 @@ Ohne 5b, 6 und 7 bleiben rund **2300 Texte** für das deutsche Sprachmodul (Schi
 ## Vorschlag Form
 
 - Je Sprache eine Datei `i18n/de.json`, `i18n/en.json` (weitere Sprachen = weitere Datei, kein Code nötig, ADR 0005).
+  Ablage: `web/klimacheck_web/i18n/`. Probe mit Schicht 4 seit 22.11.2026 (311 Schlüssel), Test `web/tests/test_sprachmodul.py`.
 - Flache Schlüssel mit Bereich vorn: `ui.map.zoom_in`, `msg.scenario.material_unknown`, `report.limitations.soil_moisture_initial_fixed`,
   `quantity.utci.title`, `permission.run_simulations` (Codes aus den Runden 1–11 werden direkt Schlüssel).
 - Platzhalter `{name}` für Parameter von Meldungen. Zahlen und Einheiten werden dort formatiert, wo der Text ausgegeben
