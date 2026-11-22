@@ -398,7 +398,7 @@ async def zugang_pruefen(request: Request, call_next):
                     except (ValueError, OSError, KeyError, TypeError):
                         if pfad.startswith("/api/"):
                             return JSONResponse({"detail": "Anmeldung erforderlich oder Nutzerprofil nicht mehr verfügbar"}, status_code=403)
-                        return HTMLResponse(benutzer.SEITE, status_code=403)
+                        return HTMLResponse(za_seite() if _modell2() else benutzer.SEITE, status_code=403)   # wie /anmelden
                 else:
                     konfig = profil_speicher().lesen()
                     p = konfig["profile"][konfig["aktiv"]]

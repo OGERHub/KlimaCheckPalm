@@ -64,6 +64,13 @@ class ZugangsmodellZwei(unittest.TestCase):
         code, _, _ = self.req('POST', '/api/anmelden', {'login': 'gruppe', 'schluessel': 'falsch', 'hinweise_gelesen': True})
         self.assertEqual(code, 403)
         self.assertEqual(self.req('GET', '/api/standorte')[0], 403)                     # ohne Sitzung
+
+    def test_startseite_ohne_sitzung_zeigt_anmeldung_modell_zwei(self):
+        code, _, seite = self.req('GET', '/')
+        seite = seite.decode() if isinstance(seite, bytes) else seite
+        self.assertEqual(code, 403)
+        self.assertIn('autocomplete="username"', seite)                                  # Login und Passwort
+        self.assertNotIn('Zugangstoken', seite)                                          # nicht die Seite aus Modell 1
         self.assertEqual(self.req('POST', '/api/registrieren', {'email': 'a@b.de', 'alias': 'x',
                                                                 'hinweise_gelesen': True})[0], 404)
 
