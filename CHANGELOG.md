@@ -7,6 +7,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Ergebniskarten im eigenen Fenster (⤢): verschiebbar, in der Größe ziehbar, mehrere nebeneinander mit gemeinsamem
+  Zeiger; Zoom, Ausschnitt und Fenster bleiben beim Neuzeichnen erhalten (`web/klimacheck_web/static/kartenfenster.js`,
+  [Anleitung](docs/web/anleitung.md)).
+
 - Absturz bei Belagmaßnahmen auf ENVI-met-Paketen behoben (SIGFPE im LSM-Spinup): Katalogbeläge ohne eigene
   Schichten bekommen im Treiber PALMs Vorgabeaufbau ihres `pavement_type`
   ([ENVI-met-Adapter](docs/envimet-adapter.md)). Alte Fälle mit solchen Maßnahmen neu bauen.

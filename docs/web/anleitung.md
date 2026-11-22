@@ -79,7 +79,11 @@ Die Seite startet nichts.
   Oberflächentemperatur), **Simulationen vergleichen** (A gegen B) und **Maßnahmen vergleichen** (jede Variante
   als Unterschied zur Basis); in allen dreien **Messpunkte und Tagesgang**, bei „Simulationen vergleichen“ direkt
   unter der Tabelle der Mittelwerte, vor den Karten. Jede Ergebniskarte lässt sich mit Strg + Mausrad oder den
-  Knöpfen oben rechts (−, +, ⟲) vergrößern; verschoben wird mit den Rollbalken.
+  Knöpfen oben rechts (−, +, ⟲) vergrößern; verschoben wird mit den Rollbalken. **⤢** öffnet die Karte in
+  einem eigenen Fenster über der Seite: am Kopf verschieben, an der unteren rechten Ecke größer ziehen,
+  ✕ oder Esc holt sie zurück. Mehrere Fenster nebeneinander (z. B. A, B und A − B) zeigen beim Überfahren
+  dieselbe Stelle mit einem Kreis in allen Karten gleicher Form. Zoom, Ausschnitt und offene Fenster bleiben
+  erhalten, wenn ein Messpunkt gesetzt oder die Uhrzeit gewechselt wird.
 
 **Darstellung und Freigaben.** „Erweitert“ betrifft die Detailanzeige, nicht die Berechtigung.
 Im einfachen Modus entfallen lange Erklärungstexte und Tooltips; die i-Grafiken bleiben zugänglich.
@@ -962,6 +966,7 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 | Kopf | Hilfe | diese Seite |
 | Hof bearbeiten | Ansicht | Material, Herkunft oder Gebäudehöhe |
 | Hof bearbeiten | +, −, Ganz (Strg + Mausrad) | Karte vergrößern, verkleinern, ganzes Gebiet |
+| Ergebniskarten | −, +, ⟲, ⤢ | vergrößern, verkleinern, ganze Karte; ⤢ eigenes Fenster (verschieben, Größe ziehen, Esc schließt) |
 | Hof bearbeiten | Plan, Deckkraft, Plan hochladen | georeferenziertes GeoTIFF als Zeichenvorlage ablegen und unter der Karte zeigen (nicht im Modell) |
 | Szenario | Anlegen | neues Szenario als Kopie des gewählten |
 | Szenario | Export / Import | Szenario als JSON herunterladen bzw. aus JSON anlegen (geprüft) |

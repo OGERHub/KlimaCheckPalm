@@ -501,6 +501,7 @@ class ProfilAPI(unittest.TestCase):
         self.assertIn(b"Admin", self.api("GET", "/")[2])
         self.assertEqual(self.api("GET", "/profile.js")[0], 200)
         self.assertEqual(self.api("GET", "/kartenwerte.js")[0], 200)
+        self.assertEqual(self.api("GET", "/kartenfenster.js")[0], 200)
         code, h, _ = self.api("POST", "/api/admin/abmelden", {}, admin=True)
         self.assertEqual(code, 200)
         self.assertIn(b"Max-Age=0", h[b"set-cookie"])

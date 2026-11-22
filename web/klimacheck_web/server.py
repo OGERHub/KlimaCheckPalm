@@ -650,6 +650,11 @@ def anmeldelink_script():
     return FileResponse(STATIC / "anmeldelink.js", media_type="text/javascript")
 
 
+@app.get("/kartenfenster.js")
+def kartenfenster_script():
+    return FileResponse(STATIC / "kartenfenster.js", media_type="text/javascript")
+
+
 @app.get("/schnitte.js")
 def schnitt_script():
     return FileResponse(STATIC / "schnitte.js", media_type="text/javascript")
