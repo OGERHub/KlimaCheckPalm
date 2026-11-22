@@ -1337,11 +1337,17 @@ function malFeld(g2d,e,p){const diff=diffAn()&&!!e.differenz,d=diff?e.differenz:
  else{skala='linear-gradient(90deg,#313695,#4575b4,#abd9e9,#fee090,#f46d43,#a50026)';
   leg=`<span>${lo.toFixed(1)}</span><span style="flex:1"></span><span>Mittel ${mittel.toFixed(1)}${ein}</span><span style="flex:1"></span><span>${hi.toFixed(1)}</span><span class="hint" title="${quelle}">${aus}</span>`}
  return{leg,skala}}
-function malMesspunkte(g2d,p){messpunkte.forEach((o,n)=>{const f=MPFARBE[n%MPFARBE.length];g2d.lineWidth=2;
- if('i0' in o){const i0=Math.min(o.i0,o.i1),i1=Math.max(o.i0,o.i1),j0=Math.min(o.j0,o.j1),j1=Math.max(o.j0,o.j1);
-  g2d.strokeStyle='#fff';g2d.lineWidth=4;g2d.strokeRect(j0*p,i0*p,(j1-j0+1)*p,(i1-i0+1)*p);g2d.strokeStyle=f;g2d.lineWidth=2;g2d.strokeRect(j0*p,i0*p,(j1-j0+1)*p,(i1-i0+1)*p);var x=j0*p,y=i0*p-3}
- else{g2d.beginPath();g2d.arc((o.j+.5)*p,(o.i+.5)*p,Math.max(5,p*1.5),0,7);g2d.fillStyle=f;g2d.fill();g2d.strokeStyle='#fff';g2d.stroke();var x=(o.j+.5)*p+7,y=(o.i+.5)*p-6}
- g2d.font='bold 13px system-ui';g2d.lineWidth=3;g2d.strokeStyle='#fff';g2d.strokeText(o.name,x,y);g2d.fillStyle=f;g2d.fillText(o.name,x,y)})}
+// Messpunkte als feines Fadenkreuz (Mitte frei, damit der Zellwert sichtbar bleibt), Flächen als dünner Rahmen;
+// Strichstärken in Bildpunkten des Rasters, damit sie beim Vergrößern schmal bleiben
+function malMesspunkte(g2d,p){const lw=Math.max(2,Math.round(p*.5)),arm=Math.round(Math.max(8,p*3.5)),luecke=Math.round(Math.max(3,p)),fs=Math.max(12,Math.round(p*4));
+ messpunkte.forEach((o,n)=>{const f=MPFARBE[n%MPFARBE.length];let x,y;g2d.lineCap='butt';
+ const strich=(w,farbe,pfad)=>{g2d.lineWidth=w;g2d.strokeStyle=farbe;g2d.beginPath();pfad();g2d.stroke()};
+ if('i0' in o){const i0=Math.min(o.i0,o.i1),i1=Math.max(o.i0,o.i1),j0=Math.min(o.j0,o.j1),j1=Math.max(o.j0,o.j1),r=()=>g2d.rect(j0*p,i0*p,(j1-j0+1)*p,(i1-i0+1)*p);
+  strich(lw+2,'rgba(255,255,255,.55)',r);strich(lw,f,r);x=j0*p+2;y=i0*p-3}
+ else{const cx=Math.round((o.j+.5)*p),cy=Math.round((o.i+.5)*p),kreuz=()=>{g2d.moveTo(cx-arm,cy);g2d.lineTo(cx-luecke,cy);g2d.moveTo(cx+luecke,cy);g2d.lineTo(cx+arm,cy);
+   g2d.moveTo(cx,cy-arm);g2d.lineTo(cx,cy-luecke);g2d.moveTo(cx,cy+luecke);g2d.lineTo(cx,cy+arm)};
+  strich(lw+2,'rgba(255,255,255,.55)',kreuz);strich(lw,f,kreuz);x=cx+luecke+1;y=cy-luecke-1}
+ g2d.font=`600 ${fs}px system-ui`;g2d.lineWidth=Math.max(2,fs/5);g2d.strokeStyle='rgba(255,255,255,.75)';g2d.lineJoin='round';g2d.strokeText(o.name,x,y);g2d.fillStyle=f;g2d.fillText(o.name,x,y)})}
 function kartenZeichnen(k){const e=felder[k];if(!e)return;const d=e.feld,ny=d.length,nx=d[0].length,p=Math.max(2,Math.floor(600/Math.max(nx,ny)));
  const c=$(KARTEN[k].c),g=c.getContext('2d');c.width=nx*p;c.height=ny*p;e.p=p;const r=malFeld(g,e,p);malMesspunkte(g,p);zoombar(c);
  $('skala_'+k).style.background=r.skala;$('skala_'+k).style.display=r.skala==='none'?'none':'block';$('leg_'+k).innerHTML=r.leg}
