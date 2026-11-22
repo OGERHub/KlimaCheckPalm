@@ -419,11 +419,18 @@ def fall_pruefen(sp, p, fall):
     if p is None or p["unterricht"]["projekte"] is None:
         return
     job = sp.k.jobs / sp._fall(fall)
-    datei = job / f"{fall}_fall.json"
-    if not datei.exists():
-        datei = job / f"{fall}_webprofil.json"  # noch nicht gebauter Batch-Fall
-    f = json.loads(datei.read_text(encoding="utf-8"))
-    if not auswahl(p, "projekte", f.get("standort_id")):
+    sid = None
+    for name in ("fall", "webprofil"):                 # gebauter Fall, dann noch nicht gebauter Web-Batch-Fall
+        datei = job / f"{fall}_{name}.json"
+        if datei.exists():
+            sid = json.loads(datei.read_text(encoding="utf-8")).get("standort_id")
+            break
+    else:                                               # Batch von der Kommandozeile: nur das Fallrezept
+        datei = job / f"{fall}_rezept.json"
+        if not datei.exists():
+            raise Verboten("Simulation ohne lesbare Projektzuordnung")
+        sid = json.loads(datei.read_text(encoding="utf-8"))["projekt"]["kennung"]
+    if not auswahl(p, "projekte", sid):
         raise Verboten("Simulation gehört nicht zu einem freigegebenen Projekt")
 
 
