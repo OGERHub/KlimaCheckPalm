@@ -32,7 +32,7 @@ die Lernenden öffnen die LAN-Adresse und geben ihn einmal ein, ohne Einzelkonte
 | Frage | Regel für 1.1 |
 |---|---|
 | Wann ist der LAN-Zugang aktiv? | Wenn die Instanz ausdrücklich für den LAN-Unterricht eingerichtet und `KC_ZUGANG` gesetzt ist. Die Beschränkung auf das lokale Netz erfolgt über die Bereitstellung der Instanz. |
-| Was darf die Klasse? | Freigegebene Unterrichtsprojekte und Werkzeuge im aktiven Unterrichtsprofil; Bearbeiten, Rechnen und Löschen legt das Profil fest. |
+| Was darf die Klasse? | Das Unterrichtsprofil legt die verfügbaren Werkzeuge und Rechte fest. Für konkrete Projekte und Läufe gelten zusätzlich deren Freigabe- und Eigentumsregeln. |
 | Wem gehört die Arbeit? | Es gibt keine individuelle Zuordnung; Ersteller ist der gemeinsame LAN-Zugang. Sollen Arbeiten persönlich gespeichert oder getrennt fortgesetzt werden, nutzen die Lernenden Modell-2-Zugänge. |
 | Was entfällt aus Modell 1? | Personen- und Gruppentokens, tokenbasierte Arbeitsräume, alte Selbstregistrierung. Der LAN-Schlüssel bleibt mit eigener Anmeldeseite und eigenen Codes. |
 
@@ -179,7 +179,7 @@ festem Text: Schicht 1 (Oberfläche), eigener Bogen.
 | | Anzahl |
 |---|---:|
 | Stellen nur Modell 1, entfallen | 71 (`benutzer.py` 47, `server.py` 24) |
-| aktive Codes `msg.access.*` (B–F) | 60, davon 3 für den LAN-Zugang; gegenüber der ersten Fassung entfällt `model_2_required`, hinzu kommt `admin_access_not_found` |
+| aktive Codes `msg.access.*` (B–F) | 60, davon 2 nur für den LAN-Zugang (`lan_key_wrong`, `lan_key_not_set`; `public_mode_invalid` betrifft die Wahl des Betriebswegs insgesamt); gegenüber der ersten Fassung entfällt `model_2_required`, hinzu kommt `admin_access_not_found` |
 | reserviert, nicht aktiv | `msg.access.admin_only` |
 | `msg.common.*` | 2 Codes an 3 Aufrufstellen (`boolean_required`; `json_object_expected` zweimal) |
 | Wertcodes statt Text (Ersteller) | 2 |
