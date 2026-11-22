@@ -10,9 +10,13 @@ Architektur: [ARCHITECTURE.md](ARCHITECTURE.md), Physik: [SCIENCE.md](SCIENCE.md
 
 ## Referenzstand 21.11.2026: Zugangsmodell 2
 
-**Referenz ist `main` ab Commit `ebb9e24`** (nicht gepusht), sobald die Schritte unten auf hal2 durchgelaufen
-sind. Bis dahin läuft der Webserver unverändert aus `~/dev/klimacheck` (Zweig `simulationsassistent` mit
-uncommitteten Änderungen, die inhaltlich dem alten `main` entsprechen; nicht anfassen).
+**Umgesetzt in der Nacht 21./22.11.2026; Referenz ist `main`.** Der Webserver läuft als Nutzerdienst
+`klimacheck-web.service` aus `~/dev/klimacheck-1.0` (venv weiter `~/dev/klimacheck/.venv`), mit Zugangsmodell 2,
+Adminpasswort als Hash und eigenem Sitzungsschlüssel. Alle Nebenzweige sind in `main`. Datenordner
+committet (TRY-Reihen nur mit Prüfsumme). Strahlungslauf `kc_legacy_hof_ist_strahlung` gebaut.
+Abweichungen beim Umstellen: Das Migrationsskript gab das Startpasswort des Klons nicht aus (behoben); fünf
+versehentliche Passwortrücksetzungen für `stonemill` in der alten Tabelle (Passwörter neu gesetzt; Tabelle mit
+Bestätigung, `scripts/zugang_passwort.py`).
 
 Enthalten: Zugangsmodell 2 im Server ([Zugangsmodell 2](docs/web/zugaenge.md)), Adminbereich Zugänge,
 Kopfzeile ohne Feldknöpfe, Materialdatenbank offen/lokal, Wand-z0 und Fenster nach PALM-Vorgabe,

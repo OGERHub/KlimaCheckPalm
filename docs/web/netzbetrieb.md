@@ -123,8 +123,10 @@ hal2 per ssh bedient wird).
 
 ## Schutz hinter dem Tunnel (21.11.2026)
 
-Der Tunnel stellt jede Anfrage über `127.0.0.1` zu. Damit die Absicherung nicht an `KC_PUBLIC_MODE` allein
-hängt ([Befund](../verteilter-betrieb.md#7-schutz)):
+Der Tunnel stellt die Anfragen über `127.0.0.1` zu. uvicorn setzt dann in der Voreinstellung die Absenderadresse
+aus `X-Forwarded-For` (`proxy_headers`, `FORWARDED_ALLOW_IPS=127.0.0.1,::1`), die Anwendung sieht also schon die
+öffentliche Adresse. Damit die Absicherung weder daran noch an `KC_PUBLIC_MODE` allein hängt
+([Befund und Korrektur](../verteilter-betrieb.md#7-schutz)):
 
 - **Tunnel ist nie lokal.** Trägt eine Anfrage einen Kopf `Cf-Connecting-Ip`, `Cf-Ray`, `X-Forwarded-For` oder
   `Forwarded`, gilt sie nicht als Anfrage vom Rechner selbst (`zugang.lokal`). Im LAN-Modus braucht sie dann den

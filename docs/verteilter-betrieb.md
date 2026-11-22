@@ -148,8 +148,16 @@ ein älterer Desktop mit vier Kernen und ausreichend RAM und Platte; Rechenknote
 **Ist-Zustand (nachgelesen):** Der Tunnel leitet die öffentliche Adresse auf `127.0.0.1:8008` des Rechners
 weiter. Ob vor dem Tunnel bei Cloudflare eine eigene Zugangsprüfung (Cloudflare Access) eingerichtet ist,
 steht nicht im Repository; die Tunnelkonfiguration wurde laut [Netzbetrieb](web/netzbetrieb.md) nie als
-öffentliches Deployment geprüft. Der Schutz liegt damit in der Anwendung, und er hängt an einer Zeile der
-Umgebungsdatei:
+öffentliches Deployment geprüft. Der Schutz liegt damit in der Anwendung.
+
+**Korrektur 22.11.2026:** Die erste Fassung dieses Abschnitts nahm an, über den Tunnel komme jede Anfrage mit
+der Absenderadresse `127.0.0.1` an. Das stimmt nicht: uvicorn (0.54.0 in der venv) übernimmt bei Verbindungen
+von `127.0.0.1` und `::1` die Adresse aus `X-Forwarded-For` (Voreinstellung `proxy_headers=True`,
+`FORWARDED_ALLOW_IPS=127.0.0.1,::1`, `uvicorn/config.py`). Das Webprotokoll zeigt für Abrufe über den Tunnel
+entsprechend die öffentliche Adresse. Die drei folgenden Punkte waren daher nach aller Wahrscheinlichkeit
+**keine offene Lücke**; sie hätten nur gegolten, wenn der Tunnel diesen Kopf nicht setzt oder uvicorn ohne
+Proxyköpfe gestartet würde. Die Maßnahmen 1–3 bleiben als Absicherung unabhängig von dieser Voreinstellung.
+Fassung vom 21.11.:
 
 - Mit `KC_PUBLIC_MODE=1` verlangt jede Seite eine Anmeldung (Token, künftig Login und Passwort), der
   Adminbereich zusätzlich das Adminpasswort.

@@ -389,7 +389,7 @@ curl -H &quot;X-KC-Zugang: &lt;Schlüssel&gt;&quot; http://hal2:8008/api/health
 </ul>
 <p>Ohne aktive Firewall (<code>sudo ufw status</code>: inactive) erreicht jeder den Server, der hal2 erreicht. Für längeren Betrieb ufw einschalten und Port 8008 nur für die gewollten Netze öffnen (vorher <code>sudo ufw allow ssh</code>, falls hal2 per ssh bedient wird).</p>
 <h2>Schutz hinter dem Tunnel (21.11.2026)</h2>
-<p>Der Tunnel stellt jede Anfrage über <code>127.0.0.1</code> zu. Damit die Absicherung nicht an <code>KC_PUBLIC_MODE</code> allein hängt (Befund <span class="q">(Projektdokumentation)</span>):</p>
+<p>Der Tunnel stellt die Anfragen über <code>127.0.0.1</code> zu. uvicorn setzt dann in der Voreinstellung die Absenderadresse aus <code>X-Forwarded-For</code> (<code>proxy_headers</code>, <code>FORWARDED_ALLOW_IPS=127.0.0.1,::1</code>), die Anwendung sieht also schon die öffentliche Adresse. Damit die Absicherung weder daran noch an <code>KC_PUBLIC_MODE</code> allein hängt (Befund und Korrektur <span class="q">(Projektdokumentation)</span>):</p>
 <ul>
 <li><b>Tunnel ist nie lokal.</b> Trägt eine Anfrage einen Kopf <code>Cf-Connecting-Ip</code>, <code>Cf-Ray</code>, <code>X-Forwarded-For</code> oder
 <p><code>Forwarded</code>, gilt sie nicht als Anfrage vom Rechner selbst (<code>zugang.lokal</code>). Im LAN-Modus braucht sie dann den Zugangsschlüssel, auch wenn sie von <code>127.0.0.1</code> kommt.</p>
