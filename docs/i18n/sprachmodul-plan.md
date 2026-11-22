@@ -51,7 +51,7 @@ Ohne 5b, 6 und 7 bleiben rund **2300 Texte** für das deutsche Sprachmodul (Schi
 
 1. Schicht 4 (Wertelisten): klein, Codes sind entschieden, schnelle Probe der Form.
 2. Schichten 2 und 5a (Meldungen): Mustertabelle alter Text → Code (Regel Runde 9), wird auch vom Adapter gebraucht.
-3. Schicht 3 (Berichte und Exporte).
+3. Schicht 3 ([Roadmap für Berichte und Exporte](roadmap-schicht-3.md)).
 4. Schicht 1 (Oberfläche), der größte Block, Bereich für Bereich.
 
 ## Fragen (entschieden 22.11.2026, Antworten in der Tabelle oben)

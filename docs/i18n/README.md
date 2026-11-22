@@ -28,6 +28,9 @@ Umsetzung von [ADR 0005](../adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.m
 
 [Bestandsaufnahme und Gliederung](sprachmodul-plan.md) (entschieden 22.11.2026; erster Durchlauf: Schicht 4 Wertelisten).
 
+- [i18n-Prüfbericht und offene Arbeiten](i18n-todo.md)
+- [Roadmap für Schicht 3 – Berichte und Exporte](roadmap-schicht-3.md)
+
 ## Regeln (entschieden)
 
 - **Amerikanische Schreibweise** in allen Codes (`gray`, `fiber`, `color`, `meter`), weil in Fachsoftware üblicher (Entscheid 22.11.2026).
