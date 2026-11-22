@@ -7,8 +7,8 @@
  fragment.delete('token');url.searchParams.delete('token');url.hash=fragment.toString();
  history.replaceState(null,'',url.pathname+url.search+url.hash);
  feld.value=token;
- const meldung=document.getElementById('m'),hinweise=document.getElementById('hinweise');
- if(hinweise){if(meldung)meldung.textContent='Token übernommen. Bitte die Hinweise lesen, bestätigen und anmelden.';hinweise.focus();return}
+ // Die Kenntnisnahme der Datenschutzhinweise fragt der Server nach der Prüfung des Tokens einmal ab (409 → Kästchen).
+ const meldung=document.getElementById('m');
  if(meldung)meldung.textContent='Anmeldung läuft …';
  formular.requestSubmit();
 })();

@@ -526,12 +526,25 @@ class Anmeldung(BaseModel):
 _anmeldeversuche = {}  # Zugangsmodell 2: je Adresse höchstens zehn Fehlversuche pro Minute
 
 
+def _hinweise_nachfragen(eintrag, gelesen, **wer):
+    """Nach geprüftem Login: Kenntnisnahme der Datenschutzhinweise einmal je Fassung speichern. Fehlt sie und ist das
+    Kästchen nicht markiert, 409 ohne Cookie; die Anmeldeseite zeigt dann das Kästchen. Vorher wird nichts verraten."""
+    if benutzer.hinweise_bestaetigt(eintrag):
+        return None
+    if not gelesen:
+        geaendert = bool(eintrag.get("hinweise"))
+        return JSONResponse({"hinweise_noetig": True, "detail": ("Die Datenschutzhinweise wurden geändert. " if geaendert else "")
+                             + "Bitte Impressum und Datenschutzhinweise einmal zur Kenntnis nehmen, das Kästchen markieren "
+                               "und erneut anmelden."}, status_code=409)
+    benutzer_speicher().hinweise_bestaetigen(**wer)
+    sp.protokolliere("hinweise_bestaetigt", fassung=benutzer.hinweise_fassung(), **wer)
+    return None
+
+
 @app.post("/api/anmelden")
 def anmelden(q: Anmeldung, request: Request):
     if benutzer.oeffentlich() and _modell2():
         import time
-        if not q.hinweise_gelesen:
-            raise HTTPException(status_code=400, detail="Bitte Impressum und Datenschutzhinweise zur Kenntnis nehmen und das Kästchen markieren.")
         host = zugang.absender(request.client.host if request.client else None, request.headers)
         jetzt = time.monotonic()
         with _admin_sperre:
@@ -552,13 +565,14 @@ def anmelden(q: Anmeldung, request: Request):
             raise HTTPException(status_code=403, detail="Login oder Passwort falsch") from None
         with _admin_sperre:
             _anmeldeversuche.pop(host, None)
+        nachfrage = _hinweise_nachfragen(z, q.hinweise_gelesen, zugang_id=z["id"])
+        if nachfrage is not None:
+            return nachfrage
         sp.protokolliere("angemeldet", zugang=z["login"])
         r = JSONResponse({"ok": True})
         r.set_cookie(za.COOKIE, cookie, max_age=za.GUELTIG_S, httponly=True, samesite="lax", secure=True)
         return r
     if benutzer.oeffentlich():
-        if not q.hinweise_gelesen:
-            raise HTTPException(status_code=400, detail="Bitte Impressum und Datenschutzhinweise zur Kenntnis nehmen und das Kästchen markieren.")
         try:
             cookie = benutzer.anmelden(benutzer_speicher().lesen(), q.schluessel, profil_speicher().lesen())
             z = benutzer.aufloesen(benutzer_speicher().lesen(), cookie, profil_speicher().lesen())
@@ -566,6 +580,10 @@ def anmelden(q: Anmeldung, request: Request):
                 projektzuordnung_pruefen(z, z["profil"])
         except (ValueError, OSError, KeyError, TypeError):
             raise HTTPException(status_code=403, detail="Zugangstoken ungültig oder kein gültiges Profil zugeordnet") from None
+        nachfrage = _hinweise_nachfragen(benutzer_speicher().lesen()["benutzer"][z["kennung"]], q.hinweise_gelesen,
+                                         kennung=z["kennung"])
+        if nachfrage is not None:
+            return nachfrage
         r = JSONResponse({"ok": True})
         r.set_cookie(benutzer.COOKIE, cookie, max_age=benutzer.GUELTIG_S,
                      httponly=True, samesite="lax", secure=True)

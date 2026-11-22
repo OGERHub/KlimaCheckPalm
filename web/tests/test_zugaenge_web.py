@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from web.tests import test_profile as hilfe
-from klimacheck_web import profile
+from klimacheck_web import benutzer, profile
 from klimacheck_web import zugaenge as za
 
 
@@ -66,6 +66,21 @@ class ZugangsmodellZwei(unittest.TestCase):
         self.assertEqual(self.req('GET', '/api/standorte')[0], 403)                     # ohne Sitzung
         self.assertEqual(self.req('POST', '/api/registrieren', {'email': 'a@b.de', 'alias': 'x',
                                                                 'hinweise_gelesen': True})[0], 404)
+
+    def test_datenschutzhinweise_einmal_je_fassung(self):
+        q = {'login': 'gruppe', 'schluessel': 'gruppe_passwort'}
+        code, kopf, antwort = self.req('POST', '/api/anmelden', q)
+        self.assertEqual((code, antwort.get('hinweise_noetig')), (409, True))   # erst nach geprüftem Passwort
+        self.assertNotIn(b'set-cookie', kopf)
+        self.assertEqual(self.req('POST', '/api/anmelden', {'login': 'gruppe', 'schluessel': 'falsch'})[0], 403)
+        self.anmelden('gruppe')                                                    # mit Kästchen: gespeichert
+        h = json.loads(self.path.read_text())['zugaenge']['gruppe']['hinweise']
+        self.assertEqual(h['fassung'], benutzer.hinweise_fassung())
+        code, kopf, _ = self.req('POST', '/api/anmelden', q)
+        self.assertEqual(code, 200)                                                # danach ohne Kästchen
+        self.assertIn(b'set-cookie', kopf)
+        seite = self.req('GET', '/anmelden')[2]
+        self.assertIn('<div id="hinweisblock" hidden>', seite.decode() if isinstance(seite, bytes) else seite)
 
     def test_sichtbarkeit_folgt_freigabe(self):
         c = self.anmelden('gruppe')

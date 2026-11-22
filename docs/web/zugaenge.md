@@ -37,6 +37,10 @@ Zugang X“.
 Login und Passwort auf `/anmelden`. Die Sitzung (Cookie `kc_zugang2`, 30 Tage) ist mit dem Adminpasswort und dem
 Passwort-Hash des Zugangs signiert: ein neues Passwort oder „aktiv“ aus beendet alle Sitzungen dieses Zugangs.
 Höchstens zehn Fehlversuche je Adresse und Minute.
+Die Kenntnisnahme der [Datenschutzhinweise](datenschutz.md#kenntnisnahme-bei-der-anmeldung) wird einmal je Fassung
+gespeichert (Feld `hinweise` am Zugang: Prüfsumme der Seite, Datum). Das Kästchen erscheint erst nach richtigem
+Login und Passwort (Antwort 409) und nur, solange die aktuelle Fassung nicht bestätigt ist; ein falsches Passwort
+verrät davon nichts.
 
 ## Verwaltung
 

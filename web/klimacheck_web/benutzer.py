@@ -54,6 +54,27 @@ def registrierungsdaten(email, alias):
     return email, alias
 
 
+DATENSCHUTZ = Path(__file__).with_name("static") / "datenschutz.html"
+
+
+def hinweise_fassung() -> str:
+    """Fassung der Datenschutzhinweise: Prüfsumme der ausgelieferten Seite (ändert sich nur mit ihrem Inhalt)."""
+    try:
+        return hashlib.sha256(DATENSCHUTZ.read_bytes()).hexdigest()[:16]
+    except OSError:
+        return "fehlt"
+
+
+def hinweise_eintrag_gueltig(h) -> bool:
+    return (isinstance(h, dict) and set(h) == {"fassung", "bestaetigt_utc"}
+            and all(isinstance(h[k], str) and 0 < len(h[k]) <= 40 for k in h))
+
+
+def hinweise_bestaetigt(eintrag: dict) -> bool:
+    """Kenntnisnahme der aktuellen Fassung schon gespeichert (einmal je Fassung, nicht bei jeder Anmeldung)."""
+    return (eintrag.get("hinweise") or {}).get("fassung") == hinweise_fassung()
+
+
 def pruefe(d):
     if not isinstance(d, dict) or not {"benutzer"} <= set(d) or set(d) - {"benutzer", "szenarioeigentum", "laufordnung", "referenzen", "arbeitsraeume"} or not isinstance(d["benutzer"], dict):
         raise ValueError("Nutzerkonfiguration: Objekt benutzer erwartet")
@@ -72,7 +93,8 @@ def pruefe(d):
                 or any(ord(c) < 32 or ord(c) == 127 for c in kennung)):
             raise ValueError("Kennung: 1–200 Zeichen, keine Rand-Leerzeichen oder Steuerzeichen")
         if (not isinstance(n, dict) or not {"token", "profil", "sitzungsrevision"} <= set(n)
-                or set(n) - {"token", "profil", "sitzungsrevision", "projekt", "startszenario", "projekte", "szenarien", "zugangs_id", "konto"}):
+                or set(n) - {"token", "profil", "sitzungsrevision", "projekt", "startszenario", "projekte", "szenarien", "zugangs_id", "konto", "hinweise"}
+                or ("hinweise" in n and not hinweise_eintrag_gueltig(n["hinweise"]))):
             raise ValueError("Nutzereintrag: token, profil, sitzungsrevision sowie projekt/startszenario erwartet")
         if "konto" in n:
             konto = n["konto"]
@@ -199,6 +221,26 @@ class Benutzer:
         with profile._sperre:
             return self._lesen()
 
+    def hinweise_bestaetigen(self, *, zugang_id=None, kennung=None):
+        """Kenntnisnahme der aktuellen Datenschutzhinweise mit Datum speichern (Modell 2: Zugangs-id, Modell 1: Kennung)."""
+        eintrag = {"fassung": hinweise_fassung(),
+                   "bestaetigt_utc": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        with profile._sperre:
+            d = self._lesen()
+            if modell2(d):
+                z = za.nach_id(d, zugang_id)
+                if z is None:
+                    raise KeinZugang("Zugang nicht gefunden")
+                z["hinweise"] = eintrag
+                self._schreiben(za.pruefe(d))
+            else:
+                n = d["benutzer"].get(kennung)
+                if n is None:
+                    raise KeinZugang("Zugang nicht gefunden")
+                n["hinweise"] = eintrag
+                self._schreiben(pruefe(d))
+        return eintrag
+
     def registrieren(self, email, alias, profil_id):
         """Registrierungsantrag ohne aktivierte Sitzung oder freigegebene Eingaben."""
         email, alias = registrierungsdaten(email, alias)
@@ -213,6 +255,8 @@ class Benutzer:
             d["benutzer"]["konto_" + uid] = {
                 "zugangs_id": uid, "token": token_neu(), "profil": profil_id, "sitzungsrevision": 1,
                 "konto": {"email": email, "alias": alias, "freigegeben": False},
+                "hinweise": {"fassung": hinweise_fassung(),             # bei der Registrierung bestätigt
+                             "bestaetigt_utc": datetime.now(timezone.utc).isoformat(timespec="seconds")},
                 "projekt": None, "startszenario": None, "projekte": [],
             }
             self._schreiben(pruefe(d))
@@ -474,8 +518,8 @@ SEITE = """<!doctype html><html lang="de"><head><meta charset="utf-8">
 input,button{font:inherit;padding:.5rem}input{width:100%;box-sizing:border-box;margin:.6rem 0}input[type=checkbox]{width:auto;margin-right:.5rem}.hinweise{display:block;margin:.8rem 0;line-height:1.5}#m{color:#a8231c}</style>
 </head><body><h1>KlimaCheck</h1><p>Bitte das persönliche Zugangstoken oder das Token deiner Gruppe eingeben.</p>
 <form id="f"><label>Zugangstoken <input id="s" type="password" autocomplete="current-password" required></label>
-<p><a href="/datenschutz" target="_blank" rel="noopener">Impressum und Datenschutzhinweise lesen</a></p>
-<label class="hinweise"><input id="hinweise" type="checkbox" required>Ich habe die Hinweise zur Kenntnis genommen. Beim Löschen meines Zugangs bleiben Projekte und Ergebnisse sowie deren offene Lizenzen erhalten.</label>
+<p><a href="/datenschutz" target="_blank" rel="noopener">Impressum und Datenschutzhinweise</a> <small>(einmal bestätigen; erneut nur, wenn sie sich ändern)</small></p>
+<div id="hinweisblock" hidden><label class="hinweise"><input id="hinweise" type="checkbox">Ich habe die Hinweise zur Kenntnis genommen. Beim Löschen meines Zugangs bleiben Projekte und Ergebnisse sowie deren offene Lizenzen erhalten.</label></div>
 <button>Anmelden</button></form><p id="m" role="status"></p><a href="/admin">Admin-Anmeldung</a>
 <details><summary>Zugang beantragen</summary>
 <form id="registrierung"><label>E-Mail-Adresse <input id="regmail" type="email" autocomplete="email" maxlength="254" required></label>
@@ -486,7 +530,8 @@ input,button{font:inherit;padding:.5rem}input{width:100%;box-sizing:border-box;m
 <script>document.getElementById('f').onsubmit=async e=>{e.preventDefault();const m=document.getElementById('m');
 try{const r=await fetch('/api/anmelden',{method:'POST',headers:{'Content-Type':'application/json'},
 body:JSON.stringify({schluessel:document.getElementById('s').value,hinweise_gelesen:document.getElementById('hinweise').checked})});
-if(r.ok){location.href='/'}else{const d=await r.json();m.textContent=d.detail||'Anmeldung abgelehnt'}}
+if(r.ok){location.href='/'}else{const d=await r.json();m.textContent=d.detail||'Anmeldung abgelehnt';
+ if(r.status===409&&d.hinweise_noetig){const h=document.getElementById('hinweise');document.getElementById('hinweisblock').hidden=false;h.required=true;h.focus()}}}
 catch(e){m.textContent='Anmeldung nicht erreichbar. Bitte erneut versuchen.'}};
 document.getElementById('registrierung').onsubmit=async e=>{
  e.preventDefault();const form=e.currentTarget,b=form.querySelector('button'),m=document.getElementById('regmeldung');b.disabled=true;
@@ -506,12 +551,13 @@ input,button{font:inherit;padding:.5rem}input{width:100%;box-sizing:border-box;m
 </head><body><h1>KlimaCheck</h1><p>Bitte mit dem Login und Passwort deines Zugangs (persönlich oder Gruppe) anmelden.</p>
 <form id="f"><label>Login <input id="l" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
 <label>Passwort <input id="s" type="password" autocomplete="current-password" required></label>
-<p><a href="/datenschutz" target="_blank" rel="noopener">Impressum und Datenschutzhinweise lesen</a></p>
-<label class="hinweise"><input id="hinweise" type="checkbox" required>Ich habe die Hinweise zur Kenntnis genommen.</label>
+<p><a href="/datenschutz" target="_blank" rel="noopener">Impressum und Datenschutzhinweise</a> <small>(einmal bestätigen; erneut nur, wenn sie sich ändern)</small></p>
+<div id="hinweisblock" hidden><label class="hinweise"><input id="hinweise" type="checkbox">Ich habe die Hinweise zur Kenntnis genommen.</label></div>
 <button>Anmelden</button></form><p id="m" role="status"></p>
 <p>Noch kein Zugang? Bitte bei der Projektleitung melden.</p><a href="/admin">Admin-Anmeldung</a>
 <script>document.getElementById('f').onsubmit=async e=>{e.preventDefault();const m=document.getElementById('m');
 try{const r=await fetch('/api/anmelden',{method:'POST',headers:{'Content-Type':'application/json'},
 body:JSON.stringify({login:document.getElementById('l').value,schluessel:document.getElementById('s').value,hinweise_gelesen:document.getElementById('hinweise').checked})});
-if(r.ok){location.href='/'}else{const d=await r.json();m.textContent=d.detail||'Anmeldung abgelehnt'}}
+if(r.ok){location.href='/'}else{const d=await r.json();m.textContent=d.detail||'Anmeldung abgelehnt';
+ if(r.status===409&&d.hinweise_noetig){const h=document.getElementById('hinweise');document.getElementById('hinweisblock').hidden=false;h.required=true;h.focus()}}}
 catch(e){m.textContent='Anmeldung nicht erreichbar. Bitte erneut versuchen.'}};</script></body></html>"""

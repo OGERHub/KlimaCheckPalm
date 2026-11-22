@@ -333,15 +333,27 @@ class NutzerAPI(unittest.TestCase):
         self.assertIn(b'90 Tagen', seite)
         login = self.req('GET', '/anmelden')[2].decode()
         self.assertIn('href="/datenschutz"', login)
-        self.assertIn('id="hinweise" type="checkbox" required', login)
+        self.assertIn('<div id="hinweisblock" hidden>', login)                 # Kästchen erst auf Nachfrage
+        self.assertNotRegex(login, r'<input[^>]*id="hinweise"[^>]*\bchecked\b')   # nie vorbelegt
         for wert in (None, False, 'true'):
             d = {'schluessel': self.token}
             if wert is not None:
                 d['hinweise_gelesen'] = wert
-            code, headers, _ = asyncio.run(hilfe.asgi(self.h.server.app, 'POST', '/api/anmelden', d))
-            self.assertIn(code, (400, 422))
+            code, headers, antwort = asyncio.run(hilfe.asgi(self.h.server.app, 'POST', '/api/anmelden', d))
+            self.assertIn(code, (409, 422))
             self.assertNotIn(b'set-cookie', headers)
+        code, _, antwort = asyncio.run(hilfe.asgi(self.h.server.app, 'POST', '/api/anmelden', {'schluessel': 'falsch'}))
+        self.assertEqual(code, 403)                                    # falsches Token: keine Nachfrage, nichts verraten
         self.assertEqual(self.req('POST', '/api/anmelden', {'schluessel': self.token, 'hinweise_gelesen':True})[0], 200)
+        eintrag = next(n for n in json.loads(self.path.read_text())['benutzer'].values() if n['token'] == self.token)
+        self.assertEqual(eintrag['hinweise']['fassung'], benutzer.hinweise_fassung())
+        code, headers, _ = asyncio.run(hilfe.asgi(self.h.server.app, 'POST', '/api/anmelden', {'schluessel': self.token}))
+        self.assertEqual(code, 200)                                    # einmal bestätigt: ohne Kästchen
+        self.assertIn(b'set-cookie', headers)
+        with patch.object(benutzer, 'hinweise_fassung', return_value='neue_fassung'):
+            code, _, antwort = asyncio.run(hilfe.asgi(self.h.server.app, 'POST', '/api/anmelden', {'schluessel': self.token}))
+            self.assertEqual(code, 409)                                # geänderte Hinweise: erneut nachfragen
+            self.assertIn('geändert', antwort['detail'] if isinstance(antwort, dict) else antwort.decode())
 
     def test_abmelden_loescht_alle_zugangscookies_ohne_datenaenderung(self):
         vorher = self.path.read_bytes()
@@ -380,7 +392,9 @@ class NutzerAPI(unittest.TestCase):
         for cookie in (None, 'kc_nutzer=ungueltig'):
             self.assertEqual(self.req('DELETE', '/api/zugang', cookie=cookie)[0], 403)
         self.assertEqual(self.req('DELETE', '/api/zugang', admin=True)[0], 403)
+        self.assertEqual(self.path.read_bytes(), vorher)
         cookie = self.login()
+        vorher = self.path.read_bytes()            # erste Anmeldung speichert die Kenntnisnahme der Datenschutzhinweise
         self.assertEqual(self.req('DELETE', '/api/zugang', cookie=cookie, headers={'Origin':'https://fremd.example'})[0], 403)
         self.assertEqual(self.path.read_bytes(), vorher)
         with patch.dict(os.environ, {'KC_PUBLIC_MODE':'0'}):

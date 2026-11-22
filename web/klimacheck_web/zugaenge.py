@@ -110,6 +110,10 @@ def pruefe(d: dict) -> dict:
         ids.add(z["id"]); logins.add(key)
         if type(z.get("beobachter", False)) is not bool or type(z.get("aktiv", True)) is not bool:
             raise ValueError(f"Zugang {key}: Schalter müssen wahr/falsch sein")
+        h = z.get("hinweise")
+        if h is not None and not (isinstance(h, dict) and set(h) == {"fassung", "bestaetigt_utc"}
+                                  and all(isinstance(v, str) and 0 < len(v) <= 40 for v in h.values())):
+            raise ValueError(f"Zugang {key}: Eintrag zu den Datenschutzhinweisen ungültig")
     for sid, p in d["projekte"].items():
         if not KENNUNG.match(sid):
             raise ValueError(f"Projekt {sid!r}: ungültige Kennung")

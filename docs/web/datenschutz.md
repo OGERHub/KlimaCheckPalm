@@ -61,7 +61,7 @@ Die Schule bleibt für ihre eigene Entscheidung über den Einsatz und dessen
 Rechtsgrundlage verantwortlich. Ein externer persönlicher Server hebt das nicht
 auf. Soweit Einwilligungen erforderlich sind, sind deren Freiwilligkeit und die
 erforderliche Beteiligung der Sorgeberechtigten gesondert sicherzustellen. Ein
-Häkchen bei der Tokenanmeldung ersetzt dies nicht. Eine Verarbeitung auf Weisung
+Häkchen bei der Anmeldung ersetzt dies nicht. Eine Verarbeitung auf Weisung
 einer Schule oder eine gemeinsam bestimmte Datenverarbeitung ist vor ihrem Einsatz
 entsprechend zu regeln. Die [Einsatzregelung](datenschutz-pruefvermerk.md#schulen-und-minderjährige-bundeslandübergreifende-einsatzregelung)
 erläutert diese Rollen bundeslandübergreifend.
@@ -197,8 +197,11 @@ E-Mail poststelle@datenschutz.hessen.de.
 
 ## Kenntnisnahme bei der Anmeldung
 
-Bei der Tokenanmeldung bestätigst du, dass du diese Hinweise zur Kenntnis genommen
-hast. Das ist keine pauschale Einwilligung und kein Verzicht auf Datenschutzrechte.
+Bei der ersten Anmeldung (mit Login und Passwort oder mit Token) bestätigst du, dass du
+diese Hinweise zur Kenntnis genommen hast. Gespeichert werden dazu nur Datum und Fassung
+dieser Hinweise (eine Prüfsumme der Seite) bei deinem Zugang, damit nicht bei jeder
+Anmeldung erneut gefragt wird. Ändern sich die Hinweise, fragt KlimaCheck einmal neu.
+Das ist keine pauschale Einwilligung und kein Verzicht auf Datenschutzrechte.
 Die Bestätigung ersetzt keine gegebenenfalls erforderliche schulische Zustimmung
 oder Beteiligung der Sorgeberechtigten.
 
