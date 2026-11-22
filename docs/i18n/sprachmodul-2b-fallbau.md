@@ -67,7 +67,7 @@ Z. 148 ist kein `msg.common.out_of_range`: Der Parameter ist ein Raster, kein Fe
 |---:|---|---|---|---|
 | 198 | {name}: Raster passt nicht zu Zellgröße {zelle_m} m und Drehung {drehung}° | `msg.case_build.raster_grid_mismatch` | `raster`, `cell_size_m`, `rotation_deg` | |
 | 202 | {name}: CRS EPSG:{epsg}, Paket verlangt EPSG:{soll} | `msg.case_build.raster_crs_mismatch` | `raster`, `epsg`, `expected_epsg` | |
-| 206 | {name}: Ursprung ({c}, {f}) weicht von {bezug} ({c}, {f}) ab; Raster wären gegeneinander verschoben | `msg.case_build.raster_origin_mismatch` | `raster`, `x`, `y`, `reference_raster`, `reference_x`, `reference_y` | |
+| 206 | {name}: Ursprung ({c}, {f}) weicht von {bezug} ({c}, {f}) ab; Raster wären gegeneinander verschoben | `msg.case_build.raster_origin_mismatch` | `raster`, `origin_x`, `origin_y`, `reference_raster`, `reference_origin_x`, `reference_origin_y` (Koordinaten im CRS des Pakets) | |
 | 300 | nur Höhen über Grund (`hoehenbezug`) | kein Meldungstext: Wertcode `height_reference: "above_ground_only"` (Prüfbogen 1, E) | – | |
 
 ## C. Rechengitter (`domain.py`)
@@ -95,7 +95,7 @@ Z. 148 ist kein `msg.common.out_of_range`: Der Parameter ist ein Raster, kein Fe
 | treiber 291 | Gebäudesatz {code}: {n} Fensterschichten, PALM verlangt {NZW} | `msg.case_build.building_set_window_layer_count` | `code`, `layer_count`, `required_count` | |
 | treiber 368 | pavement_type {t}: kein PALM-Belagaufbau in der Materialdatenbank | `msg.case_build.pavement_build_up_missing` | `pavement_type` | |
 | treiber 376 | pavement_type {t}: Belagaufbau ohne Schichten | `msg.case_build.pavement_build_up_empty` | `pavement_type` | |
-| baum 36 | palm_csd nicht gefunden unter {pfad} (KC_PALM_CSD setzen) | `msg.case_build.palm_csd_not_found` | `path`, `env_var` = `KC_PALM_CSD` (`RuntimeError`, HTTP 500; Detailtiefe siehe unten) | |
+| baum 36 | palm_csd nicht gefunden unter {pfad} (KC_PALM_CSD setzen) | `msg.case_build.palm_csd_not_found` | `env_var` = `KC_PALM_CSD`; `path` nur Protokoll (`RuntimeError`, HTTP 500; Detailtiefe siehe unten) | |
 | baum 70 | Gattung {g!r} nicht in palm_csd tree_defaults | `msg.case_build.genus_not_in_palm_csd` | `genus` | |
 | baum 84–88 | „Maßnahme“, „Baumbibliothek (…)“, „palm_csd tree_defaults.csv“ | kein Meldungstext: Herkunft je Parameter `{source, reference}` (Prüfbogen 1, E) | – | |
 | baum 105 | PALM-Baum bei ({x}, {y}) außerhalb des Gebiets | `msg.case_build.palm_tree_outside_domain` | `x_m`, `y_m` | |

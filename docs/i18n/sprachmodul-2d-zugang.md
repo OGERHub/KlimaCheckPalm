@@ -56,6 +56,7 @@ Folgende Stellen gehören nur zu Modell 1 und entfallen (keine Codes):
 | `benutzer.py` | 253, 270, 272, 275, 285, 288, 293, 418, 468, 512 | Selbstregistrierung, Arbeitsraum, Speichern der Nutzerliste, Tokensignatur, Tokenanmeldung, Auflösen |
 | `benutzer.py` | 239 | `hinweise_bestaetigen` für Kennungen aus Modell 1 |
 | `benutzer.py` | 515 | Anmeldeseite mit Tokenfeld (`SEITE`) |
+| `zugaenge.py` | 482, 503, 513, 524 | `migrieren`: Meldungen des Migrationswerkzeugs; bleiben als englischer Text im Code (Werkzeug, Schicht 5b), keine Codes |
 | `server.py` | 69, 152–166, 173–178 | Kontenprüfung und Projektzuordnung von Modell 1, darunter Z. 158, 160 |
 | `server.py` | 450, 509, 516, 582, 616, 622, 880, 884, 900, 905, 911, 914, 1072, 1076, 1079, 1085 | Arbeitsräume, Registrierung, Tokenanmeldung, Selbstlöschen (Z. 616 „Kein individueller Tokenzugang im LAN-Modus“ verweist auf Modell 1), Einzelfreigabe von Läufen, alte Nutzerliste |
 
@@ -122,12 +123,12 @@ höchstens im Protokoll.
 | zugaenge 234, 372 | Loginname ist vergeben | `msg.access.login_name_taken` | `login` (neu) | |
 | zugaenge 361 | Zugang {login} gibt es nicht | `msg.access.admin_access_not_found` | `login` (vom Admin eingegeben; eigener Code, weil `access_not_found` parameterlos ist) | |
 | server 841 | Zugang gibt es nicht (Admin-Ansicht) | `msg.access.admin_access_not_found` | `login` (neu) | |
-| zugaenge 366 | Profil {pid} gibt es nicht | `msg.access.teaching_profile_not_found` | `profile` | |
+| zugaenge 366 | Profil {pid} gibt es nicht | `msg.access.teaching_profile_not_found` | `profile_id` (Runde 11) | |
 | zugaenge 388 | {feld}: wahr oder falsch | `msg.common.boolean_required` (Prüfbogen 1) | `field` (`access.observer`, `access.active`) | |
 | zugaenge 393 | Alias: 1–60 Zeichen, keine E-Mail-Adresse, kein HTML | `msg.access.alias_invalid` | `max_length` = 60 | |
 | zugaenge 403 | Zugang besitzt Projekte: zuerst Eigentum übertragen | `msg.access.access_owns_projects` | (neu: `projects`) | |
 | zugaenge 412 | Projektkennung ungültig | `msg.access.project_id_invalid` | – | |
-| zugaenge 342 | Projektkennung ist vergeben | `msg.access.project_id_taken` | `project` (neu) | |
+| zugaenge 342 | Projektkennung ist vergeben | `msg.access.project_id_taken` | `project_id` (neu) | |
 | server 1112 | Projektkennung nicht frei. Bitte erneut versuchen. | `msg.access.project_id_generation_failed` | – (andere Lage als Z. 342: zufällige Kennung nach 20 Versuchen) | |
 | zugaenge 422 | Bereichskennung: a–z, 0–9, _ | `msg.access.area_id_invalid` | – | |
 | zugaenge 425 | Bereichsname: 1–80 Zeichen | `msg.access.area_name_length` | `max_length` = 80 | |
@@ -147,6 +148,10 @@ und beim Speichern jeder Admin-Aktion; ein Treffer heißt, dass die Datei von Ha
 Programmfehler vorliegt. Entschieden 22.11.: ein Code `msg.access.user_file_invalid`; der englische Diagnosetext (Stelle,
 Schlüssel) steht intern als `diagnostic_detail` und nur im Serverprotokoll. Das HTTP-Feld `detail` bleibt der für
 Aufrufer bestimmte Meldungstext. Die 13 Sätze werden nicht einzeln übersetzt; `benutzer.py` Z. 203 geht darin auf.
+
+| Datei, Z. | Text heute | Schlüssel | Parameter | OK? |
+|---|---|---|---|---|
+| zugaenge 92–128, benutzer 203 | 13 Strukturprüfungen der Nutzerdatei | `msg.access.user_file_invalid` | –; `diagnostic_detail` nur Protokoll | |
 
 ## E. Projekte und Szenarien anlegen
 

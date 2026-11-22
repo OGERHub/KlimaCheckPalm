@@ -54,13 +54,13 @@ weil die Abhilfe verschieden ist.
 | Z. | Text heute | Schlüssel | Parameter | OK? |
 |---:|---|---|---|---|
 | 188 | Profilkennung: 1–32 Zeichen a–z, 0–9, _ | `msg.teaching_profile.profile_id_invalid` | `max_length` = 32 | |
-| 191 | {name}: Titel nötig (bis 200 Zeichen) | `msg.teaching_profile.title_length` | `profile`, `max_length` = 200 | |
+| 191 | {name}: Titel nötig (bis 200 Zeichen) | `msg.teaching_profile.title_length` | `profile_id`, `max_length` = 200 | |
 | 185 | Aktives Profil fehlt | `msg.teaching_profile.active_missing` | – | |
 | 150 | Assistent: Text fehlt oder ist zu lang | `msg.teaching_profile.assistant_text_invalid` | (neu: `max_length`; je Feld 100, 120, 1000 oder 2000) | |
 | 154 | Assistent: zwei bis fünf vorhandene Bausteine auswählen | `msg.teaching_profile.assistant_step_count` | `min_count` = 2, `max_count` = 5 | |
 | 170 | Assistent: Überblick zuerst, Prüfen zuletzt; jeden Baustein höchstens einmal | `msg.teaching_profile.assistant_step_order` | – | |
 | 242 | Rechnung: Puffer 0,25 bis 10 | `msg.common.out_of_range` | `field` = `simulation.buffer_factor`, `min` 0.25, `max` 10 (eingeschlossen, wie `fallrezept.py` Z. 62) | |
-| 244 | Rechnung: Umgebung 0 bis 300, Ensemble 0 bis 99 | `msg.common.out_of_range` | aufgeteilt in zwei Feldprüfungen: `simulation.context_m` 0–300 und `simulation.ensemble` 0–99. `pruefe` bricht beim ersten Fehler ab; es erscheint also die erste verletzte Grenze, nach der Korrektur gegebenenfalls die zweite | |
+| 244 | Rechnung: Umgebung 0 bis 300, Ensemble 0 bis 99 | `msg.common.out_of_range` | `field`, `min`, `max`; aufgeteilt in zwei Feldprüfungen: `simulation.context_m` 0–300 und `simulation.ensemble` 0–99. `pruefe` bricht beim ersten Fehler ab; es erscheint also die erste verletzte Grenze, nach der Korrektur gegebenenfalls die zweite | |
 | 246 | Rechnung: 0 <= von < bis <= 24 | `msg.teaching_profile.time_window_invalid` (nicht `msg.case_recipe.time_window_or_utc_offset_invalid`: andere Bedingung, ohne UTC-Versatz) | – | |
 | 235 | Rechnung: tag = JJJJ-MM-TT | `msg.common.date_required` | `field` = `simulation.date` | |
 | 240 | Rechnung: modus = les/oberflaeche | `msg.teaching_profile.mode_invalid` | `allowed` = [`les`, `surface`] | |
@@ -82,8 +82,13 @@ Dieselbe Strukturprüfung läuft auf zwei Wegen; der Aufrufer wählt den Code:
 | Speichern über den Admin-Endpunkt (`Profile.speichern`) | `msg.teaching_profile.save_request_invalid` | Die gesendeten Profildaten sind ungültig; Eingabe prüfen und erneut speichern |
 
 In beiden Fällen steht der englische `diagnostic_detail` (Stelle, Schlüssel) nur im Serverprotokoll; HTTP-`detail` ist
-der Meldungstext (Prüfbogen 4, Entscheidung 2). Betroffen: Z. 120, 127, 129 (`_objekt`, `_liste`), 147, 165, 167, 174,
-183, 197, 199, 203, 208, 211, 217, 219, 221, 224, 230, 238, 250, 263, 267: 22 Stellen. Beim Speichern entstehen sie,
+der Meldungstext (Prüfbogen 4, Entscheidung 2).
+
+| Datei | Zeilen | Inhalt |
+|---|---|---|
+| `profile.py` | 120, 127, 129, 147, 165, 167, 174, 183, 197, 199, 203, 208, 211, 217, 219, 221, 224, 230, 238, 250, 263, 267 | 22 Strukturprüfungen (`_objekt`, `_liste`, Typen, unbekannte Schlüssel) |
+
+Beim Speichern entstehen sie,
 wenn die Anfrage strukturell nicht zum Schema passt (Editorfehler, eigener Aufruf des Endpunkts); beim Laden, wenn die
 Datei von Hand oder durch ein älteres Programm verändert wurde.
 

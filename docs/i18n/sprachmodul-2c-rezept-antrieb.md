@@ -105,7 +105,7 @@ Die Freigabe- und Profilprüfungen derselben Route (`server.py` Z. 1650, 1679, 1
 | speicher 593 | Messreihe {kennung!r} gibt es nicht (gebaut mit antrieb_bauen.py oder reihe_bauen.py) | `msg.forcing.series_not_found` | `series` (Reihenkennung, siehe unten) | |
 | speicher 783 | Messreihe {reihe} gibt es nicht (Protokoll aus antrieb_bauen.py) | **zusammengelegt** mit Z. 593 | `series` (Reihenkennung, siehe unten); `path` nur Protokoll | |
 | speicher 601 | Messreihe {kennung}: keine Stunden am {tag} | `msg.forcing.series_no_hours_on_date` | `series`, `date` | |
-| speicher 628 | Meteo-Profil {name!r} gibt es nicht | `msg.forcing.profile_not_found` | `profile` | |
+| speicher 628 | Meteo-Profil {name!r} gibt es nicht | `msg.forcing.profile_not_found` | `forcing_name` (Name des Meteo-Profils, Runde 2) | |
 | speicher 632 | Profilname: 1–24 Zeichen a–z, 0–9, _ (nicht 'heisser_tag') | `msg.forcing.profile_name_invalid` | `max_length` = 24, `reserved_name` = `hot_day` (Antriebsname nach Tabelle F) | |
 | speicher 644 | Profil: t_min < t_max, rh_min < rh_max, Wind >= 0 (0 = windstill), z0 > 0 | `msg.forcing.profile_values_inconsistent` | – | |
 | speicher 841 | Wetter: Min < Max, Feuchte 0–100 %, Wind ≥ 0, Rauigkeit > 0, Richtung 0–360° | `msg.forcing.weather_values_invalid` | – (prüft mehr als Z. 644: Feuchte- und Richtungsgrenzen; deshalb eigener Code) | |

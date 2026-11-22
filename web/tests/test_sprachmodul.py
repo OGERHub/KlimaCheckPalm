@@ -186,6 +186,16 @@ class Schicht4Abdeckung(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
+class Meldungscodes(unittest.TestCase):
+    """Gesamtkontrolle der Prüfbögen: gleicher Code, gleicher Parametervertrag; keine Serverpfade öffentlich."""
+
+    def test_boegen_widerspruchsfrei(self):
+        import subprocess
+        r = subprocess.run([sys.executable, str(WEB.parent / "scripts" / "meldungscodes.py"), "--check"],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
 class Meldungsliste(unittest.TestCase):
     """scripts/meldungsliste.py: Befunde der Durchsicht (22.11.2026) als Regressionstest."""
 

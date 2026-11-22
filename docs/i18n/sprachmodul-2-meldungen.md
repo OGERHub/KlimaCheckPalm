@@ -86,7 +86,7 @@ Zahlen aus dem ersten Lauf; gerundet, weil `server.py` (78) auf mehrere Bereiche
 | 57 | Zeitfenster oder UTC-Versatz ungültig | `msg.case_recipe.time_window_or_utc_offset_invalid` | – | |
 | 62 | {k}: außerhalb {unten} bis {oben} | `msg.common.out_of_range` | `field`, `min`, `max` | |
 | 64 | kontext: Zahl erforderlich | `msg.common.number_required` | `field` (= `simulation.context_m`) | |
-| 66 | minuten: größer null und höchstens das gewählte Zeitfenster | `msg.case_recipe.les_minutes_invalid` | `max_min` (Länge des Zeitfensters, im Code berechnet; Grenzwert nach B7) | |
+| 66 | minuten: größer null und höchstens das gewählte Zeitfenster | `msg.case_recipe.les_minutes_invalid` | `max_duration_min` (Länge des Zeitfensters in Minuten, im Code berechnet; Grenzwert nach B7; nicht `max_min`, das mit `min`/`max` verwechselbar wäre) | |
 | 68 | Ensemble und verkürzte LES nur im LES-Modus | `msg.case_recipe.ensemble_requires_les` | – | |
 | 74 | Nichtleerer Dateipfad erforderlich | `msg.common.path_required` | – | |
 | 84 | Nicht unterstützte Fallrezeptversion | `msg.case_recipe.version_unsupported` | `version` (neu, angegebene Version) | |
@@ -94,19 +94,19 @@ Zahlen aus dem ersten Lauf; gerundet, weil `server.py` (78) auf mehrere Bereiche
 | 92 | Genau eine Basis und genau ein Wetterantrieb erforderlich | `msg.case_recipe.base_and_forcing_required` | – | |
 | 197 | Eindeutige Basis und Wetterantrieb erforderlich | **zusammengelegt** mit Z. 92 | – | |
 | 94 | Szenario nur mit Standortpaket | `msg.case_recipe.scenario_requires_site_package` | – | |
-| 96 | Mindestwind nur mit Messreihe | `msg.case_recipe.wind_min_requires_series` | – | |
+| 96 | Mindestwind nur mit Messreihe | `msg.forcing.wind_min_requires_series` (Bereich nach Vorgang, [Prüfbogen 3](sprachmodul-2c-rezept-antrieb.md), A) | – | |
 | 99 | Projekt-/Domain-/Szenariokennung fehlt | `msg.case_recipe.project_ids_missing` | – | |
 | 102 | Domain widerspricht der Laufkennzeichnung | `msg.case_recipe.domain_conflicts_run_label` | – | |
-| 104 | Unbekanntes Ausgabeprofil | `msg.case_recipe.output_profile_unknown` | `profile` (neu, angegebenes Profil) | |
+| 104 | Unbekanntes Ausgabeprofil | `msg.case_recipe.output_profile_unknown` | `output_profile` (neu, angegebenes Ausgabeprofil; nicht `profile`, das ist das Unterrichtsprofil) | |
 | 107 | Notizen: Textwerte mit gültigen Schlüsseln erforderlich | `msg.case_recipe.notes_invalid` | – | |
 | 110 | {k} widerspricht der Projektzuordnung | `msg.case_recipe.conflicts_project_assignment` | `field` | |
 | 119 | Ausführungsangaben müssen vollständig sein | `msg.case_recipe.execution_incomplete` | – | |
 | 124 | Ungültige Eingabeprüfsummen | `msg.case_recipe.input_checksums_invalid` | – | |
-| 150 | Erforderliche Eingabedatei fehlt | `msg.case_recipe.input_file_missing` | ohne Parameter, solange die Prüfung mit `any` beim ersten Fehlen abbricht; `files` (Liste) erst, wenn sie alle fehlenden sammelt | |
+| 150 | Erforderliche Eingabedatei fehlt | `msg.case_recipe.input_file_missing` | – (solange die Prüfung mit `any` beim ersten Fehlen abbricht; `files` als Liste erst, wenn sie alle fehlenden sammelt) | |
 | 155 | Eingaben seit Rezeptvorbereitung verändert: + Liste | `msg.case_recipe.inputs_changed` | `inputs` (Liste; heute angehängt, vom Skript nicht als Platzhalter erkannt) | |
-| 166 | Bereits eingefrorene Datei unterscheidet sich: {p} | `msg.case_recipe.frozen_file_differs` | `file` | |
-| 236 | Eingefrorene Eingabe unterscheidet sich: {ziel} | **zusammengelegt** mit Z. 166 | `file` | |
-| 252 | Bereits eingefrorenes Fallrezept unterscheidet sich: {p} | `msg.case_recipe.frozen_recipe_differs` | `file` | |
+| 166 | Bereits eingefrorene Datei unterscheidet sich: {p} | `msg.case_recipe.frozen_file_differs` | `file_name` (Dateiname ohne Pfad); `path` nur Protokoll (`{p}` ist heute der volle Serverpfad) | |
+| 236 | Eingefrorene Eingabe unterscheidet sich: {ziel} | **zusammengelegt** mit Z. 166 | `file_name`; `path` nur Protokoll | |
+| 252 | Bereits eingefrorenes Fallrezept unterscheidet sich: {p} | `msg.case_recipe.frozen_recipe_differs` | `file_name`; `path` nur Protokoll | |
 | 176 | Unbekannte Felder im idealen Wetter | `msg.forcing.ideal_day_unknown_fields` | `fields` (neu, Liste der unbekannten Felder) | |
 | 178 | Wetterparameter müssen endliche Zahlen sein | `msg.forcing.values_not_finite` | – | |
 | 201 | Ungültiges Szenario | `msg.case_recipe.scenario_invalid` | – | |
