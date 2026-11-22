@@ -41,7 +41,7 @@ Umsetzung von [ADR 0005](../adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.m
 - **Laufende Nummern ab 1** (Maßnahmen, Batch-Einträge), in Daten und Oberfläche; nur Rasterindizes bleiben 0-basiert.
 - Anzahlen heißen `*_count`, Kennungen `*_id`, Schalter `*_enabled`.
 - Freitexte (Herkunftshinweise, Lizenzen, Nachträge) bleiben Freitext und werden nicht übersetzt.
-- Markerdateien: `FERTIG` → `DONE`, `ABGEBROCHEN` → `ABORTED` (der Adapter setzt auch Dateinamen um); `BATCH` bleibt.
+- Markerdateien: `FERTIG` → `DONE`, `ABGEBROCHEN` → `ABORTED`, `WARTET` → `WAITING` (seit 22.11.2026, Inhalt JSON mit `reasons`, [Prüfbogen 7](sprachmodul-2g-lauf-batch.md)) (der Adapter setzt auch Dateinamen um); `BATCH` bleibt.
 - Antriebsnamen werden mit einer Tabelle umgestellt (`heisser_tag` → `hot_day`, `heiss37_*` → `hot37_*`, `try2015_hitze` → `try2015_heat` …; Runde 7, Tabelle F), gleich an allen Fundstellen.
 - Szenarioname `ist` wird `baseline`; bestehende Laufkennungen (`kc_liebig_ist_3`) bleiben Namen.
 
