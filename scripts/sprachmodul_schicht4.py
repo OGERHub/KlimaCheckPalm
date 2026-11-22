@@ -60,6 +60,26 @@ def schluessel_aus_bogen(text: str) -> dict[str, str]:
     return aus
 
 
+def zuordnungen(text: str) -> dict:
+    """1.0-Kennung → 1.1-Schlüssel aus dem Bogen: B (Feld), C ((Gruppe, Code) → Schlüssel), E (Katalogname)."""
+    aus = {"B": {}, "C": {}, "E": {}}
+    abschnitt = ""
+    for zeile in text.splitlines():
+        if zeile.startswith("## "):
+            abschnitt = zeile[3:4]
+            continue
+        if not zeile.startswith("| ") or zeile.startswith("|---"):
+            continue
+        z = spalten(zeile)
+        if abschnitt == "B" and len(z) >= 2 and z[1].startswith("`field."):
+            aus["B"][z[0].strip("`")] = z[1].strip("`")
+        elif abschnitt == "C" and len(z) >= 4 and "→" in z[1] and z[3].startswith("`"):
+            aus["C"][(z[0], z[1].split("→")[0].strip().strip("`"))] = z[3].strip("`")
+        elif abschnitt == "E" and len(z) >= 4 and z[3].startswith("`material."):
+            aus["E"][z[0].strip("`")] = z[3].strip("`")
+    return aus
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     g = ap.add_mutually_exclusive_group(required=True)

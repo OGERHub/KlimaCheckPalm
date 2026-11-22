@@ -37,7 +37,8 @@ Klammern sind verdoppelt (`{{code}}`) und gelten beim Abgleich mit dem Altbestan
    in `benutzer.py` und in `zugaenge.py`): Der zuständige Handler antwortet weiterhin mit HTTP 403.
 5. **HTTP-Übergang:** `detail` bleibt vorerst der Text als String, damit bestehende Aufrufer (`.detail` in acht JS/HTML-
    Dateien) unverändert laufen. Zusätzlich das Feld `message: {code, params, text}`, `text` in der gewählten Sprache.
-   Erst wenn die Oberfläche `message` liest, kann `detail` entfallen.
+   `detail` entfällt erst, wenn alle unterstützten Aufrufer `message` lesen. Ist die eigene Oberfläche der einzige
+   unterstützte Aufrufer, genügt deren Umstellung.
 6. **Parameter typisiert:** Zahlen bleiben Zahlen, Listen bleiben Listen (heute `", ".join(...)` im Text), Dateinamen und
    Kennungen wörtlich. Feldcodes (z. B. `simulation.buffer_factor`) bleiben in `params`; erst bei der Ausgabe wird
    daraus der Feldtitel der gewählten Sprache (Schicht 4, `field.<…>.title`).
@@ -121,13 +122,20 @@ Vertrag (B2).
 Übersicht über alle JSON-Dateien des Datenordners außer Protokoll, Zugangsdaten und Materialdatenbank (Schicht 6).
 Nur Zählungen und Pfade, keine Werte. Pfade von Laufdateien zusammengefasst (`*_bericht.json` usw.).
 
-**Regel Altbestand:** Migriert wird nur an den Migrationsfeldern (unten, `MIGRATION` im Skript) und nur gegen die
-Vorlagen ihres Erzeugers. In `params` kommen nur Werte, die sich aus dem Originaltext oder dem gespeicherten Kontext
-zuverlässig ableiten lassen. Mehrdeutige Treffer und Texte, für deren neue Vorlage ein Wert fehlt, bleiben als
-`{"code": "legacy_text", "text": {"de": …}}` erhalten.
+**Regel Altbestand:** Meldungen werden nur an den Meldungsfeldern migriert (unten, `MIGRATION` im Skript), und nur
+gegen die Vorlagen ihres Erzeugers. In `params` kommen nur Werte, die sich aus dem Originaltext oder dem gespeicherten
+Kontext zuverlässig ableiten lassen. **Innerhalb dieser Meldungsfelder** bleibt ein Text als
+`{"code": "legacy_text", "text": {"de": …}}` erhalten, wenn kein eindeutiges Muster passt oder Pflichtparameter
+fehlen. Alle anderen gespeicherten Stellen folgen ihrer eigenen Regel in der Tabelle unten (Code, Herkunftsangabe,
+Freitext, Schicht 3); `legacy_text` gilt dort nur, wo die Tabelle es nennt. In den Meldungsfeldern zählt das Skript
+jeden Text, auch wenn die Spracherkennung ihn nicht als deutsch erkennt (Regressionstest
+`web/tests/test_sprachmodul.py`, Klasse `Meldungsliste`).
 
-Stand der Migrationsfelder: `*_fall.json` `palm_anpassungen[]` 9 Texte, alle eindeutig (`palm_treiber.py` Z. 195: 2,
-Z. 597: 7); `ablage.json` `hinweis` 25 Texte, alle eindeutig (`ablegen.py` Z. 119). Keine mehrdeutigen, keine ohne Vorlage.
+Stand der Meldungsfelder (Lauf 22.11.2026): `*_fall.json` `palm_anpassungen[]` 9 von 9 Texten eindeutig
+(`palm_treiber.py` Z. 195: 2, Z. 597: 7); `ablage.json` `hinweis` 25 von 25 eindeutig (`ablegen.py` Z. 119). Keine
+mehrdeutigen, keine ohne Vorlage. Für `palm_anpassungen` liegen die Parameter zusätzlich strukturiert im selben Fall:
+`puffer.treiber.rauigkeit_begrenzt[]` (7 Fälle) und `puffer.treiber.paket_materialien.gruendach_unterbau[]` (1 Fall),
+`dz` im Fall; die Migration nimmt die Werte von dort und prüft sie gegen den Text.
 
 | Gespeicherte Stelle | Erzeuger | Vorkommen | Vorschlag | OK? |
 |---|---|---:|---|---|
@@ -152,5 +160,7 @@ oder Herkunftsangabe neu geschrieben oder bleibt Freitext bzw. `legacy_text`.
 1. Form B mit HTTP-Übergang über das Zusatzfeld `message`; `detail` bleibt vorerst String.
 2. Bereiche nach fachlichem Vorgang; `msg.common.*` nur bei gleicher Bedeutung und gleichem Parametervertrag.
 3. „neu“-Parameter gezielt (Version, unbekannte Felder, Ausgabeprofil); Dateiliste nur bei vollständiger Prüfung.
-4. Altbestand nur an den Migrationsfeldern, sonst und bei Mehrdeutigkeit `legacy_text`.
+4. Altbestand: Meldungen nur an den Meldungsfeldern migrieren; dort `legacy_text`, wenn kein eindeutiges Muster passt
+   oder Pflichtparameter fehlen. Übrige gespeicherte Stellen nach ihrer Regel in E.
+6. `detail` entfällt erst, wenn alle unterstützten Aufrufer `message` lesen.
 5. Herkunft der Baumparameter strukturiert je Parameter (`source`, `reference`).

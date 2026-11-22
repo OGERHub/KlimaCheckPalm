@@ -27,6 +27,13 @@ Ohne 5b, 6 und 7 bleiben rund **2300 Texte** für das deutsche Sprachmodul (Schi
   Ablage: `web/klimacheck_web/i18n/`. Probe mit Schicht 4 seit 22.11.2026 (311 Schlüssel), Test `web/tests/test_sprachmodul.py`.
 - Flache Schlüssel mit Bereich vorn: `ui.map.zoom_in`, `msg.scenario.material_unknown`, `report.limitations.soil_moisture_initial_fixed`,
   `quantity.utci.title`, `permission.run_simulations` (Codes aus den Runden 1–11 werden direkt Schlüssel).
+- **Grammatik der Sprachdateien** (festgelegt in `web/klimacheck_web/sprachmodul.py`, geprüft in
+  `web/tests/test_sprachmodul.py`): flaches JSON-Objekt Schlüssel → Text; Text ist eine `format()`-Vorlage mit
+  benannten Platzhaltern `{name}` (snake_case), ohne Umwandlung (`!r`) und ohne Formatangabe (`:.2f`); literale
+  Klammern verdoppelt (`{{`, `}}`), in der Ausgabe einfach. `{x!r}` und `{x:.2f}` dürfen nur im Inventar
+  (`meldungsliste.csv`) stehen, das alte Ausgabeformate wiedererkennen muss; typisierte Meldungsparameter folgen der
+  Grammatik der Sprachdateien. Vollständig geführte Sprachen (`VOLLSTAENDIG`, heute nur `de`) haben exakt die
+  deutsche Schlüsselmenge; andere dürfen Lücken haben, die der Test ausweist und die auf Deutsch zurückfallen.
 - Platzhalter `{name}` für Parameter von Meldungen. Zahlen und Einheiten werden dort formatiert, wo der Text ausgegeben
   wird: im Browser von der Oberfläche, bei serverseitigem HTML, README und GeoTIFF-Titeln vom jeweiligen Export.
   JSON-Berichte behalten Codes und typisierte Parameter.

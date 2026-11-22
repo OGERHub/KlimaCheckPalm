@@ -207,11 +207,13 @@ def daten_zaehlen(eintraege: list[dict], daten: Path) -> tuple[collections.Count
             elif isinstance(o, list):
                 for v in o:
                     gehen(v, pfad + "[]")
-            elif isinstance(o, str) and deutsch(o):
-                uebersicht[(art, re.sub(r"eintraege\.[^.]+", "eintraege.*", pfad))] += 1
-                if (art, pfad) in kandidaten:
+            elif isinstance(o, str):
+                if deutsch(o):
+                    uebersicht[(art, re.sub(r"eintraege\.[^.]+", "eintraege.*", pfad))] += 1
+                if (art, pfad) in kandidaten:                # Migrationsfelder: jeder Text zählt, ohne Spracherkennung
                     passend = [i for i, rx in kandidaten[(art, pfad)] if rx.match(o)]
                     z = zuordnung[(art, pfad)]
+                    z["gesamt"] += 1
                     if len(passend) == 1:
                         z["eindeutig"] += 1
                         z[f"vorlage {eintraege[passend[0]]['datei'].split('/')[-1]}:{eintraege[passend[0]]['zeile']}"] += 1
