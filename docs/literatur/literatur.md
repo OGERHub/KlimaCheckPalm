@@ -100,6 +100,12 @@ Bischof, J., Knoll, S., & Hörner, M. (o. J.). *DIBS – Dynamic ISO Building Si
 
 Blocken, B. (2018). LES over RANS in building simulation for outdoor and indoor applications: A foregone conclusion?. *Building Simulation, 11*(5), 821–870. https://doi.org/10.1007/s12273-018-0459-3 — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
 
+<a id="umweltimunterricht2023stadtnatur"></a>
+
+**`umweltimunterricht2023stadtnatur`**
+
+BMUV-Bildungsservice (o. J.). *Was Stadtnatur für Mensch, Umwelt und Klima leistet* [Umwelt im Unterricht, Hintergrundtext vom 11.05.2023]. https://www.umwelt-im-unterricht.de/hintergrund/was-stadtnatur-fuer-mensch-umwelt-und-klima-leistet/ — Suchtreffer (Druckfassung) gelesen 22.11.2026; Unterrichtsvorschläge für Sekundarstufe und Grundschule. Lizenz **ZU PRÜFEN**
+
 <a id="knmi_tr384"></a>
 
 **`knmi_tr384`**
@@ -418,17 +424,65 @@ Eddy3D (2026). *Eddy3D: Download und Versionshinweise*. https://dev.eddy3d.com/d
 
 Eichhorn, J., & Kniffka, A. (2010). The numerical flow model MISKAM: State of development and evaluation of the basic version. *Meteorologische Zeitschrift, 19*(1), 81–90. https://doi.org/10.1127/0941-2948/2010/0425 — Bibliografische Angaben am 10.11.2026 anhand des Verlagsdatensatzes bei Crossref geprueft; keine erneute Volltextpruefung.
 
+<a id="eingrueber2026diss"></a>
+
+**`eingrueber2026diss`**
+
+Eingrüber, N. (2026). *Investigation and comparison of heat mitigation potentials of climate change adaptation measures in urban areas* [Dissertation, Universität zu Köln, Mathematisch-Naturwissenschaftliche Fakultät]. https://kups.ub.uni-koeln.de/79652/1/Dissertation_Eingrueber_Nils_Publication_final.pdf — Kumulative Dissertation (Kapitel 2.1–2.7 = Einzelartikel), PDF gelesen 22.11.2026. Titel nur bis „…heat mitigation potentials of“ sicher, Rest aus der Kurzfassung erschlossen: **ZU PRÜFEN**. Grenzen von ENVI-met S. 14–15: eingeschränkt bei sehr ruhigen Bedingungen, Windfeld kann bei sehr geringen Geschwindigkeiten unrealistisch werden; starke Abhängigkeit von der Windrichtung des Antriebs; kleine geschlossene Innenhöfe und treppenförmige Schrägwände führen zu Überschätzung der Lufttemperatur; Randeffekte. S. 2, 19–20: RANS, LES genauer für instationäre Strömung, aber rechenintensiver
+
+<a id="eingrueber2026cacint"></a>
+
+**`eingrueber2026cacint`**
+
+Eingrüber, N., Berg, P., Korres, W., Löhnert, U., & Schneider, K. (2026). Parameterization and citizen science based validation of a high-resolution microclimate model to identify temperature patterns in a climate change adapted urban high-density area. *City and Environment Interactions, 29*, Artikel 100302. https://doi.org/10.1016/j.cacint.2026.100302 — Metadaten gelesen 22.11.2026 in der Publikationsliste der Autorenseite (geographie.uni-koeln.de, Nils Eingrüber); laut ScienceDirect-Autorenliste Open Access. ENVI-met-Modell für 16 ha Wohngebiet Köln, nach Feldmessungen parametrisiert, mit Citizen-Science-Messnetz validiert. DOI-Seite nicht geöffnet (Zugriff gesperrt)
+
+<a id="eingrueber2026uclim"></a>
+
+**`eingrueber2026uclim`**
+
+Eingrüber, N., Burdová, N., Dlugoß, V., Domm, A., Bongartz, M., & Nehren, U. (2026). Hotspots in urban areas: A novel approach to assess the heat mitigation potential of nature-based solutions using microclimate modelling. *Urban Climate, 65*, Artikel 102814. https://doi.org/10.1016/j.uclim.2026.102814 — Metadaten gelesen 22.11.2026 in der Publikationsliste der Autorenseite (geographie.uni-koeln.de, Nils Eingrüber); ScienceDirect-Highlights gelesen: Mixed-Methods aus GIS-Analyse, Feldstudien und ENVI-met zur Abgrenzung städtischer Hotspots
+
 <a id="eingruber_simulation_2025"></a>
 
 **`eingruber_simulation_2025`**
 
-Eingrüber, N., Domm, A., Korres, W., & Schneider, K. (2025). Simulation of the heat mitigation potential of unsealing measures in cities by parameterizing grass grid pavers for urban microclimate modelling with ENVI-met (V5). *Geoscientific Model Development, 18*(1), 141–160. https://doi.org/10.5194/gmd-18-141-2025 — Übernommen aus envimet.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
+Eingrüber, N., Domm, A., Korres, W., & Schneider, K. (2025). Simulation of the heat mitigation potential of unsealing measures in cities by parameterizing grass grid pavers for urban microclimate modelling with ENVI-met (V5). *Geoscientific Model Development, 18*(1), 141–160. https://doi.org/10.5194/gmd-18-141-2025 — Metadaten am 22.11.2026 gegen Artikelseite gmd.copernicus.org und Publikationsliste der Autorenseite (Uni Köln) geprüft. Neue Rasengitter-Parametrisierung für ENVI-met V5 auf Basis von Feldmessungen; Szenarien Köln, Hitzewelle Sommer 2022
 
 <a id="eingrueber2023"></a>
 
 **`eingrueber2023`**
 
 Eingrüber, N., Korres, W., Löhnert, U., & Schneider, K. (2023). Investigation of the ENVI-met model sensitivity to different wind direction forcing data in a heterogeneous urban environment. *Advances in Science and Research, 20*, 65–71. https://doi.org/10.5194/asr-20-65-2023 — Artikelseite asr.copernicus.org, gelesen 12.11.2026; Abschnitt 2.1: Direktstrahlung als Global minus korrigierte Diffusstrahlung, ohne Angabe der Bezugsebene; ENVI-met 5.0, Antrieb 30 min
+
+<a id="eingrueber2025jsss"></a>
+
+**`eingrueber2025jsss`**
+
+Eingrüber, N., Korres, W., Löhnert, U., & Schneider, K. (2025). Setup of a densely distributed and quality-controlled meteorological sensor network in Pune, India, for urban microclimate research and citizen participation in the context of climate change adaptation. *Journal of Sensors and Sensor Systems, 14*(1), 13–26. https://doi.org/10.5194/jsss-14-13-2025 — Artikelseite jsss.copernicus.org und KUPS-Eintrag gelesen 22.11.2026; CC BY. Messnetz zugleich als Beteiligungsinstrument für Bürgerinnen und Bürger
+
+<a id="eingrueber2022asr"></a>
+
+**`eingrueber2022asr`**
+
+Eingrüber, N., Korres, W., & Schneider, K. (2022). Microclimatic field measurements to support microclimatological modelling with ENVI-met for an urban study area in Cologne. *Advances in Science and Research, 19*, 81–90. https://doi.org/10.5194/asr-19-81-2022 — Artikelseite asr.copernicus.org gelesen 22.11.2026: Netz aus 33 NETATMO-Sensoren und Ultraschallanemometern auf 16 ha in Köln, gegen Referenzsensor kalibriert, Campbell-Station als Referenz; Grundlage der späteren ENVI-met-Validierung
+
+<a id="eingrueber2026buildenv"></a>
+
+**`eingrueber2026buildenv`**
+
+Eingrüber, N., Peterschmitt, T., Bongartz, M., Nehren, U., & Dlugoß, V. (2026). Urban heat mitigation assessment based on surface unsealing potential and microclimate modelling. *Building and Environment, 304*, Artikel 115127. https://doi.org/10.1016/j.buildenv.2026.115127 — Metadaten gelesen 22.11.2026 in der Publikationsliste der Autorenseite (geographie.uni-koeln.de, Nils Eingrüber); ScienceDirect-Seite (Suchtreffer): zwei 16-ha-Gebiete in Köln (Mülheim, Neustadt-Süd), sensorvalidiertes ENVI-met, drei Entsiegelungsszenarien je Gebiet. Vorname zu T. Peterschmitt **ZU PRÜFEN**
+
+<a id="eingrueber2026crm"></a>
+
+**`eingrueber2026crm`**
+
+Eingrüber, N., Zimmermann, D., Korres, W., Löhnert, U., & Schneider, K. (2026). Evaluation of heat stress mitigation potentials of climate change adaptation measures in cities: Scenario analyses for technical- and nature-based solutions using 3D microclimate modelling. *Climate Risk Management, 54*, Artikel 100894. https://doi.org/10.1016/j.crm.2026.100894 — Metadaten gelesen 22.11.2026 in der Publikationsliste der Autorenseite (geographie.uni-koeln.de, Nils Eingrüber); Highlights auf ScienceDirect gelesen: 92 Szenarien technischer und naturbasierter Maßnahmen, mittlere PET-Abkühlung -4,3 K, bis -11,1 K; Kombinationen wirken stärker. Validierung mit 59 NETATMO-Sensoren
+
+<a id="eingrueber2026envc"></a>
+
+**`eingrueber2026envc`**
+
+Eingrüber, N., Zimmermann, D., Löhnert, U., Korres, W., Kumar, S., & Schneider, K. (2026). Comparison of cooling effects of climate change adaptation pathways for urban areas in different climatic zones based on microclimate modelling: Scenario analyses for mid-latitude and tropical conditions. *Environmental Challenges, 23*, Artikel 101456. https://doi.org/10.1016/j.envc.2026.101456 — Metadaten gelesen 22.11.2026 in der Publikationsliste der Autorenseite (geographie.uni-koeln.de, Nils Eingrüber); Inhalt nicht selbst gelesen (**ZU PRÜFEN**). Vorname zu S. Kumar **ZU PRÜFEN**
 
 <a id="elsevier_research_elements"></a>
 
@@ -447,6 +501,12 @@ EnergyPlus developers (o. J.). *Auxiliary Programs: EnergyPlus Weather File (EPW
 **`envimet_kb05`**
 
 ENVI-met (o. J.). *KB05: Total Model Height* [ENVI-met Online-Hilfe Version 3]. https://envi-met.info/documents/onlinehelpv3/hs780.htm — Geprueft 2026-11-11 (Suchergebnis). Faustregel: Modellhoehe mindestens doppelt so hoch wie die hoechste Struktur und mindestens 30 m; der Oberrand wirkt als Sperre fuer vertikale Stroemung. Telescoping erst oberhalb des hoechsten Gebaeudes (ENVI-met Learning Support).
+
+<a id="envimet_kb11"></a>
+
+**`envimet_kb11`**
+
+ENVI-met (o. J.). *KB11: Turbulence Model* [ENVI-met Online-Hilfe Version 3]. https://envi-met.info/documents/onlinehelpv3/hs850.htm — Suchtreffer gelesen 22.11.2026: 2-Gleichungs-TKE-Modell; nichtlineare Rückkopplung zwischen Km und TKE-epsilon, mehrere Stabilisierungsmechanismen. Stand V3, für 5.9 nicht geprüft
 
 <a id="envimet_lbc"></a>
 
@@ -471,6 +531,12 @@ ENVI-met (o. J.). *Tutorials & Forum (Learning Support)*. https://www.envi-met.c
 **`envimet_v3_config`**
 
 ENVI-met (o. J.). *A1. Configuration File: Basic Settings (ENVI-met 3.1 Online-Hilfe)*. https://envi-met.info/documents/onlinehelpv3/hs60.htm — Anfangstemperatur als potentielle Temperatur fuer alle Schichten und konstanter Bezugswert in 2500 m; Start mit Nullgradient; spezifische Feuchte in 2500 m. Seite gelesen 11.11.2026.
+
+<a id="envimet_v3_turbulence"></a>
+
+**`envimet_v3_turbulence`**
+
+ENVI-met (o. J.). *[TURBULENCE] Section (ENVI-met 3.1 Online-Hilfe)*. https://envi-met.info/documents/onlinehelpv3/hs110.htm — Suchtreffer gelesen 22.11.2026: Wahl zwischen prognostischer E-epsilon-Schließung 1,5. Ordnung (Standard) und diagnostischem Mischungswegmodell. Stand V3
 
 <a id="envimet_acquisition2024"></a>
 
@@ -1012,6 +1078,12 @@ Kubilay, A., Derome, D., & Carmeliet, J. (2018). Coupling of physical phenomena 
 
 Kusaka, H., Ikeda, R., Sato, T., Iizuka, S., & Boku, T. (2024). Development of a multi-scale meteorological large-eddy simulation model for urban thermal environmental studies: The ``City-LES'' model version 2.0. *Journal of Advances in Modeling Earth Systems, 16*(10). https://doi.org/10.1029/2024MS004367
 
+<a id="kuttler2019stadtklima"></a>
+
+**`kuttler2019stadtklima`**
+
+Kuttler, W. (2019). Stadtklima: Einführung, Charakteristika, Nachweismöglichkeiten. In J. L. Lozán & S.-W. Breckle & H. Graßl & W. Kuttler & A. Matzarakis (Hrsg.), *Warnsignal Klima: Die Städte* (S. 21–27). Verlag Wissenschaftliche Auswertungen in Kooperation mit GEO Magazin. https://doi.org/10.25592/uhhfdm.9362 — Datensatz fdr.uni-hamburg.de gelesen 22.11.2026; CC BY 4.0. Kurze deutsche Einführung (Strahlung, Temperatur, Wasserhaushalt Stadt/Umland, Energiebilanz, Wärmeinsel, Nachweismethoden); Kandidat als Einstiegstext für Lehrkräfte
+
 <a id="W7221525412"></a>
 
 **`W7221525412`**
@@ -1516,6 +1588,12 @@ Samsel, K. S., Boettcher, M., Grawe, D., Schlünzen, K. H., & Sieck, K. (2026). 
 
 Sanagar Darbani, E., Sharifi, E., & Soebarto, V. (2025). Exploring the impact of emissivity and orientation of fully glazed facades on urban microclimates. *Developments in the Built Environment, 24*, Artikel 100758. https://doi.org/10.1016/j.dibe.2025.100758 — Übernommen aus envimet.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
 
+<a id="schneider2025partizipativ"></a>
+
+**`schneider2025partizipativ`**
+
+Schneider, K., Dlugoß, V., & Eingrüber, N. (2025). Partizipative Zugänge zu Klimawandel und -anpassung in Städten. In W. Leal Filho & V. Scherenberg (Hrsg.), *SDG 13: Maßnahmen zum Klimaschutz* (S. 405–427). Springer Spektrum. https://doi.org/10.1007/978-3-662-70588-9_26 — Kapitelseite link.springer.com gelesen 22.11.2026; deutsch, nicht Open Access. Bildungs- und Beteiligungsformate aus Kölner Projekten (Messungen, Experimente, Modellergebnisse, Befragungen)
+
 <a id="schubert2026palmcsd"></a>
 
 **`schubert2026palmcsd`**
@@ -1858,6 +1936,12 @@ Winkler, M., Stadler, S., Radon, J., & Henning, J. (2023). PALM-4U GUI: A cloud 
 
 Wouters, H., Petrova, I. Y., van Heerwaarden, C. C., Vilà-Guerau de Arellano, J., Teuling, A. J., Meulenberg, V., Santanello, J. A., & Miralles, D. G. (2019). Atmospheric boundary layer dynamics from balloon soundings worldwide: CLASS4GL v1.0. *Geoscientific Model Development, 12*(5), 2139–2153. https://gmd.copernicus.org/articles/12/2139/2019/ — Autoren, Band und Startseite an der Artikelseite geprueft; Endseite und DOI nicht geprueft (**ZU PRÜFEN**). Globale Validierung von CLASS gegen Radiosonden: Bias 10,1 m/h fuer die Hoehe der Mischungsschicht.
 
+<a id="wwf2026mikroklima"></a>
+
+**`wwf2026mikroklima`**
+
+WWF Schweiz (o. J.). *Das Mikroklima auf dem Schulhof erkunden* [Lehrmittel, Zyklus 1 und 2, Januar 2026]. https://www.wwf.ch/sites/default/files/doc-2026-01/2026-01-Lehrmittel-Mikroklimaerkunden.pdf — Suchtreffer gelesen 22.11.2026; Primarstufe (Schweizer Lehrplan 21, Fach NMG). Lizenz **ZU PRÜFEN**
+
 <a id="xu_refined_2025"></a>
 
 **`xu_refined_2025`**
@@ -2018,7 +2102,6 @@ von Code, Daten oder Verfahren.
 - [`ENVImetDevelopersUpdateHistory`](#ENVImetDevelopersUpdateHistory): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
 - [`le_sensitivity_2024`](#le_sensitivity_2024): Übernommen aus envimet.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
 - [`noauthor_effects_nodate`](#noauthor_effects_nodate): Übernommen aus envimet.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`eingruber_simulation_2025`](#eingruber_simulation_2025): Übernommen aus envimet.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
 - [`xu_refined_2025`](#xu_refined_2025): Übernommen aus envimet.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
 - [`sanagar_darbani_exploring_2025`](#sanagar_darbani_exploring_2025): Übernommen aus envimet.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
 - [`noauthor_effects_nodate-3`](#noauthor_effects_nodate-3): Übernommen aus envimet.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
@@ -2051,3 +2134,8 @@ von Code, Daten oder Verfahren.
 - [`W7214109404`](#W7214109404): Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
 - [`W7221525412`](#W7221525412): Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
 - [`ubiquity_ki_policy`](#ubiquity_ki_policy): Gelesen 14.11.2026, Seite zuletzt geprüft vom Verlag am 07.11.2024: Autoren dürfen GenAI bei der Manuskripterstellung nach den folgenden Auflagen nutzen; die Auflagen selbst wurden beim Abruf nicht vollständig wiedergegeben. ZU PRUEFEN vor Einreichung: Auflagen für Autoren, Ort und Form der Offenlegung, Geltung für Code
+- [`eingrueber2026buildenv`](#eingrueber2026buildenv): Metadaten gelesen 22.11.2026 in der Publikationsliste der Autorenseite (geographie.uni-koeln.de, Nils Eingrüber); ScienceDirect-Seite (Suchtreffer): zwei 16-ha-Gebiete in Köln (Mülheim, Neustadt-Süd), sensorvalidiertes ENVI-met, drei Entsiegelungsszenarien je Gebiet. Vorname zu T. Peterschmitt ZU PRUEFEN
+- [`eingrueber2026envc`](#eingrueber2026envc): Metadaten gelesen 22.11.2026 in der Publikationsliste der Autorenseite (geographie.uni-koeln.de, Nils Eingrüber); Inhalt nicht selbst gelesen (ZU PRUEFEN). Vorname zu S. Kumar ZU PRUEFEN
+- [`eingrueber2026diss`](#eingrueber2026diss): Kumulative Dissertation (Kapitel 2.1–2.7 = Einzelartikel), PDF gelesen 22.11.2026. Titel nur bis „…heat mitigation potentials of“ sicher, Rest aus der Kurzfassung erschlossen: ZU PRUEFEN. Grenzen von ENVI-met S. 14–15: eingeschränkt bei sehr ruhigen Bedingungen, Windfeld kann bei sehr geringen Geschwindigkeiten unrealistisch werden; starke Abhängigkeit von der Windrichtung des Antriebs; kleine geschlossene Innenhöfe und treppenförmige Schrägwände führen zu Überschätzung der Lufttemperatur; Randeffekte. S. 2, 19–20: RANS, LES genauer für instationäre Strömung, aber rechenintensiver
+- [`umweltimunterricht2023stadtnatur`](#umweltimunterricht2023stadtnatur): Suchtreffer (Druckfassung) gelesen 22.11.2026; Unterrichtsvorschläge für Sekundarstufe und Grundschule. Lizenz ZU PRUEFEN
+- [`wwf2026mikroklima`](#wwf2026mikroklima): Suchtreffer gelesen 22.11.2026; Primarstufe (Schweizer Lehrplan 21, Fach NMG). Lizenz ZU PRUEFEN
