@@ -7,7 +7,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from klimacheck_core import palm_baum  # noqa: E402
-from klimacheck_core.palm_treiber import ALBEDO_TYP, FILL_F, FILL_I4, albedo_typ, pids_felder  # noqa: E402
+from klimacheck_core.palm_treiber import ALBEDO_TYP, FILL_F, FILL_I4, albedo_typ, belag_unterbau, pids_felder  # noqa: E402
 from klimacheck_core.standort import Standort, lade_katalog, modell_zu_welt, pruefe, welt_zu_modell  # noqa: E402
 
 K = lade_katalog()
@@ -93,6 +93,23 @@ class Materialien(unittest.TestCase):
         self.assertEqual(int(f["vegetation_type"][0, 4]), 3)
         self.assertAlmostEqual(float(f["vegetation_pars"][1, 0, 4]), 2.0, 6)
         self.assertTrue(np.allclose(f["surface_fraction"].sum(axis=0)[f["building_id"] < 0], 1.0))
+
+    def test_katalogbelag_neben_paketsaetzen_bekommt_palm_unterbau(self):
+        # Maßnahme „Belag“ auf einem Paket: Katalogcode 1 (pflaster_standard, pavement_type 5) ohne eigene
+        # Schichten. Ohne Ergänzung blieben dort alle Schichten Füllwert -> PALM lambda_h = 0 -> SIGFPE.
+        s = paket(); s.boden_code[3, 2] = 1                            # Zeile 3 = Süden -> PALM y = 0
+        r = pids_felder(s, K)
+        ps, f = r["felder"]["pavement_subsurface_pars"], r["felder"]
+        self.assertEqual(int(f["pavement_type"][0, 2]), 5)
+        soll = np.array(belag_unterbau(5))                             # PALM-Vorgabe, 7 Schichten
+        self.assertEqual(len(soll), 7)
+        self.assertTrue(np.allclose(ps[0, :7, 0, 2], soll[:, 0]) and np.allclose(ps[1, :7, 0, 2], soll[:, 1]))
+        self.assertEqual(float(ps[0, 7, 0, 2]), FILL_F)
+        self.assertAlmostEqual(float(ps[0, 0, 0, 2]), 2.19, 6)
+        self.assertTrue(np.allclose(ps[0, :3, 0, 0], 0.12) and np.all(ps[0, 3:, 0, 0] == FILL_F))  # Paketsatz unverändert
+        self.assertEqual(r["bericht"]["belag_unterbau_ergaenzt"], 1)
+        belag = f["pavement_type"] > 0                                  # keine Belagzelle ganz ohne Schichten
+        self.assertFalse(np.any(np.all(ps[0] == FILL_F, axis=0) & belag))
 
     def test_gebaeude_schichten_und_glasdach(self):
         f = pids_felder(paket(), K)["felder"]

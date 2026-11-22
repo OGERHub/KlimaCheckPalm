@@ -7,6 +7,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Absturz bei Belagmaßnahmen auf ENVI-met-Paketen behoben (SIGFPE im LSM-Spinup): Katalogbeläge ohne eigene
+  Schichten bekommen im Treiber PALMs Vorgabeaufbau ihres `pavement_type`
+  ([ENVI-met-Adapter](docs/envimet-adapter.md)). Alte Fälle mit solchen Maßnahmen neu bauen.
+
 - Schutz hinter dem Tunnel: Anfragen mit Tunnelköpfen gelten nie als lokal; Sperren und Protokoll mit der
   Absenderadresse aus `Cf-Connecting-Ip`; eigener Sitzungsschlüssel und Adminpasswort als Hash
   (`scripts/geheimnisse.py`, [Netzbetrieb](docs/web/netzbetrieb.md#schutz-hinter-dem-tunnel-21112026)).

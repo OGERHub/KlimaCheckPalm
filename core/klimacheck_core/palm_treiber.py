@@ -10,6 +10,7 @@ stammen aus dem Materialkatalog und sind dort als Annahmen gekennzeichnet.
 from __future__ import annotations
 
 from collections import deque
+from functools import lru_cache
 
 import numpy as np
 
@@ -349,6 +350,47 @@ def wassertemperatur_setzen(felder: dict, t_c: float) -> int:
     return int(sel.sum())
 
 
+@lru_cache(maxsize=None)
+def belag_unterbau(pavement_type: int) -> tuple[tuple[float, float], ...]:
+    """PALM-Vorgabeschichten (lambda_h, rho_c) eines pavement_type, von oben bis zur letzten definierten Schicht.
+
+    Quelle: materialdatenbank.json (palm:belagaufbau:<typ>, aus pavement_subsurface_pars_1/_2 in
+    land_surface_model_mod.f90 gelesen, mit Zeilenbelegen). Gebraucht für Belagzellen ohne eigene Schichten,
+    sobald der Static Driver pavement_subsurface_pars enthält: PALM setzt dann für jede Belagfläche
+    nzt_pavement = nzt_soil und überschreibt nur definierte Schichten (land_surface_model_mod.f90,
+    PALM 25.10.1, Z. 3216–3263); ganz leere Zellen behalten lambda_h = 0 und brechen im Spinup mit
+    SIGFPE ab (lsm_timestep, Z. 5992).
+    """
+    from .materialbestand import laden
+    e = laden()["eintraege"]
+    r = e.get(f"palm:belagaufbau:{pavement_type}")
+    if r is None:
+        raise ValueError(f"pavement_type {pavement_type}: kein PALM-Belagaufbau in der Materialdatenbank")
+    out = []
+    for lg in r["schichten"]:
+        if not lg.get("material_ref"):
+            break
+        m = e[lg["material_ref"]]["eigenschaften"]
+        out.append((float(m["waermeleitfaehigkeit"]["wert"]), float(m["volumetrische_waermekapazitaet"]["wert"])))
+    if not out:
+        raise ValueError(f"pavement_type {pavement_type}: Belagaufbau ohne Schichten")
+    return tuple(out)
+
+
+def unterbau_ergaenzen(par: dict, pav: np.ndarray) -> int:
+    """Belagzellen ohne Schichtwerte in pavement_subsurface_pars mit dem PALM-Aufbau ihres Typs füllen."""
+    ps = par.get("pavement_subsurface_pars")
+    if ps is None:
+        return 0
+    leer = (pav > 0) & np.all(ps[0] == FILL_F, axis=0)
+    for t in np.unique(pav[leer]):
+        sel = leer & (pav == t)
+        for k, (lam, rc) in enumerate(belag_unterbau(int(t))):
+            ps[0, k][sel] = lam
+            ps[1, k][sel] = rc
+    return int(leer.sum())
+
+
 def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: bool = True) -> dict:
     """Alle Felder des Static Drivers in PALM-Orientierung, plus Bericht."""
     befunde = pruefe(s, katalog)
@@ -394,6 +436,7 @@ def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: boo
             for c in (pav, veg, wat):
                 c[neu] = FILL_I1
         a[neu] = b[neu]
+    unterbau = unterbau_ergaenzen(par, pav)
     frac = np.full((3, ny, nx), FILL_F, np.float32)
     frac[:, ~geb] = 0.0
     frac[0][veg > 0] = 1.0
@@ -448,6 +491,7 @@ def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: boo
         "fallback_anteil": float(np.mean(s.herkunft == 3)),
         "begruenung_zellen": gzellen,
         "paket_materialien": pbericht,
+        "belag_unterbau_ergaenzt": unterbau,
         "drehung_grad": s.drehung_grad,
     }
     return {"felder": felder, "bericht": bericht,
