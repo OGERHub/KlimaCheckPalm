@@ -453,3 +453,12 @@ $PY site/gemeinsam/scripts/reihe_bauen.py try $D/TRY2045_507694087595_Somm.dat -
 $PY site/gemeinsam/scripts/reihe_bauen.py csv $KC_DATEN/projekte/<p>/eingaben/ecowitt_2026-07/reihe.csv \
     --ziel $KC_DATEN/projekte/<p>/klima/ecowitt_2026-07
 ```
+
+## Herkunft des Idealtags (Weg 1)
+
+Die Eingabestruktur orientiert sich am früheren Simple Forcing von ENVI-met, heute Basic Meteorology
+[@envimet2025simpleforcing]: Tmin, Tmax, rH min und rH max mit je einer Uhrzeit, stündlich linear dazwischen,
+periodisch über Mitternacht. Umsetzung:
+`core/klimacheck_core/antrieb.py` (`linearer_tagesgang`), eigener Code. Laut Docstring liefert sie dasselbe Ergebnis wie
+der Simple-Forcing-Dialog im QGIS-Plugin Geodata to ENVI-met [@simon2022geodata2envimet] (`update_temp_and_hum_simpleforcing`);
+kein Code übernommen.

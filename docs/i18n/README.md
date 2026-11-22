@@ -24,6 +24,10 @@ Umsetzung von [ADR 0005](../adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.m
 | 11 Zugänge, Besuchshistorie, Impressum, Protokoll | [pruefung-11-zugaenge-protokoll.md](pruefung-11-zugaenge-protokoll.md) | – | entschieden |
 | 3 Laufbericht | [pruefung-3-bericht.md](pruefung-3-bericht.md) | [codes-bericht.csv](codes-bericht.csv) | entschieden |
 
+## Sprachmodul
+
+[Bestandsaufnahme und Gliederung](sprachmodul-plan.md) (entschieden 22.11.2026; erster Durchlauf: Schicht 4 Wertelisten).
+
 ## Regeln (entschieden)
 
 - **Amerikanische Schreibweise** in allen Codes (`gray`, `fiber`, `color`, `meter`), weil in Fachsoftware üblicher (Entscheid 22.11.2026).

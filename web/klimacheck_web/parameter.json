@@ -183,7 +183,7 @@
   },
   "af_t_min": {
    "kurz": "Tagesminimum der Lufttemperatur in °C.",
-   "text": "Der Antrieb folgt dem Simple Forcing von ENVI-met: Temperatur und Feuchte laufen linear zwischen Minimum und Maximum zu festen Uhrzeiten.",
+   "text": "Temperatur und Feuchte werden stündlich linear zwischen Minimum und Maximum interpoliert: vom Minimum steigend bis zur Uhrzeit des Maximums, danach fallend bis zum nächsten Minimum, über Mitternacht fortlaufend. Die beiden Uhrzeiten müssen verschieden sein.",
    "quelle": "anleitung.md#7-wetter-meteo-profil",
    "titel": "Tmin"
   },

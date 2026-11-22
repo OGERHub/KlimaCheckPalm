@@ -544,6 +544,12 @@ ENVI-met (o. J.). *[TURBULENCE] Section (ENVI-met 3.1 Online-Hilfe)*. https://en
 
 ENVI-met (2024). *ENVI-met Acquired by One Click LCA*. https://envi-met.com/news/envi-met-acquired-by-one-click-lca/ — Original-Unternehmensmeldung vom 17.09.2024, Eigentümerwechsel. Werbliche Aussagen zur wissenschaftlichen Überlegenheit nicht übernommen.
 
+<a id="envimet2025simpleforcing"></a>
+
+**`envimet2025simpleforcing`**
+
+ENVI-met (2025). *Simulation Settings*. https://help.envi-met.com/en/articles/378653-simulation-settings — Abschnitt Basic Meteorology, vormals Simple Forcing
+
 <a id="envimet_59_notes"></a>
 
 **`envimet_59_notes`**
@@ -1623,6 +1629,12 @@ Sievers, U. (2016). *Das kleinskalige Strömungsmodell MUKLIMO_3. Teil 2: Thermo
 **`sievers2016klam`**
 
 Sievers, U., & Kossmann, M. (2016). The cold air drainage model KLAM_21 – Model formulation and comparison with observations. *Weather and Climate, 36*, 2–24.
+
+<a id="simon2022geodata2envimet"></a>
+
+**`simon2022geodata2envimet`**
+
+Simon, H. (2022). *Geodata to ENVI-met*. https://plugins.qgis.org/plugins/geodata2envimet/ — QGIS-Plugin, ID 2732. Jahr der Erstlistung
 
 <a id="sinsel2026"></a>
 
