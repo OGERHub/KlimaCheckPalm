@@ -7,6 +7,8 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Einzelbericht 1.1 für vorhandene Läufe mit JSON, HTML in Deutsch und Englisch und SHA-256-Manifest. Der erste Umsetzungsschritt liest die Oberflächentemperatur mit dem belegten Ausgabezeitbezug. [Berichtsvertrag](spec/run-report.md)
+
 - Anmeldung: Kenntnisnahme der Datenschutzhinweise einmal je Fassung (Datum und Prüfsumme der Seite beim Zugang);
   das Kästchen erscheint erst nach geprüftem Login bzw. Token und nur, wenn die aktuelle Fassung noch nicht bestätigt ist
   ([Datenschutzhinweise](docs/web/datenschutz.md#kenntnisnahme-bei-der-anmeldung)).

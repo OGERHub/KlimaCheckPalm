@@ -22,6 +22,10 @@ Architektur: [ARCHITECTURE.md](ARCHITECTURE.md), Physik: [SCIENCE.md](SCIENCE.md
 
 Trennung Web/Rechenknoten und Leerprojekt: 1.1 (Branch `getrennter-betrieb` ruht). 1.1 im selben Repository; Englisch und Deutsch als Kernsprachen in getrennten Sprachmodulen. Namensvorschlag für 1.1: Microclimate Check / Mikroklima-Check (ADR 0005); offen nur die kurze rechtliche Einschätzung.
 
+## Einzelbericht 1.1
+
+Der erste Umsetzungsschritt erzeugt den Einzelbericht mit Oberflächentemperatur aus vorhandenen 1.0-Jobdateien. Der Berichtsdatensatz wird gespeichert und validiert. Aus ihm entstehen Deutsch, Englisch und ein SHA-256-Manifest. Die weiteren Kennzahlen, Laufmappe, Vergleiche und Webintegration folgen nach der [Roadmap](docs/i18n/roadmap-schicht-3.md). [Berichtsvertrag](spec/run-report.md)
+
 ## Referenzstand 21.11.2026: Zugangsmodell 2
 
 **Umgesetzt in der Nacht 21./22.11.2026; Referenz ist `main`.** Der Webserver läuft als Nutzerdienst
