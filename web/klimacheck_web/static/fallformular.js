@@ -19,8 +19,20 @@ globalThis.KCFallformular=(()=>{
  // Schicht 1: Feldtexte aus dem Sprachkatalog (field.<gruppe>.<feld>.title/short/text); Einheit und Feldcode bleiben gleich.
  // Weitere Felder: Eintrag hier ergänzen und Schlüssel in de.json und en.json anlegen (Test web.tests.test_sprachmodul).
  const KATALOG={tag:['field.simulation.date',''],modus:['field.simulation.mode',''],sonne_ab:['field.simulation.sun_elevation_min_deg','°'],
-  von:['field.simulation.start_local_h','h'],bis:['field.simulation.end_local_h','h']};
+  von:['field.simulation.start_local_h','h'],bis:['field.simulation.end_local_h','h'],puffer:['field.simulation.buffer_factor','× h_max'],
+  kontext:['field.simulation.context_m','m'],transpiration:['field.simulation.transpiration_enabled',''],baeume_weglassen:['field.simulation.skip_incomplete_trees',''],
+  winddamp:['field.simulation.winddamp',''],wind_min:['field.simulation.wind_min_ms','m/s'],wasser_temperatur:['field.forcing.water_temperature_c','°C'],
+  t_min:['field.forcing.t_min_c','°C'],h_t_min:['field.forcing.t_min_time_h','h'],t_max:['field.forcing.t_max_c','°C'],h_t_max:['field.forcing.t_max_time_h','h'],
+  rh_min:['field.forcing.rh_min_pct','%'],h_rh_min:['field.forcing.rh_min_time_h','h'],rh_max:['field.forcing.rh_max_pct','%'],h_rh_max:['field.forcing.rh_max_time_h','h'],
+  wind_10m:['field.forcing.wind_10m_ms','m/s'],richtung:['field.forcing.wind_direction_deg','°'],z0:['field.forcing.z0_m','m']};
  const T=(key,params)=>globalThis.KCSprache?KCSprache.t(key,params):key;
+ const U=(key,deutsch)=>{const v=T(key);return v===key?deutsch:v};      // Katalogtext, ohne Katalog der deutsche Text
+ const SCHRITTE={ueberblick:['ui.case_form.step.overview','Überblick'],modell:['ui.case_form.step.model','Modell'],wetter:['ui.case_form.step.weather','Wetter'],
+  rechnung:['ui.case_form.step.computation','Rechnung'],pruefen:['ui.case_form.step.review','Prüfen']};
+ const WEGTEXTE={wissenschaft:['ui.case_form.path.research.title','ui.case_form.path.research.text'],unterricht:['ui.case_form.path.teaching.title','ui.case_form.path.teaching.text'],
+  entdecken:['ui.case_form.path.discover.title','ui.case_form.path.discover.text']};
+ const wegTitel=id=>U(WEGTEXTE[id][0],WEGE[id].titel),wegText=id=>U(WEGTEXTE[id][1],WEGE[id].text);
+ const schrittTitel=s=>SCHRITTE[s.baustein]&&s.titel===SCHRITTE[s.baustein][1]?U(...SCHRITTE[s.baustein]):s.titel;   // eigene Titel des Lehrprofils bleiben
  function beschriften(controls,cfg){for(const [key,[basis,einheit]] of Object.entries(KATALOG)){const c=controls[key];if(!c)continue;
   const label=c.input.closest('label'),titel=T(basis+'.title');if(!label||titel===basis+'.title')continue;
   if(!cfg.beschriftungen[key])label.firstChild.textContent=titel+(einheit?' ('+einheit+')':'');
@@ -34,7 +46,7 @@ globalThis.KCFallformular=(()=>{
  function bild(name){const im=el('img');im.src='/groessen/'+name+'.svg';im.alt='';im.loading='lazy';return im}
  function karten(ziel,vorgabe,waehlen){ziel.replaceChildren();for(const [id,w] of Object.entries(WEGE)){
   if(vorgabe&&vorgabe!=='wahl'&&id!==vorgabe)continue;
-  const b=knopf(w.titel,()=>waehlen(id));b.dataset.ablauf=id;b.className='ff-karte';b.append(bild(w.bild),el('small',w.text));ziel.append(b)}
+  const b=knopf(wegTitel(id),()=>waehlen(id));b.dataset.ablauf=id;b.className='ff-karte';b.append(bild(w.bild),el('small',wegText(id)));ziel.append(b)}
  }
  function feld(ziel,key,schema,value,gesperrt=false){const [titel,art,lo,hi,automatik]=schema,l=el('label',titel,'ff-feld');
   const input=el(art==='select'?'select':'input');input.dataset.fallfeld=key;
@@ -112,12 +124,15 @@ globalThis.KCFallformular=(()=>{
   function weg(id){if(id==='entdecken'&&modus!=='entdecken')vorEntdecken={modus:controls.modus.lesen(),ensemble:controls.ensemble.lesen(),minuten:controls.minuten.lesen()};
    const zurueck=id!=='entdecken'&&modus==='entdecken'?vorEntdecken:null;if(zurueck)for(const [k,v] of Object.entries(zurueck))if(k!=='modus')controls[k].setzen(v);
    modus=id;ctx.ablaufSetzen?.(id);for(const k of Object.keys(tabs))tabs[k].hidden=!cfg.schritte.some(s=>s.baustein===k)||(id==='entdecken'&&['wetter','rechnung'].includes(k));for(const x of details)x.open=id==='wissenschaft';
-   panels.ueberblick.querySelector('[data-wegtext]').textContent=WEGE[id].text;sz.disabled=!!d||id==='entdecken';
-   titel.textContent=cfg.titel!=='Simulationsassistent'?cfg.titel:id==='entdecken'?'Simulationsassistent – Entdecken':d?'Simulationsassistent – Rezept bearbeiten':'Simulationsassistent';
-   save.textContent=id==='entdecken'?'Meine Idee speichern':d?'Als neues Rezept speichern':'Fallrezept speichern';
+   panels.ueberblick.querySelector('[data-wegtext]').textContent=wegText(id);sz.disabled=!!d||id==='entdecken';
+   titel.textContent=cfg.titel!=='Simulationsassistent'?cfg.titel:id==='entdecken'?U('ui.case_form.title_discover','Simulationsassistent – Entdecken'):d?U('ui.case_form.title_edit','Simulationsassistent – Rezept bearbeiten'):U('ui.case_form.title','Simulationsassistent');
+   save.textContent=id==='entdecken'?U('ui.case_form.save_idea','Meine Idee speichern'):d?U('ui.case_form.save_new','Als neues Rezept speichern'):U('ui.case_form.save','Fallrezept speichern');
+   back.textContent=U('ui.case_form.back','Zurück');next.textContent=U('ui.case_form.next','Weiter');
+   ex.parentElement.querySelector('summary').textContent=U('ui.case_form.more_settings','Weitere Recheneinstellungen');
+   ws.textContent=U('ui.case_form.weather_values','Wetterwerte ansehen / bearbeiten');wl.firstChild.textContent=U('ui.case_form.choose_weather','Wetter auswählen')+' ';
    aktionen.hidden=id==='wissenschaft';
-   let nr=0;for(const k of Object.keys(tabs))if(!tabs[k].hidden)tabs[k].textContent=(++nr)+' · '+cfg.schritte.find(s=>s.baustein===k).titel;
-   const alt=zurueck?.modus||controls.modus.input.value||'oberflaeche';controls.modus.input.replaceChildren(new Option('Oberflächenrechnung – Luft vorgeben','oberflaeche'),...(id==='entdecken'?[]:[new Option('LES – Luftströmung berechnen','les')]));controls.modus.input.value=id==='entdecken'?'oberflaeche':alt;
+   let nr=0;for(const k of Object.keys(tabs))if(!tabs[k].hidden)tabs[k].textContent=(++nr)+' · '+schrittTitel(cfg.schritte.find(s=>s.baustein===k));
+   const alt=zurueck?.modus||controls.modus.input.value||'oberflaeche';controls.modus.input.replaceChildren(new Option(U('ui.case_form.mode.surface','Oberflächenrechnung – Luft vorgeben'),'oberflaeche'),...(id==='entdecken'?[]:[new Option(U('ui.case_form.mode.les','LES – Luftströmung berechnen'),'les')]));controls.modus.input.value=id==='entdecken'?'oberflaeche':alt;
    if(id==='entdecken'){controls.ensemble.setzen(0);controls.minuten.setzen(null)}
    choice.querySelectorAll('[data-ablauf]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ablauf===id?'true':'false'));
   }
@@ -151,7 +166,7 @@ globalThis.KCFallformular=(()=>{
     if(datum&&reihe){datum.min=reihe.tage[0];datum.max=reihe.tage[reihe.tage.length-1];if(!datum.disabled&&!reihe.tage.includes(datum.value))datum.value=reihe.tage[reihe.tage.length-1]}return}
    if(controls.tag){controls.tag.input.removeAttribute('min');controls.tag.input.removeAttribute('max')}
    for(const [key,schema] of Object.entries(WETTER))weatherControls[key]=feld(wg,key,feldschema(key,schema,cfg),vals[key],!meta.wetter_bearbeiten);
-   wg.oninput=()=>{wetterDirty=true};wg.onchange=()=>{wetterDirty=true};
+   beschriften(weatherControls,cfg);wg.oninput=()=>{wetterDirty=true};wg.onchange=()=>{wetterDirty=true};
   }weather.onchange=()=>{wetterDirty=false;wetterZeigen()};wetterZeigen();
   const basis=el('div',undefined,'ff-felder'),extra=el('details'),ex=el('div',undefined,'ff-felder');extra.append(el('summary','Weitere Recheneinstellungen'),ex);details.push(extra);panels.rechnung.append(basis,extra);
   const primary=['tag','modus','sonne_ab','von','bis'];for(const [key,schema] of Object.entries(FELDER)){
@@ -159,7 +174,7 @@ globalThis.KCFallformular=(()=>{
   }
   beschriften(controls,cfg);for(const c of Object.values(controls))c.input.addEventListener('input',()=>c.input.setCustomValidity(''));
   if(globalThis.KCSprache){const wahl=KCSprache.auswahl();wahl.id='ff-sprache';form.append(wahl);
-   const neu=()=>{if(!dialog.isConnected)return document.removeEventListener('kc-sprache',neu);beschriften(controls,cfg);feldpruefung(controls)};document.addEventListener('kc-sprache',neu)}
+   const neu=()=>{if(!dialog.isConnected)return document.removeEventListener('kc-sprache',neu);beschriften(controls,cfg);beschriften(weatherControls,cfg);feldpruefung(controls);feldpruefung(weatherControls);karten(choice,ablaufVorgabe,weg);weg(modus)};document.addEventListener('kc-sprache',neu)}
   panels.rechnung.append(el('p','Sonnenfenster: Die passenden Stunden werden beim Bau bestimmt. LES löst Luftströmung auf; die Oberflächenrechnung gibt Luft und Wind vor.'));
   wetterZeigen();
   const zweck=el('input');zweck.id='ff-zweck';zweck.maxLength=80;zweck.value=d?.rezept.laufkennzeichnung.zweck||ctx.zweck||'';
@@ -173,7 +188,7 @@ globalThis.KCFallformular=(()=>{
    el('p',d?'Vorlage: '+d.fall+'; Geometrie und Quellen bleiben eingefroren.':'Wetter: '+weather.selectedOptions[0]?.textContent),el('p','Beim Speichern werden die Einstellungen geprüft und als neuer Fall festgehalten.'));}
   for(const s of cfg.schritte){const intro=el('div',undefined,'ff-schritttext');if(s.text)intro.append(el('p',s.text));if(s.grafik)intro.append(bild(s.grafik));panels[s.baustein].prepend(intro)}
   form.append(nav,...Object.values(panels),status,back,next,save);weg(modus);tab('ueberblick');schweben(dialog,titel,form);
-  form.onsubmit=async ev=>{ev.preventDefault();if(panels.pruefen.hidden){tab('pruefen');return}feldpruefung(controls);const invalid=form.querySelector(':invalid');if(invalid){const panel=invalid.closest('[role="tabpanel"]');if(panel)tab(panel.id.replace('ff-panel-',''));let parent=invalid.parentElement;while(parent&&parent!==panel){if(parent.tagName==='DETAILS')parent.open=true;parent=parent.parentElement}invalid.reportValidity();return}
+  form.onsubmit=async ev=>{ev.preventDefault();if(panels.pruefen.hidden){tab('pruefen');return}feldpruefung(controls);feldpruefung(weatherControls);const invalid=form.querySelector(':invalid');if(invalid){const panel=invalid.closest('[role="tabpanel"]');if(panel)tab(panel.id.replace('ff-panel-',''));let parent=invalid.parentElement;while(parent&&parent!==panel){if(parent.tagName==='DETAILS')parent.open=true;parent=parent.parentElement}invalid.reportValidity();return}
    save.disabled=true;status.textContent='Prüfe und speichere das Fallrezept …';
    try{const rechnung=lesen(),a=weather.value,body={standort:sid,szenario:sz.value,rechnung,ablauf:modus,zweck:zweck.value.trim()||null,tags:tags.value.trim()?tags.value.split(',').map(s=>s.trim()).filter(Boolean):null};
     if(d){body.fall=d.fall;body.sha256=d.sha256}else{body.antrieb=a.startsWith('reihe:')?null:a;body.antrieb_reihe=a.startsWith('reihe:')?a.slice(6):null}

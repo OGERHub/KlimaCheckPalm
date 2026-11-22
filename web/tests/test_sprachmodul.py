@@ -358,6 +358,18 @@ class Oberflaeche(unittest.TestCase):
                     self.assertIn(key, en)
                     self.assertEqual(sm.platzhalter(de[key]), sm.platzhalter(en[key]))
 
+    def test_deutscher_rueckfall_gleich_katalog(self):
+        """Ohne geladenen Katalog zeigt das Skript seinen deutschen Text; er muss dem deutschen Katalog entsprechen."""
+        de = sm.laden("de")
+        for name in self.SKRIPTE:
+            text = (PAKET / "static" / name).read_text(encoding="utf-8")
+            paare = re.findall(r"U\('(ui\.[a-z0-9_.]+)','([^']*)'\)", text) + re.findall(r"\['(ui\.[a-z0-9_.]+)','([^']*)'\]", text)
+            for key, deutsch in paare:
+                if deutsch.startswith("ui."):                      # Schlüsselpaare (Titel, Text), kein Rückfalltext
+                    continue
+                with self.subTest(skript=name, key=key):
+                    self.assertEqual(de[key], deutsch)
+
 
 if __name__ == "__main__":
     unittest.main()
