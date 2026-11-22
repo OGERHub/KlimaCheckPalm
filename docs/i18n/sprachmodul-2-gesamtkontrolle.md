@@ -1,14 +1,20 @@
 # Sprachmodul, Meldungen: Gesamtkontrolle der Prüfbögen 1–8
 
-Stand 22.11.2026. Zusammenführung der acht Meldungsbögen (Schichten 2 und 5a) mit
+Stand 22.11.2026, nach Durchsicht 1 überarbeitet. Zusammenführung der acht Meldungsbögen (Schichten 2 und 5a) mit
 `python3 scripts/meldungscodes.py --csv docs/i18n/meldungscodes.csv` → [meldungscodes.csv](meldungscodes.csv)
-(Code, Bereich, öffentliche Parameter, Parameter nur im Protokoll, Fundstellen, Bögen). Zwei Prüfungen laufen im Test
-`web/tests/test_sprachmodul.py` mit:
+(Code, Bereich, öffentliche Parameter, Parameter nur im Protokoll, Fundstellen als Datei:Zeile, Bögen).
 
-- `--check`: gleicher Code hat in allen Bögen denselben Parametervertrag; Schreibweise `msg.<bereich>.<name>`; kein
-  lokaler Pfad (`path`) als öffentlicher Parameter.
-- `--abdeckung`: jede Meldungsstelle aus [meldungsliste.csv](meldungsliste.csv) (542) ist in einem Bogen behandelt
-  (Code, Bündel, Wertcode, englisch im Code oder entfällt mit Modell 1).
+**Grundlage sind ausschließlich Tabellenzeilen.** Jede Zeile ordnet Fundstellen (Datei, Zeile) einem oder mehreren
+Codes zu oder nennt eine Behandlung ohne Code (entfällt, englisch im Code, Schicht 1/3/6, Wertcode, Modulschlüssel).
+Querverweise im Fließtext zählen nicht. CSV, Vertragsprüfung und Abdeckung verwenden dieselben Zuordnungen; eine
+zusammengelegte Stelle nennt ihren Zielcode deshalb in der eigenen Zeile. Beide Prüfungen laufen im Test
+`web/tests/test_sprachmodul.py` mit, dazu ein Test mit Gegenbeispielen für das Skript selbst:
+
+- `--check` verlangt je Codezeile einen ausdrücklich angegebenen Parametervertrag und vergleicht öffentliche und
+  Protokollparameter einschließlich leerer Verträge. Es prüft die Schreibweise `msg.<bereich>.<name>`, öffentliche
+  Pfadparameter und fehlende oder widersprüchliche Zuordnungen.
+- `--abdeckung` prüft die Meldungsstellen aus [meldungsliste.csv](meldungsliste.csv) (542). Eine Fundstelle zählt mit
+  einem gültigen Meldungscode oder einer Behandlung in der Zuordnungsspalte.
 
 ## Ergebnis
 
@@ -30,7 +36,15 @@ Stand 22.11.2026. Zusammenführung der acht Meldungsbögen (Schichten 2 und 5a) 
 | `msg.teaching_profile.*` | 30 |
 | **zusammen** | **355** |
 
-Reserviert, ohne Aufrufstelle: `msg.access.admin_only`. Beide Prüfungen: 0 Befunde.
+Reserviert, ohne Aufrufstelle: `msg.access.admin_only`. Beide Prüfungen mit den Fassungen dieses Commits: 0 Befunde.
+
+## Nachtrag zur Vollständigkeit der Verträge
+
+Stand 22.11.2026, Basis `d7fa49e` mit lokalem Arbeitsstand. Die zuvor unbekannten Verträge stehen je Code in der
+Spalte „Parameter“. Auch die Rauigkeitsmeldung für unverändertes z0 enthält nun ihre Parameter im eigenen Eintrag.
+Bei `msg.common.internal_error` steht `diagnostic_detail` im Protokollvertrag. Ein Verweis auf eine andere Zeile
+reicht für `--check` als Vertragsangabe nicht aus. Die Tests prüfen die erzeugte CSV und ihren Gleichstand mit
+der versionierten Datei. In der Gegenprobe meldet `--abdeckung` Zeilen ohne gültige Zuordnung und liefert Status 1.
 
 ## Nachtrag: allgemeine Fehlermeldung
 
@@ -39,7 +53,7 @@ und 4 setzen eine „allgemeine 500-Meldung“ voraus, ohne sie zu benennen.
 
 | Datei, Z. | Text heute | Schlüssel | Parameter | OK? |
 |---|---|---|---|---|
-| server 351 | Programmfehler {Typ}: {Text} (HTTP 500) | `msg.common.internal_error` | –; Ausnahmetyp und Text nur Protokoll (`diagnostic_detail`; der Text kann Pfade und Daten enthalten) | |
+| server 351 | Programmfehler {Typ}: {Text} (HTTP 500) | `msg.common.internal_error` | `diagnostic_detail` nur Protokoll (Ausnahmetyp und Text, gegebenenfalls mit Pfaden und Daten) | |
 
 Heute steht der Ausnahmetext in der Antwort; künftig nur im Serverprotokoll (Regel Prüfbogen 2, Entscheidung 7).
 
@@ -65,6 +79,24 @@ Heute steht der Ausnahmetext in der Antwort; künftig nur im Serverprotokoll (Re
 `forcing_name`, `output_profile`; Dateien öffentlich nur als `file_name` (vom Nutzer hochgeladen) bzw. Ordner- und
 Eingabenamen (`package`, `input`, `log_file`), Serverpfade nur als `path` im Protokoll; Grenzen `min`/`max`,
 `min_length`/`max_length`, `min_count`/`max_count`, Einheiten als Endung (`radius_m`, `max_mb`, `time_s`).
+
+## Durchsicht 1: Skript und Bögen nachgeschärft
+
+Die erste Fassung des Skripts las Querverweise im Text als Behandlung, verglich leere Verträge und Protokollparameter
+nicht und verwarf falsch geschriebene Codes beim Einlesen (Gegenbeispiele des Projektleiters). Behoben; die
+Gegenbeispiele stehen als Test im Skripttest. Die strengere Prüfung fand danach in den Bögen:
+
+| Bogen | Stelle | Berichtigung |
+|---|---|---|
+| 1, 3, 4, 5, 6, 7, 8 | zusammengelegte Zeilen (Z. 197, 236; `speicher.py` 783; `server.py` 744; `profile.py` 410; `szenario.py` 291; `server.py` 1768; `schnitte.py` 99) | Zielcode steht jetzt in der Zeile |
+| 3 | `speicher.py` 593/783, Prüfbogen 7 `speicher.py` 159/`server.py` 1768 | Protokollparameter `path` an allen Stellen desselben Codes |
+| 3 | `speicher.py` 639, 843; `antrieb.py` 175 | eigene Tabellenzeilen statt Verweis im Text |
+| 4 | `server.py` 561, `zugaenge.py` 282, 284 | Fundstellen aus der Klammer in die Zelle |
+| 4 | `benutzer.py` 203 | Zielcode `user_file_invalid` statt „entfällt“ (stand doppelt und widersprüchlich) |
+| 4 | Modell-1-Tabelle | Spalte „Behandlung“ je Zeile |
+| 5 | `profile.py` 244 | Erläuterung in Klammern, damit sie nicht als Parameter gelesen wird |
+| 5 | Strukturprüfungen | Zielcodes in der Tabellenzeile |
+| 7 | Pipeline-Beschriftungen | Dateiname in der Zeile (vorher der Standarddatei des Bogens zugeordnet) |
 
 ## Beobachtung, keine Änderung
 

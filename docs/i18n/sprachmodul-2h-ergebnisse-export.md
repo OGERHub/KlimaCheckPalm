@@ -53,10 +53,10 @@ unten nur als Verweis. Für Exporte gelten nach Runde 10 drei getrennte Regeln:
 | schnitte 125 | Diese Größe fehlt in der 3D-Ausgabe | `msg.results.quantity_not_in_3d` | (neu: `quantity`) | |
 | schnitte 130 | Diese Position ist kein gespeicherter Gitterpunkt | `msg.results.position_not_grid_point` | – | |
 | schnitte 133 | Keine vollständigen Ausgabezeitpunkte | `msg.results.no_complete_times` | – | |
-| schnitte 99 | 3D-Ausgabe hat keine eindeutigen vollständigen Zeitpunkte | **zusammengelegt** mit Z. 133 | – | |
+| schnitte 99 | 3D-Ausgabe hat keine eindeutigen vollständigen Zeitpunkte | `msg.results.no_complete_times` (zusammengelegt mit Z. 133) | – | |
 | schnitte 136 | Keine 3D-Ausgabe zur gewählten Uhrzeit | `msg.results.no_3d_at_time` | – | |
-| schnitte 32, 35, 39, 55, 57, 64, 67, 70, 80, 85 | Zellweite, Kernmaske, Koordinaten, Einheiten, Dimensionen der 3D-Ausgabe | `msg.results.output_structure_invalid`, `diagnostic_detail` englisch nur im Protokoll (nicht durch Nutzende behebbar; wie Prüfbogen 4, D) | – | |
-| vorschau 67, 86 | keine PLOT2D_XY-Dateien in {tmp} / PLOT2D_XY: Reihenfolge passt nicht zur Namelist | `msg.results.preview_unavailable`; Pfad und Detail nur Protokoll | – | |
+| schnitte 32, 35, 39, 55, 57, 64, 67, 70, 80, 85 | Zellweite, Kernmaske, Koordinaten, Einheiten, Dimensionen der 3D-Ausgabe | `msg.results.output_structure_invalid` | `diagnostic_detail` nur Protokoll (englisch, wie Prüfbogen 4, D) | |
+| vorschau 67, 86 | keine PLOT2D_XY-Dateien in {tmp} / PLOT2D_XY: Reihenfolge passt nicht zur Namelist | `msg.results.preview_unavailable` | `path`, `diagnostic_detail` nur Protokoll | |
 
 ## C. Modellexport (`msg.export.*`)
 
@@ -70,12 +70,12 @@ unten nur als Verweis. Für Exporte gelten nach Runde 10 drei getrennte Regeln:
 | core modellexport 97 | Kein gespeicherter KlimaCheck-Domainzustand | `msg.export.no_frozen_domain` (gleiche Bedeutung wie web Z. 18) | – | |
 | core modellexport 226 | Eingabearchiv unvollständig: {name} fehlt | `msg.export.input_missing` | `input` (Eingabename, nicht Pfad) | |
 | core modellexport 229 | LES-Meteotreiber noch nicht erzeugt; vollständiger Export erst nach dessen Vorbereitung | `msg.export.les_driver_not_ready` | – | |
-| core modellexport 236 | Eingabeverweis außerhalb des Jobordners; kein Export | `msg.export.input_outside_jobs` | Pfad nur Protokoll | |
+| core modellexport 236 | Eingabeverweis außerhalb des Jobordners; kein Export | `msg.export.input_outside_jobs` | `path` nur Protokoll | |
 | core modellexport 264 | Eingabe während Export verändert: {name} | `msg.export.input_changed_during_export` | `input` | |
-| core modellexport 37 | {p} bereits vorhanden (`FileExistsError`) | `msg.export.target_exists` | Pfad nur Protokoll | |
-| core modellexport 57, 59, 199 | Domainraster gleiche Form / nur endliche Werte / NetCDF-Datentyp | `msg.export.data_invalid`, `diagnostic_detail` nur Protokoll | – | |
+| core modellexport 37 | {p} bereits vorhanden (`FileExistsError`) | `msg.export.target_exists` | `path` nur Protokoll | |
+| core modellexport 57, 59, 199 | Domainraster gleiche Form / nur endliche Werte / NetCDF-Datentyp | `msg.export.data_invalid` | `diagnostic_detail` nur Protokoll | |
 | core modellexport 63, 86, 88, 117, 160, 241 | `stufe`, `bedeutung`, `orientierung`, `hinweis` in den exportierten Dateien | Schicht 3 (Runde 10) | – | |
-| szenario_paket 165 | Szenario-Paket existiert (Prüfbogen 6, E) | `msg.export.scenario_package_exists` | `package` (öffentlicher Ordnername); vollständiger Pfad nur Protokoll | |
+| szenario_paket 165 | Szenario-Paket existiert (Prüfbogen 6, E) | `msg.export.scenario_package_exists` | `package` (öffentlicher Ordnername); `path` nur Protokoll | |
 
 ## D. Pläne (`plan.py`)
 
@@ -101,12 +101,13 @@ unten nur als Verweis. Für Exporte gelten nach Runde 10 drei getrennte Regeln:
 | Z. | Text heute | Schlüssel | Parameter | OK? |
 |---:|---|---|---|---|
 | 17 | Neuigkeit benötigt Titel, Text und Hilfelink | `msg.news.fields_required` | – | |
-| 20 | Ungültige Neuigkeit: {feld} (Typ oder Länge) | aufgeteilt: falscher Typ → `msg.common.text_required` (neu, `field`); Überlänge → `msg.common.too_long` (`field`, `max_length`: `news.title` 160, `news.text` 12000, `news.link` 160) | | |
+| 20 | Ungültige Neuigkeit: {feld} (falscher Typ) | `msg.common.text_required` | `field` | |
+| 20 | Ungültige Neuigkeit: {feld} (Überlänge) | `msg.common.too_long` | `field`, `max_length` (`news.title` 160, `news.text` 12000, `news.link` 160) | |
 | 22 | Titel und Text dürfen nicht leer sein | `msg.common.field_required` | `field` (`news.title`, `news.text`) | |
 | 26 | Hilfelink muss auf /hilfe oder einen Hilfeabschnitt verweisen | `msg.news.help_link_invalid` | – | |
 | 59 | Unbekannte Neuigkeitenaktion | `msg.news.action_unknown` | `action` | |
 | 63 | Neuigkeiten wurden inzwischen geändert; bitte neu laden | `msg.news.changed_reload` (`Konflikt`, 409) | – | |
-| 41, 46, 49 | Neuigkeitendatei / Veröffentlichung / Veröffentlichungskennung ungültig | `msg.news.file_invalid`, `diagnostic_detail` nur Protokoll | – | |
+| 41, 46, 49 | Neuigkeitendatei / Veröffentlichung / Veröffentlichungskennung ungültig | `msg.news.file_invalid` | `diagnostic_detail` nur Protokoll | |
 | 36, 37 | Eingebaute erste Neuigkeit (Titel und Text) | kein Meldungstext: Inhalt der Neuigkeitendatei, Sprachobjekt `{"de": …}` wie von Admins verfasste Neuigkeiten | – | |
 
 Neuigkeiten selbst sind von Admins verfasster Inhalt: Titel und Text werden Sprachobjekte (Freitext mit Sprachkennung,

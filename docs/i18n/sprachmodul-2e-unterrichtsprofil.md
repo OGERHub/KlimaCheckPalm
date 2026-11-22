@@ -34,7 +34,7 @@ Zwei Arten von Prüfungen:
 | 500 | Auswertung ist nicht freigegeben (Bilanz, Tiefe) | `msg.teaching_profile.evaluation_not_selected` | `selection` = `{kind: evaluation, code}` (`energy_balance`, `soil_temperature_profile`; Anzeige `evaluation.<code>`) | |
 | 502 | Schattenauswertung ist nicht freigegeben | `msg.teaching_profile.evaluation_not_selected` | `selection` = `{kind: evaluation, code: shade_sun_hours}` | |
 | 504 | Wetterlage ist nicht freigegeben (Messreihe) | `msg.teaching_profile.weather_not_selected` | – | |
-| 410 | Diese Wetterlage ist im Unterrichtsprofil nicht freigegeben (Recheneinstellungen) | **zusammengelegt** mit Z. 504 | – | |
+| 410 | Diese Wetterlage ist im Unterrichtsprofil nicht freigegeben (Recheneinstellungen) | `msg.teaching_profile.weather_not_selected` (zusammengelegt mit Z. 504) | – | |
 | 517 | Nur die freigegebene Wetterlage darf angezeigt werden (Vorschau) | `msg.teaching_profile.weather_preview_selected_only` | – | |
 | 385 | Dieses Werkzeug ist im Unterrichtsprofil nicht freigegeben | `msg.teaching_profile.tool_not_selected` | `tool` (neu, Werkzeugcode; Anzeige `tool.*`) | |
 | 387 | Dieses Material ist im Unterrichtsprofil nicht freigegeben | `msg.teaching_profile.material_not_selected` | `material` (neu, Wurzelkennung; Anzeige `material.<id>.label`) | |
@@ -60,7 +60,7 @@ weil die Abhilfe verschieden ist.
 | 154 | Assistent: zwei bis fünf vorhandene Bausteine auswählen | `msg.teaching_profile.assistant_step_count` | `min_count` = 2, `max_count` = 5 | |
 | 170 | Assistent: Überblick zuerst, Prüfen zuletzt; jeden Baustein höchstens einmal | `msg.teaching_profile.assistant_step_order` | – | |
 | 242 | Rechnung: Puffer 0,25 bis 10 | `msg.common.out_of_range` | `field` = `simulation.buffer_factor`, `min` 0.25, `max` 10 (eingeschlossen, wie `fallrezept.py` Z. 62) | |
-| 244 | Rechnung: Umgebung 0 bis 300, Ensemble 0 bis 99 | `msg.common.out_of_range` | `field`, `min`, `max`; aufgeteilt in zwei Feldprüfungen: `simulation.context_m` 0–300 und `simulation.ensemble` 0–99. `pruefe` bricht beim ersten Fehler ab; es erscheint also die erste verletzte Grenze, nach der Korrektur gegebenenfalls die zweite | |
+| 244 | Rechnung: Umgebung 0 bis 300, Ensemble 0 bis 99 | `msg.common.out_of_range` | `field`, `min`, `max` (aufgeteilt in zwei Feldprüfungen: `simulation.context_m` 0–300 und `simulation.ensemble` 0–99; `pruefe` bricht beim ersten Fehler ab, es erscheint also die erste verletzte Grenze, nach der Korrektur gegebenenfalls die zweite) | |
 | 246 | Rechnung: 0 <= von < bis <= 24 | `msg.teaching_profile.time_window_invalid` (nicht `msg.case_recipe.time_window_or_utc_offset_invalid`: andere Bedingung, ohne UTC-Versatz) | – | |
 | 235 | Rechnung: tag = JJJJ-MM-TT | `msg.common.date_required` | `field` = `simulation.date` | |
 | 240 | Rechnung: modus = les/oberflaeche | `msg.teaching_profile.mode_invalid` | `allowed` = [`les`, `surface`] | |
@@ -76,19 +76,15 @@ weil die Abhilfe verschieden ist.
 
 Dieselbe Strukturprüfung läuft auf zwei Wegen; der Aufrufer wählt den Code:
 
-| Weg | Schlüssel | Bedeutung für die Anzeige |
-|---|---|---|
-| Laden der gespeicherten Datei (`Profile.lesen`) | `msg.teaching_profile.file_invalid` | Die Profildatei auf dem Server ist ungültig; Hinweis an die Administration |
-| Speichern über den Admin-Endpunkt (`Profile.speichern`) | `msg.teaching_profile.save_request_invalid` | Die gesendeten Profildaten sind ungültig; Eingabe prüfen und erneut speichern |
+| Datei | Zeilen | Weg und Bedeutung für die Anzeige | Schlüssel | Parameter |
+|---|---|---|---|---|
+| `profile.py` | 120, 127, 129, 147, 165, 167, 174, 183, 197, 199, 203, 208, 211, 217, 219, 221, 224, 230, 238, 250, 263, 267 | Beim Laden (`Profile.lesen`) ist die gespeicherte Profildatei ungültig. Hinweis an die Administration. | `msg.teaching_profile.file_invalid` | `diagnostic_detail` nur Protokoll |
+| `profile.py` | 120, 127, 129, 147, 165, 167, 174, 183, 197, 199, 203, 208, 211, 217, 219, 221, 224, 230, 238, 250, 263, 267 | Beim Speichern (`Profile.speichern`) sind die gesendeten Profildaten ungültig. Eingabe prüfen und erneut speichern. | `msg.teaching_profile.save_request_invalid` | `diagnostic_detail` nur Protokoll |
 
 In beiden Fällen steht der englische `diagnostic_detail` (Stelle, Schlüssel) nur im Serverprotokoll; HTTP-`detail` ist
 der Meldungstext (Prüfbogen 4, Entscheidung 2).
 
-| Datei | Zeilen | Inhalt |
-|---|---|---|
-| `profile.py` | 120, 127, 129, 147, 165, 167, 174, 183, 197, 199, 203, 208, 211, 217, 219, 221, 224, 230, 238, 250, 263, 267 | 22 Strukturprüfungen (`_objekt`, `_liste`, Typen, unbekannte Schlüssel) |
-
-Beim Speichern entstehen sie,
+Die Strukturprüfungen betreffen `_objekt`, `_liste`, Typen und unbekannte Schlüssel. Beim Speichern greifen sie,
 wenn die Anfrage strukturell nicht zum Schema passt (Editorfehler, eigener Aufruf des Endpunkts); beim Laden, wenn die
 Datei von Hand oder durch ein älteres Programm verändert wurde.
 

@@ -4,12 +4,16 @@ Grammatik und Rückfall sind in klimacheck_web/sprachmodul.py festgelegt; die Te
 Ausgabe gegen dieselbe Funktion. Die Abdeckung bildet jede 1.0-Kennung über die im Bogen festgelegte Zuordnung auf
 ihren 1.1-Schlüssel ab und vergleicht die Texte einzeln.
 """
+import csv
 import json
 import re
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
+from unittest.mock import patch
 
 WEB = Path(__file__).resolve().parents[1]
 PAKET = WEB / "klimacheck_web"
@@ -187,13 +191,91 @@ class Schicht4Abdeckung(unittest.TestCase):
 
 
 class Meldungscodes(unittest.TestCase):
-    """Gesamtkontrolle der Prüfbögen: gleicher Code, gleicher Parametervertrag; keine Serverpfade öffentlich."""
+    """Gesamtkontrolle der Prüfbögen (scripts/meldungscodes.py): Verträge, Schreibweise, Pfade, Abdeckung."""
 
-    def test_boegen_widerspruchsfrei(self):
+    def test_boegen_widerspruchsfrei_und_vollstaendig(self):
         import subprocess
-        r = subprocess.run([sys.executable, str(WEB.parent / "scripts" / "meldungscodes.py"), "--check"],
-                           capture_output=True, text=True)
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for option in ("--check", "--abdeckung"):
+            r = subprocess.run([sys.executable, str(WEB.parent / "scripts" / "meldungscodes.py"), option],
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, option + "\n" + r.stdout + r.stderr)
+
+    def test_exportierte_parametervertraege(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as t:
+            export = Path(t) / "meldungscodes.csv"
+            r = subprocess.run([sys.executable, str(WEB.parent / "scripts/meldungscodes.py"), "--csv", str(export)],
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertEqual(export.read_bytes(), (WEB.parent / "docs/i18n/meldungscodes.csv").read_bytes())
+            with export.open(encoding="utf-8", newline="") as f:
+                vertraege = {z["code"]: (z["parameter"], z["nur_protokoll"]) for z in csv.DictReader(f)}
+        self.assertFalse([c for c, v in vertraege.items() if "?" in v])
+        erwartet = {
+            "msg.access.history_file_invalid": ("", "diagnostic_detail"),
+            "msg.access.history_read_failed": ("", "error"),
+            "msg.access.history_write_failed": ("", "error"),
+            "msg.case_build.material_db_ids_in_both_parts": ("id_count ids", ""),
+            "msg.case_build.roughness_limited_unchanged": ("cell_count dz_m limit_m vegetation_type z0_m z0_palm_m", ""),
+            "msg.common.internal_error": ("", "diagnostic_detail"),
+            "msg.common.text_required": ("field", ""),
+            "msg.teaching_profile.file_invalid": ("", "diagnostic_detail"),
+            "msg.teaching_profile.save_request_invalid": ("", "diagnostic_detail"),
+        }
+        for code, vertrag in erwartet.items():
+            with self.subTest(code=code):
+                self.assertEqual(vertraege[code], vertrag)
+
+    def test_gegenbeispiele(self):
+        """Die Prüfung findet, wofür sie da ist (Befunde der Durchsicht vom 22.11.2026)."""
+        import meldungscodes as m
+        bogen = """# Probe
+Gelesen: `web/klimacheck_web/beispiel.py`.
+
+## A. Beispiel (`beispiel.py`)
+
+| Z. | Text heute | Schlüssel | Parameter | OK? |
+|---:|---|---|---|---|
+| 10 | a | `msg.probe.leer_und_voll` | `field` | |
+| 11 | b | `msg.probe.leer_und_voll` | – | |
+| 12 | c | `msg.probe.protokoll` | `case_id` | |
+| 13 | d | `msg.probe.protokoll` | `case_id`; `path` nur Protokoll | |
+| 14 | e | `msg.Test.bad` | – | |
+| 15 | f | weder Code noch Behandlung | – | |
+| 16 | g | `msg.probe.oeffentlicher_pfad` | `path` | |
+| 17 | h | `msg.probe.eigen` (nicht `msg.probe.fremd`) | – | |
+| 18 | i | entfällt (Werkzeug) | – | |
+| 19 | Alter Text: „Die Auswahl entfällt“ | Behandlung offen | – | |
+| 20 | j | `msg.probe.verweis` | wie Z. 10 | |
+
+Querverweis im Text: `beispiel.py` Z. 999.
+"""
+        inventar = "datei,zeile,funktion,schicht,verwendung,dict_schluessel,platzhalter,vorlage,gruppe\n" + "".join(
+            f"web/klimacheck_web/beispiel.py,{n},f,2,raise ValueError,,,x,meldung\n"
+            for n in (10, 11, 14, 15, 18, 19, 999))
+        with tempfile.TemporaryDirectory() as t:
+            b_pfad, i_pfad = Path(t) / "sprachmodul-2-probe.md", Path(t) / "meldungsliste.csv"
+            b_pfad.write_text(bogen, encoding="utf-8")
+            i_pfad.write_text(inventar, encoding="utf-8")
+            abdeckung = StringIO()
+            with patch.object(m, "BOEGEN", [b_pfad]), patch.object(m, "INVENTAR", i_pfad):
+                zo, befunde = m.lesen()
+                je = m.pruefen(zo, befunde)
+                with patch.object(sys, "argv", ["meldungscodes.py", "--abdeckung"]), redirect_stdout(abdeckung):
+                    self.assertEqual(m.main(), 1)
+        text = "\n".join(befunde)
+        self.assertIn("Vertrag verschieden: msg.probe.leer_und_voll", text)       # leerer gegen nicht leeren Vertrag
+        self.assertIn("Vertrag verschieden: msg.probe.protokoll", text)           # Protokollparameter verschieden
+        self.assertIn("Schreibweise: msg.Test.bad", text)                         # falsche Schreibweise sichtbar
+        self.assertIn("ohne Code und ohne Behandlung", text)
+        self.assertIn("öffentlicher Parameter path", text)
+        self.assertIn("Parametervertrag fehlt: msg.probe.verweis", text)
+        self.assertIn("msg.probe.eigen", je)
+        self.assertNotIn("msg.probe.fremd", je)                                   # Abgrenzung zählt nicht
+        self.assertEqual(abdeckung.getvalue().splitlines(), [
+            *(f"web/klimacheck_web/beispiel.py:{n}  x" for n in (14, 15, 19, 999)),
+            "4 Meldungsstellen ohne Zuordnung",
+        ])
 
 
 class Meldungsliste(unittest.TestCase):

@@ -48,17 +48,17 @@ die Lernenden öffnen die LAN-Adresse und geben ihn einmal ein, ohne Einzelkonte
 
 Folgende Stellen gehören nur zu Modell 1 und entfallen (keine Codes):
 
-| Datei | Zeilen | Inhalt |
-|---|---|---|
-| `benutzer.py` | 50, 53 | Registrierungsdaten (E-Mail, Alias) der Selbstregistrierung |
-| `benutzer.py` | 80–164 (27 Meldungen) | `pruefe`: Struktur der Nutzerdatei Modell 1 (Token, Konten, Arbeitsräume, Eigentum, Freigaben) |
-| `benutzer.py` | 185, 249, 267, 283, 315, 365 | `_nur_modell1` und die damit gesperrten Funktionen |
-| `benutzer.py` | 253, 270, 272, 275, 285, 288, 293, 418, 468, 512 | Selbstregistrierung, Arbeitsraum, Speichern der Nutzerliste, Tokensignatur, Tokenanmeldung, Auflösen |
-| `benutzer.py` | 239 | `hinweise_bestaetigen` für Kennungen aus Modell 1 |
-| `benutzer.py` | 515 | Anmeldeseite mit Tokenfeld (`SEITE`) |
-| `zugaenge.py` | 482, 503, 513, 524 | `migrieren`: Meldungen des Migrationswerkzeugs; bleiben als englischer Text im Code (Werkzeug, Schicht 5b), keine Codes |
-| `server.py` | 69, 152–166, 173–178 | Kontenprüfung und Projektzuordnung von Modell 1, darunter Z. 158, 160 |
-| `server.py` | 450, 509, 516, 582, 616, 622, 880, 884, 900, 905, 911, 914, 1072, 1076, 1079, 1085 | Arbeitsräume, Registrierung, Tokenanmeldung, Selbstlöschen (Z. 616 „Kein individueller Tokenzugang im LAN-Modus“ verweist auf Modell 1), Einzelfreigabe von Läufen, alte Nutzerliste |
+| Datei | Zeilen | Inhalt | Behandlung |
+|---|---|---|---|
+| `benutzer.py` | 50, 53 | Registrierungsdaten (E-Mail, Alias) der Selbstregistrierung | entfällt (Modell 1) |
+| `benutzer.py` | 80–164 (27 Meldungen) | `pruefe`: Struktur der Nutzerdatei Modell 1 (Token, Konten, Arbeitsräume, Eigentum, Freigaben) | entfällt (Modell 1) |
+| `benutzer.py` | 185, 249, 267, 283, 315, 365 | `_nur_modell1` und die damit gesperrten Funktionen | entfällt (Modell 1) |
+| `benutzer.py` | 253, 270, 272, 275, 285, 288, 293, 418, 468, 512 | Selbstregistrierung, Arbeitsraum, Speichern der Nutzerliste, Tokensignatur, Tokenanmeldung, Auflösen | entfällt (Modell 1) |
+| `benutzer.py` | 239 | `hinweise_bestaetigen` für Kennungen aus Modell 1 | entfällt (Modell 1) |
+| `benutzer.py` | 515 | Anmeldeseite mit Tokenfeld (`SEITE`) | entfällt (Modell 1) |
+| `zugaenge.py` | 482, 503, 513, 524 | `migrieren`: Meldungen des Migrationswerkzeugs; bleiben als englischer Text im Code (Werkzeug, Schicht 5b), keine Codes | englisch im Code (Werkzeug) |
+| `server.py` | 69, 152–166, 173–178 | Kontenprüfung und Projektzuordnung von Modell 1, darunter Z. 158, 160 | entfällt (Modell 1) |
+| `server.py` | 450, 509, 516, 582, 616, 622, 880, 884, 900, 905, 911, 914, 1072, 1076, 1079, 1085 | Arbeitsräume, Registrierung, Tokenanmeldung, Selbstlöschen (Z. 616 „Kein individueller Tokenzugang im LAN-Modus“ verweist auf Modell 1), Einzelfreigabe von Läufen, alte Nutzerliste | entfällt (Modell 1) |
 
 **Rückwirkung auf frühere Bögen (nachgetragen):**
 - Prüfbogen 3, E: `server.py` Z. 158 („Gemeinsame Wetterprofile werden vom Admin gepflegt“) liegt in der Kontenprüfung
@@ -73,9 +73,9 @@ Folgende Stellen gehören nur zu Modell 1 und entfallen (keine Codes):
 
 | Datei, Z. | Text heute | Schlüssel | Parameter | OK? |
 |---|---|---|---|---|
-| server 565 (zugaenge 282, 284; server 561) | Login oder Passwort falsch | `msg.access.login_failed` | – | |
+| server 565, 561; zugaenge 282, 284 | Login oder Passwort falsch | `msg.access.login_failed` | – | |
 | server 556 | Zu viele Versuche. Bitte eine Minute warten. | `msg.access.too_many_attempts` | `wait_s` = 60 | |
-| server 744 | Bitte eine Minute warten (Adminanmeldung) | **zusammengelegt** mit Z. 556 | `wait_s` = 60 | |
+| server 744 | Bitte eine Minute warten (Adminanmeldung) | `msg.access.too_many_attempts` (zusammengelegt mit Z. 556) | `wait_s` = 60 | |
 | server 747 | Adminpasswort falsch | `msg.access.admin_password_wrong` | – | |
 | server 748 | KC_ADMIN_PASSWORT ist auf dem Server noch nicht gesetzt | `msg.access.admin_password_not_set` | `env_var` = `KC_ADMIN_PASSWORT_HASH` (Klartext-Übergang endet in 1.1) | |
 | zugaenge 259 | Server ohne Adminpasswort: keine Sitzungen | `msg.access.session_key_missing` | `env_var` = `KC_SITZUNG_SCHLUESSEL` (Klartext-Übergang endet in 1.1) | |
@@ -138,7 +138,7 @@ höchstens im Protokoll.
 | zugaenge 445 | {feld}: Liste von Kennungen | `msg.access.id_list_required` | `field` | |
 | zugaenge 448 | Das Legacy-Ist gehört immer zum Stamm | `msg.access.legacy_baseline_fixed` | – | |
 | zugaenge 450, server 816 | Unbekannte Aktion | `msg.access.admin_action_unknown` | `action` | |
-| benutzer 203 | Die Zugangsverwaltung braucht das Zugangsmodell 2 (scripts/zugaenge_migrieren.py) | entfällt: Modell 1 ist ausgebaut; eine Datei ohne `version: 2` ist ungültig (`user_file_invalid`, unten) | – | |
+| benutzer 203 | Die Zugangsverwaltung braucht das Zugangsmodell 2 (scripts/zugaenge_migrieren.py) | `msg.access.user_file_invalid` (Modell 1 ist ausgebaut; eine Datei ohne `version: 2` ist ungültig, siehe unten) | –; `diagnostic_detail` nur Protokoll | |
 | benutzer 205 | Zugänge wurden inzwischen geändert; bitte neu laden | `msg.access.changed_reload` (`Konflikt`, 409) | – | |
 | zugaenge 407, benutzer 326 | „Ehemaliger Zugang“ (Ersteller nach Löschen) | Wertcode `former_access`, Anzeige `value.creator.former_access` | – | |
 | benutzer 368, 389 | „Altbestand – Ersteller nicht erfasst“ | Wertcode `legacy_unknown`, Anzeige `value.creator.legacy_unknown` | – | |
@@ -169,10 +169,11 @@ Aufrufer bestimmte Meldungstext. Die 13 Sätze werden nicht einzeln übersetzt; 
 
 ## F. Besuchsübersicht (`besuche.py`)
 
-| Z. | Text heute | Behandlung | OK? |
-|---:|---|---|---|
-| 25–37 | History: … erwartet (5 Strukturprüfungen) | wie D: `msg.access.history_file_invalid`, englisches `diagnostic_detail` nur im Protokoll | |
-| 56, 79 | History konnte nicht gelesen/gespeichert werden: {e}. Aktuelle Kontakte bleiben nur im Arbeitsspeicher. | `msg.access.history_read_failed`, `msg.access.history_write_failed`; `error` nur Protokoll (kann Pfade enthalten) | |
+| Z. | Text heute | Schlüssel | Parameter | OK? |
+|---:|---|---|---|---|
+| 25–37 | History: … erwartet (5 Strukturprüfungen) | `msg.access.history_file_invalid` | `diagnostic_detail` nur Protokoll (englisch wie in D) | |
+| 56 | History konnte nicht gelesen werden: {e}. Aktuelle Kontakte bleiben nur im Arbeitsspeicher. | `msg.access.history_read_failed` | `error` nur Protokoll (kann Pfade enthalten) | |
+| 79 | History konnte nicht gespeichert werden: {e}. Aktuelle Kontakte bleiben nur im Arbeitsspeicher. | `msg.access.history_write_failed` | `error` nur Protokoll (kann Pfade enthalten) | |
 
 ## G. Seiten
 

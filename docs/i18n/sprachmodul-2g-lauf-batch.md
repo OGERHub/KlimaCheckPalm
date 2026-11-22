@@ -28,11 +28,11 @@ Ins Modul kommen nur die allgemeinen Teile:
 
 | Z. | Text heute | Schlüssel | OK? |
 |---:|---|---|---|
-| 76 | Ohne Projekt | `run.title.no_project` | |
-| 77 | Szenario unbekannt | `run.title.scenario_unknown` | |
-| 73 | Ist-Zustand, LES, Oberflächenrechnung, Verfahren unbekannt (`szenarien["ist"]`, `verfahren`) | `scenario.baseline.label`, `run.mode.les`, `run.mode.surface`, `run.mode.unknown` | |
-| 80 | Zufallsfolge {n} | `run.title.ensemble_member` mit `{member}` | |
-| 254–257, 311 | Empfehlung und Grenzen der Pipelineübersicht (fester Text) | `run.pipeline.recommendation_default`, `run.pipeline.grid_from_metadata`, `run.pipeline.grid_not_built`, `run.pipeline.grid_unknown`, `run.pipeline.limitations` (Beschriftungen, Schicht 1/3) | |
+| pipeline 76 | Ohne Projekt | `run.title.no_project` | |
+| pipeline 77 | Szenario unbekannt | `run.title.scenario_unknown` | |
+| pipeline 73 | Ist-Zustand, LES, Oberflächenrechnung, Verfahren unbekannt (`szenarien["ist"]`, `verfahren`) | `scenario.baseline.label`, `run.mode.les`, `run.mode.surface`, `run.mode.unknown` | |
+| pipeline 80 | Zufallsfolge {n} | `run.title.ensemble_member` mit `{member}` | |
+| pipeline 254–257, 311 | Empfehlung und Grenzen der Pipelineübersicht (fester Text) | `run.pipeline.recommendation_default`, `run.pipeline.grid_from_metadata`, `run.pipeline.grid_not_built`, `run.pipeline.grid_unknown`, `run.pipeline.limitations` (Beschriftungen, Schicht 1/3) | |
 
 In 1.1 bleibt kein projektbezogener Text im Code.
 
@@ -44,14 +44,14 @@ In 1.1 bleibt kein projektbezogener Text im Code.
 | speicher 969 | Fall {fall!r} nicht gebaut | `msg.run.case_not_built` | `case_id` | |
 | speicher 971 | Fall {fall!r} läuft bereits oder ist fertig | `msg.run.case_running_or_done` | `case_id` | |
 | speicher 967 | Abgeschlossener Lauf bleibt unverändert; für eine neue Rechnung eine Kopie verwenden | `msg.case_recipe.run_finished_unchanged` (Prüfbogen 3, gleiche Bedeutung) | – | |
-| speicher 957 | palmrun nicht gefunden: Server mit PALM im PATH starten, KC_PALMRUN setzen oder … ausführen | `msg.run.palmrun_not_found` | `env_var` = `KC_PALMRUN`; Pfad nur Protokoll | |
+| speicher 957 | palmrun nicht gefunden: Server mit PALM im PATH starten, KC_PALMRUN setzen oder … ausführen | `msg.run.palmrun_not_found` | `env_var` = `KC_PALMRUN`; `path` nur Protokoll | |
 | speicher 522 | {fall!r} ist kein mit KlimaCheck gebauter Fall; nicht gelöscht | `msg.run.delete_not_klimacheck_case` | `case_id` | |
 | speicher 524 | {fall!r} liegt nicht im Jobordner | `msg.run.delete_outside_jobs` | `case_id` | |
 | speicher 526 | {fall!r} läuft noch; erst nach Ende oder Abbruch löschen | `msg.run.delete_while_running` | `case_id` | |
 | server 1833 | Laufende oder wartende Simulationen bleiben in der aktiven Übersicht | `msg.run.archive_while_running` | – | |
 | speicher 174 | Log {datei!r} unbekannt; erlaubt {LOGDATEIEN} | `msg.common.value_not_allowed` (Prüfbogen 6) | `field` = `log_file`, `value`, `allowed` | |
 | speicher 159 | {pfad} gibt es noch nicht (Log öffnen) | `msg.run.log_not_yet_written` | `log_file`; `path` nur Protokoll | |
-| server 1768 | {name} gibt es noch nicht (Log herunterladen) | **zusammengelegt** mit Z. 159 | `log_file` | |
+| server 1768 | {name} gibt es noch nicht (Log herunterladen) | `msg.run.log_not_yet_written` (zusammengelegt mit `speicher.py` Z. 159) | `log_file`; `path` nur Protokoll | |
 | speicher 217 | Zu {fall} gibt es noch keinen Bericht; er entsteht beim Ablegen nach dem Lauf | `msg.run.report_not_yet_created` | `case_id` | |
 
 ## C. Notiz zum Lauf (`laufnotiz.py`)
@@ -74,7 +74,7 @@ In 1.1 bleibt kein projektbezogener Text im Code.
 | 134 | Kerne und RAM verfügbar | `msg.run.resources_available` | – | |
 | 162 | Dieser Lauf ist bereits reserviert | `msg.run.already_reserved` | – | |
 | 180 | palmrun-Optionen benötigen genau eine positive Prozesszahl -X | `msg.run.palmrun_process_count_invalid` | – | |
-| 31, 72, 80, 151 | Ungültige Ressourcengrenzen / Gitter / Oberflächenangaben / Reservierungstabelle | `msg.run.resource_state_invalid`, `diagnostic_detail` englisch nur im Protokoll (Konfigurations- oder Programmfehler, wie Prüfbogen 4, D) | – | |
+| 31, 72, 80, 151 | Ungültige Ressourcengrenzen / Gitter / Oberflächenangaben / Reservierungstabelle | `msg.run.resource_state_invalid` | `diagnostic_detail` nur Protokoll (englisch, wie Prüfbogen 4, D) | |
 | 90 | „Angenommene Feldzahlen; keine gemessene … Obergrenze“ (`grundlage`) | Wertcode `assumed_field_counts`, Anzeige `run.resources.basis.assumed_field_counts` | – | |
 | 194, 238 | Kommandozeile (`ressourcen.py` als Werkzeug) | englisch im Code | – | |
 

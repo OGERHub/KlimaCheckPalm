@@ -89,7 +89,7 @@ Z. 148 ist kein `msg.common.out_of_range`: Der Parameter ist ein Raster, kein Fe
 | treiber 182 | Gründach auf Metalldach, aber kein Dachsatz mit unkritischer Außenschicht im Paket | `msg.case_build.green_roof_no_suitable_roof_set` | – | |
 | treiber 195 | Gründach auf Dachsatz … Dachschichten unter Grün aus Satz … (Modellanpassung) | `msg.case_build.green_roof_substructure_replaced` | `set`, `set_name`, `cell_count`, `outer_conductance_w_m2k`, `conductance_max_w_m2k`, `replacement_set`, `replacement_name`, `replacement_conductance_w_m2k` | |
 | treiber 597 | PALM begrenzt die Rauigkeit: … (Modellanpassung) | `msg.case_build.roughness_limited` | `vegetation_type`, `cell_count`, `z0_m`, `z0_palm_m`, `limit_m`, `dz_m` | |
-| treiber 596 | Zusatz „(Wert bleibt gleich; PALM prüft mit >=)“, wenn z0 schon auf der Grenze liegt | `msg.case_build.roughness_limited_unchanged` (eigene Vorlage, da die Grammatik keine Bedingungen kennt) | wie Z. 597 | |
+| treiber 596 | Zusatz „(Wert bleibt gleich; PALM prüft mit >=)“, wenn z0 schon auf der Grenze liegt | `msg.case_build.roughness_limited_unchanged` (eigene Vorlage, da die Grammatik keine Bedingungen kennt) | `vegetation_type`, `cell_count`, `z0_m`, `z0_palm_m`, `limit_m`, `dz_m` | |
 | treiber 249 | Bodensatz {code}: {n} Schichten, PALM verlangt {NZ_SOIL} | `msg.case_build.soil_set_layer_count` | `code`, `layer_count`, `required_count` | |
 | treiber 280 | Gebäudesatz {code}: {n} Schichten, PALM verlangt {NZW} | `msg.case_build.building_set_layer_count` | `code`, `layer_count`, `required_count` | |
 | treiber 291 | Gebäudesatz {code}: {n} Fensterschichten, PALM verlangt {NZW} | `msg.case_build.building_set_window_layer_count` | `code`, `layer_count`, `required_count` | |
@@ -140,11 +140,11 @@ fachliche Zustand aus 1.1 können verschiedene Summen haben; die Summe belegt Gl
 
 ## F. Materialbestand (`materialbestand.py`)
 
-| Z. | Text heute | Behandlung | OK? |
-|---:|---|---|---|
-| 116 | Kennungen in beiden Teilen: {doppelt[:5]} | `msg.case_build.material_db_ids_in_both_parts`, `ids` (die ersten 5) und `id_count` (neu, Gesamtzahl); erreichbar über `laden()` im Fallbau | |
-| 97, 99, 103 | Offener Teil: … (Aufteilen in offenen und lokalen Teil) | englisch im Code (nur `scripts/materialdatenbank_extrahieren.py`) | |
-| 77 | `hinweis` im lokalen Teil („ENVI-met-Datenbankinhalte; nicht weitergeben …“) | Schicht 6: Hinweis der Datei, Sprachobjekt `{"de": …}` wie die übrigen Belegtexte | |
+| Z. | Text heute | Behandlung | Parameter | OK? |
+|---:|---|---|---|---|
+| 116 | Kennungen in beiden Teilen: {doppelt[:5]} | `msg.case_build.material_db_ids_in_both_parts` (erreichbar über `laden()` im Fallbau) | `ids` (die ersten 5), `id_count` (neu, Gesamtzahl) | |
+| 97, 99, 103 | Offener Teil: … (Aufteilen in offenen und lokalen Teil) | englisch im Code (nur `scripts/materialdatenbank_extrahieren.py`) | – | |
+| 77 | `hinweis` im lokalen Teil („ENVI-met-Datenbankinhalte; nicht weitergeben …“) | Schicht 6: Hinweis der Datei, Sprachobjekt `{"de": …}` wie die übrigen Belegtexte | – | |
 
 ## G. Altbestand `palm_anpassungen` (Meldungsfeld aus Prüfbogen 1, E)
 

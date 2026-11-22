@@ -97,7 +97,7 @@ Code bleibt für andere Aufrufer.
 | Z. | Text heute | Schlüssel | Parameter | OK? |
 |---:|---|---|---|---|
 | 255 | Maßnahme {i}: {typ} trifft kein Gebäude | `msg.scenario.intervention_hits_no_building` | `index`, `intervention_kind` | |
-| 291 | Maßnahme {i}: Abriss trifft kein Gebäude | **zusammengelegt** mit Z. 255 | `index`, `intervention_kind` = `demolition` | |
+| 291 | Maßnahme {i}: Abriss trifft kein Gebäude | `msg.scenario.intervention_hits_no_building` (zusammengelegt mit Z. 255) | `index`, `intervention_kind` = `demolition` | |
 | 270 | Maßnahme {i}: Neubau trifft keine Zelle (Fläche kleiner als eine Zelle?) | `msg.scenario.new_building_no_cell` | `index` | |
 | 306 | Maßnahme {i}: an dieser Stelle steht kein Gebäude | `msg.scenario.no_building_at_point` | `index` | |
 | 317 | Maßnahme {i}: Baum außerhalb des Gebiets | `msg.scenario.tree_outside_domain` | `index` | |
@@ -109,11 +109,11 @@ Code bleibt für andere Aufrufer.
 
 ## E. Szenario-Paket (`szenario_paket.py`)
 
-| Z. | Text heute | Behandlung | OK? |
-|---:|---|---|---|
-| 165 | {ziel} gibt es schon; ein Szenario-Paket wird nicht überschrieben (`FileExistsError`) | `msg.export.scenario_package_exists`, `package` (Ordnername); `path` nur Protokoll | |
-| 183 | GeoTIFF-Etikett „Szenario minus Basis“ | Schicht 3 (Exporte, Runde 10: neue Exporte englisch) | |
-| 190 | `hinweis` im Manifest | Schicht 3 | |
+| Z. | Text heute | Behandlung | Parameter | OK? |
+|---:|---|---|---|---|
+| 165 | {ziel} gibt es schon; ein Szenario-Paket wird nicht überschrieben (`FileExistsError`) | `msg.export.scenario_package_exists` | `package` (Ordnername); `path` nur Protokoll | |
+| 183 | GeoTIFF-Etikett „Szenario minus Basis“ | Schicht 3 (Exporte, Runde 10: neue Exporte englisch) | – | |
+| 190 | `hinweis` im Manifest | Schicht 3 | – | |
 
 ## Abgleich mit früheren Runden (22.11.2026, beim Erstellen dieses Bogens)
 

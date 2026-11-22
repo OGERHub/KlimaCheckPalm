@@ -92,7 +92,7 @@ Zahlen aus dem ersten Lauf; gerundet, weil `server.py` (78) auf mehrere Bereiche
 | 84 | Nicht unterstützte Fallrezeptversion | `msg.case_recipe.version_unsupported` | `version` (neu, angegebene Version) | |
 | 86 | Fallkennung: 1–80 Buchstaben, Ziffern oder Unterstriche | `msg.case_recipe.case_id_invalid` | `max_length` = 80 | |
 | 92 | Genau eine Basis und genau ein Wetterantrieb erforderlich | `msg.case_recipe.base_and_forcing_required` | – | |
-| 197 | Eindeutige Basis und Wetterantrieb erforderlich | **zusammengelegt** mit Z. 92 | – | |
+| 197 | Eindeutige Basis und Wetterantrieb erforderlich | `msg.case_recipe.base_and_forcing_required` (zusammengelegt mit Z. 92) | – | |
 | 94 | Szenario nur mit Standortpaket | `msg.case_recipe.scenario_requires_site_package` | – | |
 | 96 | Mindestwind nur mit Messreihe | `msg.forcing.wind_min_requires_series` (Bereich nach Vorgang, [Prüfbogen 3](sprachmodul-2c-rezept-antrieb.md), A) | – | |
 | 99 | Projekt-/Domain-/Szenariokennung fehlt | `msg.case_recipe.project_ids_missing` | – | |
@@ -105,7 +105,7 @@ Zahlen aus dem ersten Lauf; gerundet, weil `server.py` (78) auf mehrere Bereiche
 | 150 | Erforderliche Eingabedatei fehlt | `msg.case_recipe.input_file_missing` | – (solange die Prüfung mit `any` beim ersten Fehlen abbricht; `files` als Liste erst, wenn sie alle fehlenden sammelt) | |
 | 155 | Eingaben seit Rezeptvorbereitung verändert: + Liste | `msg.case_recipe.inputs_changed` | `inputs` (Liste; heute angehängt, vom Skript nicht als Platzhalter erkannt) | |
 | 166 | Bereits eingefrorene Datei unterscheidet sich: {p} | `msg.case_recipe.frozen_file_differs` | `file_name` (Dateiname ohne Pfad); `path` nur Protokoll (`{p}` ist heute der volle Serverpfad) | |
-| 236 | Eingefrorene Eingabe unterscheidet sich: {ziel} | **zusammengelegt** mit Z. 166 | `file_name`; `path` nur Protokoll | |
+| 236 | Eingefrorene Eingabe unterscheidet sich: {ziel} | `msg.case_recipe.frozen_file_differs` (zusammengelegt mit Z. 166) | `file_name`; `path` nur Protokoll | |
 | 252 | Bereits eingefrorenes Fallrezept unterscheidet sich: {p} | `msg.case_recipe.frozen_recipe_differs` | `file_name`; `path` nur Protokoll | |
 | 176 | Unbekannte Felder im idealen Wetter | `msg.forcing.ideal_day_unknown_fields` | `fields` (neu, Liste der unbekannten Felder) | |
 | 178 | Wetterparameter müssen endliche Zahlen sein | `msg.forcing.values_not_finite` | – | |

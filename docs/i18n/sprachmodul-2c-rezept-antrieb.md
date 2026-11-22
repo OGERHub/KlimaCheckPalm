@@ -21,6 +21,14 @@ Die 37 Stellen und 35 Codes aus Prüfbogen 1, D gelten unverändert, mit zwei An
 | 96 | `msg.forcing.wind_min_requires_series` (Bereich nach Vorgang); zusammengelegt mit `speicher.py` Z. 780 (gleicher Satz, gleiche Prüfung) | |
 | 62 | `msg.common.out_of_range` gilt auch für `wasser_temperatur` (0–40) und `wind_min` (0–10); dieselben Grenzen prüfen `speicher.py` Z. 639, 843 und `antrieb.py` Z. 175, alle eingeschlossen. Diese drei Stellen werden ebenfalls `msg.common.out_of_range` (`field` = `forcing.water_temperature_c` bzw. `simulation.wind_min_ms`, `min`, `max`) | |
 
+Die drei Stellen ausdrücklich:
+
+| Datei, Z. | Text heute | Schlüssel | Parameter | OK? |
+|---|---|---|---|---|
+| speicher 639 | Wassertemperatur: 0 bis 40 °C | `msg.common.out_of_range` | `field`, `min`, `max` (`forcing.water_temperature_c`, 0–40) | |
+| speicher 843 | Wassertemperatur: 0–40 °C | `msg.common.out_of_range` | `field`, `min`, `max` (`forcing.water_temperature_c`, 0–40) | |
+| antrieb 175 | Mindestwind: 0 bis 10 m/s | `msg.common.out_of_range` | `field`, `min`, `max` (`simulation.wind_min_ms`, 0–10) | |
+
 ## B. Laufkennzeichnung (`laufkennzeichnung.py`)
 
 | Z. | Text heute | Schlüssel | Parameter | OK? |
@@ -102,8 +110,8 @@ Die Freigabe- und Profilprüfungen derselben Route (`server.py` Z. 1650, 1679, 1
 | antrieb 194 | {pfad}: Stunden nicht lückenlos | `msg.forcing.series_hours_not_contiguous` | `series` (Kennung); `path` nur Protokoll | |
 | antrieb 340 | Antriebsreihe ohne Strahlung | `msg.forcing.series_without_radiation` | – | |
 | antrieb 389 | Sonne erreicht {mindest_hoehe}° an diesem Tag nicht | `msg.forcing.sun_below_min_elevation` | `sun_elevation_min_deg`, (neu: `date`) | |
-| speicher 593 | Messreihe {kennung!r} gibt es nicht (gebaut mit antrieb_bauen.py oder reihe_bauen.py) | `msg.forcing.series_not_found` | `series` (Reihenkennung, siehe unten) | |
-| speicher 783 | Messreihe {reihe} gibt es nicht (Protokoll aus antrieb_bauen.py) | **zusammengelegt** mit Z. 593 | `series` (Reihenkennung, siehe unten); `path` nur Protokoll | |
+| speicher 593 | Messreihe {kennung!r} gibt es nicht (gebaut mit antrieb_bauen.py oder reihe_bauen.py) | `msg.forcing.series_not_found` | `series` (Reihenkennung, siehe unten); `path` nur Protokoll | |
+| speicher 783 | Messreihe {reihe} gibt es nicht (Protokoll aus antrieb_bauen.py) | `msg.forcing.series_not_found` (zusammengelegt mit Z. 593) | `series` (Reihenkennung, siehe unten); `path` nur Protokoll | |
 | speicher 601 | Messreihe {kennung}: keine Stunden am {tag} | `msg.forcing.series_no_hours_on_date` | `series`, `date` | |
 | speicher 628 | Meteo-Profil {name!r} gibt es nicht | `msg.forcing.profile_not_found` | `forcing_name` (Name des Meteo-Profils, Runde 2) | |
 | speicher 632 | Profilname: 1–24 Zeichen a–z, 0–9, _ (nicht 'heisser_tag') | `msg.forcing.profile_name_invalid` | `max_length` = 24, `reserved_name` = `hot_day` (Antriebsname nach Tabelle F) | |
