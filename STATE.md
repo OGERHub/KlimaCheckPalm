@@ -24,7 +24,7 @@ Trennung Web/Rechenknoten und Leerprojekt: 1.1 (Branch `getrennter-betrieb` ruht
 
 ## Einzelbericht 1.1
 
-Der erste Umsetzungsschritt erzeugt den Einzelbericht mit Oberflächentemperatur aus vorhandenen 1.0-Jobdateien. Der Berichtsdatensatz wird gespeichert und validiert. Aus ihm entstehen Deutsch, Englisch und ein SHA-256-Manifest. Die weiteren Kennzahlen, Laufmappe, Vergleiche und Webintegration folgen nach der [Roadmap](docs/i18n/roadmap-schicht-3.md). [Berichtsvertrag](spec/run-report.md)
+Der Einzelbericht aus vorhandenen 1.0-Jobdateien enthält in Schemaversion 2 Oberflächentemperatur, mittlere Strahlungstemperatur und verfügbare LES-Lufttemperatur in 2 m Höhe. Für Zeitmittel weist er das belegte Mittelungsfenster aus. Aus gespeichertem, validiertem JSON entstehen Deutsch, Englisch und ein SHA-256-Manifest. Potenzielle Temperatur, Wind und UTCI sowie Laufmappe, Vergleiche und Webintegration folgen nach der [Roadmap](docs/i18n/roadmap-schicht-3.md). [Berichtsvertrag](spec/run-report.md)
 
 ## Referenzstand 21.11.2026: Zugangsmodell 2
 

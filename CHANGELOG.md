@@ -7,7 +7,7 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
-- Einzelbericht 1.1 für vorhandene Läufe mit JSON, HTML in Deutsch und Englisch und SHA-256-Manifest. Der erste Umsetzungsschritt liest die Oberflächentemperatur mit dem belegten Ausgabezeitbezug. [Berichtsvertrag](spec/run-report.md)
+- Einzelbericht 1.1 für vorhandene Läufe mit JSON, HTML in Deutsch und Englisch und SHA-256-Manifest. Schemaversion 2 ergänzt die mittlere Strahlungstemperatur und die LES-Lufttemperatur in 2 m Höhe samt belegtem Mittelungsfenster. Schemaversion 3 ergänzt Θ, Wind und UTCI mit Herleitung und Eingangsgrößen. [Berichtsvertrag](spec/run-report.md)
 
 - Anmeldung: Kenntnisnahme der Datenschutzhinweise einmal je Fassung (Datum und Prüfsumme der Seite beim Zugang);
   das Kästchen erscheint erst nach geprüftem Login bzw. Token und nur, wenn die aktuelle Fassung noch nicht bestätigt ist

@@ -10,22 +10,31 @@ from pathlib import Path
 from typing import get_args
 
 from . import sprachmodul
-from .report_data import CASE_ID, JobSources, RunReport, TimeIssue, collect, sha256
+from .report_data import CASE_ID, SCHEMA_VERSION, AveragingIssue, JobSources, QuantityIssue, RunReport, TimeIssue, collect, sha256
 
 from klimacheck_core import ablage
 
 
 LANGUAGES = ("de", "en")
 COLUMNS = ("index", "time_s", "timestamp_utc", "local_time_h", "cell_count", "min", "p5", "mean", "median", "p95", "max")
+QUANTITIES = ("tsurf", "bio_mrt", "ta2m", "theta", "wind", "utci")
+METHODS = ("masked_above_ground", "xy_level", "les_diagnostics", "surface_prescribed")
 TEXT_KEYS = {
-    "quantity.tsurf.title", "report.title", "report.mode", "report.recipe", "report.version",
+    "report.title", "report.mode", "report.recipe", "report.version",
     "report.issued", "report.metrics", "report.sources", "report.limitations", "report.mode.surface",
     "report.mode.les", "report.temporal.instantaneous", "report.height.surface", "report.area.core",
     "report.unit.degc", "report.unit.seconds", "report.unit.hours", "report.file", "report.axis_origin",
     "report.build_origin", "report.variable", "report.sha256", "report.not_available",
     "report.limitation.surface_mode_relative_only", "report.limitation.metrics_core_area_output_height",
     "report.reason.recipe_missing", "report.reason.no_valid_cells",
-} | {f"report.column.{key}" for key in COLUMNS} | {f"report.reason.{key}" for key in get_args(TimeIssue)}
+    "report.temporal.mean", "report.height.palm_bio", "report.height.radiation_column", "report.height.above_ground",
+    "report.column.averaging", "report.missing_quantities", "report.averaging_basis.netcdf_bounds",
+    "report.averaging_basis.palm_time_avg", "report.averaging_basis.palm_namelist",
+    "report.unit.m_s", "report.height.output_level", "report.height.profile_10m",
+    "report.height.diagnostics_2m_10m", "report.method", "report.inputs", "report.algorithm.klimacheck_komfort_utci",
+} | {f"report.method.{key}" for key in METHODS} | {f"quantity.{key}.title" for key in QUANTITIES} | {f"report.column.{key}" for key in COLUMNS} | {
+    f"report.reason.{key}" for issue in (TimeIssue, AveragingIssue, QuantityIssue) for key in get_args(issue)
+}
 
 
 def check_catalogs() -> None:
@@ -61,7 +70,6 @@ def render(report: RunReport, language: str) -> str:
         return f"<dt>{text(key)}</dt><dd>{value}</dd>"
 
     run = report.run
-    metric = report.metrics.quantities.tsurf
     title = text("report.title", case_id=run.case_id)
     parts = [
         f'<!doctype html><html lang="{language}"><head><meta charset="utf-8"><title>{title}</title>',
@@ -74,39 +82,83 @@ def render(report: RunReport, language: str) -> str:
         term("report.build_origin", escape(run.case.origin_utc.isoformat()) if run.case.origin_utc else text("report.not_available")),
         term("report.recipe", str(run.case_recipe.version) if run.case_recipe else text("report.reason.recipe_missing")),
         f"</dl><h2>{text('report.metrics')}</h2>",
-        f"<h3>{text('quantity.tsurf.title')} ({text('report.unit.degc')})</h3>",
-        f"<p>{text('report.temporal.instantaneous')} · {text('report.area.core')} · {text('report.height.surface')}</p>",
-        "<dl>",
     ]
-    origin = metric.times[0].time.axis_origin_utc
-    parts.append(term("report.axis_origin", escape(origin.isoformat()) if origin else text("report.not_available")))
-    parts.append(term("report.variable", escape(metric.variable)))
-    units = {"time_s": text("report.unit.seconds"), "local_time_h": text("report.unit.hours")}
-    headings = [text(f"report.column.{key}") + (f" ({units[key]})" if key in units else "") for key in COLUMNS]
-    parts.append("</dl><table><thead><tr>" + "".join(f"<th>{label}</th>" for label in headings) + "</tr></thead><tbody>")
-    for sample in metric.times:
-        stats = sample.statistics
-        parts.append(
-            f"<tr><td>{sample.index}</td>"
-            + time_cell(sample.time.time_s, "time_s", sample)
-            + time_cell(sample.time.timestamp_utc, "timestamp_utc", sample)
-            + time_cell(sample.time.local_time_h, "local_time_h", sample)
-        )
-        if stats is None:
-            parts.append(f"<td>0</td><td colspan='6'>{text('report.reason.no_valid_cells')}</td></tr>")
+    sources = {run.case.source.path: run.case.source}
+    if run.case_recipe is not None:
+        sources[run.case_recipe.source.path] = run.case_recipe.source
+    units = {"time_s": text("report.unit.seconds"), "local_time_h": text("report.unit.hours"),
+             "averaging": text("report.unit.seconds")}
+    for key in QUANTITIES:
+        metric = getattr(report.metrics.quantities, key)
+        if metric is None:
+            continue
+        for source in (metric.output, metric.core_mask):
+            sources[source.path] = source
+        height = text(f"report.height.{metric.height_reference}", height=number(getattr(metric, "height_m", None) or 0))
+        description = f"{text(f'report.temporal.{metric.time_aggregation}')} · {text('report.area.core')} · {height}"
+        origin = metric.times[0].time.axis_origin_utc
+        parts.extend((
+            f'<section id="quantity-{key}"><h3>{text(f"quantity.{key}.title")} '
+            f'({text("report.unit.m_s" if getattr(metric, "unit", "degC") == "m_s" else "report.unit.degc")})</h3>',
+            f"<p>{description}</p><dl>",
+            term("report.axis_origin", escape(origin.isoformat()) if origin else text("report.not_available")),
+        ))
+        inputs = getattr(metric, "inputs", None)
+        if inputs is None:
+            parts.append(term("report.variable", f"<code>{escape(metric.variable)}</code> · {escape(metric.output.path)}"))
         else:
-            values = (stats.min, stats.p5, stats.mean, stats.median, stats.p95, stats.max)
-            parts.append(f"<td>{stats.cell_count}</td>" + "".join(f"<td>{number(value)}</td>" for value in values) + "</tr>")
-    parts.append(f"</tbody></table><h2>{text('report.limitations')}</h2><ul>")
+            method = text(f"report.method.{metric.method}")
+            if metric.algorithm is not None:
+                method += " · " + text(f"report.algorithm.{metric.algorithm}")
+            listed = "<br>".join(
+                f"<code>{escape(item.variable)}</code>"
+                + (f"[{item.level_index}]" if item.level_index is not None else "") + f" · {escape(item.source.path)}"
+                for item in inputs)
+            parts.extend((term("report.method", method), term("report.inputs", listed)))
+            for item in inputs:
+                sources[item.source.path] = item.source
+        averaged = metric.time_aggregation == "mean"
+        columns = (*COLUMNS[:4], "averaging", *COLUMNS[4:]) if averaged else COLUMNS
+        headings = [text(f"report.column.{column}") + (f" ({units[column]})" if column in units else "")
+                    for column in columns]
+        parts.append("</dl><table><thead><tr>" + "".join(f"<th>{label}</th>" for label in headings) + "</tr></thead><tbody>")
+        for sample in metric.times:
+            parts.append(
+                f"<tr><td>{sample.index}</td>"
+                + time_cell(sample.time.time_s, "time_s", sample)
+                + time_cell(sample.time.timestamp_utc, "timestamp_utc", sample)
+                + time_cell(sample.time.local_time_h, "local_time_h", sample)
+            )
+            if averaged:
+                window = sample.averaging
+                if window is None:
+                    reason = text(f"report.reason.{sample.averaging_reason}")
+                    parts.append(f"<td title='{reason}'>{text('report.not_available')}</td>")
+                else:
+                    evidence = text(f"report.averaging_basis.{window.basis}")
+                    interval = f"{number(window.start_time_s)} – {number(window.end_time_s)}"
+                    parts.append(f"<td title='{evidence}'>{interval}</td>")
+                    sources[window.source.path] = window.source
+            stats = sample.statistics
+            if stats is None:
+                parts.append(f"<td>0</td><td colspan='6'>{text('report.reason.no_valid_cells')}</td></tr>")
+            else:
+                values = (stats.min, stats.p5, stats.mean, stats.median, stats.p95, stats.max)
+                parts.append(f"<td>{stats.cell_count}</td>" + "".join(f"<td>{number(value)}</td>" for value in values) + "</tr>")
+        parts.append("</tbody></table></section>")
+    if report.metrics.unavailable:
+        parts.append(f"<h3>{text('report.missing_quantities')}</h3><ul>")
+        for key, reason in report.metrics.unavailable.items():
+            parts.append(f"<li>{text(f'quantity.{key}.title')} – {text(f'report.reason.{reason}')}</li>")
+        parts.append("</ul>")
+    parts.append(f"<h2>{text('report.limitations')}</h2><ul>")
     parts.extend(f"<li>{text(f'report.limitation.{code}')}</li>" for code in report.limitations)
     parts.append(
         f"</ul><h2>{text('report.sources')}</h2><table><thead><tr><th>{text('report.file')}</th>"
         f"<th>{text('report.sha256')}</th></tr></thead><tbody>"
     )
-    sources = [run.case.source, metric.output, metric.core_mask]
-    if run.case_recipe is not None:
-        sources.append(run.case_recipe.source)
-    parts.extend(f"<tr><td>{escape(source.path)}</td><td><code>{source.sha256}</code></td></tr>" for source in sources)
+    parts.extend(f"<tr><td>{escape(source.path)}</td><td><code>{source.sha256}</code></td></tr>"
+                 for source in sources.values())
     parts.append("</tbody></table></body></html>")
     return "\n".join(parts) + "\n"
 
@@ -118,7 +170,7 @@ def create_report(job: Path, case_id: str, output_dir: Path, *, report_version: 
     output_dir = output_dir.resolve()
     if output_dir.is_relative_to(sources.job):
         raise ValueError("Report output must be outside the source job directory")
-    stem = f"{case_id}_report_v1_r{report_version}"
+    stem = f"{case_id}_report_v{SCHEMA_VERSION}_r{report_version}"
     target = output_dir / stem
     if target.exists():
         raise FileExistsError(target)

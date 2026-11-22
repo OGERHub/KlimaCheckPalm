@@ -1,9 +1,11 @@
-# Einzelbericht 1.1 – Schema Version 1
+# Einzelbericht 1.1 – Schemaversionen 1 bis 3
 
-Der erste Umsetzungsschritt erzeugt Kennzahlen der Oberflächentemperatur für einen
-vorhandenen 1.0-Job. Er speichert einen validierten JSON-Bericht und rendert
-Deutsch und Englisch aus derselben gespeicherten Datei. Die Roadmap führt die
-weiteren Kennzahlen, Laufmappe, Vergleiche und Webintegration. [Roadmap für Schicht 3](../docs/i18n/roadmap-schicht-3.md)
+Der Bericht erzeugt Kennzahlen für einen vorhandenen 1.0-Job. Er speichert einen
+validierten JSON-Bericht und rendert Deutsch und Englisch aus derselben Datei.
+Schemaversion 1 enthält die Oberflächentemperatur. Schemaversion 2 ergänzt die
+mittlere Strahlungstemperatur und die Lufttemperatur in 2 m Höhe. Schemaversion 3
+ergänzt Θ, Wind und UTCI. Alle Fassungen lassen sich einlesen. Die Roadmap führt die weiteren Kennzahlen, Laufmappe,
+Vergleiche und Webintegration. [Roadmap für Schicht 3](../docs/i18n/roadmap-schicht-3.md)
 
 ## Datenvertrag
 
@@ -18,20 +20,47 @@ weiteren Kennzahlen, Laufmappe, Vergleiche und Webintegration. [Roadmap für Sch
   `case_recipe_reason` nennt den Grund. Ein vorhandenes Rezept wird strukturell
   geprüft. Ein im Bauprotokoll angegebener Rezepthash muss dazu passen.
   [Fallrezept](fallrezept.md) · [Fall- und Rezeptzuordnungen](../docs/i18n/README.md)
-- `metrics.quantities.tsurf` identifiziert die verwendete NetCDF-Datei, die
-  Variable, die Ausgabeart, die räumliche Auswahl und ihre Kernmaske. Jede
-  Stichprobe enthält ihren nullbasierten Ausgabeindex, die Zeit und die
-  Kennzahlen der gültigen Kernzellen. Kelvin wird in Grad Celsius umgerechnet.
-  Maskierte, nicht endliche und als Füllwert ausgeschlossene Zellen gehen
-  aus der Stichprobe heraus. Bei einer leeren Stichprobe steht `statistics`
-  auf `null` und `statistics_reason` begründet dies.
+- Jede Größe unter `metrics.quantities` identifiziert die verwendete NetCDF-Datei,
+  die Variable, die Ausgabeart, den Höhenbezug und die Kernmaske. Jede Stichprobe
+  enthält ihren nullbasierten Ausgabeindex, die Zeit und die Kennzahlen der
+  gültigen Kernzellen. Kelvin wird in Grad Celsius umgerechnet. Maskierte,
+  nicht endliche und als Füllwert ausgeschlossene Zellen verlassen die Stichprobe.
+  Bei einer leeren Stichprobe steht `statistics` auf `null` und `statistics_reason`
+  begründet dies. `metrics.unavailable` begründet fehlende zusätzliche Größen.
+- `tsurf` stammt aus `tsurf*_xy`. `bio_mrt` verwendet `bio_mrt*_xy`, wenn die
+  PALM-Biometeorologie-Ausgabe vorhanden ist. Für den Oberflächenvorlauf liefert
+  `rtm_mrt` aus der 3D-Ausgabe die Strahlungstemperatur. Pro Rastersäule wird wie
+  im Ergebnisleser das Maximum der gültigen Strahlungsgitterzellen verwendet.
+  `ta2m` bezeichnet die LES-Lufttemperatur in 2 m Höhe aus `ta_2m*_xy`. Bei
+  vorhandener `av`-Datei verwendet der Bericht diese, andernfalls die `xy`-Datei.
+  Im Oberflächenmodus erhält `ta2m` den Grundcode `surface_mode_initial_profile`.
+  [Ergebnisleser](../web/klimacheck_web/ergebnisse.py) · [LES und Oberflächenmodus](../docs/palm/methode-les-tagesgang.md)
+- `theta`, `wind` und `utci` werden über denselben Leser wie die Ergebniskarte
+  (`ergebnisse.feld`) berechnet. `method` nennt den gewählten Weg:
+  geländefolgende Maskenausgabe, feste xy-Ebene, 2-m- und 10-m-Diagnosen oder
+  die Vorgaben des Oberflächenmodus. `inputs` belegt jede verwendete Variable mit
+  Datei, SHA-256 und gegebenenfalls Ebenenindex. Im Oberflächenmodus stammt der
+  Wind aus `antrieb.wind_10m` des Bauprotokolls. Fehlt der Eintrag, steht dort
+  `default_wind_10m` für den Ersatzwert des Ergebnislesers. `utci` trägt
+  `algorithm: klimacheck_komfort_utci`. Zeit und Mittelungsfenster stammen aus der
+  Zeitachse der Datei unter `output`.
 - `time_s` gibt die gespeicherte Modellzeit in Sekunden an. Die absolute
   Zeitachse ist durch `axis_origin_utc` und `timestamp_utc` belegt. Die Zeitreferenz
   des Bauprotokolls steht separat unter `run.case.origin_utc`. Die Ortszeit
   folgt, soweit belegt, aus dem UTC-Versatz des Quellrezepts oder der Ortszeit
-  der Modellzeit null im Bauprotokoll. Der Bericht erhält einen nachgewiesenen
+  der Modellzeit null im Bauprotokoll. Für zusätzliche Ausgabeachsen wird dieser
+  Ortszeitanker über die UTC-Zeitstempel der jeweiligen Achsen übertragen.
+  Der Bericht erhält einen nachgewiesenen
   numerischen Wert von `0.0`. Ein fehlender Zeitwert steht als `null` im
   Feld und erhält einen feldbezogenen Grund unter `missing`.
+- Bei gemittelten Ausgaben enthält `averaging` Start und Ende in Modellsekunden
+  und den Dateibeleg. Vorrang haben explizite Zeitgrenzen aus dem NetCDF.
+  Andernfalls belegt `time_avg` der NetCDF-Ausgabe oder `averaging_interval` der
+  gespeicherten PALM-Namelist die nominelle Fensterdauer vor dem Ausgabezeitpunkt.
+  Bei fehlenden oder ungültigen Angaben begründet `averaging_reason` das fehlende
+  Fenster. PALM 25.10.1 (`d0c15822`), `netcdf_interface_mod.f90`, Abschnitt `xy`,
+  schreibt `time_avg` direkt aus der konfigurierten `averaging_interval`.
+  [Zeitangaben in der Anleitung](../docs/web/anleitung.md)
 - Verwendete Originaldateien werden mit ihrem Pfad relativ zum Jobordner und
   SHA-256 belegt. Die Erzeugung prüft diese Hashes vor dem Lesen und unmittelbar
   vor Ausgabe des Berichts erneut. Der Oberflächenmodus erhält den
@@ -47,12 +76,13 @@ PYTHONPATH=web python3 -m klimacheck_web.run_report <fall> --output-dir <ziel>
 
 `--jobs` wählt die Jobwurzel, `--report-version` eine Berichtsfassung.
 Das Ziel liegt außerhalb des Quelljobs. Der Aufruf erzeugt dort einen Ordner
-mit dem Stamm `<case_id>_report_v1_r1` sowie gleichnamige Dateien mit
+mit dem Stamm `<case_id>_report_v3_r1` sowie gleichnamige Dateien mit
 `.json`, `.de.html`, `.en.html` und `.sha256`. Die drei Inhalte werden in der
 Manifestdatei mit SHA-256 nachgewiesen. Beide HTML-Fassungen werden nach
 erneuter Validierung des gespeicherten JSON aus diesem erzeugt. Für alle in
 dieser Ausgabe verwendeten Schlüssel müssen DE und EN mit passenden
-Platzhaltern vollständig vorliegen.
+Platzhaltern vollständig vorliegen. Das JSON-Schema schreibt
+`PYTHONPATH=web python3 -m klimacheck_web.report_data --write-schema` neu.
 
 Die Prüfung `python3 -m unittest web.tests.test_run_report` deckt Schema,
 Berichtserzeugung, Zeitbezug, Originalprüfsummen und fehlende

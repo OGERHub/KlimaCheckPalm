@@ -1,5 +1,112 @@
 {
   "$defs": {
+    "AirTemperature": {
+      "additionalProperties": false,
+      "properties": {
+        "unit": {
+          "const": "degC",
+          "title": "Unit",
+          "type": "string"
+        },
+        "output_kind": {
+          "enum": [
+            "xy",
+            "av"
+          ],
+          "title": "Output Kind",
+          "type": "string"
+        },
+        "time_aggregation": {
+          "enum": [
+            "instantaneous",
+            "mean"
+          ],
+          "title": "Time Aggregation",
+          "type": "string"
+        },
+        "height_reference": {
+          "const": "above_ground",
+          "title": "Height Reference",
+          "type": "string"
+        },
+        "output": {
+          "$ref": "#/$defs/Source"
+        },
+        "grid_selection": {
+          "const": "core",
+          "title": "Grid Selection",
+          "type": "string"
+        },
+        "core_mask": {
+          "$ref": "#/$defs/Source"
+        },
+        "times": {
+          "items": {
+            "$ref": "#/$defs/Sample"
+          },
+          "minItems": 1,
+          "title": "Times",
+          "type": "array"
+        },
+        "height_m": {
+          "const": 2.0,
+          "title": "Height M",
+          "type": "number"
+        },
+        "variable": {
+          "const": "ta_2m*_xy",
+          "title": "Variable",
+          "type": "string"
+        }
+      },
+      "required": [
+        "unit",
+        "output_kind",
+        "time_aggregation",
+        "height_reference",
+        "output",
+        "grid_selection",
+        "core_mask",
+        "times",
+        "height_m",
+        "variable"
+      ],
+      "title": "AirTemperature",
+      "type": "object"
+    },
+    "AveragingWindow": {
+      "additionalProperties": false,
+      "properties": {
+        "start_time_s": {
+          "title": "Start Time S",
+          "type": "number"
+        },
+        "end_time_s": {
+          "title": "End Time S",
+          "type": "number"
+        },
+        "basis": {
+          "enum": [
+            "netcdf_bounds",
+            "palm_time_avg",
+            "palm_namelist"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        }
+      },
+      "required": [
+        "start_time_s",
+        "end_time_s",
+        "basis",
+        "source"
+      ],
+      "title": "AveragingWindow",
+      "type": "object"
+    },
     "Case": {
       "additionalProperties": false,
       "properties": {
@@ -83,11 +190,181 @@
       "title": "Case",
       "type": "object"
     },
+    "DerivedSeries": {
+      "additionalProperties": false,
+      "description": "theta, wind and UTCI, read through the same path as the result map (ergebnisse.feld).",
+      "properties": {
+        "unit": {
+          "enum": [
+            "degC",
+            "m_s"
+          ],
+          "title": "Unit",
+          "type": "string"
+        },
+        "method": {
+          "enum": [
+            "masked_above_ground",
+            "xy_level",
+            "les_diagnostics",
+            "surface_prescribed"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "algorithm": {
+          "anyOf": [
+            {
+              "const": "klimacheck_komfort_utci",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Algorithm"
+        },
+        "output_kind": {
+          "enum": [
+            "xy",
+            "av",
+            "3d"
+          ],
+          "title": "Output Kind",
+          "type": "string"
+        },
+        "time_aggregation": {
+          "enum": [
+            "instantaneous",
+            "mean"
+          ],
+          "title": "Time Aggregation",
+          "type": "string"
+        },
+        "height_reference": {
+          "enum": [
+            "above_ground",
+            "output_level",
+            "profile_10m",
+            "diagnostics_2m_10m"
+          ],
+          "title": "Height Reference",
+          "type": "string"
+        },
+        "height_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Height M"
+        },
+        "output": {
+          "$ref": "#/$defs/Source"
+        },
+        "inputs": {
+          "items": {
+            "$ref": "#/$defs/FieldInput"
+          },
+          "minItems": 1,
+          "title": "Inputs",
+          "type": "array"
+        },
+        "grid_selection": {
+          "const": "core",
+          "title": "Grid Selection",
+          "type": "string"
+        },
+        "core_mask": {
+          "$ref": "#/$defs/Source"
+        },
+        "times": {
+          "items": {
+            "$ref": "#/$defs/Sample"
+          },
+          "minItems": 1,
+          "title": "Times",
+          "type": "array"
+        }
+      },
+      "required": [
+        "unit",
+        "method",
+        "algorithm",
+        "output_kind",
+        "time_aggregation",
+        "height_reference",
+        "height_m",
+        "output",
+        "inputs",
+        "grid_selection",
+        "core_mask",
+        "times"
+      ],
+      "title": "DerivedSeries",
+      "type": "object"
+    },
+    "FieldInput": {
+      "additionalProperties": false,
+      "description": "One output field or build-record value that entered a derived quantity.",
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "variable": {
+          "title": "Variable",
+          "type": "string"
+        },
+        "level_index": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Level Index"
+        }
+      },
+      "required": [
+        "source",
+        "variable"
+      ],
+      "title": "FieldInput",
+      "type": "object"
+    },
     "Metrics": {
       "additionalProperties": false,
       "properties": {
         "quantities": {
           "$ref": "#/$defs/Quantities"
+        },
+        "unavailable": {
+          "additionalProperties": {
+            "enum": [
+              "output_missing",
+              "output_unreadable",
+              "surface_mode_initial_profile"
+            ],
+            "type": "string"
+          },
+          "propertyNames": {
+            "enum": [
+              "bio_mrt",
+              "ta2m",
+              "theta",
+              "wind",
+              "utci"
+            ]
+          },
+          "title": "Unavailable",
+          "type": "object"
         }
       },
       "required": [
@@ -185,12 +462,138 @@
       "properties": {
         "tsurf": {
           "$ref": "#/$defs/SurfaceTemperature"
+        },
+        "bio_mrt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RadiantTemperature"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "ta2m": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AirTemperature"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "theta": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DerivedSeries"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "wind": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DerivedSeries"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "utci": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DerivedSeries"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
         "tsurf"
       ],
       "title": "Quantities",
+      "type": "object"
+    },
+    "RadiantTemperature": {
+      "additionalProperties": false,
+      "properties": {
+        "unit": {
+          "const": "degC",
+          "title": "Unit",
+          "type": "string"
+        },
+        "output_kind": {
+          "enum": [
+            "xy",
+            "3d"
+          ],
+          "title": "Output Kind",
+          "type": "string"
+        },
+        "time_aggregation": {
+          "const": "instantaneous",
+          "title": "Time Aggregation",
+          "type": "string"
+        },
+        "height_reference": {
+          "enum": [
+            "palm_bio",
+            "radiation_column"
+          ],
+          "title": "Height Reference",
+          "type": "string"
+        },
+        "output": {
+          "$ref": "#/$defs/Source"
+        },
+        "grid_selection": {
+          "const": "core",
+          "title": "Grid Selection",
+          "type": "string"
+        },
+        "core_mask": {
+          "$ref": "#/$defs/Source"
+        },
+        "times": {
+          "items": {
+            "$ref": "#/$defs/Sample"
+          },
+          "minItems": 1,
+          "title": "Times",
+          "type": "array"
+        },
+        "variable": {
+          "enum": [
+            "bio_mrt*_xy",
+            "rtm_mrt"
+          ],
+          "title": "Variable",
+          "type": "string"
+        }
+      },
+      "required": [
+        "unit",
+        "output_kind",
+        "time_aggregation",
+        "height_reference",
+        "output",
+        "grid_selection",
+        "core_mask",
+        "times",
+        "variable"
+      ],
+      "title": "RadiantTemperature",
       "type": "object"
     },
     "Recipe": {
@@ -327,6 +730,34 @@
             }
           ],
           "title": "Statistics Reason"
+        },
+        "averaging": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AveragingWindow"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "averaging_reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "averaging_window_missing",
+                "averaging_window_unreadable",
+                "averaging_time_missing"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Averaging Reason"
         }
       },
       "required": [
@@ -429,11 +860,6 @@
         "output": {
           "$ref": "#/$defs/Source"
         },
-        "variable": {
-          "const": "tsurf*_xy",
-          "title": "Variable",
-          "type": "string"
-        },
         "grid_selection": {
           "const": "core",
           "title": "Grid Selection",
@@ -449,6 +875,11 @@
           "minItems": 1,
           "title": "Times",
           "type": "array"
+        },
+        "variable": {
+          "const": "tsurf*_xy",
+          "title": "Variable",
+          "type": "string"
         }
       },
       "required": [
@@ -457,10 +888,10 @@
         "time_aggregation",
         "height_reference",
         "output",
-        "variable",
         "grid_selection",
         "core_mask",
-        "times"
+        "times",
+        "variable"
       ],
       "title": "SurfaceTemperature",
       "type": "object"
@@ -469,7 +900,11 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": 1,
+      "enum": [
+        1,
+        2,
+        3
+      ],
       "title": "Schema Version",
       "type": "integer"
     },

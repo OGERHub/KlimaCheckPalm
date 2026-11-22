@@ -536,6 +536,13 @@ def raumbezug(job: Path, fall: str) -> dict:
         return {"hinweis": "Projizierter Raumbezug dieses Falls nicht verfügbar: "+str(e)}
 
 
+def mrt_spalten(a: np.ndarray) -> np.ndarray:
+    """T_mrt je Säule in Kelvin, leere Strahlungsgitterzellen als NaN."""
+    spalten = np.where(a > 100.0, a, -1.0).max(axis=0)
+    spalten[spalten < 0] = np.nan
+    return spalten
+
+
 def feld(job: Path, fall: str, groesse: str, zeit: int = -1) -> tuple[np.ndarray, float]:
     """Kernfeld (Kartenorientierung) und Zeit in s seit Simulationsbeginn."""
     v = _vorschau(job, fall)
@@ -580,8 +587,7 @@ def feld(job: Path, fall: str, groesse: str, zeit: int = -1) -> tuple[np.ndarray
             f = np.hypot(schnitt("u_xy"), schnitt("v_xy"))
         elif art == "3d":                                 # rtm_mrt (K), 0 außerhalb der MRT-Boxen
             a = np.ma.filled(nc["rtm_mrt"][zeit], np.nan).astype(float)
-            a = np.where(a > 100.0, a, -1.0).max(axis=0)      # eine MRT-Ebene je Säule
-            a[a < 0] = np.nan                                 # Gebäude, Dächer (mrt_skip_roof)
+            a = mrt_spalten(a)
             a = a[: kern.shape[0], : kern.shape[1]]
             f = a[kern].reshape(ny, nx) - 273.15
         else:

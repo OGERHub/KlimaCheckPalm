@@ -54,6 +54,31 @@ class SingleRunReport(unittest.TestCase):
     def read_report(self, target):
         return report_data.RunReport.model_validate_json((target / f"{target.name}.json").read_bytes())
 
+    def add_xy_diagnostic(self, name, values, *, unit="degree_"):
+        with Dataset(self.nc_path, "r+") as nc:
+            diagnostic = nc.createVariable(name, "f8", ("time", "z", "y", "x"))
+            diagnostic.units = unit
+            diagnostic[:, 0] = values
+
+    def add_averaged_air(self, *, duration=None, bounds=None):
+        path = self.job / "OUTPUT/demo_av_xy.000.nc"
+        with Dataset(path, "w") as nc:
+            for name, size in (("time", 2), ("z", 1), ("y", 2), ("x", 2)):
+                nc.createDimension(name, size)
+            time = nc.createVariable("time", "f8", ("time",))
+            time.units = "seconds since 2026-06-27 16:00:00 +00"
+            time[:] = [600, 1200]
+            if duration is not None:
+                nc.time_avg = duration
+            if bounds is not None:
+                nc.createDimension("bound", 2)
+                time.bounds = "time_bounds"
+                nc.createVariable("time_bounds", "f8", ("time", "bound"))[:] = bounds
+            air = nc.createVariable("ta_2m*_xy", "f8", ("time", "z", "y", "x"))
+            air.units = "degC"
+            air[:, 0] = [[[10, 12], [14, 99]], [[16, 18], [20, 99]]]
+        return path
+
     def test_bundle_round_trip_and_sources(self):
         self.prepare(mode="oberflaeche")
         before = {path: checksum(path) for path in self.job.rglob("*") if path.is_file()}
@@ -136,12 +161,13 @@ class SingleRunReport(unittest.TestCase):
 
     def test_catalog_gaps_prevent_publication(self):
         self.prepare()
-        en = sprachmodul.laden("en").copy()
-        en.pop("quantity.tsurf.title")
         de = sprachmodul.laden("de")
-        with patch.object(sprachmodul, "laden", side_effect={"de": de, "en": en}.__getitem__):
-            with self.assertRaisesRegex(ValueError, "en/quantity.tsurf.title"):
-                run_report.create_report(self.job, "demo", self.output)
+        for key in ("quantity.tsurf.title", "report.column.averaging"):
+            en = sprachmodul.laden("en").copy()
+            en.pop(key)
+            with self.subTest(key=key), patch.object(sprachmodul, "laden", side_effect={"de": de, "en": en}.__getitem__):
+                with self.assertRaisesRegex(ValueError, "en/" + key):
+                    run_report.create_report(self.job, "demo", self.output)
         self.assertFalse(self.output.exists())
 
     def test_schema_is_current_and_requires_version(self):
@@ -167,3 +193,142 @@ class SingleRunReport(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Source changed"):
                 run_report.create_report(self.job, "demo", self.output)
         self.assertEqual(list(self.output.iterdir()), [])
+
+    def test_surface_mrt_uses_own_axis_and_filters_empty_columns(self):
+        self.prepare(mode="oberflaeche")
+        self.add_xy_diagnostic("ta_2m*_xy", np.full((2, 2, 2), 34.0))
+        path = self.job / "OUTPUT/demo_3d.000.nc"
+        with Dataset(path, "w") as nc:
+            for name in ("time", "z", "y", "x"):
+                nc.createDimension(name, 2)
+            time = nc.createVariable("time", "f8", ("time",))
+            time.units = "seconds since 2026-06-27 15:00:00 +00"
+            time[:] = [120, 300]
+            field = nc.createVariable("rtm_mrt", "f8", ("time", "z", "y", "x"))
+            field.units = "K"
+            field[:] = [np.zeros((2, 2, 2)), [[[300, 0], [0, 400]], [[0, 310], [0, 500]]]]
+        target = run_report.create_report(self.job, "demo", self.output)
+        metrics = self.read_report(target).metrics
+        mrt = metrics.quantities.bio_mrt
+        self.assertEqual((mrt.output_kind, mrt.variable), ("3d", "rtm_mrt"))
+        self.assertEqual(mrt.output.sha256, checksum(path))
+        self.assertEqual(mrt.times[0].statistics_reason, "no_valid_cells")
+        self.assertEqual(mrt.times[1].time.timestamp_utc.isoformat(), "2026-06-27T15:05:00+00:00")
+        self.assertAlmostEqual(mrt.times[1].time.local_time_h, 17 + 5 / 60)
+        self.assertEqual(mrt.times[1].statistics.cell_count, 2)
+        self.assertAlmostEqual(mrt.times[1].statistics.mean, 31.85)
+        self.assertIsNone(metrics.quantities.ta2m)
+        self.assertEqual(metrics.unavailable["ta2m"], "surface_mode_initial_profile")
+        self.assertNotIn("bio_mrt", metrics.unavailable)
+        for language in run_report.LANGUAGES:
+            document = (target / f"{target.name}.{language}.html").read_text()
+            self.assertIn(sprachmodul.laden(language)["report.reason.surface_mode_initial_profile"], document)
+
+    def test_les_bio_and_mean_air_use_original_celsius_and_metadata(self):
+        self.prepare()
+        self.add_xy_diagnostic("bio_mrt*_xy", np.full((2, 2, 2), 39.0))
+        self.add_xy_diagnostic("ta_2m*_xy", np.full((2, 2, 2), 90.0))
+        average_nc = self.add_averaged_air(duration=" 300.0 s avg")
+        target = run_report.create_report(self.job, "demo", self.output)
+        metrics = self.read_report(target).metrics
+        self.assertFalse({"bio_mrt", "ta2m"} & set(metrics.unavailable))
+        self.assertEqual(metrics.quantities.bio_mrt.times[-1].statistics.mean, 39.0)
+        air = metrics.quantities.ta2m
+        self.assertEqual((air.output_kind, air.time_aggregation, air.height_m), ("av", "mean", 2.0))
+        self.assertEqual(air.times[0].statistics.mean, 12.0)
+        window = air.times[0].averaging
+        self.assertEqual((window.start_time_s, window.end_time_s, window.basis), (300.0, 600.0, "palm_time_avg"))
+        self.assertEqual(window.source.sha256, checksum(average_nc))
+        for language in run_report.LANGUAGES:
+            document = (target / f"{target.name}.{language}.html").read_text()
+            self.assertIn('id="quantity-ta2m"', document)
+            self.assertIn("300 – 600", document)
+
+    def test_explicit_bounds_override_duration_and_flag_invalid_bounds(self):
+        self.prepare()
+        self.add_averaged_air(duration=" 17.0 s avg", bounds=[[500, 700], [1250, 1150]])
+        target = run_report.create_report(self.job, "demo", self.output)
+        times = self.read_report(target).metrics.quantities.ta2m.times
+        window = times[0].averaging
+        self.assertEqual((window.start_time_s, window.end_time_s, window.basis), (500.0, 700.0, "netcdf_bounds"))
+        self.assertIsNone(times[1].averaging)
+        self.assertEqual(times[1].averaging_reason, "averaging_window_unreadable")
+
+    def test_namelist_fallback_and_missing_averaging_window(self):
+        self.prepare()
+        self.add_averaged_air()
+        path = self.job / "INPUT/demo_p3d"
+        path.parent.mkdir()
+        path.write_text("! averaging_interval = 42,\n&runtime_parameters\n averaging_interval = 3.0d2,\n/\n")
+        target = run_report.create_report(self.job, "demo", self.output)
+        window = self.read_report(target).metrics.quantities.ta2m.times[0].averaging
+        self.assertEqual((window.start_time_s, window.end_time_s, window.basis), (300.0, 600.0, "palm_namelist"))
+        self.assertEqual(window.source.sha256, checksum(path))
+        path.unlink()
+        target = run_report.create_report(self.job, "demo", self.output, report_version=2)
+        first = self.read_report(target).metrics.quantities.ta2m.times[0]
+        self.assertIsNone(first.averaging)
+        self.assertEqual(first.averaging_reason, "averaging_window_missing")
+        self.assertEqual(first.statistics.mean, 12.0)
+
+    def test_schema_1_reports_remain_readable(self):
+        self.prepare()
+        target = run_report.create_report(self.job, "demo", self.output)
+        data = json.loads((target / f"{target.name}.json").read_text())
+        data["schema_version"] = 1
+        metrics = data["metrics"]
+        del metrics["unavailable"]
+        quantities = metrics["quantities"]
+        for key in ("bio_mrt", "ta2m", "theta", "wind", "utci"):
+            del quantities[key]
+        for sample in quantities["tsurf"]["times"]:
+            del sample["averaging"], sample["averaging_reason"]
+        earlier = report_data.RunReport.model_validate_json(json.dumps(data))
+        self.assertEqual(earlier.schema_version, 1)
+        self.assertIn("quantity-tsurf", run_report.render(earlier, "de"))
+
+    def add_air(self, path, names, values, heights=(0.5, 1.5)):
+        """theta and wind inputs; the result map reader needs a rectangular core."""
+        np.save(self.job / "demo_kern.npy", np.ones((2, 2), dtype=bool))
+        with Dataset(path, "r+") as nc:
+            nc.createDimension("zu_xy", len(heights))
+            nc.createVariable("zu_xy", "f8", ("zu_xy",))[:] = heights
+            for name, value in zip(names, values):
+                nc.createVariable(name, "f8", ("time", "zu_xy", "y", "x"))[:] = value
+
+    def test_les_mean_theta_and_wind_from_level_nearest_1_5_m(self):
+        self.prepare()
+        average = self.add_averaged_air(duration=" 300.0 s avg")
+        theta = np.zeros((2, 2, 2, 2)); theta[:, 1] = 300.0; theta[:, 0] = 280.0
+        self.add_air(average, ("theta_xy", "u_xy", "v_xy"), (theta, np.full((2, 2, 2, 2), 3.0), np.full((2, 2, 2, 2), 4.0)))
+        target = run_report.create_report(self.job, "demo", self.output)
+        report = self.read_report(target)
+        quantities = report.metrics.quantities
+        self.assertEqual((quantities.theta.method, quantities.theta.height_m, quantities.theta.output_kind),
+                         ("xy_level", 1.5, "av"))
+        self.assertEqual([(item.variable, item.level_index) for item in quantities.theta.inputs], [("theta_xy", 1)])
+        self.assertAlmostEqual(quantities.theta.times[0].statistics.mean, 26.85)
+        self.assertEqual(quantities.theta.times[0].statistics.cell_count, 4)
+        self.assertEqual(quantities.theta.times[0].averaging.start_time_s, 300.0)
+        self.assertEqual(quantities.wind.unit, "m_s")
+        self.assertAlmostEqual(quantities.wind.times[1].statistics.mean, 5.0)
+        self.assertEqual(report.metrics.unavailable["utci"], "output_missing")
+        for language in run_report.LANGUAGES:
+            document = (target / f"{target.name}.{language}.html").read_text()
+            self.assertIn('id="quantity-wind"', document)
+            self.assertIn(sprachmodul.laden(language)["report.method.xy_level"], document)
+
+    def test_surface_wind_comes_from_build_record(self):
+        self.prepare(mode="oberflaeche")
+        record = json.loads(self.build_record.read_text())
+        record["antrieb"] = {"wind_10m": 1.5}
+        self.build_record.write_text(json.dumps(record))
+        self.add_air(self.nc_path, ("theta_xy",), (np.full((2, 2, 2, 2), 303.15),), heights=(0.5, 1.5))
+        report = self.read_report(run_report.create_report(self.job, "demo", self.output))
+        wind, theta = report.metrics.quantities.wind, report.metrics.quantities.theta
+        self.assertEqual((wind.method, wind.height_reference, wind.inputs[0].variable),
+                         ("surface_prescribed", "profile_10m", "antrieb.wind_10m"))
+        self.assertEqual(wind.inputs[0].source.path, "demo_fall.json")
+        self.assertEqual(wind.times[0].statistics.mean, 1.5)
+        self.assertEqual((theta.method, theta.inputs[0].level_index, theta.height_m), ("surface_prescribed", 0, 0.5))
+        self.assertAlmostEqual(theta.times[0].statistics.mean, 30.0)

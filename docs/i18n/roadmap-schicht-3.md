@@ -13,7 +13,7 @@ Die Zuordnungstabellen liefern die 1.1-Feldnamen. Der vor der Umsetzung zu prüf
 | Zeitbezug | Je Kennzahl Modellzeit in Sekunden, Referenz der verwendeten NetCDF-Zeitachse, abgeleiteten Zeitstempel und Zeitpunkt oder Mittelungsintervall ausweisen. Die Ortszeit wird aus einer belegten Zeitzone oder dem dokumentierten UTC-Versatz abgeleitet. Bei Mittelwerten Anfang und Ende aus den Ausgabemetadaten oder der belegten PALM-Ausgabekonfiguration bestimmen. Eine fehlende Teilangabe bekommt `null` und einen Grundcode. [Kennzahlenermittlung](../../web/klimacheck_web/bericht.py) |
 | Herkunft | Tatsächlich verwendete Dateien mit relativem Pfad und SHA-256 identifizieren. Bei Modellausgaben Variable und Ausgabeindex angeben. Bei abgeleiteten Größen die verwendeten Eingaben und die Ableitung benennen. |
 | Fehlende Werte | Im Schema kennzeichnen, wo `null` zulässig ist. Zu einer fehlenden Kennzahl oder Angabe gehört ein Grundcode. Ein nachgewiesener Nullwert bleibt eine Zahl. |
-| Ausgabedateien | Vorgeschlagener gemeinsamer Stamm `<case_id>_report_v1_r1` mit den Endungen `.json`, `.de.html`, `.en.html` und `.sha256`. `v1` bezeichnet die Schemaversion und `r1` die Berichtsfassung. Dateinamen und Versionsregeln vor der Umsetzung des ersten Tickets festlegen. |
+| Ausgabedateien | Gemeinsamer Stamm `<case_id>_report_v2_r1` mit den Endungen `.json`, `.de.html`, `.en.html` und `.sha256`. `v2` bezeichnet die Schemaversion und `r1` die Berichtsfassung. Schemaversion 1 des ersten Durchstichs bleibt lesbar. [Berichtsvertrag](../../spec/run-report.md) |
 
 ### Eingaben der beiden Referenzläufe
 
@@ -38,6 +38,8 @@ Lesende Bestandsprüfung am 22.11.2026 auf `2e6cf41` in den Jobordnern der dokum
 ### Erstes Ticket – Einzelbericht in JSON, Deutsch und Englisch
 
 Den JSON-Bericht erzeugen, speichern und validieren. Beide HTML-Fassungen aus genau diesem gespeicherten JSON rendern. Die Ausgabesprache wird für das erste Ticket am Berichtsgenerator und in der CLI gewählt. Webintegration und Ablage folgen in Etappe 5. [Berichtserzeugung](../../web/klimacheck_web/bericht.py) · [Sprachmodul](sprachmodul-plan.md)
+
+Schemaversion 2 deckt `tsurf`, `bio_mrt` und `ta2m` ab. Die LES-2-m-Lufttemperatur belegt ihre Ausgabeart und bei Zeitmitteln ihr Fenster. Beim Oberflächenvorlauf ist diese Größe mit Grundcode als unverfügbar ausgewiesen. Schemaversion 3 ergänzt Θ, Wind und UTCI über den Leser der Ergebniskarte und belegt Weg, Eingangsgrößen, Dateien und Zeitachse. Abnahme am 22.11.2026 mit `kc_liebig_ist_3` (LES, Bericht `v3_r2`) und `kc_steinmuehle_ist_ofl_3` (Oberflächenmodus, `v3_r1`): Zellzahl und Mittel aller Ausgabeindizes von tsurf, bio_mrt, ta2m, Θ und Wind unabhängig aus den NetCDF-Rohdaten nachgerechnet, 0 Abweichungen; DE und EN mit identischen Zahlen; Hinweis zum Oberflächenmodus nur im Oberflächenlauf; Manifeste geprüft. UTCI ist nur über `klimacheck_core.komfort` belegt, nicht unabhängig nachgerechnet. [Nachrechnung](../../scripts/einzelbericht_nachrechnen.py) [Berichtsvertrag](../../spec/run-report.md)
 
 **Fachliche Abnahme.** Die beiden geprüften Eingabebestände dienen als Referenz. Der Meilenstein kann freigegeben werden, sobald der Eingabevertrag und die Prüferwartungen für beide Läufe geklärt sind.
 
