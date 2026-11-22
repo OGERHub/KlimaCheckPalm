@@ -9,6 +9,6 @@
  feld.value=token;
  // Die Kenntnisnahme der Datenschutzhinweise fragt der Server nach der Prüfung des Tokens einmal ab (409 → Kästchen).
  const meldung=document.getElementById('m');
- if(meldung)meldung.textContent='Anmeldung läuft …';
+ if(meldung)meldung.textContent=(globalThis.kcD??String)('Anmeldung läuft …');
  formular.requestSubmit();
 })();

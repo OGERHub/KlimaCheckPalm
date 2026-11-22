@@ -8,11 +8,11 @@ globalThis.KCNeuigkeiten=(()=>{
   f.setAttribute('aria-labelledby','neuigkeit-titel');
   const h=document.createElement('h2');h.id='neuigkeit-titel';h.textContent=d.titel;
   const p=document.createElement('p');p.style.whiteSpace='pre-wrap';p.textContent=d.text;f.append(h,p);
-  if(d.link&&/^\/hilfe(?:#[a-z0-9_-]+)?$/.test(d.link)){const a=document.createElement('a');a.href=d.link;a.target='_blank';a.rel='noopener';a.textContent='Zur Anleitung';f.append(a)}
+  if(d.link&&/^\/hilfe(?:#[a-z0-9_-]+)?$/.test(d.link)){const a=document.createElement('a');a.href=d.link;a.target='_blank';a.rel='noopener';a.textContent=(globalThis.kcD??String)('Zur Anleitung');f.append(a)}
   const b=document.createElement('button');b.type='button';b.textContent=schliessen?'Gelesen · schließen':'Vorschau schließen';b.style.marginLeft='12px';b.onclick=()=>f.close();f.append(b);
   f.addEventListener('close',()=>{schliessen?.();f.remove();if(dialog===f)dialog=null},{once:true});document.body.append(f);f.showModal();return f;
  }
- function oeffnen(){if(!aktuell||dialog?.open)return;dialog=fenster(aktuell,()=>{try{localStorage.setItem('kc_neuigkeit_gelesen',aktuell.id)}catch(e){}$('neuigkeiten_oeffnen').textContent='Neuigkeiten'})}
+ function oeffnen(){if(!aktuell||dialog?.open)return;dialog=fenster(aktuell,()=>{try{localStorage.setItem('kc_neuigkeit_gelesen',aktuell.id)}catch(e){}$('neuigkeiten_oeffnen').textContent=(globalThis.kcD??String)('Neuigkeiten')})}
  async function starten(beschaeftigt=()=>false){
   try{aktuell=(await api('/api/neuigkeiten')).neuigkeit;if(!aktuell)return;const b=$('neuigkeiten_oeffnen');if(!b)return;b.hidden=false;b.onclick=oeffnen;
    let gelesen=false;try{gelesen=localStorage.getItem('kc_neuigkeit_gelesen')===aktuell.id}catch(e){}

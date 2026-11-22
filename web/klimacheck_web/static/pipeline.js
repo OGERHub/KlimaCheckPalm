@@ -102,7 +102,7 @@
  function vergleichen(){
   const a=daten.faelle.find(f=>f.fall===el('pipeline_vergleich_a').value),b=daten.faelle.find(f=>f.fall===el('pipeline_vergleich_b').value);
   const ziel=el('pipeline_vergleich');
-  if(!a||!b||a===b){ziel.textContent='Zwei verschiedene Läufe auswählen.';return}
+  if(!a||!b||a===b){ziel.textContent=(globalThis.kcD??String)('Zwei verschiedene Läufe auswählen.');return}
   const links=steckbrief(a),rechts=steckbrief(b);
   let unterschiede=0;
   const zeilen=links.map(([k,x],i)=>{

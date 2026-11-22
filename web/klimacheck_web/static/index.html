@@ -479,7 +479,7 @@ async function befehleLaden(){if(!document.body.classList.contains('erweitert'))
   $('befehlzeile').textContent=z?`${z.zeit.replace('T',' ').slice(0,19)} UTC · ${z.aktion}\n`+z.befehle.map(x=>x.startsWith('#')?x:'$ '+x).join('\n'):'$ (noch kein Befehl)';
   $('befehle').innerHTML=b.slice().reverse().map(e=>`<div style="border-bottom:1px solid #eef2f2;padding:3px 0"><b class="hint">${e.zeit.replace('T',' ').slice(0,19)} UTC · ${besc(e.aktion)}${e.fall?' · '+besc(e.fall):''}</b>`+
    e.befehle.map(x=>`<div class="befehl">${x.startsWith('#')?'':'$ '}${besc(x)}${x.startsWith('#')?'':`<button data-kopie="${besc(x)}" title="In die Zwischenablage">kopieren</button>`}</div>`).join('')+'</div>').join('')||'<span class="hint">noch keine</span>';
-  $('befehle').querySelectorAll('[data-kopie]').forEach(k=>k.onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(k.dataset.kopie).then(()=>meldung('Befehl kopiert.')))}catch(e){}}
+  $('befehle').querySelectorAll('[data-kopie]').forEach(k=>k.onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(k.dataset.kopie).then(()=>meldung((globalThis.kcD??String)('Befehl kopiert.'))))}catch(e){}}
 const mname=c=>{const m=K.materialien.find(m=>m.code===c);if(m)return m.name;const q=Z&&Z.paket_materialien&&Z.paket_materialien[c];return q?q.name:'?'};
 // Paket-eigene Materialien (z. B. aus ENVI-met): Farbe nach Flächenart, Helligkeit leicht nach Code gestreut
 function mfarbe(c){const n=mname(c);if(FARBE[n])return FARBE[n];const q=Z&&Z.paket_materialien&&Z.paket_materialien[c];if(!q)return '#f0f';
@@ -558,7 +558,7 @@ $('meinearbeit').onclick=async()=>{
  const knopf=(titel,aktion)=>{const b=document.createElement('button');b.type='button';b.textContent=titel;b.onclick=aktion;return b};
  const text=(tag,inhalt)=>{const e=document.createElement(tag);e.textContent=inhalt;return e};
  const kopf=document.createElement('div'),ueberschrift=text('h2','Meine Arbeit');
- kopf.className='row';ueberschrift.id='arbeitsdialogtitel';kopf.append(ueberschrift,knopf('Schließen',()=>d.close()));d.append(kopf);
+ kopf.className='row';ueberschrift.id='arbeitsdialogtitel';kopf.append(ueberschrift,knopf((globalThis.kcD??String)('Schließen'),()=>d.close()));d.append(kopf);
  const meld=text('p','Übersicht wird geladen …');meld.setAttribute('role','status');d.append(meld);
  d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();
  try{
@@ -590,18 +590,18 @@ $('meinearbeit').onclick=async()=>{
     if([...$('efall').options].some(o=>o.value===fall)){
      $('efall').value=fall;await $('efall').onchange();
      $('efall').scrollIntoView({block:'nearest'})
-    }else meldung('Für diese Simulation sind derzeit keine Ergebnisdaten auswählbar.',1)
+    }else meldung((globalThis.kcD??String)('Für diese Simulation sind derzeit keine Ergebnisdaten auswählbar.'),1)
    });
-   const s=document.createElement('section');s.append(text('h3',raum.name),knopf('Öffnen',()=>aktion()));
+   const s=document.createElement('section');s.append(text('h3',raum.name),knopf((globalThis.kcD??String)('Öffnen'),()=>aktion()));
    s.append(text('h4','Szenarien'));
    const szListe=document.createElement('ul');s.append(szListe);
    for(const sz of raum.szenarien){
     const li=document.createElement('li');li.append(knopf(sz,()=>aktion(sz)));
-    if(erlaubt.exportieren)li.append(' ',knopf('JSON exportieren',()=>aktion(sz,()=>$('szexport').click())));
+    if(erlaubt.exportieren)li.append(' ',knopf((globalThis.kcD??String)('JSON exportieren'),()=>aktion(sz,()=>$('szexport').click())));
     szListe.append(li)
    }
    if(!raum.szenarien.length)szListe.append(text('li','Noch keine eigenen Szenarien.'));
-   if(erlaubt.importieren)s.append(knopf('Zum Szenarioimport',()=>aktion(start,()=>{document.querySelector('[data-s="s_szenario"]').click();$('szname').focus()})));
+   if(erlaubt.importieren)s.append(knopf((globalThis.kcD??String)('Zum Szenarioimport'),()=>aktion(start,()=>{document.querySelector('[data-s="s_szenario"]').click();$('szname').focus()})));
    s.append(text('h4','Rezepte und Läufe'));
    const laeufe=document.createElement('ul');s.append(laeufe);
    for(const f of raum.laeufe){
@@ -610,7 +610,7 @@ $('meinearbeit').onclick=async()=>{
     else if(f.rezept&&erlaubt.rechnen)li.append(knopf(f.titel||f.fall,()=>rezeptOeffnen(f.fall)));
     else li.append(text('span',f.titel||f.fall));
     li.append(' · '+f.stand);
-    if(f.ergebnis&&f.rezept&&erlaubt.rechnen)li.append(' ',knopf('Rezept und Modelleingaben',()=>rezeptOeffnen(f.fall)));
+    if(f.ergebnis&&f.rezept&&erlaubt.rechnen)li.append(' ',knopf((globalThis.kcD??String)('Rezept und Modelleingaben'),()=>rezeptOeffnen(f.fall)));
     if(f.ergebniszip&&erlaubt.exportieren){
      const a=text('a','Ergebnisse als ZIP');a.href='/api/lieferung/ergebnisse?fall='+encodeURIComponent(f.fall);
      li.append(' · ',a)
@@ -649,7 +649,7 @@ async function planBild(behalten){const n=$('plan').value,sid=Z&&Z.standort;if(!
  try{const r=await fetch(`/api/plan/bild?standort=${sid}&name=${encodeURIComponent(n)}&p=${p}`,{cache:'no-store'});
   if(!r.ok){const d=await r.json().catch(()=>({detail:r.statusText}));throw Error(d.detail||'Fehler')}
   const im=new Image();im.onload=()=>{if($('plan').value===n&&Z&&Z.standort===sid){PLANBILD=im;planP=p;zeichnen()}};im.src=URL.createObjectURL(await r.blob())}
- catch(e){meldung('Plan: '+e.message,1)}}
+ catch(e){meldung((globalThis.kcD??String)('Plan: ')+e.message,1)}}
 function planMalen(){if(!PLANBILD||!$('plan').value)return;ctx.save();ctx.globalAlpha=+$('plandeck').value;ctx.drawImage(PLANBILD,0,0,$('karte').width,$('karte').height);ctx.restore()}
 $('plan').onchange=()=>planBild();$('plandeck').oninput=()=>{if(Z)zeichnen()};
 $('planhoch').onchange=async ev=>{const d=ev.target.files[0];if(!d||!Z)return;meldung(`Plan ${d.name} wird geprüft …`);
@@ -678,7 +678,7 @@ function zeigen(){
  const ist=Z.szenario==='ist'||Z.szenario_bearbeitbar===false;document.querySelectorAll('#werkzeuge button').forEach(b=>{if(b.dataset.w!=='info')b.disabled=ist});
  for(const id of ['szbeschreibung','szfokus','szbeschreiben'])$(id).disabled=ist;
  $('szloeschen').textContent=Z.szenario_organisation?.[Z.szenario]?.archiviert?'Wiederherstellen':'Archivieren';
- $('szversion').replaceChildren(new Option('Aktuellen Stand kopieren',''));$('szversion').dataset.quelle='';
+ $('szversion').replaceChildren(new Option((globalThis.kcD??String)('Aktuellen Stand kopieren'),''));$('szversion').dataset.quelle='';
  const verwalten=!!KCProfil.aktuell()?.admin||!!Z.szenario_organisation?.[Z.szenario]?.eigen;
  $('zurueck').disabled=ist||!Z.massnahmen.length;$('szloeschen').disabled=Z.szenario==='ist'||!verwalten;$('szversionenladen').disabled=!verwalten;
  if(ist)$('werkzeughinweis').textContent=$('standort').selectedOptions[0]?.dataset.bereich==='referenz'
@@ -703,12 +703,12 @@ function beschreibe(m){
  if(m.typ==='gebaeude_aendern')return 'Gebäude geändert: '+[m.hoehe!=null?`Höhe ${m.hoehe} m`:'',m.gebaeudetyp?GTYP[m.gebaeudetyp]:'',m.wand!=null?'Wand':'',m.dach!=null?'Dach':''].filter(Boolean).join(', ');
  return 'Baum entfernt';
 }
-$('szbeschreiben').onclick=async()=>{try{Z=await post('/api/szenario/beschreibung',{standort:Z.standort,szenario:Z.szenario,beschreibung:$('szbeschreibung').value,fokus:$('szfokus').value});zeigen();meldung('Beschreibung gespeichert.')}catch(e){meldung(e.message,1)}};
+$('szbeschreiben').onclick=async()=>{try{Z=await post('/api/szenario/beschreibung',{standort:Z.standort,szenario:Z.szenario,beschreibung:$('szbeschreibung').value,fokus:$('szfokus').value});zeigen();meldung((globalThis.kcD??String)('Beschreibung gespeichert.'))}catch(e){meldung(e.message,1)}};
 function szenarioKennzeichnung(){if(KCProfil.aktuell()?.szenarioschutz!==1)throw Error('Den aktualisierten Webserver laden, bevor neue private Szenarien angelegt werden.');const typ=$('sztyp').value.trim(),tags=$('sztags').value.split(',').map(s=>s.trim()).filter(Boolean);if(!typ||!tags.length)throw Error('Typ und mindestens einen Tag angeben.');return {typ,tags}}
 $('szneu').onclick=async()=>{try{const version=$('szversion').value;if(version&&$('szversion').dataset.quelle!==$('szkopie').value)throw Error('Die gesicherte Version gehört zur zuvor gewählten Vorlage. Versionen erneut laden.');Z=await post('/api/szenario',{standort:Z.standort,name:$('szname').value.trim(),kopie_von:$('szkopie').value,version:version||null,...szenarioKennzeichnung()});zeigen();meldung(`Eigene private Kopie ${Z.szenario} angelegt.`)}catch(e){meldung(e.message,1)}};
 $('szloeschen').onclick=async()=>{if(Z.szenario==='ist')return;try{const archiviert=!Z.szenario_organisation?.[Z.szenario]?.archiviert;await post('/api/szenario/archiv',{standort:Z.standort,szenario:Z.szenario,archiviert});Z=await api(`/api/zustand?standort=${Z.standort}&szenario=${Z.szenario}`);zeigen();meldung(archiviert?'Szenario archiviert; Dateien bleiben erhalten.':'Szenario wieder in der Übersicht.')}catch(e){meldung(e.message,1)}};
-$('szversionenladen').onclick=async()=>{try{const d=await api(`/api/szenario/versionen?standort=${Z.standort}&szenario=${Z.szenario}`);$('szversion').replaceChildren(new Option('Aktuellen Stand kopieren',''),...d.versionen.map(v=>new Option(new Date(v.zeit).toLocaleString('de-DE')+' · '+v.bytes+' Bytes',v.id)));$('szversion').dataset.quelle=Z.szenario;meldung(d.gesamt+' gesicherte Versionen; die neuesten 200 werden angeboten.')}catch(e){meldung(e.message,1)}};
-$('zurueck').onclick=async()=>{try{Z=await post('/api/rueckgaengig',{standort:Z.standort,szenario:Z.szenario});zeigen();meldung('Letzte Maßnahme zurückgenommen.')}catch(e){meldung(e.message,1)}};
+$('szversionenladen').onclick=async()=>{try{const d=await api(`/api/szenario/versionen?standort=${Z.standort}&szenario=${Z.szenario}`);$('szversion').replaceChildren(new Option((globalThis.kcD??String)('Aktuellen Stand kopieren'),''),...d.versionen.map(v=>new Option(new Date(v.zeit).toLocaleString('de-DE')+' · '+v.bytes+' Bytes',v.id)));$('szversion').dataset.quelle=Z.szenario;meldung(d.gesamt+' gesicherte Versionen; die neuesten 200 werden angeboten.')}catch(e){meldung(e.message,1)}};
+$('zurueck').onclick=async()=>{try{Z=await post('/api/rueckgaengig',{standort:Z.standort,szenario:Z.szenario});zeigen();meldung((globalThis.kcD??String)('Letzte Maßnahme zurückgenommen.'))}catch(e){meldung(e.message,1)}};
 $('szexport').onclick=()=>{if(Z)window.open(`/api/szenario/export?standort=${Z.standort}&szenario=${Z.szenario}`)};
 $('szimport').onchange=async ev=>{const d=ev.target.files[0];if(!d)return;
  try{const inhalt=JSON.parse(await d.text());const name=$('szname').value.trim()||d.name.replace(/\.json$/,'').replace(/^.*_/,'').toLowerCase();
@@ -785,8 +785,8 @@ async function schattenLaden(){const a=$('ansicht').value;if(!Z||(a!=='schatten'
  try{const d=await api(`/api/schatten?standort=${Z.standort}&szenario=${Z.szenario}&tag=${$('tag').value}&uhr=${u}`+(a==='sonnenstunden'?'&sonnenstunden=true':''));
   if(nr!==schattenAuftrag)return;felder.schatten=d;zeichnen()}catch(e){meldung(e.message,1)}}
 $('schattenuhr').oninput=()=>{clearTimeout(schattenTimer);$('schattentext').textContent=`${uhr(+$('schattenuhr').value)} Uhr`;schattenTimer=setTimeout(schattenLaden,120)};
-$('schattenplay').onclick=()=>{if(schattenSpiel){clearInterval(schattenSpiel);schattenSpiel=null;$('schattenplay').textContent='▶ Abspielen';return}
- $('schattenplay').textContent='■ Anhalten';schattenSpiel=setInterval(()=>{const s=$('schattenuhr');let v=+s.value+0.5;if(v>+s.max)v=+s.min;s.value=v;schattenLaden()},700)};
+$('schattenplay').onclick=()=>{if(schattenSpiel){clearInterval(schattenSpiel);schattenSpiel=null;$('schattenplay').textContent=(globalThis.kcD??String)('▶ Abspielen');return}
+ $('schattenplay').textContent=(globalThis.kcD??String)('■ Anhalten');schattenSpiel=setInterval(()=>{const s=$('schattenuhr');let v=+s.value+0.5;if(v>+s.max)v=+s.min;s.value=v;schattenLaden()},700)};
 $('tag').addEventListener('change',schattenLaden);
 function inMeter(ev,c){const r=c.getBoundingClientRect(),p=px();const mx=(ev.clientX-r.left)*c.width/r.width,my=(ev.clientY-r.top)*c.height/r.height;
  const [x,y]=modellZuWelt(mx/p*Z.zelle_m,(Z.zeilen-my/p)*Z.zelle_m);return{mx,my,x,y,i:Math.floor(my/p),j:Math.floor(mx/p)}}
@@ -795,7 +795,7 @@ function werkzeugWahl(w){if(!KCProfil.werkzeug(w))return;KCKartenwerte.ausblende
  document.querySelectorAll('.werkzeugfeld [data-fuer]').forEach(l=>l.style.display=l.dataset.fuer.split(' ').includes(w)?'':'none');
  if(Z&&Z.szenario!=='ist')$('werkzeughinweis').textContent=WHINWEIS[w];KCProfil.baumfeld(w)}
 document.querySelectorAll('#werkzeuge button').forEach(b=>b.onclick=()=>werkzeugWahl(b.dataset.w));
-async function setze(m){try{m=KCProfil.baum(m);Z=await post('/api/massnahme',{standort:Z.standort,szenario:Z.szenario,massnahme:m});zeigen();KCProfil.anwenden();meldung('Maßnahme gesetzt und gespeichert.')}catch(e){meldung(e.message,1)}}
+async function setze(m){try{m=KCProfil.baum(m);Z=await post('/api/massnahme',{standort:Z.standort,szenario:Z.szenario,massnahme:m});zeigen();KCProfil.anwenden();meldung((globalThis.kcD??String)('Maßnahme gesetzt und gespeichert.'))}catch(e){meldung(e.message,1)}}
 function info(q){
  if(q.i<0||q.j<0||q.i>=Z.zeilen||q.j>=Z.spalten)return;const h=Z.gebaeude_hoehe[q.i][q.j],vt=Z.veg_typ?Z.veg_typ[q.i][q.j]:0;
  const mat=K.materialien.find(m=>m.code===Z.boden_code[q.i][q.j])||(Z.paket_materialien||{})[Z.boden_code[q.i][q.j]];
@@ -808,14 +808,14 @@ function info(q){
 }
 $('karte').addEventListener('pointerdown',ev=>{if(ev.button!==0||!Z)return;const q=inMeter(ev,$('karte'));
  if(werkzeug==='info'){info(q);return}
- if(Z.szenario==='ist'){meldung('Maßnahmen nur in einem Szenario: im Reiter „Szenario“ eines anlegen.',1);return}
+ if(Z.szenario==='ist'){meldung((globalThis.kcD??String)('Maßnahmen nur in einem Szenario: im Reiter „Szenario“ eines anlegen.'),1);return}
  if(werkzeug==='kreis')setze({typ:'belag',material:$('material').value,kreis:[rund(q.x),rund(q.y),+$('radius').value]});
  else if(werkzeug==='baum')setze({typ:'baum',x:rund(q.x),y:rund(q.y),hoehe:+$('bh').value,kronenansatz:+$('ba').value,kronenradius:+$('br').value,dichte:$('bd').value,art:$('bart').value||undefined});
  else if(werkzeug==='entfernen')setze({typ:'baum_entfernen',x:rund(q.x),y:rund(q.y)});
  else if(werkzeug==='vzelle'){const m={typ:'vegetation_zellen',art:$('vart').value,kreis:[rund(q.x),rund(q.y),+$('vradius').value]};if(m.art!=='keine')m.hoehe=+$('vh').value;setze(m)}
  else if(werkzeug==='p3d'){const m={typ:'palm_baum',gattung:$('part').value,x:rund(q.x),y:rund(q.y)};if($('ph').value)m.hoehe=+$('ph').value;if($('pk').value)m.kronendurchmesser=+$('pk').value;if($('pl').value)m.lai=+$('pl').value;setze(m)}
  else if(werkzeug==='p3dweg')setze({typ:'palm_baum_entfernen',x:rund(q.x),y:rund(q.y)});
- else if(werkzeug==='gaendern'){const w=gebaeudeWerte(false);if(!Object.keys(w).length){meldung('Erst Höhe, Gebäudetyp oder Material angeben, dann auf das Gebäude klicken.',1);return}
+ else if(werkzeug==='gaendern'){const w=gebaeudeWerte(false);if(!Object.keys(w).length){meldung((globalThis.kcD??String)('Erst Höhe, Gebäudetyp oder Material angeben, dann auf das Gebäude klicken.'),1);return}
   setze({typ:'gebaeude_aendern',x:rund(q.x),y:rund(q.y),...w})}
  else if(['rechteck','neubau','abriss'].includes(werkzeug)&&$('form').value==='polygon'){if(!poly)poly=[];poly.push({x:rund(q.x),y:rund(q.y),mx:q.mx,my:q.my});zeichnen()}
  else if(['rechteck','fassade','dach','neubau','abriss'].includes(werkzeug)){zug={a:[q.mx,q.my],ma:[q.x,q.y]};$('karte').setPointerCapture(ev.pointerId)}});
@@ -826,13 +826,13 @@ function gebaeudeWerte(neu){const w={};if($('gh').value!=='')w.hoehe=+$('gh').va
 function flaecheSetzen(fl){
  if(werkzeug==='fassade')setze({typ:'fassadengruen',anteil:+$('gruenanteil').value/100,geschoss:$('gruengeschoss').value,...fl});
  else if(werkzeug==='dach')setze({typ:'dachgruen',anteil:+$('gruenanteil').value/100,art:$('dachart').value,...fl});
- else if(werkzeug==='neubau'){const w=gebaeudeWerte(true);if(!(w.hoehe>0)){meldung('Neubau: Höhe angeben.',1);return}setze({typ:'gebaeude',...fl,...w})}
+ else if(werkzeug==='neubau'){const w=gebaeudeWerte(true);if(!(w.hoehe>0)){meldung((globalThis.kcD??String)('Neubau: Höhe angeben.'),1);return}setze({typ:'gebaeude',...fl,...w})}
  else if(werkzeug==='abriss')setze({typ:'abriss',material:$('material').value,...fl});
  else setze({typ:'belag',material:$('material').value,...fl})}
 $('karte').addEventListener('dblclick',ev=>{if(!poly)return;ev.preventDefault();
  const p=[];poly.forEach(e=>{const l=p[p.length-1];if(!l||Math.hypot(l.x-e.x,l.y-e.y)>=Z.zelle_m/2)p.push(e)});poly=null;   // Doppelklick setzt doppelte Ecken
- if(p.length<3){meldung('Polygon braucht mindestens 3 Ecken.',1);zeichnen();return}flaecheSetzen({polygon:p.map(e=>[e.x,e.y])})});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&poly){poly=null;zeichnen();meldung('Polygon verworfen.')}});
+ if(p.length<3){meldung((globalThis.kcD??String)('Polygon braucht mindestens 3 Ecken.'),1);zeichnen();return}flaecheSetzen({polygon:p.map(e=>[e.x,e.y])})});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&poly){poly=null;zeichnen();meldung((globalThis.kcD??String)('Polygon verworfen.'))}});
 $('karte').addEventListener('pointermove',ev=>{if(!Z)return;const q=inMeter(ev,$('karte'));
  if(zug){zug.b=[q.mx,q.my];zug.mb=[q.x,q.y];zeichnen();return}
  if(poly){poly.maus=[q.mx,q.my];zeichnen()}
@@ -990,8 +990,8 @@ let rezeptPlan=null,rezeptProjekt=null,rezeptBeschaeftigt=false;
 let fallAblauf='unterricht',fallWegeProfil=null;
 function fallAblaufSetzen(id){const p=KCProfil.aktuell(),fest=p&&!p.admin?p.profil.darstellung.ablauf:null;
  fallAblauf=fest&&fest!=='wahl'?fest:id;document.body.classList.toggle('kc-entdecken',fallAblauf==='entdecken');
- $('falleinstellen').textContent='Assistent';$('fallablaufname').textContent=KCFallformular.wege[fallAblauf].titel;
- const bisher=$('modus').value;$('modus').replaceChildren(new Option('Oberflächenmodus (nur Vorlauf)','oberflaeche'),...(fallAblauf==='entdecken'?[]:[new Option('LES (Strömung aufgelöst)','les')]));$('modus').value=fallAblauf==='entdecken'?'oberflaeche':bisher;
+ $('falleinstellen').textContent=(globalThis.kcD??String)('Assistent');$('fallablaufname').textContent=KCFallformular.wege[fallAblauf].titel;
+ const bisher=$('modus').value;$('modus').replaceChildren(new Option((globalThis.kcD??String)('Oberflächenmodus (nur Vorlauf)'),'oberflaeche'),...(fallAblauf==='entdecken'?[]:[new Option((globalThis.kcD??String)('LES (Strömung aufgelöst)'),'les')]));$('modus').value=fallAblauf==='entdecken'?'oberflaeche':bisher;
  rechenHinweis();
 }
 async function fallKartenAktion(art,auswahl={}){try{
@@ -1012,7 +1012,7 @@ async function fallKartenAktion(art,auswahl={}){try{
  }catch(e){meldung(e.message,1);throw e}}
 const lernprofilWunsch=new URLSearchParams(location.hash.slice(1)).get('lernprofil')||'';let lernprofilKatalog={},lernprofilAnfrage=null,lernprofilGestartet=false;
 async function lernprofileLaden(){const admin=!!KCProfil.aktuell()?.admin;$('lernprofilbox').hidden=!admin;if(!admin){$('lernprofil').value='';lernprofilKatalog={};return}if(lernprofilAnfrage)return lernprofilAnfrage;
- lernprofilAnfrage=(async()=>{const d=await api('/api/admin/profile');if(!KCProfil.aktuell()?.admin)return;const alt=$('lernprofil').value||lernprofilWunsch;lernprofilKatalog=Object.fromEntries(Object.entries(d.konfiguration.profile).filter(([,p])=>p.darstellung.assistent?.lernmodus));$('lernprofil').replaceChildren(new Option('Zugewiesenes Profil',''),...Object.entries(lernprofilKatalog).map(([id,p])=>new Option(p.titel,id)));if(lernprofilKatalog[alt])$('lernprofil').value=alt;
+ lernprofilAnfrage=(async()=>{const d=await api('/api/admin/profile');if(!KCProfil.aktuell()?.admin)return;const alt=$('lernprofil').value||lernprofilWunsch;lernprofilKatalog=Object.fromEntries(Object.entries(d.konfiguration.profile).filter(([,p])=>p.darstellung.assistent?.lernmodus));$('lernprofil').replaceChildren(new Option((globalThis.kcD??String)('Zugewiesenes Profil'),''),...Object.entries(lernprofilKatalog).map(([id,p])=>new Option(p.titel,id)));if(lernprofilKatalog[alt])$('lernprofil').value=alt;
   if(Z&&lernprofilWunsch&&!lernprofilGestartet&&lernprofilKatalog[lernprofilWunsch]){lernprofilGestartet=true;setTimeout(()=>{if(!KCProfil.aktuell()?.admin)return;document.querySelector('[data-s="s_rechnen"]')?.click();fallFormularOeffnen()},0)}
  })().finally(()=>{lernprofilAnfrage=null});return lernprofilAnfrage;
 }
@@ -1022,7 +1022,7 @@ function fallWegeEinrichten(){if(!globalThis.KCFallformular)return;const p=KCPro
 }
 async function fallFormularOeffnen(vorlage=null){try{let profil=KCProfil.aktuell();if(profil?.admin)await lernprofileLaden();const id=!vorlage&&profil?.admin?$('lernprofil').value:'',vorschau=!!id;if(vorschau)profil={...profil,kennung:id,profil:lernprofilKatalog[id]};
  await KCFallformular.oeffnen({api,post,modell:Z,modellAktuell:()=>Z,werte:fallEinstellungen(),aktuell:()=>({standort:Z.standort,szenario:Z.szenario}),vergleichsfaelle:()=>mitAusgabeListe().filter(f=>f.modus==='oberflaeche'&&f.status.zustand==='fertig'),vorlage,antriebe:ANTRIEBE,messreihen:REIHEN,profil,vorschau,ablauf:fallAblauf,ablaufSetzen:fallAblaufSetzen,kartenAktion:(art,auswahl)=>{if(vorschau&&!['ansehen','vergleichen'].includes(art))throw Error('Kartenänderungen sind in der Admin-Vorschau ausgeschaltet.');return fallKartenAktion(art,{...auswahl,lernmodus:!!profil?.profil.darstellung.assistent?.lernmodus})},werkzeugErlaubt:w=>!vorschau&&KCProfil.werkzeug(w),...laufKennzeichnung(),
- gespeichert:async d=>{await rezepteLaden(d.fall);rezeptAnzeigen(d);meldung('Fallrezept gespeichert. Du kannst es prüfen oder mit diesem Rezept bauen und starten.')}})}catch(e){meldung(e.message,1)}}
+ gespeichert:async d=>{await rezepteLaden(d.fall);rezeptAnzeigen(d);meldung((globalThis.kcD??String)('Fallrezept gespeichert. Du kannst es prüfen oder mit diesem Rezept bauen und starten.'))}})}catch(e){meldung(e.message,1)}}
 $('falleinstellen').onclick=()=>fallFormularOeffnen();$('rezeptbearbeiten').onclick=()=>rezeptPlan&&fallFormularOeffnen(rezeptPlan);
 $('lernprofil').onfocus=()=>lernprofileLaden().catch(e=>meldung(e.message,1));
 function rezeptAnzeigen(d){rezeptPlan=d;rezeptProjekt=Z.standort;
@@ -1041,7 +1041,7 @@ function rezeptAnzeigen(d){rezeptPlan=d;rezeptProjekt=Z.standort;
 async function rezepteLaden(wahl=null){const sid=Z.standort,alt=wahl||(rezeptProjekt===sid?$('rezeptwahl').value:'');
  const liste=await api('/api/fall/rezepte?standort='+encodeURIComponent(sid));if(Z.standort!==sid)return;
  $('rezeptwahllabel').hidden=liste.length===0;
- $('rezeptwahl').replaceChildren(new Option('Rezept auswählen …',''),...liste.map(r=>new Option(`${r.szenario} · ${r.fall}${r.gebaut?' (gebaut)':''}`,r.fall)));
+ $('rezeptwahl').replaceChildren(new Option((globalThis.kcD??String)('Rezept auswählen …'),''),...liste.map(r=>new Option(`${r.szenario} · ${r.fall}${r.gebaut?' (gebaut)':''}`,r.fall)));
  $('rezeptwahl').value=liste.some(r=>r.fall===alt)?alt:'';
  if(!$('rezeptwahl').value)rezeptAnzeigen(null);
 }
@@ -1049,10 +1049,10 @@ $('rezeptwahl').onchange=async()=>{try{const fall=$('rezeptwahl').value,sid=Z.st
  const d=fall?await api('/api/fall/rezept?fall='+encodeURIComponent(fall)):null;
  if(Z.standort===sid&&$('rezeptwahl').value===fall)rezeptAnzeigen(d)}catch(e){rezeptAnzeigen(null);meldung(e.message,1)}};
 $('rezeptneu').onclick=async()=>{const sid=Z.standort;$('rezeptneu').disabled=true;
- meldung('Erstelle das Fallrezept aus der aktuellen Auswahl. Es wird noch keine Simulation gestartet.');
+ meldung((globalThis.kcD??String)('Erstelle das Fallrezept aus der aktuellen Auswahl. Es wird noch keine Simulation gestartet.'));
  try{const d=await post('/api/fall/vorbereiten',{...fallEinstellungen(),...laufKennzeichnung()});
  if(Z.standort!==sid)return;await rezepteLaden(d.fall);if(Z.standort!==sid)return;rezeptAnzeigen(d);$('rezeptansicht').open=true;
- meldung('Fallrezept gespeichert. Prüfen oder herunterladen; anschließend Eingaben bauen oder starten.');
+ meldung((globalThis.kcD??String)('Fallrezept gespeichert. Prüfen oder herunterladen; anschließend Eingaben bauen oder starten.'));
  }catch(e){meldung(e.message,1)}finally{$('rezeptneu').disabled=false}};
 async function modellHerunterladen(art,b){const d=rezeptPlan;if(!d||rezeptProjekt!==Z.standort||!d.gebaut)return;b.disabled=true;
  meldung(`Export von ${d.fall} wird erstellt …`);
@@ -1060,7 +1060,7 @@ async function modellHerunterladen(art,b){const d=rezeptPlan;if(!d||rezeptProjek
  if(!r.ok){const e=await r.json();throw Error(e.detail)}
  const url=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=url;a.download=`${d.fall}_${art}.${art==='gpkg'?'gpkg':'nc'}`;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
  meldung(art==='gpkg'?'GeoPackage heruntergeladen: Modellzellen, Domain, Bäume und Materialtabellen in QGIS öffnen.':'NetCDF heruntergeladen.');
- }catch(e){meldung('Modellexport: '+e.message,1)}finally{b.disabled=!rezeptPlan||!rezeptPlan.gebaut}}
+ }catch(e){meldung((globalThis.kcD??String)('Modellexport: ')+e.message,1)}finally{b.disabled=!rezeptPlan||!rezeptPlan.gebaut}}
 ['gpkg','domain','netcdf'].forEach(art=>$('modell'+art).onclick=()=>modellHerunterladen(art,$('modell'+art)));
 async function rechne(nurBauen){if(!rezeptPlan||rezeptPlan.gebaut||rezeptPlan.rezept.notizen?.batch||rezeptProjekt!==Z.standort||rezeptBeschaeftigt)return;
  const plan=rezeptPlan;rezeptBeschaeftigt=true;rezeptAnzeigen(plan);meldung(`Baue Eingaben aus ${plan.fall} …`);
@@ -1098,7 +1098,7 @@ function falltabelleZeigen(){
    <td class="${st==='abgebrochen'?'fehler':''}">${stt}</td><td>${startbar?`<button data-start="${f.fall}" title="Simulation starten">${st==='abgebrochen'?'Neu starten':'Starten'}</button>`:''}
    ${f.bericht?`<a class="knopf" href="/api/lauf/bericht?fall=${encodeURIComponent(f.fall)}" target="_blank" rel="noopener" title="Laufbericht: Steckbrief, Herkunft, Szenario, Wetter, PALM-Einstellungen, Kennzahlen, Prüfsummen">Bericht</a>`:''}<button data-notiz="${f.fall}" title="Eigene Notiz zum Lauf (Zweck, Tags, Text); jederzeit änderbar">Notiz</button>${f.fallrezept?`<button data-rezept="${f.fall}">Rezept</button>`:''}<button data-profil="${f.fall}" title="Randprofile (Θ, q, Wind) als Grafik oder Tabelle">Profile</button><button data-log="${f.fall}" class="adv" title="Logs anzeigen">Log</button>${st==='abgebrochen'?`<button data-grund="${f.fall}" title="Ende des PALM-Logs anzeigen">Warum?</button>`:''}${!['laeuft','wartet'].includes(st)&&(f.organisation?.eigen||KCProfil.aktuell?.()?.admin)?`<button data-archiv="${f.fall}">${f.organisation?.archiviert?'Wiederherstellen':'Archivieren'}</button>`:''}</td></tr>`}).join('');
  $('faelle').querySelectorAll('[data-rezept]').forEach(b=>b.onclick=async()=>{try{await rezepteLaden(b.dataset.rezept);await $('rezeptwahl').onchange();$('rezeptansicht').open=true;$('rezeptansicht').scrollIntoView({block:'nearest'})}catch(e){meldung(e.message,1)}});
- $('faelle').querySelectorAll('[data-archiv]').forEach(b=>b.onclick=async()=>{const fl=b.dataset.archiv;try{await post('/api/fall/archiv',{fall:fl,archiviert:!faelle.find(f=>f.fall===fl)?.organisation?.archiviert});meldung('Übersicht aktualisiert; alle Modelldateien bleiben erhalten.');faelleLaden()}catch(e){meldung(e.message,1)}});
+ $('faelle').querySelectorAll('[data-archiv]').forEach(b=>b.onclick=async()=>{const fl=b.dataset.archiv;try{await post('/api/fall/archiv',{fall:fl,archiviert:!faelle.find(f=>f.fall===fl)?.organisation?.archiviert});meldung((globalThis.kcD??String)('Übersicht aktualisiert; alle Modelldateien bleiben erhalten.'));faelleLaden()}catch(e){meldung(e.message,1)}});
  $('faelle').querySelectorAll('[data-start]').forEach(b=>b.onclick=async()=>{try{await post('/api/lauf',{fall:b.dataset.start});meldung(`Simulation ${b.dataset.start} gestartet.`);faelleLaden()}catch(e){meldung(e.message,1)}});
  $('faelle').querySelectorAll('[data-log]').forEach(b=>b.onclick=()=>{logFall=b.dataset.log;simulationSeite('s_protokoll')});
  $('faelle').querySelectorAll('[data-grund]').forEach(b=>b.onclick=async()=>{try{const d=await api(`/api/lauf/log?fall=${b.dataset.grund}&datei=palmrun.log&zeilen=400`);
@@ -1123,18 +1123,18 @@ async function notizZeigen(fall){let d;try{d=await api(`/api/lauf/notiz?fall=${e
  const zu=()=>b.remove();b.querySelector('[data-zu]').onclick=zu;b.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();zu()}});
  b.querySelector('[data-speichern]').onclick=async()=>{const q={fall,zweck:b.querySelector('[data-zweck]').value,text:b.querySelector('[data-text]').value,
    tags:b.querySelector('[data-tags]').value.split(',').map(s=>s.trim()).filter(Boolean)};
-  try{await post('/api/lauf/notiz',q);meldung('Notiz gespeichert.');zu();faelleLaden()}catch(e){meldung(e.message,1)}};
+  try{await post('/api/lauf/notiz',q);meldung((globalThis.kcD??String)('Notiz gespeichert.'));zu();faelleLaden()}catch(e){meldung(e.message,1)}};
  b.querySelector('[data-text]').focus()}
 $('laufansicht').onchange=falltabelleZeigen;$('laufsuche').oninput=falltabelleZeigen;
 async function faelleAktualisieren(sid){
  fallWegeEinrichten();
  rezeptAuswahlAktualisieren();
  if(rezeptProjekt!==sid)rezeptAnzeigen(null);
- try{await rezepteLaden()}catch(e){meldung('Fallrezepte nicht geladen: '+e.message,1)}
- let neu;try{neu=await api(`/api/faelle?standort=${sid}`)}catch(e){if(Z.standort===sid)meldung('Laufstatus nicht aktualisiert: '+e.message,1);return}
+ try{await rezepteLaden()}catch(e){meldung((globalThis.kcD??String)('Fallrezepte nicht geladen: ')+e.message,1)}
+ let neu;try{neu=await api(`/api/faelle?standort=${sid}`)}catch(e){if(Z.standort===sid)meldung((globalThis.kcD??String)('Laufstatus nicht aktualisiert: ')+e.message,1);return}
  // Expliziter Ergebnislink darf auch einen erlaubten historischen Test ohne Projekt öffnen.
  const wunsch=verlinkterFall;if(wunsch&&!neu.some(f=>f.fall===wunsch)){
-  try{const bestand=await api('/api/faelle'),f=bestand.find(f=>f.fall===wunsch);if(f)neu.push(f)}catch(e){meldung('Verlinkter Ergebnisstand nicht erreichbar: '+e.message,1)}
+  try{const bestand=await api('/api/faelle'),f=bestand.find(f=>f.fall===wunsch);if(f)neu.push(f)}catch(e){meldung((globalThis.kcD??String)('Verlinkter Ergebnisstand nicht erreichbar: ')+e.message,1)}
  }
  if(Z.standort!==sid)return;const vorher=faelle;faelle=neu;
  try{belegt=(await api('/api/belegt')).laeufe}catch(e){belegt=[]}
@@ -1155,7 +1155,7 @@ async function faelleAktualisieren(sid){
   const fall=$('efall').value,waechst=[...vorher,...faelle].some(f=>f.fall===fall&&f.status.zustand==='laeuft');
   try{const m=waechst||!metaCache[fall]?await meta(fall,true):metaCache[fall];
    if(Z.standort===sid&&$('efall').value===fall){zeitAchseSetzen(m,false,true);vgListen(m);svListen(m)}
-  }catch(e){meldung('Ausgabezeitpunkte nicht aktualisiert: '+e.message,1)}
+  }catch(e){meldung((globalThis.kcD??String)('Ausgabezeitpunkte nicht aktualisiert: ')+e.message,1)}
  }
  if(faelleMitErgebnissen){
   if(mitAusgabe.length)await ergebnisseLaden(false);else{ergebnisLeer('Noch keine Simulation mit Ausgabe. Im Reiter „Simulation“ starten.');hashSchreiben()}
@@ -1178,11 +1178,11 @@ function batchListe(){
  $('batchdauer').textContent=batchEintraege.length?`${batchEintraege.length} Simulationen. Summe grober Einzelzeiten: ${h.toFixed(1)} h; parallele Starts nach freien Kernen und Arbeitsspeicher.`:''}
 $('batchbox').addEventListener('toggle',()=>{if($('batchbox').open){batchSzenarien();batchListe();batchesLaden()}});
 $('batchdazu').onclick=()=>{const sz=[...document.querySelectorAll('#batchszen input:checked')].map(i=>i.value);
- if(!sz.length){meldung('Mindestens ein Szenario ankreuzen.',1);return}
+ if(!sz.length){meldung((globalThis.kcD??String)('Mindestens ein Szenario ankreuzen.'),1);return}
  const {standort,szenario,...einst}=fallEinstellungen();
  sz.forEach(n=>batchEintraege.push({szenario:n,einstellungen:{...einst},...laufKennzeichnung()}));batchListe();meldung(`${sz.length} Einträge hinzugefügt.`)};
 $('batchanlegen').onclick=async()=>{const name=$('batchname').value.trim();
- if(!batchEintraege.length){meldung('Batch ohne Einträge.',1);return}
+ if(!batchEintraege.length){meldung((globalThis.kcD??String)('Batch ohne Einträge.'),1);return}
  try{const d=await post('/api/batch',{name,standort:Z.standort,eintraege:batchEintraege});batchEintraege=[];batchListe();
   meldung(`Batch ${d.name} angelegt: ${d.eintraege.length} Simulationen. Starten mit „Batch starten“ oder von Hand (Befehl unten).`);
   await batchesLaden();batchZeigen(d.name)}catch(e){meldung(e.message,1)}};
@@ -1205,7 +1205,7 @@ async function batchZeigen(name){clearTimeout(batchUhr);
  $('bdskript').textContent=d.skript_text;
  if(d.laeuft)batchUhr=setTimeout(()=>{if(batchOffen===name&&$('batchbox').open){batchZeigen(name);faelleLaden(false)}},15000)}
 $('bdneu').onclick=()=>batchOffen&&batchZeigen(batchOffen);
-$('bdbefehl').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($('bdbefehl').textContent.split('\n')[0]).then(()=>meldung('Startbefehl kopiert.'))};
+$('bdbefehl').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($('bdbefehl').textContent.split('\n')[0]).then(()=>meldung((globalThis.kcD??String)('Startbefehl kopiert.')))};
 $('bdstart').onclick=async()=>{try{const d=await post('/api/batch/start',{name:batchOffen});meldung(`Batch ${d.name} gestartet.`+(d.hinweis?` ${d.hinweis}.`:''));batchZeigen(batchOffen);batchesLaden();faelleLaden()}catch(e){meldung(e.message,1)}};
 $('bdweg').onclick=async()=>{if(!await frage(`Batch ${batchOffen} löschen? Nie gebaute Simulationen werden zurückgenommen, gebaute bleiben in der Tabelle.`))return;
  try{const d=await api(`/api/batch?name=${encodeURIComponent(batchOffen)}`,{method:'DELETE'});meldung(`Batch ${d.geloescht} gelöscht.`);
@@ -1236,11 +1236,11 @@ $('profilstunde').onchange=profilZeigen;$('profilart').onchange=profilZeigen;
 async function logLaden(){if(!logFall)return;
  try{const d=await api(`/api/lauf/log?fall=${logFall}&datei=${$('logdatei').value}`);$('logfall').textContent=`${logFall}`;
   $('logtext').textContent=d.vorhanden?d.zeilen.join('\n'):'(noch nicht vorhanden)';$('logtext').scrollTop=1e9}catch(e){meldung(e.message,1)}}
-async function logEditor(){if(!logFall){meldung('Erst einen Fall wählen („Log“ in der Tabelle).',1);return}
+async function logEditor(){if(!logFall){meldung((globalThis.kcD??String)('Erst einen Fall wählen („Log“ in der Tabelle).'),1);return}
  if(!AMSERVER||KCProfil.aktuell()?.konto){location.href=`/api/lauf/log/datei?fall=${encodeURIComponent(logFall)}&datei=${$('logdatei').value}`;return}
- try{const d=await post('/api/lauf/log/oeffnen',{fall:logFall,datei:$('logdatei').value});meldung('Im Editor geöffnet: '+d.geoeffnet)}catch(e){meldung(e.message,1)}}
+ try{const d=await post('/api/lauf/log/oeffnen',{fall:logFall,datei:$('logdatei').value});meldung((globalThis.kcD??String)('Im Editor geöffnet: ')+d.geoeffnet)}catch(e){meldung(e.message,1)}}
 const AMSERVER=['localhost','127.0.0.1','[::1]'].includes(location.hostname);   // sonst Client-Server im LAN
-if(!AMSERVER){$('logeditor').textContent='Herunterladen';$('logeditor').title='Ganzes Log herunterladen (der Server ist ein anderer Rechner)';$('logtext').title='Doppelklick: herunterladen'}
+if(!AMSERVER){$('logeditor').textContent=(globalThis.kcD??String)('Herunterladen');$('logeditor').title=(globalThis.kcD??String)('Ganzes Log herunterladen (der Server ist ein anderer Rechner)');$('logtext').title=(globalThis.kcD??String)('Doppelklick: herunterladen')}
 $('logdatei').onchange=logLaden;$('logneu').onclick=logLaden;$('logeditor').onclick=logEditor;$('logtext').ondblclick=logEditor;
 async function protokollLaden(){if(!Z)return;
  try{const p=await api(`/api/protokoll?n=80&standort=${Z.standort}`);
@@ -1323,7 +1323,7 @@ function vergleichsgroesse(m,g){if(m.groessen[g])return g;const v=(m.entsprechun
 async function fehltImVergleich(B,g,m){if(!B)return'';try{const mb=await meta(B);return vergleichsgroesse(mb,g)?'':`Vergleich ${B} hat „${m.groessen[g]||g}“ nicht (Oberflächenmodus: keine Mittel, kein PALM-BIO)`}catch(e){return''}}
 async function feldHolen(fall,g,m){const t=m.zeiten[(m.art&&m.art[g])||'xy']||[],idx=Math.min(+$('ezeit').value,t.length-1);
  return api(`/api/ergebnis?fall=${fall}&groesse=${encodeURIComponent(g)}&zeit=${idx}`)}
-async function karteLaden(k,fall,g,m){$('meld_'+k).textContent='lade …';
+async function karteLaden(k,fall,g,m){$('meld_'+k).textContent=(globalThis.kcD??String)('lade …');
  try{const d=await feldHolen(fall,g,m);d.g=g;d.titel=m.groessen[g];felder[k]=d;kartenZeichnen(k);$('meld_'+k).textContent=''}
  catch(e){felder[k]=null;$('meld_'+k).textContent=e.message}}
 async function linksLaden(){const fall=$('efall').value,m=metaCache[fall],g=$('ansicht').value.slice(4);if(!m||!m.groessen[g]){felder.links=null;zeichnen();return}
@@ -1419,7 +1419,7 @@ KK.forEach(k=>{const c=$(KARTEN[k].c);
  kartenWerte(c,()=>felder[k],$('hover_'+k));
  c.addEventListener('pointerdown',ev=>{if(ev.button!==0)return;const q=zelle(ev,k);if(!q)return;zug2={k,a:q};c.setPointerCapture(ev.pointerId)});
  c.addEventListener('pointerup',ev=>{if(ev.button!==0)return;if(!zug2||zug2.k!==k)return;const q=zelle(ev,k)||zug2.a,a=zug2.a;zug2=null;
-  if(messpunkte.length>=8){meldung('Höchstens 8 Messpunkte; erst einen entfernen.',1);return}
+  if(messpunkte.length>=8){meldung((globalThis.kcD??String)('Höchstens 8 Messpunkte; erst einen entfernen.'),1);return}
   const flaeche=Math.abs(q.i-a.i)+Math.abs(q.j-a.j)>1,n=messpunkte.filter(o=>('i0' in o)===flaeche).length+1;
   messpunkte.push(flaeche?{name:'F'+n,i0:a.i,j0:a.j,i1:q.i,j1:q.j}:{name:'P'+n,i:a.i,j:a.j});mpSpeichern();alleNeu();reiheLaden()})});
 // Ergebniskarten: Zoom (Strg + Mausrad, Knöpfe), eigenes Fenster (⤢) und gemeinsamer Zeiger in kartenfenster.js
@@ -1427,7 +1427,7 @@ function zoombar(c){KCKartenfenster.zoombar(c)}
 // Messpunkte auch in den Vergleichskarten setzen: Klick = Punkt, Ziehen = Fläche (wie in den Einzelkarten)
 function mpSetzbar(c,ny,nx,neu){let a=null;const z=ev=>{const r=c.getBoundingClientRect();return{i:Math.max(0,Math.min(ny-1,Math.floor((ev.clientY-r.top)/r.height*ny))),j:Math.max(0,Math.min(nx-1,Math.floor((ev.clientX-r.left)/r.width*nx)))}};
  c.style.cursor='crosshair';c.onpointerdown=ev=>{if(ev.button!==0)return;a=z(ev);c.setPointerCapture(ev.pointerId)};
- c.onpointerup=ev=>{if(ev.button!==0||!a)return;const q=z(ev),b=a;a=null;if(messpunkte.length>=8){meldung('Höchstens 8 Messpunkte; erst einen entfernen.',1);return}
+ c.onpointerup=ev=>{if(ev.button!==0||!a)return;const q=z(ev),b=a;a=null;if(messpunkte.length>=8){meldung((globalThis.kcD??String)('Höchstens 8 Messpunkte; erst einen entfernen.'),1);return}
   const flaeche=Math.abs(q.i-b.i)+Math.abs(q.j-b.j)>1,n=messpunkte.filter(o=>('i0' in o)===flaeche).length+1;
   messpunkte.push(flaeche?{name:'F'+n,i0:b.i,j0:b.j,i1:q.i,j1:q.j}:{name:'P'+n,i:b.i,j:b.j});mpSpeichern();alleNeu();reiheLaden();neu()}}
 // ---------- Messpunkte: Tagesgang ----------
@@ -1435,14 +1435,14 @@ const BILANZFARBE={rad_net:'#d4a017',shf:'#c0392b',qsws:'#2471a3',ghf:'#6e4b2a'}
 async function reiheLaden(){const fall=$('efall').value,g=$('mpgroesse').value;
  if(!fall||!g||!messpunkte.length){reihe=null;reiheSchluessel='';reiheZeichnen();return}
  if(g==='tiefe'){const v=vergleichFall(),schl=JSON.stringify([fall,'tiefe',v,messpunkte[0],(metaCache[fall]||{}).zeiten]);if(schl===reiheSchluessel&&reihe){reiheZeichnen();return}
-  $('mphinweis').textContent='lade Bodentemperatur …';
+  $('mphinweis').textContent=(globalThis.kcD??String)('lade Bodentemperatur …');
   try{const d=await post('/api/ergebnis/tiefe',{fall,ort:messpunkte[0]});let dv=null;if(v){try{dv=await post('/api/ergebnis/tiefe',{fall:v,ort:messpunkte[0]})}catch(e){}}
    reihe={tiefe:d,tiefeVergleich:dv};reiheSchluessel=schl;
    $('mphinweis').textContent=`Bodentemperatur unter ${messpunkte[0].name} (°C), Tiefe nach unten (Wurzelmaßstab, oben dicht). Jede Linie eine Ausgabezeit, früh blau bis spät rot; schwarz die Uhrzeit des Zeitreglers`+(dv?', gestrichelt der Vergleich zur selben Uhrzeit':'')+'. Nur Flächen mit Boden oder Belag (nicht Dächer, Wände, Wasser).'}
   catch(e){reihe=null;reiheSchluessel='';$('mphinweis').textContent=e.message}
   reiheZeichnen();return}
  if(g==='bilanz'){const schl=JSON.stringify([fall,'bilanz',messpunkte[0],(metaCache[fall]||{}).zeiten]);if(schl===reiheSchluessel&&reihe){reiheZeichnen();return}
-  $('mphinweis').textContent='lade Energiebilanz …';
+  $('mphinweis').textContent=(globalThis.kcD??String)('lade Energiebilanz …');
   try{const d=await post('/api/ergebnis/bilanz',{fall,ort:messpunkte[0]});
    reihe={bilanz:Object.entries(d.serien).map(([k,s])=>({name:s.titel.replace(/ \(W\/m²\).*/,''),f:BILANZFARBE[k],x:s.ortszeit,y:s.werte}))};reiheSchluessel=schl;
    $('mphinweis').textContent=`Energiebilanz an ${messpunkte[0].name} in W/m², Vorzeichen wie PALM sie ausgibt; Bodenwärmestrom nur auf natürlichen Flächen (nicht auf Dächern und Wänden).`}
@@ -1450,7 +1450,7 @@ async function reiheLaden(){const fall=$('efall').value,g=$('mpgroesse').value;
   reiheZeichnen();return}
  const v=vergleichFall(),schl=JSON.stringify([fall,v,g,messpunkte,(metaCache[fall]||{}).zeiten]);
  if(schl===reiheSchluessel&&reihe){reiheZeichnen();return}
- $('mphinweis').textContent='lade Tagesgang …';
+ $('mphinweis').textContent=(globalThis.kcD??String)('lade Tagesgang …');
  const ohneV=v?await fehltImVergleich(v,g,metaCache[fall]||{groessen:{}}):'';
  try{reihe=await post('/api/ergebnis/reihe',{fall,groesse:g,orte:messpunkte,vergleich:(v&&!ohneV)?v:null});reiheSchluessel=schl;$('mphinweis').textContent=[reihe.hinweis,ohneV&&ohneV+'; Tagesgang ohne Vergleich'].filter(Boolean).join(' · ')}
  catch(e){reihe=null;reiheSchluessel='';$('mphinweis').textContent=e.message}
@@ -1500,11 +1500,11 @@ function tiefeZeichnen(g,W,H,h){const d=reihe.tiefe,dv=reihe.tiefeVergleich,z=d.
  $('mptabelle').innerHTML='<table><tr><th>Tiefe</th>'+d.ortszeit.map(t=>`<th>${uhr(t)}</th>`).join('')+'</tr>'+z.map((t,k)=>`<tr><td>${t} m</td>`+d.werte.map(w=>`<td>${w[k]===null?'':w[k]}</td>`).join('')+'</tr>').join('')+'</table>'}
 function csv(){if(reihe&&reihe.tiefe){const d=reihe.tiefe,z=['tiefe_m;'+d.ortszeit.join(';'),...d.tiefe_m.map((t,k)=>t+';'+d.werte.map(w=>w[k]===null?'':w[k]).join(';'))];
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([z.join('\n')],{type:'text/csv'}));a.download=`bodentemperatur_${$('efall').value}.csv`;a.click();return}
- const S=reiheSerien();if(!S.length){meldung('Keine Tagesgänge.',1);return}const zeiten=[...new Set(S.flatMap(s=>s.x))].sort((a,b)=>a-b);
+ const S=reiheSerien();if(!S.length){meldung((globalThis.kcD??String)('Keine Tagesgänge.'),1);return}const zeiten=[...new Set(S.flatMap(s=>s.x))].sort((a,b)=>a-b);
  const z=['ortszeit_h;'+S.map(s=>s.name).join(';'),...zeiten.map(x=>x+';'+S.map(s=>{const i=s.x.indexOf(x);return i<0||s.y[i]===null?'':s.y[i]}).join(';'))];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([z.join('\n')],{type:'text/csv'}));a.download=`tagesgang_${$('efall').value}_${$('mpgroesse').value}.csv`;a.click()}
 $('eskala').onchange=()=>{alleNeu();hashSchreiben();if(REITER==='massnahmen')vgZeigen()};
-$('linkkopieren').onclick=async()=>{hashSchreiben();try{await navigator.clipboard.writeText(location.href);meldung('Link zur Ansicht kopiert.')}catch(e){meldung('Link zur Ansicht (Zwischenablage nicht erreichbar, bitte kopieren): '+location.href)}};
+$('linkkopieren').onclick=async()=>{hashSchreiben();try{await navigator.clipboard.writeText(location.href);meldung((globalThis.kcD??String)('Link zur Ansicht kopiert.'))}catch(e){meldung((globalThis.kcD??String)('Link zur Ansicht (Zwischenablage nicht erreichbar, bitte kopieren): ')+location.href)}};
 $('mpgroesse').onchange=reiheLaden;$('mpart').onchange=reiheZeichnen;$('mpzeige').onchange=reiheZeichnen;$('mpcsv').onclick=csv;
 $('mpleeren').onclick=async()=>{if(!messpunkte.length||!await frage('Alle Messpunkte entfernen?'))return;messpunkte=[];mpSpeichern();alleNeu();reiheLaden()};
 $('efall').onchange=()=>ergebnisseLaden(true);
@@ -1534,7 +1534,7 @@ function wartekarte(titel,hinweis){return `<div><h3>${besc(titel)}</h3><p class=
 async function vgZeigen(){const nr=++vgAuftrag,g=$('vggroesse').value,basis=$('vgbasis').value,h=ortszeitJetzt();vgAktiv=true;
  const wahl=[...document.querySelectorAll('#vgwahl input:checked')].map(i=>i.value);
  if(!g||!basis||!wahl.length||h===null){$('vggitter').innerHTML='';$('vghinweis').textContent=!document.querySelector('#vgwahl input')?'Noch keine Variante mit Ergebnis: im Reiter „Szenario“ eine Variante anlegen, unter „Maßnahmen“ ändern und unter „Simulation“ mit demselben Wetter rechnen wie den Ist-Zustand.':'Größe, Basis und mindestens eine Variante wählen.';return}
- $('vghinweis').textContent='lade …';const aus=[],fehlt=[],wartend=[];
+ $('vghinweis').textContent=(globalThis.kcD??String)('lade …');const aus=[],fehlt=[],wartend=[];
  {const mb=await meta(basis).catch(()=>null);if(mb&&!vergleichsgroesse(mb,g)){$('vggitter').innerHTML='';$('vghinweis').textContent=`Die Basis ${basis} hat diese Größe nicht (Oberflächenmodus: keine Mittel, kein PALM-BIO). Momentanwerte wählen oder eine andere Basis.`;return}
   if(mb){const hinweis=ausgabeHinweis(basis,vergleichsgroesse(mb,g),mb,h);if(hinweis){$('vggitter').innerHTML=wartekarte(g,hinweis);$('vghinweis').textContent=hinweis;return}}}
  for(const v of wahl){try{const m=await meta(v);if(!m.groessen[g]){fehlt.push(v+': Größe fehlt');continue}const i=vgIndex(v,g,m,h);if(i<0){const hinweis=ausgabeHinweis(v,g,m,h);wartend.push({v,hinweis});fehlt.push(hinweis);continue}
@@ -1620,19 +1620,19 @@ function erklaeren(quelle){
   $('erklaertext').textContent=p.text;$('erklaerhilfe').href='/hilfe#par_'+id;$('erklaerbox').style.display='block';return}
  if(!KATALOG||!KATALOG.themen)return;let thema=null,kurz='',titel='';
  $('erklaergrafik').innerHTML='';
- if(quelle==='material'){const n=$('material').value,w=MWERTE&&MWERTE.materialien[n];if(!w){meldung('Keine PALM-Werte zu diesem Belag.',1);return}
-  $('erklaertitel').textContent='Belag: '+(MNAME[n]||n);$('erklaerkurz').textContent='';$('erklaerbild').style.display='none';
+ if(quelle==='material'){const n=$('material').value,w=MWERTE&&MWERTE.materialien[n];if(!w){meldung((globalThis.kcD??String)('Keine PALM-Werte zu diesem Belag.'),1);return}
+  $('erklaertitel').textContent=(globalThis.kcD??String)('Belag: ')+(MNAME[n]||n);$('erklaerkurz').textContent='';$('erklaerbild').style.display='none';
   $('erklaertext').textContent=belagText(n,w);$('erklaergrafik').innerHTML=belagGrafik(n);$('erklaerhilfe').href='/hilfe#belaege';$('erklaerbox').style.display='block';return}
  if(quelle.startsWith('=')||quelle.startsWith('@'))thema=quelle.slice(1);
  else{const l=$(quelle),v=(l.value||'').replace(/^erg:/,''),o=l.selectedOptions[0];titel=o?o.textContent:'';
   if(quelle==='k1art')thema=v==='pt'?'pt':'utci';
   else if(KATALOG.themen[v])thema=v;                                   // bilanz, tiefe
   else{const e=katalogEintrag(v);if(e){thema=e.thema;kurz=e.erklaerung}
-   else if(quelle==='ansicht'&&!l.value.startsWith('erg:')){meldung('Für Eingaben und Schatten gibt es kein Erklärfenster; die Legende unter der Karte nennt die Farben.');return}}}
+   else if(quelle==='ansicht'&&!l.value.startsWith('erg:')){meldung((globalThis.kcD??String)('Für Eingaben und Schatten gibt es kein Erklärfenster; die Legende unter der Karte nennt die Farben.'));return}}}
  const t=thema&&KATALOG.themen[thema];
  $('erklaertitel').textContent=t?t.titel:(titel||'Größe');$('erklaerkurz').textContent=t&&titel&&titel!==t.titel?titel+(kurz?' – '+kurz:''):'';
  if(t){$('erklaerbild').src='/groessen/'+t.bild;$('erklaerbild').alt=t.titel;$('erklaerbild').style.display='block';$('erklaertext').textContent=t.text;$('erklaerhilfe').href='/hilfe#thema_'+thema}
- else{$('erklaerbild').style.display='none';$('erklaertext').textContent='Rohausgabe von PALM ohne eigene Erklärung. Name, Einheit, Lage und Zeitbezug stehen in der Bezeichnung; was die Zusätze bedeuten, erklärt die Hilfe (Abschnitt „Größen in der Ergebnisansicht“).';$('erklaerhilfe').href='/hilfe#anleitung'}
+ else{$('erklaerbild').style.display='none';$('erklaertext').textContent=(globalThis.kcD??String)('Rohausgabe von PALM ohne eigene Erklärung. Name, Einheit, Lage und Zeitbezug stehen in der Bezeichnung; was die Zusätze bedeuten, erklärt die Hilfe (Abschnitt „Größen in der Ergebnisansicht“).');$('erklaerhilfe').href='/hilfe#anleitung'}
  $('erklaerbox').style.display='block'}
 document.querySelectorAll('[data-erkl]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();erklaeren(b.dataset.erkl)});
 // Eingabefelder: Kurztext als Mouseover, kleines i öffnet die Erklärung (parameter.json); mehrfach aufrufbar
@@ -1647,7 +1647,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('erklaerbox').styl
  k.addEventListener('pointerup',()=>d=null)})();
 // ---------- Herunterladen: Ergebnisse (Schicht 2), Rohpaket (Schicht 3), docs/ablage.md ----------
 const groesseText=b=>b==null?'':b>2**30?(b/2**30).toFixed(1)+' GB':b>2**20?(b/2**20).toFixed(1)+' MB':Math.round(b/1024)+' kB';
-async function lieferungZeigen(){const fall=$('efall').value;if(!fall){meldung('Erst eine Simulation wählen.',1);return}
+async function lieferungZeigen(){const fall=$('efall').value;if(!fall){meldung((globalThis.kcD??String)('Erst eine Simulation wählen.'),1);return}
  let d;try{d=await api(`/api/lieferung?fall=${fall}`)}catch(e){meldung(e.message,1);return}
  const alt=document.getElementById('lieferbox');if(alt)alt.remove();const b=document.createElement('div');b.id='lieferbox';b.className='schwebend';b.setAttribute('role','dialog');b.style.top='18vh';b.style.width='min(560px,94vw)';
  const e=d.ergebnisse,r=d.rohpaket,f=encodeURIComponent(fall);
@@ -1668,14 +1668,14 @@ async function lieferungZeigen(){const fall=$('efall').value;if(!fall){meldung('
 $('lieferknopf').onclick=lieferungZeigen;
 
 // ---------- Export für QGIS ----------
-$('qgisexport').onclick=async()=>{const fall=$('efall').value;if(!fall){meldung('Erst eine Simulation mit Ausgabe wählen.',1);return}
+$('qgisexport').onclick=async()=>{const fall=$('efall').value;if(!fall){meldung((globalThis.kcD??String)('Erst eine Simulation mit Ausgabe wählen.'),1);return}
  const v=REITER==='massnahmen'?($('vgbasis').value!==fall?$('vgbasis').value:''):vergleichFall(),b=$('qgisexport');b.disabled=true;
  meldung(`Export von ${fall}${v?' (Unterschied zu '+v+')':''} läuft; alle Größen und Uhrzeiten, das dauert etwas …`);
  try{const r=await fetch('/api/export',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fall,vergleich:v||null,orte:messpunkte})});
   if(!r.ok){const d=await r.json().catch(()=>({detail:r.statusText}));throw Error(d.detail)}
   const blob=await r.blob(),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${fall}${v?'_gegen_'+v:''}.zip`;a.click();
   meldung(`Export fertig: ${r.headers.get('X-Export-Ordner')||''} (auch als ZIP heruntergeladen). In QGIS die .tif-Dateien als Rasterebene hinzufügen; die Farbskala (.qml) kommt mit.`);befehleLaden()}
- catch(e){meldung('Export: '+e.message,1)}finally{b.disabled=false}};
+ catch(e){meldung((globalThis.kcD??String)('Export: ')+e.message,1)}finally{b.disabled=false}};
 // ---------- Ergebnisreiter ----------
 let REITER='einzeln',svWunsch=null,svAuftrag=0;
 function reiterSetzen(r,still){REITER=r;document.querySelectorAll('#ergreiter button').forEach(b=>b.classList.toggle('an',b.dataset.r===r));
@@ -1743,7 +1743,7 @@ $('svb').onchange=()=>{svZeigen();reiheLaden();hashSchreiben()};$('svladen').onc
 document.addEventListener('change',e=>{const l=e.target;if(l.tagName!=='SELECT')return;if(l.dataset.titel===undefined)l.dataset.titel=l.title||'';
  const o=l.selectedOptions[0];l.title=(o&&o.title?o.title+(l.dataset.titel?'\n\n':''):'')+l.dataset.titel});
 reiterSetzen(REITER,true);
-if(!globalThis.KCSchnitte)$('schnitthinweis').textContent='Das Schnittmodul wurde nicht geladen. Nach Aktualisierung des Webservers die Browserseite vollständig neu laden.';
+if(!globalThis.KCSchnitte)$('schnitthinweis').textContent=(globalThis.kcD??String)('Das Schnittmodul wurde nicht geladen. Nach Aktualisierung des Webservers die Browserseite vollständig neu laden.');
 start();
 </script>
 </body>

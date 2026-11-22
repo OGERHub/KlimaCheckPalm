@@ -670,7 +670,9 @@ def sprachkatalog(sprache: str):
     from . import sprachmodul
     if sprache not in OBERFLAECHE_SPRACHEN:
         raise HTTPException(404, "Unbekannte Sprache")
-    return {"sprache": sprache, "texte": {**sprachmodul.laden(sprachmodul.RUECKFALL), **sprachmodul.laden(sprache)}}
+    de = sprachmodul.laden(sprachmodul.RUECKFALL)
+    return {"sprache": sprache, "texte": {**de, **sprachmodul.laden(sprache)},
+            "laufzeit": {k: v for k, v in de.items() if k.startswith("ui.js.")}}   # deutscher Quelltext -> Schlüssel
 
 
 @app.get("/zugaenge.js")

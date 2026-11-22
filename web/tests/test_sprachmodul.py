@@ -386,5 +386,23 @@ class Seitentexte(unittest.TestCase):
                 self.assertEqual(de[key], deutsch)
 
 
+
+class Laufzeittexte(unittest.TestCase):
+    """Mit (globalThis.kcD??String)('…') umschlossene Texte: deutscher Text als ui.js.* in DE, Übersetzung in EN."""
+
+    def test_umschlossene_literale(self):
+        de, en = sm.laden("de"), sm.laden("en")
+        quelle = {v: k for k, v in de.items() if k.startswith("ui.js.")}
+        dateien = [PAKET / "static" / "index.html", *sorted((PAKET / "static").glob("*.js"))]
+        gefunden = 0
+        for datei in dateien:
+            for text in re.findall(r"\(globalThis\.kcD\?\?String\)\('([^']*)'\)", datei.read_text(encoding="utf-8")):
+                gefunden += 1
+                with self.subTest(datei=datei.name, text=text):
+                    self.assertIn(text, quelle)
+                    self.assertIn(quelle[text], en)
+        self.assertGreater(gefunden, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

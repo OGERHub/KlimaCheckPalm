@@ -36,7 +36,7 @@ globalThis.KCKartenfenster=(()=>{
   const r=div('zoomrahmen'),box=div('zoombox'),k=div('zoomknoepfe');c.parentNode.insertBefore(r,c);box.appendChild(c);r.append(box,k);
   k.innerHTML='<button type="button" title="Verkleinern (Strg + Mausrad)">−</button><button type="button" title="Vergrößern (Strg + Mausrad)">+</button><button type="button" title="Ganze Karte">⟲</button><button type="button" class="kfauf" title="In eigenem Fenster: verschieben am Kopf, Größe an der Ecke ziehen; Esc schließt">⤢</button>';
   const l=document.createElement('label'),w=document.createElement('input');w.type='checkbox';w.setAttribute('data-kartenwerte','');
-  l.title='Werte am Zeiger in allen Karten ein-/ausschalten; Rechtsklick kopiert weiterhin';l.append(w,document.createTextNode('Werte'));k.appendChild(l);
+  l.title=(globalThis.kcD??String)('Werte am Zeiger in allen Karten ein-/ausschalten; Rechtsklick kopiert weiterhin');l.append(w,document.createTextNode('Werte'));k.appendChild(l);
   globalThis.KCKartenwerte?.schalter(w);
   const imFenster=()=>!!r.closest('.kfenster');
   const passend=()=>{if(!imFenster())return null;const a=(c.height||1)/(c.width||1);return Math.max(50,Math.min(box.clientWidth,box.clientHeight/a))};

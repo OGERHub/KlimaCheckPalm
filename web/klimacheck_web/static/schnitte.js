@@ -29,10 +29,10 @@ var KCSchnitte=(()=>{
   if(c.includes(positionen[wahl]))p.value=String(positionen[wahl]);
   else p.value=String(a==='z'?c.reduce((b,v)=>Math.abs(v-1.5)<Math.abs(b-1.5)?v:b,c[0]):c[Math.floor(c.length/2)]);
   letzteWahl=wahl;el('schnittpositionsname').textContent=a.toUpperCase()+' = ';
-  const h=ortszeitJetzt();if(h===null){leeren();el('schnitthinweis').textContent='Keine Ausgabezeit gewählt.';zeichnen();return}
+  const h=ortszeitJetzt();if(h===null){leeren();el('schnitthinweis').textContent=(globalThis.kcD??String)('Keine Ausgabezeit gewählt.');zeichnen();return}
   const key=JSON.stringify([fall,g,a,p.value,h,mittel]);
   try{
-   if(key!==schluessel){daten=null;el('schnittgrafik').style.display='none';el('schnittlegende').textContent='';el('schnitthinweis').textContent='Schnitt laden …';
+   if(key!==schluessel){daten=null;el('schnittgrafik').style.display='none';el('schnittlegende').textContent='';el('schnitthinweis').textContent=(globalThis.kcD??String)('Schnitt laden …');
     schluessel=key;ladend=api(`/api/ergebnis/schnitt?fall=${encodeURIComponent(fall)}&groesse=${g}&normal=${a}&position=${encodeURIComponent(p.value)}&zeit_s=${(h-nullzeit(fall))*3600}&mittel=${mittel}`)}
    const d=await ladend;if(nr!==auftrag)return;daten=d;zeichnenSchnitt();zeichnen();
    el('schnitthinweis').textContent=`${a.toUpperCase()} = ${fmt(d.position_m)} m · ${d.mittel?'Mittelwert':'Momentanwert'} · ${uhr(nullzeit(fall)+d.zeit_s/3600)} Uhr · Z über dem PALM-Modellnullpunkt. X/Y folgen den Modellachsen.`+(m.fehler?.length?' '+m.fehler.join('; '):'');

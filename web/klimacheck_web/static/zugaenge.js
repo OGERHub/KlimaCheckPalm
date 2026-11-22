@@ -83,7 +83,7 @@ globalThis.KCZugaenge=(()=>{
  function ansichtZeigen(login){el('za_ansicht').hidden=!login;el('za_ansicht_text').textContent=login?`Die Oberfläche zeigt in diesem Browser die Sicht von ${login} (nur lesend).`:''}
  function zeigen(){zugaengeZeigen();projekteZeigen();bereicheZeigen();legacyZeigen()}
  async function laden(){try{D=await anfrage('/api/admin/zugaenge');if(D.modell!==2)return false;
-   el('zugaenge2').hidden=false;zeigen();const s=await anfrage('/api/admin/session');ansichtZeigen(s.ansicht_als);meldung('Zugänge geladen. Jede Aktion gilt sofort.');return true}
+   el('zugaenge2').hidden=false;zeigen();const s=await anfrage('/api/admin/session');ansichtZeigen(s.ansicht_als);meldung((globalThis.kcD??String)('Zugänge geladen. Jede Aktion gilt sofort.'));return true}
   catch(e){el('zugaenge2').hidden=false;meldung(e.message,true);return false}}
  el('za_ansicht_ende').onclick=async()=>{await anfrage('/api/admin/ansicht',{login:null});ansichtZeigen(null)};
  el('za_passwort_ok').onclick=()=>{el('za_passwort').hidden=true;el('za_passwort_text').textContent=''};

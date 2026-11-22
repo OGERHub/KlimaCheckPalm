@@ -38,18 +38,18 @@ globalThis.KCKartenwerte=(()=>{
   ausblenden();
   if(!zeile){zeile=c._kartenwertZeile;if(!zeile){zeile=document.createElement('div');zeile.className='hover kartenablesung';
     (c.closest('.zoomrahmen')||c).insertAdjacentElement('afterend',zeile)}}
-  c._kartenwertZeile=zeile;zeile.classList.add('kartenablesung');zeile.textContent='Zeiger: Position und Wert · Rechtsklick: kopieren';c.title='';
-  c.onpointermove=ev=>{if(!aktiv||!sichtbar()){ausblenden();zeile.textContent='Rechtsklick: Position und Wert kopieren';return}const p=abfrage(ev);if(!p){ausblenden();zeile.textContent='';return}const inhalt=text(p);zeile.textContent=inhalt.replaceAll('\n',' · ');
+  c._kartenwertZeile=zeile;zeile.classList.add('kartenablesung');zeile.textContent=(globalThis.kcD??String)('Zeiger: Position und Wert · Rechtsklick: kopieren');c.title='';
+  c.onpointermove=ev=>{if(!aktiv||!sichtbar()){ausblenden();zeile.textContent=(globalThis.kcD??String)('Rechtsklick: Position und Wert kopieren');return}const p=abfrage(ev);if(!p){ausblenden();zeile.textContent='';return}const inhalt=text(p);zeile.textContent=inhalt.replaceAll('\n',' · ');
    elemente();box.textContent=inhalt;box.hidden=false;
    const maxbreite=Math.max(160,innerWidth-16);box.style.maxWidth=Math.min(400,maxbreite)+'px';
    box.style.left=Math.max(8,Math.min(ev.clientX+16,innerWidth-box.offsetWidth-8))+'px';
    box.style.top=Math.max(8,Math.min(ev.clientY+16,innerHeight-box.offsetHeight-8))+'px';
    marke.hidden=false;marke.style.left=ev.clientX+'px';marke.style.top=ev.clientY+'px';
   };
-  c.onpointerleave=()=>{ausblenden();zeile.textContent='Zeiger: Position und Wert · Rechtsklick: kopieren'};
+  c.onpointerleave=()=>{ausblenden();zeile.textContent=(globalThis.kcD??String)('Zeiger: Position und Wert · Rechtsklick: kopieren')};
   c.oncontextmenu=async ev=>{const p=abfrage(ev);if(!p)return;ev.preventDefault();const inhalt=text(p);
-   try{await kopieren(inhalt);zeile.textContent='Kopiert: '+inhalt.replaceAll('\n',' · ');melden('Position und Kartenwerte kopiert.')}
-   catch(e){zeile.textContent='Kopieren nicht möglich. Ablesung: '+inhalt.replaceAll('\n',' · ');melden('Zwischenablage nicht verfügbar; den angezeigten Text markieren und kopieren.',true)}
+   try{await kopieren(inhalt);zeile.textContent=(globalThis.kcD??String)('Kopiert: ')+inhalt.replaceAll('\n',' · ');melden('Position und Kartenwerte kopiert.')}
+   catch(e){zeile.textContent=(globalThis.kcD??String)('Kopieren nicht möglich. Ablesung: ')+inhalt.replaceAll('\n',' · ');melden('Zwischenablage nicht verfügbar; den angezeigten Text markieren und kopieren.',true)}
   };
  }
  return {raster,text,binden,kopieren,ausblenden,setzen,projiziert,schalter};

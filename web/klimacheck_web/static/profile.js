@@ -117,8 +117,8 @@ var KCProfil = (() => {
   elem('profilname').textContent=(stand.ansicht_als?'Ansicht als ':'')+(stand.alias?stand.alias+' · '+stand.profil.titel:stand.profil.titel)+(stand.beobachter?' · Beobachter':'');
   if(elem('meinearbeit'))elem('meinearbeit').hidden=stand.arbeitsuebersicht!==true;
   if(stand.konto&&elem('logeditor')){
-   elem('logeditor').textContent='Herunterladen';elem('logeditor').title='Ganzes Log herunterladen';
-   elem('logtext').title='Doppelklick: herunterladen';
+   elem('logeditor').textContent=(globalThis.kcD??String)('Herunterladen');elem('logeditor').title=(globalThis.kcD??String)('Ganzes Log herunterladen');
+   elem('logtext').title=(globalThis.kcD??String)('Doppelklick: herunterladen');
   }
   elem('adminlink').title=stand.admin?'Admin angemeldet':'Profilverwaltung';
   if(elem('zugangloeschen'))elem('zugangloeschen').hidden=!stand.zugang_loeschbar;

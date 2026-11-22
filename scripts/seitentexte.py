@@ -4,8 +4,12 @@
       setzt data-i18n / data-i18n-title an Blattelementen und title-Attributen des statischen Teils
       (vor dem ersten <script>) und trägt die deutschen Texte in de.json ein. Ausgelassen werden
       Elemente, deren Text oder Tooltip ein Skript der Seite zur Laufzeit setzt, und <option> ohne value.
+  python3 scripts/seitentexte.py skript web/klimacheck_web/static/<datei>.js|index.html
+      umschließt deutsche Textliterale in Anzeigekontexten (meldung(…), .textContent=, .title=, .placeholder=,
+      new Option(…), knopf(…), el('tag',…), confirm(…), alert(…)) mit (globalThis.kcD??String)('…') und trägt
+      sie als ui.js.* in de.json ein; bei index.html nur den Skriptteil. Andere Literale bleiben unberührt.
   python3 scripts/seitentexte.py fehlend > fehlend.json
-      ui.page.*-Schlüssel ohne englischen Text, als JSON {schluessel: deutscher Text} zum Übersetzen.
+      ui.page.*- und ui.js.*-Schlüssel ohne englischen Text, als JSON {schluessel: deutscher Text} zum Übersetzen.
   python3 scripts/seitentexte.py uebernehmen uebersetzt.json
       englische Texte {schluessel: text} nach en.json übernehmen (Platzhalter müssen gleich sein).
 """
@@ -19,6 +23,9 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 I18N = REPO / "web/klimacheck_web/i18n"
 PRAEFIX = "ui.page."
+JS_PRAEFIX = "ui.js."
+KONTEXT = re.compile(r"(meldung\(|\.(?:textContent|innerText|title|placeholder)\s*=\s*|new Option\(|\bknopf\(|\bconfirm\(|\balert\(|\bel\('[a-z0-9]+',\s*)'([^'\\\n]*[A-Za-zÄÖÜäöüß]{3}[^'\\\n]*)'")
+HUELLE = "(globalThis.kcD??String)("
 LEAF = re.compile(r'<(a|button|label|span|b|h[1-6]|p|summary|option|legend|small|th|td|div|strong|em|li|i)\b([^>]*)>([^<]*[A-Za-zÄÖÜäöüß]{2}[^<]*)</\1>')
 TITLE = re.compile(r'\btitle="([^"]*[A-Za-zÄÖÜäöüß]{2}[^"]*)"')
 
@@ -93,9 +100,33 @@ def markieren(pfad):
     print(sum(k.startswith(PRAEFIX) for k in de), "ui.page-Schlüssel in de.json")
 
 
+def skript(pfad):
+    quelle = Path(pfad).read_text(encoding="utf-8")
+    teil = quelle.index("<script") if pfad.endswith(".html") else 0
+    kopf, code = quelle[:teil], quelle[teil:]
+    de = katalog("de")
+    vorhanden = {v: k for k, v in de.items() if k.startswith(JS_PRAEFIX)}
+
+    def ersetzen(m):
+        text = m[2]
+        k = vorhanden.get(text)
+        if k is None:
+            basis = JS_PRAEFIX + slug(text)
+            k, n = basis, 2
+            while k in de:
+                k = f"{basis}_{n}"; n += 1
+            de[k] = vorhanden[text] = text
+        return f"{m[1]}{HUELLE}'{text}')"
+
+    neu, anzahl = KONTEXT.subn(ersetzen, code)
+    Path(pfad).write_text(kopf + neu, encoding="utf-8")
+    schreiben("de", de)
+    print(anzahl, "Literale umschlossen in", pfad)
+
+
 def fehlend():
     de, en = katalog("de"), katalog("en")
-    print(json.dumps({k: v for k, v in sorted(de.items()) if k.startswith(PRAEFIX) and k not in en}, ensure_ascii=False, indent=1))
+    print(json.dumps({k: v for k, v in sorted(de.items()) if k.startswith((PRAEFIX, JS_PRAEFIX)) and k not in en}, ensure_ascii=False, indent=1))
 
 
 def uebernehmen(datei):
@@ -117,6 +148,8 @@ if __name__ == "__main__":
     befehl = sys.argv[1:2]
     if befehl == ["markieren"] and len(sys.argv) == 3:
         markieren(sys.argv[2])
+    elif befehl == ["skript"] and len(sys.argv) == 3:
+        skript(sys.argv[2])
     elif befehl == ["fehlend"]:
         fehlend()
     elif befehl == ["uebernehmen"] and len(sys.argv) == 3:
