@@ -28,7 +28,7 @@ Zwei Arten von Prüfungen:
 | 481 | Diese Aktion ist im Unterrichtsprofil nicht freigegeben | `msg.teaching_profile.action_not_permitted` | – (schreibender Weg ohne zugeordnetes Recht; gesperrt, bis er eingetragen ist) | |
 | 492 | Projekt ist nicht freigegeben | `msg.teaching_profile.project_not_selected` | – | |
 | 508 | Batch gehört nicht zu einem freigegebenen Projekt | `msg.teaching_profile.batch_project_not_selected` | – | |
-| 431 | Simulation ohne lesbare Projektzuordnung | `msg.teaching_profile.run_project_unknown` | – | |
+| 431 | Simulation ohne lesbare Projektzuordnung | `msg.project.run_assignment_unknown` (zusammengelegt mit `server.py` Z. 211, [Prüfbogen 6](sprachmodul-2f-projekt-szenario.md), A) | `case_id` | |
 | 434 | Simulation gehört nicht zu einem freigegebenen Projekt | `msg.teaching_profile.run_project_not_selected` | – | |
 | 498 | Auswertung ist nicht freigegeben (Größe) | `msg.teaching_profile.evaluation_not_selected` | `selection` = `{kind: quantity, code}` (neu; Anzeige `quantity.<code>.title`) | |
 | 500 | Auswertung ist nicht freigegeben (Bilanz, Tiefe) | `msg.teaching_profile.evaluation_not_selected` | `selection` = `{kind: evaluation, code}` (`energy_balance`, `soil_temperature_profile`; Anzeige `evaluation.<code>`) | |
@@ -108,7 +108,7 @@ Der Hinweis auf `scripts/geheimnisse.py` steht in der Vorlage, nicht als Paramet
 | | Anzahl |
 |---|---:|
 | Stellen gesamt | 67 (A 25, B 18, C 22 gebündelt, D 2) |
-| neue Codes `msg.teaching_profile.*` | 30 (A 13, B 15, C 2; `setting_fixed` stammt aus Prüfbogen 3) |
+| neue Codes `msg.teaching_profile.*` | 29 (A 12, B 15, C 2; `setting_fixed` stammt aus Prüfbogen 3; `run_project_unknown` ist in Prüfbogen 6 in `msg.project.run_assignment_unknown` aufgegangen) |
 | auf `msg.access.permission_denied` | 7 Stellen |
 | auf `setting_fixed`, `explore_surface_mode_only`, `session_key_missing` | je 1 Stelle |
 | auf `msg.common.*` | 3 bisherige Aufrufstellen (Z. 242, 244, 235) mit 4 Feldprüfungen nach der Aufteilung von Z. 244 (`out_of_range` dreimal, `date_required` einmal) |

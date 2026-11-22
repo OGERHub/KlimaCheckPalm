@@ -127,8 +127,10 @@ Datenordners (nur bei Aufrufen ohne Oberfläche möglich), ist `series` leer und
 
 **Wertstellen statt Meldungstext:**
 - `antrieb.py` Z. 171 und `site/gemeinsam/scripts/reihe_bauen.py` Z. 198, 324 schreiben `richtung_herkunft` als Satz
-  in die Reihe. Wertcodes: `vector_mean_speed_weighted` mit `window_local_h` und `days` (`case_day` bzw.
-  `selected_days`), `vector_mean_all_days` (Übersicht), `cli_override` (heute `--richtung`). Zeitfenster und Tagesbezug
+  in die Reihe. Feld `wind_direction_method` (Name aus Runde 4); Werte `cli_option` (heute `--richtung`, Wert aus
+  Runde 4), `vector_mean` mit `window_local_h` und `days` (`case_day` bzw. `selected_days`) als Parameter (die kürzere
+  Form aus Runde 4, Frage 3, statt `speed_weighted_vector_mean_6_20_local`; gewichtet ist immer mit der
+  Geschwindigkeit), `vector_mean_all_days` (Übersicht). Abgeglichen mit Runde 4 am 22.11.2026. Zeitfenster und Tagesbezug
   kommen aus den tatsächlich verwendeten Einstellungen (heute fest 6–20 Uhr, im Code Stunden 5–19 der Modellzeit;
   Z. 168). Beide Erzeuger schreiben dieselbe strukturierte Angabe (entschieden 22.11.); freie Ausgaben auf der
   Kommandozeile von `reihe_bauen.py` dürfen englisch bleiben. Im Datenordner: 7-mal „Vektormittel der Richtung,
@@ -160,7 +162,7 @@ Ressourcenbezeichnungen `resource.<code>` gibt es für `owner_only` (`site_plans
 | Stellen auf `msg.common.out_of_range` | 3 (`speicher.py` Z. 639, 843; `antrieb.py` Z. 175) |
 | `msg.access.*`, `msg.teaching_profile.*` | 2 Codes für 3 Stellen (`admin_only` reserviert, Prüfbogen 4) |
 | Fallbau (`msg.case_build.build_failed`) | 1 |
-| Wertcodes statt Text | 4 Stellen (Zweck/Tags, `quelle`, `richtung_herkunft`, `ausschnitt.aus`) |
+| Wertcodes statt Text | 4 Stellen (Zweck/Tags, `quelle`, `richtung_herkunft` → `wind_direction_method`, `ausschnitt.aus`) |
 
 ## Entscheidungen Durchsicht 1 (22.11.2026)
 
