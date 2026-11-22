@@ -75,6 +75,17 @@ Schicht 3 beginnt nach Klärung des Eingabevertrags und der fachlichen Abnahme m
 | Berichte, Exporte und Hilfe anbinden. | Derselbe Lauf liefert die vereinbarten JSON-Daten und je Sprache passendes HTML. Exportfelder, Zahlenwerte und Zeitbezug sind prüfbar. Menschlich lesbare Exporttexte und Hilfe folgen der gewählten Sprache. Die Datenschutzbestätigung bleibt je Fassung nachvollziehbar. |
 | Den Adapter für bestehende Projekte und Läufe umsetzen und abnehmen. | Ein repräsentativer 1.0-Testbestand lässt sich in eine prüfbare 1.1-Ablage überführen. Diese enthält nachvollziehbare Prüfsummen, konsistente Referenzen und erhaltenen Freitext. 1.1 kann die migrierten Projekte und Ergebnisse lesen und die vorgesehenen Exporte erzeugen. |
 
+## Schicht 1: Stand und Muster zum Weitermachen
+
+Stand 22.11.2026: Im Fallformular folgen die Felder Tag, Modus, Mindest-Sonnenhöhe und LES-Fenster der gewählten Sprache. Das gilt für Titel, Kurzhilfe (sichtbar) und Langhilfe (Tooltip). Ihre Zahlenprüfung meldet in beiden Sprachen denselben Text `validation.integer_range` bzw. `validation.number_range`. Die Sprachwahl steht oben im Formular. Sie setzt `lang` der Seite und behält Werte, Einheiten und Feldcodes (`data-fallfeld`). Eigene Feldbeschriftungen aus dem Lehrprofil haben Vorrang vor dem Katalogtitel. Noch deutsch sind die übrigen Felder, die Auswahltexte (zum Beispiel die Modusoptionen), die Schritt- und Knopftexte sowie Server-Meldungen. Die Server-Meldungen kommen mit Schicht 2 über `message.code`. [Sprachwahl](../../web/klimacheck_web/static/sprache.js) · [Fallformular](../../web/klimacheck_web/static/fallformular.js)
+
+Muster für weitere Felder und Seiten:
+
+1. Im Skript `<script src="/sprache.js">` vor dem Bereich laden. Vor dem ersten Zeichnen `await KCSprache.bereitstellen()` aufrufen. Texte über `KCSprache.t(schluessel, params)` holen. Bei `kc-sprache` (Ereignis auf `document`) die Beschriftungen neu setzen, ohne Werte anzufassen.
+2. Fallformular: In `KATALOG` den Feldcode mit Schlüsselbasis `field.<gruppe>.<feld>` und Einheit eintragen. Die Schlüssel `.title`, `.short` und `.text` müssen in `de.json` und `en.json` stehen.
+3. Neue Skripte in `Oberflaeche.SKRIPTE` aufnehmen. Der Test prüft alle `field.*`-Basen und die zitierten `validation.*`- und `ui.*`-Schlüssel in beiden Katalogen samt Platzhaltern. Ein neues Skript braucht außerdem eine Route in `server.py` und einen Eintrag in den beiden Zulassungslisten der Middleware, wie bei `/sprache.js`.
+4. Prüfen mit `python3 -m unittest web.tests.test_sprachmodul` und im Browser: DE/EN umschalten, Werte bleiben, `document.documentElement.lang` wechselt, ungültige Stunde 30 zeigt die Meldung in der gewählten Sprache.
+
 ## Prüfnachweis und Grenzen
 
 - **Ursprüngliche i18n-Prüfung.** Am 22.11.2026 bestanden auf `d7fa49e` mit lokalem Arbeitsstand 27 Tests, darunter die 18 i18n-Tests aus `web.tests.test_sprachmodul`. Die übrigen betreffen Bericht, Laufmappe, Fallprüfung, Größenkatalog, Export und Parameterhilfe. [i18n-Tests](../../web/tests/test_sprachmodul.py) · [Webtests](../../web/tests/test_web.py)

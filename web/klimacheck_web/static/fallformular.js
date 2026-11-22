@@ -16,6 +16,19 @@ globalThis.KCFallformular=(()=>{
  const WETTER={t_min:['Tiefste Lufttemperatur (°C)','number'],h_t_min:['Uhrzeit der tiefsten Temperatur (h)','integer',0,23],t_max:['Höchste Lufttemperatur (°C)','number'],h_t_max:['Uhrzeit der höchsten Temperatur (h)','integer',0,23],
   rh_min:['Geringste Luftfeuchte (%)','number',0,100],h_rh_min:['Uhrzeit geringster Feuchte (h)','integer',0,23],rh_max:['Höchste Luftfeuchte (%)','number',0,100],h_rh_max:['Uhrzeit höchster Feuchte (h)','integer',0,23],
   wind_10m:['Wind in 10 m (m/s)','number',0],richtung:['Wind aus Richtung (°)','number',0,360],z0:['Rauigkeitslänge (m)','number',.00001]};
+ // Schicht 1: Feldtexte aus dem Sprachkatalog (field.<gruppe>.<feld>.title/short/text); Einheit und Feldcode bleiben gleich.
+ // Weitere Felder: Eintrag hier ergänzen und Schlüssel in de.json und en.json anlegen (Test web.tests.test_sprachmodul).
+ const KATALOG={tag:['field.simulation.date',''],modus:['field.simulation.mode',''],sonne_ab:['field.simulation.sun_elevation_min_deg','°'],
+  von:['field.simulation.start_local_h','h'],bis:['field.simulation.end_local_h','h']};
+ const T=(key,params)=>globalThis.KCSprache?KCSprache.t(key,params):key;
+ function beschriften(controls,cfg){for(const [key,[basis,einheit]] of Object.entries(KATALOG)){const c=controls[key];if(!c)continue;
+  const label=c.input.closest('label'),titel=T(basis+'.title');if(!label||titel===basis+'.title')continue;
+  if(!cfg.beschriftungen[key])label.firstChild.textContent=titel+(einheit?' ('+einheit+')':'');
+  label.title=T(basis+'.text');let kurz=label.querySelector('small.ff-kurz');if(!kurz){kurz=el('small',undefined,'ff-kurz');label.append(kurz)}kurz.textContent=T(basis+'.short');
+  c.input.dataset.feldtitel=titel}}
+ function feldpruefung(controls){for(const [key,[basis]] of Object.entries(KATALOG)){const i=controls[key]?.input;if(!i||i.type!=='number')continue;
+  i.setCustomValidity('');if(!i.disabled&&!i.checkValidity())i.setCustomValidity(T(i.step==='1'?'validation.integer_range':'validation.number_range',
+   {field:i.dataset.feldtitel||key,min:i.min===''?'−∞':i.min,max:i.max===''?'∞':i.max}))}}
  function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
  function knopf(text,fn){const b=el('button',text);b.type='button';b.onclick=fn;return b}
  function bild(name){const im=el('img');im.src='/groessen/'+name+'.svg';im.alt='';im.loading='lazy';return im}
@@ -80,6 +93,7 @@ globalThis.KCFallformular=(()=>{
   if(lerncfg?.lernmodus&&!ctx.vorlage){const alt=document.getElementById('fallformular');if(alt?.dataset.lernpfad&&alt.dataset.projekt===ctx.werte.standort&&alt.dataset.vorschau===String(!!ctx.vorschau)&&alt.dataset.konfiguration===JSON.stringify(lerncfg)){alt.querySelector('#ff-minimieren')[alt.querySelector('.ff-lerninhalt').hidden?'click':'focus']();return alt}alt?.remove();const neu=lernpfad(ctx,lerncfg);neu.dataset.projekt=ctx.werte.standort;return neu}
   const bisher=document.getElementById('fallformular');if(bisher?.dataset.formular==='true'&&bisher.dataset.projekt===ctx.werte.standort&&bisher.dataset.vorlage===(ctx.vorlage?.fall||'')&&bisher.querySelector('#ff-szenario')?.value===ctx.werte.szenario){const min=bisher.querySelector('#ff-minimieren');if(bisher.querySelector('form').hidden)min.click();else min.focus();return bisher}
   document.getElementById('fallformular')?.remove();
+  await globalThis.KCSprache?.bereitstellen().catch(()=>null);
   const meta=await ctx.api('/api/fall/formular'),d=ctx.vorlage,r={...meta.vorgaben,...(d?d.rezept.rechnung:ctx.werte)},sid=d?d.rezept.projekt.kennung:ctx.werte.standort,cfg=ctx.profil?.profil.darstellung.assistent||vorgabe();
   const dialog=el('dialog',undefined,'ff-dialog ff-formular');dialog.id='fallformular';dialog.dataset.formular='true';dialog.dataset.projekt=sid;dialog.dataset.vorlage=d?.fall||'';dialog.setAttribute('aria-labelledby','ff-titel');
   const titel=el('h2',d?'Simulationsassistent – Rezept bearbeiten':'Simulationsassistent');titel.id='ff-titel';
@@ -143,6 +157,9 @@ globalThis.KCFallformular=(()=>{
   const primary=['tag','modus','sonne_ab','von','bis'];for(const [key,schema] of Object.entries(FELDER)){
    const fest=!meta.veraenderbar.includes(key)||(d?.rezept.eingaben.antrieb_reihe&&['tag','wind_min'].includes(key));controls[key]=feld(primary.includes(key)?basis:ex,key,feldschema(key,schema,cfg),r[key],fest);
   }
+  beschriften(controls,cfg);for(const c of Object.values(controls))c.input.addEventListener('input',()=>c.input.setCustomValidity(''));
+  if(globalThis.KCSprache){const wahl=KCSprache.auswahl();wahl.id='ff-sprache';form.append(wahl);
+   const neu=()=>{if(!dialog.isConnected)return document.removeEventListener('kc-sprache',neu);beschriften(controls,cfg);feldpruefung(controls)};document.addEventListener('kc-sprache',neu)}
   panels.rechnung.append(el('p','Sonnenfenster: Die passenden Stunden werden beim Bau bestimmt. LES löst Luftströmung auf; die Oberflächenrechnung gibt Luft und Wind vor.'));
   wetterZeigen();
   const zweck=el('input');zweck.id='ff-zweck';zweck.maxLength=80;zweck.value=d?.rezept.laufkennzeichnung.zweck||ctx.zweck||'';
@@ -156,7 +173,7 @@ globalThis.KCFallformular=(()=>{
    el('p',d?'Vorlage: '+d.fall+'; Geometrie und Quellen bleiben eingefroren.':'Wetter: '+weather.selectedOptions[0]?.textContent),el('p','Beim Speichern werden die Einstellungen geprüft und als neuer Fall festgehalten.'));}
   for(const s of cfg.schritte){const intro=el('div',undefined,'ff-schritttext');if(s.text)intro.append(el('p',s.text));if(s.grafik)intro.append(bild(s.grafik));panels[s.baustein].prepend(intro)}
   form.append(nav,...Object.values(panels),status,back,next,save);weg(modus);tab('ueberblick');schweben(dialog,titel,form);
-  form.onsubmit=async ev=>{ev.preventDefault();if(panels.pruefen.hidden){tab('pruefen');return}const invalid=form.querySelector(':invalid');if(invalid){const panel=invalid.closest('[role="tabpanel"]');if(panel)tab(panel.id.replace('ff-panel-',''));let parent=invalid.parentElement;while(parent&&parent!==panel){if(parent.tagName==='DETAILS')parent.open=true;parent=parent.parentElement}invalid.reportValidity();return}
+  form.onsubmit=async ev=>{ev.preventDefault();if(panels.pruefen.hidden){tab('pruefen');return}feldpruefung(controls);const invalid=form.querySelector(':invalid');if(invalid){const panel=invalid.closest('[role="tabpanel"]');if(panel)tab(panel.id.replace('ff-panel-',''));let parent=invalid.parentElement;while(parent&&parent!==panel){if(parent.tagName==='DETAILS')parent.open=true;parent=parent.parentElement}invalid.reportValidity();return}
    save.disabled=true;status.textContent='Prüfe und speichere das Fallrezept …';
    try{const rechnung=lesen(),a=weather.value,body={standort:sid,szenario:sz.value,rechnung,ablauf:modus,zweck:zweck.value.trim()||null,tags:tags.value.trim()?tags.value.split(',').map(s=>s.trim()).filter(Boolean):null};
     if(d){body.fall=d.fall;body.sha256=d.sha256}else{body.antrieb=a.startsWith('reihe:')?null:a;body.antrieb_reihe=a.startsWith('reihe:')?a.slice(6):null}

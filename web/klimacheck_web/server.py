@@ -30,6 +30,7 @@ sp = Speicher()
 bt = Batches(sp, sp.k.batches)
 kontakte = besuche.Besuche()
 STATIC = Path(__file__).parent / "static"
+OBERFLAECHE_SPRACHEN = ("de", "en")
 
 
 def profil_speicher():
@@ -378,7 +379,7 @@ async def zugang_pruefen(request: Request, call_next):
         public = benutzer.oeffentlich()
     except ValueError as e:
         return JSONResponse({"detail": str(e)}, status_code=403)
-    if public or admin or pfad in offen or pfad in ("/benutzer.js", "/pipeline.js", "/freigaben.js", "/neuigkeiten.js", "/kartenwerte.js", "/fallformular.js", "/anmeldelink.js", "/zugaenge.js") or zugang.erlaubt(pfad, host, request.cookies.get(zugang.COOKIE), request.headers.get(zugang.KOPF), koepfe):
+    if public or admin or pfad in offen or pfad in ("/benutzer.js", "/pipeline.js", "/freigaben.js", "/neuigkeiten.js", "/kartenwerte.js", "/fallformular.js", "/sprache.js", "/anmeldelink.js", "/zugaenge.js") or zugang.erlaubt(pfad, host, request.cookies.get(zugang.COOKIE), request.headers.get(zugang.KOPF), koepfe):
         # Ein auf localhost offener LAN-Zugang verleiht niemals Adminrechte.
         if pfad.startswith("/api/admin/") and pfad not in offen and not admin:
             return JSONResponse({"detail": "Admin-Anmeldung erforderlich"}, status_code=401)
@@ -390,7 +391,7 @@ async def zugang_pruefen(request: Request, call_next):
         p = None
         zuordnung = None
         try:
-            if not admin and pfad not in offen and pfad not in ("/anmelden", "/api/anmelden", "/benutzer.js", "/pipeline.js", "/freigaben.js", "/neuigkeiten.js", "/kartenwerte.js", "/fallformular.js", "/anmeldelink.js", "/zugaenge.js"):
+            if not admin and pfad not in offen and pfad not in ("/anmelden", "/api/anmelden", "/benutzer.js", "/pipeline.js", "/freigaben.js", "/neuigkeiten.js", "/kartenwerte.js", "/fallformular.js", "/sprache.js", "/anmeldelink.js", "/zugaenge.js"):
                 if public:
                     try:
                         zuordnung = nutzerprofil(request)
@@ -656,6 +657,20 @@ def kartenwerte_script():
 @app.get("/fallformular.js")
 def fallformular_script():
     return FileResponse(STATIC / "fallformular.js", media_type="text/javascript")
+
+
+@app.get("/sprache.js")
+def sprache_script():
+    return FileResponse(STATIC / "sprache.js", media_type="text/javascript")
+
+
+@app.get("/api/sprache/{sprache}")
+def sprachkatalog(sprache: str):
+    """Oberflächentexte (Schicht 1): gewählte Sprache über dem deutschen Rückfall."""
+    from . import sprachmodul
+    if sprache not in OBERFLAECHE_SPRACHEN:
+        raise HTTPException(404, "Unbekannte Sprache")
+    return {"sprache": sprache, "texte": {**sprachmodul.laden(sprachmodul.RUECKFALL), **sprachmodul.laden(sprache)}}
 
 
 @app.get("/zugaenge.js")

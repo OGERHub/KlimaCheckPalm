@@ -7,6 +7,8 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Oberflächensprache (Schicht 1, erster Ablauf): Sprachwahl DE/EN im Fallformular für Tag, Modus, Sonnenhöhe und LES-Fenster mit Kurz- und Langhilfe und gleicher Zahlenprüfmeldung; Katalog über `/api/sprache/<code>` (`static/sprache.js`). [Stand und Muster](docs/i18n/i18n-todo.md#schicht-1-stand-und-muster-zum-weitermachen)
+
 - Einzelbericht 1.1 für vorhandene Läufe mit JSON, HTML in Deutsch und Englisch und SHA-256-Manifest. Schemaversion 2 ergänzt die mittlere Strahlungstemperatur und die LES-Lufttemperatur in 2 m Höhe samt belegtem Mittelungsfenster. Schemaversion 3 ergänzt Θ, Wind und UTCI mit Herleitung und Eingangsgrößen. [Berichtsvertrag](spec/run-report.md)
 
 - Anmeldung: Kenntnisnahme der Datenschutzhinweise einmal je Fassung (Datum und Prüfsumme der Seite beim Zugang);

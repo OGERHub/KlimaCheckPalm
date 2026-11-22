@@ -377,5 +377,7 @@
  "tool.pavement": "Beläge",
  "tool.remove_palm_tree": "PALM-Baum entfernen",
  "tool.remove_tree": "Baum entfernen",
- "tool.tree": "Baum"
+ "tool.tree": "Baum",
+ "validation.integer_range": "{field}: ganze Zahl von {min} bis {max} eingeben.",
+ "validation.number_range": "{field}: Zahl von {min} bis {max} eingeben."
 }

@@ -336,5 +336,28 @@ class Meldungsliste(unittest.TestCase):
         self.assertEqual(sum(zuordnung[("*_fall.json", "palm_anpassungen[]")].values()), 0)
 
 
+
+class Oberflaeche(unittest.TestCase):
+    """Schicht 1: jeder in den Oberflächenskripten verwendete Schlüssel liegt in DE und EN mit gleichen Platzhaltern vor."""
+
+    SKRIPTE = ("fallformular.js",)
+
+    def schluessel(self, text):
+        basen = re.findall(r"\['(field\.[a-z_.]+)'", text)
+        direkt = set(re.findall(r"'((?:validation|ui)\.[a-z0-9_.]+)'", text))
+        return {f"{b}.{teil}" for b in basen for teil in ("title", "short", "text")} | set(direkt)
+
+    def test_schluessel_in_beiden_sprachen(self):
+        de, en = sm.laden("de"), sm.laden("en")
+        for name in self.SKRIPTE:
+            keys = self.schluessel((PAKET / "static" / name).read_text(encoding="utf-8"))
+            self.assertTrue(keys, name)
+            for key in sorted(keys):
+                with self.subTest(skript=name, key=key):
+                    self.assertIn(key, de)
+                    self.assertIn(key, en)
+                    self.assertEqual(sm.platzhalter(de[key]), sm.platzhalter(en[key]))
+
+
 if __name__ == "__main__":
     unittest.main()

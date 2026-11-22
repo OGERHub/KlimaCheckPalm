@@ -1,4 +1,19 @@
 {
+ "field.simulation.date.short": "Date of the simulated day (sun position); with a measurement series, the day from the series.",
+ "field.simulation.date.text": "Sets the sun position. With a measurement series the day must lie within the series; for a full series the calendar selects the day.",
+ "field.simulation.date.title": "Day",
+ "field.simulation.end_local_h.short": "End of the LES window (local time), unless set by sun elevation.",
+ "field.simulation.end_local_h.text": "Whole hour, local time; in surface mode the spin-up ends here.",
+ "field.simulation.end_local_h.title": "Window to",
+ "field.simulation.mode.short": "LES: resolved flow (hours). Surface: surface spin-up only (minutes).",
+ "field.simulation.mode.text": "LES computes a 24 h surface spin-up, then the flow in the LES window with boundaries from PALM-meteo. Surface mode computes only the spin-up: air and wind are prescribed, only radiation and surfaces are computed. Surface temperature, radiant temperature and perceived heat apply to these conditions; their agreement with measurements must be checked separately. Changes of local air and wind are not computed.",
+ "field.simulation.mode.title": "Mode",
+ "field.simulation.start_local_h.short": "Start of the LES window (local time), unless set by sun elevation.",
+ "field.simulation.start_local_h.text": "Whole hour, local time. Each LES hour costs hours of computing time.",
+ "field.simulation.start_local_h.title": "Window from",
+ "field.simulation.sun_elevation_min_deg.short": "Minimum sun elevation in degrees for the LES window (default 30).",
+ "field.simulation.sun_elevation_min_deg.text": "Below this sun elevation no LES is computed; the surfaces still run through the whole day in the spin-up.",
+ "field.simulation.sun_elevation_min_deg.title": "Minimum sun elevation",
  "quantity.bio_mrt.title": "Mean radiant temperature",
  "quantity.ta2m.title": "Air temperature at 2 m",
  "quantity.theta.title": "Potential temperature at 1.5 m",
@@ -72,5 +87,7 @@
  "report.unit.m_s": "m/s",
  "report.unit.seconds": "s",
  "report.variable": "PALM output variable",
- "report.version": "Report revision"
+ "report.version": "Report revision",
+ "validation.integer_range": "{field}: enter a whole number from {min} to {max}.",
+ "validation.number_range": "{field}: enter a number from {min} to {max}."
 }
