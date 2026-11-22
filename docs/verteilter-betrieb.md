@@ -218,8 +218,19 @@ schiebt es im Quadrat zurecht, dann digitalisiert er darauf. Im Konzept:
 - Rechenknoten: leeres Standortpaket bauen (Gitter, Bodenvorgabe, keine Gebäude), wie jedes Paket mit
   Prüfsummen.
 
-Vor der Umsetzung zu klären: Gitterweite, ob neben Verschieben auch Drehen und Maßstab nötig sind, Ortsangabe
-für den Sonnenstand (Breite und Länge), Bodenvorgabe des leeren Ist, Rechte am hochgeladenen Bild.
+Festlegungen des Projektleiters (22.11.2026):
+
+- **Gitter:** 1 m, also 100 × 100 Zellen im Kern. Vertikal und Puffer wie bei jedem Fall aus dem Fallrezept
+  (`fall_bauen.py`: Schichtzahl aus der höchsten Struktur, erwartet etwa 60–80 Schichten; Puffer 2); das ist für
+  LES nötig, für den Oberflächenmodus ohne Bedeutung.
+- **Luftbild:** wird nur überlagert und abdigitalisiert, ohne Entzerrung. Bedienung: frei verschieben, drehen und
+  skalieren mit festem Seitenverhältnis (kein getrenntes Strecken in x und y). Maßstab über eine bekannte Strecke
+  (zwei Punkte anklicken, Länge in Metern eingeben).
+- **Ort für den Sonnenstand:** Adresssuche oder Koordinaten (Breite, Länge). Für die Adresssuche ist ein externer
+  Dienst nötig; Anbieter, Nutzungsbedingungen und Lizenz vor dem Einbau prüfen und in der Herkunft festhalten.
+- **Leeres Ist:** kurzer Rasen über mittlerem Boden, also die vorhandene Katalogklasse `rasen`
+  (PALM `vegetation_type` 3 „short grass“, `soil_type` 2 „medium“), wie im Open-Data-Weg.
+- **Herkunft des Bildes:** beim Hochladen Quelle und Lizenz abfragen, in `HERKUNFT.md` des Projekts.
 
 ## 10. Später
 
