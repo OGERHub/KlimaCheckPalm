@@ -12,21 +12,24 @@ globalThis.KCKartenfenster=(()=>{
   return [kopf,teil].filter(Boolean).join(' · ')||c.getAttribute('aria-label')||c.id||'Karte'}
  function oben(){let f=null;FENSTER.forEach(x=>{if(x.isConnected&&(!f||+x.style.zIndex>+f.style.zIndex))f=x});return f}
  document.addEventListener('keydown',ev=>{if(ev.key!=='Escape')return;const f=oben();if(f){ev.preventDefault();f._schliessen?.()}});
- function fensterBauen(st,titel){const f=div('kfenster');f.setAttribute('role','dialog');f.setAttribute('aria-label',titel);
-  f.innerHTML='<div class="kfkopf"><span></span><button type="button" title="Zurück in die Seite (Esc)">✕</button></div><div class="kfrumpf"></div>';
+ function einpassen(g,seite){const hmax=innerHeight-90,wmax=innerWidth-24,rand=46;let h=Math.min(hmax,760),w=(h-rand)/seite+10;
+  if(w>wmax){w=wmax;h=(w-10)*seite+rand}g.w=Math.round(Math.max(260,w));g.h=Math.round(Math.max(220,h))}
+ function fensterBauen(st,titel,seite){const f=div('kfenster');f.setAttribute('role','dialog');f.setAttribute('aria-label',titel);
+  f.innerHTML='<div class="kfkopf" title="Ziehen verschiebt, Doppelklick passt das Fenster an die Karte an"><span></span><span class="kfknoepfe"></span><button type="button" class="kfzu" title="Zurück in die Seite (Esc)">✕</button></div><div class="kfrumpf"></div>';
   f.querySelector('.kfkopf span').textContent=titel;
-  if(!st.fenster){versatz=(versatz+28)%168;st.fenster={x:Math.max(8,innerWidth-Math.min(760,innerWidth-24)-24-versatz),y:70+versatz,
-   w:Math.min(760,innerWidth-24),h:Math.min(680,innerHeight-90)}}
-  const g=st.fenster,lage=()=>{g.x=Math.max(0,Math.min(g.x,innerWidth-80));g.y=Math.max(0,Math.min(g.y,innerHeight-40));
+  if(!st.fenster){versatz=(versatz+28)%168;st.fenster={x:0,y:70+versatz,w:0,h:0};einpassen(st.fenster,seite);st.fenster.x=Math.max(8,innerWidth-st.fenster.w-24-versatz)}
+  const g=st.fenster,lage=()=>{g.w=Math.min(g.w,innerWidth-8);g.h=Math.min(g.h,innerHeight-8);   // Kopf mit ✕ bleibt immer im Bild
+   g.x=Math.max(0,Math.min(g.x,innerWidth-g.w-4));g.y=Math.max(0,Math.min(g.y,innerHeight-g.h-4));
    Object.assign(f.style,{left:g.x+'px',top:g.y+'px',width:g.w+'px',height:g.h+'px'})};
   lage();f.style.zIndex=++ebene;document.body.appendChild(f);
   f.addEventListener('pointerdown',()=>{f.style.zIndex=++ebene},true);
   const kopf=f.querySelector('.kfkopf');let start=null;
-  kopf.addEventListener('pointerdown',ev=>{if(ev.target.closest('button'))return;start={x:ev.clientX-g.x,y:ev.clientY-g.y};kopf.setPointerCapture(ev.pointerId)});
+  kopf.addEventListener('pointerdown',ev=>{if(ev.target.closest('button,label'))return;start={x:ev.clientX-g.x,y:ev.clientY-g.y};kopf.setPointerCapture(ev.pointerId)});
   kopf.addEventListener('pointermove',ev=>{if(!start)return;g.x=ev.clientX-start.x;g.y=ev.clientY-start.y;lage()});
   kopf.addEventListener('pointerup',()=>{start=null});
-  kopf.querySelector('button').onclick=()=>f._schliessen?.();
-  if(globalThis.ResizeObserver)new ResizeObserver(()=>{if(!f.isConnected)return;g.w=f.offsetWidth;g.h=f.offsetHeight;f._anpassen?.()}).observe(f);
+  kopf.querySelector('.kfzu').onclick=()=>f._schliessen?.();
+  kopf.addEventListener('dblclick',ev=>{if(ev.target.closest('button,label'))return;einpassen(g,f._seite||seite);lage();f._anpassen?.()});
+  if(globalThis.ResizeObserver)new ResizeObserver(()=>{if(!f.isConnected)return;g.w=f.offsetWidth;g.h=f.offsetHeight;lage();f._anpassen?.()}).observe(f);
   return f}
  function zoombar(c){if(c.dataset.zoom)return;c.dataset.zoom='1';
   const titel=titelVon(c),key=(c.id||'karte')+'|'+titel,st=ZUSTAND.get(key)||{z:1,fx:.5,fy:.5,fenster:null,offen:false};ZUSTAND.set(key,st);
@@ -46,10 +49,16 @@ globalThis.KCKartenfenster=(()=>{
    const ax=um?um[0]-b.left:box.clientWidth/2,ay=um?um[1]-b.top:box.clientHeight/2;st.z=Math.max(1,Math.min(8,nz));anwenden();
    const n=c.getBoundingClientRect();box.scrollLeft=fx*n.width-ax;box.scrollTop=fy*n.height-ay;merken()};
   const [aus,ein,ganz,auf]=k.querySelectorAll('button');aus.onclick=()=>setz(st.z/1.5);ein.onclick=()=>setz(st.z*1.5);ganz.onclick=()=>setz(1);
-  box.addEventListener('wheel',ev=>{if(!ev.ctrlKey)return;ev.preventDefault();setz(st.z*(ev.deltaY<0?1.5:1/1.5),[ev.clientX,ev.clientY])},{passive:false});
+  box.addEventListener('wheel',ev=>{if(!ev.ctrlKey&&!imFenster())return;ev.preventDefault();setz(st.z*(ev.deltaY<0?1.5:1/1.5),[ev.clientX,ev.clientY])},{passive:false});
   box.addEventListener('scroll',merken,{passive:true});
+  let zug=null;   // Ausschnitt ziehen: mittlere Maustaste oder Umschalt + linke Taste (linke Taste allein setzt Messpunkte)
+  box.addEventListener('pointerdown',ev=>{if(!(ev.button===1||(ev.button===0&&ev.shiftKey)))return;ev.preventDefault();ev.stopPropagation();
+   zug={x:ev.clientX,y:ev.clientY,l:box.scrollLeft,t:box.scrollTop};box.setPointerCapture(ev.pointerId);box.classList.add('kfzug')},true);
+  box.addEventListener('pointermove',ev=>{if(!zug)return;box.scrollLeft=zug.l-(ev.clientX-zug.x);box.scrollTop=zug.t-(ev.clientY-zug.y)});
+  const zugEnde=()=>{zug=null;box.classList.remove('kfzug')};box.addEventListener('pointerup',zugEnde);box.addEventListener('pointercancel',zugEnde);
   let platz=null;
-  function oeffnen(){if(imFenster())return;let f=FENSTER.get(key);if(!f||!f.isConnected){f=fensterBauen(st,titel);FENSTER.set(key,f)}
+  function oeffnen(){if(imFenster())return;let f=FENSTER.get(key);const seite=(c.height||1)/(c.width||1);if(!f||!f.isConnected){f=fensterBauen(st,titel,seite);FENSTER.set(key,f)}f._seite=seite;
+   f.querySelector('.kfknoepfe').replaceChildren(k);
    const rumpf=f.querySelector('.kfrumpf'),zeile=c._kartenwertZeile&&r.nextElementSibling===c._kartenwertZeile?c._kartenwertZeile:null;
    platz=div('kplatz');platz.innerHTML='In eigenem Fenster · <button type="button">zurückholen</button>';platz.querySelector('button').onclick=schliessen;
    r.before(platz);rumpf.replaceChildren(r);if(zeile)rumpf.appendChild(zeile);
@@ -57,7 +66,7 @@ globalThis.KCKartenfenster=(()=>{
    requestAnimationFrame(()=>{anwenden();mitte()})}
   function schliessen(){const f=FENSTER.get(key);st.offen=false;auf.hidden=false;
    if(platz&&platz.isConnected){const zeile=r.nextElementSibling===c._kartenwertZeile?c._kartenwertZeile:null;platz.replaceWith(r);if(zeile)r.after(zeile)}
-   platz=null;if(f){f.remove();FENSTER.delete(key)}anwenden();requestAnimationFrame(mitte)}
+   platz=null;r.appendChild(k);if(f){f.remove();FENSTER.delete(key)}anwenden();requestAnimationFrame(mitte)}
   auf.onclick=oeffnen;
   // gemeinsamer Zeiger: dieselbe Rasterstelle in allen anderen Karten mit gleichem Seitenverhältnis markieren
   const eintrag={c,box,marke:null};ALLE.add(eintrag);
