@@ -22,9 +22,20 @@ Architektur: [ARCHITECTURE.md](ARCHITECTURE.md), Physik: [SCIENCE.md](SCIENCE.md
 
 Trennung Web/Rechenknoten und Leerprojekt: 1.1 (Branch `getrennter-betrieb` ruht). 1.1 im selben Repository; Englisch und Deutsch als Kernsprachen in getrennten Sprachmodulen. Namensvorschlag für 1.1: Microclimate Check / Mikroklima-Check (ADR 0005); offen nur die kurze rechtliche Einschätzung.
 
-## Einzelbericht 1.1
+## Einzelbericht 1.1 (Schicht 3)
 
-Der Einzelbericht aus vorhandenen 1.0-Jobdateien enthält in Schemaversion 2 Oberflächentemperatur, mittlere Strahlungstemperatur und verfügbare LES-Lufttemperatur in 2 m Höhe. Für Zeitmittel weist er das belegte Mittelungsfenster aus. Aus gespeichertem, validiertem JSON entstehen Deutsch, Englisch und ein SHA-256-Manifest. Potenzielle Temperatur, Wind und UTCI sowie Laufmappe, Vergleiche und Webintegration folgen nach der [Roadmap](docs/i18n/roadmap-schicht-3.md). [Berichtsvertrag](spec/run-report.md)
+Stand 23.11.2026, Branch `i18n/einzelbericht`. Schemaversion 3: Oberflächentemperatur, mittlere Strahlungstemperatur, LES-Lufttemperatur 2 m, Θ, Wind und UTCI. Θ, Wind und UTCI laufen über denselben Leser wie die Ergebniskarte (`ergebnisse.feld`) und belegen Herleitung, Eingangsgrößen mit SHA-256 und Zeitachse. Abgenommen mit `kc_liebig_ist_3` (LES) und `kc_steinmuehle_ist_ofl_3` (Oberflächenmodus): unabhängige Nachrechnung aus den NetCDF-Rohdaten ohne Abweichung, DE und EN mit gleichen Zahlen. UTCI ist nicht unabhängig nachgerechnet. Nächste Tickets nach der [Roadmap](docs/i18n/roadmap-schicht-3.md): Laufmappe, Vergleich, QGIS-Export, Web/Bestand. [Berichtsvertrag](spec/run-report.md) · Nachrechnung `scripts/einzelbericht_nachrechnen.py`
+
+## Oberflächensprache 1.1 (Schicht 1)
+
+Stand 23.11.2026, im Browser auf Port 8011 geprüft (Fallformular, Lernpfad, Kopf). Zentrale Sprachwahl im Seitenkopf (lädt die Seite neu) und in den Assistentenfenstern (ohne Neuladen). Katalog über `/api/sprache/<code>` (`static/sprache.js`). Zweisprachig: Fallformular, Lernpfad-Rahmen, Assistenten-Editor, feste Texte und Tooltips der Hauptseite (`data-i18n`, `ui.page.*`), 92 Laufzeittexte der Skripte (`kcD`, `ui.js.*`). Noch deutsch: zusammengesetzte Laufzeittexte, Servermeldungen (Schicht 2, `message.code`), Admin-Seite, Hilfe und Datenschutz (auf Englisch mit „German only“ gekennzeichnet). Texte des Lehrprofils bleiben, wie die Lehrkraft sie schreibt.
+
+Für die Weiterarbeit:
+
+- Englische Begriffe nur nach den Festlegungen der Prüfbögen in `docs/i18n/` (u. a. Maßnahme = intervention, Aufbau = construction profile, Lernziel = learning objective, Zweck = purpose, Unterrichtsprofil = teaching profile). Vor neuen Übersetzungen die Bögen durchsuchen. Englische Formulierungen ohne Festlegung sind nicht fachlich durchgesehen.
+- Muster, Schritte und Restliste: [Schicht 1: Stand und Muster](docs/i18n/i18n-todo.md#schicht-1-stand-und-muster-zum-weitermachen). Werkzeug `scripts/seitentexte.py` (`markieren`, `skript`, `fehlend`, `uebernehmen`).
+- Testserver: `KC_VENV=$HOME/dev/klimacheck/.venv KC_PORT=8011 bash web/starten.sh` aus `~/dev/klimacheck-1.1`. Er teilt Daten und Zugänge mit 1.0, daher beim Testen keine gültigen Rezepte speichern.
+- Tests: `~/dev/klimacheck/.venv/bin/python -m unittest web.tests.test_sprachmodul web.tests.test_web web.tests.test_run_report`.
 
 ## Referenzstand 21.11.2026: Zugangsmodell 2
 
