@@ -466,7 +466,7 @@ function meldung(t,fehler){$('status').textContent=t;$('status').className=fehle
 (async()=>{try{const i=await (await fetch('/api/impressum',{cache:'no-store'})).json();const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  document.getElementById('impressum').innerHTML=[i.name&&'© '+e(i.name),i.web&&`<a href="${e(i.web)}">${e(i.web)}</a>`,i.kontakt&&e(i.kontakt)].filter(Boolean).join(' · ')}catch(e){}})();
 async function api(pfad,opt){const r=await fetch(pfad,Object.assign({cache:'no-store'},opt||{}));const d=await r.json().catch(()=>({detail:r.statusText}));
- if(!r.ok){const fehler=Error(d.detail||'Fehler');fehler.status=r.status;throw fehler}
+ if(!r.ok){const fehler=Error(globalThis.KCSprache?.meldung(d,'ui.common.error','Fehler')||d.detail||'Fehler');fehler.status=r.status;throw fehler}
  return d
 }
 const post=async(p,b)=>{try{return await api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})}
@@ -508,14 +508,15 @@ $('erweitert').onchange=()=>{erweitertSetzen($('erweitert').checked);befehleLade
 // ---------- Start ----------
 async function start(){
  try{await KCProfil.laden();try{felderSetzen()}catch(x){}let e=null;try{const v=localStorage.getItem('kc_erweitert');if(v!==null)e=v==='1'}catch(x){}$('erweitert').checked=!!e;erweitertSetzen(e);
-  K=await api('/api/katalog');
-  try{KATALOG=await api('/api/groessen')}catch(e){KATALOG=null}
-  try{PARAM=await api('/api/parameter')}catch(e){PARAM=null}            // Erklärungen der Eingabefelder
+  await globalThis.KCSprache?.bereitstellen().catch(()=>null);
+  K=await api(sprachPfad('/api/katalog'));
+  try{KATALOG=await api(sprachPfad('/api/groessen'))}catch(e){KATALOG=null}
+  try{PARAM=await api(sprachPfad('/api/parameter'))}catch(e){PARAM=null}            // Erklärungen der Eingabefelder
   try{MWERTE=await api('/api/materialwerte')}catch(e){MWERTE=null}   // Belagswerte aus PALM für das i-Fenster   // Skalen, Gruppen, Erklärungen der Ergebnisgrößen
-  $('material').innerHTML=K.materialien.map(m=>`<option value="${m.name}">${m.name==='granit_fahrbahn'?'Granit-Fahrbahn':m.name==='granit_parktasche'?'Granit-Parktasche':m.name}${m.palm?' ('+m.palm+')':''}</option>`).join('');$('material').value='rasen';
+  $('material').innerHTML=K.materialien.map(m=>`<option value="${m.name}">${besc(m.bezeichnung??m.name)}${m.palm?' ('+besc(m.palm)+')':''}</option>`).join('');$('material').value='rasen';
   KCProfil.anwenden();
   $('bd').innerHTML=K.dichten.map(d=>`<option>${d}</option>`).join('');$('bd').value='mittel';
-  try{const g=await api('/api/gattungen');$('part').innerHTML=g.map(p=>`<option value="${p.gattung}"${p.projektwerte?' data-bibliothek="1" style="color:#1b6b42"':''}>${p.gattung}</option>`).join('');for(const o of $('part').options){const p=g.find(p=>p.gattung===o.value);o.dataset.gattung=p.gattung;o.dataset.name=p.gattung;o.dataset.zusatz=` (${p.hoehe_m} m, Ø ${p.kronendurchmesser_m} m)`}KCProfil.baumkatalog(g)}
+  try{const g=await api(sprachPfad('/api/gattungen'));$('part').innerHTML=g.map(p=>`<option value="${p.gattung}"${p.projektwerte?' data-bibliothek="1" style="color:#1b6b42"':''}>${p.gattung}</option>`).join('');for(const o of $('part').options){const p=g.find(p=>p.gattung===o.value);o.dataset.gattung=p.gattung;o.dataset.name=p.gattung;o.dataset.zusatz=` (${p.hoehe_m} m, Ø ${p.kronendurchmesser_m} m)`}KCProfil.baumkatalog(g)}
   catch(e){$('part').innerHTML='<option value="">palm_csd nicht verfügbar</option>'}
   await antriebeLaden();KCProfil.rechenfelder();
   const so=await api('/api/standorte');STANDORTE=so;
@@ -1262,7 +1263,10 @@ function mpSpeichern(){try{localStorage.setItem('kc_mp_'+Z.standort,JSON.stringi
 // Fortschritt je Phase (Vorlauf, LES) mit Restzeit aus dem beobachteten Tempo
 function laufText(fs){return `läuft · ${fs.vorlauf?'Vorlauf':'LES'} ${Math.round(fs.anteil*100)} % · ${uhr(fs.ortszeit_h)}`+(fs.rest_h!=null?` · noch ca. ${fs.rest_h<1?Math.round(fs.rest_h*60)+' min':String(fs.rest_h).replace('.',',')+' h'}`:'')}
 function ergebnisLeer(t){KK.forEach(k=>{const c=$(KARTEN[k].c);c.getContext('2d').clearRect(0,0,c.width,c.height);$('meld_'+k).textContent=t;$('leg_'+k).innerHTML=''});felder={};einzelAuftrag++;einzelFelder=[];$('ezkarten').innerHTML='';globalThis.KCSchnitte?.leeren();reiheZeichnen()}
-async function meta(fall,neu=false){if(neu||!metaCache[fall])metaCache[fall]=await api(`/api/ergebnis/meta?fall=${fall}`);return metaCache[fall]}
+function sprachPfad(pfad,werte={}){const parameter=new URLSearchParams(werte),sprache=globalThis.KCSprache?.sprache();
+ if(sprache==='en')parameter.set('sprache',sprache);
+ const suche=parameter.toString();return suche?`${pfad}?${suche}`:pfad}
+async function meta(fall,neu=false){if(neu||!metaCache[fall])metaCache[fall]=await api(sprachPfad('/api/ergebnis/meta',{fall}));return metaCache[fall]}
 function groesseFuer(k,m){if(!KCProfil.auswahl('auswertungen',k==='utci'&&$('k1art').value==='pt'?'pt':k))return null;if(k==='utci'&&$('k1art').value==='pt')return m.groessen.bio_perct?'bio_perct':null;
  const K2=KARTEN[k],w=$('emittel').checked?K2.mittel:K2.moment;return m.groessen[w]?w:(m.groessen[K2.moment]?K2.moment:(m.groessen[K2.mittel]?K2.mittel:null))}
 function diffAn(){return false}
@@ -1285,9 +1289,9 @@ function zeitAchseSetzen(m,neueAchse=false,nurStatus=false){
 async function ergebnisseLaden(neueAchse){
  mpLaden();const fall=$('efall').value;if(!fall){ergebnisLeer('');return}
  let m;try{m=await meta(fall)}catch(e){ergebnisLeer('Ausgabe nicht lesbar: '+e.message);return}
- const altA=$('ansicht').value;$('ansicht').querySelectorAll('optgroup.erg').forEach(o=>o.remove());$('ansicht').insertAdjacentHTML('beforeend',groessenGruppen(sichtbareGroessen(m),'erg:','Ergebnis · '));
+ const altA=$('ansicht').value;$('ansicht').querySelectorAll('optgroup.erg').forEach(o=>o.remove());$('ansicht').insertAdjacentHTML('beforeend',groessenGruppen(sichtbareGroessen(m),'erg:'));
  $('ansicht').value=altA.startsWith('erg:')&&m.groessen[altA.slice(4)]?altA:(altA.startsWith('erg:')?'material':altA);
- const altG=$('mpgroesse').value;$('mpgroesse').innerHTML=groessenGruppen(sichtbareGroessen(m),'','')+
+ const altG=$('mpgroesse').value;$('mpgroesse').innerHTML=groessenGruppen(sichtbareGroessen(m))+
   ((['rad_net','shf','qsws','ghf'].some(g=>m.groessen[g])||m.tiefe)?'<optgroup label="Zusammen">'+(['rad_net','shf','qsws','ghf'].some(g=>m.groessen[g])?'<option value="bilanz" title="Strahlungsbilanz, fühlbarer, latenter und Bodenwärmestrom am ersten Messpunkt: wohin die Sonnenenergie geht.">Energiebilanz der Oberfläche (erster Messpunkt)</option>':'')+
    (m.tiefe?'<option value="tiefe" title="Temperatur im Boden bzw. Belag unter dem ersten Messpunkt von der Oberfläche bis knapp 3 m Tiefe, je Ausgabezeit eine Linie: Man sieht, wie die Tageswärme in den Boden wandert und wie tief sie kommt.">Bodentemperatur nach Tiefe (erster Messpunkt)</option>':'')+'</optgroup>':'');
  $('mpgroesse').value=m.groessen[altG]||(['bilanz','tiefe'].includes(altG)&&$('mpgroesse').querySelector(`[value=${altG}]`))?altG:(groesseFuer('utci',m)||Object.keys(m.groessen)[0]||'');
@@ -1336,10 +1340,18 @@ function istUtci(g){return /utci/.test(g||'')}
 function katalogEintrag(g){if(!KATALOG||!g)return null;const G=KATALOG.groessen;if(G[g])return G[g];
  const roh=g.startsWith('roh|')?g.split('|')[2]:g;const m=(KATALOG.muster||[]).find(([re])=>new RegExp(re).test(roh));return m?G[m[1]]:null}
 // Auswahlliste nach Gruppen des Katalogs; Rohgrößen ohne Katalogeintrag unter „Rohausgabe“, Erklärung als Tooltip
-function groessenGruppen(liste,praefix,lp){const ord=(KATALOG&&KATALOG.gruppen)||[],G={};
+function seitentext(key,deutsch,werte){const text=globalThis.KCSprache?.t(key,werte);return text===undefined||text===key?deutsch:text}
+const gruppenTitel=gruppe=>KATALOG?.gruppen_titel?.[gruppe]??gruppe;
+function groessenGruppen(liste,praefix=''){const ord=(KATALOG&&KATALOG.gruppen)||[],G={};
  liste.forEach(([g,t])=>{const e=katalogEintrag(g),n=g.startsWith('roh|')?(e?e.gruppe+' (roh)':'Rohausgabe'):(e?e.gruppe:'Weitere');(G[n]=G[n]||[]).push([g,t,e])});
  const rang=n=>{const i=ord.indexOf(n.replace(/ \(roh\)$/,''));return(i<0?ord.length+1:i)+(n.endsWith('(roh)')?0.5:0)+(n==='Rohausgabe'?ord.length+2:0)};
- return Object.keys(G).sort((a,b)=>rang(a)-rang(b)).map(n=>`<optgroup class="erg" label="${besc(lp+n)}">`+G[n].map(([g,t,e])=>`<option value="${besc(praefix+g)}"${e&&e.erklaerung?` title="${besc(e.erklaerung)}"`:''}>${besc(t)}</option>`).join('')+'</optgroup>').join('')}
+ return Object.keys(G).sort((a,b)=>rang(a)-rang(b)).map(n=>{
+  let gruppe=gruppenTitel(n);
+  if(n.endsWith(' (roh)'))gruppe=seitentext('ui.results.group_raw',n,{group:gruppenTitel(n.slice(0,-6))});
+  else if(n==='Weitere')gruppe=seitentext('ui.results.group_other',n);
+  else if(n==='Rohausgabe')gruppe=seitentext('ui.results.group_raw_output',n);
+  if(praefix)gruppe=seitentext('ui.results.group_prefix','Ergebnis · '+gruppe,{group:gruppe});
+  return `<optgroup class="erg" label="${besc(gruppe)}">`+G[n].map(([g,t,e])=>`<option value="${besc(praefix+g)}"${e&&e.erklaerung?` title="${besc(e.erklaerung)}"`:''}>${besc(t)}</option>`).join('')+'</optgroup>'}).join('')}
 function perzentil(w,q){const s=[...w].sort((a,b)=>a-b);return s[Math.min(s.length-1,Math.max(0,Math.round(q*(s.length-1))))]}
 // Feld e auf Kontext g2d malen (Zellgröße p); gibt Legende (HTML) und Skala (CSS) zurück
 function malFeld(g2d,e,p){const diff=diffAn()&&!!e.differenz,d=diff?e.differenz:e.feld,ny=d.length,nx=d[0].length,w=d.flat().filter(v=>v!==null);
@@ -1380,11 +1392,11 @@ let einzelAuftrag=0,einzelFelder=[];
 async function einzelZusatzLaden(){const nr=++einzelAuftrag;einzelFelder=[];$('ezkarten').innerHTML='';
  if(REITER!=='einzeln'||!document.body.classList.contains('erweitert'))return;
  const fall=$('efall').value,m=metaCache[fall];if(!m||!KATALOG)return;
- if(!$('ezgruppen').innerHTML)$('ezgruppen').innerHTML='Weitere Karten: '+KATALOG.gruppen.map(g=>`<label style="font-weight:400"><input type="checkbox" value="${besc(g)}" checked> ${besc(g)}</label>`).join(' ');
+ if(!$('ezgruppen').innerHTML)$('ezgruppen').innerHTML=besc(seitentext('ui.results.extra_maps','Weitere Karten:'))+' '+KATALOG.gruppen.map(g=>`<label style="font-weight:400"><input type="checkbox" value="${besc(g)}" checked> ${besc(gruppenTitel(g))}</label>`).join(' ');
  const fest=new Set(KK.map(k=>groesseFuer(k,m))),gs=svGroessen(m,'ezgruppen').filter(g=>!fest.has(g));
  let gruppe=null,gitter;
  for(const g of gs){if(nr!==einzelAuftrag)return;const kat=katalogEintrag(g);
-  if(kat.gruppe!==gruppe){gruppe=kat.gruppe;const block=document.createElement('section');block.innerHTML=`<h3>${besc(gruppe)}</h3><div class="kartengitter vg2"></div>`;$('ezkarten').appendChild(block);gitter=block.lastElementChild}
+  if(kat.gruppe!==gruppe){gruppe=kat.gruppe;const block=document.createElement('section');block.innerHTML=`<h3>${besc(gruppenTitel(gruppe))}</h3><div class="kartengitter vg2"></div>`;$('ezkarten').appendChild(block);gitter=block.lastElementChild}
   const div=document.createElement('div'),n=einzelFelder.length,titel=m.groessen[g],thema=kat.thema;
   div.innerHTML=`<h3>${besc(titel)}${thema?` <button class="ibtn" title="Erklärung mit Grafik">i</button>`:''}</h3><canvas id="ezkarte${n}"></canvas><div class="skala"></div><div class="legende"></div><div class="hint">lade …</div>`;
   gitter.appendChild(div);const knopf=div.querySelector('button');if(knopf)knopf.onclick=()=>erklaeren('='+thema);
@@ -1443,7 +1455,7 @@ async function reiheLaden(){const fall=$('efall').value,g=$('mpgroesse').value;
   reiheZeichnen();return}
  if(g==='bilanz'){const schl=JSON.stringify([fall,'bilanz',messpunkte[0],(metaCache[fall]||{}).zeiten]);if(schl===reiheSchluessel&&reihe){reiheZeichnen();return}
   $('mphinweis').textContent=(globalThis.kcD??String)('lade Energiebilanz …');
-  try{const d=await post('/api/ergebnis/bilanz',{fall,ort:messpunkte[0]});
+  try{const d=await post(sprachPfad('/api/ergebnis/bilanz'),{fall,ort:messpunkte[0]});
    reihe={bilanz:Object.entries(d.serien).map(([k,s])=>({name:s.titel.replace(/ \(W\/m²\).*/,''),f:BILANZFARBE[k],x:s.ortszeit,y:s.werte}))};reiheSchluessel=schl;
    $('mphinweis').textContent=`Energiebilanz an ${messpunkte[0].name} in W/m², Vorzeichen wie PALM sie ausgibt; Bodenwärmestrom nur auf natürlichen Flächen (nicht auf Dächern und Wänden).`}
   catch(e){reihe=null;reiheSchluessel='';$('mphinweis').textContent=e.message}
@@ -1513,7 +1525,7 @@ $('ezeit').onchange=()=>ergebnisseLaden(false);$('ezeit').oninput=zeitText;
 // ---------- Varianten gegen Basis ----------
 let vgAktiv=true,vgAuftrag=0;   // offen und aktiv von Anfang an: im Schulbetrieb die Hauptansicht
 function vgListen(m){const L=mitAusgabeListe();
- const altG=$('vggroesse').value;$('vggroesse').innerHTML=groessenGruppen(sichtbareGroessen(m),'','');
+ const altG=$('vggroesse').value;$('vggroesse').innerHTML=groessenGruppen(sichtbareGroessen(m));
  $('vggroesse').value=m.groessen[altG]?altG:(groesseFuer('utci',m)||Object.keys(m.groessen)[0]||'');
  const akt=L.find(f=>f.fall===$('efall').value)||{},gleich=(a,b)=>(a.modus||'les')===(b.modus||'les')&&(a.antrieb_name||'heisser_tag')===(b.antrieb_name||'heisser_tag')&&JSON.stringify(a.antrieb||{})===JSON.stringify(b.antrieb||{});
  const altB=$('vgbasis').value,ist=L.find(f=>f.szenario_name==='ist'&&gleich(f,akt))||L.find(f=>f.szenario_name==='ist');
@@ -1555,7 +1567,7 @@ $('vgzeigen').onclick=ergebnisseNeuLaden;$('vgbasis').onchange=()=>{const m=meta
 $('vggroesse').onchange=()=>{if(vgAktiv)vgZeigen()};$('vgwahl').onchange=()=>{if(vgAktiv)vgZeigen()};
 // ---------- Erklärfenster (i): Text und Grafik je Thema aus groessen.json ----------
 // Belag erklären: Text aus den PALM-Werten, Balken im Vergleich zu allen Belägen
-const MNAME={granit_parktasche:'Granit-Parktasche',granit_fahrbahn:'Granit-Fahrbahn',pflaster_standard:'Pflaster (Standard)',kultisol_offen:'offener Boden (Kultisol)',rasen:'Rasen',asphalt:'Asphalt',beton:'Beton',pflaster:'Pflaster',sand:'Sand',kies:'Kies',beet:'Beet',gehoelz:'Gehölz',wasser:'Wasser',boden_offen:'offener Boden',tartan:'Tartan',kunstrasen:'Kunstrasen',tennenbelag:'Tenne'};
+const materialname=code=>K?.materialien.find(m=>m.name===code)?.bezeichnung??code;
 function belagText(n,w){const z=x=>String(x).replace('.',','),a=w.albedo,hell=a<0.15?'dunkel: schluckt fast alles Sonnenlicht und wird in der Sonne heiß':a<0.28?'mittelhell':'hell: wirft viel Sonnenlicht zurück';
  let t=`In PALM: ${w.palm_name}. Albedo ${z(a)} – die Fläche wirft ${Math.round(a*100)} % des Sonnenlichts zurück, ${hell}. `;
  if(w.art==='belag'){const l=w.waermeleitung_w_mk;
@@ -1596,7 +1608,7 @@ function belagGrafik(n){const M=MWERTE.materialien,ks=Object.keys(M).filter(k=>k
  const balken=(titel,wert,max,nur)=>{const ls=ks.filter(k=>wert(M[k])!=null&&(!nur||M[k].art===nur));
   return `<svg viewBox="0 0 ${W} ${24+ls.length*zeile}" style="width:100%;max-width:520px;display:block;margin:6px auto" font-family="system-ui" font-size="11">`+
   `<text x="0" y="13" font-weight="600" fill="#173b46">${titel}</text>`+ls.map((k,i)=>{const v=wert(M[k]),y=22+i*zeile,an=gleich(k),b=Math.max(1,(W-L-60)*v/max);
-   return `<text x="${L-4}" y="${y+11}" text-anchor="end" fill="${an?'#c0392b':'#50666b'}" font-weight="${an?700:400}">${MNAME[k]||k}</text><rect x="${L}" y="${y+2}" width="${b}" height="${zeile-5}" fill="${an?'#c0392b':'#9fb3b6'}"/>`+
+   return `<text x="${L-4}" y="${y+11}" text-anchor="end" fill="${an?'#c0392b':'#50666b'}" font-weight="${an?700:400}">${besc(materialname(k))}</text><rect x="${L}" y="${y+2}" width="${b}" height="${zeile-5}" fill="${an?'#c0392b':'#9fb3b6'}"/>`+
     `<text x="${L+4+b}" y="${y+11}" fill="#50666b">${String(v).replace('.',',')}</text>`}).join('')+'</svg>'};
  const w=M[n]||M[{pflaster_standard:'pflaster',kultisol_offen:'boden_offen'}[n]];
  return balken('Albedo: Anteil zurückgeworfenes Sonnenlicht (dunkel = klein = heißer)',x=>x.albedo,0.5)+
@@ -1621,7 +1633,7 @@ function erklaeren(quelle){
  if(!KATALOG||!KATALOG.themen)return;let thema=null,kurz='',titel='';
  $('erklaergrafik').innerHTML='';
  if(quelle==='material'){const n=$('material').value,w=MWERTE&&MWERTE.materialien[n];if(!w){meldung((globalThis.kcD??String)('Keine PALM-Werte zu diesem Belag.'),1);return}
-  $('erklaertitel').textContent=(globalThis.kcD??String)('Belag: ')+(MNAME[n]||n);$('erklaerkurz').textContent='';$('erklaerbild').style.display='none';
+  $('erklaertitel').textContent=(globalThis.kcD??String)('Belag: ')+materialname(n);$('erklaerkurz').textContent='';$('erklaerbild').style.display='none';
   $('erklaertext').textContent=belagText(n,w);$('erklaergrafik').innerHTML=belagGrafik(n);$('erklaerhilfe').href='/hilfe#belaege';$('erklaerbox').style.display='block';return}
  if(quelle.startsWith('=')||quelle.startsWith('@'))thema=quelle.slice(1);
  else{const l=$(quelle),v=(l.value||'').replace(/^erg:/,''),o=l.selectedOptions[0];titel=o?o.textContent:'';
@@ -1638,7 +1650,7 @@ document.querySelectorAll('[data-erkl]').forEach(b=>b.onclick=e=>{e.preventDefau
 // Eingabefelder: Kurztext als Mouseover, kleines i öffnet die Erklärung (parameter.json); mehrfach aufrufbar
 function parameterHilfe(){if(!PARAM)return;Object.entries(PARAM.felder).forEach(([id,p])=>{const el=$(id);if(!el)return;
  if(!el.title)el.title=p.kurz;if(el.dataset.ihilfe)return;el.dataset.ihilfe='1';const a=document.createElement('button');a.type='button';a.className='ibtn ip';a.textContent='i';
- a.title=p.titel+': Erklärung';a.onclick=e=>{e.preventDefault();e.stopPropagation();erklaeren('?'+id)};el.insertAdjacentElement('afterend',a)})}
+ a.title=seitentext('ui.field_help.open',p.titel+': Erklärung',{field:p.titel});a.onclick=e=>{e.preventDefault();e.stopPropagation();erklaeren('?'+id)};el.insertAdjacentElement('afterend',a)})}
 $('erklaerzu').onclick=()=>$('erklaerbox').style.display='none';
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('erklaerbox').style.display='none'});
 (()=>{const b=$('erklaerbox'),k=$('erklaerkopf');let d=null;   // am Kopf verschieben
@@ -1693,7 +1705,7 @@ function vergleichbarkeit(a,b){let h='';if(!a||!b)return h;if((a.modus||'les')!=
 function svListen(m){const L=mitAusgabeListe(),A=$('efall').value,alt=svWunsch||$('svb').value;svWunsch=null;
  $('svb').innerHTML=L.filter(f=>f.fall!==A).map(f=>`<option value="${besc(f.fall)}">${besc(f.titel||f.szenario_name||'Lauf')} [${besc(f.fall)}]</option>`).join('');
  if([...$('svb').options].some(o=>o.value===alt))$('svb').value=alt;
- if(!$('svgruppen').innerHTML&&KATALOG)$('svgruppen').innerHTML='Gruppen: '+KATALOG.gruppen.map(g=>`<label style="font-weight:400"><input type="checkbox" value="${g}" checked> ${g}</label>`).join(' ')}
+ if(!$('svgruppen').innerHTML&&KATALOG)$('svgruppen').innerHTML=besc(seitentext('ui.results.group_filters','Gruppen:'))+' '+KATALOG.gruppen.map(g=>`<label style="font-weight:400"><input type="checkbox" value="${besc(g)}" checked> ${besc(gruppenTitel(g))}</label>`).join(' ')}
 // Größenliste für den Vergleich: je Größe Mittel oder Momentanwert nach „Mittel“, nur Größen mit Katalogeintrag
 function svGroessen(m,wahl='svgruppen'){const gr=new Set([...document.querySelectorAll('#'+wahl+' input:checked')].map(i=>i.value)),aus=[],da=new Set();
  sichtbareGroessen(m).forEach(([g])=>{const e=katalogEintrag(g);if(g.startsWith('roh|')||!e||!gr.has(e.gruppe))return;const b=g.replace(/_av$/,'');if(da.has(b))return;

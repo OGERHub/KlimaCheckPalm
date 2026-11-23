@@ -471,7 +471,9 @@ class Ergebnis(unittest.TestCase):
                 nc.createVariable("time", "f8", ("time",))[:] = [1800.0]
                 nc.createVariable("zu_xy", "f8", ("zu_xy",))[:] = [0.5, 1.5]
                 nc.createVariable("zu1_xy", "f8", ("zu1_xy",))[:] = [0.0]
-                nc.createVariable("theta_xy", "f4", ("time", "zu_xy", "y", "x"))[:] = 303.0
+                theta = nc.createVariable("theta_xy", "f4", ("time", "zu_xy", "y", "x"))
+                theta.units = "K"
+                theta[:] = 303.0
                 v = nc.createVariable("ta_2m*_xy", "f4", ("time", "zu1_xy", "y", "x")); v.units = "degree_C"
                 v[:] = 29.5
             me = ergebnisse.meta(job, "f")
@@ -480,6 +482,12 @@ class Ergebnis(unittest.TestCase):
             roh = [g for g in me["experte"] if g.startswith("roh|")]
             self.assertIn("roh|av|ta_2m*_xy|0", roh)
             self.assertIn("roh|av|theta_xy|1", roh)
+            englisch = ergebnisse.meta(job, "f", sprache="en")
+            self.assertEqual(englisch["groessen"]["ta2m"], "Air temperature at 2 m (°C)")
+            self.assertEqual(englisch["groessen"]["roh|av|theta_xy|1"],
+                             "theta_xy (K), level 1.5 m above the lowest point – 30-minute mean")
+            self.assertEqual({k: v for k, v in englisch.items() if k != "groessen"},
+                             {k: v for k, v in me.items() if k != "groessen"})
             f, _ = ergebnisse.feld(job, "f", "ta2m", -1)
             self.assertAlmostEqual(float(f[0, 0]), 29.5, places=4)       # schon °C, keine Umrechnung
             g, _ = ergebnisse.feld(job, "f", "roh|av|theta_xy|1", -1)
@@ -561,6 +569,7 @@ class Ergebnis(unittest.TestCase):
                 nc.createVariable("zu_xy", "f8", ("zu_xy",))[:] = [0.5, 1.5]
                 nc.createVariable("theta_xy", "f4", ("time", "zu_xy", "y", "x"))[:] = 303.15
                 nc.createVariable("q_xy", "f4", ("time", "zu_xy", "y", "x"))[:] = 0.012
+                nc.createVariable("u_xy", "f4", ("time", "zu_xy", "y", "x"))[:] = 2.0
             with Dataset(job / "OUTPUT" / "f_3d.000.nc", "w") as nc:
                 for d, n in (("time", 1), ("zu_3d", 3), ("y", ny), ("x", nx)):
                     nc.createDimension(d, n)
@@ -573,6 +582,12 @@ class Ergebnis(unittest.TestCase):
             self.assertIn("Modellwert", me["groessen"]["utci"])
             self.assertIn("Luft und Wind vorgegeben", me["groessen"]["utci"])
             self.assertNotIn("nur relativ", me["groessen"]["utci"])
+            en = ergebnisse.meta(job, "f", sprache="en")["groessen"]
+            self.assertEqual(en["wind"], "Wind (m/s) – prescribed 10 m wind from the meteorological profile, held fixed during spin-up")
+            self.assertEqual(en["theta"], "Potential temperature at the lowest level (°C) – air prescribed during spin-up")
+            self.assertEqual(en["utci"], "UTCI (°C) – model value, air and wind prescribed")
+            self.assertEqual(en["bio_mrt"], "Mean radiant temperature (°C) – radiation model, spin-up")
+            self.assertEqual(me["groessen"]["wind"], "Wind (m/s) – vorgegeben: 10-m-Wind des Meteo-Profils, im Vorlauf nicht berechnet")
             u, t = ergebnisse.feld(job, "f", "utci", 0)
             self.assertEqual(t, -3600.0)
             self.assertTrue(np.isfinite(u).all())
@@ -661,6 +676,7 @@ class Groessenkatalog(unittest.TestCase):
             self.assertLess(e["skala"][0], e["skala"][1], n)
             self.assertGreater(e["differenz"], 0, n)
             self.assertIn(e["gruppe"], k["gruppen"], n)
+            self.assertEqual(ergebnisse.GROESSEN[n][2], e["einheit"], n)
             self.assertGreater(len(e.get("erklaerung", "")), 40, f"{n}: Erklärung für Nicht-Meteorologen fehlt")
             self.assertIn(e["thema"], k["themen"], n)
         for t, e in k["themen"].items():
@@ -674,6 +690,20 @@ class Groessenkatalog(unittest.TestCase):
             self.assertIn(ziel, g)
         self.assertTrue(set(ergebnisse.BILANZ) <= set(ergebnisse.GROESSEN))
         self.assertTrue(set(ergebnisse.BILANZ) <= set(ergebnisse.VORSCHAU))
+
+    def test_auswahl_lokalisiert_nur_anzeigetexte(self):
+        from klimacheck_web import server
+        de = server.groessen_katalog()
+        en = server.groessen_katalog("en")
+        self.assertEqual(en["gruppen"], de["gruppen"])
+        self.assertEqual(en["muster"], de["muster"])
+        self.assertEqual(en["gruppen_titel"]["Energiebilanz"], "Energy balance")
+        for code, eintrag in de["groessen"].items():
+            with self.subTest(groesse=code):
+                englisch = en["groessen"][code]
+                self.assertNotEqual(englisch["erklaerung"], eintrag["erklaerung"])
+                self.assertEqual({k: v for k, v in englisch.items() if k != "erklaerung"},
+                                 {k: v for k, v in eintrag.items() if k != "erklaerung"})
 
 
 @unittest.skipUnless(HAT_NC and importlib.util.find_spec("rasterio") and importlib.util.find_spec("geopandas"),
@@ -832,4 +862,18 @@ class Parameterhilfe(unittest.TestCase):
             self.assertIn(k, ids, f"parameter.json: Feld {k} fehlt in index.html")
             for f in ("titel", "kurz", "text", "quelle"):
                 self.assertTrue(e.get(f), f"{k}: {f} leer")
+
+    def test_api_lokalisiert_titel_und_hilfe_bei_gleicher_fundstelle(self):
+        from klimacheck_web import server
+        de = server.parameter_erklaert()["felder"]
+        en = server.parameter_erklaert("en")["felder"]
+        self.assertEqual(en.keys(), de.keys())
+        self.assertEqual(en["szfokus"]["titel"], "Learning objective")
+        self.assertIn("projekte/<p>/eingaben/planung/", en["plan"]["text"])
+        for key, feld in de.items():
+            with self.subTest(feld=key):
+                self.assertEqual(en[key]["quelle"], feld["quelle"])
+                self.assertNotEqual(en[key]["kurz"], feld["kurz"])
+                self.assertNotEqual(en[key]["text"], feld["text"])
+                self.assertNotIn("text_key", en[key])
 

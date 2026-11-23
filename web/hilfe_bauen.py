@@ -160,25 +160,49 @@ def belaege_erklaert() -> str:
             f'<p class="q">Quelle: {html.escape(d["quelle"])}</p>')
 
 
+# Hilfe je Sprache: docs/web/<sprache>/<name>.md (sprachmodul-plan.md, Schicht 7), sonst der deutsche Abschnitt mit Hinweis
+NAV_EN = ('<p><a href="#kurzanleitung">Quick guide</a> · <a href="#anleitung">Manual</a> · <a href="#betrieb">Own work and releases</a> · '
+          '<a href="#netzbetrieb">Network operation</a> · <a href="#groessen">Quantities</a> · <a href="#literatur">Literature</a></p>'
+          '<p class="q">Sections without an English version are shown in German.</p>')
+
+
+def quelle(q: Path, sprache: str) -> str:
+    en = q.parent / sprache / q.name
+    if sprache == "en" and en.exists():
+        return umsetzen(en.read_text(encoding="utf-8"))
+    hinweis = '<p class="q">(German only)</p>' if sprache == "en" else ""
+    return hinweis + umsetzen(q.read_text(encoding="utf-8"))
+
+
 def main() -> None:
-    teile = [umsetzen(q.read_text(encoding="utf-8")) for q in QUELLEN]
+    seite("de")
+    seite("en")
+
+
+def seite(sprache: str) -> None:
+    ZITIERT.clear()
+    teile = [quelle(q, sprache) for q in QUELLEN]
     teile.append(groessen_erklaert() + belaege_erklaert() + eingaben_erklaert())
     bib = {e["key"]: e for e in read_bib()}
     lit = "".join(f'<li id="lit_{k}">{inline(apa(bib[k]))}' + (f' <a href="https://doi.org/{bib[k]["doi"]}">doi:{html.escape(bib[k]["doi"])}</a>' if bib[k].get("doi") else "")
                   + "</li>" for k in ZITIERT if k in bib)
-    ZIEL.write_text(f"""<!doctype html><html lang="de"><head><meta charset="utf-8">
-<title>KlimaCheck Web – Hilfe</title><style>
+    ziel_hilfe = ZIEL if sprache == "de" else ZIEL.with_name("hilfe.en.html")
+    nav = NAV_EN if sprache == "en" else None
+    ziel_hilfe.write_text(f"""<!doctype html><html lang="{sprache}"><head><meta charset="utf-8">
+<title>KlimaCheck Web – {"Help" if sprache == "en" else "Hilfe"}</title><style>
 body{{font-family:system-ui,sans-serif;max-width:980px;margin:20px auto;padding:0 16px;color:#202d32;line-height:1.5}}
 table{{border-collapse:collapse;margin:8px 0}}td,th{{border:1px solid #d5dfe0;padding:4px 7px;vertical-align:top;text-align:left;font-size:.9rem}}
 th{{background:#eef3f3}}pre{{background:#f3f6f6;padding:8px;border-radius:6px;overflow:auto}}code{{background:#f0f3f3;padding:0 3px}}
 .q{{color:#5c7177;font-size:.85em}}h1{{border-bottom:2px solid #173b46}}hr{{margin:30px 0}}
 </style></head><body>
-<p><a href="#kurzanleitung">Kurzanleitung</a> · <a href="#anleitung">Anleitung</a> · <a href="#betrieb">Eigene Arbeiten und Freigaben</a> · <a href="#netzbetrieb">Netzbetrieb</a> · <a href="#schaltflaechen">Schaltflächen</a> · <a href="#groessen">Größen erklärt</a> · <a href="#belaege">Beläge</a> · <a href="#eingaben">Eingaben erklärt</a> · <a href="#literatur">Literatur</a></p>
+{nav or ""}<p{' hidden' if nav else ''}><a href="#kurzanleitung">Kurzanleitung</a> · <a href="#anleitung">Anleitung</a> · <a href="#betrieb">Eigene Arbeiten und Freigaben</a> · <a href="#netzbetrieb">Netzbetrieb</a> · <a href="#schaltflaechen">Schaltflächen</a> · <a href="#groessen">Größen erklärt</a> · <a href="#belaege">Beläge</a> · <a href="#eingaben">Eingaben erklärt</a> · <a href="#literatur">Literatur</a></p>
 <div id="kurzanleitung">{teile[0]}</div><hr><div id="anleitung">{teile[1]}</div><hr><div id="betrieb">{teile[3]}</div><hr><div id="netzbetrieb">{teile[2]}</div><hr><div>{teile[4]}</div>
-<hr><h2 id="literatur">Literatur</h2><ul>{lit}</ul>
+<hr><h2 id="literatur">{"Literature" if sprache == "en" else "Literatur"}</h2><ul>{lit}</ul>
 <p class="q">Erzeugt aus der Projektdokumentation (docs/web) mit web/hilfe_bauen.py.</p></body></html>
 """, encoding="utf-8")
-    print("geschrieben:", ZIEL)
+    print("geschrieben:", ziel_hilfe)
+    if sprache != "de":
+        return
     datenschutz = REPO / "docs" / "web" / "datenschutz.md"
     ziel = ZIEL.with_name("datenschutz.html")
     ziel.write_text('<!doctype html><html lang="de"><head><meta charset="utf-8">'

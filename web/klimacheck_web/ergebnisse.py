@@ -39,6 +39,8 @@ from pathlib import Path
 
 import numpy as np
 
+from . import sprachmodul
+
 # netCDF-C und HDF5 sind nicht für gleichzeitige Zugriffe aus mehreren Threads gebaut. FastAPI führt die
 # Ergebnis-Anfragen in einem Thread-Pool aus, und „Simulationen vergleichen“ schickt viele davon zugleich;
 # am 15.11.2026 brach der Server dabei ohne Traceback ab. Alle Zugriffe auf NetCDF-Dateien laufen deshalb
@@ -55,23 +57,23 @@ def Dataset(pfad, *a, **k):
             yield nc
 
 GROESSEN = {
-    "ta2m": ("av", "ta_2m*_xy", "Lufttemperatur 2 m (°C)"),   # PALM: Θ mit Druck der Höhe, 2 m über Grund
-    "theta": ("av", "theta_xy", "Θ 1,5 m (°C)"),
-    "wind": ("av", None, "Wind 1,5 m (m/s)"),
-    "bio_mrt": ("xy", "bio_mrt*_xy", "T_mrt (°C)"),
-    "utci": ("xy", None, "UTCI (°C)"),                      # KlimaCheck-Weg (komfort.py), LES und Oberfläche
-    "utci_av": ("av", None, "UTCI, Mittel (°C)"),
-    "bio_utci": ("xy", "bio_utci*_xy", "UTCI PALM-BIO (°C)"),
-    "bio_perct": ("xy", "bio_perct*_xy", "Gefühlte Temperatur PT (°C)"),   # PT, nicht PET (Fröhlich und Matzarakis 2020)
-    "bio_mrt_av": ("av", "bio_mrt*_xy", "T_mrt, Mittel (°C)"),
-    "bio_utci_av": ("av", "bio_utci*_xy", "UTCI PALM-BIO, Mittel (°C)"),
-    "tsurf": ("xy", "tsurf*_xy", "Oberflächentemperatur (°C)"),
+    "ta2m": ("av", "ta_2m*_xy", "°C"),   # PALM: Θ mit Druck der Höhe, 2 m über Grund
+    "theta": ("av", "theta_xy", "°C"),
+    "wind": ("av", None, "m/s"),
+    "bio_mrt": ("xy", "bio_mrt*_xy", "°C"),
+    "utci": ("xy", None, "°C"),          # KlimaCheck-Weg (komfort.py), LES und Oberfläche
+    "utci_av": ("av", None, "°C"),
+    "bio_utci": ("xy", "bio_utci*_xy", "°C"),
+    "bio_perct": ("xy", "bio_perct*_xy", "°C"),   # PT, nicht PET (Fröhlich und Matzarakis 2020)
+    "bio_mrt_av": ("av", "bio_mrt*_xy", "°C"),
+    "bio_utci_av": ("av", "bio_utci*_xy", "°C"),
+    "tsurf": ("xy", "tsurf*_xy", "°C"),
     # Energiebilanz der Oberfläche (W/m², flux_output_mode 'dynamic' mit LSM/USM: check_parameters.f90 Z. 1292–1306);
     # Vorzeichen wie PALM sie ausgibt; ghf* nur auf LSM-Flächen (check_parameters.f90 Z. 2091)
-    "rad_net": ("xy", "rad_net*_xy", "Strahlungsbilanz (W/m²)"),
-    "shf": ("xy", "shf*_xy", "Fühlbarer Wärmestrom (W/m²)"),
-    "qsws": ("xy", "qsws*_xy", "Latenter Wärmestrom (W/m²)"),
-    "ghf": ("xy", "ghf*_xy", "Bodenwärmestrom (W/m²)"),
+    "rad_net": ("xy", "rad_net*_xy", "W/m²"),
+    "shf": ("xy", "shf*_xy", "W/m²"),
+    "qsws": ("xy", "qsws*_xy", "W/m²"),
+    "ghf": ("xy", "ghf*_xy", "W/m²"),
 }
 
 
@@ -148,7 +150,14 @@ VORSCHAU = {   # Größe: (av, PALM-Name, Umrechnung K -> °C)
     "ghf": (0, "ghf*_xy", False),
 }
 BILANZ = ("rad_net", "shf", "qsws", "ghf")            # Energiebilanz: nur Erweitert einzeln, sonst im Tagesgang
-VORSCHAU_HINWEIS = " – Vorschau aus dem laufenden Lauf (xy-Schnitt, über höherem Gelände ohne Wert)"
+
+
+def groessentitel(groesse: str, sprache: str = "de", *, titel="title", zusatz=None) -> str:
+    text = sprachmodul.text(f"quantity.{groesse}.{titel}", sprache=sprache)
+    beschriftung = f"{text} ({GROESSEN[groesse][2]})"
+    if zusatz is not None:
+        beschriftung += " – " + sprachmodul.text(zusatz, sprache=sprache)
+    return beschriftung
 
 
 def vorschau_ordner(fall: str) -> Path | None:
@@ -177,7 +186,7 @@ def _vorschau(job: Path, fall: str) -> dict | None:
         return None
 
 
-def _vorschau_meta(fall: str, v: dict) -> dict:
+def _vorschau_meta(fall: str, v: dict, sprache: str) -> dict:
     aus = {"fall": fall, "groessen": {}, "zeiten": {"vorschau": v["zeiten"][0], "vorschau_av": v["zeiten"][1]},
            "art": {}, "experte": [], "vorschau": True}
     probe = {a: (v["felder"](a, -1) if v["zeiten"][a] else {}) for a in (0, 1)}
@@ -188,7 +197,7 @@ def _vorschau_meta(fall: str, v: dict) -> dict:
         if g in ("utci", "utci_av") and UTCI_DIAGNOSEN <= namen:
             noetig = UTCI_DIAGNOSEN
         if v["zeiten"][a] and noetig <= namen:
-            aus["groessen"][g] = GROESSEN[g][2] + VORSCHAU_HINWEIS
+            aus["groessen"][g] = groessentitel(g, sprache, zusatz="quantity_preview.xy")
             aus["art"][g] = "vorschau_av" if a else "vorschau"
     if "ta2m" in aus["groessen"]:
         aus["experte"].append("theta")
@@ -250,10 +259,10 @@ def entsprechung(m: dict, groesse: str) -> str | None:
     return None
 
 
-def meta(job: Path, fall: str) -> dict:
+def meta(job: Path, fall: str, *, sprache: str = "de") -> dict:
     v = _vorschau(job, fall)
     if v is not None:
-        return _vorschau_meta(fall, v)
+        return _vorschau_meta(fall, v, sprache)
     aus = {"fall": fall, "groessen": {}, "zeiten": {}, "art": {}}
     vorhanden = {}
     for art in ("xy", "av", "3d", "mask", "mask_av"):
@@ -264,7 +273,7 @@ def meta(job: Path, fall: str) -> dict:
             aus["zeiten"][art] = [float(t) for t in nc["time"][:]]
             vorhanden[art] = set(nc.variables)
     ofl = _oberflaeche(job, fall)
-    for g, (_, _v, text) in GROESSEN.items():
+    for g, (standardart, _, _) in GROESSEN.items():
         if g == "ta2m" and ofl:
             continue                                     # Anfangsprofil, siehe OFL_ANFANGSWERT
         art = _art(job, fall, g)
@@ -273,16 +282,17 @@ def meta(job: Path, fall: str) -> dict:
         if g in ("utci", "utci_av") and art in ("xy", "av") and not (UTCI_EINGAENGE <= da or UTCI_DIAGNOSEN <= da):
             continue                                     # ältere Läufe ohne q bzw. ohne gemittelte Eingänge
         if name in da:
-            zusatz = {"3d": " – Strahlungsmodell, Vorlauf",
-                      "ofl": " – Modellwert, Luft und Wind vorgegeben"}.get(
-                art, " – Momentanwert" if art != GROESSEN[g][0] else "")
+            titel = "title"
+            zusatz = {"3d": "radiation_model_spinup", "ofl": "surface_mode_prescribed_air"}.get(
+                art, "instantaneous" if art != standardart else None)
             if g in ("utci", "utci_av") and art in ("xy", "av"):
-                zusatz = " – nachberechnet aus der LES-Ausgabe"
+                zusatz = "recomputed_from_les"
             if g == "wind" and art == "xy" and _ofl_wind(job, fall) is not None:
-                text, zusatz = "Wind (m/s)", " – vorgegeben: 10-m-Wind des Meteo-Profils, im Vorlauf nicht berechnet"
+                titel, zusatz = "title_prescribed", "prescribed_10m_wind"
             if g == "theta" and art == "xy":               # Oberflächenmodus: nur unterste Höhe ist Luftvorgabe
-                text, zusatz = "Θ unterste Höhe (°C)", " – im Vorlauf vorgegebene Luft"
-            aus["groessen"][g] = text + zusatz
+                titel, zusatz = "title_lowest_level", "prescribed_air"
+            aus["groessen"][g] = groessentitel(g, sprache, titel=titel,
+                                              zusatz=f"quantity.variant.{zusatz}" if zusatz else None)
             aus["art"][g] = art
     if "ofl" in aus["art"].values():
         aus["zeiten"]["ofl"] = aus["zeiten"].get("3d", [])
@@ -290,8 +300,8 @@ def meta(job: Path, fall: str) -> dict:
     # Erweitert: alle ausgegebenen Felder roh (PALM-Name, Einheit, Datei, Ebene); normal nur die Größen oben,
     # Θ nur noch erweitert, wenn es die Lufttemperatur 2 m gibt
     aus["experte"] = (["theta"] if "ta2m" in aus["groessen"] else []) + [g for g in BILANZ if g in aus["groessen"]]
-    for art in ("xy", "av", "mask", "mask_av"):
-        for name, text in _rohliste(job, fall, art):
+    for art in ROH_ARTEN:
+        for name, text in _rohliste(job, fall, art, sprache):
             aus["groessen"][name] = text
             aus["art"][name] = art
             aus["experte"].append(name)
@@ -300,7 +310,8 @@ def meta(job: Path, fall: str) -> dict:
 
 # Bezeichnung der Rohausgabe nach Datei: Momentanwert zum Ausgabezeitpunkt oder 30-Minuten-Mittel
 # (averaging_interval = 1800 s in fall_bauen.py); xy = waagerechte Ebene auf fester Höhe, mask = geländefolgend
-ROH_TEXT = {"xy": "Momentanwert", "av": "30-min-Mittel", "mask": "Momentanwert", "mask_av": "30-min-Mittel"}
+ROH_ARTEN = ("xy", "av", "mask", "mask_av")
+ROH_MITTEL = ("av", "mask_av")
 
 
 # Im Oberflächenmodus nicht fortgeschriebene 2-m/10-m-Diagnosen (PALM 25.10.1): Der Vorlauf rechnet keine
@@ -321,13 +332,15 @@ def _oberflaeche(job: Path, fall: str) -> bool:
         return False
 
 
-def _rohliste(job: Path, fall: str, art: str) -> list[tuple[str, str]]:
+def _rohliste(job: Path, fall: str, art: str, sprache: str) -> list[tuple[str, str]]:
     """Alle Felder (Zeit, Ebene, y, x) einer Ausgabedatei als Expertengrößen 'roh|art|name|ebene'."""
     d = _datei(job, fall, art)
     if d is None:
         return []
     aus = []
     ofl = _oberflaeche(job, fall)
+    zeitart = sprachmodul.text("quantity_raw.mean_30min" if art in ROH_MITTEL else "quantity.variant.instantaneous",
+                              sprache=sprache)
     with Dataset(d) as nc:
         for name, v in nc.variables.items():
             if len(v.dimensions) != 4 or v.dimensions[0] != "time":
@@ -337,14 +350,15 @@ def _rohliste(job: Path, fall: str, art: str) -> list[tuple[str, str]]:
             einheit = getattr(v, "units", "")
             for k, h in enumerate(hoehen):
                 if "*" in name:
-                    lage = ", an der Oberfläche bzw. 2 m/10 m über Grund"   # PALM-Größen mit * sind 2D je Säule
+                    lage = sprachmodul.text("quantity_raw.surface", sprache=sprache)  # PALM-Größen mit * sind 2D je Säule
                 elif art.startswith("mask"):
-                    lage = f", {int(h)}. Gitterebene über Grund (geländefolgend)"
+                    lage = sprachmodul.text("quantity_raw.terrain_following", {"level": int(h)}, sprache)
                 else:
-                    lage = f", Ebene {h:g} m über dem tiefsten Punkt"
-                zusatz = (" – im Oberflächenmodus Anfangsprofil, im Vorlauf nicht fortgeschrieben"
-                          if ofl and name.replace("_xy", "").replace("_av", "") in OFL_ANFANGSWERT else "")
-                aus.append((f"roh|{art}|{name}|{k}", f"{name} ({einheit}){lage} – {ROH_TEXT[art]}{zusatz}"))
+                    lage = sprachmodul.text("quantity_raw.level", {"height": f"{h:g}"}, sprache)
+                label = f"{name} ({einheit}), {lage} – {zeitart}"
+                if ofl and name.replace("_xy", "").replace("_av", "") in OFL_ANFANGSWERT:
+                    label += " – " + sprachmodul.text("quantity_raw.initial_profile", sprache=sprache)
+                aus.append((f"roh|{art}|{name}|{k}", label))
                 if "*" in name:
                     break
     return aus
@@ -353,7 +367,7 @@ def _rohliste(job: Path, fall: str, art: str) -> list[tuple[str, str]]:
 def _roh(job: Path, fall: str, groesse: str, zeit: int) -> tuple[np.ndarray, float]:
     """Expertengröße roh, ohne Umrechnung, nur Kern; u/v auf ihrem versetzten Gitter wie ausgegeben."""
     _, art, name, k = groesse.split("|")
-    if art not in ROH_TEXT:
+    if art not in ROH_ARTEN:
         raise ValueError(f"Ausgabeart {art!r} unbekannt")
     d = _datei(job, fall, art)
     if d is None:

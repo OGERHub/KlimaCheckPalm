@@ -9,6 +9,7 @@ Wertcode, Modulschlüssel). Querverweise im Fließtext zählen nicht. Aus densel
   jeder Code ist richtig geschrieben (msg.<bereich>.<name>), kein lokaler Pfad ist öffentlich, keine Zeile ist ohne
   Code und ohne Behandlung, keine Fundstelle hat widersprüchliche Zuordnungen,
 - --abdeckung: jede Meldungsstelle aus docs/i18n/meldungsliste.csv hat einen gültigen Code oder eine Behandlung.
+- --katalog: jeder registrierte Meldungscode hat in beiden Kernsprachen einen Text mit den öffentlichen Parametern.
 Parameter liest das Skript aus dem ersten Satz der Spalte „Parameter“ (Namen in Backticks; Werte nach „=“, Listen in
 eckigen und Erläuterungen in runden Klammern zählen nicht, „(neu: …)“ schon; Teile mit „nur Protokoll“ sind
 Protokollparameter). Jede Zeile mit einem Code nennt dessen Parameter ausdrücklich oder markiert den leeren
@@ -17,6 +18,7 @@ Vertrag mit „–“. Zeilen mit mehreren Codes und Zeilen ohne ausdrücklichen
     python3 scripts/meldungscodes.py --csv docs/i18n/meldungscodes.csv
     python3 scripts/meldungscodes.py --check
     python3 scripts/meldungscodes.py --abdeckung
+    python3 scripts/meldungscodes.py --katalog
 """
 from __future__ import annotations
 
@@ -184,14 +186,42 @@ def pruefen(zo: list[Zuordnung], befunde: list[str]) -> dict:
     return je
 
 
+def katalogpruefung(je, befunde):
+    sys.path.insert(0, str(ROOT / "web"))
+    from klimacheck_web import sprachmodul
+
+    kataloge = {sprache: sprachmodul.laden(sprache) for sprache in ("de", "en")}
+    fehlend = []
+    for code, stellen in sorted(je.items()):
+        vertrag = next((x.oeffentlich for x in stellen if x.oeffentlich is not None), None)
+        fehlt = [sprache for sprache, katalog in kataloge.items() if not katalog.get(code, "").strip()]
+        if fehlt:
+            fehlend.append(code)
+            print(f"Text fehlt ({', '.join(fehlt)}): {code}")
+        for sprache, katalog in kataloge.items():
+            if sprache not in fehlt and vertrag is not None and sprachmodul.platzhalter(katalog[code]) != vertrag:
+                befunde.append(f"Parameter weichen ab ({sprache}): {code}")
+    for sprache, katalog in kataloge.items():
+        for code in sorted(katalog.keys() - je.keys()):
+            if code.startswith("msg."):
+                befunde.append(f"Nicht registriert ({sprache}): {code}")
+    for befund in befunde:
+        print(befund)
+    print(f"{len(je) - len(fehlend)} von {len(je)} Meldungscodes mit DE- und EN-Text, {len(befunde)} weitere Befunde")
+    return 1 if fehlend or befunde else 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--csv", type=Path, default=ROOT / "docs/i18n/meldungscodes.csv")
     ap.add_argument("--check", action="store_true", help="Verträge, Schreibweise, Pfade, Zeilen ohne Zuordnung")
     ap.add_argument("--abdeckung", action="store_true", help="Meldungsstellen ohne Zuordnung in einem Bogen")
+    ap.add_argument("--katalog", action="store_true", help="DE- und EN-Texte und öffentliche Platzhalter pro Meldungscode")
     a = ap.parse_args()
     zo, befunde = lesen()
     je = pruefen(zo, befunde)
+    if a.katalog:
+        return katalogpruefung(je, befunde)
     if a.abdeckung:
         gedeckt = {s for x in zo if x.behandlung is not None or any(NAME.fullmatch(c) for c in x.codes)
                    for s in x.stellen}

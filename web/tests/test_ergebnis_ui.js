@@ -26,6 +26,26 @@ function umgebung(aktiv='C'){
 }
 async function testen(){
  {
+  const en=JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n/en.json'),'utf8'));
+  let sprache='en';const anfragen=[];
+  const c={URLSearchParams,metaCache:{},KATALOG:{gruppen:['Luft'],gruppen_titel:{Luft:'Air'},groessen:{wind:{gruppe:'Luft',erklaerung:en['quantity.wind.explanation']}}},
+   besc:String,KCSprache:{sprache:()=>sprache,t:(k,p={})=>(en[k]||k).replace(/\{(\w+)\}/g,(m,n)=>p[n]??m)},
+   api:async p=>{anfragen.push(p);return{groessen:{wind:'Wind (m/s)','roh|xy|unbekannt|0':'unbekannt'}}}};
+  vm.createContext(c);
+  vm.runInContext(abschnitt('function sprachPfad(','function groesseFuer('),c);
+  vm.runInContext(abschnitt('function katalogEintrag(','function perzentil('),c);
+  const m=await c.meta('f');
+  assert.equal(anfragen[0],'/api/ergebnis/meta?fall=f&sprache=en');
+  assert.equal(c.sprachPfad('/api/groessen'),'/api/groessen?sprache=en');
+  const optionen=c.groessenGruppen(Object.entries(m.groessen),'erg:');
+  assert(optionen.includes('label="Results · Air"'));
+  assert(optionen.includes('label="Results · Raw output"'));
+  assert(optionen.includes('value="erg:wind" title="'+en['quantity.wind.explanation']+'"'));
+  sprache='de';
+  await c.meta('f',true);
+  assert.equal(anfragen[1],'/api/ergebnis/meta?fall=f');
+ }
+ {
   const {c,$}=umgebung();c.verlinkterFall='alter_test';const bestand={fall:'alter_test',szenario_name:'test',status:{zustand:'fertig'},les_ortszeit:[9,18]};
   c.api=async p=>p==='/api/faelle'?[bestand]:p.startsWith('/api/faelle?')?[]:{laeufe:[]};
   await c.faelleLaden(false);assert($('efall').innerHTML.includes('alter_test'),'Altfall-Direktlink fehlt in Ergebnissen');

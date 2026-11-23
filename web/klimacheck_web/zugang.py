@@ -76,20 +76,18 @@ def pruefen(eingabe: str) -> bool:
 
 SEITE = """<!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck – Anmelden</title>
+<title data-i18n="ui.login.page_title">KlimaCheck – Anmelden</title>
 <style>body{font-family:system-ui,sans-serif;max-width:26rem;margin:4rem auto;padding:0 1rem;color:#222}
 input,button{font:inherit;padding:.4rem .6rem}input{width:100%;box-sizing:border-box;margin:.5rem 0}
 #m{color:#a00;min-height:1.2em}</style></head><body>
-<h1>KlimaCheck</h1>
-<p>Dieser Rechner greift über das Netz auf den KlimaCheck-Server zu. Bitte den Zugangsschlüssel
-eingeben (steht auf dem Server in <code>~/.config/klimacheck/umgebung.sh</code>, Zeile
-<code>KC_ZUGANG</code>).</p>
-<form id="f"><input id="s" type="password" autocomplete="current-password" placeholder="Zugangsschlüssel" autofocus>
-<button>Anmelden</button></form><p id="m"></p>
-<script>
+<h1>KlimaCheck</h1><span id="sprachwahl" data-sprachwahl-ohne-neuladen></span>
+<p><span data-i18n="ui.login.lan_prompt">Dieser Rechner greift über das Netz auf den KlimaCheck-Server zu. Bitte den Zugangsschlüssel eingeben (steht auf dem Server in</span> <code>~/.config/klimacheck/umgebung.sh</code><span data-i18n="ui.login.lan_key_context">, Zeile</span> <code>KC_ZUGANG</code><span data-i18n="ui.login.lan_key_end">).</span></p>
+<form id="f"><input id="s" type="password" autocomplete="current-password" placeholder="Zugangsschlüssel" data-i18n-placeholder="ui.login.lan_key" autofocus>
+<button data-i18n="ui.login.submit">Anmelden</button></form><p id="m"></p>
+<script src="/sprache.js"></script><script>
 document.getElementById('f').onsubmit=async e=>{e.preventDefault();
  const r=await fetch('/api/anmelden',{method:'POST',headers:{'Content-Type':'application/json'},
   body:JSON.stringify({schluessel:document.getElementById('s').value})});
- if(r.ok){location.href='/'}else{const d=await r.json().catch(()=>({}));document.getElementById('m').textContent=d.detail||'Abgelehnt'}};
+ if(r.ok){location.href='/'}else{const d=await r.json().catch(()=>({}));document.getElementById('m').textContent=globalThis.KCSprache?.meldung(d,'ui.login.denied','Anmeldung abgelehnt')||(d.detail||'Anmeldung abgelehnt')}};
 </script><script src="/anmeldelink.js"></script></body></html>
 """

@@ -58,7 +58,7 @@ Folgende Stellen gehören nur zu Modell 1 und entfallen (keine Codes):
 | `benutzer.py` | 515 | Anmeldeseite mit Tokenfeld (`SEITE`) | entfällt (Modell 1) |
 | `zugaenge.py` | 482, 503, 513, 524 | `migrieren`: Meldungen des Migrationswerkzeugs; bleiben als englischer Text im Code (Werkzeug, Schicht 5b), keine Codes | englisch im Code (Werkzeug) |
 | `server.py` | 69, 152–166, 173–178 | Kontenprüfung und Projektzuordnung von Modell 1, darunter Z. 158, 160 | entfällt (Modell 1) |
-| `server.py` | 450, 509, 516, 582, 616, 622, 880, 884, 900, 905, 911, 914, 1072, 1076, 1079, 1085 | Arbeitsräume, Registrierung, Tokenanmeldung, Selbstlöschen (Z. 616 „Kein individueller Tokenzugang im LAN-Modus“ verweist auf Modell 1), Einzelfreigabe von Läufen, alte Nutzerliste | entfällt (Modell 1) |
+| `server.py` | 450, 509, 516, 616, 622, 880, 884, 900, 905, 911, 914, 1072, 1076, 1079, 1085 | Arbeitsräume, Registrierung, Selbstlöschen (Z. 616 „Kein individueller Tokenzugang im LAN-Modus“ verweist auf Modell 1), Einzelfreigabe von Läufen, alte Nutzerliste | entfällt (Modell 1) |
 
 **Rückwirkung auf frühere Bögen (nachgetragen):**
 - Prüfbogen 3, E: `server.py` Z. 158 („Gemeinsame Wetterprofile werden vom Admin gepflegt“) liegt in der Kontenprüfung
@@ -87,6 +87,9 @@ Folgende Stellen gehören nur zu Modell 1 und entfallen (keine Codes):
 | server 618 | Zugänge verwaltet die Administration; bitte dort melden | `msg.access.managed_by_admin` | – | |
 | benutzer 38 | KC_PUBLIC_MODE muss 0 oder 1 sein | `msg.access.public_mode_invalid` | `env_var` = `KC_PUBLIC_MODE`, `allowed` = [0, 1] | |
 | benutzer 233 | Zugang nicht gefunden (Hinweise bestätigen) | `msg.access.access_not_found` | – (ohne Parameter) | |
+| server 569 | Datenschutzhinweise nach erfolgreicher Zugangskontrolle geändert | `msg.access.privacy_notice_changed` | – | |
+| server 570 | Datenschutzhinweise nach erfolgreicher Zugangskontrolle erstmals bestätigen | `msg.access.privacy_notice_required` | – | |
+| server 582 | Zugangstoken ungültig oder kein gültiges Profil zugeordnet | `msg.access.legacy_token_rejected` | – | Nur im bestehenden Modell-1-Kompatibilitätspfad |
 
 **Gleiche Antwort bei jedem Anmeldefehler:** Unbekanntes Login, falsches Passwort, inaktiver Zugang und Zugang ohne
 Profil ergeben heute denselben Text (`zugaenge.py` Z. 278–284, `server.py` Z. 561–565). Das bleibt so: ein Code, keine
@@ -185,7 +188,7 @@ festem Text: Schicht 1 (Oberfläche), eigener Bogen.
 | | Anzahl |
 |---|---:|
 | Stellen nur Modell 1, entfallen | 71 (`benutzer.py` 47, `server.py` 24) |
-| aktive Codes `msg.access.*` (B–F) | 60, davon 2 nur für den LAN-Zugang (`lan_key_wrong`, `lan_key_not_set`; `public_mode_invalid` betrifft die Wahl des Betriebswegs insgesamt); gegenüber der ersten Fassung entfällt `model_2_required`, hinzu kommt `admin_access_not_found` |
+| Codes `msg.access.*` (B–F) | 63, davon 2 nur für den LAN-Zugang (`lan_key_wrong`, `lan_key_not_set`). Die Bestätigung der Datenschutzhinweise hat zwei Codes. `legacy_token_rejected` gilt für den Kompatibilitätspfad von Modell 1. |
 | reserviert, nicht aktiv | `msg.access.admin_only` |
 | `msg.common.*` | 2 Codes an 3 Aufrufstellen (`boolean_required`; `json_object_expected` zweimal) |
 | Wertcodes statt Text (Ersteller) | 2 |

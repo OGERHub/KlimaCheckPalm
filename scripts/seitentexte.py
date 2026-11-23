@@ -10,6 +10,8 @@
       sie als ui.js.* in de.json ein; bei index.html nur den Skriptteil. Andere Literale bleiben unberührt.
   python3 scripts/seitentexte.py fehlend > fehlend.json
       ui.page.*- und ui.js.*-Schlüssel ohne englischen Text, als JSON {schluessel: deutscher Text} zum Übersetzen.
+  python3 scripts/seitentexte.py fehlend --alle
+      alle deutschen Schlüssel ohne englischen Text. Statt --alle ist ein Präfix wie permission. möglich.
   python3 scripts/seitentexte.py uebernehmen uebersetzt.json
       englische Texte {schluessel: text} nach en.json übernehmen (Platzhalter müssen gleich sein).
 """
@@ -124,9 +126,10 @@ def skript(pfad):
     print(anzahl, "Literale umschlossen in", pfad)
 
 
-def fehlend():
+def fehlend(praefixe=(PRAEFIX, JS_PRAEFIX)):
     de, en = katalog("de"), katalog("en")
-    print(json.dumps({k: v for k, v in sorted(de.items()) if k.startswith((PRAEFIX, JS_PRAEFIX)) and k not in en}, ensure_ascii=False, indent=1))
+    print(json.dumps({k: v for k, v in sorted(de.items()) if k.startswith(praefixe) and k not in en},
+                     ensure_ascii=False, indent=1))
 
 
 def uebernehmen(datei):
@@ -151,7 +154,12 @@ if __name__ == "__main__":
     elif befehl == ["skript"] and len(sys.argv) == 3:
         skript(sys.argv[2])
     elif befehl == ["fehlend"]:
-        fehlend()
+        if len(sys.argv) == 2:
+            fehlend()
+        elif len(sys.argv) == 3:
+            fehlend(("" if sys.argv[2] == "--alle" else sys.argv[2],))
+        else:
+            raise SystemExit(__doc__)
     elif befehl == ["uebernehmen"] and len(sys.argv) == 3:
         uebernehmen(sys.argv[2])
     else:

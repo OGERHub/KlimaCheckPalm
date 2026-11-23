@@ -513,51 +513,51 @@ def aufloesen(d, cookie, konfiguration):
 
 
 SEITE = """<!doctype html><html lang="de"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>KlimaCheck – Anmelden</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title data-i18n="ui.login.page_title">KlimaCheck – Anmelden</title>
 <style>html{min-height:100%;background:#eef3f3 url('/kc_logo.png') center/contain no-repeat fixed}body{font:16px system-ui,sans-serif;max-width:26rem;margin:4rem auto;padding:1.5rem;color:#202d32;background:rgba(255,255,255,.9);border-radius:12px}
 input,button{font:inherit;padding:.5rem}input{width:100%;box-sizing:border-box;margin:.6rem 0}input[type=checkbox]{width:auto;margin-right:.5rem}.hinweise{display:block;margin:.8rem 0;line-height:1.5}#m{color:#a8231c}</style>
-</head><body><h1>KlimaCheck</h1><p>Bitte das persönliche Zugangstoken oder das Token deiner Gruppe eingeben.</p>
-<form id="f"><label>Zugangstoken <input id="s" type="password" autocomplete="current-password" required></label>
-<p><a href="/datenschutz" target="_blank" rel="noopener">Impressum und Datenschutzhinweise</a> <small>(einmal bestätigen; erneut nur, wenn sie sich ändern)</small></p>
-<div id="hinweisblock" hidden><label class="hinweise"><input id="hinweise" type="checkbox">Ich habe die Hinweise zur Kenntnis genommen. Beim Löschen meines Zugangs bleiben Projekte und Ergebnisse sowie deren offene Lizenzen erhalten.</label></div>
-<button>Anmelden</button></form><p id="m" role="status"></p><a href="/admin">Admin-Anmeldung</a>
-<details><summary>Zugang beantragen</summary>
-<form id="registrierung"><label>E-Mail-Adresse <input id="regmail" type="email" autocomplete="email" maxlength="254" required></label>
-<label>Arbeitsalias <input id="regalias" autocomplete="nickname" maxlength="60" required></label>
-<p>Die Adresse dient der Administration zur Zuordnung. In der Anwendung arbeitest du unter deinem Alias.</p>
-<label class="hinweise"><input id="reghinweise" type="checkbox" required>Ich habe die oben verlinkten Datenschutzhinweise zur Kenntnis genommen.</label>
-<button>Registrierung anfragen</button><p id="regmeldung" role="status"></p></form></details>
-<script>document.getElementById('f').onsubmit=async e=>{e.preventDefault();const m=document.getElementById('m');
+</head><body><h1>KlimaCheck</h1><span id="sprachwahl" data-sprachwahl-ohne-neuladen></span><p data-i18n="ui.login.token_prompt">Bitte das persönliche Zugangstoken oder das Token deiner Gruppe eingeben.</p>
+<form id="f"><label><span data-i18n="ui.login.token">Zugangstoken</span> <input id="s" type="password" autocomplete="current-password" required></label>
+<p><a href="/datenschutz" target="_blank" rel="noopener" data-i18n="ui.login.privacy">Impressum und Datenschutzhinweise</a> <small data-i18n="ui.login.privacy_once">(einmal bestätigen; erneut nur, wenn sie sich ändern)</small></p>
+<div id="hinweisblock" hidden><label class="hinweise"><input id="hinweise" type="checkbox"><span data-i18n="ui.login.privacy_read_legacy">Ich habe die Hinweise zur Kenntnis genommen. Beim Löschen meines Zugangs bleiben Projekte und Ergebnisse sowie deren offene Lizenzen erhalten.</span></label></div>
+<button data-i18n="ui.login.submit">Anmelden</button></form><p id="m" role="status"></p><a href="/admin" data-i18n="ui.login.admin">Admin-Anmeldung</a>
+<details><summary data-i18n="ui.login.register">Zugang beantragen</summary>
+<form id="registrierung"><label><span data-i18n="ui.login.email">E-Mail-Adresse</span> <input id="regmail" type="email" autocomplete="email" maxlength="254" required></label>
+<label><span data-i18n="ui.login.alias">Arbeitsalias</span> <input id="regalias" autocomplete="nickname" maxlength="60" required></label>
+<p data-i18n="ui.login.register_alias_help">Die Adresse dient der Administration zur Zuordnung. In der Anwendung arbeitest du unter deinem Alias.</p>
+<label class="hinweise"><input id="reghinweise" type="checkbox" required><span data-i18n="ui.login.register_privacy_read">Ich habe die oben verlinkten Datenschutzhinweise zur Kenntnis genommen.</span></label>
+<button data-i18n="ui.login.register_submit">Registrierung anfragen</button><p id="regmeldung" role="status"></p></form></details>
+<script src="/sprache.js"></script><script>document.getElementById('f').onsubmit=async e=>{e.preventDefault();const m=document.getElementById('m');
 try{const r=await fetch('/api/anmelden',{method:'POST',headers:{'Content-Type':'application/json'},
 body:JSON.stringify({schluessel:document.getElementById('s').value,hinweise_gelesen:document.getElementById('hinweise').checked})});
-if(r.ok){location.href='/'}else{const d=await r.json();m.textContent=d.detail||'Anmeldung abgelehnt';
+if(r.ok){location.href='/'}else{const d=await r.json();m.textContent=globalThis.KCSprache?.meldung(d,'ui.login.denied','Anmeldung abgelehnt')||(d.detail||'Anmeldung abgelehnt');
  if(r.status===409&&d.hinweise_noetig){const h=document.getElementById('hinweise');document.getElementById('hinweisblock').hidden=false;h.required=true;h.focus()}}}
-catch(e){m.textContent='Anmeldung nicht erreichbar. Bitte erneut versuchen.'}};
+catch(e){m.textContent=globalThis.KCSprache?.meldung({},'ui.login.offline','Anmeldung nicht erreichbar. Bitte erneut versuchen.')||'Anmeldung nicht erreichbar. Bitte erneut versuchen.'}};
 document.getElementById('registrierung').onsubmit=async e=>{
  e.preventDefault();const form=e.currentTarget,b=form.querySelector('button'),m=document.getElementById('regmeldung');b.disabled=true;
  try{const r=await fetch('/api/registrieren',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
   email:document.getElementById('regmail').value,alias:document.getElementById('regalias').value,
   hinweise_gelesen:document.getElementById('reghinweise').checked})});
-  const d=await r.json();m.textContent=r.ok?d.meldung:d.detail||'Registrierung nicht möglich';if(r.ok)form.reset()
- }catch(e){m.textContent='Registrierung ist derzeit nicht erreichbar.'}finally{b.disabled=false}
+  const d=await r.json();m.textContent=r.ok?(globalThis.KCSprache?.meldung(d,'ui.login.registration_sent',d.meldung)||d.meldung):(globalThis.KCSprache?.meldung(d,'ui.login.registration_failed','Registrierung nicht möglich')||d.detail||'Registrierung nicht möglich');if(r.ok)form.reset()
+ }catch(e){m.textContent=globalThis.KCSprache?.meldung({},'ui.login.registration_offline','Registrierung ist derzeit nicht erreichbar.')||'Registrierung ist derzeit nicht erreichbar.'}finally{b.disabled=false}
 };</script><script src="/anmeldelink.js"></script></body></html>"""
 
 
 # Zugangsmodell 2: Login und Passwort statt Token; Zugänge vergibt die Administration.
 SEITE_V2 = """<!doctype html><html lang="de"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>KlimaCheck – Anmelden</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title data-i18n="ui.login.page_title">KlimaCheck – Anmelden</title>
 <style>html{min-height:100%;background:#eef3f3 url('/kc_logo.png') center/contain no-repeat fixed}body{font:16px system-ui,sans-serif;max-width:26rem;margin:4rem auto;padding:1.5rem;color:#202d32;background:rgba(255,255,255,.9);border-radius:12px}
 input,button{font:inherit;padding:.5rem}input{width:100%;box-sizing:border-box;margin:.6rem 0}input[type=checkbox]{width:auto;margin-right:.5rem}.hinweise{display:block;margin:.8rem 0;line-height:1.5}#m{color:#a8231c}</style>
-</head><body><h1>KlimaCheck</h1><p>Bitte mit dem Login und Passwort deines Zugangs (persönlich oder Gruppe) anmelden.</p>
-<form id="f"><label>Login <input id="l" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
-<label>Passwort <input id="s" type="password" autocomplete="current-password" required></label>
-<p><a href="/datenschutz" target="_blank" rel="noopener">Impressum und Datenschutzhinweise</a> <small>(einmal bestätigen; erneut nur, wenn sie sich ändern)</small></p>
-<div id="hinweisblock" hidden><label class="hinweise"><input id="hinweise" type="checkbox">Ich habe die Hinweise zur Kenntnis genommen.</label></div>
-<button>Anmelden</button></form><p id="m" role="status"></p>
-<p>Noch kein Zugang? Bitte bei der Projektleitung melden.</p><a href="/admin">Admin-Anmeldung</a>
-<script>document.getElementById('f').onsubmit=async e=>{e.preventDefault();const m=document.getElementById('m');
+</head><body><h1>KlimaCheck</h1><span id="sprachwahl" data-sprachwahl-ohne-neuladen></span><p data-i18n="ui.login.password_prompt">Bitte mit dem Login und Passwort deines Zugangs (persönlich oder Gruppe) anmelden.</p>
+<form id="f"><label><span data-i18n="ui.login.login">Login</span> <input id="l" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+<label><span data-i18n="ui.login.password">Passwort</span> <input id="s" type="password" autocomplete="current-password" required></label>
+<p><a href="/datenschutz" target="_blank" rel="noopener" data-i18n="ui.login.privacy">Impressum und Datenschutzhinweise</a> <small data-i18n="ui.login.privacy_once">(einmal bestätigen; erneut nur, wenn sie sich ändern)</small></p>
+<div id="hinweisblock" hidden><label class="hinweise"><input id="hinweise" type="checkbox"><span data-i18n="ui.login.privacy_read">Ich habe die Hinweise zur Kenntnis genommen.</span></label></div>
+<button data-i18n="ui.login.submit">Anmelden</button></form><p id="m" role="status"></p>
+<p data-i18n="ui.login.no_access">Noch kein Zugang? Bitte bei der Projektleitung melden.</p><a href="/admin" data-i18n="ui.login.admin">Admin-Anmeldung</a>
+<script src="/sprache.js"></script><script>document.getElementById('f').onsubmit=async e=>{e.preventDefault();const m=document.getElementById('m');
 try{const r=await fetch('/api/anmelden',{method:'POST',headers:{'Content-Type':'application/json'},
 body:JSON.stringify({login:document.getElementById('l').value,schluessel:document.getElementById('s').value,hinweise_gelesen:document.getElementById('hinweise').checked})});
-if(r.ok){location.href='/'}else{const d=await r.json();m.textContent=d.detail||'Anmeldung abgelehnt';
+if(r.ok){location.href='/'}else{const d=await r.json();m.textContent=globalThis.KCSprache?.meldung(d,'ui.login.denied','Anmeldung abgelehnt')||(d.detail||'Anmeldung abgelehnt');
  if(r.status===409&&d.hinweise_noetig){const h=document.getElementById('hinweise');document.getElementById('hinweisblock').hidden=false;h.required=true;h.focus()}}}
-catch(e){m.textContent='Anmeldung nicht erreichbar. Bitte erneut versuchen.'}};</script></body></html>"""
+catch(e){m.textContent=globalThis.KCSprache?.meldung({},'ui.login.offline','Anmeldung nicht erreichbar. Bitte erneut versuchen.')||'Anmeldung nicht erreichbar. Bitte erneut versuchen.'}};</script></body></html>"""

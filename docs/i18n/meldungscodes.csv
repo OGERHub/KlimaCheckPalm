@@ -27,6 +27,7 @@ msg.access.lan_key_not_set,access,env_var,,server.py:595,2d-zugang
 msg.access.lan_key_wrong,access,,,server.py:594,2d-zugang
 msg.access.legacy_baseline_fixed,access,,,zugaenge.py:448,2d-zugang
 msg.access.legacy_runs_not_archivable,access,,,benutzer.py:385,2d-zugang
+msg.access.legacy_token_rejected,access,,,server.py:582,2d-zugang
 msg.access.login_failed,access,,,server.py:561 server.py:565 zugaenge.py:282 zugaenge.py:284,2d-zugang
 msg.access.login_name_invalid,access,max_length min_length,,zugaenge.py:83,2d-zugang
 msg.access.login_name_taken,access,login,,zugaenge.py:234 zugaenge.py:372,2d-zugang
@@ -39,6 +40,8 @@ msg.access.observer_read_only,access,,,server.py:112,2d-zugang
 msg.access.owner_only,access,resource,,server.py:127,2d-zugang
 msg.access.password_length,access,max_length min_length,,zugaenge.py:47,2d-zugang
 msg.access.permission_denied,access,permission,,profile.py:449 profile.py:479 profile.py:484 profile.py:486 profile.py:488 profile.py:527 profile.py:533 server.py:1650 server.py:1681,2c-rezept-antrieb 2e-unterrichtsprofil
+msg.access.privacy_notice_changed,access,,,server.py:569,2d-zugang
+msg.access.privacy_notice_required,access,,,server.py:570,2d-zugang
 msg.access.project_id_generation_failed,access,,,server.py:1112,2d-zugang
 msg.access.project_id_invalid,access,,,zugaenge.py:412,2d-zugang
 msg.access.project_id_taken,access,project_id,,zugaenge.py:342,2d-zugang

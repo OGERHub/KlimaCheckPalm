@@ -69,7 +69,7 @@ class ErgebnisUI(unittest.TestCase):
                         "bio_mrt": "T_mrt (°C)", "bio_mrt_av": "T_mrt (°C) – Mittel",
                         "bio_perct": "PT (°C)", "utci": "UTCI (°C)", "utci_av": "UTCI (°C) – Mittel"}
 
-            def meta(_, f):
+            def meta(_, f, *, sprache="de"):
                 t = list(range(0, (6 if f == "a" else stand["bis"]) * 3600 + 1, 3600))
                 gs = {g: v for g, v in groessen.items() if not (f == "b" and stand["oberflaeche_b"]
                       and (g.endswith("_av") or g in ("bio_perct", "ta2m")))}

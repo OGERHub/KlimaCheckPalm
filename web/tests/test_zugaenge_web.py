@@ -60,10 +60,28 @@ class ZugangsmodellZwei(unittest.TestCase):
     def test_anmeldeseite_und_falsches_passwort(self):
         code, _, seite = self.req('GET', '/anmelden')
         self.assertEqual(code, 200)
-        self.assertIn('autocomplete="username"', seite.decode() if isinstance(seite, bytes) else seite)
+        seite = seite.decode() if isinstance(seite, bytes) else seite
+        self.assertIn('autocomplete="username"', seite)
+        self.assertIn('data-i18n="ui.login.password"', seite)
+        status, _, katalog = self.req('GET', '/api/sprache/en')
+        self.assertEqual(status, 200)
+        self.assertEqual(katalog['texte']['ui.login.password'], 'Password')
         code, _, _ = self.req('POST', '/api/anmelden', {'login': 'gruppe', 'schluessel': 'falsch', 'hinweise_gelesen': True})
         self.assertEqual(code, 403)
         self.assertEqual(self.req('GET', '/api/standorte')[0], 403)                     # ohne Sitzung
+
+    def test_anmeldefehler_englisch_ohne_offenlegung_des_logins(self):
+        antworten = []
+        for login in ('gruppe', 'unbekannt'):
+            code, kopf, antwort = self.req('POST', '/api/anmelden', {'login': login, 'schluessel': 'falsch'},
+                                            cookie='kc_sprache=en')
+            self.assertEqual(code, 403)
+            self.assertNotIn(b'set-cookie', kopf)
+            antworten.append(antwort)
+        self.assertEqual(antworten[0], antworten[1])
+        self.assertEqual(antworten[0]['detail'], 'Login oder Passwort falsch')
+        self.assertEqual(antworten[0]['message'], {'code': 'msg.access.login_failed', 'params': {},
+                                                  'text': 'Incorrect login or password'})
 
     def test_startseite_ohne_sitzung_zeigt_anmeldung_modell_zwei(self):
         code, _, seite = self.req('GET', '/')
@@ -78,6 +96,7 @@ class ZugangsmodellZwei(unittest.TestCase):
         q = {'login': 'gruppe', 'schluessel': 'gruppe_passwort'}
         code, kopf, antwort = self.req('POST', '/api/anmelden', q)
         self.assertEqual((code, antwort.get('hinweise_noetig')), (409, True))   # erst nach geprüftem Passwort
+        self.assertEqual(antwort['message']['code'], 'msg.access.privacy_notice_required')
         self.assertNotIn(b'set-cookie', kopf)
         self.assertEqual(self.req('POST', '/api/anmelden', {'login': 'gruppe', 'schluessel': 'falsch'})[0], 403)
         self.anmelden('gruppe')                                                    # mit Kästchen: gespeichert

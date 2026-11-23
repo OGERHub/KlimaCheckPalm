@@ -32,7 +32,7 @@ Ohne 5b, 6 und 7 bleiben rund **2300 Texte** für das deutsche Sprachmodul (Schi
   benannten Platzhaltern `{name}` (snake_case), ohne Umwandlung (`!r`) und ohne Formatangabe (`:.2f`); literale
   Klammern verdoppelt (`{{`, `}}`), in der Ausgabe einfach. `{x!r}` und `{x:.2f}` dürfen nur im Inventar
   (`meldungsliste.csv`) stehen, das alte Ausgabeformate wiedererkennen muss; typisierte Meldungsparameter folgen der
-  Grammatik der Sprachdateien. Vollständig geführte Sprachen (`VOLLSTAENDIG`, heute nur `de`) haben exakt die
+  Grammatik der Sprachdateien. Vollständig geführte Sprachdateien (`VOLLSTAENDIG`, `de` und `en`) haben exakt die
   deutsche Schlüsselmenge; andere dürfen Lücken haben, die der Test ausweist und die auf Deutsch zurückfallen.
 - Platzhalter `{name}` für Parameter von Meldungen. Zahlen und Einheiten werden dort formatiert, wo der Text ausgegeben
   wird: im Browser von der Oberfläche, bei serverseitigem HTML, README und GeoTIFF-Titeln vom jeweiligen Export.

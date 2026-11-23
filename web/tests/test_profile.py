@@ -137,6 +137,17 @@ class ProfilAPI(unittest.TestCase):
         profile.Profile(self.pfad).speichern(self.d)
         return self.d["profile"]["unterricht"]
 
+    def test_fallformular_rechenfehler_hat_code_wert_und_englischen_feldtitel(self):
+        code, _, antwort = self.api("POST", "/api/fall/formular", {
+            "standort": "hof", "szenario": "ist", "rechnung": {"puffer": 20},
+        }, headers={"cookie": "kc_sprache=en"})
+        self.assertEqual(code, 400)
+        self.assertEqual(antwort["detail"], "puffer: außerhalb 0.25 bis 10")
+        self.assertEqual(antwort["message"], {
+            "code": "msg.common.out_of_range", "params": {"field": "simulation.buffer_factor", "min": 0.25, "max": 10},
+            "text": "Buffer: outside the range from 0.25 to 10",
+        })
+
     def job(self, name="alt", sid="hof", status="gebaut"):
         job = self.sp.k.jobs / name
         job.mkdir(parents=True)

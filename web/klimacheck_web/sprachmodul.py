@@ -17,7 +17,7 @@ from pathlib import Path
 
 ORDNER = Path(__file__).with_name("i18n")
 RUECKFALL = "de"
-VOLLSTAENDIG = ("de",)                     # Sprachen, deren Schlüsselmenge exakt der deutschen entsprechen muss
+VOLLSTAENDIG = ("de", "en")                # Sprachen, deren Schlüsselmenge exakt der deutschen entsprechen muss
 NAME = re.compile(r"[a-z][a-z0-9_]*\Z")
 
 

@@ -10,6 +10,7 @@ Rechenkern. Lokal starten:
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 import threading
 import json
 import uuid
@@ -19,10 +20,11 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, StrictBool
 
-from . import benutzer, besuche, ergebnisse, lieferung, neuigkeiten, plan, profile, schnitte, werkzeuge, zugang
+from . import benutzer, besuche, ergebnisse, lieferung, neuigkeiten, plan, profile, schnitte, sprachmodul, werkzeuge, wertelisten, zugang
 from . import zugaenge as za
 from .batch import Batches
 from .speicher import Speicher
+from klimacheck_core.meldungen import Meldung
 
 VERSION = "1.0.0"
 app = FastAPI(title=f"KlimaCheck Web {VERSION}")
@@ -31,6 +33,7 @@ bt = Batches(sp, sp.k.batches)
 kontakte = besuche.Besuche()
 STATIC = Path(__file__).parent / "static"
 OBERFLAECHE_SPRACHEN = ("de", "en")
+Oberflaechensprache = Literal["de", "en"]
 
 
 def profil_speicher():
@@ -335,6 +338,8 @@ def _baumnamen():
 def _fehler(fn):
     try:
         return fn()
+    except Meldung:
+        raise
     except profile.Konflikt as e:
         raise HTTPException(status_code=409, detail=str(e)) from e
     except profile.Verboten as e:
@@ -369,6 +374,8 @@ async def zugang_pruefen(request: Request, call_next):
     host = request.client.host if request.client else None
     koepfe = request.headers
     pfad = request.url.path
+    if request.method == "GET" and pfad in tuple(f"/api/sprache/{code}" for code in OBERFLAECHE_SPRACHEN):
+        return await call_next(request)
     admin = profile.ist_admin(request.cookies.get(profile.COOKIE))
     if (admin and request.cookies.get(ANSICHT) and not pfad.startswith(("/api/admin/", "/admin"))
             and pfad not in ("/api/abmelden",)):
@@ -527,16 +534,41 @@ class Anmeldung(BaseModel):
 _anmeldeversuche = {}  # Zugangsmodell 2: je Adresse höchstens zehn Fehlversuche pro Minute
 
 
-def _hinweise_nachfragen(eintrag, gelesen, **wer):
+def _sprachmeldung(request, code, status, params=None, *, detail=None, zusatz=None):
+    params = params or {}
+    sprache = request.cookies.get("kc_sprache", "de")
+    if sprache not in OBERFLAECHE_SPRACHEN:
+        sprache = "de"
+    anzeige = {key: ", ".join(map(str, value)) if isinstance(value, list) else value
+               for key, value in params.items()}
+    if "max" in anzeige and anzeige["max"] is None:
+        anzeige["max"] = "∞"
+    if "field" in anzeige:
+        feld = anzeige["field"]
+        katalog = sprachmodul.laden(sprache)
+        anzeige["field"] = katalog.get(f"field.{feld}.title", katalog.get(f"ui.field_title.{feld}", feld))
+    text = sprachmodul.text(code, anzeige, sprache)
+    deutsch = sprachmodul.text(code, params) if detail is None else detail
+    return JSONResponse({**(zusatz or {}), "detail": deutsch,
+                         "message": {"code": code, "params": params, "text": text}}, status_code=status)
+
+
+@app.exception_handler(Meldung)
+async def fachmeldung(request: Request, fehler: Meldung):
+    sp.protokolliere("abgelehnt", code=fehler.code, params=fehler.params)
+    return _sprachmeldung(request, fehler.code, 400, fehler.params, detail=str(fehler))
+
+
+def _hinweise_nachfragen(request, eintrag, gelesen, **wer):
     """Nach geprüftem Login: Kenntnisnahme der Datenschutzhinweise einmal je Fassung speichern. Fehlt sie und ist das
     Kästchen nicht markiert, 409 ohne Cookie; die Anmeldeseite zeigt dann das Kästchen. Vorher wird nichts verraten."""
     if benutzer.hinweise_bestaetigt(eintrag):
         return None
     if not gelesen:
         geaendert = bool(eintrag.get("hinweise"))
-        return JSONResponse({"hinweise_noetig": True, "detail": ("Die Datenschutzhinweise wurden geändert. " if geaendert else "")
-                             + "Bitte Impressum und Datenschutzhinweise einmal zur Kenntnis nehmen, das Kästchen markieren "
-                               "und erneut anmelden."}, status_code=409)
+        code = ("msg.access.privacy_notice_changed"
+                if geaendert else "msg.access.privacy_notice_required")
+        return _sprachmeldung(request, code, 409, zusatz={"hinweise_noetig": True})
     benutzer_speicher().hinweise_bestaetigen(**wer)
     sp.protokolliere("hinweise_bestaetigt", fassung=benutzer.hinweise_fassung(), **wer)
     return None
@@ -554,7 +586,8 @@ def anmelden(q: Anmeldung, request: Request):
                     del _anmeldeversuche[k]
             seit, zahl = _anmeldeversuche.get(host, (jetzt, 0))
             if zahl >= 10:
-                raise HTTPException(status_code=429, detail="Zu viele Versuche. Bitte eine Minute warten.")
+                return _sprachmeldung(request, "msg.access.too_many_attempts", 429, {"wait_s": 60},
+                                       detail="Zu viele Versuche. Bitte eine Minute warten.")
         try:
             d = benutzer_speicher().lesen()
             z, cookie = za.anmelden(d, q.login or "", q.schluessel, profile.sitzungsschluessel(), int(time.time()))
@@ -563,10 +596,10 @@ def anmelden(q: Anmeldung, request: Request):
         except (za.KeinZugang, ValueError, OSError, KeyError, TypeError):
             with _admin_sperre:
                 _anmeldeversuche[host] = (seit, zahl + 1)
-            raise HTTPException(status_code=403, detail="Login oder Passwort falsch") from None
+            return _sprachmeldung(request, "msg.access.login_failed", 403)
         with _admin_sperre:
             _anmeldeversuche.pop(host, None)
-        nachfrage = _hinweise_nachfragen(z, q.hinweise_gelesen, zugang_id=z["id"])
+        nachfrage = _hinweise_nachfragen(request, z, q.hinweise_gelesen, zugang_id=z["id"])
         if nachfrage is not None:
             return nachfrage
         sp.protokolliere("angemeldet", zugang=z["login"])
@@ -580,8 +613,8 @@ def anmelden(q: Anmeldung, request: Request):
             if not z.get("konto"):
                 projektzuordnung_pruefen(z, z["profil"])
         except (ValueError, OSError, KeyError, TypeError):
-            raise HTTPException(status_code=403, detail="Zugangstoken ungültig oder kein gültiges Profil zugeordnet") from None
-        nachfrage = _hinweise_nachfragen(benutzer_speicher().lesen()["benutzer"][z["kennung"]], q.hinweise_gelesen,
+            return _sprachmeldung(request, "msg.access.legacy_token_rejected", 403)
+        nachfrage = _hinweise_nachfragen(request, benutzer_speicher().lesen()["benutzer"][z["kennung"]], q.hinweise_gelesen,
                                          kennung=z["kennung"])
         if nachfrage is not None:
             return nachfrage
@@ -592,8 +625,9 @@ def anmelden(q: Anmeldung, request: Request):
     host = zugang.absender(request.client.host if request.client else None, request.headers)
     if not zugang.pruefen(q.schluessel):
         sp.protokolliere("anmeldung_abgelehnt", rechner=host)
-        raise HTTPException(status_code=401, detail="Zugangsschlüssel falsch"
-                            if zugang.schluessel() else "Auf dem Server ist kein Zugangsschlüssel (KC_ZUGANG) gesetzt")
+        if zugang.schluessel():
+            return _sprachmeldung(request, "msg.access.lan_key_wrong", 401)
+        return _sprachmeldung(request, "msg.access.lan_key_not_set", 401, {"env_var": "KC_ZUGANG"})
     sp.protokolliere("angemeldet", rechner=host)
     r = JSONResponse({"ok": True})
     r.set_cookie(zugang.COOKIE, zugang.merkmal(zugang.schluessel()), max_age=zugang.GUELTIG_S,
@@ -667,7 +701,6 @@ def sprache_script():
 @app.get("/api/sprache/{sprache}")
 def sprachkatalog(sprache: str):
     """Oberflächentexte (Schicht 1): gewählte Sprache über dem deutschen Rückfall."""
-    from . import sprachmodul
     if sprache not in OBERFLAECHE_SPRACHEN:
         raise HTTPException(404, "Unbekannte Sprache")
     de = sprachmodul.laden(sprachmodul.RUECKFALL)
@@ -758,11 +791,15 @@ def admin_anmelden(q: AdminAnmeldung, request: Request):
                 del _admin_versuche[k]
         seit, zahl = _admin_versuche.get(host, (jetzt, 0))
         if zahl >= 5:
-            raise HTTPException(status_code=429, detail="Bitte eine Minute warten")
+            return _sprachmeldung(request, "msg.access.too_many_attempts", 429, {"wait_s": 60},
+                                   detail="Bitte eine Minute warten")
         if not profile.passwort_pruefen(q.passwort):
             _admin_versuche[host] = (seit, zahl + 1)
-            raise HTTPException(status_code=401, detail="Adminpasswort falsch" if profile.admin_eingerichtet()
-                                else "KC_ADMIN_PASSWORT ist auf dem Server noch nicht gesetzt")
+            if profile.admin_eingerichtet():
+                return _sprachmeldung(request, "msg.access.admin_password_wrong", 401)
+            return _sprachmeldung(request, "msg.access.admin_password_not_set", 401,
+                                   {"env_var": "KC_ADMIN_PASSWORT_HASH"},
+                                   detail="KC_ADMIN_PASSWORT ist auf dem Server noch nicht gesetzt")
         _admin_versuche.pop(host, None)
     r = JSONResponse({"ok": True})
     r.set_cookie(profile.COOKIE, profile.admin_cookie(), max_age=profile.GUELTIG_S,
@@ -964,7 +1001,7 @@ def freigaben_js():
 
 
 @app.get("/api/admin/katalog")
-def admin_katalog():
+def admin_katalog(sprache: Oberflaechensprache = "de"):
     import json
     reihen = sp.messreihen()
     baumkatalog, baumhinweis = [], ""
@@ -979,10 +1016,13 @@ def admin_katalog():
                                 "bibliothek": g["gattung"] in repo_gattungen})
     except (RuntimeError, ImportError, OSError, ValueError) as e:
         baumhinweis = f"Baumbibliothek kann nicht vollständig aufgelöst werden: {e}. Gespeicherte Vorlagen bleiben erhalten."
-    return {"werkzeuge": profile.WERKZEUGE, "rechte": profile.RECHTE, "auswertungen": profile.AUSWERTUNGEN,
+    return {"werkzeuge": wertelisten.beschriftungen(wertelisten.WERKZEUGE, sprache),
+            "rechte": wertelisten.beschriftungen(wertelisten.RECHTE, sprache),
+            "auswertungen": wertelisten.beschriftungen(wertelisten.AUSWERTUNGEN, sprache),
             "profilvorlagen": profile.pruefe(json.loads(profile.VORLAGE.read_text(encoding="utf-8")))["profile"],
-            "baumkatalog": baumkatalog, "baumhinweis": baumhinweis, "baumnamen": _baumnamen(),
-            "materialien": {m["name"]: m["name"] for m in sp.katalog["materialien"].values()},
+            "baumkatalog": baumkatalog, "baumhinweis": baumhinweis,
+            "baumnamen": {g: wertelisten.baumname(g, sprache) for g in _baumnamen()},
+            "materialien": {m["name"]: wertelisten.materialname(m["name"], sprache) for m in sp.katalog["materialien"].values()},
             "projekte": {s["id"]: s.get("name") or s["id"] for s in sp.standorte()},
             "wetter": {a["name"]: a["name"] for a in sp.antriebe()} | {r["id"]: r["name"] for r in reihen},
             "messreihen": [r["id"] for r in reihen],
@@ -1040,16 +1080,17 @@ def health():
 
 
 @app.get("/api/katalog")
-def katalog():
+def katalog(sprache: Oberflaechensprache = "de"):
     k = sp.katalog
     return {"version": k["katalog_version"],
-            "materialien": [{"code": int(c), "name": m["name"], "palm": m.get("palm_name")}
+            "materialien": [{"code": int(c), "name": m["name"], "palm": m.get("palm_name"),
+                             "bezeichnung": wertelisten.materialname(m["name"], sprache)}
                             for c, m in k["materialien"].items()],
             "dichten": [d for d in k["kronendichte_lad_m2_m3"] if d != "hinweis"]}
 
 
 @app.get("/api/gattungen")
-def gattungen():
+def gattungen(sprache: Oberflaechensprache = "de"):
     """PALM-Baumgattungen (palm_csd tree_defaults) mit Vorgaben; Projektwerte markiert."""
     def lesen():
         from klimacheck_core.palm_baum import aufgeloest
@@ -1057,7 +1098,8 @@ def gattungen():
         namen = _baumnamen()
         for g in sp.gattungen():
             w, _ = aufgeloest({"gattung": g["gattung"]})
-            aus.append(dict(g, deutsch=namen.get(g["gattung"]), hoehe_m=w["hoehe"], kronendurchmesser_m=w["kronendurchmesser"],
+            aus.append(dict(g, deutsch=namen.get(g["gattung"]), bezeichnung=wertelisten.baumname(g["gattung"], sprache),
+                            hoehe_m=w["hoehe"], kronendurchmesser_m=w["kronendurchmesser"],
                             form=w["form"], lai_sommer=w["lai"]))
         return sorted(aus, key=lambda g: g["gattung"])
     return _fehler(lesen)
@@ -1412,17 +1454,30 @@ def werkzeuge_liste():
 
 
 @app.get("/api/parameter")
-def parameter_erklaert():
+def parameter_erklaert(sprache: Oberflaechensprache = "de"):
     """Erklärungen der Eingabefelder (klimacheck_web/parameter.json)."""
-    import json as jsonmod
-    return jsonmod.loads((Path(__file__).resolve().parent / "parameter.json").read_text(encoding="utf-8"))
+    katalog = json.loads(Path(__file__).with_name("parameter.json").read_text(encoding="utf-8"))
+    for feld in katalog["felder"].values():
+        schluessel = feld.pop("text_key")
+        feld["titel"] = sprachmodul.text(f"{schluessel}.title", sprache=sprache)
+        feld["kurz"] = sprachmodul.text(f"{schluessel}.short", sprache=sprache)
+        feld["text"] = sprachmodul.text(f"{schluessel}.text", sprache=sprache)
+    return katalog
 
 
 @app.get("/api/groessen")
-def groessen_katalog():
+def groessen_katalog(sprache: Oberflaechensprache = "de"):
     """Größenkatalog mit festen Farbskalen (klimacheck_web/groessen.json)."""
-    import json as jsonmod
-    return jsonmod.loads((Path(__file__).resolve().parent / "groessen.json").read_text(encoding="utf-8"))
+    katalog = json.loads(Path(__file__).with_name("groessen.json").read_text(encoding="utf-8"))
+    gruppencodes = {"Komfort": "comfort", "Luft": "air", "Oberfläche": "surface",
+                   "Strahlung": "radiation", "Energiebilanz": "energy_balance"}
+    katalog["gruppen_titel"] = {
+        gruppe: sprachmodul.text(f"quantity_group.{gruppencodes[gruppe]}", sprache=sprache)
+        for gruppe in katalog["gruppen"]
+    }
+    for groesse, eintrag in katalog["groessen"].items():
+        eintrag["erklaerung"] = sprachmodul.text(f"quantity.{groesse}.explanation", sprache=sprache)
+    return katalog
 
 
 @app.get("/api/impressum")
@@ -1545,8 +1600,10 @@ def groessen_bild(name: str):
 
 
 @app.get("/hilfe")
-def hilfe():
-    return FileResponse(STATIC / "hilfe.html", headers={"Cache-Control": "no-store"})
+def hilfe(request: Request):
+    en = STATIC / "hilfe.en.html"            # Sprachwahl der Oberfläche (Cookie aus sprache.js)
+    datei = en if request.cookies.get("kc_sprache") == "en" and en.exists() else STATIC / "hilfe.html"
+    return FileResponse(datei, headers={"Cache-Control": "no-store"})
 
 
 class Fall(BaseModel):
@@ -1864,9 +1921,9 @@ def lauf_status(fall: str):
 
 
 @app.get("/api/ergebnis/meta")
-def ergebnis_meta(fall: str):
+def ergebnis_meta(fall: str, sprache: Oberflaechensprache = "de"):
     def lesen():
-        m = dict(ergebnisse.meta(sp.k.jobs / sp._fall(fall), fall))
+        m = dict(ergebnisse.meta(sp.k.jobs / sp._fall(fall), fall, sprache=sprache))
         m["groessen"] = {g: n for g, n in m["groessen"].items() if profile.groesse_erlaubt(profile.AKTUELL.get(), g)}
         m["entsprechungen"] = {g: ergebnisse.entsprechung(m, g) for g in ergebnisse.GROESSEN
                                if profile.groesse_erlaubt(profile.AKTUELL.get(), g)}
@@ -2011,10 +2068,10 @@ def ergebnis_tiefe(b: Tiefe):
 
 
 @app.post("/api/ergebnis/bilanz")
-def ergebnis_bilanz(b: Bilanz):
+def ergebnis_bilanz(b: Bilanz, sprache: Oberflaechensprache = "de"):
     """Energiebilanz der Oberfläche (Strahlungsbilanz, fühlbar, latent, Boden) über den Tag an einem Ort."""
     def lesen():
-        m = ergebnisse.meta(sp.k.jobs / sp._fall(b.fall), b.fall)
+        m = ergebnisse.meta(sp.k.jobs / sp._fall(b.fall), b.fall, sprache=sprache)
         da = [g for g in ergebnisse.BILANZ if g in m["groessen"]]
         if not da:
             raise ValueError(f"{b.fall}: keine Energiebilanz in der Ausgabe (rad_net*, shf*, qsws*, ghf*)")

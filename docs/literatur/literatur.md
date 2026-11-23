@@ -76,6 +76,12 @@ Anders, J., & Maronga, B. (2025). Urban microscale simulations based on a Local 
 
 Anders, J., Schubert, S., Maronga, B., & Salim, M. (2025). Simplifying heat stress assessment: Evaluating meteorological variables as single indicators of outdoor thermal comfort in urban environments. *Building and Environment, 274*, Artikel 112658. https://doi.org/10.1016/j.buildenv.2025.112658 — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
 
+<a id="arnoldarboretumkatsura"></a>
+
+**`arnoldarboretumkatsura`**
+
+Arnold Arboretum of Harvard University (o. J.). *Katsura Tree*. https://arboretum.harvard.edu/plant-bios/katsura/ — Englischer Name für Cercidiphyllum, eingesehen am 23.11.2026
+
 <a id="batchvarova1991"></a>
 
 **`batchvarova1991`**
@@ -1353,6 +1359,12 @@ NOAA Global Monitoring Laboratory (o. J.). *Solar Calculation Details*. https://
 **`noilhan1989`**
 
 Noilhan, J., & Planton, S. (1989). A simple parameterization of land surface processes for meteorological models. *Monthly Weather Review, 117*(3), 536–549. https://doi.org/10.1175/1520-0493(1989)117%3C0536:ASPOLS%3E2.0.CO;2
+
+<a id="ncsucoffeetree"></a>
+
+**`ncsucoffeetree`**
+
+North Carolina Extension Gardener Plant Toolbox (o. J.). *Gymnocladus dioicus*. https://plants.ces.ncsu.edu/plants/gymnocladus-dioicus/ — Englischer Name Coffeetree, eingesehen am 23.11.2026
 
 <a id="oneclick_terms202611"></a>
 

@@ -11,6 +11,18 @@ from klimacheck_core import fallrezept as fr
 
 
 class Fallrezept(unittest.TestCase):
+    def test_rechenfehler_mit_parametervertrag(self):
+        from klimacheck_core.meldungen import Meldung
+        for werte, code, params in (
+            ({"puffer": 20}, "msg.common.out_of_range", {"field": "simulation.buffer_factor", "min": 0.25, "max": 10}),
+            ({"hmax": -1}, "msg.common.out_of_range", {"field": "simulation.h_max_m", "min": 0, "max": None}),
+            ({"von": 8, "bis": 10, "minuten": 121}, "msg.case_recipe.les_minutes_invalid", {"max_duration_min": 120}),
+            ({"unerwartet": True}, "msg.case_recipe.simulation_unknown_fields", {"fields": ["unerwartet"]}),
+        ):
+            with self.subTest(werte=werte), self.assertRaises(Meldung) as e:
+                fr.rechnung(werte)
+            self.assertEqual((e.exception.code, e.exception.params), (code, params))
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)

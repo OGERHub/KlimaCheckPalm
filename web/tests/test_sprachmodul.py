@@ -22,8 +22,10 @@ BOGEN = WEB.parent / "docs/i18n/sprachmodul-1-wertelisten.md"
 SCHLUESSEL = re.compile(r"^[a-z_]+(\.[A-Za-z0-9_:\-]+)+$")
 sys.path.insert(0, str(WEB))
 sys.path.insert(0, str(WEB.parent / "scripts"))
-from klimacheck_web import sprachmodul as sm  # noqa: E402
+from klimacheck_web import sprachmodul as sm, wertelisten  # noqa: E402
 import sprachmodul_schicht4 as s4  # noqa: E402
+import seitentexte  # noqa: E402
+import meldungscodes as mc  # noqa: E402
 
 # Festlegungen aus dem Bogen Schicht 4 (Abschnitt A)
 GRUPPEN = {"Komfort": "comfort", "Luft": "air", "Oberfläche": "surface", "Strahlung": "radiation",
@@ -111,6 +113,8 @@ class Sprachdateien(unittest.TestCase):
                 self.assertEqual(formfehler(sm._lade(p)), [])
 
     def test_andere_sprachen(self):
+        for sprache in sm.VOLLSTAENDIG:
+            self.assertTrue((I18N / f"{sprache}.json").is_file(), sprache)
         for p in sorted(I18N.glob("*.json")):
             if p.stem == "de":
                 continue
@@ -149,39 +153,56 @@ class Schicht4Abdeckung(unittest.TestCase):
             self.assertIn(k, self.de)
             self.assertFalse(any(self.de[k].endswith(e) for e in einheiten), k)
 
+    def test_ergebnisgroessen_in_beiden_sprachen(self):
+        en = sm.laden("en")
+        praefixe = ("quantity.", "quantity_group.", "quantity_preview.", "quantity_raw.", "ui.results.")
+        erwartet = {key for key in self.de if key.startswith(praefixe)}
+        self.assertFalse(erwartet - en.keys(), sorted(erwartet - en.keys()))
+
     def test_felder(self):
         p = json.loads((PAKET / "parameter.json").read_text(encoding="utf-8"))["felder"]
         self.assertEqual(set(self.zu["B"]), set(p))
         self.assertEqual(len(set(self.zu["B"].values())), len(p))                 # keine zwei Felder auf einen Schlüssel
         for alt, neu in self.zu["B"].items():
             with self.subTest(feld=alt):
+                self.assertEqual(p[alt]["text_key"], neu)
                 self.assertEqual(self.de[f"{neu}.title"], p[alt]["titel"])
                 self.assertEqual(self.de[f"{neu}.short"], p[alt]["kurz"])
                 self.assertEqual(self.de[f"{neu}.text"], p[alt]["text"])
         self.assertEqual(len([k for k in self.de if k.startswith("field.")]), 3 * len(p))
+        en = sm.laden("en")
+        fehlend = {key for key in self.de.keys() - en.keys() if key.startswith(("field.", "ui.field_help."))}
+        self.assertFalse(fehlend, sorted(fehlend))
 
     def test_rechte_werkzeuge_auswertungen(self):
         from klimacheck_web import profile
-        for gruppe, quelle in (("Recht", profile.RECHTE), ("Werkzeug", profile.WERKZEUGE),
-                               ("Auswertung", profile.AUSWERTUNGEN)):
+        for gruppe, quelle, ausgabe in (("Recht", profile.RECHTE, wertelisten.RECHTE),
+                                       ("Werkzeug", profile.WERKZEUGE, wertelisten.WERKZEUGE),
+                                       ("Auswertung", profile.AUSWERTUNGEN, wertelisten.AUSWERTUNGEN)):
+            self.assertEqual(ausgabe, {code: key for (typ, code), key in self.zu["C"].items() if typ == gruppe})
+            self.assertEqual(wertelisten.beschriftungen(ausgabe, "de"), quelle)
             for code, text in quelle.items():
                 with self.subTest(gruppe=gruppe, code=code):
                     self.assertEqual(self.de[self.zu["C"][(gruppe, code)]], text)
             self.assertEqual(len([1 for g, _ in self.zu["C"] if g == gruppe]), len(quelle))
 
     def test_materiallabels(self):
-        html = (PAKET / "static/index.html").read_text(encoding="utf-8")
-        mname = dict(re.findall(r"(\w+):'([^']*)'", re.search(r"const MNAME=\{(.*?)\};", html).group(1)))
-        self.assertEqual(set(self.zu["E"]), set(mname))
-        for name, text in mname.items():
+        self.assertEqual(wertelisten.MATERIALIEN, self.zu["E"])
+        werte = s4.schluessel_aus_bogen(BOGEN.read_text(encoding="utf-8"))
+        for name, key in self.zu["E"].items():
             with self.subTest(material=name):
-                self.assertEqual(self.de[self.zu["E"][name]], text)
+                self.assertEqual(wertelisten.materialname(name, "de"), werte[key])
+        self.assertEqual(wertelisten.materialname("granit_parktasche", "en"), "Granite parking bay")
+        self.assertEqual(wertelisten.materialname("fremde_kennung", "en"), "fremde_kennung")
 
     def test_baumnamen(self):
         n = json.loads((PAKET / "baumnamen.json").read_text(encoding="utf-8"))
         for gattung, name in n.items():
             self.assertEqual(self.de.get(f"species.{gattung}.name"), name, gattung)
+            self.assertEqual(wertelisten.baumname(gattung, "de"), name, gattung)
         self.assertEqual(len([k for k in self.de if k.startswith("species.")]), len(n))
+        self.assertEqual(wertelisten.baumname("Cercidiphyllum", "en"), "Katsura")
+        self.assertIsNone(wertelisten.baumname("FremdeGattung", "en"))
 
     def test_synchron_mit_bogen(self):
         import subprocess
@@ -199,6 +220,21 @@ class Meldungscodes(unittest.TestCase):
             r = subprocess.run([sys.executable, str(WEB.parent / "scripts" / "meldungscodes.py"), option],
                                capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, option + "\n" + r.stdout + r.stderr)
+
+    def test_katalog_verlangt_beide_texte_und_den_oeffentlichen_vertrag(self):
+        code = "msg.common.out_of_range"
+        stelle = mc.Zuordnung(bogen="test", zeile=1, oeffentlich=frozenset({"field"}))
+        vertrag = {code: [stelle]}
+        de = {code: "{field}: außerhalb des Bereichs"}
+        for en, status, text in (
+            ({}, 1, "Text fehlt (en)"),
+            ({code: "Outside the range"}, 1, "Parameter weichen ab (en)"),
+            ({code: "{field}: outside the range"}, 0, "1 von 1 Meldungscodes"),
+        ):
+            with self.subTest(en=en), patch.object(sm, "laden", side_effect={"de": de, "en": en}.__getitem__), \
+                    redirect_stdout(StringIO()) as ausgabe:
+                self.assertEqual(mc.katalogpruefung(vertrag, []), status)
+                self.assertIn(text, ausgabe.getvalue())
 
     def test_exportierte_parametervertraege(self):
         import subprocess
@@ -384,6 +420,33 @@ class Seitentexte(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertIn(key, en)
                 self.assertEqual(de[key], deutsch)
+
+    def test_festgelegte_englische_fachbegriffe(self):
+        """Terminologie aus den Prüfrunden zu Materiallisten und Szenarien sowie aus STATE.md."""
+        en = sm.laden("en")
+        begriffe = {
+            "ui.page.gdach_title": ("material record", "construction profile"),
+            "ui.page.gtyp_title": ("construction profile",),
+            "ui.page.gwand_title": ("material record", "construction profile"),
+            "ui.page.t_worauf_beim_vergleich_geachtet_werden": ("learning objective",),
+        }
+        for key, erwartet in begriffe.items():
+            for begriff in erwartet:
+                with self.subTest(key=key, begriff=begriff):
+                    self.assertIn(begriff, en[key])
+
+    def test_fehlende_uebersetzungen_pro_bereich(self):
+        de = {"field.one.title": "Ein Feld", "ui.page.menu": "Menü", "permission.open": "Öffnen"}
+        en = {"ui.page.menu": "Menu"}
+        with patch.object(seitentexte, "katalog", side_effect={"de": de, "en": en}.__getitem__):
+            for praefixe, erwartet in (
+                ((), {}),
+                (("permission.",), {"permission.open": "Öffnen"}),
+                (("",), {"field.one.title": "Ein Feld", "permission.open": "Öffnen"}),
+            ):
+                with self.subTest(praefixe=praefixe), redirect_stdout(StringIO()) as ausgabe:
+                    seitentexte.fehlend(praefixe) if praefixe else seitentexte.fehlend()
+                    self.assertEqual(json.loads(ausgabe.getvalue()), erwartet)
 
 
 

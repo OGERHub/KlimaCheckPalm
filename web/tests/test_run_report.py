@@ -324,7 +324,8 @@ class SingleRunReport(unittest.TestCase):
         record["antrieb"] = {"wind_10m": 1.5}
         self.build_record.write_text(json.dumps(record))
         self.add_air(self.nc_path, ("theta_xy",), (np.full((2, 2, 2, 2), 303.15),), heights=(0.5, 1.5))
-        report = self.read_report(run_report.create_report(self.job, "demo", self.output))
+        target = run_report.create_report(self.job, "demo", self.output)
+        report = self.read_report(target)
         wind, theta = report.metrics.quantities.wind, report.metrics.quantities.theta
         self.assertEqual((wind.method, wind.height_reference, wind.inputs[0].variable),
                          ("surface_prescribed", "profile_10m", "antrieb.wind_10m"))
@@ -332,3 +333,15 @@ class SingleRunReport(unittest.TestCase):
         self.assertEqual(wind.times[0].statistics.mean, 1.5)
         self.assertEqual((theta.method, theta.inputs[0].level_index, theta.height_m), ("surface_prescribed", 0, 0.5))
         self.assertAlmostEqual(theta.times[0].statistics.mean, 30.0)
+        for language, theta_title, theta_height, wind_title, wind_height in (
+            ("de", "Potenzielle Temperatur (Θ)", "Feste Ausgabeebene 0,5 m", "Windgeschwindigkeit", "10-m-Wind des Meteo-Profils"),
+            ("en", "Potential temperature (Θ)", "Fixed output level 0.5 m", "Wind speed", "10 m wind of the meteorological profile"),
+        ):
+            with self.subTest(language=language):
+                document = (target / f"{target.name}.{language}.html").read_text()
+                theta_section = document.split('id="quantity-theta">', 1)[1].split("</section>", 1)[0]
+                wind_section = document.split('id="quantity-wind">', 1)[1].split("</section>", 1)[0]
+                self.assertIn(f"<h3>{theta_title} (°C)</h3>", theta_section)
+                self.assertIn(theta_height, theta_section)
+                self.assertIn(f"<h3>{wind_title} (m/s)</h3>", wind_section)
+                self.assertIn(wind_height, wind_section)

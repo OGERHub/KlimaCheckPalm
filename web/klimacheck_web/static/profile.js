@@ -45,10 +45,14 @@ var KCProfil = (() => {
  }
  function bibliotheksfarbe(s){s.style.color=s.selectedOptions[0]?.dataset.bibliothek==='1'?'#1b6b42':''}
  function baumnamenSetzen(){if(typeof document==='undefined')return;const einfach=!document.body.classList.contains('erweitert');
-  for(const id of ['part','baumvorlage'])for(const o of elem(id).options){if(!o.dataset.gattung)continue;const latein=o.dataset.gattung,deutsch=namen.get(latein),eigen=o.dataset.name!==latein;
-   o.textContent=(einfach&&deutsch&&!eigen?deutsch+' ('+latein+')':o.dataset.name)+(o.dataset.zusatz||'')+(o.dataset.bibliothek==='1'?' · Bibliothekswerte':'')}
+  for(const id of ['part','baumvorlage'])for(const o of elem(id).options){if(!o.dataset.gattung)continue;
+   const latein=o.dataset.gattung,key='species.'+latein+'.name',lokal=globalThis.KCSprache?.t(key);
+   const name=lokal&&lokal!==key?lokal:namen.get(latein);
+   let anzeige=o.dataset.name;
+   if(einfach&&name&&anzeige===latein)anzeige=latein==='Default'||name===latein?name:name+' ('+latein+')';
+   o.textContent=anzeige+(o.dataset.zusatz||'')+(o.dataset.bibliothek==='1'?' · Bibliothekswerte':'')}
  }
- function baumkatalog(g){bibliothek=new Set(g.filter(v=>v.projektwerte).map(v=>v.gattung));namen=new Map(g.map(v=>[v.gattung,v.deutsch]));baumnamenSetzen();const s=elem('part');bibliotheksfarbe(s);s.addEventListener('change',()=>bibliotheksfarbe(s))}
+ function baumkatalog(g){bibliothek=new Set(g.filter(v=>v.projektwerte).map(v=>v.gattung));namen=new Map(g.map(v=>[v.gattung,v.bezeichnung??v.deutsch]));baumnamenSetzen();const s=elem('part');bibliotheksfarbe(s);s.addEventListener('change',()=>bibliotheksfarbe(s))}
  function einstellungen(b){
   if(!aktiv()||stand.offen)return b;
   const aus={...b};Object.entries(stand.rechnung).forEach(([k,v])=>{if(!frei(k))aus[k]=v});return aus;

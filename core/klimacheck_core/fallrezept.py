@@ -10,10 +10,18 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from .laufkennzeichnung import erstellen as kennzeichnen, lesen as kennzeichnung_lesen
+from .meldungen import Meldung
 
 VORGABEN = dict(stufe=1, puffer=None, kontext=0.0, hmax=None, tag="2026-07-20", von=8, bis=18,
                 utc_versatz=2, sonne_ab=None, winddamp=True, modus="les", wasser_temperatur=None,
                 ensemble=0, minuten=None, transpiration=True, baeume_weglassen=False, wind_min=None)
+RECHNUNGSFELDER = {
+    "stufe": "buffer_level", "puffer": "buffer_factor", "kontext": "context_m", "hmax": "h_max_m",
+    "tag": "date", "von": "start_local_h", "bis": "end_local_h", "utc_versatz": "utc_offset_h",
+    "sonne_ab": "sun_elevation_min_deg", "winddamp": "winddamp", "ensemble": "ensemble", "modus": "mode",
+    "wasser_temperatur": "water_temperature_c", "minuten": "les_duration_min", "transpiration": "transpiration_enabled",
+    "baeume_weglassen": "skip_incomplete_trees", "wind_min": "wind_min_ms",
+}
 EINGABEN = {"paket", "quelle", "szenario", "antrieb", "antrieb_reihe"}
 AUSFUEHRUNG = {"palm_arbeit", "palmrun", "palmrun_optionen", "pmeteo_venv"}
 # Ausschließlich Dateien, die standort.lade_paket benutzt; Abwesenheit optionaler Dateien gehört zum Stand.
@@ -32,40 +40,48 @@ def _felder(d, soll, name):
 
 def rechnung(werte):
     """Entwürfe vervollständigen; gespeicherte Rezepte müssen bereits vollständig sein."""
-    if not isinstance(werte, dict) or set(werte) - set(VORGABEN):
-        raise ValueError("Unbekannte Rechenparameter im Fallrezept")
+    if not isinstance(werte, dict):
+        raise Meldung("msg.common.object_required", "Unbekannte Rechenparameter im Fallrezept", field="simulation")
+    unbekannt = set(werte) - VORGABEN.keys()
+    if unbekannt:
+        raise Meldung("msg.case_recipe.simulation_unknown_fields", "Unbekannte Rechenparameter im Fallrezept",
+                      fields=sorted(str(field) for field in unbekannt))
     r = {**VORGABEN, **werte}
     for k, v in r.items():
+        feld = f"simulation.{RECHNUNGSFELDER[k]}"
         if k in ("winddamp", "transpiration", "baeume_weglassen"):
             if type(v) is not bool:
-                raise ValueError(f"{k}: wahr oder falsch erforderlich")
+                raise Meldung("msg.common.boolean_required", f"{k}: wahr oder falsch erforderlich", field=feld)
         elif k in ("stufe", "von", "bis", "utc_versatz", "ensemble"):
             if type(v) is not int:
-                raise ValueError(f"{k}: ganze Zahl erforderlich")
+                raise Meldung("msg.common.integer_required", f"{k}: ganze Zahl erforderlich", field=feld)
         elif k not in ("tag", "modus") and v is not None:
             if type(v) not in (int, float) or not math.isfinite(v):
-                raise ValueError(f"{k}: endliche Zahl erforderlich")
+                raise Meldung("msg.common.finite_number_required", f"{k}: endliche Zahl erforderlich", field=feld)
     try:
         if not isinstance(r["tag"], str) or len(r["tag"]) != 10:
             raise ValueError()
         date.fromisoformat(r["tag"])
     except (TypeError, ValueError):
-        raise ValueError("tag: gültiges Datum JJJJ-MM-TT erforderlich") from None
+        raise Meldung("msg.common.date_required", "tag: gültiges Datum JJJJ-MM-TT erforderlich", field="simulation.date") from None
     if r["modus"] not in ("les", "oberflaeche") or r["stufe"] not in (1, 2, 3):
-        raise ValueError("Modus oder Pufferstufe ungültig")
+        raise Meldung("msg.case_recipe.mode_or_buffer_level_invalid", "Modus oder Pufferstufe ungültig")
     if not 0 <= r["von"] < r["bis"] <= 24 or not -12 <= r["utc_versatz"] <= 14:
-        raise ValueError("Zeitfenster oder UTC-Versatz ungültig")
+        raise Meldung("msg.case_recipe.time_window_or_utc_offset_invalid", "Zeitfenster oder UTC-Versatz ungültig")
     for k, unten, oben in (("puffer", .25, 10), ("kontext", 0, 300), ("hmax", 0, math.inf),
                            ("sonne_ab", 0, 90), ("wasser_temperatur", 0, 40), ("wind_min", 0, 10),
                            ("ensemble", 0, 99)):
         if r[k] is not None and not unten <= r[k] <= oben:
-            raise ValueError(f"{k}: außerhalb {unten} bis {oben}")
+            raise Meldung("msg.common.out_of_range", f"{k}: außerhalb {unten} bis {oben}",
+                          field=f"simulation.{RECHNUNGSFELDER[k]}", min=unten, max=None if oben == math.inf else oben)
     if r["kontext"] is None:
-        raise ValueError("kontext: Zahl erforderlich")
-    if r["minuten"] is not None and not 0 < r["minuten"] <= (r["bis"]-r["von"])*60:
-        raise ValueError("minuten: größer null und höchstens das gewählte Zeitfenster")
+        raise Meldung("msg.common.number_required", "kontext: Zahl erforderlich", field="simulation.context_m")
+    max_minuten = (r["bis"] - r["von"]) * 60
+    if r["minuten"] is not None and not 0 < r["minuten"] <= max_minuten:
+        raise Meldung("msg.case_recipe.les_minutes_invalid", "minuten: größer null und höchstens das gewählte Zeitfenster",
+                      max_duration_min=max_minuten)
     if r["modus"] == "oberflaeche" and (r["ensemble"] or r["minuten"] is not None):
-        raise ValueError("Ensemble und verkürzte LES nur im LES-Modus")
+        raise Meldung("msg.case_recipe.ensemble_requires_les", "Ensemble und verkürzte LES nur im LES-Modus")
     return r
 
 

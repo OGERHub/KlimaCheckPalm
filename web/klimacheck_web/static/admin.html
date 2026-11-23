@@ -49,10 +49,10 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
 .za-zeile{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
 @media(max-width:650px){.nutzer-formular{grid-template-columns:1fr}.admin-tabs [role=tab]{padding:7px 9px}}
 </style></head><body>
-<header><h1>KlimaCheck · Admin</h1><a href="/">Zur Oberfläche</a><button id="abmelden" hidden>Abmelden</button></header>
-<section id="anmeldung"><h2>Admin-Anmeldung</h2>
-<form id="login"><label>Passwort <input id="passwort" type="password" autocomplete="current-password" required></label>
-<button class="haupt">Anmelden</button></form><p id="einrichtung" class="hinweis"></p></section>
+<header><h1>KlimaCheck · Admin</h1><span id="sprachwahl"></span><a href="/" data-i18n="ui.login.main">Zur Oberfläche</a><button id="abmelden" hidden data-i18n="ui.login.sign_out">Abmelden</button></header>
+<section id="anmeldung"><h2 data-i18n="ui.login.admin">Admin-Anmeldung</h2>
+<form id="login"><label><span data-i18n="ui.login.password">Passwort</span> <input id="passwort" type="password" autocomplete="current-password" required></label>
+<button class="haupt" data-i18n="ui.login.submit">Anmelden</button></form><p id="einrichtung" class="hinweis"></p></section>
 <div id="editor" hidden>
  <nav class="admin-tabs" role="tablist" aria-label="Adminbereiche">
   <button id="admin-tab-simulationen" type="button" role="tab" aria-controls="admin-panel-simulationen" aria-selected="true" tabindex="0" data-admin-tab="simulationen">Simulationen</button>
@@ -197,6 +197,7 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
  <textarea id="json" rows="18" spellcheck="false" aria-label="Unterrichtsprofile als JSON"></textarea></section>
  </div>
 </div><p id="meldung" role="status">Lade Anmeldestatus …</p>
+<script src="/sprache.js"></script>
 <script src="/fallformular.js"></script>
 <script>
 'use strict';
@@ -204,7 +205,7 @@ const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>(
 let D=null,K=null,revision=null,aktuell=null,assistentEditor=null;
 const klon=x=>JSON.parse(JSON.stringify(x));
 function melden(t,fehler=false){$('meldung').textContent=t;$('meldung').className=fehler?'fehler':''}
-async function api(p,b){const r=await fetch(p,b===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(!r.ok)throw Error(d.detail||'Fehler');return d}
+async function api(p,b){const r=await fetch(p,b===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(!r.ok)throw Error(globalThis.KCSprache?.meldung(d,'ui.common.error','Fehler')||d.detail||'Fehler');return d}
 function optionen(s,werte,wahl){s.replaceChildren();Object.entries(werte).forEach(([k,n])=>{const o=document.createElement('option');o.value=k;o.textContent=n;s.appendChild(o)});if(wahl in werte)s.value=wahl}
 function checks(id,werte,auswahl,alle=true){const f=$(id);f.replaceChildren();
  if(alle){const l=document.createElement('label');l.innerHTML=`<input type="checkbox" data-alle ${auswahl===null?'checked':''}> Alle (auch neue Einträge)`;f.appendChild(l)}
@@ -240,7 +241,7 @@ function baumlisteZeigen(t){
  const hinten=v=>/^(rieke|christ?)baum\b/i.test(v.name);
  [...pool.values()].sort((a,b)=>Number(hinten(a))-Number(hinten(b))||a.name.localeCompare(b.name,'de')).forEach(v=>{
   const l=document.createElement('label');l.style.alignItems='flex-start';const c=document.createElement('input');c.type='checkbox';c.dataset.baumwahl='1';c._vorlage=v;c.checked=t===null||selektiert.has(baumschluessel(v.massnahme));
-  const text=document.createElement('span'),name=document.createElement('b'),info=document.createElement('small'),deutsch=(K.baumnamen||{})[v.massnahme.gattung];name.textContent=(deutsch&&v.name===v.massnahme.gattung?deutsch+' ('+v.name+')':v.name)+(v.bibliothek?' · Bibliothekswerte':'');if(v.bibliothek)name.style.color='#1b6b42';
+  const text=document.createElement('span'),name=document.createElement('b'),info=document.createElement('small'),lokal=(K.baumnamen||{})[v.massnahme.gattung];name.textContent=(lokal&&lokal!==v.name&&v.name===v.massnahme.gattung?lokal+' ('+v.name+')':v.name)+(v.bibliothek?' · Bibliothekswerte':'');if(v.bibliothek)name.style.color='#1b6b42';
   const w=v.werte||v.massnahme;info.textContent=[v.quelle,w.hoehe!=null?'H '+w.hoehe+' m':'',w.kronendurchmesser!=null?'Krone Ø '+w.kronendurchmesser+' m':w.kronenradius!=null?'Krone r '+w.kronenradius+' m':'',w.lai!=null?'LAI '+w.lai:''].filter(Boolean).join(' · ');
   info.style.display='block';text.append(name,info);l.append(c,text);$('baumkatalog').appendChild(l);
   c.onchange=()=>{if(!c.checked)return;const f=$('wahl_werkzeuge');if(f.querySelector('[data-alle]')?.checked)return;
@@ -283,7 +284,7 @@ function zeigen(name){aktuell=name;const p=D.profile[name];optionen($('aktiv'),O
   const field=document.createElement('fieldset'),leg=document.createElement('legend'),div=document.createElement('div');leg.textContent=titel;div.id='wahl_'+f;field.append(leg,div);$('auswahlen').appendChild(field);checks(div.id,K[f],p.unterricht[f])}
  checks('rechte',K.rechte,p.rechte,false);$('baumalle').checked=p.unterricht.baumparameter_frei??p.unterricht.baumvorlagen===null;$('baumkatalogalle').checked=p.unterricht.baumvorlagen===null;baumlisteZeigen(p.unterricht.baumvorlagen);baeumeZeigen([]);
  optionen($('rechenprofil'),Object.fromEntries(Object.keys(K.rechenprofile).map(k=>[k,k])),p.rechnung.profil);rechnungZeigen(p);$('startwetter').replaceChildren();wetterStart(p);$('wahl_wetter').onchange=()=>wetterStart(p);$('json').value=JSON.stringify(D,null,2)}
-async function laden(){const [d,k]=await Promise.all([api('/api/admin/profile'),api('/api/admin/katalog')]);D=d.konfiguration;K=k;revision=d.revision;aktuell=null;$('datei').textContent=d.datei;optionen($('profilvorlage'),Object.fromEntries(Object.entries(K.profilvorlagen||{}).map(([id,p])=>[id,p.titel])));$('vorlageuebernehmen').disabled=!Object.keys(K.profilvorlagen||{}).length;zeigen(D.aktiv);$('editor').hidden=false;$('anmeldung').hidden=true;$('abmelden').hidden=false;melden('Profile geladen. Änderungen gelten nach dem Speichern.');globalThis.KCBenutzer?.laden();globalThis.KCPipeline?.laden();globalThis.KCFreigaben?.laden();globalThis.KCNeuigkeiten?.laden()}
+async function laden(){await globalThis.KCSprache?.bereitstellen().catch(()=>null);const pfad='/api/admin/katalog'+(globalThis.KCSprache?.sprache()==='en'?'?sprache=en':'');const [d,k]=await Promise.all([api('/api/admin/profile'),api(pfad)]);D=d.konfiguration;K=k;revision=d.revision;aktuell=null;$('datei').textContent=d.datei;optionen($('profilvorlage'),Object.fromEntries(Object.entries(K.profilvorlagen||{}).map(([id,p])=>[id,p.titel])));$('vorlageuebernehmen').disabled=!Object.keys(K.profilvorlagen||{}).length;zeigen(D.aktiv);$('editor').hidden=false;$('anmeldung').hidden=true;$('abmelden').hidden=false;melden('Profile geladen. Änderungen gelten nach dem Speichern.');globalThis.KCBenutzer?.laden();globalThis.KCPipeline?.laden();globalThis.KCFreigaben?.laden();globalThis.KCNeuigkeiten?.laden()}
 async function sicher(fn){try{await fn()}catch(e){melden(e.message,true)}}
 $('login').onsubmit=e=>{e.preventDefault();sicher(async()=>{await api('/api/admin/anmelden',{passwort:$('passwort').value});$('passwort').value='';await laden()})};
 $('abmelden').onclick=()=>sicher(async()=>{await api('/api/admin/abmelden',{});location.href='/'});
@@ -309,7 +310,7 @@ $('jsonzeigen').onclick=()=>sicher(()=>{einsammeln();$('json').value=JSON.string
 $('jsonuebernehmen').onclick=()=>sicher(()=>{const d=JSON.parse($('json').value);if(d.version!==1||!d.profile?.[d.aktiv])throw Error('version, aktiv und profile prüfen');D=d;zeigen(D.aktiv);melden('JSON übernommen, noch nicht gespeichert.')});
 $('download').onclick=()=>sicher(()=>{einsammeln();const url=URL.createObjectURL(new Blob([JSON.stringify(D,null,2)+'\n'],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='unterrichtsprofile.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
 $('upload').onchange=()=>sicher(async()=>{const f=$('upload').files[0];if(f)$('json').value=await f.text();melden('JSON geladen. Zum Bearbeiten ins Formular übernehmen.')});
-sicher(async()=>{const s=await api('/api/admin/session');if(s.admin)await laden();else{melden('Admin-Anmeldung erforderlich.');if(!s.eingerichtet)$('einrichtung').textContent='Auf dem Server KC_ADMIN_PASSWORT setzen. Es gibt kein voreingestelltes Passwort.'}});
+sicher(async()=>{await globalThis.KCSprache?.bereitstellen().catch(()=>null);const s=await api('/api/admin/session');if(s.admin)await laden();else{melden(globalThis.KCSprache?.meldung({},'ui.login.admin_required','Admin-Anmeldung erforderlich.')||'Admin-Anmeldung erforderlich.');if(!s.eingerichtet)$('einrichtung').textContent=globalThis.KCSprache?.meldung({},'ui.login.admin_setup','Auf dem Server KC_ADMIN_PASSWORT setzen. Es gibt kein voreingestelltes Passwort.')||'Auf dem Server KC_ADMIN_PASSWORT setzen. Es gibt kein voreingestelltes Passwort.'}});
 </script><script src="/zugaenge.js"></script><script src="/benutzer.js"></script><script src="/pipeline.js"></script><script src="/freigaben.js"></script><script src="/neuigkeiten.js"></script>
 <script id="admin-tabs-script">
 (()=>{'use strict';

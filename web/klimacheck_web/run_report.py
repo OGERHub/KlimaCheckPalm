@@ -18,6 +18,11 @@ from klimacheck_core import ablage
 LANGUAGES = ("de", "en")
 COLUMNS = ("index", "time_s", "timestamp_utc", "local_time_h", "cell_count", "min", "p5", "mean", "median", "p95", "max")
 QUANTITIES = ("tsurf", "bio_mrt", "ta2m", "theta", "wind", "utci")
+# The output height or prescribed wind reference belongs in the series description.
+QUANTITY_TITLE_KEYS = {
+    key: f"report.quantity.{key}" if key in {"theta", "wind"} else f"quantity.{key}.title"
+    for key in QUANTITIES
+}
 METHODS = ("masked_above_ground", "xy_level", "les_diagnostics", "surface_prescribed")
 TEXT_KEYS = {
     "report.title", "report.mode", "report.recipe", "report.version",
@@ -32,7 +37,7 @@ TEXT_KEYS = {
     "report.averaging_basis.palm_time_avg", "report.averaging_basis.palm_namelist",
     "report.unit.m_s", "report.height.output_level", "report.height.profile_10m",
     "report.height.diagnostics_2m_10m", "report.method", "report.inputs", "report.algorithm.klimacheck_komfort_utci",
-} | {f"report.method.{key}" for key in METHODS} | {f"quantity.{key}.title" for key in QUANTITIES} | {f"report.column.{key}" for key in COLUMNS} | {
+} | {f"report.method.{key}" for key in METHODS} | set(QUANTITY_TITLE_KEYS.values()) | {f"report.column.{key}" for key in COLUMNS} | {
     f"report.reason.{key}" for issue in (TimeIssue, AveragingIssue, QuantityIssue) for key in get_args(issue)
 }
 
@@ -98,7 +103,7 @@ def render(report: RunReport, language: str) -> str:
         description = f"{text(f'report.temporal.{metric.time_aggregation}')} · {text('report.area.core')} · {height}"
         origin = metric.times[0].time.axis_origin_utc
         parts.extend((
-            f'<section id="quantity-{key}"><h3>{text(f"quantity.{key}.title")} '
+            f'<section id="quantity-{key}"><h3>{text(QUANTITY_TITLE_KEYS[key])} '
             f'({text("report.unit.m_s" if getattr(metric, "unit", "degC") == "m_s" else "report.unit.degc")})</h3>',
             f"<p>{description}</p><dl>",
             term("report.axis_origin", escape(origin.isoformat()) if origin else text("report.not_available")),
@@ -149,7 +154,7 @@ def render(report: RunReport, language: str) -> str:
     if report.metrics.unavailable:
         parts.append(f"<h3>{text('report.missing_quantities')}</h3><ul>")
         for key, reason in report.metrics.unavailable.items():
-            parts.append(f"<li>{text(f'quantity.{key}.title')} – {text(f'report.reason.{reason}')}</li>")
+            parts.append(f"<li>{text(QUANTITY_TITLE_KEYS[key])} – {text(f'report.reason.{reason}')}</li>")
         parts.append("</ul>")
     parts.append(f"<h2>{text('report.limitations')}</h2><ul>")
     parts.extend(f"<li>{text(f'report.limitation.{code}')}</li>" for code in report.limitations)
