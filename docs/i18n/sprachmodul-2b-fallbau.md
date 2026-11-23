@@ -24,6 +24,22 @@ JSON-Zeile, darin `code` und `params.findings` als strukturierte Liste; die Prot
 eigenen Zeile darstellen. Rohe Objekte oder die Python-Darstellung einer Liste erscheinen nirgends;
 `message.params.findings` bleibt für Aufrufer strukturiert.
 
+## Umsetzung und Abnahme
+
+Das Fallbau-Skript gibt bei einem Fachfehler zusätzlich zum Logtext eine
+mit `KLIMACHECK_MELDUNG` markierte JSON-Zeile aus. Der Web-Einzelbau liest die
+Zeile aus der Prozessausgabe. Batchstatus und Pipeline lesen sie bei einem
+Bauabbruch aus `fall_bauen.log`. Die Oberfläche erhält den lokalisierten
+Text und öffentliche Parameter. Ein Fehler ohne strukturierte Meldung
+liefert die allgemeine Fallbaumeldung. Technische Details stehen im Log.
+
+Die Abnahme löst mit einem synthetischen Standortpaket zwei Rasterbefunde im
+echten Bauprozess aus. Der Einzelweg und der erzeugte Batch-Schritt liefern
+dieselben strukturierten Befunde. Die Texte wurden in DE und EN geprüft.
+Eine Laufzeitmeldung für fehlendes palm_csd wurde über die Prozessgrenze
+geprüft, einschließlich HTTP 500 und des internen Pfads im Protokoll.
+[API-Abnahme](../../web/tests/test_profile.py)
+
 ## A. Prüfung des Standortpakets (`standort.pruefe`, Hinweisliste)
 
 Die Befunde werden gesammelt und gemeinsam ausgelöst: im Fallbau als `site_package_unusable` (D), im Modellexport als

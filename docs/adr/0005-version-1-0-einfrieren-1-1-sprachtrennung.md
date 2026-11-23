@@ -43,6 +43,11 @@ er ist die richtige Grundlage dafür und bleibt es.
 
 ## Name für 1.1 (Vorschlag 22.11.2026)
 
+**Aktueller Stand:** Die Plattform heißt vorerst **KlimaCheck** in allen Sprachen.
+Der Name eignet sich für den Bildungseinsatz und kann für mehrere Modelloptionen
+stehen. Die folgenden Absätze dokumentieren den früheren Namensvorschlag.
+[Entscheidung](../../DECISIONS.md#architektur-ablage-betrieb)
+
 **Microclimate Check**, deutsch **Mikroklima-Check**, mit Untertitel *scenario lab for local climate adaptation and
 research* bzw. *Szenarienlabor für lokale Klimaanpassung und Forschung* (Untertitel im Sprachmodul, der Name ist in
 allen Sprachen gleich). 1.0 behält „KlimaCheck“.

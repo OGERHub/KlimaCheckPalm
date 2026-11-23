@@ -77,6 +77,21 @@ class Fallrezept(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "pflanzen.json"):
             fr.laden(p)
 
+    def test_fehlende_eingabe_beim_vorbereiten_und_nach_dem_einfrieren(self):
+        from klimacheck_core.meldungen import Meldung
+
+        entwurf = self.entwurf()
+        rezept = fr.speichern(entwurf)
+        Path(entwurf["eingaben"]["antrieb"]).unlink()
+        with self.assertRaises(Meldung) as e:
+            fr.laden(rezept)
+        self.assertEqual((e.exception.code, e.exception.params), ("msg.case_recipe.input_file_missing", {}))
+
+        self.wetter.unlink()
+        with self.assertRaises(Meldung) as e:
+            self.entwurf()
+        self.assertEqual((e.exception.code, e.exception.params), ("msg.case_recipe.input_file_missing", {}))
+
     def test_rezept_nicht_ueberschreiben_und_fehler_vor_schreiben(self):
         for kw in ({"winddamp": "false"}, {"von": 24}, {"puffer": float("inf")},
                    {"modus": "oberflaeche", "ensemble": 1}, {"unbekannt": 1}):
@@ -88,6 +103,18 @@ class Fallrezept(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unterscheidet"):
             fr.speichern(anders)
         self.assertEqual(p.read_bytes(), vorher)
+
+    def test_eingefrorene_datei_auch_beim_schreiben_schuetzen(self):
+        from klimacheck_core.meldungen import Meldung
+
+        vorher = self.wetter.read_bytes()
+        fr._neu(self.wetter, vorher)
+        with self.assertRaises(Meldung) as e:
+            fr._neu(self.wetter, b"{}")
+        self.assertEqual(e.exception.code, "msg.case_recipe.frozen_file_differs")
+        self.assertEqual(e.exception.params, {"file_name": "wetter.json"})
+        self.assertEqual(e.exception.nur_protokoll, {"path": str(self.wetter)})
+        self.assertEqual(self.wetter.read_bytes(), vorher)
 
     def test_striktes_schema_und_relative_pfade(self):
         d = self.entwurf();p = fr.speichern(d)

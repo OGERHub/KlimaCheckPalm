@@ -98,7 +98,7 @@ geändertes Szenario. Bei LES ist das Eingabearchiv erst mit erzeugtem dynamisch
 Antrieb vollständig. Alte Fälle ohne gespeicherte Domain können diesen Export
 nicht nachträglich aus aktuellen Projektdaten erhalten. Ausgegraute Downloads
 weisen auf fehlenden Fallzustand oder fehlende Berechtigung hin. Einzelheiten:
-[Exportvertrag](../../spec/modellexport.md).
+[Exportvertrag](../../../spec/modellexport.md).
 
 Fertige Fälle werden nicht unter demselben Namen neu gestartet oder überschrieben.
 Für andere Einstellungen einen neuen Fall aus einem Rezept beziehungsweise einer

@@ -52,7 +52,7 @@ Satelliten-LST-Auswertung mit physikalischer Oberflächenmodellierung in einer
 Kurssitzung: Hotspot und Frage → Prozesshypothese → eine Maßnahme → Befund oder
 Prognose → Urteil und Grenzen. Der Oberflächenmodus gibt Luft und Wind vor;
 aus ihm wird keine berechnete Luftabkühlung abgeleitet. LES bleibt außerhalb
-dieses Kurspfads. Didaktische Grundlagen und Modellgrenzen: [SCIENCE](../../SCIENCE.md).
+dieses Kurspfads. Didaktische Grundlagen und Modellgrenzen: [SCIENCE](../../../SCIENCE.md).
 
 Im Admin-Baukasten **Schwebender Lernpfad** einschalten, je Schritt einen
 Arbeitsauftrag, ein **Weiter, wenn …**-Kriterium und bei Bedarf Kartenaktionen

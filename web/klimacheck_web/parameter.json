@@ -1,5 +1,5 @@
 {
- "hinweis": "Erklärungen der Eingabefelder der Weboberfläche (Mouseover, i-Fenster, Hilfe „Eingaben erklärt“). Texte aus docs/web/anleitung.md, docs/palm/ und dem Code; 'quelle' ist der Abschnitt. Freigegeben vom Projektleiter 15.11.2026.",
+ "hinweis": "Erklärungen der Eingabefelder der Weboberfläche (Mouseover, i-Fenster, Hilfe „Eingaben erklärt“). Texte aus docs/web/de/anleitung.md, docs/palm/ und dem Code; 'quelle' ist der Abschnitt. Freigegeben vom Projektleiter 15.11.2026.",
  "felder": {
   "radius": {
    "text_key": "field.pavement.circle_radius_m",

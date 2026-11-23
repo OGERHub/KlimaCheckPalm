@@ -147,7 +147,7 @@ ein älterer Desktop mit vier Kernen und ausreichend RAM und Platte; Rechenknote
 
 **Ist-Zustand (nachgelesen):** Der Tunnel leitet die öffentliche Adresse auf `127.0.0.1:8008` des Rechners
 weiter. Ob vor dem Tunnel bei Cloudflare eine eigene Zugangsprüfung (Cloudflare Access) eingerichtet ist,
-steht nicht im Repository; die Tunnelkonfiguration wurde laut [Netzbetrieb](web/netzbetrieb.md) nie als
+steht nicht im Repository; die Tunnelkonfiguration wurde laut [Netzbetrieb](web/de/netzbetrieb.md) nie als
 öffentliches Deployment geprüft. Der Schutz liegt damit in der Anwendung.
 
 **Korrektur 22.11.2026:** Die erste Fassung dieses Abschnitts nahm an, über den Tunnel komme jede Anfrage mit
@@ -170,7 +170,7 @@ Fassung vom 21.11.:
 - Das Adminpasswort steht im Klartext in `umgebung.sh` und ist zugleich der Schlüssel, mit dem alle
   Nutzersitzungen signiert werden.
 
-**Maßnahmen** (klein, vor dem Umzug; 1–3 umgesetzt 21.11.2026, [Schutz hinter dem Tunnel](web/netzbetrieb.md#schutz-hinter-dem-tunnel-21112026)):
+**Maßnahmen** (klein, vor dem Umzug; 1–3 umgesetzt 21.11.2026, [Schutz hinter dem Tunnel](web/de/netzbetrieb.md#schutz-hinter-dem-tunnel-21112026)):
 
 1. Anfragen, die über den Tunnel kommen (Kopf `Cf-Connecting-Ip`), nie als lokal behandeln; der LAN-Modus
    ohne Schlüssel gilt nur ohne diesen Kopf. Damit hängt der Schutz nicht mehr an einem Schalter.

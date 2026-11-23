@@ -26,18 +26,67 @@ from pathlib import Path
 
 import numpy as np
 
+from klimacheck_core import ablage, laufzeit
+from klimacheck_core.domain import ausschneiden, h_max
+from klimacheck_core.fallrezept import VORGABEN as FALLVORGABEN
+from klimacheck_core.meldungen import Laufzeitfehler, Meldung, prozessmeldung
+from klimacheck_core.palm_baum import aufgeloest
+from klimacheck_core.ressourcen import WAITING, wartemarker
+from klimacheck_core.standort import lade_katalog, pruefe
+from klimacheck_core.szenario import anwenden, pruefe_massnahme
+
 REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "core"))
-from klimacheck_core import ablage  # noqa: E402
-from klimacheck_core import laufzeit  # noqa: E402
-from klimacheck_core.fallrezept import VORGABEN as FALLVORGABEN  # noqa: E402
-from klimacheck_core.domain import ausschneiden, h_max  # noqa: E402
-from klimacheck_core.palm_baum import aufgeloest  # noqa: E402
-from klimacheck_core.standort import lade_katalog, pruefe  # noqa: E402
-from klimacheck_core.szenario import anwenden, pruefe_massnahme  # noqa: E402
 
 FALL_BAUEN = REPO / "validation" / "palm" / "les_tag" / "fall_bauen.py"
 NAME = re.compile(r"^[a-z0-9_]{1,24}$")
+
+
+def wartedatei(job: Path) -> Path:
+    neu = job / WAITING
+    return neu if neu.is_file() else job / "WARTET"
+
+
+def wartestatus(job: Path) -> dict:
+    datei = wartedatei(job)
+    with datei.open(encoding="utf-8", errors="replace") as f:
+        inhalt = f.read(2048).strip()
+    if datei.name == WAITING:
+        return json.loads(inhalt)
+    gruende = []
+    for teil in inhalt.split("; "):
+        m = re.fullmatch(r"Kerne: (\d+) belegt, (\d+) benötigt, Budget (\d+)", teil)
+        if m:
+            belegt, kerne, budget = map(int, m.groups())
+            gruende.append(Meldung("msg.run.wait_cores", teil, cores_busy=belegt, cores=kerne, budget=budget).objekt())
+        elif teil == "RAM: real verfügbarer Speicher reicht neben geschätztem Bedarf und freizuhaltender Reserve nicht":
+            gruende.append(Meldung("msg.run.wait_ram", teil).objekt())
+        elif teil == "Warte auf Ressourcenprüfung":
+            return {"reasons": [], "message": Meldung("msg.run.waiting_for_check", teil).objekt(), "hinweis": inhalt}
+        else:
+            return {"reasons": [], "legacy_text": inhalt, "hinweis": inhalt}
+    return {"reasons": gruende, "hinweis": inhalt}
+
+
+def laufabbruchmeldung(job: Path, fall: str) -> Meldung | None:
+    try:
+        start = prozessmeldung((job / "starten.log").read_text(encoding="utf-8", errors="replace"))
+    except FileNotFoundError:
+        start = None
+    if start is not None and start.code.startswith("msg.run."):
+        return start
+    return fallbaufehler(job, fall)
+
+
+def fallbaufehler(job: Path, fall: str) -> Meldung | None:
+    """Bei einem Abbruch vor dem Bauabschluss die Fachmeldung aus dem Baulog lesen."""
+    if not (job / "ABGEBROCHEN").is_file() or (job / f"{fall}_fall.json").exists():
+        return None
+    try:
+        log = (job / "fall_bauen.log").read_text(encoding="utf-8", errors="replace")
+    except FileNotFoundError:
+        return None
+    return prozessmeldung(log) or Laufzeitfehler(
+        "msg.case_build.build_failed", "fall_bauen fehlgeschlagen", case_id=fall)
 
 
 def _pfad(v: str, standard: str) -> Path:
@@ -156,7 +205,9 @@ class Speicher:
         """Log im Standardeditor des Rechners öffnen (xdg-open; Server läuft lokal)."""
         pfad = self.lauf_log(fall, datei, 1)["datei"]
         if not Path(pfad).exists():
-            raise ValueError(f"{pfad} gibt es noch nicht")
+            name = Path(pfad).name
+            raise Meldung("msg.run.log_not_yet_written", f"{name} gibt es noch nicht",
+                          log_file=name, nur_protokoll={"path": pfad})
         subprocess.Popen(["xdg-open", pfad], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          start_new_session=True)
         self.protokolliere("log_geoeffnet", fall=fall, befehle=[self.befehl_text(["xdg-open", pfad])])
@@ -171,7 +222,8 @@ class Speicher:
     def lauf_log(self, fall: str, datei: str, zeilen: int = 200) -> dict:
         job = self.k.jobs / self._fall(fall)
         if datei not in self.LOGDATEIEN:
-            raise ValueError(f"Log {datei!r} unbekannt; erlaubt {self.LOGDATEIEN}")
+            raise Meldung("msg.common.value_not_allowed", f"Log {datei!r} unbekannt; erlaubt {self.LOGDATEIEN}",
+                          field="log_file", value=datei, allowed=list(self.LOGDATEIEN))
         d = job / datei
         if datei == "palmrun.log" and not d.exists():                # von Hand gestartete Läufe
             d = self.k.palm_arbeit / f"{fall}.log"
@@ -186,10 +238,11 @@ class Speicher:
         n = ln.lesen_text(d.read_text(encoding="utf-8", errors="replace")) if d.exists() else {"zweck": "", "tags": [], "text": ""}
         k = job / f"{fall}_kennzeichnung.json"
         kenn = json.loads(k.read_text(encoding="utf-8")) if k.exists() else {}
+        _, sprachen = self._lauf_bericht_quelle(job, fall)
         return {"fall": fall, **n, "vorhanden": d.exists(), "datei": d.name,
                 "geaendert_utc": datetime.fromtimestamp(d.stat().st_mtime, timezone.utc).isoformat(timespec="seconds") if d.exists() else None,
                 "kennzeichnung": {"zweck": kenn.get("zweck", ""), "tags": kenn.get("tags", [])},
-                "bericht": (job / f"{fall}_bericht.html").exists()}
+                "bericht": bool(sprachen), "bericht_sprachen": sprachen}
 
     def lauf_notiz_schreiben(self, fall: str, text: str, zweck: str, tags: list[str]) -> dict:
         from . import laufnotiz as ln
@@ -208,14 +261,35 @@ class Speicher:
         self.protokolliere("lauf_notiz", fall=fall, zeichen=len(text), zweck=zweck, tags=tags)
         return self.lauf_notiz(fall)
 
-    def lauf_bericht_datei(self, fall: str) -> Path:
+    def _lauf_bericht_quelle(self, job: Path, fall: str) -> tuple[Path | None, tuple[str, ...]]:
+        from . import run_report
+        from .ablegen import ziel_ordner
+
+        archiv = ziel_ordner(self.k.daten, job, fall)
+        bundle = run_report.report_for_run(self.k.daten, fall, archiv)
+        if bundle is not None:
+            return bundle, run_report.LANGUAGES
+        ordner = (job, archiv) if archiv.resolve().is_relative_to(self.k.daten.resolve()) else (job,)
+        for name in (f"{fall}_bericht_v2.html", f"{fall}_bericht.html"):
+            for pfad in ordner:
+                datei = pfad / name
+                if datei.is_file():
+                    return datei, ("de",)
+        return None, ()
+
+    def lauf_bericht_datei(self, fall: str, *, sprache: str = "de", datei: str = "html") -> Path:
+        from . import run_report
+
         job = self.k.jobs / self._fall(fall)
-        d = job / f"{fall}_bericht_v2.html"                         # zweite Fassung (ältere Läufe) zuerst
-        if not d.exists():
-            d = job / f"{fall}_bericht.html"
-        if not d.exists():
-            raise ValueError(f"Zu {fall} gibt es noch keinen Bericht; er entsteht beim Ablegen nach dem Lauf")
-        return d
+        quelle, sprachen = self._lauf_bericht_quelle(job, fall)
+        if quelle is not None and quelle.is_dir():
+            sprache = sprache if sprache in sprachen else "de"
+            return run_report.verify_report_files(quelle)[f"{sprache}.html" if datei == "html" else datei]
+        if quelle is not None and datei == "html":
+            return quelle
+        raise Meldung("msg.run.report_not_yet_created",
+                      f"Zu {fall} gibt es noch keinen Bericht; er entsteht beim Ablegen nach dem Lauf",
+                      case_id=fall)
 
     # Ablage (docs/ablage.md): projekte/<id>/ zuerst, sonst die alte Ablage pakete/<id>, szenarien/<id>
     @property
@@ -252,10 +326,12 @@ class Speicher:
         Verweis, leeres varianten/. Klimabedingungen und Rechnungen des Standort-Projekts werden übernommen;
         Messreihen als Verweis ../<standort>/… (kuratiert beim Standort, nicht kopiert)."""
         if not NAME.match(name or ""):
-            raise ValueError("Projektname: 1–24 Zeichen a–z, 0–9, _")
+            raise Meldung("msg.project.project_name_invalid", "Projektname: 1–24 Zeichen a–z, 0–9, _",
+                              max_length=24)
         o = self._projekt(name)
         if o.exists():
-            raise ValueError(f"Projekt {name} gibt es schon")
+            raise Meldung("msg.project.project_exists", f"Projekt {name} gibt es schon",
+                              project_id=name)
         self._sid(standort)
         ref = self.standort_von(standort)
         quelle = self._projekt(ref) / "projekt.json"
@@ -306,7 +382,8 @@ class Speicher:
 
     def _sid(self, sid: str) -> str:
         if not sid or "/" in sid or sid.startswith(".") or not (self.paket_ordner(sid) / "paket.json").exists():
-            raise ValueError(f"Standort {sid!r} unbekannt")
+            raise Meldung("msg.project.project_unknown", f"Standort {sid!r} unbekannt",
+                              project_id=sid)
         return sid
 
     def standort(self, sid: str):
@@ -320,7 +397,8 @@ class Speicher:
     def _sz_datei(self, sid: str, name: str) -> Path:
         self._sid(sid)
         if not NAME.match(name):
-            raise ValueError("Szenarioname: 1–24 Zeichen a–z, 0–9, _")
+            raise Meldung("msg.scenario.scenario_name_invalid", "Szenarioname: 1–24 Zeichen a–z, 0–9, _",
+                              max_length=24)
         return self._varianten(sid) / f"{name}.json"
 
     def szenarien(self, sid: str) -> list[str]:
@@ -332,7 +410,8 @@ class Speicher:
             return {"name": "ist", "basis": sid, "massnahmen": []}
         d = self._sz_datei(sid, name)
         if not d.exists():
-            raise ValueError(f"Szenario {name!r} gibt es nicht")
+            raise Meldung("msg.scenario.scenario_not_found", f"Szenario {name!r} gibt es nicht",
+                              scenario_name=name)
         return json.loads(d.read_text(encoding="utf-8"))
 
     def _speichern(self, sid: str, sz: dict) -> None:
@@ -345,7 +424,7 @@ class Speicher:
             ziel = d.parent / ".verlauf" / sz["name"]
             ziel.mkdir(parents=True, exist_ok=True)
             if not ziel.resolve().is_relative_to(d.parent.resolve()):
-                raise ValueError("Szenariosicherung liegt außerhalb des Projekts")
+                raise Meldung("msg.scenario.backup_outside_project", "Szenariosicherung liegt außerhalb des Projekts")
             name = None
             try:
                 h = hashlib.sha256()
@@ -365,7 +444,7 @@ class Speicher:
     def szenario_versionen(self, sid, name):
         basis = self._sz_datei(sid, name).parent / ".verlauf" / name
         if not basis.resolve().is_relative_to(self._varianten(sid).resolve()):
-            raise ValueError("Szenariosicherung liegt außerhalb des Projekts")
+            raise Meldung("msg.scenario.backup_outside_project", "Szenariosicherung liegt außerhalb des Projekts")
         dateien = sorted(basis.glob("*.json"), reverse=True)
         return {"gesamt": len(dateien), "versionen": [
             {"id": p.stem, "bytes": p.stat().st_size,
@@ -375,19 +454,20 @@ class Speicher:
     def szenario_version(self, sid, name, version):
         import hashlib
         if not re.fullmatch(r"[0-9]{1,20}-[a-f0-9]{64}", version):
-            raise ValueError("Ungültige Szenarioversion")
+            raise Meldung("msg.scenario.version_invalid", "Ungültige Szenarioversion")
         d = self._sz_datei(sid, name).parent / ".verlauf" / name / (version + ".json")
         if not d.resolve().is_relative_to(self._varianten(sid).resolve()):
-            raise ValueError("Szenariosicherung liegt außerhalb des Projekts")
+            raise Meldung("msg.scenario.backup_outside_project", "Szenariosicherung liegt außerhalb des Projekts")
         with d.open("rb") as f:
             if hashlib.file_digest(f, "sha256").hexdigest() != version.split('-')[1]:
-                raise ValueError("Sicherung verändert: Prüfsumme stimmt nicht")
+                raise Meldung("msg.scenario.backup_checksum_mismatch", "Sicherung verändert: Prüfsumme stimmt nicht")
         return json.loads(d.read_text(encoding="utf-8"))
 
     def neues_szenario(self, sid: str, name: str, kopie_von: str = "ist") -> dict:
         with self._sperre:
             if name == "ist" or self._sz_datei(sid, name).exists():
-                raise ValueError(f"Szenario {name!r} existiert bereits")
+                raise Meldung("msg.scenario.scenario_exists", f"Szenario {name!r} existiert bereits",
+                              scenario_name=name)
             alt = self.szenario(sid, kopie_von)
             sz = {"name": name, "basis": sid, "kopie_von": kopie_von,
                   "erstellt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -399,9 +479,11 @@ class Speicher:
     def szenario_beschreiben(self, sid: str, name: str, beschreibung: str, fokus: str) -> dict:
         """Beschreibung und Lernziel (Fokus) einer Variante; der Ist-Zustand hat keine eigene Datei."""
         if name == "ist":
-            raise ValueError("Der Ist-Zustand bekommt keine Beschreibung; eine Variante anlegen")
-        if len(beschreibung) > 2000 or len(fokus) > 300:
-            raise ValueError("Beschreibung höchstens 2000, Lernziel höchstens 300 Zeichen")
+            raise Meldung("msg.scenario.baseline_no_description", "Der Ist-Zustand bekommt keine Beschreibung; eine Variante anlegen")
+        for feld, wert, maximum in (("scenario.description", beschreibung, 2000), ("scenario.focus", fokus, 300)):
+            if len(wert) > maximum:
+                raise Meldung("msg.common.too_long", "Beschreibung höchstens 2000, Lernziel höchstens 300 Zeichen",
+                              field=feld, max_length=maximum)
         with self._sperre:
             sz = self.szenario(sid, name)
             sz["beschreibung"], sz["fokus"] = beschreibung.strip(), fokus.strip()
@@ -411,14 +493,14 @@ class Speicher:
 
     def loesche_szenario(self, sid: str, name: str) -> None:
         if name == "ist":
-            raise ValueError("Ist-Zustand kann nicht gelöscht werden")
+            raise Meldung("msg.scenario.baseline_not_deletable", "Ist-Zustand kann nicht gelöscht werden")
         d = self._sz_datei(sid, name)
         d.rename(d.with_suffix(".geloescht"))            # nichts endgültig löschen
         self.protokolliere("szenario_geloescht", standort=sid, szenario=name, datei=str(d.with_suffix(".geloescht")))
 
     def massnahme(self, sid: str, name: str, m: dict) -> dict:
         if name == "ist":
-            raise ValueError("Maßnahmen nur in einem Szenario, nicht im Ist-Zustand")
+            raise Meldung("msg.scenario.baseline_no_interventions", "Maßnahmen nur in einem Szenario, nicht im Ist-Zustand")
         pruefe_massnahme(m, self.katalog)
         with self._sperre:
             sz = self.szenario(sid, name)
@@ -433,7 +515,7 @@ class Speicher:
         with self._sperre:
             sz = self.szenario(sid, name)
             if not sz["massnahmen"]:
-                raise ValueError("Keine Maßnahme zum Zurücknehmen")
+                raise Meldung("msg.scenario.nothing_to_undo", "Keine Maßnahme zum Zurücknehmen")
             weg = sz["massnahmen"].pop()
             self._speichern(sid, sz)
         self.protokolliere("massnahme_zurueckgenommen", standort=sid, szenario=name, massnahme=weg)
@@ -510,7 +592,9 @@ class Speicher:
                 from . import laufnotiz as ln
                 n = ln.lesen_text(nd.read_text(encoding="utf-8", errors="replace"))
                 f["notiz"] = {"kurz": ln.kurz(n["text"]), "zweck": n["zweck"], "tags": n["tags"]}
-            f["bericht"] = (p.parent / f"{p.parent.name}_bericht.html").exists()
+            _, sprachen = self._lauf_bericht_quelle(p.parent, p.parent.name)
+            f["bericht"] = bool(sprachen)
+            f["bericht_sprachen"] = sprachen
             aus.append(f)
         return sorted(aus, key=lambda f: f["gebaut_utc"], reverse=True)
 
@@ -519,11 +603,13 @@ class Speicher:
         import shutil
         job = self.k.jobs / self._fall(fall)
         if not (job / f"{fall}_fall.json").exists():
-            raise ValueError(f"{fall!r} ist kein mit KlimaCheck gebauter Fall; nicht gelöscht")
+            raise Meldung("msg.run.delete_not_klimacheck_case",
+                          f"{fall!r} ist kein mit KlimaCheck gebauter Fall; nicht gelöscht", case_id=fall)
         if job.resolve().parent != self.k.jobs.resolve():
-            raise ValueError(f"{fall!r} liegt nicht im Jobordner")
+            raise Meldung("msg.run.delete_outside_jobs", f"{fall!r} liegt nicht im Jobordner", case_id=fall)
         if self.lauf_status(fall)["zustand"] in ("laeuft", "wartet") or fall in self.aktive_laeufe():
-            raise ValueError(f"{fall!r} läuft noch; erst nach Ende oder Abbruch löschen")
+            raise Meldung("msg.run.delete_while_running",
+                          f"{fall!r} läuft noch; erst nach Ende oder Abbruch löschen", case_id=fall)
         f = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
         shutil.rmtree(job)
         self._prozesse.pop(fall, None)
@@ -590,7 +676,9 @@ class Speicher:
                 or (teile[0] == "projekte" and (len(teile) < 4 or teile[2] != "klima"))
                 or (teile[0] == "gemeinsam" and teile[1:2] != ("klima",))
                 or not d.is_relative_to(self.daten.resolve()) or not d.is_file()):
-            raise ValueError(f"Messreihe {kennung!r} gibt es nicht (gebaut mit antrieb_bauen.py oder reihe_bauen.py)")
+            raise Meldung("msg.forcing.series_not_found", f"Messreihe {kennung!r} gibt es nicht (gebaut mit antrieb_bauen.py oder reihe_bauen.py)",
+                          series=kennung if not Path(kennung).is_absolute() and ".." not in Path(kennung).parts else "",
+                          nur_protokoll={"path": str(d)})
         return self.daten / kennung
 
     def messreihe_tag(self, kennung: str, tag: str) -> dict:
@@ -598,7 +686,7 @@ class Speicher:
         st = [h for h in json.loads(self.messreihe_pfad(kennung).read_text(encoding="utf-8"))["stunden"]
               if str(h.get("modellzeit", "")).startswith(tag)]
         if not st:
-            raise ValueError(f"Messreihe {kennung}: keine Stunden am {tag}")
+            raise Meldung("msg.forcing.series_no_hours_on_date", f"Messreihe {kennung}: keine Stunden am {tag}", series=kennung, date=tag)
         return {"stunde": [int(h["modellzeit"][11:13]) for h in st],
                 **{k: [h.get(k) for h in st] for k in ("t_c", "rh", "wind", "wind_gemessen", "sw_global", "lw")}}
 
@@ -625,23 +713,25 @@ class Speicher:
         for a in self.antriebe():
             if a["name"] == name:
                 return a
-        raise ValueError(f"Meteo-Profil {name!r} gibt es nicht")
+        raise Meldung("msg.forcing.profile_not_found", f"Meteo-Profil {name!r} gibt es nicht", forcing_name=name)
 
     def antrieb_speichern(self, name: str, werte: dict) -> dict:
         if not NAME.match(name) or name == self.ANTRIEB_VORGABE:
-            raise ValueError("Profilname: 1–24 Zeichen a–z, 0–9, _ (nicht 'heisser_tag')")
+            raise Meldung("msg.forcing.profile_name_invalid", "Profilname: 1–24 Zeichen a–z, 0–9, _ (nicht 'heisser_tag')",
+                          max_length=24, reserved_name="hot_day")
         from klimacheck_core.antrieb import SimpleForcing, stundenprofile
         werte = dict(werte)
         wasser = werte.pop("wasser_t", None)                   # Wassertemperatur der Wasserflächen (fall_bauen.py)
         if wasser in ("", None):
             wasser = None
         elif not 0.0 <= float(wasser) <= 40.0:
-            raise ValueError("Wassertemperatur: 0 bis 40 °C")
+            raise Meldung("msg.common.out_of_range", "Wassertemperatur: 0 bis 40 °C",
+                          field="forcing.water_temperature_c", min=0, max=40)
         f = SimpleForcing(**{k: float(v) if k.startswith(("t_", "rh_", "wind", "richtung", "z0")) else int(v)
                              for k, v in werte.items()})
         stundenprofile(f)                                      # prüft die Eingaben (Uhrzeiten, Werte)
         if not (f.t_min < f.t_max and f.rh_min < f.rh_max and f.wind_10m >= 0 and f.z0 > 0):
-            raise ValueError("Profil: t_min < t_max, rh_min < rh_max, Wind >= 0 (0 = windstill), z0 > 0")
+            raise Meldung("msg.forcing.profile_values_inconsistent", "Profil: t_min < t_max, rh_min < rh_max, Wind >= 0 (0 = windstill), z0 > 0")
         self._antrieb_ordner().mkdir(parents=True, exist_ok=True)
         d = {"werte": {k: getattr(f, k) for k in werte}, "erstellt": datetime.now(timezone.utc).isoformat(timespec="seconds")}
         if wasser is not None:
@@ -654,11 +744,12 @@ class Speicher:
     def szenario_import(self, sid: str, name: str, inhalt: dict, *, kopie_von=None, vorlagenversion=None) -> dict:
         m = inhalt.get("massnahmen")
         if not isinstance(m, list):
-            raise ValueError("Szenario-Datei ohne Liste 'massnahmen'")
+            raise Meldung("msg.scenario.import_without_interventions", "Szenario-Datei ohne Liste 'massnahmen'")
         anwenden(self.standort(sid)[0], m, self.katalog)               # prüft alles vor dem Speichern
         with self._sperre:
             if name == "ist" or self._sz_datei(sid, name).exists():
-                raise ValueError(f"Szenario {name!r} existiert bereits")
+                raise Meldung("msg.scenario.scenario_exists", f"Szenario {name!r} existiert bereits",
+                              scenario_name=name)
             sz = {"name": name, "basis": sid, "importiert_aus": inhalt.get("name"),
                   **({"kopie_von": kopie_von, "vorlagenversion": vorlagenversion} if vorlagenversion else {}),
                   "erstellt": datetime.now(timezone.utc).isoformat(timespec="seconds"), "massnahmen": m,
@@ -683,7 +774,7 @@ class Speicher:
             except ValueError:
                 continue
             if (not (job / "FERTIG").exists() and not (job / "ABGEBROCHEN").exists()
-                    and not (job / "WARTET").exists() and Path(f"/proc/{pid}").exists()):
+                    and not wartedatei(job).exists() and Path(f"/proc/{pid}").exists()):
                 aus.append(job.name)
         return sorted(set(aus))
 
@@ -735,7 +826,7 @@ class Speicher:
             n += 1
         fall = f"kc_{modell}_{name}{zus}_{n}"
         if len(fall) > 80:
-            raise ValueError(f"Fallname {fall} länger als 80 Zeichen (PALM run_identifier)")
+            raise Meldung("msg.case_recipe.case_id_too_long", f"Fallname {fall} länger als 80 Zeichen (PALM run_identifier)", case_id=fall, max_length=80)
         return fall
 
     EINSTELLUNGEN = ("stufe", "von", "bis", "tag", "winddamp", "baeume_weglassen", "sonne_ab", "modus", "antrieb",
@@ -773,14 +864,18 @@ class Speicher:
         if wetter_werte is not None:
             wetter_werte = self.rezept_wetter_pruefen(wetter_werte)
             if antrieb_reihe:
-                raise ValueError("Messreihe kann nicht durch ideale Wetterwerte ersetzt werden")
+                raise Meldung("msg.forcing.series_not_replaceable_by_ideal", "Messreihe kann nicht durch ideale Wetterwerte ersetzt werden")
         if antrieb and antrieb_reihe:
-            raise ValueError("Meteo-Profil oder Messreihe, nicht beides")
+            raise Meldung("msg.forcing.profile_or_series", "Meteo-Profil oder Messreihe, nicht beides")
         if wind_min is not None and not antrieb_reihe:
-            raise ValueError("Mindestwind nur mit Messreihe")
+            raise Meldung("msg.forcing.wind_min_requires_series", "Mindestwind nur mit Messreihe")
         reihe = Path(antrieb_reihe).expanduser() if antrieb_reihe else None
         if reihe is not None and not reihe.is_file():
-            raise ValueError(f"Messreihe {reihe} gibt es nicht (Protokoll aus antrieb_bauen.py)")
+            relativ = reihe.resolve()
+            basis = self.daten.resolve()
+            kennung = relativ.relative_to(basis).as_posix() if relativ.is_relative_to(basis) else ""
+            raise Meldung("msg.forcing.series_not_found", "Messreihe nicht vorhanden (Protokoll aus antrieb_bauen.py)",
+                          series=kennung, nur_protokoll={"path": str(reihe)})
         aus = None                                              # Gesamtreihe: Ausschnitt des Tags (Kalender)
         if reihe is not None:
             prot = json.loads(reihe.read_text(encoding="utf-8"))
@@ -834,15 +929,16 @@ class Speicher:
     def rezept_wetter_pruefen(werte):
         from klimacheck_core.fallrezept import _wetter
         from klimacheck_core.antrieb import SimpleForcing, ANTRIEB_FELDER, stundenprofile
-        w = _wetter(werte)
+        w = _wetter({"werte": werte})["werte"]
         f = SimpleForcing(**{k:w[k] for k in ANTRIEB_FELDER})
         if not (f.t_min < f.t_max and 0 <= f.rh_min < f.rh_max <= 100 and f.wind_10m >= 0
                 and f.z0 > 0 and 0 <= f.richtung <= 360):
-            raise ValueError("Wetter: Min < Max, Feuchte 0–100 %, Wind ≥ 0, Rauigkeit > 0, Richtung 0–360°")
+            raise Meldung("msg.forcing.weather_values_invalid", "Wetter: Min < Max, Feuchte 0–100 %, Wind ≥ 0, Rauigkeit > 0, Richtung 0–360°")
         if "wasser_t" in w and not 0 <= w["wasser_t"] <= 40:
-            raise ValueError("Wassertemperatur: 0–40 °C")
+            raise Meldung("msg.common.out_of_range", "Wassertemperatur: 0–40 °C",
+                          field="forcing.water_temperature_c", min=0, max=40)
         if any(type(w[k]) is not int for k in ("h_t_min", "h_t_max", "h_rh_min", "h_rh_max")):
-            raise ValueError("Wetterzeitpunkte müssen ganze Stunden sein")
+            raise Meldung("msg.forcing.weather_times_whole_hours", "Wetterzeitpunkte müssen ganze Stunden sein")
         stundenprofile(f)
         return w
 
@@ -854,11 +950,11 @@ class Speicher:
         alt = fallrezept.laden(self.k.jobs / fall / f"{fall}_rezept.json", erwartet=sha256)
         r = fallrezept.rechnung(rechnung)
         if alt["eingaben"]["antrieb_reihe"] and any(r[k] != alt["rechnung"][k] for k in ("tag", "wind_min")):
-            raise ValueError("Tag/Mindestwind der eingefrorenen Messreihe bleiben fest; dafür einen neuen Fall aus der Reihe anlegen")
+            raise Meldung("msg.forcing.frozen_series_date_wind_fixed", "Tag/Mindestwind der eingefrorenen Messreihe bleiben fest; dafür einen neuen Fall aus der Reihe anlegen")
         if wetter_werte is not None:
             wetter_werte = self.rezept_wetter_pruefen(wetter_werte)
             if not alt["eingaben"]["antrieb"]:
-                raise ValueError("Messreihe besitzt keine idealen Wetterparameter")
+                raise Meldung("msg.forcing.series_has_no_ideal_values", "Messreihe besitzt keine idealen Wetterparameter")
         sid, name = alt["projekt"]["kennung"], alt["projekt"]["szenario"]
         kenn = erstellen(alt["projekt"]["domain"],zweck=zweck or alt["laufkennzeichnung"]["zweck"],
                          tags=alt["laufkennzeichnung"]["tags"] if tags is None else tags)
@@ -890,15 +986,18 @@ class Speicher:
         pfad = job / f"{fall}_rezept.json"
         r = fallrezept.laden(pfad, quellen_pruefen=False)
         if r["fall"] != fall or Path(r["jobs"]).resolve() != self.k.jobs.resolve():
-            raise ValueError("Rezept gehört nicht zu diesem Jobordner")
-        wetter = json.loads(Path(r["eingaben"]["antrieb"]).read_text()) if r["eingaben"]["antrieb"] else None
+            raise Meldung("msg.case_recipe.recipe_wrong_job_folder", "Rezept gehört nicht zu diesem Jobordner")
+        antrieb = r["eingaben"]["antrieb"]
+        _, wetter = fallrezept.eingabe_json_lesen(antrieb, "antrieb") if antrieb else (b"", None)
         return dict(fall=fall, rezept=r, wetter= None if wetter is None else wetter.get("werte",wetter), sha256=fallrezept.sha256(pfad),
                     gebaut=(job / f"{fall}_fall.json").exists())
 
     def fall_rezepte(self, sid: str) -> list[dict]:
+        from klimacheck_core import fallrezept
+
         aus = []
         for p in self.k.jobs.glob("*/*_rezept.json"):
-            r = json.loads(p.read_text(encoding="utf-8"))
+            r = fallrezept.rezept_json_lesen(p)
             if r.get("projekt", {}).get("kennung") == sid:
                 aus.append(dict(fall=r["fall"], szenario=r["projekt"]["szenario"],
                                 gebaut=(p.parent / f'{r["fall"]}_fall.json').exists()))
@@ -909,24 +1008,24 @@ class Speicher:
         import fcntl
         job = self.k.jobs / self._fall(fall)
         if (job / "FERTIG").exists():
-            raise ValueError("Abgeschlossener Lauf bleibt unverändert; ein neues Fallrezept verwenden")
+            raise Meldung("msg.case_recipe.run_finished_unchanged", "Abgeschlossener Lauf bleibt unverändert; ein neues Fallrezept verwenden")
         with (job / ".web-fallbau.lock").open("a") as sperre:
             try:
                 fcntl.flock(sperre, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError as e:
-                raise ValueError("Dieser Fall wird bereits gebaut") from e
+                raise Meldung("msg.case_recipe.build_in_progress", "Dieser Fall wird bereits gebaut") from e
             return self._rezept_bauen(fall, sha256)
 
     def _rezept_bauen(self, fall: str, sha256: str) -> dict:
         from klimacheck_core import fallrezept
         d = self.fall_rezept(fall)
         if d["gebaut"]:
-            raise ValueError("Fall bereits gebaut; Starten in der Simulationstabelle")
+            raise Meldung("msg.case_recipe.already_built", "Fall bereits gebaut; Starten in der Simulationstabelle")
         job = self.k.jobs / fall
         pfad = job / f"{fall}_rezept.json"
         rezept = fallrezept.laden(pfad, erwartet=sha256)
         if rezept["notizen"].get("batch"):
-            raise ValueError("Dieser Fall gehört zu einem Batch; bitte dort bauen und starten")
+            raise Meldung("msg.case_recipe.belongs_to_batch", "Dieser Fall gehört zu einem Batch; bitte dort bauen und starten", batch_id=rezept["notizen"]["batch"])
         sid, name = rezept["projekt"]["kennung"], rezept["projekt"]["szenario"]
         cmd = [self.k.python, str(FALL_BAUEN), "--rezept", str(pfad), "--rezept-sha256", sha256]
         v = dict(fallrezept=dict(datei=str(pfad), sha256=sha256, version=rezept["version"]))
@@ -939,7 +1038,11 @@ class Speicher:
         if r.returncode:
             self.protokolliere("fall_fehler", standort=sid, szenario=name, fall=fall, befehl=cmd, fehler=r.stderr[-2000:],
                                befehle=[self.befehl_text(cmd)], rc=r.returncode)
-            raise RuntimeError(f"fall_bauen fehlgeschlagen:\n{r.stderr[-2000:]}")
+            meldung = prozessmeldung(r.stderr)
+            if meldung:
+                raise meldung
+            raise Laufzeitfehler("msg.case_build.build_failed", "fall_bauen fehlgeschlagen", case_id=fall,
+                                 nur_protokoll={"stderr": r.stderr[-2000:], "command": cmd})
         f = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
         self.protokolliere("fall_gebaut", standort=sid, szenario=name, fall=fall, modus=rezept["rechnung"]["modus"],
                            profil=rezept["notizen"].get("antrieb_name"), befehl=cmd, zellen=f.get("zellen"), h_max_m=f.get("h_max_m"),
@@ -948,14 +1051,16 @@ class Speicher:
 
     def _fall(self, fall: str) -> str:
         if not re.match(r"^[A-Za-z0-9_]{1,64}$", fall or "") or not (self.k.jobs / fall).is_dir():
-            raise ValueError(f"Fall {fall!r} unbekannt")
+            raise Meldung("msg.run.case_unknown", f"Fall {fall!r} unbekannt", case_id=fall)
         return fall
 
     def palmrun_pruefen(self, konfig=None) -> None:
         k = self.k if konfig is None else konfig
         if not k.palmrun or not os.access(k.palmrun, os.X_OK):
-            raise ValueError("palmrun nicht gefunden: Server mit PALM im PATH starten, KC_PALMRUN setzen "
-                             "oder bash install/04_klimacheck.sh ausführen und web/starten.sh neu starten")
+            raise Meldung("msg.run.palmrun_not_found",
+                          "palmrun nicht gefunden: Server mit PALM im PATH starten, KC_PALMRUN setzen "
+                          "oder bash install/04_klimacheck.sh ausführen und web/starten.sh neu starten",
+                          env_var="KC_PALMRUN", nur_protokoll={"path": k.palmrun})
 
     def lauf_starten(self, fall: str) -> dict:
         with self._sperre:
@@ -964,11 +1069,13 @@ class Speicher:
     def _lauf_starten(self, fall: str) -> dict:
         job = self.k.jobs / self._fall(fall)
         if (job / "FERTIG").exists():
-            raise ValueError("Abgeschlossener Lauf bleibt unverändert; für eine neue Rechnung eine Kopie verwenden")
+            raise Meldung("msg.case_recipe.run_finished_unchanged",
+                          "Abgeschlossener Lauf bleibt unverändert; für eine neue Rechnung eine Kopie verwenden")
         if not (job / f"{fall}_fall.json").exists():
-            raise ValueError(f"Fall {fall!r} nicht gebaut")
+            raise Meldung("msg.run.case_not_built", f"Fall {fall!r} nicht gebaut", case_id=fall)
         if self.lauf_status(fall)["zustand"] in ("laeuft", "wartet", "fertig") or fall in self.aktive_laeufe():
-            raise ValueError(f"Fall {fall!r} läuft bereits oder ist fertig")
+            raise Meldung("msg.run.case_running_or_done",
+                          f"Fall {fall!r} läuft bereits oder ist fertig", case_id=fall)
         fj = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
         from .batch import lauf_befehle, lauf_block, ressourcen_befehl, fall_konfig
         k = fall_konfig(self.k, fall, job, fj.get("fallrezept"))
@@ -984,13 +1091,14 @@ class Speicher:
         skript.write_text("#!/bin/bash\n# Einzelstart über gemeinsamen Ressourcenscheduler\n" + start +
                           f"\nrc=$?\nif [ $rc -ne 0 ]; then touch {shlex.quote(str(job / 'ABGEBROCHEN'))}; fi\nexit $rc\n",
                           encoding="utf-8")
-        (job / "WARTET").write_text("Warte auf Ressourcenprüfung\n")
+        warten = Meldung("msg.run.waiting_for_check", "Warte auf Ressourcenprüfung")
+        wartemarker(job / WAITING, {"reasons": [], "message": warten.objekt()})
         try:
             with (job / "starten.log").open("w") as logfile:
                 p = subprocess.Popen(["bash", str(skript)], stdout=logfile,
                                      stderr=subprocess.STDOUT, start_new_session=True)
         except OSError:
-            (job / "WARTET").unlink(missing_ok=True)
+            (job / WAITING).unlink(missing_ok=True)
             raise
         self._prozesse[fall] = p
         (job / "starten.pid").write_text(str(p.pid))
@@ -1021,12 +1129,12 @@ class Speicher:
 
     def lauf_status(self, fall: str) -> dict:
         job = self.k.jobs / self._fall(fall)
-        if (job / "WARTET").exists() and (job / "starten.pid").exists():
+        if wartedatei(job).exists() and (job / "starten.pid").exists():
             try:
                 pid = int((job / "starten.pid").read_text())
                 from klimacheck_core.ressourcen import prozesskennung
                 if prozesskennung(pid) is not None:
-                    return {"zustand": "wartet", "hinweis": (job / "WARTET").read_text().strip()}
+                    return {"zustand": "wartet", **wartestatus(job)}
             except (OSError, ValueError):
                 pass
         if (job / "FERTIG").exists():
@@ -1034,6 +1142,10 @@ class Speicher:
             return {"zustand": "fertig"}
         if (job / "ABGEBROCHEN").exists():
             self._ende_protokollieren(job, fall, "lauf_abgebrochen")
+            meldung = laufabbruchmeldung(job, fall)
+            if meldung is not None:
+                return {"zustand": "abgebrochen", "log": [], "message": meldung.objekt(),
+                        "ausgabe": self._teilausgabe(job, fall)}
             log = job / "palmrun.log"
             if not log.exists():
                 log = job / ("pmeteo.log" if (job / "pmeteo.log").exists() else "fall_bauen.log")

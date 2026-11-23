@@ -61,7 +61,7 @@ case "$KC_PUBLIC_MODE" in
   1) [ "$HOST" = 127.0.0.1 ] || { echo "KC_PUBLIC_MODE=1 benötigt KC_HOST=127.0.0.1 (HTTPS-Zugang über den vorhandenen Tunnel)." >&2; exit 2; };;
   *) echo "KC_PUBLIC_MODE muss 0 oder 1 sein." >&2; exit 2;;
 esac
-# Sitzungen: eigener Schlüssel statt Adminpasswort (scripts/geheimnisse.py, docs/web/netzbetrieb.md)
+# Sitzungen: eigener Schlüssel statt Adminpasswort (scripts/geheimnisse.py, docs/web/de/netzbetrieb.md)
 if [ -n "${KC_SITZUNG_SCHLUESSEL:-}" ]; then
   [ ${#KC_SITZUNG_SCHLUESSEL} -ge 32 ] || { echo "KC_SITZUNG_SCHLUESSEL zu kurz: python3 scripts/geheimnisse.py sitzungsschluessel --schreiben" >&2; exit 2; }
   export KC_SITZUNG_SCHLUESSEL

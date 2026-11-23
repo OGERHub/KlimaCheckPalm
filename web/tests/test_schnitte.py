@@ -168,3 +168,17 @@ class SchnittAPI(unittest.TestCase):
         self.assertEqual(self.h.api('GET', url, admin=True)[0], 200)
         (self.job / 'FERTIG').unlink()
         self.assertEqual(self.h.api('GET', url, admin=True)[0], 400)
+
+    def test_ausgabe_und_meldung_in_katalogsprache(self):
+        url = '/api/ergebnis/schnitt?fall=f&groesse=theta&normal=y&position=1.5&zeit_s=0'
+        status, _, de = self.h.api('GET', url, admin=True)
+        self.assertEqual(status, 200)
+        status, _, en = self.h.api('GET', url + '&sprache=en', admin=True)
+        self.assertEqual(status, 200)
+        self.assertEqual(en['titel'], 'Potential temperature Θ')
+        self.assertEqual(en['feld'], de['feld'])
+        (self.job / 'FERTIG').unlink()
+        status, _, antwort = self.h.api('GET', url, admin=True, headers={'cookie': 'kc_sprache=en'})
+        self.assertEqual(status, 400)
+        self.assertEqual(antwort['message'], {'code': 'msg.results.sections_finished_only', 'params': {},
+                                              'text': 'Cross-sections are available only for completed simulations.'})

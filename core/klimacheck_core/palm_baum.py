@@ -20,6 +20,8 @@ import sys
 from functools import lru_cache
 from pathlib import Path
 
+from .meldungen import Laufzeitfehler, Meldung
+
 import numpy as np
 
 PALM_CSD = Path(os.environ.get(
@@ -33,7 +35,8 @@ FORMEN = {1: "Kugel/Ellipsoid", 2: "Zylinder", 3: "Kegel", 4: "umgekehrter Kegel
 @lru_cache(maxsize=1)
 def _vegetation():
     if not (PALM_CSD / "palm_csd" / "vegetation.py").exists():
-        raise RuntimeError(f"palm_csd nicht gefunden unter {PALM_CSD} (KC_PALM_CSD setzen)")
+        raise Laufzeitfehler("msg.case_build.palm_csd_not_found", "palm_csd nicht gefunden (KC_PALM_CSD setzen)",
+                             env_var="KC_PALM_CSD", nur_protokoll={"path": str(PALM_CSD)})
     if str(PALM_CSD) not in sys.path:
         sys.path.insert(0, str(PALM_CSD))
     from palm_csd import vegetation  # noqa: E402  (GPLv3, außerhalb des Repos)
@@ -67,7 +70,7 @@ def _typ(gattung: str) -> int:
     for i, t in enumerate(_vegetation().tree_defaults):
         if t.species.strip().lower() == gattung.strip().lower():
             return i
-    raise ValueError(f"Gattung {gattung!r} nicht in palm_csd tree_defaults")
+    raise Meldung("msg.case_build.genus_not_in_palm_csd", f"Gattung {gattung!r} nicht in palm_csd tree_defaults", genus=gattung)
 
 
 def aufgeloest(p: dict) -> tuple[dict, dict]:
@@ -102,7 +105,7 @@ def lad_bad(baeume: list[dict], ny: int, nx: int, dz: float, zelle: float, x0: f
         w, h = aufgeloest(p)
         i, j = int(np.floor((p["x"] - x0) / zelle)), int(np.floor((p["y"] - y0) / zelle))
         if not (0 <= i < nx and 0 <= j < ny):
-            raise ValueError(f"PALM-Baum bei ({p['x']}, {p['y']}) außerhalb des Gebiets")
+            raise Meldung("msg.case_build.palm_tree_outside_domain", f"PALM-Baum bei ({p['x']}, {p['y']}) außerhalb des Gebiets", x_m=float(p["x"]), y_m=float(p["y"]))
         t = gen.generate_tree(i=i, j=j, type=w["typ"], shape=w["form"], height=w["hoehe"], lai=w["lai"],
                               crown_diameter=w["kronendurchmesser"], trunk_diameter=w["stammdurchmesser"])
         if t is None:

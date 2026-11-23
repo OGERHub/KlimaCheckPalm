@@ -3,6 +3,7 @@ msg.access.access_not_found,access,,,benutzer.py:233,2d-zugang
 msg.access.access_owns_projects,access,projects,,zugaenge.py:403,2d-zugang
 msg.access.admin_access_not_found,access,login,,server.py:841 zugaenge.py:361,2d-zugang
 msg.access.admin_action_unknown,access,action,,server.py:816 zugaenge.py:450,2d-zugang
+msg.access.admin_login_required,access,,,server.py:409,2d-zugang
 msg.access.admin_password_not_set,access,env_var,,server.py:748,2d-zugang
 msg.access.admin_password_wrong,access,,,server.py:747,2d-zugang
 msg.access.admin_view_read_only,access,,,server.py:113,2d-zugang
@@ -25,6 +26,7 @@ msg.access.history_write_failed,access,,error,besuche.py:79,2d-zugang
 msg.access.id_list_required,access,field,,zugaenge.py:445,2d-zugang
 msg.access.lan_key_not_set,access,env_var,,server.py:595,2d-zugang
 msg.access.lan_key_wrong,access,,,server.py:594,2d-zugang
+msg.access.lan_login_required,access,,,server.py:514,2d-zugang
 msg.access.legacy_baseline_fixed,access,,,zugaenge.py:448,2d-zugang
 msg.access.legacy_runs_not_archivable,access,,,benutzer.py:385,2d-zugang
 msg.access.legacy_token_rejected,access,,,server.py:582,2d-zugang
@@ -37,6 +39,7 @@ msg.access.main_area_fixed,access,,,zugaenge.py:436,2d-zugang
 msg.access.managed_by_admin,access,,,server.py:618,2d-zugang
 msg.access.no_teaching_profile,access,,,server.py:94,2d-zugang
 msg.access.observer_read_only,access,,,server.py:112,2d-zugang
+msg.access.origin_rejected,access,,,server.py:414,2d-zugang
 msg.access.owner_only,access,resource,,server.py:127,2d-zugang
 msg.access.password_length,access,max_length min_length,,zugaenge.py:47,2d-zugang
 msg.access.permission_denied,access,permission,,profile.py:449 profile.py:479 profile.py:484 profile.py:486 profile.py:488 profile.py:527 profile.py:533 server.py:1650 server.py:1681,2c-rezept-antrieb 2e-unterrichtsprofil
@@ -154,8 +157,10 @@ msg.case_recipe.inputs_changed,case_recipe,inputs,,fallrezept.py:155,2-meldungen
 msg.case_recipe.les_minutes_invalid,case_recipe,max_duration_min,,fallrezept.py:66,2-meldungen
 msg.case_recipe.mode_or_buffer_level_invalid,case_recipe,,,fallrezept.py:55,2-meldungen
 msg.case_recipe.notes_invalid,case_recipe,,,fallrezept.py:107,2-meldungen
-msg.case_recipe.output_profile_unknown,case_recipe,output_profile profile,,fallrezept.py:104,2-meldungen
+msg.case_recipe.output_profile_unknown,case_recipe,output_profile,,fallrezept.py:104,2-meldungen
 msg.case_recipe.project_ids_missing,case_recipe,,,fallrezept.py:99,2-meldungen
+msg.case_recipe.recipe_file_missing,case_recipe,file_name,,fallrezept.py:331,2-meldungen
+msg.case_recipe.recipe_file_unreadable,case_recipe,file_name,diagnostic_detail,fallrezept.py:323,2-meldungen
 msg.case_recipe.recipe_wrong_job_folder,case_recipe,,,speicher.py:893,2c-rezept-antrieb
 msg.case_recipe.run_finished_unchanged,case_recipe,,,speicher.py:912 speicher.py:967,2c-rezept-antrieb 2g-lauf-batch
 msg.case_recipe.run_label_incomplete,case_recipe,,,laufkennzeichnung.py:48,2c-rezept-antrieb
@@ -238,11 +243,13 @@ msg.project.project_name_invalid,project,max_length,,speicher.py:255,2f-projekt-
 msg.project.project_unknown,project,project_id,,speicher.py:309,2f-projekt-szenario
 msg.project.run_assignment_unknown,project,case_id,,profile.py:431 server.py:211,2e-unterrichtsprofil 2f-projekt-szenario
 msg.project.site_folder_missing,project,project_id,path,server.py:1306,2f-projekt-szenario
+msg.qgis.no_exportable_quantities,qgis,case_id,,export.py:204 export.py:292,2h-ergebnisse-export
+msg.qgis.time_index_invalid,qgis,case_id index,,export.py:235,2h-ergebnisse-export
 msg.results.comparison_instantaneous,results,case_id,,server.py:2024,2h-ergebnisse-export
 msg.results.comparison_lacks_quantity,results,case_id,,server.py:2020,2h-ergebnisse-export
 msg.results.cores_differ,results,other_shape shape,,server.py:1897,2h-ergebnisse-export
 msg.results.dependency_missing,results,package,,komfort.py:59,2h-ergebnisse-export
-msg.results.georeference_unavailable,results,,diagnostic_detail,ergebnisse.py:515 ergebnisse.py:522 ergebnisse.py:530 ergebnisse.py:536,2h-ergebnisse-export
+msg.results.georeference_unavailable,results,,diagnostic_detail,ergebnisse.py:515 ergebnisse.py:522 ergebnisse.py:530 ergebnisse.py:536 export.py:108,2h-ergebnisse-export
 msg.results.graphic_not_found,results,,,server.py:1526,2h-ergebnisse-export
 msg.results.location_count,results,max_count min_count,,server.py:1458 server.py:2016,2h-ergebnisse-export
 msg.results.no_3d_at_time,results,,,schnitte.py:136,2h-ergebnisse-export

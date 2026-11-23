@@ -35,7 +35,7 @@ Die Zuordnung ist aufgeteilt zwischen `benutzer.py`, den Middlewareprüfungen
 `projekt_anfrage_pruefen` und `szenario_anfrage_pruefen` in `server.py`, den
 Profilregeln in `profile.py` und der Dateiauswahl in `speicher.py`. Szenarien
 liegen projektbezogen, Fälle zentral in `KC_JOBS`. Der Fallname ist bereits der
-Schlüssel für die Ausgabe. [Ablage heute](../ablage.md)
+Schlüssel für die Ausgabe. [Ablage heute](../../ablage.md)
 
 ## Nutzerkonto und Ausbau der Referenzbibliothek
 

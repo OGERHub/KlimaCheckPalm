@@ -14,7 +14,21 @@ from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from .meldungen import Meldung
+
 GIB = 1024**3
+WAITING = "WAITING"
+
+
+def wartemarker(datei, inhalt):
+    # Lesende Web-Anfragen dürfen beim Wechsel des Grundes keine halbe JSON-Datei sehen.
+    tmp = datei.with_suffix(".tmp")
+    tmp.write_text(json.dumps(inhalt, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.replace(datei)
+
+
+def ressourcenfehler(detail, diagnose):
+    return Meldung("msg.run.resource_state_invalid", detail, nur_protokoll={"diagnostic_detail": diagnose})
 
 @dataclass(frozen=True)
 class Grenzen:
@@ -25,10 +39,13 @@ class Grenzen:
     @classmethod
     def umgebung(cls):
         cpu = os.environ.get("KC_RECHNER_KERNE")
-        g = cls(int(cpu) if cpu else None, int(float(os.environ.get("KC_LAUF_RAM_GIB", "16"))*GIB),
-                int(float(os.environ.get("KC_RAM_RESERVE_GIB", "0"))*GIB))
+        try:
+            g = cls(int(cpu) if cpu else None, int(float(os.environ.get("KC_LAUF_RAM_GIB", "16"))*GIB),
+                    int(float(os.environ.get("KC_RAM_RESERVE_GIB", "0"))*GIB))
+        except (ValueError, OverflowError) as e:
+            raise ressourcenfehler("Ungültige Ressourcengrenzen", f"Invalid resource configuration: {e}") from e
         if (g.kerne is not None and g.kerne < 1) or g.ram_lauf < 1 or g.ram_reserve < 0:
-            raise ValueError("Ungültige Ressourcengrenzen")
+            raise ressourcenfehler("Ungültige Ressourcengrenzen", "Resource limits are out of range")
         return g
 
 def physische_kerne(sysfs=Path("/sys/devices/system/cpu"), erlaubt=None):
@@ -69,7 +86,7 @@ def speicherbedarf(meta, kerne):
     z = meta.get("zellen")
     if not isinstance(z, list) or len(z) != 3 or any(isinstance(n, bool) or not isinstance(n, (int, float))
             or not math.isfinite(n) or n <= 0 or int(n) != n for n in z):
-        raise ValueError("Für die Speicherabschätzung fehlt ein gültiges dreidimensionales Gitter")
+        raise ressourcenfehler("Für die Speicherabschätzung fehlt ein gültiges dreidimensionales Gitter", "Memory estimate requires a valid three-dimensional grid")
     nx, ny, nz = (int(n) for n in z)
     volumen, flaeche = (nx+4)*(ny+4)*(nz+4), (nx+4)*(ny+4)
     treiber = (meta.get("puffer") or {}).get("treiber", {})
@@ -77,7 +94,7 @@ def speicherbedarf(meta, kerne):
     gitter = meta.get("gitter") or {}
     hoehe, dz = float(gitter.get("h_max", nz)), float(gitter.get("dz", 1))
     if gebaeude < 0 or not math.isfinite(hoehe) or hoehe < 0 or not math.isfinite(dz) or dz <= 0:
-        raise ValueError("Ungültige Oberflächenangaben für Speicherabschätzung")
+        raise ressourcenfehler("Ungültige Oberflächenangaben für Speicherabschätzung", "Invalid surface data for memory estimate")
     oberflaechen = nx*ny+4*gebaeude*math.ceil(hoehe/dz)
     # Vorgaben ohne Messgrundlage: Zahl gleichzeitig gehaltener 64-Bit-Felder,
     # 512 Werte je geschätzter Oberfläche sowie 128 MiB Sockel je Prozess.
@@ -116,22 +133,26 @@ def momentaufnahme(eintraege, grenzen, proc=Path("/proc")):
 
 def zulassung(bild, grenzen, kerne):
     if isinstance(kerne, bool) or not isinstance(kerne, int) or kerne < 1:
-        raise ValueError("Kernzahl muss eine positive ganze Zahl sein")
+        raise Meldung("msg.run.core_count_invalid", "Kernzahl muss eine positive ganze Zahl sein")
     budget = max(0, bild["physische_kerne"]-2)
     if grenzen.kerne is not None:
         budget = min(budget, grenzen.kerne)
     # Reale verfügbare Bytes; einmal gesetzte Reserve während einer laufenden Periode nicht abbauen.
     reserve = max(grenzen.ram_reserve, (bild["ram_verfuegbar"]+4)//5, bild.get("ram_reserve_laufend", 0))
     if kerne > budget:
-        raise ValueError(f"{kerne} Kerne angefordert, Rechnerbudget nur {budget}")
+        raise Meldung("msg.run.cores_exceed_budget", f"{kerne} Kerne angefordert, Rechnerbudget nur {budget}",
+                      cores=kerne, budget=budget)
     if grenzen.ram_lauf+grenzen.ram_reserve > bild["ram_gesamt"]*4//5:
-        raise ValueError("Geschätzter RAM-Bedarf passt grundsätzlich nicht neben die Mindestreserve")
+        raise Meldung("msg.run.ram_never_sufficient", "Geschätzter RAM-Bedarf passt grundsätzlich nicht neben die Mindestreserve")
     gruende = []
     if bild["belegte_kerne"]+kerne > budget:
-        gruende.append(f"Kerne: {bild['belegte_kerne']} belegt, {kerne} benötigt, Budget {budget}")
+        gruende.append(Meldung("msg.run.wait_cores", f"Kerne: {bild['belegte_kerne']} belegt, {kerne} benötigt, Budget {budget}",
+                               cores_busy=bild["belegte_kerne"], cores=kerne, budget=budget))
     if grenzen.ram_lauf+reserve+bild["ram_offen_reserviert"] > bild["ram_verfuegbar"]:
-        gruende.append("RAM: real verfügbarer Speicher reicht neben geschätztem Bedarf und freizuhaltender Reserve nicht")
-    return {**bild, "startbar": not gruende, "hinweis": "; ".join(gruende) or "Kerne und RAM verfügbar",
+        gruende.append(Meldung("msg.run.wait_ram", "RAM: real verfügbarer Speicher reicht neben geschätztem Bedarf und freizuhaltender Reserve nicht"))
+    bereit = Meldung("msg.run.resources_available", "Kerne und RAM verfügbar")
+    return {**bild, "startbar": not gruende, "hinweis": "; ".join(map(str, gruende)) or str(bereit),
+            "reasons": [g.objekt() for g in gruende], "message": None if gruende else bereit.objekt(),
             "kerne_budget": budget, "ram_lauf": grenzen.ram_lauf, "ram_reserve": reserve}
 
 class Planer:
@@ -146,9 +167,12 @@ class Planer:
         with (self.ordner/"sperre").open("a+") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             datei = self.ordner/"reservierungen.json"
-            eintraege = json.loads(datei.read_text()) if datei.exists() else []
+            try:
+                eintraege = json.loads(datei.read_text()) if datei.exists() else []
+            except (OSError, ValueError) as e:
+                raise ressourcenfehler("Ungültige Reservierungstabelle", str(e)) from e
             if not isinstance(eintraege, list):
-                raise ValueError("Ungültige Reservierungstabelle")
+                raise ressourcenfehler("Ungültige Reservierungstabelle", "Expected a list of reservations")
             gruppen = {g for _, g in _prozesse(Path("/proc"))}
             sauber = [e for e in eintraege if prozesskennung(e["pid"]) == e["start"] or e.get("gruppe") in gruppen]
             yield sauber
@@ -159,7 +183,7 @@ class Planer:
     def reservieren(self, key, kerne, token):
         with self.tabelle() as eintraege:
             if any(e["key"] == key and e["id"] != token for e in eintraege):
-                raise ValueError("Dieser Lauf ist bereits reserviert")
+                raise Meldung("msg.run.already_reserved", "Dieser Lauf ist bereits reserviert")
             info = zulassung(self.aufnehmen(eintraege, self.grenzen), self.grenzen, kerne)
             if info["startbar"]:
                 eintraege.append({"id": token, "key": key, "pid": os.getpid(), "start": prozesskennung(os.getpid()),
@@ -173,11 +197,15 @@ class Planer:
 
 def kernanforderung(optionen):
     import shlex
-    teile = shlex.split(optionen)
+    try:
+        teile = shlex.split(optionen)
+    except ValueError as e:
+        raise Meldung("msg.run.palmrun_process_count_invalid",
+                      "palmrun-Optionen benötigen genau eine positive Prozesszahl -X") from e
     werte = [teile[i+1] if t == "-X" and i+1 < len(teile) else t[2:]
              for i, t in enumerate(teile) if t == "-X" or t.startswith("-X")]
     if len(werte) != 1 or not werte[0].isdigit() or int(werte[0]) < 1:
-        raise ValueError("palmrun-Optionen benötigen genau eine positive Prozesszahl -X")
+        raise Meldung("msg.run.palmrun_process_count_invalid", "palmrun-Optionen benötigen genau eine positive Prozesszahl -X")
     return int(werte[0])
 
 def main(argv=None):
@@ -202,7 +230,11 @@ def main(argv=None):
     planer = Planer(a.ordner, g)
     planer.ordner.mkdir(parents=True, exist_ok=True)
     lock = (planer.ordner/(hashlib.sha256(a.key.encode()).hexdigest()+".lauf.lock")).open("a+")
-    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError as e:
+        lock.close()
+        raise Meldung("msg.run.already_reserved", "Dieser Lauf ist bereits reserviert") from e
     token = uuid.uuid4().hex
     reserviert, kind = False, None
     def signal_empfangen(signum, frame):
@@ -220,7 +252,10 @@ def main(argv=None):
                 reserviert = True
                 break
             if a.wartedatei:
-                a.wartedatei.write_text(info["hinweis"]+"\n")
+                if a.wartedatei.name == WAITING:
+                    wartemarker(a.wartedatei, {"reasons": info["reasons"]})
+                else:  # bereits erzeugte Startskripte erwarten die bisherige Textdatei
+                    a.wartedatei.write_text(info["hinweis"]+"\n")
             print("Warte auf Ressourcen: "+info["hinweis"], flush=True)
             time.sleep(5)
         if a.wartedatei:

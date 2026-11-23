@@ -17,6 +17,7 @@ import tempfile
 
 import numpy as np
 
+from .meldungen import DateiExistiert, Meldung
 from .standort import Baum, Standort
 from .szenario_paket import code_stand, transform, untersuchungsgebiet
 
@@ -30,16 +31,20 @@ def _json(d):
 
 
 @contextmanager
-def _neu(pfad):
+def neue_datei(pfad):
     p = Path(pfad)
     p.parent.mkdir(parents=True, exist_ok=True)
     if p.exists():
-        raise FileExistsError(f"{p} bereits vorhanden")
+        raise DateiExistiert("msg.export.target_exists", "Exportziel bereits vorhanden", nur_protokoll={"path": str(p)})
     fd, name = tempfile.mkstemp(prefix=".modellexport-", suffix=p.suffix, dir=p.parent)
     os.close(fd)
     try:
         yield Path(name)
-        os.link(name, p)  # atomar, auch bei gleichzeitigem Export kein Überschreiben
+        try:
+            os.link(name, p)  # atomar, auch bei gleichzeitigem Export kein Überschreiben
+        except FileExistsError as e:
+            raise DateiExistiert("msg.export.target_exists", "Exportziel bereits vorhanden",
+                                 nur_protokoll={"path": str(p)}) from e
     finally:
         Path(name).unlink(missing_ok=True)
 
@@ -54,10 +59,12 @@ def domain_schreiben(pfad, s: Standort, katalog: dict, *, metadaten=None):
         a = getattr(s, f.name)
         (raster if isinstance(a, np.ndarray) else scalar)[f.name] = a
     if not raster or any(a.shape != s.form for a in raster.values()):
-        raise ValueError("Domainraster müssen dieselbe zweidimensionale Form besitzen")
+        raise Meldung("msg.export.data_invalid", "Domainraster müssen dieselbe zweidimensionale Form besitzen",
+                          nur_protokoll={"diagnostic_detail": "Domain grids must have the same two-dimensional shape"})
     if any(a.dtype.kind not in "biuf" or not np.isfinite(a).all() for a in raster.values()):
-        raise ValueError("Nur endliche numerische Domainraster erlaubt")
-    with _neu(pfad) as tmp, Dataset(tmp, "w", format="NETCDF4") as out:
+        raise Meldung("msg.export.data_invalid", "Nur endliche numerische Domainraster erlaubt",
+                          nur_protokoll={"diagnostic_detail": "Domain grids must contain only finite numeric values"})
+    with neue_datei(pfad) as tmp, Dataset(tmp, "w", format="NETCDF4") as out:
         out.format_kennung = FORMAT
         out.code_stand = code_stand()
         out.stufe = "Standort nach Maßnahmen, vor PALM-Puffer und Fallanpassungen"
@@ -94,7 +101,7 @@ def domain_laden(pfad):
     from netCDF4 import Dataset
     with Dataset(pfad) as src:
         if getattr(src, "format_kennung", "") != FORMAT:
-            raise ValueError("Kein gespeicherter KlimaCheck-Domainzustand")
+            raise Meldung("msg.export.no_frozen_domain", "Kein gespeicherter KlimaCheck-Domainzustand")
         d = json.loads(src.standort_json)
         d["baeume"] = [Baum(**b) for b in d["baeume"]]
         for name, v in src.groups["domain"].variables.items():
@@ -139,7 +146,7 @@ def domain_gpkg(pfad, domain_datei):
         if ident not in available:
             ident = f"katalog:{art}:{code}"
         return ident if ident in available else f"unbekannt:{art}:{code}"
-    with _neu(pfad) as tmp:
+    with neue_datei(pfad) as tmp:
         # Fiona erwartet eine noch nicht vorhandene GeoPackage-Datei.
         tmp.unlink()
         with fiona.open(tmp, "w", driver="GPKG", layer="modellzellen", crs=f"EPSG:{s.epsg}",
@@ -196,7 +203,8 @@ def _nc_kopie(src, dst, wurzel=None):
         dst.createDimension(name, None if dim.isunlimited() else len(dim))
     for name, v in src.variables.items():
         if v.dtype != str and np.dtype(v.dtype).kind not in "biufS":
-            raise ValueError(f"Nicht unterstützter NetCDF-Datentyp: {v.name}: {v.dtype}")
+            raise Meldung("msg.export.data_invalid", "Nicht unterstützter NetCDF-Datentyp",
+                          nur_protokoll={"diagnostic_detail": f"Unsupported NetCDF type: {v.name}: {v.dtype}"})
         attrs = {k:v.getncattr(k) for k in v.ncattrs()}
         for key in ("grid_mapping", "coordinates"):
             if key in attrs:
@@ -223,19 +231,21 @@ def eingaben_schreiben(pfad, job, fall):
     required = [job/f"{fall}_rezept.json",job/f"{fall}_fall.json",job/"INPUT"/f"{fall}_static",job/"INPUT"/f"{fall}_p3d"]
     for p in required:
         if not p.is_file():
-            raise ValueError(f"Eingabearchiv unvollständig: {p.name} fehlt")
+            raise Meldung("msg.export.input_missing", f"Eingabearchiv unvollständig: {p.name} fehlt", input=p.name)
     fj = json.loads(required[1].read_text())
     if fj.get("modus") == "les" and not (job/"INPUT"/f"{fall}_dynamic").is_file():
-        raise ValueError("LES-Meteotreiber noch nicht erzeugt; vollständiger Export erst nach dessen Vorbereitung")
+        raise Meldung("msg.export.les_driver_not_ready", "LES-Meteotreiber noch nicht erzeugt; vollständiger Export erst nach dessen Vorbereitung")
     names = ["rezept.json","fall.json","szenario.json","antrieb.json","antrieb_reihe.json","strahlung.json","kennzeichnung.json","webprofil.json","domain.nc","kern.npy"]
     sources = [p for p in (job/f"{fall}_{n}" for n in names) if p.is_file()]
     if (job/f"{fall}.yaml").is_file():
         sources.append(job/f"{fall}.yaml")
     sources += sorted(p for p in (job/"INPUT").rglob("*") if p.is_file())
-    if any(p.resolve().is_relative_to(job.resolve()) is False for p in sources):
-        raise ValueError("Eingabeverweis außerhalb des Jobordners; kein Export")
+    for p in sources:
+        if not p.resolve().is_relative_to(job.resolve()):
+            raise Meldung("msg.export.input_outside_jobs", "Eingabeverweis außerhalb des Jobordners; kein Export",
+                          nur_protokoll={"path": str(p)})
     manifest = []
-    with _neu(pfad) as tmp, Dataset(tmp,"w",format="NETCDF4") as out:
+    with neue_datei(pfad) as tmp, Dataset(tmp,"w",format="NETCDF4") as out:
         out.format_kennung = "KlimaCheck-Eingabearchiv-1"
         out.fall = fall
         out.hinweis = "Vollständige gespeicherte Falleingaben; keine Ergebnisdaten und kein ausführbares PALM-Jobverzeichnis. Originaldateien in /dateien bytegetreu; NetCDF-Felder zusätzlich lesbar unter /modell."
@@ -261,7 +271,8 @@ def eingaben_schreiben(pfad, job, fall):
                     _nc_kopie(src,modell.createGroup(name))
             after = p.stat()
             if (before.st_size,before.st_mtime_ns) != (after.st_size,after.st_mtime_ns):
-                raise ValueError(f"Eingabe während Export verändert: {p.name}")
+                raise Meldung("msg.export.input_changed_during_export",
+                              f"Eingabe während Export verändert: {p.name}", input=p.name)
             group.sha256 = h.hexdigest()
             manifest.append(dict(pfad=group.pfad,sha256=h.hexdigest(),bytes=offset))
         out.manifest_json = _json(manifest)

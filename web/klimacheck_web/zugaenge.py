@@ -32,6 +32,8 @@ import secrets
 import uuid
 from datetime import datetime, timezone
 
+from klimacheck_core.meldungen import Meldung
+
 VERSION = 2
 LEGACY = "legacy_hof"
 FREIGABEN = ("keine", "bereich", "alle")
@@ -44,7 +46,7 @@ HAUPT = "haupt"
 
 def passwort_hash(passwort: str, *, n: int = 2 ** 14, r: int = 8, p: int = 1) -> str:
     if not isinstance(passwort, str) or len(passwort) < 8 or len(passwort) > 200:
-        raise ValueError("Passwort: 8 bis 200 Zeichen")
+        raise Meldung("msg.access.password_length", "Passwort: 8 bis 200 Zeichen", min_length=8, max_length=200)
     salz = secrets.token_bytes(16)
     h = hashlib.scrypt(passwort.encode(), salt=salz, n=n, r=r, p=p, dklen=32)
     b = lambda x: base64.b64encode(x).decode()
@@ -80,52 +82,63 @@ def leer() -> dict:
 def zugang_neu(login: str, passwort: str, profil: str, *, bereich: str = HAUPT, beobachter: bool = False,
                alias: str | None = None) -> dict:
     if not LOGIN.match(login or ""):
-        raise ValueError("Loginname: Kleinbuchstaben, Ziffern, _ . -; 2 bis 40 Zeichen")
+        raise Meldung("msg.access.login_name_invalid", "Loginname: Kleinbuchstaben, Ziffern, _ . -; 2 bis 40 Zeichen", min_length=2, max_length=40)
     return {"id": uuid.uuid4().hex, "login": login, "passwort": passwort_hash(passwort), "profil": profil,
             "bereich": bereich, "beobachter": bool(beobachter), "aktiv": True, "alias": alias or login,
             "sitzungsrevision": 1}
 
 
+def nutzerdateifehler(diagnose: str, detail: str = "Die Zugangsdatei ist ungültig") -> Meldung:
+    return Meldung("msg.access.user_file_invalid", detail, nur_protokoll={"diagnostic_detail": diagnose})
+
+
 def pruefe(d: dict) -> dict:
-    """Strukturprüfung; wirft ValueError mit konkreter Stelle."""
+    """Struktur des Zugangsmodells prüfen und technische Details intern halten."""
+    try:
+        return _struktur(d)
+    except (ValueError, AttributeError, KeyError, TypeError) as e:
+        raise nutzerdateifehler(str(e)) from e
+
+
+def _struktur(d: dict) -> dict:
     if d.get("version") != VERSION:
-        raise ValueError("Nutzerdatei hat nicht das Zugangsmodell 2")
+        raise ValueError("Account file must use access model 2")
     bereiche = d.get("bereiche", {})
     for b, e in bereiche.items():
         if not KENNUNG.match(b) or not isinstance(e.get("name"), str):
-            raise ValueError(f"Bereich {b!r}: Kennung und Name erforderlich")
+            raise ValueError(f"Area {b!r}: ID and name required")
         if e.get("obergruppe") is not None and e["obergruppe"] not in bereiche:
-            raise ValueError(f"Bereich {b}: Obergruppe {e['obergruppe']} fehlt")
+            raise ValueError(f"Area {b}: parent area {e['obergruppe']} is missing")
     ids, logins = set(), set()
     for key, z in d["zugaenge"].items():
         if key != z.get("login") or not LOGIN.match(key):
-            raise ValueError(f"Zugang {key!r}: Schlüssel muss der Loginname sein")
+            raise ValueError(f"Account {key!r}: key must be the login name")
         for feld in ("id", "passwort", "profil", "bereich", "sitzungsrevision"):
             if feld not in z:
-                raise ValueError(f"Zugang {key}: Feld {feld} fehlt")
+                raise ValueError(f"Account {key}: missing field {feld}")
         if z["bereich"] not in bereiche:
-            raise ValueError(f"Zugang {key}: Bereich {z['bereich']} nicht angelegt")
+            raise ValueError(f"Account {key}: area {z['bereich']} is unknown")
         if z["id"] in ids:
-            raise ValueError(f"Zugang {key}: doppelte id")
+            raise ValueError(f"Account {key}: duplicate ID")
         ids.add(z["id"]); logins.add(key)
         if type(z.get("beobachter", False)) is not bool or type(z.get("aktiv", True)) is not bool:
-            raise ValueError(f"Zugang {key}: Schalter müssen wahr/falsch sein")
+            raise ValueError(f"Account {key}: flags must be boolean")
         h = z.get("hinweise")
         if h is not None and not (isinstance(h, dict) and set(h) == {"fassung", "bestaetigt_utc"}
                                   and all(isinstance(v, str) and 0 < len(v) <= 40 for v in h.values())):
-            raise ValueError(f"Zugang {key}: Eintrag zu den Datenschutzhinweisen ungültig")
+            raise ValueError(f"Account {key}: invalid privacy acknowledgement")
     for sid, p in d["projekte"].items():
         if not KENNUNG.match(sid):
-            raise ValueError(f"Projekt {sid!r}: ungültige Kennung")
+            raise ValueError(f"Project {sid!r}: invalid ID")
         if p.get("eigentuemer") is not None and p["eigentuemer"] not in ids:
-            raise ValueError(f"Projekt {sid}: Eigentümer ist kein Zugang")
+            raise ValueError(f"Project {sid}: owner is not an account")
         if p.get("freigabe", "keine") not in FREIGABEN:
-            raise ValueError(f"Projekt {sid}: Freigabe {p.get('freigabe')!r} unbekannt")
+            raise ValueError(f"Project {sid}: unknown sharing setting {p.get('freigabe')!r}")
         if p.get("bereich", HAUPT) not in bereiche:
-            raise ValueError(f"Projekt {sid}: Bereich {p.get('bereich')} nicht angelegt")
+            raise ValueError(f"Project {sid}: area {p.get('bereich')} is unknown")
     lg = d["legacy"]
     if not isinstance(lg.get("stamm_szenarien"), list) or not isinstance(lg.get("stamm_laeufe"), list):
-        raise ValueError("Legacy-Stamm: Listen erwartet")
+        raise ValueError("Legacy baseline: expected lists")
     return d
 
 
@@ -229,9 +242,11 @@ def eintragen(d: dict, feld: str, key: str, z: dict, **extra) -> None:
 
 def klonen(d: dict, quelle: str, login: str) -> tuple[dict, str]:
     """Zugang mit gleichem Profil, Bereich und Beobachter-Schalter; neues Login und Passwort, kein Eigentum."""
-    q = d["zugaenge"][quelle]
+    q = d["zugaenge"].get(quelle)
+    if q is None:
+        raise Meldung("msg.access.admin_access_not_found", f"Zugang {quelle} gibt es nicht", login=quelle)
     if login in d["zugaenge"]:
-        raise ValueError("Loginname ist vergeben")
+        raise Meldung("msg.access.login_name_taken", "Loginname ist vergeben", login=login)
     pw = startpasswort()
     z = zugang_neu(login, pw, q["profil"], bereich=q["bereich"], beobachter=q.get("beobachter", False))
     d["zugaenge"][login] = z
@@ -250,13 +265,13 @@ COOKIE = "kc_zugang2"
 GUELTIG_S = 30 * 24 * 3600
 
 
-class KeinZugang(ValueError):
+class KeinZugang(Meldung):
     """Anmeldung fehlt, ist abgelaufen oder passt nicht mehr zum Zugang."""
 
 
 def _sitzungssignatur(inhalt: str, z: dict, geheim: str) -> str:
     if not geheim:
-        raise KeinZugang("Server ohne Adminpasswort: keine Sitzungen")
+        raise KeinZugang("msg.access.session_key_missing", "Server ohne Adminpasswort: keine Sitzungen", env_var="KC_SITZUNG_SCHLUESSEL")
     # Der Passwort-Hash geht in den Schlüssel ein: neues Passwort beendet alle Sitzungen des Zugangs.
     k = hmac.new(geheim.encode(), b"kc-zugang-v2\0" + z["passwort"].encode(), hashlib.sha256).digest()
     return hmac.new(k, inhalt.encode(), hashlib.sha256).hexdigest()
@@ -279,9 +294,9 @@ def anmelden(d: dict, login: str, passwort: str, geheim: str, jetzt_s: int) -> t
     if z is None:
         _BLIND = _BLIND or passwort_hash("blindpasswort")
         passwort_pruefen(passwort or "", _BLIND)
-        raise KeinZugang("Login oder Passwort falsch")
+        raise KeinZugang("msg.access.login_failed", "Login oder Passwort falsch")
     if not passwort_pruefen(passwort or "", z["passwort"]) or not z.get("aktiv", True):
-        raise KeinZugang("Login oder Passwort falsch")
+        raise KeinZugang("msg.access.login_failed", "Login oder Passwort falsch")
     return z, sitzung(z, geheim, jetzt_s)
 
 
@@ -301,7 +316,7 @@ def aufloesen(d: dict, cookie: str | None, geheim: str, jetzt_s: int) -> dict:
             raise ValueError
         return z
     except (ValueError, KeyError, TypeError, UnicodeError):
-        raise KeinZugang("Anmeldung erforderlich") from None
+        raise KeinZugang("msg.access.login_required", "Anmeldung erforderlich") from None
 
 
 # ---------------------------------------------------------------- Zuordnung für die Weboberfläche
@@ -339,9 +354,15 @@ def projekt_anlegen_erlaubt(d: dict, z: dict, vorlage: str) -> bool:
 
 def projekt_eintragen(d: dict, z: dict, sid: str, vorlage: str, titel: str = "") -> None:
     if sid in d["projekte"]:
-        raise ValueError("Projektkennung ist vergeben")
+        raise Meldung("msg.access.project_id_taken", "Projektkennung ist vergeben", project_id=sid)
     d["projekte"][sid] = {"eigentuemer": z["id"], "bereich": z.get("bereich", HAUPT), "freigabe": "keine",
                           "kopie_von": vorlage, "titel": titel, "angelegt": jetzt()}
+
+
+def projektkennung(sid) -> str:
+    if not isinstance(sid, str) or not KENNUNG.match(sid):
+        raise Meldung("msg.access.project_id_invalid", "Projektkennung ungültig")
+    return sid
 
 
 # ---------------------------------------------------------------- Verwaltung durch den Admin
@@ -358,18 +379,18 @@ def verwalten(d: dict, aktion: str, q: dict, profile: set[str]) -> dict:
 
     def zugang(login):
         if login not in zg:
-            raise ValueError(f"Zugang {login} gibt es nicht")
+            raise Meldung("msg.access.admin_access_not_found", f"Zugang {login} gibt es nicht", login=login)
         return zg[login]
 
     def profil_ok(pid):
         if pid not in profile:
-            raise ValueError(f"Profil {pid} gibt es nicht")
+            raise Meldung("msg.access.teaching_profile_not_found", f"Profil {pid} gibt es nicht", profile_id=pid)
         return pid
 
     if aktion == "zugang_anlegen":
         login = str(q.get("login", "")).strip().lower()
         if login in zg:
-            raise ValueError("Loginname ist vergeben")
+            raise Meldung("msg.access.login_name_taken", "Loginname ist vergeben", login=login)
         aus["startpasswort"] = pw = q.get("passwort") or startpasswort()
         zg[login] = zugang_neu(login, pw, profil_ok(q.get("profil")), bereich=q.get("bereich", HAUPT),
                                beobachter=bool(q.get("beobachter")), alias=q.get("alias") or None)
@@ -385,12 +406,13 @@ def verwalten(d: dict, aktion: str, q: dict, profile: set[str]) -> dict:
         for feld in ("beobachter", "aktiv"):
             if feld in q:
                 if type(q[feld]) is not bool:
-                    raise ValueError(f"{feld}: wahr oder falsch")
+                    raise Meldung("msg.common.boolean_required", f"{feld}: wahr oder falsch",
+                                  field={"beobachter": "access.observer", "aktiv": "access.active"}[feld])
                 z[feld] = q[feld]
         if "alias" in q:
             alias = str(q["alias"]).strip()
             if not 1 <= len(alias) <= 60 or "@" in alias or any(c in alias for c in "<>"):
-                raise ValueError("Alias: 1–60 Zeichen, keine E-Mail-Adresse, kein HTML")
+                raise Meldung("msg.access.alias_invalid", "Alias: 1–60 Zeichen, keine E-Mail-Adresse, kein HTML", max_length=60)
             z["alias"] = alias
         z["sitzungsrevision"] += int(q.get("aktiv", True) is False)
     elif aktion == "passwort_neu":
@@ -399,17 +421,17 @@ def verwalten(d: dict, aktion: str, q: dict, profile: set[str]) -> dict:
         passwort_setzen(d, q["login"], pw)
     elif aktion == "zugang_entfernen":
         z = zugang(q["login"])
-        if any(p.get("eigentuemer") == z["id"] for p in d["projekte"].values()):
-            raise ValueError("Zugang besitzt Projekte: zuerst Eigentum übertragen")
+        projekte = sorted(sid for sid, p in d["projekte"].items() if p.get("eigentuemer") == z["id"])
+        if projekte:
+            raise Meldung("msg.access.access_owns_projects", "Zugang besitzt Projekte: zuerst Eigentum übertragen",
+                          projects=projekte)
         for feld in ("szenarioeigentum", "laufordnung"):
             for e in d.get(feld, {}).values():
                 if e.get("ersteller_id") == z["id"]:
-                    e["ersteller"] = "Ehemaliger Zugang"
+                    e["ersteller"] = "former_access"
         del zg[q["login"]]
     elif aktion == "projekt_setzen":
-        sid = q["projekt"]
-        if not KENNUNG.match(sid or ""):
-            raise ValueError("Projektkennung ungültig")
+        sid = projektkennung(q.get("projekt"))
         p = d["projekte"].setdefault(sid, {"eigentuemer": None, "bereich": HAUPT, "freigabe": "keine", "kopie_von": None})
         if "eigentuemer" in q:
             p["eigentuemer"] = None if q["eigentuemer"] in (None, "") else zugang(q["eigentuemer"])["id"]
@@ -419,35 +441,35 @@ def verwalten(d: dict, aktion: str, q: dict, profile: set[str]) -> dict:
     elif aktion == "bereich_setzen":
         k = q["kennung"]
         if not KENNUNG.match(k or ""):
-            raise ValueError("Bereichskennung: a–z, 0–9, _")
+            raise Meldung("msg.access.area_id_invalid", "Bereichskennung: a–z, 0–9, _")
         name = str(q.get("name", "")).strip()
         if not 1 <= len(name) <= 80:
-            raise ValueError("Bereichsname: 1–80 Zeichen")
+            raise Meldung("msg.access.area_name_length", "Bereichsname: 1–80 Zeichen", max_length=80)
         og = q.get("obergruppe") or None
         b, schritte = og, 0
         while b is not None:                                     # keine Kreise
             if b == k or schritte > len(d["bereiche"]):
-                raise ValueError("Obergruppe ergäbe einen Kreis")
+                raise Meldung("msg.access.area_parent_cycle", "Obergruppe ergäbe einen Kreis")
             b, schritte = d["bereiche"].get(b, {}).get("obergruppe"), schritte + 1
         d["bereiche"][k] = {"name": name, "obergruppe": og}
     elif aktion == "bereich_entfernen":
         k = q["kennung"]
         if k == HAUPT:
-            raise ValueError("Der Bereich Allgemein bleibt")
+            raise Meldung("msg.access.main_area_fixed", "Der Bereich Allgemein bleibt")
         if (any(z["bereich"] == k for z in zg.values()) or any(p.get("bereich") == k for p in d["projekte"].values())
                 or any(b.get("obergruppe") == k for b in d["bereiche"].values())):
-            raise ValueError("Bereich ist noch zugeordnet")
+            raise Meldung("msg.access.area_in_use", "Bereich ist noch zugeordnet")
         d["bereiche"].pop(k, None)
     elif aktion == "legacy_setzen":
         for feld in ("stamm_szenarien", "stamm_laeufe"):
             if feld in q:
                 if not isinstance(q[feld], list) or not all(isinstance(x, str) for x in q[feld]):
-                    raise ValueError(f"{feld}: Liste von Kennungen")
+                    raise Meldung("msg.access.id_list_required", f"{feld}: Liste von Kennungen", field={"stamm_szenarien": "legacy.base_scenarios", "stamm_laeufe": "legacy.base_runs"}[feld])
                 d["legacy"][feld] = list(dict.fromkeys(q[feld]))
         if "ist" not in d["legacy"]["stamm_szenarien"]:
-            raise ValueError("Das Legacy-Ist gehört immer zum Stamm")
+            raise Meldung("msg.access.legacy_baseline_fixed", "Das Legacy-Ist gehört immer zum Stamm")
     else:
-        raise ValueError(f"Unbekannte Aktion {aktion!r}")
+        raise Meldung("msg.access.admin_action_unknown", f"Unbekannte Aktion {aktion!r}", action=aktion)
     aus["daten"] = pruefe(d)
     return aus
 

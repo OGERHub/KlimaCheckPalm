@@ -77,6 +77,14 @@ unten nur als Verweis. Für Exporte gelten nach Runde 10 drei getrennte Regeln:
 | core modellexport 63, 86, 88, 117, 160, 241 | `stufe`, `bedeutung`, `orientierung`, `hinweis` in den exportierten Dateien | Schicht 3 (Runde 10) | – | |
 | szenario_paket 165 | Szenario-Paket existiert (Prüfbogen 6, E) | `msg.export.scenario_package_exists` | `package` (öffentlicher Ordnername); `path` nur Protokoll | |
 
+### Analyseexport (`export.py`)
+
+| Datei | Zeilen | Meldung | Schlüssel | Parameter |
+|---|---|---|---|---|
+| `export.py` | 108 | Standort und Ausgaberaster haben unterschiedliche Formen | `msg.results.georeference_unavailable` | `diagnostic_detail` nur Protokoll |
+| `export.py` | 204, 292 | Keine exportierbaren Größen | `msg.qgis.no_exportable_quantities` | `case_id` |
+| `export.py` | 235 | Zeitindex außerhalb der Ausgabe | `msg.qgis.time_index_invalid` | `case_id`, `index` |
+
 ## D. Pläne (`plan.py`)
 
 | Z. | Text heute | Schlüssel | Parameter | OK? |

@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import tempfile
 from html import escape
+from hashlib import sha256 as sha256_bytes
 from pathlib import Path
 from typing import get_args
+
+from pydantic import ValidationError
 
 from . import sprachmodul
 from .report_data import CASE_ID, SCHEMA_VERSION, AveragingIssue, JobSources, QuantityIssue, RunReport, TimeIssue, collect, sha256
@@ -168,6 +172,73 @@ def render(report: RunReport, language: str) -> str:
     return "\n".join(parts) + "\n"
 
 
+def report_directory(data_root: Path) -> Path:
+    configured = os.environ.get("KC_REPORTS")
+    return Path(configured).expanduser() if configured else data_root / "berichte"
+
+
+def report_files(bundle: Path) -> dict[str, Path]:
+    return {extension: bundle / f"{bundle.name}.{extension}"
+            for extension in ("json", "de.html", "en.html", "sha256")}
+
+
+def published_report(directory: Path, case_id: str) -> Path | None:
+    """Newest complete bundle with a supported schema, ordered by schema and revision."""
+    if not re.fullmatch(CASE_ID, case_id):
+        return None
+    pattern = re.compile(rf"{case_id}_report_v([1-9][0-9]*)_r([1-9][0-9]*)")
+    candidates = []
+    for bundle in directory.glob(f"{case_id}_report_v*_r*"):
+        version = pattern.fullmatch(bundle.name)
+        if not version or not bundle.is_dir() or bundle.is_symlink():
+            continue
+        schema, revision = map(int, version.groups())
+        if schema <= SCHEMA_VERSION and all(path.is_file() and not path.is_symlink()
+                                            for path in report_files(bundle).values()):
+            candidates.append((schema, revision, bundle))
+    return max(candidates)[2] if candidates else None
+
+
+def bundle_version(bundle: Path) -> tuple[int, int]:
+    """Schemaversion und Fassung aus einem bereits ausgewählten Paketnamen."""
+    _, schema, revision = bundle.name.rsplit("_", 2)
+    return int(schema[1:]), int(revision[1:])
+
+
+def report_for_run(data_root: Path, case_id: str, archive: Path) -> Path | None:
+    """Jüngste vollständige Fassung aus Ergebnisarchiv und Publikationsordner."""
+    archived = None
+    if archive.resolve().is_relative_to(data_root.resolve()) and (archive / "ablage.json").is_file():
+        archived = published_report(archive / "berichte", case_id)
+    published = published_report(report_directory(data_root), case_id)
+    return max((bundle for bundle in (archived, published) if bundle is not None),
+               key=bundle_version, default=None)
+
+
+def read_verified_report_files(bundle: Path) -> dict[str, bytes]:
+    """Read a snapshot and verify the bytes that will be delivered."""
+    files = report_files(bundle)
+    contents = {extension: path.read_bytes() for extension, path in files.items()}
+    manifest = contents["sha256"].decode("ascii").splitlines()
+    expected = [f"{sha256_bytes(contents[extension]).hexdigest()}  {path.name}" for extension, path in files.items()
+                if extension != "sha256"]
+    if sorted(manifest) != sorted(expected):
+        raise ValueError(f"Prüfsummen des Einzelberichts {bundle.name} stimmen nicht überein")
+    try:
+        report = RunReport.model_validate_json(contents["json"])
+    except ValidationError as exc:
+        raise ValueError(f"Einzelbericht {bundle.name} enthält ungültige Berichtsdaten") from exc
+    stem = f"{report.run.case_id}_report_v{report.schema_version}_r{report.report_version}"
+    if stem != bundle.name:
+        raise ValueError(f"Fallkennung oder Version des Einzelberichts {bundle.name} stimmt nicht überein")
+    return contents
+
+
+def verify_report_files(bundle: Path) -> dict[str, Path]:
+    read_verified_report_files(bundle)
+    return report_files(bundle)
+
+
 def create_report(job: Path, case_id: str, output_dir: Path, *, report_version: int = 1) -> Path:
     if not re.fullmatch(CASE_ID, case_id) or report_version < 1:
         raise ValueError("Expected a valid case ID and positive report version")
@@ -204,7 +275,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("case_id")
     parser.add_argument("--jobs", type=Path, default=ablage.jobs())
-    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--output-dir", type=Path, default=report_directory(ablage.wurzel()),
+                        help="publication directory (default: KC_REPORTS or KC_DATEN/berichte)")
     parser.add_argument("--report-version", type=int, default=1)
     args = parser.parse_args(argv)
     if not re.fullmatch(CASE_ID, args.case_id):

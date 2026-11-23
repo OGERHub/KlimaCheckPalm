@@ -39,3 +39,37 @@ st('sub-nutzer-kontakt').onclick();assert.equal(subpanels.get('subpanel-profile-
 st('sub-profile-baeume').onkeydown({key:'End',preventDefault:()=>{}});assert.equal(subpanels.get('subpanel-profile-assistent').hidden,false);
 for(const p of subpanels.values())assert.equal(p.eingabe,'ungespeichert');
 console.log('Untertabs: unabhängige Gruppen, Tastatur und unveränderte Eingaben geprüft.');
+
+async function zugangsanzeige(){
+ const en=JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n/en.json'),'utf8'));
+ const werte=new Map(),aufrufe=[];
+ let verwaltungsfehler=null;
+ const element=()=>({checked:false,children:[],dataset:{},setAttribute(k,v){this[k]=v},append(...kinder){this.children.push(...kinder)},
+  replaceChildren(...kinder){this.children=kinder},add(kind){this.children.push(kind)},querySelectorAll(){return []}});
+ const feld=id=>{if(!werte.has(id))werte.set(id,element());return werte.get(id)};
+ const daten={modell:2,revision:'test',zugaenge:[],bereiche:{haupt:{name:'Allgemein',obergruppe:null}},
+  profile:[{id:'offen',name:'offen'}],projekte:{},katalog:[],legacy:{stamm_szenarien:[],stamm_laeufe:[]},legacy_szenarien:[],legacy_laeufe:[]};
+ const ctx={document:{createElement:element,getElementById:feld},Option:class {constructor(text,value){Object.assign(this,{text,value})}},
+  KCSprache:{t:(k,params={})=>(en[k]||k).replace(/\{(\w+)\}/g,(m,n)=>params[n]??m)},
+  fetch:async (url,options)=>{
+   aufrufe.push({url,options});
+   if(options.method==='POST'&&verwaltungsfehler)return {ok:false,json:async()=>verwaltungsfehler};
+   return {ok:true,json:async()=>url.endsWith('/session')?{}:daten}
+  }};
+ vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/zugaenge.js'),'utf8'),ctx);
+ assert.equal(await ctx.KCZugaenge.laden(),true);
+ const [login,profil,bereich,observer,create]=feld('za_neu').children;
+ assert.equal(login.placeholder,'new username, e.g. eschick');
+ assert.equal(profil.children[0].text,'Open');assert.equal(profil.value,'offen');
+ assert.equal(bereich.children[0].text,'General');assert.equal(bereich.value,'haupt');
+ assert.equal(observer.children[0]['aria-label'],'Observer');assert.equal(create.textContent,'Create account');
+ login.value='beispiel';await create.onclick();
+ assert.deepEqual(JSON.parse(aufrufe.at(-1).options.body).daten,{login:'beispiel',profil:'offen',bereich:'haupt',beobachter:false});
+ assert.equal(feld('za_meldung').textContent,'Account created.');
+ verwaltungsfehler={detail:'Loginname ist vergeben',
+  message:{code:'msg.access.login_name_taken',params:{login:'beispiel'},text:'The login name beispiel is already taken.'}};
+ await create.onclick();
+ assert.equal(feld('za_meldung').textContent,'The login name beispiel is already taken.');
+ assert.equal(feld('za_meldung').className,'fehler');
+}
+zugangsanzeige().catch(e=>{console.error(e);process.exitCode=1});

@@ -4,7 +4,7 @@ Stand 15.11.2026 (Studie A neu gefasst), Version 0.9.23. Konzept für drei Studi
 wird, mit den Aufrufen. Die Variantennamen sind Vorschläge; die Szenarien legt der Projektleiter in der
 Weboberfläche an (Standort wählen, Reiter „Szenario“, „Anlegen“) und trägt die Namen dann in `varianten` der
 jeweiligen `projekt.json` ein. Ausnahme: Die Szenarien des Demonstrationsfalls (Studie C) legt ein Skript an.
-Publikationsweg: [Publikationsstrategie](publikation.md). Grundlagen: [Ablage](ablage.md), [Anleitung](web/anleitung.md),
+Publikationsweg: [Publikationsstrategie](publikation.md). Grundlagen: [Ablage](ablage.md), [Anleitung](web/de/anleitung.md),
 [Burntest](palm/burntest.md), Publikationsstrategie in `docs/protokoll-publikationspotenzial-lehrerfortbildung.md`
 und `docs/recherche-anwendungsluecke-mikroklimasimulation.md` (beide Arbeitsstand 14.11.2026, nicht versioniert).
 

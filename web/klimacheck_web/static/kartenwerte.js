@@ -2,6 +2,7 @@
 'use strict';
 globalThis.KCKartenwerte=(()=>{
  const zahl=v=>Number.isFinite(v)?String(v):'kein Wert';
+ const zeigerHinweis=()=> (globalThis.kcD??String)(aktiv?'Zeiger: Position und Wert · Rechtsklick: kopieren':'Rechtsklick: Position und Wert kopieren');
  const wert=v=>typeof v==='string'?v:zahl(v);
  function text(p){return [p.titel,p.kontext,
   Object.entries(p.position||{}).map(([k,v])=>`${k} = ${zahl(v)} m`).join(' · '),p.bezug,
@@ -14,9 +15,10 @@ globalThis.KCKartenwerte=(()=>{
  let aktiv=true;try{aktiv=localStorage.getItem('kc_kartenwerte')!=='aus'}catch(e){}
  function schalter(e){e.checked=aktiv;e.onchange=()=>setzen(e.checked)}
  const hauptschalter=document.getElementById?.('kartenwerte_an');if(hauptschalter)schalter(hauptschalter)
+ function beschriften(){document.querySelectorAll?.('.kartenablesung').forEach(e=>e.textContent=zeigerHinweis())}
  function setzen(an){aktiv=!!an;ausblenden();document.querySelectorAll?.('[data-kartenwerte]').forEach(e=>e.checked=aktiv);
   try{localStorage.setItem('kc_kartenwerte',aktiv?'an':'aus')}catch(e){}
-  document.querySelectorAll?.('.kartenablesung').forEach(e=>e.textContent=aktiv?'Zeiger: Position und Wert · Rechtsklick: kopieren':'Rechtsklick: Position und Wert kopieren');
+  beschriften();
  }
  function projiziert(p,r){if(!r||![r.x0,r.y0,r.drehung_grad,p.position?.X,p.position?.Y].every(Number.isFinite)||!Number.isInteger(r.epsg)){
    return {...p,bezug:[p.bezug,r?.hinweis||'Projizierter Raumbezug dieses Falls nicht verfügbar'].filter(Boolean).join(' · ')}
@@ -38,7 +40,7 @@ globalThis.KCKartenwerte=(()=>{
   ausblenden();
   if(!zeile){zeile=c._kartenwertZeile;if(!zeile){zeile=document.createElement('div');zeile.className='hover kartenablesung';
     (c.closest('.zoomrahmen')||c).insertAdjacentElement('afterend',zeile)}}
-  c._kartenwertZeile=zeile;zeile.classList.add('kartenablesung');zeile.textContent=(globalThis.kcD??String)('Zeiger: Position und Wert · Rechtsklick: kopieren');c.title='';
+  c._kartenwertZeile=zeile;zeile.classList.add('kartenablesung');zeile.textContent=zeigerHinweis();c.title='';
   c.onpointermove=ev=>{if(!aktiv||!sichtbar()){ausblenden();zeile.textContent=(globalThis.kcD??String)('Rechtsklick: Position und Wert kopieren');return}const p=abfrage(ev);if(!p){ausblenden();zeile.textContent='';return}const inhalt=text(p);zeile.textContent=inhalt.replaceAll('\n',' · ');
    elemente();box.textContent=inhalt;box.hidden=false;
    const maxbreite=Math.max(160,innerWidth-16);box.style.maxWidth=Math.min(400,maxbreite)+'px';
@@ -46,11 +48,11 @@ globalThis.KCKartenwerte=(()=>{
    box.style.top=Math.max(8,Math.min(ev.clientY+16,innerHeight-box.offsetHeight-8))+'px';
    marke.hidden=false;marke.style.left=ev.clientX+'px';marke.style.top=ev.clientY+'px';
   };
-  c.onpointerleave=()=>{ausblenden();zeile.textContent=(globalThis.kcD??String)('Zeiger: Position und Wert · Rechtsklick: kopieren')};
+  c.onpointerleave=()=>{ausblenden();zeile.textContent=zeigerHinweis()};
   c.oncontextmenu=async ev=>{const p=abfrage(ev);if(!p)return;ev.preventDefault();const inhalt=text(p);
    try{await kopieren(inhalt);zeile.textContent=(globalThis.kcD??String)('Kopiert: ')+inhalt.replaceAll('\n',' · ');melden('Position und Kartenwerte kopiert.')}
    catch(e){zeile.textContent=(globalThis.kcD??String)('Kopieren nicht möglich. Ablesung: ')+inhalt.replaceAll('\n',' · ');melden('Zwischenablage nicht verfügbar; den angezeigten Text markieren und kopieren.',true)}
   };
  }
- return {raster,text,binden,kopieren,ausblenden,setzen,projiziert,schalter};
+ return {raster,text,binden,kopieren,ausblenden,setzen,projiziert,schalter,beschriften};
 })();

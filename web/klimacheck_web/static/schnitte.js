@@ -3,7 +3,8 @@
 var KCSchnitte=(()=>{
  const el=id=>document.getElementById(id),metadaten=new Map(),positionen={};
  let auftrag=0,daten=null,schluessel='',ladend=null,letzteWahl='';
- const fmt=v=>Number(v.toFixed(3)).toLocaleString('de-DE'),normal=()=>el('schnittachse').value;
+ const text=(key,deutsch,params)=>seitentext('ui.sections.'+key,deutsch,params);
+ const fmt=v=>Number(v.toFixed(3)).toLocaleString(globalThis.KCSprache?.sprache()||'de-DE'),normal=()=>el('schnittachse').value;
  function leeren(){KCKartenwerte.ausblenden();el('schnittwerte').textContent='';el('schnittgrafik').oncontextmenu=null;el('schnittgrafik').onpointermove=null;auftrag++;daten=null;schluessel='';ladend=null;el('schnittgrafik').style.display='none';el('schnittlegende').textContent=''}
  function cacheLeeren(){metadaten.clear();leeren()}
  function sperren(text){['schnittgroesse','schnittachse','schnittposition'].forEach(id=>el(id).disabled=true);el('schnitthinweis').textContent=text}
@@ -12,16 +13,18 @@ var KCSchnitte=(()=>{
   if(REITER!=='einzeln'||!document.body.classList.contains('erweitert')||!KCProfil.auswahl('auswertungen','weitere')){leeren();return}
   if(!el('schnittdetails').open){leeren();return}
   const fall=el('efall').value,f=faelle.find(f=>f.fall===fall);
-  if(!f){leeren();sperren('Keine Simulation mit Ausgabe ausgewählt.');zeichnen();return}
-  if((f.modus||'les')!=='les'){leeren();sperren(fall+': Oberflächenmodus – kein räumlich berechnetes Luftvolumen.');zeichnen();return}
-  if(f.status.zustand!=='fertig'){leeren();sperren(fall+': Status „'+(ZUSTAND[f.status.zustand]||f.status.zustand)+'“. Die Schnittanzeige benötigt den Abschlussstatus „fertig“.');zeichnen();return}
-  const mittel=el('emittel').checked,mkey=fall+'|'+mittel;
-  if(!metadaten.has(mkey))metadaten.set(mkey,api(`/api/ergebnis/schnitte/meta?fall=${encodeURIComponent(fall)}&mittel=${mittel}`).catch(e=>({groessen:{},fehler:[e.message]})));
+  if(!f){leeren();sperren(text('select_run','Keine Simulation mit Ausgabe ausgewählt.'));zeichnen();return}
+  if((f.modus||'les')!=='les'){leeren();sperren(text('surface_mode',`${fall}: Oberflächenmodus – kein räumlich berechnetes Luftvolumen.`,{case_id:fall}));zeichnen();return}
+  if(f.status.zustand!=='fertig'){const code=f.status.zustand,status=seitentext('ui.runs.state.'+code,ZUSTAND[code]||code);
+   leeren();sperren(text('unfinished',`${fall}: Status „${status}“. Die Schnittanzeige benötigt den Abschlussstatus „fertig“.`,{case_id:fall,status}));zeichnen();return}
+  const mittel=el('emittel').checked,mkey=sprachPfad('/api/ergebnis/schnitte/meta',{fall,mittel});
+  if(!metadaten.has(mkey))metadaten.set(mkey,api(mkey).catch(e=>({groessen:{},hinweise:[e.message]})));
   const m=await metadaten.get(mkey);if(nr!==auftrag)return;
   const gs=Object.keys(m.groessen),gsel=el('schnittgroesse'),alt=gsel.value;
   gsel.replaceChildren(...gs.map(g=>{const o=document.createElement('option');o.value=g;o.textContent=m.groessen[g].titel+' ('+m.groessen[g].einheit+')';return o}));
   if(gs.includes(alt))gsel.value=alt;
-  if(!gs.length){leeren();sperren(fall+': '+((m.fehler||[]).join('; ')||'Keine freigegebene räumliche Luftgröße in der Ausgabe.'));zeichnen();return}
+  const hinweise=m.hinweise||m.fehler||[];
+  if(!gs.length){leeren();sperren(fall+': '+(hinweise.join('; ')||text('no_quantity','Keine freigegebene räumliche Luftgröße in der Ausgabe.')));zeichnen();return}
   ['schnittgroesse','schnittachse','schnittposition'].forEach(id=>el(id).disabled=false);
   const g=gsel.value,a=normal(),c=m.groessen[g].koordinaten[a],p=el('schnittposition'),wahl=fall+'|'+g+'|'+a;
   if(wahl===letzteWahl&&p.value!=='')positionen[wahl]=+p.value;
@@ -30,12 +33,14 @@ var KCSchnitte=(()=>{
   else p.value=String(a==='z'?c.reduce((b,v)=>Math.abs(v-1.5)<Math.abs(b-1.5)?v:b,c[0]):c[Math.floor(c.length/2)]);
   letzteWahl=wahl;el('schnittpositionsname').textContent=a.toUpperCase()+' = ';
   const h=ortszeitJetzt();if(h===null){leeren();el('schnitthinweis').textContent=(globalThis.kcD??String)('Keine Ausgabezeit gewählt.');zeichnen();return}
-  const key=JSON.stringify([fall,g,a,p.value,h,mittel]);
+  const key=sprachPfad('/api/ergebnis/schnitt',{fall,groesse:g,normal:a,position:p.value,zeit_s:(h-nullzeit(fall))*3600,mittel});
   try{
    if(key!==schluessel){daten=null;el('schnittgrafik').style.display='none';el('schnittlegende').textContent='';el('schnitthinweis').textContent=(globalThis.kcD??String)('Schnitt laden …');
-    schluessel=key;ladend=api(`/api/ergebnis/schnitt?fall=${encodeURIComponent(fall)}&groesse=${g}&normal=${a}&position=${encodeURIComponent(p.value)}&zeit_s=${(h-nullzeit(fall))*3600}&mittel=${mittel}`)}
+    schluessel=key;ladend=api(key)}
    const d=await ladend;if(nr!==auftrag)return;daten=d;zeichnenSchnitt();zeichnen();
-   el('schnitthinweis').textContent=`${a.toUpperCase()} = ${fmt(d.position_m)} m · ${d.mittel?'Mittelwert':'Momentanwert'} · ${uhr(nullzeit(fall)+d.zeit_s/3600)} Uhr · Z über dem PALM-Modellnullpunkt. X/Y folgen den Modellachsen.`+(m.fehler?.length?' '+m.fehler.join('; '):'');
+   const axis=a.toUpperCase(),position=fmt(d.position_m),ausgabe=ausgabeArtText(d.mittel),zeit=uhr(nullzeit(fall)+d.zeit_s/3600);
+   el('schnitthinweis').textContent=text('caption',`${axis} = ${position} m · ${ausgabe} · ${zeit} Uhr · Z über dem PALM-Modellnullpunkt. X/Y folgen den Modellachsen.`,
+    {axis,position,output_kind:ausgabe,time:zeit})+(hinweise.length?' '+hinweise.join('; '):'');
   }catch(e){if(nr!==auftrag)return;leeren();el('schnitthinweis').textContent=e.message;zeichnen()}
  }
  function grenzen(c,achse,dx){if(c.length===1)return [Math.max(0,c[0]-dx/2),c[0]+dx/2];
@@ -49,15 +54,17 @@ var KCSchnitte=(()=>{
   g.fillStyle='#415c64';g.font='12px system-ui';g.strokeStyle='#9fb3b6';g.strokeRect(L,O,breite*f,hoehe*f);
   for(let i=0;i<=4;i++){const x=hx[0]+breite*i/4,y=vy[0]+hoehe*i/4;g.fillText(fmt(x),X(x)-12,c.height-22);g.fillText(fmt(y),4,Y(y)+4)}
   g.fillText(d.horizontal.toUpperCase()+' (m)',c.width-65,c.height-5);g.fillText(d.vertikal.toUpperCase()+' (m)',4,12);
-  el('schnittlegende').textContent=w.length?`Skala aus den Daten (2.–98. Perzentil): ${fmt(lo)} … ${fmt(hi)} ${d.einheit}. Grau: Gebäude, Gelände oder kein Wert.`:'Keine gültigen Werte in dieser Ebene.';
+  el('schnittlegende').textContent=w.length?text('scale',`Skala aus den Daten (2.–98. Perzentil): ${fmt(lo)} … ${fmt(hi)} ${d.einheit}. Grau: Gebäude, Gelände oder kein Wert.`,
+   {lower:fmt(lo),upper:fmt(hi),unit:d.einheit}):text('no_values','Keine gültigen Werte in dieser Ebene.');
   zoombar(c);KCKartenwerte.binden(c,e=>{if(daten!==d)return null;
    const r=c.getBoundingClientRect(),x=(e.clientX-r.left)*c.width/r.width,y=(e.clientY-r.top)*c.height/r.height,
     xx=hx[0]+(x-L)/f,yy=vy.at(-1)-(y-O)/f;
    const j=hx.findIndex((v,k)=>k<hx.length-1&&xx>=v&&xx<hx[k+1]),i=vy.findIndex((v,k)=>k<vy.length-1&&yy>=v&&yy<vy[k+1]);
    if(i<0||j<0)return null;
+   const zeit=uhr(nullzeit(d.fall)+d.zeit_s/3600),ausgabe=ausgabeArtText(d.mittel);
    return KCKartenwerte.projiziert({titel:d.titel,position:{[d.normal.toUpperCase()]:d.position_m,[d.horizontal.toUpperCase()]:d.h_m[j],[d.vertikal.toUpperCase()]:d.v_m[i]},
-    kontext:`Fall ${d.fall} · ${d.mittel?'Mittelwert':'Momentanwert'} · ${uhr(nullzeit(d.fall)+d.zeit_s/3600)} Uhr`,
-    bezug:'Gespeicherte Gitterposition · X/Y: Modellachsen · Z: PALM-Modellnullpunkt',werte:[{name:d.titel,wert:d.feld[i][j],einheit:d.einheit}]},d.raumbezug);
+    kontext:text('point',`Fall ${d.fall} · ${ausgabe} · ${zeit} Uhr`,{case_id:d.fall,output_kind:ausgabe,time:zeit}),
+    bezug:text('point_reference','Gespeicherte Gitterposition · X/Y: Modellachsen · Z: PALM-Modellnullpunkt'),werte:[{name:d.titel,wert:d.feld[i][j],einheit:d.einheit}]},d.raumbezug);
   },el('schnittwerte'),meldung);
  }
  function linie(g,p){if(!daten||!el('schnittdetails').open||REITER!=='einzeln'||!document.body.classList.contains('erweitert')||!KCProfil.auswahl('auswertungen','weitere')||daten.fall!==el('efall').value||daten.normal==='z'||!Z)return;

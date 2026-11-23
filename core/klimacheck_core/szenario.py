@@ -54,6 +54,7 @@ from dataclasses import replace
 
 import numpy as np
 
+from .meldungen import Meldung
 from .standort import Baum, Standort, modell_zu_welt, welt_zu_modell
 
 TYPEN = ("belag", "baum", "baum_entfernen", "vegetation_zellen", "palm_baum", "palm_baum_entfernen",
@@ -65,19 +66,39 @@ DACHARTEN = {"intensiv": 1, "extensiv": 2}      # PALM green_type_roof (urban_su
 VEG_ARTEN = {"keine": 0, "baum": 1, "hecke": 2}
 FORMEN = ("kreis", "rechteck", "viereck", "polygon")
 
+# Öffentliche Meldungsparameter für die unveränderten 1.0-Szenariodateien.
+MASSNAHMENCODES = {
+    "belag": "pavement", "baum": "tree", "baum_entfernen": "remove_tree",
+    "vegetation_zellen": "paint_vegetation", "palm_baum": "palm_tree",
+    "palm_baum_entfernen": "remove_palm_tree", "fassadengruen": "green_facade",
+    "dachgruen": "green_roof", "gebaeude": "new_building", "abriss": "demolition",
+    "gebaeude_aendern": "modify_building",
+}
+FLAECHENCODES = {"kreis": "circle", "rechteck": "rectangle", "viereck": "quadrilateral", "polygon": "polygon"}
+PALMBAUMFELDER = {
+    "gattung": "palm_csd_default_species", "x": "x", "y": "y", "hoehe": "height_m",
+    "kronendurchmesser": "crown_diameter_m", "stammdurchmesser": "trunk_diameter_m", "lai": "lai",
+}
+BAUMFELDER = {"x": "x", "y": "y", "hoehe": "height_m", "kronenansatz": "crown_base_height_m",
+              "kronenradius": "crown_radius_m", "dichte": "density"}
+GEBAEUDEFELDER = {"wand": "building.wall_record_id", "dach": "building.roof_record_id"}
+DICHTECODES = {"licht": "light", "mittel": "medium", "dicht": "dense"}
+
 
 def _flaeche(m: dict, formen=FORMEN) -> None:
     if sum(k in m for k in FORMEN) != 1 or not any(k in m for k in formen):
-        raise ValueError(f"{m['typ']} braucht genau eines von {', '.join(formen)}")
+        raise Meldung("msg.scenario.intervention_area_one_of", f"{m['typ']} braucht genau eines von {', '.join(formen)}",
+                              intervention_kind=MASSNAHMENCODES[m["typ"]], allowed=[FLAECHENCODES[k] for k in formen])
     if "polygon" in m and (len(m["polygon"]) < 3 or any(len(p) != 2 for p in m["polygon"])):
-        raise ValueError("polygon = [[x, y], …] mit mindestens 3 Ecken")
+        raise Meldung("msg.scenario.polygon_invalid", "polygon = [[x, y], …] mit mindestens 3 Ecken",
+                              min_vertices=3)
     if "viereck" in m and (len(m["viereck"]) != 4 or any(len(p) != 2 for p in m["viereck"])):
-        raise ValueError("viereck = [[x, y], [x, y], [x, y], [x, y]]")
+        raise Meldung("msg.scenario.quadrilateral_invalid", "viereck = [[x, y], [x, y], [x, y], [x, y]]")
     if "kreis" in m and (len(m["kreis"]) != 3 or m["kreis"][2] <= 0):
-        raise ValueError("kreis = [x, y, r] mit r > 0")
+        raise Meldung("msg.scenario.circle_invalid", "kreis = [x, y, r] mit r > 0")
     if "rechteck" in m and (len(m["rechteck"]) != 4 or m["rechteck"][0] >= m["rechteck"][2]
                             or m["rechteck"][1] >= m["rechteck"][3]):
-        raise ValueError("rechteck = [x0, y0, x1, y1] mit x0 < x1, y0 < y1")
+        raise Meldung("msg.scenario.rectangle_invalid", "rechteck = [x0, y0, x1, y1] mit x0 < x1, y0 < y1")
 
 
 def _maske(m: dict, X, Y):
@@ -121,31 +142,38 @@ def _code(katalog: dict, name: str) -> int:
     for c, m in katalog["materialien"].items():
         if m["name"] == name:
             return int(c)
-    raise ValueError(f"Material {name!r} nicht im Katalog {katalog['katalog_version']}")
+    raise Meldung("msg.scenario.material_not_in_catalog", f"Material {name!r} nicht im Katalog {katalog['katalog_version']}",
+                              material=name, catalog_version=katalog["katalog_version"])
 
 
 def pruefe_massnahme(m: dict, katalog: dict) -> None:
     typ = m.get("typ")
     if typ not in TYPEN:
-        raise ValueError(f"Unbekannte Maßnahme {typ!r}; erlaubt: {TYPEN}")
+        raise Meldung("msg.scenario.intervention_kind_unknown", f"Unbekannte Maßnahme {typ!r}; erlaubt: {TYPEN}",
+                              intervention_kind=typ, allowed=list(MASSNAHMENCODES.values()))
     if typ == "belag":
         _code(katalog, m.get("material"))
         _flaeche(m)
     elif typ == "vegetation_zellen":
         _flaeche(m)
         if m.get("art") not in VEG_ARTEN:
-            raise ValueError(f"vegetation_zellen: art {m.get('art')!r}; erlaubt {list(VEG_ARTEN)}")
+            raise Meldung("msg.common.value_not_allowed", f"vegetation_zellen: art {m.get('art')!r}; erlaubt {list(VEG_ARTEN)}",
+                              field="paint_vegetation.vegetation_kind", value=m.get("art"), allowed=["tree", "hedge", "none"])
         if m["art"] != "keine" and not (m.get("hoehe") or 0) > 0:
-            raise ValueError("vegetation_zellen: hoehe > 0 nötig")
+            raise Meldung("msg.common.must_be_positive", "vegetation_zellen: hoehe > 0 nötig",
+                              field="paint_vegetation.height_m")
     elif typ in ("fassadengruen", "dachgruen"):
         _flaeche(m)
         a = m.get("anteil")
         if a is None or not 0 <= float(a) <= 1:
-            raise ValueError(f"{typ}: anteil 0 bis 1")
+            raise Meldung("msg.common.out_of_range", f"{typ}: anteil 0 bis 1",
+                              field=f"{MASSNAHMENCODES[typ]}.fraction", min=0, max=1)
         if typ == "fassadengruen" and m.get("geschoss", "beide") not in GESCHOSSE:
-            raise ValueError(f"fassadengruen: geschoss {m.get('geschoss')!r}; erlaubt {GESCHOSSE}")
+            raise Meldung("msg.common.value_not_allowed", f"fassadengruen: geschoss {m.get('geschoss')!r}; erlaubt {GESCHOSSE}",
+                              field="green_facade.floor", value=m.get("geschoss"), allowed=["ground", "upper", "both"])
         if typ == "dachgruen" and m.get("art", "extensiv") not in DACHARTEN:
-            raise ValueError(f"dachgruen: art {m.get('art')!r}; erlaubt {list(DACHARTEN)}")
+            raise Meldung("msg.common.value_not_allowed", f"dachgruen: art {m.get('art')!r}; erlaubt {list(DACHARTEN)}",
+                              field="green_roof.green_roof_kind", value=m.get("art"), allowed=["extensive", "intensive"])
     elif typ in ("gebaeude", "abriss"):
         _flaeche(m, ("rechteck", "viereck", "polygon"))
         if typ == "abriss":
@@ -154,44 +182,54 @@ def pruefe_massnahme(m: dict, katalog: dict) -> None:
             _gebaeudewerte(m, pflicht_hoehe=True)
     elif typ == "gebaeude_aendern":
         if m.get("x") is None or m.get("y") is None:
-            raise ValueError("gebaeude_aendern: x und y nötig")
+            raise Meldung("msg.scenario.position_required", "gebaeude_aendern: x und y nötig",
+                              intervention_kind=MASSNAHMENCODES[typ])
         if not any(m.get(k) is not None for k in ("hoehe", "gebaeudetyp", "wand", "dach")):
-            raise ValueError("gebaeude_aendern: mindestens eines von hoehe, gebaeudetyp, wand, dach")
+            raise Meldung("msg.scenario.modify_building_nothing_set", "gebaeude_aendern: mindestens eines von hoehe, gebaeudetyp, wand, dach")
         _gebaeudewerte(m, pflicht_hoehe=False)
     elif typ == "palm_baum":
         for k in ("gattung", "x", "y"):
             if m.get(k) is None:
-                raise ValueError(f"palm_baum: {k} fehlt")
+                raise Meldung("msg.common.field_required", f"palm_baum: {k} fehlt",
+                              field=f"palm_tree.{PALMBAUMFELDER[k]}")
         for k in ("hoehe", "kronendurchmesser", "stammdurchmesser", "lai"):
             if m.get(k) is not None and not float(m[k]) > 0:
-                raise ValueError(f"palm_baum: {k} muss > 0 sein")
+                raise Meldung("msg.common.must_be_positive", f"palm_baum: {k} muss > 0 sein",
+                              field=f"palm_tree.{PALMBAUMFELDER[k]}")
         if m.get("form") is not None and int(m["form"]) not in range(1, 7):
-            raise ValueError("palm_baum: form 1–6")
+            raise Meldung("msg.common.out_of_range", "palm_baum: form 1–6",
+                              field="palm_tree.shape", min=1, max=6)
         from .palm_baum import aufgeloest
         aufgeloest(m)                                   # prüft die Gattung gegen palm_csd
     elif typ == "baum":
         for k in ("x", "y", "hoehe", "kronenansatz", "kronenradius", "dichte"):
             if m.get(k) is None:
-                raise ValueError(f"baum: {k} fehlt")
+                raise Meldung("msg.common.field_required", f"baum: {k} fehlt",
+                              field=f"tree.{BAUMFELDER[k]}")
         if not 0 <= m["kronenansatz"] < m["hoehe"] or m["kronenradius"] <= 0:
-            raise ValueError("baum: 0 <= kronenansatz < hoehe und kronenradius > 0")
+            raise Meldung("msg.scenario.tree_dimensions_invalid", "baum: 0 <= kronenansatz < hoehe und kronenradius > 0")
         dichten = set(katalog["kronendichte_lad_m2_m3"]) - {"hinweis"}
         if m["dichte"] not in dichten:
-            raise ValueError(f"baum: Dichteklasse {m['dichte']!r} unbekannt ({sorted(dichten)})")
+            raise Meldung("msg.common.value_not_allowed", f"baum: Dichteklasse {m['dichte']!r} unbekannt ({sorted(dichten)})",
+                              field="tree.density", value=m["dichte"], allowed=[DICHTECODES.get(d, d) for d in sorted(dichten)])
     else:
         if m.get("x") is None or m.get("y") is None:
-            raise ValueError(f"{typ}: x und y nötig")
+            raise Meldung("msg.scenario.position_required", f"{typ}: x und y nötig",
+                              intervention_kind=MASSNAHMENCODES[typ])
 
 
 def _gebaeudewerte(m: dict, pflicht_hoehe: bool) -> None:
     h = m.get("hoehe")
     if (h is None and pflicht_hoehe) or (h is not None and not 0 < float(h) <= HOEHE_MAX):
-        raise ValueError(f"{m['typ']}: hoehe über 0 bis {HOEHE_MAX:g} m")
+        raise Meldung("msg.scenario.building_height_out_of_range", f"{m['typ']}: hoehe über 0 bis {HOEHE_MAX:g} m",
+                              max_m=HOEHE_MAX)
     if m.get("gebaeudetyp") is not None and int(m["gebaeudetyp"]) not in GEBAEUDETYPEN:
-        raise ValueError(f"{m['typ']}: gebaeudetyp 1–6 (PALM building_type)")
+        raise Meldung("msg.common.out_of_range", f"{m['typ']}: gebaeudetyp 1–6 (PALM building_type)",
+                              field="building.palm_building_type", min=GEBAEUDETYPEN.start, max=GEBAEUDETYPEN.stop - 1)
     for k in ("wand", "dach"):
         if m.get(k) is not None and int(m[k]) < 0:
-            raise ValueError(f"{m['typ']}: {k} ist ein Materialcode >= 0")
+            raise Meldung("msg.scenario.material_code_invalid", f"{m['typ']}: {k} ist ein Materialcode >= 0",
+                              field=GEBAEUDEFELDER[k])
 
 
 def _gebaeude_setzen(s: Standort, felder: dict, sel, m: dict, katalog: dict) -> None:
@@ -200,7 +238,8 @@ def _gebaeude_setzen(s: Standort, felder: dict, sel, m: dict, katalog: dict) -> 
     for k in ("wand", "dach"):
         c = m.get(k)
         if c is not None and int(c) > 0 and int(c) not in saetze:
-            raise ValueError(f"{m['typ']}: {k} = {c} ist kein Gebäudesatz dieses Standorts ({sorted(saetze) or 'keine'})")
+            raise Meldung("msg.scenario.building_set_unknown", f"{m['typ']}: {k} = {c} ist kein Gebäudesatz dieses Standorts ({sorted(saetze) or 'keine'})",
+                              field=GEBAEUDEFELDER[k], code=int(c), allowed=sorted(saetze))
     if m.get("hoehe") is not None:
         felder["hoehe"][sel] = float(m["hoehe"])
     if felder["typ"] is None:
@@ -252,7 +291,8 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Stando
         elif m["typ"] in ("fassadengruen", "dachgruen"):
             sel = _maske(m, X, Y) & geb
             if not sel.any():
-                raise ValueError(f"Maßnahme {i}: {m['typ']} trifft kein Gebäude")
+                raise Meldung("msg.scenario.intervention_hits_no_building", f"Maßnahme {i}: {m['typ']} trifft kein Gebäude",
+                              index=i + 1, intervention_kind=MASSNAHMENCODES[m["typ"]])
             ziele = ({"eg": ["gruen_eg"], "og": ["gruen_og"], "beide": ["gruen_eg", "gruen_og"]}[m.get("geschoss", "beide")]
                      if m["typ"] == "fassadengruen" else ["gruen_dach"])
             for n in ziele:
@@ -267,7 +307,8 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Stando
         elif m["typ"] == "gebaeude":
             sel = _maske(m, X, Y)
             if not sel.any():
-                raise ValueError(f"Maßnahme {i}: Neubau trifft keine Zelle (Fläche kleiner als eine Zelle?)")
+                raise Meldung("msg.scenario.new_building_no_cell", f"Maßnahme {i}: Neubau trifft keine Zelle (Fläche kleiner als eine Zelle?)",
+                              index=i + 1)
             neu = sel & ~geb
             _gebaeude_setzen(s, gf, sel, m, katalog)
             boden[sel] = 0
@@ -288,7 +329,8 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Stando
         elif m["typ"] == "abriss":
             sel = _maske(m, X, Y) & geb
             if not sel.any():
-                raise ValueError(f"Maßnahme {i}: Abriss trifft kein Gebäude")
+                raise Meldung("msg.scenario.intervention_hits_no_building", f"Maßnahme {i}: Abriss trifft kein Gebäude",
+                              index=i + 1, intervention_kind="demolition")
             gf["hoehe"][sel] = 0.0
             for n in ("typ", "wand_code", "dach_code"):
                 if gf[n] is not None:
@@ -303,7 +345,8 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Stando
         elif m["typ"] == "gebaeude_aendern":
             ze, sp = _zelle(s, m["x"], m["y"])
             if not (0 <= ze < s.form[0] and 0 <= sp < s.form[1]) or not geb[ze, sp]:
-                raise ValueError(f"Maßnahme {i}: an dieser Stelle steht kein Gebäude")
+                raise Meldung("msg.scenario.no_building_at_point", f"Maßnahme {i}: an dieser Stelle steht kein Gebäude",
+                              index=i + 1)
             from .palm_treiber import gebaeude_ids
             ids = gebaeude_ids(geb)
             sel = ids == ids[ze, sp]
@@ -314,9 +357,11 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Stando
         elif m["typ"] in ("baum", "palm_baum"):
             ze, sp = _zelle(s, m["x"], m["y"])
             if not (0 <= ze < s.form[0] and 0 <= sp < s.form[1]):
-                raise ValueError(f"Maßnahme {i}: Baum außerhalb des Gebiets")
+                raise Meldung("msg.scenario.tree_outside_domain", f"Maßnahme {i}: Baum außerhalb des Gebiets",
+                              index=i + 1)
             if geb[ze, sp]:
-                raise ValueError(f"Maßnahme {i}: Baumstamm steht auf einem Gebäude")
+                raise Meldung("msg.scenario.tree_on_building", f"Maßnahme {i}: Baumstamm steht auf einem Gebäude",
+                              index=i + 1)
             if m["typ"] == "palm_baum":
                 neu = {k: m[k] for k in ("gattung", "hoehe", "kronendurchmesser", "stammdurchmesser", "lai", "form")
                        if m.get(k) is not None}
@@ -330,16 +375,19 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Stando
         elif m["typ"] == "palm_baum_entfernen":
             d = [np.hypot(p["x"] - m["x"], p["y"] - m["y"]) for p in pflanzen]
             if not d or min(d) > 2.0:
-                raise ValueError(f"Maßnahme {i}: kein PALM-Baum innerhalb von 2 m")
+                raise Meldung("msg.scenario.no_tree_within", f"Maßnahme {i}: kein PALM-Baum innerhalb von 2 m",
+                              index=i + 1, radius_m=2, tree_kind="palm_tree")
             weg = pflanzen.pop(int(np.argmin(d)))
             bericht.append({"nr": i, "typ": "palm_baum_entfernen", "baum": [weg["x"], weg["y"], weg["gattung"]]})
         else:
             if not baeume:
-                raise ValueError(f"Maßnahme {i}: kein Baum vorhanden")
+                raise Meldung("msg.scenario.no_tree_present", f"Maßnahme {i}: kein Baum vorhanden",
+                              index=i + 1)
             d = [np.hypot(b.x - m["x"], b.y - m["y"]) for b in baeume]
             j = int(np.argmin(d))
             if d[j] > max(1.0, s.zelle):
-                raise ValueError(f"Maßnahme {i}: kein Baum innerhalb von {max(1.0, s.zelle)} m")
+                raise Meldung("msg.scenario.no_tree_within", f"Maßnahme {i}: kein Baum innerhalb von {max(1.0, s.zelle)} m",
+                              index=i + 1, radius_m=max(1.0, s.zelle), tree_kind="tree")
             weg = baeume.pop(j)
             bericht.append({"nr": i, "typ": "baum_entfernen", "baum": [weg.x, weg.y, weg.herkunft]})
     return (replace(s, boden_code=boden, herkunft=herkunft, baeume=baeume, veg_typ=vt, veg_hoehe=vh,

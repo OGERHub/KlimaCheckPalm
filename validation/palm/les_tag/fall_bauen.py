@@ -55,7 +55,8 @@ from pyproj import Transformer
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "core"))
 from klimacheck_core.antrieb import (ANTRIEB_FELDER, SimpleForcing, les_fenster, reihe_als_simple, reihe_laden, wasser_tagesmittel,  # noqa: E402
                                      strahlung_reihe, synthetic_yaml, synthetic_yaml_reihe)
-from klimacheck_core.palm_treiber import gruendach_text, rauigkeit_text  # noqa: E402
+from klimacheck_core.palm_treiber import gruendach_meldung, rauigkeit_meldung  # noqa: E402
+from klimacheck_core.meldungen import Meldung, prozesszeile  # noqa: E402
 from klimacheck_core.domain import (ausschneiden, h_max, mit_puffer, puffer_zellen,  # noqa: E402
                                     vertikales_gitter)
 
@@ -708,6 +709,9 @@ def main(argv=None) -> dict:
         pf = job / "INPUT" / f"{a.fall}_p3d"
         pf.write_text(pf.read_text().replace("    plant_canopy_transpiration = .T.,\n", ""))
 
+    treiber = info.get("treiber") or {}
+    anpassungen = [rauigkeit_meldung(b, gitter["dz"]) for b in treiber.get("rauigkeit_begrenzt", [])]
+    anpassungen.extend(gruendach_meldung(b) for b in (treiber.get("paket_materialien") or {}).get("gruendach_unterbau", []))
     zusammen = {
         "fallrezept": rezeptinfo,
         "laufkennzeichnung": kennzeichnung,
@@ -741,10 +745,7 @@ def main(argv=None) -> dict:
         "drehung_grad": szene.drehung_grad if a.paket else 0.0,
         "richtung_geografisch": (f.richtung + (szene.drehung_grad if a.paket else 0.0)) % 360.0,
         "origin_lat": lat, "origin_lon": lon,
-        "palm_anpassungen": ([rauigkeit_text(b, gitter["dz"]) for b in
-                              ((info.get("treiber") or {}).get("rauigkeit_begrenzt") or [])] +
-                             [gruendach_text(b) for b in (((info.get("treiber") or {}).get("paket_materialien") or {})
-                                                          .get("gruendach_unterbau") or [])]) if a.paket else [],
+        "palm_anpassungen": [anpassung.objekt() for anpassung in anpassungen],
     }
     fremd = set(notizen) & set(zusammen)
     if fremd:
@@ -755,8 +756,8 @@ def main(argv=None) -> dict:
                                                         default=str) + "\n", encoding="utf-8")
 
     print(f"Fall {a.fall} in {job}")
-    for t in zusammen["palm_anpassungen"]:
-        print(f"  ACHTUNG Modellanpassung: {t}")
+    for anpassung in anpassungen:
+        print(f"  ACHTUNG Modellanpassung: {anpassung}")
     print(f"  h_max {hm:.1f} m; Puffer luv/lee/seite {luv:.0f}/{lee:.0f}/{seite:.0f} m {info['rollen']}")
     print(f"  Gitter {nx} x {ny} x {gitter['nz']}, fein bis {gitter['fein_bis']} m, Oberrand {gitter['oberrand']:.1f} m"
           + (f", Gelände {gitter['relief']:.1f} m Unterschied" if gitter.get("relief") else ""))
@@ -768,4 +769,9 @@ def main(argv=None) -> dict:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Meldung as fehler:
+        print(str(fehler), file=sys.stderr)
+        print(prozesszeile(fehler), file=sys.stderr)
+        sys.exit(1)

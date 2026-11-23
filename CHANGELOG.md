@@ -7,13 +7,15 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Fallbau: strukturierte Fachmeldungen in Deutsch und Englisch für Einzel- und Batchläufe. Der Referenzzustand 0.2 bezieht sprachunabhängige Codes für Prüfstatus, Grenzen und Materialursprung in seine Prüfsumme ein. [Fallbau](docs/i18n/sprachmodul-2b-fallbau.md#umsetzung-und-abnahme) · [Referenzzustand](spec/referenzzustand.md)
+
 - Oberflächensprache (Schicht 1, erster Ablauf): Sprachwahl DE/EN im Fallformular für Tag, Modus, Sonnenhöhe und LES-Fenster mit Kurz- und Langhilfe und gleicher Zahlenprüfmeldung; Katalog über `/api/sprache/<code>` (`static/sprache.js`). [Stand und Muster](docs/i18n/i18n-todo.md#schicht-1-stand-und-muster-zum-weitermachen)
 
 - Einzelbericht 1.1 für vorhandene Läufe mit JSON, HTML in Deutsch und Englisch und SHA-256-Manifest. Schemaversion 2 ergänzt die mittlere Strahlungstemperatur und die LES-Lufttemperatur in 2 m Höhe samt belegtem Mittelungsfenster. Schemaversion 3 ergänzt Θ, Wind und UTCI mit Herleitung und Eingangsgrößen. [Berichtsvertrag](spec/run-report.md)
 
 - Anmeldung: Kenntnisnahme der Datenschutzhinweise einmal je Fassung (Datum und Prüfsumme der Seite beim Zugang);
   das Kästchen erscheint erst nach geprüftem Login bzw. Token und nur, wenn die aktuelle Fassung noch nicht bestätigt ist
-  ([Datenschutzhinweise](docs/web/datenschutz.md#kenntnisnahme-bei-der-anmeldung)).
+  ([Datenschutzhinweise](docs/web/de/datenschutz.md#kenntnisnahme-bei-der-anmeldung)).
 
 - Laufbericht bündelt Eingaben mit Herkunft (Paket, Messreihe mit `HERKUNFT.md`), Materialgrundlagen (Sätze des Pakets im
   Stand des Laufs, Katalogmaterialien der Maßnahmen) und Ausgaben, mit Inhaltsverzeichnis (`laufmappe.py`). Der Fallbau
@@ -21,11 +23,11 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
   zweite Fassung neben der unveränderten ersten.
 
 - Laufliste: Knopf **Bericht** (Laufbericht im Browser) und **Notiz** (Zweck, Tags, Text je Lauf als `<fall>_notiz.md`,
-  nachträglich änderbar, außerhalb der Prüfsummen; `web/klimacheck_web/laufnotiz.py`, [Anleitung](docs/web/anleitung.md)).
+  nachträglich änderbar, außerhalb der Prüfsummen; `web/klimacheck_web/laufnotiz.py`, [Anleitung](docs/web/de/anleitung.md)).
 
 - Ergebniskarten im eigenen Fenster (⤢): verschiebbar, in der Größe ziehbar, mehrere nebeneinander mit gemeinsamem
   Zeiger; Zoom, Ausschnitt und Fenster bleiben beim Neuzeichnen erhalten (`web/klimacheck_web/static/kartenfenster.js`,
-  [Anleitung](docs/web/anleitung.md)).
+  [Anleitung](docs/web/de/anleitung.md)).
 
 - Absturz bei Belagmaßnahmen auf ENVI-met-Paketen behoben (SIGFPE im LSM-Spinup): Katalogbeläge ohne eigene
   Schichten bekommen im Treiber PALMs Vorgabeaufbau ihres `pavement_type`
@@ -33,12 +35,12 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 - Schutz hinter dem Tunnel: Anfragen mit Tunnelköpfen gelten nie als lokal; Sperren und Protokoll mit der
   Absenderadresse aus `Cf-Connecting-Ip`; eigener Sitzungsschlüssel und Adminpasswort als Hash
-  (`scripts/geheimnisse.py`, [Netzbetrieb](docs/web/netzbetrieb.md#schutz-hinter-dem-tunnel-21112026)).
+  (`scripts/geheimnisse.py`, [Netzbetrieb](docs/web/de/netzbetrieb.md#schutz-hinter-dem-tunnel-21112026)).
 
 - Zugangsmodell 2 im Server: Login und Passwort, ein Eigentümer je Projekt, Bereiche mit Obergruppe, Freigabe
   des Ist (keine/Bereich/alle), Legacy-Stamm für alle, Beobachter, „Ansicht als Zugang“, Projekt als Kopie
   einer Vorlage; Adminbereich mit Zugängen, Projekten, Bereichen und Legacy-Stamm
-  ([Zugangsmodell 2](docs/web/zugaenge.md)). Das Tokenmodell gilt weiter, bis die Nutzerdatei umgestellt ist.
+  ([Zugangsmodell 2](docs/web/de/zugaenge.md)). Das Tokenmodell gilt weiter, bis die Nutzerdatei umgestellt ist.
 - Kopfzeile: die drei Feldknöpfe entfallen; Spalten klappen über ihren eigenen Knopf und Griff.
 
 - ENVI-met-Adapter: Gebäudeflächen bekommen PALMs z0 = 0,001 m statt der ENVI-met-`RoughnessLength`
@@ -316,7 +318,7 @@ die Verwaltung. Prüfstand und offene Facharbeiten stehen im [Arbeitsstand](STAT
   einschließlich Import, Kopieren und späterem Batchstart. Zunächst bleibt der offene Arbeitsmodus
   aktiv; bestehende Jobs und Rechenwege werden nicht umgestellt. Einfacher Modus mit weniger
   Erklärungstext und langen Tooltips, vorhandenen i-Grafiken und frei konfigurierbaren Werkzeugen.
-  [Bedienung und Kompatibilität](docs/web/unterrichtsprofile.md).
+  [Bedienung und Kompatibilität](docs/web/de/unterrichtsprofile.md).
 
 - Punktmaßnahmen berücksichtigen die Drehung des Standortgitters: Baum und PALM-Baum setzen,
   bestehende Gebäude per Punkt ändern und überbaute Bäume bei Neubauten entfernen nutzen jetzt
@@ -442,7 +444,7 @@ die Verwaltung. Prüfstand und offene Facharbeiten stehen im [Arbeitsstand](STAT
   Besitzer lesbar). Anmeldeseite `/anmelden`, Cookie mit abgeleitetem Merkmal, Kopf `X-KC-Zugang` für
   Skripte (`klimacheck_web/zugang.py`); der Rechner selbst braucht keinen Schlüssel.
 - Log: auf einem anderen Rechner „Herunterladen“ (`GET /api/lauf/log/datei`) statt „Im Editor öffnen“.
-- Anleitung [Netzbetrieb](docs/web/netzbetrieb.md), auch in der Hilfe.
+- Anleitung [Netzbetrieb](docs/web/de/netzbetrieb.md), auch in der Hilfe.
 - `site/gemeinsam/scripts/try_holen.py`: TRY-Kachel für einen Ort mit dem eigenen DWD-Konto aus dem Klimaberatungsmodul
   holen und mit Herkunft ablegen (REST-Ablauf des Portals, gelesen 15.11.2026).
 - Antrieb aus Testreferenzjahr und eigener CSV: `site/gemeinsam/scripts/reihe_bauen.py` (`try`, `csv`); Windrichtung je

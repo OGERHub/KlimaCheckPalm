@@ -25,6 +25,7 @@ Antrieb    Profil oder Reihe ──────┘   friert alles ein           
 | Fall | eingefroren: `INPUT/` (Static Driver, Namelist, ggf. dynamischer Treiber), `_szenario.json`, `_antrieb.json`, `_fall.json`; nach dem Lauf `OUTPUT/`, `MONITORING/` | `KC_JOBS/<fall>/` | `fall_bauen.py`, PALM |
 | Szenario-Paket | Maßnahmen als GeoPackage, Modellzustand und Unterschied zur Basis als GeoTIFF, Manifest mit Prüfsumme des Szenarios | `KC_JOBS/<fall>/<fall>_szenario_paket/` | `fall_bauen.py` |
 | Laufbericht | HTML, JSON, `.sha256`: Steckbrief, Eingaben und Herkunft, Materialgrundlagen, Ausgaben, PALM-Anpassungen, Namelist, Kennzahlen, Prüfsummen aller Lauf-Dateien; ältere Läufe ggf. zweite Fassung `<fall>_bericht_v2.*`; Paketstand als `<fall>_paketstand/` | `KC_JOBS/<fall>/<fall>_bericht.*` | `klimacheck_web.bericht` |
+| Einzelbericht 1.1 | Versioniertes JSON, HTML auf Deutsch und Englisch, SHA-256-Manifest. Über die Laufliste und einzeln über die Web-API abrufbar. | `ergebnisse/<fall>/berichte/` im jeweiligen Projekt oder in der allgemeinen Ergebnisablage. Nachträgliche Veröffentlichung über `KC_REPORTS` oder `KC_DATEN/berichte/`. | `klimacheck_web.ablegen` und `klimacheck_web.run_report`. [Berichtsvertrag](../spec/run-report.md#bericht-beim-ablegen) |
 | Analysepaket | GeoTIFF je Größe und Ausgabezeit, QML, GPKG, CSV; nur Untersuchungsgebiet | `ergebnisse/<fall>/analyse/` | `klimacheck_web.export` |
 | Ergebnisablage (Schicht 2) | Bericht, `lauf/`, `szenario_paket/`, `analyse/`, `ablage.json`, `notiz.md` (änderbar, nicht in `ablage.json`) | `projekte/<p>/ergebnisse/<fall>/` | `klimacheck_web.ablegen`, nach jedem Lauf selbst |
 | Rohpaket (Schicht 3) | tar des Jobordners, prüfbar gegen den Bericht | `KC_PALM_ARBEIT/LIEFERUNG/` | `lauf_paket.py packen`, auf Abruf |
@@ -103,7 +104,7 @@ hat der Server: Nur er rechnet und legt Ergebnisse ab; dezentrale Kopien sind Sp
 | Schicht | Inhalt | Ort | dezentral |
 | --- | --- | --- | --- |
 | 1 Eingaben | Paket, Varianten, Reihen, Batches | `KC_DATEN`, git | Klon |
-| 2 Ergebnis je Fall | Laufbericht (HTML, JSON, `.sha256`), Fallangaben und PALM-Namelist, Szenario-Paket, Analysepaket des Untersuchungsgebiets (GeoTIFF je Größe, ein Band je Ausgabezeit; GPKG, CSV) | `projekte/<p>/ergebnisse/<fall>/`, ohne Projekt `ergebnisse/<fall>/`; Text in git, Raster und GeoPackages mit Prüfsumme in `ablage.json` | gespiegelt |
+| 2 Ergebnis je Fall | Zweisprachiges Einzelberichtspaket, Laufbericht für die Rohpaketprüfung, Fallangaben und PALM-Namelist, Szenario-Paket, Analysepaket des Untersuchungsgebiets (GeoTIFF je Größe und ein Band je Ausgabezeit, GPKG, CSV) | `projekte/<p>/ergebnisse/<fall>/`, ohne Projekt `ergebnisse/<fall>/`. Text in git, Raster und GeoPackages mit Prüfsumme in `ablage.json`. | gespiegelt |
 | 3 Rohausgabe | `OUTPUT/*.nc`, Treiber, Logs (GB je Fall) | nur Server, `KC_JOBS/<fall>/` | auf Abruf |
 
 - **Schicht 2** schreibt `python -m klimacheck_web.ablegen <fall> --git`, einmalig. Jeder Lauf ruft es nach

@@ -97,7 +97,7 @@ Zahlen aus dem ersten Lauf; gerundet, weil `server.py` (78) auf mehrere Bereiche
 | 96 | Mindestwind nur mit Messreihe | `msg.forcing.wind_min_requires_series` (Bereich nach Vorgang, [Prüfbogen 3](sprachmodul-2c-rezept-antrieb.md), A) | – | |
 | 99 | Projekt-/Domain-/Szenariokennung fehlt | `msg.case_recipe.project_ids_missing` | – | |
 | 102 | Domain widerspricht der Laufkennzeichnung | `msg.case_recipe.domain_conflicts_run_label` | – | |
-| 104 | Unbekanntes Ausgabeprofil | `msg.case_recipe.output_profile_unknown` | `output_profile` (neu, angegebenes Ausgabeprofil; nicht `profile`, das ist das Unterrichtsprofil) | |
+| 104 | Unbekanntes Ausgabeprofil | `msg.case_recipe.output_profile_unknown` | `output_profile` (neu, angegebenes Ausgabeprofil) | |
 | 107 | Notizen: Textwerte mit gültigen Schlüsseln erforderlich | `msg.case_recipe.notes_invalid` | – | |
 | 110 | {k} widerspricht der Projektzuordnung | `msg.case_recipe.conflicts_project_assignment` | `field` | |
 | 119 | Ausführungsangaben müssen vollständig sein | `msg.case_recipe.execution_incomplete` | – | |
@@ -117,6 +117,14 @@ Zahlen aus dem ersten Lauf; gerundet, weil `server.py` (78) auf mehrere Bereiche
 „neu“ heißt: Der Wert liegt an der Stelle im Code vor, steht heute aber nicht im Text (B9). `out_of_range` in Z. 62:
 Die Grenzen sind eingeschlossen (`unten <= wert <= oben`) und in der Einheit des Feldes; damit passt der gemeinsame
 Vertrag (B2).
+
+Beim Öffnen einer gespeicherten Datei können der Dateizugriff und die JSON-Dekodierung bereits vor der
+Feldprüfung fehlschlagen. Der Dateiname bezeichnet die Rezeptdatei und enthält keinen Serverpfad.
+
+| Datei | Zeilen | Meldung | Schlüssel | Parameter |
+|---|---|---|---|---|
+| `fallrezept.py` | 331 | Gespeicherte Rezeptdatei fehlt | `msg.case_recipe.recipe_file_missing` | `file_name` |
+| `fallrezept.py` | 323 | Gespeicherte Rezeptdatei enthält ungültiges JSON | `msg.case_recipe.recipe_file_unreadable` | `file_name`; `diagnostic_detail` nur Protokoll |
 
 ## E. Altbestand: gespeicherte Texte aus Schicht 2 und 5a
 

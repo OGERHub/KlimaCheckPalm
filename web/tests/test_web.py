@@ -653,12 +653,24 @@ if __name__ == "__main__":
 
 
 class Version(unittest.TestCase):
+    def test_uvicorn_import_aus_web_ordner_ohne_pythonpath(self):
+        import os
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {**os.environ, "KC_DATEN": tmp, "KC_JOBS": str(Path(tmp) / "jobs")}
+            env.pop("PYTHONPATH", None)
+            env.pop("PYTHONSAFEPATH", None)
+            argv = [sys.executable, "-c", "from uvicorn import Config; Config('klimacheck_web.server:app').load()"]
+            result = subprocess.run(argv, cwd=WEB, env=env, capture_output=True, text=True, timeout=20)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_eine_versionsnummer(self):
         import re
         repo = WEB.parent
         v = re.search(r'^VERSION = "([^"]+)"', (WEB / "klimacheck_web" / "server.py").read_text(), re.M).group(1)
         self.assertIn(f"<title>KlimaCheck Web {v}</title>", (WEB / "klimacheck_web" / "static" / "index.html").read_text())
-        for f in ("docs/web/anleitung.md", "docs/web/kurzanleitung.md"):
+        for f in ("docs/web/de/anleitung.md", "docs/web/de/kurzanleitung.md"):
             self.assertIn(f"Version {v}.", (repo / f).read_text(), f)
         self.assertIn(f"KlimaCheck Web {v})", (WEB / "README.md").read_text())
 
@@ -667,7 +679,7 @@ class Groessenkatalog(unittest.TestCase):
     """groessen.json: feste Skalen für alle Kartengrößen, gültige Muster, Energiebilanz vollständig."""
     def test_katalog(self):
         import re
-        from klimacheck_web import ergebnisse
+        from klimacheck_web import ergebnisse, sprachmodul
         k = json.loads((WEB / "klimacheck_web" / "groessen.json").read_text(encoding="utf-8"))
         g = k["groessen"]
         fehlen = [n for n in ergebnisse.GROESSEN if n not in g]
@@ -681,7 +693,7 @@ class Groessenkatalog(unittest.TestCase):
             self.assertIn(e["thema"], k["themen"], n)
         for t, e in k["themen"].items():
             self.assertTrue((WEB / "klimacheck_web" / "static" / "groessen" / e["bild"]).is_file(), t)
-            self.assertGreater(len(e["text"]), 150, t)
+            self.assertGreater(len(sprachmodul.text(f"ui.topic.{t}.text")), 150, t)
         for svg in (WEB / "klimacheck_web" / "static" / "groessen").glob("*.svg"):
             import xml.dom.minidom
             xml.dom.minidom.parse(str(svg))                       # wohlgeformt
@@ -698,6 +710,10 @@ class Groessenkatalog(unittest.TestCase):
         self.assertEqual(en["gruppen"], de["gruppen"])
         self.assertEqual(en["muster"], de["muster"])
         self.assertEqual(en["gruppen_titel"]["Energiebilanz"], "Energy balance")
+        for code, thema in de["themen"].items():
+            english = en["themen"][code]
+            self.assertEqual(english["bild"], thema["bild"])
+            self.assertNotEqual(english["text"], thema["text"])
         for code, eintrag in de["groessen"].items():
             with self.subTest(groesse=code):
                 englisch = en["groessen"][code]
@@ -711,6 +727,8 @@ class Groessenkatalog(unittest.TestCase):
 class Export(unittest.TestCase):
     """GeoTIFF mit Lage aus dem Standort (auch gedreht), Band je Zeit, Unterschied, QML, Messpunkte."""
     def test_export(self):
+        import csv
+        from dataclasses import replace
         from types import SimpleNamespace
         from netCDF4 import Dataset
         import rasterio
@@ -725,32 +743,81 @@ class Export(unittest.TestCase):
             for fall, wert in (("a", 310.0), ("b", 305.0)):
                 job = jobs / fall; (job / "OUTPUT").mkdir(parents=True)
                 np.save(job / f"{fall}_kern.npy", np.ones((ny, nx), bool))
-                (job / f"{fall}_fall.json").write_text(json.dumps({"standort_id": "hof", "zeit_null_ortszeit": 12.0}))
+                (job / f"{fall}_fall.json").write_text(json.dumps({"standort_id": fall, "zeit_null_ortszeit": 11.0}))
                 with Dataset(job / "OUTPUT" / f"{fall}_xy.000.nc", "w") as nc:
                     for d, n in (("time", 2), ("zu1_xy", 1), ("y", ny), ("x", nx)):
                         nc.createDimension(d, n)
-                    nc.createVariable("time", "f8", ("time",))[:] = [1800.0, 3600.0]
+                    time = nc.createVariable("time", "f8", ("time",))
+                    time.units = "seconds since 2026-07-20 10:00:00 +00:00"
+                    time[:] = [1800.0, 3600.0]
                     t = np.full((2, 1, ny, nx), wert); t[:, :, 3, 0] = wert + 4.0       # PALM-Zeile 3 = Norden
+                    t[:, :, 0, -1] = np.nan
                     nc.createVariable("tsurf*_xy", "f4", ("time", "zu1_xy", "y", "x"))[:] = t
-            sp = SimpleNamespace(k=SimpleNamespace(jobs=jobs, daten=r), standort=lambda sid: (s, {}))
+            with Dataset(jobs / "a" / "OUTPUT" / "a_av_xy.000.nc", "w") as nc:
+                for name, size in (("time", 2), ("zu1_xy", 1), ("y", ny), ("x", nx), ("nv", 2)):
+                    nc.createDimension(name, size)
+                time = nc.createVariable("time", "f8", ("time",))
+                time.units = "seconds since 2026-07-20 10:00:00 +00:00"
+                time.bounds = "time_bounds"
+                time[:] = [1800.0, 3600.0]
+                nc.createVariable("time_bounds", "f8", ("time", "nv"))[:] = [[0, 1800], [1800, 3600]]
+                nc.createVariable("ta_2m*_xy", "f4", ("time", "zu1_xy", "y", "x"))[:] = 300
+            (r / "paket.json").write_text('{"zeitzone":"Europe/Berlin"}')
+            sp = SimpleNamespace(k=SimpleNamespace(jobs=jobs, daten=r), standort=lambda sid: (s, {}),
+                                 paket_ordner=lambda sid: r)
             orte = [{"name": "P1", "i": 0, "j": 0}, {"name": "F1", "i0": 1, "j0": 1, "i1": 2, "j1": 3}]
-            z = export.exportieren(sp, "a", r / "ex", "b", ["tsurf"], None, orte)
+            z = export.exportieren(sp, "a", r / "ex", "b", ["tsurf", "ta2m"], None, orte, sprache="en")
             with rasterio.open(z / "tsurf.tif") as t:
                 self.assertEqual(t.count, 2)
-                self.assertEqual(t.descriptions, ("12:30 Ortszeit", "13:00 Ortszeit"))
+                self.assertEqual(t.descriptions, ("12:30", "13:00"))
                 self.assertEqual(t.crs.to_epsg(), 25832)
+                self.assertEqual(t.tags()["time_zone"], "Europe/Berlin")
+                self.assertEqual(t.tags()["unit"], "degC")
+                self.assertIn("Oberfläche", t.tags()["title_de"])
+                self.assertIn("Surface", t.tags()["title_en"])
+                self.assertEqual(t.tags(1)["time_aggregation"], "instantaneous")
+                self.assertEqual(t.tags(1)["timestamp_utc"], "2026-07-20T10:30:00+00:00")
+                self.assertTrue(np.isnan(t.nodata))
+                self.assertTrue(t.read(1, masked=True).mask[-1, -1])
                 a = t.read(1)
                 self.assertAlmostEqual(float(a[0, 0]), 310.0 + 4.0 - 273.15, places=3)    # Kartenzeile 0 = Norden
                 x, y = t.transform * (0.5, 0.5)                                            # Mitte der Zelle oben links
                 ux, uy = modell_zu_welt(s, 1.0, (ny - 0.5) * 2.0)
                 self.assertAlmostEqual(x, float(ux), places=6); self.assertAlmostEqual(y, float(uy), places=6)
-            with rasterio.open(z / "tsurf_minus_vergleich.tif") as t:
-                np.testing.assert_allclose(t.read(2), 5.0, atol=1e-4)
+                ex, ey = modell_zu_welt(s, 0, ny * s.zelle)
+                cx, cy = modell_zu_welt(s, s.zelle, ny * s.zelle)
+                rx, ry = modell_zu_welt(s, 0, (ny - 1) * s.zelle)
+                np.testing.assert_allclose(tuple(t.transform)[:6], (cx-ex, rx-ex, ex, cy-ey, ry-ey, ey))
+            with rasterio.open(z / "ta2m.tif") as t:
+                self.assertEqual(t.tags(1)["time_aggregation"], "mean")
+                self.assertEqual(t.tags(1)["interval_source"], "netcdf_bounds")
+                self.assertEqual(float(t.tags(1)["interval_start_model_s"]), 0)
+                self.assertEqual(t.tags(1)["interval_end_utc"], "2026-07-20T10:30:00+00:00")
+            with rasterio.open(z / "tsurf_minus_comparison.tif") as t:
+                self.assertEqual(t.tags()["operation"], "a_minus_b")
+                self.assertEqual(t.tags(1)["comparison_status"], "matched")
+                np.testing.assert_allclose(t.read(2, masked=True).compressed(), 5.0, atol=1e-4)
             self.assertIn("singlebandpseudocolor", (z / "tsurf.qml").read_text())
-            g = gpd.read_file(z / "messpunkte.gpkg")
+            self.assertIn('color="#b2182b"', (z / "tsurf_minus_comparison.qml").read_text())
+            g = gpd.read_file(z / "measurement_points.gpkg", layer="measurement_points")
             self.assertEqual(list(g["name"]), ["P1", "F1"])
+            self.assertEqual(list(g["kind"]), ["point", "area"])
+            self.assertEqual(g.crs.to_epsg(), 25832)
+            self.assertAlmostEqual(g.geometry.iloc[0].x, float(ux))
+            self.assertAlmostEqual(g.geometry.iloc[0].y, float(uy))
             self.assertEqual(g.geometry.iloc[1].geom_type, "Polygon")
-            self.assertIn("tagesgang.csv", (z / "LIESMICH.txt").read_text())
+            with (z / "diurnal_cycle.csv").open() as fh:
+                records = list(csv.DictReader(fh))
+            self.assertEqual(records[0], {"name": "P1", "quantity": "tsurf", "local_time_h": "12.5", "value": "40.85"})
+            self.assertIn("Time zone: Europe/Berlin", (z / "README.txt").read_text())
+
+            # Gleiche Rasterform, aber räumlich versetzt.
+            sp.standort = lambda sid: (replace(s, x0=s.x0 + 10) if sid == "b" else s, {})
+            z = export.exportieren(sp, "a", r / "de", "b", ["tsurf"])
+            with rasterio.open(z / "tsurf_minus_comparison.tif") as t:
+                self.assertEqual(t.tags(1)["comparison_status"], "grid_mismatch")
+                self.assertTrue(t.read(1, masked=True).mask.all())
+            self.assertIn("Zeitzone: Europe/Berlin", (z / "README.txt").read_text())
 
 
 class Belagswerte(unittest.TestCase):

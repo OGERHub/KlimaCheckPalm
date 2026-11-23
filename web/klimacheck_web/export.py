@@ -1,12 +1,12 @@
 """Export einer Simulation für QGIS: GeoTIFF je Größe (ein Band je Ausgabezeit), optional der Unterschied zu
-einer zweiten Simulation, Messpunkte und Flächen mit Tagesgängen als GeoPackage, Stil je Raster als
-QML-Datei gleichen Namens (QGIS lädt sie beim Hinzufügen der Ebene) und eine LIESMICH.txt.
+einer zweiten Simulation, Messpunkte und Flächen als GeoPackage, Tagesgänge als CSV, Stil je Raster als
+QML-Datei gleichen Namens (QGIS lädt sie beim Hinzufügen der Ebene) und eine README.txt.
 
 Georeferenz: das Kerngitter der Simulation ist das Gitter des Standorts (Zeile 0 = Norden); die Lage kommt aus
 dem Standortpaket (x0, y0, Zellgröße, Drehung, EPSG), bei gedrehtem Gitter als gedrehte Geotransformation.
 
   python3 -m klimacheck_web.export <fall> [--vergleich <fall>] [--ziel <ordner>] [--groessen utci tsurf …]
-                                          [--zeit <index>]
+                                          [--zeit <index>] [--sprache de|en]
 Ohne --ziel: <KC_DATEN>/exporte/<fall>[_gegen_<vergleich>]_<zeitstempel>.
 """
 from __future__ import annotations
@@ -16,18 +16,86 @@ import datetime as dt
 import json
 import subprocess
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import numpy as np
+from klimacheck_core.meldungen import Meldung
 
-from . import ergebnisse
+from . import ergebnisse, report_data, sprachmodul
 
 KATALOG = Path(__file__).parent / "groessen.json"
 FUELL = np.nan
+EINHEITEN = {"°C": "degC", "m/s": "m s-1", "W/m²": "W m-2"}
+VERGLEICHSTOLERANZ_S = 936
 
 
-def nullzeit(job: Path, fall: str) -> float:
-    d = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
-    return float(d.get("zeit_null_ortszeit", (d.get("les_ortszeit") or [0])[0]))
+def _bandzeiten(job, fall, art, zeitwerte, bau, zeitzone):
+    """Ausgabestempel und ggf. Grenzen in Modellsekunden je Band."""
+    from netCDF4 import Dataset
+
+    null = bau.get("zeit_null_ortszeit", (bau.get("les_ortszeit") or [None])[0])
+    has_null = isinstance(null, (int, float)) and np.isfinite(null)
+    mittel = art in (*ergebnisse.ROH_MITTEL, "vorschau_av")
+    datei = ergebnisse._datei(job, fall, "3d" if art == "ofl" else art) if not art.startswith("vorschau") else None
+    result = []
+    for t in zeitwerte:
+        tag = {"model_time_s": t, "time_aggregation": "mean" if mittel else "instantaneous"}
+        if has_null:
+            tag.update(local_time_h=(null + t / 3600) % 24, time_reference="build_record")
+        else:
+            tag["time_reference"] = "missing"
+        if mittel:
+            tag["averaging_reason"] = "averaging_window_missing"
+        result.append(tag)
+    if not datei:
+        return result
+    with Dataset(datei) as nc:
+        time = nc.variables["time"]
+        origin, _ = report_data.axis_origin(time)
+        bounds = getattr(time, "bounds", None)
+        if mittel and bounds is None:
+            duration, basis = report_data.palm_averaging_interval(nc, job / "INPUT" / f"{fall}_p3d")
+        for k, tag in enumerate(result):
+            t = report_data.model_seconds(time, k)
+            if origin is not None and t is not None:
+                utc = origin + dt.timedelta(seconds=t)
+                tag["timestamp_utc"] = utc.isoformat()
+                if zeitzone is not None:
+                    local = utc.astimezone(zeitzone)
+                    tag.update(local_time_h=local.hour + local.minute / 60 + (local.second + local.microsecond / 1e6) / 3600,
+                               time_reference="netcdf_axis", local_timestamp=local.isoformat())
+            if not mittel:
+                continue
+            if bounds is not None:
+                span = report_data.netcdf_time_bounds(nc, time, k, t)
+                basis = "netcdf_bounds"
+                if span is None:
+                    tag["averaging_reason"] = "averaging_window_unreadable"
+            else:
+                span = (t - duration, t) if duration is not None and t is not None else None
+                if duration is not None and t is None:
+                    tag["averaging_reason"] = "averaging_time_missing"
+            if span is not None:
+                tag.pop("averaging_reason")
+                tag.update(interval_start_model_s=span[0], interval_end_model_s=span[1], interval_source=basis)
+                if origin is not None:
+                    tag.update(interval_start_utc=(origin + dt.timedelta(seconds=span[0])).isoformat(),
+                               interval_end_utc=(origin + dt.timedelta(seconds=span[1])).isoformat())
+    return result
+
+
+def _zeitzone(sp, bau):
+    if not hasattr(sp, "paket_ordner"):
+        return None
+    path = sp.paket_ordner(bau["standort_id"]) / "paket.json"
+    if not path.is_file():
+        return None
+    package = json.loads(path.read_text(encoding="utf-8"))
+    name = package.get("time_zone") or package.get("zeitzone")
+    try:
+        return ZoneInfo(name) if isinstance(name, str) and name else None
+    except (ZoneInfoNotFoundError, ValueError):
+        return None
 
 
 def georeferenz(sp, fall: str, form: tuple[int, int]):
@@ -36,7 +104,12 @@ def georeferenz(sp, fall: str, form: tuple[int, int]):
     d = json.loads((sp.k.jobs / fall / f"{fall}_fall.json").read_text(encoding="utf-8"))
     s, _ = sp.standort(d["standort_id"])
     if tuple(s.form) != tuple(form):
-        raise ValueError(f"{fall}: Kern {form} passt nicht zum Standort {s.form}; Lage unbekannt")
+        detail = f"{fall}: Kern {form} passt nicht zum Standort {s.form}; Lage unbekannt"
+        raise Meldung("msg.results.georeference_unavailable", detail, nur_protokoll={"diagnostic_detail": detail})
+    r = ergebnisse.raumbezug(sp.k.jobs / fall, fall)
+    if "epsg" in r:
+        from dataclasses import replace
+        s = replace(s, x0=r["x0"], y0=r["y0"], zelle=r["dx_m"], epsg=r["epsg"], drehung_grad=r["drehung_grad"])
     t, z, ny = np.radians(s.drehung_grad), s.zelle, s.form[0]
     # x = x0 + u cos t + v sin t, y = y0 - u sin t + v cos t; u = Spalte · z, v = (ny - Zeile) · z
     return Affine(z * np.cos(t), -z * np.sin(t), s.x0 + ny * z * np.sin(t),
@@ -44,9 +117,8 @@ def georeferenz(sp, fall: str, form: tuple[int, int]):
 
 
 def _uhr(h: float) -> str:
-    h = h % 24
-    m = int(round((h % 1) * 60))
-    return f"{int(h) + (m == 60):02d}:{m % 60:02d}"
+    m = round(h * 60) % 1440
+    return f"{m // 60:02d}:{m % 60:02d}"
 
 
 def qml(lo: float, hi: float, divergierend: bool, einheit: str) -> str:
@@ -71,14 +143,17 @@ def qml(lo: float, hi: float, divergierend: bool, einheit: str) -> str:
 """
 
 
-def _tif(pfad: Path, baender: list[np.ndarray], namen: list[str], transform, epsg: int, tags: dict) -> None:
+def _tif(pfad: Path, baender: list[np.ndarray], bandtags: list[dict], transform, epsg: int, tags: dict) -> None:
     import rasterio
     ny, nx = baender[0].shape
     with rasterio.open(pfad, "w", driver="GTiff", height=ny, width=nx, count=len(baender), dtype="float32",
                        crs=f"EPSG:{epsg}", transform=transform, nodata=FUELL, compress="deflate") as r:
-        for i, (b, n) in enumerate(zip(baender, namen), 1):
+        for i, (b, metadaten) in enumerate(zip(baender, bandtags, strict=True), 1):
             r.write(np.where(np.isfinite(b), b, FUELL).astype("float32"), i)
-            r.set_band_description(i, n)
+            h = metadaten.get("local_time_h")
+            r.set_band_description(i, _uhr(h) if h is not None else None)
+            r.update_tags(i, **metadaten)
+            r.set_band_unit(i, tags["unit"])
         r.update_tags(**{k: str(v) for k, v in tags.items()})
 
 
@@ -111,80 +186,129 @@ def _ortswert(f: np.ndarray, o: dict):
 
 
 def exportieren(sp, fall: str, ziel: Path | None = None, vergleich: str | None = None,
-                groessen: list[str] | None = None, zeit: int | None = None, orte: list[dict] | None = None) -> Path:
+                groessen: list[str] | None = None, zeit: int | None = None, orte: list[dict] | None = None,
+                *, sprache: str = "de") -> Path:
     """Export schreiben; gibt den Zielordner zurück."""
+    def text(key, **params):
+        return sprachmodul.text(f"qgis.{key}", params, sprache)
+
     kat = json.loads(KATALOG.read_text(encoding="utf-8"))["groessen"]
     job = sp.k.jobs / fall
+    bau = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
+    zone = _zeitzone(sp, bau)
     m = ergebnisse.meta(job, fall)
+    en = ergebnisse.meta(job, fall, sprache="en")["groessen"]
+    titel = m["groessen"] if sprache == "de" else en if sprache == "en" else ergebnisse.meta(job, fall, sprache=sprache)["groessen"]
     groessen = groessen or [g for g in m["groessen"] if g in kat]
     if not groessen:
-        raise ValueError(f"{fall}: keine exportierbaren Größen in der Ausgabe")
-    stempel = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+        raise Meldung("msg.qgis.no_exportable_quantities", f"{fall}: keine exportierbaren Größen in der Ausgabe", case_id=fall)
+    stempel = dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     ziel = Path(ziel) if ziel else sp.k.daten / "exporte" / f"{fall}{'_gegen_' + vergleich if vergleich else ''}_{stempel}"
-    ziel.mkdir(parents=True, exist_ok=True)
-    h0 = nullzeit(job, fall)
-    mv = ergebnisse.meta(sp.k.jobs / vergleich, vergleich) if vergleich else None
-    h0v = nullzeit(sp.k.jobs / vergleich, vergleich) if vergleich else 0.0
+    if vergleich:
+        vjob = sp.k.jobs / vergleich
+        vbau = json.loads((vjob / f"{vergleich}_fall.json").read_text(encoding="utf-8"))
+        vzone = _zeitzone(sp, vbau)
+        mv = ergebnisse.meta(vjob, vergleich)
+    else:
+        mv = None
     try:
         code = subprocess.run(["git", "-C", str(Path(__file__).resolve().parents[2]), "describe", "--always", "--dirty"],
                               capture_output=True, text=True).stdout.strip()
     except OSError:
         code = "?"
     transform = epsg = s = None
-    zeilen, tagesgang, liste, fehlt = [], [], [], []
+    tagesgang, liste, fehlt = [], [], []
+    zeitachsen, vergleichsachsen = {}, {}
     for g in groessen:
-        if g not in m["groessen"]:
-            fehlt.append(f"{g}: nicht in der Ausgabe"); continue
-        zeiten = m["zeiten"][m["art"][g]]
-        ks = [zeit] if zeit is not None else list(range(len(zeiten)))
-        werte, diff, namen = [], [], []
+        if g not in kat or g not in m["groessen"]:
+            fehlt.append(text("quantity_missing", quantity=g))
+            continue
+        art = m["art"][g]
+        if art not in zeitachsen:
+            zeitachsen[art] = _bandzeiten(job, fall, art, m["zeiten"][art], bau, zone)
+        baender = zeitachsen[art]
+        ks = [zeit] if zeit is not None else list(range(len(baender)))
+        if not ks:
+            fehlt.append(text("quantity_missing", quantity=g))
+            continue
+        if zeit is not None and not -len(baender) <= zeit < len(baender):
+            raise Meldung("msg.qgis.time_index_invalid", f"{fall}: ungültiger Zeitindex {zeit}",
+                          case_id=fall, index=zeit)
         gv = ergebnisse.entsprechung(mv, g) if mv else None
-        zv = mv["zeiten"][mv["art"][gv]] if gv else []
-        for k in ks:
-            f, t = ergebnisse.feld(job, fall, g, k)
-            h = h0 + t / 3600.0
-            werte.append(f); namen.append(f"{_uhr(h)} Ortszeit")
-            if gv:
-                iv = int(np.argmin([abs(h0v + x / 3600.0 - h) for x in zv])) if zv else -1
-                if iv >= 0 and abs(h0v + zv[iv] / 3600.0 - h) <= 0.26:
-                    fb, _ = ergebnisse.feld(sp.k.jobs / vergleich, vergleich, gv, iv)
-                    diff.append(f - fb)
-                else:
-                    diff.append(np.full_like(f, np.nan))
-            for o in orte or []:
-                tagesgang.append({"name": o.get("name", ""), "groesse": g, "ortszeit": round(h, 3),
-                                  "wert": _ortswert(f, o)})
-        if transform is None:
-            transform, epsg, s = georeferenz(sp, fall, werte[0].shape)
-        e = kat[g]
-        tags = {"fall": fall, "groesse": g, "titel": m["groessen"][g], "einheit": e["einheit"], "code": code}
-        _tif(ziel / f"{g}.tif", werte, namen, transform, epsg, tags)
-        (ziel / f"{g}.qml").write_text(qml(*e["skala"], False, e["einheit"]), encoding="utf-8")
-        liste.append(f"{g}.tif  {m['groessen'][g]}, {len(werte)} Band/Bänder ({namen[0]} … {namen[-1]})")
         if gv:
-            _tif(ziel / f"{g}_minus_vergleich.tif", diff, namen, transform, epsg,
-                 dict(tags, vergleich=vergleich, vergleich_groesse=gv, rechnung=f"{fall} − {vergleich}"))
-            (ziel / f"{g}_minus_vergleich.qml").write_text(qml(-e["differenz"], e["differenz"], True, e["einheit"]),
-                                                           encoding="utf-8")
-            liste.append(f"{g}_minus_vergleich.tif  {fall} − {vergleich} ({gv}), gleiche Ortszeit")
+            artv = mv["art"][gv]
+            if artv not in vergleichsachsen:
+                vergleichsachsen[artv] = _bandzeiten(vjob, vergleich, artv, mv["zeiten"][artv], vbau, vzone)
+            zeitv = vergleichsachsen[artv]
+        werte, diff, bandtags, difftags = [], [], [], []
+        for k in ks:
+            f, _ = ergebnisse.feld(job, fall, g, k)
+            if transform is None:
+                transform, epsg, s = georeferenz(sp, fall, f.shape)
+            werte.append(f)
+            tag = baender[k]
+            bandtags.append(tag)
+            h = tag.get("local_time_h")
+            if gv:
+                kandidaten = [(abs(w["local_time_h"] - h), w["local_time_h"], i)
+                              for i, w in enumerate(zeitv) if h is not None and "local_time_h" in w]
+                abstand, _, iv = min(kandidaten, default=(np.inf, None, None))
+                dtag = {**tag, "comparison_status": "no_matching_local_time"}
+                df = np.full_like(f, np.nan)
+                if abstand * 3600 <= VERGLEICHSTOLERANZ_S + 1e-8:
+                    fb, _ = ergebnisse.feld(vjob, vergleich, gv, iv)
+                    trv, epsgv, _ = georeferenz(sp, vergleich, fb.shape)
+                    if f.shape == fb.shape and epsg == epsgv and transform.almost_equals(trv, precision=1e-7):
+                        df = f - fb
+                        dtag.update(comparison_status="matched", comparison_offset_s=round(abstand * 3600, 6))
+                        dtag.update({f"comparison_{key}": value for key, value in zeitv[iv].items()})
+                    else:
+                        dtag["comparison_status"] = "grid_mismatch"
+                diff.append(df)
+                difftags.append(dtag)
+            for o in orte or []:
+                tagesgang.append({"name": o.get("name", ""), "quantity": g,
+                                  "local_time_h": round(h, 3) if h is not None else None, "value": _ortswert(f, o)})
+        ziel.mkdir(parents=True, exist_ok=True)
+        e = kat[g]
+        tags = {"case_id": fall, "quantity": g, "title_de": m["groessen"][g], "title_en": en[g],
+                "unit": EINHEITEN[e["einheit"]], "code_version": code, "time_basis": "local",
+                "time_zone": zone.key if zone else "unknown", "output_kind": art}
+        _tif(ziel / f"{g}.tif", werte, bandtags, transform, epsg, tags)
+        (ziel / f"{g}.qml").write_text(qml(*e["skala"], False, e["einheit"]), encoding="utf-8")
+        liste.append(text("raster", quantity=g, title=titel[g], count=len(werte)))
+        if gv:
+            name = f"{g}_minus_comparison"
+            _tif(ziel / f"{name}.tif", diff, difftags, transform, epsg, dict(
+                tags, comparison_case_id=vergleich, comparison_quantity=gv, operation="a_minus_b",
+                comparison_time_zone=vzone.key if vzone else "unknown", comparison_max_offset_s=VERGLEICHSTOLERANZ_S))
+            (ziel / f"{name}.qml").write_text(qml(-e["differenz"], e["differenz"], True, e["einheit"]),
+                                             encoding="utf-8")
+            liste.append(text("comparison", name=name, case_id=fall, other=vergleich, quantity=gv,
+                              max_offset_s=VERGLEICHSTOLERANZ_S))
         elif vergleich:
-            fehlt.append(f"{g}: im Vergleich {vergleich} nicht vorhanden")
-    if orte and s is not None:
+            fehlt.append(text("comparison_quantity_missing", quantity=g, other=vergleich))
+    if not liste:
+        raise Meldung("msg.qgis.no_exportable_quantities", f"{fall}: keine exportierbaren Größen in der Ausgabe", case_id=fall)
+    if orte:
         import geopandas as gpd
         import pandas as pd
         gpd.GeoDataFrame({"name": [o.get("name", "") for o in orte],
-                          "art": ["Fläche" if "i0" in o else "Punkt" for o in orte]},
+                          "kind": ["area" if "i0" in o else "point" for o in orte]},
                          geometry=_orte_geometrie(s, orte), crs=f"EPSG:{epsg}").to_file(
-            ziel / "messpunkte.gpkg", layer="messpunkte", driver="GPKG")
-        pd.DataFrame(tagesgang).to_csv(ziel / "tagesgang.csv", index=False)
-        liste.append("messpunkte.gpkg  Messpunkte und Flächen (Ebene messpunkte)")
-        liste.append("tagesgang.csv  Tagesgang je Messpunkt und Größe (name, groesse, ortszeit h, wert; Fläche = Mittel)")
-    (ziel / "LIESMICH.txt").write_text(
-        f"KlimaCheck-Export {stempel}\nSimulation: {fall}" + (f"\nVergleich: {vergleich}" if vergleich else "") +
-        f"\nCode: {code}\nKoordinaten: EPSG:{epsg}; ein Band je Ausgabezeit (Bandname = Ortszeit).\n"
-        "Stile: <größe>.qml mit derselben festen Farbskala wie die Weboberfläche (groessen.json); QGIS lädt sie\n"
-        "beim Hinzufügen der Ebene. Werte ohne Umrechnung wie in der Weboberfläche angezeigt; Gebäude ohne Wert.\n\n"
-        + "\n".join(liste) + ("\n\nNicht exportiert:\n" + "\n".join(fehlt) if fehlt else "") + "\n", encoding="utf-8")
+            ziel / "measurement_points.gpkg", layer="measurement_points", driver="GPKG")
+        pd.DataFrame(tagesgang).to_csv(ziel / "diurnal_cycle.csv", index=False)
+        liste.extend(text(key) for key in ("locations", "diurnal_cycle"))
+    kopf = [text("title", stamp=stempel), text("case", case_id=fall)]
+    if vergleich:
+        kopf.append(text("comparison_case", case_id=vergleich, zone=vzone.key if vzone else text("zone_unknown")))
+    kopf.extend((text("geometry", epsg=epsg, code_version=code),
+                 text("time", zone=zone.key if zone else text("zone_unknown")),
+                 text("time_interval"), text("symbology"), text("values")))
+    inhalt = "\n".join(kopf) + "\n\n" + "\n".join(liste)
+    if fehlt:
+        inhalt += "\n\n" + text("omitted") + "\n" + "\n".join(fehlt)
+    (ziel / "README.txt").write_text(inhalt + "\n", encoding="utf-8")
     return ziel
 
 
@@ -196,8 +320,9 @@ def main(argv=None) -> int:
     ap.add_argument("--ziel")
     ap.add_argument("--groessen", nargs="*")
     ap.add_argument("--zeit", type=int)
+    ap.add_argument("--sprache", choices=sprachmodul.sprachen(), default=sprachmodul.RUECKFALL)
     a = ap.parse_args(argv)
-    print(exportieren(Speicher(), a.fall, a.ziel, a.vergleich, a.groessen, a.zeit))
+    print(exportieren(Speicher(), a.fall, a.ziel, a.vergleich, a.groessen, a.zeit, sprache=a.sprache))
     return 0
 
 

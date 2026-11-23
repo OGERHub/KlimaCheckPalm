@@ -57,6 +57,18 @@ vm.createContext(c);vm.runInContext(fs.readFileSync(path.join(__dirname,'../klim
  assert.match(vergleich,/vergleich-anders.*Heißer Tag.*Windstill/);
  assert(vergleich.includes('Angabe fehlt')&&vergleich.includes('keine identischen Modelleingaben'));
  assert.equal(anfragen.length,4,'Vergleich nutzt nur den geladenen Stand');
+ const en=JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n/en.json'),'utf8'));
+ c.KCSprache={sprache:()=> 'en',t:(k,p={})=>(en[k]||k).replace(/\{(\w+)\}/g,(m,n)=>p[n]??m)};
+ daten.faelle[0].wartegrund='Kerne: 16 belegt, 8 benötigt, Budget 22; RAM: real verfügbarer Speicher reicht neben geschätztem Bedarf und freizuhaltender Reserve nicht';
+ el('pipeline_domain').value='';el('pipeline_inhalt').value='';el('pipeline_zweck').value='';el('pipeline_domain').onchange();
+ assert.match(el('pipeline_status').textContent,/Open cases: 1 · running: 0 · waiting for resources: 1/);
+ assert(el('pipeline_faelle').innerHTML.includes('Waiting for resources'));
+ assert(el('pipeline_faelle').innerHTML.includes('<summary>Run details</summary>'));
+ assert(el('pipeline_faelle').innerHTML.includes('CPU cores: 16 in use, 8 needed, budget 22; RAM: available memory'));
+ assert(el('pipeline_faelle').innerHTML.includes('Neue Fragestellung'),'Eigener Zweck bleibt im Wortlaut erhalten');
+ assert.match(el('pipeline_ressourcen').textContent,/Physical cores: 24.*PALM processes now: 8.*50.0 GiB.*10.0 GiB/);
+ assert(el('pipeline_domain').innerHTML.includes('All domains'));
+ assert.equal(anfragen.length,4);
  fehler=true;await c.KCPipeline.laden();assert.equal(el('pipeline_fehler').textContent,'Testausfall');assert.equal(el('pipeline_laden').disabled,false);
  console.log('Pipeline-UI: GET-Abfrage, Domain-/Inhaltsfarben, kombinierte Filter, Archiv und sichere Texte geprüft.');
 })().catch(e=>{console.error(e);process.exitCode=1});

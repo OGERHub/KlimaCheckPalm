@@ -28,7 +28,7 @@ erneut geprüft. Logs liegen als Diagnose-Untertab ebenfalls unter Simulation.
 Profilgebundene Lernpfade können dieselben Text-/Grafikbausteine als schwebende,
 nicht modale Aufträge mit Abschlusskriterien, Kartenaktionen und lokalen
 Lernnotizen nutzen. Dieser Lernmodus erzeugt und startet keine Fallrezepte;
-Simulation und Lernfortschritt bleiben getrennt. [Unterrichtsprofile](docs/web/unterrichtsprofile.md).
+Simulation und Lernfortschritt bleiben getrennt. [Unterrichtsprofile](docs/web/de/unterrichtsprofile.md).
 
 Neue paketbasierte Fälle frieren zusätzlich den Standort nach Maßnahmen als
 `<fall>_domain.nc` ein, per Hash im Bauprotokoll gebunden. QGIS-Export entsteht
@@ -128,13 +128,13 @@ Ausführlich: [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgab
   zeitgleichem Lastbild. Begrenzte Wiederanläufe betreffen ausschließlich den
   jeweiligen Dienst, keine PALM-/Netzwerk-/Rechnerneustarts. Einrichtung als
   geprüftes Paket, Aktivierung außerhalb des Repositorys erst nach konkreter
-  Pfadfreigabe. [Netzbetrieb](docs/web/netzbetrieb.md#dienste-und-erreichbarkeits-watchdog).
+  Pfadfreigabe. [Netzbetrieb](docs/web/de/netzbetrieb.md#dienste-und-erreichbarkeits-watchdog).
 - Ein Rechenrechner (hal2) mit Webserver (`web/starten.sh`, Port 8008); Browser im lokalen Netz mit
-  Zugangsschlüssel ([docs/web/netzbetrieb.md](docs/web/netzbetrieb.md)).
+  Zugangsschlüssel ([docs/web/de/netzbetrieb.md](docs/web/de/netzbetrieb.md)).
 - Darstellung, Unterrichtsauswahl und Webrechte sind getrennt. JSON-Profile (`KC_PROFILE`) werden
   über eine gesondert passwortgeschützte Adminseite gepflegt und an der API durchgesetzt; zunächst
   gilt das kompatible offene Profil. Laufende Jobs und CLI-Werkzeuge bleiben unabhängig davon.
-  [Unterrichtsprofile](docs/web/unterrichtsprofile.md).
+  [Unterrichtsprofile](docs/web/de/unterrichtsprofile.md).
 - Optionaler öffentlicher Betrieb hinter dem vorhandenen HTTPS-Tunnel: `KC_PUBLIC_MODE=1`,
   Webserver nur auf `127.0.0.1`; individuelle Zugangstokens ordnen Personen oder Gruppen
   vorhandenen Profilen, einer Liste freigegebener Projekte sowie Startprojekt und Startszenario zu.
@@ -143,14 +143,14 @@ Ausführlich: [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgab
   ohne neuen Browser-Timer; separate `benutzer_history.json` neben der Nutzerkonfiguration.
   JSON-Pflege im Adminbereich, separate signierte Nutzersitzungen;
   keine Änderung an Modellverfahren. Szenarioschutz gilt auch im gemeinsamen LAN-Zugang.
-  [Tokenzugang](docs/web/unterrichtsprofile.md#individuelle-zugangstokens).
+  [Tokenzugang](docs/web/de/unterrichtsprofile.md#individuelle-zugangstokens).
 - Persönliche Konten im öffentlichen Betrieb beantragen den Zugang mit E-Mail und
   Alias. Die Administration weist das Profil zu, schaltet das Konto frei und gibt
   das Token weiter. Die stabile `zugangs_id` verbindet Konto und private
   Arbeitsräume. Die Referenzauswahl liegt zentral in `KC_BENUTZER`. Arbeitsräume
   referenzieren das gemeinsame Standortpaket und halten eigene Szenarien,
   Rezepte und Fälle. Projektbezogene Gruppentokens bleiben als eigener Zugangsweg
-  verfügbar. [Arbeitsräume und Referenzen](docs/web/arbeitsraeume-und-referenzen.md).
+  verfügbar. [Arbeitsräume und Referenzen](docs/web/de/arbeitsraeume-und-referenzen.md).
 - Szenarien erhalten vorgelagert Ersteller, Typ und Tags. Neue Arbeiten privat;
   Freigaben je Zugang trennen Lesen und Bearbeiten; fremde Originale im Standard
   geschützt, gemeinsame Bearbeitung ausdrücklich durch Admin freigebbar.
@@ -162,11 +162,11 @@ Ausführlich: [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgab
   zulässiger Projekte lesend erreichbar. Archivierung verändert nur die Organisation.
   Redaktionelle Hinweise getrennt unter `KC_DATEN/gemeinsam/neuigkeiten.json`,
   Veröffentlichung durch Admin, lokale Lesemarkierung ohne Serverseitenstatistik.
-  [Betriebsanleitung](docs/web/betriebsanleitung.md).
+  [Betriebsanleitung](docs/web/de/betriebsanleitung.md).
 - Neue Einzelstarts und Batchfälle über gemeinsamen Ressourcenscheduler: parallele Ausführung bis physische Kerne minus zwei,
   mit realer RAM-Verfügbarkeitsprüfung und freizuhaltender Reserve. Keine automatische Speicherbeendigung.
   Rein lesende Gesamtübersicht im Adminbereich. Bestehende Skripte werden nicht nachträglich geändert.
-  Jeder ausgeführte Befehl steht im Protokoll und in der Oberfläche. [Betrieb und Grenzen](docs/web/anleitung.md#ressourcenscheduler).
+  Jeder ausgeführte Befehl steht im Protokoll und in der Oberfläche. [Betrieb und Grenzen](docs/web/de/anleitung.md#ressourcenscheduler).
 - Lizenz: Code AGPL-3.0-or-later, Dokumentation CC BY 4.0.
 
 

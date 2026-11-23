@@ -5,13 +5,18 @@ const html=fs.readFileSync(__dirname+'/../klimacheck_web/static/index.html','utf
 const elements=new Map(),calls=[];
 const $=k=>{if(!elements.has(k))elements.set(k,{value:'',disabled:false,replaceChildren(...options){this.options=options}});return elements.get(k)};
 const plan={fall:'fall_a',sha256:'abc',gebaut:false,rezept:{projekt:{szenario:'ist'},rechnung:{tag:'2026-07-20',modus:'les',von:8,bis:18}}};
+const texte=JSON.parse(fs.readFileSync(__dirname+'/../klimacheck_web/i18n/en.json','utf8'));
 const c={$,URLSearchParams,location:{hash:''},Z:{standort:'hof',szenario:'ist'},Option:function(text,value){this.text=text;this.value=value},
- api:async()=>[{fall:'fall_a',szenario:'ist',gebaut:false}],post:async(url,data)=>{calls.push({url,data});return {fall:'fall_a',les_ortszeit:[8,18]}},
+ seitentext:(key,deutsch,werte={})=>(texte[key]??deutsch).replace(/\{(\w+)\}/g,(_,k)=>werte[k]),
+ api:async()=>[{fall:'fall_a',szenario:'ist',gebaut:false},{fall:'fall_b',szenario:'ist',gebaut:true}],
+ post:async(url,data)=>{calls.push({url,data});return {fall:'fall_a',les_ortszeit:[8,18]}},
  meldung:()=>{},faelleLaden:async()=>{},fallEinstellungen:()=>{throw Error('Bau darf Formularwerte nicht erneut lesen')},laufKennzeichnung:()=>({})};
 vm.createContext(c);vm.runInContext(html.slice(html.indexOf('let rezeptPlan='),html.indexOf('const ZUSTAND=')),c);
+vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
 (async()=>{
  c.rezeptAnzeigen(null);assert($('rechnen').disabled);
  assert($('rezeptansicht').hidden&&$('modellexport').hidden&&$('rezeptstart').hidden,'Keine leeren Details oder unbrauchbaren Aktionen');
+ await c.rezepteLaden('fall_a');assert.equal($('rezeptwahl').options.at(-1).text,'ist · fall_b (built)');
  c.rezeptAnzeigen(plan);assert(!$('rechnen').disabled);
  assert.equal($('rezeptdownload').href,'/api/fall/rezept/datei?fall=fall_a');
  assert.equal(JSON.parse($('rezeptinhalt').textContent).projekt.szenario,'ist');

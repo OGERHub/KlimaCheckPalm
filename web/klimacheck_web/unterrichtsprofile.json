@@ -14,7 +14,7 @@
   },
   "unterricht": {
    "titel": "Schulhof gestalten",
-   "darstellung": {"modus": "einfach", "wechsel": false},
+   "darstellung": {"modus": "einfach", "wechsel": false, "kartentitel": "schoolyard"},
    "unterricht": {
     "werkzeuge": ["belag", "baum", "baum_entfernen", "palm_baum_entfernen", "fassadengruen", "dachgruen", "gebaeude", "abriss", "gebaeude_aendern"],
     "materialien": ["rasen", "asphalt", "pflaster", "sand", "kies", "beet", "wasser"],
@@ -72,7 +72,7 @@
   },
   "entdecken": {
    "titel": "Unser Beispielhof – Entdecken",
-   "darstellung": {"modus": "einfach", "wechsel": false, "ablauf": "entdecken"},
+   "darstellung": {"modus": "einfach", "wechsel": false, "ablauf": "entdecken", "kartentitel": "schoolyard"},
    "unterricht": {
     "werkzeuge": ["belag", "baum", "baum_entfernen"], "materialien": ["rasen", "pflaster"],
     "baumvorlagen": [{"id": "laubbaum", "name": "Laubbaum", "massnahme": {"typ": "baum", "hoehe": 12, "kronenansatz": 3, "kronenradius": 4, "dichte": "mittel"}}],

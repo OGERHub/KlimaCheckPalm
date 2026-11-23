@@ -159,6 +159,8 @@ def unterschiede(ka: dict, kb: dict) -> dict:
 
 def lauf(job: Path, fall: str) -> dict:
     """Alle Angaben eines Laufs ohne Felder (für JSON und HTML)."""
+    from .sprachmodul import fallanpassungstexte
+
     def js(p):
         try:
             return json.loads(p.read_text(encoding="utf-8"))
@@ -174,7 +176,7 @@ def lauf(job: Path, fall: str) -> dict:
         "szenario_paket": js(job / f"{fall}_szenario_paket" / "paket.json"),
         "palm_version": palm_version(header), "rechenzeit_s": rechenzeit_s(cpu),
         "palm_parin": parin, "palm_header": header,
-        "palm_anpassungen": fj.get("palm_anpassungen", []),
+        "palm_anpassungen": fallanpassungstexte(fj),
         "pruefsummen": pruefsummen(job, fall),
     }
 

@@ -1,13 +1,13 @@
 # KlimaCheck Web – Anleitung
 
 Stand 20.11.2026, Version 1.0.0. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
-Technischer Stand und Tests: [Softwarestand](../../STATE.md#software). Alle Skripte mit Aufruf: [Werkzeuge](../werkzeuge.md).
-Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../palm/methode-les-tagesgang.md).
+Technischer Stand und Tests: [Softwarestand](../../../STATE.md#software). Alle Skripte mit Aufruf: [Werkzeuge](../../werkzeuge.md).
+Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../../palm/methode-les-tagesgang.md).
 
 ## 1. Zweck und Grenzen
 
 KlimaCheck Web ist die Oberfläche für den Vergleich von Schulhof-Szenarien mit dem
-Stadtklimamodell PALM ([Maronga et al. 2020](../literatur/literatur.md#maronga2020)).
+Stadtklimamodell PALM ([Maronga et al. 2020](../../literatur/literatur.md#maronga2020)).
 Ein Szenario ist der Ist-Zustand eines Standorts plus eine Liste von Maßnahmen (Beläge,
 Vegetation). Aus jedem Szenario wird ein PALM-Fall gebaut und gerechnet; die Oberfläche
 zeigt Ergebnisse und Differenzen im Hof.
@@ -20,7 +20,7 @@ Strahlungstag, keine Messung. Ergebnisse sind nicht gegen Messungen geprüft.
 
 Einmalig einrichten: auf einem neuen Rechner `bash install/installieren.sh` (PALM, PALM-meteo,
 venv, Prüfung), auf einem Rechner mit PALM `bash install/04_klimacheck.sh`
-([Installation](../../install/README.md)). Das legt `<repo>/.venv` mit allen Paketen an und schreibt
+([Installation](../../../install/README.md)). Das legt `<repo>/.venv` mit allen Paketen an und schreibt
 `~/.config/klimacheck/umgebung.sh` mit allen Pfaden; `web/starten.sh` liest diese Datei, damit
 `palmrun` auch ohne geladene PALM-Umgebung gefunden wird. Dann:
 
@@ -46,7 +46,7 @@ in `umgebung.sh` ändern und den Server neu starten; alte Anmeldungen verfallen 
 
 | Variable | Vorgabe | Inhalt |
 | --- | --- | --- |
-| `KC_DATEN` | `~/klimacheck_daten` | Wurzel des Datenordners ([Ablage](../ablage.md)); die Ordner darunter gelten, solange ihre eigene Variable nicht gesetzt ist |
+| `KC_DATEN` | `~/klimacheck_daten` | Wurzel des Datenordners ([Ablage](../../ablage.md)); die Ordner darunter gelten, solange ihre eigene Variable nicht gesetzt ist |
 | `KC_PAKETE` | `$KC_DATEN/pakete` | Standortpakete (Altablage; Projekte unter `$KC_DATEN/projekte/<id>/paket`) |
 | `KC_SZENARIEN` | `$KC_DATEN/szenarien` | Szenarien je Standort (Altablage; Projekte: `varianten/`); Meteo-Profile in `$KC_DATEN/gemeinsam/klima/meteo` |
 | `KC_JOBS` | `$KC_PALM_ARBEIT/JOBS` | PALM-Jobordner |
@@ -62,19 +62,21 @@ in `umgebung.sh` ändern und den Server neu starten; alte Anmeldungen verfallen 
 Impressum: `web/starten.sh --name "…" --web "…" --kontakt "…"` schreibt die drei Angaben in
 `KC_IMPRESSUM` und zeigt sie in der Fußzeile; fehlende Angaben bleiben, wie sie in der Datei
 stehen. Mit „Erweitert“ erscheint oben „Werkzeuge“: alle Werkzeuge aus
-[docs/werkzeuge.md](../werkzeuge.md) und die Standort-Rezepte mit kopierbaren Aufrufen, filterbar.
+[docs/werkzeuge.md](../../werkzeuge.md) und die Standort-Rezepte mit kopierbaren Aufrufen, filterbar.
 Die Seite startet nichts.
 
 ## 3. Aufbau der Oberfläche
 
-- **Kopfzeile:** Standort bzw. Projekt, **+ Projekt** (neues Projekt am selben Standort, z. B. für eine
-  Schülergruppe; [Standort und Projekt](../ablage.md#standort-und-projekt)), Szenario, Schalter **Erweitert**,
-  Hilfe.
-- **Links:** „Hof bearbeiten“ (Karte für Maßnahmen und Info; unter „Ansicht“ auch jede
-  Ergebnisgröße der gewählten Simulation).
-- **Rechts:** Bedienleiste mit Reitern **Szenario**, **Maßnahmen**, **Simulation**; dort liegen **Planen** und (mit Diagnosefreigabe) **Logs** als Untertabs; unten das Statusfeld mit Meldungen und Fehlern.
-- **Mitte:** oben Auswahl von Simulation, Mittelwerten, Skala und Uhrzeit;
-  darunter drei Reiter in dieser Reihenfolge: **Ausgewählte Simulation**
+- In der zweiten **Kopfzeile** stehen **Assistent** und **Erweitert**. Der Assistent öffnet das
+  Fallformular oder den Lernpfad des aktiven Profils.
+- Links in **Untersuchungsfläche** wählst du Standort bzw. Projekt und Szenario. Mit **+ Projekt** legst du ein
+  Projekt am selben Standort an ([Standort und Projekt](../../ablage.md#standort-und-projekt)).
+  Klappe **Szenario** oder **Maßnahmen** auf. Die Karte bleibt dabei verfügbar. Über **Ansicht** kannst du
+  auch Ergebnisgrößen des gewählten Laufs auf dieser Karte anzeigen.
+- In der Mitte öffnet **Simulation** die Spalte mit **Planen** für Wetter, Recheneinstellungen und Läufe sowie
+  **Logs** mit Diagnosefreigabe. Beim Zuklappen bleiben die Eingaben erhalten. Meldungen stehen am unteren Seitenrand.
+- Rechts in **Ergebnisse** wählst du Lauf, Mittelwerte, Skala und Uhrzeit.
+  Darunter stehen **Ausgewählte Simulation**
   (Vorgabe; drei Karten: gefühlte Hitze UTCI, wahlweise PT, Strahlung auf den Körper T_mrt,
   Oberflächentemperatur), **Simulationen vergleichen** (A gegen B) und **Maßnahmen vergleichen** (jede Variante
   als Unterschied zur Basis); in allen dreien **Messpunkte und Tagesgang**, bei „Simulationen vergleichen“ direkt
@@ -95,25 +97,26 @@ Der Link **Admin** in der Menüleiste führt zur gesondert passwortgeschützten 
 Ohne bewusst aktivierte Einschränkung gilt zunächst das offene Profil mit dem bisherigen Funktionsumfang;
 vorhandene Recheneinstellungen werden dadurch nicht zurückgesetzt.
 
-**Felder ein- und ausklappen.** Über jeder Spalte klappt **einklappen** sie an den Rand; stehen bleibt ein
-schmaler Griff mit ihrem Namen, ein Klick darauf klappt sie wieder auf. Die übrigen Spalten nutzen dann die ganze Breite, etwa die Bearbeitungskarte allein zum Abzeichnen
+**Felder ein- und ausklappen.** Die Spalte **Simulation** ist beim ersten Öffnen der Seite eingeklappt.
+Mit **einklappen** verkleinerst du eine Spalte auf einen
+schmalen Griff mit ihrem Namen. Ein Klick darauf klappt sie wieder auf. Die übrigen Spalten nutzen dann die ganze Breite, etwa die Bearbeitungskarte allein zum Abzeichnen
 eines Plans. Eine Spalte bleibt immer sichtbar. Die Spaltenbreiten zieht man nur, wenn alle drei sichtbar sind. Die
 Wahl bleibt im Browser gespeichert.
 
-**Zoomen in „Hof bearbeiten“.** **+** und **−** über der Karte oder Strg + Mausrad (um die Mausposition)
+**Zoomen in „Untersuchungsfläche“.** **+** und **−** über der Karte oder Strg + Mausrad (um die Mausposition)
 vergrößern bis 800 %, **Ganz** zeigt wieder das ganze Gebiet. Verschoben wird mit den Rollbalken oder dem
 Mausrad. Ein Plan wird beim Hineinzoomen in feinerer Auflösung nachgeladen (bis 16 Pixel je Zelle).
 
 ## 4. Standorte
 
-Ein Standort ist ein Standortpaket nach [spec/standortpaket.md](../../spec/standortpaket.md).
+Ein Standort ist ein Standortpaket nach [spec/standortpaket.md](../../../spec/standortpaket.md).
 
 - **Legacy-Hof** (`legacy_hof_v08`): der synthetische Hof aus `legacy/klimacheck-v0.8`,
   erzeugt mit `validation/palm/legacy_standort.py`. Er liefert dieselben PALM-Felder wie der
   Treiber der bisherigen Testläufe (`kc_tag_v1` und folgende); das prüft
   `validation/palm/test_legacy_standort.py`.
 - **Heliosschule** (`helios`): aus dem Helios-Import (LoD2, OSM, ALKIS, Baumkataster) über
-  `site/standort.sh <standortordner> export` ([site/README.md](../../site/README.md)). Untersuchungsgebiet = Hof
+  `site/standort.sh <standortordner> export` ([site/README.md](../../../site/README.md)). Untersuchungsgebiet = Hof
   (`hof_heliosschule.geojson`) plus 50 m; dynamisches Gebiet = umschließendes Rechteck des Hofs.
 
 Die Karte zeigt nur das dynamische Gebiet. Um es legt der Fallbau homogene Rasenpuffer;
@@ -129,7 +132,7 @@ festgelegt, 2 automatisch, 3 Fallback) und Gebäudehöhe. Der Mauszeiger zeigt K
   `KC_SZENARIEN/<standort>/<name>.json`. Eine Maßnahme wird vorher auf den Standort
   angewendet; ungültige Maßnahmen (Baum auf Gebäude, fehlende Maße, unbekanntes Material)
   werden abgelehnt und nicht gespeichert.
-- **Zurücknehmen:** „Letzte Maßnahme zurücknehmen“ im Reiter „Maßnahmen“ entfernt die letzte Maßnahme.
+- **Zurücknehmen:** „Letzte Maßnahme zurücknehmen“ unter „Maßnahmen“ entfernt die letzte Maßnahme.
 - **Export / Import:** Export lädt die Maßnahmenliste als JSON herunter. Import legt aus einer
   solchen Datei ein neues Szenario an (Name aus dem Namensfeld, sonst aus dem Dateinamen) und
   prüft vorher alle Maßnahmen gegen den Standort.
@@ -168,16 +171,16 @@ Astflächendichte (BAD) macht allein `core/klimacheck_core/vegetation.py`.
 | --- | --- | --- | --- |
 | 1 einfach | Vegetation malen | Baumzellen, Hecke oder entfernen; Höhe; Pinselradius | Legacy-Regel: Baum LAD 1,0 m²/m³ von 40 % der Höhe bis zur Höhe, Hecke 2,0 m²/m³ vom Boden bis zur Höhe (Annahmen ohne Messgrundlage) |
 | 2 mittel | Parameterbaum | Höhe, Kronenansatz, Kronenradius, Dichteklasse | Rotationsellipsoid, LAD aus der Dichteklasse des Materialkatalogs (Annahme) |
-| 3 ernsthaft | PALM-Baum | Gattung; optional Höhe, Kronendurchmesser, LAI | Baumgenerator von palm_csd ([palm_csd](../literatur/literatur.md#palm_csd_25_10)) |
+| 3 ernsthaft | PALM-Baum | Gattung; optional Höhe, Kronendurchmesser, LAI | Baumgenerator von palm_csd ([palm_csd](../../literatur/literatur.md#palm_csd_25_10)) |
 
 **PALM-Baum.** PALM selbst kennt keine Baumobjekte; es liest LAD und BAD aus dem statischen
 Treiber. Diese Felder erzeugt der zu PALM gehörende Generator palm_csd aus Einzelbaumdaten:
 Höhe, Kronendurchmesser, Stammdurchmesser, Kronenform (Ellipsoid, Zylinder, Kegel,
 umgekehrter Kegel, Paraboloid, umgekehrtes Paraboloid) und LAI
-([Heldens et al. 2020](../literatur/literatur.md#heldens2020)). Das vertikale LAD-Profil
-folgt [Lalic und Mihailovic 2004](../literatur/literatur.md#lalic2004), normiert auf den LAI;
+([Heldens et al. 2020](../../literatur/literatur.md#heldens2020)). Das vertikale LAD-Profil
+folgt [Lalic und Mihailovic 2004](../../literatur/literatur.md#lalic2004), normiert auf den LAI;
 für flächige Vegetation kennt palm_csd zusätzlich das Profil nach
-[Markkanen et al. 2003](../literatur/literatur.md#markkanen2003). Fehlende Werte kommen in
+[Markkanen et al. 2003](../../literatur/literatur.md#markkanen2003). Fehlende Werte kommen in
 dieser Reihenfolge aus: Maßnahme, projekteigene Baumbibliothek
 (`core/klimacheck_core/baumbibliothek.json`, nur Werte mit Literaturquelle), Vorgabetabelle
 von palm_csd (`tree_defaults.csv`; Kronendurchmesser, Höhe und Stammdurchmesser dort aus der
@@ -217,7 +220,7 @@ flach, LAI 2; intensiv: Dachgarten, LAI 4; Werte aus PALM). 0 % entfernt die Beg
 zeigt Gründächer grün gefüllt und begrünte Fassaden mit grünem Rand; die Info nennt die Anteile.
 Übersetzung nach PALM: `building_fraction` je Gebäudesäule, Wand + Fenster + Grün = 1, Fenster
 nach Gebäudetyp, Fassadengrün höchstens 1 − Fensteranteil
-([Begrünung](../palm/begruenung.md)). In PALM gilt die Fassadenbegrünung für alle Wände der Säule.
+([Begrünung](../../palm/begruenung.md)). In PALM gilt die Fassadenbegrünung für alle Wände der Säule.
 
 ### Plan als Vorlage
 
@@ -229,7 +232,7 @@ mit den Werkzeugen setzt und die in der Szenario-JSON stehen.
    Stellen setzen (Gebäudeecken, Flurstücksgrenzen aus ALKIS, Bordsteinecken), Ziel-KBS des Standorts wählen
    (meist EPSG:25832), bei schräg fotografierten oder gefalteten Plänen Thin Plate Spline, Ausgabe GeoTIFF.
    Ein georeferenziertes PDF (GeoPDF) öffnet QGIS ohne Passpunkte; Exportieren › Speichern unter › GeoTIFF.
-2. **Hochladen:** in „Hof bearbeiten“ **Plan hochladen** und das GeoTIFF wählen. Der Server prüft
+2. **Hochladen:** in „Untersuchungsfläche“ **Plan hochladen** und das GeoTIFF wählen. Der Server prüft
    Koordinatensystem und Lage (der Plan muss das Gebiet wenigstens teilweise überdecken) und legt es mit
    Herkunft ab: `projekte/<p>/eingaben/planung/<name>.tif`, dazu `<name>.herkunft.json` (Originalname, Zeit,
    Prüfsumme, KBS, Überdeckung) und eine Zeile in `PRUEFSUMMEN.sha256`. Planverfasser und Planstand bitte in
@@ -265,9 +268,9 @@ außerhalb fehlen), wolkenlos, keine diffuse Strahlung und keine Reflexion.
 
 Der Antrieb folgt dem Konzept des Simple Forcing in ENVI-met: Lufttemperatur und relative
 Feuchte laufen linear zwischen Minimum und Maximum zu festen Uhrzeiten, der Wind ist fest
-(Umsetzung und Profilaufbau: [Methode, Abschnitt 4](../palm/methode-les-tagesgang.md#4-antrieb)).
+(Umsetzung und Profilaufbau: [Methode, Abschnitt 4](../../palm/methode-les-tagesgang.md#4-antrieb)).
 Über einem Standardmorgenprofil wächst eine Mischungsschicht, deren Höhe nach der
-Paketmethode bestimmt wird ([Holzworth 1964](../literatur/literatur.md#holzworth1964)); der
+Paketmethode bestimmt wird ([Holzworth 1964](../../literatur/literatur.md#holzworth1964)); der
 Wind folgt einem logarithmischen Profil durch 10 m mit der Rauigkeit z0.
 
 | Feld | `heisser_tag` | Bedeutung |
@@ -293,14 +296,14 @@ Messreihe entfallen die Felder des Idealtags; der Tag muss in der Reihe liegen u
 zeigt die gemessenen Werte des Tags (Temperatur, Feuchte, Globalstrahlung). Die Reihe wird beim Anlegen des Falls
 in den Jobordner kopiert (eingefroren), für einzelne Läufe wie im Batch. Neue Messreihen entstehen nur auf der
 Kommandozeile mit `antrieb_bauen.py`, weil dort Stationsexport, DWD-Abruf und Herkunftsangaben zusammenkommen
-([Werkzeuge](../werkzeuge.md)). Der Browser schickt nur die Kennung der Reihe (Pfad relativ zum Datenordner), der
+([Werkzeuge](../../werkzeuge.md)). Der Browser schickt nur die Kennung der Reihe (Pfad relativ zum Datenordner), der
 Server nimmt nur gebaute Reihen an. Auch mit `reihe_bauen.py` aus einem Testreferenzjahr oder einer eigenen CSV
 gebaute Reihen erscheinen hier.
 
 **Kalender.** Bei einer Gesamtreihe (ein ganzes Testreferenzjahr, `reihe_bauen.py … --ganz`) zeigt „Kalender“ die
 Monate: Farbe nach Herkunft (TRY olivgelb, Messung grün), grau = für einen Fall nicht nutzbar, fett rot = Tmax ab
 30 °C. Ein Klick wählt den Tag. Der Fall nimmt nur diesen Tag mit Vortag und Folgetag und mittelt die feste
-Richtung für PALM über diesen Tag ([Antrieb, 4.10](../palm/antrieb-wege.md#410-gesamtreihe-und-kalender)).
+Richtung für PALM über diesen Tag ([Antrieb, 4.10](../../palm/antrieb-wege.md#410-gesamtreihe-und-kalender)).
 **Mindestwind m/s** gilt nur für den Fall; die Reihe bleibt, wie sie ist.
 
 **Schwacher Wind.** Die Zeile unter einer Messreihe sagt, in wie vielen Stunden der Wind auf den Mindestwind
@@ -308,7 +311,7 @@ angehoben wurde und welche feste Richtung PALM bekommt. Der Mindestwind (Vorgabe
 gemessen, an heißen, stillen Tagen oft in den meisten Stunden. Reihen ohne Anhebung entstehen mit
 `reihe_bauen.py … --wind-min 0`, Idealtage mit „Wind 10 m“ = 0. Der Oberflächenmodus rechnet damit ohne
 Weiteres; ob die LES mit Offline-Nesting bei Windstille stabil läuft, wird erst geprüft
-([Antrieb, Abschnitt 4.9](../palm/antrieb-wege.md#49-schwachwind-und-windstille)).
+([Antrieb, Abschnitt 4.9](../../palm/antrieb-wege.md#49-schwachwind-und-windstille)).
 
 ## 8. Simulation vorbereiten
 
@@ -322,9 +325,9 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_<n>`; ein bestehender Ordner wird nie
 
 - **Modus LES:** 24 h Vorlauf der Oberflächen (PALM-Spinup), danach Grobstruktursimulation
   der Strömung im LES-Fenster. Ränder über Offline-Nesting mit dynamischem Treiber aus
-  PALM-meteo ([Kadasch et al. 2021](../literatur/literatur.md#kadasch2021)), Turbulenz am
+  PALM-meteo ([Kadasch et al. 2021](../../literatur/literatur.md#kadasch2021)), Turbulenz am
   Einströmrand aus dem synthetischen Turbulenzgenerator. Ergebnisse: Θ, Wind, Oberflächen und
-  BIO (T_mrt, UTCI; [Fröhlich und Matzarakis 2020](../literatur/literatur.md#froehlich2020palm)).
+  BIO (T_mrt, UTCI; [Fröhlich und Matzarakis 2020](../../literatur/literatur.md#froehlich2020palm)).
 - **Modus Oberfläche:** nur der Vorlauf, er endet am Fensterende; Ausgabe halbstündlich
   während des Vorlaufs. Keine aufgelöste Strömung, kein dynamischer Treiber (kein pmeteo).
   Die Luft wird nur in den Zellen über Oberflächen vorgegeben, als Mittel + Amplitude ·
@@ -333,8 +336,8 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_<n>`; ein bestehender Ordner wird nie
   kommt aus dem Strahlungsmodell, das im Vorlauf läuft (`radiation_interaction` in
   `time_integration_spinup.f90`): 3D-Ausgabe `rtm_mrt` auf einer MRT-Ebene in Höhe der BIO-Zelle
   (1,1 m über Grund, wie `bio_init`). UTCI wird nachträglich berechnet: Polynom nach
-  [Bröde et al. 2012](../literatur/literatur.md#broede2012) über pythermalcomfort
-  ([Tartarini und Schiavon 2020](../literatur/literatur.md#tartarini2020)), mit der vorgegebenen
+  [Bröde et al. 2012](../../literatur/literatur.md#broede2012) über pythermalcomfort
+  ([Tartarini und Schiavon 2020](../../literatur/literatur.md#tartarini2020)), mit der vorgegebenen
   Luft (unterste Höhe), dem Mischungsverhältnis, T_mrt und dem **10-m-Wind des Meteo-Profils**
   (fest). Weil Luft und Wind im Hof praktisch gleich sind, kommen die räumlichen Unterschiede fast
   nur aus T_mrt. Die Werte beschreiben die Modellbelastung unter der vorgegebenen
@@ -342,14 +345,14 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_<n>`; ein bestehender Ordner wird nie
   ist gesondert nachzuweisen. Auch Szenariodifferenzen sind nicht automatisch empirisch
   abgesichert. PALM-BIO in der LES rechnet den Wind dagegen aus dem lokalen Wind auf 10 m hoch;
   UTCI aus beiden Modi ist deshalb nicht direkt vergleichbar. Er ist schnell (Größenordnung Minuten) und eignet sich für Oberflächentemperaturen;
-  er stellt den Austausch anders dar als die LES (siehe [Methode](../palm/methode-les-tagesgang.md),
+  er stellt den Austausch anders dar als die LES (siehe [Methode](../../palm/methode-les-tagesgang.md),
   Vergleich Oberflächenmodus gegen LES).
 - **Fenster „Sonnenhöhe über 30°“** (Vorgabe): mit der Sonnenformel von PALM berechnet und auf
   volle Stunden gerundet; Köln, 20. Juli: 9–18 Uhr. Sonst gelten „von–bis“.
 - **Puffer:** homogener Rasen um das dynamische Gebiet, stufenlos als Faktor · h_max (Schieber,
   1 bis 6): luv Faktor · h_max, lee das Doppelte, seitlich die Hälfte. **Vorgabe 2** (Festlegung
   14.11.2026): Mit Faktor 2 lief die LES stabil, unter anderem `kb_d_r180_ist_les` über 459
-  LES-Minuten (12.–13.11.2026, [Burntest](../palm/burntest.md)), und sie ist schneller als mit 5 (etwa
+  LES-Minuten (12.–13.11.2026, [Burntest](../../palm/burntest.md)), und sie ist schneller als mit 5 (etwa
   1,6 statt 2,1 min Wandzeit je LES-Minute auf dem Legacy-Hof). Mit dem Standortpaket des
   Legacy-Hofs brach die LES mit Stufe 1 (luv 1, lee 1, seitlich 0,5) im ersten Schritt ab und lief
   mit Stufe 3 (= Faktor 5, `kc_legacyho_ist_les_5`, 11.11.2026); von dort stammt die frühere Vorgabe 5. Ein kleinster Faktor wird bewusst nicht
@@ -362,14 +365,14 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_<n>`; ein bestehender Ordner wird nie
 - **h_max und Gitter:** h_max ist die höchste Oberkante (Gebäude, alle Vegetationsstufen)
   **über alle Szenarien des Standorts**; alle Fälle bekommen damit dasselbe Gitter. 1 m bis
   h_max + 5 m, darüber gestreckt bis 4 m, Gesamthöhe mindestens 7,5 · h_max
-  ([Zheng et al. 2021](../literatur/literatur.md#zheng2021les)). Kommt später eine höhere
+  ([Zheng et al. 2021](../../literatur/literatur.md#zheng2021les)). Kommt später eine höhere
   Maßnahme dazu, weichen ältere Fälle ab; die Falltabelle markiert sie mit „≠h_max“.
 - **winddamp:** Dämpfung des Randwinds unter 7 m in PALM-meteo; im Hof ohne nachweisbare
   Wirkung, daher standardmäßig aus.
 - **Umgebung m:** Ring echter Umgebung um den Hof (Nachbargebäude, Flächen), den PALM mitrechnet,
   damit er Schatten wirft und den Wind umlenkt; ausgewertet wird nur der Hof. Nur so weit, wie das
   Standortpaket reicht. Faustregel für Sonne über 30°: Ost und West bis 1,7 × Nachbarhöhe, Süd
-  0,6 ×, Nord fast nichts ([Schattenkontext](../palm/schattenkontext.md)). Größer = langsamer.
+  0,6 ×, Nord fast nichts ([Schattenkontext](../../palm/schattenkontext.md)). Größer = langsamer.
 - **Transpiration:** Verdunstungskühlung der Baumkronen in PALM (`plant_canopy_transpiration`),
   standardmäßig an (externe Prüfung E7). Ausschalten nur zur Diagnose; die Kronen geben dann
   ihre aufgenommene Energie nur als fühlbare Wärme ab.
@@ -507,7 +510,7 @@ Batches erhalten ihr Rezept
 bereits beim Anlegen, auch wenn der Fall erst später gebaut wird. Die Projektplanung
 `projekt.json` erzeugt über denselben Batchweg diese Fallrezepte.
 Für eine reine Rezeptvorbereitung ohne Modellbau gibt es den CLI-Aufruf
-`--nur-rezept`; Aufrufe stehen bei den [Werkzeugen](../werkzeuge.md#vorgelagertes-fallrezept).
+`--nur-rezept`; Aufrufe stehen bei den [Werkzeugen](../../werkzeuge.md#vorgelagertes-fallrezept).
 
 Das Rezept umfasst vollständige Rechenparameter, Standort-/Szenariozuordnung,
 Wetter-/Szenariokopien, Ausgabeprofil, Zweck/Tags und bei Web-/Batchvorbereitung die
@@ -521,7 +524,7 @@ In der Adminübersicht lassen sich Rezept und Bauprotokoll gemeinsam unter
 **Metadaten** öffnen. Neue Ergebnisablagen übernehmen Rezept und Eingabekopien;
 bestehende Ablagen werden nicht nachträglich verändert. Ein reines CLI-Rezept
 kann ausdrücklich ohne PALM-Startkonfiguration vorbereitet werden und ist damit
-nur für den Fallbau bestimmt. Vertrag: [Fallrezept](../../spec/fallrezept.md).
+nur für den Fallbau bestimmt. Vertrag: [Fallrezept](../../../spec/fallrezept.md).
 
 ### Domain, Materialien und vollständige Modelleingaben exportieren
 
@@ -545,7 +548,7 @@ vor zusätzlichem PALM-Puffer und Fallanpassungen. Es sind Zellpolygone und
 Gebäudehöhen, keine wiederhergestellten ursprünglichen CAD-Geometrien.
 Altfälle ohne gespeicherten Domainzustand erhalten keine erfundene Rekonstruktion.
 QGIS-Änderungen werden nicht automatisch in Fälle übernommen. Struktur und Grenzen:
-[Modellexport](../../spec/modellexport.md).
+[Modellexport](../../../spec/modellexport.md).
 
 ### Pipelineübersicht im Adminbereich
 
@@ -614,7 +617,7 @@ Datenfehler bleiben sichtbar. Die Übersicht zeigt auch physische Kerne, die
 Obergrenze nach Abzug von zwei Kernen, PALM-Prozesszahl sowie aktuell verfügbaren
 RAM und dessen Mindestreserve. API: `GET /api/admin/pipeline`, nur mit gültiger
 Admin-Anmeldung. Eine konkrete Bestandsaufnahme und ihre Grenzen stehen im
-[Pipelinebericht](../pipeline-pruefung.md).
+[Pipelinebericht](../../pipeline-pruefung.md).
 
 ### Batch: mehrere Simulationen planen
 
@@ -768,14 +771,14 @@ die Schnittanzeige extrahiert weiterhin nur den Kern, nun über die volle gespei
 Die Ausgabevorgabe wird mit `umfang: vollstaendige_rechendomain` und ohne künstliche
 Höhenobergrenze in `schnittausgabe` der Fallzusammenfassung
 festgehalten. Vorhandene Jobs, Namelists und Ergebnisse werden nicht nachträglich angepasst.
-PALMs `data_output` und `nz_do3d`: [PALM 25.10, Namelists](../literatur/literatur.md#PALMDevelopers25_10Documentation),
+PALMs `data_output` und `nz_do3d`: [PALM 25.10, Namelists](../../literatur/literatur.md#PALMDevelopers25_10Documentation),
 Abschnitte `data_output` und `nz_do3d` (Standard `nz + 1` am 17.11.2026 erneut geprüft).
 
 **Begründung des Projektleiters:** Angesichts der Kosten der Rechenzeit sollen die
 vollständigen räumlichen Felder erhalten bleiben. Spätere Fragestellungen können
 über UTCI und die aktuelle Schnittanzeige hinausgehen; eine heutige Beschränkung
 der Oberfläche soll dafür keine erneute Rechnung erzwingen. Die ausführliche,
-vom Projektleiter vorgegebene Begründung steht in [ADR 0004](../adr/0004-vollstaendige-3d-ausgabe.md).
+vom Projektleiter vorgegebene Begründung steht in [ADR 0004](../../adr/0004-vollstaendige-3d-ausgabe.md).
 
 **Prüfumfang:** synthetische NetCDF-Dateien mit analytischer räumlicher Verteilung prüfen
 Orientierung, Kernbeschnitt, versetzte Gitter, ungleichmäßige Höhen, Einheiten, Füllwerte,
@@ -833,7 +836,7 @@ Fallrezept, sonst der zur Bauzeit gültige (aktuelles Paket oder erste `.sicheru
 Fassung `<fall>_bericht_v2.*` daneben (die erste bleibt unverändert) und legt sie in die Ablage, falls der Lauf dort
 schon liegt; der Knopf „Bericht“ zeigt dann die zweite Fassung; `--vergleich <fall_B>` schreibt den Vergleich B − A
 nach `vergleich/`. Fälle mit Szenario haben ab 0.9.25 den Ordner `<fall>_szenario_paket/` (GeoPackage und GeoTIFF
-des Szenarios, [Auswertung](../auswertung-konzept.md#1-szenario-paket-je-fall)).
+des Szenarios, [Auswertung](../../auswertung-konzept.md#1-szenario-paket-je-fall)).
 
 **Maßnahmen vergleichen** (Varianten gegen Basis) ist die Hauptansicht für den Unterricht: Was
 bringt jede Maßnahme? Der Bereich steht direkt unter der Auswahl und ist offen. Er zeigt eine Größe
@@ -874,7 +877,7 @@ Wandtemperaturen nach Tiefe gibt PALM als vier eigene 3D-Felder je Richtung aus
 vergrößern.
 - **Gefühlte Hitze (UTCI)** in den Farben der UTCI-Wärmebelastungsklassen (keine unter 26 °C,
   mäßig ab 26 °C, stark ab 32 °C, sehr stark ab 38 °C, extrem ab 46 °C; Klassen nach
-  [Bröde et al. 2012](../literatur/literatur.md#broede2012)) mit dem Flächenanteil jeder Klasse.
+  [Bröde et al. 2012](../../literatur/literatur.md#broede2012)) mit dem Flächenanteil jeder Klasse.
   Wahlweise die gefühlte Temperatur PT aus PALM (nur LES). PET wird nicht berechnet.
 - **Strahlung auf den Körper (T_mrt)** und **Oberflächentemperatur** mit Farbskala und Mittel.
 
@@ -900,8 +903,8 @@ Beim Wechsel der Simulation springt der Zeitregler auf die Ausgabe nächst 15 Uh
 | Größe | Quelle | Bemerkung |
 | --- | --- | --- |
 | Θ 1,5 m, Wind 1,5 m | gemittelte Ausgabe (30 min) | im Oberflächenmodus Momentanwerte |
-| UTCI (Karte gefühlte Hitze) | von KlimaCheck nachberechnet ([Bröde et al. 2012](../literatur/literatur.md#broede2012) über pythermalcomfort): LES aus Θ, q, T_mrt und euklidischem Wind in 1,5 m, auf 10 m umgerechnet | beide Modi gleich gerechnet; „Mittelwerte“ nur bei Läufen ab Version 0.4 |
-| T_mrt, UTCI PALM-BIO, gefühlte Temperatur PT (nicht PET) | BIO-Ausgabe, Momentanwerte | nur LES; PALM-BIO bildet den Windbetrag aus der Summe der Komponentenbeträge (siehe [Bewertung der externen Prüfung](../external-review-bewertung.md), E1), daher nur zum Vergleich |
+| UTCI (Karte gefühlte Hitze) | von KlimaCheck nachberechnet ([Bröde et al. 2012](../../literatur/literatur.md#broede2012) über pythermalcomfort): LES aus Θ, q, T_mrt und euklidischem Wind in 1,5 m, auf 10 m umgerechnet | beide Modi gleich gerechnet; „Mittelwerte“ nur bei Läufen ab Version 0.4 |
+| T_mrt, UTCI PALM-BIO, gefühlte Temperatur PT (nicht PET) | BIO-Ausgabe, Momentanwerte | nur LES; PALM-BIO bildet den Windbetrag aus der Summe der Komponentenbeträge (siehe [Bewertung der externen Prüfung](../../external-review-bewertung.md), E1), daher nur zum Vergleich |
 | T_mrt (Oberflächenmodus) | Strahlungsmodell, `rtm_mrt` (3D-Ausgabe) | Momentanwert im Vorlauf; Dächer ohne Wert |
 | UTCI (Oberflächenmodus) | nachberechnet aus Luftvorgabe, q, `rtm_mrt`, 10-m-Profilwind | bedingter Modellwert; Luft und Wind vorgegeben, Messgüte separat nachzuweisen; Dächer ohne Wert |
 | Θ (Oberflächenmodus) | unterste xy-Höhe, im Vorlauf vorgegebene Luft | höhere Ebenen werden im Vorlauf nicht fortgeschrieben |
@@ -933,7 +936,7 @@ im Tooltip der Liste. Gruppen, Einheiten, Skalen und Erklärungen stehen in
 `web/klimacheck_web/groessen.json`.
 
 Im Oberflächenmodus fehlt „Lufttemperatur 2 m“ (ab 0.9.25): PALMs 2-m- und 10-m-Diagnosen bleiben im Vorlauf auf
-dem Anfangsprofil (siehe [Methode, Ausgabe](../palm/methode-les-tagesgang.md)); in der Rohausgabe sind sie so
+dem Anfangsprofil (siehe [Methode, Ausgabe](../../palm/methode-les-tagesgang.md)); in der Rohausgabe sind sie so
 beschriftet.
 
 Normal: T_mrt, UTCI, Wind, **Lufttemperatur 2 m** (PALM `ta_2m*`: Temperatur 2 m über der jeweiligen
@@ -972,16 +975,16 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 
 | Bereich | Schaltfläche | Wirkung |
 | --- | --- | --- |
-| Kopf | Standort, Szenario | Standortpaket bzw. Szenario laden (`ist` = Ist-Zustand) |
-| Kopf | + Projekt | neues Projekt am Standort des gewählten: eigene Varianten und Ergebnisse, Basis, Pläne und Klima vom Standort |
+| Untersuchungsfläche | Standort, Szenario | Standortpaket bzw. Szenario laden (`ist` = Ist-Zustand) |
+| Untersuchungsfläche | + Projekt | neues Projekt am selben Standort mit eigenen Varianten und Ergebnissen sowie gemeinsamer Basis, Plänen und Klima |
+| Kopf | Assistent | Fallformular oder Lernpfad öffnen |
 | Kopf | Erweitert | weitere Einstellungen ein- oder ausblenden |
-| Kopf | Felder: Hof, Steuerung, Ergebnisse | Spalte ein- oder ausklappen, die übrigen werden breiter |
 | Jede Spalte | einklappen / Griff am Rand | Spalte an den Rand klappen bzw. wieder aufklappen |
 | Kopf | Hilfe | diese Seite |
-| Hof bearbeiten | Ansicht | Material, Herkunft oder Gebäudehöhe |
-| Hof bearbeiten | +, −, Ganz (Strg + Mausrad) | Karte vergrößern, verkleinern, ganzes Gebiet |
+| Untersuchungsfläche | Ansicht | Material, Herkunft oder Gebäudehöhe |
+| Untersuchungsfläche | +, −, Ganz (Strg + Mausrad) | Karte vergrößern, verkleinern, ganzes Gebiet |
 | Ergebniskarten | −, +, ⟲, ⤢ | vergrößern, verkleinern, ganze Karte; ⤢ eigenes Fenster (verschieben, Größe ziehen, Esc schließt) |
-| Hof bearbeiten | Plan, Deckkraft, Plan hochladen | georeferenziertes GeoTIFF als Zeichenvorlage ablegen und unter der Karte zeigen (nicht im Modell) |
+| Untersuchungsfläche | Plan, Deckkraft, Plan hochladen | georeferenziertes GeoTIFF als Zeichenvorlage ablegen und unter der Karte zeigen (nicht im Modell) |
 | Szenario | Anlegen | neues Szenario als Kopie des gewählten |
 | Szenario | Export / Import | Szenario als JSON herunterladen bzw. aus JSON anlegen (geprüft) |
 | Szenario | Löschen | Datei in `.geloescht` umbenennen |
@@ -1038,15 +1041,15 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 
 ## Literatur
 
-Alle Angaben mit Prüfvermerk in [literatur.md](../literatur/literatur.md):
-[Maronga et al. 2020](../literatur/literatur.md#maronga2020),
-[Kadasch et al. 2021](../literatur/literatur.md#kadasch2021),
-[Fröhlich und Matzarakis 2020](../literatur/literatur.md#froehlich2020palm),
-[Zheng et al. 2021](../literatur/literatur.md#zheng2021les),
-[Holzworth 1964](../literatur/literatur.md#holzworth1964),
-[Bröde et al. 2012](../literatur/literatur.md#broede2012),
-[Heldens et al. 2020](../literatur/literatur.md#heldens2020),
-[Lalic und Mihailovic 2004](../literatur/literatur.md#lalic2004),
-[Markkanen et al. 2003](../literatur/literatur.md#markkanen2003),
-[palm_csd](../literatur/literatur.md#palm_csd_25_10),
-[PALM-Quelltext und -Dokumentation](../literatur/literatur.md#palm_src_docs_25_10).
+Alle Angaben mit Prüfvermerk in [literatur.md](../../literatur/literatur.md):
+[Maronga et al. 2020](../../literatur/literatur.md#maronga2020),
+[Kadasch et al. 2021](../../literatur/literatur.md#kadasch2021),
+[Fröhlich und Matzarakis 2020](../../literatur/literatur.md#froehlich2020palm),
+[Zheng et al. 2021](../../literatur/literatur.md#zheng2021les),
+[Holzworth 1964](../../literatur/literatur.md#holzworth1964),
+[Bröde et al. 2012](../../literatur/literatur.md#broede2012),
+[Heldens et al. 2020](../../literatur/literatur.md#heldens2020),
+[Lalic und Mihailovic 2004](../../literatur/literatur.md#lalic2004),
+[Markkanen et al. 2003](../../literatur/literatur.md#markkanen2003),
+[palm_csd](../../literatur/literatur.md#palm_csd_25_10),
+[PALM-Quelltext und -Dokumentation](../../literatur/literatur.md#palm_src_docs_25_10).

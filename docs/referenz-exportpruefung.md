@@ -1,5 +1,11 @@
 # Technischer Exportvergleich vom 18.11.2026
 
+Der hier dokumentierte Vergleich bezieht sich auf die damalige Fassung 0.1
+des Referenzzustands. Seit Fassung 0.2 gehen Codes für Prüfstatus, Grenzen
+und Materialursprung in die kanonischen Metadaten ein. Derselbe fachliche
+Zustand kann in 0.1 und 0.2 unterschiedliche SHA-256-Werte haben.
+[Referenzzustand](../spec/referenzzustand.md)
+
 Ausgeführt mit `scripts/referenz_export_pruefen.py` auf einer vollständig
 synthetischen Domain von 50 × 50 m bei 1 m Rasterweite, um 90° gedreht.
 Geometrie, Gelände, Parameterbaum, Hecke, Gründach und Wetter sind Prüfvorgaben,

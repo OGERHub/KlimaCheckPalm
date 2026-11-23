@@ -30,6 +30,17 @@ from pathlib import Path
 
 import numpy as np
 
+from klimacheck_core.meldungen import Meldung
+
+
+class VorschauDateiFehlt(Meldung, FileNotFoundError):
+    """Der Lauf hat noch keine lesbare Vorschau-Ausgabe."""
+
+
+def vorschaufehler(pfad, diagnose):
+    return Meldung("msg.results.preview_unavailable", "Die Laufvorschau kann nicht gelesen werden",
+                  nur_protokoll={"path": str(pfad), "diagnostic_detail": diagnose})
+
 FUELLWERT = -999999.0
 
 
@@ -64,7 +75,8 @@ def lesen(tmp: Path, p3d: str) -> dict:
     """
     dateien = sorted(Path(tmp).glob("PLOT2D_XY_[0-9]*"))
     if not dateien:
-        raise FileNotFoundError(f"keine PLOT2D_XY-Dateien in {tmp}")
+        raise VorschauDateiFehlt("msg.results.preview_unavailable", "Keine PLOT2D_XY-Dateien für die Vorschau",
+                                nur_protokoll={"path": str(tmp), "diagnostic_detail": "No PLOT2D_XY files"})
     inst, av, schnitte = xy_liste(p3d)
     blocks = {0: [(n, None) if "*" in n else (n, s) for n in inst for s in ([None] if "*" in n else schnitte)],
               1: [(n, None) if "*" in n else (n, s) for n in av for s in ([None] if "*" in n else schnitte)]}
@@ -83,7 +95,7 @@ def lesen(tmp: Path, p3d: str) -> dict:
         if laenge == 0 or k + laenge > n_bloecke:
             break
         if any(zeiten0[j][2] != a for j in range(k, k + laenge)):
-            raise ValueError("PLOT2D_XY: Reihenfolge passt nicht zur Namelist (data_output, section_xy)")
+            raise vorschaufehler(tmp, "PLOT2D_XY record order does not match the namelist (data_output, section_xy)")
         gruppen.append((a, t, k))
         k += laenge
 

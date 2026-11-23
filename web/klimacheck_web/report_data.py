@@ -9,7 +9,6 @@ from pathlib import Path, PurePosixPath
 from typing import Literal
 
 import numpy as np
-from netCDF4 import num2date
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, FiniteFloat, ValidationError, field_validator, model_validator
 
 from . import ergebnisse
@@ -368,6 +367,8 @@ def axis_origin(variable) -> tuple[datetime | None, TimeIssue | None]:
         return None, "time_reference_missing"
     if not EXPLICIT_OFFSET.search(parts[1].strip()):
         return None, "time_reference_unreadable"
+    from netCDF4 import num2date
+
     try:
         origin = num2date(0, units, calendar=getattr(variable, "calendar", "standard"),
                           only_use_cftime_datetimes=False, only_use_python_datetimes=True)
@@ -428,40 +429,31 @@ def positive_duration(value: str) -> float | None:
 
 
 def averaging_duration(nc, output: Source, sources: JobSources, case_id: str):
+    path = sources.job / "INPUT" / f"{case_id}_p3d"
+    duration, basis = palm_averaging_interval(nc, path)
+    source = output if basis == "palm_time_avg" else sources.identify(path) if path.is_file() else None
+    return duration, basis, source
+
+
+def palm_averaging_interval(nc, namelist_path: Path):
+    """Dauer aus der Ausgabedatei oder der zugehörigen Namelist."""
     metadata = getattr(nc, "time_avg", None)
     if metadata is not None:
         match = PALM_AVERAGE.fullmatch(metadata) if isinstance(metadata, str) else None
-        duration = positive_duration(match[1]) if match else None
-        return duration, "palm_time_avg", output
-    path = sources.job / "INPUT" / f"{case_id}_p3d"
-    if not path.is_file():
-        return None, "palm_namelist", None
-    source = sources.identify(path)
-    namelist = re.sub(r"!.*", "", path.read_text(encoding="utf-8"))
+        return positive_duration(match[1]) if match else None, "palm_time_avg"
+    if not namelist_path.is_file():
+        return None, "palm_namelist"
+    namelist = re.sub(r"!.*", "", namelist_path.read_text(encoding="utf-8"))
     matches = NAMELIST_AVERAGE.findall(namelist)
-    duration = positive_duration(matches[0]) if len(matches) == 1 else None
-    return duration, "palm_namelist", source
+    return positive_duration(matches[0]) if len(matches) == 1 else None, "palm_namelist"
 
 
 def averaging_window(nc, time, sample_time: OutputTime, index: int, output: Source, bounds_name, duration):
     if bounds_name is not None:
-        bounds = nc.variables.get(bounds_name) if isinstance(bounds_name, str) else None
-        if (bounds is None or bounds.shape != (len(time), 2)
-                or bounds.dimensions[0] != time.dimensions[0]
-                or not isinstance(getattr(time, "units", None), str)
-                or not TIME_UNITS.match(time.units)
-                or getattr(bounds, "units", time.units) != time.units
-                or getattr(bounds, "calendar", getattr(time, "calendar", "standard"))
-                != getattr(time, "calendar", "standard")):
+        bounds = netcdf_time_bounds(nc, time, index, sample_time.time_s)
+        if bounds is None:
             return None, "averaging_window_unreadable"
-        try:
-            values = np.ma.asarray(bounds[index], dtype=float).filled(np.nan)
-        except (ValueError, TypeError, OSError, RuntimeError):
-            return None, "averaging_window_unreadable"
-        start, end = (float(value) for value in values)
-        if (not np.isfinite(values).all() or start >= end
-                or sample_time.time_s is not None and not start <= sample_time.time_s <= end):
-            return None, "averaging_window_unreadable"
+        start, end = bounds
         return AveragingWindow(start_time_s=start, end_time_s=end, basis="netcdf_bounds", source=output), None
 
     seconds, basis, source = duration
@@ -473,6 +465,28 @@ def averaging_window(nc, time, sample_time: OutputTime, index: int, output: Sour
     if not np.isfinite(start) or start >= sample_time.time_s:
         return None, "averaging_window_unreadable"
     return AveragingWindow(start_time_s=start, end_time_s=sample_time.time_s, basis=basis, source=source), None
+
+
+def netcdf_time_bounds(nc, time, index, time_s):
+    bounds_name = getattr(time, "bounds", None)
+    bounds = nc.variables.get(bounds_name) if isinstance(bounds_name, str) else None
+    if (bounds is None or bounds.shape != (len(time), 2)
+            or bounds.dimensions[0] != time.dimensions[0]
+            or not isinstance(getattr(time, "units", None), str)
+            or not TIME_UNITS.match(time.units)
+            or getattr(bounds, "units", time.units) != time.units
+            or getattr(bounds, "calendar", getattr(time, "calendar", "standard"))
+            != getattr(time, "calendar", "standard")):
+        return None
+    try:
+        values = np.ma.asarray(bounds[index], dtype=float).filled(np.nan)
+    except (ValueError, TypeError, OSError, RuntimeError):
+        return None
+    start, end = (float(value) for value in values)
+    if (not np.isfinite(values).all() or start >= end
+            or time_s is not None and not start <= time_s <= end):
+        return None
+    return start, end
 
 
 def read_temperature(sources: JobSources, run: Run, mask: np.ndarray, kind: str,

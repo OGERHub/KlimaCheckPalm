@@ -35,6 +35,24 @@ class TestWerkzeuge(unittest.TestCase):
         for s in ("standort_bauen.py", "station_antrieb.py", "envimet_standort.py", "antrieb_bauen.py", "dwd_cdc.py"):
             self.assertIn(s, namen)
 
+    def test_englische_texte_fuer_alle_werkzeuge_mit_identischen_aufrufen(self):
+        deutsch = w.werkzeuge()
+        englisch = w.werkzeuge(sprache="en")
+        self.assertEqual([g["titel"] for g in englisch],
+                         ["Setup", "Site data", "Simulation", "Diagnostics and analysis", "Documentation",
+                          "Completed experiments on hal2 (for reference)"])
+        self.assertEqual(deutsch[0]["titel"], "Einrichtung")
+        for gruppe_de, gruppe_en in zip(deutsch, englisch, strict=True):
+            for de, en in zip(gruppe_de["eintraege"], gruppe_en["eintraege"], strict=True):
+                with self.subTest(werkzeug=de["werkzeug"]):
+                    self.assertTrue(en["zweck"])
+                    self.assertNotEqual(de["zweck"], en["zweck"])
+                    self.assertEqual(de["aufrufe"], en["aufrufe"])
+                    self.assertEqual([d["ziel"] for d in de["doku"]], [d["ziel"] for d in en["doku"]])
+        links = [d for g in englisch for e in g["eintraege"] for d in e["doku"]]
+        self.assertTrue(any(d["href"] == "/hilfe#anleitung" and d["sprache"] == "en" for d in links))
+        self.assertTrue(any(d["text"] == "Data storage" and d["sprache"] == "de" for d in links))
+
     def test_rezepte(self):
         with tempfile.TemporaryDirectory() as d:
             w0 = Path(d)

@@ -25,6 +25,8 @@ from datetime import datetime, timedelta
 
 import numpy as np
 
+from .meldungen import Meldung
+
 T0 = 273.15                    # degc_to_k in PALM
 RD_D_RV = 287.0 / 461.51       # r_d / r_v in PALM
 
@@ -61,7 +63,7 @@ def linearer_tagesgang(v_min: float, h_min: int, v_max: float, h_max: int) -> np
     geodata2ENVI-met (update_temp_and_hum_simpleforcing); eigene Umsetzung.
     """
     if not (0 <= h_min < 24 and 0 <= h_max < 24) or h_min == h_max:
-        raise ValueError("Uhrzeiten von Min und Max müssen verschieden sein und in 0–23 liegen")
+        raise Meldung("msg.forcing.min_max_hours_invalid", "Uhrzeiten von Min und Max müssen verschieden sein und in 0–23 liegen")
     werte = np.empty(24)
     auf = (h_max - h_min) % 24          # Stunden steigend von Min nach Max
     ab = 24 - auf                        # Stunden fallend von Max nach Min
@@ -128,8 +130,9 @@ class Reihe:
     def index(self, t: datetime) -> int:
         i = round((t - self.zeiten[0]).total_seconds() / 3600.0)
         if not 0 <= i < len(self.zeiten) or self.zeiten[i] != t:
-            raise ValueError(f"Antriebsreihe deckt {t:%Y-%m-%d %H:%M} UTC nicht ab "
-                             f"({self.zeiten[0]:%Y-%m-%d %H:%M} bis {self.zeiten[-1]:%Y-%m-%d %H:%M})")
+            raise Meldung("msg.forcing.series_time_not_covered", f"Antriebsreihe deckt {t:%Y-%m-%d %H:%M} UTC nicht ab "
+                             f"({self.zeiten[0]:%Y-%m-%d %H:%M} bis {self.zeiten[-1]:%Y-%m-%d %H:%M})", time_utc=t.isoformat(),
+                          series_start_utc=self.zeiten[0].isoformat(), series_end_utc=self.zeiten[-1].isoformat())
         return i
 
 
@@ -161,7 +164,7 @@ def reihe_ausschnitt(prot: dict, tag, wind_min: float | None = None) -> dict:
         a1 = _dt.combine(tag + timedelta(days=1), _dt.min.time()) + timedelta(hours=1)
         st = [h for h in st if a0 <= _dt.fromisoformat(h["modellzeit"]) <= a1]
         if len(st) != int((a1 - a0).total_seconds() // 3600) + 1:
-            raise ValueError(f"Reihe deckt {tag} mit Vortag und Folgetag nicht lückenlos ab")
+            raise Meldung("msg.forcing.series_day_not_covered", f"Reihe deckt {tag} mit Vortag und Folgetag nicht lückenlos ab", date=str(tag))
         p.update(gesamt=False, tage=[tag.isoformat()],
                  ausschnitt={"aus": "Gesamtreihe", "von": st[0]["modellzeit"], "bis": st[-1]["modellzeit"]})
         if prot.get("richtung_herkunft") != "--richtung":
@@ -172,9 +175,9 @@ def reihe_ausschnitt(prot: dict, tag, wind_min: float | None = None) -> dict:
                                                        "Falltag 6–20 Uhr MESZ")
     if wind_min is not None:
         if not 0 <= wind_min <= 10:
-            raise ValueError("Mindestwind: 0 bis 10 m/s")
+            raise Meldung("msg.common.out_of_range", "Mindestwind: 0 bis 10 m/s", field="simulation.wind_min_ms", min=0, max=10)
         if any(h.get("wind_gemessen") is None for h in st):
-            raise ValueError("Mindestwind neu setzen geht nur mit wind_gemessen in jeder Stunde")
+            raise Meldung("msg.forcing.wind_min_requires_measured_wind", "Mindestwind neu setzen geht nur mit wind_gemessen in jeder Stunde")
         st = [dict(h, wind=max(h["wind_gemessen"], wind_min)) for h in st]
         p["wind_min"] = wind_min
     p["stunden"] = st
@@ -191,7 +194,8 @@ def reihe_laden(pfad) -> Reihe:
     st = d["stunden"]
     zeiten = [datetime.fromisoformat(s["utc"]) for s in st]
     if any((b - a) != timedelta(hours=1) for a, b in zip(zeiten, zeiten[1:])):
-        raise ValueError(f"{pfad}: Stunden nicht lückenlos")
+        raise Meldung("msg.forcing.series_hours_not_contiguous", "Stunden nicht lückenlos",
+                      series=Path(pfad).stem.removesuffix("_protokoll"), nur_protokoll={"path": str(pfad)})
     arr = lambda k: np.array([s[k] for s in st], dtype=float)   # noqa: E731
     mit_strahlung = all(k in st[0] for k in ("sw_global", "sw_dif", "lw"))
     return Reihe(zeiten=zeiten, t=arr("t_c"), rh=arr("rh"), wind=arr("wind"), p=arr("p_hpa") * 100.0,
@@ -337,7 +341,7 @@ def strahlung_reihe(r: Reihe, von_utc: datetime, stunden: int) -> dict:
     Vorlauf clear-sky (radiation_model_mod.f90, PALM 25.10.1), deshalb erst ab 0 s.
     """
     if r.sw is None:
-        raise ValueError("Antriebsreihe ohne Strahlung")
+        raise Meldung("msg.forcing.series_without_radiation", "Antriebsreihe ohne Strahlung")
     i0 = r.index(von_utc)
     r.index(von_utc + timedelta(hours=stunden))
     idx = range(i0, i0 + stunden + 1)
@@ -386,6 +390,6 @@ def les_fenster(breite: float, laenge: float, tag, mindest_hoehe: float = 30.0,
     ueber = [s for s in stunden
              if sonnenhoehe(breite, laenge, doy, ((s - utc_versatz) % 24) * 3600.0) > mindest_hoehe]
     if not ueber:
-        raise ValueError(f"Sonne erreicht {mindest_hoehe}° an diesem Tag nicht")
+        raise Meldung("msg.forcing.sun_below_min_elevation", f"Sonne erreicht {mindest_hoehe}° an diesem Tag nicht", sun_elevation_min_deg=mindest_hoehe, date=tag.isoformat())
     beginn, ende = min(ueber), max(ueber)
     return int(round(beginn)), int(round(ende)), beginn, ende

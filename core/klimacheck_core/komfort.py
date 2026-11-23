@@ -20,6 +20,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from .meldungen import Laufzeitfehler
+
 from .antrieb import RD_D_RV, T0, magnus
 
 QUELLE = ("UTCI-Polynom nach Bröde et al. (2012) über pythermalcomfort.models.utci "
@@ -56,8 +58,9 @@ def utci(ta_c, tmrt_c, wind_10m, rh, wind_begrenzen=True):
     try:
         from pythermalcomfort.models import utci as _utci
     except ImportError as exc:
-        raise RuntimeError("pythermalcomfort fehlt: in der Projekt-venv "
-                           "pip install -r web/requirements.txt") from exc
+        raise Laufzeitfehler("msg.results.dependency_missing", "pythermalcomfort fehlt",
+                             package="pythermalcomfort",
+                             nur_protokoll={"diagnostic_detail": "Install with pip install -r web/requirements.txt in the project venv"}) from exc
     ta, tr, v, r = np.broadcast_arrays(*(np.asarray(x, dtype=float) for x in (ta_c, tmrt_c, wind_10m, rh)))
     if wind_begrenzen:
         v = np.clip(v, *WIND_GRENZEN)

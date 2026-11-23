@@ -8,6 +8,10 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
+from klimacheck_core.meldungen import Meldung
+
+from . import sprachmodul
+
 OFFEN = {"laeuft", "wartet", "vorbereitung", "geplant", "vorbereitet", "batch_offen"}
 MODELLZEIT = re.compile(r"^\s*\d+\s+(?:\d+\s+)?(-?)(\d+):(\d+):(\d+(?:\.\d+)?)\s")
 
@@ -64,31 +68,39 @@ def _fortschritt(arbeitsdateien, fallmeta):
     return None
 
 
-def lauftitel(projekt, szenario, modus, ensemble=None, titel=None):
+def lauftitel(projekt, szenario, modus, ensemble=None, titel=None, *, sprache="de"):
     """Anzeigetext für denselben Fall in Pipeline, Simulation und Ergebniswahl."""
-    namen = {"liebig": "Liebigstraße", "opendata_steinmuehle": "OpenData Steinmühle",
-             "steinmuehle": "Steinmühle", "legacy_hof": "Synthetischer Hof"}
-    szenarien = {"ist": "Ist-Zustand", "dc_baeume": "Bäume", "dc_entsiegelung": "Entsiegelung",
-                 "dc_kombi": "Bäume und Entsiegelung", "dc_alle": "Gesamtvariante"}
-    verfahren = {"les": "LES", "oberflaeche": "Oberflächenrechnung"}
     if isinstance(titel, str) and titel.strip():
         return titel.strip()
-    teile = [namen.get(projekt, projekt or "Ohne Projekt"),
-             szenarien.get(szenario, szenario or "Szenario unbekannt"),
-             verfahren.get(modus, "Verfahren unbekannt")]
+    def text(key, params=None):
+        return sprachmodul.text(f"ui.runs.{key}", params, sprache)
+
+    namen = {"liebig": "Liebigstraße", "opendata_steinmuehle": "OpenData Steinmühle",
+             "steinmuehle": "Steinmühle", "legacy_hof": text("synthetic_courtyard")}
+    szenarien = {"ist": "baseline", "dc_baeume": "trees", "dc_entsiegelung": "unsealing",
+                 "dc_kombi": "trees_and_unsealing", "dc_alle": "combined_variant"}
+    standort = namen.get(projekt, projekt) or text("no_project")
+    variante = text(szenarien[szenario]) if szenario in szenarien else szenario or text("unknown_scenario")
+    verfahren = "LES" if modus == "les" else text("surface_mode" if modus == "oberflaeche" else "unknown_mode")
+    teile = [standort, variante, verfahren]
     if type(ensemble) is int and ensemble > 0:
-        teile.append(f"Zufallsfolge {ensemble}")
+        teile.append(text("random_sequence", {"number": ensemble}))
     return " · ".join(teile)
 
 
-def _json(pfad, fehler):
+def _objekt(pfad, warnung, item, kind, *, listenschluessel=None):
     try:
-        return json.loads(pfad.read_text(encoding="utf-8"))
+        d = json.loads(pfad.read_text(encoding="utf-8"))
+        if not isinstance(d, dict):
+            raise ValueError("Expected a JSON object")
+        if listenschluessel and not isinstance(d.get(listenschluessel, []), list):
+            raise ValueError(f"Expected a list in {listenschluessel}")
+        return d
     except FileNotFoundError:
         return {}
     except (OSError, ValueError) as e:
-        fehler.append(f"{pfad}: {e}")
-        return {}
+        warnung(item, kind, f"{pfad}: {e}")
+        return None
 
 
 def _pid(pfad, proc):
@@ -150,15 +162,26 @@ def _zweck(fall, d, einstellungen, szenario):
     return "Standort-Istzustand / Bezugsfall", "Vorhandenen Bezugsfall nutzen; erneuter Lauf nur bei geänderten Eingaben."
 
 
-def uebersicht(konfig, *, proc=Path("/proc")):
+def uebersicht(konfig, *, proc=Path("/proc"), sprache="de", protokolliere=None):
+    from .speicher import laufabbruchmeldung, wartedatei, wartestatus
+
+    def melden(meldung):
+        befund = meldung.objekt()
+        meldungen.append({**befund, "text": sprachmodul.meldungstext(meldung.code, meldung.params, sprache)})
+        if protokolliere:
+            protokolliere("fehler", **befund, nur_protokoll=meldung.nur_protokoll)
+
+    def warnung(item, kind, diagnose):
+        melden(Meldung("msg.batch.overview_item_invalid", "Eintrag in der Übersicht ungültig",
+                       item=item, kind=kind, nur_protokoll={"diagnostic_detail": diagnose}))
+
     jobs, batches = Path(konfig.jobs), Path(konfig.batches)
-    fehler, batchliste, zuordnung = [], [], {}
+    meldungen, batchliste, zuordnung = [], [], {}
     for datei in sorted(batches.glob("*/batch.json")):
-        d = _json(datei, fehler)
-        if not isinstance(d, dict) or not isinstance(d.get("eintraege", []), list):
-            fehler.append(f"{datei}: ungültige Batchstruktur")
-            continue
         name = datei.parent.name
+        d = _objekt(datei, warnung, name, "batch_structure", listenschluessel="eintraege")
+        if d is None:
+            continue
         p = _pid(datei.parent / "batch.pid", proc)
         # PID-Dateien allein belegen keine Identität: auch den Skriptpfad vergleichen.
         identisch = bool(p and any(Path(a).name == "starten.sh" and Path(a).parent.name == name for a in p["args"]))
@@ -166,16 +189,17 @@ def uebersicht(konfig, *, proc=Path("/proc")):
         pausiert = bool(aktiv and p["angehalten"])
         batchliste.append({"name": name, "aktiv": aktiv, "beendet": (datei.parent / "ENDE").exists(),
                            "pid": p["pid"] if aktiv else None, "notiz": d.get("notiz", ""),
-                           "faelle": [e.get("fall") for e in d.get("eintraege", [])]})
+                           "faelle": []})
         eintraege = d.get("eintraege", [])
         for position, e in enumerate(eintraege, 1):
             if not isinstance(e, dict):
-                fehler.append(f"{datei}: ungültiger Batcheintrag")
+                warnung(name, "batch_entry", f"{datei}: entry {position} is not an object")
                 continue
             fall = e.get("fall")
             if not isinstance(fall, str) or Path(fall).name != fall or fall in (".", ".."):
-                fehler.append(f"{datei}: ungültiger Fallname")
+                warnung(name, "case_name", f"{datei}: invalid case ID in entry {position}")
                 continue
+            batchliste[-1]["faelle"].append(fall)
             zuordnung.setdefault(fall, []).append({"name": name, "aktiv": aktiv, "pausiert": pausiert,
                                                    "position": position, "anzahl": len(eintraege), "eintrag": e,
                                                    "standort": d.get("standort"), "notiz": d.get("notiz", "")})
@@ -184,17 +208,14 @@ def uebersicht(konfig, *, proc=Path("/proc")):
     faelle = []
     for fall in sorted(ordner | set(zuordnung) | set(palm)):
         job = jobs / fall
-        d = _json(job / f"{fall}_fall.json", fehler)
-        if not isinstance(d, dict):
-            fehler.append(f"{fall}: ungültige Fallmetadaten")
-            d = {}
-        rezept = _json(job / f"{fall}_rezept.json", fehler)
+        d = _objekt(job / f"{fall}_fall.json", warnung, fall, "case_metadata") or {}
+        rezept = _objekt(job / f"{fall}_rezept.json", warnung, fall, "case_recipe") or {}
         if rezept:
             from klimacheck_core.fallrezept import pruefen
             try:
                 rezept = pruefen(rezept)
             except (ValueError, TypeError) as e:
-                fehler.append(f"{fall}: ungültiges Fallrezept: {e}")
+                warnung(fall, "case_recipe", f"Invalid case recipe: {e}")
                 rezept = {}
         refs = zuordnung.get(fall, [])
         refs.sort(key=lambda b: not b["aktiv"])
@@ -215,7 +236,7 @@ def uebersicht(konfig, *, proc=Path("/proc")):
             status = "fertig"
         elif (job / "ABGEBROCHEN").exists():
             status = "abgebrochen"
-        elif (job / "WARTET").exists() and eigener_aktiv:
+        elif wartedatei(job).exists() and eigener_aktiv:
             status = "wartet"
         elif eigener_aktiv:
             status = "vorbereitung"
@@ -231,19 +252,19 @@ def uebersicht(konfig, *, proc=Path("/proc")):
             status = "eingabeartefakt"
         sz = d.get("szenario_name", rezept.get("projekt", {}).get("szenario", eintrag.get("szenario")))
         zweck, empfehlung = _zweck(fall, d, einstellungen, sz)
-        gefroren = _json(job / f"{fall}_szenario.json", fehler)
+        gefroren = _objekt(job / f"{fall}_szenario.json", warnung, fall, "case_scenario") or {}
         massnahmen = gefroren.get("massnahmen", []) if isinstance(gefroren, dict) else []
         typen = Counter(m.get("typ", "unbekannt") for m in massnahmen if isinstance(m, dict))
         from klimacheck_core.laufkennzeichnung import erstellen, lesen
         sid = d.get("standort_id") or rezept.get("projekt", {}).get("kennung") or (refs[0]["standort"] if refs else None)
         kenn = rezept.get("laufkennzeichnung") or d.get("laufkennzeichnung") or eintrag.get("laufkennzeichnung")
         if kenn is None:
-            kenn = _json(job / f"{fall}_kennzeichnung.json", fehler) or None
+            kenn = _objekt(job / f"{fall}_kennzeichnung.json", warnung, fall, "case_classification") or None
         if kenn is not None:
             try:
                 kenn = lesen(kenn)
             except ValueError as e:
-                fehler.append(f"{fall}: {e}")
+                warnung(fall, "case_classification", f"Invalid run classification: {e}")
                 kenn = None
         if kenn is None:
             kenn = erstellen(sid or "ohne_projekt", szenario=sz,
@@ -252,21 +273,23 @@ def uebersicht(konfig, *, proc=Path("/proc")):
         else:
             zweck = kenn["zweck"]
             empfehlung = "Nach hinterlegtem Zweck beurteilen; Vergleichbarkeit von Antrieb, Zeitraum und Gitter prüfen."
-        rastergrund = ("Gitter aus den gespeicherten Fallmetadaten" if d.get("zellen") else
-                       "Noch nicht gebaut; das endgültige Gitter entsteht beim Fallbau" if status in OFFEN and not d else
-                       "Keine Gitterangabe in den vorhandenen Fallmetadaten")
+        rastercode = ("grid_from_metadata" if d.get("zellen") else
+                      "grid_not_built" if status in OFFEN and not d else "grid_missing")
+        rastergrund = sprachmodul.text(f"ui.pipeline.{rastercode}", sprache=sprache)
         gruppe = palm.get(fall, {})
         wartegrund = None
         if status == "wartet":
             try:
-                with (job / "WARTET").open(encoding="utf-8", errors="replace") as f:
-                    wartegrund = f.read(512).strip()
-            except OSError:
+                wartegrund = sprachmodul.wartetext(wartestatus(job), sprache)
+            except (OSError, ValueError):
                 pass
         modus = d.get("modus", einstellungen.get("modus"))
         ensemble = d.get("ensemble", einstellungen.get("ensemble"))
+        fehler_bau = laufabbruchmeldung(job, fall) if status == "abgebrochen" else None
+        baumeldung = sprachmodul.meldungstext(fehler_bau.code, fehler_bau.params, sprache) if fehler_bau else None
         faelle.append({"fall": fall, "status": status, "offen": status in OFFEN,
-                       "titel": lauftitel(sid, sz, modus, ensemble, rezept.get("notizen", {}).get("titel")),
+                       "bau_meldung": baumeldung,
+                       "titel": lauftitel(sid, sz, modus, ensemble, rezept.get("notizen", {}).get("titel"), sprache=sprache),
                        "standort": sid,
                        "szenario": sz, "modus": modus,
                        "wetter": d.get("antrieb_name") or rezept.get("notizen", {}).get("antrieb_name")
@@ -295,7 +318,8 @@ def uebersicht(konfig, *, proc=Path("/proc")):
         mem = {z.split(":")[0]: int(z.split()[1])*1024 for z in (proc / "meminfo").read_text().splitlines()
                if z.startswith(("MemTotal:", "MemAvailable:"))}
     except (OSError, ValueError) as e:
-        fehler.append(f"RAM-Status nicht lesbar: {e}")
+        melden(Meldung("msg.run.ram_status_unreadable", "RAM-Status nicht lesbar",
+                       nur_protokoll={"diagnostic_detail": str(e)}))
     from klimacheck_core.ressourcen import physische_kerne
     try:
         physisch = len(physische_kerne())
@@ -303,7 +327,8 @@ def uebersicht(konfig, *, proc=Path("/proc")):
         physisch = None
     return {"zeit_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "faelle": faelle, "batches": batchliste, "zaehler": dict(Counter(f["status"] for f in faelle)),
-            "offene_faelle": sum(f["offen"] for f in faelle), "jobordner": len(ordner), "fehler": fehler,
+            "offene_faelle": sum(f["offen"] for f in faelle), "jobordner": len(ordner),
+            "fehler": [m["text"] for m in meldungen], "messages": meldungen,
             "ressourcen": {"physische_kerne": physisch, "kerne_budget": max(0, physisch-2) if physisch is not None else None,
                             "palm_prozesse": sum(len(p["pids"]) for p in palm.values()),
                             "ram_gesamt_bytes": mem.get("MemTotal"), "ram_verfuegbar_bytes": mem.get("MemAvailable"),

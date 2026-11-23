@@ -12,6 +12,8 @@ var KCProfil = (() => {
  const frei=k=>!aktiv()||stand.offen||stand.profil.rechnung.veraenderbar===null||stand.profil.rechnung.veraenderbar.includes(k);
  function weg(el,an){if(el)el.classList.toggle('profil-weg',!!an)}
  function darstellung(wunsch){if(!stand)return false;const d=stand.profil.darstellung;return (stand.admin||d.wechsel)&&wunsch!==null?wunsch:d.modus==='ausfuehrlich'}
+ function kartentitel(){const d=stand?.profil.darstellung;return d?.kartentitel??(d?.ablauf==='entdecken'?'schoolyard':'study_area')}
+ function hatLernpfad(){return stand?.profil.darstellung.assistent?.lernmodus===true}
  function werkzeug(w){return w==='info'||(stand?.szenarioschutz===1&&recht('szenarien_bearbeiten')&&auswahl('werkzeuge',werkzeuge[w]))}
  function groesse(g){return auswahl('auswertungen',gruppe(g))}
  function gefuehrt(){return !!(aktiv()&&!stand.offen)}
@@ -99,7 +101,8 @@ var KCProfil = (() => {
   document.querySelectorAll('[data-loeschen]').forEach(e=>weg(e,!recht('laeufe_loeschen')));
   document.querySelectorAll('[data-start]').forEach(e=>weg(e,!recht('rechnen')));
   weg(elem('modellexport'),!recht('exportieren'));
-  weg(elem('falleinstellen'),referenz||(!recht('rechnen')&&!stand.profil.darstellung.assistent?.lernmodus));
+  weg(elem('falleinstellen'),referenz||!recht('rechnen'));
+  if(elem('lernpfadstart'))elem('lernpfadstart').hidden=!hatLernpfad();
   weg(elem('rezeptbearbeiten'),referenz||!recht('rechnen'));
   document.querySelectorAll('[data-profil],[data-log],[data-grund],[data-simseite="s_protokoll"],a[href="/werkzeuge"]').forEach(e=>weg(e,!recht('diagnose')));
   weg(elem('befehlbox'),!recht('diagnose'));
@@ -147,7 +150,7 @@ var KCProfil = (() => {
   beobachter.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['title']});
   setInterval(async()=>{try{const r=await fetch('/api/profil'+(stand.besuch?'?besuch='+encodeURIComponent(stand.besuch):''),{cache:'no-store'});if(r.status===403){location.href='/anmelden';return}if(!r.ok)return;const d=await r.json();stand.besuch=d.besuch;if(d.revision!==stand.revision||d.admin!==stand.admin)location.reload()}catch(e){}},20000);
  }
- return {laden,abmelden,zugangLoeschen,anwenden,beobachten,darstellung,startzuordnung,werkzeug,groesse,gefuehrt,baum,baumfeld,einstellungen,rechenfelder,kurztexte,baumkatalog,baumnamenSetzen,aktuell:()=>stand,
+ return {laden,abmelden,zugangLoeschen,anwenden,beobachten,darstellung,kartentitel,hatLernpfad,startzuordnung,werkzeug,groesse,gefuehrt,baum,baumfeld,einstellungen,rechenfelder,kurztexte,baumkatalog,baumnamenSetzen,aktuell:()=>stand,
          // Reine Funktionen auch ohne Browser prüfbar.
          gruppe,auswahl,recht,_setzen:d=>{stand=d}};
 })();

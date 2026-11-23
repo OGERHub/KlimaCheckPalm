@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Nutzerdatei auf das Zugangsmodell 2 umstellen (docs/web/zugaenge.md).
+"""Nutzerdatei auf das Zugangsmodell 2 umstellen (docs/web/de/zugaenge.md).
 
 Liest die bisherige Nutzerdatei und einen ausdrücklichen Plan (Eigentümer, Bereiche, Freigaben,
 Legacy-Stamm; privat neben der Nutzerdatei, weil die alten Schlüssel E-Mail-Adressen sein können)

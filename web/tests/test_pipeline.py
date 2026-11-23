@@ -88,6 +88,16 @@ class Pipeline(unittest.TestCase):
             d=uebersicht(SimpleNamespace(jobs=jobs,batches=b.parent,palm_arbeit=r),proc=proc)
             self.assertFalse(d['batches'][0]['aktiv'])
             self.assertEqual(d['faelle'][0]['status'],'job_fehlt')
+            (b/'batch.json').write_text(json.dumps({'eintraege':[False, {'fall':'fehlt'}]}))
+            protokoll = []
+            d = uebersicht(SimpleNamespace(jobs=jobs, batches=b.parent, palm_arbeit=r), proc=proc, sprache='en',
+                           protokolliere=lambda _, **eintrag: protokoll.append(eintrag))
+            self.assertEqual(d['batches'][0]['faelle'], ['fehlt'])
+            self.assertEqual(d['messages'][0], {'code': 'msg.batch.overview_item_invalid',
+                'params': {'item': 'a', 'kind': 'batch_entry'}, 'text': 'a: invalid batch entry. Check the associated file.'})
+            self.assertEqual(d['messages'][1]['code'], 'msg.run.ram_status_unreadable')
+            self.assertNotIn(str(r), json.dumps(d['messages']))
+            self.assertIn(str(b/'batch.json'), protokoll[0]['nur_protokoll']['diagnostic_detail'])
 
 
 if __name__=='__main__':unittest.main()

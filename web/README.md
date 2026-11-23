@@ -1,13 +1,17 @@
 # web – Ist-/Plan-Oberfläche (KlimaCheck Web 1.0.0)
 
-Bedienung: [Kurzanleitung](../docs/web/kurzanleitung.md) und [Anleitung](../docs/web/anleitung.md)
-(in der Oberfläche unter „Hilfe“; `static/hilfe.html` wird mit `python3 web/hilfe_bauen.py`
-aus beiden erzeugt).
+Bedienung in der Oberfläche unter „Hilfe“ und im Repository als [Anleitung auf Deutsch](../docs/web/de/anleitung.md)
+oder [User manual (English)](../docs/web/en/anleitung.md).
 
 Lokale Weboberfläche: Standortpaket laden, Szenarien mit Maßnahmen anlegen,
 daraus PALM-LES-Fälle bauen und starten, Ergebnisse im Hof ansehen und
 Szenarien vergleichen. Aufbau nach `legacy/klimacheck-v0.8/app` (FastAPI, ein
 Prozess, statisches HTML/JavaScript), Rechenkern ist PALM.
+
+## Zweisprachige Webhilfe
+
+Die Quellen liegen unter `docs/web/<sprache>/`. Pflege und Ergänzung von Sprachen
+sind in der [Übersicht zur Webhilfe](../docs/web/README.md) beschrieben.
 
 ## Datenweg
 

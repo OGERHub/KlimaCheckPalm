@@ -2,10 +2,12 @@
 'use strict';
 globalThis.KCBenutzer=(()=>{
  const el=id=>document.getElementById(id),klon=x=>JSON.parse(JSON.stringify(x));
+ function lokalisieren(key,deutsch,params){const k='ui.admin.'+key,t=globalThis.KCSprache?.t(k,params);return t===undefined||t===k?deutsch:t}
+ const kontaktzeit=zeit=>new Date(zeit).toLocaleString(globalThis.KCSprache?.sprache?.()||'de-DE');
  let gespeichert=null,revision=null,profile={},projekte=[],ladend=null,aktiv=null,nummer=0,besuche=[],szenariofreigaben=false,standardfreigaben={};
  function meldung(text,fehler=false){el('nutzer_meldung').textContent=text;el('nutzer_meldung').className=fehler?'fehler':'hinweis'}
  async function anfrage(url,body){const r=await fetch(url,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  const d=await r.json();if(!r.ok)throw Error(d.detail||'Nutzerverwaltung nicht erreichbar');return d}
+  const d=await r.json();if(!r.ok)throw Error(d.message?.text||d.detail||lokalisieren('users_unreachable','Nutzerverwaltung nicht erreichbar'));return d}
  async function aktion(fn){const buttons=[...el('nutzerverwaltung').querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);
   try{await fn()}catch(e){meldung(e.message,true)}finally{buttons.forEach(b=>b.disabled=false)}}
  function optionen(select,wert){select.replaceChildren();for(const [id,p] of Object.entries(profile)){const o=document.createElement('option');o.value=id;o.textContent=p.titel+' ('+id+')';select.append(o)}
@@ -42,20 +44,21 @@ globalThis.KCBenutzer=(()=>{
   for(const name of sichtbare(tr,tr._projekt.value)){const o=document.createElement('option');o.value=name;o.textContent=name;s.append(o)}
   if(wert&&!(p?.szenarien||[]).includes(wert)){const o=document.createElement('option');o.value=wert;o.textContent=wert+' – fehlt';s.append(o)}s.value=[...s.options].some(o=>o.value===wert)?wert:sichtbare(tr,tr._projekt.value)[0]||''}
  async function praesenzLaden(){try{const d=await anfrage('/api/admin/praesenz');el('nutzer_praesenz').replaceChildren();
-  for(const k of d.kontakte){const tr=document.createElement('tr'),ps=k.projekte?.length?k.projekte:k.projekt?[k.projekt]:[];for(const text of [k.kennung,ps.join(', ')||'nicht zugeordnet',k.zuletzt_gesehen?new Date(k.zuletzt_gesehen).toLocaleString('de-DE'):'kein Kontakt gespeichert']){const td=document.createElement('td');td.textContent=text;tr.append(td)}el('nutzer_praesenz').append(tr)}
+  for(const k of d.kontakte){const tr=document.createElement('tr'),ps=k.projekte?.length?k.projekte:k.projekt?[k.projekt]:[];for(const text of [k.kennung,ps.join(', ')||lokalisieren('contact_unassigned','nicht zugeordnet'),k.zuletzt_gesehen?kontaktzeit(k.zuletzt_gesehen):lokalisieren('no_contact','kein Kontakt gespeichert')]){const td=document.createElement('td');td.textContent=text;tr.append(td)}el('nutzer_praesenz').append(tr)}
   besuche=d.besuche||[];const auswahl=el('verlauf_nutzer'),vorher=auswahl.value;auswahl.replaceChildren();
   const alle=document.createElement('option');alle.value='';alle.textContent=(globalThis.kcD??String)('Alle Nutzer');auswahl.append(alle);
   for(const kennung of [...new Set(besuche.map(b=>b.kennung))].sort((a,b)=>a.localeCompare(b,'de'))){const o=document.createElement('option');o.value=kennung;o.textContent=kennung;auswahl.append(o)}
   auswahl.value=[...auswahl.options].some(o=>o.value===vorher)?vorher:'';verlaufZeigen();
   el('nutzer_historydatei').textContent=d.datei||'';
-  el('nutzer_praesenzstatus').textContent=d.fehler||'Stand: '+new Date().toLocaleString('de-DE');el('nutzer_praesenzstatus').className=d.fehler?'fehler':'hinweis'
+  const zeit=kontaktzeit(Date.now());
+  el('nutzer_praesenzstatus').textContent=d.message?.text||d.fehler||lokalisieren('contact_as_of','Stand: '+zeit,{time:zeit});el('nutzer_praesenzstatus').className=d.fehler?'fehler':'hinweis'
  }catch(e){el('nutzer_praesenzstatus').textContent=e.message}}
  function verlaufZeigen(){const von=el('verlauf_von').value,bis=el('verlauf_bis').value,
   anfang=von?new Date(von).getTime():-Infinity,ende=bis?new Date(bis).getTime():Infinity,nutzer=el('verlauf_nutzer').value;
   el('nutzer_history').replaceChildren();if(anfang>ende){el('verlauf_filterstatus').textContent=(globalThis.kcD??String)('Von muss vor Bis liegen.');return}
   const sichtbar=besuche.filter(b=>(!nutzer||b.kennung===nutzer)&&new Date(b.beginn).getTime()<=ende&&new Date(b.zuletzt_gesehen).getTime()>=anfang);
-  for(const b of sichtbar){const tr=document.createElement('tr');for(const text of [b.kennung,b.projekte.join(', '),new Date(b.beginn).toLocaleString('de-DE'),new Date(b.zuletzt_gesehen).toLocaleString('de-DE')]){const td=document.createElement('td');td.textContent=text;tr.append(td)}el('nutzer_history').append(tr)}
-  el('verlauf_filterstatus').textContent=sichtbar.length+' von '+besuche.length+' Besuchen angezeigt.';
+  for(const b of sichtbar){const tr=document.createElement('tr');for(const text of [b.kennung,b.projekte.join(', '),kontaktzeit(b.beginn),kontaktzeit(b.zuletzt_gesehen)]){const td=document.createElement('td');td.textContent=text;tr.append(td)}el('nutzer_history').append(tr)}
+  el('verlauf_filterstatus').textContent=lokalisieren('visits_shown',sichtbar.length+' von '+besuche.length+' Besuchen angezeigt.',{shown:sichtbar.length,total:besuche.length});
  }
  for(const id of ['verlauf_nutzer','verlauf_von','verlauf_bis'])el(id).onchange=verlaufZeigen;
  el('verlauf_zuruecksetzen').onclick=()=>{for(const id of ['verlauf_nutzer','verlauf_von','verlauf_bis'])el(id).value='';verlaufZeigen()};

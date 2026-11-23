@@ -102,10 +102,89 @@ class Grammatik(unittest.TestCase):
             self.assertEqual(sm.text("msg.a", {"name": "x"}, "en", Path(t)), "File x missing")
             self.assertEqual(sm.text("msg.b", sprache="en", ordner=Path(t)), "Fertig")     # Rückfall Deutsch
 
+    def test_zusaetzliche_sprachdatei_und_aktualisierungen(self):
+        with tempfile.TemporaryDirectory() as t:
+            ordner = Path(t)
+            (ordner / "de.json").write_text('{"language.name":"Deutsch","ui.page.save":"Speichern"}', encoding="utf-8")
+            self.assertEqual(sm.laden("pt-BR", ordner), {})
+            portugiesisch = ordner / "pt-BR.json"
+            portugiesisch.write_text('{"language.name":"Português"}', encoding="utf-8")
+            (ordner / "xx.json").write_text('[]', encoding="utf-8")
+            self.assertEqual(sm.sprachen(ordner), {"de": "Deutsch", "pt-BR": "Português"})
+            self.assertEqual(sm.laden("../de", ordner), {})
+            self.assertEqual(sm.text("ui.page.save", sprache="pt-BR", ordner=ordner), "Speichern")
+            portugiesisch.write_text('{"language.name":"Português","ui.page.save":"Salvar"}', encoding="utf-8")
+            self.assertEqual(sm.text("ui.page.save", sprache="pt-BR", ordner=ordner), "Salvar")
+
 
 class Sprachdateien(unittest.TestCase):
     def setUp(self):
         self.de = sm._lade(I18N / "de.json")
+
+    def test_mitgelieferter_lernpfad_vollstaendig_im_katalog(self):
+        vorlagen = json.loads((PAKET / "unterrichtsprofile.json").read_text(encoding="utf-8"))["profile"]
+        config = next(p["darstellung"]["assistent"] for p in vorlagen.values()
+                      if p["darstellung"].get("assistent", {}).get("lernmodus"))
+        erwartet = {"title": config["titel"], "introduction": config["einleitung"]}
+        erwartet.update({f"{s['baustein']}.{feld}": s[feld] for s in config["schritte"]
+                         for feld in ("titel", "text", "abschluss")})
+        en = sm.laden("en")
+        for key, deutsch in erwartet.items():
+            key = "ui.js.learning_hotspot." + key
+            with self.subTest(key=key):
+                self.assertEqual(self.de[key], deutsch)
+                self.assertNotEqual(en[key], deutsch)
+
+    def test_hilfe_verwendet_sprachdateien_und_kennzeichnet_abschnittsrueckfall(self):
+        from web import hilfe_bauen
+
+        self.assertIn('id="par_puffer"><td>Buffer</td>', hilfe_bauen.eingaben_erklaert("en"))
+        self.assertIn('id="par_puffer"><td>Puffer</td>', hilfe_bauen.eingaben_erklaert("de"))
+        with tempfile.TemporaryDirectory() as t:
+            doku = Path(t)
+            (doku / "de").mkdir()
+            deutsch = doku / "de" / "kurzanleitung.md"
+            deutsch.write_text("# Anleitung\n", encoding="utf-8")
+            self.assertEqual(hilfe_bauen.quelle(deutsch, "fr"), '<div lang="de"><h1>Anleitung</h1></div>')
+            (doku / "fr").mkdir()
+            (doku / "fr" / deutsch.name).write_text("# Guide\n", encoding="utf-8")
+            self.assertEqual(hilfe_bauen.quelle(deutsch, "fr"), "<h1>Guide</h1>")
+
+    def test_englische_hilfe_verwendet_alle_vier_abgeglichenen_quellen(self):
+        from web import hilfe_bauen
+
+        ueberschriften = {
+            "kurzanleitung.md": "KlimaCheck Web – Quick guide",
+            "anleitung.md": "KlimaCheck Web – User manual",
+            "betriebsanleitung.md": "Operation: your work, references and results",
+            "netzbetrieb.md": "KlimaCheck on a local network: server and browser on separate computers",
+        }
+        for pfad in hilfe_bauen.QUELLEN:
+            with self.subTest(datei=pfad.name):
+                hilfe_bauen.pruefe_englischen_quellstand(pfad)
+                html = hilfe_bauen.quelle(pfad, "en")
+                self.assertIn(f"<h1>{ueberschriften[pfad.name]}</h1>", html)
+                self.assertNotIn('<div lang="de">', html)
+                self.assertNotIn("source-sha256", html)
+        handbuch = hilfe_bauen.quelle(hilfe_bauen.QUELLEN[1], "en")
+        self.assertIn('<h2 id="schaltflaechen">12. Buttons</h2>', handbuch)
+        self.assertIn('<a href="#netzbetrieb">Network operation</a>', handbuch)
+
+    def test_hilfebau_meldet_fehlenden_oder_veralteten_englischen_text(self):
+        from web import hilfe_bauen
+
+        with tempfile.TemporaryDirectory() as t:
+            doku = Path(t)
+            (doku / "de").mkdir()
+            deutsch = doku / "de" / "anleitung.md"
+            deutsch.write_text("# Neue Anleitung\n", encoding="utf-8")
+            with self.assertRaisesRegex(SystemExit, "Englische Hilfequelle fehlt"):
+                hilfe_bauen.pruefe_englischen_quellstand(deutsch)
+            (doku / "en").mkdir()
+            (doku / "en" / deutsch.name).write_text(
+                "# Manual\n\n<!-- source-sha256: " + "0" * 64 + " -->\n", encoding="utf-8")
+            with self.assertRaisesRegex(SystemExit, "Deutsche Quelle geändert"):
+                hilfe_bauen.pruefe_englischen_quellstand(deutsch)
 
     def test_form(self):
         for p in sorted(I18N.glob("*.json")):
@@ -420,6 +499,21 @@ class Seitentexte(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertIn(key, en)
                 self.assertEqual(de[key], deutsch)
+
+    def test_verwaltung_und_werkzeuge(self):
+        from html import unescape
+
+        de, en = sm.laden("de"), sm.laden("en")
+        for name in ("admin.html", "werkzeuge.html"):
+            html = (PAKET / "static" / name).read_text(encoding="utf-8").split("<script", 1)[0]
+            texte = re.findall(r'data-i18n="([a-z0-9_.]+)"[^>]*>([^<]*)<', html)
+            attribute = re.findall(r'\b(title|placeholder|aria-label|alt)="([^"]*)"\s+data-i18n-\1="([a-z0-9_.]+)"', html)
+            self.assertTrue(texte)
+            self.assertTrue(attribute)
+            for key, deutsch in texte + [(key, wert) for _, wert, key in attribute]:
+                with self.subTest(seite=name, key=key):
+                    self.assertIn(key, en)
+                    self.assertEqual(de[key], unescape(deutsch))
 
     def test_festgelegte_englische_fachbegriffe(self):
         """Terminologie aus den Prüfrunden zu Materiallisten und Szenarien sowie aus STATE.md."""

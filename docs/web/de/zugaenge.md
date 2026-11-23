@@ -68,7 +68,7 @@ Szenariodateien samt Verlauf und gibt Startpasswörter einmal aus.
 
 ### Umstellung des laufenden Servers
 
-Vollständige Reihenfolge mit Prüfungen: [Arbeitsstand, Referenzstand 21.11.2026](../../STATE.md#referenzstand-21112026-zugangsmodell-2). Die Nutzerdatei darf erst umgestellt werden, wenn der Server mit diesem Stand läuft; der alte Server kann
+Vollständige Reihenfolge mit Prüfungen: [Arbeitsstand, Referenzstand 21.11.2026](../../../STATE.md#referenzstand-21112026-zugangsmodell-2). Die Nutzerdatei darf erst umgestellt werden, wenn der Server mit diesem Stand läuft; der alte Server kann
 die neue Datei nicht lesen. Auf hal2:
 
 ```bash

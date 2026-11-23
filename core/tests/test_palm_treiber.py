@@ -111,3 +111,21 @@ class Rauigkeit(unittest.TestCase):
         b = rauigkeit_begrenzt({"vegetation_type": veg, "vegetation_pars": vp}, 1.0)
         self.assertEqual([(x["vegetation_type"], x["zellen"]) for x in b], [(7, 1), (16, 1)])
         self.assertEqual(rauigkeit_begrenzt({"vegetation_type": veg}, 2.0)[0]["vegetation_type"], 7)   # dz 2: Gehölz ok
+
+    def test_hinweiscodes_mit_eindeutigem_und_mehrdeutigem_altbeleg(self):
+        from klimacheck_core.palm_treiber import fallanpassungen, rauigkeit_meldung, rauigkeit_text
+
+        datensatz = {"vegetation_type": 16, "name": "Gehölz", "zellen": 2, "z0_m": 0.25,
+                     "z0_palm_m": 0.25, "grenze_m": 0.25}
+        meldung = rauigkeit_meldung(datensatz, 1.0)
+        self.assertEqual(meldung.code, "msg.case_build.roughness_limited_unchanged")
+        self.assertEqual(meldung.params, {"vegetation_type": 16, "cell_count": 2, "z0_m": 0.25,
+                                          "z0_palm_m": 0.25, "limit_m": 0.25, "dz_m": 1.0})
+        alttext = rauigkeit_text(datensatz, 1.0)
+        eintraege = [datensatz]
+        fall = {"gitter": {"dz": 1.0}, "puffer": {"treiber": {"rauigkeit_begrenzt": eintraege}},
+                "palm_anpassungen": [alttext]}
+        self.assertEqual(fallanpassungen(fall), [meldung.objekt()])
+        self.assertEqual(fall["palm_anpassungen"], [alttext])
+        eintraege.append({**datensatz, "zellen": 1})
+        self.assertEqual(fallanpassungen(fall), [{"code": "legacy_text", "text": {"de": alttext}}])

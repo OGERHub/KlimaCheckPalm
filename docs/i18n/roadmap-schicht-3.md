@@ -88,6 +88,22 @@ Die Vorbereitung kann parallel zum Bericht erfolgen. GeoTIFF-Tags, QML-Dateiname
 
 Das im ersten Ticket festgelegte Dateischema an Berichtsauswahl, Ablage und Lieferung anbinden. Für die Abnahme drei Fälle unterscheiden. [Berichtsauswahl](../../web/klimacheck_web/speicher.py) · [Ablage](../../web/klimacheck_web/ablegen.py) · [Ablage und Prüfsummen](pruefung-7-projekt-paket-ablage-profile.md)
 
+Der erste Schritt bindet veröffentlichte Einzelberichte an die bestehende Webroute an.
+HTML, JSON und das Manifest sind darüber abrufbar. Die beiden Sprachfassungen
+verwenden denselben Berichtsstand. Der Ergebnis-ZIP-Download fügt das veröffentlichte
+Paket samt Manifest bei. Für die Archivdateien gilt weiterhin ihr ursprüngliches
+Manifest. Der gemeinsame Ablageweg erzeugt und archiviert das Paket jetzt
+automatisch für fertige Einzel- und Batchläufe. [Bericht beim Ablegen](../../spec/run-report.md#bericht-beim-ablegen)
+
+Die Abnahme auf Basis von `22e6615` mit lokalem Änderungsstand hat
+`kc_liebig_ist_3` über den Einzelaufruf und `kc_steinmuehle_ist_ofl_3` über
+`--batch` in einen separaten Datenordner abgelegt. Beide HTML-Fassungen,
+JSON und Manifest kamen aus dem Web-Endpunkt und aus dem Ergebnis-ZIP.
+Die Dateiprüfsummen im ZIP stimmen mit `ablage.json` überein. Die neuen
+Ablagen und die Berichte wurden aus den vorhandenen Jobdaten erzeugt.
+Die SHA-256-Werte der ursprünglichen Jobs und Ergebnisarchive waren
+vor und nach der Abnahme identisch.
+
 | Fall | Abnahme |
 | --- | --- |
 | Archivierter 1.0-Lauf | Vorhandene Berichte über ihren ursprünglichen Archivpfad abrufen und ihre SHA-256-Werte gegen `ablage.json` prüfen. Der lesende Vorabcheck vom 22.11.2026 auf `2e6cf41` bestätigt die Manifest-Hashes von JSON, HTML und `.sha256` der ersten Berichtsfassung für beide Referenzläufe. Der Abruf über die integrierten Leser gehört zur späteren Abnahme. |

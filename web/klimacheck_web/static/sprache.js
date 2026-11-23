@@ -2,16 +2,20 @@
    Rückfall Deutsch liefert der Server (/api/sprache/<code>). Gespeichert wird nur die Wahl im Browser. */
 'use strict';
 globalThis.KCSprache=(()=>{
- const SPRACHEN={de:'Deutsch',en:'English'},SCHLUESSEL='kc_sprache';let texte={},quelle={},aktiv='de',bereit=null;
- function gewaehlt(){try{const s=localStorage.getItem(SCHLUESSEL);if(s in SPRACHEN)return s}catch(e){}return 'de'}
+ const SCHLUESSEL='kc_sprache',RUECKFALL='de';let texte={},quelle={},sprachen={},aktiv=RUECKFALL,bereit=null;
+ function gewaehlt(){try{return localStorage.getItem(SCHLUESSEL)||RUECKFALL}catch(e){return RUECKFALL}}
  async function laden(code=gewaehlt()){
-  if(!(code in SPRACHEN))code='de';
-  const r=await fetch('/api/sprache/'+code,{credentials:'same-origin'});if(!r.ok)throw Error('Sprachkatalog '+code+' nicht ladbar');
-  const daten=await r.json();texte=daten.texte;quelle=Object.fromEntries(Object.entries(daten.laufzeit||{}).map(([k,v])=>[v,k]));aktiv=code;document.documentElement.lang=code;
-  document.cookie='kc_sprache='+code+';path=/;SameSite=Lax;max-age=31536000';return code}   // für /hilfe
+  const optionen={credentials:'same-origin',cache:'no-store'};
+  let r=await fetch('/api/sprache/'+encodeURIComponent(code),optionen);
+  if(r.status===404&&code!==RUECKFALL)r=await fetch('/api/sprache/'+RUECKFALL,optionen);
+  if(!r.ok)throw Error('Sprachkatalog '+code+' nicht ladbar');
+  const daten=await r.json();texte=daten.texte;sprachen=daten.sprachen;aktiv=daten.sprache;
+  quelle=Object.fromEntries(Object.entries(daten.laufzeit||{}).map(([k,v])=>[v,k]));document.documentElement.lang=aktiv;
+  try{localStorage.setItem(SCHLUESSEL,aktiv)}catch(e){}
+  document.cookie=SCHLUESSEL+'='+aktiv+';path=/;SameSite=Lax;max-age=31536000';return aktiv}
  function bereitstellen(){return bereit||(bereit=laden().catch(e=>{bereit=null;throw e}))}
- async function setzen(code){try{localStorage.setItem(SCHLUESSEL,code)}catch(e){}bereit=laden(code);await bereit;
-  document.dispatchEvent(new CustomEvent('kc-sprache',{detail:{sprache:code}}))}
+ async function setzen(code){bereit=laden(code).catch(e=>{bereit=null;throw e});await bereit;
+  document.dispatchEvent(new CustomEvent('kc-sprache',{detail:{sprache:aktiv}}))}
  function t(key,params={}){const v=texte[key];if(v===undefined)return key;
   return v.replace(/\{\{|\}\}|\{([a-z][a-z0-9_]*)\}/g,(m,n)=>m==='{{'?'{':m==='}}'?'}':String(params[n]??m))}
  function meldung(antwort,key,deutsch){const m=antwort.message;
@@ -22,19 +26,31 @@ globalThis.KCSprache=(()=>{
  // Laufzeittexte der Skripte: kcD('deutscher Text') -> Text der gewählten Sprache (Schlüssel ui.js.*), sonst unverändert
  function d(text){const k=quelle[text];return k&&texte[k]!==undefined?texte[k]:text}
  globalThis.kcD=d;
- function auswahl(neuLaden=false){const s=document.createElement('select');s.className='kc-sprache';s.setAttribute('aria-label','Sprache / Language');
-  for(const [c,n] of Object.entries(SPRACHEN))s.append(new Option(n,c));s.value=aktiv;
-  s.onchange=()=>neuLaden?setzen(s.value).then(()=>location.reload()):setzen(s.value);document.addEventListener('kc-sprache',e=>{s.value=e.detail.sprache});return s}
- // Feste Seitentexte: data-i18n (Text) und data-i18n-title (Tooltip); der deutsche Text im HTML gilt ohne Katalog.
+ if(document.head){const stil=document.createElement('style');stil.textContent=`
+  select.kc-sprache{font:inherit;font-size:.85rem;font-weight:600;color:#20434e;background:#f4fafb;
+   min-height:32px;max-inline-size:12rem;border:1px solid #aec8ce;border-radius:999px;padding:3px 10px;cursor:pointer}
+  select.kc-sprache:hover{background:#e6f2f4;border-color:#82a8b1}
+  select.kc-sprache:focus-visible{outline:2px solid #3b91a5;outline-offset:3px}
+ `;document.head.append(stil)}
+ function auswahl(neuLaden=false){const s=document.createElement('select');s.className='kc-sprache';
+  function aktualisieren(){s.value=aktiv;s.setAttribute('aria-label',texte['ui.common.language']||'Sprache / Language')}
+  for(const [c,n] of Object.entries(sprachen))s.append(new Option(n,c));aktualisieren();
+  s.onchange=async()=>{try{await setzen(s.value);if(neuLaden)location.reload()}catch(e){s.value=aktiv}};
+  document.addEventListener('kc-sprache',aktualisieren);return s}
+ // Feste Seitentexte: data-i18n für Text, data-i18n-<attribut> für zugängliche Namen und Hinweise.
  function anwenden(wurzel=document){
   for(const e of wurzel.querySelectorAll('[data-i18n]')){if(!e.dataset.i18nDe)e.dataset.i18nDe=e.textContent;const v=texte[e.dataset.i18n];e.textContent=v??e.dataset.i18nDe}
-  for(const e of wurzel.querySelectorAll('[data-i18n-title]')){if(!e.dataset.i18nTitleDe)e.dataset.i18nTitleDe=e.title;const v=texte[e.dataset.i18nTitle];e.title=v??e.dataset.i18nTitleDe}
-  for(const e of wurzel.querySelectorAll('[data-i18n-placeholder]')){if(!e.dataset.i18nPlaceholderDe)e.dataset.i18nPlaceholderDe=e.placeholder;
-   e.placeholder=texte[e.dataset.i18nPlaceholder]??e.dataset.i18nPlaceholderDe}}
+  for(const attribut of ['title','placeholder','aria-label','alt','label']){
+   const marke='data-i18n-'+attribut,rueckfall=marke+'-de';
+   for(const e of wurzel.querySelectorAll('['+marke+']')){
+    if(!e.hasAttribute(rueckfall))e.setAttribute(rueckfall,e.getAttribute(attribut)??'');
+    e.setAttribute(attribut,texte[e.getAttribute(marke)]??e.getAttribute(rueckfall))
+   }
+  }}
  document.addEventListener('kc-sprache',()=>anwenden());
  // Zentrale Sprachwahl im Seitenkopf: <span id="sprachwahl"></span>
  function kopf(){const ort=document.getElementById('sprachwahl');bereitstellen().catch(()=>null).then(()=>{anwenden();
   if(ort&&!ort.firstChild)ort.append(auswahl(!ort.hasAttribute('data-sprachwahl-ohne-neuladen')))})}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',kopf);else kopf();
- return {laden,bereitstellen,setzen,t,d,meldung,auswahl,anwenden,sprache:()=>aktiv,sprachen:SPRACHEN};
+ return {laden,bereitstellen,setzen,t,d,meldung,auswahl,anwenden,sprache:()=>aktiv,get sprachen(){return sprachen}};
 })();

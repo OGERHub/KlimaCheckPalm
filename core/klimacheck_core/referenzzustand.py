@@ -1,4 +1,4 @@
-"""Unveränderlicher Standort nach Maßnahmen; parallele Referenzstufe 0.1.
+"""Unveränderlicher Standort nach Maßnahmen; parallele Referenzstufe 0.2.
 
 Keine Modellrechnung oder fremden Installationsimporte. Laufkonfigurationen
 werden erhalten, aber hier noch nicht physikalisch normalisiert/validiert.
@@ -11,7 +11,8 @@ from dataclasses import asdict, dataclass, fields
 
 import numpy as np
 
-from .standort import Baum, Standort, pruefe
+from .meldungen import Meldung, sammelmeldung
+from .standort import Baum, Standort, standortbefunde
 
 
 RASTEREINHEITEN = {
@@ -25,7 +26,7 @@ def _kanonisch(value):
     def number(item):
         if isinstance(item, np.generic):
             return item.item()
-        raise TypeError(f"Kein JSON-Wert: {type(item).__name__}")
+        raise TypeError(f"Not a JSON value: {type(item).__name__}")
     return json.dumps(value, sort_keys=True, ensure_ascii=False, allow_nan=False,
                       separators=(",", ":"), default=number).encode("utf-8")
 
@@ -45,7 +46,7 @@ class Raster:
     def einfrieren(cls, name, values):
         a = np.asarray(values)
         if a.dtype.kind not in "biuf" or not np.isfinite(a).all():
-            raise ValueError(f"{name}: nur endliche numerische Rasterwerte erlaubt")
+            raise Meldung("msg.case_build.raster_values_not_finite", f"{name}: nur endliche numerische Rasterwerte erlaubt", raster=name)
         return cls(name, a.shape, a.dtype.str, a.tobytes(order="C"))
 
     def array(self):
@@ -86,7 +87,7 @@ def _definitionen(standort, katalog, db):
         if ident in selected:
             return
         if ident not in definitions:
-            raise ValueError(f"Materialreferenz fehlt: {ident}")
+            raise Meldung("msg.case_build.material_reference_missing", f"Materialreferenz fehlt: {ident}", reference=ident)
         rec = definitions[ident]
         selected[ident] = rec
         for ref in rec.get("referenzen", {}).values():
@@ -109,7 +110,8 @@ def _definitionen(standort, katalog, db):
             actual = {k: v for k, v in definitions[ident]["zuordnungen"].items()
                       if k != "klimacheck_code"}
             if actual != item["palm"]:
-                raise ValueError(f"{key}: Katalog und Materialbestand haben andere Modellzuordnungen")
+                raise Meldung("msg.case_build.catalog_mapping_differs",
+                              f"{key}: Katalog und Materialbestand haben andere Modellzuordnungen", material=ident)
             recorded = {}
             for prop in definitions[ident]["eigenschaften"].values():
                 for evidence in prop["belege"]:
@@ -120,20 +122,21 @@ def _definitionen(standort, katalog, db):
                          for table, values in item.get("palm_pars", {}).items()
                          for index, value in values.items()}
             if recorded != requested:
-                raise ValueError(f"{key}: Katalog und Materialbestand haben andere Parameterüberschreibungen")
-            surfaces.append({"code": int(code), "ursprung": "Katalog", "referenz": ident,
+                raise Meldung("msg.case_build.catalog_parameters_differ",
+                              f"{key}: Katalog und Materialbestand haben andere Parameterüberschreibungen", material=ident)
+            surfaces.append({"code": int(code), "ursprung": "catalog", "referenz": ident,
                              "katalog_parameter": item.get("palm_pars", {}),
                              "zellen": int(np.sum(standort.boden_code == code))})
         else:
             # Originalsatz bleibt vollständig erhalten. Modellreduktion macht der Adapter.
-            surfaces.append({"code": int(code), "ursprung": "Paket",
+            surfaces.append({"code": int(code), "ursprung": "package",
                              "originalsatz": package[key],
                              "zellen": int(np.sum(standort.boden_code == code))})
     names = {key.casefold(): key for key in definitions if key.startswith("pflanze:palm:")}
     for plant in standort.pflanzen:
         ident = names.get(("pflanze:palm:" + plant["gattung"]).casefold())
         if ident is None:
-            raise ValueError(f"Pflanzengattung fehlt im Materialbestand: {plant['gattung']}")
+            raise Meldung("msg.case_build.genus_missing_in_material_db", f"Pflanzengattung fehlt im Materialbestand: {plant['gattung']}", genus=plant["gattung"])
         take(ident)
     return surfaces, selected
 
@@ -152,9 +155,9 @@ def aufloesen(standort, katalog, materialdatenbank, *, massnahmen=(),
     report = {"massnahmen": []}
     if massnahmen:
         scene, report = anwenden(standort, list(massnahmen), katalog)
-    errors = pruefe(scene, katalog)
+    errors = standortbefunde(scene, katalog)
     if errors:
-        raise ValueError("Standort nicht auflösbar:\n" + "\n".join(errors))
+        raise sammelmeldung("msg.case_build.site_unresolvable", "Standort nicht auflösbar:\n  ", errors)
     values = {}
     rasters = []
     for field in fields(Standort):
@@ -168,18 +171,16 @@ def aufloesen(standort, katalog, materialdatenbank, *, massnahmen=(),
     surfaces, definitions = _definitionen(scene, katalog, materialdatenbank)
     blocks = {"antrieb": antrieb, "initialisierung": initialisierung, "auswertung": auswertung}
     meta = {
-        "schema_version": "0.1", "stufe": "Standort_nach_Massnahmen",
+        "schema_version": "0.2", "stufe": "Standort_nach_Massnahmen",
         "standort": values, "raster": {r.name: r.beschreibung() for r in rasters},
         "katalog": katalog, "katalog_sha256": _sha(_kanonisch(katalog)),
         "materialbestand_sha256": _sha(_kanonisch(materialdatenbank)),
         "oberflaechen": surfaces, "materialdefinitionen": definitions,
         "massnahmen": list(massnahmen), "massnahmenbericht": report,
         "laufbloecke": blocks, "offene_laufbloecke": [k for k, v in blocks.items() if v is None],
-        "laufbloecke_pruefstatus": "Originalkonfigurationen; physikalische Vollständigkeit nicht geprüft",
+        "laufbloecke_pruefstatus": "original_configurations_not_checked",
         "herkunft": herkunft or {},
-        "grenzen": ["Kein vollständiger thermischer/meteorologischer Laufzustand",
-                    "Keine nachgelagerten Puffer-/Rauigkeits-/Wassertemperaturanpassungen",
-                    "Keine unabhängige Modellvalidierung"],
+        "grenzen": ["no_complete_run_state", "no_downstream_adjustments", "no_independent_validation"],
     }
     content = _kanonisch(meta)
     return Referenzzustand(_sha(content), content, tuple(rasters))

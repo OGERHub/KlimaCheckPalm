@@ -38,6 +38,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
+from klimacheck_core.meldungen import Meldung
 
 from . import sprachmodul
 
@@ -182,8 +183,15 @@ def _vorschau(job: Path, fall: str) -> dict | None:
     from . import vorschau
     try:
         return vorschau.lesen(tmp, p3d.read_text(encoding="utf-8", errors="replace"))
-    except (OSError, ValueError, IndexError):
+    except (FileNotFoundError, IndexError):
+        # PALM kann die Dateien gerade erst anlegen oder schon zusammenführen.
         return None
+    except (OSError, ValueError) as e:
+        if any(_datei(job, fall, art) is not None for art in ("av", "mask", "mask_av")):
+            return None
+        if isinstance(e, Meldung):
+            raise
+        raise vorschau.vorschaufehler(tmp, str(e)) from e
 
 
 def _vorschau_meta(fall: str, v: dict, sprache: str) -> dict:
@@ -208,7 +216,7 @@ def _vorschau_meta(fall: str, v: dict, sprache: str) -> dict:
 def _vorschau_feld(job: Path, fall: str, v: dict, groesse: str, zeit: int) -> tuple[np.ndarray, float]:
     import json
     if groesse not in VORSCHAU:
-        raise ValueError(f"Größe {groesse!r} gibt es in der Vorschau nicht")
+        raise Meldung("msg.results.quantity_not_in_preview", f"Größe {groesse!r} gibt es in der Vorschau nicht", quantity=groesse)
     a, name, kelvin = VORSCHAU[groesse]
     t = float(v["zeiten"][a][zeit])
     f = v["felder"](a, zeit)
@@ -368,15 +376,15 @@ def _roh(job: Path, fall: str, groesse: str, zeit: int) -> tuple[np.ndarray, flo
     """Expertengröße roh, ohne Umrechnung, nur Kern; u/v auf ihrem versetzten Gitter wie ausgegeben."""
     _, art, name, k = groesse.split("|")
     if art not in ROH_ARTEN:
-        raise ValueError(f"Ausgabeart {art!r} unbekannt")
+        raise Meldung("msg.common.value_not_allowed", f"Ausgabeart {art!r} unbekannt", field="output_kind", value=art, allowed=list(MUSTER))
     d = _datei(job, fall, art)
     if d is None:
-        raise ValueError(f"Keine {art}-Ausgabe für {fall}")
+        raise Meldung("msg.results.no_output_kind", f"Keine {art}-Ausgabe für {fall}", case_id=fall, output_kind=art)
     kern = np.load(job / f"{fall}_kern.npy")
     ny, nx = int(kern.any(axis=1).sum()), int(kern.any(axis=0).sum())
     with Dataset(d) as nc:
         if name not in nc.variables:
-            raise ValueError(f"{name} fehlt in {d.name}")
+            raise Meldung("msg.results.output_variable_missing", f"{name} fehlt in {d.name}", variable=name, output_kind=art)
         t = float(nc["time"][zeit])
         a = np.ma.filled(nc[name][zeit], np.nan).astype(float)[int(k)]
     a[np.abs(a) > 1e5] = np.nan
@@ -394,7 +402,7 @@ def homogen(a: np.ndarray, fall: str = "") -> np.ndarray:
     """
     ok = np.isfinite(a)
     if not ok.any():
-        raise ValueError(f"{fall}: keine gültige Luftvorgabe in der untersten Ausgabehöhe")
+        raise Meldung("msg.results.no_valid_lowest_air", f"{fall}: keine gültige Luftvorgabe in der untersten Ausgabehöhe", case_id=fall)
     return np.where(ok, a, float(np.median(a[ok])))
 
 
@@ -410,7 +418,7 @@ def _utci_oberflaeche(job: Path, fall: str, zeit: int) -> tuple[np.ndarray, floa
         zt = np.asarray(nc["time"][:], dtype=float)
         i = int(np.argmin(np.abs(zt - t)))
         if abs(zt[i] - t) > 60.0:
-            raise ValueError(f"{fall}: keine xy-Ausgabe zur T_mrt-Zeit {t:.0f} s")
+            raise Meldung("msg.results.no_xy_at_mrt_time", f"{fall}: keine xy-Ausgabe zur T_mrt-Zeit {t:.0f} s", case_id=fall, time_s=float(t))
         zu = float(nc["zu_xy"][0]) if "zu_xy" in nc.variables else 0.5
 
         def schicht(name):
@@ -565,7 +573,7 @@ def feld(job: Path, fall: str, groesse: str, zeit: int = -1) -> tuple[np.ndarray
     if groesse.startswith("roh|"):
         return _roh(job, fall, groesse, zeit)
     if groesse not in GROESSEN:
-        raise ValueError(f"Größe {groesse!r} unbekannt")
+        raise Meldung("msg.results.quantity_unknown", f"Größe {groesse!r} unbekannt", quantity=groesse)
     _, var, _ = GROESSEN[groesse]
     art = _art(job, fall, groesse)
     if art == "ofl":
@@ -575,7 +583,7 @@ def feld(job: Path, fall: str, groesse: str, zeit: int = -1) -> tuple[np.ndarray
     kern = np.load(job / f"{fall}_kern.npy")                # PALM-Orientierung, Zeile 0 = Süden
     d = _datei(job, fall, art)
     if d is None:
-        raise ValueError(f"Keine {art}-Ausgabe für {fall}")
+        raise Meldung("msg.results.no_output_kind", f"Keine {art}-Ausgabe für {fall}", case_id=fall, output_kind=art)
     ny, nx = int(kern.any(axis=1).sum()), int(kern.any(axis=0).sum())
     with Dataset(d) as nc:
         t = float(nc["time"][zeit])
@@ -623,7 +631,7 @@ def tiefe(job: Path, fall: str, ort: dict) -> dict:
     """
     d = _datei(job, fall, "3d")
     if d is None or not _hat(d, "t_soil"):
-        raise ValueError(f"{fall}: keine Bodentemperatur in der Ausgabe (Fall vor Version 0.9.7 gebaut)")
+        raise Meldung("msg.results.no_soil_temperature", f"{fall}: keine Bodentemperatur in der Ausgabe (Fall vor Version 0.9.7 gebaut)", case_id=fall, min_version="0.9.7")
     kern = np.load(job / f"{fall}_kern.npy")
     ny, nx = int(kern.any(axis=1).sum()), int(kern.any(axis=0).sum())
     with Dataset(d) as nc:

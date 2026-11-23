@@ -9,7 +9,7 @@ function umgebung(aktiv='C'){
  const $=k=>{if(!elemente.has(k))elemente.set(k,{value:k==='efall'?'A':k==='evergleich'?'B':k==='ansicht'?'material':'',max:'0',innerHTML:'',textContent:'',disabled:false,querySelectorAll:()=>[]});return elemente.get(k)};
  const liste=['A','B','C'].map(fall=>({fall,szenario_name:'ist',status:{zustand:fall===aktiv?'laeuft':'fertig'},h_max_m:19,les_ortszeit:[11,18]}));
  const m={groessen:{utci:'UTCI'},zeiten:{xy:[0,3600,7200]}};
- const c={$,besc:x=>String(x),KCProfil:{aktuell:()=>({admin:false})},Z:{standort:'hof',h_max_alle_szenarien:19},rezeptAuswahlAktualisieren:()=>{},rezeptProjekt:'hof',rezeptAnzeigen:()=>{},rezepteLaden:async()=>{},faelle:[],belegt:[],logFall:null,metaCache:{A:m,B:m},hashZeit:null,verlinkterFall:null,REITER:'simulationen',vgAktiv:true,
+ const c={$,URLSearchParams,besc:x=>String(x),KCProfil:{aktuell:()=>({admin:false})},Z:{standort:'hof',h_max_alle_szenarien:19},rezeptAuswahlAktualisieren:()=>{},rezeptProjekt:'hof',rezeptAnzeigen:()=>{},rezepteLaden:async()=>{},faelle:[],belegt:[],logFall:null,metaCache:{A:m,B:m},hashZeit:null,verlinkterFall:null,REITER:'simulationen',vgAktiv:true,
   fallWegeEinrichten:()=>{},document:{body:{classList:{toggle:()=>{}}},querySelectorAll:()=>[]},
   api:async p=>{if(p.startsWith('/api/faelle')){zaehler.status++;if(c.fehler)throw Error('Testausfall');return liste}return {laeufe:[]}},
   anpassungMarke:()=>'',laufText:()=>'',hashAnwenden:()=>{},hashSchreiben:()=>{},ergebnisLeer:()=>{},meldung:()=>{},logLaden:()=>{},
@@ -20,11 +20,77 @@ function umgebung(aktiv='C'){
   KCSchnitte:undefined, // Bereits laufender Server ohne die neue Modulroute bleibt bedienbar.
   setTimeout:(fn,ms)=>{timer.set(++id,{fn,ms});return id},clearTimeout:n=>timer.delete(n)};
  vm.createContext(c);
+ vm.runInContext(abschnitt('function sprachPfad(','async function meta('),c);
+ vm.runInContext(abschnitt('function seitentext(','const gruppenTitel='),c);
  vm.runInContext(abschnitt('const ZUSTAND=','// ---------- Batch ----------'),c);
  vm.runInContext(abschnitt('function zeitAchseSetzen(','async function ergebnisseLaden('),c);
  return {c,$,timer,zaehler,m};
 }
 async function testen(){
+ {
+  const requested=[],events={},saved=new Map([['kc_sprache','zz']]);
+  const text={dataset:{i18n:'ui.login.submit'},textContent:'Anmelden'};
+  const attr=new Map([['placeholder','Kennung'],['data-i18n-placeholder','ui.login.username']]);
+  const input={value:'Test',hasAttribute:k=>attr.has(k),getAttribute:k=>attr.get(k),setAttribute:(k,v)=>attr.set(k,v)};
+  const document={readyState:'loading',documentElement:{},addEventListener:(name,fn)=>(events[name]??=[]).push(fn),
+   dispatchEvent:e=>events[e.type].forEach(fn=>fn(e)),
+   querySelectorAll:q=>q==='[data-i18n]'?[text]:q==='[data-i18n-placeholder]'?[input]:[],
+   createElement:()=>({options:[],setAttribute(){},append(o){this.options.push(o)}})};
+  const sprachen={de:'Deutsch',en:'English','pt-BR':'Português'};
+  const de={'ui.login.submit':'Anmelden','ui.login.username':'Kennung'};
+  const c={document,localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)},URLSearchParams,
+   Option:class {constructor(text,value){Object.assign(this,{text,value})}},
+   CustomEvent:class {constructor(type,init){Object.assign(this,{type,...init})}},
+   fetch:async p=>{requested.push(p);const sprache=p.split('/').at(-1);if(!sprachen[sprache])return {status:404,ok:false};
+    const texte=sprache==='pt-BR'?{...de,'ui.login.submit':'Entrar','ui.login.username':'Usuário'}:de;
+    return {ok:true,json:async()=>({sprache,sprachen,texte})}}};
+  vm.createContext(c);
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/sprache.js'),'utf8'),c);
+  vm.runInContext(abschnitt('function sprachPfad(','async function meta('),c);
+  assert.equal(await c.KCSprache.bereitstellen(),'de');
+  assert.deepEqual(requested,['/api/sprache/zz','/api/sprache/de']);
+  const select=c.KCSprache.auswahl();assert.deepEqual(select.options.map(o=>o.value),['de','en','pt-BR']);
+  select.value='pt-BR';await select.onchange();
+  assert.equal(document.documentElement.lang,'pt-BR');assert.match(document.cookie,/^kc_sprache=pt-BR;/);
+  assert.equal(saved.get('kc_sprache'),'pt-BR');assert.equal(c.sprachPfad('/api/parameter'),'/api/parameter?sprache=pt-BR');
+  assert.equal(text.textContent,'Entrar');assert.equal(attr.get('placeholder'),'Usuário');assert.equal(input.value,'Test');
+ }
+ {
+  const catalog=locale=>JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n',locale+'.json'),'utf8'));
+  let texte=catalog('de');
+  const c={besc:String,KATALOG:null,$:()=>({value:'daten'}),diffAn:()=>false,
+   KCSprache:{t:(k,p={})=>(texte[k]||k).replace(/\{(\w+)\}/g,(m,n)=>p[n]??m)}};
+  vm.createContext(c);
+  vm.runInContext(zeile('const UTCI_KLASSEN='),c);
+  vm.runInContext(abschnitt('function farbe(','// Messpunkte als feines Fadenkreuz'),c);
+  const g={fillRect(){}};
+  const feld={g:'utci',titel:'UTCI (°C)',feld:[[25,26,32,38,46]]};
+  assert.match(c.malFeld(g,feld,1).leg,/keine 20 %.*mäßig 20 %.*Mittel 33.4 °C/);
+  texte=catalog('en');
+  assert.match(c.malFeld(g,feld,1).leg,/no heat stress 20 %.*moderate heat stress 20 %.*extreme heat stress 20 %.*Mean 33.4 °C/);
+  assert.match(c.malFeld(g,{...feld,feld:[[null]]},1).leg,/No values/);
+ }
+ {
+  const en=JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n/en.json'),'utf8'));
+  const M=JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/materialien_palm.json'),'utf8'));
+  const optionen=[{value:'maßnahme',dataset:{i18nLabel:'ui.scenario.type_option.intervention'}}];
+  const felder={sztyp:{value:'maßnahme',defaultValue:'maßnahme'},sztypen:{options:optionen},sztags:{value:'Eigener Tag, Versuch'}};
+  const c={besc:String,MWERTE:M,K:{materialien:[]},$:id=>felder[id],KCProfil:{aktuell:()=>({szenarioschutz:1})},
+   KCSprache:{sprache:()=> 'en',t:(k,p={})=>(en[k]||k).replace(/\{(\w+)\}/g,(m,n)=>p[n]??m)}};
+  vm.createContext(c);
+  vm.runInContext(abschnitt('function seitentext(','const gruppenTitel='),c);
+  assert.equal(c.seitentext('unbekannt','Zeit {time}',{time:0}),'Zeit 0');
+  vm.runInContext(abschnitt('function szenarioTypenAnzeigen()',"$('szneu').onclick="),c);
+  vm.runInContext(abschnitt('const materialname=','function erklaeren('),c);
+  vm.runInContext(abschnitt('function farbe(','function divfarbe('),c);
+  c.szenarioTypenAnzeigen();
+  assert.equal(felder.sztyp.value,'intervention');
+  assert.equal(c.szenarioKennzeichnung().typ,'maßnahme');
+  assert.deepEqual(Array.from(c.szenarioKennzeichnung().tags),['Eigener Tag','Versuch']);
+  assert.match(c.belagText(M.materialien.pflaster),/Thermal conductivity of the top layer: .* W\/\(m·K\)/);
+  assert.match(c.belagGrafik('pflaster'),/PALM layers: thermal conductivity/);
+  assert.match(c.belagGrafik('rasen'),/Field capacity \(moist\)/);
+ }
  {
   const en=JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n/en.json'),'utf8'));
   let sprache='en';const anfragen=[];
@@ -63,6 +129,39 @@ async function testen(){
   assert.equal(timer.size,1,'Auch ausschließlich wartende Fälle müssen weiter abgefragt werden');
  }
  {
+  const breite={};const abl=new Map();
+  const main={style:{set gridTemplateColumns(v){breite.spalten=v},removeProperty(){delete breite.spalten}}};
+  let fokus=null;
+  const element=()=>({className:'',focus(){fokus=this}});
+  const spalten=Object.fromEntries(['links','mitte','rechts'].map(k=>[k,{
+   kinder:[],classList:{toggle(name,wert){this[name]=wert}},
+   prepend(...kinder){this.kinder.unshift(...kinder)},
+   querySelector(s){return this.kinder.find(e=>'.'+e.className===s)},
+  }]));
+  const werkzeug={open:false};
+  const c={innerWidth:1600,Z:null,KK:[],reiheZeichnen:()=>{},addEventListener:()=>{},
+   $:()=>({closest:()=>werkzeug}),localStorage:{getItem:k=>abl.get(k),setItem:(k,v)=>abl.set(k,v)},
+   document:{createElement:element,querySelector:s=>s==='main'?main:spalten[s.slice(1)],
+    querySelectorAll:s=>s==='.klapp'?Object.values(spalten).map(c=>c.querySelector(s)):[]}};
+  vm.createContext(c);
+  vm.runInContext(abschnitt('let FELDER=', '// ---------- Spaltenbreiten'),c);
+  c.felderSetzen();
+  assert(spalten.mitte.classList.zu,'Simulation startet eingeklappt');
+  assert.match(breite.spalten,/\) 30px minmax/,'Die eingeklappte Simulation liegt zwischen den anderen Spalten');
+  const griff=spalten.mitte.querySelector('.griff'),klapp=spalten.mitte.querySelector('.klapp');
+  griff.onclick();
+  assert.equal(spalten.mitte.classList.zu,false);
+  assert.equal(fokus,klapp);
+  assert.equal(JSON.parse(abl.get('kc_felder_v2')).mitte,true);
+  klapp.onclick();
+  assert(spalten.mitte.classList.zu);
+  assert.equal(fokus,griff);
+  spalten.links.querySelector('.klapp').onclick();
+  c.flaechenWerkzeugOeffnen('s_massnahmen');
+  assert.equal(spalten.links.classList.zu,false,'Kartenaktion öffnet eine eingeklappte Untersuchungsfläche');
+  assert(werkzeug.open,'Kartenaktion öffnet das zugehörige Werkzeug');
+ }
+ {
   const werte={},ereignisse={},ablage=new Map([['kc_spalten',JSON.stringify({bl:320,bm:370})]]);
   const haupt={style:{setProperty:(k,v)=>werte[k]=v,removeProperty:k=>delete werte[k]}};
   const L={getBoundingClientRect:()=>({width:parseFloat(werte['--bl'])||320})},M={getBoundingClientRect:()=>({width:parseFloat(werte['--bm'])||370})};
@@ -70,11 +169,11 @@ async function testen(){
   const c={document:{querySelector:s=>s==='main'?haupt:s==='.links'?L:M,querySelectorAll:()=>trenner},
    localStorage:{getItem:k=>ablage.get(k),setItem:(k,v)=>ablage.set(k,v),removeItem:k=>ablage.delete(k)},KK:[],reiheZeichnen:()=>{}};
   vm.createContext(c);vm.runInContext(abschnitt("(()=>{const m=document.querySelector('main'),L=",'// ---------- Rechnen ----------'),c);
-  assert.equal(werte['--bm'],'370px','Gespeicherte Steuerungsbreite bleibt am Bereich');
+  assert.equal(werte['--bm'],'370px','Gespeicherte Breite bleibt an der Simulationsspalte');
   ereignisse['1pointerdown']({clientX:320,pointerId:1});ereignisse['1pointermove']({clientX:370});
   assert.equal(werte['--bl'],'370px');ereignisse['1pointerup']();
-  ereignisse['2pointerdown']({clientX:1200,pointerId:2});ereignisse['2pointermove']({clientX:1150});
-  assert.equal(werte['--bm'],'420px','Rechte Steuerung wird beim Ziehen nach links breiter');ereignisse['2pointerup']();
+  ereignisse['2pointerdown']({clientX:1200,pointerId:2});ereignisse['2pointermove']({clientX:1250});
+  assert.equal(werte['--bm'],'420px','Die mittlere Simulationsspalte wird beim Ziehen nach rechts breiter');ereignisse['2pointerup']();
   assert.equal(JSON.parse(ablage.get('kc_spalten')).bm,420);
   ereignisse['2dblclick']();assert.equal(werte['--bm'],undefined);assert.equal(ablage.has('kc_spalten'),false);
  }
@@ -101,7 +200,8 @@ async function testen(){
   assert.deepEqual(Array.from(c.svGroessen(m)),['bio_mrt','tsurf'],'Abgewählte Gruppen bleiben ausgeschlossen');
  }
  {
-  const c={};vm.createContext(c);vm.runInContext(abschnitt('function vergleichbarkeit(','function svListen('),c);
+  const c={};vm.createContext(c);vm.runInContext(abschnitt('function seitentext(','const gruppenTitel='),c);
+  vm.runInContext(abschnitt('function vergleichbarkeit(','function svListen('),c);
   const a={szenario_name:'ist',modus:'les',antrieb_name:'heisser_tag',antrieb:{wind:2},h_max_m:19};
   const b={...a,szenario_name:'entsiegelung'};
   assert.equal(c.vergleichbarkeit(a,b),'','Maßnahmenname allein ist kein Unterschied der Rechenbedingungen');
@@ -109,6 +209,9 @@ async function testen(){
   assert.match(c.vergleichbarkeit(a,{...b,antrieb_name:'messreihe'}),/Verschiedenes Wetter/);
   assert.match(c.vergleichbarkeit(a,{...b,antrieb:{wind:3}}),/Verschiedenes Wetter/);
   assert.match(c.vergleichbarkeit(a,{...b,h_max_m:20}),/Verschiedenes Gitter/);
+  const en=JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n/en.json'),'utf8'));
+  c.KCSprache={t:key=>en[key]||key};
+  assert.equal(c.vergleichbarkeit(a,{...b,modus:'oberflaeche'}).trim(),'Different modes (LES and surface mode).');
  }
  {
   const {c,timer,zaehler}=umgebung();

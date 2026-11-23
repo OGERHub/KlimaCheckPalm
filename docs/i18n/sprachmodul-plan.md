@@ -37,7 +37,7 @@ Ohne 5b, 6 und 7 bleiben rund **2300 Texte** für das deutsche Sprachmodul (Schi
 - Platzhalter `{name}` für Parameter von Meldungen. Zahlen und Einheiten werden dort formatiert, wo der Text ausgegeben
   wird: im Browser von der Oberfläche, bei serverseitigem HTML, README und GeoTIFF-Titeln vom jeweiligen Export.
   JSON-Berichte behalten Codes und typisierte Parameter.
-- Rückfall: gewählte Sprache → Deutsch. Englisch kommt als Zwischenstufe dazu, sobald es vollständig ist.
+- Rückfall im aktuellen Stand: gewählte Sprache → Deutsch.
 - Test je Sprachdatei: fehlende Schlüssel, doppelte Schlüssel, abweichende Platzhalter (etwa `{name}` in Deutsch,
   `{material}` in Englisch).
 - Übernahme aus 1.0: `textliste.py` liefert Fundstellen; eine automatische Vorauswahl schlägt je Fundstelle Schlüssel und
@@ -46,6 +46,75 @@ Ohne 5b, 6 und 7 bleiben rund **2300 Texte** für das deutsche Sprachmodul (Schi
   mit fachlicher Durchsicht.
 - Meldungen: Die Mustertabelle alter Text → Code gilt nur für den Altbestand (Adapter). Neue Meldungen entstehen
   direkt als `{code, params}`.
+
+## Eine Sprache ergänzen
+
+Eine zusätzliche JSON-Datei in `web/klimacheck_web/i18n/` erscheint beim nächsten Laden in der Sprachauswahl. Der Dateiname ist der Sprachcode, etwa `fr.json` oder `pt-BR.json`. `language.name` liefert den Namen in der Auswahlliste. Die vorhandenen DE-Schlüssel und Platzhalter gelten auch für die neue Sprache. Fehlende Schlüssel fallen auf Deutsch zurück.
+
+```json
+{
+  "language.name": "Français",
+  "ui.common.language": "Langue",
+  "ui.login.submit": "Se connecter"
+}
+```
+
+Die Quellen für Webhilfe und Datenschutzhinweise liegen unter `docs/web/<sprache>/`. Die Dateinamen und der Hilfebau
+stehen in [Eine Sprache ergänzen](../web/README.md#eine-sprache-ergänzen). Die Erläuterungen auf der Werkzeugseite
+haben einen eigenen Katalog unter `web/klimacheck_web/i18n/werkzeuge/<sprache>.json`. Befehle und Verweisziele
+liest die Werkzeugseite aus [docs/werkzeuge.md](../werkzeuge.md).
+
+Der QGIS-Analyseexport übernimmt die gewählte Sprache für die README. Einzelberichtspakete enthalten derzeit
+DE- und EN-HTML. Für eine weitere Berichtssprache müssen Erzeugung, Manifestprüfung, Webabruf und Lieferung diese
+Fassung gemeinsam unterstützen. [Berichtsvertrag](../../spec/run-report.md)
+
+Die Sprachdateiprüfung läuft mit `python3 -m unittest web.tests.test_sprachmodul` aus dem Repository-Stamm in
+der Projekt-venv. Für die Freigabe folgt die [Browserabnahme](#abnahme).
+
+## Unterricht in jeder freigegebenen Sprache
+
+Lehrkräfte und Lernende sollen sich in der gewählten Sprache anmelden, den vorgesehenen Unterrichtsablauf und die
+Aufgaben verstehen, ein Szenario bearbeiten, Simulationen nach Profilrecht vorbereiten oder vorhandene Läufe
+öffnen, Ergebnisse vergleichen und die zugehörige Hilfe, Berichte und Exporte verstehen können. Das gilt für Deutsch
+und Englisch und später für jede weitere freigegebene Sprache, etwa vereinfachtes Chinesisch (`zh-Hans`).
+
+Die Bereinigung der vorhandenen deutschen und englischen Fassungen hat Vorrang. Neue Texte können zuerst in
+Deutsch oder Englisch entstehen. Die fachliche Aussage und die Verwendung am Aufrufort bestimmen den Abgleich.
+Die [Draw.io-Übersicht](klimacheck-oberflaeche.drawio) zeigt die Bedienbereiche und die Wege von der Sprachwahl
+zu Oberfläche, Meldungen, Hilfe, Werkzeugen, Berichten und Exporten.
+
+### Zielstruktur für Übersetzungen
+
+- Für jede Sprachfassung gelten derselbe Textschlüssel, derselbe Verwendungskontext und dieselben Platzhalter.
+  Ein Glossar hält die Bedeutung der Fachbegriffe fest. Für eine zusätzliche Sprache dienen die fachlich
+  geprüften vorhandenen Sprachfassungen als Übersetzungshilfe.
+- Für die Webhilfe ist das Ziel eine Dokumentstruktur mit stabilen Kennungen für Überschriften, Absätze,
+  Tabellen und Hinweise. Befehle, Dateinamen, Mengenwerte, Einheiten und Verweisziele kommen aus der gemeinsamen
+  Quelle. Der Generator fügt je Sprache die Texte ein. Die übersetzten Artikel und die HTML-Hilfe entstehen
+  aus derselben Gliederung.
+- Der Abgleich bezieht sich auf den einzelnen Text und seine Bedeutung im jeweiligen Abschnitt. Die
+  Übersetzung gehört zu einer Fassung des Ausgangstextes. Eine Änderung meldet die betroffenen
+  Schlüssel mit alter und neuer Vorlage. Der Generator prüft fehlende Schlüssel und abweichende Platzhalter.
+  Die fachliche Freigabe prüft Aussage, Kontext und Terminologie.
+- Eine weitere Sprache ergänzt Übersetzungen, Sprachname und Formatregeln für die Anzeige. Der Ablauf,
+  die Dokumentstruktur und die Zuordnung der Fachwerte gelten sprachunabhängig. Das Sprachkürzel wird
+  einheitlich in Katalog, Dokumentation, Oberfläche und Ausgabe verwendet.
+
+### Abnahme
+
+Für jede freigegebene Unterrichtssprache wird derselbe Ablauf im Browser mit einem Unterrichtsprofil
+durchgeführt. Er umfasst Anmeldehinweise, Lernpfad, Auswahlfelder, Feld- und Kartenhilfe, Maßnahmen,
+Laufstatus, Ergebnisse und die zugehörige Bericht- und Exportbedienung. Bedienelemente, Text in
+Illustrationen und Meldungen gehören zur Abnahme. Ein Rückfall auf Deutsch bei mitgelieferten Texten in diesem
+Ablauf zeigt eine fehlende Übersetzung. Vor der Freigabe wird sie ergänzt. Titel und Beiträge von Nutzenden
+sowie zitierte Quellen können in ihrer Originalsprache erscheinen.
+
+Die Freigabe bezieht sich auf die für den Unterricht benötigten Inhalte. Interne Arbeitsstände und
+Entscheidungsprotokolle können auf Deutsch geführt werden. Weiterführende Verweise nennen die Sprache
+ihres Ziels, wenn sie von der gewählten Sprache abweicht.
+
+Die Webhilfe verwendet derzeit vollständige Markdown-Dateien je Sprache und prüft den Quellstand je Datei.
+Die gemeinsame Dokumentstruktur, der Abgleich je Text und die sprachübergreifende Browserabnahme stehen aus.
 
 ## Reihenfolge
 

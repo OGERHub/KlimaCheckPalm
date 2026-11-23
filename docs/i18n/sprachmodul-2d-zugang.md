@@ -117,6 +117,16 @@ höchstens im Protokoll.
 | server 1816 | Endgültiges Löschen nur durch Admin mit genauer Fallkennung; sonst archivieren | `msg.access.delete_run_admin_only` | – | |
 | server 412, 444 | JSON-Objekt erwartet (Antwort ohne `HTTPException`, vom Inventar nicht erfasst) | `msg.common.json_object_expected` | – (Status bleibt wie heute 400 bzw. 422; ein Code kann mit beiden Statuswerten ausgegeben werden) | |
 
+Die Middleware liefert auch für den bisherigen Admin- und LAN-Anmeldehinweis
+und für die Ablehnung eines fremden Ursprungs dieselbe strukturierte Antwort.
+Die jeweiligen Zugangsprüfungen und HTTP-Status bleiben erhalten.
+
+| Datei | Zeilen | Meldung | Schlüssel | Parameter |
+|---|---|---|---|---|
+| `server.py` | 409 | Admin-Anmeldung erforderlich (401) | `msg.access.admin_login_required` | – |
+| `server.py` | 414 | Fremder Ursprung nicht erlaubt (403) | `msg.access.origin_rejected` | – |
+| `server.py` | 514 | LAN-Schlüssel fehlt oder ist falsch (401) | `msg.access.lan_login_required` | – |
+
 ## D. Zugangsverwaltung durch den Admin (`zugaenge.verwalten`, `pruefe`; `benutzer.verwalten`)
 
 | Datei, Z. | Text heute | Schlüssel | Parameter | OK? |
@@ -211,3 +221,16 @@ festem Text: Schicht 1 (Oberfläche), eigener Bogen.
 
 7. LAN-Zugang bleibt als optionaler gemeinsamer Schlüssel für den Unterricht im lokalen Netz (Regeln in A); Rechte aus
    dem Unterrichtsprofil, keine individuelle Zuordnung. Am Code geprüft: keine Abhängigkeit von Modell 1.
+
+## Umsetzung und Abnahme
+
+Stand 23.11.2026 auf `22e6615` mit lokalen Änderungen. Alle im Meldungsregister erfassten Zugangscodes haben
+deutsche und englische Texte. Die Zugangsverwaltung und die Besuchsübersicht zeigen den lokalisierten
+API-Text. Die API führt den deutschen Kompatibilitätstext in `detail` weiter. Bei einer ungültigen
+Zugangs- oder Besuchsdatei enthält die Antwort eine allgemeine Meldung. Die Diagnose steht im Serverprotokoll.
+
+Die API-Prüfung mit synthetischen Zugängen deckt vier gleich beantwortete Anmeldefehler in beiden Sprachen,
+Datenschutzhinweise, revisionsgeschützte Admin-Aktionen, Freigaben, die Leserechte für Beobachter und
+die Admin-Ansicht sowie den LAN-Zugang einschließlich eines Szenarios mit Ersteller `lan` ab.
+Der JavaScript-Test prüft, dass die Verwaltung beim Anlegen eines Zugangs den englischen Meldungstext anzeigt.
+Modell 1 und die bisherigen Konfigurationswege bleiben während dieses Sprachtransfers für Bestandsinstallationen verfügbar.

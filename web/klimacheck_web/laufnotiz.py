@@ -19,6 +19,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from klimacheck_core.meldungen import Meldung
+
 TEXT_MAX = 20000
 ZWECK_MAX = 80
 TAG_MAX = 40
@@ -67,11 +69,14 @@ def pruefen(text: str, zweck: str, tags: list[str]) -> tuple[str, str, list[str]
     zweck = " ".join((zweck or "").split())
     tags = _tags(tags or [])
     if len(text) > TEXT_MAX:
-        raise ValueError(f"Notiz zu lang ({len(text)} Zeichen, höchstens {TEXT_MAX})")
+        raise Meldung("msg.common.too_long", f"Notiz zu lang ({len(text)} Zeichen, höchstens {TEXT_MAX})",
+                      field="run_note.text", max_length=TEXT_MAX)
     if len(zweck) > ZWECK_MAX:
-        raise ValueError(f"Zweck zu lang (höchstens {ZWECK_MAX} Zeichen)")
+        raise Meldung("msg.common.too_long", f"Zweck zu lang (höchstens {ZWECK_MAX} Zeichen)",
+                      field="run_note.purpose", max_length=ZWECK_MAX)
     if len(tags) > TAGS_MAX or any(len(t) > TAG_MAX or "," in t for t in tags):
-        raise ValueError(f"Höchstens {TAGS_MAX} Tags mit je bis zu {TAG_MAX} Zeichen, ohne Komma")
+        raise Meldung("msg.run.note_tags_invalid", f"Höchstens {TAGS_MAX} Tags mit je bis zu {TAG_MAX} Zeichen, ohne Komma",
+                      max_count=TAGS_MAX, max_length=TAG_MAX)
     return text, zweck, tags
 
 

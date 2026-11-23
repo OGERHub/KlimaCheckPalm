@@ -23,6 +23,8 @@ import os
 import re
 from pathlib import Path
 
+from .meldungen import Meldung
+
 OFFEN = Path(__file__).with_name("materialdatenbank.json")
 LOKAL_NAME = "materialdatenbank_envimet.json"
 VORRANG = ("palm", "material", "aufbau", "boden", "pflanze_1d", "klimacheck", "pflanze", "solweig", "legacy", "envimet")
@@ -94,13 +96,13 @@ def aufteilen(daten: dict) -> tuple[dict, dict]:
     lokal["aufbereitung"] = dict(auf, einheitenkorrekturen=[c for c in korr if c["id"] in e_lok])
     fehlend = sorted(q_off - set(offen["quellen"]))
     if fehlend:
-        raise ValueError(f"Offener Teil: Belege ohne Quelle {fehlend[:5]}")
+        raise ValueError(f"Open subset: evidence without a source {fehlend[:5]}")
     if any(ENVI_QUELLEN.search(k) for k in offen["quellen"]):
-        raise ValueError("Offener Teil belegt Werte mit einer ENVI-met-Datenbank")
+        raise ValueError("Open subset uses values from an ENVI-met database")
     offen_text = json.dumps(offen, ensure_ascii=False)
     rest = sorted(set(re.findall(r'"(envimet:[A-Z0-9]+:[^"]+)"', offen_text)))
     if rest:
-        raise ValueError(f"Offener Teil verweist auf ENVI-met-Einträge: {rest[:5]}")
+        raise ValueError(f"Open subset references ENVI-met records: {rest[:5]}")
     lokal["offener_teil_sha256"] = hashlib.sha256(_kanonisch(offen)).hexdigest()
     lokal["familien"] = sorted(familien(e_lok))
     return offen, lokal
@@ -111,9 +113,10 @@ def zusammenfuehren(offen: dict, lokal: dict | None) -> dict:
     daten = copy.deepcopy(offen)
     if not lokal:
         return daten
-    doppelt = set(daten["eintraege"]) & set(lokal["eintraege"])
+    doppelt = sorted(set(daten["eintraege"]) & set(lokal["eintraege"]))
     if doppelt:
-        raise ValueError(f"Kennungen in beiden Teilen: {sorted(doppelt)[:5]}")
+        raise Meldung("msg.case_build.material_db_ids_in_both_parts",
+                      f"Kennungen in beiden Teilen: {doppelt[:5]}", ids=doppelt[:5], id_count=len(doppelt))
     daten["eintraege"] = dict(sorted({**daten["eintraege"], **lokal["eintraege"]}.items()))
     daten["quellen"] = {**daten["quellen"], **lokal["quellen"]}
     daten["regeln"] = {**daten["regeln"], **lokal["regeln"]}

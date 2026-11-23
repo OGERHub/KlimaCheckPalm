@@ -60,7 +60,7 @@ Vergleiche und Webintegration. [Roadmap für Schicht 3](../docs/i18n/roadmap-sch
   Bei fehlenden oder ungültigen Angaben begründet `averaging_reason` das fehlende
   Fenster. PALM 25.10.1 (`d0c15822`), `netcdf_interface_mod.f90`, Abschnitt `xy`,
   schreibt `time_avg` direkt aus der konfigurierten `averaging_interval`.
-  [Zeitangaben in der Anleitung](../docs/web/anleitung.md)
+  [Zeitangaben in der Anleitung](../docs/web/de/anleitung.md)
 - Verwendete Originaldateien werden mit ihrem Pfad relativ zum Jobordner und
   SHA-256 belegt. Die Erzeugung prüft diese Hashes vor dem Lesen und unmittelbar
   vor Ausgabe des Berichts erneut. Der Oberflächenmodus erhält den
@@ -71,10 +71,12 @@ Vergleiche und Webintegration. [Roadmap für Schicht 3](../docs/i18n/roadmap-sch
 Aus der Repository-Wurzel:
 
 ```bash
-PYTHONPATH=web python3 -m klimacheck_web.run_report <fall> --output-dir <ziel>
+PYTHONPATH=web python3 -m klimacheck_web.run_report <fall>
 ```
 
 `--jobs` wählt die Jobwurzel, `--report-version` eine Berichtsfassung.
+`--output-dir <ziel>` setzt das Ziel für den Aufruf. Die Vorgabe ist `KC_REPORTS`,
+sonst `KC_DATEN/berichte/`.
 Das Ziel liegt außerhalb des Quelljobs. Der Aufruf erzeugt dort einen Ordner
 mit dem Stamm `<case_id>_report_v3_r1` sowie gleichnamige Dateien mit
 `.json`, `.de.html`, `.en.html` und `.sha256`. Die drei Inhalte werden in der
@@ -83,6 +85,52 @@ erneuter Validierung des gespeicherten JSON aus diesem erzeugt. Für alle in
 dieser Ausgabe verwendeten Schlüssel müssen DE und EN mit passenden
 Platzhaltern vollständig vorliegen. Das JSON-Schema schreibt
 `PYTHONPATH=web python3 -m klimacheck_web.report_data --write-schema` neu.
+
+## Bericht beim Ablegen
+
+Der gemeinsame Ablagebefehl für fertig markierte Einzel- und Batchläufe
+erzeugt und prüft den Einzelbericht in einem temporären Ergebnisordner. Die
+vier Paketdateien liegen unter `berichte/<berichtsstamm>/` im Ergebnisordner
+und stehen mit ihren SHA-256-Werten in `ablage.json`. Existiert bereits ein
+publiziertes Paket mit derselben Schemaversion, erhält die neu erzeugte
+Fassung die nächste Revisionsnummer.
+
+Der Ergebnisordner erscheint am Zielpfad erst mit dem geprüften Paket und
+dem Ablagemanifest. Bei einem Fehler in der Berichtserzeugung protokolliert
+der Ablagebefehl den Fehler und meldet einen Fehlerstatus. Der Lauf behält
+seinen Abschlussmarker `FERTIG`. Ein erneuter Aufruf kann die Ablage
+nachholen. Bereits abgelegte Läufe behalten ihren Archivstand.
+
+## Webabruf
+
+Die Laufliste und die Laufnotiz zeigen den Berichtslink, wenn ein vollständiges
+Berichtspaket oder ein älterer Laufbericht vorliegt. Der Webserver sucht im
+Ergebnisarchiv und im Publikationsordner `KC_REPORTS`, sonst
+`KC_DATEN/berichte/`. Je Fall gewinnt unter den vollständigen Paketen die
+höchste unterstützte Schemaversion und darin die höchste Berichtsfassung.
+Bei gleicher Fassung gilt das archivierte Paket. Beim Abruf prüft der Server
+das Paketmanifest sowie das JSON mit Fallkennung und Version.
+
+- `GET /api/lauf/bericht?fall=<fall>` öffnet die gespeicherte HTML-Fassung anhand
+  der Sprachwahl. `sprache=de` beziehungsweise `sprache=en` kann ausdrücklich
+  gewählt werden. Der HTTP-Kopf `Content-Language` nennt die gelieferte Sprache.
+- `datei=json` liefert das Berichts-JSON und `datei=sha256` das dazugehörige
+  Manifest. Dieselben Leserechte des Modelllaufs gelten für alle Dateien.
+- Steht nur ein 1.0-Bericht zur Verfügung, liefert die HTML-Route die vorhandene
+  deutsche Datei aus Job oder Archiv. Die Laufübersicht weist in diesem Fall auf
+  die deutsche Fassung hin.
+
+## Ergebnis-ZIP
+
+Beim Download abgelegter Ergebnisse enthält das ZIP das Einzelberichtspaket
+unter `<fall>/berichte/<berichtsstamm>/`. Enthalten sind das
+JSON, beide HTML-Fassungen und ihr SHA-256-Manifest. Vor dem Packen prüft der
+Server die Fallkennung, die Berichtsversion und die Prüfsummen der Dateien, die
+er ins ZIP schreibt.
+
+Das Ergebnisarchiv liefert die abgelegten Dateien und ihr Manifest
+`ablage.json`. Ein nachträglich publizierter Einzelbericht kann zusätzlich
+ins ZIP aufgenommen werden. Er ist über sein eigenes Manifest prüfbar.
 
 Die Prüfung `python3 -m unittest web.tests.test_run_report` deckt Schema,
 Berichtserzeugung, Zeitbezug, Originalprüfsummen und fehlende

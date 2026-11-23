@@ -111,6 +111,21 @@ class SingleRunReport(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "outside the source"):
             run_report.create_report(self.job, "demo", self.job / "reports")
 
+    def test_publication_prefers_latest_complete_bundle_and_verifies_it(self):
+        self.prepare()
+        first = run_report.create_report(self.job, "demo", self.output)
+        current = run_report.create_report(self.job, "demo", self.output, report_version=10)
+        incomplete = self.output / f"demo_report_v{report_data.SCHEMA_VERSION}_r11"
+        incomplete.mkdir()
+        (incomplete / f"{incomplete.name}.de.html").write_text("partial")
+        self.assertEqual(run_report.published_report(self.output, "demo"), current)
+        self.assertIsNone(run_report.published_report(self.output, "other"))
+        self.assertEqual(run_report.verify_report_files(first)["json"].parent, first)
+        en = run_report.verify_report_files(current)["en.html"]
+        en.write_bytes(en.read_bytes() + b"changed")
+        with self.assertRaisesRegex(ValueError, "Prüfsummen"):
+            run_report.verify_report_files(current)
+
     def test_model_time_zero_without_readable_absolute_reference(self):
         self.prepare(units="seconds since invalid", local_reference=None)
         target = run_report.create_report(self.job, "demo", self.output)

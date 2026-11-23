@@ -126,7 +126,7 @@ hal2 per ssh bedient wird).
 Der Tunnel stellt die Anfragen über `127.0.0.1` zu. uvicorn setzt dann in der Voreinstellung die Absenderadresse
 aus `X-Forwarded-For` (`proxy_headers`, `FORWARDED_ALLOW_IPS=127.0.0.1,::1`), die Anwendung sieht also schon die
 öffentliche Adresse. Damit die Absicherung weder daran noch an `KC_PUBLIC_MODE` allein hängt
-([Befund und Korrektur](../verteilter-betrieb.md#7-schutz)):
+([Befund und Korrektur](../../verteilter-betrieb.md#7-schutz)):
 
 - **Tunnel ist nie lokal.** Trägt eine Anfrage einen Kopf `Cf-Connecting-Ip`, `Cf-Ray`, `X-Forwarded-For` oder
   `Forwarded`, gilt sie nicht als Anfrage vom Rechner selbst (`zugang.lokal`). Im LAN-Modus braucht sie dann den
@@ -159,7 +159,7 @@ verlangt öffentlich HTTPS und Konten statt eines gemeinsamen Schlüssels über 
 | Mesh-VPN (WireGuard-basiert), App auf hal2 und jedem Client | kleines festes Team; KlimaCheck unverändert |
 | Tunnel von hal2 zu einem gemieteten Server mit HTTPS und Anmeldung | breiter Zugang; braucht Konten in KlimaCheck |
 | Tunnel-Dienst eines Anbieters | schnell; Verkehr über den Anbieter, Datenschutz prüfen |
-| Ergebnisse (Schicht 2, [Ablage](../ablage.md)) statisch spiegeln | nur Lesen und Herunterladen |
+| Ergebnisse (Schicht 2, [Ablage](../../ablage.md)) statisch spiegeln | nur Lesen und Herunterladen |
 | Weboberfläche auf einer VM im Rechenzentrum, Rechnen auf hal2 | Dauerbetrieb; wieder HRZ |
 
 Vorschlag: Mesh-VPN für das Team plus statische Spiegelung; öffentlicher Zugang (Schulklassen) als eigenes
@@ -182,8 +182,8 @@ Sicherheitsprüfung und tatsächliche Inbetriebnahme sind getrennte offene Arbei
 Die folgenden administrativen Befehle beschreiben die manuelle Betreiberaufgabe,
 keine Freigabe für Agenten. Für Agenten gilt generell: keine Rechteerhöhung,
 keine privilegierte Verfügbarkeitsprobe und keine Aufforderung zur Passworteingabe
-([Arbeitsregeln](../../AGENTS.md#arbeitsweise)). Vorfall und offene Threaddiagnose
-stehen in der [Arbeitsfortsetzung](../arbeitsfortsetzung.md).
+([Arbeitsregeln](../../../AGENTS.md#arbeitsweise)). Vorfall und offene Threaddiagnose
+stehen in der [Arbeitsfortsetzung](../../arbeitsfortsetzung.md).
 
 ### Gemeinsame Dienstbefehle
 
@@ -239,7 +239,7 @@ Cloudflare-Tunnel heißt `cloudflared.service` und läuft als Systemdienst.
 `Restart=on-failure` startet einen beendeten fehlerhaften Prozess neu; ein lebender,
 aber verbindungsloser Prozess löst das nicht aus. `WatchdogSec` allein genügt
 ebenfalls nicht, denn dafür müsste der überwachte Dienst selbst passende
-Lebenszeichen senden. Grundlage: [systemd-Dokumentation](../literatur/literatur.md#systemd_service).
+Lebenszeichen senden. Grundlage: [systemd-Dokumentation](../../literatur/literatur.md#systemd_service).
 
 Die neuen Vorlagen ergänzen den Nutzerdienst `klimacheck-web.service` sowie
 getrennte Watchdogs für Webserver und Tunnel. Sie sind erst nach Installation
@@ -292,7 +292,7 @@ RAM und Linux-PSI für CPU/Speicher/I/O. Es werden keine Antwortkörper, Tokens,
 Personenkennungen oder Modellfelder protokolliert. Erfolgte Anfragen werden als
 Zählerdifferenz mitgeführt, damit fehlende Registrierungsnachrichten nicht mehr
 als Beweis für einen vollständigen Ausfall behandelt werden. Die Cloudflare-
-Metrikdefinition stammt aus der [Primärdokumentation](../literatur/literatur.md#cloudflare_tunnel_observability).
+Metrikdefinition stammt aus der [Primärdokumentation](../../literatur/literatur.md#cloudflare_tunnel_observability).
 
 PSI-Schutzvorgaben: CPU-Warteanteil mindestens 50 %, voller Speicherdruck mindestens
 5 %, voller I/O-Druck mindestens 20 % oder weniger als 20 % des Gesamtrams real

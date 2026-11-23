@@ -1,4 +1,5 @@
-"""Ablegen in den Datenordner (Schicht 2) und Rohpaket mit Prüfung (Schicht 3); ohne netCDF4 und rasterio."""
+"""Ablegen in den Datenordner (Schicht 2) und Rohpaket mit Prüfung (Schicht 3)."""
+import hashlib
 import json
 import subprocess
 import sys
@@ -10,10 +11,14 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
+import numpy as np
+from netCDF4 import Dataset
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "site" / "gemeinsam" / "scripts"))
-from klimacheck_web import ablegen, export  # noqa: E402
+from klimacheck_web import ablegen, export, run_report  # noqa: E402
+from klimacheck_core import fallrezept  # noqa: E402
 import lauf_paket  # noqa: E402
 from test_bericht import falsches_feld, falsches_meta, job  # noqa: E402
 from klimacheck_web import ergebnisse  # noqa: E402
@@ -23,7 +28,17 @@ def fertig(wurzel: Path, fall: str, sid: str = "s") -> Path:
     j = job(wurzel, fall, 0.0)
     fj = json.loads((j / f"{fall}_fall.json").read_text()); fj["standort_id"] = sid
     (j / f"{fall}_fall.json").write_text(json.dumps(fj))
-    (j / "OUTPUT").mkdir(); (j / "OUTPUT" / f"{fall}_xy.000.nc").write_bytes(b"CDF\x02 roh")
+    np.save(j / f"{fall}_kern.npy", np.ones((2, 2), dtype=bool))
+    (j / "OUTPUT").mkdir()
+    with Dataset(j / "OUTPUT" / f"{fall}_xy.000.nc", "w") as nc:
+        for dim, count in (("time", 1), ("z", 1), ("y", 2), ("x", 2)):
+            nc.createDimension(dim, count)
+        time = nc.createVariable("time", "f8", ("time",))
+        time.units = "seconds since 2026-06-27 07:00:00 +00"
+        time[:] = [0]
+        temp = nc.createVariable("tsurf*_xy", "f8", ("time", "z", "y", "x"))
+        temp.units = "K"
+        temp[:] = 303.15
     (j / "FERTIG").write_text("")
     return j
 
@@ -66,8 +81,11 @@ class Ablegen(unittest.TestCase):
                 subprocess.run(["git", "-C", str(daten), "config", k, v], check=True)
             (daten / "fremd.txt").write_text("nicht anfassen")
             j = fertig(jobs, "a")
-            for name in ("a_rezept.json", "a_kennzeichnung.json", "a_antrieb_reihe.json", "a_domain.nc"):
+            for name in ("a_kennzeichnung.json", "a_antrieb_reihe.json", "a_domain.nc"):
                 (j / name).write_text(json.dumps({"test": name}))
+            fallrezept.speichern(fallrezept.vorbereiten(
+                fall="a", jobs=jobs, eingaben={"quelle": str(j / "a_domain.nc")}, werte={"modus": "les"},
+            ))
             sp = SimpleNamespace(k=SimpleNamespace(jobs=jobs, daten=daten))
             r = ablegen.ablegen(sp, "a", git=True)
             ziel = daten / "projekte" / "s" / "ergebnisse" / "a"
@@ -80,9 +98,37 @@ class Ablegen(unittest.TestCase):
                 self.assertIn("lauf/"+name, m["dateien"])
             self.assertIn("analyse/utci.tif", m["dateien"])
             self.assertEqual(m["bericht_sha256"], ablegen.br.sha256(jobs / "a" / "a_bericht.json"))
+            bundle = run_report.published_report(ziel / "berichte", "a")
+            self.assertIsNotNone(bundle)
+            for path in run_report.verify_report_files(bundle).values():
+                self.assertEqual(m["dateien"][path.relative_to(ziel).as_posix()], hashlib.sha256(path.read_bytes()).hexdigest())
             st = subprocess.run(["git", "-C", str(daten), "status", "--short"], capture_output=True, text=True).stdout
             self.assertEqual(st.strip(), "?? fremd.txt")          # nur der Ergebnisordner wurde eingetragen
             self.assertEqual(ablegen.ablegen(sp, "a")["status"], "schon abgelegt")
+
+    def test_berichtsfehler_bleibt_wiederholbar(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            jobs, daten = root / "JOBS", root / "daten"
+            j = fertig(jobs, "a")
+            maske = j / "a_kern.npy"
+            quelle = maske.read_bytes()
+            maske.unlink()
+            sp = SimpleNamespace(k=SimpleNamespace(jobs=jobs, daten=daten))
+            ziel = ablegen.ziel_ordner(daten, j, "a")
+            with mock.patch("klimacheck_web.speicher.Speicher", return_value=sp):
+                self.assertEqual(ablegen.main(["a"]), 1)
+            self.assertTrue((j / "FERTIG").is_file())
+            self.assertFalse(ziel.exists())
+            self.assertEqual(list(ziel.parent.iterdir()), [])
+            maske.write_bytes(quelle)
+            with ThreadPoolExecutor(max_workers=2) as pool, mock.patch.object(
+                run_report, "create_report", wraps=run_report.create_report
+            ) as erstellen:
+                ergebnisse = list(pool.map(lambda _: ablegen.ablegen(sp, "a"), range(2)))
+            self.assertCountEqual([r["status"] for r in ergebnisse], ["abgelegt", "schon abgelegt"])
+            self.assertEqual(erstellen.call_count, 1)
+            self.assertEqual(maske.read_bytes(), quelle)
 
     def test_herunterladen(self):
         """lieferung.py: Stand, ZIP der Ergebnisse, Rohpaket im Hintergrund (lauf_paket.py)."""
@@ -102,9 +148,15 @@ class Ablegen(unittest.TestCase):
             ablegen.ablegen(sp, "a")
             st = lieferung.stand(sp, "a")
             self.assertEqual(st["ergebnisse"]["ordner"], "projekte/s/ergebnisse/a")
+            archive = daten / st["ergebnisse"]["ordner"]
+            bundle = archive / "berichte" / st["ergebnisse"]["einzelbericht"]
             z = lieferung.ergebnisse_zip(sp, "a")
             try:
-                namen = zipfile.ZipFile(z).namelist()
+                with zipfile.ZipFile(z) as paket:
+                    namen = paket.namelist()
+                    self.assertEqual(len(namen), len(set(namen)))
+                    for bericht in run_report.verify_report_files(bundle).values():
+                        self.assertEqual(paket.read("a/" + bericht.relative_to(archive).as_posix()), bericht.read_bytes())
             finally:
                 z.unlink()
             self.assertIn("a/ablage.json", namen)

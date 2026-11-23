@@ -18,7 +18,7 @@ from test_bericht import falsches_feld, falsches_meta  # noqa: E402
 def speicher(jobs: Path, daten: Path):
     o = SimpleNamespace(k=SimpleNamespace(jobs=jobs, daten=daten), log=[])
     o.protokolliere = lambda a, **d: o.log.append((a, d))
-    for n in ("_fall", "lauf_notiz", "lauf_notiz_schreiben", "lauf_bericht_datei"):
+    for n in ("_fall", "_lauf_bericht_quelle", "lauf_notiz", "lauf_notiz_schreiben", "lauf_bericht_datei"):
         setattr(o, n, getattr(Speicher, n).__get__(o))
     return o
 
@@ -64,10 +64,14 @@ class Ablauf(unittest.TestCase):
             ziel = Path(r["ziel"])
             self.assertEqual((ziel / "notiz.md").read_text(), (j / "a_notiz.md").read_text())
             self.assertNotIn("notiz.md", json.loads((ziel / "ablage.json").read_text())["dateien"])
+            berichte = {sprache: sp.lauf_bericht_datei("a", sprache=sprache) for sprache in ("de", "en")}
+            vorher = {sprache: datei.read_bytes() for sprache, datei in berichte.items()}
             n = sp.lauf_notiz_schreiben("a", "zweite Fassung", "Vergleich", ["wandfix", "duplikat"])
             self.assertEqual((n["text"], n["tags"], n["bericht"]), ("zweite Fassung", ["wandfix", "duplikat"], True))
             self.assertIn("zweite Fassung", (ziel / "notiz.md").read_text())        # Ablage folgt der Änderung
-            self.assertEqual(sp.lauf_bericht_datei("a").name, "a_bericht.html")
+            for sprache, datei in berichte.items():
+                self.assertEqual(sp.lauf_bericht_datei("a", sprache=sprache), datei)
+                self.assertEqual(datei.read_bytes(), vorher[sprache])
             self.assertEqual(sp.log[-1][0], "lauf_notiz")
             with self.assertRaises(ValueError):
                 sp.lauf_notiz("../a")

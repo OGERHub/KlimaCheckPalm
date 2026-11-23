@@ -9,21 +9,27 @@ from pathlib import Path
 import tempfile
 import uuid
 
-from . import profile
+from klimacheck_core.meldungen import Meldung
+
+from . import profile, sprachmodul
 
 
 def entwurf(d):
     if not isinstance(d, dict) or set(d) != {"titel", "text", "link"}:
-        raise ValueError("Neuigkeit benötigt Titel, Text und Hilfelink")
+        raise Meldung("msg.news.fields_required", "Neuigkeit benötigt Titel, Text und Hilfelink")
     for k, grenze in (("titel", 160), ("text", 12000), ("link", 160)):
-        if not isinstance(d[k], str) or len(d[k]) > grenze:
-            raise ValueError("Ungültige Neuigkeit: " + k)
-    if not d["titel"].strip() or not d["text"].strip():
-        raise ValueError("Titel und Text dürfen nicht leer sein")
+        feld = {"titel": "news.title", "text": "news.text", "link": "news.link"}[k]
+        if not isinstance(d[k], str):
+            raise Meldung("msg.common.text_required", "Ungültige Neuigkeit: " + k, field=feld)
+        if len(d[k]) > grenze:
+            raise Meldung("msg.common.too_long", "Ungültige Neuigkeit: " + k, field=feld, max_length=grenze)
+    for k, feld in (("titel", "news.title"), ("text", "news.text")):
+        if not d[k].strip():
+            raise Meldung("msg.common.field_required", "Titel und Text dürfen nicht leer sein", field=feld)
     # Ausschließlich lokale Hilfe, keine fremden Seiten oder ausführbaren URLs.
     import re
     if d["link"] and not re.fullmatch(r"/hilfe(?:#[a-z0-9_-]+)?", d["link"]):
-        raise ValueError("Hilfelink muss auf /hilfe oder einen Hilfeabschnitt verweisen")
+        raise Meldung("msg.news.help_link_invalid", "Hilfelink muss auf /hilfe oder einen Hilfeabschnitt verweisen")
     return {k: v.strip() for k, v in d.items()}
 
 
@@ -33,34 +39,53 @@ class Neuigkeiten:
 
     def _lesen(self):
         if not self.datei.exists():
-            return {"entwurf": {"titel": "Eigene Szenarien und geschützte Referenzen",
-                    "text": "Neue Szenarien gehören Ihrem Zugang. Bearbeiten Sie geschützte Referenzen als eigene Kopie. Typ und Tags erleichtern die Übersicht. Vor Änderungen werden Szenarioversionen gesichert; fertige Ergebnisse kann die Administration lesend freigeben.",
-                    "link": "/hilfe#betrieb"}, "veroeffentlicht": None}
+            return {"entwurf": self._vorlage(), "veroeffentlicht": None}
+        try:
+            return self._gespeichert()
+        except (OSError, ValueError) as e:
+            diagnose = e.code + ": " + str(e.params) if isinstance(e, Meldung) else str(e)
+            raise Meldung("msg.news.file_invalid", "Neuigkeitendatei ist ungültig",
+                          nur_protokoll={"diagnostic_detail": diagnose}) from e
+
+    def _gespeichert(self):
         d = json.loads(self.datei.read_text(encoding="utf-8"))
         if not isinstance(d, dict) or set(d) != {"entwurf", "veroeffentlicht"}:
-            raise ValueError("Neuigkeitendatei ist ungültig")
+            raise ValueError("Expected draft and publication in the news file")
         entwurf(d["entwurf"])
         v = d["veroeffentlicht"]
         if v is not None:
             if not isinstance(v, dict) or set(v) != {"titel", "text", "link", "id", "zeit"}:
-                raise ValueError("Veröffentlichung ist ungültig")
+                raise ValueError("Invalid news publication fields")
             entwurf({k: v[k] for k in ("titel", "text", "link")})
             if not isinstance(v["id"], str) or not isinstance(v["zeit"], str):
-                raise ValueError("Veröffentlichungskennung ist ungültig")
+                raise ValueError("Expected text for the publication ID and timestamp")
         return d
 
     def lesen(self):
         with profile._sperre:
             return self._lesen()
 
+    @staticmethod
+    def _vorlage(sprache="de"):
+        return {"titel": sprachmodul.text("ui.news.initial_title", sprache=sprache),
+                "text": sprachmodul.text("ui.news.initial_text", sprache=sprache), "link": "/hilfe#betrieb"}
+
+    def editor(self, sprache):
+        with profile._sperre:
+            d = self._lesen()
+            revision = profile.revision(d)
+            if not self.datei.exists():
+                d["entwurf"] = self._vorlage(sprache)
+            return {"konfiguration": d, "revision": revision}
+
     def speichern(self, inhalt, erwartet, aktion):
         inhalt = entwurf(inhalt)
         if aktion not in ("entwurf", "veroeffentlichen", "zurueckziehen"):
-            raise ValueError("Unbekannte Neuigkeitenaktion")
+            raise Meldung("msg.news.action_unknown", "Unbekannte Neuigkeitenaktion", action=aktion)
         with profile._sperre:
             d = self._lesen()
             if profile.revision(d) != erwartet:
-                raise profile.Konflikt("Neuigkeiten wurden inzwischen geändert; bitte neu laden")
+                raise profile.Konfliktmeldung("msg.news.changed_reload", "Neuigkeiten wurden inzwischen geändert; bitte neu laden")
             d = copy.deepcopy(d)
             d["entwurf"] = inhalt
             if aktion == "veroeffentlichen":

@@ -21,6 +21,8 @@ import time
 import uuid
 from datetime import datetime, timezone
 
+from klimacheck_core.meldungen import Meldung
+
 from . import profile
 from . import zugaenge as za
 
@@ -28,14 +30,13 @@ COOKIE = "kc_nutzer"
 GUELTIG_S = profile.GUELTIG_S
 
 
-class KeinZugang(ValueError):
-    """Keine gültige aktuelle Nutzerzuordnung."""
+KeinZugang = za.KeinZugang
 
 
 def oeffentlich():
     wert = os.environ.get("KC_PUBLIC_MODE", "0")
     if wert not in ("0", "1"):
-        raise ValueError("KC_PUBLIC_MODE muss 0 oder 1 sein")
+        raise Meldung("msg.access.public_mode_invalid", "KC_PUBLIC_MODE muss 0 oder 1 sein", env_var="KC_PUBLIC_MODE", allowed=[0, 1])
     return wert == "1"
 
 
@@ -171,7 +172,7 @@ def pruefe(d):
 
 
 def modell2(d) -> bool:
-    """Nutzerdatei im Zugangsmodell 2 (docs/web/zugaenge.md)?"""
+    """Nutzerdatei im Zugangsmodell 2 (docs/web/de/zugaenge.md)?"""
     return isinstance(d, dict) and d.get("version") == za.VERSION
 
 
@@ -182,7 +183,7 @@ def pruefe_modell(d):
 
 def _nur_modell1(d, was):
     if modell2(d):
-        raise ValueError(f"{was} gibt es im Zugangsmodell 2 nicht mehr (docs/web/zugaenge.md)")
+        raise ValueError(f"{was} gibt es im Zugangsmodell 2 nicht mehr (docs/web/de/zugaenge.md)")
 
 
 class Benutzer:
@@ -192,17 +193,23 @@ class Benutzer:
     def _lesen(self):
         if not self.datei.exists():
             return {"benutzer": {}}
-        d = json.loads(self.datei.read_text(encoding="utf-8"))
-        return za.pruefe(d) if modell2(d) else pruefe(d)
+        try:
+            d = json.loads(self.datei.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError) as e:
+            raise za.nutzerdateifehler(str(e)) from e
+        if not isinstance(d, dict):
+            raise za.nutzerdateifehler("Expected a JSON object")
+        return pruefe_modell(d)
 
     def verwalten(self, aktion, q, profil_ids, erwartet=None):
         """Admin-Aktion im Zugangsmodell 2; atomar, mit Revisionsprüfung."""
         with profile._sperre:
             d = self._lesen()
             if not modell2(d):
-                raise ValueError("Die Zugangsverwaltung braucht das Zugangsmodell 2 (scripts/zugaenge_migrieren.py)")
+                raise za.nutzerdateifehler("Account administration requires model 2",
+                                          "Die Zugangsverwaltung braucht das Zugangsmodell 2 (scripts/zugaenge_migrieren.py)")
             if erwartet is not None and profile.revision(d) != erwartet:
-                raise profile.Konflikt("Zugänge wurden inzwischen geändert; bitte neu laden")
+                raise profile.Konfliktmeldung("msg.access.changed_reload", "Zugänge wurden inzwischen geändert; bitte neu laden")
             aus = za.verwalten(d, aktion, q, set(profil_ids))
             self._schreiben(aus["daten"])
             return aus
@@ -213,7 +220,7 @@ class Benutzer:
             d = self._lesen()
             z = za.nach_id(d, akteur["id"]) if modell2(d) else None
             if z is None or not za.projekt_anlegen_erlaubt(d, z, vorlage):
-                raise KeinZugang("Diese Vorlage ist für den Zugang nicht freigegeben")
+                raise KeinZugang("msg.access.template_not_permitted", "Diese Vorlage ist für den Zugang nicht freigegeben")
             za.projekt_eintragen(d, z, sid, vorlage, titel)
             self._schreiben(za.pruefe(d))
 
@@ -230,13 +237,13 @@ class Benutzer:
             if modell2(d):
                 z = za.nach_id(d, zugang_id)
                 if z is None:
-                    raise KeinZugang("Zugang nicht gefunden")
+                    raise KeinZugang("msg.access.access_not_found", "Zugang nicht gefunden")
                 z["hinweise"] = eintrag
                 self._schreiben(za.pruefe(d))
             else:
                 n = d["benutzer"].get(kennung)
                 if n is None:
-                    raise KeinZugang("Zugang nicht gefunden")
+                    raise KeinZugang("msg.access.access_not_found", "Zugang nicht gefunden")
                 n["hinweise"] = eintrag
                 self._schreiben(pruefe(d))
         return eintrag
@@ -267,9 +274,9 @@ class Benutzer:
             _nur_modell1(d, "Der Arbeitsraum alter Art")
             n = d["benutzer"].get(kennung, {})
             if n.get("zugangs_id") != uid or not n.get("konto", {}).get("freigegeben"):
-                raise KeinZugang("Das Konto ist nicht mehr freigegeben")
+                raise KeinZugang("msg.access.login_required", "Das Konto ist nicht mehr freigegeben")
             if referenz not in d.get("referenzen", []):
-                raise KeinZugang("Die Vorlage ist nicht mehr als Referenz freigegeben")
+                raise KeinZugang("msg.access.template_not_permitted", "Die Vorlage ist nicht mehr als Referenz freigegeben")
             raeume = d.setdefault("arbeitsraeume", {})
             if projekt in raeume:
                 raise ValueError("Der Arbeitsraum ist bereits zugeordnet")
@@ -332,12 +339,12 @@ class Benutzer:
             if modell2(d) and akteur["id"] not in ("admin", "lan"):
                 z = za.nach_id(d, akteur["id"])
                 if z is None or z.get("beobachter") or not za.szenario_anlegen_erlaubt(d, z, projekt):
-                    raise KeinZugang("Neue Szenarien nur im eigenen Projekt oder in Legacy")
+                    raise KeinZugang("msg.access.scenario_create_own_project_only", "Neue Szenarien nur im eigenen Projekt oder in Legacy")
             elif akteur["id"] not in ("admin", "lan"):
                 n = d["benutzer"][akteur["kennung"]]
                 eigener_raum = d.get("arbeitsraeume", {}).get(projekt) == akteur["id"] and n.get("konto", {}).get("freigegeben")
                 if (projekt not in n["projekte"] and not eigener_raum) or zugangs_id(akteur["kennung"], n) != akteur["id"]:
-                    raise KeinZugang("Zugang oder Projektzuordnung inzwischen geändert")
+                    raise KeinZugang("msg.access.assignment_changed", "Zugang oder Projektzuordnung inzwischen geändert")
                 n["zugangs_id"] = akteur["id"]
                 grenzen = n.get("szenarien", {})
                 if projekt in grenzen:
@@ -346,7 +353,7 @@ class Benutzer:
                             grenzen[projekt][art].append(szenario)
             key = projekt + "/" + szenario
             if key in d.get("szenarioeigentum", {}):
-                raise ValueError("Für dieses Szenario ist bereits ein Ersteller erfasst")
+                raise Meldung("msg.access.scenario_creator_exists", "Für dieses Szenario ist bereits ein Ersteller erfasst")
             typ, tags = szenariokennung(typ, tags)
             d.setdefault("szenarioeigentum", {})[key] = {**eigentum(akteur, kopie_von), "typ": typ, "tags": tags}
             self._schreiben(pruefe_modell(d))
@@ -372,7 +379,7 @@ class Benutzer:
 
     def archivieren(self, akteur, feld, key, archiviert):
         if feld not in ("szenarioeigentum", "laufordnung") or type(archiviert) is not bool:
-            raise ValueError("Ungültige Archivaktion")
+            raise Meldung("msg.access.archive_action_invalid", "Ungültige Archivaktion")
         with profile._sperre:
             d = self._lesen()
             e = d.get(feld, {}).get(key)
@@ -382,11 +389,11 @@ class Benutzer:
                 sid = key.split("/", 1)[0] if feld == "szenarioeigentum" else None
                 eigentuemer = bool(z and sid and za.rolle(d, z, sid) == "eigentum")
                 if feld == "laufordnung" and key in d["legacy"]["stamm_laeufe"]:
-                    raise profile.Verboten("Läufe des Legacy-Stamms bleiben in der Übersicht")
+                    raise profile.Verbotenmeldung("msg.access.legacy_runs_not_archivable", "Läufe des Legacy-Stamms bleiben in der Übersicht")
             if not akteur["admin"] and not eigentuemer and (not e or e["ersteller_id"] != akteur["id"]):
-                raise profile.Verboten("Nur eigene Arbeiten können archiviert werden")
+                raise profile.Verbotenmeldung("msg.access.archive_own_only", "Nur eigene Arbeiten können archiviert werden")
             if e is None:
-                e = eigentum({"id": "altbestand", "kennung": "Altbestand – Ersteller nicht erfasst"})
+                e = eigentum({"id": "altbestand", "kennung": "legacy_unknown"})
                 if feld == "laufordnung":
                     e["freigegeben"] = True
                 d.setdefault(feld, {})[key] = e
@@ -415,7 +422,7 @@ class Benutzer:
 def _signatur(inhalt, token):
     geheim = profile.sitzungsschluessel()
     if not geheim:
-        raise KeinZugang("Sitzungsschlüssel ist nicht eingerichtet")
+        raise KeinZugang("msg.access.session_key_missing", "Sitzungsschlüssel ist nicht eingerichtet", env_var="KC_SITZUNG_SCHLUESSEL")
     schluessel = hmac.new(geheim.encode(), b"kc-nutzer-schluessel:\0" + token.encode(), hashlib.sha256).digest()
     return hmac.new(schluessel, ("kc-nutzer:v1:" + inhalt).encode(), hashlib.sha256).hexdigest()
 
@@ -435,7 +442,7 @@ def szenariokennung(typ, tags):
     from klimacheck_core.laufkennzeichnung import pruefen
     typ, tags = pruefen(typ, tags)
     if typ is None or not tags:
-        raise ValueError("Für neue Szenarien sind Typ und mindestens ein Tag erforderlich")
+        raise Meldung("msg.access.scenario_type_and_tag_required", "Für neue Szenarien sind Typ und mindestens ein Tag erforderlich")
     return typ.casefold(), tags
 
 
@@ -465,7 +472,7 @@ def anmelden(d, eingabe, konfiguration):
         if hmac.compare_digest(eingabe.encode(), n["token"].encode()):
             treffer = (kennung, n)
     if (treffer is None or treffer[1]["profil"] not in konfiguration["profile"] or not anmeldung_erlaubt(treffer[1])):
-        raise KeinZugang("Zugangstoken ungültig oder kein gültiges Profil zugeordnet")
+        raise KeinZugang("msg.access.legacy_token_rejected", "Zugangstoken ungültig oder kein gültiges Profil zugeordnet")
     kennung, n = treffer
     inhalt = base64.urlsafe_b64encode(json.dumps({"kennung": kennung, "revision": n["sitzungsrevision"],
         "bis": int(time.time()) + GUELTIG_S}, ensure_ascii=False, separators=(",", ":")).encode()).decode().rstrip("=")
@@ -509,7 +516,7 @@ def aufloesen(d, cookie, konfiguration):
                     "projekt": n["projekt"], "startszenario": n["startszenario"], "projekte": n["projekte"],
                     **({"szenarien": n["szenarien"]} if "szenarien" in n else {})})}
     except (ValueError, KeyError, TypeError, UnicodeError, OverflowError):
-        raise KeinZugang("Anmeldung erforderlich oder Nutzerprofil nicht mehr verfügbar") from None
+        raise KeinZugang("msg.access.login_required", "Anmeldung erforderlich oder Nutzerprofil nicht mehr verfügbar") from None
 
 
 SEITE = """<!doctype html><html lang="de"><head><meta charset="utf-8">

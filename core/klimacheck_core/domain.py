@@ -24,6 +24,7 @@ from dataclasses import replace
 
 import numpy as np
 
+from .meldungen import Laufzeitfehler, Meldung
 from .standort import Baum, Standort, modell_zu_welt, welt_zu_modell
 
 
@@ -72,7 +73,8 @@ def vertikales_gitter(hmax: float, dz: float = 1.0, fein_puffer: float = 5.0,
     Streckung über Gelände plus Oberkante plus nscl_free (3) Ebenen beginnt (setup_staticdriver.py).
     """
     if faktor > 1.12:
-        raise ValueError("Streckfaktor über 1,12 (PALM-Doku: Diskretisierungsfehler)")
+        raise Meldung("msg.case_build.stretch_factor_too_large",
+                      "Streckfaktor über 1,12 (PALM-Doku: Diskretisierungsfehler)", max=1.12, stretch_factor=float(faktor))
     level = math.ceil((hmax + relief + fein_puffer) / dz) * dz     # ganzzahliges Vielfaches von dz
     if level <= 1.5 * dz:
         level = 2 * dz                                             # PAC0216: nicht in der Bodenschicht
@@ -86,7 +88,7 @@ def vertikales_gitter(hmax: float, dz: float = 1.0, fein_puffer: float = 5.0,
         nz += 1
     zm = _zu_palmmeteo(dz, nz, level, faktor, dz_max)
     if np.max(np.abs(zu - zm)) > 0.1 * dz:
-        raise RuntimeError("Höhenstufen PALM und PALM-meteo weichen ab (DRV0005)")
+        raise Laufzeitfehler("msg.case_build.vertical_levels_mismatch_palm_meteo", "Höhenstufen PALM und PALM-meteo weichen ab (DRV0005)")
     oben = zu[-1] + dz_oben / 2.0
     return {
         "dz": dz, "nz": nz, "dz_stretch_level": level, "dz_stretch_factor": faktor,
@@ -150,7 +152,9 @@ def ausschneiden(s: Standort, z0: int, z1: int, s0: int, s1: int) -> Standort:
     """
     ny, nx = s.form
     if not (0 <= z0 < z1 <= ny and 0 <= s0 < s1 <= nx):
-        raise ValueError(f"Ausschnitt {[z0, z1, s0, s1]} außerhalb des Rasters {s.form}")
+        raise Meldung("msg.case_build.subset_outside_raster",
+                      f"Ausschnitt {[z0, z1, s0, s1]} außerhalb des Rasters {s.form}",
+                      subset=[int(z0), int(z1), int(s0), int(s1)], shape=list(s.form))
     z = s.zelle
     u0, v0 = s0 * z, (ny - z1) * z                     # neue Modellecke im alten Modellrahmen
     u1, v1 = s1 * z, (ny - z0) * z

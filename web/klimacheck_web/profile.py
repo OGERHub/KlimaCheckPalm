@@ -19,6 +19,12 @@ import time
 from contextvars import ContextVar
 from pathlib import Path
 
+from klimacheck_core.fallrezept import RECHNUNGSFELDER
+from klimacheck_core.meldungen import Laufzeitfehler, Meldung
+from klimacheck_core.szenario import PALMBAUMFELDER
+
+from . import wertelisten
+
 REPO = Path(__file__).resolve().parents[2]
 ASSISTENT_SCHRITTE = {"ueberblick", "modell", "wetter", "rechnung", "pruefen"}
 ASSISTENT_GRAFIKEN = {"", "gebaeude", "utci", "begruenung", "baum", "palmbaum", "tiefe", "oberflaeche", "wind", "bilanz", "luft", "mrt", "vegetation"}
@@ -52,11 +58,30 @@ AUSWERTUNGEN = {"utci": "UTCI", "pt": "PT (nicht PET)", "mrt": "Tₘᵣₜ", "of
                 "luft": "Lufttemperatur", "wind": "Wind", "bilanz": "Energiebilanz",
                 "tiefe": "Bodentemperatur nach Tiefe", "schatten": "Schattenwurf und Sonnenstunden",
                 "weitere": "Weitere PALM-Ausgaben"}
-_sperre = threading.Lock()
+_sperre = threading.RLock()
 
 
 class Verboten(ValueError):
     """Eine Webaktion ist im aktuellen Unterrichtsprofil nicht freigegeben."""
+
+
+class Verbotenmeldung(Meldung, Verboten):
+    """Lokalisierte Meldung für eine verweigerte Aktion."""
+
+
+class Strukturfehler(ValueError):
+    """Die Daten entsprechen nicht der Struktur eines Unterrichtsprofils."""
+
+
+def rechenfeld(k):
+    return "simulation." + RECHNUNGSFELDER.get(k, {
+        "antrieb": "forcing_name", "antrieb_reihe": "forcing_series",
+    }.get(k, k))
+
+
+def rechtmeldung(recht, detail):
+    return Verbotenmeldung("msg.access.permission_denied", detail,
+                           permission=wertelisten.RECHTE[recht].removeprefix("permission."))
 
 
 def admin_passwort() -> str:
@@ -78,13 +103,15 @@ def sitzungsschluessel() -> str:
     übergangsweise das Klartext-Adminpasswort wie bisher. Ein neuer Schlüssel beendet alle Sitzungen."""
     s = os.environ.get("KC_SITZUNG_SCHLUESSEL", "")
     if s and len(s) < 32:
-        raise ValueError("KC_SITZUNG_SCHLUESSEL: mindestens 32 Zeichen (scripts/geheimnisse.py sitzungsschluessel)")
+        raise Laufzeitfehler("msg.access.session_key_too_short", "KC_SITZUNG_SCHLUESSEL: mindestens 32 Zeichen (scripts/geheimnisse.py sitzungsschluessel)",
+                             env_var="KC_SITZUNG_SCHLUESSEL", min_length=32)
     return s or admin_passwort()
 
 
 def admin_cookie() -> str:
     if not sitzungsschluessel():
-        raise ValueError("Kein Sitzungsschlüssel: KC_SITZUNG_SCHLUESSEL setzen (scripts/geheimnisse.py sitzungsschluessel)")
+        raise Laufzeitfehler("msg.access.session_key_missing", "Kein Sitzungsschlüssel: KC_SITZUNG_SCHLUESSEL setzen (scripts/geheimnisse.py sitzungsschluessel)",
+                             env_var="KC_SITZUNG_SCHLUESSEL")
     bis = str(int(time.time()) + GUELTIG_S)
     sig = hmac.new(sitzungsschluessel().encode(), ("kc-admin:" + bis).encode(), hashlib.sha256).hexdigest()
     return bis + "." + sig
@@ -117,23 +144,23 @@ def passwort_pruefen(eingabe: str) -> bool:
 
 def _objekt(wert, schluessel, ort):
     if not isinstance(wert, dict) or set(wert) != set(schluessel):
-        raise ValueError(f"{ort}: erwartet {', '.join(schluessel)}")
+        raise Strukturfehler(f"{ort}: erwartet {', '.join(schluessel)}")
 
 
 def _liste(wert, ort, erlaubt=None):
     if wert is None:
         return
     if not isinstance(wert, list) or any(not isinstance(x, str) or not x for x in wert):
-        raise ValueError(f"{ort}: null (= alle) oder Liste von Kennungen")
+        raise Strukturfehler(f"{ort}: null (= alle) oder Liste von Kennungen")
     if len(set(wert)) != len(wert) or (erlaubt is not None and set(wert) - set(erlaubt)):
-        raise ValueError(f"{ort}: doppelte oder unbekannte Kennungen")
+        raise Strukturfehler(f"{ort}: doppelte oder unbekannte Kennungen")
 
 
 def rechenwerte(p):
     r = p["rechnung"]
     gemeinsam = json.loads((REPO / "site/gemeinsam/rechenprofile.json").read_text(encoding="utf-8"))
     if r["profil"] not in gemeinsam or not isinstance(gemeinsam[r["profil"]], dict):
-        raise ValueError(f"Rechenprofil {r['profil']!r} unbekannt")
+        raise Meldung("msg.teaching_profile.compute_profile_unknown", f"Rechenprofil {r['profil']!r} unbekannt", compute_profile=r["profil"])
     aus = {**RECHNUNG, **gemeinsam[r["profil"]], **r["werte"]}
     if p["darstellung"].get("ablauf") == "entdecken":
         aus.update(modus="oberflaeche",ensemble=0)
@@ -144,14 +171,14 @@ def assistent_pruefen(a):
     """Inhalte und Anordnung prüfen; Berechtigungen bleiben davon getrennt."""
     _objekt(a,("titel","einleitung","schritte","beschriftungen") + (("lernmodus",) if "lernmodus" in a else ()),"Assistent")
     if "lernmodus" in a and type(a["lernmodus"]) is not bool:
-        raise ValueError("Assistent: lernmodus braucht true/false")
+        raise Strukturfehler("Assistent: lernmodus braucht true/false")
     def text(v,maximum,leer=True):
         if not isinstance(v,str) or len(v)>maximum or (not leer and not v.strip()):
-            raise ValueError("Assistent: Text fehlt oder ist zu lang")
+            raise Meldung("msg.teaching_profile.assistant_text_invalid", "Assistent: Text fehlt oder ist zu lang", max_length=maximum)
     text(a["titel"],100,False);text(a["einleitung"],2000)
     schritte=a["schritte"]
     if not isinstance(schritte,list) or not 2<=len(schritte)<=5:
-        raise ValueError("Assistent: zwei bis fünf vorhandene Bausteine auswählen")
+        raise Meldung("msg.teaching_profile.assistant_step_count", "Assistent: zwei bis fünf vorhandene Bausteine auswählen", min_count=2, max_count=5)
     ids=[]
     for s in schritte:
         _objekt(s,("baustein","titel","text","grafik") + tuple(k for k in ("abschluss","aktionen") if k in s),"Assistent-Schritt")
@@ -162,16 +189,16 @@ def assistent_pruefen(a):
         if "aktionen" in s:
             _liste(s["aktionen"],"Assistent-Aktionen",ASSISTENT_AKTIONEN)
             if s["aktionen"] is None:
-                raise ValueError("Assistent: Aktionen brauchen eine explizite Liste")
+                raise Strukturfehler("Assistent: Aktionen brauchen eine explizite Liste")
         if not isinstance(s["baustein"],str) or not isinstance(s["grafik"],str) or s["baustein"] not in ASSISTENT_SCHRITTE or s["grafik"] not in ASSISTENT_GRAFIKEN:
-            raise ValueError("Assistent: unbekannter Baustein oder Grafik")
+            raise Strukturfehler("Assistent: unbekannter Baustein oder Grafik")
         text(s["titel"],100,False);text(s["text"],2000);ids.append(s["baustein"])
     if len(set(ids))!=len(ids) or ids[0]!="ueberblick" or ids[-1]!="pruefen":
-        raise ValueError("Assistent: Überblick zuerst, Prüfen zuletzt; jeden Baustein höchstens einmal")
+        raise Meldung("msg.teaching_profile.assistant_step_order", "Assistent: Überblick zuerst, Prüfen zuletzt; jeden Baustein höchstens einmal")
     from klimacheck_core.fallrezept import VORGABEN
     from klimacheck_core.antrieb import ANTRIEB_FELDER
     if not isinstance(a["beschriftungen"],dict) or set(a["beschriftungen"])-set(VORGABEN)-set(ANTRIEB_FELDER):
-        raise ValueError("Assistent: unbekannte Feldbeschriftung")
+        raise Strukturfehler("Assistent: unbekannte Feldbeschriftung")
     for value in a["beschriftungen"].values():
         text(value,120,False)
 
@@ -180,103 +207,109 @@ def pruefe(d):
     """Strenges Schema; unbekannte Schlüssel und nicht endliche Zahlen ablehnen."""
     _objekt(d, ("version", "aktiv", "profile"), "Konfiguration")
     if type(d["version"]) is not int or d["version"] != 1 or not isinstance(d["profile"], dict) or not d["profile"]:
-        raise ValueError("version = 1 und mindestens ein Profil nötig")
+        raise Strukturfehler("version = 1 und mindestens ein Profil nötig")
     if not isinstance(d["aktiv"], str) or d["aktiv"] not in d["profile"]:
-        raise ValueError("Aktives Profil fehlt")
+        raise Meldung("msg.teaching_profile.active_missing", "Aktives Profil fehlt")
     for name, p in d["profile"].items():
         if not re.fullmatch(r"[a-z0-9_]{1,32}", name):
-            raise ValueError("Profilkennung: 1–32 Zeichen a–z, 0–9, _")
+            raise Meldung("msg.teaching_profile.profile_id_invalid", "Profilkennung: 1–32 Zeichen a–z, 0–9, _", max_length=32)
         _objekt(p, ("titel", "darstellung", "unterricht", "rechnung", "rechte"), name)
         if not isinstance(p["titel"], str) or not 1 <= len(p["titel"]) <= 200:
-            raise ValueError(f"{name}: Titel nötig (bis 200 Zeichen)")
+            raise Meldung("msg.teaching_profile.title_length", f"{name}: Titel nötig (bis 200 Zeichen)", profile_id=name, max_length=200)
         a, u, r = p["darstellung"], p["unterricht"], p["rechnung"]
-        _objekt(a, ("modus", "wechsel") + tuple(k for k in ("ablauf","assistent") if k in a), name + ".darstellung")
+        _objekt(a, ("modus", "wechsel") + tuple(k for k in ("ablauf", "assistent", "kartentitel") if k in a),
+                name + ".darstellung")
+        if a.get("kartentitel", "study_area") not in ("study_area", "schoolyard"):
+            raise Meldung("msg.common.value_not_allowed", "Unbekannter Kartentitel", field="profile.map_title",
+                          value=a["kartentitel"], allowed=["study_area", "schoolyard"])
         if "assistent" in a:
             assistent_pruefen(a["assistent"])
         if a.get("ablauf", "wahl") not in ("wahl", "wissenschaft", "unterricht", "entdecken"):
-            raise ValueError("Unbekannter Arbeitsablauf")
+            raise Strukturfehler("Unbekannter Arbeitsablauf")
         if a["modus"] not in ("einfach", "ausfuehrlich") or type(a["wechsel"]) is not bool:
-            raise ValueError("Darstellung: einfach/ausfuehrlich und wechsel = true/false")
+            raise Strukturfehler("Darstellung: einfach/ausfuehrlich und wechsel = true/false")
         felder = ("werkzeuge", "materialien", "baumvorlagen", "wetter", "auswertungen", "projekte")
         _objekt(u, felder + (("baumparameter_frei",) if "baumparameter_frei" in u else ()), name + ".unterricht")
         if "baumparameter_frei" in u and type(u["baumparameter_frei"]) is not bool:
-            raise ValueError("baumparameter_frei: true oder false")
+            raise Strukturfehler("baumparameter_frei: true oder false")
         for k in ("werkzeuge", "materialien", "wetter", "auswertungen", "projekte"):
             _liste(u[k], name + "." + k, {"werkzeuge": WERKZEUGE, "auswertungen": AUSWERTUNGEN}.get(k))
         _liste(p["rechte"], name + ".rechte", RECHTE)
         if p["rechte"] is None:
-            raise ValueError("rechte muss eine explizite Liste sein")
+            raise Strukturfehler("rechte muss eine explizite Liste sein")
         _objekt(r, ("profil", "werte", "veraenderbar"), name + ".rechnung")
         if not isinstance(r["profil"], str) or not isinstance(r["werte"], dict) or set(r["werte"]) - set(RECHNUNG):
-            raise ValueError("Rechnung: unbekannte Vorgabe")
+            raise Strukturfehler("Rechnung: unbekannte Vorgabe")
         _liste(r["veraenderbar"], "rechnung.veraenderbar", RECHNUNG)
         werte = rechenwerte(p)
         for k, v in werte.items():
             vorgabe = RECHNUNG[k]
             if v is not None and isinstance(v, (dict, list)):
-                raise ValueError(f"Rechnung: {k} braucht einen Einzelwert")
+                raise Strukturfehler(f"Rechnung: {k} braucht einen Einzelwert")
             if isinstance(v, float) and not math.isfinite(v):
-                raise ValueError(f"Rechnung: {k} ist nicht endlich")
+                raise Strukturfehler(f"Rechnung: {k} ist nicht endlich")
             if type(vorgabe) is bool and type(v) is not bool:
-                raise ValueError(f"Rechnung: {k} braucht true/false")
+                raise Strukturfehler(f"Rechnung: {k} braucht true/false")
         for k in ("stufe", "von", "bis", "ensemble"):
             if type(werte[k]) is not int:
-                raise ValueError(f"Rechnung: {k} braucht eine ganze Zahl")
+                raise Strukturfehler(f"Rechnung: {k} braucht eine ganze Zahl")
         for k in ("puffer", "sonne_ab", "kontext", "wind_min"):
             v = werte[k]
             if v is None and k != "kontext":
                 continue
             if type(v) not in (int, float):
-                raise ValueError(f"Rechnung: {k} braucht eine Zahl")
+                raise Strukturfehler(f"Rechnung: {k} braucht eine Zahl")
         from datetime import date
         try:
             date.fromisoformat(werte["tag"])
         except (ValueError, TypeError):
-            raise ValueError("Rechnung: tag = JJJJ-MM-TT") from None
+            raise Meldung("msg.common.date_required", "Rechnung: tag = JJJJ-MM-TT", field="simulation.date") from None
         for k in ("antrieb", "antrieb_reihe"):
             if werte[k] is not None and (not isinstance(werte[k], str) or not werte[k]):
-                raise ValueError(f"Rechnung: {k} braucht eine Kennung oder null")
+                raise Strukturfehler(f"Rechnung: {k} braucht eine Kennung oder null")
         if werte["modus"] not in ("les", "oberflaeche"):
-            raise ValueError("Rechnung: modus = les/oberflaeche")
+            raise Meldung("msg.teaching_profile.mode_invalid", "Rechnung: modus = les/oberflaeche", allowed=["les", "surface"])
         if werte["puffer"] is not None and not 0.25 <= werte["puffer"] <= 10:
-            raise ValueError("Rechnung: Puffer 0,25 bis 10")
-        if not 0 <= werte["kontext"] <= 300 or not 0 <= werte["ensemble"] <= 99:
-            raise ValueError("Rechnung: Umgebung 0 bis 300, Ensemble 0 bis 99")
+            raise Meldung("msg.common.out_of_range", "Rechnung: Puffer 0,25 bis 10", field="simulation.buffer_factor", min=0.25, max=10)
+        for key, maximum in (("kontext", 300), ("ensemble", 99)):
+            if not 0 <= werte[key] <= maximum:
+                raise Meldung("msg.common.out_of_range", "Rechnung: Umgebung 0 bis 300, Ensemble 0 bis 99",
+                              field=rechenfeld(key), min=0, max=maximum)
         if not 0 <= werte["von"] < werte["bis"] <= 24:
-            raise ValueError("Rechnung: 0 <= von < bis <= 24")
+            raise Meldung("msg.teaching_profile.time_window_invalid", "Rechnung: 0 <= von < bis <= 24")
         vorlagen = u["baumvorlagen"]
         if vorlagen is not None:
             if not isinstance(vorlagen, list):
-                raise ValueError("baumvorlagen: null oder Liste")
+                raise Strukturfehler("baumvorlagen: null oder Liste")
             ids = set()
             from klimacheck_core.szenario import pruefe_massnahme
             from klimacheck_core.standort import lade_katalog
             for t in vorlagen:
                 _objekt(t, ("id", "name", "massnahme"), "Baumvorlage")
                 if not isinstance(t["id"], str) or not re.fullmatch(r"[a-z0-9_]{1,32}", t["id"]) or t["id"] in ids:
-                    raise ValueError("Baumvorlage: ungültige oder doppelte id")
+                    raise Meldung("msg.teaching_profile.tree_template_id_invalid", "Baumvorlage: ungültige oder doppelte id")
                 ids.add(t["id"])
                 if not isinstance(t["name"], str) or not t["name"] or not isinstance(t["massnahme"], dict):
-                    raise ValueError("Baumvorlage: Name und massnahme nötig")
+                    raise Meldung("msg.teaching_profile.tree_template_incomplete", "Baumvorlage: Name und massnahme nötig")
                 m = t["massnahme"]
                 if m.get("typ") not in ("baum", "palm_baum") or set(m) & {"x", "y"}:
-                    raise ValueError("Baumvorlage: Baumparameter ohne Position")
+                    raise Strukturfehler("Baumvorlage: Baumparameter ohne Position")
                 erlaubt = ({"typ", "hoehe", "kronenansatz", "kronenradius", "dichte", "art"} if m["typ"] == "baum" else
                            {"typ", "gattung", "hoehe", "kronendurchmesser", "stammdurchmesser", "lai", "form"})
                 if set(m) - erlaubt:
-                    raise ValueError("Baumvorlage: unbekannte Parameter")
+                    raise Strukturfehler("Baumvorlage: unbekannte Parameter")
                 # PALM-Gattungsauflösung erfolgt wie bisher erst bei Anwendung,
                 # damit Konfigurationspflege keine laufende PALM-Installation benötigt.
                 if m["typ"] == "baum":
                     pruefe_massnahme(dict(m, x=0, y=0), lade_katalog())
                 elif not isinstance(m.get("gattung"), str) or not m["gattung"]:
-                    raise ValueError("PALM-Baumvorlage: Gattung nötig")
+                    raise Meldung("msg.teaching_profile.palm_tree_template_genus_missing", "PALM-Baumvorlage: Gattung nötig")
                 else:
                     for k in ("hoehe", "kronendurchmesser", "stammdurchmesser", "lai"):
                         if k in m and (type(m[k]) not in (int, float) or not math.isfinite(m[k]) or m[k] <= 0):
-                            raise ValueError(f"PALM-Baumvorlage: {k} muss > 0 sein")
+                            raise Meldung("msg.teaching_profile.palm_tree_template_not_positive", f"PALM-Baumvorlage: {k} muss > 0 sein", field=f"palm_tree.{PALMBAUMFELDER[k]}")
                     if "form" in m and (type(m["form"]) is not int or m["form"] not in range(1, 7)):
-                        raise ValueError("PALM-Baumvorlage: form = 1 bis 6")
+                        raise Meldung("msg.teaching_profile.palm_tree_template_shape_invalid", "PALM-Baumvorlage: form = 1 bis 6", min=1, max=6)
     json.dumps(d, allow_nan=False)
     return copy.deepcopy(d)
 
@@ -287,16 +320,24 @@ class Profile:
 
     def lesen(self):
         with _sperre:
-            return pruefe(json.loads((self.datei if self.datei.exists() else VORLAGE).read_text(encoding="utf-8")))
+            try:
+                return pruefe(json.loads((self.datei if self.datei.exists() else VORLAGE).read_text(encoding="utf-8")))
+            except (Strukturfehler, json.JSONDecodeError) as e:
+                raise Meldung("msg.teaching_profile.file_invalid", "Gespeichertes Unterrichtsprofil ist ungültig",
+                              nur_protokoll={"diagnostic_detail": str(e)}) from e
 
     def speichern(self, d, erwartet=None):
-        d = pruefe(d)
+        try:
+            d = pruefe(d)
+        except Strukturfehler as e:
+            raise Meldung("msg.teaching_profile.save_request_invalid", "Gesendetes Unterrichtsprofil ist ungültig",
+                          nur_protokoll={"diagnostic_detail": str(e)}) from e
         text = json.dumps(d, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
         with _sperre:
             if erwartet is not None:
-                jetzt = pruefe(json.loads((self.datei if self.datei.exists() else VORLAGE).read_text(encoding="utf-8")))
+                jetzt = self.lesen()
                 if revision(jetzt) != erwartet:
-                    raise Konflikt("Profile wurden inzwischen geändert; bitte neu laden")
+                    raise Konfliktmeldung("msg.teaching_profile.changed_reload", "Profile wurden inzwischen geändert; bitte neu laden")
             self.datei.parent.mkdir(parents=True, exist_ok=True)
             name = None
             try:
@@ -315,6 +356,10 @@ class Profile:
 
 class Konflikt(ValueError):
     """Konkurrierende oder direkt an der Datei vorgenommene Änderung."""
+
+
+class Konfliktmeldung(Meldung, Konflikt):
+    """Lokalisierte Meldung bei einer konkurrierenden Änderung."""
 
 
 def revision(d):
@@ -381,15 +426,23 @@ def groesse_erlaubt(p, g):
 
 def massnahmen_pruefen(p, massnahmen):
     for m in massnahmen:
-        if not isinstance(m, dict) or not auswahl(p, "werkzeuge", m.get("typ")):
-            raise Verboten("Dieses Werkzeug ist im Unterrichtsprofil nicht freigegeben")
+        art = m.get("typ") if isinstance(m, dict) else None
+        if not isinstance(m, dict) or not auswahl(p, "werkzeuge", art):
+            tool = wertelisten.WERKZEUGE.get(art, "") if isinstance(art, str) else ""
+            raise Verbotenmeldung("msg.teaching_profile.tool_not_selected",
+                                  "Dieses Werkzeug ist im Unterrichtsprofil nicht freigegeben",
+                                  tool=tool.removeprefix("tool.") or art)
         if m.get("typ") in ("belag", "abriss") and not auswahl(p, "materialien", m.get("material")):
-            raise Verboten("Dieses Material ist im Unterrichtsprofil nicht freigegeben")
+            name = m.get("material")
+            key = wertelisten.MATERIALIEN.get(name, "") if isinstance(name, str) else ""
+            raise Verbotenmeldung("msg.teaching_profile.material_not_selected",
+                                  "Dieses Material ist im Unterrichtsprofil nicht freigegeben",
+                                  material=key.removeprefix("material.").removesuffix(".label") or name)
         if p is not None and m.get("typ") in ("baum", "palm_baum"):
             t = p["unterricht"]["baumvorlagen"]
             if t is not None:
                 if not baum_erlaubt(p, m, t):
-                    raise Verboten("Baum oder Parameter sind im Unterrichtsprofil nicht freigegeben")
+                    raise Verbotenmeldung("msg.teaching_profile.tree_not_permitted", "Baum oder Parameter sind im Unterrichtsprofil nicht freigegeben")
 
 
 def einstellungen(p, geliefert):
@@ -399,15 +452,15 @@ def einstellungen(p, geliefert):
     frei = p["rechnung"]["veraenderbar"]
     for k, v in geliefert.items():
         if k not in werte:
-            raise Verboten(f"Unbekannte Recheneinstellung {k}")
+            raise Verbotenmeldung("msg.teaching_profile.setting_unknown", f"Unbekannte Recheneinstellung {k}", setting=k)
         if frei is not None and k not in frei and v != werte[k]:
-            raise Verboten(f"Recheneinstellung {k} ist durch das Unterrichtsprofil festgelegt")
+            raise Verbotenmeldung("msg.teaching_profile.setting_fixed", f"Recheneinstellung {k} ist durch das Unterrichtsprofil festgelegt", field=rechenfeld(k))
         werte[k] = v
     wetter = werte.get("antrieb_reihe") or werte.get("antrieb")
     if p["darstellung"].get("ablauf") == "entdecken" and (werte["modus"] != "oberflaeche" or werte["ensemble"]):
-        raise Verboten("Entdecken verwendet ausschließlich die Oberflächenrechnung")
+        raise Verbotenmeldung("msg.case_recipe.explore_surface_mode_only", "Entdecken verwendet ausschließlich die Oberflächenrechnung")
     if not auswahl(p, "wetter", wetter):
-        raise Verboten("Diese Wetterlage ist im Unterrichtsprofil nicht freigegeben")
+        raise Verbotenmeldung("msg.teaching_profile.weather_not_selected", "Diese Wetterlage ist im Unterrichtsprofil nicht freigegeben")
     return werte
 
 
@@ -426,12 +479,14 @@ def fall_pruefen(sp, p, fall):
             sid = json.loads(datei.read_text(encoding="utf-8")).get("standort_id")
             break
     else:                                               # Batch von der Kommandozeile: nur das Fallrezept
+        from klimacheck_core.fallrezept import rezept_json_lesen
+
         datei = job / f"{fall}_rezept.json"
         if not datei.exists():
-            raise Verboten("Simulation ohne lesbare Projektzuordnung")
-        sid = json.loads(datei.read_text(encoding="utf-8"))["projekt"]["kennung"]
+            raise Verbotenmeldung("msg.project.run_assignment_unknown", "Simulation ohne lesbare Projektzuordnung", case_id=fall)
+        sid = rezept_json_lesen(datei)["projekt"]["kennung"]
     if not auswahl(p, "projekte", sid):
-        raise Verboten("Simulation gehört nicht zu einem freigegebenen Projekt")
+        raise Verbotenmeldung("msg.teaching_profile.run_project_not_selected", "Simulation gehört nicht zu einem freigegebenen Projekt")
 
 
 def start_pruefen(sp, p, fall):
@@ -443,10 +498,10 @@ def start_pruefen(sp, p, fall):
     job = sp.k.jobs / sp._fall(fall)
     meta = job / f"{fall}_webprofil.json"
     if not meta.exists():
-        raise Verboten("Vorbereiteter Altfall: Start durch Admin oder im offenen Profil")
+        raise Verbotenmeldung("msg.teaching_profile.legacy_case_start_restricted", "Vorbereiteter Altfall: Start durch Admin oder im offenen Profil")
     m = json.loads(meta.read_text(encoding="utf-8"))
     if m.get("wetter_bearbeitet") and not hat(p,"wetter_bearbeiten"):
-        raise Verboten("Eigene Wetterwerte sind nicht freigegeben")
+        raise rechtmeldung("wetter_bearbeiten", "Eigene Wetterwerte sind nicht freigegeben")
     einstellungen(p, m["einstellungen"])
     sz = job / f"{fall}_szenario.json"
     if sz.exists():
@@ -476,36 +531,40 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d):
     lesen_post = {"/api/antrieb/vorschau", "/api/ergebnis/reihe", "/api/ergebnis/bilanz", "/api/ergebnis/tiefe"}
     recht = erlaubt.get((methode, pfad))
     if recht and not hat(p, recht):
-        raise Verboten(f"Nicht freigegeben: {RECHTE[recht]}")
+        raise rechtmeldung(recht, f"Nicht freigegeben: {RECHTE[recht]}")
     if methode not in ("GET", "HEAD", "OPTIONS") and recht is None and pfad not in lesen_post:
-        raise Verboten("Diese Aktion ist im Unterrichtsprofil nicht freigegeben")
+        raise Verbotenmeldung("msg.teaching_profile.action_not_permitted", "Diese Aktion ist im Unterrichtsprofil nicht freigegeben")
     if (pfad in ("/werkzeuge", "/api/werkzeuge", "/api/befehle", "/api/protokoll", "/api/fall/profile")
             or pfad.startswith("/api/lauf/log")) and not hat(p, "diagnose"):
-        raise Verboten("Diagnose ist nicht freigegeben")
+        raise rechtmeldung("diagnose", "Diagnose ist nicht freigegeben")
     if (pfad == "/api/szenario/export" or pfad.startswith("/api/lieferung")) and not hat(p, "exportieren"):
-        raise Verboten("Export ist nicht freigegeben")
+        raise rechtmeldung("exportieren", "Export ist nicht freigegeben")
     if pfad.startswith("/api/batch") and not hat(p, "batch"):
-        raise Verboten("Batches sind nicht freigegeben")
+        raise rechtmeldung("batch", "Batches sind nicht freigegeben")
     a = {**q, **d}
     sid = a.get("standort")
     if sid is not None and not auswahl(p, "projekte", sid):
-        raise Verboten("Projekt ist nicht freigegeben")
+        raise Verbotenmeldung("msg.teaching_profile.project_not_selected", "Projekt ist nicht freigegeben")
     for k in ("fall", "vergleich"):
         if a.get(k):
             fall_pruefen(sp, p, a[k])
     g = a.get("groesse")
     if g and not groesse_erlaubt(p, g):
-        raise Verboten("Auswertung ist nicht freigegeben")
-    if pfad in ("/api/ergebnis/bilanz", "/api/ergebnis/tiefe") and not auswahl(p, "auswertungen", pfad.rsplit("/", 1)[1]):
-        raise Verboten("Auswertung ist nicht freigegeben")
+        raise Verbotenmeldung("msg.teaching_profile.evaluation_not_selected", "Auswertung ist nicht freigegeben",
+                              selection={"kind": "quantity", "code": g})
+    auswertung = {"/api/ergebnis/bilanz": "bilanz", "/api/ergebnis/tiefe": "tiefe"}.get(pfad)
+    if auswertung and not auswahl(p, "auswertungen", auswertung):
+        code = wertelisten.AUSWERTUNGEN[auswertung].removeprefix("evaluation.")
+        raise Verbotenmeldung("msg.teaching_profile.evaluation_not_selected", "Auswertung ist nicht freigegeben",
+                              selection={"kind": "evaluation", "code": code})
     if pfad == "/api/schatten" and not auswahl(p, "auswertungen", "schatten"):
-        raise Verboten("Schattenauswertung ist nicht freigegeben")
+        raise Verbotenmeldung("msg.teaching_profile.evaluation_not_selected", "Schattenauswertung ist nicht freigegeben", selection={"kind": "evaluation", "code": "shade_sun_hours"})
     if pfad in ("/api/messreihe/tag", "/api/messreihe/kalender") and not auswahl(p, "wetter", a.get("id")):
-        raise Verboten("Wetterlage ist nicht freigegeben")
+        raise Verbotenmeldung("msg.teaching_profile.weather_not_selected", "Wetterlage ist nicht freigegeben")
     if (pfad == "/api/batch/start" or (pfad == "/api/batch" and methode in ("GET", "DELETE"))) and a.get("name"):
         b = bt._lesen(a["name"])
         if not auswahl(p, "projekte", b["standort"]):
-            raise Verboten("Batch gehört nicht zu einem freigegebenen Projekt")
+            raise Verbotenmeldung("msg.teaching_profile.batch_project_not_selected", "Batch gehört nicht zu einem freigegebenen Projekt")
     if methode != "POST":
         return
     if pfad == "/api/massnahme":
@@ -514,7 +573,7 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d):
         massnahmen_pruefen(p, d.get("inhalt", {}).get("massnahmen", []))
     if pfad == "/api/antrieb/vorschau" and not hat(p, "wetter_bearbeiten"):
         if not any(d.get("werte") == a["werte"] for a in sp.antriebe() if auswahl(p, "wetter", a["name"])):
-            raise Verboten("Nur die freigegebene Wetterlage darf angezeigt werden")
+            raise Verbotenmeldung("msg.teaching_profile.weather_preview_selected_only", "Nur die freigegebene Wetterlage darf angezeigt werden")
     if pfad == "/api/szenario":
         szenario_pruefen(sp, p, sid, d.get("kopie_von", "ist"))
     if pfad in ("/api/fall", "/api/berechnen", "/api/fall/vorbereiten"):
@@ -524,13 +583,13 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d):
         start_pruefen(sp, p, d["fall"])
     if pfad == "/api/batch":
         if not hat(p, "rechnen"):
-            raise Verboten("Simulationen vorbereiten ist nicht freigegeben")
+            raise rechtmeldung("rechnen", "Simulationen vorbereiten ist nicht freigegeben")
         for e in d.get("eintraege", []):
             einstellungen(p, e.get("einstellungen", {}))
             szenario_pruefen(sp, p, sid, e.get("szenario", "ist"))
     if pfad == "/api/batch/start":
         if not hat(p, "rechnen"):
-            raise Verboten("Simulationen starten ist nicht freigegeben")
+            raise rechtmeldung("rechnen", "Simulationen starten ist nicht freigegeben")
         for e in b["eintraege"]:
             start_pruefen(sp, p, e["fall"])
 

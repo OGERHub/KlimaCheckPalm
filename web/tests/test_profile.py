@@ -4,15 +4,18 @@ Kein PALM-Aufruf, keine laufende Serverinstanz, keine fremden Projektverzeichnis
 """
 import asyncio
 import copy
+import hashlib
 import importlib
 import json
 import os
 import sys
 import tempfile
 import unittest
+from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import urlsplit
+from zipfile import ZipFile
 
 import numpy as np
 
@@ -78,11 +81,253 @@ async def asgi(app, methode, url, daten=None, cookie=None, headers=None, content
 
 class ProfilAPI(unittest.TestCase):
     def test_pipeline_nur_admin(self):
-        with patch('klimacheck_web.pipeline.uebersicht',return_value={'offene_faelle':3,'faelle':[]}):
+        with patch('klimacheck_web.pipeline.uebersicht',return_value={'offene_faelle':3,'faelle':[]}) as daten:
             self.assertEqual(self.api('GET','/api/admin/pipeline')[0],401)
-            code,_,d=self.api('GET','/api/admin/pipeline',admin=True)
+            code,_,d=self.api('GET','/api/admin/pipeline?sprache=en',admin=True)
             self.assertEqual(code,200)
             self.assertEqual(d['offene_faelle'],3)
+            daten.assert_called_once_with(self.sp.k, sprache="en", protokolliere=self.sp.protokolliere)
+
+    def test_laufuebersicht_und_lernpfadgrafik_englisch(self):
+        self.job("oberflaeche")
+        job = self.sp.k.jobs / "oberflaeche" / "oberflaeche_fall.json"
+        data = json.loads(job.read_text())
+        job.write_text(json.dumps({**data, "modus": "oberflaeche"}))
+        original = job.read_bytes()
+        for locale, titel in (("de", "hof · Ist-Zustand · Oberflächenrechnung"),
+                              ("en", "hof · Baseline · Surface simulation")):
+            status, _, laeufe = self.api("GET", f"/api/faelle?standort=hof&sprache={locale}", admin=True)
+            self.assertEqual(status, 200)
+            self.assertEqual(laeufe[0]["titel"], titel)
+            self.assertEqual(laeufe[0]["modus"], "oberflaeche")
+        self.assertEqual(job.read_bytes(), original)
+        status, headers, svg = self.api("GET", "/groessen/oberflaeche.svg?sprache=en")
+        self.assertEqual(status, 200)
+        self.assertIn(b"image/svg+xml", headers[b"content-type"])
+        self.assertIn(b"Evaporation cools", svg)
+        self.assertNotIn(b"Verdunstung", svg)
+
+    def test_laufbericht_web_sprachwahl_manifest_und_altbericht(self):
+        from klimacheck_web import run_report
+        from web.tests.test_run_report import SingleRunReport
+
+        fixture = SingleRunReport("test_bundle_round_trip_and_sources")
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        fixture.prepare(mode="oberflaeche")
+        job = self.job("demo", status="fertig")
+        import shutil
+        for file in fixture.job.iterdir():
+            if file.is_dir():
+                shutil.copytree(file, job / file.name)
+            elif file.name == "demo_fall.json":
+                data = json.loads(file.read_text())
+                (job / file.name).write_text(json.dumps({**data, "standort_id": "hof"}))
+            else:
+                shutil.copyfile(file, job / file.name)
+        archiv = self.sp.k.daten / "ergebnisse" / "demo"
+        archiv.mkdir(parents=True)
+        old = archiv / "demo_bericht_v2.html"
+        old.write_bytes(b"<h1>Archivierter Bericht</h1>")
+        archivmanifest = archiv / "ablage.json"
+        original_hash = hashlib.sha256(old.read_bytes()).hexdigest()
+        archivmanifest.write_text(json.dumps({"dateien": {old.name: original_hash}}))
+        original_manifest = archivmanifest.read_bytes()
+        url = "/api/lauf/bericht?fall=demo"
+        delivery_url = "/api/lieferung/ergebnisse?fall=demo"
+        with patch.dict(os.environ, {"KC_REPORTS": str(fixture.output)}):
+            status, headers, html = self.api("GET", url, admin=True, headers={"cookie": "kc_sprache=en"})
+            self.assertEqual((status, headers[b"content-language"], html), (200, b"de", old.read_bytes()))
+            self.assertEqual(self.api("GET", "/api/lauf/notiz?fall=demo", admin=True)[2]["bericht_sprachen"], ["de"])
+            status, _, zip_data = self.api("GET", delivery_url, admin=True)
+            self.assertEqual(status, 200)
+            with ZipFile(BytesIO(zip_data)) as zip_file:
+                self.assertEqual(set(zip_file.namelist()), {"demo/ablage.json", f"demo/{old.name}"})
+            bundle = run_report.create_report(job, "demo", fixture.output)
+            files = run_report.verify_report_files(bundle)
+            for lang in ("de", "en"):
+                status, headers, html = self.api("GET", f"{url}&sprache={lang}", admin=True)
+                self.assertEqual((status, headers[b"content-language"]), (200, lang.encode()))
+                self.assertEqual(html, files[f"{lang}.html"].read_bytes())
+            status, headers, html = self.api("GET", url, admin=True, headers={"cookie": "kc_sprache=en"})
+            self.assertEqual((status, headers[b"content-language"], html),
+                             (200, b"en", files["en.html"].read_bytes()))
+            for ext in ("json", "sha256"):
+                status, _, payload = self.api("GET", f"{url}&datei={ext}", admin=True)
+                self.assertEqual(status, 200)
+                self.assertEqual(payload, json.loads(files[ext].read_text()) if ext == "json" else files[ext].read_bytes())
+            runs = self.api("GET", "/api/faelle?standort=hof", admin=True)[2]
+            self.assertIn(["de", "en"], [run["bericht_sprachen"] for run in runs if run["fall"] == "demo"])
+            stand = self.api("GET", "/api/lieferung?fall=demo", admin=True)[2]
+            self.assertEqual(stand["ergebnisse"]["einzelbericht"], bundle.name)
+            status, _, zip_data = self.api("GET", delivery_url, admin=True)
+            self.assertEqual(status, 200)
+            with ZipFile(BytesIO(zip_data)) as zip_file:
+                prefix = f"demo/berichte/{bundle.name}"
+                self.assertEqual(zip_file.read("demo/ablage.json"), original_manifest)
+                self.assertEqual(hashlib.sha256(zip_file.read(f"demo/{old.name}")).hexdigest(), original_hash)
+                self.assertEqual(set(zip_file.namelist()),
+                                 {"demo/ablage.json", f"demo/{old.name}", *(f"{prefix}/{p.name}" for p in files.values())})
+                for path in files.values():
+                    self.assertEqual(zip_file.read(f"{prefix}/{path.name}"), path.read_bytes())
+                for zeile in zip_file.read(f"{prefix}/{files['sha256'].name}").decode("ascii").splitlines():
+                    digest, name = zeile.split("  ")
+                    self.assertEqual(hashlib.sha256(zip_file.read(f"{prefix}/{name}")).hexdigest(), digest)
+            self.assertEqual(old.read_bytes(), b"<h1>Archivierter Bericht</h1>")
+            self.assertEqual(archivmanifest.read_bytes(), original_manifest)
+            files["en.html"].write_bytes(b"beschaedigt")
+            status, _, antwort = self.api("GET", delivery_url, admin=True)
+            self.assertEqual(status, 400)
+            self.assertIn("Prüfsummen", antwort["detail"])
+            self.assertEqual(archivmanifest.read_bytes(), original_manifest)
+
+    def test_nicht_vorhandener_laufbericht_hat_sprachmeldung(self):
+        self.job("unfertig")
+        expected = "Zu unfertig gibt es noch keinen Bericht; er entsteht beim Ablegen nach dem Lauf"
+        for lang, visible in (("de", "Zu unfertig gibt es noch keinen Bericht."),
+                              ("en", "A report for unfertig is not available yet.")):
+            status, _, payload = self.api("GET", "/api/lauf/bericht?fall=unfertig", headers={"cookie": f"kc_sprache={lang}"})
+            self.assertEqual(status, 400)
+            self.assertEqual(payload["detail"], expected)
+            self.assertEqual(payload["message"]["code"], "msg.run.report_not_yet_created")
+            self.assertEqual(payload["message"]["params"], {"case_id": "unfertig"})
+            self.assertTrue(payload["message"]["text"].startswith(visible))
+
+    def test_fallbaufachfehler_vom_echten_bauprozess_in_einzel_und_batch(self):
+        import shlex
+        import subprocess
+        from klimacheck_core.standort import schreibe_paket
+        from klimacheck_web import pipeline
+
+        self.sp.lauf_status = Speicher.lauf_status.__get__(self.sp)
+        standort, _ = self.sp.standort("hof")
+        standort.gebaeude_hoehe[2, 2] = 4
+        standort.boden_code[2, 2] = 3
+        standort.boden_code[2, 3] = 0
+        schreibe_paket(standort, self.sp.paket_ordner("hof"))
+        basis = {"standort": "hof", "szenario": "ist", "modus": "oberflaeche"}
+        befunde = [
+            {"code": "msg.case_build.building_cells_with_ground_material", "params": {"cell_count": 1}},
+            {"code": "msg.case_build.cells_without_material", "params": {"cell_count": 1}},
+        ]
+
+        def pruefen(meldung, sprache):
+            self.assertEqual(meldung["code"], "msg.case_build.site_package_unusable")
+            self.assertEqual(meldung["params"], {"findings": befunde})
+            zeilen = meldung["text"].splitlines()
+            self.assertEqual(len(zeilen), 3, zeilen)
+            self.assertIn("1 building cells" if sprache == "en" else "1 Gebäudezellen", zeilen[1])
+            self.assertIn("no material code" if sprache == "en" else "keinen Materialcode", zeilen[2])
+            self.assertNotIn(str(self.r), json.dumps(meldung))
+
+        with patch("klimacheck_web.batch.ressourcen_befehl", side_effect=lambda k, fall, job, cmd: shlex.join(cmd)):
+            for sprache in ("de", "en"):
+                status, _, v = self.api("POST", "/api/fall/vorbereiten", basis, admin=True)
+                self.assertEqual(status, 200, v)
+                cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache={sprache}"
+                status, _, antwort = self.api("POST", "/api/fall/ausfuehren",
+                                               {"fall": v["fall"], "sha256": v["sha256"]},
+                                               headers={"cookie": cookie})
+                self.assertEqual(status, 400, antwort)
+                pruefen(antwort["message"], sprache)
+                self.assertIn("Standortpaket nicht verwendbar:", antwort["detail"])
+                job = self.sp.k.jobs / v["fall"]
+                self.assertFalse((job / "FERTIG").exists())
+                self.assertFalse((job / f'{v["fall"]}_fall.json').exists())
+            d = self.server.bt.anlegen("baufehler", "hof", [{"szenario": "ist", "einstellungen": {"modus": "oberflaeche"}}])
+            e, = d["eintraege"]
+            script = self.sp.k.batches / "baufehler" / "starten.sh"
+            subprocess.run(["bash", str(script), "--fall", "1"], check=True, timeout=20)
+            job = self.sp.k.jobs / e["fall"]
+            self.assertTrue((job / "ABGEBROCHEN").is_file())
+            self.assertIn("KLIMACHECK_MELDUNG ", (job / "fall_bauen.log").read_text())
+            for sprache in ("de", "en"):
+                cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache={sprache}"
+                status, _, batch = self.api("GET", "/api/batch?name=baufehler", headers={"cookie": cookie})
+                self.assertEqual(status, 200, batch)
+                bau = batch["eintraege"][0]["status"]
+                self.assertEqual(bau["zustand"], "abgebrochen")
+                self.assertEqual(bau["log"], [])
+                pruefen(bau["message"], sprache)
+                u = pipeline.uebersicht(self.sp.k, proc=self.r / "kein_proc", sprache=sprache)
+                zeile = next(f for f in u["faelle"] if f["fall"] == e["fall"])
+                self.assertEqual(zeile["bau_meldung"], bau["message"]["text"])
+
+    def test_fallbau_laufzeitdiagnose_bleibt_im_protokoll(self):
+        import subprocess
+        from klimacheck_core.meldungen import Laufzeitfehler, prozesszeile
+
+        status, _, v = self.api("POST", "/api/fall/vorbereiten", {"standort": "hof", "szenario": "ist"}, admin=True)
+        self.assertEqual(status, 200, v)
+        intern = str(self.r / "interner_palm_pfad")
+        fehler = Laufzeitfehler("msg.case_build.palm_csd_not_found", "palm_csd nicht gefunden",
+                               env_var="KC_PALM_CSD", nur_protokoll={"path": intern})
+        with patch("klimacheck_web.speicher.subprocess.run",
+                   return_value=subprocess.CompletedProcess([], 1, "", prozesszeile(fehler))), \
+                patch.object(self.sp, "protokolliere") as protokoll:
+            status, _, antwort = self.api("POST", "/api/fall/ausfuehren",
+                                           {"fall": v["fall"], "sha256": v["sha256"]},
+                                           headers={"cookie": f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache=en"})
+        self.assertEqual(status, 500, antwort)
+        self.assertIn("unavailable", antwort["message"]["text"])
+        self.assertEqual(antwort["message"]["params"], {"env_var": "KC_PALM_CSD"})
+        self.assertNotIn(intern, json.dumps(antwort))
+        protokoll.assert_any_call("fehler", code=fehler.code, params=fehler.params, nur_protokoll={"path": intern})
+
+    def test_laufzeitmeldungen_aus_start_log_und_lieferung(self):
+        running = self.job("laufend")
+        finished = self.job("fertig")
+        (finished / "FERTIG").touch()
+        bare = self.job("roh")
+        (bare / "roh_fall.json").unlink()
+        (running / "laufend_bericht.json").write_text("{}")
+        self.sp.lauf_status = lambda fall: {"zustand": "laeuft" if fall == "laufend" else "gebaut"}
+        self.sp.k.palmrun = ""
+        ready = self.job("bereit")
+        self.sp.lauf_status = lambda fall: {"zustand": "laeuft" if fall == "laufend" else "gebaut"}
+        cases = [
+            ("POST", "/api/lauf", {"fall": "unbekannt"}, 400, "msg.run.case_unknown", {"case_id": "unbekannt"}),
+            ("POST", "/api/lauf", {"fall": "roh"}, 400, "msg.run.case_not_built", {"case_id": "roh"}),
+            ("POST", "/api/lauf", {"fall": "laufend"}, 400, "msg.run.case_running_or_done", {"case_id": "laufend"}),
+            ("POST", "/api/lauf", {"fall": "fertig"}, 400, "msg.case_recipe.run_finished_unchanged", {}),
+            ("POST", "/api/lauf", {"fall": "bereit"}, 400, "msg.run.palmrun_not_found", {"env_var": "KC_PALMRUN"}),
+            ("POST", "/api/fall/archiv", {"fall": "laufend"}, 400, "msg.run.archive_while_running", {}),
+            ("GET", "/api/lauf/log/datei?fall=fertig&datei=starten.log", None, 404, "msg.run.log_not_yet_written",
+             {"log_file": "starten.log"}),
+            ("POST", "/api/lauf/log/oeffnen", {"fall": "fertig", "datei": "starten.log"}, 400,
+             "msg.run.log_not_yet_written", {"log_file": "starten.log"}),
+            ("GET", "/api/lauf/log/datei?fall=fertig&datei=anderes.log", None, 400, "msg.common.value_not_allowed",
+             {"field": "log_file", "value": "anderes.log", "allowed": list(self.sp.LOGDATEIEN)}),
+            ("GET", "/api/lieferung/ergebnisse?fall=fertig", None, 400, "msg.run.not_yet_archived",
+             {"case_id": "fertig", "command": "python -m klimacheck_web.ablegen fertig"}),
+            ("POST", "/api/lieferung/roh", {"fall": "fertig"}, 400, "msg.run.report_missing",
+             {"case_id": "fertig", "command": "python -m klimacheck_web.bericht fertig"}),
+            ("POST", "/api/lieferung/roh", {"fall": "laufend"}, 400, "msg.run.case_still_running",
+             {"case_id": "laufend"}),
+            ("GET", "/api/lieferung/roh?fall=fertig", None, 400, "msg.run.raw_package_not_ready",
+             {"case_id": "fertig"}),
+            ("DELETE", "/api/fall?fall=roh&bestaetigung=roh", None, 400, "msg.run.delete_not_klimacheck_case",
+             {"case_id": "roh"}),
+            ("DELETE", "/api/fall?fall=laufend&bestaetigung=laufend", None, 400, "msg.run.delete_while_running",
+             {"case_id": "laufend"}),
+        ]
+        for method, url, params, status, key, values in cases:
+            with self.subTest(method=method, url=url, key=key):
+                try_de, try_en = [
+                    self.api(method, url, params, headers={
+                        "cookie": f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache={lang}",
+                    })
+                    for lang in ("de", "en")
+                ]
+                for actual, _, data in (try_de, try_en):
+                    self.assertEqual(actual, status, data)
+                    self.assertEqual(data["message"]["code"], key)
+                    self.assertEqual(data["message"]["params"], values)
+                self.assertEqual(try_de[2]["detail"], try_en[2]["detail"])
+                self.assertNotEqual(try_de[2]["message"]["text"], try_en[2]["message"]["text"])
+        self.assertTrue((finished / "FERTIG").is_file())
+        self.assertTrue(running.is_dir())
+        self.assertFalse((ready / "starten.sh").exists())
 
     @classmethod
     def setUpClass(cls):
@@ -148,6 +393,34 @@ class ProfilAPI(unittest.TestCase):
             "text": "Buffer: outside the range from 0.25 to 10",
         })
 
+    def test_zusaetzliche_sprache_im_katalog_und_api_ohne_serveraenderung(self):
+        from klimacheck_web import sprachmodul
+
+        kataloge = self.r / "sprachen"
+        kataloge.mkdir()
+        (kataloge / "de.json").write_text(json.dumps(sprachmodul.laden("de")), encoding="utf-8")
+        with patch.object(sprachmodul, "ORDNER", kataloge):
+            self.assertEqual(self.api("GET", "/api/sprache/fr")[0], 404)
+            (kataloge / "fr.json").write_text(json.dumps({
+                "language.name": "Français", "ui.login.submit": "Se connecter",
+                "field.simulation.buffer_factor.title": "Zone tampon",
+                "msg.common.out_of_range": "{field} : hors de l’intervalle {min} à {max}",
+            }), encoding="utf-8")
+            code, _, ausgabe = self.api("GET", "/api/sprache/fr")
+            self.assertEqual(code, 200)
+            self.assertEqual(ausgabe["sprachen"], {"de": "Deutsch", "fr": "Français"})
+            self.assertEqual(ausgabe["texte"]["ui.login.submit"], "Se connecter")
+            self.assertEqual(ausgabe["texte"]["ui.header.help"], "Hilfe")
+            code, _, felder = self.api("GET", "/api/parameter?sprache=fr")
+            self.assertEqual(code, 200)
+            self.assertEqual(felder["felder"]["puffer"]["titel"], "Zone tampon")
+            self.assertEqual(self.api("GET", "/api/parameter?sprache=zz")[0], 422)
+            code, _, antwort = self.api("POST", "/api/fall/formular", {
+                "standort": "hof", "szenario": "ist", "rechnung": {"puffer": 20},
+            }, headers={"cookie": "kc_sprache=fr"})
+            self.assertEqual(code, 400)
+            self.assertEqual(antwort["message"]["text"], "Zone tampon : hors de l’intervalle 0.25 à 10")
+
     def job(self, name="alt", sid="hof", status="gebaut"):
         job = self.sp.k.jobs / name
         job.mkdir(parents=True)
@@ -171,6 +444,65 @@ class ProfilAPI(unittest.TestCase):
         self.assertEqual(self.api("POST", "/api/admin/profile", {})[0], 401)
         self.assertEqual(self.api("GET", "/api/admin/profile", admin=True)[0], 200)
 
+    def test_szenario_und_plan_meldungen_in_de_und_en(self):
+        self.sp.neues_szenario("hof", "variante")
+        pfad = self.sp._sz_datei("hof", "variante")
+        original = pfad.read_bytes()
+        (self.r / "projekte" / "hof").mkdir(parents=True)
+        cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache="
+        szenario = {"standort": "hof", "szenario": "variante"}
+        for method, url, data, status, code, params, deutsch, englisch in (
+            ("POST", "/api/szenario", {"standort": "hof", "name": "Variante A"}, 400,
+             "scenario.scenario_name_invalid", {"max_length": 24}, "Szenarioname", "scenario name"),
+            ("POST", "/api/massnahme", {**szenario, "massnahme": {"typ": "abriss", "kreis": [1, 1, 1]}}, 400,
+             "scenario.intervention_area_one_of", {"intervention_kind": "demolition",
+              "allowed": ["rectangle", "quadrilateral", "polygon"]}, "Rechteck", "rectangle"),
+            ("POST", "/api/massnahme", {**szenario, "massnahme": {"typ": "gebaeude", "rechteck": [1, 1, 2, 2],
+                                                                "hoehe": 9, "gebaeudetyp": 7}}, 400,
+             "common.out_of_range", {"field": "building.palm_building_type", "min": 1, "max": 6},
+             "PALM-Gebäudetyp", "PALM building type"),
+            ("DELETE", "/api/szenario?standort=hof&szenario=variante", None, 403,
+             "scenario.delete_archives_instead", {}, "archiviert", "archived"),
+            ("GET", "/api/plan/bild?standort=hof&name=fehlt", None, 400,
+             "plan.plan_not_found", {"plan_name": "fehlt"}, "wurde nicht gefunden", "was not found"),
+        ):
+            with self.subTest(code=code):
+                details = []
+                for locale, text in (("de", deutsch), ("en", englisch)):
+                    result, _, response = self.api(method, url, data, headers={"cookie": cookie + locale})
+                    self.assertEqual(result, status, response)
+                    self.assertEqual(response["message"]["code"], f"msg.{code}")
+                    self.assertEqual(response["message"]["params"], params)
+                    self.assertIn(text, response["message"]["text"])
+                    details.append(response["detail"])
+                self.assertEqual(*details)
+        self.assertEqual(pfad.read_bytes(), original)
+
+    def test_profil_und_wettermeldungen_mit_stabilem_status(self):
+        revision = profile.revision(self.d)
+        falsch = copy.deepcopy(self.d)
+        falsch["profile"][falsch["aktiv"]]["titel"] = ""
+        profil = {"konfiguration": falsch, "revision": revision}
+        cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache="
+        for locale in ("de", "en"):
+            header = {"cookie": cookie + locale}
+            for daten, code, params in (
+                (profil, "title_length", {"profile_id": falsch["aktiv"], "max_length": 200}),
+                ({**profil, "konfiguration": {}}, "save_request_invalid", {}),
+                ({**profil, "konfiguration": self.d, "revision": "veraltet"}, "changed_reload", {}),
+            ):
+                status, _, r = self.api("POST", "/api/admin/profile", daten, headers=header)
+                self.assertEqual(status, 409 if code == "changed_reload" else 400, r)
+                self.assertEqual(r["message"]["code"], f"msg.teaching_profile.{code}")
+                self.assertEqual(r["message"]["params"], params)
+            status, _, r = self.api("POST", "/api/antrieb", {"name": "Ungültig", "werte": {}}, headers=header)
+            self.assertEqual(status, 400, r)
+            self.assertEqual(r["message"]["code"], "msg.forcing.profile_name_invalid")
+            self.assertEqual(r["message"]["params"], {"max_length": 24, "reserved_name": "hot_day"})
+            erwartet = "Profilname" if locale == "de" else "profile name"
+            self.assertIn(erwartet, r["message"]["text"])
+        self.assertFalse(self.pfad.exists())
+
     def test_rezept_vor_bau_anzeigen_download_und_projektgrenze(self):
         code, _, d = self.api("POST", "/api/fall/vorbereiten", {"standort": "hof", "szenario": "ist"})
         self.assertEqual(code, 200, d)
@@ -192,6 +524,268 @@ class ProfilAPI(unittest.TestCase):
             self.assertEqual(self.api("POST", "/api/fall/ausfuehren", {"fall": fall, "sha256": d["sha256"]})[0], 403)
             bauen.assert_not_called()
 
+    def test_gespeichertes_rezept_strukturmeldungen_de_und_en(self):
+        from klimacheck_core import fallrezept
+
+        status, _, d = self.api("POST", "/api/fall/vorbereiten", {"standort": "hof", "szenario": "ist"})
+        self.assertEqual(status, 200, d)
+        fall = d["fall"]
+        job = self.sp.k.jobs / fall
+        datei = job / f"{fall}_rezept.json"
+        wetter = Path(d["rezept"]["eingaben"]["antrieb"])
+        original = wetter.read_bytes()
+        faelle = (
+            (lambda r: r["rechnung"].pop("winddamp"), "fields_incomplete",
+             {"section": "simulation", "expected_fields": sorted(fallrezept.VORGABEN)},
+             "Recheneinstellungen", "Simulation settings"),
+            (lambda r: r.update(version=99), "version_unsupported", {"version": 99},
+             "Fallrezeptversion 99", "Case recipe version 99"),
+            (lambda r: r.update(fall="ungültig"), "case_id_invalid", {"max_length": 80},
+             "Fallkennung", "case ID"),
+            (lambda r: r["eingaben"].update(paket=None), "base_and_forcing_required", {},
+             "eine Modellbasis", "one model base"),
+            (lambda r: r["eingaben"].update(paket=None, quelle="static.nc", szenario="variante.json"),
+             "scenario_requires_site_package", {}, "Standortpaket", "site package"),
+            (lambda r: r["projekt"].update(kennung=""), "project_ids_missing", {},
+             "Projekt-, Domain- und Szenariokennung", "project, domain and scenario IDs"),
+            (lambda r: r["laufkennzeichnung"].update(domain="fremd"), "domain_conflicts_run_label", {},
+             "Domain in der Laufkennzeichnung", "domain in the run label"),
+            (lambda r: r.update(ausgabe={"profil": "unbekannt"}), "output_profile_unknown",
+             {"output_profile": "unbekannt"}, "Ausgabeprofil unbekannt", "Output profile unbekannt"),
+            (lambda r: r["notizen"].update(standort_id=3), "notes_invalid", {},
+             "Zusatzangaben", "annotations"),
+            (lambda r: r["notizen"].update(standort_id="fremd"), "conflicts_project_assignment",
+             {"field": "annotations.site_id"}, "Standortkennung", "Site ID"),
+            (lambda r: r["ausfuehrung"].update(palmrun=""), "execution_incomplete", {},
+             "Angaben zur Ausführung", "execution settings"),
+            (lambda r: r["pruefsummen"].update({"quelle.nc": "abc"}), "input_checksums_invalid", {},
+             "Prüfsummen", "input checksums"),
+            (lambda r: r["laufkennzeichnung"].pop("tags"), "run_label_incomplete", {},
+             "Zweck oder die Tagliste", "purpose or tag list"),
+            (lambda r: r["laufkennzeichnung"].update(version=9), "run_label_invalid", {},
+             "Laufkennzeichnung ist ungültig", "run label is invalid"),
+        )
+        for aendern, code, params, deutsch, englisch in faelle:
+            with self.subTest(code=code):
+                rezept = copy.deepcopy(d["rezept"])
+                aendern(rezept)
+                datei.write_text(json.dumps(rezept), encoding="utf-8")
+                gespeichert = datei.read_bytes()
+                details = []
+                for sprache, text in (("de", deutsch), ("en", englisch)):
+                    status, _, antwort = self.api("GET", f"/api/fall/rezept?fall={fall}",
+                                                   headers={"cookie": f"kc_sprache={sprache}"})
+                    self.assertEqual(status, 400, antwort)
+                    meldung = antwort["message"]
+                    self.assertEqual((meldung["code"], meldung["params"]), (f"msg.case_recipe.{code}", params))
+                    self.assertIn(text, meldung["text"])
+                    self.assertNotIn(str(self.r), json.dumps(antwort))
+                    details.append(antwort["detail"])
+                self.assertIsInstance(details[0], str)
+                self.assertEqual(*details)
+                self.assertEqual(datei.read_bytes(), gespeichert)
+                self.assertEqual(wetter.read_bytes(), original)
+
+    def test_rezeptdatei_fehlend_oder_unlesbar_auf_allen_rezeptwegen(self):
+        status, _, d = self.api("POST", "/api/fall/vorbereiten", {"standort": "hof", "szenario": "ist"})
+        self.assertEqual(status, 200, d)
+        fall = d["fall"]
+        job = self.sp.k.jobs / fall
+        datei = job / f"{fall}_rezept.json"
+        wetter = Path(d["rezept"]["eingaben"]["antrieb"])
+        original = wetter.read_bytes()
+        for roh, code, deutsch, englisch in (
+            (None, "recipe_file_missing", "fehlt", "was not found"),
+            (b'{"version":', "recipe_file_unreadable", "ungültiges JSON", "invalid JSON"),
+        ):
+            if roh is None:
+                datei.unlink()
+            else:
+                datei.write_bytes(roh)
+            for methode, url, daten in (
+                ("GET", f"/api/fall/rezept?fall={fall}", None),
+                ("GET", f"/api/fall/rezept/datei?fall={fall}", None),
+                ("POST", "/api/fall/ausfuehren", {"fall": fall, "sha256": d["sha256"]}),
+                ("POST", "/api/fall/formular", {"fall": fall, "sha256": d["sha256"], "standort": "hof",
+                                                "szenario": "ist", "rechnung": {}}),
+            ):
+                for sprache, text in (("de", deutsch), ("en", englisch)):
+                    with self.subTest(code=code, url=url, sprache=sprache):
+                        with patch.object(self.sp, "protokolliere") as protokoll:
+                            status, _, antwort = self.api(methode, url, daten,
+                                                           headers={"cookie": f"kc_sprache={sprache}"})
+                        self.assertEqual(status, 400, antwort)
+                        meldung = antwort["message"]
+                        params = {"file_name": datei.name}
+                        self.assertEqual((meldung["code"], meldung["params"]), (f"msg.case_recipe.{code}", params))
+                        self.assertIn(text, meldung["text"])
+                        self.assertNotIn(str(self.r), json.dumps(antwort))
+                        daten_im_log = protokoll.call_args.kwargs
+                        self.assertEqual("nur_protokoll" in daten_im_log, roh is not None)
+            self.assertEqual(wetter.read_bytes(), original)
+            self.assertFalse((job / "INPUT").exists())
+            self.assertEqual(set(self.sp.k.jobs.iterdir()), {job})
+            self.assertEqual(datei.read_bytes() if datei.is_file() else None, roh)
+
+    def test_rezeptformular_kennzeichnung_und_wetter_de_und_en(self):
+        basis = {"standort": "hof", "szenario": "ist", "rechnung": {}}
+        faelle = (
+            ({"zweck": "x" * 81}, "case_recipe.run_label_text_length", {"field": "purpose", "max_length": 80},
+             "Zweck", "Purpose"),
+            ({"tags": ["<tag>"]}, "case_recipe.run_label_text_invalid", {"field": "tag"}, "Steuerzeichen", "control characters"),
+            ({"tags": ["tag"] * 21}, "case_recipe.run_label_too_many_tags", {"max_count": 20}, "20 Einträge", "20 entries"),
+            ({"wetter": {"anderes_feld": 1}}, "forcing.ideal_day_unknown_fields", {"fields": ["anderes_feld"]},
+             "unbekannte Felder", "unknown fields"),
+            ({"wetter": {"wind_10m": " stark "}}, "forcing.values_not_finite", {}, "endliche Zahlen", "finite numbers"),
+        )
+        for payload, code, params, deutsch, englisch in faelle:
+            with self.subTest(code=code):
+                for sprache, text in (("de", deutsch), ("en", englisch)):
+                    status, _, antwort = self.api("POST", "/api/fall/formular", {**basis, **payload},
+                                                   headers={"cookie": f"kc_sprache={sprache}"})
+                    self.assertEqual(status, 400, antwort)
+                    meldung = antwort["message"]
+                    self.assertEqual((meldung["code"], meldung["params"]), (f"msg.{code}", params))
+                    self.assertIn(text, meldung["text"])
+        self.assertFalse(any(self.sp.k.jobs.glob("*")))
+
+    def test_rezept_kopieren_verweigert_geaenderte_eingaben(self):
+        basis = {"standort": "hof", "szenario": "ist", "rechnung": {}}
+        status, _, d = self.api("POST", "/api/fall/formular", basis)
+        self.assertEqual(status, 200, d)
+        fall = d["fall"]
+        job = self.sp.k.jobs / fall
+        wetter = Path(d["rezept"]["eingaben"]["antrieb"])
+        wetter.write_bytes(wetter.read_bytes() + b"\n")
+        vorher = {p.name: p.read_bytes() for p in job.iterdir() if p.is_file()}
+        daten = {**basis, "fall": fall, "sha256": d["sha256"]}
+        for sprache, text in (("de", f"Eingaben seit Rezeptvorbereitung verändert: {wetter.name}"),
+                              ("en", f"Input files have changed since the recipe was prepared: {wetter.name}")):
+            status, _, antwort = self.api("POST", "/api/fall/formular", daten,
+                                           headers={"cookie": f"kc_sprache={sprache}"})
+            self._pruefe_rezept_dateimeldung(status, antwort, "inputs_changed", {"inputs": [wetter.name]},
+                                           f"Eingaben seit Rezeptvorbereitung verändert: {wetter.name}", text)
+        self.assertEqual(set(self.sp.k.jobs.iterdir()), {job})
+        self.assertEqual({p.name: p.read_bytes() for p in job.iterdir() if p.is_file()}, vorher)
+
+    def test_rezept_meldet_ungueltiges_szenario_de_und_en(self):
+        from klimacheck_core import fallrezept
+
+        kaputt = self.r / "variante.json"
+        kaputt.write_text('{"massnahmen": 42}', encoding="utf-8")
+        vorbereiten = fallrezept.vorbereiten
+
+        def mit_szenario(**kwargs):
+            return vorbereiten(**{**kwargs, "eingaben": {**kwargs["eingaben"], "szenario": kaputt}})
+
+        for sprache, text in (("de", "Das Szenario im Fallrezept ist ungültig."),
+                              ("en", "The scenario in the case recipe is invalid.")):
+            with patch.object(fallrezept, "vorbereiten", side_effect=mit_szenario):
+                status, _, antwort = self.api("POST", "/api/fall/vorbereiten",
+                                               {"standort": "hof", "szenario": "ist"},
+                                               headers={"cookie": f"kc_sprache={sprache}"})
+            self._pruefe_rezept_dateimeldung(status, antwort, "scenario_invalid", {}, "Ungültiges Szenario", text)
+
+    def _pruefe_rezept_dateimeldung(self, status, antwort, code, params, detail, text):
+        self.assertEqual(status, 400, antwort)
+        self.assertEqual(antwort["detail"], detail)
+        self.assertEqual(antwort["message"], {"code": f"msg.case_recipe.{code}", "params": params, "text": text})
+        self.assertNotIn(str(self.r), json.dumps(antwort))
+
+    def test_rezept_dateifehler_beim_ausfuehren(self):
+        for sprache in ("de", "en"):
+            for ursache in ("eingabe_fehlt", "eingaben_veraendert", "rezept_veraendert"):
+                with self.subTest(sprache=sprache, ursache=ursache):
+                    status, _, d = self.api("POST", "/api/fall/vorbereiten", {"standort": "hof", "szenario": "ist"})
+                    self.assertEqual(status, 200, d)
+                    wetter = Path(d["rezept"]["eingaben"]["antrieb"])
+                    if ursache == "eingabe_fehlt":
+                        wetter.unlink()
+                        code, params = "input_file_missing", {}
+                        detail = de = "Erforderliche Eingabedatei fehlt"
+                        en = "A required input file is missing"
+                        http, _, meldung = self.api("GET", f"/api/fall/rezept?fall={d['fall']}",
+                                                   headers={"cookie": f"kc_sprache={sprache}"})
+                        self._pruefe_rezept_dateimeldung(http, meldung, code, params, detail, en if sprache == "en" else de)
+                    elif ursache == "eingaben_veraendert":
+                        paket = Path(d["rezept"]["eingaben"]["paket"]) / "paket.json"
+                        for datei in (wetter, paket):
+                            datei.write_bytes(datei.read_bytes() + b"\n")
+                        dateinamen = [wetter.name, paket.name]
+                        liste = ", ".join(dateinamen)
+                        code, params = "inputs_changed", {"inputs": dateinamen}
+                        detail = de = f"Eingaben seit Rezeptvorbereitung verändert: {liste}"
+                        en = f"Input files have changed since the recipe was prepared: {liste}"
+                    else:
+                        rezept = wetter.with_name(f"{d['fall']}_rezept.json")
+                        rezept.write_bytes(rezept.read_bytes() + b"\n")
+                        code, params = "changed_since_preparation", {}
+                        detail = "Fallrezept seit Vorbereitung verändert; neue Vorbereitung erforderlich"
+                        de = "Das Fallrezept wurde seit der Vorbereitung verändert. Bitte erneut vorbereiten."
+                        en = "The case recipe has changed since it was prepared. Prepare it again."
+                    with patch("klimacheck_web.speicher.subprocess.run") as bau:
+                        status, _, antwort = self.api("POST", "/api/fall/ausfuehren", {"fall": d["fall"], "sha256": d["sha256"]},
+                                                      headers={"cookie": f"kc_sprache={sprache}"})
+                        bau.assert_not_called()
+                    self._pruefe_rezept_dateimeldung(status, antwort, code, params, detail, en if sprache == "en" else de)
+
+    def test_rezept_dateifehler_beim_vorbereiten(self):
+        from copy import deepcopy
+        from klimacheck_core import fallrezept as fr
+
+        neues_wetter = self.r / "wetter_neu.json"
+        neues_wetter.write_text('{"werte": {"wind_10m": 9}}', encoding="utf-8")
+        vorbereiten, speichern = fr.vorbereiten, fr.speichern
+        for sprache in ("de", "en"):
+            for ursache in ("basis_fehlt", "eingabe_eingefroren", "rezept_eingefroren"):
+                with self.subTest(sprache=sprache, ursache=ursache):
+                    bestand = []
+
+                    def mit_eingabefehler(**kwargs):
+                        eingaben = kwargs["eingaben"].copy()
+                        if ursache == "basis_fehlt":
+                            eingaben["paket"] = str(self.r / "fehlende_basis")
+                        elif ursache == "eingabe_eingefroren":
+                            wetter = Path(eingaben["antrieb"])
+                            bestand.append((wetter, wetter.read_bytes()))
+                            eingaben["antrieb"] = str(neues_wetter)
+                        return vorbereiten(**{**kwargs, "eingaben": eingaben})
+
+                    def mit_rezeptkonflikt(d):
+                        if ursache == "rezept_eingefroren":
+                            alt = deepcopy(d)
+                            alt["rechnung"]["von"] -= 1
+                            p = speichern(alt)
+                            bestand.append((p, p.read_bytes()))
+                        return speichern(d)
+
+                    with patch.object(fr, "vorbereiten", side_effect=mit_eingabefehler), \
+                            patch.object(fr, "speichern", side_effect=mit_rezeptkonflikt), \
+                            patch.object(self.sp, "protokolliere") as protokoll:
+                        status, _, antwort = self.api("POST", "/api/fall/vorbereiten", {"standort": "hof", "szenario": "ist"},
+                                                      headers={"cookie": f"kc_sprache={sprache}"})
+                    protokolldaten = {}
+                    if ursache == "basis_fehlt":
+                        code, params = "base_missing", {}
+                        detail = de = "Basis des Fallrezepts fehlt"
+                        en = "The base input for the case recipe is missing"
+                    else:
+                        (p, vorher), = bestand
+                        params = {"file_name": p.name}
+                        protokolldaten["nur_protokoll"] = {"path": str(p)}
+                        self.assertEqual(p.read_bytes(), vorher)
+                        if ursache == "eingabe_eingefroren":
+                            code = "frozen_file_differs"
+                            detail = f"Eingefrorene Eingabe unterscheidet sich: {p.name}"
+                            de = f"Bereits eingefrorene Eingabedatei unterscheidet sich: {p.name}"
+                            en = f"A frozen input file differs from the new input: {p.name}"
+                        else:
+                            code = "frozen_recipe_differs"
+                            detail = de = f"Bereits eingefrorenes Fallrezept unterscheidet sich: {p.name}"
+                            en = f"The frozen case recipe differs from the new recipe: {p.name}"
+                    self._pruefe_rezept_dateimeldung(status, antwort, code, params, detail, en if sprache == "en" else de)
+                    protokoll.assert_any_call("abgelehnt", code=f"msg.case_recipe.{code}", params=params, **protokolldaten)
+
     def test_modellexport_aus_snapshot_ohne_aktuelles_projekt(self):
         from klimacheck_core.modellexport import domain_schreiben
         from klimacheck_core.standort import lade_katalog
@@ -207,13 +801,88 @@ class ProfilAPI(unittest.TestCase):
         self.assertTrue(raw.startswith(b"SQLite format 3"))
         self.assertIn(b"attachment", h[b"content-disposition"])
         p.write_bytes("verändert".encode())
-        self.assertEqual(self.api("POST", "/api/modell/export", {"fall": "alt", "art": "domain"})[0], 400)
+        for sprache, text in (("de", "Der gespeicherte Domainzustand wurde verändert"),
+                              ("en", "The saved domain state has changed")):
+            code, _, antwort = self.api("POST", "/api/modell/export", {"fall": "alt", "art": "domain"},
+                                         headers={"cookie": f"kc_sprache={sprache}"})
+            self.assertEqual(code, 400)
+            self.assertEqual(antwort["detail"], "Gespeicherter Domainzustand verändert; Export gesperrt")
+            self.assertEqual(antwort["message"]["code"], "msg.export.domain_changed")
+            self.assertEqual(antwort["message"]["params"], {})
+            self.assertIn(text, antwort["message"]["text"])
         p = self.schule()
         p["rechte"] = [r for r in p["rechte"] if r != "exportieren"]
         profile.Profile(self.pfad).speichern(self.d)
         with patch("klimacheck_web.modellexport.schreiben") as schreiben:
             self.assertEqual(self.api("POST", "/api/modell/export", {"fall": "alt", "art": "gpkg"})[0], 403)
             schreiben.assert_not_called()
+
+    def test_wartegruende_und_startfehler_ueber_api(self):
+        from klimacheck_core.meldungen import Meldung, prozesszeile
+        from klimacheck_core.ressourcen import GIB, WAITING, Grenzen, wartemarker, zulassung
+
+        job = self.job()
+        pfad = "/api/lauf?fall=alt"
+        del self.sp.lauf_status  # Die Job-Fixture ersetzt die Diagnose durch einen festen Status.
+        (job / "starten.pid").write_text("4242")
+        wartemarker(job / WAITING, {"reasons": [], "message": {
+            "code": "msg.run.waiting_for_check", "params": {}}})
+        with patch("klimacheck_core.ressourcen.prozesskennung", return_value="lebend"):
+            code, _, status = self.api("GET", pfad, headers={"cookie": "kc_sprache=en"})
+            self.assertEqual(code, 200)
+            self.assertEqual(status["hinweis"], "Warte auf Ressourcenprüfung.")
+            self.assertEqual(status["message"]["text"], "Waiting for the resource check.")
+            bild = {"physische_kerne": 8, "belegte_kerne": 5, "ram_gesamt": 64*GIB,
+                    "ram_verfuegbar": 16*GIB, "ram_offen_reserviert": 0}
+            info = zulassung(bild, Grenzen(), 2)
+            wartemarker(job / WAITING, {"reasons": info["reasons"]})
+            for sprache, text in (("de", "belegt"), ("en", "in use")):
+                code, _, status = self.api("GET", pfad, headers={"cookie": f"kc_sprache={sprache}"})
+                self.assertEqual((code, status["zustand"]), (200, "wartet"))
+                self.assertEqual([m["code"] for m in status["reasons"]],
+                                 ["msg.run.wait_cores", "msg.run.wait_ram"])
+                self.assertEqual(status["reasons"][0]["params"], {"cores_busy": 5, "cores": 2, "budget": 6})
+                self.assertIn(text, status["reasons"][0]["text"])
+        (job / WAITING).unlink()
+        (job / "ABGEBROCHEN").touch()
+        (job / "starten.log").write_text(prozesszeile(Meldung(
+            "msg.run.cores_exceed_budget", "Anforderung überschreitet Budget", cores=8, budget=6)))
+        code, _, status = self.api("GET", pfad, headers={"cookie": "kc_sprache=en"})
+        self.assertEqual((code, status["zustand"]), (200, "abgebrochen"))
+        self.assertEqual(status["message"], {"code": "msg.run.cores_exceed_budget",
+            "params": {"cores": 8, "budget": 6}, "text": "This run requires 8 cores. The machine budget allows 6."})
+
+    def test_neuigkeiten_meldungen_und_ausgangsentwurf_in_beiden_sprachen(self):
+        pfad = "/api/admin/neuigkeiten"
+        admin_cookie = f"{profile.COOKIE}={profile.admin_cookie()}"
+
+        def aufruf(methode, sprache, daten=None):
+            return asyncio.run(asgi(self.server.app, methode, pfad, daten,
+                                    f"{admin_cookie}; kc_sprache={sprache}"))
+
+        de, en = (aufruf("GET", sprache)[2] for sprache in ("de", "en"))
+        self.assertEqual(de["revision"], en["revision"])
+        self.assertEqual(en["konfiguration"]["entwurf"]["titel"], "Your scenarios and protected references")
+        entwurf = {"titel": "Hinweis", "text": "Mit Bäumen", "link": ""}
+        basis = {"entwurf": entwurf, "revision": de["revision"], "aktion": "entwurf"}
+        for daten, code, schluessel, params, englisch in (
+            ({**basis, "entwurf": {**entwurf, "titel": 3}}, 400, "msg.common.text_required",
+             {"field": "news.title"}, "Announcement title must be text."),
+            ({**basis, "entwurf": {**entwurf, "link": "/fremd"}}, 400, "msg.news.help_link_invalid",
+             {}, "The help link must point to /hilfe"),
+            ({**basis, "revision": "veraltet"}, 409, "msg.news.changed_reload",
+             {}, "The announcements have changed."),
+        ):
+            vorher = aufruf("POST", "de", daten)
+            status, _, antwort = aufruf("POST", "en", daten)
+            self.assertEqual((vorher[0], status), (code, code))
+            self.assertEqual(vorher[2]["detail"], antwort["detail"])
+            self.assertEqual(antwort["message"]["code"], schluessel)
+            self.assertEqual(antwort["message"]["params"], params)
+            self.assertIn(englisch, antwort["message"]["text"])
+        self.assertFalse(self.server.neuigkeiten_speicher().datei.exists())
+        self.assertEqual(aufruf("POST", "en", basis)[0], 200)
+        self.assertEqual(aufruf("GET", "en")[2]["konfiguration"]["entwurf"], entwurf)
 
     def test_fallformular_speichert_und_prueft_feste_werte(self):
         p = self.schule()
@@ -475,6 +1144,77 @@ class ProfilAPI(unittest.TestCase):
             self.assertEqual(self.api("POST", "/api/batch/start", {"name": "altbatch"})[0], 200)
             starten.assert_called_once_with("altbatch")
 
+    def test_batchmeldungen_auf_deutsch_und_englisch(self):
+        from klimacheck_core import fallrezept
+
+        eintrag = {"szenario": "ist", "einstellungen": {}}
+        q = {"name": "batchmeldung", "standort": "hof", "eintraege": [eintrag]}
+
+        def pruefen(methode, url, daten, code, params, *, admin=True):
+            details = []
+            for sprache in ("de", "en"):
+                cookie = f"{profile.COOKIE}={profile.admin_cookie()}; " if admin else ""
+                status, _, antwort = self.api(methode, url, daten, headers={"cookie": cookie + f"kc_sprache={sprache}"})
+                self.assertEqual(status, 400, antwort)
+                self.assertEqual(antwort["message"]["code"], code)
+                self.assertEqual(antwort["message"]["params"], params)
+                details.append((antwort["detail"], antwort["message"]["text"]))
+            self.assertEqual(details[0][0], details[1][0])
+            self.assertNotEqual(details[0][1], details[1][1])
+
+        pruefen("GET", "/api/batch?name=fehlt", None, "msg.batch.batch_unknown", {"batch_id": "fehlt"}, admin=False)
+        pruefen("POST", "/api/batch", {**q, "name": "ungültig"}, "msg.batch.batch_name_invalid", {"max_length": 32})
+        pruefen("POST", "/api/batch", {**q, "eintraege": []}, "msg.batch.no_entries", {})
+        pruefen("POST", "/api/batch", {**q, "eintraege": [eintrag] * 41},
+                "msg.batch.too_many_entries", {"max_count": 40})
+        pruefen("POST", "/api/batch", {**q, "eintraege": [{**eintrag, "einstellungen": {"unbekannt": 7}}]},
+                "msg.batch.settings_unknown", {"settings": ["unbekannt"]})
+        status, _, batch = self.api("POST", "/api/batch", q, admin=True)
+        self.assertEqual(status, 200, batch)
+        pruefen("POST", "/api/batch", q, "msg.batch.batch_exists", {"batch_id": q["name"]})
+        name = q["name"]
+        ordner = self.sp.k.batches / name
+        start = {"name": name}
+        fall = batch["eintraege"][0]["fall"]
+        rezept = self.sp.k.jobs / fall / f"{fall}_rezept.json"
+        original = rezept.read_bytes()
+        batch_datei = ordner / "batch.json"
+        batch_original = batch_datei.read_bytes()
+        rezept.unlink()
+        pruefen("POST", "/api/batch/start", start, "msg.batch.case_recipe_missing", {"case_id": fall})
+        for feld, wert, meldung in (("fall", "anderer_job", "case_recipe_other_job"),
+                                    ("ausfuehrung", None, "case_recipe_no_start_config")):
+            daten = json.loads(original)
+            daten[feld] = wert
+            rezept.write_text(json.dumps(daten))
+            batch = json.loads(batch_original)
+            batch["eintraege"][0]["fallrezept"]["sha256"] = fallrezept.sha256(rezept)
+            batch_datei.write_text(json.dumps(batch))
+            pruefen("POST", "/api/batch/start", start, f"msg.batch.{meldung}", {"case_id": fall})
+        rezept.write_bytes(original)
+        batch_datei.write_bytes(batch_original)
+        pid_datei = ordner / "batch.pid"
+        pid_datei.write_text(str(os.getpid()))
+        pruefen("POST", "/api/batch/start", start, "msg.batch.already_running", {"batch_id": name})
+        pruefen("DELETE", f"/api/batch?name={name}", None, "msg.batch.delete_while_running", {"batch_id": name})
+        pid_datei.unlink()
+        with patch.object(self.sp, "lauf_status", return_value={"zustand": "gebaut"}):
+            pruefen("POST", "/api/batch/start", start, "msg.batch.already_started", {})
+        self.assertFalse((ordner / "starten.out").exists())
+        with (
+            patch("klimacheck_web.batch.subprocess.Popen") as popen,
+            patch.object(self.sp, "aktive_laeufe", return_value=["synthetisch"]),
+            patch.object(self.sp, "lauf_status", Speicher.lauf_status.__get__(self.sp)),
+        ):
+            popen.return_value.pid = os.getpid()
+            status, _, antwort = self.api("POST", "/api/batch/start", start, headers={
+                "cookie": f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache=en",
+            })
+        self.assertEqual(status, 200, antwort)
+        self.assertEqual(antwort["message"]["code"], "msg.batch.status_active")
+        self.assertEqual(antwort["message"]["params"], {"active_count": 1})
+        self.assertIn("Active runs (1)", antwort["message"]["text"])
+
     def test_batch_vorbereitung_start_und_spaetere_profilsperre(self):
         p = self.schule();p["rechte"].append("batch");profile.Profile(self.pfad).speichern(self.d)
         # Echte Vorbereitung und Skripterzeugung, aber weder Fallbau noch Start des Skripts.
@@ -657,7 +1397,7 @@ class ProfilAPI(unittest.TestCase):
           if(frei.hoehe!==16||frei.vorlage!=='laubbaum')throw Error('Parameterbaum nicht anpassbar');
           stand.profil.unterricht.baumvorlagen.unshift({id:'rieke',name:'RiekeBaum',massnahme:{typ:'baum',hoehe:14,kronenansatz:3,kronenradius:4,dichte:'mittel'}});werkzeugWahl('baum');
           if($('baumvorlage').options[1].textContent!=='RiekeBaum')throw Error('Eigener Baum in Auswahl nicht am Ende');
-          document.querySelector('[data-s="s_rechnen"]').click();await rezepteLaden();rezeptAuswahlAktualisieren();
+          simulationSeite('simulation-planung');await rezepteLaden();rezeptAuswahlAktualisieren();
           if(!$('rezeptauswahl').textContent.includes('Aktuelle Auswahl')||!$('rezeptauswahl').textContent.includes(Z.szenario))throw Error('Aktuelle Rezeptauswahl leer');
           if(getComputedStyle($('rezeptstart')).display!=='none'||!$('rezeptansicht').hidden||!$('modellexport').hidden)throw Error('Leere Rezeptaktionen sichtbar');
           await $('rezeptneu').onclick();
@@ -693,10 +1433,15 @@ class ProfilAPI(unittest.TestCase):
           if(rezeptPlan.fall===vorlage.fall||rezeptPlan.rezept.laufkennzeichnung.zweck!=='GUI-Fragestellung')throw Error('GUI hat keine neue Fassung gespeichert');
           const unveraendert=await api('/api/fall/rezept?fall='+vorlage.fall);if(unveraendert.sha256!==vorlage.sha256)throw Error('Vorlage verändert');
           await fallKartenAktion('baum');if(Z.szenario==='ist'||werkzeug!=='baum')throw Error('Geführte Baumaktion legt keine eigene Idee an');
-          document.querySelector('[data-s="s_rechnen"]').click();
-          if(document.querySelector('[data-s="s_rechnen"]').textContent!=='Simulation')throw Error('Reiter nicht umbenannt');
-          if($('reiter').firstElementChild!==$('falleinstellen'))throw Error('Assistent nicht als erster Reiter im Bedienfenster');
-          if(!$('s_rechnen').contains($('s_protokoll'))||document.querySelector('#reiter [data-s="s_protokoll"]'))throw Error('Logs noch als Hauptreiter');
+          if(!$('falleinstellen').closest('header .kopfwerkzeuge'))throw Error('Assistent fehlt in der zweiten Kopfzeile');
+          if(!['standort','projektneu','szenario','s_szenario','s_massnahmen','karte'].every(id=>$(id).closest('.links')))
+            throw Error('Auswahl, Szenarien und Maßnahmen gehören zur Untersuchungsfläche');
+          if(!$('s_massnahmen').closest('details').open)throw Error('Geführte Kartenaktion zeigt das Werkzeug nicht');
+          if(!$('s_rechnen').closest('.mitte')||!$('s_rechnen').contains($('s_protokoll')))throw Error('Planung und Logs fehlen in der mittleren Spalte');
+          document.querySelector('.mitte .klapp').click();
+          if(!document.querySelector('.mitte').classList.contains('zu'))throw Error('Simulation lässt sich nicht einklappen');
+          document.querySelector('.mitte .griff').click();
+          if(document.querySelector('.mitte').classList.contains('zu'))throw Error('Simulation lässt sich nicht erneut öffnen');
           if(!$('simulation-logs').classList.contains('profil-weg'))throw Error('Logs ohne Diagnosefreigabe sichtbar');
           await post('/api/admin/anmelden',{passwort:'nur_test'});KCProfil._setzen(await api('/api/profil'));KCProfil.anwenden();
           $('simulation-logs').click();if($('s_protokoll').hidden||!$('simulation-planung').hidden)throw Error('Log-Untertab nicht bedienbar');
@@ -714,7 +1459,7 @@ class ProfilAPI(unittest.TestCase):
           for(let i=0;i<100&&!Z;i++)await new Promise(r=>setTimeout(r,30));
           if(!Z)throw Error('Beispielhof fehlt');await faelleLaden(false);
           if(!document.body.classList.contains('kc-entdecken'))throw Error('Entdecken nicht vorbelegt');
-          document.querySelector('[data-s="s_rechnen"]').click();$('falleinstellen').click();
+          $('falleinstellen').click();
           for(let i=0;i<100&&!document.getElementById('fallformular');i++)await new Promise(r=>setTimeout(r,20));
           let einstieg=document.getElementById('fallformular');if(!einstieg?.open)throw Error('Entdecken öffnet kein eigenes Fenster');
           if(einstieg.querySelectorAll('[data-ablauf]').length!==1)throw Error('Profil bietet andere Abläufe an');
@@ -780,7 +1525,7 @@ class ProfilAPI(unittest.TestCase):
           const vorher=await api('/api/admin/profile');fallWegeEinrichten();
           for(let i=0;i<100&&!document.getElementById('fallformular');i++)await new Promise(r=>setTimeout(r,20));
           const ff=document.getElementById('fallformular');if(!ff?.open||ff.dataset.vorschau!=='true'||ff.matches(':modal'))throw Error('Direktlink öffnet kein schwebendes Vorschaufenster');
-          if(document.getElementById('s_rechnen').classList.contains('weg'))throw Error('Vorschau öffnet nicht Simulation');
+          if(!document.querySelector('.mitte').classList.contains('zu'))throw Error('Vorschau öffnet zusätzlich Simulation');
           if($('lernprofil').value!=='bachelor_modellieren_2026'||!ff.textContent.includes('Admin-Vorschau'))throw Error('Falscher Vorschaupfad');
           if((await api('/api/admin/profile')).revision!==vorher.revision)throw Error('Direktvorschau verändert Profile');
           document.body.dataset.test='PASS';

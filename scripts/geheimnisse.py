@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sitzungsschlüssel erzeugen und das Adminpasswort als Hash hinterlegen (Umgebungsdatei, docs/web/netzbetrieb.md).
+"""Sitzungsschlüssel erzeugen und das Adminpasswort als Hash hinterlegen (Umgebungsdatei, docs/web/de/netzbetrieb.md).
 
     python3 scripts/geheimnisse.py sitzungsschluessel [--schreiben]   # KC_SITZUNG_SCHLUESSEL, Zufall
     python3 scripts/geheimnisse.py adminpasswort [--schreiben]        # fragt zweimal, KC_ADMIN_PASSWORT_HASH

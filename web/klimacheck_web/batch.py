@@ -32,7 +32,8 @@ import sys  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "core"))
 from klimacheck_core import laufzeit  # noqa: E402
 from klimacheck_core.laufzeit import FEST_MIN  # noqa: E402,F401
-from klimacheck_core.ressourcen import kernanforderung  # noqa: E402
+from klimacheck_core.meldungen import Meldung  # noqa: E402
+from klimacheck_core.ressourcen import WAITING, kernanforderung  # noqa: E402
 
 
 WEB = Path(__file__).resolve().parents[1]          # web/: von dort findet python -m klimacheck_web
@@ -43,7 +44,7 @@ def ressourcen_befehl(k, fall, job, befehl):
     skript = WEB.parent / "scripts" / "ressourcen_starten.py"
     return shlex.join([sys.executable, str(skript), "--ordner", str(k.batches / ".ressourcen"),
                        "--key", str(job.resolve()), "--kerne", str(kernanforderung(k.palmrun_optionen)),
-                       "--wartedatei", str(job / "WARTET"),
+                       "--wartedatei", str(job / WAITING),
                        "--fallmetadaten", str(job / f"{fall}_fall.json"), "--", *befehl])
 
 
@@ -54,15 +55,16 @@ def fall_konfig(k, fall, job, rezeptinfo=None, *, start_erforderlich=True):
     p = job / f"{fall}_rezept.json"
     if not p.exists():
         if rezeptinfo:
-            raise ValueError("Zugeordnetes Fallrezept fehlt")
+            raise Meldung("msg.batch.case_recipe_missing", "Zugeordnetes Fallrezept fehlt", case_id=fall)
         return k
     d = fallrezept.laden(p, erwartet=(rezeptinfo or {}).get("sha256"), quellen_pruefen=False)
     if d["fall"] != fall or Path(d["jobs"]) / fall != job.resolve():
-        raise ValueError("Fallrezept gehört zu einem anderen Job")
+        raise Meldung("msg.batch.case_recipe_other_job", "Fallrezept gehört zu einem anderen Job", case_id=fall)
     if d["ausfuehrung"] is None:
         if not start_erforderlich:
             return k
-        raise ValueError("Fallrezept enthält keine Startkonfiguration; neuen Fall mit Ausführung vorbereiten")
+        raise Meldung("msg.batch.case_recipe_no_start_config",
+                      "Fallrezept enthält keine Startkonfiguration; neuen Fall mit Ausführung vorbereiten", case_id=fall)
     a = dict(d["ausfuehrung"])
     for name in ("palm_arbeit", "pmeteo_venv"):
         a[name] = Path(a[name])
@@ -154,14 +156,14 @@ class Batches:
         self.sp, self.ordner = sp, ordner
 
     def _ordner(self, name: str) -> Path:
-        if not NAME.match(name or ""):
-            raise ValueError("Batchname: a–z, 0–9, _ (höchstens 32 Zeichen)")
+        if not NAME.fullmatch(name or ""):
+            raise Meldung("msg.batch.batch_name_invalid", "Batchname: a–z, 0–9, _ (höchstens 32 Zeichen)", max_length=32)
         return self.ordner / name
 
     def _lesen(self, name: str) -> dict:
         f = self._ordner(name) / "batch.json"
         if not f.exists():
-            raise ValueError(f"Batch {name!r} unbekannt")
+            raise Meldung("msg.batch.batch_unknown", f"Batch {name!r} unbekannt", batch_id=name)
         return json.loads(f.read_text(encoding="utf-8"))
 
     def laeuft(self, name: str) -> bool:
@@ -177,12 +179,13 @@ class Batches:
         """eintraege: [{"szenario": "ist", "einstellungen": {...}}, ...] mit Feldern wie /api/fall."""
         b = self._ordner(name)
         if b.exists():
-            raise ValueError(f"Batch {name!r} gibt es schon")
+            raise Meldung("msg.batch.batch_exists", f"Batch {name!r} gibt es schon", batch_id=name)
         if not eintraege:
-            raise ValueError("Batch ohne Einträge")
+            raise Meldung("msg.batch.no_entries", "Batch ohne Einträge")
         self.sp.palmrun_pruefen()                        # der volle Pfad steht im Skript
         if len(eintraege) > MAX_EINTRAEGE:
-            raise ValueError(f"höchstens {MAX_EINTRAEGE} Einträge je Batch")
+            raise Meldung("msg.batch.too_many_entries", f"höchstens {MAX_EINTRAEGE} Einträge je Batch",
+                          max_count=MAX_EINTRAEGE)
         self.sp._sid(sid)
         from klimacheck_core.laufkennzeichnung import pruefen
         erlaubt = set(self.sp.EINSTELLUNGEN)
@@ -190,7 +193,8 @@ class Batches:
             pruefen(e.get("zweck"), e.get("tags"))
             fremd = set(e.get("einstellungen", {})) - erlaubt
             if fremd:
-                raise ValueError(f"unbekannte Einstellungen {sorted(fremd)}")
+                raise Meldung("msg.batch.settings_unknown", f"unbekannte Einstellungen {sorted(fremd)}",
+                              settings=sorted(fremd))
             if e.get("szenario", "ist") != "ist":
                 self.sp.szenario(sid, e["szenario"])
         b.mkdir(parents=True)
@@ -305,10 +309,11 @@ class Batches:
         for e in d["eintraege"]:
             self.sp.palmrun_pruefen(fall_konfig(self.sp.k, e["fall"], self.sp.k.jobs / e["fall"], e.get("fallrezept")))
         if self.laeuft(name):
-            raise ValueError(f"Batch {name!r} läuft schon")
+            raise Meldung("msg.batch.already_running", f"Batch {name!r} läuft schon", batch_id=name)
         st = self.status(name)
         if any(e["status"]["zustand"] not in ("geplant",) for e in st["eintraege"]):
-            raise ValueError("Batch wurde schon gestartet; für einen neuen Durchgang neuen Batch anlegen")
+            raise Meldung("msg.batch.already_started",
+                          "Batch wurde schon gestartet; für einen neuen Durchgang neuen Batch anlegen")
         with (b / "starten.out").open("w") as logfile:
             p = subprocess.Popen(["bash", d["skript"]], stdout=logfile,
                                  stderr=subprocess.STDOUT, start_new_session=True)
@@ -321,6 +326,7 @@ class Batches:
         st = self.status(name)
         if belegt:
             st["hinweis"] = f"Aktiv: {', '.join(belegt)}; Batchfälle starten bei freien Kernen und ausreichendem RAM"
+            st["message"] = {"code": "msg.batch.status_active", "params": {"active_count": len(belegt)}}
         return st
 
     def status(self, name: str, log_zeilen: int = 30) -> dict:
@@ -353,7 +359,8 @@ class Batches:
         """Batchordner löschen und nie gebaute Fallordner zurücknehmen; gebaute Fälle bleiben."""
         d = self._lesen(name)
         if self.laeuft(name):
-            raise ValueError(f"Batch {name!r} läuft; erst abbrechen (Befehl im Skriptkopf)")
+            raise Meldung("msg.batch.delete_while_running", f"Batch {name!r} läuft; erst abbrechen (Befehl im Skriptkopf)",
+                          batch_id=name)
         weg = []
         for e in d["eintraege"]:
             job = self.sp.k.jobs / e["fall"]

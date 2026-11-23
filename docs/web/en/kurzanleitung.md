@@ -1,25 +1,28 @@
 # KlimaCheck Web – Quick guide
 
-English version of the [Kurzanleitung](../kurzanleitung.md) (German original, status 20.11.2026, version 1.0.0). Details: [Anleitung](../anleitung.md) (German). All scripts: [Werkzeuge](../../werkzeuge.md).
+<!-- source-sha256: 2cfbc34259e6e7d1dd61bdb335773cdc7a5af9cf8f90c7393a5c12bb6881ae26 -->
+
+English version of the [German quick guide](../de/kurzanleitung.md) from 20 November 2026, version 1.0.0.
+See the [user manual](anleitung.md) for details and the [tools list](../../werkzeuge.md) for script commands.
 
 1. **Start:** set up once with `bash install/installieren.sh` (new computer) or
    `bash install/04_klimacheck.sh` (PALM already installed), see [Installation](../../../install/README.md);
    then `web/starten.sh` and in the browser `http://127.0.0.1:8008`. From another computer in the LAN: set `KC_HOST=0.0.0.0`, open `http://hal2:8008` with the
-   access key `KC_ZUGANG` from `~/.config/klimacheck/umgebung.sh` ([Anleitung](../anleitung.md), section 1).
-2. **Choose the site** at the top: the projects (`opendata_steinmuehle`, `liebig`, `steinmuehle`) and the
-   legacy store (`legacy_hof`); a project is created with `site/projekt.sh` ([Ablage](../../ablage.md)).
-3. **Tab “Scenario”:** enter a name (a–z, 0–9, _), **Create**. The baseline `ist` cannot be
+   access key `KC_ZUGANG` from `~/.config/klimacheck/umgebung.sh`. See [Getting started](anleitung.md#2-getting-started).
+2. **Study area** contains the site selection. It lists the projects (`opendata_steinmuehle`, `liebig`, `steinmuehle`) and the
+   legacy store (`legacy_hof`). Use **+ Project** to create a project at the same site ([Data storage](../../ablage.md)).
+3. Expand **Scenario**. Enter a name (a–z, 0–9, _), type and tags, then select **Create**. The baseline `ist` cannot be
    edited.
-4. **Tab “Interventions”:** choose a tool (surface, paint vegetation, tree), set values, click or drag in the
+4. Expand **Interventions**, choose a tool (surface, paint vegetation, tree), set values, click or drag in the
    left map. Every intervention is saved immediately. **Info** and a click show
    what lies at a spot. “View” → **Shadow cast** immediately shows the shade at the time
    (with play), “Sun hours” the direct sun over the day.
-5. **Tab “Compute”:** choose the weather (default hot day) and **start the simulation**. The table
+5. Open **Simulation** in the centre. Choose the weather, select **Create and check case recipe**, then **Start with this recipe**. The table
    shows progress and local time; only one simulation runs at a time. An LES day (9–18 h)
    took about 5–6 h on hal2 (8 cores); other computers measure themselves with the burn test.
    **Several simulations:** under “Batch” tick scenarios, add, **Create batch**,
    **Start batch**. The start script also runs without the interface; `batch.log` shows every command.
-6. **Results** (middle): choose a simulation, move the time slider. The maps show perceived
+6. Under **Results** on the right, choose a run and move the time slider. The maps show perceived
    heat (UTCI classes), radiation on the body (T_mrt), surface temperature and air temperature at
    2 m; with “Advanced” all output quantities of PALM can be chosen. **Compare interventions**
    (right below the selection) shows every computed variant as difference to the baseline, all

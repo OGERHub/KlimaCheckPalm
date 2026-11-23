@@ -14,7 +14,7 @@ Kontaktanschrift ist kein Nachweis eines institutionellen Betriebs. Diese
 Einordnung folgt der beschriebenen tatsächlichen Rolle, nicht allein einem Etikett
 „privat“. Die EDSA-Leitlinien 07/2020, Randnummern 17–19, erläutern, dass bei einem
 Organisationsangebot grundsätzlich die Organisation verantwortlich bleibt.
-[Primärquelle](../literatur/literatur.md#edpb_controller2021).
+[Primärquelle](../../literatur/literatur.md#edpb_controller2021).
 
 Persönlicher Betrieb bedeutet hier ein Angebot in eigener Verantwortung außerhalb
 der Trägerschaft einer öffentlichen Stelle,
@@ -28,7 +28,7 @@ Die EDSA-Leitlinien 1/2024, Version 2.0, Randnummern 6–9 und 28–29, verlange
 Interesse, Erforderlichkeit und Abwägung. Randnummern 92–97 gewichten die Interessen
 von Kindern besonders. Folgende Bewertung ist die Übertragung auf KlimaCheck,
 kein Ergebnis einer Behördenprüfung.
-[Primärquelle](../literatur/literatur.md#edpb_legitimate2026).
+[Primärquelle](../../literatur/literatur.md#edpb_legitimate2026).
 
 | Verarbeitung | Interesse und Erforderlichkeit | Schutz und Gegeninteressen | Ergebnis dieser Einordnung |
 | --- | --- | --- | --- |
@@ -48,7 +48,7 @@ Für unbedingt erforderliche Sitzungscookies greift § 25 Abs. 2 Nr. 2 TDDDG.
 Das rechtfertigt keine pauschale Befreiung aller Browserablagen und keine
 Besuchshistorie. Eine Checkbox zur Kenntnisnahme ist möglich, aber keine notwendige
 Cookie-Einwilligung und kein Ersatz für Rechtmäßigkeit.
-[Primärquelle](../literatur/literatur.md#tdddg2026).
+[Primärquelle](../../literatur/literatur.md#tdddg2026).
 
 ## Schulen und Minderjährige: bundeslandübergreifende Einsatzregelung
 
@@ -62,18 +62,18 @@ hessischen Behördenhinweise illustrieren die praktische Anwendung vor Ort.
 2. Die Schule entscheidet und dokumentiert, unter welcher eigenen Rechtsgrundlage
    sie das Angebot einsetzen darf. Ein externer Server hebt ihre Verantwortung nicht
    auf. Der HBDI benennt diese Verantwortung ausdrücklich, Abschnitte 1–3.
-   [Primärquelle](../literatur/literatur.md#hbdi_schulpflichten).
+   [Primärquelle](../../literatur/literatur.md#hbdi_schulpflichten).
 3. Die Rollen folgen der tatsächlichen Tätigkeit: Bei Verarbeitung ausschließlich
    nach Weisung einer Schule ist Art. 28 DSGVO zu prüfen; bei eigenständigen Zwecken
    liegt nicht automatisch Auftragsverarbeitung vor. Gemeinsame Verantwortlichkeit
    setzt gemeinsam bestimmte Zwecke/Mittel voraus. Serverbetrieb allein entscheidet
-   das nicht. [EDSA](../literatur/literatur.md#edpb_controller2021),
-   [schulischer Behördenhinweis](../literatur/literatur.md#hmkb_verarbeitung).
+   das nicht. [EDSA](../../literatur/literatur.md#edpb_controller2021),
+   [schulischer Behördenhinweis](../../literatur/literatur.md#hmkb_verarbeitung).
 4. Wo eine Einwilligung benötigt wird, müssen Freiwilligkeit, Information und
    Widerruf gesichert sein. Bei Minderjährigen sind die jeweils erforderliche
    Beteiligung der Sorgeberechtigten und die Einsichtsfähigkeit zu berücksichtigen.
    Eine Token-Checkbox der Gruppe kann das nicht für alle Mitglieder ersetzen.
-   [Behördenhinweis](../literatur/literatur.md#hmkb_einwilligung).
+   [Behördenhinweis](../../literatur/literatur.md#hmkb_einwilligung).
 5. Eine allgemeine Altersabfrage oder ein pauschales Nutzungsverbot unter 16 wird
    aus dem vorhandenen Dienst nicht abgeleitet. Nutzung und Rechtsgrundlage sind
    konkret zu beurteilen; Art. 6 Abs. 1 lit. f muss gerade auch die Interessen der
@@ -92,21 +92,21 @@ Freigabe von Unterrichts- oder Schülerforschung durch eine Loginbestätigung.
 Das Self-Serve Subscription Agreement, Abschnitt 6.1, bezieht das DPA ein;
 Abschnitt 2.6 behandelt auch kostenlose Dienste. Ein zusätzlicher individuell
 ausgehandelter AV-Vertrag ist nach dieser Standardregelung nicht Voraussetzung.
-[Vertragsquelle](../literatur/literatur.md#cloudflare_selfserve2025).
+[Vertragsquelle](../../literatur/literatur.md#cloudflare_selfserve2025).
 
 Das DPA nennt Cloudflare, Inc. als Auftragsverarbeiter, Annex 1 mit Anschrift
 101 Townsend Street, San Francisco, CA 94107, USA. Abschnitt 6.1 erfasst Verarbeitung
 außerhalb des EWR. Abschnitt 6.4 nennt das Data Privacy Framework, 6.2 die
 Standardvertragsklauseln für erfasste beschränkte Übermittlungen. Das ist keine
 Zusage einer ausschließlichen EU-Verarbeitung.
-[DPA](../literatur/literatur.md#cloudflare_dpa).
+[DPA](../../literatur/literatur.md#cloudflare_dpa).
 
 Cloudflares DSGVO-FAQ, Frage zum Self-Service-Vertrag, bestätigt die Einbeziehung
 dieser Übermittlungsmechanismen ohne zusätzliche Handlung dafür. Ihre
 Datenschutzerklärung, Abschnitte 2, 6 und 11, behandelt Endnutzer-/Netzwerkdaten,
 unterschiedliche Verantwortungsrollen und zweckabhängige Aufbewahrung.
-[FAQ](../literatur/literatur.md#cloudflare_gdprfaq),
-[Datenschutzerklärung](../literatur/literatur.md#cloudflare_privacy2025).
+[FAQ](../../literatur/literatur.md#cloudflare_gdprfaq),
+[Datenschutzerklärung](../../literatur/literatur.md#cloudflare_privacy2025).
 
 **Nicht eingesehen:** Kontoinhaber, historische Annahmeunterlagen, individuelle
 Sondervereinbarungen, konkrete Log-Aufbewahrung und Lokalisierungseinstellungen.
@@ -146,7 +146,7 @@ Abschnitt 2(b)(1), nimmt Datenschutz-/Persönlichkeitsrechte ausdrücklich aus.
 - Vor konkretem Schuleinsatz die oben beschriebene Rollen-/Einsatzentscheidung
   treffen. Dafür ist kein neues Nutzerkonto mit Klarname erforderlich.
 
-Die historische [DSK-Orientierungshilfe zu Lernplattformen](../literatur/literatur.md#dsk_lernplattform2016)
+Die historische [DSK-Orientierungshilfe zu Lernplattformen](../../literatur/literatur.md#dsk_lernplattform2016)
 (April 2016) wurde als
 ältere Entwicklung gesichtet. Sie ist vor der DSGVO entstanden und wird hier nicht
 als alleiniger Nachweis aktueller Rechtsgrundlagen verwendet. Der direkte

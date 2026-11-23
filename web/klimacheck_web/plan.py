@@ -1,4 +1,4 @@
-"""Georeferenzierte Pläne als Zeichenvorlage in „Hof bearbeiten“ (docs/web/anleitung.md, „Plan als Vorlage“).
+"""Georeferenzierte Pläne als Zeichenvorlage in „Hof bearbeiten“ (docs/web/de/anleitung.md, „Plan als Vorlage“).
 
 Ein Plan ist ein GeoTIFF mit Koordinatensystem, z. B. aus dem QGIS-Georeferenzierer. Er liegt mit Herkunft in
 ``projekte/<p>/eingaben/planung/`` und wird für die Anzeige auf das (gedrehte) Modellgitter des Standorts
@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
+from klimacheck_core.meldungen import Meldung
 
 ENDUNGEN = (".tif", ".tiff")
 MAX_BYTES = 200 * 1024 * 1024
@@ -29,7 +30,7 @@ def name_aus(dateiname: str) -> str:
     stamm = Path(dateiname or "").stem.lower()
     stamm = re.sub(r"[^a-z0-9_-]+", "_", stamm).strip("_-")[:60]
     if not stamm:
-        raise ValueError("Dateiname ohne verwendbare Zeichen")
+        raise Meldung("msg.plan.file_name_unusable", "Dateiname ohne verwendbare Zeichen")
     return stamm
 
 
@@ -116,7 +117,7 @@ def bild(s, pfad: Path, p: int | None = None) -> bytes:
     if schluessel not in _cache:
         with rasterio.open(pfad) as r:
             if r.crs is None:
-                raise ValueError(f"{pfad.name}: kein Koordinatensystem")
+                raise Meldung("msg.plan.no_crs", f"{pfad.name}: kein Koordinatensystem", file_name=pfad.name)
             rgba = _rgba(r, gitter_transform(s, p), s.form[1] * p, s.form[0] * p, s.epsg)
         if len(_cache) > 8:
             _cache.clear()
@@ -155,7 +156,7 @@ def liste(projekt: Path) -> list[dict]:
 
 def pfad(projekt: Path, name: str) -> Path:
     if not re.fullmatch(r"[a-z0-9_-]{1,60}", name or ""):
-        raise ValueError("Planname ungültig")
+        raise Meldung("msg.plan.plan_name_invalid", "Planname ungültig")
     for e in ENDUNGEN:
         f = ordner(projekt) / f"{name}{e}"
         if f.exists():
@@ -168,27 +169,31 @@ def ablegen(projekt: Path, s, dateiname: str, inhalt: bytes, bemerkung: str = ""
     from rasterio.errors import RasterioIOError
     from rasterio.io import MemoryFile
     if Path(dateiname or "").suffix.lower() not in ENDUNGEN:
-        raise ValueError("Nur GeoTIFF (.tif). Fotos und PDF erst in QGIS georeferenzieren "
-                         "(Layer › Georeferenzierer, Ausgabe GeoTIFF), siehe Hilfe, Anleitung „Plan als Vorlage“.")
+        raise Meldung("msg.plan.geotiff_only", "Nur GeoTIFF (.tif). Fotos und PDF erst in QGIS georeferenzieren "
+                      "(Layer › Georeferenzierer, Ausgabe GeoTIFF), siehe Hilfe, Anleitung „Plan als Vorlage“.")
     if not inhalt:
-        raise ValueError("Leere Datei")
+        raise Meldung("msg.plan.empty_file", "Leere Datei")
     if len(inhalt) > MAX_BYTES:
-        raise ValueError(f"Plan größer als {MAX_BYTES // 2**20} MB")
+        raise Meldung("msg.plan.too_large", f"Plan größer als {MAX_BYTES // 2**20} MB", max_mb=MAX_BYTES // 2**20)
     name = name_aus(dateiname)
     try:
         with MemoryFile(inhalt) as m, m.open() as r:
             if r.crs is None:
-                raise ValueError(f"{dateiname}: kein Koordinatensystem. Erst in QGIS georeferenzieren "
-                                 "(Ausgabe GeoTIFF mit Ziel-KBS, z. B. EPSG:25832).")
+                raise Meldung("msg.plan.no_crs", f"{dateiname}: kein Koordinatensystem. Erst in QGIS georeferenzieren "
+                              "(Ausgabe GeoTIFF mit Ziel-KBS, z. B. EPSG:25832).", file_name=dateiname)
             if r.transform.is_identity:
-                raise ValueError(f"{dateiname}: keine Georeferenz (Einheitstransformation)")
+                raise Meldung("msg.plan.no_georeference", f"{dateiname}: keine Georeferenz (Einheitstransformation)",
+                              file_name=dateiname)
             anteil = _ueberdeckung(s, r)
             epsg_plan = r.crs.to_epsg()
             baender = r.count
     except RasterioIOError as e:
-        raise ValueError(f"{dateiname}: kein lesbares GeoTIFF ({e})") from e
+        raise Meldung("msg.plan.unreadable_geotiff", f"{dateiname}: kein lesbares GeoTIFF", file_name=dateiname,
+                      nur_protokoll={"diagnostic_detail": str(e)}) from e
     if anteil == 0:
-        raise ValueError(f"{dateiname}: Plan überdeckt das Gebiet des Standorts nicht (Koordinatensystem prüfen)")
+        raise Meldung("msg.plan.outside_site",
+                      f"{dateiname}: Plan überdeckt das Gebiet des Standorts nicht (Koordinatensystem prüfen)",
+                      file_name=dateiname)
     sha = hashlib.sha256(inhalt).hexdigest()
     o = ordner(projekt)
     o.mkdir(parents=True, exist_ok=True)

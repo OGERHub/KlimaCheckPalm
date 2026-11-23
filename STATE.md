@@ -20,20 +20,44 @@ Architektur: [ARCHITECTURE.md](ARCHITECTURE.md), Physik: [SCIENCE.md](SCIENCE.md
 4. STATE und [Aufgabenliste](docs/todo-analyse.md) auf den echten Stand.
 5. Alle Tests grün (Web aus dem Repo-Wurzelordner, Core, UI), dann Tag und Pflegezweig `release/1.0.x`.
 
-Trennung Web/Rechenknoten und Leerprojekt: 1.1 (Branch `getrennter-betrieb` ruht). 1.1 im selben Repository; Englisch und Deutsch als Kernsprachen in getrennten Sprachmodulen. Namensvorschlag für 1.1: Microclimate Check / Mikroklima-Check (ADR 0005); offen nur die kurze rechtliche Einschätzung.
+Trennung Web/Rechenknoten und Leerprojekt: 1.1 (Branch `getrennter-betrieb` ruht). 1.1 im selben Repository mit getrennten Sprachmodulen für Deutsch und Englisch. Der Projektname lautet KlimaCheck. [ADR 0005](docs/adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md)
 
 ## Einzelbericht 1.1 (Schicht 3)
 
-Stand 23.11.2026, Branch `i18n/einzelbericht`. Schemaversion 3: Oberflächentemperatur, mittlere Strahlungstemperatur, LES-Lufttemperatur 2 m, Θ, Wind und UTCI. Θ, Wind und UTCI laufen über denselben Leser wie die Ergebniskarte (`ergebnisse.feld`) und belegen Herleitung, Eingangsgrößen mit SHA-256 und Zeitachse. Abgenommen mit `kc_liebig_ist_3` (LES) und `kc_steinmuehle_ist_ofl_3` (Oberflächenmodus): unabhängige Nachrechnung aus den NetCDF-Rohdaten ohne Abweichung, DE und EN mit gleichen Zahlen. UTCI ist nicht unabhängig nachgerechnet. Nächste Tickets nach der [Roadmap](docs/i18n/roadmap-schicht-3.md): Laufmappe, Vergleich, QGIS-Export, Web/Bestand. [Berichtsvertrag](spec/run-report.md) · Nachrechnung `scripts/einzelbericht_nachrechnen.py`
+Stand 23.11.2026, Branch `i18n/einzelbericht`. Schemaversion 3: Oberflächentemperatur, mittlere Strahlungstemperatur, LES-Lufttemperatur 2 m, Θ, Wind und UTCI. Θ, Wind und UTCI laufen über denselben Leser wie die Ergebniskarte (`ergebnisse.feld`) und belegen Herleitung, Eingangsgrößen mit SHA-256 und Zeitachse. Abgenommen mit `kc_liebig_ist_3` (LES) und `kc_steinmuehle_ist_ofl_3` (Oberflächenmodus): unabhängige Nachrechnung aus den NetCDF-Rohdaten ohne Abweichung, DE und EN mit gleichen Zahlen. UTCI ist nicht unabhängig nachgerechnet. [Berichtsvertrag](spec/run-report.md) · Nachrechnung `scripts/einzelbericht_nachrechnen.py`
+
+Beim Ablegen eines fertigen Einzel- oder Batchlaufs entsteht das geprüfte Paket aus JSON, DE-HTML, EN-HTML und Manifest. Webabruf und Ergebnis-ZIP lesen das Paket in der Ablage. Bei einem Berichtsfehler kann die Ablage wiederholt werden. Altberichte bleiben über ihre vorhandenen Pfade abrufbar. [Ablage und Webabruf](spec/run-report.md#bericht-beim-ablegen)
+
+Der QGIS-Analyseexport erzeugt zweisprachige GeoTIFF-Titel, sprachneutrale Bandnamen und eine README in der Oberflächensprache. Messpunkte und Zeitreihen haben englische Datei- und Feldnamen. Mit den beiden Referenzläufen wurden die Raster und der Messpunkt-Layer in QGIS geladen. Der gemeinsame Vergleichsvertrag für Berichte und Karten bleibt offen. [QGIS-Abnahme](docs/i18n/pruefung-10-exporte-qgis.md#ebenen-und-qgis-öffnungstest) · [Roadmap](docs/i18n/roadmap-schicht-3.md)
 
 ## Oberflächensprache 1.1 (Schicht 1)
 
-Stand 23.11.2026. Die frühere Browserprobe auf Port 8011 betraf Fallformular, Lernpfad und Seitenkopf. Zentrale Sprachwahl im Seitenkopf (lädt die Seite neu) und in den Assistentenfenstern (ohne Neuladen). Katalog über `/api/sprache/<code>` (`static/sprache.js`). Zweisprachige Teile umfassen Fallformular, Lernpfad-Rahmen, Assistenten-Editor sowie markierte Texte und Tooltips der Hauptseite (`ui.page.*`). Der Katalog umfasst 118 Laufzeitschlüssel (`ui.js.*`). Noch deutsch sind unter anderem zusammengesetzte Laufzeittexte, Servermeldungen, Anmeldung und Admin-Seite, Teile der Hilfe und die Datenschutzhinweise. Texte des Lehrprofils bleiben, wie die Lehrkraft sie schreibt.
+Stand 23.11.2026 auf `22e6615` mit lokalen Änderungen. Die Sprachwahl listet die verfügbaren Katalogdateien. Eine weitere Datei genügt für die Auswahl im Browser und die sprachabhängigen Web-API-Abfragen. Fehlende Texte in zusätzlichen Sprachen verwenden den deutschen Katalog. [Sprachdatei ergänzen](docs/i18n/sprachmodul-plan.md#eine-sprache-ergänzen)
+
+DE und EN sind angebunden für den Seitenkopf, markierte Hauptseitentexte und Tooltips, die Anmeldung, das Fallformular und die Feldhilfe. Typvorschläge für Szenarien, Kartenlegenden, der Messpunkt-Leerzustand, die Materialeigenschaften mit Diagrammen und die Laufübersicht beziehen ihre Anzeigetexte aus den Sprachdateien. Der mitgelieferte Lernpfad „Vom Hotspot zur Maßnahme“ verwendet sie für Aufgaben, Abschlusskriterien und Grafikbeschriftungen. In der Verwaltung kommen unter anderem Laufdetails, Ressourcenübersicht, Formulare des zweiten Zugangsmodells und Erklärung zum JSON-Editor hinzu. Die Werkzeugseite übersetzt ihre Bedienelemente. In der Hilfe folgen Navigation und Feldhilfe dem Katalog.
+
+Die nach der Browser-Sichtprüfung bearbeiteten Ausgaben umfassen Vergleichstabellen und Kartenlegenden, Status und Beschriftungen räumlicher Schnitte, Hinweise der Maßnahmenwerkzeuge, Download- und Exportdialoge, den gespeicherten Rezeptstand, Besuchszeiten und die Veröffentlichungsanzeige der Neuigkeiten. Fachtexte zu Größen und Maßnahmen stehen in den Sprachdateien. Die i-Fenster laden sie über `/api/groessen`. Der Hilfegenerator verwendet sie ebenfalls und bindet die SVG-Grafiken mit Sprachwahl ein. In der zweiten Kopfzeile steht der Assistent. Standort, Projekt, Szenario und Maßnahmen gehören zur Untersuchungsfläche. Die Simulationsplanung öffnet sich in einer eigenen Spalte zwischen Karte und Ergebnissen. Das Impressum mit Betreiberangaben steht in der Fußzeile.
+
+Die Webhilfe erzeugt Kurzanleitung, ausführliche Anleitung, eigene Arbeiten und Freigaben sowie Netzbetrieb aus `docs/web/de/` und `docs/web/en/`. Die Fassungen werden gemeinsam gepflegt. [Pflege der Webhilfe](docs/web/README.md)
+
+Die Werkzeugseite lädt Gruppen und Zwecktexte auf Deutsch und Englisch. Aufrufe und Verweisziele kommen aus `docs/werkzeuge.md`. Die Seite `/datenschutz` berücksichtigt die Sprachwahl. Englisch ist eine Übersetzung der maßgeblichen deutschen Fassung, mit derselben Bestätigung beim Anmelden.
+
+Projektanlage, Fallrezept-Vorschau, einige Batchstatus, Logbedienung und zusätzliche Kartenbeschriftungen verwenden die Sprachkataloge. Die [Draw.io-Übersicht](docs/i18n/klimacheck-oberflaeche.drawio) zeigt diese Bereiche und die Anbindungen der Ausgaben.
+
+Szenarioänderungen, Planimporte, Wetter- und Ergebnisprüfungen sowie die Unterrichtsprofilprüfung verwenden Deutsch und Englisch aus den Katalogen. Weitere Meldungen unter anderem aus der Ressourcenplanung stehen aus. Die Browserabnahme des überarbeiteten Stands ist offen. Eigene Texte des Lehrprofils und verfasste Neuigkeiten erscheinen in ihrer Originalsprache. [Meldungsregister](docs/i18n/meldungscodes.csv)
+
+Anmeldung, Zugangsverwaltung, Freigaben und Besuchsübersicht verwenden die Sprachkataloge. Geprüft sind unter anderem gleichlautende Anmeldefehler, der Schutz der Zugangsdatei bei abgelehnten Admin-Aktionen, Leserechte, die LAN-Anmeldung und die Trennung zwischen sichtbarer Meldung und Serverdiagnose. [Zugangsverwaltung und Abnahme](docs/i18n/sprachmodul-2d-zugang.md#umsetzung-und-abnahme)
+
+Meldungen zu Laufstart, Berichtsabruf, Logs, Archivierung und Lieferung verwenden in den geprüften Fehlerfällen die registrierten Codes und Parameter. Für das Anlegen, Öffnen, Starten und Löschen eines Batches gelten dieselben Meldungsverträge. Die API liefert den Sprachtext nach Auswahl und hält den Kompatibilitätstext in `detail`. [Meldungsverträge](docs/i18n/sprachmodul-2g-lauf-batch.md)
+
+Die Fallrezeptmeldungen einschließlich Struktur, Laufkennzeichnung, Wetterwerten und Rezeptdateien verwenden das Sprachmodul. Vorbereiten, Anzeigen, Download, Kopieren und Ausführen sind mit Fehlerfällen in Deutsch und Englisch geprüft. Der gespeicherte Rezeptvertrag bleibt auf Version 1. [Rezeptvertrag](spec/fallrezept.md#meldungen-beim-arbeiten-mit-rezepten) · [API-Abnahme](docs/i18n/transferpruefung.md#dateiprüfung-für-fallrezepte)
+
+Die Fallbaumeldungen verwenden die vereinbarten Codes und Parameter. Einzelstart, Batch und Pipeline zeigen die lokalisierten Befunde aus dem Bauprozess. Daten zur Fehlersuche bleiben im Bauprotokoll. Neue Modellanpassungen sind als Code und Parameter gespeichert. Vorhandene Texte sind bei eindeutigem Nachweis lesend zuordenbar. [Fallbau und Abnahme](docs/i18n/sprachmodul-2b-fallbau.md#umsetzung-und-abnahme)
 
 Für die Weiterarbeit:
 
 - Die [Fachprüfung des Sprachtransfers](docs/i18n/transferpruefung.md) hält Katalogkorrekturen, fehlende Übersetzungen und die noch deutsch ausgegebenen Arbeitsabläufe fest.
-- Beide Sprachdateien enthalten [dieselben 876 Schlüssel](docs/i18n/transferpruefung.md#vollständige-katalogpaare-und-erste-strukturierte-meldungen) nach Abschluss der Wertelisten. Anmeldung und Rechenparameterprüfung liefern erste Meldungscodes. `meldungscodes.py --katalog` weist 21 von 358 Codes mit beiden Sprachtexten aus. Weitere Ausgabepfade, darunter Servermeldungen und längere Erklärungen der Ergebnisansicht, bleiben offen.
+- Die DE- und EN-Kataloge haben dieselben Schlüssel und Platzhalter. Die durchgehende Abdeckung der sichtbaren Ausgaben wird je Bereich geprüft. Anmeldung, Rechenparameterprüfung und [Dateiprüfung für Fallrezepte](docs/i18n/transferpruefung.md#dateiprüfung-für-fallrezepte) liefern strukturierte Meldungen.
 - Englische Fachbegriffe folgen den Festlegungen der Prüfbögen in `docs/i18n/` (u. a. Maßnahme = intervention, Aufbau = construction profile, Lernziel = learning objective, Zweck = purpose, Unterrichtsprofil = teaching profile). Vor neuen Übersetzungen die Bögen durchsuchen und Bedeutung, Einheiten und Einschränkungen gegen die deutsche Quelle prüfen.
 - Muster, Schritte und Restliste: [Schicht 1: Stand und Muster](docs/i18n/i18n-todo.md#schicht-1-stand-und-muster-zum-weitermachen). Werkzeug `scripts/seitentexte.py` (`markieren`, `skript`, `fehlend`, `uebernehmen`).
 - Testserver: `KC_VENV=$HOME/dev/klimacheck/.venv KC_PORT=8011 bash web/starten.sh` aus `~/dev/klimacheck-1.1`. Er teilt Daten und Zugänge mit 1.0, daher beim Testen keine gültigen Rezepte speichern.
@@ -49,7 +73,7 @@ Abweichungen beim Umstellen: Das Migrationsskript gab das Startpasswort des Klon
 versehentliche Passwortrücksetzungen für `stonemill` in der alten Tabelle (Passwörter neu gesetzt; Tabelle mit
 Bestätigung, `scripts/zugang_passwort.py`).
 
-Enthalten: Zugangsmodell 2 im Server ([Zugangsmodell 2](docs/web/zugaenge.md)), Adminbereich Zugänge,
+Enthalten: Zugangsmodell 2 im Server ([Zugangsmodell 2](docs/web/de/zugaenge.md)), Adminbereich Zugänge,
 Kopfzeile ohne Feldknöpfe, Materialdatenbank offen/lokal, Wand-z0 und Fenster nach PALM-Vorgabe,
 `scripts/fall_ableiten.py`. Geprüft in der VM: `test_zugaenge` (16), alle UI-Skripte; **nicht geprüft**:
 Servertests mit FastAPI (`test_zugaenge_web`, `test_benutzer`, `test_web`), daher Schritt 3.
@@ -75,7 +99,7 @@ und `kc_legacy_hof_ist_strahlung`; 15 Altläufe archiviert). Trockenlauf vom 21.
 6. In `~/.config/klimacheck/umgebung.sh` `KC_REPO='/home/creu/dev/klimacheck-1.0'` setzen (Installations- und
    Prüfskripte); `KC_VENV` bleibt.
 7. Schlüssel umstellen: `$KC_PYTHON scripts/geheimnisse.py adminpasswort --schreiben` (neues Adminpasswort als
-   Hash, eigener Sitzungsschlüssel; [Schutz hinter dem Tunnel](docs/web/netzbetrieb.md#schutz-hinter-dem-tunnel-21112026)).
+   Hash, eigener Sitzungsschlüssel; [Schutz hinter dem Tunnel](docs/web/de/netzbetrieb.md#schutz-hinter-dem-tunnel-21112026)).
    Danach `source ~/.config/klimacheck/umgebung.sh`. Server starten: `~/dev/klimacheck-1.0/web/starten.sh`.
 8. Sichtprüfung: Anmeldung als `eschick` (Liebig eigen, Legacy), `steinmuehle_gruppe` (beide Steinmühle-Projekte
    nur lesend, „Als eigenes Projekt kopieren“), Admin → Nutzerzugänge → „Ansicht als“ `rammonei` (nur Legacy).
@@ -110,8 +134,8 @@ Testberichte gelten für den jeweils dokumentierten Stand und Prüfumfang.
 
 | Arbeit | Stand und nächster konkreter Schritt |
 | --- | --- |
-| Laufanzeigen | Lesbare Titel in Adminpipeline, Simulation und Ergebniswahl. Adminpipeline mit Phasenfortschritt aus lebendem PALM-Arbeitsordner, Wartegrund, Batchposition, Laufdetails und Vergleich. Sicherheitsrelevante Live-Aktivierung ist getrennt. Offen ist die vorgelagerte Eingabe von Serientitel, Fragestellung und Bezugslauf. [Lauftypisierung](docs/web/lauftypisierung.md) |
-| Nutzerverwaltung | Abgelöst durch das Zugangsmodell 2, umgestellt 21./22.11. nach der Checkliste [oben](#referenzstand-21112026-zugangsmodell-2); Registrierung, Arbeitsräume alter Art und Einzelfreigaben entfallen. Datenschutzbestätigung einmal je Fassung (22.11.). [Zugangsmodell 2](docs/web/zugaenge.md) |
+| Laufanzeigen | Lesbare Titel in Adminpipeline, Simulation und Ergebniswahl. Adminpipeline mit Phasenfortschritt aus lebendem PALM-Arbeitsordner, Wartegrund, Batchposition, Laufdetails und Vergleich. Sicherheitsrelevante Live-Aktivierung ist getrennt. Offen ist die vorgelagerte Eingabe von Serientitel, Fragestellung und Bezugslauf. [Lauftypisierung](docs/web/de/lauftypisierung.md) |
+| Nutzerverwaltung | Abgelöst durch das Zugangsmodell 2, umgestellt 21./22.11. nach der Checkliste [oben](#referenzstand-21112026-zugangsmodell-2); Registrierung, Arbeitsräume alter Art und Einzelfreigaben entfallen. Datenschutzbestätigung einmal je Fassung (22.11.). [Zugangsmodell 2](docs/web/de/zugaenge.md) |
 | Thread-Aussetzer | Ursache offen. Der Hauptthread hat inzwischen wieder geantwortet; andere Antwortläufe bleiben unterbrochen. Statuswechsel sind kein Ursachenbeleg. Diagnose und Beleglücken: [Arbeitsfortsetzung](docs/arbeitsfortsetzung.md#thread-aussetzer). |
 | Dienstbetrieb | Skripte und Vorlagen vorbereitet; unabhängige Sicherheitsprüfung offen. Zuerst Rechtepfade, Dateieigentum, Nutzerwechsel und feste Neustartziele lesend prüfen. Keine Installation oder Aktivierung durch Agenten; generelles [Verbot der Rechteerhöhung](AGENTS.md#arbeitsweise). |
 | Webimplementierung | Assistent, Freigaben, Versionierung, Ergebniskatalog und Neuigkeiten im Arbeitsstand. Vorhandene isolierte Nachweise sind unten aufgeführt; der aktuelle Backendstand im laufenden Dienst ist nicht bestätigt. Nächster Schritt ist die gezielte Prüfung dieser Nutzerabläufe ohne produktiven Neustart. |
@@ -138,7 +162,7 @@ eingefroren, Kategorien dynamisch angezeigt; Bestandseinordnung bleibt abgeleite
 Metadaten je Fall aufklappbar, Rasterherkunft ausdrücklich angezeigt. Profile mit
 Untertabs, einzelne Nutzerformulare über Suchdropdown; Besuchsverlauf mit Nutzer-
 und Zeitfiltern. Komponenten- und Browserprüfungen mit künstlichen Eingaben,
-keine Simulationen gestartet. Einzelheiten: [Anleitung](docs/web/anleitung.md#pipelineübersicht-im-adminbereich).
+keine Simulationen gestartet. Einzelheiten: [Anleitung](docs/web/de/anleitung.md#pipelineübersicht-im-adminbereich).
 
 Kartenablesung 18.11.2026: sofort sichtbare Koordinaten und Werte für XY/XZ/YZ,
 Hof-/Schattenkarten, Einzel-/Zusatz- und Vergleichskarten. Abschaltbar mit
@@ -157,7 +181,7 @@ und eigene Webdienstvorlage vorbereitet. Neun isolierte Tests bestanden;
 System-/Nutzer-Unitvorlagen mit lokalem systemd geprüft. Ein produktiver
 Beobachtungsabruf ohne Aktionsbefugnis erfolgreich, keine neuen Dienste installiert
 oder aktiviert. Dauerhafte Aktivierung und Umstellung des bisherigen Webprozesses
-auf den Nutzerdienst stehen noch aus. [Bedienung](docs/web/netzbetrieb.md#dienste-und-erreichbarkeits-watchdog).
+auf den Nutzerdienst stehen noch aus. [Bedienung](docs/web/de/netzbetrieb.md#dienste-und-erreichbarkeits-watchdog).
 
 Gemeinsame Suite-Bedienung, ebenfalls 19.11.2026 auf `c3f1261` plus Arbeitsstand:
 `scripts/dienste.sh` für Start/Stopp/Neustart/Status und ausdrückliche Einrichtung.
@@ -178,12 +202,12 @@ Bedienfenster; In-App-Neuigkeiten mit Entwurf/Vorschau/Veröffentlichung und lok
 Lesemarkierung ergänzt. 130 synthetische Python-Komponenten-/API-/Browserprüfungen
 und gezielte Node-Prüfungen bestanden; kein Modellstart und kein Neustart des
 produktiven Webservers durch diese Arbeiten. Die Aktivierung des aktuellen Backends
-im laufenden Dienst ist damit nicht bestätigt. [Betriebsanleitung](docs/web/betriebsanleitung.md).
+im laufenden Dienst ist damit nicht bestätigt. [Betriebsanleitung](docs/web/de/betriebsanleitung.md).
 
 | Bereich | Stand | Einstieg |
 |---|---|---|
-| Adminnavigation und Fallkennzeichnung | 18.11.2026, Basis `fb03895` plus uncommittierter Arbeitsstand: Tabs Simulationen/Profile/Nutzerzugänge/JSON mit Tastaturbedienung und erhaltener Formulareingabe; Fälle nach Domain gruppiert und mit Domain-/Inhaltsfarben samt Textlabels versehen. Kombinierte Domain-, Inhalts- und Archivfilter ohne zusätzliche Serverabfrage. Node-Bedienungstests sowie isolierte Browserprüfungen für Profil- und Nutzerbearbeitung bestanden; keine Simulationen oder Warteschlangen verändert | [Adminübersicht](docs/web/anleitung.md#pipelineübersicht-im-adminbereich) |
-| Pipeline und vereinfachte Ressourcenplanung | 18.11.2026, Basis `fb03895` plus uncommittierter Branch `scheduler-ressourcen`: rein lesende Aufnahme mit neun offenen Fällen (einer laufend, zwei wartend, vier geplant, zwei vorbereitet); Adminübersicht mit Zweck, Einordnung, Archivfilter und realen RAM-/CPU-Werten ergänzt. Gezielte Berechnungs-, Pipeline-, Berechtigungs-, Start-/Ablage- und Frontendtests bestanden. Adminübersicht im Webserver aktiviert und per authentifizierter API geprüft; ausschließlich Webserver neu gestartet, dieselben acht PALM-PIDs und Startzeiten davor/danach bestätigt. Keine Modellstarts. Nach Nutzerkorrektur keine systemd-/OOM-Beendigung mehr, keine Live-Abbruchtests. Speicherschätzung mit ausdrücklich angenommenen Feldzahlen bleibt eine Planung, keine garantierte PALM-Allokationsobergrenze | [Aufnahme und Empfehlungen](docs/pipeline-pruefung.md), [Betriebsregeln](docs/web/anleitung.md#ressourcenscheduler) |
+| Adminnavigation und Fallkennzeichnung | 18.11.2026, Basis `fb03895` plus uncommittierter Arbeitsstand: Tabs Simulationen/Profile/Nutzerzugänge/JSON mit Tastaturbedienung und erhaltener Formulareingabe; Fälle nach Domain gruppiert und mit Domain-/Inhaltsfarben samt Textlabels versehen. Kombinierte Domain-, Inhalts- und Archivfilter ohne zusätzliche Serverabfrage. Node-Bedienungstests sowie isolierte Browserprüfungen für Profil- und Nutzerbearbeitung bestanden; keine Simulationen oder Warteschlangen verändert | [Adminübersicht](docs/web/de/anleitung.md#pipelineübersicht-im-adminbereich) |
+| Pipeline und vereinfachte Ressourcenplanung | 18.11.2026, Basis `fb03895` plus uncommittierter Branch `scheduler-ressourcen`: rein lesende Aufnahme mit neun offenen Fällen (einer laufend, zwei wartend, vier geplant, zwei vorbereitet); Adminübersicht mit Zweck, Einordnung, Archivfilter und realen RAM-/CPU-Werten ergänzt. Gezielte Berechnungs-, Pipeline-, Berechtigungs-, Start-/Ablage- und Frontendtests bestanden. Adminübersicht im Webserver aktiviert und per authentifizierter API geprüft; ausschließlich Webserver neu gestartet, dieselben acht PALM-PIDs und Startzeiten davor/danach bestätigt. Keine Modellstarts. Nach Nutzerkorrektur keine systemd-/OOM-Beendigung mehr, keine Live-Abbruchtests. Speicherschätzung mit ausdrücklich angenommenen Feldzahlen bleibt eine Planung, keine garantierte PALM-Allokationsobergrenze | [Aufnahme und Empfehlungen](docs/pipeline-pruefung.md), [Betriebsregeln](docs/web/de/anleitung.md#ressourcenscheduler) |
 | Technischer Referenzausschnitt bis 50 × 50 m | Werkzeug für gittertreue mittige Ausschnitte vorhandener Standortpakete oder der synthetischen Legacy-Szene; erhält Materialangaben und Drehung, schreibt ausschließlich neue externe Pakete mit Herkunft und Prüfsummen. Am 18.11.2026 auf Basis `fb03895` mit dem ergänzten, uncommittierten Werkzeug: acht Ausschnitttests und zwei Werkzeugverzeichnis-Tests bestanden; Legacy-Ausschnitt erzeugt, Transportvergleich seiner 13 Felder ohne Abweichung. Kein Modellstart; realer Liebig-Ausschnitt und Laufzeitmessung offen. Dokumentationsprüfung weiterhin mit den drei bekannten Fehlzielen | [Werkzeug und Grenzen](docs/werkzeuge.md#referenzausschnitt-bis-50--50-m) |
 | HG-Abschluss des ersten Folgeabschnitts | 18.11.2026: 37 Material-, Referenz- und Static-Vergleichstests gemeinsam bestanden, externe palm_csd-Importe und _palm_src-Dateizugriffe dabei gesperrt. Vollständiges Materialschema, Syntax und aktueller Extraktorhash geprüft; Literaturansicht synchron. Dokumentationsprüfung weiterhin mit denselben drei bekannten Fehlzielen. O01/O02 als begrenzte Standortstufe, synthetischer Teil O03 sowie N01/N02 umgesetzt; O08 nur Archivvergleich abgeschlossen. Reale Paket-/Resolver-Fallparität, fachliche Profil-/Literaturfragen und späterer Modellanschluss bleiben offen | [Commits und Aufgabenstatus](docs/homogenisierung.md) |
 | HG: realer Liebig-Archivvergleich | 18.11.2026: drei freigegebene INPUT-Static-Driver mit je 40 Feldern lesend verglichen. ist_2_u4 → ist_3: 31 gleich, 9 unterschiedliche Parameterbelegungen (erst Füllwerte, dann explizite Gebäudewerte). ist_3 → Maßnahmenfall: 32 gleich, 8 abweichend; origin_time zusätzlich 3 h verschieden. Ein synthetischer NetCDF-Test und zwölf Referenztests bestanden. Kein Nachweis einer Resolveränderung, keine Ergebnis-/Prozessprüfung; Paket-/Resolver-Fallparität mangels zusätzlicher Freigaben noch offen | [Prüfbericht](docs/v2-liebig-static-vergleich.json), [Einordnung](docs/homogenisierung.md#ergänzung-tatsächlich-gelesene-liebig-static-driver) |
@@ -202,10 +226,10 @@ im laufenden Dienst ist damit nicht bestätigt. [Betriebsanleitung](docs/web/bet
 | Ideale Klimabedingung | Meteo-Profile (Tagesgang aus Min/Max) | Weboberfläche, `gemeinsam/klima/meteo/` |
 | Gemessener Antrieb | Stationsexport Technikerschule Steinmühle plus DWD 01639 (Strahlung, Druck) mit Herkunft; FOX, SIMX, Messreihe für PALM | `antrieb_bauen.py`, [Methode 4.5](docs/palm/methode-les-tagesgang.md) |
 | Länderrezepte | Hessen und NRW (WFS, WMS, WCS, Kachelverzeichnisse), Lizenzen live geprüft | `site/gemeinsam/laender/`, `laender_pruefen.py` |
-| Weboberfläche | Projektablage vor Altablage; im Erweitert-Modus alle ausgeführten Kommandozeilenbefehle (Statuszeile, Reiter „Logs“, `/api/befehle`); georeferenzierter Plan (GeoTIFF) als Zeichenvorlage in „Hof bearbeiten“, Zoom, Spalten an den Rand klappen, Herunterladen je Fall (Ergebnisse, Rohpaket), Wurzel- und Erbprojekte | `web/starten.sh`, [Anleitung](docs/web/anleitung.md), [Plan als Vorlage](docs/web/anleitung.md#plan-als-vorlage) |
-| Räumliche Schnitte (Branch) | XY/XZ/YZ aus 3D-NetCDF, nur fertige LES und Expertenmodus; neue LES speichern Luftvolumen über die vollständige Rechendomain, Anzeige über die volle gespeicherte Höhe und native X/Y-Auflösung im Kern. Analytische künstliche Felder, API und Browser geprüft; echter PALM-Endlauf und reale Ergebnisdatei mit dieser Ausgabe noch ungeprüft | `web/klimacheck_web/schnitte.py`, [Anleitung](docs/web/anleitung.md#räumliche-schnitte-erweitert) |
-| Unterrichtsprofile (Branch) | Darstellung, fachliche Auswahl und Webrechte getrennt; JSON und Adminformular mit eigenem Passwort; zunächst offener Modus für bestehende Aufrufe. API- und isolierte Browsertests mit künstlichen Daten; keine Umstellung der laufenden Installation vorgenommen | [Unterrichtsprofile](docs/web/unterrichtsprofile.md) |
-| Individueller Tokenzugang (Branch) | Optional mit `KC_PUBLIC_MODE=1`: Person/Gruppe zu Profil, einem oder mehreren Projekten sowie Startprojekt und Startszenario; weitere Projekte öffnen mit Ist-Zustand, Szenarien gemäß Profil. Zusätzliche Projektgrenze auch bei offenen Profilen an der API. Adminübersicht „Zuletzt gesehen“ und separat persistierter Besuchsverlauf aus bestehender Profilabfrage. LAN-Modus bleibt Standard. Künstliche ASGI- und Browserprüfungen; keine Inbetriebnahme am Tunnel | [Tokenzugang](docs/web/unterrichtsprofile.md#individuelle-zugangstokens) |
+| Weboberfläche | Projektablage vor Altablage; im Erweitert-Modus alle ausgeführten Kommandozeilenbefehle (Statuszeile, Reiter „Logs“, `/api/befehle`); georeferenzierter Plan (GeoTIFF) als Zeichenvorlage in „Hof bearbeiten“, Zoom, Spalten an den Rand klappen, Herunterladen je Fall (Ergebnisse, Rohpaket), Wurzel- und Erbprojekte | `web/starten.sh`, [Anleitung](docs/web/de/anleitung.md), [Plan als Vorlage](docs/web/de/anleitung.md#plan-als-vorlage) |
+| Räumliche Schnitte (Branch) | XY/XZ/YZ aus 3D-NetCDF, nur fertige LES und Expertenmodus; neue LES speichern Luftvolumen über die vollständige Rechendomain, Anzeige über die volle gespeicherte Höhe und native X/Y-Auflösung im Kern. Analytische künstliche Felder, API und Browser geprüft; echter PALM-Endlauf und reale Ergebnisdatei mit dieser Ausgabe noch ungeprüft | `web/klimacheck_web/schnitte.py`, [Anleitung](docs/web/de/anleitung.md#räumliche-schnitte-erweitert) |
+| Unterrichtsprofile (Branch) | Darstellung, fachliche Auswahl und Webrechte getrennt; JSON und Adminformular mit eigenem Passwort; zunächst offener Modus für bestehende Aufrufe. API- und isolierte Browsertests mit künstlichen Daten; keine Umstellung der laufenden Installation vorgenommen | [Unterrichtsprofile](docs/web/de/unterrichtsprofile.md) |
+| Individueller Tokenzugang (Branch) | Optional mit `KC_PUBLIC_MODE=1`: Person/Gruppe zu Profil, einem oder mehreren Projekten sowie Startprojekt und Startszenario; weitere Projekte öffnen mit Ist-Zustand, Szenarien gemäß Profil. Zusätzliche Projektgrenze auch bei offenen Profilen an der API. Adminübersicht „Zuletzt gesehen“ und separat persistierter Besuchsverlauf aus bestehender Profilabfrage. LAN-Modus bleibt Standard. Künstliche ASGI- und Browserprüfungen; keine Inbetriebnahme am Tunnel | [Tokenzugang](docs/web/de/unterrichtsprofile.md#individuelle-zugangstokens) |
 | Standort und Projekt | Erbprojekte (`"standort"` in `projekt.json`) nutzen Basismodell, Pläne und kuratiertes Klima eines Standorts; Varianten, Fälle, Ergebnisse eigen; **+ Projekt** in der Oberfläche | [Ablage](docs/ablage.md#standort-und-projekt) |
 | Fallnamen | Modellkennung im Namen: `kc_<standort>_…`, `kb_legacy_hof_…`; höchstens 80 Zeichen (PALM) | |
 | Burntest | Stufe A gerechnet (12 Fälle, Jobordner `kb_a_*`), noch nicht ausgewertet; Ergebnisse tragen Code-Stand und Paket | [Burntest](docs/palm/burntest.md) |
@@ -295,7 +319,7 @@ Weiter offen, ohne feste Reihenfolge:
   `docs/data` am 15.11. in den Datenordner verschoben ([Ablage](docs/ablage.md)).
 - KAM Steinmühle mit korrigierten Schichtdicken neu rechnen: läuft als KAM-Neuläufe (22.11., oben „Läuft“).
 - Literaturprüfung PALM–ENVI-met-Vergleiche (Übertragung von Materialien und Begrünung, Modellanpassungen).
-- Zugang von außen und Netzbetrieb mit mehreren Nutzern ([Netzbetrieb](docs/web/netzbetrieb.md)).
+- Zugang von außen und Netzbetrieb mit mehreren Nutzern ([Netzbetrieb](docs/web/de/netzbetrieb.md)).
 - PALM-meteo-Issue-Entwurf (`_palm_runs/patches`) nicht eingereicht.
 
 
@@ -312,7 +336,7 @@ Aufrufe aller Skripte: [Werkzeuge](docs/werkzeuge.md).
 | `site/gemeinsam/scripts` | Landesadapter HE und NRW mit Quellenrezepten, Kartierung und Export (offene Daten), ENVI-met-Import und Lage, Standort- und Antriebsrezepte, DWD, Projektläufer, Datenmanifest | [site/README.md](site/README.md), [Ablage](docs/ablage.md), [ENVI-met-Adapter](docs/envimet-adapter.md) |
 | `validation/palm/les_tag` | Fallbau für PALM (`fall_bauen.py`: Treiber, Namelist, PALM-meteo-Konfiguration, Kernmaske), gemessene Strahlung in den dynamischen Treiber, Prüfskripte | [Methode](docs/palm/methode-les-tagesgang.md) |
 | `validation/palm/burntest` | Burntest A–D: Läufer, Matrix, Auswertung A–C | [Burntest](docs/palm/burntest.md) |
-| `web/` | Weboberfläche 1.0.0 und Batchläufer (`klimacheck_web.batch`) | [web/README.md](web/README.md), [Anleitung](docs/web/anleitung.md) |
+| `web/` | Weboberfläche 1.0.0 und Batchläufer (`klimacheck_web.batch`) | [web/README.md](web/README.md), [Anleitung](docs/web/de/anleitung.md) |
 | `install/` | Einrichtung auf einem Rechner, Prüfung mit Rauchtest, Datenordner packen und umziehen; KlimaCheck-Patch für PALM-meteo (`install/patches`, GPL-3.0-or-later) | [install/README.md](install/README.md) |
 | `scripts/` | Literaturliste, Dokumentationsprüfung, venv | [Werkzeuge](docs/werkzeuge.md) |
 
@@ -369,7 +393,7 @@ gemeinsamen Schlüssel über das vorhandene POST-Verfahren zur Cookie-Sitzung;
 persönliche Tokens behalten ihre Hinweisbestätigung. URL-Übernahme/Bereinigung
 und echter isolierter Browserdurchlauf mit künstlichen Daten geprüft. Öffentliche
 Zieladresse antwortete anonym mit HTTP 403; kein gültiger realer Schlüssel und
-kein öffentliches Deployment wurden geprüft. [Netzbetrieb](docs/web/netzbetrieb.md#direktlink-zur-anmeldung).
+kein öffentliches Deployment wurden geprüft. [Netzbetrieb](docs/web/de/netzbetrieb.md#direktlink-zur-anmeldung).
 
 ## Vorgelagertes Fallrezept
 

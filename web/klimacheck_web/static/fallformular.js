@@ -44,7 +44,8 @@ globalThis.KCFallformular=(()=>{
    {field:i.dataset.feldtitel||key,min:i.min===''?'−∞':i.min,max:i.max===''?'∞':i.max}))}}
  function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
  function knopf(text,fn){const b=el('button',text);b.type='button';b.onclick=fn;return b}
- function bild(name){const im=el('img');im.src='/groessen/'+name+'.svg';im.alt='';im.loading='lazy';return im}
+ function bild(name){const im=el('img'),sprache=globalThis.KCSprache?.sprache?.();
+  im.src='/groessen/'+name+'.svg'+(sprache&&sprache!=='de'?'?sprache='+encodeURIComponent(sprache):'');im.alt='';im.loading='lazy';return im}
  function karten(ziel,vorgabe,waehlen){ziel.replaceChildren();for(const [id,w] of Object.entries(WEGE)){
   if(vorgabe&&vorgabe!=='wahl'&&id!==vorgabe)continue;
   const b=knopf(wegTitel(id),()=>waehlen(id));b.dataset.ablauf=id;b.className='ff-karte';b.append(bild(w.bild),el('small',wegText(id)));ziel.append(b)}
@@ -72,14 +73,16 @@ globalThis.KCFallformular=(()=>{
   kopf.onpointerup=kopf.onpointercancel=()=>{drag=null};document.body.append(dialog);dialog.show();return dialog;
  }
  function lernpfad(ctx,cfg){
+  const lerntext=globalThis.kcD??String;
   const sid=ctx.werte.standort,key=JSON.stringify([ctx.profil?.kennung,sid,cfg]);
   let stand=lernstaende.get(key);if(!stand){stand={schritt:0,notizen:{},fertig:{},aktionen:{}};lernstaende.set(key,stand)}
   const dialog=el('dialog',undefined,'ff-dialog');dialog.id='fallformular';dialog.dataset.lernpfad='true';dialog.dataset.vorschau=String(!!ctx.vorschau);dialog.dataset.konfiguration=JSON.stringify(cfg);dialog.setAttribute('aria-labelledby','ff-titel');
   const titel=el('h2',cfg.titel);titel.id='ff-titel';const body=el('div',undefined,'ff-lerninhalt');
-  const hinweisProjekt=el('small'),hinweisVorschau=el('p',undefined,'ff-vorschauhinweis');body.append(el('p',cfg.einleitung),hinweisProjekt);
+  const einleitung=el('p'),hinweisProjekt=el('small'),hinweisVorschau=el('p',undefined,'ff-vorschauhinweis');body.append(einleitung,hinweisProjekt);
   if(ctx.vorschau)body.prepend(hinweisVorschau);
   if(globalThis.KCSprache){const wahl=KCSprache.auswahl();wahl.id='ff-sprache';body.prepend(wahl)}
-  function rahmen(){hinweisProjekt.textContent=U('ui.learning.project_note','Projekt: {project} · Lernnotizen bleiben in dieser geöffneten Seite erhalten. Kein automatischer Modellstart.',{project:sid});
+  function rahmen(){titel.textContent=lerntext(cfg.titel);einleitung.textContent=lerntext(cfg.einleitung);
+   hinweisProjekt.textContent=U('ui.learning.project_note','Projekt: {project} · Lernnotizen bleiben in dieser geöffneten Seite erhalten. Kein automatischer Modellstart.',{project:sid});
    if(ctx.vorschau)hinweisVorschau.textContent=U('ui.learning.admin_preview','Admin-Vorschau: {profile}. Gespeicherter Lernpfad am aktuell geöffneten Ort; keine Projektfreigabe oder Nutzerzuordnung. Kartenänderungen sind in der Vorschau ausgeschaltet.',{profile:ctx.profil.kennung});
    nav.setAttribute('aria-label',U('ui.learning.steps','Lernschritte'))}
   const fortschritt=el('p');fortschritt.id='ff-fortschritt';fortschritt.setAttribute('role','status');const nav=el('nav',undefined,'ff-tabs');
@@ -87,8 +90,8 @@ globalThis.KCFallformular=(()=>{
   const fortschrittText=()=>U('ui.learning.progress','{done} von {total} Aufträgen selbst geprüft',{done:Object.values(stand.fertig).filter(Boolean).length,total:cfg.schritte.length});
   function zeichnen(){
    rahmen();const s=cfg.schritte[stand.schritt];fortschritt.textContent=fortschrittText();
-   nav.replaceChildren();cfg.schritte.forEach((x,i)=>{const b=knopf((i+1)+' · '+x.titel,()=>{stand.schritt=i;zeichnen()});b.setAttribute('aria-current',i===stand.schritt?'step':'false');nav.append(b)});
-   panel.replaceChildren(el('h3',(stand.schritt+1)+' · '+s.titel),el('strong',U('ui.learning.task','Auftrag')),el('p',s.text));if(s.grafik)panel.append(bild(s.grafik));
+   nav.replaceChildren();cfg.schritte.forEach((x,i)=>{const b=knopf((i+1)+' · '+lerntext(x.titel),()=>{stand.schritt=i;zeichnen()});b.setAttribute('aria-current',i===stand.schritt?'step':'false');nav.append(b)});
+   panel.replaceChildren(el('h3',(stand.schritt+1)+' · '+lerntext(s.titel)),el('strong',U('ui.learning.task','Auftrag')),el('p',lerntext(s.text)));if(s.grafik)panel.append(bild(s.grafik));
    const aktionen=el('div',undefined,'row'),hinweis=el('p',stand.aktionen[s.baustein]||'');hinweis.id='ff-aktionshinweis';hinweis.setAttribute('role','status');
    const auswahl={};if(s.aktionen?.includes('vergleichen')){const faelle=ctx.vergleichsfaelle?.()||[];for(const [key,name,ist] of [['basis',U('ui.learning.compare_baseline','Ist-Zustand'),true],['fall',U('ui.learning.compare_measure','Vorhandene Maßnahme'),false]]){
     const select=el('select');select.id='ff-vergleich-'+key;for(const f of faelle.filter(f=>(f.szenario_name==='ist')===ist))select.append(new Option(f.szenario_name+' · '+f.fall,f.fall));
@@ -96,15 +99,15 @@ globalThis.KCFallformular=(()=>{
     panel.append(el('small',U('ui.learning.compare_note','Diese Auswahl zeigt gespeicherte Fälle. Eine neu gezeichnete Idee wird dadurch nicht berechnet.')))}
    for(const id of s.aktionen||[]){if(['baum','rechteck'].includes(id)&&!ctx.werkzeugErlaubt?.(id))continue;
     const b=knopf(aktionText(id),async()=>{b.disabled=true;try{if(ctx.aktuell&&ctx.aktuell().standort!==sid)throw Error(U('ui.learning.project_changed','Das Projekt wurde gewechselt. Öffne den Assistenten für das neue Projekt; diese Notizen gehören zu {project}.',{project:sid}));hinweis.textContent=await ctx.kartenAktion?.(id,Object.fromEntries(Object.entries(auswahl).map(([k,v])=>[k,v.value])))||U('ui.learning.continue_on_map','Auf der Karte weiterarbeiten; der Lernpfad bleibt geöffnet.')}catch(e){hinweis.textContent=e.message}finally{stand.aktionen[s.baustein]=hinweis.textContent;b.disabled=false}});b.id='ff-aktion-'+id;aktionen.append(b)}
-   panel.append(aktionen,hinweis,el('strong',U('ui.learning.done_when','Weiter, wenn …')),el('p',s.abschluss));
+   panel.append(aktionen,hinweis,el('strong',U('ui.learning.done_when','Weiter, wenn …')),el('p',lerntext(s.abschluss)));
    const label=el('label',U('ui.learning.note','Meine Beobachtung / Begründung')+' '),notiz=el('textarea');notiz.rows=3;notiz.maxLength=4000;notiz.id='ff-lernnotiz';notiz.value=stand.notizen[s.baustein]||'';notiz.oninput=()=>{stand.notizen[s.baustein]=notiz.value};label.append(notiz);panel.append(label);
    const fertig=el('input');fertig.type='checkbox';fertig.checked=!!stand.fertig[s.baustein];fertig.id='ff-erledigt';fertig.onchange=()=>{stand.fertig[s.baustein]=fertig.checked;fortschritt.textContent=fortschrittText()};
    const fl=el('label',' '+U('ui.learning.self_checked','Abschlusskriterium selbst geprüft')+' ');fl.prepend(fertig);panel.append(fl);
    fuss.replaceChildren();const zurueck=knopf(U('ui.case_form.back','Zurück'),()=>{stand.schritt--;zeichnen()});zurueck.disabled=stand.schritt===0;
    const weiter=knopf(U('ui.case_form.next','Weiter'),()=>{stand.schritt++;zeichnen()});weiter.disabled=stand.schritt===cfg.schritte.length-1;
    const download=knopf(U('ui.learning.download','Lernnotiz herunterladen'),()=>{const aktuell=ctx.aktuell?.()||ctx.werte;
-    const text=[cfg.titel,U('ui.learning.file.project','Projekt: {project}',{project:sid}),U('ui.learning.file.selection','Aktuelle Kartenauswahl: {site} / {scenario}',{site:aktuell.standort,scenario:aktuell.szenario}),U('ui.learning.file.date','Datum: {date}',{date:new Date().toISOString()}),
-     U('ui.learning.file.disclaimer','Lernnotizen und Selbsteinschätzung; kein Simulations- oder Validierungsnachweis.'),...cfg.schritte.map(s=>'\n'+s.titel+'\n'+U('ui.learning.file.task','Auftrag: {text}',{text:s.text})+'\n'+U('ui.learning.file.criterion','Abschlusskriterium: {text}',{text:s.abschluss})+'\n'+U('ui.learning.file.checked','Selbst geprüft: {answer}',{answer:stand.fertig[s.baustein]?U('ui.learning.file.yes','ja'):U('ui.learning.file.no','nein')})+'\n'+U('ui.learning.file.last_action','Letzte Kartenaktion: {text}',{text:stand.aktionen[s.baustein]||U('ui.learning.file.none','(keine)')})+'\n'+U('ui.learning.file.note','Notiz: {text}',{text:stand.notizen[s.baustein]||U('ui.learning.file.open','(offen)')}))].join('\n');
+    const text=[lerntext(cfg.titel),U('ui.learning.file.project','Projekt: {project}',{project:sid}),U('ui.learning.file.selection','Aktuelle Kartenauswahl: {site} / {scenario}',{site:aktuell.standort,scenario:aktuell.szenario}),U('ui.learning.file.date','Datum: {date}',{date:new Date().toISOString()}),
+     U('ui.learning.file.disclaimer','Lernnotizen und Selbsteinschätzung; kein Simulations- oder Validierungsnachweis.'),...cfg.schritte.map(s=>'\n'+lerntext(s.titel)+'\n'+U('ui.learning.file.task','Auftrag: {text}',{text:lerntext(s.text)})+'\n'+U('ui.learning.file.criterion','Abschlusskriterium: {text}',{text:lerntext(s.abschluss)})+'\n'+U('ui.learning.file.checked','Selbst geprüft: {answer}',{answer:stand.fertig[s.baustein]?U('ui.learning.file.yes','ja'):U('ui.learning.file.no','nein')})+'\n'+U('ui.learning.file.last_action','Letzte Kartenaktion: {text}',{text:stand.aktionen[s.baustein]||U('ui.learning.file.none','(keine)')})+'\n'+U('ui.learning.file.note','Notiz: {text}',{text:stand.notizen[s.baustein]||U('ui.learning.file.open','(offen)')}))].join('\n');
     const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'})),a=el('a');a.href=url;a.download='lernnotiz_'+sid+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});download.id='ff-lernnotiz-download';fuss.append(zurueck,weiter,download);
   }zeichnen();sprachwechsel(dialog,zeichnen);return schweben(dialog,titel,body);
  }
@@ -233,5 +236,5 @@ globalThis.KCFallformular=(()=>{
   }body.append(labels);rahmen.append(body);ziel.append(rahmen);
   return {lesen:()=>{if(!eigen.checked)return null;merken();return {titel:titel.value.trim(),einleitung:intro.value,...(lernmodus.checked?{lernmodus:true}:{}),schritte:schritte.filter(s=>s.aktiv).map(({baustein,titel,text,grafik,abschluss,aktionen})=>({baustein,titel,text,grafik,...(lernmodus.checked?{abschluss:abschluss||'',aktionen:aktionen||[]}: {})})),beschriftungen:Object.fromEntries(Object.entries(beschriftungen).filter(([,i])=>i.value.trim()).map(([k,i])=>[k,i.value.trim()]))}}};
  }
- return {oeffnen,karten,editor,wege:WEGE,vorgabe,felder:{...FELDER,...WETTER}};
+ return {oeffnen,karten,editor,wege:WEGE,wegTitel,vorgabe,felder:{...FELDER,...WETTER}};
 })();

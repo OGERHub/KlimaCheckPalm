@@ -17,32 +17,50 @@ import tempfile
 import threading
 import time
 
+from klimacheck_core.meldungen import Meldung
+
 AUFBEWAHRUNG_S = 90 * 24 * 3600
 
 
 def pruefe(d):
+    try:
+        return _struktur(d)
+    except ValueError as e:
+        raise Meldung("msg.access.history_file_invalid", "Die Besuchsdatei ist ungültig",
+                      nur_protokoll={"diagnostic_detail": str(e)}) from e
+
+
+def _struktur(d):
     if not isinstance(d, dict) or set(d) != {"version", "besuche"} or type(d["version"]) is not int or d["version"] != 1 or not isinstance(d["besuche"], list):
-        raise ValueError("History: version=1 und Liste besuche erwartet")
+        raise ValueError("History: expected version 1 and a list of visits")
     ids = set()
     for b in d["besuche"]:
         if not isinstance(b, dict) or set(b) != {"id", "kennung", "projekte", "beginn", "zuletzt_gesehen"}:
-            raise ValueError("History: ungültiger Besuchseintrag")
+            raise ValueError("History: invalid visit record")
         if not isinstance(b["id"], str) or not re.fullmatch(r"[a-f0-9]{32}", b["id"]) or b["id"] in ids:
-            raise ValueError("History: Besuchskennung muss eindeutig sein")
+            raise ValueError("History: expected a unique visit ID")
         ids.add(b["id"])
         if not isinstance(b["kennung"], str) or not b["kennung"] or not isinstance(b["projekte"], list) or any(not isinstance(p, str) for p in b["projekte"]):
-            raise ValueError("History: Kennung und Projektliste erwartet")
+            raise ValueError("History: expected an account ID and a list of projects")
         for k in ("beginn", "zuletzt_gesehen"):
             if not isinstance(b[k], str) or datetime.fromisoformat(b[k]).tzinfo is None:
-                raise ValueError("History: Zeitstempel mit Zeitzone erwartet")
+                raise ValueError("History: expected a timestamp with a time zone")
     return d
 
 
 class Besuche:
     """Lazy laden; abgelaufene Besuche bei Zugriff auch aus der Datei entfernen."""
-    def __init__(self):
+    def __init__(self, protokolliere=None):
         self._daten, self._fehler, self._lesefehler = {}, {}, set()
         self._sperre = threading.Lock()
+        self._protokolliere = protokolliere
+
+    def _melden(self, datei, meldung):
+        vorher = self._fehler.get(datei)
+        self._fehler[datei] = meldung
+        if self._protokolliere and (vorher is None or vorher.code != meldung.code
+                                   or vorher.nur_protokoll != meldung.nur_protokoll):
+            self._protokolliere("fehler", **meldung.objekt(), nur_protokoll=meldung.nur_protokoll)
 
     def _laden(self, datei):
         if datei not in self._daten:
@@ -53,7 +71,15 @@ class Besuche:
                 # Eine defekte vorhandene Datei wird niemals durch eine leere ersetzt.
                 self._daten[datei] = {"version": 1, "besuche": []}
                 self._lesefehler.add(datei)
-                self._fehler[datei] = f"History konnte nicht gelesen werden: {e}. Aktuelle Kontakte bleiben nur im Arbeitsspeicher."
+                if isinstance(e, Meldung):
+                    meldung = e
+                elif isinstance(e, (json.JSONDecodeError, UnicodeDecodeError)):
+                    meldung = Meldung("msg.access.history_file_invalid", "Die Besuchsdatei ist ungültig",
+                                      nur_protokoll={"diagnostic_detail": str(e)})
+                else:
+                    meldung = Meldung("msg.access.history_read_failed", "Die Besuchsdatei konnte nicht gelesen werden",
+                                      nur_protokoll={"error": str(e)})
+                self._melden(datei, meldung)
         d = self._daten[datei]
         grenze = time.time() - AUFBEWAHRUNG_S
         behalten = [b for b in d["besuche"]
@@ -76,7 +102,8 @@ class Besuche:
             os.replace(name, datei)
             self._fehler.pop(datei, None)
         except OSError as e:
-            self._fehler[datei] = f"History konnte nicht gespeichert werden: {e}. Aktuelle Kontakte bleiben nur im Arbeitsspeicher."
+            self._melden(datei, Meldung("msg.access.history_write_failed",
+                                       "Die Besuchsdatei konnte nicht gespeichert werden", nur_protokoll={"error": str(e)}))
         finally:
             if name and os.path.exists(name):
                 try:
@@ -105,7 +132,9 @@ class Besuche:
             letzte = {}
             for b in d["besuche"]:
                 letzte[b["kennung"]] = max(letzte.get(b["kennung"], ""), b["zuletzt_gesehen"])
+            meldung = self._fehler.get(datei)
             return {"kontakte": [{"kennung": k, "projekt": n.get("projekt"), "projekte": list(n.get("projekte", [])),
                                   "zuletzt_gesehen": letzte.get(k)} for k, n in sorted(nutzer["benutzer"].items())],
-                    "besuche": copy.deepcopy(list(reversed(d["besuche"]))), "datei": str(datei),
-                    "fehler": self._fehler.get(datei)}
+                    "besuche": copy.deepcopy(list(reversed(d["besuche"]))), "datei": datei.name,
+                    "fehler": str(meldung) if meldung else None,
+                    "message": meldung.objekt() if meldung else None}

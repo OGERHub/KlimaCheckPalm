@@ -31,6 +31,7 @@ KREIS_ECKEN = 64
 FLAECHEN = ("kreis", "rechteck", "viereck", "polygon")
 
 
+from .meldungen import DateiExistiert
 from .ablage import sha256  # noqa: E402,F401  (eine Stelle für Prüfsummen)
 
 
@@ -162,7 +163,9 @@ def schreiben(ziel: Path, fall: str, szenario_datei: Path | None, massnahmen: li
     """Szenario-Paket nach ziel schreiben; gibt das Manifest zurück. Vorhandenes Paket wird nicht überschrieben."""
     ziel = Path(ziel)
     if ziel.exists() and any(ziel.iterdir()):
-        raise FileExistsError(f"{ziel} gibt es schon; ein Szenario-Paket wird nicht überschrieben")
+        raise DateiExistiert("msg.export.scenario_package_exists",
+                             f"{ziel.name} gibt es schon; ein Szenario-Paket wird nicht überschrieben",
+                             package=ziel.name, nur_protokoll={"path": str(ziel)})
     ziel.mkdir(parents=True, exist_ok=True)
     sz_sha = sha256(szenario_datei) if szenario_datei and Path(szenario_datei).exists() else None
     fl, pt = geometrien(massnahmen)

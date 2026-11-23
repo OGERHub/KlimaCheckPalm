@@ -10,13 +10,13 @@ Rechenkern. Lokal starten:
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 import threading
 import json
 import uuid
 
 import numpy as np
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, StrictBool
 
@@ -24,16 +24,28 @@ from . import benutzer, besuche, ergebnisse, lieferung, neuigkeiten, plan, profi
 from . import zugaenge as za
 from .batch import Batches
 from .speicher import Speicher
-from klimacheck_core.meldungen import Meldung
+from klimacheck_core.meldungen import Laufzeitfehler, Meldung
 
 VERSION = "1.0.0"
 app = FastAPI(title=f"KlimaCheck Web {VERSION}")
 sp = Speicher()
 bt = Batches(sp, sp.k.batches)
-kontakte = besuche.Besuche()
+kontakte = besuche.Besuche(lambda *args, **kwargs: sp.protokolliere(*args, **kwargs))
 STATIC = Path(__file__).parent / "static"
-OBERFLAECHE_SPRACHEN = ("de", "en")
-Oberflaechensprache = Literal["de", "en"]
+
+
+def _gepruefte_sprache(sprache: str = sprachmodul.RUECKFALL) -> str:
+    if sprache not in sprachmodul.sprachen():
+        raise HTTPException(422, "Unbekannte Sprache")
+    return sprache
+
+
+Oberflaechensprache = Annotated[str, Depends(_gepruefte_sprache)]
+
+
+def _sprache_aus_cookie(request: Request) -> str:
+    code = request.cookies.get("kc_sprache", sprachmodul.RUECKFALL)
+    return code if code in sprachmodul.sprachen() else sprachmodul.RUECKFALL
 
 
 def profil_speicher():
@@ -87,15 +99,12 @@ def zuordnung_v2(request, d):
     if getattr(request.state, "ansicht_als", None):
         z = d["zugaenge"].get(request.state.ansicht_als)
         if z is None:
-            raise benutzer.KeinZugang("Zugang der Ansicht gibt es nicht mehr")
+            raise za.KeinZugang("msg.access.view_access_gone", "Zugang der Ansicht gibt es nicht mehr")
     else:
-        try:
-            z = za.aufloesen(d, request.cookies.get(za.COOKIE), profile.sitzungsschluessel(), int(time.time()))
-        except za.KeinZugang as e:
-            raise benutzer.KeinZugang(str(e)) from None
+        z = za.aufloesen(d, request.cookies.get(za.COOKIE), profile.sitzungsschluessel(), int(time.time()))
     konfig = profil_speicher().lesen()
     if z["profil"] not in konfig["profile"]:
-        raise benutzer.KeinZugang("Dem Zugang ist kein vorhandenes Unterrichtsprofil zugeordnet")
+        raise za.KeinZugang("msg.access.no_teaching_profile", "Dem Zugang ist kein vorhandenes Unterrichtsprofil zugeordnet")
     zu = za.zuordnung(d, z, konfig["profile"][z["profil"]], [e["id"] for e in sp.standorte()], sp.szenarien)
     zu["revision"] = profile.revision({"profile": konfig, "zugang": {k: v for k, v in z.items() if k != "passwort"},
                                        "szenarien": zu["szenarien"], "rollen": zu["rollen"]})
@@ -112,14 +121,15 @@ def v2_anfrage_pruefen(z, methode, pfad, q, d):
     nur im eigenen Projekt oder in Legacy."""
     if methode in ("GET", "HEAD", "OPTIONS") or pfad in LESEN_POST or pfad == "/api/abmelden":
         return
-    if z.get("beobachter") or z.get("ansicht_als"):
-        raise profile.Verboten("Dieser Zugang sieht alles, ändert aber nichts" if z.get("beobachter")
-                               else "Admin-Ansicht als Zugang: nur lesend")
+    if z.get("beobachter"):
+        raise profile.Verbotenmeldung("msg.access.observer_read_only", "Dieser Zugang sieht alles, ändert aber nichts")
+    if z.get("ansicht_als"):
+        raise profile.Verbotenmeldung("msg.access.admin_view_read_only", "Admin-Ansicht als Zugang: nur lesend")
     if pfad == "/api/arbeitsraum":
         return                                                   # Vorlage prüft der Endpunkt
     a = {**q, **d}
     if pfad == "/api/lauf/log/oeffnen":
-        raise profile.Verboten("Protokolle bitte herunterladen")
+        raise profile.Verbotenmeldung("msg.access.logs_download_only", "Protokolle bitte herunterladen")
     sid = a.get("standort")
     if sid is None and a.get("fall"):
         try:
@@ -128,9 +138,9 @@ def v2_anfrage_pruefen(z, methode, pfad, q, d):
             sid = None
     r = z["rollen"].get(sid) if sid is not None else None
     if pfad == "/api/plan" and r != "eigentum":
-        raise profile.Verboten("Standortpläne pflegt der Eigentümer des Projekts")
+        raise profile.Verbotenmeldung("msg.access.owner_only", "Standortpläne pflegt der Eigentümer des Projekts", resource="site_plans")
     if sid is not None and r not in ("eigentum", "legacy"):
-        raise profile.Verboten("Vorlage ist schreibgeschützt. Zuerst als eigenes Projekt kopieren (Meine Arbeit).")
+        raise profile.Verbotenmeldung("msg.access.template_read_only", "Vorlage ist schreibgeschützt. Zuerst als eigenes Projekt kopieren (Meine Arbeit).")
 
 
 def nutzerakteur(z):
@@ -163,7 +173,7 @@ def konto_anfrage_pruefen(z, methode, pfad, q, d):
     if pfad == "/api/plan":
         raise profile.Verboten("Gemeinsame Standortpläne werden vom Admin gepflegt")
     if pfad == "/api/lauf/log/oeffnen":
-        raise profile.Verboten("Protokolle bitte herunterladen")
+        raise profile.Verbotenmeldung("msg.access.logs_download_only", "Protokolle bitte herunterladen")
     lesen = {"/api/antrieb/vorschau", "/api/ergebnis/reihe", "/api/ergebnis/bilanz",
              "/api/ergebnis/tiefe", "/api/modell/export", "/api/export", "/api/lieferung/roh"}
     if (d.get("standort", q.get("standort")) in z["referenzen"] and pfad not in lesen):
@@ -186,14 +196,14 @@ def projekt_anfrage_pruefen(projekte, methode, pfad, q, d):
     """Zusätzliche Tokengrenze; fachliche Profilregeln bleiben unverändert."""
     a = {**q, **d}
     if (a.get("standort") is not None and a["standort"] not in projekte) or (methode == "POST" and pfad == "/api/projekt"):
-        raise profile.Verboten("Dieser Zugang ist auf seine zugewiesenen Projekte begrenzt")
+        raise profile.Verbotenmeldung("msg.access.project_not_assigned", "Dieser Zugang ist auf seine zugewiesenen Projekte begrenzt")
     grenze = {"unterricht": {"projekte": projekte}}
     for k in ("fall", "vergleich"):
         if a.get(k):
             profile.fall_pruefen(sp, grenze, a[k])
     if pfad.startswith("/api/batch") and a.get("name") and not (pfad == "/api/batch" and methode == "POST"):
         if bt._lesen(a["name"])["standort"] not in projekte:
-            raise profile.Verboten("Batch gehört nicht zum zugewiesenen Projekt")
+            raise profile.Verbotenmeldung("msg.access.batch_not_assigned", "Batch gehört nicht zum zugewiesenen Projekt")
 
 
 def projektkatalog():
@@ -204,15 +214,18 @@ def projektkatalog():
 
 
 def fall_zuordnung(fall):
+    from klimacheck_core.fallrezept import rezept_json_lesen
+
     job = sp.k.jobs / sp._fall(fall)
     for suffix in ("fall", "rezept", "webprofil"):
         datei = job / f"{fall}_{suffix}.json"
         if datei.exists():
-            f = json.loads(datei.read_text(encoding="utf-8"))
             if suffix == "rezept":
+                f = rezept_json_lesen(datei)
                 return f["projekt"]["kennung"], f["projekt"]["szenario"]
+            f = json.loads(datei.read_text(encoding="utf-8"))
             return f.get("standort_id"), f.get("szenario_name", f.get("szenario"))
-    raise ValueError("Fall ohne lesbare Projekt-/Szenariozuordnung")
+    raise Meldung("msg.project.run_assignment_unknown", "Fall ohne lesbare Projekt-/Szenariozuordnung", case_id=fall)
 
 
 def lauf_erlaubt(fall, schreiben=False, akteur=None, ordnung=None, grenzen=None):
@@ -265,8 +278,10 @@ def szenario_anfrage_pruefen(grenzen, methode, pfad, q, d, akteur=None, ordnung=
     quelle_lesen = pfad in ("/api/fall", "/api/fall/vorbereiten", "/api/berechnen", "/api/fall/formular")
     def pruefen(sid, sz, edit=False):
         if not profile.szenario_erlaubt(sid, sz, edit, grenzen):
-            raise profile.Verboten("Szenario ist für diesen Zugang schreibgeschützt; zuerst eine Kopie anlegen" if edit
-                                   else "Szenario ist für diesen Zugang nicht sichtbar")
+            if edit:
+                raise profile.Verbotenmeldung("msg.access.scenario_read_only",
+                                              "Szenario ist für diesen Zugang schreibgeschützt; zuerst eine Kopie anlegen")
+            raise profile.Verbotenmeldung("msg.access.scenario_not_visible", "Szenario ist für diesen Zugang nicht sichtbar")
     if a.get("standort") is not None:
         if methode == "POST" and pfad == "/api/szenario":
             pruefen(a["standort"], a.get("kopie_von", "ist"))
@@ -276,19 +291,19 @@ def szenario_anfrage_pruefen(grenzen, methode, pfad, q, d, akteur=None, ordnung=
             sz = a.get("szenario", a.get("kopie_von", "ist"))
             e = (ordnung or {}).get("szenarioeigentum", {}).get(a["standort"]+"/"+sz)
             if not e or e["ersteller_id"] != (akteur or {}).get("id"):
-                raise profile.Verboten("Frühere Szenarioversionen sind nur für den Ersteller und Admins zugänglich")
+                raise profile.Verbotenmeldung("msg.access.scenario_versions_creator_only", "Frühere Szenarioversionen sind nur für den Ersteller und Admins zugänglich")
         if methode == "POST" and pfad == "/api/batch":
             for e in a.get("eintraege", []):
                 pruefen(a["standort"], e.get("szenario", "ist"))
     for k in ("fall", "vergleich"):
         if a.get(k):
             if not lauf_erlaubt(a[k], schreiben and k == "fall" and not quelle_lesen and pfad != "/api/fall/archiv", akteur, ordnung, grenzen):
-                raise profile.Verboten("Dieser Modelllauf ist privat oder nur lesend freigegeben")
+                raise profile.Verbotenmeldung("msg.access.run_not_permitted", "Dieser Modelllauf ist privat oder nur lesend freigegeben")
     if pfad.startswith("/api/batch") and a.get("name") and not (pfad == "/api/batch" and methode == "POST"):
         b = bt._lesen(a["name"])
         for e in b["eintraege"]:
             if not lauf_erlaubt(e["fall"], schreiben, akteur, ordnung, grenzen):
-                raise profile.Verboten("Batch enthält nicht freigegebene Modellläufe")
+                raise profile.Verbotenmeldung("msg.access.batch_runs_not_permitted", "Batch enthält nicht freigegebene Modellläufe")
 
 
 def szenario_anlegen_antwort(request, sid, name, erzeugen, *, typ, tags):
@@ -352,9 +367,8 @@ def _fehler(fn):
         raise HTTPException(status_code=500, detail=str(e)) from e
     except Exception as e:                                   # Programmfehler: protokollieren, Text zeigen
         import traceback
-        sp.protokolliere("fehler", meldung=f"{type(e).__name__}: {e}"[:500],
-                         stelle=traceback.format_exc(limit=4)[-1500:])
-        raise HTTPException(status_code=500, detail=f"Programmfehler {type(e).__name__}: {e}") from e
+        raise Laufzeitfehler("msg.common.internal_error", "Interner Programmfehler",
+                             nur_protokoll={"diagnostic_detail": traceback.format_exc(limit=4)[-2000:]}) from e
 
 
 def _json(a: np.ndarray, nachkomma: int = 2):
@@ -374,9 +388,12 @@ async def zugang_pruefen(request: Request, call_next):
     host = request.client.host if request.client else None
     koepfe = request.headers
     pfad = request.url.path
-    if request.method == "GET" and pfad in tuple(f"/api/sprache/{code}" for code in OBERFLAECHE_SPRACHEN):
+    if request.method == "GET" and pfad.rpartition("/")[0] == "/api/sprache":
         return await call_next(request)
-    admin = profile.ist_admin(request.cookies.get(profile.COOKIE))
+    try:
+        admin = profile.ist_admin(request.cookies.get(profile.COOKIE))
+    except Meldung as e:
+        return _fachantwort(request, e)
     if (admin and request.cookies.get(ANSICHT) and not pfad.startswith(("/api/admin/", "/admin"))
             and pfad not in ("/api/abmelden",)):
         request.state.ansicht_als = request.cookies.get(ANSICHT)    # Admin sieht wie dieser Zugang
@@ -384,17 +401,17 @@ async def zugang_pruefen(request: Request, call_next):
     offen = {"/admin", "/api/admin/anmelden", "/api/admin/session", "/api/abmelden", "/api/zugang", "/api/registrieren", "/datenschutz", "/kc_logo.png"}
     try:
         public = benutzer.oeffentlich()
-    except ValueError as e:
-        return JSONResponse({"detail": str(e)}, status_code=403)
+    except Meldung as e:
+        return _fachantwort(request, e, status=403)
     if public or admin or pfad in offen or pfad in ("/benutzer.js", "/pipeline.js", "/freigaben.js", "/neuigkeiten.js", "/kartenwerte.js", "/fallformular.js", "/sprache.js", "/anmeldelink.js", "/zugaenge.js") or zugang.erlaubt(pfad, host, request.cookies.get(zugang.COOKIE), request.headers.get(zugang.KOPF), koepfe):
         # Ein auf localhost offener LAN-Zugang verleiht niemals Adminrechte.
         if pfad.startswith("/api/admin/") and pfad not in offen and not admin:
-            return JSONResponse({"detail": "Admin-Anmeldung erforderlich"}, status_code=401)
+            return _sprachmeldung(request, "msg.access.admin_login_required", 401, detail="Admin-Anmeldung erforderlich")
         if request.method not in ("GET", "HEAD", "OPTIONS"):
             from urllib.parse import urlsplit
             origin = request.headers.get("origin")
             if (origin and (urlsplit(origin).netloc != request.url.netloc or urlsplit(origin).scheme != request.url.scheme)) or request.headers.get("sec-fetch-site") == "cross-site":
-                return JSONResponse({"detail": "Fremder Ursprung nicht erlaubt"}, status_code=403)
+                return _sprachmeldung(request, "msg.access.origin_rejected", 403, detail="Fremder Ursprung nicht erlaubt")
         p = None
         zuordnung = None
         try:
@@ -403,9 +420,14 @@ async def zugang_pruefen(request: Request, call_next):
                     try:
                         zuordnung = nutzerprofil(request)
                         p = zuordnung["profil"]
-                    except (ValueError, OSError, KeyError, TypeError):
+                    except (ValueError, OSError, KeyError, TypeError) as e:
                         if pfad.startswith("/api/"):
-                            return JSONResponse({"detail": "Anmeldung erforderlich oder Nutzerprofil nicht mehr verfügbar"}, status_code=403)
+                            detail = "Anmeldung erforderlich oder Nutzerprofil nicht mehr verfügbar"
+                            if isinstance(e, Meldung):
+                                if e.nur_protokoll:
+                                    return _fachantwort(request, e, status=403, detail=detail)
+                                return _sprachmeldung(request, e.code, 403, e.params, detail=detail)
+                            return _sprachmeldung(request, "msg.access.login_required", 403, detail=detail)
                         return HTMLResponse(za_seite() if _modell2() else benutzer.SEITE, status_code=403)   # wie /anmelden
                 else:
                     konfig = profil_speicher().lesen()
@@ -417,7 +439,7 @@ async def zugang_pruefen(request: Request, call_next):
                     if request.method == "POST" and pfad != "/api/plan":
                         body = await request.json()
                         if not isinstance(body, dict):
-                            return JSONResponse({"detail": "JSON-Objekt erwartet"}, status_code=400)
+                            return _sprachmeldung(request, "msg.common.json_object_expected", 400, detail="JSON-Objekt erwartet")
                     if zuordnung:
                         projekt_anfrage_pruefen(zuordnung["projekte"], request.method, pfad, dict(request.query_params), body)
                         if zuordnung.get("modell") == za.VERSION:
@@ -428,6 +450,9 @@ async def zugang_pruefen(request: Request, call_next):
                             nutzerakteur(zuordnung), request.state.ordnung)
                     if not profile.offen(p):
                         profile.pruefe_anfrage(sp, bt, p, request.method, pfad, dict(request.query_params), body)
+        except Meldung as e:
+            detail = str(e) if isinstance(e, profile.Verboten) else f"Profil oder Anfrage ungültig: {e}"
+            return await fachmeldung(request, e, detail=detail)
         except profile.Verboten as e:
             return JSONResponse({"detail": str(e)}, status_code=403)
         except (ValueError, OSError, KeyError, TypeError) as e:
@@ -441,15 +466,16 @@ async def zugang_pruefen(request: Request, call_next):
         elif not admin and p is not None:
             try:
                 ordnung = benutzer_speicher().lesen()
-            except (ValueError, OSError):
-                return JSONResponse({"detail": "Zugangsverwaltung nicht lesbar; Szenarioschutz kann nicht geprüft werden"}, status_code=403)
+            except (ValueError, OSError) as e:
+                fehler = e if isinstance(e, Meldung) else za.nutzerdateifehler(str(e))
+                return _fachantwort(request, fehler, status=403, detail="Zugangsverwaltung nicht lesbar; Szenarioschutz kann nicht geprüft werden")
             projekte = [e["id"] for e in sp.standorte() if e["id"] not in ordnung.get("arbeitsraeume", {})
                         and profile.auswahl(p, "projekte", e["id"])]
             grenzen = benutzer.freigaben(ordnung, akteur, projekte, sp.szenarien)
             try:
                 body = await request.json() if request.method == "POST" and pfad != "/api/plan" else {}
                 if not isinstance(body, dict):
-                    return JSONResponse({"detail": "JSON-Objekt erwartet"}, status_code=422)
+                    return _sprachmeldung(request, "msg.common.json_object_expected", 422, detail="JSON-Objekt erwartet")
                 a = {**request.query_params, **body}
                 privat = ordnung.get("arbeitsraeume", {})
                 if (a.get("standort") in privat or (privat and any(
@@ -457,6 +483,9 @@ async def zugang_pruefen(request: Request, call_next):
                         and (sp.k.jobs / sp._fall(a[k])).exists()))):
                     raise profile.Verboten("Arbeitsraum ist privat")
                 szenario_anfrage_pruefen(grenzen, request.method, pfad, dict(request.query_params), body, akteur, ordnung)
+            except Meldung as e:
+                detail = str(e) if isinstance(e, profile.Verboten) else f"Szenariozugang ungültig: {e}"
+                return await fachmeldung(request, e, detail=detail)
             except profile.Verboten as e:
                 return JSONResponse({"detail": str(e)}, status_code=403)
             except (ValueError, OSError, KeyError, TypeError) as e:
@@ -464,8 +493,9 @@ async def zugang_pruefen(request: Request, call_next):
         if ordnung is None and admin and not pfad.startswith("/api/admin/"):
             try:
                 ordnung = benutzer_speicher().lesen()
-            except (ValueError, OSError):
-                return JSONResponse({"detail": "Zugangsverwaltung nicht lesbar"}, status_code=403)
+            except (ValueError, OSError) as e:
+                fehler = e if isinstance(e, Meldung) else za.nutzerdateifehler(str(e))
+                return _fachantwort(request, fehler, status=403, detail="Zugangsverwaltung nicht lesbar")
         token = profile.AKTUELL.set(None if profile.offen(p) else p)
         projekt_token = profile.PROJEKTE.set(tuple(zuordnung["projekte"]) if zuordnung else
                                            tuple(grenzen) if grenzen is not None and ordnung.get("arbeitsraeume") else None)
@@ -481,7 +511,8 @@ async def zugang_pruefen(request: Request, call_next):
             profile.AKTEUR.reset(akteur_token)
             profile.ORDNUNG.reset(ordnung_token)
     if request.url.path.startswith("/api/"):
-        return JSONResponse({"detail": "Zugangsschlüssel fehlt oder ist falsch: /anmelden"}, status_code=401)
+        return _sprachmeldung(request, "msg.access.lan_login_required", 401,
+                              detail="Zugangsschlüssel fehlt oder ist falsch: /anmelden")
     return RedirectResponse("/anmelden", status_code=303)
 
 
@@ -536,27 +567,43 @@ _anmeldeversuche = {}  # Zugangsmodell 2: je Adresse höchstens zehn Fehlversuch
 
 def _sprachmeldung(request, code, status, params=None, *, detail=None, zusatz=None):
     params = params or {}
-    sprache = request.cookies.get("kc_sprache", "de")
-    if sprache not in OBERFLAECHE_SPRACHEN:
-        sprache = "de"
-    anzeige = {key: ", ".join(map(str, value)) if isinstance(value, list) else value
-               for key, value in params.items()}
-    if "max" in anzeige and anzeige["max"] is None:
-        anzeige["max"] = "∞"
-    if "field" in anzeige:
-        feld = anzeige["field"]
-        katalog = sprachmodul.laden(sprache)
-        anzeige["field"] = katalog.get(f"field.{feld}.title", katalog.get(f"ui.field_title.{feld}", feld))
-    text = sprachmodul.text(code, anzeige, sprache)
+    sprache = _sprache_aus_cookie(request)
+    text = sprachmodul.meldungstext(code, params, sprache)
     deutsch = sprachmodul.text(code, params) if detail is None else detail
     return JSONResponse({**(zusatz or {}), "detail": deutsch,
                          "message": {"code": code, "params": params, "text": text}}, status_code=status)
 
 
+def _statusmeldung(status, sprache):
+    meldungen = list(status.get("reasons", ()))
+    if status.get("message"):
+        meldungen.append(status["message"])
+    for meldung in meldungen:
+        meldung["text"] = sprachmodul.meldungstext(meldung["code"], meldung["params"], sprache)
+    if status.get("zustand") == "wartet":
+        status["hinweis"] = sprachmodul.wartetext(status)
+    return status
+
+
 @app.exception_handler(Meldung)
-async def fachmeldung(request: Request, fehler: Meldung):
-    sp.protokolliere("abgelehnt", code=fehler.code, params=fehler.params)
-    return _sprachmeldung(request, fehler.code, 400, fehler.params, detail=str(fehler))
+async def fachmeldung(request: Request, fehler: Meldung, *, detail: str | None = None):
+    return _fachantwort(request, fehler, detail=detail)
+
+
+def _fachantwort(request: Request, fehler: Meldung, *, status: int | None = None, detail: str | None = None):
+    if status is None:
+        status = 400
+        for klasse, code in ((Laufzeitfehler, 500), (profile.Verboten, 403),
+                             (za.KeinZugang, 403), (profile.Konflikt, 409)):
+            if isinstance(fehler, klasse):
+                status = code
+                break
+    daten = {"code": fehler.code, "params": fehler.params}
+    if fehler.nur_protokoll:
+        daten["nur_protokoll"] = fehler.nur_protokoll
+    sp.protokolliere("fehler" if status == 500 else "abgelehnt", **daten)
+    return _sprachmeldung(request, fehler.code, status, fehler.params,
+                          detail=str(fehler) if detail is None else detail)
 
 
 def _hinweise_nachfragen(request, eintrag, gelesen, **wer):
@@ -592,8 +639,10 @@ def anmelden(q: Anmeldung, request: Request):
             d = benutzer_speicher().lesen()
             z, cookie = za.anmelden(d, q.login or "", q.schluessel, profile.sitzungsschluessel(), int(time.time()))
             if z["profil"] not in profil_speicher().lesen()["profile"]:
-                raise za.KeinZugang("kein Profil")
-        except (za.KeinZugang, ValueError, OSError, KeyError, TypeError):
+                raise za.KeinZugang("msg.access.no_teaching_profile", "Kein Unterrichtsprofil")
+        except (ValueError, OSError, KeyError, TypeError) as e:
+            if isinstance(e, Meldung) and e.nur_protokoll:
+                sp.protokolliere("anmeldung_abgelehnt", code=e.code, nur_protokoll=e.nur_protokoll)
             with _admin_sperre:
                 _anmeldeversuche[host] = (seit, zahl + 1)
             return _sprachmeldung(request, "msg.access.login_failed", 403)
@@ -648,19 +697,24 @@ def abmelden():
 def eigener_zugang_loeschen(request: Request):
     """Identität ausschließlich aus gültigem Nutzercookie, nie aus einer übergebenen Kennung."""
     if not benutzer.oeffentlich():
-        raise HTTPException(status_code=403, detail="Kein individueller Tokenzugang im LAN-Modus")
+        return _sprachmeldung(request, "msg.access.user_access_required", 403,
+                              detail="Kein individueller Tokenzugang im LAN-Modus")
     if _modell2():
-        raise HTTPException(status_code=403, detail="Zugänge verwaltet die Administration; bitte dort melden")
+        return _sprachmeldung(request, "msg.access.managed_by_admin", 403,
+                              detail="Zugänge verwaltet die Administration; bitte dort melden")
     try:
         benutzer_speicher().loeschen(request.cookies.get(benutzer.COOKIE), profil_speicher().lesen())
     except benutzer.KeinZugang:
-        raise HTTPException(status_code=403, detail="Gültige Nutzeranmeldung erforderlich") from None
+        return _sprachmeldung(request, "msg.access.login_required", 403, detail="Gültige Nutzeranmeldung erforderlich")
     return abmelden()
 
 
 @app.get("/datenschutz")
-def datenschutz_seite():
-    return FileResponse(STATIC / "datenschutz.html", media_type="text/html")
+def datenschutz_seite(request: Request, sprache: str | None = None):
+    code = _sprache_aus_cookie(request) if sprache is None else _gepruefte_sprache(sprache)
+    lokal = STATIC / f"datenschutz.{code}.html"
+    datei = lokal if lokal.is_file() else STATIC / "datenschutz.html"
+    return FileResponse(datei, media_type="text/html", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/kc_logo.png")
@@ -701,10 +755,11 @@ def sprache_script():
 @app.get("/api/sprache/{sprache}")
 def sprachkatalog(sprache: str):
     """Oberflächentexte (Schicht 1): gewählte Sprache über dem deutschen Rückfall."""
-    if sprache not in OBERFLAECHE_SPRACHEN:
+    sprachen = sprachmodul.sprachen()
+    if sprache not in sprachen:
         raise HTTPException(404, "Unbekannte Sprache")
     de = sprachmodul.laden(sprachmodul.RUECKFALL)
-    return {"sprache": sprache, "texte": {**de, **sprachmodul.laden(sprache)},
+    return {"sprache": sprache, "sprachen": sprachen, "texte": {**de, **sprachmodul.laden(sprache)},
             "laufzeit": {k: v for k, v in de.items() if k.startswith("ui.js.")}}   # deutscher Quelltext -> Schlüssel
 
 
@@ -754,8 +809,8 @@ def neuigkeiten_admin_antwort(d):
 
 
 @app.get("/api/admin/neuigkeiten")
-def neuigkeiten_admin_lesen():
-    return _fehler(lambda: neuigkeiten_admin_antwort(neuigkeiten_speicher().lesen()))
+def neuigkeiten_admin_lesen(request: Request):
+    return _fehler(lambda: neuigkeiten_speicher().editor(_sprache_aus_cookie(request)))
 
 
 class NeuigkeitSpeichern(BaseModel):
@@ -766,10 +821,7 @@ class NeuigkeitSpeichern(BaseModel):
 
 @app.post("/api/admin/neuigkeiten")
 def neuigkeiten_admin_speichern(q: NeuigkeitSpeichern):
-    try:
-        return _fehler(lambda: neuigkeiten_admin_antwort(neuigkeiten_speicher().speichern(q.entwurf, q.revision, q.aktion)))
-    except profile.Konflikt as e:
-        raise HTTPException(status_code=409, detail=str(e)) from e
+    return _fehler(lambda: neuigkeiten_admin_antwort(neuigkeiten_speicher().speichern(q.entwurf, q.revision, q.aktion)))
 
 
 class AdminAnmeldung(BaseModel):
@@ -831,12 +883,12 @@ def admin_benutzer():
 
 
 @app.get("/api/admin/praesenz")
-def admin_praesenz():
+def admin_praesenz(request: Request):
     d = _fehler(benutzer_speicher().lesen)
     if benutzer.modell2(d):                                  # Besuchsübersicht erwartet Kennung -> Projekte
         d = {"benutzer": {z["login"]: {"projekte": [s for s, pr in d["projekte"].items() if pr.get("eigentuemer") == z["id"]]}
                           for z in d["zugaenge"].values()}}
-    return kontakte.uebersicht(history_datei(), d)
+    return _statusmeldung(kontakte.uebersicht(history_datei(), d), _sprache_aus_cookie(request))
 
 
 @app.get("/api/admin/zugaenge")
@@ -867,9 +919,9 @@ class ZugangAktion(BaseModel):
 def admin_zugaenge_aendern(q: ZugangAktion):
     def aendern():
         if q.aktion not in za.AKTIONEN:
-            raise ValueError("Unbekannte Aktion")
+            raise Meldung("msg.access.admin_action_unknown", "Unbekannte Aktion", action=q.aktion)
         if q.aktion == "projekt_setzen":
-            sp._sid(q.daten.get("projekt", ""))
+            sp._sid(za.projektkennung(q.daten.get("projekt")))
         aus = benutzer_speicher().verwalten(q.aktion, q.daten, profil_speicher().lesen()["profile"].keys(), q.revision)
         sp.protokolliere("zugaenge_geaendert", art=q.aktion)
         antwort = admin_zugaenge()
@@ -892,7 +944,7 @@ def admin_ansicht(q: AnsichtAls, request: Request):
         return r
     d = _fehler(benutzer_speicher().lesen)
     if not benutzer.modell2(d) or q.login not in d["zugaenge"]:
-        raise HTTPException(status_code=400, detail="Zugang gibt es nicht")
+        return _sprachmeldung(request, "msg.access.admin_access_not_found", 400, {"login": q.login}, detail="Zugang gibt es nicht")
     r.set_cookie(ANSICHT, q.login, max_age=profile.GUELTIG_S, httponly=True, samesite="strict",
                  secure=benutzer.oeffentlich() or request.url.scheme == "https")
     return r
@@ -985,9 +1037,9 @@ def admin_profile():
 
 
 @app.get("/api/admin/pipeline")
-def admin_pipeline():
+def admin_pipeline(sprache: Oberflaechensprache = "de"):
     from .pipeline import uebersicht
-    return _fehler(lambda: uebersicht(sp.k))
+    return _fehler(lambda: uebersicht(sp.k, sprache=sprache, protokolliere=sp.protokolliere))
 
 
 @app.get("/pipeline.js")
@@ -1039,6 +1091,8 @@ class ProfilSpeichern(BaseModel):
 def admin_profile_speichern(q: ProfilSpeichern):
     try:
         d = profil_speicher().speichern(q.konfiguration, q.revision)
+    except Meldung:
+        raise
     except profile.Konflikt as e:
         raise HTTPException(status_code=409, detail=str(e)) from e
     except (ValueError, TypeError, OSError) as e:
@@ -1127,15 +1181,18 @@ class NeuerArbeitsraum(BaseModel):
 @app.post("/api/arbeitsraum")
 def arbeitsraum_anlegen(q: NeuerArbeitsraum, request: Request):
     z = getattr(request.state, "nutzerprofil", None)
-    if not z or not z.get("konto") or not profile.hat(z["profil"], "szenarien_bearbeiten"):
-        raise HTTPException(status_code=403, detail="Freigegebenes Nutzerkonto mit Modellierungsrecht erforderlich")
+    detail = "Freigegebenes Nutzerkonto mit Modellierungsrecht erforderlich"
+    if not z or not z.get("konto"):
+        raise za.KeinZugang("msg.access.user_access_required", detail)
+    if not profile.hat(z["profil"], "szenarien_bearbeiten"):
+        raise profile.rechtmeldung("szenarien_bearbeiten", detail)
     if z.get("modell") == za.VERSION:
         return projekt_als_kopie(z, q)
     if q.standort not in z["referenzen"]:
-        raise HTTPException(status_code=403, detail="Bitte ein Basismodell aus der Referenzbibliothek wählen")
+        raise za.KeinZugang("msg.access.template_not_permitted", "Bitte ein Basismodell aus der Referenzbibliothek wählen")
     titel = q.titel.strip()
     if not 1 <= len(titel) <= 100 or any(ord(c) < 32 for c in titel):
-        raise HTTPException(status_code=400, detail="Titel: 1–100 Zeichen ohne Steuerzeichen")
+        raise Meldung("msg.access.project_title_invalid", "Titel: 1–100 Zeichen ohne Steuerzeichen", max_length=100)
 
     def anlegen():
         sid = "raum_" + uuid.uuid4().hex[:18]
@@ -1155,9 +1212,9 @@ def projekt_als_kopie(z, q):
     import re
     titel = q.titel.strip()
     if not 1 <= len(titel) <= 100 or any(ord(c) < 32 for c in titel):
-        raise HTTPException(status_code=400, detail="Titel: 1–100 Zeichen ohne Steuerzeichen")
+        raise Meldung("msg.access.project_title_invalid", "Titel: 1–100 Zeichen ohne Steuerzeichen", max_length=100)
     if z.get("beobachter") or z.get("ansicht_als") or z["rollen"].get(q.standort) not in ("vorlage", "legacy", "eigentum"):
-        raise HTTPException(status_code=403, detail="Diese Vorlage ist für den Zugang nicht freigegeben")
+        raise za.KeinZugang("msg.access.template_not_permitted", "Diese Vorlage ist für den Zugang nicht freigegeben")
     stamm = re.sub(r"[^a-z0-9]+", "_", titel.lower().translate(str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})))
     stamm = stamm.strip("_")[:17] or "projekt"
 
@@ -1168,7 +1225,7 @@ def projekt_als_kopie(z, q):
                 if not sp._projekt(sid).exists():
                     break
             else:
-                raise ValueError("Projektkennung nicht frei. Bitte erneut versuchen.")
+                raise Meldung("msg.access.project_id_generation_failed", "Projektkennung nicht frei. Bitte erneut versuchen.")
             benutzer_speicher().projekt_registrieren(nutzerakteur(z), sid, q.standort, titel)
             sp.projekt_anlegen(sid, q.standort, titel)
         sp.protokolliere("projekt_kopiert", projekt=sid, vorlage=q.standort)
@@ -1180,7 +1237,7 @@ def projekt_als_kopie(z, q):
 def meine_arbeit(request: Request):
     z = getattr(request.state, "nutzerprofil", None)
     if not z:
-        raise HTTPException(status_code=403, detail="Persönlicher Zugang oder Gruppenzugang erforderlich")
+        raise za.KeinZugang("msg.access.user_access_required", "Persönlicher Zugang oder Gruppenzugang erforderlich")
     d = profile.ORDNUNG.get() or {}
     from .pipeline import lauftitel
     eigene_projekte = set(z["eigene_raeume"] if z.get("konto") else z["projekte"])
@@ -1245,8 +1302,9 @@ def szenario_neu(q: NeuesSzenario, request: Request):
 
 
 @app.delete("/api/szenario")
-def szenario_loeschen(standort: str, szenario: str):
-    raise HTTPException(status_code=403, detail="Szenarien werden archiviert; Originaldateien bleiben erhalten")
+def szenario_loeschen(standort: str, szenario: str, request: Request):
+    return _sprachmeldung(request, "msg.scenario.delete_archives_instead", 403,
+                          detail="Szenarien werden archiviert; Originaldateien bleiben erhalten")
 
 
 class SzenarioArchiv(BaseModel):
@@ -1259,7 +1317,7 @@ class SzenarioArchiv(BaseModel):
 def szenario_archiv(q: SzenarioArchiv):
     def ordnen():
         if q.szenario == "ist":
-            raise ValueError("Ist bleibt als Referenz erhalten")
+            raise Meldung("msg.scenario.baseline_not_archivable", "Ist bleibt als Referenz erhalten")
         sp.szenario(q.standort, q.szenario)
         benutzer_speicher().archivieren(profile.AKTEUR.get(), "szenarioeigentum", q.standort+"/"+q.szenario, q.archiviert)
         return {"archiviert": q.archiviert}
@@ -1362,7 +1420,8 @@ def _projekt_ordner(standort: str) -> Path:
     sp._sid(standort)
     o = sp.standort_ordner(standort)
     if not o.is_dir():
-        raise ValueError(f"Pläne gibt es nur für Standorte im Datenordner ({o} fehlt)")
+        raise Meldung("msg.project.site_folder_missing", "Pläne gibt es nur für Standorte im Datenordner",
+                      project_id=standort, nur_protokoll={"path": str(o)})
     return o
 
 
@@ -1393,8 +1452,15 @@ async def plan_hochladen(standort: str, datei: str, request: Request, bemerkung:
 @app.get("/api/plan/bild")
 def plan_bild(standort: str, name: str, p: int = 0):
     """Plan als PNG im Modellgitter des Standorts (wie die Karte: Spalten × Zeilen, Modell-Nord oben)."""
-    o = _fehler(lambda: _projekt_ordner(standort))
-    return Response(_fehler(lambda: plan.bild(sp.standort(standort)[0], plan.pfad(o, name), p or None)), media_type="image/png")
+    def lesen():
+        o = _projekt_ordner(standort)
+        try:
+            pfad = plan.pfad(o, name)
+        except FileNotFoundError as e:
+            raise Meldung("msg.plan.plan_not_found", str(e), plan_name=name) from e
+        return plan.bild(sp.standort(standort)[0], pfad, p or None)
+
+    return Response(_fehler(lesen), media_type="image/png")
 
 
 class NeuesProjekt(BaseModel):
@@ -1448,8 +1514,8 @@ def werkzeuge_seite():
 
 
 @app.get("/api/werkzeuge")
-def werkzeuge_liste():
-    return _fehler(lambda: {"gruppen": werkzeuge.werkzeuge(), "rezepte": werkzeuge.rezepte(),
+def werkzeuge_liste(sprache: Oberflaechensprache = "de"):
+    return _fehler(lambda: {"gruppen": werkzeuge.werkzeuge(sprache=sprache), "rezepte": werkzeuge.rezepte(),
                             "quelle": "docs/werkzeuge.md"})
 
 
@@ -1477,6 +1543,11 @@ def groessen_katalog(sprache: Oberflaechensprache = "de"):
     }
     for groesse, eintrag in katalog["groessen"].items():
         eintrag["erklaerung"] = sprachmodul.text(f"quantity.{groesse}.explanation", sprache=sprache)
+    for thema, eintrag in katalog["themen"].items():
+        eintrag["titel"] = sprachmodul.text(f"ui.topic.{thema}.title", sprache=sprache)
+        eintrag["text"] = sprachmodul.text(f"ui.topic.{thema}.text", sprache=sprache)
+        if ort_key := eintrag.pop("ort_key", None):
+            eintrag["ort"] = sprachmodul.text(ort_key, sprache=sprache)
     return katalog
 
 
@@ -1520,20 +1591,21 @@ def modell_export(q: ModellExport):
 
 
 @app.post("/api/export")
-def export(q: Export):
+def export(q: Export, request: Request):
     """Export für QGIS (klimacheck_web.export) in <KC_DATEN>/exporte/…, Rückgabe als ZIP zum Herunterladen."""
     import shutil
     from . import export as ex
 
     def lesen():
         if len(q.orte) > 20:
-            raise ValueError("höchstens 20 Messpunkte")
+            raise Meldung("msg.results.location_count", "höchstens 20 Messpunkte", min_count=0, max_count=20)
+        sprache = _sprache_aus_cookie(request)
         ziel = ex.exportieren(sp, sp._fall(q.fall), None, sp._fall(q.vergleich) if q.vergleich else None,
-                              q.groessen, q.zeit, q.orte)
+                              q.groessen, q.zeit, q.orte, sprache=sprache)
         zipdatei = shutil.make_archive(str(ziel), "zip", root_dir=ziel)
         sp.protokolliere("export", fall=q.fall, vergleich=q.vergleich, ziel=str(ziel),
                          befehle=[f"python3 -m klimacheck_web.export {q.fall}" + (f" --vergleich {q.vergleich}" if q.vergleich else "")
-                                  + f" --ziel {ziel}"])
+                                  + f" --ziel {ziel} --sprache {sprache}"])
         return zipdatei
     pfad = _fehler(lesen)
     return FileResponse(pfad, media_type="application/zip", filename=Path(pfad).name,
@@ -1575,7 +1647,7 @@ def lieferung_roh(fall: str):
     def pfad():
         s = lieferung.stand(sp, sp._fall(fall))["rohpaket"]
         if not s["fertig"]:
-            raise ValueError(f"{fall}: Rohpaket noch nicht gepackt")
+            raise Meldung("msg.run.raw_package_not_ready", f"{fall}: Rohpaket noch nicht gepackt", case_id=fall)
         return lieferung.lieferordner(sp) / s["datei"]
     p = _fehler(pfad)
     sp.protokolliere("heruntergeladen", fall=fall, was="rohpaket")
@@ -1590,19 +1662,27 @@ def materialwerte():
 
 
 @app.get("/groessen/{name}")
-def groessen_bild(name: str):
+def groessen_bild(name: str, request: Request, sprache: Oberflaechensprache = "de"):
     """Erklärgrafiken der Ergebnisgrößen (static/groessen/*.svg) für das i-Fenster und die Hilfe."""
+    from html import escape
     import re
     d = STATIC / "groessen" / name
     if not re.fullmatch(r"[a-z_]+\.svg", name) or not d.is_file():
-        raise HTTPException(status_code=404, detail="keine solche Grafik")
+        return _sprachmeldung(request, "msg.results.graphic_not_found", 404, detail="keine solche Grafik")
+    if sprache != sprachmodul.RUECKFALL:
+        svg = d.read_text(encoding="utf-8")
+        lokalisierung = r'(<(?:title|text)\b[^>]* data-i18n="([a-z0-9_.]+)"[^>]*>)[^<]*(</(?:title|text)>)'
+        if re.search(lokalisierung, svg):
+            svg = re.sub(lokalisierung, lambda m: m[1] + escape(sprachmodul.text(m[2], sprache=sprache)) + m[3], svg)
+            return Response(svg, media_type="image/svg+xml")
     return FileResponse(d, media_type="image/svg+xml")
 
 
 @app.get("/hilfe")
 def hilfe(request: Request):
-    en = STATIC / "hilfe.en.html"            # Sprachwahl der Oberfläche (Cookie aus sprache.js)
-    datei = en if request.cookies.get("kc_sprache") == "en" and en.exists() else STATIC / "hilfe.html"
+    sprache = _sprache_aus_cookie(request)
+    lokal = STATIC / f"hilfe.{sprache}.html"
+    datei = lokal if lokal.is_file() else STATIC / "hilfe.html"
     return FileResponse(datei, headers={"Cache-Control": "no-store"})
 
 
@@ -1716,23 +1796,23 @@ def formular_speichern(q: RezeptFormular):
         p = profile.AKTUELL.get()
         ablauf = q.ablauf or "unterricht"
         if ablauf not in ("wissenschaft","unterricht","entdecken"):
-            raise ValueError("Unbekannter Arbeitsablauf")
+            raise Meldung("msg.case_recipe.workflow_unknown", "Unbekannter Arbeitsablauf", workflow=ablauf)
         fest = p["darstellung"].get("ablauf","wahl") if p is not None else "wahl"
         if fest != "wahl":
             ablauf = fest
         if not profile.hat(p,"rechnen"):
-            raise profile.Verboten("Simulationen vorbereiten ist nicht freigegeben")
+            raise profile.rechtmeldung("rechnen", "Simulationen vorbereiten ist nicht freigegeben")
         r = rechnung(q.rechnung)
         if ablauf == "entdecken" and (r["modus"] != "oberflaeche" or r["ensemble"] or r["minuten"] is not None):
-            raise ValueError("Entdecken verwendet ausschließlich die Oberflächenrechnung")
+            raise Meldung("msg.case_recipe.explore_surface_mode_only", "Entdecken verwendet ausschließlich die Oberflächenrechnung")
         basis = dict(VORGABEN)
         alt_meta = {}
         if q.fall:
             if not q.sha256:
-                raise ValueError("Prüfsumme der Rezeptvorlage fehlt")
+                raise Meldung("msg.case_recipe.template_checksum_missing", "Prüfsumme der Rezeptvorlage fehlt")
             alt = sp.fall_rezept(q.fall)["rezept"]
             if (q.standort,q.szenario) != (alt["projekt"]["kennung"],alt["projekt"]["szenario"]):
-                raise ValueError("Vorlage gehört zu einem anderen Projekt/Szenario; neuen Fall einstellen")
+                raise Meldung("msg.case_recipe.template_other_project", "Vorlage gehört zu einem anderen Projekt/Szenario; neuen Fall einstellen")
             basis = alt["rechnung"]
             meta = sp.k.jobs / q.fall / f"{q.fall}_webprofil.json"
             if meta.exists():
@@ -1741,7 +1821,9 @@ def formular_speichern(q: RezeptFormular):
             if "antrieb" not in e:
                 e.update(antrieb=alt["notizen"].get("antrieb_name"),antrieb_reihe=None)
             if p is not None and alt["eingaben"]["szenario"]:
-                profile.massnahmen_pruefen(p,json.loads(Path(alt["eingaben"]["szenario"]).read_text())["massnahmen"])
+                from klimacheck_core.fallrezept import eingabe_json_lesen
+                _, szenario = eingabe_json_lesen(alt["eingaben"]["szenario"], "szenario")
+                profile.massnahmen_pruefen(p, szenario["massnahmen"])
         else:
             e = {**{k:v for k,v in r.items() if k in sp.EINSTELLUNGEN},"antrieb":q.antrieb,"antrieb_reihe":q.antrieb_reihe}
             if p is not None:
@@ -1750,9 +1832,11 @@ def formular_speichern(q: RezeptFormular):
         if p is not None and p["rechnung"]["veraenderbar"] is not None:
             for k,v in r.items():
                 if k not in sp.EINSTELLUNGEN and v != basis[k]:
-                    raise profile.Verboten("Diese Detaileinstellung ist im Unterrichtsprofil festgelegt: "+k)
+                    raise profile.Verbotenmeldung("msg.teaching_profile.setting_fixed",
+                                                  "Diese Detaileinstellung ist im Unterrichtsprofil festgelegt: "+k,
+                                                  field=profile.rechenfeld(k))
         if (q.wetter is not None or alt_meta.get("wetter_bearbeitet")) and not profile.hat(p,"wetter_bearbeiten"):
-            raise profile.Verboten("Eigene Wetterwerte sind nicht freigegeben")
+            raise profile.rechtmeldung("wetter_bearbeiten", "Eigene Wetterwerte sind nicht freigegeben")
         if q.fall:
             d = sp.rezept_kopieren(q.fall,q.sha256,r,zweck=q.zweck,tags=q.tags,wetter_werte=q.wetter,ablauf=ablauf)
         else:
@@ -1788,11 +1872,13 @@ class RezeptBau(BaseModel):
 
 
 @app.post("/api/fall/ausfuehren")
-def rezept_ausfuehren(q: RezeptBau):
+def rezept_ausfuehren(q: RezeptBau, request: Request):
     def bauen():
         f = sp.rezept_bauen(q.fall, q.sha256)
+        sprache = _sprache_aus_cookie(request)
+        f["palm_anpassungen"] = sprachmodul.fallanpassungstexte(f, sprache)
         if q.starten:
-            f["status"] = sp.lauf_starten(q.fall)
+            f["status"] = _statusmeldung(sp.lauf_starten(q.fall), sprache)
         return f
     return _fehler(bauen)
 
@@ -1830,16 +1916,18 @@ class LogOeffnen(BaseModel):
 @app.post("/api/lauf/log/oeffnen")
 def log_oeffnen(q: LogOeffnen, request: Request):
     if not zugang.lokal(request.client.host if request.client else None, request.headers):
-        raise HTTPException(status_code=400, detail="Im Editor öffnen geht nur am Server selbst; hier: herunterladen")
+        return _sprachmeldung(request, "msg.access.editor_local_only", 400,
+                             detail="Im Editor öffnen geht nur am Server selbst; hier: herunterladen")
     return _fehler(lambda: sp.log_oeffnen(q.fall, q.datei))
 
 
 @app.get("/api/lauf/log/datei")
-def log_datei(fall: str, datei: str = "palmrun.log"):
+def log_datei(fall: str, request: Request, datei: str = "palmrun.log"):
     """Ganzes Log zum Herunterladen (Browser auf einem anderen Rechner)."""
     pfad = Path(_fehler(lambda: sp.lauf_log(fall, datei, 1))["datei"])
     if not pfad.exists():
-        raise HTTPException(status_code=404, detail=f"{pfad.name} gibt es noch nicht")
+        return _sprachmeldung(request, "msg.run.log_not_yet_written", 404, {"log_file": pfad.name},
+                             detail=f"{pfad.name} gibt es noch nicht")
     return FileResponse(pfad, media_type="text/plain; charset=utf-8", filename=f"{fall}_{pfad.name}")
 
 
@@ -1862,32 +1950,52 @@ def lauf_notiz_schreiben(q: LaufNotiz):
 
 
 @app.get("/api/lauf/bericht")
-def lauf_bericht(fall: str):
-    """Laufbericht (HTML, unveränderlich) zum Lesen im Browser."""
-    return FileResponse(_fehler(lambda: sp.lauf_bericht_datei(fall)), media_type="text/html; charset=utf-8",
-                        headers={"Cache-Control": "no-store"})
+def lauf_bericht(fall: str, request: Request, sprache: str | None = None,
+                 datei: Literal["html", "json", "sha256"] = "html"):
+    """Gespeicherter Einzelbericht oder älterer HTML-Laufbericht."""
+    code = _sprache_aus_cookie(request) if sprache is None else _gepruefte_sprache(sprache)
+    pfad = _fehler(lambda: sp.lauf_bericht_datei(fall, sprache=code, datei=datei))
+    kopf = {"Cache-Control": "no-store"}
+    if datei == "html":
+        kopf["Content-Language"] = "en" if pfad.name.endswith(".en.html") else "de"
+        return FileResponse(pfad, media_type="text/html; charset=utf-8", headers=kopf)
+    return FileResponse(pfad, filename=pfad.name, headers=kopf,
+                        media_type="application/json" if datei == "json" else "text/plain")
 
 
 @app.get("/api/faelle")
-def faelle(standort: str | None = None):
+def faelle(standort: str | None = None, sprache: Oberflaechensprache = "de"):
     from .pipeline import lauftitel
     liste = [f for f in _fehler(lambda: sp.faelle(standort))
              if profile.auswahl(profile.AKTUELL.get(), "projekte", f.get("standort_id")) and lauf_erlaubt(f["fall"])]
     d, a = profile.ORDNUNG.get() or {}, profile.AKTEUR.get() or {"id": "admin", "admin": True}
     for f in liste:
-        f["titel"] = lauftitel(f.get("standort_id"), f.get("szenario_name"), f.get("modus"), f.get("ensemble"), f.get("titel"))
+        _statusmeldung(f["status"], sprache)
+        f["palm_anpassungen"] = sprachmodul.fallanpassungstexte(f, sprache)
+        f["titel"] = lauftitel(f.get("standort_id"), f.get("szenario_name"), f.get("modus"),
+                               f.get("ensemble"), f.get("titel"), sprache=sprache)
         e = d.get("laufordnung", {}).get(f["fall"]) or {}
         eigen = e.get("ersteller_id") == a["id"]
+        ersteller = e.get("ersteller") if a["admin"] else None
+        if e.get("ersteller_id") == "altbestand" and ersteller in ("Altbestand – Ersteller nicht erfasst", "legacy_unknown"):
+            ersteller = None
+        if (ersteller in ("Ehemaliger Zugang", "former_access") and benutzer.modell2(d)
+                and za.nach_id(d, e.get("ersteller_id")) is None):
+            ersteller = sprachmodul.text("value.creator.former_access", sprache=sprache)
+        if ersteller is None:
+            key = "value.creator.legacy_unknown" if a["admin"] else "ui.runs.own_work" if eigen else "ui.runs.reference"
+            ersteller = sprachmodul.text(key, sprache=sprache)
         f["organisation"] = {"eigen": eigen, "archiviert": e.get("archiviert", False),
                              "freigegeben": (not eigen) if benutzer.modell2(d) else e.get("freigegeben", not e),
-                             "ersteller": e.get("ersteller", "Altbestand – Ersteller nicht erfasst") if a["admin"] else "Eigene Arbeit" if eigen else "Referenz"}
+                             "ersteller": ersteller}
     return liste
 
 
 @app.delete("/api/fall")
 def fall_loeschen(fall: str, bestaetigung: str = ""):
     if not (profile.AKTEUR.get() or {}).get("admin") or bestaetigung != fall:
-        raise HTTPException(status_code=403, detail="Endgültiges Löschen nur durch Admin mit genauer Fallkennung; sonst archivieren")
+        raise za.KeinZugang("msg.access.delete_run_admin_only",
+                              "Endgültiges Löschen nur durch Admin mit genauer Fallkennung; sonst archivieren")
     return _fehler(lambda: sp.fall_loeschen(fall))
 
 
@@ -1904,20 +2012,21 @@ class LaufArchiv(BaseModel):
 def fall_archiv(q: LaufArchiv):
     def ordnen():
         if sp.lauf_status(q.fall)["zustand"] in ("laeuft", "wartet"):
-            raise ValueError("Laufende oder wartende Simulationen bleiben in der aktiven Übersicht")
+            raise Meldung("msg.run.archive_while_running",
+                          "Laufende oder wartende Simulationen bleiben in der aktiven Übersicht")
         benutzer_speicher().archivieren(profile.AKTEUR.get(), "laufordnung", q.fall, q.archiviert)
         return {"archiviert": q.archiviert}
     return _fehler(ordnen)
 
 
 @app.post("/api/lauf")
-def lauf_starten(q: Lauf):
-    return _fehler(lambda: sp.lauf_starten(q.fall))
+def lauf_starten(q: Lauf, request: Request):
+    return _fehler(lambda: _statusmeldung(sp.lauf_starten(q.fall), _sprache_aus_cookie(request)))
 
 
 @app.get("/api/lauf")
-def lauf_status(fall: str):
-    return _fehler(lambda: sp.lauf_status(fall))
+def lauf_status(fall: str, request: Request):
+    return _fehler(lambda: _statusmeldung(sp.lauf_status(fall), _sprache_aus_cookie(request)))
 
 
 @app.get("/api/ergebnis/meta")
@@ -1959,16 +2068,20 @@ def ergebnis(fall: str, groesse: str, zeit: int = -1, vergleich: str | None = No
             mv = ergebnisse.meta(sp.k.jobs / sp._fall(vergleich), vergleich)
             gv = _entsprechung(vergleich, groesse)
             if gv is None:
-                raise ValueError(f"{vergleich}: Größe {groesse!r} nicht in der Ausgabe")
+                raise Meldung("msg.results.quantity_not_in_output", f"{vergleich}: Größe {groesse!r} nicht in der Ausgabe",
+                              case_id=vergleich, quantity=groesse)
             zv = mv["zeiten"].get(mv["art"].get(gv, "xy"), [])
             if not zv:
-                raise ValueError(f"{vergleich}: keine Ausgabe für {groesse}")
+                raise Meldung("msg.results.no_output_for_quantity", f"{vergleich}: keine Ausgabe für {groesse}",
+                              case_id=vergleich, quantity=groesse)
             iv = int(np.argmin([abs(null(vergleich) + s / 3600.0 - ortszeit) for s in zv]))
             if abs(null(vergleich) + zv[iv] / 3600.0 - ortszeit) > 0.26:
-                raise ValueError(f"{vergleich} hat keine Ausgabe um {ortszeit:.2f} Uhr Ortszeit")
+                raise Meldung("msg.results.no_output_at_time", f"{vergleich} hat keine Ausgabe um {ortszeit:.2f} Uhr Ortszeit",
+                              case_id=vergleich, local_time_h=float(ortszeit))
             g, _ = ergebnisse.feld(sp.k.jobs / sp._fall(vergleich), vergleich, gv, iv)
             if g.shape != f.shape:
-                raise ValueError(f"Kern {f.shape} und {g.shape} verschieden: Fälle nicht vergleichbar")
+                raise Meldung("msg.results.cores_differ", f"Kern {f.shape} und {g.shape} verschieden: Fälle nicht vergleichbar",
+                              shape=list(f.shape), other_shape=list(g.shape))
             aus.update(vergleich=vergleich, vergleich_groesse=gv, vergleich_zeit_s=float(zv[iv]), differenz=_json(f - g),
                        vergleich_raumbezug=ergebnisse.raumbezug(sp.k.jobs / sp._fall(vergleich), vergleich))
         return aus
@@ -1976,18 +2089,19 @@ def ergebnis(fall: str, groesse: str, zeit: int = -1, vergleich: str | None = No
 
 
 @app.get("/api/ergebnis/schnitte/meta")
-def schnitt_meta(fall: str, mittel: bool = True):
+def schnitt_meta(fall: str, mittel: bool = True, sprache: Oberflaechensprache = "de"):
     def lesen():
-        m = schnitte.meta(sp.k.jobs / sp._fall(fall), fall, mittel)
+        m = schnitte.meta(sp.k.jobs / sp._fall(fall), fall, mittel, sprache=sprache)
         m["groessen"] = {g: v for g, v in m["groessen"].items() if profile.groesse_erlaubt(profile.AKTUELL.get(), g)}
         return m
     return _fehler(lesen)
 
 
 @app.get("/api/ergebnis/schnitt")
-def schnitt_feld(fall: str, groesse: str, normal: str, position: float, zeit_s: float, mittel: bool = True):
+def schnitt_feld(fall: str, groesse: str, normal: str, position: float, zeit_s: float, mittel: bool = True,
+                 sprache: Oberflaechensprache = "de"):
     def lesen():
-        d = schnitte.feld(sp.k.jobs / sp._fall(fall), fall, groesse, normal, position, zeit_s, mittel)
+        d = schnitte.feld(sp.k.jobs / sp._fall(fall), fall, groesse, normal, position, zeit_s, mittel, sprache=sprache)
         d["feld"] = _json(d["feld"])
         return d
     return _fehler(lesen)
@@ -2005,7 +2119,7 @@ def schatten(standort: str, szenario: str = "ist", tag: str = "2026-07-20", uhr:
         if sonnenstunden:
             return {"art": "sonnenstunden", "tag": tag, "feld": _json(sch.sonnenstunden(s, sp.katalog, d), 1)}
         if not 0 <= uhr <= 24:
-            raise ValueError("Uhrzeit 0 bis 24")
+            raise Meldung("msg.common.out_of_range", "Uhrzeit 0 bis 24", field="shade.local_time_h", min=0, max=24)
         e, a = sch.sonne(s, d, uhr)
         return {"art": "schatten", "tag": tag, "uhr": uhr, "sonnenhoehe": round(e, 1), "azimut": round(a, 1),
                 "feld": _json(sch.transmission(s, sp.katalog, e, a), 2)}
@@ -2038,7 +2152,7 @@ def _reihe(fall: str, groesse: str, orte: list[dict]) -> dict:
     job = sp.k.jobs / sp._fall(fall)
     m = ergebnisse.meta(job, fall)
     if groesse not in m["groessen"]:
-        raise ValueError(f"{fall}: Größe {groesse!r} nicht in der Ausgabe")
+        raise Meldung("msg.results.quantity_not_in_output", f"{fall}: Größe {groesse!r} nicht in der Ausgabe", case_id=fall, quantity=groesse)
     zeiten = m["zeiten"][m["art"][groesse]]
     h0 = _nullzeit(fall)
     werte = [_ortswerte(ergebnisse.feld(job, fall, groesse, k)[0], orte) for k in range(len(zeiten))]
@@ -2074,7 +2188,7 @@ def ergebnis_bilanz(b: Bilanz, sprache: Oberflaechensprache = "de"):
         m = ergebnisse.meta(sp.k.jobs / sp._fall(b.fall), b.fall, sprache=sprache)
         da = [g for g in ergebnisse.BILANZ if g in m["groessen"]]
         if not da:
-            raise ValueError(f"{b.fall}: keine Energiebilanz in der Ausgabe (rad_net*, shf*, qsws*, ghf*)")
+            raise Meldung("msg.results.no_energy_balance", f"{b.fall}: keine Energiebilanz in der Ausgabe (rad_net*, shf*, qsws*, ghf*)", case_id=b.fall)
         serien = {g: _reihe(b.fall, g, [b.ort]) for g in da}
         return {"fall": b.fall, "ort": b.ort,
                 "serien": {g: {"titel": m["groessen"][g], "ortszeit": s["ortszeit"], "werte": s["werte"][0]}
@@ -2083,19 +2197,19 @@ def ergebnis_bilanz(b: Bilanz, sprache: Oberflaechensprache = "de"):
 
 
 @app.post("/api/ergebnis/reihe")
-def ergebnis_reihe(r: Reihe):
+def ergebnis_reihe(r: Reihe, sprache: Oberflaechensprache = "de"):
     """Tagesgang an Messpunkten (Zellwert) oder Flächen (Mittel) für eine Größe, optional mit Vergleich."""
     def lesen():
         if not r.orte or len(r.orte) > 20:
-            raise ValueError("1 bis 20 Messpunkte oder Flächen")
+            raise Meldung("msg.results.location_count", "1 bis 20 Messpunkte oder Flächen", min_count=1, max_count=20)
         aus = {"groesse": r.groesse, "orte": [o.get("name", "") for o in r.orte], "simulation": _reihe(r.fall, r.groesse, r.orte)}
         gv = _entsprechung(r.vergleich, r.groesse) if r.vergleich else None
         if r.vergleich and gv is None:                    # Tagesgang trotzdem, ohne Vergleich
-            aus["hinweis"] = f"Vergleich {r.vergleich} hat diese Größe nicht; Tagesgang ohne Vergleich."
+            aus["hinweis"] = sprachmodul.text("msg.results.comparison_lacks_quantity", {"case_id": r.vergleich}, sprache)
         elif r.vergleich:
             v = _reihe(r.vergleich, gv, r.orte)
             if gv != r.groesse:
-                aus["hinweis"] = f"Vergleich {r.vergleich} ohne 30-min-Mittel: dort Momentanwerte."
+                aus["hinweis"] = sprachmodul.text("msg.results.comparison_instantaneous", {"case_id": r.vergleich}, sprache)
             aus["vergleich"] = v
             # Differenz zur gleichen Ortszeit (auf 0,26 h genau, wie bei den Karten)
             diff = []
@@ -2148,8 +2262,12 @@ def batch_anlegen(q: NeuerBatch):
 
 
 @app.get("/api/batch")
-def batch_status(name: str):
-    return _fehler(lambda: bt.status(name))
+def batch_status(name: str, request: Request):
+    d = _fehler(lambda: bt.status(name))
+    sprache = _sprache_aus_cookie(request)
+    for e in d["eintraege"]:
+        _statusmeldung(e["status"], sprache)
+    return d
 
 
 class BatchName(BaseModel):
@@ -2157,8 +2275,12 @@ class BatchName(BaseModel):
 
 
 @app.post("/api/batch/start")
-def batch_starten(q: BatchName):
-    return _fehler(lambda: bt.starten(q.name))
+def batch_starten(q: BatchName, request: Request):
+    status = _fehler(lambda: bt.starten(q.name))
+    sprache = _sprache_aus_cookie(request)
+    for e in status.get("eintraege", ()):
+        _statusmeldung(e["status"], sprache)
+    return _statusmeldung(status, sprache)
 
 
 @app.delete("/api/batch")

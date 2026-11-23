@@ -1,4 +1,4 @@
-"""Werkzeugübersicht für die Weboberfläche: liest die Tabellen aus docs/werkzeuge.md (einzige Quelle)
+"""Werkzeugübersicht: liest Werkzeuge und Aufrufe aus docs/werkzeuge.md, ergänzt Sprachtexte
 und die Rezepte aus den Projektordnern unter KC_DATEN (docs/ablage.md). Impressum aus einer JSON-Datei
 (KC_IMPRESSUM)."""
 from __future__ import annotations
@@ -9,11 +9,20 @@ import re
 import sys
 from pathlib import Path
 
+from . import sprachmodul
+
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "core"))
 from klimacheck_core import ablage  # noqa: E402
 
 DOKU = REPO / "docs" / "werkzeuge.md"
+SPRACHTEXTE = sprachmodul.ORDNER / "werkzeuge"
+HILFE_ANKER = {
+    "kurzanleitung.md": "kurzanleitung",
+    "anleitung.md": "anleitung",
+    "betriebsanleitung.md": "betrieb",
+    "netzbetrieb.md": "netzbetrieb",
+}
 SKRIPTE = "site/gemeinsam/scripts"
 IMPRESSUM_FELDER = ("name", "web", "kontakt")
 
@@ -32,15 +41,26 @@ def _zellen(zeile: str) -> list[str]:
     return teile
 
 
-def _links(text: str) -> list[dict]:
-    return [{"text": t, "ziel": z} for t, z in re.findall(r"\[([^\]]+)\]\(([^)]+)\)", text)]
+def _links(text: str, doku: Path, sprache: str, katalog: dict) -> list[dict]:
+    links = []
+    for titel, ziel in re.findall(r"\[([^\]]+)\]\(([^)]+)\)", text):
+        pfad = (doku.parent / ziel.partition("#")[0]).resolve()
+        anker = HILFE_ANKER.get(pfad.name) if pfad.parent == REPO / "docs/web/de" else None
+        links.append({
+            "text": katalog.get(f"references.{titel}", titel), "ziel": ziel,
+            "href": f"/hilfe#{anker}" if anker else None,
+            "sprache": sprache if anker and (pfad.parent.with_name(sprache) / pfad.name).is_file() else "de",
+        })
+    return links
 
 
-def werkzeuge(doku: Path = DOKU) -> list[dict]:
+def werkzeuge(doku: Path = DOKU, *, sprache: str = sprachmodul.RUECKFALL) -> list[dict]:
+    katalog = sprachmodul.laden(sprache, SPRACHTEXTE)
     gruppen, gruppe, kopf = [], None, None
     for z in doku.read_text(encoding="utf-8").splitlines():
         if z.startswith("## "):
-            gruppe = {"titel": re.sub(r"^##\s*\d+\.\s*", "", z).strip(), "eintraege": []}
+            titel = re.sub(r"^##\s*\d+\.\s*", "", z).strip()
+            gruppe = {"titel": katalog.get(f"groups.{titel}", titel), "eintraege": []}
             gruppen.append(gruppe); kopf = None
         elif z.startswith("|") and gruppe is not None:
             c = _zellen(z)
@@ -48,10 +68,15 @@ def werkzeuge(doku: Path = DOKU) -> list[dict]:
                 kopf = c
             elif not set("".join(c)) <= set("-: "):
                 d = dict(zip(kopf, c))
+                werkzeug = d.get("Werkzeug", c[0])
+                name = werkzeug.replace("`", "")
+                zweck = d.get("Zweck", d.get("Befund", ""))
                 gruppe["eintraege"].append({
-                    "werkzeug": d.get("Werkzeug", c[0]), "zweck": d.get("Zweck", ""),
+                    "werkzeug": katalog.get(f"titles.{name}", werkzeug),
+                    "zweck": katalog.get(f"purposes.{name}", zweck),
                     "aufrufe": re.findall(r"`([^`]+)`", d.get("Standardaufruf", "")),
-                    "aufruf_text": d.get("Standardaufruf", ""), "doku": _links(d.get("Doku", ""))})
+                    "aufruf_text": d.get("Standardaufruf", ""),
+                    "doku": _links(d.get("Doku", ""), doku, sprache, katalog)})
     return [g for g in gruppen if g["eintraege"]]
 
 

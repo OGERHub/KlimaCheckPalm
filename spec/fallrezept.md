@@ -12,6 +12,19 @@ eine nicht gewählte Alternative oder eine benannte automatische Ableitung.
 Unbekannte Felder, falsche Typen, ungültige Kombinationen und Versionen werden
 vor dem Bau zurückgewiesen.
 
+## Meldungen beim Arbeiten mit Rezepten
+
+Beim Vorbereiten, Öffnen, Herunterladen, Kopieren oder Ausführen eines
+Fallrezepts liefert die Web-API für fachliche Ablehnungen den Fehlercode,
+typisierte Parameter und den Text in der gewählten Sprache unter `message`.
+`detail` bleibt als deutscher Kompatibilitätstext erhalten. Bei einem
+Dateifehler darf der Dateiname angezeigt werden. Serverpfade und die
+technischen Details der JSON-Dekodierung stehen im Protokoll.
+Die Feldnamen in einer Liste erwarteter JSON-Schlüssel entsprechen dem
+gespeicherten Rezeptvertrag. [Meldungsregister](../docs/i18n/meldungscodes.csv)
+
+## Felder
+
 | Abschnitt | Inhalt |
 | --- | --- |
 | `version`, `fall`, `jobs` | Vertragsversion, Fallkennung, Jobwurzel |
@@ -92,4 +105,4 @@ verbindlich. Browseranzeige und API prüfen diese Grenzen getrennt.
 Ein eigener Lehrpfad liegt optional im Lehrprofil unter `darstellung.assistent`.
 Er kombiniert die vorhandenen Formularmodule, eigene Texte/Grafiken und
 Feldbeschriftungen. Der Rezeptvertrag und die technischen Parameternamen bleiben
-dabei unverändert. [Baukasten-Anleitung](../docs/web/unterrichtsprofile.md#eigenen-lernpfad-zusammenstellen).
+dabei unverändert. [Baukasten-Anleitung](../docs/web/de/unterrichtsprofile.md#eigenen-lernpfad-zusammenstellen).

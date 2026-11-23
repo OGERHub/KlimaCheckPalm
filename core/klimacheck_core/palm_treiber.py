@@ -14,7 +14,8 @@ from functools import lru_cache
 
 import numpy as np
 
-from .standort import Standort, pruefe
+from .meldungen import Meldung, sammelmeldung
+from .standort import Standort, standortbefunde
 from .vegetation import zlad_achse  # noqa: F401  (früher hier definiert)
 
 FILL_F, FILL_I1, FILL_I4 = -9999.0, -127, -9999
@@ -56,7 +57,7 @@ FENSTER_ANTEIL = {1: 0.18, 2: 0.25, 3: 0.29, 4: 0.18, 5: 0.25, 6: 0.29, 7: 0.0}
 I_WAND, I_FENSTER, I_GRUEN = (0, 1, 2), (3, 4, 5), (6, 7, 8)
 
 
-def begruenung(s: Standort, typ: np.ndarray, fenster: dict | None = None) -> tuple[dict, list[str], dict]:
+def begruenung(s: Standort, typ: np.ndarray, fenster: dict | None = None) -> tuple[dict, list[Meldung], dict]:
     """building_fraction (9, y, x) und building_general_pars (2, y, x) aus den Grün-Rastern.
 
     Je begrünter Fläche werden Wand, Fenster und Grün gemeinsam gesetzt, damit ihre Summe 1 ist
@@ -76,7 +77,10 @@ def begruenung(s: Standort, typ: np.ndarray, fenster: dict | None = None) -> tup
         sel = raster > 0
         zu = sel & (raster > 1.0 - win + 1e-6)
         if zu.any():
-            befunde.append(f"Fassadengrün {'EG' if stufe == 0 else 'OG'}: {int(zu.sum())} Zellen über 1 − Fensteranteil")
+            n = int(zu.sum())
+            befunde.append(Meldung("msg.case_build.facade_greening_exceeds_wall",
+                                   f"Fassadengrün {'EG' if stufe == 0 else 'OG'}: {n} Zellen über 1 − Fensteranteil",
+                                   floor="ground" if stufe == 0 else "upper", cell_count=n))
         g = np.minimum(raster, 1.0 - win)
         frac[I_GRUEN[stufe]][sel] = g[sel]
         frac[I_FENSTER[stufe]][sel] = win[sel]
@@ -87,7 +91,9 @@ def begruenung(s: Standort, typ: np.ndarray, fenster: dict | None = None) -> tup
         wd = fenster[2] if fenster is not None else np.zeros(s.form)
         zu = sel & (s.gruen_dach > 1.0 - wd + 1e-6)
         if zu.any():
-            befunde.append(f"Dachgrün: {int(zu.sum())} Zellen über 1 − Fensteranteil (Glasdach)")
+            n = int(zu.sum())
+            befunde.append(Meldung("msg.case_build.roof_greening_exceeds_roof",
+                                   f"Dachgrün: {n} Zellen über 1 − Fensteranteil (Glasdach)", cell_count=n))
         g = np.minimum(s.gruen_dach, 1.0 - wd)
         frac[I_GRUEN[2]][sel] = g[sel]
         frac[I_FENSTER[2]][sel] = wd[sel]
@@ -179,7 +185,8 @@ def gruendach_unterbau(s: Standort, gs: dict, geb: np.ndarray) -> tuple[dict, li
                   if leitwert_aussen(sz) <= GRUEN_LEITWERT_MAX and float(sz.get("fenster", 0.0)) == 0.0
                   and (geb & (s.dach_code == int(c))).any()]
     if not kandidaten:
-        raise ValueError("Gründach auf Metalldach, aber kein Dachsatz mit unkritischer Außenschicht im Paket")
+        raise Meldung("msg.case_build.green_roof_no_suitable_roof_set",
+                      "Gründach auf Metalldach, aber kein Dachsatz mit unkritischer Außenschicht im Paket")
     ersatz = max(kandidaten)[2]
     ersetzt, bericht = {}, []
     for c, sz in kritisch.items():
@@ -195,6 +202,14 @@ def gruendach_text(b: dict) -> str:
     return (f"Gründach auf Dachsatz {b['satz']} ({b['name']}), {b['zellen']} Zellen: Außenschicht lambda/Dicke "
             f"{b['leitwert']} W/(m²K) > {GRUEN_LEITWERT_MAX:g}; Dachschichten unter Grün aus Satz {b['ersatz']} "
             f"({b['ersatz_name']}, {b['ersatz_leitwert']} W/(m²K)), sonst instabile Kopplung Grün–Dach in PALM")
+
+
+def gruendach_meldung(b: dict) -> Meldung:
+    return Meldung("msg.case_build.green_roof_substructure_replaced", gruendach_text(b),
+                  set=int(b["satz"]), set_name=b["name"], cell_count=int(b["zellen"]),
+                  outer_conductance_w_m2k=b["leitwert"], conductance_max_w_m2k=GRUEN_LEITWERT_MAX,
+                  replacement_set=int(b["ersatz"]), replacement_name=b["ersatz_name"],
+                  replacement_conductance_w_m2k=b["ersatz_leitwert"])
 
 
 def parameterfelder(s: Standort, geb: np.ndarray) -> tuple[dict, dict]:
@@ -246,7 +261,8 @@ def parameterfelder(s: Standort, geb: np.ndarray) -> tuple[dict, dict]:
         typen["soil_type"][sel] = sz.get("soil_type", 2)
         lagen = sz.get("schichten", [])
         if lagen and len(lagen) != NZ_SOIL:
-            raise ValueError(f"Bodensatz {code}: {len(lagen)} Schichten, PALM verlangt {NZ_SOIL}")
+            raise Meldung("msg.case_build.soil_set_layer_count", f"Bodensatz {code}: {len(lagen)} Schichten, PALM verlangt {NZ_SOIL}",
+                          code=int(code), layer_count=len(lagen), required_count=NZ_SOIL)
         for k, lg in enumerate(lagen):
             if lg["art"] == "pavement":
                 f["pavement_subsurface_pars"][0, k][sel] = lg["lambda_h"]
@@ -277,7 +293,8 @@ def parameterfelder(s: Standort, geb: np.ndarray) -> tuple[dict, dict]:
                 bericht["gebaeude_saetze"] += 1
                 lagen = sz["schichten"]
                 if len(lagen) != NZW:
-                    raise ValueError(f"Gebäudesatz {code}: {len(lagen)} Schichten, PALM verlangt {NZW}")
+                    raise Meldung("msg.case_build.building_set_layer_count", f"Gebäudesatz {code}: {len(lagen)} Schichten, PALM verlangt {NZW}",
+                                  code=int(code), layer_count=len(lagen), required_count=NZW)
                 tiefe = [lg["dicke"] for lg in lagen]          # Dicke je Schicht, nicht kumuliert
                 w = float(sz.get("fenster", 0.0))
                 at, ab = albedo_typ(sz["albedo"])
@@ -288,7 +305,9 @@ def parameterfelder(s: Standort, geb: np.ndarray) -> tuple[dict, dict]:
                 palm_fenster = bool(sz.get("fenster_palm_vorgabe"))
                 fl = sz.get("fenster_schichten") or lagen
                 if len(fl) != NZW:
-                    raise ValueError(f"Gebäudesatz {code}: {len(fl)} Fensterschichten, PALM verlangt {NZW}")
+                    raise Meldung("msg.case_build.building_set_window_layer_count",
+                                  f"Gebäudesatz {code}: {len(fl)} Fensterschichten, PALM verlangt {NZW}",
+                                  code=int(code), layer_count=len(fl), required_count=NZW)
                 ftiefe = [lg["dicke"] for lg in fl]
                 fat, fab = albedo_typ(sz.get("fenster_albedo", sz["albedo"]))
                 if "fenster_albedo" in sz and not palm_fenster:
@@ -365,7 +384,9 @@ def belag_unterbau(pavement_type: int) -> tuple[tuple[float, float], ...]:
     e = laden()["eintraege"]
     r = e.get(f"palm:belagaufbau:{pavement_type}")
     if r is None:
-        raise ValueError(f"pavement_type {pavement_type}: kein PALM-Belagaufbau in der Materialdatenbank")
+        raise Meldung("msg.case_build.pavement_build_up_missing",
+                      f"pavement_type {pavement_type}: kein PALM-Belagaufbau in der Materialdatenbank",
+                      pavement_type=int(pavement_type))
     out = []
     for lg in r["schichten"]:
         if not lg.get("material_ref"):
@@ -373,7 +394,8 @@ def belag_unterbau(pavement_type: int) -> tuple[tuple[float, float], ...]:
         m = e[lg["material_ref"]]["eigenschaften"]
         out.append((float(m["waermeleitfaehigkeit"]["wert"]), float(m["volumetrische_waermekapazitaet"]["wert"])))
     if not out:
-        raise ValueError(f"pavement_type {pavement_type}: Belagaufbau ohne Schichten")
+        raise Meldung("msg.case_build.pavement_build_up_empty",
+                      f"pavement_type {pavement_type}: Belagaufbau ohne Schichten", pavement_type=int(pavement_type))
     return tuple(out)
 
 
@@ -393,9 +415,9 @@ def unterbau_ergaenzen(par: dict, pav: np.ndarray) -> int:
 
 def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: bool = True) -> dict:
     """Alle Felder des Static Drivers in PALM-Orientierung, plus Bericht."""
-    befunde = pruefe(s, katalog)
+    befunde = standortbefunde(s, katalog)
     if befunde and streng:
-        raise ValueError("Standortpaket nicht verwendbar:\n  " + "\n  ".join(befunde))
+        raise sammelmeldung("msg.case_build.site_package_unusable", "Standortpaket nicht verwendbar:\n  ", befunde)
     dz = dz or s.zelle
     ny, nx = s.form
     geb = s.gebaeude_hoehe > 0
@@ -478,9 +500,9 @@ def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: boo
         felder["building_fraction"] = flip(bf)
         felder["building_general_pars"] = flip(gfelder["building_general_pars"])
     if gbefunde and streng:
-        raise ValueError("Begrünung nicht verwendbar:\n  " + "\n  ".join(gbefunde))
+        raise sammelmeldung("msg.case_build.greening_unusable", "Begrünung nicht verwendbar:\n  ", gbefunde)
     bericht = {
-        "befunde": befunde, "zellen": [nx, ny], "zelle_m": s.zelle, "dz_m": dz,
+        "befunde": [b.objekt() for b in befunde], "zellen": [nx, ny], "zelle_m": s.zelle, "dz_m": dz,
         "gebaeude_zellen": int(geb.sum()), "gebaeude_anzahl": int(bid.max()),
         "baeume_verwendet": int(sum(None not in (b.hoehe, b.kronenansatz, b.kronenradius, b.dichte) for b in s.baeume)),
         "baeume_ausgelassen": int(sum(None in (b.hoehe, b.kronenansatz, b.kronenradius, b.dichte) for b in s.baeume)),
@@ -598,3 +620,38 @@ def rauigkeit_text(b: dict, dz: float) -> str:
             f"z0 {b['z0_m']} -> {b['z0_palm_m']} m{gleich}; Grenze 0,5 · z_mo = {b['grenze_m']} m bei dz {dz:g} m "
             "(allow_roughness_limitation)")
 
+
+
+def rauigkeit_meldung(b: dict, dz: float) -> Meldung:
+    code = "roughness_limited_unchanged" if b["z0_palm_m"] == b["z0_m"] else "roughness_limited"
+    return Meldung(f"msg.case_build.{code}", rauigkeit_text(b, dz),
+                  vegetation_type=int(b["vegetation_type"]), cell_count=int(b["zellen"]),
+                  z0_m=b["z0_m"], z0_palm_m=b["z0_palm_m"], limit_m=b["grenze_m"], dz_m=float(dz))
+
+
+def fallanpassungen(fall: dict) -> list[dict]:
+    """Modellanpassungen lesen. Alttexte nur bei eindeutiger Rekonstruktion zuordnen."""
+    from collections import Counter
+
+    alt = fall.get("palm_anpassungen") or []
+    if not any(isinstance(e, str) for e in alt):
+        return alt
+    treiber = (fall.get("puffer") or {}).get("treiber") or {}
+    dz = (fall.get("gitter") or {}).get("dz")
+    rauigkeiten = treiber.get("rauigkeit_begrenzt") or []
+    daecher = (treiber.get("paket_materialien") or {}).get("gruendach_unterbau") or []
+    rekonstruiert = {}
+    for eintraege, schluessel, umwandeln in (
+        (rauigkeiten if dz is not None else [], "vegetation_type", lambda b: rauigkeit_meldung(b, dz)),
+        (daecher, "satz", gruendach_meldung),
+    ):
+        vorkommen = Counter(e.get(schluessel) for e in eintraege if isinstance(e, dict))
+        for e in eintraege:
+            if isinstance(e, dict) and vorkommen[e.get(schluessel)] == 1:
+                try:
+                    meldung = umwandeln(e)
+                except (KeyError, ValueError, TypeError):
+                    continue
+                rekonstruiert[str(meldung)] = meldung.objekt()
+    return [rekonstruiert.get(e, {"code": "legacy_text", "text": {"de": e}}) if isinstance(e, str) else e
+            for e in alt]

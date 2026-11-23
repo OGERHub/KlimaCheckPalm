@@ -19,6 +19,7 @@ ORDNER = Path(__file__).with_name("i18n")
 RUECKFALL = "de"
 VOLLSTAENDIG = ("de", "en")                # Sprachen, deren Schlüsselmenge exakt der deutschen entsprechen muss
 NAME = re.compile(r"[a-z][a-z0-9_]*\Z")
+SPRACHCODE = re.compile(r"[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*\Z")
 
 
 def platzhalter(text: str) -> set[str]:
@@ -42,18 +43,113 @@ def _lade(pfad: Path) -> dict:
                 raise ValueError(f"{pfad.name}: Schlüssel doppelt: {k}")
             d[k] = v
         return d
-    return json.loads(pfad.read_text(encoding="utf-8"), object_pairs_hook=paare)
+    daten = json.loads(pfad.read_text(encoding="utf-8"), object_pairs_hook=paare)
+    if not isinstance(daten, dict) or not all(isinstance(text, str) for text in daten.values()):
+        raise ValueError(f"{pfad.name}: Sprachdatei muss ein Objekt mit Textwerten sein")
+    return daten
 
 
-@lru_cache(maxsize=None)
-def laden(sprache: str, ordner: Path = ORDNER) -> dict:
-    pfad = ordner / f"{sprache}.json"
-    return _lade(pfad) if pfad.exists() else {}
+@lru_cache(maxsize=64)
+def _lade_version(pfad: Path, _version: tuple) -> dict:
+    return _lade(pfad)
 
 
-def text(schluessel: str, params: dict | None = None, sprache: str = RUECKFALL, ordner: Path = ORDNER) -> str:
+def laden(sprache: str, ordner: Path | None = None) -> dict:
+    if not SPRACHCODE.fullmatch(sprache):
+        return {}
+    pfad = (ORDNER if ordner is None else ordner) / f"{sprache}.json"
+    try:
+        stand = pfad.stat()
+        return _lade_version(pfad, (stand.st_ino, stand.st_size, stand.st_mtime_ns, stand.st_ctime_ns))
+    except FileNotFoundError:
+        return {}
+
+
+def sprachen(ordner: Path | None = None) -> dict[str, str]:
+    """Lesbare Sprachdateien und ihre Namen für die Sprachauswahl."""
+    ordner = ORDNER if ordner is None else ordner
+    auswahl = {}
+    for pfad in sorted(ordner.glob("*.json")):
+        code = pfad.stem
+        if not SPRACHCODE.fullmatch(code) or not pfad.is_file():
+            continue
+        try:
+            katalog = laden(code, ordner)
+        except (OSError, ValueError):
+            continue
+        auswahl[code] = katalog.get("language.name", "").strip() or code
+    return auswahl
+
+
+def text(schluessel: str, params: dict | None = None, sprache: str = RUECKFALL, ordner: Path | None = None) -> str:
     """Text in der gewählten Sprache, sonst Deutsch; KeyError, wenn auch Deutsch den Schlüssel nicht hat."""
     vorlage = laden(sprache, ordner).get(schluessel)
     if vorlage is None:
         vorlage = laden(RUECKFALL, ordner)[schluessel]
     return vorlage.format_map(params or {})
+
+
+def meldungstext(code: str, params: dict, sprache: str = RUECKFALL) -> str:
+    """Öffentliche Parameter zur Anzeige formatieren, ohne die Fachwerte zu verändern."""
+    katalog = {**laden(RUECKFALL), **laden(sprache)}
+
+    def beschriftung(wert):
+        return katalog.get(f"ui.message_value.{wert}", katalog.get(f"tool.{wert}", wert))
+
+    def feldtitel(feld):
+        return katalog.get(f"field.{feld}.title", katalog.get(f"ui.field_title.{feld}", feld))
+
+    anzeige = {key: ", ".join(str(beschriftung(e) if key == "allowed" else e) for e in value)
+               if isinstance(value, list) else value
+               for key, value in params.items()}
+    for key in ("intervention_kind", "tree_kind", "tool"):
+        if key in anzeige:
+            anzeige[key] = beschriftung(anzeige[key])
+    for key, prefix, suffix in (("permission", "permission.", ""), ("resource", "resource.", ""),
+                                ("material", "material.", ".label"),
+                                ("reserved_name", "ui.message_value.", ""), ("section", "ui.recipe_section.", "")):
+        if key in anzeige:
+            wert = anzeige[key]
+            anzeige[key] = katalog.get(f"{prefix}{wert}{suffix}", wert)
+    if "selection" in anzeige:
+        auswahl = params["selection"]
+        kind, wert = auswahl["kind"], auswahl["code"]
+        schluessel = f"quantity.{wert}.title" if kind == "quantity" else f"evaluation.{wert}"
+        anzeige["selection"] = katalog.get(schluessel, wert)
+    if "allowed" in params and "value" in params and params["value"] in params["allowed"]:
+        anzeige["value"] = beschriftung(params["value"])
+    if "max" in anzeige and anzeige["max"] is None:
+        anzeige["max"] = "∞"
+    if code == "msg.results.no_output_at_time":
+        minuten = round(params["local_time_h"] * 60) % (24 * 60)
+        anzeige["local_time_h"] = f"{minuten // 60:02d}:{minuten % 60:02d}"
+    if "field" in anzeige:
+        anzeige["field"] = feldtitel(params["field"])
+    if code in ("msg.case_build.tree_incomplete", "msg.case_build.palm_tree_fields_missing"):
+        anzeige["fields"] = ", ".join(feldtitel(feld) for feld in params["fields"])
+    if code == "msg.batch.overview_item_invalid":
+        anzeige["kind"] = beschriftung(params["kind"])
+    if "floor" in anzeige:
+        anzeige["floor"] = beschriftung(params["floor"])
+    if "vegetation_type" in anzeige:
+        typ = params["vegetation_type"]
+        anzeige["vegetation_type"] = katalog.get(f"value.vegetation_type.{typ}", typ)
+    if "findings" in params:
+        anzeige["findings"] = "\n".join(
+            "  " + meldungstext(befund["code"], befund["params"], sprache)
+            for befund in params["findings"]
+        )
+    return text(code, anzeige, sprache)
+
+
+def wartetext(status: dict, sprache: str = RUECKFALL) -> str:
+    meldungen = status.get("reasons") or ([status["message"]] if status.get("message") else [])
+    return "; ".join(meldungstext(m["code"], m["params"], sprache) for m in meldungen) or status.get("hinweis", "")
+
+
+def fallanpassungstexte(fall, sprache=RUECKFALL) -> list[str]:
+    from klimacheck_core.palm_treiber import fallanpassungen
+
+    return [meldung["text"]["de"] if meldung["code"] == "legacy_text"
+            else meldungstext(meldung["code"], meldung["params"], sprache)
+            for meldung in fallanpassungen(fall)]

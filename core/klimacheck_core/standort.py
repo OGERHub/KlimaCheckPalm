@@ -12,6 +12,8 @@ from pathlib import Path
 
 import numpy as np
 
+from .meldungen import Meldung
+
 
 @dataclass
 class Baum:
@@ -86,29 +88,35 @@ def _materialcodes(s: "Standort", art: str) -> set[int]:
 
 
 def pruefe(s: Standort, katalog: dict) -> list[str]:
-    """Liste von Befunden; leer heißt: für den PALM-Treiber verwendbar."""
-    f: list[str] = []
+    """Deutsche Befundliste für vorhandene Werkzeuge und Paketprotokolle."""
+    return [str(befund) for befund in standortbefunde(s, katalog)]
+
+
+def standortbefunde(s: Standort, katalog: dict) -> list[Meldung]:
+    """Strukturierte Liste von Befunden für Fallbau und Modellexport."""
+    f: list[Meldung] = []
     form = s.form
-    for name in ("boden_code", "herkunft"):
-        if getattr(s, name).shape != form:
-            f.append(f"{name}: Form {getattr(s, name).shape} statt {form}")
-    for name in ("gelaende", "veg_typ", "veg_hoehe", "gebaeude_typ") + GRUEN + PAKET_RASTER:
+    for name in ("boden_code", "herkunft", "gelaende", "veg_typ", "veg_hoehe", "gebaeude_typ") + GRUEN + PAKET_RASTER:
         a = getattr(s, name)
         if a is not None and a.shape != form:
-            f.append(f"{name}: Form {a.shape} statt {form}")
+            f.append(Meldung("msg.case_build.raster_shape_mismatch", f"{name}: Form {a.shape} statt {form}",
+                             raster=name, shape=list(a.shape), expected_shape=list(form)))
     if (s.veg_typ is None) != (s.veg_hoehe is None):
-        f.append("veg_typ und veg_hoehe nur gemeinsam")
+        f.append(Meldung("msg.case_build.vegetation_type_height_pair", "veg_typ und veg_hoehe nur gemeinsam"))
     if f:
         return f
     geb = s.gebaeude_hoehe > 0
     if np.any(np.isnan(s.gebaeude_hoehe)):
-        f.append("gebaeude_hoehe enthält NaN")
-    if np.any(s.boden_code[geb] != 0):
-        f.append(f"{int(np.sum(s.boden_code[geb] != 0))} Gebäudezellen mit Bodenmaterial (erwartet Code 0)")
+        f.append(Meldung("msg.case_build.building_height_nan", "gebaeude_hoehe enthält NaN"))
+    n = int(np.count_nonzero(s.boden_code[geb]))
+    if n:
+        f.append(Meldung("msg.case_build.building_cells_with_ground_material",
+                         f"{n} Gebäudezellen mit Bodenmaterial (erwartet Code 0)", cell_count=n))
     bekannt = {int(k) for k in katalog["materialien"]} | _materialcodes(s, "boden")
-    doppelt = {int(k) for k in katalog["materialien"]} & _materialcodes(s, "boden")
+    doppelt = sorted({int(k) for k in katalog["materialien"]} & _materialcodes(s, "boden"))
     if doppelt:
-        f.append(f"Paket-Materialcodes überschneiden den Katalog: {sorted(doppelt)}")
+        f.append(Meldung("msg.case_build.package_codes_overlap_catalog",
+                         f"Paket-Materialcodes überschneiden den Katalog: {doppelt}", codes=doppelt))
     for name in ("wand_code", "dach_code"):
         a = getattr(s, name)
         if a is None:
@@ -116,56 +124,85 @@ def pruefe(s: Standort, katalog: dict) -> list[str]:
         codes = set(np.unique(a[geb]).astype(int).tolist()) - {0}
         fehlt = sorted(codes - _materialcodes(s, "gebaeude"))
         if fehlt:
-            f.append(f"{name}: Codes ohne Gebäudesatz in materialien: {fehlt}")
-        if np.any((a > 0) & ~geb):
-            f.append(f"{name}: {int(np.sum((a > 0) & ~geb))} Zellen ohne Gebäude")
+            f.append(Meldung("msg.case_build.building_codes_without_set",
+                             f"{name}: Codes ohne Gebäudesatz in materialien: {fehlt}", raster=name, codes=fehlt))
+        n = int(np.count_nonzero((a > 0) & ~geb))
+        if n:
+            f.append(Meldung("msg.case_build.building_material_outside_buildings",
+                             f"{name}: {n} Zellen ohne Gebäude", raster=name, cell_count=n))
     frei_codes = set(np.unique(s.boden_code[~geb]).astype(int).tolist())
     if 0 in frei_codes:
-        f.append(f"{int(np.sum((s.boden_code == 0) & ~geb))} Zellen ohne Gebäude und ohne Material (Code 0)")
+        n = int(np.count_nonzero((s.boden_code == 0) & ~geb))
+        f.append(Meldung("msg.case_build.cells_without_material",
+                         f"{n} Zellen ohne Gebäude und ohne Material (Code 0)", cell_count=n))
     unbekannt = sorted(frei_codes - bekannt - {0})
+    version = katalog["katalog_version"]
     if unbekannt:
-        f.append(f"Materialcodes nicht im Katalog {katalog['katalog_version']}: {unbekannt}")
-    if s.katalog_version != katalog["katalog_version"]:
-        f.append(f"Paket nennt Katalog {s.katalog_version}, geladen ist {katalog['katalog_version']}")
+        f.append(Meldung("msg.case_build.material_codes_unknown", f"Materialcodes nicht im Katalog {version}: {unbekannt}",
+                         catalog_version=version, codes=unbekannt))
+    if s.katalog_version != version:
+        f.append(Meldung("msg.case_build.catalog_version_mismatch",
+                         f"Paket nennt Katalog {s.katalog_version}, geladen ist {version}",
+                         package_version=s.katalog_version, loaded_version=version))
     if not set(np.unique(s.herkunft).astype(int).tolist()) <= {1, 2, 3}:
-        f.append("herkunft enthält Werte außer 1, 2, 3")
+        f.append(Meldung("msg.case_build.provenance_values_invalid", "herkunft enthält Werte außer 1, 2, 3", allowed=[1, 2, 3]))
     if s.veg_typ is not None:
         if not set(np.unique(s.veg_typ).astype(int).tolist()) <= VEG_TYPEN:
-            f.append("veg_typ enthält Werte außer 0, 1, 2, 3")
+            f.append(Meldung("msg.case_build.vegetation_type_values_invalid",
+                             "veg_typ enthält Werte außer 0, 1, 2, 3", allowed=sorted(VEG_TYPEN)))
         if np.any(s.veg_typ == 3) and (s.veg_lai is None or np.any((s.veg_typ == 3) & ~(s.veg_lai > 0))):
-            f.append("Bestandszellen (veg_typ 3) ohne LAI (veg_lai)")
+            f.append(Meldung("msg.case_build.stand_cells_without_lai", "Bestandszellen (veg_typ 3) ohne LAI (veg_lai)"))
         if s.veg_lad is not None and np.any(s.veg_lad < 0):
-            f.append("veg_lad negativ")
-        if np.any((s.veg_typ > 0) & ~(s.veg_hoehe > 0)):
-            f.append(f"{int(np.sum((s.veg_typ > 0) & ~(s.veg_hoehe > 0)))} Vegetationszellen ohne Höhe")
-        if np.any((s.veg_typ > 0) & geb):
-            f.append(f"{int(np.sum((s.veg_typ > 0) & geb))} Vegetationszellen auf Gebäuden")
+            f.append(Meldung("msg.case_build.lad_negative", "veg_lad negativ"))
+        n = int(np.count_nonzero((s.veg_typ > 0) & ~(s.veg_hoehe > 0)))
+        if n:
+            f.append(Meldung("msg.case_build.vegetation_cells_without_height",
+                             f"{n} Vegetationszellen ohne Höhe", cell_count=n))
+        n = int(np.count_nonzero((s.veg_typ > 0) & geb))
+        if n:
+            f.append(Meldung("msg.case_build.vegetation_cells_on_buildings",
+                             f"{n} Vegetationszellen auf Gebäuden", cell_count=n))
     for name in ("gruen_eg", "gruen_og", "gruen_dach"):
         a = getattr(s, name)
         if a is None:
             continue
         if np.any((a < 0) | (a > 1)):
-            f.append(f"{name}: Anteile außerhalb 0–1")
-        if np.any((a > 0) & ~geb):
-            f.append(f"{name}: {int(np.sum((a > 0) & ~geb))} Zellen ohne Gebäude")
+            f.append(Meldung("msg.case_build.greening_fraction_out_of_range", f"{name}: Anteile außerhalb 0–1", raster=name))
+        n = int(np.count_nonzero((a > 0) & ~geb))
+        if n:
+            f.append(Meldung("msg.case_build.greening_outside_buildings",
+                             f"{name}: {n} Zellen ohne Gebäude", raster=name, cell_count=n))
     if s.gruen_dach_art is not None and not set(np.unique(s.gruen_dach_art).astype(int).tolist()) <= {0, 1, 2}:
-        f.append("gruen_dach_art: nur 1 (intensiv) oder 2 (extensiv)")
+        f.append(Meldung("msg.case_build.green_roof_kind_invalid", "gruen_dach_art: nur 1 (intensiv) oder 2 (extensiv)"))
+    palm_felder = {"gattung": "palm_tree.palm_csd_default_species", "x": "palm_tree.x", "y": "palm_tree.y"}
     for i, p in enumerate(s.pflanzen):
-        if not {"gattung", "x", "y"} <= set(p):
-            f.append(f"PALM-Baum {i}: gattung, x, y nötig")
+        fehlt = [code for name, code in palm_felder.items() if name not in p]
+        if fehlt:
+            f.append(Meldung("msg.case_build.palm_tree_fields_missing",
+                             f"PALM-Baum {i}: gattung, x, y nötig", tree_number=i + 1, fields=fehlt))
         elif any(p.get(k) is not None and not float(p[k]) > 0
                  for k in ("hoehe", "kronendurchmesser", "stammdurchmesser", "lai")):
-            f.append(f"PALM-Baum {i}: Maße müssen > 0 sein")
+            f.append(Meldung("msg.case_build.palm_tree_dimensions_not_positive",
+                             f"PALM-Baum {i}: Maße müssen > 0 sein", tree_number=i + 1))
     dichten = set(katalog["kronendichte_lad_m2_m3"]) - {"hinweis"}
+    baum_felder = {"hoehe": "tree.height_m", "kronenansatz": "tree.crown_base_height_m",
+                   "kronenradius": "tree.crown_radius_m", "dichte": "tree.density"}
     for i, b in enumerate(s.baeume):
-        fehlt = [n for n in ("hoehe", "kronenansatz", "kronenradius", "dichte") if getattr(b, n) is None]
+        fehlt = [name for name in baum_felder if getattr(b, name) is None]
         if fehlt:
-            f.append(f"Baum {i} ({b.x:.1f}, {b.y:.1f}): fehlende Angaben {fehlt} – wird nicht ergänzt")
+            f.append(Meldung("msg.case_build.tree_incomplete",
+                             f"Baum {i} ({b.x:.1f}, {b.y:.1f}): fehlende Angaben {fehlt} – wird nicht ergänzt",
+                             tree_number=i + 1, x_m=float(b.x), y_m=float(b.y),
+                             fields=[baum_felder[name] for name in fehlt]))
             continue
         if not (0 <= b.kronenansatz < b.hoehe) or b.kronenradius <= 0:
-            f.append(f"Baum {i}: unplausible Maße (Höhe {b.hoehe}, Ansatz {b.kronenansatz}, Radius {b.kronenradius})")
+            f.append(Meldung("msg.case_build.tree_dimensions_implausible",
+                             f"Baum {i}: unplausible Maße (Höhe {b.hoehe}, Ansatz {b.kronenansatz}, Radius {b.kronenradius})",
+                             tree_number=i + 1, height_m=float(b.hoehe),
+                             crown_base_height_m=float(b.kronenansatz), crown_radius_m=float(b.kronenradius)))
         if b.dichte not in dichten:
-            f.append(f"Baum {i}: Dichteklasse {b.dichte!r} unbekannt")
+            f.append(Meldung("msg.case_build.tree_density_unknown", f"Baum {i}: Dichteklasse {b.dichte!r} unbekannt",
+                             tree_number=i + 1, density=b.dichte))
     return f
 
 
@@ -193,18 +230,25 @@ def lade_paket(ordner: str | Path) -> Standort:
         with rasterio.open(o / name) as r:
             a = r.read(1).astype(float)
             t = r.transform
-            soll = _affin(kopf["zelle_m"], float(kopf.get("drehung_grad", 0.0)))
+            drehung = kopf.get("drehung_grad", 0.0)
+            soll = _affin(kopf["zelle_m"], float(drehung))
             if any(abs(x - y) > 1e-6 for x, y in zip((t.a, t.b, t.d, t.e), soll)):
-                raise ValueError(f"{name}: Raster passt nicht zu Zellgröße {kopf['zelle_m']} m und "
-                                 f"Drehung {kopf.get('drehung_grad', 0.0)}°")
+                raise Meldung("msg.case_build.raster_grid_mismatch",
+                              f"{name}: Raster passt nicht zu Zellgröße {kopf['zelle_m']} m und Drehung {drehung}°",
+                              raster=name, cell_size_m=float(kopf["zelle_m"]), rotation_deg=float(drehung))
             epsg = r.crs.to_epsg() if r.crs is not None else None
             if epsg is not None and epsg != int(kopf["epsg"]):
-                raise ValueError(f"{name}: CRS EPSG:{epsg}, Paket verlangt EPSG:{kopf['epsg']}")
+                raise Meldung("msg.case_build.raster_crs_mismatch",
+                              f"{name}: CRS EPSG:{epsg}, Paket verlangt EPSG:{kopf['epsg']}",
+                              raster=name, epsg=epsg, expected_epsg=int(kopf["epsg"]))
             if not bezug:                                   # erstes Raster (Gebäudehöhe) ist der Bezug
                 bezug.update(c=t.c, f=t.f, name=name)
             elif abs(t.c - bezug["c"]) > 1e-6 or abs(t.f - bezug["f"]) > 1e-6:
-                raise ValueError(f"{name}: Ursprung ({t.c}, {t.f}) weicht von {bezug['name']} "
-                                 f"({bezug['c']}, {bezug['f']}) ab; Raster wären gegeneinander verschoben")
+                raise Meldung("msg.case_build.raster_origin_mismatch",
+                              f"{name}: Ursprung ({t.c}, {t.f}) weicht von {bezug['name']} "
+                              f"({bezug['c']}, {bezug['f']}) ab; Raster wären gegeneinander verschoben",
+                              raster=name, origin_x=t.c, origin_y=t.f, reference_raster=bezug["name"],
+                              reference_origin_x=bezug["c"], reference_origin_y=bezug["f"])
             return a, t
 
     geb, t = raster("gebaeude_hoehe_m.tif")
