@@ -248,7 +248,7 @@ msg.qgis.time_index_invalid,qgis,case_id index,,export.py:235,2h-ergebnisse-expo
 msg.results.comparison_instantaneous,results,case_id,,server.py:2024,2h-ergebnisse-export
 msg.results.comparison_lacks_quantity,results,case_id,,server.py:2020,2h-ergebnisse-export
 msg.results.cores_differ,results,other_shape shape,,server.py:1897,2h-ergebnisse-export
-msg.results.dependency_missing,results,package,,komfort.py:59,2h-ergebnisse-export
+msg.results.dependency_missing,results,package,diagnostic_detail,komfort.py:59,2h-ergebnisse-export
 msg.results.georeference_unavailable,results,,diagnostic_detail,ergebnisse.py:515 ergebnisse.py:522 ergebnisse.py:530 ergebnisse.py:536 export.py:108,2h-ergebnisse-export
 msg.results.graphic_not_found,results,,,server.py:1526,2h-ergebnisse-export
 msg.results.location_count,results,max_count min_count,,server.py:1458 server.py:2016,2h-ergebnisse-export

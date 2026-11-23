@@ -1433,7 +1433,7 @@ class ProfilAPI(unittest.TestCase):
           if(rezeptPlan.fall===vorlage.fall||rezeptPlan.rezept.laufkennzeichnung.zweck!=='GUI-Fragestellung')throw Error('GUI hat keine neue Fassung gespeichert');
           const unveraendert=await api('/api/fall/rezept?fall='+vorlage.fall);if(unveraendert.sha256!==vorlage.sha256)throw Error('Vorlage verändert');
           await fallKartenAktion('baum');if(Z.szenario==='ist'||werkzeug!=='baum')throw Error('Geführte Baumaktion legt keine eigene Idee an');
-          if(!$('falleinstellen').closest('header .kopfwerkzeuge'))throw Error('Assistent fehlt in der zweiten Kopfzeile');
+          if(!$('falleinstellen').closest('.mitte')||!$('lernpfadstart').closest('header'))throw Error('Fallformular und Lernpfad falsch angeordnet');
           if(!['standort','projektneu','szenario','s_szenario','s_massnahmen','karte'].every(id=>$(id).closest('.links')))
             throw Error('Auswahl, Szenarien und Maßnahmen gehören zur Untersuchungsfläche');
           if(!$('s_massnahmen').closest('details').open)throw Error('Geführte Kartenaktion zeigt das Werkzeug nicht');
@@ -1448,7 +1448,7 @@ class ProfilAPI(unittest.TestCase):
           $('simulation-planen').click();if(!$('s_protokoll').hidden||$('simulation-planung').hidden)throw Error('Planung nach Logs nicht wiederhergestellt');
           await lernprofileLaden();if($('lernprofilbox').hidden)throw Error('Admin-Lernpfadvorschau fehlt');
           const vorVorschau=await api('/api/admin/profile'),profilVorVorschau=KCProfil.aktuell().profil;
-          $('lernprofil').value='bachelor_modellieren_2026';await fallFormularOeffnen();
+          $('lernprofil').value='bachelor_modellieren_2026';await fallFormularOeffnen(null,true);
           const preview=document.getElementById('fallformular');if(preview.dataset.vorschau!=='true'||preview.matches(':modal')||!preview.querySelector('.ff-vorschauhinweis'))throw Error('Kursvorschau nicht schwebend oder nicht gekennzeichnet');
           preview.querySelector('nav button:nth-child(3)').click();if(preview.querySelector('#ff-aktion-baum')||preview.querySelector('#ff-aktion-rechteck'))throw Error('Vorschau erlaubt Kartenänderungen');
           if(KCProfil.aktuell().profil!==profilVorVorschau||(await api('/api/admin/profile')).revision!==vorVorschau.revision)throw Error('Vorschau verändert Profilkonfiguration');
@@ -1484,7 +1484,7 @@ class ProfilAPI(unittest.TestCase):
           if(!Z)throw Error('Beispielort fehlt');
           const profil=KCProfil.aktuell().profil;if(!profil.darstellung.assistent.lernmodus)throw Error('Kursprofil fehlt');
           await lernprofileLaden();if(!$('lernprofilbox').hidden)throw Error('Admin-Vorschau für normalen Kurszugang sichtbar');
-          if(getComputedStyle($('falleinstellen')).display==='none')throw Error('Assistent für Lernzugang ohne Rechenrechte versteckt');$('falleinstellen').click();
+          if($('lernpfadstart').hidden)throw Error('Lernpfad für Zugang ohne Rechenrechte versteckt');$('lernpfadstart').click();
           for(let i=0;i<100&&!document.getElementById('fallformular');i++)await new Promise(r=>setTimeout(r,20));const ff=document.getElementById('fallformular');
           if(!ff?.open||!ff.dataset.lernpfad||ff.matches(':modal'))throw Error('Lernpfad nicht schwebend');
           if(ff.querySelectorAll('nav button').length!==5||ff.querySelector('#ff-speichern'))throw Error('Lernpfad zeigt Fallbau statt Aufträge');
@@ -1501,7 +1501,7 @@ class ProfilAPI(unittest.TestCase):
           ff.querySelector('nav button:nth-child(4)').click();ff.querySelector('#ff-aktion-vergleichen').click();await new Promise(r=>setTimeout(r,10));
           if(!ff.querySelector('#ff-aktionshinweis').textContent.includes('Noch kein Ist-/Maßnahmenpaar'))throw Error('Fehlende Ergebnisse nicht ehrlich angezeigt');
           ff.querySelector('#ff-minimieren').click();if(!ff.querySelector('.ff-lerninhalt').hidden)throw Error('Verkleinern fehlt');
-          await fallFormularOeffnen();if(document.getElementById('fallformular')!==ff||ff.querySelector('.ff-lerninhalt').hidden)throw Error('Erneuter Einstieg verliert Lernpfad');
+          await fallFormularOeffnen(null,true);if(document.getElementById('fallformular')!==ff||ff.querySelector('.ff-lerninhalt').hidden)throw Error('Erneuter Einstieg verliert Lernpfad');
           ff.querySelector('nav button').click();if(ff.querySelector('#ff-lernnotiz').value!==notiz.value||!ff.querySelector('#ff-erledigt').checked)throw Error('Notiz oder Fortschritt verloren');
           const kopf=ff.querySelector('.ff-kopf'),r=kopf.getBoundingClientRect();kopf.setPointerCapture=()=>{};
           kopf.dispatchEvent(new PointerEvent('pointerdown',{button:0,pointerId:1,clientX:r.x+5,clientY:r.y+5}));
@@ -1510,7 +1510,7 @@ class ProfilAPI(unittest.TestCase):
           let exporttext='';const erzeugen=URL.createObjectURL;URL.createObjectURL=b=>{b.text().then(t=>exporttext=t);return erzeugen(b)};
           ff.querySelector('#ff-lernnotiz-download').click();await new Promise(r=>setTimeout(r,20));
           if(!exporttext.includes(notiz.value)||!exporttext.includes('kein Simulations- oder Validierungsnachweis'))throw Error('Lernnotiz exportiert falschen Inhalt');
-          ff.querySelector('#ff-schliessen').click();await fallFormularOeffnen();
+          ff.querySelector('#ff-schliessen').click();await fallFormularOeffnen(null,true);
           const neu=document.getElementById('fallformular');if(neu.querySelector('#ff-lernnotiz').value!==notiz.value)throw Error('Wiederöffnen verliert Notiz');
           const projekt=Z.standort;Z.standort='anderes_projekt';neu.querySelector('#ff-aktion-ansehen').click();await new Promise(r=>setTimeout(r,10));
           if(!neu.querySelector('#ff-aktionshinweis').textContent.includes('Projekt wurde gewechselt'))throw Error('Alte Aufgabe wirkt unbemerkt auf neues Projekt');Z.standort=projekt;

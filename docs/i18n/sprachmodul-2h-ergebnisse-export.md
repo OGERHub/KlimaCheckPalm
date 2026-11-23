@@ -37,7 +37,7 @@ unten nur als Verweis. Für Exporte gelten nach Runde 10 drei getrennte Regeln:
 | server 2024 | Hinweis: Vergleich {v} ohne 30-min-Mittel: dort Momentanwerte. | `msg.results.comparison_instantaneous` (Hinweis) | `case_id` | |
 | server 1934 | Uhrzeit 0 bis 24 (Schatten) | `msg.common.out_of_range` | `field` = `shade.local_time_h`, `min` 0, `max` 24 (eingeschlossen) | |
 | server 1526 | keine solche Grafik (404) | `msg.results.graphic_not_found` | – | |
-| komfort 59 | pythermalcomfort fehlt: in der Projekt-venv pip install -r web/requirements.txt | `msg.results.dependency_missing` (`RuntimeError`, 500) | `package` = `pythermalcomfort`; Installationsbefehl nur Protokoll | |
+| komfort 59 | pythermalcomfort fehlt: in der Projekt-venv pip install -r web/requirements.txt | `msg.results.dependency_missing` (`RuntimeError`, 500) | `package` = `pythermalcomfort`; `diagnostic_detail` nur Protokoll (Installationsbefehl) | |
 | referenzvergleich 24 | Toleranzen müssen endlich und nicht negativ sein | englisch im Code (nur `scripts/referenz_vergleichen.py`) | – | |
 
 ## B. Schnitte und Vorschau (`schnitte.py`, `vorschau.py`)
@@ -116,7 +116,7 @@ unten nur als Verweis. Für Exporte gelten nach Runde 10 drei getrennte Regeln:
 | 59 | Unbekannte Neuigkeitenaktion | `msg.news.action_unknown` | `action` | |
 | 63 | Neuigkeiten wurden inzwischen geändert; bitte neu laden | `msg.news.changed_reload` (`Konflikt`, 409) | – | |
 | 41, 46, 49 | Neuigkeitendatei / Veröffentlichung / Veröffentlichungskennung ungültig | `msg.news.file_invalid` | `diagnostic_detail` nur Protokoll | |
-| 36, 37 | Eingebaute erste Neuigkeit (Titel und Text) | kein Meldungstext: Inhalt der Neuigkeitendatei, Sprachobjekt `{"de": …}` wie von Admins verfasste Neuigkeiten | – | |
+| 36, 37 | Eingebaute erste Neuigkeit (Titel und Text) | vor dem ersten Speichern die Vorlagentexte `ui.news.initial_title` und `ui.news.initial_text`; gespeicherte Neuigkeit als Freitext | – | |
 
 Neuigkeiten selbst sind von Admins verfasster Inhalt: Titel und Text werden Sprachobjekte (Freitext mit Sprachkennung,
 README), nicht Modulschlüssel.

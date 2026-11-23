@@ -6,7 +6,7 @@ Stand 20.11.2026, Version 1.0.0. Ausführlich: [Anleitung](anleitung.md). Alle S
    `bash install/04_klimacheck.sh` (PALM schon da), siehe [Installation](../../../install/README.md);
    dann `web/starten.sh` und im Browser `http://127.0.0.1:8008`. Von einem anderen Rechner im LAN: `KC_HOST=0.0.0.0` setzen, `http://hal2:8008` mit dem
    Zugangsschlüssel `KC_ZUGANG` aus `~/.config/klimacheck/umgebung.sh` ([Anleitung](anleitung.md), Abschnitt 1).
-2. In **Untersuchungsfläche** einen Standort wählen. Dort stehen die Projekte (`opendata_steinmuehle`, `liebig`, `steinmuehle`) und die
+2. In **Untersuchungsgebiet** oder **Schulhof** einen Standort wählen. Dort stehen die Projekte (`opendata_steinmuehle`, `liebig`, `steinmuehle`) und die
    Altablage (`legacy_hof`). Mit **+ Projekt** erstellst du ein Projekt am selben Standort ([Ablage](../../ablage.md)).
 3. **Szenario** aufklappen, Namen (a–z, 0–9, _), Typ und Tags eingeben und **Anlegen** wählen. Der Ist-Zustand `ist` ist nicht
    bearbeitbar.
@@ -14,7 +14,7 @@ Stand 20.11.2026, Version 1.0.0. Ausführlich: [Anleitung](anleitung.md). Alle S
    linke Karte klicken bzw. ziehen. Jede Maßnahme wird sofort gespeichert. **Info** und Klick zeigt,
    was an einer Stelle liegt. „Ansicht“ → **Schattenwurf** zeigt sofort den Schatten zur Uhrzeit
    (mit Abspielen), „Sonnenstunden“ die direkte Sonne über den Tag.
-5. **Simulation** in der Mitte öffnen. Wetter wählen, **Fallrezept erstellen und prüfen** und **Mit diesem Rezept starten** wählen. Die Tabelle
+5. **Simulation planen** in der Mitte öffnen. Wetter wählen, **Fallrezept erstellen und prüfen** und **Mit diesem Rezept starten** wählen. Die Tabelle
    zeigt Fortschritt und Ortszeit; es läuft immer nur eine Simulation. Ein LES-Tag (9–18 Uhr)
    dauerte auf hal2 (8 Kerne) etwa 5–6 h; andere Rechner messen sich mit dem Burntest selbst.
    **Mehrere Simulationen:** unter „Batch“ Szenarien ankreuzen, hinzufügen, **Batch anlegen**,

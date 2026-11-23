@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 472e05b7808db2ba04b6b62d840192530c638169376e15e5deaa6c6dc06702af -->
+<!-- source-sha256: 7e2e027307b94f804fab3bea1f0e6548b56e7dbfd9c2d31e153c4ba9cdaab8c1 -->
 
 English edition of the [German manual](../de/anleitung.md) dated 20 November 2026, version 1.0.0. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -68,14 +68,12 @@ Commands run separately from this page.
 
 ## 3. Interface layout
 
-- The second **header** row contains **Assistant** and **Advanced**. The assistant opens the case form
-  or the learning path for the active profile.
-- On the left, the **Study area** is where you choose a site, project and scenario.
+- The second **header** row shows **Learning path** when the active profile assigns one. **Advanced** is available when the profile allows switching views.
+- On the left, the **Study area** or **Schoolyard** is where you choose a site, project and scenario.
   Use **+ Project** to create a project at the same site ([Sites and projects](../../ablage.md#standort-und-projekt)).
   Expand **Scenario** or **Interventions** to work with the map in view. **View** can also display
   output quantities from the selected run on this map.
-- In the centre, open **Simulation** to access **Plan** for weather, model settings and runs, and
-  **Logs** if you have diagnostics permission. Collapsing the column preserves your inputs. Messages
+- In the centre, open **Plan simulation** for weather, model settings and runs. **Assistant** opens the case form. **Logs** are available with diagnostics permission. Collapsing the column preserves your inputs. Messages
   appear at the bottom of the page.
 - In **Results** on the right, choose a run, time averages, colour scale and time. The three tabs below are
   **Selected simulation**, **Compare simulations** and **Compare interventions**, in that order.
@@ -936,7 +934,8 @@ of 9.85 °C is never selected silently.
 | --- | --- | --- |
 | Study area | Site, Scenario | Load a site package or scenario (`ist` = baseline) |
 | Study area | + Project | Create a project at the selected site. It has its own variants and results, with base model, plans and weather from the site |
-| Header | Assistant | Open the case form or learning path |
+| Header | Learning path | Open the assigned learning path |
+| Plan simulation | Assistant | Open the case form |
 | Header | Advanced | Show or hide additional settings |
 | Each column | Collapse / edge handle | Collapse the column to the edge or expand it again |
 | Header | Help | Open this page |

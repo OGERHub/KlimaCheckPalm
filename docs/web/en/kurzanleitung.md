@@ -1,6 +1,6 @@
 # KlimaCheck Web – Quick guide
 
-<!-- source-sha256: 2cfbc34259e6e7d1dd61bdb335773cdc7a5af9cf8f90c7393a5c12bb6881ae26 -->
+<!-- source-sha256: f90b0b42ef83fa638cf60c1d7510eebd51d89ffa6252f7706e6bec2cbc8f9ad0 -->
 
 English version of the [German quick guide](../de/kurzanleitung.md) from 20 November 2026, version 1.0.0.
 See the [user manual](anleitung.md) for details and the [tools list](../../werkzeuge.md) for script commands.
@@ -9,7 +9,7 @@ See the [user manual](anleitung.md) for details and the [tools list](../../werkz
    `bash install/04_klimacheck.sh` (PALM already installed), see [Installation](../../../install/README.md);
    then `web/starten.sh` and in the browser `http://127.0.0.1:8008`. From another computer in the LAN: set `KC_HOST=0.0.0.0`, open `http://hal2:8008` with the
    access key `KC_ZUGANG` from `~/.config/klimacheck/umgebung.sh`. See [Getting started](anleitung.md#2-getting-started).
-2. **Study area** contains the site selection. It lists the projects (`opendata_steinmuehle`, `liebig`, `steinmuehle`) and the
+2. **Study area** or **Schoolyard** contains the site selection. It lists the projects (`opendata_steinmuehle`, `liebig`, `steinmuehle`) and the
    legacy store (`legacy_hof`). Use **+ Project** to create a project at the same site ([Data storage](../../ablage.md)).
 3. Expand **Scenario**. Enter a name (a–z, 0–9, _), type and tags, then select **Create**. The baseline `ist` cannot be
    edited.
@@ -17,7 +17,7 @@ See the [user manual](anleitung.md) for details and the [tools list](../../werkz
    left map. Every intervention is saved immediately. **Info** and a click show
    what lies at a spot. “View” → **Shadow cast** immediately shows the shade at the time
    (with play), “Sun hours” the direct sun over the day.
-5. Open **Simulation** in the centre. Choose the weather, select **Create and check case recipe**, then **Start with this recipe**. The table
+5. Open **Plan simulation** in the centre. Choose the weather, select **Create and check case recipe**, then **Start with this recipe**. The table
    shows progress and local time; only one simulation runs at a time. An LES day (9–18 h)
    took about 5–6 h on hal2 (8 cores); other computers measure themselves with the burn test.
    **Several simulations:** under “Batch” tick scenarios, add, **Create batch**,

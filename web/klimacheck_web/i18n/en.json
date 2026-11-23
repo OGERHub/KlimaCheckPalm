@@ -2324,5 +2324,13 @@
  "ui.message_value.case_metadata": "invalid case metadata",
  "ui.message_value.case_name": "invalid case ID",
  "ui.message_value.case_recipe": "invalid case recipe",
- "ui.message_value.case_scenario": "invalid saved scenario"
+ "ui.message_value.case_scenario": "invalid saved scenario",
+ "ui.panels.plan_simulation": "Plan simulation",
+ "ui.header.learning_path": "Learning path",
+ "ui.map.schoolyard": "Schoolyard",
+ "ui.map.schoolyard_canvas": "Editable map of the schoolyard",
+ "ui.admin.map_title": "Map title",
+ "ui.field_title.profile.map_title": "Map title",
+ "ui.message_value.study_area": "Study area",
+ "ui.message_value.schoolyard": "Schoolyard"
 }

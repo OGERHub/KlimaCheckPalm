@@ -67,14 +67,12 @@ Die Seite startet nichts.
 
 ## 3. Aufbau der Oberfläche
 
-- In der zweiten **Kopfzeile** stehen **Assistent** und **Erweitert**. Der Assistent öffnet das
-  Fallformular oder den Lernpfad des aktiven Profils.
-- Links in **Untersuchungsfläche** wählst du Standort bzw. Projekt und Szenario. Mit **+ Projekt** legst du ein
+- In der zweiten **Kopfzeile** ist **Lernpfad** verfügbar, wenn das Profil eine Aufgabe vorgibt. Dort steht auch **Erweitert**, sofern das Profil das Umschalten erlaubt.
+- Links in **Untersuchungsgebiet** oder **Schulhof** wählst du Standort bzw. Projekt und Szenario. Mit **+ Projekt** legst du ein
   Projekt am selben Standort an ([Standort und Projekt](../../ablage.md#standort-und-projekt)).
   Klappe **Szenario** oder **Maßnahmen** auf. Die Karte bleibt dabei verfügbar. Über **Ansicht** kannst du
   auch Ergebnisgrößen des gewählten Laufs auf dieser Karte anzeigen.
-- In der Mitte öffnet **Simulation** die Spalte mit **Planen** für Wetter, Recheneinstellungen und Läufe sowie
-  **Logs** mit Diagnosefreigabe. Beim Zuklappen bleiben die Eingaben erhalten. Meldungen stehen am unteren Seitenrand.
+- In der Mitte öffnet **Simulation planen** die Spalte für Wetter, Recheneinstellungen und Läufe. **Assistent** öffnet das Fallformular. **Logs** sind mit Diagnosefreigabe verfügbar. Beim Zuklappen bleiben die Eingaben erhalten. Meldungen stehen am unteren Seitenrand.
 - Rechts in **Ergebnisse** wählst du Lauf, Mittelwerte, Skala und Uhrzeit.
   Darunter stehen **Ausgewählte Simulation**
   (Vorgabe; drei Karten: gefühlte Hitze UTCI, wahlweise PT, Strahlung auf den Körper T_mrt,
@@ -103,7 +101,7 @@ schmalen Griff mit ihrem Namen. Ein Klick darauf klappt sie wieder auf. Die übr
 eines Plans. Eine Spalte bleibt immer sichtbar. Die Spaltenbreiten zieht man nur, wenn alle drei sichtbar sind. Die
 Wahl bleibt im Browser gespeichert.
 
-**Zoomen in „Untersuchungsfläche“.** **+** und **−** über der Karte oder Strg + Mausrad (um die Mausposition)
+**Zoomen in „Untersuchungsgebiet“.** **+** und **−** über der Karte oder Strg + Mausrad (um die Mausposition)
 vergrößern bis 800 %, **Ganz** zeigt wieder das ganze Gebiet. Verschoben wird mit den Rollbalken oder dem
 Mausrad. Ein Plan wird beim Hineinzoomen in feinerer Auflösung nachgeladen (bis 16 Pixel je Zelle).
 
@@ -232,7 +230,7 @@ mit den Werkzeugen setzt und die in der Szenario-JSON stehen.
    Stellen setzen (Gebäudeecken, Flurstücksgrenzen aus ALKIS, Bordsteinecken), Ziel-KBS des Standorts wählen
    (meist EPSG:25832), bei schräg fotografierten oder gefalteten Plänen Thin Plate Spline, Ausgabe GeoTIFF.
    Ein georeferenziertes PDF (GeoPDF) öffnet QGIS ohne Passpunkte; Exportieren › Speichern unter › GeoTIFF.
-2. **Hochladen:** in „Untersuchungsfläche“ **Plan hochladen** und das GeoTIFF wählen. Der Server prüft
+2. **Hochladen:** in „Untersuchungsgebiet“ **Plan hochladen** und das GeoTIFF wählen. Der Server prüft
    Koordinatensystem und Lage (der Plan muss das Gebiet wenigstens teilweise überdecken) und legt es mit
    Herkunft ab: `projekte/<p>/eingaben/planung/<name>.tif`, dazu `<name>.herkunft.json` (Originalname, Zeit,
    Prüfsumme, KBS, Überdeckung) und eine Zeile in `PRUEFSUMMEN.sha256`. Planverfasser und Planstand bitte in
@@ -975,16 +973,17 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 
 | Bereich | Schaltfläche | Wirkung |
 | --- | --- | --- |
-| Untersuchungsfläche | Standort, Szenario | Standortpaket bzw. Szenario laden (`ist` = Ist-Zustand) |
-| Untersuchungsfläche | + Projekt | neues Projekt am selben Standort mit eigenen Varianten und Ergebnissen sowie gemeinsamer Basis, Plänen und Klima |
-| Kopf | Assistent | Fallformular oder Lernpfad öffnen |
+| Untersuchungsgebiet | Standort, Szenario | Standortpaket bzw. Szenario laden (`ist` = Ist-Zustand) |
+| Untersuchungsgebiet | + Projekt | neues Projekt am selben Standort mit eigenen Varianten und Ergebnissen sowie gemeinsamer Basis, Plänen und Klima |
+| Kopf | Lernpfad | Zugewiesene Aufgabe öffnen |
+| Simulation planen | Assistent | Fallformular öffnen |
 | Kopf | Erweitert | weitere Einstellungen ein- oder ausblenden |
 | Jede Spalte | einklappen / Griff am Rand | Spalte an den Rand klappen bzw. wieder aufklappen |
 | Kopf | Hilfe | diese Seite |
-| Untersuchungsfläche | Ansicht | Material, Herkunft oder Gebäudehöhe |
-| Untersuchungsfläche | +, −, Ganz (Strg + Mausrad) | Karte vergrößern, verkleinern, ganzes Gebiet |
+| Untersuchungsgebiet | Ansicht | Material, Herkunft oder Gebäudehöhe |
+| Untersuchungsgebiet | +, −, Ganz (Strg + Mausrad) | Karte vergrößern, verkleinern, ganzes Gebiet |
 | Ergebniskarten | −, +, ⟲, ⤢ | vergrößern, verkleinern, ganze Karte; ⤢ eigenes Fenster (verschieben, Größe ziehen, Esc schließt) |
-| Untersuchungsfläche | Plan, Deckkraft, Plan hochladen | georeferenziertes GeoTIFF als Zeichenvorlage ablegen und unter der Karte zeigen (nicht im Modell) |
+| Untersuchungsgebiet | Plan, Deckkraft, Plan hochladen | georeferenziertes GeoTIFF als Zeichenvorlage ablegen und unter der Karte zeigen (nicht im Modell) |
 | Szenario | Anlegen | neues Szenario als Kopie des gewählten |
 | Szenario | Export / Import | Szenario als JSON herunterladen bzw. aus JSON anlegen (geprüft) |
 | Szenario | Löschen | Datei in `.geloescht` umbenennen |

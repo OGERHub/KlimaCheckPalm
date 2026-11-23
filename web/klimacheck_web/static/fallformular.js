@@ -114,11 +114,11 @@ globalThis.KCFallformular=(()=>{
  function feldschema(key,s,cfg){const name=cfg.beschriftungen[key];if(!name)return s;const unit=s[0].match(/\((m\/s|°C|m|%|°|h|× Gebäudehöhe)\)$/);return [name+(unit&&!name.includes(unit[1])?' ('+unit[1]+')':''),...s.slice(1)]}
  async function oeffnen(ctx){
   const lerncfg=ctx.profil?.profil.darstellung.assistent;
-  if(lerncfg?.lernmodus&&!ctx.vorlage){const alt=document.getElementById('fallformular');if(alt?.dataset.lernpfad&&alt.dataset.projekt===ctx.werte.standort&&alt.dataset.vorschau===String(!!ctx.vorschau)&&alt.dataset.konfiguration===JSON.stringify(lerncfg)){alt.querySelector('#ff-minimieren')[alt.querySelector('.ff-lerninhalt').hidden?'click':'focus']();return alt}alt?.remove();const neu=lernpfad(ctx,lerncfg);neu.dataset.projekt=ctx.werte.standort;return neu}
+  if(lerncfg?.lernmodus&&ctx.lernpfad!==false&&!ctx.vorlage){const alt=document.getElementById('fallformular');if(alt?.dataset.lernpfad&&alt.dataset.projekt===ctx.werte.standort&&alt.dataset.vorschau===String(!!ctx.vorschau)&&alt.dataset.konfiguration===JSON.stringify(lerncfg)){alt.querySelector('#ff-minimieren')[alt.querySelector('.ff-lerninhalt').hidden?'click':'focus']();return alt}alt?.remove();const neu=lernpfad(ctx,lerncfg);neu.dataset.projekt=ctx.werte.standort;return neu}
   const bisher=document.getElementById('fallformular');if(bisher?.dataset.formular==='true'&&bisher.dataset.projekt===ctx.werte.standort&&bisher.dataset.vorlage===(ctx.vorlage?.fall||'')&&bisher.querySelector('#ff-szenario')?.value===ctx.werte.szenario){const min=bisher.querySelector('#ff-minimieren');if(bisher.querySelector('form').hidden)min.click();else min.focus();return bisher}
   document.getElementById('fallformular')?.remove();
   await globalThis.KCSprache?.bereitstellen().catch(()=>null);
-  const meta=await ctx.api('/api/fall/formular'),d=ctx.vorlage,r={...meta.vorgaben,...(d?d.rezept.rechnung:ctx.werte)},sid=d?d.rezept.projekt.kennung:ctx.werte.standort,cfg=ctx.profil?.profil.darstellung.assistent||vorgabe();
+  const meta=await ctx.api('/api/fall/formular'),d=ctx.vorlage,r={...meta.vorgaben,...(d?d.rezept.rechnung:ctx.werte)},sid=d?d.rezept.projekt.kennung:ctx.werte.standort,cfg=(!lerncfg?.lernmodus&&lerncfg)||vorgabe();
   const dialog=el('dialog',undefined,'ff-dialog ff-formular');dialog.id='fallformular';dialog.dataset.formular='true';dialog.dataset.projekt=sid;dialog.dataset.vorlage=d?.fall||'';dialog.setAttribute('aria-labelledby','ff-titel');
   const titel=el('h2',d?'Simulationsassistent – Rezept bearbeiten':'Simulationsassistent');titel.id='ff-titel';
   const form=el('form'),nav=el('nav',undefined,'ff-tabs');form.noValidate=true;nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Fall einstellen');

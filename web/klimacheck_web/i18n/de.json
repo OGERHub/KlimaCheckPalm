@@ -1160,8 +1160,8 @@
  "ui.map.shade": "Schatten (Gebäude ganz, Kronen teilweise)",
  "ui.map.shade_scope": "Nur Geometrie im gezeigten Gebiet, Himmel wolkenlos; Gebäude außerhalb werfen hier keinen Schatten.",
  "ui.map.shape": "Form",
- "ui.map.site_canvas": "Bearbeitbare Karte der Untersuchungsfläche",
- "ui.map.study_area": "Untersuchungsfläche",
+ "ui.map.site_canvas": "Bearbeitbare Karte des Untersuchungsgebiets",
+ "ui.map.study_area": "Untersuchungsgebiet",
  "ui.map.source.automatic": "automatisch",
  "ui.map.source.fallback": "Fallback",
  "ui.map.source.unknown": "?",
@@ -2324,5 +2324,13 @@
  "ui.message_value.case_metadata": "ungültige Fallmetadaten",
  "ui.message_value.case_name": "ungültige Fallkennung",
  "ui.message_value.case_recipe": "ungültiges Fallrezept",
- "ui.message_value.case_scenario": "ungültiges gespeichertes Szenario"
+ "ui.message_value.case_scenario": "ungültiges gespeichertes Szenario",
+ "ui.panels.plan_simulation": "Simulation planen",
+ "ui.header.learning_path": "Lernpfad",
+ "ui.map.schoolyard": "Schulhof",
+ "ui.map.schoolyard_canvas": "Bearbeitbare Karte des Schulhofs",
+ "ui.admin.map_title": "Kartentitel",
+ "ui.field_title.profile.map_title": "Kartentitel",
+ "ui.message_value.study_area": "Untersuchungsgebiet",
+ "ui.message_value.schoolyard": "Schulhof"
 }
