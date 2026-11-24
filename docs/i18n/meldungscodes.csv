@@ -277,6 +277,7 @@ msg.results.sections_finished_only,results,,,schnitte.py:26,2h-ergebnisse-export
 msg.results.sections_les_only,results,,,schnitte.py:29,2h-ergebnisse-export
 msg.run.already_reserved,run,,,ressourcen.py:162,2g-lauf-batch
 msg.run.archive_while_running,run,,,server.py:1833,2g-lauf-batch
+msg.run.building_on_node,run,,,rechenknoten.py,2g-lauf-batch
 msg.run.case_not_built,run,case_id,,speicher.py:969,2g-lauf-batch
 msg.run.case_running_or_done,run,case_id,,speicher.py:971,2g-lauf-batch
 msg.run.case_still_running,run,case_id,,lieferung.py:80,2g-lauf-batch

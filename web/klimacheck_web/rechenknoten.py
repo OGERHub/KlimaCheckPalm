@@ -1,4 +1,4 @@
-"""Dateibasierter Einzelstart eines gebauten Falles mit lokaler Rechenkonfiguration."""
+"""Dateibasierter Fallbau und Einzelstart mit lokaler Rechenkonfiguration."""
 from __future__ import annotations
 
 import argparse
@@ -7,6 +7,7 @@ import json
 import re
 import shlex
 import subprocess
+import tempfile
 import time
 import uuid
 from pathlib import Path
@@ -14,7 +15,7 @@ from pathlib import Path
 from klimacheck_core import auftraege, fallrezept, ressourcen
 from klimacheck_core.meldungen import Meldung
 
-ARTEN = ("lauf",)
+ARTEN = ("fall_bauen", "lauf")
 TAKT_S = 15
 AUFTRAGSDATEI = "startauftrag.json"
 HASH = re.compile(r"[0-9a-f]{64}")
@@ -22,7 +23,7 @@ HASH = re.compile(r"[0-9a-f]{64}")
 
 def nicht_verfuegbar() -> Meldung:
     return Meldung("msg.run.not_available_in_web_role",
-                   "Im getrennten Betrieb ist der Start bereits gebauter Einzelrechnungen verfügbar")
+                   "Dieser Befehl ist im getrennten Betrieb noch nicht verfügbar")
 
 
 class Laufauftraege:
@@ -44,12 +45,28 @@ class Laufauftraege:
             raise ValueError("Fallordner fehlt oder liegt außerhalb der Jobablage")
         return job
 
+    def _rezept(self, job, sha256):
+        fall = job.name
+        rezept = job / f"{fall}_rezept.json"
+        if rezept.is_symlink():
+            raise ValueError("Fallrezept muss eine Datei des Falls sein")
+        plan = fallrezept.laden(rezept, erwartet=sha256, quellen_pruefen=False)
+        if plan["fall"] != fall or Path(plan["jobs"]).resolve() != job.parent:
+            raise ValueError("Fallrezept gehört zu einem anderen Fallordner")
+        if plan["notizen"].get("batch") or (job / "BATCH").exists():
+            raise Meldung("msg.case_recipe.belongs_to_batch", "Dieser Fall gehört zu einem Batch",
+                          batch_id=plan["notizen"].get("batch") or (job / "BATCH").read_text().strip())
+        wurzeln = tuple(p.resolve() for p in (self.k.daten, self.k.pakete, self.k.jobs))
+        if any(not any(Path(datei).resolve().is_relative_to(root) for root in wurzeln)
+               for datei in plan["eingaben"].values() if datei is not None):
+            raise ValueError("Rezept verweist außerhalb der gemeinsamen Eingabeablage")
+        return plan
+
     def _baudaten(self, job, *, bau_sha256=None, rezept_sha256=None):
         fall = job.name
         bau = job / f"{fall}_fall.json"
-        rezept = job / f"{fall}_rezept.json"
-        if bau.is_symlink() or rezept.is_symlink():
-            raise ValueError("Bauprotokoll und Rezept müssen Dateien des Falls sein")
+        if bau.is_symlink():
+            raise ValueError("Bauprotokoll muss eine Datei des Falls sein")
         roh = bau.read_bytes()
         sha = hashlib.sha256(roh).hexdigest()
         if bau_sha256 is not None and sha != bau_sha256:
@@ -62,43 +79,49 @@ class Laufauftraege:
             raise ValueError("Fallbauprotokoll hat keinen zugeordneten Fallrezept-Hash")
         if rezept_sha256 is not None and gespeichert != rezept_sha256:
             raise ValueError("Fallrezept stimmt mit dem Auftrag nicht überein")
-        plan = fallrezept.laden(rezept, erwartet=gespeichert, quellen_pruefen=False)
-        if plan["fall"] != fall or Path(plan["jobs"]).resolve() != job.parent:
-            raise ValueError("Fallrezept gehört zu einem anderen Fallordner")
-        if plan["notizen"].get("batch") or (job / "BATCH").exists():
-            raise ValueError("Fall ist Teil eines Batches")
+        plan = self._rezept(job, gespeichert)
         return sha, gespeichert, plan["rechnung"]["modus"] == "les"
 
     def status(self, job):
         pfad = job / AUFTRAGSDATEI
         if not pfad.is_file() or pfad.is_symlink():
             return None
-        kennung = json.loads(pfad.read_text(encoding="utf-8"))["auftrag"]
+        gespeichert = json.loads(pfad.read_text(encoding="utf-8"))
+        kennung = gespeichert["auftrag"]
+        art = gespeichert.get("art", "lauf")
+        bauen_allein = art == "fall_bauen" and not gespeichert.get("start_after_build")
         auftrag = auftraege.auftrag_status(self.wurzel, kennung)
         if auftrag is None:
             return None
         stand = auftrag["stand"]
         zustand = {"neu": "wartet", "laeuft": "laeuft", "fertig": "fertig", "fehler": "abgebrochen"}[stand]
-        aus = {"zustand": zustand, "auftrag": kennung}
+        if stand == "fertig" and bauen_allein:
+            zustand = "gebaut"
+        aus = {"zustand": zustand, "auftrag": kennung, "art": art}
         if stand == "neu":
             knoten = auftraege.knoten_lesen(self.wurzel)
-            erreichbar = any(k["erreichbar"] and "lauf" in k["arten"] for k in knoten)
+            erreichbar = any(k["erreichbar"] and art in k["arten"] for k in knoten)
             aus["message"] = wartemeldung(erreichbar).objekt()
         if stand == "laeuft":
             snapshot = auftraege.status_lesen(job)
             if snapshot and snapshot.get("auftrag") == kennung:
+                aus["phase"] = snapshot["phase"]
                 if snapshot["veraltet"]:
                     aus["message"] = wartemeldung(False).objekt()
                 elif snapshot["phase"] == "wartet":
                     aus.update(snapshot.get("warten", {}), zustand="wartet")
+                elif snapshot["phase"] == "baut":
+                    aus["message"] = Meldung("msg.run.building_on_node",
+                                             "Falleingaben werden auf dem Rechenknoten gebaut").objekt()
                 else:
                     aus["fortschritt"] = snapshot.get("fortschritt")
             elif not any(k["erreichbar"] and k.get("knoten") == auftrag["knoten"]
                          for k in auftraege.knoten_lesen(self.wurzel)):
                 aus["message"] = wartemeldung(False).objekt()
         if stand == "fehler":
-            aus["message"] = Meldung("msg.run.node_execution_failed", "Einzelrechnung auf dem Rechenknoten fehlgeschlagen",
-                                     case_id=job.name).objekt()
+            ergebnis = auftrag.get("ergebnis") or {}
+            aus["message"] = ergebnis.get("message") or Meldung(
+                "msg.run.node_execution_failed", "Auftrag auf dem Rechenknoten fehlgeschlagen", case_id=job.name).objekt()
             aus["ausgabe"] = any((job / "OUTPUT").glob(f"{job.name}_xy*.nc"))
         return aus
 
@@ -119,11 +142,38 @@ class Laufauftraege:
             raise Meldung("msg.run.node_precondition_failed",
                           "Für den getrennten Einzelstart fehlt ein gültiger Fall oder eine Knotenkopplung",
                           case_id=fall, nur_protokoll={"diagnostic_detail": str(e)}) from e
+        return self._einreihen(job, "lauf", {"build_sha256": bau_sha, "recipe_sha256": rezept_sha},
+                               schluessel, erteiler)
+
+    def bauen(self, fall, sha256, starten, erteiler):
+        job = self._job(fall)
+        if (job / "FERTIG").exists():
+            raise Meldung("msg.case_recipe.run_finished_unchanged", "Abgeschlossener Lauf bleibt unverändert")
+        status = self.status(job)
+        if status and status["zustand"] in ("wartet", "laeuft"):
+            raise Meldung("msg.case_recipe.build_in_progress", "Für diesen Fall ist bereits ein Auftrag aktiv")
+        if (job / f"{fall}_fall.json").is_file():
+            raise Meldung("msg.case_recipe.already_built", "Fall bereits gebaut; Starten in der Simulationstabelle")
+        if not HASH.fullmatch(sha256):
+            raise Meldung("msg.case_recipe.changed_since_preparation", "Fallrezept seit Vorbereitung verändert")
+        try:
+            self._rezept(job, sha256)
+            schluessel = self._schluessel()
+        except Meldung:
+            raise
+        except (ValueError, OSError) as e:
+            raise Meldung("msg.run.node_precondition_failed", "Fallbau benötigt ein Rezept und einen gekoppelten Rechenknoten",
+                          case_id=fall, nur_protokoll={"diagnostic_detail": str(e)}) from e
+        status = self._einreihen(job, "fall_bauen", {"recipe_sha256": sha256, "start_after_build": starten},
+                                 schluessel, erteiler)
+        return {"fall": fall, "ausstehend": True, "status": status}
+
+    def _einreihen(self, job, art, daten, schluessel, erteiler):
         kennung = uuid.uuid4().hex
-        # Die Statusabfrage erkennt die Kennung, sobald der Auftrag veröffentlicht ist.
-        auftraege._schreiben(job / AUFTRAGSDATEI, {"auftrag": kennung})
-        auftraege.ablegen(self.wurzel, "lauf", {"fall": fall, "build_sha256": bau_sha, "recipe_sha256": rezept_sha},
-                         schluessel, erteiler=erteiler, kennung=kennung)
+        auftraege._schreiben(job / AUFTRAGSDATEI, {"auftrag": kennung, "art": art,
+                                                  "start_after_build": daten.get("start_after_build", False)})
+        auftraege.ablegen(self.wurzel, art, {"fall": job.name, **daten}, schluessel,
+                         erteiler=erteiler, kennung=kennung)
         return self.status(job)
 
     def _herzschlag(self, knoten, lauf=None):
@@ -133,9 +183,51 @@ class Laufauftraege:
                               kerne_je_lauf=ressourcen.kernanforderung(self.k.palmrun_optionen),
                               arten=ARTEN, laeuft=[lauf] if lauf else None)
 
+    def _warten(self, speicher, prozess, job, kennung, knoten, phase):
+        from .speicher import wartedatei, wartestatus
+        fall = job.name
+        while prozess.poll() is None:
+            self._herzschlag(knoten, fall)
+            try:
+                prozess.wait(timeout=TAKT_S)
+            except subprocess.TimeoutExpired:
+                warten = wartedatei(job)
+                if warten.is_file():
+                    try:
+                        status = wartestatus(job)
+                    except FileNotFoundError:
+                        continue
+                    auftraege.status_schreiben(job, phase="wartet", knoten=knoten,
+                                               auftrag=kennung, warten=status)
+                else:
+                    fortschritt = None
+                    if phase == "lauf":
+                        try:
+                            fortschritt = speicher._fortschritt(fall)
+                        except (OSError, ValueError, KeyError):
+                            pass
+                    auftraege.status_schreiben(job, phase=phase, knoten=knoten,
+                                               auftrag=kennung, fortschritt=fortschritt)
+
+    def _bauen(self, speicher, job, rezept_sha, kennung, knoten):
+        for name in (".web-fallbau.lock", "fall_bauen.log", "starten.pid", ressourcen.WAITING):
+            if (job / name).is_symlink():
+                raise ValueError(f"Schreibziel im Fallordner ist ein symbolischer Link ({name})")
+        auftraege.status_schreiben(job, phase="baut", knoten=knoten, auftrag=kennung)
+
+        def ausfuehren(cmd, *, capture_output, text):
+            with tempfile.TemporaryFile(mode="w+", encoding="utf-8") as aus, \
+                    tempfile.TemporaryFile(mode="w+", encoding="utf-8") as fehler:
+                with subprocess.Popen(cmd, stdout=aus, stderr=fehler) as prozess:
+                    self._warten(speicher, prozess, job, kennung, knoten, "baut")
+                aus.seek(0)
+                fehler.seek(0)
+                return subprocess.CompletedProcess(cmd, prozess.returncode, aus.read(), fehler.read())
+
+        speicher.rezept_bauen(job.name, rezept_sha, prozess_starten=ausfuehren)
+
     def _rechnen(self, speicher, job, pmeteo, kennung, knoten):
         from .batch import lauf_block, ressourcen_befehl
-        from .speicher import wartedatei, wartestatus
 
         fall = job.name
         k = self.k
@@ -149,26 +241,7 @@ class Laufauftraege:
                 raise ValueError(f"Schreibziel im Fallordner ist ein symbolischer Link ({name})")
         with (job / "starten.log").open("w", encoding="utf-8") as log:
             with subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT) as prozess:
-                while prozess.poll() is None:
-                    self._herzschlag(knoten, fall)
-                    try:
-                        prozess.wait(timeout=TAKT_S)
-                    except subprocess.TimeoutExpired:
-                        warten = wartedatei(job)
-                        if warten.is_file():
-                            try:
-                                status = wartestatus(job)
-                            except FileNotFoundError:
-                                continue
-                            auftraege.status_schreiben(job, phase="wartet", knoten=knoten,
-                                                       auftrag=kennung, warten=status)
-                        else:
-                            try:
-                                fortschritt = speicher._fortschritt(fall)
-                            except (OSError, ValueError, KeyError):
-                                fortschritt = None
-                            auftraege.status_schreiben(job, phase="lauf", knoten=knoten,
-                                                       auftrag=kennung, fortschritt=fortschritt)
+                self._warten(speicher, prozess, job, kennung, knoten, "lauf")
         return prozess.returncode == 0 and (job / "FERTIG").is_file()
 
     def einmal(self, speicher, knoten, schluessel):
@@ -178,22 +251,40 @@ class Laufauftraege:
             return False
         pfad, auftrag = treffer
         job = None
+        zielstatus = "fertig"
         try:
             daten = auftrag["daten"]
             fall = daten["fall"]
-            for feld in ("build_sha256", "recipe_sha256"):
-                if not isinstance(daten.get(feld), str) or not HASH.fullmatch(daten[feld]):
-                    raise ValueError(f"Fehlender oder ungültiger Hash ({feld})")
+            rezept_sha = daten["recipe_sha256"]
+            if not isinstance(rezept_sha, str) or not HASH.fullmatch(rezept_sha):
+                raise ValueError("Ungültige Prüfsumme des Fallrezepts")
             job = self._job(fall)
             if (job / "FERTIG").exists():
                 raise ValueError("Abgeschlossener Lauf bleibt unverändert")
-            _, _, pmeteo = self._baudaten(job, bau_sha256=daten["build_sha256"], rezept_sha256=daten["recipe_sha256"])
-            ok = self._rechnen(speicher, job, pmeteo, auftrag["kennung"], knoten)
+            if auftrag["art"] == "fall_bauen":
+                starten = daten["start_after_build"]
+                if type(starten) is not bool:
+                    raise ValueError("Ungültige Angabe zum Start nach Fallbau")
+                self._rezept(job, rezept_sha)
+                self._bauen(speicher, job, rezept_sha, auftrag["kennung"], knoten)
+                bau_sha = None
+            else:
+                bau_sha = daten["build_sha256"]
+                if not isinstance(bau_sha, str) or not HASH.fullmatch(bau_sha):
+                    raise ValueError("Ungültige Prüfsumme des Bauprotokolls")
+                starten = True
+            _, _, pmeteo = self._baudaten(job, bau_sha256=bau_sha, rezept_sha256=rezept_sha)
+            if starten:
+                ok = self._rechnen(speicher, job, pmeteo, auftrag["kennung"], knoten)
+            else:
+                ok, zielstatus = True, "gebaut"
             ergebnis = {} if ok else {"fehler": "Modelllauf oder Ressourcenprüfung fehlgeschlagen"}
+        except Meldung as e:
+            ok, ergebnis = False, {"fehler": str(e), "message": e.objekt()}
         except (KeyError, OSError, TypeError, ValueError) as e:
             ok, ergebnis = False, {"fehler": str(e)}
         if job is not None:
-            auftraege.status_schreiben(job, phase="fertig" if ok else "abgebrochen",
+            auftraege.status_schreiben(job, phase=zielstatus if ok else "abgebrochen",
                                       knoten=knoten, auftrag=auftrag["kennung"])
         auftraege.abschliessen(self.wurzel, pfad, ergebnis, ok=ok, knoten=knoten, auftrag=auftrag)
         return True

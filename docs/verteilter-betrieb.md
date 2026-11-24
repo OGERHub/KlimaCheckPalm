@@ -238,9 +238,37 @@ Ausfall in der Warteschlange. Ein beim Ausfall bereits übernommener Auftrag zei
 einen veralteten Status und erfordert vor einem erneuten Start eine Prüfung des
 Rechenknotens. Das verhindert eine Doppelrechnung bei laufendem Modellprozess.
 
-Fallbau, Batchstart, Rohpaket-Erzeugung und die verteilte Ressourcenübersicht
-folgen separat. Die Rolle `web` nimmt diese Startbefehle im Durchstich nicht an.
-Mit dem bestehenden Einzelrechnerbetrieb bleiben sie verfügbar.
+Batchstart, Rohpaket-Erzeugung und die verteilte Ressourcenübersicht folgen
+separat. Der getrennte Fallbau verwendet dieselbe Warteschlange.
+
+### Fallbau auf dem Rechenknoten
+
+Der Webserver friert das Fallrezept ein. „Nur bauen“ und „Bauen und starten“
+legen je einen signierten Auftrag mit Rezeptprüfsumme ab. Der Rechenknoten
+prüft das Rezept und seine Quelldateien, baut mit dem vorhandenen Fallbauer
+und schreibt das Bauprotokoll und die NetCDF-Eingaben in den Jobordner.
+Bei „Bauen und starten“ übernimmt er den Einzelstart direkt nach dem Bau.
+Die Browserseite fragt den Auftragsstatus ab und zeigt den Bau oder die
+lokalisierte Fehlermeldung. Der Einzelrechnerbetrieb baut wie bisher synchron.
+
+Die Prüfung verwendete ein temporäres Standortpaket ohne externe Baumvorlagen.
+Beide Varianten erzeugten einen NetCDF-Treiber, der für die Kontrolle wieder
+eingelesen wurde. Im kombinierten Ablauf stand ein Testprogramm anstelle von
+PALM. Eine Rechenabnahme auf zwei Rechnern steht aus.
+
+### Befund zu den Installationsroutinen
+
+Am 24.11.2026 auf Basis von `d3513c1` mit dem Fallbau aus diesem Branch geprüft.
+Die Tests verwendeten getrennte temporäre Pfade und Ersatzprogramme für
+Paketinstallation und PALM-Build.
+
+| Teil | Ergebnis der Prüfung |
+| --- | --- |
+| Vollinstallation und Installationsprüfung | Alle Rollen durchlaufen PALM und PALM-meteo. Die Installationsprüfung meldet auf einem reinen Webknoten die fehlenden Rechenkomponenten als Fehler. |
+| Webstart und Baumkatalog | Der Webprozess lädt in der Rolle `web` ohne `palmrun`. Das Werkzeug für PALM-Bäume und der zugehörige Katalog brauchen weiterhin `palm_csd` am Webknoten. |
+| Erneute Einrichtung mit `04_klimacheck.sh` | Ein isolierter Wiederholungslauf entfernte die gesetzte Rolle und `KC_KNOTENSCHLUESSEL` und ersetzte den abweichenden `KC_BATCHES`-Pfad. Die getrennte Konfiguration muss vor Ort weiter explizit gesetzt werden. |
+| PALM-Arbeitsordner | `02_palm.sh` behielt in der Probe eine vorhandene PALM-Konfiguration samt altem Jobpfad. Beim Wechsel auf die gemeinsame Ablage müssen `%base_data` und `%output_data_path` geprüft werden. `%fast_io_catalog` bleibt auf dem Rechenknoten lokal. |
+| Dienste | Die vorhandene systemd-Vorlage startet den Webserver. Der Rechenknoten hat einen eigenen Modulaufruf und noch keine Dienstvorlage. |
 
 ## 9. Leerprojekt (erste Anwendung)
 

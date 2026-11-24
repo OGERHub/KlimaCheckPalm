@@ -161,6 +161,7 @@ zeichengenau gleich dem Satz in `ablegen.py` Z. 119–120.
 
 | Code | Parameter | Auslöser |
 | --- | --- | --- |
+| `msg.run.building_on_node` | – | Der Rechenknoten baut die Modelleingaben. |
 | `msg.run.queued_on_node` | – | Der Rechenknoten ist erreichbar und der Auftrag wartet auf Übernahme. |
 | `msg.run.node_unreachable` | – | Herzschlag fehlt oder Status eines übernommenen Auftrags ist veraltet. |
 | `msg.run.node_precondition_failed` | `case_id` | Der Fall oder die Knotenkopplung erlaubt keinen Auftrag. Details stehen im Serverprotokoll. |

@@ -4,6 +4,10 @@ Stand 14.11.2026, Version 0.9.18. **Noch auf keinem frischen Rechner ausgeführt
 Einrichtung von hal2 nach (PALM 25.10.1, PALM-meteo mit zwei Korrekturen, KlimaCheck-venv);
 `pruefen.sh` lief auf hal2-Ordnern. Bitte beim ersten Einsatz das Protokoll aufheben.
 
+Für den getrennten Betrieb sind die Anforderungen je Rechner und die
+Auswirkungen auf die bestehenden Skripte dokumentiert.
+[Installationsprüfung](../docs/verteilter-betrieb.md#befund-zu-den-installationsroutinen)
+
 ## Kurz
 
 ```bash

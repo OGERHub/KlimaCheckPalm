@@ -126,6 +126,8 @@ class Konfig:
     def __post_init__(self):
         if self.rolle not in ("gesamt", "web", "rechner"):
             raise ValueError("KC_ROLLE muss gesamt, web oder rechner sein")
+        if self.rolle == "web":
+            self.palmrun = ""
 
 
 def lade_standort_datei(ordner: Path):
@@ -1022,9 +1024,14 @@ class Speicher:
                                 gebaut=(p.parent / f'{r["fall"]}_fall.json').exists()))
         return sorted(aus, key=lambda r: r["fall"], reverse=True)
 
-    def rezept_bauen(self, fall: str, sha256: str) -> dict:
+    def rezept_bauen(self, fall: str, sha256: str, *, starten=False, prozess_starten=None) -> dict:
         """Genau den angezeigten Plan bauen; keine aktuellen Formularwerte übernehmen."""
-        self.lokaler_auftrag()
+        if self.k.rolle == "web":
+            from . import profile
+            from .rechenknoten import Laufauftraege
+            with self._sperre:
+                erteiler = (profile.AKTEUR.get() or {}).get("id", "admin")
+                return Laufauftraege(self.k).bauen(self._fall(fall), sha256, starten, erteiler)
         import fcntl
         job = self.k.jobs / self._fall(fall)
         if (job / "FERTIG").exists():
@@ -1034,9 +1041,9 @@ class Speicher:
                 fcntl.flock(sperre, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError as e:
                 raise Meldung("msg.case_recipe.build_in_progress", "Dieser Fall wird bereits gebaut") from e
-            return self._rezept_bauen(fall, sha256)
+            return self._rezept_bauen(fall, sha256, prozess_starten=prozess_starten)
 
-    def _rezept_bauen(self, fall: str, sha256: str) -> dict:
+    def _rezept_bauen(self, fall: str, sha256: str, *, prozess_starten=None) -> dict:
         from klimacheck_core import fallrezept
         d = self.fall_rezept(fall)
         if d["gebaut"]:
@@ -1050,9 +1057,10 @@ class Speicher:
         cmd = [self.k.python, str(FALL_BAUEN), "--rezept", str(pfad), "--rezept-sha256", sha256]
         v = dict(fallrezept=dict(datei=str(pfad), sha256=sha256, version=rezept["version"]))
         from .batch import ressourcen_befehl, fall_konfig
-        k = fall_konfig(self.k, fall, job, v["fallrezept"], start_erforderlich=False)
+        k = self.k if self.k.rolle == "rechner" else fall_konfig(
+            self.k, fall, job, v["fallrezept"], start_erforderlich=False)
         start = ressourcen_befehl(k, fall, job, cmd)
-        r = subprocess.run(shlex.split(start), capture_output=True, text=True)
+        r = (prozess_starten or subprocess.run)(shlex.split(start), capture_output=True, text=True)
         (job / "starten.pid").unlink(missing_ok=True)
         (job / "fall_bauen.log").write_text(r.stdout + r.stderr, encoding="utf-8")
         if r.returncode:

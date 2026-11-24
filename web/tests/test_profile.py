@@ -335,6 +335,68 @@ class ProfilAPI(unittest.TestCase):
         self.assertEqual(ergebnis["zustand"], "fertig")
         self.assertEqual((job / "starten.sh").read_text(), "exit 99")
 
+    def test_getrennter_fallbau_prueft_eingaben_und_liefert_bauprotokoll(self):
+        from dataclasses import replace
+        from starlette.requests import Request
+        from klimacheck_core import auftraege, fallrezept
+        from klimacheck_web.rechenknoten import Laufauftraege
+
+        self.sp.k.rolle = "web"
+        self.sp.k.daten = self.r / "daten"
+        self.sp.k.knotenschluessel = self.r / "testkonfig" / "knoten.schluessel"
+        schluessel = auftraege.schluessel_erzeugen(self.sp.k.knotenschluessel)
+        self.sp.lauf_status = Speicher.lauf_status.__get__(self.sp)
+        fall = "kc_hof_ist_ofl_1"
+        job = self.sp.k.jobs / fall
+        paket = self.sp.k.pakete / "hof"
+        rezept = fallrezept.vorbereiten(fall=fall, jobs=self.sp.k.jobs, eingaben={"paket": paket},
+                                       werte={"modus": "oberflaeche"})
+        sha = fallrezept.sha256(fallrezept.speichern(rezept))
+        request = Request({"type": "http", "headers": [(b"cookie", b"kc_sprache=en")]})
+        q = self.server.RezeptBau(fall=fall, sha256=sha, starten=True)
+        rechner = Speicher(replace(self.sp.k, rolle="rechner", palmrun="/bin/true"))
+        worker = Laufauftraege(rechner.k)
+        with patch("klimacheck_web.speicher.subprocess.Popen") as prozess, patch.object(worker, "_herzschlag"):
+            f = self.server.rezept_ausfuehren(q, request)
+            self.assertTrue(f["ausstehend"])
+            self.assertEqual(f["status"]["zustand"], "wartet")
+            prozess.assert_not_called()
+            paketdatei = paket / "paket.json"
+            original = paketdatei.read_bytes()
+            paketdatei.write_bytes(original + b" ")
+            self.assertTrue(worker.einmal(rechner, "knoten", schluessel))
+            st = self.server.lauf_status(fall, request, bau=True)
+            self.assertEqual(st["zustand"], "abgebrochen")
+            self.assertEqual(st["message"]["code"], "msg.case_recipe.inputs_changed")
+            self.assertEqual(st["message"]["params"], {"inputs": ["paket.json"]})
+            prozess.assert_not_called()
+
+            paketdatei.write_bytes(original)
+            self.assertTrue(self.server.rezept_ausfuehren(q, request)["ausstehend"])
+            bau = {"fall": fall, "fallrezept": {"sha256": sha}, "les_ortszeit": [8, 10]}
+            gestartete_befehle = []
+
+            def popen(cmd, **_):
+                from unittest.mock import MagicMock
+                gestartete_befehle.append(cmd)
+                if "--rezept-sha256" in cmd:
+                    (job / f"{fall}_fall.json").write_text(json.dumps(bau))
+                else:
+                    (job / "FERTIG").touch()
+                p = MagicMock()
+                p.__enter__.return_value = p
+                p.poll.return_value = p.returncode = 0
+                return p
+
+            prozess.side_effect = popen
+            self.assertTrue(worker.einmal(rechner, "knoten", schluessel))
+            self.assertEqual(len(gestartete_befehle), 2)
+            self.assertIn(sha, gestartete_befehle[0])
+            self.assertEqual(gestartete_befehle[1][-3:-1], ["bash", "-c"])
+            st = self.server.lauf_status(fall, request, bau=True)
+            self.assertEqual(st["zustand"], "fertig")
+            self.assertEqual(st["bau"]["les_ortszeit"], [8, 10])
+
     def test_laufzeitmeldungen_aus_start_log_und_lieferung(self):
         running = self.job("laufend")
         finished = self.job("fertig")

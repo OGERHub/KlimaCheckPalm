@@ -1743,8 +1743,16 @@ def lauf_erfassen(f):
     return f
 
 
+def _verteilter_fallbau(q: Fall, *, starten: bool):
+    plan = sp.fall_vorbereiten(q.standort, q.szenario, zweck=q.zweck, tags=q.tags, **_einstellungen(q))
+    _web_snapshot(q, plan)
+    return sp.rezept_bauen(plan["fall"], plan["fallrezept"]["sha256"], starten=starten)
+
+
 @app.post("/api/fall")
 def fall_bauen(q: Fall):
+    if sp.k.rolle == "web":
+        return _fehler(lambda: _verteilter_fallbau(q, starten=False))
     return _fehler(lambda: _web_snapshot(q, sp.fall_bauen(q.standort, q.szenario, zweck=q.zweck, tags=q.tags, **_einstellungen(q))))
 
 
@@ -1877,8 +1885,12 @@ class RezeptBau(BaseModel):
 @app.post("/api/fall/ausfuehren")
 def rezept_ausfuehren(q: RezeptBau, request: Request):
     def bauen():
-        f = sp.rezept_bauen(q.fall, q.sha256)
         sprache = _sprache_aus_cookie(request)
+        if sp.k.rolle == "web":
+            f = sp.rezept_bauen(q.fall, q.sha256, starten=q.starten)
+            f["status"] = _statusmeldung(f["status"], sprache)
+            return f
+        f = sp.rezept_bauen(q.fall, q.sha256)
         f["palm_anpassungen"] = sprachmodul.fallanpassungstexte(f, sprache)
         if q.starten:
             f["status"] = _statusmeldung(sp.lauf_starten(q.fall), sprache)
@@ -1903,6 +1915,8 @@ def messreihe_tag(id: str, tag: str):
 
 @app.post("/api/berechnen")
 def berechnen(q: Fall):
+    if sp.k.rolle == "web":
+        return _fehler(lambda: _verteilter_fallbau(q, starten=True))
     return _fehler(lambda: _web_snapshot(q, sp.berechnen(q.standort, q.szenario, zweck=q.zweck, tags=q.tags, **_einstellungen(q))))
 
 
@@ -2028,8 +2042,18 @@ def lauf_starten(q: Lauf, request: Request):
 
 
 @app.get("/api/lauf")
-def lauf_status(fall: str, request: Request):
-    return _fehler(lambda: _statusmeldung(sp.lauf_status(fall), _sprache_aus_cookie(request)))
+def lauf_status(fall: str, request: Request, bau: bool = False):
+    def lesen():
+        sprache = _sprache_aus_cookie(request)
+        status = _statusmeldung(sp.lauf_status(fall), sprache)
+        if bau and status.get("art") == "fall_bauen" and status.get("phase") != "baut":
+            pfad = sp.k.jobs / fall / f"{fall}_fall.json"
+            if pfad.is_file():
+                f = json.loads(pfad.read_text(encoding="utf-8"))
+                f["palm_anpassungen"] = sprachmodul.fallanpassungstexte(f, sprache)
+                status["bau"] = f
+        return status
+    return _fehler(lesen)
 
 
 @app.get("/api/ergebnis/meta")

@@ -1177,7 +1177,18 @@ async function modellHerunterladen(art,b){const d=rezeptPlan;if(!d||rezeptProjek
 ['gpkg','domain','netcdf'].forEach(art=>$('modell'+art).onclick=()=>modellHerunterladen(art,$('modell'+art)));
 async function rechne(nurBauen){if(!rezeptPlan||rezeptPlan.gebaut||rezeptPlan.rezept.notizen?.batch||rezeptProjekt!==Z.standort||rezeptBeschaeftigt)return;
  const plan=rezeptPlan;rezeptBeschaeftigt=true;rezeptAnzeigen(plan);meldung(seitentext("ui.recipe.build_in_progress","Baue Eingaben aus {run} …",{run:plan.fall}));
- try{const f=await post('/api/fall/ausfuehren',{fall:plan.fall,sha256:plan.sha256,starten:!nurBauen});
+ try{let f=await post('/api/fall/ausfuehren',{fall:plan.fall,sha256:plan.sha256,starten:!nurBauen});
+  while(f.ausstehend&&rezeptPlan===plan&&rezeptProjekt===Z.standort){
+   const hinweis=laufStatusHinweis(f.status);if(hinweis)meldung(hinweis);
+   await new Promise(resolve=>setTimeout(resolve,3000));
+   if(rezeptPlan!==plan||rezeptProjekt!==Z.standort)return;
+   const status=await api('/api/lauf?bau=true&fall='+encodeURIComponent(plan.fall));
+   const {bau,...laufstatus}=status;
+   if(bau){f={...bau,status:laufstatus};break}
+   if(status.zustand==='abgebrochen')throw Error(laufStatusHinweis(status)||seitentext('ui.recipe.build_in_progress','Baue Eingaben aus {run} …',{run:plan.fall}));
+   f.status=laufstatus;
+  }
+  if(f.ausstehend)return;
   const st=f.status||{};
   const mode=f.modus==='oberflaeche'?seitentext('ui.runs.surface_mode','Oberflächenrechnung'):'LES';
   const hours=seitentext('ui.runs.model_time','Modellzeit {range} Uhr',{range:f.les_ortszeit.join('–')});
@@ -1187,7 +1198,7 @@ async function rechne(nurBauen){if(!rezeptPlan||rezeptPlan.gebaut||rezeptPlan.re
    seitentext('ui.recipe.build_ready','Vorbereitet. In der Simulationstabelle starten.'));
   const baeume=f.baeume_weggelassen?.length?seitentext('ui.recipe.trees_skipped','{count} Bäume mit fehlenden Angaben ausgelassen.',
    {count:f.baeume_weggelassen.length}):'';
-  meldung([`${titel} · ${zustand}`,baeume,...(f.palm_anpassungen||[])].filter(Boolean).join('\n'));
+  meldung([`${titel} · ${zustand}`,baeume,...(f.palm_anpassungen||[])].filter(Boolean).join('\n'),st.zustand==='abgebrochen');
   plan.gebaut=true;await faelleLaden()}catch(e){meldung(e.message,1)}finally{rezeptBeschaeftigt=false;if(rezeptPlan===plan)rezeptAnzeigen(plan)}}
 $('rechnen').onclick=()=>rechne(false);$('nurbauen').onclick=()=>rechne(true);
 const ZUSTAND={geplant:'geplant',gebaut:'vorbereitet',wartet:'wartet auf Kerne / Arbeitsspeicher',laeuft:'läuft',fertig:'fertig',abgebrochen:'abgebrochen',ausgabe_vorhanden:'Ausgabe vorhanden',unbekannt:'?'};
