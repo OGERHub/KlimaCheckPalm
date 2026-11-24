@@ -26,7 +26,7 @@ from .batch import Batches
 from .speicher import Speicher
 from klimacheck_core.meldungen import Laufzeitfehler, Meldung
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 app = FastAPI(title=f"KlimaCheck Web {VERSION}")
 sp = Speicher()
 bt = Batches(sp, sp.k.batches)

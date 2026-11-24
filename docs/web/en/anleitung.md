@@ -1,8 +1,8 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 7e2e027307b94f804fab3bea1f0e6548b56e7dbfd9c2d31e153c4ba9cdaab8c1 -->
+<!-- source-sha256: ced8ca867813202308e4ea4817a143908f237d79cc624537b658a59a3f354e02 -->
 
-English edition of the [German manual](../de/anleitung.md) dated 20 November 2026, version 1.0.0. See the [Quick guide](kurzanleitung.md) for an overview.
+English edition of the [German manual](../de/anleitung.md) dated 24 November 2026, version 1.1.0. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
 The [LES daily cycle method](../../palm/methode-les-tagesgang.md) explains the scientific basis of the LES setup.
 
@@ -97,7 +97,7 @@ their permitted choices. **Admin** in the navigation opens the separate password
 See [Teaching profiles and admin access](../de/unterrichtsprofile.md) for settings, permissions and configuration.
 The open profile initially provides the existing functionality and preserves simulation settings.
 
-**Collapse and expand columns.** The **Simulation** column starts collapsed on your first visit.
+**Collapse and expand columns.** The **Plan simulation** column starts collapsed on your first visit.
 Use **Collapse** to reduce a column to its narrow handle. Click
 the handle with the column name to expand it again. The remaining columns use the available width. For example,
 you can keep just the editing map open to trace a plan. At least one column is always visible. Drag the

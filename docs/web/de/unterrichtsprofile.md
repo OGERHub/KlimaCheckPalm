@@ -41,6 +41,9 @@ Projekte und veränderbare Rechenwerte. Eine andere Beschriftung oder Schrittfol
 schaltet keine zusätzliche Funktion frei. Texte werden als Text angezeigt,
 Grafiken aus dem vorhandenen Katalog gewählt.
 
+Unter **Darstellung → Kartentitel** stehen **Untersuchungsgebiet** und **Schulhof** zur Wahl.
+Die Einstellung heißt in der Profildatei `darstellung.kartentitel` und verwendet `study_area` oder `schoolyard`.
+
 Technische Ablage: optional `darstellung.assistent` mit `titel`, `einleitung`,
 `schritte` (Baustein, Titel, Text, Grafik) und `beschriftungen`. Bestehende Profile
 ohne diesen Block verwenden den Standardassistenten.
@@ -58,7 +61,7 @@ Im Admin-Baukasten **Schwebender Lernpfad** einschalten, je Schritt einen
 Arbeitsauftrag, ein **Weiter, wenn …**-Kriterium und bei Bedarf Kartenaktionen
 angeben. Alle fünf Denk-/Dokumentationsschritte sind im Kurs Pflicht;
 Digitalisieren und neue Rechnungen sind es nicht. Das Fenster ist nicht modal:
-am Kopf verschieben, verkleinern und über **Assistent** fortsetzen. Die Karte
+am Kopf verschieben, verkleinern und über **Lernpfad** in der Kopfzeile fortsetzen. Die Karte
 bleibt bedienbar. Notizen, aktuelle Position und eigene Häkchen bleiben beim
 Schrittwechsel und Wiederöffnen innerhalb derselben geöffneten Seite erhalten.
 Sie werden weder serverseitig gespeichert noch nach dem Neuladen wiederhergestellt.
@@ -70,9 +73,9 @@ Kartenaktionen halten das Fenster und die Eingaben offen; eine neu angelegte
 Szenariokopie wird in der Auswahl übernommen. **Verkleinern/Fortsetzen** und
 der erneute Klick auf **Assistent** erhalten die laufende Bearbeitung.
 
-**Als Admin testen:** Unter **Simulation → Lernpfad testen** einen gespeicherten
-Lernpfad wählen und den ersten Reiter **Assistent** anklicken. Alternativ im Profileditor unter
-**Assistent → Gespeicherten Lernpfad in Simulation ansehen** wechseln. Die
+**Als Admin testen.** Unter **Simulation planen → Lernpfad testen** einen gespeicherten
+Lernpfad wählen und **Lernpfad** anklicken. Im Profileditor führt auch
+**Assistent → Gespeicherten Lernpfad ansehen** zur Vorschau. Die
 Vorschau ist sichtbar gekennzeichnet, verwendet den aktuell geöffneten Ort und
 ändert weder aktives Profil noch Projekt-/Nutzerzuordnung. Kartenänderungen
 sind darin ausgeschaltet. Normale Zugänge sehen diese Auswahl nicht; für sie

@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 20.11.2026, Version 1.0.0. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 24.11.2026, Version 1.1.0. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../../../STATE.md#software). Alle Skripte mit Aufruf: [Werkzeuge](../../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../../palm/methode-les-tagesgang.md).
 
@@ -95,7 +95,7 @@ Der Link **Admin** in der Menüleiste führt zur gesondert passwortgeschützten 
 Ohne bewusst aktivierte Einschränkung gilt zunächst das offene Profil mit dem bisherigen Funktionsumfang;
 vorhandene Recheneinstellungen werden dadurch nicht zurückgesetzt.
 
-**Felder ein- und ausklappen.** Die Spalte **Simulation** ist beim ersten Öffnen der Seite eingeklappt.
+**Felder ein- und ausklappen.** Die Spalte **Simulation planen** ist beim ersten Öffnen der Seite eingeklappt.
 Mit **einklappen** verkleinerst du eine Spalte auf einen
 schmalen Griff mit ihrem Namen. Ein Klick darauf klappt sie wieder auf. Die übrigen Spalten nutzen dann die ganze Breite, etwa die Bearbeitungskarte allein zum Abzeichnen
 eines Plans. Eine Spalte bleibt immer sichtbar. Die Spaltenbreiten zieht man nur, wenn alle drei sichtbar sind. Die

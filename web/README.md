@@ -1,4 +1,4 @@
-# web – Ist-/Plan-Oberfläche (KlimaCheck Web 1.0.0)
+# web – Ist-/Plan-Oberfläche (KlimaCheck Web 1.1.0)
 
 Bedienung in der Oberfläche unter „Hilfe“ und im Repository als [Anleitung auf Deutsch](../docs/web/de/anleitung.md)
 oder [User manual (English)](../docs/web/en/anleitung.md).
