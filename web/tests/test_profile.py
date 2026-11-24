@@ -951,10 +951,11 @@ class ProfilAPI(unittest.TestCase):
         wartemarker(job / WAITING, {"reasons": [], "message": {
             "code": "msg.run.waiting_for_check", "params": {}}})
         with patch("klimacheck_core.ressourcen.prozesskennung", return_value="lebend"):
-            code, _, status = self.api("GET", pfad, headers={"cookie": "kc_sprache=en"})
-            self.assertEqual(code, 200)
-            self.assertEqual(status["hinweis"], "Warte auf Ressourcenprüfung.")
-            self.assertEqual(status["message"]["text"], "Waiting for the resource check.")
+            for sprache, text in (("de", "Warte auf Ressourcenprüfung."), ("en", "Waiting for the resource check.")):
+                code, _, status = self.api("GET", pfad, headers={"cookie": f"kc_sprache={sprache}"})
+                self.assertEqual(code, 200)
+                self.assertEqual(status["hinweis"], text)
+                self.assertEqual(status["message"]["text"], text)
             bild = {"physische_kerne": 8, "belegte_kerne": 5, "ram_gesamt": 64*GIB,
                     "ram_verfuegbar": 16*GIB, "ram_offen_reserviert": 0}
             info = zulassung(bild, Grenzen(), 2)

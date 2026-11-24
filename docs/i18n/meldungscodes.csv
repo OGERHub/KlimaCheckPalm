@@ -277,7 +277,7 @@ msg.results.sections_finished_only,results,,,schnitte.py:26,2h-ergebnisse-export
 msg.results.sections_les_only,results,,,schnitte.py:29,2h-ergebnisse-export
 msg.run.already_reserved,run,,,ressourcen.py:162,2g-lauf-batch
 msg.run.archive_while_running,run,,,server.py:1833,2g-lauf-batch
-msg.run.building_on_node,run,,,rechenknoten.py,2g-lauf-batch
+msg.run.building_on_node,run,,,rechenknoten.py:114,2g-lauf-batch
 msg.run.case_not_built,run,case_id,,speicher.py:969,2g-lauf-batch
 msg.run.case_running_or_done,run,case_id,,speicher.py:971,2g-lauf-batch
 msg.run.case_still_running,run,case_id,,lieferung.py:80,2g-lauf-batch
@@ -288,15 +288,15 @@ msg.run.delete_not_klimacheck_case,run,case_id,,speicher.py:522,2g-lauf-batch
 msg.run.delete_outside_jobs,run,case_id,,speicher.py:524,2g-lauf-batch
 msg.run.delete_while_running,run,case_id,,speicher.py:526,2g-lauf-batch
 msg.run.log_not_yet_written,run,log_file,path,server.py:1768 speicher.py:159,2g-lauf-batch
-msg.run.node_execution_failed,run,case_id,,rechenknoten.py,2g-lauf-batch
-msg.run.node_precondition_failed,run,case_id,diagnostic_detail,rechenknoten.py,2g-lauf-batch
-msg.run.node_unreachable,run,,,rechenknoten.py,2g-lauf-batch
-msg.run.not_available_in_web_role,run,,,rechenknoten.py,2g-lauf-batch
+msg.run.node_execution_failed,run,case_id,,rechenknoten.py:124,2g-lauf-batch
+msg.run.node_precondition_failed,run,case_id,diagnostic_detail,rechenknoten.py:142 rechenknoten.py:165,2g-lauf-batch
+msg.run.node_unreachable,run,,,rechenknoten.py:296,2g-lauf-batch
+msg.run.not_available_in_web_role,run,,,rechenknoten.py:25,2g-lauf-batch
 msg.run.not_yet_archived,run,case_id command,,lieferung.py:63,2g-lauf-batch
 msg.run.note_tags_invalid,run,max_count max_length,,laufnotiz.py:74,2g-lauf-batch
 msg.run.palmrun_not_found,run,env_var,path,speicher.py:957,2g-lauf-batch
 msg.run.palmrun_process_count_invalid,run,,,ressourcen.py:180,2g-lauf-batch
-msg.run.queued_on_node,run,,,rechenknoten.py,2g-lauf-batch
+msg.run.queued_on_node,run,,,rechenknoten.py:295,2g-lauf-batch
 msg.run.ram_never_sufficient,run,,,ressourcen.py:128,2g-lauf-batch
 msg.run.ram_status_unreadable,run,,diagnostic_detail,pipeline.py:298,2g-lauf-batch
 msg.run.raw_package_not_ready,run,case_id,,server.py:1506,2g-lauf-batch

@@ -95,7 +95,7 @@ Nachgelesen in `web/klimacheck_web`. Die Stellen, die den Rechenrechner als den 
 | `pipeline.py` `_palm_jobs` | durchsucht `/proc` nach PALM-Prozessen | Herzschlag und `status.json` aller Knoten |
 | `lieferung.py` `roh_packen` | `Popen` | Auftrag `rohpaket` |
 | `Konfig.protokoll` | ein `web.jsonl` | je Rolle eine Datei (`web.jsonl`, `rechner-<knoten>.jsonl`), keine gemeinsamen Schreibzugriffe über das Netz |
-| neu: `scripts/rechenknoten.py` | – | der Dienst: Warteschlange, Übernahme, Ausführung über die vorhandenen Bausteine (`lauf_block`, `ressourcen_befehl`, `ablegen`), Status, Herzschlag |
+| `web/klimacheck_web/rechenknoten.py` | – | der Dienst: Warteschlange, Übernahme, Ausführung über die vorhandenen Bausteine (`lauf_block`, `ressourcen_befehl`, `ablegen`), Status, Herzschlag |
 
 Unverändert bleiben: Fallrezept und Fallordner, `fall_bauen.py`, Ressourcenplaner (läuft nur noch auf dem
 Rechenknoten), Batchformat, Ablage in drei Schichten, Anzeige und Export der Ergebnisse (das Web liest
@@ -105,8 +105,8 @@ Einschätzung: überschaubar. Gut zehn Stellen in vier Dateien plus ein neuer Di
 Zeilen; keine Datenformate ändern sich. Die eigentliche Arbeit liegt im Testen mit zwei Rechnern und in der
 Fehlerbehandlung (Knoten weg, Auftrag hängt, Freigabe kurz weg).
 
-Paketbedarf: Der Webknoten braucht weiter numpy, netCDF4 und rasterio (Ergebnisanzeige, Plan-Upload, Export),
-aber kein PALM, kein PALM-meteo und kein palm_csd. Der Rechenknoten braucht alles wie heute.
+Der Webknoten braucht numpy, netCDF4 und rasterio für Ergebnisanzeige, Plan-Upload und Export. Der
+PALM-Baumkatalog verwendet `palm_csd`. PALM und PALM-meteo laufen auf dem Rechenknoten.
 
 ## 5. Datenablage und Netz
 
@@ -141,7 +141,7 @@ ein älterer Desktop mit vier Kernen und ausreichend RAM und Platte; Rechenknote
   Pfade zu palmrun und PALM-meteo, lokaler PALM-Arbeitsordner stehen in der Umgebung des Knotens, nicht im
   Rezept. Der Herzschlag meldet Kerne, RAM und Kerne je Lauf; die Oberfläche zeigt vor dem Start, ob ein Fall
   auf den vorhandenen Knoten passt, statt ihn endlos warten zu lassen.
-- **Webknoten** braucht nur Python mit den Webpaketen; vier Kerne reichen, weil er nicht rechnet.
+- **Webknoten** braucht Python mit den Webpaketen und `palm_csd` für die Baumauswahl.
 
 ## 7. Schutz
 
@@ -206,7 +206,7 @@ Fassung vom 21.11.:
    Rechner im Spiel sind.
 2. **Leerprojekt** als erster Nutzer der Schnittstelle (siehe unten): braucht nur `paket_bauen`, kein PALM.
 3. **Batches, Pipeline-Übersicht, Rohpaket, Stoppen.**
-4. **Umzug**: Datenablage einbinden, Webknoten mit `web`, Rechenknoten mit `rechner`.
+4. **Umzug**: Datenablage einbinden und beide Rollen mit dem [Installer](../install/README.md#getrennter-betrieb) einrichten.
 
 ### Erster Durchstich: Einzelstart
 
@@ -228,8 +228,8 @@ Schlüssel liegt außerhalb der gemeinsamen Datenablage. Der Rechenknoten benöt
 den PALM- und Python-Stand wie im Einzelrechnerbetrieb.
 
 ```bash
-KC_ROLLE=web bash web/starten.sh
-KC_ROLLE=rechner PYTHONPATH=core:web .venv/bin/python -m klimacheck_web.rechenknoten
+bash install/knoten_starten.sh web
+bash install/knoten_starten.sh rechner
 ```
 
 `--einmal` verarbeitet höchstens einen Auftrag. Der Webserver liest Status und
@@ -258,17 +258,10 @@ PALM. Eine Rechenabnahme auf zwei Rechnern steht aus.
 
 ### Befund zu den Installationsroutinen
 
-Am 24.11.2026 auf Basis von `d3513c1` mit dem Fallbau aus diesem Branch geprüft.
-Die Tests verwendeten getrennte temporäre Pfade und Ersatzprogramme für
-Paketinstallation und PALM-Build.
-
-| Teil | Ergebnis der Prüfung |
-| --- | --- |
-| Vollinstallation und Installationsprüfung | Alle Rollen durchlaufen PALM und PALM-meteo. Die Installationsprüfung meldet auf einem reinen Webknoten die fehlenden Rechenkomponenten als Fehler. |
-| Webstart und Baumkatalog | Der Webprozess lädt in der Rolle `web` ohne `palmrun`. Das Werkzeug für PALM-Bäume und der zugehörige Katalog brauchen weiterhin `palm_csd` am Webknoten. |
-| Erneute Einrichtung mit `04_klimacheck.sh` | Ein isolierter Wiederholungslauf entfernte die gesetzte Rolle und `KC_KNOTENSCHLUESSEL` und ersetzte den abweichenden `KC_BATCHES`-Pfad. Die getrennte Konfiguration muss vor Ort weiter explizit gesetzt werden. |
-| PALM-Arbeitsordner | `02_palm.sh` behielt in der Probe eine vorhandene PALM-Konfiguration samt altem Jobpfad. Beim Wechsel auf die gemeinsame Ablage müssen `%base_data` und `%output_data_path` geprüft werden. `%fast_io_catalog` bleibt auf dem Rechenknoten lokal. |
-| Dienste | Die vorhandene systemd-Vorlage startet den Webserver. Der Rechenknoten hat einen eigenen Modulaufruf und noch keine Dienstvorlage. |
+Der [interaktive Installer](../install/README.md#getrennter-betrieb) prüft die bereitgestellte Ablage
+und richtet den Web- oder Rechenknoten passend zur Rolle ein. Er verwendet einen lokalen
+Knotenschlüssel pro Knoten, passt die PALM-Pfade auf dem Rechenknoten an und kann die jeweiligen
+systemd-Benutzerdienste einrichten. Die Betriebsabnahme auf zwei Rechnern steht aus.
 
 ## 9. Leerprojekt (erste Anwendung)
 

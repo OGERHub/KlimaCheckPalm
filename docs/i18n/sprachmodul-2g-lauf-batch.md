@@ -159,13 +159,13 @@ zeichengenau gleich dem Satz in `ablegen.py` Z. 119–120.
 
 ## Meldungen beim getrennten Einzelstart
 
-| Code | Parameter | Auslöser |
-| --- | --- | --- |
-| `msg.run.building_on_node` | – | Der Rechenknoten baut die Modelleingaben. |
-| `msg.run.queued_on_node` | – | Der Rechenknoten ist erreichbar und der Auftrag wartet auf Übernahme. |
-| `msg.run.node_unreachable` | – | Herzschlag fehlt oder Status eines übernommenen Auftrags ist veraltet. |
-| `msg.run.node_precondition_failed` | `case_id` | Der Fall oder die Knotenkopplung erlaubt keinen Auftrag. Details stehen im Serverprotokoll. |
-| `msg.run.node_execution_failed` | `case_id` | Der Rechenknoten hat den Auftrag abgelehnt oder die Ausführung beendet. |
-| `msg.run.not_available_in_web_role` | – | Ein Startbefehl ist in dieser Etappe nur im Einzelrechnerbetrieb verfügbar. |
+| Datei | Zeilen | Schlüssel | Parameter | Auslöser |
+| --- | --- | --- | --- | --- |
+| `rechenknoten.py` | 114 | `msg.run.building_on_node` | – | Der Rechenknoten baut die Modelleingaben. |
+| `rechenknoten.py` | 295 | `msg.run.queued_on_node` | – | Der Rechenknoten ist erreichbar und der Auftrag wartet auf Übernahme. |
+| `rechenknoten.py` | 296 | `msg.run.node_unreachable` | – | Herzschlag fehlt oder Status eines übernommenen Auftrags ist veraltet. |
+| `rechenknoten.py` | 142, 165 | `msg.run.node_precondition_failed` | `case_id`; nur Protokoll `diagnostic_detail` | Der Fall oder die Knotenkopplung erlaubt keinen Auftrag. |
+| `rechenknoten.py` | 124 | `msg.run.node_execution_failed` | `case_id` | Der Rechenknoten hat den Auftrag abgelehnt oder die Ausführung beendet. |
+| `rechenknoten.py` | 25 | `msg.run.not_available_in_web_role` | – | Ein Startbefehl ist in dieser Etappe nur im Einzelrechnerbetrieb verfügbar. |
 
 [Getrennter Einzelstart](../verteilter-betrieb.md#erster-durchstich-einzelstart)

@@ -7,6 +7,9 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Interaktiver Installer für Web- und Rechenknoten mit gemeinsamer Ablage, lokalem Knotenschlüssel,
+  Rollenprüfung und optionalen systemd-Benutzerdiensten. [Installation](install/README.md#getrennter-betrieb)
+
 - Die Laufmappe des Einzelberichts wird ab Schemaversion 4 automatisch aus dem gespeicherten JSON in Deutsch und Englisch erzeugt. Beide Fassungen enthalten den belegten Paketstand, die Wetterherkunft, die Materialgrundlagen und eine Übersicht der Ausgaben. [Laufmappe](spec/run-report.md#laufmappe)
 
 - Fallbau: strukturierte Fachmeldungen in Deutsch und Englisch für Einzel- und Batchläufe. Der Referenzzustand 0.2 bezieht sprachunabhängige Codes für Prüfstatus, Grenzen und Materialursprung in seine Prüfsumme ein. [Fallbau](docs/i18n/sprachmodul-2b-fallbau.md#umsetzung-und-abnahme) · [Referenzzustand](spec/referenzzustand.md)

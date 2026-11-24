@@ -1,63 +1,89 @@
 #!/bin/bash
-# Prüft eine KlimaCheck-Installation, ohne etwas zu ändern. Jede Zeile ok / FEHLT / Hinweis.
-#   bash install/pruefen.sh              # Werkzeuge, Pfade, Pakete, Tests
-#   bash install/pruefen.sh --rauchtest  # zusätzlich ein PALM-Lauf im Oberflächenmodus (etwa 10 min,
-#                                        # Burntest a_ofl, wird immer neu gerechnet, braucht das Paket
-#                                        # legacy_hof)
-set -uo pipefail
-source "$(dirname "$0")/lib.sh"
-[ -f "$KC_UMGEBUNG" ] && source "$KC_UMGEBUNG"
+# Prüft die eingerichtete Rolle. --rauchtest rechnet zusätzlich den Burntest a_ofl (gesamt).
+set -euo pipefail
+H="$(cd "$(dirname "$0")" && pwd)"
+source "$H/lib.sh"
+lade_umgebung
+install_vorgaben
+case "${1:-}" in "") ;; --rauchtest)
+  [ "$KC_ROLLE" = gesamt ] || { echo "--rauchtest benötigt die Rolle gesamt." >&2; exit 2; };;
+  *) echo "Aufruf: $0 [--rauchtest]" >&2; exit 2;;
+esac
 n=0
 ok()    { printf '  ok     %s\n' "$*" | tee -a "$KC_INSTALL_LOG"; }
 fehlt() { printf '  FEHLT  %s\n' "$*" | tee -a "$KC_INSTALL_LOG"; n=$((n + 1)); }
-# Bei Fehlschlag die letzten Zeilen der Ausgabe zeigen und die ganze Ausgabe ins Protokoll schreiben
 pruef() {
+  local titel=$1; shift
   local aus; aus=$(mktemp)
-  if eval "$2" > "$aus" 2>&1; then ok "$1"
+  if "$@" > "$aus" 2>&1; then ok "$titel"
   else
-    fehlt "$1${3:+ – $3}"
+    fehlt "$titel"
     tail -n 15 "$aus" | sed 's/^/         | /'
-    { echo "--- Ausgabe: $1"; cat "$aus"; echo "---"; } >> "$KC_INSTALL_LOG"
+    { echo "--- Ausgabe: $titel"; cat "$aus"; echo "---"; } >> "$KC_INSTALL_LOG"
   fi
   rm -f "$aus"
 }
-log "Prüfung KlimaCheck-Installation, Repository $KC_REPO ($(git -C "$KC_REPO" describe --always --dirty 2>/dev/null))"
-echo "Werkzeuge"
-for w in gfortran mpif90 mpirun nf-config cmake git patch; do pruef "$w" "command -v $w" "install/01_systempakete.sh"; done
-pruef "mindestens $KC_KERNE Kerne (nproc $(nproc))" "test $(nproc) -ge $KC_KERNE" "KC_KERNE kleiner setzen und install/04_klimacheck.sh wiederholen"
-echo "PALM"
-pruef "Quelltext 25.10.1 ($KC_PALM_SRC)" "grep -qx 25.10.1 '$KC_PALM_SRC/VERSION'" "install/02_palm.sh"
-pruef "palmrun im PATH" "command -v palmrun" "source $KC_UMGEBUNG"
-pruef "Konfiguration $KC_PALM_ARBEIT/.palm.config.gfortran_default" "test -f '$KC_PALM_ARBEIT/.palm.config.gfortran_default'" "install/02_palm.sh"
-pruef "gebaut (MAKE_DEPOSITORY_gfortran_default)" "test -d '$KC_PALM_ARBEIT/MAKE_DEPOSITORY_gfortran_default'" "install/02_palm.sh"
-pruef "palm_csd ($KC_PALM_CSD)" "test -f '$KC_PALM_CSD/palm_csd.py'"
-echo "PALM-meteo"
-pruef "pmeteo in $KC_PMETEO_VENV" "test -x '$KC_PMETEO_VENV/bin/pmeteo' || test -x '$KC_PMETEO_VENV/bin/python'" "install/03_palm_meteo.sh"
-pruef "KlimaCheck-Korrekturen angewendet" "cd '$KC_PMETEO' && patch -p1 -R --dry-run -s < '$KC_REPO/install/patches/palm_meteo_25.10.1_klimacheck.patch'" "install/03_palm_meteo.sh"
-echo "KlimaCheck"
-pruef "Umgebungsdatei $KC_UMGEBUNG" "test -f '$KC_UMGEBUNG'" "install/04_klimacheck.sh"
-pruef "venv $KC_VENV mit allen Paketen" "'$KC_VENV/bin/python' -c 'import fastapi, uvicorn, netCDF4, rasterio, geopandas, fiona, pyproj, scipy, pythermalcomfort'" "scripts/venv_anlegen.sh"
-pruef "Datenordner $KC_DATEN mit projekte/ und gemeinsam/" "test -d '$KC_DATEN/projekte' && test -d '$KC_DATEN/gemeinsam'" "install/04_klimacheck.sh oder install/daten_umziehen.sh"
-pruef "Burntest-Paket legacy_hof (${KC_PAKETE:-$KC_DATEN/pakete})" "test -f '${KC_PAKETE:-$KC_DATEN/pakete}/legacy_hof/paket.json'" "install/daten_packen.sh auf dem alten Rechner"
-for pj in "$KC_DATEN"/projekte/*/projekt.json; do
-  [ -f "$pj" ] || continue
-  pd=$(dirname "$pj"); pn=$(basename "$pd")
-  pruef "Projekt $pn: Basismodell gebaut" "test -f '$pd/paket/paket.json'" "site/projekt.sh $pn basis"
-done
-pruef "Prüfsummen des Datenordners (MANIFEST.sha256)" "KC_DATEN='$KC_DATEN' '$KC_VENV/bin/python' '$KC_REPO/site/gemeinsam/scripts/daten_manifest.py' pruefen" \
-      "Ausgabe von daten_manifest.py pruefen lesen; nach gewolltem Neubau daten_manifest.py schreiben"
-echo "Tests"
-cd "$KC_REPO"
-for t in "-m unittest discover -s core/tests" "-m unittest discover -s web/tests" \
-         "-m unittest validation/palm/les_tag/test_fall_bauen.py" "-m unittest validation/palm/burntest/test_burntest.py" \
-         "-m unittest validation/palm/les_tag/test_strahlung_einfuegen.py" "-m unittest validation/palm/test_legacy_standort.py" \
-         "-m unittest discover -s site/gemeinsam/tests"; do
-  pruef "python $t" "'$KC_VENV/bin/python' $t"
-done
+patch_pruefen() {
+  patch -d "$KC_PMETEO" -p1 -R --dry-run -s < "$KC_REPO/install/patches/palm_meteo_25.10.1_klimacheck.patch"
+}
+
+log "Prüfung KlimaCheck-Installation ($KC_ROLLE), Repository $KC_REPO ($(git -C "$KC_REPO" describe --always --dirty 2>/dev/null || true))"
+pruef "Umgebungsdatei $KC_UMGEBUNG" test -f "$KC_UMGEBUNG"
+for w in python3 git; do pruef "$w" command -v "$w"; done
+if [ "$KC_ROLLE" != web ]; then
+  for w in gfortran mpif90 mpirun nf-config cmake patch; do pruef "$w" command -v "$w"; done
+  pruef "mindestens $KC_KERNE Kerne (nproc $(nproc))" test "$(nproc)" -ge "$KC_KERNE"
+  pruef "PALM-Quelltext $PALM_VERSION ($KC_PALM_SRC)" grep -Fxq "$PALM_VERSION" "$KC_PALM_SRC/VERSION"
+  pruef "palmrun im PATH" command -v palmrun
+  cfg="$KC_PALM_ARBEIT/.palm.config.gfortran_default"
+  pruef "PALM-Konfiguration $cfg" test -f "$cfg"
+  if [ "$KC_ROLLE" = rechner ]; then
+    pruef "Gemeinsame Jobpfade und lokaler PALM-Temporärordner" python3 "$H/konfiguration.py" palm-pruefen "$cfg"
+  fi
+  pruef "PALM gebaut (MAKE_DEPOSITORY_gfortran_default/palm)" test -x "$KC_PALM_ARBEIT/MAKE_DEPOSITORY_gfortran_default/palm"
+  pruef "pmeteo in $KC_PMETEO_VENV" test -x "$KC_PMETEO_VENV/bin/pmeteo"
+  pruef "PALM-meteo-Import" "$KC_PMETEO_VENV/bin/python" -c 'import palmmeteo'
+  pruef "KlimaCheck-Korrekturen in PALM-meteo" patch_pruefen
+fi
+PY="$KC_VENV/bin/python"
+export PYTHONPATH="$KC_REPO/core:$KC_REPO/web${PYTHONPATH:+:$PYTHONPATH}"
+pruef "venv $KC_VENV mit allen Paketen" "$PY" -c 'import fastapi, uvicorn, netCDF4, rasterio, geopandas, fiona, pyproj, scipy, pythermalcomfort'
+pruef "palm_csd-Baumkatalog ($KC_PALM_CSD)" "$PY" -c 'from klimacheck_core.palm_baum import gattungen; assert gattungen()'
+if [ "$KC_ROLLE" != gesamt ]; then
+  pruef "Gemeinsame Ablage und lokaler Knotenschlüssel" python3 "$H/konfiguration.py" daten
+  if [ "$KC_ROLLE" = web ]; then
+    pruef "Webanfrage GET /api/sprache/de" "$PY" "$H/konfiguration.py" web-pruefen
+  else
+    pruef "Rechendienst importierbar" "$PY" -m klimacheck_web.rechenknoten --help
+  fi
+else
+  pruef "Projektordner ($KC_DATEN/projekte)" test -d "$KC_DATEN/projekte"
+  pruef "Gemeinsamer Ordner ($KC_DATEN/gemeinsam)" test -d "$KC_DATEN/gemeinsam"
+  pruef "Burntest-Paket legacy_hof ($KC_PAKETE)" test -f "$KC_PAKETE/legacy_hof/paket.json"
+  for pj in "$KC_DATEN"/projekte/*/projekt.json; do
+    [ -f "$pj" ] || continue
+    pd=$(dirname "$pj")
+    pruef "Projekt ${pd##*/}: Basismodell gebaut" test -f "$pd/paket/paket.json"
+  done
+  pruef "Prüfsummen des Datenordners (MANIFEST.sha256)" "$PY" "$KC_REPO/site/gemeinsam/scripts/daten_manifest.py" pruefen
+
+  echo "Tests"
+  cd "$KC_REPO"
+  for s in core/tests web/tests site/gemeinsam/tests install/tests; do
+    pruef "Tests in $s" "$PY" -m unittest discover -s "$s"
+  done
+  for t in validation/palm/les_tag/test_fall_bauen.py validation/palm/burntest/test_burntest.py \
+           validation/palm/les_tag/test_strahlung_einfuegen.py validation/palm/test_legacy_standort.py; do
+    pruef "Tests in $t" "$PY" -m unittest "$t"
+  done
+fi
 if [ "${1:-}" = "--rauchtest" ]; then
   echo "Rauchtest (PALM im Oberflächenmodus, Burntest a_ofl)"
-  pruef "PALM-Lauf a_ofl fertig" "'$KC_VENV/bin/python' validation/palm/burntest/burntest.py laufen --nur a_ofl --neu && grep -q '\"status\": \"fertig\"' '$KC_PALM_ARBEIT/BURNTEST/a_ofl.json'" \
-        "siehe $KC_PALM_ARBEIT/JOBS/kb_legacy_hof_a_ofl/palmrun.log"
+  vorher=$n
+  pruef "PALM-Lauf a_ofl" "$PY" validation/palm/burntest/burntest.py laufen --nur a_ofl --neu
+  if [ "$n" -eq "$vorher" ]; then
+    pruef "PALM-Lauf a_ofl fertig" grep -q '"status": "fertig"' "$KC_PALM_ARBEIT/BURNTEST/a_ofl.json"
+  fi
 fi
 log "Prüfung beendet: $n Punkte fehlen. Protokoll $KC_INSTALL_LOG"
 exit $(( n > 0 ))

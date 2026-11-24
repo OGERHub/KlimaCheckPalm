@@ -214,6 +214,12 @@ Burmeister, C., Busche, K., Heese, I., Krüger, A., Reinbold, A., Teichmann, C.,
 
 Campbell, G. S., & Norman, J. M. (1998). *An Introduction to Environmental Biophysics* (2. Aufl.). Springer.
 
+<a id="ubuntu2404release"></a>
+
+**`ubuntu2404release`**
+
+Canonical (o. J.). *Ubuntu 24.04 LTS release notes*. https://documentation.ubuntu.com/release-notes/24.04/ — Abschnitte zur Supportdauer und zur Standard-Toolchain, am 24.11.2026 geprüft
+
 <a id="carpenter_arps2wrf"></a>
 
 **`carpenter_arps2wrf`**

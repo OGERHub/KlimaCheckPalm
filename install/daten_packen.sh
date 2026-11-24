@@ -6,6 +6,7 @@
 #   tar -xzf klimacheck_daten_<datum>.tar.gz -C <elternordner>
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
+install_vorgaben
 ziel="${1:-$PWD/klimacheck_daten_$(date +%Y-%m-%d).tar.gz}"
 cd "$(dirname "$KC_DATEN")"
 teile=()

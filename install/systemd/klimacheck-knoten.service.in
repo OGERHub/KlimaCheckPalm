@@ -1,0 +1,14 @@
+# Erstellt von install/installieren.sh
+[Unit]
+Description=KlimaCheck @NAME@
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+Environment=@UMGEBUNG@
+ExecStart=/usr/bin/bash @START@ @ROLLE@
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=default.target

@@ -31,7 +31,9 @@ class NutzerAPI(unittest.TestCase):
         self.env = patch.dict(os.environ, {'KC_PUBLIC_MODE': '1', 'KC_BENUTZER': str(self.path), 'KC_ZUGANG': 'lan_alt'})
         self.env.start()
         self.h.schule()
-        self.h.server.kontakte = besuche.Besuche()
+        kontakte = patch.object(self.h.server, 'kontakte', besuche.Besuche())
+        kontakte.start()
+        self.addCleanup(kontakte.stop)
         self.store = benutzer.Benutzer(self.path)
         self.token = benutzer.token_neu()
         self.d = {'benutzer': {'Gruppe Ä': {'token': self.token, 'profil': 'unterricht', 'sitzungsrevision': 1,
@@ -43,6 +45,7 @@ class NutzerAPI(unittest.TestCase):
     def tearDown(self):
         self.env.stop()
         self.h.tearDown()
+        self.h.doCleanups()
 
     def req(self, method, path, data=None, cookie=None, admin=False, headers=None):
         if method == 'POST' and path in ('/api/szenario','/api/szenario/import') and isinstance(data,dict):
@@ -664,7 +667,10 @@ class DirektlinkBrowser(unittest.TestCase):
             if webserver:webserver.should_exit=True
             if thread:thread.join(timeout=3)
             if sock:sock.close()
-            app.router.routes[:]=routen;h.tearDown();NutzerAPI.tearDownClass()
+            app.router.routes[:] = routen
+            h.tearDown()
+            h.doCleanups()
+            NutzerAPI.tearDownClass()
 
 
 class ProjektstartBrowser(unittest.TestCase):
@@ -731,7 +737,9 @@ class ProjektstartBrowser(unittest.TestCase):
             if thread:thread.join(timeout=3)
             if sock:sock.close()
             server.app.router.routes[:]=routen
-            h.tearDown();NutzerAPI.tearDownClass()
+            h.tearDown()
+            h.doCleanups()
+            NutzerAPI.tearDownClass()
 
 
 class Startmodus(unittest.TestCase):
@@ -867,4 +875,5 @@ class NutzerTabelle(unittest.TestCase):
             r = subprocess.run([chrom, '--headless', '--no-sandbox', '--disable-gpu', '--no-proxy-server',
                 '--disable-background-networking', '--user-data-dir='+str(Path(tmp)/'browser'), '--virtual-time-budget=6000',
                 '--dump-dom', p.as_uri()], capture_output=True, text=True, timeout=25)
-        self.assertIn('<pre id="test">BESTANDEN</pre>', r.stdout, r.stdout[-4000:])
+            self.assertEqual(r.returncode, 0, r.stderr[-1000:])
+            self.assertIn('<pre id="test">BESTANDEN</pre>', r.stdout, r.stdout[-4000:])

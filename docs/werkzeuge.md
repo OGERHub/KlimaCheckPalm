@@ -16,12 +16,14 @@ PY=.venv/bin/python                           # KlimaCheck-venv (scripts/venv_an
 
 | Werkzeug | Zweck | Standardaufruf | Doku |
 | --- | --- | --- | --- |
-| `install/installieren.sh` | alles auf einem neuen Rechner: Systempakete, PALM, PALM-meteo, venv, Prüfung | `bash install/installieren.sh --ja` (ohne Netz zu PALM: `--archiv <palm.tar.gz>`) | [install/README.md](../install/README.md) |
-| `install/01_systempakete.sh` | apt-Pakete prüfen bzw. installieren | `bash install/01_systempakete.sh` (`--ja` installiert) | ebd. |
-| `install/02_palm.sh` | PALM 25.10.1 holen (Prüfsumme), bauen, Arbeitsordner mit `gfortran_default` | `bash install/02_palm.sh` | ebd. |
+| `install/installieren.sh` | Webknoten, Rechenknoten oder Einzelrechner einrichten. Für getrennte Knoten sind systemd-Benutzerdienste möglich. | `bash install/installieren.sh` (optional `--rolle web`, `--rolle rechner` oder `--rolle gesamt`, `--archiv <palm.tar.gz>`) | [Installation](../install/README.md) · [Abnahme](../install/README.md#abnahme-auf-zwei-rechnern) |
+| `install/01_systempakete.sh` | apt-Pakete passend zur Rolle prüfen und optional installieren | `bash install/01_systempakete.sh` (`--ja` installiert fehlende Pakete) | ebd. |
+| `install/02_palm.sh` | PALM 25.10.1 holen (Prüfsumme), bauen und den Arbeitsordner einrichten. Auf dem Webknoten nur `palm_csd` entpacken. | `bash install/02_palm.sh` (nur Baumgenerator mit `--nur-csd`) | ebd. |
 | `install/03_palm_meteo.sh` | PALM-meteo mit KlimaCheck-Patch und venv | `bash install/03_palm_meteo.sh` | ebd. |
 | `install/04_klimacheck.sh` | KlimaCheck-venv und Umgebungsdatei (auch auf hal2 sinnvoll) | `bash install/04_klimacheck.sh` (`KC_KERNE=4` für weniger Kerne) | ebd. |
-| `install/pruefen.sh` | Installation prüfen, ohne etwas zu ändern: Werkzeuge, PALM, PALM-meteo, venv, Datenordner (`projekte/`, `gemeinsam/`, Basismodell je Projekt, Prüfsummen), Burntest-Paket, Tests | `bash install/pruefen.sh` (`--rauchtest`: Burntest `a_ofl` neu, etwa 10 min) | ebd. |
+| `install/pruefen.sh` | Installation der eingerichteten Rolle prüfen. Bei `gesamt` zusätzlich Bestandsdaten und Tests prüfen. | `bash install/pruefen.sh` (bei `gesamt` mit `--rauchtest` zusätzlich Burntest `a_ofl` neu rechnen) | ebd. |
+| `install/knoten_starten.sh` | Eingerichteten Web- oder Rechenknoten starten. Lädt die lokale Umgebungsdatei und prüft die gemeinsame Ablage. | `bash install/knoten_starten.sh web` oder `bash install/knoten_starten.sh rechner` (optional `--einmal` am Rechenknoten) | ebd. |
+| `install/konfiguration.py` | Gemeinsame Pfade prüfen und lokale Umgebungs-, PALM- und Dienstdateien einrichten | – (aus den Installationsskripten) | ebd. |
 | `install/daten_packen.sh` | Datenordner (Projekte, Gemeinsames, Altablage, git-Verlauf) für einen anderen Rechner packen | `bash install/daten_packen.sh` | ebd. |
 | `install/daten_umziehen.sh` | Datenordner `KC_DATEN` an einen neuen Ort verschieben und die Umgebungsdatei neu schreiben; bricht ab, wenn ein Batch läuft | `bash install/daten_umziehen.sh /datadisk/klimacheck_daten` | ebd., [Ablage](ablage.md) |
 | `install/lib.sh` | gemeinsame Vorgaben der Installationsskripte (nicht direkt aufrufen) | – | ebd. |

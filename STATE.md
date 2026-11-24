@@ -20,7 +20,7 @@ Architektur: [ARCHITECTURE.md](ARCHITECTURE.md), Physik: [SCIENCE.md](SCIENCE.md
 4. STATE und [Aufgabenliste](docs/todo-analyse.md) auf den echten Stand.
 5. Alle Tests grün (Web aus dem Repo-Wurzelordner, Core, UI), dann Tag und Pflegezweig `release/1.0.x`.
 
-Trennung Web/Rechenknoten und Leerprojekt sind Teil von 1.1. Der Branch `betrieb/web-rechenknoten` verbindet Fallbau und Einzelstart mit der dateibasierten Ausführung und Statusmeldung eines Rechenknotens. Die Installationsprüfung zeigt Anpassungsbedarf bei Rollenprüfung, Konfiguration und Rechendienst. Die Abnahme auf zwei Rechnern steht aus. [Getrennter Einzelstart](docs/verteilter-betrieb.md#erster-durchstich-einzelstart) 1.1 im selben Repository mit getrennten Sprachmodulen für Deutsch und Englisch. Der Projektname lautet KlimaCheck. [ADR 0005](docs/adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md)
+Trennung Web/Rechenknoten und Leerprojekt sind Teil von 1.1. Der Branch `betrieb/web-rechenknoten` verbindet Fallbau und Einzelstart mit der dateibasierten Ausführung und Statusmeldung eines Rechenknotens. Der interaktive Installer richtet die Rollen, die gemeinsame Ablagekonfiguration und die Benutzerdienste ein. Die Abnahme auf zwei Rechnern steht aus. [Getrennter Einzelstart](docs/verteilter-betrieb.md#erster-durchstich-einzelstart) · [Installer](install/README.md#getrennter-betrieb) 1.1 im selben Repository mit getrennten Sprachmodulen für Deutsch und Englisch. Der Projektname lautet KlimaCheck. [ADR 0005](docs/adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md)
 
 ## Einzelbericht 1.1 (Schicht 3)
 
@@ -116,9 +116,8 @@ Zurück: Sicherung `benutzer_profile.json.modell1-<Zeitstempel>` zurückkopieren
 
 Die beiden folgenden Punkte gehören seit 22.11. zu 1.1 ([ADR 0005](docs/adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md)).
 
-1. **Webserver und Rechenknoten trennen** (vordringlich nach Ausfall des Hauptservers, 21.11.): Konzept
-   [Verteilter Betrieb](docs/verteilter-betrieb.md) zur Abstimmung; Aufträge und Status als Dateien in der
-   gemeinsamen Ablage, `KC_ROLLE`, Dienst auf dem Rechenknoten.
+1. **Webserver und Rechenknoten trennen** (vordringlich nach Ausfall des Hauptservers, 21.11.):
+   Fallbau und Einzelstart mit dem Installer auf zwei Rechnern abnehmen. [Verteilter Betrieb](docs/verteilter-betrieb.md)
 2. **Leerprojekt als Standard für individuelle Zugänge** (Festlegung 21.11.; erste Anwendung der Trennung,
    [Verteilter Betrieb, Abschnitt 9](docs/verteilter-betrieb.md#9-leerprojekt-erste-anwendung)): ohne Open Data ein Quadrat von
    100 × 100 m mit leerem Ist; ein Luftbild hochladen und im Quadrat verschieben, bis es so liegt wie gewünscht,
@@ -339,7 +338,7 @@ Aufrufe aller Skripte: [Werkzeuge](docs/werkzeuge.md).
 | `validation/palm/les_tag` | Fallbau für PALM (`fall_bauen.py`: Treiber, Namelist, PALM-meteo-Konfiguration, Kernmaske), gemessene Strahlung in den dynamischen Treiber, Prüfskripte | [Methode](docs/palm/methode-les-tagesgang.md) |
 | `validation/palm/burntest` | Burntest A–D: Läufer, Matrix, Auswertung A–C | [Burntest](docs/palm/burntest.md) |
 | `web/` | Weboberfläche 1.0.0 und Batchläufer (`klimacheck_web.batch`) | [web/README.md](web/README.md), [Anleitung](docs/web/de/anleitung.md) |
-| `install/` | Einrichtung auf einem Rechner, Prüfung mit Rauchtest, Datenordner packen und umziehen; KlimaCheck-Patch für PALM-meteo (`install/patches`, GPL-3.0-or-later) | [install/README.md](install/README.md) |
+| `install/` | Rollenabhängige Einrichtung und Prüfung, Benutzerdienste für getrennte Knoten, Rauchtest für Einzelrechner, Datenwerkzeuge und PALM-meteo-Patch | [install/README.md](install/README.md) |
 | `scripts/` | Literaturliste, Dokumentationsprüfung, venv | [Werkzeuge](docs/werkzeuge.md) |
 
 ## Software 2. Tests
@@ -354,7 +353,8 @@ Gezählt am 15.11.2026 in einer Umgebung nur mit numpy (übersprungen = braucht 
 | `validation/palm/burntest` | 14 | 13 bestanden, 1 übersprungen |
 | `validation/palm/les_tag/test_fall_bauen.py`, `test_strahlung_einfuegen.py`, `validation/palm/test_legacy_standort.py` | – | brauchen netCDF4, pyproj |
 
-Vollständig mit der Repo-venv auf dem Rechenrechner: `bash install/pruefen.sh`.
+Die vollständige Prüfung im Einzelrechnerbetrieb läuft mit der Repo-venv über `bash install/pruefen.sh`.
+Für Web- und Rechenknoten prüft der Befehl die jeweilige Installation und die gemeinsame Ablage.
 
 ## Software 3. Programme außerhalb des Repositoriums
 
@@ -364,8 +364,9 @@ Vollständig mit der Repo-venv auf dem Rechenrechner: `bash install/pruefen.sh`.
 | PALM-meteo | aus PALM 25.10.1 (`packages/dynamic_driver/palm_meteo`) | `~/dev/_palm_meteo` mit `.venv` | `install/patches/palm_meteo_25.10.1_klimacheck.patch` (Zeitreihen mit mehr als zwei Zeitpunkten, Streckung wie PALM) |
 | palm_csd | aus PALM 25.10.1 | `KC_PALM_CSD` | keine; zur Laufzeit geladen |
 
-Einrichtung: `install/02_palm.sh`, `install/03_palm_meteo.sh`. PALM und PALM-meteo (GPLv3) liegen
-nicht im Repository ([ADR 0002](docs/adr/0002-palm-vorrang.md)).
+Die Einrichtung verwendet `install/02_palm.sh` und `install/03_palm_meteo.sh`. Auf dem Webknoten
+richtet der Installer nur `palm_csd` aus der PALM-Software ein. PALM und PALM-meteo (GPLv3) liegen
+außerhalb des Repositorys. [Installationsanleitung](install/README.md#getrennter-betrieb) · [ADR 0002](docs/adr/0002-palm-vorrang.md)
 
 ## Software 4. Wie ein Fall entsteht
 
