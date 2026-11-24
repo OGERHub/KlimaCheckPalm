@@ -1,6 +1,6 @@
 # Roadmap für Schicht 3 – Berichte und Exporte
 
-Stand 22.11.2026, Ausgangscommit `2e6cf41`. Die erste Umsetzung betrifft den Einzelbericht. Die Laufmappe folgt als eigenes Ticket. Die folgenden Etappen betreffen Vergleichsberichte, QGIS-Analyseexport sowie Web, Ablage und Altbestand. [Sprachmodul-Plan](sprachmodul-plan.md#reihenfolge) · [i18n-Prüfbericht](i18n-todo.md) · [ADR 0005](../adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md)
+Planungsstand 22.11.2026, Ausgangscommit `2e6cf41`. Die erste Umsetzung betraf den Einzelbericht. Die Laufmappe wurde als eigenes Ticket umgesetzt. Die folgenden Etappen betreffen Vergleichsberichte, QGIS-Analyseexport sowie Web, Ablage und Altbestand. [Sprachmodul-Plan](sprachmodul-plan.md#reihenfolge) · [i18n-Prüfbericht](i18n-todo.md) · [ADR 0005](../adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md)
 
 ## 1. Berichtsvertrag vor dem ersten Ticket
 
@@ -68,7 +68,9 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest \
 
 ### Folge-Ticket – Laufmappe
 
-Paketstand, Wetterherkunft, Materialgrundlagen und Ausgabeverzeichnis in den strukturierten Bericht übernehmen und in beiden Sprachen rendern. Die Belegart bleibt sichtbar. Insbesondere unterscheiden die JSON- und HTML-Fassungen eine Zuordnung nach Bauzeit von einem Beleg per Prüfsumme. [Laufmappe](../../web/klimacheck_web/laufmappe.py) · [Berichtszuordnung](codes-bericht.csv)
+Schemaversion 4 speichert Paketstand, Wetterherkunft, Materialgrundlagen und Ausgaben im Bericht und rendert daraus beide Sprachfassungen. Der Ablagebefehl erzeugt das Paket automatisch für neue Läufe. Für vorhandene Läufe kann der Bericht mit dem gleichen Generator erstellt werden. [Laufmappe im Berichtsvertrag](../../spec/run-report.md#laufmappe) · [Berichtszuordnung](codes-bericht.csv)
+
+Die Erzeugung wurde ausgehend von `5658785` mit den Berichtserweiterungen an `kc_liebig_ist_3` (LES, Zuordnung nach Bauzeit) und `kc_steinmuehle_ist_ofl_3` (Oberflächenmodus, Material-Prüfsumme und Herkunft der Messreihe aus dem gespeicherten Webprofil) geprüft. Für beide Fälle wurden JSON und beide HTML-Fassungen als `v4_r1` erzeugt und anhand der Paketmanifeste geprüft.
 
 ## 3. Vergleichsbericht
 

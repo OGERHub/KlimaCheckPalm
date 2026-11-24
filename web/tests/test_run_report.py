@@ -177,7 +177,7 @@ class SingleRunReport(unittest.TestCase):
     def test_catalog_gaps_prevent_publication(self):
         self.prepare()
         de = sprachmodul.laden("de")
-        for key in ("quantity.tsurf.title", "report.column.averaging"):
+        for key in ("quantity.tsurf.title", "report.column.averaging", "report.sheet.materials"):
             en = sprachmodul.laden("en").copy()
             en.pop(key)
             with self.subTest(key=key), patch.object(sprachmodul, "laden", side_effect={"de": de, "en": en}.__getitem__):
@@ -290,6 +290,7 @@ class SingleRunReport(unittest.TestCase):
         self.prepare()
         target = run_report.create_report(self.job, "demo", self.output)
         data = json.loads((target / f"{target.name}.json").read_text())
+        self.assertIsNotNone(data.pop("run_sheet"))
         data["schema_version"] = 1
         metrics = data["metrics"]
         del metrics["unavailable"]
@@ -301,6 +302,47 @@ class SingleRunReport(unittest.TestCase):
         earlier = report_data.RunReport.model_validate_json(json.dumps(data))
         self.assertEqual(earlier.schema_version, 1)
         self.assertIn("quantity-tsurf", run_report.render(earlier, "de"))
+
+    def test_run_sheet_uses_saved_values_for_both_languages(self):
+        self.prepare()
+        build = json.loads(self.build_record.read_text())
+        build["antrieb"] = {"t_min": 18.5, "wind_10m": 1.5}
+        build["art"] = "paket"
+        self.build_record.write_text(json.dumps(build))
+        snapshot = self.job / "demo_paketstand"
+        snapshot.mkdir()
+        (snapshot / "rezept.json").write_text(json.dumps({"titel": "Test & Hof"}))
+        materials = snapshot / "materialien.json"
+        materials.write_text(json.dumps({"boden": {"101": {
+            "name": "Belegtes Pflaster", "albedo": 0.375, "herkunft": "ENVI-met PROFILE/X",
+            "schichten": [{"art": "pavement", "lambda_h": 1.25, "rho_c": 2200000}]
+        }}}))
+        (self.job / "demo_szenario.json").write_text(json.dumps({"massnahmen": [{"material": "pflaster_standard"}]}))
+        target = run_report.create_report(self.job, "demo", self.output)
+        report = self.read_report(target)
+        sheet = report.run_sheet
+        self.assertEqual(report.schema_version, 4)
+        self.assertEqual(sheet.package.basis, "build_snapshot")
+        self.assertEqual(sheet.weather.fields["min_temperature_c"], 18.5)
+        self.assertEqual((sheet.materials[0].albedo, sheet.materials[0].layers[0].conductivity_w_m_k), (0.375, 1.25))
+        material_source = next(s for s in sheet.sources if s.path.endswith("materialien.json"))
+        self.assertEqual(material_source.sha256, checksum(materials))
+        self.assertIn("OUTPUT/demo_xy.000.nc", sheet.output_files)
+        materials.write_text("{}")
+        for lang, heading, value in (("de", "Materialgrundlagen", "0,375"), ("en", "Material inputs", "0.375")):
+            html = run_report.render(report, lang)
+            self.assertEqual(html, (target / f"{target.name}.{lang}.html").read_text())
+            self.assertIn(f"<h2>{heading}</h2>", html)
+            self.assertIn(f"<td>{value}</td>", html)
+            self.assertIn("Test &amp; Hof", html)
+            self.assertIn("ENVI-met PROFILE/X", html)
+        data = report.model_dump(mode="json")
+        data.pop("run_sheet")
+        with self.assertRaisesRegex(ValidationError, "run sheet"):
+            report_data.RunReport.model_validate_json(json.dumps(data))
+        data["schema_version"] = 3
+        earlier = report_data.RunReport.model_validate_json(json.dumps(data))
+        self.assertNotIn("run-sheet-materials", run_report.render(earlier, "en"))
 
     def add_air(self, path, names, values, heights=(0.5, 1.5)):
         """theta and wind inputs; the result map reader needs a rectangular core."""

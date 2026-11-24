@@ -66,11 +66,11 @@ Die vorgesehene Ablageregel unterscheidet umbenannte Dateien mit identischer Pr�
 
 ## Offene Arbeiten und prüfbare Ergebnisse
 
-Schicht 3 beginnt nach Klärung des Eingabevertrags und der fachlichen Abnahme mit dem Einzelbericht. Die Laufmappe folgt als eigenes Ticket. Das Fallformular ist ein eigener Arbeitsstrang der Oberfläche (Schicht 1). [ADR 0005](../adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md) · [i18n-Prüfrunden](README.md) · [Sprachmodul-Plan](sprachmodul-plan.md#reihenfolge) · [Roadmap für Schicht 3](roadmap-schicht-3.md)
+Schicht 3 begann mit dem Einzelbericht. Die Laufmappe ist seit Schemaversion 4 in beiden Sprachfassungen enthalten. Das Fallformular ist ein eigener Arbeitsstrang der Oberfläche (Schicht 1). [ADR 0005](../adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md) · [i18n-Prüfrunden](README.md) · [Sprachmodul-Plan](sprachmodul-plan.md#reihenfolge) · [Roadmap für Schicht 3](roadmap-schicht-3.md)
 
 | Arbeit | Prüfergebnis |
 | --- | --- |
-| Den Einzelbericht in Deutsch und Englisch liefern (Schicht 3). | Zwei vorhandene Läufe liefern je geprüftes JSON und zwei daraus gerenderte HTML-Fassungen. Kennzahlen, Zeitbezug, Herkunft, Vollständigkeit beider Kataloge und Prüfsummen der Originaldateien werden nach der Roadmap geprüft. |
+| Einzelbericht und Laufmappe in Deutsch und Englisch (Schicht 3, umgesetzt). | Zwei vorhandene Läufe liefern je geprüftes JSON und zwei daraus gerenderte HTML-Fassungen. Die Roadmap dokumentiert die Prüfungen der Kennzahlen, des Zeitbezugs, der Herkunft und der Prüfsummen. |
 | Den Meldungskatalog für die Integration vervollständigen. | Der Abgleich verwendet aktuelle Fundstellen mit vollständigem Repo-Pfad. Jeder aktive Code hat einen dokumentierten Parametervertrag. Tests prüfen die Form der API-Antwort, die Katalogschlüssel beider Sprachen, die Platzhalter und die Trennung öffentlicher Parameter von Protokolldetails. |
 | Einen Ablauf im Fallformular durchgängig in Deutsch und Englisch anschließen (Schicht 1). | Die Auswahl steuert Feldbezeichnung, Kurz- und Langhilfe sowie dieselbe Validierungsmeldung in beiden Sprachen. Der Sprachwechsel lässt numerische Werte, Einheiten und Feldcodes gleich. HTML gibt die gewählte Sprache an. |
 | Die Sprachmodule und die Laufzeitumstellung auf die übrigen Abläufe ausweiten. | Beide Kernsprachen bestehen die Vollständigkeitsprüfung gegen die tatsächlich verwendeten Schlüssel. Navigation, Anmeldung, Administration, Szenario, Lauf, Batch und Ergebnisse sind in beiden Sprachen bedienbar. Die Fachbegriffe sind in beiden Katalogen fachlich durchgesehen. |

@@ -9,7 +9,7 @@ from pathlib import Path, PurePosixPath
 from typing import Literal
 
 import numpy as np
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, FiniteFloat, ValidationError, field_validator, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, FiniteFloat, JsonValue, ValidationError, field_validator, model_validator
 
 from . import ergebnisse
 from .bericht import sha256, statistik
@@ -18,9 +18,10 @@ from klimacheck_core import fallrezept
 
 
 CASE_ID = r"^[A-Za-z0-9_]{1,80}$"
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 DERIVED = ("theta", "wind", "utci")
 EXTRA = {2: {"bio_mrt", "ta2m"}, 3: {"bio_mrt", "ta2m", *DERIVED}}
+EXTRA[4] = EXTRA[3]
 TIME_FIELDS = ("time_s", "axis_origin_utc", "timestamp_utc", "local_time_h")
 TIME_UNITS = re.compile(r"^seconds?(?:\s+since\b|$)", re.IGNORECASE)
 EXPLICIT_OFFSET = re.compile(
@@ -258,17 +259,88 @@ class Metrics(Record):
     unavailable: dict[Literal["bio_mrt", "ta2m", "theta", "wind", "utci"], QuantityIssue] = Field(default_factory=dict)
 
 
+PackageBasis = Literal["build_snapshot", "material_checksum", "build_time", "not_package_run", "package_missing",
+                       "checksum_mismatch", "build_time_missing", "changed_without_backup"]
+PackageField = Literal["id", "title", "method", "origin", "built", "commit", "envimet_model", "addendum",
+                       "water_temperature_c", "water_temperature_source", "parameter_files", "location",
+                       "cell_counts", "tree_count", "surface_assignments", "building_assignments"]
+WeatherField = Literal["min_temperature_c", "max_temperature_c", "min_humidity_pct", "max_humidity_pct",
+                       "wind_10m_m_s", "wind_direction_deg", "roughness_m", "series_start_utc",
+                       "series_end_utc", "radiation_forcing", "minimum_wind_m_s"]
+ArchiveItem = Literal["report", "inputs", "package_snapshot", "scenario_package", "analysis", "manifest",
+                      "note", "raw_package"]
+SheetContext = Literal["job", "project_data", "repository"]
+
+
+class SheetSource(Source):
+    context: SheetContext
+
+
+class PackageSheet(Record):
+    basis: PackageBasis
+    build_time_utc: AwareDatetime | None = None
+    fields: dict[PackageField, JsonValue]
+    notes: dict[Literal["warnings", "corrections", "findings"], int | list[JsonValue]]
+
+
+class WeatherSheet(Record):
+    kind: Literal["measured_series", "ideal_profile", "unknown"]
+    name: str | None
+    fields: dict[WeatherField, JsonValue]
+    station: str | None = None
+    origin_text: str | None = None
+    origin_basis: Literal["web_profile", "series_name"] | None = None
+
+
+class MaterialLayer(Record):
+    kind: Literal["pavement", "soil", "construction"]
+    name: str | None = None
+    thickness_m: FiniteFloat | None = None
+    conductivity_w_m_k: FiniteFloat | None = None
+    heat_capacity_j_m3_k: FiniteFloat | None = None
+    saturated_water_fraction: FiniteFloat | None = None
+    field_capacity: FiniteFloat | None = None
+
+
+class SheetMaterial(Record):
+    kind: Literal["package_surface", "package_building", "catalogue"]
+    code: str
+    name: str
+    origin: str | None = None
+    palm_type: str | None = None
+    palm_ids: dict[str, int] = Field(default_factory=dict)
+    assumption: bool = False
+    albedo: FiniteFloat | None = None
+    emissivity: FiniteFloat | None = None
+    roughness_m: FiniteFloat | None = None
+    window_fraction: FiniteFloat | None = None
+    leaf_area_index: FiniteFloat | None = None
+    layers: list[MaterialLayer] = Field(default_factory=list)
+
+
+class RunSheet(Record):
+    package: PackageSheet
+    weather: WeatherSheet
+    materials: list[SheetMaterial]
+    output_files: list[str]
+    archive_contents: list[ArchiveItem]
+    sources: list[SheetSource]
+
+
 class RunReport(Record):
-    schema_version: Literal[1, 2, 3]
+    schema_version: Literal[1, 2, 3, 4]
     report_version: int = Field(ge=1)
     created_at_utc: AwareDatetime
     run: Run
     metrics: Metrics
     limitations: list[Literal["surface_mode_relative_only", "metrics_core_area_output_height"]]
+    run_sheet: RunSheet | None = None
 
     @model_validator(mode="after")
     def check_quantities(self):
-        present = {key for key in EXTRA[3] if getattr(self.metrics.quantities, key) is not None}
+        if (self.schema_version >= 4) != (self.run_sheet is not None):
+            raise ValueError("The run sheet belongs to schema version 4")
+        present = {key for key in EXTRA[SCHEMA_VERSION] if getattr(self.metrics.quantities, key) is not None}
         missing = set(self.metrics.unavailable)
         expected = EXTRA.get(self.schema_version, set())
         if present & missing or present | missing != expected:
@@ -286,6 +358,7 @@ class JobSources:
     def __init__(self, job: Path):
         self.job = job.resolve(strict=True)
         self.files: dict[str, Source] = {}
+        self.references: dict[tuple[SheetContext, str], tuple[Path, Path, SheetSource]] = {}
 
     def identify(self, path: Path) -> Source:
         path.resolve(strict=True).relative_to(self.job)
@@ -300,6 +373,18 @@ class JobSources:
             path.resolve(strict=True).relative_to(self.job)
             if sha256(path) != source.sha256:
                 raise ValueError(f"Source changed during report creation: {name}")
+        for root, path, source in self.references.values():
+            path.resolve(strict=True).relative_to(root)
+            if sha256(path) != source.sha256:
+                raise ValueError(f"Source changed during report creation: {source.context}/{source.path}")
+
+    def reference(self, path: Path, context: SheetContext, root: Path) -> SheetSource:
+        root = root.resolve(strict=True)
+        name = path.resolve(strict=True).relative_to(root).as_posix()
+        key = context, name
+        if key not in self.references:
+            self.references[key] = root, path, SheetSource(context=context, path=name, sha256=sha256(path))
+        return self.references[key][2]
 
 
 def read_run(sources: JobSources, case_id: str) -> Run:
@@ -721,6 +806,8 @@ def read_metrics(sources: JobSources, run: Run) -> Metrics:
 
 
 def collect(sources: JobSources, case_id: str, report_version: int) -> RunReport:
+    from .report_sheet import collect_sheet
+
     if not re.fullmatch(CASE_ID, case_id):
         raise ValueError("Invalid case ID")
     run = read_run(sources, case_id)
@@ -729,7 +816,7 @@ def collect(sources: JobSources, case_id: str, report_version: int) -> RunReport
         limitations.append("surface_mode_relative_only")
     return RunReport(
         schema_version=SCHEMA_VERSION, report_version=report_version, created_at_utc=datetime.now(timezone.utc), run=run,
-        metrics=read_metrics(sources, run), limitations=limitations,
+        metrics=read_metrics(sources, run), limitations=limitations, run_sheet=collect_sheet(sources, run),
     )
 
 

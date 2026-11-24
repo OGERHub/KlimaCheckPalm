@@ -1,11 +1,11 @@
-# Einzelbericht 1.1 – Schemaversionen 1 bis 3
+# Einzelbericht 1.1 – Schemaversionen 1 bis 4
 
-Der Bericht erzeugt Kennzahlen für einen vorhandenen 1.0-Job. Er speichert einen
+Der Bericht erzeugt Kennzahlen für vorhandene KlimaCheck-Jobs. Er speichert einen
 validierten JSON-Bericht und rendert Deutsch und Englisch aus derselben Datei.
 Schemaversion 1 enthält die Oberflächentemperatur. Schemaversion 2 ergänzt die
 mittlere Strahlungstemperatur und die Lufttemperatur in 2 m Höhe. Schemaversion 3
-ergänzt Θ, Wind und UTCI. Alle Fassungen lassen sich einlesen. Die Roadmap führt die weiteren Kennzahlen, Laufmappe,
-Vergleiche und Webintegration. [Roadmap für Schicht 3](../docs/i18n/roadmap-schicht-3.md)
+ergänzt Θ, Wind und UTCI. Schemaversion 4 ergänzt die zweisprachige Laufmappe.
+Alle Fassungen lassen sich einlesen. [Roadmap für Schicht 3](../docs/i18n/roadmap-schicht-3.md)
 
 ## Datenvertrag
 
@@ -61,10 +61,40 @@ Vergleiche und Webintegration. [Roadmap für Schicht 3](../docs/i18n/roadmap-sch
   Fenster. PALM 25.10.1 (`d0c15822`), `netcdf_interface_mod.f90`, Abschnitt `xy`,
   schreibt `time_avg` direkt aus der konfigurierten `averaging_interval`.
   [Zeitangaben in der Anleitung](../docs/web/de/anleitung.md)
-- Verwendete Originaldateien werden mit ihrem Pfad relativ zum Jobordner und
-  SHA-256 belegt. Die Erzeugung prüft diese Hashes vor dem Lesen und unmittelbar
-  vor Ausgabe des Berichts erneut. Der Oberflächenmodus erhält den
-  Aussagegrenzencode `surface_mode_relative_only`.
+- Originaldateien der Kennzahlen werden mit ihrem Pfad relativ zum Jobordner und
+  SHA-256 belegt. Die Laufmappe nennt zusätzlich den Bezug für relative Pfade
+  außerhalb des Jobordners. Die Erzeugung ermittelt diese Hashes vor dem Lesen
+  und prüft sie unmittelbar vor Ausgabe des Berichts erneut. Der Oberflächenmodus
+  erhält den Aussagegrenzencode `surface_mode_relative_only`.
+
+## Laufmappe
+
+`run_sheet` ist ab Schemaversion 4 Pflicht. Das Feld ergänzt den Bericht um die
+Eingaben, die Materialgrundlagen und eine Übersicht der Ausgaben.
+
+- `package` nennt den Standortpaketstand und die Belegart. Vorrang hat die beim
+  Fallbau abgelegte Paketkopie. Für historische Fälle kann die Prüfsumme aus
+  dem Fallrezept den Stand der `materialien.json` bestätigen. Sie gilt für diese
+  Datei. Eine Zuordnung nach Bauzeit ist eine Rekonstruktion. Kann kein Stand
+  zugeordnet werden, nennt der Bericht den Grund.
+- `weather` enthält den Antriebstyp und die vorhandenen Wetterparameter. Bei
+  Messreihen stehen dort auch Station, Zeitraum und die zugeordnete Herkunft,
+  soweit verfügbar. Die Zuordnung erfolgt über das gespeicherte Webprofil oder
+  einen eindeutigen Namen der Messreihe. Die Kopie der Messreihe im Job belegt
+  die verwendeten Werte. Übernommene Herkunftstexte und Paketnotizen erscheinen
+  in der Originalsprache.
+- `materials` enthält die Materialangaben des zugeordneten Paketstands und
+  gegebenenfalls ausgewiesene Referenzwerte aus dem Materialkatalog. Der
+  gespeicherte PALM-Treiber ist der Beleg für die verwendeten Modellwerte.
+- `output_files` listet die vorgefundenen NetCDF-Dateien. `archive_contents`
+  erklärt die Ablagestruktur. Welche Bestandteile tatsächlich abgelegt wurden,
+  steht im Ablagemanifest.
+- `sources` belegt die zusätzlich gelesenen Dateien mit SHA-256 und relativem
+  Pfad. `context` bestimmt den Bezugspunkt (`job`, `project_data` oder `repository`).
+
+Beide HTML-Fassungen lesen die Laufmappe aus dem gespeicherten JSON. Die
+Überschriften, Feldnamen, Einheitenanzeigen und Einordnungen stammen aus den
+Sprachkatalogen. Ein fehlender Schlüssel in DE oder EN bricht die Erzeugung ab.
 
 ## Aufruf und Artefakte
 
@@ -78,7 +108,7 @@ PYTHONPATH=web python3 -m klimacheck_web.run_report <fall>
 `--output-dir <ziel>` setzt das Ziel für den Aufruf. Die Vorgabe ist `KC_REPORTS`,
 sonst `KC_DATEN/berichte/`.
 Das Ziel liegt außerhalb des Quelljobs. Der Aufruf erzeugt dort einen Ordner
-mit dem Stamm `<case_id>_report_v3_r1` sowie gleichnamige Dateien mit
+mit dem Stamm `<case_id>_report_v4_r1` sowie gleichnamige Dateien mit
 `.json`, `.de.html`, `.en.html` und `.sha256`. Die drei Inhalte werden in der
 Manifestdatei mit SHA-256 nachgewiesen. Beide HTML-Fassungen werden nach
 erneuter Validierung des gespeicherten JSON aus diesem erzeugt. Für alle in

@@ -15,6 +15,7 @@ from pydantic import ValidationError
 
 from . import sprachmodul
 from .report_data import CASE_ID, SCHEMA_VERSION, AveragingIssue, JobSources, QuantityIssue, RunReport, TimeIssue, collect, sha256
+from .report_sheet import TEXT_KEYS as SHEET_TEXT_KEYS, render_sheet
 
 from klimacheck_core import ablage
 
@@ -43,7 +44,7 @@ TEXT_KEYS = {
     "report.height.diagnostics_2m_10m", "report.method", "report.inputs", "report.algorithm.klimacheck_komfort_utci",
 } | {f"report.method.{key}" for key in METHODS} | set(QUANTITY_TITLE_KEYS.values()) | {f"report.column.{key}" for key in COLUMNS} | {
     f"report.reason.{key}" for issue in (TimeIssue, AveragingIssue, QuantityIssue) for key in get_args(issue)
-}
+} | SHEET_TEXT_KEYS
 
 
 def check_catalogs() -> None:
@@ -90,8 +91,11 @@ def render(report: RunReport, language: str) -> str:
         term("report.issued", escape(report.created_at_utc.isoformat())),
         term("report.build_origin", escape(run.case.origin_utc.isoformat()) if run.case.origin_utc else text("report.not_available")),
         term("report.recipe", str(run.case_recipe.version) if run.case_recipe else text("report.reason.recipe_missing")),
-        f"</dl><h2>{text('report.metrics')}</h2>",
+        "</dl>",
     ]
+    if report.run_sheet is not None:
+        parts.append(render_sheet(report.run_sheet, language, text, number))
+    parts.append(f"<h2>{text('report.metrics')}</h2>")
     sources = {run.case.source.path: run.case.source}
     if run.case_recipe is not None:
         sources[run.case_recipe.source.path] = run.case_recipe.source
@@ -168,6 +172,12 @@ def render(report: RunReport, language: str) -> str:
     )
     parts.extend(f"<tr><td>{escape(source.path)}</td><td><code>{source.sha256}</code></td></tr>"
                  for source in sources.values())
+    if report.run_sheet is not None:
+        for source in report.run_sheet.sources:
+            if source.context == "job" and source.path in sources:
+                continue
+            root = text(f"report.sheet.context.{source.context}")
+            parts.append(f"<tr><td>{root} · {escape(source.path)}</td><td><code>{source.sha256}</code></td></tr>")
     parts.append("</tbody></table></body></html>")
     return "\n".join(parts) + "\n"
 

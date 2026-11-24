@@ -7,6 +7,8 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Die Laufmappe des Einzelberichts wird ab Schemaversion 4 automatisch aus dem gespeicherten JSON in Deutsch und Englisch erzeugt. Beide Fassungen enthalten den belegten Paketstand, die Wetterherkunft, die Materialgrundlagen und eine Übersicht der Ausgaben. [Laufmappe](spec/run-report.md#laufmappe)
+
 - Fallbau: strukturierte Fachmeldungen in Deutsch und Englisch für Einzel- und Batchläufe. Der Referenzzustand 0.2 bezieht sprachunabhängige Codes für Prüfstatus, Grenzen und Materialursprung in seine Prüfsumme ein. [Fallbau](docs/i18n/sprachmodul-2b-fallbau.md#umsetzung-und-abnahme) · [Referenzzustand](spec/referenzzustand.md)
 
 - Oberflächensprache (Schicht 1, erster Ablauf): Sprachwahl DE/EN im Fallformular für Tag, Modus, Sonnenhöhe und LES-Fenster mit Kurz- und Langhilfe und gleicher Zahlenprüfmeldung; Katalog über `/api/sprache/<code>` (`static/sprache.js`). [Stand und Muster](docs/i18n/i18n-todo.md#schicht-1-stand-und-muster-zum-weitermachen)

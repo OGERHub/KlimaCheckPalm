@@ -20,6 +20,7 @@ import html
 import json
 import re
 import os
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -70,33 +71,68 @@ def paketordner(job: Path, fall: str, fj: dict) -> Path | None:
     return None
 
 
-def paketstand(job: Path, fall: str, fj: dict) -> dict:
-    """Ordner mit den Textdateien des Pakets im Stand dieses Laufs und wie das belegt ist."""
+@dataclass(frozen=True)
+class Paketbezug:
+    ordner: Path | None
+    art: str
+    bauzeit: datetime | None = None
+    material_sha256: str | None = None
+    aktuell: bool = False
+
+
+def paketbezug(job: Path, fall: str, fj: dict, *, daten: Path | None = None) -> Paketbezug:
+    """Paketstand und Belegart für den alten und den zweisprachigen Bericht ermitteln."""
+    def erlaubt(pfad: Path, wurzel: Path) -> bool:
+        return daten is None or pfad.resolve().is_relative_to(wurzel.resolve())
+
     eigen = job / f"{fall}_paketstand"
-    if eigen.is_dir():
-        return {"ordner": eigen, "beleg": "Kopie beim Fallbau (<fall>_paketstand/)"}
+    if eigen.is_dir() and erlaubt(eigen, job):
+        return Paketbezug(eigen, "build_snapshot")
     paket = paketordner(job, fall, fj)
-    if paket is None:
-        return {"ordner": None, "beleg": "kein Standortpaket gefunden" if fj.get("art") == "paket" else "kein Paketlauf"}
-    sich = sorted((paket.parent / ".sicherung").glob(f"{paket.name}_*")) if (paket.parent / ".sicherung").is_dir() else []
+    if paket is None or daten is not None and not erlaubt(paket, daten):
+        return Paketbezug(None, "package_missing" if fj.get("art") == "paket" else "not_package_run")
+    sich = [p for p in sorted((paket.parent / ".sicherung").glob(f"{paket.name}_*"))
+            if p.is_dir() and erlaubt(p, daten or paket.parent)]
     pr = (_js(job / f"{fall}_rezept.json") or {}).get("pruefsummen") or {}
     soll = next((v for k, v in pr.items() if k.endswith("/materialien.json")), None)
     if soll:
         for d in [paket] + sich[::-1]:
-            if (d / "materialien.json").is_file() and _sha(d / "materialien.json") == soll:
-                return {"ordner": d, "beleg": f"Prüfsumme aus dem Fallrezept stimmt ({'aktuelles Paket' if d == paket else d.name})"}
-        return {"ordner": None, "beleg": "Prüfsumme aus dem Fallrezept passt zu keinem vorhandenen Paketstand: nicht mehr belegbar"}
+            datei = d / "materialien.json"
+            if datei.is_file() and erlaubt(datei, daten or d) and _sha(datei) == soll:
+                return Paketbezug(d, "material_checksum", material_sha256=soll, aktuell=d == paket)
+        return Paketbezug(None, "checksum_mismatch")
     if not (job / f"{fall}_fall.json").exists():
-        return {"ordner": None, "beleg": "Bauzeit unbekannt: nicht belegbar"}
+        return Paketbezug(None, "build_time_missing")
     bau = datetime.fromtimestamp((job / f"{fall}_fall.json").stat().st_mtime, timezone.utc).astimezone(ORTSZEIT)
     for d in sich:
         m = re.search(r"_(\d{8}-\d{6})$", d.name)
         if m and datetime.strptime(m.group(1), "%Y%m%d-%H%M%S").replace(tzinfo=ORTSZEIT) > bau:
-            return {"ordner": d, "beleg": f"nach Bauzeit {bau:%d.%m.%Y %H:%M} zugeordnet: {d.name} (kein Prüfsummenbeleg)"}
-    if (paket / "materialien.json").exists() and \
-            datetime.fromtimestamp((paket / "materialien.json").stat().st_mtime, timezone.utc) > bau:
-        return {"ordner": None, "beleg": "Paket nach dem Bau geändert, keine Sicherung des alten Stands: nicht mehr belegbar"}
-    return {"ordner": paket, "beleg": f"nach Bauzeit {bau:%d.%m.%Y %H:%M}: aktuelles Paket (kein Prüfsummenbeleg)"}
+            return Paketbezug(d, "build_time", bauzeit=bau)
+    datei = paket / "materialien.json"
+    if datei.exists() and erlaubt(datei, daten or paket) and datetime.fromtimestamp(datei.stat().st_mtime, timezone.utc) > bau:
+        return Paketbezug(None, "changed_without_backup", bauzeit=bau)
+    return Paketbezug(paket, "build_time", bauzeit=bau, aktuell=True)
+
+
+def paketstand(job: Path, fall: str, fj: dict) -> dict:
+    """Kompatibilitätsdarstellung für die deutschen Berichte."""
+    bezug = paketbezug(job, fall, fj)
+    if bezug.art == "build_time":
+        paket = ": aktuelles Paket" if bezug.aktuell else f" zugeordnet: {bezug.ordner.name}"
+        beleg = f"nach Bauzeit {bezug.bauzeit:%d.%m.%Y %H:%M}{paket} (kein Prüfsummenbeleg)"
+    elif bezug.art == "material_checksum":
+        paket = "aktuelles Paket" if bezug.aktuell else bezug.ordner.name
+        beleg = f"Prüfsumme aus dem Fallrezept stimmt ({paket})"
+    else:
+        beleg = {
+            "build_snapshot": "Kopie beim Fallbau (<fall>_paketstand/)",
+            "package_missing": "kein Standortpaket gefunden",
+            "not_package_run": "kein Paketlauf",
+            "checksum_mismatch": "Prüfsumme aus dem Fallrezept passt zu keinem vorhandenen Paketstand: nicht mehr belegbar",
+            "build_time_missing": "Bauzeit unbekannt: nicht belegbar",
+            "changed_without_backup": "Paket nach dem Bau geändert, keine Sicherung des alten Stands: nicht mehr belegbar",
+        }[bezug.art]
+    return {"ordner": bezug.ordner, "beleg": beleg}
 
 
 def _daten(paket: Path | None) -> Path | None:
@@ -141,6 +177,22 @@ def _paket_html(stand: dict, paket: Path | None) -> str:
     return "".join(t)
 
 
+def reihenquelle(daten: Path | None, kennung: str | None, name: str) -> tuple[Path | None, str | None]:
+    if daten is None:
+        return None, None
+    if kennung:
+        p = daten / kennung
+        if p.is_file() and p.resolve().is_relative_to(daten.resolve()):
+            return p, "web_profile"
+    stamm = re.sub(r"^reihe_", "", name)
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", stamm):
+        return None, None
+    treffer = [p for muster in ("projekte/*/klima/**", "gemeinsam/klima/**")
+               for p in daten.glob(f"{muster}/{stamm}_protokoll.json")
+               if p.is_file() and ".sicherung" not in p.parts and p.resolve().is_relative_to(daten.resolve())]
+    return (treffer[0], "series_name") if len(treffer) == 1 else (None, None)
+
+
 def _wetter_html(job: Path, fall: str, fj: dict, daten: Path | None) -> str:
     name = fj.get("antrieb_name") or "heisser_tag"
     t = []
@@ -148,16 +200,10 @@ def _wetter_html(job: Path, fall: str, fj: dict, daten: Path | None) -> str:
     if reihe:
         t.append(_tab(["Angabe", "Wert"], [[_e(k), _e(v)] for k, v in reihe.items()]))
         kennung = ((_js(job / f"{fall}_webprofil.json") or {}).get("einstellungen") or {}).get("antrieb_reihe")
-        quelle = daten / kennung if daten and kennung and (daten / kennung).exists() else None
-        beleg = "Kennung aus dem Webprofil des Laufs"
-        if quelle is None and daten:
-            stamm = re.sub(r"^reihe_", "", name)
-            treffer = sorted(daten.glob(f"projekte/*/klima/**/{stamm}_protokoll.json")) + \
-                sorted(daten.glob(f"gemeinsam/klima/**/{stamm}_protokoll.json"))
-            treffer = [p for p in treffer if ".sicherung" not in p.parts]
-            quelle, beleg = (treffer[0], "nach dem Namen der Messreihe gefunden") if len(treffer) == 1 else (None, "")
+        quelle, art = reihenquelle(daten, kennung, name)
         if quelle is not None:
             h = quelle.parent / "HERKUNFT.md"
+            beleg = "Kennung aus dem Webprofil des Laufs" if art == "web_profile" else "nach dem Namen der Messreihe gefunden"
             t.append(f"<p>Messreihe <code>{_e(quelle.relative_to(daten))}</code> ({_e(beleg)}).</p>")
             if h.exists():
                 t.append("<details open><summary>Herkunft der Messreihe (HERKUNFT.md)</summary><pre style=\"white-space:pre-wrap\">"

@@ -24,6 +24,8 @@ Trennung Web/Rechenknoten und Leerprojekt: 1.1 (Branch `getrennter-betrieb` ruht
 
 ## Einzelbericht 1.1 (Schicht 3)
 
+Schemaversion 4 ergänzt die Laufmappe. Deutsch und Englisch entstehen beim Ablegen aus demselben JSON mit Paketstand, Wetterherkunft, Materialien und Ausgaben. Die vorhandenen Referenzläufe `kc_liebig_ist_3` und `kc_steinmuehle_ist_ofl_3` wurden erneut als Berichtspakete erzeugt und anhand ihrer Manifeste geprüft. [Laufmappe im Berichtsvertrag](spec/run-report.md#laufmappe) · [Referenzläufe](docs/i18n/roadmap-schicht-3.md#folge-ticket--laufmappe)
+
 Stand 23.11.2026, Branch `i18n/einzelbericht`. Schemaversion 3: Oberflächentemperatur, mittlere Strahlungstemperatur, LES-Lufttemperatur 2 m, Θ, Wind und UTCI. Θ, Wind und UTCI laufen über denselben Leser wie die Ergebniskarte (`ergebnisse.feld`) und belegen Herleitung, Eingangsgrößen mit SHA-256 und Zeitachse. Abgenommen mit `kc_liebig_ist_3` (LES) und `kc_steinmuehle_ist_ofl_3` (Oberflächenmodus): unabhängige Nachrechnung aus den NetCDF-Rohdaten ohne Abweichung, DE und EN mit gleichen Zahlen. UTCI ist nicht unabhängig nachgerechnet. [Berichtsvertrag](spec/run-report.md) · Nachrechnung `scripts/einzelbericht_nachrechnen.py`
 
 Beim Ablegen eines fertigen Einzel- oder Batchlaufs entsteht das geprüfte Paket aus JSON, DE-HTML, EN-HTML und Manifest. Webabruf und Ergebnis-ZIP lesen das Paket in der Ablage. Bei einem Berichtsfehler kann die Ablage wiederholt werden. Altberichte bleiben über ihre vorhandenen Pfade abrufbar. [Ablage und Webabruf](spec/run-report.md#bericht-beim-ablegen)

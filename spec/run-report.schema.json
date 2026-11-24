@@ -339,6 +339,98 @@
       "title": "FieldInput",
       "type": "object"
     },
+    "JsonValue": {},
+    "MaterialLayer": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "pavement",
+            "soil",
+            "construction"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "thickness_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Thickness M"
+        },
+        "conductivity_w_m_k": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Conductivity W M K"
+        },
+        "heat_capacity_j_m3_k": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Heat Capacity J M3 K"
+        },
+        "saturated_water_fraction": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Saturated Water Fraction"
+        },
+        "field_capacity": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Field Capacity"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "MaterialLayer",
+      "type": "object"
+    },
     "Metrics": {
       "additionalProperties": false,
       "properties": {
@@ -455,6 +547,96 @@
         "missing"
       ],
       "title": "OutputTime",
+      "type": "object"
+    },
+    "PackageSheet": {
+      "additionalProperties": false,
+      "properties": {
+        "basis": {
+          "enum": [
+            "build_snapshot",
+            "material_checksum",
+            "build_time",
+            "not_package_run",
+            "package_missing",
+            "checksum_mismatch",
+            "build_time_missing",
+            "changed_without_backup"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "build_time_utc": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Build Time Utc"
+        },
+        "fields": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "propertyNames": {
+            "enum": [
+              "id",
+              "title",
+              "method",
+              "origin",
+              "built",
+              "commit",
+              "envimet_model",
+              "addendum",
+              "water_temperature_c",
+              "water_temperature_source",
+              "parameter_files",
+              "location",
+              "cell_counts",
+              "tree_count",
+              "surface_assignments",
+              "building_assignments"
+            ]
+          },
+          "title": "Fields",
+          "type": "object"
+        },
+        "notes": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "items": {
+                  "$ref": "#/$defs/JsonValue"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "propertyNames": {
+            "enum": [
+              "warnings",
+              "corrections",
+              "findings"
+            ]
+          },
+          "title": "Notes",
+          "type": "object"
+        }
+      },
+      "required": [
+        "basis",
+        "fields",
+        "notes"
+      ],
+      "title": "PackageSheet",
       "type": "object"
     },
     "Quantities": {
@@ -698,6 +880,65 @@
       "title": "Run",
       "type": "object"
     },
+    "RunSheet": {
+      "additionalProperties": false,
+      "properties": {
+        "package": {
+          "$ref": "#/$defs/PackageSheet"
+        },
+        "weather": {
+          "$ref": "#/$defs/WeatherSheet"
+        },
+        "materials": {
+          "items": {
+            "$ref": "#/$defs/SheetMaterial"
+          },
+          "title": "Materials",
+          "type": "array"
+        },
+        "output_files": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Output Files",
+          "type": "array"
+        },
+        "archive_contents": {
+          "items": {
+            "enum": [
+              "report",
+              "inputs",
+              "package_snapshot",
+              "scenario_package",
+              "analysis",
+              "manifest",
+              "note",
+              "raw_package"
+            ],
+            "type": "string"
+          },
+          "title": "Archive Contents",
+          "type": "array"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/SheetSource"
+          },
+          "title": "Sources",
+          "type": "array"
+        }
+      },
+      "required": [
+        "package",
+        "weather",
+        "materials",
+        "output_files",
+        "archive_contents",
+        "sources"
+      ],
+      "title": "RunSheet",
+      "type": "object"
+    },
     "Sample": {
       "additionalProperties": false,
       "properties": {
@@ -767,6 +1008,168 @@
         "statistics_reason"
       ],
       "title": "Sample",
+      "type": "object"
+    },
+    "SheetMaterial": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "package_surface",
+            "package_building",
+            "catalogue"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "origin": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Origin"
+        },
+        "palm_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Palm Type"
+        },
+        "palm_ids": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Palm Ids",
+          "type": "object"
+        },
+        "assumption": {
+          "default": false,
+          "title": "Assumption",
+          "type": "boolean"
+        },
+        "albedo": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Albedo"
+        },
+        "emissivity": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Emissivity"
+        },
+        "roughness_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Roughness M"
+        },
+        "window_fraction": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Window Fraction"
+        },
+        "leaf_area_index": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Leaf Area Index"
+        },
+        "layers": {
+          "items": {
+            "$ref": "#/$defs/MaterialLayer"
+          },
+          "title": "Layers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "code",
+        "name"
+      ],
+      "title": "SheetMaterial",
+      "type": "object"
+    },
+    "SheetSource": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "context": {
+          "enum": [
+            "job",
+            "project_data",
+            "repository"
+          ],
+          "title": "Context",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "context"
+      ],
+      "title": "SheetSource",
       "type": "object"
     },
     "Source": {
@@ -895,6 +1298,100 @@
       ],
       "title": "SurfaceTemperature",
       "type": "object"
+    },
+    "WeatherSheet": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "measured_series",
+            "ideal_profile",
+            "unknown"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name"
+        },
+        "fields": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "propertyNames": {
+            "enum": [
+              "min_temperature_c",
+              "max_temperature_c",
+              "min_humidity_pct",
+              "max_humidity_pct",
+              "wind_10m_m_s",
+              "wind_direction_deg",
+              "roughness_m",
+              "series_start_utc",
+              "series_end_utc",
+              "radiation_forcing",
+              "minimum_wind_m_s"
+            ]
+          },
+          "title": "Fields",
+          "type": "object"
+        },
+        "station": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Station"
+        },
+        "origin_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Origin Text"
+        },
+        "origin_basis": {
+          "anyOf": [
+            {
+              "enum": [
+                "web_profile",
+                "series_name"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Origin Basis"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "fields"
+      ],
+      "title": "WeatherSheet",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -903,7 +1400,8 @@
       "enum": [
         1,
         2,
-        3
+        3,
+        4
       ],
       "title": "Schema Version",
       "type": "integer"
@@ -934,6 +1432,17 @@
       },
       "title": "Limitations",
       "type": "array"
+    },
+    "run_sheet": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RunSheet"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [
