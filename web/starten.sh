@@ -21,7 +21,11 @@ REPO="$(cd .. && pwd)"
 # Pfade und PATH (palmrun) aus der Umgebungsdatei von install/04_klimacheck.sh, falls vorhanden
 U="${KC_UMGEBUNG:-$HOME/.config/klimacheck/umgebung.sh}"
 [ -f "$U" ] && . "$U"
-command -v palmrun > /dev/null || echo "Hinweis: palmrun nicht im PATH; Simulationen starten so nicht (install/README.md)" >&2
+export KC_ROLLE=${KC_ROLLE:-gesamt}
+if [ "$KC_ROLLE" != web ]; then
+  command -v palmrun > /dev/null || echo "Hinweis: palmrun nicht im PATH; Simulationen starten so nicht (install/README.md)" >&2
+fi
+export PYTHONPATH="$REPO/core:$REPO/web${PYTHONPATH:+:$PYTHONPATH}"
 V="${KC_VENV:-$REPO/.venv}"
 PY="$V/bin/python"
 [ -x "$PY" ] || { echo "venv fehlt: bash $REPO/scripts/venv_anlegen.sh" >&2; exit 2; }

@@ -274,6 +274,67 @@ class ProfilAPI(unittest.TestCase):
         self.assertNotIn(intern, json.dumps(antwort))
         protokoll.assert_any_call("fehler", code=fehler.code, params=fehler.params, nur_protokoll={"path": intern})
 
+    def test_getrennter_einzelstart_ueber_api(self):
+        from dataclasses import replace
+        from starlette.requests import Request
+        from klimacheck_core import auftraege, fallrezept
+        from klimacheck_web.rechenknoten import Laufauftraege
+
+        self.sp.k.rolle = "web"
+        self.sp.k.daten = self.r / "daten"
+        self.sp.k.knotenschluessel = self.r / "testkonfig" / "knoten.schluessel"
+        schluessel = auftraege.schluessel_erzeugen(self.sp.k.knotenschluessel)
+        self.sp.lauf_status = Speicher.lauf_status.__get__(self.sp)
+        fall = "kc_hof_ist_ofl_1"
+        job = self.sp.k.jobs / fall
+        rezept = fallrezept.vorbereiten(fall=fall, jobs=self.sp.k.jobs,
+                                        eingaben={"paket": self.sp.k.pakete / "hof"},
+                                        werte={"modus": "oberflaeche"})
+        rezept_sha = fallrezept.sha256(fallrezept.speichern(rezept))
+        bau = job / f"{fall}_fall.json"
+        original = json.dumps({"fall": fall, "standort_id": "hof", "szenario": "ist",
+                               "fallrezept": {"sha256": rezept_sha}})
+        bau.write_text(original)
+        (job / "starten.sh").write_text("exit 99")
+        request = Request({"type": "http", "headers": [(b"cookie", b"kc_sprache=en")]})
+        auswahl = self.server.Lauf(fall=fall)
+        with patch("klimacheck_web.speicher.subprocess.Popen") as web_start:
+            antwort = self.server.lauf_starten(auswahl, request)
+            self.assertEqual(antwort["zustand"], "wartet")
+            self.assertEqual(antwort["message"]["code"], "msg.run.node_unreachable")
+            self.assertIn("compute node", antwort["hinweis"])
+            wiederholt = self.server.lauf_starten(auswahl, request)
+            self.assertEqual(antwort["auftrag"], wiederholt["auftrag"])
+            web_start.assert_not_called()
+
+        rechner = Speicher(replace(self.sp.k, rolle="rechner", palmrun="/bin/true"))
+        auftrag = Laufauftraege(rechner.k)
+        self.assertEqual(len(auftraege.wartend(auftrag.wurzel)), 1)
+        with patch.object(auftrag, "_herzschlag"), patch("klimacheck_web.rechenknoten.subprocess.Popen") as start:
+            bau.write_text(original + "\n")
+            self.assertTrue(auftrag.einmal(rechner, "testknoten", schluessel))
+            start.assert_not_called()
+            fehler = self.server.lauf_status(fall, request)
+            self.assertEqual(fehler["message"]["code"], "msg.run.node_execution_failed")
+            bau.write_text(original)
+            self.assertEqual(self.server.lauf_starten(auswahl, request)["zustand"], "wartet")
+
+            def rechnen():
+                (job / "FERTIG").touch()
+                return 0
+
+            prozess = start.return_value.__enter__.return_value
+            prozess.poll.side_effect = rechnen
+            prozess.returncode = 0
+            self.assertTrue(auftrag.einmal(rechner, "testknoten", schluessel))
+            argv = start.call_args.args[0]
+            self.assertEqual(argv[-3:-1], ["bash", "-c"])
+            self.assertIn("/bin/true -r " + fall, argv[-1])
+            self.assertNotIn("starten.sh", argv[-1])
+        ergebnis = self.server.lauf_status(fall, request)
+        self.assertEqual(ergebnis["zustand"], "fertig")
+        self.assertEqual((job / "starten.sh").read_text(), "exit 99")
+
     def test_laufzeitmeldungen_aus_start_log_und_lieferung(self):
         running = self.job("laufend")
         finished = self.job("fertig")

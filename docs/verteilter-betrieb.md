@@ -208,6 +208,40 @@ Fassung vom 21.11.:
 3. **Batches, Pipeline-Übersicht, Rohpaket, Stoppen.**
 4. **Umzug**: Datenablage einbinden, Webknoten mit `web`, Rechenknoten mit `rechner`.
 
+### Erster Durchstich: Einzelstart
+
+Im ersten Schritt bearbeitet ein Rechenknoten einen Auftrag zur Zeit. Der Webserver
+nimmt über den vorhandenen Einzelstart einen Auftrag für einen bereits gebauten
+Fall an. Dazu gehören ein gültiges Fallrezept und das zugehörige Bauprotokoll. Der
+Webserver signiert die Fallkennung und die Prüfsummen beider Dateien. Der
+Rechenknoten prüft den Auftrag, übernimmt ihn atomar und startet die vorhandene
+Ressourcenplanung. PALM-Pfad, Prozesszahl und Arbeitsordner stammen aus der
+lokalen Konfiguration des Rechenknotens. Die Befehle werden dort aus dem
+installierten Code erzeugt. Startskripte aus dem gemeinsamen Jobordner sind
+für diesen Ablauf ohne Funktion.
+
+`KC_ROLLE=gesamt` ist der Einzelrechnerbetrieb. Für den getrennten Einzelstart
+verwenden beide Knoten dieselben Pfade für `KC_DATEN`, `KC_JOBS` und `KC_BATCHES`.
+`KC_KNOTENSCHLUESSEL` verweist auf die jeweilige lokale Kopie des gemeinsamen
+Knotenschlüssels. Die Vorgabe ist `~/.config/klimacheck/knoten.schluessel`. Der
+Schlüssel liegt außerhalb der gemeinsamen Datenablage. Der Rechenknoten benötigt
+den PALM- und Python-Stand wie im Einzelrechnerbetrieb.
+
+```bash
+KC_ROLLE=web bash web/starten.sh
+KC_ROLLE=rechner PYTHONPATH=core:web .venv/bin/python -m klimacheck_web.rechenknoten
+```
+
+`--einmal` verarbeitet höchstens einen Auftrag. Der Webserver liest Status und
+Fortschritt des Einzelstarts aus der Ablage. Wartende Aufträge bleiben bei einem
+Ausfall in der Warteschlange. Ein beim Ausfall bereits übernommener Auftrag zeigt
+einen veralteten Status und erfordert vor einem erneuten Start eine Prüfung des
+Rechenknotens. Das verhindert eine Doppelrechnung bei laufendem Modellprozess.
+
+Fallbau, Batchstart, Rohpaket-Erzeugung und die verteilte Ressourcenübersicht
+folgen separat. Die Rolle `web` nimmt diese Startbefehle im Durchstich nicht an.
+Mit dem bestehenden Einzelrechnerbetrieb bleiben sie verfügbar.
+
 ## 9. Leerprojekt (erste Anwendung)
 
 Ein neues Projekt ohne Open Data: Quadrat 100 × 100 m mit leerem Ist. Der Zugang lädt ein Luftbild hoch und

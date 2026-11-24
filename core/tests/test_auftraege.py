@@ -54,6 +54,18 @@ class Auftraege(unittest.TestCase):
         self.assertEqual(len(f), 1)
         self.assertIn("Signatur", json.loads(f[0].read_text())["ergebnis"]["fehler"])
 
+    def test_unlesbarer_auftrag_und_wiederholung(self):
+        a.anlegen(self.w)
+        (self.w / "neu" / "00.json").write_text("kein JSON")
+        p = a.ablegen(self.w, "lauf", {"fall": "f"}, S, erteiler="id", jetzt=1000)
+        original = p.read_bytes()
+        ziel, d = a.uebernehmen(self.w, "gross", S, jetzt=1001)
+        self.assertTrue((self.w / "fehler" / "00.json").is_file())
+        a.abschliessen(self.w, ziel, {}, ok=True, knoten="gross")
+        p.write_bytes(original)
+        self.assertIsNone(a.uebernehmen(self.w, "gross", S, jetzt=1001))
+        self.assertEqual(a.auftrag_status(self.w, d["kennung"])["stand"], "fertig")
+
     def test_status_und_knoten(self):
         job = Path(self.tmp.name) / "job"
         job.mkdir()

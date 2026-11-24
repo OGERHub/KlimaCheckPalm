@@ -29,6 +29,8 @@ from klimacheck_core.meldungen import Laufzeitfehler, Meldung
 VERSION = "1.1.0"
 app = FastAPI(title=f"KlimaCheck Web {VERSION}")
 sp = Speicher()
+if sp.k.rolle == "rechner":
+    raise RuntimeError("KC_ROLLE=rechner verwendet klimacheck_web.rechenknoten")
 bt = Batches(sp, sp.k.batches)
 kontakte = besuche.Besuche(lambda *args, **kwargs: sp.protokolliere(*args, **kwargs))
 STATIC = Path(__file__).parent / "static"
@@ -581,7 +583,7 @@ def _statusmeldung(status, sprache):
     for meldung in meldungen:
         meldung["text"] = sprachmodul.meldungstext(meldung["code"], meldung["params"], sprache)
     if status.get("zustand") == "wartet":
-        status["hinweis"] = sprachmodul.wartetext(status)
+        status["hinweis"] = sprachmodul.wartetext(status, sprache)
     return status
 
 
@@ -1636,6 +1638,7 @@ class FallWahl(BaseModel):
 def lieferung_roh_packen(q: FallWahl):
     """Rohpaket im Hintergrund packen (lauf_paket.py packen), Befehl im Protokoll."""
     def los():
+        sp.lokaler_auftrag()
         r = lieferung.roh_packen(sp, sp._fall(q.fall))
         sp.protokolliere("rohpaket", fall=q.fall, befehle=[r["befehl"]])
         return r
@@ -2276,7 +2279,10 @@ class BatchName(BaseModel):
 
 @app.post("/api/batch/start")
 def batch_starten(q: BatchName, request: Request):
-    status = _fehler(lambda: bt.starten(q.name))
+    def starten():
+        sp.lokaler_auftrag()
+        return bt.starten(q.name)
+    status = _fehler(starten)
     sprache = _sprache_aus_cookie(request)
     for e in status.get("eintraege", ()):
         _statusmeldung(e["status"], sprache)

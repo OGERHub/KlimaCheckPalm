@@ -156,3 +156,15 @@ zeichengenau gleich dem Satz in `ablegen.py` Z. 119–120.
 
 6. Markerdatei `WARTET` heißt in 1.1 `WAITING`, passend zu `DONE` und `ABORTED`. Sie existiert nur während des
    Wartens; der Adapter liest beim Übergang auch eine noch vorhandene `WARTET`.
+
+## Meldungen beim getrennten Einzelstart
+
+| Code | Parameter | Auslöser |
+| --- | --- | --- |
+| `msg.run.queued_on_node` | – | Der Rechenknoten ist erreichbar und der Auftrag wartet auf Übernahme. |
+| `msg.run.node_unreachable` | – | Herzschlag fehlt oder Status eines übernommenen Auftrags ist veraltet. |
+| `msg.run.node_precondition_failed` | `case_id` | Der Fall oder die Knotenkopplung erlaubt keinen Auftrag. Details stehen im Serverprotokoll. |
+| `msg.run.node_execution_failed` | `case_id` | Der Rechenknoten hat den Auftrag abgelehnt oder die Ausführung beendet. |
+| `msg.run.not_available_in_web_role` | – | Ein Startbefehl ist in dieser Etappe nur im Einzelrechnerbetrieb verfügbar. |
+
+[Getrennter Einzelstart](../verteilter-betrieb.md#erster-durchstich-einzelstart)

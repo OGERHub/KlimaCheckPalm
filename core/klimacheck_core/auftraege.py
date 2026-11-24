@@ -97,13 +97,15 @@ def _schreiben(pfad: Path, d: dict) -> None:
 
 
 def ablegen(wurzel: Path, art: str, daten: dict, schluessel: bytes, *, erteiler: str,
-            jetzt: int | None = None) -> Path:
+            jetzt: int | None = None, kennung: str | None = None) -> Path:
     """Auftrag signiert in neu/ ablegen. erteiler: nichtsprechende Kennung (Zugangs-id), kein Name."""
     if art not in ARTEN:
         raise Ungueltig(f"Unbekannte Auftragsart {art!r}")
     anlegen(wurzel)
     t = jetzt_s() if jetzt is None else jetzt
-    kennung = uuid.uuid4().hex
+    kennung = uuid.uuid4().hex if kennung is None else kennung
+    if not re.fullmatch(r"[a-f0-9]{32}", kennung):
+        raise Ungueltig("Auftragskennung ungültig")
     d = signieren({"kennung": kennung, "art": art, "daten": daten, "erstellt": t, "erteiler": erteiler,
                    "format": 1}, schluessel)
     ziel = wurzel / "neu" / f"{t:012d}_{art}_{kennung}.json"
@@ -118,7 +120,7 @@ def wartend(wurzel: Path) -> list[Path]:
 def uebernehmen(wurzel: Path, knoten: str, schluessel: bytes, arten: tuple[str, ...] = ARTEN,
                 jetzt: int | None = None) -> tuple[Path, dict] | None:
     """Ältesten passenden Auftrag übernehmen. Ungültige Aufträge landen begründet in fehler/."""
-    if not KENNUNG.match(knoten):
+    if not KENNUNG.fullmatch(knoten) or knoten in (".", ".."):
         raise ValueError("Knotenname ungültig")
     (wurzel / "laeuft" / knoten).mkdir(parents=True, exist_ok=True)
     for p in wartend(wurzel):
@@ -127,10 +129,18 @@ def uebernehmen(wurzel: Path, knoten: str, schluessel: bytes, arten: tuple[str, 
             os.rename(p, ziel)                       # atomar; verliert ein anderer Knoten, ist p schon weg
         except FileNotFoundError:
             continue
+        if any((wurzel / stand / ziel.name).exists() for stand in ("fertig", "fehler")):
+            ziel.unlink()
+            continue
         try:
+            if ziel.is_symlink():
+                raise Ungueltig("Auftrag ist ein symbolischer Link")
             d = pruefen(json.loads(ziel.read_text(encoding="utf-8")), schluessel, jetzt)
-        except (Ungueltig, ValueError) as e:
-            abschliessen(wurzel, ziel, {"fehler": str(e)}, ok=False, knoten=knoten)
+            erwartet = f'{d["erstellt"]:012d}_{d["art"]}_{d.get("kennung")}.json'
+            if erwartet != ziel.name or not re.fullmatch(r"[a-f0-9]{32}", str(d.get("kennung"))):
+                raise Ungueltig("Dateiname passt nicht zur signierten Auftragskennung")
+        except (ValueError, OSError) as e:
+            abschliessen(wurzel, ziel, {"fehler": str(e)}, ok=False, knoten=knoten, auftrag={})
             continue
         if d["art"] not in arten:                    # diese Art führt der Knoten nicht aus: zurücklegen
             os.rename(ziel, wurzel / "neu" / p.name)
@@ -140,8 +150,8 @@ def uebernehmen(wurzel: Path, knoten: str, schluessel: bytes, arten: tuple[str, 
 
 
 def abschliessen(wurzel: Path, pfad: Path, ergebnis: dict, *, ok: bool, knoten: str,
-                 jetzt: int | None = None) -> Path:
-    d = json.loads(pfad.read_text(encoding="utf-8"))
+                 jetzt: int | None = None, auftrag: dict | None = None) -> Path:
+    d = json.loads(pfad.read_text(encoding="utf-8")) if auftrag is None else dict(auftrag)
     d["ergebnis"] = {**ergebnis, "knoten": knoten, "beendet": jetzt_s() if jetzt is None else jetzt, "ok": ok}
     ziel = wurzel / ("fertig" if ok else "fehler") / pfad.name
     _schreiben(ziel, d)
@@ -151,12 +161,21 @@ def abschliessen(wurzel: Path, pfad: Path, ergebnis: dict, *, ok: bool, knoten: 
 
 def auftrag_status(wurzel: Path, kennung: str) -> dict | None:
     """Wo steht ein Auftrag? {"stand": neu|laeuft|fertig|fehler, "knoten"?, "ergebnis"?}"""
-    for stand in ("neu", "fertig", "fehler"):
-        for p in (wurzel / stand).glob(f"*_{kennung}.json"):
-            d = json.loads(p.read_text(encoding="utf-8"))
-            return {"stand": stand, **({"ergebnis": d.get("ergebnis")} if stand != "neu" else {})}
+    if not re.fullmatch(r"[a-f0-9]{32}", kennung):
+        return None
+    for p in (wurzel / "neu").glob(f"*_{kennung}.json"):
+        if p.is_file():
+            return {"stand": "neu"}
     for p in (wurzel / "laeuft").glob(f"*/*_{kennung}.json"):
-        return {"stand": "laeuft", "knoten": p.parent.name}
+        if p.is_file():
+            return {"stand": "laeuft", "knoten": p.parent.name}
+    for stand in ("fertig", "fehler"):
+        for p in (wurzel / stand).glob(f"*_{kennung}.json"):
+            try:
+                d = json.loads(p.read_text(encoding="utf-8"))
+            except FileNotFoundError:
+                continue
+            return {"stand": stand, "ergebnis": d.get("ergebnis")}
     return None
 
 
@@ -184,6 +203,8 @@ def knoten_name() -> str:
 
 def herzschlag(wurzel: Path, knoten: str, *, kerne: int, ram_gib: float, kerne_je_lauf: int,
                arten: tuple[str, ...] = ARTEN, laeuft: list[str] | None = None, jetzt: int | None = None) -> None:
+    if not KENNUNG.fullmatch(knoten) or knoten in (".", ".."):
+        raise ValueError("Knotenname ungültig")
     anlegen(wurzel)
     _schreiben(wurzel / "knoten" / f"{knoten}.json",
                {"knoten": knoten, "zeit": jetzt_s() if jetzt is None else jetzt, "kerne": kerne,
@@ -199,7 +220,9 @@ def knoten_lesen(wurzel: Path, jetzt: int | None = None, max_alter: int = HERZSC
             d = json.loads(p.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        d["erreichbar"] = t - int(d.get("zeit", 0)) <= max_alter
+        if not isinstance(d, dict) or type(d.get("zeit")) is not int or not isinstance(d.get("arten"), list):
+            continue
+        d["erreichbar"] = t - max_alter <= d["zeit"] <= t + 300
         aus.append(d)
     return aus
 

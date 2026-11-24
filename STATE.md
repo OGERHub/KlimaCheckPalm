@@ -20,7 +20,7 @@ Architektur: [ARCHITECTURE.md](ARCHITECTURE.md), Physik: [SCIENCE.md](SCIENCE.md
 4. STATE und [Aufgabenliste](docs/todo-analyse.md) auf den echten Stand.
 5. Alle Tests grün (Web aus dem Repo-Wurzelordner, Core, UI), dann Tag und Pflegezweig `release/1.0.x`.
 
-Trennung Web/Rechenknoten und Leerprojekt: 1.1 (Branch `getrennter-betrieb` ruht). 1.1 im selben Repository mit getrennten Sprachmodulen für Deutsch und Englisch. Der Projektname lautet KlimaCheck. [ADR 0005](docs/adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md)
+Trennung Web/Rechenknoten und Leerprojekt sind Teil von 1.1. Der erste Durchstich auf `betrieb/web-rechenknoten` verbindet den Web-Einzelstart für einen gebauten Fall mit der dateibasierten Ausführung und Statusmeldung eines Rechenknotens. Die Abnahme auf zwei Rechnern steht aus. [Getrennter Einzelstart](docs/verteilter-betrieb.md#erster-durchstich-einzelstart) 1.1 im selben Repository mit getrennten Sprachmodulen für Deutsch und Englisch. Der Projektname lautet KlimaCheck. [ADR 0005](docs/adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md)
 
 ## Einzelbericht 1.1 (Schicht 3)
 

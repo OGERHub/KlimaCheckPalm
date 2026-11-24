@@ -118,7 +118,14 @@ class Konfig:
     batches: Path = field(default_factory=lambda: ablage.unter("KC_BATCHES", "batches"))
     # Datenwurzel mit projekte/ und gemeinsam/ (docs/ablage.md, KC_DATEN)
     daten: Path = field(default_factory=ablage.wurzel)
-    palmrun: str = field(default_factory=lambda: palmrun_finden())
+    palmrun: str = field(default_factory=palmrun_finden)
+    rolle: str = field(default_factory=lambda: os.environ.get("KC_ROLLE", "gesamt"))
+    knotenschluessel: Path = field(default_factory=lambda: _pfad(
+        "KC_KNOTENSCHLUESSEL", "~/.config/klimacheck/knoten.schluessel"))
+
+    def __post_init__(self):
+        if self.rolle not in ("gesamt", "web", "rechner"):
+            raise ValueError("KC_ROLLE muss gesamt, web oder rechner sein")
 
 
 def lade_standort_datei(ordner: Path):
@@ -141,6 +148,11 @@ class Speicher:
         self._sperre_log = threading.Lock()
         self._prozesse: dict[str, subprocess.Popen] = {}
         self._tempo: dict[str, tuple] = {}     # Fall -> (Phase, Wandzeit, simulierte Zeit) der ersten Beobachtung
+
+    def lokaler_auftrag(self):
+        if self.k.rolle == "web":
+            from .rechenknoten import nicht_verfuegbar
+            raise nicht_verfuegbar()
 
     def gattungen(self) -> list[dict]:
         from klimacheck_core.palm_baum import gattungen
@@ -203,6 +215,7 @@ class Speicher:
 
     def log_oeffnen(self, fall: str, datei: str) -> dict:
         """Log im Standardeditor des Rechners öffnen (xdg-open; Server läuft lokal)."""
+        self.lokaler_auftrag()
         pfad = self.lauf_log(fall, datei, 1)["datei"]
         if not Path(pfad).exists():
             name = Path(pfad).name
@@ -225,7 +238,7 @@ class Speicher:
             raise Meldung("msg.common.value_not_allowed", f"Log {datei!r} unbekannt; erlaubt {self.LOGDATEIEN}",
                           field="log_file", value=datei, allowed=list(self.LOGDATEIEN))
         d = job / datei
-        if datei == "palmrun.log" and not d.exists():                # von Hand gestartete Läufe
+        if self.k.rolle != "web" and datei == "palmrun.log" and not d.exists():                # von Hand gestartete Läufe
             d = self.k.palm_arbeit / f"{fall}.log"
         text = d.read_text(errors="replace").splitlines()[-zeilen:] if d.exists() else []
         return {"fall": fall, "datei": str(d), "zeilen": text, "vorhanden": d.exists()}
@@ -761,6 +774,11 @@ class Speicher:
     # Läufe ---------------------------------------------------------------
     def aktive_laeufe(self, alter_s: float = 180.0) -> list[str]:
         """PALM-Läufe mit frischem RUN_CONTROL im palmrun-Arbeitsordner (auch von außerhalb gestartet)."""
+        if self.k.rolle == "web":
+            from .rechenknoten import AUFTRAGSDATEI, Laufauftraege
+            auftraege = Laufauftraege(self.k)
+            return sorted(p.parent.name for p in self.k.jobs.glob(f"*/{AUFTRAGSDATEI}")
+                          if (s := auftraege.status(p.parent)) and s["zustand"] == "laeuft")
         import time
         aus = []
         for rc in (self.k.palm_arbeit / "tmp").glob("*/RUN_CONTROL"):
@@ -918,7 +936,7 @@ class Speicher:
             notizen=notizen, kennzeichnung=kennzeichnung,
             projekt=dict(kennung=sid, domain=self.standort_von(sid), szenario=name),
             ausfuehrung=dict(palm_arbeit=str(self.k.palm_arbeit), palmrun=self.k.palmrun,
-                            palmrun_optionen=self.k.palmrun_optionen, pmeteo_venv=str(self.k.pmeteo_venv)) if self.k.palmrun else None)
+                            palmrun_optionen=self.k.palmrun_optionen, pmeteo_venv=str(self.k.pmeteo_venv)) if self.k.palmrun and self.k.rolle != "web" else None)
         datei = fallrezept.speichern(rezept)
         rezeptinfo = dict(datei=str(datei), sha256=fallrezept.sha256(datei), version=1)
         cmd = [self.k.python, str(FALL_BAUEN), "--rezept", str(datei), "--rezept-sha256", rezeptinfo["sha256"]]
@@ -976,6 +994,7 @@ class Speicher:
         return self.fall_rezept(neu)
 
     def fall_bauen(self, sid: str, name: str, **kw) -> dict:
+        self.lokaler_auftrag()
         v = self.fall_vorbereiten(sid, name, **kw)
         return self.rezept_bauen(v["fall"], v["fallrezept"]["sha256"])
 
@@ -1005,6 +1024,7 @@ class Speicher:
 
     def rezept_bauen(self, fall: str, sha256: str) -> dict:
         """Genau den angezeigten Plan bauen; keine aktuellen Formularwerte übernehmen."""
+        self.lokaler_auftrag()
         import fcntl
         job = self.k.jobs / self._fall(fall)
         if (job / "FERTIG").exists():
@@ -1064,6 +1084,11 @@ class Speicher:
 
     def lauf_starten(self, fall: str) -> dict:
         with self._sperre:
+            if self.k.rolle == "web":
+                from . import profile
+                from .rechenknoten import Laufauftraege
+                erteiler = (profile.AKTEUR.get() or {}).get("id", "admin")
+                return Laufauftraege(self.k).start(self._fall(fall), erteiler)
             return self._lauf_starten(fall)
 
     def _lauf_starten(self, fall: str) -> dict:
@@ -1129,6 +1154,20 @@ class Speicher:
 
     def lauf_status(self, fall: str) -> dict:
         job = self.k.jobs / self._fall(fall)
+        if self.k.rolle == "web":
+            from .rechenknoten import Laufauftraege
+            status = Laufauftraege(self.k).status(job)
+            if status is not None:
+                return status
+            if (job / "FERTIG").is_file():
+                return {"zustand": "fertig"}
+            if (job / "ABGEBROCHEN").is_file():
+                return {"zustand": "abgebrochen", "ausgabe": any((job / "OUTPUT").glob(f"{fall}_xy*.nc"))}
+            if (job / "BATCH").is_file() and not (job / f"{fall}_fall.json").exists():
+                return {"zustand": "geplant", "batch": (job / "BATCH").read_text().strip()}
+            if any((job / "OUTPUT").glob(f"{fall}_xy*.nc")):
+                return {"zustand": "ausgabe_vorhanden"}
+            return {"zustand": "gebaut" if (job / f"{fall}_fall.json").is_file() else "unbekannt"}
         if wartedatei(job).exists() and (job / "starten.pid").exists():
             try:
                 pid = int((job / "starten.pid").read_text())
