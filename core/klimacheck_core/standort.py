@@ -12,6 +12,8 @@ from pathlib import Path
 
 import numpy as np
 
+from . import kronenvolumen
+
 
 @dataclass
 class Baum:
@@ -58,6 +60,10 @@ class Standort:
     veg_lai: np.ndarray | None = None        # LAI [m²/m²] der Bestände (veg_typ 3), Profil nach palm_csd
     drehung_grad: float = 0.0                # Modellnord gegen geografisch Nord, im Uhrzeigersinn (PALM rotation_angle)
 
+    kronen_lad: np.ndarray | None = None   # [Schicht über Grund, Zeile, Spalte], m²/m³
+    kronen_bad: np.ndarray | None = None
+    kronen_dz_m: float | None = None
+
     @property
     def form(self) -> tuple[int, int]:
         return self.gebaeude_hoehe.shape
@@ -87,7 +93,7 @@ def _materialcodes(s: "Standort", art: str) -> set[int]:
 
 def pruefe(s: Standort, katalog: dict) -> list[str]:
     """Liste von Befunden; leer heißt: für den PALM-Treiber verwendbar."""
-    f: list[str] = []
+    f = kronenvolumen.befunde(s)
     form = s.form
     for name in ("boden_code", "herkunft"):
         if getattr(s, name).shape != form:
@@ -208,6 +214,14 @@ def lade_paket(ordner: str | Path) -> Standort:
             return a, t
 
     geb, t = raster("gebaeude_hoehe_m.tif")
+    volumen = {}
+    for attr, name in kronenvolumen.RASTER.items():
+        if (o / name).is_file():
+            with rasterio.open(o / name) as r:
+                if (r.shape != geb.shape or r.crs is None or r.crs.to_epsg() != kopf["epsg"]
+                        or not r.transform.almost_equals(t, precision=1e-6) or r.nodata is not None):
+                    raise ValueError(f"{name}: Gitter, CRS oder NoData passt nicht zum Standortpaket")
+                volumen[attr] = r.read()
     boden, _ = raster("boden_code.tif")
     herk, _ = raster("herkunft.tif")
     gel = raster("gelaende_m.tif")[0] if (o / "gelaende_m.tif").exists() else None
@@ -239,7 +253,8 @@ def lade_paket(ordner: str | Path) -> Standort:
                     x0=float(x0), y0=float(y0), zelle=kopf["zelle_m"], materialien=mat, drehung_grad=dr, **extra,
                     gebaeude_hoehe=geb, boden_code=boden.astype(int), herkunft=herk.astype(int),
                     baeume=baeume, gelaende=gel, katalog_version=str(kopf.get("katalog_version", "0.1")),
-                    veg_typ=vt, veg_hoehe=vh, pflanzen=pfl, gebaeude_typ=gt, **gr)
+                    veg_typ=vt, veg_hoehe=vh, pflanzen=pfl, gebaeude_typ=gt,
+                    kronen_dz_m=kopf.get("kronen_dz_m"), **volumen, **gr)
 
 
 def schreibe_paket(s: Standort, ordner: str | Path, kopf_extra: dict | None = None,
@@ -281,6 +296,11 @@ def schreibe_paket(s: Standort, ordner: str | Path, kopf_extra: dict | None = No
     for name, arr in raster.items():
         with rasterio.open(o / name, "w", dtype=arr.dtype, **prof) as r:
             r.write(arr, 1)
+    for attr, name in kronenvolumen.RASTER.items():
+        values = getattr(s, attr)
+        if values is not None:
+            with rasterio.open(o / name, "w", **dict(prof, count=len(values), dtype=values.dtype)) as r:
+                r.write(values)
     if s.pflanzen:
         (o / "pflanzen.json").write_text(json.dumps({"pflanzen": s.pflanzen}, ensure_ascii=False, indent=2),
                                          encoding="utf-8")
@@ -301,5 +321,7 @@ def schreibe_paket(s: Standort, ordner: str | Path, kopf_extra: dict | None = No
             "erstellt": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds"),
             "quellen": quellen or []}
     kopf.update(kopf_extra or {})
+    if s.kronen_lad is not None:
+        kopf["kronen_dz_m"] = s.kronen_dz_m
     (o / "paket.json").write_text(json.dumps(kopf, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return o

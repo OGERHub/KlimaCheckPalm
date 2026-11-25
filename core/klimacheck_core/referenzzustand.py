@@ -17,6 +17,7 @@ from .standort import Baum, Standort, pruefe
 RASTEREINHEITEN = {
     "gebaeude_hoehe": "m_ueber_Grund", "gelaende": "m_im_Pakethoehenbezug",
     "veg_hoehe": "m_ueber_Grund", "veg_lad": "m2/m3", "veg_lai": "m2/m2",
+    "kronen_lad": "m2/m3", "kronen_bad": "m2/m3",
     "gruen_eg": "1", "gruen_og": "1", "gruen_dach": "1",
 }
 
