@@ -8,7 +8,10 @@ import json
 import sys
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 import numpy as np
 
@@ -135,6 +138,63 @@ class Plan(unittest.TestCase):
         self.assertEqual(plan.name_aus("../x/Plan  1.TIF"), "plan_1")
         with self.assertRaises(ValueError):
             plan.pfad(self.p, "../geheim")
+
+    def test_luftbild_aus_laenderrezept(self):
+        from klimacheck_web import plan
+
+        with patch.object(plan, "urlopen") as oeffnen:
+            antwort = oeffnen.return_value.__enter__.return_value
+            antwort.headers.get_content_type.return_value = "image/png"
+            antwort.read.return_value = b"\x89PNG\r\n\x1a\n"
+            plan._luftbild_abrufen("he", (477738, 5632086, 477854, 5632206), 580, 600)
+            url = urlsplit(oeffnen.call_args.args[0].full_url)
+            self.assertEqual(url.hostname, "www.gds-srv.hessen.de")
+            self.assertEqual(parse_qs(url.query), {
+                "SERVICE": ["WMS"], "VERSION": ["1.3.0"], "REQUEST": ["GetMap"], "LAYERS": ["he_dop_rgb"],
+                "CRS": ["EPSG:25832"], "BBOX": ["477738.000000,5632086.000000,477854.000000,5632206.000000"],
+                "WIDTH": ["580"], "HEIGHT": ["600"], "FORMAT": ["image/png"], "TRANSPARENT": ["TRUE"],
+            })
+
+    def test_luftbild_auf_gedrehtem_gitter_mit_transparenz(self):
+        from rasterio.io import MemoryFile
+        from klimacheck_web import plan
+
+        self.addCleanup(plan._luftbild.cache_clear)
+        s = replace(standort(90), x0=477738, y0=5632086)
+
+        def wms(land, bbox, breite, hoehe):
+            self.assertEqual(land, "he")
+            np.testing.assert_allclose(bbox, (477738, 5632056, 477758, 5632086), atol=1e-7, rtol=0)
+            a = np.zeros((4, hoehe, breite), np.uint8)
+            a[0, :, :breite//2] = 255        # Westen rot
+            a[2, :, breite//2:] = 255        # Osten blau
+            a[3, :hoehe//2, :] = 255        # nur die nördliche Hälfte deckt ab
+            return plan.png(a)
+
+        with patch.object(plan, "_luftbild_abrufen", side_effect=wms) as abrufen:
+            bild, land = plan.luftbild(s)
+            self.assertEqual(land, "he")
+            self.assertEqual(plan.luftbild(s), (bild, land))
+            abrufen.assert_called_once()
+        with MemoryFile(bild) as m, m.open() as raster:
+            a = raster.read()
+        self.assertEqual(a.shape, (4, 100, 150))
+        self.assertEqual(tuple(a[:, 10, 25]), (0, 0, 255, 255))  # Modellnord entspricht Weltost
+        self.assertEqual(tuple(a[:, 90, 25]), (255, 0, 0, 255))
+        self.assertEqual(a[3, 50, 125], 0)
+        self.assertFalse((self.p / "eingaben").exists())
+
+    def test_luftbild_ohne_abdeckung_und_mit_dienstfehler(self):
+        from klimacheck_web import plan
+
+        self.addCleanup(plan._luftbild.cache_clear)
+        with patch.object(plan, "_luftbild_abrufen", side_effect=TimeoutError) as abrufen:
+            with self.assertRaises(plan.KeinLuftbild):
+                plan.luftbild(replace(standort(), x0=700000, y0=5900000))
+            abrufen.assert_not_called()
+            with self.assertRaises(plan.LuftbildNichtErreichbar):
+                plan.luftbild(replace(standort(), x0=477738, y0=5632086))
+            self.assertTrue(abrufen.called)
 
 
 if __name__ == "__main__":

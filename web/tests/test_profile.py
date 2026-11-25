@@ -567,6 +567,25 @@ class ProfilAPI(unittest.TestCase):
         self.assertEqual(self.api("POST", "/api/admin/profile", {})[0], 401)
         self.assertEqual(self.api("GET", "/api/admin/profile", admin=True)[0], 200)
 
+    def test_luftbild_route_verwendet_standortgitter(self):
+        from klimacheck_core.meldungen import Meldung
+        from klimacheck_web import plan
+
+        route = next(r for r in self.server.app.routes if r.path == "/api/plan/luftbild" and "GET" in r.methods)
+        with patch.object(plan, "luftbild", return_value=(b"PNG", "he")) as abruf:
+            antwort = route.endpoint("hof")
+            self.assertEqual((antwort.status_code, antwort.body), (200, b"PNG"))
+            self.assertEqual(antwort.headers["x-klimacheck-luftbild"], "he")
+            self.assertEqual(antwort.media_type, "image/png")
+            self.assertEqual(abruf.call_args.args[0].x0, 1000)
+            with self.assertRaises(Meldung) as fehler:
+                route.endpoint("unbekannt")
+            self.assertEqual(fehler.exception.code, "msg.project.project_unknown")
+            abruf.assert_called_once()
+        for fehler, status in ((plan.KeinLuftbild, 404), (plan.LuftbildNichtErreichbar, 502)):
+            with patch.object(plan, "luftbild", side_effect=fehler):
+                self.assertEqual(route.endpoint("hof").status_code, status)
+
     def test_szenario_und_plan_meldungen_in_de_und_en(self):
         self.sp.neues_szenario("hof", "variante")
         pfad = self.sp._sz_datei("hof", "variante")

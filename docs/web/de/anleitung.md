@@ -226,6 +226,14 @@ Ein georeferenzierter Plan (Pflanz-, Pflaster- oder Bebauungsplan) lässt sich u
 legen und abzeichnen. Er ist **nur Zeichenvorlage**: In die Simulation gehen allein die Maßnahmen ein, die man
 mit den Werkzeugen setzt und die in der Szenario-JSON stehen.
 
+Für eine schnelle Kontrolle oder zum Nachdigitalisieren wähle **Plan → Luftbild** und stelle
+die **Deckkraft** ein. KlimaCheck ruft den Ausschnitt des aktuellen Untersuchungsgebiets über
+die amtlichen Farbluftbilddienste für [Hessen](../../../site/gemeinsam/laender/he.json) und
+[Nordrhein-Westfalen](../../../site/gemeinsam/laender/nrw.json) ab. Der Bildstand hängt vom Dienst
+und vom Ort ab. Die Quelle steht unter der Karte. Mit **Keiner** blendest du die Vorlage aus.
+Beim Abruf erhält der jeweilige Dienst die Koordinaten des Ausschnitts. Das Bild wird nur für
+die Anzeige verwendet und nicht im Standortpaket gespeichert.
+
 1. **Georeferenzieren in QGIS** (Layer › Georeferenzierer): Plan oder Foto laden, Passpunkte an eindeutige
    Stellen setzen (Gebäudeecken, Flurstücksgrenzen aus ALKIS, Bordsteinecken), Ziel-KBS des Standorts wählen
    (meist EPSG:25832), bei schräg fotografierten oder gefalteten Plänen Thin Plate Spline, Ausgabe GeoTIFF.

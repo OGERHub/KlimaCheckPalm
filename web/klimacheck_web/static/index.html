@@ -243,9 +243,9 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div class="row"><label><span data-i18n="ui.map.view">Ansicht</span> <select id="ansicht" title="Material: Bodenbelag. Herkunft: geprüft/festgelegt, automatisch, Fallback. Gebäudehöhe: Grautöne nach Höhe." data-i18n-title="ui.page.ansicht_title">
    <optgroup label="Eingaben" data-i18n-label="ui.map.inputs"><option value="material" data-i18n="ui.page.t_material">Material</option><option value="herkunft" data-i18n="ui.page.t_herkunft">Herkunft</option><option value="hoehe" data-i18n="ui.page.t_gebaudehohe">Gebäudehöhe</option></optgroup>
    <optgroup label="Sonne und Schatten (sofort, ohne Simulation)" data-i18n-label="ui.map.sun_shade"><option value="schatten" data-i18n="ui.page.t_schattenwurf_zur_uhrzeit">Schattenwurf zur Uhrzeit</option><option value="sonnenstunden" data-i18n="ui.page.t_sonnenstunden_am_tag">Sonnenstunden am Tag</option></optgroup></select></label><button class="ibtn" data-erkl="ansicht" title="Was zeigt die gewählte Ergebnisgröße? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_zeigt_die_gewahlte_ergebnisgrosse">i</button></div>
-  <div class="row" id="planzeile"><label><span data-i18n="ui.map.plan">Plan</span> <select id="plan"><option value="" data-i18n="ui.page.t_keiner">keiner</option></select></label>
+  <div class="row" id="planzeile"><label><span data-i18n="ui.map.plan">Plan</span> <select id="plan"><option value="" data-i18n="ui.plan.none">Keiner</option><option value=":luftbild" data-i18n="ui.plan.aerial">Luftbild</option></select></label>
    <label><span data-i18n="ui.map.opacity">Deckkraft</span> <input id="plandeck" type="range" min="0.1" max="1" step="0.05" value="0.6" style="width:7em"></label>
-   <label class="knopf" id="planknopf" title="Georeferenziertes GeoTIFF (z. B. aus dem QGIS-Georeferenzierer) als Zeichenvorlage ablegen" data-i18n-title="ui.page.planknopf_title"><span data-i18n="ui.map.upload_plan">Plan hochladen</span><input id="planhoch" type="file" accept=".tif,.tiff" style="display:none"></label></div>
+   <label class="knopf" id="planknopf" title="Georeferenziertes GeoTIFF (z. B. aus dem QGIS-Georeferenzierer) als Zeichenvorlage ablegen" data-i18n-title="ui.page.planknopf_title"><span data-i18n="ui.map.upload_plan">Plan hochladen</span><input id="planhoch" type="file" accept=".tif,.tiff" style="display:none"></label><span class="hint" id="planstatus" role="status"></span></div>
   <div class="row" id="schattenzeile" style="display:none"><label title="Uhrzeit (Ortszeit, Sommerzeit) am Tag aus „Simulation“" data-i18n-title="ui.page.t_uhrzeit_ortszeit_sommerzeit_am_tag"><span data-i18n="ui.map.clock">Uhr</span> <input id="schattenuhr" type="range" min="5" max="21.5" step="0.25" value="15" style="width:12em"></label>
    <b id="schattentext"></b><button id="schattenplay" title="Tagesgang des Schattens abspielen" data-i18n-title="ui.page.schattenplay_title" data-i18n="ui.js.abspielen">▶ Abspielen</button></div>
   <div class="row" id="zoomzeile"><button id="zoomaus" title="Verkleinern (Strg + Mausrad)" data-i18n-title="ui.page.zoomaus_title">−</button><b id="zoomtext">100 %</b><button id="zoomein" title="Vergrößern (Strg + Mausrad)" data-i18n-title="ui.page.zoomein_title">+</button><button id="zoomganz" title="Ganzes Gebiet zeigen" data-i18n-title="ui.page.zoomganz_title" data-i18n="ui.page.zoomganz">Ganz</button><span class="hint" data-i18n="ui.page.t_verschieben_mit_den_rollbalken_oder">Verschieben mit den Rollbalken oder dem Mausrad</span></div>
@@ -500,6 +500,7 @@ const ctx=$('karte').getContext('2d');
 // PALM building_type 1–6 (urban_surface_mod.f90, building_type_name)
 const GTYP={1:'Wohngebäude bis 1950',2:'Wohngebäude 1951–2000',3:'Wohngebäude ab 2001',4:'Bürogebäude bis 1950',5:'Bürogebäude 1951–2000',6:'Bürogebäude ab 2001'};
 let STANDORTE=[],poly=null,MWERTE=null,PLANBILD=null,planStandort=null;   // Polygon im Zeichnen: [{x,y,mx,my}], maus = [mx,my]
+const LUFTBILD_PLAN=':luftbild';
 
 // Rückfrage im Fenster statt confirm(): der eingebaute Browser der Desktop-App zeigt confirm() nicht an
 function frage(text){return new Promise(ok=>{const d=document.createElement('div');d.className='schwebend';d.setAttribute('role','dialog');d.style.top='25vh';d.style.width='min(460px,92vw)';
@@ -584,7 +585,7 @@ async function start(){
  }catch(e){meldung(e.message,1)}
 }
 async function laden(sz){
- try{Z=await api(`/api/zustand?standort=${$('standort').value}&szenario=${sz}`);if(planStandort!==Z.standort){planStandort=Z.standort;PLANBILD=null;ZOOM=1;$('karte').style.width='';$('zoomtext').textContent='100 %';await planeLaden()}zeigen();await faelleLaden();meldung(seitentext('ui.scenario.loaded',`Szenario ${Z.szenario} geladen.`,{scenario:Z.szenario}))}catch(e){meldung(e.message,1)}
+ try{Z=await api(`/api/zustand?standort=${$('standort').value}&szenario=${sz}`);if(planStandort!==Z.standort){planStandort=Z.standort;PLANBILD=null;if($('plan').value===LUFTBILD_PLAN)$('plan').value='';ZOOM=1;$('karte').style.width='';$('zoomtext').textContent='100 %';await planeLaden()}zeigen();await faelleLaden();meldung(seitentext('ui.scenario.loaded',`Szenario ${Z.szenario} geladen.`,{scenario:Z.szenario}))}catch(e){meldung(e.message,1)}
 }
 // Wurzel- und Erbprojekte: je Standort eine Gruppe, zuerst das Wurzelprojekt (eigenes Basismodell), darunter
 // die Projekte, die von ihm erben (docs/ablage.md, Standort und Projekt)
@@ -691,20 +692,46 @@ $('projektneu').onclick=()=>{if(!Z)return;const d=document.createElement('div');
  document.body.appendChild(d);d.querySelector('#pjname').focus()};$('szenario').onchange=()=>laden($('szenario').value);
 
 // ---------- Plan als Zeichenvorlage (plan.py): nur Anzeige, nie Teil des Modells ----------
-async function planeLaden(){const alt=$('plan').value;
- try{const d=await api(`/api/plan?standort=${Z.standort}`);if(!d.projekt)throw Error('kein Projekt');const l=d.plaene;$('plan').innerHTML=`<option value="">${besc(seitentext('ui.plan.none','Keiner'))}</option>`+l.map(p=>`<option value="${besc(p.name)}" title="${besc(p.bemerkung||p.datei)}">${besc(p.name)}</option>`).join('');
-  $('plan').disabled=false;$('planknopf').style.display='';if(l.some(p=>p.name===alt))$('plan').value=alt;else $('plan').value=''}
- catch(e){$('plan').innerHTML=`<option value="">${besc(seitentext('ui.plan.projects_only','Nur bei Projekten'))}</option>`;$('plan').disabled=true;$('planknopf').style.display='none'}
+async function planeLaden(){const alt=$('plan').value,sid=Z.standort;
+ let projekt=false,plaene=[];
+ try{const d=await api(`/api/plan?standort=${encodeURIComponent(sid)}`);projekt=d.projekt;plaene=d.plaene}catch(e){}
+ if(sid!==Z?.standort)return;
+ $('plan').innerHTML=`<option value="">${besc(seitentext('ui.plan.none','Keiner'))}</option>`+
+  `<option value="${LUFTBILD_PLAN}">${besc(seitentext('ui.plan.aerial','Luftbild'))}</option>`+
+  plaene.map(p=>`<option value="${besc(p.name)}" title="${besc(p.bemerkung||p.datei)}">${besc(p.name)}</option>`).join('');
+ $('plan').value=(alt===LUFTBILD_PLAN||plaene.some(p=>p.name===alt))?alt:'';
+ $('planknopf').style.display=projekt?'':'none';
  await planBild()}
-let planP=0,planFeinTimer=null;
+let planP=0,planFeinTimer=null,planAnfrage=0,planQuelle=null;
 function planWunschP(){return Math.min(16,Math.max(4,px()))}
-function planFein(){clearTimeout(planFeinTimer);if(PLANBILD&&planWunschP()>planP)planFeinTimer=setTimeout(()=>planBild(true),300)}
-async function planBild(behalten){const n=$('plan').value,sid=Z&&Z.standort;if(!behalten)PLANBILD=null;if(!n||!sid){if(Z)zeichnen();return}
- const p=planWunschP();
- try{const r=await fetch(`/api/plan/bild?standort=${sid}&name=${encodeURIComponent(n)}&p=${p}`,{cache:'no-store'});
+function planFein(){clearTimeout(planFeinTimer);if(PLANBILD&&$('plan').value!==LUFTBILD_PLAN&&planWunschP()>planP)planFeinTimer=setTimeout(()=>planBild(true),300)}
+async function planBild(behalten){
+ clearTimeout(planFeinTimer);
+ const n=$('plan').value,sid=Z?.standort,anfrage=++planAnfrage,luftbild=n===LUFTBILD_PLAN;
+ const aktuell=()=>anfrage===planAnfrage&&$('plan').value===n&&Z?.standort===sid;
+ $('planstatus').textContent='';
+ if(!behalten){PLANBILD=null;planQuelle=null;if(Z)zeichnen()}
+ if(!n||!sid)return;
+ const p=planWunschP(),site=encodeURIComponent(sid);
+ if(luftbild)$('planstatus').textContent=seitentext('ui.plan.aerial_loading','Luftbild wird geladen …');
+ try{const url=luftbild?`/api/plan/luftbild?standort=${site}`:`/api/plan/bild?standort=${site}&name=${encodeURIComponent(n)}&p=${p}`;
+  const r=await fetch(url,{cache:'no-store'});
+  if(luftbild&&!r.ok){
+   if(aktuell())$('planstatus').textContent=r.status===404?seitentext('ui.plan.aerial_no_coverage','Für diesen Ausschnitt ist kein Luftbild verfügbar.'):
+    seitentext('ui.plan.aerial_unavailable','Der Luftbilddienst ist gerade nicht erreichbar.');
+   return;
+  }
   if(!r.ok){const d=await r.json().catch(()=>({detail:r.statusText}));throw Error(globalThis.KCSprache.meldung(d,'ui.common.error','Fehler'))}
-  const im=new Image();im.onload=()=>{if($('plan').value===n&&Z&&Z.standort===sid){PLANBILD=im;planP=p;zeichnen()}};im.src=URL.createObjectURL(await r.blob())}
- catch(e){meldung((globalThis.kcD??String)('Plan: ')+e.message,1)}}
+  const inhalt=await r.blob();if(!aktuell())return;
+  const im=new Image(),bildUrl=URL.createObjectURL(inhalt);im.src=bildUrl;
+  try{await im.decode()}finally{URL.revokeObjectURL(bildUrl)}
+  if(aktuell()){PLANBILD=im;planP=p;planQuelle=luftbild?r.headers.get('X-KlimaCheck-Luftbild'):null;
+   $('planstatus').textContent='';zeichnen()}
+ }catch(e){if(aktuell()){
+  if(luftbild)$('planstatus').textContent=seitentext('ui.plan.aerial_unavailable','Der Luftbilddienst ist gerade nicht erreichbar.');
+  else meldung((globalThis.kcD??String)('Plan: ')+e.message,1);
+ }}
+}
 function planMalen(){if(!PLANBILD||!$('plan').value)return;ctx.save();ctx.globalAlpha=+$('plandeck').value;ctx.drawImage(PLANBILD,0,0,$('karte').width,$('karte').height);ctx.restore()}
 $('plan').onchange=()=>planBild();$('plandeck').oninput=()=>{if(Z)zeichnen()};
 $('planhoch').onchange=async ev=>{const d=ev.target.files[0];if(!d||!Z)return;meldung(seitentext('ui.plan.checking','Plan {name} wird geprüft …',{name:d.name}));
@@ -851,7 +878,9 @@ function zeichnen(){
   symbol('background:#fff;border:2px solid #2e8b3a',seitentext('ui.map.green_facade','Fassadengrün'))+
   symbol('border:2px solid #1d5e24;border-radius:50%',seitentext('ui.map.tree','Baum'))+
   symbol('border:2px solid #0b4f6c;border-radius:50%',seitentext('ui.map.palm_tree','PALM-Baum'))+
-  (PLANBILD&&$('plan').value?`<span class="hint" style="width:100%">${besc(seitentext('ui.map.plan_overlay',`Plan ${$('plan').value} als Vorlage (nicht im Modell)`,{name:$('plan').value}))}</span>`:'');
+  (PLANBILD&&$('plan').value?`<span class="hint" style="width:100%">${besc($('plan').value===LUFTBILD_PLAN
+   ?seitentext('ui.plan.aerial_overlay','Luftbild als Zeichenvorlage · {source}',{source:seitentext(`ui.plan.source_${planQuelle}`,'Amtliches Luftbild')})
+   :seitentext('ui.map.plan_overlay',`Plan ${$('plan').value} als Vorlage (nicht im Modell)`,{name:$('plan').value}))}</span>`:'');
  globalThis.KCSchnitte?.linie(ctx,p);
 }
 $('ansicht').onchange=()=>{const a=$('ansicht').value;$('schattenzeile').style.display=a==='schatten'?'flex':'none';

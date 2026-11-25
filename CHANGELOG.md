@@ -7,6 +7,8 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Der aktuelle amtliche Luftbildausschnitt lässt sich für Standorte in Hessen und NRW im Planmenü als Zeichenvorlage einblenden.
+
 - Standortpakete können aufgelöste LAD/BAD an den bestehenden PALM-Treiber liefern.
 
 - Interaktiver Installer für Web- und Rechenknoten mit gemeinsamer Ablage, lokalem Knotenschlüssel,

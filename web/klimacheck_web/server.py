@@ -1465,6 +1465,19 @@ def plan_bild(standort: str, name: str, p: int = 0):
     return Response(_fehler(lesen), media_type="image/png")
 
 
+@app.get("/api/plan/luftbild")
+def plan_luftbild(standort: str):
+    """Luftbildausschnitt ausschließlich für das geladene Standortgitter."""
+    s = _fehler(lambda: sp.standort(standort)[0])
+    try:
+        bild, land = plan.luftbild(s)
+    except plan.KeinLuftbild:
+        return Response(status_code=404)
+    except plan.LuftbildNichtErreichbar:
+        return Response(status_code=502)
+    return Response(bild, media_type="image/png", headers={"X-KlimaCheck-Luftbild": land})
+
+
 class NeuesProjekt(BaseModel):
     name: str
     standort: str

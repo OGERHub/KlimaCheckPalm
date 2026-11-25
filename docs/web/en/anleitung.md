@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 38a8352124b094c865d0f8d3b0fa8324aa8f71e99cda374ea9b569a399387744 -->
+<!-- source-sha256: 00ff44dc83a4c6d74c17f8a9beaf2fe27dd9b52eac5d56bae7bb77c07bbe541b -->
 
 English edition of the [German manual](../de/anleitung.md) dated 24 November 2026, version 1.1.0. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -223,6 +223,13 @@ See [Greenery](../../palm/begruenung.md). PALM applies facade greenery to all wa
 
 Place a georeferenced design, such as a planting, paving or construction plan, beneath the editing map
 and trace it. The plan is a **drawing guide**. The simulation uses the interventions saved in the scenario JSON.
+
+To check the map or trace features, select **Plan → Aerial image** and set the **Opacity**.
+KlimaCheck fetches the current study area from the official colour aerial imagery services for
+[Hesse](../../../site/gemeinsam/laender/he.json) and [North Rhine-Westphalia](../../../site/gemeinsam/laender/nrw.json).
+Imagery dates vary by service and location. The source appears below the map. Select **None**
+to hide the overlay. The service receives the coordinates of the requested area. The image is
+used for display and is not stored in the site package.
 
 1. **Georeference in QGIS** (Layer › Georeferencer). Load the plan or photo, place control points at
    distinct positions (building corners, ALKIS parcel boundaries or kerb corners) and choose the

@@ -45,5 +45,26 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
  const e={fall:'f',titel:'T',g:'ta',zeit_s:3600,feld:[[30,31],[32,null]],differenz:[[1,2],[3,null]]};
  const q=c.kartenProbe(e,{i:0,j:1});assert.equal(q.position.X,3);assert.equal(q.position.Y,3);assert.equal(q.werte[0].einheit,'K');assert.equal(q.werte[0].wert,2);
  assert(K.text(c.kartenProbe(e,{i:1,j:1})).includes('kein Wert'));
+ const planStart=html.indexOf('async function planeLaden()'),planEnd=html.indexOf("$('planhoch').onchange",planStart);
+ assert.match(html,/<select id="plan">[^\n]*<option value=":luftbild"[^>]*>Luftbild<\/option>/);
+ const dom={plan:{value:''},planknopf:{style:{}},plandeck:{value:'.35'},planstatus:{},karte:{width:100,height:150}};
+ const anfragen=[],zeichnung=[];
+ let status=200;
+ Object.assign(c,{Z:{standort:'hof'},PLANBILD:null,LUFTBILD_PLAN:':luftbild',$:key=>dom[key],
+  seitentext:(_,v)=>v,besc:v=>v,api:async()=>({projekt:true,plaene:[{name:'p1',datei:'p1.tif'}]}),
+  px:()=>8,clearTimeout,setTimeout,meldung:()=>{},zeichnen:()=>{},
+  fetch:async url=>{anfragen.push(url);return {ok:status===200,status,blob:async()=>({}),headers:{get:()=> 'he'}}},
+  Image:class{async decode(){}},URL:{createObjectURL:()=> 'blob:test',revokeObjectURL:()=>{}},
+  ctx:{save(){},restore(){},drawImage(...args){zeichnung.push([this.globalAlpha,...args.slice(1)])}}});
+ vm.runInContext(html.slice(planStart,planEnd),c);
+ await c.planeLaden();assert(dom.plan.innerHTML.includes('Luftbild')&&dom.plan.innerHTML.includes('p1'));
+ assert.equal(anfragen.length,0,'Luftbild erst nach Auswahl abrufen');
+ dom.plan.value=':luftbild';await c.planBild();
+ assert.equal(anfragen.at(-1),'/api/plan/luftbild?standort=hof');
+ c.planMalen();assert.deepEqual(zeichnung.at(-1),[.35,0,0,100,150]);
+ c.planFein();assert.equal(anfragen.length,1);
+ status=404;await c.planBild();assert(dom.planstatus.textContent.includes('kein Luftbild'));assert.equal(c.PLANBILD,null);
+ status=200;dom.plan.value='p1';await c.planBild();
+ assert.equal(anfragen.at(-1),'/api/plan/bild?standort=hof&name=p1&p=8');
  console.log('Kartenwerte: Zoom, Zellmitten, Null/0, Einheiten, Clipboard/LAN-Fallback und Browsermenü geprüft.');
 })().catch(e=>{console.error(e);process.exitCode=1});
