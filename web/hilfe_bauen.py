@@ -27,6 +27,10 @@ DATENSCHUTZ = DOKU / sprachmodul.RUECKFALL / "datenschutz.md"
 ZIEL = REPO / "web" / "klimacheck_web" / "static" / "hilfe.html"
 HILFE_ANKER = {"kurzanleitung.md": "kurzanleitung", "anleitung.md": "anleitung",
                "netzbetrieb.md": "netzbetrieb", "betriebsanleitung.md": "betrieb"}
+ABSCHNITTSANKER = {
+    "12. Schaltflächen": "schaltflaechen", "12. Buttons": "schaltflaechen",
+    "Schulhof am Luftbild kartieren": "schulhofprojekt", "Map a schoolyard from aerial imagery": "schulhofprojekt",
+}
 QUELLSTAND = re.compile(r"^<!-- source-sha256: ([0-9a-f]{64}) -->$", re.MULTILINE)
 
 
@@ -88,7 +92,8 @@ def umsetzen(md: str, sprache: str = "de") -> str:
         m = re.match(r"^(#{1,4})\s+(.*)", z)
         if m:
             schliessen(); n = len(m.group(1))
-            hid = ' id="schaltflaechen"' if m.group(2) in ("12. Schaltflächen", "12. Buttons") else ""
+            anker = ABSCHNITTSANKER.get(m.group(2))
+            hid = f' id="{anker}"' if anker else ""
             aus.append(f"<h{n}{hid}>{formatieren(m.group(2))}</h{n}>"); continue
         m = re.match(r"^(\s*)(- |\d+\. )(.*)", z)
         if m:

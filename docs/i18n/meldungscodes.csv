@@ -239,6 +239,8 @@ msg.plan.plan_name_invalid,plan,,,plan.py:158,2h-ergebnisse-export
 msg.plan.plan_not_found,plan,plan_name,,plan.py:163,2h-ergebnisse-export
 msg.plan.too_large,plan,max_mb,,plan.py:176,2h-ergebnisse-export
 msg.plan.unreadable_geotiff,plan,file_name,diagnostic_detail,plan.py:189,2h-ergebnisse-export
+msg.project.blank_center_invalid,project,,,speicher.py:383 speicher.py:390,2f-projekt-szenario
+msg.project.blank_extent_invalid,project,max_m min_m,,speicher.py:385,2f-projekt-szenario
 msg.project.project_exists,project,project_id,,speicher.py:258,2f-projekt-szenario
 msg.project.project_name_invalid,project,max_length,,speicher.py:255,2f-projekt-szenario
 msg.project.project_unknown,project,project_id,,speicher.py:309,2f-projekt-szenario

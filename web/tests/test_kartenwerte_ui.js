@@ -46,8 +46,18 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
  const q=c.kartenProbe(e,{i:0,j:1});assert.equal(q.position.X,3);assert.equal(q.position.Y,3);assert.equal(q.werte[0].einheit,'K');assert.equal(q.werte[0].wert,2);
  assert(K.text(c.kartenProbe(e,{i:1,j:1})).includes('kein Wert'));
  const planStart=html.indexOf('async function planeLaden()'),planEnd=html.indexOf("$('planhoch').onchange",planStart);
- assert.match(html,/<select id="plan">[^\n]*<option value=":luftbild"[^>]*>Luftbild<\/option>/);
- const dom={plan:{value:''},planknopf:{style:{}},plandeck:{value:'.35'},planstatus:{},karte:{width:100,height:150}};
+ assert.match(html,/<button[^>]+id="luftbild"[^>]+aria-pressed="false"[^>]*>Luftbild<\/button>/);
+ const overlaywahl=html.match(/<details id="overlaywahl">[\s\S]*?<\/details>/)?.[0];
+ assert(overlaywahl?.includes('id="plan"')&&overlaywahl.includes('id="planknopf"'));
+ assert(html.indexOf('id="luftbild"')<html.indexOf(overlaywahl),'Luftbild muss oberhalb der aufklappbaren Wahl stehen');
+ const katalog=lang=>JSON.parse(fs.readFileSync(path.join(root,'../i18n',lang+'.json'),'utf8'));
+ assert.equal(katalog('de')['ui.plan.choose_overlay'],'Overlay wählen');
+ assert.equal(katalog('en')['ui.plan.choose_overlay'],'Choose overlay');
+ assert.equal(katalog('en')['ui.plan.aerial'],'Aerial image');
+ let dateiauswahl=false;
+ const dom={standort:{value:'hof'},zoomtext:{},plan:{value:''},planknopf:{style:{}},plandeck:{value:'.35'},planstatus:{},
+  planhoch:{click(){dateiauswahl=true}},
+  karte:{width:100,height:150,style:{}},luftbild:{setAttribute(k,v){this[k]=v},classList:{toggle(){}}}};
  const anfragen=[],zeichnung=[];
  let status=200;
  Object.assign(c,{Z:{standort:'hof'},PLANBILD:null,LUFTBILD_PLAN:':luftbild',$:key=>dom[key],
@@ -57,14 +67,60 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
   Image:class{async decode(){}},URL:{createObjectURL:()=> 'blob:test',revokeObjectURL:()=>{}},
   ctx:{save(){},restore(){},drawImage(...args){zeichnung.push([this.globalAlpha,...args.slice(1)])}}});
  vm.runInContext(html.slice(planStart,planEnd),c);
- await c.planeLaden();assert(dom.plan.innerHTML.includes('Luftbild')&&dom.plan.innerHTML.includes('p1'));
- assert.equal(anfragen.length,0,'Luftbild erst nach Auswahl abrufen');
- dom.plan.value=':luftbild';await c.planBild();
+ dom.planknopf.onclick();assert(dateiauswahl,'Plan hochladen muss die Dateiauswahl öffnen');
+ const ladeStart=html.indexOf('async function laden(sz,'),ladeEnd=html.indexOf('\n}\n',ladeStart)+2;
+ vm.runInContext(html.slice(ladeStart,ladeEnd),c);
+ let plaeneFertig,gezeigt=false;
+ Object.assign(c,{planStandort:null,ZOOM:1,zeigen:()=>{gezeigt=true},faelleLaden:async()=>{},api:async url=>{
+  if(url.startsWith('/api/zustand'))return {standort:'hof',szenario:'ist',x0:0};
+  assert(gezeigt,'Karte zeigen, bevor die Planliste geladen wird');
+  return new Promise(resolve=>{plaeneFertig=resolve});
+ }});
+ const start=await Promise.race([c.laden('ist'),new Promise(resolve=>setImmediate(()=>resolve('blockiert')))]);
+ assert.equal(start,undefined,'Planliste darf den Kartenstart nicht blockieren');assert(gezeigt&&plaeneFertig);
+ assert.equal(anfragen.length,0,'Luftbild erst nach Klick abrufen');
+ await dom.luftbild.onclick();
  assert.equal(anfragen.at(-1),'/api/plan/luftbild?standort=hof');
+ assert.equal(dom.luftbild['aria-pressed'],'true');
+ plaeneFertig({projekt:true,plaene:[{name:'p1',datei:'p1.tif'}]});await new Promise(setImmediate);
+ assert(dom.plan.innerHTML.includes('p1'));
  c.planMalen();assert.deepEqual(zeichnung.at(-1),[.35,0,0,100,150]);
  c.planFein();assert.equal(anfragen.length,1);
- status=404;await c.planBild();assert(dom.planstatus.textContent.includes('kein Luftbild'));assert.equal(c.PLANBILD,null);
- status=200;dom.plan.value='p1';await c.planBild();
+ await dom.luftbild.onclick();assert.equal(c.PLANBILD,null);
+ await dom.luftbild.onclick();assert.equal(anfragen.length,1,'Ausschnitt beim Wiedereinblenden wiederverwenden');
+ c.Z={...c.Z,x0:1};c.planZuruecksetzen();status=404;await dom.luftbild.onclick();
+ assert(dom.planstatus.textContent.includes('kein Luftbild'));assert.equal(c.PLANBILD,null);
+ status=200;dom.plan.value='p1';await dom.plan.onchange();
  assert.equal(anfragen.at(-1),'/api/plan/bild?standort=hof&name=p1&p=8');
- console.log('Kartenwerte: Zoom, Zellmitten, Null/0, Einheiten, Clipboard/LAN-Fallback und Browsermenü geprüft.');
+
+ const leerStart=html.indexOf('function leerprojektDaten('),leerEnd=html.indexOf("$('leerprojektneu').onclick",leerStart);
+ vm.runInContext(html.slice(leerStart,leerEnd),c);
+ let werkzeug,anfragenBeimZeichnen;
+ const aufrufe=[],eingabe={name:'schule',titel:'Schulhof',breite:'51,5',laenge:'9.25',breite_m:'100',laenge_m:'80'};
+ const kartierung={standort:'schule',szenario:'kartierung',x0:5000,leerprojekt:true};
+ Object.assign(c,{FormData:class{constructor(form){this.form=form}get(name){return this.form[name]}},
+  STANDORTE:[],verlinkterFall:null,metaCache:{},standortListe:()=>{},
+  post:async (url,d)=>{aufrufe.push([url,d]);return url==='/api/projekt/leer'?{id:'schule'}:kartierung},
+  api:async url=>url==='/api/standorte'?[{id:'schule'}]:{projekt:true,plaene:[]},
+  zeigen:()=>{anfragenBeimZeichnen=anfragen.length},flaechenWerkzeugOeffnen:id=>{werkzeug=id}});
+ const daten=c.leerprojektDaten(eingabe);
+ assert.deepEqual(JSON.parse(JSON.stringify(daten)),{...eingabe,breite:51.5,laenge:9.25,breite_m:100,laenge_m:80});
+ const vorher=anfragen.length;
+ await c.leerprojektOeffnen(daten);
+ assert.equal(anfragenBeimZeichnen,vorher,'Die neue Karte ist vor dem Luftbild sichtbar');
+ assert.equal(anfragen.at(-1),'/api/plan/luftbild?standort=schule');
+ assert.deepEqual(aufrufe.map(([url])=>url),['/api/projekt/leer','/api/szenario']);
+ assert.equal(aufrufe[1][1].name,'kartierung');assert.equal(werkzeug,'s_massnahmen');
+
+ const lernStart=html.indexOf("$('schulhoflernpfad').onclick"),lernEnd=html.indexOf("$('falleinstellen').onclick",lernStart);
+ let lernpfad;
+ dom.schulhoflernpfad={};
+ Object.assign(c,{KCProfil:{aktuell:()=>({})},KCFallformular:{lernpfadOeffnen:(ctx,cfg)=>{lernpfad=cfg}}});
+ vm.runInContext(html.slice(lernStart,lernEnd),c);dom.schulhoflernpfad.onclick();
+ assert.equal(lernpfad.schritte.length,4);
+ for(const lang of ['de','en']){
+  const katalogTexte=katalog(lang);
+  for(const key of [lernpfad.titel,lernpfad.einleitung,...lernpfad.schritte.flatMap(s=>[s.titel,s.text,s.abschluss])])assert(katalogTexte[key],key);
+ }
+ console.log('Kartenwerte, Clipboard/LAN-Fallback und Luftbildschalter mit Abruf nach dem Kartenstart geprüft.');
 })().catch(e=>{console.error(e);process.exitCode=1});

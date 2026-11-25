@@ -73,7 +73,7 @@ globalThis.KCFallformular=(()=>{
   kopf.onpointerup=kopf.onpointercancel=()=>{drag=null};document.body.append(dialog);dialog.show();return dialog;
  }
  function lernpfad(ctx,cfg){
-  const lerntext=globalThis.kcD??String;
+  const lerntext=ctx.lerntext??globalThis.kcD??String;
   const sid=ctx.werte.standort,key=JSON.stringify([ctx.profil?.kennung,sid,cfg]);
   let stand=lernstaende.get(key);if(!stand){stand={schritt:0,notizen:{},fertig:{},aktionen:{}};lernstaende.set(key,stand)}
   const dialog=el('dialog',undefined,'ff-dialog');dialog.id='fallformular';dialog.dataset.lernpfad='true';dialog.dataset.vorschau=String(!!ctx.vorschau);dialog.dataset.konfiguration=JSON.stringify(cfg);dialog.setAttribute('aria-labelledby','ff-titel');
@@ -112,9 +112,18 @@ globalThis.KCFallformular=(()=>{
   }zeichnen();sprachwechsel(dialog,zeichnen);return schweben(dialog,titel,body);
  }
  function feldschema(key,s,cfg){const name=cfg.beschriftungen[key];if(!name)return s;const unit=s[0].match(/\((m\/s|°C|m|%|°|h|× Gebäudehöhe)\)$/);return [name+(unit&&!name.includes(unit[1])?' ('+unit[1]+')':''),...s.slice(1)]}
+ function lernpfadOeffnen(ctx,cfg){
+  const alt=document.getElementById('fallformular'),sid=ctx.werte.standort;
+  if(alt?.dataset.lernpfad&&alt.dataset.projekt===sid&&alt.dataset.vorschau===String(!!ctx.vorschau)&&alt.dataset.konfiguration===JSON.stringify(cfg)){
+   alt.querySelector('#ff-minimieren')[alt.querySelector('.ff-lerninhalt').hidden?'click':'focus']();
+   return alt;
+  }
+  alt?.remove();
+  const neu=lernpfad(ctx,cfg);neu.dataset.projekt=sid;return neu;
+ }
  async function oeffnen(ctx){
   const lerncfg=ctx.profil?.profil.darstellung.assistent;
-  if(lerncfg?.lernmodus&&ctx.lernpfad!==false&&!ctx.vorlage){const alt=document.getElementById('fallformular');if(alt?.dataset.lernpfad&&alt.dataset.projekt===ctx.werte.standort&&alt.dataset.vorschau===String(!!ctx.vorschau)&&alt.dataset.konfiguration===JSON.stringify(lerncfg)){alt.querySelector('#ff-minimieren')[alt.querySelector('.ff-lerninhalt').hidden?'click':'focus']();return alt}alt?.remove();const neu=lernpfad(ctx,lerncfg);neu.dataset.projekt=ctx.werte.standort;return neu}
+  if(lerncfg?.lernmodus&&ctx.lernpfad!==false&&!ctx.vorlage)return lernpfadOeffnen(ctx,lerncfg);
   const bisher=document.getElementById('fallformular');if(bisher?.dataset.formular==='true'&&bisher.dataset.projekt===ctx.werte.standort&&bisher.dataset.vorlage===(ctx.vorlage?.fall||'')&&bisher.querySelector('#ff-szenario')?.value===ctx.werte.szenario){const min=bisher.querySelector('#ff-minimieren');if(bisher.querySelector('form').hidden)min.click();else min.focus();return bisher}
   document.getElementById('fallformular')?.remove();
   await globalThis.KCSprache?.bereitstellen().catch(()=>null);
@@ -236,5 +245,5 @@ globalThis.KCFallformular=(()=>{
   }body.append(labels);rahmen.append(body);ziel.append(rahmen);
   return {lesen:()=>{if(!eigen.checked)return null;merken();return {titel:titel.value.trim(),einleitung:intro.value,...(lernmodus.checked?{lernmodus:true}:{}),schritte:schritte.filter(s=>s.aktiv).map(({baustein,titel,text,grafik,abschluss,aktionen})=>({baustein,titel,text,grafik,...(lernmodus.checked?{abschluss:abschluss||'',aktionen:aktionen||[]}: {})})),beschriftungen:Object.fromEntries(Object.entries(beschriftungen).filter(([,i])=>i.value.trim()).map(([k,i])=>[k,i.value.trim()]))}}};
  }
- return {oeffnen,karten,editor,wege:WEGE,wegTitel,vorgabe,felder:{...FELDER,...WETTER}};
+ return {oeffnen,lernpfadOeffnen,karten,editor,wege:WEGE,wegTitel,vorgabe,felder:{...FELDER,...WETTER}};
 })();

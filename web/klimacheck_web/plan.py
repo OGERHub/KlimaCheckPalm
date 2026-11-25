@@ -12,10 +12,13 @@ import json
 import math
 import re
 import time
+from collections import OrderedDict
+from concurrent.futures import Future
 from datetime import datetime, timezone
 from functools import lru_cache
 from http.client import HTTPException
 from pathlib import Path
+from threading import Lock
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -31,6 +34,10 @@ LUFTBILD_KBS = "EPSG:25832"
 # Grobe Vorauswahl (W/S/O/N in Grad). Die Abdeckung wird am gelieferten Bild geprüft.
 LUFTBILD_GEBIETE = {"he": (7.7, 49.3, 10.4, 51.7), "nrw": (5.8, 50.2, 9.6, 52.6)}
 LUFTBILD_LIMIT = 8 * 1024 * 1024
+LUFTBILD_TTL_S = 24 * 60 * 60
+_luftbilder = OrderedDict()
+_luftbilder_laufend = {}
+_luftbild_sperre = Lock()
 
 
 class KeinLuftbild(ValueError):
@@ -172,8 +179,7 @@ def _luftbild_abrufen(land, bbox, breite, hoehe):
     return inhalt
 
 
-@lru_cache(maxsize=8)
-def _luftbild(ziel_tr, breite, hoehe, epsg, _zeitfenster):
+def _luftbild(ziel_tr, breite, hoehe, epsg):
     import warnings
     from rasterio.errors import NotGeoreferencedWarning, RasterioError
     from rasterio.io import MemoryFile
@@ -216,6 +222,42 @@ def _luftbild(ziel_tr, breite, hoehe, epsg, _zeitfenster):
     raise KeinLuftbild
 
 
+def _luftbild_aus_cache(gitter, breite, hoehe, epsg):
+    schluessel = (gitter, breite, hoehe, epsg)
+    with _luftbild_sperre:
+        alt = _luftbilder.pop(schluessel, None)
+        if alt is not None and alt[0] > time.monotonic():
+            _luftbilder[schluessel] = alt
+            fertig = alt[1]
+            abrufen = False
+        else:
+            fertig = _luftbilder_laufend.get(schluessel)
+            abrufen = fertig is None
+            if abrufen:
+                fertig = Future()
+                _luftbilder_laufend[schluessel] = fertig
+    if not abrufen:
+        return fertig.result()
+    ttl = 0
+    try:
+        fertig.set_result(_luftbild(*schluessel))
+        ttl = LUFTBILD_TTL_S
+    except (KeinLuftbild, LuftbildNichtErreichbar) as fehler:
+        fertig.set_exception(fehler)
+        ttl = 60
+    except BaseException as fehler:
+        fertig.set_exception(fehler)
+        raise
+    finally:
+        with _luftbild_sperre:
+            del _luftbilder_laufend[schluessel]
+            if ttl:
+                _luftbilder[schluessel] = (time.monotonic() + ttl, fertig)
+                if len(_luftbilder) > 8:
+                    _luftbilder.popitem(last=False)
+    return fertig.result()
+
+
 def luftbild(s):
     """Amtliches Farbluftbild als PNG im Modellgitter und Kennung seiner Quelle."""
     from rasterio.transform import Affine
@@ -224,7 +266,7 @@ def luftbild(s):
     breite, hoehe = _luftbild_groesse(nx * s.zelle, ny * s.zelle)
     a, b, c, d, e, f = gitter_transform(s, 1)[:6]
     gitter = Affine(a * nx / breite, b * ny / hoehe, c, d * nx / breite, e * ny / hoehe, f)
-    return _luftbild(gitter, breite, hoehe, s.epsg, int(time.monotonic() // 300))
+    return _luftbild_aus_cache(gitter, breite, hoehe, s.epsg)
 
 
 def _ueberdeckung(s, r) -> float:

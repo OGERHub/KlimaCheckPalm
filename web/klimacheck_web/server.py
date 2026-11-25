@@ -18,12 +18,12 @@ import uuid
 import numpy as np
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
-from pydantic import BaseModel, StrictBool
+from pydantic import BaseModel, StrictBool, StrictInt
 
 from . import benutzer, besuche, ergebnisse, lieferung, neuigkeiten, plan, profile, schnitte, sprachmodul, werkzeuge, wertelisten, zugang
 from . import zugaenge as za
 from .batch import Batches
-from .speicher import Speicher
+from .speicher import LEERPROJEKT_MAX_M, LEERPROJEKT_MIN_M, Speicher
 from klimacheck_core.meldungen import Laufzeitfehler, Meldung
 
 VERSION = "1.1.0"
@@ -1116,6 +1116,8 @@ def unterrichtsprofil(request: Request):
     return {"id": zuordnung["id"] if zuordnung else d["aktiv"],
             "revision": zuordnung["revision"] if zuordnung else _revision(d), "admin": admin, "profil": p,
             "rechnung": profile.rechenwerte(p), "offen": profile.offen(p), "szenarioschutz": 1,
+            "leerprojekt": {"min_m": LEERPROJEKT_MIN_M, "max_m": LEERPROJEKT_MAX_M}
+            if leerprojekt_erlaubt(admin, p, zuordnung) else None,
             "zugang_loeschbar": bool(zuordnung) and zuordnung.get("modell") != za.VERSION,
             "modell": zuordnung.get("modell", 1) if zuordnung else None,
             "beobachter": bool(zuordnung and zuordnung.get("beobachter")),
@@ -1487,7 +1489,45 @@ class NeuesProjekt(BaseModel):
 @app.post("/api/projekt")
 def projekt_neu(q: NeuesProjekt):
     """Neues Projekt am Standort von q.standort (docs/ablage.md, Standort und Projekt)."""
-    return _fehler(lambda: (sp.projekt_anlegen(q.name, q.standort, q.titel), {"standorte": sp.standorte(), "id": q.name})[1])
+    def anlegen():
+        with sp._sperre:
+            sp.projekt_anlegen(q.name, q.standort, q.titel)
+        return {"standorte": sp.standorte(), "id": q.name}
+    return _fehler(anlegen)
+
+
+def leerprojekt_erlaubt(admin, p, z):
+    if admin:
+        return True
+    if not profile.hat(p, "szenarien_bearbeiten"):
+        return False
+    if z is None:
+        return not benutzer.oeffentlich()
+    return z.get("modell") == za.VERSION and not (z.get("beobachter") or z.get("ansicht_als"))
+
+
+class Leerprojekt(BaseModel):
+    name: str
+    titel: str
+    breite: float
+    laenge: float
+    breite_m: StrictInt
+    laenge_m: StrictInt
+
+
+@app.post("/api/projekt/leer")
+def projekt_leer(q: Leerprojekt, request: Request):
+    akteur = profile.AKTEUR.get()
+    z = getattr(request.state, "nutzerprofil", None)
+    if not akteur or not leerprojekt_erlaubt(akteur["admin"], profile.AKTUELL.get(), z):
+        raise profile.rechtmeldung("szenarien_bearbeiten", "Ein Leerprojekt braucht einen Modellierungszugang")
+
+    def registrieren(ablegen):
+        benutzer_speicher().leerprojekt_registrieren(akteur, q.name, q.titel.strip(), ablegen)
+
+    _fehler(lambda: sp.leerprojekt_anlegen(q.name, q.titel, q.breite, q.laenge, q.breite_m, q.laenge_m,
+                                          registrieren if z else None))
+    return {"id": q.name}
 
 
 @app.get("/api/befehle")

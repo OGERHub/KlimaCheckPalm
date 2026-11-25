@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 00ff44dc83a4c6d74c17f8a9beaf2fe27dd9b52eac5d56bae7bb77c07bbe541b -->
+<!-- source-sha256: d2cdfd70cc24fff00d47abca39939373fc211e963c81c27af45f877a45202865 -->
 
 English edition of the [German manual](../de/anleitung.md) dated 24 November 2026, version 1.1.0. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -219,30 +219,53 @@ values per building column satisfy wall + window + greenery = 1. The building ty
 window fraction. Facade greenery can cover at most 1 minus the window fraction.
 See [Greenery](../../palm/begruenung.md). PALM applies facade greenery to all walls of a column.
 
+### Map a schoolyard from aerial imagery
+
+1. Under **Study area**, click **Blank project**. Enter a project ID, a title and the centre
+   of the schoolyard in WGS84 decimal degrees. Enter latitude first and longitude second.
+   You can use either a decimal point or a comma.
+2. Enter the full west–east width and south–north length in metres. The default is
+   100 × 100 m. Each side can range from 10 to 500 m. KlimaCheck centres a 1 m grid on the point.
+3. Click **Create project**. KlimaCheck opens the **kartierung** mapping scenario and loads
+   the official aerial image in the background. The available services cover Hesse and
+   North Rhine-Westphalia. Toggle **Aerial image** and use **Opacity** to view the image
+   and the grid together.
+4. Open **Interventions**. Use the available building, surface and tree tools to trace
+   the schoolyard. The teaching profile determines which tools are available. Record the
+   source or estimate for building heights and tree dimensions.
+5. Open the **Schoolyard mapping guide** beside the overlay controls. Check the area,
+   imagery source and mapped objects. Use **Download learning note** to save your
+   observations and **Scenario → Export** to save the mapping variant as JSON.
+
+The starting grid uses level terrain and short grass over medium soil as model defaults.
+Cells with these defaults carry a fallback marker. The imagery source appears below the map.
+KlimaCheck saves the mapping in the scenario. Projects created from personal logins belong
+to those logins and start with sharing set to **None**.
+
 ### Use a plan as a drawing guide
 
 Place a georeferenced design, such as a planting, paving or construction plan, beneath the editing map
 and trace it. The plan is a **drawing guide**. The simulation uses the interventions saved in the scenario JSON.
 
-To check the map or trace features, select **Plan → Aerial image** and set the **Opacity**.
-KlimaCheck fetches the current study area from the official colour aerial imagery services for
+To check the map or trace features, click **Aerial image** above the map and set the **Opacity**.
+KlimaCheck fetches the current study area in the background after you click, using the official imagery services for
 [Hesse](../../../site/gemeinsam/laender/he.json) and [North Rhine-Westphalia](../../../site/gemeinsam/laender/nrw.json).
-Imagery dates vary by service and location. The source appears below the map. Select **None**
-to hide the overlay. The service receives the coordinates of the requested area. The image is
-used for display and is not stored in the site package.
+Imagery dates vary by service and location. The source appears below the map. Click the button again
+to hide the image. The service receives the coordinates of the requested area. KlimaCheck keeps the image
+in memory for up to a day and reuses it when you show it again.
 
 1. **Georeference in QGIS** (Layer › Georeferencer). Load the plan or photo, place control points at
    distinct positions (building corners, ALKIS parcel boundaries or kerb corners) and choose the
    site’s target CRS (usually EPSG:25832). For an oblique photo or a folded plan, use Thin Plate Spline.
    Export a GeoTIFF. QGIS opens a georeferenced PDF (GeoPDF) without control points.
    Use Export › Save As › GeoTIFF to convert it.
-2. **Upload.** Select **Upload plan** in **Study area**, then choose the GeoTIFF. The server
+2. **Upload.** Open **Choose overlay** in **Study area**, click **Upload plan**, and choose the GeoTIFF. The server
    checks the CRS and requires at least partial overlap with the area. It stores the file as
    `projekte/<p>/eingaben/planung/<name>.tif`, with `<name>.herkunft.json` (original name, time,
    checksum, CRS and overlap) and a line in `PRUEFSUMMEN.sha256`. Record the plan author and revision in
    `HERKUNFT.md` in the same directory and add the plan to the data repository. A changed file with an
    existing name gets the suffix `<name>_2`, `_3` and so on. A file with the same checksum is stored once.
-3. **Display.** Select the plan and set **Opacity**. Choose **none** to hide the plan while keeping it stored.
+3. **Display.** Open **Choose overlay**, select a **Saved plan**, and set **Opacity**. Choose **None** to hide the plan.
    The server resamples the plan onto the rotated model grid and reprojects plans in other CRSs. The
    trees, PALM trees and current polygon draw above it. The overlay is available in the editing map
    outside the results and shadow views.
@@ -953,7 +976,7 @@ of 9.85 °C is never selected silently.
 | Study area | View | Material, provenance or building height |
 | Study area | +, −, Full (Ctrl + mouse wheel) | Zoom in, zoom out, show full area |
 | Results maps | −, +, ⟲, ⤢ | Zoom out, zoom in, show full map or open a movable and resizable window (Esc closes it) |
-| Study area | Plan, Opacity, Upload plan | Save a georeferenced GeoTIFF as a tracing guide and show it beneath the map. It is separate from the model |
+| Study area | Aerial image, Opacity, Choose overlay | Show aerial imagery or choose and upload a georeferenced GeoTIFF as a drawing guide |
 | Scenario | Create | Copy the selected scenario to create a new one |
 | Scenario | Export / Import | Download a scenario as JSON or create one from checked JSON |
 | Scenario | Delete | Rename the file in `.geloescht` |

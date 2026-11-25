@@ -159,7 +159,7 @@ class Plan(unittest.TestCase):
         from rasterio.io import MemoryFile
         from klimacheck_web import plan
 
-        self.addCleanup(plan._luftbild.cache_clear)
+        self.addCleanup(plan._luftbilder.clear)
         s = replace(standort(90), x0=477738, y0=5632086)
 
         def wms(land, bbox, breite, hoehe):
@@ -187,7 +187,7 @@ class Plan(unittest.TestCase):
     def test_luftbild_ohne_abdeckung_und_mit_dienstfehler(self):
         from klimacheck_web import plan
 
-        self.addCleanup(plan._luftbild.cache_clear)
+        self.addCleanup(plan._luftbilder.clear)
         with patch.object(plan, "_luftbild_abrufen", side_effect=TimeoutError) as abrufen:
             with self.assertRaises(plan.KeinLuftbild):
                 plan.luftbild(replace(standort(), x0=700000, y0=5900000))
@@ -195,6 +195,22 @@ class Plan(unittest.TestCase):
             with self.assertRaises(plan.LuftbildNichtErreichbar):
                 plan.luftbild(replace(standort(), x0=477738, y0=5632086))
             self.assertTrue(abrufen.called)
+
+    def test_luftbild_cache_nach_gitter_und_alter(self):
+        from klimacheck_web import plan
+
+        self.addCleanup(plan._luftbilder.clear)
+        s = replace(standort(), x0=477738, y0=5632086)
+        with patch.object(plan.time, "monotonic", return_value=100) as jetzt, \
+                patch.object(plan, "_luftbild", side_effect=[(b"eins", "he"), (b"zwei", "he"), (b"neu", "he")]) as laden:
+            self.assertEqual(plan.luftbild(s), (b"eins", "he"))
+            jetzt.return_value += 60 * 60
+            self.assertEqual(plan.luftbild(s), (b"eins", "he"))
+            laden.assert_called_once()
+            self.assertEqual(plan.luftbild(replace(s, x0=s.x0 + 1)), (b"zwei", "he"))
+            jetzt.return_value += 24 * 60 * 60
+            self.assertEqual(plan.luftbild(s), (b"neu", "he"))
+            self.assertEqual(laden.call_count, 3)
 
 
 if __name__ == "__main__":

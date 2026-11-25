@@ -55,7 +55,147 @@ Aktion und werden nicht gespeichert.
   Startpasswort, aber kein Eigentum.
 - **Neues Projekt** (Oberfläche: Meine Arbeit → „Als eigenes Projekt kopieren“): Kopie eines sichtbaren Ist
   (Vorlage, Legacy oder eigenes Projekt). Das neue Projekt teilt Basismodell, Pläne und Klima des Standorts;
-  Varianten und Läufe sind eigen. Ein leeres Projekt (Open-Data-Import, Digitalisieren) ist noch offen.
+  Varianten und Läufe sind eigen. **Leeres Projekt** erzeugt ein eigenes Standortpaket mit
+  Kartierungsszenario und amtlichem Luftbild als Vorlage. [Schulhof kartieren](anleitung.md#schulhof-am-luftbild-kartieren)
+
+## Verwaltungstutorial für den Alltag
+
+Öffne **Admin → Nutzerzugänge → Zugänge bearbeiten**. In der oberen Tabelle verwaltest du Logins
+und Profile. In der Tabelle **Projekte** darunter legst du fest, wer ein Projekt bearbeitet und wer
+seine Vorlage sieht. Weiter unten pflegst du die **Bereiche**. Speichere Änderungen mit dem
+**Speichern**-Knopf in der jeweiligen Zeile. Die neue Zuordnung gilt ab der nächsten Anfrage.
+
+| Was du erreichen willst | Wo du es einstellst |
+| --- | --- |
+| Eine Person oder Gruppe soll Varianten bearbeiten | **Projekte → Eigentümer** |
+| Ein Kurs soll denselben Ausgangszustand sehen | **Projekte → Bereich** und **Freigabe → Bereich**. Beim Kurszugang denselben Bereich setzen |
+| Alle angemeldeten Zugänge sollen den Ausgangszustand sehen | **Projekte → Freigabe → alle** |
+| Ein Zugang soll rechnen oder exportieren dürfen | **Zugänge → Profil**. Das Projekt muss für den Zugang verfügbar sein |
+| Jemand soll projektübergreifend prüfen können | **Zugänge → Beob.**. Der Zugang verwendet die Oberfläche lesend |
+| Du willst eine Freigabe kontrollieren | **Zugänge → Ansicht als** und anschließend **Ansicht beenden** |
+
+### 1. Ein neues Projekt für eine Person anlegen
+
+Beispiel für eine eigene Auswertung am Standort MOF-sapflow.
+
+1. Öffne als Admin **Untersuchungsgebiet**, wähle **MOF-sapflow** und klicke auf **+ Projekt**.
+   Vergib eine Kennung, etwa `mof_auswertung`, und einen Titel, etwa „MOF · Auswertung“.
+2. Öffne **Admin → Nutzerzugänge → Zugänge bearbeiten**. Lege den Zugang bei Bedarf unter
+   **Zugang anlegen** mit Login, Profil und Bereich an. Gib das einmal angezeigte Startpasswort
+   der vorgesehenen Person auf einem vereinbarten Weg weiter.
+3. Wähle in **Projekte** in der Zeile des neuen Projekts den vorgesehenen Login, etwa `gisma`,
+   als **Eigentümer**. Setze **Freigabe** auf **keine** und speichere die Zeile.
+4. Prüfe über **Ansicht als**, ob das Projekt unter **Meine Projekte** erscheint. Der Eigentümer
+   kann mit einem passenden Profil im Projekt ein Szenario anlegen und bearbeiten.
+5. Zum Arbeiten wählt die Person im Projekt **Szenario**, vergibt einen Namen, wählt unter
+   **Kopie von** den Ausgangsstand, setzt **Typ** und mindestens einen **Tag** und klickt auf
+   **Anlegen**. Maßnahmen in dieser Variante werden automatisch gespeichert.
+
+Das neue Projekt erbt Basismodell, Pläne und kuratiertes Klima vom Standort. Eigene Varianten
+und Läufe entstehen im neuen Projekt. Wenn die Person die bereits vorhandenen Varianten des
+**Originalprojekts** bearbeiten soll, setze sie als Eigentümer in dessen Zeile ein.
+
+### 2. MOF-sapflow als geschützte Vorlage bereitstellen
+
+1. Wähle in **Projekte** die Zeile **MOF-sapflow (mof_sapflow)**.
+2. Setze **Eigentümer** auf **— nur Admin —**. Damit bleibt die Pflege des Originals beim Admin.
+3. Wähle **Freigabe → alle** und speichere. Angemeldete Nutzer sehen **Ist** und fertig gerechnete
+   Ist-Läufe als Vorlage. Die Varianten `palm_baeume` und `saeulen_3d` bleiben beim Original und
+   sind für Nutzer mit Vorlagenzugriff ausgeblendet.
+4. Wer selbst arbeiten soll, öffnet **Meine Arbeit**, wählt **MOF-sapflow** als Vorlage, gibt einen
+   Titel ein und klickt auf **Als eigenes Projekt kopieren**. Das zugewiesene Profil muss das
+   Anlegen von Szenarien erlauben. Danach steht die Kopie unter **Meine Projekte**.
+
+Eine solche Projektkopie beginnt mit dem Ist-Stand der Vorlage. Soll eine bereits ausgearbeitete
+Variante in einem anderen Projekt am selben Standort weiterverwendet werden, exportiere diese
+Variante unter **Szenario → Export** als JSON und importiere sie im Zielprojekt unter neuem
+Namen. KlimaCheck prüft die Maßnahmen gegen dessen Basismodell.
+
+### 3. Eine Vorlage nur für einen Kurs oder eine Schule freigeben
+
+1. Lege unter **Bereiche** bei Bedarf einen Bereich an, zum Beispiel „Lehre Universität“.
+2. Wähle in der Tabelle **Zugänge** für die teilnehmenden Logins den vorgesehenen Bereich.
+   Speichere jede geänderte Zeile.
+3. Wähle in der Zeile des Vorlagenprojekts denselben **Bereich** und **Freigabe → Bereich**.
+   Setze den Eigentümer auf den für die Vorlage verantwortlichen Zugang oder auf
+   **— nur Admin —** und speichere.
+4. Prüfe mit **Ansicht als** einen passenden Zugang und danach einen Zugang aus einem anderen
+   Bereich ohne Eigentum oder Beobachterrechte. In der ersten Ansicht erscheint die Vorlage,
+   in der zweiten bleibt sie außerhalb der Projektliste.
+
+KlimaCheck vergleicht die direkt zugewiesenen Bereiche von Projekt und Zugang. Eine
+**Obergruppe** organisiert die Bereichsliste. Die Freigabe **Bereich** gilt für die Mitglieder
+des jeweils eingestellten Bereichs.
+
+### 4. Gemeinsam oder getrennt im Kurs arbeiten
+
+**Gemeinsam in einem Projekt.** Lege einen Gruppenzugang an, etwa `bachelor2026`, und mache ihn
+zum Eigentümer eines eigenen Kursprojekts. Alle, die sich mit diesem Login anmelden, arbeiten
+im selben Projekt und können die dortigen Varianten mit entsprechendem Profil bearbeiten.
+Mit **Freigabe → keine** bleibt die Kursarbeit beim Gruppenzugang und beim Admin, zuzüglich
+etwaiger Beobachter. Im Beispiel **Liebigstraße: Uni-Kurs 2026** ist das genau die Rolle des
+Gruppenzugangs. Das ursprüngliche Projekt **KAM_Liebigstrasse** bleibt separat verwaltet.
+
+**Getrennte Abgaben.** Lege für jede Person oder Kleingruppe einen eigenen Login an und gib
+allen dieselbe **Ist**-Vorlage über den Bereich frei. Jede Person oder Gruppe legt über
+**Meine Arbeit → Als eigenes Projekt kopieren** ihre private Kopie an. Alternativ legt der
+Admin die Einzelprojekte an und ordnet jeder Kopie genau einen Eigentümer zu. Der Bereich
+steuert die Sicht auf die Vorlage. Die Schreibrechte folgen dem jeweiligen Eigentümer.
+
+### 5. Ergebnisse lesend prüfen
+
+- Für eine **Ist-Vorlage mit fertigen Läufen** verwende die Projektfreigabe **Bereich** oder **alle**.
+- Für eine **projektübergreifende Prüfung** aktiviere beim vorgesehenen Login **Beob.** und speichere.
+  Beobachter erhalten zusätzlich lesenden Zugriff auf Projekte, die ihnen sonst verborgen wären.
+  Bei Projekten, für die der Login bereits Vorlagenzugriff hat, bleibt die Auswahl auf den Ist-Stand
+  beschränkt. Prüfe die genaue Sicht über **Ansicht als**.
+- Für die **gezielte Übergabe eines Variantenlaufs** exportiere das Ergebnis als ZIP, sofern es
+  fertig und in der Oberfläche verfügbar ist und das Profil den Export erlaubt. Die
+  Projektfreigabe im Zugangsmodell 2 ist auf **Ist** und dessen fertige Läufe zugeschnitten.
+
+Die gemeinsame Basis **Legacy** ist ein Sonderfall. Alle Zugänge sehen den Stamm mit den dafür
+ausgewählten Szenarien und Läufen. Eigene Ableitungen dort bleiben dem jeweiligen Zugang
+zugeordnet. Die Stammliste verwaltest du unter **Legacy-Stamm**.
+
+### 6. Zugang pausieren, Passwort ersetzen oder Projekt übergeben
+
+- **Vorübergehend sperren.** Entferne in der Zugangszeile den Haken bei **aktiv** und speichere.
+  Die bestehenden Sitzungen enden. Das Konto und sein Projekteigentum bleiben erhalten.
+- **Passwort ersetzen.** Klicke in der richtigen Zeile auf **Passwort neu** und bestätige.
+  Das neue Passwort wird einmal angezeigt und die bisherigen Sitzungen enden.
+- **Projekt übergeben.** Wähle in der Projektzeile den neuen **Eigentümer** und speichere.
+  Prüfe danach, welche **Freigabe** für den bisherigen Zugang gelten soll. Die Projektdateien
+  bleiben am selben Ort.
+- **Konto entfernen.** Übertrage zuerst jedes Projekt aus **Eigene Projekte** oder stelle es auf
+  **— nur Admin —**. Klicke dann in der Zugangszeile auf **Entfernen** und bestätige. Die Dateien
+  bleiben erhalten. Ein später neu angelegter Login erhält eine neue interne Kennung.
+
+### 7. Szenarien sichern und zurückholen
+
+| Anlass | Vorgehen |
+| --- | --- |
+| Aktuellen Stand einer Variante weitergeben oder extern ablegen | Projekt und Variante auswählen, **Szenario → Export** öffnen und die JSON-Datei sichern |
+| Frühere Bearbeitung wieder aufnehmen | **Szenario → Gesicherte Version als neue Kopie verwenden → Eigene Versionen laden** öffnen, einen Stand wählen und unter einem neuen Namen **Anlegen** |
+| Alte Variante aus der Arbeitsübersicht nehmen | **Szenario → Archivieren**. Die Variante bleibt im **Archiv** und kann dort über **Wiederherstellen** zurückgeholt werden |
+| Betrieb nach einem Datenträgerausfall wiederherstellen | Projektdaten einschließlich Standortpaket und Verlauf, Profile, privates Zugangsregister und benötigte Jobs auf einem getrennten Medium sichern |
+
+Die JSON-Datei aus **Export** enthält die Szenariodaten. Für ein vollständiges Backup braucht es
+auch das Basismodell und gegebenenfalls die vom Projekt referenzierten Standortdaten. Im
+Datenverzeichnis von MOF-sapflow liegen die Varianten unter
+`projekte/mof_sapflow/varianten/` und der lokale Verlauf unter `varianten/.verlauf/`.
+Beim Wiederherstellen einer früheren Version prüft KlimaCheck die gespeicherte Prüfsumme und
+legt eine neue Variante an. Frühere Stände sind für Ersteller und Admin verfügbar.
+[Szenariosicherung und Wiederherstellung](betriebsanleitung.md#frühere-szenariostände-sichern-und-wiederverwenden)
+
+### Wenn ein Projekt, ein Szenario oder eine Aktion fehlt
+
+| Beobachtung | Zuerst prüfen |
+| --- | --- |
+| Projekt fehlt beim gewünschten Login | **Eigentümer** in der Projektzeile. Bei **Freigabe → Bereich** zusätzlich prüfen, ob Projekt und Login exakt denselben Bereich haben |
+| Das Projekt erscheint, aber im Szenariomenü steht nur **Ist** | Der Login sieht das Projekt als Vorlage. Für eigene Arbeit **Meine Arbeit → Als eigenes Projekt kopieren** wählen |
+| Maßnahmen, Rechnen oder Export fehlen | **Profil**, Rolle im Projekt und **Beob.** prüfen. **Ansicht als** dient der lesenden Kontrolle. Die Schreibprobe erfolgt mit dem vorgesehenen Zugang |
+| Ein erwarteter Lauf erscheint beim Vorlage-Nutzer nicht | Im Original prüfen, ob der Lauf zu **Ist** gehört und fertig ist |
+| Ein früheres Szenario fehlt in der aktiven Liste | In der Szenarioauswahl unter **Archiv** nachsehen. Für eine frühere Fassung **Eigene Versionen laden** öffnen |
 
 ## Umstellung
 

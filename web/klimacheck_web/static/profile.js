@@ -81,6 +81,7 @@ var KCProfil = (() => {
  }
  function sichtbarkeit(){
   if(!stand)return;
+  if(elem('leerprojektneu'))elem('leerprojektneu').hidden=!stand.leerprojekt;
   const sicher=stand.szenarioschutz===1;if(elem('schutzversion'))elem('schutzversion').hidden=sicher;
   if(!sicher)for(const id of ['szneu','szimport','szbeschreiben','szloeschen','zurueck','rechnen','nurbauen','rezeptneu','rezeptbau','bdstart']){if(elem(id))elem(id).disabled=true}
   document.querySelectorAll('#werkzeuge [data-w]').forEach(e=>{

@@ -59,7 +59,7 @@ Batch, Rezept-Prüfsumme, Zeitpunkt, Erteiler-Kennung (nichtsprechende id, kein 
 
 | Art | Heute im Webprozess | Danach |
 | --- | --- | --- |
-| `paket_bauen` | (Handaufruf `standort_bauen.py`) | Rechenknoten; erster Einsatz: Leerprojekt |
+| `paket_bauen` | (Handaufruf `standort_bauen.py`) | Rechenknoten für umfangreiche Paketaufträge. Das kleine Leerprojekt entsteht direkt am Webknoten |
 | `fall_bauen` | `subprocess.run` im Request (`Speicher.fall_bauen`) | Rechenknoten |
 | `lauf` | `subprocess.Popen` auf `starten.sh` (`Speicher._lauf_starten`) | Rechenknoten |
 | `batch` | `subprocess.Popen` auf Batchskript (`Batches.starten`) | Rechenknoten; ersetzt die Sperre `.rechner.lock` der Kette |
@@ -204,7 +204,7 @@ Fassung vom 21.11.:
 1. **Schnittstelle und Dienst** für `paket_bauen`, `fall_bauen` und `lauf`; `KC_ROLLE`; Status und
    Herzschlag. Auf einem Rechner mit `gesamt` und mit `web` + `rechner` nebeneinander prüfbar, bevor zwei
    Rechner im Spiel sind.
-2. **Leerprojekt** als erster Nutzer der Schnittstelle (siehe unten): braucht nur `paket_bauen`, kein PALM.
+2. **Leerprojekt mit amtlichem Luftbild** als Anwendung mit gemeinsamem Projektordner. Der Rechenknoten kann spätere Fallaufträge aus dem dort abgelegten Paket bauen.
 3. **Batches, Pipeline-Übersicht, Rohpaket, Stoppen.**
 4. **Umzug**: Datenablage einbinden und beide Rollen mit dem [Installer](../install/README.md#getrennter-betrieb) einrichten.
 
@@ -265,27 +265,29 @@ systemd-Benutzerdienste einrichten. Die Betriebsabnahme auf zwei Rechnern steht 
 
 ## 9. Leerprojekt (erste Anwendung)
 
-Ein neues Projekt ohne Open Data: Quadrat 100 × 100 m mit leerem Ist. Der Zugang lädt ein Luftbild hoch und
-schiebt es im Quadrat zurecht, dann digitalisiert er darauf. Im Konzept:
+Im Webfrontend legt **Leeres Projekt** ein eigenes Standortpaket im gemeinsamen Projektordner an.
+Der Schulmittelpunkt kommt aus eingegebenen WGS84-Koordinaten und wird in die ETRS89-UTM-Zone 32
+oder 33 übertragen. Die Ausdehnungen sind volle Seitenlängen von 10 bis 500 m, mit 100 m je
+Seite als Vorgabe. Die Rasterzellen sind 1 m breit. Das leere Ist führt ebenes Gelände und
+kurzen Rasen über mittlerem Boden als Fallback. Es verwendet die Katalogklasse `rasen`
+mit PALM `vegetation_type = 3` und `soil_type = 2`.
 
-- Webknoten: Upload und Lage des Bildes speichern (`projekte/<p>/eingaben/luftbild/` mit `HERKUNFT.md`:
-  Datei, Hochlader-id, Datum, Lizenzangabe des Zugangs), Auftrag `paket_bauen` mit Art `leer`.
-- Rechenknoten: leeres Standortpaket bauen (Gitter, Bodenvorgabe, keine Gebäude), wie jedes Paket mit
-  Prüfsummen.
+Der Webknoten erzeugt das kleine Paket lokal in der gemeinsamen Ablage und veröffentlicht den
+Projektordner mit Prüfsummen. Im Zugangsmodell 2 sind Eigentum und private Freigabe gesetzt,
+bevor das Projekt für den Zugang im Katalog erscheint. Der Rechenknoten verwendet das Paket bei
+späteren Fallaufträgen über die bestehende Schnittstelle. Vertikales Modellgitter und Puffer
+werden beim Fallbau wie für die anderen Standorte aus dem Fallrezept bestimmt.
 
-Festlegungen des Projektleiters (22.11.2026):
+Das amtliche Luftbild für Hessen und NRW ist bereits georeferenziert. KlimaCheck lädt es beim
+Anlegen im Hintergrund, richtet es am Modellgitter aus und zeigt die Bildquelle unter der
+Karte. Die Digitalisierung erfolgt als Maßnahmen im Szenario `kartierung`. Die
+[Bedienhilfe](web/de/anleitung.md#schulhof-am-luftbild-kartieren) und der Lernpfad stehen in
+beiden Oberflächensprachen bereit.
 
-- **Gitter:** 1 m, also 100 × 100 Zellen im Kern. Vertikal und Puffer wie bei jedem Fall aus dem Fallrezept
-  (`fall_bauen.py`: Schichtzahl aus der höchsten Struktur, erwartet etwa 60–80 Schichten; Puffer 2); das ist für
-  LES nötig, für den Oberflächenmodus ohne Bedeutung.
-- **Luftbild:** wird nur überlagert und abdigitalisiert, ohne Entzerrung. Bedienung: frei verschieben, drehen und
-  skalieren mit festem Seitenverhältnis (kein getrenntes Strecken in x und y). Maßstab über eine bekannte Strecke
-  (zwei Punkte anklicken, Länge in Metern eingeben).
-- **Ort für den Sonnenstand:** Adresssuche oder Koordinaten (Breite, Länge). Für die Adresssuche ist ein externer
-  Dienst nötig; Anbieter, Nutzungsbedingungen und Lizenz vor dem Einbau prüfen und in der Herkunft festhalten.
-- **Leeres Ist:** kurzer Rasen über mittlerem Boden, also die vorhandene Katalogklasse `rasen`
-  (PALM `vegetation_type` 3 „short grass“, `soil_type` 2 „medium“), wie im Open-Data-Weg.
-- **Herkunft des Bildes:** beim Hochladen Quelle und Lizenz abfragen, in `HERKUNFT.md` des Projekts.
+Das frühere Konzept für ungeoreferenzierte Bilddateien bleibt ein eigener Anwendungsfall.
+Dazu gehören manuelles Verschieben, Drehen und gleichmäßiges Skalieren anhand einer bekannten
+Strecke sowie Quelle und Lizenz beim Upload. Ein eigener Geokodierungsdienst wäre für eine
+Adresssuche gesondert auszuwählen.
 
 ## 10. Später
 

@@ -118,13 +118,11 @@ Die beiden folgenden Punkte gehören seit 22.11. zu 1.1 ([ADR 0005](docs/adr/000
 
 1. **Webserver und Rechenknoten trennen** (vordringlich nach Ausfall des Hauptservers, 21.11.):
    Fallbau und Einzelstart mit dem Installer auf zwei Rechnern abnehmen. [Verteilter Betrieb](docs/verteilter-betrieb.md)
-2. **Leerprojekt als Standard für individuelle Zugänge** (Festlegung 21.11.; erste Anwendung der Trennung,
-   [Verteilter Betrieb, Abschnitt 9](docs/verteilter-betrieb.md#9-leerprojekt-erste-anwendung)): ohne Open Data ein Quadrat von
-   100 × 100 m mit leerem Ist; ein Luftbild hochladen und im Quadrat verschieben, bis es so liegt wie gewünscht,
-   dann darauf digitalisieren. Heute nimmt „Plan hochladen“ nur georeferenzierte GeoTIFF
-   (`web/klimacheck_web/plan.py`). Festgelegt 22.11.: 1 m Gitter, Bild verschieben, drehen und
-   gleichmäßig skalieren (Maßstab über bekannte Strecke), Ort per Adresssuche oder Koordinaten, leeres Ist
-   kurzer Rasen über mittlerem Boden (`rasen`), Quelle und Lizenz des Bildes beim Hochladen.
+2. **Leerprojekt mit amtlichem Luftbild** in 1.1. Mittelpunkt in WGS84 und Ausdehnung in Metern ergeben ein
+   rechteckiges 1-m-Raster mit Rasen-Fallback. Beim Anlegen öffnet KlimaCheck die Variante `kartierung`
+   und lädt das amtliche Luftbild für Hessen oder NRW im Hintergrund. Lernpfad und Hilfe stehen auf Deutsch
+   und Englisch bereit. Adresssuche und manuelle Ausrichtung eines ungeoreferenzierten Bildes sind
+   weitere Ausbauschritte. [Verteilter Betrieb, Abschnitt 9](docs/verteilter-betrieb.md#9-leerprojekt-erste-anwendung)
 
 ## Fortsetzung ab 19.11.2026
 

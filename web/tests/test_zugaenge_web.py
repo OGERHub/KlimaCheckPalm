@@ -171,6 +171,44 @@ class ZugangsmodellZwei(unittest.TestCase):
         d = json.loads(self.path.read_text())
         self.assertEqual(d['projekte'][a['id']]['kopie_von'], 'fremd')
 
+    def test_leerprojekt_ist_privat_und_kann_kartiert_werden(self):
+        from klimacheck_web.speicher import lade_standort_datei
+
+        g, e, b = (self.anmelden(login) for login in ('gruppe', 'eigner', 'beob'))
+        self.h.sp.lader = lade_standort_datei
+        daten = {'name': 'schule', 'titel': 'Schulhof', 'breite': 51.0, 'laenge': 9.0, 'breite_m': 30, 'laenge_m': 20}
+        route = '/api/projekt/leer'
+        self.assertEqual(self.req('POST', route, daten, cookie=b)[0], 403)
+        code, _, fehler = self.req('POST', route, {**daten, 'laenge_m': 501}, cookie=g + '; kc_sprache=en')
+        self.assertEqual(code, 400, fehler)
+        self.assertEqual(fehler['message']['code'], 'msg.project.blank_extent_invalid')
+        self.assertEqual(self.req('POST', route, daten, cookie=g)[0], 200)
+        self.assertEqual(self.req('POST', route, daten, cookie=g)[0], 400)
+        bestand = json.loads(self.path.read_text())['projekte']['schule']
+        self.assertEqual((bestand['eigentuemer'], bestand['freigabe'], bestand['kopie_von']),
+                         (self.ids['gruppe'], 'keine', None))
+        self.assertEqual(self.req('GET', '/api/zustand?standort=schule', cookie=e)[0], 403)
+        code, _, z = self.req('POST', '/api/szenario', {'standort': 'schule', 'name': 'kartierung'}, cookie=g)
+        self.assertEqual(code, 200, z)
+        self.assertTrue(z['leerprojekt'])
+        self.assertEqual((z['epsg'], z['zelle_m'], z['spalten'], z['zeilen']), (25832, 1, 30, 20))
+        self.assertAlmostEqual(z['x0'] + 15, 500000, places=5)  # UTM-Mittelmeridian
+        self.assertEqual(z['bodenparameter']['3'], {'soil_type': 2, 'vegetation_type': 3})
+        self.assertEqual(z['herkunft'][0][0], 3)
+        self.assertEqual(z['gebaeude_hoehe'][0][0], 0)
+        self.assertEqual(z['baeume'], [])
+        self.assertTrue(z['szenario_bearbeitbar'])
+        with patch.object(self.h.server.plan, 'luftbild', return_value=(b'bild', 'he')) as luftbild:
+            code, kopf, bild = self.req('GET', '/api/plan/luftbild?standort=schule', cookie=g)
+        self.assertEqual((code, kopf[b'x-klimacheck-luftbild'], bild), (200, b'he', b'bild'))
+        self.assertAlmostEqual(luftbild.call_args.args[0].x0, z['x0'])
+        code, _, z = self.req('POST', '/api/massnahme', {'standort': 'schule', 'szenario': 'kartierung',
+            'massnahme': {'typ': 'belag', 'material': 'pflaster',
+                          'rechteck': [z['x0'] + 5, z['y0'] + 5, z['x0'] + 7, z['y0'] + 7]}}, cookie=g)
+        self.assertEqual(code, 200, z)
+        self.assertEqual(len(z['massnahmen']), 1)
+        self.assertEqual(self.req('GET', '/api/zustand?standort=schule&szenario=ist', cookie=g)[2]['massnahmen'], [])
+
     def test_admin_verwaltung_und_ansicht(self):
         code, _, d = self.req('GET', '/api/admin/zugaenge', admin=True)
         self.assertEqual(code, 200, d)

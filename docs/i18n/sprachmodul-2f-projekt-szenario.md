@@ -34,6 +34,8 @@ eigenen Code (B2), hier `building_height_out_of_range`.
 | speicher 309 | Standort {sid!r} unbekannt | `msg.project.project_unknown` | `project_id` (nachgelesen: `_sid` prüft `paket_ordner(sid)`, das über `standort_von` den Projektschlüssel auflöst; `sid` ist also der Projektschlüssel, trotz „Standort“) | |
 | server 1306 | Pläne gibt es nur für Standorte im Datenordner ({o} fehlt) | `msg.project.site_folder_missing` | `project_id`; `path` nur Protokoll (lokaler Pfad) | |
 | server 211 | Fall ohne lesbare Projekt-/Szenariozuordnung | `msg.project.run_assignment_unknown` | `case_id` (neu) | |
+| speicher 383, 390 | Mittelpunkt außerhalb des Eingabebereichs beim Leerprojekt | `msg.project.blank_center_invalid` | – | |
+| speicher 385 | Ausdehnung beim Leerprojekt außerhalb der Grenzen | `msg.project.blank_extent_invalid` | `min_m`, `max_m` | |
 
 **Rückwirkung auf Prüfbogen 5:** `profile.py` Z. 431 („Simulation ohne lesbare Projektzuordnung“) hat dieselbe
 Bedeutung wie `server.py` Z. 211; beide werden `msg.project.run_assignment_unknown`. Gleicher Parametervertrag:

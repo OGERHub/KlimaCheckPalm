@@ -14,11 +14,13 @@ h_max wird über alle Szenarien eines Standorts bestimmt und an den Fallbau
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import shlex
 import subprocess
 import sys
+import tempfile
 import threading
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -32,13 +34,15 @@ from klimacheck_core.fallrezept import VORGABEN as FALLVORGABEN
 from klimacheck_core.meldungen import Laufzeitfehler, Meldung, prozessmeldung
 from klimacheck_core.palm_baum import aufgeloest
 from klimacheck_core.ressourcen import WAITING, wartemarker
-from klimacheck_core.standort import lade_katalog, pruefe
+from klimacheck_core.standort import Standort, lade_katalog, pruefe, schreibe_paket
 from klimacheck_core.szenario import anwenden, pruefe_massnahme
 
 REPO = Path(__file__).resolve().parents[2]
 
 FALL_BAUEN = REPO / "validation" / "palm" / "les_tag" / "fall_bauen.py"
 NAME = re.compile(r"^[a-z0-9_]{1,24}$")
+LEERPROJEKT_MIN_M = 10
+LEERPROJEKT_MAX_M = 500
 
 
 def wartedatei(job: Path) -> Path:
@@ -366,6 +370,58 @@ class Speicher:
         self.protokolliere("projekt_angelegt", projekt=name, standort=ref)
         return o
 
+    def leerprojekt_anlegen(self, name, titel, breite, laenge, breite_m, laenge_m, registrieren=None):
+        """Eigenes Standortpaket mit Rasen-Fallback, zentriert auf den WGS84-Koordinaten."""
+        from pyproj import Transformer
+
+        if not NAME.fullmatch(name):
+            raise Meldung("msg.project.project_name_invalid", "Projektname: 1–24 Zeichen a–z, 0–9, _", max_length=24)
+        titel = titel.strip()
+        if not 1 <= len(titel) <= 100 or any(ord(c) < 32 for c in titel):
+            raise Meldung("msg.access.project_title_invalid", "Titel: 1–100 Zeichen ohne Steuerzeichen", max_length=100)
+        if not (47 <= breite <= 56 and 5 <= laenge <= 16):
+            raise Meldung("msg.project.blank_center_invalid", "Mittelpunkt als WGS84-Koordinaten für Deutschland eingeben")
+        if not all(type(wert) is int and LEERPROJEKT_MIN_M <= wert <= LEERPROJEKT_MAX_M for wert in (breite_m, laenge_m)):
+            raise Meldung("msg.project.blank_extent_invalid", "Ausdehnung je Richtung in ganzen Metern zwischen 10 und 500",
+                          min_m=LEERPROJEKT_MIN_M, max_m=LEERPROJEKT_MAX_M)
+        epsg = 25832 if laenge < 12 else 25833
+        x, y = Transformer.from_crs(4326, epsg, always_xy=True).transform(laenge, breite)
+        if not (math.isfinite(x) and math.isfinite(y)):
+            raise Meldung("msg.project.blank_center_invalid", "Mittelpunkt als WGS84-Koordinaten für Deutschland eingeben")
+
+        form = (laenge_m, breite_m)
+        katalog = lade_katalog()
+        rasen = next(int(code) for code, material in katalog["materialien"].items() if material["name"] == "rasen")
+        s = Standort(titel, breite, laenge, epsg, x - breite_m / 2, y - laenge_m / 2, 1.0,
+                     np.zeros(form, dtype=np.float32), np.full(form, rasen, dtype=np.uint8),
+                     np.full(form, 3, dtype=np.uint8), katalog_version=katalog["katalog_version"])
+        ziel = self._projekt(name)
+        with self._sperre:
+            if ziel.exists() or (self.k.pakete / name / "paket.json").is_file():
+                raise Meldung("msg.project.project_exists", f"Projekt {name} gibt es schon", project_id=name)
+            ziel.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(prefix=".leerprojekt-", dir=ziel.parent) as temp:
+                entwurf = Path(temp) / name
+                paket = schreibe_paket(s, entwurf / "paket", kopf_extra={
+                    "dynamik_ausdehnung": [0, laenge_m, 0, breite_m], "kontextumfang_m": 0, "leerprojekt": True,
+                }, quellen=[
+                    {"inhalt": "Mittelpunkt", "quelle": "WGS84-Koordinaten aus der Projekteingabe"},
+                    {"inhalt": "Boden und Topografie", "quelle": "Modellvorgabe: kurzer Rasen über mittlerem Boden, eben", "herkunft": 3},
+                ])
+                (paket / "PRUEFSUMMEN.sha256").write_text("".join(
+                    f"{ablage.sha256(datei)}  {datei.name}\n" for datei in sorted(paket.iterdir())
+                ), encoding="utf-8")
+                (entwurf / "varianten").mkdir()
+                projekt = {"titel": titel, "varianten": [], "klima": [], "rechnung": [], "batch": f"{name}_projekt",
+                           "angelegt": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+                (entwurf / "projekt.json").write_text(json.dumps(projekt, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+                if registrieren is None:
+                    entwurf.rename(ziel)
+                else:
+                    registrieren(lambda: entwurf.rename(ziel))
+        self.protokolliere("leerprojekt_angelegt", projekt=name)
+        return ziel
+
     def _varianten(self, sid: str) -> Path:
         return self._projekt(sid) / "varianten" if self._projekt(sid).is_dir() else self.k.szenarien / sid
 
@@ -596,6 +652,7 @@ class Speicher:
 
         return {
             "standort": sid, "szenario": name, "szenarien": [n for n in szenarien if profile.szenario_erlaubt(sid, n)],
+            "leerprojekt": kopf.get("leerprojekt") is True,
             "szenario_bearbeitbar": name != "ist" and profile.szenario_erlaubt(sid, name, True),
             "szenario_organisation": {n: {
                 "eigen": (profile.ORDNUNG.get() or {}).get("szenarioeigentum", {}).get(sid+"/"+n, {}).get("ersteller_id") == (profile.AKTEUR.get() or {}).get("id", "admin"),

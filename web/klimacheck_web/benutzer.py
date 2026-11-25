@@ -224,6 +224,22 @@ class Benutzer:
             za.projekt_eintragen(d, z, sid, vorlage, titel)
             self._schreiben(za.pruefe(d))
 
+    def leerprojekt_registrieren(self, akteur, sid, titel, ablegen):
+        """Privates Wurzelprojekt im Register eintragen und das vorbereitete Paket freigeben."""
+        with profile._sperre:
+            d = self._lesen()
+            z = za.nach_id(d, akteur["id"]) if modell2(d) else None
+            if z is None or not z.get("aktiv", True) or z.get("beobachter"):
+                raise KeinZugang("msg.access.user_access_required", "Aktiver Zugang mit Modellierungsrecht erforderlich")
+            za.projekt_eintragen(d, z, sid, None, titel)
+            self._schreiben(za.pruefe(d))
+            try:
+                ablegen()
+            except Exception:
+                del d["projekte"][sid]
+                self._schreiben(d)
+                raise
+
     def lesen(self):
         with profile._sperre:
             return self._lesen()

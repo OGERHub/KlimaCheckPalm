@@ -82,6 +82,10 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border:1px
 button,select,input{font:inherit;font-size:.86rem}button,.knopf{border-radius:7px;border:1px solid #bdcfd1;background:#f1f6f6;padding:5px 9px;cursor:pointer;min-height:30px}
 button:hover,.knopf:hover{background:#e0ebec}button.an{background:#173b46;color:#fff}button:disabled{opacity:.5;cursor:default}
 button.haupt{background:#1f7a4d;color:#fff;border-color:#1f7a4d;font-weight:600;width:100%;min-height:40px}
+#luftbild{font-weight:650;border-color:#83a6ab}
+#overlaywahl summary{cursor:pointer;color:#36535c;font-size:.82rem;padding:5px 6px}
+#overlaywahl[open]{flex-basis:100%;border:1px solid #dce4e5;border-radius:6px}
+#overlaywahl[open]>.row{margin:0 6px 6px}
 .ff-schritttext img,.ff-dialog section>img{max-width:100%;height:150px;object-fit:contain}
 select,input[type=text],input[type=number],input[type=date]{padding:4px 6px;border:1px solid #c4d3d6;border-radius:6px;background:#fff}
 select{min-width:0;max-width:100%;text-overflow:ellipsis}.row>label>select{max-width:100%}
@@ -165,6 +169,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div class="flaechenauswahl">
  <label><span data-i18n="ui.results.control_site">Standort</span> <select id="standort" title="Projekt bzw. Standort. Projekte an einem fremden Standort (z. B. Schülergruppen) teilen dessen Basismodell, Pläne und kuratiertes Klima; Varianten und Ergebnisse sind eigen. Gezeigt wird nur das dynamische Gebiet (Kern)." data-i18n-title="ui.page.standort_title"></select></label>
  <button id="projektneu" title="Neues Projekt am Standort des gewählten Projekts anlegen (eigene Varianten, Fälle, Ergebnisse; Basismodell, Pläne und Klima vom Standort)" data-i18n-title="ui.page.projektneu_title" data-i18n="ui.page.projektneu">+ Projekt</button>
+ <button id="leerprojektneu" type="button" aria-haspopup="dialog" hidden data-i18n="ui.project.blank.open">Leeres Projekt</button>
  <label><span data-i18n="ui.results.control_scenario">Szenario</span> <select id="szenario" title="'ist' = unveränderter Standort; andere Szenarien = gespeicherte Maßnahmenlisten." data-i18n-title="ui.page.szenario_title"></select></label>
   </div>
  <p id="schutzversion" class="warn" hidden data-i18n="ui.page.schutzversion">Die neuen Schutzfunktionen benötigen einen aktualisierten Webserver. Bis dahin bleibt diese Ansicht lesend; nach dem Serverneustart bitte die Seite neu laden.</p>
@@ -243,9 +248,19 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div class="row"><label><span data-i18n="ui.map.view">Ansicht</span> <select id="ansicht" title="Material: Bodenbelag. Herkunft: geprüft/festgelegt, automatisch, Fallback. Gebäudehöhe: Grautöne nach Höhe." data-i18n-title="ui.page.ansicht_title">
    <optgroup label="Eingaben" data-i18n-label="ui.map.inputs"><option value="material" data-i18n="ui.page.t_material">Material</option><option value="herkunft" data-i18n="ui.page.t_herkunft">Herkunft</option><option value="hoehe" data-i18n="ui.page.t_gebaudehohe">Gebäudehöhe</option></optgroup>
    <optgroup label="Sonne und Schatten (sofort, ohne Simulation)" data-i18n-label="ui.map.sun_shade"><option value="schatten" data-i18n="ui.page.t_schattenwurf_zur_uhrzeit">Schattenwurf zur Uhrzeit</option><option value="sonnenstunden" data-i18n="ui.page.t_sonnenstunden_am_tag">Sonnenstunden am Tag</option></optgroup></select></label><button class="ibtn" data-erkl="ansicht" title="Was zeigt die gewählte Ergebnisgröße? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_zeigt_die_gewahlte_ergebnisgrosse">i</button></div>
-  <div class="row" id="planzeile"><label><span data-i18n="ui.map.plan">Plan</span> <select id="plan"><option value="" data-i18n="ui.plan.none">Keiner</option><option value=":luftbild" data-i18n="ui.plan.aerial">Luftbild</option></select></label>
+  <div class="row" id="planzeile">
+   <button type="button" id="luftbild" aria-pressed="false" data-i18n="ui.plan.aerial">Luftbild</button>
    <label><span data-i18n="ui.map.opacity">Deckkraft</span> <input id="plandeck" type="range" min="0.1" max="1" step="0.05" value="0.6" style="width:7em"></label>
-   <label class="knopf" id="planknopf" title="Georeferenziertes GeoTIFF (z. B. aus dem QGIS-Georeferenzierer) als Zeichenvorlage ablegen" data-i18n-title="ui.page.planknopf_title"><span data-i18n="ui.map.upload_plan">Plan hochladen</span><input id="planhoch" type="file" accept=".tif,.tiff" style="display:none"></label><span class="hint" id="planstatus" role="status"></span></div>
+   <details id="overlaywahl">
+    <summary data-i18n="ui.plan.choose_overlay">Overlay wählen</summary>
+    <div class="row">
+     <label><span data-i18n="ui.plan.saved_plan">Gespeicherter Plan</span> <select id="plan"><option value="" data-i18n="ui.plan.none">Keiner</option></select></label>
+     <button type="button" id="planknopf" title="Georeferenziertes GeoTIFF (z. B. aus dem QGIS-Georeferenzierer) als Zeichenvorlage ablegen" data-i18n-title="ui.page.planknopf_title" data-i18n="ui.map.upload_plan">Plan hochladen</button><input id="planhoch" type="file" accept=".tif,.tiff" hidden>
+    </div>
+   </details>
+   <button id="schulhoflernpfad" type="button" aria-haspopup="dialog" hidden data-i18n="ui.school_mapping.learning_path">Lernpfad Schulhof</button>
+   <span class="hint" id="planstatus" role="status"></span>
+  </div>
   <div class="row" id="schattenzeile" style="display:none"><label title="Uhrzeit (Ortszeit, Sommerzeit) am Tag aus „Simulation“" data-i18n-title="ui.page.t_uhrzeit_ortszeit_sommerzeit_am_tag"><span data-i18n="ui.map.clock">Uhr</span> <input id="schattenuhr" type="range" min="5" max="21.5" step="0.25" value="15" style="width:12em"></label>
    <b id="schattentext"></b><button id="schattenplay" title="Tagesgang des Schattens abspielen" data-i18n-title="ui.page.schattenplay_title" data-i18n="ui.js.abspielen">▶ Abspielen</button></div>
   <div class="row" id="zoomzeile"><button id="zoomaus" title="Verkleinern (Strg + Mausrad)" data-i18n-title="ui.page.zoomaus_title">−</button><b id="zoomtext">100 %</b><button id="zoomein" title="Vergrößern (Strg + Mausrad)" data-i18n-title="ui.page.zoomein_title">+</button><button id="zoomganz" title="Ganzes Gebiet zeigen" data-i18n-title="ui.page.zoomganz_title" data-i18n="ui.page.zoomganz">Ganz</button><span class="hint" data-i18n="ui.page.t_verschieben_mit_den_rollbalken_oder">Verschieben mit den Rollbalken oder dem Mausrad</span></div>
@@ -584,8 +599,16 @@ async function start(){
  parameterHilfe();KCProfil.anwenden();KCProfil.beobachten();globalThis.KCNeuigkeiten?.starten(()=>werkzeug!=='info'||!!poly);
  }catch(e){meldung(e.message,1)}
 }
-async function laden(sz){
- try{Z=await api(`/api/zustand?standort=${$('standort').value}&szenario=${sz}`);if(planStandort!==Z.standort){planStandort=Z.standort;PLANBILD=null;if($('plan').value===LUFTBILD_PLAN)$('plan').value='';ZOOM=1;$('karte').style.width='';$('zoomtext').textContent='100 %';await planeLaden()}zeigen();await faelleLaden();meldung(seitentext('ui.scenario.loaded',`Szenario ${Z.szenario} geladen.`,{scenario:Z.szenario}))}catch(e){meldung(e.message,1)}
+async function laden(sz,{zustand,luftbild=false}={}){
+ try{
+  Z=zustand??await api(`/api/zustand?standort=${$('standort').value}&szenario=${sz}`);
+  const gitter=planGitter(Z),standortNeu=planStandort!==gitter;
+  if(standortNeu){planStandort=gitter;planZuruecksetzen();ZOOM=1;$('karte').style.width='';$('zoomtext').textContent='100 %'}
+  zeigen();
+  if(luftbild)void $('luftbild').onclick();
+  if(standortNeu)void planeLaden();
+  await faelleLaden();meldung(seitentext('ui.scenario.loaded',`Szenario ${Z.szenario} geladen.`,{scenario:Z.szenario}));
+ }catch(e){meldung(e.message,1)}
 }
 // Wurzel- und Erbprojekte: je Standort eine Gruppe, zuerst das Wurzelprojekt (eigenes Basismodell), darunter
 // die Projekte, die von ihm erben (docs/ablage.md, Standort und Projekt)
@@ -691,53 +714,134 @@ $('projektneu').onclick=()=>{if(!Z)return;const d=document.createElement('div');
   meldung(seitentext("ui.project.created","Projekt {project} angelegt. Jetzt im Reiter „Szenario“ eine Variante anlegen.",{project:r.id}))}catch(e){meldung(e.message,1)}};
  document.body.appendChild(d);d.querySelector('#pjname').focus()};$('szenario').onchange=()=>laden($('szenario').value);
 
+function leerprojektDaten(form){
+ const felder=new FormData(form),text=name=>String(felder.get(name)??'').trim();
+ const koordinate=name=>{
+  const wert=text(name);
+  return /^[+-]?\d+(?:[.,]\d+)?$/.test(wert)?Number(wert.replace(',','.')):NaN;
+ };
+ return {name:text('name'),titel:text('titel'),breite:koordinate('breite'),laenge:koordinate('laenge'),
+  breite_m:Number(text('breite_m')),laenge_m:Number(text('laenge_m'))};
+}
+async function leerprojektOeffnen(daten,angelegt=()=>{}){
+ const {id}=await post('/api/projekt/leer',daten);
+ angelegt();
+ STANDORTE=await api('/api/standorte');standortListe();$('standort').value=id;metaCache={};verlinkterFall=null;
+ let zustand,fehler;
+ try{zustand=await post('/api/szenario',{standort:id,name:'kartierung',kopie_von:'ist',typ:'kartierung',tags:['schulhof']})}
+ catch(e){fehler=e}
+ await laden(zustand?.szenario??'ist',{zustand,luftbild:true});
+ if(fehler)meldung(seitentext('ui.project.blank.scenario_failed','Das Projekt wurde angelegt. Lege die Kartierungsvariante unter „Szenario“ an. {error}',{error:fehler.message}),1);
+ else if(Z?.standort===id)flaechenWerkzeugOeffnen('s_massnahmen');
+}
+$('leerprojektneu').onclick=()=>{
+ const grenzen=KCProfil.aktuell()?.leerprojekt;
+ if(!grenzen||$('leerprojektdialog'))return;
+ const d=document.createElement('dialog');d.id='leerprojektdialog';d.className='ff-dialog';d.setAttribute('aria-labelledby','leerprojekttitel');
+ const t=(key,de)=>besc(seitentext('ui.project.blank.'+key,de));
+ const dimension=`type="number" min="${grenzen.min_m}" max="${grenzen.max_m}" step="1" value="100" required`;
+ d.innerHTML=`<h2 id="leerprojekttitel">${t('title','Schulhofprojekt anlegen')}</h2>
+  <p>${t('instructions','Gib den Mittelpunkt des Schulhofs in WGS84 (Dezimalgrad) und die Gesamtausdehnung in Metern ein. Das Luftbild lädt nach dem Anlegen im Hintergrund.')}</p>
+  <form>
+   <div class="ff-felder">
+    <label class="ff-feld">${t('id','Projektkennung')}<input name="name" required maxlength="24" pattern="[a-z0-9_]{1,24}" placeholder="schulhof" autofocus></label>
+    <label class="ff-feld">${besc(seitentext('ui.project.title','Titel'))}<input name="titel" required maxlength="100"></label>
+    <label class="ff-feld">${t('latitude','Breitengrad (WGS84)')}<input name="breite" type="text" inputmode="decimal" required></label>
+    <label class="ff-feld">${t('longitude','Längengrad (WGS84)')}<input name="laenge" type="text" inputmode="decimal" required></label>
+    <label class="ff-feld">${t('width','Breite West–Ost (m)')}<input name="breite_m" ${dimension}></label>
+    <label class="ff-feld">${t('length','Länge Süd–Nord (m)')}<input name="laenge_m" ${dimension}></label>
+   </div>
+   <p class="warn" role="status"></p>
+   <div class="row"><button type="submit" class="an">${t('create','Projekt anlegen')}</button>
+    <button type="button" data-cancel>${besc(seitentext('ui.project.cancel','Abbrechen'))}</button>
+    <a href="/hilfe#schulhofprojekt" target="_blank" rel="noopener">${t('help','Hilfe zum Schulhofprojekt')}</a></div>
+  </form>`;
+ const form=d.querySelector('form'),start=d.querySelector('[type=submit]'),status=d.querySelector('[role=status]');
+ d.querySelector('[data-cancel]').onclick=()=>d.close();d.addEventListener('close',()=>d.remove(),{once:true});
+ d.addEventListener('cancel',e=>{if(start.disabled)e.preventDefault()});
+ form.onsubmit=async e=>{
+  e.preventDefault();const daten=leerprojektDaten(form);
+  if(![daten.breite,daten.laenge].every(Number.isFinite)){
+   status.textContent=seitentext('msg.project.blank_center_invalid','Mittelpunkt bitte in WGS84-Dezimalgrad für Deutschland eingeben.');return;
+  }
+  start.disabled=true;d.querySelector('[data-cancel]').disabled=true;status.textContent='';
+  try{await leerprojektOeffnen(daten,()=>d.close())}
+  catch(e){if(d.open)status.textContent=e.message;else meldung(e.message,1)}
+  finally{start.disabled=false;d.querySelector('[data-cancel]').disabled=false}
+ };
+ document.body.appendChild(d);d.showModal();
+};
+
 // ---------- Plan als Zeichenvorlage (plan.py): nur Anzeige, nie Teil des Modells ----------
-async function planeLaden(){const alt=$('plan').value,sid=Z.standort;
+async function planeLaden(){const sid=Z.standort;
  let projekt=false,plaene=[];
  try{const d=await api(`/api/plan?standort=${encodeURIComponent(sid)}`);projekt=d.projekt;plaene=d.plaene}catch(e){}
  if(sid!==Z?.standort)return;
- $('plan').innerHTML=`<option value="">${besc(seitentext('ui.plan.none','Keiner'))}</option>`+
-  `<option value="${LUFTBILD_PLAN}">${besc(seitentext('ui.plan.aerial','Luftbild'))}</option>`+
+ const alt=$('plan').value;
+ $('plan').innerHTML=planLeer()+
   plaene.map(p=>`<option value="${besc(p.name)}" title="${besc(p.bemerkung||p.datei)}">${besc(p.name)}</option>`).join('');
- $('plan').value=(alt===LUFTBILD_PLAN||plaene.some(p=>p.name===alt))?alt:'';
+ $('plan').value=plaene.some(p=>p.name===alt)?alt:'';
  $('planknopf').style.display=projekt?'':'none';
- await planBild()}
+}
 let planP=0,planFeinTimer=null,planAnfrage=0,planQuelle=null;
+let planLuftbildAn=false;
+const luftbilder=new Map(),LUFTBILD_MS=24*60*60*1000;
+function planLeer(){return `<option value="">${besc(seitentext('ui.plan.none','Keiner'))}</option>`}
+function planAuswahl(){return planLuftbildAn?LUFTBILD_PLAN:$('plan').value}
+function planGitter(z){return JSON.stringify([z.standort,z.epsg,z.x0,z.y0,z.zelle_m,z.drehung_grad,z.zeilen,z.spalten])}
+function luftbildSetzen(an){planLuftbildAn=an;$('luftbild').setAttribute('aria-pressed',String(an));$('luftbild').classList.toggle('an',an)}
+function planZuruecksetzen(){
+ ++planAnfrage;clearTimeout(planFeinTimer);luftbildSetzen(false);PLANBILD=null;planQuelle=null;
+ $('plan').innerHTML=planLeer();$('plan').value='';$('planstatus').textContent='';$('planknopf').style.display='none';
+}
 function planWunschP(){return Math.min(16,Math.max(4,px()))}
-function planFein(){clearTimeout(planFeinTimer);if(PLANBILD&&$('plan').value!==LUFTBILD_PLAN&&planWunschP()>planP)planFeinTimer=setTimeout(()=>planBild(true),300)}
+function planFein(){clearTimeout(planFeinTimer);if(PLANBILD&&!planLuftbildAn&&planWunschP()>planP)planFeinTimer=setTimeout(()=>planBild(true),300)}
+async function planAbruf(url,luftbild){
+ const r=await fetch(url,{cache:'no-store'});
+ if(!r.ok){
+  if(luftbild)throw Object.assign(Error(),{status:r.status});
+  const d=await r.json().catch(()=>({detail:r.statusText}));throw Error(globalThis.KCSprache.meldung(d,'ui.common.error','Fehler'));
+ }
+ const im=new Image(),bildUrl=URL.createObjectURL(await r.blob());im.src=bildUrl;
+ try{await im.decode()}finally{URL.revokeObjectURL(bildUrl)}
+ return {im,quelle:luftbild?r.headers.get('X-KlimaCheck-Luftbild'):null};
+}
+function luftbildHolen(url,gitter){
+ const alt=luftbilder.get(gitter);
+ if(alt&&alt.bis>Date.now()){luftbilder.delete(gitter);luftbilder.set(gitter,alt);return alt.abruf}
+ const eintrag={bis:Infinity,abruf:planAbruf(url,true)};
+ luftbilder.delete(gitter);luftbilder.set(gitter,eintrag);
+ if(luftbilder.size>8)luftbilder.delete(luftbilder.keys().next().value);
+ eintrag.abruf.then(()=>{eintrag.bis=Date.now()+LUFTBILD_MS},()=>{eintrag.bis=Date.now()+60*1000});
+ return eintrag.abruf;
+}
 async function planBild(behalten){
  clearTimeout(planFeinTimer);
- const n=$('plan').value,sid=Z?.standort,anfrage=++planAnfrage,luftbild=n===LUFTBILD_PLAN;
- const aktuell=()=>anfrage===planAnfrage&&$('plan').value===n&&Z?.standort===sid;
+ const n=planAuswahl(),sid=Z?.standort,gitter=Z&&planGitter(Z),anfrage=++planAnfrage,luftbild=n===LUFTBILD_PLAN;
+ const aktuell=()=>anfrage===planAnfrage&&planAuswahl()===n&&Z&&planGitter(Z)===gitter;
  $('planstatus').textContent='';
  if(!behalten){PLANBILD=null;planQuelle=null;if(Z)zeichnen()}
  if(!n||!sid)return;
  const p=planWunschP(),site=encodeURIComponent(sid);
  if(luftbild)$('planstatus').textContent=seitentext('ui.plan.aerial_loading','Luftbild wird geladen …');
  try{const url=luftbild?`/api/plan/luftbild?standort=${site}`:`/api/plan/bild?standort=${site}&name=${encodeURIComponent(n)}&p=${p}`;
-  const r=await fetch(url,{cache:'no-store'});
-  if(luftbild&&!r.ok){
-   if(aktuell())$('planstatus').textContent=r.status===404?seitentext('ui.plan.aerial_no_coverage','Für diesen Ausschnitt ist kein Luftbild verfügbar.'):
-    seitentext('ui.plan.aerial_unavailable','Der Luftbilddienst ist gerade nicht erreichbar.');
-   return;
-  }
-  if(!r.ok){const d=await r.json().catch(()=>({detail:r.statusText}));throw Error(globalThis.KCSprache.meldung(d,'ui.common.error','Fehler'))}
-  const inhalt=await r.blob();if(!aktuell())return;
-  const im=new Image(),bildUrl=URL.createObjectURL(inhalt);im.src=bildUrl;
-  try{await im.decode()}finally{URL.revokeObjectURL(bildUrl)}
-  if(aktuell()){PLANBILD=im;planP=p;planQuelle=luftbild?r.headers.get('X-KlimaCheck-Luftbild'):null;
+  const {im,quelle}=await (luftbild?luftbildHolen(url,gitter):planAbruf(url,false));
+  if(aktuell()){PLANBILD=im;planP=p;planQuelle=quelle;
    $('planstatus').textContent='';zeichnen()}
  }catch(e){if(aktuell()){
-  if(luftbild)$('planstatus').textContent=seitentext('ui.plan.aerial_unavailable','Der Luftbilddienst ist gerade nicht erreichbar.');
+  if(luftbild)$('planstatus').textContent=e.status===404?seitentext('ui.plan.aerial_no_coverage','Für diesen Ausschnitt ist kein Luftbild verfügbar.'):
+   seitentext('ui.plan.aerial_unavailable','Der Luftbilddienst ist gerade nicht erreichbar.');
   else meldung((globalThis.kcD??String)('Plan: ')+e.message,1);
  }}
 }
-function planMalen(){if(!PLANBILD||!$('plan').value)return;ctx.save();ctx.globalAlpha=+$('plandeck').value;ctx.drawImage(PLANBILD,0,0,$('karte').width,$('karte').height);ctx.restore()}
-$('plan').onchange=()=>planBild();$('plandeck').oninput=()=>{if(Z)zeichnen()};
+function planMalen(){if(!PLANBILD||!planAuswahl())return;ctx.save();ctx.globalAlpha=+$('plandeck').value;ctx.drawImage(PLANBILD,0,0,$('karte').width,$('karte').height);ctx.restore()}
+$('luftbild').onclick=()=>{if(!Z)return;luftbildSetzen(!planLuftbildAn);$('plan').value='';return planBild()};
+$('plan').onchange=()=>{luftbildSetzen(false);return planBild()};$('plandeck').oninput=()=>{if(Z)zeichnen()};
+$('planknopf').onclick=()=>$('planhoch').click();
 $('planhoch').onchange=async ev=>{const d=ev.target.files[0];if(!d||!Z)return;meldung(seitentext('ui.plan.checking','Plan {name} wird geprüft …',{name:d.name}));
  try{const r=await fetch(`/api/plan?standort=${Z.standort}&datei=${encodeURIComponent(d.name)}`,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:d});
   const j=await r.json().catch(()=>({detail:r.statusText}));if(!r.ok)throw Error(globalThis.KCSprache.meldung(j,'ui.common.error','Fehler'));
-  await planeLaden();$('plan').value=j.name;await planBild();
+  await planeLaden();luftbildSetzen(false);$('plan').value=j.name;await planBild();
   const info={name:j.name,previous:j.fassung_von};
   const ergebnis=j.neu?(j.fassung_von?seitentext('ui.plan.new_version','Plan {name} als neue Fassung von {previous} abgelegt.',info):
    seitentext('ui.plan.saved','Plan {name} abgelegt.',info)):seitentext('ui.plan.already_present','Plan {name} lag bereits mit demselben Inhalt vor.',info);
@@ -746,6 +850,7 @@ $('planhoch').onchange=async ev=>{const d=ev.target.files[0];if(!d||!Z)return;me
 
 // ---------- Szenario ----------
 function zeigen(){
+ $('schulhoflernpfad').hidden=!Z.leerprojekt;
  KCKartenwerte.ausblenden();$('infobox').style.display='none';
  const gruppen={};for(const n of Z.szenarien){const o=Z.szenario_organisation?.[n]||{},g=o.archiviert?'archive':o.eigen?'own':'references';(gruppen[g]??=[]).push(n)}
  $('szenario').innerHTML=Object.entries(gruppen).map(([g,ns])=>`<optgroup label="${besc(seitentext('ui.scenario.group.'+g,{archive:'Archiv',own:'Eigene Arbeiten',references:'Referenzen'}[g]))}">${ns.map(n=>`<option ${n===Z.szenario?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('');
@@ -878,7 +983,7 @@ function zeichnen(){
   symbol('background:#fff;border:2px solid #2e8b3a',seitentext('ui.map.green_facade','Fassadengrün'))+
   symbol('border:2px solid #1d5e24;border-radius:50%',seitentext('ui.map.tree','Baum'))+
   symbol('border:2px solid #0b4f6c;border-radius:50%',seitentext('ui.map.palm_tree','PALM-Baum'))+
-  (PLANBILD&&$('plan').value?`<span class="hint" style="width:100%">${besc($('plan').value===LUFTBILD_PLAN
+  (PLANBILD&&planAuswahl()?`<span class="hint" style="width:100%">${besc(planLuftbildAn
    ?seitentext('ui.plan.aerial_overlay','Luftbild als Zeichenvorlage · {source}',{source:seitentext(`ui.plan.source_${planQuelle}`,'Amtliches Luftbild')})
    :seitentext('ui.map.plan_overlay',`Plan ${$('plan').value} als Vorlage (nicht im Modell)`,{name:$('plan').value}))}</span>`:'');
  globalThis.KCSchnitte?.linie(ctx,p);
@@ -1160,6 +1265,15 @@ async function fallFormularOeffnen(vorlage=null,lernpfad=false){try{let profil=K
  await KCFallformular.oeffnen({api,post,lernpfad,modell:Z,modellAktuell:()=>Z,werte:fallEinstellungen(),aktuell:()=>({standort:Z.standort,szenario:Z.szenario}),vergleichsfaelle:()=>mitAusgabeListe().filter(f=>f.modus==='oberflaeche'&&f.status.zustand==='fertig'),vorlage,antriebe:ANTRIEBE,messreihen:REIHEN,profil,vorschau,ablauf:fallAblauf,ablaufSetzen:fallAblaufSetzen,kartenAktion:(art,auswahl)=>{if(vorschau&&!['ansehen','vergleichen'].includes(art))throw Error('Kartenänderungen sind in der Admin-Vorschau ausgeschaltet.');return fallKartenAktion(art,{...auswahl,lernmodus:!!profil?.profil.darstellung.assistent?.lernmodus})},werkzeugErlaubt:w=>!vorschau&&KCProfil.werkzeug(w),...laufKennzeichnung(),
  gespeichert:async d=>{await rezepteLaden(d.fall);rezeptAnzeigen(d);meldung((globalThis.kcD??String)('Fallrezept gespeichert. Du kannst es prüfen oder mit diesem Rezept bauen und starten.'))}})}catch(e){meldung(e.message,1)}}
 $('lernpfadstart').onclick=$('lernvorschau').onclick=()=>fallFormularOeffnen(null,true);
+$('schulhoflernpfad').onclick=()=>{
+ if(!Z?.leerprojekt)return;
+ const basis='ui.school_mapping.',schritte=['extent','aerial','trace','check'].map(id=>({
+  baustein:id,titel:basis+id+'.title',text:basis+id+'.task',abschluss:basis+id+'.done',
+ }));
+ const aktuell=()=>({standort:Z.standort,szenario:Z.szenario});
+ KCFallformular.lernpfadOeffnen({werte:aktuell(),aktuell,profil:KCProfil.aktuell(),lerntext:key=>seitentext(key,key)},
+  {titel:basis+'learning_path',einleitung:basis+'intro',schritte});
+};
 $('falleinstellen').onclick=()=>fallFormularOeffnen();$('rezeptbearbeiten').onclick=()=>rezeptPlan&&fallFormularOeffnen(rezeptPlan);
 $('lernprofil').onfocus=()=>lernprofileLaden().catch(e=>meldung(e.message,1));
 function rezeptAnzeigen(d){rezeptPlan=d;rezeptProjekt=Z.standort;
