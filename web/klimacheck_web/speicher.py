@@ -570,19 +570,44 @@ class Speicher:
     def zustand(self, sid: str, name: str) -> dict:
         from . import profile
         s, kopf = self.standort(sid)
-        a, bericht = self.angewendet(sid, name)
+        sz = self.szenario(sid, name)
+        a, bericht = anwenden(s, sz["massnahmen"], self.katalog)
+        szenarien = self.szenarien(sid)
+        hoehen = h_max([a, *(anwenden(s, self.szenario(sid, n)["massnahmen"], self.katalog)[0]
+                             for n in szenarien if n != name)])
+        paket_boden = (a.materialien or {}).get("boden") or {}
+        bodenparameter = {}
+        for code in np.unique(a.boden_code):
+            key = str(int(code))
+            definition = paket_boden.get(key, self.katalog["materialien"].get(key, {}).get("palm", {}))
+            bodenparameter[key] = {k: definition[k] for k in (
+                "soil_type", "vegetation_type", "pavement_type", "water_type", "albedo",
+                "emissivity", "z0", "lai", "herkunft") if definition.get(k) is not None}
+
+        def raster(values):
+            return None if values is None else np.where(np.isfinite(values), np.round(values, 3), None).tolist()
+
+        kronen_dz = getattr(a, "kronen_dz_m", None)
+
+        def saeule(name):
+            values = getattr(a, name, None)
+            return None if values is None or kronen_dz is None else raster(
+                values.sum(axis=0, dtype=np.float64) * kronen_dz)
+
         return {
-            "standort": sid, "szenario": name, "szenarien": [n for n in self.szenarien(sid) if profile.szenario_erlaubt(sid, n)],
+            "standort": sid, "szenario": name, "szenarien": [n for n in szenarien if profile.szenario_erlaubt(sid, n)],
             "szenario_bearbeitbar": name != "ist" and profile.szenario_erlaubt(sid, name, True),
             "szenario_organisation": {n: {
                 "eigen": (profile.ORDNUNG.get() or {}).get("szenarioeigentum", {}).get(sid+"/"+n, {}).get("ersteller_id") == (profile.AKTEUR.get() or {}).get("id", "admin"),
                 "archiviert": (profile.ORDNUNG.get() or {}).get("szenarioeigentum", {}).get(sid+"/"+n, {}).get("archiviert", False)}
-                for n in self.szenarien(sid) if profile.szenario_erlaubt(sid, n)},
-            "zelle_m": a.zelle, "x0": a.x0, "y0": a.y0, "zeilen": a.form[0], "spalten": a.form[1],
+                for n in szenarien if profile.szenario_erlaubt(sid, n)},
+            "zelle_m": a.zelle, "epsg": a.epsg, "x0": a.x0, "y0": a.y0, "zeilen": a.form[0], "spalten": a.form[1],
             "drehung_grad": a.drehung_grad,
             "paket_materialien": {int(c): {"name": m.get("name") or m.get("herkunft", f"Paket {c}").replace("ENVI-met ", ""),
                                            "art": m.get("art"), "vegetation_type": m.get("vegetation_type")}
-                                  for c, m in ((a.materialien or {}).get("boden") or {}).items()},
+                                  for c, m in paket_boden.items()},
+            "bodenparameter": bodenparameter,
+            "gelaende": raster(a.gelaende),
             "gebaeude_hoehe": np.round(a.gebaeude_hoehe, 1).tolist(),
             # Gebäude: PALM building_type je Zelle (0 = kein Gebäude bzw. Vorgabe), Wand-/Dachsatz aus den
             # Paket-Materialien (0 = Vorgabe des Typs) und die Namen der Sätze für die Auswahl
@@ -598,13 +623,15 @@ class Speicher:
                        for b in a.baeume],
             "veg_typ": None if a.veg_typ is None else a.veg_typ.astype(int).tolist(),
             "veg_hoehe": None if a.veg_hoehe is None else np.round(a.veg_hoehe, 1).tolist(),
+            "veg_lad": raster(a.veg_lad), "veg_lai": raster(a.veg_lai),
+            "kronen_lai": saeule("kronen_lad"), "kronen_bai": saeule("kronen_bad"),
             **{n: (None if getattr(a, n) is None else np.round(getattr(a, n), 2).tolist())
                for n in ("gruen_eg", "gruen_og", "gruen_dach", "gruen_dach_art")},
             "pflanzen": [dict(p, werte=aufgeloest(p)[0], herkunft_werte=aufgeloest(p)[1]) for p in a.pflanzen],
-            "massnahmen": self.szenario(sid, name)["massnahmen"], "bericht": bericht,
-            "beschreibung": self.szenario(sid, name).get("beschreibung", ""),
-            "fokus": self.szenario(sid, name).get("fokus", ""),
-            "befunde": pruefe(a, self.katalog), "h_max_alle_szenarien": self.hmax(sid),
+            "massnahmen": sz["massnahmen"], "bericht": bericht,
+            "beschreibung": sz.get("beschreibung", ""),
+            "fokus": sz.get("fokus", ""),
+            "befunde": pruefe(a, self.katalog), "h_max_alle_szenarien": hoehen,
             "quellen": kopf.get("quellen", []),
         }
 

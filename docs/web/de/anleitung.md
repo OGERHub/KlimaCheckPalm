@@ -701,6 +701,11 @@ der Karte. Die Textkopie enthält Größe/Einheit, Fall und vorhandene Ausgabeze
 Das gilt für Hof-/Schattenkarten, Einzel- und Zusatzkarten, Varianten-/
 Simulationsvergleiche und alle Schnittachsen.
 
+In der Materialkarte zeigt die Ablesung die Eingaben der Zelle im geöffneten Szenario.
+Dazu gehören das Bodenmaterial mit seinen hinterlegten Angaben, Gelände, Datenherkunft
+und gegebenenfalls Vegetation oder Gebäudedetails. Ein Klick mit dem Infowerkzeug hält
+diese Angaben unter der Karte fest.
+
 Die Ablesung unterscheidet **projizierte Ost-/Nordkoordinaten mit EPSG-Code**
 von **Modell-X/Y** in Metern. Die Hofkarte verwendet den Raumbezug des aktuellen
 Standorts. Ergebnis- und Schnittkarten verwenden den gespeicherten INPUT-Static

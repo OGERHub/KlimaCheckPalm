@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: ced8ca867813202308e4ea4817a143908f237d79cc624537b658a59a3f354e02 -->
+<!-- source-sha256: 38a8352124b094c865d0f8d3b0fa8324aa8f71e99cda374ea9b569a399387744 -->
 
 English edition of the [German manual](../de/anleitung.md) dated 24 November 2026, version 1.1.0. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -658,6 +658,10 @@ measurement point.
 When enabled, position and values appear beside the pointer and below the map. The copied text
 includes the quantity and unit, case and available output time. The same applies to courtyard and
 shadow maps, single and additional maps, variant and simulation comparisons, and all section axes.
+
+On the material map, the readout shows the cell inputs from the current scenario. This includes
+the surface material and its recorded properties, terrain height, data source, and any vegetation
+or building details. Click with the information tool to keep the readout below the map.
 
 Readings distinguish **projected easting and northing with an EPSG code** from **model X/Y** in
 metres. The courtyard map uses the current site's spatial reference. Result and section maps use

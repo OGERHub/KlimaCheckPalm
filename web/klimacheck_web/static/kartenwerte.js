@@ -27,6 +27,52 @@ globalThis.KCKartenwerte=(()=>{
   return {...p,position:{...p.position,Ost:r.x0+x*Math.cos(t)+y*Math.sin(t),Nord:r.y0-x*Math.sin(t)+y*Math.cos(t)},
    bezug:p.bezug+' · projiziert: EPSG:'+r.epsg};
  }
+ function eingabezelle(z,i,j,{text: t,material,herkunft,gebaeudetyp}){
+  if(i<0||j<0||i>=z.zeilen||j>=z.spalten)return null;
+  const raster=key=>z[key]?.[i]?.[j],werte=[];
+  const add=(name,wert,einheit)=>{if(Number.isFinite(wert)||(typeof wert==='string'&&wert))werte.push({name,wert,einheit})};
+  const titel=key=>t(`ui.map.cell.${key}`);
+  const p=projiziert({titel:z.szenario,kontext:`${titel('site')} ${z.standort}`,bezug:titel('centre'),werte,
+   position:{X:(j+.5)*z.zelle_m,Y:(z.zeilen-i-.5)*z.zelle_m}},z);
+  add(titel('terrain'),raster('gelaende'),'m');
+  const ursprung=raster('herkunft');if(ursprung!=null)add(titel('source'),herkunft(ursprung));
+  const hoehe=raster('gebaeude_hoehe');
+  if(hoehe>0){
+   add(t('ui.page.t_gebaudehohe'),hoehe,'m');
+   add(titel('building'),gebaeudetyp(raster('gebaeude_typ')||z.gebaeude_typ_vorgabe));
+   for(const [feld,key] of [['wand_code','wall'],['dach_code','roof']]){
+    const code=raster(feld);if(code>0)add(titel(key),z.gebaeude_materialien?.[code]??code);
+   }
+   for(const [feld,key] of [['gruen_eg','green_ground'],['gruen_og','green_upper'],['gruen_dach','green_roof']]){
+    const anteil=raster(feld);if(anteil>0)add(titel(key),Math.round(anteil*100),'%');
+   }
+   const art=raster('gruen_dach_art');if(art===1||art===2)add(titel('roof_type'),titel(art===1?'intensive':'extensive'));
+  }else{
+   const code=raster('boden_code');
+   if(code>0){
+    add(t('ui.page.t_material'),material(code));
+    add(titel('material_code'),code);
+    const definition=z.bodenparameter?.[code]??{};
+    for(const [key,einheit] of Object.entries({soil_type:'',vegetation_type:'',pavement_type:'',water_type:'',
+      albedo:'',emissivity:'',z0:'m',lai:'m²/m²',herkunft:''}))add(titel(key),definition[key],einheit);
+   }
+  }
+  const typ=['','tree','hedge','stand'][raster('veg_typ')];
+  if(typ){add(t('ui.map.vegetation'),titel(typ));add(titel('vegetation_height'),raster('veg_hoehe'),'m');}
+  for(const [feld,einheit] of Object.entries({veg_lad:'m²/m³',veg_lai:'m²/m²',kronen_lai:'m²/m²',kronen_bai:'m²/m²'})){
+   const wert=raster(feld);if(wert>0)add(titel(feld),wert,einheit);
+  }
+  const {Ost,Nord}=p.position;
+  const inKrone=(x,y,r)=>r>0&&Math.hypot(x-Ost,y-Nord)<=r;
+  for(const b of z.baeume??[]){
+   if(inKrone(b.x,b.y,b.kronenradius))add(titel('crown'),[b.herkunft,b.hoehe!=null?`${b.hoehe} m`:null].filter(Boolean).join(' · '));
+  }
+  for(const b of z.pflanzen??[]){
+   const w=b.werte;if(!w||!inKrone(b.x,b.y,w.kronendurchmesser/2))continue;
+   add(titel('crown'),[b.gattung,`${w.hoehe} m`, `LAI ${w.lai} m²/m²`].join(' · '));
+  }
+  return p;
+ }
  let box=null,marke=null;
  function elemente(){if(box)return;box=document.createElement('div');box.id='kartenwert-tooltip';box.hidden=true;box.setAttribute('role','tooltip');document.body.appendChild(box);
   marke=document.createElement('div');marke.id='kartenwert-marke';marke.hidden=true;marke.setAttribute('aria-hidden','true');document.body.appendChild(marke)}
@@ -54,5 +100,5 @@ globalThis.KCKartenwerte=(()=>{
    catch(e){zeile.textContent=(globalThis.kcD??String)('Kopieren nicht möglich. Ablesung: ')+inhalt.replaceAll('\n',' · ');melden('Zwischenablage nicht verfügbar; den angezeigten Text markieren und kopieren.',true)}
   };
  }
- return {raster,text,binden,kopieren,ausblenden,setzen,projiziert,schalter,beschriften};
+ return {raster,text,binden,kopieren,ausblenden,setzen,projiziert,eingabezelle,schalter,beschriften};
 })();

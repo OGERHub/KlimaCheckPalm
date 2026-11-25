@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
@@ -103,6 +104,31 @@ class Ablage(unittest.TestCase):
         ersatz.replace(paket / "paket.json")
 
         self.assertEqual(self.sp.zustand("hof", "ist")["boden_code"][10][10], 3)
+
+    def test_zustand_liefert_boden_und_vegetation_aus_einem_paketstand(self):
+        def lader(_ordner):
+            s, kopf = hof()
+            boden = np.where(s.gebaeude_hoehe > 0, 0, 102)
+            typ = np.where(boden == 102, 3, 0)
+            lad = np.stack([np.where(boden == 102, 1.5, 0), np.where(boden == 102, 2.5, 0)])
+            return replace(s, baeume=[], boden_code=boden, gelaende=np.full(s.form, 261.0),
+                           veg_typ=typ, veg_hoehe=2 * typ, veg_lai=typ / 2,
+                           kronen_lad=lad, kronen_dz_m=2.0, materialien={"boden": {"102": {
+                               "name": "Laubstreu auf Lehm", "art": "vegetation",
+                               "vegetation_type": 1, "soil_type": 2, "albedo": 0.08,
+                           }}}), kopf
+
+        self.sp.lader = lader
+        with patch.object(self.sp, "standort", wraps=self.sp.standort) as standort:
+            z = self.sp.zustand("hof", "ist")
+        standort.assert_called_once_with("hof")
+        self.assertEqual(z["epsg"], 25832)
+        self.assertEqual(z["boden_code"][10][10], 102)
+        self.assertEqual(z["paket_materialien"][102]["name"], "Laubstreu auf Lehm")
+        self.assertEqual(z["bodenparameter"]["102"], {"vegetation_type": 1, "soil_type": 2, "albedo": 0.08})
+        self.assertEqual(z["gelaende"][10][10], 261.0)
+        self.assertEqual(z["veg_lai"][10][10], 1.5)
+        self.assertEqual(z["kronen_lai"][10][10], 8.0)
 
     def test_fallnamen_und_status(self):
         self.assertEqual(self.sp._freier_fall("hof", "ist"), "kc_hof_ist_1")

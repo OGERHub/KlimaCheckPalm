@@ -96,7 +96,7 @@ body:not(.erweitert) #erklaertext,body:not(.erweitert) #erklaernotiz,body:not(.e
 #legende,.legende{display:flex;flex-wrap:wrap;gap:3px 9px;font-size:.72rem;margin:6px 0}
 .legende span i,#legende span i{display:inline-block;width:11px;height:11px;border:1px solid #0003;margin-right:3px;vertical-align:-1px}
 #hover,.hover{min-height:18px;font-size:.75rem;color:#415c64;margin:4px 0}
-#infobox{font-size:.76rem;background:#f4f7f7;border-radius:6px;padding:6px;margin-top:6px;display:none}
+#infobox{font-size:.76rem;background:#f4f7f7;border-radius:6px;padding:6px;margin-top:6px;display:none;white-space:pre-line}
 ol#massnahmen{font-size:.76rem;padding-left:20px;margin:4px 0;max-height:130px;overflow:auto}
 table{border-collapse:collapse;font-size:.74rem;width:100%}td,th{border-bottom:1px solid #e5ecec;padding:3px 3px;text-align:left;vertical-align:top}
 td button{min-height:22px;padding:1px 6px;font-size:.72rem;margin:1px}
@@ -719,6 +719,7 @@ $('planhoch').onchange=async ev=>{const d=ev.target.files[0];if(!d||!Z)return;me
 
 // ---------- Szenario ----------
 function zeigen(){
+ KCKartenwerte.ausblenden();$('infobox').style.display='none';
  const gruppen={};for(const n of Z.szenarien){const o=Z.szenario_organisation?.[n]||{},g=o.archiviert?'archive':o.eigen?'own':'references';(gruppen[g]??=[]).push(n)}
  $('szenario').innerHTML=Object.entries(gruppen).map(([g,ns])=>`<optgroup label="${besc(seitentext('ui.scenario.group.'+g,{archive:'Archiv',own:'Eigene Arbeiten',references:'Referenzen'}[g]))}">${ns.map(n=>`<option ${n===Z.szenario?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('');
  $('szkopie').innerHTML=Z.szenarien.map(n=>`<option>${n}</option>`).join('');$('szkopie').value=Z.szenario;
@@ -873,15 +874,20 @@ function werkzeugWahl(w){if(!KCProfil.werkzeug(w))return;KCKartenwerte.ausblende
  if(Z&&Z.szenario!=='ist')$('werkzeughinweis').textContent=werkzeugHinweis(w);KCProfil.baumfeld(w)}
 document.querySelectorAll('#werkzeuge button').forEach(b=>b.onclick=()=>werkzeugWahl(b.dataset.w));
 async function setze(m){try{m=KCProfil.baum(m);Z=await post('/api/massnahme',{standort:Z.standort,szenario:Z.szenario,massnahme:m});zeigen();KCProfil.anwenden();meldung((globalThis.kcD??String)('Maßnahme gesetzt und gespeichert.'))}catch(e){meldung(e.message,1)}}
+function eingabeProbe(q){
+ const p=KCKartenwerte.eingabezelle(Z,q.i,q.j,{text:key=>seitentext(key,key),material:mbezeichnung,
+  herkunft:code=>herkunftName(code,HERK[code]?.[1]||'?'),gebaeudetyp:code=>GTYP[code]?seitentext('ui.map.building_type.'+code,GTYP[code]):code});
+ if(!p)return null;
+ const a=$('ansicht').value,sch=felder.schatten;
+ if((a==='schatten'||a==='sonnenstunden')&&sch?.art===a){const v=sch.feld[q.i]?.[q.j];
+  p.werte.push({name:seitentext('ui.map.cell.'+(a==='schatten'?'direct_sun':'sun_hours'),a),
+   wert:v==null?null:a==='schatten'?100*v:v,einheit:a==='schatten'?'%':'h'});
+ }
+ return p;
+}
 function info(q){
- if(q.i<0||q.j<0||q.i>=Z.zeilen||q.j>=Z.spalten)return;const h=Z.gebaeude_hoehe[q.i][q.j],vt=Z.veg_typ?Z.veg_typ[q.i][q.j]:0;
- const mat=K.materialien.find(m=>m.code===Z.boden_code[q.i][q.j])||(Z.paket_materialien||{})[Z.boden_code[q.i][q.j]];
- const nah=Z.baeume.filter(b=>Math.hypot(b.x-q.x,b.y-q.y)<=Math.max(3,b.kronenradius||0)).map(b=>`Baum ${b.art||''}: H ${b.hoehe} m, Ansatz ${b.kronenansatz} m, r ${b.kronenradius} m, ${b.dichte||'?'} (${b.herkunft})`);
- const pal=(Z.pflanzen||[]).filter(p=>Math.hypot(p.x-q.x,p.y-q.y)<=Math.max(3,p.werte.kronendurchmesser/2)).map(p=>`PALM-Baum ${p.gattung}: H ${p.werte.hoehe} m, Ø ${p.werte.kronendurchmesser} m, LAI ${p.werte.lai} – Herkunft: ${Object.entries(p.herkunft_werte).map(([k,v])=>k+': '+v).join(', ')}`);
- $('infobox').style.display='block';
- $('infobox').innerHTML=`<b>x ${q.x.toFixed(1)}, y ${q.y.toFixed(1)}</b> (EPSG:25832)<br>`+(h>0?`Gebäude, Höhe ${h} m, ${GTYP[(Z.gebaeude_typ&&Z.gebaeude_typ[q.i][q.j])||Z.gebaeude_typ_vorgabe]||'Typ ?'}`+((wc=>wc?`, Wand ${besc((Z.gebaeude_materialien||{})[wc]||wc)}`:'')(Z.wand_code&&Z.wand_code[q.i][q.j]))+((dc=>dc?`, Dach ${besc((Z.gebaeude_materialien||{})[dc]||dc)}`:'')(Z.dach_code&&Z.dach_code[q.i][q.j])):`Belag ${mat?mat.name:'?'}${mat&&mat.palm?' (PALM: '+mat.palm+')':''}`)+
-  `<br>Herkunft: ${besc(herkunftName(Z.herkunft[q.i][q.j],HERK[Z.herkunft[q.i][q.j]]?.[1]||'?'))}`+(h>0&&(Z.gruen_eg||Z.gruen_og||Z.gruen_dach)?`<br>Begrünung: Fassade EG ${Math.round(100*((Z.gruen_eg||[])[q.i]||[])[q.j]||0)} %, OG ${Math.round(100*((Z.gruen_og||[])[q.i]||[])[q.j]||0)} %, Dach ${Math.round(100*((Z.gruen_dach||[])[q.i]||[])[q.j]||0)} %`:'')+(vt?`<br>${vt===1?'Baumzellen':'Hecke'}, Höhe ${Z.veg_hoehe[q.i][q.j]} m (Stufe 1)`:'')+
-  (nah.length||pal.length?'<br>'+[...nah,...pal].join('<br>'):'');
+ const probe=eingabeProbe(q);if(!probe)return;
+ $('infobox').style.display='block';$('infobox').textContent=KCKartenwerte.text(probe);
 }
 $('karte').addEventListener('pointerdown',ev=>{if(ev.button!==0||!Z)return;const q=inMeter(ev,$('karte'));
  if(werkzeug==='info'){info(q);return}
@@ -917,10 +923,7 @@ $('karte').addEventListener('pointermove',ev=>{if(!Z)return;const q=inMeter(ev,$
 KCKartenwerte.binden($('karte'),ev=>{if(!Z||zug)return null;const q=inMeter(ev,$('karte'));
  if(q.i<0||q.j<0||q.i>=Z.zeilen||q.j>=Z.spalten)return null;
  if($('ansicht').value.startsWith('erg:'))return felder.links?.feld?.length===Z.zeilen&&felder.links.feld[0].length===Z.spalten?kartenProbe(felder.links,q):null;
- const x=(q.j+.5)*Z.zelle_m,y=(Z.zeilen-q.i-.5)*Z.zelle_m,[ost,nord]=modellZuWelt(x,y),h=Z.gebaeude_hoehe[q.i][q.j];
- const werte=[{name:h>0?seitentext('ui.page.t_gebaudehohe','Gebäudehöhe'):seitentext('ui.page.t_material','Belag'),wert:h>0?h:mbezeichnung(Z.boden_code[q.i][q.j]),einheit:h>0?'m':''}];
- const a=$('ansicht').value,sch=felder.schatten;if(sch&&sch.art===a){const v=sch.feld[q.i]?.[q.j];werte.push({name:a==='schatten'?'Direkte Sonne':'Sonnenstunden',wert:v==null?null:a==='schatten'?100*v:v,einheit:a==='schatten'?'%':'h'})}
- return {titel:Z.szenario,kontext:'Standort '+Z.standort,position:{X:x,Y:y,Ost:ost,Nord:nord},bezug:'Zellmitte · Ost/Nord: EPSG:25832',werte};
+ return eingabeProbe(q);
 },$('hover'),meldung,()=>werkzeug==='info'&&!zug&&!poly);
 $('karte').addEventListener('pointerup',ev=>{if(ev.button!==0||!zug)return;const z=zug;zug=null;if(!z.mb){zeichnen();return}
  const [xa,ya]=z.ma,[xb,yb]=z.mb;let fl;

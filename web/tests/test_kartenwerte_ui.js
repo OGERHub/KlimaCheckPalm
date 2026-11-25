@@ -15,6 +15,19 @@ const p={titel:'Temperatur',position:{X:1.5,Y:3.5,Z:26},kontext:'Fall f · 15 Uh
 K.binden(canvas,e=>K.raster(e,canvas,2,4)?p:null,zeile);
 canvas.onpointermove(ev);assert.equal(elemente[0].hidden,false);assert(elemente[0].textContent.includes('T: 0 °C'));assert(elemente[0].textContent.includes('Lücke: kein Wert'));
 assert(zeile.textContent.includes('Z = 26 m'));canvas.onpointerleave();assert(elemente[0].hidden&&elemente[1].hidden);
+const z={standort:'mof',szenario:'ist',epsg:25832,x0:477738,y0:5632086,drehung_grad:0,zelle_m:1,zeilen:1,spalten:3,
+ boden_code:[[102,3,0]],bodenparameter:{102:{soil_type:2,albedo:.08,z0:.005}},gelaende:[[261,262,null]],
+ gebaeude_hoehe:[[0,0,9]],wand_code:[[0,0,10]],gebaeude_materialien:{10:'Lehmwand'},veg_typ:[[3,0,0]],
+ veg_hoehe:[[15,0,0]],veg_lai:[[2.6,0,0]],herkunft:[[1,2,3]]};
+const leser={text:key=>key.split('.').at(-1),material:code=>({102:'Laubstreu auf Lehm',3:'Wiese'}[code]),
+ herkunft:code=>String(code),gebaeudetyp:code=>code};
+const streu=K.text(K.eingabezelle(z,0,0,leser));
+for(const zeile of ['t_material: Laubstreu auf Lehm','soil_type: 2','albedo: 0.08','z0: 0.005 m',
+ 'terrain: 261 m','vegetation: stand','vegetation_height: 15 m','veg_lai: 2.6 m²/m²'])assert(streu.includes(zeile),zeile);
+const wiese=K.text(K.eingabezelle(z,0,1,leser));
+assert(wiese.includes('t_material: Wiese')&&!wiese.includes('veg_lai:')&&!wiese.includes('soil_type:'));
+assert(K.text(K.eingabezelle(z,0,2,leser)).includes('wall: Lehmwand'));
+assert.equal(K.eingabezelle(z,0,3,leser),null);
 (async()=>{let blockiert=false;await canvas.oncontextmenu({...ev,preventDefault:()=>blockiert=true});assert(blockiert);assert(kopie.includes('Fall f')&&kopie.includes('X = 1.5 m'));
  K.setzen(false);canvas.onpointermove(ev);assert(elemente[0].hidden&&elemente[1].hidden,'Abschalten muss Anzeige verbergen');
  await canvas.oncontextmenu({...ev,preventDefault:()=>{}});assert(kopie.includes('Z = 26 m'),'Kopieren bleibt ausgeschaltet möglich');
