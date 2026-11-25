@@ -8,6 +8,7 @@ import json
 import sys
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -80,6 +81,28 @@ class Ablage(unittest.TestCase):
             self.sp.neues_szenario("hof", "plan")                         # doppelt
         with self.assertRaises(ValueError):
             self.sp.szenarien("../pakete")
+
+    def test_paket_austausch_am_selben_pfad_wird_neu_geladen(self):
+        paket = self.sp.paket_ordner("hof")
+        kopf = {"name": "hof", "spalten": 30, "zeilen": 20, "materialcode": 12}
+        (paket / "paket.json").write_text(json.dumps(kopf))
+
+        def lader(_ordner):
+            s, _ = hof()
+            code = json.loads((_ordner / "paket.json").read_text())["materialcode"]
+            boden = np.full(s.boden_code.shape, code, dtype=int)
+            boden[s.gebaeude_hoehe > 0] = 0
+            return replace(s, boden_code=boden), {"name": "hof", "quellen": []}
+
+        self.sp.lader = lader
+        self.assertEqual(self.sp.zustand("hof", "ist")["boden_code"][10][10], 12)
+
+        neu = dict(kopf, materialcode=3)
+        ersatz = paket / "paket-neu.json"
+        ersatz.write_text(json.dumps(neu))
+        ersatz.replace(paket / "paket.json")
+
+        self.assertEqual(self.sp.zustand("hof", "ist")["boden_code"][10][10], 3)
 
     def test_fallnamen_und_status(self):
         self.assertEqual(self.sp._freier_fall("hof", "ist"), "kc_hof_ist_1")

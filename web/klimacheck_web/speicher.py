@@ -145,7 +145,7 @@ class Speicher:
         self.k = konfig or Konfig()
         self.lader = lader
         self.katalog = lade_katalog()
-        self._cache: dict[str, tuple] = {}
+        self._cache: dict[str, tuple[tuple, tuple]] = {}
         self._sperre = threading.RLock()  # Kopie und private Erstellerzuordnung gemeinsam abschließen.
         self._sperre_log = threading.Lock()
         self._prozesse: dict[str, subprocess.Popen] = {}
@@ -403,10 +403,34 @@ class Speicher:
 
     def standort(self, sid: str):
         self._sid(sid)
-        k = str(self.paket_ordner(sid))                 # Projekte am selben Standort teilen das geladene Paket
-        if k not in self._cache:
-            self._cache[k] = self.lader(self.paket_ordner(sid))
-        return self._cache[k]
+        ordner = self.paket_ordner(sid)
+        k = str(ordner)                                 # Projekte am selben Standort teilen das geladene Paket
+        with self._sperre:
+            signatur = self._paket_signatur(ordner)
+            geladen = self._cache.get(k)
+            if geladen is None or geladen[0] != signatur:
+                while True:
+                    daten = self.lader(ordner)
+                    nachher = self._paket_signatur(ordner)
+                    if nachher == signatur:
+                        self._cache[k] = (signatur, daten)
+                        break
+                    # Während des Ladens wurde ausgetauscht. Den vollständig neuen Stand laden.
+                    signatur = nachher
+            return self._cache[k][1]
+
+    @staticmethod
+    def _paket_signatur(ordner: Path) -> tuple:
+        """Änderungen am Paket unter demselben Pfad erkennen, auch atomaren Dateiaustausch."""
+        signatur = []
+        for pfad in sorted(ordner.rglob("*")):
+            try:
+                st = pfad.stat()
+            except FileNotFoundError:                   # gerade ausgetauschte Datei
+                continue
+            if pfad.is_file():
+                signatur.append((str(pfad.relative_to(ordner)), st.st_ino, st.st_size, st.st_mtime_ns))
+        return tuple(signatur)
 
     # Szenarien -----------------------------------------------------------
     def _sz_datei(self, sid: str, name: str) -> Path:
