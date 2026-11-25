@@ -338,7 +338,7 @@ Aufrufe aller Skripte: [Werkzeuge](docs/werkzeuge.md).
 | `validation/palm/les_tag` | Fallbau für PALM (`fall_bauen.py`: Treiber, Namelist, PALM-meteo-Konfiguration, Kernmaske), gemessene Strahlung in den dynamischen Treiber, Prüfskripte | [Methode](docs/palm/methode-les-tagesgang.md) |
 | `validation/palm/burntest` | Burntest A–D: Läufer, Matrix, Auswertung A–C | [Burntest](docs/palm/burntest.md) |
 | `web/` | Weboberfläche 1.0.0 und Batchläufer (`klimacheck_web.batch`) | [web/README.md](web/README.md), [Anleitung](docs/web/de/anleitung.md) |
-| `install/` | Rollenabhängige Einrichtung und Prüfung, Benutzerdienste für getrennte Knoten, Rauchtest für Einzelrechner, Datenwerkzeuge und PALM-meteo-Patch | [install/README.md](install/README.md) |
+| `install/` | Rollenabhängige Einrichtung und Prüfung, Benutzerdienste für getrennte Knoten, Rauchtest für Einzelrechner, Datenwerkzeuge und PALM-meteo-Patches | [install/README.md](install/README.md) |
 | `scripts/` | Literaturliste, Dokumentationsprüfung, venv | [Werkzeuge](docs/werkzeuge.md) |
 
 ## Software 2. Tests
@@ -361,7 +361,7 @@ Für Web- und Rechenknoten prüft der Befehl die jeweilige Installation und die 
 | Programm | Version | Ort (Vorgabe) | Eingriffe |
 |---|---|---|---|
 | PALM | 25.10.1, Commit `d0c15822` | `~/dev/_palm_src`, Build `~/dev/_palm_build`, Läufe `KC_PALM_ARBEIT` (`~/dev/_palm_runs`) | keine; Build mit `CMAKE_POLICY_VERSION_MINIMUM=3.5` (CMake 4) |
-| PALM-meteo | aus PALM 25.10.1 (`packages/dynamic_driver/palm_meteo`) | `~/dev/_palm_meteo` mit `.venv` | `install/patches/palm_meteo_25.10.1_klimacheck.patch` (Zeitreihen mit mehr als zwei Zeitpunkten, Streckung wie PALM) |
+| PALM-meteo | aus PALM 25.10.1 (`packages/dynamic_driver/palm_meteo`) | `~/dev/_palm_meteo` mit `.venv` | `install/patches/palm_meteo_25.10.1_klimacheck.patch` (Zeitreihen mit mehr als zwei Zeitpunkten, Streckung wie PALM) und `install/patches/palm_meteo_lad_modellgitter.patch` (Höhenbezug aufgelöster Kronen) |
 | palm_csd | aus PALM 25.10.1 | `KC_PALM_CSD` | keine; zur Laufzeit geladen |
 
 Die Einrichtung verwendet `install/02_palm.sh` und `install/03_palm_meteo.sh`. Auf dem Webknoten

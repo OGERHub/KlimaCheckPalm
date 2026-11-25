@@ -48,7 +48,7 @@ getrennt. Vertrag: [Modellexport](spec/modellexport.md).
 - **Schnittstelle zwischen Standort und Kern** ist allein das Standortpaket ([spec/standortpaket.md](spec/standortpaket.md)):
   Raster in EPSG:25832, `paket.json` (Lage, Drehung), `materialien.json`.
 - **PALM, PALM-meteo, palm_csd** (GPL-3.0) laufen außerhalb des Repositorys mit festem Quellstand
-  (PALM 25.10.1, Commit `d0c15822`); einzige Änderung ist der PALM-meteo-Patch in `install/patches/`.
+  (PALM 25.10.1, Commit `d0c15822`); Änderungen am externen Code sind auf die PALM-meteo-Patches in `install/patches/` beschränkt.
 - `legacy/` (v0.8) ist eingefroren ([ADR 0001](docs/adr/0001-neustart-und-einfrieren-v08.md)).
 
 ### Gemeinsamer Materialbestand (Entwicklung v2)

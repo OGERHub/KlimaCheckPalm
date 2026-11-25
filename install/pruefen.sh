@@ -24,7 +24,7 @@ pruef() {
   rm -f "$aus"
 }
 patch_pruefen() {
-  patch -d "$KC_PMETEO" -p1 -R --dry-run -s < "$KC_REPO/install/patches/palm_meteo_25.10.1_klimacheck.patch"
+  patch -d "$KC_PMETEO" -p1 -R --dry-run -s < "$KC_REPO/install/patches/$1"
 }
 
 log "Prüfung KlimaCheck-Installation ($KC_ROLLE), Repository $KC_REPO ($(git -C "$KC_REPO" describe --always --dirty 2>/dev/null || true))"
@@ -43,7 +43,9 @@ if [ "$KC_ROLLE" != web ]; then
   pruef "PALM gebaut (MAKE_DEPOSITORY_gfortran_default/palm)" test -x "$KC_PALM_ARBEIT/MAKE_DEPOSITORY_gfortran_default/palm"
   pruef "pmeteo in $KC_PMETEO_VENV" test -x "$KC_PMETEO_VENV/bin/pmeteo"
   pruef "PALM-meteo-Import" "$KC_PMETEO_VENV/bin/python" -c 'import palmmeteo'
-  pruef "KlimaCheck-Korrekturen in PALM-meteo" patch_pruefen
+  for name in "${PALM_METEO_PATCHES[@]}"; do
+    pruef "PALM-meteo-Patch $name" patch_pruefen "$name"
+  done
 fi
 PY="$KC_VENV/bin/python"
 export PYTHONPATH="$KC_REPO/core:$KC_REPO/web${PYTHONPATH:+:$PYTHONPATH}"

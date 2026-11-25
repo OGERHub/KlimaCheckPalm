@@ -26,6 +26,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from . import kronenvolumen
+
 LEGACY_BAUM_LAD = 1.0          # m²/m³, Annahme (schulhof_synthetisch.szene_legacy)
 LEGACY_BAUM_ANSATZ = 0.4       # Anteil der Höhe, Annahme
 LEGACY_HECKE_LAD = 2.0         # m²/m³, Annahme
@@ -57,6 +59,11 @@ def _modell(s, x, y):
 
 def hoehe_max(s) -> float:
     """Höchste Vegetationsoberkante aller Stufen [m]."""
+    if s.kronen_lad is not None:
+        aktiv = (s.kronen_lad > 0).any(axis=(1, 2))
+        if s.kronen_bad is not None:
+            aktiv |= (s.kronen_bad > 0).any(axis=(1, 2))
+        return float(np.max(np.flatnonzero(aktiv) + 1, initial=0) * s.kronen_dz_m)
     h = [0.0]
     if s.veg_hoehe is not None and s.veg_typ is not None and np.any(s.veg_typ > 0):
         h.append(float(np.max(np.where(s.veg_typ > 0, s.veg_hoehe, 0.0))))
@@ -69,6 +76,10 @@ def hoehe_max(s) -> float:
 
 def lad_bad_feld(s, katalog: dict, dz: float):
     """(zlad, lad, bad, bericht) aus allen Vegetationsstufen; 0 = leer."""
+    if s.kronen_lad is not None:
+        if probleme := kronenvolumen.befunde(s):
+            raise ValueError("\n".join(probleme))
+        return kronenvolumen.lagen_ueber_grund(s, dz)
     ny, nx = s.form
     geb = s.gebaeude_hoehe
     palm = None

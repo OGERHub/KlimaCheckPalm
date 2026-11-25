@@ -5,7 +5,7 @@ set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 install_vorgaben
 QUELLE="$KC_PALM_SRC/packages/dynamic_driver/palm_meteo"
-PATCH="$KC_REPO/install/patches/palm_meteo_25.10.1_klimacheck.patch"
+PATCHDIR="$KC_REPO/install/patches"
 [ -d "$QUELLE" ] || fehler "PALM-meteo fehlt in $QUELLE (erst install/02_palm.sh)"
 if [ -d "$KC_PMETEO/palmmeteo" ]; then
   log "PALM-meteo vorhanden: $KC_PMETEO"
@@ -14,11 +14,14 @@ else
   lauf cp -r "$QUELLE/." "$KC_PMETEO/"
 fi
 cd "$KC_PMETEO"
-if patch -p1 -R --dry-run -s < "$PATCH" > /dev/null 2>&1; then
-  log "KlimaCheck-Korrekturen schon angewendet"
-else
-  lauf patch -p1 -b -z .orig -i "$PATCH"
-fi
+for name in "${PALM_METEO_PATCHES[@]}"; do
+  patchdatei="$PATCHDIR/$name"
+  if patch -p1 -R --dry-run -s < "$patchdatei" > /dev/null 2>&1; then
+    log "PALM-meteo-Patch schon angewendet: $name"
+  else
+    lauf patch -p1 -b -z .orig -i "$patchdatei"
+  fi
+done
 pmeteo_bereit() {
   [ -x "$KC_PMETEO_VENV/bin/pmeteo" ] && "$KC_PMETEO_VENV/bin/python" -c 'import palmmeteo'
 }

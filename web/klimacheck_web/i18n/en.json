@@ -2142,6 +2142,7 @@
  "msg.case_build.building_material_outside_buildings": "{raster}: {cell_count} cells outside buildings have building material.",
  "msg.case_build.building_set_layer_count": "Building record {code} has {layer_count} layers. PALM requires {required_count}.",
  "msg.case_build.building_set_window_layer_count": "Building record {code} has {layer_count} window layers. PALM requires {required_count}.",
+ "msg.case_build.canopy_volume_invalid": "The canopy volume in the site package is invalid. See the case build log for details.",
  "msg.case_build.catalog_mapping_differs": "The catalogue and material database assign {material} differently in the model.",
  "msg.case_build.catalog_parameters_differ": "The catalogue and material database have different parameter overrides for {material}.",
  "msg.case_build.catalog_version_mismatch": "The package requires catalogue version {package_version}. Version {loaded_version} is loaded.",

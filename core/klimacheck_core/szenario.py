@@ -257,6 +257,11 @@ def _gebaeude_setzen(s: Standort, felder: dict, sel, m: dict, katalog: dict) -> 
 
 def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Standort, dict]:
     """Neuer Standort mit allen Maßnahmen in Reihenfolge, plus Bericht je Maßnahme."""
+    if s.kronen_lad is not None and any(
+        m["typ"] in ("baum", "baum_entfernen", "palm_baum", "palm_baum_entfernen", "vegetation_zellen")
+        for m in massnahmen
+    ):
+        raise ValueError("Vegetationsmaßnahmen benötigen eine neue aufgelöste LAD für dieses Szenario")
     boden, herkunft = s.boden_code.copy(), s.herkunft.copy()
     vt = None if s.veg_typ is None else s.veg_typ.copy()
     vh = None if s.veg_hoehe is None else s.veg_hoehe.copy()

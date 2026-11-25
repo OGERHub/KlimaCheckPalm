@@ -7,6 +7,8 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Standortpakete können aufgelöste LAD/BAD an den bestehenden PALM-Treiber liefern.
+
 - Interaktiver Installer für Web- und Rechenknoten mit gemeinsamer Ablage, lokalem Knotenschlüssel,
   Rollenprüfung und optionalen systemd-Benutzerdiensten. [Installation](install/README.md#getrennter-betrieb)
 

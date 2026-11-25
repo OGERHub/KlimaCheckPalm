@@ -88,6 +88,7 @@ msg.case_build.building_height_nan,case_build,,,standort.py:105,2b-fallbau
 msg.case_build.building_material_outside_buildings,case_build,cell_count raster,,standort.py:121,2b-fallbau
 msg.case_build.building_set_layer_count,case_build,code layer_count required_count,,palm_treiber.py:280,2b-fallbau
 msg.case_build.building_set_window_layer_count,case_build,code layer_count required_count,,palm_treiber.py:291,2b-fallbau
+msg.case_build.canopy_volume_invalid,case_build,,diagnostic_detail,standort.py:106,2b-fallbau
 msg.case_build.catalog_mapping_differs,case_build,material,,referenzzustand.py:112,2b-fallbau
 msg.case_build.catalog_parameters_differ,case_build,material,,referenzzustand.py:123,2b-fallbau
 msg.case_build.catalog_version_mismatch,case_build,loaded_version package_version,,standort.py:129,2b-fallbau

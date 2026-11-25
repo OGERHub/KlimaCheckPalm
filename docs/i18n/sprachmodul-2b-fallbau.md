@@ -51,6 +51,7 @@ leer, es gibt also keinen Altbestand.
 |---:|---|---|---|---|
 | 98 | {name}: Form {a.shape} statt {form} (Nachzügler) | `msg.case_build.raster_shape_mismatch` | `raster`, `shape`, `expected_shape` | |
 | 100 | veg_typ und veg_hoehe nur gemeinsam | `msg.case_build.vegetation_type_height_pair` | – | |
+| 106 | Ungültiges Kronenvolumen im Standortpaket | `msg.case_build.canopy_volume_invalid` | `diagnostic_detail` nur Protokoll | |
 | 105 | gebaeude_hoehe enthält NaN | `msg.case_build.building_height_nan` | – | |
 | 107 | {n} Gebäudezellen mit Bodenmaterial (erwartet Code 0) | `msg.case_build.building_cells_with_ground_material` | `cell_count` | |
 | 111 | Paket-Materialcodes überschneiden den Katalog: {doppelt} | `msg.case_build.package_codes_overlap_catalog` | `codes` (Liste) | |

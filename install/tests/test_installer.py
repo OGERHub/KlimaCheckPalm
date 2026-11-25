@@ -111,9 +111,12 @@ class Installer(unittest.TestCase):
         self.programm(self.bin / "patch", """
 if [[ "$*" == *--dry-run* ]]; then
   if [ "$1" = -d ]; then cd "$2"; fi
-  test -f stand
+  read -r kennung
+  test -f "$kennung"
 else
-  touch stand
+  read -r kennung < "${!#}"
+  echo "patch:$kennung" >> "$SPUR"
+  touch "$kennung"
 fi""")
         quelltext = self.ort / "palm_quelle"
         (quelltext / "packages/palm/model/src").mkdir(parents=True)
@@ -128,7 +131,12 @@ mkdir -p .venv/bin
 printf '#!/bin/bash\\nexit 0\\n' > .venv/bin/pmeteo
 cp .venv/bin/pmeteo .venv/bin/python
 chmod +x .venv/bin/python .venv/bin/pmeteo""")
-        self.write(self.repo / "install/patches/palm_meteo_25.10.1_klimacheck.patch", "")
+        patches = {
+            "palm_meteo_25.10.1_klimacheck.patch": "grundpatch",
+            "palm_meteo_lad_modellgitter.patch": "ladpatch",
+        }
+        for name, kennung in patches.items():
+            self.write(self.repo / "install/patches" / name, kennung + "\n")
         build = self.ort / "palm_build"
         self.programm(build / "bin/palmrun", 'echo "PALM sollte nicht laufen" >&2; exit 1')
         self.programm(build / "bin/palmbuild", """
@@ -160,6 +168,10 @@ cp "$0" MAKE_DEPOSITORY_gfortran_default/palm""")
         cfg.write_text(alt, encoding="utf-8")
         ausgabe = self.aufruf("pruefen.sh", env=env, erwartet=1)
         self.assertIn("PALM-Pfade", ausgabe)
+        protokoll = self.spur.read_text().splitlines()
+        for name, kennung in patches.items():
+            self.assertEqual(protokoll.count(f"patch:{kennung}"), 1)
+            self.assertIn(f"ok     PALM-meteo-Patch {name}", ausgabe)
 
     def test_abbruch_und_unsichere_pfade_ohne_installation(self):
         self.aufruf("installieren.sh", "--interaktiv", "--rolle", "web", eingabe="\n" * 9)

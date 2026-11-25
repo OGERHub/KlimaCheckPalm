@@ -14,6 +14,7 @@ from functools import lru_cache
 
 import numpy as np
 
+from . import kronenvolumen
 from .meldungen import Meldung, sammelmeldung
 from .standort import Standort, standortbefunde
 from .vegetation import zlad_achse  # noqa: F401  (früher hier definiert)
@@ -466,6 +467,9 @@ def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: boo
     frac[2][wat > 0] = 1.0
     bid = gebaeude_ids(geb)
     zlad, lad, bad, vbericht = kronen_lad_bad(s, katalog, dz)
+    terrain = s.gelaende if s.gelaende is not None else np.zeros(s.form)
+    if s.kronen_lad is not None:
+        zlad, lad, bad = kronenvolumen.verschieben(lad, bad, terrain, dz)
     lad = np.where(lad > 0, lad, FILL_F).astype(np.float32)
     bad = np.where(bad > 0, bad, FILL_F).astype(np.float32)
     flip = lambda a: a[..., ::-1, :]
@@ -473,7 +477,7 @@ def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: boo
         "x": (s.x0 - s.x0 + (np.arange(nx) + 0.5) * s.zelle).astype(np.float32),
         "y": ((np.arange(ny) + 0.5) * s.zelle).astype(np.float32),
         "zlad": zlad,
-        "zt": flip(s.gelaende if s.gelaende is not None else np.zeros((ny, nx))).astype(np.float32),
+        "zt": flip(terrain).astype(np.float32),
         "building_id": flip(np.where(geb, bid, FILL_I4)).astype(np.int32),
         "buildings_2d": flip(np.where(geb, s.gebaeude_hoehe, FILL_F)).astype(np.float32),
         "building_type": flip(np.where(geb, s.gebaeude_typ if s.gebaeude_typ is not None
@@ -516,6 +520,8 @@ def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: boo
         "belag_unterbau_ergaenzt": unterbau,
         "drehung_grad": s.drehung_grad,
     }
+    if s.kronen_lad is not None:
+        bericht["lad_vertikalbezug"] = "model_grid"
     return {"felder": felder, "bericht": bericht,
             "meta": {"origin_lat": s.breite, "origin_lon": s.laenge, "origin_x": s.x0, "origin_y": s.y0,
                      "epsg": s.epsg, "title": f"KlimaCheck {s.name}"}}
@@ -530,6 +536,8 @@ def schreibe_static(pfad: str, ergebnis: dict, origin_time: str) -> None:
     nc.origin_lat, nc.origin_lon = m["origin_lat"], m["origin_lon"]
     nc.origin_x, nc.origin_y, nc.origin_z = m["origin_x"], m["origin_y"], 0.0
     # PALM verlangt 0–360° (DRV0041, netcdf_data_input_init); −0,39° (Stonemill) = 359,61° im Uhrzeigersinn
+    if ergebnis["bericht"].get("lad_vertikalbezug") == "model_grid":
+        nc.lad_vertical_reference = "model_grid"
     nc.origin_time = origin_time; nc.rotation_angle = float(ergebnis["bericht"].get("drehung_grad", 0.0)) % 360.0
     nc.source = f"KlimaCheck core palm_treiber, Katalog {ergebnis['bericht']['katalog_version']}"
     nc.createDimension("x", len(f["x"])); nc.createDimension("y", len(f["y"]))

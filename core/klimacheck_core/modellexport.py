@@ -17,6 +17,7 @@ import tempfile
 
 import numpy as np
 
+from .kronenvolumen import RASTER as KRONENRASTER
 from .meldungen import DateiExistiert, Meldung
 from .standort import Baum, Standort
 from .szenario_paket import code_stand, transform, untersuchungsgebiet
@@ -50,7 +51,7 @@ def neue_datei(pfad):
 
 
 def domain_schreiben(pfad, s: Standort, katalog: dict, *, metadaten=None):
-    """Alle Standortfelder erhalten; keine neue 3D-Voxelkopie erzeugen."""
+    """Standortfelder einschließlich explizit gelieferter Kronenvolumen einfrieren."""
     from netCDF4 import Dataset
     from pyproj import CRS
     from .referenzzustand import RASTEREINHEITEN
@@ -58,9 +59,11 @@ def domain_schreiben(pfad, s: Standort, katalog: dict, *, metadaten=None):
     for f in fields(s):
         a = getattr(s, f.name)
         (raster if isinstance(a, np.ndarray) else scalar)[f.name] = a
-    if not raster or any(a.shape != s.form for a in raster.values()):
-        raise Meldung("msg.export.data_invalid", "Domainraster müssen dieselbe zweidimensionale Form besitzen",
-                          nur_protokoll={"diagnostic_detail": "Domain grids must have the same two-dimensional shape"})
+    kronenform = None if s.kronen_lad is None else s.kronen_lad.shape
+    if not raster or any(a.shape != (kronenform if name in KRONENRASTER else s.form)
+                         for name, a in raster.items()):
+        raise Meldung("msg.export.data_invalid", "Domainraster und Kronenvolumen müssen zum Standortgitter passen",
+                      nur_protokoll={"diagnostic_detail": "Domain grids and canopy volumes must match the site grid"})
     if any(a.dtype.kind not in "biuf" or not np.isfinite(a).all() for a in raster.values()):
         raise Meldung("msg.export.data_invalid", "Nur endliche numerische Domainraster erlaubt",
                           nur_protokoll={"diagnostic_detail": "Domain grids must contain only finite numeric values"})
@@ -84,10 +87,19 @@ def domain_schreiben(pfad, s: Standort, katalog: dict, *, metadaten=None):
             for i in range(s.form[0]):
                 j = np.arange(s.form[1]) + .5
                 v[i, :] = a * j + b * (i + .5) + c if name == "ost" else d * j + e * (i + .5) + f
+        if s.kronen_lad is not None:
+            out.createDimension("kronenschicht", len(s.kronen_lad))
+            z = out.createVariable("kronenschicht", "f8", ("kronenschicht",))
+            z.units = "m"
+            z.long_name = "Schichtmitte über lokalem Boden"
+            z[:] = (np.arange(len(s.kronen_lad)) + .5) * s.kronen_dz_m
         group = out.createGroup("domain")
         for name, values in raster.items():
             dtype = "u1" if values.dtype.kind == "b" else values.dtype
-            v = group.createVariable(name, dtype, ("zeile", "spalte"), zlib=True)
+            dims = ("zeile", "spalte")
+            if name in KRONENRASTER:
+                dims = ("kronenschicht", *dims)
+            v = group.createVariable(name, dtype, dims, zlib=True)
             v.original_dtype = values.dtype.str
             v.units = RASTEREINHEITEN.get(name, "1")
             v.bedeutung = "Kennung/Code, keine Stoffeigenschaft" if name not in RASTEREINHEITEN else name
@@ -131,7 +143,8 @@ def domain_gpkg(pfad, domain_datei):
     import fiona
     from shapely.geometry import Polygon, mapping
     s, katalog, meta = domain_laden(domain_datei)
-    raster = {f.name: getattr(s, f.name) for f in fields(s) if isinstance(getattr(s, f.name), np.ndarray)}
+    raster = {f.name: getattr(s, f.name) for f in fields(s)
+              if isinstance(getattr(s, f.name), np.ndarray) and f.name not in KRONENRASTER}
     props = {name: "float" if values.dtype.kind == "f" else "int" for name, values in raster.items()}
     props.update(zeile="int", spalte="int", boden_ref="str", wand_ref="str", dach_ref="str")
     mat = _materialien(s, katalog)
@@ -175,7 +188,7 @@ def domain_gpkg(pfad, domain_datei):
             db.execute("CREATE TABLE materialien (id INTEGER PRIMARY KEY, referenz TEXT, bereich TEXT, code INTEGER, name TEXT, herkunft TEXT, definition_json TEXT)")
             db.executemany("INSERT INTO materialien (referenz,bereich,code,name,herkunft,definition_json) VALUES (:referenz,:bereich,:code,:name,:herkunft,:definition_json)", mat)
             db.execute("CREATE TABLE metadaten (id INTEGER PRIMARY KEY, inhalt_json TEXT)")
-            db.execute("INSERT INTO metadaten (inhalt_json) VALUES (?)", (_json(dict(standort={f.name:getattr(s,f.name) for f in fields(s) if f.name not in raster}, katalog=katalog, kontext=meta)),))
+            db.execute("INSERT INTO metadaten (inhalt_json) VALUES (?)", (_json(dict(standort={f.name:getattr(s,f.name) for f in fields(s) if f.name not in raster and f.name not in KRONENRASTER}, katalog=katalog, kontext=meta)),))
             for table in ("materialien", "metadaten"):
                 db.execute("INSERT INTO gpkg_contents (table_name,data_type,identifier,srs_id) VALUES (?, 'attributes', ?, NULL)", (table,table))
     return Path(pfad)

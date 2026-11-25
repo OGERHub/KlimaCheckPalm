@@ -3,6 +3,7 @@
 # $KC_UMGEBUNG (Vorgabe ~/.config/klimacheck/umgebung.sh), das web/starten.sh und Batch lesen.
 
 KC_UMGEBUNG="${KC_UMGEBUNG:-$HOME/.config/klimacheck/umgebung.sh}"
+PALM_METEO_PATCHES=(palm_meteo_25.10.1_klimacheck.patch palm_meteo_lad_modellgitter.patch)
 
 # Die lokale Datei liefert Vorgaben. Explizit gesetzte Installationsparameter haben Vorrang.
 lade_umgebung() {

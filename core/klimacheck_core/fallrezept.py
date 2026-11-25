@@ -167,7 +167,10 @@ def sha256(pfad):
 def _quellen(e):
     pfade = [Path(p) for k, p in e.items() if p and k != "paket"]
     if e["paket"]:
-        pfade += [Path(e["paket"]) / name for name in PAKET_DATEIEN]
+        from .kronenvolumen import RASTER
+        paket = Path(e["paket"])
+        pfade += [paket / name for name in PAKET_DATEIEN]
+        pfade += [paket / name for name in RASTER.values() if (paket / name).is_file()]
     return {str(p): sha256(p) if p.is_file() else None for p in pfade}
 
 

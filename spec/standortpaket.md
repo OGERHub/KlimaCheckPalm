@@ -64,6 +64,32 @@ BAD-Felder des statischen Treibers macht allein der Adapter
 `core/klimacheck_core/vegetation.py` (`lad_bad_feld`). Weitere Stufen oder
 Ziele (anderes Modell) brauchen nur einen weiteren Adapter.
 
+<a id="aufgeloeste-kronenvolumen"></a>
+
+### Aufgelöste Kronenvolumen
+
+Ein Paket kann `kronen_lad.tif` und optional `kronen_bad.tif` liefern. Beide
+GeoTIFFs verwenden CRS, Ursprung, Rasterweite und Drehung des Standortpakets.
+Die Bänder enthalten Zellmittel der Blattflächendichte bzw. basalen Flächendichte
+in m²/m³, vom Boden aufwärts. Null ist eine leere Zelle. Alle Werte müssen
+endlich und nichtnegativ sein. NoData ist für diese Dateien unzulässig.
+`paket.json` gibt in `kronen_dz_m` die Schichtdicke in Metern an. Band 1 beginnt
+an der lokalen Geländeoberkante. Für PALM muss die Schichtdicke dem Modell-dz
+entsprechen. Der Adapter verschiebt die Schichten auf das Modellgitter über
+dem tiefsten Gelände und erhält die integrierte Fläche jeder Säule.
+
+Das gelieferte Volumen bestimmt die Vegetation des Szenarios. `veg_typ` und
+`veg_hoehe_m` können denselben Bestand für die Karte beschreiben.
+Einzelbaumgeneratoren verwenden eigene Szenarien. Eine Maßnahme, die die
+Vegetation geometrisch ändert, braucht ein neues Volumen. Die GeoTIFFs gehen
+in die Fallrezept-Prüfsummen ein. Der NetCDF-Domainexport umfasst die Volumen
+und der GeoPackage-Export die zweidimensionalen Kartenlayer.
+
+Der PALM-Static-Driver kennzeichnet diesen Höhenbezug mit
+`lad_vertical_reference = "model_grid"`. Für LES mit Gelände benötigt
+PALM-meteo den dazugehörigen KlimaCheck-Installationspatch. Er berücksichtigt
+die Geländehöhe bei der Bestimmung der Kronenoberkante genau einmal.
+
 ## Regeln
 
 - Keine erfundenen Werte: Was unbekannt ist, wird als Fallback markiert oder fehlt.

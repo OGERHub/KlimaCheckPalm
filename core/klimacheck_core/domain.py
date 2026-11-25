@@ -163,7 +163,7 @@ def ausschneiden(s: Standort, z0: int, z1: int, s0: int, s1: int) -> Standort:
     def innen(x, y, rand):
         u, v = welt_zu_modell(s, x, y)
         return u0 - rand <= u <= u1 + rand and v0 - rand <= v <= v1 + rand
-    cut = lambda a: None if a is None else a[z0:z1, s0:s1].copy()
+    cut = lambda a: None if a is None else a[..., z0:z1, s0:s1].copy()
     pfl = [dict(p) for p in s.pflanzen if innen(p["x"], p["y"], 15)]
     bleiben = [Baum(**vars(b)) for b in s.baeume if innen(b.x, b.y, b.kronenradius or 0)]
     return replace(s, x0=x0, y0=y0, gebaeude_hoehe=cut(s.gebaeude_hoehe), boden_code=cut(s.boden_code),
@@ -172,7 +172,8 @@ def ausschneiden(s: Standort, z0: int, z1: int, s0: int, s1: int) -> Standort:
                    gruen_eg=cut(s.gruen_eg), gruen_og=cut(s.gruen_og), gruen_dach=cut(s.gruen_dach),
                    gruen_dach_art=cut(s.gruen_dach_art),
                    wand_code=cut(s.wand_code), dach_code=cut(s.dach_code), veg_lad=cut(s.veg_lad),
-                   veg_lai=cut(s.veg_lai), pflanzen=pfl)
+                   veg_lai=cut(s.veg_lai), pflanzen=pfl,
+                   kronen_lad=cut(s.kronen_lad), kronen_bad=cut(s.kronen_bad))
 
 
 def mit_puffer(s: Standort, richtung: float, luv: float, lee: float, seite: float,
@@ -193,7 +194,8 @@ def mit_puffer(s: Standort, richtung: float, luv: float, lee: float, seite: floa
     her = np.pad(s.herkunft, pad, constant_values=2)
     gel = None if s.gelaende is None else np.pad(s.gelaende, pad, mode="edge")
     kern = np.pad(np.ones(s.form, bool), pad, constant_values=False)
-    opt = lambda a, w: None if a is None else np.pad(a, pad, constant_values=w)
+    def opt(a, w):
+        return None if a is None else np.pad(a, ((0, 0),) * (a.ndim - 2) + pad, constant_values=w)
     x0, y0 = (float(w) for w in modell_zu_welt(s, -n["west"] * s.zelle, -n["sued"] * s.zelle))
     neu = replace(s, x0=x0, y0=y0,
                   gebaeude_hoehe=geb, boden_code=bod, herkunft=her, gelaende=gel,
@@ -203,5 +205,6 @@ def mit_puffer(s: Standort, richtung: float, luv: float, lee: float, seite: floa
                   gruen_eg=opt(s.gruen_eg, 0.0), gruen_og=opt(s.gruen_og, 0.0), gruen_dach=opt(s.gruen_dach, 0.0),
                   gruen_dach_art=opt(s.gruen_dach_art, 0),
                   wand_code=opt(s.wand_code, 0), dach_code=opt(s.dach_code, 0),
-                  veg_lad=opt(s.veg_lad, 0.0), veg_lai=opt(s.veg_lai, 0.0))
+                  veg_lad=opt(s.veg_lad, 0.0), veg_lai=opt(s.veg_lai, 0.0),
+                  kronen_lad=opt(s.kronen_lad, 0.0), kronen_bad=opt(s.kronen_bad, 0.0))
     return neu, kern, {"rollen": rolle, "zellen": n}
