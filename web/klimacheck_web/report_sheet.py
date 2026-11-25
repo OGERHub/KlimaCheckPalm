@@ -114,8 +114,15 @@ def _package_materials(data) -> list[SheetMaterial]:
         for code, row in sorted(rows.items(), key=lambda pair: int(pair[0]) if pair[0].isdigit() else 0):
             if not isinstance(row, dict):
                 continue
+            herkunft = _text(row.get("herkunft"))
+            for parameter, beleg in _object(row.get("parameter_quellen")).items():
+                if not isinstance(beleg, dict):
+                    continue
+                teile = [str(beleg[k]) for k in ("quelle", "einheit", "geltungsbereich") if beleg.get(k)]
+                if teile:
+                    herkunft = (herkunft + " · " if herkunft else "") + f"{parameter}: " + "; ".join(teile)
             materials.append(SheetMaterial(
-                kind=kind, code=code, name=_text(row.get("name")) or code, origin=_text(row.get("herkunft")),
+                kind=kind, code=code, name=_text(row.get("name")) or code, origin=herkunft,
                 palm_ids={key: row[key] for key in ("soil_type", "vegetation_type", "pavement_type", "water_type")
                           if type(row.get(key)) is int},
                 albedo=_number(row.get("albedo")), emissivity=_number(row.get("emissivity")),

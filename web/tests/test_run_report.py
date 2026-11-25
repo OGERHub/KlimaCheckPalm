@@ -315,6 +315,8 @@ class SingleRunReport(unittest.TestCase):
         materials = snapshot / "materialien.json"
         materials.write_text(json.dumps({"boden": {"101": {
             "name": "Belegtes Pflaster", "albedo": 0.375, "herkunft": "ENVI-met PROFILE/X",
+            "parameter_quellen": {"albedo": {"quelle": "PALM Modellvorgabe", "einheit": "1",
+                                               "geltungsbereich": "Laubstreuzellen"}},
             "schichten": [{"art": "pavement", "lambda_h": 1.25, "rho_c": 2200000}]
         }}}))
         (self.job / "demo_szenario.json").write_text(json.dumps({"massnahmen": [{"material": "pflaster_standard"}]}))
@@ -325,6 +327,7 @@ class SingleRunReport(unittest.TestCase):
         self.assertEqual(sheet.package.basis, "build_snapshot")
         self.assertEqual(sheet.weather.fields["min_temperature_c"], 18.5)
         self.assertEqual((sheet.materials[0].albedo, sheet.materials[0].layers[0].conductivity_w_m_k), (0.375, 1.25))
+        self.assertIn("PALM Modellvorgabe; 1; Laubstreuzellen", sheet.materials[0].origin)
         material_source = next(s for s in sheet.sources if s.path.endswith("materialien.json"))
         self.assertEqual(material_source.sha256, checksum(materials))
         self.assertIn("OUTPUT/demo_xy.000.nc", sheet.output_files)
