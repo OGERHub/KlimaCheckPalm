@@ -30,19 +30,25 @@ async function testen(){
  {
   const requested=[],events={},saved=new Map([['kc_sprache','zz']]);
   const text={dataset:{i18n:'ui.login.submit'},textContent:'Anmelden'};
+  const intro=locale=>JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n',locale+'.json'),'utf8'))['ui.login.intro'];
+  const einleitung={dataset:{i18n:'ui.login.intro'},textContent:intro('de')};
   const attr=new Map([['placeholder','Kennung'],['data-i18n-placeholder','ui.login.username']]);
   const input={value:'Test',hasAttribute:k=>attr.has(k),getAttribute:k=>attr.get(k),setAttribute:(k,v)=>attr.set(k,v)};
-  const document={readyState:'loading',documentElement:{},addEventListener:(name,fn)=>(events[name]??=[]).push(fn),
+  let anmeldung=true;
+  const document={readyState:'loading',documentElement:{},getElementById:()=>({hasAttribute:k=>anmeldung&&k==='data-sprachwahl-browser'}),
+   addEventListener:(name,fn)=>(events[name]??=[]).push(fn),
    dispatchEvent:e=>events[e.type].forEach(fn=>fn(e)),
-   querySelectorAll:q=>q==='[data-i18n]'?[text]:q==='[data-i18n-placeholder]'?[input]:[],
+   querySelectorAll:q=>q==='[data-i18n]'?[text,einleitung]:q==='[data-i18n-placeholder]'?[input]:[],
    createElement:()=>({options:[],setAttribute(){},append(o){this.options.push(o)}})};
   const sprachen={de:'Deutsch',en:'English','pt-BR':'Português'};
-  const de={'ui.login.submit':'Anmelden','ui.login.username':'Kennung'};
-  const c={document,localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)},URLSearchParams,
+  const de={'ui.login.submit':'Anmelden','ui.login.username':'Kennung','ui.login.intro':intro('de')};
+  const c={document,navigator:{languages:['en-GB','de-DE']},
+   localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)},URLSearchParams,
    Option:class {constructor(text,value){Object.assign(this,{text,value})}},
    CustomEvent:class {constructor(type,init){Object.assign(this,{type,...init})}},
    fetch:async p=>{requested.push(p);const sprache=p.split('/').at(-1);if(!sprachen[sprache])return {status:404,ok:false};
-    const texte=sprache==='pt-BR'?{...de,'ui.login.submit':'Entrar','ui.login.username':'Usuário'}:de;
+    const texte=sprache==='pt-BR'?{...de,'ui.login.submit':'Entrar','ui.login.username':'Usuário'}
+     :sprache==='en'?{...de,'ui.login.intro':intro('en')}:de;
     return {ok:true,json:async()=>({sprache,sprachen,texte})}}};
   vm.createContext(c);
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/sprache.js'),'utf8'),c);
@@ -54,6 +60,16 @@ async function testen(){
   assert.equal(document.documentElement.lang,'pt-BR');assert.match(document.cookie,/^kc_sprache=pt-BR;/);
   assert.equal(saved.get('kc_sprache'),'pt-BR');assert.equal(c.sprachPfad('/api/parameter'),'/api/parameter?sprache=pt-BR');
   assert.equal(text.textContent,'Entrar');assert.equal(attr.get('placeholder'),'Usuário');assert.equal(input.value,'Test');
+  assert.equal(await c.KCSprache.laden(),'pt-BR','gespeicherte Sprachwahl hat Vorrang');
+  saved.clear();c.navigator.languages=['fr-FR','en-GB','de-DE'];
+  assert.equal(await c.KCSprache.laden(),'en');
+  c.KCSprache.anwenden();assert.equal(einleitung.textContent,intro('en'));
+  saved.clear();c.navigator.languages=['de-CH','en-US'];
+  assert.equal(await c.KCSprache.laden(),'de');
+  saved.clear();c.navigator.languages=['fr-FR'];
+  assert.equal(await c.KCSprache.laden(),'de');
+  saved.clear();anmeldung=false;c.navigator.languages=['en-GB'];
+  assert.equal(await c.KCSprache.laden(),'de','Browsersprache nur beim Einstieg über die Anmeldung übernehmen');
  }
  {
   const catalog=locale=>JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n',locale+'.json'),'utf8'));

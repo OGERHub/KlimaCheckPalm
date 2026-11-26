@@ -7,6 +7,8 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Die Anmeldeseite führt kurz in KlimaCheck ein und verwendet beim ersten Besuch die Browsersprache für Deutsch oder Englisch.
+
 - Schulhof-Leerprojekt aus WGS84-Mittelpunkt und Ausdehnung anlegen, amtliches Luftbild im Hintergrund laden und die erste Variante mit Lernpfad und Hilfe auf Deutsch und Englisch kartieren.
 
 - „Luftbild“ blendet den amtlichen Ausschnitt für Hessen und NRW direkt ein. Gespeicherte Pläne und der Upload stehen unter „Overlay wählen“. KlimaCheck lädt das Luftbild beim Klick im Hintergrund und verwendet es bis zu einem Tag wieder.

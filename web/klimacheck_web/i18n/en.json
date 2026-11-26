@@ -1097,6 +1097,7 @@
  "ui.login.alias": "Working alias",
  "ui.login.denied": "Sign-in denied.",
  "ui.login.email": "Email address",
+ "ui.login.intro": "KlimaCheck simulates the microclimate of environments ranging from schoolyards and urban neighbourhoods to forests and other ecosystems. It lets you explore how terrain, vegetation, buildings and ground cover affect temperature, airflow and heat exposure.",
  "ui.login.lan_key": "Access key",
  "ui.login.lan_key_context": ", on the line for",
  "ui.login.lan_key_end": ".",

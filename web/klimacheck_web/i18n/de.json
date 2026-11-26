@@ -1097,6 +1097,7 @@
  "ui.login.alias": "Arbeitsalias",
  "ui.login.denied": "Anmeldung abgelehnt",
  "ui.login.email": "E-Mail-Adresse",
+ "ui.login.intro": "KlimaCheck simuliert das Mikroklima von Schulhöfen und Stadtquartieren bis hin zu Wäldern und anderen Ökosystemen. Damit kannst du untersuchen, wie Gelände, Vegetation, Bebauung und Bodenoberflächen Temperatur, Luftströmung und Wärmebelastung beeinflussen.",
  "ui.login.lan_key": "Zugangsschlüssel",
  "ui.login.lan_key_context": ", Zeile",
  "ui.login.lan_key_end": ").",

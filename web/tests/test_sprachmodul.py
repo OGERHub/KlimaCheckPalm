@@ -489,6 +489,16 @@ class Oberflaeche(unittest.TestCase):
 class Seitentexte(unittest.TestCase):
     """data-i18n in index.html: Schlüssel in DE und EN; der deutsche Text im HTML gleicht dem Katalog."""
 
+    def test_einfuehrung_in_allen_anmeldevarianten(self):
+        from klimacheck_web import benutzer, zugang
+
+        de, en = sm.laden("de"), sm.laden("en")
+        for seite in (benutzer.SEITE, benutzer.SEITE_V2, zugang.SEITE):
+            with self.subTest(anmeldung=seite.split('<form', 1)[0][-120:]):
+                self.assertIn(f'<p data-i18n="ui.login.intro">{de["ui.login.intro"]}</p>', seite)
+                self.assertIn("data-sprachwahl-browser", seite)
+        self.assertIn("forests and other ecosystems", en["ui.login.intro"])
+
     def test_seitenkopf(self):
         de, en = sm.laden("de"), sm.laden("en")
         html = (PAKET / "static" / "index.html").read_text(encoding="utf-8")

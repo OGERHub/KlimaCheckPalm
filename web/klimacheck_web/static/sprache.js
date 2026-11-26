@@ -3,7 +3,16 @@
 'use strict';
 globalThis.KCSprache=(()=>{
  const SCHLUESSEL='kc_sprache',RUECKFALL='de';let texte={},quelle={},sprachen={},aktiv=RUECKFALL,bereit=null;
- function gewaehlt(){try{return localStorage.getItem(SCHLUESSEL)||RUECKFALL}catch(e){return RUECKFALL}}
+ function gewaehlt(){
+  try{const gespeichert=localStorage.getItem(SCHLUESSEL);if(gespeichert)return gespeichert}catch(e){}
+  if(!document.getElementById('sprachwahl')?.hasAttribute('data-sprachwahl-browser'))return RUECKFALL;
+  const browser=globalThis.navigator,bevorzugt=browser?.languages?.length?browser.languages:[browser?.language];
+  for(const tag of bevorzugt){
+   const code=tag?.toLowerCase().split('-')[0];
+   if(code==='en'||code==='de')return code;
+  }
+  return RUECKFALL;
+ }
  async function laden(code=gewaehlt()){
   const optionen={credentials:'same-origin',cache:'no-store'};
   let r=await fetch('/api/sprache/'+encodeURIComponent(code),optionen);

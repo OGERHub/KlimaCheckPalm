@@ -34,6 +34,9 @@ Zugang X“.
 
 ## Anmeldung
 
+Beim ersten Besuch zeigt die Anmeldeseite die Einführung und das Formular in der ersten
+passenden Browsersprache (Deutsch oder Englisch). Eine gespeicherte Wahl hat Vorrang.
+
 Login und Passwort auf `/anmelden`. Die Sitzung (Cookie `kc_zugang2`, 30 Tage) ist mit dem Adminpasswort und dem
 Passwort-Hash des Zugangs signiert: ein neues Passwort oder „aktiv“ aus beendet alle Sitzungen dieses Zugangs.
 Höchstens zehn Fehlversuche je Adresse und Minute.
