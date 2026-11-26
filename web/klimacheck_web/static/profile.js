@@ -91,20 +91,22 @@ var KCProfil = (() => {
   const zuordnung={projektneu:'projekte_verwalten',szneu:'szenarien_bearbeiten',zurueck:'szenarien_bearbeiten',szbeschreiben:'szenarien_bearbeiten',szloeschen:'szenarien_bearbeiten',szexport:'exportieren',szimport:'importieren',qgisexport:'exportieren',lieferknopf:'exportieren',rechnen:'rechnen',nurbauen:'rechnen',rezeptneu:'rechnen',batchbox:'batch',antriebspeichern:'wetter_bearbeiten',planknopf:'plaene_hochladen'};
   const bereich=elem('standort').selectedOptions[0]?.dataset.bereich;
   const referenz=stand.konto&&(bereich==='referenz'||!!stand.beobachter||!!stand.ansicht_als);   // Zugangsmodell 2: nur lesend
+  const zugewiesen=bereich==='zugewiesen';
   const referenzAktionen=['szneu','szimport','batchbox','rechnen','nurbauen','rezeptneu'];
   Object.entries(zuordnung).forEach(([id,r])=>{
    const e=elem(id),gemeinsam=stand.konto&&['antriebspeichern','planknopf'].includes(id)&&!(id==='planknopf'&&stand.modell===2&&bereich==='meine_arbeit'&&!referenz);
-   weg(e&&e.tagName==='INPUT'&&e.type==='file'?e.parentElement:e,!recht(r)||gemeinsam||(referenz&&referenzAktionen.includes(id)));
+   weg(e&&e.tagName==='INPUT'&&e.type==='file'?e.parentElement:e,!recht(r)||gemeinsam
+       ||((referenz||zugewiesen)&&referenzAktionen.includes(id))||(zugewiesen&&id==='szloeschen'));
   });
   weg(elem('antriebname'),stand.konto);
-  weg(elem('szneueinstellungen'),referenz);
-  if(elem('referenzhinweis'))elem('referenzhinweis').hidden=!(referenz&&recht('szenarien_bearbeiten'));
+  weg(elem('szneueinstellungen'),referenz||zugewiesen);
+  if(elem('referenzhinweis'))elem('referenzhinweis').hidden=!(referenz&&!zugewiesen&&!stand.nur_zugewiesen&&recht('szenarien_bearbeiten'));
   document.querySelectorAll('[data-loeschen]').forEach(e=>weg(e,!recht('laeufe_loeschen')));
-  document.querySelectorAll('[data-start]').forEach(e=>weg(e,!recht('rechnen')));
+  document.querySelectorAll('[data-start],[data-archiv],[data-notiz]').forEach(e=>weg(e,zugewiesen||(e.hasAttribute('data-start')&&!recht('rechnen'))));
   weg(elem('modellexport'),!recht('exportieren'));
-  weg(elem('falleinstellen'),referenz||!recht('rechnen'));
+  weg(elem('falleinstellen'),referenz||zugewiesen||!recht('rechnen'));
   if(elem('lernpfadstart'))elem('lernpfadstart').hidden=!hatLernpfad();
-  weg(elem('rezeptbearbeiten'),referenz||!recht('rechnen'));
+  weg(elem('rezeptbearbeiten'),referenz||zugewiesen||!recht('rechnen'));
   document.querySelectorAll('[data-profil],[data-log],[data-grund],[data-simseite="s_protokoll"],a[href="/werkzeuge"]').forEach(e=>weg(e,!recht('diagnose')));
   weg(elem('befehlbox'),!recht('diagnose'));
   if(aktiv()){
@@ -122,7 +124,10 @@ var KCProfil = (() => {
  }
  function anwenden(){
   if(!stand)return;
-  elem('profilname').textContent=(stand.ansicht_als?'Ansicht als ':'')+(stand.alias?stand.alias+' · '+stand.profil.titel:stand.profil.titel)+(stand.beobachter?' · Beobachter':'');
+  const profilname=stand.alias?stand.alias+' · '+stand.profil.titel:stand.profil.titel;
+  elem('profilname').textContent=stand.ansicht_als
+   ?seitentext('ui.site.preview_read_only',`Ansicht als ${stand.ansicht_als} · nur lesend`,{login:stand.ansicht_als})
+   :profilname+(stand.beobachter?' · '+seitentext('ui.access_admin.observer','Beobachter'):'');
   if(elem('meinearbeit'))elem('meinearbeit').hidden=stand.arbeitsuebersicht!==true;
   if(stand.konto&&elem('logeditor')){
    elem('logeditor').textContent=(globalThis.kcD??String)('Herunterladen');elem('logeditor').title=(globalThis.kcD??String)('Ganzes Log herunterladen');

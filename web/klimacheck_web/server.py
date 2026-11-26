@@ -108,9 +108,12 @@ def zuordnung_v2(request, d):
     if z["profil"] not in konfig["profile"]:
         raise za.KeinZugang("msg.access.no_teaching_profile", "Dem Zugang ist kein vorhandenes Unterrichtsprofil zugeordnet")
     zu = za.zuordnung(d, z, konfig["profile"][z["profil"]], [e["id"] for e in sp.standorte()], sp.szenarien)
+    zu["ansicht_als"] = bool(getattr(request.state, "ansicht_als", None))
+    if zu["ansicht_als"]:
+        for grenze in zu["szenarien"].values():
+            grenze["bearbeitbar"] = []
     zu["revision"] = profile.revision({"profile": konfig, "zugang": {k: v for k, v in z.items() if k != "passwort"},
                                        "szenarien": zu["szenarien"], "rollen": zu["rollen"]})
-    zu["ansicht_als"] = bool(getattr(request.state, "ansicht_als", None))
     return zu
 
 
@@ -141,6 +144,10 @@ def v2_anfrage_pruefen(z, methode, pfad, q, d):
     r = z["rollen"].get(sid) if sid is not None else None
     if pfad == "/api/plan" and r != "eigentum":
         raise profile.Verbotenmeldung("msg.access.owner_only", "Standortpläne pflegt der Eigentümer des Projekts", resource="site_plans")
+    if r == "zugewiesen" and methode == "POST" and pfad in (
+        "/api/massnahme", "/api/rueckgaengig", "/api/szenario/beschreibung",
+    ):
+        return  # Die nachfolgende Szenarioprüfung prüft den Schreibzugriff auf das angeforderte Szenario.
     if sid is not None and r not in ("eigentum", "legacy"):
         raise profile.Verbotenmeldung("msg.access.template_read_only", "Vorlage ist schreibgeschützt. Zuerst als eigenes Projekt kopieren (Meine Arbeit).")
 
@@ -901,12 +908,17 @@ def admin_zugaenge():
         if not benutzer.modell2(d):
             return {"modell": 1}
         konfig = profil_speicher().lesen()
-        katalog = [{"id": e["id"], "name": e.get("name") or e["id"], "standort": e.get("standort")} for e in sp.standorte()]
+        katalog = [{"id": e["id"], "name": e.get("name") or e["id"], "standort": e.get("standort"),
+                    "szenarien": sp.szenarien(e["id"])} for e in sp.standorte()]
+        projekte = [e["id"] for e in katalog]
+        startauswahl = {z["login"]: za.sichtbare_projekte(d, {**z, "nur_zugewiesen": False}, projekte)
+                        for z in d["zugaenge"].values()}
         legacy = d["legacy"]["projekt"]
         laeufe = sorted(f["fall"] for f in sp.faelle(legacy)) if any(e["id"] == legacy for e in katalog) else []
         return {"modell": za.VERSION, "revision": profile.revision(d), **za.uebersicht(d),
                 "profile": [{"id": k, "name": v.get("name", k)} for k, v in konfig["profile"].items()],
-                "katalog": katalog, "legacy_szenarien": sp.szenarien(legacy) if any(e["id"] == legacy for e in katalog) else [],
+                "katalog": katalog, "startauswahl": startauswahl,
+                "legacy_szenarien": next((e["szenarien"] for e in katalog if e["id"] == legacy), []),
                 "legacy_laeufe": laeufe}
     return _fehler(lesen)
 
@@ -922,8 +934,15 @@ def admin_zugaenge_aendern(q: ZugangAktion):
     def aendern():
         if q.aktion not in za.AKTIONEN:
             raise Meldung("msg.access.admin_action_unknown", "Unbekannte Aktion", action=q.aktion)
-        if q.aktion == "projekt_setzen":
-            sp._sid(za.projektkennung(q.daten.get("projekt")))
+        if q.aktion in ("projekt_setzen", "projekt_szenarien_setzen"):
+            sid = sp._sid(za.projektkennung(q.daten.get("projekt")))
+            if q.aktion == "projekt_szenarien_setzen":
+                freigabe = za.szenariofreigabe(q.daten)
+                if unbekannt := sorted(set(freigabe["sichtbar"]) - set(sp.szenarien(sid))):
+                    raise Meldung("msg.access.scenario_grant_unknown", "Unbekannte Szenarien in der Freigabe",
+                                  scenarios=", ".join(unbekannt))
+        if q.aktion == "zugang_aendern" and q.daten.get("startprojekt") is not None:
+            sp._sid(za.projektkennung(q.daten["startprojekt"]))
         aus = benutzer_speicher().verwalten(q.aktion, q.daten, profil_speicher().lesen()["profile"].keys(), q.revision)
         sp.protokolliere("zugaenge_geaendert", art=q.aktion)
         antwort = admin_zugaenge()
@@ -1123,6 +1142,7 @@ def unterrichtsprofil(request: Request):
             "beobachter": bool(zuordnung and zuordnung.get("beobachter")),
             "ansicht_als": zuordnung["kennung"] if zuordnung and zuordnung.get("ansicht_als") else None,
             "rollen": zuordnung.get("rollen") if zuordnung else None,
+            "nur_zugewiesen": bool(zuordnung and zuordnung.get("nur_zugewiesen")),
             "arbeitsuebersicht": bool(zuordnung),
             "konto": bool(zuordnung and zuordnung.get("konto")),
             "alias": zuordnung.get("alias") if zuordnung else None,
@@ -1169,7 +1189,7 @@ def standorte():
     d = profile.ORDNUNG.get() or {}
     a = profile.AKTEUR.get() or {}
     if benutzer.modell2(d) and not a.get("admin") and (z := za.nach_id(d, a.get("id"))):
-        art = {"eigentum": "meine_arbeit", "legacy": "legacy"}
+        art = {"eigentum": "meine_arbeit", "legacy": "legacy", "zugewiesen": "zugewiesen"}
         return [{**p, "bereich": art.get(za.rolle(d, z, p["id"]), "referenz")} for p in liste]
     if a.get("konto"):
         raeume = d.get("arbeitsraeume", {})
@@ -1503,7 +1523,7 @@ def leerprojekt_erlaubt(admin, p, z):
         return False
     if z is None:
         return not benutzer.oeffentlich()
-    return z.get("modell") == za.VERSION and not (z.get("beobachter") or z.get("ansicht_als"))
+    return z.get("modell") == za.VERSION and not (z.get("beobachter") or z.get("ansicht_als") or z.get("nur_zugewiesen"))
 
 
 class Leerprojekt(BaseModel):

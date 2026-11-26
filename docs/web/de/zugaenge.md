@@ -1,10 +1,10 @@
 # Zugangsmodell 2: Zugänge, Projekte, Bereiche
 
-Stand: 21.11.2026. Die Regeln stehen im Modul `web/klimacheck_web/zugaenge.py` (ohne Web-Abhängigkeiten,
+Stand: 25.11.2026. Die Regeln stehen im Modul `web/klimacheck_web/zugaenge.py` (ohne Web-Abhängigkeiten,
 `web/tests/test_zugaenge.py`). Der Server wählt das Modell nach der Nutzerdatei: Steht dort `"version": 2`,
 gelten Login und Passwort und die Regeln unten (`web/tests/test_zugaenge_web.py`); sonst weiter das
-Tokenmodell aus [Unterrichtsprofile](unterrichtsprofile.md). Selbstregistrierung, Arbeitsräume alter Art,
-Szenariolisten je Zugang und Einzelfreigaben von Läufen gibt es im Modell 2 nicht mehr.
+Tokenmodell aus [Unterrichtsprofile](unterrichtsprofile.md). Die gezielte Freigabe in Modell 2
+wird in der jeweiligen Projektzeile verwaltet. Freigaben fertiger Läufe folgen den Szenarien.
 
 ## Begriffe
 
@@ -13,10 +13,11 @@ Szenariolisten je Zugang und Einzelfreigaben von Läufen gibt es im Modell 2 nic
   Nachname, klein geschrieben (`eschick`). Jeder Zugang hat ein **Profil** (nur Fähigkeiten: Assistent,
   Lernpfad, Rechnen …), einen **Bereich** und optional den Schalter **Beobachter**.
 - **Projekt**: hat genau einen Eigentümer-Zugang (oder keinen: dann nur Admin), einen Bereich und eine
-  **Freigabe** seines Ist-Zustands: `keine`, `bereich` oder `alle`.
+  **Freigabe** seines Ist-Zustands für einen Bereich oder alle angemeldeten Zugänge. **Szenariofreigaben**
+  legen zusätzlich je Zugang eine Liste sichtbarer Szenarien und eine Auswahl bearbeitbarer Szenarien fest.
 - **Bereich**: Gruppe von Zugängen und Projekten mit optionaler Obergruppe (z. B. `steinmuehle` unter
   `lehre_schule`; `lehre_uni`). Das Feld ist für spätere Unteradmins je Bereich vorgesehen.
-- **Legacy** (`legacy_hof`): sehen alle. Der **Stamm** (Ist und ausgewählte Läufe) ist schreibgeschützt;
+- **Legacy** (`legacy_hof`): gehört zum Standardzugriff. Der **Stamm** (Ist und ausgewählte Läufe) ist schreibgeschützt;
   alles, was ein Zugang davon ableitet, gehört nur ihm.
 
 ## Wer sieht was
@@ -26,11 +27,13 @@ Szenariolisten je Zugang und Einzelfreigaben von Läufen gibt es im Modell 2 nic
 | Eigentümer | alle | alle | alles; das Ist nur, solange es nicht freigegeben und keine Kopie ist |
 | Legacy | Stamm und eigene | Stammläufe und eigene | nur eigene Ableitungen |
 | Vorlage (Ist freigegeben für alle oder für den eigenen Bereich) | Ist | fertige Ist-Läufe | nichts; kopieren in ein eigenes Projekt |
+| Gezielte Szenariofreigabe | unter **Sichtbar** gewählt | fertige Läufe dieser Szenarien | unter **Bearbeitbar** gewählt und vom Profil erlaubt |
 | Beobachter | alle | alle | nichts |
 | sonst | – | – | – |
 
-Läufe, die ein Zugang selbst gestartet hat, sieht er immer. Admin ist ein eigener Login mit „Ansicht als
-Zugang X“.
+Bei Standardzugriff sieht ein Zugang auch eigene Läufe. Bei gezielter Freigabe bestimmt die
+Szenarioliste, welche Läufe des Projekts sichtbar sind. Admin ist ein eigener Login mit „Ansicht als
+Zugang X“. **Nur zugewiesene Projekte** beschränkt die Projektliste auf die gezielten Freigaben.
 
 ## Anmeldung
 
@@ -76,6 +79,38 @@ seine Vorlage sieht. Weiter unten pflegst du die **Bereiche**. Speichere Änderu
 | Ein Zugang soll rechnen oder exportieren dürfen | **Zugänge → Profil**. Das Projekt muss für den Zugang verfügbar sein |
 | Jemand soll projektübergreifend prüfen können | **Zugänge → Beob.**. Der Zugang verwendet die Oberfläche lesend |
 | Du willst eine Freigabe kontrollieren | **Zugänge → Ansicht als** und anschließend **Ansicht beenden** |
+
+### Gezielte Projekt- und Szenariofreigaben
+
+Beispiel. Ein Zugang soll **P1** und **P17** sehen, mit den Szenarien **X**, **Y** und **Z** im
+jeweiligen Projekt. Er soll **Z** bearbeiten und in **P17** starten.
+
+1. Öffne **Admin → Nutzerzugänge → Zugänge bearbeiten → Projekte**. Bei **P1** auf
+   **Szenariofreigaben** klicken und den Zugang auswählen.
+2. Für **X**, **Y** und **Z** die Spalte **Sichtbar** ankreuzen. Für **Z** zusätzlich
+   **Bearbeitbar** ankreuzen und mit **Szenariofreigaben speichern** übernehmen.
+3. In der Zeile von **P17** entsprechend einstellen. Jedes Projekt hat seine eigene Liste.
+   **Ist** kannst du als lesbare Referenz hinzufügen. Der Ist-Stand bleibt geschützt.
+4. Oben in der Zugangszeile **Nur zugewiesene Projekte** ankreuzen, als **Startprojekt**
+   **P17** wählen und **Speichern**. Beim Öffnen verwendet KlimaCheck **Ist**, falls es
+   sichtbar ist, sonst das erste freigegebene Szenario des Startprojekts.
+5. Mit **Ansicht als** kontrollierst du die Projekt- und Szenarioauswahl. Prüfe das
+   Bearbeiten beim normalen Login mit einem Profil, das **Szenarien bearbeiten** erlaubt,
+   und ausgeschaltetem **Beob.**-Schalter.
+
+Die gezielte Freigabe bestimmt für das gewählte Projekt die Rechte dieses Zugangs. Die
+Zugänge anderer Personen und die Projektzuordnung des Eigentümers bleiben erhalten. Mit
+**Nur zugewiesene Projekte** enthält die Auswahl ausschließlich die gezielt freigegebenen
+Projekte. Für Zugänge mit Standardzugriff gelten zusätzlich die klassischen Ist-Freigaben
+und Legacy. Wenn du die gezielte Freigabe entfernst, indem du alle Sichtbar-Häkchen löschst,
+fällt der Zugang für dieses Projekt auf seine Standardregeln zurück. Im eingegrenzten Modus
+verschwindet das Projekt aus der Liste.
+
+**Bearbeitbar** erlaubt das Ändern von Beschreibung und Lernziel sowie das Setzen und
+Zurücknehmen von Maßnahmen im ausgewählten Szenario. Diese Freigabe hält das Original im
+selben Projekt. Projektanlage, Planpflege und Rechenaufträge stehen im Zugriffsbereich
+des Eigentümers und des Admins. Fertige Läufe zu sichtbaren Szenarien können mit den
+entsprechenden Profilrechten gelesen werden.
 
 ### 1. Ein neues Projekt für eine Person anlegen
 

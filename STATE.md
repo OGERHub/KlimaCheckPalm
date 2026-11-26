@@ -75,6 +75,10 @@ Abweichungen beim Umstellen: Das Migrationsskript gab das Startpasswort des Klon
 versehentliche Passwortrücksetzungen für `stonemill` in der alten Tabelle (Passwörter neu gesetzt; Tabelle mit
 Bestätigung, `scripts/zugang_passwort.py`).
 
+In 1.1 können Admins unter **Projekte** einzelne Szenarien sichtbar und ausgewählte Szenarien
+bearbeitbar freigeben. Ein Zugang kann genau auf seine zugewiesenen Projekte begrenzt werden
+und eines davon als Startprojekt verwenden. [Projektfreigaben](docs/web/de/zugaenge.md#gezielte-projekt--und-szenariofreigaben)
+
 Enthalten: Zugangsmodell 2 im Server ([Zugangsmodell 2](docs/web/de/zugaenge.md)), Adminbereich Zugänge,
 Kopfzeile ohne Feldknöpfe, Materialdatenbank offen/lokal, Wand-z0 und Fenster nach PALM-Vorgabe,
 `scripts/fall_ableiten.py`. Geprüft in der VM: `test_zugaenge` (16), alle UI-Skripte; **nicht geprüft**:

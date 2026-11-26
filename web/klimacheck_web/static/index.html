@@ -589,15 +589,20 @@ async function start(){
   standortListe();
   const zuordnung=KCProfil.startzuordnung();
   if(zuordnung&&KCProfil.aktuell()?.konto){
-   const sid=HASH?.get('standort'),sz=HASH?.get('szenario')||'ist';
+   const sid=HASH?.get('standort');
    $('standort').value=so.some(s=>s.id===sid)?sid:zuordnung.projekt;
-   await laden(sz);if(!Z&&sz!=='ist')await laden('ist');
+   const vorgabe=erstesSzenario($('standort').value),sz=HASH?.get('szenario')||vorgabe;
+   await laden(sz);if(!Z&&sz!==vorgabe)await laden(vorgabe);
   }
   else if(zuordnung){$('standort').value=zuordnung.projekt;await laden(zuordnung.szenario)}
   else{const hs=HASH&&HASH.get('standort'),hz=HASH&&HASH.get('szenario');if(hs&&so.some(s=>s.id===hs))$('standort').value=hs;
    await laden(hz||'ist');if(hz&&!(Z&&Z.szenario===hz))await laden('ist')}
  parameterHilfe();KCProfil.anwenden();KCProfil.beobachten();globalThis.KCNeuigkeiten?.starten(()=>werkzeug!=='info'||!!poly);
  }catch(e){meldung(e.message,1)}
+}
+function erstesSzenario(sid){
+ const z=KCProfil.aktuell()?.szenarien?.[sid]?.sichtbar;
+ return z&&!z.includes('ist')?z[0]:'ist';
 }
 async function laden(sz,{zustand,luftbild=false}={}){
  try{
@@ -614,10 +619,10 @@ async function laden(sz,{zustand,luftbild=false}={}){
 // die Projekte, die von ihm erben (docs/ablage.md, Standort und Projekt)
 function standortListe(){const zuordnung=KCProfil.startzuordnung();$('standort').disabled=!!zuordnung&&STANDORTE.length<2;
  if(KCProfil.aktuell()?.konto){const v2=KCProfil.aktuell()?.modell===2;
-  $('standort').innerHTML=(v2?[['meine_arbeit','Meine Projekte'],['legacy','Gemeinsame Basis (Legacy)'],['referenz',KCProfil.aktuell()?.beobachter?'Alle Projekte (nur lesen)':'Vorlagen (nur lesen)']]
+  $('standort').innerHTML=(v2?[['meine_arbeit','Meine Projekte'],['zugewiesen',seitentext('ui.site.assigned_projects','Zugewiesene Projekte')],['legacy','Gemeinsame Basis (Legacy)'],['referenz',KCProfil.aktuell()?.beobachter?'Alle Projekte (nur lesen)':'Vorlagen (nur lesen)']]
    :[['meine_arbeit','Meine Arbeitsräume'],['referenz','Referenzbibliothek']]).map(([art,titel])=>{
   const opt=STANDORTE.filter(p=>p.bereich===art).map(p=>`<option data-bereich="${art}" value="${besc(p.id)}">${besc(p.name||p.id)}</option>`).join('');
-  return opt?`<optgroup label="${titel}">${opt}</optgroup>`:''
+  return opt?`<optgroup label="${besc(titel)}">${opt}</optgroup>`:''
  }).join('');return}
  if(zuordnung){$('standort').innerHTML=STANDORTE.map(p=>`<option value="${besc(p.id)}">${besc(p.name||p.id)}</option>`).join('');return}
  const wurzel=STANDORTE.filter(x=>!x.standort),erben=r=>STANDORTE.filter(x=>x.standort===r.id);
@@ -629,7 +634,7 @@ function standortListe(){const zuordnung=KCProfil.startzuordnung();$('standort')
   return `<optgroup label="${besc(gruppe)}"><option value="${besc(r.id)}" title="${besc(wurzelHinweis)}">${besc(stamm)}</option>`+
    erben(r).map(x=>`<option value="${besc(x.id)}" title="${besc(erbHinweis)}">↳ ${besc(x.name||x.id)}</option>`).join('')+'</optgroup>'}).join('')}
 function erbText(){const e=STANDORTE.find(x=>x.id===Z.standort);return e&&e.standort?` · ${seitentext("ui.project.inherits","erbt von {site}",{site:e.standort})}`:(STANDORTE.some(x=>x.standort===Z.standort)?` · ${seitentext("ui.project.root","Wurzelprojekt")}`:'')}
-$('standort').onchange=()=>{verlinkterFall=null;metaCache={};laden('ist')};
+$('standort').onchange=()=>{verlinkterFall=null;metaCache={};laden(erstesSzenario($('standort').value))};
 $('referenzarbeit').onclick=()=>$('meinearbeit').click();
 $('meinearbeit').onclick=async()=>{
  if(document.getElementById('arbeitsdialog'))return;
@@ -646,7 +651,7 @@ $('meinearbeit').onclick=async()=>{
   const erlaubt=Object.fromEntries(rechte.map(r=>[r,KCProfil.recht(r)]));
   const v2=KCProfil.aktuell()?.modell===2,beob=KCProfil.aktuell()?.beobachter||KCProfil.aktuell()?.ansicht_als;
   const referenzen=STANDORTE.filter(p=>p.bereich==='referenz'||v2&&!beob&&p.bereich==='legacy');
-  if(erlaubt.szenarien_bearbeiten&&referenzen.length&&!beob){
+  if(erlaubt.szenarien_bearbeiten&&referenzen.length&&!beob&&!KCProfil.aktuell()?.nur_zugewiesen){
    const form=document.createElement('form'),wahl=document.createElement('select'),titel=document.createElement('input'),b=text('button',v2?'Als eigenes Projekt kopieren':'Arbeitsraum anlegen');
    form.className='row';wahl.setAttribute('aria-label','Referenzstandort');for(const p of referenzen)wahl.add(new Option(p.name||p.id,p.id));
    if(referenzen.some(p=>p.id===$('standort').value))wahl.value=$('standort').value;
@@ -867,12 +872,15 @@ function zeigen(){
  $('befunde').innerHTML=(Z.befunde.length?`<b class="warn">${Z.befunde.length} Befunde:</b> `+Z.befunde.slice(0,5).map(t=>t.replace(/</g,'&lt;')).join('; ')+(Z.befunde.length>5?' …':''):besc(seitentext("ui.scenario.no_findings","Keine Befunde: Szene für PALM verwendbar.")))+(unv?`<br>${unv} Bäume ohne vollständige Maße (orange gestrichelt).`:'');
  $('hmax').textContent=seitentext("ui.scenario.shared_grid",`h_max über alle Szenarien: ${Z.h_max_alle_szenarien.toFixed(1)} m (gleiches Gitter für alle Simulationen dieses Standorts).`,{height:Z.h_max_alle_szenarien.toFixed(1)});
  const ist=Z.szenario==='ist'||Z.szenario_bearbeitbar===false;document.querySelectorAll('#werkzeuge button').forEach(b=>{if(b.dataset.w!=='info')b.disabled=ist});
+ if(ist&&werkzeug!=='info'){zug=null;werkzeugWahl('info')}
  for(const id of ['szbeschreibung','szfokus','szbeschreiben'])$(id).disabled=ist;
  $('szloeschen').textContent=Z.szenario_organisation?.[Z.szenario]?.archiviert?seitentext("ui.scenario.restore","Wiederherstellen"):seitentext("ui.scenario.archive","Archivieren");
  $('szversion').replaceChildren(new Option((globalThis.kcD??String)('Aktuellen Stand kopieren'),''));$('szversion').dataset.quelle='';
  const verwalten=!!KCProfil.aktuell()?.admin||!!Z.szenario_organisation?.[Z.szenario]?.eigen;
  $('zurueck').disabled=ist||!Z.massnahmen.length;$('szloeschen').disabled=Z.szenario==='ist'||!verwalten;$('szversionenladen').disabled=!verwalten;
- if(ist)$('werkzeughinweis').textContent=$('standort').selectedOptions[0]?.dataset.bereich==='referenz'
+ if(ist)$('werkzeughinweis').textContent=$('standort').selectedOptions[0]?.dataset.bereich==='zugewiesen'
+  ?seitentext('ui.site.assigned_read_only','Dieses Szenario ist für deinen Zugang zum Lesen freigegeben.')
+  :$('standort').selectedOptions[0]?.dataset.bereich==='referenz'
   ?'Geschützte Referenz. Eigene Varianten beginnen unter „Meine Arbeit“.'
   :'Geschützte Referenz: nur ansehen. Für Änderungen eine eigene Kopie im Reiter „Szenario“ anlegen.';
  else $('werkzeughinweis').textContent=werkzeugHinweis(werkzeug);

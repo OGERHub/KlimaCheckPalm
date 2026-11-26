@@ -110,6 +110,8 @@ höchstens im Protokoll.
 | server 264 | Szenario ist für diesen Zugang schreibgeschützt; zuerst eine Kopie anlegen | `msg.access.scenario_read_only` | – | |
 | server 265 | Szenario ist für diesen Zugang nicht sichtbar | `msg.access.scenario_not_visible` | – | |
 | server 275 | Frühere Szenarioversionen sind nur für den Ersteller und Admins zugänglich | `msg.access.scenario_versions_creator_only` | – | |
+| zugaenge 409 | Sichtbarkeit, Bearbeitbarkeit und Ist-Schutz einer gezielten Freigabe prüfen | `msg.access.scenario_grant_invalid` | – | |
+| server 942 | Die Freigabe enthält unbekannte Szenarien | `msg.access.scenario_grant_unknown` | `scenarios` | |
 | server 282 | Dieser Modelllauf ist privat oder nur lesend freigegeben | `msg.access.run_not_permitted` | – | |
 | server 287 | Batch enthält nicht freigegebene Modellläufe | `msg.access.batch_runs_not_permitted` | – | |
 | server 1124 | Persönlicher Zugang oder Gruppenzugang erforderlich | `msg.access.user_access_required` | – | |

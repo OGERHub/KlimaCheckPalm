@@ -86,6 +86,16 @@ class Sichtbarkeit(unittest.TestCase):
         self.assertFalse(za.lauf_schreibbar(self.d, self.z["kurs"], "legacy_hof_ist_les", "legacy_hof"))
         self.assertTrue(za.lauf_schreibbar(self.d, self.z["kurs"], "kc_legacy_hof_meine_idee_1", "legacy_hof"))
 
+    def test_fertige_laeufe_folgen_der_gezielten_szenariofreigabe(self):
+        kurs = self.z["kurs"]
+        self.d["projekte"]["liebig"]["szenariofreigaben"] = {
+            kurs["id"]: {"sichtbar": ["x", "z"], "bearbeitbar": ["z"]},
+        }
+        self.assertTrue(za.lauf_sichtbar(self.d, kurs, "fertig", "liebig", "x", True))
+        self.assertFalse(za.lauf_sichtbar(self.d, kurs, "vorbereitet", "liebig", "x", False))
+        self.assertFalse(za.lauf_sichtbar(self.d, kurs, "anderes", "liebig", "y", True))
+        self.assertFalse(za.lauf_schreibbar(self.d, kurs, "fertig", "liebig"))
+        self.assertTrue(za.lauf_sichtbar(self.d, self.z["schicke"], "anderes", "liebig", "y", True))
 
 class Verwaltung(unittest.TestCase):
     def test_passwort(self):

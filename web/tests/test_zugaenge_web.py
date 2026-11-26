@@ -209,6 +209,74 @@ class ZugangsmodellZwei(unittest.TestCase):
         self.assertEqual(len(z['massnahmen']), 1)
         self.assertEqual(self.req('GET', '/api/zustand?standort=schule&szenario=ist', cookie=g)[2]['massnahmen'], [])
 
+    def test_projektfreigabe_start_und_getrennte_szenariorechte(self):
+        sp = self.h.sp
+        sp.projekt_anlegen('p17', 'fremd', 'Projekt 17')
+        for sid in ('p17', 'fremd'):
+            for name in ('x', 'y', 'z', 'geheim'):
+                sp.neues_szenario(sid, name)
+        konto = self.anmelden('gruppe')
+        _, _, admin = self.req('GET', '/api/admin/zugaenge', admin=True)
+
+        def aendern(aktion, daten, status=200):
+            nonlocal admin
+            code, _, r = self.req('POST', '/api/admin/zugaenge',
+                                   {'aktion': aktion, 'daten': daten, 'revision': admin['revision']}, admin=True)
+            self.assertEqual(code, status, r)
+            if code == 200:
+                admin = r
+            return r
+
+        freigabe = {'projekt': 'p17', 'login': 'gruppe', 'sichtbar': ['x', 'y', 'z'], 'bearbeitbar': ['z']}
+        for daten, meldung in (({**freigabe, 'bearbeitbar': ['geheim']}, 'scenario_grant_invalid'),
+                                ({**freigabe, 'sichtbar': ['fehlt'], 'bearbeitbar': []}, 'scenario_grant_unknown')):
+            r = aendern('projekt_szenarien_setzen', daten, 400)
+            self.assertEqual(r['message']['code'], 'msg.access.' + meldung)
+        aendern('projekt_szenarien_setzen', freigabe)
+        aendern('projekt_szenarien_setzen', {**freigabe, 'projekt': 'fremd', 'sichtbar': ['ist'], 'bearbeitbar': []})
+        aendern('projekt_setzen', {'projekt': 'fremd', 'freigabe': 'alle'})
+        aendern('zugang_aendern', {'login': 'gruppe', 'nur_zugewiesen': True, 'startprojekt': 'p17'})
+        self.assertEqual(admin['projekte']['p17']['szenariofreigaben']['gruppe'],
+                         {'sichtbar': ['x', 'y', 'z'], 'bearbeitbar': ['z']})
+        profilstand = self.req('GET', '/api/profil', cookie=konto)[2]
+        self.assertEqual(profilstand['start'], {'projekt': 'p17', 'szenario': 'x', 'projekte': ['fremd', 'p17']})
+        self.assertIsNone(profilstand['leerprojekt'])
+        self.assertEqual({p['id']: p['bereich'] for p in self.req('GET', '/api/standorte', cookie=konto)[2]},
+                         {'fremd': 'zugewiesen', 'p17': 'zugewiesen'})
+        for name, erwartet in (('x', 200), ('y', 200), ('z', 200), ('ist', 403), ('geheim', 403)):
+            code, _, r = self.req('GET', '/api/zustand?standort=p17&szenario=' + name, cookie=konto)
+            self.assertEqual(code, erwartet, r)
+            if code == 200:
+                self.assertEqual(r['szenarien'], ['x', 'y', 'z'])
+                self.assertEqual(r['szenario_bearbeitbar'], name == 'z')
+        for name, erwartet in (('x', 403), ('z', 200)):
+            code, _, r = self.req('POST', '/api/szenario/beschreibung',
+                                   {'standort': 'p17', 'szenario': name, 'beschreibung': 'Bearbeitet'}, cookie=konto)
+            self.assertEqual(code, erwartet, r)
+        belegen = {'standort': 'p17', 'szenario': 'z',
+                   'massnahme': {'typ': 'belag', 'material': 'pflaster', 'rechteck': [1004, 2004, 1006, 2006]}}
+        code, _, r = self.req('POST', '/api/massnahme', belegen, cookie=konto)
+        self.assertEqual(code, 200, r)
+        self.assertEqual(len(r['massnahmen']), 1)
+        self.assertEqual(self.req('POST', '/api/massnahme', {**belegen, 'szenario': 'y'}, cookie=konto)[0], 403)
+        code, kopf, r = self.req('POST', '/api/admin/ansicht', {'login': 'gruppe'}, admin=True)
+        self.assertEqual(code, 200, r)
+        vorschau = kopf[b'set-cookie'].decode().split(';')[0]
+        code, _, r = self.req('GET', '/api/zustand?standort=p17&szenario=z', cookie=vorschau, admin=True)
+        self.assertEqual(code, 200, r)
+        self.assertFalse(r['szenario_bearbeitbar'])
+        self.assertEqual(self.req('POST', '/api/massnahme', belegen, cookie=vorschau, admin=True)[0], 403)
+        self.assertEqual(self.req('POST', '/api/szenario',
+                                   {'standort': 'p17', 'name': 'neu', 'kopie_von': 'z'}, cookie=konto)[0], 403)
+        self.assertEqual(self.req('GET', '/api/zustand?standort=hof', cookie=konto)[0], 403)
+        aendern('zugang_aendern', {'login': 'gruppe', 'beobachter': True})
+        self.assertFalse(self.req('GET', '/api/zustand?standort=p17&szenario=z', cookie=konto)[2]['szenario_bearbeitbar'])
+        self.assertEqual(self.req('POST', '/api/massnahme', belegen, cookie=konto)[0], 403)
+        self.assertEqual(self.req('GET', '/api/zustand?standort=hof', cookie=konto)[0], 403)
+        aendern('projekt_szenarien_setzen', {**freigabe, 'sichtbar': [], 'bearbeitbar': []})
+        self.assertEqual(self.req('GET', '/api/zustand?standort=p17&szenario=z', cookie=konto)[0], 403)
+        self.assertEqual(self.req('GET', '/api/profil', cookie=konto)[2]['start']['projekt'], 'fremd')
+
     def test_admin_verwaltung_und_ansicht(self):
         code, _, d = self.req('GET', '/api/admin/zugaenge', admin=True)
         self.assertEqual(code, 200, d)

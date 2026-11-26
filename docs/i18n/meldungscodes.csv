@@ -54,6 +54,8 @@ msg.access.public_mode_invalid,access,allowed env_var,,benutzer.py:38,2d-zugang
 msg.access.run_not_permitted,access,,,server.py:282,2d-zugang
 msg.access.scenario_create_own_project_only,access,,,benutzer.py:335,2d-zugang
 msg.access.scenario_creator_exists,access,,,benutzer.py:349,2d-zugang
+msg.access.scenario_grant_invalid,access,,,zugaenge.py:409,2d-zugang
+msg.access.scenario_grant_unknown,access,scenarios,,server.py:942,2d-zugang
 msg.access.scenario_not_visible,access,,,server.py:265,2d-zugang
 msg.access.scenario_read_only,access,,,server.py:264,2d-zugang
 msg.access.scenario_type_and_tag_required,access,,,benutzer.py:438,2d-zugang

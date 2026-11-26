@@ -266,7 +266,10 @@ async function testen(){
  {
   const {c,$,zaehler}=umgebung();let ziel;
   c.laden=sz=>{ziel=sz};
+  vm.runInContext(abschnitt('function erstesSzenario(','async function laden('),c);
   vm.runInContext(zeile("$('standort').onchange="),c);$('standort').onchange();assert.equal(ziel,'ist');
+  $('standort').value='p17';c.KCProfil.aktuell=()=>({admin:false,szenarien:{p17:{sichtbar:['x','z']}}});
+  $('standort').onchange();assert.equal(ziel,'x','Öffnet ein freigegebenes Szenario, wenn Ist verborgen ist');
   vm.runInContext(zeile("$('szenario').onchange="),c);$('szenario').value='plan';$('szenario').onchange();assert.equal(ziel,'plan');
   vm.runInContext(abschnitt("$('efall').onchange=",'// ---------- Varianten gegen Basis ----------'),c);
   $('efall').onchange();$('emittel').onchange();$('ezeit').onchange();assert.equal(zaehler.daten,3);
