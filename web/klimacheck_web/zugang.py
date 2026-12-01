@@ -74,13 +74,21 @@ def pruefen(eingabe: str) -> bool:
     return bool(s) and hmac.compare_digest((eingabe or "").strip().encode(), s.encode())
 
 
+ANMELDEKOPF = (
+    '<h1>KlimaCheck</h1><span id="sprachwahl" data-sprachwahl-ohne-neuladen data-sprachwahl-browser></span>'
+    '<p data-i18n="ui.login.intro">KlimaCheck simuliert das Mikroklima von Schulhöfen und Stadtquartieren '
+    'bis hin zu Wäldern und anderen Ökosystemen. Damit kannst du untersuchen, wie Gelände, Vegetation, '
+    'Bebauung und Bodenoberflächen Temperatur, Luftströmung und Wärmebelastung beeinflussen.</p>'
+)
+
+
 SEITE = """<!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title data-i18n="ui.login.page_title">KlimaCheck – Anmelden</title>
 <style>body{font-family:system-ui,sans-serif;max-width:26rem;margin:4rem auto;padding:0 1rem;color:#222}
 input,button{font:inherit;padding:.4rem .6rem}input{width:100%;box-sizing:border-box;margin:.5rem 0}
 #m{color:#a00;min-height:1.2em}</style></head><body>
-<h1>KlimaCheck</h1><span id="sprachwahl" data-sprachwahl-ohne-neuladen></span>
+""" + ANMELDEKOPF + """
 <p><span data-i18n="ui.login.lan_prompt">Dieser Rechner greift über das Netz auf den KlimaCheck-Server zu. Bitte den Zugangsschlüssel eingeben (steht auf dem Server in</span> <code>~/.config/klimacheck/umgebung.sh</code><span data-i18n="ui.login.lan_key_context">, Zeile</span> <code>KC_ZUGANG</code><span data-i18n="ui.login.lan_key_end">).</span></p>
 <form id="f"><input id="s" type="password" autocomplete="current-password" placeholder="Zugangsschlüssel" data-i18n-placeholder="ui.login.lan_key" autofocus>
 <button data-i18n="ui.login.submit">Anmelden</button></form><p id="m"></p>

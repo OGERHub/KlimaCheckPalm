@@ -9,9 +9,18 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
+import time
+from collections import OrderedDict
+from concurrent.futures import Future
 from datetime import datetime, timezone
+from functools import lru_cache
+from http.client import HTTPException
 from pathlib import Path
+from threading import Lock
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 
 import numpy as np
 from klimacheck_core.meldungen import Meldung
@@ -20,6 +29,23 @@ ENDUNGEN = (".tif", ".tiff")
 MAX_BYTES = 200 * 1024 * 1024
 MAX_KANTE_PX = 1400                     # längste Bildkante der Anzeige
 _cache: dict[tuple, bytes] = {}
+LUFTBILD_REZEPTE = Path(__file__).resolve().parents[2] / "site/gemeinsam/laender"
+LUFTBILD_KBS = "EPSG:25832"
+# Grobe Vorauswahl (W/S/O/N in Grad). Die Abdeckung wird am gelieferten Bild geprüft.
+LUFTBILD_GEBIETE = {"he": (7.7, 49.3, 10.4, 51.7), "nrw": (5.8, 50.2, 9.6, 52.6)}
+LUFTBILD_LIMIT = 8 * 1024 * 1024
+LUFTBILD_TTL_S = 24 * 60 * 60
+_luftbilder = OrderedDict()
+_luftbilder_laufend = {}
+_luftbild_sperre = Lock()
+
+
+class KeinLuftbild(ValueError):
+    """Keiner der unterstützten Dienste hat ein Bild für den Ausschnitt."""
+
+
+class LuftbildNichtErreichbar(RuntimeError):
+    """Der Luftbilddienst konnte kein gültiges Bild liefern."""
 
 
 def ordner(projekt: Path) -> Path:
@@ -59,15 +85,16 @@ def pixel_je_zelle(s, wunsch: int | None = None) -> int:
     return max(grob, min(int(wunsch), MAX_P, MAX_BILD_PX // max(s.form)))      # nie gröber als die Vorgabe
 
 
-def _rgba(r, ziel_tr, breite, hoehe, epsg) -> np.ndarray:
+def _rgba(r, ziel_tr, breite, hoehe, epsg, *, bildreferenz=None) -> np.ndarray:
     """Plan auf das Zielgitter umrechnen; außerhalb des Plans durchsichtig."""
     from rasterio.enums import Resampling
     from rasterio.warp import reproject
     ziel_crs = f"EPSG:{epsg}"
+    quell_tr, quell_crs = bildreferenz if bildreferenz is not None else (r.transform, r.crs)
 
     def umrechnen(band, art=Resampling.bilinear, nodata=None):
         aus = np.zeros((hoehe, breite), dtype=np.float32)
-        reproject(band.astype(np.float32), aus, src_transform=r.transform, src_crs=r.crs, src_nodata=nodata,
+        reproject(band.astype(np.float32), aus, src_transform=quell_tr, src_crs=quell_crs, src_nodata=nodata,
                   dst_transform=ziel_tr, dst_crs=ziel_crs, dst_nodata=0, resampling=art)
         return aus
 
@@ -123,6 +150,123 @@ def bild(s, pfad: Path, p: int | None = None) -> bytes:
             _cache.clear()
         _cache[schluessel] = png(rgba)
     return _cache[schluessel]
+
+
+def _luftbild_groesse(breite_m, hoehe_m):
+    faktor = min(5, MAX_KANTE_PX / max(breite_m, hoehe_m))  # 20 cm je Pixel oder gröber
+    return max(1, round(breite_m * faktor)), max(1, round(hoehe_m * faktor))
+
+
+@lru_cache(maxsize=2)
+def _luftbild_quelle(land):
+    rezept = json.loads((LUFTBILD_REZEPTE / f"{land}.json").read_text(encoding="utf-8"))
+    dop = rezept["quellen"]["dop"]
+    return dop["url"], next(ebene for ebene in dop["ebenen"] if ebene.endswith("_rgb"))
+
+
+def _luftbild_abrufen(land, bbox, breite, hoehe):
+    url, ebene = _luftbild_quelle(land)
+    parameter = {"SERVICE": "WMS", "VERSION": "1.3.0", "REQUEST": "GetMap", "LAYERS": ebene,
+                 "STYLES": "", "CRS": LUFTBILD_KBS, "BBOX": ",".join(f"{v:.6f}" for v in bbox),
+                 "WIDTH": breite, "HEIGHT": hoehe, "FORMAT": "image/png", "TRANSPARENT": "TRUE"}
+    request = Request(f"{url}?{urlencode(parameter)}", headers={"Accept": "image/png", "User-Agent": "KlimaCheck"})
+    with urlopen(request, timeout=8) as antwort:
+        if antwort.headers.get_content_type() != "image/png":
+            raise ValueError("Luftbilddienst liefert kein PNG")
+        inhalt = antwort.read(LUFTBILD_LIMIT + 1)
+    if len(inhalt) > LUFTBILD_LIMIT or not inhalt.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise ValueError("Ungültiges Luftbild")
+    return inhalt
+
+
+def _luftbild(ziel_tr, breite, hoehe, epsg):
+    import warnings
+    from rasterio.errors import NotGeoreferencedWarning, RasterioError
+    from rasterio.io import MemoryFile
+    from rasterio.transform import from_bounds
+    from rasterio.warp import transform_bounds
+
+    a, b, c, d, e, f = ziel_tr[:6]
+    ecken = [(a*x + b*y + c, d*x + e*y + f) for x in (0, breite) for y in (0, hoehe)]
+    x, y = zip(*ecken)
+    ausdehnung = (min(x), min(y), max(x), max(y))
+    try:
+        w, s, o, n = transform_bounds(f"EPSG:{epsg}", "EPSG:4326", *ausdehnung)
+        bbox = transform_bounds(f"EPSG:{epsg}", LUFTBILD_KBS, *ausdehnung)
+    except (ValueError, RasterioError) as fehler:
+        raise KeinLuftbild from fehler
+    if not all(math.isfinite(v) for v in (*bbox, w, s, o, n)) or bbox[0] >= bbox[2] or bbox[1] >= bbox[3]:
+        raise KeinLuftbild
+    wms_breite, wms_hoehe = _luftbild_groesse(bbox[2] - bbox[0], bbox[3] - bbox[1])
+    quelle_tr = from_bounds(*bbox, wms_breite, wms_hoehe)
+    fehlgeschlagen = False
+    for land, (west, sued, ost, nord) in LUFTBILD_GEBIETE.items():
+        if o < west or n < sued or w > ost or s > nord:
+            continue
+        try:
+            inhalt = _luftbild_abrufen(land, bbox, wms_breite, wms_hoehe)
+            with warnings.catch_warnings():
+                # Das WMS-PNG hat keine eingebettete Georeferenz. Sie kommt aus dem GetMap-Aufruf.
+                warnings.simplefilter("ignore", NotGeoreferencedWarning)
+                with MemoryFile(inhalt) as m, m.open(driver="PNG") as r:
+                    if (r.width, r.height) != (wms_breite, wms_hoehe) or not 1 <= r.count <= 4:
+                        raise ValueError("Luftbilddienst liefert ein anderes Bildformat")
+                    rgba = _rgba(r, ziel_tr, breite, hoehe, epsg, bildreferenz=(quelle_tr, LUFTBILD_KBS))
+        except (OSError, HTTPException, ValueError, RasterioError):
+            fehlgeschlagen = True
+            continue
+        if rgba[3].any():
+            return png(rgba), land
+    if fehlgeschlagen:
+        raise LuftbildNichtErreichbar
+    raise KeinLuftbild
+
+
+def _luftbild_aus_cache(gitter, breite, hoehe, epsg):
+    schluessel = (gitter, breite, hoehe, epsg)
+    with _luftbild_sperre:
+        alt = _luftbilder.pop(schluessel, None)
+        if alt is not None and alt[0] > time.monotonic():
+            _luftbilder[schluessel] = alt
+            fertig = alt[1]
+            abrufen = False
+        else:
+            fertig = _luftbilder_laufend.get(schluessel)
+            abrufen = fertig is None
+            if abrufen:
+                fertig = Future()
+                _luftbilder_laufend[schluessel] = fertig
+    if not abrufen:
+        return fertig.result()
+    ttl = 0
+    try:
+        fertig.set_result(_luftbild(*schluessel))
+        ttl = LUFTBILD_TTL_S
+    except (KeinLuftbild, LuftbildNichtErreichbar) as fehler:
+        fertig.set_exception(fehler)
+        ttl = 60
+    except BaseException as fehler:
+        fertig.set_exception(fehler)
+        raise
+    finally:
+        with _luftbild_sperre:
+            del _luftbilder_laufend[schluessel]
+            if ttl:
+                _luftbilder[schluessel] = (time.monotonic() + ttl, fertig)
+                if len(_luftbilder) > 8:
+                    _luftbilder.popitem(last=False)
+    return fertig.result()
+
+
+def luftbild(s):
+    """Amtliches Farbluftbild als PNG im Modellgitter und Kennung seiner Quelle."""
+    from rasterio.transform import Affine
+
+    ny, nx = s.form
+    breite, hoehe = _luftbild_groesse(nx * s.zelle, ny * s.zelle)
+    a, b, c, d, e, f = gitter_transform(s, 1)[:6]
+    gitter = Affine(a * nx / breite, b * ny / hoehe, c, d * nx / breite, e * ny / hoehe, f)
+    return _luftbild_aus_cache(gitter, breite, hoehe, s.epsg)
 
 
 def _ueberdeckung(s, r) -> float:

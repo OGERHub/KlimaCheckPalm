@@ -47,6 +47,11 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
 .za-tabelle select,.za-zeile select,.za-zeile input{font-size:.86rem;padding:2px 4px;max-width:14rem}.za-tabelle button,.za-zeile button{padding:2px 7px;font-size:.84rem;margin:0 2px 0 0}
 .za-tabelle .za-mitte{text-align:center}.za-tabelle .za-bestaetigen{background:#fbe3c4;border-color:#b76c17}.za-ausgabe code{background:#eef6ee;padding:1px 5px;font-size:.9rem;user-select:all}
 .za-zeile{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.za-projektzugriff{display:flex;align-items:center;margin:0 0 3px;font-size:.78rem}
+.za-projektzugriff input{margin-inline:0 5px}
+.za-freigaben{padding:10px;background:#f2f7f7;border:1px solid #dbe4e5;border-radius:6px}
+.za-freigaben table{border-collapse:collapse;max-width:34rem;margin:8px 0}
+.za-freigaben th,.za-freigaben td{padding:4px 8px;border-bottom:1px solid #dbe4e5}
 @media(max-width:650px){.nutzer-formular{grid-template-columns:1fr}.admin-tabs [role=tab]{padding:7px 9px}}
 </style></head><body>
 <header><h1>KlimaCheck · Admin</h1><span id="sprachwahl"></span><a href="/" data-i18n="ui.login.main">Zur Oberfläche</a><button id="abmelden" hidden data-i18n="ui.login.sign_out">Abmelden</button></header>
@@ -135,21 +140,21 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
  <section id="nutzerverwaltung" hidden><h2 data-i18n="ui.admin.accounts">Nutzerzugänge</h2>
  <nav class="admin-tabs admin-subtabs" role="tablist" aria-label="nutzer"><button id="sub-nutzer-zugaenge" type="button" role="tab" data-subtab="nutzer" aria-controls="subpanel-nutzer-zugaenge" aria-selected="true" tabindex="0" data-i18n="ui.admin.edit_accounts">Zugänge bearbeiten</button><button id="sub-nutzer-kontakt" type="button" role="tab" data-subtab="nutzer" aria-controls="subpanel-nutzer-kontakt" aria-selected="false" tabindex="-1" data-i18n="ui.admin.last_seen">Zuletzt gesehen</button><button id="sub-nutzer-verlauf" type="button" role="tab" data-subtab="nutzer" aria-controls="subpanel-nutzer-verlauf" aria-selected="false" tabindex="-1" data-i18n="ui.admin.visit_history">Besuchsverlauf</button></nav><div id="subpanel-nutzer-zugaenge" role="tabpanel" aria-labelledby="sub-nutzer-zugaenge">
  <section id="zugaenge2" hidden><h3 data-i18n="ui.admin.login_password">Zugänge (Login und Passwort)</h3>
- <p class="hinweis"><span data-i18n="ui.admin.account_intro">Ein Zugang ist eine Person oder eine Gruppe. Login für Personen: erster Buchstabe des Vornamens und Nachname, klein (z. B.</span> <code>eschick</code><span data-i18n="ui.admin.account_scope">). Das Profil bestimmt nur, was der Zugang tun darf; welche Projekte er sieht, folgt aus Eigentum, Bereich und Freigabe. Legacy sehen alle. Beobachter sehen alles nur lesend.</span></p>
+ <p class="hinweis"><span data-i18n="ui.admin.account_intro">Ein Zugang ist eine Person oder eine Gruppe. Login für Personen: erster Buchstabe des Vornamens und Nachname, klein (z. B.</span> <code>eschick</code><span data-i18n="ui.admin.account_scope">). Das Profil bestimmt die verfügbaren Funktionen. Gezielte Projekt- und Szenariorechte stellst du unten bei den Projekten ein.</span></p>
  <p id="za_ansicht" class="hinweis" hidden><span id="za_ansicht_text"></span> <button id="za_ansicht_ende" type="button" data-i18n="ui.admin.exit_view">Ansicht beenden</button></p>
  <p id="za_passwort" class="hinweis" hidden role="status"><span data-i18n="ui.admin.initial_password">Startpasswort, wird nur jetzt angezeigt:</span> <code id="za_passwort_text"></code>
  <button id="za_passwort_ok" type="button" data-i18n="ui.admin.dismiss_password">Notiert, ausblenden</button></p>
- <div style="overflow-x:auto"><table class="za-tabelle"><thead><tr><th>Login</th><th data-i18n="ui.admin.profile">Profil</th><th data-i18n="ui.admin.group">Bereich</th><th title="Beobachter: sieht alles, ändert nichts" data-i18n-title="ui.admin.observer_hint" data-i18n="ui.admin.observer">Beob.</th><th data-i18n="ui.admin.active">aktiv</th><th data-i18n="ui.admin.own_projects">Eigene Projekte</th><th data-i18n="ui.admin.actions">Aktionen</th></tr></thead>
+ <div style="overflow-x:auto"><table class="za-tabelle"><thead><tr><th>Login</th><th data-i18n="ui.admin.profile">Profil</th><th data-i18n="ui.admin.group">Bereich</th><th title="Beobachter verwenden die Oberfläche lesend" data-i18n-title="ui.admin.observer_hint" data-i18n="ui.admin.observer">Beob.</th><th data-i18n="ui.admin.active">aktiv</th><th data-i18n="ui.admin.own_projects">Eigene Projekte</th><th data-i18n="ui.access_admin.start_project">Startprojekt</th><th data-i18n="ui.admin.actions">Aktionen</th></tr></thead>
  <tbody id="za_zugaenge"></tbody></table></div>
  <div id="za_neu" class="za-zeile"></div>
  <div id="za_klon" class="za-zeile"></div>
- <h3 data-i18n="ui.admin.projects">Projekte</h3><p class="hinweis" data-i18n="ui.admin.projects_sharing_hint">Eigentümer bearbeiten ihr Projekt. Freigabe „Bereich“ oder „alle“ macht das Ist samt fertigen Ist-Läufen lesend sichtbar; daraus kopieren Zugänge ein eigenes Projekt.</p>
+ <h3 data-i18n="ui.admin.projects">Projekte</h3><p class="hinweis" data-i18n="ui.admin.projects_sharing_hint">Die Freigabe „Bereich“ oder „alle“ veröffentlicht den Ist-Stand als lesbare Vorlage. Unter „Szenariofreigaben“ stellst du für einzelne Zugänge ein, welche Varianten sie sehen und bearbeiten dürfen.</p>
  <div style="overflow-x:auto"><table><thead><tr><th data-i18n="ui.admin.project">Projekt</th><th data-i18n="ui.admin.owner">Eigentümer</th><th data-i18n="ui.admin.group">Bereich</th><th data-i18n="ui.admin.sharing">Freigabe</th><th></th></tr></thead>
  <tbody id="za_projekte"></tbody></table></div>
  <h3 data-i18n="ui.admin.groups">Bereiche</h3><p class="hinweis" data-i18n="ui.admin.groups_hint">Gruppen von Zugängen und Projekten, z. B. Lehre Universität, Lehre Schule mit Steinmühle.</p>
  <table><thead><tr><th data-i18n="ui.admin.id">Kennung</th><th>Name</th><th data-i18n="ui.admin.parent_group">Obergruppe</th><th></th></tr></thead><tbody id="za_bereiche"></tbody></table>
  <div id="za_bereich_neu" class="row"></div>
- <h3 data-i18n="ui.admin.legacy_base">Legacy-Stamm</h3><p class="hinweis" data-i18n="ui.admin.legacy_hint">Für alle sichtbar und schreibgeschützt. Ableitungen gehören den jeweiligen Zugängen.</p>
+ <h3 data-i18n="ui.admin.legacy_base">Legacy-Stamm</h3><p class="hinweis" data-i18n="ui.admin.legacy_hint">Der Stamm ist für Zugänge mit Standardzugriff lesbar. Eigene Ableitungen gehören den jeweiligen Zugängen.</p>
  <div id="za_legacy"></div>
  <p id="za_meldung" class="hinweis" role="status"></p></section>
  <div id="nutzer_alt">

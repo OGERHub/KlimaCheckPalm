@@ -23,6 +23,7 @@ globalThis.KCZugaenge=(()=>{
  const bereiche=()=>Object.entries(D.bereiche).map(([k,b])=>[k,bereichName(k,b)+(b.obergruppe?' ('+bereichName(b.obergruppe,D.bereiche[b.obergruppe])+')':'')]);
  const profile=()=>D.profile.map(p=>[p.id,p.id==='offen'&&p.name==='offen'?text('open_profile','offen'):p.name]);
  const eigene=z=>Object.entries(D.projekte).filter(([,p])=>p.eigentuemer===z.login).map(([s])=>s);
+ const lesekonten=p=>Object.keys(p?.szenariofreigaben||{});
  // Kompakte Zeile je Zugang; Passwort und Entfernen erst nach zweitem Klick (Bestätigung in der Zeile),
  // ein neues Passwort erscheint in derselben Zeile.
  const vorgemerkt=new Set();
@@ -33,6 +34,15 @@ globalThis.KCZugaenge=(()=>{
   for(const z of [...D.zugaenge].sort((a,b)=>a.login.localeCompare(b.login))){
    const profil=wahl(profile(),z.profil),bereich=wahl(bereiche(),z.bereich);
    const beob=neu('input',{type:'checkbox',checked:!!z.beobachter,'aria-label':text('observer_account',`Beobachter ${z.login}`,{login:z.login})}),aktiv=neu('input',{type:'checkbox',checked:z.aktiv!==false,'aria-label':text('active_account',`aktiv ${z.login}`,{login:z.login})});
+   const begrenzt=neu('input',{type:'checkbox',checked:!!z.nur_zugewiesen,'aria-label':text('assigned_only','Nur zugewiesene Projekte')});
+   const start=neu('select',{'aria-label':text('start_project','Startprojekt')});
+   function startauswahl(wert){
+    const standard=new Set(D.startauswahl?.[z.login]||[]);
+    const liste=D.katalog.filter(p=>begrenzt.checked?lesekonten(D.projekte[p.id]).includes(z.login):standard.has(p.id));
+    start.replaceChildren(new Option(text('start_auto','Automatisch'),''),...liste.map(p=>new Option(p.name,p.id)));
+    start.value=liste.some(p=>p.id===wert)?wert:'';
+   }
+   startauswahl(z.startprojekt);begrenzt.onchange=()=>startauswahl(start.value);
    const ausgabe=neu('span',{className:'za-ausgabe'});
    const b=(text,fn,titel)=>{const k=neu('button',{type:'button',text,title:titel||''});k.onclick=()=>fn(k);return k};
    const zeile=neu('tr',{},
@@ -40,8 +50,9 @@ globalThis.KCZugaenge=(()=>{
     neu('td',{},profil),neu('td',{},bereich),
     neu('td',{className:'za-mitte'},beob),neu('td',{className:'za-mitte'},aktiv),
     neu('td',{text:eigene(z).join(', ')||'–'}),
+    neu('td',{},neu('label',{className:'za-projektzugriff'},begrenzt,' '+text('assigned_only','Nur zugewiesene Projekte')),start),
     neu('td',{className:'za-aktionen'},
-     b(text('save',"Speichern"),()=>aktion('zugang_aendern',{login:z.login,profil:profil.value,bereich:bereich.value,beobachter:beob.checked,aktiv:aktiv.checked},text('account_saved',`Zugang ${z.login} gespeichert.`,{login:z.login}))),
+     b(text('save',"Speichern"),()=>aktion('zugang_aendern',{login:z.login,profil:profil.value,bereich:bereich.value,beobachter:beob.checked,aktiv:aktiv.checked,nur_zugewiesen:begrenzt.checked,startprojekt:start.value||null},text('account_saved',`Zugang ${z.login} gespeichert.`,{login:z.login}))),
      b(text('new_password',"Passwort neu"),k=>{if(bestaetigt('pw:'+z.login,k,text('confirm_password',`Wirklich für ${z.login}?`,{login:z.login})))aktion('passwort_neu',{login:z.login},text('password_reset',`Neues Passwort für ${z.login}; bisherige Sitzungen sind beendet.`,{login:z.login}))},
        text('new_password_hint',"Setzt ein neues Zufallspasswort; das bisherige gilt danach nicht mehr")),
      b(text('view_as',"Ansicht als"),()=>ansicht(z.login),text('view_as_hint',"Oberfläche in diesem Browser wie dieser Zugang sehen (nur lesend)")),
@@ -56,14 +67,56 @@ globalThis.KCZugaenge=(()=>{
   el('za_klon').replaceChildren(neu('span',{text:text('clone_hint',"Klonen (Profil, Bereich, Beobachter; kein Eigentum): ")}),quelle,neu('span',{text:text('as'," als ")}),klon,
    neu('button',{type:'button',text:text('clone',"Klonen"),onclick:()=>aktion('zugang_klonen',{quelle:quelle.value,login:klon.value.trim()},text('cloned',`Klon ${klon.value.trim()} von ${quelle.value} angelegt.`,{login:klon.value.trim(),source:quelle.value}))}));
  }
+ const offeneFreigaben=new Set(),freigabeZugang=new Map();
+ function projektfreigaben(k,p){
+  const box=neu('div',{className:'za-freigaben'});
+  const konten=[...D.zugaenge].sort((a,b)=>a.login.localeCompare(b.login));
+  const login=wahl([['',text('select_account','Zugang wählen')],...konten.map(z=>[z.login,z.login])],freigabeZugang.get(k.id)||'');
+  const felder=neu('div');
+  login.setAttribute('aria-label',text('select_account','Zugang wählen'));
+  box.append(login,felder);
+  function zeichnen(){
+   felder.replaceChildren();
+   freigabeZugang.set(k.id,login.value);
+   if(!login.value)return;
+   const freigaben=p.szenariofreigaben||{};
+   const g=Object.hasOwn(freigaben,login.value)?freigaben[login.value]:{sichtbar:[],bearbeitbar:[]};
+   const zeilen=(k.szenarien||[]).map(name=>{
+    const sichtbar=neu('input',{type:'checkbox',checked:g.sichtbar.includes(name),'aria-label':text('scenario_visible',`${name} sichtbar`,{scenario:name})});
+    const edit=neu('input',{type:'checkbox',checked:g.bearbeitbar.includes(name),disabled:name==='ist'||!sichtbar.checked,
+     'aria-label':text('scenario_editable',`${name} bearbeitbar`,{scenario:name})});
+    sichtbar.onchange=()=>{if(!sichtbar.checked)edit.checked=false;edit.disabled=name==='ist'||!sichtbar.checked};
+    return {name,sichtbar,edit,tr:neu('tr',{},neu('th',{scope:'row',text:name}),neu('td',{},sichtbar),neu('td',{},edit))};
+   });
+   felder.append(neu('table',{},neu('thead',{},neu('tr',{},...[
+    text('scenario','Szenario'),text('visible','Sichtbar'),text('editable','Bearbeitbar'),
+   ].map(label=>neu('th',{scope:'col',text:label})))),neu('tbody',{},...zeilen.map(z=>z.tr))));
+   if(konten.find(z=>z.login===login.value)?.beobachter)
+    felder.append(neu('p',{className:'hinweis',text:text('assignment_observer','Für diesen Zugang ist der Beobachterstatus aktiv. Er kann freigegebene Szenarien lesen.')}));
+   felder.append(neu('button',{type:'button',text:text('save_sharing','Szenariofreigaben speichern'),onclick:()=>aktion('projekt_szenarien_setzen',
+    {projekt:k.id,login:login.value,sichtbar:zeilen.filter(z=>z.sichtbar.checked).map(z=>z.name),bearbeitbar:zeilen.filter(z=>z.edit.checked).map(z=>z.name)},
+    text('project_saved',`Projekt ${k.id} gespeichert.`,{project:k.id}))}));
+  }
+  login.onchange=zeichnen;zeichnen();
+  return box;
+ }
  function projekteZeigen(){
   const t=el('za_projekte');t.replaceChildren();const logins=[['',text('admin_only',"— nur Admin —")],...D.zugaenge.map(z=>[z.login,z.login])];
   for(const k of D.katalog){const p=D.projekte[k.id]||{eigentuemer:null,bereich:'haupt',freigabe:'keine'};
    if(k.id===D.legacy.projekt){t.append(neu('tr',{},neu('td',{text:(k.name||k.id)+' ('+k.id+')'}),neu('td',{colSpan:4,text:text('legacy_visible',"Legacy: für alle sichtbar, Stamm unten")})));continue}
    const eig=wahl(logins,p.eigentuemer||''),ber=wahl(bereiche(),p.bereich||'haupt'),fr=wahl([['keine',text('access_none',"keine")],['bereich',text('access_group',"Bereich")],['alle',text('access_all',"alle")]],p.freigabe||'keine');
    const quelle=p.kopie_von?' · '+text('copied_from','Kopie von '+p.kopie_von,{project:p.kopie_von}):'';
+   const panel=neu('tr',{id:'za-freigabe-'+k.id,hidden:!offeneFreigaben.has(k.id)});
+   const anzahl=lesekonten(p).length;
+   const knopf=neu('button',{type:'button',text:text('scenario_sharing','Szenariofreigaben')+(anzahl?` (${anzahl})`:''),
+    'aria-controls':panel.id,'aria-expanded':String(!panel.hidden)});
+   const inhalt=neu('td',{colSpan:5});
+   const zeigen=()=>{if(!inhalt.firstChild)inhalt.append(projektfreigaben(k,p))};
+   knopf.onclick=()=>{panel.hidden=!panel.hidden;knopf.setAttribute('aria-expanded',String(!panel.hidden));
+    if(panel.hidden)offeneFreigaben.delete(k.id);else{offeneFreigaben.add(k.id);zeigen()}};
+   if(!panel.hidden)zeigen();panel.append(inhalt);
    t.append(neu('tr',{},neu('td',{text:(k.name||k.id)+' ('+k.id+')'+quelle}),neu('td',{},eig),neu('td',{},ber),neu('td',{},fr),
-    neu('td',{},neu('button',{type:'button',text:text('save',"Speichern"),onclick:()=>aktion('projekt_setzen',{projekt:k.id,eigentuemer:eig.value||null,bereich:ber.value,freigabe:fr.value},text('project_saved',`Projekt ${k.id} gespeichert.`,{project:k.id}))}))))}
+    neu('td',{},neu('button',{type:'button',text:text('save',"Speichern"),onclick:()=>aktion('projekt_setzen',{projekt:k.id,eigentuemer:eig.value||null,bereich:ber.value,freigabe:fr.value},text('project_saved',`Projekt ${k.id} gespeichert.`,{project:k.id}))}),knopf)),panel)}
  }
  function bereicheZeigen(){
   const t=el('za_bereiche');t.replaceChildren();

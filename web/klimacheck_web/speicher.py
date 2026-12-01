@@ -14,11 +14,13 @@ h_max wird über alle Szenarien eines Standorts bestimmt und an den Fallbau
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import shlex
 import subprocess
 import sys
+import tempfile
 import threading
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -32,13 +34,15 @@ from klimacheck_core.fallrezept import VORGABEN as FALLVORGABEN
 from klimacheck_core.meldungen import Laufzeitfehler, Meldung, prozessmeldung
 from klimacheck_core.palm_baum import aufgeloest
 from klimacheck_core.ressourcen import WAITING, wartemarker
-from klimacheck_core.standort import lade_katalog, pruefe
+from klimacheck_core.standort import Standort, lade_katalog, pruefe, schreibe_paket
 from klimacheck_core.szenario import anwenden, pruefe_massnahme
 
 REPO = Path(__file__).resolve().parents[2]
 
 FALL_BAUEN = REPO / "validation" / "palm" / "les_tag" / "fall_bauen.py"
 NAME = re.compile(r"^[a-z0-9_]{1,24}$")
+LEERPROJEKT_MIN_M = 10
+LEERPROJEKT_MAX_M = 500
 
 
 def wartedatei(job: Path) -> Path:
@@ -136,7 +140,7 @@ class Speicher:
         self.k = konfig or Konfig()
         self.lader = lader
         self.katalog = lade_katalog()
-        self._cache: dict[str, tuple] = {}
+        self._cache: dict[str, tuple[tuple, tuple]] = {}
         self._sperre = threading.RLock()  # Kopie und private Erstellerzuordnung gemeinsam abschließen.
         self._sperre_log = threading.Lock()
         self._prozesse: dict[str, subprocess.Popen] = {}
@@ -351,6 +355,58 @@ class Speicher:
         self.protokolliere("projekt_angelegt", projekt=name, standort=ref)
         return o
 
+    def leerprojekt_anlegen(self, name, titel, breite, laenge, breite_m, laenge_m, registrieren=None):
+        """Eigenes Standortpaket mit Rasen-Fallback, zentriert auf den WGS84-Koordinaten."""
+        from pyproj import Transformer
+
+        if not NAME.fullmatch(name):
+            raise Meldung("msg.project.project_name_invalid", "Projektname: 1–24 Zeichen a–z, 0–9, _", max_length=24)
+        titel = titel.strip()
+        if not 1 <= len(titel) <= 100 or any(ord(c) < 32 for c in titel):
+            raise Meldung("msg.access.project_title_invalid", "Titel: 1–100 Zeichen ohne Steuerzeichen", max_length=100)
+        if not (47 <= breite <= 56 and 5 <= laenge <= 16):
+            raise Meldung("msg.project.blank_center_invalid", "Mittelpunkt als WGS84-Koordinaten für Deutschland eingeben")
+        if not all(type(wert) is int and LEERPROJEKT_MIN_M <= wert <= LEERPROJEKT_MAX_M for wert in (breite_m, laenge_m)):
+            raise Meldung("msg.project.blank_extent_invalid", "Ausdehnung je Richtung in ganzen Metern zwischen 10 und 500",
+                          min_m=LEERPROJEKT_MIN_M, max_m=LEERPROJEKT_MAX_M)
+        epsg = 25832 if laenge < 12 else 25833
+        x, y = Transformer.from_crs(4326, epsg, always_xy=True).transform(laenge, breite)
+        if not (math.isfinite(x) and math.isfinite(y)):
+            raise Meldung("msg.project.blank_center_invalid", "Mittelpunkt als WGS84-Koordinaten für Deutschland eingeben")
+
+        form = (laenge_m, breite_m)
+        katalog = lade_katalog()
+        rasen = next(int(code) for code, material in katalog["materialien"].items() if material["name"] == "rasen")
+        s = Standort(titel, breite, laenge, epsg, x - breite_m / 2, y - laenge_m / 2, 1.0,
+                     np.zeros(form, dtype=np.float32), np.full(form, rasen, dtype=np.uint8),
+                     np.full(form, 3, dtype=np.uint8), katalog_version=katalog["katalog_version"])
+        ziel = self._projekt(name)
+        with self._sperre:
+            if ziel.exists() or (self.k.pakete / name / "paket.json").is_file():
+                raise Meldung("msg.project.project_exists", f"Projekt {name} gibt es schon", project_id=name)
+            ziel.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(prefix=".leerprojekt-", dir=ziel.parent) as temp:
+                entwurf = Path(temp) / name
+                paket = schreibe_paket(s, entwurf / "paket", kopf_extra={
+                    "dynamik_ausdehnung": [0, laenge_m, 0, breite_m], "kontextumfang_m": 0, "leerprojekt": True,
+                }, quellen=[
+                    {"inhalt": "Mittelpunkt", "quelle": "WGS84-Koordinaten aus der Projekteingabe"},
+                    {"inhalt": "Boden und Topografie", "quelle": "Modellvorgabe: kurzer Rasen über mittlerem Boden, eben", "herkunft": 3},
+                ])
+                (paket / "PRUEFSUMMEN.sha256").write_text("".join(
+                    f"{ablage.sha256(datei)}  {datei.name}\n" for datei in sorted(paket.iterdir())
+                ), encoding="utf-8")
+                (entwurf / "varianten").mkdir()
+                projekt = {"titel": titel, "varianten": [], "klima": [], "rechnung": [], "batch": f"{name}_projekt",
+                           "angelegt": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+                (entwurf / "projekt.json").write_text(json.dumps(projekt, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+                if registrieren is None:
+                    entwurf.rename(ziel)
+                else:
+                    registrieren(lambda: entwurf.rename(ziel))
+        self.protokolliere("leerprojekt_angelegt", projekt=name)
+        return ziel
+
     def _varianten(self, sid: str) -> Path:
         return self._projekt(sid) / "varianten" if self._projekt(sid).is_dir() else self.k.szenarien / sid
 
@@ -388,10 +444,34 @@ class Speicher:
 
     def standort(self, sid: str):
         self._sid(sid)
-        k = str(self.paket_ordner(sid))                 # Projekte am selben Standort teilen das geladene Paket
-        if k not in self._cache:
-            self._cache[k] = self.lader(self.paket_ordner(sid))
-        return self._cache[k]
+        ordner = self.paket_ordner(sid)
+        k = str(ordner)                                 # Projekte am selben Standort teilen das geladene Paket
+        with self._sperre:
+            signatur = self._paket_signatur(ordner)
+            geladen = self._cache.get(k)
+            if geladen is None or geladen[0] != signatur:
+                while True:
+                    daten = self.lader(ordner)
+                    nachher = self._paket_signatur(ordner)
+                    if nachher == signatur:
+                        self._cache[k] = (signatur, daten)
+                        break
+                    # Während des Ladens wurde ausgetauscht. Den vollständig neuen Stand laden.
+                    signatur = nachher
+            return self._cache[k][1]
+
+    @staticmethod
+    def _paket_signatur(ordner: Path) -> tuple:
+        """Änderungen am Paket unter demselben Pfad erkennen, auch atomaren Dateiaustausch."""
+        signatur = []
+        for pfad in sorted(ordner.rglob("*")):
+            try:
+                st = pfad.stat()
+            except FileNotFoundError:                   # gerade ausgetauschte Datei
+                continue
+            if pfad.is_file():
+                signatur.append((str(pfad.relative_to(ordner)), st.st_ino, st.st_size, st.st_mtime_ns))
+        return tuple(signatur)
 
     # Szenarien -----------------------------------------------------------
     def _sz_datei(self, sid: str, name: str) -> Path:
@@ -531,19 +611,45 @@ class Speicher:
     def zustand(self, sid: str, name: str) -> dict:
         from . import profile
         s, kopf = self.standort(sid)
-        a, bericht = self.angewendet(sid, name)
+        sz = self.szenario(sid, name)
+        a, bericht = anwenden(s, sz["massnahmen"], self.katalog)
+        szenarien = self.szenarien(sid)
+        hoehen = h_max([a, *(anwenden(s, self.szenario(sid, n)["massnahmen"], self.katalog)[0]
+                             for n in szenarien if n != name)])
+        paket_boden = (a.materialien or {}).get("boden") or {}
+        bodenparameter = {}
+        for code in np.unique(a.boden_code):
+            key = str(int(code))
+            definition = paket_boden.get(key, self.katalog["materialien"].get(key, {}).get("palm", {}))
+            bodenparameter[key] = {k: definition[k] for k in (
+                "soil_type", "vegetation_type", "pavement_type", "water_type", "albedo",
+                "emissivity", "z0", "lai", "herkunft") if definition.get(k) is not None}
+
+        def raster(values):
+            return None if values is None else np.where(np.isfinite(values), np.round(values, 3), None).tolist()
+
+        kronen_dz = getattr(a, "kronen_dz_m", None)
+
+        def saeule(name):
+            values = getattr(a, name, None)
+            return None if values is None or kronen_dz is None else raster(
+                values.sum(axis=0, dtype=np.float64) * kronen_dz)
+
         return {
-            "standort": sid, "szenario": name, "szenarien": [n for n in self.szenarien(sid) if profile.szenario_erlaubt(sid, n)],
+            "standort": sid, "szenario": name, "szenarien": [n for n in szenarien if profile.szenario_erlaubt(sid, n)],
+            "leerprojekt": kopf.get("leerprojekt") is True,
             "szenario_bearbeitbar": name != "ist" and profile.szenario_erlaubt(sid, name, True),
             "szenario_organisation": {n: {
                 "eigen": (profile.ORDNUNG.get() or {}).get("szenarioeigentum", {}).get(sid+"/"+n, {}).get("ersteller_id") == (profile.AKTEUR.get() or {}).get("id", "admin"),
                 "archiviert": (profile.ORDNUNG.get() or {}).get("szenarioeigentum", {}).get(sid+"/"+n, {}).get("archiviert", False)}
-                for n in self.szenarien(sid) if profile.szenario_erlaubt(sid, n)},
-            "zelle_m": a.zelle, "x0": a.x0, "y0": a.y0, "zeilen": a.form[0], "spalten": a.form[1],
+                for n in szenarien if profile.szenario_erlaubt(sid, n)},
+            "zelle_m": a.zelle, "epsg": a.epsg, "x0": a.x0, "y0": a.y0, "zeilen": a.form[0], "spalten": a.form[1],
             "drehung_grad": a.drehung_grad,
             "paket_materialien": {int(c): {"name": m.get("name") or m.get("herkunft", f"Paket {c}").replace("ENVI-met ", ""),
                                            "art": m.get("art"), "vegetation_type": m.get("vegetation_type")}
-                                  for c, m in ((a.materialien or {}).get("boden") or {}).items()},
+                                  for c, m in paket_boden.items()},
+            "bodenparameter": bodenparameter,
+            "gelaende": raster(a.gelaende),
             "gebaeude_hoehe": np.round(a.gebaeude_hoehe, 1).tolist(),
             # Gebäude: PALM building_type je Zelle (0 = kein Gebäude bzw. Vorgabe), Wand-/Dachsatz aus den
             # Paket-Materialien (0 = Vorgabe des Typs) und die Namen der Sätze für die Auswahl
@@ -559,13 +665,15 @@ class Speicher:
                        for b in a.baeume],
             "veg_typ": None if a.veg_typ is None else a.veg_typ.astype(int).tolist(),
             "veg_hoehe": None if a.veg_hoehe is None else np.round(a.veg_hoehe, 1).tolist(),
+            "veg_lad": raster(a.veg_lad), "veg_lai": raster(a.veg_lai),
+            "kronen_lai": saeule("kronen_lad"), "kronen_bai": saeule("kronen_bad"),
             **{n: (None if getattr(a, n) is None else np.round(getattr(a, n), 2).tolist())
                for n in ("gruen_eg", "gruen_og", "gruen_dach", "gruen_dach_art")},
             "pflanzen": [dict(p, werte=aufgeloest(p)[0], herkunft_werte=aufgeloest(p)[1]) for p in a.pflanzen],
-            "massnahmen": self.szenario(sid, name)["massnahmen"], "bericht": bericht,
-            "beschreibung": self.szenario(sid, name).get("beschreibung", ""),
-            "fokus": self.szenario(sid, name).get("fokus", ""),
-            "befunde": pruefe(a, self.katalog), "h_max_alle_szenarien": self.hmax(sid),
+            "massnahmen": sz["massnahmen"], "bericht": bericht,
+            "beschreibung": sz.get("beschreibung", ""),
+            "fokus": sz.get("fokus", ""),
+            "befunde": pruefe(a, self.katalog), "h_max_alle_szenarien": hoehen,
             "quellen": kopf.get("quellen", []),
         }
 

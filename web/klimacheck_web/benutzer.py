@@ -25,6 +25,7 @@ from klimacheck_core.meldungen import Meldung
 
 from . import profile
 from . import zugaenge as za
+from .zugang import ANMELDEKOPF
 
 COOKIE = "kc_nutzer"
 GUELTIG_S = profile.GUELTIG_S
@@ -223,6 +224,22 @@ class Benutzer:
                 raise KeinZugang("msg.access.template_not_permitted", "Diese Vorlage ist für den Zugang nicht freigegeben")
             za.projekt_eintragen(d, z, sid, vorlage, titel)
             self._schreiben(za.pruefe(d))
+
+    def leerprojekt_registrieren(self, akteur, sid, titel, ablegen):
+        """Privates Wurzelprojekt im Register eintragen und das vorbereitete Paket freigeben."""
+        with profile._sperre:
+            d = self._lesen()
+            z = za.nach_id(d, akteur["id"]) if modell2(d) else None
+            if z is None or not z.get("aktiv", True) or z.get("beobachter") or z.get("nur_zugewiesen"):
+                raise KeinZugang("msg.access.user_access_required", "Aktiver Zugang mit Modellierungsrecht erforderlich")
+            za.projekt_eintragen(d, z, sid, None, titel)
+            self._schreiben(za.pruefe(d))
+            try:
+                ablegen()
+            except Exception:
+                del d["projekte"][sid]
+                self._schreiben(d)
+                raise
 
     def lesen(self):
         with profile._sperre:
@@ -523,7 +540,8 @@ SEITE = """<!doctype html><html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title data-i18n="ui.login.page_title">KlimaCheck – Anmelden</title>
 <style>html{min-height:100%;background:#eef3f3 url('/kc_logo.png') center/contain no-repeat fixed}body{font:16px system-ui,sans-serif;max-width:26rem;margin:4rem auto;padding:1.5rem;color:#202d32;background:rgba(255,255,255,.9);border-radius:12px}
 input,button{font:inherit;padding:.5rem}input{width:100%;box-sizing:border-box;margin:.6rem 0}input[type=checkbox]{width:auto;margin-right:.5rem}.hinweise{display:block;margin:.8rem 0;line-height:1.5}#m{color:#a8231c}</style>
-</head><body><h1>KlimaCheck</h1><span id="sprachwahl" data-sprachwahl-ohne-neuladen></span><p data-i18n="ui.login.token_prompt">Bitte das persönliche Zugangstoken oder das Token deiner Gruppe eingeben.</p>
+</head><body>""" + ANMELDEKOPF + """
+<p data-i18n="ui.login.token_prompt">Bitte das persönliche Zugangstoken oder das Token deiner Gruppe eingeben.</p>
 <form id="f"><label><span data-i18n="ui.login.token">Zugangstoken</span> <input id="s" type="password" autocomplete="current-password" required></label>
 <p><a href="/datenschutz" target="_blank" rel="noopener" data-i18n="ui.login.privacy">Impressum und Datenschutzhinweise</a> <small data-i18n="ui.login.privacy_once">(einmal bestätigen; erneut nur, wenn sie sich ändern)</small></p>
 <div id="hinweisblock" hidden><label class="hinweise"><input id="hinweise" type="checkbox"><span data-i18n="ui.login.privacy_read_legacy">Ich habe die Hinweise zur Kenntnis genommen. Beim Löschen meines Zugangs bleiben Projekte und Ergebnisse sowie deren offene Lizenzen erhalten.</span></label></div>
@@ -555,7 +573,8 @@ SEITE_V2 = """<!doctype html><html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title data-i18n="ui.login.page_title">KlimaCheck – Anmelden</title>
 <style>html{min-height:100%;background:#eef3f3 url('/kc_logo.png') center/contain no-repeat fixed}body{font:16px system-ui,sans-serif;max-width:26rem;margin:4rem auto;padding:1.5rem;color:#202d32;background:rgba(255,255,255,.9);border-radius:12px}
 input,button{font:inherit;padding:.5rem}input{width:100%;box-sizing:border-box;margin:.6rem 0}input[type=checkbox]{width:auto;margin-right:.5rem}.hinweise{display:block;margin:.8rem 0;line-height:1.5}#m{color:#a8231c}</style>
-</head><body><h1>KlimaCheck</h1><span id="sprachwahl" data-sprachwahl-ohne-neuladen></span><p data-i18n="ui.login.password_prompt">Bitte mit dem Login und Passwort deines Zugangs (persönlich oder Gruppe) anmelden.</p>
+</head><body>""" + ANMELDEKOPF + """
+<p data-i18n="ui.login.password_prompt">Bitte mit dem Login und Passwort deines Zugangs (persönlich oder Gruppe) anmelden.</p>
 <form id="f"><label><span data-i18n="ui.login.login">Login</span> <input id="l" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
 <label><span data-i18n="ui.login.password">Passwort</span> <input id="s" type="password" autocomplete="current-password" required></label>
 <p><a href="/datenschutz" target="_blank" rel="noopener" data-i18n="ui.login.privacy">Impressum und Datenschutzhinweise</a> <small data-i18n="ui.login.privacy_once">(einmal bestätigen; erneut nur, wenn sie sich ändern)</small></p>
