@@ -297,6 +297,7 @@
  "msg.common.out_of_range": "{field}: außerhalb {min} bis {max}",
  "msg.results.comparison_instantaneous": "Vergleich {case_id} ohne 30-min-Mittel: dort Momentanwerte.",
  "msg.results.comparison_lacks_quantity": "Vergleich {case_id} hat diese Größe nicht; Tagesgang ohne Vergleich.",
+ "msg.results.comparison_grid_mismatch": "Die Karten liegen auf unterschiedlichen Gittern. Eine Differenzkarte ist hier nicht möglich.",
  "msg.results.cores_differ": "Kern ({shape}) und ({other_shape}) verschieden: Fälle nicht vergleichbar",
  "msg.results.location_count": "{min_count} bis {max_count} Messpunkte oder Flächen",
  "msg.results.no_3d_at_time": "Keine 3D-Ausgabe zur gewählten Uhrzeit",

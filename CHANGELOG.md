@@ -7,6 +7,8 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Die Karten-API prüft Rasterform, Koordinatensystem und Lage der gespeicherten Kerngitter vor der Berechnung von Differenzkarten. Einzelkarten bleiben unabhängig abrufbar.
+
 - Die Anmeldeseite führt kurz in KlimaCheck ein und verwendet beim ersten Besuch die Browsersprache für Deutsch oder Englisch.
 
 - Projektverwaltung mit gezielten Sicht- und Bearbeitungsrechten je Szenario und Zugang, optionaler Begrenzung auf zugewiesene Projekte und wählbarem Startprojekt.

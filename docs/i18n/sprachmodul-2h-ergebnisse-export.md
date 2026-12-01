@@ -21,6 +21,7 @@ unten nur als Verweis. Für Exporte gelten nach Runde 10 drei getrennte Regeln:
 | server 1888, 1967 | {fall}: Größe {groesse!r} nicht in der Ausgabe | `msg.results.quantity_not_in_output` | `case_id`, `quantity` | |
 | server 1891 | {vergleich}: keine Ausgabe für {groesse} | `msg.results.no_output_for_quantity` | `case_id`, `quantity` | |
 | server 1894 | {vergleich} hat keine Ausgabe um {ortszeit:.2f} Uhr Ortszeit | `msg.results.no_output_at_time` | `case_id`, `local_time_h` (Zahl; Anzeige formatiert als Uhrzeit) | |
+| server | Die Karten liegen auf unterschiedlichen Gittern. Eine Differenzkarte ist hier nicht möglich. | `msg.results.comparison_grid_mismatch` | – | Englisch maschinell. |
 | server 1897 | Kern {shape} und {shape} verschieden: Fälle nicht vergleichbar | `msg.results.cores_differ` | `shape`, `other_shape` | |
 | ergebnisse 357 | Ausgabeart {art!r} unbekannt | `msg.common.value_not_allowed` | `field` = `output_kind`, `value`, `allowed` = [`xy`, `av`, `3d`, `mask`, `mask_av`] | |
 | ergebnisse 360, 557 | Keine {art}-Ausgabe für {fall} | `msg.results.no_output_kind` | `case_id`, `output_kind` | |

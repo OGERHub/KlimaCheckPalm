@@ -558,6 +558,15 @@ def raumbezug(job: Path, fall: str) -> dict:
         return {"hinweis": "Projizierter Raumbezug dieses Falls nicht verfügbar: "+str(e)}
 
 
+def kartentransformation(raumbezug: dict, zeilen: int) -> tuple[float, ...]:
+    """Affine Koeffizienten für Kartenpixel. Zeile 0 liegt an der nördlichen Kante."""
+    winkel = np.radians(raumbezug["drehung_grad"])
+    dx = raumbezug["dx_m"]
+    c, s = dx * np.cos(winkel), dx * np.sin(winkel)
+    return (c, -s, raumbezug["x0"] + zeilen * s,
+            -s, -c, raumbezug["y0"] + zeilen * c)
+
+
 def mrt_spalten(a: np.ndarray) -> np.ndarray:
     """T_mrt je Säule in Kelvin, leere Strahlungsgitterzellen als NaN."""
     spalten = np.where(a > 100.0, a, -1.0).max(axis=0)

@@ -2201,8 +2201,18 @@ def ergebnis(fall: str, groesse: str, zeit: int = -1, vergleich: str | None = No
             if g.shape != f.shape:
                 raise Meldung("msg.results.cores_differ", f"Kern {f.shape} und {g.shape} verschieden: Fälle nicht vergleichbar",
                               shape=list(f.shape), other_shape=list(g.shape))
+            raum_a = aus["raumbezug"]
+            raum_b = ergebnisse.raumbezug(sp.k.jobs / vergleich, vergleich)
+            if "epsg" not in raum_a or "epsg" not in raum_b:
+                raise Meldung("msg.results.georeference_unavailable", "Raumbezug für den Kartenvergleich fehlt",
+                              nur_protokoll={"diagnostic_detail": {fall: raum_a.get("hinweis"), vergleich: raum_b.get("hinweis")}})
+            if raum_a["epsg"] != raum_b["epsg"] or not np.allclose(
+                    ergebnisse.kartentransformation(raum_a, f.shape[0]),
+                    ergebnisse.kartentransformation(raum_b, g.shape[0]), rtol=0, atol=1e-7):
+                raise Meldung("msg.results.comparison_grid_mismatch",
+                              "Die Karten liegen auf unterschiedlichen Gittern. Eine Differenzkarte ist hier nicht möglich.")
             aus.update(vergleich=vergleich, vergleich_groesse=gv, vergleich_zeit_s=float(zv[iv]), differenz=_json(f - g),
-                       vergleich_raumbezug=ergebnisse.raumbezug(sp.k.jobs / sp._fall(vergleich), vergleich))
+                       vergleich_raumbezug=raum_b)
         return aus
     return _fehler(lesen)
 

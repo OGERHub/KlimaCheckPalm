@@ -251,6 +251,7 @@ msg.project.run_assignment_unknown,project,case_id,,profile.py:431 server.py:211
 msg.project.site_folder_missing,project,project_id,path,server.py:1306,2f-projekt-szenario
 msg.qgis.no_exportable_quantities,qgis,case_id,,export.py:204 export.py:292,2h-ergebnisse-export
 msg.qgis.time_index_invalid,qgis,case_id index,,export.py:235,2h-ergebnisse-export
+msg.results.comparison_grid_mismatch,results,,,,2h-ergebnisse-export
 msg.results.comparison_instantaneous,results,case_id,,server.py:2024,2h-ergebnisse-export
 msg.results.comparison_lacks_quantity,results,case_id,,server.py:2020,2h-ergebnisse-export
 msg.results.cores_differ,results,other_shape shape,,server.py:1897,2h-ergebnisse-export

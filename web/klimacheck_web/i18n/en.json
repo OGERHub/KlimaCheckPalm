@@ -297,6 +297,7 @@
  "msg.common.out_of_range": "{field}: outside the range from {min} to {max}",
  "msg.results.comparison_instantaneous": "Case {case_id} has no 30-minute averages. The comparison uses its instantaneous values.",
  "msg.results.comparison_lacks_quantity": "Case {case_id} lacks this quantity. The chart shows the selected run alone.",
+ "msg.results.comparison_grid_mismatch": "The maps use different grids. A difference map is unavailable.",
  "msg.results.cores_differ": "The core grids ({shape}) and ({other_shape}) differ. These cases cannot be compared.",
  "msg.results.location_count": "{min_count} to {max_count} measurement points or areas",
  "msg.results.no_3d_at_time": "No 3D output at the selected time.",

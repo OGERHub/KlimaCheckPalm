@@ -1150,6 +1150,54 @@ class ProfilAPI(unittest.TestCase):
             self.assertEqual(self.api("GET", "/api/ergebnis?fall=alt&groesse=utci")[0], 200)
         self.assertEqual(vorher, {p.name: p.read_bytes() for p in job.iterdir()})
 
+    def test_kartenvergleich_prueft_gespeichertes_kerngitter(self):
+        from netCDF4 import Dataset
+
+        fall_a, fall_b = "kc_hof_ist_a", "kc_hof_plan_b"
+        for fall, kelvin in ((fall_a, 303.0), (fall_b, 299.0)):
+            job = self.job(fall, status="fertig")
+            (job / "OUTPUT").mkdir()
+            (job / "INPUT").mkdir()
+            kern = np.zeros((4, 5), dtype=bool)
+            kern[1:3, 1:4] = True
+            np.save(job / f"{fall}_kern.npy", kern)
+            meta = job / f"{fall}_fall.json"
+            meta.write_text(json.dumps({**json.loads(meta.read_text()), "dx_m": 1.0}))
+            with Dataset(job / "OUTPUT" / f"{fall}_xy.000.nc", "w") as nc:
+                for name, length in (("time", 1), ("y", 4), ("x", 5)):
+                    nc.createDimension(name, length)
+                nc.createVariable("time", "f8", ("time",))[:] = [1800.0]
+                nc.createVariable("tsurf*_xy", "f4", ("time", "y", "x"))[:] = kelvin
+
+        def static(fall, *, x0=350000.0, angle=0.0, epsg=25832):
+            static_path = self.sp.k.jobs / fall / "INPUT" / f"{fall}_static"
+            with Dataset(static_path, "w") as nc:
+                nc.origin_x = x0
+                nc.origin_y = 5630000.0
+                nc.rotation_angle = angle
+                nc.createVariable("crs", "i4").epsg_code = f"EPSG:{epsg}"
+            return static_path
+
+        static(fall_a)
+        pfad = f"/api/ergebnis?fall={fall_a}&groesse=tsurf&vergleich={fall_b}"
+        static(fall_b)
+        code, _, antwort = self.api("GET", pfad, admin=True)
+        self.assertEqual(code, 200, antwort)
+        self.assertEqual(antwort["differenz"], [[4.0] * 3] * 2)
+        for koordinaten in ({"x0": 350001.0}, {"angle": 90.0}, {"epsg": 25833}):
+            with self.subTest(koordinaten=koordinaten):
+                static(fall_b, **koordinaten)
+                code, _, antwort = self.api("GET", pfad, admin=True, headers={"cookie": "kc_sprache=en"})
+                self.assertEqual(code, 400, antwort)
+                self.assertNotIn("differenz", antwort)
+                self.assertEqual(antwort["message"]["code"], "msg.results.comparison_grid_mismatch")
+        static(fall_b).unlink()
+        code, _, antwort = self.api("GET", pfad, admin=True)
+        self.assertEqual(code, 400, antwort)
+        self.assertEqual(antwort["message"]["code"], "msg.results.georeference_unavailable")
+        einzelpfad = f"/api/ergebnis?fall={fall_b}&groesse=tsurf"
+        self.assertEqual(self.api("GET", einzelpfad, admin=True)[0], 200)
+
     def test_metadaten_liefern_bestehende_vergleichszuordnung(self):
         self.job()
         self.schule()

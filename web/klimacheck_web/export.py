@@ -110,10 +110,8 @@ def georeferenz(sp, fall: str, form: tuple[int, int]):
     if "epsg" in r:
         from dataclasses import replace
         s = replace(s, x0=r["x0"], y0=r["y0"], zelle=r["dx_m"], epsg=r["epsg"], drehung_grad=r["drehung_grad"])
-    t, z, ny = np.radians(s.drehung_grad), s.zelle, s.form[0]
-    # x = x0 + u cos t + v sin t, y = y0 - u sin t + v cos t; u = Spalte · z, v = (ny - Zeile) · z
-    return Affine(z * np.cos(t), -z * np.sin(t), s.x0 + ny * z * np.sin(t),
-                  -z * np.sin(t), -z * np.cos(t), s.y0 + ny * z * np.cos(t)), s.epsg, s
+    raum = {"x0": s.x0, "y0": s.y0, "dx_m": s.zelle, "drehung_grad": s.drehung_grad}
+    return Affine(*ergebnisse.kartentransformation(raum, s.form[0])), s.epsg, s
 
 
 def _uhr(h: float) -> str:
