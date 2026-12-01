@@ -1165,6 +1165,16 @@ class Speicher:
         with self._sperre:
             return self._lauf_starten(fall)
 
+    def lauf_abbrechen(self, fall: str) -> dict:
+        """Wartenden Lauf aus der Warteschlange nehmen oder laufenden beenden (docs/laufverwaltung.md)."""
+        from . import warteschlange as ws
+        fall = self._fall(fall)
+        with self._sperre:
+            ws.abbrechen(self.k, fall)
+        self.protokolliere("lauf_abgebrochen_von_hand", fall=fall,
+                           befehle=[f"python3 -m klimacheck_web.warteschlange abbrechen {fall}"])
+        return self.lauf_status(fall)
+
     def _lauf_starten(self, fall: str) -> dict:
         job = self.k.jobs / self._fall(fall)
         if (job / "FERTIG").exists():

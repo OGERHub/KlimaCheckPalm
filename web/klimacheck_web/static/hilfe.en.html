@@ -142,7 +142,7 @@ th{background:#eef3f3}pre{background:#f3f6f6;padding:8px;border-radius:6px;overf
 <li><b>palmrun.</b> The run scripts (<code>ausfuehren.sh</code>) use the full path to <code>palmrun</code>. At startup, the server searches
 <p><code>KC_PALMRUN</code>, <code>PATH</code> and <code>~/dev/_palm_build/bin</code>. See <code>/api/health</code> for the detected path. The interface displays an error and blocks the start if the executable is missing.</p>
 <li><b>Parallel starts.</b> You can submit additional simulations. They enter the same queue and run in
-<p>order as soon as cores and memory are available.</p>
+<p>order as soon as cores and memory are available. <b>Cancel</b> in the run list removes a queued run from the queue or stops a running one; output written so far is kept.</p>
 <li><b>Status.</b> The table shows prepared, waiting in the queue (with the reason), running, complete, aborted or
 <p>output available. A running case shows the progress of the current spin-up or LES phase, local model time from <code>RUN_CONTROL</code> and an estimate of time remaining after 5 minutes of observing its pace. Spin-up takes minutes, whereas LES takes hours. The table refreshes every 15 s.</p>
 <li><b>During a run.</b> PALM writes output every 30 minutes of model time. The times appear in the results

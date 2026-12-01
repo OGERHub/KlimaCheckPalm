@@ -1381,6 +1381,7 @@ function falltabelleZeigen(){
   return `<tr><td><b>${besc(f.titel||f.szenario_name||f.fall)}</b>${alt}<br><span class="hint">${fall}${gebaut?' · '+besc(gebaut):''}<br>${f.organisation?.ersteller?besc(f.organisation.ersteller):t('legacy','Altbestand')}</span>${notizZeile(f)}</td>
    <td>${verfahren}<br><span class="hint">${wetter}${zeit?', '+t('model_time',`Modellzeit ${zeit} Uhr`,{range:zeit}):''}</span></td>
    <td class="${st==='abgebrochen'?'fehler':''}">${stt}${laufStatusHinweis(f.status)?`<br><small>${besc(laufStatusHinweis(f.status))}</small>`:''}</td><td>
+   ${['laeuft','wartet'].includes(st)&&(f.organisation?.eigen||KCProfil.aktuell?.()?.admin)?`<button data-abbruch="${fall}" title="${t('cancel_help','Wartenden Lauf aus der Warteschlange nehmen oder laufenden Lauf beenden')}">${t('cancel','Abbrechen')}</button>`:''}
    ${startbar?`<button data-start="${fall}" title="${t('start_help','Simulation starten')}">${st==='abgebrochen'?t('restart','Neu starten'):t('start','Starten')}</button>`:''}
    ${f.bericht?`<a class="knopf" href="/api/lauf/bericht?fall=${encodeURIComponent(f.fall)}" target="_blank" rel="noopener" title="${t('report_help','Laufbericht: Steckbrief, Herkunft, Szenario, Wetter, PALM-Einstellungen, Kennzahlen, Prüfsummen')}">${besc(laufberichtTitel(f.bericht_sprachen,seitentext('ui.runs.report','Bericht')))}</a>`:''}
    <button data-notiz="${fall}" title="${t('note_help','Eigene Notiz zum Lauf (Zweck, Tags, Text); jederzeit änderbar')}">${t('note','Notiz')}</button>
@@ -1393,6 +1394,9 @@ function falltabelleZeigen(){
  $('faelle').querySelectorAll('[data-rezept]').forEach(b=>b.onclick=async()=>{try{await rezepteLaden(b.dataset.rezept);await $('rezeptwahl').onchange();$('rezeptansicht').open=true;$('rezeptansicht').scrollIntoView({block:'nearest'})}catch(e){meldung(e.message,1)}});
  $('faelle').querySelectorAll('[data-archiv]').forEach(b=>b.onclick=async()=>{const fl=b.dataset.archiv;try{await post('/api/fall/archiv',{fall:fl,archiviert:!faelle.find(f=>f.fall===fl)?.organisation?.archiviert});meldung((globalThis.kcD??String)('Übersicht aktualisiert; alle Modelldateien bleiben erhalten.'));faelleLaden()}catch(e){meldung(e.message,1)}});
  $('faelle').querySelectorAll('[data-start]').forEach(b=>b.onclick=async()=>{try{await post('/api/lauf',{fall:b.dataset.start});meldung(seitentext("ui.runs.started","Simulation {run} gestartet.",{run:b.dataset.start}));faelleLaden()}catch(e){meldung(e.message,1)}});
+ $('faelle').querySelectorAll('[data-abbruch]').forEach(b=>b.onclick=async()=>{const fl=b.dataset.abbruch;
+  if(!await frage(seitentext('ui.runs.cancel_confirm','{run} abbrechen? Ein laufender PALM-Lauf wird beendet; bereits geschriebene Ausgaben bleiben erhalten.',{run:fl})))return;
+  try{await post('/api/lauf/abbrechen',{fall:fl});meldung(seitentext('ui.runs.cancelled','{run} abgebrochen.',{run:fl}));faelleLaden()}catch(e){meldung(e.message,1)}});
  $('faelle').querySelectorAll('[data-log]').forEach(b=>b.onclick=()=>{logFall=b.dataset.log;simulationSeite('s_protokoll')});
  $('faelle').querySelectorAll('[data-grund]').forEach(b=>b.onclick=async()=>{try{const text=faelle.find(f=>f.fall===b.dataset.grund)?.status.message?.text;if(text){meldung(text,1);return}
   const d=await api(`/api/lauf/log?fall=${b.dataset.grund}&datei=palmrun.log&zeilen=400`);
@@ -1433,7 +1437,7 @@ async function faelleAktualisieren(sid){
  if(Z.standort!==sid)return;const vorher=faelle;faelle=neu;
  try{belegt=(await api('/api/belegt')).laeufe}catch(e){belegt=[]}
  if(Z.standort!==sid)return;
- $('belegt').textContent=belegt.length?seitentext('ui.runs.in_progress',`Laufend: ${belegt.join(', ')}. Weitere Simulationen starten bei freien Kernen und ausreichendem Arbeitsspeicher.`,{runs:belegt.join(', ')}):'';
+ $('belegt').textContent=belegt.length?seitentext('ui.runs.in_progress',`Laufend: ${belegt.join(', ')}. Weitere Simulationen starten der Reihe nach aus der Warteschlange, sobald Kerne und Arbeitsspeicher reichen.`,{runs:belegt.join(', ')}):'';
  falltabelleZeigen();
  const mitAusgabe=mitAusgabeListe();
  const alt=$('efall').value;
@@ -1580,7 +1584,10 @@ let messpunkte=[],mpStandort=null,reihe=null,reiheSchluessel='',zug2=null;
 function mpLaden(){if(!Z||mpStandort===Z.standort)return;mpStandort=Z.standort;try{messpunkte=JSON.parse(localStorage.getItem('kc_mp_'+Z.standort)||'[]')}catch(e){messpunkte=[]}}
 function mpSpeichern(){try{localStorage.setItem('kc_mp_'+Z.standort,JSON.stringify(messpunkte))}catch(e){}}
 // Fortschritt je Phase (Vorlauf, LES) mit Restzeit aus dem beobachteten Tempo
-function laufText(fs){return `läuft · ${fs.vorlauf?'Vorlauf':'LES'} ${Math.round(fs.anteil*100)} % · ${uhr(fs.ortszeit_h)}`+(fs.rest_h!=null?` · noch ca. ${fs.rest_h<1?Math.round(fs.rest_h*60)+' min':String(fs.rest_h).replace('.',',')+' h'}`:'')}
+function laufText(fs){const sprache=globalThis.KCSprache?.sprache()||'de';
+ return seitentext('ui.runs.progress','läuft · {phase} {percent} % · {time}',{phase:fs.vorlauf?seitentext('ui.runs.phase_spinup','Vorlauf'):seitentext('ui.runs.phase_les','LES'),percent:Math.round(fs.anteil*100),time:uhr(fs.ortszeit_h)})
+  +(fs.rest_h==null?'':fs.rest_h<1?seitentext('ui.runs.remaining_min',' · noch ca. {minutes} min',{minutes:Math.round(fs.rest_h*60)})
+   :seitentext('ui.runs.remaining_h',' · noch ca. {hours} h',{hours:fs.rest_h.toLocaleString(sprache)}))}
 function ergebnisLeer(t){KK.forEach(k=>{const c=$(KARTEN[k].c);c.getContext('2d').clearRect(0,0,c.width,c.height);$('meld_'+k).textContent=t;$('leg_'+k).innerHTML=''});felder={};einzelAuftrag++;einzelFelder=[];$('ezkarten').innerHTML='';globalThis.KCSchnitte?.leeren();reiheZeichnen()}
 function sprachPfad(pfad,werte={}){const parameter=new URLSearchParams(werte),sprache=globalThis.KCSprache?.sprache();
  if(sprache&&sprache!=='de')parameter.set('sprache',sprache);

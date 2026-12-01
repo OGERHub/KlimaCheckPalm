@@ -200,3 +200,21 @@ Schlüssel `ui.header.my_work`-Text bzw. `ui.page.referenzarbeit`.
 | `ui.my_work.results_zip` | Ergebnisse als ZIP | Results as ZIP | |
 | `ui.my_work.no_runs` | Noch keine eigenen Läufe. | No runs of your own yet. | |
 | `ui.my_work.unavailable` | Die Arbeitsübersicht ist auf diesem Webserver noch nicht verfügbar. | The work overview is not yet available on this web server. | |
+
+### H7. Laufliste: Abbrechen und Fortschritt (eingebaut 01.12.2026; Englisch maschinell, Durchsicht offen)
+
+Knopf „Abbrechen“ für wartende und laufende Läufe (`POST /api/lauf/abbrechen`, Recht `rechnen`, nur eigene Läufe
+oder Admin). Der Fortschrittstext der Laufliste war fest deutsch.
+
+| Schlüssel | Deutsch | Englisch (maschinell) | OK? |
+|---|---|---|---|
+| `ui.runs.cancel` | Abbrechen | Cancel | |
+| `ui.runs.cancel_help` | Wartenden Lauf aus der Warteschlange nehmen oder laufenden Lauf beenden | Remove a queued run from the queue or stop a running run | |
+| `ui.runs.cancel_confirm` | {run} abbrechen? Ein laufender PALM-Lauf wird beendet; bereits geschriebene Ausgaben bleiben erhalten. | Cancel {run}? A running PALM run is stopped; output written so far is kept. | |
+| `ui.runs.cancelled` | {run} abgebrochen. | {run} cancelled. | |
+| `ui.runs.progress` | läuft · {phase} {percent} % · {time} | Running · {phase} {percent} % · {time} | |
+| `ui.runs.phase_spinup` | Vorlauf | Spin-up | |
+| `ui.runs.phase_les` | LES | LES | |
+| `ui.runs.remaining_min` | · noch ca. {minutes} min | · about {minutes} min left | |
+| `ui.runs.remaining_h` | · noch ca. {hours} h | · about {hours} h left | |
+| `ui.runs.in_progress` | Laufend: {runs}. Weitere Simulationen starten der Reihe nach aus der Warteschlange, sobald Kerne und Arbeitsspeicher reichen. | Running: {runs}. Further simulations start from the queue in order once enough CPU cores and memory are free. | |

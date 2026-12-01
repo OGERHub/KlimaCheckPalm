@@ -522,6 +522,7 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d):
         ("POST", "/api/antrieb"): "wetter_bearbeiten",
         ("POST", "/api/plan"): "plaene_hochladen", ("POST", "/api/fall"): "rechnen",
         ("POST", "/api/berechnen"): "rechnen", ("POST", "/api/lauf"): "rechnen",
+        ("POST", "/api/lauf/abbrechen"): "rechnen",
         ("POST", "/api/fall/vorbereiten"): "rechnen", ("POST", "/api/fall/ausfuehren"): "rechnen",
         ("POST", "/api/fall/formular"): "rechnen",
         ("DELETE", "/api/fall"): "laeufe_loeschen", ("POST", "/api/batch"): "batch",

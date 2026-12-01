@@ -2111,6 +2111,11 @@ def lauf_starten(q: Lauf, request: Request):
     return _fehler(lambda: _statusmeldung(sp.lauf_starten(q.fall), _sprache_aus_cookie(request)))
 
 
+@app.post("/api/lauf/abbrechen")
+def lauf_abbrechen(q: Lauf, request: Request):
+    return _fehler(lambda: _statusmeldung(sp.lauf_abbrechen(q.fall), _sprache_aus_cookie(request)))
+
+
 @app.get("/api/lauf")
 def lauf_status(fall: str, request: Request):
     return _fehler(lambda: _statusmeldung(sp.lauf_status(fall), _sprache_aus_cookie(request)))

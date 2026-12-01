@@ -399,7 +399,9 @@ danach `FERTIG`. Der Lauf läuft weiter, wenn der Browser geschlossen wird.
   Start in `KC_PALMRUN`, im `PATH` und unter `~/dev/_palm_build/bin`; `/api/health` zeigt den
   gefundenen Pfad. Fehlt es, verweigert die Oberfläche den Start mit Hinweis.
 - **Parallel starten:** Weitere Simulationen dürfen gestartet werden. Sie kommen in dieselbe
-  Warteschlange und rechnen der Reihe nach, sobald Kerne und Arbeitsspeicher reichen.
+  Warteschlange und rechnen der Reihe nach, sobald Kerne und Arbeitsspeicher reichen. **Abbrechen** in der
+  Laufliste nimmt einen wartenden Lauf aus der Warteschlange oder beendet einen laufenden; bereits geschriebene
+  Ausgaben bleiben erhalten.
 - **Status:** gebaut, wartet in der Warteschlange (mit Grund), läuft (Phase Vorlauf oder LES mit ihrem eigenen Anteil, simulierte Ortszeit aus
   `RUN_CONTROL` und nach 5 min Beobachtung die Restzeit aus dem gemessenen Tempo; der Vorlauf kostet
   nur Minuten, die LES Stunden), fertig, abgebrochen, Ausgabe vorhanden. Die Tabelle aktualisiert sich alle

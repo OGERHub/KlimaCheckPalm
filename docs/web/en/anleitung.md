@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 4c7dccd72d07ad01c5ed37a1a6a96ecc4d30cd5d5d33509dcdc57472c23f87ed -->
+<!-- source-sha256: 22b31dcb4601686d5521dd7aa8029a9690e9f1472577d57b3d9c3a9e3bc8bd10 -->
 
 English edition of the [German manual](../de/anleitung.md) dated 1 December 2026, version 1.1.0. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -399,7 +399,8 @@ has no effect on the running simulation.
   `KC_PALMRUN`, `PATH` and `~/dev/_palm_build/bin`. See `/api/health` for the detected path.
   The interface displays an error and blocks the start if the executable is missing.
 - **Parallel starts.** You can submit additional simulations. They enter the same queue and run in
-  order as soon as cores and memory are available.
+  order as soon as cores and memory are available. **Cancel** in the run list removes a queued run from the
+  queue or stops a running one; output written so far is kept.
 - **Status.** The table shows prepared, waiting in the queue (with the reason), running, complete, aborted or
   output available. A running case shows the progress of the current spin-up or LES phase, local
   model time from `RUN_CONTROL` and an estimate of time remaining after 5 minutes of observing its

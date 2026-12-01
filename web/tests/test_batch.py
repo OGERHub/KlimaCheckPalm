@@ -334,9 +334,11 @@ class Batch(unittest.TestCase):
         self.assertEqual(self.sp.lauf_status("kc_w_2")["zustand"], "wartet")
         ws.nach_vorn(self.sp.k, "kc_w_3")
         self.assertEqual([e["fall"] for e in ws.eintraege(self.sp.k)][:2], ["kc_w_3", "kc_w_1"])
-        ws.entfernen(self.sp.k, "kc_w_2")
+        self.assertEqual(self.sp.lauf_abbrechen("kc_w_2")["zustand"], "abgebrochen")   # Knopf „Abbrechen“ (wartend)
         self.assertEqual(ws.status(self.r / "jobs" / "kc_w_2")["zustand"], "cancelled")
         self.assertEqual(self.sp.lauf_status("kc_w_2")["message"]["code"], "msg.run.removed_from_queue")
+        with self.assertRaises(ValueError):
+            self.sp.lauf_abbrechen("kc_w_2")                                 # weder wartend noch laufend
         from klimacheck_core.meldungen import Meldung
         zu_viel = Meldung("msg.run.cores_exceed_budget", "16 Kerne angefordert, Rechnerbudget nur 6", cores=16, budget=6)
         with mock.patch.object(ws.rs, "zulassung", side_effect=zu_viel), \
