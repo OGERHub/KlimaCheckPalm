@@ -2770,5 +2770,19 @@
  "ui.runs.profile_hint_surface": "Surface mode: PALM does not use these profiles. During spin-up, pt = mean + amplitude · cos(zenith angle).",
  "ui.runs.profile_hint_les": "Times are local. PALM-meteo interpolates between hours.",
  "ui.runs.memory_below_reserve": "Available memory fell below the reserve. Further runs remain blocked. Running simulations will continue.",
- "ui.scenario.assigned_creation_hint": "The project owner and administrators can create scenarios in this assigned project."
+ "ui.scenario.assigned_creation_hint": "The project owner and administrators can create scenarios in this assigned project.",
+ "ui.access_admin.access_mode": "Access mode",
+ "ui.access_admin.access_and_start": "Access and start project",
+ "ui.access_admin.standard_access": "Standard access",
+ "ui.access_admin.help_title": "How do access settings work together?",
+ "ui.access_admin.help_profile": "The profile allows actions such as editing scenarios, running simulations or exporting. The project role determines where the account can use them.",
+ "ui.access_admin.help_mode": "Standard access uses project ownership and sharing. “Assigned projects only” limits the account to explicitly assigned projects and scenarios, including its own projects. The start project is selected when the account opens the page.",
+ "ui.access_admin.help_owner": "With standard access and a suitable profile, owners can create scenarios in their own projects. The owner role takes precedence over targeted scenario grants for the same account.",
+ "ui.access_admin.help_sharing": "“Group” or “Everyone” shares the baseline and its completed runs as a read-only template. Group sharing matches the group assigned to the account and project.",
+ "ui.access_admin.help_scenario": "“Visible” allows reading. “Editable” requires “Visible” and a suitable profile. It allows changes to an existing scenario. In regular projects, creating a scenario requires owner or administrator access.",
+ "ui.access_admin.help_read_only": "Observer and View as",
+ "ui.access_admin.help_observer": "Observers have read-only access. “View as” is a read-only preview for administrators. Test editing by signing in normally with the account.",
+ "ui.access_admin.owner_scope_notice": "Creating scenarios in an owned project requires standard access.",
+ "ui.access_admin.owner_standard_notice": "The owner role applies to this project with standard access.",
+ "ui.access_admin.owner_assigned_notice": "The scenario grant applies to this owned project while “Assigned projects only” is active."
 }

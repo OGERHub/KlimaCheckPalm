@@ -47,8 +47,14 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
 .za-tabelle select,.za-zeile select,.za-zeile input{font-size:.86rem;padding:2px 4px;max-width:14rem}.za-tabelle button,.za-zeile button{padding:2px 7px;font-size:.84rem;margin:0 2px 0 0}
 .za-tabelle .za-mitte{text-align:center}.za-tabelle .za-bestaetigen{background:#fbe3c4;border-color:#b76c17}.za-ausgabe code{background:#eef6ee;padding:1px 5px;font-size:.9rem;user-select:all}
 .za-zeile{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
-.za-projektzugriff{display:flex;align-items:center;margin:0 0 3px;font-size:.78rem}
-.za-projektzugriff input{margin-inline:0 5px}
+.za-projektzugriff{display:grid;justify-items:start;gap:4px}
+.za-zugriffsstatus{display:block;max-width:15rem;white-space:normal;color:#6b4c20;font-size:.8rem;margin-top:3px}
+.za-zugriffshilfe{margin:8px 0 14px}
+.za-zugriffshilfe summary{cursor:pointer;color:#245b96;font-weight:600}
+.za-zugriffshilfe dl{display:grid;grid-template-columns:minmax(8rem,11rem) 1fr;gap:8px 14px;max-width:65rem;margin:10px 0}
+.za-zugriffshilfe dt{font-weight:600}
+.za-zugriffshilfe dd{margin:0}
+@media(max-width:600px){.za-zugriffshilfe dl{grid-template-columns:1fr;gap:4px}.za-zugriffshilfe dd{margin-bottom:8px}}
 .za-freigaben{padding:10px;background:#f2f7f7;border:1px solid #dbe4e5;border-radius:6px}
 .za-freigaben table{border-collapse:collapse;max-width:34rem;margin:8px 0}
 .za-freigaben th,.za-freigaben td{padding:4px 8px;border-bottom:1px solid #dbe4e5}
@@ -141,10 +147,27 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
  <nav class="admin-tabs admin-subtabs" role="tablist" aria-label="Nutzerzugänge" data-i18n-aria-label="ui.admin.accounts"><button id="sub-nutzer-zugaenge" type="button" role="tab" data-subtab="nutzer" aria-controls="subpanel-nutzer-zugaenge" aria-selected="true" tabindex="0" data-i18n="ui.admin.edit_accounts">Zugänge bearbeiten</button><button id="sub-nutzer-kontakt" type="button" role="tab" data-subtab="nutzer" aria-controls="subpanel-nutzer-kontakt" aria-selected="false" tabindex="-1" data-i18n="ui.admin.last_seen">Zuletzt gesehen</button><button id="sub-nutzer-verlauf" type="button" role="tab" data-subtab="nutzer" aria-controls="subpanel-nutzer-verlauf" aria-selected="false" tabindex="-1" data-i18n="ui.admin.visit_history">Besuchsverlauf</button></nav><div id="subpanel-nutzer-zugaenge" role="tabpanel" aria-labelledby="sub-nutzer-zugaenge">
  <section id="zugaenge2" hidden><h3 data-i18n="ui.admin.login_password">Zugänge (Login und Passwort)</h3>
  <p class="hinweis"><span data-i18n="ui.admin.account_intro">Ein Zugang ist eine Person oder eine Gruppe. Login für Personen: erster Buchstabe des Vornamens und Nachname, klein (z. B.</span> <code>eschick</code><span data-i18n="ui.admin.account_scope">). Das Profil bestimmt die verfügbaren Funktionen. Gezielte Projekt- und Szenariorechte stellst du unten bei den Projekten ein.</span></p>
+ <details class="za-zugriffshilfe">
+  <summary><span aria-hidden="true">ⓘ</span> <span data-i18n="ui.access_admin.help_title">Wie greifen die Zugriffsrechte zusammen?</span></summary>
+  <dl>
+   <dt data-i18n="ui.admin.profile">Profil</dt>
+   <dd data-i18n="ui.access_admin.help_profile">Das Profil erlaubt Aktionen wie Szenarien bearbeiten, rechnen oder exportieren. Die Projektrolle bestimmt, in welchen Projekten diese Aktionen möglich sind.</dd>
+   <dt data-i18n="ui.access_admin.access_mode">Zugriffsmodus</dt>
+   <dd data-i18n="ui.access_admin.help_mode">Standardzugriff verwendet Eigentum und Projektfreigaben. „Nur zugewiesene Projekte“ beschränkt das Konto auf gezielt freigegebene Projekte und Szenarien. Das gilt auch im eigenen Projekt. Das Startprojekt wird beim Öffnen vorausgewählt.</dd>
+   <dt data-i18n="ui.admin.owner">Eigentümer</dt>
+   <dd data-i18n="ui.access_admin.help_owner">Im Standardzugriff können Eigentümer mit passendem Profil im eigenen Projekt Szenarien anlegen. Die Eigentümerrolle hat Vorrang vor gezielten Szenariofreigaben für dasselbe Konto.</dd>
+   <dt data-i18n="ui.admin.sharing">Freigabe</dt>
+   <dd data-i18n="ui.access_admin.help_sharing">„Bereich“ oder „alle“ gibt den Ist-Stand und fertige Ist-Läufe als lesbare Vorlage frei. Bei „Bereich“ müssen Konto und Projekt demselben Bereich zugeordnet sein.</dd>
+   <dt data-i18n="ui.access_admin.scenario_sharing">Szenariofreigaben</dt>
+   <dd data-i18n="ui.access_admin.help_scenario">„Sichtbar“ erlaubt Lesen. „Bearbeitbar“ setzt „Sichtbar“ und ein passendes Profil voraus. Es erlaubt Änderungen am vorhandenen Szenario. In regulären Projekten ist zum Anlegen die Eigentümerrolle oder ein Admin-Zugang nötig.</dd>
+   <dt data-i18n="ui.access_admin.help_read_only">Beobachter und Ansicht als</dt>
+   <dd data-i18n="ui.access_admin.help_observer">Beobachter arbeiten lesend. „Ansicht als“ ist eine Lesevorschau für den Admin. Teste eine Bearbeitung mit der regulären Anmeldung des Kontos.</dd>
+  </dl>
+ </details>
  <p id="za_ansicht" class="hinweis" hidden><span id="za_ansicht_text"></span> <button id="za_ansicht_ende" type="button" data-i18n="ui.admin.exit_view">Ansicht beenden</button></p>
  <p id="za_passwort" class="hinweis" hidden role="status"><span data-i18n="ui.admin.initial_password">Startpasswort, wird nur jetzt angezeigt:</span> <code id="za_passwort_text"></code>
  <button id="za_passwort_ok" type="button" data-i18n="ui.admin.dismiss_password">Notiert, ausblenden</button></p>
- <div style="overflow-x:auto"><table class="za-tabelle"><thead><tr><th>Login</th><th data-i18n="ui.admin.profile">Profil</th><th data-i18n="ui.admin.group">Bereich</th><th title="Beobachter verwenden die Oberfläche lesend" data-i18n-title="ui.admin.observer_hint" data-i18n="ui.admin.observer">Beob.</th><th data-i18n="ui.admin.active">aktiv</th><th data-i18n="ui.admin.own_projects">Eigene Projekte</th><th data-i18n="ui.access_admin.start_project">Startprojekt</th><th data-i18n="ui.admin.actions">Aktionen</th></tr></thead>
+ <div style="overflow-x:auto"><table class="za-tabelle"><thead><tr><th>Login</th><th data-i18n="ui.access_admin.access_and_start">Zugriff und Startprojekt</th><th data-i18n="ui.admin.profile">Profil</th><th data-i18n="ui.admin.group">Bereich</th><th title="Beobachter verwenden die Oberfläche lesend" data-i18n-title="ui.admin.observer_hint" data-i18n="ui.admin.observer">Beob.</th><th data-i18n="ui.admin.active">aktiv</th><th data-i18n="ui.admin.own_projects">Eigene Projekte</th><th data-i18n="ui.admin.actions">Aktionen</th></tr></thead>
  <tbody id="za_zugaenge"></tbody></table></div>
  <div id="za_neu" class="za-zeile"></div>
  <div id="za_klon" class="za-zeile"></div>

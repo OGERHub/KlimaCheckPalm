@@ -2770,5 +2770,19 @@
  "ui.runs.profile_hint_surface": "Oberflächenmodus: PALM nutzt diese Profile nicht; im Vorlauf gilt pt = Mittel + Amplitude · cos(Zenitwinkel)",
  "ui.runs.profile_hint_les": "Zeiten Ortszeit; PALM-meteo interpoliert zwischen den Stunden",
  "ui.runs.memory_below_reserve": "Speicherhinweis: reale freie Reserve unterschritten; weitere Starts bleiben gesperrt. Bestehende Simulationen werden nicht automatisch beendet.",
- "ui.scenario.assigned_creation_hint": "In diesem zugewiesenen Projekt können der Projekteigentümer und Admins neue Szenarien anlegen."
+ "ui.scenario.assigned_creation_hint": "In diesem zugewiesenen Projekt können der Projekteigentümer und Admins neue Szenarien anlegen.",
+ "ui.access_admin.access_mode": "Zugriffsmodus",
+ "ui.access_admin.access_and_start": "Zugriff und Startprojekt",
+ "ui.access_admin.standard_access": "Standardzugriff",
+ "ui.access_admin.help_title": "Wie greifen die Zugriffsrechte zusammen?",
+ "ui.access_admin.help_profile": "Das Profil erlaubt Aktionen wie Szenarien bearbeiten, rechnen oder exportieren. Die Projektrolle bestimmt, in welchen Projekten diese Aktionen möglich sind.",
+ "ui.access_admin.help_mode": "Standardzugriff verwendet Eigentum und Projektfreigaben. „Nur zugewiesene Projekte“ beschränkt das Konto auf gezielt freigegebene Projekte und Szenarien. Das gilt auch im eigenen Projekt. Das Startprojekt wird beim Öffnen vorausgewählt.",
+ "ui.access_admin.help_owner": "Im Standardzugriff können Eigentümer mit passendem Profil im eigenen Projekt Szenarien anlegen. Die Eigentümerrolle hat Vorrang vor gezielten Szenariofreigaben für dasselbe Konto.",
+ "ui.access_admin.help_sharing": "„Bereich“ oder „alle“ gibt den Ist-Stand und fertige Ist-Läufe als lesbare Vorlage frei. Bei „Bereich“ müssen Konto und Projekt demselben Bereich zugeordnet sein.",
+ "ui.access_admin.help_scenario": "„Sichtbar“ erlaubt Lesen. „Bearbeitbar“ setzt „Sichtbar“ und ein passendes Profil voraus. Es erlaubt Änderungen am vorhandenen Szenario. In regulären Projekten ist zum Anlegen die Eigentümerrolle oder ein Admin-Zugang nötig.",
+ "ui.access_admin.help_read_only": "Beobachter und Ansicht als",
+ "ui.access_admin.help_observer": "Beobachter arbeiten lesend. „Ansicht als“ ist eine Lesevorschau für den Admin. Teste eine Bearbeitung mit der regulären Anmeldung des Kontos.",
+ "ui.access_admin.owner_scope_notice": "Zum Anlegen im eigenen Projekt ist Standardzugriff nötig.",
+ "ui.access_admin.owner_standard_notice": "Für dieses eigene Projekt gilt im Standardzugriff die Eigentümerrolle.",
+ "ui.access_admin.owner_assigned_notice": "Für dieses eigene Projekt gilt die Szenariofreigabe, solange „Nur zugewiesene Projekte“ aktiv ist."
 }

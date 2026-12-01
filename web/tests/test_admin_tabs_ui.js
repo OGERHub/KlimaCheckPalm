@@ -47,17 +47,57 @@ async function zugangsanzeige(){
  const element=()=>({checked:false,children:[],dataset:{},setAttribute(k,v){this[k]=v},append(...kinder){this.children.push(...kinder)},
   replaceChildren(...kinder){this.children=kinder},add(kind){this.children.push(kind)},querySelectorAll(){return []}});
  const feld=id=>{if(!werte.has(id))werte.set(id,element());return werte.get(id)};
- const daten={modell:2,revision:'test',zugaenge:[],bereiche:{haupt:{name:'Allgemein',obergruppe:null}},
-  profile:[{id:'offen',name:'offen'}],projekte:{},katalog:[],legacy:{stamm_szenarien:[],stamm_laeufe:[]},legacy_szenarien:[],legacy_laeufe:[]};
+ const daten={modell:2,revision:'test',bereiche:{haupt:{name:'Allgemein',obergruppe:null}},
+  zugaenge:[{login:'eigner',profil:'offen',bereich:'haupt',nur_zugewiesen:true,startprojekt:'hof'}],
+  profile:[{id:'offen',name:'offen'}],
+  projekte:{hof:{eigentuemer:'eigner',bereich:'haupt',szenariofreigaben:{eigner:{sichtbar:['west'],bearbeitbar:['west']}}}},
+  katalog:[{id:'hof',name:'Hof',szenarien:['ist','west']},{id:'park',name:'Park',szenarien:['ist']}],
+  startauswahl:{eigner:['hof','park']},
+  legacy:{stamm_szenarien:[],stamm_laeufe:[]},legacy_szenarien:[],legacy_laeufe:[]};
  const ctx={document:{createElement:element,getElementById:feld},Option:class {constructor(text,value){Object.assign(this,{text,value})}},
   KCSprache:{t:(k,params={})=>(en[k]||k).replace(/\{(\w+)\}/g,(m,n)=>params[n]??m)},
   fetch:async (url,options)=>{
    aufrufe.push({url,options});
    if(options.method==='POST'&&verwaltungsfehler)return {ok:false,json:async()=>verwaltungsfehler};
+   if(options.method==='POST'){
+    const a=JSON.parse(options.body);
+    if(a.aktion==='zugang_aendern')Object.assign(daten.zugaenge[0],a.daten);
+   }
    return {ok:true,json:async()=>url.endsWith('/session')?{}:daten}
   }};
  vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/zugaenge.js'),'utf8'),ctx);
  assert.equal(await ctx.KCZugaenge.laden(),true);
+ const [konto]=feld('za_zugaenge').children;
+ const [modus,start]=konto.children[1].children[0].children;
+ const [,eigentumshinweis]=konto.children[6].children;
+ assert.equal(modus['aria-label'],'Access mode');
+ assert.equal(modus.value,'zugewiesen');
+ assert.deepEqual(start.children.map(o=>o.value),['','hof']);
+ assert.equal(eigentumshinweis.hidden,false);
+ assert.equal(eigentumshinweis.textContent,'Creating scenarios in an owned project requires standard access.');
+
+ const [projekt,panel]=feld('za_projekte').children;
+ projekt.children.at(-1).children[1].onclick();
+ const [zugang,freigabe]=panel.children[0].children[0].children;
+ zugang.value='eigner';
+ zugang.onchange();
+ assert.match(freigabe.children[0].textContent,/“Assigned projects only” is active/);
+
+ modus.value='standard';
+ modus.onchange();
+ assert.deepEqual(start.children.map(o=>o.value),['','hof','park']);
+ assert.equal(start.value,'hof');
+ assert.equal(eigentumshinweis.hidden,true);
+ await konto.children.at(-1).children[0].onclick();
+ const aenderung=JSON.parse(aufrufe.at(-1).options.body);
+ assert.equal(aenderung.aktion,'zugang_aendern');
+ assert.equal(aenderung.daten.nur_zugewiesen,false);
+ assert.equal(aenderung.daten.startprojekt,'hof');
+ const [,neuGezeichnet]=feld('za_projekte').children;
+ assert.match(neuGezeichnet.children[0].children[0].children[1].children[0].textContent,/owner role applies/);
+ assert.match(html,/<details class="za-zugriffshilfe">/);
+ console.log('Zugangsverwaltung: Zugriffsmodus, Eigentumshinweis, Startprojekt und Speichern geprüft.');
+
  const [login,profil,bereich,observer,create]=feld('za_neu').children;
  assert.equal(login.placeholder,'new username, e.g. eschick');
  assert.equal(profil.children[0].text,'Open');assert.equal(profil.value,'offen');

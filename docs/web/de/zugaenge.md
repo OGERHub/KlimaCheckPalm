@@ -69,7 +69,7 @@ Aktion und werden nicht gespeichert.
 Öffne **Admin → Nutzerzugänge → Zugänge bearbeiten**. In der oberen Tabelle verwaltest du Logins
 und Profile. In der Tabelle **Projekte** darunter legst du fest, wer ein Projekt bearbeitet und wer
 seine Vorlage sieht. Weiter unten pflegst du die **Bereiche**. Speichere Änderungen mit dem
-**Speichern**-Knopf in der jeweiligen Zeile. Die neue Zuordnung gilt ab der nächsten Anfrage.
+**Speichern**-Knopf in der jeweiligen Zeile. Die neue Zuordnung gilt ab der nächsten Anfrage. Die aufklappbare Hilfe **Wie greifen die Zugriffsrechte zusammen?** erklärt die Einstellungen direkt über der Tabelle.
 
 | Was du erreichen willst | Wo du es einstellst |
 | --- | --- |
@@ -91,7 +91,7 @@ jeweiligen Projekt. Er soll **Z** bearbeiten und in **P17** starten.
    **Bearbeitbar** ankreuzen und mit **Szenariofreigaben speichern** übernehmen.
 3. In der Zeile von **P17** entsprechend einstellen. Jedes Projekt hat seine eigene Liste.
    **Ist** kannst du als lesbare Referenz hinzufügen. Der Ist-Stand bleibt geschützt.
-4. Oben in der Zugangszeile **Nur zugewiesene Projekte** ankreuzen, als **Startprojekt**
+4. Oben in der Zugangszeile als **Zugriffsmodus** **Nur zugewiesene Projekte** wählen, als **Startprojekt**
    **P17** wählen und **Speichern**. Beim Öffnen verwendet KlimaCheck **Ist**, falls es
    sichtbar ist, sonst das erste freigegebene Szenario des Startprojekts.
 5. Mit **Ansicht als** kontrollierst du die Projekt- und Szenarioauswahl. Prüfe das

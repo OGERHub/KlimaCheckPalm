@@ -34,25 +34,36 @@ globalThis.KCZugaenge=(()=>{
   for(const z of [...D.zugaenge].sort((a,b)=>a.login.localeCompare(b.login))){
    const profil=wahl(profile(),z.profil),bereich=wahl(bereiche(),z.bereich);
    const beob=neu('input',{type:'checkbox',checked:!!z.beobachter,'aria-label':text('observer_account',`Beobachter ${z.login}`,{login:z.login})}),aktiv=neu('input',{type:'checkbox',checked:z.aktiv!==false,'aria-label':text('active_account',`aktiv ${z.login}`,{login:z.login})});
-   const begrenzt=neu('input',{type:'checkbox',checked:!!z.nur_zugewiesen,'aria-label':text('assigned_only','Nur zugewiesene Projekte')});
+   const modus=wahl([
+    ['standard',text('standard_access','Standardzugriff')],
+    ['zugewiesen',text('assigned_only','Nur zugewiesene Projekte')],
+   ],z.nur_zugewiesen?'zugewiesen':'standard');
+   modus.setAttribute('aria-label',text('access_mode','Zugriffsmodus'));
+   const nurZugewiesene=()=>modus.value==='zugewiesen';
+   const projekte=eigene(z);
+   const eigentumshinweis=neu('small',{className:'za-zugriffsstatus',role:'status',
+    text:text('owner_scope_notice','Zum Anlegen im eigenen Projekt ist Standardzugriff nötig.')});
    const start=neu('select',{'aria-label':text('start_project','Startprojekt')});
    function startauswahl(wert){
     const standard=new Set(D.startauswahl?.[z.login]||[]);
-    const liste=D.katalog.filter(p=>begrenzt.checked?lesekonten(D.projekte[p.id]).includes(z.login):standard.has(p.id));
+    const liste=D.katalog.filter(p=>nurZugewiesene()?lesekonten(D.projekte[p.id]).includes(z.login):standard.has(p.id));
     start.replaceChildren(new Option(text('start_auto','Automatisch'),''),...liste.map(p=>new Option(p.name,p.id)));
     start.value=liste.some(p=>p.id===wert)?wert:'';
    }
-   startauswahl(z.startprojekt);begrenzt.onchange=()=>startauswahl(start.value);
+   startauswahl(z.startprojekt);
+   const hinweisSetzen=()=>{eigentumshinweis.hidden=!projekte.length||!nurZugewiesene()};
+   hinweisSetzen();
+   modus.onchange=()=>{startauswahl(start.value);hinweisSetzen()};
    const ausgabe=neu('span',{className:'za-ausgabe'});
    const b=(text,fn,titel)=>{const k=neu('button',{type:'button',text,title:titel||''});k.onclick=()=>fn(k);return k};
    const zeile=neu('tr',{},
     neu('td',{title:'Alias: '+(z.alias||z.login)},neu('strong',{text:z.login})),
+    neu('td',{},neu('div',{className:'za-projektzugriff'},modus,start)),
     neu('td',{},profil),neu('td',{},bereich),
     neu('td',{className:'za-mitte'},beob),neu('td',{className:'za-mitte'},aktiv),
-    neu('td',{text:eigene(z).join(', ')||'–'}),
-    neu('td',{},neu('label',{className:'za-projektzugriff'},begrenzt,' '+text('assigned_only','Nur zugewiesene Projekte')),start),
+    neu('td',{},projekte.join(', ')||'–',eigentumshinweis),
     neu('td',{className:'za-aktionen'},
-     b(text('save',"Speichern"),()=>aktion('zugang_aendern',{login:z.login,profil:profil.value,bereich:bereich.value,beobachter:beob.checked,aktiv:aktiv.checked,nur_zugewiesen:begrenzt.checked,startprojekt:start.value||null},text('account_saved',`Zugang ${z.login} gespeichert.`,{login:z.login}))),
+     b(text('save',"Speichern"),()=>aktion('zugang_aendern',{login:z.login,profil:profil.value,bereich:bereich.value,beobachter:beob.checked,aktiv:aktiv.checked,nur_zugewiesen:nurZugewiesene(),startprojekt:start.value||null},text('account_saved',`Zugang ${z.login} gespeichert.`,{login:z.login}))),
      b(text('new_password',"Passwort neu"),k=>{if(bestaetigt('pw:'+z.login,k,text('confirm_password',`Wirklich für ${z.login}?`,{login:z.login})))aktion('passwort_neu',{login:z.login},text('password_reset',`Neues Passwort für ${z.login}; bisherige Sitzungen sind beendet.`,{login:z.login}))},
        text('new_password_hint',"Setzt ein neues Zufallspasswort; das bisherige gilt danach nicht mehr")),
      b(text('view_as',"Ansicht als"),()=>ansicht(z.login),text('view_as_hint',"Oberfläche in diesem Browser wie dieser Zugang sehen (nur lesend)")),
@@ -78,7 +89,14 @@ globalThis.KCZugaenge=(()=>{
   function zeichnen(){
    felder.replaceChildren();
    freigabeZugang.set(k.id,login.value);
-   if(!login.value)return;
+   const konto=konten.find(z=>z.login===login.value);
+   if(!konto)return;
+   if(p.eigentuemer===konto.login){
+    const hinweis=konto.nur_zugewiesen
+     ?text('owner_assigned_notice','Für dieses eigene Projekt gilt die Szenariofreigabe, solange „Nur zugewiesene Projekte“ aktiv ist.')
+     :text('owner_standard_notice','Für dieses eigene Projekt gilt im Standardzugriff die Eigentümerrolle.');
+    felder.append(neu('p',{className:'hinweis',text:hinweis}));
+   }
    const freigaben=p.szenariofreigaben||{};
    const g=Object.hasOwn(freigaben,login.value)?freigaben[login.value]:{sichtbar:[],bearbeitbar:[]};
    const zeilen=(k.szenarien||[]).map(name=>{
@@ -91,7 +109,7 @@ globalThis.KCZugaenge=(()=>{
    felder.append(neu('table',{},neu('thead',{},neu('tr',{},...[
     text('scenario','Szenario'),text('visible','Sichtbar'),text('editable','Bearbeitbar'),
    ].map(label=>neu('th',{scope:'col',text:label})))),neu('tbody',{},...zeilen.map(z=>z.tr))));
-   if(konten.find(z=>z.login===login.value)?.beobachter)
+   if(konto.beobachter)
     felder.append(neu('p',{className:'hinweis',text:text('assignment_observer','Für diesen Zugang ist der Beobachterstatus aktiv. Er kann freigegebene Szenarien lesen.')}));
    felder.append(neu('button',{type:'button',text:text('save_sharing','Szenariofreigaben speichern'),onclick:()=>aktion('projekt_szenarien_setzen',
     {projekt:k.id,login:login.value,sichtbar:zeilen.filter(z=>z.sichtbar.checked).map(z=>z.name),bearbeitbar:zeilen.filter(z=>z.edit.checked).map(z=>z.name)},
