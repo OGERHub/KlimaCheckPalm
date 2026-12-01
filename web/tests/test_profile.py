@@ -24,6 +24,10 @@ sys.path.insert(0, str(REPO / "web"))
 sys.path.insert(0, str(REPO / "core"))
 from klimacheck_web import profile
 from klimacheck_web.speicher import Konfig, Speicher
+from klimacheck_web import warteschlange as ws
+from klimacheck_web.batch import fall_konfig
+from klimacheck_core.meldungen import Meldung
+from klimacheck_core.ressourcen import prozesskennung
 from klimacheck_core.standort import Standort
 
 
@@ -194,8 +198,6 @@ class ProfilAPI(unittest.TestCase):
             self.assertTrue(payload["message"]["text"].startswith(visible))
 
     def test_fallbaufachfehler_vom_echten_bauprozess_in_einzel_und_batch(self):
-        import shlex
-        import subprocess
         from klimacheck_core.standort import schreibe_paket
         from klimacheck_web import pipeline
 
@@ -220,38 +222,36 @@ class ProfilAPI(unittest.TestCase):
             self.assertIn("no material code" if sprache == "en" else "keinen Materialcode", zeilen[2])
             self.assertNotIn(str(self.r), json.dumps(meldung))
 
-        with patch("klimacheck_web.batch.ressourcen_befehl", side_effect=lambda k, fall, job, cmd: shlex.join(cmd)):
-            for sprache in ("de", "en"):
-                status, _, v = self.api("POST", "/api/fall/vorbereiten", basis, admin=True)
-                self.assertEqual(status, 200, v)
-                cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache={sprache}"
-                status, _, antwort = self.api("POST", "/api/fall/ausfuehren",
-                                               {"fall": v["fall"], "sha256": v["sha256"]},
-                                               headers={"cookie": cookie})
-                self.assertEqual(status, 400, antwort)
-                pruefen(antwort["message"], sprache)
-                self.assertIn("Standortpaket nicht verwendbar:", antwort["detail"])
-                job = self.sp.k.jobs / v["fall"]
-                self.assertFalse((job / "FERTIG").exists())
-                self.assertFalse((job / f'{v["fall"]}_fall.json').exists())
-            d = self.server.bt.anlegen("baufehler", "hof", [{"szenario": "ist", "einstellungen": {"modus": "oberflaeche"}}])
-            e, = d["eintraege"]
-            script = self.sp.k.batches / "baufehler" / "starten.sh"
-            subprocess.run(["bash", str(script), "--fall", "1"], check=True, timeout=20)
-            job = self.sp.k.jobs / e["fall"]
-            self.assertTrue((job / "ABGEBROCHEN").is_file())
-            self.assertIn("KLIMACHECK_MELDUNG ", (job / "fall_bauen.log").read_text())
-            for sprache in ("de", "en"):
-                cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache={sprache}"
-                status, _, batch = self.api("GET", "/api/batch?name=baufehler", headers={"cookie": cookie})
-                self.assertEqual(status, 200, batch)
-                bau = batch["eintraege"][0]["status"]
-                self.assertEqual(bau["zustand"], "abgebrochen")
-                self.assertEqual(bau["log"], [])
-                pruefen(bau["message"], sprache)
-                u = pipeline.uebersicht(self.sp.k, proc=self.r / "kein_proc", sprache=sprache)
-                zeile = next(f for f in u["faelle"] if f["fall"] == e["fall"])
-                self.assertEqual(zeile["bau_meldung"], bau["message"]["text"])
+        for sprache in ("de", "en"):
+            status, _, v = self.api("POST", "/api/fall/vorbereiten", basis, admin=True)
+            self.assertEqual(status, 200, v)
+            cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache={sprache}"
+            status, _, antwort = self.api("POST", "/api/fall/ausfuehren",
+                                           {"fall": v["fall"], "sha256": v["sha256"]},
+                                           headers={"cookie": cookie})
+            self.assertEqual(status, 400, antwort)
+            pruefen(antwort["message"], sprache)
+            self.assertIn("Standortpaket nicht verwendbar:", antwort["detail"])
+            job = self.sp.k.jobs / v["fall"]
+            self.assertFalse((job / "FERTIG").exists())
+            self.assertFalse((job / f'{v["fall"]}_fall.json').exists())
+        d = self.server.bt.anlegen("baufehler", "hof", [{"szenario": "ist", "einstellungen": {"modus": "oberflaeche"}}])
+        e, = d["eintraege"]
+        self.assertEqual(ws.lauf(self.sp.k, e["fall"]), 1)      # Laufprozess der Warteschlange
+        job = self.sp.k.jobs / e["fall"]
+        self.assertTrue((job / "ABGEBROCHEN").is_file())
+        self.assertIn("KLIMACHECK_MELDUNG ", (job / "fall_bauen.log").read_text())
+        for sprache in ("de", "en"):
+            cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache={sprache}"
+            status, _, batch = self.api("GET", "/api/batch?name=baufehler", headers={"cookie": cookie})
+            self.assertEqual(status, 200, batch)
+            bau = batch["eintraege"][0]["status"]
+            self.assertEqual(bau["zustand"], "abgebrochen")
+            self.assertEqual(bau["log"], [])
+            pruefen(bau["message"], sprache)
+            u = pipeline.uebersicht(self.sp.k, proc=self.r / "kein_proc", sprache=sprache)
+            zeile = next(f for f in u["faelle"] if f["fall"] == e["fall"])
+            self.assertEqual(zeile["bau_meldung"], bau["message"]["text"])
 
     def test_fallbau_laufzeitdiagnose_bleibt_im_protokoll(self):
         import subprocess
@@ -1173,47 +1173,32 @@ class ProfilAPI(unittest.TestCase):
         self.assertEqual(status, 200, batch)
         pruefen("POST", "/api/batch", q, "msg.batch.batch_exists", {"batch_id": q["name"]})
         name = q["name"]
-        ordner = self.sp.k.batches / name
-        start = {"name": name}
         fall = batch["eintraege"][0]["fall"]
-        rezept = self.sp.k.jobs / fall / f"{fall}_rezept.json"
+        # Anlegen heißt einreihen; ein zweiter Start findet nichts Geplantes.
+        pruefen("POST", "/api/batch/start", {"name": name}, "msg.batch.nothing_planned", {"batch_id": name})
+        # Das Fallrezept wird beim Lauf geprüft (fall_konfig), nicht mehr beim Batchstart.
+        job = self.sp.k.jobs / fall
+        rezept = job / f"{fall}_rezept.json"
         original = rezept.read_bytes()
-        batch_datei = ordner / "batch.json"
-        batch_original = batch_datei.read_bytes()
-        rezept.unlink()
-        pruefen("POST", "/api/batch/start", start, "msg.batch.case_recipe_missing", {"case_id": fall})
+        info = batch["eintraege"][0]["fallrezept"]
         for feld, wert, meldung in (("fall", "anderer_job", "case_recipe_other_job"),
                                     ("ausfuehrung", None, "case_recipe_no_start_config")):
             daten = json.loads(original)
             daten[feld] = wert
             rezept.write_text(json.dumps(daten))
-            batch = json.loads(batch_original)
-            batch["eintraege"][0]["fallrezept"]["sha256"] = fallrezept.sha256(rezept)
-            batch_datei.write_text(json.dumps(batch))
-            pruefen("POST", "/api/batch/start", start, f"msg.batch.{meldung}", {"case_id": fall})
+            with self.assertRaises(Meldung) as m:
+                fall_konfig(self.sp.k, fall, job, {**info, "sha256": fallrezept.sha256(rezept)})
+            self.assertEqual(m.exception.code, f"msg.batch.{meldung}")
+        rezept.unlink()
+        with self.assertRaises(Meldung) as m:
+            fall_konfig(self.sp.k, fall, job, info)
+        self.assertEqual(m.exception.code, "msg.batch.case_recipe_missing")
         rezept.write_bytes(original)
-        batch_datei.write_bytes(batch_original)
-        pid_datei = ordner / "batch.pid"
-        pid_datei.write_text(str(os.getpid()))
-        pruefen("POST", "/api/batch/start", start, "msg.batch.already_running", {"batch_id": name})
-        pruefen("DELETE", f"/api/batch?name={name}", None, "msg.batch.delete_while_running", {"batch_id": name})
-        pid_datei.unlink()
-        with patch.object(self.sp, "lauf_status", return_value={"zustand": "gebaut"}):
-            pruefen("POST", "/api/batch/start", start, "msg.batch.already_started", {})
-        self.assertFalse((ordner / "starten.out").exists())
-        with (
-            patch("klimacheck_web.batch.subprocess.Popen") as popen,
-            patch.object(self.sp, "aktive_laeufe", return_value=["synthetisch"]),
-            patch.object(self.sp, "lauf_status", Speicher.lauf_status.__get__(self.sp)),
-        ):
-            popen.return_value.pid = os.getpid()
-            status, _, antwort = self.api("POST", "/api/batch/start", start, headers={
-                "cookie": f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache=en",
-            })
-        self.assertEqual(status, 200, antwort)
-        self.assertEqual(antwort["message"]["code"], "msg.batch.status_active")
-        self.assertEqual(antwort["message"]["params"], {"active_count": 1})
-        self.assertIn("Active runs (1)", antwort["message"]["text"])
+        # Ein rechnender Fall sperrt das Löschen des Batches.
+        ws.status_setzen(job, zustand="running", pid=os.getpid(), pid_start=prozesskennung(os.getpid()))
+        with patch.object(self.sp, "lauf_status", Speicher.lauf_status.__get__(self.sp)):   # Fixture: fester Status
+            pruefen("DELETE", f"/api/batch?name={name}", None, "msg.batch.delete_while_running", {"batch_id": name})
+        ws.status_setzen(job, zustand="queued", pid=None, pid_start=None)
 
     def test_batch_vorbereitung_start_und_spaetere_profilsperre(self):
         p = self.schule();p["rechte"].append("batch");profile.Profile(self.pfad).speichern(self.d)

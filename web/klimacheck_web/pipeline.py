@@ -12,7 +12,7 @@ from klimacheck_core.meldungen import Meldung
 
 from . import sprachmodul
 
-OFFEN = {"laeuft", "wartet", "vorbereitung", "geplant", "vorbereitet", "batch_offen"}
+OFFEN = {"laeuft", "wartet", "vorbereitung", "geplant", "vorbereitet"}
 MODELLZEIT = re.compile(r"^\s*\d+\s+(?:\d+\s+)?(-?)(\d+):(\d+):(\d+(?:\.\d+)?)\s")
 
 
@@ -103,18 +103,6 @@ def _objekt(pfad, warnung, item, kind, *, listenschluessel=None):
         return None
 
 
-def _pid(pfad, proc):
-    try:
-        pid = int(pfad.read_text().strip())
-        stat = (proc / str(pid) / "stat").read_text().rsplit(")", 1)[1].split()
-        if stat[0] == "Z":
-            return None
-        args = (proc / str(pid) / "cmdline").read_bytes().decode(errors="replace").split("\0")
-        return {"pid": pid, "args": args, "angehalten": stat[0] in ("T", "t")}
-    except (OSError, ValueError, IndexError):
-        return None
-
-
 def _palm_jobs(proc, arbeitsordner):
     aus = {}
     if not proc.exists():
@@ -163,7 +151,8 @@ def _zweck(fall, d, einstellungen, szenario):
 
 
 def uebersicht(konfig, *, proc=Path("/proc"), sprache="de", protokolliere=None):
-    from .speicher import laufabbruchmeldung, wartedatei, wartestatus
+    from .speicher import laufabbruchmeldung
+    from . import warteschlange as ws
 
     def melden(meldung):
         befund = meldung.objekt()
@@ -182,13 +171,13 @@ def uebersicht(konfig, *, proc=Path("/proc"), sprache="de", protokolliere=None):
         d = _objekt(datei, warnung, name, "batch_structure", listenschluessel="eintraege")
         if d is None:
             continue
-        p = _pid(datei.parent / "batch.pid", proc)
-        # PID-Dateien allein belegen keine Identität: auch den Skriptpfad vergleichen.
-        identisch = bool(p and any(Path(a).name == "starten.sh" and Path(a).parent.name == name for a in p["args"]))
-        aktiv = identisch and not (datei.parent / "ENDE").exists()
-        pausiert = bool(aktiv and p["angehalten"])
-        batchliste.append({"name": name, "aktiv": aktiv, "beendet": (datei.parent / "ENDE").exists(),
-                           "pid": p["pid"] if aktiv else None, "notiz": d.get("notiz", ""),
+        # Ein Batch ist aktiv, solange einer seiner Fälle in der Warteschlange wartet oder rechnet.
+        zustaende = [(ws.status(jobs / e["fall"]) or {}).get("zustand") for e in d.get("eintraege", [])
+                     if isinstance(e, dict) and isinstance(e.get("fall"), str) and Path(e["fall"]).name == e["fall"]]
+        aktiv = any(z == ws.WARTEND or z in ws.AKTIV for z in zustaende)
+        pausiert = False
+        batchliste.append({"name": name, "aktiv": aktiv, "beendet": bool(zustaende) and all(z in ws.ENDE for z in zustaende),
+                           "pid": None, "notiz": d.get("notiz", ""),
                            "faelle": []})
         eintraege = d.get("eintraege", [])
         for position, e in enumerate(eintraege, 1):
@@ -221,27 +210,19 @@ def uebersicht(konfig, *, proc=Path("/proc"), sprache="de", protokolliere=None):
         refs.sort(key=lambda b: not b["aktiv"])
         eintrag = refs[0]["eintrag"] if refs else {}
         einstellungen = rezept.get("rechnung") or eintrag.get("einstellungen", {})
-        eigener_pid = _pid(job / "starten.pid", proc)
-        # Auch hier keine beliebigen wiederverwendeten PIDs als laufenden Fall ausweisen.
-        args = eigener_pid["args"] if eigener_pid else []
-        batch_kind = any(
-            any(Path(a).name == "starten.sh" and Path(a).parent.name == b["name"] for a in args)
-            and any(args[i:i + 2] == ["--fall", str(b["eintrag"].get("nr", b["position"]))]
-                    for i in range(len(args)))
-            for b in refs)
-        eigener_aktiv = bool(batch_kind or any(a == str(job) or Path(a).parent == job for a in args))
+        st = ws.status(job) if job.is_dir() else None   # Zustand der Warteschlange (status.json)
         if fall in palm:
             status = "laeuft"
-        elif (job / "FERTIG").exists():
-            status = "fertig"
-        elif (job / "ABGEBROCHEN").exists():
-            status = "abgebrochen"
-        elif wartedatei(job).exists() and eigener_aktiv:
+        elif st and st["zustand"] == ws.WARTEND:
             status = "wartet"
-        elif eigener_aktiv:
+        elif st and st["zustand"] == "building" and ws.lebt(st):
             status = "vorbereitung"
-        elif any(b["aktiv"] for b in refs) and job.is_dir():
-            status = "batch_offen"
+        elif st and st["zustand"] == "running" and ws.lebt(st):
+            status = "laeuft"
+        elif (st and st["zustand"] == "done") or (job / "FERTIG").exists():
+            status = "fertig"
+        elif st or (job / "ABGEBROCHEN").exists():
+            status = "abgebrochen"
         elif not job.is_dir():
             status = "job_fehlt"
         elif d or rezept:
@@ -278,15 +259,15 @@ def uebersicht(konfig, *, proc=Path("/proc"), sprache="de", protokolliere=None):
         rastergrund = sprachmodul.text(f"ui.pipeline.{rastercode}", sprache=sprache)
         gruppe = palm.get(fall, {})
         wartegrund = None
-        if status == "wartet":
-            try:
-                wartegrund = sprachmodul.wartetext(wartestatus(job), sprache)
-            except (OSError, ValueError):
-                pass
+        if status == "wartet" and st:
+            wartegrund = sprachmodul.wartetext(st, sprache)
         modus = d.get("modus", einstellungen.get("modus"))
         ensemble = d.get("ensemble", einstellungen.get("ensemble"))
-        fehler_bau = laufabbruchmeldung(job, fall) if status == "abgebrochen" else None
-        baumeldung = sprachmodul.meldungstext(fehler_bau.code, fehler_bau.params, sprache) if fehler_bau else None
+        if status == "abgebrochen" and st and st.get("message"):
+            baumeldung = sprachmodul.meldungstext(st["message"]["code"], st["message"].get("params") or {}, sprache)
+        else:
+            fehler_bau = laufabbruchmeldung(job, fall) if status == "abgebrochen" else None
+            baumeldung = sprachmodul.meldungstext(fehler_bau.code, fehler_bau.params, sprache) if fehler_bau else None
         faelle.append({"fall": fall, "status": status, "offen": status in OFFEN,
                        "bau_meldung": baumeldung,
                        "titel": lauftitel(sid, sz, modus, ensemble, rezept.get("notizen", {}).get("titel"), sprache=sprache),

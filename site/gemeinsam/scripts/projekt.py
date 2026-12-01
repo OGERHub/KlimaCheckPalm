@@ -60,6 +60,14 @@ STANDORT_SCHRITTE = ("laden", "hof", "modellkarte")
 RECHENPROFILE = HIER.parent / "rechenprofile.json"
 BASIS = "ist"
 PY = ".venv/bin/python"
+SPRACHE = "de"                                     # --sprache, sonst KC_SPRACHE (Prüfbogen 10)
+MARKE = {"fertig": "complete", "abgebr.": "aborted", "offen": "open", "fehlt": "missing"}
+
+
+def T(schluessel: str, **params) -> str:
+    """Ausgabe über das Sprachmodul (Schlüssel cli.project.*)."""
+    from klimacheck_web import sprachmodul
+    return sprachmodul.text(schluessel, params, SPRACHE)
 
 
 def rechenprofile() -> dict:
@@ -73,7 +81,7 @@ def lies(angabe: str, voll: bool = True) -> dict:
     if datei.suffix != ".json":
         datei = daten.projekt(angabe) / "projekt.json"
     if not datei.exists():
-        raise SystemExit(f"kein Projektrezept {datei}")
+        raise SystemExit(T("cli.project.recipe_missing", file=datei))
     r = json.loads(datei.read_text(encoding="utf-8"))
     r["_ordner"] = datei.resolve().parent
     r["name"] = r["_ordner"].name
@@ -82,28 +90,28 @@ def lies(angabe: str, voll: bool = True) -> dict:
     r["_standort"] = r.get("standort") or r["name"]
     if r["_standort"] != r["name"]:
         if "basis" in r:
-            raise SystemExit(f"{datei}: 'basis' und 'standort' zugleich; die Basis gehört zum Standort {r['_standort']}")
+            raise SystemExit(T("cli.project.base_and_site", file=datei, site=r["_standort"]))
         r["basis"] = str(daten.projekt(r["_standort"]) / "basis" / "standort.json")
     r.setdefault("basis", "basis/standort.json")
     r.setdefault("varianten", [])
     r.setdefault("batch", f"{r['name']}_projekt")
     r.setdefault("klima", []); r.setdefault("rechnung", [])
-    f = [k for k in ("klima", "rechnung") if voll and not r.get(k)]
+    f = [T("cli.project.check.missing", field=k) for k in ("klima", "rechnung") if voll and not r.get(k)]
     if BASIS in r["varianten"]:
-        f.append(f"varianten ohne {BASIS!r} (die Basis ist das Projekt)")
+        f.append(T("cli.project.check.variants_without_base", base=BASIS))
     for k in r.get("klima", []):
         if k.get("art") == "ideal" and "werte" in k:
-            f.append(f"klima[{k.get('name')}]: Werte gehören ins Meteo-Profil, hier nur 'profil'")
+            f.append(T("cli.project.check.ideal_values", name=k.get("name")))
         if k.get("art") not in ("ideal", "messung") or \
                 (k.get("art") == "messung" and bool(k.get("rezept")) == bool(k.get("reihe"))):
-            f.append(f"klima[{k.get('name')}]: art ideal (profil) oder messung (rezept oder reihe)")
+            f.append(T("cli.project.check.weather_kind", name=k.get("name")))
         if k.get("wind_min") is not None and (k.get("art") != "messung" or not 0 <= float(k["wind_min"]) <= 10):
-            f.append(f"klima[{k.get('name')}]: wind_min 0–10 m/s, nur bei art messung")
+            f.append(T("cli.project.check.wind_min", name=k.get("name")))
     unbekannt = set(r.get("rechnung", [])) - set(rechenprofile())
     if unbekannt:
-        f.append(f"rechnung: unbekannte Rechenprofile {sorted(unbekannt)} (site/gemeinsam/rechenprofile.json)")
+        f.append(T("cli.project.check.unknown_profiles", profiles=", ".join(sorted(unbekannt))))
     if f:
-        raise SystemExit(f"{datei}: {f}")
+        raise SystemExit(T("cli.project.recipe_invalid", file=datei, detail="; ".join(f)))
     return r
 
 
@@ -117,7 +125,9 @@ def speicher():
 
 
 def zeile(marke: str, text: str) -> None:
-    print(f"  {marke:8s} {text}")
+    """marke: Schlüsselteil von cli.project.mark.* (ok, missing, …) oder ein Fallzustand aus MARKE."""
+    m = T(f"cli.project.mark.{MARKE.get(marke, marke)}")
+    print(f"  {m:8s} {text}")
 
 
 def geaendert(neu: dict, alt: dict) -> list[str]:
@@ -134,7 +144,7 @@ def basis_status(r: dict, sp) -> None:
     import standort_bauen as sb
     if not Path(p(r, r["basis"])).exists() and r["_standort"] != r["name"]:   # Standort der Altablage
         paket = sp.paket_ordner(r["name"])
-        print(f"Basis (model_base): Standort {r['_standort']} ohne Standortrezept (Altablage), Paket {paket}")
+        print(T("cli.project.base_legacy", site=r["_standort"], package=paket))
         sr = None
     else:
         sr = standortrezept(r)
@@ -142,33 +152,34 @@ def basis_status(r: dict, sp) -> None:
         varianten_status(r, sp)
         return
     paket = sp.paket_ordner(r["name"])
-    print(f"Basis (model_base): Standort {r['_standort']}" + (f" ({sr['titel']})" if sr.get("titel") else "")
-          + f", Quelle {sr['quelle']}")
+    print(T("cli.project.base", site=r["_standort"], title=sr["titel"], source=sr["quelle"]) if sr.get("titel")
+          else T("cli.project.base_untitled", site=r["_standort"], source=sr["quelle"]))
     if sr.get("herkunft_hinweis"):
-        zeile("Hinweis", sr["herkunft_hinweis"])
+        zeile("note", sr["herkunft_hinweis"])
     if sb.ziel_von(sr) != paket:
-        zeile("WARNUNG", f"Standortrezept baut nach {sb.ziel_von(sr)}, die Weboberfläche liest {paket}")
+        zeile("warning", T("cli.project.recipe_target_differs", target=sb.ziel_von(sr), package=paket))
     if not (paket / "paket.json").exists():
-        zeile("fehlt", f"Paket {paket}; Schritt: basis")
+        zeile("missing", T("cli.project.package_missing", package=paket))
     else:
         g = geaendert(pruefsummen(sb.eingaben(sr)), alte_summen(paket))
-        zeile("veraltet" if g else "ok", f"Paket {paket}" + (f"; seit dem Bau geändert oder ohne Prüfsummen: "
-                                                              f"{', '.join(g)}" if g else ""))
+        zeile("outdated" if g else "ok", T("cli.project.package_changed", package=paket, files=", ".join(g)) if g
+              else T("cli.project.package", package=paket))
     varianten_status(r, sp)
 
 
 def varianten_status(r: dict, sp) -> None:
-    print("Varianten (model_adapted)")
+    print(T("cli.project.variants_heading"))
     if not r["varianten"]:
-        zeile("–", "keine; nur die Basis wird gerechnet")
+        zeile("none", T("cli.project.no_variants_base_only"))
     for v in r["varianten"]:
         d = sp._varianten(r["name"]) / f"{v}.json"
         if not d.exists():
-            zeile("fehlt", f"{v}: {d} (in der Weboberfläche anlegen)")
+            zeile("missing", T("cli.project.variant_missing", variant=v, file=d))
             continue
         m = len(json.loads(d.read_text(encoding="utf-8")).get("massnahmen", []))
-        zeile("ok" if m else "leer", f"{v}: {m} Maßnahmen, sha256 {hashlib.sha256(d.read_bytes()).hexdigest()[:12]}"
-              + ("" if m else " (gleich der Basis, Vergleich ergibt null)"))
+        sha = hashlib.sha256(d.read_bytes()).hexdigest()[:12]
+        zeile("ok" if m else "empty", T("cli.project.variant", variant=v, count=m, sha256=sha) if m
+              else T("cli.project.variant_empty", variant=v, sha256=sha))
 
 
 def standort_schritt(r: dict, schritt: str, rest: list[str]) -> int:
@@ -179,7 +190,7 @@ def standort_schritt(r: dict, schritt: str, rest: list[str]) -> int:
         return f
     sr = standortrezept(r)
     if sr["quelle"] != "download":
-        print(f"{schritt}: nur für Basismodelle aus offenen Daten (Quelle download), hier {sr['quelle']}")
+        print(T("cli.project.open_data_only", step=schritt, source=sr["quelle"]))
         return 2
     cmd = ["bash", str(CODE / "site" / "standort.sh"), str(sb.standortordner(sr)), schritt, *rest]
     print("$", " ".join(cmd))
@@ -188,8 +199,7 @@ def standort_schritt(r: dict, schritt: str, rest: list[str]) -> int:
 
 def fremder_standort(r: dict, schritt: str) -> int | None:
     if r["_standort"] != r["name"]:
-        print(f"{schritt}: Das Basismodell gehört zum Standort {r['_standort']}; dort ausführen: "
-              f"site/projekt.sh {r['_standort']} {schritt}")
+        print(T("cli.project.run_at_site", step=schritt, site=r["_standort"]))
         return 2
     return None
 
@@ -218,22 +228,22 @@ def messreihe(r: dict, kl: dict) -> Path:
 
 def klima_status(r: dict, sp) -> None:
     import antrieb_bauen as ab
-    print("Klimabedingungen")
+    print(T("cli.project.weather_heading"))
     for kl in r["klima"]:
         if kl["art"] == "ideal":
             pr = kl.get("profil", sp.ANTRIEB_VORGABE)
             da = pr == sp.ANTRIEB_VORGABE or (sp._antrieb_ordner() / f"{pr}.json").exists()
-            zeile("ok" if da else "fehlt", f"{kl['name']}: ideal, Meteo-Profil {pr}, Tag {kl.get('tag', '–')}")
+            zeile("ok" if da else "missing", T("cli.project.weather_ideal", name=kl["name"], profile=pr, date=kl.get("tag", "–")))
             continue
         prot = messreihe(r, kl)
         if not prot.exists():
-            zeile("fehlt", f"{kl['name']}: Messreihe {prot}; Schritt: klima")
+            zeile("missing", T("cli.project.series_missing", name=kl["name"], file=prot))
             continue
         if kl.get("reihe"):
             pr = json.loads(prot.read_text(encoding="utf-8"))
-            zeile("ok", f"{kl['name']}: Messreihe {prot.name} ({(pr.get('quelle') or {}).get('art', '?')}), Tag "
-                  f"{kl.get('tag')}; Wind in {pr.get('wind_angehoben', '?')} von {len(pr['stunden'])} Stunden auf "
-                  f"{pr.get('wind_min', '?')} m/s angehoben")
+            zeile("ok", T("cli.project.series", name=kl["name"], series=prot.name,
+                          kind=(pr.get("quelle") or {}).get("art", "?"), date=kl.get("tag"),
+                          raised=pr.get("wind_angehoben", "?"), hours=len(pr["stunden"]), wind_min=pr.get("wind_min", "?")))
             continue
         ar = antriebsrezept(r, kl)
         try:
@@ -241,10 +251,11 @@ def klima_status(r: dict, sp) -> None:
                 ab.dwd_aus_ordner(ar)
             g = geaendert(pruefsummen(ab.eingaben(ar)), alte_summen(prot.parent))
         except SystemExit as e:
-            zeile("fehlt", f"{kl['name']}: {e}")
+            zeile("missing", T("cli.project.weather_error", name=kl["name"], detail=e))
             continue
-        zeile("veraltet" if g else "ok", f"{kl['name']}: Messreihe {prot.name}, Tag {kl.get('tag')}"
-              + (f"; seit dem Bau geändert: {', '.join(g)}" if g else ""))
+        zeile("outdated" if g else "ok",
+              T("cli.project.series_changed", name=kl["name"], series=prot.name, date=kl.get("tag"), files=", ".join(g))
+              if g else T("cli.project.series_short", name=kl["name"], series=prot.name, date=kl.get("tag")))
 
 
 def klima_schritt(r: dict, trocken: bool) -> int:
@@ -252,10 +263,10 @@ def klima_schritt(r: dict, trocken: bool) -> int:
     rc, gesehen = 0, set()
     for kl in r["klima"]:
         if kl["art"] == "ideal":
-            print(f"{kl['name']}: Meteo-Profil {kl.get('profil', 'heisser_tag')} (Weboberfläche), nichts zu bauen")
+            print(T("cli.project.profile_nothing_to_build", name=kl["name"], profile=kl.get("profil", "heisser_tag")))
             continue
         if kl.get("reihe"):
-            print(f"{kl['name']}: fertige Messreihe {kl['reihe']} (reihe_bauen.py), nichts zu bauen")
+            print(T("cli.project.series_ready", name=kl["name"], series=kl["reihe"]))
             continue
         datei = p(r, kl["rezept"])
         if datei in gesehen:                               # mehrere Tage aus demselben Antriebsrezept
@@ -331,10 +342,10 @@ def batchname(r: dict, teil: str, n: int = 1) -> str:
 
 def faelle_status(r: dict, sp) -> dict:
     bf = batch_faelle(r, sp)
-    print(f"Fälle: (Basis + {len(r['varianten'])} Varianten) x {len(r['klima'])} Klima x {len(r['rechnung'])} "
-          f"Rechnungen = {len(faelle(r))}; Batch {r['batch']}")
+    print(T("cli.project.cases_summary", variants=len(r["varianten"]), weather=len(r["klima"]),
+            profiles=len(r["rechnung"]), total=len(faelle(r)), batch=r["batch"]))
     if not bf:
-        zeile("fehlt", "Batch nicht angelegt; Schritt: faelle")
+        zeile("missing", T("cli.project.batch_missing"))
     kl_art = {k["name"]: k["art"] for k in r["klima"]}
     eingeschraenkt = False
     for f in faelle(r):
@@ -344,20 +355,21 @@ def faelle_status(r: dict, sp) -> dict:
         zeile(st, f"{f['szenario']:14s} {f['klima']:20s} {f['rechnung']:22s} {fall}" + (" *" if nur_kennwerte else ""))
     if eingeschraenkt:
         # PALM 25.10.1: im Vorlauf bei external immer clear-sky (radiation_model_mod.f90, Z. 1641–1646, 3398–3403)
-        print("  * Messung im Oberflächenmodus: nur die Tageskennwerte wirken (Min/Max), Strahlung wolkenlos;\n"
-              "    gemessene Strahlung und Stundenwerte erst in der LES (docs/palm/methode-les-tagesgang.md, 4.5)")
+        print(T("cli.project.surface_measured_note"))
     return bf
 
 
 def vergleich_status(r: dict, bf: dict) -> None:
-    print("Vergleiche (Variante gegen Basis, gleiche Klimabedingung und Rechnung)")
+    print(T("cli.project.comparisons_heading"))
     if not r["varianten"]:
-        zeile("–", "keine Varianten")
+        zeile("none", T("cli.project.no_variants"))
     for v, kl, re_ in product(r["varianten"], r["klima"], r["rechnung"]):
         a, b = bf.get((v, kl["name"], re_)), bf.get((BASIS, kl["name"], re_))
         bereit = a and b and a[1] == b[1] == "fertig"
-        zeile("bereit" if bereit else "wartet", f"{v} gegen {BASIS}, {kl['name']}, {re_}"
-              + (f": Weboberfläche Fall {a[0]}, Vergleich {b[0]}" if bereit else ""))
+        zeile("ready" if bereit else "waiting",
+              T("cli.project.comparison_ready", variant=v, base=BASIS, weather=kl["name"], profile=re_, case=a[0],
+                comparison=b[0]) if bereit
+              else T("cli.project.comparison", variant=v, base=BASIS, weather=kl["name"], profile=re_))
 
 
 def faelle_schritt(r: dict, trocken: bool, rechnung: str | None = None, klima: str | None = None,
@@ -365,8 +377,8 @@ def faelle_schritt(r: dict, trocken: bool, rechnung: str | None = None, klima: s
     auswahl = [f for f in faelle(r) if rechnung in (None, f["rechnung"]) and klima in (None, f["klima"])
                and szenario in (None, f["szenario"])]
     if not auswahl:
-        raise SystemExit(f"keine Fälle mit Rechnung {rechnung!r} und Klima {klima!r}; im Projekt: Rechnungen "
-                         f"{', '.join(r['rechnung'])}, Klima {', '.join(k['name'] for k in r['klima'])}")
+        raise SystemExit(T("cli.project.no_matching_cases", profile=rechnung, weather=klima,
+                           profiles=", ".join(r["rechnung"]), weathers=", ".join(k["name"] for k in r["klima"])))
     teil = "_".join(x for x in (szenario, klima, rechnung) if x)
     # Fortsetzen nach Abbruch: fertige Fälle und Fälle in einem noch laufenden oder wartenden Batch überspringen;
     # abgebrochene oder in einem toten Batch liegengebliebene Fälle kommen in einen neuen Durchgang.
@@ -378,22 +390,21 @@ def faelle_schritt(r: dict, trocken: bool, rechnung: str | None = None, klima: s
     for f in auswahl:
         fall, st, bname = bf.get((f["szenario"], f["klima"], f["rechnung"]), (None, None, None))
         if st == "fertig":
-            print(f"  fertig, übersprungen: {f['szenario']} {f['klima']} {f['rechnung']} ({fall})")
+            print(T("cli.project.skip_complete", scenario=f["szenario"], weather=f["klima"], profile=f["rechnung"], case=fall))
         elif st == "offen" and bt.laeuft(bname):
-            print(f"  in Batch {bname} (läuft oder wartet), übersprungen: {f['szenario']} {f['klima']} {f['rechnung']}")
-        elif st == "offen" and not (sp.k.batches / bname / "batch.pid").exists():      # nie gestartet
-            print(f"  in Batch {bname} (angelegt, nicht gestartet), übersprungen: {f['szenario']} {f['klima']} "
-                  f"{f['rechnung']}; dort starten")
+            print(T("cli.project.skip_queued", batch=bname, scenario=f["szenario"], weather=f["klima"], profile=f["rechnung"]))
+        elif st == "offen" and "geplant" in bt._zustaende(bt._lesen(bname)):   # älterer Batch, nie eingereiht
+            print(T("cli.project.skip_not_queued", batch=bname, scenario=f["szenario"], weather=f["klima"],
+                    profile=f["rechnung"]))
         else:
             rest.append(f)
     if not rest:
-        print("Alle ausgewählten Fälle sind fertig oder schon eingeplant; kein neuer Batch.")
+        print(T("cli.project.nothing_new"))
         return 0
     from klimacheck_web.batch import MAX_EINTRAEGE
     if len(rest) > MAX_EINTRAEGE:                      # vor dem Anlegen, mit Hinweis statt Traceback
-        raise SystemExit(f"{len(rest)} Fälle, ein Batch fasst höchstens {MAX_EINTRAEGE}. Mit --szenario, --klima und "
-                         f"--rechnung eingrenzen (Klima: {', '.join(k['name'] for k in r['klima'])}; Rechnungen: "
-                         f"{', '.join(r['rechnung'])}); Aufrufe je Studie in docs/studien.md, Abschnitt 5.")
+        raise SystemExit(T("cli.project.too_many_cases", count=len(rest), max_count=MAX_EINTRAEGE,
+                           weathers=", ".join(k["name"] for k in r["klima"]), profiles=", ".join(r["rechnung"])))
     n = 1
     while (sp.k.batches / batchname(r, teil, n)).exists():
         n += 1
@@ -402,16 +413,14 @@ def faelle_schritt(r: dict, trocken: bool, rechnung: str | None = None, klima: s
          + (f", Durchgang {n}" if n > 1 else ""),
          "eintraege": [{"szenario": f["szenario"], "einstellungen": f["einstellungen"]} for f in rest]}
     auswahl = rest
-    print(f"Batch {d['name']}: {len(d['eintraege'])} Fälle")
+    print(T("cli.project.batch_plan", batch=d["name"], count=len(d["eintraege"])))
     for f in auswahl:
         print(f"  {f['szenario']:14s} {f['klima']:20s} {f['rechnung']}")
     if trocken:
-        print("trocken: nichts angelegt. Ohne Projektläufer: python3 -m klimacheck_web.batch anlegen <datei.json> mit\n"
-              + json.dumps(d, ensure_ascii=False, indent=1))
+        print(T("cli.project.dry_run", json=json.dumps(d, ensure_ascii=False, indent=1)))
         return 0
     st = bt.anlegen(d["name"], d["standort"], d["eintraege"], d["notiz"])
-    print(f"angelegt: {st['skript']}\nstarten, wenn die Pipeline frei ist: {st['start_befehl']}\n"
-          f"oder in der Weboberfläche, Batch {d['name']}")
+    print(T("cli.project.batch_queued", batch=d["name"], count=len(st["eintraege"]), command=st["start_befehl"]))
     return 0
 
 
@@ -429,13 +438,13 @@ def export_schritt(r: dict, trocken: bool) -> int:
         if a and b and a[1] == b[1] == "fertig":
             auftraege.append((a[0], b[0], ziel / f"{v}_gegen_{BASIS}_{kl['name']}_{re_}"))
     if not auftraege:
-        zeile("fehlt", "kein Fall mit Ausgabe; erst rechnen (Schritt faelle)")
+        zeile("missing", T("cli.project.no_output"))
         return 1
     for fall, vg, z in auftraege:
         zeile("export", f"{fall}" + (f" − {vg}" if vg else "") + f" → {z}")
         if not trocken:
             exportieren(sp, fall, z, vg)
-    print("In QGIS: Ebene hinzufügen → Raster, die .tif-Dateien wählen; die Stile (.qml) kommen mit.")
+    print(T("cli.project.qgis_hint"))
     return 0
 
 
@@ -448,25 +457,29 @@ def main(argv=None) -> int:
                    "Oberflächenläufe")
     a.add_argument("--klima", help="faelle: nur diese Klimabedingung, z. B. messung_20260627")
     a.add_argument("--szenario", help="faelle: nur dieses Szenario (ist oder eine Variante), z. B. für Rauschläufe")
+    a.add_argument("--sprache", choices=("de", "en"), help="Sprache der Ausgaben (Vorgabe KC_SPRACHE, sonst de)")
     o, rest = a.parse_known_args(argv)
+    global SPRACHE
+    from klimacheck_web import sprachmodul
+    SPRACHE = sprachmodul.kommandozeilensprache(o.sprache)
     if rest and o.schritt not in STANDORT_SCHRITTE:
         a.error(f"unbekannte Angaben: {' '.join(rest)}")
     r = lies(o.projekt, voll=o.schritt not in STANDORT_SCHRITTE + ("basis",))
-    print(f"Projekt {r['name']} ({r['_ordner']}): {r.get('titel', '')}")
+    print(T("cli.project.header", project=r["name"], folder=r["_ordner"], title=r.get("titel", "")))
     if o.schritt in ("status", "vergleich"):
         sp = speicher()
         if o.schritt == "status":
             basis_status(r, sp)
             klima_status(r, sp)
-            print(f"Rechnungen: {', '.join(r['rechnung'])}")
+            print(T("cli.project.profiles", profiles=", ".join(r["rechnung"])))
             bf = faelle_status(r, sp)
         else:
             bf = batch_faelle(r, sp)
         vergleich_status(r, bf)
         if o.schritt == "status":
             ex = Path(r["_ordner"]) / "export"
-            print(f"Export nach QGIS: {len([d for d in ex.iterdir() if d.is_dir()]) if ex.is_dir() else 0} Ordner in {ex} "
-                  "(Schritt: export)")
+            print(T("cli.project.export_status", count=len([d for d in ex.iterdir() if d.is_dir()]) if ex.is_dir() else 0,
+                    folder=ex))
         return 0
     if o.schritt in STANDORT_SCHRITTE:
         return standort_schritt(r, o.schritt, rest)

@@ -13,9 +13,10 @@ Fertige Läufe werden übersprungen; ein Abbruch des Skripts verliert nur den la
   python3 burntest.py status
   python3 auswerten.py                             # Bericht nach BURNTEST/bericht.md
 
-Belegt die Web-Oberfläche oder ein anderer PALM-Lauf den Rechner, wartet das Skript. Jeder
-Burntest-Lauf legt in seinem Fallordner starten.pid an; so sieht die Web-Oberfläche ihn als
-belegt und startet nichts dazu. Die Fälle heißen kb_<modell>_<id> (bis 13.11.2026 kb_<id>) und erscheinen in der Fallliste der
+Belegt ein Lauf der Warteschlange oder ein anderer PALM-Lauf den Rechner, wartet das Skript. Jeder
+Burntest-Lauf legt in seinem Fallordner starten.pid an. Die Warteschlange liest diese Datei nicht; sie
+zählt den Burntest erst über dessen palm-Prozesse (Zulassung, docs/laufverwaltung.md). Während Fallbau
+und pmeteo des Burntests kann sie also einen Lauf zulassen. Die Fälle heißen kb_<modell>_<id> (bis 13.11.2026 kb_<id>) und erscheinen in der Fallliste der
 Web-Oberfläche.
 """
 from __future__ import annotations
@@ -78,8 +79,16 @@ def pid_lebt(pid: int) -> bool:
 
 
 def belegt(jobs: Path, eigene: int) -> list[str]:
-    """Andere PALM-Läufe: lebende starten.pid in JOBS/* (Web-Oberfläche) und palm-Prozesse."""
+    """Andere PALM-Läufe: Läufe der Warteschlange (JOBS/*/status.json, docs/laufverwaltung.md), ältere
+    starten.pid und palm-Prozesse."""
     wer = []
+    for sf in jobs.glob("*/status.json"):
+        try:
+            st = json.loads(sf.read_text())
+        except (ValueError, OSError):
+            continue
+        if st.get("zustand") in ("building", "running") and st.get("pid") and pid_lebt(st["pid"]):
+            wer.append(sf.parent.name)
     for pf in jobs.glob("*/starten.pid"):
         try:
             pid = int(pf.read_text().strip() or 0)

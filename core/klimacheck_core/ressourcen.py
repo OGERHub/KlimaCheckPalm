@@ -1,16 +1,8 @@
 """Zulassung nach physischen Kernen und real verfügbarem RAM, ohne Speicherabbrüche."""
 from __future__ import annotations
-import argparse
-import fcntl
-import hashlib
 import json
 import math
 import os
-import signal
-import subprocess
-import time
-import uuid
-from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -155,46 +147,6 @@ def zulassung(bild, grenzen, kerne):
             "reasons": [g.objekt() for g in gruende], "message": None if gruende else bereit.objekt(),
             "kerne_budget": budget, "ram_lauf": grenzen.ram_lauf, "ram_reserve": reserve}
 
-class Planer:
-    def __init__(self, ordner, grenzen=None, aufnehmen=momentaufnahme):
-        self.ordner = Path(ordner)
-        self.grenzen = grenzen or Grenzen.umgebung()
-        self.aufnehmen = aufnehmen
-
-    @contextmanager
-    def tabelle(self):
-        self.ordner.mkdir(parents=True, exist_ok=True)
-        with (self.ordner/"sperre").open("a+") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
-            datei = self.ordner/"reservierungen.json"
-            try:
-                eintraege = json.loads(datei.read_text()) if datei.exists() else []
-            except (OSError, ValueError) as e:
-                raise ressourcenfehler("Ungültige Reservierungstabelle", str(e)) from e
-            if not isinstance(eintraege, list):
-                raise ressourcenfehler("Ungültige Reservierungstabelle", "Expected a list of reservations")
-            gruppen = {g for _, g in _prozesse(Path("/proc"))}
-            sauber = [e for e in eintraege if prozesskennung(e["pid"]) == e["start"] or e.get("gruppe") in gruppen]
-            yield sauber
-            tmp = datei.with_suffix(".tmp")
-            tmp.write_text(json.dumps(sauber, ensure_ascii=False)+"\n")
-            tmp.replace(datei)
-
-    def reservieren(self, key, kerne, token):
-        with self.tabelle() as eintraege:
-            if any(e["key"] == key and e["id"] != token for e in eintraege):
-                raise Meldung("msg.run.already_reserved", "Dieser Lauf ist bereits reserviert")
-            info = zulassung(self.aufnehmen(eintraege, self.grenzen), self.grenzen, kerne)
-            if info["startbar"]:
-                eintraege.append({"id": token, "key": key, "pid": os.getpid(), "start": prozesskennung(os.getpid()),
-                                  "kerne": kerne, "ram": self.grenzen.ram_lauf, "reserve": info["ram_reserve"]})
-            return info
-
-    def freigeben(self, token):
-        with self.tabelle() as eintraege:
-            gruppen = {g for _, g in _prozesse(Path("/proc"))}
-            eintraege[:] = [e for e in eintraege if e["id"] != token or e.get("gruppe") in gruppen]
-
 def kernanforderung(optionen):
     import shlex
     try:
@@ -207,81 +159,3 @@ def kernanforderung(optionen):
     if len(werte) != 1 or not werte[0].isdigit() or int(werte[0]) < 1:
         raise Meldung("msg.run.palmrun_process_count_invalid", "palmrun-Optionen benötigen genau eine positive Prozesszahl -X")
     return int(werte[0])
-
-def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--ordner", required=True, type=Path)
-    ap.add_argument("--key", required=True)
-    ap.add_argument("--kerne", required=True, type=int)
-    ap.add_argument("--wartedatei", type=Path)
-    ap.add_argument("--fallmetadaten", type=Path)
-    ap.add_argument("befehl", nargs=argparse.REMAINDER)
-    a = ap.parse_args(argv)
-    befehl = a.befehl[1:] if a.befehl[:1] == ["--"] else a.befehl
-    if not befehl:
-        ap.error("Nutzbefehl hinter -- fehlt")
-    g = Grenzen.umgebung()
-    if a.fallmetadaten and a.fallmetadaten.exists():
-        meta = json.loads(a.fallmetadaten.read_text())
-        if meta.get("zellen"):
-            bedarf = speicherbedarf(meta, a.kerne)
-            g = replace(g, ram_lauf=bedarf["bytes"])
-            print(json.dumps({"speicherplanung": bedarf}, ensure_ascii=False), flush=True)
-    planer = Planer(a.ordner, g)
-    planer.ordner.mkdir(parents=True, exist_ok=True)
-    lock = (planer.ordner/(hashlib.sha256(a.key.encode()).hexdigest()+".lauf.lock")).open("a+")
-    try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError as e:
-        lock.close()
-        raise Meldung("msg.run.already_reserved", "Dieser Lauf ist bereits reserviert") from e
-    token = uuid.uuid4().hex
-    reserviert, kind = False, None
-    def signal_empfangen(signum, frame):
-        if kind and kind.poll() is None:
-            os.killpg(kind.pid, signum)  # nur die eigene neue Gruppe, bei explizitem Signal
-        raise KeyboardInterrupt
-    signal.signal(signal.SIGTERM, signal_empfangen)
-    signal.signal(signal.SIGINT, signal_empfangen)
-    try:
-        if a.wartedatei:
-            a.wartedatei.with_name("starten.pid").write_text(str(os.getpid()))
-        while True:
-            info = planer.reservieren(a.key, a.kerne, token)
-            if info["startbar"]:
-                reserviert = True
-                break
-            if a.wartedatei:
-                if a.wartedatei.name == WAITING:
-                    wartemarker(a.wartedatei, {"reasons": info["reasons"]})
-                else:  # bereits erzeugte Startskripte erwarten die bisherige Textdatei
-                    a.wartedatei.write_text(info["hinweis"]+"\n")
-            print("Warte auf Ressourcen: "+info["hinweis"], flush=True)
-            time.sleep(5)
-        if a.wartedatei:
-            a.wartedatei.unlink(missing_ok=True)
-        env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
-        kind = subprocess.Popen(befehl, start_new_session=True, env=env)
-        with planer.tabelle() as eintraege:
-            next(e for e in eintraege if e["id"] == token)["gruppe"] = kind.pid
-        gemeldet = False
-        while kind.poll() is None:
-            with planer.tabelle() as eintraege:
-                bild = planer.aufnehmen(eintraege, g)
-            kritisch = bild["ram_verfuegbar"] < info["ram_reserve"]
-            if kritisch and not gemeldet:
-                print("Speicherhinweis: reale freie Reserve unterschritten; weitere Starts bleiben gesperrt. "
-                      "Bestehende Simulationen werden nicht automatisch beendet.", flush=True)
-            gemeldet = kritisch
-            time.sleep(1)
-        return kind.wait()
-    except KeyboardInterrupt:
-        if kind:
-            kind.wait()
-        return 130
-    finally:
-        if reserviert:
-            planer.freigeben(token)
-        if a.wartedatei:
-            a.wartedatei.unlink(missing_ok=True)
-        lock.close()

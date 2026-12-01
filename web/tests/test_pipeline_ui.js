@@ -62,7 +62,7 @@ vm.createContext(c);vm.runInContext(fs.readFileSync(path.join(__dirname,'../klim
  daten.faelle[0].wartegrund='Kerne: 16 belegt, 8 benötigt, Budget 22; RAM: real verfügbarer Speicher reicht neben geschätztem Bedarf und freizuhaltender Reserve nicht';
  el('pipeline_domain').value='';el('pipeline_inhalt').value='';el('pipeline_zweck').value='';el('pipeline_domain').onchange();
  assert.match(el('pipeline_status').textContent,/Open cases: 1 · running: 0 · waiting for resources: 1/);
- assert(el('pipeline_faelle').innerHTML.includes('Waiting for resources'));
+ assert(el('pipeline_faelle').innerHTML.includes('Waiting in the queue'));
  assert(el('pipeline_faelle').innerHTML.includes('<summary>Run details</summary>'));
  assert(el('pipeline_faelle').innerHTML.includes('CPU cores: 16 in use, 8 needed, budget 22; RAM: available memory'));
  assert(el('pipeline_faelle').innerHTML.includes('Neue Fragestellung'),'Eigener Zweck bleibt im Wortlaut erhalten');

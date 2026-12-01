@@ -6,6 +6,12 @@ Zeichenketten): kurze Texte wie „OK“, „Ja“, „Aus“ können fehlen, Ke
 Verteilung sind belastbar. Die Liste ist eine Fundstellenliste, noch kein Katalog: Schlüssel und Parameter vergibt
 erst die Übernahme (siehe unten).
 
+## Festlegung 01.12.2026 (Projektleiter)
+
+Alle Texte, die die Oberfläche oder Protokolle erreichen, laufen über das Sprachmodul; das gilt auch für Admin und
+Kommandozeile. Englische Texte dürfen zunächst maschinell übersetzt werden. Der Prüfbogen kennzeichnet sie als
+„maschinell“, bis sie durchgesehen sind.
+
 ## Bestand nach Schicht
 
 | Schicht | erkannte Textstellen | Größte Dateien | Vorschlag |

@@ -343,31 +343,30 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
     Das vollständige Eingabearchiv enthält zusätzlich Fallsteuerung und Meteodaten; bei LES erst mit erzeugtem Meteotreiber, vor dem Start oder nach Laufende.</p>
    <div class="row"><button id="modellgpkg" disabled data-i18n="ui.page.modellgpkg">Domain für QGIS (.gpkg)</button><button id="modelldomain" disabled data-i18n="ui.page.modelldomain">Domain (.nc)</button><button id="modellnetcdf" disabled data-i18n="ui.page.modellnetcdf">Alle Modelleingaben (.nc)</button></div>
   </details>
-  <div class="row" id="rezeptstart" hidden><button id="rechnen" class="haupt" disabled title="Genau das ausgewählte Rezept bauen und beim Ressourcenscheduler anmelden." data-i18n-title="ui.page.rechnen_title" data-i18n="ui.page.rechnen">Mit diesem Rezept starten</button></div>
+  <div class="row" id="rezeptstart" hidden><button id="rechnen" class="haupt" disabled title="Genau das ausgewählte Rezept bauen und in die Warteschlange einreihen." data-i18n-title="ui.page.rechnen_title" data-i18n="ui.page.rechnen">Mit diesem Rezept starten</button></div>
   <div class="row" id="rezeptbau" hidden><button id="nurbauen" disabled title="Modell-Eingabedateien aus dem ausgewählten Rezept bauen, ohne Simulation zu starten." data-i18n-title="ui.page.nurbauen_title" data-i18n="ui.page.nurbauen">Nur Eingaben bauen</button></div>
   <div id="belegt" class="hint warn"></div>
   <details id="batchbox"><summary><b data-i18n="ui.page.t_batch_mehrere_simulationen_planen">Batch: mehrere Simulationen planen</b></summary>
    <div class="hint langehilfe" data-i18n="ui.page.t_szenarien_ankreuzen_und_mit_den">Szenarien ankreuzen und mit den Einstellungen oben hinzufügen. Für eine Variante (anderes Wetter, Puffer, Fenster …) die Einstellungen ändern und erneut hinzufügen.
-    „Batch anlegen“ friert Szenarien und Wetter ein und schreibt ein Startskript mit allen Befehlen im Klartext; es läuft auch ohne Web-Oberfläche weiter.
-    Jeder Schritt steht mit Zeit und Befehl im Batch-Protokoll.</div>
+    „Batch anlegen“ friert Szenarien und Wetter ein und reiht die Fälle in die Warteschlange ein; der Webserver rechnet sie der Reihe nach.
+    Jeder Schritt steht mit Zeit und Befehl im Protokoll der Warteschlange.</div>
    <div class="row" id="batchszen"></div>
    <div class="row"><button id="batchdazu" title="Je angekreuztes Szenario einen Eintrag mit den aktuellen Einstellungen anlegen" data-i18n-title="ui.page.batchdazu_title" data-i18n="ui.page.batchdazu">Mit aktuellen Einstellungen hinzufügen</button></div>
    <table id="batchliste"></table>
    <div class="row"><input id="batchname" type="text" placeholder="batchname (a–z, 0–9, _)" data-i18n-placeholder="ui.simulation.batch_example" size="20">
-    <button id="batchanlegen" class="haupt" title="Fälle reservieren, Szenarien einfrieren, Startskript und Protokoll anlegen (noch nicht starten)" data-i18n-title="ui.page.batchanlegen_title" data-i18n="ui.page.batchanlegen">Batch anlegen</button></div>
+    <button id="batchanlegen" class="haupt" title="Fälle reservieren, Szenarien einfrieren und in die Warteschlange einreihen" data-i18n-title="ui.page.batchanlegen_title" data-i18n="ui.page.batchanlegen">Batch anlegen</button></div>
    <div id="batchdauer" class="hint"></div>
    <h3 data-i18n="ui.page.t_batches_dieses_standorts">Batches dieses Standorts</h3>
    <table id="batches"></table>
    <div id="batchdetail" style="display:none">
     <div class="row"><b id="bdname"></b><span id="bdinfo" class="hint"></span><span style="flex:1"></span>
-     <button id="bdstart" class="haupt" title="Fälle im Hintergrund zum Ressourcenscheduler geben; sie warten bei zu wenig freien Kernen oder Arbeitsspeicher" data-i18n-title="ui.page.bdstart_title" data-i18n="ui.page.bdstart">Batch starten</button>
+     <button id="bdstart" class="haupt" title="Nur für Batches, die vor der Warteschlange angelegt und nie gestartet wurden. Neue Batches werden beim Anlegen eingereiht." data-i18n-title="ui.page.bdstart_title" data-i18n="ui.page.bdstart">Älteren Batch einreihen</button>
      <button id="bdneu" title="Neu laden" data-i18n-title="ui.page.bdneu_title" data-i18n="ui.page.bdneu">Neu laden</button><button id="bdweg" title="Batch löschen; gebaute Simulationen bleiben erhalten" data-i18n-title="ui.page.bdweg_title" data-i18n="ui.page.bdweg">Löschen</button></div>
     <table id="bdfaelle"></table>
-    <div class="hint adv" data-i18n="ui.page.t_von_hand_starten_oder_auf">Von Hand starten oder auf einem anderen Terminal verfolgen:</div>
+    <div class="hint adv" data-i18n="ui.page.t_von_hand_starten_oder_auf">Warteschlange auf einem Terminal ansehen:</div>
     <pre id="bdbefehl" class="log adv" title="Klick: in die Zwischenablage" data-i18n-title="ui.page.bdbefehl_title"></pre>
-    <div class="hint adv" data-i18n="ui.page.t_batch_protokoll_letzte_zeilen_utc">Batch-Protokoll (letzte Zeilen, UTC):</div>
+    <div class="hint adv" data-i18n="ui.page.t_batch_protokoll_letzte_zeilen_utc">Protokoll der Fälle dieses Batches (letzte Zeilen, UTC):</div>
     <pre id="bdlog" class="log adv"></pre>
-    <details class="adv"><summary class="hint" data-i18n="ui.page.t_startskript_ansehen">Startskript ansehen</summary><pre id="bdskript" class="log" style="max-height:400px"></pre></details>
    </div>
   </details>
   <h3 data-i18n="ui.page.t_simulationen_dieses_standorts">Simulationen dieses Standorts</h3>
@@ -384,8 +383,8 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
 
  <div id="s_protokoll" role="tabpanel" aria-labelledby="simulation-logs" hidden>
   <h3><span data-i18n="ui.runs.log_title">Lauf-Log</span> <span id="logfall" class="hint"></span></h3>
-  <div class="row"><select id="logdatei" title="palmrun.log: PALM; pmeteo.log: dynamischer Treiber; fall_bauen.log: Eingaben; starten.log: Startskript" data-i18n-title="ui.page.logdatei_title">
-   <option>palmrun.log</option><option>pmeteo.log</option><option>fall_bauen.log</option><option>starten.log</option></select>
+  <div class="row"><select id="logdatei" title="palmrun.log: PALM; pmeteo.log: dynamischer Treiber; fall_bauen.log: Eingaben; lauf.log: Laufprozess der Warteschlange; starten.log: Startskript älterer Läufe" data-i18n-title="ui.page.logdatei_title">
+   <option>palmrun.log</option><option>pmeteo.log</option><option>fall_bauen.log</option><option>lauf.log</option><option>starten.log</option></select>
    <button id="logneu" title="Neu laden" data-i18n-title="ui.page.logneu_title" data-i18n="ui.page.logneu">Neu laden</button><button id="logeditor" title="Log im Standardeditor dieses Rechners öffnen (auch per Doppelklick auf den Text)">Im Editor öffnen</button></div>
   <pre id="logtext" class="log" title="Doppelklick: im Standardeditor öffnen">Fall unter „Simulation“ → „Log“ wählen.</pre>
   <h3><span data-i18n="ui.runs.commands">Befehle</span> <span class="hint" data-i18n="ui.page.t_alle_uber_die_oberflache_ausgefuhrten">alle über die Oberfläche ausgeführten Kommandozeilenbefehle, kopierbar</span></h3>
@@ -638,24 +637,25 @@ $('standort').onchange=()=>{verlinkterFall=null;metaCache={};laden(erstesSzenari
 $('referenzarbeit').onclick=()=>$('meinearbeit').click();
 $('meinearbeit').onclick=async()=>{
  if(document.getElementById('arbeitsdialog'))return;
+ const U=(k,de)=>typeof seitentext==='function'?seitentext(k,de):de;   // Sprachmodul (ui.my_work.*)
  const d=document.createElement('dialog');d.id='arbeitsdialog';d.setAttribute('aria-labelledby','arbeitsdialogtitel');
  const knopf=(titel,aktion)=>{const b=document.createElement('button');b.type='button';b.textContent=titel;b.onclick=aktion;return b};
  const text=(tag,inhalt)=>{const e=document.createElement(tag);e.textContent=inhalt;return e};
- const kopf=document.createElement('div'),ueberschrift=text('h2','Meine Arbeit');
+ const kopf=document.createElement('div'),ueberschrift=text('h2',U('ui.my_work.title','Meine Arbeit'));
  kopf.className='row';ueberschrift.id='arbeitsdialogtitel';kopf.append(ueberschrift,knopf((globalThis.kcD??String)('Schließen'),()=>d.close()));d.append(kopf);
- const meld=text('p','Übersicht wird geladen …');meld.setAttribute('role','status');d.append(meld);
+ const meld=text('p',U('ui.my_work.loading','Übersicht wird geladen …'));meld.setAttribute('role','status');d.append(meld);
  d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();
  try{
-  const arbeit=await api('/api/meine-arbeit');meld.textContent=arbeit.raeume.length?'':'Für diesen Zugang ist noch kein Arbeitsbereich verfügbar.';
+  const arbeit=await api('/api/meine-arbeit');meld.textContent=arbeit.raeume.length?'':U('ui.my_work.no_workspace','Für diesen Zugang ist noch kein Arbeitsbereich verfügbar.');
   const rechte=['importieren','exportieren','szenarien_bearbeiten','rechnen'];
   const erlaubt=Object.fromEntries(rechte.map(r=>[r,KCProfil.recht(r)]));
   const v2=KCProfil.aktuell()?.modell===2,beob=KCProfil.aktuell()?.beobachter||KCProfil.aktuell()?.ansicht_als;
   const referenzen=STANDORTE.filter(p=>p.bereich==='referenz'||v2&&!beob&&p.bereich==='legacy');
   if(erlaubt.szenarien_bearbeiten&&referenzen.length&&!beob&&!KCProfil.aktuell()?.nur_zugewiesen){
-   const form=document.createElement('form'),wahl=document.createElement('select'),titel=document.createElement('input'),b=text('button',v2?'Als eigenes Projekt kopieren':'Arbeitsraum anlegen');
-   form.className='row';wahl.setAttribute('aria-label','Referenzstandort');for(const p of referenzen)wahl.add(new Option(p.name||p.id,p.id));
+   const form=document.createElement('form'),wahl=document.createElement('select'),titel=document.createElement('input'),b=text('button',v2?U('ui.page.referenzarbeit','Als eigenes Projekt kopieren'):U('ui.my_work.create_workspace','Arbeitsraum anlegen'));
+   form.className='row';wahl.setAttribute('aria-label',U('ui.my_work.reference_site','Referenzstandort'));for(const p of referenzen)wahl.add(new Option(p.name||p.id,p.id));
    if(referenzen.some(p=>p.id===$('standort').value))wahl.value=$('standort').value;
-   titel.placeholder=v2?'Titel des neuen Projekts':'Titel des Arbeitsraums';titel.setAttribute('aria-label',titel.placeholder);titel.required=true;titel.maxLength=100;
+   titel.placeholder=v2?U('ui.my_work.new_project_title','Titel des neuen Projekts'):U('ui.my_work.workspace_title','Titel des Arbeitsraums');titel.setAttribute('aria-label',titel.placeholder);titel.required=true;titel.maxLength=100;
    form.append(wahl,titel,b);d.append(form);
    form.onsubmit=async e=>{e.preventDefault();b.disabled=true;try{const r=await post('/api/arbeitsraum',{standort:wahl.value,titel:titel.value.trim()});location.hash=new URLSearchParams({standort:r.id}).toString();location.reload()}catch(e){meld.textContent=e.message;b.disabled=false}};
   }
@@ -677,34 +677,34 @@ $('meinearbeit').onclick=async()=>{
     }else meldung((globalThis.kcD??String)('Für diese Simulation sind derzeit keine Ergebnisdaten auswählbar.'),1)
    });
    const s=document.createElement('section');s.append(text('h3',raum.name),knopf((globalThis.kcD??String)('Öffnen'),()=>aktion()));
-   s.append(text('h4','Szenarien'));
+   s.append(text('h4',U('ui.my_work.scenarios','Szenarien')));
    const szListe=document.createElement('ul');s.append(szListe);
    for(const sz of raum.szenarien){
     const li=document.createElement('li');li.append(knopf(sz,()=>aktion(sz)));
     if(erlaubt.exportieren)li.append(' ',knopf((globalThis.kcD??String)('JSON exportieren'),()=>aktion(sz,()=>$('szexport').click())));
     szListe.append(li)
    }
-   if(!raum.szenarien.length)szListe.append(text('li','Noch keine eigenen Szenarien.'));
+   if(!raum.szenarien.length)szListe.append(text('li',U('ui.my_work.no_scenarios','Noch keine eigenen Szenarien.')));
    if(erlaubt.importieren)s.append(knopf((globalThis.kcD??String)('Zum Szenarioimport'),()=>aktion(start,()=>{flaechenWerkzeugOeffnen('s_szenario');$('szname').focus()})));
-   s.append(text('h4','Rezepte und Läufe'));
+   s.append(text('h4',U('ui.my_work.recipes_and_runs','Rezepte und Läufe')));
    const laeufe=document.createElement('ul');s.append(laeufe);
    for(const f of raum.laeufe){
     const li=document.createElement('li');
     if(f.ergebnis)li.append(knopf(f.titel||f.fall,()=>ergebnisOeffnen(f.fall)));
     else if(f.rezept&&erlaubt.rechnen)li.append(knopf(f.titel||f.fall,()=>rezeptOeffnen(f.fall)));
     else li.append(text('span',f.titel||f.fall));
-    li.append(' · '+f.stand);
+    li.append(' · '+U('ui.my_work.stand.'+f.stand,f.stand));
     if(f.ergebnis&&f.rezept&&erlaubt.rechnen)li.append(' ',knopf((globalThis.kcD??String)('Rezept und Modelleingaben'),()=>rezeptOeffnen(f.fall)));
     if(f.ergebniszip&&erlaubt.exportieren){
-     const a=text('a','Ergebnisse als ZIP');a.href='/api/lieferung/ergebnisse?fall='+encodeURIComponent(f.fall);
+     const a=text('a',U('ui.my_work.results_zip','Ergebnisse als ZIP'));a.href='/api/lieferung/ergebnisse?fall='+encodeURIComponent(f.fall);
      li.append(' · ',a)
     }
     laeufe.append(li)
    }
-   if(!raum.laeufe.length)laeufe.append(text('li','Noch keine eigenen Läufe.'));
+   if(!raum.laeufe.length)laeufe.append(text('li',U('ui.my_work.no_runs','Noch keine eigenen Läufe.')));
    d.append(s)
   }
- }catch(e){meld.textContent=e.status===404?'Die Arbeitsübersicht ist auf diesem Webserver noch nicht verfügbar.':e.message}
+ }catch(e){meld.textContent=e.status===404?U('ui.my_work.unavailable','Die Arbeitsübersicht ist auf diesem Webserver noch nicht verfügbar.'):e.message}
 };
 $('projektneu').onclick=()=>{if(!Z)return;const d=document.createElement('div');d.className='schwebend';d.setAttribute('role','dialog');d.style.top='20vh';d.style.width='min(460px,92vw)';
  const st=(STANDORTE.find(x=>x.id===Z.standort)||{}).standort||Z.standort;
@@ -1344,7 +1344,7 @@ async function rechne(nurBauen){if(!rezeptPlan||rezeptPlan.gebaut||rezeptPlan.re
   meldung([`${titel} · ${zustand}`,baeume,...(f.palm_anpassungen||[])].filter(Boolean).join('\n'));
   plan.gebaut=true;await faelleLaden()}catch(e){meldung(e.message,1)}finally{rezeptBeschaeftigt=false;if(rezeptPlan===plan)rezeptAnzeigen(plan)}}
 $('rechnen').onclick=()=>rechne(false);$('nurbauen').onclick=()=>rechne(true);
-const ZUSTAND={geplant:'geplant',gebaut:'vorbereitet',wartet:'wartet auf Kerne / Arbeitsspeicher',laeuft:'läuft',fertig:'fertig',abgebrochen:'abgebrochen',ausgabe_vorhanden:'Ausgabe vorhanden',unbekannt:'?'};
+const ZUSTAND={geplant:'geplant',gebaut:'vorbereitet',wartet:'wartet in der Warteschlange',laeuft:'läuft',fertig:'fertig',abgebrochen:'abgebrochen',ausgabe_vorhanden:'Ausgabe vorhanden',unbekannt:'?'};
 const mitAusgabeListe=()=>faelle.filter(f=>['fertig','ausgabe_vorhanden','laeuft'].includes(f.status.zustand)||(f.status.zustand==='abgebrochen'&&f.status.ausgabe));
 let faelleUhr=null,faelleAnfrage=null,faelleStandort=null,faelleMitErgebnissen=false;
 function faelleLaden(anzeigen=true){
@@ -1488,7 +1488,7 @@ $('batchdazu').onclick=()=>{const sz=[...document.querySelectorAll('#batchszen i
 $('batchanlegen').onclick=async()=>{const name=$('batchname').value.trim();
  if(!batchEintraege.length){meldung(seitentext('msg.batch.no_entries','Batch ohne Einträge.'),1);return}
  try{const d=await post('/api/batch',{name,standort:Z.standort,eintraege:batchEintraege});batchEintraege=[];batchListe();
-  meldung(seitentext('ui.batch.saved','Batch {batch_id} mit {count} Simulationen angelegt. Über „Batch starten“ oder mit dem Startbefehl starten.',{batch_id:d.name,count:d.eintraege.length}));
+  meldung(seitentext('ui.batch.saved','Batch {batch_id} mit {count} Simulationen angelegt und eingereiht.',{batch_id:d.name,count:d.eintraege.length}));
   await batchesLaden();batchZeigen(d.name)}catch(e){meldung(e.message,1)}};
 function batchStatus(batch){
  return batch.laeuft?seitentext('ui.runs.state.laeuft','läuft')
@@ -1511,14 +1511,13 @@ async function batchZeigen(name){clearTimeout(batchUhr);
   const t=st.zustand==='laeuft'&&fs?laufText(fs):st.zustand==='laeuft'?seitentext("ui.batch.building","wird gebaut / pmeteo"):seitentext('ui.runs.state.'+st.zustand,ZUSTAND[st.zustand]||st.zustand);
   const hinweis=laufStatusHinweis(st),bau=hinweis?`<div style="white-space:pre-line">${besc(hinweis)}</div>`:'';
   return `<tr><td>${e.nr}</td><td><b>${besc(e.szenario)}</b><br><span class="hint">${besc(e.fall)}</span></td><td class="hint">${besc(einstText({einstellungen:{antrieb:e.profil,...e.einstellungen}}))}</td><td class="${st.zustand==='abgebrochen'?'fehler':''}">${besc(t)}${bau}</td></tr>`}).join('');
- $('bdbefehl').textContent=`${d.start_befehl}\ntail -f ${d.log}`;
+ $('bdbefehl').textContent=d.start_befehl;
  $('bdlog').textContent=d.log_ende.join('\n')||seitentext("ui.batch.no_log","(noch nichts protokolliert)");$('bdlog').scrollTop=1e9;
- $('bdskript').textContent=d.skript_text;
  if(d.laeuft)batchUhr=setTimeout(()=>{if(batchOffen===name&&$('batchbox').open){batchZeigen(name);faelleLaden(false)}},15000)}
 $('bdneu').onclick=()=>batchOffen&&batchZeigen(batchOffen);
-$('bdbefehl').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($('bdbefehl').textContent.split('\n')[0]).then(()=>meldung((globalThis.kcD??String)('Startbefehl kopiert.')))};
+$('bdbefehl').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($('bdbefehl').textContent).then(()=>meldung(seitentext('ui.js.startbefehl_kopiert','Befehl kopiert.')))};
 $('bdstart').onclick=async()=>{try{const d=await post('/api/batch/start',{name:batchOffen});
- const start=seitentext('ui.batch.started','Batch {batch_id} gestartet.',{batch_id:d.name});
+ const start=seitentext('ui.batch.started','Batch {batch_id} eingereiht.',{batch_id:d.name});
  meldung([start,d.message?.text||d.hinweis].filter(Boolean).join(' '));batchZeigen(batchOffen);batchesLaden();faelleLaden()}catch(e){meldung(e.message,1)}};
 $('bdweg').onclick=async()=>{if(!await frage(seitentext('ui.batch.delete_confirm','Batch {batch_id} löschen? Nie gebaute Fälle werden zurückgenommen. Gebaute Fälle bleiben in der Tabelle.',{batch_id:batchOffen})))return;
  try{const d=await api(`/api/batch?name=${encodeURIComponent(batchOffen)}`,{method:'DELETE'});meldung(seitentext('ui.batch.deleted','Batch {batch_id} gelöscht.',{batch_id:d.geloescht}));

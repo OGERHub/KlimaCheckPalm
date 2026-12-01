@@ -1,6 +1,6 @@
 # Sprachmodul, Meldungen: Warteschlange der Läufe (Prüfbogen 9)
 
-Stand 01.12.2026, zur Durchsicht. Form nach [Prüfbogen 7](sprachmodul-2g-lauf-batch.md). Anlass: Die Laufverwaltung
+Stand 01.12.2026, durchgesehen und freigegeben 01.12.2026 (Englisch einschließlich). Form nach [Prüfbogen 7](sprachmodul-2g-lauf-batch.md). Anlass: Die Laufverwaltung
 wird vereinfacht. Eine Warteschlange mit Abarbeiter ersetzt Startskripte je Batch und Lauf, `starten.pid`, `batch.pid`,
 `ENDE`, die Rechnersperre und die Reservierungstabelle. Die Kern- und RAM-Prüfung (`ressourcen.zulassung`) bleibt
 unverändert, ihre Wartegründe (`msg.run.wait_cores`, `msg.run.wait_ram`) auch. Grundlage gelesen: `batch.py`,
@@ -39,9 +39,9 @@ unverändert, ihre Wartegründe (`msg.run.wait_cores`, `msg.run.wait_ram`) auch.
 
 ## C. Geänderte Texte
 
-| Schlüssel | Deutsch heute | Deutsch neu | Englisch neu (Vorschlag) | OK? |
-|---|---|---|---|---|
-| `msg.batch.delete_while_running` | Der Batch {batch_id} läuft noch. Zuerst mit dem Befehl im Skriptkopf abbrechen. | Der Batch {batch_id} rechnet noch. Zuerst den laufenden Fall abbrechen. | Batch {batch_id} is still computing. Cancel the running case first. | |
+| Schlüssel | Parameter | Deutsch heute | Deutsch neu | Englisch neu (Vorschlag) | OK? |
+|---|---|---|---|---|---|
+| `msg.batch.delete_while_running` | `batch_id` | Der Batch {batch_id} läuft noch. Zuerst mit dem Befehl im Skriptkopf abbrechen. | Der Batch {batch_id} rechnet noch. Zuerst den laufenden Fall abbrechen. | Batch {batch_id} is still computing. Cancel the running case first. | |
 
 ## D. Entfallende Codes
 
@@ -98,3 +98,105 @@ Durchsicht in `en.json` gekommen:
 Offen dazu: `msg.scenario.no_tree_within` sagt weiter „innerhalb von {radius_m} m“, obwohl jetzt die Krone zählt.
 Vorschlag: neuer Code `msg.scenario.no_tree_crown_hit` mit `tree_kind`: „Maßnahme {index}: Der Klick trifft keine Krone
 eines {tree_kind}.“ – oder den Text belassen. Entscheidung offen.
+
+## G. Werkzeugliste (Zweck der Kommandozeilenwerkzeuge), durchgesehen 01.12.2026
+
+Die Werkzeugliste ([werkzeuge.md](../werkzeuge.md)) hat je Werkzeug einen englischen Zweck in
+`web/klimacheck_web/i18n/werkzeuge/en.json`; `test_werkzeuge` verlangt ihn. Die Vorschläge stehen dort, bis sie
+durchgesehen sind. Die Zeilen zu `scripts/ressourcen_starten.py` und `site/batches_kette.sh` entfallen mit den Skripten.
+
+| Werkzeug | Deutsch (werkzeuge.md) | Englisch (Vorschlag) | OK? |
+|---|---|---|---|
+| `web/klimacheck_web/batch.py` (geändert) | Batch ohne Oberfläche anlegen (= Fälle einreihen), ältere Batches einreihen, Status, löschen | Create a batch from the command line (this queues its cases), queue older batches, show the status or delete a batch. | |
+| `web/klimacheck_web/warteschlange.py` (neu) | Warteschlange der Simulationsläufe: ansehen, Protokoll lesen, einreihen, herausnehmen, abbrechen, vorziehen, ohne Webserver abarbeiten | Queue of simulation runs: list it, read the log, queue, remove, cancel or move up a case, process the queue without the web server. | |
+
+## H. Oberfläche und Admin nach dem Umbau, H1–H3 durchgesehen 01.12.2026
+
+Nachgelesen in `static/index.html` (Batchbereich, Laufliste „Meine Arbeit“), `static/pipeline.js` (Adminübersicht),
+`server.py` (`meine_arbeit`). Diese Texte beschreiben noch Startskripte und Ressourcenscheduler oder sind nur deutsch.
+
+### H1. Geänderte Texte
+
+| Schlüssel | Deutsch alt | Deutsch neu | Englisch neu | OK? |
+|---|---|---|---|---|
+| `ui.batch.saved` | Batch {batch_id} mit {count} Simulationen angelegt. Über „Batch starten“ oder mit dem Startbefehl starten. | Batch {batch_id} mit {count} Simulationen angelegt und eingereiht. | Created batch {batch_id} with {count} simulations and added them to the queue. | |
+| `ui.batch.started` | Batch {batch_id} gestartet. | Batch {batch_id} eingereiht. | Batch {batch_id} added to the queue. | |
+| `ui.page.bdstart` | Batch starten | Älteren Batch einreihen | Queue older batch | |
+| `ui.page.bdstart_title` | Fälle im Hintergrund zum Ressourcenscheduler geben; … | Nur für Batches, die vor der Warteschlange angelegt und nie gestartet wurden. Neue Batches werden beim Anlegen eingereiht. | Only for batches that were created before the queue existed and never started. New batches are queued when they are created. | |
+| `ui.page.rechnen_title` | Genau das ausgewählte Rezept bauen und beim Ressourcenscheduler anmelden. | Genau das ausgewählte Rezept bauen und in die Warteschlange einreihen. | Build exactly the selected recipe and add it to the queue. | |
+| `ui.runs.state.wartet` | wartet auf Kerne / Arbeitsspeicher | wartet in der Warteschlange | Waiting in the queue | |
+| `ui.pipeline.status.wartet` | Wartet auf Ressourcen | Wartet in der Warteschlange | Waiting in the queue | |
+| `ui.pipeline.status.geplant` | Batch noch nicht gestartet | Nicht eingereiht (älterer Batch) | Not queued (older batch) | |
+| `ui.js.startbefehl_kopiert` | Startbefehl kopiert. | Befehl kopiert. | Command copied. | |
+
+Grund für „wartet in der Warteschlange“: Ein Fall wartet jetzt auch, weil ein früherer Eintrag noch nicht zugelassen
+ist. Der konkrete Grund steht wie bisher darunter (Codes aus A).
+
+Der Kasten unter dem Batch (`bdbefehl`) zeigt statt Startbefehl und `tail -f` die beiden Befehle
+`… warteschlange liste` und `… warteschlange protokoll`; Befehle bleiben unübersetzt.
+
+### H2. Nur deutsch, neu als Schlüssel: Stand in „Meine Arbeit“
+
+`server.py` (`meine_arbeit`) liefert den Stand bisher als deutschen Text; die Oberfläche zeigt ihn unverändert. Neu
+liefert der Server einen Code `stand`, die Oberfläche setzt den Text ein.
+
+| Schlüssel | Deutsch (wie bisher) | Englisch (Vorschlag) | OK? |
+|---|---|---|---|
+| `ui.my_work.stand.fertig` | Fertig | Complete | |
+| `ui.my_work.stand.teilausgabe` | Teilausgabe vorhanden | Partial output available | |
+| `ui.my_work.stand.abgebrochen` | Abgebrochen | Aborted | |
+| `ui.my_work.stand.eingereiht` | In der Warteschlange (neu) | In the queue | |
+| `ui.my_work.stand.im_batch` | Im Batch vorgesehen (älterer Batch) | Planned in an older batch | |
+| `ui.my_work.stand.gebaut` | Modell gebaut | Model built | |
+| `ui.my_work.stand.rezept` | Rezept gespeichert | Recipe saved | |
+| `ui.my_work.stand.ohne_eingaben` | Fall ohne Eingaben | Case without inputs | |
+
+### H3. Entfallen
+
+| Schlüssel | Grund |
+|---|---|
+| `ui.pipeline.status.batch_offen` | Zustand wird nicht mehr erzeugt |
+| `ui.page.t_startskript_ansehen` | kein Startskript mehr; Abschnitt „Startskript ansehen“ fällt weg |
+
+### H4. Offene Fragen
+
+Entschieden 01.12.2026:
+
+1. `ui.pipeline.paused` und `ui.pipeline.batch_paused` bleiben. Pausieren kommt als Funktion der Warteschlange
+   (bisher: Batchskript per Signal angehalten).
+2. Englische Fassung der Admin-Doku: `docs/laufverwaltung.en.md`, zur Durchsicht.
+3. Ausgaben der Projektwerkzeuge gehören dazu: eigener [Prüfbogen 10](sprachmodul-2j-projektwerkzeuge.md).
+
+### H5. Beim Einbau gefunden: weitere veraltete Texte (eingebaut 01.12.2026; Englisch maschinell, Durchsicht offen)
+
+| Schlüssel | Deutsch alt | Deutsch neu | Englisch neu | OK? |
+|---|---|---|---|---|
+| `ui.page.t_szenarien_ankreuzen_und_mit_den` | … „Batch anlegen“ friert Szenarien und Wetter ein und schreibt ein Startskript mit allen Befehlen im Klartext; es läuft auch ohne Web-Oberfläche weiter. Jeder Schritt steht mit Zeit und Befehl im Batch-Protokoll. | … „Batch anlegen“ friert Szenarien und Wetter ein und reiht die Fälle in die Warteschlange ein; der Webserver rechnet sie der Reihe nach. Jeder Schritt steht mit Zeit und Befehl im Protokoll der Warteschlange. | … “Create batch” freezes scenarios and weather and adds the cases to the queue; the web server runs them in order. Every step is recorded with time and command in the queue log. | |
+| `ui.page.batchanlegen_title` | Fälle reservieren, Szenarien einfrieren, Startskript und Protokoll anlegen (noch nicht starten) | Fälle reservieren, Szenarien einfrieren und in die Warteschlange einreihen | Reserve cases, freeze scenarios and add them to the queue | |
+| `ui.page.t_von_hand_starten_oder_auf` | Von Hand starten oder auf einem anderen Terminal verfolgen: | Warteschlange auf einem Terminal ansehen: | View the queue in a terminal: | |
+| `ui.page.t_batch_protokoll_letzte_zeilen_utc` | Batch-Protokoll (letzte Zeilen, UTC): | Protokoll der Fälle dieses Batches (letzte Zeilen, UTC): | Log of this batch’s cases (last lines, UTC): | |
+| `ui.page.logdatei_title` | palmrun.log: PALM; pmeteo.log: dynamischer Treiber; fall_bauen.log: Eingaben; starten.log: Startskript | palmrun.log: PALM; pmeteo.log: dynamischer Treiber; fall_bauen.log: Eingaben; lauf.log: Laufprozess der Warteschlange; starten.log: Startskript älterer Läufe | palmrun.log: PALM; pmeteo.log: dynamic driver; fall_bauen.log: inputs; lauf.log: queue run process; starten.log: start script of older runs | |
+
+Zur letzten Zeile: Die Abbruchmeldung `msg.run.process_ended_unfinished` verweist auf `lauf.log`, die Logauswahl bot
+diese Datei bisher nicht an. Sie kommt in die Auswahl.
+
+### H6. Dialog „Meine Arbeit“ (eingebaut 01.12.2026; Englisch maschinell, Durchsicht offen)
+
+Bisher feste deutsche Texte in `index.html`. Überschrift und „Als eigenes Projekt kopieren“ nutzen die vorhandenen
+Schlüssel `ui.header.my_work`-Text bzw. `ui.page.referenzarbeit`.
+
+| Schlüssel | Deutsch | Englisch (maschinell) | OK? |
+|---|---|---|---|
+| `ui.my_work.title` | Meine Arbeit | My work | |
+| `ui.my_work.loading` | Übersicht wird geladen … | Loading overview … | |
+| `ui.my_work.no_workspace` | Für diesen Zugang ist noch kein Arbeitsbereich verfügbar. | No workspace is available for this access yet. | |
+| `ui.my_work.create_workspace` | Arbeitsraum anlegen | Create workspace | |
+| `ui.my_work.reference_site` | Referenzstandort | Reference site | |
+| `ui.my_work.new_project_title` | Titel des neuen Projekts | Title of the new project | |
+| `ui.my_work.workspace_title` | Titel des Arbeitsraums | Title of the workspace | |
+| `ui.my_work.scenarios` | Szenarien | Scenarios | |
+| `ui.my_work.no_scenarios` | Noch keine eigenen Szenarien. | No scenarios of your own yet. | |
+| `ui.my_work.recipes_and_runs` | Rezepte und Läufe | Recipes and runs | |
+| `ui.my_work.results_zip` | Ergebnisse als ZIP | Results as ZIP | |
+| `ui.my_work.no_runs` | Noch keine eigenen Läufe. | No runs of your own yet. | |
+| `ui.my_work.unavailable` | Die Arbeitsübersicht ist auf diesem Webserver noch nicht verfügbar. | The work overview is not yet available on this web server. | |

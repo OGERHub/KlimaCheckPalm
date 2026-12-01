@@ -15,10 +15,11 @@ Stand 24.11.2026, Version 1.1.0. Ausführlich: [Anleitung](anleitung.md). Alle S
    was an einer Stelle liegt. „Ansicht“ → **Schattenwurf** zeigt sofort den Schatten zur Uhrzeit
    (mit Abspielen), „Sonnenstunden“ die direkte Sonne über den Tag.
 5. **Simulation planen** in der Mitte öffnen. Wetter wählen, **Fallrezept erstellen und prüfen** und **Mit diesem Rezept starten** wählen. Die Tabelle
-   zeigt Fortschritt und Ortszeit; es läuft immer nur eine Simulation. Ein LES-Tag (9–18 Uhr)
+   zeigt Fortschritt und Ortszeit; wie viele Simulationen gleichzeitig rechnen, hängt von Kernen und RAM des Rechners ab. Ein LES-Tag (9–18 Uhr)
    dauerte auf hal2 (8 Kerne) etwa 5–6 h; andere Rechner messen sich mit dem Burntest selbst.
    **Mehrere Simulationen:** unter „Batch“ Szenarien ankreuzen, hinzufügen, **Batch anlegen**,
-   **Batch starten**. Das Startskript läuft auch ohne Oberfläche; `batch.log` zeigt jeden Befehl.
+   damit sind die Fälle eingereiht. Der Webserver rechnet sie der Reihe nach; das Protokoll der
+   Warteschlange zeigt jeden Befehl.
 6. Rechts unter **Ergebnisse** einen Lauf wählen und den Zeitregler verschieben. Die Karten zeigen gefühlte
    Hitze (UTCI-Klassen), Strahlung auf den Körper (T_mrt), Oberflächentemperatur und Lufttemperatur in
    2 m; mit „Erweitert“ stehen alle Ausgabegrößen von PALM zur Wahl. **Maßnahmen vergleichen**

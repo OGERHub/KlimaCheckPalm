@@ -200,7 +200,8 @@ for sz in ist liebig_plan liebig_gruen; do
 done
 ```
 
-Die Batches rechnen nacheinander (Sperre `.rechner.lock`), auch wenn mehrere gestartet sind. Nach einem
+Alle Fälle stehen in einer Warteschlange und rechnen in der Reihenfolge des Anlegens
+([Laufverwaltung](laufverwaltung.md)). Nach einem
 Abbruch (Neustart, Stromausfall) denselben `faelle`-Aufruf wiederholen: fertige Fälle und Fälle in einem noch
 wartenden oder laufenden Batch werden übersprungen, der Rest kommt in einen neuen Durchgang. Ein abgebrochener
 PALM-Lauf beginnt dabei von vorn (noch kein PALM-Restart). Lange Batchnamen kürzt `projekt.py` auf 32 Zeichen

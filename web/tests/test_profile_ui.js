@@ -58,7 +58,7 @@ async function meineArbeit(lesenUndExportieren, alterServer=false){
   alle(){return [this,...this.children.flatMap(k=>k instanceof Element?k.alle():[])]}
  }
  const knopf=new Element('button'),body=new Element('body');
- const fall={fall:'kc_eigen_ist_1',titel:'Hof · Ist · LES',stand:'Fertig',rezept:true,ergebnis:true,ergebniszip:true};
+ const fall={fall:'kc_eigen_ist_1',titel:'Hof · Ist · LES',stand:'fertig',rezept:true,ergebnis:true,ergebniszip:true};
  const api=async p=>{
   assert.equal(p,'/api/meine-arbeit');
   if(alterServer)throw Object.assign(Error('Not Found'),{status:404});

@@ -7,6 +7,8 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Laufverwaltung: Einzelstarts und Batchfälle stehen in einer gemeinsamen Warteschlange, die ein Abarbeiter im Webserver streng der Reihe nach abarbeitet; Kern- und RAM-Zulassung je Rechner bleiben. Ein Batch wird mit dem Anlegen eingereiht. Warte- und Abbruchgründe sowie das Protokoll sind Meldungscodes und erscheinen in Deutsch oder Englisch. Startskripte je Batch, `batch.pid`, `starten.pid`, `scripts/ressourcen_starten.py` und `site/batches_kette.sh` entfallen. Der Dialog „Meine Arbeit“, die Ausgaben der Projektwerkzeuge (`projekt.py`, `faelle_entfernen.py`, `projekt.sh`, `projekt_neu.sh`, Schalter `--sprache` bzw. `KC_SPRACHE`) und die Admin-Doku laufen zweisprachig; Englisch zunächst maschinell. [Laufverwaltung](docs/laufverwaltung.md) · [Prüfbogen 9](docs/i18n/sprachmodul-2i-warteschlange.md) · [Prüfbogen 10](docs/i18n/sprachmodul-2j-projektwerkzeuge.md)
+
 - Die Laufmappe des Einzelberichts wird ab Schemaversion 4 automatisch aus dem gespeicherten JSON in Deutsch und Englisch erzeugt. Beide Fassungen enthalten den belegten Paketstand, die Wetterherkunft, die Materialgrundlagen und eine Übersicht der Ausgaben. [Laufmappe](spec/run-report.md#laufmappe)
 
 - Fallbau: strukturierte Fachmeldungen in Deutsch und Englisch für Einzel- und Batchläufe. Der Referenzzustand 0.2 bezieht sprachunabhängige Codes für Prüfstatus, Grenzen und Materialursprung in seine Prüfsumme ein. [Fallbau](docs/i18n/sprachmodul-2b-fallbau.md#umsetzung-und-abnahme) · [Referenzzustand](spec/referenzzustand.md)

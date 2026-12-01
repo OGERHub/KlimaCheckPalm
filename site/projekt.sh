@@ -21,10 +21,12 @@ U="${KC_UMGEBUNG:-$HOME/.config/klimacheck/umgebung.sh}"
 # shellcheck disable=SC1090
 [ -f "$U" ] && . "$U"
 PY="${KC_VENV:-$REPO/.venv}/bin/python"
-[ -x "$PY" ] || { echo "projekt.sh: venv fehlt ($PY): bash $REPO/scripts/venv_anlegen.sh" >&2; exit 2; }
+# Texte über das Sprachmodul (KC_SPRACHE); nur Standardbibliothek, daher auch ohne venv mit python3
+txt() { PYTHONPATH="$REPO/web" python3 -m klimacheck_web.sprachmodul "$@"; }
+[ -x "$PY" ] || { txt cli.project_sh.venv_missing "venv=$PY" "command=bash $REPO/scripts/venv_anlegen.sh" >&2; exit 2; }
 if [ $# -eq 0 ]; then
   sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
-  echo; echo "Projekte in ${KC_DATEN:-(KC_DATEN nicht gesetzt)}/projekte:"
+  echo; txt cli.project_sh.projects_in "folder=${KC_DATEN:-$(txt cli.project_sh.kc_daten_unset)}"
   for p in "${KC_DATEN:-/nicht_gesetzt}"/projekte/*/projekt.json; do [ -f "$p" ] && echo "  $(basename "$(dirname "$p")")"; done
   exit 0
 fi

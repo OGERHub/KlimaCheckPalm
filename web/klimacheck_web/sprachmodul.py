@@ -153,3 +153,27 @@ def fallanpassungstexte(fall, sprache=RUECKFALL) -> list[str]:
     return [meldung["text"]["de"] if meldung["code"] == "legacy_text"
             else meldungstext(meldung["code"], meldung["params"], sprache)
             for meldung in fallanpassungen(fall)]
+
+
+def kommandozeilensprache(angabe: str | None = None) -> str:
+    """Sprache für Kommandozeile und Shellprotokolle: --sprache, sonst KC_SPRACHE, sonst Deutsch."""
+    import os
+    wahl = angabe or os.environ.get("KC_SPRACHE") or RUECKFALL
+    return wahl if wahl in sprachen() else RUECKFALL
+
+
+def main(argv=None) -> int:
+    """Text für Shellskripte: python -m klimacheck_web.sprachmodul [--sprache en] <schlüssel> [name=wert …]"""
+    import argparse
+    ap = argparse.ArgumentParser(description="Text aus dem Sprachmodul")
+    ap.add_argument("--sprache")
+    ap.add_argument("schluessel")
+    ap.add_argument("params", nargs="*", help="name=wert")
+    a = ap.parse_args(argv)
+    params = dict(p.split("=", 1) for p in a.params)
+    print(text(a.schluessel, params, kommandozeilensprache(a.sprache)))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

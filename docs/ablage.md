@@ -108,8 +108,8 @@ hat der Server: Nur er rechnet und legt Ergebnisse ab; dezentrale Kopien sind Sp
 | 3 Rohausgabe | `OUTPUT/*.nc`, Treiber, Logs (GB je Fall) | nur Server, `KC_JOBS/<fall>/` | auf Abruf |
 
 - **Schicht 2** schreibt `python -m klimacheck_web.ablegen <fall> --git`, einmalig. Jeder Lauf ruft es nach
-  `FERTIG` selbst auf (Einzelstart und Batch), dazu jeder Batch an seinem Ende und `site/batches_kette.sh` nach
-  jedem Batch der Kette, auch für Batches, die vor 0.9.25 angelegt wurden. Von Hand nachholen:
+  `FERTIG` selbst auf, ob einzeln oder im Batch gestartet ([Laufverwaltung](laufverwaltung.md)). Für Batches,
+  die vor 0.9.25 angelegt wurden, von Hand nachholen:
   `… ablegen --batch <name> --git` (mehrfach), `--projekt <id>` oder `--alle`. Eingetragen werden nur die Dateien dieses Ordners; andere Änderungen im
   Datenordner bleiben unberührt. Damit steht auch die Prüfsumme des Berichts im git.
 - **Schicht 3** übergibt `site/gemeinsam/scripts/lauf_paket.py packen <jobordner>` als tar nach

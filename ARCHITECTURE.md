@@ -178,13 +178,13 @@ Drei Teile sollen getrennt liegen können: der **Webserver** (Oberfläche, Szena
 `KC_BATCHES`) bleibt vorerst der pragmatische Weg und verbindet die Teile.
 
 - **Nächste Stufe:** Webserver und Modellkern auf verschiedenen Rechnern. Die Schnittstelle ist schon
-  weitgehend dateibasiert (Fallrezept, `starten.sh`, `batch.json`, Marker `FERTIG`, `ABGEBROCHEN`, `WARTET`,
-  `BATCH` im Jobordner). Zu lösen sind die Stellen, an denen der Webserver den Rechenrechner als eigenen
-  Rechner voraussetzt:
-  - er startet Läufe selbst (`subprocess.Popen` auf `starten.sh`, `web/klimacheck_web/speicher.py`);
-    künftig legt er einen Auftrag ab, ein Dienst auf dem Rechenrechner startet ihn;
-  - er prüft Läufe über `/proc/<pid>` (`lauf_status`, `aktive_laeufe`); künftig über eine Statusdatei mit
-    Zeitstempel, die der Rechenknoten schreibt;
+  weitgehend dateibasiert (Fallrezept, `batch.json`, Warteschlange `KC_DATEN/warteschlange`, `status.json` und
+  Marker `FERTIG`, `ABGEBROCHEN` im Jobordner; [Laufverwaltung](docs/laufverwaltung.md), seit 01.12.2026). Zu
+  lösen sind die Stellen, an denen der Webserver den Rechenrechner als eigenen Rechner voraussetzt:
+  - der Abarbeiter läuft im Webserver (`web/klimacheck_web/warteschlange.py`); künftig arbeitet ein Dienst auf
+    dem Rechenrechner dieselbe Warteschlange ab;
+  - er prüft Läufe über `status.json` mit Prozessnummer und `/proc/<pid>` (`lauf_status`, `aktive_laeufe`);
+    künftig über einen Zeitstempel, den der Rechenknoten schreibt;
   - er liest den Fortschritt aus dem lokalen palmrun-Arbeitsordner (`KC_PALM_ARBEIT/tmp/*/RUN_CONTROL`);
     künftig spiegelt der Knoten ihn in den Jobordner;
   - die Ressourcenplanung zählt Kerne und Speicher des eigenen Rechners (`core/klimacheck_core/ressourcen.py`)

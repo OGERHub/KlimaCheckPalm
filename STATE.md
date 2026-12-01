@@ -22,6 +22,15 @@ Architektur: [ARCHITECTURE.md](ARCHITECTURE.md), Physik: [SCIENCE.md](SCIENCE.md
 
 Trennung Web/Rechenknoten und Leerprojekt: 1.1 (Branch `getrennter-betrieb` ruht). 1.1 im selben Repository mit getrennten Sprachmodulen für Deutsch und Englisch. Der Projektname lautet KlimaCheck. [ADR 0005](docs/adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md)
 
+## Laufverwaltung 1.1: Warteschlange statt Startskripte (01.12.2026)
+
+Branch `laufverwaltung-1.1` (Worktree `~/dev/klimacheck-lauf`, von `i18n/einzelbericht`). Einzelstarts und Batchfälle
+kommen in eine Warteschlange; ein Abarbeiter im Webserver lässt sie streng der Reihe nach zu, mit der bisherigen
+Kern- und RAM-Prüfung je Rechner. Gründe und Protokoll als Meldungscodes über das Sprachmodul
+([Prüfbogen 9](docs/i18n/sprachmodul-2i-warteschlange.md), freigegeben 01.12.). Entfernt: Startskripte je Batch,
+`batch.pid`, `starten.pid`, `ressourcen_starten.py`, `batches_kette.sh`. Offen: Tests auf hal2, Probelauf Port 8011,
+Dienst umstellen; danach neue Funktionen besprechen. [Laufverwaltung](docs/laufverwaltung.md)
+
 ## Einzelbericht 1.1 (Schicht 3)
 
 Schemaversion 4 ergänzt die Laufmappe. Deutsch und Englisch entstehen beim Ablegen aus demselben JSON mit Paketstand, Wetterherkunft, Materialien und Ausgaben. Die vorhandenen Referenzläufe `kc_liebig_ist_3` und `kc_steinmuehle_ist_ofl_3` wurden erneut als Berichtspakete erzeugt und anhand ihrer Manifeste geprüft. [Laufmappe im Berichtsvertrag](spec/run-report.md#laufmappe) · [Referenzläufe](docs/i18n/roadmap-schicht-3.md#folge-ticket--laufmappe)
@@ -386,7 +395,7 @@ Projekt (KC_DATEN/projekte/<p>)                       Weboberfläche
                      Weboberfläche: Ergebnisse (Maske, 2-m-Diagnosen, UTCI), Differenzen
 ```
 
-Jeder ausgeführte Befehl steht im `batch.log` und im Erweitert-Modus der Weboberfläche.
+Jeder ausgeführte Befehl steht im Protokoll der Warteschlange (`KC_DATEN/warteschlange/protokoll.jsonl`, ältere Batches: `batch.log`) und im Erweitert-Modus der Weboberfläche.
 
 ## Direktlink-Anmeldung
 

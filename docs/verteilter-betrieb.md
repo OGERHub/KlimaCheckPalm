@@ -4,7 +4,8 @@ Konzept, Stand 21.11.2026, zur Abstimmung mit dem Projektleiter. Anlass: Der Hau
 Betrieb soll auf einen kleinen Server umziehen, und Webserver und Modellrechnung sollen auf getrennten Rechnern
 laufen können. Zielbild und Begründung: [ARCHITECTURE](../ARCHITECTURE.md#zielbild-webserver-modellkern-und-nutzerdaten-getrennt-festlegung-21112026).
 Alle Aussagen über den Bestand beruhen auf dem Code von `main` (Stand `ca90e29`); die Fundstellen stehen in
-Abschnitt 4.
+Abschnitt 4. Seit 01.12.2026 gibt es Warteschlange und `status.json` bereits, mit Abarbeiter im Webserver; die
+Marker `WARTET` und `BATCH` und die Startskripte entfallen ([Laufverwaltung](laufverwaltung.md)).
 
 ## 1. Die Einheiten
 
