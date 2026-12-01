@@ -24,12 +24,13 @@ Trennung Web/Rechenknoten und Leerprojekt: 1.1 (Branch `getrennter-betrieb` ruht
 
 ## Laufverwaltung 1.1: Warteschlange statt Startskripte (01.12.2026)
 
-Branch `laufverwaltung-1.1` (Worktree `~/dev/klimacheck-lauf`, von `i18n/einzelbericht`). Einzelstarts und Batchfälle
+In `i18n/einzelbericht` seit `6f14c4d` (aus Branch `laufverwaltung-1.1`); der Dienst 8008 läuft darauf. Einzelstarts und Batchfälle
 kommen in eine Warteschlange; ein Abarbeiter im Webserver lässt sie streng der Reihe nach zu, mit der bisherigen
 Kern- und RAM-Prüfung je Rechner. Gründe und Protokoll als Meldungscodes über das Sprachmodul
 ([Prüfbogen 9](docs/i18n/sprachmodul-2i-warteschlange.md), freigegeben 01.12.). Entfernt: Startskripte je Batch,
-`batch.pid`, `starten.pid`, `ressourcen_starten.py`, `batches_kette.sh`. Offen: Tests auf hal2, Probelauf Port 8011,
-Dienst umstellen; danach neue Funktionen besprechen. [Laufverwaltung](docs/laufverwaltung.md)
+`batch.pid`, `starten.pid`, `ressourcen_starten.py`, `batches_kette.sh`. Probelauf auf hal2: zwei Läufe à 8 Kerne
+parallel, Abbrechen über die Laufliste. Offen, allen voran die Zusammenführung mit `main` (Getrennter Betrieb):
+[Übergabe 01.12.2026](docs/uebergabe-laufverwaltung.md). [Laufverwaltung](docs/laufverwaltung.md)
 
 ## Einzelbericht 1.1 (Schicht 3)
 
