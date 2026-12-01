@@ -449,21 +449,21 @@ def export_schritt(r: dict, trocken: bool) -> int:
 
 
 def main(argv=None) -> int:
-    a = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    a.add_argument("projekt", help="Name oder Pfad zur projekt.json")
-    a.add_argument("schritt", nargs="?", default="status", choices=SCHRITTE)
-    a.add_argument("--trocken", action="store_true")
-    a.add_argument("--rechnung", help="faelle: nur diese Rechnung (Batch <batch>_<rechnung>), z. B. erst die kurzen "
-                   "Oberflächenläufe")
-    a.add_argument("--klima", help="faelle: nur diese Klimabedingung, z. B. messung_20260627")
-    a.add_argument("--szenario", help="faelle: nur dieses Szenario (ist oder eine Variante), z. B. für Rauschläufe")
-    a.add_argument("--sprache", choices=("de", "en"), help="Sprache der Ausgaben (Vorgabe KC_SPRACHE, sonst de)")
-    o, rest = a.parse_known_args(argv)
     global SPRACHE
     from klimacheck_web import sprachmodul
+    SPRACHE = sprachmodul.argv_sprache(argv)
+    a = argparse.ArgumentParser(description=T("cli.help.project"))
+    a.add_argument("projekt", help=T("cli.help.project_name"))
+    a.add_argument("schritt", nargs="?", default="status", choices=SCHRITTE, help=T("cli.help.project_step"))
+    a.add_argument("--trocken", action="store_true", help=T("cli.help.dry_run"))
+    a.add_argument("--rechnung", help=T("cli.help.project_profile"))
+    a.add_argument("--klima", help=T("cli.help.project_weather"))
+    a.add_argument("--szenario", help=T("cli.help.project_scenario"))
+    a.add_argument("--sprache", choices=("de", "en"), help=T("cli.help.language"))
+    o, rest = a.parse_known_args(argv)
     SPRACHE = sprachmodul.kommandozeilensprache(o.sprache)
     if rest and o.schritt not in STANDORT_SCHRITTE:
-        a.error(f"unbekannte Angaben: {' '.join(rest)}")
+        a.error(T("cli.help.unknown_arguments", arguments=" ".join(rest)))
     r = lies(o.projekt, voll=o.schritt not in STANDORT_SCHRITTE + ("basis",))
     print(T("cli.project.header", project=r["name"], folder=r["_ordner"], title=r.get("titel", "")))
     if o.schritt in ("status", "vergleich"):

@@ -12,7 +12,9 @@ mkdir -p "$KC_DATEN/projekte" "$KC_DATEN/gemeinsam/klima/meteo" "$KC_DATEN/paket
 ZUGANG=${KC_ZUGANG:-$(sed -n "s/^export KC_ZUGANG='\(.*\)'$/\1/p" "$KC_UMGEBUNG" 2>/dev/null || true)}
 [ -n "$ZUGANG" ] || ZUGANG=$(python3 -c 'import secrets; print(secrets.token_urlsafe(18))')
 # Von Hand gesetzte Betriebs- und Schlüsselzeilen bleiben erhalten (die Datei wird sonst neu geschrieben).
-BEHALTEN=$(grep -E "^export (KC_PUBLIC_MODE|KC_HOST|KC_PORT|KC_ADMIN_PASSWORT|KC_ADMIN_PASSWORT_HASH|KC_SITZUNG_SCHLUESSEL)=" "$KC_UMGEBUNG" 2>/dev/null || true)
+BEHALTEN=$(grep -E "^export (KC_PUBLIC_MODE|KC_HOST|KC_PORT|KC_ADMIN_PASSWORT|KC_ADMIN_PASSWORT_HASH|KC_SITZUNG_SCHLUESSEL|KC_SPRACHE)=" "$KC_UMGEBUNG" 2>/dev/null || true)
+# Sprache der Kommandozeile und Shellprotokolle (de, en; docs/laufverwaltung.md); Oberfläche wählt selbst
+grep -q "^export KC_SPRACHE=" <<<"$BEHALTEN" || BEHALTEN="$BEHALTEN"$'\n'"export KC_SPRACHE='${KC_SPRACHE:-de}'"
 grep -q "^export KC_SITZUNG_SCHLUESSEL=" <<<"$BEHALTEN" || \
   BEHALTEN="$BEHALTEN"$'\n'"export KC_SITZUNG_SCHLUESSEL='$(python3 -c 'import secrets; print(secrets.token_urlsafe(36))')'"
 umask 077

@@ -128,20 +128,21 @@ def tmp_verwaist(los: bool) -> None:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("faelle", nargs="*")
-    ap.add_argument("--tmp-verwaist", action="store_true")
-    ap.add_argument("--ausfuehren", action="store_true")
-    ap.add_argument("--sprache", choices=("de", "en"), help="Sprache der Ausgaben (Vorgabe KC_SPRACHE, sonst de)")
-    a = ap.parse_args()
     global SPRACHE
+    SPRACHE = sprachmodul.argv_sprache()
+    ap = argparse.ArgumentParser(description=T("cli.help.cleanup"))
+    ap.add_argument("faelle", nargs="*", help=T("cli.help.cleanup_cases"))
+    ap.add_argument("--tmp-verwaist", action="store_true", help=T("cli.help.cleanup_tmp"))
+    ap.add_argument("--ausfuehren", action="store_true", help=T("cli.help.cleanup_execute"))
+    ap.add_argument("--sprache", choices=("de", "en"), help=T("cli.help.language"))
+    a = ap.parse_args()
     SPRACHE = sprachmodul.kommandozeilensprache(a.sprache)
     if a.faelle:
         entfernen(a.faelle, a.ausfuehren)
     if a.tmp_verwaist:
         tmp_verwaist(a.ausfuehren)
     if not a.faelle and not a.tmp_verwaist:
-        ap.error("Fälle oder --tmp-verwaist angeben")
+        ap.error(T("cli.help.cleanup_nothing"))
     return 0
 
 

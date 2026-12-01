@@ -278,12 +278,24 @@ def main(argv=None) -> None:
     loeschen <name> (Batchordner und nie gebaute Fallordner; gebaute Fälle bleiben)
     datei.json = {"name": ..., "standort": ..., "eintraege": [{"szenario": ..., "einstellungen": {...}}]}"""
     import argparse
-    from .speicher import Speicher
-    ap = argparse.ArgumentParser(description="KlimaCheck-Batch anlegen, starten, Status")
+    from . import sprachmodul
+    s = sprachmodul.argv_sprache(argv)
+    ap = argparse.ArgumentParser(description=sprachmodul.text("cli.help.batch", sprache=s))
     ap.add_argument("befehl", choices=("anlegen", "starten", "status", "liste", "loeschen"))
-    ap.add_argument("ziel", nargs="?", help="JSON-Datei (anlegen) oder Batchname")
+    ap.add_argument("ziel", nargs="?", help=sprachmodul.text("cli.help.batch_target", sprache=s))
+    ap.add_argument("--sprache", choices=("de", "en"), help=sprachmodul.text("cli.help.language", sprache=s))
     a = ap.parse_args(argv)
-    ws.umgebung_laden()                          # wie web/starten.sh; meldet Quelle (docs/laufverwaltung.md)
+    ws.umgebung_laden(sprache=a.sprache)         # wie web/starten.sh; meldet Quelle (docs/laufverwaltung.md)
+    s = sprachmodul.kommandozeilensprache(a.sprache)
+    try:
+        _ausfuehren(a)
+    except Meldung as m:                         # Meldung in der gewählten Sprache statt Traceback
+        print(sprachmodul.meldungstext(m.code, m.params, s), file=sys.stderr)
+        raise SystemExit(1)
+
+
+def _ausfuehren(a) -> None:
+    from .speicher import Speicher
     sp = Speicher()
     bt = Batches(sp, sp.k.batches)
     if a.befehl == "liste":

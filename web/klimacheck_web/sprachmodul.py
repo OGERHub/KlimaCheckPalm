@@ -162,13 +162,26 @@ def kommandozeilensprache(angabe: str | None = None) -> str:
     return wahl if wahl in sprachen() else RUECKFALL
 
 
+def argv_sprache(argv=None) -> str:
+    """Sprache für Hilfetexte, bevor argparse läuft: --sprache X in argv, sonst KC_SPRACHE, sonst Deutsch."""
+    import sys
+    a = list(sys.argv[1:] if argv is None else argv)
+    for i, x in enumerate(a):
+        if x == "--sprache" and i + 1 < len(a):
+            return kommandozeilensprache(a[i + 1])
+        if x.startswith("--sprache="):
+            return kommandozeilensprache(x.split("=", 1)[1])
+    return kommandozeilensprache()
+
+
 def main(argv=None) -> int:
     """Text für Shellskripte: python -m klimacheck_web.sprachmodul [--sprache en] <schlüssel> [name=wert …]"""
     import argparse
-    ap = argparse.ArgumentParser(description="Text aus dem Sprachmodul")
-    ap.add_argument("--sprache")
-    ap.add_argument("schluessel")
-    ap.add_argument("params", nargs="*", help="name=wert")
+    s = argv_sprache(argv)
+    ap = argparse.ArgumentParser(description=text("cli.help.sprachmodul", sprache=s))
+    ap.add_argument("--sprache", help=text("cli.help.language", sprache=s))
+    ap.add_argument("schluessel", help=text("cli.help.key", sprache=s))
+    ap.add_argument("params", nargs="*", help=text("cli.help.params", sprache=s))
     a = ap.parse_args(argv)
     params = dict(p.split("=", 1) for p in a.params)
     print(text(a.schluessel, params, kommandozeilensprache(a.sprache)))

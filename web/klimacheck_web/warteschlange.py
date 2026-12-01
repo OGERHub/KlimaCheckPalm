@@ -405,7 +405,7 @@ def im_hintergrund(k) -> threading.Thread:
 DOKU = "docs/laufverwaltung.md"
 
 
-def umgebung_laden(melden: bool = True, sprache: str = "de") -> dict:
+def umgebung_laden(melden: bool = True, sprache: str | None = None) -> dict:
     """Umgebungsdatei wie web/starten.sh lesen (KC_UMGEBUNG, sonst ~/.config/klimacheck/umgebung.sh).
 
     Werte, die schon in der Umgebung stehen, gewinnen. Gemeldet werden nur Dateiname, Namen der gesetzten
@@ -423,6 +423,7 @@ def umgebung_laden(melden: bool = True, sprache: str = "de") -> dict:
     if melden:
         from . import sprachmodul
         from .speicher import Konfig
+        sprache = sprachmodul.kommandozeilensprache(sprache)   # KC_SPRACHE kann aus der Datei kommen
         werte = {"file": str(datei), "queue_dir": str(ordner(Konfig())), "doc": DOKU}
         if datei.is_file():
             print(sprachmodul.text("cli.env.loaded", {**werte, "names": ", ".join(sorted(gesetzt)) or "–"}, sprache),
@@ -434,18 +435,22 @@ def umgebung_laden(melden: bool = True, sprache: str = "de") -> dict:
 
 def main(argv=None) -> int:
     import argparse
-    ap = argparse.ArgumentParser(description="Warteschlange der Simulationsläufe")
+    from . import sprachmodul
+    s = sprachmodul.argv_sprache(argv)
+    T = lambda k: sprachmodul.text(k, sprache=s)        # noqa: E731
+    ap = argparse.ArgumentParser(description=T("cli.help.queue"))
     ap.add_argument("befehl", choices=("liste", "protokoll", "abarbeiten", "durchgang", "lauf", "einreihen",
                                        "entfernen", "abbrechen", "vorn"))
-    ap.add_argument("fall", nargs="?")
-    ap.add_argument("--konfig", type=Path, help="vom Abarbeiter geschriebene Konfiguration (Befehl lauf)")
-    ap.add_argument("-n", type=int, default=30, help="Zeilen (Befehl protokoll)")
-    ap.add_argument("--sprache", choices=("de", "en"), default="de", help="Sprache der Ausgaben (Sprachmodul)")
+    ap.add_argument("fall", nargs="?", help=T("cli.help.case"))
+    ap.add_argument("--konfig", type=Path, help=T("cli.help.queue_config"))
+    ap.add_argument("-n", type=int, default=30, help=T("cli.help.lines"))
+    ap.add_argument("--sprache", choices=("de", "en"), help=T("cli.help.language"))
     a = ap.parse_args(argv)
     from dataclasses import fields
     from .speicher import Konfig
     if not a.konfig:
         umgebung_laden(sprache=a.sprache)
+    a.sprache = sprachmodul.kommandozeilensprache(a.sprache)
     if a.konfig:
         werte = json.loads(a.konfig.read_text(encoding="utf-8"))
         k = Konfig(**{f.name: (Path(werte[f.name]) if f.type in ("Path", Path) else werte[f.name])
@@ -469,7 +474,7 @@ def main(argv=None) -> int:
         durchgang(k)
         return 0
     if not a.fall:
-        ap.error("Fall fehlt")
+        ap.error(T("cli.help.case_missing"))
     if a.befehl == "lauf":
         return lauf(k, a.fall)
     try:
