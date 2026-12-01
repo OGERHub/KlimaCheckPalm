@@ -209,6 +209,39 @@ class ZugangsmodellZwei(unittest.TestCase):
         self.assertEqual(len(z['massnahmen']), 1)
         self.assertEqual(self.req('GET', '/api/zustand?standort=schule&szenario=ist', cookie=g)[2]['massnahmen'], [])
 
+    def test_eigentuemer_kopiert_bei_zusaetzlicher_szenariofreigabe(self):
+        self.h.sp.neues_szenario('fremd', 'west')
+        konto = self.anmelden('eigner')
+        _, _, admin = self.req('GET', '/api/admin/zugaenge', admin=True)
+        freigabe = {'projekt': 'fremd', 'login': 'eigner', 'sichtbar': ['west'], 'bearbeitbar': ['west']}
+        code, _, admin = self.req('POST', '/api/admin/zugaenge', {
+            'aktion': 'projekt_szenarien_setzen', 'daten': freigabe, 'revision': admin['revision'],
+        }, admin=True)
+        self.assertEqual(code, 200, admin)
+
+        def projektbereich():
+            code, _, liste = self.req('GET', '/api/standorte', cookie=konto)
+            self.assertEqual(code, 200, liste)
+            return next(p['bereich'] for p in liste if p['id'] == 'fremd')
+
+        self.assertEqual(projektbereich(), 'meine_arbeit')
+        self.assertEqual(self.req('GET', '/api/zustand?standort=fremd&szenario=ist', cookie=konto)[0], 200)
+        kopie = {'standort': 'fremd', 'name': 'west_kopie', 'kopie_von': 'west'}
+        code, _, zustand = self.req('POST', '/api/szenario', kopie, cookie=konto)
+        self.assertEqual(code, 200, zustand)
+        self.assertEqual(zustand['szenario'], 'west_kopie')
+
+        code, _, admin = self.req('GET', '/api/admin/zugaenge', admin=True)
+        self.assertEqual(code, 200, admin)
+        code, _, begrenzt = self.req('POST', '/api/admin/zugaenge', {
+            'aktion': 'zugang_aendern', 'daten': {'login': 'eigner', 'nur_zugewiesen': True},
+            'revision': admin['revision'],
+        }, admin=True)
+        self.assertEqual(code, 200, begrenzt)
+        self.assertEqual(projektbereich(), 'zugewiesen')
+        self.assertEqual(self.req('GET', '/api/zustand?standort=fremd&szenario=ist', cookie=konto)[0], 403)
+        self.assertEqual(self.req('POST', '/api/szenario', {**kopie, 'name': 'zweite'}, cookie=konto)[0], 403)
+
     def test_projektfreigabe_start_und_getrennte_szenariorechte(self):
         p = self.h.d['profile']['unterricht']
         p['rechte'] = list(dict.fromkeys([*p['rechte'], 'exportieren', 'importieren']))

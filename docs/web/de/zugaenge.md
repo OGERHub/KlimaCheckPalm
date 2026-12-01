@@ -98,13 +98,13 @@ jeweiligen Projekt. Er soll **Z** bearbeiten und in **P17** starten.
    Bearbeiten beim normalen Login mit einem Profil, das **Szenarien bearbeiten** erlaubt,
    und ausgeschaltetem **Beob.**-Schalter.
 
-Die gezielte Freigabe bestimmt für das gewählte Projekt die Rechte dieses Zugangs. Die
-Zugänge anderer Personen und die Projektzuordnung des Eigentümers bleiben erhalten. Mit
-**Nur zugewiesene Projekte** enthält die Auswahl ausschließlich die gezielt freigegebenen
-Projekte. Für Zugänge mit Standardzugriff gelten zusätzlich die klassischen Ist-Freigaben
-und Legacy. Wenn du die gezielte Freigabe entfernst, indem du alle Sichtbar-Häkchen löschst,
-fällt der Zugang für dieses Projekt auf seine Standardregeln zurück. Im eingegrenzten Modus
-verschwindet das Projekt aus der Liste.
+Im Standardzugriff gilt im eigenen Projekt die Eigentümerrolle auch bei einer zusätzlichen
+Szenariofreigabe. Für fremde Projekte bestimmt die gezielte Freigabe, welche Szenarien sichtbar
+oder bearbeitbar sind. Mit **Nur zugewiesene Projekte** gilt diese Einschränkung auch im eigenen
+Projekt, und die Projektliste enthält ausschließlich gezielt freigegebene Projekte. Im Standardzugriff
+gelten außerdem die klassischen Ist-Freigaben und Legacy. Wenn du alle Sichtbar-Häkchen löschst
+und speicherst, greift im Standardzugriff wieder die sonstige Projektrolle. Im Modus **Nur zugewiesene
+Projekte** verschwindet das Projekt aus der Liste.
 
 **Bearbeitbar** erlaubt das Ändern von Beschreibung und Lernziel sowie das Setzen und
 Zurücknehmen von Maßnahmen im ausgewählten Szenario. Diese Freigabe hält das Original im

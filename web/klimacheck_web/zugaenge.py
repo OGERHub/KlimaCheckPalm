@@ -172,14 +172,15 @@ def projekt(d: dict, sid: str) -> dict:
 def rolle(d: dict, z: dict, sid: str) -> str | None:
     """Beziehung eines Zugangs zu einem Projekt."""
     p = projekt(d, sid)
-    if z["id"] in p.get("szenariofreigaben", {}):
-        return "zugewiesen"
+    zugewiesen = z["id"] in p.get("szenariofreigaben", {})
     if z.get("nur_zugewiesen"):
-        return None
+        return "zugewiesen" if zugewiesen else None
     if sid == d["legacy"]["projekt"]:
         return "legacy"
     if p.get("eigentuemer") == z["id"]:
         return "eigentum"
+    if zugewiesen:
+        return "zugewiesen"
     f = p.get("freigabe", "keine")
     if f == "alle" or (f == "bereich" and p.get("bereich", HAUPT) == z.get("bereich", HAUPT)):
         return "vorlage"
