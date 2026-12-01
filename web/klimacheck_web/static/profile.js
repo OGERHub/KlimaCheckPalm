@@ -89,7 +89,8 @@ var KCProfil = (() => {
    if(gefuehrt()&&['p3d','p3dweg'].includes(e.dataset.w))e.classList.remove('adv');
   });
   const zuordnung={projektneu:'projekte_verwalten',szneu:'szenarien_bearbeiten',zurueck:'szenarien_bearbeiten',szbeschreiben:'szenarien_bearbeiten',szloeschen:'szenarien_bearbeiten',szexport:'exportieren',szimport:'importieren',qgisexport:'exportieren',lieferknopf:'exportieren',rechnen:'rechnen',nurbauen:'rechnen',rezeptneu:'rechnen',batchbox:'batch',antriebspeichern:'wetter_bearbeiten',planknopf:'plaene_hochladen'};
-  const bereich=elem('standort').selectedOptions[0]?.dataset.bereich;
+  const projektwahl=elem('standort').selectedOptions[0];
+  const bereich=projektwahl?.dataset.bereich;
   const referenz=stand.konto&&(bereich==='referenz'||!!stand.beobachter||!!stand.ansicht_als);   // Zugangsmodell 2: nur lesend
   const zugewiesen=bereich==='zugewiesen';
   const referenzAktionen=['szneu','szimport','batchbox','rechnen','nurbauen','rezeptneu'];
@@ -99,9 +100,9 @@ var KCProfil = (() => {
        ||((referenz||zugewiesen)&&referenzAktionen.includes(id))||(zugewiesen&&id==='szloeschen'));
   });
   weg(elem('antriebname'),stand.konto);
-  const neuesSzenario=sicher&&!referenz&&!zugewiesen;
+  const neuesSzenario=!!projektwahl&&sicher&&!referenz&&!zugewiesen;
   const kopieAnlegen=neuesSzenario&&recht('szenarien_bearbeiten');
-  weg(elem('szneueinstellungen'),!kopieAnlegen&&!(neuesSzenario&&recht('importieren')));
+  if(elem('szneueinstellungen'))elem('szneueinstellungen').hidden=!kopieAnlegen&&!(neuesSzenario&&recht('importieren'));
   if(elem('szversionskopie'))elem('szversionskopie').hidden=!kopieAnlegen||elem('szversionenladen').disabled;
   if(elem('szzuweisungshinweis'))elem('szzuweisungshinweis').hidden=!zugewiesen;
   if(elem('referenzhinweis'))elem('referenzhinweis').hidden=!(referenz&&!zugewiesen&&!stand.nur_zugewiesen&&recht('szenarien_bearbeiten'));

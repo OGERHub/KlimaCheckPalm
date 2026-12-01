@@ -125,8 +125,12 @@ async function meineArbeit(lesenUndExportieren, alterServer=false){
   recht:r=>rechte.has(r),weg:(e,an)=>{if(e){if(an)e.klassen.add('profil-weg');else e.klassen.delete('profil-weg')}},
   document:{querySelectorAll:()=>[]},aktiv:()=>true,auswahl:()=>true,hatLernpfad:()=>false};
  vm.createContext(c);vm.runInContext(sichtbarkeit,c);
- const angelegt=()=>!elem('szneueinstellungen').klassen.has('profil-weg')&&!elem('szneu').klassen.has('profil-weg');
+ const html=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/index.html'),'utf8');
+ assert.match(html,/<div id="szneueinstellungen" hidden>/);
+ const angelegt=()=>!elem('szneueinstellungen').hidden&&!elem('szneu').klassen.has('profil-weg');
  const bereich=auswahl=>{elem('standort').selectedOptions=[{dataset:{bereich:auswahl}}];c.sichtbarkeit()};
+ c.sichtbarkeit();
+ assert.equal(angelegt(),false,'Das geladene Profil allein schaltet das Formular noch nicht sichtbar');
  bereich('zugewiesen');
  assert.equal(angelegt(),false);
  assert.equal(elem('szversionskopie').hidden,true);
@@ -144,6 +148,6 @@ async function meineArbeit(lesenUndExportieren, alterServer=false){
  rechte.delete('szenarien_bearbeiten');
  bereich('meine_arbeit');
  assert.equal(angelegt(),false);
- assert.equal(elem('szneueinstellungen').klassen.has('profil-weg'),false,'Name, Typ und Tags bleiben für den erlaubten Import sichtbar');
+ assert.equal(elem('szneueinstellungen').hidden,false,'Name, Typ und Tags bleiben für den erlaubten Import sichtbar');
  console.log('Szenario-UI: Anlegen und Versionskopie in eigenen und zugewiesenen Projekten geprüft.');
 }
