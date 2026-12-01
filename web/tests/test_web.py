@@ -476,9 +476,12 @@ class AntriebUndLauf(unittest.TestCase):
     def test_belegt_schon_in_pmeteo_phase(self):
         import os
         job = self.r / "jobs" / "kc_hof_ist_2"; job.mkdir(parents=True)
-        (job / "starten.pid").write_text(str(os.getpid()))                   # lebender Prozess, noch kein RUN_CONTROL
+        from klimacheck_web import warteschlange as ws
+        from klimacheck_core.ressourcen import prozesskennung
+        # Laufprozess der Warteschlange lebt, noch kein RUN_CONTROL (Fallbau oder pmeteo)
+        ws.status_setzen(job, zustand="building", pid=os.getpid(), pid_start=prozesskennung(os.getpid()))
         self.assertEqual(self.sp.aktive_laeufe(), ["kc_hof_ist_2"])
-        (job / "FERTIG").write_text("")
+        ws.status_setzen(job, zustand="done")
         self.assertEqual(self.sp.aktive_laeufe(), [])
 
 

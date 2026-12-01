@@ -378,19 +378,25 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Stando
                                "Szenario: geplant" + (f" ({m['art']})" if m.get("art") else "")))
             bericht.append({"nr": i, "typ": "baum"})
         elif m["typ"] == "palm_baum_entfernen":
+            # Treffer: Klick innerhalb der gezeichneten Krone (Radius aus palm_baum.aufgeloest wie in der Karte),
+            # mindestens 2 m um den Stamm; bei mehreren Treffern der nächste Stamm.
+            from .palm_baum import aufgeloest
             d = [np.hypot(p["x"] - m["x"], p["y"] - m["y"]) for p in pflanzen]
-            if not d or min(d) > 2.0:
+            treffer = [j for j, p in enumerate(pflanzen) if d[j] <= max(2.0, aufgeloest(p)[0]["kronendurchmesser"] / 2)]
+            if not treffer:
                 raise Meldung("msg.scenario.no_tree_within", f"Maßnahme {i}: kein PALM-Baum innerhalb von 2 m",
                               index=i + 1, radius_m=2, tree_kind="palm_tree")
-            weg = pflanzen.pop(int(np.argmin(d)))
+            weg = pflanzen.pop(min(treffer, key=lambda j: d[j]))
             bericht.append({"nr": i, "typ": "palm_baum_entfernen", "baum": [weg["x"], weg["y"], weg["gattung"]]})
         else:
             if not baeume:
                 raise Meldung("msg.scenario.no_tree_present", f"Maßnahme {i}: kein Baum vorhanden",
                               index=i + 1)
             d = [np.hypot(b.x - m["x"], b.y - m["y"]) for b in baeume]
-            j = int(np.argmin(d))
-            if d[j] > max(1.0, s.zelle):
+            # Treffer: Klick innerhalb der Krone, mindestens max(1 m, Zellweite) um den Stamm; nächster Stamm zuerst
+            treffer = [k for k, b in enumerate(baeume) if d[k] <= max(1.0, s.zelle, b.kronenradius)]
+            j = min(treffer, key=lambda k: d[k]) if treffer else int(np.argmin(d))
+            if not treffer:
                 raise Meldung("msg.scenario.no_tree_within", f"Maßnahme {i}: kein Baum innerhalb von {max(1.0, s.zelle)} m",
                               index=i + 1, radius_m=max(1.0, s.zelle), tree_kind="tree")
             weg = baeume.pop(j)

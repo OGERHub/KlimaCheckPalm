@@ -137,7 +137,7 @@ class NutzerAPI(unittest.TestCase):
         self.assertEqual(self.req('GET', '/api/lauf?fall=kc_hof_ist_2', cookie=ca)[0], 200)
         arbeit = self.req('GET', '/api/meine-arbeit', cookie=ca)[2]
         self.assertEqual(arbeit['raeume'][0]['szenarien'], ['variante'])
-        self.assertEqual(arbeit['raeume'][0]['laeufe'][0]['stand'], 'Fertig')
+        self.assertEqual(arbeit['raeume'][0]['laeufe'][0]['stand'], 'fertig')   # Code, Text über ui.my_work.stand.*
         self.assertTrue(arbeit['raeume'][0]['laeufe'][0]['ergebnis'])
         self.assertFalse(arbeit['raeume'][0]['laeufe'][0]['ergebniszip'])
         ablage = self.h.sp.daten / 'projekte' / sid / 'ergebnisse' / 'kc_hof_ist_2'

@@ -82,4 +82,6 @@ case "$HOST" in
 esac
 # Bei einem harten Absturz (z. B. in einer C-Bibliothek) den Python-Stack ausgeben statt still zu enden
 export PYTHONFAULTHANDLER=1
+# Abarbeiter der Warteschlange im Serverprozess (docs/laufverwaltung.md); KC_ABARBEITER=0 schaltet ihn ab
+export KC_ABARBEITER=${KC_ABARBEITER:-1}
 exec "$PY" -m uvicorn klimacheck_web.server:app --app-dir . --host "$HOST" --port "$PORT"

@@ -3,8 +3,9 @@
 Konzept, Stand 21.11.2026, zur Abstimmung mit dem Projektleiter. Anlass: Der Hauptserver ist ausgefallen; der
 Betrieb soll auf einen kleinen Server umziehen, und Webserver und Modellrechnung sollen auf getrennten Rechnern
 laufen können. Zielbild und Begründung: [ARCHITECTURE](../ARCHITECTURE.md#zielbild-webserver-modellkern-und-nutzerdaten-getrennt-festlegung-21112026).
-Alle Aussagen über den Bestand beruhen auf dem Code von `main` (Stand `ca90e29`); die Fundstellen stehen in
-Abschnitt 4.
+Der Einzelrechnerbetrieb verwendet seit 01.12.2026 eine lokale Warteschlange mit `status.json` und einem
+Abarbeiter im Webserver. Im getrennten Betrieb übernimmt der Rechenknoten Fallbau und Einzelstart aus den
+signierten Auftragsdateien in der gemeinsamen Ablage. [Lokale Laufverwaltung](laufverwaltung.md)
 
 ## 1. Die Einheiten
 

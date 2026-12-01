@@ -5,8 +5,8 @@ import argparse
 import hashlib
 import json
 import re
-import shlex
 import subprocess
+import sys
 import tempfile
 import time
 import uuid
@@ -24,6 +24,15 @@ HASH = re.compile(r"[0-9a-f]{64}")
 def nicht_verfuegbar() -> Meldung:
     return Meldung("msg.run.not_available_in_web_role",
                    "Dieser Befehl ist im getrennten Betrieb noch nicht verfügbar")
+
+
+def ressourcen_befehl(k, fall, job, befehl):
+    """Fallbau und Rechenstart reservieren Ressourcen auf demselben Knoten."""
+    skript = Path(__file__).resolve().parents[2] / "scripts" / "ressourcen_starten.py"
+    return [sys.executable, str(skript), "--ordner", str(k.batches / ".ressourcen"),
+            "--key", str(job.resolve()), "--kerne", str(ressourcen.kernanforderung(k.palmrun_optionen)),
+            "--wartedatei", str(job / ressourcen.WAITING),
+            "--fallmetadaten", str(job / f"{fall}_fall.json"), "--", *befehl]
 
 
 class Laufauftraege:
@@ -227,13 +236,13 @@ class Laufauftraege:
         speicher.rezept_bauen(job.name, rezept_sha, prozess_starten=ausfuehren)
 
     def _rechnen(self, speicher, job, pmeteo, kennung, knoten):
-        from .batch import lauf_block, ressourcen_befehl
+        from .batch import lauf_block
 
         fall = job.name
         k = self.k
         speicher.palmrun_pruefen(k)
         skript = lauf_block(fall, job, k.palm_arbeit, k.palmrun_optionen, k.pmeteo_venv, pmeteo, palmrun=k.palmrun)
-        cmd = shlex.split(ressourcen_befehl(k, fall, job, ["bash", "-c", skript]))
+        cmd = ressourcen_befehl(k, fall, job, ["bash", "-c", skript])
         # Der Auftragsstatus bleibt auch während der Ressourcenprüfung verfügbar.
         auftraege.status_schreiben(job, phase="wartet", knoten=knoten, auftrag=kennung)
         for name in ("starten.log", "starten.pid", "pmeteo.log", "palmrun.log", "ablegen.log", ressourcen.WAITING):

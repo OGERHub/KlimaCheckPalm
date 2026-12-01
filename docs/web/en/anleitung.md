@@ -1,8 +1,8 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: d2cdfd70cc24fff00d47abca39939373fc211e963c81c27af45f877a45202865 -->
+<!-- source-sha256: 614ae9a98f599ace3c9dd72c3c5f433f1640627c1e491215339ca7664a48c9b7 -->
 
-English edition of the [German manual](../de/anleitung.md) dated 24 November 2026, version 1.1.0. See the [Quick guide](kurzanleitung.md) for an overview.
+English edition of the [German manual](../de/anleitung.md) dated 1 December 2026, version 1.1.0. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
 The [LES daily cycle method](../../palm/methode-les-tagesgang.md) explains the scientific basis of the LES setup.
 
@@ -341,8 +341,8 @@ See [Forcing, section 4.9](../../palm/antrieb-wege.md#49-schwachwind-und-windsti
 
 **Create and check case recipe** reserves a new job directory `KC_JOBS/<fall>` and freezes the
 current selection. Expand the full recipe to inspect it or download it as JSON. **Build inputs only**
-generates the model files. **Start with this recipe** builds them and submits the case to the resource
-scheduler. The scheduler waits for free cores and memory when the host is busy. Case names follow
+generates the model files. **Start with this recipe** builds them and adds the case to the queue
+([run management](../../laufverwaltung.md), German). The scheduler waits for free cores and memory when the host is busy. Case names follow
 `kc_<standort>_<szenario>[_ofl]_<n>`. Existing job directories are preserved.
 
 - **LES mode.** Start with 24 h of surface spin-up, then run large-eddy simulation of the airflow
@@ -416,7 +416,8 @@ the table and are searchable. The note is saved as the editable `<fall>_notiz.md
 and, after archival, as `notiz.md` with the results. The checksums in the report and `ablage.json`
 exclude the note. The designation fixed at build time (`<fall>_kennzeichnung.json`) remains as recorded.
 
-The server launches `starten.sh` in the background in the job directory. LES first runs `pmeteo` to
+The case enters the queue ([run management](../../laufverwaltung.en.md)). As soon as cores and memory suffice,
+the web server’s worker runs `ausfuehren.sh` in the job directory. LES first runs `pmeteo` to
 build the dynamic driver. It then runs `palmrun` with a process count based on the host’s physical
 performance cores. On hybrid processors, it uses P-cores only, in powers of two, up to `KC_KERNE`.
 On hal2 this is 8. See `core/klimacheck_core/laufzeit.py`. In a measurement for Steinmühle on
@@ -424,12 +425,13 @@ On hal2 this is 8. See `core/klimacheck_core/laufzeit.py`. In a measurement for 
 (`validation/palm/kerne_test.sh`). The script writes `FERTIG` at completion. Closing the browser
 has no effect on the running simulation.
 
-- **palmrun.** The launch scripts use the full path to `palmrun`. At startup, the server searches
+- **palmrun.** The run scripts (`ausfuehren.sh`) use the full path to `palmrun`. At startup, the server searches
   `KC_PALMRUN`, `PATH` and `~/dev/_palm_build/bin`. See `/api/health` for the detected path.
   The interface displays an error and blocks the start if the executable is missing.
-- **Parallel starts.** You can submit additional simulations. The scheduler admits them when cores
-  and memory are available. Until then they wait.
-- **Status.** The table shows prepared, waiting for cores or memory, running, complete, aborted or
+- **Parallel starts.** You can submit additional simulations. They enter the same queue and run in
+  order as soon as cores and memory are available. **Cancel** in the run list removes a queued run from the
+  queue or stops a running one; output written so far is kept.
+- **Status.** The table shows prepared, waiting in the queue (with the reason), running, complete, aborted or
   output available. A running case shows the progress of the current spin-up or LES phase, local
   model time from `RUN_CONTROL` and an estimate of time remaining after 5 minutes of observing its
   pace. Spin-up takes minutes, whereas LES takes hours. The table refreshes every 15 s.
@@ -443,10 +445,10 @@ has no effect on the running simulation.
 
 ### Resource scheduler
 
-New individual starts, memory-intensive case builds and new batch cases use
-`scripts/ressourcen_starten.py` with the shared reservation table in `KC_BATCHES/.ressourcen`.
-Admission and reservation run under a brief file lock. Computation runs outside the lock, with a
-single start per case. Waiting requests have no guaranteed order.
+In single-machine operation, individual starts and batch cases enter the same queue (`KC_DATEN/warteschlange`). The worker in
+the web server takes them strictly in order: if the first entry cannot be admitted, all later entries
+wait as well. A running case holds its reservation in its `status.json`. Flow, states and commands:
+[run management](../../laufverwaltung.en.md).
 
 The core limit is the number of available physical cores minus two. Each hyperthread counts as part
 of its physical core. `KC_RECHNER_KERNE` can set a lower limit. Per-case requirements come from the
@@ -621,24 +623,16 @@ driver files and `palmrun`.
 2. Enter a name and use **Create batch**. This reserves the case names and freezes the scenario and
    weather profile for each case. Model inputs are built later. Future changes in the interface do
    not affect the saved batch.
-3. Use **Start batch**, or run the displayed command in a terminal. The script continues independently
-   of the interface and browser.
+Creating a batch queues its cases; there is no separate start step. The worker in the web server
+runs them in order, several at once when cores and RAM allow. If a build, pmeteo or PALM fails, the
+next case follows. The rough sum of individual times does not predict the wall time. **Start batch**
+queues older batches that were never started.
 
-Cases in newly generated batches can run in parallel within and across batches. Each case waits
-for its own CPU and RAM reservation. New scripts use these reservations in place of a host-wide
-lock. The rough sum of individual times does not predict the wall time of a parallel batch.
-Existing batch scripts keep their original behaviour.
-
-The script `starten.sh` in the batch directory (`KC_BATCHES/<name>/`, default `$KC_DATEN/batches`)
-lists each command in plain text: build the case with `fall_bauen.py` and its options, run `pmeteo`
-(LES only) and run `palmrun`. In the sequential scripts, each case waits for any other PALM process
-to finish. If a build, pmeteo or PALM fails, the batch moves to the next case. The script header
-contains commands to start it, follow it with `tail -f` or abort that batch while other PALM runs continue.
-
-The **batch log** `batch.log` records UTC timestamps, the host, user and repository version at startup,
-the `palmrun` options and every full command for each case. It also records completion or failure and
-the failure location from the PALM log, and the end of the batch. The machine-readable `batch.json` uses
-the same fields as the interface. You can write it yourself and create a batch with
+The **queue log** (`KC_DATEN/warteschlange/protokoll.jsonl`) records every step with its full command,
+the end of each case as completed or aborted, and the failure location from the PALM log. The batch
+status shows the lines for its cases; older batches show their `batch.log` first. To inspect, remove,
+cancel or move up cases without the interface, see [run management](../../laufverwaltung.en.md).
+The machine-readable `batch.json` uses the same fields as the interface. You can write it yourself and create a batch with
 `python3 -m klimacheck_web.batch anlegen datei.json`.
 
 Cases appear under **Simulations of this site** with the same status, profiles, logs and results
@@ -951,9 +945,9 @@ of 9.85 °C is never selected silently.
   is written as a JSON line with UTC time to `KC_PROTOKOLL`. The interface shows the recent
   entries for the site.
 - **Commands:** Entries with a command-line equivalent include a copyable command in `befehle`.
-  This covers case building (`fall_bauen.py` with all options), run startup (start script and
-  commands within it, including `pmeteo`, inserting radiation and `palmrun`), batch creation
-  (planned case builds and start command), batch startup and opening a log in the editor
+  This covers case building (`fall_bauen.py` with all options), queued runs (the
+  run’s commands, including `pmeteo`, inserting radiation and `palmrun`), batch creation
+  (planned case builds) and queuing, and opening a log in the editor
   (`xdg-open`). With **Advanced**, the last command appears below the status line and the
   **Logs** tab lists all commands with a copy button (`/api/befehle`). Use the copied line to
   repeat a step from the command line.
@@ -992,7 +986,7 @@ of 9.85 °C is never selected silently.
 | Simulation (advanced) | Save as profile | Save custom weather values |
 | Simulation (advanced) | Mode, Buffer, Window, Day, winddamp, Incomplete trees | Configure a simulation |
 | Simulation | Create and check case recipe | Freeze the selection, display and download the recipe |
-| Simulation | Build inputs only / Start with this recipe | Build the displayed recipe and optionally start under the resource scheduler |
+| Simulation | Build inputs only / Start with this recipe | Build the displayed recipe and optionally add it to the queue |
 | Table | Start / Restart | Start a prepared or aborted simulation |
 | Results | Download | Download archived results as ZIP. Pack all run files on the server and download the raw tar archive with its checksum |
 | Table | Profiles | Show hourly boundary profiles for Θ, q and wind as chart or table |

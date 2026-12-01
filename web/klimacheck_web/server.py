@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Annotated, Literal
+import os
 import threading
 import json
 import uuid
@@ -23,6 +24,7 @@ from pydantic import BaseModel, StrictBool, StrictInt
 from . import benutzer, besuche, ergebnisse, lieferung, neuigkeiten, plan, profile, schnitte, sprachmodul, werkzeuge, wertelisten, zugang
 from . import zugaenge as za
 from .batch import Batches
+from . import warteschlange as ws
 from .speicher import LEERPROJEKT_MAX_M, LEERPROJEKT_MIN_M, Speicher
 from klimacheck_core.meldungen import Laufzeitfehler, Meldung
 
@@ -32,6 +34,16 @@ sp = Speicher()
 if sp.k.rolle == "rechner":
     raise RuntimeError("KC_ROLLE=rechner verwendet klimacheck_web.rechenknoten")
 bt = Batches(sp, sp.k.batches)
+
+
+@app.on_event("startup")
+def abarbeiter_starten():
+    """Warteschlange abarbeiten (klimacheck_web.warteschlange, docs/laufverwaltung.md); nur im Betrieb
+    (web/starten.sh setzt KC_ABARBEITER=1), nie in Tests. Läuft schon ein Abarbeiter für diesen Datenordner,
+    bleibt es bei diesem."""
+    if sp.k.rolle == "gesamt" and os.environ.get("KC_ABARBEITER") == "1":
+        from .warteschlange import im_hintergrund
+        im_hintergrund(sp.k)
 kontakte = besuche.Besuche(lambda *args, **kwargs: sp.protokolliere(*args, **kwargs))
 STATIC = Path(__file__).parent / "static"
 
@@ -1292,11 +1304,13 @@ def meine_arbeit(request: Request):
             m = {}
         ergebnis = (job / "FERTIG").is_file() or sp._teilausgabe(job, fall)
         ergebniszip = bool(m and (lieferung.ziel_ordner(sp.daten, job, fall) / "ablage.json").is_file())
-        stand = ("Fertig" if (job / "FERTIG").is_file()
-                 else "Teilausgabe vorhanden" if ergebnis
-                 else "Abgebrochen" if (job / "ABGEBROCHEN").is_file()
-                 else "Im Batch vorgesehen" if (job / "BATCH").is_file() and not m
-                 else "Modell gebaut" if m else "Rezept gespeichert" if rezept else "Fall ohne Eingaben")
+        # Code; die Oberfläche setzt ui.my_work.stand.<code> ein (Prüfbogen 9, H2)
+        stand = ("fertig" if (job / "FERTIG").is_file()
+                 else "teilausgabe" if ergebnis
+                 else "abgebrochen" if (job / "ABGEBROCHEN").is_file()
+                 else "eingereiht" if (ws.status(job) or {}).get("zustand") == ws.WARTEND
+                 else "im_batch" if (job / "BATCH").is_file() and not m
+                 else "gebaut" if m else "rezept" if rezept else "ohne_eingaben")
         raeume[sid]["laeufe"].append({"fall": fall, "szenario": sz, "stand": stand, "rezept": rezept,
                                       "ergebnis": ergebnis, "ergebniszip": ergebniszip,
                                       "titel": lauftitel(raeume[sid]["name"], sz, m.get("modus"), m.get("ensemble"))})
@@ -2114,6 +2128,11 @@ def lauf_starten(q: Lauf, request: Request):
     return _fehler(lambda: _statusmeldung(sp.lauf_starten(q.fall), _sprache_aus_cookie(request)))
 
 
+@app.post("/api/lauf/abbrechen")
+def lauf_abbrechen(q: Lauf, request: Request):
+    return _fehler(lambda: _statusmeldung(sp.lauf_abbrechen(q.fall), _sprache_aus_cookie(request)))
+
+
 @app.get("/api/lauf")
 def lauf_status(fall: str, request: Request, bau: bool = False):
     def lesen():
@@ -2363,8 +2382,8 @@ def batch_anlegen(q: NeuerBatch):
 
 @app.get("/api/batch")
 def batch_status(name: str, request: Request):
-    d = _fehler(lambda: bt.status(name))
     sprache = _sprache_aus_cookie(request)
+    d = _fehler(lambda: bt.status(name, sprache=sprache))
     for e in d["eintraege"]:
         _statusmeldung(e["status"], sprache)
     return d
@@ -2376,10 +2395,7 @@ class BatchName(BaseModel):
 
 @app.post("/api/batch/start")
 def batch_starten(q: BatchName, request: Request):
-    def starten():
-        sp.lokaler_auftrag()
-        return bt.starten(q.name)
-    status = _fehler(starten)
+    status = _fehler(lambda: bt.starten(q.name))
     sprache = _sprache_aus_cookie(request)
     for e in status.get("eintraege", ()):
         _statusmeldung(e["status"], sprache)

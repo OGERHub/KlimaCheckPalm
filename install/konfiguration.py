@@ -142,6 +142,7 @@ def umgebung_schreiben():
     rechen_namen = ("KC_DEV", "KC_PALM_SRC", "KC_PALM_BUILD", "KC_PALM_ARBEIT", "KC_PMETEO", "KC_PMETEO_VENV", "KC_KERNE")
     werte = {name: env[name] for name in namen}
     werte["KC_PYTHON"] = str(pfad("KC_VENV") / "bin/python")
+    werte["KC_SPRACHE"] = env.get("KC_SPRACHE") or "de"
     if rolle != "web":
         werte.update({name: env[name] for name in rechen_namen})
         werte["KC_PALMRUN_OPTIONEN"] = f'-c gfortran_default -a "d3#" -X {env["KC_KERNE"]} -v -z'

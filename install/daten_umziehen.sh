@@ -3,8 +3,8 @@
 # (install/04_klimacheck.sh) mit dem neuen KC_DATEN neu schreiben. Vorher die Weboberfläche beenden.
 #   bash install/daten_umziehen.sh /datadisk/klimacheck_daten [alter_ordner]
 # Alter Ort: zweites Argument, sonst KC_DATEN bzw. der Elternordner von KC_PAKETE aus der
-# Umgebungsdatei. Bricht ab, wenn ein Batch läuft (batch.pid mit lebendem Prozess) oder das Ziel
-# schon existiert. mv über Dateisysteme kopiert und löscht die Quelle erst nach vollständiger Kopie.
+# Umgebungsdatei. Bricht ab, wenn die Warteschlange nicht leer ist (docs/laufverwaltung.md), ein
+# älterer Batch läuft (batch.pid mit lebendem Prozess) oder das Ziel schon existiert. mv über Dateisysteme kopiert und löscht die Quelle erst nach vollständiger Kopie.
 set -euo pipefail
 ziel="${1:?Ziel angeben, z. B. /datadisk/klimacheck_daten}"
 U="${KC_UMGEBUNG:-$HOME/.config/klimacheck/umgebung.sh}"
@@ -15,6 +15,9 @@ alt="${2:-${KC_DATEN:-${KC_PAKETE:+$(dirname "$KC_PAKETE")}}}"
 alt="$(realpath "$alt")"; ziel="$(realpath -m "$ziel")"
 [ "$alt" != "$ziel" ] || { echo "Datenordner liegt schon in $ziel"; exit 0; }
 [ ! -e "$ziel" ] || { echo "Ziel existiert schon: $ziel" >&2; exit 2; }
+if compgen -G "$alt/warteschlange/*.json" > /dev/null; then
+  echo "Warteschlange nicht leer ($alt/warteschlange); erst abarbeiten oder Einträge entfernen" >&2; exit 2
+fi
 for p in "$alt"/batches/*/batch.pid; do
   [ -f "$p" ] && kill -0 "$(cat "$p")" 2> /dev/null && { echo "Batch läuft ($p); erst danach umziehen" >&2; exit 2; }
 done

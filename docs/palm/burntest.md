@@ -111,8 +111,10 @@ das beendet auch `burntest.py`, `palmrun` und PALM. Den unterbrochenen Fall baut
 
 - Fertige und abgebrochene Läufe werden übersprungen (`--neu` wiederholt sie); ein unterbrochener
   Lauf wird beim nächsten Aufruf neu gebaut.
-- Läuft schon ein PALM-Lauf (Web-Oberfläche oder anderer), wartet das Skript. Jeder Burntest-Lauf
-  legt `starten.pid` in seinen Fallordner, damit die Web-Oberfläche ihn als belegt sieht.
+- Läuft schon ein Lauf der [Warteschlange](../laufverwaltung.md) oder ein anderer PALM-Lauf, wartet das
+  Skript. Umgekehrt zählt die Warteschlange einen Burntest erst über dessen `palm`-Prozesse; während
+  Fallbau und pmeteo des Burntests kann sie einen Lauf zulassen. Burntests daher bei leerer
+  Warteschlange starten.
 - Die Fälle heißen `kb_<modell>_<id>`, z. B. `kb_legacy_hof_d_r180_ist_les` (bis 13.11.2026 `kb_<id>`; die
   Auswertung nimmt den Namen aus dem Ergebnis-JSON), und erscheinen in der Fallliste der Web-Oberfläche; dort lassen sie
   sich ansehen und löschen.

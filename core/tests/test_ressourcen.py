@@ -1,4 +1,4 @@
-"""Scheduler: reine Budget- und Dateiprüfungen, keine Modell-, Speicherlast- oder Abbruchtests."""
+"""Zulassung: reine Budgetprüfungen, keine Modell-, Speicherlast- oder Abbruchtests (Warteschlange: web/tests/test_batch.py)."""
 import json
 import multiprocessing
 import sys
@@ -80,6 +80,21 @@ class Ressourcen(unittest.TestCase):
             self.assertEqual(info["ram_offen_reserviert"],10*r.GIB)
             self.assertEqual(info["ram_reserve_laufend"],14*r.GIB)
 
+    def test_palm_raenge_in_eigener_gruppe_zaehlen_zur_sitzung(self):
+        with tempfile.TemporaryDirectory(dir="/tmp") as tmp:
+            root=Path(tmp)
+            (root/"meminfo").write_text(f"MemTotal: {96*1024**2} kB\nMemAvailable: {70*1024**2} kB\n")
+            for pid in range(10,18):                      # 8 Ränge, je eigene Gruppe, Sitzung des Laufprozesses 200
+                p=root/str(pid);p.mkdir()
+                (p/"stat").write_text(f"{pid} (palm) R 1 {pid} 200")
+                (p/"comm").write_text("palm")
+                (p/"smaps_rollup").write_text(f"Pss: {1024**2} kB\n")
+            e={"id":"lauf","kerne":8,"ram":16*r.GIB,"gruppe":200,"reserve":14*r.GIB}
+            with mock.patch.object(r,"physische_kerne",return_value=[[i] for i in range(24)]):
+                info=r.momentaufnahme([e],r.Grenzen(),root)
+            self.assertEqual(info["belegte_kerne"],8)
+            self.assertEqual(info["ram_offen_reserviert"],8*r.GIB)
+
     def test_atomare_reservierung_mehrerer_prozesse(self):
         with tempfile.TemporaryDirectory(dir="/tmp") as tmp:
             ctx=multiprocessing.get_context("fork");fertig,q=ctx.Event(),ctx.Queue()
@@ -93,12 +108,12 @@ class Ressourcen(unittest.TestCase):
                 fertig.set()
                 for p in kinder:p.join(10)
 
-    def test_pid_wiederverwendung_und_weiterlaufende_gruppe(self):
+    def test_pid_wiederverwendung_und_weiterlaufende_sitzung(self):
         with tempfile.TemporaryDirectory(dir="/tmp") as tmp:
             p=r.Planer(tmp,aufnehmen=bild);p.reservieren("alt",8,"alt")
             datei=Path(tmp)/"reservierungen.json";e=json.loads(datei.read_text())[0]
             e.update(start="falsche-startzeit",gruppe=8877);datei.write_text(json.dumps([e]))
-            with mock.patch.object(r,"_prozesse",return_value=iter([(Path("/proc/123"),8877)])):
+            with mock.patch.object(r,"_prozesse",return_value=iter([(Path("/proc/123"),123,8877)])):
                 self.assertFalse(p.reservieren("neu",16,"neu")["startbar"])
             with mock.patch.object(r,"_prozesse",return_value=iter([])):
                 self.assertTrue(p.reservieren("neu",16,"neu")["startbar"])

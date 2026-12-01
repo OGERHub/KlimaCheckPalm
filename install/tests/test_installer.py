@@ -77,10 +77,13 @@ class Installer(unittest.TestCase):
         self.assertEqual(self.umgebung.stat().st_mode & 0o777, 0o600)
         with self.umgebung.open("a") as datei:
             datei.write("export KC_PUBLIC_MODE=1\n")
+            datei.write("export KC_SPRACHE=en\n")
         env = {name: wert for name, wert in self.env.items() if name != "KC_BATCHES"}
         self.aufruf("installieren.sh", "--rolle", "web", env=env)
         konfig = self.umgebung.read_text()
         self.assertIn("export KC_PUBLIC_MODE=1\n", konfig)
+        self.assertEqual([z for z in konfig.splitlines() if z.startswith("export KC_SPRACHE=")],
+                         ["export KC_SPRACHE=en"])
         self.assertIn("export KC_PORT=8012\n", konfig)
         self.aufruf("installieren.sh", "--rolle", "web", env=env)
         self.assertEqual(self.umgebung.read_text(), konfig)

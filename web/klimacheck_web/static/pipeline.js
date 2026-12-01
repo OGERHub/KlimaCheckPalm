@@ -4,7 +4,7 @@
  function text(key,deutsch,params){const t=globalThis.KCSprache?.t(key,params);return t===undefined||t===key?deutsch:t}
  const uebersetzen=(key,deutsch,params)=>text('ui.pipeline.'+key,deutsch,params);
  const sprache=()=>globalThis.KCSprache?.sprache()||'de';
- const namen={laeuft:'Läuft',wartet:'Wartet auf Ressourcen',vorbereitung:'Wird vorbereitet',geplant:'Batch noch nicht gestartet',batch_offen:'Im aktiven Batch vorgesehen',vorbereitet:'Vorbereitet',fertig:'Fertig',abgebrochen:'Abgebrochen',job_fehlt:'Jobordner fehlt',eingabeartefakt:'Nur Eingabedateien vorhanden'};
+ const namen={laeuft:'Läuft',wartet:'Wartet in der Warteschlange',vorbereitung:'Wird vorbereitet',geplant:'Nicht eingereiht (älterer Batch)',vorbereitet:'Vorbereitet',fertig:'Fertig',abgebrochen:'Abgebrochen',job_fehlt:'Jobordner fehlt',eingabeartefakt:'Nur Eingabedateien vorhanden'};
  const farbe=key=>{let h=0;for(const c of key)h=(Math.imul(h,31)+c.codePointAt(0))|0;return 'farb-'+((h>>>0)%6)};
  const gib=n=>Number.isFinite(n)?(n/1024**3).toFixed(1)+' GiB':uebersetzen('unknown',"unbekannt");
  const globalFarbe=farbe;
@@ -45,7 +45,7 @@
    if(f.rezept_gespeichert===true)return uebersetzen('recipe_saved','Rezept gespeichert');
   }
   if(f.status==='abgebrochen'&&f.teilausgabe)return uebersetzen('partial_output','Abgebrochen · Teilausgabe vorhanden');
-  if(f.status==='batch_offen'&&f.batchfolge?.length&&f.batchfolge.every(b=>b.pausiert||!b.aktiv))return uebersetzen('batch_paused','Batch pausiert');
+  if(f.status==='wartet'&&f.batchfolge?.length&&f.batchfolge.every(b=>b.pausiert||!b.aktiv))return uebersetzen('batch_paused','Batch pausiert');
   return Object.hasOwn(namen,f.status)?uebersetzen('status.'+f.status,namen[f.status]):uebersetzen('unknown_status','Status unbekannt');
  }
 
@@ -112,7 +112,7 @@
  }
  function aktuell(faelle){
   const laufend=faelle.filter(f=>f.status==='laeuft'||f.status==='vorbereitung');
-  const rang={wartet:0,batch_offen:1,geplant:2,vorbereitet:3};
+  const rang={wartet:0,geplant:1,vorbereitet:2};
   const naechste=faelle.filter(f=>Object.hasOwn(rang,f.status)).sort((a,b)=>rang[a.status]-rang[b.status]
    ||(a.batchfolge?.[0]?.name||'').localeCompare(b.batchfolge?.[0]?.name||'','de')
    ||(a.batchfolge?.[0]?.position||0)-(b.batchfolge?.[0]?.position||0));

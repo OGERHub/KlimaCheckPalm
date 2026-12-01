@@ -348,7 +348,7 @@ Weiteres; ob die LES mit Offline-Nesting bei Windstille stabil läuft, wird erst
 **Fallrezept erstellen und prüfen** reserviert einen neuen Jobordner `KC_JOBS/<fall>`
 und friert die Auswahl ein. Das vollständige Rezept lässt sich aufklappen und als
 JSON herunterladen. **Nur Eingaben bauen** erzeugt daraus die Modelldateien;
-**Mit diesem Rezept starten** baut sie und meldet den Fall beim Ressourcenscheduler an.
+**Mit diesem Rezept starten** baut sie und reiht den Fall in die Warteschlange ein ([Laufverwaltung](../../laufverwaltung.md)).
 Bei belegtem Rechner wartet der Start auf freie Kerne und Arbeitsspeicher.
 Fallnamen: `kc_<standort>_<szenario>[_ofl]_<n>`; ein bestehender Ordner wird nie
 überschrieben.
@@ -424,15 +424,17 @@ Text zum Lauf, jederzeit änderbar, z. B. „Vergleich altes/neues Paket“ oder
 die erste Textzeile stehen dann unter dem Lauf in der Tabelle und werden mit durchsucht. Die Notiz ist eine
 Textdatei `<fall>_notiz.md` im Jobordner (mit jedem Editor lesbar), nach dem Ablegen auch `notiz.md` in den
 Ergebnissen; sie liegt bewusst außerhalb der Prüfsummen von Bericht und `ablage.json`. Die beim Bau
-festgehaltene Kennzeichnung (`<fall>_kennzeichnung.json`) bleibt unverändert. Gestartet wird `starten.sh` im Jobordner im Hintergrund: im Modus LES zuerst `pmeteo` (dynamischer Treiber), dann `palmrun` mit so vielen Prozessen, wie der Rechner physische Leistungskerne hat (Hybrid-Prozessoren: nur P-Kerne, Zweierpotenz, höchstens `KC_KERNE`; hal2: 8; `core/klimacheck_core/laufzeit.py`; gemessen 14.11.2026 auf der Steinmühle: 8 Prozesse 2,59, 16 Prozesse 2,66 min Wandzeit je LES-Minute, `validation/palm/kerne_test.sh`);
+festgehaltene Kennzeichnung (`<fall>_kennzeichnung.json`) bleibt unverändert. Der Fall kommt in die Warteschlange ([Laufverwaltung](../../laufverwaltung.md)); sobald Kerne und Arbeitsspeicher reichen, führt der Abarbeiter des Webservers `ausfuehren.sh` im Jobordner aus: im Modus LES zuerst `pmeteo` (dynamischer Treiber), dann `palmrun` mit so vielen Prozessen, wie der Rechner physische Leistungskerne hat (Hybrid-Prozessoren: nur P-Kerne, Zweierpotenz, höchstens `KC_KERNE`; hal2: 8; `core/klimacheck_core/laufzeit.py`; gemessen 14.11.2026 auf der Steinmühle: 8 Prozesse 2,59, 16 Prozesse 2,66 min Wandzeit je LES-Minute, `validation/palm/kerne_test.sh`);
 danach `FERTIG`. Der Lauf läuft weiter, wenn der Browser geschlossen wird.
 
-- **palmrun:** Die Startskripte rufen `palmrun` mit vollem Pfad auf. Der Server sucht es beim
+- **palmrun:** Die Laufskripte (`ausfuehren.sh`) rufen `palmrun` mit vollem Pfad auf. Der Server sucht es beim
   Start in `KC_PALMRUN`, im `PATH` und unter `~/dev/_palm_build/bin`; `/api/health` zeigt den
   gefundenen Pfad. Fehlt es, verweigert die Oberfläche den Start mit Hinweis.
-- **Parallel starten:** Weitere Simulationen dürfen gestartet werden. Der gemeinsame Scheduler
-  lässt sie nur bei freien Kernen und ausreichendem Arbeitsspeicher rechnen; sonst warten sie.
-- **Status:** gebaut, wartet auf Kerne / Arbeitsspeicher, läuft (Phase Vorlauf oder LES mit ihrem eigenen Anteil, simulierte Ortszeit aus
+- **Parallel starten:** Weitere Simulationen dürfen gestartet werden. Sie kommen in dieselbe
+  Warteschlange und rechnen der Reihe nach, sobald Kerne und Arbeitsspeicher reichen. **Abbrechen** in der
+  Laufliste nimmt einen wartenden Lauf aus der Warteschlange oder beendet einen laufenden; bereits geschriebene
+  Ausgaben bleiben erhalten.
+- **Status:** gebaut, wartet in der Warteschlange (mit Grund), läuft (Phase Vorlauf oder LES mit ihrem eigenen Anteil, simulierte Ortszeit aus
   `RUN_CONTROL` und nach 5 min Beobachtung die Restzeit aus dem gemessenen Tempo; der Vorlauf kostet
   nur Minuten, die LES Stunden), fertig, abgebrochen, Ausgabe vorhanden. Die Tabelle aktualisiert sich alle
   15 s.
@@ -447,11 +449,10 @@ danach `FERTIG`. Der Lauf läuft weiter, wenn der Browser geschlossen wird.
 
 ### Ressourcenscheduler
 
-Neue Einzelstarts, der speicherintensive Fallbau und neue Batchfälle verwenden
-`scripts/ressourcen_starten.py` mit derselben Reservierungstabelle unter
-`KC_BATCHES/.ressourcen`. Zulassung und Reservierung stehen unter einer kurzen
-Dateisperre. Gerechnet wird ohne diese Sperre; ein Fall wird nicht doppelt gestartet.
-Die Reihenfolge wartender Anfragen ist nicht garantiert.
+Im Einzelrechnerbetrieb kommen Einzelstarts und Batchfälle in dieselbe Warteschlange (`KC_DATEN/warteschlange`).
+Der Abarbeiter im Webserver nimmt sie streng der Reihe nach: Reicht die Zulassung für den
+ersten Eintrag nicht, warten auch alle späteren. Die Reservierung eines laufenden Falls steht
+in dessen `status.json`. Ablauf, Zustände und Befehle: [Laufverwaltung](../../laufverwaltung.md).
 
 Die Obergrenze ist die Zahl tatsächlich verfügbarer physischer Kerne minus zwei.
 Hyperthreads zählen nicht doppelt. `KC_RECHNER_KERNE` kann diese Obergrenze
@@ -662,25 +663,17 @@ verantworten, sich aber nicht mit Namelists, Treiberdateien und `palmrun` befass
    Wetterprofil je Fall eingefroren: spätere Änderungen in der Oberfläche ändern den Batch nicht.
    Gebaut wird noch nichts.
 
-Neue Batchfälle dürfen innerhalb eines Batches und zwischen Batches parallel laufen.
-Jeder Fall wartet auf seine CPU-/RAM-Reservierung; die pauschale Rechnersperre wird
-von neuen Skripten nicht mehr verwendet. Die Summe grober Einzelzeiten ist keine
-Vorhersage der Wandzeit eines parallelen Batches. Bestehende Batchskripte werden
-nicht verändert.
-3. **Batch starten**, oder den angezeigten Befehl in einem Terminal ausführen. Das Skript läuft
-   ohne Web-Oberfläche und ohne Browser weiter.
+Anlegen heißt einreihen: Die Fälle stehen danach in der Warteschlange, ein eigener
+Startschritt entfällt. Der Abarbeiter im Webserver rechnet sie der Reihe nach, mehrere
+gleichzeitig, wenn Kerne und RAM reichen. Bricht ein Fall ab (Fallbau, pmeteo oder PALM),
+folgt der nächste. Die Summe grober Einzelzeiten ist keine Vorhersage der Wandzeit.
+Ältere, nie gestartete Batches reiht **Batch starten** ein.
 
-Das Startskript `starten.sh` steht im Batchordner (`KC_BATCHES/<name>/`, Vorgabe
-`$KC_DATEN/batches`) und enthält jeden Befehl im Klartext: Fall bauen
-(`fall_bauen.py` mit allen Optionen), `pmeteo` (nur LES), `palmrun`. Die Fälle laufen nacheinander.
-Vor jedem Fall wartet das Skript, solange ein anderer PALM-Prozess läuft. Bricht ein Fall ab
-(Fallbau, pmeteo oder PALM), folgt der nächste. Der Skriptkopf nennt die Befehle zum Starten,
-Verfolgen (`tail -f`) und Abbrechen (nur dieser Batch, andere PALM-Läufe bleiben).
-
-Das **Batch-Protokoll** `batch.log` hält mit Zeit (UTC) fest: Beginn mit Rechner, Benutzer und
-Repository-Stand, die `palmrun`-Optionen, je Fall den vollständigen Befehl jedes Schritts, Ende mit
-„fertig“ oder „abgebrochen“ und dem Absturzort aus dem PALM-Log, Ende des Batchs. `batch.json`
-beschreibt den Batch maschinenlesbar. Dieselbe Datei kann man ohne Oberfläche schreiben und mit
+Jeder Schritt mit vollständigem Befehl steht im **Protokoll der Warteschlange**
+(`KC_DATEN/warteschlange/protokoll.jsonl`), ebenso Ende mit „fertig“ oder „abgebrochen“ und
+dem Absturzort aus dem PALM-Log. Der Batchstatus zeigt die Zeilen seiner Fälle; ältere Batches
+zeigen davor ihr `batch.log`. Nachsehen, herausnehmen, abbrechen, vorziehen ohne Oberfläche:
+[Laufverwaltung](../../laufverwaltung.md). `batch.json` beschreibt den Batch maschinenlesbar. Dieselbe Datei kann man ohne Oberfläche schreiben und mit
 `python3 -m klimacheck_web.batch anlegen datei.json` anlegen (Felder wie in der Oberfläche).
 
 Die Fälle erscheinen in „Simulationen dieses Standorts“ mit Status, Profilen, Logs und Ergebnissen
@@ -996,9 +989,9 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
   jede abgelehnte Eingabe oder jeder Fehler wird als eine JSON-Zeile mit UTC-Zeit in
   `KC_PROTOKOLL` geschrieben. Die Oberfläche zeigt die letzten Einträge des Standorts.
 - **Befehle:** Jeder Eintrag, hinter dem ein Kommandozeilenbefehl steht, trägt ihn im Feld `befehle`
-  als kopierbare Zeile: Fallbau (`fall_bauen.py` mit allen Optionen), Laufstart (Startskript und
-  die Befehle darin: `pmeteo`, Strahlung einfügen, `palmrun`), Batch angelegt (geplante Fallbauten,
-  Startbefehl) und gestartet, Log im Editor (`xdg-open`). Mit „Erweitert“ steht der letzte Befehl
+  als kopierbare Zeile: Fallbau (`fall_bauen.py` mit allen Optionen), Lauf eingereiht (die
+  Befehle des Laufs: `pmeteo`, Strahlung einfügen, `palmrun`), Batch angelegt (geplante Fallbauten)
+  und eingereiht, Log im Editor (`xdg-open`). Mit „Erweitert“ steht der letzte Befehl
   unter der Statuszeile; der Reiter „Logs“ listet alle mit „kopieren“ (`/api/befehle`). Wer einen
   Schritt ohne Oberfläche wiederholen will, nimmt die Zeile von dort.
 - **Lauf-Logs:** „Log“ in der Tabelle zeigt im Reiter „Logs“ die letzten 200 Zeilen von
@@ -1036,7 +1029,7 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 | Simulation (erweitert) | Als Profil speichern | eigene Wetterwerte speichern |
 | Simulation (erweitert) | Modus, Puffer, Fenster, Tag, winddamp, unvollständige Bäume | Einstellungen der Simulation |
 | Simulation | Fallrezept erstellen und prüfen | Auswahl einfrieren, Rezept anzeigen und herunterladen |
-| Simulation | Nur Eingaben bauen / Mit diesem Rezept starten | angezeigtes Rezept bauen; optional ressourcengesteuert starten |
+| Simulation | Nur Eingaben bauen / Mit diesem Rezept starten | angezeigtes Rezept bauen; optional in die Warteschlange einreihen |
 | Tabelle | Starten / Neu starten | vorbereitete oder abgebrochene Simulation starten |
 | Ergebnisse | Herunterladen | abgelegte Ergebnisse als ZIP; Rohpaket (alle Lauf-Dateien) auf dem Server packen und als tar laden, mit Prüfsumme |
 | Tabelle | Profile | Randprofile Θ, q, Wind je Stunde als Grafik oder Tabelle |

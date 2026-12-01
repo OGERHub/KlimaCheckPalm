@@ -71,7 +71,7 @@ def _prozesse(proc):
         try:
             s = (p/"stat").read_text().rsplit(")", 1)[1].split()
             if s[0] != "Z":
-                yield p, int(s[2])
+                yield p, int(s[2]), int(s[3])                 # Prozessgruppe, Sitzung
         except FileNotFoundError:
             continue
 
@@ -111,8 +111,10 @@ def momentaufnahme(eintraege, grenzen, proc=Path("/proc")):
            if z.startswith(("MemTotal:", "MemAvailable:"))}
     nutzung = {e["id"]: 0 for e in eintraege}
     fremde_kerne = 0
-    for p, gruppe in _prozesse(proc):
-        e = next((e for e in eintraege if e.get("gruppe") == gruppe), None)
+    for p, gruppe, sitzung in _prozesse(proc):
+        # Ein Lauf der Warteschlange hat eigene Sitzung (start_new_session); mpirun setzt die PALM-Ränge in
+        # eigene Prozessgruppen, sie bleiben aber in der Sitzung. Sonst zählten sie als fremd und doppelt.
+        e = next((e for e in eintraege if e.get("gruppe") in (gruppe, sitzung)), None)
         if e:
             nutzung[e["id"]] += _pss(p)
             continue
@@ -173,7 +175,7 @@ class Planer:
                 raise ressourcenfehler("Ungültige Reservierungstabelle", str(e)) from e
             if not isinstance(eintraege, list):
                 raise ressourcenfehler("Ungültige Reservierungstabelle", "Expected a list of reservations")
-            gruppen = {g for _, g in _prozesse(Path("/proc"))}
+            gruppen = {sitzung for _, _, sitzung in _prozesse(Path("/proc"))}
             sauber = [e for e in eintraege if prozesskennung(e["pid"]) == e["start"] or e.get("gruppe") in gruppen]
             yield sauber
             tmp = datei.with_suffix(".tmp")
@@ -192,7 +194,7 @@ class Planer:
 
     def freigeben(self, token):
         with self.tabelle() as eintraege:
-            gruppen = {g for _, g in _prozesse(Path("/proc"))}
+            gruppen = {sitzung for _, _, sitzung in _prozesse(Path("/proc"))}
             eintraege[:] = [e for e in eintraege if e["id"] != token or e.get("gruppe") in gruppen]
 
 def kernanforderung(optionen):

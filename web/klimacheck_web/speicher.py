@@ -33,7 +33,7 @@ from klimacheck_core.domain import ausschneiden, h_max
 from klimacheck_core.fallrezept import VORGABEN as FALLVORGABEN
 from klimacheck_core.meldungen import Laufzeitfehler, Meldung, prozessmeldung
 from klimacheck_core.palm_baum import aufgeloest
-from klimacheck_core.ressourcen import WAITING, wartemarker
+from klimacheck_core.ressourcen import WAITING
 from klimacheck_core.standort import Standort, lade_katalog, pruefe, schreibe_paket
 from klimacheck_core.szenario import anwenden, pruefe_massnahme
 
@@ -165,7 +165,7 @@ class Speicher:
         return gattungen()
 
     # Protokoll -----------------------------------------------------------
-    LOGDATEIEN = ("fall_bauen.log", "pmeteo.log", "palmrun.log", "starten.log")
+    LOGDATEIEN = ("fall_bauen.log", "pmeteo.log", "palmrun.log", "lauf.log", "starten.log")
 
     def protokolliere(self, aktion: str, **daten) -> None:
         """Eine Zeile JSON je Aktion (Zeit UTC, Aktion, Daten); Fehler beim Schreiben nur melden."""
@@ -894,16 +894,12 @@ class Speicher:
         for rc in (self.k.palm_arbeit / "tmp").glob("*/RUN_CONTROL"):
             if time.time() - rc.stat().st_mtime < alter_s:
                 aus.append(rc.parent.name.rsplit(".", 1)[0])
-        # eigene Starts, auch in der pmeteo-Phase vor RUN_CONTROL (sonst starten mehrere Läufe zugleich)
-        for pid_datei in self.k.jobs.glob("*/starten.pid"):
-            job = pid_datei.parent
-            try:
-                pid = int(pid_datei.read_text().strip())
-            except ValueError:
-                continue
-            if (not (job / "FERTIG").exists() and not (job / "ABGEBROCHEN").exists()
-                    and not wartedatei(job).exists() and Path(f"/proc/{pid}").exists()):
-                aus.append(job.name)
+        # Läufe der Warteschlange, auch in Fallbau und pmeteo vor RUN_CONTROL
+        from . import warteschlange as ws
+        for datei in self.k.jobs.glob("*/status.json"):
+            st = ws.status(datei.parent)
+            if st and st["zustand"] in ws.AKTIV and ws.lebt(st):
+                aus.append(datei.parent.name)
         return sorted(set(aus))
 
     def _fortschritt(self, fall: str) -> dict | None:
@@ -1163,13 +1159,13 @@ class Speicher:
             raise Meldung("msg.case_recipe.belongs_to_batch", "Dieser Fall gehört zu einem Batch; bitte dort bauen und starten", batch_id=rezept["notizen"]["batch"])
         sid, name = rezept["projekt"]["kennung"], rezept["projekt"]["szenario"]
         cmd = [self.k.python, str(FALL_BAUEN), "--rezept", str(pfad), "--rezept-sha256", sha256]
-        v = dict(fallrezept=dict(datei=str(pfad), sha256=sha256, version=rezept["version"]))
-        from .batch import ressourcen_befehl, fall_konfig
-        k = self.k if self.k.rolle == "rechner" else fall_konfig(
-            self.k, fall, job, v["fallrezept"], start_erforderlich=False)
-        start = ressourcen_befehl(k, fall, job, cmd)
-        r = (prozess_starten or subprocess.run)(shlex.split(start), capture_output=True, text=True)
-        (job / "starten.pid").unlink(missing_ok=True)
+        if self.k.rolle == "rechner":
+            from .rechenknoten import ressourcen_befehl
+            start = ressourcen_befehl(self.k, fall, job, cmd)
+            r = (prozess_starten or subprocess.run)(start, capture_output=True, text=True)
+            (job / "starten.pid").unlink(missing_ok=True)
+        else:
+            r = subprocess.run(cmd, capture_output=True, text=True)
         (job / "fall_bauen.log").write_text(r.stdout + r.stderr, encoding="utf-8")
         if r.returncode:
             self.protokolliere("fall_fehler", standort=sid, szenario=name, fall=fall, befehl=cmd, fehler=r.stderr[-2000:],
@@ -1207,6 +1203,17 @@ class Speicher:
                 return Laufauftraege(self.k).start(self._fall(fall), erteiler)
             return self._lauf_starten(fall)
 
+    def lauf_abbrechen(self, fall: str) -> dict:
+        """Wartenden Lauf aus der Warteschlange nehmen oder laufenden beenden (docs/laufverwaltung.md)."""
+        self.lokaler_auftrag()
+        from . import warteschlange as ws
+        fall = self._fall(fall)
+        with self._sperre:
+            ws.abbrechen(self.k, fall)
+        self.protokolliere("lauf_abgebrochen_von_hand", fall=fall,
+                           befehle=[f"python3 -m klimacheck_web.warteschlange abbrechen {fall}"])
+        return self.lauf_status(fall)
+
     def _lauf_starten(self, fall: str) -> dict:
         job = self.k.jobs / self._fall(fall)
         if (job / "FERTIG").exists():
@@ -1218,36 +1225,15 @@ class Speicher:
             raise Meldung("msg.run.case_running_or_done",
                           f"Fall {fall!r} läuft bereits oder ist fertig", case_id=fall)
         fj = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
-        from .batch import lauf_befehle, lauf_block, ressourcen_befehl, fall_konfig
+        from .batch import lauf_befehle, fall_konfig
+        from . import warteschlange as ws
         k = fall_konfig(self.k, fall, job, fj.get("fallrezept"))
         self.palmrun_pruefen(k)
-        for marke in ("FERTIG", "ABGEBROCHEN", ".protokolliert"):
-            (job / marke).unlink(missing_ok=True)
-        skript = job / "starten.sh"
-        innen = job / "ausfuehren.sh"
-        innen.write_text("#!/bin/bash\n# Lauf innerhalb der Ressourcenobergrenzen\n" +
-                          lauf_block(fall, job, k.palm_arbeit, k.palmrun_optionen, k.pmeteo_venv,
-                                     fj.get("pmeteo_noetig", True), palmrun=k.palmrun), encoding="utf-8")
-        start = ressourcen_befehl(k, fall, job, ["bash", str(innen)])
-        skript.write_text("#!/bin/bash\n# Einzelstart über gemeinsamen Ressourcenscheduler\n" + start +
-                          f"\nrc=$?\nif [ $rc -ne 0 ]; then touch {shlex.quote(str(job / 'ABGEBROCHEN'))}; fi\nexit $rc\n",
-                          encoding="utf-8")
-        warten = Meldung("msg.run.waiting_for_check", "Warte auf Ressourcenprüfung")
-        wartemarker(job / WAITING, {"reasons": [], "message": warten.objekt()})
-        try:
-            with (job / "starten.log").open("w") as logfile:
-                p = subprocess.Popen(["bash", str(skript)], stdout=logfile,
-                                     stderr=subprocess.STDOUT, start_new_session=True)
-        except OSError:
-            (job / WAITING).unlink(missing_ok=True)
-            raise
-        self._prozesse[fall] = p
-        (job / "starten.pid").write_text(str(p.pid))
+        ws.einreihen(self.k, fall)
         innen = lauf_befehle(fall, job, k.palm_arbeit, k.palmrun_optionen, k.pmeteo_venv,
                              fj.get("pmeteo_noetig", True), palmrun=k.palmrun)
-        self.protokolliere("lauf_gestartet", standort=fj.get("standort_id"), fall=fall, pid=p.pid, skript=str(skript),
-                           befehle=[f"bash {shlex.quote(str(skript))} > {shlex.quote(str(job / 'starten.log'))} 2>&1",
-                                    *(f"# darin: {b}" for b in innen)])
+        self.protokolliere("lauf_eingereiht", standort=fj.get("standort_id"), fall=fall,
+                           befehle=list(innen))       # nur Befehle, kein Text (Sprachmodul)
         return self.lauf_status(fall)
 
     def _ende_protokollieren(self, job: Path, fall: str, aktion: str) -> None:
@@ -1284,6 +1270,25 @@ class Speicher:
             if any((job / "OUTPUT").glob(f"{fall}_xy*.nc")):
                 return {"zustand": "ausgabe_vorhanden"}
             return {"zustand": "gebaut" if (job / f"{fall}_fall.json").is_file() else "unbekannt"}
+        from . import warteschlange as ws
+        st = ws.status(job)
+        if st is not None:                               # Läufe über die Warteschlange (status.json)
+            z = st["zustand"]
+            if z == ws.WARTEND:
+                return {"zustand": "wartet", "reasons": st.get("reasons") or [], "message": st.get("message")}
+            if z in ws.AKTIV and ws.lebt(st):
+                log = job / ("fall_bauen.log" if z == "building" else "palmrun.log")
+                if not log.exists():
+                    log = job / "pmeteo.log"
+                return {"zustand": "laeuft", "schritt": st.get("schritt"),
+                        "log": log.read_text(errors="replace").splitlines()[-5:] if log.exists() else [],
+                        "fortschritt": self._fortschritt(fall) if z == "running" else None}
+            if z == "done":
+                self._ende_protokollieren(job, fall, "lauf_fertig")
+                return {"zustand": "fertig"}
+            self._ende_protokollieren(job, fall, "lauf_abgebrochen")   # failed, cancelled, Prozess ohne Abschluss
+            meldung = st.get("message") or {"code": "msg.run.process_ended_unfinished", "params": {"log_file": "lauf.log"}}
+            return {"zustand": "abgebrochen", "log": [], "message": meldung, "ausgabe": self._teilausgabe(job, fall)}
         if wartedatei(job).exists() and (job / "starten.pid").exists():
             try:
                 pid = int((job / "starten.pid").read_text())

@@ -177,20 +177,11 @@ Drei Teile sollen getrennt liegen können: der **Webserver** (Oberfläche, Szena
 (`KC_BENUTZER`: Zugänge, Eigentum, Laufordnung). Der gemeinsame Speicher im Netz (`KC_DATEN`, `KC_JOBS`,
 `KC_BATCHES`) bleibt vorerst der pragmatische Weg und verbindet die Teile.
 
-- **Nächste Stufe:** Webserver und Modellkern auf verschiedenen Rechnern. Die Schnittstelle ist schon
-  weitgehend dateibasiert (Fallrezept, `starten.sh`, `batch.json`, Marker `FERTIG`, `ABGEBROCHEN`, `WARTET`,
-  `BATCH` im Jobordner). Zu lösen sind die Stellen, an denen der Webserver den Rechenrechner als eigenen
-  Rechner voraussetzt:
-  - er startet Läufe selbst (`subprocess.Popen` auf `starten.sh`, `web/klimacheck_web/speicher.py`);
-    künftig legt er einen Auftrag ab, ein Dienst auf dem Rechenrechner startet ihn;
-  - er prüft Läufe über `/proc/<pid>` (`lauf_status`, `aktive_laeufe`); künftig über eine Statusdatei mit
-    Zeitstempel, die der Rechenknoten schreibt;
-  - er liest den Fortschritt aus dem lokalen palmrun-Arbeitsordner (`KC_PALM_ARBEIT/tmp/*/RUN_CONTROL`);
-    künftig spiegelt der Knoten ihn in den Jobordner;
-  - die Ressourcenplanung zählt Kerne und Speicher des eigenen Rechners (`core/klimacheck_core/ressourcen.py`)
-    und gehört auf den Knoten; ebenso `palmrun_pruefen`.
-  - Offen: wo `fall_bauen.py` läuft (braucht Geo-Bibliotheken und palm_csd), Dateisperren im Netzspeicher,
-    Benutzerkennungen und Uhrzeit beider Rechner.
+- **Einzelrechner (`KC_ROLLE=gesamt`):** Der Webserver arbeitet die lokale Warteschlange ab. Er prüft
+  Ressourcen, Prozesssitzung und Fortschritt auf demselben Rechner. [Laufverwaltung](docs/laufverwaltung.md)
+- **Getrennter Betrieb (`KC_ROLLE=web` und `rechner`):** Der Webserver stellt signierte Aufträge für Fallbau
+  und Einzelstart in die gemeinsame Ablage. Der Rechenknoten prüft Ressourcen, baut und rechnet lokal und
+  schreibt Status und Fortschritt für den Webserver. Batches und Abbrechen sind im getrennten Betrieb offen.
 - **Später (etwa V3):** der Nutzerteil auch lokal beim Nutzer.
 - Ausgearbeitetes Konzept mit Auftrags- und Statusdateien, Rollen und Reihenfolge:
   [Verteilter Betrieb](docs/verteilter-betrieb.md).

@@ -140,7 +140,7 @@ async function testen(){
   await c.faelleLaden(false);
   assert($('faelle').innerHTML.includes('data-start="neu"'),'Ein anderer Lauf darf die Startanfrage nicht pauschal sperren');
   assert(!$('faelle').innerHTML.includes('data-loeschen="wartend"'),'Wartende Fälle bleiben geschützt');
-  assert($('faelle').innerHTML.includes('wartet auf Kerne / Arbeitsspeicher'));
+  assert($('faelle').innerHTML.includes('wartet in der Warteschlange'));
   assert($('belegt').textContent.includes('Arbeitsspeicher'));
   assert.equal(timer.size,1,'Auch ausschließlich wartende Fälle müssen weiter abgefragt werden');
  }
