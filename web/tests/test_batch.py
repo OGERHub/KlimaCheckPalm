@@ -308,6 +308,100 @@ class Batch(unittest.TestCase):
         with self.assertRaises(ValueError):                                  # fertig bleibt fertig
             self.sp.lauf_starten(fall)
 
+    def test_warteschlange_pid_ohne_startzeit_gilt_nicht_als_lebend(self):
+        with mock.patch.object(ws.rs, "prozesskennung", return_value=None):
+            self.assertFalse(ws.lebt({"pid": 78654, "pid_start": None}))
+
+    def test_warteschlange_nimmt_gleichzeitigen_auftrag_nur_einmal_an(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event
+
+        fall = "kc_gleichzeitig"
+        (self.sp.k.jobs / fall).mkdir()
+        zuerst_geprueft = Event()
+        zweiter_aufgerufen = Event()
+        nochmal_geprueft = Event()
+        freigabe = Event()
+        eintrag = ws.eintrag
+
+        def nachsehen(k, fall):
+            vorhandener = eintrag(k, fall)
+            if zuerst_geprueft.is_set():
+                nochmal_geprueft.set()
+            else:
+                zuerst_geprueft.set()
+                if not freigabe.wait(5):
+                    raise TimeoutError("Testfreigabe fehlt")
+            return vorhandener
+
+        def zweiter_aufruf():
+            zweiter_aufgerufen.set()
+            return ws.einreihen(self.sp.k, fall)
+
+        with mock.patch.object(ws, "eintrag", side_effect=nachsehen), ThreadPoolExecutor(max_workers=2) as pool:
+            erster = pool.submit(ws.einreihen, self.sp.k, fall)
+            try:
+                self.assertTrue(zuerst_geprueft.wait(2))
+                zweiter = pool.submit(zweiter_aufruf)
+                self.assertTrue(zweiter_aufgerufen.wait(2))
+                self.assertFalse(nochmal_geprueft.wait(0.2))
+            finally:
+                freigabe.set()
+            self.assertEqual(erster.result(timeout=2)["fall"], fall)
+            with self.assertRaises(ValueError) as fehler:
+                zweiter.result(timeout=2)
+            self.assertEqual(fehler.exception.code, "msg.run.already_queued")
+        self.assertEqual([e["fall"] for e in ws.eintraege(self.sp.k)], [fall])
+
+    def test_warteschlange_sichert_pid_vor_erster_kindphase(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event
+
+        fall = "kc_schneller_start"
+        job = self.sp.k.jobs / fall
+        job.mkdir()
+        (job / f"{fall}_fall.json").write_text(json.dumps({"pmeteo_noetig": False}))
+        ws.einreihen(self.sp.k, fall)
+        starts = []
+        kind_begonnen = Event()
+        auftrag_gelesen = Event()
+        eintrag = ws.eintrag
+        fake_pid = 78654
+
+        def nachsehen(k, fall):
+            auftrag_gelesen.set()
+            return eintrag(k, fall)
+
+        def laufprozess():
+            kind_begonnen.set()
+            return ws.lauf(self.sp.k, fall)
+
+        def popen(argv, **kwargs):
+            prozess = mock.MagicMock()
+            if "--konfig" in argv:
+                starts.append(pool.submit(laufprozess))
+                self.assertTrue(kind_begonnen.wait(2))
+                self.assertFalse(auftrag_gelesen.wait(0.2))
+                prozess.pid = fake_pid
+            else:
+                self.assertEqual(ws.status(job)["pid"], fake_pid)
+                self.assertEqual(ws.status(job)["zustand"], "running")
+                (job / "FERTIG").touch()
+            return prozess
+
+        with ThreadPoolExecutor(max_workers=1) as pool, \
+             mock.patch.object(ws, "eintrag", side_effect=nachsehen), \
+             mock.patch.object(ws.subprocess, "Popen", side_effect=popen), \
+             mock.patch.object(ws.rs, "prozesskennung", return_value="test"), \
+             mock.patch.object(ws.rs, "momentaufnahme", return_value={}), \
+             mock.patch.object(ws.rs, "zulassung", return_value={"startbar": True, "ram_reserve": 0}):
+            try:
+                ws.durchgang(self.sp.k)
+                self.assertEqual(starts[0].result(timeout=3), 0)
+            finally:
+                ws._KINDER.pop(fake_pid, None)
+        self.assertEqual(ws.status(job)["zustand"], "done")
+
     def test_warteschlange_zulassung_und_reihenfolge(self):
         faelle = []
         for n in (1, 2, 3):

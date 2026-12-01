@@ -7,6 +7,8 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- In der lokalen Warteschlange sind Einreihen, Start und Abbruch gegeneinander gesperrt. Je Fall wird höchstens ein Auftrag eingereiht. Der Laufprozess beginnt erst, wenn der Abarbeiter seine PID und Startzeit gespeichert hat.
+
 - Die Karten-API prüft Rasterform, Koordinatensystem und Lage der gespeicherten Kerngitter vor der Berechnung von Differenzkarten. Einzelkarten bleiben unabhängig abrufbar.
 
 - Die Anmeldeseite führt kurz in KlimaCheck ein und verwendet beim ersten Besuch die Browsersprache für Deutsch oder Englisch.

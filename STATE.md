@@ -38,6 +38,9 @@ in Deutsch und Englisch sowie der Node-Test zur Ergebnisoberfläche. Die Sichtpr
 und die Betriebsabnahme auf zwei Rechnern stehen aus. [Laufverwaltung](docs/laufverwaltung.md) ·
 [Getrennter Betrieb](docs/verteilter-betrieb.md) · [Historische Übergabe](docs/uebergabe-laufverwaltung.md)
 
+Gleichzeitiges Einreihen und die Übergabe der Prozessdaten beim Start sind durch eine Dateisperre
+und gezielte Wiederholungstests abgesichert.
+
 ## Einzelbericht 1.1 (Schicht 3)
 
 Die Karten-API prüft vor Zellendifferenzen die gespeicherten Kerngitter. Der API-Test mit synthetischen
