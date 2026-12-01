@@ -407,6 +407,32 @@ class ProfilAPI(unittest.TestCase):
             self.assertEqual(st["zustand"], "fertig")
             self.assertEqual(st["bau"]["les_ortszeit"], [8, 10])
 
+    def test_nutzeransicht_lokalisiert_randprofile_und_speicherhinweis(self):
+        from dataclasses import asdict
+        from klimacheck_core.antrieb import SimpleForcing
+        from klimacheck_core.ressourcen import SPEICHERHINWEIS
+
+        job = self.job("climate")
+        fall = job / "climate_fall.json"
+        meta = {**json.loads(fall.read_text()), "antrieb": asdict(SimpleForcing())}
+        log = job / "starten.log"
+        original = SPEICHERHINWEIS + "\nPALM solver output\n"
+        log.write_text(original, encoding="utf-8")
+        for modus, de, en in (("les", "Zeiten Ortszeit", "Times are local"),
+                              ("oberflaeche", "Oberflächenmodus:", "Surface mode:")):
+            fall.write_text(json.dumps({**meta, "modus": modus}), encoding="utf-8")
+            for sprache, anfang in (("de", de), ("en", en)):
+                status, _, daten = self.api("GET", f"/api/fall/profile?fall=climate&sprache={sprache}", admin=True)
+                self.assertEqual(status, 200, daten)
+                self.assertTrue(daten["hinweis"].startswith(anfang), daten["hinweis"])
+        for sprache, anfang in (("de", "Speicherhinweis:"), ("en", "Available memory fell below the reserve.")):
+            status, _, daten = self.api(
+                "GET", f"/api/lauf/log?fall=climate&datei=starten.log&sprache={sprache}", admin=True)
+            self.assertEqual(status, 200, daten)
+            self.assertTrue(daten["zeilen"][0].startswith(anfang), daten["zeilen"])
+            self.assertEqual(daten["zeilen"][1:], ["PALM solver output"])
+        self.assertEqual(log.read_text(encoding="utf-8"), original)
+
     def test_laufzeitmeldungen_aus_start_log_und_lieferung(self):
         running = self.job("laufend")
         finished = self.job("fertig")

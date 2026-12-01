@@ -6,11 +6,16 @@ Zeichenketten): kurze Texte wie „OK“, „Ja“, „Aus“ können fehlen, Ke
 Verteilung sind belastbar. Die Liste ist eine Fundstellenliste, noch kein Katalog: Schlüssel und Parameter vergibt
 erst die Übernahme (siehe unten).
 
-## Festlegung 01.12.2026 (Projektleiter)
+## Geltungsbereich der Zweisprachigkeit
 
-Alle Texte, die die Oberfläche oder Protokolle erreichen, laufen über das Sprachmodul; das gilt auch für Admin und
-Kommandozeile. Englische Texte dürfen zunächst maschinell übersetzt werden. Der Prüfbogen kennzeichnet sie als
-„maschinell“, bis sie durchgesehen sind.
+Festlegung des Projektleiters vom 01.12.2026, präzisiert am selben Tag. Die von KlimaCheck verfassten
+Bedientexte, Hinweise und Meldungen der Nutzeroberfläche liegen auf Deutsch und Englisch vor. Das gilt auch
+für Texte aus der API, wenn die Nutzeroberfläche sie anzeigt. Das Admin-Interface darf vollständig englisch
+sein. Bei Ausgaben ausschließlich für Kommandozeile, Installation, Serverdienst oder Entwicklung ist die
+Zweisprachigkeit optional. Kennungen, Dateinamen, nutzerverfasste Inhalte und technische Originaldateien
+werden als solche wiedergegeben. Der Log-Reiter übersetzt erkennbare, von KlimaCheck verfasste Hinweise bei
+der Anzeige. Der Log-Download liefert die gespeicherte Originaldatei. Neue englische Übersetzungen können
+maschinell erstellt und für die redaktionelle Prüfung markiert werden.
 
 ## Belegte offene Ausgaben am 01.12.2026
 
@@ -20,7 +25,7 @@ auch für erledigte Texte erhalten. Bei dynamischen Texten enthält der Quellaus
 Variablen.
 
 Die Liste enthält direkte Browsertexte, Python-Ausgaben und Hilfeparameter sowie direkte Ausgaben von
-Shellskripten. Reine Kompatibilitätstexte von Meldungscodes, bereits belegte Sprachschlüssel,
+Shellskripten. „Kein Nutzer-Webpfad belegt“ bezeichnet frühere Fundstellen, für die keine Anzeige in der Nutzeroberfläche belegt ist. Reine Kompatibilitätstexte von Meldungscodes, bereits belegte Sprachschlüssel,
 projektbezogene Inhalte und Ausgabedaten gehören nicht in die Liste. Die geprüften literalen
 `kcD`-Aufrufe hatten englische Katalogeinträge. Indirekt zusammengesetzte Texte und weitere
 Ausgabewege sind gesondert nachzuverfolgen. Die neuen englischen Texte sind maschinell übersetzt und redaktionell noch zu prüfen.
@@ -29,7 +34,7 @@ Ausgabewege sind gesondert nachzuverfolgen. Die neuen englischen Texte sind masc
 
 | Schicht | erkannte Textstellen | Größte Dateien | Vorschlag |
 |---|---:|---|---|
-| 1 Oberfläche (HTML/JS) | 1057 | `static/index.html` 701, `admin.html` 111, `fallformular.js` 88 | Sprachmodul |
+| 1 Oberfläche (HTML/JS) | 1057 | `static/index.html` 701, `admin.html` 111, `fallformular.js` 88 | Sprachmodul für die Nutzeroberfläche. Englisch genügt für das Admin-Interface. |
 | 2 Server: Meldungen und Texte | 612 | `server.py` 132, `profile.py` 82, `benutzer.py` 71, `speicher.py` 70 | Meldungscodes `{code, params}` + Sprachmodul |
 | 3 Berichte und Exporte | 146 | `bericht.py` 57, `laufmappe.py` 56, `export.py` | Sprachmodul (Bericht als JSON + HTML je Sprache, ADR 0005) |
 | 4 Wertelisten und Kataloge der Oberfläche (JSON) | 204 | `parameter.json` 113 (Feld-Erklärungen), `groessen.json` 48, `unterrichtsprofile.json` 15, `baumbibliothek.json`, `baumnamen.json`, `materialkatalog_v0_1.json` | feste Beschriftungen und Erklärungen ins Sprachmodul; Einheiten, Wertebereiche, Skalen und Einstellungen bleiben in den Fachdateien; von Lehrenden verfasste Texte im Unterrichtsprofil bleiben Sprachobjekte (Runde 7) |

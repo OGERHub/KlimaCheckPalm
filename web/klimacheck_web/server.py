@@ -27,6 +27,7 @@ from .batch import Batches
 from . import warteschlange as ws
 from .speicher import LEERPROJEKT_MAX_M, LEERPROJEKT_MIN_M, Speicher
 from klimacheck_core.meldungen import Laufzeitfehler, Meldung
+from klimacheck_core.ressourcen import SPEICHERHINWEIS
 
 VERSION = "1.1.0"
 app = FastAPI(title=f"KlimaCheck Web {VERSION}")
@@ -1576,8 +1577,12 @@ def protokoll(n: int = 100, standort: str | None = None):
 
 
 @app.get("/api/lauf/log")
-def lauf_log(fall: str, datei: str = "palmrun.log", zeilen: int = 200):
-    return _fehler(lambda: sp.lauf_log(fall, datei, zeilen))
+def lauf_log(fall: str, datei: str = "palmrun.log", zeilen: int = 200, sprache: Oberflaechensprache = "de"):
+    daten = _fehler(lambda: sp.lauf_log(fall, datei, zeilen))
+    if datei == "starten.log" and SPEICHERHINWEIS in daten["zeilen"]:
+        text = sprachmodul.text("ui.runs.memory_below_reserve", sprache=sprache)
+        daten["zeilen"] = [text if zeile == SPEICHERHINWEIS else zeile for zeile in daten["zeilen"]]
+    return daten
 
 
 @app.get("/api/belegt")
@@ -2008,8 +2013,8 @@ def berechnen(q: Fall):
 
 
 @app.get("/api/fall/profile")
-def fall_profile(fall: str):
-    return _fehler(lambda: sp.fall_profile(fall))
+def fall_profile(fall: str, sprache: Oberflaechensprache = "de"):
+    return _fehler(lambda: sp.fall_profile(fall, sprache))
 
 
 class LogOeffnen(BaseModel):

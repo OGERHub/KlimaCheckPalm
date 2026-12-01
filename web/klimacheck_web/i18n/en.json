@@ -2759,5 +2759,15 @@
  "cli.archive.all": "all completed cases in KC_JOBS",
  "cli.archive.git": "commit the folder’s text files to the data repository",
  "cli.archive.missing_selection": "choose exactly one: <case>, --batch/--projekt or --alle",
- "cli.archive.count": "{count} case(s)"
+ "cli.archive.count": "{count} case(s)",
+ "ui.scenario.update_required": "Reload the updated web interface before creating private scenarios.",
+ "ui.scenario.type_and_tags_required": "Enter a type and at least one tag.",
+ "ui.scenario.archived": "Scenario archived. Its files are still available.",
+ "ui.scenario.restored": "Scenario restored to the overview.",
+ "ui.scenario.saved_versions": "{count} saved versions. The latest 200 are listed.",
+ "ui.runs.protocol_empty": "No entries",
+ "ui.runs.profile_ground": "At ground level: T {temperature} °C, RH {humidity} %, mixed layer {layer} m",
+ "ui.runs.profile_hint_surface": "Surface mode: PALM does not use these profiles. During spin-up, pt = mean + amplitude · cos(zenith angle).",
+ "ui.runs.profile_hint_les": "Times are local. PALM-meteo interpolates between hours.",
+ "ui.runs.memory_below_reserve": "Available memory fell below the reserve. Further runs remain blocked. Running simulations will continue."
 }

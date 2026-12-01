@@ -2759,5 +2759,15 @@
  "cli.archive.all": "alle fertigen Fälle in KC_JOBS",
  "cli.archive.git": "Textdateien des Ordners ins Daten-git eintragen",
  "cli.archive.missing_selection": "genau eines: <fall>, --batch/--projekt oder --alle",
- "cli.archive.count": "{count} Fälle"
+ "cli.archive.count": "{count} Fälle",
+ "ui.scenario.update_required": "Den aktualisierten Webserver laden, bevor neue private Szenarien angelegt werden.",
+ "ui.scenario.type_and_tags_required": "Typ und mindestens einen Tag angeben.",
+ "ui.scenario.archived": "Szenario archiviert; Dateien bleiben erhalten.",
+ "ui.scenario.restored": "Szenario wieder in der Übersicht.",
+ "ui.scenario.saved_versions": "{count} gesicherte Versionen; die neuesten 200 werden angeboten.",
+ "ui.runs.protocol_empty": "leer",
+ "ui.runs.profile_ground": "Boden: T {temperature} °C, rH {humidity} %, Mischungsschicht {layer} m",
+ "ui.runs.profile_hint_surface": "Oberflächenmodus: PALM nutzt diese Profile nicht; im Vorlauf gilt pt = Mittel + Amplitude · cos(Zenitwinkel)",
+ "ui.runs.profile_hint_les": "Zeiten Ortszeit; PALM-meteo interpoliert zwischen den Stunden",
+ "ui.runs.memory_below_reserve": "Speicherhinweis: reale freie Reserve unterschritten; weitere Starts bleiben gesperrt. Bestehende Simulationen werden nicht automatisch beendet."
 }

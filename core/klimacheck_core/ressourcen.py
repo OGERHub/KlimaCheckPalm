@@ -18,6 +18,8 @@ from .meldungen import Meldung
 
 GIB = 1024**3
 WAITING = "WAITING"
+SPEICHERHINWEIS = ("Speicherhinweis: reale freie Reserve unterschritten; weitere Starts bleiben gesperrt. "
+                   "Bestehende Simulationen werden nicht automatisch beendet.")
 
 
 def wartemarker(datei, inhalt):
@@ -272,8 +274,7 @@ def main(argv=None):
                 bild = planer.aufnehmen(eintraege, g)
             kritisch = bild["ram_verfuegbar"] < info["ram_reserve"]
             if kritisch and not gemeldet:
-                print("Speicherhinweis: reale freie Reserve unterschritten; weitere Starts bleiben gesperrt. "
-                      "Bestehende Simulationen werden nicht automatisch beendet.", flush=True)
+                print(SPEICHERHINWEIS, flush=True)
             gemeldet = kritisch
             time.sleep(1)
         return kind.wait()

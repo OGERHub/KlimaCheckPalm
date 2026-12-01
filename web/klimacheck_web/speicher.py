@@ -195,8 +195,9 @@ class Speicher:
             zeilen = [z for z in zeilen if z.get("standort") in (standort, None)]
         return zeilen[-n:][::-1]
 
-    def fall_profile(self, fall: str) -> dict:
+    def fall_profile(self, fall: str, sprache: str = "de") -> dict:
         """Stündliche Randprofile des Falls (wie an PALM-meteo übergeben) bis zum Modelloberrand."""
+        from . import sprachmodul
         from klimacheck_core.antrieb import SimpleForcing, stundenprofile
         job = self.k.jobs / self._fall(fall)
         f = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
@@ -215,9 +216,9 @@ class Speicher:
                 "t2m_c": [round(float(p["t"][h % 24]), 2) for h in stunden],
                 "rh": [round(float(p["rh"][h % 24]), 1) for h in stunden],
                 "zi_m": [round(float(p["zi"][h % 24])) for h in stunden],
-                "hinweis": ("Oberflächenmodus: PALM nutzt diese Profile nicht; im Vorlauf gilt pt = Mittel + Amplitude"
-                            " · cos(Zenitwinkel)") if f.get("modus") == "oberflaeche" else
-                           "Zeiten Ortszeit; PALM-meteo interpoliert zwischen den Stunden"}
+                "hinweis": sprachmodul.text(
+                    "ui.runs.profile_hint_surface" if f.get("modus") == "oberflaeche" else "ui.runs.profile_hint_les",
+                    sprache=sprache)}
 
     def log_oeffnen(self, fall: str, datei: str) -> dict:
         """Log im Standardeditor des Rechners öffnen (xdg-open; Server läuft lokal)."""

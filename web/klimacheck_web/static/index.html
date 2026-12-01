@@ -911,13 +911,13 @@ function szenarioTypenAnzeigen(){
  }
  if(standard)feld.value=optionen.find(o=>o.dataset.typ==='maßnahme')?.value??feld.value;
 }
-function szenarioKennzeichnung(){if(KCProfil.aktuell()?.szenarioschutz!==1)throw Error('Den aktualisierten Webserver laden, bevor neue private Szenarien angelegt werden.');
+function szenarioKennzeichnung(){if(KCProfil.aktuell()?.szenarioschutz!==1)throw Error(seitentext("ui.scenario.update_required","Den aktualisierten Webserver laden, bevor neue private Szenarien angelegt werden."));
  const eingabe=$('sztyp').value.trim(),option=[...$('sztypen').options].find(o=>o.value===eingabe);
  const typ=option?.dataset.typ??eingabe,tags=$('sztags').value.split(',').map(s=>s.trim()).filter(Boolean);
- if(!typ||!tags.length)throw Error('Typ und mindestens einen Tag angeben.');return {typ,tags}}
+ if(!typ||!tags.length)throw Error(seitentext("ui.scenario.type_and_tags_required","Typ und mindestens einen Tag angeben."));return {typ,tags}}
 $('szneu').onclick=async()=>{try{const version=$('szversion').value;if(version&&$('szversion').dataset.quelle!==$('szkopie').value)throw Error(seitentext("ui.scenario.template_changed","Die gesicherte Version gehört zur zuvor gewählten Vorlage. Versionen erneut laden."));Z=await post('/api/szenario',{standort:Z.standort,name:$('szname').value.trim(),kopie_von:$('szkopie').value,version:version||null,...szenarioKennzeichnung()});zeigen();meldung(seitentext("ui.scenario.private_copy_created","Eigene private Kopie {scenario} angelegt.",{scenario:Z.szenario}))}catch(e){meldung(e.message,1)}};
-$('szloeschen').onclick=async()=>{if(Z.szenario==='ist')return;try{const archiviert=!Z.szenario_organisation?.[Z.szenario]?.archiviert;await post('/api/szenario/archiv',{standort:Z.standort,szenario:Z.szenario,archiviert});Z=await api(`/api/zustand?standort=${Z.standort}&szenario=${Z.szenario}`);zeigen();meldung(archiviert?'Szenario archiviert; Dateien bleiben erhalten.':'Szenario wieder in der Übersicht.')}catch(e){meldung(e.message,1)}};
-$('szversionenladen').onclick=async()=>{try{const d=await api(`/api/szenario/versionen?standort=${Z.standort}&szenario=${Z.szenario}`);$('szversion').replaceChildren(new Option((globalThis.kcD??String)('Aktuellen Stand kopieren'),''),...d.versionen.map(v=>new Option(new Date(v.zeit).toLocaleString('de-DE')+' · '+v.bytes+' Bytes',v.id)));$('szversion').dataset.quelle=Z.szenario;meldung(d.gesamt+' gesicherte Versionen; die neuesten 200 werden angeboten.')}catch(e){meldung(e.message,1)}};
+$('szloeschen').onclick=async()=>{if(Z.szenario==='ist')return;try{const archiviert=!Z.szenario_organisation?.[Z.szenario]?.archiviert;await post('/api/szenario/archiv',{standort:Z.standort,szenario:Z.szenario,archiviert});Z=await api(`/api/zustand?standort=${Z.standort}&szenario=${Z.szenario}`);zeigen();meldung(archiviert?seitentext("ui.scenario.archived","Szenario archiviert; Dateien bleiben erhalten."):seitentext("ui.scenario.restored","Szenario wieder in der Übersicht."))}catch(e){meldung(e.message,1)}};
+$('szversionenladen').onclick=async()=>{try{const d=await api(`/api/szenario/versionen?standort=${Z.standort}&szenario=${Z.szenario}`);$('szversion').replaceChildren(new Option((globalThis.kcD??String)('Aktuellen Stand kopieren'),''),...d.versionen.map(v=>new Option(new Date(v.zeit).toLocaleString(globalThis.KCSprache?.sprache()||'de-DE')+' · '+v.bytes+' Bytes',v.id)));$('szversion').dataset.quelle=Z.szenario;meldung(seitentext("ui.scenario.saved_versions","{count} gesicherte Versionen; die neuesten 200 werden angeboten.",{count:d.gesamt}))}catch(e){meldung(e.message,1)}};
 $('zurueck').onclick=async()=>{try{Z=await post('/api/rueckgaengig',{standort:Z.standort,szenario:Z.szenario});zeigen();meldung((globalThis.kcD??String)('Letzte Maßnahme zurückgenommen.'))}catch(e){meldung(e.message,1)}};
 $('szexport').onclick=()=>{if(Z)window.open(`/api/szenario/export?standort=${Z.standort}&szenario=${Z.szenario}`)};
 $('szimport').onchange=async ev=>{const d=ev.target.files[0];if(!d)return;
@@ -1539,12 +1539,12 @@ $('bdweg').onclick=async()=>{if(!await frage(seitentext('ui.batch.delete_confirm
   $('batchdetail').style.display='none';batchOffen=null;batchesLaden()}catch(e){meldung(e.message,1)}};
 
 // ---------- Profile ----------
-async function profileLaden(fall){try{profil=await api(`/api/fall/profile?fall=${fall}`);$('profilbox').style.display='block';$('profilfall').textContent=fall;
- $('profilstunde').innerHTML=profil.stunden.map((h,i)=>`<option value="${i}">${h}:00 Uhr</option>`).join('');$('profilhinweis').textContent=profil.hinweis;profilZeigen()}catch(e){meldung(e.message,1)}}
+async function profileLaden(fall){try{profil=await api(sprachPfad('/api/fall/profile',{fall}));$('profilbox').style.display='block';$('profilfall').textContent=fall;
+ $('profilstunde').innerHTML=profil.stunden.map((h,i)=>`<option value="${i}">${besc(anzeigeUhr(h))}</option>`).join('');$('profilhinweis').textContent=profil.hinweis;profilZeigen()}catch(e){meldung(e.message,1)}}
 function profilZeigen(){if(!profil)return;const i=+$('profilstunde').value,z=profil.z_m,art=$('profilart').value;
  $('profilgrafik').style.display=art==='grafik'?'block':'none';$('profiltabelle').style.display=art==='tabelle'?'block':'none';
  if(art==='tabelle'){$('profiltabelle').innerHTML='<table><tr><th>z m</th><th>Θ °C</th><th>q g/kg</th><th>Wind m/s</th></tr>'+z.map((zz,k)=>`<tr><td>${zz}</td><td>${profil.theta_c[i][k]}</td><td>${profil.q_gkg[i][k]}</td><td>${profil.wind[i][k]}</td></tr>`).join('')+
-  `</table><div class="hint">Boden: T ${profil.t2m_c[i]} °C, rH ${profil.rh[i]} %, Mischungsschicht ${profil.zi_m[i]} m</div>`;return}
+  `</table><div class="hint">${besc(seitentext("ui.runs.profile_ground","Boden: T {temperature} °C, rH {humidity} %, Mischungsschicht {layer} m",{temperature:profil.t2m_c[i],humidity:profil.rh[i],layer:profil.zi_m[i]}))}</div>`;return}
  const c=$('profilgrafik'),g=c.getContext('2d'),W=c.width,H=c.height,O=10,U=24,B=(W-20)/3;g.clearRect(0,0,W,H);const zmax=Math.max(...z);
  [['Θ °C',profil.theta_c[i],'#c0392b'],['q g/kg',profil.q_gkg[i],'#2e6fb5'],['Wind m/s',profil.wind[i],'#1f7a4d']].forEach(([t,w,f],n)=>{
   const x0=10+n*B,lo=Math.min(...w),hi=Math.max(...w),sp=(hi-lo)||1;g.strokeStyle='#ccd6d8';g.strokeRect(x0,O,B-10,H-O-U);
@@ -1561,7 +1561,7 @@ $('profilstunde').onchange=profilZeigen;$('profilart').onchange=profilZeigen;
 
 // ---------- Logs, Protokoll ----------
 async function logLaden(){if(!logFall)return;
- try{const d=await api(`/api/lauf/log?fall=${logFall}&datei=${$('logdatei').value}`);$('logfall').textContent=`${logFall}`;
+ try{const d=await api(sprachPfad('/api/lauf/log',{fall:logFall,datei:$('logdatei').value}));$('logfall').textContent=`${logFall}`;
   $('logtext').textContent=d.vorhanden?d.zeilen.join('\n'):seitentext('ui.runs.log_unavailable','(noch nicht vorhanden)');$('logtext').scrollTop=1e9}catch(e){meldung(e.message,1)}}
 async function logEditor(){if(!logFall){meldung((globalThis.kcD??String)('Erst einen Fall wählen („Log“ in der Tabelle).'),1);return}
  if(!AMSERVER||KCProfil.aktuell()?.konto){location.href=`/api/lauf/log/datei?fall=${encodeURIComponent(logFall)}&datei=${$('logdatei').value}`;return}
@@ -1580,7 +1580,7 @@ $('logdatei').onchange=logLaden;$('logneu').onclick=logLaden;$('logeditor').oncl
 async function protokollLaden(){if(!Z)return;
  try{const p=await api(`/api/protokoll?n=80&standort=${Z.standort}`);
   $('protokoll').innerHTML=p.map(z=>{const {zeit,aktion,...r}=z;const kurz=JSON.stringify(r).slice(0,240).replace(/</g,'&lt;');
-   return `<div style="border-bottom:1px solid #eef2f2;padding:2px 0"><b>${zeit.replace('T',' ').slice(0,19)} UTC · ${aktion}</b> <span class="hint">${kurz}</span></div>`}).join('')||'<span class="hint">leer</span>'}catch(e){}}
+   return `<div style="border-bottom:1px solid #eef2f2;padding:2px 0"><b>${zeit.replace('T',' ').slice(0,19)} UTC · ${besc(seitentext('ui.commands.action.'+aktion,aktion))}</b> <span class="hint">${kurz}</span></div>`}).join('')||`<span class="hint">${besc(seitentext("ui.runs.protocol_empty","leer"))}</span>`}catch(e){}}
 $('protneu').onclick=()=>{protokollLaden();befehleLaden()};
 setInterval(befehleLaden,15000);   // auch Batch- und Laufende aus anderen Fenstern
 befehleLaden();
