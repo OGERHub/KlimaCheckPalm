@@ -9,3 +9,31 @@ const p=pruefen('https://example.test/anmelden#token=persoenlich',true);assert.e
 const fremd=pruefen('https://example.test/anmelden?ansicht=hof#token=a%2Bb%26c&bereich=modell');assert.equal(fremd.feld.value,'a+b&c');assert.equal(fremd.bereinigt,'/anmelden?ansicht=hof#bereich=modell');
 assert.equal(pruefen('https://example.test/anmelden').submits,0);
 console.log('Anmeldelink: Fragment/Query, URL-Bereinigung, Zeichencodierung und unvorbelegte Bestätigung geprüft.');
+
+async function sprachwahl(browsersprachen, gespeichert, aufAnmeldeseite=true){
+ const datei=__dirname+'/../klimacheck_web/static/sprache.js';
+ const sprachen={de:'Deutsch',en:'English',fr:'Français','pt-BR':'Português (Brasil)'};
+ const texte={de:'Anmelden',en:'Sign in',fr:'Se connecter','pt-BR':'Entrar'};
+ const abrufe=[];
+ const c={
+  navigator:{languages:browsersprachen},localStorage:{getItem:()=>gespeichert,setItem:()=>{}},
+  document:{readyState:'loading',getElementById:()=>({hasAttribute:()=>aufAnmeldeseite}),
+   documentElement:{lang:''},addEventListener:()=>{}},
+  fetch:async url=>{
+   const code=url.split('/').pop();abrufe.push(code);
+   if(!(code in sprachen))return {ok:false,status:404};
+   return {ok:true,json:async()=>({sprache:code,sprachen,texte:{'ui.login.submit':texte[code]}})};
+  }
+ };
+ vm.createContext(c);vm.runInContext(fs.readFileSync(datei,'utf8'),c);
+ await c.KCSprache.bereitstellen();
+ return {lang:c.document.documentElement.lang,text:c.KCSprache.t('ui.login.submit'),abrufe};
+}
+(async()=>{
+ assert.deepEqual(await sprachwahl(['pt-br','en-US'],null),{lang:'pt-BR',text:'Entrar',abrufe:['de','pt-BR']});
+ assert.deepEqual(await sprachwahl(['it-IT','fr-CA','en-US'],null),{lang:'fr',text:'Se connecter',abrufe:['de','fr']});
+ assert.deepEqual(await sprachwahl(['pt-br'],'en'),{lang:'en',text:'Sign in',abrufe:['en']});
+ assert.deepEqual(await sprachwahl(['fr'],null,false),{lang:'de',text:'Anmelden',abrufe:['de']});
+ assert.deepEqual(await sprachwahl(['it-IT'],null),{lang:'de',text:'Anmelden',abrufe:['de']});
+ console.log('Anmeldesprache: zusätzliche Kataloge, Sprachvariante, Rückfall und gespeicherte Wahl geprüft.');
+})().catch(e=>{console.error(e);process.exitCode=1});

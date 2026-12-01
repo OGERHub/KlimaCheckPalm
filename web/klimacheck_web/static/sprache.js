@@ -3,22 +3,34 @@
 'use strict';
 globalThis.KCSprache=(()=>{
  const SCHLUESSEL='kc_sprache',RUECKFALL='de';let texte={},quelle={},sprachen={},aktiv=RUECKFALL,bereit=null;
- function gewaehlt(){
-  try{const gespeichert=localStorage.getItem(SCHLUESSEL);if(gespeichert)return gespeichert}catch(e){}
-  if(!document.getElementById('sprachwahl')?.hasAttribute('data-sprachwahl-browser'))return RUECKFALL;
-  const browser=globalThis.navigator,bevorzugt=browser?.languages?.length?browser.languages:[browser?.language];
+ function gespeichert(){
+  try{return localStorage.getItem(SCHLUESSEL)}catch(e){return null}
+ }
+ function browsersprache(verfuegbar){
+  const navigator=globalThis.navigator,bevorzugt=navigator?.languages?.length?navigator.languages:[navigator?.language];
+  const codes=new Map(Object.keys(verfuegbar).map(code=>[code.toLowerCase(),code]));
   for(const tag of bevorzugt){
-   const code=tag?.toLowerCase().split('-')[0];
-   if(code==='en'||code==='de')return code;
+   if(!tag)continue;
+   const code=tag.toLowerCase(),passend=codes.get(code)??codes.get(code.split('-')[0]);
+   if(passend)return passend;
   }
   return RUECKFALL;
  }
- async function laden(code=gewaehlt()){
+ async function laden(code=gespeichert()){
   const optionen={credentials:'same-origin',cache:'no-store'};
-  let r=await fetch('/api/sprache/'+encodeURIComponent(code),optionen);
-  if(r.status===404&&code!==RUECKFALL)r=await fetch('/api/sprache/'+RUECKFALL,optionen);
-  if(!r.ok)throw Error('Sprachkatalog '+code+' nicht ladbar');
-  const daten=await r.json();texte=daten.texte;sprachen=daten.sprachen;aktiv=daten.sprache;
+  const abruf=sprache=>fetch('/api/sprache/'+encodeURIComponent(sprache),optionen);
+  let r=await abruf(code||RUECKFALL);
+  if(r.status===404&&code&&code!==RUECKFALL)r=await abruf(RUECKFALL);
+  if(!r.ok)throw Error('Sprachkatalog '+(code||RUECKFALL)+' nicht ladbar');
+  let daten=await r.json();
+  if(!code&&document.getElementById('sprachwahl')?.hasAttribute('data-sprachwahl-browser')){
+   const wahl=browsersprache(daten.sprachen);
+   if(wahl!==daten.sprache){
+    const lokal=await abruf(wahl);
+    if(lokal.ok)daten=await lokal.json();
+   }
+  }
+  texte=daten.texte;sprachen=daten.sprachen;aktiv=daten.sprache;
   quelle=Object.fromEntries(Object.entries(daten.laufzeit||{}).map(([k,v])=>[v,k]));document.documentElement.lang=aktiv;
   try{localStorage.setItem(SCHLUESSEL,aktiv)}catch(e){}
   document.cookie=SCHLUESSEL+'='+aktiv+';path=/;SameSite=Lax;max-age=31536000';return aktiv}

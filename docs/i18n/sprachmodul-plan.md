@@ -6,16 +6,18 @@ Zeichenketten): kurze Texte wie „OK“, „Ja“, „Aus“ können fehlen, Ke
 Verteilung sind belastbar. Die Liste ist eine Fundstellenliste, noch kein Katalog: Schlüssel und Parameter vergibt
 erst die Übernahme (siehe unten).
 
-## Geltungsbereich der Zweisprachigkeit
+## Geltungsbereich der Internationalisierung
 
-Festlegung des Projektleiters vom 01.12.2026, präzisiert am selben Tag. Die von KlimaCheck verfassten
-Bedientexte, Hinweise und Meldungen der Nutzeroberfläche liegen auf Deutsch und Englisch vor. Das gilt auch
-für Texte aus der API, wenn die Nutzeroberfläche sie anzeigt. Das Admin-Interface darf vollständig englisch
-sein. Bei Ausgaben ausschließlich für Kommandozeile, Installation, Serverdienst oder Entwicklung ist die
-Zweisprachigkeit optional. Kennungen, Dateinamen, nutzerverfasste Inhalte und technische Originaldateien
-werden als solche wiedergegeben. Der Log-Reiter übersetzt erkennbare, von KlimaCheck verfasste Hinweise bei
-der Anzeige. Der Log-Download liefert die gespeicherte Originaldatei. Neue englische Übersetzungen können
-maschinell erstellt und für die redaktionelle Prüfung markiert werden.
+Festlegung des Projektleiters vom 01.12.2026. Die Nutzeroberfläche ist internationalisierbar. Alle von
+KlimaCheck verfassten Bedientexte, Hinweise und Meldungen sollen über Sprachkataloge austauschbar sein.
+Das gilt auch für Texte aus der API, wenn die Nutzeroberfläche sie anzeigt. Deutsch und Englisch sind die
+vorhandenen Sprachfassungen. Weitere Sprachkataloge werden ohne Änderung am Oberflächencode eingebunden.
+Das Admin-Interface darf vollständig englisch sein. Für Ausgaben ausschließlich für Kommandozeile,
+Installation, Serverdienst oder Entwicklung ist die Anbindung an Sprachkataloge optional. Kennungen,
+Dateinamen, nutzerverfasste Inhalte und technische Originaldateien werden als solche wiedergegeben.
+Der Log-Reiter übersetzt erkennbare, von KlimaCheck verfasste Hinweise bei der Anzeige. Der Log-Download
+liefert die gespeicherte Originaldatei. Neue englische Übersetzungen können maschinell erstellt und
+für die redaktionelle Prüfung markiert werden.
 
 ## Belegte offene Ausgaben am 01.12.2026
 
@@ -73,7 +75,7 @@ Ohne 5b, 6 und 7 bleiben rund **2300 Texte** für das deutsche Sprachmodul (Schi
 
 ## Eine Sprache ergänzen
 
-Eine zusätzliche JSON-Datei in `web/klimacheck_web/i18n/` erscheint beim nächsten Laden in der Sprachauswahl. Der Dateiname ist der Sprachcode, etwa `fr.json` oder `pt-BR.json`. `language.name` liefert den Namen in der Auswahlliste. Die vorhandenen DE-Schlüssel und Platzhalter gelten auch für die neue Sprache. Fehlende Schlüssel fallen auf Deutsch zurück.
+Eine zusätzliche JSON-Datei in `web/klimacheck_web/i18n/` erscheint beim nächsten Laden in der Sprachauswahl. Der Dateiname ist der Sprachcode, etwa `fr.json` oder `pt-BR.json`. `language.name` liefert den Namen in der Auswahlliste. Die vorhandenen DE-Schlüssel und Platzhalter gelten auch für die neue Sprache. Fehlende Schlüssel fallen auf Deutsch zurück. Ohne gespeicherte Wahl folgt die Anmeldung der ersten verfügbaren Browsersprache. Sie berücksichtigt Sprachvarianten wie `pt-BR` und versucht danach den jeweiligen Basiscode.
 
 ```json
 {
@@ -138,7 +140,7 @@ Entscheidungsprotokolle können auf Deutsch geführt werden. Weiterführende Ver
 ihres Ziels, wenn sie von der gewählten Sprache abweicht.
 
 Die Webhilfe verwendet derzeit vollständige Markdown-Dateien je Sprache und prüft den Quellstand je Datei.
-Die gemeinsame Dokumentstruktur, der Abgleich je Text und die sprachübergreifende Browserabnahme stehen aus.
+Die gemeinsame Dokumentstruktur und der Abgleich je Text stehen aus. Der Projektleiter meldete am 01.12.2026 eine positive Browserabnahme.
 
 ## Reihenfolge
 

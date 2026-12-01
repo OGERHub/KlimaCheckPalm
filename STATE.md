@@ -34,8 +34,7 @@ Analyseexport abgelegt. `kc_mof_sapflow_ist_ofl_2` wurde zuvor über die Lauflis
 `kc_mof_sapflow_ist_1` lief beim Wechsel des Webservers weiter. Rechenabschluss und Ablage stehen bei ihm aus.
 
 Auf `bca552d` bestanden am 01.12. die isolierten API-Prüfungen für Anmeldung, Laufübersicht und Berichtsabruf
-in Deutsch und Englisch sowie der Node-Test zur Ergebnisoberfläche. Die Sichtprüfung im Browser auf hal2
-und die Betriebsabnahme auf zwei Rechnern stehen aus. [Laufverwaltung](docs/laufverwaltung.md) ·
+in Deutsch und Englisch sowie der Node-Test zur Ergebnisoberfläche. Die Betriebsabnahme auf zwei Rechnern steht aus. [Laufverwaltung](docs/laufverwaltung.md) ·
 [Getrennter Betrieb](docs/verteilter-betrieb.md) · [Historische Übergabe](docs/uebergabe-laufverwaltung.md)
 
 Gleichzeitiges Einreihen und die Übergabe der Prozessdaten beim Start sind durch eine Dateisperre
@@ -57,13 +56,13 @@ Der QGIS-Analyseexport erzeugt zweisprachige GeoTIFF-Titel, sprachneutrale Bandn
 
 ## Oberflächensprache 1.1 (Schicht 1)
 
-Stand 23.11.2026 auf `22e6615` mit lokalen Änderungen. Die Sprachwahl listet die verfügbaren Katalogdateien. Eine weitere Datei genügt für die Auswahl im Browser und die sprachabhängigen Web-API-Abfragen. Fehlende Texte in zusätzlichen Sprachen verwenden den deutschen Katalog. [Sprachdatei ergänzen](docs/i18n/sprachmodul-plan.md#eine-sprache-ergänzen)
+Stand 23.11.2026 auf `22e6615` mit lokalen Änderungen. Die Sprachwahl listet die verfügbaren Katalogdateien. Eine weitere Katalogdatei ergänzt die Sprachwahl und die sprachabhängigen Web-API-Abfragen. Fehlende Texte in zusätzlichen Sprachen verwenden den deutschen Katalog. [Sprachdatei ergänzen](docs/i18n/sprachmodul-plan.md#eine-sprache-ergänzen)
 
 DE und EN sind angebunden für den Seitenkopf, markierte Hauptseitentexte und Tooltips, die Anmeldung, das Fallformular und die Feldhilfe. Typvorschläge für Szenarien, Kartenlegenden, der Messpunkt-Leerzustand, die Materialeigenschaften mit Diagrammen und die Laufübersicht beziehen ihre Anzeigetexte aus den Sprachdateien. Der mitgelieferte Lernpfad „Vom Hotspot zur Maßnahme“ verwendet sie für Aufgaben, Abschlusskriterien und Grafikbeschriftungen. In der Verwaltung kommen unter anderem Laufdetails, Ressourcenübersicht, Formulare des zweiten Zugangsmodells und Erklärung zum JSON-Editor hinzu. Die Werkzeugseite übersetzt ihre Bedienelemente. In der Hilfe folgen Navigation und Feldhilfe dem Katalog.
 
 Die nach der Browser-Sichtprüfung bearbeiteten Ausgaben umfassen Vergleichstabellen und Kartenlegenden, Status und Beschriftungen räumlicher Schnitte, Hinweise der Maßnahmenwerkzeuge, Download- und Exportdialoge, den gespeicherten Rezeptstand, Besuchszeiten und die Veröffentlichungsanzeige der Neuigkeiten. Fachtexte zu Größen und Maßnahmen stehen in den Sprachdateien. Die i-Fenster laden sie über `/api/groessen`. Der Hilfegenerator verwendet sie ebenfalls und bindet die SVG-Grafiken mit Sprachwahl ein. In der zweiten Kopfzeile erscheint der Lernpfad bei entsprechender Profilzuweisung. Standort, Projekt, Szenario und Maßnahmen stehen bei der Karte. Das Profil wählt „Untersuchungsgebiet“ oder „Schulhof“. „Simulation planen“ öffnet die mittlere Spalte mit dem Assistenten für das Fallformular. Das Impressum mit Betreiberangaben steht in der Fußzeile.
 
-Am 01.12.2026 wurden belegte direkte Beschriftungen und Meldungen in Kartenfenster, Lernpfad, Wetter- und Ergebnisansicht, Dialogen, Szenarioverwaltung und Laufansicht übertragen. Die zweisprachige Abnahme umfasst die von KlimaCheck verfassten Texte in der Weboberfläche für Nutzende. Englisch genügt für das Admin-Interface. Reine Kommandozeilenausgaben und interne Protokolle zählen nicht zur Abnahme der Nutzeroberfläche. Die Browserabnahme auf hal2 ist offen. Danach folgen die Prüfung der Installationsroutine und die Abnahme auf einem zweiten Rechner. [Geltungsbereich](docs/i18n/sprachmodul-plan.md#geltungsbereich-der-zweisprachigkeit) · [Fundstellenliste](docs/i18n/offene-texte.csv)
+Am 01.12.2026 wurden belegte direkte Beschriftungen und Meldungen in Kartenfenster, Lernpfad, Wetter- und Ergebnisansicht, Dialogen, Szenarioverwaltung und Laufansicht übertragen. Die von KlimaCheck verfassten Texte der Nutzeroberfläche sollen über Sprachkataloge austauschbar sein. Deutsch und Englisch sind die vorhandenen Fassungen. Englisch genügt für das Admin-Interface. Die Browserabnahme war laut Rückmeldung des Projektleiters am 01.12.2026 positiv. Die automatische Auswahl einer zusätzlichen Katalogsprache bei der Anmeldung wurde anschließend mit einem automatisierten Oberflächentest geprüft. Danach folgen die Prüfung der Installationsroutine und die Abnahme auf einem zweiten Rechner. [Geltungsbereich](docs/i18n/sprachmodul-plan.md#geltungsbereich-der-internationalisierung) · [Fundstellenliste](docs/i18n/offene-texte.csv)
 
 Die Webhilfe erzeugt Kurzanleitung, ausführliche Anleitung, eigene Arbeiten und Freigaben sowie Netzbetrieb aus `docs/web/de/` und `docs/web/en/`. Die Fassungen werden gemeinsam gepflegt. [Pflege der Webhilfe](docs/web/README.md)
 
@@ -71,7 +70,7 @@ Die Werkzeugseite lädt Gruppen und Zwecktexte auf Deutsch und Englisch. Aufrufe
 
 Projektanlage, Fallrezept-Vorschau, einige Batchstatus, Logbedienung und zusätzliche Kartenbeschriftungen verwenden die Sprachkataloge. Die [Draw.io-Übersicht](docs/i18n/klimacheck-oberflaeche.drawio) zeigt diese Bereiche und die Anbindungen der Ausgaben.
 
-Szenarioänderungen, Planimporte, Wetter- und Ergebnisprüfungen sowie die Unterrichtsprofilprüfung verwenden Deutsch und Englisch aus den Katalogen. Alle registrierten Meldungen haben deutsche und englische Texte. Die zuletzt ergänzten Pfade betreffen unter anderem Ressourcenplanung, Neuigkeiten und Modelleingabeexport. Die visuelle Prüfung der zuletzt geänderten Oberfläche ist offen. Eigene Texte des Lehrprofils und verfasste Neuigkeiten erscheinen in ihrer Originalsprache. [Meldungsregister](docs/i18n/meldungscodes.csv)
+Szenarioänderungen, Planimporte, Wetter- und Ergebnisprüfungen sowie die Unterrichtsprofilprüfung verwenden Deutsch und Englisch aus den Katalogen. Alle registrierten Meldungen haben deutsche und englische Texte. Die zuletzt ergänzten Pfade betreffen unter anderem Ressourcenplanung, Neuigkeiten und Modelleingabeexport. Eigene Texte des Lehrprofils und verfasste Neuigkeiten erscheinen in ihrer Originalsprache. [Meldungsregister](docs/i18n/meldungscodes.csv)
 
 Anmeldung, Zugangsverwaltung, Freigaben und Besuchsübersicht verwenden die Sprachkataloge. Geprüft sind unter anderem gleichlautende Anmeldefehler, der Schutz der Zugangsdatei bei abgelehnten Admin-Aktionen, Leserechte, die LAN-Anmeldung und die Trennung zwischen sichtbarer Meldung und Serverdiagnose. [Zugangsverwaltung und Abnahme](docs/i18n/sprachmodul-2d-zugang.md#umsetzung-und-abnahme)
 
