@@ -2769,5 +2769,6 @@
  "ui.runs.profile_ground": "Boden: T {temperature} °C, rH {humidity} %, Mischungsschicht {layer} m",
  "ui.runs.profile_hint_surface": "Oberflächenmodus: PALM nutzt diese Profile nicht; im Vorlauf gilt pt = Mittel + Amplitude · cos(Zenitwinkel)",
  "ui.runs.profile_hint_les": "Zeiten Ortszeit; PALM-meteo interpoliert zwischen den Stunden",
- "ui.runs.memory_below_reserve": "Speicherhinweis: reale freie Reserve unterschritten; weitere Starts bleiben gesperrt. Bestehende Simulationen werden nicht automatisch beendet."
+ "ui.runs.memory_below_reserve": "Speicherhinweis: reale freie Reserve unterschritten; weitere Starts bleiben gesperrt. Bestehende Simulationen werden nicht automatisch beendet.",
+ "ui.scenario.assigned_creation_hint": "In diesem zugewiesenen Projekt können der Projekteigentümer und Admins neue Szenarien anlegen."
 }

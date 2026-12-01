@@ -2769,5 +2769,6 @@
  "ui.runs.profile_ground": "At ground level: T {temperature} °C, RH {humidity} %, mixed layer {layer} m",
  "ui.runs.profile_hint_surface": "Surface mode: PALM does not use these profiles. During spin-up, pt = mean + amplitude · cos(zenith angle).",
  "ui.runs.profile_hint_les": "Times are local. PALM-meteo interpolates between hours.",
- "ui.runs.memory_below_reserve": "Available memory fell below the reserve. Further runs remain blocked. Running simulations will continue."
+ "ui.runs.memory_below_reserve": "Available memory fell below the reserve. Further runs remain blocked. Running simulations will continue.",
+ "ui.scenario.assigned_creation_hint": "The project owner and administrators can create scenarios in this assigned project."
 }

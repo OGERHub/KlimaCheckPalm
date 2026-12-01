@@ -108,3 +108,42 @@ async function meineArbeit(lesenUndExportieren, alterServer=false){
  }finally{global.setInterval=originalIntervall}
  console.log('Profil-UI: Erneuerte Besuchskennung ohne neuen Timer übernommen.');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+{
+ const js=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/profile.js'),'utf8');
+ const sichtbarkeit=js.slice(js.indexOf(' function sichtbarkeit(){'),js.indexOf(' function anwenden(){'));
+ const elemente=new Map();
+ function elem(id){
+  if(!elemente.has(id)){
+   const klassen=new Set();
+   elemente.set(id,{klassen,hidden:false,disabled:false,options:[],selectedOptions:[],children:[],style:{},closest:()=>null});
+  }
+  return elemente.get(id);
+ }
+ const rechte=new Set(['szenarien_bearbeiten','importieren','exportieren']);
+ const c={elem,stand:{szenarioschutz:1,konto:true,profil:{darstellung:{wechsel:true}}},
+  recht:r=>rechte.has(r),weg:(e,an)=>{if(e){if(an)e.klassen.add('profil-weg');else e.klassen.delete('profil-weg')}},
+  document:{querySelectorAll:()=>[]},aktiv:()=>true,auswahl:()=>true,hatLernpfad:()=>false};
+ vm.createContext(c);vm.runInContext(sichtbarkeit,c);
+ const angelegt=()=>!elem('szneueinstellungen').klassen.has('profil-weg')&&!elem('szneu').klassen.has('profil-weg');
+ const bereich=auswahl=>{elem('standort').selectedOptions=[{dataset:{bereich:auswahl}}];c.sichtbarkeit()};
+ bereich('zugewiesen');
+ assert.equal(angelegt(),false);
+ assert.equal(elem('szversionskopie').hidden,true);
+ assert.equal(elem('szzuweisungshinweis').hidden,false);
+ assert.equal(elem('szbeschreiben').klassen.has('profil-weg'),false);
+ assert.equal(elem('szexport').klassen.has('profil-weg'),false);
+ bereich('meine_arbeit');
+ assert.equal(angelegt(),true);
+ assert.equal(elem('szversionskopie').hidden,false);
+ assert.equal(elem('szzuweisungshinweis').hidden,true);
+ elem('szversionenladen').disabled=true;
+ bereich('meine_arbeit');
+ assert.equal(angelegt(),true);
+ assert.equal(elem('szversionskopie').hidden,true);
+ rechte.delete('szenarien_bearbeiten');
+ bereich('meine_arbeit');
+ assert.equal(angelegt(),false);
+ assert.equal(elem('szneueinstellungen').klassen.has('profil-weg'),false,'Name, Typ und Tags bleiben für den erlaubten Import sichtbar');
+ console.log('Szenario-UI: Anlegen und Versionskopie in eigenen und zugewiesenen Projekten geprüft.');
+}

@@ -210,6 +210,9 @@ class ZugangsmodellZwei(unittest.TestCase):
         self.assertEqual(self.req('GET', '/api/zustand?standort=schule&szenario=ist', cookie=g)[2]['massnahmen'], [])
 
     def test_projektfreigabe_start_und_getrennte_szenariorechte(self):
+        p = self.h.d['profile']['unterricht']
+        p['rechte'] = list(dict.fromkeys([*p['rechte'], 'exportieren', 'importieren']))
+        profile.Profile(self.h.pfad).speichern(self.h.d)
         sp = self.h.sp
         sp.projekt_anlegen('p17', 'fremd', 'Projekt 17')
         for sid in ('p17', 'fremd'):
@@ -266,8 +269,14 @@ class ZugangsmodellZwei(unittest.TestCase):
         self.assertEqual(code, 200, r)
         self.assertFalse(r['szenario_bearbeitbar'])
         self.assertEqual(self.req('POST', '/api/massnahme', belegen, cookie=vorschau, admin=True)[0], 403)
-        self.assertEqual(self.req('POST', '/api/szenario',
-                                   {'standort': 'p17', 'name': 'neu', 'kopie_von': 'z'}, cookie=konto)[0], 403)
+        code, _, export = self.req('GET', '/api/szenario/export?standort=p17&szenario=z', cookie=konto)
+        self.assertEqual(code, 200, export)
+        neu = {'standort': 'p17', 'name': 'neu', 'typ': 'test', 'tags': ['synthetisch']}
+        for pfad, zusatz in (('/api/szenario', {'kopie_von': 'z'}), ('/api/szenario/import', {'inhalt': export})):
+            with self.subTest(pfad=pfad):
+                code, _, r = self.req('POST', pfad, {**neu, **zusatz}, cookie=konto)
+                self.assertEqual(code, 403, r)
+                self.assertEqual(r['message']['code'], 'msg.access.template_read_only')
         self.assertEqual(self.req('GET', '/api/zustand?standort=hof', cookie=konto)[0], 403)
         aendern('zugang_aendern', {'login': 'gruppe', 'beobachter': True})
         self.assertFalse(self.req('GET', '/api/zustand?standort=p17&szenario=z', cookie=konto)[2]['szenario_bearbeitbar'])

@@ -99,7 +99,11 @@ var KCProfil = (() => {
        ||((referenz||zugewiesen)&&referenzAktionen.includes(id))||(zugewiesen&&id==='szloeschen'));
   });
   weg(elem('antriebname'),stand.konto);
-  weg(elem('szneueinstellungen'),referenz||zugewiesen);
+  const neuesSzenario=sicher&&!referenz&&!zugewiesen;
+  const kopieAnlegen=neuesSzenario&&recht('szenarien_bearbeiten');
+  weg(elem('szneueinstellungen'),!kopieAnlegen&&!(neuesSzenario&&recht('importieren')));
+  if(elem('szversionskopie'))elem('szversionskopie').hidden=!kopieAnlegen||elem('szversionenladen').disabled;
+  if(elem('szzuweisungshinweis'))elem('szzuweisungshinweis').hidden=!zugewiesen;
   if(elem('referenzhinweis'))elem('referenzhinweis').hidden=!(referenz&&!zugewiesen&&!stand.nur_zugewiesen&&recht('szenarien_bearbeiten'));
   document.querySelectorAll('[data-loeschen]').forEach(e=>weg(e,!recht('laeufe_loeschen')));
   document.querySelectorAll('[data-start],[data-archiv],[data-notiz]').forEach(e=>weg(e,zugewiesen||(e.hasAttribute('data-start')&&!recht('rechnen'))));
