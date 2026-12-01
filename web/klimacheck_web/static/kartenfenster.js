@@ -5,18 +5,24 @@
 globalThis.KCKartenfenster=(()=>{
  const ZUSTAND=new Map(),FENSTER=new Map(),ALLE=new Set();
  let ebene=1000,versatz=0;
+ function text(name,de){
+  const key='ui.map_window.'+name,wort=globalThis.KCSprache?.t(key);
+  return wort&&wort!==key?wort:de}
+ function beschriften(knopf,name,de){knopf.title=text(name,de);knopf.setAttribute('aria-label',knopf.title)}
  const div=k=>{const e=document.createElement('div');if(k)e.className=k;return e};
  function titelVon(c){let h=null,e=c.parentElement;for(let n=0;e&&n<5&&!h;n++,e=e.parentElement)h=e.querySelector(':scope > h3');
   const kopf=h?(h.childNodes[0]?.textContent||h.textContent).trim():'',v=c.previousElementSibling,
    teil=v&&v.classList.contains('hint')?v.textContent.trim():'';
-  return [kopf,teil].filter(Boolean).join(' · ')||c.getAttribute('aria-label')||c.id||'Karte'}
+  return [kopf,teil].filter(Boolean).join(' · ')||c.getAttribute('aria-label')||c.id||text('map','Karte')}
  function oben(){let f=null;FENSTER.forEach(x=>{if(x.isConnected&&(!f||+x.style.zIndex>+f.style.zIndex))f=x});return f}
  document.addEventListener('keydown',ev=>{if(ev.key!=='Escape')return;const f=oben();if(f){ev.preventDefault();f._schliessen?.()}});
  function einpassen(g,seite){const hmax=innerHeight-90,wmax=innerWidth-24,rand=46;let h=Math.min(hmax,760),w=(h-rand)/seite+10;
   if(w>wmax){w=wmax;h=(w-10)*seite+rand}g.w=Math.round(Math.max(260,w));g.h=Math.round(Math.max(220,h))}
  function fensterBauen(st,titel,seite){const f=div('kfenster');f.setAttribute('role','dialog');f.setAttribute('aria-label',titel);
-  f.innerHTML='<div class="kfkopf" title="Ziehen verschiebt, Doppelklick passt das Fenster an die Karte an"><span></span><span class="kfknoepfe"></span><button type="button" class="kfzu" title="Zurück in die Seite (Esc)">✕</button></div><div class="kfrumpf"></div>';
+  f.innerHTML='<div class="kfkopf"><span></span><span class="kfknoepfe"></span><button type="button" class="kfzu">✕</button></div><div class="kfrumpf"></div>';
   f.querySelector('.kfkopf span').textContent=titel;
+  f.querySelector('.kfkopf').title=text('drag','Ziehen verschiebt, Doppelklick passt das Fenster an die Karte an');
+  beschriften(f.querySelector('.kfzu'),'return','Zurück in die Seite (Esc)');
   if(!st.fenster){versatz=(versatz+28)%168;st.fenster={x:0,y:70+versatz,w:0,h:0};einpassen(st.fenster,seite);st.fenster.x=Math.max(8,innerWidth-st.fenster.w-24-versatz)}
   const g=st.fenster,lage=()=>{g.w=Math.min(g.w,innerWidth-8);g.h=Math.min(g.h,innerHeight-8);   // Kopf mit ✕ bleibt immer im Bild
    g.x=Math.max(0,Math.min(g.x,innerWidth-g.w-4));g.y=Math.max(0,Math.min(g.y,innerHeight-g.h-4));
@@ -34,9 +40,9 @@ globalThis.KCKartenfenster=(()=>{
  function zoombar(c){if(c.dataset.zoom)return;c.dataset.zoom='1';
   const titel=titelVon(c),key=(c.id||'karte')+'|'+titel,st=ZUSTAND.get(key)||{z:1,fx:.5,fy:.5,fenster:null,offen:false};ZUSTAND.set(key,st);
   const r=div('zoomrahmen'),box=div('zoombox'),k=div('zoomknoepfe');c.parentNode.insertBefore(r,c);box.appendChild(c);r.append(box,k);
-  k.innerHTML='<button type="button" title="Verkleinern (Strg + Mausrad)">−</button><button type="button" title="Vergrößern (Strg + Mausrad)">+</button><button type="button" title="Ganze Karte">⟲</button><button type="button" class="kfauf" title="In eigenem Fenster: verschieben am Kopf, Größe an der Ecke ziehen; Esc schließt">⤢</button>';
+  k.innerHTML='<button type="button">−</button><button type="button">+</button><button type="button">⟲</button><button type="button" class="kfauf">⤢</button>';
   const l=document.createElement('label'),w=document.createElement('input');w.type='checkbox';w.setAttribute('data-kartenwerte','');
-  l.title=(globalThis.kcD??String)('Werte am Zeiger in allen Karten ein-/ausschalten; Rechtsklick kopiert weiterhin');l.append(w,document.createTextNode('Werte'));k.appendChild(l);
+  l.title=(globalThis.kcD??String)('Werte am Zeiger in allen Karten ein-/ausschalten; Rechtsklick kopiert weiterhin');l.append(w,document.createTextNode(text('values','Werte')));k.appendChild(l);
   globalThis.KCKartenwerte?.schalter(w);
   const imFenster=()=>!!r.closest('.kfenster');
   const passend=()=>{if(!imFenster())return null;const a=(c.height||1)/(c.width||1);return Math.max(50,Math.min(box.clientWidth,box.clientHeight/a))};
@@ -48,7 +54,12 @@ globalThis.KCKartenfenster=(()=>{
    const fx=um?(um[0]-a.left)/a.width:(box.scrollLeft+box.clientWidth/2)/a.width,fy=um?(um[1]-a.top)/a.height:(box.scrollTop+box.clientHeight/2)/a.height;
    const ax=um?um[0]-b.left:box.clientWidth/2,ay=um?um[1]-b.top:box.clientHeight/2;st.z=Math.max(1,Math.min(8,nz));anwenden();
    const n=c.getBoundingClientRect();box.scrollLeft=fx*n.width-ax;box.scrollTop=fy*n.height-ay;merken()};
-  const [aus,ein,ganz,auf]=k.querySelectorAll('button');aus.onclick=()=>setz(st.z/1.5);ein.onclick=()=>setz(st.z*1.5);ganz.onclick=()=>setz(1);
+  const [aus,ein,ganz,auf]=k.querySelectorAll('button');
+  beschriften(aus,'zoom_out','Verkleinern (Strg + Mausrad)');
+  beschriften(ein,'zoom_in','Vergrößern (Strg + Mausrad)');
+  beschriften(ganz,'fit','Ganze Karte');
+  beschriften(auf,'open','In eigenem Fenster: verschieben am Kopf, Größe an der Ecke ziehen; Esc schließt');
+  aus.onclick=()=>setz(st.z/1.5);ein.onclick=()=>setz(st.z*1.5);ganz.onclick=()=>setz(1);
   box.addEventListener('wheel',ev=>{if(!ev.ctrlKey&&!imFenster())return;ev.preventDefault();setz(st.z*(ev.deltaY<0?1.5:1/1.5),[ev.clientX,ev.clientY])},{passive:false});
   box.addEventListener('scroll',merken,{passive:true});
   let zug=null;   // Ausschnitt ziehen: mittlere Maustaste oder Umschalt + linke Taste (linke Taste allein setzt Messpunkte)
@@ -60,7 +71,9 @@ globalThis.KCKartenfenster=(()=>{
   function oeffnen(){if(imFenster())return;let f=FENSTER.get(key);const seite=(c.height||1)/(c.width||1);if(!f||!f.isConnected){f=fensterBauen(st,titel,seite);FENSTER.set(key,f)}f._seite=seite;
    f.querySelector('.kfknoepfe').replaceChildren(k);
    const rumpf=f.querySelector('.kfrumpf'),zeile=c._kartenwertZeile&&r.nextElementSibling===c._kartenwertZeile?c._kartenwertZeile:null;
-   platz=div('kplatz');platz.innerHTML='In eigenem Fenster · <button type="button">zurückholen</button>';platz.querySelector('button').onclick=schliessen;
+   platz=div('kplatz');const zurueck=document.createElement('button');zurueck.type='button';
+   zurueck.textContent=text('restore','zurückholen');zurueck.onclick=schliessen;
+   platz.append(document.createTextNode(text('detached','In eigenem Fenster')+' · '),zurueck);
    r.before(platz);rumpf.replaceChildren(r);if(zeile)rumpf.appendChild(zeile);
    st.offen=true;auf.hidden=true;f._schliessen=schliessen;f._anpassen=()=>{anwenden();mitte()};f.style.zIndex=++ebene;
    requestAnimationFrame(()=>{anwenden();mitte()})}

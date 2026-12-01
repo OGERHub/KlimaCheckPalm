@@ -73,3 +73,22 @@ async function zugangsanzeige(){
  assert.equal(feld('za_meldung').className,'fehler');
 }
 zugangsanzeige().catch(e=>{console.error(e);process.exitCode=1});
+
+{
+ const katalog=lang=>JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n/'+lang+'.json'),'utf8'));
+ const eintraege=[];
+ const div={dataset:{},querySelector:()=>({value:'baum'}),querySelectorAll:()=>[]};
+ const context={document:{createElement:()=>div,getElementById:()=>({
+  replaceChildren:()=>{eintraege.length=0},appendChild:b=>eintraege.push(b)
+ })},baumsperre:()=>{},KCSprache:{t:()=>{}}};
+ vm.createContext(context);
+ vm.runInContext(html.slice(html.indexOf('const $=id'),html.indexOf('function melden'))
+  +html.slice(html.indexOf('function baeumeZeigen'),html.indexOf('const baumschluessel')),context);
+ for(const [lang,beschriftung] of [['de','mittel'],['en','medium']]){
+  const texte=katalog(lang);
+  context.KCSprache.t=k=>texte[k]??k;
+  context.baeumeZeigen([{id:'baum_1',name:'Test',massnahme:{typ:'baum',dichte:'mittel'}}]);
+  assert.match(eintraege[0].innerHTML,new RegExp('<option value="mittel" selected>'+beschriftung+'</option>'));
+ }
+ console.log('Admin-Baumeditor: Dichte in Deutsch und Englisch mit unverändertem Formularwert geprüft.');
+}

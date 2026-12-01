@@ -1,5 +1,7 @@
 """Ablegen in den Datenordner (Schicht 2) und Rohpaket mit Prüfung (Schicht 3)."""
+from contextlib import redirect_stderr, redirect_stdout
 import hashlib
+import io
 import json
 import subprocess
 import sys
@@ -51,6 +53,23 @@ def falscher_export(sp, fall, ziel):
 @mock.patch.object(ergebnisse, "meta", falsches_meta)
 @mock.patch.object(export, "exportieren", falscher_export)
 class Ablegen(unittest.TestCase):
+    def test_cli_sprache_aendert_hilfe_und_fehler(self):
+        for sprache, hilfe, fehler in (
+            ("de", "fertige Fälle dieses Batches", "genau eines:"),
+            ("en", "completed cases in this batch", "choose exactly one:"),
+        ):
+            with self.subTest(sprache=sprache):
+                ausgabe = io.StringIO()
+                with redirect_stdout(ausgabe), self.assertRaises(SystemExit) as ende:
+                    ablegen.main(["--sprache", sprache, "--help"])
+                self.assertEqual(ende.exception.code, 0)
+                self.assertIn(hilfe, ausgabe.getvalue())
+                ausgabe = io.StringIO()
+                with redirect_stderr(ausgabe), self.assertRaises(SystemExit) as ende:
+                    ablegen.main(["--sprache", sprache])
+                self.assertEqual(ende.exception.code, 2)
+                self.assertIn(fehler, ausgabe.getvalue())
+
     def test_gleichzeitige_git_eintraege(self):
         with tempfile.TemporaryDirectory(dir="/tmp") as t:
             daten = Path(t)

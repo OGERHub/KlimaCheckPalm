@@ -34,12 +34,14 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
 /* Lernpfad: gespeicherte Fälle bewusst auswählen, fehlende Daten niemals erfinden. */
 (async()=>{
  const felder=new Map(),ereignisse=[],basis={fall:'ist_ofl',szenario_name:'ist',modus:'oberflaeche',standort_id:'hof',zellen:[30,20,40],gitter:{dz:1},h_max_m:5,puffer_faktor:2,antrieb:{t_max:30},antrieb_name:'heiss',les_ortszeit:[9,18],origin_utc:'2026-07-20 07:00:00',zeit_null_ortszeit:18};
- let bereit=[basis,{...basis,fall:'baum_ofl',szenario_name:'baum'}];
+ let bereit=[basis,{...basis,fall:'baum_ofl',szenario_name:'baum'}],sprache='de';
  const kontext={Z:{szenario:'meine_neue_skizze'},KCProfil:{aktuell:()=>({profil:{darstellung:{assistent:{lernmodus:true}}}})},
   mitAusgabeListe:()=>bereit,$:id=>{if(!felder.has(id))felder.set(id,{value:''});return felder.get(id)},
-  ergebnisseLaden:async()=>{ereignisse.push('laden')},reiterSetzen:()=>{ereignisse.push('anzeigen')},meldung:()=>{}};
+  ergebnisseLaden:async()=>{ereignisse.push('laden')},reiterSetzen:()=>{ereignisse.push('anzeigen')},meldung:()=>{},
+  seitentext:(key,de,params={})=>(sprache==='en'?texte[key]:de).replace(/\{(\w+)\}/g,(_,name)=>params[name])};
  vm.createContext(kontext);vm.runInContext(html.slice(html.indexOf('async function fallKartenAktion('),html.indexOf('const lernprofilWunsch=')),kontext);
  const fehlt=await kontext.fallKartenAktion('vergleichen',{});assert.match(fehlt,/Noch kein Ist-/);assert.equal(ereignisse.length,0);
+ sprache='en';assert.match(await kontext.fallKartenAktion('vergleichen',{}),/A baseline and intervention pair/);sprache='de';
  const text=await kontext.fallKartenAktion('vergleichen',{fall:'baum_ofl',basis:'ist_ofl'});
  assert.match(text,/baum_ofl gegenüber ist_ofl/);assert.equal(felder.get('efall').value,'baum_ofl');assert.equal(felder.get('vgbasis').value,'ist_ofl');assert.deepEqual(ereignisse,['laden','anzeigen']);
  for(const aenderung of [{modus:'les'},{zellen:[31,20,40]},{gitter:{dz:2}},{antrieb:{t_max:31}},{origin_utc:null},{standort_id:'fremd'}]){

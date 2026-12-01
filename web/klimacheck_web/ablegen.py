@@ -38,7 +38,7 @@ if _CORE.is_dir() and str(_CORE) not in sys.path:
     sys.path.insert(0, str(_CORE))
 
 from . import bericht as br
-from . import run_report
+from . import run_report, sprachmodul
 
 LAUF_DATEIEN = ("{f}_fall.json", "{f}_rezept.json", "{f}_kennzeichnung.json", "{f}_domain.nc",
                 "{f}_antrieb.json", "{f}_antrieb_reihe.json", "{f}_szenario.json",
@@ -179,19 +179,25 @@ def auswahl(sp, batches: list[str] | None = None, projekt: str | None = None, al
 
 def main(argv=None) -> int:
     from .speicher import Speicher
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sprache = sprachmodul.argv_sprache(argv)
+
+    def text(key, **params):
+        return sprachmodul.text(key, params, sprache)
+
+    ap = argparse.ArgumentParser(description=text("cli.archive.description"))
     ap.add_argument("fall", nargs="?")
-    ap.add_argument("--batch", action="append", metavar="NAME", help="fertige Fälle dieses Batches; mehrfach")
-    ap.add_argument("--projekt", metavar="ID", help="fertige Fälle dieses Projekts (standort_id)")
-    ap.add_argument("--alle", action="store_true", help="alle fertigen Fälle in KC_JOBS")
-    ap.add_argument("--git", action="store_true", help="Textdateien des Ordners ins Daten-git eintragen")
+    ap.add_argument("--sprache", choices=sprachmodul.sprachen(), help=text("cli.help.language"))
+    ap.add_argument("--batch", action="append", metavar="NAME", help=text("cli.archive.batch"))
+    ap.add_argument("--projekt", metavar="ID", help=text("cli.archive.project"))
+    ap.add_argument("--alle", action="store_true", help=text("cli.archive.all"))
+    ap.add_argument("--git", action="store_true", help=text("cli.archive.git"))
     a = ap.parse_args(argv)
     wahl = [bool(a.fall), bool(a.batch or a.projekt), a.alle]
     if sum(wahl) != 1:
-        ap.error("genau eines: <fall>, --batch/--projekt oder --alle")
+        ap.error(text("cli.archive.missing_selection"))
     sp = Speicher()
     faelle = [a.fall] if a.fall else auswahl(sp, a.batch, a.projekt, a.alle)
-    print(f"{len(faelle)} Fälle", file=sys.stderr)
+    print(text("cli.archive.count", count=len(faelle)), file=sys.stderr)
     status = 0
     for f in faelle:
         ergebnis = ablegen(sp, f, a.git)

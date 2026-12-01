@@ -12,6 +12,19 @@ Alle Texte, die die Oberfläche oder Protokolle erreichen, laufen über das Spra
 Kommandozeile. Englische Texte dürfen zunächst maschinell übersetzt werden. Der Prüfbogen kennzeichnet sie als
 „maschinell“, bis sie durchgesehen sind.
 
+## Belegte offene Ausgaben am 01.12.2026
+
+Die [Fundstellenliste](offene-texte.csv) nennt Datei, Zeile, Text, Quellausschnitt und Status. Die Zeilen
+beziehen sich auf den Integrationsstand nach der Gitterkorrektur (`bc57033`). Sie bleiben als Ausgangsbeleg
+auch für erledigte Texte erhalten. Bei dynamischen Texten enthält der Quellausschnitt die eingesetzten
+Variablen.
+
+Die Liste enthält direkte Browsertexte, Python-Ausgaben und Hilfeparameter sowie direkte Ausgaben von
+Shellskripten. Reine Kompatibilitätstexte von Meldungscodes, bereits belegte Sprachschlüssel,
+projektbezogene Inhalte und Ausgabedaten gehören nicht in die Liste. Die geprüften literalen
+`kcD`-Aufrufe hatten englische Katalogeinträge. Indirekt zusammengesetzte Texte und weitere
+Ausgabewege sind gesondert nachzuverfolgen. Die neuen englischen Texte sind maschinell übersetzt und redaktionell noch zu prüfen.
+
 ## Bestand nach Schicht
 
 | Schicht | erkannte Textstellen | Größte Dateien | Vorschlag |

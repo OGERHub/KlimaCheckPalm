@@ -51,6 +51,18 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
  assert(overlaywahl?.includes('id="plan"')&&overlaywahl.includes('id="planknopf"'));
  assert(html.indexOf('id="luftbild"')<html.indexOf(overlaywahl),'Luftbild muss oberhalb der aufklappbaren Wahl stehen');
  const katalog=lang=>JSON.parse(fs.readFileSync(path.join(root,'../i18n',lang+'.json'),'utf8'));
+ for(const lang of ['de','en']){
+  const labels=katalog(lang),buttons=Array.from({length:4},()=>Object.assign(element(),{setAttribute(k,v){this[k]=v}}));
+  const controls=[],deck={KCSprache:{t:key=>labels[key]??key},document:{addEventListener(){},
+   createElement:()=>Object.assign(element(),{appendChild(){},append(...children){controls.push(...children)},
+    querySelectorAll:()=>buttons,addEventListener(){}}),
+   createTextNode:text=>({text})}};
+  const testCanvas={id:'testkarte',dataset:{},getAttribute:()=>null,parentNode:{insertBefore(){}},addEventListener(){}};
+  vm.createContext(deck);vm.runInContext(fs.readFileSync(path.join(root,'kartenfenster.js'),'utf8'),deck);
+  deck.KCKartenfenster.zoombar(testCanvas);
+  assert.equal(buttons[0]['aria-label'],lang==='en'?'Zoom out (Ctrl + mouse wheel)':'Verkleinern (Strg + Mausrad)');
+  assert(controls.some(x=>x.text===(lang==='en'?'Values':'Werte')));
+ }
  assert.equal(katalog('de')['ui.plan.choose_overlay'],'Overlay wählen');
  assert.equal(katalog('en')['ui.plan.choose_overlay'],'Choose overlay');
  assert.equal(katalog('en')['ui.plan.aerial'],'Aerial image');
