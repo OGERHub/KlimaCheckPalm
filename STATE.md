@@ -1,6 +1,6 @@
 # STATE – Stand der Umsetzung
 
-Stand 22.11.2026: 1.0 wird als deutsches Pre-Release eingefroren (Festlegung unten, Referenzstand Zugangsmodell 2 darunter; [CHANGELOG](CHANGELOG.md)). Einzige Stelle für das, was steht, läuft und offen
+Stand 01.12.2026. Auf hal2 läuft 1.1 von `main` auf Port 8008. Version 1.0 ist als deutsches Pre-Release eingefroren ([CHANGELOG](CHANGELOG.md)). Einzige Stelle für das, was steht, läuft und offen
 ist, und für das, was im Repository implementiert ist. Reihenfolge der offenen Punkte nach Absprache mit dem
 Projektleiter; Einzelaufgaben in [docs/todo-analyse.md](docs/todo-analyse.md). Regeln: [AGENTS.md](AGENTS.md),
 Architektur: [ARCHITECTURE.md](ARCHITECTURE.md), Physik: [SCIENCE.md](SCIENCE.md), Entscheidungen:
@@ -24,15 +24,19 @@ Trennung Web/Rechenknoten und Leerprojekt sind Teil von 1.1. Der Branch `betrieb
 
 ## Laufverwaltung 1.1: Warteschlange statt Startskripte (01.12.2026)
 
-In `i18n/einzelbericht` seit `6f14c4d` (aus Branch `laufverwaltung-1.1`); der Dienst 8008 läuft darauf. Einzelstarts und Batchfälle
-kommen in eine Warteschlange; ein Abarbeiter im Webserver lässt sie streng der Reihe nach zu, mit der bisherigen
-Kern- und RAM-Prüfung je Rechner. Gründe und Protokoll als Meldungscodes über das Sprachmodul
-([Prüfbogen 9](docs/i18n/sprachmodul-2i-warteschlange.md), freigegeben 01.12.). Im Einzelrechnerbetrieb
-entfallen die bisherigen Batch-Startskripte. Auf hal2 liefen zwei Oberflächenläufe parallel. Einer wurde
-über die Laufliste abgebrochen, der andere endete mit Bericht und Analyseexport in der Ablage.
-Port 8008 verwendet seit dem 01.12., 18:25 Uhr MEZ, den Code von `6f14c4d`.
-Beim getrennten Betrieb bleiben Fallbau und Einzelstart Aufträge an den Rechenknoten. Die Betriebsabnahme
-auf zwei Rechnern steht aus. [Laufverwaltung](docs/laufverwaltung.md) · [Getrennter Betrieb](docs/verteilter-betrieb.md)
+Seit dem 01.12.2026 läuft `klimacheck-web.service` auf hal2 aus `~/dev/klimacheck-main/web` mit dem
+Merge `bca552d`. Der Arbeitsordner des laufenden Prozesses wurde bestätigt. Der vorherige Dienststand war
+`6f14c4d`. Im Einzelrechnerbetrieb kommen Einzelstarts und Batchfälle in die lokale Warteschlange. Im
+getrennten Betrieb bearbeitet der Rechenknoten Aufträge für Fallbau und Einzelstart.
+
+Auf hal2 wurde `kc_mof_sapflow_ist_ofl_1` am 01.12. um 19:15 Uhr MEZ fertig und mit Berichtspaket v4 und
+Analyseexport abgelegt. `kc_mof_sapflow_ist_ofl_2` wurde zuvor über die Laufliste abgebrochen. Der MOF-LES
+`kc_mof_sapflow_ist_1` lief beim Wechsel des Webservers weiter. Rechenabschluss und Ablage stehen bei ihm aus.
+
+Auf `bca552d` bestanden am 01.12. die isolierten API-Prüfungen für Anmeldung, Laufübersicht und Berichtsabruf
+in Deutsch und Englisch sowie der Node-Test zur Ergebnisoberfläche. Die Sichtprüfung im Browser auf hal2
+und die Betriebsabnahme auf zwei Rechnern stehen aus. [Laufverwaltung](docs/laufverwaltung.md) ·
+[Getrennter Betrieb](docs/verteilter-betrieb.md) · [Historische Übergabe](docs/uebergabe-laufverwaltung.md)
 
 ## Einzelbericht 1.1 (Schicht 3)
 
@@ -79,7 +83,7 @@ Für die Weiterarbeit:
 
 ## Referenzstand 21.11.2026: Zugangsmodell 2
 
-**Umgesetzt in der Nacht 21./22.11.2026; Referenz ist `main`.** Der Webserver läuft als Nutzerdienst
+**Umgesetzt in der Nacht 21./22.11.2026 im späteren Pflegezweig 1.0.** Der Webserver lief zu diesem Zeitpunkt als Nutzerdienst
 `klimacheck-web.service` aus `~/dev/klimacheck-1.0` (venv weiter `~/dev/klimacheck/.venv`), mit Zugangsmodell 2,
 Adminpasswort als Hash und eigenem Sitzungsschlüssel. Alle Nebenzweige sind in `main`. Datenordner
 committet (TRY-Reihen nur mit Prüfsumme). Strahlungslauf `kc_legacy_hof_ist_strahlung` gebaut.
@@ -256,7 +260,10 @@ im laufenden Dienst ist damit nicht bestätigt. [Betriebsanleitung](docs/web/de/
 
 ## Läuft
 
-Stand 22.11.2026, ~10 Uhr (Jobordner gelesen):
+Stand 01.12.2026: `kc_mof_sapflow_ist_1` läuft im PALM-Vorlauf. Die aktuellen Betriebsnachweise stehen in der
+[Laufverwaltung 1.1](#laufverwaltung-11-warteschlange-statt-startskripte-01122026).
+
+Historischer Jobstand vom 22.11.2026 um etwa 10 Uhr:
 
 - LES `kc_steinmuehle_ist_2` (KAM Steinmühle, Messreihe `reihe_steinmuehle_hitze_20260626-27`, 27.06., 9–18 Uhr),
   gebaut 22.11., 07:27 Ortszeit.
