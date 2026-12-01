@@ -197,7 +197,7 @@ def abbrechen(k, fall: str) -> None:
     if st and st["zustand"] in AKTIV and lebt(st):
         grund = Meldung("msg.run.cancelled_by_hand", "Von Hand abgebrochen")
         status_setzen(job, zustand="cancelled", message=grund.objekt(), beendet=jetzt())
-        os.killpg(st["pid"], signal.SIGTERM)
+        _sitzung_beenden(st["pid"])
         if e:
             Path(e["_datei"]).unlink(missing_ok=True)
         protokoll(k, fall, "log.queue.ended", case_id=fall, reason=grund.objekt())
@@ -205,6 +205,17 @@ def abbrechen(k, fall: str) -> None:
         entfernen(k, fall)
     else:
         raise Meldung("msg.run.not_queued_or_running", f"Fall {fall!r} wartet nicht und läuft nicht", case_id=fall)
+
+
+def _sitzung_beenden(pid: int, proc: Path = Path("/proc")) -> None:
+    """SIGTERM an alle Prozesse der Sitzung des Laufprozesses (start_new_session): mpirun setzt die PALM-Ränge in
+    eigene Prozessgruppen, ein killpg erreichte sie nicht direkt."""
+    for p, _gruppe, sitzung in rs._prozesse(proc):
+        if sitzung == pid:
+            try:
+                os.kill(int(p.name), signal.SIGTERM)
+            except ProcessLookupError:
+                pass
 
 
 def nach_vorn(k, fall: str) -> None:
@@ -461,7 +472,12 @@ def main(argv=None) -> int:
         ap.error("Fall fehlt")
     if a.befehl == "lauf":
         return lauf(k, a.fall)
-    {"einreihen": einreihen, "entfernen": entfernen, "abbrechen": abbrechen, "vorn": nach_vorn}[a.befehl](k, a.fall)
+    try:
+        {"einreihen": einreihen, "entfernen": entfernen, "abbrechen": abbrechen, "vorn": nach_vorn}[a.befehl](k, a.fall)
+    except Meldung as m:                          # Meldung in der gewählten Sprache statt Traceback
+        from . import sprachmodul
+        print(sprachmodul.meldungstext(m.code, m.params, a.sprache), file=sys.stderr)
+        return 1
     return 0
 
 

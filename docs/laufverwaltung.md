@@ -39,8 +39,9 @@ flowchart TD
   G --> F[("FERTIG oder ABGEBROCHEN<br/>für Ergebnisleser")]
 ```
 
-Mehrere Läufe rechnen gleichzeitig, wenn Kerne und RAM für alle reichen. Auf hal2 belegt ein Lauf mit
-`-X 8` das Kernbudget, deshalb rechnet dort einer. Die Grenzen je Rechner kommen aus
+Mehrere Läufe rechnen gleichzeitig, wenn Kerne und RAM für alle reichen. Auf hal2 (Kernbudget 22) passen
+zwei Läufe mit `-X 8`, sofern der RAM reicht; auf hal reicht es für einen. Die PALM-Prozesse eines Laufs zählen
+über seine Sitzung zum Lauf, auch wenn mpirun sie in eigene Prozessgruppen setzt. Die Grenzen je Rechner kommen aus
 `KC_RECHNER_KERNE`, `KC_LAUF_RAM_GIB` und `KC_RAM_RESERVE_GIB`.
 
 ## Zustände in status.json

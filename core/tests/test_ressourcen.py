@@ -74,6 +74,21 @@ class Ressourcen(unittest.TestCase):
             self.assertEqual(info["ram_offen_reserviert"],10*r.GIB)
             self.assertEqual(info["ram_reserve_laufend"],14*r.GIB)
 
+    def test_palm_raenge_in_eigener_gruppe_zaehlen_zur_sitzung(self):
+        with tempfile.TemporaryDirectory(dir="/tmp") as tmp:
+            root=Path(tmp)
+            (root/"meminfo").write_text(f"MemTotal: {96*1024**2} kB\nMemAvailable: {70*1024**2} kB\n")
+            for pid in range(10,18):                      # 8 Ränge, je eigene Gruppe, Sitzung des Laufprozesses 200
+                p=root/str(pid);p.mkdir()
+                (p/"stat").write_text(f"{pid} (palm) R 1 {pid} 200")
+                (p/"comm").write_text("palm")
+                (p/"smaps_rollup").write_text(f"Pss: {1024**2} kB\n")
+            e={"id":"lauf","kerne":8,"ram":16*r.GIB,"gruppe":200,"reserve":14*r.GIB}
+            with mock.patch.object(r,"physische_kerne",return_value=[[i] for i in range(24)]):
+                info=r.momentaufnahme([e],r.Grenzen(),root)
+            self.assertEqual(info["belegte_kerne"],8)
+            self.assertEqual(info["ram_offen_reserviert"],8*r.GIB)
+
     def test_palmrun_prozesszahl(self):
         self.assertEqual(r.kernanforderung('-c test -X 8'),8)
         for text in ('-c test','-X','-X 0','-X -2','-X 4 -X 8'):

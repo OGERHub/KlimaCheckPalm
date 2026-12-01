@@ -1,6 +1,6 @@
 # Run management: queue, worker, state
 
-<!-- source-sha256: d89e9788eafb506fa8000501f3a50d37e730b1ef5e2a5c348e5d0f53d71962ec -->
+<!-- source-sha256: c76e07dbb8cd2cecb96bd9910189e114703c151a0a7ef9420f50b2a156380f69 -->
 
 English version of the [German page](laufverwaltung.md) dated 1 December 2026. How a simulation run gets from the
 click to the result, where paths and limits come from, and where to look. Code:
@@ -41,8 +41,9 @@ flowchart TD
   G --> F[("FERTIG or ABGEBROCHEN<br/>for result readers")]
 ```
 
-Several runs compute at the same time when cores and RAM suffice for all of them. On hal2 a run with `-X 8` uses
-the whole core budget, so one run computes there at a time. The limits per computer come from
+Several runs compute at the same time when cores and RAM suffice for all of them. On hal2 (core budget 22) two runs
+with `-X 8` fit if there is enough RAM; on hal there is room for one. The PALM processes of a run count towards that
+run through its session, even when mpirun puts them into separate process groups. The limits per computer come from
 `KC_RECHNER_KERNE`, `KC_LAUF_RAM_GIB` and `KC_RAM_RESERVE_GIB`.
 
 ## States in status.json
