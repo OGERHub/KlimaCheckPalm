@@ -707,8 +707,10 @@ Oberflächentemperatur, soweit im Profil freigegeben. Darunter lassen sich Grupp
 wie „Luft“ oder „Energiebilanz“ aufklappen. Erst beim Aufklappen werden ihre Karten
 geladen. Die Auswahl der Gruppen bleibt beim Wechsel von Uhrzeit oder Lauf erhalten.
 „Mittel“ wählt je Größe zwischen 30-Minuten-Mittel und Momentanwert, soweit vorhanden.
-„Erweitert“ ergänzt die Rohausgaben für Profile mit entsprechender Freigabe.
-Über „Ansicht“ lässt sich eine Ausgabe auch auf der Karte des Untersuchungsgebiets anzeigen.
+Unter **PALM-Originalfelder** können freigegebene Felder einzeln gewählt werden,
+sobald der Lauf sie als NetCDF-Ausgabe bereitstellt. Die Karte verwendet die
+gespeicherte Einheit und lädt nur das ausgewählte Feld zur eingestellten Uhrzeit.
+Über „Ansicht“ lässt sich eine übliche Ergebnisgröße auch auf der Karte des Untersuchungsgebiets anzeigen.
 
 ### Werte in Karten und Schnitten ablesen
 
@@ -959,7 +961,7 @@ dieser Hilfe unter „Größen erklärt“; Quelle ist `web/klimacheck_web/groes
 Grafiken liegen in `web/klimacheck_web/static/groessen/`.
 
 Die Auswahllisten („Ansicht“ links, Größe im Tagesgang) sind nach Gruppen geordnet: Komfort,
-Strahlung, Oberfläche, Luft, Energiebilanz, mit „Erweitert“ dazu die Rohausgabe. Zeigt der Mauszeiger
+Strahlung, Oberfläche, Luft und Energiebilanz. Zeigt der Mauszeiger
 auf eine Größe, erklärt ein kurzer Text in einfachen Worten, was sie bedeutet; nach der Wahl steht er
 im Tooltip der Liste. Gruppen, Einheiten, Skalen und Erklärungen stehen in
 `web/klimacheck_web/groessen.json`.
@@ -970,8 +972,8 @@ beschriftet.
 
 Normal: T_mrt, UTCI, Wind, **Lufttemperatur 2 m** (PALM `ta_2m*`: Temperatur 2 m über der jeweiligen
 Oberfläche, mit dem Druck dieser Höhe) und Oberflächentemperatur. Mit „Erweitert“ zusätzlich die
-potentielle Temperatur Θ und **alle ausgegebenen Felder roh** (PALM-Name, Einheit, Datei, Ebene, ohne
-Umrechnung). Die Bezeichnung nennt Lage und Zeitbezug:
+potentielle Temperatur Θ. **PALM-Originalfelder** zeigt einzelne Felder aus den
+NetCDF-Ausgaben in ihrer gespeicherten Einheit. Die Bezeichnung nennt Lage und Zeitbezug:
 
 | Zusatz | Bedeutung |
 | --- | --- |

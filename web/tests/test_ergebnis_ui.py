@@ -69,13 +69,16 @@ class ErgebnisUI(unittest.TestCase):
                         "bio_mrt": "T_mrt (°C)", "bio_mrt_av": "T_mrt (°C) – Mittel",
                         "bio_perct": "PT (°C)", "utci": "UTCI (°C)", "utci_av": "UTCI (°C) – Mittel"}
 
+            roh = "roh|xy|theta_xy|0"
+            groessen[roh] = "theta_xy (K), Ebene 0,5 m – Momentanwert"
+
             def meta(_, f, *, sprache="de"):
                 t = list(range(0, (6 if f == "a" else stand["bis"]) * 3600 + 1, 3600))
                 gs = {g: v for g, v in groessen.items() if not (f == "b" and stand["oberflaeche_b"]
                       and (g.endswith("_av") or g in ("bio_perct", "ta2m")))}
                 return {"groessen": gs, "zeiten": {"xy": t, "av": t},
                         "art": {g: "av" if g.endswith("_av") else "xy" for g in gs},
-                        "experte": [], "tiefe": False}
+                        "experte": [roh], "tiefe": False}
 
             def feld(_, f, g, zeit):
                 stand["felder"] += 1
@@ -133,6 +136,16 @@ class ErgebnisUI(unittest.TestCase):
               }
               ok(gruppen().length&&gruppen().every(e=>!e.open),'Geschlossene Ergebnisgruppen im einfachen Modus fehlen');
               ok(!einzelFelder.length,'Geschlossene Ergebnisgruppen lesen Karten');
+              const raw='roh|xy|theta_xy|0';
+              ok(!$('rohfelder').hidden&&!$('rohfelder').open,'Originalfelder fehlen oder sind voreingestellt geöffnet');
+              ok(![...$('ansicht').options,...$('mpgroesse').options].some(o=>o.value.includes('roh|')),'Originalfelder stehen in der Standardauswahl');
+              const vorRoh=(await api('/__ergebnis_test_stand')).felder;
+              $('rohfelder').open=true;await $('rohfelder').ontoggle();
+              ok((await api('/__ergebnis_test_stand')).felder===vorRoh,'Box ohne Auswahl lädt Felder');
+              $('rohauswahl').value=raw;await $('rohauswahl').onchange();
+              ok($('rohkarte').querySelectorAll('canvas').length===1,'Gewähltes Originalfeld fehlt');
+              ok($('rohkarte').textContent.includes('34.0 K'),'Originaleinheit in der Legende fehlt');
+              $('rohfelder').open=false;await $('rohfelder').ontoggle();
               await klappen('Luft',true);
               ok(einzelFelder.some(e=>e.g==='wind'&&e.feld),'Windkarte im einfachen Modus fehlt');
               ok($('einzelkarten').children.length===3,'Einfacher Modus hat nicht genau drei Kartenplätze');
@@ -258,7 +271,7 @@ class ErgebnisUI(unittest.TestCase):
               eingeschraenkt.profil.unterricht.auswertungen=['utci','pt','mrt','ofl'];
               KCProfil._setzen(eingeschraenkt);erweitertSetzen(true);KCProfil.anwenden();await ergebnisseLaden(false);
               ok(!document.body.classList.contains('erweitert')&&$('erweitert').disabled,'Profil lässt Expertenmodus zu');
-              ok(!gruppe('Luft')&&!gruppe('Energiebilanz'),'Nicht freigegebene Ergebnisgruppen sichtbar');
+              ok(!gruppe('Luft')&&!gruppe('Energiebilanz')&&$('rohfelder').hidden,'Nicht freigegebene Ergebnisgruppen sichtbar');
               ok(['utci','mrt','ofl'].every(k=>$('ergebniskarte_'+k).getClientRects().length),'Dreieransicht unter eingeschränktem Profil fehlt');
               await KCProfil.laden();KCProfil.anwenden();
               const d=await api('/api/admin/profile'),q=structuredClone(d.konfiguration.profile.offen);

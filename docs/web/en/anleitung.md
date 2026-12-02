@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: c28ad167eddedb1218d278ec4f98e6ae34d92a62296d51333bffeff2fda90fc8 -->
+<!-- source-sha256: 6e8691a3b5071a97c2fec79dd6867768870a5129436fe6270a45a83b21352470 -->
 
 English edition of the [German manual](../de/anleitung.md) dated 2 December 2026, version 1.1.0. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -662,20 +662,13 @@ outside the scale.
 **Three tabs** organise the results: **Selected simulation**, **Compare simulations** and
 **Compare interventions**. The link includes the current tab.
 
-**Selected simulation:** The simple mode retains three map slots, for UTCI or PT, Tₘᵣₜ and surface
-temperature, as allowed by the profile. With **Advanced** enabled, additional maps appear below,
-organised by the groups in the existing quantity catalogue. Toggling groups leaves the top three
-maps intact. A quantity already shown above is loaded once. The mean switch uses the same selection
-rule as the simulation comparison. Colour scales, zoom and measurement points work as on the other maps.
-Additional raw outputs are still available under **View** on the left. A locked detail setting
-keeps the additional panels hidden.
-
 **Selected simulation:** The main maps show UTCI or PT, Tₘᵣₜ and surface temperature,
 subject to the profile's permissions. Expand a group below them, such as **Air** or
 **Energy balance**, to load its maps. Groups stay open when the time or run changes.
 **Mean** selects 30-minute averages or instantaneous values where available.
-**Advanced** adds raw outputs when the profile permits them.
-Use **View** to show an output on the study area map as well.
+Open **Original PALM fields** to select one field at a time when the run has NetCDF output
+and your profile permits access. The map uses the stored unit and loads the selected field
+for the current output time. Use **View** to show a standard result on the study area map.
 
 ### Reading values on maps and sections
 
@@ -871,8 +864,9 @@ direction (`usm_t_wall_0` through `_3`, `urban_surface_mod.f90`). Their size is 
 - **Mean radiant temperature (T_mrt)** and **Surface temperature** use a colour scale and show
   the mean.
 
-Use **View** → **Result of the selected simulation** for additional outputs such as Θ, wind,
-fluxes and PALM-BIO-UTCI on the left-hand map, with tree crowns outlined.
+Use **View** → **Result of the selected simulation** to plot quantities such as wind on
+the left-hand map, with tree crowns outlined. The **Original PALM fields** panel in **Results**
+provides individual original fields.
 
 **Difference** (Advanced): Select a comparison simulation and show the **Difference to comparison**.
 All maps and daily cycles show simulation − comparison at the same local time. Blue is lower, red
@@ -922,7 +916,7 @@ interface and help page use the language catalogues for the explanations, and th
 `web/klimacheck_web/static/groessen/`.
 
 The dropdown lists for **View** on the left and the daily cycle group the quantities into
-Comfort, Radiation, Surface, Air and Energy balance. **Advanced** adds raw outputs. Hover over a
+Comfort, Radiation, Surface, Air and Energy balance. Hover over a
 quantity for a plain-language explanation. After selection it remains in the list's tooltip.
 Groups, units and scales are defined in `web/klimacheck_web/groessen.json`.
 
@@ -932,8 +926,8 @@ and are labelled accordingly in the raw output.
 
 The normal view includes T_mrt, UTCI, wind, **air temperature at 2 m** (PALM `ta_2m*`, temperature
 2 m above the local surface with pressure at that height), and surface temperature. **Advanced**
-adds potential temperature Θ and **all raw output fields** with PALM name, unit, file and level,
-without conversion. The label identifies how the value is located in space and time.
+adds potential temperature Θ. **Original PALM fields** shows individual fields from the NetCDF
+output in their stored units. The label identifies how the value is located in space and time.
 
 | Label | Meaning |
 | --- | --- |

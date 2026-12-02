@@ -68,9 +68,10 @@ main{padding-top:22px}
 .flaechenauswahl label{display:grid;gap:3px;flex:1 1 9rem;min-width:0}
 .flaechenauswahl select{width:100%}
 .flaechenreiter{display:grid;gap:4px;margin-bottom:10px}
-.flaechenreiter details,#ezkarten details{border:1px solid #dce4e5;border-radius:6px;background:#f5f8f8}
-#ezkarten details{margin-top:5px}
-.flaechenreiter summary,#ezkarten summary{cursor:pointer;padding:5px 8px;font-size:.85rem;font-weight:600}
+.flaechenreiter details,#ezkarten details,#rohfelder{border:1px solid #dce4e5;border-radius:6px;background:#f5f8f8}
+#ezkarten details,#rohfelder{margin-top:5px}
+#rohfelder > :not(summary){margin:4px 8px 8px}
+.flaechenreiter summary,#ezkarten summary,#rohfelder summary{cursor:pointer;padding:5px 8px;font-size:.85rem;font-weight:600}
 .flaechenwerkzeug{padding:4px 8px 8px;border-top:1px solid #dce4e5}
 .mitte{position:sticky;top:calc(var(--kopfhoehe,92px) + 8px);max-height:calc(100vh - var(--kopfhoehe,92px) - 20px);overflow:auto}
 .mitte h2{padding-inline-end:6.5rem}
@@ -467,6 +468,13 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
     <div class="skala" id="skala_ofl"></div><div id="leg_ofl" class="legende"></div><div id="hover_ofl" class="hover"></div><div id="meld_ofl" class="ergmeldung"></div></div>
   </div>
   <div id="ezkarten"></div>
+  <details id="rohfelder" hidden>
+   <summary data-i18n="ui.results.original_fields">PALM-Originalfelder</summary>
+   <p class="hint" data-i18n="ui.results.original_fields_help">Hier lassen sich einzelne Felder aus den PALM-Ausgabedateien ansehen. Die Bezeichnung nennt den Modellnamen, die Einheit, die Lage und ob ein Momentanwert oder ein Mittelwert gespeichert wurde.</p>
+   <div class="row"><label><span data-i18n="ui.results.control_quantity">Größe</span> <select id="rohauswahl"></select></label></div>
+   <p id="rohhinweis" class="hint" role="status" hidden></p>
+   <div id="rohkarte" class="kartengitter vg2"></div>
+  </details>
  </section>
  <section class="panel kompakt" data-reiter="simulationen"><div id="svkarten"></div></section>
 </div>
@@ -1601,7 +1609,7 @@ function laufText(fs){const sprache=globalThis.KCSprache?.sprache()||'de';
  return seitentext('ui.runs.progress','läuft · {phase} {percent} % · {time}',{phase:fs.vorlauf?seitentext('ui.runs.phase_spinup','Vorlauf'):seitentext('ui.runs.phase_les','LES'),percent:Math.round(fs.anteil*100),time:uhr(fs.ortszeit_h)})
   +(fs.rest_h==null?'':fs.rest_h<1?seitentext('ui.runs.remaining_min',' · noch ca. {minutes} min',{minutes:Math.round(fs.rest_h*60)})
    :seitentext('ui.runs.remaining_h',' · noch ca. {hours} h',{hours:fs.rest_h.toLocaleString(sprache)}))}
-function ergebnisLeer(t){KK.forEach(k=>{const c=$(KARTEN[k].c);c.getContext('2d').clearRect(0,0,c.width,c.height);$('meld_'+k).textContent=t;$('leg_'+k).innerHTML=''});felder={};einzelAuftrag++;einzelFelder=[];$('ezkarten').innerHTML='';globalThis.KCSchnitte?.leeren();reiheZeichnen()}
+function ergebnisLeer(t){KK.forEach(k=>{const c=$(KARTEN[k].c);c.getContext('2d').clearRect(0,0,c.width,c.height);$('meld_'+k).textContent=t;$('leg_'+k).innerHTML=''});felder={};einzelAuftrag++;einzelFelder=[];$('ezkarten').innerHTML='';rohAuswahlSetzen(null);globalThis.KCSchnitte?.leeren();reiheZeichnen()}
 function sprachPfad(pfad,werte={}){const parameter=new URLSearchParams(werte),sprache=globalThis.KCSprache?.sprache();
  if(sprache&&sprache!=='de')parameter.set('sprache',sprache);
  const suche=parameter.toString();return suche?`${pfad}?${suche}`:pfad}
@@ -1622,8 +1630,8 @@ function zeitText(){const h=ortszeitJetzt(),fall=$('efall').value;
  const vorlauf=h<nullzeit(fall)&&(faelle.find(f=>f.fall===fall)||{}).modus!=='oberflaeche'?' ('+seitentext('ui.results.spin_up','Vorlauf')+')':'';
  $('ezeittext').textContent=anzeigeUhr(h)+amVortag+vorlauf}
 
-// Erweitert: alle ausgegebenen Felder (m.experte), sonst nur die vertrauten Größen
-const sichtbareGroessen=m=>Object.entries(m.groessen).filter(([g])=>KCProfil.groesse(g)&&(!(m.experte||[]).includes(g)||document.body.classList.contains('erweitert')));
+const istRohausgabe=g=>g.startsWith('roh|');
+const sichtbareGroessen=m=>Object.entries(m.groessen).filter(([g])=>!istRohausgabe(g)&&KCProfil.groesse(g)&&(!(m.experte||[]).includes(g)||document.body.classList.contains('erweitert')));
 function zeitAchseSetzen(m,neueAchse=false,nurStatus=false){
  const t=zeitAchse(m),s=$('ezeit'),alt=+s.value,max=Math.max(0,t.length-1);
  if(nurStatus){s.max=max;s.value=Math.min(alt,max)}
@@ -1634,14 +1642,15 @@ function zeitAchseSetzen(m,neueAchse=false,nurStatus=false){
 async function ergebnisseLaden(neueAchse){
  mpLaden();const fall=$('efall').value;if(!fall){ergebnisLeer('');return}
  let m;try{m=await meta(fall)}catch(e){ergebnisLeer(seitentext('ui.results.output_unreadable','Ausgabe nicht lesbar: '+e.message,{detail:e.message}));return}
- const altA=$('ansicht').value;$('ansicht').querySelectorAll('optgroup.erg').forEach(o=>o.remove());$('ansicht').insertAdjacentHTML('beforeend',groessenGruppen(sichtbareGroessen(m),'erg:'));
- $('ansicht').value=altA.startsWith('erg:')&&m.groessen[altA.slice(4)]?altA:(altA.startsWith('erg:')?'material':altA);
+ const sichtbar=sichtbareGroessen(m),verfuegbar=g=>sichtbar.some(([name])=>name===g);
+ const altA=$('ansicht').value;$('ansicht').querySelectorAll('optgroup.erg').forEach(o=>o.remove());$('ansicht').insertAdjacentHTML('beforeend',groessenGruppen(sichtbar,'erg:'));
+ $('ansicht').value=altA.startsWith('erg:')&&verfuegbar(altA.slice(4))?altA:(altA.startsWith('erg:')?'material':altA);
  const altG=$('mpgroesse').value,bilanz=['rad_net','shf','qsws','ghf'].some(g=>m.groessen[g]);
  const bilanzOption=bilanz?`<option value="bilanz" title="${besc(seitentext("ui.results.point_balance_help","Strahlungsbilanz, fühlbarer, latenter und Bodenwärmestrom am ersten Messpunkt: wohin die Sonnenenergie geht."))}">${besc(seitentext("ui.results.point_balance_title","Energiebilanz der Oberfläche (erster Messpunkt)"))}</option>`:'';
  const tiefeOption=m.tiefe?`<option value="tiefe" title="${besc(seitentext("ui.results.point_soil_help","Temperatur im Boden bzw. Belag unter dem ersten Messpunkt von der Oberfläche bis knapp 3 m Tiefe, je Ausgabezeit eine Linie: Man sieht, wie die Tageswärme in den Boden wandert und wie tief sie kommt."))}">${besc(seitentext("ui.results.point_soil_title","Bodentemperatur nach Tiefe (erster Messpunkt)"))}</option>`:'';
- $('mpgroesse').innerHTML=groessenGruppen(sichtbareGroessen(m))+
+ $('mpgroesse').innerHTML=groessenGruppen(sichtbar)+
   (bilanz||m.tiefe?`<optgroup label="${besc(seitentext("ui.results.point_groups","Zusammen"))}">${bilanzOption}${tiefeOption}</optgroup>`:'');
- $('mpgroesse').value=m.groessen[altG]||(['bilanz','tiefe'].includes(altG)&&$('mpgroesse').querySelector(`[value=${altG}]`))?altG:(groesseFuer('utci',m)||Object.keys(m.groessen)[0]||'');
+ $('mpgroesse').value=verfuegbar(altG)||(['bilanz','tiefe'].includes(altG)&&$('mpgroesse').querySelector(`[value=${altG}]`))?altG:(groesseFuer('utci',m)||$('mpgroesse').options[0]?.value||'');
  zeitAchseSetzen(m,neueAchse);
  const a=faelle.find(f=>f.fall===fall);
  zeitText();ergebnisInfo(a,null,m);
@@ -1684,7 +1693,7 @@ function ergebnisInfo(a,b,m){const tit=k=>{const g=groesseFuer(k,m);return g?m.g
 function vergleichsgroesse(m,g){if(m.groessen[g])return g;const v=(m.entsprechungen||{})[g];return v&&m.groessen[v]?v:null}
 async function fehltImVergleich(B,g,m){if(!B)return'';try{const mb=await meta(B),quantity=m.groessen[g]||g;
  return vergleichsgroesse(mb,g)?'':seitentext('ui.comparison.quantity_unavailable',`Vergleich ${B} hat „${quantity}“ nicht (Oberflächenmodus: keine Mittel, kein PALM-BIO)`,{case_id:B,quantity})}catch(e){return''}}
-async function feldHolen(fall,g,m){const t=m.zeiten[(m.art&&m.art[g])||'xy']||[],idx=Math.min(+$('ezeit').value,t.length-1);
+async function feldHolen(fall,g,m,index=+$('ezeit').value){const t=m.zeiten[(m.art&&m.art[g])||'xy']||[],idx=Math.min(index,t.length-1);
  return api(`/api/ergebnis?fall=${fall}&groesse=${encodeURIComponent(g)}&zeit=${idx}`)}
 async function karteLaden(k,fall,g,m){$('meld_'+k).textContent=(globalThis.kcD??String)('lade …');
  try{const d=await feldHolen(fall,g,m);d.g=g;d.titel=m.groessen[g];felder[k]=d;kartenZeichnen(k);$('meld_'+k).textContent=''}
@@ -1695,10 +1704,11 @@ function farbe(t){const s=[[49,54,149],[69,117,180],[171,217,233],[254,224,144],
  return `rgb(${s[i].map((c,n)=>Math.round(c+(s[i+1][n]-c)*f)).join(',')})`}
 function divfarbe(t){t=Math.min(1,Math.max(-1,t));const w=[247,247,247],e=t<0?[33,102,172]:[178,24,43],a=Math.abs(t);return `rgb(${w.map((c,n)=>Math.round(c+(e[n]-c)*a)).join(',')})`}
 function istUtci(g){return /utci/.test(g||'')}
+function roheinheit(e){return e.titel?.match(/^[^(]*\(([^()]*)\)/)?.[1]||''}
 // Größenkatalog mit festen Skalen (klimacheck_web/groessen.json); Rohgrößen über das Muster ihres PALM-Namens
 function katalogEintrag(g){if(!KATALOG||!g)return null;const G=KATALOG.groessen;if(G[g])return G[g];
  const roh=g.startsWith('roh|')?g.split('|')[2]:g;const m=(KATALOG.muster||[]).find(([re])=>new RegExp(re).test(roh));return m?G[m[1]]:null}
-// Auswahlliste nach Gruppen des Katalogs; Rohgrößen ohne Katalogeintrag unter „Rohausgabe“, Erklärung als Tooltip
+// Auswahllisten nach Gruppen des Größenkatalogs, Erklärung als Tooltip.
 function seitentext(key,deutsch,werte){
  const text=globalThis.KCSprache?.t(key,werte);
  if(text!==undefined&&text!==key)return text;
@@ -1706,15 +1716,11 @@ function seitentext(key,deutsch,werte){
 }
 const gruppenTitel=gruppe=>KATALOG?.gruppen_titel?.[gruppe]??gruppe;
 function groessenNachGruppen(liste){const ord=KATALOG?.gruppen||[],G=new Map();
- liste.forEach(([g,t])=>{const e=katalogEintrag(g),n=g.startsWith('roh|')?(e?e.gruppe+' (roh)':'Rohausgabe'):(e?e.gruppe:'Weitere');
+ liste.forEach(([g,t])=>{const e=katalogEintrag(g),n=e?.gruppe||'Weitere';
   if(!G.has(n))G.set(n,[]);G.get(n).push([g,t,e])});
- const rang=n=>{const i=ord.indexOf(n.replace(/ \(roh\)$/,''));return(i<0?ord.length+1:i)+(n.endsWith('(roh)')?0.5:0)+(n==='Rohausgabe'?ord.length+2:0)};
+ const rang=n=>ord.includes(n)?ord.indexOf(n):ord.length;
  return [...G].sort(([a],[b])=>rang(a)-rang(b))}
-function groessenGruppenTitel(n){
- if(n.endsWith(' (roh)'))return seitentext('ui.results.group_raw',n,{group:gruppenTitel(n.slice(0,-6))});
- if(n==='Weitere')return seitentext('ui.results.group_other',n);
- if(n==='Rohausgabe')return seitentext('ui.results.group_raw_output',n);
- return gruppenTitel(n)}
+function groessenGruppenTitel(n){return n==='Weitere'?seitentext('ui.results.group_other',n):gruppenTitel(n)}
 function groessenGruppen(liste,praefix=''){return groessenNachGruppen(liste).map(([n,eintraege])=>{
   let gruppe=groessenGruppenTitel(n);
   if(praefix)gruppe=seitentext('ui.results.group_prefix','Ergebnis · '+gruppe,{group:gruppe});
@@ -1723,17 +1729,17 @@ function perzentil(w,q){const s=[...w].sort((a,b)=>a-b);return s[Math.min(s.leng
 // Feld e auf Kontext g2d malen (Zellgröße p); gibt Legende (HTML) und Skala (CSS) zurück
 function malFeld(g2d,e,p){const diff=diffAn()&&!!e.differenz,d=diff?e.differenz:e.feld,ny=d.length,nx=d[0].length,w=d.flat().filter(v=>v!==null);
  if(!w.length)return{leg:`<span>${besc(seitentext('ui.results.no_values','keine Werte'))}</span>`,skala:'none'};
- const kat=$('eskala').value==='fest'?katalogEintrag(e.g):null;
+ const roh=istRohausgabe(e.g||''),kat=!roh&&$('eskala').value==='fest'?katalogEintrag(e.g):null;
  let lo,hi;
  if(diff){const mm=kat?kat.differenz:(perzentil(w.map(Math.abs),0.98)||1);lo=-mm;hi=mm}
  else if(kat){[lo,hi]=kat.skala}else{lo=perzentil(w,0.02);hi=perzentil(w,0.98);if(hi<=lo)hi=lo+1}
  const aussen=Math.round(100*w.filter(v=>v<lo||v>hi).length/w.length);
  const aus=aussen?' · '+besc(seitentext('ui.results.outside_scale',`${aussen} % außerhalb`,{percent:aussen})):'';
  const quelle=besc(kat?seitentext('ui.results.fixed_scale','feste Skala'):seitentext('ui.results.data_scale','Skala aus den Daten'));
- const klassen=!diff&&istUtci(e.g);
+ const klassen=!diff&&!roh&&istUtci(e.g);
  for(let i=0;i<ny;i++)for(let j=0;j<nx;j++){const v=d[i][j];
   g2d.fillStyle=v===null?'#777':diff?divfarbe(v/hi):klassen?UTCI_KLASSEN.find(([a,b])=>v>=a&&v<b)[3]:farbe((v-lo)/((hi-lo)||1));g2d.fillRect(j*p,i*p,p,p)}
- const mittel=w.reduce((a,b)=>a+b,0)/w.length,ein=/°C/.test(e.titel||'')?(diff?' K':' °C'):'';
+ const mittel=w.reduce((a,b)=>a+b,0)/w.length,ein=roh?(' '+roheinheit(e)).trimEnd():/°C/.test(e.titel||'')?(diff?' K':' °C'):'';
  const mittelText=(wert,einheit)=>besc(seitentext('ui.results.mean',`Mittel ${wert}${einheit}`,{value:wert,unit:einheit}));
  let leg,skala;
  if(diff){skala='linear-gradient(90deg,rgb(33,102,172),#f7f7f7,rgb(178,24,43))';
@@ -1758,14 +1764,13 @@ function kartenZeichnen(k){const e=felder[k];if(!e)return;const d=e.feld,ny=d.le
  const c=$(KARTEN[k].c),g=c.getContext('2d');c.width=nx*p;c.height=ny*p;e.p=p;const r=malFeld(g,e,p);malMesspunkte(g,p);zoombar(c);
  $('skala_'+k).style.background=r.skala;$('skala_'+k).style.display=r.skala==='none'?'none':'block';$('leg_'+k).innerHTML=r.leg}
 function alleNeu(){KK.forEach(k=>felder[k]&&kartenZeichnen(k));einzelZusatzZeichnen();globalThis.KCSchnitte?.zeichnen();zeichnen()}
-let einzelAuftrag=0,einzelFelder=[];
+let einzelAuftrag=0,rohAuftrag=0,einzelFelder=[];
 const einzelGruppenOffen=new Set();
 function einzelZusatzGroessen(m){
  const fest=new Set(KK.map(k=>groesseFuer(k,m))),liste=sichtbareGroessen(m);
  const sichtbar=new Set(liste.map(([g])=>g)),mittel=$('emittel').checked;
  return liste.filter(([g])=>{
   if(fest.has(g))return false;
-  if(g.startsWith('roh|'))return true;
   const basis=g.replace(/_av$/,''),partner=g===basis?basis+'_av':basis;
   return !sichtbar.has(partner)||(g!==basis)===mittel
  })}
@@ -1778,7 +1783,7 @@ async function einzelZusatzLaden(){const nr=++einzelAuftrag;einzelFelder=[];$('e
   block.innerHTML=`<summary>${besc(groessenGruppenTitel(gruppe))}</summary><div class="kartengitter vg2"></div>`;
   block.open=einzelGruppenOffen.has(gruppe);$('ezkarten').appendChild(block);
   let laden;
-  const ladenEinmal=()=>laden??=einzelGruppeLaden(block.lastElementChild,groessen,fall,m,nr);
+  const ladenEinmal=()=>laden??=einzelGruppeLaden(block.lastElementChild,groessen,fall,m,()=>nr===einzelAuftrag);
   block.ontoggle=()=>{
    if(nr!==einzelAuftrag)return;
    if(block.open){einzelGruppenOffen.add(gruppe);return ladenEinmal()}
@@ -1786,17 +1791,40 @@ async function einzelZusatzLaden(){const nr=++einzelAuftrag;einzelFelder=[];$('e
   };
   if(block.open)offen.push(ladenEinmal())
  }
+ offen.push(rohAuswahlSetzen(m));
  await Promise.all(offen)
 }
-async function einzelGruppeLaden(gitter,groessen,fall,m,nr){
+function rohAuswahlSetzen(m){
+ const auswahl=$('rohauswahl'),alt=auswahl.value;
+ const liste=m?Object.entries(m.groessen).filter(([g])=>istRohausgabe(g)&&KCProfil.groesse(g)):[];
+ $('rohfelder').hidden=!liste.length;
+ auswahl.innerHTML=`<option value="">${besc(seitentext('ui.results.original_fields_choose','Feld auswählen'))}</option>`+groessenGruppen(liste);
+ auswahl.value=liste.some(([g])=>g===alt)?alt:'';
+ return rohKarteLaden()
+}
+function rohKarteLaden(){
+ const nr=einzelAuftrag,rohNr=++rohAuftrag,box=$('rohfelder'),gitter=$('rohkarte'),hinweis=$('rohhinweis');
+ einzelFelder=einzelFelder.filter(e=>!istRohausgabe(e.g));gitter.replaceChildren();hinweis.hidden=true;
+ const fall=$('efall').value,m=metaCache[fall],g=$('rohauswahl').value;
+ if(REITER!=='einzeln'||box.hidden||!box.open||!g||!m?.groessen[g])return;
+ const zeit=zeitAchse(m)[+$('ezeit').value],index=(m.zeiten[m.art[g]]||[]).findIndex(t=>Math.abs(t-zeit)<1e-6);
+ if(index<0){
+  hinweis.textContent=seitentext('ui.results.original_fields_no_time','Für diese Uhrzeit gibt es keine Ausgabe des gewählten Felds.');
+  hinweis.hidden=false;return
+ }
+ const aktuell=()=>nr===einzelAuftrag&&rohNr===rohAuftrag&&box.open;
+ return einzelGruppeLaden(gitter,[[g,m.groessen[g],katalogEintrag(g)]],fall,m,aktuell,index)
+}
+$('rohfelder').ontoggle=rohKarteLaden;$('rohauswahl').onchange=rohKarteLaden;
+async function einzelGruppeLaden(gitter,groessen,fall,m,aktuell,index){
  for(const [g,titel,kat] of groessen){
-  if(nr!==einzelAuftrag)return;
-  const div=document.createElement('div'),n=einzelFelder.length,thema=kat?.thema;
-  div.innerHTML=`<h3>${besc(titel)}${thema?` <button class="ibtn" title="${besc(seitentext("ui.results.explanation_graphic","Erklärung mit Grafik"))}">i</button>`:''}</h3><canvas id="ezkarte${n}"></canvas><div class="skala"></div><div class="legende"></div><div class="hint">${besc(seitentext("ui.js.lade","lade …"))}</div>`;
+  if(!aktuell())return;
+  const div=document.createElement('div'),thema=kat?.thema;
+  div.innerHTML=`<h3>${besc(titel)}${thema?` <button class="ibtn" title="${besc(seitentext("ui.results.explanation_graphic","Erklärung mit Grafik"))}">i</button>`:''}</h3><canvas></canvas><div class="skala"></div><div class="legende"></div><div class="hint">${besc(seitentext("ui.js.lade","lade …"))}</div>`;
   gitter.appendChild(div);const knopf=div.querySelector('button');if(knopf)knopf.onclick=()=>erklaeren('='+thema);
   const e={g,titel,div,c:div.querySelector('canvas')};einzelFelder.push(e);
-  try{const d=await feldHolen(fall,g,m);if(nr!==einzelAuftrag)return;Object.assign(e,d);e.div.lastElementChild.textContent='';einzelZusatzKarte(e)}
-  catch(err){if(nr!==einzelAuftrag)return;e.div.lastElementChild.textContent=err.message}
+  try{const d=await feldHolen(fall,g,m,index);if(!aktuell())return;Object.assign(e,d);e.div.lastElementChild.textContent='';einzelZusatzKarte(e)}
+  catch(err){if(!aktuell())return;e.div.lastElementChild.textContent=err.message}
  }
 }
 function einzelZusatzKarte(e){if(!e.feld||!e.c.isConnected)return;const ny=e.feld.length,nx=e.feld[0].length,p=Math.max(2,Math.floor(600/Math.max(nx,ny))),ctx=e.c.getContext('2d');
@@ -1809,7 +1837,7 @@ function einzelZusatzZeichnen(){einzelFelder.forEach(e=>einzelZusatzKarte(e))}
 function kartenProbe(e,q,zusatz={}){if(!q||!e?.feld?.length)return null;
  const ny=e.feld.length,nx=e.feld[0].length,f=faelle.find(f=>f.fall===e.fall)||{},dx=e.raumbezug?.dx_m||f.dx_m||Z?.zelle_m;
  const position=dx?{X:(q.j+.5)*dx,Y:(ny-q.i-.5)*dx}:{},titel=e.titel||e.g||e.groesse||'Kartenwert';
- const einheit=e.einheit||(katalogEintrag(e.g||e.groesse)||{}).einheit||(titel.match(/\(([^()]*)\)/)||[])[1]||'';
+ const einheit=e.einheit||(istRohausgabe(e.g||e.groesse||'')?roheinheit(e):(katalogEintrag(e.g||e.groesse)||{}).einheit)||(titel.match(/\(([^()]*)\)/)||[])[1]||'';
  const diff=zusatz.differenz??(diffAn()&&!!e.differenz),u=diff&&einheit==='°C'?'K':einheit;
  const werte=[{name:diff?'Unterschied':titel,wert:(diff?e.differenz:e.feld)?.[q.i]?.[q.j],einheit:u}];
  if(diff){werte.push({name:'Simulation '+(e.fall||''),wert:e.feld[q.i]?.[q.j],einheit});if(e.vergleich_feld)werte.push({name:'Vergleich '+(e.vergleich||''),wert:e.vergleich_feld[q.i]?.[q.j],einheit})}
@@ -1919,8 +1947,8 @@ $('ezeit').onchange=()=>ergebnisseLaden(false);$('ezeit').oninput=zeitText;
 // ---------- Varianten gegen Basis ----------
 let vgAktiv=true,vgAuftrag=0;   // offen und aktiv von Anfang an: im Schulbetrieb die Hauptansicht
 function vgListen(m){const L=mitAusgabeListe();
- const altG=$('vggroesse').value;$('vggroesse').innerHTML=groessenGruppen(sichtbareGroessen(m));
- $('vggroesse').value=m.groessen[altG]?altG:(groesseFuer('utci',m)||Object.keys(m.groessen)[0]||'');
+ const sichtbar=sichtbareGroessen(m),altG=$('vggroesse').value;$('vggroesse').innerHTML=groessenGruppen(sichtbar);
+ $('vggroesse').value=sichtbar.some(([g])=>g===altG)?altG:(groesseFuer('utci',m)||sichtbar[0]?.[0]||'');
  const akt=L.find(f=>f.fall===$('efall').value)||{},gleich=(a,b)=>(a.modus||'les')===(b.modus||'les')&&(a.antrieb_name||'heisser_tag')===(b.antrieb_name||'heisser_tag')&&JSON.stringify(a.antrieb||{})===JSON.stringify(b.antrieb||{});
  const altB=$('vgbasis').value,ist=L.find(f=>f.szenario_name==='ist'&&gleich(f,akt))||L.find(f=>f.szenario_name==='ist');
  $('vgbasis').innerHTML=L.map(f=>`<option value="${besc(f.fall)}">${besc(f.titel||f.szenario_name||'Lauf')} [${besc(f.fall)}]</option>`).join('');
@@ -2133,7 +2161,7 @@ function svListen(m){const L=mitAusgabeListe(),A=$('efall').value,alt=svWunsch||
  if(!$('svgruppen').innerHTML&&KATALOG)$('svgruppen').innerHTML=besc(seitentext('ui.results.group_filters','Gruppen:'))+' '+KATALOG.gruppen.map(g=>`<label style="font-weight:400"><input type="checkbox" value="${besc(g)}" checked> ${besc(gruppenTitel(g))}</label>`).join(' ')}
 // Größenliste für den Vergleich: je Größe Mittel oder Momentanwert nach „Mittel“, nur Größen mit Katalogeintrag
 function svGroessen(m,wahl='svgruppen'){const gr=new Set([...document.querySelectorAll('#'+wahl+' input:checked')].map(i=>i.value)),aus=[],da=new Set();
- sichtbareGroessen(m).forEach(([g])=>{const e=katalogEintrag(g);if(g.startsWith('roh|')||!e||!gr.has(e.gruppe))return;const b=g.replace(/_av$/,'');if(da.has(b))return;
+ sichtbareGroessen(m).forEach(([g])=>{const e=katalogEintrag(g);if(!e||!gr.has(e.gruppe))return;const b=g.replace(/_av$/,'');if(da.has(b))return;
   const av=m.groessen[b+'_av'],w=$('emittel').checked?(av?b+'_av':b):(m.groessen[b]?b:b+'_av');if(!m.groessen[w])return;da.add(b);aus.push(w)});
  const ord=(KATALOG&&KATALOG.gruppen)||[],rang=g=>{const i=ord.indexOf(katalogEintrag(g).gruppe);return i<0?ord.length:i};
  return aus.sort((a,b)=>rang(a)-rang(b))}

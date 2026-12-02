@@ -78,6 +78,7 @@ async function testen(){
    KCSprache:{t:(k,p={})=>(texte[k]||k).replace(/\{(\w+)\}/g,(m,n)=>p[n]??m)}};
   vm.createContext(c);
   vm.runInContext(zeile('const UTCI_KLASSEN='),c);
+  vm.runInContext(zeile('const istRohausgabe='),c);
   vm.runInContext(abschnitt('function farbe(','// Messpunkte als feines Fadenkreuz'),c);
   const g={fillRect(){}};
   const feld={g:'utci',titel:'UTCI (°C)',feld:[[25,26,32,38,46]]};
@@ -119,9 +120,11 @@ async function testen(){
   const m=await c.meta('f');
   assert.equal(anfragen[0],'/api/ergebnis/meta?fall=f&sprache=en');
   assert.equal(c.sprachPfad('/api/groessen'),'/api/groessen?sprache=en');
-  const optionen=c.groessenGruppen(Object.entries(m.groessen),'erg:');
+  c.KCProfil={groesse:()=>true};c.document={body:{classList:{contains:()=>true}}};
+  vm.runInContext(zeile('const istRohausgabe=')+zeile('const sichtbareGroessen='),c);
+  const optionen=vm.runInContext("groessenGruppen(sichtbareGroessen(metaCache.f),'erg:')",c);
   assert(optionen.includes('label="Results · Air"'));
-  assert(optionen.includes('label="Results · Raw output"'));
+  assert(!optionen.includes('roh|'));
   assert(optionen.includes('value="erg:wind" title="'+en['quantity.wind.explanation']+'"'));
   sprache='de';
   await c.meta('f',true);
@@ -130,25 +133,30 @@ async function testen(){
  {
   const panel=()=>({open:false,children:[],appendChild(e){this.children.push(e)},
    replaceChildren(){this.children=[]},lastElementChild:{appendChild(){},textContent:''},querySelector(){return null}});
-  const felder={ezkarten:panel(),emittel:{checked:true},efall:{value:'A'}},anfragen=[];
+  const felder={ezkarten:panel(),emittel:{checked:true},efall:{value:'A'},ezeit:{value:'1'},
+   rohfelder:panel(),rohkarte:panel(),rohauswahl:{value:''},rohhinweis:{}},anfragen=[];
   const katalog={gruppen:['Luft','Energiebilanz'],groessen:{wind:{gruppe:'Luft'},wind_av:{gruppe:'Luft'},shf:{gruppe:'Energiebilanz'}}};
   const roh='roh|xy|unbekannt|0';
   const geraete={wind:'Wind',wind_av:'Wind, Mittel',shf:'Wärmestrom',utci:'UTCI',[roh]:'PALM'};
-  let erweitert=false,luftErlaubt=true;
+  let erweitert=false,luftErlaubt=true,rohErlaubt=true;
+  const meta={groessen:geraete,experte:[roh],zeiten:{xy:[1800]},art:{[roh]:'xy'}};
   const c={$:k=>felder[k],besc:String,KK:['utci'],REITER:'einzeln',KATALOG:katalog,
    document:{createElement:panel,body:{classList:{contains:()=>erweitert}}},
-   KCProfil:{groesse:g=>luftErlaubt||!g.startsWith('wind')},
-   metaCache:{A:{groessen:geraete,experte:[roh]},B:{groessen:geraete,experte:[roh]}},
-   groesseFuer:k=>k,einzelZusatzKarte:()=>{},feldHolen:async(f,g)=>{anfragen.push([f,g]);return {feld:[[1]]}}};
+   KCProfil:{groesse:g=>g===roh?rohErlaubt:luftErlaubt||!g.startsWith('wind')},
+   metaCache:{A:meta,B:meta},zeitAchse:()=>[0,1800,3600],
+   groesseFuer:k=>k,einzelZusatzKarte:()=>{},feldHolen:async(f,g,i,index)=>{
+    anfragen.push(index===undefined?[f,g]:[f,g,index]);return {feld:[[1]]}}};
   vm.createContext(c);
-  vm.runInContext(zeile('const sichtbareGroessen='),c);
+  vm.runInContext(zeile('const istRohausgabe=')+zeile('const sichtbareGroessen='),c);
   vm.runInContext(abschnitt('function katalogEintrag(','function perzentil('),c);
   vm.runInContext(abschnitt('let einzelAuftrag=','function einzelZusatzKarte('),c);
   const gruppen=()=>felder.ezkarten.children;
   await c.einzelZusatzLaden();
   assert.match(gruppen()[0].innerHTML,/<summary>Luft<\/summary>/);
   assert.match(gruppen()[1].innerHTML,/<summary>Energiebilanz<\/summary>/);
-  assert.equal(gruppen().length,2,'Rohausgaben bleiben in der einfachen Ansicht ausgeblendet');
+  assert.equal(gruppen().length,2,'Standardgruppen enthalten Originalfelder');
+  assert(!felder.rohfelder.hidden&&!felder.rohfelder.open,'Originalfelder sind im einfachen Modus separat und geschlossen');
+  assert(felder.rohauswahl.innerHTML.includes(roh));
   assert(gruppen().every(g=>!g.open));
   assert.deepEqual(anfragen,[],'Geschlossene Gruppen fragen keine Felder ab');
   gruppen()[0].open=true;await gruppen()[0].ontoggle();
@@ -160,12 +168,18 @@ async function testen(){
   gruppen()[0].open=false;await gruppen()[0].ontoggle();
   await c.einzelZusatzLaden();
   assert.equal(anfragen.length,2,'Geschlossene Gruppe bei Aktualisierung erneut geladen');
-  luftErlaubt=false;erweitert=true;c.KATALOG=null;await c.einzelZusatzLaden();
-  assert.equal(gruppen().length,2,'Gruppen sind auch ohne Katalog verfügbar');
-  assert.match(gruppen()[1].innerHTML,/<summary>Rohausgabe<\/summary>/);
+  felder.rohfelder.open=true;await felder.rohfelder.ontoggle();
+  assert.equal(anfragen.length,2,'Öffnen der Box ohne Auswahl hat ein Feld geladen');
+  felder.rohauswahl.value=roh;await felder.rohauswahl.onchange();
+  assert.deepEqual(anfragen.at(-1),['B',roh,0],'Originalfeld muss zur Uhrzeit und mit dem Index seiner Ausgabedatei geladen werden');
+  felder.ezeit.value='2';await c.einzelZusatzLaden();
+  assert.equal(anfragen.length,3,'Originalfeld ohne Ausgabe zur gewählten Uhrzeit geladen');
+  assert(!felder.rohhinweis.hidden);
+  luftErlaubt=false;rohErlaubt=false;erweitert=true;c.KATALOG=null;await c.einzelZusatzLaden();
+  assert(felder.rohfelder.hidden,'Nicht freigegebene Originalfelder sind sichtbar');
+  assert.equal(gruppen().length,1,'Luftgruppe ohne Profilfreigabe sichtbar');
   gruppen()[0].open=true;await gruppen()[0].ontoggle();
-  gruppen()[1].open=true;await gruppen()[1].ontoggle();
-  assert.deepEqual(anfragen.slice(2),[['B','shf'],['B',roh]],'Doppelte Hauptkarten oder gesperrte Werte geladen');
+  assert.deepEqual(anfragen.slice(3),[['B','shf']],'Doppelte Hauptkarten oder gesperrte Werte geladen');
  }
  {
   const {c,$}=umgebung();c.verlinkterFall='alter_test';const bestand={fall:'alter_test',szenario_name:'test',status:{zustand:'fertig'},les_ortszeit:[9,18]};
