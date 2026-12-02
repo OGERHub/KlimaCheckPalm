@@ -149,6 +149,23 @@ class ErgebnisUI(unittest.TestCase):
               ok($('schnittdetails').querySelector('summary').textContent.includes('senkrechten'),'Hinweis zum räumlichen Schnitt fehlt');
               mpHinzufuegen({name:'P1',i:1,j:1});reiheZeichnen();
               ok($('mpdetails').open&&!$('mpinhalt').hidden,'Erster Punkt öffnet den Tagesgang nicht');
+              await reiheLaden();
+              const grafik=$('mpgrafik'),regler=$('ezeit');
+              const ziel=ganglinienZeitfeld;
+              ok(grafik.classList.contains('zeitwaehler')&&ziel,'Zeitmarke im Tagesgang fehlt');
+              ok(Math.abs(grafik.width-grafik.clientWidth*devicePixelRatio)<2,'Zeichenfläche folgt nicht der Pixeldichte');
+              grafik.setPointerCapture=()=>{};
+              const gr=grafik.getBoundingClientRect(),zeigereignis=(typ,x)=>new PointerEvent(typ,{
+                pointerId:1,button:0,clientX:gr.left+grafik.clientLeft+x*grafik.clientWidth/MP_GRAFIK.breite,
+                clientY:gr.top+grafik.clientTop+(ziel.oben+10)*grafik.clientHeight/MP_GRAFIK.hoehe});
+              const vorher=regler.value,felderVor=(await api('/__ergebnis_test_stand')).felder;
+              const zielX=+vorher===0?ziel.rechts-1:ziel.links+1,zeitwechsel=regler.onchange;
+              let nachladen;regler.onchange=()=>{nachladen=zeitwechsel()};
+              grafik.dispatchEvent(zeigereignis('pointerdown',zielX));
+              ok(regler.value!==vorher&&(await api('/__ergebnis_test_stand')).felder===felderVor,'Zeitwahl beim Ziehen lädt Karten');
+              grafik.dispatchEvent(zeigereignis('pointerup',zielX));
+              await nachladen;regler.onchange=zeitwechsel;
+              ok((await api('/__ergebnis_test_stand')).felder>felderVor,'Kartenzeit wird nach Loslassen nicht geladen');
               messpunkte=[];mpSpeichern();await reiheLaden();$('mpdetails').open=false;
               const gruppen=()=>[...$('ezkarten').querySelectorAll('details')];
               const gruppe=name=>gruppen().find(e=>e.firstElementChild.textContent===name);

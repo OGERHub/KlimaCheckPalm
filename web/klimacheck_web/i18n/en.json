@@ -1604,6 +1604,7 @@
  "ui.recipe.frozen": "The actions below use this frozen recipe. Create a new recipe to apply changes to the settings above.",
  "ui.recipe.start_hint": "Use “Create and check case recipe” to capture the current settings. The recipe and build actions will then appear. Starting a simulation is a separate action.",
  "ui.recipe.sun_window": "Sun elevation window",
+ "ui.results.timeline_hint": "Click the chart or drag the time marker to choose the time shown on the maps.",
  "ui.results.daily_cycle_hint": "See how values change over time at selected points or across selected areas.",
  "ui.results.average": "Average",
  "ui.results.caption.difference": "Blue shows lower values than the comparison. Red shows higher values.",

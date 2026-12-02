@@ -927,7 +927,9 @@ gelten für jede Simulation. Unter **Tagesgang** siehst du den zeitlichen Verlau
 Größe. Das Feld ist ohne Messpunkte anfangs eingeklappt und öffnet sich beim ersten Punkt oder
 beim Aufziehen einer ersten Fläche. Die Punkte sind in allen Ergebniskarten eingezeichnet. Gibt es einen Vergleich (B, die
 Basis bzw. „Vergleich mit Simulation“), wählt man „A und B“ (Vergleich gestrichelt) oder „Unterschied A − B“; als Grafik oder
-Tabelle, mit dem aktuellen Zeitpunkt als senkrechte Linie; „CSV“ lädt die Werte herunter. Läuft die
+Tabelle. Im Diagramm zeigt die senkrechte Linie die gewählte Modellzeit. Ein Klick in die Grafik
+oder Ziehen an der Linie wählt die nächste verfügbare Ausgabezeit. Beim Loslassen lädt KlimaCheck
+die Karten für diese Zeit. „CSV“ lädt die Werte herunter. Läuft die
 gewählte Simulation noch, wachsen die Tagesgänge mit jeder neuen Ausgabe (alle 15 s geprüft).
 
 Beim Wechsel der Simulation springt der Zeitregler auf die Ausgabe nächst 15 Uhr Ortszeit.

@@ -276,6 +276,39 @@ async function testen(){
   assert(panel.open,'Vorhandene Messpunkte öffnen den Tagesgang beim Standortwechsel');
  }
  {
+  const events={},anfragen=[],updates=[],transforms=[],captured=[];
+  const slider={value:'1',oninput(){updates.push(this.value)},onchange(){anfragen.push(this.value)}};
+  const canvas={width:900,height:230,clientLeft:1,clientTop:1,clientWidth:450,clientHeight:115,
+   getBoundingClientRect:()=>({left:100,top:200}),
+   addEventListener:(k,fn)=>events[k]=fn,setPointerCapture:id=>captured.push(id),
+   getContext:()=>({setTransform:(...v)=>transforms.push(v)})};
+  const c={devicePixelRatio:3,metaCache:{a:{zeiten:{xy:[0,1800,7200,10800]}}},
+   zeitAchse:m=>m.zeiten.xy,nullzeit:()=>9,$:()=>({value:'a'})};
+  vm.createContext(c);
+  vm.runInContext(abschnitt('function naechsterZeitindex(','// Startzeit der Anzeige:'),c);
+  vm.runInContext(abschnitt('const MP_GRAFIK=','function reiheZeichnen('),c);
+  vm.runInContext(abschnitt('function ganglinienZeitwahl(',"ganglinienZeitwahl($('mpgrafik')"),c);
+  vm.runInContext("ganglinienZeitfeld={von:9,bis:12,links:48,rechts:876,oben:24,unten:202,fall:'a'}",c);
+  c.ganglinienKontext(canvas);
+  assert.deepEqual([canvas.width,canvas.height],[1350,345],'Canvas folgt CSS-Breite und Pixeldichte');
+  assert.deepEqual(transforms[0],[1.5,0,0,1.5,0,0],'Logische Plotkoordinaten bleiben stabil');
+  c.ganglinienZeitwahl(canvas,slider);
+  const event=(anteil,id=1)=>({button:0,pointerId:id,clientX:101+(48+(876-48)*anteil)/2,clientY:240});
+  events.pointerdown({...event(0),clientY:210});
+  assert.equal(captured.length,0,'Klick außerhalb der Zeichenfläche');
+  events.pointerdown(event(.15));
+  events.pointermove(event(.66,2));assert.equal(slider.value,'1','Zweiter Zeiger greift in den Zug ein');
+  events.pointermove(event(.66));assert.equal(slider.value,'2','Zeitschritt aus unregelmäßiger Ausgabeachse');
+  events.pointermove(event(.99));assert.deepEqual(updates,['2','3']);
+  assert.deepEqual(anfragen,[],'Beim Ziehen werden keine Karten geladen');
+  events.pointerup(event(.99));assert.deepEqual(anfragen,['3'],'Ein Kartenabruf beim Loslassen');
+  events.pointerdown(event(0));events.pointercancel(event(0));
+  assert.equal(slider.value,'3','Abbruch stellt vorige Zeit wieder her');
+  assert.deepEqual(anfragen,['3'],'Abbruch löst keine Anfrage aus');
+  events.pointerdown(event(0));events.pointerup(event(0));
+  assert.deepEqual(anfragen,['3','0'],'Ein Klick wechselt zur gewählten Ausgabe');
+ }
+ {
   const c={};vm.createContext(c);vm.runInContext(abschnitt('function vergleichsgroesse(','async function fehltImVergleich('),c);
   const m={groessen:{utci:'UTCI',bio_mrt:'MRT'},entsprechungen:{utci_av:'utci',bio_mrt_av:'bio_mrt',bio_perct:null}};
   assert.equal(c.vergleichsgroesse(m,'utci_av'),'utci');assert.equal(c.vergleichsgroesse(m,'bio_mrt_av'),'bio_mrt');

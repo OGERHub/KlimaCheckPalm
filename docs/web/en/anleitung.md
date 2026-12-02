@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 3d2367ab7df6c3d133724eac5ffee4994ca25db08da0c09cc62920ae5e5458f2 -->
+<!-- source-sha256: 33397f72d4576599f5d204aeb6573eea6c8ec684fcca9463498ad297456f1b22 -->
 
 English edition of the [German manual](../de/anleitung.md) dated 2 December 2026, version 1.1.0. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -880,7 +880,9 @@ available for each simulation. **Daily cycle** shows how values change over time
 quantity. It starts collapsed when there are no points and opens when you add the first point or area.
 The points appear on every result map. With a comparison (B, the baseline, or the
 selected comparison simulation) choose **A and B** (comparison dashed) or **Difference A − B**.
-Select chart or table. A vertical line marks the current time, and **CSV** downloads the values.
+Select chart or table. The chart's vertical line marks the selected time. Click the chart or drag
+the marker to choose the nearest available output time. The maps update when you release it.
+**CSV** downloads the values.
 For a simulation in progress, the daily cycles grow as new outputs become available, checked every 15 s.
 
 When changing simulation, the slider selects the output nearest 15:00 local time.

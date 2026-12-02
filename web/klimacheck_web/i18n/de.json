@@ -1604,6 +1604,7 @@
  "ui.recipe.frozen": "Die folgenden Aktionen verwenden dieses eingefrorene Rezept. Geänderte Einstellungen oben benötigen ein neues Rezept.",
  "ui.recipe.start_hint": "Mit „Fallrezept erstellen und prüfen“ die aktuellen Einstellungen festhalten. Das startet keine Simulation. Danach werden Rezept und Bauaktionen angezeigt.",
  "ui.recipe.sun_window": "Sonnenfenster",
+ "ui.results.timeline_hint": "Klicke ins Diagramm oder ziehe die Zeitmarke, um die Kartenzeit zu wählen.",
  "ui.results.daily_cycle_hint": "Zeigt den zeitlichen Verlauf an gewählten Messpunkten oder Flächen.",
  "ui.results.average": "Mittelwert",
  "ui.results.caption.difference": "blau = niedriger als im Vergleich, rot = höher.",
