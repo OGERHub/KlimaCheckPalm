@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: c9fbe0cec0c40d7cfd4e376dde8a58f47f5b74272a27a1897604f8b8b46e972f -->
+<!-- source-sha256: c28ad167eddedb1218d278ec4f98e6ae34d92a62296d51333bffeff2fda90fc8 -->
 
 English edition of the [German manual](../de/anleitung.md) dated 2 December 2026, version 1.1.0. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -670,6 +670,13 @@ rule as the simulation comparison. Colour scales, zoom and measurement points wo
 Additional raw outputs are still available under **View** on the left. A locked detail setting
 keeps the additional panels hidden.
 
+**Selected simulation:** The main maps show UTCI or PT, Tₘᵣₜ and surface temperature,
+subject to the profile's permissions. Expand a group below them, such as **Air** or
+**Energy balance**, to load its maps. Groups stay open when the time or run changes.
+**Mean** selects 30-minute averages or instantaneous values where available.
+**Advanced** adds raw outputs when the profile permits them.
+Use **View** to show an output on the study area map as well.
+
 ### Reading values on maps and sections
 
 The **Values at pointer** switch in the courtyard map tools and the **Values** switch by the
@@ -784,7 +791,7 @@ When B has no means, the existing backend mapping can supply its instantaneous c
 example `utci_av` → `utci` and `bio_mrt_av` → `bio_mrt`. The B map then says “instantaneous
 value” and the daily cycle also identifies the difference in time basis. Quantities missing from B,
 such as PT in surface mode, are left missing. Maps and table rows follow the groups Comfort,
-Radiation, Surface, Air and Energy balance. The same order applies to the additional expert maps
+Radiation, Surface, Air and Energy balance. The same order applies to the map groups
 under **Selected simulation**, with the existing order within each group.
 
 **Export for QGIS** (button at the top): exports each quantity from the selected simulation as

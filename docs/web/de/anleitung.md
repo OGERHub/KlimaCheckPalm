@@ -702,14 +702,13 @@ Karte. Die Legende nennt den Anteil der Zellen außerhalb der Skala.
 **Drei Reiter** gliedern die Ergebnisse: „Ausgewählte Simulation“, „Simulationen vergleichen“ und
 „Maßnahmen vergleichen“. Der gewählte Reiter steht im Link.
 
-**Ausgewählte Simulation:** Im einfachen Modus bleiben die drei bisherigen Kartenplätze:
-UTCI beziehungsweise PT, Tₘᵣₜ und Oberflächentemperatur, soweit im Profil freigegeben.
-Nur mit **Erweitert** erscheinen darunter zusätzliche Karten nach den Gruppen des vorhandenen
-Größenkatalogs. Gruppen lassen sich an- und abwählen; die drei oberen Karten bleiben davon
-unberührt. Bereits oben gezeigte Größen werden nicht nochmals geladen. „Mittel“ verwendet
-dieselbe Auswahlregel wie der Simulationsvergleich; Farbskalen, Zoom und Messpunkte verwenden
-die bestehenden Kartenfunktionen. Weitere Rohausgaben bleiben über „Ansicht“ links erreichbar.
-Ein gesperrter Detailschalter lässt diese zusätzlichen Panels nicht zu.
+**Ausgewählte Simulation:** Oben stehen UTCI beziehungsweise PT, Tₘᵣₜ und
+Oberflächentemperatur, soweit im Profil freigegeben. Darunter lassen sich Gruppen
+wie „Luft“ oder „Energiebilanz“ aufklappen. Erst beim Aufklappen werden ihre Karten
+geladen. Die Auswahl der Gruppen bleibt beim Wechsel von Uhrzeit oder Lauf erhalten.
+„Mittel“ wählt je Größe zwischen 30-Minuten-Mittel und Momentanwert, soweit vorhanden.
+„Erweitert“ ergänzt die Rohausgaben für Profile mit entsprechender Freigabe.
+Über „Ansicht“ lässt sich eine Ausgabe auch auf der Karte des Untersuchungsgebiets anzeigen.
 
 ### Werte in Karten und Schnitten ablesen
 

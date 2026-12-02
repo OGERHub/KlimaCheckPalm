@@ -125,7 +125,16 @@ class ErgebnisUI(unittest.TestCase):
               rahmen.style.width='700px';await new Promise(r=>setTimeout(r,30));
               ok(klein('rechts').top>=klein('links').bottom&&klein('mitte').top>=klein('rechts').bottom,'Schmale Ansicht folgt nicht Hof – Ergebnisse – Steuerung');rahmen.remove();
               erweitertSetzen(false);await ergebnisseLaden(false);
-              ok(!$('ezkarten').children.length&&getComputedStyle($('einzelzusatz')).display==='none','Zusatzkarten im einfachen Modus');
+              const gruppen=()=>[...$('ezkarten').querySelectorAll('details')];
+              const gruppe=name=>gruppen().find(e=>e.firstElementChild.textContent===name);
+              async function klappen(name,offen){
+                const panel=gruppe(name);ok(panel,'Ergebnisgruppe fehlt: '+name);
+                panel.open=offen;await panel.ontoggle();
+              }
+              ok(gruppen().length&&gruppen().every(e=>!e.open),'Geschlossene Ergebnisgruppen im einfachen Modus fehlen');
+              ok(!einzelFelder.length,'Geschlossene Ergebnisgruppen lesen Karten');
+              await klappen('Luft',true);
+              ok(einzelFelder.some(e=>e.g==='wind'&&e.feld),'Windkarte im einfachen Modus fehlt');
               ok($('einzelkarten').children.length===3,'Einfacher Modus hat nicht genau drei Kartenplätze');
               ok(getComputedStyle($('schnittpanel')).display==='none','Schnittpanel im einfachen Modus sichtbar');
               erweitertSetzen(true);await ergebnisseLaden(false);
@@ -150,7 +159,8 @@ class ErgebnisUI(unittest.TestCase):
               $('schnittdetails').open=false;await new Promise(r=>setTimeout(r,0));await KCSchnitte.aktualisieren();
               ok((await api('/__ergebnis_test_stand')).schnitte===schnittzahl,'Zuklappen liest neue Felder');
               $('schnittdetails').open=true;await new Promise(r=>setTimeout(r,0));await KCSchnitte.aktualisieren();
-              ok(einzelFelder.some(e=>e.g==='wind'&&e.feld),'Windkarte im Expertenmodus fehlt');
+              ok(gruppe('Luft').open&&einzelFelder.some(e=>e.g==='wind'&&e.feld),'Luftgruppe nach Moduswechsel geschlossen');
+              await klappen('Komfort',true);
               ok(einzelFelder.some(e=>e.g==='bio_perct'&&e.feld),'Zusätzliche PT-Karte fehlt');
               ok([...$('ezkarten').children].map(e=>e.firstElementChild.textContent).join('|')==='Komfort|Luft|Energiebilanz','Zusatzkarten folgen nicht der Gruppenwahl');
               ok(!einzelFelder.some(e=>e.g==='utci'||e.g==='utci_av'),'UTCI doppelt in Zusatzkarten');
@@ -158,10 +168,10 @@ class ErgebnisUI(unittest.TestCase):
               $('emittel').checked=false;await $('emittel').onchange();
               ok(felder.utci.g==='utci'&&felder.mrt.g==='bio_mrt','Momentanwertauswahl verändert');
               $('emittel').checked=true;await $('emittel').onchange();
-              const komfort=[...$('ezgruppen').querySelectorAll('input')].find(i=>i.value==='Komfort');
-              komfort.checked=false;await $('ezgruppen').onchange();
-              ok(!einzelFelder.some(e=>e.g==='bio_perct')&&felder.utci,'Gruppenwahl greift nicht oder entfernt Hauptkarte');
-              komfort.checked=true;await $('ezgruppen').onchange();
+              await klappen('Komfort',false);
+              await ergebnisseLaden(false);
+              ok(!einzelFelder.some(e=>e.g==='bio_perct')&&felder.utci,'Geschlossene Gruppe lädt neu oder entfernt Hauptkarte');
+              await klappen('Komfort',true);
               await ablesen(einzelFelder.find(e=>e.g==='wind').c,'m/s');
               await ablesen($('karte_ofl'),'°C');await ablesen($('karte'),'EPSG:25832');
               $('kartenwerte_an').checked=false;$('kartenwerte_an').onchange();ok([...document.querySelectorAll('[data-kartenwerte]')].every(e=>!e.checked),'Kartenschalter sind nicht synchron');
@@ -248,7 +258,7 @@ class ErgebnisUI(unittest.TestCase):
               eingeschraenkt.profil.unterricht.auswertungen=['utci','pt','mrt','ofl'];
               KCProfil._setzen(eingeschraenkt);erweitertSetzen(true);KCProfil.anwenden();await ergebnisseLaden(false);
               ok(!document.body.classList.contains('erweitert')&&$('erweitert').disabled,'Profil lässt Expertenmodus zu');
-              ok(!$('ezkarten').children.length&&getComputedStyle($('einzelzusatz')).display==='none','Zusatzkarten unter eingeschränktem Profil');
+              ok(!gruppe('Luft')&&!gruppe('Energiebilanz'),'Nicht freigegebene Ergebnisgruppen sichtbar');
               ok(['utci','mrt','ofl'].every(k=>$('ergebniskarte_'+k).getClientRects().length),'Dreieransicht unter eingeschränktem Profil fehlt');
               await KCProfil.laden();KCProfil.anwenden();
               const d=await api('/api/admin/profile'),q=structuredClone(d.konfiguration.profile.offen);

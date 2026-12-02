@@ -1459,7 +1459,7 @@
  "ui.page.t_was_zeigen_die_karten": "What do the maps show?",
  "ui.page.t_was_zeigt_die_gewahlte_ergebnisgrosse": "What does the selected result quantity show? Explanation with graphic",
  "ui.page.t_was_zeigt_die_gewahlte_grosse": "What does the selected quantity show? Explanation with graphic",
- "ui.page.t_weitere_ausgaben_links_oben_unter": "More outputs: top left under “View”. Values in the courtyard only. Weather synthetic, no measurement. Surface mode: air and wind prescribed, for comparisons only.",
+ "ui.page.t_weitere_ausgaben_links_oben_unter": "Open a group under “Results” to see more outputs. Values in the courtyard only. Weather synthetic, no measurement. Surface mode: air and wind prescribed, for comparisons only.",
  "ui.page.t_wind_je_stunde_mindestens_so": "Minimum hourly wind speed (m/s). A value of 0 keeps the measured wind speeds. LES in light winds is still being tested. This applies only to this case; the source series stays unchanged.",
  "ui.page.t_worauf_beim_vergleich_geachtet_werden": "What to look for in the comparison (learning objective)",
  "ui.page.t_xy_hohe_z": "XY – height Z",

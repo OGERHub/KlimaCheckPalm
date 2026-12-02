@@ -1459,7 +1459,7 @@
  "ui.page.t_was_zeigen_die_karten": "Was zeigen die Karten?",
  "ui.page.t_was_zeigt_die_gewahlte_ergebnisgrosse": "Was zeigt die gewählte Ergebnisgröße? Erklärung mit Grafik",
  "ui.page.t_was_zeigt_die_gewahlte_grosse": "Was zeigt die gewählte Größe? Erklärung mit Grafik",
- "ui.page.t_weitere_ausgaben_links_oben_unter": "Weitere Ausgaben: links oben unter „Ansicht“. Werte nur im Hof. Wetter synthetisch, keine Messung. Oberflächenmodus: Luft und Wind vorgegeben, nur für Vergleiche.",
+ "ui.page.t_weitere_ausgaben_links_oben_unter": "Weitere Ausgaben: unter „Ergebnisse“ in den aufklappbaren Gruppen. Werte nur im Hof. Wetter synthetisch, keine Messung. Oberflächenmodus: Luft und Wind vorgegeben, nur für Vergleiche.",
  "ui.page.t_wind_je_stunde_mindestens_so": "Wind je Stunde mindestens so stark (m/s). 0 = wie gemessen (Schwachwind; LES dabei noch in Prüfung). Gilt nur für diesen Fall; die Reihe bleibt unverändert.",
  "ui.page.t_worauf_beim_vergleich_geachtet_werden": "Worauf beim Vergleich geachtet werden soll (Lernziel)",
  "ui.page.t_xy_hohe_z": "XY – Höhe Z",

@@ -128,6 +128,46 @@ async function testen(){
   assert.equal(anfragen[1],'/api/ergebnis/meta?fall=f');
  }
  {
+  const panel=()=>({open:false,children:[],appendChild(e){this.children.push(e)},
+   replaceChildren(){this.children=[]},lastElementChild:{appendChild(){},textContent:''},querySelector(){return null}});
+  const felder={ezkarten:panel(),emittel:{checked:true},efall:{value:'A'}},anfragen=[];
+  const katalog={gruppen:['Luft','Energiebilanz'],groessen:{wind:{gruppe:'Luft'},wind_av:{gruppe:'Luft'},shf:{gruppe:'Energiebilanz'}}};
+  const roh='roh|xy|unbekannt|0';
+  const geraete={wind:'Wind',wind_av:'Wind, Mittel',shf:'Wärmestrom',utci:'UTCI',[roh]:'PALM'};
+  let erweitert=false,luftErlaubt=true;
+  const c={$:k=>felder[k],besc:String,KK:['utci'],REITER:'einzeln',KATALOG:katalog,
+   document:{createElement:panel,body:{classList:{contains:()=>erweitert}}},
+   KCProfil:{groesse:g=>luftErlaubt||!g.startsWith('wind')},
+   metaCache:{A:{groessen:geraete,experte:[roh]},B:{groessen:geraete,experte:[roh]}},
+   groesseFuer:k=>k,einzelZusatzKarte:()=>{},feldHolen:async(f,g)=>{anfragen.push([f,g]);return {feld:[[1]]}}};
+  vm.createContext(c);
+  vm.runInContext(zeile('const sichtbareGroessen='),c);
+  vm.runInContext(abschnitt('function katalogEintrag(','function perzentil('),c);
+  vm.runInContext(abschnitt('let einzelAuftrag=','function einzelZusatzKarte('),c);
+  const gruppen=()=>felder.ezkarten.children;
+  await c.einzelZusatzLaden();
+  assert.match(gruppen()[0].innerHTML,/<summary>Luft<\/summary>/);
+  assert.match(gruppen()[1].innerHTML,/<summary>Energiebilanz<\/summary>/);
+  assert.equal(gruppen().length,2,'Rohausgaben bleiben in der einfachen Ansicht ausgeblendet');
+  assert(gruppen().every(g=>!g.open));
+  assert.deepEqual(anfragen,[],'Geschlossene Gruppen fragen keine Felder ab');
+  gruppen()[0].open=true;await gruppen()[0].ontoggle();
+  assert.deepEqual(anfragen,[['A','wind_av']],'Nur die geöffnete Gruppe und nur den gewählten Zeitbezug laden');
+  felder.efall.value='B';felder.emittel.checked=false;
+  await c.einzelZusatzLaden();
+  assert(gruppen()[0].open,'Gruppe nach Laufwechsel geschlossen');
+  assert.deepEqual(anfragen,[['A','wind_av'],['B','wind']]);
+  gruppen()[0].open=false;await gruppen()[0].ontoggle();
+  await c.einzelZusatzLaden();
+  assert.equal(anfragen.length,2,'Geschlossene Gruppe bei Aktualisierung erneut geladen');
+  luftErlaubt=false;erweitert=true;c.KATALOG=null;await c.einzelZusatzLaden();
+  assert.equal(gruppen().length,2,'Gruppen sind auch ohne Katalog verfügbar');
+  assert.match(gruppen()[1].innerHTML,/<summary>Rohausgabe<\/summary>/);
+  gruppen()[0].open=true;await gruppen()[0].ontoggle();
+  gruppen()[1].open=true;await gruppen()[1].ontoggle();
+  assert.deepEqual(anfragen.slice(2),[['B','shf'],['B',roh]],'Doppelte Hauptkarten oder gesperrte Werte geladen');
+ }
+ {
   const {c,$}=umgebung();c.verlinkterFall='alter_test';const bestand={fall:'alter_test',szenario_name:'test',status:{zustand:'fertig'},les_ortszeit:[9,18]};
   c.api=async p=>p==='/api/faelle'?[bestand]:p.startsWith('/api/faelle?')?[]:{laeufe:[]};
   await c.faelleLaden(false);assert($('efall').innerHTML.includes('alter_test'),'Altfall-Direktlink fehlt in Ergebnissen');

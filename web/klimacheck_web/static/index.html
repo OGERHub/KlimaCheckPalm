@@ -68,8 +68,9 @@ main{padding-top:22px}
 .flaechenauswahl label{display:grid;gap:3px;flex:1 1 9rem;min-width:0}
 .flaechenauswahl select{width:100%}
 .flaechenreiter{display:grid;gap:4px;margin-bottom:10px}
-.flaechenreiter details{border:1px solid #dce4e5;border-radius:6px;background:#f5f8f8}
-.flaechenreiter summary{cursor:pointer;padding:5px 8px;font-size:.85rem;font-weight:600}
+.flaechenreiter details,#ezkarten details{border:1px solid #dce4e5;border-radius:6px;background:#f5f8f8}
+#ezkarten details{margin-top:5px}
+.flaechenreiter summary,#ezkarten summary{cursor:pointer;padding:5px 8px;font-size:.85rem;font-weight:600}
 .flaechenwerkzeug{padding:4px 8px 8px;border-top:1px solid #dce4e5}
 .mitte{position:sticky;top:calc(var(--kopfhoehe,92px) + 8px);max-height:calc(100vh - var(--kopfhoehe,92px) - 20px);overflow:auto}
 .mitte h2{padding-inline-end:6.5rem}
@@ -278,7 +279,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <p><b data-i18n="ui.page.t_oberflachentemperatur">Oberflächentemperatur:</b> <span data-i18n="ui.results.caption.surface">wie heiß Boden, Wege und Dächer werden – wichtig für Sitzen, Barfußgehen und die Wärme am Abend.</span></p>
    <p><b data-i18n="ui.page.t_unterschied">Unterschied:</b> <span data-i18n="ui.results.caption.difference">blau = niedriger als im Vergleich, rot = höher.</span> <b data-i18n="ui.page.t_grau">Grau</b> <span data-i18n="ui.results.caption.grey">= Gebäude oder kein Wert.</span></p>
    <p><b data-i18n="ui.page.t_messpunkte">Messpunkte:</b> <span data-i18n="ui.results.caption.points">Klick in eine Ergebniskarte setzt einen Punkt, Ziehen eine Fläche (Mittelwert); bis 8, je Standort gespeichert, für jede Simulation. Der Tagesgang wächst während eines Laufs mit.</span></p>
-   <p data-i18n="ui.page.t_weitere_ausgaben_links_oben_unter">Weitere Ausgaben: links oben unter „Ansicht“. Werte nur im Hof. Wetter synthetisch, keine Messung. Oberflächenmodus: Luft und Wind vorgegeben, nur für Vergleiche.</p></div></details>
+   <p data-i18n="ui.page.t_weitere_ausgaben_links_oben_unter">Weitere Ausgaben: unter „Ergebnisse“ in den aufklappbaren Gruppen. Werte nur im Hof. Wetter synthetisch, keine Messung. Oberflächenmodus: Luft und Wind vorgegeben, nur für Vergleiche.</p></div></details>
  </section>
 
 </div>
@@ -465,7 +466,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
     <canvas id="karte_ofl" width="600" height="600" aria-label="Karte Oberflächentemperatur" data-i18n-aria-label="ui.results.canvas_surface"></canvas>
     <div class="skala" id="skala_ofl"></div><div id="leg_ofl" class="legende"></div><div id="hover_ofl" class="hover"></div><div id="meld_ofl" class="ergmeldung"></div></div>
   </div>
-  <div class="adv" id="einzelzusatz"><div class="row hint" id="ezgruppen"></div><div id="ezkarten"></div></div>
+  <div id="ezkarten"></div>
  </section>
  <section class="panel kompakt" data-reiter="simulationen"><div id="svkarten"></div></section>
 </div>
@@ -1652,7 +1653,8 @@ async function ergebnisseLaden(neueAchse){
     seitentext('ui.results.quantity_missing','Diese Größe fehlt in der Ausgabe.');continue}
   await karteLaden(k,fall,g,m)}
  if($('ansicht').value.startsWith('erg:'))await linksLaden();
- await reiheLaden();hashSchreiben();vgListen(m);svListen(m);if(REITER==='massnahmen')await vgZeigen();if(REITER==='simulationen')await svZeigen();await einzelZusatzLaden();await globalThis.KCSchnitte?.aktualisieren();
+ const zusatzkarten=einzelZusatzLaden();
+ await reiheLaden();hashSchreiben();vgListen(m);svListen(m);if(REITER==='massnahmen')await vgZeigen();if(REITER==='simulationen')await svZeigen();await zusatzkarten;await globalThis.KCSchnitte?.aktualisieren();
 }
 let ergebnisLadung=null;
 function ergebnisseNeuLaden(){
@@ -1703,16 +1705,20 @@ function seitentext(key,deutsch,werte){
  return werte?deutsch.replace(/\{([a-z][a-z0-9_]*)\}/g,(platzhalter,name)=>werte[name]??platzhalter):deutsch;
 }
 const gruppenTitel=gruppe=>KATALOG?.gruppen_titel?.[gruppe]??gruppe;
-function groessenGruppen(liste,praefix=''){const ord=(KATALOG&&KATALOG.gruppen)||[],G={};
- liste.forEach(([g,t])=>{const e=katalogEintrag(g),n=g.startsWith('roh|')?(e?e.gruppe+' (roh)':'Rohausgabe'):(e?e.gruppe:'Weitere');(G[n]=G[n]||[]).push([g,t,e])});
+function groessenNachGruppen(liste){const ord=KATALOG?.gruppen||[],G=new Map();
+ liste.forEach(([g,t])=>{const e=katalogEintrag(g),n=g.startsWith('roh|')?(e?e.gruppe+' (roh)':'Rohausgabe'):(e?e.gruppe:'Weitere');
+  if(!G.has(n))G.set(n,[]);G.get(n).push([g,t,e])});
  const rang=n=>{const i=ord.indexOf(n.replace(/ \(roh\)$/,''));return(i<0?ord.length+1:i)+(n.endsWith('(roh)')?0.5:0)+(n==='Rohausgabe'?ord.length+2:0)};
- return Object.keys(G).sort((a,b)=>rang(a)-rang(b)).map(n=>{
-  let gruppe=gruppenTitel(n);
-  if(n.endsWith(' (roh)'))gruppe=seitentext('ui.results.group_raw',n,{group:gruppenTitel(n.slice(0,-6))});
-  else if(n==='Weitere')gruppe=seitentext('ui.results.group_other',n);
-  else if(n==='Rohausgabe')gruppe=seitentext('ui.results.group_raw_output',n);
+ return [...G].sort(([a],[b])=>rang(a)-rang(b))}
+function groessenGruppenTitel(n){
+ if(n.endsWith(' (roh)'))return seitentext('ui.results.group_raw',n,{group:gruppenTitel(n.slice(0,-6))});
+ if(n==='Weitere')return seitentext('ui.results.group_other',n);
+ if(n==='Rohausgabe')return seitentext('ui.results.group_raw_output',n);
+ return gruppenTitel(n)}
+function groessenGruppen(liste,praefix=''){return groessenNachGruppen(liste).map(([n,eintraege])=>{
+  let gruppe=groessenGruppenTitel(n);
   if(praefix)gruppe=seitentext('ui.results.group_prefix','Ergebnis · '+gruppe,{group:gruppe});
-  return `<optgroup class="erg" label="${besc(gruppe)}">`+G[n].map(([g,t,e])=>`<option value="${besc(praefix+g)}"${e&&e.erklaerung?` title="${besc(e.erklaerung)}"`:''}>${besc(t)}</option>`).join('')+'</optgroup>'}).join('')}
+  return `<optgroup class="erg" label="${besc(gruppe)}">`+eintraege.map(([g,t,e])=>`<option value="${besc(praefix+g)}"${e&&e.erklaerung?` title="${besc(e.erklaerung)}"`:''}>${besc(t)}</option>`).join('')+'</optgroup>'}).join('')}
 function perzentil(w,q){const s=[...w].sort((a,b)=>a-b);return s[Math.min(s.length-1,Math.max(0,Math.round(q*(s.length-1))))]}
 // Feld e auf Kontext g2d malen (Zellgröße p); gibt Legende (HTML) und Skala (CSS) zurück
 function malFeld(g2d,e,p){const diff=diffAn()&&!!e.differenz,d=diff?e.differenz:e.feld,ny=d.length,nx=d[0].length,w=d.flat().filter(v=>v!==null);
@@ -1753,15 +1759,39 @@ function kartenZeichnen(k){const e=felder[k];if(!e)return;const d=e.feld,ny=d.le
  $('skala_'+k).style.background=r.skala;$('skala_'+k).style.display=r.skala==='none'?'none':'block';$('leg_'+k).innerHTML=r.leg}
 function alleNeu(){KK.forEach(k=>felder[k]&&kartenZeichnen(k));einzelZusatzZeichnen();globalThis.KCSchnitte?.zeichnen();zeichnen()}
 let einzelAuftrag=0,einzelFelder=[];
-async function einzelZusatzLaden(){const nr=++einzelAuftrag;einzelFelder=[];$('ezkarten').innerHTML='';
- if(REITER!=='einzeln'||!document.body.classList.contains('erweitert'))return;
- const fall=$('efall').value,m=metaCache[fall];if(!m||!KATALOG)return;
- if(!$('ezgruppen').innerHTML)$('ezgruppen').innerHTML=besc(seitentext('ui.results.extra_maps','Weitere Karten:'))+' '+KATALOG.gruppen.map(g=>`<label style="font-weight:400"><input type="checkbox" value="${besc(g)}" checked> ${besc(gruppenTitel(g))}</label>`).join(' ');
- const fest=new Set(KK.map(k=>groesseFuer(k,m))),gs=svGroessen(m,'ezgruppen').filter(g=>!fest.has(g));
- let gruppe=null,gitter;
- for(const g of gs){if(nr!==einzelAuftrag)return;const kat=katalogEintrag(g);
-  if(kat.gruppe!==gruppe){gruppe=kat.gruppe;const block=document.createElement('section');block.innerHTML=`<h3>${besc(gruppenTitel(gruppe))}</h3><div class="kartengitter vg2"></div>`;$('ezkarten').appendChild(block);gitter=block.lastElementChild}
-  const div=document.createElement('div'),n=einzelFelder.length,titel=m.groessen[g],thema=kat.thema;
+const einzelGruppenOffen=new Set();
+function einzelZusatzGroessen(m){
+ const fest=new Set(KK.map(k=>groesseFuer(k,m))),liste=sichtbareGroessen(m);
+ const sichtbar=new Set(liste.map(([g])=>g)),mittel=$('emittel').checked;
+ return liste.filter(([g])=>{
+  if(fest.has(g))return false;
+  if(g.startsWith('roh|'))return true;
+  const basis=g.replace(/_av$/,''),partner=g===basis?basis+'_av':basis;
+  return !sichtbar.has(partner)||(g!==basis)===mittel
+ })}
+async function einzelZusatzLaden(){const nr=++einzelAuftrag;einzelFelder=[];$('ezkarten').replaceChildren();
+ if(REITER!=='einzeln')return;
+ const fall=$('efall').value,m=metaCache[fall];if(!m)return;
+ const offen=[];
+ for(const [gruppe,groessen] of groessenNachGruppen(einzelZusatzGroessen(m))){
+  const block=document.createElement('details');
+  block.innerHTML=`<summary>${besc(groessenGruppenTitel(gruppe))}</summary><div class="kartengitter vg2"></div>`;
+  block.open=einzelGruppenOffen.has(gruppe);$('ezkarten').appendChild(block);
+  let laden;
+  const ladenEinmal=()=>laden??=einzelGruppeLaden(block.lastElementChild,groessen,fall,m,nr);
+  block.ontoggle=()=>{
+   if(nr!==einzelAuftrag)return;
+   if(block.open){einzelGruppenOffen.add(gruppe);return ladenEinmal()}
+   einzelGruppenOffen.delete(gruppe)
+  };
+  if(block.open)offen.push(ladenEinmal())
+ }
+ await Promise.all(offen)
+}
+async function einzelGruppeLaden(gitter,groessen,fall,m,nr){
+ for(const [g,titel,kat] of groessen){
+  if(nr!==einzelAuftrag)return;
+  const div=document.createElement('div'),n=einzelFelder.length,thema=kat?.thema;
   div.innerHTML=`<h3>${besc(titel)}${thema?` <button class="ibtn" title="${besc(seitentext("ui.results.explanation_graphic","Erklärung mit Grafik"))}">i</button>`:''}</h3><canvas id="ezkarte${n}"></canvas><div class="skala"></div><div class="legende"></div><div class="hint">${besc(seitentext("ui.js.lade","lade …"))}</div>`;
   gitter.appendChild(div);const knopf=div.querySelector('button');if(knopf)knopf.onclick=()=>erklaeren('='+thema);
   const e={g,titel,div,c:div.querySelector('canvas')};einzelFelder.push(e);
@@ -1776,7 +1806,6 @@ function einzelZusatzKarte(e){if(!e.feld||!e.c.isConnected)return;const ny=e.fel
  kartenWerte(e.c,e);
 }
 function einzelZusatzZeichnen(){einzelFelder.forEach(e=>einzelZusatzKarte(e))}
-$('ezgruppen').onchange=einzelZusatzLaden;
 function kartenProbe(e,q,zusatz={}){if(!q||!e?.feld?.length)return null;
  const ny=e.feld.length,nx=e.feld[0].length,f=faelle.find(f=>f.fall===e.fall)||{},dx=e.raumbezug?.dx_m||f.dx_m||Z?.zelle_m;
  const position=dx?{X:(q.j+.5)*dx,Y:(ny-q.i-.5)*dx}:{},titel=e.titel||e.g||e.groesse||'Kartenwert';
