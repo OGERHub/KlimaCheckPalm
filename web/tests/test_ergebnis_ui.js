@@ -200,7 +200,8 @@ async function testen(){
  }
  {
   const breite={};const abl=new Map();
-  const main={style:{set gridTemplateColumns(v){breite.spalten=v},removeProperty(){delete breite.spalten}}};
+  const main={classList:{toggle(name,on){this[name]=on}},style:{set gridTemplateColumns(v){breite.spalten=v},removeProperty(){delete breite.spalten}}};
+  const trenner=['1','2'].map(t=>({dataset:{t},classList:{toggle(name,on){this[name]=on}}}));
   let fokus=null;
   const element=()=>({className:'',focus(){fokus=this}});
   const spalten=Object.fromEntries(['links','mitte','rechts'].map(k=>[k,{
@@ -212,15 +213,17 @@ async function testen(){
   const c={innerWidth:1600,Z:null,KK:[],reiheZeichnen:()=>{},addEventListener:()=>{},
    $:()=>({closest:()=>werkzeug}),localStorage:{getItem:k=>abl.get(k),setItem:(k,v)=>abl.set(k,v)},
    document:{createElement:element,querySelector:s=>s==='main'?main:spalten[s.slice(1)],
-    querySelectorAll:s=>s==='.klapp'?Object.values(spalten).map(c=>c.querySelector(s)):[]}};
+    querySelectorAll:s=>s==='.klapp'?Object.values(spalten).map(c=>c.querySelector(s)):trenner}};
   vm.createContext(c);
   vm.runInContext(abschnitt('let FELDER=', '// ---------- Spaltenbreiten'),c);
   c.felderSetzen();
   assert(spalten.mitte.classList.zu,'Simulation startet eingeklappt');
-  assert.match(breite.spalten,/\) 30px minmax/,'Die eingeklappte Simulation liegt zwischen den anderen Spalten');
+  assert(main.classList['zwei-spalten'],'Zweispaltiges Layout der Karte und Ergebnisse fehlt');
+  assert(!trenner[0].classList.weg&&trenner[1].classList.weg,'Ein Trenner muss bei eingeklappter Mitte sichtbar sein');
   const griff=spalten.mitte.querySelector('.griff'),klapp=spalten.mitte.querySelector('.klapp');
   griff.onclick();
   assert.equal(spalten.mitte.classList.zu,false);
+  assert(!main.classList['zwei-spalten']&&trenner.every(t=>!t.classList.weg),'Zwei Trenner bei geöffneter Mitte');
   assert.equal(fokus,klapp);
   assert.equal(JSON.parse(abl.get('kc_felder_v2')).mitte,true);
   klapp.onclick();
@@ -233,19 +236,44 @@ async function testen(){
  }
  {
   const werte={},ereignisse={},ablage=new Map([['kc_spalten',JSON.stringify({bl:320,bm:370})]]);
-  const haupt={style:{setProperty:(k,v)=>werte[k]=v,removeProperty:k=>delete werte[k]}};
-  const L={getBoundingClientRect:()=>({width:parseFloat(werte['--bl'])||320})},M={getBoundingClientRect:()=>({width:parseFloat(werte['--bm'])||370})};
+  let zwei=false;
+  const haupt={classList:{contains:()=>zwei},style:{setProperty:(k,v)=>werte[k]=v,removeProperty:k=>delete werte[k]}};
+  const L={getBoundingClientRect:()=>({width:parseFloat(werte[zwei?'--bl-zwei':'--bl'])||320})},M={getBoundingClientRect:()=>({width:parseFloat(werte['--bm'])||370})};
   const trenner=['1','2'].map(t=>({dataset:{t},classList:{add:()=>{},remove:()=>{}},setPointerCapture:()=>{},addEventListener:(k,f)=>ereignisse[t+k]=f}));
   const c={document:{querySelector:s=>s==='main'?haupt:s==='.links'?L:M,querySelectorAll:()=>trenner},
-   localStorage:{getItem:k=>ablage.get(k),setItem:(k,v)=>ablage.set(k,v),removeItem:k=>ablage.delete(k)},KK:[],reiheZeichnen:()=>{}};
+   localStorage:{getItem:k=>ablage.get(k),setItem:(k,v)=>ablage.set(k,v),removeItem:k=>ablage.delete(k)},Z:null,KK:[],reiheZeichnen:()=>{}};
   vm.createContext(c);vm.runInContext(abschnitt("(()=>{const m=document.querySelector('main'),L=",'// ---------- Rechnen ----------'),c);
   assert.equal(werte['--bm'],'370px','Gespeicherte Breite bleibt an der Simulationsspalte');
-  ereignisse['1pointerdown']({clientX:320,pointerId:1});ereignisse['1pointermove']({clientX:370});
+  ereignisse['1pointerdown']({button:0,clientX:320,pointerId:1});ereignisse['1pointermove']({clientX:370});
   assert.equal(werte['--bl'],'370px');ereignisse['1pointerup']();
-  ereignisse['2pointerdown']({clientX:1200,pointerId:2});ereignisse['2pointermove']({clientX:1250});
+  ereignisse['2pointerdown']({button:0,clientX:1200,pointerId:2});ereignisse['2pointermove']({clientX:1250});
   assert.equal(werte['--bm'],'420px','Die mittlere Simulationsspalte wird beim Ziehen nach rechts breiter');ereignisse['2pointerup']();
   assert.equal(JSON.parse(ablage.get('kc_spalten')).bm,420);
+  zwei=true;
+  ereignisse['1pointerdown']({button:0,clientX:320,pointerId:1});ereignisse['1pointermove']({clientX:420});ereignisse['1pointerup']();
+  assert.equal(werte['--bl-zwei'],'420px','Breite zwischen Karte und Ergebnissen lässt sich ändern');
+  assert.deepEqual(JSON.parse(ablage.get('kc_spalten')),{bl:370,bm:420,blZwei:420});
+  ereignisse['1pointerdown']({button:0,clientX:420,pointerId:1});ereignisse['1pointermove']({clientX:620});ereignisse['1pointercancel']();
+  assert.equal(werte['--bl-zwei'],'420px','Abgebrochener Ziehvorgang setzt die Breite zurück');
+  ereignisse['1dblclick']();
+  assert.equal(werte['--bl-zwei'],undefined);
+  assert.deepEqual(JSON.parse(ablage.get('kc_spalten')),{bl:370,bm:420},'Doppelklick setzt nur die aktuelle Ansicht zurück');
+  zwei=false;
   ereignisse['2dblclick']();assert.equal(werte['--bm'],undefined);assert.equal(ablage.has('kc_spalten'),false);
+ }
+ {
+  const panel={open:false},ablage=new Map([['kc_mp_gespeichert','[{"name":"P1","i":0,"j":1}]']]);
+  const c={$:()=>panel,Z:{standort:'leer'},localStorage:{getItem:k=>ablage.get(k),setItem:(k,v)=>ablage.set(k,v)}};
+  vm.createContext(c);
+  vm.runInContext(abschnitt('let messpunkte=', '// Fortschritt je Phase'),c);
+  c.mpLaden();
+  assert(!panel.open,'Tagesgang ohne Messpunkte ist beim Einstieg eingeklappt');
+  c.mpHinzufuegen({name:'F1',i0:0,j0:0,i1:4,j1:4});
+  assert(panel.open,'Erste Fläche öffnet den Tagesgang');
+  panel.open=false;c.mpLaden();c.mpHinzufuegen({name:'P1',i:0,j:1});
+  assert(!panel.open,'Aktualisierung oder weiterer Punkt öffnet einen bewusst geschlossenen Tagesgang');
+  c.Z={standort:'gespeichert'};c.mpLaden();
+  assert(panel.open,'Vorhandene Messpunkte öffnen den Tagesgang beim Standortwechsel');
  }
  {
   const c={};vm.createContext(c);vm.runInContext(abschnitt('function vergleichsgroesse(','async function fehltImVergleich('),c);

@@ -59,7 +59,7 @@ main{display:grid;grid-template-columns:var(--bl,minmax(280px,.85fr)) 8px var(--
 .links>.klapp{left:2px}.rechts>.klapp{right:2px}.mitte>.klapp{top:4px;right:4px}   /* .mitte scrollt selbst: Knopf innen, sonst abgeschnitten */.zu>.klapp{display:none!important}
 main{padding-top:22px}
 @media(max-width:1250px){.zu>.griff{writing-mode:horizontal-tb;min-height:0;position:static}}
-.trenner{align-self:stretch;cursor:col-resize;border-radius:4px;min-height:200px}.trenner:hover,.trenner.zieht{background:#c9d8da}
+.trenner{align-self:stretch;cursor:col-resize;touch-action:none;border-radius:4px;min-height:200px;background:#e1eaeb}.trenner:hover,.trenner.zieht{background:#c9d8da}
 .panel{background:#fff;border:1px solid #dce4e5;border-radius:10px;padding:12px;box-shadow:0 1px 6px #0000000b;margin-bottom:12px}
 .panel h2{font-size:.95rem;margin:0 0 8px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .rechts>section:first-of-type h2{margin-bottom:6px}
@@ -129,6 +129,8 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
 #karte_utci,#karte_mrt,#karte_ofl{cursor:crosshair;touch-action:none}#mpliste button{min-height:18px;padding:0 5px;margin-left:3px}
 .ip{width:16px;height:16px;min-height:16px;font-size:10px;margin-left:2px}
 .ibtn{border-radius:50%;width:22px;height:22px;min-height:22px;padding:0;font:italic 700 13px Georgia,serif;color:#173b46;background:#e7f0f1;border:1px solid #9fb3b6;margin-left:3px;vertical-align:middle}
+#mpdetails>summary,#schnittdetails>summary{cursor:pointer}
+#mpinhalt{margin-top:5px}
 #erklaerbox img{width:100%;max-width:520px;display:block;margin:6px auto;border:1px solid #dce4e5;border-radius:6px}
 #arbeitsdialog{width:min(48rem,90vw);max-height:85vh;overflow:auto;border:1px solid #b5c8cc;border-radius:10px;padding:1rem;color:inherit}
 #arbeitsdialog section{margin-top:1rem;border-top:1px solid #dce4e5;padding-top:.6rem}
@@ -136,9 +138,15 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
 #arbeitsdialog li{margin:.25rem 0}
 @media(max-width:1250px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.mitte{grid-column:2;grid-row:1}.rechts{grid-column:1/-1;grid-row:2}.trenner{display:none}}
 @media(min-width:821px) and (max-width:1250px){
- main:has(.mitte.zu){grid-template-columns:minmax(0,.85fr) 30px minmax(0,1.15fr)}
- main:has(.mitte.zu) .rechts{grid-column:3;grid-row:1}
+ main:has(.mitte.zu):not(.zwei-spalten){grid-template-columns:minmax(0,.85fr) 30px minmax(0,1.15fr)}
+ main:has(.mitte.zu):not(.zwei-spalten) .rechts{grid-column:3;grid-row:1}
  .mitte.zu>.griff{writing-mode:vertical-rl;min-height:10rem}
+}
+@media(min-width:821px){
+ main.zwei-spalten{grid-template-columns:clamp(240px,var(--bl-zwei,44%),calc(100% - 360px)) 8px 30px minmax(0,1fr)}
+ main.zwei-spalten .trenner[data-t="1"]{display:block;grid-column:2;grid-row:1}
+ main.zwei-spalten .mitte{grid-column:3;grid-row:1}
+ main.zwei-spalten .rechts{grid-column:4;grid-row:1}
 }
 @media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}.mitte,.rechts{grid-column:1;grid-row:auto}.mitte{position:static;max-height:none}}
 </style>
@@ -434,7 +442,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div style="overflow:auto"><table id="svtabelle"></table></div>
  </section>
  <section class="panel kompakt adv" data-reiter="einzeln" id="schnittpanel">
-  <details id="schnittdetails"><summary><b data-i18n="ui.page.t_raumlicher_schnitt">Räumlicher Schnitt</b></summary>
+  <details id="schnittdetails"><summary><b data-i18n="ui.page.t_raumlicher_schnitt">Räumlicher Schnitt</b> <span class="hint" data-i18n="ui.sections.summary_hint">Zeigt Temperatur, Feuchte oder Wind in einer waagerechten oder senkrechten Ebene.</span></summary>
   <div class="row"><label><span data-i18n="ui.results.control_quantity">Größe</span> <select id="schnittgroesse" disabled></select></label>
    <label><span data-i18n="ui.results.control_section">Schnitt</span> <select id="schnittachse" disabled><option value="z" data-i18n="ui.page.t_xy_hohe_z">XY – Höhe Z</option><option value="y" data-i18n="ui.page.t_xz_position_y">XZ – Position Y</option><option value="x" data-i18n="ui.page.t_yz_position_x">YZ – Position X</option></select></label>
    <label><span id="schnittpositionsname">Z = </span><select id="schnittposition" disabled></select></label></div>
@@ -444,7 +452,11 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   </details>
  </section>
  <section class="panel kompakt" data-reiter="einzeln simulationen massnahmen">
-  <div class="row"><b data-i18n="ui.page.t_tagesgang">Tagesgang</b><select id="mpgroesse" title="Größe für den Tagesgang: jede Ausgabe der gewählten Simulation" data-i18n-title="ui.page.mpgroesse_title"></select><button class="ibtn" data-erkl="mpgroesse" title="Was zeigt die gewählte Größe? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_zeigt_die_gewahlte_grosse">i</button>
+  <details id="mpdetails">
+   <summary><b data-i18n="ui.page.t_tagesgang">Tagesgang</b> <span class="hint" data-i18n="ui.results.daily_cycle_hint">Zeigt den zeitlichen Verlauf an gewählten Messpunkten oder Flächen.</span></summary>
+   <p id="mpstart" class="hint" data-i18n="ui.measurement.choose_point_or_area">Klicke in eine Ergebniskarte, um einen Punkt zu setzen. Ziehe über die Karte, um den Mittelwert einer Fläche zu sehen.</p>
+   <div id="mpinhalt" hidden>
+  <div class="row"><select id="mpgroesse" title="Größe für den Tagesgang: jede Ausgabe der gewählten Simulation" data-i18n-title="ui.page.mpgroesse_title"></select><button class="ibtn" data-erkl="mpgroesse" title="Was zeigt die gewählte Größe? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_zeigt_die_gewahlte_grosse">i</button>
    <select id="mpzeige" title="Mit Vergleich (Reiter „Simulationen vergleichen“: B, „Maßnahmen vergleichen“: Basis): beide Tagesgänge oder ihr Unterschied" data-i18n-title="ui.page.mpzeige_title" style="display:none"><option value="beide" data-i18n="ui.page.t_a_und_b">A und B</option><option value="diff" data-i18n="ui.page.t_unterschied_a_b">Unterschied A − B</option></select>
    <select id="mpart" title="Grafik oder Tabelle" data-i18n-title="ui.page.mpart_title"><option value="grafik" data-i18n="ui.page.t_grafik">Grafik</option><option value="tabelle" data-i18n="ui.page.t_tabelle">Tabelle</option></select>
    <button id="mpcsv" title="Tagesgänge als CSV-Datei" data-i18n-title="ui.page.mpcsv_title" data-i18n="ui.page.mpcsv">CSV</button><button id="mpleeren" title="Alle Messpunkte entfernen" data-i18n-title="ui.page.mpleeren_title" data-i18n="ui.page.mpleeren">Alle entfernen</button>
@@ -452,6 +464,8 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <canvas id="mpgrafik" width="900" height="230" aria-label="Tagesgang an den Messpunkten" data-i18n-aria-label="ui.results.canvas_daily_cycle"></canvas>
   <div id="mptabelle" style="display:none;max-height:230px;overflow:auto"></div>
   <div id="mphinweis" class="hint"></div>
+   </div>
+  </details>
  </section>
  <section class="panel kompakt" data-reiter="einzeln">
   <div class="row"><b data-i18n="ui.page.t_ausgewahlte_simulation">Ausgewählte Simulation</b><span class="hint" data-i18n="ui.page.t_gefuhlte_hitze_strahlung_und_oberflache">gefühlte Hitze, Strahlung und Oberfläche der oben gewählten Simulation</span></div>
@@ -1204,10 +1218,11 @@ function spaltenBeschriften(){
 function felderSetzen(){const m=document.querySelector('main'),an=SPALTEN.filter(k=>FELDER[k]),alle=an.length===3;
  SPALTEN.forEach(k=>document.querySelector('.'+k).classList.toggle('zu',!FELDER[k]));
  document.querySelectorAll('.klapp').forEach(b=>b.disabled=an.length===1);
- document.querySelectorAll('.trenner').forEach(t=>t.classList.toggle('weg',!alle));
- if(alle||innerWidth<=1250)m.style.removeProperty('grid-template-columns');          // Vorgabe bzw. schmale Fenster: CSS
- else m.style.gridTemplateColumns=SPALTEN.map(k=>!FELDER[k]?'30px':k==='mitte'&&FELDER.links&&FELDER.rechts?'var(--bm,370px)':
-  k==='links'&&FELDER.rechts?'var(--bl,minmax(280px,.85fr))':'minmax(0,1fr)').join(' ');
+ const zwei=FELDER.links&&!FELDER.mitte&&FELDER.rechts;
+ m.classList.toggle('zwei-spalten',zwei);
+ document.querySelectorAll('.trenner').forEach(t=>t.classList.toggle('weg',!alle&&!(zwei&&t.dataset.t==='1')));
+ if(alle||zwei||innerWidth<=1250)m.style.removeProperty('grid-template-columns');
+ else m.style.gridTemplateColumns=SPALTEN.map(k=>FELDER[k]?'minmax(0,1fr)':'30px').join(' ');
  try{localStorage.setItem('kc_felder_v2',JSON.stringify(FELDER))}catch(e){}
  if(Z)zeichnen();try{KK.forEach(k=>felder[k]&&kartenZeichnen(k));reiheZeichnen()}catch(e){}}
 try{const f=JSON.parse(localStorage.getItem('kc_felder_v2')||'null');if(f&&Object.values(f).some(Boolean))FELDER=Object.assign(FELDER,f)}catch(e){}
@@ -1215,15 +1230,49 @@ addEventListener('resize',()=>{clearTimeout(felderSetzen.t);felderSetzen.t=setTi
 
 // ---------- Spaltenbreiten (ziehbar, im Browser gespeichert) ----------
 (()=>{const m=document.querySelector('main'),L=document.querySelector('.links'),M=document.querySelector('.mitte');
- try{const s=JSON.parse(localStorage.getItem('kc_spalten')||'null');if(s){m.style.setProperty('--bl',s.bl+'px');m.style.setProperty('--bm',s.bm+'px')}}catch(e){}
- document.querySelectorAll('.trenner').forEach(tr=>{let x0=null,w0=0;
-  const links=tr.dataset.t==='1';
-  tr.addEventListener('pointerdown',e=>{x0=e.clientX;w0=(links?L:M).getBoundingClientRect().width;tr.classList.add('zieht');tr.setPointerCapture(e.pointerId)});
-  tr.addEventListener('pointermove',e=>{if(x0===null)return;const w=Math.max(links?240:300,w0+e.clientX-x0);m.style.setProperty(links?'--bl':'--bm',w+'px')});
-  tr.addEventListener('pointerup',()=>{if(x0===null)return;x0=null;tr.classList.remove('zieht');
-   try{localStorage.setItem('kc_spalten',JSON.stringify({bl:L.getBoundingClientRect().width,bm:M.getBoundingClientRect().width}))}catch(e){}
-   KK.forEach(k=>felder[k]&&kartenZeichnen(k));reiheZeichnen()});
-  tr.addEventListener('dblclick',()=>{m.style.removeProperty('--bl');m.style.removeProperty('--bm');try{localStorage.removeItem('kc_spalten')}catch(e){}})})})();
+ const variablen={bl:'--bl',bm:'--bm',blZwei:'--bl-zwei'},breiten={};
+ const zweiSpalten=()=>m.classList.contains('zwei-spalten');
+ try{
+  const gespeichert=JSON.parse(localStorage.getItem('kc_spalten')||'null');
+  for(const [k,v] of Object.entries(variablen))if(Number.isFinite(gespeichert?.[k])&&gespeichert[k]>0){
+   breiten[k]=gespeichert[k];m.style.setProperty(v,breiten[k]+'px')
+  }
+ }catch(e){}
+ function speichern(){try{
+  if(Object.keys(breiten).length)localStorage.setItem('kc_spalten',JSON.stringify(breiten));
+  else localStorage.removeItem('kc_spalten')
+ }catch(e){}}
+ function neuZeichnen(){if(Z)zeichnen();KK.forEach(k=>felder[k]&&kartenZeichnen(k));reiheZeichnen()}
+ document.querySelectorAll('.trenner').forEach(tr=>{
+  const links=tr.dataset.t==='1',spalte=links?L:M;
+  let zug=null;
+  tr.addEventListener('pointerdown',e=>{
+   if(e.button!==0)return;
+   zug={x:e.clientX,breite:spalte.getBoundingClientRect().width,schluessel:zweiSpalten()?'blZwei':links?'bl':'bm'};
+   tr.classList.add('zieht');tr.setPointerCapture(e.pointerId)
+  });
+  tr.addEventListener('pointermove',e=>{
+   if(!zug)return;
+   m.style.setProperty(variablen[zug.schluessel],Math.max(links?240:300,zug.breite+e.clientX-zug.x)+'px')
+  });
+  tr.addEventListener('pointerup',()=>{
+   if(!zug)return;
+   breiten[zug.schluessel]=spalte.getBoundingClientRect().width;
+   zug=null;tr.classList.remove('zieht');speichern();neuZeichnen()
+  });
+  tr.addEventListener('pointercancel',()=>{
+   if(!zug)return;
+   const k=zug.schluessel;
+   if(k in breiten)m.style.setProperty(variablen[k],breiten[k]+'px');
+   else m.style.removeProperty(variablen[k]);
+   zug=null;tr.classList.remove('zieht');neuZeichnen()
+  });
+  tr.addEventListener('dblclick',()=>{
+   for(const k of zweiSpalten()?['blZwei']:['bl','bm']){delete breiten[k];m.style.removeProperty(variablen[k])}
+   speichern();neuZeichnen()
+  })
+ })
+})();
 
 // ---------- Rechnen ----------
 function pufferText(){const f=+$('puffer').value,h=Z?Z.h_max_alle_szenarien:0;$('puffertext').textContent=`${f} · h_max`+(h?`: luv ${(f*h).toFixed(0)} m, lee ${(2*f*h).toFixed(0)} m, seitlich ${(f*h/2).toFixed(0)} m`:'')}
@@ -1602,8 +1651,13 @@ const KK=Object.keys(KARTEN);
 const UTCI_KLASSEN=[[-1e9,26,'keine','#a5d27a','none'],[26,32,'mäßig','#ffe45c','moderate'],[32,38,'stark','#ffa63d','strong'],[38,46,'sehr stark','#e8483a','very_strong'],[46,1e9,'extrem','#7b1f8f','extreme']];
 const MPFARBE=['#d62728','#1f77b4','#2ca02c','#9467bd','#ff7f0e','#17becf','#8c564b','#e377c2'];
 let messpunkte=[],mpStandort=null,reihe=null,reiheSchluessel='',zug2=null;
-function mpLaden(){if(!Z||mpStandort===Z.standort)return;mpStandort=Z.standort;try{messpunkte=JSON.parse(localStorage.getItem('kc_mp_'+Z.standort)||'[]')}catch(e){messpunkte=[]}}
+function mpLaden(){if(!Z||mpStandort===Z.standort)return;mpStandort=Z.standort;try{messpunkte=JSON.parse(localStorage.getItem('kc_mp_'+Z.standort)||'[]')}catch(e){messpunkte=[]}
+ $('mpdetails').open=messpunkte.length>0}
 function mpSpeichern(){try{localStorage.setItem('kc_mp_'+Z.standort,JSON.stringify(messpunkte))}catch(e){}}
+function mpHinzufuegen(punkt){
+ if(!messpunkte.length)$('mpdetails').open=true;
+ messpunkte.push(punkt);mpSpeichern()
+}
 // Fortschritt je Phase (Vorlauf, LES) mit Restzeit aus dem beobachteten Tempo
 function laufText(fs){const sprache=globalThis.KCSprache?.sprache()||'de';
  return seitentext('ui.runs.progress','läuft · {phase} {percent} % · {time}',{phase:fs.vorlauf?seitentext('ui.runs.phase_spinup','Vorlauf'):seitentext('ui.runs.phase_les','LES'),percent:Math.round(fs.anteil*100),time:uhr(fs.ortszeit_h)})
@@ -1854,7 +1908,7 @@ KK.forEach(k=>{const c=$(KARTEN[k].c);
  c.addEventListener('pointerup',ev=>{if(ev.button!==0)return;if(!zug2||zug2.k!==k)return;const q=zelle(ev,k)||zug2.a,a=zug2.a;zug2=null;
   if(messpunkte.length>=8){meldung((globalThis.kcD??String)('Höchstens 8 Messpunkte; erst einen entfernen.'),1);return}
   const flaeche=Math.abs(q.i-a.i)+Math.abs(q.j-a.j)>1,n=messpunkte.filter(o=>('i0' in o)===flaeche).length+1;
-  messpunkte.push(flaeche?{name:'F'+n,i0:a.i,j0:a.j,i1:q.i,j1:q.j}:{name:'P'+n,i:a.i,j:a.j});mpSpeichern();alleNeu();reiheLaden()})});
+  mpHinzufuegen(flaeche?{name:'F'+n,i0:a.i,j0:a.j,i1:q.i,j1:q.j}:{name:'P'+n,i:a.i,j:a.j});alleNeu();reiheLaden()})});
 // Ergebniskarten: Zoom (Strg + Mausrad, Knöpfe), eigenes Fenster (⤢) und gemeinsamer Zeiger in kartenfenster.js
 function zoombar(c){KCKartenfenster.zoombar(c)}
 // Messpunkte auch in den Vergleichskarten setzen: Klick = Punkt, Ziehen = Fläche (wie in den Einzelkarten)
@@ -1862,7 +1916,7 @@ function mpSetzbar(c,ny,nx,neu){let a=null;const z=ev=>{const r=c.getBoundingCli
  c.style.cursor='crosshair';c.onpointerdown=ev=>{if(ev.button!==0)return;a=z(ev);c.setPointerCapture(ev.pointerId)};
  c.onpointerup=ev=>{if(ev.button!==0||!a)return;const q=z(ev),b=a;a=null;if(messpunkte.length>=8){meldung((globalThis.kcD??String)('Höchstens 8 Messpunkte; erst einen entfernen.'),1);return}
   const flaeche=Math.abs(q.i-b.i)+Math.abs(q.j-b.j)>1,n=messpunkte.filter(o=>('i0' in o)===flaeche).length+1;
-  messpunkte.push(flaeche?{name:'F'+n,i0:b.i,j0:b.j,i1:q.i,j1:q.j}:{name:'P'+n,i:b.i,j:b.j});mpSpeichern();alleNeu();reiheLaden();neu()}}
+  mpHinzufuegen(flaeche?{name:'F'+n,i0:b.i,j0:b.j,i1:q.i,j1:q.j}:{name:'P'+n,i:b.i,j:b.j});alleNeu();reiheLaden();neu()}}
 // ---------- Messpunkte: Tagesgang ----------
 const BILANZFARBE={rad_net:'#d4a017',shf:'#c0392b',qsws:'#2471a3',ghf:'#6e4b2a'};
 async function reiheLaden(){const fall=$('efall').value,g=$('mpgroesse').value;
@@ -1894,7 +1948,9 @@ function reiheSerien(){if(!reihe||reihe.tiefe)return[];if(reihe.bilanz)return re
   if(mpDiff()&&reihe.differenz)aus.push({name:o.name+' Unterschied',f,x:S.ortszeit,y:reihe.differenz[n]});
   else{aus.push({name:o.name,f,x:S.ortszeit,y:S.werte[n]});if(V)aus.push({name:o.name+' Vergleich',f,x:V.ortszeit,y:V.werte[n],strich:true})}});return aus}
 function wertBei(s,h){if(h===null||!s.x.length)return null;let b=0;s.x.forEach((x,i)=>{if(Math.abs(x-h)<Math.abs(s.x[b]-h))b=i});return Math.abs(s.x[b]-h)<=0.26?s.y[b]:null}
-function reiheZeichnen(){const c=$('mpgrafik'),g=c.getContext('2d'),W=c.width,H=c.height,L=48,R=10,O=12,U=28;g.clearRect(0,0,W,H);
+function reiheZeichnen(){
+ $('mpinhalt').hidden=!messpunkte.length;$('mpstart').hidden=!!messpunkte.length;
+ const c=$('mpgrafik'),g=c.getContext('2d'),W=c.width,H=c.height,L=48,R=10,O=12,U=28;g.clearRect(0,0,W,H);
  const S=reiheSerien(),h=ortszeitJetzt(),m=metaCache[$('efall').value],titel=$('mpgroesse').value==='bilanz'?'Energiebilanz der Oberfläche (W/m²) – '+(messpunkte[0]||{}).name:(m&&m.groessen[$('mpgroesse').value]||'');
  $('mpliste').innerHTML=messpunkte.map((o,n)=>{const s=S.filter(x=>x.name.startsWith(o.name+' ')||x.name===o.name)[0],w=s?wertBei(s,h):null;
   return `<span><i style="background:${MPFARBE[n%MPFARBE.length]}"></i><b>${o.name}</b>${'i0' in o?' ('+besc(seitentext("ui.measurement.area","Fläche"))+')':''}: ${w===null?'–':w}<button data-mpweg="${n}" title="${besc(seitentext("ui.measurement.remove","Messpunkt entfernen"))}">×</button></span>`}).join('')||`<span class="hint">${besc(seitentext("ui.measurement.no_points","noch keine Messpunkte"))}</span>`;

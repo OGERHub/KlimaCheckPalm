@@ -98,8 +98,10 @@ vorhandene Recheneinstellungen werden dadurch nicht zurückgesetzt.
 **Felder ein- und ausklappen.** Die Spalte **Simulation planen** ist beim ersten Öffnen der Seite eingeklappt.
 Mit **einklappen** verkleinerst du eine Spalte auf einen
 schmalen Griff mit ihrem Namen. Ein Klick darauf klappt sie wieder auf. Die übrigen Spalten nutzen dann die ganze Breite, etwa die Bearbeitungskarte allein zum Abzeichnen
-eines Plans. Eine Spalte bleibt immer sichtbar. Die Spaltenbreiten zieht man nur, wenn alle drei sichtbar sind. Die
-Wahl bleibt im Browser gespeichert.
+eines Plans. Eine Spalte bleibt immer sichtbar. Ziehe die Trennlinie zwischen den Spalten, um ihre
+Breite zu ändern. Das geht auch bei eingeklapptem „Simulation planen“, wenn Karte und Ergebnisse
+nebeneinander stehen. Ein Doppelklick setzt die Breiten der aktuellen Ansicht zurück. Der Browser
+speichert die Breiten für beide Ansichten getrennt.
 
 **Zoomen in „Untersuchungsgebiet“.** **+** und **−** über der Karte oder Strg + Mausrad (um die Mausposition)
 vergrößern bis 800 %, **Ganz** zeigt wieder das ganze Gebiet. Verschoben wird mit den Rollbalken oder dem
@@ -921,8 +923,9 @@ weiß kein Unterschied; die Legende nennt den mittleren Unterschied im Hof in Wo
 
 **Messpunkte:** Klick in eine Ergebniskarte setzt einen Messpunkt (P1, P2 …), Ziehen eine Fläche
 (F1 …, Mittelwert der Zellen). Bis zu acht; sie bleiben für den Standort im Browser gespeichert und
-gelten für jede Simulation. Das Feld „Messpunkte und Tagesgang“ zeigt für eine wählbare Größe den
-Tagesgang an allen Punkten, in jedem Reiter und in allen Karten eingezeichnet. Gibt es einen Vergleich (B, die
+gelten für jede Simulation. Unter **Tagesgang** siehst du den zeitlichen Verlauf für die gewählte
+Größe. Das Feld ist ohne Messpunkte anfangs eingeklappt und öffnet sich beim ersten Punkt oder
+beim Aufziehen einer ersten Fläche. Die Punkte sind in allen Ergebniskarten eingezeichnet. Gibt es einen Vergleich (B, die
 Basis bzw. „Vergleich mit Simulation“), wählt man „A und B“ (Vergleich gestrichelt) oder „Unterschied A − B“; als Grafik oder
 Tabelle, mit dem aktuellen Zeitpunkt als senkrechte Linie; „CSV“ lädt die Werte herunter. Läuft die
 gewählte Simulation noch, wachsen die Tagesgänge mit jeder neuen Ausgabe (alle 15 s geprüft).

@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 6e8691a3b5071a97c2fec79dd6867768870a5129436fe6270a45a83b21352470 -->
+<!-- source-sha256: 3d2367ab7df6c3d133724eac5ffee4994ca25db08da0c09cc62920ae5e5458f2 -->
 
 English edition of the [German manual](../de/anleitung.md) dated 2 December 2026, version 1.1.0. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -100,8 +100,10 @@ The open profile initially provides the existing functionality and preserves sim
 **Collapse and expand columns.** The **Plan simulation** column starts collapsed on your first visit.
 Use **Collapse** to reduce a column to its narrow handle. Click
 the handle with the column name to expand it again. The remaining columns use the available width. For example,
-you can keep just the editing map open to trace a plan. At least one column is always visible. Drag the
-column dividers to adjust widths when all three columns are visible. The browser remembers the selection.
+you can keep just the editing map open to trace a plan. At least one column is always visible. Drag a
+column divider to adjust the widths. This also works when **Plan simulation** is collapsed and the map
+and results are side by side. Double-click to reset the widths for the current layout. The browser
+remembers the widths for each layout separately.
 
 **Zoom in the Study area.** Use **+** and **−** above the map or Ctrl + mouse wheel to zoom up to 800 %,
 centred on the pointer. **Full view** shows the whole area again. Use the scrollbars or mouse wheel to move
@@ -874,8 +876,9 @@ higher and white no difference. The legend describes the mean difference across 
 
 **Measurement points:** Click a result map to set a point (P1, P2 …), or drag to select an area
 (F1 …, mean across the included cells). Up to eight are saved in this browser for the site and
-available for each simulation. **Measurement points and daily cycle** plots a selected quantity at
-all points, which appear on the maps in every tab. With a comparison (B, the baseline, or the
+available for each simulation. **Daily cycle** shows how values change over time for the selected
+quantity. It starts collapsed when there are no points and opens when you add the first point or area.
+The points appear on every result map. With a comparison (B, the baseline, or the
 selected comparison simulation) choose **A and B** (comparison dashed) or **Difference A − B**.
 Select chart or table. A vertical line marks the current time, and **CSV** downloads the values.
 For a simulation in progress, the daily cycles grow as new outputs become available, checked every 15 s.

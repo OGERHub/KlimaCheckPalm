@@ -111,8 +111,8 @@ class ErgebnisUI(unittest.TestCase):
               ok((await api('/api/profil')).admin,'Testbrowser hat keine Adminrechte');
               ok(!$('erweitert').disabled,'Admin-Detailschalter gesperrt');
               ok(!$('kartenwerte_an').closest('header')&&$('kartenwerte_an').closest('.links'),'Werteschalter gehört zu den Kartenwerkzeugen');
-              const spalten=['links','rechts','mitte'],positionen=()=>spalten.map(k=>document.querySelector('.'+k).getBoundingClientRect());
-              let pos=positionen();ok(pos[0].right<pos[1].left&&pos[1].right<pos[2].left,'Spalten nicht Hof – Ergebnisse – Steuerung');
+              const spalten=['links','mitte','rechts'],positionen=()=>spalten.map(k=>document.querySelector('.'+k).getBoundingClientRect());
+              let pos=positionen();ok(pos[0].right<pos[1].left&&pos[1].right<pos[2].left,'Spalten nicht Hof – Simulation – Ergebnisse');
               ok(!document.querySelector('header .felderwahl')&&spalten.every(k=>document.querySelector('.'+k+'>.klapp')&&document.querySelector('.'+k+'>.griff')),'Spalten nicht über Klappknopf und Griff schaltbar');
               for(let maske=1;maske<8;maske++){
                 FELDER=Object.fromEntries(spalten.map((k,i)=>[k,!!(maske&(1<<i))]));felderSetzen();pos=positionen();
@@ -120,14 +120,36 @@ class ErgebnisUI(unittest.TestCase):
                 spalten.forEach((k,i)=>{if(!FELDER[k])ok(Math.abs(pos[i].width-30)<1,'Eingeklappte Breite falsch: '+k)});
               }
               FELDER={links:true,rechts:true,mitte:true};felderSetzen();
+              FELDER.mitte=false;felderSetzen();
+              const tr=document.querySelector('[data-t="1"]'),breite=positionen()[0].width;
+              ok(tr.getClientRects().length&&document.querySelector('[data-t="2"]').classList.contains('weg'),'Trenner fehlt bei eingeklappter Simulation');
+              tr.setPointerCapture=()=>{};
+              tr.dispatchEvent(new PointerEvent('pointerdown',{button:0,clientX:breite,pointerId:1}));
+              tr.dispatchEvent(new PointerEvent('pointermove',{clientX:breite+70,pointerId:1}));
+              tr.dispatchEvent(new PointerEvent('pointerup',{pointerId:1}));
+              ok(Math.abs(positionen()[0].width-breite-70)<2,'Kartenbreite folgt dem Ziehen nicht');
+              tr.dispatchEvent(new MouseEvent('dblclick'));
+              ok(Math.abs(positionen()[0].width-breite)<2,'Doppelklick setzt Kartenbreite nicht zurück');
+              FELDER.mitte=true;felderSetzen();
               const rahmen=document.createElement('iframe');rahmen.style.width='1000px';rahmen.style.height='400px';
-              rahmen.srcdoc='<style>'+document.querySelector('style').textContent+'</style><main><div class="links">Hof</div><div class="trenner"></div><div class="rechts">Ergebnisse</div><div class="trenner"></div><div class="mitte panel">Steuerung</div></main>';
+              rahmen.srcdoc='<style>'+document.querySelector('style').textContent+'</style><main><div class="links">Hof</div><div class="trenner" data-t="1"></div><div class="mitte panel">Steuerung</div><div class="trenner" data-t="2"></div><div class="rechts">Ergebnisse</div></main>';
               await new Promise(r=>{rahmen.onload=r;document.body.appendChild(rahmen)});
-              const klein=k=>rahmen.contentDocument.querySelector('.'+k).getBoundingClientRect();
-              ok(klein('mitte').left>klein('links').left&&klein('rechts').top>=klein('links').bottom,'Zweispaltiges Layout verändert');
+              const imRahmen=(s)=>rahmen.contentDocument.querySelector(s);
+              const klein=k=>imRahmen('.'+k).getBoundingClientRect();
+              ok(klein('mitte').left>klein('links').left&&klein('rechts').top>=klein('links').bottom,'Umbruch bei geöffneter Mitte verändert');
+              imRahmen('main').className='zwei-spalten';imRahmen('.mitte').classList.add('zu');
+              imRahmen('[data-t="2"]').classList.add('weg');
+              ok(imRahmen('[data-t="1"]').getBoundingClientRect().width===8&&klein('rechts').left>=klein('mitte').right,'Karte und Ergebnisse fehlen nebeneinander');
               rahmen.style.width='700px';await new Promise(r=>setTimeout(r,30));
-              ok(klein('rechts').top>=klein('links').bottom&&klein('mitte').top>=klein('rechts').bottom,'Schmale Ansicht folgt nicht Hof – Ergebnisse – Steuerung');rahmen.remove();
+              ok(!imRahmen('[data-t="1"]').getClientRects().length&&klein('mitte').top>=klein('links').bottom&&klein('rechts').top>=klein('mitte').bottom,'Schmale Ansicht bleibt nicht gestapelt');
+              rahmen.remove();
               erweitertSetzen(false);await ergebnisseLaden(false);
+              ok(!$('mpdetails').open&&$('mpinhalt').hidden,'Leerer Tagesgang sichtbar');
+              ok($('mpdetails').querySelector('summary').textContent.includes('Messpunkten'),'Hinweis zum Tagesgang fehlt');
+              ok($('schnittdetails').querySelector('summary').textContent.includes('senkrechten'),'Hinweis zum räumlichen Schnitt fehlt');
+              mpHinzufuegen({name:'P1',i:1,j:1});reiheZeichnen();
+              ok($('mpdetails').open&&!$('mpinhalt').hidden,'Erster Punkt öffnet den Tagesgang nicht');
+              messpunkte=[];mpSpeichern();await reiheLaden();$('mpdetails').open=false;
               const gruppen=()=>[...$('ezkarten').querySelectorAll('details')];
               const gruppe=name=>gruppen().find(e=>e.firstElementChild.textContent===name);
               async function klappen(name,offen){
