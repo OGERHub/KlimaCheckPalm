@@ -20,8 +20,9 @@ import numpy as np
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, StrictBool, StrictInt
+from starlette.concurrency import run_in_threadpool
 
-from . import benutzer, besuche, ergebnisse, lieferung, neuigkeiten, plan, profile, schnitte, sprachmodul, werkzeuge, wertelisten, zugang
+from . import benutzer, besuche, ergebnisse, lernpfade, lieferung, neuigkeiten, plan, profile, schnitte, sprachmodul, werkzeuge, wertelisten, zugang
 from . import zugaenge as za
 from .batch import Batches
 from . import warteschlange as ws
@@ -425,7 +426,7 @@ async def zugang_pruefen(request: Request, call_next):
         public = benutzer.oeffentlich()
     except Meldung as e:
         return _fachantwort(request, e, status=403)
-    if public or admin or pfad in offen or pfad in ("/benutzer.js", "/pipeline.js", "/freigaben.js", "/neuigkeiten.js", "/kartenwerte.js", "/fallformular.js", "/sprache.js", "/anmeldelink.js", "/zugaenge.js") or zugang.erlaubt(pfad, host, request.cookies.get(zugang.COOKIE), request.headers.get(zugang.KOPF), koepfe):
+    if public or admin or pfad in offen or pfad in ("/benutzer.js", "/pipeline.js", "/freigaben.js", "/neuigkeiten.js", "/kartenwerte.js", "/fallformular.js", "/lernpfade.js", "/sprache.js", "/anmeldelink.js", "/zugaenge.js") or zugang.erlaubt(pfad, host, request.cookies.get(zugang.COOKIE), request.headers.get(zugang.KOPF), koepfe):
         # Ein auf localhost offener LAN-Zugang verleiht niemals Adminrechte.
         if pfad.startswith("/api/admin/") and pfad not in offen and not admin:
             return _sprachmeldung(request, "msg.access.admin_login_required", 401, detail="Admin-Anmeldung erforderlich")
@@ -437,7 +438,7 @@ async def zugang_pruefen(request: Request, call_next):
         p = None
         zuordnung = None
         try:
-            if not admin and pfad not in offen and pfad not in ("/anmelden", "/api/anmelden", "/benutzer.js", "/pipeline.js", "/freigaben.js", "/neuigkeiten.js", "/kartenwerte.js", "/fallformular.js", "/sprache.js", "/anmeldelink.js", "/zugaenge.js"):
+            if not admin and pfad not in offen and pfad not in ("/anmelden", "/api/anmelden", "/benutzer.js", "/pipeline.js", "/freigaben.js", "/neuigkeiten.js", "/kartenwerte.js", "/fallformular.js", "/lernpfade.js", "/sprache.js", "/anmeldelink.js", "/zugaenge.js"):
                 if public:
                     try:
                         zuordnung = nutzerprofil(request)
@@ -767,6 +768,50 @@ def kartenwerte_script():
 @app.get("/fallformular.js")
 def fallformular_script():
     return FileResponse(STATIC / "fallformular.js", media_type="text/javascript")
+
+
+@app.get("/lernpfade.js")
+def lernpfade_script():
+    return FileResponse(STATIC / "lernpfade.js", media_type="text/javascript", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/lernpfad/kartieren")
+def kartierlernpfad():
+    return lernpfade.vorlagen()["schulhof_kartieren"]
+
+
+@app.post("/api/admin/lernpfad/bild")
+async def admin_lernpfad_bild(request: Request):
+    bild = bytearray()
+    async for block in request.stream():
+        if len(bild) + len(block) > lernpfade.BILD_MAX:
+            return _sprachmeldung(request, "msg.learning.image_limit", 413)
+        bild.extend(block)
+    try:
+        name = await run_in_threadpool(lernpfade.bild_ablegen, sp.k.daten, bytes(bild))
+    except ValueError as e:
+        return _sprachmeldung(request, "msg.learning.invalid_image", 400, detail=str(e))
+    return {"name": name, "url": f"/lernpfad-bild/{name}"}
+
+
+@app.get("/lernpfad-bild/{name}")
+def lernpfad_bild(name: str):
+    path = sp.k.daten / "gemeinsam" / "lernpfad-bilder" / name
+    if not lernpfade.BILD.fullmatch(name) or not path.is_file():
+        raise HTTPException(404)
+    akteur = profile.AKTEUR.get() or {}
+    if not akteur.get("admin"):
+        konfig = profil_speicher().lesen()
+        p = profile.AKTUELL.get() or konfig["profile"][konfig["aktiv"]]
+        bindung = p["darstellung"].get("lernpfad")
+        projekte = profile.PROJEKTE.get()
+        if (not bindung or not profile.auswahl(p, "projekte", bindung["projekt"]) or
+                (projekte is not None and bindung["projekt"] not in projekte)):
+            raise HTTPException(404)
+        pfade = lernpfade.vorlagen() | konfig.get("lernpfade", {})
+        if not lernpfade.bild_verwendet(pfade[bindung["id"]], name):
+            raise HTTPException(404)
+    return FileResponse(path, media_type="image/png", headers={"X-Content-Type-Options": "nosniff"})
 
 
 @app.get("/sprache.js")
@@ -1106,6 +1151,7 @@ def admin_katalog(sprache: Oberflaechensprache = "de"):
             "rechte": wertelisten.beschriftungen(wertelisten.RECHTE, sprache),
             "auswertungen": wertelisten.beschriftungen(wertelisten.AUSWERTUNGEN, sprache),
             "profilvorlagen": profile.pruefe(json.loads(profile.VORLAGE.read_text(encoding="utf-8")))["profile"],
+            "lernpfadvorlagen": lernpfade.vorlagen(), "lernpfadgrafiken": sorted(lernpfade.GRAFIKEN),
             "baumkatalog": baumkatalog, "baumhinweis": baumhinweis,
             "baumnamen": {g: wertelisten.baumname(g, sprache) for g in _baumnamen()},
             "materialien": {m["name"]: wertelisten.materialname(m["name"], sprache) for m in sp.katalog["materialien"].values()},
@@ -1121,10 +1167,124 @@ class ProfilSpeichern(BaseModel):
     revision: str
 
 
+def _lernfall(fall, akteur=None, ordnung=None):
+    if not fall:
+        return None
+    try:
+        fall = sp._fall(fall)
+        if not lauf_erlaubt(fall, akteur=akteur, ordnung=ordnung):
+            return None
+        job = sp.k.jobs / fall
+        daten = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
+        return {**daten, "fall": fall, "status": sp.lauf_status(fall)}
+    except (ValueError, OSError):
+        return None
+
+
+def _lernpaar_fehler(projekt, basis, massnahme, akteur=None, ordnung=None):
+    if not basis and not massnahme:
+        return None
+    ist, soll = _lernfall(basis, akteur, ordnung), _lernfall(massnahme, akteur, ordnung)
+    fehler = lernpfade.paar_fehler(ist, soll, projekt)
+    if fehler:
+        return fehler
+    try:
+        raum = [ergebnisse.raumbezug(sp.k.jobs / fall, fall) for fall in (basis, massnahme)]
+    except (ValueError, OSError):
+        return "incompatible_runs"
+    return None if raum[0] and "epsg" in raum[0] and raum[0] == raum[1] else "incompatible_runs"
+
+
+def _lernkurs(konfig, profil, projekte=None, akteur=None, ordnung=None):
+    zuordnung = profil["darstellung"].get("lernpfad")
+    if not zuordnung:
+        return None
+    projekt = zuordnung["projekt"]
+    sichtbar = ((projekte is None or projekt in projekte) and
+                profile.auswahl(profil, "projekte", projekt))
+    fehler = (_lernpaar_fehler(projekt, zuordnung["basis"], zuordnung["massnahme"], akteur, ordnung)
+              if sichtbar else "project_unavailable")
+    pfade = lernpfade.vorlagen() | konfig.get("lernpfade", {})
+    return {"id": zuordnung["id"], "inhalt": pfade[zuordnung["id"]],
+            "projekt": projekt if sichtbar else None,
+            "paar": {"basis": zuordnung["basis"], "fall": zuordnung["massnahme"]}
+            if not fehler and zuordnung["basis"] else None,
+            "fehler": fehler}
+
+
+@app.get("/api/admin/lernpfad")
+def admin_lernpfad(profil: str):
+    d = profil_speicher().lesen()
+    p = d["profile"].get(profil)
+    if p is None:
+        raise HTTPException(404, "Unknown profile")
+    return _lernkurs(d, p)
+
+
+class LernpfadSpeichern(BaseModel):
+    id: str
+    inhalt: dict
+    revision: str
+
+
+@app.post("/api/admin/lernpfad")
+def admin_lernpfad_speichern(q: LernpfadSpeichern):
+    if q.id in lernpfade.vorlagen():
+        raise profile.Konfliktmeldung("msg.learning.template_copy", "Kopiere die Vorlage, um sie zu bearbeiten.")
+    speicher = profil_speicher()
+    try:
+        lernpfade.pruefen({q.id: q.inhalt})
+        d = speicher.lesen()
+        d.setdefault("lernpfade", {})[q.id] = q.inhalt
+        d = speicher.speichern(d, q.revision)
+    except Meldung:
+        raise
+    except ValueError as e:
+        raise Meldung("msg.learning.invalid_path", str(e)) from e
+    return {"lernpfade": d["lernpfade"], "revision": _revision(d)}
+
+
+@app.get("/api/admin/lernpfad/paar")
+def admin_lernpaar(projekt: str, basis: str, massnahme: str):
+    return {"fehler": _lernpaar_fehler(projekt, basis, massnahme)}
+
+
+@app.get("/api/admin/lernpfad/zugang")
+def admin_lernpfad_zugang(profil: str, login: str):
+    """Evaluate the selected profile against the account's existing grants."""
+    konfig, daten = profil_speicher().lesen(), benutzer_speicher().lesen()
+    p = konfig["profile"].get(profil)
+    z = daten.get("zugaenge", {}).get(login) if benutzer.modell2(daten) else None
+    if p is None or z is None or not z["aktiv"]:
+        raise HTTPException(404, "Unknown profile or active account")
+    zu = za.zuordnung(daten, {**z, "profil": profil}, p,
+                      [site["id"] for site in sp.standorte()], sp.szenarien)
+    kurs = _lernkurs(konfig, zu["profil"], zu["projekte"], nutzerakteur(zu), daten)
+    return {"fehler": kurs["fehler"] if kurs else "no_assignment"}
+
+
 @app.post("/api/admin/profile")
 def admin_profile_speichern(q: ProfilSpeichern):
     try:
-        d = profil_speicher().speichern(q.konfiguration, q.revision)
+        speicher = profil_speicher()
+        try:
+            neu = profile.pruefe(q.konfiguration)
+        except profile.Strukturfehler as e:
+            raise Meldung("msg.teaching_profile.save_request_invalid", "Gesendetes Unterrichtsprofil ist ungültig",
+                          nur_protokoll={"diagnostic_detail": str(e)}) from e
+        alt = speicher.lesen()["profile"]
+        for id, p in neu["profile"].items():
+            lernkurs = p["darstellung"].get("lernpfad")
+            if not lernkurs or lernkurs == alt.get(id, {}).get("darstellung", {}).get("lernpfad"):
+                continue
+            projekt = lernkurs["projekt"]
+            sp._sid(projekt)
+            if not profile.auswahl(p, "projekte", projekt):
+                raise ValueError(f"Learning project is not permitted by profile {id}")
+            fehler = _lernpaar_fehler(projekt, lernkurs["basis"], lernkurs["massnahme"])
+            if fehler:
+                raise ValueError(f"Learning path for {id}: {fehler}")
+        d = speicher.speichern(neu, q.revision)
     except Meldung:
         raise
     except profile.Konflikt as e:
@@ -1145,8 +1305,12 @@ def unterrichtsprofil(request: Request):
         wunsch = request.query_params.get("besuch", "")
         besuch = kontakte.gesehen(history_datei(), zuordnung["kennung"], zuordnung["projekte"], wunsch, neu=wunsch == "neu")
     p = zuordnung["profil"] if zuordnung else d["profile"][d["aktiv"]]
+    lerninhalt = _lernkurs(d, p, zuordnung["projekte"] if zuordnung else None)
+    if lerninhalt:
+        p = {**p, "darstellung": {k: v for k, v in p["darstellung"].items() if k != "lernpfad"}}
     return {"id": zuordnung["id"] if zuordnung else d["aktiv"],
             "revision": zuordnung["revision"] if zuordnung else _revision(d), "admin": admin, "profil": p,
+            "lernpfad": lerninhalt,
             "rechnung": profile.rechenwerte(p), "offen": profile.offen(p), "szenarioschutz": 1,
             "leerprojekt": {"min_m": LEERPROJEKT_MIN_M, "max_m": LEERPROJEKT_MAX_M}
             if leerprojekt_erlaubt(admin, p, zuordnung) else None,

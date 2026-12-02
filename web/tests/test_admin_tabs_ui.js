@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const html=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/admin.html'),'utf8');
 const code=html.match(/<script id="admin-tabs-script">([\s\S]*?)<\/script>/)[1];
 const panels=new Map(),tabs=[],ereignisse=new Map();let fokus=null;
-for(const name of ['simulationen','profile','nutzer','json','neuigkeiten']){
+for(const name of ['simulationen','lernpfade','profile','nutzer','json','neuigkeiten']){
  const id='admin-panel-'+name;panels.set(id,{hidden:true});
  const attrs={'aria-controls':id,'aria-selected':'false'};
  tabs.push({dataset:{adminTab:name},tabIndex:-1,setAttribute:(k,v)=>attrs[k]=v,getAttribute:k=>attrs[k],focus:()=>fokus=name});
@@ -15,12 +15,14 @@ const c={URLSearchParams,location:{hash:'#tab=profile'},
  fetch:()=>{throw Error('Tabwechsel darf keine Anfrage auslösen')}};
 vm.createContext(c);vm.runInContext(code,c);
 function aktiv(name){for(const t of tabs){assert.equal(t.getAttribute('aria-selected'),String(t.dataset.adminTab===name));assert.equal(panels.get(t.getAttribute('aria-controls')).hidden,t.dataset.adminTab!==name);assert.equal(t.tabIndex,t.dataset.adminTab===name?0:-1)}}
-aktiv('profile');tabs[0].onclick();aktiv('simulationen');assert.equal(c.location.hash,'#tab=simulationen');
-tabs[2].onclick();aktiv('nutzer');tabs[1].onclick();aktiv('profile');
-let verhindert=0;tabs[1].onkeydown({key:'End',preventDefault:()=>verhindert++});aktiv('neuigkeiten');assert.equal(fokus,'neuigkeiten');
-tabs[4].onkeydown({key:'ArrowRight',preventDefault:()=>verhindert++});aktiv('simulationen');
-tabs[0].onkeydown({key:'ArrowLeft',preventDefault:()=>verhindert++});aktiv('neuigkeiten');
-tabs[3].onkeydown({key:'Home',preventDefault:()=>verhindert++});aktiv('simulationen');assert.equal(verhindert,4);
+const at=name=>tabs.find(t=>t.dataset.adminTab===name);
+aktiv('profile');at('simulationen').onclick();aktiv('simulationen');assert.equal(c.location.hash,'#tab=simulationen');
+at('nutzer').onclick();aktiv('nutzer');at('profile').onclick();aktiv('profile');
+let verhindert=0;at('profile').onkeydown({key:'End',preventDefault:()=>verhindert++});aktiv('neuigkeiten');assert.equal(fokus,'neuigkeiten');
+at('neuigkeiten').onkeydown({key:'ArrowRight',preventDefault:()=>verhindert++});aktiv('simulationen');
+at('simulationen').onkeydown({key:'ArrowLeft',preventDefault:()=>verhindert++});aktiv('neuigkeiten');
+at('json').onkeydown({key:'Home',preventDefault:()=>verhindert++});aktiv('simulationen');assert.equal(verhindert,4);
+c.location.hash='#tab=lernpfade';ereignisse.get('hashchange')();aktiv('lernpfade');
 c.location.hash='#tab=unbekannt';ereignisse.get('hashchange')();aktiv('simulationen');
 console.log('Admin-Tabs: Hashwahl, Mausklick, Tastatur, Fokus und eine sichtbare Seite geprüft.');
 
@@ -31,9 +33,14 @@ for(const m of html.matchAll(/<button id="(sub-[^"]+)"[^>]*data-subtab="([^"]+)"
  const attrs={'aria-controls':m[3]};subpanels.set(m[3],{hidden:!m[1].endsWith('darstellung')&&!m[1].endsWith('zugaenge'),eingabe:'ungespeichert'});
  subtabs.push({id:m[1],dataset:{subtab:m[2]},setAttribute:(k,v)=>attrs[k]=v,getAttribute:k=>attrs[k],focus:()=>{},tabIndex:-1});
 }
-const sc={document:{querySelectorAll:()=>subtabs,getElementById:id=>subpanels.get(id)},fetch:()=>{throw Error('Untertabwechsel darf nicht laden')}};
+const subevents=[];
+const sc={URLSearchParams,location:{hash:'#tab=profile&sub=lernpfad'},
+ history:{replaceState:(_,__,hash)=>sc.location.hash=hash},addEventListener:(name,fn)=>subevents.push(fn),
+ document:{querySelectorAll:()=>subtabs,getElementById:id=>subpanels.get(id)},fetch:()=>{throw Error('Untertabwechsel darf nicht laden')}};
 vm.createContext(sc);vm.runInContext(subcode,sc);
 const st=id=>subtabs.find(t=>t.id===id);
+assert.equal(subpanels.get('subpanel-profile-lernpfad').hidden,false);
+sc.location.hash='#tab=profile&sub=rechnung';subevents.forEach(fn=>fn());assert.equal(subpanels.get('subpanel-profile-rechnung').hidden,false);
 st('sub-profile-baeume').onclick();assert.equal(subpanels.get('subpanel-profile-baeume').hidden,false);assert.equal(subpanels.get('subpanel-profile-darstellung').hidden,true);
 st('sub-nutzer-kontakt').onclick();assert.equal(subpanels.get('subpanel-profile-baeume').hidden,false);
 st('sub-profile-baeume').onkeydown({key:'End',preventDefault:()=>{}});assert.equal(subpanels.get('subpanel-profile-assistent').hidden,false);
@@ -132,3 +139,110 @@ zugangsanzeige().catch(e=>{console.error(e);process.exitCode=1});
  }
  console.log('Admin-Baumeditor: Dichte in Deutsch und Englisch mit unverändertem Formularwert geprüft.');
 }
+
+async function lernpfadBibliothek(){
+ const rootPath=path.join(__dirname,'../klimacheck_web');
+ const catalogs=Object.fromEntries(['de','en'].map(lang=>[lang,
+  JSON.parse(fs.readFileSync(path.join(rootPath,'i18n',lang+'.json'),'utf8'))]));
+ const templates=JSON.parse(fs.readFileSync(path.join(rootPath,'lernpfade.json'),'utf8'));
+ class Element{
+  constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.textContent='';this.value=''}
+  append(...nodes){this.children.push(...nodes)}
+  replaceChildren(...nodes){this.children=nodes}
+  setAttribute(name,value){this[name]=value}
+  setSelectionRange(start,end){this.selectionStart=start;this.selectionEnd=end}
+  setRangeText(value,start,end,mode){
+   this.value=this.value.slice(0,start)+value+this.value.slice(end);
+   this.setSelectionRange(mode==='select'?start:start+value.length,start+value.length);
+  }
+  click(){return this.onclick?.()}
+  focus(){}
+  scrollIntoView(){}
+  get lastElementChild(){return this.children.at(-1)}
+  querySelector(tag){return collect(this,n=>n.tag===tag&&n!==this)[0]}
+ }
+ function collect(node, predicate){
+  return [node,...(node.children||[]).flatMap(n=>collect(n,predicate))].filter(predicate);
+ }
+ const root=new Element('div');
+ const button=text=>collect(root,n=>n.tag==='button'&&n.textContent===text)[0];
+ const elem=(tag,text)=>collect(root,n=>n.tag===tag&&n.textContent===text)[0];
+ const field=text=>elem('label',text).children[0];
+ let locale='de',download,saved;
+ const ctx={URLSearchParams,location:{hash:''},Blob,URL:{createObjectURL(b){download=b;return 'blob:test'},revokeObjectURL(){}},
+  setTimeout:()=>{},document:{createElement:tag=>new Element(tag),createTextNode:text=>({textContent:text})},
+  Option:class{constructor(text,value){Object.assign(this,{textContent:text,value})}},
+  KCSprache:{sprache:()=>locale,t:(key,params={})=>(catalogs[locale][key]||key).replace(/\{(\w+)\}/g,(_,name)=>params[name])}};
+ vm.createContext(ctx);
+ vm.runInContext(fs.readFileSync(path.join(rootPath,'static','lernpfade.js'),'utf8'),ctx);
+ const graphics=['',...new Set(Object.values(templates).flatMap(template=>template.schritte.map(step=>step.grafik)).filter(Boolean))];
+ const library=ctx.KCLernpfade.bibliothek(root,{templates,graphics,custom:{},speichern:async(id,contents)=>{
+  saved=contents;return {[id]:contents};
+ }});
+
+ const defaultTemplate=field('Vorlage auswählen ');
+ assert.equal(defaultTemplate.value,'hotspot');
+ const preview=collect(root,n=>n.className==='lp-template-preview')[0];
+ const previewImages=collect(preview,n=>n.tag==='img');
+ assert.equal(previewImages.length,5);
+ assert.equal(previewImages[0].src,'/groessen/oberflaeche.svg?sprache=de');
+ assert(fs.existsSync(path.join(rootPath,'static',previewImages[0].src.split('?')[0])));
+ assert.equal(collect(preview,n=>n.tag==='details')[0].open,true);
+ button('Vorlage als Markdown laden').click();
+ assert.match(await download.text(),/^> Grafik: oberflaeche$/m);
+ button('Als neuen Pfad kopieren').click();
+ assert.equal(field('Titel des Pfads (Name in der Bibliothek)').value,templates.hotspot.titel.de);
+ const extras=collect(root,n=>n.className==='lp-extras')[0];
+ assert.equal(collect(extras,n=>n.tag==='img')[0].src,previewImages[0].src);
+ locale='en';library.spracheWechseln();
+ assert.equal(collect(root,n=>n.tag==='img')[0].src,'/groessen/oberflaeche.svg?sprache=en');
+ locale='de';library.spracheWechseln();
+ const chooser=field('Vorlage auswählen ');
+ chooser.value='forschungsfrage';chooser.onchange();
+ assert(elem('h4',templates.forschungsfrage.titel.de));
+ assert(elem('summary',templates.forschungsfrage.schritte[0].titel.de));
+ button('Vorlage als Markdown laden').click();
+ assert.match(await download.text(),/^# DE:/);
+ button('Leer beginnen').click();
+ assert.equal(field('Titel des Pfads (Name in der Bibliothek)').value,'');
+ const edit=(label,value)=>{const input=field(label);input.value=value;input.oninput()};
+ edit('Titel des Pfads (Name in der Bibliothek)','Tabulaland');
+ button('Schritt hinzufügen').click();
+ assert(elem('summary','2. Unbenannter Schritt'));
+ const titles=collect(root,n=>n.tag==='label'&&n.textContent==='Titel des Schritts');
+ titles[1].children[0].value='Standorte sammeln';
+ titles[1].children[0].oninput();
+ assert(elem('summary','2. Standorte sammeln'));
+ assert.equal(field('Inhalt oder Auftrag').rows,7);
+
+ elem('summary','i');
+ button('Gültige Beispieldatei laden').click();
+ const example=await download.text();
+ const importer=collect(root,n=>n.tag==='input'&&n.accept==='.md,.qmd')[0];
+ importer.files=[{size:example.length,text:async()=>example}];
+ await importer.onchange();
+ assert.equal(field('Titel des Pfads (Name in der Bibliothek)').value,'Orte erkunden');
+ button('Markdown').click();
+ assert(elem('p',catalogs.de['ui.learning.editor.markdown_title_hint']));
+ let input=collect(root,n=>n.tag==='textarea'&&n['aria-label']==='Markdown-Text des Pfads')[0];
+ const start=input.value.indexOf('Beschreibe einen');
+ assert(start>=0);
+ input.setSelectionRange(start,start+'Beschreibe'.length);
+ button('Kursiv').click();
+ assert.match(input.value,/\*Beschreibe\*/);
+ assert(collect(root,n=>n.className==='lp-md-heading').some(n=>n.textContent.startsWith('# DE:')));
+ locale='en';library.spracheWechseln();
+ input=collect(root,n=>n.tag==='textarea'&&n['aria-label']==='Path Markdown')[0];
+ assert.match(input.value,/\*Beschreibe\*/);
+ assert(button('Save path'));
+ input.value=input.value.replace('# DE: Orte erkunden','# DE: Orte im Quartier');
+ input.oninput();
+ await button('Save path').click();
+ assert.equal(saved.titel.de,'Orte im Quartier');
+ assert.match(saved.schritte[0].auftrag.de,/\*Beschreibe\*/);
+ assert(field('Open a saved path ').children.some(option=>option.textContent==='Orte im Quartier'));
+ button('Guided form').click();
+ assert.equal(field('Path title (name in the library)').value,'Orte im Quartier');
+ console.log('Lernpfad-Editor: Vorlagenvorschau, Import, Schritttitel, Formatierung, Sprachwechsel mit Entwurf und Speichern geprüft.');
+}
+lernpfadBibliothek().catch(e=>{console.error(e);process.exitCode=1});

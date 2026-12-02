@@ -1,0 +1,461 @@
+{
+  "erkundung": {
+    "titel": {
+      "de": "Ort erkunden",
+      "en": "Explore a place"
+    },
+    "einleitung": {
+      "de": "Beschreibe hier den Ort und die Frage, die den Einstieg leitet.",
+      "en": "Describe the place and the question that guides the activity."
+    },
+    "schritte": [
+      {
+        "id": "einstieg",
+        "titel": {
+          "de": "Kontext",
+          "en": "Context"
+        },
+        "auftrag": {
+          "de": "Erläutere den Ort und das Thema.",
+          "en": "Introduce the place and topic."
+        },
+        "beleg": {
+          "de": "",
+          "en": ""
+        },
+        "grafik": "",
+        "aktionen": []
+      },
+      {
+        "id": "beobachtung",
+        "titel": {
+          "de": "Beobachten",
+          "en": "Observe"
+        },
+        "auftrag": {
+          "de": "Lege fest, worauf die Teilnehmenden achten sollen.",
+          "en": "State what participants should look for."
+        },
+        "beleg": {
+          "de": "",
+          "en": ""
+        },
+        "grafik": "",
+        "aktionen": []
+      },
+      {
+        "id": "abschluss",
+        "titel": {
+          "de": "Einordnung",
+          "en": "Interpretation"
+        },
+        "auftrag": {
+          "de": "Wähle eine Frage, mit der Beobachtungen eingeordnet werden.",
+          "en": "Choose a question to help interpret the observations."
+        },
+        "beleg": {
+          "de": "",
+          "en": ""
+        },
+        "grafik": "",
+        "aktionen": []
+      }
+    ]
+  },
+  "beteiligung": {
+    "titel": {
+      "de": "Orte gemeinsam beurteilen",
+      "en": "Assess places together"
+    },
+    "einleitung": {
+      "de": "Beschreibe die Entscheidungsfrage, den Gegenstand und den Handlungsspielraum.",
+      "en": "Describe the decision, the subject and what participants can influence."
+    },
+    "schritte": [
+      {
+        "id": "ausgangslage",
+        "titel": {
+          "de": "Ausgangslage",
+          "en": "Background"
+        },
+        "auftrag": {
+          "de": "Erkläre Anlass, Ort und den Stand der Entscheidung.",
+          "en": "Explain the reason, the site and the current stage of the decision."
+        },
+        "beleg": {
+          "de": "",
+          "en": ""
+        },
+        "grafik": "",
+        "aktionen": []
+      },
+      {
+        "id": "perspektiven",
+        "titel": {
+          "de": "Perspektiven",
+          "en": "Perspectives"
+        },
+        "auftrag": {
+          "de": "Formuliere, welche Erfahrungen, Orte und Sichtweisen berücksichtigt werden sollen.",
+          "en": "Specify which experiences, places and viewpoints should be considered."
+        },
+        "beleg": {
+          "de": "",
+          "en": ""
+        },
+        "grafik": "",
+        "aktionen": []
+      },
+      {
+        "id": "beitrag",
+        "titel": {
+          "de": "Beitrag festhalten",
+          "en": "Record a contribution"
+        },
+        "auftrag": {
+          "de": "Bitte um eine begründete Einschätzung oder einen Vorschlag.",
+          "en": "Invite a reasoned view or proposal."
+        },
+        "beleg": {
+          "de": "Ort, Anliegen und Begründung sind festgehalten.",
+          "en": "The place, concern and reason are recorded."
+        },
+        "grafik": "",
+        "aktionen": []
+      }
+    ]
+  },
+  "forschungsfrage": {
+    "titel": {
+      "de": "Fragestellung untersuchen",
+      "en": "Investigate a question"
+    },
+    "einleitung": {
+      "de": "Formuliere die zu untersuchende Frage und grenze das Untersuchungsgebiet ein.",
+      "en": "Set out the question and define the study area."
+    },
+    "schritte": [
+      {
+        "id": "frage",
+        "titel": {
+          "de": "Fragestellung und Annahmen",
+          "en": "Question and assumptions"
+        },
+        "auftrag": {
+          "de": "Beschreibe die Frage, die zu vergleichenden Bedingungen und deine Annahmen.",
+          "en": "Describe the question, comparison conditions and assumptions."
+        },
+        "beleg": {
+          "de": "",
+          "en": ""
+        },
+        "grafik": "",
+        "aktionen": []
+      },
+      {
+        "id": "methode",
+        "titel": {
+          "de": "Daten und Vorgehen",
+          "en": "Data and method"
+        },
+        "auftrag": {
+          "de": "Lege Daten, Auswertebereich, Zeitbezug und Vergleichsregel fest.",
+          "en": "Define the data, evaluation area, timing and comparison rule."
+        },
+        "beleg": {
+          "de": "Die Auswertung kann anhand der Angaben nachvollzogen werden.",
+          "en": "The information is sufficient to trace the analysis."
+        },
+        "grafik": "",
+        "aktionen": []
+      },
+      {
+        "id": "befund",
+        "titel": {
+          "de": "Befund und Grenzen",
+          "en": "Findings and limitations"
+        },
+        "auftrag": {
+          "de": "Stelle Befunde dar und erkläre, für welche Bedingungen sie gelten.",
+          "en": "Report the findings and state the conditions under which they apply."
+        },
+        "beleg": {
+          "de": "Befund und Aussagegrenze sind dokumentiert.",
+          "en": "The findings and their scope are documented."
+        },
+        "grafik": "",
+        "aktionen": []
+      }
+    ]
+  },
+  "hotspot": {
+    "titel": {
+      "de": "Vom Hotspot zur Maßnahme",
+      "en": "From hotspot to intervention"
+    },
+    "einleitung": {
+      "de": "Abschluss des Themenblocks Hitze in einer Sitzung: Übertrage eure Satellitenanalyse auf einen Marburger Beispielort (Liebigstraße oder Steinmühle). Pflicht sind die fünf Denk- und Dokumentationsschritte. Kartenaktionen sind Hilfen; neue Simulationen sind keine Voraussetzung. Ergebnisse werden nur verwendet, wenn passende Oberflächenfälle vorliegen.",
+      "en": "Finish the unit on heat in one session. Apply your satellite analysis to a sample site in Marburg (Liebigstraße or Steinmühle). Complete the five reasoning and documentation steps. The map tools are optional aids. You can complete the lesson using existing runs. Use model results only when suitable surface-mode cases are available."
+    },
+    "schritte": [
+      {
+        "id": "hotspot",
+        "titel": {
+          "de": "Hotspot → Frage",
+          "en": "Hotspot → question"
+        },
+        "auftrag": {
+          "de": "Pflicht: Wähle einen auffälligen Bereich eurer Satelliten-LST-Karte. Notiere Ort und Datenbezug: bei einer Szene Aufnahmedatum und Tageszeit, beim Sommermittel den Zeitraum und die Zahl gültiger Beobachtungen. Übertrage die Lage auf den Beispielort und formuliere eine Frage: Warum wird diese Oberfläche heiß? LST beschreibt die vom Satelliten erfasste Oberflächentemperatur; sie ist weder Lufttemperatur noch ein Maß der menschlichen Wärmebelastung.",
+          "en": "Required: Select a striking area on your satellite LST map. Record the location and the time basis of the data. For a single scene, record the acquisition date and time of day. For a summer mean, record the period and the number of valid observations. Relate the location to the sample site and ask a question: why does this surface get hot? LST is surface temperature measured by the satellite. Air temperature and human heat stress are separate quantities."
+        },
+        "beleg": {
+          "de": "Ort und Zeitbezug sind genannt; Beobachtung und offene Frage sind getrennt. Bei anderem Beispielort ist die Übertragung ausdrücklich als Analogie gekennzeichnet.",
+          "en": "Identify the location and time basis. Keep the observation and the open question distinct. If you use a different sample site, explicitly state that the comparison is an analogy."
+        },
+        "grafik": "oberflaeche",
+        "aktionen": [
+          "ansehen"
+        ]
+      },
+      {
+        "id": "hypothese",
+        "titel": {
+          "de": "Hypothese → Prozess",
+          "en": "Hypothesis → process"
+        },
+        "auftrag": {
+          "de": "Pflicht: Formuliere eine überprüfbare Hypothese zu Material, Sonneneinstrahlung, Schatten oder Wasserverfügbarkeit. Erkläre die erwartete Wirkung mit Strahlung, Wärmespeicherung und Verdunstung. Prüfe auf der Karte, was das Modell tatsächlich enthält. Das vereinfachte Modell reproduziert eure Satellitenaufnahme nicht automatisch.",
+          "en": "Required: Formulate a testable hypothesis about material, sunlight, shade or water availability. Explain the expected effect in terms of radiation, heat storage and evaporation. Use the map to check what the model includes. The simplified model does not automatically reproduce the satellite observation."
+        },
+        "beleg": {
+          "de": "Eine Ursache und ein physikalischer Wirkungsweg sind genannt; mindestens eine fehlende oder angenommene Modelleingabe ist benannt.",
+          "en": "Identify one cause and one physical mechanism, and name at least one missing or assumed model input."
+        },
+        "grafik": "bilanz",
+        "aktionen": [
+          "ansehen"
+        ]
+      },
+      {
+        "id": "massnahme",
+        "titel": {
+          "de": "Eine Maßnahme",
+          "en": "One intervention"
+        },
+        "auftrag": {
+          "de": "Pflicht: Entscheide dich für genau eine Maßnahme: Baum für Schatten oder entsiegelte Fläche für veränderte Speicherung und mögliche Verdunstung. Beschreibe Lage und erwartete Wirkung. Optional: Setze sie auf der Karte in einer eigenen Szenariokopie. Vergleiche bei gleichem Wetter, Datum, Zeitfenster und Modellgitter; ändere nicht gleichzeitig das Wetter. Verdunstung setzt verfügbares Wasser voraus.",
+          "en": "Required: Choose exactly one intervention: a tree for shade or an unsealed area to change heat storage and allow evaporation. Describe its location and expected effect. Optionally, draw it on the map in your own copy of the scenario. Compare cases with the same weather, date, time window and grid. Keep the weather fixed. Evaporation requires available water."
+        },
+        "beleg": {
+          "de": "Eine Maßnahme ist räumlich beschrieben, ihre Wirkung begründet und die konstant zu haltenden Bedingungen sind festgehalten. Digitalisieren ist optional.",
+          "en": "Describe one intervention and its location, explain its expected effect and record the conditions to keep fixed. Drawing the intervention is optional."
+        },
+        "grafik": "baum",
+        "aktionen": [
+          "baum",
+          "rechteck"
+        ]
+      },
+      {
+        "id": "befund",
+        "titel": {
+          "de": "Befund oder Prognose",
+          "en": "Finding or prediction"
+        },
+        "auftrag": {
+          "de": "Pflicht: Prüfe, ob ein passendes Ist-/Maßnahmenpaar im Oberflächenmodus vorhanden ist. Falls ja: Vergleiche zur gleichen Uhrzeit Oberflächentemperatur und mittlere Strahlungstemperatur (Tₘᵣₜ); notiere Ort, Größe, Einheit und Richtung der Differenz. Falls nein: Dokumentiere deine erwartete Wirkung ausdrücklich als Prognose und den fehlenden Modellvergleich. Für den Kurs keinen neuen Lauf abwarten. Im Oberflächenmodus sind Luft und Wind vorgegeben; eine berechnete Luftabkühlung lässt sich daraus nicht ableiten.",
+          "en": "Required: Check whether a suitable baseline–intervention pair exists in surface mode. If it does, compare surface temperature and mean radiant temperature (Tₘᵣₜ) at the same time. Record the location, quantity, unit and direction of the difference. Otherwise, record your expected effect explicitly as a prediction and note that a model comparison is unavailable. Continue the lesson without waiting for a new run. Surface mode uses prescribed air and wind, so the results cannot establish modelled air cooling."
+        },
+        "beleg": {
+          "de": "Ein tatsächlicher Modellbefund mit Fall- und Zeitbezug oder eine klar bezeichnete, noch ungeprüfte Prognose liegt vor. LST, Tₘᵣₜ und Lufttemperatur sind unterschieden.",
+          "en": "Record either an actual model finding with its case and time or a clearly labelled untested prediction. Distinguish LST, Tₘᵣₜ and air temperature."
+        },
+        "grafik": "mrt",
+        "aktionen": [
+          "vergleichen"
+        ]
+      },
+      {
+        "id": "urteil",
+        "titel": {
+          "de": "Urteil → Grenzen",
+          "en": "Judgement → limitations"
+        },
+        "auftrag": {
+          "de": "Pflicht: Beantworte deine Ausgangsfrage in wenigen Sätzen. Trenne Satellitenbeobachtung, physikalische Hypothese und gegebenenfalls Modellbefund. Nenne zwei Grenzen, etwa wolkenlosen Idealtag, vorgegebene Luft/Wind, Bodenfeuchte, Zeitpunkt oder vereinfachte Geometrie. Welche zusätzliche Beobachtung könnte deine Erklärung prüfen? Lade die Lernnotiz als Ergebnis herunter. Optional außerhalb der Sitzung: LES als Hausaufgabe vertiefen; sie ist hier nicht freigeschaltet.",
+          "en": "Required: Answer your initial question in a few sentences. Distinguish satellite observations, physical hypotheses and any model findings. Name two limitations, such as an idealised clear day, prescribed air and wind, soil moisture, time of day or simplified geometry. What additional observation could test your explanation? Download the learning note as your result. Optional homework: explore LES in more depth. LES is disabled in this lesson."
+        },
+        "beleg": {
+          "de": "Eine begründete Antwort, zwei Grenzen und ein Prüfangebot sind notiert; die Lernnotiz unterscheidet Messung, Prognose und Modellrechnung.",
+          "en": "Record a reasoned answer, two limitations and a way to test your explanation. Distinguish measurements, predictions and model results in the learning note."
+        },
+        "grafik": "luft",
+        "aktionen": []
+      }
+    ]
+  },
+  "schulhof_kartieren": {
+    "titel": {
+      "de": "Lernpfad Schulhof",
+      "en": "Schoolyard mapping guide"
+    },
+    "einleitung": {
+      "de": "Zeichne den bestehenden Schulhof anhand des Luftbilds nach. Prüfe die Kartierung auf der Karte und halte unsichere Angaben in der Lernnotiz fest.",
+      "en": "Trace the existing schoolyard from the aerial image. Review your mapping on the map and record uncertainty in your learning notes."
+    },
+    "schritte": [
+      {
+        "id": "extent",
+        "titel": {
+          "de": "Mittelpunkt und Gebiet",
+          "en": "Centre and study area"
+        },
+        "auftrag": {
+          "de": "Bestimme den Mittelpunkt des Schulhofs in einer Karte. Trage beim Anlegen Breitengrad und Längengrad in WGS84-Dezimalgrad ein. Wähle die volle Breite und Länge so, dass Hof, Gebäudekanten und relevante Bäume im Raster liegen.",
+          "en": "Find the centre of the schoolyard on a map. Enter latitude and longitude in WGS84 decimal degrees. Set the full width and length so the yard, building edges and relevant trees fit inside the grid."
+        },
+        "beleg": {
+          "de": "Die Schulanlage liegt im gewählten Ausschnitt. Mittelpunkt und Ausdehnung in Metern sind in der Lernnotiz festgehalten.",
+          "en": "The school grounds fit in the selected area. The centre and dimensions in metres are recorded in the learning notes."
+        },
+        "grafik": "",
+        "aktionen": []
+      },
+      {
+        "id": "aerial",
+        "titel": {
+          "de": "Luftbild ausrichten und lesen",
+          "en": "Read the aerial image"
+        },
+        "auftrag": {
+          "de": "Blende das Luftbild ein und stelle die Deckkraft so ein, dass du Bild und Modellraster erkennst. Suche zwei bekannte Merkmale, etwa eine Gebäudeecke und einen Weg. Prüfe die Quelle unter der Karte und notiere erkennbare Änderungen seit der Aufnahme.",
+          "en": "Show the aerial image and adjust opacity until you can see both the image and the model grid. Find two familiar features, such as a building corner and a path. Check the source below the map and note visible changes since the image was taken."
+        },
+        "beleg": {
+          "de": "Zwei Merkmale und die Bildquelle sind benannt. Unklare Stellen sind für eine spätere Prüfung markiert.",
+          "en": "You have identified two features and the imagery source. Areas of uncertainty are recorded for later review."
+        },
+        "grafik": "",
+        "aktionen": []
+      },
+      {
+        "id": "trace",
+        "titel": {
+          "de": "Schulhof nachzeichnen",
+          "en": "Trace the schoolyard"
+        },
+        "auftrag": {
+          "de": "Wähle das Szenario kartierung und öffne Maßnahmen. Zeichne Gebäudegrundrisse, unterscheide befestigte und begrünte Flächen und setze erkennbare Bäume. Gebäudehöhen und Baummaße brauchen eine zusätzliche Quelle oder eine dokumentierte Schätzung.",
+          "en": "Select the kartierung scenario and open Interventions. Trace building footprints, distinguish paved and planted surfaces, and place visible trees. Building heights and tree dimensions need a separate source or a documented estimate."
+        },
+        "beleg": {
+          "de": "Beläge, vorhandene Gebäude und sichtbare Bäume sind soweit bekannt eingezeichnet. Unsichere Maße und Flächen sind notiert.",
+          "en": "Surfaces, existing buildings and visible trees are mapped where known. Uncertain dimensions and areas are recorded."
+        },
+        "grafik": "",
+        "aktionen": []
+      },
+      {
+        "id": "check",
+        "titel": {
+          "de": "Kartierung kontrollieren",
+          "en": "Review the mapping"
+        },
+        "auftrag": {
+          "de": "Blende das Luftbild kurz aus. Prüfe in der Materialansicht die Flächen und lies mit dem Zeiger Boden und Vegetation ab. Vergleiche anschließend mit dem Luftbild und korrigiere auffällige Grenzen.",
+          "en": "Hide the aerial image for a moment. Inspect surfaces in the material view and use the pointer to read ground cover and vegetation. Then compare against the aerial image and correct any mismatched boundaries."
+        },
+        "beleg": {
+          "de": "Kartierte und nur angenommene Bereiche sind unterschieden. Die Lernnotiz ist heruntergeladen, die Variante bei Bedarf als JSON gesichert.",
+          "en": "Mapped and assumed areas are distinguished. You have downloaded your learning notes and, if needed, exported the variant as JSON."
+        },
+        "grafik": "",
+        "aktionen": []
+      }
+    ]
+  },
+  "schulhof_hitze": {
+    "titel": {
+      "de": "Wo verändert Rasen die Hitze?",
+      "en": "Where does grass change heat exposure?"
+    },
+    "einleitung": {
+      "de": "Untersucht eine Entsiegelung mit einem vorbereiteten Ist-/Maßnahmenpaar. Der Vergleich nutzt gespeicherte Ergebnisse.",
+      "en": "Investigate the removal of paving with a prepared baseline and intervention pair. The comparison uses stored results."
+    },
+    "schritte": [
+      {
+        "id": "ort",
+        "titel": {
+          "de": "Ort und Frage",
+          "en": "Place and question"
+        },
+        "grafik": "",
+        "aktionen": [
+          "ansehen"
+        ],
+        "auftrag": {
+          "de": "Markiert eine Stelle, an der ihr in der Pause sitzen würdet. Welche Fläche betrachtet ihr, und wie könnte der Untergrund dort die Wärme beeinflussen?",
+          "en": "Choose a place where you might sit during a break. What surface are you looking at, and how might it affect the heat there?"
+        },
+        "beleg": {
+          "de": "Ein Ort, sein Untergrund und eine prüfbare Frage sind notiert.",
+          "en": "You have recorded the location, its surface and a testable question."
+        }
+      },
+      {
+        "id": "erwartung",
+        "titel": {
+          "de": "Eine Erwartung begründen",
+          "en": "Give a reason for your prediction"
+        },
+        "grafik": "oberflaeche",
+        "aktionen": [],
+        "auftrag": {
+          "de": "Sagt voraus, wie sich die Oberflächentemperatur ändert, wenn Pflaster durch Rasen ersetzt wird. Welche Rolle könnten Wärmespeicherung und Wasser spielen?",
+          "en": "Predict how surface temperature might change when paving is replaced by grass. How might heat storage and water matter?"
+        },
+        "beleg": {
+          "de": "Eure Prognose nennt die Größe, die erwartete Richtung und einen physikalischen Grund.",
+          "en": "Your prediction gives the quantity, expected direction and a physical reason."
+        }
+      },
+      {
+        "id": "vergleich",
+        "titel": {
+          "de": "Ist und Maßnahme vergleichen",
+          "en": "Compare baseline and intervention"
+        },
+        "grafik": "mrt",
+        "aktionen": [
+          "vergleichen"
+        ],
+        "auftrag": {
+          "de": "Lest im Vergleich zur gleichen Modellortszeit die Oberflächentemperatur an einer Stelle innerhalb und einer Stelle außerhalb der Maßnahme ab. Haltet die Einheit und die Richtung fest.",
+          "en": "At the same local model time, read the surface temperature inside and outside the intervention area. Record the unit and direction."
+        },
+        "beleg": {
+          "de": "Zwei Stellen, die Uhrzeit und die beiden Differenzen mit Einheit sind genannt.",
+          "en": "You have listed two locations, the time and both differences with their units."
+        }
+      },
+      {
+        "id": "urteil",
+        "titel": {
+          "de": "Antwort und Grenze",
+          "en": "Answer and limitation"
+        },
+        "grafik": "luft",
+        "aktionen": [],
+        "auftrag": {
+          "de": "Vergleicht Befund und Erwartung. Legt dar, welche offene Frage ihr mit einem Thermometer oder einer weiteren Rechnung untersuchen würdet.",
+          "en": "Compare the finding with your prediction. Identify an open question you could investigate with a thermometer or another simulation."
+        },
+        "beleg": {
+          "de": "Eure Antwort bezieht sich auf das Laufpaar und unterscheidet Oberflächen- von Lufttemperatur.",
+          "en": "Your answer refers to the run pair and distinguishes surface temperature from air temperature."
+        }
+      }
+    ]
+  }
+}

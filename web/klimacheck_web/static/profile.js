@@ -13,7 +13,7 @@ var KCProfil = (() => {
  function weg(el,an){if(el)el.classList.toggle('profil-weg',!!an)}
  function darstellung(wunsch){if(!stand)return false;const d=stand.profil.darstellung;return (stand.admin||d.wechsel)&&wunsch!==null?wunsch:d.modus==='ausfuehrlich'}
  function kartentitel(){const d=stand?.profil.darstellung;return d?.kartentitel??(d?.ablauf==='entdecken'?'schoolyard':'study_area')}
- function hatLernpfad(){return stand?.profil.darstellung.assistent?.lernmodus===true}
+ function hatLernpfad(){return !!stand?.lernpfad||stand?.profil.darstellung.assistent?.lernmodus===true}
  function werkzeug(w){return w==='info'||(stand?.szenarioschutz===1&&recht('szenarien_bearbeiten')&&auswahl('werkzeuge',werkzeuge[w]))}
  function groesse(g){return auswahl('auswertungen',gruppe(g))}
  function gefuehrt(){return !!(aktiv()&&!stand.offen)}

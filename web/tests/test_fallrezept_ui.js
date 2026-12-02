@@ -51,3 +51,29 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
  assert.equal(ereignisse.length,2,'Unpassende Paare dürfen keine Ergebnisabfrage auslösen');
  console.log('Lernpfad-UI: vorhandene Paare, fehlende Ergebnisse und unpassende Metadaten geprüft');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+/* The same bilingual source round-trips between the form and the Markdown editor. */
+{
+ const ctx=vm.createContext({});
+ const root=__dirname+'/../klimacheck_web';
+ vm.runInContext(fs.readFileSync(root+'/static/lernpfade.js','utf8'),ctx);
+ const source=JSON.parse(fs.readFileSync(root+'/lernpfade.json','utf8')).schulhof_hitze;
+ const {markdown,markdownLesen}=ctx.KCLernpfade;
+ const graphics=['','mrt','oberflaeche','luft'];
+ const format=markdown(source);
+ const results=markdownLesen(format,source,graphics);
+ assert.deepEqual(JSON.parse(JSON.stringify(results)),source);
+ assert.throws(()=>markdownLesen(format.replace('## ort: Place and question','## falsche_id: Place and question'),source,graphics),{code:'md_order'});
+ assert.throws(()=>markdownLesen(format.replace('> Aktionen: vergleichen','> Aktionen: arbitrary'),source,graphics),{code:'md_action'});
+ const alternative=format.replace('Untersucht eine Entsiegelung','**Untersucht** eine Entsiegelung');
+ assert.match(markdownLesen(alternative,source,graphics).einleitung.de,/^\*\*Untersucht\*\*/);
+ for(const lang of ['de','en']){
+  const name=lang.toUpperCase();
+  const draft=markdownLesen('# '+name+': Tabulaland\n\n## ort: Standorte\n> Aktionen: ansehen\n\nBeschreibe die Standorte.',source,graphics);
+  assert.equal(draft.titel[lang],'Tabulaland');
+  assert.equal(ctx.KCLernpfade.text(draft.titel),'Tabulaland');
+  assert.deepEqual(Array.from(draft.schritte[0].aktionen),['ansehen']);
+  assert.deepEqual(JSON.parse(JSON.stringify(markdownLesen(markdown(draft),draft,graphics))),JSON.parse(JSON.stringify(draft)));
+ }
+ console.log('Lernpfad-Markdown: Ein- und zweisprachiger Rundlauf und ungültige Zuordnungen geprüft.');
+}

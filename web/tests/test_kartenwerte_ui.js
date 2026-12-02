@@ -40,7 +40,7 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
  fallback=false;await assert.rejects(K.kopieren('gesperrt'),/Zwischenablage/);
  // Ergebnisfelder: analytische Zellmitten, Norden oben, Differenz in K und Null erhalten.
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),a=html.indexOf('function kartenProbe('),b=html.indexOf('function zelle(',a);
- Object.assign(c,{faelle:[{fall:'f',dx_m:2}],Z:{zelle_m:1},katalogEintrag:()=>({einheit:'°C'}),diffAn:()=>true,uhr:v=>String(v),nullzeit:()=>9});
+ Object.assign(c,{faelle:[{fall:'f',dx_m:2}],Z:{zelle_m:1},istRohausgabe:g=>g.startsWith('roh|'),katalogEintrag:()=>({einheit:'°C'}),diffAn:()=>true,uhr:v=>String(v),nullzeit:()=>9});
  vm.runInContext(html.slice(a,b),c);
  const e={fall:'f',titel:'T',g:'ta',zeit_s:3600,feld:[[30,31],[32,null]],differenz:[[1,2],[3,null]]};
  const q=c.kartenProbe(e,{i:0,j:1});assert.equal(q.position.X,3);assert.equal(q.position.Y,3);assert.equal(q.werte[0].einheit,'K');assert.equal(q.werte[0].wert,2);
@@ -127,12 +127,20 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
  const lernStart=html.indexOf("$('schulhoflernpfad').onclick"),lernEnd=html.indexOf("$('falleinstellen').onclick",lernStart);
  let lernpfad;
  dom.schulhoflernpfad={};
- Object.assign(c,{KCProfil:{aktuell:()=>({})},KCFallformular:{lernpfadOeffnen:(ctx,cfg)=>{lernpfad=cfg}}});
- vm.runInContext(html.slice(lernStart,lernEnd),c);dom.schulhoflernpfad.onclick();
+ const kartieren=JSON.parse(fs.readFileSync(path.join(root,'../lernpfade.json'),'utf8')).schulhof_kartieren;
+ vm.runInContext(fs.readFileSync(path.join(root,'lernpfade.js'),'utf8'),c);
+ Object.assign(c,{api:async route=>{assert.equal(route,'/api/lernpfad/kartieren');return kartieren},
+  KCProfil:{aktuell:()=>({})},KCFallformular:{lernpfadOeffnen:(ctx,cfg)=>{lernpfad=cfg}}});
+ vm.runInContext(html.slice(lernStart,lernEnd),c);await dom.schulhoflernpfad.onclick();
  assert.equal(lernpfad.schritte.length,4);
  for(const lang of ['de','en']){
   const katalogTexte=katalog(lang);
-  for(const key of [lernpfad.titel,lernpfad.einleitung,...lernpfad.schritte.flatMap(s=>[s.titel,s.text,s.abschluss])])assert(katalogTexte[key],key);
+  assert.equal(lernpfad.titel[lang],katalogTexte['ui.school_mapping.learning_path']);
+  for(const s of lernpfad.schritte){
+   assert.equal(s.titel[lang],katalogTexte['ui.school_mapping.'+s.baustein+'.title']);
+   assert.equal(s.text[lang],katalogTexte['ui.school_mapping.'+s.baustein+'.task']);
+   assert.equal(s.abschluss[lang],katalogTexte['ui.school_mapping.'+s.baustein+'.done']);
+  }
  }
  console.log('Kartenwerte, Clipboard/LAN-Fallback und Luftbildschalter mit Abruf nach dem Kartenstart geprüft.');
 })().catch(e=>{console.error(e);process.exitCode=1});

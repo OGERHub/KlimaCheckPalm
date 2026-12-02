@@ -16,30 +16,13 @@ Details: [Direktlink](netzbetrieb.md#direktlink-zur-anmeldung).
 
 ## Eigenen Lernpfad zusammenstellen
 
-**Admin → Profile → Assistent** öffnet den Formularbaukasten. Zuerst ein Profil
-kopieren, damit die vorhandenen Abläufe erhalten bleiben. Dann **Eigenen Lernpfad
-verwenden** einschalten und im Formular bearbeiten:
+Unter [**Admin → Lernpfade**](#eigenständige-lernpfade) eigene Inhalte anlegen,
+bearbeiten oder importieren. **Profile → Lernpfad zuordnen** verbindet einen
+gespeicherten Pfad mit einem Projekt und bei Bedarf mit einem Laufpaar.
 
-1. Fenstertitel und Einleitung beziehungsweise Aufgabenstellung eingeben.
-2. Die gewünschten vorhandenen Bausteine ankreuzen: Modell, Wetter und Rechnung.
-   Mit den Auf-/Ab-Knöpfen die Reihenfolge verändern. Überblick bleibt am Anfang,
-   Prüfen und Speichern am Ende.
-3. Je Schritt die Beschriftung und den Erklärungstext eingeben; eine vorhandene
-   Erklärgrafik aus der Auswahlliste wählen und deren Vorschau prüfen.
-4. Unter **Feldbeschriftungen anpassen** bei Bedarf eigene Begriffe verwenden,
-   etwa „Unser Messtag“. Leere Felder verwenden die Standardbeschriftung.
-   Einheiten der Eingabefelder bleiben erhalten.
-5. **Speichern und anwenden** speichert den Lernpfad mit dem Lehrprofil. Den
-   gewünschten Nutzern dieses Profil und den passenden Hof zuweisen. Nutzende
-   öffnen ihren Pfad über **Assistent**, den ersten Reiter im Bedienfenster.
-
-Die erste Fassung kombiniert die vorhandenen Formularmodule; zusätzliche
-Physikmodule, Quizarten oder beliebig wiederholte Bausteine entstehen dadurch
-nicht. Jeder vorhandene Baustein kommt höchstens einmal vor. Die Auswahl- und
-Rechteuntertabs bleiben zuständig für zugelassene Materialien, Bäume, Wetter,
-Projekte und veränderbare Rechenwerte. Eine andere Beschriftung oder Schrittfolge
-schaltet keine zusätzliche Funktion frei. Texte werden als Text angezeigt,
-Grafiken aus dem vorhandenen Katalog gewählt.
+Unter **Profile → Simulationsassistent** lässt sich die Abfolge der
+Rechenformulare und deren Beschriftung anpassen. Verfügbare Materialien,
+Bäume, Wetterlagen und Rechenrechte werden im Profil festgelegt.
 
 Unter **Darstellung → Kartentitel** stehen **Untersuchungsgebiet** und **Schulhof** zur Wahl.
 Die Einstellung heißt in der Profildatei `darstellung.kartentitel` und verwendet `study_area` oder `schoolyard`.
@@ -57,10 +40,10 @@ Prognose → Urteil und Grenzen. Der Oberflächenmodus gibt Luft und Wind vor;
 aus ihm wird keine berechnete Luftabkühlung abgeleitet. LES bleibt außerhalb
 dieses Kurspfads. Didaktische Grundlagen und Modellgrenzen: [SCIENCE](../../../SCIENCE.md).
 
-Im Admin-Baukasten **Schwebender Lernpfad** einschalten, je Schritt einen
-Arbeitsauftrag, ein **Weiter, wenn …**-Kriterium und bei Bedarf Kartenaktionen
-angeben. Alle fünf Denk-/Dokumentationsschritte sind im Kurs Pflicht;
-Digitalisieren und neue Rechnungen sind es nicht. Das Fenster ist nicht modal:
+Für einen neuen Pfad lassen sich je Schritt ein Arbeitsauftrag, ein
+**Erwartetes Ergebnis** und Kartenaktionen erfassen. Im Bachelor-Kurs sind
+alle fünf Denk- und Dokumentationsschritte vorgesehen.
+Das Fenster ist nicht modal:
 am Kopf verschieben, verkleinern und über **Lernpfad** in der Kopfzeile fortsetzen. Die Karte
 bleibt bedienbar. Notizen, aktuelle Position und eigene Häkchen bleiben beim
 Schrittwechsel und Wiederöffnen innerhalb derselben geöffneten Seite erhalten.
@@ -75,7 +58,7 @@ der erneute Klick auf **Assistent** erhalten die laufende Bearbeitung.
 
 **Als Admin testen.** Unter **Simulation planen → Lernpfad testen** einen gespeicherten
 Lernpfad wählen und **Lernpfad** anklicken. Im Profileditor führt auch
-**Assistent → Gespeicherten Lernpfad ansehen** zur Vorschau. Die
+**Lernpfad zuordnen → Gespeicherten Lernpfad ansehen** zur Vorschau. Die
 Vorschau ist sichtbar gekennzeichnet, verwendet den aktuell geöffneten Ort und
 ändert weder aktives Profil noch Projekt-/Nutzerzuordnung. Kartenänderungen
 sind darin ausgeschaltet. Normale Zugänge sehen diese Auswahl nicht; für sie
@@ -510,3 +493,72 @@ künstlichen Feldern: Adminzugriff trotz eingeschränktem Profil, UTCI/PT/Tₘ�
 fehlende und später verfügbare Ausgabezeitpunkte, aktive Wechsel, manuelles Neuladen und
 Statusabfragen ohne Kartenreload. Die Zusatzkarten sind im Expertenmodus verfügbar und
 im einfachen beziehungsweise gesperrten Modus verborgen. Kein Test startet PALM.
+
+## Eigenständige Lernpfade
+
+**Admin → Lernpfade** verwaltet die wiederverwendbaren Lerninhalte. Hier
+lässt sich ein neuer Pfad anlegen, aus einer Vorlage erzeugen oder
+importieren, bevor ein Profil oder ein Projekt ausgewählt wird. Vorlagen
+für Erkundung, Beteiligung und Forschung liefern eine ausfüllbare Struktur.
+Pro Schritt werden Titel, Inhalt oder Auftrag und der optionale Beleg gepflegt.
+Für einen neuen Pfad reicht Deutsch oder Englisch. Eine Übersetzung kann später ergänzt werden.
+Schritte können hinzugefügt, verschoben und entfernt werden. Die Texte werden
+vom Rechenformular getrennt verwaltet.
+
+Unter **Profile → Lernpfad zuordnen** den gespeicherten Pfad und das Projekt wählen. Für einen
+Vergleich dazu Ist- und Maßnahmenlauf wählen. Der Editor meldet das Ergebnis
+der Paarprüfung. Erst das Speichern übernimmt die Zuordnung.
+**Einer Person oder Gruppe zuordnen** weist das gespeicherte Profil einem bereits
+vorhandenen Einzel- oder Gruppenzugang zu. Weitere Projekt- und
+Szenariofreigaben gelten wie bisher. Die Vorschau verändert die Karte nicht.
+Für die Abnahme den Pfad zusätzlich mit einem Lernzugang ausführen.
+
+Vorhandene Profile mit eingebettetem Lernpfad können weiterverwendet werden.
+Bei einer neuen Zuordnung hat der eigenständige Pfad Vorrang. „Schulhof
+kartieren“ und die beiden Unterrichtsvorlagen kommen aus demselben
+Vorlagenbestand. Die Entsiegelungsaktion setzt verfügbaren Rasen voraus.
+
+### Inhalte im Formular oder als Markdown
+
+Unter **Lernpfade** wählt **Gespeicherten Pfad öffnen** einen vorhandenen
+Pfad aus. **Leer beginnen**, **Vorlagen ansehen** und **Datei importieren**
+öffnen unterschiedliche Einstiege für neue Pfade. Unter **Vorlagen ansehen**
+lassen sich Einleitung und Schritte prüfen, bevor die Vorlage als neuer Pfad
+kopiert oder als Markdown-Datei heruntergeladen wird. „Vom Hotspot zur
+Maßnahme“ ist vorausgewählt. Sein erster bebilderter Schritt öffnet sich
+in der Vorschau. Die Bilder der weiteren Schritte erscheinen beim Aufklappen.
+
+Die mitgelieferten Vorlagen liegen in
+[`web/klimacheck_web/lernpfade.json`](../../../web/klimacheck_web/lernpfade.json).
+Eine Kopie ist ein eigener Pfad. **Pfad speichern** legt ihn unter `lernpfade`
+in der mit `KC_PROFILE` gewählten Profildatei ab.
+
+Im **Geführten Formular** die Inhaltssprache wählen, den **Titel des Pfads**
+eingeben und pro Schritt mindestens Titel und Inhalt schreiben. Der
+Pfadtitel erscheint nach dem Speichern als Name in der Bibliothek. Ein erwartetes
+Ergebnis, Bilder und Kartenaktionen lassen sich bei Bedarf ergänzen. Die
+Schritte zeigen ihre Titel und lassen sich umsortieren.
+
+Im **Markdown**-Editor lassen sich alle Schritte auf einmal bearbeiten.
+Die Formatierleiste fügt Fett- und Kursivschrift, Listen und Links ein.
+Überschriften, Formatierungen und Links werden im Quelltext farbig markiert.
+Die Hilfe am Datei-Import zeigt die Struktur und bietet eine gültige
+Beispieldatei zum Download. Der Pfad beginnt mit `# DE: Titel` oder
+`# EN: Title`, ein Schritt mit `## kennung: Schritttitel`. Bei einer
+Übersetzung stimmen Kennungen und Reihenfolge der Schritte überein.
+`### Beleg` beziehungsweise `### Evidence` kennzeichnet bei Bedarf das
+erwartete Arbeitsprodukt. Bilder im portierten Markdown verweisen auf
+die Bildablage der jeweiligen Installation.
+
+Eigene PNG- und JPEG-Dateien können als Schrittgrafik hochgeladen werden.
+Im Markdown-Editor setzt der Upload an der Cursorposition eine Bildreferenz
+ein. Den Alternativtext dort konkretisieren. Beim Upload wird das Bild als
+PNG ohne Quellmetadaten im Datenordner abgelegt. Das Profil muss dem Zugang
+zugewiesen sein und das Lernprojekt erreichbar sein, damit sein Kursbild
+angezeigt wird.
+
+Der **Simulationsassistent** steuert die Schrittabfolge der Fallrezeptmaske.
+Die neue Lehrinhaltsverwaltung ändert weder Rechenvorgaben noch Zugangsrechte.
+Beim Zuweisen eines Profils prüft **Einer Person oder Gruppe zuordnen** die
+Sichtbarkeit des Kursprojekts und der beiden Läufe für den ausgewählten
+Zugang. **Ansicht als gewählter Zugang** öffnet die schreibgeschützte Nutzersicht.

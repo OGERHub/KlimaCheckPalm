@@ -23,7 +23,7 @@ from klimacheck_core.fallrezept import RECHNUNGSFELDER
 from klimacheck_core.meldungen import Laufzeitfehler, Meldung
 from klimacheck_core.szenario import PALMBAUMFELDER
 
-from . import wertelisten
+from . import lernpfade, wertelisten
 
 REPO = Path(__file__).resolve().parents[2]
 ASSISTENT_SCHRITTE = {"ueberblick", "modell", "wetter", "rechnung", "pruefen"}
@@ -205,11 +205,15 @@ def assistent_pruefen(a):
 
 def pruefe(d):
     """Strenges Schema; unbekannte Schlüssel und nicht endliche Zahlen ablehnen."""
-    _objekt(d, ("version", "aktiv", "profile"), "Konfiguration")
+    _objekt(d, ("version", "aktiv", "profile") + (("lernpfade",) if isinstance(d, dict) and "lernpfade" in d else ()), "Konfiguration")
     if type(d["version"]) is not int or d["version"] != 1 or not isinstance(d["profile"], dict) or not d["profile"]:
         raise Strukturfehler("version = 1 und mindestens ein Profil nötig")
     if not isinstance(d["aktiv"], str) or d["aktiv"] not in d["profile"]:
         raise Meldung("msg.teaching_profile.active_missing", "Aktives Profil fehlt")
+    try:
+        pfade = lernpfade.vorlagen() | lernpfade.pruefen(d.get("lernpfade", {}))
+    except ValueError as e:
+        raise Strukturfehler(str(e)) from e
     for name, p in d["profile"].items():
         if not re.fullmatch(r"[a-z0-9_]{1,32}", name):
             raise Meldung("msg.teaching_profile.profile_id_invalid", "Profilkennung: 1–32 Zeichen a–z, 0–9, _", max_length=32)
@@ -217,8 +221,13 @@ def pruefe(d):
         if not isinstance(p["titel"], str) or not 1 <= len(p["titel"]) <= 200:
             raise Meldung("msg.teaching_profile.title_length", f"{name}: Titel nötig (bis 200 Zeichen)", profile_id=name, max_length=200)
         a, u, r = p["darstellung"], p["unterricht"], p["rechnung"]
-        _objekt(a, ("modus", "wechsel") + tuple(k for k in ("ablauf", "assistent", "kartentitel") if k in a),
+        _objekt(a, ("modus", "wechsel") + tuple(k for k in ("ablauf", "assistent", "kartentitel", "lernpfad") if k in a),
                 name + ".darstellung")
+        if "lernpfad" in a:
+            try:
+                lernpfade.zuordnung_pruefen(a["lernpfad"], pfade)
+            except ValueError as e:
+                raise Strukturfehler(f"{name}: {e}") from e
         if a.get("kartentitel", "study_area") not in ("study_area", "schoolyard"):
             raise Meldung("msg.common.value_not_allowed", "Unbekannter Kartentitel", field="profile.map_title",
                           value=a["kartentitel"], allowed=["study_area", "schoolyard"])
