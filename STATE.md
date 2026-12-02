@@ -44,7 +44,7 @@ und gezielte Wiederholungstests abgesichert.
 
 Die Karten-API prüft vor Zellendifferenzen die gespeicherten Kerngitter. Der API-Test mit synthetischen
 NetCDF-Ausgaben prüft gleich liegende, versetzte und gedrehte Gitter sowie abweichende oder fehlende
-Raumbezüge. Die Zeitpaarung im Karten-, Berichts- und Exportvergleich bleibt offen.
+Raumbezüge. Der Vergleichsbericht rechnet Ist − Soll, paart nach Ausgabeindex und zeigt beide Ortszeiten. In den Karten wählen Nutzende die Läufe interaktiv.
 
 Schemaversion 4 ergänzt die Laufmappe. Deutsch und Englisch entstehen beim Ablegen aus demselben JSON mit Paketstand, Wetterherkunft, Materialien und Ausgaben. Die vorhandenen Referenzläufe `kc_liebig_ist_3` und `kc_steinmuehle_ist_ofl_3` wurden erneut als Berichtspakete erzeugt und anhand ihrer Manifeste geprüft. [Laufmappe im Berichtsvertrag](spec/run-report.md#laufmappe) · [Referenzläufe](docs/i18n/roadmap-schicht-3.md#folge-ticket--laufmappe)
 
@@ -52,7 +52,7 @@ Stand 23.11.2026, Branch `i18n/einzelbericht`. Schemaversion 3: Oberflächentemp
 
 Beim Ablegen eines fertigen Einzel- oder Batchlaufs entsteht das geprüfte Paket aus JSON, DE-HTML, EN-HTML und Manifest. Webabruf und Ergebnis-ZIP lesen das Paket in der Ablage. Bei einem Berichtsfehler kann die Ablage wiederholt werden. Altberichte bleiben über ihre vorhandenen Pfade abrufbar. [Ablage und Webabruf](spec/run-report.md#bericht-beim-ablegen)
 
-Der QGIS-Analyseexport erzeugt zweisprachige GeoTIFF-Titel, sprachneutrale Bandnamen und eine README in der Oberflächensprache. Messpunkte und Zeitreihen haben englische Datei- und Feldnamen. Mit den beiden Referenzläufen wurden die Raster und der Messpunkt-Layer in QGIS geladen. Der gemeinsame Vergleichsvertrag für Berichte und Karten bleibt offen. [QGIS-Abnahme](docs/i18n/pruefung-10-exporte-qgis.md#ebenen-und-qgis-öffnungstest) · [Roadmap](docs/i18n/roadmap-schicht-3.md)
+Der QGIS-Analyseexport erzeugt zweisprachige GeoTIFF-Titel, sprachneutrale Bandnamen und eine README in der Oberflächensprache. Messpunkte und Zeitreihen haben englische Datei- und Feldnamen. Mit den beiden Referenzläufen wurden die Raster und der Messpunkt-Layer in QGIS geladen. Die Rechenrichtungen und Zeitzuordnungen sind je Ausgabe dokumentiert. [QGIS-Abnahme](docs/i18n/pruefung-10-exporte-qgis.md#ebenen-und-qgis-öffnungstest) · [Roadmap](docs/i18n/roadmap-schicht-3.md)
 
 ## Oberflächensprache 1.1 (Schicht 1)
 

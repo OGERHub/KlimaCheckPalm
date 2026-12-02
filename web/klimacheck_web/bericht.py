@@ -1,6 +1,7 @@
 """Lauf- und Vergleichsbericht eines PALM-Falls (docs/auswertung-konzept.md).
 
-    python -m klimacheck_web.bericht <fall> [--vergleich <fall_B>] [--jobs <KC_JOBS>]
+    python -m klimacheck_web.bericht <fall> [--jobs <KC_JOBS>]
+    python -m klimacheck_web.bericht <fall_ist> --vergleich <fall_soll> [--jobs <KC_JOBS>]
     python -m klimacheck_web.bericht <fall>|alle --fassung2     zweite Fassung für ältere Läufe (laufmappe.py)
 
 Schreibt einmalig in den Jobordner und überschreibt nie:
@@ -10,7 +11,7 @@ Schreibt einmalig in den Jobordner und überschreibt nie:
                                  Grenzen)
   <fall>_bericht.json            dieselben Angaben maschinenlesbar (Datenpaket)
   <fall>_bericht.sha256          Prüfsummen von HTML und JSON
-Vergleich: vergleich/<A>__<B>.html/.json/.sha256 im Jobordner von A, Kennzahlen B − A je Ausgabezeit.
+Vergleich: vergleich/<ist>__<soll>_ist_minus_soll.html/.json/.sha256 im Jobordner des Ist-Laufs.
 
 Manipulation erkennbar, nicht verhindert: Bericht und JSON enthalten die SHA-256 aller Eingaben, Ausgaben und
 Protokolle des Laufs; die .sha256-Datei die des Berichts selbst. Wer eine Datei ändert, bricht die Kette.
@@ -114,7 +115,7 @@ def kennzahlen(job: Path, fall: str) -> dict:
             continue
         art = m["art"][g]
         zeiten = m["zeiten"].get(art, [])
-        reihe, felder = [], []
+        reihe, felder = [], [None] * len(zeiten)
         for i in range(len(zeiten)):
             try:
                 f, t = e.feld(job, fall, g, i)
@@ -123,14 +124,15 @@ def kennzahlen(job: Path, fall: str) -> dict:
             s = dict(statistik(f), index=i, zeit_s=t, ortszeit_h=(t0 + t / 3600.0) % 24)
             if g == "utci":
                 s["klassen"] = utci_anteile(f)
-            reihe.append(s); felder.append(f)
+            reihe.append(s)
+            felder[i] = f
         aus["groessen"][g] = {"text": m["groessen"][g], "art": art, "zeiten": reihe}
         aus["felder"][g] = felder                               # nur für den Vergleich, nicht ins JSON
     return aus
 
 
 def unterschiede(ka: dict, kb: dict) -> dict:
-    """B − A je gemeinsamer Größe und Zeitindex; Zellstatistik nur bei gleichem Gitter."""
+    """Ist (A) − Soll (B) je gemeinsamer Größe und Ausgabeindex."""
     aus = {}
     for g in ka.get("groessen", {}):
         if g not in kb.get("groessen", {}):
@@ -138,18 +140,19 @@ def unterschiede(ka: dict, kb: dict) -> dict:
         za, zb = ka["groessen"][g]["zeiten"], kb["groessen"][g]["zeiten"]
         fa, fb = ka["felder"][g], kb["felder"][g]
         reihe = []
-        for i in range(min(len(za), len(zb))):
-            a, b = za[i], zb[i]
+        for i, (a, b) in enumerate(zip(za, zb)):
             if "mittel" not in a or "mittel" not in b:
                 continue
-            r = {"index": i, "zeit_a_s": a["zeit_s"], "zeit_b_s": b["zeit_s"], "ortszeit_h": a.get("ortszeit_h"), "d_mittel": b["mittel"] - a["mittel"],
-                 "d_p95": b["p95"] - a["p95"], "d_max": b["max"] - a["max"]}
+            r = {"index": i, "zeit_a_s": a["zeit_s"], "zeit_b_s": b["zeit_s"],
+                 "ortszeit_h": a.get("ortszeit_h"), "plan_local_time_h": b.get("ortszeit_h"),
+                 "d_mittel": a["mittel"] - b["mittel"],
+                 "d_p95": a["p95"] - b["p95"], "d_max": a["max"] - b["max"]}
             if i < len(fa) and i < len(fb) and fa[i].shape == fb[i].shape:
-                d = fb[i] - fa[i]
+                d = fa[i] - fb[i]
                 r["zelle"] = statistik(d)
                 v = d[np.isfinite(d)]
-                r["anteil_kuehler_1K"] = float((v <= -1).mean()) if v.size else None
-                r["anteil_waermer_1K"] = float((v >= 1).mean()) if v.size else None
+                r["anteil_kuehler_1K"] = float((v >= 1).mean()) if v.size else None
+                r["anteil_waermer_1K"] = float((v <= -1).mean()) if v.size else None
             else:
                 r["zelle"] = "Gitter verschieden, nur Gebietswerte"
             reihe.append(r)
@@ -363,35 +366,43 @@ def vergleich(job_a: Path, fall_a: str, job_b: Path, fall_b: str) -> list[Path]:
     fa, fb = La["fall_json"], Lb["fall_json"]
     gleich = ["standort_id", "antrieb_name", "modus", "dx_m", "zellen", "gitter", "origin_utc", "les_ortszeit"]
     zeilen = [[k, fa.get(k), fb.get(k), "ja" if fa.get(k) == fb.get(k) else "NEIN"] for k in gleich]
-    teile = ["<h2>Vergleichbarkeit</h2><p>B − A ist nur als Maßnahmenwirkung deutbar, wenn alles außer dem "
-             "Szenario gleich ist.</p>" + _tabelle(["Feld", "A", "B", "gleich"], zeilen)]
+    teile = ["<h2>Vergleichbarkeit</h2>"
+             f"<p>Ist: <code>{_e(fall_a)}</code> · Soll: <code>{_e(fall_b)}</code></p>"
+             "<p>Alle Differenzen sind Ist − Soll. Positive Temperaturdifferenzen bedeuten Abkühlung im Soll. "
+             "Die Ausgaben werden nach Index gepaart. Die Ortszeiten stehen für beide Läufe in der Tabelle. "
+             "Für eine Aussage zur Maßnahmenwirkung müssen die Ausgabezeiten und die übrigen "
+             "Rechenbedingungen übereinstimmen.</p>"
+             + _tabelle(["Feld", "Ist", "Soll", "gleich"], zeilen)]
     for g, reihe in d.items():
-        z = [[r["index"], r.get("ortszeit_h"), r["d_mittel"], r["d_p95"], r["d_max"],
+        z = [[r["index"], r["ortszeit_h"], r["plan_local_time_h"], r["d_mittel"], r["d_p95"], r["d_max"],
               r["zelle"].get("min") if isinstance(r["zelle"], dict) else r["zelle"],
               r["zelle"].get("max") if isinstance(r["zelle"], dict) else None,
               100 * r["anteil_kuehler_1K"] if r.get("anteil_kuehler_1K") is not None else None,
               100 * r["anteil_waermer_1K"] if r.get("anteil_waermer_1K") is not None else None] for r in reihe]
-        teile.append(f"<h3>{_e(ka['groessen'][g]['text'])}: B − A</h3>" + _tabelle(
-            ["Nr", "Ortszeit A (h)", "Δ Mittel", "Δ P95", "Δ Max", "Zelle Δ min", "Zelle Δ max", "% ≤ −1", "% ≥ +1"],
-            z, set(range(1, 9))))
+        teile.append(f"<h3>{_e(ka['groessen'][g]['text'])}: Ist − Soll</h3>" + _tabelle(
+            ["Nr", "Ortszeit Ist (h)", "Ortszeit Soll (h)", "Δ Mittel", "Δ P95", "Δ Max",
+             "Zelle Δ min", "Zelle Δ max", "% Δ ≥ +1", "% Δ ≤ −1"],
+            z, set(range(1, 10))))
     if not d:
         teile.append('<p class="warn">Keine Unterschiede berechnet: ' + _e(ka.get("fehler") or kb.get("fehler")
                                                                           or "keine gemeinsamen Größen") + "</p>")
-    teile += [f"<h2>A: {_e(fall_a)}</h2>" + _lauf_html(La) + _kenn_html(ka, fa.get("modus")),
-              f"<h2>B: {_e(fall_b)}</h2>" + _lauf_html(Lb) + _kenn_html(kb, fb.get("modus")),
+    teile += [f"<h2>Ist: {_e(fall_a)}</h2>" + _lauf_html(La) + _kenn_html(ka, fa.get("modus")),
+              f"<h2>Soll: {_e(fall_b)}</h2>" + _lauf_html(Lb) + _kenn_html(kb, fb.get("modus")),
               "<h2>Grenzen</h2><ul>" + "".join(f"<li>{_e(g)}</li>" for g in GRENZEN) + "</ul>",
               "<h2>Prüfsummen</h2>" + _pruef_html(La) + _pruef_html(Lb)]
-    daten = dict(meta, a={kk: vv for kk, vv in La.items() if kk != "palm_header"},
+    vergleichsdaten = {"baseline_case": fall_a, "plan_case": fall_b,
+                      "direction": "baseline_minus_plan", "time_pairing": "output_index"}
+    daten = dict(meta, comparison=vergleichsdaten, a={kk: vv for kk, vv in La.items() if kk != "palm_header"},
                  b={kk: vv for kk, vv in Lb.items() if kk != "palm_header"},
                  kennzahlen_a=_ohne_felder(ka), kennzahlen_b=_ohne_felder(kb), unterschiede=d, grenzen=GRENZEN)
-    return _schreiben(job_a / "vergleich", f"{fall_a}__{fall_b}",
-                      _seite(f"Vergleich {fall_b} − {fall_a}", "".join(teile), meta), daten)
+    return _schreiben(job_a / "vergleich", f"{fall_a}__{fall_b}_ist_minus_soll",
+                      _seite(f"Vergleich Ist − Soll: {fall_a} − {fall_b}", "".join(teile), meta), daten)
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("fall")
-    ap.add_argument("--vergleich", metavar="FALL_B", help="Vergleichsbericht B − A statt Laufbericht")
+    ap.add_argument("fall", metavar="FALL", help="Lauf für den Einzelbericht oder Ist-Lauf für den Vergleich")
+    ap.add_argument("--vergleich", metavar="FALL_SOLL", help="Soll-Lauf für den Vergleichsbericht Ist − Soll")
     ap.add_argument("--jobs", type=Path, help="Jobordner (Vorgabe: KC_JOBS bzw. Ablage)")
     ap.add_argument("--fassung2", action="store_true",
                     help="zweite Fassung <fall>_bericht_v2.* neben der ersten (ältere Läufe); FALL 'alle' = alle fertigen")

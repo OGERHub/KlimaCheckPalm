@@ -74,13 +74,20 @@ Die Erzeugung wurde ausgehend von `5658785` mit den Berichtserweiterungen an `kc
 
 ## 3. Vergleichsbericht
 
-Vor dem Umbau einen gemeinsamen Vertrag für Vergleichsbericht und Rastervergleich festlegen. Heute berechnet der Bericht `B − A` anhand des Zeitindex. Der Rasterexport berechnet erster Lauf minus Vergleichslauf und sucht nach einer nahen Ortszeit. [Berichtsvergleich](../../web/klimacheck_web/bericht.py) · [Rastervergleich](../../web/klimacheck_web/export.py)
+Der Vergleichsbericht rechnet **Ist − Soll**. Im Aufruf
+`python -m klimacheck_web.bericht FALL_IST --vergleich FALL_SOLL` legt die Reihenfolge die Rollen fest.
+HTML und JSON weisen die Läufe und die Rechenrichtung aus. Ein positiver Temperaturunterschied bedeutet
+Abkühlung im Soll. Die Paarung erfolgt nach Ausgabeindex. Die Tabelle zeigt für jedes Paar beide Ortszeiten.
+Eine Aussage zur Maßnahmenwirkung setzt übereinstimmende Ausgabezeiten und Rechenbedingungen voraus.
 
-Die Karten-API prüft das gespeicherte Kerngitter auf gleiche Rasterform, gleiches CRS und gleiche affine Transformation, bevor sie Zellwerte subtrahiert. Einzelkarten bleiben auch bei fehlendem Raumbezug abrufbar. Die gemeinsame Zeitpaarung für Karten, Bericht und Export bleibt offen.
+Neue Berichte heißen `<ist>__<soll>_ist_minus_soll.*` und liegen im Ordner `vergleich/` des Ist-Laufs.
+So bleibt eine bereits abgelegte Fassung im selben Jobordner abrufbar. Die JSON-Metadaten `comparison`
+enthalten Ist- und Soll-Lauf, Rechenrichtung und Art der Zeitpaarung. [Berichtsvergleich](../../web/klimacheck_web/bericht.py)
 
-**Vorschlag für den Vergleichsvertrag.** Beide Ausgaben weisen Primärlauf A, Vergleichslauf B und `A − B` ausdrücklich aus. Für Läufe desselben Ereignisses werden UTC-Zeitstempel gepaart. Ein Vergleich nach lokaler Tageszeit bei unterschiedlichen Daten ist ein ausdrücklich gewählter Modus. Er dokumentiert je Lauf Datum und Zeitzone oder UTC-Versatz. Die maximale Zeitabweichung in Sekunden wird vor dem Vergleich explizit angegeben und in beiden Ausgaben dokumentiert. Die Toleranzgrenze ist eingeschlossen. Zeitpunkte werden mit Zeitpunkten gepaart. Mittelungsintervalle müssen gleich lang sein und an beiden Intervallgrenzen innerhalb der Toleranz liegen. Bei gleich nahen Kandidaten gilt der frühere Zeitstempel im gewählten Bezugsrahmen. Bei doppelten Zeitstempeln, die damit mehrdeutig bleiben, wird die Paarung als solche ausgewiesen.
-
-**Abnahme.** Bericht und Rasterexport verwenden dieselben Testfälle für Vorzeichen, Bezugsrahmen, Mittelungsintervalle, gleich nahe Treffer, einen Treffer an der Toleranzgrenze und einen Zeitpunkt ohne gültiges Paar. Die Gitterprüfung umfasst CRS, vollständige affine Transformation und Rasterform sowie die räumliche Auswahl. Ein eigenes Gegenbeispiel verwendet gleich große, räumlich versetzte Gitter. Bei inkompatiblen Gittern oder fehlendem Zeitpaar sind die betroffenen Zellvergleiche in beiden Ausgaben als unverfügbar erkennbar.
+In der Kartenansicht „Simulationen vergleichen“ können Nutzende A und B interaktiv auswählen. Die Anzeige
+verwendet A − B und paart nach Ortszeit. Die Karten-API prüft Rasterform, CRS und affine Transformation des
+gespeicherten Kerngitters. Der Rasterexport verwendet erster Lauf minus Vergleichslauf und sucht nach einer
+nahen Ortszeit. [Karten-API](../../web/klimacheck_web/server.py) · [Rastervergleich](../../web/klimacheck_web/export.py)
 
 ## 4. QGIS-Analyseexport
 

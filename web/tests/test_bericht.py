@@ -1,4 +1,4 @@
-"""Lauf- und Vergleichsbericht: Aufbau, Einmaligkeit, Kennzahlen und B − A mit vorgetäuschten Feldern (nur numpy)."""
+"""Lauf- und Vergleichsbericht: Aufbau, Einmaligkeit, Kennzahlen und Ist − Soll mit vorgetäuschten Feldern (nur numpy)."""
 import json
 import sys
 import tempfile
@@ -67,11 +67,51 @@ class Bericht(unittest.TestCase):
             self.assertIn("Rauigkeit begrenzt", h.read_text())
             with self.assertRaises(FileExistsError):
                 b.bericht(ja, "a")
-            h2, j2, _ = b.vergleich(ja, "a", jb, "b")
-            u = json.loads(j2.read_text())["unterschiede"]["utci"]
-            self.assertEqual([r["d_mittel"] for r in u], [-1.5, -1.5])
-            self.assertEqual(u[0]["anteil_kuehler_1K"], 1.0)
-            self.assertEqual(h2.parent.name, "vergleich")
+            alt = ja / "vergleich" / "a__b.html"
+            alt.parent.mkdir()
+            alt.write_text("Archivierter Vergleich B − A", encoding="utf-8")
+            with mock.patch("builtins.print"):
+                self.assertEqual(b.main(["a", "--vergleich", "b", "--jobs", t]), 0)
+            h2 = alt.with_name("a__b_ist_minus_soll.html")
+            j2 = h2.with_suffix(".json")
+            bericht = json.loads(j2.read_text())
+            self.assertEqual(bericht["comparison"], {
+                "baseline_case": "a", "plan_case": "b",
+                "direction": "baseline_minus_plan", "time_pairing": "output_index",
+            })
+            u = bericht["unterschiede"]["utci"]
+            self.assertEqual([r["d_mittel"] for r in u], [1.5, 1.5])
+            self.assertEqual((u[0]["d_p95"], u[0]["d_max"], u[0]["zelle"]["min"]), (1.5, 1.5, 1.5))
+            self.assertEqual((u[0]["anteil_kuehler_1K"], u[0]["anteil_waermer_1K"]), (1.0, 0.0))
+            self.assertEqual((u[0]["ortszeit_h"], u[0]["plan_local_time_h"]), (10.0, 10.0))
+            html = h2.read_text()
+            self.assertIn("Vergleich Ist − Soll: a − b", html)
+            self.assertIn("Ortszeit Soll (h)", html)
+            self.assertIn("Abkühlung im Soll", html)
+            self.assertIn(b.sha256(j2), h2.with_suffix(".sha256").read_text())
+            self.assertEqual(alt.read_text(), "Archivierter Vergleich B − A")
+            with self.assertRaises(FileExistsError):
+                b.vergleich(ja, "a", jb, "b")
+
+            _, umgekehrt, _ = b.vergleich(jb, "b", ja, "a")
+            differenz = json.loads(umgekehrt.read_text())["unterschiede"]["utci"][0]
+            self.assertEqual(differenz["d_mittel"], -1.5)
+            self.assertEqual((differenz["anteil_kuehler_1K"], differenz["anteil_waermer_1K"]), (0.0, 1.0))
+
+    @mock.patch.object(ergebnisse, "meta", falsches_meta)
+    def test_ausgabeluecke_verschiebt_zellvergleich_nicht(self):
+        def feld(jobordner, fall, groesse, index):
+            if fall == "ist" and index == 0:
+                raise ValueError("Ausgabe fehlt")
+            return falsches_feld(jobordner, fall, groesse, index)
+
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(ergebnisse, "feld", feld):
+            ja, jb = job(Path(t), "ist", 0.0), job(Path(t), "plan", -1.5)
+            _, datei, _ = b.vergleich(ja, "ist", jb, "plan")
+            zeilen = json.loads(datei.read_text())["unterschiede"]["utci"]
+            self.assertEqual(len(zeilen), 1)
+            self.assertEqual(zeilen[0]["index"], 1)
+            self.assertEqual(zeilen[0]["zelle"]["mittel"], 1.5)
 
 
 class Oberflaeche(unittest.TestCase):

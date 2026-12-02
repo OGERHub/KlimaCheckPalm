@@ -862,8 +862,10 @@ ab 22.11.2026 die Kopie `<fall>_paketstand/` aus dem Fallbau, sonst der Paketsta
 Fallrezept, sonst der zur Bauzeit gültige (aktuelles Paket oder erste `.sicherung` danach); ohne Beleg steht
 „nicht mehr belegbar“. Für ältere Läufe schreibt `… -m klimacheck_web.bericht <fall>|alle --fassung2` eine zweite
 Fassung `<fall>_bericht_v2.*` daneben (die erste bleibt unverändert) und legt sie in die Ablage, falls der Lauf dort
-schon liegt; der Knopf „Bericht“ zeigt dann die zweite Fassung; `--vergleich <fall_B>` schreibt den Vergleich B − A
-nach `vergleich/`. Fälle mit Szenario haben ab 0.9.25 den Ordner `<fall>_szenario_paket/` (GeoPackage und GeoTIFF
+schon liegt. Der Knopf „Bericht“ zeigt dann die zweite Fassung.
+`… -m klimacheck_web.bericht <fall_ist> --vergleich <fall_soll>` schreibt den Vergleich **Ist − Soll** in
+`vergleich/` des Ist-Laufs. Positive Temperaturdifferenzen bedeuten Abkühlung im Soll. Die Tabelle zeigt
+beide Ortszeiten je Ausgabeindex. Fälle mit Szenario haben ab 0.9.25 den Ordner `<fall>_szenario_paket/` (GeoPackage und GeoTIFF
 des Szenarios, [Auswertung](../../auswertung-konzept.md#1-szenario-paket-je-fall)).
 
 **Maßnahmen vergleichen** (Varianten gegen Basis) ist die Hauptansicht für den Unterricht: Was

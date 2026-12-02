@@ -7,6 +7,8 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Vergleichsberichte rechnen Ist − Soll. HTML und JSON nennen die Rollen und die Zeitzuordnung. Beide Ortszeiten stehen in der Tabelle.
+
 - In der lokalen Warteschlange sind Einreihen, Start und Abbruch gegeneinander gesperrt. Je Fall wird höchstens ein Auftrag eingereiht. Der Laufprozess beginnt erst, wenn der Abarbeiter seine PID und Startzeit gespeichert hat.
 
 - Die Karten-API prüft Rasterform, Koordinatensystem und Lage der gespeicherten Kerngitter vor der Berechnung von Differenzkarten. Einzelkarten bleiben unabhängig abrufbar.

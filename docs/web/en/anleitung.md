@@ -1,8 +1,8 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 614ae9a98f599ace3c9dd72c3c5f433f1640627c1e491215339ca7664a48c9b7 -->
+<!-- source-sha256: c9fbe0cec0c40d7cfd4e376dde8a58f47f5b74272a27a1897604f8b8b46e972f -->
 
-English edition of the [German manual](../de/anleitung.md) dated 1 December 2026, version 1.1.0. See the [Quick guide](kurzanleitung.md) for an overview.
+English edition of the [German manual](../de/anleitung.md) dated 2 December 2026, version 1.1.0. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
 The [LES daily cycle method](../../palm/methode-les-tagesgang.md) explains the scientific basis of the LES setup.
 
@@ -813,8 +813,10 @@ case recipe checksum, or the package valid at build time (the current package or
 `.sicherung` after the build). If the version cannot be substantiated, the report says so.
 For earlier runs, `… -m klimacheck_web.bericht <fall>|alle --fassung2` writes a second edition,
 `<fall>_bericht_v2.*`, alongside the first and copies it to the archive if the run is already there.
-The **Report** button then shows the second edition. `--vergleich <fall_B>` writes the B − A
-comparison to `vergleich/`. Cases with a scenario have a `<fall>_szenario_paket/` directory from
+The **Report** button then shows the second edition.
+`… -m klimacheck_web.bericht <baseline_case> --vergleich <plan_case>` writes the **baseline minus plan**
+comparison to `vergleich/` in the baseline job directory. Positive temperature differences indicate
+cooling in the plan. The table shows both local times for each output index. Cases with a scenario have a `<fall>_szenario_paket/` directory from
 0.9.25, with GeoPackage and GeoTIFF files for the scenario.
 See [Analysis](../../auswertung-konzept.md#1-szenario-paket-je-fall).
 
