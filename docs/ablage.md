@@ -84,6 +84,9 @@ Entscheidung 15.11.2026 (Projektleiter), schlanke Fassung ohne Umzug:
     ergebnisse/       eigene Fälle (Fallnamen tragen das Projekt: kc_sus1_…)
   ```
 
+- **Lageplan für fiktive Standorte in der Altablage.** Der GeoTIFF-Plan liegt in
+  `gemeinsam/standortplaene/<standort>/eingaben/planung/`. Projekte am selben Standort
+  zeigen diesen Plan ebenfalls.
 - **Meteorologie:** gehört kuratiert zum Standort. Ein Projekt verweist auf sie (`"reihe": "../<standort>/klima/…"`),
   kopiert sie nicht; wer sie ändert, legt eine Fassung im Projekt an. Zurück zum Standort nur durch Kuratieren
   (bewusster Schritt mit Herkunftsprüfung), nie automatisch.

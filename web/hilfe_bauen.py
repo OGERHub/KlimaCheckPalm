@@ -218,7 +218,7 @@ def seite(sprache: str) -> None:
     deutsch = sprache == sprachmodul.RUECKFALL
     teile.append(groessen_erklaert(sprache) + belaege_erklaert(sprache) + eingaben_erklaert(sprache))
     bib = {e["key"]: e for e in read_bib()}
-    lit = "".join(f'<li id="lit_{k}">{inline(apa(bib[k]))}' + (f' <a href="https://doi.org/{bib[k]["doi"]}">doi:{html.escape(bib[k]["doi"])}</a>' if bib[k].get("doi") else "")
+    lit = "".join(f'<li id="lit_{k}">{inline(apa(bib[k], mit_pruefvermerken=False))}' + (f' <a href="https://doi.org/{bib[k]["doi"]}">doi:{html.escape(bib[k]["doi"])}</a>' if bib[k].get("doi") else "")
                   + "</li>" for k in ZITIERT if k in bib)
     ziel_hilfe = ZIEL if deutsch else ZIEL.with_name(f"hilfe.{sprache}.html")
     punkte = list(NAVIGATION)

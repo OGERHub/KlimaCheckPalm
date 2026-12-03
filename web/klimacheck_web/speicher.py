@@ -34,7 +34,7 @@ from klimacheck_core.fallrezept import VORGABEN as FALLVORGABEN
 from klimacheck_core.meldungen import Laufzeitfehler, Meldung, prozessmeldung
 from klimacheck_core.palm_baum import aufgeloest
 from klimacheck_core.ressourcen import WAITING
-from klimacheck_core.standort import Standort, lade_katalog, pruefe, schreibe_paket
+from klimacheck_core.standort import Standort, lade_katalog, lage_synthetisch, pruefe, schreibe_paket
 from klimacheck_core.szenario import anwenden, pruefe_massnahme
 
 REPO = Path(__file__).resolve().parents[2]
@@ -654,6 +654,7 @@ class Speicher:
         return {
             "standort": sid, "szenario": name, "szenarien": [n for n in szenarien if profile.szenario_erlaubt(sid, n)],
             "leerprojekt": kopf.get("leerprojekt") is True,
+            "lage_synthetisch": lage_synthetisch(kopf),
             "szenario_bearbeitbar": name != "ist" and profile.szenario_erlaubt(sid, name, True),
             "szenario_organisation": {n: {
                 "eigen": (profile.ORDNUNG.get() or {}).get("szenarioeigentum", {}).get(sid+"/"+n, {}).get("ersteller_id") == (profile.AKTEUR.get() or {}).get("id", "admin"),

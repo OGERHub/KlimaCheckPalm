@@ -56,8 +56,8 @@ Kartenaktionen halten das Fenster und die Eingaben offen; eine neu angelegte
 Szenariokopie wird in der Auswahl übernommen. **Verkleinern/Fortsetzen** und
 der erneute Klick auf **Assistent** erhalten die laufende Bearbeitung.
 
-**Als Admin testen.** Unter **Simulation planen → Lernpfad testen** einen gespeicherten
-Lernpfad wählen und **Lernpfad** anklicken. Im Profileditor führt auch
+**Als Admin testen.** Unter **Untersuchungsgebiet → Lernpfad testen** ein Profil
+mit gespeichertem Lernpfad auswählen und **Vorschau** anklicken. Im Profileditor führt auch
 **Lernpfad zuordnen → Gespeicherten Lernpfad ansehen** zur Vorschau. Die
 Vorschau ist sichtbar gekennzeichnet, verwendet den aktuell geöffneten Ort und
 ändert weder aktives Profil noch Projekt-/Nutzerzuordnung. Kartenänderungen

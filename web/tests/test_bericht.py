@@ -1,4 +1,5 @@
-"""Lauf- und Vergleichsbericht: Aufbau, Einmaligkeit, Kennzahlen und Ist − Soll mit vorgetäuschten Feldern (nur numpy)."""
+"""Berichte mit künstlichen Feldern und räumliche Vergleiche mit echten NetCDF-Eingaben."""
+import importlib.util
 import json
 import sys
 import tempfile
@@ -12,6 +13,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "core"))
 from klimacheck_web import bericht as b  # noqa: E402
 from klimacheck_web import ergebnisse  # noqa: E402
+from klimacheck_core.meldungen import Meldung  # noqa: E402
+
+RAUM = {"epsg": 25832, "x0": 350000., "y0": 5630000., "dx_m": 1., "drehung_grad": 0.}
 
 CPU = "\n total                       1340.540 100.00       1   1340.54   1340.54     0.00\n"
 HEADER = " ******************************\n * PALM 25.10.1               *\n"
@@ -50,6 +54,7 @@ class Bericht(unittest.TestCase):
         self.assertEqual(a["mäßige Wärmebelastung"], 0.5)
         self.assertAlmostEqual(sum(a.values()), 1.0)
 
+    @mock.patch.object(ergebnisse, "raumbezug", mock.Mock(return_value=RAUM))
     @mock.patch.object(ergebnisse, "feld", falsches_feld)
     @mock.patch.object(ergebnisse, "meta", falsches_meta)
     def test_lauf_und_vergleich(self):
@@ -98,6 +103,7 @@ class Bericht(unittest.TestCase):
             self.assertEqual(differenz["d_mittel"], -1.5)
             self.assertEqual((differenz["anteil_kuehler_1K"], differenz["anteil_waermer_1K"]), (0.0, 1.0))
 
+    @mock.patch.object(ergebnisse, "raumbezug", mock.Mock(return_value=RAUM))
     @mock.patch.object(ergebnisse, "meta", falsches_meta)
     def test_ausgabeluecke_verschiebt_zellvergleich_nicht(self):
         def feld(jobordner, fall, groesse, index):
@@ -112,6 +118,104 @@ class Bericht(unittest.TestCase):
             self.assertEqual(len(zeilen), 1)
             self.assertEqual(zeilen[0]["index"], 1)
             self.assertEqual(zeilen[0]["zelle"]["mittel"], 1.5)
+
+
+@unittest.skipUnless(importlib.util.find_spec("netCDF4"), "netCDF4 fehlt")
+class Vergleichsgitter(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+
+    def fall(self, name, kelvin, *, x0=350000., y0=5630000., dx=1., winkel=0., epsg=25832,
+             form=(2, 3), rand=1):
+        from netCDF4 import Dataset
+
+        p = job(self.root, name, 0.)
+        kopf = p / f"{name}_fall.json"
+        kopf.write_text(json.dumps({**json.loads(kopf.read_text()), "dx_m": dx}))
+        ny, nx = form
+        kern = np.zeros((ny + 2 * rand, nx + 2 * rand), bool)
+        kern[rand:rand + ny, rand:rand + nx] = True
+        np.save(p / f"{name}_kern.npy", kern)
+        (p / "INPUT").mkdir()
+        (p / "OUTPUT").mkdir()
+        with Dataset(p / "INPUT" / f"{name}_static", "w") as nc:
+            nc.origin_x, nc.origin_y, nc.rotation_angle = x0, y0, winkel
+            nc.createVariable("crs", "i4").epsg_code = f"EPSG:{epsg}"
+        with Dataset(p / "OUTPUT" / f"{name}_xy.000.nc", "w") as nc:
+            for dim, n in (("time", 1), ("y", kern.shape[0]), ("x", kern.shape[1])):
+                nc.createDimension(dim, n)
+            nc.createVariable("time", "f8", ("time",))[:] = [1800.]
+            v = nc.createVariable("tsurf*_xy", "f4", ("time", "y", "x"))
+            v.units = "K"
+            v[:] = kelvin
+        return p
+
+    def test_identischer_kern_auch_bei_verschiedenem_puffer(self):
+        a = self.fall("ist", 303.)
+        # Derselbe 2 x 3 m große Kern: Ursprung um eine Zelle versetzt, kein Puffer.
+        z = self.fall("soll", 299., x0=350001., y0=5630001., rand=0)
+        self.assertEqual(ergebnisse.raumbezug(a, "ist")["x0"], 350001.)
+        self.assertEqual(ergebnisse.raumbezug(z, "soll")["y0"], 5630001.)
+        _, datei, _ = b.vergleich(a, "ist", z, "soll")
+        r = json.loads(datei.read_text())["unterschiede"]["tsurf"][0]
+        self.assertEqual(r["zelle"]["zellen"], 6)
+        self.assertEqual(r["zelle"]["mittel"], 4.)
+        self.assertEqual(r["anteil_kuehler_1K"], 1.)
+
+    def test_versatz_drehung_crs_zellgroesse_und_form_sperren_bericht(self):
+        a = self.fall("ist", 303.)
+        for i, parameter in enumerate(({"x0": 351000.}, {"y0": 5630001.}, {"winkel": 90.},
+                                       {"epsg": 25833}, {"dx": 2.}, {"form": (3, 2)})):
+            with self.subTest(parameter=parameter):
+                name = f"soll_{i}"
+                z = self.fall(name, 299., **parameter)
+                with self.assertRaises(Meldung) as fehler:
+                    b.vergleich(a, "ist", z, name)
+                self.assertEqual(fehler.exception.code, "msg.results.cores_differ" if "form" in parameter
+                                 else "msg.results.comparison_grid_mismatch")
+                self.assertFalse((a / "vergleich").exists())
+
+    def test_fehlender_static_oder_kern_sperrt_bericht(self):
+        a = self.fall("ist", 303.)
+        for i, fehlt in enumerate(("INPUT/{name}_static", "{name}_kern.npy")):
+            with self.subTest(fehlt=fehlt):
+                name = f"soll_{i}"
+                z = self.fall(name, 299.)
+                (z / fehlt.format(name=name)).unlink()
+                with self.assertRaises(Meldung) as fehler:
+                    b.vergleich(a, "ist", z, name)
+                self.assertEqual(fehler.exception.code, "msg.results.georeference_unavailable")
+                self.assertFalse((a / "vergleich").exists())
+
+    def test_cli_meldet_versatz_ohne_bericht(self):
+        a = self.fall("ist", 303.)
+        self.fall("soll", 299., x0=351000.)
+        with self.assertRaisesRegex(SystemExit, "unterschiedlichen Gittern"):
+            b.main(["ist", "--vergleich", "soll", "--jobs", str(self.root)])
+        self.assertFalse((a / "vergleich").exists())
+
+    @unittest.skipUnless(importlib.util.find_spec("fastapi"), "FastAPI fehlt")
+    def test_kartenroute_prueft_denselben_raumbezug(self):
+        import importlib
+        from netCDF4 import Dataset
+        from klimacheck_web.speicher import Konfig, Speicher
+
+        self.fall("ist", 303.)
+        z = self.fall("soll", 299.)
+        sp = Speicher(Konfig(daten=self.root, jobs=self.root, pakete=self.root / "pakete",
+                             protokoll=self.root / "web.jsonl", batches=self.root / "batches"))
+        with mock.patch("klimacheck_web.speicher.Speicher", return_value=sp):
+            server = importlib.import_module("klimacheck_web.server")
+        with mock.patch.object(server, "sp", sp):
+            r = server.ergebnis("ist", "tsurf", vergleich="soll")
+            self.assertEqual(r["differenz"], [[4.] * 3] * 2)
+            with Dataset(z / "INPUT/soll_static", "a") as nc:
+                nc.origin_x = 351000.
+            with self.assertRaises(Meldung) as fehler:
+                server.ergebnis("ist", "tsurf", vergleich="soll")
+            self.assertEqual(fehler.exception.code, "msg.results.comparison_grid_mismatch")
 
 
 class Oberflaeche(unittest.TestCase):

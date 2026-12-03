@@ -50,6 +50,14 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
  const overlaywahl=html.match(/<details id="overlaywahl">[\s\S]*?<\/details>/)?.[0];
  assert(overlaywahl?.includes('id="plan"')&&overlaywahl.includes('id="planknopf"'));
  assert(html.indexOf('id="luftbild"')<html.indexOf(overlaywahl),'Luftbild muss oberhalb der aufklappbaren Wahl stehen');
+ const gebiet=html.slice(html.indexOf('<div class="links">'),html.indexOf('<div class="mitte panel'));
+ assert(gebiet.includes('id="kartentitel"'));
+ for(const id of ['lernpfadstart','schulhoflernpfad','lernprofilbox','lernvorschau']){
+  assert(gebiet.includes(`id="${id}"`),`${id} gehört zum Untersuchungsgebiet`);
+  assert.equal(html.split(`id="${id}"`).length,2,`${id} muss eindeutig bleiben`);
+ }
+ assert(!overlaywahl.includes('id="schulhoflernpfad"'));
+ assert(html.slice(html.indexOf('<div class="mitte panel')).includes('id="falleinstellen"'));
  const katalog=lang=>JSON.parse(fs.readFileSync(path.join(root,'../i18n',lang+'.json'),'utf8'));
  for(const lang of ['de','en']){
   const labels=katalog(lang),buttons=Array.from({length:4},()=>Object.assign(element(),{setAttribute(k,v){this[k]=v}}));
@@ -67,7 +75,7 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
  assert.equal(katalog('en')['ui.plan.choose_overlay'],'Choose overlay');
  assert.equal(katalog('en')['ui.plan.aerial'],'Aerial image');
  let dateiauswahl=false;
- const dom={standort:{value:'hof'},zoomtext:{},plan:{value:''},planknopf:{style:{}},plandeck:{value:'.35'},planstatus:{},
+ const dom={standort:{value:'hof'},planlage:{hidden:true},zoomtext:{},plan:{value:''},planknopf:{style:{}},plandeck:{value:'.35'},planstatus:{},
   planhoch:{click(){dateiauswahl=true}},
   karte:{width:100,height:150,style:{}},luftbild:{setAttribute(k,v){this[k]=v},classList:{toggle(){}}}};
  const anfragen=[],zeichnung=[];
@@ -105,6 +113,15 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
  status=200;dom.plan.value='p1';await dom.plan.onchange();
  assert.equal(anfragen.at(-1),'/api/plan/bild?standort=hof&name=p1&p=8');
 
+ const luftbildAnfragen=anfragen.length;
+ await c.laden('ist',{zustand:{...c.Z,lage_synthetisch:true},luftbild:true});
+ assert.equal(dom.luftbild.disabled,true);assert.equal(dom.planlage.hidden,false);
+ assert.equal(dom.luftbild['aria-pressed'],'false');
+ await dom.luftbild.onclick();
+ assert.equal(anfragen.length,luftbildAnfragen,'Kein Abruf für den Modellhof, auch bei direktem Aufruf');
+ dom.plan.value='p1';await dom.plan.onchange();
+ assert.equal(anfragen.at(-1),'/api/plan/bild?standort=hof&name=p1&p=8');
+
  const leerStart=html.indexOf('function leerprojektDaten('),leerEnd=html.indexOf("$('leerprojektneu').onclick",leerStart);
  vm.runInContext(html.slice(leerStart,leerEnd),c);
  let werkzeug,anfragenBeimZeichnen;
@@ -121,6 +138,7 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
  await c.leerprojektOeffnen(daten);
  assert.equal(anfragenBeimZeichnen,vorher,'Die neue Karte ist vor dem Luftbild sichtbar');
  assert.equal(anfragen.at(-1),'/api/plan/luftbild?standort=schule');
+ assert.equal(dom.luftbild.disabled,false);assert.equal(dom.planlage.hidden,true);
  assert.deepEqual(aufrufe.map(([url])=>url),['/api/projekt/leer','/api/szenario']);
  assert.equal(aufrufe[1][1].name,'kartierung');assert.equal(werkzeug,'s_massnahmen');
 

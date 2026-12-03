@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 33397f72d4576599f5d204aeb6573eea6c8ec684fcca9463498ad297456f1b22 -->
+<!-- source-sha256: fa2de9b0630323d4aec7c575c4e9f991eaee455eeba5fa68371db32c4c03dfa9 -->
 
 English edition of the [German manual](../de/anleitung.md) dated 2 December 2026, version 1.1.0. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -68,7 +68,7 @@ Commands run separately from this page.
 
 ## 3. Interface layout
 
-- The second **header** row shows **Learning path** when the active profile assigns one. **Advanced** is available when the profile allows switching views.
+- In **Study area**, **Learning path** appears below the site and scenario selectors when the active profile assigns a path. Admins can also preview learning paths here. **Advanced** is in the header when the profile allows switching views.
 - On the left, the **Study area** or **Schoolyard** is where you choose a site, project and scenario.
   Use **+ Project** to create a project at the same site ([Sites and projects](../../ablage.md#standort-und-projekt)).
   Expand **Scenario** or **Interventions** to work with the map in view. **View** can also display
@@ -255,6 +255,10 @@ KlimaCheck fetches the current study area in the background after you click, usi
 Imagery dates vary by service and location. The source appears below the map. Click the button again
 to hide the image. The service receives the coordinates of the requested area. KlimaCheck keeps the image
 in memory for up to a day and reuses it when you show it again.
+
+The synthetic legacy courtyard and the fictional example schoolyard show a **Fictional map location**
+notice, and **Aerial image** is disabled. The coordinates serve as a reference for the model.
+Use **Choose overlay** to upload and display a GeoTIFF plan aligned with the model grid.
 
 1. **Georeference in QGIS** (Layer › Georeferencer). Load the plan or photo, place control points at
    distinct positions (building corners, ALKIS parcel boundaries or kerb corners) and choose the
@@ -818,7 +822,7 @@ For earlier runs, `… -m klimacheck_web.bericht <fall>|alle --fassung2` writes 
 The **Report** button then shows the second edition.
 `… -m klimacheck_web.bericht <baseline_case> --vergleich <plan_case>` writes the **baseline minus plan**
 comparison to `vergleich/` in the baseline job directory. Positive temperature differences indicate
-cooling in the plan. The table shows both local times for each output index. Cases with a scenario have a `<fall>_szenario_paket/` directory from
+cooling in the plan. The table shows both local times for each output index. The comparison checks array shape, the stored coordinate reference system and the affine transformation of the evaluation core. A missing or mismatched spatial reference prevents the comparison report from being written. Cases with a scenario have a `<fall>_szenario_paket/` directory from
 0.9.25, with GeoPackage and GeoTIFF files for the scenario.
 See [Analysis](../../auswertung-konzept.md#1-szenario-paket-je-fall).
 

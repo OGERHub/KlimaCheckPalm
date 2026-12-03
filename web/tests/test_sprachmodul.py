@@ -170,6 +170,19 @@ class Sprachdateien(unittest.TestCase):
         self.assertIn('<h2 id="schaltflaechen">12. Buttons</h2>', handbuch)
         self.assertIn('<a href="#netzbetrieb">Network operation</a>', handbuch)
 
+    def test_hilfe_literatur_ohne_interne_pruefvermerke(self):
+        from web import hilfe_bauen
+
+        with tempfile.TemporaryDirectory() as t, patch.object(hilfe_bauen, "ZIEL", Path(t) / "hilfe.html"):
+            for sprache, datei in (("de", "hilfe.html"), ("en", "hilfe.en.html")):
+                with self.subTest(sprache=sprache), redirect_stdout(StringIO()):
+                    hilfe_bauen.seite(sprache)
+                    html = (Path(t) / datei).read_text(encoding="utf-8")
+                    literatur = html.split('<h2 id="literatur">', 1)[1]
+                    self.assertIn('id="lit_heldens2020"', literatur)
+                    self.assertIn("10.5194/gmd-13-5833-2020", literatur)
+                    self.assertNotRegex(literatur, r"(?i)gepr(?:ü|ue)ft|zu pr(?:ü|ue)fen|~/dev/")
+
     def test_hilfebau_meldet_fehlenden_oder_veralteten_englischen_text(self):
         from web import hilfe_bauen
 
@@ -459,8 +472,17 @@ class Oberflaeche(unittest.TestCase):
 
     def schluessel(self, text):
         basen = re.findall(r"\['(field\.[a-z_.]+)'", text)
-        direkt = set(re.findall(r"'((?:validation|ui)\.[a-z0-9_.]+)'", text))
+        # Ein Präfix wie 'ui.learning.' + grund ist selbst kein Sprachschlüssel.
+        direkt = set(re.findall(r"'((?:validation|ui)\.[a-z0-9_.]*[a-z0-9_])'", text))
         return {f"{b}.{teil}" for b in basen for teil in ("title", "short", "text")} | set(direkt)
+
+    def test_dynamische_praefixe_und_vollstaendige_schluessel(self):
+        keys = self.schluessel("U('ui.learning.' + grund); U('ui.learning.missing_pair', 'Fehlt'); "
+                              "U('ui.nicht_im_katalog', 'Fehler')")
+        self.assertEqual(keys, {"ui.learning.missing_pair", "ui.nicht_im_katalog"})
+        for grund in ("missing_pair", "incompatible_runs", "project_unavailable"):
+            for sprache in ("de", "en"):
+                self.assertIn(f"ui.learning.{grund}", sm.laden(sprache))
 
     def test_schluessel_in_beiden_sprachen(self):
         de, en = sm.laden("de"), sm.laden("en")

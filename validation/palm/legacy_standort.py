@@ -72,7 +72,7 @@ def main() -> None:
     s = standort_aus_legacy(a.geometrie)
     schreibe_paket(s, Path(a.ziel).expanduser(), quellen=[
         {"inhalt": "Szene", "quelle": "legacy/klimacheck-v0.8/app/geometry.json (synthetischer Hof, kein realer Standort)"}],
-        kopf_extra={"lage_bezug": "Südwestecke; Lage wie bisheriger Legacy-Treiber (50,94° N, 6,96° O)"})
+        kopf_extra={"lage_synthetisch": True, "lage_bezug": "Südwestecke; Lage wie bisheriger Legacy-Treiber (50,94° N, 6,96° O)"})
     print(f"Standortpaket {a.ziel}: {s.form[1]} x {s.form[0]} Zellen, Gebäudezellen {int((s.gebaeude_hoehe > 0).sum())}, "
           f"Vegetationszellen {int((s.veg_typ > 0).sum())}")
 

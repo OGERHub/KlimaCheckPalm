@@ -180,5 +180,7 @@
   "references.Zuletzt gesehen": "Last seen",
   "purposes.web/klimacheck_web/warteschlange.py": "Queue of simulation runs: list it, read the log, queue, remove, cancel or move up a case, process the queue without the web server.",
   "purposes.scripts/ressourcen_starten.py": "Admit case builds and PALM runs on the compute node after checking physical cores and available memory.",
-  "purposes.site/gemeinsam/scripts/mof_laubstreu.py": "Transfer the MOF leaf litter code to the site package, three PALM static drivers, and three ENVI-met INX files and project databases for each version, 5.9 and 6.0. Without `--anwenden`, check only."
+  "purposes.site/gemeinsam/scripts/mof_laubstreu.py": "Transfer the MOF leaf litter code to the site package, three PALM static drivers, and three ENVI-met INX files and project databases for each version, 5.9 and 6.0. Without `--anwenden`, check only.",
+  "purposes.install/beispiel.py": "Create a synthetic test project or a copy of the KlimaCheck schoolyard.",
+  "purposes.install/rauchtest.sh": "Build and run a PALM case and generate the report for the example project."
 }

@@ -609,6 +609,7 @@ class ProfilAPI(unittest.TestCase):
 
         route = next(r for r in self.server.app.routes if r.path == "/api/plan/luftbild" and "GET" in r.methods)
         with patch.object(plan, "luftbild", return_value=(b"PNG", "he")) as abruf:
+            self.assertFalse(self.sp.zustand("hof", "ist")["lage_synthetisch"])
             antwort = route.endpoint("hof")
             self.assertEqual((antwort.status_code, antwort.body), (200, b"PNG"))
             self.assertEqual(antwort.headers["x-klimacheck-luftbild"], "he")
@@ -621,6 +622,47 @@ class ProfilAPI(unittest.TestCase):
         for fehler, status in ((plan.KeinLuftbild, 404), (plan.LuftbildNichtErreichbar, 502)):
             with patch.object(plan, "luftbild", side_effect=fehler):
                 self.assertEqual(route.endpoint("hof").status_code, status)
+
+    def test_luftbild_route_ueberspringt_fiktive_standorte_und_kopien(self):
+        from klimacheck_web import plan
+
+        self.sp.projekt_anlegen("kopie", "hof")
+        altes_paket = {"name": "KlimaCheck-Schulhof", "quellen": [
+            {"quelle": "legacy/klimacheck-v0.8/app/geometry.json (synthetischer Hof, kein realer Standort)"}]}
+        lader = self.sp.lader
+        for kopf in ({"lage_synthetisch": True}, altes_paket,
+                     {"name": "Testhof", "quellen": [
+                         {"quelle": "Synthetische Geometrie aus `validation/palm/schulhof_synthetisch.py`."}]}):
+            with self.subTest(kopf=kopf), patch.object(
+                    self.sp, "lader", side_effect=lambda pfad: (lader(pfad)[0], kopf)), patch.object(plan, "luftbild") as abruf:
+                self.sp._cache.clear()
+                for sid in ("hof", "kopie"):
+                    self.assertTrue(self.sp.zustand(sid, "ist")["lage_synthetisch"])
+                    self.assertEqual(self.server.plan_luftbild(sid).status_code, 404)
+                abruf.assert_not_called()
+
+    def test_lageplan_der_fiktiven_altablage(self):
+        from klimacheck_web import plan
+
+        self.sp.neues_szenario("hof", "altvariante")
+        self.sp.projekt_anlegen("kopie", "hof")
+        ort, _ = self.sp.standort("hof")
+        self.assertFalse(self.server.plan_liste("hof")["projekt"])
+        with patch.object(self.sp, "standort", return_value=(ort, {"lage_synthetisch": True})):
+            ablage = self.r / "gemeinsam" / "standortplaene" / "hof"
+            self.assertEqual(self.server._plan_ordner("hof"), ablage)
+            self.assertEqual(self.server._plan_ordner("kopie"), ablage)
+            plan.ordner(ablage).mkdir(parents=True)
+            lageplan = plan.ordner(ablage) / "lageplan.tif"
+            lageplan.touch()
+            eintraege = self.server.plan_liste("kopie")
+            self.assertTrue(eintraege["projekt"])
+            self.assertEqual([p["name"] for p in eintraege["plaene"]], ["lageplan"])
+            with patch.object(plan, "bild", return_value=b"PNG") as rendern:
+                self.assertEqual(self.server.plan_bild("hof", "lageplan").body, b"PNG")
+                rendern.assert_called_once_with(ort, lageplan, None)
+        self.assertFalse((self.r / "projekte" / "hof").exists())
+        self.assertIn("altvariante", self.sp.szenarien("hof"))
 
     def test_szenario_und_plan_meldungen_in_de_und_en(self):
         self.sp.neues_szenario("hof", "variante")
@@ -1645,7 +1687,9 @@ class ProfilAPI(unittest.TestCase):
           if(rezeptPlan.fall===vorlage.fall||rezeptPlan.rezept.laufkennzeichnung.zweck!=='GUI-Fragestellung')throw Error('GUI hat keine neue Fassung gespeichert');
           const unveraendert=await api('/api/fall/rezept?fall='+vorlage.fall);if(unveraendert.sha256!==vorlage.sha256)throw Error('Vorlage verändert');
           await fallKartenAktion('baum');if(Z.szenario==='ist'||werkzeug!=='baum')throw Error('Geführte Baumaktion legt keine eigene Idee an');
-          if(!$('falleinstellen').closest('.mitte')||!$('lernpfadstart').closest('header'))throw Error('Fallformular und Lernpfad falsch angeordnet');
+          if(!$('falleinstellen').closest('.mitte'))throw Error('Fallformular gehört zur Simulation');
+          if(!['lernpfadstart','lernvorschau','lernprofil','schulhoflernpfad'].every(id=>$(id).closest('.links')))
+            throw Error('Lernpfade gehören zum Untersuchungsgebiet');
           if(!['standort','projektneu','szenario','s_szenario','s_massnahmen','karte'].every(id=>$(id).closest('.links')))
             throw Error('Auswahl, Szenarien und Maßnahmen gehören zur Untersuchungsfläche');
           if(!$('s_massnahmen').closest('details').open)throw Error('Geführte Kartenaktion zeigt das Werkzeug nicht');

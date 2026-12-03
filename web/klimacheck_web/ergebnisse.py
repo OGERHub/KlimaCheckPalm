@@ -567,6 +567,25 @@ def kartentransformation(raumbezug: dict, zeilen: int) -> tuple[float, ...]:
             -s, -c, raumbezug["y0"] + zeilen * c)
 
 
+def pruefe_vergleichsgitter(raum_a: dict, form_a: tuple | None, raum_b: dict, form_b: tuple | None) -> None:
+    """Gespeicherten Raumbezug und, sobald Felder vorliegen, deren Rasterform prüfen."""
+    from klimacheck_core.meldungen import Meldung
+
+    if form_a != form_b:
+        raise Meldung("msg.results.cores_differ", f"Kern {form_a} und {form_b} verschieden: Fälle nicht vergleichbar",
+                      shape=list(form_a), other_shape=list(form_b))
+    if "epsg" not in raum_a or "epsg" not in raum_b:
+        raise Meldung("msg.results.georeference_unavailable", "Raumbezug für den Vergleich fehlt",
+                      nur_protokoll={"diagnostic_detail": {"a": raum_a.get("hinweis"), "b": raum_b.get("hinweis")}})
+    # Ohne Feldform lässt sich bereits die affine Transformation ab der Südwestecke prüfen.
+    zeilen = form_a[0] if form_a is not None else 0
+    if raum_a["epsg"] != raum_b["epsg"] or not np.allclose(
+            kartentransformation(raum_a, zeilen), kartentransformation(raum_b, zeilen),
+            rtol=0, atol=1e-7):
+        raise Meldung("msg.results.comparison_grid_mismatch",
+                      "Die Raster liegen auf unterschiedlichen Gittern. Ein zellweiser Vergleich ist nicht möglich.")
+
+
 def mrt_spalten(a: np.ndarray) -> np.ndarray:
     """T_mrt je Säule in Kelvin, leere Strahlungsgitterzellen als NaN."""
     spalten = np.where(a > 100.0, a, -1.0).max(axis=0)

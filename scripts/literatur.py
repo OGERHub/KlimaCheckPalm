@@ -79,7 +79,7 @@ def authors(value: str) -> str:
     return names[0] if names else "Urheber ZU PRÜFEN"
 
 
-def apa(entry: dict[str, str]) -> str:
+def apa(entry: dict[str, str], *, mit_pruefvermerken: bool = True) -> str:
     e = {key: plain(value) for key, value in entry.items()}
     lead = f"{authors(entry.get('author', entry.get('editor', '')))} ({e.get('year', 'o. J.')}). "
     kind, title = e["type"], e.get("title", "Titel ZU PRÜFEN")
@@ -133,7 +133,7 @@ def apa(entry: dict[str, str]) -> str:
         result += " " + e["howpublished"]
     if e.get("isbn"):
         result += f" ISBN {e['isbn']}."
-    if e.get("note"):
+    if mit_pruefvermerken and e.get("note"):
         note = e["note"].replace("ZU PRUEFEN", "**ZU PRÜFEN**")
         result += f" — {note}"
     return result

@@ -67,7 +67,7 @@ Die Seite startet nichts.
 
 ## 3. Aufbau der Oberfläche
 
-- In der zweiten **Kopfzeile** ist **Lernpfad** verfügbar, wenn das Profil eine Aufgabe vorgibt. Dort steht auch **Erweitert**, sofern das Profil das Umschalten erlaubt.
+- In **Untersuchungsgebiet** erscheint **Lernpfad** unter der Standort- und Szenarioauswahl, wenn das Profil eine Aufgabe vorgibt. Dort können Admins auch Lernpfade testen. **Erweitert** steht in der Kopfzeile, sofern das Profil das Umschalten erlaubt.
 - Links in **Untersuchungsgebiet** oder **Schulhof** wählst du Standort bzw. Projekt und Szenario. Mit **+ Projekt** legst du ein
   Projekt am selben Standort an ([Standort und Projekt](../../ablage.md#standort-und-projekt)).
   Klappe **Szenario** oder **Maßnahmen** auf. Die Karte bleibt dabei verfügbar. Über **Ansicht** kannst du
@@ -259,6 +259,10 @@ die amtlichen Farbluftbilddienste für [Hessen](../../../site/gemeinsam/laender/
 und vom Ort ab. Die Quelle steht unter der Karte. Ein weiterer Klick blendet das Bild aus.
 Beim Abruf erhält der jeweilige Dienst die Koordinaten des Ausschnitts. KlimaCheck hält den Ausschnitt
 bis zu einem Tag im Arbeitsspeicher und verwendet ihn beim erneuten Einblenden wieder.
+
+Beim synthetischen Legacy-Hof und beim fiktiven Beispielschulhof zeigt die Karte den Hinweis
+**Fiktiver Kartenbezug** und deaktiviert **Luftbild**. Die Lage dient als Bezug für das Modell.
+Ein passender Modelllageplan lässt sich über **Overlay wählen** als GeoTIFF hochladen und anzeigen.
 
 1. **Georeferenzieren in QGIS** (Layer › Georeferenzierer): Plan oder Foto laden, Passpunkte an eindeutige
    Stellen setzen (Gebäudeecken, Flurstücksgrenzen aus ALKIS, Bordsteinecken), Ziel-KBS des Standorts wählen
@@ -868,7 +872,7 @@ Fassung `<fall>_bericht_v2.*` daneben (die erste bleibt unverändert) und legt s
 schon liegt. Der Knopf „Bericht“ zeigt dann die zweite Fassung.
 `… -m klimacheck_web.bericht <fall_ist> --vergleich <fall_soll>` schreibt den Vergleich **Ist − Soll** in
 `vergleich/` des Ist-Laufs. Positive Temperaturdifferenzen bedeuten Abkühlung im Soll. Die Tabelle zeigt
-beide Ortszeiten je Ausgabeindex. Fälle mit Szenario haben ab 0.9.25 den Ordner `<fall>_szenario_paket/` (GeoPackage und GeoTIFF
+beide Ortszeiten je Ausgabeindex. Vor dem Vergleich werden Rasterform, gespeichertes Koordinatensystem und affine Transformation des Auswertekerns geprüft. Bei fehlendem oder abweichendem Raumbezug wird kein Vergleichsbericht geschrieben. Fälle mit Szenario haben ab 0.9.25 den Ordner `<fall>_szenario_paket/` (GeoPackage und GeoTIFF
 des Szenarios, [Auswertung](../../auswertung-konzept.md#1-szenario-paket-je-fall)).
 
 **Maßnahmen vergleichen** (Varianten gegen Basis) ist die Hauptansicht für den Unterricht: Was

@@ -47,6 +47,7 @@ GRENZEN = [
 
 
 from klimacheck_core.ablage import sha256  # noqa: E402  (eine Stelle für Prüfsummen)
+from klimacheck_core.meldungen import Meldung  # noqa: E402
 
 
 def _lesen(p: Path) -> str | None:
@@ -131,8 +132,10 @@ def kennzahlen(job: Path, fall: str) -> dict:
     return aus
 
 
-def unterschiede(ka: dict, kb: dict) -> dict:
+def unterschiede(ka: dict, kb: dict, *, raum_a: dict, raum_b: dict) -> dict:
     """Ist (A) − Soll (B) je gemeinsamer Größe und Ausgabeindex."""
+    from .ergebnisse import pruefe_vergleichsgitter
+
     aus = {}
     for g in ka.get("groessen", {}):
         if g not in kb.get("groessen", {}):
@@ -143,18 +146,16 @@ def unterschiede(ka: dict, kb: dict) -> dict:
         for i, (a, b) in enumerate(zip(za, zb)):
             if "mittel" not in a or "mittel" not in b:
                 continue
+            pruefe_vergleichsgitter(raum_a, fa[i].shape, raum_b, fb[i].shape)
             r = {"index": i, "zeit_a_s": a["zeit_s"], "zeit_b_s": b["zeit_s"],
                  "ortszeit_h": a.get("ortszeit_h"), "plan_local_time_h": b.get("ortszeit_h"),
                  "d_mittel": a["mittel"] - b["mittel"],
                  "d_p95": a["p95"] - b["p95"], "d_max": a["max"] - b["max"]}
-            if i < len(fa) and i < len(fb) and fa[i].shape == fb[i].shape:
-                d = fa[i] - fb[i]
-                r["zelle"] = statistik(d)
-                v = d[np.isfinite(d)]
-                r["anteil_kuehler_1K"] = float((v >= 1).mean()) if v.size else None
-                r["anteil_waermer_1K"] = float((v <= -1).mean()) if v.size else None
-            else:
-                r["zelle"] = "Gitter verschieden, nur Gebietswerte"
+            d = fa[i] - fb[i]
+            r["zelle"] = statistik(d)
+            v = d[np.isfinite(d)]
+            r["anteil_kuehler_1K"] = float((v >= 1).mean()) if v.size else None
+            r["anteil_waermer_1K"] = float((v <= -1).mean()) if v.size else None
             reihe.append(r)
         aus[g] = reihe
     return aus
@@ -360,9 +361,13 @@ def zweite_fassung(job: Path, fall: str, daten_ordner: Path | None = None) -> di
 
 
 def vergleich(job_a: Path, fall_a: str, job_b: Path, fall_b: str) -> list[Path]:
+    from . import ergebnisse
+
+    raum_a, raum_b = ergebnisse.raumbezug(job_a, fall_a), ergebnisse.raumbezug(job_b, fall_b)
+    ergebnisse.pruefe_vergleichsgitter(raum_a, None, raum_b, None)
     La, Lb, meta = lauf(job_a, fall_a), lauf(job_b, fall_b), _meta()
     ka, kb = kennzahlen(job_a, fall_a), kennzahlen(job_b, fall_b)
-    d = unterschiede(ka, kb) if "fehler" not in ka and "fehler" not in kb else {}
+    d = unterschiede(ka, kb, raum_a=raum_a, raum_b=raum_b) if "fehler" not in ka and "fehler" not in kb else {}
     fa, fb = La["fall_json"], Lb["fall_json"]
     gleich = ["standort_id", "antrieb_name", "modus", "dx_m", "zellen", "gitter", "origin_utc", "les_ortszeit"]
     zeilen = [[k, fa.get(k), fb.get(k), "ja" if fa.get(k) == fb.get(k) else "NEIN"] for k in gleich]
@@ -370,6 +375,7 @@ def vergleich(job_a: Path, fall_a: str, job_b: Path, fall_b: str) -> list[Path]:
              f"<p>Ist: <code>{_e(fall_a)}</code> · Soll: <code>{_e(fall_b)}</code></p>"
              "<p>Alle Differenzen sind Ist − Soll. Positive Temperaturdifferenzen bedeuten Abkühlung im Soll. "
              "Die Ausgaben werden nach Index gepaart. Die Ortszeiten stehen für beide Läufe in der Tabelle. "
+             "Differenzen setzen gleiche Rasterform, Koordinatenreferenz und affine Rastertransformation voraus. "
              "Für eine Aussage zur Maßnahmenwirkung müssen die Ausgabezeiten und die übrigen "
              "Rechenbedingungen übereinstimmen.</p>"
              + _tabelle(["Feld", "Ist", "Soll", "gleich"], zeilen)]
@@ -434,7 +440,7 @@ def main(argv=None) -> int:
             dateien = vergleich(ja, a.fall, jb, a.vergleich)
         else:
             dateien = bericht(ja, a.fall)
-    except FileExistsError as e:
+    except (FileExistsError, Meldung) as e:
         raise SystemExit(str(e))
     for p in dateien:
         print(p)

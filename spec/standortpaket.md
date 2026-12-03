@@ -39,6 +39,10 @@ Uhrzeigersinn (wie PALM `rotation_angle`); die Raster tragen dann eine gedrehte
 Affintransformation, Zeile 0 ist der Modell-Nordrand. Koordinaten in `pflanzen.json` und
 `baeume.gpkg` sind Weltkoordinaten im Paket-CRS.
 
+Für rein synthetische Szenen kennzeichnet der optionale Schlüssel `"lage_synthetisch": true`
+in `paket.json` eine fiktive Verortung. Rastertransformation und Ortsparameter bleiben für
+die Modellrechnung verfügbar. Die Weboberfläche ruft für diese Pakete keine amtlichen Luftbilder ab.
+
 **Paket-Materialsätze** (`materialien.json`): Codes dürfen den Katalog nicht überschneiden.
 Bodensatz: `art` (`pavement`, `vegetation`, `water`), `herkunft`, optional `albedo` (fehlt oder
 null = Vorgabe des Basistyps), `emissivity`, `z0` (null = PALM-Vorgabe des Basistyps; der ENVI-met-Adapter setzt immer null; `emissivity` null ebenso, beim Adapter für Wasser und bewachsene Flächen), Basistyp (`pavement_type`, `vegetation_type`,

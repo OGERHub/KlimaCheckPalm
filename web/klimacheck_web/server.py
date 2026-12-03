@@ -29,6 +29,7 @@ from . import warteschlange as ws
 from .speicher import LEERPROJEKT_MAX_M, LEERPROJEKT_MIN_M, Speicher
 from klimacheck_core.meldungen import Laufzeitfehler, Meldung
 from klimacheck_core.ressourcen import SPEICHERHINWEIS
+from klimacheck_core.standort import lage_synthetisch
 
 VERSION = "1.1.0"
 app = FastAPI(title=f"KlimaCheck Web {VERSION}")
@@ -1618,13 +1619,22 @@ def szenario_versionen(standort: str, szenario: str):
     return _fehler(lambda: sp.szenario_versionen(standort, szenario))
 
 
-def _projekt_ordner(standort: str) -> Path:
-    """Pläne gehören zum Standort (docs/ablage.md); ein Projekt an fremdem Standort sieht dessen Pläne."""
+def _plan_ablage(standort: str) -> Path | None:
+    """Pläne gehören zum Basisstandort, auch wenn sie in einer Projektkopie angezeigt werden."""
     sp._sid(standort)
     o = sp.standort_ordner(standort)
-    if not o.is_dir():
+    if o.is_dir():
+        return o
+    if lage_synthetisch(sp.standort(standort)[1]):
+        return sp.daten / "gemeinsam" / "standortplaene" / sp.standort_von(standort)
+    return None
+
+
+def _plan_ordner(standort: str) -> Path:
+    o = _plan_ablage(standort)
+    if o is None:
         raise Meldung("msg.project.site_folder_missing", "Pläne gibt es nur für Standorte im Datenordner",
-                      project_id=standort, nur_protokoll={"path": str(o)})
+                      project_id=standort, nur_protokoll={"path": str(sp.standort_ordner(standort))})
     return o
 
 
@@ -1632,9 +1642,8 @@ def _projekt_ordner(standort: str) -> Path:
 def plan_liste(standort: str):
     """Georeferenzierte Pläne des Projekts (eingaben/planung/*.tif), nur Zeichenvorlage."""
     def liste():
-        sp._sid(standort)
-        o = sp.standort_ordner(standort)
-        return {"projekt": o.is_dir(), "plaene": plan.liste(o) if o.is_dir() else [],
+        o = _plan_ablage(standort)
+        return {"projekt": o is not None, "plaene": plan.liste(o) if o is not None else [],
                 "standort": sp.standort_von(standort)}
     return _fehler(liste)
 
@@ -1645,7 +1654,7 @@ async def plan_hochladen(standort: str, datei: str, request: Request, bemerkung:
     inhalt = await request.body()
 
     def ablegen():
-        r = plan.ablegen(_projekt_ordner(standort), sp.standort(standort)[0], datei, inhalt, bemerkung)
+        r = plan.ablegen(_plan_ordner(standort), sp.standort(standort)[0], datei, inhalt, bemerkung)
         sp.protokolliere("plan_abgelegt", standort=standort, plan=r["name"], neu=r["neu"],
                          ueberdeckung=round(r["ueberdeckung"], 3))
         return r
@@ -1656,7 +1665,7 @@ async def plan_hochladen(standort: str, datei: str, request: Request, bemerkung:
 def plan_bild(standort: str, name: str, p: int = 0):
     """Plan als PNG im Modellgitter des Standorts (wie die Karte: Spalten × Zeilen, Modell-Nord oben)."""
     def lesen():
-        o = _projekt_ordner(standort)
+        o = _plan_ordner(standort)
         try:
             pfad = plan.pfad(o, name)
         except FileNotFoundError as e:
@@ -1668,8 +1677,10 @@ def plan_bild(standort: str, name: str, p: int = 0):
 
 @app.get("/api/plan/luftbild")
 def plan_luftbild(standort: str):
-    """Luftbildausschnitt ausschließlich für das geladene Standortgitter."""
-    s = _fehler(lambda: sp.standort(standort)[0])
+    """Luftbildausschnitt für ein Standortgitter mit realer Lage."""
+    s, kopf = _fehler(lambda: sp.standort(standort))
+    if lage_synthetisch(kopf):
+        return Response(status_code=404)
     try:
         bild, land = plan.luftbild(s)
     except plan.KeinLuftbild:
@@ -2367,19 +2378,9 @@ def ergebnis(fall: str, groesse: str, zeit: int = -1, vergleich: str | None = No
                 raise Meldung("msg.results.no_output_at_time", f"{vergleich} hat keine Ausgabe um {ortszeit:.2f} Uhr Ortszeit",
                               case_id=vergleich, local_time_h=float(ortszeit))
             g, _ = ergebnisse.feld(sp.k.jobs / sp._fall(vergleich), vergleich, gv, iv)
-            if g.shape != f.shape:
-                raise Meldung("msg.results.cores_differ", f"Kern {f.shape} und {g.shape} verschieden: Fälle nicht vergleichbar",
-                              shape=list(f.shape), other_shape=list(g.shape))
             raum_a = aus["raumbezug"]
             raum_b = ergebnisse.raumbezug(sp.k.jobs / vergleich, vergleich)
-            if "epsg" not in raum_a or "epsg" not in raum_b:
-                raise Meldung("msg.results.georeference_unavailable", "Raumbezug für den Kartenvergleich fehlt",
-                              nur_protokoll={"diagnostic_detail": {fall: raum_a.get("hinweis"), vergleich: raum_b.get("hinweis")}})
-            if raum_a["epsg"] != raum_b["epsg"] or not np.allclose(
-                    ergebnisse.kartentransformation(raum_a, f.shape[0]),
-                    ergebnisse.kartentransformation(raum_b, g.shape[0]), rtol=0, atol=1e-7):
-                raise Meldung("msg.results.comparison_grid_mismatch",
-                              "Die Karten liegen auf unterschiedlichen Gittern. Eine Differenzkarte ist hier nicht möglich.")
+            ergebnisse.pruefe_vergleichsgitter(raum_a, f.shape, raum_b, g.shape)
             aus.update(vergleich=vergleich, vergleich_groesse=gv, vergleich_zeit_s=float(zv[iv]), differenz=_json(f - g),
                        vergleich_raumbezug=raum_b)
         return aus

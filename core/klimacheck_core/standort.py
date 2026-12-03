@@ -227,6 +227,19 @@ def lade_katalog(pfad: str | Path | None = None) -> dict:
     return json.loads(p.read_text(encoding="utf-8"))
 
 
+def lage_synthetisch(kopf: dict) -> bool:
+    """Fiktiven Kartenbezug auch in älteren Beispielpaketen erkennen."""
+    if kopf.get("lage_synthetisch") is True or kopf.get("name") == "legacy_hof_v08":
+        return True
+    # Kopien des alten Schulhofs können unter einem anderen Namen gespeichert sein.
+    beispielquellen = (
+        "legacy/klimacheck-v0.8/app/geometry.json (synthetischer Hof, kein realer Standort)",
+        "Synthetische Geometrie aus `validation/palm/schulhof_synthetisch.py`.",
+    )
+    return any(isinstance(q, dict) and q.get("quelle") in beispielquellen
+               for q in (kopf.get("quellen") or ()))
+
+
 def lade_paket(ordner: str | Path) -> Standort:
     """Standortpaket aus Dateien lesen (braucht rasterio und geopandas)."""
     import rasterio
