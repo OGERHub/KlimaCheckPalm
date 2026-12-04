@@ -78,32 +78,59 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
  console.log('Lernpfad-Markdown: Ein- und zweisprachiger Rundlauf und ungültige Zuordnungen geprüft.');
 }
 
-/* Die Auswahl der Rechenart filtert Parameter und ihre jeweilige Hilfe gemeinsam. */
+/* Hilfen sind an ihre Felder gebunden, auch bei sprach- und fallabhängigen Beschriftungen. */
 {
- const code=fs.readFileSync(__dirname+'/../klimacheck_web/static/fallformular.js','utf8');
- function el(tag,textContent){
-  return {tagName:tag.toUpperCase(),textContent,children:[],dataset:{},attrs:{},hidden:false,
-   append(...kinder){this.children.push(...kinder)},
+ const root=__dirname+'/../klimacheck_web';
+ const code=fs.readFileSync(root+'/static/fallformular.js','utf8');
+ const kataloge={de:JSON.parse(fs.readFileSync(root+'/i18n/de.json','utf8')),en:texte};
+ let sprache='en';
+ function el(tag){
+  return {tagName:tag.toUpperCase(),children:[],dataset:{},attrs:{},hidden:false,
+   append(...kinder){this.children.push(...kinder)},replaceChildren(...kinder){this.children=kinder},
+   add(option){this.append(option)},get options(){return this.children},
    addEventListener(){},setAttribute(key,wert){this.attrs[key]=wert}};
  }
- const ctx=vm.createContext({el,T:key=>texte[key]??key,U:(key,text,args={})=>
-  (texte[key]??text).replace(/\{(\w+)\}/g,(_,name)=>args[name])});
- const a=code.indexOf(' function palmFelder('),b=code.indexOf(' function palmEingabetabelle(',a);
- vm.runInContext(code.slice(a,b),ctx);
+ const ctx=vm.createContext({document:{createElement:el,createTextNode:text=>({textContent:text})},
+  Option:function(text,value){this.textContent=text;this.value=value},
+  KCSprache:{sprache:()=>sprache,t:(key,args={})=>
+   (kataloge[sprache][key]??key).replace(/\{(\w+)\}/g,(_,name)=>args[name])}});
+ vm.runInContext(code.replace('return {oeffnen,lernpfadOeffnen,karten,editor,',
+  'return {feld,beschriften,palmFelder,oeffnen,lernpfadOeffnen,karten,editor,'),ctx);
+ const formular=ctx.KCFallformular;
  const panel=el('section');
  const model={palm_bearbeiten:true,palm_parameter:{
   dz_m:{gruppe:'grid',einheit:'m',min:.5,max:5,standard:1,typ:'number'},
   max_timestep_s:{gruppe:'atmosphere',einheit:'s',min:.01,max:20,standard:20,typ:'number',les:true}}};
- const felder=ctx.palmFelder(panel,model,{});
+ const felder=formular.palmFelder(panel,model,{});
  const box=panel.children[0],grid=box.children[2],atmos=box.children[3];
- const hilfe=grid.children[2].children[0].children[1];
+ const feld=grid.children[2].children[0],[label,info]=feld.children[0].children,hilfe=feld.children.at(-1);
  felder.aktualisieren('wissenschaft','oberflaeche');
  assert(!grid.hidden && atmos.hidden);
- assert.equal(hilfe.children[0].attrs['aria-label'],
-  texte['ui.palm.help_button'].replace('{parameter}',texte['ui.palm.parameter.dz_m']));
- assert.equal(hilfe.children[1].textContent,texte['ui.palm.parameter_help.dz_m']);
+ assert.equal(label.htmlFor,feld.children[1].id);
+ assert.equal(info.type,'button');assert.equal(info.textContent,'i');
+ assert.equal(info.attrs['aria-label'],texte['ui.field_help.open'].replace('{field}',texte['ui.palm.parameter.dz_m']+' (m)'));
+ assert.equal(info.attrs['aria-controls'],hilfe.id);
+ assert(hilfe.hidden);info.onclick();assert(!hilfe.hidden);assert.equal(info.attrs['aria-expanded'],'true');
+ assert.equal(hilfe.children[0].textContent,texte['ui.palm.parameter_help.dz_m']);
+ assert.equal(hilfe.children[1].textContent,'Input range 0.5 to 5 m');
+ info.onclick();assert(hilfe.hidden);assert.equal(info.attrs['aria-expanded'],'false');
  felder.aktualisieren('wissenschaft','les');
  assert(!atmos.hidden);
- assert.equal(atmos.children[2].children[0].children[1].children[1].textContent,
+ assert.equal(atmos.children[2].children[0].children.at(-1).children[0].textContent,
   texte['ui.palm.parameter_help.max_timestep_s']);
+ const cfg={beschriftungen:{tag:'Unser Messtag'}},standard=el('section');
+ const controls=Object.fromEntries(Object.entries(formular.felder).map(([key,schema])=>
+  [key,formular.feld(standard,key,key==='tag'?[cfg.beschriftungen.tag,...schema.slice(1)]:schema,1,true)]));
+ for (sprache of ['en','de']){
+  formular.beschriften(controls,cfg);
+  for(const [key,control] of Object.entries(controls)){
+   const {inhalt,rahmen}=control.hilfe,[label,info]=rahmen.children[0].children;
+   assert(control.input.disabled);assert(!info.disabled);assert.equal(label.htmlFor,control.input.id);
+   assert.equal(info.attrs['aria-label'],kataloge[sprache]['ui.field_help.open'].replace('{field}',label.textContent));
+   assert(inhalt.children.length>0&&inhalt.children.every(p=>p.textContent&&!/^(field|ui)\./.test(p.textContent)),key);
+  }
+  assert.equal(controls.tag.hilfe.rahmen.children[0].children[0].textContent,'Unser Messtag');
+  assert.equal(controls.utc_versatz.hilfe.inhalt.children[0].textContent,kataloge[sprache]['ui.case_form.help.utc_offset_h']);
+  assert.equal(controls.z0.hilfe.inhalt.children.at(-1).textContent,kataloge[sprache]['field.forcing.z0_m.text']);
+ }
 }

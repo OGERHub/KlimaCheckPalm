@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 02fe04647775b25ec6c4912a96ae485aaebcdf79dc148aae9fc9165fcea5e376 -->
+<!-- source-sha256: d91c89bcd085a12620099fd95ca60247e34acfa106beb05f331f3eb6066355e8 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 4 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -431,7 +431,8 @@ The resulting job directory contains `INPUT/<fall>_static`, `INPUT/<fall>_p3d`, 
 ### PALM parameters for research runs
 
 Under **Plan a simulation**, open **PALM expert mode**. Choose the calculation mode first.
-Under **PALM parameters in detail**, **Help** explains the effect and available values for each field.
+Use the small **i** button beside a field label to open its explanation. The buttons appear on
+weather and calculation fields and under **PALM parameters in detail**.
 You can set grid parameters, LES numerics, spin-up, output
 intervals and selected soil, radiation and vegetation parameters. Blank fields
 use the case builder's defaults. Saving records your settings in the case

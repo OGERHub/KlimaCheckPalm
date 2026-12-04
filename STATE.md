@@ -84,8 +84,9 @@ Trennung Web/Rechenknoten und Leerprojekt sind Teil von 1.1. Der Branch `betrieb
   Randfelder sind weitere Ausbauschritte.
   Der Sichtungsstand bietet einen direkten Einstieg unter **Simulation planen** und
   zeigt nach dem Eingabebau Gitter-, Zeit-, Atmosphären- und Bodenwerte mit Quelle am Rezept.
-  Die Rechenart steht vor der Parameterauswahl. Jedes freigegebene Feld hat eine
-  aufklappbare Erklärung zu Wirkung und Abhängigkeiten. Die Auswahl der offiziellen
+  Die Rechenart steht vor der Parameterauswahl. Kleine Info-Schaltflächen öffnen
+  die Erklärungen zu normalen Rechen- und Wetterfeldern und zu Expertenparametern.
+  Die Auswahl der offiziellen
   PALM-Referenzen und die getrennte RANS-Abnahme sind dokumentiert.
   [Referenzfälle und RANS](docs/palm/experten-referenzfaelle.md)
   [Fallrezept](spec/fallrezept.md)

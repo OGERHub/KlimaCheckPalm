@@ -25,6 +25,8 @@ globalThis.KCFallformular=(()=>{
   t_min:['field.forcing.t_min_c','°C'],h_t_min:['field.forcing.t_min_time_h','h'],t_max:['field.forcing.t_max_c','°C'],h_t_max:['field.forcing.t_max_time_h','h'],
   rh_min:['field.forcing.rh_min_pct','%'],h_rh_min:['field.forcing.rh_min_time_h','h'],rh_max:['field.forcing.rh_max_pct','%'],h_rh_max:['field.forcing.rh_max_time_h','h'],
   wind_10m:['field.forcing.wind_10m_ms','m/s'],richtung:['field.forcing.wind_direction_deg','°'],z0:['field.forcing.z0_m','m']};
+ const ZUSATZHILFEN={stufe:['buffer_level',''],ensemble:['ensemble',''],utc_versatz:['utc_offset_h','h'],
+  hmax:['h_max_m','m'],minuten:['les_duration_min','min']};
  const T=(key,params)=>globalThis.KCSprache?KCSprache.t(key,params):key;
  const U=(key,deutsch,params={})=>{const v=T(key,params);return v===key?deutsch.replace(/\{([a-z_]+)\}/g,(m,n)=>String(params[n]??m)):v};   // Katalogtext, ohne Katalog der deutsche Text
  function sprachwechsel(dialog,fn){const neu=()=>{if(!dialog.isConnected)return document.removeEventListener('kc-sprache',neu);fn()};document.addEventListener('kc-sprache',neu)}
@@ -34,31 +36,56 @@ globalThis.KCFallformular=(()=>{
   entdecken:['ui.case_form.path.discover.title','ui.case_form.path.discover.text']};
  const wegTitel=id=>U(WEGTEXTE[id][0],WEGE[id].titel),wegText=id=>U(WEGTEXTE[id][1],WEGE[id].text);
  const schrittTitel=s=>SCHRITTE[s.baustein]&&s.titel===SCHRITTE[s.baustein][1]?U(...SCHRITTE[s.baustein]):s.titel;   // eigene Titel des Lehrprofils bleiben
- function beschriften(controls,cfg){for(const [key,[basis,einheit]] of Object.entries(KATALOG)){const c=controls[key];if(!c)continue;
-  const label=c.input.closest('label'),titel=T(basis+'.title');if(!label||titel===basis+'.title')continue;
-  if(!cfg.beschriftungen[key])label.firstChild.textContent=titel+(einheit?' ('+einheit+')':'');
-  label.title=T(basis+'.text');let kurz=label.querySelector('small.ff-kurz');if(!kurz){kurz=el('small',undefined,'ff-kurz');label.append(kurz)}kurz.textContent=T(basis+'.short');
-  c.input.dataset.feldtitel=titel}}
+ function beschriften(controls,cfg){
+  for(const [key,c] of Object.entries(controls)){
+   const [basis,einheit]=KATALOG[key]||ZUSATZHILFEN[key];
+   const titelKey=KATALOG[key]?basis+'.title':'ui.field_title.simulation.'+basis;
+   const titel=T(titelKey);
+   const name=cfg.beschriftungen[key]||titel===titelKey?c.titel:titel+(einheit?' ('+einheit+')':'');
+   const kurz=KATALOG[key]?T(basis+'.short'):'';
+   const lang=T(KATALOG[key]?basis+'.text':'ui.case_form.help.'+basis);
+   c.hilfe.beschriften(name,kurz?[kurz,lang]:[lang]);
+   c.input.dataset.feldtitel=name;
+  }
+ }
  function feldpruefung(controls){for(const [key,[basis]] of Object.entries(KATALOG)){const i=controls[key]?.input;if(!i||i.type!=='number')continue;
   i.setCustomValidity('');if(!i.disabled&&!i.checkValidity())i.setCustomValidity(T(i.step==='1'?'validation.integer_range':'validation.number_range',
    {field:i.dataset.feldtitel||key,min:i.min===''?'−∞':i.min,max:i.max===''?'∞':i.max}))}}
  function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
  function knopf(text,fn){const b=el('button',text);b.type='button';b.onclick=fn;return b}
+ function feldRahmen(input,id,titel){
+  const rahmen=el('div',undefined,'ff-feld'),kopf=el('div',undefined,'ff-feldkopf');
+  const label=el('label',titel),hilfe=el('div',undefined,'ff-feldhilfe');
+  const info=knopf('i',()=>{
+   hilfe.hidden=!hilfe.hidden;
+   info.setAttribute('aria-expanded',String(!hilfe.hidden));
+  });
+  info.className='ibtn';input.id=id;label.htmlFor=id;hilfe.id=id+'-hilfe';hilfe.hidden=true;
+  info.setAttribute('aria-controls',hilfe.id);info.setAttribute('aria-expanded','false');
+  kopf.append(label,info);rahmen.append(kopf);
+  return {rahmen,inhalt:hilfe,beschriften(name,texte){
+   label.textContent=name;
+   const zugang=U('ui.field_help.open','{field}: Erklärung',{field:name});
+   info.setAttribute('aria-label',zugang);info.title=zugang;
+   hilfe.replaceChildren(...texte.filter(Boolean).map(text=>el('p',text)));
+  }};
+ }
  function bild(name){const im=el('img'),sprache=globalThis.KCSprache?.sprache?.();
   im.src='/groessen/'+name+'.svg'+(sprache&&sprache!=='de'?'?sprache='+encodeURIComponent(sprache):'');im.alt='';im.loading='lazy';return im}
  function karten(ziel,vorgabe,waehlen){ziel.replaceChildren();for(const [id,w] of Object.entries(WEGE)){
   if(vorgabe&&vorgabe!=='wahl'&&id!==vorgabe)continue;
   const b=knopf(wegTitel(id),()=>waehlen(id));b.dataset.ablauf=id;b.className='ff-karte';b.append(bild(w.bild),el('small',wegText(id)));ziel.append(b)}
  }
- function feld(ziel,key,schema,value,gesperrt=false){const [titel,art,lo,hi,automatik]=schema,l=el('label',titel,'ff-feld');
+ function feld(ziel,key,schema,value,gesperrt=false){const [titel,art,lo,hi,automatik]=schema;
   const input=el(art==='select'?'select':'input');input.dataset.fallfeld=key;
+  const hilfe=feldRahmen(input,'ff-feld-'+key,titel),l=hilfe.rahmen;
   if(art==='select'){for(const [v,t] of Object.entries(lo))input.append(new Option(t,v));input.value=String(value)}
   else if(art==='bool'){input.type='checkbox';input.checked=!!value}
   else{input.type=art==='date'?'date':'number';input.value=value??'';if(art!=='date'){input.step=art==='integer'?'1':'any';if(lo!=null)input.min=lo;if(hi!=null)input.max=hi}}
-  let auto=null;if(art==='optional'){auto=el('input');auto.type='checkbox';auto.checked=value===null;const a=el('span',undefined,'ff-auto');a.append(auto,document.createTextNode(' '+automatik));l.append(a);auto.disabled=gesperrt;
+  let auto=null;if(art==='optional'){auto=el('input');auto.type='checkbox';auto.checked=value===null;const a=el('label',undefined,'ff-auto');a.append(auto,document.createTextNode(' '+automatik));l.append(a);auto.disabled=gesperrt;
    auto.onchange=()=>{input.disabled=gesperrt||auto.checked;if(!auto.checked&&input.value==='')input.value=key==='sonne_ab'?'30':lo??'0'}}
   input.disabled=gesperrt||!!auto?.checked;l.append(input);if(gesperrt)l.append(el('small',(globalThis.kcD??String)('Durch das Lehrprofil oder die eingefrorene Eingabe festgelegt.')));
-  ziel.append(l);return {input,setzen:v=>{if(auto){auto.checked=v===null;input.disabled=gesperrt||auto.checked}if(art==='bool')input.checked=!!v;else input.value=v??''},lesen:()=>art==='bool'?input.checked:auto?.checked?null:art==='date'?input.value:art==='select'?(key==='stufe'?Number(input.value):input.value):Number(input.value)};
+  l.append(hilfe.inhalt);ziel.append(l);return {input,titel,hilfe,setzen:v=>{if(auto){auto.checked=v===null;input.disabled=gesperrt||auto.checked}if(art==='bool')input.checked=!!v;else input.value=v??''},lesen:()=>art==='bool'?input.checked:auto?.checked?null:art==='date'?input.value:art==='select'?(key==='stufe'?Number(input.value):input.value):Number(input.value)};
  }
  function vorgabe(){return {titel:'Simulationsassistent',einleitung:'',schritte:Object.entries({ueberblick:'Überblick',modell:'Modell',wetter:'Wetter',rechnung:'Rechnung',pruefen:'Prüfen'}).map(([baustein,titel])=>({baustein,titel,text:'',grafik:''})),beschriftungen:{}}}
  const AKTIONEN={ansehen:'Ort auf der Karte ansehen',baum:'Baum als Maßnahme setzen',rechteck:'Fläche entsiegeln',vergleichen:'Vorhandene Ergebnisse vergleichen'},lernstaende=new Map();
@@ -157,10 +184,9 @@ globalThis.KCFallformular=(()=>{
     const gruppe=el('fieldset'),titel=el('legend'),text=el('p'),inhalt=el('div',undefined,'ff-felder');
     gruppe.append(titel,text,inhalt);box.append(gruppe);gruppen[f.gruppe]={gruppe,titel,text,inhalt};
    }
-   const rahmen=el('div'),label=el('label',undefined,'ff-feld'),titel=el('span'),standard=el('small');
-   const hilfe=el('details'),hilfetitel=el('summary'),hilfetext=el('p'),grenzen=el('small');
-   hilfe.append(hilfetitel,hilfetext,grenzen);
+   const standard=el('small');
    const input=el(f.typ==='choice'||f.typ==='boolean'?'select':'input');input.dataset.palmParameter=key;
+   const hilfe=feldRahmen(input,'ff-palm-'+key);
    if(f.typ==='boolean'||f.typ==='choice'){
     const optionen=f.typ==='boolean'?['true','false']:f.optionen;
     for(const v of ['',...optionen])input.add(new Option(v,v));
@@ -173,8 +199,8 @@ globalThis.KCFallformular=(()=>{
    const value=werte[key];
    input.value=Array.isArray(value)?value.join(' '):value??'';
    input.addEventListener('input',()=>input.setCustomValidity(''));
-   label.append(titel,input,standard);rahmen.append(label,hilfe);gruppen[f.gruppe].inhalt.append(rahmen);
-   felder[key]={f,titel,input,standard,rahmen,hilfetitel,hilfetext,grenzen};
+   hilfe.rahmen.append(input,standard,hilfe.inhalt);gruppen[f.gruppe].inhalt.append(hilfe.rahmen);
+   felder[key]={f,input,standard,hilfe};
   }
   box.append(quelle);
   hinweis.id='ff-palm-profilhilfe';
@@ -189,21 +215,18 @@ globalThis.KCFallformular=(()=>{
     g.text.textContent=T('ui.palm.group_help.'+id);
    }
    const sichtbareGruppen=new Set(),zahl=new Intl.NumberFormat(globalThis.KCSprache?.sprache(),{maximumFractionDigits:5,useGrouping:false});
-   for(const [key,{f,titel,input,standard,rahmen,hilfetitel,hilfetext,grenzen}] of Object.entries(felder)){
+   for(const [key,{f,input,standard,hilfe}] of Object.entries(felder)){
     const anwendbar=!f.les||modell==='les';
     if(anwendbar)sichtbareGruppen.add(f.gruppe);
     input.disabled=box.hidden||!anwendbar||!meta.palm_bearbeiten;
-    rahmen.hidden=!anwendbar;
+    hilfe.rahmen.hidden=!anwendbar;
     const name=U('ui.palm.parameter.'+key,key);
-    titel.textContent=name+(f.einheit?' ('+f.einheit+')':'');
     const fallabhaengig=f.standard===null||(key==='output_interval_s'&&modell==='les');
     standard.textContent=fallabhaengig?U('ui.palm.derived','Fallabhängig, nach dem Bau einsehbar')
      :U('ui.palm.default','Vorgabe: {value}',{value:typeof f.standard==='boolean'?boolText(f.standard):f.standard});
-    hilfetitel.textContent=U('ui.palm.help_short','Hilfe');
-    hilfetitel.setAttribute('aria-label',U('ui.palm.help_button','Hilfe zu {parameter}',{parameter:name}));
-    hilfetext.textContent=T('ui.palm.parameter_help.'+key);
-    grenzen.textContent=Number.isFinite(f.min)&&Number.isFinite(f.max)
+    const grenzen=Number.isFinite(f.min)&&Number.isFinite(f.max)
      ?U('ui.palm.range','Eingabebereich {min} bis {max}',{min:zahl.format(f.min),max:zahl.format(f.max)})+(f.einheit?' '+f.einheit:''):'';
+    hilfe.beschriften(name+(f.einheit?' ('+f.einheit+')':''),[T('ui.palm.parameter_help.'+key),grenzen]);
     if(input.tagName==='SELECT'){
      input.options[0].textContent=U('ui.palm.use_default','Vorgabe verwenden');
      if(f.typ==='boolean'){input.options[1].textContent=boolText(true);input.options[2].textContent=boolText(false)}
