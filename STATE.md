@@ -82,6 +82,8 @@ Trennung Web/Rechenknoten und Leerprojekt sind Teil von 1.1. Der Branch `betrieb
   PAC0106 bis PAC0108 sichert das Profilmittel bei kürzeren Ausgabeintervallen und
   den Abtastschritt bei kurzen LES-Mittelungsfenstern. RANS und freie Anfangs- und
   Randfelder sind weitere Ausbauschritte.
+  Der Sichtungsstand bietet einen direkten Einstieg unter **Simulation planen** und
+  zeigt nach dem Eingabebau Gitter-, Zeit-, Atmosphären- und Bodenwerte mit Quelle am Rezept.
   [Fallrezept](spec/fallrezept.md)
 
 Die lokale Prüfung umfasste 102 reguläre Komponententests und zwei JavaScript-Tests.

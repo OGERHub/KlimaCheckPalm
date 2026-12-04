@@ -1168,8 +1168,15 @@ class Speicher:
             raise Meldung("msg.case_recipe.recipe_wrong_job_folder", "Rezept gehört nicht zu diesem Jobordner")
         antrieb = r["eingaben"]["antrieb"]
         _, wetter = fallrezept.eingabe_json_lesen(antrieb, "antrieb") if antrieb else (b"", None)
-        return dict(fall=fall, rezept=r, wetter= None if wetter is None else wetter.get("werte",wetter), sha256=fallrezept.sha256(pfad),
-                    gebaut=(job / f"{fall}_fall.json").exists())
+        gebaute_datei = job / f"{fall}_fall.json"
+        gebaut = gebaute_datei.is_file()
+        if gebaut:
+            bau = json.loads(gebaute_datei.read_text(encoding="utf-8"))
+            palm_eingaben = (bau.get("palm_parameter") or {}).get("eingabewerte")
+        else:
+            palm_eingaben = None
+        return dict(fall=fall, rezept=r, wetter=None if wetter is None else wetter.get("werte", wetter),
+                    sha256=fallrezept.sha256(pfad), gebaut=gebaut, palm_eingaben=palm_eingaben)
 
     def fall_rezepte(self, sid: str) -> list[dict]:
         from klimacheck_core import fallrezept

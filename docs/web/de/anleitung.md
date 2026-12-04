@@ -441,12 +441,13 @@ Gitter, Puffern, Vegetationsbericht), `<fall>_antrieb.json`, bei Szenarien
 
 ### PALM-Parameter für Forschungsläufe
 
-Wähle im Simulationsassistenten **Forschung → Rechnung → PALM-Modellparameter**.
+Öffne unter **Simulation planen** den **PALM-Expertenmodus**.
 Hier lassen sich Gitter, LES-Numerik, Vorlauf, Ausgabeabstände und ausgewählte
 Parameter für Boden, Strahlung und Vegetation festlegen. Leere Felder verwenden
 die Vorgabe des Fallbauers. Beim Speichern entsteht ein Fallrezept mit den
 gewählten Werten. Der Oberflächenvorlauf wirkt auf Boden und Oberflächen.
-Die atmosphärische Einlaufphase verschiebt die Ausgabe der LES.
+Die atmosphärische Einlaufphase verschiebt die Ausgabe der LES. Mit **Nur Eingaben
+bauen** erscheint am Rezept die Tabelle **Erzeugte PALM-Eingabewerte**.
 
 ## 9. Simulation starten und verfolgen
 

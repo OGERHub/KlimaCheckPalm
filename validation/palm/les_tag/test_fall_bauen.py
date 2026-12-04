@@ -61,6 +61,14 @@ class PaketStatic(unittest.TestCase):
                     self.assertRegex(text, r"\bcanopy_drag_coeff\s*= 0\.4,")
                     self.assertEqual(f["palm_parameter"]["eingestellt"], parameter)
                     self.assertEqual(f["palm_parameter"]["namelist_sha256"], sha256(p3d))
+                    werk = f["palm_parameter"]["eingabewerte"]
+                    self.assertEqual(werk["grid"]["dx_m"], {"wert": 0.5, "einheit": "m", "quelle": "namelist"})
+                    self.assertEqual(werk["time"]["surface_spinup_h"]["wert"], 12)
+                    self.assertEqual(werk["time"]["output_interval_s"]["wert"], 900)
+                    self.assertEqual(werk["surface"]["soil_temperature_c"]["wert"], parameter["soil_temperature_c"])
+                    self.assertEqual(werk["surface"]["soil_moisture"]["wert"], parameter["soil_moisture"])
+                    self.assertEqual(werk["surface"]["soil_moisture"]["quelle"],
+                                     "palm_meteo" if modus == "les" else "namelist")
                     kern = np.load(job / f"{modus}_kern.npy")
                     self.assertEqual(kern.sum() * f["dx_m"] ** 2, 30 * 40)
                     if modus == "les":

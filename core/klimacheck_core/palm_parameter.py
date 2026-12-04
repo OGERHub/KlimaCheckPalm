@@ -1,6 +1,7 @@
 """Fachlich gerahmte PALM-Parameter für den bestehenden Oberflächen- und LES-Weg."""
 from __future__ import annotations
 
+import json
 import math
 import re
 
@@ -174,3 +175,101 @@ def namelist(text, werte, modus, dauer_s):
             if vorlauf:
                 text = _setzen(text, lauf, 'skip_time_data_output', vorlauf)
     return text
+
+
+# Die kleine Auslese ist auf die einzeiligen Zuweisungen des KlimaCheck-Fallbauers beschränkt.
+def _namelistwerte(text):
+    muster = re.compile(r'(?:^|,)\s*([a-z][a-z0-9_]*)\s*=\s*', re.I)
+    werte = {}
+    for zeile in text.splitlines():
+        zeile = zeile.partition('!')[0]
+        felder = list(muster.finditer(zeile))
+        for feld, ende in zip(felder, [f.start() for f in felder[1:]] + [len(zeile)]):
+            werte[feld[1].lower()] = zeile[feld.end():ende].strip(' ,')
+    return werte
+
+
+def _namelist_zahl(wert):
+    if wert in ('.T.', '.F.'):
+        return wert == '.T.'
+    if wert.startswith("'"):
+        return wert.strip("'")
+    teile = [float(v.replace('D', 'E').replace('d', 'e')) for v in wert.split(',')]
+    return teile[0] if len(teile) == 1 else teile
+
+
+def _yaml_bodenprofil(text, variable):
+    profil = re.search(
+        rf'^        {variable}:\n            profiles:\n                - (\[[^\n]+\])'
+        r'\n            heights: (\[[^\n]+\])$', text, re.M,
+    )
+    return (json.loads(profil[1]), json.loads(profil[2])) if profil else (None, None)
+
+
+def eingabeuebersicht(fall, namelist_text, meteo_text=None):
+    """Dokumentiert die erzeugten Eingaben. Intern von PALM gesetzte Werte sind gekennzeichnet."""
+    nml = _namelistwerte(namelist_text)
+    gitter = fall['gitter']
+    antrieb = fall['antrieb']
+    gruppen = {key: {} for key in ('grid', 'time', 'atmosphere', 'surface')}
+
+    def eintrag(gruppe, name, wert, quelle, einheit=None):
+        gruppen[gruppe][name] = {
+            'wert': wert, 'quelle': quelle, 'einheit': einheit if einheit is not None else FELDER.get(name, {}).get('einheit', ''),
+        }
+
+    def nml_eintrag(gruppe, name, variable, *, faktor=1, standard=None, einheit=None, aktiv=True):
+        if not aktiv:
+            eintrag(gruppe, name, None, 'inactive', einheit)
+        elif variable not in nml:
+            eintrag(gruppe, name, standard, 'palm_default', einheit)
+        else:
+            wert = _namelist_zahl(nml[variable])
+            if faktor != 1:
+                wert *= faktor
+            eintrag(gruppe, name, wert, 'namelist', einheit)
+
+    eintrag('grid', 'grid_cells', fall['zellen'], 'case_build')
+    nml_eintrag('grid', 'dx_m', 'dx', einheit='m')
+    nml_eintrag('grid', 'dz_m', 'dz')
+    nml_eintrag('grid', 'stretch_start_m', 'dz_stretch_level', einheit='m')
+    nml_eintrag('grid', 'stretch_factor', 'dz_stretch_factor')
+    nml_eintrag('grid', 'dz_max_m', 'dz_max')
+    eintrag('grid', 'model_top_m', gitter['oberrand'], 'case_build', 'm')
+
+    les = fall['modus'] == 'les'
+    nml_eintrag('time', 'surface_spinup_h', 'spinup_time', faktor=1 / 3600)
+    nml_eintrag('time', 'output_interval_s', 'dt_data_output')
+    if les:
+        nml_eintrag('time', 'run_duration_s', 'end_time', einheit='s')
+        nml_eintrag('time', 'atmosphere_spinup_min', 'skip_time_data_output', faktor=1 / 60, standard=0)
+        nml_eintrag('time', 'averaging_interval_s', 'averaging_interval')
+        nml_eintrag('atmosphere', 'disturbances', 'create_disturbances')
+        nml_eintrag('atmosphere', 'max_timestep_s', 'dt_max', standard=20)
+        nml_eintrag('atmosphere', 'rayleigh_factor_s', 'rayleigh_damping_factor')
+        nml_eintrag('atmosphere', 'rayleigh_height_m', 'rayleigh_damping_height')
+        eintrag('atmosphere', 'theta_gradient_k_m', antrieb['gamma'], 'palm_meteo')
+        eintrag('atmosphere', 'wind_profile_top_m', antrieb['z_log_max'], 'palm_meteo')
+    nml_eintrag('atmosphere', 'turbulence_closure', 'turbulence_closure')
+    nml_eintrag('atmosphere', 'initializing_actions', 'initializing_actions')
+
+    nml_eintrag('surface', 'radiation_scheme', 'radiation_scheme')
+    nml_eintrag('surface', 'radiation_interval_s', 'dt_radiation')
+    nml_eintrag('surface', 'surface_reflections', 'surface_reflections')
+    nml_eintrag('surface', 'reflection_steps', 'nrefsteps', aktiv=nml.get('surface_reflections') != '.F.')
+    nml_eintrag('surface', 'canopy_drag', 'canopy_drag_coeff', aktiv=fall['pcm_aktiv'])
+    if les and meteo_text:
+        temperatur, tiefen = _yaml_bodenprofil(meteo_text, 'soil_t')
+        feuchte, _ = _yaml_bodenprofil(meteo_text, 'soil_m')
+        eintrag('surface', 'soil_depths_m', tiefen, 'palm_meteo', 'm')
+        eintrag('surface', 'soil_temperature_c', [round(v - 273.15, 4) for v in temperatur] if temperatur else None, 'palm_meteo')
+        eintrag('surface', 'soil_moisture', feuchte, 'palm_meteo')
+    else:
+        eintrag('surface', 'soil_depths_m', BODENTIEFEN_M, 'palm_default', 'm')
+        temperatur = _namelist_zahl(nml['soil_temperature'])
+        eintrag('surface', 'soil_temperature_c', [round(v - 273.15, 4) for v in temperatur], 'namelist')
+        nml_eintrag('surface', 'soil_moisture', 'soil_moisture')
+    tief = nml.get('deep_soil_temperature')
+    eintrag('surface', 'deep_soil_temperature_c', round(_namelist_zahl(tief) - 273.15, 4) if tief else None,
+            'namelist' if tief else 'palm_default')
+    return gruppen

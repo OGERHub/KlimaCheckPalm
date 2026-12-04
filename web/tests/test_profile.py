@@ -577,6 +577,13 @@ class ProfilAPI(unittest.TestCase):
         self.assertEqual(bericht["rezept"]["rechnung"]["palm"], q["rechnung"]["palm"])
         self.assertFalse(bericht["gebaut"])
         self.assertEqual(len(list(self.sp.k.jobs.glob("*/INPUT"))), 0)
+        fall = bericht["fall"]
+        werte = {"grid": {"dz_m": {"wert": 2, "einheit": "m", "quelle": "namelist"}}}
+        job = self.sp.k.jobs / fall
+        (job / f"{fall}_fall.json").write_text(json.dumps({"palm_parameter": {"eingabewerte": werte}}))
+        code, _, rezept = self.api("GET", f"/api/fall/rezept?fall={fall}", admin=True)
+        self.assertEqual(code, 200, rezept)
+        self.assertEqual(rezept["palm_eingaben"], werte)
 
     def test_opendata_web_erfordert_projektverwaltung(self):
         self.schule()

@@ -1340,6 +1340,7 @@ def unterrichtsprofil(request: Request):
             "rechnung": profile.rechenwerte(p), "offen": profile.offen(p), "szenarioschutz": 1,
             "leerprojekt": {"min_m": LEERPROJEKT_MIN_M, "max_m": LEERPROJEKT_MAX_M}
             if leerprojekt_erlaubt(admin, p, zuordnung) else None,
+            "palm_bearbeiten": palm_bearbeiten(profile.AKTUELL.get()),
             "opendata_import": opendata_erlaubt(admin, p, zuordnung),
             "zugang_loeschbar": bool(zuordnung) and zuordnung.get("modell") != za.VERSION,
             "modell": zuordnung.get("modell", 1) if zuordnung else None,

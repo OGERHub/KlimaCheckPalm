@@ -47,6 +47,7 @@ import re
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 from netCDF4 import Dataset
@@ -766,7 +767,7 @@ def main(argv=None) -> dict:
         "oberflaechenvorlauf_s": spinup_h * 3600,
         "zeit_null_ortszeit": a.bis if a.modus == "oberflaeche" else a.von,
         "antrieb": {k: getattr(f, k) for k in
-                    (*ANTRIEB_FELDER, *(intern for key, intern in palm_parameter.ANTRIEB.items() if key in a.palm))},
+                    (*ANTRIEB_FELDER, *palm_parameter.ANTRIEB.values())},
         "antrieb_reihe": None if reihe is None else {
             "datei": a.antrieb_reihe, "sha256": __import__("hashlib").sha256(Path(a.antrieb_reihe).read_bytes()).hexdigest(),
             "von_utc": reihe.zeiten[0].isoformat(), "bis_utc": reihe.zeiten[-1].isoformat(),
@@ -779,21 +780,25 @@ def main(argv=None) -> dict:
         "origin_lat": lat, "origin_lon": lon,
         "palm_anpassungen": [anpassung.objekt() for anpassung in anpassungen],
     }
-    if a.palm:
-        p3d_datei = job / "INPUT" / f"{a.fall}_p3d"
-        yaml_datei = job / f"{a.fall}.yaml"
-        zusammen["palm_parameter"] = {
-            "eingestellt": a.palm,
-            "namelist_sha256": fallrezept.sha256(p3d_datei),
-            "palm_meteo_sha256": fallrezept.sha256(yaml_datei) if a.modus == "les" else None,
-        }
+    p3d_datei = job / "INPUT" / f"{a.fall}_p3d"
+    yaml_datei = job / f"{a.fall}.yaml"
+    zusammen["palm_parameter"] = {
+        "eingestellt": a.palm,
+        "eingabewerte": palm_parameter.eingabeuebersicht(
+            zusammen, p3d_datei.read_text(encoding="utf-8"), yaml if a.modus == "les" else None),
+        "namelist_sha256": fallrezept.sha256(p3d_datei),
+        "palm_meteo_sha256": fallrezept.sha256(yaml_datei) if a.modus == "les" else None,
+    }
     fremd = set(notizen) & set(zusammen)
     if fremd:
         raise ValueError(f"--notiz überschreibt Felder {sorted(fremd)}")
     zusammen.update(notizen)
     fallrezept.eingaben_pruefen(rezept)  # Auch Änderungen während des Baus nicht als konsistent protokollieren.
-    (job / f"{a.fall}_fall.json").write_text(json.dumps(zusammen, ensure_ascii=False, indent=2,
-                                                        default=str) + "\n", encoding="utf-8")
+    datei = job / f"{a.fall}_fall.json"
+    with TemporaryDirectory(dir=job, prefix=".fallbau-") as tmp:
+        entwurf = Path(tmp) / datei.name
+        entwurf.write_text(json.dumps(zusammen, ensure_ascii=False, indent=2, default=str) + "\n", encoding="utf-8")
+        entwurf.replace(datei)
 
     print(f"Fall {a.fall} in {job}")
     for anpassung in anpassungen:

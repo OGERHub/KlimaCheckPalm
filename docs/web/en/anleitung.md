@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: f6e69a40791fb0c9088ef7a5a75277f9fc99f991be30c7f9ed594885a4a61b86 -->
+<!-- source-sha256: 7e9ac64befc315474d3aadd06ce65da4bce50728c13ea0e0069766d5f2608a50 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 4 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -430,12 +430,12 @@ The resulting job directory contains `INPUT/<fall>_static`, `INPUT/<fall>_p3d`, 
 
 ### PALM parameters for research runs
 
-In the simulation assistant, choose **Research → Computation → PALM model
-parameters**. You can set grid parameters, LES numerics, spin-up, output
+Under **Plan a simulation**, open **PALM expert mode**. You can set grid parameters, LES numerics, spin-up, output
 intervals and selected soil, radiation and vegetation parameters. Blank fields
 use the case builder's defaults. Saving records your settings in the case
 recipe. Surface spin-up adjusts soil and surfaces. Atmospheric spin-up delays
-the LES output.
+the LES output. **Build inputs only** adds the **Generated PALM inputs** table
+to the recipe.
 
 ## 9. Start and monitor a simulation
 

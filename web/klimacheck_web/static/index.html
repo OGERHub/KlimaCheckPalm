@@ -324,6 +324,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div id="simulation-planung" role="tabpanel" aria-labelledby="simulation-planen">
    <div class="row">
     <button id="falleinstellen" type="button" aria-haspopup="dialog" data-i18n="ui.js.assistent">Assistent</button>
+    <button id="palmexperte" type="button" aria-haspopup="dialog" hidden data-i18n="ui.palm.title">PALM-Expertenmodus</button>
     <span id="fallablaufname" class="hint"></span>
    </div>
 
@@ -364,6 +365,10 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div id="rezepthinweis" class="hint" data-i18n="ui.recipe.start_hint">Mit „Fallrezept erstellen und prüfen“ die aktuellen Einstellungen festhalten. Das startet keine Simulation. Danach werden Rezept und Bauaktionen angezeigt.</div>
   <button id="rezeptbearbeiten" hidden data-i18n="ui.page.rezeptbearbeiten">Dieses Rezept im Assistenten bearbeiten</button>
   <details id="rezeptansicht" hidden><summary data-i18n="ui.page.t_technische_json_ansicht">Technische JSON-Ansicht</summary><pre id="rezeptinhalt" style="max-height:24em;overflow:auto;white-space:pre-wrap"></pre></details>
+  <details id="rezepteingabewerte" hidden>
+   <summary data-i18n="ui.palm.built_values">Erzeugte PALM-Eingabewerte</summary>
+   <div id="rezepteingabetabelle"></div>
+  </details>
   <a id="rezeptdownload" hidden data-i18n="ui.page.rezeptdownload">Fallrezept herunterladen (JSON)</a>
   <details id="modellexport" hidden><summary data-i18n="ui.page.t_domain_und_modelleingaben_herunterladen">Domain und Modelleingaben herunterladen</summary>
    <p class="hint" data-i18n="ui.page.t_fur_gebaute_falle_domain_und">Für gebaute Fälle: Domain und Materialien in QGIS öffnen oder den gespeicherten Zustand als NetCDF laden.
@@ -1546,7 +1551,7 @@ function fallWegeEinrichten(){if(!globalThis.KCFallformular)return;const p=KCPro
  if($('lernprofilbox').hidden===!!p?.admin)lernprofileLaden().catch(e=>meldung(e.message,1));
  if(fallWegeProfil!==fest){fallWegeProfil=fest;fallAblaufSetzen(fest==='wahl'?'unterricht':fest)}
 }
-async function fallFormularOeffnen(vorlage=null,lernpfad=false){try{let profil=KCProfil.aktuell();if(lernpfad&&profil?.admin)await lernprofileLaden();const id=lernpfad&&profil?.admin?$('lernprofil').value:'',vorschau=!!id;if(vorschau)profil={...profil,kennung:id,profil:lernprofilKatalog[id]};
+async function fallFormularOeffnen(vorlage=null,lernpfad=false,experte=false){try{let profil=KCProfil.aktuell();if(lernpfad&&profil?.admin)await lernprofileLaden();const id=lernpfad&&profil?.admin?$('lernprofil').value:'',vorschau=!!id;if(vorschau)profil={...profil,kennung:id,profil:lernprofilKatalog[id]};
  if(lernpfad){
   const kurs=vorschau?await api('/api/admin/lernpfad?'+new URLSearchParams({profil:id})):profil?.lernpfad;
   if(kurs){
@@ -1566,7 +1571,7 @@ async function fallFormularOeffnen(vorlage=null,lernpfad=false){try{let profil=K
     }},KCLernpfade.dialog(kurs.inhalt));
   }
  }
- await KCFallformular.oeffnen({api,post,lernpfad,modell:Z,modellAktuell:()=>Z,werte:fallEinstellungen(),aktuell:()=>({standort:Z.standort,szenario:Z.szenario}),vergleichsfaelle:()=>mitAusgabeListe().filter(f=>f.modus==='oberflaeche'&&f.status.zustand==='fertig'),vorlage,antriebe:ANTRIEBE,messreihen:REIHEN,profil,vorschau,ablauf:fallAblauf,ablaufSetzen:fallAblaufSetzen,kartenAktion:(art,auswahl)=>{if(vorschau&&!['ansehen','vergleichen'].includes(art))throw Error('Kartenänderungen sind in der Admin-Vorschau ausgeschaltet.');return fallKartenAktion(art,{...auswahl,lernmodus:!!profil?.profil.darstellung.assistent?.lernmodus})},werkzeugErlaubt:w=>!vorschau&&KCProfil.werkzeug(w)&&(w!=='rechteck'||lernpfadRasen()),...laufKennzeichnung(),
+ await KCFallformular.oeffnen({api,post,lernpfad,experte,modell:Z,modellAktuell:()=>Z,werte:fallEinstellungen(),aktuell:()=>({standort:Z.standort,szenario:Z.szenario}),vergleichsfaelle:()=>mitAusgabeListe().filter(f=>f.modus==='oberflaeche'&&f.status.zustand==='fertig'),vorlage,antriebe:ANTRIEBE,messreihen:REIHEN,profil,vorschau,ablauf:fallAblauf,ablaufSetzen:fallAblaufSetzen,kartenAktion:(art,auswahl)=>{if(vorschau&&!['ansehen','vergleichen'].includes(art))throw Error('Kartenänderungen sind in der Admin-Vorschau ausgeschaltet.');return fallKartenAktion(art,{...auswahl,lernmodus:!!profil?.profil.darstellung.assistent?.lernmodus})},werkzeugErlaubt:w=>!vorschau&&KCProfil.werkzeug(w)&&(w!=='rechteck'||lernpfadRasen()),...laufKennzeichnung(),
  gespeichert:async d=>{await rezepteLaden(d.fall);rezeptAnzeigen(d);meldung((globalThis.kcD??String)('Fallrezept gespeichert. Du kannst es prüfen oder mit diesem Rezept bauen und starten.'))}})}catch(e){meldung(e.message,1)}}
 $('lernpfadstart').onclick=$('lernvorschau').onclick=()=>fallFormularOeffnen(null,true);
 $('schulhoflernpfad').onclick=async()=>{
@@ -1580,11 +1585,13 @@ $('schulhoflernpfad').onclick=async()=>{
     kursschluessel:'schulhof_kartieren',lerntext:KCLernpfade.text,markdown:true},KCLernpfade.dialog(path));
  }catch(e){meldung(e.message,1)}
 };
-$('falleinstellen').onclick=()=>fallFormularOeffnen();$('rezeptbearbeiten').onclick=()=>rezeptPlan&&fallFormularOeffnen(rezeptPlan);
+$('falleinstellen').onclick=()=>fallFormularOeffnen();$('palmexperte').onclick=()=>fallFormularOeffnen(null,false,true);$('rezeptbearbeiten').onclick=()=>rezeptPlan&&fallFormularOeffnen(rezeptPlan);
 $('lernprofil').onfocus=()=>lernprofileLaden().catch(e=>meldung(e.message,1));
 function rezeptAnzeigen(d){rezeptPlan=d;rezeptProjekt=Z.standort;
  $('rezeptbearbeiten').hidden=!d;
  $('rezeptansicht').hidden=!d;$('modellexport').hidden=!d||!d.gebaut;
+ $('rezepteingabewerte').hidden=!d?.palm_eingaben;
+ $('rezepteingabetabelle').replaceChildren(...(d?.palm_eingaben?[KCFallformular.palmEingabetabelle(d.palm_eingaben)]:[]));
  $('rezeptstart').hidden=$('rezeptbau').hidden=!d||d.gebaut||!!d.rezept.notizen?.batch;
  $('rezeptinhalt').textContent=d?JSON.stringify(d.rezept,null,2):'';
  $('rezeptdownload').hidden=!d;
@@ -1651,7 +1658,9 @@ async function rechne(nurBauen){if(!rezeptPlan||rezeptPlan.gebaut||rezeptPlan.re
   const baeume=f.baeume_weggelassen?.length?seitentext('ui.recipe.trees_skipped','{count} Bäume mit fehlenden Angaben ausgelassen.',
    {count:f.baeume_weggelassen.length}):'';
   meldung([`${titel} · ${zustand}`,baeume,...(f.palm_anpassungen||[])].filter(Boolean).join('\n'),st.zustand==='abgebrochen');
-  plan.gebaut=true;await faelleLaden()}catch(e){meldung(e.message,1)}finally{rezeptBeschaeftigt=false;if(rezeptPlan===plan)rezeptAnzeigen(plan)}}
+  plan.gebaut=true;plan.palm_eingaben=f.palm_parameter?.eingabewerte;
+  if(plan.palm_eingaben&&nurBauen)$('rezepteingabewerte').open=true;
+  await faelleLaden()}catch(e){meldung(e.message,1)}finally{rezeptBeschaeftigt=false;if(rezeptPlan===plan)rezeptAnzeigen(plan)}}
 $('rechnen').onclick=()=>rechne(false);$('nurbauen').onclick=()=>rechne(true);
 const ZUSTAND={geplant:'geplant',gebaut:'vorbereitet',wartet:'wartet in der Warteschlange',laeuft:'läuft',fertig:'fertig',abgebrochen:'abgebrochen',ausgabe_vorhanden:'Ausgabe vorhanden',unbekannt:'?'};
 const mitAusgabeListe=()=>faelle.filter(f=>['fertig','ausgabe_vorhanden','laeuft'].includes(f.status.zustand)||(f.status.zustand==='abgebrochen'&&f.status.ausgabe));
