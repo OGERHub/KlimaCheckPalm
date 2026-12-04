@@ -307,6 +307,7 @@ globalThis.KCFallformular=(()=>{
   const form=el('form'),nav=el('nav',undefined,'ff-tabs');form.noValidate=true;nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Fall einstellen');
   const panels={},tabs={},controls={},weatherControls={};let modus=ctx.experte?'wissenschaft':ctx.ablauf||'unterricht',wetterDirty=false,wetterOriginal={},vorEntdecken=null;
   const ablaufVorgabe=ctx.profil?.admin?'wahl':ctx.profil?.profil.darstellung.ablauf||'wahl';
+  const expertenansicht=()=>ctx.erweitert?.()&&meta.palm_bearbeiten;
   if(ablaufVorgabe!=='wahl')modus=ablaufVorgabe;
   const status=el('p','', 'ff-status');status.setAttribute('role','status');
   const summary=el('div'),choice=el('div',undefined,'ff-karten'),details=[];
@@ -320,7 +321,7 @@ globalThis.KCFallformular=(()=>{
    const zurueck=id!=='entdecken'&&modus==='entdecken'?vorEntdecken:null;if(zurueck)for(const [k,v] of Object.entries(zurueck))if(k!=='modus')controls[k].setzen(v);
    modus=id;ctx.ablaufSetzen?.(id);for(const k of Object.keys(tabs))tabs[k].hidden=!cfg.schritte.some(s=>s.baustein===k)||(id==='entdecken'&&['wetter','rechnung'].includes(k));for(const x of details)x.open=id==='wissenschaft';
    panels.ueberblick.querySelector('[data-wegtext]').textContent=wegText(id);sz.disabled=!!d||id==='entdecken';
-   titel.textContent=cfg.titel!=='Simulationsassistent'?cfg.titel:id==='entdecken'?U('ui.case_form.title_discover','Simulationsassistent – Entdecken'):d?U('ui.case_form.title_edit','Simulationsassistent – Rezept bearbeiten'):U('ui.case_form.title','Simulationsassistent');
+   titel.textContent=id==='wissenschaft'&&expertenansicht()?U('ui.palm.title','PALM-Expertenmodus (experimentell)'):cfg.titel!=='Simulationsassistent'?cfg.titel:id==='entdecken'?U('ui.case_form.title_discover','Simulationsassistent – Entdecken'):d?U('ui.case_form.title_edit','Simulationsassistent – Rezept bearbeiten'):U('ui.case_form.title','Simulationsassistent');
    save.textContent=id==='entdecken'?U('ui.case_form.save_idea','Meine Idee speichern'):d?U('ui.case_form.save_new','Als neues Rezept speichern'):U('ui.case_form.save','Fallrezept speichern');
    back.textContent=U('ui.case_form.back','Zurück');next.textContent=U('ui.case_form.next','Weiter');
    ex.parentElement.querySelector('summary').textContent=U('ui.case_form.more_settings','Weitere Recheneinstellungen');
@@ -328,7 +329,7 @@ globalThis.KCFallformular=(()=>{
    aktionen.hidden=id==='wissenschaft';
    let nr=0;for(const k of Object.keys(tabs))if(!tabs[k].hidden)tabs[k].textContent=(++nr)+' · '+schrittTitel(cfg.schritte.find(s=>s.baustein===k));
    const alt=zurueck?.modus||controls.modus.input.value||'oberflaeche';
-   const optionen=rechenarten(id,meta.palm_bearbeiten);
+   const optionen=rechenarten(id,expertenansicht());
    controls.modus.input.replaceChildren(...optionen);
    controls.modus.input.value=optionen.some(option=>option.value===alt)?alt:optionen.at(-1).value;
    if(id==='entdecken'){controls.ensemble.setzen(0);controls.minuten.setzen(null)}
@@ -380,8 +381,8 @@ globalThis.KCFallformular=(()=>{
    auswahlTitel.textContent=U('ui.palm.mode.heading','Rechenart');
    auswahlText.textContent=T('ui.palm.mode.'+({les:'les',rans:'rans'}[modell]||'surface'));
    for(const key of ['ensemble','winddamp'])controls[key].hilfe.rahmen.hidden=rans;
-   auswahlUmfang.textContent=T('ui.palm.mode.scope');auswahlUmfang.hidden=modus!=='wissenschaft';
-   palm.aktualisieren(modus,modell);
+   auswahlUmfang.textContent=T('ui.palm.mode.scope');auswahlUmfang.hidden=modus!=='wissenschaft'||!ctx.erweitert?.();
+   palm.aktualisieren(ctx.erweitert?.()?modus:null,modell);
   }
   controls.modus.input.addEventListener('change',rechenartZeigen);
   beschriften(controls,cfg);for(const c of Object.values(controls))c.input.addEventListener('input',()=>c.input.setCustomValidity(''));
@@ -405,7 +406,7 @@ globalThis.KCFallformular=(()=>{
   for(const s of cfg.schritte){const intro=el('div',undefined,'ff-schritttext');if(s.text)intro.append(el('p',s.text));if(s.grafik)intro.append(bild(s.grafik));panels[s.baustein].prepend(intro)}
   form.append(nav,...Object.values(panels),status,back,next,save);
   weg(modus);tab(ctx.experte&&modus==='wissenschaft'&&!tabs.rechnung.hidden?'rechnung':'ueberblick');
-  if(ctx.experte&&modus==='wissenschaft')palm.oeffnen();
+  if(ctx.experte&&modus==='wissenschaft'&&expertenansicht())palm.oeffnen();
   schweben(dialog,titel,form);
   form.onsubmit=async ev=>{ev.preventDefault();if(panels.pruefen.hidden){tab('pruefen');return}feldpruefung(controls);feldpruefung(weatherControls);const invalid=form.querySelector(':invalid');if(invalid){const panel=invalid.closest('[role="tabpanel"]');if(panel)tab(panel.id.replace('ff-panel-',''));let parent=invalid.parentElement;while(parent&&parent!==panel){if(parent.tagName==='DETAILS')parent.open=true;parent=parent.parentElement}invalid.reportValidity();return}
    save.disabled=true;status.textContent=(globalThis.kcD??String)('Prüfe und speichere das Fallrezept …');

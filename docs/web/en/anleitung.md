@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 58e62dcc9ff8f182fb7ea1cfd22ae22ae3f084bf57d1e98f1dc82e16a761bc56 -->
+<!-- source-sha256: a045aff97c78fd6df8d85244afd4a509f70d825dce4b927ab2ffc53a45c1a403 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 4 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -430,7 +430,8 @@ The resulting job directory contains `INPUT/<fall>_static`, `INPUT/<fall>_p3d`, 
 
 ### PALM parameters for research runs
 
-Under **Plan a simulation**, open **PALM expert mode**. Choose the calculation mode first.
+Enable **Advanced**, then open **PALM expert mode (experimental)** under **Plan a simulation**.
+Choose the calculation mode first.
 Use the small **i** button beside a field label to open its explanation. The buttons appear on
 weather and calculation fields and under **PALM parameters in detail**.
 

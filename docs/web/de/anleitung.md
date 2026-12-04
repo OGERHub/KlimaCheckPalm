@@ -441,7 +441,8 @@ Gitter, Puffern, Vegetationsbericht), `<fall>_antrieb.json`, bei Szenarien
 
 ### PALM-Parameter für Forschungsläufe
 
-Öffne unter **Simulation planen** den **PALM-Expertenmodus**.
+Aktiviere **Erweitert** und öffne unter **Simulation planen** den
+**PALM-Expertenmodus (experimentell)**.
 Wähle zuerst die Rechenart. Die kleine **i**-Schaltfläche neben einer
 Feldbeschriftung öffnet die Erklärung. Sie steht bei Wetter- und Rechenfeldern
 sowie unter **PALM-Parameter im Detail** zur Verfügung.

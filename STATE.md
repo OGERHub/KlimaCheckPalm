@@ -83,8 +83,9 @@ Trennung Web/Rechenknoten und Leerprojekt sind Teil von 1.1. Der Branch `betrieb
   den Abtastschritt bei kurzen LES-Mittelungsfenstern. Im Entwicklungszweig gibt
   es RANS (`tke-l`, experimentell) mit konstanten Anfangsprofilen und periodischen
   Seitenrändern. Ein PALM-Endlauf über den neuen Rechenweg steht aus.
-  Der Sichtungsstand bietet einen direkten Einstieg unter **Simulation planen** und
-  zeigt nach dem Eingabebau Gitter-, Zeit-, Atmosphären- und Bodenwerte mit Quelle am Rezept.
+  Unter **Erweitert → Simulation planen** öffnet sich der als experimentell
+  gekennzeichnete PALM-Expertenmodus. Nach dem Eingabebau zeigt das Rezept
+  Gitter-, Zeit-, Atmosphären- und Bodenwerte mit ihrer Quelle.
   Die Rechenart steht vor der Parameterauswahl. Kleine Info-Schaltflächen öffnen
   die Erklärungen zu normalen Rechen- und Wetterfeldern und zu Expertenparametern.
   Die Auswahl der offiziellen

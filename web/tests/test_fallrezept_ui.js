@@ -167,11 +167,20 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
  /* Öffnen und Speichern durchlaufen denselben Assistenten wie die Oberfläche. */
  (async()=>{
   const requests=[];
-  const dialog=await formular.oeffnen({experte:true,werte:{standort:'hof',szenario:'ist',modus:'les',
+  let erweitert=false;
+  const optionen={ablauf:'wissenschaft',erweitert:()=>erweitert,werte:{standort:'hof',szenario:'ist',modus:'les',
    antrieb:'heute',tag:'2026-07-20',sonne_ab:null,von:8,bis:18,puffer:null,ensemble:3,winddamp:true,minuten:null},
    modell:{szenarien:['ist']},antriebe:[{name:'heute'}],messreihen:[],
    api:async()=>({...model,rechnen:true,veraenderbar:Object.keys(formular.felder),vorgaben:{}}),
-   post:async(path,daten)=>{requests.push({path,daten});return {}},gespeichert:async()=>{}});
+   post:async(path,daten)=>{requests.push({path,daten});return {}},gespeichert:async()=>{}};
+  assert.match(html,/<div class="adv">\s*<div class="row">\s*<button id="palmexperte"/);
+  const einfach=await formular.oeffnen(optionen);
+  assert(einfach.querySelector('#ff-palm-expertenmodus').hidden);
+  assert.deepEqual(Array.from(einfach.querySelector('#ff-feld-modus').options,o=>o.value),['oberflaeche','les']);
+  einfach.remove();
+  erweitert=true;
+  const dialog=await formular.oeffnen({...optionen,experte:true});
+  assert.equal(dialog.querySelector('#ff-titel').textContent,kataloge.de['ui.palm.title']);
   assert(dialog.open);assert(!dialog.querySelector('#ff-panel-rechnung').hidden);
   assert(dialog.querySelector('#ff-palm-expertenmodus').open);
   const modus=dialog.querySelector('#ff-feld-modus');
