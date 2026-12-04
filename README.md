@@ -43,21 +43,3 @@ und zur Abnahme stehen in [STATE.md](STATE.md).
 Der [Methodenbericht](docs/methodenbericht/README.md) beschreibt den Modell- und
 Auswerteweg. Die [Zitierdaten](CITATION.cff) nennen die Autorinnen und Autoren der
 Software in alphabetischer Reihenfolge.
-
-## Entwicklung mit KI-Unterstützung
-
-Rieke Ammoneit und Christoph Reudenbach haben die Entwicklung der vorliegenden
-Fassung gemeinsam geleitet. Sie trafen die Entscheidungen über Konzeption,
-wissenschaftlichen und didaktischen Entwurf, Softwarearchitektur und Umsetzung
-und verantworten diesen Entwicklungsstand. Sie wählten die Kernliteratur,
-setzten die fachlichen Schwerpunkte und die Fragen für weitere Recherchen und
-beurteilten, welche Aussagen durch Quellen und Befunde gedeckt sind.
-
-Generative KI hat umfangreiche Teile des Codes geschrieben und überarbeitet und
-ergänzende Recherchen unterstützt. Zu den eingesetzten Werkzeugen gehörten
-Claude, Codex, Gemini und Chat AI der GWDG über die Academic Cloud. Christoph
-Reudenbach gab den Werkzeugen das gewünschte Verhalten, Randbedingungen und
-Prüfkriterien vor und ließ unterschiedliche Modelle ihre Vorschläge und Befunde
-gegenseitig prüfen. Viele Gegenprüfungen liefen in temporären Chats und wurden
-nicht gespeichert. Der Ablauf lässt sich deshalb nur teilweise rekonstruieren.
-[Offenlegung im Methodenbericht](docs/methodenbericht/Bericht.md#ai-usage-disclosure)
