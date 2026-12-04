@@ -112,6 +112,29 @@ selben Projekt. Projektanlage, Planpflege und Rechenaufträge stehen im Zugriffs
 des Eigentümers und des Admins. Fertige Läufe zu sichtbaren Szenarien können mit den
 entsprechenden Profilrechten gelesen werden.
 
+### Externe Fachgäste
+
+1. Unter **Admin → Nutzerzugänge → Zugang anlegen** den Login `palm_gast` mit dem Profil
+   **Forschung** und **Gast (nur lesen)** anlegen. Das einmal angezeigte Startpasswort getrennt
+   vom Anmeldelink weitergeben. Der Gastmodus beschränkt die Profilrechte automatisch.
+2. Unter **Projekte → Szenariofreigaben** bei **Liebigstraße** das Szenario `ist` und bei
+   **OpenData Steinmühle** die Szenarien `ist` und `dc_entsiegelung` als **Sichtbar** speichern.
+   Der Legacy-Hof erscheint automatisch mit seinen kuratierten Szenarien und fertigen Stammläufen.
+   Projekte wie der Liebigstraßen-Kurs brauchen für diese Begutachtung keine Freigabe.
+3. **OpenData Steinmühle** als Startprojekt speichern. Mit **Ansicht als** die drei Einträge
+   kontrollieren. Danach mit dem Gastkonto in einer privaten Browsersitzung die Anmeldung, die
+   Ergebniskarten und die verfügbaren Laufberichte prüfen.
+4. Für den Einstieg eignet sich das dokumentierte OpenData-Paar
+   `kc_opendata_steinmuehle_ist_ofl_3` und `kc_opendata_steinmuehle_dc_entsiegelung_ofl_3`.
+   In Liebigstraße zeigt `kc_liebig_ist_3` einen fertigen LES-Lauf. Die fachliche Einordnung
+   dieses älteren Falls steht in der [Entwicklungsanalyse](../../todo-analyse.md).
+
+Gäste können vorhandene Ergebnisse betrachten, vergleichen und gespeicherte Laufberichte öffnen.
+Die API sperrt Rechenaufträge, Änderungen, Batches, Exporte und Diagnosedownloads. Pro Webprozess
+können Gäste zusammen bis zu vier Karten- und Auswertungsanfragen gleichzeitig ausführen. Weitere
+Anfragen erhalten HTTP 429. Eine Zeitreihenabfrage ist auf 16 Orte begrenzt. Nach dem Termin
+beendet **Aktiv** ausschalten die laufenden Gastsitzungen.
+
 ### 1. Ein neues Projekt für eine Person anlegen
 
 Beispiel für eine eigene Auswertung am Standort MOF-sapflow.

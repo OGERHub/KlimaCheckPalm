@@ -14,6 +14,7 @@ Sichtbarkeit:
   eigene Kopie.
 - **Gezielte Projektfreigaben** legen sichtbare und bearbeitbare Szenarien je Zugang fest.
 - **Nur zugewiesene Projekte** begrenzt einen Zugang auf seine gezielten Freigaben.
+- **Gast** sieht gezielte Freigaben und den Legacy-Stamm lesend, ohne Exportrechte.
 - **Beobachter** sehen zusätzlich alles lesend, verwalten aber nichts.
 - Sonst nichts. Die Verwaltung (Admin) ist eine eigene Anmeldung und nicht Teil dieses Moduls.
 
@@ -126,8 +127,8 @@ def _struktur(d: dict) -> dict:
         ids.add(z["id"]); logins.add(key)
         if type(z.get("beobachter", False)) is not bool or type(z.get("aktiv", True)) is not bool:
             raise ValueError(f"Account {key}: flags must be boolean")
-        if type(z.get("nur_zugewiesen", False)) is not bool:
-            raise ValueError(f"Account {key}: explicit project scope must be boolean")
+        if any(type(z.get(feld, False)) is not bool for feld in ("nur_zugewiesen", "gast")):
+            raise ValueError(f"Account {key}: project scope and guest setting must be boolean")
         if z.get("startprojekt") is not None:
             projektkennung(z["startprojekt"])
         h = z.get("hinweise")
@@ -169,11 +170,17 @@ def projekt(d: dict, sid: str) -> dict:
 
 # ---------------------------------------------------------------- Rollen und Sichtbarkeit
 
+def nur_zugewiesen(z: dict) -> bool:
+    return z.get("gast", False) or z.get("nur_zugewiesen", False)
+
+
 def rolle(d: dict, z: dict, sid: str) -> str | None:
     """Beziehung eines Zugangs zu einem Projekt."""
     p = projekt(d, sid)
     zugewiesen = z["id"] in p.get("szenariofreigaben", {})
-    if z.get("nur_zugewiesen"):
+    if nur_zugewiesen(z):
+        if z.get("gast") and sid == d["legacy"]["projekt"]:
+            return "legacy_stamm"
         return "zugewiesen" if zugewiesen else None
     if sid == d["legacy"]["projekt"]:
         return "legacy"
@@ -190,7 +197,7 @@ def rolle(d: dict, z: dict, sid: str) -> str | None:
 
 
 def sichtbare_projekte(d: dict, z: dict, alle: list[str]) -> list[str]:
-    reihenfolge = {"legacy": 0, "eigentum": 1, "zugewiesen": 2, "vorlage": 3, "beobachter": 4}
+    reihenfolge = {"legacy": 0, "legacy_stamm": 0, "eigentum": 1, "zugewiesen": 2, "vorlage": 3, "beobachter": 4}
     treffer = [(reihenfolge[r], sid) for sid in alle if (r := rolle(d, z, sid))]
     return [sid for _, sid in sorted(treffer)]
 
@@ -206,6 +213,8 @@ def szenario_sichtbar(d: dict, z: dict, sid: str, name: str) -> bool:
         return name in projekt(d, sid)["szenariofreigaben"][z["id"]]["sichtbar"]
     if r in ("eigentum", "beobachter"):
         return True
+    if r == "legacy_stamm":
+        return name in d["legacy"]["stamm_szenarien"]
     if r == "legacy":
         return name in d["legacy"]["stamm_szenarien"] or _ersteller(d, "szenarioeigentum", f"{sid}/{name}") == z["id"]
     if r == "vorlage":
@@ -214,7 +223,7 @@ def szenario_sichtbar(d: dict, z: dict, sid: str, name: str) -> bool:
 
 
 def szenario_bearbeitbar(d: dict, z: dict, sid: str, name: str) -> bool:
-    if z.get("beobachter"):
+    if z.get("beobachter") or z.get("gast"):
         return False
     r = rolle(d, z, sid)
     if r == "zugewiesen":
@@ -236,11 +245,13 @@ def szenario_anlegen_erlaubt(d: dict, z: dict, sid: str) -> bool:
 
 def lauf_sichtbar(d: dict, z: dict, fall: str, sid: str | None, szenario: str | None, fertig: bool) -> bool:
     if sid is None:
-        return not z.get("nur_zugewiesen") and (bool(z.get("beobachter")) or _ersteller(d, "laufordnung", fall) == z["id"])
+        return not nur_zugewiesen(z) and (bool(z.get("beobachter")) or _ersteller(d, "laufordnung", fall) == z["id"])
     r = rolle(d, z, sid)
     if r == "zugewiesen":
         return fertig and szenario_sichtbar(d, z, sid, szenario)
-    if z.get("nur_zugewiesen"):
+    if r == "legacy_stamm":
+        return fertig and fall in d["legacy"]["stamm_laeufe"] and szenario_sichtbar(d, z, sid, szenario)
+    if nur_zugewiesen(z):
         return False
     if r in ("eigentum", "beobachter"):
         return True
@@ -255,7 +266,7 @@ def lauf_sichtbar(d: dict, z: dict, fall: str, sid: str | None, szenario: str | 
 
 def lauf_schreibbar(d: dict, z: dict, fall: str, sid: str | None) -> bool:
     """Löschen, Archivieren, Neustart: Ersteller oder Eigentümer des Projekts; Stamm nie."""
-    if z.get("nur_zugewiesen") or (sid is not None and rolle(d, z, sid) == "zugewiesen") or fall in d["legacy"]["stamm_laeufe"]:
+    if nur_zugewiesen(z) or (sid is not None and rolle(d, z, sid) == "zugewiesen") or fall in d["legacy"]["stamm_laeufe"]:
         return False
     return _ersteller(d, "laufordnung", fall) == z["id"] or (sid is not None and rolle(d, z, sid) == "eigentum")
 
@@ -281,6 +292,8 @@ def klonen(d: dict, quelle: str, login: str) -> tuple[dict, str]:
         raise Meldung("msg.access.login_name_taken", "Loginname ist vergeben", login=login)
     pw = startpasswort()
     z = zugang_neu(login, pw, q["profil"], bereich=q["bereich"], beobachter=q.get("beobachter", False))
+    if q.get("gast"):
+        z["gast"] = True
     d["zugaenge"][login] = z
     return z, pw
 
@@ -366,7 +379,7 @@ def zuordnung(d: dict, z: dict, profil: dict, alle: list[str], szenarien) -> dic
             grenzen[sid] = {"sichtbar": namen, "bearbeitbar": [n for n in namen if szenario_bearbeitbar(d, z, sid, n)]}
     projekte = list(grenzen)
     rollen = {sid: rolle(d, z, sid) for sid in projekte}
-    lesend = [sid for sid, r in rollen.items() if r in ("vorlage", "beobachter")]
+    lesend = [sid for sid, r in rollen.items() if r in ("vorlage", "beobachter", "legacy_stamm")]
     eigen = [sid for sid, r in rollen.items() if r == "eigentum"]
     start = z.get("startprojekt")
     if start not in projekte:
@@ -374,19 +387,22 @@ def zuordnung(d: dict, z: dict, profil: dict, alle: list[str], szenarien) -> dic
     namen_start = grenzen[start]["sichtbar"] if start is not None else []
     p = copy.deepcopy(profil)
     p["unterricht"]["projekte"] = list(projekte)
+    gast = z.get("gast", False)
+    if gast:
+        p["rechte"] = []
     return {"kennung": z["login"], "id": z["profil"], "profil": p, "zugangs_id": z["id"],
             "alias": z.get("alias") or z["login"], "konto": True, "modell": VERSION,
-            "beobachter": bool(z.get("beobachter")), "bereich": z.get("bereich", HAUPT),
+            "gast": gast, "beobachter": gast or bool(z.get("beobachter")), "bereich": z.get("bereich", HAUPT),
             "projekte": projekte, "rollen": rollen, "referenzen": lesend,
             "eigene_raeume": eigen + [s for s in projekte if rollen[s] == "legacy"],
             "vorlagen": [sid for sid, r in rollen.items() if r == "vorlage"],
             "szenarien": grenzen, "projekt": start, "startszenario": next(iter(namen_start), None),
-            "nur_zugewiesen": z.get("nur_zugewiesen", False)}
+            "nur_zugewiesen": nur_zugewiesen(z)}
 
 
 def projekt_anlegen_erlaubt(d: dict, z: dict, vorlage: str) -> bool:
     """Eigenes Projekt als Kopie eines freigegebenen Ist (oder des eigenen bzw. des Legacy-Ist)."""
-    return not (z.get("beobachter") or z.get("nur_zugewiesen")) and rolle(d, z, vorlage) in ("vorlage", "eigentum", "legacy")
+    return not (z.get("beobachter") or nur_zugewiesen(z)) and rolle(d, z, vorlage) in ("vorlage", "eigentum", "legacy")
 
 
 def projekt_eintragen(d: dict, z: dict, sid: str, vorlage: str, titel: str = "") -> None:
@@ -440,6 +456,8 @@ def verwalten(d: dict, aktion: str, q: dict, profile: set[str]) -> dict:
         aus["startpasswort"] = pw = q.get("passwort") or startpasswort()
         zg[login] = zugang_neu(login, pw, profil_ok(q.get("profil")), bereich=q.get("bereich", HAUPT),
                                beobachter=bool(q.get("beobachter")), alias=q.get("alias") or None)
+        if "gast" in q:
+            zg[login]["gast"] = q["gast"]
     elif aktion == "zugang_klonen":
         login = str(q.get("login", "")).strip().lower()
         _, aus["startpasswort"] = klonen(d, q["quelle"], login)
@@ -449,12 +467,13 @@ def verwalten(d: dict, aktion: str, q: dict, profile: set[str]) -> dict:
             z["profil"] = profil_ok(q["profil"])
         if "bereich" in q:
             z["bereich"] = q["bereich"]
-        for feld in ("beobachter", "aktiv", "nur_zugewiesen"):
+        for feld in ("beobachter", "aktiv", "nur_zugewiesen", "gast"):
             if feld in q:
                 if type(q[feld]) is not bool:
                     raise Meldung("msg.common.boolean_required", f"{feld}: wahr oder falsch",
                                   field={"beobachter": "access.observer", "aktiv": "access.active",
-                                         "nur_zugewiesen": "ui.access_admin.assigned_only"}[feld])
+                                         "nur_zugewiesen": "ui.access_admin.assigned_only",
+                                         "gast": "ui.access_admin.guest"}[feld])
                 z[feld] = q[feld]
         if "startprojekt" in q:
             start = q["startprojekt"]

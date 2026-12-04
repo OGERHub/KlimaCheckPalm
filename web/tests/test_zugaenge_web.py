@@ -332,6 +332,81 @@ class ZugangsmodellZwei(unittest.TestCase):
         self.assertEqual(self.req('GET', '/api/zustand?standort=p17&szenario=z', cookie=konto)[0], 403)
         self.assertEqual(self.req('GET', '/api/profil', cookie=konto)[2]['start']['projekt'], 'fremd')
 
+    def test_gast_liest_fertige_freigaben_und_legacy_stamm(self):
+        sp = self.h.sp
+        sp.projekt_anlegen('opendata', 'fremd', 'OpenData')
+        sp.projekt_anlegen('intern', 'fremd', 'Intern')
+        sp.neues_szenario('hof', 'privat')
+        sp.neues_szenario('opendata', 'massnahme')
+
+        def lauf(fall, standort, szenario, *, fertig=True):
+            job = sp.k.jobs / fall
+            job.mkdir(parents=True)
+            (job / f'{fall}_fall.json').write_text(json.dumps({
+                'fall': fall, 'standort_id': standort, 'szenario_name': szenario,
+            }))
+            if fertig:
+                (job / 'FERTIG').touch()
+
+        lauf('stamm', 'hof', 'ist')
+        lauf('nicht_im_stamm', 'hof', 'ist')
+        lauf('privat', 'hof', 'privat')
+        lauf('fertig', 'opendata', 'massnahme')
+        lauf('angefangen', 'opendata', 'massnahme', fertig=False)
+        d = json.loads(self.path.read_text())
+        d['legacy']['stamm_laeufe'] = ['stamm', 'privat']
+        self.path.write_text(json.dumps(d))
+        status, _, admin = self.req('GET', '/api/admin/zugaenge', admin=True)
+        self.assertEqual(status, 200, admin)
+
+        def aendern(aktion, **daten):
+            nonlocal admin
+            status, _, admin = self.req('POST', '/api/admin/zugaenge',
+                                       dict(aktion=aktion, daten=daten, revision=admin['revision']), admin=True)
+            self.assertEqual(status, 200, admin)
+
+        aendern('zugang_anlegen', login='gast', profil='offen', gast=True, passwort='gast_passwort')
+        aendern('projekt_setzen', projekt='intern', freigabe='alle', eigentuemer='gast')
+        aendern('projekt_szenarien_setzen', projekt='fremd', login='gast', sichtbar=['ist'], bearbeitbar=[])
+        aendern('projekt_szenarien_setzen', projekt='opendata', login='gast',
+                sichtbar=['massnahme'], bearbeitbar=['massnahme'])
+        aendern('zugang_aendern', login='gast', startprojekt='opendata', beobachter=True)
+        konto = self.anmelden('gast')
+        status, _, profil = self.req('GET', '/api/profil', cookie=konto)
+        self.assertEqual(status, 200, profil)
+        self.assertEqual(set(profil['start']['projekte']), {'hof', 'fremd', 'opendata'})
+        self.assertEqual(profil['start']['projekt'], 'opendata')
+        self.assertEqual(profil['profil']['rechte'], [])
+        self.assertEqual(profil['szenarien']['opendata']['bearbeitbar'], [])
+        self.assertEqual(self.req('GET', '/api/zustand?standort=hof&szenario=ist', cookie=konto)[0], 200)
+        self.assertEqual(self.req('GET', '/api/zustand?standort=hof&szenario=privat', cookie=konto)[0], 403)
+        self.assertEqual(self.req('GET', '/api/zustand?standort=intern', cookie=konto)[0], 403)
+        self.assertEqual(self.req('GET', '/api/admin/zugaenge', cookie=konto)[0], 401)
+        with patch.object(self.h.server.ergebnisse, 'meta', return_value={'groessen': {}, 'zeiten': {}}) as meta:
+            for fall, erwartet in (('stamm', 200), ('fertig', 200), ('nicht_im_stamm', 403),
+                                    ('privat', 403), ('angefangen', 403)):
+                status, _, antwort = self.req('GET', '/api/ergebnis/meta?fall=' + fall, cookie=konto)
+                self.assertEqual(status, erwartet, (fall, antwort))
+            self.assertEqual(meta.call_count, 2)
+
+        for pfad, daten in (('/api/berechnen', {'standort': 'hof', 'szenario': 'ist'}),
+                            ('/api/lauf', {'fall': 'stamm'}),
+                            ('/api/szenario/beschreibung', {'standort': 'opendata', 'szenario': 'massnahme'}),
+                            ('/api/lieferung/roh', {'fall': 'stamm'}),
+                            ('/api/export', {'fall': 'stamm'})):
+            self.assertEqual(self.req('POST', pfad, daten, cookie=konto)[0], 403, pfad)
+        self.assertEqual(self.req('GET', '/api/lieferung?fall=stamm', cookie=konto)[0], 403)
+        status, _, antwort = self.req('POST', '/api/ergebnis/reihe',
+                                     {'fall': 'stamm', 'groesse': 'tsurf', 'orte': [{}] * 17}, cookie=konto)
+        self.assertEqual((status, antwort['message']['code']), (403, 'msg.access.guest_series_limit'))
+        with patch.object(self.h.server.GAST_AUSWERTUNGEN, 'acquire', return_value=False):
+            status, _, antwort = self.req('GET', '/api/zustand?standort=hof', cookie=konto)
+            self.assertEqual((status, antwort['message']['code']), (429, 'msg.access.guest_busy'))
+        self.assertEqual(self.req('GET', '/api/zustand?standort=hof', cookie=konto)[0], 200)
+        _, _, admin = self.req('GET', '/api/admin/zugaenge', admin=True)
+        aendern('zugang_aendern', login='gast', aktiv=False)
+        self.assertEqual(self.req('GET', '/api/standorte', cookie=konto)[0], 403)
+
     def test_admin_verwaltung_und_ansicht(self):
         code, _, d = self.req('GET', '/api/admin/zugaenge', admin=True)
         self.assertEqual(code, 200, d)

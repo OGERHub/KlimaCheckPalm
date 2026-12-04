@@ -58,6 +58,20 @@ Architektur: [ARCHITECTURE.md](ARCHITECTURE.md), Physik: [SCIENCE.md](SCIENCE.md
 
 Trennung Web/Rechenknoten und Leerprojekt sind Teil von 1.1. Der Branch `betrieb/web-rechenknoten` verbindet Fallbau und Einzelstart mit der dateibasierten Ausführung und Statusmeldung eines Rechenknotens. Der interaktive Installer richtet die Rollen, die gemeinsame Ablagekonfiguration und die Benutzerdienste ein. Die Abnahme auf zwei Rechnern steht aus. [Getrennter Einzelstart](docs/verteilter-betrieb.md#erster-durchstich-einzelstart) · [Installer](install/README.md#getrennter-betrieb) 1.1 im selben Repository mit getrennten Sprachmodulen für Deutsch und Englisch. Der Projektname lautet KlimaCheck. [ADR 0005](docs/adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md)
 
+## Nächste Entwicklungsschritte (04.12.2026)
+
+- **OpenData-Import in der Weboberfläche.** Für ein auf der Karte gewähltes Gebiet soll
+  der vorhandene Standortaufbau mit seinen Landesadaptern (HE und NRW) über die Weboberfläche
+  angestoßen werden. Das Ergebnis ist ein auswählbares Standortpaket mit Herkunft und
+  Prüfsummen. Der heutige Abruf und Aufbau erfolgt über die Kommandozeile.
+  [Standortaufbau](site/README.md)
+- **PALM-Läufe vollständig parametrisieren.** Für Oberflächenmodus und LES sollen wirksame
+  Werte für Gitter, Anfangs- und Randbedingungen, Turbulenz, Strahlung, Boden und Vegetation,
+  Vorlauf und Ausgaben sichtbar und für Forschungsläufe einstellbar sein. Oberflächenvorlauf
+  und atmosphärische Einlaufphase separat behandeln. Das Fallrezept muss die verwendeten
+  Werte reproduzierbar festhalten. RANS bleibt ein eigener noch einzuführender Rechenweg.
+  [Fallrezept](spec/fallrezept.md)
+
 ## Laufverwaltung 1.1: Warteschlange statt Startskripte (01.12.2026)
 
 Seit dem 01.12.2026 läuft `klimacheck-web.service` auf hal2 aus `~/dev/klimacheck-main/web` mit dem

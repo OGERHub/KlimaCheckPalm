@@ -134,11 +134,18 @@ def zuordnung_v2(request, d):
 
 LESEN_POST = {"/api/antrieb/vorschau", "/api/ergebnis/reihe", "/api/ergebnis/bilanz", "/api/ergebnis/tiefe",
               "/api/modell/export", "/api/export", "/api/lieferung/roh"}
+GAST_AUSWERTUNGEN = threading.BoundedSemaphore(4)
+GAST_MAX_AUSWERTUNGSORTE = 16
 
 
 def v2_anfrage_pruefen(z, methode, pfad, q, d):
     """Zusätzliche Regeln des Zugangsmodells 2: Beobachter und Admin-Ansicht nur lesend; neue Szenarien
     nur im eigenen Projekt oder in Legacy."""
+    if z.get("gast") and pfad == "/api/ergebnis/reihe" and isinstance(d.get("orte"), list):
+        if len(d["orte"]) > GAST_MAX_AUSWERTUNGSORTE:
+            raise profile.Verbotenmeldung("msg.access.guest_series_limit",
+                                           "Zu viele Auswertungsorte für einen Gastzugang",
+                                           max_locations=GAST_MAX_AUSWERTUNGSORTE)
     if methode in ("GET", "HEAD", "OPTIONS") or pfad in LESEN_POST or pfad == "/api/abmelden":
         return
     if z.get("beobachter"):
@@ -520,6 +527,13 @@ async def zugang_pruefen(request: Request, call_next):
             except (ValueError, OSError) as e:
                 fehler = e if isinstance(e, Meldung) else za.nutzerdateifehler(str(e))
                 return _fachantwort(request, fehler, status=403, detail="Zugangsverwaltung nicht lesbar")
+        gast_auswertung = zuordnung and zuordnung.get("gast") and (
+            pfad.startswith("/api/ergebnis") or pfad in (
+                "/api/schatten", "/api/zustand", "/api/plan/bild", "/api/plan/luftbild", "/api/antrieb/vorschau",
+            )
+        )
+        if gast_auswertung and not GAST_AUSWERTUNGEN.acquire(blocking=False):
+            return _sprachmeldung(request, "msg.access.guest_busy", 429)
         token = profile.AKTUELL.set(None if profile.offen(p) else p)
         projekt_token = profile.PROJEKTE.set(tuple(zuordnung["projekte"]) if zuordnung else
                                            tuple(grenzen) if grenzen is not None and ordnung.get("arbeitsraeume") else None)
@@ -534,6 +548,8 @@ async def zugang_pruefen(request: Request, call_next):
             profile.SZENARIEN.reset(szenario_token)
             profile.AKTEUR.reset(akteur_token)
             profile.ORDNUNG.reset(ordnung_token)
+            if gast_auswertung:
+                GAST_AUSWERTUNGEN.release()
     if request.url.path.startswith("/api/"):
         return _sprachmeldung(request, "msg.access.lan_login_required", 401,
                               detail="Zugangsschlüssel fehlt oder ist falsch: /anmelden")
@@ -971,7 +987,7 @@ def admin_zugaenge():
         katalog = [{"id": e["id"], "name": e.get("name") or e["id"], "standort": e.get("standort"),
                     "szenarien": sp.szenarien(e["id"])} for e in sp.standorte()]
         projekte = [e["id"] for e in katalog]
-        startauswahl = {z["login"]: za.sichtbare_projekte(d, {**z, "nur_zugewiesen": False}, projekte)
+        startauswahl = {z["login"]: za.sichtbare_projekte(d, {**z, "nur_zugewiesen": False, "gast": False}, projekte)
                         for z in d["zugaenge"].values()}
         legacy = d["legacy"]["projekt"]
         laeufe = sorted(f["fall"] for f in sp.faelle(legacy)) if any(e["id"] == legacy for e in katalog) else []
@@ -1392,7 +1408,7 @@ def standorte():
     d = profile.ORDNUNG.get() or {}
     a = profile.AKTEUR.get() or {}
     if benutzer.modell2(d) and not a.get("admin") and (z := za.nach_id(d, a.get("id"))):
-        art = {"eigentum": "meine_arbeit", "legacy": "legacy", "zugewiesen": "zugewiesen"}
+        art = {"eigentum": "meine_arbeit", "legacy": "legacy", "legacy_stamm": "legacy", "zugewiesen": "zugewiesen"}
         return [{**p, "bereich": art.get(za.rolle(d, z, p["id"]), "referenz")} for p in liste]
     if a.get("konto"):
         raeume = d.get("arbeitsraeume", {})

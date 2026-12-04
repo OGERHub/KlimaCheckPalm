@@ -224,6 +224,27 @@ class Zuordnung(unittest.TestCase):
         self.assertTrue(all(not g["bearbeitbar"] for sid, g in s["szenarien"].items() if sid != "legacy_hof"))
         self.assertIn("nelsonmandeladchule", s["referenzen"])
 
+    def test_gast_beschraenkt_beobachter_und_eigentuemer(self):
+        z = self.d["zugaenge"]["kurs"]
+        z.update(gast=True, beobachter=True)
+        self.d["projekte"]["liebig"]["szenariofreigaben"] = {
+            z["id"]: {"sichtbar": ["a"], "bearbeitbar": ["a"]},
+        }
+        self.profil["rechte"] = ["rechnen", "exportieren"]
+        s = self.sicht("kurs")
+        self.assertEqual(s["projekte"], ["legacy_hof", "liebig"])
+        self.assertEqual(s["szenarien"], {
+            "legacy_hof": {"sichtbar": ["ist"], "bearbeitbar": []},
+            "liebig": {"sichtbar": ["a"], "bearbeitbar": []},
+        })
+        self.assertEqual(s["profil"]["rechte"], [])
+        self.assertEqual(self.profil["rechte"], ["rechnen", "exportieren"])
+        self.assertTrue(za.lauf_sichtbar(self.d, z, "legacy_hof_ist_les", "legacy_hof", "ist", True))
+        self.assertFalse(za.lauf_sichtbar(self.d, z, "legacy_hof_ist_les", "legacy_hof", "ist", False))
+        self.assertFalse(za.lauf_sichtbar(self.d, z, "kc_legacy_hof_meine_idee_1", "legacy_hof", "meine_idee", True))
+        klon, _ = za.klonen(self.d, "kurs", "gastklon")
+        self.assertEqual(za.sichtbare_projekte(self.d, klon, ALLE), ["legacy_hof"])
+
     def test_projekt_anlegen(self):
         z = self.d["zugaenge"]
         self.assertTrue(za.projekt_anlegen_erlaubt(self.d, z["steinmuehle_gruppe"], "steinmuehle"))
