@@ -44,11 +44,11 @@ def _fortschritt(arbeitsdateien, fallmeta):
         modus, fenster = fallmeta.get("modus"), fallmeta.get("les_ortszeit")
         vorlauf = t < 0 or modus == "oberflaeche"
         anteil = None
-        if vorlauf and (modus == "oberflaeche" or (modus == "les" and fallmeta.get("fallrezept"))):
+        if vorlauf and (modus == "oberflaeche" or (modus in ("les", "rans") and fallmeta.get("fallrezept"))):
             vorlauf_s = fallmeta.get("oberflaechenvorlauf_s", 86400)
             if isinstance(vorlauf_s, (int, float)) and vorlauf_s > 0:
                 anteil = (vorlauf_s + t) / vorlauf_s
-        elif not vorlauf and modus == "les":
+        elif not vorlauf and modus in ("les", "rans"):
             minuten = fallmeta.get("les_minuten")
             if isinstance(minuten, (float, int)) and minuten > 0:
                 ende = minuten * 60
@@ -62,7 +62,7 @@ def _fortschritt(arbeitsdateien, fallmeta):
         nullzeit = fallmeta.get("zeit_null_ortszeit")
         if not isinstance(nullzeit, (int, float)) and isinstance(fenster, list) and len(fenster) == 2:
             nullzeit = fenster[1 if modus == "oberflaeche" else 0]
-        return {"phase": "Vorlauf" if vorlauf else "LES" if modus == "les" else "Rechnung",
+        return {"phase": "Vorlauf" if vorlauf else modus.upper() if modus in ("les", "rans") else "Rechnung",
                 "anteil": None if anteil is None else max(0.0, min(1.0, anteil)),
                 "simulierte_zeit_s": t,
                 "ortszeit_h": nullzeit + t / 3600 if isinstance(nullzeit, (int, float)) else None,
@@ -83,7 +83,7 @@ def lauftitel(projekt, szenario, modus, ensemble=None, titel=None, *, sprache="d
                  "dc_kombi": "trees_and_unsealing", "dc_alle": "combined_variant"}
     standort = namen.get(projekt, projekt) or text("no_project")
     variante = text(szenarien[szenario]) if szenario in szenarien else szenario or text("unknown_scenario")
-    verfahren = "LES" if modus == "les" else text("surface_mode" if modus == "oberflaeche" else "unknown_mode")
+    verfahren = modus.upper() if modus in ("les", "rans") else text("surface_mode" if modus == "oberflaeche" else "unknown_mode")
     teile = [standort, variante, verfahren]
     if type(ensemble) is int and ensemble > 0:
         teile.append(text("random_sequence", {"number": ensemble}))

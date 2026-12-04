@@ -585,6 +585,24 @@ class ProfilAPI(unittest.TestCase):
         self.assertEqual(code, 200, rezept)
         self.assertEqual(rezept["palm_eingaben"], werte)
 
+    def test_rans_nur_aus_forschungsformular_und_bau_desselben_rezepts(self):
+        from klimacheck_core.standort import schreibe_paket
+
+        self.schule()
+        standort, _ = self.sp.standort("hof")
+        schreibe_paket(standort, self.sp.paket_ordner("hof"))
+        q = {"standort": "hof", "szenario": "ist", "ablauf": "wissenschaft",
+             "rechnung": {"modus": "rans", "von": 12, "bis": 13}}
+        self.assertEqual(self.api("POST", "/api/fall/formular", q)[0], 403)
+        self.assertEqual(self.api("POST", "/api/fall/formular", {**q, "ablauf": "unterricht"}, admin=True)[0], 403)
+        code, _, bericht = self.api("POST", "/api/fall/formular", q, admin=True)
+        self.assertEqual(code, 200, bericht)
+        self.assertEqual(bericht["rezept"]["rechnung"]["modus"], "rans")
+        self.assertEqual(bericht["rezept"]["rechnung"]["minuten"], 15)
+        bau = self.sp.rezept_bauen(bericht["fall"], bericht["sha256"])
+        self.assertEqual(bau["modus"], "rans")
+        self.assertFalse(bau["pmeteo_noetig"])
+
     def test_opendata_web_erfordert_projektverwaltung(self):
         self.schule()
         q = dict(name="opendata_test", titel="OpenData", breite=50.81, laenge=8.77,

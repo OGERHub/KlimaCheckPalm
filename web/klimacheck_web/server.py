@@ -2084,6 +2084,8 @@ def _reihe_kennung(e: dict) -> dict:
 
 def _einstellungen(q: BaseModel) -> dict:
     p = profile.AKTUELL.get()
+    if getattr(q, "modus", None) == "rans":
+        raise Meldung("msg.case_recipe.rans_research_only", "RANS über den Expertenmodus vorbereiten")
     if p is None:
         return _reihe_kennung({k: getattr(q, k) for k in sp.EINSTELLUNGEN})
     geliefert = {k: v for k, v in q.model_dump(exclude_unset=True).items() if k in sp.EINSTELLUNGEN}
@@ -2185,6 +2187,8 @@ def formular_speichern(q: RezeptFormular):
         if not profile.hat(p,"rechnen"):
             raise profile.rechtmeldung("rechnen", "Simulationen vorbereiten ist nicht freigegeben")
         r = rechnung(q.rechnung)
+        if r["modus"] == "rans" and (ablauf != "wissenschaft" or not palm_bearbeiten(p)):
+            raise profile.Verbotenmeldung("msg.case_recipe.rans_research_only", "RANS über den Expertenmodus vorbereiten")
         if r.get("palm") and (ablauf != "wissenschaft" or not palm_bearbeiten(p)):
             raise profile.Verbotenmeldung("msg.case_recipe.palm_research_only", "PALM-Parameter benötigen den Forschungsablauf")
         if ablauf == "entdecken" and (r["modus"] != "oberflaeche" or r["ensemble"] or r["minuten"] is not None):
@@ -2212,7 +2216,7 @@ def formular_speichern(q: RezeptFormular):
             e = {**{k:v for k,v in r.items() if k in sp.EINSTELLUNGEN},"antrieb":q.antrieb,"antrieb_reihe":q.antrieb_reihe}
             if p is not None:
                 profile.szenario_pruefen(sp,p,q.standort,q.szenario)
-        geprueft = profile.einstellungen(p,e)
+        geprueft = profile.einstellungen(p,e,rans_erlaubt=ablauf == "wissenschaft" and palm_bearbeiten(p))
         if p is not None and p["rechnung"]["veraenderbar"] is not None:
             for k,v in r.items():
                 if k not in sp.EINSTELLUNGEN and v != basis.get(k):

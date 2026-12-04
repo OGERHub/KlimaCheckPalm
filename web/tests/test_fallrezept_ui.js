@@ -95,8 +95,13 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   KCSprache:{sprache:()=>sprache,t:(key,args={})=>
    (kataloge[sprache][key]??key).replace(/\{(\w+)\}/g,(_,name)=>args[name])}});
  vm.runInContext(code.replace('return {oeffnen,lernpfadOeffnen,karten,editor,',
-  'return {feld,beschriften,palmFelder,oeffnen,lernpfadOeffnen,karten,editor,'),ctx);
+  'return {feld,beschriften,palmFelder,rechenarten,oeffnen,lernpfadOeffnen,karten,editor,'),ctx);
  const formular=ctx.KCFallformular;
+ const modi=(ablauf,erlaubt)=>Array.from(formular.rechenarten(ablauf,erlaubt),o=>o.value);
+ assert.deepEqual(modi('wissenschaft',true),['oberflaeche','les','rans']);
+ assert.deepEqual(modi('wissenschaft',false),['oberflaeche','les']);
+ assert.deepEqual(modi('unterricht',true),['oberflaeche','les']);
+ assert.deepEqual(modi('entdecken',true),['oberflaeche']);
  const panel=el('section');
  const model={palm_bearbeiten:true,palm_parameter:{
   dz_m:{gruppe:'grid',einheit:'m',min:.5,max:5,standard:1,typ:'number'},

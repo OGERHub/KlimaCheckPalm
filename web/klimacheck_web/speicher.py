@@ -205,7 +205,7 @@ class Speicher:
         antrieb = SimpleForcing(**a)
         modus = f.get("modus", "les")
         von, bis = f["les_ortszeit"]
-        stunden = list(range(von, bis + 1)) if modus == "les" else list(range(24))
+        stunden = list(range(von, bis + 1)) if modus != "oberflaeche" else list(range(24))
         reihenpfad = job / f"{fall}_antrieb_reihe.json"
         if modus == "les" and f.get("antrieb_reihe") and reihenpfad.is_file():
             reihe = reihe_laden(reihenpfad)
@@ -229,7 +229,7 @@ class Speicher:
                 "zi_m": [round(float(p["zi"][i])) for i in zeilen],
                 "namelist": namelist.read_text(encoding="utf-8") if namelist.is_file() else None,
                 "hinweis": sprachmodul.text(
-                    "ui.runs.profile_hint_surface" if modus == "oberflaeche" else "ui.runs.profile_hint_les",
+                    "ui.runs.profile_hint_" + {"oberflaeche": "surface", "rans": "rans"}.get(modus, "les"),
                     sprache=sprache)}
 
     def log_oeffnen(self, fall: str, datei: str) -> dict:
@@ -981,7 +981,7 @@ class Speicher:
             anteil = t / ende
         # Restzeit aus dem beobachteten Tempo dieser Phase (Wandzeit = Änderungszeit von RUN_CONTROL),
         # erst nach mindestens 5 min Beobachtung; nach einem Neustart des Servers beginnt sie neu
-        phase = "vorlauf" if t < 0 or ende <= 0 else "les"
+        phase = "vorlauf" if t < 0 or ende <= 0 else f.get("modus", "les")
         wand = kand[-1].stat().st_mtime
         erst = self._tempo.get(fall)
         if erst is None or erst[0] != phase or t < erst[2]:
@@ -998,7 +998,7 @@ class Speicher:
         # volle Modellkennung im Namen (bis 13.11.2026 auf 8 Zeichen gekürzt, z. B. kc_legacyho_…);
         # PALM nimmt höchstens 80 Zeichen (run_identifier, LEN=80 in modules.f90)
         modell = re.sub(r"[^a-z0-9_]", "", sid.lower()) or "ort"
-        zus = "_ofl" if modus == "oberflaeche" else ""
+        zus = {"oberflaeche": "_ofl", "rans": "_rans"}.get(modus, "")
         n = 1
         while (self.k.jobs / f"kc_{modell}_{name}{zus}_{n}").exists():
             n += 1

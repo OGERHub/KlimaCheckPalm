@@ -302,7 +302,7 @@ P3D = """&initialization_parameters
 """
 
 
-P3D_OFL = """! Oberflaechenmodus: nur Vorlauf (spinup), keine aufgeloeste Stroemung, kein dynamischer Treiber.
+P3D_PROFILE = """! {profilhinweis}
 ! Luft im Vorlauf: pt = spinup_pt_mean + spinup_pt_amplitude * cos(Zenitwinkel), um 1 h verzoegert,
 ! nur in den Zellen ueber Oberflaechen (time_integration_spinup.f90). BIO wird im Vorlauf nicht berechnet.
 ! T_mrt kommt aus dem Strahlungsmodell (radiation_interaction laeuft im Vorlauf): 3D-Ausgabe rtm_mrt,
@@ -319,21 +319,21 @@ P3D_OFL = """! Oberflaechenmodus: nur Vorlauf (spinup), keine aufgeloeste Stroem
     q_surface            = {q:.5f},
     ug_surface           = {ug:.3f}, vg_surface = {vg:.3f},
     origin_date_time     = '{origin} +00',
-    turbulence_closure   = '1.5-order',
-    spinup_time          = 86400.0,
+    turbulence_closure   = '{closure}',
+    spinup_time          = {spinup_s:.1f},
     spinup_pt_mean       = {pt_mean:.2f},
     spinup_pt_amplitude  = {pt_amp:.2f},
-    data_output_during_spinup = .T.,
+    data_output_during_spinup = {spinup_output},
     topography           = 'read_from_file',
     longitude            = {lon}, latitude = {lat},
  /
  &runtime_parameters
-    end_time            = 0.0,
-    dt_run_control      = 60.0,
+    end_time            = {end_time:.1f},
+{stoerungen}    dt_run_control      = {run_control:.1f},
     dt_dots             = 60.0,
-    dt_data_output      = 1800.0,
-    dt_dopr             = 1800.0, averaging_interval_pr = 1800.0,
-    data_output_pr      = '#theta', '#q',
+    dt_data_output      = {ausgabe:.1f},
+    dt_dopr             = {ausgabe:.1f}, averaging_interval_pr = {profilmittel:.1f},
+    data_output_pr      = {profile},
     section_xy          = 1, 2,
     data_output         = 'theta_xy', 'q_xy', 'u_xy', 'v_xy',
                           'tsurf*_xy', 'shf*_xy', 'qsws*_xy', 'rad_net*_xy', 'ghf*_xy',
@@ -463,7 +463,7 @@ def _entwurf(argv):
                     help="LES-Fenster = Sonnenhöhe über GRAD (PALM-Sonnenformel), auf volle Stunden gerundet; "
                          "ersetzt --von/--bis")
     ap.add_argument("--ohne-winddamp", action="store_true")
-    ap.add_argument("--modus", choices=("les", "oberflaeche"), default="les",
+    ap.add_argument("--modus", choices=("les", "oberflaeche", "rans"), default="les",
                     help="les: Vorlauf + LES im Fenster; oberflaeche: nur Vorlauf bis Fensterende, Ausgabe im Vorlauf")
     ap.add_argument("--antrieb", help="JSON mit SimpleForcing-Feldern (Meteo-Profil); sonst heißer Tag")
     ap.add_argument("--wasser-temperatur", type=float, metavar="GRAD_C",
@@ -613,9 +613,9 @@ def main(argv=None) -> dict:
         gitterwerte["fein_puffer"] = max(gitterwerte.get("fein_puffer", 5), 3 * gitterwerte.get("dz", 1))
     gitter = vertikales_gitter(hm, nz_vielfaches=VIELFACHES, relief=relief, **gitterwerte)
     dauer_s = a.minuten * 60 if a.minuten else (a.bis - a.von) * 3600
-    spinup_h = a.palm.get("surface_spinup_h", 24)
-    if a.modus == "les" and dauer_s > (a.bis - a.von) * 3600:
-        raise Meldung("msg.case_recipe.les_minutes_invalid", "LES-Dauer überschreitet das tatsächliche Antriebsfenster",
+    spinup_h = a.palm.get("surface_spinup_h", 6 if a.modus == "rans" else 24)
+    if a.modus != "oberflaeche" and dauer_s > (a.bis - a.von) * 3600:
+        raise Meldung("msg.case_recipe.les_minutes_invalid", "Rechendauer überschreitet das tatsächliche Antriebsfenster",
                       max_duration_min=(a.bis - a.von) * 60)
     if a.palm:
         palm_parameter.ausgabe(a.palm, a.modus, dauer_s)
@@ -672,22 +672,34 @@ def main(argv=None) -> dict:
             print(f"  Szenario-Paket nicht geschrieben: {sz_paket['fehler']}")
     proj_epsg = szene.epsg if a.paket else EPSG          # wie die Variable crs im statischen Treiber
 
-    if a.modus == "oberflaeche":
+    if a.modus != "les":
         import math
         from klimacheck_core.antrieb import linearer_tagesgang, mischungsverhaeltnis
+        rans = a.modus == "rans"
         t_tag = linearer_tagesgang(f.t_min, f.h_t_min, f.t_max, f.h_t_max)
         rh_tag = linearer_tagesgang(f.rh_min, f.h_rh_min, f.rh_max, f.h_rh_max)
         q = float(np.mean(mischungsverhaeltnis(t_tag, rh_tag, f.p_boden)))       # Tagesmittel
         rad = math.radians(f.richtung)
-        origin_ofl = (tag + timedelta(hours=a.bis - a.utc_versatz)).strftime("%Y-%m-%d %H:%M:%S")
-        pt_mean = (f.t_min + f.t_max) / 2 + 273.15
-        p3d = P3D_OFL.format(nxm=nx - 1, nym=ny - 1, nz=gitter["nz"], dx=dx, dz=gitter["dz"],
-                             lev=gitter["dz_stretch_level"], fak=gitter["dz_stretch_factor"],
-                             dzmax=gitter["dz_max"], origin=origin_ofl, pt_mean=pt_mean,
-                             pt_amp=(f.t_max - f.t_min) / 2, q=q,
-                             ug=-f.wind_10m * math.sin(rad), vg=-f.wind_10m * math.cos(rad),
-                             soil_t=f"{pt_mean:.2f}", lon=lon, lat=lat,
-                             mrtlev=mrt_ebene(gitter["dz"]), nzdo3d=nz_do3d(hm, gitter))
+        origin_profil = origin if rans else (tag + timedelta(hours=a.bis - a.utc_versatz)).strftime("%Y-%m-%d %H:%M:%S")
+        pt_mean = (f.t_max + f.t_min) / 2 + 273.15
+        intervall, mittel, _ = palm_parameter.ausgabe(a.palm, a.modus, dauer_s)
+        p3d = P3D_PROFILE.format(
+            profilhinweis=("RANS tke-l: konstante Anfangsprofile, periodische Seitenraender, kein dynamischer Treiber."
+                           if rans else "Oberflaechenmodus: nur Vorlauf, kein dynamischer Treiber."),
+            closure="tke-l" if rans else "1.5-order", spinup_s=spinup_h * 3600,
+            spinup_output=".F." if rans else ".T.", end_time=dauer_s if rans else 0,
+            stoerungen="    create_disturbances = .F.,\n" if rans else "",
+            run_control=0 if rans else 60,
+            ausgabe=intervall, profilmittel=0 if rans else mittel,
+            profile="'#u', '#v', '#theta', '#q', 'e'" if rans else "'#theta', '#q'",
+            nxm=nx - 1, nym=ny - 1, nz=gitter["nz"], dx=dx, dz=gitter["dz"],
+            lev=gitter["dz_stretch_level"], fak=gitter["dz_stretch_factor"],
+            dzmax=gitter["dz_max"], origin=origin_profil, pt_mean=pt_mean,
+            pt_amp=(f.t_max - f.t_min) / 2, q=q,
+            ug=-f.wind_10m * math.sin(rad), vg=-f.wind_10m * math.cos(rad),
+            soil_t=f"{pt_mean:.2f}", lon=lon, lat=lat,
+            mrtlev=mrt_ebene(gitter["dz"]), nzdo3d=nz_do3d(hm, gitter),
+        )
         p3d = palm_parameter.namelist(p3d, a.palm, a.modus, dauer_s)
         (job / "INPUT" / f"{a.fall}_p3d").write_text(p3d)
     elif reihe is not None:
@@ -702,7 +714,7 @@ def main(argv=None) -> dict:
         yaml = yaml.replace("domain:\n", f"domain:\n    proj_palm: 'EPSG:{proj_epsg}'\n", 1)
         (job / f"{a.fall}.yaml").write_text(yaml)
 
-    p3d = None if a.modus == "oberflaeche" else P3D.format(nxm=nx - 1, nym=ny - 1, nz=gitter["nz"], dx=dx, dz=gitter["dz"],
+    p3d = None if a.modus != "les" else P3D.format(nxm=nx - 1, nym=ny - 1, nz=gitter["nz"], dx=dx, dz=gitter["dz"],
                      lev=gitter["dz_stretch_level"], fak=gitter["dz_stretch_factor"],
                      dzmax=gitter["dz_max"], origin=origin,
                      pt_mean=(f.t_min + f.t_max) / 2 + 273.15, pt_amp=(f.t_max - f.t_min) / 2,
@@ -759,7 +771,7 @@ def main(argv=None) -> dict:
         "zellen": [nx, ny, gitter["nz"]], "dx_m": dx,
         "gitter": {k: float(v) for k, v in gitter.items() if k != "zu"},
         "les_ortszeit": [a.von, a.bis], "les_fenster_sonne": fenster,
-        "origin_utc": origin_ofl if a.modus == "oberflaeche" else origin, "winddamp": not a.ohne_winddamp,
+        "origin_utc": origin_profil if a.modus != "les" else origin, "winddamp": a.modus != "rans" and not a.ohne_winddamp,
         "kern_orientierung": "PALM: Zeile 0 = Süden, Spalte 0 = Westen",
         "modus": a.modus, "pmeteo_noetig": a.modus == "les",
         "schnittausgabe": schnittausgabe,
@@ -772,7 +784,7 @@ def main(argv=None) -> dict:
             "datei": a.antrieb_reihe, "sha256": __import__("hashlib").sha256(Path(a.antrieb_reihe).read_bytes()).hexdigest(),
             "von_utc": reihe.zeiten[0].isoformat(), "bis_utc": reihe.zeiten[-1].isoformat(),
             "strahlung": ("extern ab Startzeitpunkt, Vorlauf clear-sky" if strahlung else
-                          "nicht verwendet (Oberflächenmodus = PALM-Vorlauf, clear-sky)" if reihe.sw is not None
+                          "nicht verwendet (PALM clear-sky)" if reihe.sw is not None
                           else "keine in der Reihe, clear-sky")},
         "strahlung_noetig": strahlung is not None,
         "drehung_grad": szene.drehung_grad if a.paket else 0.0,
@@ -780,6 +792,9 @@ def main(argv=None) -> dict:
         "origin_lat": lat, "origin_lon": lon,
         "palm_anpassungen": [anpassung.objekt() for anpassung in anpassungen],
     }
+    if a.modus == "rans":
+        zusammen["rans"] = {"closure": "tke-l", "end_time_s": dauer_s,
+                            "forcing": "constant_profiles_periodic", "wind": "10m_as_geostrophic_proxy"}
     p3d_datei = job / "INPUT" / f"{a.fall}_p3d"
     yaml_datei = job / f"{a.fall}.yaml"
     zusammen["palm_parameter"] = {

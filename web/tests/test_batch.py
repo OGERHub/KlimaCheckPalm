@@ -286,6 +286,39 @@ class Batch(unittest.TestCase):
         self.assertIn("export PATH=/b/bin:", t)
         self.assertIn("-m klimacheck_web.ablegen kc_a_1 --git) >> /j/kc_a_1/ablegen.log 2>&1 || true", t)
 
+    def test_rans_abschluss_prueft_modellzeit_und_frische_windausgaben(self):
+        from netCDF4 import Dataset
+        from klimacheck_web.batch import rans_lauf_fertig
+
+        fall = "kc_rans"
+        job = self.sp.k.jobs / fall
+        (job / "MONITORING").mkdir(parents=True)
+        (job / "OUTPUT").mkdir()
+        (job / f"{fall}_fall.json").write_text(json.dumps({"modus": "rans", "rans": {"end_time_s": 900}}))
+        start = job / ".rans-laufstart"
+        start.touch()
+        rc = job / "MONITORING" / f"{fall}_rc.000"
+        rc.write_text("1 10 000:00:00.56  0.0002D\n")
+        self.assertFalse(rans_lauf_fertig(job, fall))
+        rc.write_text("1 25000 000:15:00.02  0.0340D\n")
+        self.assertFalse(rans_lauf_fertig(job, fall))
+        for art, names in (("xy", ("u_xy", "v_xy")), ("pr", ("u", "v"))):
+            datei = job / "OUTPUT" / f"{fall}_{art}.000.nc"
+            with Dataset(datei, "w") as nc:
+                nc.createDimension("time", 1)
+                for name in names:
+                    nc.createVariable(name, "f4", ("time",))[:] = [1]
+        self.assertTrue(rans_lauf_fertig(job, fall))
+        os.utime(datei, (1, 1))
+        self.assertFalse(rans_lauf_fertig(job, fall))
+        palmrun = job / "palmrun-test"
+        palmrun.write_text("#!/usr/bin/env bash\nprintf '%s\\n' 'ID: PAC0318' 'palmrun finished'\n")
+        palmrun.chmod(0o700)
+        skript = lauf_block(fall, job, job, "", job, False, palmrun=str(palmrun))
+        subprocess.run(["bash", "-c", skript], check=True, capture_output=True)
+        self.assertTrue((job / "ABGEBROCHEN").exists())
+        self.assertFalse((job / "FERTIG").exists())
+
     def test_ohne_palmrun_kein_start(self):
         self.sp.k.palmrun = ""
         with self.assertRaises(ValueError) as e:

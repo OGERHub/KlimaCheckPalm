@@ -454,7 +454,9 @@ def massnahmen_pruefen(p, massnahmen):
                     raise Verbotenmeldung("msg.teaching_profile.tree_not_permitted", "Baum oder Parameter sind im Unterrichtsprofil nicht freigegeben")
 
 
-def einstellungen(p, geliefert):
+def einstellungen(p, geliefert, *, rans_erlaubt=False):
+    if geliefert.get("modus") == "rans" and not rans_erlaubt:
+        raise Verbotenmeldung("msg.case_recipe.rans_research_only", "RANS über den Expertenmodus vorbereiten")
     if p is None:
         return geliefert
     werte = rechenwerte(p)

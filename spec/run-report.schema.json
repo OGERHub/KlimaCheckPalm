@@ -116,7 +116,8 @@
         "mode": {
           "enum": [
             "les",
-            "surface"
+            "surface",
+            "rans"
           ],
           "title": "Mode",
           "type": "string"

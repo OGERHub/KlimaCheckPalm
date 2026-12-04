@@ -62,7 +62,7 @@ class Source(Record):
 
 class Case(Record):
     source: Source
-    mode: Literal["les", "surface"]
+    mode: Literal["les", "surface", "rans"]
     site_id: str | None
     scenario_name: str | None
     forcing_name: str | None
@@ -410,7 +410,7 @@ def read_run(sources: JobSources, case_id: str) -> Run:
     source_mode = old.get("modus")
     case = Case(
         source=source,
-        mode={"oberflaeche": "surface", "les": "les"}.get(source_mode),
+        mode={"oberflaeche": "surface", "les": "les", "rans": "rans"}.get(source_mode),
         site_id=old.get("standort_id"),
         scenario_name="baseline" if old.get("szenario_name") == "ist" else old.get("szenario_name"),
         forcing_name=forcing,

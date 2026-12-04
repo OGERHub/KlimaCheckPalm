@@ -187,7 +187,7 @@ class Schnittausgabe(unittest.TestCase):
             # Außer zusätzlichen Ausgaben bleibt die ganze Namelist gleich.
             zus = "'t_soil', " + ", ".join(f"'{s}'" for s in ("u", "v", "w", "theta", "q", "u_av", "v_av", "w_av", "theta_av", "q_av")) + ","
             self.assertEqual(nachher.replace(zus, "'t_soil',"), vorher)
-        self.assertNotIn("'theta_av'", fb.P3D_OFL)
+        self.assertNotIn("'theta_av'", fb.P3D_PROFILE)
 
 
 class Oberflaechenmodus(unittest.TestCase):
@@ -201,7 +201,7 @@ class Oberflaechenmodus(unittest.TestCase):
         self.assertEqual(fb.nz_do3d(18.0, g), 21)
         self.assertEqual(fb.nz_do3d(80.0, g), 56)
         for teil in ("'rtm_mrt'", "mrt_nlevels          = 1", "{mrtlev}", "{nzdo3d}"):
-            self.assertIn(teil, fb.P3D_OFL)
+            self.assertIn(teil, fb.P3D_PROFILE)
 
     def test_ohne_krone_kein_pcm(self):
         """Externe Prüfung E9: ohne LAD > 0 bricht PALM mit PCM0013 ab, also Block entfernen."""
@@ -218,7 +218,7 @@ class Oberflaechenmodus(unittest.TestCase):
             self.assertIn("biometeorology_parameters", p3d.read_text())
             with Dataset(st, "a") as d:
                 d["lad"][0, 0, 0] = 1.0
-            p3d.write_text(fb.P3D_OFL)
+            p3d.write_text(fb.P3D_PROFILE)
             self.assertTrue(fb.pcm_anpassen(p3d, str(st)))
             self.assertIn("plant_canopy_parameters", p3d.read_text())
 
@@ -260,6 +260,27 @@ class GemessenerAntrieb(unittest.TestCase):
         self.assertEqual(z["laufkennzeichnung"]["tags"], ["neue-kategorie", "bäume"])
         self.assertTrue(z["strahlung_noetig"])
         self.assertEqual(z["antrieb"]["t_max"], 32.0)
+
+    def test_rans_tkel_baut_konstante_profile_und_keinen_dynamischen_treiber(self):
+        bau = fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_rans",
+                       "--tag", "2026-06-27", "--von", "8", "--bis", "18", "--modus", "rans",
+                       "--antrieb-reihe", str(self.reihe)])
+        job = self.jobs / "kc_rans"
+        from klimacheck_core.palm_parameter import _namelistwerte
+        nml = _namelistwerte((job / "INPUT" / "kc_rans_p3d").read_text())
+        self.assertEqual(nml["turbulence_closure"], "'tke-l'")
+        self.assertEqual(nml["initializing_actions"], "'set_constant_profiles'")
+        self.assertEqual(nml["create_disturbances"], ".F.")
+        self.assertEqual(float(nml["end_time"]), 900)
+        self.assertEqual(float(nml["spinup_time"]), 21600)
+        self.assertEqual(float(nml["dt_run_control"]), 0)
+        self.assertEqual(float(nml["dt_dopr"]), 300)
+        self.assertIn("'#u'", nml["data_output_pr"])
+        self.assertFalse((job / "kc_rans.yaml").exists())
+        self.assertFalse(bau["pmeteo_noetig"])
+        self.assertFalse(bau["strahlung_noetig"])
+        self.assertEqual((bau["modus"], bau["les_minuten"], bau["origin_utc"]), ("rans", 15, "2026-06-27 06:00:00"))
+        self.assertEqual(bau["rans"]["end_time_s"], 900)
 
     def test_oberflaeche_ohne_strahlung(self):
         import json

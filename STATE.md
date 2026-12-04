@@ -80,8 +80,9 @@ Trennung Web/Rechenknoten und Leerprojekt sind Teil von 1.1. Der Branch `betrieb
   PALM-meteo-Treiber mit acht geprüften Bodenfeuchtewerten. Ein kompletter
   PALM-Lauf mit Forschungsparametern steht aus. Der Abgleich mit den PALM-Prüfungen
   PAC0106 bis PAC0108 sichert das Profilmittel bei kürzeren Ausgabeintervallen und
-  den Abtastschritt bei kurzen LES-Mittelungsfenstern. RANS und freie Anfangs- und
-  Randfelder sind weitere Ausbauschritte.
+  den Abtastschritt bei kurzen LES-Mittelungsfenstern. Im Entwicklungszweig gibt
+  es RANS (`tke-l`, experimentell) mit konstanten Anfangsprofilen und periodischen
+  Seitenrändern. Ein PALM-Endlauf über den neuen Rechenweg steht aus.
   Der Sichtungsstand bietet einen direkten Einstieg unter **Simulation planen** und
   zeigt nach dem Eingabebau Gitter-, Zeit-, Atmosphären- und Bodenwerte mit Quelle am Rezept.
   Die Rechenart steht vor der Parameterauswahl. Kleine Info-Schaltflächen öffnen

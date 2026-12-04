@@ -87,6 +87,45 @@ def lauf_befehle(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str,
     return aus
 
 
+def rans_lauf_fertig(job: Path, fall: str) -> bool:
+    """Prüft die Modellzeit und die frische Wind- und Profilausgabe eines RANS-Laufs."""
+    from .pipeline import modellsekunden
+
+    bau = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
+    start_ns = (job / ".rans-laufstart").stat().st_mtime_ns
+    ende = bau["rans"]["end_time_s"]
+    kontrollzeit = None
+    kontrollen = (job / "MONITORING").glob(f"{fall}_rc*")
+    for datei in sorted(kontrollen, key=lambda pfad: pfad.stat().st_mtime_ns, reverse=True):
+        if datei.is_file() and datei.stat().st_mtime_ns >= start_ns:
+            with datei.open("rb") as quelle:
+                offset = max(0, datei.stat().st_size - 65536)
+                quelle.seek(offset)
+                zeilen = quelle.read().decode(errors="replace").splitlines()
+            kontrollzeit = modellsekunden(zeilen[bool(offset):])
+            if kontrollzeit is not None:
+                break
+    print(f"RANS RUN_CONTROL: erreicht {kontrollzeit!r} s, geplant {ende:g} s")
+    if kontrollzeit is None or kontrollzeit + 0.01 < ende:
+        return False
+    from .ergebnisse import Dataset
+
+    for art, variablen in (("xy", {"u_xy", "v_xy"}), ("pr", {"u", "v"})):
+        dateien = (job / "OUTPUT").glob(f"{fall}_{art}*.nc")
+        for datei in sorted(dateien, reverse=True):
+            if datei.stat().st_mtime_ns < start_ns:
+                continue
+            with Dataset(datei) as nc:
+                # Profilausgaben verwenden je nach PALM-Konfiguration u/v oder u*/v*.
+                namen = {name.rstrip("*") for name in nc.variables}
+                if variablen <= namen and len(nc.dimensions.get("time", ())) > 0:
+                    break
+        else:
+            print(f"RANS: frische {art}-Ausgabe für {', '.join(sorted(variablen))} fehlt")
+            return False
+    return True
+
+
 def lauf_block(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, pmeteo_venv: Path,
                pmeteo: bool, log: str | None = None, palmrun: str = "palmrun") -> str:
     """Bash-Abschnitt für einen Fall: pmeteo (nur LES), palmrun, Ende als FERTIG oder ABGEBROCHEN.
@@ -107,15 +146,23 @@ def lauf_block(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, p
               f"if [ $rc -ne 0 ]; then touch {j}/ABGEBROCHEN; " +
               (f"log {q(fall + ': pmeteo oder Strahlung fehlgeschlagen, siehe pmeteo.log')}; " if log else "") +
               ("return 0; fi\n" if log else "exit 1; fi\n"))
-    else:
-        t += "# Oberflächenmodus: kein dynamischer Treiber, kein pmeteo\n"
+    bau = job / f"{fall}_fall.json"
+    rans = not pmeteo and bau.is_file() and json.loads(bau.read_text(encoding="utf-8")).get("modus") == "rans"
+    pruefung = ""
+    if rans:
+        t += f"touch {j}/.rans-laufstart || exit 1\n"
+        auswerten = q("import sys; from pathlib import Path; from klimacheck_web.batch import rans_lauf_fertig; "
+                     "sys.exit(not rans_lauf_fertig(Path(sys.argv[1]), sys.argv[2]))")
+        pruefung = (f" && [ \"$palm_rc\" -eq 0 ] && ! grep -q 'PAC0318' {j}/palmrun.log"
+                    f" && (cd {q(str(WEB))} && {q(sys.executable)} -c {auswerten} {j} {q(fall)})"
+                    f" >> {j}/palmrun.log 2>&1")
     befehl = palmrun_befehl(fall, palmrun, palmrun_optionen)
     bindir = str(Path(palmrun).parent) if "/" in palmrun else ""
     t += (lg(q(f"{fall}: cd {palm_arbeit} && {befehl}")) +
           (f"export PATH={q(bindir)}:\"$PATH\"   # palmrun ruft palmbuild u. a. aus seinem Ordner\n" if bindir else "") +
           f"cd {q(str(palm_arbeit))}\n"
-          f"{befehl} < /dev/null > {j}/palmrun.log 2>&1\n"
-          f"if grep -q 'palmrun finished' {j}/palmrun.log; then touch {j}/FERTIG; "
+          f"{befehl} < /dev/null > {j}/palmrun.log 2>&1\npalm_rc=$?\n"
+          f"if grep -q 'palmrun finished' {j}/palmrun.log{pruefung}; then touch {j}/FERTIG; "
           + (f"log {q(fall + ': fertig')}; " if log else "") +
           # Ergebnisse in den Datenordner (docs/ablage.md, Schicht 2); Fehler stören den Lauf nicht
           f"(cd {q(str(WEB))} && {q(sys.executable)} -m klimacheck_web.ablegen {q(fall)} --git) "

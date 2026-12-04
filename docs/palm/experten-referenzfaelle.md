@@ -35,7 +35,7 @@ Die älteren Gebäudeumströmungen sind in der [PALM-Evaluierung](../literatur/l
    Lauf aus einem Referenzfall erhält eine neue Fallkennung. Rechenstart, Rechte und
    Ressourcen bleiben Teil der vorhandenen Laufverwaltung.
 
-## Eigener RANS-Rechenweg
+## Experimenteller RANS-Rechenweg
 
 PALM 25.10 bietet RANS mit `tke-l` und `tke-e` an. Beide unterscheiden sich
 fachlich von den LES-Schließungen. Zu einer RANS-Konfiguration gehören
@@ -43,14 +43,31 @@ Turbulenzschließung, Initialisierung von Turbulenzgrößen, passende Randbeding
 Zeitschritt und Ausgabekriterien. Die Einstellungen des LES-Turbulenzgenerators
 werden dafür gesondert behandelt. [PALM-Namelist-Referenz](../literatur/literatur.md#PALMDevelopers25_10Documentation)
 
-Für den KlimaCheck-Durchstich wird zunächst das historische, lauffähige
-`tke-l`-Fenster der synthetischen Hofszene herangezogen. Der dokumentierte
-1-m-Vergleich vom 11.11.2026 zeigte einen stark diffusionsbegrenzten Zeitschritt.
-Das damalige `tke-e`-Fenster erreichte die geplante Modellzeit nicht.
+Der Hofversuch vom 11.11.2026 verwendete PALM 25.10.1, ein 1-m-Gitter,
+`set_constant_profiles` und keine expliziten `e_init`- oder `e_min`-Werte.
+Der `tke-e`-Lauf brach mit PALM-Code `PAC0318` nach 0,56 s Modellzeit ab.
+Das Laufprotokoll nennt ein Diffusionslimit von 0,000216 s und ein
+Advektionslimit von 0,136 s. Die Warnung `PAC0191` beim parallelen Zugriff auf
+`DATA_TOPO_SURF` trat in beiden vollständigen Vergleichsläufen ebenfalls auf.
+`tke-l` erreichte im damaligen Lauf 15 Minuten bei einem Zeitschritt um 0,03 s.
 [Historischer Laufvergleich](stand-und-naechste-schritte.md#erste-serie-ausgewertet-11112026-0120)
 
-Die Abnahme prüft erreichte Modellzeit, Stabilität der Zeitschritte und
-Windprofile an festen Vergleichspunkten. Ein PALM-Start oder ein erzeugter
-Ausgabeordner belegt keinen vollständigen Lauf. Für einen thermischen Tagesgang
-müssen zusätzlich die Randfelder, die zeitliche Zuordnung von Strahlung und
-Vorlauf sowie vergleichbare Ausgaben geprüft werden.
+Der offizielle `rans_tkee`-Fall verwendet 10 m Auflösung, 1D-Profile mit
+prognostischer Dissipation, `e_init=0.1`, `e_min=0.001` und eine andere
+Rand- und Oberflächenkonfiguration. Ein feines Gitter verschärft bei gleicher
+Diffusivität das Diffusionslimit. PALM dokumentiert außerdem, dass `e_init`
+sehr kleine anfängliche Zeitschritte bei `tke-e` vermeiden kann. Der Vergleich
+stützt die Erklärung über Gitter und Turbulenzinitialisierung. Welcher Faktor
+im Hofversuch dominiert, bleibt ohne kontrollierte Vergleichsläufe offen.
+[PALM-Namelist-Referenz](../literatur/literatur.md#PALMDevelopers25_10Documentation)
+
+KlimaCheck bietet im Forschungsablauf **RANS (TKE-l, experimentell)**.
+Der Fallbau übernimmt den Standort und verwendet konstante Anfangsprofile,
+periodische Seitenränder und PALM-Strahlung bei wolkenlosem Himmel. Der
+10-m-Wind des Wetterprofils oder der aus der Messreihe abgeleitete Wert ist
+hier eine Annahme für den geostrophischen Wind. Standardmäßig laufen sechs
+Stunden Oberflächenvorlauf und anschließend 15 Minuten Strömung.
+Der Laufstart prüft, ob PALM die Modellzeit erreicht und frische Windkarten
+und Windprofile geschrieben hat. Die fachliche Abnahme vergleicht zusätzlich
+die Windprofile und Zeitschritte. Ein durchgerechneter RANS-Fall über den
+neuen KlimaCheck-Rechenweg steht aus.

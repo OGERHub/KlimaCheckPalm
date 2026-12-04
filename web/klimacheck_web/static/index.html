@@ -1650,7 +1650,7 @@ async function rechne(nurBauen){if(!rezeptPlan||rezeptPlan.gebaut||rezeptPlan.re
   }
   if(f.ausstehend)return;
   const st=f.status||{};
-  const mode=f.modus==='oberflaeche'?seitentext('ui.runs.surface_mode','Oberflächenrechnung'):'LES';
+  const mode=f.modus==='oberflaeche'?seitentext('ui.runs.surface_mode','Oberflächenrechnung'):f.modus==='rans'?'RANS':'LES';
   const hours=seitentext('ui.runs.model_time','Modellzeit {range} Uhr',{range:f.les_ortszeit.join('–')});
   const titel=seitentext('ui.recipe.build_summary','Simulation {run} ({mode}, Wetter {weather}, {hours})',
    {run:f.fall,mode,weather:f.antrieb_name,hours});
@@ -1694,7 +1694,7 @@ function falltabelleZeigen(){
   const stt=st==='laeuft'&&fs?besc(laufText(fs)):t('state.'+st,ZUSTAND[st]||st);
   const startbar=st==='gebaut'||st==='abgebrochen';
   const gebaut=f.gebaut_utc?new Date(f.gebaut_utc).toLocaleString(globalThis.KCSprache?.sprache()||'de',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
-  const verfahren=f.modus==='oberflaeche'?t('surface_mode','Oberflächenrechnung'):f.modus==='les'?'LES':t('unknown_mode','Verfahren unbekannt');
+  const verfahren=f.modus==='oberflaeche'?t('surface_mode','Oberflächenrechnung'):f.modus==='les'?'LES':f.modus==='rans'?'RANS':t('unknown_mode','Verfahren unbekannt');
   const wetter=f.antrieb_name?besc(f.antrieb_name):t('weather_missing','Wetter nicht angegeben');
   const zeit=f.les_ortszeit?.join('–');
   return `<tr><td><b>${besc(f.titel||f.szenario_name||f.fall)}</b>${alt}<br><span class="hint">${fall}${gebaut?' · '+besc(gebaut):''}<br>${f.organisation?.ersteller?besc(f.organisation.ersteller):t('legacy','Altbestand')}</span>${notizZeile(f)}</td>
@@ -1910,7 +1910,7 @@ function mpHinzufuegen(punkt){
 }
 // Fortschritt je Phase (Vorlauf, LES) mit Restzeit aus dem beobachteten Tempo
 function laufText(fs){const sprache=globalThis.KCSprache?.sprache()||'de';
- return seitentext('ui.runs.progress','läuft · {phase} {percent} % · {time}',{phase:fs.vorlauf?seitentext('ui.runs.phase_spinup','Vorlauf'):seitentext('ui.runs.phase_les','LES'),percent:Math.round(fs.anteil*100),time:uhr(fs.ortszeit_h)})
+ return seitentext('ui.runs.progress','läuft · {phase} {percent} % · {time}',{phase:fs.vorlauf?seitentext('ui.runs.phase_spinup','Vorlauf'):fs.phase==='rans'?'RANS':seitentext('ui.runs.phase_les','LES'),percent:Math.round(fs.anteil*100),time:uhr(fs.ortszeit_h)})
   +(fs.rest_h==null?'':fs.rest_h<1?seitentext('ui.runs.remaining_min',' · noch ca. {minutes} min',{minutes:Math.round(fs.rest_h*60)})
    :seitentext('ui.runs.remaining_h',' · noch ca. {hours} h',{hours:fs.rest_h.toLocaleString(sprache)}))}
 function ergebnisLeer(t){KK.forEach(k=>{const c=$(KARTEN[k].c);c.getContext('2d').clearRect(0,0,c.width,c.height);$('meld_'+k).textContent=t;$('leg_'+k).innerHTML=''});felder={};einzelAuftrag++;einzelFelder=[];$('ezkarten').innerHTML='';rohAuswahlSetzen(null);globalThis.KCSchnitte?.leeren();reiheZeichnen()}
@@ -1985,7 +1985,7 @@ function ergebnisseNeuLaden(){
 $('ergebnisneu').onclick=ergebnisseNeuLaden;
 function fallText(f){if(!f)return'';
  const range=f.les_ortszeit?.join('–'),w=range?seitentext('ui.runs.model_time',`Modellzeit ${range} Uhr`,{range}):'';
- const modus=f.modus==='oberflaeche'?seitentext('ui.results.surface_summary','Oberflächenmodus (schnell, nur relativ)'):'LES';
+ const modus=f.modus==='oberflaeche'?seitentext('ui.results.surface_summary','Oberflächenmodus (schnell, nur relativ)'):f.modus==='rans'?'RANS':'LES';
  const wetter=f.antrieb_name||'heisser_tag';
  const details=[modus,seitentext('ui.results.weather',`Wetter ${wetter}`,{name:wetter}),w].filter(Boolean);
  return `<b>${besc(f.szenario_name)}</b> · ${details.map(besc).join(' · ')}`+(f.fokus?` · <i>${besc(seitentext('ui.results.learning_goal',`Lernziel: ${f.fokus}`,{goal:f.fokus}))}</i>`:'')}

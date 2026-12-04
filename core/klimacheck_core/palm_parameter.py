@@ -94,7 +94,8 @@ def ausgabe(werte, modus, dauer_s):
     verfuegbar = dauer_s - vorlauf
     if verfuegbar <= 0:
         raise _feldfehler('atmosphere_spinup_min')
-    intervall = werte.get('output_interval_s', min(1800, verfuegbar))
+    standard = 300 if modus == 'rans' else 1800
+    intervall = werte.get('output_interval_s', min(standard, verfuegbar))
     if intervall > verfuegbar:
         raise _feldfehler('output_interval_s')
     mittel = werte.get('averaging_interval_s', intervall)
@@ -156,7 +157,7 @@ def namelist(text, werte, modus, dauer_s):
             elif key == 'deep_soil_temperature_c':
                 wert += 273.15
             text = _setzen(text, gruppe, name, wert)
-    if modus == 'oberflaeche':
+    if modus != 'les':
         if 'soil_temperature_c' in werte:
             text = _setzen(text, boden, 'soil_temperature', [round(v + 273.15, 4) for v in werte['soil_temperature_c']])
         if 'soil_moisture' in werte:
@@ -166,7 +167,7 @@ def namelist(text, werte, modus, dauer_s):
         for name in ('dt_data_output', 'dt_dopr'):
             text = _setzen(text, lauf, name, intervall)
         # PALM PAC0106–PAC0108: Profilmittel <= Ausgabeintervall, Abtastung < Mittelungsfenster.
-        text = _setzen(text, lauf, 'averaging_interval_pr', mittel)
+        text = _setzen(text, lauf, 'averaging_interval_pr', 0 if modus == 'rans' else mittel)
         if modus == 'les':
             for name in ('dt_data_output_av', 'dt_domask'):
                 text = _setzen(text, lauf, name, intervall)
@@ -240,8 +241,12 @@ def eingabeuebersicht(fall, namelist_text, meteo_text=None):
     les = fall['modus'] == 'les'
     nml_eintrag('time', 'surface_spinup_h', 'spinup_time', faktor=1 / 3600)
     nml_eintrag('time', 'output_interval_s', 'dt_data_output')
-    if les:
+    if fall['modus'] != 'oberflaeche':
         nml_eintrag('time', 'run_duration_s', 'end_time', einheit='s')
+    if fall['modus'] == 'rans':
+        for name, einheit in (('ug_surface', 'm/s'), ('vg_surface', 'm/s'), ('pt_surface', 'K'), ('q_surface', 'kg/kg')):
+            nml_eintrag('atmosphere', name, name, einheit=einheit)
+    if les:
         nml_eintrag('time', 'atmosphere_spinup_min', 'skip_time_data_output', faktor=1 / 60, standard=0)
         nml_eintrag('time', 'averaging_interval_s', 'averaging_interval')
         nml_eintrag('atmosphere', 'disturbances', 'create_disturbances')

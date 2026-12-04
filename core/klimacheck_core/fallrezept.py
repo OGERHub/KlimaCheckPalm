@@ -16,6 +16,7 @@ from . import palm_parameter
 VORGABEN = dict(stufe=1, puffer=None, kontext=0.0, hmax=None, tag="2026-07-20", von=8, bis=18,
                 utc_versatz=2, sonne_ab=None, winddamp=True, modus="les", wasser_temperatur=None,
                 ensemble=0, minuten=None, transpiration=True, baeume_weglassen=False, wind_min=None)
+RANS_MINUTEN = 15
 RECHNUNGSFELDER = {
     "stufe": "buffer_level", "puffer": "buffer_factor", "kontext": "context_m", "hmax": "h_max_m",
     "tag": "date", "von": "start_local_h", "bis": "end_local_h", "utc_versatz": "utc_offset_h",
@@ -75,7 +76,7 @@ def rechnung(werte):
         date.fromisoformat(r["tag"])
     except (TypeError, ValueError):
         raise Meldung("msg.common.date_required", "tag: gültiges Datum JJJJ-MM-TT erforderlich", field="simulation.date") from None
-    if r["modus"] not in ("les", "oberflaeche") or r["stufe"] not in (1, 2, 3):
+    if r["modus"] not in ("les", "oberflaeche", "rans") or r["stufe"] not in (1, 2, 3):
         raise Meldung("msg.case_recipe.mode_or_buffer_level_invalid", "Modus oder Pufferstufe ungültig")
     if not 0 <= r["von"] < r["bis"] <= 24 or not -12 <= r["utc_versatz"] <= 14:
         raise Meldung("msg.case_recipe.time_window_or_utc_offset_invalid", "Zeitfenster oder UTC-Versatz ungültig")
@@ -87,12 +88,16 @@ def rechnung(werte):
                           field=f"simulation.{RECHNUNGSFELDER[k]}", min=unten, max=None if oben == math.inf else oben)
     if r["kontext"] is None:
         raise Meldung("msg.common.number_required", "kontext: Zahl erforderlich", field="simulation.context_m")
+    if r["modus"] == "rans" and r["minuten"] is None:
+        r["minuten"] = RANS_MINUTEN
     max_minuten = (r["bis"] - r["von"]) * 60
     if r["minuten"] is not None and not 0 < r["minuten"] <= max_minuten:
         raise Meldung("msg.case_recipe.les_minutes_invalid", "minuten: größer null und höchstens das gewählte Zeitfenster",
                       max_duration_min=max_minuten)
     if r["modus"] == "oberflaeche" and (r["ensemble"] or r["minuten"] is not None):
         raise Meldung("msg.case_recipe.ensemble_requires_les", "Ensemble und verkürzte LES nur im LES-Modus")
+    if r["modus"] == "rans" and r["ensemble"]:
+        raise Meldung("msg.case_recipe.ensemble_les_only", "Zufällige Anfangsstörungen sind der LES vorbehalten")
     if "palm" in r:
         r["palm"] = palm_parameter.pruefen(r["palm"], r["modus"])
         if r["palm"] and (r["sonne_ab"] is None or r["modus"] == "oberflaeche"):

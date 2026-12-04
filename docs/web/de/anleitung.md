@@ -445,6 +445,12 @@ Gitter, Puffern, Vegetationsbericht), `<fall>_antrieb.json`, bei Szenarien
 Wähle zuerst die Rechenart. Die kleine **i**-Schaltfläche neben einer
 Feldbeschriftung öffnet die Erklärung. Sie steht bei Wetter- und Rechenfeldern
 sowie unter **PALM-Parameter im Detail** zur Verfügung.
+
+**RANS (TKE-l, experimentell)** ist für kurze Strömungsversuche gedacht.
+Die Rechnung verwendet konstante Anfangsprofile und periodische Seitenränder.
+Wenn du die Dauer offenlässt, berechnet PALM 15 Minuten Strömung nach dem
+Oberflächenvorlauf. Die Eingabeübersicht zeigt die verwendeten Werte.
+
 Hier lassen sich Gitter, LES-Numerik, Vorlauf, Ausgabeabstände und ausgewählte
 Parameter für Boden, Strahlung und Vegetation festlegen. Leere Felder verwenden
 die Vorgabe des Fallbauers. Beim Speichern entsteht ein Fallrezept mit den

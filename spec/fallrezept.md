@@ -66,8 +66,10 @@ Die optionale horizontale Zellteilung übernimmt die Daten der ursprünglichen
 Zelle flächentreu in ihre Unterzellen. Sie erhöht die Rechenauflösung. Die räumliche
 Information des Standortpakets bestimmt weiterhin die aufgelöste Eingabegeometrie.
 Unterschiedliche Rechengitter bleiben durch die Prüfung vor Karten- und
-Berichtsvergleichen erkennbar. RANS, frei vorgegebene laterale Randfelder und
-eine beliebige Namelist stehen in dieser Ausbaustufe noch aus.
+Berichtsvergleichen erkennbar. `rechnung.modus=rans` verwendet experimentell
+`TKE-l` mit konstanten Anfangsprofilen und periodischen Seitenrändern. Die
+Vorgabe von 15 Minuten wird im Rezept gespeichert. Die Rechenart steht im
+Forschungsablauf zur Verfügung. [Annahmen und Referenzfälle](../docs/palm/experten-referenzfaelle.md)
 
 Der Oberflächenvorlauf zählt bis Modellzeit null. Die atmosphärische Einlaufphase
 beginnt danach und verschiebt den Beginn der LES-Ausgaben. Der Fallbauer prüft

@@ -12,7 +12,7 @@ globalThis.KCFallformular=(()=>{
   stufe:['Pufferstufe','select',{1:'1 – klein',2:'2 – mittel',3:'3 – groß'}],winddamp:['Randwind dämpfen','bool'],ensemble:['Streuungsvariante (0 = Standard)','integer',0,99],
   utc_versatz:['Ortszeit minus UTC (h)','integer',-12,14],hmax:['Gebäudehöhenanker (m)','optional',0,null,'Aus Modell bestimmen'],
   wasser_temperatur:['Wassertemperatur (°C)','optional',0,40,'Aus Wetter/Standort bestimmen'],
-  minuten:['LES auf Minuten verkürzen','optional',.01,null,'Gesamtes Zeitfenster'],wind_min:['Mindestwind der Messreihe (m/s)','optional',0,10,'Wie vorbereitet']};
+  minuten:['Dauer der Strömungsrechnung (min)','optional',.01,null,'Vorgabe verwenden'],wind_min:['Mindestwind der Messreihe (m/s)','optional',0,10,'Wie vorbereitet']};
  const WETTER={t_min:['Tiefste Lufttemperatur (°C)','number'],h_t_min:['Uhrzeit der tiefsten Temperatur (h)','integer',0,23],t_max:['Höchste Lufttemperatur (°C)','number'],h_t_max:['Uhrzeit der höchsten Temperatur (h)','integer',0,23],
   rh_min:['Geringste Luftfeuchte (%)','number',0,100],h_rh_min:['Uhrzeit geringster Feuchte (h)','integer',0,23],rh_max:['Höchste Luftfeuchte (%)','number',0,100],h_rh_max:['Uhrzeit höchster Feuchte (h)','integer',0,23],
   wind_10m:['Wind in 10 m (m/s)','number',0],richtung:['Wind aus Richtung (°)','number',0,360],z0:['Rauigkeitslänge (m)','number',.00001]};
@@ -174,6 +174,12 @@ globalThis.KCFallformular=(()=>{
   alt?.remove();
   const neu=lernpfad(ctx,cfg);neu.dataset.projekt=sid;neu.dataset.konfiguration=konfig;return neu;
  }
+ function rechenarten(ablauf,bearbeiten){
+  const optionen=[new Option(U('ui.case_form.mode.surface','Oberflächenrechnung – Luft vorgeben'),'oberflaeche')];
+  if(ablauf!=='entdecken')optionen.push(new Option(U('ui.case_form.mode.les','LES – Luftströmung berechnen'),'les'));
+  if(ablauf==='wissenschaft'&&bearbeiten)optionen.push(new Option(U('ui.case_form.mode.rans','RANS (TKE-l, experimentell)'),'rans'));
+  return optionen;
+ }
  function palmFelder(ziel,meta,werte){
   const box=el('details'),kopf=el('summary'),hinweis=el('p'),gruppen={},felder={};
   const quelle=el('a');quelle.href='https://docs.palm-model.com/25.10/Reference/LES_Model/Namelists/';
@@ -221,9 +227,10 @@ globalThis.KCFallformular=(()=>{
     input.disabled=box.hidden||!anwendbar||!meta.palm_bearbeiten;
     hilfe.rahmen.hidden=!anwendbar;
     const name=U('ui.palm.parameter.'+key,key);
-    const fallabhaengig=f.standard===null||(key==='output_interval_s'&&modell==='les');
+    const fallabhaengig=f.standard===null||(key==='output_interval_s'&&modell!=='oberflaeche');
+    const standardwert=key==='surface_spinup_h'&&modell==='rans'?6:f.standard;
     standard.textContent=fallabhaengig?U('ui.palm.derived','Fallabhängig, nach dem Bau einsehbar')
-     :U('ui.palm.default','Vorgabe: {value}',{value:typeof f.standard==='boolean'?boolText(f.standard):f.standard});
+     :U('ui.palm.default','Vorgabe: {value}',{value:typeof standardwert==='boolean'?boolText(standardwert):standardwert});
     const grenzen=Number.isFinite(f.min)&&Number.isFinite(f.max)
      ?U('ui.palm.range','Eingabebereich {min} bis {max}',{min:zahl.format(f.min),max:zahl.format(f.max)})+(f.einheit?' '+f.einheit:''):'';
     hilfe.beschriften(name+(f.einheit?' ('+f.einheit+')':''),[T('ui.palm.parameter_help.'+key),grenzen]);
@@ -320,7 +327,13 @@ globalThis.KCFallformular=(()=>{
    ws.textContent=U('ui.case_form.weather_values','Wetterwerte ansehen / bearbeiten');wl.firstChild.textContent=U('ui.case_form.choose_weather','Wetter auswählen')+' ';
    aktionen.hidden=id==='wissenschaft';
    let nr=0;for(const k of Object.keys(tabs))if(!tabs[k].hidden)tabs[k].textContent=(++nr)+' · '+schrittTitel(cfg.schritte.find(s=>s.baustein===k));
-   const alt=zurueck?.modus||controls.modus.input.value||'oberflaeche';controls.modus.input.replaceChildren(new Option(U('ui.case_form.mode.surface','Oberflächenrechnung – Luft vorgeben'),'oberflaeche'),...(id==='entdecken'?[]:[new Option(U('ui.case_form.mode.les','LES – Luftströmung berechnen'),'les')]));controls.modus.input.value=id==='entdecken'?'oberflaeche':alt;
+   const alt=zurueck?.modus||controls.modus.input.value||'oberflaeche';
+   const optionen=rechenarten(id,meta.palm_bearbeiten);
+   controls.modus.input.replaceChildren(...optionen);
+   controls.modus.input.value=optionen.some(option=>option.value===alt)?alt:optionen.at(-1).value;
+   if(id==='wissenschaft'&&meta.palm_bearbeiten)rechenarten.push(new Option(U('ui.case_form.mode.rans','RANS (TKE-l, experimentell)'),'rans'));
+   controls.modus.input.replaceChildren(...rechenarten);
+   controls.modus.input.value=rechenarten.some(option=>option.value===alt)?alt:rechenarten.at(-1).value;
    if(id==='entdecken'){controls.ensemble.setzen(0);controls.minuten.setzen(null)}
    rechenartZeigen();
    choice.querySelectorAll('[data-ablauf]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ablauf===id?'true':'false'));
@@ -366,11 +379,12 @@ globalThis.KCFallformular=(()=>{
   const palm=palmFelder(panels.rechnung,meta,r.palm||{});
   auswahl.append(auswahlText,auswahlUmfang);
   function rechenartZeigen(){
-   const les=controls.modus.lesen()==='les';
+   const modell=controls.modus.lesen(),rans=modell==='rans';
    auswahlTitel.textContent=U('ui.palm.mode.heading','Rechenart');
-   auswahlText.textContent=T(les?'ui.palm.mode.les':'ui.palm.mode.surface');
+   auswahlText.textContent=T('ui.palm.mode.'+({les:'les',rans:'rans'}[modell]||'surface'));
+   for(const key of ['ensemble','winddamp'])controls[key].hilfe.rahmen.hidden=rans;
    auswahlUmfang.textContent=T('ui.palm.mode.scope');auswahlUmfang.hidden=modus!=='wissenschaft';
-   palm.aktualisieren(modus,controls.modus.lesen());
+   palm.aktualisieren(modus,modell);
   }
   controls.modus.input.addEventListener('change',rechenartZeigen);
   beschriften(controls,cfg);for(const c of Object.values(controls))c.input.addEventListener('input',()=>c.input.setCustomValidity(''));
@@ -384,8 +398,12 @@ globalThis.KCFallformular=(()=>{
   const save=el('button',d?'Als neues Rezept speichern':'Fallrezept speichern','haupt');save.type='submit';save.id='ff-speichern';save.disabled=!meta.rechnen;
   const back=knopf((globalThis.kcD??String)('Zurück'),()=>{const ids=Object.keys(tabs).filter(k=>!tabs[k].hidden),n=ids.findIndex(k=>!panels[k].hidden);tab(ids[Math.max(0,n-1)])});
   const next=knopf((globalThis.kcD??String)('Weiter'),()=>{const ids=Object.keys(tabs).filter(k=>!tabs[k].hidden),n=ids.findIndex(k=>!panels[k].hidden);tab(ids[Math.min(ids.length-1,n+1)])});
-  function lesen(){return Object.fromEntries(Object.entries(controls).map(([k,v])=>[k,v.lesen()]))}
-  function pruefen(){const v=lesen();summary.replaceChildren(el('h3',(globalThis.kcD??String)('Dein Fall')),el('p',sid+' / '+sz.value+' · '+v.tag),el('p',(v.modus==='les'?'LES':'Oberflächenrechnung')+' · '+(v.sonne_ab===null?v.von+'–'+v.bis+' Uhr':'Sonne höher als '+v.sonne_ab+'°')),
+  function lesen(){
+   const werte=Object.fromEntries(Object.entries(controls).map(([k,v])=>[k,v.lesen()]));
+   if(werte.modus==='rans')Object.assign(werte,{ensemble:0,winddamp:false});
+   return werte;
+  }
+  function pruefen(){const v=lesen();summary.replaceChildren(el('h3',(globalThis.kcD??String)('Dein Fall')),el('p',sid+' / '+sz.value+' · '+v.tag),el('p',({les:'LES',rans:'RANS'}[v.modus]||U('ui.recipe.preview_surface','Oberflächenrechnung'))+' · '+(v.sonne_ab===null?v.von+'–'+v.bis+' Uhr':'Sonne höher als '+v.sonne_ab+'°')),
    el('p',d?'Vorlage: '+d.fall+'; Geometrie und Quellen bleiben eingefroren.':'Wetter: '+weather.selectedOptions[0]?.textContent),el('p',(globalThis.kcD??String)('Beim Speichern werden die Einstellungen geprüft und als neuer Fall festgehalten.')));}
   for(const s of cfg.schritte){const intro=el('div',undefined,'ff-schritttext');if(s.text)intro.append(el('p',s.text));if(s.grafik)intro.append(bild(s.grafik));panels[s.baustein].prepend(intro)}
   form.append(nav,...Object.values(panels),status,back,next,save);

@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: d91c89bcd085a12620099fd95ca60247e34acfa106beb05f331f3eb6066355e8 -->
+<!-- source-sha256: 58e62dcc9ff8f182fb7ea1cfd22ae22ae3f084bf57d1e98f1dc82e16a761bc56 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 4 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -433,6 +433,12 @@ The resulting job directory contains `INPUT/<fall>_static`, `INPUT/<fall>_p3d`, 
 Under **Plan a simulation**, open **PALM expert mode**. Choose the calculation mode first.
 Use the small **i** button beside a field label to open its explanation. The buttons appear on
 weather and calculation fields and under **PALM parameters in detail**.
+
+**RANS (TKE-l, experimental)** is intended for short flow experiments.
+It uses constant initial profiles and periodic lateral boundaries. If you leave
+the duration at its default, PALM calculates 15 minutes of flow after the
+surface spin-up. The input summary lists the values used.
+
 You can set grid parameters, LES numerics, spin-up, output
 intervals and selected soil, radiation and vegetation parameters. Blank fields
 use the case builder's defaults. Saving records your settings in the case

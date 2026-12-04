@@ -93,7 +93,7 @@ def _art(job: Path, fall: str, groesse: str) -> str:
     art = GROESSEN[groesse][0]
     if art == "av" and groesse in ("theta", "wind", "ta2m") and _datei(job, fall, "av") is None:
         return "xy"                                      # Oberflächenmodus: nur Momentanwerte
-    if groesse == "utci" and _datei(job, fall, "3d") is not None:
+    if groesse == "utci" and _rechenart(job, fall) != "rans" and _datei(job, fall, "3d") is not None:
         d = _datei(job, fall, "xy")
         if d is not None and not _hat(d, "bio_mrt*_xy") and _hat(d, "theta_xy"):
             return "ofl"                                 # Oberflächenmodus: Luft und Wind vorgegeben
@@ -293,11 +293,13 @@ def meta(job: Path, fall: str, *, sprache: str = "de") -> dict:
             titel = "title"
             zusatz = {"3d": "radiation_model_spinup", "ofl": "surface_mode_prescribed_air"}.get(
                 art, "instantaneous" if art != standardart else None)
+            if art == "3d" and _rechenart(job, fall) == "rans":
+                zusatz = "instantaneous"
             if g in ("utci", "utci_av") and art in ("xy", "av"):
                 zusatz = "recomputed_from_les"
             if g == "wind" and art == "xy" and _ofl_wind(job, fall) is not None:
                 titel, zusatz = "title_prescribed", "prescribed_10m_wind"
-            if g == "theta" and art == "xy":               # Oberflächenmodus: nur unterste Höhe ist Luftvorgabe
+            if g == "theta" and art == "xy" and ofl:               # Oberflächenmodus: nur unterste Höhe ist Luftvorgabe
                 titel, zusatz = "title_lowest_level", "prescribed_air"
             aus["groessen"][g] = groessentitel(g, sprache, titel=titel,
                                               zusatz=f"quantity.variant.{zusatz}" if zusatz else None)
@@ -331,13 +333,17 @@ ROH_MITTEL = ("av", "mask_av")
 OFL_ANFANGSWERT = ("theta_2m*", "ta_2m*", "qv_2m*", "wspeed_10m*")
 
 
-def _oberflaeche(job: Path, fall: str) -> bool:
+def _rechenart(job: Path, fall: str) -> str | None:
     import json
     f = job / f"{fall}_fall.json"
     try:
-        return json.loads(f.read_text(encoding="utf-8")).get("modus") == "oberflaeche"
+        return json.loads(f.read_text(encoding="utf-8")).get("modus")
     except (OSError, ValueError):
-        return False
+        return None
+
+
+def _oberflaeche(job: Path, fall: str) -> bool:
+    return _rechenart(job, fall) == "oberflaeche"
 
 
 def _rohliste(job: Path, fall: str, art: str, sprache: str) -> list[tuple[str, str]]:
@@ -620,7 +626,7 @@ def feld(job: Path, fall: str, groesse: str, zeit: int = -1) -> tuple[np.ndarray
         def schnitt(name):
             a = np.ma.filled(nc[name][zeit], np.nan).astype(float)
             if a.ndim == 3:
-                if name == "theta_xy" and art == "xy":       # Oberflächenmodus: vorgegebene Luft unten
+                if name == "theta_xy" and art == "xy" and _oberflaeche(job, fall):       # Oberflächenmodus: vorgegebene Luft unten
                     a = a[0]
                 else:
                     a = a[k15] if name in ("theta_xy", "u_xy", "v_xy") else a[0]

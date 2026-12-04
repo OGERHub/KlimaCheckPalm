@@ -87,6 +87,16 @@ class Fallrezept(unittest.TestCase):
             with self.subTest(falsche_werte=falsche_werte), self.assertRaises(ValueError):
                 fr.rechnung(falsche_werte)
 
+    def test_rans_vorgabe_und_les_parametergrenzen(self):
+        rezept = self.entwurf(modus="rans", palm={"output_interval_s": 300})
+        self.assertEqual(rezept["rechnung"]["minuten"], 15)
+        self.assertEqual(fr.laden(fr.speichern(rezept)), rezept)
+        self.assertEqual(self.entwurf(modus="rans", minuten=3)["rechnung"]["minuten"], 3)
+        for werte in ({"ensemble": 1}, {"palm": {"turbulence_closure": "1.5-order"}},
+                      {"palm": {"output_interval_s": 1800}}):
+            with self.subTest(werte=werte), self.assertRaises(ValueError):
+                self.entwurf(modus="rans", **werte)
+
     def test_optionale_neue_paketdatei_erkannt(self):
         paket = self.r / "paket";paket.mkdir()
         (paket / "paket.json").write_text('{"name":"synthetisch"}')
