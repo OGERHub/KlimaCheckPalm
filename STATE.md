@@ -13,10 +13,17 @@ Zenodo-Veröffentlichung benötigen eine zusätzliche ausdrückliche Freigabe.
 Die internen Git-Verläufe bleiben erhalten; der öffentliche Erststand enthält
 nur die geprüften Dateien und keine internen Archivzweige.
 
-Die gewünschte aktuelle Oberflächenaufnahme und der mögliche Demo-Betrieb sind
-noch eigene offene Arbeiten. Ein Screenshot konnte in dieser Sandbox wegen der
-Browserbeschränkung nicht erstellt werden. Die README enthält daher bisher
-keine Aufnahme und keinen behaupteten Demo-Link.
+Die aktuelle Oberflächenaufnahme ist im README eingebunden. Sie zeigt die vom
+Projektleiter am 04.12.2026 aufgenommene Ansicht der vorberechneten Steinmühle-
+Ergebnisse. Die Online-Demo auf GitHub bleibt ausdrücklich eine offene Aufgabe;
+ein lokaler Starter erfüllt diese Anforderung nicht.
+
+Das Lernpaket verwendet jetzt portable Archivverweise statt der drei lokalen
+Pfadfelder. Originale und portable Laufmetadaten sind über Prüfsummen zugeordnet.
+Drei gezielte Tests prüfen die Metadaten, unveränderte Eingabekopien und die
+verlustfreie Auswahl mit NetCDF-Packung, Füllwerten und Koordinaten. Am echten
+Lernpaket wurden alle Manifestprüfsummen, alle Pfadziele und die Bytegleichheit
+von 22 Eingabe-/Ergebnisdateien geprüft. Keine Rechnerpfade bleiben im Archiv.
 
 ## Software
 
@@ -70,14 +77,14 @@ lokale Dokumentverweise und Hilfebau wurden geprüft. Die 407 vorgesehenen
 Dateien enthalten keine Roh-Raster, NetCDF-Ausgaben, internen Archivzweige,
 Sitzungsprotokolle oder gefundenen Zugangsdaten-/Rechnerpfadmuster.
 Beide Methoden-PDFs stimmen mit ihren abgeglichenen Quellen und Prüfsummen
-überein. Das README enthält bisher noch keinen aktuellen Screenshot.
+überein. Die nachträgliche README-Aufnahme und die portable Lernpaket-Ergänzung sind oben dokumentiert.
 
 ## Vor der Veröffentlichung
 
 - **R7:** Quellstand, beide Methoden-PDFs, Beispiel- und Belegdaten mit Herkunft,
   Lizenzen und Prüfsummen zum finalen Archiv zusammenstellen.
-- **R2:** Den bereinigten Erststand mit frischer Git-Historie kontrolliert nach
-  `OGERHub/KlimaCheckPalm` übertragen und die endgültigen Verweise prüfen.
+- **R2:** Der bereinigte Erststand `16aea89` ist auf `OGERHub/KlimaCheckPalm`
+  gepusht. Ergänzungen und die endgültigen Archivverweise sind noch nachzuführen.
 - **R6:** Version `v0.1.0` taggen und das Paket im bestehenden Zenodo-Entwurf
   veröffentlichen. Die reservierte DOI lautet `10.5281/zenodo.24750415` und steht
   in [CITATION.cff](CITATION.cff). Sie wird erst durch Veröffentlichung aktiv.

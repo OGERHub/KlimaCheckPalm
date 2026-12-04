@@ -134,6 +134,13 @@ und Tagesgang. `AUSWAHL.json` belegt die Originale, die Auswahl und die Hashes.
 Auspacken, `sha256sum -c SHA256SUMS` ausführen und die enthaltenen Projekt- und
 Jobordner in freie Zielpfade unter `KC_DATEN/projekte` und `KC_JOBS` kopieren.
 
+Die Laufmetadaten verwenden für `quelle` und gegebenenfalls `szenario` Verweise
+relativ zur Archivwurzel. `AUSWAHL.json` dokumentiert die Originalprüfsummen,
+die Prüfsummen der portablen Fassungen und die geänderten Felder. Die Originale
+und numerischen Eingaben bleiben unverändert. Die Pfade dienen der Zuordnung
+innerhalb des Lernpakets; das Paket ist weiterhin eine Auswahl zur Auswertung,
+kein vollständig neu startbarer PALM-Job.
+
 Den Lernpfad in **Profile → Lernpfad zuordnen** dem Projekt
 `opendata_steinmuehle` zuordnen. Als Ist und Maßnahme die beiden importierten
 Läufe auswählen. Das Profil bei Bedarf unter **Einer Person oder Gruppe zuordnen**

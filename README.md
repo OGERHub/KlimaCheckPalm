@@ -9,6 +9,12 @@ Der Oberflächenmodus verwendet vorgegebene Lufttemperatur und Wind. Die LES ber
 zusätzlich die Strömung und den Tagesgang. Voraussetzungen für vergleichbare Aussagen
 und Grenzen beschreibt [SCIENCE.md](SCIENCE.md).
 
+![KlimaCheck-Oberfläche mit Untersuchungsgebiet und Ergebniskarten](docs/abbildungen/oberflaeche.png)
+
+Die Aufnahme zeigt das Steinmühle-Fallpaar mit vorberechneten PALM-Ergebnissen:
+links das Untersuchungsgebiet, rechts UTCI, mittlere Strahlungstemperatur und
+Oberflächentemperatur. Eine öffentlich erreichbare Online-Demo ist noch in Vorbereitung.
+
 ## Installation und Benutzung
 
 - [Installation auf Linux](install/README.md)

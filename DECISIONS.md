@@ -5,6 +5,20 @@ Die Entwicklung vor der öffentlichen Fassung bleibt im internen Repository.
 
 
 
+
+## Portables Lernpaar und README-Abbildung (04.12.2026)
+
+Das README übernimmt die vom Projektleiter erzeugte Aufnahme der tatsächlichen
+Oberfläche mit den vorberechneten Steinmühle-Ergebnissen. Die Aufnahme ist eine
+Illustration; eine auf GitHub erreichbare Online-Demo bleibt eine eigene offene
+Aufgabe und wurde nicht gestrichen.
+
+Die Laufmetadaten des Lernpakets ersetzen lokale Rechnerpfade durch Verweise
+relativ zur Archivwurzel. Original und portable Fassung werden über getrennte
+Prüfsummen zugeordnet; die geänderten Felder sind im Auswahlmanifest benannt.
+Numerische Eingaben und Ergebnisse bleiben unverändert. Die Quellarchive werden
+nur gelesen. Release, Versions-Tag und DOI-Veröffentlichung bleiben gesperrt.
+
 ## Zunächst ausschließlich Code-Push (04.12.2026)
 
 Der Projektleiter hat den Push des bereinigten Public-Entwicklungsstands

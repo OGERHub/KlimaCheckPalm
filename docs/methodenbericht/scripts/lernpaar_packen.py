@@ -28,6 +28,26 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def copy_metadata(source, target):
+    """Use archive-relative references without publishing machine-specific paths."""
+    original = source.read_bytes()
+    metadata = json.loads(original)
+    replacements = {"quelle": f"Daten/projekte/{PROJECT}/paket"}
+    if metadata.get("szenario") is not None:
+        replacements["szenario"] = f"Daten/projekte/{PROJECT}/varianten/dc_entsiegelung.json"
+    changed = {}
+    for field, portable in replacements.items():
+        if field not in metadata:
+            raise ValueError(f"Missing archived metadata field: {field}")
+        if metadata[field] != portable:
+            metadata[field] = portable
+            changed[field] = portable
+    target.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {"original_sha256": hashlib.sha256(original).hexdigest(),
+            "subset_sha256": digest(target), "path_base": "archive_root",
+            "portable_paths": changed}
+
+
 def subset(source, target, fields):
     with Dataset(source) as src, Dataset(target, "w") as dst:
         dst.setncatts({k: src.getncattr(k) for k in src.ncattrs()})
@@ -55,10 +75,15 @@ def copy_case(source, dest, case):
     job = dest / "JOBS" / case
     for folder in ("INPUT", "OUTPUT"):
         (job / folder).mkdir(parents=True, exist_ok=True)
+    records = {}
     for name in (f"{case}_fall.json", f"{case}_kern.npy", f"{case}_antrieb.json",
                  f"INPUT/{case}_static", f"INPUT/{case}_p3d"):
-        shutil.copyfile(original / name, job / name)
-    records = {}
+        if name == f"{case}_fall.json":
+            records[name] = copy_metadata(original / name, job / name)
+        else:
+            shutil.copyfile(original / name, job / name)
+            records[name] = {"original_sha256": digest(original / name),
+                             "subset_sha256": digest(job / name)}
     for kind, fields in FIELDS.items():
         name = f"{case}_{kind}.000.nc"
         raw = original / "OUTPUT" / name
@@ -98,6 +123,11 @@ mit NetCDF-Kompression gespeichert. Der Zeitpunkt gegen 15 Uhr bleibt
 enthalten. Das Archiv ist zur Ergebnisanalyse und als Lernbeispiel vorgesehen.
 Eine vollständige Ausgabe oder ein direkt startbarer PALM-Job ist ein eigenes
 Artefakt. AUSWAHL.json dokumentiert Originale, Indizes und Prüfsummen.
+Die Felder quelle und gegebenenfalls szenario in den kopierten Laufmetadaten
+verweisen relativ zur Wurzel dieses Archivs auf die enthaltenen Projektdateien.
+Die Originaldateien bleiben unverändert. AUSWAHL.json nennt ihre SHA-256-Summen,
+die Prüfsummen der portablen Fassungen und die geänderten Felder. Numerische
+Eingaben, Rasterwerte und die ausgewählten Ergebnisfelder werden nicht geändert.
 
 Daten aus dem Ordner Daten/projekte in KC_DATEN/projekte übernehmen.
 Die beiden JOBS-Unterordner gehören in KC_JOBS. Auf bestehende Projekte und
