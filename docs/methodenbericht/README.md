@@ -1,8 +1,8 @@
 # KlimaCheck 0.1.0 – Methodenbericht
 
-Der Methodenbericht liegt als deutscher [Markdown-Entwurf](Bericht.de.md) und
-[PDF](KlimaCheck-0.1.0-Methodenbericht-Entwurf.pdf) sowie als englischer
-[Markdown-Entwurf](Bericht.md) und [PDF](KlimaCheck-0.1.0-Methods-Report-Draft.pdf) vor.
+Der Methodenbericht vom 4. Dezember 2026 liegt als deutsche [Markdown-Fassung](Bericht.de.md) und
+[PDF](KlimaCheck-0.1.0-Methodenbericht.pdf) sowie als englische
+[Markdown-Fassung](Bericht.md) und [PDF](KlimaCheck-0.1.0-Methods-Report.pdf) vor.
 R2, R6 und R7 sind vor dem Release offen. R5 und R8 wurden vom Projektleiter am 04.12.2026 als abgeschlossen bestätigt. F1 bis F3 betreffen weitere
 Forschung. Den Autorenbeiträgen folgt die
 [Offenlegung der KI-Unterstützung](Bericht.md#ai-usage-disclosure). Ammoneit und
@@ -16,7 +16,7 @@ Markdown-Beispiel. Anhang D bündelt die Nutzerunterstützung direkt im Bericht.
 Der Editorstand `7edaf67` wurde lokal im Adminbereich
 abgenommen. Die Abnahme mit normalem Lernzugang wurde am 04.12.2026 bestätigt. Das veröffentlichte Beispielmaterial wird mit R7 zusammengestellt.
 
-## Dateien zum Entwurf
+## Dateien zum Bericht
 
 Bericht, Abbildungen und Auswerteskripte liegen in diesem Ordner. Numerische
 Belegdaten und archivierte PALM-Läufe liegen außerhalb des Code-Repositories.

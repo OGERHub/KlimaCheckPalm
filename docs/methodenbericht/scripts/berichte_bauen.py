@@ -13,8 +13,8 @@ import tempfile
 
 ORDNER = Path(__file__).resolve().parents[1]
 PDFS = {
-    "Bericht.de.md": "KlimaCheck-0.1.0-Methodenbericht-Entwurf.pdf",
-    "Bericht.md": "KlimaCheck-0.1.0-Methods-Report-Draft.pdf",
+    "Bericht.de.md": "KlimaCheck-0.1.0-Methodenbericht.pdf",
+    "Bericht.md": "KlimaCheck-0.1.0-Methods-Report.pdf",
 }
 MANIFEST = "PDF-Quellen.json"
 

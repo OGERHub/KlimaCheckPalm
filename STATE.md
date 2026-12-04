@@ -90,6 +90,6 @@ Beide Methoden-PDFs stimmen mit ihren abgeglichenen Quellen und Prüfsummen
   veröffentlichen. Die reservierte DOI lautet `10.5281/zenodo.24750415` und steht
   in [CITATION.cff](CITATION.cff). Sie wird erst durch Veröffentlichung aktiv.
 
-Vor dem Push wird der bereinigte Bestand geprüft. Der Methodenbericht bleibt
-bis zur Freigabe als Entwurf gekennzeichnet. Aktuelle Quellen und PDF-Prüfsummen:
+Die Methodenberichte sind auf den 4. Dezember 2026 datiert. Aktuelle
+Quellen und PDF-Prüfsummen:
 [PDF-Quellen.json](docs/methodenbericht/PDF-Quellen.json).

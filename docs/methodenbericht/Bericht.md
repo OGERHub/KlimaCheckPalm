@@ -1,7 +1,7 @@
 ---
 title: "KlimaCheck 0.1.0"
 subtitle: "Understanding microclimates and designing places for a changing climate"
-date: "Methods report · Release draft"
+date: "Methods report · 4 December 2026"
 lang: en-GB
 documentclass: article
 papersize: a4
@@ -28,7 +28,7 @@ header-includes:
   - \pagestyle{fancy}
   - \fancyhf{}
   - \fancyhead[L]{\small\sffamily KlimaCheck 0.1.0}
-  - \fancyhead[R]{\small\sffamily Methods report · Draft}
+  - \fancyhead[R]{\small\sffamily Methods report}
   - \fancyfoot[R]{\small\thepage}
   - \setlength{\headheight}{15pt}
 output:
@@ -37,7 +37,7 @@ output:
     keep_tex: true
 ---
 
-<!-- source-sha256: bfbe0a6da8c3c47b74283304df6341ce85a37dc001d756041e58e6c31160e435 -->
+<!-- source-sha256: debb00ab19f95fed92ab5e5a56c10875cbe0deda3bed2cd4659a2a1851fa1e0c -->
 
 **Rieke Ammoneit** · Institut für Geographiedidaktik, Universität zu Köln · [ORCID](https://orcid.org/0000-0003-1016-8336)\
 **Christoph Reudenbach** · Fachbereich Geographie, Philipps-Universität Marburg · [ORCID](https://orcid.org/0000-0002-7476-3663)

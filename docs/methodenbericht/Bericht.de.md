@@ -1,7 +1,7 @@
 ---
 title: "KlimaCheck 0.1.0"
 subtitle: "Mikroklima verstehen, Räume klimaangepasst gestalten"
-date: "Methodenbericht · Entwurf zur Freigabe"
+date: "Methodenbericht · 4. Dezember 2026"
 lang: de-DE
 documentclass: article
 papersize: a4
@@ -28,7 +28,7 @@ header-includes:
   - \pagestyle{fancy}
   - \fancyhf{}
   - \fancyhead[L]{\small\sffamily KlimaCheck 0.1.0}
-  - \fancyhead[R]{\small\sffamily Methodenbericht · Entwurf}
+  - \fancyhead[R]{\small\sffamily Methodenbericht}
   - \fancyfoot[R]{\small\thepage}
   - \setlength{\headheight}{15pt}
 output:
