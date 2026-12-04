@@ -85,14 +85,39 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
  const kataloge={de:JSON.parse(fs.readFileSync(root+'/i18n/de.json','utf8')),en:texte};
  let sprache='en';
  function el(tag){
-  return {tagName:tag.toUpperCase(),children:[],dataset:{},attrs:{},hidden:false,
-   append(...kinder){this.children.push(...kinder)},replaceChildren(...kinder){this.children=kinder},
+  const ereignisse={};
+  const einfuegen=(parent,kinder)=>{
+   for(const kind of kinder)kind.parentElement=parent;
+   return kinder;
+  };
+  return {tagName:tag.toUpperCase(),children:[],dataset:{},attrs:{},classList:{add(){}},hidden:false,
+   append(...kinder){this.children.push(...einfuegen(this,kinder))},
+   prepend(...kinder){this.children.unshift(...einfuegen(this,kinder))},
+   replaceChildren(...kinder){this.children=einfuegen(this,kinder)},
    add(option){this.append(option)},get options(){return this.children},
-   addEventListener(){},setAttribute(key,wert){this.attrs[key]=wert}};
+   get selectedOptions(){return this.children.filter(option=>option.value===this.value)},
+   get firstChild(){return this.textNode??(this.textNode={textContent:this.textContent})},
+   setCustomValidity(){},checkValidity(){return true},
+   show(){this.open=true},close(){this.open=false},remove(){
+    const parent=this.parentElement;parent.children=parent.children.filter(kind=>kind!==this);
+   },
+   click(){this.onclick?.()},addEventListener(key,fn){ereignisse[key]=fn},
+   dispatchEvent(event){ereignisse[event.type]?.(event)},
+   setAttribute(key,wert){this.attrs[key]=wert},removeAttribute(key){delete this.attrs[key]},
+   querySelectorAll(selector){
+    const passt=selector.startsWith('#')?kind=>kind.id===selector.slice(1):
+     selector==='[data-ablauf]'?kind=>kind.dataset?.ablauf!==undefined:
+     selector==='[data-wegtext]'?kind=>kind.dataset?.wegtext!==undefined:
+     kind=>kind.tagName===selector.toUpperCase();
+    return this.children.flatMap(kind=>[...(passt(kind)?[kind]:[]),...(kind.querySelectorAll?.(selector)??[])]);
+   },
+   querySelector(selector){return this.querySelectorAll(selector)[0]??null}};
  }
- const ctx=vm.createContext({document:{createElement:el,createTextNode:text=>({textContent:text})},
-  Option:function(text,value){this.textContent=text;this.value=value},
-  KCSprache:{sprache:()=>sprache,t:(key,args={})=>
+ const body=el('body');
+ const document={body,createElement:el,createTextNode:text=>({textContent:text}),addEventListener(){},
+  getElementById:id=>body.querySelector('#'+id)};
+ const ctx=vm.createContext({document,Option:function(text,value){this.textContent=text;this.value=value},
+  KCSprache:{sprache:()=>sprache,auswahl:()=>el('select'),bereitstellen:async()=>{},t:(key,args={})=>
    (kataloge[sprache][key]??key).replace(/\{(\w+)\}/g,(_,name)=>args[name])}});
  vm.runInContext(code.replace('return {oeffnen,lernpfadOeffnen,karten,editor,',
   'return {feld,beschriften,palmFelder,rechenarten,oeffnen,lernpfadOeffnen,karten,editor,'),ctx);
@@ -138,4 +163,31 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   assert.equal(controls.utc_versatz.hilfe.inhalt.children[0].textContent,kataloge[sprache]['ui.case_form.help.utc_offset_h']);
   assert.equal(controls.z0.hilfe.inhalt.children.at(-1).textContent,kataloge[sprache]['field.forcing.z0_m.text']);
  }
+
+ /* Öffnen und Speichern durchlaufen denselben Assistenten wie die Oberfläche. */
+ (async()=>{
+  const requests=[];
+  const dialog=await formular.oeffnen({experte:true,werte:{standort:'hof',szenario:'ist',modus:'les',
+   antrieb:'heute',tag:'2026-07-20',sonne_ab:null,von:8,bis:18,puffer:null,ensemble:3,winddamp:true,minuten:null},
+   modell:{szenarien:['ist']},antriebe:[{name:'heute'}],messreihen:[],
+   api:async()=>({...model,rechnen:true,veraenderbar:Object.keys(formular.felder),vorgaben:{}}),
+   post:async(path,daten)=>{requests.push({path,daten});return {}},gespeichert:async()=>{}});
+  assert(dialog.open);assert(!dialog.querySelector('#ff-panel-rechnung').hidden);
+  assert(dialog.querySelector('#ff-palm-expertenmodus').open);
+  const modus=dialog.querySelector('#ff-feld-modus');
+  assert.deepEqual(Array.from(modus.options,o=>o.value),['oberflaeche','les','rans']);
+  assert.equal(modus.value,'les');modus.value='rans';modus.dispatchEvent({type:'change'});
+  assert(dialog.querySelector('#ff-feld-ensemble').parentElement.hidden);
+  const weg=name=>dialog.querySelectorAll('[data-ablauf]').find(k=>k.dataset.ablauf===name).click();
+  weg('unterricht');assert.deepEqual(Array.from(modus.options,o=>o.value),['oberflaeche','les']);
+  assert.equal(modus.value,'les');
+  weg('wissenschaft');modus.value='rans';modus.dispatchEvent({type:'change'});
+  dialog.querySelector('#ff-tab-pruefen').click();
+  await dialog.querySelector('form').onsubmit({preventDefault(){}});
+  assert.equal(requests.length,1);
+  assert.equal(requests[0].path,'/api/fall/formular');
+  assert.equal(requests[0].daten.ablauf,'wissenschaft');
+  assert.equal(requests[0].daten.rechnung.modus,'rans');
+  assert.equal(requests[0].daten.rechnung.ensemble,0);
+ })().catch(e=>{console.error(e);process.exitCode=1});
 }

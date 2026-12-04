@@ -331,9 +331,6 @@ globalThis.KCFallformular=(()=>{
    const optionen=rechenarten(id,meta.palm_bearbeiten);
    controls.modus.input.replaceChildren(...optionen);
    controls.modus.input.value=optionen.some(option=>option.value===alt)?alt:optionen.at(-1).value;
-   if(id==='wissenschaft'&&meta.palm_bearbeiten)rechenarten.push(new Option(U('ui.case_form.mode.rans','RANS (TKE-l, experimentell)'),'rans'));
-   controls.modus.input.replaceChildren(...rechenarten);
-   controls.modus.input.value=rechenarten.some(option=>option.value===alt)?alt:rechenarten.at(-1).value;
    if(id==='entdecken'){controls.ensemble.setzen(0);controls.minuten.setzen(null)}
    rechenartZeigen();
    choice.querySelectorAll('[data-ablauf]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ablauf===id?'true':'false'));
