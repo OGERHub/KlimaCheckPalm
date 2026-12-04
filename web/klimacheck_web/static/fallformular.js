@@ -147,6 +147,72 @@ globalThis.KCFallformular=(()=>{
   alt?.remove();
   const neu=lernpfad(ctx,cfg);neu.dataset.projekt=sid;neu.dataset.konfiguration=konfig;return neu;
  }
+ function palmFelder(ziel,meta,werte){
+  const box=el('details'),kopf=el('summary'),hinweis=el('p'),gruppen={},felder={};
+  box.append(kopf,hinweis);ziel.append(box);
+  for(const [key,f] of Object.entries(meta.palm_parameter||{})){
+   if(!gruppen[f.gruppe]){
+    const gruppe=el('fieldset'),titel=el('legend'),inhalt=el('div',undefined,'ff-felder');
+    gruppe.append(titel,inhalt);box.append(gruppe);gruppen[f.gruppe]={titel,inhalt};
+   }
+   const label=el('label',undefined,'ff-feld'),titel=el('span'),standard=el('small');
+   const input=el(f.typ==='choice'||f.typ==='boolean'?'select':'input');input.dataset.palmParameter=key;
+   if(f.typ==='boolean'||f.typ==='choice'){
+    const optionen=f.typ==='boolean'?['true','false']:f.optionen;
+    for(const v of ['',...optionen])input.add(new Option(v,v));
+   }else if(f.typ==='profile'){
+    input.type='text';input.placeholder=meta.palm_bodentiefen_m.join(' / ')+' m';
+    input.setAttribute('aria-describedby','ff-palm-profilhilfe');
+   }else{
+    input.type='number';input.min=f.min;input.max=f.max;input.step=f.typ==='integer'?'1':'any';
+   }
+   const value=werte[key];
+   input.value=Array.isArray(value)?value.join(' '):value??'';
+   input.addEventListener('input',()=>input.setCustomValidity(''));
+   label.append(titel,input,standard);gruppen[f.gruppe].inhalt.append(label);
+   felder[key]={f,titel,input,standard,label};
+  }
+  hinweis.id='ff-palm-profilhilfe';
+  const boolText=v=>v?U('ui.common.yes','Ja'):U('ui.common.no','Nein');
+  function aktualisieren(ablauf,modell){
+   box.hidden=ablauf!=='wissenschaft'||!Object.keys(felder).length;
+   kopf.textContent=U('ui.palm.title','PALM-Modellparameter');
+   hinweis.textContent=U('ui.palm.help','Leere Felder verwenden die Modellvorgabe. Bodenprofile brauchen acht durch Leerzeichen getrennte Werte in der Reihenfolge von der Oberfläche zur Tiefe.');
+   for(const [id,g] of Object.entries(gruppen))g.titel.textContent=U('ui.palm.group.'+id,id);
+   for(const [key,{f,titel,input,standard,label}] of Object.entries(felder)){
+    const anwendbar=!f.les||modell==='les';
+    input.disabled=box.hidden||!anwendbar||!meta.palm_bearbeiten;
+    label.hidden=!anwendbar;
+    titel.textContent=U('ui.palm.parameter.'+key,key)+(f.einheit?' ('+f.einheit+')':'');
+    standard.textContent=f.standard===null?U('ui.palm.derived','Aus dem Fall abgeleitet')
+     :U('ui.palm.default','Vorgabe: {value}',{value:typeof f.standard==='boolean'?boolText(f.standard):f.standard});
+    if(input.tagName==='SELECT'){
+     input.options[0].textContent=U('ui.palm.use_default','Vorgabe verwenden');
+     if(f.typ==='boolean'){input.options[1].textContent=boolText(true);input.options[2].textContent=boolText(false)}
+    }
+   }
+  }
+  function lesen(){
+   const werte={};
+   for(const [key,{f,input}] of Object.entries(felder)){
+    const wert=input.value.trim();
+    if(input.disabled||!wert)continue;
+    if(f.typ==='profile'){
+     const liste=wert.split(/\s+/).map(v=>Number(v.replace(',','.')));
+     if(liste.length!==meta.palm_bodentiefen_m.length||liste.some(v=>!Number.isFinite(v)||v<f.min||v>f.max)){
+      input.setCustomValidity(U('ui.palm.profile_invalid','Gib acht Zahlen innerhalb des zulässigen Bereichs ein.'));
+      throw Error(input.validationMessage);
+     }
+     werte[key]=liste;
+    }else if(f.typ==='choice')werte[key]=wert;
+    else if(f.typ==='boolean')werte[key]=wert==='true';
+    else werte[key]=Number(wert);
+   }
+   return werte;
+  }
+  return {aktualisieren,lesen};
+ }
+
  async function oeffnen(ctx){
   const lerncfg=ctx.profil?.profil.darstellung.assistent;
   if(lerncfg?.lernmodus&&ctx.lernpfad!==false&&!ctx.vorlage)return lernpfadOeffnen(ctx,lerncfg);
@@ -181,6 +247,7 @@ globalThis.KCFallformular=(()=>{
    let nr=0;for(const k of Object.keys(tabs))if(!tabs[k].hidden)tabs[k].textContent=(++nr)+' · '+schrittTitel(cfg.schritte.find(s=>s.baustein===k));
    const alt=zurueck?.modus||controls.modus.input.value||'oberflaeche';controls.modus.input.replaceChildren(new Option(U('ui.case_form.mode.surface','Oberflächenrechnung – Luft vorgeben'),'oberflaeche'),...(id==='entdecken'?[]:[new Option(U('ui.case_form.mode.les','LES – Luftströmung berechnen'),'les')]));controls.modus.input.value=id==='entdecken'?'oberflaeche':alt;
    if(id==='entdecken'){controls.ensemble.setzen(0);controls.minuten.setzen(null)}
+   palm.aktualisieren(id,controls.modus.lesen());
    choice.querySelectorAll('[data-ablauf]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ablauf===id?'true':'false'));
   }
   panels.ueberblick.append(el('p',(globalThis.kcD??String)('Dieser Fall gehört zu ')+sid+'. Du kannst Einstellungen prüfen und als neues Rezept speichern. Das startet keine Simulation.'),choice);
@@ -219,6 +286,8 @@ globalThis.KCFallformular=(()=>{
   const primary=['tag','modus','sonne_ab','von','bis'];for(const [key,schema] of Object.entries(FELDER)){
    const fest=!meta.veraenderbar.includes(key)||(d?.rezept.eingaben.antrieb_reihe&&['tag','wind_min'].includes(key));controls[key]=feld(primary.includes(key)?basis:ex,key,feldschema(key,schema,cfg),r[key],fest);
   }
+  const palm=palmFelder(panels.rechnung,meta,r.palm||{});
+  controls.modus.input.addEventListener('change',()=>palm.aktualisieren(modus,controls.modus.lesen()));
   beschriften(controls,cfg);for(const c of Object.values(controls))c.input.addEventListener('input',()=>c.input.setCustomValidity(''));
   if(globalThis.KCSprache){const wahl=KCSprache.auswahl();wahl.id='ff-sprache';form.append(wahl);
    const neu=()=>{if(!dialog.isConnected)return document.removeEventListener('kc-sprache',neu);beschriften(controls,cfg);beschriften(weatherControls,cfg);feldpruefung(controls);feldpruefung(weatherControls);karten(choice,ablaufVorgabe,weg);weg(modus)};document.addEventListener('kc-sprache',neu)}
@@ -238,6 +307,7 @@ globalThis.KCFallformular=(()=>{
   form.onsubmit=async ev=>{ev.preventDefault();if(panels.pruefen.hidden){tab('pruefen');return}feldpruefung(controls);feldpruefung(weatherControls);const invalid=form.querySelector(':invalid');if(invalid){const panel=invalid.closest('[role="tabpanel"]');if(panel)tab(panel.id.replace('ff-panel-',''));let parent=invalid.parentElement;while(parent&&parent!==panel){if(parent.tagName==='DETAILS')parent.open=true;parent=parent.parentElement}invalid.reportValidity();return}
    save.disabled=true;status.textContent=(globalThis.kcD??String)('Prüfe und speichere das Fallrezept …');
    try{const rechnung=lesen(),a=weather.value,body={standort:sid,szenario:sz.value,rechnung,ablauf:modus,zweck:zweck.value.trim()||null,tags:tags.value.trim()?tags.value.split(',').map(s=>s.trim()).filter(Boolean):null};
+    const parameter=palm.lesen();if(Object.keys(parameter).length)rechnung.palm=parameter;
     if(d){body.fall=d.fall;body.sha256=d.sha256}else{body.antrieb=a.startsWith('reihe:')?null:a;body.antrieb_reihe=a.startsWith('reihe:')?a.slice(6):null}
     if(wetterDirty)body.wetter={...wetterOriginal,...Object.fromEntries(Object.entries(weatherControls).map(([k,v])=>[k,v.lesen()]))};
     const result=await ctx.post('/api/fall/formular',body);await ctx.gespeichert(result);dialog.close();dialog.remove();

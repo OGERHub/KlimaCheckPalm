@@ -2139,12 +2139,19 @@ def rezept_liste(standort: str):
 @app.get("/api/fall/formular")
 def fallformular():
     from klimacheck_core.fallrezept import VORGABEN
+    from klimacheck_core.palm_parameter import BODENTIEFEN_M, FELDER
     p = profile.AKTUELL.get()
     werte = profile.rechenwerte(p) if p is not None else profile.RECHNUNG
     frei = None if p is None else p["rechnung"]["veraenderbar"]
     return dict(vorgaben={**VORGABEN, **{k:v for k,v in werte.items() if k in VORGABEN}},
                 veraenderbar=list(VORGABEN) if frei is None else frei,
-                wetter_bearbeiten=profile.hat(p,"wetter_bearbeiten"),rechnen=profile.hat(p,"rechnen"))
+                wetter_bearbeiten=profile.hat(p,"wetter_bearbeiten"),rechnen=profile.hat(p,"rechnen"),
+                palm_parameter=FELDER, palm_bodentiefen_m=BODENTIEFEN_M, palm_bearbeiten=palm_bearbeiten(p))
+
+
+def palm_bearbeiten(p):
+    return profile.hat(p, "rechnen") and (p is None or (
+        p["rechnung"]["veraenderbar"] is None and p["darstellung"].get("ablauf", "wahl") in ("wahl", "wissenschaft")))
 
 
 class RezeptFormular(BaseModel):
@@ -2177,6 +2184,8 @@ def formular_speichern(q: RezeptFormular):
         if not profile.hat(p,"rechnen"):
             raise profile.rechtmeldung("rechnen", "Simulationen vorbereiten ist nicht freigegeben")
         r = rechnung(q.rechnung)
+        if r.get("palm") and (ablauf != "wissenschaft" or not palm_bearbeiten(p)):
+            raise profile.Verbotenmeldung("msg.case_recipe.palm_research_only", "PALM-Parameter benötigen den Forschungsablauf")
         if ablauf == "entdecken" and (r["modus"] != "oberflaeche" or r["ensemble"] or r["minuten"] is not None):
             raise Meldung("msg.case_recipe.explore_surface_mode_only", "Entdecken verwendet ausschließlich die Oberflächenrechnung")
         basis = dict(VORGABEN)
@@ -2205,7 +2214,7 @@ def formular_speichern(q: RezeptFormular):
         geprueft = profile.einstellungen(p,e)
         if p is not None and p["rechnung"]["veraenderbar"] is not None:
             for k,v in r.items():
-                if k not in sp.EINSTELLUNGEN and v != basis[k]:
+                if k not in sp.EINSTELLUNGEN and v != basis.get(k):
                     raise profile.Verbotenmeldung("msg.teaching_profile.setting_fixed",
                                                   "Diese Detaileinstellung ist im Unterrichtsprofil festgelegt: "+k,
                                                   field=profile.rechenfeld(k))

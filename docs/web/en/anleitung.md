@@ -1,8 +1,8 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: cde47db03b4d4ee211caeb8163e32a358238febb106d0772128d959cdcded0af -->
+<!-- source-sha256: f6e69a40791fb0c9088ef7a5a75277f9fc99f991be30c7f9ed594885a4a61b86 -->
 
-English edition of the [German manual](../de/anleitung.md) dated 2 December 2026, version 0.1.0. See the [Quick guide](kurzanleitung.md) for an overview.
+English edition of the [German manual](../de/anleitung.md) updated 4 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
 The [LES daily cycle method](../../palm/methode-les-tagesgang.md) explains the scientific basis of the LES setup.
 
@@ -427,6 +427,15 @@ generates the model files. **Start with this recipe** builds them and adds the c
 The resulting job directory contains `INPUT/<fall>_static`, `INPUT/<fall>_p3d`, `<fall>.yaml` (LES only),
 `<fall>_kern.npy`, `<fall>_fall.json` (summary with weather profile, mode, grid, buffers and vegetation report),
 `<fall>_antrieb.json`, `<fall>_szenario.json` for scenarios, and `fall_bauen.log`.
+
+### PALM parameters for research runs
+
+In the simulation assistant, choose **Research → Computation → PALM model
+parameters**. You can set grid parameters, LES numerics, spin-up, output
+intervals and selected soil, radiation and vegetation parameters. Blank fields
+use the case builder's defaults. Saving records your settings in the case
+recipe. Surface spin-up adjusts soil and surfaces. Atmospheric spin-up delays
+the LES output.
 
 ## 9. Start and monitor a simulation
 

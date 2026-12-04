@@ -3,6 +3,7 @@
   python3 -m unittest validation/palm/les_tag/test_fall_bauen.py
 """
 import sys
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -31,6 +32,52 @@ def hof():
 
 
 class PaketStatic(unittest.TestCase):
+    def test_forschungsparameter_erreichen_namelist_und_treiber(self):
+        from klimacheck_core.ablage import sha256
+        from klimacheck_core.standort import schreibe_paket
+        with tempfile.TemporaryDirectory() as tmp:
+            r = Path(tmp)
+            schreibe_paket(hof(), r / "paket")
+            for modus in ("les", "oberflaeche"):
+                with self.subTest(modus=modus):
+                    parameter = {"horizontal_refinement": 2, "dz_m": 2, "surface_spinup_h": 12, "output_interval_s": 900,
+                                 "canopy_drag": 0.4, "soil_moisture": [0.2] * 8,
+                                 "soil_temperature_c": [20, 19, 18, 17, 16, 15, 14, 13]}
+                    if modus == "les":
+                        parameter.update(atmosphere_spinup_min=15, averaging_interval_s=10,
+                                         turbulence_closure="1.5-order-dai")
+                    datei = r / "parameter.json"
+                    datei.write_text(json.dumps(parameter))
+                    f = fb.main(["--paket", str(r / "paket"), "--jobs", str(r / "jobs"), "--fall", modus,
+                                 "--modus", modus, "--von", "8", "--bis", "10",
+                                 "--palm-parameter", str(datei)])
+                    job = r / "jobs" / modus
+                    p3d = job / "INPUT" / f"{modus}_p3d"
+                    text = p3d.read_text()
+                    self.assertRegex(text, r"\bdz\s*= 2,")
+                    self.assertRegex(text, r"\bdx\s*= 0\.5,")
+                    self.assertRegex(text, r"\bspinup_time\s*= 43200,")
+                    self.assertRegex(text, r"\bdt_data_output\s*= 900,")
+                    self.assertRegex(text, r"\bcanopy_drag_coeff\s*= 0\.4,")
+                    self.assertEqual(f["palm_parameter"]["eingestellt"], parameter)
+                    self.assertEqual(f["palm_parameter"]["namelist_sha256"], sha256(p3d))
+                    kern = np.load(job / f"{modus}_kern.npy")
+                    self.assertEqual(kern.sum() * f["dx_m"] ** 2, 30 * 40)
+                    if modus == "les":
+                        self.assertRegex(text, r"\bskip_time_data_output\s*= 900,")
+                        self.assertRegex(text, r"\baveraging_interval\s*= 10,")
+                        self.assertRegex(text, r"\baveraging_interval_pr\s*= 10,")
+                        self.assertRegex(text, r"\bdt_averaging_input\s*= 5\.0,")
+                        self.assertRegex(text, r"\bturbulence_closure\s*= '1.5-order-dai',")
+                        yaml = (job / "les.yaml").read_text()
+                        self.assertIn("    dz: 2", yaml)
+                        self.assertIn("[293.1500, 292.1500", yaml)
+                        self.assertIn("[0.2000, 0.2000", yaml)
+                    else:
+                        self.assertRegex(text, r"\baveraging_interval_pr\s*= 900,")
+                        self.assertIn("293.15, 292.15, 291.15", text)
+                        self.assertRegex(text, r"\bsoil_moisture\s*= 0\.2,")
+
     def test_fallbau_friert_domain_vor_palm_anpassungen_ein(self):
         from klimacheck_core.standort import schreibe_paket
         from klimacheck_core.modellexport import domain_laden

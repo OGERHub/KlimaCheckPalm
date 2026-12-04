@@ -433,6 +433,26 @@ class ProfilAPI(unittest.TestCase):
             self.assertEqual(daten["zeilen"][1:], ["PALM solver output"])
         self.assertEqual(log.read_text(encoding="utf-8"), original)
 
+    def test_randprofile_verwenden_messstunden_und_gebaute_namelist(self):
+        job = self.job("messung")
+        (job / "INPUT").mkdir()
+        namelist = "&initialization_parameters\n    spinup_time = 43200,\n /\n"
+        (job / "INPUT/messung_p3d").write_text(namelist, encoding="utf-8")
+        (job / "messung_antrieb_reihe.json").write_text(json.dumps({
+            "richtung": 180, "stunden": [
+                {"utc": f"2026-07-20T{h:02d}:00:00", "t_c": t, "rh": 65, "wind": 2, "p_hpa": 1000}
+                for h, t in ((6, 12), (7, 17), (8, 29))
+            ],
+        }))
+        meta = job / "messung_fall.json"
+        meta.write_text(json.dumps({**json.loads(meta.read_text()), "les_ortszeit": [9, 10],
+            "origin_utc": "2026-07-20 07:00:00", "antrieb": {"gamma": 0.008}, "antrieb_reihe": {"sha256": "test"}}))
+        code, _, daten = self.api("GET", "/api/fall/profile?fall=messung", admin=True)
+        self.assertEqual(code, 200, daten)
+        self.assertEqual(daten["stunden"], [9, 10])
+        self.assertEqual(daten["t2m_c"], [17, 29])
+        self.assertEqual(daten["namelist"], namelist)
+
     def test_laufzeitmeldungen_aus_start_log_und_lieferung(self):
         running = self.job("laufend")
         finished = self.job("fertig")
@@ -540,6 +560,23 @@ class ProfilAPI(unittest.TestCase):
         self.d["aktiv"] = "unterricht"
         profile.Profile(self.pfad).speichern(self.d)
         return self.d["profile"]["unterricht"]
+
+    def test_palm_forschungsparameter_aus_webformular(self):
+        self.schule()
+        code, _, meta = self.api("GET", "/api/fall/formular", admin=True)
+        self.assertEqual(code, 200, meta)
+        self.assertTrue(meta["palm_bearbeiten"])
+        self.assertIn("soil_moisture", meta["palm_parameter"])
+        q = {"standort": "hof", "szenario": "ist", "ablauf": "wissenschaft",
+             "rechnung": {"modus": "les", "palm": {"output_interval_s": 600, "atmosphere_spinup_min": 20}}}
+        code, _, bericht = self.api("POST", "/api/fall/formular", q)
+        self.assertEqual(code, 403, bericht)
+        code, _, bericht = self.api("POST", "/api/fall/formular", q, admin=True)
+        self.assertEqual(code, 200, bericht)
+        self.assertEqual(bericht["rezept"]["version"], 2)
+        self.assertEqual(bericht["rezept"]["rechnung"]["palm"], q["rechnung"]["palm"])
+        self.assertFalse(bericht["gebaut"])
+        self.assertEqual(len(list(self.sp.k.jobs.glob("*/INPUT"))), 0)
 
     def test_opendata_web_erfordert_projektverwaltung(self):
         self.schule()

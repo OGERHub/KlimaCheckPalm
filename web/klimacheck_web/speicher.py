@@ -198,26 +198,38 @@ class Speicher:
     def fall_profile(self, fall: str, sprache: str = "de") -> dict:
         """Stündliche Randprofile des Falls (wie an PALM-meteo übergeben) bis zum Modelloberrand."""
         from . import sprachmodul
-        from klimacheck_core.antrieb import SimpleForcing, stundenprofile
+        from klimacheck_core.antrieb import SimpleForcing, reihe_laden, reihenprofile, stundenprofile
         job = self.k.jobs / self._fall(fall)
         f = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
         a = f.get("antrieb") or json.loads((job / f"{fall}_antrieb.json").read_text(encoding="utf-8"))["werte"]
-        p = stundenprofile(SimpleForcing(**a))
+        antrieb = SimpleForcing(**a)
+        modus = f.get("modus", "les")
+        von, bis = f["les_ortszeit"]
+        stunden = list(range(von, bis + 1)) if modus == "les" else list(range(24))
+        reihenpfad = job / f"{fall}_antrieb_reihe.json"
+        if modus == "les" and f.get("antrieb_reihe") and reihenpfad.is_file():
+            reihe = reihe_laden(reihenpfad)
+            p = reihenprofile(reihe, antrieb)
+            i = reihe.index(datetime.fromisoformat(f["origin_utc"]))
+            zeilen = range(i, i + len(stunden))
+        else:
+            p = stundenprofile(antrieb)
+            zeilen = [h % 24 for h in stunden]
         oben = f.get("gitter", {}).get("oberrand", 300.0)
         sel = p["z"] <= max(oben, 10.0) + 1e-6
-        von, bis = f["les_ortszeit"]
-        stunden = list(range(von, bis + 1)) if f.get("modus", "les") == "les" else list(range(24))
-        return {"fall": fall, "modus": f.get("modus", "les"), "antrieb": a, "oberrand_m": oben,
+        namelist = job / "INPUT" / f"{fall}_p3d"
+        return {"fall": fall, "modus": modus, "antrieb": a, "oberrand_m": oben,
                 "z_m": [float(z) for z in p["z"][sel]], "stunden": stunden,
-                "theta_c": [[round(float(v) - 273.15, 2) for v in p["pt"][h % 24][sel]] for h in stunden],
-                "q_gkg": [[round(float(v) * 1000, 2) for v in p["qv"][h % 24][sel]] for h in stunden],
-                "wind": [[round(float(np.hypot(u, v)), 2) for u, v in zip(p["u"][h % 24][sel], p["v"][h % 24][sel])]
-                         for h in stunden],
-                "t2m_c": [round(float(p["t"][h % 24]), 2) for h in stunden],
-                "rh": [round(float(p["rh"][h % 24]), 1) for h in stunden],
-                "zi_m": [round(float(p["zi"][h % 24])) for h in stunden],
+                "theta_c": [[round(float(v) - 273.15, 2) for v in p["pt"][i][sel]] for i in zeilen],
+                "q_gkg": [[round(float(v) * 1000, 2) for v in p["qv"][i][sel]] for i in zeilen],
+                "wind": [[round(float(np.hypot(u, v)), 2) for u, v in zip(p["u"][i][sel], p["v"][i][sel])]
+                         for i in zeilen],
+                "t2m_c": [round(float(p["t"][i]), 2) for i in zeilen],
+                "rh": [round(float(p["rh"][i]), 1) for i in zeilen],
+                "zi_m": [round(float(p["zi"][i])) for i in zeilen],
+                "namelist": namelist.read_text(encoding="utf-8") if namelist.is_file() else None,
                 "hinweis": sprachmodul.text(
-                    "ui.runs.profile_hint_surface" if f.get("modus") == "oberflaeche" else "ui.runs.profile_hint_les",
+                    "ui.runs.profile_hint_surface" if modus == "oberflaeche" else "ui.runs.profile_hint_les",
                     sprache=sprache)}
 
     def log_oeffnen(self, fall: str, datei: str) -> dict:
@@ -959,15 +971,17 @@ class Speicher:
         t = (int(h) * 3600 + int(mi) * 60 + float(s)) * (-1 if vz else 1)
         f = json.loads((self.k.jobs / fall / f"{fall}_fall.json").read_text(encoding="utf-8"))
         ende = 0.0 if f.get("modus") == "oberflaeche" else (f["les_ortszeit"][1] - f["les_ortszeit"][0]) * 3600.0
-        # Anteil je Phase: der 24-h-Vorlauf kostet nur Minuten Wandzeit, die LES Stunden. Über die ganze
-        # simulierte Zeit gerechnet stünde eine LES schon bei Beginn bei über 70 % und bewegte sich kaum.
+        if ende > 0 and f.get("les_minuten") is not None:
+            ende = f["les_minuten"] * 60
+        # Anteil pro Phase, weil Oberflächenvorlauf und Atmosphäre sehr unterschiedlich schnell rechnen.
         if t < 0 or ende <= 0:
-            anteil = (t + 86400.0) / 86400.0
+            vorlauf_s = f.get("oberflaechenvorlauf_s", 86400.0)
+            anteil = (t + vorlauf_s) / vorlauf_s if vorlauf_s > 0 else 0
         else:
             anteil = t / ende
         # Restzeit aus dem beobachteten Tempo dieser Phase (Wandzeit = Änderungszeit von RUN_CONTROL),
         # erst nach mindestens 5 min Beobachtung; nach einem Neustart des Servers beginnt sie neu
-        phase = "vorlauf" if t < 0 else "les"
+        phase = "vorlauf" if t < 0 or ende <= 0 else "les"
         wand = kand[-1].stat().st_mtime
         erst = self._tempo.get(fall)
         if erst is None or erst[0] != phase or t < erst[2]:
@@ -1084,7 +1098,7 @@ class Speicher:
             ausfuehrung=dict(palm_arbeit=str(self.k.palm_arbeit), palmrun=self.k.palmrun,
                             palmrun_optionen=self.k.palmrun_optionen, pmeteo_venv=str(self.k.pmeteo_venv)) if self.k.palmrun and self.k.rolle != "web" else None)
         datei = fallrezept.speichern(rezept)
-        rezeptinfo = dict(datei=str(datei), sha256=fallrezept.sha256(datei), version=1)
+        rezeptinfo = dict(datei=str(datei), sha256=fallrezept.sha256(datei), version=rezept["version"])
         cmd = [self.k.python, str(FALL_BAUEN), "--rezept", str(datei), "--rezept-sha256", rezeptinfo["sha256"]]
         return {"fall": fall, "job": job, "befehl": cmd, "profil": profil["name"], "standort": sid, "szenario": name,
                 "laufkennzeichnung": kennzeichnung, "fallrezept": rezeptinfo}

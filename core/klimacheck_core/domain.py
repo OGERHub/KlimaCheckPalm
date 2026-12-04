@@ -176,6 +176,15 @@ def ausschneiden(s: Standort, z0: int, z1: int, s0: int, s1: int) -> Standort:
                    kronen_lad=cut(s.kronen_lad), kronen_bad=cut(s.kronen_bad))
 
 
+def horizontal_verfeinern(s: Standort, faktor: int) -> Standort:
+    """Zellen unterteilen und ihren Inhalt erhalten. Lage, Fläche und metrische Objekte bleiben erhalten."""
+    raster = {}
+    for feld, wert in vars(s).items():
+        if isinstance(wert, np.ndarray):
+            raster[feld] = np.repeat(np.repeat(wert, faktor, axis=-2), faktor, axis=-1)
+    return replace(s, zelle=s.zelle / faktor, **raster)
+
+
 def mit_puffer(s: Standort, richtung: float, luv: float, lee: float, seite: float,
                boden_code: int, vielfaches: int = 1, fft: bool = False) -> tuple[Standort, np.ndarray, dict]:
     """Standort mit homogenen Puffern (in m) und Kernmaske für Auswertung und GUI.

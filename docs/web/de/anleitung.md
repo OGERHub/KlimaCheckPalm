@@ -439,6 +439,15 @@ Im Jobordner liegen danach `INPUT/<fall>_static`, `INPUT/<fall>_p3d`, `<fall>.ya
 Gitter, Puffern, Vegetationsbericht), `<fall>_antrieb.json`, bei Szenarien
 `<fall>_szenario.json` und `fall_bauen.log`.
 
+### PALM-Parameter für Forschungsläufe
+
+Wähle im Simulationsassistenten **Forschung → Rechnung → PALM-Modellparameter**.
+Hier lassen sich Gitter, LES-Numerik, Vorlauf, Ausgabeabstände und ausgewählte
+Parameter für Boden, Strahlung und Vegetation festlegen. Leere Felder verwenden
+die Vorgabe des Fallbauers. Beim Speichern entsteht ein Fallrezept mit den
+gewählten Werten. Der Oberflächenvorlauf wirkt auf Boden und Oberflächen.
+Die atmosphärische Einlaufphase verschiebt die Ausgabe der LES.
+
 ## 9. Simulation starten und verfolgen
 
 Die Tabelle „Simulationen dieses Standorts“ zeigt je Simulation Szenario, Bauzeit, Art, Status und

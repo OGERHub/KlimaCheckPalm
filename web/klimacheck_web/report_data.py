@@ -72,7 +72,8 @@ class Case(Record):
 
 class Recipe(Record):
     source: Source
-    version: Literal[1]
+    version: Literal[1, 2]
+    palm_parameters: dict[str, JsonValue] | None = None
     case_id: str = Field(pattern=CASE_ID)
     forcing_kind: Literal["series", "ideal"]
     date: str
@@ -433,6 +434,7 @@ def read_run(sources: JobSources, case_id: str) -> Run:
         case_id=case_id, case=case, case_recipe_reason=None,
         case_recipe=Recipe(
             source=recipe_source, version=recipe["version"], case_id=recipe["fall"],
+            palm_parameters=recipe["rechnung"].get("palm"),
             forcing_kind="series" if recipe["eingaben"]["antrieb_reihe"] else "ideal",
             date=recipe["rechnung"]["tag"], start_local_h=recipe["rechnung"]["von"],
             end_local_h=recipe["rechnung"]["bis"], utc_offset_h=recipe["rechnung"]["utc_versatz"],

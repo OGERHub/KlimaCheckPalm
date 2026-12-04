@@ -485,6 +485,7 @@ def _entwurf(argv):
     ap.add_argument("--unvollstaendige-baeume-weglassen", action="store_true",
                     help="Bäume mit fehlenden Maßen auslassen statt abzubrechen (wird in <fall>_fall.json vermerkt)")
     ap.add_argument("--nur-rezept", action="store_true", help="Nur vollständiges Fallrezept einfrieren, keine PALM-Eingaben bauen")
+    ap.add_argument("--palm-parameter", type=Path, help="Forschungsparameter als geprüfte JSON-Werte")
     ap.epilog = "Alternativ: --rezept DATEI [--rezept-sha256 HASH] [--nur-rezept]; keine Parameterüberschreibung."
     from klimacheck_core.fallrezept import VORGABEN
     ap.set_defaults(**{k: v for k, v in VORGABEN.items() if k in {x.dest for x in ap._actions}})
@@ -499,8 +500,10 @@ def _entwurf(argv):
         notizen[k] = v
     from klimacheck_core.fallrezept import cli_werte
     try:
+        if a.palm_parameter is not None:
+            a.palm_parameter = json.loads(a.palm_parameter.read_text(encoding="utf-8"))
         cli_werte(a)
-    except ValueError as e:
+    except (OSError, ValueError) as e:
         ap.error(str(e))
     if a.antrieb and a.antrieb_reihe:
         ap.error("--antrieb und --antrieb-reihe schließen sich aus")
@@ -514,7 +517,7 @@ def _entwurf(argv):
 
 
 def main(argv=None) -> dict:
-    from klimacheck_core import fallrezept
+    from klimacheck_core import fallrezept, palm_parameter
     raw = list(sys.argv[1:] if argv is None else argv)
     if any(x.split("=", 1)[0] == "--rezept" for x in raw):
         ap = argparse.ArgumentParser(description="Fall aus vorgelagertem Rezept bauen")
@@ -543,7 +546,7 @@ def main(argv=None) -> dict:
     if not nur_rezept and (Path(rezept["jobs"]) / rezept["fall"] / f"{rezept['fall']}_fall.json").exists():
         raise ValueError("Fall bereits gebaut; neue Fallkennung verwenden")
     rezeptpfad = fallrezept.speichern(rezept)
-    rezeptinfo = dict(datei=str(rezeptpfad), sha256=fallrezept.sha256(rezeptpfad), version=1)
+    rezeptinfo = dict(datei=str(rezeptpfad), sha256=fallrezept.sha256(rezeptpfad), version=rezept["version"])
     if nur_rezept:
         print(f"Fallrezept: {rezeptpfad}")
         return dict(fall=rezept["fall"], fallrezept=rezeptinfo)
@@ -556,6 +559,9 @@ def main(argv=None) -> dict:
     if a.antrieb_reihe:                                   # gemessener Antrieb: Kennwerte des Ortstags
         reihe = reihe_laden(a.antrieb_reihe)
         f = reihe_als_simple(reihe, tag.date(), a.utc_versatz)
+    if a.palm:
+        from dataclasses import replace
+        f = replace(f, **{intern: a.palm[key] for key, intern in palm_parameter.ANTRIEB.items() if key in a.palm})
     fenster = None
     if a.sonne_ab is not None:
         if a.paket:
@@ -580,6 +586,13 @@ def main(argv=None) -> dict:
         weg = [b for b in szene.baeume if None in (b.hoehe, b.kronenansatz, b.kronenradius, b.dichte)]
         if weg and a.unvollstaendige_baeume_weglassen:
             szene.baeume = [b for b in szene.baeume if b not in weg]
+        faktor = a.palm.get("horizontal_refinement", 1)
+        if faktor != 1:
+            from klimacheck_core.domain import horizontal_verfeinern
+            szene = horizontal_verfeinern(szene, faktor)
+            if a.szenario:
+                basis = horizontal_verfeinern(basis, faktor)
+            ring = {seite: zellen * faktor for seite, zellen in ring.items()}
         hm_szene = h_max([szene])
         if szene.drehung_grad:                 # gedrehtes Gitter (z. B. aus ENVI-met): Wind im Modellrahmen
             from dataclasses import replace as _ersetze
@@ -593,7 +606,21 @@ def main(argv=None) -> dict:
     relief = 0.0                                          # Gelände im Paket (Steinmühle 0–5 m): Gitter darüber
     if a.paket and szene.gelaende is not None and np.isfinite(szene.gelaende).any():
         relief = float(np.nanmax(szene.gelaende) - np.nanmin(szene.gelaende))
-    gitter = vertikales_gitter(hm, nz_vielfaches=VIELFACHES, relief=relief)
+    gitterwerte = {intern: a.palm[key] for key, intern in palm_parameter.GITTER.items() if key in a.palm}
+    if gitterwerte and a.modus == "les":
+        # PALM-meteo verlangt drei freie Ebenen über der höchsten aufgelösten Oberfläche.
+        gitterwerte["fein_puffer"] = max(gitterwerte.get("fein_puffer", 5), 3 * gitterwerte.get("dz", 1))
+    gitter = vertikales_gitter(hm, nz_vielfaches=VIELFACHES, relief=relief, **gitterwerte)
+    dauer_s = a.minuten * 60 if a.minuten else (a.bis - a.von) * 3600
+    spinup_h = a.palm.get("surface_spinup_h", 24)
+    if a.modus == "les" and dauer_s > (a.bis - a.von) * 3600:
+        raise Meldung("msg.case_recipe.les_minutes_invalid", "LES-Dauer überschreitet das tatsächliche Antriebsfenster",
+                      max_duration_min=(a.bis - a.von) * 60)
+    if a.palm:
+        palm_parameter.ausgabe(a.palm, a.modus, dauer_s)
+    if a.palm.get("rayleigh_height_m", 0) >= gitter["zu"][-1]:
+        raise Meldung("msg.case_recipe.palm_parameter_invalid", "Rayleigh-Dämpfung beginnt oberhalb der Rechendomain",
+                      parameter="rayleigh_height_m")
     faktoren = (a.puffer, 2 * a.puffer, a.puffer / 2) if a.puffer else STUFEN[a.stufe]
     if a.puffer is not None and not 0.25 <= a.puffer <= 10:
         raise SystemExit("--puffer: 0,25 bis 10 (Vielfache von h_max)")
@@ -660,16 +687,17 @@ def main(argv=None) -> dict:
                              ug=-f.wind_10m * math.sin(rad), vg=-f.wind_10m * math.cos(rad),
                              soil_t=f"{pt_mean:.2f}", lon=lon, lat=lat,
                              mrtlev=mrt_ebene(gitter["dz"]), nzdo3d=nz_do3d(hm, gitter))
+        p3d = palm_parameter.namelist(p3d, a.palm, a.modus, dauer_s)
         (job / "INPUT" / f"{a.fall}_p3d").write_text(p3d)
     elif reihe is not None:
         von_utc = tag + timedelta(hours=a.von - a.utc_versatz)
         yaml = synthetic_yaml_reihe(reihe, f, a.fall, str(Path(a.jobs).expanduser()), von_utc, a.bis - a.von,
-                                    gitter=gitter, winddamp=not a.ohne_winddamp)
+                                    gitter=gitter, winddamp=not a.ohne_winddamp, boden=a.palm)
         yaml = yaml.replace("domain:\n", f"domain:\n    proj_palm: 'EPSG:{proj_epsg}'\n", 1)
         (job / f"{a.fall}.yaml").write_text(yaml)
     else:
         yaml = synthetic_yaml(f, a.fall, str(Path(a.jobs).expanduser()), tag, a.von, a.bis,
-                              gitter=gitter, utc_versatz=a.utc_versatz, winddamp=not a.ohne_winddamp)
+                              gitter=gitter, utc_versatz=a.utc_versatz, winddamp=not a.ohne_winddamp, boden=a.palm)
         yaml = yaml.replace("domain:\n", f"domain:\n    proj_palm: 'EPSG:{proj_epsg}'\n", 1)
         (job / f"{a.fall}.yaml").write_text(yaml)
 
@@ -703,6 +731,7 @@ def main(argv=None) -> dict:
         p3d = p3d.replace("    humidity             = .T.,\n",
                           f"    humidity             = .T.,\n    ensemble_member_nr   = {a.ensemble},\n", 1)
     if p3d:
+        p3d = palm_parameter.namelist(p3d, a.palm, a.modus, dauer_s)
         (job / "INPUT" / f"{a.fall}_p3d").write_text(p3d)
     pcm = pcm_anpassen(job / "INPUT" / f"{a.fall}_p3d", ziel)
     if a.ohne_transpiration:
@@ -728,13 +757,16 @@ def main(argv=None) -> dict:
         "puffer_m": {"luv": luv, "lee": lee, "seite": seite}, "puffer": info,
         "zellen": [nx, ny, gitter["nz"]], "dx_m": dx,
         "gitter": {k: float(v) for k, v in gitter.items() if k != "zu"},
-        "les_ortszeit": [a.von, a.bis], "les_fenster_sonne": fenster, "origin_utc": origin, "winddamp": not a.ohne_winddamp,
+        "les_ortszeit": [a.von, a.bis], "les_fenster_sonne": fenster,
+        "origin_utc": origin_ofl if a.modus == "oberflaeche" else origin, "winddamp": not a.ohne_winddamp,
         "kern_orientierung": "PALM: Zeile 0 = Süden, Spalte 0 = Westen",
         "modus": a.modus, "pmeteo_noetig": a.modus == "les",
         "schnittausgabe": schnittausgabe,
         "ensemble": a.ensemble, "les_minuten": a.minuten,
+        "oberflaechenvorlauf_s": spinup_h * 3600,
         "zeit_null_ortszeit": a.bis if a.modus == "oberflaeche" else a.von,
-        "antrieb": {k: getattr(f, k) for k in ANTRIEB_FELDER},
+        "antrieb": {k: getattr(f, k) for k in
+                    (*ANTRIEB_FELDER, *(intern for key, intern in palm_parameter.ANTRIEB.items() if key in a.palm))},
         "antrieb_reihe": None if reihe is None else {
             "datei": a.antrieb_reihe, "sha256": __import__("hashlib").sha256(Path(a.antrieb_reihe).read_bytes()).hexdigest(),
             "von_utc": reihe.zeiten[0].isoformat(), "bis_utc": reihe.zeiten[-1].isoformat(),
@@ -747,6 +779,14 @@ def main(argv=None) -> dict:
         "origin_lat": lat, "origin_lon": lon,
         "palm_anpassungen": [anpassung.objekt() for anpassung in anpassungen],
     }
+    if a.palm:
+        p3d_datei = job / "INPUT" / f"{a.fall}_p3d"
+        yaml_datei = job / f"{a.fall}.yaml"
+        zusammen["palm_parameter"] = {
+            "eingestellt": a.palm,
+            "namelist_sha256": fallrezept.sha256(p3d_datei),
+            "palm_meteo_sha256": fallrezept.sha256(yaml_datei) if a.modus == "les" else None,
+        }
     fremd = set(notizen) & set(zusammen)
     if fremd:
         raise ValueError(f"--notiz überschreibt Felder {sorted(fremd)}")
@@ -762,9 +802,9 @@ def main(argv=None) -> dict:
     print(f"  Gitter {nx} x {ny} x {gitter['nz']}, fein bis {gitter['fein_bis']} m, Oberrand {gitter['oberrand']:.1f} m"
           + (f", Gelände {gitter['relief']:.1f} m Unterschied" if gitter.get("relief") else ""))
     if a.modus == "oberflaeche":
-        print(f"  Oberflächenmodus: Vorlauf 24 h bis {a.bis} Uhr Ortszeit, Ausgabe im Vorlauf; kein pmeteo nötig")
+        print(f"  Oberflächenmodus: Vorlauf {spinup_h:g} h bis {a.bis} Uhr Ortszeit, Ausgabe im Vorlauf; kein pmeteo nötig")
     else:
-        print(f"  LES {a.von}-{a.bis} Uhr Ortszeit, origin {origin} UTC, Spinup 24 h")
+        print(f"  LES {a.von}-{a.bis} Uhr Ortszeit, origin {origin} UTC, Oberflächenvorlauf {spinup_h:g} h")
     return zusammen
 
 

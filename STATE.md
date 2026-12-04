@@ -58,7 +58,7 @@ Architektur: [ARCHITECTURE.md](ARCHITECTURE.md), Physik: [SCIENCE.md](SCIENCE.md
 
 Trennung Web/Rechenknoten und Leerprojekt sind Teil von 1.1. Der Branch `betrieb/web-rechenknoten` verbindet Fallbau und Einzelstart mit der dateibasierten Ausführung und Statusmeldung eines Rechenknotens. Der interaktive Installer richtet die Rollen, die gemeinsame Ablagekonfiguration und die Benutzerdienste ein. Die Abnahme auf zwei Rechnern steht aus. [Getrennter Einzelstart](docs/verteilter-betrieb.md#erster-durchstich-einzelstart) · [Installer](install/README.md#getrennter-betrieb) 1.1 im selben Repository mit getrennten Sprachmodulen für Deutsch und Englisch. Der Projektname lautet KlimaCheck. [ADR 0005](docs/adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md)
 
-## Nächste Entwicklungsschritte (04.12.2026)
+## OpenData-Webimport und PALM-Forschungsparameter (04.12.2026)
 
 - **OpenData-Import in der Weboberfläche.** Untersuchungsgebiet, Mittelpunkt, Größe
   und Bundesland sind im Web auswählbar. Der Hintergrundimport nutzt die vorhandenen
@@ -74,12 +74,21 @@ Trennung Web/Rechenknoten und Leerprojekt sind Teil von 1.1. Der Branch `betrieb
   Übersicht zeigt den vorhandenen Rand des Standortpakets um den Auswertekern.
   [Webanleitung](docs/web/de/anleitung.md#standort-aus-offenen-daten-anlegen)
   Die Browserabnahme der Nachkartierung wurde am 04.12.2026 bestätigt.
-- **PALM-Läufe vollständig parametrisieren.** Für Oberflächenmodus und LES sollen wirksame
-  Werte für Gitter, Anfangs- und Randbedingungen, Turbulenz, Strahlung, Boden und Vegetation,
-  Vorlauf und Ausgaben sichtbar und für Forschungsläufe einstellbar sein. Oberflächenvorlauf
-  und atmosphärische Einlaufphase separat behandeln. Das Fallrezept muss die verwendeten
-  Werte reproduzierbar festhalten. RANS bleibt ein eigener noch einzuführender Rechenweg.
+- **PALM-Parameter für Forschungsläufe.** Das Webformular speichert geprüfte
+  Parameter für Gitter, LES-Numerik, Vorlauf, Ausgabe, Strahlung, Boden und
+  Kronenwiderstand in Fallrezeptversion 2. Der Testfall erzeugte einen
+  PALM-meteo-Treiber mit acht geprüften Bodenfeuchtewerten. Ein kompletter
+  PALM-Lauf mit Forschungsparametern steht aus. Der Abgleich mit den PALM-Prüfungen
+  PAC0106 bis PAC0108 sichert das Profilmittel bei kürzeren Ausgabeintervallen und
+  den Abtastschritt bei kurzen LES-Mittelungsfenstern. RANS und freie Anfangs- und
+  Randfelder sind weitere Ausbauschritte.
   [Fallrezept](spec/fallrezept.md)
+
+Die lokale Prüfung umfasste 102 reguläre Komponententests und zwei JavaScript-Tests.
+Die erweiterte Auswahl mit 188 Tests lief hier mit direkter Ausführung der
+AnyIO-Worker im Testprozess und ohne Browsertest. Im regulären Testlauf hängt
+der AnyIO-Threadstart. Die Sandbox verhindert die Namensauflösung der Geodatenserver
+und die lokale MPI-Initialisierung.
 
 ## Laufverwaltung 1.1: Warteschlange statt Startskripte (01.12.2026)
 

@@ -45,7 +45,9 @@ def _fortschritt(arbeitsdateien, fallmeta):
         vorlauf = t < 0 or modus == "oberflaeche"
         anteil = None
         if vorlauf and (modus == "oberflaeche" or (modus == "les" and fallmeta.get("fallrezept"))):
-            anteil = (86400 + t) / 86400
+            vorlauf_s = fallmeta.get("oberflaechenvorlauf_s", 86400)
+            if isinstance(vorlauf_s, (int, float)) and vorlauf_s > 0:
+                anteil = (vorlauf_s + t) / vorlauf_s
         elif not vorlauf and modus == "les":
             minuten = fallmeta.get("les_minuten")
             if isinstance(minuten, (float, int)) and minuten > 0:

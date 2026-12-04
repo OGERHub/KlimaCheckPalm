@@ -405,6 +405,10 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <canvas id="profilgrafik" width="780" height="420" style="width:100%" aria-label="Vertikalprofile" data-i18n-aria-label="ui.runs.canvas_profiles"></canvas>
    <div id="profiltabelle" style="max-height:60vh;overflow:auto"></div>
    <div id="profilhinweis" class="hint"></div>
+   <details id="profilpalmeingabe" hidden>
+    <summary data-i18n="ui.palm.namelist">Verwendete PALM-Namelist</summary>
+    <pre id="profilpalmtext" class="log"></pre>
+   </details>
   </div>
  </div>
 
@@ -1834,6 +1838,7 @@ $('bdweg').onclick=async()=>{if(!await frage(seitentext('ui.batch.delete_confirm
 
 // ---------- Profile ----------
 async function profileLaden(fall){try{profil=await api(sprachPfad('/api/fall/profile',{fall}));$('profilbox').style.display='block';$('profilfall').textContent=fall;
+ $('profilpalmeingabe').hidden=!profil.namelist;$('profilpalmeingabe').open=false;$('profilpalmtext').textContent=profil.namelist||'';
  $('profilstunde').innerHTML=profil.stunden.map((h,i)=>`<option value="${i}">${besc(anzeigeUhr(h))}</option>`).join('');$('profilhinweis').textContent=profil.hinweis;profilZeigen()}catch(e){meldung(e.message,1)}}
 function profilZeigen(){if(!profil)return;const i=+$('profilstunde').value,z=profil.z_m,art=$('profilart').value;
  $('profilgrafik').style.display=art==='grafik'?'block':'none';$('profiltabelle').style.display=art==='tabelle'?'block':'none';

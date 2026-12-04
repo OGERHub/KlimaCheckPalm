@@ -1412,7 +1412,7 @@ PALM Developers (o. J.). *PALM Model System v25.04: plant canopy model source co
 
 **`PALMDevelopers25_10Documentation`**
 
-PALM Developers (o. J.). *PALM Model System 25.10: Namelists and model configuration*. https://docs.palm-model.org/25.10/Reference/LES_Model/Namelists/ — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
+PALM Developers (o. J.). *PALM Model System 25.10: Namelists and model configuration*. https://docs.palm-model.com/25.10/Reference/LES_Model/Namelists/ — Versionierte Primärdokumentation der Namelist-Parameter; URL, Zeitsteuerung und Bodenschichten am 2026-12-04 geprüft.
 
 <a id="PALMDevelopers25_10_1LSMSource"></a>
 
@@ -2123,7 +2123,6 @@ von Code, Daten oder Verfahren.
 - [`Buo2026Cool`](#Buo2026Cool): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
 - [`BrookLawson2026PCMLSMCoupling`](#BrookLawson2026PCMLSMCoupling): Conference abstract; 23–26 February 2026; PDF pages 30–31. Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
 - [`PALMDevelopers25_04Documentation`](#PALMDevelopers25_04Documentation): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
-- [`PALMDevelopers25_10Documentation`](#PALMDevelopers25_10Documentation): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
 - [`PALMDevelopers25_04PCMSource`](#PALMDevelopers25_04PCMSource): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
 - [`PALMDevelopers25_10_1PCMSource`](#PALMDevelopers25_10_1PCMSource): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).
 - [`PALMDevelopers25_10_1RTMSource`](#PALMDevelopers25_10_1RTMSource): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).

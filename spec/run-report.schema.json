@@ -785,9 +785,27 @@
           "$ref": "#/$defs/Source"
         },
         "version": {
-          "const": 1,
+          "enum": [
+            1,
+            2
+          ],
           "title": "Version",
           "type": "integer"
+        },
+        "palm_parameters": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Palm Parameters"
         },
         "case_id": {
           "pattern": "^[A-Za-z0-9_]{1,80}$",

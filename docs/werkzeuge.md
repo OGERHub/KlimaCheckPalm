@@ -250,7 +250,13 @@ oder Simulation (Platzhalterpfade durch eigene Datenpfade ersetzen):
 .venv/bin/python -B validation/palm/les_tag/fall_bauen.py --paket /daten/mein_paket --jobs /daten/JOBS --fall kc_mein_test --von 12 --bis 13 --zweck Referenzvergleich --lauf-tag referenz --nur-rezept
 ```
 
-Der anschließende Bau benötigt nur das Rezept; er startet ebenfalls keine Simulation:
+Eigene PALM-Forschungsparameter lassen sich bei der Vorbereitung als JSON-Objekt
+mit `--palm-parameter DATEI` übergeben. Beispielsweise setzt
+`{"dz_m": 2, "output_interval_s": 900}` die bodennahe Vertikalauflösung auf
+2 m und das Ausgabeintervall auf 15 Minuten. Der Parameterumfang steht im
+[Fallrezept](../spec/fallrezept.md#palm-parameter-für-forschungsläufe).
+
+Der anschließende Bau benötigt nur das Rezept und startet keine Simulation.
 
 ```bash
 .venv/bin/python -B validation/palm/les_tag/fall_bauen.py --rezept /daten/JOBS/kc_mein_test/kc_mein_test_rezept.json

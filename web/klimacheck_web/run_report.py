@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import tempfile
@@ -95,6 +96,11 @@ def render(report: RunReport, language: str) -> str:
     ]
     if report.run_sheet is not None:
         parts.append(render_sheet(report.run_sheet, language, text, number))
+    if run.case_recipe is not None and run.case_recipe.palm_parameters:
+        parts.append(f"<h2>{text('ui.palm.title')}</h2><dl>")
+        for key, value in run.case_recipe.palm_parameters.items():
+            parts.append(term(f"ui.palm.parameter.{key}", escape(json.dumps(value, ensure_ascii=False))))
+        parts.append("</dl>")
     parts.append(f"<h2>{text('report.metrics')}</h2>")
     sources = {run.case.source.path: run.case.source}
     if run.case_recipe is not None:

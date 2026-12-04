@@ -195,6 +195,27 @@ class SingleRunReport(unittest.TestCase):
         with self.assertRaises(ValidationError):
             report_data.RunReport.model_validate_json(json.dumps(data))
 
+    def test_report_contains_research_parameters_in_both_languages(self):
+        from klimacheck_core import fallrezept
+
+        self.prepare()
+        quelle = self.root / "static.nc"
+        quelle.touch()
+        parameter = {"dz_m": 2, "output_interval_s": 900}
+        recipe = fallrezept.vorbereiten(fall="demo", jobs=self.job.parent,
+            eingaben={"quelle": str(quelle)}, werte={"palm": parameter})
+        pfad = fallrezept.speichern(recipe)
+        meta = json.loads(self.build_record.read_text())
+        meta["fallrezept"] = {"sha256": checksum(pfad)}
+        self.build_record.write_text(json.dumps(meta))
+        target = run_report.create_report(self.job, "demo", self.output)
+        report = self.read_report(target)
+        self.assertEqual(report.run.case_recipe.version, 2)
+        self.assertEqual(report.run.case_recipe.palm_parameters, parameter)
+        for sprache, label in (("de", "Abstand der Ausgaben"), ("en", "Output interval")):
+            html = (target / f"{target.name}.{sprache}.html").read_text()
+            self.assertIn(f"<dt>{label}</dt><dd>900</dd>", html)
+
     def test_source_change_prevents_publication(self):
         self.prepare()
         render = run_report.render
