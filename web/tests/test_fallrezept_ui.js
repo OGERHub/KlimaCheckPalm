@@ -173,7 +173,8 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
    modell:{szenarien:['ist']},antriebe:[{name:'heute'}],messreihen:[],
    api:async()=>({...model,rechnen:true,veraenderbar:Object.keys(formular.felder),vorgaben:{}}),
    post:async(path,daten)=>{requests.push({path,daten});return {}},gespeichert:async()=>{}};
-  assert.match(html,/<div class="adv">\s*<div class="row">\s*<button id="palmexperte"/);
+  const kopfwerkzeuge=html.slice(html.indexOf('<div class="kopfwerkzeuge">'),html.indexOf('</header>'));
+  assert.match(kopfwerkzeuge,/<label id="palmexpertebox" class="adv" hidden><input id="palmexperte" type="checkbox">/);
   const einfach=await formular.oeffnen(optionen);
   assert(einfach.querySelector('#ff-palm-expertenmodus').hidden);
   assert.deepEqual(Array.from(einfach.querySelector('#ff-feld-modus').options,o=>o.value),['oberflaeche','les']);
@@ -191,6 +192,12 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   weg('unterricht');assert.deepEqual(Array.from(modus.options,o=>o.value),['oberflaeche','les']);
   assert.equal(modus.value,'les');
   weg('wissenschaft');modus.value='rans';modus.dispatchEvent({type:'change'});
+  erweitert=false;dialog.dispatchEvent({type:'kc-palmexperte'});
+  assert(dialog.querySelector('#ff-palm-expertenmodus').hidden);
+  assert.deepEqual(Array.from(modus.options,o=>o.value),['oberflaeche','les']);
+  erweitert=true;dialog.dispatchEvent({type:'kc-palmexperte'});
+  assert(!dialog.querySelector('#ff-palm-expertenmodus').hidden);
+  modus.value='rans';modus.dispatchEvent({type:'change'});
   dialog.querySelector('#ff-tab-pruefen').click();
   await dialog.querySelector('form').onsubmit({preventDefault(){}});
   assert.equal(requests.length,1);

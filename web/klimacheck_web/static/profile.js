@@ -82,7 +82,6 @@ var KCProfil = (() => {
  function sichtbarkeit(){
   if(!stand)return;
   if(elem('leerprojektneu'))elem('leerprojektneu').hidden=!stand.leerprojekt;
-  if(elem('palmexperte'))elem('palmexperte').hidden=!stand.palm_bearbeiten;
   if(elem('opendataneu'))elem('opendataneu').hidden=!stand.opendata_import;
   const sicher=stand.szenarioschutz===1;if(elem('schutzversion'))elem('schutzversion').hidden=sicher;
   if(!sicher)for(const id of ['szneu','szimport','szbeschreiben','szloeschen','zurueck','rechnen','nurbauen','rezeptneu','rezeptbau','bdstart']){if(elem(id))elem(id).disabled=true}
@@ -111,7 +110,12 @@ var KCProfil = (() => {
   document.querySelectorAll('[data-loeschen]').forEach(e=>weg(e,!recht('laeufe_loeschen')));
   document.querySelectorAll('[data-start],[data-archiv],[data-notiz]').forEach(e=>weg(e,zugewiesen||(e.hasAttribute('data-start')&&!recht('rechnen'))));
   weg(elem('modellexport'),!recht('exportieren'));
-  weg(elem('falleinstellen'),referenz||zugewiesen||!recht('rechnen'));
+  const fallPlanen=!referenz&&!zugewiesen&&recht('rechnen');
+  if(elem('falleinstellen'))elem('falleinstellen').hidden=!fallPlanen;
+  if(elem('palmexpertebox')){
+   elem('palmexpertebox').hidden=!stand.palm_bearbeiten||!fallPlanen;
+   if(elem('palmexpertebox').hidden)elem('palmexperte').checked=false;
+  }
   if(elem('lernpfadstart'))elem('lernpfadstart').hidden=!hatLernpfad();
   weg(elem('rezeptbearbeiten'),referenz||zugewiesen||!recht('rechnen'));
   document.querySelectorAll('[data-profil],[data-log],[data-grund],[data-simseite="s_protokoll"],a[href="/werkzeuge"]').forEach(e=>weg(e,!recht('diagnose')));

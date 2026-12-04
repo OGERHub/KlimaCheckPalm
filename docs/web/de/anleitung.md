@@ -257,7 +257,7 @@ nach Gebäudetyp, Fassadengrün höchstens 1 − Fensteranteil
 4. Öffne **Maßnahmen**. Zeichne einen Gebäudegrundriss mit **Neubau**, befestigte Flächen mit
    **Belag Fläche** und erkennbare Bäume mit **Baum** oder **PALM-Baum**. Die Werkzeuge richten
    sich nach dem Profil. Dokumentiere die Herkunft oder Schätzung von Gebäudehöhen und Baummaßen.
-5. Öffne **Lernpfad Schulhof** neben der Overlay-Auswahl. Prüfe das Gebiet, die Bildquelle und die
+5. Öffne **Lernpfad Schulhof** in der oberen Werkzeugzeile. Prüfe das Gebiet, die Bildquelle und die
    eingezeichneten Objekte. Unter **Lernnotiz herunterladen** sicherst du deine Beobachtungen.
    Die Kartierung kannst du zusätzlich unter **Szenario → Export** als JSON sichern.
 
@@ -441,8 +441,8 @@ Gitter, Puffern, Vegetationsbericht), `<fall>_antrieb.json`, bei Szenarien
 
 ### PALM-Parameter für Forschungsläufe
 
-Aktiviere **Erweitert** und öffne unter **Simulation planen** den
-**PALM-Expertenmodus (experimentell)**.
+Setze oben **Erweitert** und dann das Häkchen **PALM-Expertenmodus
+(experimentell)**. Der Assistent öffnet die Recheneinstellungen.
 Wähle zuerst die Rechenart. Die kleine **i**-Schaltfläche neben einer
 Feldbeschriftung öffnet die Erklärung. Sie steht bei Wetter- und Rechenfeldern
 sowie unter **PALM-Parameter im Detail** zur Verfügung.
@@ -545,7 +545,7 @@ Fenster; der Beispielhof und seine Aktionen sind dort erreichbar.
 **Baum pflanzen** oder **Boden verändern** legt bei Bedarf eine eigene Variante
 an. Ein Temperaturvergleich braucht tatsächlich berechnete Ergebnisse.
 
-**Assistent** öffnet die zentrale Fallseite mit Untertabs:
+**Fall planen** in der oberen Werkzeugzeile öffnet die zentrale Fallseite mit Untertabs:
 Überblick → Modell → Wetter → Rechnung → Prüfen. Projekt und Szenario, ideale
 Wettertage oder Messreihen, Datum und Rechenparameter werden über Felder und
 Auswahllisten eingestellt. Weitere Parameter stehen unter Details. Festgelegte
@@ -1059,7 +1059,7 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 | Untersuchungsgebiet | Standort, Szenario | Standortpaket bzw. Szenario laden (`ist` = Ist-Zustand) |
 | Untersuchungsgebiet | + Projekt | neues Projekt am selben Standort mit eigenen Varianten und Ergebnissen sowie gemeinsamer Basis, Plänen und Klima |
 | Kopf | Lernpfad | Zugewiesene Aufgabe öffnen |
-| Simulation planen | Assistent | Fallformular öffnen |
+| Kopf | Fall planen | Fallformular öffnen |
 | Kopf | Erweitert | weitere Einstellungen ein- oder ausblenden |
 | Jede Spalte | einklappen / Griff am Rand | Spalte an den Rand klappen bzw. wieder aufklappen |
 | Kopf | Hilfe | diese Seite |

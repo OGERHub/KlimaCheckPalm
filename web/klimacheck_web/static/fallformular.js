@@ -308,6 +308,7 @@ globalThis.KCFallformular=(()=>{
   const panels={},tabs={},controls={},weatherControls={};let modus=ctx.experte?'wissenschaft':ctx.ablauf||'unterricht',wetterDirty=false,wetterOriginal={},vorEntdecken=null;
   const ablaufVorgabe=ctx.profil?.admin?'wahl':ctx.profil?.profil.darstellung.ablauf||'wahl';
   const expertenansicht=()=>ctx.erweitert?.()&&meta.palm_bearbeiten;
+  const expertenrezept=d?.rezept.rechnung.modus==='rans'||Object.keys(d?.rezept.rechnung.palm||{}).length>0;
   if(ablaufVorgabe!=='wahl')modus=ablaufVorgabe;
   const status=el('p','', 'ff-status');status.setAttribute('role','status');
   const summary=el('div'),choice=el('div',undefined,'ff-karten'),details=[];
@@ -405,10 +406,15 @@ globalThis.KCFallformular=(()=>{
    el('p',d?'Vorlage: '+d.fall+'; Geometrie und Quellen bleiben eingefroren.':'Wetter: '+weather.selectedOptions[0]?.textContent),el('p',(globalThis.kcD??String)('Beim Speichern werden die Einstellungen geprüft und als neuer Fall festgehalten.')));}
   for(const s of cfg.schritte){const intro=el('div',undefined,'ff-schritttext');if(s.text)intro.append(el('p',s.text));if(s.grafik)intro.append(bild(s.grafik));panels[s.baustein].prepend(intro)}
   form.append(nav,...Object.values(panels),status,back,next,save);
+  dialog.addEventListener('kc-palmexperte',()=>weg(modus));
   weg(modus);tab(ctx.experte&&modus==='wissenschaft'&&!tabs.rechnung.hidden?'rechnung':'ueberblick');
   if(ctx.experte&&modus==='wissenschaft'&&expertenansicht())palm.oeffnen();
   schweben(dialog,titel,form);
-  form.onsubmit=async ev=>{ev.preventDefault();if(panels.pruefen.hidden){tab('pruefen');return}feldpruefung(controls);feldpruefung(weatherControls);const invalid=form.querySelector(':invalid');if(invalid){const panel=invalid.closest('[role="tabpanel"]');if(panel)tab(panel.id.replace('ff-panel-',''));let parent=invalid.parentElement;while(parent&&parent!==panel){if(parent.tagName==='DETAILS')parent.open=true;parent=parent.parentElement}invalid.reportValidity();return}
+  form.onsubmit=async ev=>{ev.preventDefault();
+   if(expertenrezept&&!expertenansicht()){
+    status.textContent=U('ui.palm.enable_advanced','Aktiviere oben das Häkchen „PALM-Expertenmodus (experimentell)“, um dieses Rezept zu bearbeiten.');return;
+   }
+   if(panels.pruefen.hidden){tab('pruefen');return}feldpruefung(controls);feldpruefung(weatherControls);const invalid=form.querySelector(':invalid');if(invalid){const panel=invalid.closest('[role="tabpanel"]');if(panel)tab(panel.id.replace('ff-panel-',''));let parent=invalid.parentElement;while(parent&&parent!==panel){if(parent.tagName==='DETAILS')parent.open=true;parent=parent.parentElement}invalid.reportValidity();return}
    save.disabled=true;status.textContent=(globalThis.kcD??String)('Prüfe und speichere das Fallrezept …');
    try{const rechnung=lesen(),a=weather.value,body={standort:sid,szenario:sz.value,rechnung,ablauf:modus,zweck:zweck.value.trim()||null,tags:tags.value.trim()?tags.value.split(',').map(s=>s.trim()).filter(Boolean):null};
     const parameter=palm.lesen();if(Object.keys(parameter).length)rechnung.palm=parameter;

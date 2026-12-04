@@ -82,7 +82,7 @@ main{padding-top:22px}
 canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border:1px solid #bdcbd0;background:#f2f6f3}
 #karte{cursor:crosshair;touch-action:none}#karte[hidden],#kartenumgebung[hidden]{display:none}#kartebox{overflow:auto;max-height:78vh}
 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:5px 0}.row>label{min-width:0;max-width:100%}
-#lerneinstiege:not(:has(> :not([hidden]))){display:none}#lernprofilbox{margin:0}
+#lernprofilbox{margin:0}
 button,select,input{font:inherit;font-size:.86rem}button,.knopf{border-radius:7px;border:1px solid #bdcfd1;background:#f1f6f6;padding:5px 9px;cursor:pointer;min-height:30px}
 button:hover,.knopf:hover{background:#e0ebec}button.an{background:#173b46;color:#fff}button:disabled{opacity:.5;cursor:default}
 button.haupt{background:#1f7a4d;color:#fff;border-color:#1f7a4d;font-weight:600;width:100%;min-height:40px}
@@ -172,7 +172,15 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   </nav>
  </div>
  <div class="kopfwerkzeuge">
+  <button id="falleinstellen" type="button" aria-haspopup="dialog" hidden data-i18n="ui.case_form.open">Fall planen</button>
+  <button id="lernpfadstart" type="button" aria-haspopup="dialog" hidden data-i18n="ui.header.learning_path">Lernpfad</button>
+  <button id="schulhoflernpfad" type="button" aria-haspopup="dialog" hidden data-i18n="ui.school_mapping.learning_path">Lernpfad Schulhof</button>
+  <div id="lernprofilbox" class="row" hidden>
+   <label><span data-i18n="ui.results.test_learning_path">Lernpfad testen</span> <select id="lernprofil"><option value="" data-i18n="ui.page.t_zugewiesenes_profil">Zugewiesenes Profil</option></select></label>
+   <button id="lernvorschau" type="button" aria-haspopup="dialog" data-i18n="ui.admin.preview">Vorschau</button>
+  </div>
  <label class="kopf-erweitert" title="Blendet Meteo-Profil, PALM-Bäume, Modus, Puffer, Logs, Protokoll und die ausgeführten Kommandozeilenbefehle ein." data-i18n-title="ui.page.t_blendet_meteo_profil_palm_baume"><input id="erweitert" type="checkbox"> <span data-i18n="ui.results.control_advanced">Erweitert</span> </label>
+  <label id="palmexpertebox" class="adv" hidden><input id="palmexperte" type="checkbox"> <span data-i18n="ui.palm.title">PALM-Expertenmodus (experimentell)</span></label>
  </div>
 </header>
 <main>
@@ -186,14 +194,6 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
  <button id="opendataneu" type="button" aria-haspopup="dialog" hidden data-i18n="ui.project.opendata.open">OpenData importieren</button>
  <label><span data-i18n="ui.results.control_scenario">Szenario</span> <select id="szenario" title="'ist' = unveränderter Standort; andere Szenarien = gespeicherte Maßnahmenlisten." data-i18n-title="ui.page.szenario_title"></select></label>
   </div>
- <div id="lerneinstiege" class="row">
-   <button id="lernpfadstart" type="button" aria-haspopup="dialog" hidden data-i18n="ui.header.learning_path">Lernpfad</button>
-   <button id="schulhoflernpfad" type="button" aria-haspopup="dialog" hidden data-i18n="ui.school_mapping.learning_path">Lernpfad Schulhof</button>
-    <div id="lernprofilbox" class="row" hidden>
-     <label><span data-i18n="ui.results.test_learning_path">Lernpfad testen</span> <select id="lernprofil"><option value="" data-i18n="ui.page.t_zugewiesenes_profil">Zugewiesenes Profil</option></select></label>
-     <button id="lernvorschau" type="button" aria-haspopup="dialog" data-i18n="ui.admin.preview">Vorschau</button>
-    </div>
- </div>
  <p id="schutzversion" class="warn" hidden data-i18n="ui.page.schutzversion">Die neuen Schutzfunktionen benötigen einen aktualisierten Webserver. Bis dahin bleibt diese Ansicht lesend; nach dem Serverneustart bitte die Seite neu laden.</p>
   <div class="flaechenreiter">
    <details name="flaechenwerkzeuge">
@@ -323,11 +323,6 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <button id="simulation-logs" type="button" role="tab" data-simseite="s_protokoll" aria-controls="s_protokoll" aria-selected="false" tabindex="-1" data-i18n="ui.page.simulation_logs">Logs</button>
   </nav>
   <div id="simulation-planung" role="tabpanel" aria-labelledby="simulation-planen">
-   <div class="row">
-    <button id="falleinstellen" type="button" aria-haspopup="dialog" data-i18n="ui.js.assistent">Assistent</button>
-    <span id="fallablaufname" class="hint"></span>
-   </div>
-
   <div class="row"><label><span data-i18n="ui.simulation.weather">Wetter</span> <select id="antrieb" title="Idealtag: Tagesgang aus Tmin/Tmax und rH, linear interpoliert wie ENVI-met Simple Forcing, wolkenlos. Messreihe: gemessene Stundenwerte einer Station mit DWD-Strahlung (gebaut mit antrieb_bauen.py, Herkunft in HERKUNFT.md)." data-i18n-title="ui.page.antrieb_title"></select></label>
    <button id="tagesgangzeigen" title="Tagesgang des Wetters als Grafik" data-i18n-title="ui.page.tagesgangzeigen_title" data-i18n="ui.page.tagesgangzeigen">Tagesgang</button>
    <button id="kalenderzeigen" style="display:none" title="Kalender der Messreihe: Tage nach Herkunft gefärbt; Klick wählt den Tag" data-i18n-title="ui.page.kalenderzeigen_title" data-i18n="ui.page.kalenderzeigen">Kalender</button></div>
@@ -338,9 +333,6 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div class="row" id="windminzeile" style="display:none"><label title="Wind je Stunde mindestens so stark (m/s). 0 = wie gemessen (Schwachwind; LES dabei noch in Prüfung). Gilt nur für diesen Fall; die Reihe bleibt unverändert." data-i18n-title="ui.page.t_wind_je_stunde_mindestens_so"><span data-i18n="ui.simulation.minimum_wind">Mindestwind m/s</span>
    <input id="windmin" type="number" min="0" max="10" step="0.5" style="width:4em"></label><span class="hint" id="windmintext"></span></div>
   <div class="adv">
-   <div class="row">
-    <button id="palmexperte" type="button" aria-haspopup="dialog" hidden data-i18n="ui.palm.title">PALM-Expertenmodus (experimentell)</button>
-   </div>
    <div class="row nurideal" id="antriebfelder"></div>
    <div class="row nurideal"><input id="antriebname" type="text" placeholder="profilname" data-i18n-placeholder="ui.simulation.weather_name" size="12"><button id="antriebspeichern" title="Felder als eigenes Profil speichern (heisser_tag bleibt fest)." data-i18n-title="ui.page.antriebspeichern_title" data-i18n="ui.page.antriebspeichern">Als Profil speichern</button></div>
    <div class="row"><label><span data-i18n="ui.simulation.mode">Modus</span> <select id="modus" title="Oberflächenrechnung: Oberflächen und Strahlung, Luft und Wind vorgegeben. LES: aufgelöste Luftströmung, deutlich aufwendiger." data-i18n-title="ui.page.modus_title">
@@ -616,6 +608,7 @@ function simulationSeite(id){if(id==='s_protokoll'&&!KCProfil.recht('diagnose'))
 }
 document.querySelectorAll('#simulation-reiter [data-simseite]').forEach(b=>{b.onclick=()=>simulationSeite(b.dataset.simseite);b.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const a=[...document.querySelectorAll('#simulation-reiter [data-simseite]')].filter(x=>!x.classList.contains('profil-weg'));const n=a.indexOf(b),x=e.key==='Home'?a[0]:e.key==='End'?a[a.length-1]:a[(n+(e.key==='ArrowLeft'?a.length-1:1))%a.length];x.click();x.focus()}});
 function erweitertSetzen(an){an=KCProfil.darstellung(an);$('erweitert').checked=an;document.body.classList.toggle('erweitert',an);try{localStorage.setItem('kc_erweitert',an?'1':'0')}catch(e){}
+ if(!an&&$('palmexperte').checked){$('palmexperte').checked=false;palmExperteAendern()}
  if(!an&&['p3d','p3dweg'].includes(werkzeug)&&!KCProfil.gefuehrt())werkzeugWahl('info');rechenHinweis();KCProfil.kurztexte();KCProfil.baumnamenSetzen()}
 $('erweitert').onchange=()=>{erweitertSetzen($('erweitert').checked);befehleLaden();if($('efall').value)ergebnisseLaden(false)};
 
@@ -1522,7 +1515,6 @@ let rezeptPlan=null,rezeptProjekt=null,rezeptBeschaeftigt=false;
 let fallAblauf='unterricht',fallWegeProfil=null;
 function fallAblaufSetzen(id){const p=KCProfil.aktuell(),fest=p&&!p.admin?p.profil.darstellung.ablauf:null;
  fallAblauf=fest&&fest!=='wahl'?fest:id;document.body.classList.toggle('kc-entdecken',fallAblauf==='entdecken');
- $('falleinstellen').textContent=(globalThis.kcD??String)('Assistent');$('fallablaufname').textContent=KCFallformular.wegTitel(fallAblauf);
  const bisher=$('modus').value;$('modus').replaceChildren(new Option((globalThis.kcD??String)('Oberflächenmodus (nur Vorlauf)'),'oberflaeche'),...(fallAblauf==='entdecken'?[]:[new Option((globalThis.kcD??String)('LES (Strömung aufgelöst)'),'les')]));$('modus').value=fallAblauf==='entdecken'?'oberflaeche':bisher;
  rechenHinweis();
 }
@@ -1574,12 +1566,12 @@ async function fallFormularOeffnen(vorlage=null,lernpfad=false,experte=false){tr
     }},KCLernpfade.dialog(kurs.inhalt));
   }
  }
- const erweitert=()=>document.body.classList.contains('erweitert');
  const rechnung=vorlage?.rezept.rechnung;
- if(!erweitert()&&(experte||rechnung?.modus==='rans'||Object.keys(rechnung?.palm||{}).length)){
-  meldung(seitentext('ui.palm.enable_advanced','Aktiviere „Erweitert“, um den experimentellen PALM-Expertenmodus zu verwenden.'),1);return;
+ const expertenrezept=rechnung?.modus==='rans'||Object.keys(rechnung?.palm||{}).length>0;
+ if(expertenrezept&&!palmExperteAktiv()){
+  meldung(seitentext('ui.palm.enable_advanced','Aktiviere oben das Häkchen „PALM-Expertenmodus (experimentell)“, um dieses Rezept zu bearbeiten.'),1);return;
  }
- await KCFallformular.oeffnen({api,post,lernpfad,experte,erweitert,modell:Z,modellAktuell:()=>Z,werte:fallEinstellungen(),aktuell:()=>({standort:Z.standort,szenario:Z.szenario}),vergleichsfaelle:()=>mitAusgabeListe().filter(f=>f.modus==='oberflaeche'&&f.status.zustand==='fertig'),vorlage,antriebe:ANTRIEBE,messreihen:REIHEN,profil,vorschau,ablauf:fallAblauf,ablaufSetzen:fallAblaufSetzen,kartenAktion:(art,auswahl)=>{if(vorschau&&!['ansehen','vergleichen'].includes(art))throw Error('Kartenänderungen sind in der Admin-Vorschau ausgeschaltet.');return fallKartenAktion(art,{...auswahl,lernmodus:!!profil?.profil.darstellung.assistent?.lernmodus})},werkzeugErlaubt:w=>!vorschau&&KCProfil.werkzeug(w)&&(w!=='rechteck'||lernpfadRasen()),...laufKennzeichnung(),
+ await KCFallformular.oeffnen({api,post,lernpfad,experte:experte||expertenrezept,erweitert:palmExperteAktiv,modell:Z,modellAktuell:()=>Z,werte:fallEinstellungen(),aktuell:()=>({standort:Z.standort,szenario:Z.szenario}),vergleichsfaelle:()=>mitAusgabeListe().filter(f=>f.modus==='oberflaeche'&&f.status.zustand==='fertig'),vorlage,antriebe:ANTRIEBE,messreihen:REIHEN,profil,vorschau,ablauf:fallAblauf,ablaufSetzen:fallAblaufSetzen,kartenAktion:(art,auswahl)=>{if(vorschau&&!['ansehen','vergleichen'].includes(art))throw Error('Kartenänderungen sind in der Admin-Vorschau ausgeschaltet.');return fallKartenAktion(art,{...auswahl,lernmodus:!!profil?.profil.darstellung.assistent?.lernmodus})},werkzeugErlaubt:w=>!vorschau&&KCProfil.werkzeug(w)&&(w!=='rechteck'||lernpfadRasen()),...laufKennzeichnung(),
  gespeichert:async d=>{await rezepteLaden(d.fall);rezeptAnzeigen(d);meldung((globalThis.kcD??String)('Fallrezept gespeichert. Du kannst es prüfen oder mit diesem Rezept bauen und starten.'))}})}catch(e){meldung(e.message,1)}}
 $('lernpfadstart').onclick=$('lernvorschau').onclick=()=>fallFormularOeffnen(null,true);
 $('schulhoflernpfad').onclick=async()=>{
@@ -1593,7 +1585,14 @@ $('schulhoflernpfad').onclick=async()=>{
     kursschluessel:'schulhof_kartieren',lerntext:KCLernpfade.text,markdown:true},KCLernpfade.dialog(path));
  }catch(e){meldung(e.message,1)}
 };
-$('falleinstellen').onclick=()=>fallFormularOeffnen();$('palmexperte').onclick=()=>fallFormularOeffnen(null,false,true);$('rezeptbearbeiten').onclick=()=>rezeptPlan&&fallFormularOeffnen(rezeptPlan);
+function palmExperteAktiv(){return document.body.classList.contains('erweitert')&&!$('palmexpertebox').hidden&&$('palmexperte').checked}
+function palmExperteAendern(){
+ if(palmExperteAktiv()&&Z)return fallFormularOeffnen(null,false,true);
+ $('fallformular')?.dispatchEvent(new Event('kc-palmexperte'));
+}
+$('palmexperte').onchange=palmExperteAendern;
+$('falleinstellen').onclick=()=>Z&&fallFormularOeffnen(null,false,palmExperteAktiv());
+$('rezeptbearbeiten').onclick=()=>rezeptPlan&&fallFormularOeffnen(rezeptPlan);
 $('lernprofil').onfocus=()=>lernprofileLaden().catch(e=>meldung(e.message,1));
 function rezeptAnzeigen(d){rezeptPlan=d;rezeptProjekt=Z.standort;
  $('rezeptbearbeiten').hidden=!d;

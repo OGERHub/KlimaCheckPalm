@@ -1761,9 +1761,8 @@ class ProfilAPI(unittest.TestCase):
           if(rezeptPlan.fall===vorlage.fall||rezeptPlan.rezept.laufkennzeichnung.zweck!=='GUI-Fragestellung')throw Error('GUI hat keine neue Fassung gespeichert');
           const unveraendert=await api('/api/fall/rezept?fall='+vorlage.fall);if(unveraendert.sha256!==vorlage.sha256)throw Error('Vorlage verändert');
           await fallKartenAktion('baum');if(Z.szenario==='ist'||werkzeug!=='baum')throw Error('Geführte Baumaktion legt keine eigene Idee an');
-          if(!$('falleinstellen').closest('.mitte'))throw Error('Fallformular gehört zur Simulation');
-          if(!['lernpfadstart','lernvorschau','lernprofil','schulhoflernpfad'].every(id=>$(id).closest('.links')))
-            throw Error('Lernpfade gehören zum Untersuchungsgebiet');
+          if(!['falleinstellen','lernpfadstart','lernvorschau','lernprofil','schulhoflernpfad','palmexperte'].every(id=>$(id).closest('.kopfwerkzeuge')))
+            throw Error('Fallplanung, Lernpfade und Expertenhäkchen gehören in die obere Werkzeugzeile');
           if(!['standort','projektneu','szenario','s_szenario','s_massnahmen','karte'].every(id=>$(id).closest('.links')))
             throw Error('Auswahl, Szenarien und Maßnahmen gehören zur Untersuchungsfläche');
           if(!$('s_massnahmen').closest('details').open)throw Error('Geführte Kartenaktion zeigt das Werkzeug nicht');

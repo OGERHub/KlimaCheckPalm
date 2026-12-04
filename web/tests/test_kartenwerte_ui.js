@@ -52,12 +52,13 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
  assert(html.indexOf('id="luftbild"')<html.indexOf(overlaywahl),'Luftbild muss oberhalb der aufklappbaren Wahl stehen');
  const gebiet=html.slice(html.indexOf('<div class="links">'),html.indexOf('<div class="mitte panel'));
  assert(gebiet.includes('id="kartentitel"'));
- for(const id of ['lernpfadstart','schulhoflernpfad','lernprofilbox','lernvorschau']){
-  assert(gebiet.includes(`id="${id}"`),`${id} gehört zum Untersuchungsgebiet`);
+ const kopfwerkzeuge=html.slice(html.indexOf('<div class="kopfwerkzeuge">'),html.indexOf('</header>'));
+ for(const id of ['falleinstellen','lernpfadstart','schulhoflernpfad','lernprofilbox','lernvorschau','palmexperte']){
+  assert(kopfwerkzeuge.includes(`id="${id}"`),`${id} gehört in die Kopfwerkzeugzeile`);
   assert.equal(html.split(`id="${id}"`).length,2,`${id} muss eindeutig bleiben`);
  }
  assert(!overlaywahl.includes('id="schulhoflernpfad"'));
- assert(html.slice(html.indexOf('<div class="mitte panel')).includes('id="falleinstellen"'));
+ assert(!gebiet.includes('id="lernpfadstart"'));
  const katalog=lang=>JSON.parse(fs.readFileSync(path.join(root,'../i18n',lang+'.json'),'utf8'));
  for(const lang of ['de','en']){
   const labels=katalog(lang),buttons=Array.from({length:4},()=>Object.assign(element(),{setAttribute(k,v){this[k]=v}}));
@@ -91,7 +92,7 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
  const ladeStart=html.indexOf('async function laden(sz,'),ladeEnd=html.indexOf('\n}\n',ladeStart)+2;
  vm.runInContext(html.slice(ladeStart,ladeEnd),c);
  let plaeneFertig,gezeigt=false;
- Object.assign(c,{planStandort:null,ZOOM:1,zeigen:()=>{gezeigt=true},faelleLaden:async()=>{},api:async url=>{
+ Object.assign(c,{planStandort:null,ZOOM:1,kontextSchliessen:()=>{},zeigen:()=>{gezeigt=true},faelleLaden:async()=>{},api:async url=>{
   if(url.startsWith('/api/zustand'))return {standort:'hof',szenario:'ist',x0:0};
   assert(gezeigt,'Karte zeigen, bevor die Planliste geladen wird');
   return new Promise(resolve=>{plaeneFertig=resolve});
@@ -142,7 +143,7 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
  assert.deepEqual(aufrufe.map(([url])=>url),['/api/projekt/leer','/api/szenario']);
  assert.equal(aufrufe[1][1].name,'kartierung');assert.equal(werkzeug,'s_massnahmen');
 
- const lernStart=html.indexOf("$('schulhoflernpfad').onclick"),lernEnd=html.indexOf("$('falleinstellen').onclick",lernStart);
+ const lernStart=html.indexOf("$('schulhoflernpfad').onclick"),lernEnd=html.indexOf('function palmExperteAktiv()',lernStart);
  let lernpfad;
  dom.schulhoflernpfad={};
  const kartieren=JSON.parse(fs.readFileSync(path.join(root,'../lernpfade.json'),'utf8')).schulhof_kartieren;

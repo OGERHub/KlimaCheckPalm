@@ -54,7 +54,7 @@ Kartenhinweise lokal als Text. Häkchen sind keine fachliche Bewertung.
 Auch der normale Rezeptassistent ist schwebend und verschiebbar. Seine
 Kartenaktionen halten das Fenster und die Eingaben offen; eine neu angelegte
 Szenariokopie wird in der Auswahl übernommen. **Verkleinern/Fortsetzen** und
-der erneute Klick auf **Assistent** erhalten die laufende Bearbeitung.
+der erneute Klick auf **Fall planen** erhalten die laufende Bearbeitung.
 
 **Als Admin testen.** Unter **Untersuchungsgebiet → Lernpfad testen** ein Profil
 mit gespeichertem Lernpfad auswählen und **Vorschau** anklicken. Im Profileditor führt auch

@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: a045aff97c78fd6df8d85244afd4a509f70d825dce4b927ab2ffc53a45c1a403 -->
+<!-- source-sha256: a2db06ae8df3bf876a3f43735cf19f7cdcbc8bbc9cdf8bfa45d09284ea1ed9e9 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 4 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -430,7 +430,8 @@ The resulting job directory contains `INPUT/<fall>_static`, `INPUT/<fall>_p3d`, 
 
 ### PALM parameters for research runs
 
-Enable **Advanced**, then open **PALM expert mode (experimental)** under **Plan a simulation**.
+Select **Advanced**, then tick **PALM expert mode (experimental)** in the top toolbar.
+The assistant opens the calculation settings.
 Choose the calculation mode first.
 Use the small **i** button beside a field label to open its explanation. The buttons appear on
 weather and calculation fields and under **PALM parameters in detail**.
@@ -528,7 +529,7 @@ map, interventions and comparisons. **Explore** also opens its own window, which
 example courtyard and its actions. **Plant a tree** or **Change the surface material** creates a
 separate variant if needed. Comparing temperatures requires computed results.
 
-**Assistant** opens the case form with the tabs Overview → Model → Weather → Computation → Review.
+**Plan a case** in the top toolbar opens the case form with the tabs Overview → Model → Weather → Computation → Review.
 The fields and lists cover project and scenario, ideal-day weather or measurement series, date and
 simulation parameters. Additional parameters are under **Details**. Fixed values are shown as locked.
 In **Explore**, the teacher presets weather and computation settings and the workflow keeps them in
@@ -1013,7 +1014,7 @@ of 9.85 °C is never selected silently.
 | Study area | Site, Scenario | Load a site package or scenario (`ist` = baseline) |
 | Study area | + Project | Create a project at the selected site. It has its own variants and results, with base model, plans and weather from the site |
 | Header | Learning path | Open the assigned learning path |
-| Plan simulation | Assistant | Open the case form |
+| Header | Plan a case | Open the case form |
 | Header | Advanced | Show or hide additional settings |
 | Each column | Collapse / edge handle | Collapse the column to the edge or expand it again |
 | Header | Help | Open this page |
