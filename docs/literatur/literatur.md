@@ -1414,6 +1414,12 @@ PALM Developers (o. J.). *PALM Model System v25.04: plant canopy model source co
 
 PALM Developers (o. J.). *PALM Model System 25.10: Namelists and model configuration*. https://docs.palm-model.com/25.10/Reference/LES_Model/Namelists/ — Versionierte Primärdokumentation der Namelist-Parameter; URL, Zeitsteuerung und Bodenschichten am 2026-12-04 geprüft.
 
+<a id="PALMDevelopers25_10GetStarted"></a>
+
+**`PALMDevelopers25_10GetStarted`**
+
+PALM Developers (o. J.). *PALM Model System 25.10: Get Started*. https://docs.palm-model.com/25.10/Get_Started/
+
 <a id="PALMDevelopers25_10_1LSMSource"></a>
 
 **`PALMDevelopers25_10_1LSMSource`**
@@ -1431,6 +1437,12 @@ PALM Developers (o. J.). *PALM Model System v25.10.1: plant canopy model source 
 **`PALMDevelopers25_10_1RTMSource`**
 
 PALM Developers (o. J.). *PALM Model System v25.10.1: radiation model source code* [Versioned Fortran source code]. https://gitlab.palm-model.org/releases/palm_model_system/-/blob/v25.10.1/packages/palm/model/src/radiation_model_mod.f90 — Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
+
+<a id="PALMDevelopersEvaluationVDI"></a>
+
+**`PALMDevelopersEvaluationVDI`**
+
+PALM Developers (o. J.). *Evaluation of PALM*. https://palm.muk.uni-hannover.de/trac/wiki/doc/tec/evaluation — Evaluierung der Revision 4113 nach VDI 3783 Blatt 9 mit Referenzfällen.
 
 <a id="palm_docs"></a>
 

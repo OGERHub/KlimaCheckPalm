@@ -343,6 +343,16 @@ class Oberflaeche(unittest.TestCase):
                     self.assertIn(key, en)
                     self.assertEqual(sm.platzhalter(de[key]), sm.platzhalter(en[key]))
 
+    def test_palm_parameter_haben_hilfe_in_beiden_sprachen(self):
+        from klimacheck_core.palm_parameter import FELDER
+
+        for sprache in ("de", "en"):
+            with self.subTest(sprache=sprache):
+                katalog = sm.laden(sprache)
+                prefix = "ui.palm.parameter_help."
+                self.assertEqual({k.removeprefix(prefix) for k in katalog if k.startswith(prefix)}, set(FELDER))
+                self.assertTrue(all(katalog[prefix + key].strip() for key in FELDER))
+
     def test_deutscher_rueckfall_gleich_katalog(self):
         """Ohne geladenen Katalog zeigt das Skript seinen deutschen Text; er muss dem deutschen Katalog entsprechen."""
         de = sm.laden("de")

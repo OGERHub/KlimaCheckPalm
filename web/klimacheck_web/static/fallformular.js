@@ -149,13 +149,17 @@ globalThis.KCFallformular=(()=>{
  }
  function palmFelder(ziel,meta,werte){
   const box=el('details'),kopf=el('summary'),hinweis=el('p'),gruppen={},felder={};
+  const quelle=el('a');quelle.href='https://docs.palm-model.com/25.10/Reference/LES_Model/Namelists/';
+  quelle.target='_blank';quelle.rel='noopener';
   box.id='ff-palm-expertenmodus';box.append(kopf,hinweis);ziel.append(box);
   for(const [key,f] of Object.entries(meta.palm_parameter||{})){
    if(!gruppen[f.gruppe]){
-    const gruppe=el('fieldset'),titel=el('legend'),inhalt=el('div',undefined,'ff-felder');
-    gruppe.append(titel,inhalt);box.append(gruppe);gruppen[f.gruppe]={titel,inhalt};
+    const gruppe=el('fieldset'),titel=el('legend'),text=el('p'),inhalt=el('div',undefined,'ff-felder');
+    gruppe.append(titel,text,inhalt);box.append(gruppe);gruppen[f.gruppe]={gruppe,titel,text,inhalt};
    }
-   const label=el('label',undefined,'ff-feld'),titel=el('span'),standard=el('small');
+   const rahmen=el('div'),label=el('label',undefined,'ff-feld'),titel=el('span'),standard=el('small');
+   const hilfe=el('details'),hilfetitel=el('summary'),hilfetext=el('p'),grenzen=el('small');
+   hilfe.append(hilfetitel,hilfetext,grenzen);
    const input=el(f.typ==='choice'||f.typ==='boolean'?'select':'input');input.dataset.palmParameter=key;
    if(f.typ==='boolean'||f.typ==='choice'){
     const optionen=f.typ==='boolean'?['true','false']:f.optionen;
@@ -169,29 +173,43 @@ globalThis.KCFallformular=(()=>{
    const value=werte[key];
    input.value=Array.isArray(value)?value.join(' '):value??'';
    input.addEventListener('input',()=>input.setCustomValidity(''));
-   label.append(titel,input,standard);gruppen[f.gruppe].inhalt.append(label);
-   felder[key]={f,titel,input,standard,label};
+   label.append(titel,input,standard);rahmen.append(label,hilfe);gruppen[f.gruppe].inhalt.append(rahmen);
+   felder[key]={f,titel,input,standard,rahmen,hilfetitel,hilfetext,grenzen};
   }
+  box.append(quelle);
   hinweis.id='ff-palm-profilhilfe';
   const boolText=v=>v?U('ui.common.yes','Ja'):U('ui.common.no','Nein');
   function aktualisieren(ablauf,modell){
    box.hidden=ablauf!=='wissenschaft'||!Object.keys(felder).length;
-   kopf.textContent=U('ui.palm.title','PALM-Expertenmodus');
+   kopf.textContent=U('ui.palm.settings_heading','PALM-Parameter im Detail');
    hinweis.textContent=U('ui.palm.help','Leere Felder folgen den Vorgaben. Die erzeugten Werte stehen nach „Nur Eingaben bauen“ am Rezept. Für ein eigenes Bodenprofil gib acht Werte von der Oberfläche zur Tiefe ein, getrennt durch Leerzeichen.');
-   for(const [id,g] of Object.entries(gruppen))g.titel.textContent=U('ui.palm.group.'+id,id);
-   for(const [key,{f,titel,input,standard,label}] of Object.entries(felder)){
+   quelle.textContent=U('ui.palm.reference','PALM-Referenz der Namelists');
+   for(const [id,g] of Object.entries(gruppen)){
+    g.titel.textContent=U('ui.palm.group.'+id,id);
+    g.text.textContent=T('ui.palm.group_help.'+id);
+   }
+   const sichtbareGruppen=new Set(),zahl=new Intl.NumberFormat(globalThis.KCSprache?.sprache(),{maximumFractionDigits:5,useGrouping:false});
+   for(const [key,{f,titel,input,standard,rahmen,hilfetitel,hilfetext,grenzen}] of Object.entries(felder)){
     const anwendbar=!f.les||modell==='les';
+    if(anwendbar)sichtbareGruppen.add(f.gruppe);
     input.disabled=box.hidden||!anwendbar||!meta.palm_bearbeiten;
-    label.hidden=!anwendbar;
-    titel.textContent=U('ui.palm.parameter.'+key,key)+(f.einheit?' ('+f.einheit+')':'');
+    rahmen.hidden=!anwendbar;
+    const name=U('ui.palm.parameter.'+key,key);
+    titel.textContent=name+(f.einheit?' ('+f.einheit+')':'');
     const fallabhaengig=f.standard===null||(key==='output_interval_s'&&modell==='les');
     standard.textContent=fallabhaengig?U('ui.palm.derived','Fallabhängig, nach dem Bau einsehbar')
      :U('ui.palm.default','Vorgabe: {value}',{value:typeof f.standard==='boolean'?boolText(f.standard):f.standard});
+    hilfetitel.textContent=U('ui.palm.help_short','Hilfe');
+    hilfetitel.setAttribute('aria-label',U('ui.palm.help_button','Hilfe zu {parameter}',{parameter:name}));
+    hilfetext.textContent=T('ui.palm.parameter_help.'+key);
+    grenzen.textContent=Number.isFinite(f.min)&&Number.isFinite(f.max)
+     ?U('ui.palm.range','Eingabebereich {min} bis {max}',{min:zahl.format(f.min),max:zahl.format(f.max)})+(f.einheit?' '+f.einheit:''):'';
     if(input.tagName==='SELECT'){
      input.options[0].textContent=U('ui.palm.use_default','Vorgabe verwenden');
      if(f.typ==='boolean'){input.options[1].textContent=boolText(true);input.options[2].textContent=boolText(false)}
     }
    }
+   for(const [id,g] of Object.entries(gruppen))g.gruppe.hidden=!sichtbareGruppen.has(id);
   }
   function lesen(){
    const werte={};
@@ -281,7 +299,7 @@ globalThis.KCFallformular=(()=>{
    let nr=0;for(const k of Object.keys(tabs))if(!tabs[k].hidden)tabs[k].textContent=(++nr)+' · '+schrittTitel(cfg.schritte.find(s=>s.baustein===k));
    const alt=zurueck?.modus||controls.modus.input.value||'oberflaeche';controls.modus.input.replaceChildren(new Option(U('ui.case_form.mode.surface','Oberflächenrechnung – Luft vorgeben'),'oberflaeche'),...(id==='entdecken'?[]:[new Option(U('ui.case_form.mode.les','LES – Luftströmung berechnen'),'les')]));controls.modus.input.value=id==='entdecken'?'oberflaeche':alt;
    if(id==='entdecken'){controls.ensemble.setzen(0);controls.minuten.setzen(null)}
-   palm.aktualisieren(id,controls.modus.lesen());
+   rechenartZeigen();
    choice.querySelectorAll('[data-ablauf]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ablauf===id?'true':'false'));
   }
   panels.ueberblick.append(el('p',(globalThis.kcD??String)('Dieser Fall gehört zu ')+sid+'. Du kannst Einstellungen prüfen und als neues Rezept speichern. Das startet keine Simulation.'),choice);
@@ -317,15 +335,25 @@ globalThis.KCFallformular=(()=>{
    beschriften(weatherControls,cfg);wg.oninput=()=>{wetterDirty=true};wg.onchange=()=>{wetterDirty=true};
   }weather.onchange=()=>{wetterDirty=false;wetterZeigen()};wetterZeigen();
   const basis=el('div',undefined,'ff-felder'),extra=el('details'),ex=el('div',undefined,'ff-felder');extra.append(el('summary',(globalThis.kcD??String)('Weitere Recheneinstellungen')),ex);details.push(extra);panels.rechnung.append(basis,extra);
-  const primary=['tag','modus','sonne_ab','von','bis'];for(const [key,schema] of Object.entries(FELDER)){
-   const fest=!meta.veraenderbar.includes(key)||(d?.rezept.eingaben.antrieb_reihe&&['tag','wind_min'].includes(key));controls[key]=feld(primary.includes(key)?basis:ex,key,feldschema(key,schema,cfg),r[key],fest);
+  const auswahl=el('fieldset'),auswahlTitel=el('legend'),auswahlText=el('p'),auswahlUmfang=el('p',undefined,'hint');
+  auswahl.append(auswahlTitel);panels.rechnung.prepend(auswahl);
+  const primary=['tag','sonne_ab','von','bis'];for(const [key,schema] of Object.entries(FELDER)){
+   const fest=!meta.veraenderbar.includes(key)||(d?.rezept.eingaben.antrieb_reihe&&['tag','wind_min'].includes(key));controls[key]=feld(key==='modus'?auswahl:primary.includes(key)?basis:ex,key,feldschema(key,schema,cfg),r[key],fest);
   }
   const palm=palmFelder(panels.rechnung,meta,r.palm||{});
-  controls.modus.input.addEventListener('change',()=>palm.aktualisieren(modus,controls.modus.lesen()));
+  auswahl.append(auswahlText,auswahlUmfang);
+  function rechenartZeigen(){
+   const les=controls.modus.lesen()==='les';
+   auswahlTitel.textContent=U('ui.palm.mode.heading','Rechenart');
+   auswahlText.textContent=T(les?'ui.palm.mode.les':'ui.palm.mode.surface');
+   auswahlUmfang.textContent=T('ui.palm.mode.scope');auswahlUmfang.hidden=modus!=='wissenschaft';
+   palm.aktualisieren(modus,controls.modus.lesen());
+  }
+  controls.modus.input.addEventListener('change',rechenartZeigen);
   beschriften(controls,cfg);for(const c of Object.values(controls))c.input.addEventListener('input',()=>c.input.setCustomValidity(''));
   if(globalThis.KCSprache){const wahl=KCSprache.auswahl();wahl.id='ff-sprache';form.append(wahl);
    const neu=()=>{if(!dialog.isConnected)return document.removeEventListener('kc-sprache',neu);beschriften(controls,cfg);beschriften(weatherControls,cfg);feldpruefung(controls);feldpruefung(weatherControls);karten(choice,ablaufVorgabe,weg);weg(modus)};document.addEventListener('kc-sprache',neu)}
-  panels.rechnung.append(el('p',(globalThis.kcD??String)('Sonnenfenster: Die passenden Stunden werden beim Bau bestimmt. LES löst Luftströmung auf; die Oberflächenrechnung gibt Luft und Wind vor.')));
+  panels.rechnung.append(el('p',(globalThis.kcD??String)('Sonnenfenster: Die passenden Stunden werden beim Bau bestimmt.')));
   wetterZeigen();
   const zweck=el('input');zweck.id='ff-zweck';zweck.maxLength=80;zweck.value=d?.rezept.laufkennzeichnung.zweck||ctx.zweck||'';
   const tags=el('input');tags.id='ff-tags';tags.value=(d?.rezept.laufkennzeichnung.tags||ctx.tags||[]).join(', ');

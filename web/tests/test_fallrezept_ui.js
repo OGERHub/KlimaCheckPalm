@@ -77,3 +77,33 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
  }
  console.log('Lernpfad-Markdown: Ein- und zweisprachiger Rundlauf und ungültige Zuordnungen geprüft.');
 }
+
+/* Die Auswahl der Rechenart filtert Parameter und ihre jeweilige Hilfe gemeinsam. */
+{
+ const code=fs.readFileSync(__dirname+'/../klimacheck_web/static/fallformular.js','utf8');
+ function el(tag,textContent){
+  return {tagName:tag.toUpperCase(),textContent,children:[],dataset:{},attrs:{},hidden:false,
+   append(...kinder){this.children.push(...kinder)},
+   addEventListener(){},setAttribute(key,wert){this.attrs[key]=wert}};
+ }
+ const ctx=vm.createContext({el,T:key=>texte[key]??key,U:(key,text,args={})=>
+  (texte[key]??text).replace(/\{(\w+)\}/g,(_,name)=>args[name])});
+ const a=code.indexOf(' function palmFelder('),b=code.indexOf(' function palmEingabetabelle(',a);
+ vm.runInContext(code.slice(a,b),ctx);
+ const panel=el('section');
+ const model={palm_bearbeiten:true,palm_parameter:{
+  dz_m:{gruppe:'grid',einheit:'m',min:.5,max:5,standard:1,typ:'number'},
+  max_timestep_s:{gruppe:'atmosphere',einheit:'s',min:.01,max:20,standard:20,typ:'number',les:true}}};
+ const felder=ctx.palmFelder(panel,model,{});
+ const box=panel.children[0],grid=box.children[2],atmos=box.children[3];
+ const hilfe=grid.children[2].children[0].children[1];
+ felder.aktualisieren('wissenschaft','oberflaeche');
+ assert(!grid.hidden && atmos.hidden);
+ assert.equal(hilfe.children[0].attrs['aria-label'],
+  texte['ui.palm.help_button'].replace('{parameter}',texte['ui.palm.parameter.dz_m']));
+ assert.equal(hilfe.children[1].textContent,texte['ui.palm.parameter_help.dz_m']);
+ felder.aktualisieren('wissenschaft','les');
+ assert(!atmos.hidden);
+ assert.equal(atmos.children[2].children[0].children[1].children[1].textContent,
+  texte['ui.palm.parameter_help.max_timestep_s']);
+}

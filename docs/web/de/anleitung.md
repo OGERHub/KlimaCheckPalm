@@ -442,6 +442,8 @@ Gitter, Puffern, Vegetationsbericht), `<fall>_antrieb.json`, bei Szenarien
 ### PALM-Parameter für Forschungsläufe
 
 Öffne unter **Simulation planen** den **PALM-Expertenmodus**.
+Wähle zuerst die Rechenart. Unter **PALM-Parameter im Detail** erklärt
+**Hilfe** bei jedem Feld seine Wirkung und die verfügbaren Werte.
 Hier lassen sich Gitter, LES-Numerik, Vorlauf, Ausgabeabstände und ausgewählte
 Parameter für Boden, Strahlung und Vegetation festlegen. Leere Felder verwenden
 die Vorgabe des Fallbauers. Beim Speichern entsteht ein Fallrezept mit den
