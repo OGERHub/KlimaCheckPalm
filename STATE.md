@@ -15,8 +15,9 @@ nur die geprüften Dateien und keine internen Archivzweige.
 
 Die aktuelle Oberflächenaufnahme ist im README eingebunden. Sie zeigt die vom
 Projektleiter am 04.12.2026 aufgenommene Ansicht der vorberechneten Steinmühle-
-Ergebnisse. Die Online-Demo auf GitHub bleibt ausdrücklich eine offene Aufgabe;
-ein lokaler Starter erfüllt diese Anforderung nicht.
+Ergebnisse. Die statische Online-Demo für GitHub Pages ist vorbereitet. Sie zeigt die
+vorberechneten Karten und eine getrennte Ansicht für Maßnahmen-Skizzen.
+Die Bereitstellung folgt über `gh-pages`.
 
 Das Lernpaket verwendet jetzt portable Archivverweise statt der drei lokalen
 Pfadfelder. Originale und portable Laufmetadaten sind über Prüfsummen zugeordnet.

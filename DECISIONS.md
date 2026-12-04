@@ -6,6 +6,17 @@ Die Entwicklung vor der öffentlichen Fassung bleibt im internen Repository.
 
 
 
+
+## Online-Demo zum Steinmühle-Fallpaar (04.12.2026)
+
+Die Demo wird als statische GitHub-Pages-Seite auf `gh-pages` bereitgestellt.
+Sie zeigt Kartenbilder der vorberechneten Ist- und Entsiegelungsfälle, sechs
+Ausgabezeiten und die Differenz Ist minus Soll. Die getrennte Entwurfsansicht
+erlaubt Belagsflächen und Bäume im Browser. Der Datenexport liest das vorhandene
+Lernpaar. Der Pages-Branch enthält die gerenderten Abbildungen und ihre Herkunft.
+Geodaten, numerische Raster und PALM-Ausgaben bleiben in der getrennten Datenablage.
+
+
 ## Portables Lernpaar und README-Abbildung (04.12.2026)
 
 Das README übernimmt die vom Projektleiter erzeugte Aufnahme der tatsächlichen

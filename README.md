@@ -13,7 +13,8 @@ und Grenzen beschreibt [SCIENCE.md](SCIENCE.md).
 
 Die Aufnahme zeigt das Steinmühle-Fallpaar mit vorberechneten PALM-Ergebnissen:
 links das Untersuchungsgebiet, rechts UTCI, mittlere Strahlungstemperatur und
-Oberflächentemperatur. Eine öffentlich erreichbare Online-Demo ist noch in Vorbereitung.
+Oberflächentemperatur. Die [Online-Demo](https://ogerhub.github.io/KlimaCheckPalm/) zeigt
+sechs vorberechnete Zeitpunkte und erlaubt eine eigene Maßnahmen-Skizze.
 
 ## Installation und Benutzung
 

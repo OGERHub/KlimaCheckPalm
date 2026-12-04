@@ -189,5 +189,8 @@
   "purposes.install/rauchtest.sh": "Build and run a PALM case and generate the report for the example project.",
   "purposes.docs/methodenbericht/scripts/berichte_bauen.py": "Build both methods report PDFs from aligned sources and check their source and PDF checksums.",
   "references.Berichtsbau": "Report build",
-  "references.Sprachprüfung": "Language checks"
+  "references.Sprachprüfung": "Language checks",
+  "purposes.scripts/demo_daten.py": "Read map fields and local model times from the portable teaching package.",
+  "purposes.scripts/demo_bilder.py": "Render map images and legends for GitHub Pages.",
+  "references.Online-Demo": "Online demo"
 }

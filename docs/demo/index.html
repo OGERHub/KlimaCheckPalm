@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KlimaCheck · Steinmühle</title>
+  <link rel="stylesheet" href="demo.css">
+  <script defer src="daten.js"></script>
+  <script defer src="demo.js"></script>
+</head>
+<body>
+  <header><div class="wrap top"><span class="brand">KlimaCheck</span>
+    <a href="https://github.com/OGERHub/KlimaCheckPalm" data-text="repo">Projekt auf GitHub</a>
+    <label class="lang"><span data-text="language">Sprache</span>
+      <select id="language"><option value="de">Deutsch</option><option value="en">English</option></select>
+    </label>
+  </div></header>
+  <main class="wrap">
+    <h1 data-text="title">Steinmühle erkunden</h1>
+    <p class="intro" data-text="intro">Vergleiche, wie sich die simulierte Hitze verändert, wenn Pflaster durch Rasen ersetzt wird.</p>
+    <nav class="views" aria-label="Ansicht" id="views">
+      <button id="show-results" aria-pressed="true" data-text="results">Ergebnisse vergleichen</button>
+      <button id="show-sketch" aria-pressed="false" data-text="sketch">Maßnahmen skizzieren</button>
+    </nav>
+    <section id="results" aria-labelledby="result-heading">
+      <h2 class="sr" id="result-heading" data-text="results">Ergebnisse vergleichen</h2>
+      <div class="controlbar">
+        <label><span data-text="quantity">Ergebnisgröße</span>
+          <select id="quantity"><option value="0" data-text="surface">Oberflächentemperatur</option><option value="1" data-text="radiant">Mittlere Strahlungstemperatur</option><option value="2" data-text="utci">Gefühlte Hitze (UTCI)</option></select>
+        </label>
+        <div class="time">
+          <label for="time"><span data-text="time">Modellortszeit</span><output id="hour" for="time">15:00</output></label>
+          <input type="range" id="time" min="0" max="5" step="1" value="3">
+        </div>
+      </div>
+      <div class="maps">
+        <figure><figcaption data-text="baseline">Ist · Pflaster</figcaption><img id="baseline" width="299" height="305" alt=""><div class="legend" id="legend-baseline"></div></figure>
+        <figure><figcaption data-text="intervention">Soll · Rasen</figcaption><img id="intervention" width="299" height="305" alt=""><div class="legend" id="legend-intervention"></div></figure>
+        <figure><figcaption data-text="difference">Unterschied · Ist − Soll</figcaption><img id="difference" width="299" height="305" alt=""><div class="legend" id="legend-difference"></div></figure>
+      </div>
+      <p class="note" data-text="reading">Positive Unterschiede zeigen niedrigere Werte im Soll. Graue Flächen stehen je nach Größe für Zellen ohne Ausgabewert. Die Karten zeigen einen PALM-Oberflächenlauf mit vorgegebener Lufttemperatur und Wind.</p>
+    </section>
+    <section id="sketch" hidden aria-labelledby="sketch-heading">
+      <h2 class="sr" id="sketch-heading" data-text="sketch">Maßnahmen skizzieren</h2>
+      <p data-text="sketchNote">Markiere, wo du Rasen oder Bäume vorsehen würdest. Deine Skizze dient der Planung. Dafür werden keine Werte berechnet.</p>
+      <div class="sketch-layout">
+        <div class="sketch-map"><img src="karten/kontext.png" width="299" height="305" alt="" id="context"><canvas id="drawing" width="598" height="610" tabindex="0" aria-describedby="instructions"></canvas></div>
+        <div class="tools">
+          <label><span data-text="tool">Maßnahme</span><select id="tool"><option value="grass" data-text="grass">Rasenfläche</option><option value="tree" data-text="tree">Baum</option></select></label>
+          <p id="instructions"></p>
+          <p id="status" role="status"></p>
+          <button id="undo" data-text="undo" disabled>Rückgängig</button>
+          <button id="reset" data-text="reset" disabled>Skizze leeren</button>
+          <p class="note" id="distance"></p>
+        </div>
+      </div>
+    </section>
+    <footer><span data-text="attribution">Gebäude: HVBG Hessen (dl-de/zero-2-0). Belagsvorschläge: © OpenStreetMap-Mitwirkende (ODbL).</span>
+      <a href="HERKUNFT.md" data-text="sources">Datenherkunft</a>
+      <a href="https://github.com/OGERHub/KlimaCheckPalm/tree/main/docs/methodenbericht" data-text="methods">Methodenbericht</a>
+    </footer>
+  </main>
+</body>
+</html>
