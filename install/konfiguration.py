@@ -149,7 +149,7 @@ def umgebung_schreiben():
     if rolle != "gesamt":
         werte["KC_KNOTENSCHLUESSEL"] = env["KC_KNOTENSCHLUESSEL"]
     if rolle != "rechner":
-        for name in ("KC_HOST", "KC_PORT", "KC_PUBLIC_MODE", "KC_BENUTZER"):
+        for name in ("KC_HOST", "KC_PORT", "KC_PUBLIC_MODE", "KC_BENUTZER", "KC_DATENSCHUTZ"):
             if name in env:
                 werte[name] = env[name]
         werte["KC_ZUGANG"] = env.get("KC_ZUGANG") or secrets.token_urlsafe(18)

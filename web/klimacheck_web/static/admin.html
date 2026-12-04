@@ -60,6 +60,11 @@ button.haupt{background:#1f7a4d;color:white;padding:8px 16px}textarea{width:100%
 .za-freigaben th,.za-freigaben td{padding:4px 8px;border-bottom:1px solid #dbe4e5}
 @media(max-width:650px){.nutzer-formular{grid-template-columns:1fr}.admin-tabs [role=tab]{padding:7px 9px}}
 body:has(#editor:not([hidden]) #admin-panel-lernpfade:not([hidden])) > #meldung{display:none}
+.projektarchiv-liste{list-style:none;padding:0}
+.projektarchiv-liste li{padding:9px 0;border-bottom:1px solid #d5e0e1}
+.projektarchiv-liste li>div{flex:1}
+.projektarchiv-liste small{display:block;color:#50666b;margin-top:3px}
+#projektarchiv-meldung:empty{display:none}
 .lp-library{display:grid;gap:14px}
 .lp-open label,.lp-form label,.lp-templates label,.lp-create>div label{display:grid;gap:5px;margin:0}
 .lp-open select{width:min(100%,32rem)}
@@ -130,6 +135,7 @@ body:has(#editor:not([hidden]) #admin-panel-lernpfade:not([hidden])) > #meldung{
   <button id="admin-tab-simulationen" type="button" role="tab" aria-controls="admin-panel-simulationen" aria-selected="true" tabindex="0" data-admin-tab="simulationen" data-i18n="ui.admin.runs">Simulationen</button>
   <button id="admin-tab-lernpfade" type="button" role="tab" aria-controls="admin-panel-lernpfade" aria-selected="false" tabindex="-1" data-admin-tab="lernpfade" data-i18n="ui.admin.learning_paths">Lernpfade</button>
   <button id="admin-tab-profile" type="button" role="tab" aria-controls="admin-panel-profile" aria-selected="false" tabindex="-1" data-admin-tab="profile" data-i18n="ui.admin.profiles">Profile</button>
+  <button id="admin-tab-projekte" type="button" role="tab" aria-controls="admin-panel-projekte" aria-selected="false" tabindex="-1" data-admin-tab="projekte" data-i18n="ui.admin.site_projects">Standorte und Projekte</button>
   <button id="admin-tab-nutzer" type="button" role="tab" aria-controls="admin-panel-nutzer" aria-selected="false" tabindex="-1" data-admin-tab="nutzer" data-i18n="ui.admin.accounts">Nutzerzugänge</button>
   <button id="admin-tab-json" type="button" role="tab" aria-controls="admin-panel-json" aria-selected="false" tabindex="-1" data-admin-tab="json">JSON</button>
   <button id="admin-tab-neuigkeiten" type="button" role="tab" aria-controls="admin-panel-neuigkeiten" aria-selected="false" tabindex="-1" data-admin-tab="neuigkeiten" data-i18n="ui.admin.news">Neuigkeiten</button>
@@ -216,6 +222,19 @@ body:has(#editor:not([hidden]) #admin-panel-lernpfade:not([hidden])) > #meldung{
 </div><div id="subpanel-profile-rechte" role="tabpanel" aria-labelledby="sub-profile-rechte" hidden>
  <fieldset><legend data-i18n="ui.admin.permission">Berechtigung</legend><div id="rechte" class="auswahl"></div></fieldset></div>
  </section>
+ </div>
+ <div id="admin-panel-projekte" role="tabpanel" aria-labelledby="admin-tab-projekte" hidden>
+  <section id="projektarchiv">
+   <div class="row"><h2 data-i18n="ui.admin.site_projects">Standorte und Projekte</h2>
+   <button id="projektarchiv-aktualisieren" type="button" data-i18n="ui.admin.refresh">Aktualisieren</button></div>
+   <p class="hinweis" data-i18n="ui.admin.project_archive_hint">Archivierte Einträge stehen in der Gruppe „Archiv“ der Standortauswahl. Daten, Läufe und Freigaben bleiben erhalten.</p>
+   <ul id="projektarchiv-aktiv" class="projektarchiv-liste"></ul>
+   <details id="projektarchiv-details">
+    <summary data-i18n="ui.admin.archived_projects">Archivierte Standorte und Projekte</summary>
+    <ul id="projektarchiv-abgelegt" class="projektarchiv-liste"></ul>
+   </details>
+   <p id="projektarchiv-meldung" class="hinweis" role="status" tabindex="-1"></p>
+  </section>
  </div>
  <div id="admin-panel-nutzer" role="tabpanel" aria-labelledby="admin-tab-nutzer" hidden>
  <section id="nutzerverwaltung" hidden><h2 data-i18n="ui.admin.accounts">Nutzerzugänge</h2>
@@ -373,6 +392,57 @@ function einsammeln(){if(!D||!aktuell)return;const p=D.profile[aktuell];p.titel=
  const wetter=$('startwetter').value;if(wetter){const reihe=K.messreihen.includes(wetter)||wetter===p.rechnung.werte.antrieb_reihe;p.rechnung.werte.antrieb=reihe?null:wetter;p.rechnung.werte.antrieb_reihe=reihe?wetter:null;
   for(const k of ['antrieb','antrieb_reihe'])if(p.rechnung.werte[k]===vorher[k])delete p.rechnung.werte[k]}
  D.aktiv=$('aktiv').value}
+// Archive management operates independently of access grants.
+function projektarchivZeigen(liste){
+ const aktiv=$('projektarchiv-aktiv'),archiv=$('projektarchiv-abgelegt');
+ aktiv.replaceChildren();archiv.replaceChildren();
+ const label=p=>p.name&&p.name!==p.id?p.name+' ('+p.id+')':p.id;
+ for(const p of liste){
+  const row=document.createElement('li');row.className='row';
+  const beschriftung=document.createElement('div'),name=document.createElement('strong');
+  name.textContent=label(p);beschriftung.append(name);
+  const anzahl=liste.filter(x=>x.standort===p.id&&!x.archiviert).length;
+  if(p.standort||anzahl){
+   const info=document.createElement('small');
+   info.textContent=p.standort?adminText('project_archive_inherits','Standortgrundlage: {site}',
+    {site:liste.find(x=>x.id===p.standort)?.name||p.standort})
+    :adminText('project_archive_dependents','Aktive Projekte mit diesem Standortpaket: {count}',{count:anzahl});
+   beschriftung.append(info);
+  }
+  const aktion=document.createElement('button');aktion.type='button';
+  aktion.textContent=p.archiviert?adminText('project_archive_restore','Wiederherstellen'):adminText('project_archive_archive','Archivieren');
+  aktion.setAttribute('aria-label',aktion.textContent+' · '+label(p));
+  aktion.onclick=()=>projektarchivLaden(p);
+  row.append(beschriftung,aktion);
+  (p.archiviert?archiv:aktiv).append(row);
+ }
+ const archivAnzahl=liste.filter(p=>p.archiviert).length;
+ $('projektarchiv-details').hidden=!archivAnzahl;
+ if(!aktiv.children.length){
+  const leer=document.createElement('li');
+  leer.textContent=adminText('project_archive_empty','Keine aktiven Standorte oder Projekte.');
+  aktiv.append(leer);
+ }
+}
+let projektarchivLaedt=false;
+async function projektarchivLaden(projekt){
+ if(projektarchivLaedt)return;
+ projektarchivLaedt=true;
+ const status=$('projektarchiv-meldung'),knoepfe=$('projektarchiv').querySelectorAll('button');
+ knoepfe.forEach(b=>{b.disabled=true});
+ try{
+  const aenderung=projekt?{projekt:projekt.id,archiviert:!projekt.archiviert}:undefined;
+  const liste=await api('/api/admin/projektarchiv',aenderung);
+  projektarchivZeigen(liste);
+  status.className='hinweis';status.textContent=projekt
+   ?adminText(projekt.archiviert?'project_archive_restored':'project_archive_archived',
+    projekt.archiviert?'{project} wurde wiederhergestellt.':'{project} ist jetzt archiviert.',{project:projekt.name||projekt.id}):'';
+  if(projekt)status.focus();
+ }catch(e){status.className='fehler';status.textContent=e.message}
+ finally{projektarchivLaedt=false;knoepfe.forEach(b=>{b.disabled=false})}
+}
+$('projektarchiv-aktualisieren').onclick=()=>projektarchivLaden();
+
 function lernpfadZuordnung(binding){
  lernpfadEditor=KCLernpfade.verwalten($('lernpfad-baukasten'),{templates:K.lernpfadvorlagen||{},projects:K.projekte,
   custom:D.lernpfade??={},binding,api,profilId:aktuell});
@@ -405,7 +475,7 @@ function zeigen(name){aktuell=name;const p=D.profile[name];optionen($('aktiv'),O
   const field=document.createElement('fieldset'),leg=document.createElement('legend'),div=document.createElement('div');leg.textContent=titel;div.id='wahl_'+f;field.append(leg,div);$('auswahlen').appendChild(field);checks(div.id,K[f],p.unterricht[f])}
  checks('rechte',K.rechte,p.rechte,false);$('baumalle').checked=p.unterricht.baumparameter_frei??p.unterricht.baumvorlagen===null;$('baumkatalogalle').checked=p.unterricht.baumvorlagen===null;baumlisteZeigen(p.unterricht.baumvorlagen);baeumeZeigen([]);
  optionen($('rechenprofil'),Object.fromEntries(Object.keys(K.rechenprofile).map(k=>[k,k])),p.rechnung.profil);rechnungZeigen(p);$('startwetter').replaceChildren();wetterStart(p);$('wahl_wetter').onchange=()=>wetterStart(p);$('json').value=JSON.stringify(D,null,2)}
-async function laden(){await globalThis.KCSprache?.bereitstellen().catch(()=>null);const sprache=globalThis.KCSprache?.sprache();const pfad='/api/admin/katalog'+(sprache&&sprache!=='de'?'?sprache='+encodeURIComponent(sprache):'');const [d,k]=await Promise.all([api('/api/admin/profile'),api(pfad)]);D=d.konfiguration;K=k;revision=d.revision;aktuell=null;$('datei').textContent=d.datei;optionen($('profilvorlage'),Object.fromEntries(Object.entries(K.profilvorlagen||{}).map(([id,p])=>[id,p.titel])));$('vorlageuebernehmen').disabled=!Object.keys(K.profilvorlagen||{}).length;zeigen(D.aktiv);lernpfadBibliothek();$('editor').hidden=false;$('anmeldung').hidden=true;$('abmelden').hidden=false;melden(adminText('profiles_loaded','Profile geladen. Änderungen gelten nach dem Speichern.'));globalThis.KCBenutzer?.laden();globalThis.KCPipeline?.laden();globalThis.KCFreigaben?.laden();globalThis.KCNeuigkeiten?.laden()}
+async function laden(){await globalThis.KCSprache?.bereitstellen().catch(()=>null);const sprache=globalThis.KCSprache?.sprache();const pfad='/api/admin/katalog'+(sprache&&sprache!=='de'?'?sprache='+encodeURIComponent(sprache):'');const [d,k]=await Promise.all([api('/api/admin/profile'),api(pfad)]);D=d.konfiguration;K=k;revision=d.revision;aktuell=null;$('datei').textContent=d.datei;optionen($('profilvorlage'),Object.fromEntries(Object.entries(K.profilvorlagen||{}).map(([id,p])=>[id,p.titel])));$('vorlageuebernehmen').disabled=!Object.keys(K.profilvorlagen||{}).length;zeigen(D.aktiv);lernpfadBibliothek();$('editor').hidden=false;$('anmeldung').hidden=true;$('abmelden').hidden=false;melden(adminText('profiles_loaded','Profile geladen. Änderungen gelten nach dem Speichern.'));projektarchivLaden();globalThis.KCBenutzer?.laden();globalThis.KCPipeline?.laden();globalThis.KCFreigaben?.laden();globalThis.KCNeuigkeiten?.laden()}
 async function sicher(fn){try{await fn()}catch(e){melden(e.message,true)}}
 $('login').onsubmit=e=>{e.preventDefault();sicher(async()=>{await api('/api/admin/anmelden',{passwort:$('passwort').value});$('passwort').value='';await laden()})};
 $('abmelden').onclick=()=>sicher(async()=>{await api('/api/admin/abmelden',{});location.href='/'});

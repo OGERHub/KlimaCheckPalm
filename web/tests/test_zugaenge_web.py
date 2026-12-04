@@ -1,4 +1,4 @@
-"""Zugangsmodell 2 gegen echte ASGI-Anfragen (künstliche Zugänge; braucht FastAPI, läuft auf hal2)."""
+"""Zugangsmodell 2 gegen echte ASGI-Anfragen (künstliche Zugänge; braucht FastAPI)."""
 import asyncio
 import json
 import os
@@ -124,6 +124,19 @@ class ZugangsmodellZwei(unittest.TestCase):
         self.assertEqual(self.req('POST', '/api/anmelden',
                                   {**q, 'hinweise_gelesen': True}, cookie="kc_sprache=en")[0], 200)
         self.assertEqual(self.req('POST', '/api/anmelden', q, cookie="kc_sprache=de")[0], 200)
+
+    def test_datenschutz_fuer_eigene_instanz(self):
+        ordner = self.h.r / "datenschutz"
+        ordner.mkdir()
+        (ordner / "datenschutz.html").write_text("<p>Testbetreiber</p>")
+        englisch = ordner / "datenschutz.en.html"
+        with patch.dict(os.environ, {"KC_DATENSCHUTZ": str(ordner)}):
+            self.assertEqual(self.req("GET", "/datenschutz?sprache=en")[2], b"<p>Testbetreiber</p>")
+            alt = benutzer.hinweise_fassung()
+            englisch.write_text("<p>Test provider</p>")
+            self.assertEqual(self.req("GET", "/datenschutz?sprache=en")[2], b"<p>Test provider</p>")
+            self.assertNotEqual(benutzer.hinweise_fassung(), alt)
+            self.assertEqual(self.req("GET", "/datenschutz?sprache=de")[2], b"<p>Testbetreiber</p>")
 
     def test_sichtbarkeit_folgt_freigabe(self):
         c = self.anmelden('gruppe')

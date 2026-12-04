@@ -1,12 +1,12 @@
 # KlimaCheck im lokalen Netz: Server und Browser auf verschiedenen Rechnern
 
-Stand 14.11.2026, Version 0.9.18. Webserver und PALM laufen auf dem Rechenrechner (hal2); bedient wird
-im Browser eines beliebigen anderen Rechners im selben Netz. Technik: `web/starten.sh` (Adresse
+KlimaCheck 0.1.0 kann im lokalen Netz bereitgestellt werden.
+Webserver und PALM können auf demselben oder auf getrennten Rechnern laufen. Technik: `web/starten.sh` (Adresse
 `KC_HOST`), Zugangsschlüssel `KC_ZUGANG` (`web/klimacheck_web/zugang.py`). Kurzfassung in der
 [Anleitung](anleitung.md), Abschnitt 1.
 
 Ergänzung 17.11.2026: Der hier beschriebene LAN-Betrieb bleibt unverändert.
-Für den optionalen öffentlichen Tokenzugang hinter dem vorhandenen HTTPS-Tunnel
+Für den optionalen öffentlichen Tokenzugang hinter einem HTTPS-Proxy
 siehe [individuelle Zugangstokens](unterrichtsprofile.md#individuelle-zugangstokens).
 Dieser Modus wird ausdrücklich mit `KC_PUBLIC_MODE=1` eingeschaltet und benötigt
 die lokale Bindung `127.0.0.1`. Die bestehende Tunnelinstallation wurde bei der
@@ -34,7 +34,7 @@ mit künstlichen Schlüsseln: vollständiger isolierter Browserdurchlauf zur
 Cookie-Sitzung, persönliche Hinweisprüfung und URL-Übernahme. Keine reale
 Zugangskonfiguration verändert und kein produktiver Server neu gestartet.
 
-## Auf dem Server (hal2), einmalig
+## Auf dem Server (klimacheck-server), einmalig
 
 1. Zugangsschlüssel anlegen. `install/04_klimacheck.sh` schreibt die Umgebungsdatei neu, behält die Pfade
    und einen vorhandenen Schlüssel und erzeugt sonst einen neuen:
@@ -45,9 +45,8 @@ Zugangskonfiguration verändert und kein produktiver Server neu gestartet.
    ```
 
 2. Server für das Netz freigeben: in `~/.config/klimacheck/umgebung.sh` die Zeile
-   `# export KC_HOST=0.0.0.0` zu `export KC_HOST=0.0.0.0` machen. Ein erneuter Lauf von
-   `install/04_klimacheck.sh` setzt sie wieder auf den Kommentar zurück; dann wiederholen oder beim Start
-   `KC_HOST=0.0.0.0 web/starten.sh` schreiben.
+   `# export KC_HOST=0.0.0.0` zu `export KC_HOST=0.0.0.0` machen. Alternativ beim Start
+   `KC_HOST=0.0.0.0 web/starten.sh` setzen.
 
 3. Firewall, falls eine aktiv ist (`sudo ufw status`): Port 8008 nur für das lokale Netz öffnen, Netz
    anpassen:
@@ -56,7 +55,7 @@ Zugangskonfiguration verändert und kein produktiver Server neu gestartet.
    sudo ufw allow from 192.168.0.0/16 to any port 8008 proto tcp
    ```
 
-4. Adresse des Servers notieren: `hostname` (Name, z. B. `hal2`) und `hostname -I` (IP-Adressen), falls der
+4. Adresse des Servers notieren: `hostname` (Name, z. B. `klimacheck-server`) und `hostname -I` (IP-Adressen), falls der
    Name auf den anderen Rechnern nicht aufgelöst wird.
 
 ## Auf dem Server, bei jedem Start
@@ -65,7 +64,7 @@ Laufenden Server beenden (Strg+C im Terminal), dann:
 
 ```bash
 ~/dev/klimacheck/web/starten.sh
-# KlimaCheck: http://hal2:8008 (im lokalen Netz; Schlüssel: KC_ZUGANG in …; Firewall-Port 8008/tcp)
+# KlimaCheck: http://klimacheck-server:8008 (im lokalen Netz; Schlüssel: KC_ZUGANG in …; Firewall-Port 8008/tcp)
 ```
 
 Damit der Server weiterläuft, wenn das Terminal geschlossen wird: in `tmux` starten
@@ -77,7 +76,7 @@ Ohne Schlüssel startet `starten.sh` mit `KC_HOST=0.0.0.0` nicht und nennt den G
 
 ## Auf dem anderen Rechner
 
-1. Im Browser `http://hal2:8008` öffnen (oder `http://<IP>:8008`).
+1. Im Browser `http://klimacheck-server:8008` öffnen (oder `http://<IP>:8008`).
 2. Die Seite „Anmelden“ fragt nach dem Zugangsschlüssel; eingeben. Der Browser merkt sich die Anmeldung
    30 Tage (Cookie mit einem aus dem Schlüssel abgeleiteten Merkmal, nicht dem Schlüssel selbst).
 3. Arbeiten wie am Server. Unterschied: Im Log heißt „Im Editor öffnen“ hier „Herunterladen“; der
@@ -86,7 +85,7 @@ Ohne Schlüssel startet `starten.sh` mit `KC_HOST=0.0.0.0` nicht und nennt den G
 Prüfen ohne Browser, z. B. aus einem Skript:
 
 ```bash
-curl -H "X-KC-Zugang: <Schlüssel>" http://hal2:8008/api/health
+curl -H "X-KC-Zugang: <Schlüssel>" http://klimacheck-server:8008/api/health
 ```
 
 ## Was man wissen sollte
@@ -105,21 +104,17 @@ curl -H "X-KC-Zugang: <Schlüssel>" http://hal2:8008/api/health
 - Am Server selbst (`http://127.0.0.1:8008`) braucht es keinen LAN-Schlüssel. Für Adminaktionen
   bleibt das gesonderte Adminpasswort erforderlich.
 
-## Uni-Netz über VPN (Befund 15.11.2026)
+## Betreiberangaben für die eigene Installation
 
-hal2 hängt im WLAN (`wlo1`, 192.168.8.x) und über das VPN der Universität im Uni-Netz (`tun0`, 137.248.x; die
-Adresse kann mit jeder VPN-Verbindung wechseln, `ip -4 addr show tun0`). Das Uni-Netz lässt Verbindungen zu einem
-VPN-Client nur zu, wenn auch der aufrufende Rechner im VPN ist. Rechner ohne VPN erreichen hal2 nicht, auch
-wenn der Server auf `0.0.0.0` lauscht und auf hal2 keine Firewall aktiv ist. Also:
+Hinterlege die Hinweise für deinen Betrieb als HTML-Dateien in einem lokalen Ordner.
+Setze `KC_DATENSCHUTZ` in der Umgebung des Webdienstes auf diesen Ordner.
+`datenschutz.html` enthält die deutsche Fassung. Optional enthält
+`datenschutz.en.html` die englische Fassung. Die Anmeldeseite und die Kenntnisnahme verwenden diese Dateien.
+Weitere Betreiberangaben für die Oberfläche stehen in der JSON-Datei `KC_IMPRESSUM`.
 
-- im selben WLAN: `http://<wlo1-Adresse>:8008`;
-- aus dem Uni-Netz: beide Rechner im VPN, dann `http://<tun0-Adresse>:8008`;
-- Dauerbetrieb für andere: feste Adresse für hal2 im Institutsnetz (Frage an das HRZ), keine Portweiterleitung
-  (unverschlüsseltes HTTP mit gemeinsamem Schlüssel).
-
-Ohne aktive Firewall (`sudo ufw status`: inactive) erreicht jeder den Server, der hal2 erreicht. Für längeren
-Betrieb ufw einschalten und Port 8008 nur für die gewollten Netze öffnen (vorher `sudo ufw allow ssh`, falls
-hal2 per ssh bedient wird).
+```bash
+export KC_DATENSCHUTZ="$HOME/.config/klimacheck/datenschutz"
+```
 
 ## Schutz hinter dem Tunnel (21.11.2026)
 
@@ -156,11 +151,11 @@ verlangt öffentlich HTTPS und Konten statt eines gemeinsamen Schlüssels über 
 
 | Weg | Passt für |
 | --- | --- |
-| Mesh-VPN (WireGuard-basiert), App auf hal2 und jedem Client | kleines festes Team; KlimaCheck unverändert |
-| Tunnel von hal2 zu einem gemieteten Server mit HTTPS und Anmeldung | breiter Zugang; braucht Konten in KlimaCheck |
+| Mesh-VPN (WireGuard-basiert), App auf klimacheck-server und jedem Client | kleines festes Team; KlimaCheck unverändert |
+| Tunnel von klimacheck-server zu einem gemieteten Server mit HTTPS und Anmeldung | breiter Zugang; braucht Konten in KlimaCheck |
 | Tunnel-Dienst eines Anbieters | schnell; Verkehr über den Anbieter, Datenschutz prüfen |
 | Ergebnisse (Schicht 2, [Ablage](../../ablage.md)) statisch spiegeln | nur Lesen und Herunterladen |
-| Weboberfläche auf einer VM im Rechenzentrum, Rechnen auf hal2 | Dauerbetrieb; wieder HRZ |
+| Weboberfläche auf einer VM im Rechenzentrum, Rechnen auf klimacheck-server | Dauerbetrieb; wieder HRZ |
 
 Vorschlag: Mesh-VPN für das Team plus statische Spiegelung; öffentlicher Zugang (Schulklassen) als eigenes
 Vorhaben mit HTTPS, Konten, Rollen und Datenschutzkonzept.
@@ -170,7 +165,7 @@ Vorhaben mit HTTPS, Konten, Rollen und Datenschutzkonzept.
 | Beobachtung | Ursache, Abhilfe |
 | --- | --- |
 | Browser erreicht den Server nicht (Zeitüberschreitung) | `KC_HOST` nicht gesetzt (Startmeldung nennt „nur dieser Rechner“) oder Firewall; Schritte 2 und 3 |
-| Name `hal2` unbekannt | IP-Adresse aus `hostname -I` verwenden |
+| Name `klimacheck-server` unbekannt | IP-Adresse aus `hostname -I` verwenden |
 | „Zugangsschlüssel falsch“ | Schlüssel aus `umgebung.sh` genau übernehmen; nach einer Änderung Server neu starten |
 | „Auf dem Server ist kein Zugangsschlüssel gesetzt“ | Server ohne `KC_ZUGANG` gestartet; Schritt 1, Neustart |
 | Nach Neustart erneut Anmeldung verlangt | Schlüssel wurde geändert; neu anmelden |
@@ -182,8 +177,7 @@ Sicherheitsprüfung und tatsächliche Inbetriebnahme sind getrennte offene Arbei
 Die folgenden administrativen Befehle beschreiben die manuelle Betreiberaufgabe,
 keine Freigabe für Agenten. Für Agenten gilt generell: keine Rechteerhöhung,
 keine privilegierte Verfügbarkeitsprobe und keine Aufforderung zur Passworteingabe
-([Arbeitsregeln](../../../AGENTS.md#arbeitsweise)). Vorfall und offene Threaddiagnose
-stehen in der [Arbeitsfortsetzung](../../arbeitsfortsetzung.md).
+([Arbeitsregeln](../../../AGENTS.md#arbeitsweise)).
 
 ### Gemeinsame Dienstbefehle
 
@@ -191,7 +185,7 @@ Im Repository als normaler Nutzer ausführen; das Skript fordert `sudo` nur für
 die notwendigen Systemdienstaktionen an:
 
 ```bash
-cd /home/creu/dev/klimacheck
+# Im KlimaCheck-Checkout
 bash scripts/dienste.sh status
 bash scripts/dienste.sh start
 bash scripts/dienste.sh stop
@@ -342,3 +336,14 @@ ein bestehender Nutzer-Manager beziehungsweise ausdrücklich eingerichtetes
 `loginctl enable-linger creu` erforderlich. Dies ist eine eigene Betriebsfreigabe.
 Zum gezielten Pausieren der Automatik die jeweiligen Timer stoppen; die beiden
 eigentlichen Dienste und PALM-Läufe bleiben dabei weiter aktiv.
+
+
+### Vorlagen und bestehende Installationshinweise
+
+Neutrale HTML-Vorlagen liegen unter
+[install/vorlagen/datenschutz.html](../../../install/vorlagen/datenschutz.html) und
+[install/vorlagen/datenschutz.en.html](../../../install/vorlagen/datenschutz.en.html).
+Der Betreiber ergänzt seine Angaben in eigenen Dateien unter `KC_DATENSCHUTZ`.
+Im internen Entwicklungsbestand bleiben die bisherigen installationsspezifischen
+Hinweise erhalten; der Abgleich ersetzt sie nicht durch die neutralen Vorlagen.
+Die Veröffentlichungskopie liefert die allgemeinen Hinweise aus.

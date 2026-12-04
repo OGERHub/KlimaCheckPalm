@@ -1,0 +1,16 @@
+{
+  "quellen": {
+    "Bericht.de.md": "bfbe0a6da8c3c47b74283304df6341ce85a37dc001d756041e58e6c31160e435",
+    "Bericht.md": "1ea7429fd67416068b698c749078271deb089732b73cb8012400be172a6f3b59",
+    "figures/daytime-cycle.pdf": "10bc3a9a92c8f17add79c70a7c5837d8b9fea80a6df8153a4c71e4e6da4df28a",
+    "figures/de/daytime-cycle.pdf": "92bd6f1edc0e62e8d3af819bc9e1fbdc5d8b4c8031bcb29cf94b7c57c7b00230",
+    "figures/de/surface-comparison.pdf": "48343c7c8b0a6dc5b69a8e4d201561d48fc80ecc4a934ae4471babebd2859a53",
+    "figures/de/workflow.pdf": "09236e44675c822cf5a11b07287106cc06c9225f6d81195f5c1c2511568d5278",
+    "figures/surface-comparison.pdf": "532f0e9b9d8611b9b383fc32e1925a6eef8be88826b6b9283bdbea2a7f6c5073",
+    "figures/workflow.pdf": "7c03bd3656db174428e9865c1810556acebcecc9f7ceb4e8ae11f1ee862dee15"
+  },
+  "pdfs": {
+    "KlimaCheck-0.1.0-Methodenbericht-Entwurf.pdf": "bf548c98dec55474f15d8aaf3a168fb6f2d8da536d762ce47cd3a7d0e0d1c6d2",
+    "KlimaCheck-0.1.0-Methods-Report-Draft.pdf": "03214ba20535738050eba4afa0cea270018b59b74ed415efc6cb7d78dcc244b9"
+  }
+}

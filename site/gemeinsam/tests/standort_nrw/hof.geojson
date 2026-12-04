@@ -1,0 +1,47 @@
+{
+  "type": "FeatureCollection",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "EPSG:25832"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Testhof",
+        "quelle": "synthetisch",
+        "pruefstatus": "Test",
+        "notiz": "140 × 100 m"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              350050.25,
+              5640050.25
+            ],
+            [
+              350190.25,
+              5640050.25
+            ],
+            [
+              350190.25,
+              5640150.25
+            ],
+            [
+              350050.25,
+              5640150.25
+            ],
+            [
+              350050.25,
+              5640050.25
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

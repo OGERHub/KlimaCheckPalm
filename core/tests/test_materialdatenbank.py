@@ -6,6 +6,7 @@ Diese Tests greifen nicht selbst auf Installationen oder Projektdaten zu.
 import json
 import copy
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -58,6 +59,7 @@ class Materialdatenbank(unittest.TestCase):
         self.assertTrue(mat["dichte"]["vorherige_angaben"])
         self.assertTrue(any("material_quellen.csv" in b["quelle"] for b in mat["dichte"]["belege"]))
 
+    @nur_lokal
     def test_aufbau_waermewiderstand_beim_halbieren_erhalten(self):
         # Bestehende 3->4-Regel muss Widerstand und Waermespeicher identisch erhalten.
         found=0
@@ -221,6 +223,18 @@ class Leseregeln(unittest.TestCase):
 
 class OffenerTeil(unittest.TestCase):
     """Der versionierte Teil enthält keine ENVI-met-Datenbankinhalte (Entscheidung 21.11.2026)."""
+
+    def test_quellenbelege_ohne_rechnerpfade(self):
+        for quelle in OFFEN["quellen"].values():
+            self.assertNotIn("lesepfad", quelle)
+        with tempfile.TemporaryDirectory() as tmp:
+            wurzel = Path(tmp)
+            quelle = wurzel / "quelle.txt"
+            quelle.write_text("Referenz")
+            db = extraction.Database()
+            ident = db.source(quelle, family="palm", root=wurzel)
+            self.assertEqual(db.sources[ident]["pfad"], "quelle.txt")
+            self.assertNotIn("lesepfad", db.sources[ident])
 
     def test_keine_envimet_eintraege_quellen_oder_werte(self):
         text=(REPO/"core/klimacheck_core/materialdatenbank.json").read_text()

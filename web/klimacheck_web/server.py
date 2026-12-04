@@ -31,7 +31,7 @@ from klimacheck_core.meldungen import Laufzeitfehler, Meldung
 from klimacheck_core.ressourcen import SPEICHERHINWEIS
 from klimacheck_core.standort import lage_synthetisch
 
-VERSION = "1.1.0"
+VERSION = "0.1.0"
 app = FastAPI(title=f"KlimaCheck Web {VERSION}")
 sp = Speicher()
 if sp.k.rolle == "rechner":
@@ -736,8 +736,9 @@ def eigener_zugang_loeschen(request: Request):
 @app.get("/datenschutz")
 def datenschutz_seite(request: Request, sprache: str | None = None):
     code = _sprache_aus_cookie(request) if sprache is None else _gepruefte_sprache(sprache)
-    lokal = STATIC / f"datenschutz.{code}.html"
-    datei = lokal if lokal.is_file() else STATIC / "datenschutz.html"
+    datei = benutzer.datenschutz_datei(code)
+    if not datei.is_file():
+        return Response(status_code=503, headers={"Cache-Control": "no-store"})
     return FileResponse(datei, media_type="text/html", headers={"Cache-Control": "no-store"})
 
 
@@ -1361,9 +1362,33 @@ def gattungen(sprache: Oberflaechensprache = "de"):
     return _fehler(lesen)
 
 
+class ProjektArchiv(BaseModel):
+    projekt: str
+    archiviert: StrictBool
+
+
+def _mit_projektarchiv(standorte):
+    archiv = sp.projektarchiv()
+    return [{**ort, "archiviert": ort["id"] in archiv} for ort in standorte]
+
+
+@app.get("/api/admin/projektarchiv")
+def admin_projektarchiv():
+    return _fehler(lambda: _mit_projektarchiv(sp.standorte()))
+
+
+@app.post("/api/admin/projektarchiv")
+def admin_projekt_archivieren(q: ProjektArchiv):
+    def speichern():
+        sp.projekt_archivieren(q.projekt, q.archiviert)
+        return _mit_projektarchiv(sp.standorte())
+    return _fehler(speichern)
+
+
 @app.get("/api/standorte")
 def standorte():
-    liste = _sichtbar(sp.standorte(), "projekte", "id")
+    sichtbar = _sichtbar(sp.standorte(), "projekte", "id")
+    liste = _fehler(lambda: _mit_projektarchiv(sichtbar))
     d = profile.ORDNUNG.get() or {}
     a = profile.AKTEUR.get() or {}
     if benutzer.modell2(d) and not a.get("admin") and (z := za.nach_id(d, a.get("id"))):

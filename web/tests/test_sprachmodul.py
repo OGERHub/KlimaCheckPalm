@@ -1,10 +1,4 @@
-"""Sprachmodul (ADR 0005, docs/i18n/sprachmodul-plan.md): Grammatik, Rückfall, Abdeckung von Schicht 4, Inventarskript.
-
-Grammatik und Rückfall sind in klimacheck_web/sprachmodul.py festgelegt; die Tests prüfen die Sprachdateien und die
-Ausgabe gegen dieselbe Funktion. Die Abdeckung bildet jede 1.0-Kennung über die im Bogen festgelegte Zuordnung auf
-ihren 1.1-Schlüssel ab und vergleicht die Texte einzeln.
-"""
-import csv
+"""Aktuelle Sprachkataloge, Wertelisten, Quellcode-Meldungen und Darstellung prüfen."""
 import json
 import re
 import sys
@@ -18,16 +12,14 @@ from unittest.mock import patch
 WEB = Path(__file__).resolve().parents[1]
 PAKET = WEB / "klimacheck_web"
 I18N = PAKET / "i18n"
-BOGEN = WEB.parent / "docs/i18n/sprachmodul-1-wertelisten.md"
 SCHLUESSEL = re.compile(r"^[a-z_]+(\.[A-Za-z0-9_:\-]+)+$")
 sys.path.insert(0, str(WEB))
 sys.path.insert(0, str(WEB.parent / "scripts"))
 from klimacheck_web import sprachmodul as sm, wertelisten  # noqa: E402
-import sprachmodul_schicht4 as s4  # noqa: E402
 import seitentexte  # noqa: E402
 import meldungscodes as mc  # noqa: E402
 
-# Festlegungen aus dem Bogen Schicht 4 (Abschnitt A)
+# Gruppen der aktuell ausgelieferten Ergebnisgrößen
 GRUPPEN = {"Komfort": "comfort", "Luft": "air", "Oberfläche": "surface", "Strahlung": "radiation",
            "Energiebilanz": "energy_balance"}
 VARIANTEN = {"quantity.variant.radiation_model_spinup", "quantity.variant.surface_mode_prescribed_air",
@@ -220,13 +212,12 @@ class Sprachdateien(unittest.TestCase):
                                      self.de[fehlend[0]].format_map({n: "x" for n in sm.platzhalter(self.de[fehlend[0]])}))
 
 
-class Schicht4Abdeckung(unittest.TestCase):
-    """Jede 1.0-Kennung über die festgelegte Zuordnung auf ihren 1.1-Schlüssel; Texte einzeln verglichen."""
+class WertelistenAbdeckung(unittest.TestCase):
+    """Kataloge direkt gegen die aktuellen Fachdateien und Wertelisten prüfen."""
 
     @classmethod
     def setUpClass(cls):
         cls.de = sm._lade(I18N / "de.json")
-        cls.zu = s4.zuordnungen(BOGEN.read_text(encoding="utf-8"))
 
     def test_groessen(self):
         g = json.loads((PAKET / "groessen.json").read_text(encoding="utf-8"))["groessen"]
@@ -253,11 +244,10 @@ class Schicht4Abdeckung(unittest.TestCase):
 
     def test_felder(self):
         p = json.loads((PAKET / "parameter.json").read_text(encoding="utf-8"))["felder"]
-        self.assertEqual(set(self.zu["B"]), set(p))
-        self.assertEqual(len(set(self.zu["B"].values())), len(p))                 # keine zwei Felder auf einen Schlüssel
-        for alt, neu in self.zu["B"].items():
+        zuordnung = {name: feld["text_key"] for name, feld in p.items()}
+        self.assertEqual(len(set(zuordnung.values())), len(p))
+        for alt, neu in zuordnung.items():
             with self.subTest(feld=alt):
-                self.assertEqual(p[alt]["text_key"], neu)
                 self.assertEqual(self.de[f"{neu}.title"], p[alt]["titel"])
                 self.assertEqual(self.de[f"{neu}.short"], p[alt]["kurz"])
                 self.assertEqual(self.de[f"{neu}.text"], p[alt]["text"])
@@ -271,19 +261,18 @@ class Schicht4Abdeckung(unittest.TestCase):
         for gruppe, quelle, ausgabe in (("Recht", profile.RECHTE, wertelisten.RECHTE),
                                        ("Werkzeug", profile.WERKZEUGE, wertelisten.WERKZEUGE),
                                        ("Auswertung", profile.AUSWERTUNGEN, wertelisten.AUSWERTUNGEN)):
-            self.assertEqual(ausgabe, {code: key for (typ, code), key in self.zu["C"].items() if typ == gruppe})
+            self.assertEqual(set(ausgabe), set(quelle))
             self.assertEqual(wertelisten.beschriftungen(ausgabe, "de"), quelle)
             for code, text in quelle.items():
                 with self.subTest(gruppe=gruppe, code=code):
-                    self.assertEqual(self.de[self.zu["C"][(gruppe, code)]], text)
-            self.assertEqual(len([1 for g, _ in self.zu["C"] if g == gruppe]), len(quelle))
+                    self.assertEqual(self.de[ausgabe[code]], text)
 
     def test_materiallabels(self):
-        self.assertEqual(wertelisten.MATERIALIEN, self.zu["E"])
-        werte = s4.schluessel_aus_bogen(BOGEN.read_text(encoding="utf-8"))
-        for name, key in self.zu["E"].items():
+        for name, key in wertelisten.MATERIALIEN.items():
             with self.subTest(material=name):
-                self.assertEqual(wertelisten.materialname(name, "de"), werte[key])
+                self.assertIn(key, self.de)
+                self.assertIn(key, sm.laden("en"))
+                self.assertEqual(wertelisten.materialname(name, "de"), self.de[key])
         self.assertEqual(wertelisten.materialname("granit_parktasche", "en"), "Granite parking bay")
         self.assertEqual(wertelisten.materialname("fremde_kennung", "en"), "fremde_kennung")
 
@@ -296,173 +285,32 @@ class Schicht4Abdeckung(unittest.TestCase):
         self.assertEqual(wertelisten.baumname("Cercidiphyllum", "en"), "Katsura")
         self.assertIsNone(wertelisten.baumname("FremdeGattung", "en"))
 
-    def test_synchron_mit_bogen(self):
-        import subprocess
-        r = subprocess.run([sys.executable, str(WEB.parent / "scripts" / "sprachmodul_schicht4.py"), "--check"],
-                           capture_output=True, text=True)
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-
-
 class Meldungscodes(unittest.TestCase):
-    """Gesamtkontrolle der Prüfbögen (scripts/meldungscodes.py): Verträge, Schreibweise, Pfade, Abdeckung."""
+    def test_aktueller_quellcode_und_kataloge(self):
+        codes, befunde = mc.pruefen()
+        self.assertGreater(len(codes), 300)
+        self.assertEqual(befunde, [])
 
-    def test_boegen_widerspruchsfrei_und_vollstaendig(self):
-        import subprocess
-        for option in ("--check", "--abdeckung"):
-            r = subprocess.run([sys.executable, str(WEB.parent / "scripts" / "meldungscodes.py"), option],
-                               capture_output=True, text=True)
-            self.assertEqual(r.returncode, 0, option + "\n" + r.stdout + r.stderr)
+    def probe(self, quelle, kataloge):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "probe.py"
+            p.write_text(quelle, encoding="utf-8")
+            return mc.pruefen([p], kataloge)[1]
 
-    def test_katalog_verlangt_beide_texte_und_den_oeffentlichen_vertrag(self):
-        code = "msg.common.out_of_range"
-        stelle = mc.Zuordnung(bogen="test", zeile=1, oeffentlich=frozenset({"field"}))
-        vertrag = {code: [stelle]}
-        de = {code: "{field}: außerhalb des Bereichs"}
-        for en, status, text in (
-            ({}, 1, "Text fehlt (en)"),
-            ({code: "Outside the range"}, 1, "Parameter weichen ab (en)"),
-            ({code: "{field}: outside the range"}, 0, "1 von 1 Meldungscodes"),
-        ):
-            with self.subTest(en=en), patch.object(sm, "laden", side_effect={"de": de, "en": en}.__getitem__), \
-                    redirect_stdout(StringIO()) as ausgabe:
-                self.assertEqual(mc.katalogpruefung(vertrag, []), status)
-                self.assertIn(text, ausgabe.getvalue())
+    def test_fehlende_uebersetzung_und_parameter_erkennen(self):
+        code = "msg.probe.test"
+        quelle = 'raise Meldung("msg.probe.test", "Text", wert=1)'
+        self.assertTrue(self.probe(quelle, {"de": {code: "{wert}"}, "en": {}}))
+        self.assertTrue(self.probe(quelle, {"de": {code: "{feld}"}, "en": {code: "{feld}"}}))
+        self.assertTrue(self.probe(quelle, {"de": {code: "{wert}"}, "en": {code: "{anderes}"}}))
+        self.assertEqual(self.probe(quelle, {"de": {code: "{wert}"}, "en": {code: "{wert}"}}), [])
 
-    def test_exportierte_parametervertraege(self):
-        import subprocess
-        with tempfile.TemporaryDirectory() as t:
-            export = Path(t) / "meldungscodes.csv"
-            r = subprocess.run([sys.executable, str(WEB.parent / "scripts/meldungscodes.py"), "--csv", str(export)],
-                               capture_output=True, text=True)
-            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-            self.assertEqual(export.read_bytes(), (WEB.parent / "docs/i18n/meldungscodes.csv").read_bytes())
-            with export.open(encoding="utf-8", newline="") as f:
-                vertraege = {z["code"]: (z["parameter"], z["nur_protokoll"]) for z in csv.DictReader(f)}
-        self.assertFalse([c for c, v in vertraege.items() if "?" in v])
-        erwartet = {
-            "msg.access.history_file_invalid": ("", "diagnostic_detail"),
-            "msg.access.history_read_failed": ("", "error"),
-            "msg.access.history_write_failed": ("", "error"),
-            "msg.case_build.material_db_ids_in_both_parts": ("id_count ids", ""),
-            "msg.case_build.roughness_limited_unchanged": ("cell_count dz_m limit_m vegetation_type z0_m z0_palm_m", ""),
-            "msg.common.internal_error": ("", "diagnostic_detail"),
-            "msg.common.text_required": ("field", ""),
-            "msg.teaching_profile.file_invalid": ("", "diagnostic_detail"),
-            "msg.teaching_profile.save_request_invalid": ("", "diagnostic_detail"),
-        }
-        for code, vertrag in erwartet.items():
-            with self.subTest(code=code):
-                self.assertEqual(vertraege[code], vertrag)
-
-    def test_gegenbeispiele(self):
-        """Die Prüfung findet, wofür sie da ist (Befunde der Durchsicht vom 22.11.2026)."""
-        import meldungscodes as m
-        bogen = """# Probe
-Gelesen: `web/klimacheck_web/beispiel.py`.
-
-## A. Beispiel (`beispiel.py`)
-
-| Z. | Text heute | Schlüssel | Parameter | OK? |
-|---:|---|---|---|---|
-| 10 | a | `msg.probe.leer_und_voll` | `field` | |
-| 11 | b | `msg.probe.leer_und_voll` | – | |
-| 12 | c | `msg.probe.protokoll` | `case_id` | |
-| 13 | d | `msg.probe.protokoll` | `case_id`; `path` nur Protokoll | |
-| 14 | e | `msg.Test.bad` | – | |
-| 15 | f | weder Code noch Behandlung | – | |
-| 16 | g | `msg.probe.oeffentlicher_pfad` | `path` | |
-| 17 | h | `msg.probe.eigen` (nicht `msg.probe.fremd`) | – | |
-| 18 | i | entfällt (Werkzeug) | – | |
-| 19 | Alter Text: „Die Auswahl entfällt“ | Behandlung offen | – | |
-| 20 | j | `msg.probe.verweis` | wie Z. 10 | |
-
-Querverweis im Text: `beispiel.py` Z. 999.
-"""
-        inventar = "datei,zeile,funktion,schicht,verwendung,dict_schluessel,platzhalter,vorlage,gruppe\n" + "".join(
-            f"web/klimacheck_web/beispiel.py,{n},f,2,raise ValueError,,,x,meldung\n"
-            for n in (10, 11, 14, 15, 18, 19, 999))
-        with tempfile.TemporaryDirectory() as t:
-            b_pfad, i_pfad = Path(t) / "sprachmodul-2-probe.md", Path(t) / "meldungsliste.csv"
-            b_pfad.write_text(bogen, encoding="utf-8")
-            i_pfad.write_text(inventar, encoding="utf-8")
-            abdeckung = StringIO()
-            with patch.object(m, "BOEGEN", [b_pfad]), patch.object(m, "INVENTAR", i_pfad):
-                zo, befunde = m.lesen()
-                je = m.pruefen(zo, befunde)
-                with patch.object(sys, "argv", ["meldungscodes.py", "--abdeckung"]), redirect_stdout(abdeckung):
-                    self.assertEqual(m.main(), 1)
-        text = "\n".join(befunde)
-        self.assertIn("Vertrag verschieden: msg.probe.leer_und_voll", text)       # leerer gegen nicht leeren Vertrag
-        self.assertIn("Vertrag verschieden: msg.probe.protokoll", text)           # Protokollparameter verschieden
-        self.assertIn("Schreibweise: msg.Test.bad", text)                         # falsche Schreibweise sichtbar
-        self.assertIn("ohne Code und ohne Behandlung", text)
-        self.assertIn("öffentlicher Parameter path", text)
-        self.assertIn("Parametervertrag fehlt: msg.probe.verweis", text)
-        self.assertIn("msg.probe.eigen", je)
-        self.assertNotIn("msg.probe.fremd", je)                                   # Abgrenzung zählt nicht
-        self.assertEqual(abdeckung.getvalue().splitlines(), [
-            *(f"web/klimacheck_web/beispiel.py:{n}  x" for n in (14, 15, 19, 999)),
-            "4 Meldungsstellen ohne Zuordnung",
-        ])
-
-
-class Meldungsliste(unittest.TestCase):
-    """scripts/meldungsliste.py: Befunde der Durchsicht (22.11.2026) als Regressionstest."""
-
-    @classmethod
-    def setUpClass(cls):
-        import meldungsliste
-        cls.m = meldungsliste
-
-    def scan(self, quelltext):
-        with tempfile.TemporaryDirectory() as t:
-            p = Path(t) / "probe.py"
-            p.write_text(quelltext, encoding="utf-8")
-            alt = self.m.DATEIEN, self.m.ROOT
-            self.m.DATEIEN, self.m.ROOT = [p], Path(t)
-            try:
-                return {z["vorlage"]: z for z in self.m.scan()}
-            finally:
-                self.m.DATEIEN, self.m.ROOT = alt
-
-    def test_aufruf_ohne_objekt_und_kurzer_fehlertext(self):
-        z = self.scan('add("Eine Meldung")\nraise ValueError("Zu kurz")\n')
-        self.assertEqual(z["Eine Meldung"]["verwendung"], "aufruf add")
-        self.assertEqual(z["Zu kurz"]["verwendung"], "raise ValueError")
-
-    def test_format_und_umwandlung_bleiben_im_inventar(self):
-        z = self.scan('x = []\nx.append(f"Wert {v:.2f} und {w!r} für die Fläche")\n')
-        self.assertIn("Wert {v:.2f} und {w!r} für die Fläche", z)
-
-    def test_literale_klammern_kein_platzhalter(self):
-        rx = self.m.muster("Code {{code}} fehlt: {name}")
-        self.assertTrue(rx.match("Code {code} fehlt: abc"))
-        self.assertFalse(rx.match("Code X fehlt: abc"))
-
-    def test_migration_nur_im_meldungsfeld(self):
-        e = [{"datei": "core/klimacheck_core/ablegen.py", "zeile": 1, "vorlage": "Abgelegt am {tag} in {ordner}"},
-             {"datei": "core/klimacheck_core/ablegen.py", "zeile": 2, "vorlage": "Abgelegt am {tag} in Ordner {x}"},
-             {"datei": "core/klimacheck_core/ablegen.py", "zeile": 3, "vorlage": "Kein Ordner für {fall} gefunden"},
-             {"datei": "core/klimacheck_core/anders.py", "zeile": 4, "vorlage": "Nicht abgelegt wegen {grund}"}]
-        dateien = [("ablage.json", {"hinweis": "Kein Ordner für kc_1 gefunden"}),             # eindeutig (Z. 3)
-                   ("ablage.json", {"hinweis": "Abgelegt am heute in Ordner a"}),             # Z. 1 und 2: mehrdeutig
-                   ("ablage.json", {"hinweis": "Nicht abgelegt wegen Platzmangel"}),          # anderer Erzeuger
-                   ("ablage.json", {"notiz": "Kein Ordner für kc_2 gefunden"}),               # falscher Pfad
-                   ("paket.json", {"hinweis": "Kein Ordner für kc_3 gefunden"})]              # falsche Datei
-        with tempfile.TemporaryDirectory() as t:
-            for i, (name, inhalt) in enumerate(dateien):
-                d = Path(t) / f"p{i}"
-                d.mkdir()
-                (d / name).write_text(json.dumps(inhalt), encoding="utf-8")
-            _, zuordnung = self.m.daten_zaehlen(e, Path(t))
-        self.assertEqual(set(zuordnung), set(self.m.MIGRATION))
-        z = zuordnung[("ablage.json", "hinweis")]
-        self.assertEqual(z["gesamt"], 3)                                             # nur ablage.json → hinweis
-        self.assertEqual(z["eindeutig"], 1)
-        self.assertEqual(z["mehrdeutig (legacy_text)"], 1)
-        self.assertEqual(z["ohne Vorlage (legacy_text)"], 1)
-        self.assertEqual(sum(zuordnung[("*_fall.json", "palm_anpassungen[]")].values()), 0)
-
+    def test_sammelmeldungen_dynamische_werte_und_falsche_codes(self):
+        code = "msg.probe.test"
+        kataloge = {s: {code: "{findings}"} for s in ("de", "en")}
+        self.assertEqual(self.probe('sammelmeldung("msg.probe.test", "Befunde", befunde)', kataloge), [])
+        self.assertTrue(self.probe('Meldung("msg.Test.bad", "Text")', kataloge))
+        self.assertTrue(self.probe('Meldung("msg.probe.fehlt", "Text")', kataloge))
 
 
 class Oberflaeche(unittest.TestCase):

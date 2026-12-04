@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 
 from klimacheck_core.meldungen import Meldung
 
-from . import profile
+from . import profile, sprachmodul
 from . import zugaenge as za
 from .zugang import ANMELDEKOPF
 
@@ -59,12 +59,26 @@ def registrierungsdaten(email, alias):
 DATENSCHUTZ = Path(__file__).with_name("static") / "datenschutz.html"
 
 
+def datenschutz_datei(sprache: str) -> Path:
+    """Liefere die Hinweise der Instanz, mit Rückfall auf ihre deutsche Fassung."""
+    ordner = os.environ.get("KC_DATENSCHUTZ")
+    deutsch = Path(ordner).expanduser() / DATENSCHUTZ.name if ordner else DATENSCHUTZ
+    if sprache != sprachmodul.RUECKFALL and sprache in sprachmodul.sprachen():
+        uebersetzung = deutsch.with_name(f"datenschutz.{sprache}.html")
+        if uebersetzung.is_file():
+            return uebersetzung
+    return deutsch
+
+
 def hinweise_fassung() -> str:
-    """Fassung der Datenschutzhinweise: Prüfsumme der ausgelieferten Seite (ändert sich nur mit ihrem Inhalt)."""
-    try:
-        return hashlib.sha256(DATENSCHUTZ.read_bytes()).hexdigest()[:16]
-    except OSError:
-        return "fehlt"
+    """Alle ausgelieferten Sprachfassungen bestimmen die Kenntnisnahme."""
+    pruefsumme = hashlib.sha256()
+    for pfad in dict.fromkeys(datenschutz_datei(sprache) for sprache in sprachmodul.sprachen()):
+        try:
+            pruefsumme.update(hashlib.sha256(pfad.read_bytes()).digest())
+        except OSError:
+            return "fehlt"
+    return pruefsumme.hexdigest()[:16]
 
 
 def hinweise_eintrag_gueltig(h) -> bool:

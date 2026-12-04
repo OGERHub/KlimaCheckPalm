@@ -1,0 +1,8 @@
+{
+  "name": "synthetischer_nrw_teststandort",
+  "titel": "Synthetischer NRW-Teststandort",
+  "land": "NRW",
+  "gpkg": "data/test_kartierung.gpkg",
+  "hof": "hof.geojson",
+  "puffer_m": 50.0
+}

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -29,7 +30,8 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "core"))
 from klimacheck_core.standort import Standort, schreibe_paket  # noqa: E402
 
-GEOMETRIE = REPO / "legacy" / "klimacheck-v0.8" / "app" / "geometry.json"
+GEOMETRIE = Path(os.environ.get("KC_LEGACY_GEOMETRIE") or
+                REPO / "legacy/klimacheck-v0.8/app/geometry.json").expanduser()
 BODEN = {"Pflaster": 6, "Asphalt": 4, "Rasen": 3, "none": 3}
 LEGACY_GEBAEUDETYP = 2
 

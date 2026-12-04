@@ -39,3 +39,6 @@ benutzer_history.json.*
 *.TIFF
 # Lokale Volltextsammlung, nicht zur Veröffentlichung
 /docs/literatur/participation_references.tar.gz
+
+# Persönliche Sitzungsprotokolle sind kein Code-Bestandteil
+codex-session-*.md

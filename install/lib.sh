@@ -17,7 +17,7 @@ lade_umgebung() {
   for var in KC_REPO KC_ROLLE KC_DEV KC_PALM_SRC KC_PALM_BUILD KC_PALM_ARBEIT KC_JOBS \
              KC_PMETEO KC_PMETEO_VENV KC_PALM_CSD KC_DATEN KC_VENV KC_KERNE KC_KNOTENSCHLUESSEL \
              KC_PAKETE KC_SZENARIEN KC_BATCHES KC_PROTOKOLL KC_HOST KC_PORT \
-             KC_BENUTZER KC_PUBLIC_MODE KC_ZUGANG KC_SITZUNG_SCHLUESSEL KC_SPRACHE; do
+             KC_BENUTZER KC_PUBLIC_MODE KC_DATENSCHUTZ KC_ZUGANG KC_SITZUNG_SCHLUESSEL KC_SPRACHE; do
     if [ -v "$var" ]; then vorgaben[$var]=${!var}; fi
   done
   unset KC_ROLLE KC_DATEN
@@ -38,7 +38,7 @@ install_vorgaben() {
   KC_REPO="${KC_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
   PALM_VERSION="25.10.1"
   PALM_COMMIT="d0c15822d0c60a665445286b3036ac04eef7a3d6"
-  PALM_SHA256="f3e79509b76f9cd194fa5ab5e89db0cc79dd0f2f9e4c7ffa4cbaf5afefdff825"   # Archiv, gemessen auf hal2 2026-11-11
+  PALM_SHA256="f3e79509b76f9cd194fa5ab5e89db0cc79dd0f2f9e4c7ffa4cbaf5afefdff825"   # Archiv-Prüfsumme, 2026-11-11
   PALM_URL="https://gitlab.palm-model.org/releases/palm_model_system/-/archive/${PALM_COMMIT}/palm_model_system-${PALM_COMMIT}.tar.gz"
 
   KC_DEV="${KC_DEV:-$HOME/dev}"

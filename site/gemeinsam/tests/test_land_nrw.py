@@ -1,3 +1,4 @@
+import os
 import sys
 import tempfile
 import unittest
@@ -13,19 +14,21 @@ from shapely.geometry import box, mapping
 
 HERE=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(HERE/'scripts'))
-import land_nrw as a
-import import_referenzen as im
-import modellkarte_aktualisieren as mat
-import gpkg_anlegen
+with patch.dict(os.environ, KC_SITE_ROOT=str(HERE / "tests" / "standort_nrw")):
+    import land_nrw as a
+    import import_referenzen as im
+    import modellkarte_aktualisieren as mat
+    import gpkg_anlegen
+
 
 class TestAutoimport(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory()
   self.root=Path(self.tmp.name)
   (self.root/'data').mkdir();(self.root/'inputs').mkdir()
-  gpkg_anlegen.anlegen(self.root/'data'/'helios_kartierung.gpkg')  # leere Vorlage, unabhaengig von lokalen Daten
+  gpkg_anlegen.anlegen(self.root/'data'/'test_kartierung.gpkg')  # leere Vorlage, unabhaengig von lokalen Daten
   self.orig=(im.GPKG,im.ROOT,mat.GPKG,mat.ROOT,mat.OUT,a.ROOT)
-  im.GPKG=self.root/'data'/'helios_kartierung.gpkg';im.ROOT=self.root
+  im.GPKG=self.root/'data'/'test_kartierung.gpkg';im.ROOT=self.root
   mat.GPKG=im.GPKG;mat.ROOT=self.root;mat.OUT=self.root/'data';a.ROOT=self.root
  def tearDown(self):
   im.GPKG,im.ROOT,mat.GPKG,mat.ROOT,mat.OUT,a.ROOT=self.orig

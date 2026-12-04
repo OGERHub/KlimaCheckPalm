@@ -19,6 +19,7 @@ from klimacheck_core.palm_treiber import pids_felder  # noqa: E402
 from klimacheck_core.standort import lade_katalog  # noqa: E402
 
 
+@unittest.skipUnless(ls.GEOMETRIE.is_file(), "Historischer Geometrievergleich benötigt KC_LEGACY_GEOMETRIE")
 class LegacyGleich(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

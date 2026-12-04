@@ -1,5 +1,12 @@
 # KlimaCheck
 
+Die erste öffentliche Produktversion 0.1.0 wird derzeit vorbereitet. Dieses
+Repository bleibt die führende Entwicklung mit ihrer bisherigen Git-Historie;
+`klimacheck-public` ist zunächst die Veröffentlichungskopie. Aktueller Abgleich
+und offene Freigabeschritte: [STATE.md](STATE.md). Beide Methodenberichte liegen
+unter [docs/methodenbericht/](docs/methodenbericht/README.md).
+
+
 Bildungs- und Partizipationswerkzeug für klimaresilientes, adaptives Verständnis:
 Schülerinnen und Schüler untersuchen am eigenen Schulhof, wie Bäume, Beläge und
 Gebäude Strahlung, Oberflächen- und Lufttemperatur und die thermische Belastung

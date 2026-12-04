@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite KlimaCheck."
+title: "KlimaCheck – Mikroklima verstehen, Räume klimaangepasst gestalten"
+type: software
+version: "0.1.0"
+doi: 10.5281/zenodo.24750415
+repository-code: "https://github.com/OGERHub/KlimaCheckPalm"
+license: AGPL-3.0-or-later
+authors:
+  - family-names: Ammoneit
+    given-names: Rieke
+    affiliation: "Institut für Geographiedidaktik, Universität zu Köln"
+    orcid: "https://orcid.org/0000-0003-1016-8336"
+  - family-names: Reudenbach
+    given-names: Christoph
+    affiliation: "Fachbereich Geographie, Philipps-Universität Marburg"
+    orcid: "https://orcid.org/0000-0002-7476-3663"

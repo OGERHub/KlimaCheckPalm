@@ -33,7 +33,10 @@ class TestLaender(unittest.TestCase):
             self.assertIn("laender.", t, datei)
 
     def test_qgis_projekte_wie_rezept(self):
-        for st in sorted(SITE.glob("*/standort.json")):
+        standorte = sorted(SITE.glob("*/standort.json"))
+        if not any(list(st.parent.glob("*.qgs")) for st in standorte):
+            self.skipTest("Keine standortspezifischen QGIS-Projekte vorhanden")
+        for st in standorte:
             kz = json.loads(st.read_text(encoding="utf-8"))["land"]
             dop = laender.quelle(kz, "dop")
             for qgs in st.parent.glob("*.qgs"):

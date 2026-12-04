@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KlimaCheck Web 1.1.0</title>
+<title>KlimaCheck Web 0.1.0</title>
 <style>
 .schwebend{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(820px,94vw);max-height:80vh;overflow:auto;
  background:#fff;border:1px solid #9fb3b6;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:10px 14px;z-index:50}
@@ -619,15 +619,18 @@ async function start(){
   if(!so.length){meldung(KCProfil.aktuell()?.konto?'Für dieses Konto sind noch keine Referenzen verfügbar.':'Keine Standortpakete gefunden (KC_PAKETE prüfen, Hilfe Abschnitt Start).',1);KCProfil.beobachten();return}
   standortListe();
   const zuordnung=KCProfil.startzuordnung();
-  if(zuordnung&&KCProfil.aktuell()?.konto){
-   const sid=HASH?.get('standort');
-   $('standort').value=so.some(s=>s.id===sid)?sid:zuordnung.projekt;
-   const vorgabe=erstesSzenario($('standort').value),sz=HASH?.get('szenario')||vorgabe;
-   await laden(sz);if(!Z&&sz!==vorgabe)await laden(vorgabe);
+  const festeAuswahl=zuordnung&&!KCProfil.aktuell()?.konto;
+  const ziel=startstandort(zuordnung?.projekt,festeAuswahl?null:HASH?.get('standort'));
+  if(!ziel){
+   $('standort').selectedIndex=-1;
+   meldung(seitentext('ui.site.archived_only','Alle verfügbaren Projekte sind archiviert. Wähle einen Eintrag unter „Archiv“.'));
+   parameterHilfe();KCProfil.anwenden();KCProfil.beobachten();return;
   }
-  else if(zuordnung){$('standort').value=zuordnung.projekt;await laden(zuordnung.szenario)}
-  else{const hs=HASH&&HASH.get('standort'),hz=HASH&&HASH.get('szenario');if(hs&&so.some(s=>s.id===hs))$('standort').value=hs;
-   await laden(hz||'ist');if(hz&&!(Z&&Z.szenario===hz))await laden('ist')}
+  $('standort').value=ziel.id;
+  const vorgabe=festeAuswahl&&ziel.id===zuordnung.projekt?zuordnung.szenario:erstesSzenario(ziel.id);
+  const sz=(festeAuswahl?null:HASH?.get('szenario'))||vorgabe;
+  await laden(sz);
+  if(sz!==vorgabe&&Z?.szenario!==sz)await laden(vorgabe);
  parameterHilfe();KCProfil.anwenden();KCProfil.beobachten();globalThis.KCNeuigkeiten?.starten(()=>werkzeug!=='info'||!!poly);
  }catch(e){meldung(e.message,1)}
 }
@@ -648,24 +651,48 @@ async function laden(sz,{zustand,luftbild=false}={}){
   await faelleLaden();meldung(seitentext('ui.scenario.loaded',`Szenario ${Z.szenario} geladen.`,{scenario:Z.szenario}));
  }catch(e){meldung(e.message,1)}
 }
-// Wurzel- und Erbprojekte: je Standort eine Gruppe, zuerst das Wurzelprojekt (eigenes Basismodell), darunter
-// die Projekte, die von ihm erben (docs/ablage.md, Standort und Projekt)
-function standortListe(){const zuordnung=KCProfil.startzuordnung();$('standort').disabled=!!zuordnung&&STANDORTE.length<2;
- if(KCProfil.aktuell()?.konto){const v2=KCProfil.aktuell()?.modell===2;
-  $('standort').innerHTML=(v2?[['meine_arbeit','Meine Projekte'],['zugewiesen',seitentext('ui.site.assigned_projects','Zugewiesene Projekte')],['legacy','Gemeinsame Basis (Legacy)'],['referenz',KCProfil.aktuell()?.beobachter?'Alle Projekte (nur lesen)':'Vorlagen (nur lesen)']]
-   :[['meine_arbeit','Meine Arbeitsräume'],['referenz','Referenzbibliothek']]).map(([art,titel])=>{
-  const opt=STANDORTE.filter(p=>p.bereich===art).map(p=>`<option data-bereich="${art}" value="${besc(p.id)}">${besc(p.name||p.id)}</option>`).join('');
-  return opt?`<optgroup label="${besc(titel)}">${opt}</optgroup>`:''
- }).join('');return}
- if(zuordnung){$('standort').innerHTML=STANDORTE.map(p=>`<option value="${besc(p.id)}">${besc(p.name||p.id)}</option>`).join('');return}
- const wurzel=STANDORTE.filter(x=>!x.standort),erben=r=>STANDORTE.filter(x=>x.standort===r.id);
- $('standort').innerHTML=wurzel.map(r=>{const name=r.name||r.id;
-  const gruppe=seitentext('ui.site.group','Standort '+name,{site:name});
-  const stamm=seitentext('ui.site.root_option',name+' (Wurzel)',{site:name});
-  const wurzelHinweis=seitentext('ui.site.root_help','Wurzelprojekt: eigenes Basismodell');
-  const erbHinweis=seitentext('ui.site.inherited_help','Erbprojekt: Basismodell, Pläne und Klima von '+r.id,{site:r.id});
-  return `<optgroup label="${besc(gruppe)}"><option value="${besc(r.id)}" title="${besc(wurzelHinweis)}">${besc(stamm)}</option>`+
-   erben(r).map(x=>`<option value="${besc(x.id)}" title="${besc(erbHinweis)}">↳ ${besc(x.name||x.id)}</option>`).join('')+'</optgroup>'}).join('')}
+function startstandort(vorgabe,verlinkt,ersteAuswahl=$('standort').value){
+ return STANDORTE.find(p=>p.id===verlinkt)
+  ||STANDORTE.find(p=>p.id===vorgabe&&!p.archiviert)
+  ||STANDORTE.find(p=>p.id===ersteAuswahl&&!p.archiviert)
+  ||STANDORTE.find(p=>!p.archiviert);
+}
+// Archive grouping changes discovery. Project roles stay attached to every option.
+function standortListe(){
+ const zuordnung=KCProfil.startzuordnung(),feld=$('standort');
+ const aktive=STANDORTE.filter(p=>!p.archiviert),archiv=STANDORTE.filter(p=>p.archiviert);
+ feld.disabled=!!zuordnung&&STANDORTE.length<2&&!archiv.length;
+ const option=(p,name=p.name||p.id,hinweis='')=>
+  `<option value="${besc(p.id)}" data-bereich="${besc(p.bereich||'')}" title="${besc(hinweis)}">${besc(name)}</option>`;
+ const gruppe=(titel,opt)=>opt?`<optgroup label="${besc(titel)}">${opt}</optgroup>`:'';
+ let offen;
+ if(KCProfil.aktuell()?.konto){
+  const v2=KCProfil.aktuell()?.modell===2;
+  const bereiche=v2?[['meine_arbeit','Meine Projekte'],['zugewiesen',seitentext('ui.site.assigned_projects','Zugewiesene Projekte')],['legacy','Gemeinsame Basis (Legacy)'],['referenz',KCProfil.aktuell()?.beobachter?'Alle Projekte (nur lesen)':'Vorlagen (nur lesen)']]
+   :[['meine_arbeit','Meine Arbeitsräume'],['referenz','Referenzbibliothek']];
+  offen=bereiche.map(([art,titel])=>gruppe(titel,aktive.filter(p=>p.bereich===art).map(p=>option(p)).join(''))).join('');
+ }else if(zuordnung){
+  offen=aktive.map(p=>option(p)).join('');
+ }else{
+  const nachWurzel=new Map();
+  for(const p of aktive){
+   const id=p.standort||p.id;
+   if(!nachWurzel.has(id))nachWurzel.set(id,[]);
+   nachWurzel.get(id).push(p);
+  }
+  offen=[...nachWurzel].map(([id,projekte])=>{
+   const name=STANDORTE.find(p=>p.id===id)?.name||id;
+   const titel=seitentext('ui.site.group','Standort '+name,{site:name});
+   const wurzel=projekte.find(p=>p.id===id);
+   const stamm=seitentext('ui.site.root_option',name+' (Wurzel)',{site:name});
+   const wurzelHinweis=seitentext('ui.site.root_help','Wurzelprojekt: eigenes Basismodell');
+   const erbHinweis=seitentext('ui.site.inherited_help','Erbprojekt: Basismodell, Pläne und Klima von '+id,{site:id});
+   const erben=projekte.filter(p=>p.id!==id).map(p=>option(p,'↳ '+(p.name||p.id),erbHinweis)).join('');
+   return gruppe(titel,(wurzel?option(wurzel,stamm,wurzelHinweis):'')+erben);
+  }).join('');
+ }
+ feld.innerHTML=offen+gruppe(seitentext('ui.site.archive_group','Archiv'),archiv.map(p=>option(p)).join(''));
+}
 function erbText(){const e=STANDORTE.find(x=>x.id===Z.standort);return e&&e.standort?` · ${seitentext("ui.project.inherits","erbt von {site}",{site:e.standort})}`:(STANDORTE.some(x=>x.standort===Z.standort)?` · ${seitentext("ui.project.root","Wurzelprojekt")}`:'')}
 $('standort').onchange=()=>{verlinkterFall=null;metaCache={};laden(erstesSzenario($('standort').value))};
 $('referenzarbeit').onclick=()=>$('meinearbeit').click();

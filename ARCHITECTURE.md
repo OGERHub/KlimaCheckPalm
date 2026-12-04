@@ -185,3 +185,21 @@ Drei Teile sollen getrennt liegen können: der **Webserver** (Oberfläche, Szena
 - **Später (etwa V3):** der Nutzerteil auch lokal beim Nutzer.
 - Ausgearbeitetes Konzept mit Auftrags- und Statusdateien, Rollen und Reihenfolge:
   [Verteilter Betrieb](docs/verteilter-betrieb.md).
+
+
+## Entwicklung und Veröffentlichung (04.12.2026)
+
+Die führende Entwicklung bleibt `main` mit ihrer bisherigen Git-Abstammung.
+Die öffentliche Fassung 0.1.0 ist eine gezielt zusammengestellte Ausgabe dieses
+Bestands. Historische Entscheidungen und eingefrorener Legacy-Code verbleiben
+in der Entwicklung. Übernahmen und ausgelassene Release-Unterlagen werden
+getrennt dokumentiert.
+
+Der Archivstatus von Standorten und Projekten liegt pro Eintrag in
+`KC_DATEN/gemeinsam/projektarchiv.json`. Archivieren verändert die Auswahl,
+nicht Standortpakete, Szenarien oder Ergebnisse. Berechtigte Direktzugriffe
+bleiben möglich. [Bedienung](docs/web/de/zugaenge.md#standorte-und-projekte-archivieren)
+
+Betreiberhinweise werden über `KC_DATENSCHUTZ` sprachabhängig bereitgestellt;
+ihre ausgelieferten Fassungen bestimmen die Kenntnisnahme bei der Anmeldung.
+[Konfiguration](docs/web/de/netzbetrieb.md#betreiberangaben-für-die-eigene-installation)

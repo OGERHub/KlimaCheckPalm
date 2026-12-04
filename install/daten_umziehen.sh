@@ -1,12 +1,12 @@
 #!/bin/bash
 # Datenordner (KC_DATEN, docs/ablage.md) an einen neuen Ort verschieben und die Umgebungsdatei
 # (install/04_klimacheck.sh) mit dem neuen KC_DATEN neu schreiben. Vorher die Weboberfläche beenden.
-#   bash install/daten_umziehen.sh /datadisk/klimacheck_daten [alter_ordner]
+#   bash install/daten_umziehen.sh /pfad/zu/klimacheck_daten [alter_ordner]
 # Alter Ort: zweites Argument, sonst KC_DATEN bzw. der Elternordner von KC_PAKETE aus der
 # Umgebungsdatei. Bricht ab, wenn die Warteschlange nicht leer ist (docs/laufverwaltung.md), ein
 # älterer Batch läuft (batch.pid mit lebendem Prozess) oder das Ziel schon existiert. mv über Dateisysteme kopiert und löscht die Quelle erst nach vollständiger Kopie.
 set -euo pipefail
-ziel="${1:?Ziel angeben, z. B. /datadisk/klimacheck_daten}"
+ziel="${1:?Ziel angeben, z. B. /pfad/zu/klimacheck_daten}"
 U="${KC_UMGEBUNG:-$HOME/.config/klimacheck/umgebung.sh}"
 # shellcheck disable=SC1090
 [ -f "$U" ] && . "$U"

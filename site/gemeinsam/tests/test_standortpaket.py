@@ -1,9 +1,11 @@
-"""Export Helios-Kartierung -> Standortpaket, offline mit synthetischen Ebenen."""
+"""Export eines synthetischen Standorts als Standortpaket."""
 import json
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import importlib.util as _iu
 _FEHLT = [m for m in ("fiona", "rasterio", "geopandas") if _iu.find_spec(m) is None]
@@ -17,10 +19,11 @@ HERE = Path(__file__).resolve().parents[1]
 REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE / "scripts"))
 sys.path.insert(0, str(REPO / "core"))
-import gpkg_anlegen  # noqa: E402
-import modellkarte_aktualisieren as mk  # noqa: E402
-import standortpaket_exportieren as ex  # noqa: E402
-import hof_eintragen  # noqa: E402
+with patch.dict(os.environ, KC_SITE_ROOT=str(HERE / "tests" / "standort_nrw")):
+    import gpkg_anlegen  # noqa: E402
+    import modellkarte_aktualisieren as mk  # noqa: E402
+    import standortpaket_exportieren as ex  # noqa: E402
+    import hof_eintragen  # noqa: E402
 from klimacheck_core import palm_treiber  # noqa: E402
 from klimacheck_core.standort import lade_katalog, lade_paket  # noqa: E402
 
@@ -37,7 +40,7 @@ class TestStandortpaket(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
-        self.gpkg = gpkg_anlegen.anlegen(self.root / "data" / "helios_kartierung.gpkg")
+        self.gpkg = gpkg_anlegen.anlegen(self.root / "data" / "test_kartierung.gpkg")
         self.orig = (mk.GPKG, mk.OUT)
         mk.GPKG, mk.OUT = self.gpkg, self.gpkg.parent
         schreibe(self.gpkg, "gebauede_amtlich", MultiPolygon([box(X + 40, Y + 40, X + 60, Y + 60)]),
@@ -118,24 +121,23 @@ class TestStandortpaket(unittest.TestCase):
         self.assertEqual((kopf["spalten"], kopf["zeilen"]), (80, 80))      # Kern 20..80 eingerastet, ±10 m
         self.assertEqual(kopf["dynamik_ausdehnung"], [10, 70, 10, 70])
 
-    def test_hof_heliosschule(self):
+    def test_synthetischer_hof(self):
         for _ in range(2):                                                   # wiederholbar, ein Objekt
             info = hof_eintragen.eintragen(self.gpkg)
         with fiona.open(self.gpkg, layer="campus_edit") as db:
             self.assertEqual(len(db), 1)
-        self.assertAlmostEqual(info["flaeche_m2"], 13410.4, delta=0.5)        # Gaußsche Flächenformel der 4 Ecken
+        self.assertEqual(info["flaeche_m2"], 140 * 100)
         ziel = self.root / "paket_hof"
         self.assertEqual(ex.main(["--gpkg", str(self.gpkg), "--ziel", str(ziel), "--kern-ebene", "campus_edit"]), 0)
         kopf = json.loads((ziel / "paket.json").read_text(encoding="utf-8"))
-        # Gebiet = Hof ± 50 m, auf ganze Meter: Ursprung (353240, 5646086), 254 x 277 m.
-        # Spalten floor(50,54)=50 .. ceil(203,93)=204, Zeilen von Süden floor(50,05)=50 .. ceil(226,05)=227
-        self.assertEqual(mk.AOI, (353240.0, 5646086.0, 353494.0, 5646363.0))
-        self.assertEqual((kopf["spalten"], kopf["zeilen"]), (254, 277))
-        self.assertEqual(kopf["dynamik_ausdehnung"], [277 - 227, 277 - 50, 50, 204])
+        # 50 m Puffer, nach außen auf Meter gerundet. Der Hof beginnt 50,25 m vom Rand.
+        self.assertEqual(mk.AOI, (350000.0, 5640000.0, 350241.0, 5640201.0))
+        self.assertEqual((kopf["spalten"], kopf["zeilen"]), (241, 201))
+        self.assertEqual(kopf["dynamik_ausdehnung"], [50, 151, 50, 191])
 
     def test_gebiet_aktualisieren(self):
         alt = self.root / "alt.gpkg"
-        gpkg_anlegen.anlegen(alt, aoi=(353178.21, 5646128.84, 353778.21, 5646728.84))
+        gpkg_anlegen.anlegen(alt, aoi=(X - 20, Y - 20, X + 260, Y + 220))
         self.assertTrue(gpkg_anlegen.gebiet_aktualisieren(alt))
         self.assertFalse(gpkg_anlegen.gebiet_aktualisieren(alt))
         for ebene in ("gebietsgrenze", "basis_default"):

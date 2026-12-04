@@ -104,8 +104,9 @@ else
 fi
 bash "$H/04_klimacheck.sh"
 if [ "$KC_ROLLE" = gesamt ]; then
-  bash "$H/pruefen.sh" || log "Hinweis: Die vollständige Prüfung umfasst auch Bestandsdaten und den Burntest."
-  log "Daten vom alten Rechner: dort install/daten_packen.sh, hier entpacken. Start: bash web/starten.sh"
+  bash "$H/pruefen.sh"
+  log "Erstinstallation: bash install/pruefen.sh --rauchtest. Start: bash web/starten.sh"
+  log "Bestehende Daten umziehen: siehe install/README.md."
 else
   bash "$H/pruefen.sh"
   if [ "$dienst" != nein ]; then

@@ -5,6 +5,20 @@ Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselb
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](STATE.md).
 
+
+## 0.1.0 – öffentliche Fassung in Vorbereitung
+
+- Zusätzliche Funktionen der Veröffentlichungskopie in die Entwicklung übernommen:
+  Projektarchivierung ohne Datenlöschung und sprachabhängige Betreiberhinweise.
+- Synthetisches Installationsbeispiel und Rauchtest unabhängig von lokalen
+  Bestandsdaten; fehlgeschlagene Installationsprüfung liefert einen Fehlerstatus.
+- Sprachprüfungen lesen aktuelle Kataloge und Fachdateien direkt. Historische
+  Migrationsnachweise bleiben im Entwicklungsrepository erhalten.
+- Methodenbericht in Deutsch und Englisch mit abgesichertem gemeinsamen PDF-Bau,
+  Quellenbindung und reservierter DOI; Veröffentlichung noch ausstehend.
+- Entwicklungsabstammung und datierte Entscheidungen bleiben erhalten. Die
+  folgenden früheren Versionsnummern sind interne historische Bezeichnungen.
+
 ## Unveröffentlicht
 
 - Vergleichsberichte rechnen Ist − Soll. HTML und JSON nennen die Rollen und die Zeitzuordnung. Beide Ortszeiten stehen in der Tabelle.

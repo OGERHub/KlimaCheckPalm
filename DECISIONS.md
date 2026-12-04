@@ -9,6 +9,34 @@ Entscheidung bleibt mit Verweis auf die neue stehen.
 Gesammelt am 15.11.2026 aus Dokumentation, CHANGELOG und Commit-Nachrichten. Leere Felder: in den Quellen nicht
 festgehalten. Alle Daten 2026.
 
+
+## Abgleich mit der öffentlichen Fassung 0.1.0 (04.12.2026)
+
+`main` bleibt die führende Entwicklung mit unveränderter Git-Abstammung. Die
+öffentliche Fassung ist zunächst eine gesonderte Veröffentlichungskopie. Ein
+neuer Fork und eine Neuerstellung der Entwicklungshistorie sind nicht vorgesehen.
+Der Abgleich basiert auf intern `ae7fe87` und öffentlich `d6917b5` einschließlich
+der am 04.12.2026 geprüften lokalen Release-Bereinigung.
+
+Zusätzliche Funktionen und Fehlerkorrekturen werden gezielt übernommen:
+Projektarchivierung, sprachabhängige Betreiberhinweise, öffentlich installierbares
+Beispiel mit Rauchtest, aktuelle Sprachprüfungen und Methodenbericht einschließlich
+PDF-Bau und Quellenbindung. Methodenbericht und englische Fassung werden bytegleich
+aus der aktuellen öffentlichen Redaktion übernommen, nicht neu formuliert.
+
+Historische Entscheidungen, Architekturentscheidungen, Migrationsinventare,
+Versuchsskripte und eingefrorener Legacy-Code bleiben im Entwicklungsbestand.
+Die Auswahl der Release-Unterlagen wird nicht als Löschliste in `main` übernommen.
+Aktuelle Sprachtests lesen Quellcode, Kataloge und Fachdateien direkt; erhaltene
+Migrationsunterlagen sind Entwicklungsnachweise, keine Testeingabe. Bestehende
+installationsspezifische Datenschutzhinweise bleiben erhalten; neutrale
+Auslieferungsvorlagen liegen getrennt unter `install/vorlagen/`.
+
+0.1.0 bezeichnet die erste öffentliche Produktversion. Frühere interne
+Versionsbezeichnungen in den folgenden datierten Entscheidungen bleiben als
+historische Angaben erhalten. Der Abgleich aktiviert keine Dienste, verändert
+keine Datenablage und veröffentlicht weder Quellcode noch DOI.
+
 ## Architektur, Ablage, Betrieb
 
 | Datum | Entscheidung | Begründung | Verworfen | Ausführlich |
@@ -180,6 +208,8 @@ festgehalten. Alle Daten 2026.
 
 Frühere Wiederverwendungsentscheidungen (10./11.11.2026, nicht fortgeschrieben):
 [docs/palm/decisions.md](docs/palm/decisions.md).
+
+[Abgleichsbericht](docs/abgleich-public-main.md)
 
 ## Räumliche Vergleichsprüfung am 03.12.2026
 

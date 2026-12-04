@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 24.11.2026, Version 1.1.0. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 24.11.2026, Version 0.1.0. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../../../STATE.md#software). Alle Skripte mit Aufruf: [Werkzeuge](../../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../../palm/methode-les-tagesgang.md).
 
@@ -1028,7 +1028,7 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 | Untersuchungsgebiet | Luftbild, Deckkraft, Overlay wählen | Luftbild einblenden oder ein georeferenziertes GeoTIFF als Zeichenvorlage auswählen und hochladen |
 | Szenario | Anlegen | neues Szenario als Kopie des gewählten |
 | Szenario | Export / Import | Szenario als JSON herunterladen bzw. aus JSON anlegen (geprüft) |
-| Szenario | Löschen | Datei in `.geloescht` umbenennen |
+| Szenario | Archivieren / Wiederherstellen | Variante in die Gruppe „Archiv“ verschieben oder zurückholen. Dateien und Ergebnisse bleiben erhalten. |
 | Szenario | Beschreibung, Lernziel, Speichern | Text zur Variante in der Szenariodatei ablegen |
 | Maßnahmen | Info | Klick zeigt Details der Stelle |
 | Maßnahmen | Letzte Maßnahme zurücknehmen | Rückgängig (vorher im Reiter Szenario) |

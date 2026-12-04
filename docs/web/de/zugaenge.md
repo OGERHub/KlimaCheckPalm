@@ -208,6 +208,42 @@ zugeordnet. Die Stammliste verwaltest du unter **Legacy-Stamm**.
   **— nur Admin —**. Klicke dann in der Zugangszeile auf **Entfernen** und bestätige. Die Dateien
   bleiben erhalten. Ein später neu angelegter Login erhält eine neue interne Kennung.
 
+### Standorte und Projekte archivieren
+
+**Admin → Standorte und Projekte** zeigt die aktiven Einträge und das Archiv.
+Mit **Archivieren** wird der gewählte Eintrag in die Gruppe **Archiv** der
+Standortauswahl verschoben. Beim Öffnen wird ein aktives Projekt bevorzugt.
+Vorhandene Direktlinks und die manuelle Auswahl im Archiv funktionieren für
+berechtigte Zugänge weiter. Mit **Wiederherstellen** kommt der Eintrag zurück
+in die aktive Liste.
+
+Der Archivstatus gilt für den einzelnen Eintrag. Verwendet ein aktives Projekt
+das Basismodell eines archivierten Standorts, kann es dieses weiter laden.
+Projektdateien, laufende Aufträge, Ergebnisse und Freigaben bleiben erhalten.
+Der Status steht in `KC_DATEN/gemeinsam/projektarchiv.json` und gehört zur Sicherung
+der Installation.
+
+### Fertige Standorte und Szenarien übernehmen
+
+Ein fertiges **Standortpaket** in einen neuen Ordner
+`KC_DATEN/projekte/<kennung>/paket/` kopieren. `paket.json` und die
+zugehörigen Raster liegen direkt in diesem Ordner. Wenn bereits ein
+vollständiges Projekt mit `projekt.json`, `paket/` und `varianten/`
+vorliegt, den Projektordner als Ganzes unter `KC_DATEN/projekte/` ablegen.
+KlimaCheck erkennt neue Standortpakete beim Neuladen der Weboberfläche.
+In einer Installation mit Nutzerkonten die Freigabe des neuen Projekts
+unter **Admin → Nutzerzugänge → Projekte** einstellen.
+[Inhalt eines Standortpakets](../../../spec/standortpaket.md#aufbau)
+
+Eine **Szenario-JSON** über **Untersuchungsgebiet → Szenario → Import**
+einlesen. Zuerst oben das Zielprojekt am passenden Standort auswählen.
+Den gewünschten neuen Namen im Feld über **Anlegen** eingeben. Bleibt
+das Feld leer, verwendet KlimaCheck den letzten Teil des Dateinamens nach
+dem letzten Unterstrich. Vor dem Import einen Typ und mindestens einen Tag
+angeben. Die JSON-Datei enthält
+die Maßnahmen und ihre Koordinaten. Das ausgewählte Standortpaket liefert
+das zugehörige Basismodell.
+
 ### 7. Szenarien sichern und zurückholen
 
 | Anlass | Vorgehen |

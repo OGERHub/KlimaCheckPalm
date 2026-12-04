@@ -452,6 +452,42 @@ class Speicher:
                         "ablage": "projekt" if p.parent.name == "paket" else "alt"})
         return sorted(aus, key=lambda d: d["id"])
 
+    def _projektarchiv_datei(self) -> Path:
+        return self.daten / "gemeinsam" / "projektarchiv.json"
+
+    def projektarchiv(self) -> set[str]:
+        try:
+            archiv = json.loads(self._projektarchiv_datei().read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return set()
+        except ValueError as e:
+            raise Meldung("msg.project.archive_invalid", "Die Projektarchiv-Datei ist ungültig") from e
+        if not isinstance(archiv, list) or not all(isinstance(sid, str) for sid in archiv):
+            raise Meldung("msg.project.archive_invalid", "Die Projektarchiv-Datei ist ungültig")
+        return set(archiv)
+
+    def projekt_archivieren(self, sid: str, archiviert: bool) -> None:
+        with self._sperre:
+            self._sid(sid)
+            archiv = self.projektarchiv()
+            if (sid in archiv) == archiviert:
+                return
+            if archiviert:
+                archiv.add(sid)
+            else:
+                archiv.remove(sid)
+            datei = self._projektarchiv_datei()
+            datei.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8",
+                                             dir=datei.parent, prefix=".projektarchiv-", delete=False) as tmp:
+                temp = Path(tmp.name)
+            try:
+                temp.write_text(json.dumps(sorted(archiv), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                temp.replace(datei)
+            finally:
+                temp.unlink(missing_ok=True)
+        self.protokolliere("projekt_archivstatus_geaendert", standort=sid, archiviert=archiviert)
+
     def _sid(self, sid: str) -> str:
         if not sid or "/" in sid or sid.startswith(".") or not (self.paket_ordner(sid) / "paket.json").exists():
             raise Meldung("msg.project.project_unknown", f"Standort {sid!r} unbekannt",

@@ -296,16 +296,12 @@ Andere Browser bleiben angemeldet; Tokens werden nicht widerrufen. Projekte,
 Besuchshistorie und laufende Simulationen bleiben erhalten. Im lokalen LAN-Modus
 gilt am Server weiterhin die bestehende Localhost-Ausnahme.
 
-[Impressum und Datenschutz](datenschutz.md) werden durch den vorhandenen Hilfegenerator
-als öffentliche Seite `/datenschutz` erzeugt und vor der Tokenanmeldung verlinkt.
-Die Pflicht-Checkbox bestätigt die Kenntnisnahme; das Backend verlangt dafür
-`hinweise_gelesen: true`. Bestehende Sitzungen und die LAN-Anmeldung bleiben unverändert.
-Der Text beschreibt die belegten Datenverarbeitungen.
-Er enthält Verantwortlichenangaben, die persönliche Betriebsvariante und die
-geprüften Cloudflare-Standardbedingungen. Der [Prüfvermerk](datenschutz-pruefvermerk.md)
-behandelt Schulen und Minderjährige gesondert. Besuchseinträge werden nach 90 Tagen
-ab letztem Kontakt bei Zugriff bereinigt. Die Aufbewahrung technischer
-Serverprotokolle bleibt gesondert zu bestimmen; es wird keine pauschale Einwilligung behauptet.
+[Impressum und Datenschutz](datenschutz.md) sind vor der Tokenanmeldung unter
+`/datenschutz` erreichbar. Der Betreiber hinterlegt die sprachspezifischen Hinweise
+für seine Instanz ([Konfiguration](netzbetrieb.md#betreiberangaben-für-die-eigene-installation)).
+Das Backend verlangt bei der ersten Anmeldung je Fassung `hinweise_gelesen: true`.
+Besuchseinträge werden nach 90 Tagen ab letztem Kontakt bei Zugriff bereinigt.
+Die Aufbewahrung technischer Serverprotokolle hängt vom Betrieb ab.
 
 Der Standard bleibt `KC_PUBLIC_MODE=0`: bisheriger LAN-Schlüssel und bisheriges
 aktives Profil. Die Nutzerdatei wird in diesem Modus für normale Anfragen nicht

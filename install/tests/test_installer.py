@@ -1,5 +1,7 @@
 """Installationsabläufe mit echten Shellskripten und isolierten Ersatzprogrammen."""
+import json
 import os
+import sys
 from pathlib import Path
 import shutil
 import subprocess
@@ -8,6 +10,25 @@ import unittest
 
 
 REPO = Path(__file__).resolve().parents[2]
+
+
+class Beispielprojekt(unittest.TestCase):
+    def test_anlegen_und_kopie_mit_gleichen_rastern(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            daten = Path(tmp)
+            befehl = [sys.executable, str(REPO / "install/beispiel.py"), "--daten", tmp]
+            subprocess.run(befehl, check=True, capture_output=True)
+            testhof = daten / "projekte/klimacheck_testhof"
+            subprocess.run([*befehl, "--quelle", str(testhof / "paket")], check=True, capture_output=True)
+            schulhof = daten / "projekte/klimacheck_schulhof"
+            self.assertTrue((schulhof / "projekt.json").is_file())
+            self.assertTrue((schulhof / "HERKUNFT.md").is_file())
+            for projekt in (testhof, schulhof):
+                kopf = json.loads((projekt / "paket" / "paket.json").read_text())
+                self.assertIs(kopf["lage_synthetisch"], True)
+            self.assertEqual((schulhof / "MANIFEST.sha256").read_text(),
+                             (testhof / "MANIFEST.sha256").read_text())
+            self.assertEqual(subprocess.run(befehl, capture_output=True).returncode, 1)
 
 
 class Installer(unittest.TestCase):

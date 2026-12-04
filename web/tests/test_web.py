@@ -290,6 +290,47 @@ class Projektablage(unittest.TestCase):
         self.assertEqual(self.sp.paket_ordner("neu"), self.r / "projekte" / "neu" / "paket")
         self.assertEqual(self.sp.paket_ordner("alt"), self.r / "pakete" / "alt")
 
+    def test_projektarchiv_erhaelt_standort_varianten_und_abhaengige_projekte(self):
+        self.sp.projekt_anlegen("gruppe", "neu", "Gruppe")
+        self.sp.neues_szenario("neu", "plan_a")
+        self.sp.neues_szenario("gruppe", "plan_b")
+        self.assertEqual(self.sp.projektarchiv(), set())
+        paket = self.sp.paket_ordner("neu") / "paket.json"
+        vorab = paket.read_bytes()
+        archive_datei = self.r / "gemeinsam" / "projektarchiv.json"
+
+        self.sp.projekt_archivieren("neu", True)
+        self.sp.projekt_archivieren("alt", True)
+        with self.assertRaises(ValueError):
+            self.sp.projekt_archivieren("gibtsnicht", True)
+        neuer_server = Speicher(self.sp.k, lader=hof)
+        self.assertEqual(neuer_server.projektarchiv(), {"neu", "alt"})
+        self.assertEqual(paket.read_bytes(), vorab)
+        self.assertEqual(neuer_server.paket_ordner("gruppe"), paket.parent)
+        self.assertEqual(neuer_server.szenarien("gruppe"), ["ist", "plan_b"])
+        self.assertEqual(neuer_server.zustand("neu", "plan_a")["szenario"], "plan_a")
+
+        neuer_server.projekt_archivieren("neu", False)
+        self.assertEqual(json.loads(archive_datei.read_text()), ["alt"])
+        self.assertEqual(neuer_server.szenarien("neu"), ["ist", "plan_a"])
+
+    def test_projektarchiv_in_admin_und_berechtigter_standortauswahl(self):
+        from klimacheck_web import server
+
+        self.sp.projekt_anlegen("gruppe", "neu", "Gruppe")
+        with patch.object(server, "sp", self.sp):
+            antwort = server.admin_projekt_archivieren(
+                server.ProjektArchiv(projekt="neu", archiviert=True)
+            )
+            self.assertEqual({p["id"]: p["archiviert"] for p in antwort},
+                             {"alt": False, "gruppe": False, "neu": True})
+            sichtbar = server.profile.PROJEKTE.set(("neu", "gruppe"))
+            try:
+                projekte = {p["id"]: p["archiviert"] for p in server.standorte()}
+                self.assertEqual(projekte, {"gruppe": False, "neu": True})
+            finally:
+                server.profile.PROJEKTE.reset(sichtbar)
+
     def test_varianten_im_projekt(self):
         self.sp.neues_szenario("neu", "plan_a")
         self.assertTrue((self.r / "projekte" / "neu" / "varianten" / "plan_a.json").exists())

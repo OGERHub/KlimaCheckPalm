@@ -1,5 +1,41 @@
 # STATE – Stand der Umsetzung
 
+## Abgleich mit der öffentlichen Fassung (04.12.2026)
+
+Dieser Entwicklungszweig basiert auf `main` (`ae7fe87`) und übernimmt gezielt die
+zusätzlichen Funktionen der öffentlichen Vorbereitung `d6917b5` einschließlich
+der aktuellen lokalen Sprachprüfung und Berichtsredaktion. Die öffentliche
+Produktversion heißt 0.1.0; ältere interne Versionsbezeichnungen bleiben in den
+datierten Abschnitten unten als Entwicklungsverlauf erhalten.
+
+Die Git-Abstammung, Legacy-Dateien, Architekturentscheidungen, Migrationsinventare
+und historischen Prüfnachweise bleiben erhalten. Die Release-Bereinigung wird
+nicht pauschal in den Entwicklungsbestand übernommen. Aktuelle Sprachprüfungen
+lesen ihre Eingaben direkt aus Code und Katalogen.
+
+Neu gegenüber `ae7fe87` sind insbesondere Projektarchivierung ohne Datenlöschung,
+sprachabhängige Betreiberhinweise, ein unabhängig erzeugtes Installationsbeispiel
+mit Rauchtest sowie beide Methodenberichte mit geprüftem PDF-Bau. Räumliche
+Vergleichsprüfung und Lernpfad-Editor waren bereits in `main` enthalten.
+
+Der Projektleiter hat R5 (Installation auf einem zweiten Rechner) und R8
+(Lernzugang in Deutsch und Englisch) am 04.12.2026 als abgeschlossen bestätigt.
+Das ersetzt keine Abnahme des getrennten Zwei-Knoten-Betriebs. R7 (Archiv),
+R2 (kontrollierte Veröffentlichung) und R6 (Tag/DOI-Veröffentlichung) bleiben offen.
+Dieser Abgleich startet keine Dienste oder Modelle und veröffentlicht nichts.
+
+Die historische Betriebsbeschreibung unten ist keine Aussage darüber, ob dieser
+Branch bereits auf einem laufenden Dienst eingesetzt wird.
+
+Prüfung des Abgleichs: 587 Python-Tests und acht JavaScript-Tests bestanden,
+acht übersprungen; 118 HTTP-/Browsertests und vier unveränderte Betriebstests
+hier nicht ausgeführt. Modellkern und Legacy-Dateien bleiben bytegleich zur
+Entwicklungsbasis. Umfang, Herkunft und Grenzen stehen im
+[Abgleichsbericht](docs/abgleich-public-main.md).
+
+## Bisher dokumentierter Entwicklungs- und Betriebsstand
+
+
 Stand 01.12.2026. Auf hal2 läuft 1.1 von `main` auf Port 8008. Version 1.0 ist als deutsches Pre-Release eingefroren ([CHANGELOG](CHANGELOG.md)). Einzige Stelle für das, was steht, läuft und offen
 ist, und für das, was im Repository implementiert ist. Reihenfolge der offenen Punkte nach Absprache mit dem
 Projektleiter; Einzelaufgaben in [docs/todo-analyse.md](docs/todo-analyse.md). Regeln: [AGENTS.md](AGENTS.md),

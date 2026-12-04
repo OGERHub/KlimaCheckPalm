@@ -1,8 +1,8 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: fa2de9b0630323d4aec7c575c4e9f991eaee455eeba5fa68371db32c4c03dfa9 -->
+<!-- source-sha256: 7488a50946a63dbb6dc6efba7dab8bbd066bbd39e96c0cffecd8d9742cd49459 -->
 
-English edition of the [German manual](../de/anleitung.md) dated 2 December 2026, version 1.1.0. See the [Quick guide](kurzanleitung.md) for an overview.
+English edition of the [German manual](../de/anleitung.md) dated 2 December 2026, version 0.1.0. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
 The [LES daily cycle method](../../palm/methode-les-tagesgang.md) explains the scientific basis of the LES setup.
 
@@ -985,7 +985,7 @@ of 9.85 °C is never selected silently.
 | Study area | Aerial image, Opacity, Choose overlay | Show aerial imagery or choose and upload a georeferenced GeoTIFF as a drawing guide |
 | Scenario | Create | Copy the selected scenario to create a new one |
 | Scenario | Export / Import | Download a scenario as JSON or create one from checked JSON |
-| Scenario | Delete | Rename the file in `.geloescht` |
+| Scenario | Archive / Restore | Move the variant to the archive or return it to the active list. Files and results remain available. |
 | Scenario | Description, Learning objective, Save | Store the variant text in the scenario file |
 | Interventions | Info | Click a location for details |
 | Interventions | Undo last intervention | Undo (formerly in the Scenario tab) |

@@ -90,3 +90,18 @@ Dokumentation, Commit-Nachrichten und Oberflächentexte auf Deutsch; Bezeichner 
 Gilt für 1.0. Für 1.1 gelten englische Codes und Texte aus Sprachmodulen (Englisch und Deutsch)
 ([ADR 0005](docs/adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md)).
 Oberflächentexte für Nicht-Meteorologen verständlich (Parameterhilfe `web/klimacheck_web/parameter.json`).
+
+## Methodenbericht und Veröffentlichungskopie (04.12.2026)
+
+Die aktuelle deutsche Redaktion des Methodenberichts einschließlich neuerer
+lokaler Änderungen ist die Grundlage der englischen Fassung. Frühere temporäre
+Entwürfe dürfen sie nicht ersetzen. Eindeutige Tippfehler dürfen korrigiert
+werden; redigierte Berichtstexte werden ohne ausdrücklichen Auftrag nicht
+umformuliert. Beide PDFs werden gemeinsam aus abgeglichenen Quellen gebaut;
+Änderungen während des Baus sperren die Übernahme.
+[Berichtsbau](docs/methodenbericht/README.md#berichtsfassungen-und-pdf-bau)
+
+`main` bleibt die führende Entwicklung. Release-Auswahl und Historienexport
+verändern weder seine Abstammung noch pauschal seine Entwicklungsnachweise.
+Die frühere Bezeichnung 1.1 in datierten Regeln beschreibt die interne
+Entwicklungsphase; die erste öffentliche Produktversion ist 0.1.0.

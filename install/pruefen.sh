@@ -1,5 +1,5 @@
 #!/bin/bash
-# Prüft die eingerichtete Rolle. --rauchtest rechnet zusätzlich den Burntest a_ofl (gesamt).
+# Prüft die eingerichtete Rolle. --rauchtest rechnet zusätzlich ein Beispiel (gesamt).
 set -euo pipefail
 H="$(cd "$(dirname "$0")" && pwd)"
 source "$H/lib.sh"
@@ -61,7 +61,6 @@ if [ "$KC_ROLLE" != gesamt ]; then
 else
   pruef "Projektordner ($KC_DATEN/projekte)" test -d "$KC_DATEN/projekte"
   pruef "Gemeinsamer Ordner ($KC_DATEN/gemeinsam)" test -d "$KC_DATEN/gemeinsam"
-  pruef "Burntest-Paket legacy_hof ($KC_PAKETE)" test -f "$KC_PAKETE/legacy_hof/paket.json"
   for pj in "$KC_DATEN"/projekte/*/projekt.json; do
     [ -f "$pj" ] || continue
     pd=$(dirname "$pj")
@@ -79,13 +78,8 @@ else
     pruef "Tests in $t" "$PY" -m unittest "$t"
   done
 fi
-if [ "${1:-}" = "--rauchtest" ]; then
-  echo "Rauchtest (PALM im Oberflächenmodus, Burntest a_ofl)"
-  vorher=$n
-  pruef "PALM-Lauf a_ofl" "$PY" validation/palm/burntest/burntest.py laufen --nur a_ofl --neu
-  if [ "$n" -eq "$vorher" ]; then
-    pruef "PALM-Lauf a_ofl fertig" grep -q '"status": "fertig"' "$KC_PALM_ARBEIT/BURNTEST/a_ofl.json"
-  fi
+if [ "${1:-}" = "--rauchtest" ] && [ "$n" -eq 0 ]; then
+  pruef "PALM-Lauf und Ergebnisbericht des Beispielprojekts" bash "$H/rauchtest.sh"
 fi
 log "Prüfung beendet: $n Punkte fehlen. Protokoll $KC_INSTALL_LOG"
 exit $(( n > 0 ))

@@ -86554,48 +86554,42 @@
    "familie": "palm",
    "sha256": "d9970299f12dcd904d19bd4f897c0bda590160116aafa106e68d4db8ace3d435",
    "version": "25.10.1",
-   "lizenz": "GPL-3.0 (PALM LICENSE; Zahlenextraktion, keine Codeuebernahme)",
-   "lesepfad": "/home/creu/dev/_palm_src/palm_model_system-master/packages/palm/model/src/land_surface_model_mod.f90"
+   "lizenz": "GPL-3.0 (PALM LICENSE; Zahlenextraktion, keine Codeuebernahme)"
   },
   "palm:packages/palm/model/src/radiation_model_mod.f90": {
    "pfad": "packages/palm/model/src/radiation_model_mod.f90",
    "familie": "palm",
    "sha256": "98fcab9bf5fc8d7360f3ef5e665d4a68d47a547869ef0d7f8d90def4263e9e2d",
    "version": "25.10.1",
-   "lizenz": "GPL-3.0 (PALM LICENSE; Zahlenextraktion, keine Codeuebernahme)",
-   "lesepfad": "/home/creu/dev/_palm_src/palm_model_system-master/packages/palm/model/src/radiation_model_mod.f90"
+   "lizenz": "GPL-3.0 (PALM LICENSE; Zahlenextraktion, keine Codeuebernahme)"
   },
   "palm:packages/palm/model/src/urban_surface_mod.f90": {
    "pfad": "packages/palm/model/src/urban_surface_mod.f90",
    "familie": "palm",
    "sha256": "f93fa456b2fa4036f29dfe855b36cf0966d142da51dd4b99b7a4b3fe249ffb6e",
    "version": "25.10.1",
-   "lizenz": "GPL-3.0 (PALM LICENSE; Zahlenextraktion, keine Codeuebernahme)",
-   "lesepfad": "/home/creu/dev/_palm_src/palm_model_system-master/packages/palm/model/src/urban_surface_mod.f90"
+   "lizenz": "GPL-3.0 (PALM LICENSE; Zahlenextraktion, keine Codeuebernahme)"
   },
   "palm:packages/palm/model/src/plant_canopy_model_mod.f90": {
    "pfad": "packages/palm/model/src/plant_canopy_model_mod.f90",
    "familie": "palm",
    "sha256": "58111ccc3c26aa6a7e739294285aaecf391ce649dfd2524f22fe376acdb00d54",
    "version": "25.10.1",
-   "lizenz": "GPL-3.0 (PALM LICENSE; Zahlenextraktion, keine Codeuebernahme)",
-   "lesepfad": "/home/creu/dev/_palm_src/palm_model_system-master/packages/palm/model/src/plant_canopy_model_mod.f90"
+   "lizenz": "GPL-3.0 (PALM LICENSE; Zahlenextraktion, keine Codeuebernahme)"
   },
   "palm:packages/static_driver/palm_csd/palm_csd/data/tree_defaults.csv": {
    "pfad": "packages/static_driver/palm_csd/palm_csd/data/tree_defaults.csv",
    "familie": "palm",
    "sha256": "3a980089ae3d8a74f89b8ca723e9a34eb5b08d68115d3d81969c126e3f754635",
    "version": "25.10.1",
-   "lizenz": "GPL-3.0 (PALM LICENSE; Zahlenextraktion, keine Codeuebernahme)",
-   "lesepfad": "/home/creu/dev/_palm_src/palm_model_system-master/packages/static_driver/palm_csd/palm_csd/data/tree_defaults.csv"
+   "lizenz": "GPL-3.0 (PALM LICENSE; Zahlenextraktion, keine Codeuebernahme)"
   },
   "palm:packages/static_driver/palm_csd/palm_csd/data/value_defaults.csv": {
    "pfad": "packages/static_driver/palm_csd/palm_csd/data/value_defaults.csv",
    "familie": "palm",
    "sha256": "5ff1e5556fb70a32b7858a278530093678131821469f67c606d758ce23b7b968",
    "version": "25.10.1",
-   "lizenz": "GPL-3.0 (PALM LICENSE; Zahlenextraktion, keine Codeuebernahme)",
-   "lesepfad": "/home/creu/dev/_palm_src/palm_model_system-master/packages/static_driver/palm_csd/palm_csd/data/value_defaults.csv"
+   "lizenz": "GPL-3.0 (PALM LICENSE; Zahlenextraktion, keine Codeuebernahme)"
   },
   "repository:core/klimacheck_core/baumbibliothek.json": {
    "pfad": "core/klimacheck_core/baumbibliothek.json",
@@ -86609,16 +86603,14 @@
    "familie": "projektlisten",
    "sha256": "68985e0e9f6fd4ad7d8ce75250f9f4d18dc5ef167743376e559545bc909d95aa",
    "version": null,
-   "lizenz": "Projektparameter; jeweilige Originalquelle je Wert",
-   "lesepfad": "/datadisk/klimacheck_daten/gemeinsam/listen/pflanzen_zuordnung.csv"
+   "lizenz": "Projektparameter; jeweilige Originalquelle je Wert"
   },
   "projektlisten:material_quellen.csv": {
    "pfad": "material_quellen.csv",
    "familie": "projektlisten",
    "sha256": "2f4cb8fb3c7cc09f7f2bf72331d8f807a1801f4ae389afa3902cc3dba3941038",
    "version": null,
-   "lizenz": "Projektparameter; jeweilige Originalquelle je Wert",
-   "lesepfad": "/datadisk/klimacheck_daten/gemeinsam/listen/material_quellen.csv"
+   "lizenz": "Projektparameter; jeweilige Originalquelle je Wert"
   },
   "repository:core/klimacheck_core/materialkatalog_v0_1.json": {
    "pfad": "core/klimacheck_core/materialkatalog_v0_1.json",
@@ -86710,7 +86702,6 @@
    "sha256": "98ca44fe1f4dc9bea17898a880db496ddbc62ed340f5ea9b83768f0ed6187117",
    "version": "0a4b7f97391ac1b9188ee49aa76f078bb3d389de",
    "lizenz": "GPL-3.0; Zahlenextraktion, keine Codeuebernahme",
-   "lesepfad": "/tmp/klimacheck-materialquellen/UMEP/SOLWEIG/landcoverclasses_2016a.txt",
    "url": "https://github.com/UMEP-dev/UMEP/blob/0a4b7f97391ac1b9188ee49aa76f078bb3d389de/SOLWEIG/landcoverclasses_2016a.txt"
   },
   "solweig_UMEP-processing:processor/parametersforsolweig.json": {
@@ -86719,7 +86710,6 @@
    "sha256": "d6c623b56d19b5f83b051c7c70a4a0dc7fd826f8bd806b0553e1536e8618cb98",
    "version": "a7798db1698c29fa5ba667e082e7ad564c20e8e8",
    "lizenz": "GPL-3.0; Zahlenextraktion, keine Codeuebernahme",
-   "lesepfad": "/tmp/klimacheck-materialquellen/UMEP-processing/processor/parametersforsolweig.json",
    "url": "https://github.com/UMEP-dev/UMEP-processing/blob/a7798db1698c29fa5ba667e082e7ad564c20e8e8/processor/parametersforsolweig.json"
   },
   "solweig_solweig:pysrc/solweig/data/default_materials.json": {
@@ -86728,7 +86718,6 @@
    "sha256": "d6b8ecf2ac576b10acac79f4070e2c55a5726655e65268039973cf903e02b23e",
    "version": "c76dacf48dcdac9decda1353348a68df4789482b",
    "lizenz": "GPL-3.0; Zahlenextraktion, keine Codeuebernahme",
-   "lesepfad": "/tmp/klimacheck-materialquellen/solweig/pysrc/solweig/data/default_materials.json",
    "url": "https://github.com/UMEP-dev/solweig/blob/c76dacf48dcdac9decda1353348a68df4789482b/pysrc/solweig/data/default_materials.json"
   },
   "repository:scripts/palm_materialwerte.py": {

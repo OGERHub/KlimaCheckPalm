@@ -1,19 +1,12 @@
 # KlimaCheck on a local network: server and browser on separate computers
 
-<!-- source-sha256: 933c17d40ed7d178b78c9d2f4d9addacec5dde1fd874d0f3f6ed90e42d6b0520 -->
+<!-- source-sha256: b2c53e2385d40acd91d9e0533123d01bf5935d029f39c0d6b48f29c78f158fba -->
 
-Status as of 14 November 2026, version 0.9.18. The web server and PALM run on the
-compute host (hal2). Use any other computer on the same network to open the
-browser interface. The server address is set with `KC_HOST` for `web/starten.sh`.
-The access key is `KC_ZUGANG` (`web/klimacheck_web/zugang.py`). See also the
-[startup section of the manual](anleitung.md#2-getting-started).
+KlimaCheck 0.1.0 supports access over a local network. The web server and PALM
+can run on one host or on separate hosts. See the [user manual](anleitung.md).
 
-Update from 17 November 2026: The LAN setup described here still applies.
-For optional public token access behind the existing HTTPS tunnel, see
-[individual access tokens](../de/unterrichtsprofile.md#individuelle-zugangstokens).
-This mode must be enabled explicitly with `KC_PUBLIC_MODE=1` and requires
-binding to `127.0.0.1`. Implementation left the existing tunnel installation
-intact. The public deployment has yet to be checked.
+The optional public token mode requires an HTTPS proxy, a loopback listener
+at `127.0.0.1`, and `KC_PUBLIC_MODE=1`.
 
 ## Direct sign-in link
 
@@ -37,7 +30,7 @@ cookie sign-in, acknowledgement of the personal access notice and transfer from
 the URL. It did not change any real access configuration or restart the production
 server.
 
-## On the server (hal2), once
+## On the server (klimacheck-server), once
 
 1. Create the access key. `install/04_klimacheck.sh` rewrites the environment
    file, preserves the paths and any existing key, and generates a key if needed.
@@ -59,7 +52,7 @@ server.
    sudo ufw allow from 192.168.0.0/16 to any port 8008 proto tcp
    ```
 
-4. Note the server address. Use `hostname` to get the name, for example `hal2`,
+4. Note the server address. Use `hostname` to get the name, for example `klimacheck-server`,
    and `hostname -I` for IP addresses if the other computers cannot resolve it.
 
 ## On the server, at every start
@@ -68,7 +61,7 @@ Stop the running server with Ctrl+C in the terminal, then run:
 
 ```bash
 ~/dev/klimacheck/web/starten.sh
-# KlimaCheck: http://hal2:8008 (LAN; key: KC_ZUGANG in …; firewall port 8008/tcp)
+# KlimaCheck: http://klimacheck-server:8008 (LAN; key: KC_ZUGANG in …; firewall port 8008/tcp)
 ```
 
 To keep the server running after closing the terminal, start it in `tmux`.
@@ -80,7 +73,7 @@ With `KC_HOST=0.0.0.0` and no key, `starten.sh` exits and explains why.
 
 ## On the other computer
 
-1. Open `http://hal2:8008` or `http://<IP>:8008` in a browser.
+1. Open `http://klimacheck-server:8008` or `http://<IP>:8008` in a browser.
 2. Enter the access key on the **Sign in** page. The browser remembers the
    sign-in for 30 days. The cookie contains a value derived from the key.
 3. Use the interface as on the server. In the logs, **Download** takes the place
@@ -89,7 +82,7 @@ With `KC_HOST=0.0.0.0` and no key, `starten.sh` exits and explains why.
 To check without a browser, for example from a script:
 
 ```bash
-curl -H "X-KC-Zugang: <Schlüssel>" http://hal2:8008/api/health
+curl -H "X-KC-Zugang: <Schlüssel>" http://klimacheck-server:8008/api/health
 ```
 
 ## What to know
@@ -110,26 +103,17 @@ curl -H "X-KC-Zugang: <Schlüssel>" http://hal2:8008/api/health
 - On the server itself (`http://127.0.0.1:8008`), no LAN key is needed. Admin
   actions still require the separate admin password.
 
-## University network over VPN (finding from 15 November 2026)
+## Provider details for your installation
 
-hal2 is connected to Wi-Fi (`wlo1`, 192.168.8.x) and to the university network
-through its VPN (`tun0`, 137.248.x). The address can change on each VPN
-connection. Check with `ip -4 addr show tun0`. The university network allows
-connections to a VPN client only from a computer also on the VPN. A computer
-outside the VPN cannot reach hal2 through that network even when the server
-listens on `0.0.0.0` and hal2 has no active firewall.
+Place the notices for your operation in a local directory and set
+`KC_DATENSCHUTZ` in the web service environment to that directory.
+Create `datenschutz.html` for German and optionally `datenschutz.en.html` for English.
+The sign-in notice and its acknowledgement use these files.
+Other provider details for the interface are taken from the JSON file `KC_IMPRESSUM`.
 
-- On the same Wi-Fi, use `http://<wlo1-Adresse>:8008`.
-- From the university network, connect both computers to the VPN and use
-  `http://<tun0-Adresse>:8008`.
-- For ongoing access by others, ask university IT for a fixed address on the
-  institute network. Avoid port forwarding because the connection is unencrypted
-  HTTP with a shared key.
-
-With the firewall inactive (`sudo ufw status` shows inactive), anyone who can
-reach hal2 can reach the server. For longer operation, enable ufw and allow port
-8008 from the intended networks only. If hal2 is administered over SSH, allow
-SSH first with `sudo ufw allow ssh`.
+```bash
+export KC_DATENSCHUTZ="$HOME/.config/klimacheck/datenschutz"
+```
 
 ## Protection behind the tunnel (21 November 2026)
 
@@ -174,11 +158,11 @@ forwarding were:
 
 | Approach | Suitable for |
 | --- | --- |
-| WireGuard-based mesh VPN, app on hal2 and each client | Small stable team, with KlimaCheck as deployed |
-| Tunnel from hal2 to a rented server with HTTPS and sign-in | Broader access, requires accounts in KlimaCheck |
+| WireGuard-based mesh VPN, app on klimacheck-server and each client | Small stable team, with KlimaCheck as deployed |
+| Tunnel from klimacheck-server to a rented server with HTTPS and sign-in | Broader access, requires accounts in KlimaCheck |
 | Provider-operated tunnel service | Quick setup. Traffic passes through the provider, so review data protection |
 | Static mirror of results (layer 2, [Data storage](../../ablage.md)) | Read and download access |
-| Web interface on a data centre VM, computation on hal2 | Ongoing operation, involving university IT |
+| Web interface on a data centre VM, computation on klimacheck-server | Ongoing operation, involving university IT |
 
 The proposal was a mesh VPN for the team and a static results mirror, with
 public access for school classes as a separate project with HTTPS, accounts,
@@ -189,7 +173,7 @@ roles and a data protection plan.
 | Symptom | Cause and remedy |
 | --- | --- |
 | Browser times out reaching the server | `KC_HOST` is unset (the startup message says “this computer only”) or the firewall blocks it. See steps 2 and 3 |
-| Host name `hal2` is unknown | Use the IP address from `hostname -I` |
+| Host name `klimacheck-server` is unknown | Use the IP address from `hostname -I` |
 | “Incorrect access key” | Copy the exact key from `umgebung.sh`. Restart the server after a change |
 | “No access key configured on the server” | The server was started without `KC_ZUGANG`. See step 1 and restart |
 | Sign-in requested again after restart | The key changed. Sign in again |
@@ -200,9 +184,7 @@ roles and a data protection plan.
 Independent security review and deployment remain separate open tasks.
 The administrative commands below document the operator's manual work. Agents
 may not escalate privileges, test privileged access or ask for passwords.
-See the [working rules](../../../AGENTS.md#arbeitsweise) and the
-[work continuation notes](../../arbeitsfortsetzung.md) for the incident and open
-diagnosis of the thread stall.
+See the [working rules](../../../AGENTS.md#arbeitsweise).
 
 ### Common service commands
 
@@ -210,7 +192,7 @@ Run these in the repository as a regular user. The script requests `sudo` only
 for required system service actions.
 
 ```bash
-cd /home/creu/dev/klimacheck
+# In the KlimaCheck checkout
 bash scripts/dienste.sh status
 bash scripts/dienste.sh start
 bash scripts/dienste.sh stop
@@ -359,3 +341,14 @@ sign-out, an existing user manager or an explicitly configured
 `loginctl enable-linger creu` is also required. This requires separate
 operational approval. To pause automatic recovery, stop the relevant timers.
 The two main services and PALM runs stay active.
+
+
+### Templates and existing installation notices
+
+Neutral HTML templates are provided in
+[install/vorlagen/datenschutz.html](../../../install/vorlagen/datenschutz.html) and
+[install/vorlagen/datenschutz.en.html](../../../install/vorlagen/datenschutz.en.html).
+The operator completes their details in separate files under `KC_DATENSCHUTZ`.
+The internal development repository retains its existing installation notices;
+the reconciliation does not replace them with neutral templates. The public
+copy supplies the general notices.

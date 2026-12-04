@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const html=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/admin.html'),'utf8');
 const code=html.match(/<script id="admin-tabs-script">([\s\S]*?)<\/script>/)[1];
 const panels=new Map(),tabs=[],ereignisse=new Map();let fokus=null;
-for(const name of ['simulationen','lernpfade','profile','nutzer','json','neuigkeiten']){
+for(const name of ['simulationen','lernpfade','profile','projekte','nutzer','json','neuigkeiten']){
  const id='admin-panel-'+name;panels.set(id,{hidden:true});
  const attrs={'aria-controls':id,'aria-selected':'false'};
  tabs.push({dataset:{adminTab:name},tabIndex:-1,setAttribute:(k,v)=>attrs[k]=v,getAttribute:k=>attrs[k],focus:()=>fokus=name});
@@ -23,6 +23,7 @@ at('neuigkeiten').onkeydown({key:'ArrowRight',preventDefault:()=>verhindert++});
 at('simulationen').onkeydown({key:'ArrowLeft',preventDefault:()=>verhindert++});aktiv('neuigkeiten');
 at('json').onkeydown({key:'Home',preventDefault:()=>verhindert++});aktiv('simulationen');assert.equal(verhindert,4);
 c.location.hash='#tab=lernpfade';ereignisse.get('hashchange')();aktiv('lernpfade');
+c.location.hash='#tab=projekte';ereignisse.get('hashchange')();aktiv('projekte');
 c.location.hash='#tab=unbekannt';ereignisse.get('hashchange')();aktiv('simulationen');
 console.log('Admin-Tabs: Hashwahl, Mausklick, Tastatur, Fokus und eine sichtbare Seite geprüft.');
 
@@ -246,3 +247,62 @@ async function lernpfadBibliothek(){
  console.log('Lernpfad-Editor: Vorlagenvorschau, Import, Schritttitel, Formatierung, Sprachwechsel mit Entwurf und Speichern geprüft.');
 }
 lernpfadBibliothek().catch(e=>{console.error(e);process.exitCode=1});
+
+async function projektarchiv(){
+ const ids=new Map();
+ class Element{
+  constructor(tag){this.tag=tag;this.children=[]}
+  append(...children){this.children.push(...children)}
+  replaceChildren(...children){this.children=children}
+  setAttribute(){}
+  focus(){}
+  querySelectorAll(){return element('projektarchiv-aktiv').children.concat(element('projektarchiv-abgelegt').children)
+   .flatMap(row=>row.children.filter(n=>n.tag==='button'))}
+ }
+ const element=id=>{
+  if(!ids.has(id))ids.set(id,new Element(id));
+  return ids.get(id);
+ };
+ const rows=[{id:'hof',name:'Hof',archiviert:false},{id:'gruppe',name:'Gruppe',standort:'hof',archiviert:false}];
+ const calls=[];
+ const ctx=vm.createContext({$:element,document:{createElement:tag=>new Element(tag)},
+  adminText:(_,fallback,args={})=>fallback.replace(/\{(\w+)\}/g,(_,name)=>args[name]),
+  api:async(url,data)=>{
+   assert.equal(url,'/api/admin/projektarchiv');
+   if(data){calls.push({...data});rows.find(p=>p.id===data.projekt).archiviert=data.archiviert}
+   return rows.map(p=>({...p}));
+  }});
+ vm.runInContext(html.slice(html.indexOf('function projektarchivZeigen('),html.indexOf('function lernpfadZuordnung(')),ctx);
+ await element('projektarchiv-aktualisieren').onclick();
+ const active=element('projektarchiv-aktiv'),archive=element('projektarchiv-abgelegt');
+ assert.equal(active.children.length,2);
+ assert.match(active.children[0].children[0].children[1].textContent,/Aktive Projekte.+1/);
+ const button=li=>li.children.find(n=>n.tag==='button');
+ await button(active.children[0]).onclick();
+ assert.deepEqual(calls,[{projekt:'hof',archiviert:true}]);
+ assert.equal(active.children[0].children[0].children[0].textContent,'Gruppe (gruppe)');
+ assert.equal(archive.children.length,1);
+ assert.equal(button(archive.children[0]).textContent,'Wiederherstellen');
+ await button(archive.children[0]).onclick();
+ assert.deepEqual(calls.at(-1),{projekt:'hof',archiviert:false});
+ assert.equal(active.children.length,2);
+ assert.equal(element('projektarchiv-details').hidden,true);
+ console.log('Projektarchiv: Listen, Archivieren und Wiederherstellen geprüft.');
+}
+projektarchiv().catch(e=>{console.error(e);process.exitCode=1});
+
+{
+ const html=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/index.html'),'utf8');
+ const standort={value:'hof'};
+ const ctx=vm.createContext({$:()=>standort,besc:String,seitentext:(_,fallback)=>fallback,
+  KCProfil:{aktuell:()=>({}),startzuordnung:()=>null},
+  STANDORTE:[{id:'hof',archiviert:true},{id:'gruppe',standort:'hof',archiviert:false}]});
+ vm.runInContext(html.slice(html.indexOf('function startstandort('),html.indexOf('function erbText(')),ctx);
+ ctx.standortListe();
+ assert.match(standort.innerHTML,/value="gruppe".*label="Archiv".*value="hof"/);
+ assert.equal(ctx.startstandort('hof',null).id,'gruppe');
+ assert.equal(ctx.startstandort('gruppe','hof').id,'hof');
+ ctx.STANDORTE[1].archiviert=true;
+ assert.equal(ctx.startstandort('gruppe',null),undefined);
+ console.log('Standortauswahl: aktives Erbprojekt, Archivgruppe und Direktlink geprüft.');
+}

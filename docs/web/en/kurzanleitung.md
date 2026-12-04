@@ -1,8 +1,8 @@
 # KlimaCheck Web – Quick guide
 
-<!-- source-sha256: 1940c38a5de639023472ce8d41d180c77ac41fee0db676dd4d2b9fe3d977d15a -->
+<!-- source-sha256: bc2d9d9830f58c665387def733f129467656c4a7fdee8f601bccc69a3f77bb99 -->
 
-English version of the [German quick guide](../de/kurzanleitung.md) from 1 December 2026, version 1.1.0.
+English version of the [German quick guide](../de/kurzanleitung.md) from 1 December 2026, version 0.1.0.
 See the [user manual](anleitung.md) for details and the [tools list](../../werkzeuge.md) for script commands.
 
 1. **Start:** set up once with `bash install/installieren.sh` (new computer) or
