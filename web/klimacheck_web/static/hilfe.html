@@ -52,6 +52,10 @@ th{background:#eef3f3}pre{background:#f3f6f6;padding:8px;border-radius:6px;overf
 <p><code>site/standort.sh &lt;standortordner&gt; export</code> (site/README.md <span class="q">(Projektdokumentation)</span>). Untersuchungsgebiet = Hof (<code>hof_heliosschule.geojson</code>) plus 50 m; dynamisches Gebiet = umschließendes Rechteck des Hofs.</p>
 </ul>
 <p>Die Karte zeigt nur das dynamische Gebiet. Um es legt der Fallbau homogene Rasenpuffer; sie sind ausgeblendet. <b>Ansicht</b> wechselt zwischen Material, Herkunft (1 geprüft oder festgelegt, 2 automatisch, 3 Fallback) und Gebäudehöhe. Der Mauszeiger zeigt Koordinate (EPSG:25832), Material, Vegetation und Herkunft.</p>
+<h3>Standort aus offenen Daten anlegen</h3>
+<p>Wähle unter <b>Untersuchungsgebiet → OpenData importieren</b> Hessen oder Nordrhein-Westfalen und gib den Mittelpunkt in WGS84-Koordinaten ein. Die Breite und Länge in Metern bestimmen den Auswertekern. Nach dem Quellenabruf prüft KlimaCheck das Paket und öffnet den Ist-Zustand des neuen Projekts. Prüfe danach Gebäude, Bodenbeläge und die Herkunft der Daten. Der Import verwendet die vorhandenen Landesadapter.</p>
+<p>Öffne <b>Importierte Objekte</b>, um OSM- oder ALKIS-Flächen und Baumpunkte im Auswertekern einzublenden. Wähle eine Ebene und dann ein Objekt auf der Karte oder in der Liste. Für <b>Zuweisen</b> brauchst du ein bearbeitbares Szenario. Wähle für eine Fläche unter <b>Maßnahmen</b> einen Belag. Ergänze bei einem Baum die fehlenden Maße und die Dichte. Die Position oder Flächengeometrie und die Quellenkennung werden übernommen. Eine erneute Zuweisung desselben Baumpunkts aktualisiert seine Baumparameter im Szenario. Die Zuordnung bleibt im Szenario mit der bestehenden Rückgängig-Funktion nachvollziehbar.</p>
+<p>Mit <b>Umgebung</b> oder <b>−</b> bei 100 % siehst du das gesamte vorhandene Standortpaket. Die Linie markiert den bearbeitbaren Auswertekern. <b>+</b> und <b>Ganz</b> wechseln zurück zum Kern.</p>
 <h2>5. Szenarien</h2>
 <ul>
 <li><b>Anlegen:</b> Name (1–24 Zeichen a–z, 0–9, _) und „Kopie von“ wählen. <code>ist</code> ist der

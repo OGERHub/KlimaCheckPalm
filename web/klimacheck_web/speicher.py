@@ -661,7 +661,7 @@ class Speicher:
         return h_max([self.angewendet(sid, n)[0] for n in self.szenarien(sid)])
 
     def zustand(self, sid: str, name: str) -> dict:
-        from . import profile
+        from . import opendata, profile
         s, kopf = self.standort(sid)
         sz = self.szenario(sid, name)
         a, bericht = anwenden(s, sz["massnahmen"], self.katalog)
@@ -690,6 +690,8 @@ class Speicher:
         return {
             "standort": sid, "szenario": name, "szenarien": [n for n in szenarien if profile.szenario_erlaubt(sid, n)],
             "leerprojekt": kopf.get("leerprojekt") is True,
+            "importquellen": opendata.kartierung(self.standort_ordner(sid)) is not None,
+            "kartenkontext": opendata.kontext_vorhanden(kopf),
             "lage_synthetisch": lage_synthetisch(kopf),
             "szenario_bearbeitbar": name != "ist" and profile.szenario_erlaubt(sid, name, True),
             "szenario_organisation": {n: {

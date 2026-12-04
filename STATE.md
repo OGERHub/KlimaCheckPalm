@@ -60,11 +60,20 @@ Trennung Web/Rechenknoten und Leerprojekt sind Teil von 1.1. Der Branch `betrieb
 
 ## Nächste Entwicklungsschritte (04.12.2026)
 
-- **OpenData-Import in der Weboberfläche.** Für ein auf der Karte gewähltes Gebiet soll
-  der vorhandene Standortaufbau mit seinen Landesadaptern (HE und NRW) über die Weboberfläche
-  angestoßen werden. Das Ergebnis ist ein auswählbares Standortpaket mit Herkunft und
-  Prüfsummen. Der heutige Abruf und Aufbau erfolgt über die Kommandozeile.
+- **OpenData-Import in der Weboberfläche.** Untersuchungsgebiet, Mittelpunkt, Größe
+  und Bundesland sind im Web auswählbar. Der Hintergrundimport nutzt die vorhandenen
+  Landesadapter für Hessen und NRW. Nach erfolgreicher Prüfung wird ein Standortpaket
+  mit Herkunft und Prüfsummen im Projektkatalog sichtbar. Der Paketbau mit vorhandenen
+  Steinmühle-Geodaten, der Rasterimport und die Paketprüfsummen wurden geprüft.
+  Am 04.12.2026 gelang auf `89d9801` der Live-Import für den Kölner Testausschnitt
+  mit LoD2, OSM und ALKIS. Die Paketprüfsummen wurden geprüft. Der Live-Abruf in
+  Hessen und die übrige Betriebsabnahme stehen aus.
   [Standortaufbau](site/README.md)
+- **Nachkartierung und Umgebung.** Im Entwicklungszweig lassen sich importierte Baumpositionen
+  und OSM-/ALKIS-Flächen in der Standortkarte auswählen und im Szenario belegen. Die
+  Übersicht zeigt den vorhandenen Rand des Standortpakets um den Auswertekern.
+  [Webanleitung](docs/web/de/anleitung.md#standort-aus-offenen-daten-anlegen)
+  Die Browserabnahme der Nachkartierung wurde am 04.12.2026 bestätigt.
 - **PALM-Läufe vollständig parametrisieren.** Für Oberflächenmodus und LES sollen wirksame
   Werte für Gitter, Anfangs- und Randbedingungen, Turbulenz, Strahlung, Boden und Vegetation,
   Vorlauf und Ausgaben sichtbar und für Forschungsläufe einstellbar sein. Oberflächenvorlauf

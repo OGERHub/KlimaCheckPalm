@@ -143,6 +143,14 @@ class Download(unittest.TestCase):
         self.assertIn("k.gpkg", summen); self.assertIn("hof.geojson", summen)
         self.assertTrue((ziel / "rezept.json").exists() and (ziel / "bericht.json").exists())
 
+    def test_export_behaelt_utm_koordinaten_des_kerns(self):
+        kern = [353819.0, 5644518.0, 353919.0, 5644618.0]
+        rezept = sb.lies_rezept(self.rezept)
+        rezept["export"] = {"kern": kern, "rand": 100}
+        cmd, _ = sb.exportbefehl(rezept, self.d / "projekte" / "od" / "paket")
+        i = cmd.index("--kern") + 1
+        self.assertEqual(list(map(float, cmd[i:i + 4])), kern)
+
     def test_befund_bricht_ab_und_raeumt(self):
         with mock.patch.dict("os.environ", {"KC_DATEN": str(self.d)}):
             self.assertEqual(sb.main([str(self.rezept)], ausfuehren=self.export(verwendbar=False, code=1)), 1)

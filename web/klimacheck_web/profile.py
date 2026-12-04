@@ -528,6 +528,7 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d):
         ("POST", "/api/szenario/archiv"): "szenarien_bearbeiten", ("POST", "/api/fall/archiv"): "rechnen",
         ("POST", "/api/projekt"): "projekte_verwalten", ("POST", "/api/arbeitsraum"): "szenarien_bearbeiten",
         ("POST", "/api/projekt/leer"): "szenarien_bearbeiten",
+        ("POST", "/api/projekt/opendata"): "projekte_verwalten",
         ("POST", "/api/antrieb"): "wetter_bearbeiten",
         ("POST", "/api/plan"): "plaene_hochladen", ("POST", "/api/fall"): "rechnen",
         ("POST", "/api/berechnen"): "rechnen", ("POST", "/api/lauf"): "rechnen",

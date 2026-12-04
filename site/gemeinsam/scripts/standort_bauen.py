@@ -107,11 +107,11 @@ def exportbefehl(r: dict, ziel: Path) -> tuple[list[str], dict]:
     cmd = [sys.executable, str(EXPORT), "--gpkg", str(ort / k["gpkg"]), "--ziel", str(ziel),
            "--name", r.get("titel", r["name"])]
     if ex.get("kern"):
-        cmd += ["--kern", *(f"{v:g}" for v in ex["kern"])]
+        cmd += ["--kern", *(str(v) for v in ex["kern"])]
     elif ex.get("kern_ebene", "campus_edit"):
         cmd += ["--kern-ebene", ex.get("kern_ebene", "campus_edit")]
     if ex.get("rand", 100):
-        cmd += ["--rand", f"{ex.get('rand', 100):g}"]
+        cmd += ["--rand", str(ex.get("rand", 100))]
     if ex.get("referenzbaeume"):
         cmd.append("--referenzbaeume")
     return cmd, {**os.environ, "KC_SITE_ROOT": str(ort)}

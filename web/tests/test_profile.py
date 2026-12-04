@@ -541,6 +541,18 @@ class ProfilAPI(unittest.TestCase):
         profile.Profile(self.pfad).speichern(self.d)
         return self.d["profile"]["unterricht"]
 
+    def test_opendata_web_erfordert_projektverwaltung(self):
+        self.schule()
+        q = dict(name="opendata_test", titel="OpenData", breite=50.81, laenge=8.77,
+                 breite_m=100, laenge_m=80, land="HE")
+        with patch.object(self.server.open_importe, "starten", return_value="auftrag") as starten:
+            code, _, bericht = self.api("POST", "/api/projekt/opendata", q)
+            self.assertEqual(code, 403, bericht)
+            starten.assert_not_called()
+            code, _, bericht = self.api("POST", "/api/projekt/opendata", q, admin=True)
+            self.assertEqual((code, bericht), (202, {"auftrag": "auftrag"}))
+            starten.assert_called_once()
+
     def test_fallformular_rechenfehler_hat_code_wert_und_englischen_feldtitel(self):
         code, _, antwort = self.api("POST", "/api/fall/formular", {
             "standort": "hof", "szenario": "ist", "rechnung": {"puffer": 20},

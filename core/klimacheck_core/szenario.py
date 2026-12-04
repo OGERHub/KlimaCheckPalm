@@ -10,6 +10,7 @@ Maßnahmen (dict, Schlüssel "typ"):
                   kreis = [x, y, r], rechteck = [x0, y0, x1, y1] (achsparallel im CRS),
                   viereck = [[x, y] × 4] (konvex, z. B. ein Rechteck im gedrehten Gitter) oder
                   polygon = [[x, y], …] (mindestens 3 Ecken, auch konkav, ohne Selbstüberschneidung).
+                  multipolygon = [[[Außenring], [Loch], …], …] aus Geodaten.
                   Betroffen sind Zellen, deren Mittelpunkt innen liegt.
                   Gebäudezellen bleiben unverändert und werden gezählt.
                   Herkunft der geänderten Zellen: 1 (festgelegt), denn der
@@ -51,6 +52,7 @@ PALM für alle Stufen macht vegetation.lad_feld.
 from __future__ import annotations
 
 from dataclasses import replace
+import math
 
 import numpy as np
 
@@ -65,6 +67,7 @@ GESCHOSSE = ("eg", "og", "beide")
 DACHARTEN = {"intensiv": 1, "extensiv": 2}      # PALM green_type_roof (urban_surface_mod.f90, Z. 2104–2124)
 VEG_ARTEN = {"keine": 0, "baum": 1, "hecke": 2}
 FORMEN = ("kreis", "rechteck", "viereck", "polygon")
+BELAGSFORMEN = (*FORMEN, "multipolygon")
 
 # Öffentliche Meldungsparameter für die unveränderten 1.0-Szenariodateien.
 MASSNAHMENCODES = {
@@ -74,7 +77,8 @@ MASSNAHMENCODES = {
     "dachgruen": "green_roof", "gebaeude": "new_building", "abriss": "demolition",
     "gebaeude_aendern": "modify_building",
 }
-FLAECHENCODES = {"kreis": "circle", "rechteck": "rectangle", "viereck": "quadrilateral", "polygon": "polygon"}
+FLAECHENCODES = {"kreis": "circle", "rechteck": "rectangle", "viereck": "quadrilateral", "polygon": "polygon",
+                 "multipolygon": "multipolygon"}
 PALMBAUMFELDER = {
     "gattung": "palm_csd_default_species", "x": "x", "y": "y", "hoehe": "height_m",
     "kronendurchmesser": "crown_diameter_m", "stammdurchmesser": "trunk_diameter_m", "lai": "lai",
@@ -86,12 +90,24 @@ DICHTECODES = {"licht": "light", "mittel": "medium", "dicht": "dense"}
 
 
 def _flaeche(m: dict, formen=FORMEN) -> None:
-    if sum(k in m for k in FORMEN) != 1 or not any(k in m for k in formen):
+    if sum(k in m for k in BELAGSFORMEN) != 1 or not any(k in m for k in formen):
         raise Meldung("msg.scenario.intervention_area_one_of", f"{m['typ']} braucht genau eines von {', '.join(formen)}",
                               intervention_kind=MASSNAHMENCODES[m["typ"]], allowed=[FLAECHENCODES[k] for k in formen])
     if "polygon" in m and (len(m["polygon"]) < 3 or any(len(p) != 2 for p in m["polygon"])):
         raise Meldung("msg.scenario.polygon_invalid", "polygon = [[x, y], …] mit mindestens 3 Ecken",
                               min_vertices=3)
+    if "multipolygon" in m:
+        polygone = m["multipolygon"]
+        if not isinstance(polygone, list) or not polygone or not all(
+            isinstance(polygon, list) and polygon and all(
+                isinstance(ring, list) and len(ring) >= 3 and all(
+                    isinstance(p, list) and len(p) == 2 and all(
+                        type(v) in (int, float) and math.isfinite(v) for v in p
+                    ) for p in ring
+                ) for ring in polygon
+            ) for polygon in polygone
+        ):
+            raise Meldung("msg.scenario.polygon_invalid", "Ungültige Polygonkoordinaten", min_vertices=3)
     if "viereck" in m and (len(m["viereck"]) != 4 or any(len(p) != 2 for p in m["viereck"])):
         raise Meldung("msg.scenario.quadrilateral_invalid", "viereck = [[x, y], [x, y], [x, y], [x, y]]")
     if "kreis" in m and (len(m["kreis"]) != 3 or m["kreis"][2] <= 0):
@@ -110,17 +126,29 @@ def _maske(m: dict, X, Y):
         k = [(p[(i + 1) % 4, 0] - p[i, 0]) * (Y - p[i, 1]) - (p[(i + 1) % 4, 1] - p[i, 1]) * (X - p[i, 0])
              for i in range(4)]
         return np.all([a >= 0 for a in k], axis=0) | np.all([a <= 0 for a in k], axis=0)
-    if "polygon" in m:                                  # Strahlverfahren (gerade Zahl Schnitte = außen)
-        p = np.asarray(m["polygon"], float)
-        innen = np.zeros(np.shape(X), bool)
-        for (xa, ya), (xb, yb) in zip(p, np.roll(p, -1, axis=0)):
-            quert = (ya > Y) != (yb > Y)
-            with np.errstate(divide="ignore", invalid="ignore"):
-                xs = xa + (Y - ya) * (xb - xa) / (yb - ya)
-            innen ^= quert & (X < xs)
-        return innen
+    if "polygon" in m:
+        return _ringmaske(m["polygon"], X, Y)
+    if "multipolygon" in m:
+        flaeche = np.zeros(np.shape(X), bool)
+        for aussen, *loecher in m["multipolygon"]:
+            innen = _ringmaske(aussen, X, Y)
+            for loch in loecher:
+                innen &= ~_ringmaske(loch, X, Y)
+            flaeche |= innen
+        return flaeche
     x0, y0, x1, y1 = m["rechteck"]
     return (X >= x0) & (X < x1) & (Y >= y0) & (Y < y1)
+
+
+def _ringmaske(ring, X, Y):
+    """Strahlverfahren für Zellmitten. Eine ungerade Anzahl Schnitte liegt innen."""
+    p = np.asarray(ring, float)
+    innen = np.zeros(np.shape(X), bool)
+    for (xa, ya), (xb, yb) in zip(p, np.roll(p, -1, axis=0)):
+        if ya != yb:
+            quert = (ya > Y) != (yb > Y)
+            innen ^= quert & (X < xa + (Y - ya) * (xb - xa) / (yb - ya))
+    return innen
 
 
 def _zellmitten(s: Standort):
@@ -153,7 +181,7 @@ def pruefe_massnahme(m: dict, katalog: dict) -> None:
                               intervention_kind=typ, allowed=list(MASSNAHMENCODES.values()))
     if typ == "belag":
         _code(katalog, m.get("material"))
-        _flaeche(m)
+        _flaeche(m, BELAGSFORMEN)
     elif typ == "vegetation_zellen":
         _flaeche(m)
         if m.get("art") not in VEG_ARTEN:
@@ -267,6 +295,7 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Stando
     vh = None if s.veg_hoehe is None else s.veg_hoehe.copy()
     pflanzen = [dict(p) for p in s.pflanzen]
     baeume = [Baum(**vars(b)) for b in s.baeume]
+    quellbaeume = {}
     gruen = {n: (None if getattr(s, n) is None else getattr(s, n).copy())
              for n in ("gruen_eg", "gruen_og", "gruen_dach", "gruen_dach_art")}
     gf = {"hoehe": s.gebaeude_hoehe.copy(), "typ": None if s.gebaeude_typ is None else s.gebaeude_typ.copy(),
@@ -373,9 +402,21 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict) -> tuple[Stando
                 pflanzen.append(dict(neu, x=float(m["x"]), y=float(m["y"]), herkunft="Szenario: geplant"))
                 bericht.append({"nr": i, "typ": "palm_baum", "gattung": m["gattung"]})
                 continue
-            baeume.append(Baum(float(m["x"]), float(m["y"]), float(m["hoehe"]), float(m["kronenansatz"]),
-                               float(m["kronenradius"]), m["dichte"],
-                               "Szenario: geplant" + (f" ({m['art']})" if m.get("art") else "")))
+            quelle = m.get("quellobjekt")
+            herkunft_baum = "Szenario: geplant"
+            if isinstance(quelle, dict) and all(isinstance(quelle.get(k), str) for k in ("quelle", "ebene", "kennung")):
+                schluessel = (quelle["ebene"], quelle["kennung"])
+                herkunft_baum = f"Position: {quelle['quelle']}, Baummaße: Szenario"
+            else:
+                schluessel = None
+            baum = Baum(float(m["x"]), float(m["y"]), float(m["hoehe"]), float(m["kronenansatz"]),
+                        float(m["kronenradius"]), m["dichte"],
+                        herkunft_baum + (f" ({m['art']})" if m.get("art") else ""))
+            if schluessel is not None:
+                alt = quellbaeume.get(schluessel)
+                baeume = [b for b in baeume if b is not alt]
+                quellbaeume[schluessel] = baum
+            baeume.append(baum)
             bericht.append({"nr": i, "typ": "baum"})
         elif m["typ"] == "palm_baum_entfernen":
             # Treffer: Klick innerhalb der gezeichneten Krone (Radius aus palm_baum.aufgeloest wie in der Karte),

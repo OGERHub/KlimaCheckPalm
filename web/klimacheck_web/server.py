@@ -24,6 +24,7 @@ from starlette.concurrency import run_in_threadpool
 
 from . import benutzer, besuche, ergebnisse, lernpfade, lieferung, neuigkeiten, plan, profile, schnitte, sprachmodul, werkzeuge, wertelisten, zugang
 from . import zugaenge as za
+from . import opendata
 from .batch import Batches
 from . import warteschlange as ws
 from .speicher import LEERPROJEKT_MAX_M, LEERPROJEKT_MIN_M, Speicher
@@ -37,6 +38,7 @@ sp = Speicher()
 if sp.k.rolle == "rechner":
     raise RuntimeError("KC_ROLLE=rechner verwendet klimacheck_web.rechenknoten")
 bt = Batches(sp, sp.k.batches)
+open_importe = opendata.Importe()
 
 
 @app.on_event("startup")
@@ -530,6 +532,7 @@ async def zugang_pruefen(request: Request, call_next):
         gast_auswertung = zuordnung and zuordnung.get("gast") and (
             pfad.startswith("/api/ergebnis") or pfad in (
                 "/api/schatten", "/api/zustand", "/api/plan/bild", "/api/plan/luftbild", "/api/antrieb/vorschau",
+                "/api/projekt/quellobjekte", "/api/projekt/kartenkontext",
             )
         )
         if gast_auswertung and not GAST_AUSWERTUNGEN.acquire(blocking=False):
@@ -781,6 +784,11 @@ def benutzer_script():
 @app.get("/kartenwerte.js")
 def kartenwerte_script():
     return FileResponse(STATIC / "kartenwerte.js", media_type="text/javascript", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/quellkarte.js")
+def quellkarte_script():
+    return FileResponse(STATIC / "quellkarte.js", media_type="text/javascript")
 
 
 @app.get("/fallformular.js")
@@ -1332,6 +1340,7 @@ def unterrichtsprofil(request: Request):
             "rechnung": profile.rechenwerte(p), "offen": profile.offen(p), "szenarioschutz": 1,
             "leerprojekt": {"min_m": LEERPROJEKT_MIN_M, "max_m": LEERPROJEKT_MAX_M}
             if leerprojekt_erlaubt(admin, p, zuordnung) else None,
+            "opendata_import": opendata_erlaubt(admin, p, zuordnung),
             "zugang_loeschbar": bool(zuordnung) and zuordnung.get("modell") != za.VERSION,
             "modell": zuordnung.get("modell", 1) if zuordnung else None,
             "beobachter": bool(zuordnung and zuordnung.get("beobachter")),
@@ -1757,6 +1766,10 @@ def leerprojekt_erlaubt(admin, p, z):
     return z.get("modell") == za.VERSION and not (z.get("beobachter") or z.get("ansicht_als") or z.get("nur_zugewiesen"))
 
 
+def opendata_erlaubt(admin, p, z):
+    return admin or (profile.hat(p, "projekte_verwalten") and leerprojekt_erlaubt(admin, p, z))
+
+
 class Leerprojekt(BaseModel):
     name: str
     titel: str
@@ -1779,6 +1792,48 @@ def projekt_leer(q: Leerprojekt, request: Request):
     _fehler(lambda: sp.leerprojekt_anlegen(q.name, q.titel, q.breite, q.laenge, q.breite_m, q.laenge_m,
                                           registrieren if z else None))
     return {"id": q.name}
+
+
+class OpenDataProjekt(Leerprojekt):
+    land: Literal["HE", "NRW"]
+
+
+@app.post("/api/projekt/opendata", status_code=202)
+def projekt_opendata(q: OpenDataProjekt, request: Request):
+    akteur = profile.AKTEUR.get()
+    z = getattr(request.state, "nutzerprofil", None)
+    if not akteur or not opendata_erlaubt(akteur["admin"], profile.AKTUELL.get(), z):
+        raise profile.rechtmeldung("projekte_verwalten", "OpenData-Import erfordert Projektverwaltung")
+
+    def registrieren(ablegen):
+        benutzer_speicher().leerprojekt_registrieren(akteur, q.name, q.titel.strip(), ablegen)
+
+    return {"auftrag": _fehler(lambda: open_importe.starten(sp, q, akteur, registrieren if z else None))}
+
+
+@app.get("/api/projekt/opendata")
+def projekt_opendata_status(auftrag: str):
+    eintrag = open_importe.status(auftrag, profile.AKTEUR.get())
+    if eintrag is None:
+        raise HTTPException(404)
+    return eintrag
+
+
+@app.get("/api/projekt/quellobjekte")
+def projekt_quellobjekte(standort: str):
+    def laden():
+        kern, _ = sp.standort(standort)
+        gpkg = opendata.kartierung(sp.standort_ordner(standort))
+        return opendata.quellobjekte(gpkg, kern) if gpkg else {}
+    return _fehler(laden)
+
+
+@app.get("/api/projekt/kartenkontext")
+def projekt_kartenkontext(standort: str):
+    def laden():
+        _, kopf = sp.standort(standort)
+        return opendata.kartenkontext(sp.paket_ordner(standort), kopf)
+    return _fehler(laden)
 
 
 @app.get("/api/befehle")

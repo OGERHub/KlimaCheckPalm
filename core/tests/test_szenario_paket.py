@@ -62,6 +62,14 @@ class Geometrie(unittest.TestCase):
 
 
 class Raster(unittest.TestCase):
+    def test_quellbaum_bleibt_beim_neuzuweisen_an_exakter_position(self):
+        baum = {**MASS[1], "x": 1015.537, "y": 2005.512,
+                "quellobjekt": {"ebene": "osm_baeume", "kennung": "17", "quelle": "OpenStreetMap"}}
+        szene, _ = anwenden(hof(), [baum, {**baum, "hoehe": 9}], KAT)
+        zugewiesen = [b for b in szene.baeume if b.x == baum["x"]]
+        self.assertEqual([(b.x, b.y, b.hoehe) for b in zugewiesen], [(1015.537, 2005.512, 9.0)])
+        self.assertIn("OpenStreetMap", zugewiesen[0].herkunft)
+
     def test_unterschied(self):
         basis = hof()
         szene, _ = anwenden(basis, MASS[:1], KAT)
@@ -72,6 +80,24 @@ class Raster(unittest.TestCase):
 
 @unittest.skipUnless(_modul("geopandas") and _modul("rasterio"), "geopandas/rasterio fehlen")
 class Schreiben(unittest.TestCase):
+    def test_importierte_flaeche_erhaelt_teilflaechen_und_loecher(self):
+        gross = [[1000, 2000], [1006, 2000], [1006, 2006], [1000, 2006]]
+        loch = [[1002, 2002], [1004, 2002], [1004, 2004], [1002, 2004]]
+        klein = [[1008, 2000], [1010, 2000], [1010, 2002], [1008, 2002]]
+        m = {"typ": "belag", "material": "rasen", "multipolygon": [[gross, loch], [klein]],
+             "quellobjekt": {"ebene": "alkis_nutzung", "kennung": "AL1", "quelle": "ALKIS"}}
+        basis = hof()
+        szene, _ = anwenden(basis, [m], KAT)
+        self.assertEqual(int((szene.boden_code != basis.boden_code).sum()), 36)
+        self.assertEqual(szene.boden_code[17, 2], basis.boden_code[17, 2])
+        with tempfile.TemporaryDirectory() as t:
+            ziel = Path(t) / "paket"
+            sp.schreiben(ziel, "x", None, [m], basis, szene, None, KAT, 1.0)
+            import geopandas as gpd
+            g = gpd.read_file(ziel / "massnahmen.gpkg", layer="massnahmen")
+            self.assertEqual(g.geometry.iloc[0].area, 36)
+            self.assertEqual(json.loads(g["quellobjekt"].iloc[0])["kennung"], "AL1")
+
     def test_paket(self):
         basis = hof()
         szene, _ = anwenden(basis, MASS[:1], KAT)

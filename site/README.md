@@ -6,6 +6,21 @@ Standortpaket nach `spec/standortpaket.md`.
 
 ## Aufbau
 
+Über **Untersuchungsgebiet → OpenData importieren** können Zugänge mit
+Projektverwaltungsrecht ein Standortpaket für Hessen oder Nordrhein-Westfalen
+anlegen. Gib den Mittelpunkt in WGS84-Koordinaten ein. Breite und Länge geben den Auswertekern in Metern an. Der
+Paketbau ergänzt auf jeder Seite 100 m Kontext und schreibt das neue Projekt
+nach erfolgreicher Prüfung in die Datenablage. Eine vorhandene Projektkennung
+wird nicht überschrieben.
+
+Der Webimport verwendet die gleichen Landesadapter und den gleichen Paketbau
+wie der Kommandozeilenweg. Der Herkunftsnachweis und der Abrufbericht stehen im
+Projekt. Pflichtfehler beim Abruf oder beim Export verhindern die Freigabe.
+Fehlende optionale Geodaten werden gemeldet. Die Materialkarte enthält
+automatische Vorschläge und gegebenenfalls Standardbeläge. Der Paketbau
+berücksichtigt derzeit Höhen über Grund. Ein digitales Geländemodell und
+vollständige Baumparameter können separat ergänzt werden.
+
 | Ordner | Inhalt |
 | --- | --- |
 | `standort.sh` | **ein Einstieg für alle Standorte** (siehe unten) |

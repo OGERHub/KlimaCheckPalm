@@ -320,7 +320,16 @@ let D=null,K=null,revision=null,aktuell=null,assistentEditor=null,lernpfadEditor
 function adminText(key,deutsch,params){const k='ui.admin.'+key,t=globalThis.KCSprache?.t(k,params);return t===undefined||t===k?deutsch:t}
 const klon=x=>JSON.parse(JSON.stringify(x));
 function melden(t,fehler=false){$('meldung').textContent=t;$('meldung').className=fehler?'fehler':''}
-async function api(p,b){const r=await fetch(p,b===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(!r.ok)throw Error(globalThis.KCSprache?.meldung(d,'ui.common.error','Fehler')||d.detail||'Fehler');return d}
+async function api(p,b){
+ const r=await fetch(p,b===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+ const d=await r.json().catch(()=>null);
+ if(d===null){
+  if(r.status===401)throw Error(adminText('upstream_unauthorized','Der vorgeschaltete Zugang hat die Anfrage abgewiesen. Prüfe dort deine Anmeldung.'));
+  throw Error(adminText('unexpected_response','Der Server hat eine unerwartete Antwort geliefert (HTTP {status}).',{status:r.status}).replace('{status}',r.status));
+ }
+ if(!r.ok)throw Error(globalThis.KCSprache?.meldung(d,'ui.common.error','Fehler')||d.detail||'Fehler');
+ return d;
+}
 function optionen(s,werte,wahl){s.replaceChildren();Object.entries(werte).forEach(([k,n])=>{const o=document.createElement('option');o.value=k;o.textContent=n;s.appendChild(o)});if(wahl in werte)s.value=wahl}
 function checks(id,werte,auswahl,alle=true){const f=$(id);f.replaceChildren();
  if(alle){const l=document.createElement('label');l.innerHTML=`<input type="checkbox" data-alle ${auswahl===null?'checked':''}> ${esc(adminText('choose_all','Alle (auch neue Einträge)'))}`;f.appendChild(l)}

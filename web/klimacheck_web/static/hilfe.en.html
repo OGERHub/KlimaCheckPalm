@@ -53,6 +53,10 @@ th{background:#eef3f3}pre{background:#f3f6f6;padding:8px;border-radius:6px;overf
 <p>The command <code>site/standort.sh &lt;standortordner&gt; export</code> creates the package. See site/README.md <span class="q">(Project documentation)</span>. The study area is the courtyard (<code>hof_heliosschule.geojson</code>) plus 50 m. The dynamic area is the courtyard’s bounding rectangle.</p>
 </ul>
 <p>The map shows the dynamic area. The case builder adds a uniform grass buffer around it, outside the map view. Use <b>View</b> to switch among material, provenance and building height. Provenance values are 1 for checked or specified, 2 for automatic and 3 for fallback. The pointer shows coordinates (EPSG:25832), material, vegetation and provenance.</p>
+<h3>Create a site from open data</h3>
+<p>Under <b>Study area → Import open data</b>, choose Hesse or North Rhine-Westphalia. Enter the centre in WGS84 coordinates. The width and length in metres define the area to evaluate. KlimaCheck fetches the source data, checks the package and opens the new project's baseline. Review its buildings, surface materials and data sources before preparing a simulation.</p>
+<p>Open <b>Imported features</b> to display OSM or ALKIS areas and tree points in the study area. Choose a layer, then select a feature on the map or in the list. <b>Assign</b> requires an editable scenario. Select a surface material under <b>Interventions</b> for an area. For a tree, provide the missing dimensions and density. The position or area geometry and source identifier are retained. Assigning the same tree point again updates its parameters in the scenario. The existing undo action applies to assignments.</p>
+<p>Choose <b>Surroundings</b> or <b>−</b> at 100% to view the full available site package. The outline marks the editable study area. <b>+</b> and <b>Fit</b> return to the study area.</p>
 <h2>5. Scenarios</h2>
 <ul>
 <li><b>Create.</b> Enter a name (1–24 characters, a–z, 0–9, _) and select <b>Copy from</b>. The baseline

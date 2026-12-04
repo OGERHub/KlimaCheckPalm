@@ -244,7 +244,7 @@ class Benutzer:
         with profile._sperre:
             d = self._lesen()
             z = za.nach_id(d, akteur["id"]) if modell2(d) else None
-            if z is None or not z.get("aktiv", True) or z.get("beobachter") or z.get("nur_zugewiesen"):
+            if z is None or not z.get("aktiv", True) or z.get("beobachter") or za.nur_zugewiesen(z):
                 raise KeinZugang("msg.access.user_access_required", "Aktiver Zugang mit Modellierungsrecht erforderlich")
             za.projekt_eintragen(d, z, sid, None, titel)
             self._schreiben(za.pruefe(d))

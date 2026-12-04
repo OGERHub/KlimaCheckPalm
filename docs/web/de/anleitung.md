@@ -124,6 +124,27 @@ sie sind ausgeblendet. **Ansicht** wechselt zwischen Material, Herkunft (1 gepr�
 festgelegt, 2 automatisch, 3 Fallback) und Gebäudehöhe. Der Mauszeiger zeigt Koordinate
 (EPSG:25832), Material, Vegetation und Herkunft.
 
+### Standort aus offenen Daten anlegen
+
+Wähle unter **Untersuchungsgebiet → OpenData importieren** Hessen oder
+Nordrhein-Westfalen und gib den Mittelpunkt in WGS84-Koordinaten ein. Die Breite und Länge in Metern bestimmen den Auswertekern.
+Nach dem Quellenabruf prüft KlimaCheck das Paket und öffnet den Ist-Zustand des
+neuen Projekts. Prüfe danach Gebäude, Bodenbeläge und die Herkunft der Daten.
+Der Import verwendet die vorhandenen Landesadapter.
+
+Öffne **Importierte Objekte**, um OSM- oder ALKIS-Flächen und Baumpunkte im
+Auswertekern einzublenden. Wähle eine Ebene und dann ein Objekt auf der Karte
+oder in der Liste. Für **Zuweisen** brauchst du ein bearbeitbares Szenario.
+Wähle für eine Fläche unter **Maßnahmen** einen Belag. Ergänze bei einem Baum die
+fehlenden Maße und die Dichte. Die Position oder Flächengeometrie und die
+Quellenkennung werden übernommen. Eine erneute Zuweisung desselben Baumpunkts
+aktualisiert seine Baumparameter im Szenario. Die Zuordnung bleibt im Szenario
+mit der bestehenden Rückgängig-Funktion nachvollziehbar.
+
+Mit **Umgebung** oder **−** bei 100 % siehst du das gesamte vorhandene
+Standortpaket. Die Linie markiert den bearbeitbaren Auswertekern. **+** und
+**Ganz** wechseln zurück zum Kern.
+
 ## 5. Szenarien
 
 - **Anlegen:** Name (1–24 Zeichen a–z, 0–9, _) und „Kopie von“ wählen. `ist` ist der

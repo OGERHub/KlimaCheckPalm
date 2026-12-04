@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 7488a50946a63dbb6dc6efba7dab8bbd066bbd39e96c0cffecd8d9742cd49459 -->
+<!-- source-sha256: cde47db03b4d4ee211caeb8163e32a358238febb106d0772128d959cdcded0af -->
 
 English edition of the [German manual](../de/anleitung.md) dated 2 December 2026, version 0.1.0. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -124,6 +124,25 @@ The map shows the dynamic area. The case builder adds a uniform grass buffer aro
 Use **View** to switch among material, provenance and building height. Provenance values are 1 for checked
 or specified, 2 for automatic and 3 for fallback. The pointer shows coordinates (EPSG:25832), material,
 vegetation and provenance.
+
+### Create a site from open data
+
+Under **Study area → Import open data**, choose Hesse or North Rhine-Westphalia.
+Enter the centre in WGS84 coordinates. The width and
+length in metres define the area to evaluate. KlimaCheck fetches the source
+data, checks the package and opens the new project's baseline. Review its
+buildings, surface materials and data sources before preparing a simulation.
+
+Open **Imported features** to display OSM or ALKIS areas and tree points in the
+study area. Choose a layer, then select a feature on the map or in the list.
+**Assign** requires an editable scenario. Select a surface material under
+**Interventions** for an area. For a tree, provide the missing dimensions and
+density. The position or area geometry and source identifier are retained.
+Assigning the same tree point again updates its parameters in the scenario.
+The existing undo action applies to assignments.
+
+Choose **Surroundings** or **−** at 100% to view the full available site package.
+The outline marks the editable study area. **+** and **Fit** return to the study area.
 
 ## 5. Scenarios
 

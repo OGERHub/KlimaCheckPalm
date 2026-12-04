@@ -28,7 +28,7 @@ from pathlib import Path
 import numpy as np
 
 KREIS_ECKEN = 64
-FLAECHEN = ("kreis", "rechteck", "viereck", "polygon")
+FLAECHEN = ("kreis", "rechteck", "viereck", "polygon", "multipolygon")
 
 
 from .meldungen import DateiExistiert
@@ -65,11 +65,13 @@ def _eigenschaften(nr: int, m: dict) -> dict:
 
 
 def geometrien(massnahmen: list[dict]) -> tuple[list[dict], list[dict]]:
-    """(Flächen, Punkte): je Maßnahme {"eigenschaften", "ring"} bzw. {"eigenschaften", "punkt"}."""
+    """(Flächen, Punkte): Eigenschaften und Ring, Multipolygon oder Punkt."""
     fl, pt = [], []
     for nr, m in enumerate(massnahmen, 1):
         r = flaeche(m)
-        if r is not None:
+        if "multipolygon" in m:
+            fl.append({"eigenschaften": _eigenschaften(nr, m), "multipolygon": m["multipolygon"]})
+        elif r is not None:
             fl.append({"eigenschaften": _eigenschaften(nr, m), "ring": r})
         elif m.get("x") is not None and m.get("y") is not None:
             pt.append({"eigenschaften": _eigenschaften(nr, m), "punkt": (float(m["x"]), float(m["y"]))})
@@ -135,11 +137,15 @@ def code_stand(repo: Path | None = None) -> str:
 # --- Schreiben (geopandas, shapely, rasterio) ---------------------------------------------------------------
 def _gpkg(pfad: Path, epsg: int, ebenen: dict[str, tuple[str, list[dict]]]) -> None:
     import geopandas as gpd
-    from shapely.geometry import Point, Polygon
+    from shapely.geometry import MultiPolygon, Point, Polygon
     for name, (art, feats) in ebenen.items():
         if not feats:
             continue
-        geo = [Polygon(f["ring"]) if art == "Polygon" else Point(f["punkt"]) for f in feats]
+        if art == "Polygon":
+            geo = [MultiPolygon([Polygon(aussen, loecher) for aussen, *loecher in f["multipolygon"]])
+                   if "multipolygon" in f else Polygon(f["ring"]) for f in feats]
+        else:
+            geo = [Point(f["punkt"]) for f in feats]
         gpd.GeoDataFrame([f["eigenschaften"] for f in feats], geometry=geo, crs=f"EPSG:{epsg}").to_file(
             pfad, layer=name, driver="GPKG")
 
