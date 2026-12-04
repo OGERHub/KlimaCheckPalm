@@ -1,0 +1,14 @@
+PALM-meteo aus PALM 25.10.1, Commit d0c15822d0c60a665445286b3036ac04eef7a3d6.
+LAD auf Modellniveaus: Geländehöhe bei der Kronenoberkante nicht erneut addieren.
+Lizenz dieser Änderung: GPL-3.0-or-later wie PALM-meteo.
+
+--- a/palmmeteo_stdplugins/setup_staticdriver.py
++++ b/palmmeteo_stdplugins/setup_staticdriver.py
+@@ -192 +192,6 @@
+-        rt.canopy_top = nscl = max(btop, (rt.th+lad_top).max())
++        if getattr(ncs, 'lad_vertical_reference', '') == 'model_grid':
++            # The static driver already places the canopy on the model's scalar grid.
++            canopy_top = lad_top.max()
++        else:
++            canopy_top = (rt.th+lad_top).max()
++        rt.canopy_top = nscl = max(btop, canopy_top)

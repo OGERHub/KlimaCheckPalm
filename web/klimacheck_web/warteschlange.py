@@ -1,0 +1,538 @@
+"""Warteschlange und Abarbeiter für Simulationsläufe.
+
+Ersetzt Startskripte je Batch und Lauf, die Rechnersperre und die Reservierungstabelle.
+
+Ablage $KC_DATEN/warteschlange/ (neben KC_BATCHES):
+  <nr>_<fall>.json   ein Eintrag je wartendem oder laufendem Lauf; die Reihenfolge ist der Dateiname
+  protokoll.jsonl    eine Zeile je Schritt: Zeit (UTC), Fall, Schlüssel und Parameter (Befehle wörtlich);
+                     angezeigt über das Sprachmodul in der gewählten Sprache (Prüfbogen 9, Abschnitt E)
+  .abarbeiter.lock   höchstens ein Abarbeiter je Datenordner
+
+Je Lauf <job>/status.json: der einzige Prozesszustand (queued, building, running, done, failed,
+cancelled) mit Schritt, Gründen als Meldungscodes (reasons, message), Prozess und reservierten Kernen und RAM. FERTIG und ABGEBROCHEN bleiben
+als Ergebnismarker für die Leser der Ergebnisse (ablegen, bericht, schnitte, Projektwerkzeuge).
+
+Zulassung nach klimacheck_core.ressourcen: physische Kerne und real verfügbarer RAM, rechnerabhängig;
+mehrere Läufe laufen gleichzeitig, wenn Kerne und RAM reichen. Die Reihenfolge ist streng: ein Lauf,
+der noch nicht passt, hält die späteren an.
+
+  python3 -m klimacheck_web.warteschlange [--sprache en] liste | abarbeiten | durchgang
+  python3 -m klimacheck_web.warteschlange einreihen|entfernen|abbrechen|vorn <fall>
+
+Die Kommandozeile liest die Umgebungsdatei selbst (umgebung_laden), wie web/starten.sh; sie meldet bei
+jedem Aufruf, woher die Pfade stammen (--sprache de|en). Überblick mit Diagramm: docs/laufverwaltung.md.
+"""
+from __future__ import annotations
+
+import fcntl
+import hashlib
+import json
+import os
+import shlex
+import signal
+import subprocess
+import sys
+import threading
+import time
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "core"))
+from klimacheck_core import ressourcen as rs  # noqa: E402
+from klimacheck_core.meldungen import Meldung  # noqa: E402
+
+WEB = Path(__file__).resolve().parents[1]
+WARTEND = "queued"
+AKTIV = ("building", "running")
+ENDE = ("done", "failed", "cancelled")
+_KINDER: dict[int, subprocess.Popen] = {}      # vom Abarbeiter gestartete Laufprozesse (zum Einsammeln)
+
+
+def jetzt() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def ordner(k) -> Path:
+    return Path(k.batches).parent / "warteschlange"
+
+
+def _atomar(pfad: Path, daten: dict) -> None:
+    tmp = pfad.with_name(pfad.name + ".tmp")
+    tmp.write_text(json.dumps(daten, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    tmp.replace(pfad)
+
+
+@contextmanager
+def _warteschlangensperre(k):
+    """Dateisperre für Änderungen durch Webserver, CLI und Laufprozesse."""
+    o = ordner(k)
+    o.mkdir(parents=True, exist_ok=True)
+    with (o / ".warteschlange.lock").open("a") as s:
+        fcntl.flock(s, fcntl.LOCK_EX)
+        yield
+
+
+@contextmanager
+def _statussperre(job: Path):
+    with (job / ".status.lock").open("a") as s:
+        fcntl.flock(s, fcntl.LOCK_EX)
+        yield
+
+
+def status(job: Path) -> dict | None:
+    try:
+        d = json.loads((job / "status.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return d if isinstance(d, dict) and d.get("zustand") else None
+
+
+def status_setzen(job: Path, **felder) -> dict:
+    with _statussperre(job):
+        d = status(job) or {}
+        d.update(felder, geaendert=jetzt())
+        _atomar(job / "status.json", d)
+    return d
+
+
+def protokoll(k, fall: str, code: str, **params) -> None:
+    """Ein Protokolleintrag als Schlüssel und Parameter (log.queue.*); Text erst beim Anzeigen."""
+    o = ordner(k)
+    o.mkdir(parents=True, exist_ok=True)
+    eintrag = {"zeit": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "fall": fall, "code": code,
+               "params": params}
+    with (o / "protokoll.jsonl").open("a", encoding="utf-8") as f:
+        f.write(json.dumps(eintrag, ensure_ascii=False) + "\n")
+
+
+def protokolltext(e: dict, sprache: str = "de") -> str:
+    from . import sprachmodul
+    params = dict(e.get("params") or {})
+    for name, wert in list(params.items()):                  # verschachtelte Meldungen (reason) und Schrittnamen
+        if isinstance(wert, dict) and "code" in wert:
+            params[name] = sprachmodul.meldungstext(wert["code"], wert.get("params") or {}, sprache)
+        elif name == "step":
+            params[name] = sprachmodul.text(f"log.queue.step.{wert}", sprache=sprache)
+    return f"{e.get('zeit', '')}  " + sprachmodul.text(e["code"], params, sprache)
+
+
+def protokoll_ende(k, faelle=None, zeilen: int = 30, sprache: str = "de") -> list[str]:
+    p = ordner(k) / "protokoll.jsonl"
+    if not p.exists():
+        return []
+    aus = []
+    for z in p.read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            e = json.loads(z)
+        except ValueError:
+            continue
+        if faelle is None or e.get("fall") in faelle:
+            aus.append(e)
+    return [protokolltext(e, sprache) for e in aus[-zeilen:]]
+
+
+def eintraege(k) -> list[dict]:
+    aus = []
+    for p in sorted(ordner(k).glob("*.json")):
+        try:
+            d = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(d, dict) and isinstance(d.get("fall"), str):
+            aus.append(dict(d, _datei=p))
+    return aus
+
+
+def eintrag(k, fall: str) -> dict | None:
+    return next((e for e in eintraege(k) if e["fall"] == fall), None)
+
+
+def lebt(st: dict | None) -> bool:
+    return bool(st and st.get("pid") and st.get("pid_start") is not None
+                and rs.prozesskennung(st["pid"]) == st["pid_start"])
+
+
+def einreihen(k, fall: str, *, batch: str | None = None, bauen: list[str] | None = None) -> dict:
+    with _warteschlangensperre(k):
+        job = Path(k.jobs) / fall
+        if not job.is_dir():
+            raise Meldung("msg.run.case_unknown", f"Fall {fall!r} unbekannt", case_id=fall)
+        if eintrag(k, fall):
+            raise Meldung("msg.run.already_queued", f"Fall {fall!r} steht bereits in der Warteschlange", case_id=fall)
+        st = status(job)
+        if lebt(st):
+            raise Meldung("msg.run.case_running_or_done", f"Fall {fall!r} läuft bereits oder ist fertig", case_id=fall)
+        if (job / "FERTIG").exists():
+            raise Meldung("msg.case_recipe.run_finished_unchanged",
+                          "Abgeschlossener Lauf bleibt unverändert; für eine neue Rechnung eine Kopie verwenden")
+        o = ordner(k)
+        d = {"fall": fall, "batch": batch, "bauen": bauen, "eingereiht": jetzt()}
+        _atomar(o / f"{time.time_ns():020d}_{fall}.json", d)
+        status_setzen(job, zustand=WARTEND, schritt=None, reasons=[], batch=batch, eingereiht=d["eingereiht"],
+                      message=Meldung("msg.run.waiting_for_check", "Warte auf Ressourcenprüfung").objekt(),
+                      pid=None, pid_start=None, gestartet=None, beendet=None)
+        if batch:
+            protokoll(k, fall, "log.queue.queued_batch", case_id=fall, batch_id=batch)
+        else:
+            protokoll(k, fall, "log.queue.queued", case_id=fall)
+        return d
+
+
+def _abschliessen(k, e: dict, zustand: str, grund: Meldung | None) -> None:
+    """grund: Meldung mit Code (Prüfbogen 9) oder None bei Erfolg."""
+    job = Path(k.jobs) / e["fall"]
+    if job.is_dir():
+        status_setzen(job, zustand=zustand, message=grund.objekt() if grund else None, reasons=[], schritt=None,
+                      beendet=jetzt())
+    Path(e["_datei"]).unlink(missing_ok=True)
+    if zustand == "done":
+        protokoll(k, e["fall"], "log.queue.done", case_id=e["fall"])
+    else:
+        protokoll(k, e["fall"], "log.queue.ended", case_id=e["fall"], reason=grund.objekt() if grund else None)
+
+
+def _entfernen(k, e: dict) -> None:
+    fall = e["fall"]
+    if (status(Path(k.jobs) / fall) or {}).get("zustand") in AKTIV:
+        raise Meldung("msg.run.running_cancel_instead", f"Fall {fall!r} läuft; abbrechen statt entfernen", case_id=fall)
+    _abschliessen(k, e, "cancelled", Meldung("msg.run.removed_from_queue", "Aus der Warteschlange genommen"))
+
+
+def entfernen(k, fall: str) -> None:
+    with _warteschlangensperre(k):
+        e = eintrag(k, fall)
+        if e is None:
+            raise Meldung("msg.run.not_queued", f"Fall {fall!r} steht nicht in der Warteschlange", case_id=fall)
+        _entfernen(k, e)
+
+
+def abbrechen(k, fall: str) -> None:
+    job = Path(k.jobs) / fall
+    with _warteschlangensperre(k):
+        st = status(job)
+        e = eintrag(k, fall)
+        if st and st["zustand"] in AKTIV and lebt(st):
+            grund = Meldung("msg.run.cancelled_by_hand", "Von Hand abgebrochen")
+            status_setzen(job, zustand="cancelled", message=grund.objekt(), beendet=jetzt())
+            _sitzung_beenden(st["pid"])
+            if e:
+                Path(e["_datei"]).unlink(missing_ok=True)
+            protokoll(k, fall, "log.queue.ended", case_id=fall, reason=grund.objekt())
+        elif e:
+            _entfernen(k, e)
+        else:
+            raise Meldung("msg.run.not_queued_or_running", f"Fall {fall!r} wartet nicht und läuft nicht", case_id=fall)
+
+
+def _sitzung_beenden(pid: int, proc: Path = Path("/proc")) -> None:
+    """SIGTERM an alle Prozesse der Sitzung des Laufprozesses (start_new_session): mpirun setzt die PALM-Ränge in
+    eigene Prozessgruppen, ein killpg erreichte sie nicht direkt."""
+    for p, _gruppe, sitzung in rs._prozesse(proc):
+        if sitzung == pid:
+            try:
+                os.kill(int(p.name), signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+
+
+def nach_vorn(k, fall: str) -> None:
+    with _warteschlangensperre(k):
+        alle = eintraege(k)
+        e = next((x for x in alle if x["fall"] == fall), None)
+        if e is None:
+            raise Meldung("msg.run.not_queued", f"Fall {fall!r} steht nicht in der Warteschlange", case_id=fall)
+        erste = int(Path(alle[0]["_datei"]).name.split("_", 1)[0])
+        Path(e["_datei"]).rename(ordner(k) / f"{erste - 1:020d}_{fall}.json")
+        protokoll(k, fall, "log.queue.moved_up", case_id=fall)
+
+
+def _bedarf(k, fall: str) -> tuple[int, rs.Grenzen]:
+    from dataclasses import replace
+    from .batch import fall_konfig
+    job = Path(k.jobs) / fall
+    kerne = rs.kernanforderung(fall_konfig(k, fall, job, start_erforderlich=False).palmrun_optionen)
+    g = rs.Grenzen.umgebung()
+    meta = job / f"{fall}_fall.json"
+    if meta.exists():
+        m = json.loads(meta.read_text(encoding="utf-8"))
+        if m.get("zellen"):
+            g = replace(g, ram_lauf=rs.speicherbedarf(m, kerne)["bytes"])
+    return kerne, g
+
+
+def _starten(k, e: dict, kerne: int, ram: int, reserve: int) -> dict:
+    fall = e["fall"]
+    job = Path(k.jobs) / fall
+    umgebung = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1",
+                    KC_JOBS=str(k.jobs), KC_BATCHES=str(k.batches))
+    from dataclasses import asdict
+    konfig = job / ".lauf_konfig.json"                              # dieselbe Konfiguration im Laufprozess
+    _atomar(konfig, {n: str(v) for n, v in asdict(k).items()})
+    with (job / "lauf.log").open("a") as log:
+        p = subprocess.Popen([sys.executable, "-m", "klimacheck_web.warteschlange", "lauf", fall, "--konfig",
+                              str(konfig)], cwd=WEB,
+                             stdout=log, stderr=subprocess.STDOUT, start_new_session=True, env=umgebung)
+    _KINDER[p.pid] = p
+    status_setzen(job, zustand="building", schritt=None, reasons=[], message=None, pid=p.pid,
+                  pid_start=rs.prozesskennung(p.pid), kerne=kerne, ram=ram, reserve=reserve, gestartet=jetzt())
+    protokoll(k, fall, "log.queue.started", case_id=fall, pid=p.pid, cores=kerne, ram_gib=round(ram / rs.GIB, 1))
+    return {"id": fall, "gruppe": p.pid, "kerne": kerne, "ram": ram, "reserve": reserve}
+
+
+def durchgang(k, proc: Path = Path("/proc")) -> None:
+    """Einmal prüfen: beendete Läufe abschließen, dann in Reihenfolge starten, solange Kerne und RAM reichen."""
+    with _warteschlangensperre(k):
+        for pid, p in list(_KINDER.items()):
+            if p.poll() is not None:
+                del _KINDER[pid]
+        belegt, wartend = [], []
+        gesehen = set()
+        for e in eintraege(k):
+            fall = e["fall"]
+            if fall in gesehen:
+                Path(e["_datei"]).unlink(missing_ok=True)
+                continue
+            gesehen.add(fall)
+            job = Path(k.jobs) / fall
+            st = status(job) or {}
+            if not job.is_dir() or st.get("zustand") in ENDE:
+                Path(e["_datei"]).unlink(missing_ok=True)
+            elif st.get("zustand") in AKTIV:
+                if lebt(st):
+                    belegt.append({"id": e["fall"], "gruppe": st["pid"], "kerne": st.get("kerne", 0),
+                                   "ram": st.get("ram", 0), "reserve": st.get("reserve", 0)})
+                elif (job / "FERTIG").exists():
+                    _abschliessen(k, e, "done", None)
+                else:
+                    _abschliessen(k, e, "failed", Meldung("msg.run.process_ended_unfinished",
+                                                          "Laufprozess endete ohne Abschluss", log_file="lauf.log"))
+            else:
+                wartend.append(e)
+        for e in wartend:
+            job = Path(k.jobs) / e["fall"]
+            try:
+                kerne, g = _bedarf(k, e["fall"])
+                info = rs.zulassung(rs.momentaufnahme(belegt, g, proc), g, kerne)
+            except Meldung as x:                                        # nie erfüllbar oder ungültige Angaben
+                _abschliessen(k, e, "failed", x)
+                continue
+            except (ValueError, OSError, KeyError) as x:
+                _abschliessen(k, e, "failed", rs.ressourcenfehler("Ungültige Ressourcenangaben", repr(x)))
+                continue
+            if not info["startbar"]:
+                if (status(job) or {}).get("reasons") != info["reasons"]:
+                    status_setzen(job, reasons=info["reasons"], message=None)
+                break                                                   # strenge Reihenfolge
+            belegt.append(_starten(k, e, kerne, g.ram_lauf, info["ram_reserve"]))
+
+
+def _rezeptbau(k, fall: str) -> list[str]:
+    from .speicher import FALL_BAUEN
+    p = Path(k.jobs) / fall / f"{fall}_rezept.json"
+    if not p.exists():
+        raise Meldung("msg.run.case_not_built", f"Fall {fall!r} nicht gebaut", case_id=fall)
+    return [k.python, str(FALL_BAUEN), "--rezept", str(p), "--rezept-sha256", hashlib.sha256(p.read_bytes()).hexdigest()]
+
+
+def _abbruchgrund(job: Path) -> Meldung:
+    log = job / "palmrun.log"
+    if log.exists():
+        import re
+        m = re.search(r"[A-Za-z0-9_]+\.f90:[0-9]+", log.read_text(errors="replace"))
+        return (Meldung("msg.run.palm_aborted_at", f"PALM abgebrochen ({m.group(0)})", source_location=m.group(0))
+                if m else Meldung("msg.run.palm_aborted", "PALM abgebrochen"))
+    if (job / "pmeteo.log").exists():
+        return Meldung("msg.run.pmeteo_failed", "pmeteo oder Strahlung fehlgeschlagen")
+    return Meldung("msg.run.process_ended_unfinished", "Laufprozess endete ohne Abschluss", log_file="lauf.log")
+
+
+def lauf(k, fall: str) -> int:
+    """Ein Lauf im eigenen Prozess: Fall bauen (falls nötig), pmeteo, PALM, Ergebnisse ablegen."""
+    from .batch import fall_konfig, lauf_befehle, lauf_block
+    job = Path(k.jobs) / fall
+    # Der Abarbeiter hält die Sperre, bis er PID und Startzeit gespeichert hat.
+    with _warteschlangensperre(k):
+        e = eintrag(k, fall)
+        if e is None or (status(job) or {}).get("zustand") in ENDE:
+            return 1
+
+    def ende(zustand, grund=None):
+        with _warteschlangensperre(k):
+            aktuell = eintrag(k, fall)
+            if aktuell is None or (status(job) or {}).get("zustand") == "cancelled":
+                return 1
+            if zustand != "done":
+                (job / "ABGEBROCHEN").touch(exist_ok=True)
+            _abschliessen(k, aktuell, zustand, grund)
+            return 0 if zustand == "done" else 1
+
+    try:
+        if not (job / f"{fall}_fall.json").exists():
+            with _warteschlangensperre(k):
+                if (status(job) or {}).get("zustand") == "cancelled":
+                    return 1
+                befehl = e.get("bauen") or _rezeptbau(k, fall)
+                status_setzen(job, zustand="building", schritt="build")
+                protokoll(k, fall, "log.queue.step", case_id=fall, step="build", command=shlex.join(befehl))
+                with (job / "fall_bauen.log").open("w") as log:
+                    prozess = subprocess.Popen(befehl, stdout=log, stderr=subprocess.STDOUT)
+            with prozess:
+                rc = prozess.wait()
+            if rc:
+                from klimacheck_core.meldungen import prozessmeldung
+                grund = prozessmeldung((job / "fall_bauen.log").read_text(encoding="utf-8", errors="replace"))
+                return ende("failed", grund or Meldung("msg.case_build.build_failed", "fall_bauen fehlgeschlagen",
+                                                       case_id=fall))
+        fj = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
+        fk = fall_konfig(k, fall, job, fj.get("fallrezept"))
+        pmeteo = fj.get("pmeteo_noetig", True)
+        with _warteschlangensperre(k):
+            if (status(job) or {}).get("zustand") == "cancelled":
+                return 1
+            for marke in ("FERTIG", "ABGEBROCHEN", ".protokolliert"):
+                (job / marke).unlink(missing_ok=True)
+            skript = job / "ausfuehren.sh"
+            skript.write_text("#!/bin/bash\n# vom Abarbeiter erzeugt (klimacheck_web.warteschlange)\n" +
+                              lauf_block(fall, job, fk.palm_arbeit, fk.palmrun_optionen, fk.pmeteo_venv, pmeteo,
+                                         palmrun=fk.palmrun), encoding="utf-8")
+            schritt = "pmeteo_palm" if pmeteo else "palm"
+            status_setzen(job, zustand="running", schritt=schritt)
+            for b in lauf_befehle(fall, job, fk.palm_arbeit, fk.palmrun_optionen, fk.pmeteo_venv, pmeteo, palmrun=fk.palmrun):
+                protokoll(k, fall, "log.queue.step", case_id=fall, step=schritt, command=b)
+            prozess = subprocess.Popen(["bash", str(skript)])
+        with prozess:
+            prozess.wait()
+        return ende("done") if (job / "FERTIG").exists() else ende("failed", _abbruchgrund(job))
+    except Meldung as x:
+        return ende("failed", x)
+    except Exception as x:  # noqa: BLE001 – jeder Fehler beendet nur diesen Lauf; Einzelheiten in lauf.log
+        print(f"{type(x).__name__}: {x}", flush=True)
+        return ende("failed", Meldung("msg.run.process_ended_unfinished", "Laufprozess endete ohne Abschluss",
+                                      log_file="lauf.log"))
+
+
+def abarbeiten(k, intervall: float = 5.0, stop: threading.Event | None = None) -> bool:
+    """Schleife des Abarbeiters; False, wenn schon einer für diesen Datenordner läuft."""
+    o = ordner(k)
+    o.mkdir(parents=True, exist_ok=True)
+    sperre = (o / ".abarbeiter.lock").open("a+")
+    try:
+        fcntl.flock(sperre, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        sperre.close()
+        return False
+    try:
+        while not (stop and stop.is_set()):
+            try:
+                durchgang(k)
+            except Exception as x:  # noqa: BLE001 – der Abarbeiter bleibt stehen; Einzelheiten ins Serverprotokoll
+                import logging
+                logging.getLogger("klimacheck.warteschlange").exception("Fehler im Abarbeiter: %r", x)
+                protokoll(k, "-", "log.queue.worker_error")
+            if stop:
+                stop.wait(intervall)
+            else:
+                time.sleep(intervall)
+    finally:
+        sperre.close()
+    return True
+
+
+def im_hintergrund(k) -> threading.Thread:
+    t = threading.Thread(target=abarbeiten, args=(k,), daemon=True, name="abarbeiter")
+    t.start()
+    return t
+
+
+DOKU = "docs/laufverwaltung.md"
+
+
+def umgebung_laden(melden: bool = True, sprache: str | None = None) -> dict:
+    """Umgebungsdatei wie web/starten.sh lesen (KC_UMGEBUNG, sonst ~/.config/klimacheck/umgebung.sh).
+
+    Werte, die schon in der Umgebung stehen, gewinnen. Gemeldet werden nur Dateiname, Namen der gesetzten
+    Variablen und der Ordner der Warteschlange, keine Werte (die Datei enthält auch Zugangsschlüssel)."""
+    datei = Path(os.environ.get("KC_UMGEBUNG", "~/.config/klimacheck/umgebung.sh")).expanduser()
+    gesetzt = []
+    if datei.is_file():
+        r = subprocess.run(["bash", "-c", 'set -a; . "$1" >/dev/null 2>&1; env -0', "_", str(datei)],
+                           capture_output=True, check=True)
+        for eintrag in r.stdout.split(b"\0"):
+            name, _, wert = eintrag.decode(errors="replace").partition("=")
+            if name.startswith("KC_") and name not in os.environ:
+                os.environ[name] = wert
+                gesetzt.append(name)
+    if melden:
+        from . import sprachmodul
+        from .speicher import Konfig
+        sprache = sprachmodul.kommandozeilensprache(sprache)   # KC_SPRACHE kann aus der Datei kommen
+        werte = {"file": str(datei), "queue_dir": str(ordner(Konfig())), "doc": DOKU}
+        if datei.is_file():
+            print(sprachmodul.text("cli.env.loaded", {**werte, "names": ", ".join(sorted(gesetzt)) or "–"}, sprache),
+                  file=sys.stderr)
+        else:
+            print(sprachmodul.text("cli.env.missing", werte, sprache), file=sys.stderr)
+    return {"datei": str(datei), "gesetzt": gesetzt}
+
+
+def main(argv=None) -> int:
+    import argparse
+    from . import sprachmodul
+    s = sprachmodul.argv_sprache(argv)
+    T = lambda k: sprachmodul.text(k, sprache=s)        # noqa: E731
+    ap = argparse.ArgumentParser(description=T("cli.help.queue"))
+    ap.add_argument("befehl", choices=("liste", "protokoll", "abarbeiten", "durchgang", "lauf", "einreihen",
+                                       "entfernen", "abbrechen", "vorn"))
+    ap.add_argument("fall", nargs="?", help=T("cli.help.case"))
+    ap.add_argument("--konfig", type=Path, help=T("cli.help.queue_config"))
+    ap.add_argument("-n", type=int, default=30, help=T("cli.help.lines"))
+    ap.add_argument("--sprache", choices=("de", "en"), help=T("cli.help.language"))
+    a = ap.parse_args(argv)
+    from dataclasses import fields
+    from .speicher import Konfig
+    if not a.konfig:
+        umgebung_laden(sprache=a.sprache)
+    a.sprache = sprachmodul.kommandozeilensprache(a.sprache)
+    if a.konfig:
+        werte = json.loads(a.konfig.read_text(encoding="utf-8"))
+        k = Konfig(**{f.name: (Path(werte[f.name]) if f.type in ("Path", Path) else werte[f.name])
+                      for f in fields(Konfig) if f.name in werte})
+    else:
+        k = Konfig()
+    if a.befehl == "liste":
+        from . import sprachmodul
+        for e in eintraege(k):
+            st = status(Path(k.jobs) / e["fall"]) or {}
+            print(f"{e['fall']}  {st.get('zustand')}  " + (sprachmodul.wartetext(st, a.sprache) if st.get("zustand") == WARTEND
+                  else sprachmodul.text(f"log.queue.step.{st['schritt']}", sprache=a.sprache) if st.get("schritt") else "")
+                  + (f"  ({e['batch']})" if e.get("batch") else ""))
+        return 0
+    if a.befehl == "protokoll":                  # protokoll.jsonl lesbar, optional nur ein Fall
+        print("\n".join(protokoll_ende(k, {a.fall} if a.fall else None, a.n, a.sprache)))
+        return 0
+    if k.rolle != "gesamt":
+        from .rechenknoten import nicht_verfuegbar
+        m = nicht_verfuegbar()
+        print(sprachmodul.meldungstext(m.code, m.params, a.sprache), file=sys.stderr)
+        return 1
+    if a.befehl == "abarbeiten":
+        return 0 if abarbeiten(k) else 1
+    if a.befehl == "durchgang":
+        durchgang(k)
+        return 0
+    if not a.fall:
+        ap.error(T("cli.help.case_missing"))
+    if a.befehl == "lauf":
+        return lauf(k, a.fall)
+    try:
+        {"einreihen": einreihen, "entfernen": entfernen, "abbrechen": abbrechen, "vorn": nach_vorn}[a.befehl](k, a.fall)
+    except Meldung as m:                          # Meldung in der gewählten Sprache statt Traceback
+        from . import sprachmodul
+        print(sprachmodul.meldungstext(m.code, m.params, a.sprache), file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

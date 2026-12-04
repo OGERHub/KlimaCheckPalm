@@ -1,0 +1,262 @@
+{
+ "hinweis": "Feste Farbskalen je Größe (Festlegung 14.11.2026, vorläufig): damit Karten verschiedener Zeiten, Fälle und Standorte vergleichbar sind und Ausreißer (z. B. Wasser) die Skala nicht stauchen. skala = [unten, oben] in der Einheit der Anzeige, differenz = größter Betrag der Unterschiedsskala. Werte außerhalb bekommen die Randfarbe; die Legende nennt ihren Anteil. Größen ohne Eintrag und der Schalter 'aus den Daten' nehmen das 2.–98. Perzentil der Karte. Größen der Rohliste (Erweitert) werden über das Muster ihres PALM-Namens zugeordnet. Rohgrößen in Kelvin (theta, tsurf*) haben kein Muster, weil die Rohliste nicht umrechnet. gruppen: Reihenfolge der Gruppen in den Auswahllisten; erklaerung: Text für Nicht-Meteorologen (Mauszeiger). themen: ausführliche Erklärung mit Grafik (static/groessen/<bild>), für das i-Fenster der Oberfläche und die Hilfe; jede Größe verweist mit thema darauf.",
+ "groessen": {
+  "utci": {
+   "gruppe": "Komfort",
+   "einheit": "°C",
+   "skala": [
+    9,
+    46
+   ],
+   "differenz": 5,
+   "erklaerung": "Wie belastend die Hitze für Menschen ist: Luft, Sonne, warme Flächen, Wind und Feuchte zusammen, als Temperatur ausgedrückt. Ab 26 °C beginnt Hitzestress.",
+   "thema": "utci"
+  },
+  "utci_av": {
+   "gruppe": "Komfort",
+   "einheit": "°C",
+   "skala": [
+    9,
+    46
+   ],
+   "differenz": 5,
+   "erklaerung": "Wie belastend die Hitze für Menschen ist: Luft, Sonne, warme Flächen, Wind und Feuchte zusammen, als Temperatur ausgedrückt. Ab 26 °C beginnt Hitzestress. 30-Minuten-Mittel, ruhiger als der Momentanwert.",
+   "thema": "utci"
+  },
+  "bio_utci": {
+   "gruppe": "Komfort",
+   "einheit": "°C",
+   "skala": [
+    9,
+    46
+   ],
+   "differenz": 5,
+   "erklaerung": "Wie belastend die Hitze für Menschen ist: Luft, Sonne, warme Flächen, Wind und Feuchte zusammen, als Temperatur ausgedrückt. Ab 26 °C beginnt Hitzestress. Von PALM berechnet (Wind etwas anders gebildet als bei KlimaCheck).",
+   "thema": "utci"
+  },
+  "bio_utci_av": {
+   "gruppe": "Komfort",
+   "einheit": "°C",
+   "skala": [
+    9,
+    46
+   ],
+   "differenz": 5,
+   "erklaerung": "Wie belastend die Hitze für Menschen ist: Luft, Sonne, warme Flächen, Wind und Feuchte zusammen, als Temperatur ausgedrückt. Ab 26 °C beginnt Hitzestress. 30-Minuten-Mittel, ruhiger als der Momentanwert. Von PALM berechnet (Wind etwas anders gebildet als bei KlimaCheck).",
+   "thema": "utci"
+  },
+  "bio_perct": {
+   "gruppe": "Komfort",
+   "einheit": "°C",
+   "skala": [
+    15,
+    50
+   ],
+   "differenz": 5,
+   "erklaerung": "Gefühlte Temperatur nach dem Klima-Michel-Modell (PALM). Ähnlich wie UTCI, andere Rechenweise; nur in LES-Läufen.",
+   "thema": "pt"
+  },
+  "bio_mrt": {
+   "gruppe": "Strahlung",
+   "einheit": "°C",
+   "skala": [
+    20,
+    80
+   ],
+   "differenz": 20,
+   "erklaerung": "Wie stark Sonne und warme Wände und Böden einen Menschen aufheizen, als Temperatur ausgedrückt. In der Sonne oft 20–30 °C über der Luft, im Schatten nahe der Luft.",
+   "thema": "mrt"
+  },
+  "bio_mrt_av": {
+   "gruppe": "Strahlung",
+   "einheit": "°C",
+   "skala": [
+    20,
+    80
+   ],
+   "differenz": 20,
+   "erklaerung": "Wie stark Sonne und warme Wände und Böden einen Menschen aufheizen, als Temperatur ausgedrückt. In der Sonne oft 20–30 °C über der Luft, im Schatten nahe der Luft. 30-Minuten-Mittel, ruhiger als der Momentanwert.",
+   "thema": "mrt"
+  },
+  "tsurf": {
+   "gruppe": "Oberfläche",
+   "einheit": "°C",
+   "skala": [
+    15,
+    65
+   ],
+   "differenz": 15,
+   "erklaerung": "Temperatur der Oberfläche selbst (Boden, Weg, Dach). Fühlt man beim Anfassen oder Barfußgehen; heiße Flächen wärmen die Luft und strahlen abends nach.",
+   "thema": "oberflaeche"
+  },
+  "theta": {
+   "gruppe": "Luft",
+   "einheit": "°C",
+   "skala": [
+    15,
+    40
+   ],
+   "differenz": 3,
+   "erklaerung": "Lufttemperatur in 1,5 m (potentielle Temperatur, bei Hofhöhen praktisch gleich der gemessenen Temperatur).",
+   "thema": "luft"
+  },
+  "ta2m": {
+   "gruppe": "Luft",
+   "einheit": "°C",
+   "skala": [
+    15,
+    40
+   ],
+   "differenz": 3,
+   "erklaerung": "Lufttemperatur 2 m über der Oberfläche, wie eine Wetterstation sie misst. Unterscheidet sich im Hof oft nur um wenige Zehntel Grad.",
+   "thema": "luft"
+  },
+  "wind": {
+   "gruppe": "Luft",
+   "einheit": "m/s",
+   "skala": [
+    0,
+    5
+   ],
+   "differenz": 2,
+   "erklaerung": "Windgeschwindigkeit in Kopfhöhe. Mehr Wind kühlt Menschen, Gebäude und Bäume bremsen ihn.",
+   "thema": "wind"
+  },
+  "rad_net": {
+   "gruppe": "Energiebilanz",
+   "einheit": "W/m²",
+   "skala": [
+    -150,
+    750
+   ],
+   "differenz": 200,
+   "erklaerung": "Strahlungsbilanz: wie viel Energie aus Sonne und Himmel die Oberfläche netto aufnimmt. Diese Energie geht dann in Luft, Verdunstung oder Boden.",
+   "thema": "bilanz"
+  },
+  "shf": {
+   "gruppe": "Energiebilanz",
+   "einheit": "W/m²",
+   "skala": [
+    -100,
+    400
+   ],
+   "differenz": 100,
+   "erklaerung": "Fühlbarer Wärmestrom: Energie, mit der die Oberfläche die Luft direkt erwärmt. Hoch über trockenen, heißen Belägen.",
+   "thema": "bilanz"
+  },
+  "qsws": {
+   "gruppe": "Energiebilanz",
+   "einheit": "W/m²",
+   "skala": [
+    -50,
+    400
+   ],
+   "differenz": 100,
+   "erklaerung": "Latenter Wärmestrom: Energie, die in Verdunstung geht und dadurch kühlt. Hoch über Rasen, Beeten und Bäumen mit Wasser.",
+   "thema": "bilanz"
+  },
+  "ghf": {
+   "gruppe": "Energiebilanz",
+   "einheit": "W/m²",
+   "skala": [
+    -150,
+    250
+   ],
+   "differenz": 100,
+   "erklaerung": "Bodenwärmestrom: Energie, die tagsüber in den Boden geht und abends wieder herauskommt. Nur für natürliche Flächen, nicht für Dächer und Wände.",
+   "thema": "bilanz"
+  }
+ },
+ "muster": [
+  [
+   "rad_net\\*",
+   "rad_net"
+  ],
+  [
+   "shf\\*",
+   "shf"
+  ],
+  [
+   "qsws\\*",
+   "qsws"
+  ],
+  [
+   "ghf\\*",
+   "ghf"
+  ],
+  [
+   "bio_mrt",
+   "bio_mrt"
+  ],
+  [
+   "bio_utci",
+   "bio_utci"
+  ],
+  [
+   "bio_perct",
+   "bio_perct"
+  ],
+  [
+   "ta_2m\\*",
+   "ta2m"
+  ],
+  [
+   "wspeed_10m\\*",
+   "wind"
+  ]
+ ],
+ "gruppen": [
+  "Komfort",
+  "Strahlung",
+  "Oberfläche",
+  "Luft",
+  "Energiebilanz"
+ ],
+ "themen": {
+  "utci": {
+   "bild": "utci.svg"
+  },
+  "pt": {
+   "bild": "utci.svg"
+  },
+  "mrt": {
+   "bild": "mrt.svg"
+  },
+  "oberflaeche": {
+   "bild": "oberflaeche.svg"
+  },
+  "luft": {
+   "bild": "luft.svg"
+  },
+  "wind": {
+   "bild": "wind.svg"
+  },
+  "bilanz": {
+   "bild": "bilanz.svg"
+  },
+  "tiefe": {
+   "bild": "tiefe.svg",
+      "ort_key": "ui.topic.tiefe.location"
+  },
+  "gebaeude": {
+   "bild": "gebaeude.svg",
+      "ort_key": "ui.topic.gebaeude.location"
+  },
+  "vegetation": {
+   "bild": "vegetation.svg",
+      "ort_key": "ui.topic.vegetation.location"
+  },
+  "baum": {
+   "bild": "baum.svg",
+      "ort_key": "ui.topic.baum.location"
+  },
+  "palmbaum": {
+   "bild": "palmbaum.svg",
+      "ort_key": "ui.topic.palmbaum.location"
+  },
+  "begruenung": {
+   "bild": "begruenung.svg",
+      "ort_key": "ui.topic.begruenung.location"
+  }
+ }
+}

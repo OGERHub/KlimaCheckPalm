@@ -1,0 +1,77 @@
+/* Oberflächensprache (Schicht 1): Auswahl, Katalog vom Server, Texte mit {platzhalter}.
+   Rückfall Deutsch liefert der Server (/api/sprache/<code>). Gespeichert wird nur die Wahl im Browser. */
+'use strict';
+globalThis.KCSprache=(()=>{
+ const SCHLUESSEL='kc_sprache',RUECKFALL='de';let texte={},quelle={},sprachen={},aktiv=RUECKFALL,bereit=null;
+ function gespeichert(){
+  try{return localStorage.getItem(SCHLUESSEL)}catch(e){return null}
+ }
+ function browsersprache(verfuegbar){
+  const navigator=globalThis.navigator,bevorzugt=navigator?.languages?.length?navigator.languages:[navigator?.language];
+  const codes=new Map(Object.keys(verfuegbar).map(code=>[code.toLowerCase(),code]));
+  for(const tag of bevorzugt){
+   if(!tag)continue;
+   const code=tag.toLowerCase(),passend=codes.get(code)??codes.get(code.split('-')[0]);
+   if(passend)return passend;
+  }
+  return RUECKFALL;
+ }
+ async function laden(code=gespeichert()){
+  const optionen={credentials:'same-origin',cache:'no-store'};
+  const abruf=sprache=>fetch('/api/sprache/'+encodeURIComponent(sprache),optionen);
+  let r=await abruf(code||RUECKFALL);
+  if(r.status===404&&code&&code!==RUECKFALL)r=await abruf(RUECKFALL);
+  if(!r.ok)throw Error('Sprachkatalog '+(code||RUECKFALL)+' nicht ladbar');
+  let daten=await r.json();
+  if(!code&&document.getElementById('sprachwahl')?.hasAttribute('data-sprachwahl-browser')){
+   const wahl=browsersprache(daten.sprachen);
+   if(wahl!==daten.sprache){
+    const lokal=await abruf(wahl);
+    if(lokal.ok)daten=await lokal.json();
+   }
+  }
+  texte=daten.texte;sprachen=daten.sprachen;aktiv=daten.sprache;
+  quelle=Object.fromEntries(Object.entries(daten.laufzeit||{}).map(([k,v])=>[v,k]));document.documentElement.lang=aktiv;
+  try{localStorage.setItem(SCHLUESSEL,aktiv)}catch(e){}
+  document.cookie=SCHLUESSEL+'='+aktiv+';path=/;SameSite=Lax;max-age=31536000';return aktiv}
+ function bereitstellen(){return bereit||(bereit=laden().catch(e=>{bereit=null;throw e}))}
+ async function setzen(code){bereit=laden(code).catch(e=>{bereit=null;throw e});await bereit;
+  document.dispatchEvent(new CustomEvent('kc-sprache',{detail:{sprache:aktiv}}))}
+ function t(key,params={}){const v=texte[key];if(v===undefined)return key;
+  return v.replace(/\{\{|\}\}|\{([a-z][a-z0-9_]*)\}/g,(m,n)=>m==='{{'?'{':m==='}}'?'}':String(params[n]??m))}
+ function meldung(antwort,key,deutsch){const m=antwort.message;
+  if(m&&typeof m.text==='string')return m.text;
+  if(m&&texte[m.code]!==undefined)return t(m.code,m.params);
+  if(typeof antwort.detail==='string'&&antwort.detail)return antwort.detail;
+  return texte[key]===undefined?deutsch:t(key)}
+ // Laufzeittexte der Skripte: kcD('deutscher Text') -> Text der gewählten Sprache (Schlüssel ui.js.*), sonst unverändert
+ function d(text){const k=quelle[text];return k&&texte[k]!==undefined?texte[k]:text}
+ globalThis.kcD=d;
+ if(document.head){const stil=document.createElement('style');stil.textContent=`
+  select.kc-sprache{font:inherit;font-size:.85rem;font-weight:600;color:#20434e;background:#f4fafb;
+   min-height:32px;max-inline-size:12rem;border:1px solid #aec8ce;border-radius:999px;padding:3px 10px;cursor:pointer}
+  select.kc-sprache:hover{background:#e6f2f4;border-color:#82a8b1}
+  select.kc-sprache:focus-visible{outline:2px solid #3b91a5;outline-offset:3px}
+ `;document.head.append(stil)}
+ function auswahl(neuLaden=false){const s=document.createElement('select');s.className='kc-sprache';
+  function aktualisieren(){s.value=aktiv;s.setAttribute('aria-label',texte['ui.common.language']||'Sprache / Language')}
+  for(const [c,n] of Object.entries(sprachen))s.append(new Option(n,c));aktualisieren();
+  s.onchange=async()=>{try{await setzen(s.value);if(neuLaden)location.reload()}catch(e){s.value=aktiv}};
+  document.addEventListener('kc-sprache',aktualisieren);return s}
+ // Feste Seitentexte: data-i18n für Text, data-i18n-<attribut> für zugängliche Namen und Hinweise.
+ function anwenden(wurzel=document){
+  for(const e of wurzel.querySelectorAll('[data-i18n]')){if(!e.dataset.i18nDe)e.dataset.i18nDe=e.textContent;const v=texte[e.dataset.i18n];e.textContent=v??e.dataset.i18nDe}
+  for(const attribut of ['title','placeholder','aria-label','alt','label']){
+   const marke='data-i18n-'+attribut,rueckfall=marke+'-de';
+   for(const e of wurzel.querySelectorAll('['+marke+']')){
+    if(!e.hasAttribute(rueckfall))e.setAttribute(rueckfall,e.getAttribute(attribut)??'');
+    e.setAttribute(attribut,texte[e.getAttribute(marke)]??e.getAttribute(rueckfall))
+   }
+  }}
+ document.addEventListener('kc-sprache',()=>anwenden());
+ // Zentrale Sprachwahl im Seitenkopf: <span id="sprachwahl"></span>
+ function kopf(){const ort=document.getElementById('sprachwahl');bereitstellen().catch(()=>null).then(()=>{anwenden();
+  if(ort&&!ort.firstChild)ort.append(auswahl(!ort.hasAttribute('data-sprachwahl-ohne-neuladen')))})}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',kopf);else kopf();
+ return {laden,bereitstellen,setzen,t,d,meldung,auswahl,anwenden,sprache:()=>aktiv,get sprachen(){return sprachen}};
+})();

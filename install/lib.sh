@@ -1,0 +1,82 @@
+# Gemeinsame Vorgaben und Hilfen für die Installationsskripte (wird mit "source" geladen).
+# Alle Pfade lassen sich vorab per Umgebungsvariable ändern; geschrieben werden sie nach
+# $KC_UMGEBUNG (Vorgabe ~/.config/klimacheck/umgebung.sh), das web/starten.sh und Batch lesen.
+
+KC_UMGEBUNG="${KC_UMGEBUNG:-$HOME/.config/klimacheck/umgebung.sh}"
+PALM_METEO_PATCHES=(palm_meteo_25.10.1_klimacheck.patch palm_meteo_lad_modellgitter.patch)
+
+# Die lokale Datei liefert Vorgaben. Explizit gesetzte Installationsparameter haben Vorrang.
+lade_umgebung() {
+  [ ! -e "$KC_UMGEBUNG" ] && [ ! -L "$KC_UMGEBUNG" ] && return 0
+  if [ ! -f "$KC_UMGEBUNG" ] || [ -L "$KC_UMGEBUNG" ]; then
+    echo "Umgebungsdatei muss eine lokale reguläre Datei sein: $KC_UMGEBUNG" >&2
+    return 1
+  fi
+  local -A vorgaben=()
+  local var alte_daten
+  for var in KC_REPO KC_ROLLE KC_DEV KC_PALM_SRC KC_PALM_BUILD KC_PALM_ARBEIT KC_JOBS \
+             KC_PMETEO KC_PMETEO_VENV KC_PALM_CSD KC_DATEN KC_VENV KC_KERNE KC_KNOTENSCHLUESSEL \
+             KC_PAKETE KC_SZENARIEN KC_BATCHES KC_PROTOKOLL KC_HOST KC_PORT \
+             KC_BENUTZER KC_PUBLIC_MODE KC_DATENSCHUTZ KC_ZUGANG KC_SITZUNG_SCHLUESSEL KC_SPRACHE; do
+    if [ -v "$var" ]; then vorgaben[$var]=${!var}; fi
+  done
+  unset KC_ROLLE KC_DATEN
+  source "$KC_UMGEBUNG" || return 1
+  if [ -n "${vorgaben[KC_ROLLE]:-}" ] && [ "${KC_ROLLE:-gesamt}" != "${vorgaben[KC_ROLLE]}" ]; then
+    echo "Die Umgebungsdatei gehört zur Rolle ${KC_ROLLE:-gesamt}. Für die neue Rolle eine andere KC_UMGEBUNG wählen." >&2
+    return 1
+  fi
+  alte_daten=${KC_DATEN:-}
+  if [ "${vorgaben[KC_DATEN]:-$alte_daten}" != "$alte_daten" ]; then
+    unset KC_PAKETE KC_SZENARIEN KC_BATCHES KC_PROTOKOLL
+    if [ "${KC_ROLLE:-gesamt}" != gesamt ]; then unset KC_JOBS; fi
+  fi
+  for var in "${!vorgaben[@]}"; do export "$var=${vorgaben[$var]}"; done
+}
+
+install_vorgaben() {
+  KC_REPO="${KC_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+  PALM_VERSION="25.10.1"
+  PALM_COMMIT="d0c15822d0c60a665445286b3036ac04eef7a3d6"
+  PALM_SHA256="f3e79509b76f9cd194fa5ab5e89db0cc79dd0f2f9e4c7ffa4cbaf5afefdff825"   # Archiv-Prüfsumme, 2026-11-11
+  PALM_URL="https://gitlab.palm-model.org/releases/palm_model_system/-/archive/${PALM_COMMIT}/palm_model_system-${PALM_COMMIT}.tar.gz"
+
+  KC_DEV="${KC_DEV:-$HOME/dev}"
+  KC_PALM_SRC="${KC_PALM_SRC:-$KC_DEV/_palm_src/palm_model_system-$PALM_COMMIT}"
+  KC_PALM_BUILD="${KC_PALM_BUILD:-$KC_DEV/_palm_build}"
+  KC_PALM_ARBEIT="${KC_PALM_ARBEIT:-$KC_DEV/_palm_runs}"
+  KC_PMETEO="${KC_PMETEO:-$KC_DEV/_palm_meteo}"
+  KC_PMETEO_VENV="${KC_PMETEO_VENV:-$KC_PMETEO/.venv}"
+  KC_PALM_CSD="${KC_PALM_CSD:-$KC_PALM_SRC/packages/static_driver/palm_csd}"
+  KC_DATEN="${KC_DATEN:-$HOME/klimacheck_daten}"          # Daten nicht unter dev/ (docs/ablage.md)
+  KC_ROLLE="${KC_ROLLE:-gesamt}"
+  case "$KC_ROLLE" in
+    gesamt) KC_JOBS="${KC_JOBS:-$KC_PALM_ARBEIT/JOBS}" ;;
+    web|rechner) KC_JOBS="${KC_JOBS:-$KC_DATEN/JOBS}" ;;
+    *) echo "Ungültige Rolle: $KC_ROLLE (web, rechner oder gesamt)" >&2; return 2 ;;
+  esac
+  KC_PAKETE="${KC_PAKETE:-$KC_DATEN/pakete}"
+  KC_SZENARIEN="${KC_SZENARIEN:-$KC_DATEN/szenarien}"
+  KC_BATCHES="${KC_BATCHES:-$KC_DATEN/batches}"
+  KC_PROTOKOLL="${KC_PROTOKOLL:-$KC_DATEN/protokoll/web.jsonl}"
+  KC_KNOTENSCHLUESSEL="${KC_KNOTENSCHLUESSEL:-$(dirname "$KC_UMGEBUNG")/knoten.schluessel}"
+  KC_BENUTZER="${KC_BENUTZER:-$HOME/.config/klimacheck/benutzer_profile.json}"
+  KC_VENV="${KC_VENV:-$KC_REPO/.venv}"
+  # Kerne: physische Leistungskerne (Hybrid: nur P-Kerne), Zweierpotenz, ohne Erkennung 8 (core/klimacheck_core/laufzeit.py)
+  KC_KERNE="${KC_KERNE:-$(python3 "$KC_REPO/core/klimacheck_core/laufzeit.py" kerne 2>/dev/null || echo 8)}"
+  local log_ordner="$KC_DATEN/protokoll"
+  if [ "$KC_ROLLE" != gesamt ]; then log_ordner="$(dirname "$KC_UMGEBUNG")/protokoll"; fi
+  KC_INSTALL_LOG="${KC_INSTALL_LOG:-$log_ordner/install_$(date -u +%Y%m%dT%H%M%SZ).log}"
+  export KC_REPO KC_ROLLE KC_DEV KC_PALM_SRC KC_PALM_BUILD KC_PALM_ARBEIT KC_JOBS \
+         KC_PMETEO KC_PMETEO_VENV KC_PALM_CSD KC_DATEN KC_VENV KC_KERNE KC_UMGEBUNG \
+         KC_INSTALL_LOG KC_PAKETE KC_SZENARIEN KC_BATCHES KC_PROTOKOLL KC_KNOTENSCHLUESSEL
+}
+
+log() {
+  mkdir -p "$(dirname "$KC_INSTALL_LOG")" || return 1
+  printf '%s  %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" | tee -a "$KC_INSTALL_LOG"
+}
+fehler() { log "FEHLER: $*"; exit 1; }
+# Befehl protokollieren und ausführen; Ausgabe ins Installationsprotokoll
+lauf() { log "\$ $*"; "$@" >> "$KC_INSTALL_LOG" 2>&1 || fehler "Befehl fehlgeschlagen: $* (siehe $KC_INSTALL_LOG)"; }
+gibt() { command -v "$1" > /dev/null 2>&1; }

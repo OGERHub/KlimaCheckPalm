@@ -1,0 +1,45 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# Heruntergeladene und erzeugte Standortdaten (Strang B)
+site/**/inputs/*
+!site/**/inputs/README.txt
+site/**/data/
+site/**/pilots*/
+site/**/input_nrw_lod2/
+*.gml
+!site/**/tests/**/*.gml
+# Messdaten und Läufe
+validation/daten/
+out/
+# Werkzeuge
+.Rproj.user/
+.Rhistory
+.~lock.*
+# QGIS-Sicherungen und Anhänge
+*.qgs~
+*.qgz~
+*_attachments.zip
+# Zugeführte ENVI-met-Rohdaten und Datenbanken
+/docs/data/
+# Lokale Betreuungsnotizen Steinmühle
+/docs/stonemill/
+AGENTS.local.md
+# Individuelle Zugangstokens gehören ausschließlich in die lokale Konfiguration
+benutzer_profile.json
+benutzer_profile.json.*
+benutzer_history.json
+benutzer_history.json.*
+# Raster gehören in den Datenordner (docs/ablage.md), nie ins Code-Repo; Pläne über „Plan hochladen“
+*.tif
+*.tiff
+*.TIF
+*.TIFF
+# Lokale Volltextsammlung, nicht zur Veröffentlichung
+/docs/literatur/participation_references.tar.gz
+klimacheck-public.Rproj
+
+# Persönliche Sitzungsprotokolle sind kein Release-Bestandteil
+codex-session-*.md

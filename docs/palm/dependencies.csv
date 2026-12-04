@@ -1,0 +1,21 @@
+modul;datei;fundstelle_zeile;benoetigter_eingang;herkunft_im_vollmodell;ersatz_im_spinup_pfad;befund;status
+USM/BSM;urban_surface_mod.f90;4758;Widerstand r_a aufwärts gerichteter Flächen aus ts und us;surface_layer_fluxes (Monin-Obukhov) aus u, v, pt der ersten Gitterebene;surface_layer_fluxes läuft weiter mit gesetztem u, v und pt;LSM-Formulierung, gelesen;A
+USM/BSM;urban_surface_mod.f90;4773-4797;Widerstand senkrechter und abwärts gerichteter Flächen aus U_eff (TUF-3D, 11.8 + 4.2 U_eff);u, v, w des 3D-Strömungsfelds am Wandnachbarpunkt;u, v = u_init, v_init mit Mindestbetrag 0.1 m/s; w unverändert;gelesen;A
+USM/BSM;urban_surface_mod.f90;4806-4807;Begrenzung 1 <= r_a <= 300 s/m;-;-;Codegrenze, in Prüfberichten ausweisen;D
+USM/BSM;urban_surface_mod.f90;-;Lufttemperatur surf%pt1 und Feuchte qv1 an der ersten Ebene;prognostisches pt, q;pt gesetzt (Sinusformel), q nicht gesetzt;Feuchte bleibt Anfangsprofil;R
+LSM;land_surface_model_mod.f90;1516;Prognose Bodenfeuchte;voll gekoppelt;nur mit calc_soil_moisture_during_spinup;Schalter vorhanden;D
+SLF;surface_layer_fluxes_mod.f90;201;u, v, pt, q der ersten Ebene, z0, z0h;Atmosphärenkern;gesetzte Wandnachbarwerte;gelesen;A
+RTM;radiation_model_mod.f90;11613;Sichtfaktoren aus 3D-Gitter, Gebäuden und LAD;Initialisierung des Vollmodells;unverändert (Initialisierung läuft);rechenaufwendig, nicht gemessen;D
+RTM;radiation_model_mod.f90;15819,16464;Wiederverwendung der Sichtfaktoren;read_svf/write_svf;dasselbe;passt zur Cache-Regel bei unveränderter Geometrie;D
+RTM;radiation_model_mod.f90;1641;Einstrahlung aus Antriebsdatei (radiation_scheme external);dynamischer Treiber;im Spinup ersetzt durch Klarhimmelmodell;Messantrieb im Spinup nicht nutzbar;R
+RTM;radiation_model_mod.f90;886,2223;Parallelisierung;MPI-RMA;serielle Übersetzung vorgesehen (#else-Zweige);Lauffähigkeit seriell nicht getestet;O
+PCM;plant_canopy_model_mod.f90;334;Bodenwasser für Transpiration;Konstanten m_soil = 0.4, m_wilt, m_sat;dasselbe;keine LSM-Kopplung im Stand 25.10.1;E
+PCM;plant_canopy_model_mod.f90;373;Wind im Kronengitter;u, v, w;Anfangsfeld;gelesen;A
+PCM;time_integration_spinup.f90;-;Wärme-/Feuchtequellen der Krone an die Luft (pcm_tendency);Prognosegleichungen;nicht aufgerufen;passt zur Grenze ohne lokales Luftfeld;D
+BIO;biometeorology_mod.f90;1044;Personenhöhe 1.1 m als Gitterzelle;-;-;bei dz = 1 m erste Zelle über Grund;D
+BIO;biometeorology_mod.f90;1524;Wind ws = Summe der Beträge von u, v, w (nicht Vektorbetrag);3D-Strömung;gesetzte Werte;Formel im Prüfbericht ausweisen;A
+BIO;biometeorology_mod.f90;1791;UTCI-Wind auf 10 m mit log-Profil, z0 = 0.01 m;-;-;gelesen;D
+SPIN;time_integration_spinup.f90;220,230;Wandnahe Geschwindigkeit;-;u_init/v_init, Vorzeichen erhalten, mindestens 0.1 m/s;Kommentar: sonst Absturz, Ursache unbekannt;A
+SPIN;time_integration_spinup.f90;277;Lufttemperatur;-;spinup_pt_mean + spinup_pt_amplitude * cos(Zenitwinkel), eine Stunde versetzt;Zeitreihe aus Antriebsdatei fehlt;R
+SPIN;time_integration_spinup.f90;256;Zeitschritt;CFL des Atmosphärenkerns;MIN(dt_lsm, dt_usm);Diffusionskriterium der Oberflächenmodelle;D
+SPIN;time_integration_spinup.f90;346-386;Aufrufkette;-;surface_layer_fluxes -> lsm_energy_balance -> usm_energy_balance; alle dt_radiation radiation_control -> radiation_interaction;keine Strömungs- und Druckgleichung;D

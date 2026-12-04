@@ -1,0 +1,187 @@
+# ARCHITECTURE – verbindlicher Aufbau
+
+KlimaCheck 0.1.0. Kurzfassung; ausführlich in den verlinkten Dokumenten. Begründungen und
+verworfene Alternativen: [DECISIONS.md](DECISIONS.md). Was davon umgesetzt ist: [STATE.md](STATE.md).
+
+## Grundsatz
+
+KlimaCheck ist ein Bildungs- und Planungswerkzeug um **PALM** als Rechenkern
+([ADR 0002](docs/adr/0002-palm-vorrang.md)). KlimaCheck baut Eingaben, startet, verwaltet und wertet aus; es
+rechnet keine eigene Strömung und keine eigene Oberflächenenergiebilanz. Physik und zulässige Näherungen:
+[SCIENCE.md](SCIENCE.md).
+
+Die vorgelagerte `projekt.json` plant Fälle. Jeder neue Einzel-/Batchfall
+verwendet vor dem Modellbau ein vollständiges `<fall>_rezept.json`, geprüft durch
+`core/klimacheck_core/fallrezept.py`. Recheneinstellungen, Eingabestand,
+Ausgabeprofil, Startkonfiguration und organisatorische Kennzeichnung sind darin
+gebunden; Web, Projektbatch und CLI verwenden denselben Fallbauer. Das spätere
+`_fall.json` protokolliert die Ableitungen und den Rezepthash.
+Vertrag: [Fallrezept](spec/fallrezept.md). Die Adminpipeline liest diese Metadaten
+und leitet fehlende Altangaben sichtbar ab, ohne etwas zurückzuschreiben.
+
+Die geführte Nutzeroberfläche öffnet sich unter **Simulation → Assistent**.
+Forschung, Unterricht und Entdecken sind profilzugeordnete Ansichten desselben
+Rezeptvertrags. Bearbeitung einer Vorlage erzeugt einen neuen Fall aus ihren
+eingefrorenen Eingaben. Profil-/Projekt- und Wetterrechte werden an der API
+erneut geprüft. Logs liegen als Diagnose-Untertab ebenfalls unter Simulation.
+
+Profilgebundene Lernpfade können dieselben Text-/Grafikbausteine als schwebende,
+nicht modale Aufträge mit Abschlusskriterien, Kartenaktionen und lokalen
+Lernnotizen nutzen. Dieser Lernmodus erzeugt und startet keine Fallrezepte;
+Simulation und Lernfortschritt bleiben getrennt. [Unterrichtsprofile](docs/web/de/unterrichtsprofile.md).
+
+Neue paketbasierte Fälle frieren zusätzlich den Standort nach Maßnahmen als
+`<fall>_domain.nc` ein, per Hash im Bauprotokoll gebunden. QGIS-Export entsteht
+daraus, ohne aktuelle Projektdaten nachzuladen. Das vollständige NetCDF-Eingabearchiv
+bündelt vorbereitete PALM-Eingaben, Meteo und Fallsteuerung; Ergebnisdaten bleiben
+getrennt. Vertrag: [Modellexport](spec/modellexport.md).
+
+## Stränge und Schnittstellen
+
+| Strang | Ordner | Aufgabe | darf importieren |
+| --- | --- | --- | --- |
+| A Kern | `core/klimacheck_core` | Standortpaket lesen, statischer Treiber, Vegetation, Szenarien, Antrieb, Gitter, UTCI, Schatten, Ablagepfade | nur sich selbst |
+| B Standort | `site/` | Landesadapter (offene Daten HE, NRW), ENVI-met-Import, Standort- und Antriebsrezepte, Projektläufer, Datenmanifest | `core`; der Projektläufer zusätzlich `web` (Batch, Export) |
+| C Oberfläche | `web/klimacheck_web` | Weboberfläche, Batchläufer, Ergebnisse, Berichte, Ablegen, Herunterladen | `core` |
+| Fallbau | `validation/palm/les_tag` | `fall_bauen.py`: PALM-Treiber, Namelist, PALM-meteo-Konfiguration | `core` |
+
+- **Schnittstelle zwischen Standort und Kern** ist allein das Standortpaket ([spec/standortpaket.md](spec/standortpaket.md)):
+  Raster in EPSG:25832, `paket.json` (Lage, Drehung), `materialien.json`.
+- **PALM, PALM-meteo, palm_csd** (GPL-3.0) laufen außerhalb des Repositorys mit festem Quellstand
+  (PALM 25.10.1, Commit `d0c15822`); Änderungen am externen Code sind auf die PALM-meteo-Patches in `install/patches/` beschränkt.
+- Die frühere Kernentwicklung bleibt im internen Entwicklungsarchiv erhalten.
+
+### Gemeinsamer Materialbestand (Entwicklung v2)
+
+`core/klimacheck_core/materialdatenbank.json` führt vorhandene Stoffe, Aufbauten,
+Boden/Wasser und 1D-/3D-Pflanzen in einem Datenmodell mit Herkunft je Eigenschaft
+zusammen. Projektkorrekturen, Modellzuordnungen und ursprüngliche Angaben bleiben
+nachvollziehbar. Wiederholbarer Extraktor: `scripts/materialdatenbank_extrahieren.py`;
+Vertrag: `spec/materialdatenbank.schema.json`; Umfang, Belege und Inkonsistenzen:
+[Materialdatenbank](docs/materialdatenbank.md).
+
+Ziel (Festlegung 21.11.2026): Die Datenbank wird der einzige gepflegte Ort aller
+Parametrisierungen; PALM ist das Referenzsystem und hat Vorrang. Werte anderer Modellfamilien
+(ENVI-met, SOLWEIG, MITRAS als Beispiel) sind eigene Kalibrierungen und werden nicht 1:1
+übertragen; ein leichter eigener Kern oder SOLWEIG soll später dieselbe Parametrisierung lesen.
+Der Bestand ist geteilt: Der versionierte Teil enthält PALM, SOLWEIG, Katalog, Legacy und die
+belegten Projektmaterialien als flache Einträge (`material:`, `aufbau:`, `boden:`,
+`pflanze_1d:`, ENVI-met-Kennung nur als Zuordnung); alles aus einer ENVI-met-Datenbank steht im
+lokalen Teil `<KC_DATEN>/gemeinsam/envimet/materialdatenbank_envimet.json`. Lader und Vorrang:
+`core/klimacheck_core/materialbestand.py`.
+
+Dies ist zunächst ein extrahierter Referenzbestand, noch kein vollständiger
+Szenenresolver. Produktive Adapter, Fallbau und Weboberfläche nutzen ihre bisherigen
+Eingaben. Die Umstellung auf diesen Bestand ist ein eigener späterer Schritt mit
+Nachweis unveränderter Modelleingaben; keine neue Modellphysik wird damit eingeführt.
+
+Schema 0.2 unterscheidet ursprüngliche Quellenextraktion und spätere Aufbereitung
+gespeicherter Rohangaben (`--bestand`, ohne externe Quellenzugriffe). SI-Vorwerte,
+Schichtbelege, Varianten und offene Literatur-/Normalisierungsfragen werden dabei
+explizit geprüft beziehungsweise ausgewiesen; fehlende Daten werden nicht ersetzt.
+
+Die zusätzliche API `core/klimacheck_core/referenzzustand.py` friert den Standort
+nach Maßnahmen als unveränderliche Referenzstufe 0.1 ein. Sie wird nicht durch
+produktive Fallbau-/GUI-Wege aufgerufen. Antrieb und thermische Initialisierung
+sind dadurch noch nicht vollständig physikalisch aufgelöst. Der Parallelvergleich
+verwendet denselben vorhandenen PALM-Adapter; Transportparität und unabhängige
+Modellvalidierung sind getrennte Nachweise. Vertrag und Fortschritt:
+[Referenzzustand](spec/referenzzustand.md).
+
+## Vom Ort zum Ergebnis
+
+```text
+Standort  eingaben/ (Herkunft) ─ standort_bauen.py ─► paket/ (Basismodell, Szenario "ist")
+Projekt   varianten/ (Maßnahmen) · klima (Profil oder Messreihe) · Rechenprofil
+Fall      fall_bauen.py → pmeteo (LES) → palmrun        (je Szenario × Klima × Rechnung)
+Ergebnis  Bericht, Szenario-Paket, Analysepaket → projekte/<p>/ergebnisse/<fall>/   (nach jedem Lauf)
+```
+
+Ausführlich: [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgabe), Fallweg in
+[Werkzeuge zum Fallbau](docs/werkzeuge.md).
+
+## Daten
+
+- **Datenordner** `KC_DATEN` außerhalb des Code-Repositorys, mit eigenem git.
+  Text (Rezepte, Herkunft, Szenarien, Berichte) in git; große Dateien (Raster, NetCDF, Archive) per `.gitignore`
+  ausgeschlossen und mit SHA-256 in `MANIFEST.sha256` (`daten_manifest.py`). Ausführlich: [docs/ablage.md](docs/ablage.md).
+- **Drei Schichten:** (1) Eingaben im Datenordner; (2) Ergebnisse je Fall in `projekte/<p>/ergebnisse/<fall>/`,
+  Text in git, Raster nur mit Prüfsumme; (3) Rohausgabe auf dem Rechenrechner (`_palm_runs/JOBS`), als Rohpaket
+  mit Prüfung gegen den Laufbericht übergeben (`lauf_paket.py`, Oberfläche „Herunterladen“).
+- **Standort und Projekt** ([docs/ablage.md](docs/ablage.md#standort-und-projekt)): Standort = Ort und
+  Basismodell mit Eingaben, Plänen und **kuratierter Meteorologie**; Projekt = Arbeit an einem Standort mit eigenen
+  Varianten, Klimafassungen, Fällen, Ergebnissen. Erbprojekte verweisen mit `"standort"` in `projekt.json`.
+  Meteorologie wird vom Standort gespiegelt (Verweis), geändert nur im Projekt, zurück nur durch Kuratieren.
+- **Zwei Wege zum Basismodell:** offene Daten (Hauptweg, Landesadapter, QGIS-Nachkartierung) und ENVI-met-INX
+  (Sonderweg). Kein Rückweg von Ergebnissen nach QGIS.
+- **Fallnamen** tragen das Projekt: `kc_<projekt>_<szenario>[_ofl]_<n>`, höchstens 80 Zeichen (PALM).
+
+## Betrieb
+
+- Nur Linux (Debian/Ubuntu); Einrichtung mit `install/` ([install/README.md](install/README.md)).
+- Betriebsanleitungen erteilen Agenten keine Installations- oder Rechtefreigabe.
+  Das generelle Verbot privilegierter Ausführung steht in [AGENTS.md](AGENTS.md#arbeitsweise).
+  Die vorbereiteten Watchdog-/Dienständerungen sind noch unabhängig auf Sicherheit
+  zu prüfen; ihr Vorhandensein bestätigt keine Installation oder Aktivierung.
+- Erreichbarkeit optional mit getrennten systemd-Wächtern für Tunnel und Webdienst:
+  Proben von lokaler API, Tunnelmetriken, Internetziel und öffentlicher API samt
+  zeitgleichem Lastbild. Begrenzte Wiederanläufe betreffen ausschließlich den
+  jeweiligen Dienst, keine PALM-/Netzwerk-/Rechnerneustarts. Einrichtung als
+  geprüftes Paket, Aktivierung außerhalb des Repositorys erst nach konkreter
+  Pfadfreigabe. [Netzbetrieb](docs/web/de/netzbetrieb.md#dienste-und-erreichbarkeits-watchdog).
+- Ein Rechenrechner mit Webserver (`web/starten.sh`, Port 8008); Browser im lokalen Netz mit
+  Zugangsschlüssel ([docs/web/de/netzbetrieb.md](docs/web/de/netzbetrieb.md)).
+- Darstellung, Unterrichtsauswahl und Webrechte sind getrennt. JSON-Profile (`KC_PROFILE`) werden
+  über eine gesondert passwortgeschützte Adminseite gepflegt und an der API durchgesetzt; zunächst
+  gilt das kompatible offene Profil. Laufende Jobs und CLI-Werkzeuge bleiben unabhängig davon.
+  [Unterrichtsprofile](docs/web/de/unterrichtsprofile.md).
+- Optionaler öffentlicher Betrieb hinter dem vorhandenen HTTPS-Tunnel: `KC_PUBLIC_MODE=1`,
+  Webserver nur auf `127.0.0.1`; individuelle Zugangstokens ordnen Personen oder Gruppen
+  vorhandenen Profilen, einer Liste freigegebener Projekte sowie Startprojekt und Startszenario zu.
+  Weitere Projekte öffnen mit `ist`; Szenarien gemäß Profil, Projekte außerhalb der Liste auch an der API gesperrt.
+  Adminübersicht „Zuletzt gesehen“ und persistenter Besuchsverlauf aus bestehender Profilabfrage,
+  ohne neuen Browser-Timer; separate `benutzer_history.json` neben der Nutzerkonfiguration.
+  JSON-Pflege im Adminbereich, separate signierte Nutzersitzungen;
+  keine Änderung an Modellverfahren. Szenarioschutz gilt auch im gemeinsamen LAN-Zugang.
+  [Tokenzugang](docs/web/de/unterrichtsprofile.md#individuelle-zugangstokens).
+- Persönliche Konten im öffentlichen Betrieb beantragen den Zugang mit E-Mail und
+  Alias. Die Administration weist das Profil zu, schaltet das Konto frei und gibt
+  das Token weiter. Die stabile `zugangs_id` verbindet Konto und private
+  Arbeitsräume. Die Referenzauswahl liegt zentral in `KC_BENUTZER`. Arbeitsräume
+  referenzieren das gemeinsame Standortpaket und halten eigene Szenarien,
+  Rezepte und Fälle. Projektbezogene Gruppentokens bleiben als eigener Zugangsweg
+  verfügbar. [Arbeitsräume und Referenzen](docs/web/de/arbeitsraeume-und-referenzen.md).
+- Szenarien erhalten vorgelagert Ersteller, Typ und Tags. Neue Arbeiten privat;
+  Freigaben je Zugang trennen Lesen und Bearbeiten; fremde Originale im Standard
+  geschützt, gemeinsame Bearbeitung ausdrücklich durch Admin freigebbar.
+  Private Register `szenarioeigentum` und `laufordnung` in `KC_BENUTZER`, keine
+  personenbezogenen Kennungen in Modellgeometrie. Vor Änderungen bytegetreue
+  Szenarioversionen unter `varianten/.verlauf/`, Wiederherstellung als neue Kopie.
+  Fertige Fälle unveränderlich; Ergebnisfreigaben betreffen fertige oder vorhandene
+  Teilausgaben, keine aktuellen Szenarien. Altbestand ohne Register bleibt innerhalb
+  zulässiger Projekte lesend erreichbar. Archivierung verändert nur die Organisation.
+  Redaktionelle Hinweise getrennt unter `KC_DATEN/gemeinsam/neuigkeiten.json`,
+  Veröffentlichung durch Admin, lokale Lesemarkierung ohne Serverseitenstatistik.
+  [Betriebsanleitung](docs/web/de/betriebsanleitung.md).
+- Neue Einzelstarts und Batchfälle über gemeinsamen Ressourcenscheduler: parallele Ausführung bis physische Kerne minus zwei,
+  mit realer RAM-Verfügbarkeitsprüfung und freizuhaltender Reserve. Keine automatische Speicherbeendigung.
+  Rein lesende Gesamtübersicht im Adminbereich. Bestehende Skripte werden nicht nachträglich geändert.
+  Jeder ausgeführte Befehl steht im Protokoll und in der Oberfläche. [Betrieb und Grenzen](docs/web/de/anleitung.md#ressourcenscheduler).
+- Lizenz: Code AGPL-3.0-or-later, Dokumentation CC BY 4.0.
+
+
+### Zielbild: Webserver, Modellkern und Nutzerdaten getrennt (Festlegung 21.11.2026)
+
+Drei Teile sollen getrennt liegen können: der **Webserver** (Oberfläche, Szenarien, Zugangsregeln), der
+**Modellkern** (Fall bauen, PALM-meteo, palmrun, Ressourcenplanung) und die **Nutzerdatenbank**
+(`KC_BENUTZER`: Zugänge, Eigentum, Laufordnung). Der gemeinsame Speicher im Netz (`KC_DATEN`, `KC_JOBS`,
+`KC_BATCHES`) bleibt vorerst der pragmatische Weg und verbindet die Teile.
+
+- **Einzelrechner (`KC_ROLLE=gesamt`):** Der Webserver arbeitet die lokale Warteschlange ab. Er prüft
+  Ressourcen, Prozesssitzung und Fortschritt auf demselben Rechner. [Laufverwaltung](docs/laufverwaltung.md)
+- **Getrennter Betrieb (`KC_ROLLE=web` und `rechner`):** Der Webserver stellt signierte Aufträge für Fallbau
+  und Einzelstart in die gemeinsame Ablage. Der Rechenknoten prüft Ressourcen, baut und rechnet lokal und
+  schreibt Status und Fortschritt für den Webserver. Batches und Abbrechen sind im getrennten Betrieb offen.
+- **Später (etwa V3):** der Nutzerteil auch lokal beim Nutzer.
+- Ausgearbeitetes Konzept mit Auftrags- und Statusdateien, Rollen und Reihenfolge:
+  [Verteilter Betrieb](docs/verteilter-betrieb.md).

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220" font-family="system-ui,sans-serif" font-size="12" fill="#202d32">
+<title data-i18n="figure.gebaeude.label_1">Gebäude: Höhe, Typ, Material</title>
+<defs><marker id="pc0392b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#c0392b"/></marker>
+<marker id="p50666b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#50666b"/></marker>
+<marker id="p2e6fb5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#2e6fb5"/></marker></defs>
+<rect width="400" height="220" fill="#eaf3fb"/>
+<rect x="0" y="182" width="400" height="38" fill="#bdb4a6"/>
+<polygon points="190,182 330,182 250,120 130,120" fill="#8e9599" opacity="0.35"/>
+<rect x="90" y="60" width="100" height="122" fill="#c98f6b"/>
+<rect x="86" y="54" width="108" height="8" fill="#6b4f3a"/>
+<g fill="#cfe3f3" stroke="#6b4f3a"><rect x="104" y="80" width="22" height="20"/><rect x="152" y="80" width="22" height="20"/><rect x="104" y="124" width="22" height="20"/><rect x="152" y="124" width="22" height="20"/></g>
+<line x1="70" y1="180" x2="70" y2="58" stroke="#50666b" stroke-width="2" marker-start="url(#p50666b)" marker-end="url(#p50666b)"/>
+<text x="20" y="124" font-weight="600" data-i18n="figure.gebaeude.label_2">Höhe</text>
+<text x="200" y="50" font-weight="600" data-i18n="figure.gebaeude.label_3">Dach</text><text x="200" y="64" font-size="11" data-i18n="figure.gebaeude.label_4">Material, Begrünung</text>
+<text x="200" y="96" font-weight="600" data-i18n="figure.gebaeude.label_5">Wand</text><text x="200" y="110" font-size="11" data-i18n="figure.gebaeude.label_6">Aufbau, Dämmung, Fenster</text>
+<path d="M192 140 q8 -5 16 0 q8 5 16 0" fill="none" stroke="#c0392b" stroke-width="2" marker-end="url(#pc0392b)"/><text x="232" y="146" fill="#c0392b" font-size="11" data-i18n="figure.gebaeude.label_7">Wärmestrahlung</text>
+<text x="250" y="174" font-size="11" fill="#50666b" data-i18n="figure.gebaeude.label_8">Schatten</text>
+<g stroke="#2e6fb5" stroke-width="2.5" marker-end="url(#p2e6fb5)"><line x1="10" y1="40" x2="70" y2="40"/><line x1="10" y1="164" x2="60" y2="164"/></g>
+<text x="10" y="32" fill="#2e6fb5" font-size="11" data-i18n="figure.gebaeude.label_9">Wind wird gestaut, umgelenkt</text>
+<text x="12" y="207" font-size="11" fill="#50666b" data-i18n="figure.gebaeude.label_10">Gebäudetyp (PALM): Wohn- oder Bürogebäude nach Baujahr; Schule ≈ Büro.</text>
+</svg>

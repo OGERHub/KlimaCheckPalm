@@ -1,0 +1,543 @@
+{
+ "quelle": "PALM 25.10.1: land_surface_model_mod.f90 (pavement_pars Z. 511, pavement_subsurface_pars_1 Z. 531, _2 Z. 552, vegetation_pars Z. 447, water_pars Z. 573, soil_pars Z. 498), radiation_model_mod.f90 (albedo_pars Z. 475, breitbandig, Sonne 60° nach Briegleb 1992); Belag: oberste Schicht 0–1 cm. Erzeugt mit scripts/palm_materialwerte.py",
+ "boden_konstanten": {
+  "lambda_h_dry": 0.19,
+  "lambda_h_sm": 3.44,
+  "lambda_h_water": 0.57,
+  "rho_c_soil": 2190000.0,
+  "rho_c_water": 4200000.0
+ },
+ "boden_formel": "rho_c = rho_c_soil*(1-m_sat) + rho_c_water*m; lambda_sat = lambda_h_sm**(1-m_sat) * lambda_h_water**m; ke = 1 + log10(max(0.1, m/m_sat)); lambda = ke*(lambda_sat-lambda_h_dry) + lambda_h_dry (land_surface_model_mod.f90, Bodenschichten)",
+ "materialien": {
+  "pflaster_standard": {
+   "art": "belag",
+   "albedo": 0.25,
+   "emissivitaet": 0.93,
+   "z0_m": 0.05,
+   "waermeleitung_w_mk": 2.19,
+   "waermespeicher_mj_m3k": 2.25,
+   "schichten": [
+    {
+     "bis_m": 0.01,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.25
+    },
+    {
+     "bis_m": 0.03,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.25
+    },
+    {
+     "bis_m": 0.07,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.25
+    },
+    {
+     "bis_m": 0.13,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.0
+    },
+    {
+     "bis_m": 0.27,
+     "waermeleitung_w_mk": 2.1,
+     "waermespeicher_mj_m3k": 2.0
+    },
+    {
+     "bis_m": 0.53,
+     "waermeleitung_w_mk": 0.4,
+     "waermespeicher_mj_m3k": 1.4
+    },
+    {
+     "bis_m": 1.07,
+     "waermeleitung_w_mk": 0.4,
+     "waermespeicher_mj_m3k": 1.4
+    }
+   ],
+   "palm_name": "paving stones"
+  },
+  "kultisol_offen": {
+   "art": "boden",
+   "albedo": 0.08,
+   "emissivitaet": 0.94,
+   "albedo_eigen": false,
+   "z0_m": 0.005,
+   "lai": 0.0,
+   "bedeckung": 0.0,
+   "r_c_min_s_m": 0.0,
+   "waermeleitung_decke_w_m2k": 0.0,
+   "boden": {
+    "soil_type": 2,
+    "porenraum": 0.439,
+    "feldkapazitaet": 0.347,
+    "welkepunkt": 0.151,
+    "restwasser": 0.01
+   },
+   "palm_name": "bare soil / medium"
+  },
+  "rasen": {
+   "art": "vegetation",
+   "albedo": 0.25,
+   "emissivitaet": 0.95,
+   "albedo_eigen": false,
+   "z0_m": 0.03,
+   "lai": 2.0,
+   "bedeckung": 1.0,
+   "r_c_min_s_m": 110.0,
+   "waermeleitung_decke_w_m2k": 10.0,
+   "boden": {
+    "soil_type": 2,
+    "porenraum": 0.439,
+    "feldkapazitaet": 0.347,
+    "welkepunkt": 0.151,
+    "restwasser": 0.01
+   },
+   "palm_name": "short grass / medium"
+  },
+  "asphalt": {
+   "art": "belag",
+   "albedo": 0.08,
+   "emissivitaet": 0.95,
+   "z0_m": 0.05,
+   "waermeleitung_w_mk": 0.82,
+   "waermespeicher_mj_m3k": 1.94,
+   "schichten": [
+    {
+     "bis_m": 0.01,
+     "waermeleitung_w_mk": 0.82,
+     "waermespeicher_mj_m3k": 1.94
+    },
+    {
+     "bis_m": 0.03,
+     "waermeleitung_w_mk": 0.82,
+     "waermespeicher_mj_m3k": 1.94
+    },
+    {
+     "bis_m": 0.07,
+     "waermeleitung_w_mk": 0.82,
+     "waermespeicher_mj_m3k": 1.94
+    },
+    {
+     "bis_m": 0.13,
+     "waermeleitung_w_mk": 2.1,
+     "waermespeicher_mj_m3k": 2.0
+    },
+    {
+     "bis_m": 0.27,
+     "waermeleitung_w_mk": 2.1,
+     "waermespeicher_mj_m3k": 2.0
+    },
+    {
+     "bis_m": 0.53,
+     "waermeleitung_w_mk": 0.4,
+     "waermespeicher_mj_m3k": 1.4
+    },
+    {
+     "bis_m": 1.07,
+     "waermeleitung_w_mk": 0.4,
+     "waermespeicher_mj_m3k": 1.4
+    }
+   ],
+   "palm_name": "asphalt (asphalt concrete)"
+  },
+  "beton": {
+   "art": "belag",
+   "albedo": 0.35,
+   "emissivitaet": 0.9,
+   "z0_m": 0.05,
+   "waermeleitung_w_mk": 1.51,
+   "waermespeicher_mj_m3k": 2.11,
+   "schichten": [
+    {
+     "bis_m": 0.01,
+     "waermeleitung_w_mk": 1.51,
+     "waermespeicher_mj_m3k": 2.11
+    },
+    {
+     "bis_m": 0.03,
+     "waermeleitung_w_mk": 1.51,
+     "waermespeicher_mj_m3k": 2.11
+    },
+    {
+     "bis_m": 0.07,
+     "waermeleitung_w_mk": 1.51,
+     "waermespeicher_mj_m3k": 2.11
+    },
+    {
+     "bis_m": 0.13,
+     "waermeleitung_w_mk": 2.1,
+     "waermespeicher_mj_m3k": 2.0
+    },
+    {
+     "bis_m": 0.27,
+     "waermeleitung_w_mk": 2.1,
+     "waermespeicher_mj_m3k": 2.0
+    },
+    {
+     "bis_m": 0.53,
+     "waermeleitung_w_mk": 0.4,
+     "waermespeicher_mj_m3k": 1.4
+    },
+    {
+     "bis_m": 1.07,
+     "waermeleitung_w_mk": 0.4,
+     "waermespeicher_mj_m3k": 1.4
+    }
+   ],
+   "palm_name": "concrete (Portland concrete)"
+  },
+  "pflaster": {
+   "art": "belag",
+   "albedo": 0.25,
+   "emissivitaet": 0.93,
+   "z0_m": 0.05,
+   "waermeleitung_w_mk": 2.19,
+   "waermespeicher_mj_m3k": 2.25,
+   "schichten": [
+    {
+     "bis_m": 0.01,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.25
+    },
+    {
+     "bis_m": 0.03,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.25
+    },
+    {
+     "bis_m": 0.07,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.25
+    },
+    {
+     "bis_m": 0.13,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.0
+    },
+    {
+     "bis_m": 0.27,
+     "waermeleitung_w_mk": 2.1,
+     "waermespeicher_mj_m3k": 2.0
+    },
+    {
+     "bis_m": 0.53,
+     "waermeleitung_w_mk": 0.4,
+     "waermespeicher_mj_m3k": 1.4
+    },
+    {
+     "bis_m": 1.07,
+     "waermeleitung_w_mk": 0.4,
+     "waermespeicher_mj_m3k": 1.4
+    }
+   ],
+   "palm_name": "paving stones"
+  },
+  "sand": {
+   "art": "boden",
+   "albedo": 0.43,
+   "emissivitaet": 0.94,
+   "albedo_eigen": true,
+   "z0_m": 0.005,
+   "lai": 0.0,
+   "bedeckung": 0.0,
+   "r_c_min_s_m": 0.0,
+   "waermeleitung_decke_w_m2k": 0.0,
+   "boden": {
+    "soil_type": 1,
+    "porenraum": 0.403,
+    "feldkapazitaet": 0.244,
+    "welkepunkt": 0.059,
+    "restwasser": 0.025
+   },
+   "palm_name": "bare soil / coarse"
+  },
+  "kies": {
+   "art": "belag",
+   "albedo": 0.12,
+   "emissivitaet": 0.92,
+   "z0_m": 0.05,
+   "waermeleitung_w_mk": 1.4,
+   "waermespeicher_mj_m3k": 1.76,
+   "schichten": [
+    {
+     "bis_m": 0.01,
+     "waermeleitung_w_mk": 1.4,
+     "waermespeicher_mj_m3k": 1.76
+    },
+    {
+     "bis_m": 0.03,
+     "waermeleitung_w_mk": 1.4,
+     "waermespeicher_mj_m3k": 1.76
+    },
+    {
+     "bis_m": 0.07,
+     "waermeleitung_w_mk": 1.4,
+     "waermespeicher_mj_m3k": 1.76
+    },
+    {
+     "bis_m": 0.13,
+     "waermeleitung_w_mk": 1.4,
+     "waermespeicher_mj_m3k": 1.76
+    },
+    {
+     "bis_m": 0.27,
+     "waermeleitung_w_mk": 1.4,
+     "waermespeicher_mj_m3k": 1.76
+    }
+   ],
+   "palm_name": "gravel"
+  },
+  "beet": {
+   "art": "vegetation",
+   "albedo": 0.19,
+   "emissivitaet": 0.95,
+   "albedo_eigen": false,
+   "z0_m": 0.1,
+   "lai": 3.0,
+   "bedeckung": 1.0,
+   "r_c_min_s_m": 180.0,
+   "waermeleitung_decke_w_m2k": 10.0,
+   "boden": {
+    "soil_type": 2,
+    "porenraum": 0.439,
+    "feldkapazitaet": 0.347,
+    "welkepunkt": 0.151,
+    "restwasser": 0.01
+   },
+   "palm_name": "crops, mixed farming / medium"
+  },
+  "gehoelz": {
+   "art": "vegetation",
+   "albedo": 0.25,
+   "emissivitaet": 0.97,
+   "albedo_eigen": false,
+   "z0_m": 0.25,
+   "lai": 1.5,
+   "bedeckung": 0.5,
+   "r_c_min_s_m": 225.0,
+   "waermeleitung_decke_w_m2k": 10.0,
+   "boden": {
+    "soil_type": 2,
+    "porenraum": 0.439,
+    "feldkapazitaet": 0.347,
+    "welkepunkt": 0.151,
+    "restwasser": 0.01
+   },
+   "palm_name": "deciduous shrubs / medium"
+  },
+  "wasser": {
+   "art": "wasser",
+   "albedo": 0.06,
+   "emissivitaet": 0.95,
+   "z0_m": 0.001,
+   "palm_name": "pond"
+  },
+  "boden_offen": {
+   "art": "boden",
+   "albedo": 0.08,
+   "emissivitaet": 0.94,
+   "albedo_eigen": false,
+   "z0_m": 0.005,
+   "lai": 0.0,
+   "bedeckung": 0.0,
+   "r_c_min_s_m": 0.0,
+   "waermeleitung_decke_w_m2k": 0.0,
+   "boden": {
+    "soil_type": 2,
+    "porenraum": 0.439,
+    "feldkapazitaet": 0.347,
+    "welkepunkt": 0.151,
+    "restwasser": 0.01
+   },
+   "palm_name": "bare soil / medium"
+  },
+  "tartan": {
+   "art": "belag",
+   "albedo": 0.31,
+   "emissivitaet": 0.91,
+   "z0_m": 0.05,
+   "waermeleitung_w_mk": 0.12,
+   "waermespeicher_mj_m3k": 2.12,
+   "schichten": [
+    {
+     "bis_m": 0.01,
+     "waermeleitung_w_mk": 0.12,
+     "waermespeicher_mj_m3k": 2.12
+    },
+    {
+     "bis_m": 0.03,
+     "waermeleitung_w_mk": 0.12,
+     "waermespeicher_mj_m3k": 2.12
+    },
+    {
+     "bis_m": 0.07,
+     "waermeleitung_w_mk": 0.12,
+     "waermespeicher_mj_m3k": 2.12
+    },
+    {
+     "bis_m": 0.13,
+     "waermeleitung_w_mk": 0.12,
+     "waermespeicher_mj_m3k": 2.12
+    }
+   ],
+   "palm_name": "tartan (sports)"
+  },
+  "kunstrasen": {
+   "art": "belag",
+   "albedo": 0.08,
+   "emissivitaet": 0.95,
+   "z0_m": 0.05,
+   "waermeleitung_w_mk": 0.42,
+   "waermespeicher_mj_m3k": 0.63,
+   "schichten": [
+    {
+     "bis_m": 0.01,
+     "waermeleitung_w_mk": 0.42,
+     "waermespeicher_mj_m3k": 0.63
+    },
+    {
+     "bis_m": 0.03,
+     "waermeleitung_w_mk": 0.42,
+     "waermespeicher_mj_m3k": 0.63
+    },
+    {
+     "bis_m": 0.07,
+     "waermeleitung_w_mk": 0.42,
+     "waermespeicher_mj_m3k": 0.63
+    },
+    {
+     "bis_m": 0.13,
+     "waermeleitung_w_mk": 0.42,
+     "waermespeicher_mj_m3k": 0.63
+    }
+   ],
+   "palm_name": "artifical turf (sports)"
+  },
+  "tennenbelag": {
+   "art": "belag",
+   "albedo": 0.33,
+   "emissivitaet": 0.91,
+   "z0_m": 0.05,
+   "waermeleitung_w_mk": 0.84,
+   "waermespeicher_mj_m3k": 1.77,
+   "schichten": [
+    {
+     "bis_m": 0.01,
+     "waermeleitung_w_mk": 0.84,
+     "waermespeicher_mj_m3k": 1.77
+    },
+    {
+     "bis_m": 0.03,
+     "waermeleitung_w_mk": 0.84,
+     "waermespeicher_mj_m3k": 1.77
+    },
+    {
+     "bis_m": 0.07,
+     "waermeleitung_w_mk": 0.84,
+     "waermespeicher_mj_m3k": 1.77
+    },
+    {
+     "bis_m": 0.13,
+     "waermeleitung_w_mk": 0.84,
+     "waermespeicher_mj_m3k": 1.77
+    }
+   ],
+   "palm_name": "clay (sports)"
+  },
+  "granit_fahrbahn": {
+   "art": "belag",
+   "albedo": 0.22,
+   "emissivitaet": 0.93,
+   "z0_m": 0.05,
+   "waermeleitung_w_mk": 2.19,
+   "waermespeicher_mj_m3k": 2.25,
+   "schichten": [
+    {
+     "bis_m": 0.01,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.25
+    },
+    {
+     "bis_m": 0.03,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.25
+    },
+    {
+     "bis_m": 0.07,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.25
+    },
+    {
+     "bis_m": 0.13,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.0
+    },
+    {
+     "bis_m": 0.27,
+     "waermeleitung_w_mk": 2.1,
+     "waermespeicher_mj_m3k": 2.0
+    },
+    {
+     "bis_m": 0.53,
+     "waermeleitung_w_mk": 0.4,
+     "waermespeicher_mj_m3k": 1.4
+    },
+    {
+     "bis_m": 1.07,
+     "waermeleitung_w_mk": 0.4,
+     "waermespeicher_mj_m3k": 1.4
+    }
+   ],
+   "palm_name": "paving stones",
+   "albedo_eigen": true,
+   "hinweis": "Geschätzte Breitband-Albedo 0,22 für gemischtes Granitpflaster mit dunklen Fugen; Foto mit 1 × 1 m Referenzfläche, keine Albedomessung. Übrige Parameter unverändert aus PALM paving stones (Typ 5), Näherung für Granitpflaster."
+  },
+  "granit_parktasche": {
+   "art": "belag",
+   "albedo": 0.22,
+   "emissivitaet": 0.93,
+   "z0_m": 0.05,
+   "waermeleitung_w_mk": 2.19,
+   "waermespeicher_mj_m3k": 2.25,
+   "schichten": [
+    {
+     "bis_m": 0.01,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.25
+    },
+    {
+     "bis_m": 0.03,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.25
+    },
+    {
+     "bis_m": 0.07,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.25
+    },
+    {
+     "bis_m": 0.13,
+     "waermeleitung_w_mk": 2.19,
+     "waermespeicher_mj_m3k": 2.0
+    },
+    {
+     "bis_m": 0.27,
+     "waermeleitung_w_mk": 2.1,
+     "waermespeicher_mj_m3k": 2.0
+    },
+    {
+     "bis_m": 0.53,
+     "waermeleitung_w_mk": 0.4,
+     "waermespeicher_mj_m3k": 1.4
+    },
+    {
+     "bis_m": 1.07,
+     "waermeleitung_w_mk": 0.4,
+     "waermespeicher_mj_m3k": 1.4
+    }
+   ],
+   "palm_name": "paving stones",
+   "albedo_eigen": true,
+   "hinweis": "Geschätzte Breitband-Albedo 0,22 für Granitpflaster der Parktasche mit dunklen Fugen; Foto mit 1 × 1 m Referenzfläche, keine Albedomessung. Kein belastbarer Albedounterschied zur Fahrbahn aus den unkalibrierten Fotos ableitbar. Übrige Parameter unverändert aus PALM paving stones (Typ 5), Näherung für Granitpflaster."
+  }
+ }
+}

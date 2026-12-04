@@ -1,0 +1,54 @@
+{
+ "version": "0.1",
+ "hinweis": "Projekteigene Standardwerte je Gattung (Schlüssel wie palm_csd tree_defaults.csv, z. B. 'Tilia'). Nur Werte mit geprüfter Literaturquelle: 'quelle' = Schlüssel in docs/literatur/literatur.bib, dazu Seite/Tabelle. Felder: hoehe, kronendurchmesser, stammdurchmesser [m], lai [m2/m2], form (1-6 wie palm_csd). Fehlende Felder fallen auf die palm_csd-Vorgaben zurück. Gattungseinträge stehen für die genannte Art; der LAI gilt für Einzelbäume (Kronenprojektion) im Sommer.",
+ "gattungen": {
+  "Tilia": {
+   "lai": 3.64,
+   "art": "Tilia cordata",
+   "quelle": "mosereischl2025 Tab. 3: LAI = b*BHD^a (Tilia cordata), ausgewertet beim mittleren BHD 30.9 cm aus Tab. 1; franceschi2022 Tab. 5: Kronenform überwiegend eiförmig (83 %)",
+   "form": 1
+  },
+  "Robinia": {
+   "lai": 3.84,
+   "art": "Robinia pseudoacacia",
+   "quelle": "mosereischl2025 Tab. 3: LAI = b*BHD^a (Robinia pseudoacacia), ausgewertet beim mittleren BHD 39.8 cm aus Tab. 1; franceschi2022 Tab. 5: Kronenform häufigste Klasse kugelig (38 %)",
+   "form": 1
+  },
+  "Acer": {
+   "lai": 3.03,
+   "art": "Acer platanoides",
+   "quelle": "mosereischl2025 Tab. 3: LAI = b*BHD^a (Acer platanoides), ausgewertet beim mittleren BHD 45.3 cm aus Tab. 1; franceschi2022 Tab. 5: Kronenform kugelig 44 %, eiförmig 38 %",
+   "form": 1
+  },
+  "Prunus": {
+   "lai": 2.72,
+   "art": "Prunus avium",
+   "quelle": "mosereischl2025 Tab. 3: LAI = b*BHD^a (Prunus avium), ausgewertet beim mittleren BHD 35.3 cm aus Tab. 1"
+  },
+  "Corylus": {
+   "lai": 3.05,
+   "art": "Corylus colurna",
+   "quelle": "mosereischl2025 Tab. 3: LAI = b*BHD^a (Corylus colurna), ausgewertet beim mittleren BHD 39.3 cm aus Tab. 1"
+  },
+  "Carpinus": {
+   "lai": 2.7,
+   "art": "Carpinus betulus",
+   "quelle": "mosereischl2025 Tab. 3: LAI = b*BHD^a (Carpinus betulus), ausgewertet beim mittleren BHD 41.1 cm aus Tab. 1"
+  },
+  "Fagus": {
+   "lai": 3.1,
+   "art": "Fagus sylvatica",
+   "quelle": "mosereischl2025 Tab. 3: LAI = b*BHD^a (Fagus sylvatica), ausgewertet beim mittleren BHD 65.7 cm aus Tab. 1"
+  },
+  "Gleditsia": {
+   "lai": 1.42,
+   "art": "Gleditsia triacanthos",
+   "quelle": "mosereischl2025 Tab. 3: LAI = b*BHD^a (Gleditsia triacanthos), ausgewertet beim mittleren BHD 32.8 cm aus Tab. 1"
+  },
+  "Quercus": {
+   "lai": 2.45,
+   "art": "Quercus robur",
+   "quelle": "mosereischl2025 Tab. 3: LAI = b*BHD^a (Quercus robur), ausgewertet beim mittleren BHD 54.6 cm aus Tab. 1"
+  }
+ }
+}

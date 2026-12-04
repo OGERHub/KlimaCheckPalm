@@ -1,0 +1,55 @@
+# SCIENCE – physikalische Grundlagen und zulässige Näherungen
+
+Stand 19.11.2026. Normative Kurzfassung: was gerechnet wird, welche Näherungen gelten und wo sie begründet sind.
+Ausführlich und mit Quellen: [Methode LES-Tagesgang](docs/palm/methode-les-tagesgang.md),
+[Antrieb: Wege, Bedarf, Adapter](docs/palm/antrieb-wege.md), [Begrünung](docs/palm/begruenung.md),
+[Auswertung](docs/auswertung-konzept.md). Entscheidungen: [DECISIONS.md](DECISIONS.md).
+
+## Grundsätze
+
+- **PALM rechnet die Physik** (PALM 25.10.1: LES, USM/BSM, RTM, LSM, PCM, BIO;
+  [ADR 0002](docs/adr/0002-palm-vorrang.md)). KlimaCheck entwickelt keinen eigenen Strömungslöser und keine eigene
+  Energiebilanz. Eigene Rechnungen gibt es nur für Auswertung und Vorschau (UTCI, Schatten) und sind benannt.
+- **Wetterantrieb, Initialisierung und Auswertegeometrie bleiben getrennt.**
+- **Vergleiche nur bei gleichem Gitter:** Alle Szenarien eines Standorts rechnen mit derselben Domainhöhe
+  (h_max über alle Szenarien), damit Differenzen keine Gitterwirkung enthalten.
+- **Physik nur so komplex, wie die Fragestellung es verlangt;** jede Näherung ist benannt, jede Modellanpassung je
+  Fall sichtbar (`palm_anpassungen` in Fallangaben, Log, Bericht, Oberfläche).
+
+## Zwei Rechenarten
+
+| | LES-Tagesgang (Hauptweg) | Oberflächenmodus (schnell) |
+| --- | --- | --- |
+| Was | gebäudeauflösende LES mit Offline-Nesting (Dirichlet an Seiten und oben, synthetische Turbulenz am Einlass), Mischungsschicht-Antrieb nach ENVI-met „Simple Forcing“ ([ADR 0003](docs/adr/0003-les-tagesgang-offline-nesting.md)) | PALM-Vorlauf: Oberflächen und Strahlung prognostisch, Luft und Wind vorgegeben, keine Strömung |
+| Aussage | Modellwerte im Rahmen der Methode; örtliche Messgüte gesondert nachzuweisen | bedingte Modellwerte für Oberflächen, T_mrt und daraus berechneten UTCI bei vorgegebener Luft und vorgegebenem Wind; räumliche Unterschiede fast nur aus T_mrt und Oberflächentemperatur |
+| 2-m-Diagnosen (`ta_2m`, `theta_2m`, `qv_2m`, `wspeed_10m`) | gültig | nur Anfangsprofil, in der Oberfläche ausgeblendet |
+| Strahlung aus Messung | wirkt | wirkt nicht: PALM rechnet im Vorlauf bei `external` wolkenlos (hingenommen, DECISIONS 13.11.2026) |
+
+Ein absoluter numerischer Modellwert ist keine nachgewiesene Vorhersage einer
+konkreten Messsituation. Im Oberflächenmodus müssen Wettervorgaben, wolkenlose
+Strahlung und festgehaltene Bodenfeuchte bei der Interpretation genannt werden.
+Auch Differenzen zwischen Varianten sind nicht allein durch ihre Bildung
+empirisch abgesichert. Die Klarstellung ändert keine Rechnung oder Modellannahme.
+
+## Zulässige Näherungen
+
+| Näherung | Wirkung | Beleg |
+| --- | --- | --- |
+| Antrieb als Tagesgang aus Min/Max (T, rH), Wind konstant in 10 m, wolkenlos | idealer Strahlungstag ohne Advektion | [Methode 4](docs/palm/methode-les-tagesgang.md#4-antrieb) |
+| Gemessener Antrieb von einer Station (Steinmühle, DWD 01639) auch für Liebig (3,4–3,9 km entfernt) | Näherung, im Antriebsrezept vermerkt | [Methode 4.5](docs/palm/methode-les-tagesgang.md#45-gemessener-antrieb-messreihe) |
+| Bodenfeuchte 0,25 m³/m³ als Startwert in allen 8 LSM-Schichten (2,93 m), im Vorlauf fest, danach prognostisch; Standardprofil statt ENVI-met-Schichten | Vergleichbarkeit vor Standortgenauigkeit; gemessene Bodenfeuchte geht nicht ein | [Antrieb, Abschnitt 2.4](docs/palm/antrieb-wege.md) |
+| Rauigkeit natürlicher Flächen auf 0,5 · z_mo begrenzt (PALM `allow_roughness_limitation`) | hohe Vegetation gehört in die Kronen (LAD), nicht in z0 | [Methode 9, LSM0048](docs/palm/methode-les-tagesgang.md#9-warnungen-im-ersten-lauf-und-ihr-umgang) |
+| Gründach auf sehr leitfähigem Dach (z. B. Stahl): Unterbau aus dem häufigsten gedämmten Dachsatz | vermeidet die instabile Kopplung Grün–Dach in PALM (SIGFPE) | [Methode 9](docs/palm/methode-les-tagesgang.md#9-warnungen-im-ersten-lauf-und-ihr-umgang) |
+| Puffer aus homogenem Rasen um den Hof, in der Oberfläche ausgeblendet | Gebäude nicht am Rand, Vorlauf für die Turbulenz | [Methode 6.3](docs/palm/methode-les-tagesgang.md#63-puffer) |
+| UTCI rechnet KlimaCheck (`klimacheck_core.komfort`) aus PALM-Feldern in 1,5 m, in beiden Modi; PALM-BIO-Werte nur zum Vergleich; gefühlte Temperatur als PT, nicht PET | eine Formel für beide Rechenarten | `web/klimacheck_web/ergebnisse.py`, [Auswertung](docs/auswertung-konzept.md) |
+| Koordinaten ENVI-met: EPSG:32632 als 25832 mit unveränderten Zahlen; Meridiankonvergenz hingenommen | kleine Lage- und Drehungsfehler; Lage Liebig manuell bestätigt, Stonemill aus offenen Daten (21.11.2026) | [ENVI-met-Adapter](docs/envimet-adapter.md), Aufgaben (internes Archiv) |
+| Basismodelle Liebig und Steinmühle (ENVI-met) ohne Nachkartierung | bewusste Herkunftslücke | DECISIONS 13.11.2026 |
+
+## Nicht zulässig
+
+- Bedingte Modellwerte ohne Gütenachweis als validierte reale Hitzebelastung auszugeben
+  oder im Oberflächenmodus eine lokal prognostizierte 2-m-Lufttemperatur zu behaupten.
+- Differenzen zwischen Fällen mit verschiedenem Gitter, Antrieb oder Rechenprofil als Maßnahmenwirkung zu deuten
+  (die Oberfläche warnt bei „Simulationen vergleichen“).
+- Einen bestandenen Paritäts- oder Energietest als Validierung zu bezeichnen.
+- Modellanpassungen still vorzunehmen: Jede steht in den Fallangaben und im Bericht.

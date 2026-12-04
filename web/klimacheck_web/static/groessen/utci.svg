@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220" font-family="system-ui,sans-serif" font-size="12" fill="#202d32">
+<title data-i18n="figure.utci.label_1">UTCI: was auf den Menschen wirkt</title>
+<rect width="400" height="220" fill="#f6f9f9"/>
+<rect x="0" y="178" width="250" height="42" fill="#c9b79c"/>
+<circle cx="40" cy="38" r="18" fill="#f5b400"/>
+<line x1="56" y1="52" x2="112" y2="98" stroke="#e09a00" stroke-width="3" marker-end="url(#pe09a00)"/>
+<text x="64" y="30" data-i18n="figure.utci.label_2">Sonne</text>
+<defs><marker id="p2e6fb5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#2e6fb5"/></marker><marker id="pe09a00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#e09a00"/></marker></defs>
+<g fill="#173b46"><circle cx="128" cy="96" r="9"/><rect x="120" y="107" width="16" height="40" rx="5"/><rect x="121" y="145" width="6" height="33"/><rect x="129" y="145" width="6" height="33"/></g>
+<path d="M60 172 q4 -8 0 -16 q-4 -8 0 -16 M80 172 q4 -8 0 -16 q-4 -8 0 -16" fill="none" stroke="#c0392b" stroke-width="2"/>
+<text x="20" y="200" data-i18n="figure.utci.label_3">warmer Boden</text>
+<g stroke="#2e6fb5" stroke-width="2.5" marker-end="url(#p2e6fb5)"><line x1="170" y1="110" x2="150" y2="110"/><line x1="176" y1="128" x2="152" y2="128"/></g>
+<text x="182" y="114" data-i18n="figure.utci.label_4">Wind</text>
+<path d="M200 60 q8 12 0 18 q-8 -6 0 -18z" fill="#5aa0d8"/><text x="212" y="74" data-i18n="figure.utci.label_5">Feuchte</text>
+<rect x="196" y="140" width="8" height="30" rx="4" fill="#fff" stroke="#c0392b"/><rect x="198" y="152" width="4" height="16" fill="#c0392b"/><text x="210" y="160" data-i18n="figure.utci.label_6">Luft</text>
+<text x="262" y="24" font-weight="600" data-i18n="figure.utci.label_7">UTCI-Klassen</text>
+<g font-size="11">
+<rect x="262" y="34" width="22" height="30" fill="#7b1f8f"/><text x="290" y="53" data-i18n="figure.utci.label_8">über 46 extrem</text>
+<rect x="262" y="64" width="22" height="30" fill="#e8483a"/><text x="290" y="83" data-i18n="figure.utci.label_9">38–46 sehr stark</text>
+<rect x="262" y="94" width="22" height="30" fill="#ffa63d"/><text x="290" y="113" data-i18n="figure.utci.label_10">32–38 stark</text>
+<rect x="262" y="124" width="22" height="30" fill="#ffe45c"/><text x="290" y="143" data-i18n="figure.utci.label_11">26–32 mäßig</text>
+<rect x="262" y="154" width="22" height="30" fill="#a5d27a"/><text x="290" y="173" data-i18n="figure.utci.label_12">unter 26 keine</text>
+<text x="262" y="204" data-i18n="figure.utci.label_13">Wärmebelastung, °C</text></g>
+</svg>

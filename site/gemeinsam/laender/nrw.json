@@ -1,0 +1,51 @@
+{
+ "land": "NRW",
+ "name": "Nordrhein-Westfalen",
+ "stelle": "Bezirksregierung Köln, Geobasis NRW",
+ "adapter": "site/gemeinsam/scripts/land_nrw.py",
+ "geprueft": "2026-11-13",
+ "quellen": {
+  "lod2": {
+   "art": "verzeichnis",
+   "titel": "3D-Gebäudemodell LoD2 (CityGML-Kacheln 1 km)",
+   "url": "https://www.opengeodata.nrw.de/produkte/geobasis/3dg/lod2_gml/lod2_gml/",
+   "index": "index.json",
+   "muster": "LoD2_32_{x}_{y}_1_NW.gml",
+   "format": "CityGML 2.0, EPSG:25832, RoofSurface/WallSurface",
+   "lizenz": "dl-de/zero-2-0",
+   "beleg": "open.nrw-Katalog (OGC-API Features NW 3D-Gebäudemodell): Lizenz dl-zero-de/2.0; Verzeichnis mit index.json, 35022 Kacheln, Last-Modified 2026-08-04 (gelesen 2026-11-13)",
+   "katalog": "https://prod.ckan259.open.nrw.de/tl/dataset/5d9a8abc-dfd0-4dda-b8fa-165cce4d8065/resource/bb37a37a-dbad-4a05-b5a4-05eeab53d601"
+  },
+  "alkis": {
+   "art": "wfs",
+   "titel": "WFS NW ALKIS Vereinfacht",
+   "url": "https://www.wfs.nrw.de/geobasis/wfs_nw_alkis_vereinfacht",
+   "featuretyp": "ave:Nutzung",
+   "lizenz": "dl-de/zero-2-0",
+   "lizenz_merkmal": "dl-de/zero-2-0",
+   "beleg": "GetCapabilities, Fees: „Datenlizenz Deutschland – Zero“ (gelesen 2026-11-13)"
+  },
+  "dop": {
+   "art": "wms",
+   "titel": "WMS NW DOP",
+   "url": "https://www.wms.nrw.de/geobasis/wms_nw_dop",
+   "ebenen": ["nw_dop_rgb", "nw_dop_cir"],
+   "nutzung": "Hintergrund im QGIS-Projekt",
+   "lizenz": "dl-de/zero-2-0",
+   "lizenz_merkmal": "dl-de/zero-2-",
+   "beleg": "GetCapabilities, Fees: „Datenlizenz Deutschland – Zero“; Ebenen nw_dop_rgb, nw_dop_cir vorhanden (gelesen 2026-11-13)"
+  },
+  "dgm1": {
+   "art": "verzeichnis",
+   "titel": "Digitales Geländemodell - Rasterweite 1 m (GeoTIFF)",
+   "url": "https://www.opengeodata.nrw.de/produkte/geobasis/hm/dgm1_tiff/dgm1_tiff/",
+   "index": "index.json",
+   "muster": "dgm1_32_{x}_{y}_1_nw_{jahr}.tif",
+   "format": "GeoTIFF, EPSG:25832, 1-km-Kacheln; Jahr je Kachel verschieden",
+   "lizenz": "dl-de/zero-2-0",
+   "beleg": "INSPIRE-Geoportal-Eintrag (Revision 2024-02-21): Datenlizenz Deutschland – Zero; Verzeichnis mit index.json, 35860 Kacheln, Last-Modified 2026-11-10 (gelesen 2026-11-13)",
+   "katalog": "https://inspire-geoportal.ec.europa.eu/srv/api/records/0c6796e5-9eca-4ae6-8b32-1fcc5ae5c481",
+   "bemerkung": "wird noch nicht übernommen"
+  }
+ }
+}

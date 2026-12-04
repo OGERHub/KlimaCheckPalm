@@ -1,0 +1,113 @@
+{
+  "lauf_id": "2026-11-10_palm_oberflaechenmodus",
+  "datum": "2026-11-10",
+  "klimacheck_commit_vor_lauf": "3f59d7a",
+  "palm": {
+    "version": "25.10.1",
+    "commit": "d0c15822d0c60a665445286b3036ac04eef7a3d6",
+    "build": "gfortran_default (palmtest)",
+    "mpi_prozesse": 2
+  },
+  "hardware": {
+    "host": "hal2",
+    "cpu": "Intel(R) Core(TM) i9-14900HX",
+    "hinweis": "CPU laut /proc/cpuinfo; RAM nicht erfasst"
+  },
+  "fall": {
+    "basis": "tests/cases/urban_environment",
+    "gitter": [
+      20,
+      20,
+      62
+    ],
+    "dx_m": 2.0,
+    "gebiet_m": [
+      40,
+      40
+    ],
+    "module": [
+      "USM",
+      "LSM",
+      "RTM",
+      "PCM",
+      "RRTMG",
+      "CHEM",
+      "UV"
+    ],
+    "dt_radiation_s": 60.0
+  },
+  "laeufe": [
+    {
+      "id": "palmtest urban_environment",
+      "ergebnis": "checks ok gegen Referenzausgabe",
+      "spinup_s": 1200,
+      "atmosphaere_s": 70,
+      "cpu_s": {
+        "gesamt": 2.6,
+        "initialisierung": 0.296,
+        "radiation_init": 0.233,
+        "rtm_raytrace_surfaces": 0.131,
+        "spinup": 0.11,
+        "spinup_schritte": 58,
+        "atmosphaere_zeitschritte": 2.179,
+        "atmosphaere_schritte": 93
+      }
+    },
+    {
+      "id": "kc_ref_test",
+      "ergebnis": "Kopf der Laufkontrolldatei gleich Referenz",
+      "spinup_s": 1200,
+      "atmosphaere_s": 70,
+      "wallclock_palmrun_s": 9.569,
+      "cpu_s": {
+        "gesamt": 3.303,
+        "initialisierung": 0.379,
+        "spinup": 0.157,
+        "atmosphaere_zeitschritte": 2.76,
+        "atmosphaere_schritte": 93
+      }
+    },
+    {
+      "id": "kc_spinup_day",
+      "aenderung": "spinup_time = 86400.0, end_time = 0.0",
+      "ergebnis": "gelaufen, Ausgaben nicht inhaltlich geprueft",
+      "spinup_s": 86400,
+      "atmosphaere_s": 0,
+      "wallclock_palmrun_s": 17.155,
+      "cpu_s": {
+        "gesamt": 9.72,
+        "initialisierung": 0.408,
+        "radiation_init": 0.341,
+        "spinup": 9.308,
+        "spinup_schritte": 4162
+      }
+    },
+    {
+      "id": "kc_hof100",
+      "szene": "Legacy-Szene v0.8 auf 100 x 100 m bei 1 m (validation/palm/schulhof_synthetisch.py --legacy, Commit f98470c)",
+      "gitter": [
+        100,
+        100,
+        40
+      ],
+      "dx_m": 1.0,
+      "module": [
+        "USM",
+        "LSM",
+        "RTM",
+        "PCM"
+      ],
+      "radiation_scheme": "clear-sky",
+      "spinup_s": 86400,
+      "atmosphaere_s": 0,
+      "ergebnis": "gelaufen; 24 stuendliche xy-Ausgaben; Inhalte noch nicht geprueft",
+      "cpu_s": {
+        "gesamt": 401.827,
+        "initialisierung": 20.798,
+        "radiation_init": 20.634,
+        "spinup": 381.028,
+        "spinup_schritte": 6728
+      }
+    }
+  ]
+}

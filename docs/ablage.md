@@ -1,0 +1,213 @@
+# Datenablage: Projekte
+
+Stand 14.11.2026. Entscheidung des Projektleiters: Studien liegen in Datenordnern, getrennt vom Code,
+und sind für wissenschaftliche Nutzung zusätzlich versionierbar.
+
+## Überblick: Eingabe, Fall, Ausgabe
+
+```
+EINGABE (KC_DATEN/projekte/<p>/)          RECHNEN (Server)                  AUSGABE
+eingaben/  Rohdaten mit HERKUNFT.md
+   │ standort_bauen.py
+   ▼
+paket/     Standortpaket ──────────┐
+varianten/ Szenario (Maßnahmen) ───┼─► fall_bauen.py ─► KC_JOBS/<fall>/ ─► PALM ─► OUTPUT/*.nc
+Antrieb    Profil oder Reihe ──────┘   friert alles ein                             │
+                                                                                     ▼
+                         Szenario-Paket · Laufbericht · Analysepaket · Rohpaket (auf Abruf)
+```
+
+| Paket | Inhalt | Ort | Entsteht |
+| --- | --- | --- | --- |
+| Standortpaket | Raster des Basismodells (Gebäudehöhe, Gelände, Belag, Vegetation, Wand-/Dachcode, Grün), `materialien.json`, `paket.json` (Lage, EPSG, Drehung), `bericht.json` (Warnungen des Imports) | `projekte/<p>/paket/` | `standort_bauen.py` (`projekt.py basis`) |
+| Szenario | Maßnahmen gegenüber dem Basismodell | `projekte/<p>/varianten/<name>.json` | Weboberfläche oder Hand |
+| Antrieb | Meteo-Profil oder Mess-/TRY-Reihe mit Herkunft | `gemeinsam/klima/…`, `projekte/<p>/klima/…` | `antrieb_bauen.py`, `reihe_bauen.py` |
+| Fall | eingefroren: `INPUT/` (Static Driver, Namelist, ggf. dynamischer Treiber), `_szenario.json`, `_antrieb.json`, `_fall.json`; nach dem Lauf `OUTPUT/`, `MONITORING/` | `KC_JOBS/<fall>/` | `fall_bauen.py`, PALM |
+| Szenario-Paket | Maßnahmen als GeoPackage, Modellzustand und Unterschied zur Basis als GeoTIFF, Manifest mit Prüfsumme des Szenarios | `KC_JOBS/<fall>/<fall>_szenario_paket/` | `fall_bauen.py` |
+| Laufbericht | HTML, JSON, `.sha256`: Steckbrief, Eingaben und Herkunft, Materialgrundlagen, Ausgaben, PALM-Anpassungen, Namelist, Kennzahlen, Prüfsummen aller Lauf-Dateien; ältere Läufe ggf. zweite Fassung `<fall>_bericht_v2.*`; Paketstand als `<fall>_paketstand/` | `KC_JOBS/<fall>/<fall>_bericht.*` | `klimacheck_web.bericht` |
+| Einzelbericht 1.1 | Versioniertes JSON, HTML auf Deutsch und Englisch, SHA-256-Manifest. Über die Laufliste und einzeln über die Web-API abrufbar. | `ergebnisse/<fall>/berichte/` im jeweiligen Projekt oder in der allgemeinen Ergebnisablage. Nachträgliche Veröffentlichung über `KC_REPORTS` oder `KC_DATEN/berichte/`. | `klimacheck_web.ablegen` und `klimacheck_web.run_report`. [Berichtsvertrag](../spec/run-report.md#bericht-beim-ablegen) |
+| Analysepaket | GeoTIFF je Größe und Ausgabezeit, QML, GPKG, CSV; nur Untersuchungsgebiet | `ergebnisse/<fall>/analyse/` | `klimacheck_web.export` |
+| Ergebnisablage (Schicht 2) | Bericht, `lauf/`, `szenario_paket/`, `analyse/`, `ablage.json`, `notiz.md` (änderbar, nicht in `ablage.json`) | `projekte/<p>/ergebnisse/<fall>/` | `klimacheck_web.ablegen`, nach jedem Lauf selbst |
+| Rohpaket (Schicht 3) | tar des Jobordners, prüfbar gegen den Bericht | `KC_PALM_ARBEIT/LIEFERUNG/` | `lauf_paket.py packen`, auf Abruf |
+
+Was wo gespiegelt und versioniert wird: Abschnitt [Drei Schichten](#drei-schichten-eingaben-ergebnisse-rohausgabe).
+
+## Wurzel und Aufbau
+
+Wurzel ist `KC_DATEN`, frei wählbar (Vorgabe `~/klimacheck_daten` in `core/klimacheck_core/ablage.py`,
+für die Shell in `install/lib.sh`, `web/starten.sh`, `site/standort.sh`). Alle Ordner darunter, auch
+`pakete`, `szenarien`, `batches` und `protokoll`, folgen ihr, solange ihre eigene Variable nicht gesetzt
+ist. `install/04_klimacheck.sh` schreibt `KC_DATEN` in die Umgebungsdatei. Die Wurzel ist ein eigenes
+git-Repository.
+
+```
+<KC_DATEN>/
+  projekte/<projekt>/            ein Projekt = ein Basismodell (model_base, Szenario "ist")
+    projekt.json                 Projektrezept: Basis, Varianten, Klima, Rechnungen (projekt.py)
+    basis/standort.json          Standortrezept (standort_bauen.py), Quelle download (Normalfall) oder envimet
+    basis/bericht.json           Bericht des letzten Paketbaus
+    eingaben/                    Rohdaten mit HERKUNFT.md; bei Quelle download zugleich Standortordner
+                                 (standort.json, Hof, QGIS-Projekt, data/, inputs/); sonst INX, Lage, Stationsdaten
+    paket/                       gebautes Basismodell (Standortpaket)
+    varianten/<name>.json        angepasste Modelle (model_adapted): Szenarien mit Maßnahmen
+    klima/<rezept>.json          Antriebsrezepte (antrieb_bauen.py), gebaut nach klima/<rezept>/
+    klima/<name>/                Messreihen (reihe_bauen.py, antrieb_bauen.py): <name>_protokoll.json, HERKUNFT.md
+    export/                      Ergebnisse für QGIS
+    MANIFEST.sha256              Prüfsummen der großen Dateien
+  gemeinsam/                     von mehreren Projekten genutzt
+    projektarchiv.json           Archivstatus von Standorten und Projekten
+    listen/                      ENVI-met-Parameterlisten (Materialien, Pflanzen)
+    vorlagen/                    SIMX-Vorlagen
+    klima/meteo/<name>.json      Meteo-Profile (ideale Antriebe, Weboberfläche)
+    klima/try/                   TRY-Antriebe (FOX); klima/try/<zelle>/ DWD-TRY-Dateien einer Zelle mit HERKUNFT.md
+    dwd/<station>/               DWD-Rohdaten (dwd_holen.py)
+    MANIFEST.sha256
+  batches/                       Batches (vorerst gemeinsam für alle Projekte)
+  protokoll/                     Protokoll der Weboberfläche
+```
+
+## Standort und Projekt
+
+Entscheidung 15.11.2026 (Projektleiter), schlanke Fassung ohne Umzug:
+
+- **Standort** = Ort und Basismodell: Lage, Eingaben mit Herkunft, Standortrezept, Paket, Vorlagen
+  (`eingaben/planung/`) und **kuratierte Meteorologie** (`klima/`). Ein Projekt mit eigenem `paket/` ist zugleich
+  Standort; das sind die bisherigen Projekte (`liebig`, `steinmuehle`, `opendata_steinmuehle`) und die Pakete der
+  Altablage (`legacy_hof`).
+- **Projekt** = Arbeit an einem Standort mit eigener Fragestellung, z. B. eine Schülergruppe. Ein Projekt ohne
+  `paket/` verweist in `projekt.json` mit `"standort": "<standort>"` auf seinen Standort:
+
+  ```
+  projekte/sus1/
+    projekt.json      {"titel", "standort": "legacy_hof", "varianten", "klima", "rechnung", "batch"}
+    varianten/        eigene Varianten
+    klima/<name>/     eigene, geänderte Fassungen von Messreihen (mit Abstammung und Änderung)
+    ergebnisse/       eigene Fälle (Fallnamen tragen das Projekt: kc_sus1_…)
+  ```
+
+- **Lageplan für fiktive Standorte in der Altablage.** Der GeoTIFF-Plan liegt in
+  `gemeinsam/standortplaene/<standort>/eingaben/planung/`. Projekte am selben Standort
+  zeigen diesen Plan ebenfalls.
+- **Meteorologie:** gehört kuratiert zum Standort. Ein Projekt verweist auf sie (`"reihe": "../<standort>/klima/…"`),
+  kopiert sie nicht; wer sie ändert, legt eine Fassung im Projekt an. Zurück zum Standort nur durch Kuratieren
+  (bewusster Schritt mit Herkunftsprüfung), nie automatisch.
+- **Anlegen:** in der Weboberfläche **+ Projekt** (Kopfzeile) am Standort des gewählten Projekts; übernimmt
+  Klimabedingungen und Rechnungen des Standort-Projekts als Verweise. Basis, Laden und Hof eines Projekts an
+  fremdem Standort führt `projekt.py` nicht aus, sondern verweist auf den Standort.
+- **Später möglich:** Standorte nach `standorte/` verschieben; am Konzept ändert das nichts.
+
+Im Code-Repository bleiben Werkzeuge, Länderrezepte (`site/gemeinsam/laender/`), die
+Standard-Rechenprofile, Tests und Doku. Die Läufe (`~/dev/_palm_runs/JOBS`) bleiben außerhalb; ein
+Projekt kennt seine Fälle über den Batch, Auswertungen landen in `export/` und `ergebnisse/`.
+
+## Drei Schichten: Eingaben, Ergebnisse, Rohausgabe
+
+Festlegung des Projektleiters, 15.11.2026. Der Datenordner darf dezentral liegen (Klon des git). Die Hoheit
+hat der Server: Nur er rechnet und legt Ergebnisse ab; dezentrale Kopien sind Spiegel zum Lesen.
+
+| Schicht | Inhalt | Ort | dezentral |
+| --- | --- | --- | --- |
+| 1 Eingaben | Paket, Varianten, Reihen, Batches | `KC_DATEN`, git | Klon |
+| 2 Ergebnis je Fall | Zweisprachiges Einzelberichtspaket, Laufbericht für die Rohpaketprüfung, Fallangaben und PALM-Namelist, Szenario-Paket, Analysepaket des Untersuchungsgebiets (GeoTIFF je Größe und ein Band je Ausgabezeit, GPKG, CSV) | `projekte/<p>/ergebnisse/<fall>/`, ohne Projekt `ergebnisse/<fall>/`. Text in git, Raster und GeoPackages mit Prüfsumme in `ablage.json`. | gespiegelt |
+| 3 Rohausgabe | `OUTPUT/*.nc`, Treiber, Logs (GB je Fall) | nur Server, `KC_JOBS/<fall>/` | auf Abruf |
+
+- **Schicht 2** schreibt `python -m klimacheck_web.ablegen <fall> --git`, einmalig. Jeder Lauf ruft es nach
+  `FERTIG` selbst auf, ob einzeln oder im Batch gestartet ([Laufverwaltung](laufverwaltung.md)). Für Batches,
+  die vor 0.9.25 angelegt wurden, von Hand nachholen:
+  `… ablegen --batch <name> --git` (mehrfach), `--projekt <id>` oder `--alle`. Eingetragen werden nur die Dateien dieses Ordners; andere Änderungen im
+  Datenordner bleiben unberührt. Damit steht auch die Prüfsumme des Berichts im git.
+- **Schicht 3** übergibt `site/gemeinsam/scripts/lauf_paket.py packen <jobordner>` als tar nach
+  `KC_PALM_ARBEIT/LIEFERUNG/`; der Empfänger prüft das Entpackte mit `lauf_paket.py pruefen <ordner>` gegen die
+  Prüfsummen im Laufbericht. Der Übertragungsweg (Download, FTP, Freigabe) ist noch offen; ssh für Nutzer ist
+  nicht vorgesehen. Zur Veröffentlichung Rohausgabe und Manifest in ein Archiv (z. B. Zenodo).
+- **Raster nie in git**, auch nicht über git-lfs (Festlegung 15.11.2026): schon ein Oberflächenfall legt etwa
+  84 MB GeoTIFF ab, eine Kette hat Dutzende Fälle. Ein Klon des Datenordners bringt aus Schicht 2 nur die
+  Textdateien (Bericht, Kennzahlen, Fallangaben, `ablage.json`); die Raster kommen auf demselben Weg wie
+  Schicht 3 und werden gegen `ablage.json` geprüft.
+
+## Bedienung
+
+Ein Einstieg, ohne Pfade und Umgebung von Hand: `site/projekt.sh` lädt die Umgebungsdatei und ruft
+den Projektläufer.
+
+```bash
+site/projekt.sh                     # Projekte auflisten
+site/projekt.sh liebig              # Status
+site/projekt.sh opendata_steinmuehle laden   # offene Daten laden, QGIS öffnen (Quelle download)
+site/projekt.sh opendata_steinmuehle hof     # Hofgrenze nach campus_edit
+site/projekt.sh liebig basis        # Basismodell aus basis/standort.json bauen
+site/projekt.sh liebig klima        # Antriebe aus Messreihen bauen
+site/projekt.sh liebig faelle       # Batch mit allen Fällen anlegen
+site/projekt.sh liebig faelle --rechnung oberflaeche_standard   # nur die kurzen Oberflächenläufe
+site/projekt.sh steinmuehle faelle --klima messung_20260627    # nur der gemessene Tag
+```
+
+## Zwei Wege zum Basismodell
+
+Das Standortrezept `basis/standort.json` nennt die Quelle (Entscheidung 14.11.2026: offene Daten
+sind der Hauptweg, ENVI-met der Sonderweg für wenige Fälle):
+
+| | `download` (Hauptweg) | `envimet` (Sonderweg) |
+|---|---|---|
+| Eingaben | Standortordner `eingaben/`: `standort.json` (Land, Mitte, Fenster, Hof, GeoPackage), Hof-GeoJSON, QGIS-Projekt, `data/`, `inputs/` | INX, Parameterlisten, optional Lage |
+| Daten holen | `site/projekt.sh <p> laden` (Landesadapter), in QGIS nachkartieren, `site/projekt.sh <p> hof` | Modell aus ENVI-met |
+| Bauen | `site/projekt.sh <p> basis` → `standortpaket_exportieren.py` (Optionen unter `export`) | `site/projekt.sh <p> basis` → `envimet_standort.py` |
+| Ergebnis | `paket/` mit `rezept.json`, `eingaben.sha256`, `bericht.json`; altes Paket nach `.sicherung/` | ebenso |
+| Projekte | `opendata_steinmuehle` | `liebig`, `steinmuehle` |
+
+Offen beim Download-Weg: kein Geländemodell im Paket (die Länder bieten DGM1, siehe Quellenrezepte).
+PALM verschiebt Gelände selbst auf den tiefsten Punkt (`topography_mod.f90`, `oro_min`).
+
+## Regeln
+
+- **Name:** Projektordner = `name` im Standortrezept = Standort-ID der Weboberfläche. `titel` ist der
+  Anzeigename im Paket.
+- **Pfade in Rezepten** gelten ab dem Ordner der Rezeptdatei. Gemeinsames erreicht ein Rezept über
+  `../../gemeinsam/…` (aus `basis/` oder `klima/` eines Projekts: `../../../gemeinsam/…`), andere
+  Projekte über `../../<projekt>/…`. „~“ ist das Home.
+- **Ein Ort je Sache:** Varianten und Meteo-Profile liegen nur im Datenordner; das Projektrezept
+  nennt sie beim Namen. Ein Antriebsrezept gibt es je Station und Zeitraum; andere Projekte
+  verweisen darauf.
+- **Fertige Reihe statt Antriebsrezept:** Im Projektrezept darf eine Messung auch direkt eine mit
+  `reihe_bauen.py` gebaute Reihe nennen: `{"name": "try2015_hitze", "art": "messung", "reihe":
+  "klima/try2015_hitze/try2015_hitze_protokoll.json", "tag": "2015-07-09"}` (genau eines von `rezept` oder `reihe`).
+  Eine Gesamtreihe (`reihe_bauen.py --ganz`) geht ebenso, etwa
+  `"reihe": "../../gemeinsam/klima/try/508068087732/reihen/try2015_somm_508068087732/try2015_somm_508068087732_protokoll.json"`;
+  der Fall schneidet den Tag aus. `"wind_min": 0` setzt den Mindestwind des Falls
+  ([Antrieb, 4.10](palm/antrieb-wege.md#410-gesamtreihe-und-kalender)).
+- **Herkunft:** jede Eingabe mit `HERKUNFT.md` oder `herkunft.json` (Anbieter, Kennung, Zeitraum,
+  Abrufdatum, Lizenz, Verarbeitung).
+
+## Versionierung
+
+- In git: alle Textdateien (JSON, Markdown, CSV, Prüfsummen).
+- Nicht in git: große und binäre Dateien (`.gitignore` im Datenordner: Raster, Archive,
+  ENVI-met-Modelle und -Antriebe, GeoPackages, Tabellenkalkulation, PDF). Für sie hält
+  `MANIFEST.sha256` je Projekt und in `gemeinsam/` Pfad und Prüfsumme fest:
+
+  ```bash
+  $PY site/gemeinsam/scripts/daten_manifest.py gitignore   # einmalig: .gitignore aus dem Werkzeug
+  $PY site/gemeinsam/scripts/daten_manifest.py schreiben   # nach Änderungen an großen Dateien
+  $PY site/gemeinsam/scripts/daten_manifest.py pruefen     # stimmt der Bestand mit dem Repo?
+  ```
+
+- Zur Veröffentlichung kommen die großen Dateien mit dem Manifest in ein Archiv (z. B. Zenodo); das
+  Manifest belegt, dass es dieselben sind.
+
+## Übergang
+
+- Die Weboberfläche liest Paket und Varianten zuerst aus `projekte/<id>/`, sonst aus der alten
+  Ablage (`pakete/<id>`, `szenarien/<id>`). `legacy_hof` (Burntest) und Helios bleiben vorerst dort;
+  `OpenData_Steinmuehle` ist seit 14.11.2026 das Projekt `opendata_steinmuehle`.
+- **Namen der Basismodelle** (Entscheidung 14.11.2026): `KAM_` steht für Klimaadaptationsmaßnahme
+  und kennzeichnet die Modelle aus dem ENVI-met-Vorläufer (`KAM_Liebigstrasse`, `KAM_Steinmuehle`).
+  Das Steinmühle-Modell aus offenen Daten (Projekt `opendata_steinmuehle`, Landesadapter Hessen) heißt
+  `OpenData_Steinmuehle` (vorher `steinmuehle_marburg`). Der Schlüssel
+  `steinmuehle_marburg` steht nur noch im gelöschten Pilotimport (git-Verlauf vor `e38e93b`).
+- **Liebigstraße und Steinmühle (ENVI-met)** sind die ersten Projekte. Ihre Basismodelle stammen aus dem
+  Vorläufer-Skript des Projektleiters und waren operationell in ENVI-met; eine Herkunft aus Download
+  und QGIS-Nachkartierung gibt es für sie nicht (bewusste Lücke, Entscheidung 13.11.2026).
+- Arbeitsstände der ENVI-met-Korrektur vom 11./12.11.2026 (früher unversioniert in `docs/data`, verschoben
+  15.11.2026, Entscheidung Projektleiter): Datenbanken, Korrekturskripte, Korrekturpaket, Übergabe und
+  Wirksamkeits-CSVs in `gemeinsam/envimet/`; Original-INX und Zwischenstände in `projekte/<p>/eingaben/historie/`;
+  Volltexte und Tabellen Dritter in `gemeinsam/quellen/` (nur lokal, nur Prüfsumme). Je Ordner `HERKUNFT.md`.

@@ -1,0 +1,1458 @@
+{
+  "$defs": {
+    "AirTemperature": {
+      "additionalProperties": false,
+      "properties": {
+        "unit": {
+          "const": "degC",
+          "title": "Unit",
+          "type": "string"
+        },
+        "output_kind": {
+          "enum": [
+            "xy",
+            "av"
+          ],
+          "title": "Output Kind",
+          "type": "string"
+        },
+        "time_aggregation": {
+          "enum": [
+            "instantaneous",
+            "mean"
+          ],
+          "title": "Time Aggregation",
+          "type": "string"
+        },
+        "height_reference": {
+          "const": "above_ground",
+          "title": "Height Reference",
+          "type": "string"
+        },
+        "output": {
+          "$ref": "#/$defs/Source"
+        },
+        "grid_selection": {
+          "const": "core",
+          "title": "Grid Selection",
+          "type": "string"
+        },
+        "core_mask": {
+          "$ref": "#/$defs/Source"
+        },
+        "times": {
+          "items": {
+            "$ref": "#/$defs/Sample"
+          },
+          "minItems": 1,
+          "title": "Times",
+          "type": "array"
+        },
+        "height_m": {
+          "const": 2.0,
+          "title": "Height M",
+          "type": "number"
+        },
+        "variable": {
+          "const": "ta_2m*_xy",
+          "title": "Variable",
+          "type": "string"
+        }
+      },
+      "required": [
+        "unit",
+        "output_kind",
+        "time_aggregation",
+        "height_reference",
+        "output",
+        "grid_selection",
+        "core_mask",
+        "times",
+        "height_m",
+        "variable"
+      ],
+      "title": "AirTemperature",
+      "type": "object"
+    },
+    "AveragingWindow": {
+      "additionalProperties": false,
+      "properties": {
+        "start_time_s": {
+          "title": "Start Time S",
+          "type": "number"
+        },
+        "end_time_s": {
+          "title": "End Time S",
+          "type": "number"
+        },
+        "basis": {
+          "enum": [
+            "netcdf_bounds",
+            "palm_time_avg",
+            "palm_namelist"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        }
+      },
+      "required": [
+        "start_time_s",
+        "end_time_s",
+        "basis",
+        "source"
+      ],
+      "title": "AveragingWindow",
+      "type": "object"
+    },
+    "Case": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "mode": {
+          "enum": [
+            "les",
+            "surface"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "site_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Site Id"
+        },
+        "scenario_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Scenario Name"
+        },
+        "forcing_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Forcing Name"
+        },
+        "origin_utc": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Origin Utc"
+        },
+        "time_zero_local_h": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Time Zero Local H"
+        }
+      },
+      "required": [
+        "source",
+        "mode",
+        "site_id",
+        "scenario_name",
+        "forcing_name",
+        "origin_utc",
+        "time_zero_local_h"
+      ],
+      "title": "Case",
+      "type": "object"
+    },
+    "DerivedSeries": {
+      "additionalProperties": false,
+      "description": "theta, wind and UTCI, read through the same path as the result map (ergebnisse.feld).",
+      "properties": {
+        "unit": {
+          "enum": [
+            "degC",
+            "m_s"
+          ],
+          "title": "Unit",
+          "type": "string"
+        },
+        "method": {
+          "enum": [
+            "masked_above_ground",
+            "xy_level",
+            "les_diagnostics",
+            "surface_prescribed"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "algorithm": {
+          "anyOf": [
+            {
+              "const": "klimacheck_komfort_utci",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Algorithm"
+        },
+        "output_kind": {
+          "enum": [
+            "xy",
+            "av",
+            "3d"
+          ],
+          "title": "Output Kind",
+          "type": "string"
+        },
+        "time_aggregation": {
+          "enum": [
+            "instantaneous",
+            "mean"
+          ],
+          "title": "Time Aggregation",
+          "type": "string"
+        },
+        "height_reference": {
+          "enum": [
+            "above_ground",
+            "output_level",
+            "profile_10m",
+            "diagnostics_2m_10m"
+          ],
+          "title": "Height Reference",
+          "type": "string"
+        },
+        "height_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Height M"
+        },
+        "output": {
+          "$ref": "#/$defs/Source"
+        },
+        "inputs": {
+          "items": {
+            "$ref": "#/$defs/FieldInput"
+          },
+          "minItems": 1,
+          "title": "Inputs",
+          "type": "array"
+        },
+        "grid_selection": {
+          "const": "core",
+          "title": "Grid Selection",
+          "type": "string"
+        },
+        "core_mask": {
+          "$ref": "#/$defs/Source"
+        },
+        "times": {
+          "items": {
+            "$ref": "#/$defs/Sample"
+          },
+          "minItems": 1,
+          "title": "Times",
+          "type": "array"
+        }
+      },
+      "required": [
+        "unit",
+        "method",
+        "algorithm",
+        "output_kind",
+        "time_aggregation",
+        "height_reference",
+        "height_m",
+        "output",
+        "inputs",
+        "grid_selection",
+        "core_mask",
+        "times"
+      ],
+      "title": "DerivedSeries",
+      "type": "object"
+    },
+    "FieldInput": {
+      "additionalProperties": false,
+      "description": "One output field or build-record value that entered a derived quantity.",
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "variable": {
+          "title": "Variable",
+          "type": "string"
+        },
+        "level_index": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Level Index"
+        }
+      },
+      "required": [
+        "source",
+        "variable"
+      ],
+      "title": "FieldInput",
+      "type": "object"
+    },
+    "JsonValue": {},
+    "MaterialLayer": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "pavement",
+            "soil",
+            "construction"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "thickness_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Thickness M"
+        },
+        "conductivity_w_m_k": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Conductivity W M K"
+        },
+        "heat_capacity_j_m3_k": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Heat Capacity J M3 K"
+        },
+        "saturated_water_fraction": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Saturated Water Fraction"
+        },
+        "field_capacity": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Field Capacity"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "MaterialLayer",
+      "type": "object"
+    },
+    "Metrics": {
+      "additionalProperties": false,
+      "properties": {
+        "quantities": {
+          "$ref": "#/$defs/Quantities"
+        },
+        "unavailable": {
+          "additionalProperties": {
+            "enum": [
+              "output_missing",
+              "output_unreadable",
+              "surface_mode_initial_profile"
+            ],
+            "type": "string"
+          },
+          "propertyNames": {
+            "enum": [
+              "bio_mrt",
+              "ta2m",
+              "theta",
+              "wind",
+              "utci"
+            ]
+          },
+          "title": "Unavailable",
+          "type": "object"
+        }
+      },
+      "required": [
+        "quantities"
+      ],
+      "title": "Metrics",
+      "type": "object"
+    },
+    "OutputTime": {
+      "additionalProperties": false,
+      "properties": {
+        "time_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Time S"
+        },
+        "axis_origin_utc": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Axis Origin Utc"
+        },
+        "timestamp_utc": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Timestamp Utc"
+        },
+        "local_time_h": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 24,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Local Time H"
+        },
+        "missing": {
+          "additionalProperties": {
+            "enum": [
+              "time_axis_missing",
+              "time_axis_unreadable",
+              "time_reference_missing",
+              "time_reference_unreadable",
+              "local_time_reference_missing"
+            ],
+            "type": "string"
+          },
+          "propertyNames": {
+            "enum": [
+              "time_s",
+              "axis_origin_utc",
+              "timestamp_utc",
+              "local_time_h"
+            ]
+          },
+          "title": "Missing",
+          "type": "object"
+        }
+      },
+      "required": [
+        "time_s",
+        "axis_origin_utc",
+        "timestamp_utc",
+        "local_time_h",
+        "missing"
+      ],
+      "title": "OutputTime",
+      "type": "object"
+    },
+    "PackageSheet": {
+      "additionalProperties": false,
+      "properties": {
+        "basis": {
+          "enum": [
+            "build_snapshot",
+            "material_checksum",
+            "build_time",
+            "not_package_run",
+            "package_missing",
+            "checksum_mismatch",
+            "build_time_missing",
+            "changed_without_backup"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "build_time_utc": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Build Time Utc"
+        },
+        "fields": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "propertyNames": {
+            "enum": [
+              "id",
+              "title",
+              "method",
+              "origin",
+              "built",
+              "commit",
+              "envimet_model",
+              "addendum",
+              "water_temperature_c",
+              "water_temperature_source",
+              "parameter_files",
+              "location",
+              "cell_counts",
+              "tree_count",
+              "surface_assignments",
+              "building_assignments"
+            ]
+          },
+          "title": "Fields",
+          "type": "object"
+        },
+        "notes": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "items": {
+                  "$ref": "#/$defs/JsonValue"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "propertyNames": {
+            "enum": [
+              "warnings",
+              "corrections",
+              "findings"
+            ]
+          },
+          "title": "Notes",
+          "type": "object"
+        }
+      },
+      "required": [
+        "basis",
+        "fields",
+        "notes"
+      ],
+      "title": "PackageSheet",
+      "type": "object"
+    },
+    "Quantities": {
+      "additionalProperties": false,
+      "properties": {
+        "tsurf": {
+          "$ref": "#/$defs/SurfaceTemperature"
+        },
+        "bio_mrt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RadiantTemperature"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "ta2m": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AirTemperature"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "theta": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DerivedSeries"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "wind": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DerivedSeries"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "utci": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DerivedSeries"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "tsurf"
+      ],
+      "title": "Quantities",
+      "type": "object"
+    },
+    "RadiantTemperature": {
+      "additionalProperties": false,
+      "properties": {
+        "unit": {
+          "const": "degC",
+          "title": "Unit",
+          "type": "string"
+        },
+        "output_kind": {
+          "enum": [
+            "xy",
+            "3d"
+          ],
+          "title": "Output Kind",
+          "type": "string"
+        },
+        "time_aggregation": {
+          "const": "instantaneous",
+          "title": "Time Aggregation",
+          "type": "string"
+        },
+        "height_reference": {
+          "enum": [
+            "palm_bio",
+            "radiation_column"
+          ],
+          "title": "Height Reference",
+          "type": "string"
+        },
+        "output": {
+          "$ref": "#/$defs/Source"
+        },
+        "grid_selection": {
+          "const": "core",
+          "title": "Grid Selection",
+          "type": "string"
+        },
+        "core_mask": {
+          "$ref": "#/$defs/Source"
+        },
+        "times": {
+          "items": {
+            "$ref": "#/$defs/Sample"
+          },
+          "minItems": 1,
+          "title": "Times",
+          "type": "array"
+        },
+        "variable": {
+          "enum": [
+            "bio_mrt*_xy",
+            "rtm_mrt"
+          ],
+          "title": "Variable",
+          "type": "string"
+        }
+      },
+      "required": [
+        "unit",
+        "output_kind",
+        "time_aggregation",
+        "height_reference",
+        "output",
+        "grid_selection",
+        "core_mask",
+        "times",
+        "variable"
+      ],
+      "title": "RadiantTemperature",
+      "type": "object"
+    },
+    "Recipe": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "version": {
+          "const": 1,
+          "title": "Version",
+          "type": "integer"
+        },
+        "case_id": {
+          "pattern": "^[A-Za-z0-9_]{1,80}$",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "forcing_kind": {
+          "enum": [
+            "series",
+            "ideal"
+          ],
+          "title": "Forcing Kind",
+          "type": "string"
+        },
+        "date": {
+          "title": "Date",
+          "type": "string"
+        },
+        "start_local_h": {
+          "title": "Start Local H",
+          "type": "number"
+        },
+        "end_local_h": {
+          "title": "End Local H",
+          "type": "number"
+        },
+        "utc_offset_h": {
+          "title": "Utc Offset H",
+          "type": "number"
+        },
+        "output_profile": {
+          "title": "Output Profile",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "version",
+        "case_id",
+        "forcing_kind",
+        "date",
+        "start_local_h",
+        "end_local_h",
+        "utc_offset_h",
+        "output_profile"
+      ],
+      "title": "Recipe",
+      "type": "object"
+    },
+    "Run": {
+      "additionalProperties": false,
+      "properties": {
+        "case_id": {
+          "pattern": "^[A-Za-z0-9_]{1,80}$",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "case": {
+          "$ref": "#/$defs/Case"
+        },
+        "case_recipe": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Recipe"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "case_recipe_reason": {
+          "anyOf": [
+            {
+              "const": "recipe_missing",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Case Recipe Reason"
+        }
+      },
+      "required": [
+        "case_id",
+        "case",
+        "case_recipe",
+        "case_recipe_reason"
+      ],
+      "title": "Run",
+      "type": "object"
+    },
+    "RunSheet": {
+      "additionalProperties": false,
+      "properties": {
+        "package": {
+          "$ref": "#/$defs/PackageSheet"
+        },
+        "weather": {
+          "$ref": "#/$defs/WeatherSheet"
+        },
+        "materials": {
+          "items": {
+            "$ref": "#/$defs/SheetMaterial"
+          },
+          "title": "Materials",
+          "type": "array"
+        },
+        "output_files": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Output Files",
+          "type": "array"
+        },
+        "archive_contents": {
+          "items": {
+            "enum": [
+              "report",
+              "inputs",
+              "package_snapshot",
+              "scenario_package",
+              "analysis",
+              "manifest",
+              "note",
+              "raw_package"
+            ],
+            "type": "string"
+          },
+          "title": "Archive Contents",
+          "type": "array"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/SheetSource"
+          },
+          "title": "Sources",
+          "type": "array"
+        }
+      },
+      "required": [
+        "package",
+        "weather",
+        "materials",
+        "output_files",
+        "archive_contents",
+        "sources"
+      ],
+      "title": "RunSheet",
+      "type": "object"
+    },
+    "Sample": {
+      "additionalProperties": false,
+      "properties": {
+        "index": {
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        },
+        "time": {
+          "$ref": "#/$defs/OutputTime"
+        },
+        "statistics": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Statistics"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "statistics_reason": {
+          "anyOf": [
+            {
+              "const": "no_valid_cells",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Statistics Reason"
+        },
+        "averaging": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AveragingWindow"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "averaging_reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "averaging_window_missing",
+                "averaging_window_unreadable",
+                "averaging_time_missing"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Averaging Reason"
+        }
+      },
+      "required": [
+        "index",
+        "time",
+        "statistics",
+        "statistics_reason"
+      ],
+      "title": "Sample",
+      "type": "object"
+    },
+    "SheetMaterial": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "package_surface",
+            "package_building",
+            "catalogue"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "origin": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Origin"
+        },
+        "palm_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Palm Type"
+        },
+        "palm_ids": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Palm Ids",
+          "type": "object"
+        },
+        "assumption": {
+          "default": false,
+          "title": "Assumption",
+          "type": "boolean"
+        },
+        "albedo": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Albedo"
+        },
+        "emissivity": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Emissivity"
+        },
+        "roughness_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Roughness M"
+        },
+        "window_fraction": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Window Fraction"
+        },
+        "leaf_area_index": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Leaf Area Index"
+        },
+        "layers": {
+          "items": {
+            "$ref": "#/$defs/MaterialLayer"
+          },
+          "title": "Layers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "code",
+        "name"
+      ],
+      "title": "SheetMaterial",
+      "type": "object"
+    },
+    "SheetSource": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "context": {
+          "enum": [
+            "job",
+            "project_data",
+            "repository"
+          ],
+          "title": "Context",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "context"
+      ],
+      "title": "SheetSource",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "Statistics": {
+      "additionalProperties": false,
+      "properties": {
+        "cell_count": {
+          "exclusiveMinimum": 0,
+          "title": "Cell Count",
+          "type": "integer"
+        },
+        "min": {
+          "title": "Min",
+          "type": "number"
+        },
+        "p5": {
+          "title": "P5",
+          "type": "number"
+        },
+        "median": {
+          "title": "Median",
+          "type": "number"
+        },
+        "p95": {
+          "title": "P95",
+          "type": "number"
+        },
+        "max": {
+          "title": "Max",
+          "type": "number"
+        },
+        "mean": {
+          "title": "Mean",
+          "type": "number"
+        }
+      },
+      "required": [
+        "cell_count",
+        "min",
+        "p5",
+        "median",
+        "p95",
+        "max",
+        "mean"
+      ],
+      "title": "Statistics",
+      "type": "object"
+    },
+    "SurfaceTemperature": {
+      "additionalProperties": false,
+      "properties": {
+        "unit": {
+          "const": "degC",
+          "title": "Unit",
+          "type": "string"
+        },
+        "output_kind": {
+          "const": "xy",
+          "title": "Output Kind",
+          "type": "string"
+        },
+        "time_aggregation": {
+          "const": "instantaneous",
+          "title": "Time Aggregation",
+          "type": "string"
+        },
+        "height_reference": {
+          "const": "surface",
+          "title": "Height Reference",
+          "type": "string"
+        },
+        "output": {
+          "$ref": "#/$defs/Source"
+        },
+        "grid_selection": {
+          "const": "core",
+          "title": "Grid Selection",
+          "type": "string"
+        },
+        "core_mask": {
+          "$ref": "#/$defs/Source"
+        },
+        "times": {
+          "items": {
+            "$ref": "#/$defs/Sample"
+          },
+          "minItems": 1,
+          "title": "Times",
+          "type": "array"
+        },
+        "variable": {
+          "const": "tsurf*_xy",
+          "title": "Variable",
+          "type": "string"
+        }
+      },
+      "required": [
+        "unit",
+        "output_kind",
+        "time_aggregation",
+        "height_reference",
+        "output",
+        "grid_selection",
+        "core_mask",
+        "times",
+        "variable"
+      ],
+      "title": "SurfaceTemperature",
+      "type": "object"
+    },
+    "WeatherSheet": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "measured_series",
+            "ideal_profile",
+            "unknown"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name"
+        },
+        "fields": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "propertyNames": {
+            "enum": [
+              "min_temperature_c",
+              "max_temperature_c",
+              "min_humidity_pct",
+              "max_humidity_pct",
+              "wind_10m_m_s",
+              "wind_direction_deg",
+              "roughness_m",
+              "series_start_utc",
+              "series_end_utc",
+              "radiation_forcing",
+              "minimum_wind_m_s"
+            ]
+          },
+          "title": "Fields",
+          "type": "object"
+        },
+        "station": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Station"
+        },
+        "origin_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Origin Text"
+        },
+        "origin_basis": {
+          "anyOf": [
+            {
+              "enum": [
+                "web_profile",
+                "series_name"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Origin Basis"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "fields"
+      ],
+      "title": "WeatherSheet",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "enum": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "report_version": {
+      "minimum": 1,
+      "title": "Report Version",
+      "type": "integer"
+    },
+    "created_at_utc": {
+      "format": "date-time",
+      "title": "Created At Utc",
+      "type": "string"
+    },
+    "run": {
+      "$ref": "#/$defs/Run"
+    },
+    "metrics": {
+      "$ref": "#/$defs/Metrics"
+    },
+    "limitations": {
+      "items": {
+        "enum": [
+          "surface_mode_relative_only",
+          "metrics_core_area_output_height"
+        ],
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "run_sheet": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RunSheet"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "schema_version",
+    "report_version",
+    "created_at_utc",
+    "run",
+    "metrics",
+    "limitations"
+  ],
+  "title": "RunReport",
+  "type": "object"
+}

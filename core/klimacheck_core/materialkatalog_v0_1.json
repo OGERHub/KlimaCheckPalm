@@ -1,0 +1,186 @@
+{
+  "katalog_version": "0.1",
+  "stand": "2026-11-11",
+  "hinweis": "Codes wie site/helios-autoimport (modellkarte_aktualisieren.py, CODES). Code 0 = Gebaeude/kein Bodenmaterial. Die PALM-Zuordnung ist eine KlimaCheck-Annahme ueber die PALM-Typnamen (land_surface_model_mod.f90, PALM 25.10.1); Materialwerte stammen damit aus den PALM-internen Tabellen, bis eigene Parameter (pavement_pars, soil_pars) uebergeben werden.",
+  "materialien": {
+    "1": {
+      "name": "pflaster_standard",
+      "palm": {
+        "pavement_type": 5
+      },
+      "palm_name": "paving stones",
+      "annahme": true
+    },
+    "2": {
+      "name": "kultisol_offen",
+      "palm": {
+        "vegetation_type": 1,
+        "soil_type": 2
+      },
+      "palm_name": "bare soil / medium",
+      "annahme": true
+    },
+    "3": {
+      "name": "rasen",
+      "palm": {
+        "vegetation_type": 3,
+        "soil_type": 2
+      },
+      "palm_name": "short grass / medium",
+      "annahme": true
+    },
+    "4": {
+      "name": "asphalt",
+      "palm": {
+        "pavement_type": 2
+      },
+      "palm_name": "asphalt (asphalt concrete)",
+      "annahme": true
+    },
+    "5": {
+      "name": "beton",
+      "palm": {
+        "pavement_type": 3
+      },
+      "palm_name": "concrete (Portland concrete)",
+      "annahme": true
+    },
+    "6": {
+      "name": "pflaster",
+      "palm": {
+        "pavement_type": 5
+      },
+      "palm_name": "paving stones",
+      "annahme": true
+    },
+    "7": {
+      "name": "sand",
+      "palm": {
+        "vegetation_type": 1,
+        "soil_type": 1
+      },
+      "palm_name": "bare soil / coarse",
+      "annahme": true,
+      "palm_pars": {
+        "vegetation_pars": {
+          "10": 11
+        }
+      },
+      "hinweis": "Spielsand, Sprunggrube, Beachfeld: PALM bare soil (vegetation_type 1) mit grober Körnung (soil_type 1); Albedotyp 11 'desert, sandy' (Breitband 0,43, radiation_model_mod.f90 albedo_pars nach Briegleb 1992) statt der Vorgabe 17 'bare soil' (0,08) für offenen Boden, Festlegung 14.11.2026; Annahme: trockener heller Sand"
+    },
+    "8": {
+      "name": "kies",
+      "palm": {
+        "pavement_type": 9
+      },
+      "palm_name": "gravel",
+      "annahme": true
+    },
+    "9": {
+      "name": "beet",
+      "palm": {
+        "vegetation_type": 2,
+        "soil_type": 2
+      },
+      "palm_name": "crops, mixed farming / medium",
+      "annahme": true
+    },
+    "10": {
+      "name": "gehoelz",
+      "palm": {
+        "vegetation_type": 16,
+        "soil_type": 2
+      },
+      "palm_name": "deciduous shrubs / medium",
+      "annahme": true
+    },
+    "11": {
+      "name": "wasser",
+      "palm": {
+        "water_type": 4
+      },
+      "palm_name": "pond",
+      "annahme": true
+    },
+    "12": {
+      "name": "boden_offen",
+      "palm": {
+        "vegetation_type": 1,
+        "soil_type": 2
+      },
+      "palm_name": "bare soil / medium",
+      "annahme": true
+    },
+    "13": {
+      "name": "tartan",
+      "palm": {
+        "pavement_type": 13
+      },
+      "palm_name": "tartan (sports)",
+      "annahme": true,
+      "hinweis": "Kunststoffbelag Laufbahn/Sportplatz; PALM pavement_type 13 (land_surface_model_mod.f90, pavement_type_name)"
+    },
+    "14": {
+      "name": "kunstrasen",
+      "palm": {
+        "pavement_type": 14
+      },
+      "palm_name": "artifical turf (sports)",
+      "annahme": true,
+      "hinweis": "Kunstrasen; PALM pavement_type 14 (Schreibweise wie im Quelltext)"
+    },
+    "15": {
+      "name": "tennenbelag",
+      "palm": {
+        "pavement_type": 15
+      },
+      "palm_name": "clay (sports)",
+      "annahme": true,
+      "hinweis": "Tenne/Ascheplatz; PALM pavement_type 15"
+    },
+    "16": {
+      "name": "granit_fahrbahn",
+      "palm": {
+        "pavement_type": 5
+      },
+      "palm_name": "paving stones",
+      "annahme": true,
+      "palm_pars": {
+        "albedo_pars": {
+          "0": 0.22
+        }
+      },
+      "hinweis": "Geschätzte Breitband-Albedo 0,22 für gemischtes Granitpflaster mit dunklen Fugen; Foto mit 1 × 1 m Referenzfläche, keine Albedomessung. Übrige Parameter unverändert aus PALM paving stones (Typ 5), Näherung für Granitpflaster."
+    },
+    "17": {
+      "name": "granit_parktasche",
+      "palm": {
+        "pavement_type": 5
+      },
+      "palm_name": "paving stones",
+      "annahme": true,
+      "palm_pars": {
+        "albedo_pars": {
+          "0": 0.22
+        }
+      },
+      "hinweis": "Geschätzte Breitband-Albedo 0,22 für Granitpflaster der Parktasche mit dunklen Fugen; Foto mit 1 × 1 m Referenzfläche, keine Albedomessung. Kein belastbarer Albedounterschied zur Fahrbahn aus den unkalibrierten Fotos ableitbar. Übrige Parameter unverändert aus PALM paving stones (Typ 5), Näherung für Granitpflaster."
+    }
+  },
+  "unterbau_belag": {
+    "soil_type": 2,
+    "hinweis": "Boden unter Belaegen: medium (Annahme)"
+  },
+  "kronendichte_lad_m2_m3": {
+    "licht": 0.5,
+    "mittel": 1.0,
+    "dicht": 1.5,
+    "hinweis": "Blattflaechendichte je Dichteklasse: Annahme ohne Primaerbeleg (Luecke V2 der Bausteinzuordnung)"
+  },
+  "gebaeude": {
+    "palm_building_type": 5,
+    "palm_name": "office 1951 - 2000",
+    "annahme": true,
+    "hinweis": "Ein Typ fuer alle Gebaeude, bis Dach-/Fassadenklassen auf building_surface_pars abgebildet sind"
+  }
+}

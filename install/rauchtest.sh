@@ -1,0 +1,36 @@
+#!/bin/bash
+# Erstellt und rechnet einen kleinen, synthetischen KlimaCheck-Fall.
+set -euo pipefail
+H="$(cd "$(dirname "$0")" && pwd)"
+source "$H/lib.sh"
+lade_umgebung
+install_vorgaben
+[ "$KC_ROLLE" = gesamt ] || fehler "Der Rauchtest benötigt die Rolle gesamt."
+PY="$KC_VENV/bin/python"
+export PYTHONPATH="$KC_REPO/core:$KC_REPO/web${PYTHONPATH:+:$PYTHONPATH}"
+export PATH="$KC_PALM_BUILD/bin:$PATH"
+
+projekt=klimacheck_testhof
+if [ -f "$KC_DATEN/projekte/klimacheck_schulhof/paket/paket.json" ]; then
+  projekt=klimacheck_schulhof
+fi
+paket="$KC_DATEN/projekte/$projekt/paket"
+if [ ! -f "$paket/paket.json" ]; then
+  "$PY" "$H/beispiel.py" --daten "$KC_DATEN"
+fi
+
+fall="kc_${projekt}_rauchtest_$(date -u +%Y%m%d%H%M%S)_$$"
+job="$KC_JOBS/$fall"
+"$PY" "$KC_REPO/validation/palm/les_tag/fall_bauen.py" --paket "$paket" --jobs "$KC_JOBS" \
+  --fall "$fall" --modus oberflaeche --von 12 --bis 13 --notiz "standort_id=$projekt"
+cd "$KC_PALM_ARBEIT"
+if ! palmrun -r "$fall" -c gfortran_default -a 'd3#' -X "$KC_KERNE" -v -z < /dev/null > "$job/palmrun.log" 2>&1 ||
+   ! grep -q 'palmrun finished' "$job/palmrun.log"; then
+  touch "$job/ABGEBROCHEN"
+  tail -n 25 "$job/palmrun.log" >&2
+  fehler "Rauchtest $fall fehlgeschlagen: $job/palmrun.log"
+fi
+touch "$job/FERTIG"
+"$PY" -m klimacheck_web.ablegen "$fall"
+test -f "$KC_DATEN/projekte/$projekt/ergebnisse/$fall/ablage.json"
+printf 'Rauchtest abgeschlossen. Laufkennung: %s\n' "$fall"

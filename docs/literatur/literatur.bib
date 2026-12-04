@@ -1,0 +1,3556 @@
+% KlimaCheck – Referenzbibliothek (BibTeX)
+% Regel: nur Felder, die an einer Fundstelle geprueft wurden.
+% Feld "note" sagt, wo; "ZU PRUEFEN" markiert Felder ohne Primaerbeleg.
+% Stand: 2026-11-10
+
+@misc{cloudflare_tunnel_observability,
+  author = {{Cloudflare}},
+  title = {Observability},
+  url = {https://developers.cloudflare.com/tunnel/observability/},
+  urldate = {2026-11-19},
+  note = {Primaerdokumentation geprueft: lokaler Prometheus-Endpunkt, Standardports 20241 bis 20245 und aktive Tunnelverbindungen als cloudflared_tunnel_ha_connections. Kein Publikationsdatum ausgewiesen}
+}
+
+@misc{systemd_service,
+  author = {{systemd-Projekt}},
+  title = {systemd.service: Service unit configuration},
+  url = {https://www.freedesktop.org/software/systemd/man/262/systemd.service.html},
+  urldate = {2026-11-19},
+  note = {Primaerdokumentation geprueft: Restart=on-failure behandelt Prozessfehler; WatchdogSec erfordert regelmaessige sd_notify-Meldungen des Dienstes. Kein Publikationsdatum ausgewiesen}
+}
+
+@misc{systemd_resource_control,
+  author = {{systemd-Projekt}},
+  title = {systemd.resource-control: Resource control unit settings},
+  url = {https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html},
+  urldate = {2026-11-18},
+  note = {Primaerdokumentation geprueft: CPUQuota, MemoryMax, MemorySwapMax und Delegation. Online-Fassung systemd 262; lokale Schutzgrenzen getrennt mit systemd 255 geprueft}
+}
+
+@misc{systemd_run,
+  author = {{systemd-Projekt}},
+  title = {systemd-run: Run programs in transient scope units, service units, or path-, socket-, or timer-triggered service units},
+  url = {https://www.freedesktop.org/software/systemd/man/latest/systemd-run.html},
+  urldate = {2026-11-18},
+  note = {Primaerdokumentation geprueft: synchrone Ausfuehrung und Umgebungsvererbung mit --scope, --user, --collect und Property-Uebergabe}
+}
+
+@misc{linux_cgroup_v2,
+  author = {Heo, Tejun},
+  title = {Control Group v2},
+  year = {2015},
+  url = {https://docs.kernel.org/admin-guide/cgroup-v2.html},
+  urldate = {2026-11-18},
+  note = {Autor und Datumszeile Oktober 2015 laut Kopf der laufend gepflegten Primaerdokumentation. Geprueft: Vererbung an Kindprozesse, cgroup.events, memory.max und memory.oom.group}
+}
+
+@misc{cloudflare_selfserve2025,
+  author = {{Cloudflare}},
+  title = {Self-Serve Subscription Agreement},
+  year = {2025},
+  url = {https://www.cloudflare.com/terms/},
+  urldate = {2026-11-17},
+  note = {Stand 12.09.2025 laut Seite. Geprueft: Abschnitte 2.6 und 6.1; kostenlose Dienste und Einbeziehung des DPA. Kein Einblick in das konkrete Konto}
+}
+
+@misc{cloudflare_dpa,
+  author = {{Cloudflare}},
+  title = {Cloudflare Data Processing Addendum},
+  url = {https://www.cloudflare.com/cloudflare-customer-dpa/},
+  urldate = {2026-11-17},
+  note = {Geprueft: Abschnitte 2.3, 6.1 bis 6.4 und Annex 1; Rollen, Drittlandtransfers, DPF, SCC und Anbieteranschrift. Oeffentliche Bedingungen, keine Pruefung individueller Vereinbarungen}
+}
+
+@misc{cloudflare_privacy2025,
+  author = {{Cloudflare}},
+  title = {Cloudflare Privacy Policy},
+  year = {2025},
+  url = {https://www.cloudflare.com/privacypolicy/},
+  urldate = {2026-11-17},
+  note = {Wirksam 04.11.2025 laut Seite. Geprueft: Abschnitte 2, 6, 11 und 19; Endnutzer-/Netzwerkdaten, Rollen, zweckbezogene Aufbewahrung und Kontakt. Keine konkrete Konto-Aufbewahrung eingesehen}
+}
+
+@misc{cloudflare_gdprfaq,
+  author = {{Cloudflare}},
+  title = {GDPR FAQs},
+  url = {https://www.cloudflare.com/trust-hub/gdpr/},
+  urldate = {2026-11-17},
+  note = {Frage zu Self-Service Agreements und grenzueberschreitenden Transfers gelesen: Einbeziehung des DPA und der Uebermittlungsmechanismen. DPF-Zertifizierung als Anbieterangabe, nicht separat im Register geprueft}
+}
+
+@misc{edpb_legitimate2026,
+  author = {{European Data Protection Board}},
+  title = {Guidelines 1/2024 on processing of personal data based on Article 6(1)(f) GDPR},
+  year = {2026},
+  url = {https://www.edpb.europa.eu/system/files/2026-11/edpb_guidelines_202401_legitimateinterest_v2_en.pdf},
+  urldate = {2026-11-17},
+  note = {Version 2.0, angenommen 10.11.2026 laut Dokument. Randnummern 6 bis 9, 28 bis 29 und 92 bis 99 gelesen; dreistufige Abwaegung, Kinder und oeffentliche Stellen}
+}
+
+@misc{edpb_controller2021,
+  author = {{Europaeischer Datenschutzausschuss}},
+  title = {Leitlinien 07/2020 zu den Begriffen Verantwortlicher und Auftragsverarbeiter in der DSGVO},
+  year = {2021},
+  url = {https://datenschutz.hessen.de/sites/datenschutz.hessen.de/files/2022-08/eppb_guidelines_202007_controllerprocessor_final_de.pdf},
+  urldate = {2026-11-17},
+  note = {Version 2.0, angenommen 07.07.2021. Zusammenfassung und Randnummern 17 bis 20 gelesen: tatsaechliche Rollen, Organisation und Einzelperson; Rollenabschnitte fuer Abgrenzung der Auftragsverarbeitung herangezogen}
+}
+
+@misc{tdddg2026,
+  author = {{Bundesrepublik Deutschland}},
+  title = {Telekommunikation-Digitale-Dienste-Datenschutz-Gesetz},
+  year = {2026},
+  url = {https://www.gesetze-im-internet.de/ttdsg/BJNR198210021.html},
+  urldate = {2026-11-17},
+  note = {Amtliche Bereitstellung, Stand nach Aenderung 10.03.2026 laut Seite. Paragraph 25 Absatz 2 Nummer 2 gelesen: unbedingt erforderliche Speicherung/Zugriffe; keine pauschale Ausnahme fuer alle Browserablagen}
+}
+
+@misc{hbdi_schulpflichten,
+  author = {{Der Hessische Beauftragte fuer Datenschutz und Informationsfreiheit}},
+  title = {Datenschutzrechtliche Pflichten einer Schule nach der DS-GVO},
+  url = {https://datenschutz.hessen.de/datenschutz/hochschulen-schulen-und-archive/datenschutzrechtliche-pflichten-einer-schule-nach-der-ds-gvo},
+  urldate = {2026-11-17},
+  note = {Abschnitte zu schulischer Verantwortlichkeit, Rechenschaft und Schutzmassnahmen gelesen; hessischer Anwendungshinweis, keine bundesweite schulrechtliche Einzelfallfreigabe}
+}
+
+@misc{hmkb_verarbeitung,
+  author = {{Hessisches Ministerium fuer Kultus, Bildung und Chancen}},
+  title = {Verarbeitung personenbezogener Daten},
+  url = {https://kultus.hessen.de/digitalisierung/datenschutz-an-schulen/datenschutzrechtliche-begriffe/verarbeitungsvorgaenge},
+  urldate = {2026-11-17},
+  note = {Abschnitte zu Datenminimierung, Speicherbegrenzung, Zweckbindung und Auftragsverarbeitung gelesen. Nicht als ausserhalb Hessens geltendes Schulrecht verwendet}
+}
+
+@misc{hmkb_einwilligung,
+  author = {{Hessisches Ministerium fuer Kultus, Bildung und Chancen}},
+  title = {Einwilligung und Einwilligungserklaerung},
+  url = {https://kultus.hessen.de/digitalisierung/datenschutz-an-schulen/datenschutzrechtliche-begriffe/einwilligung},
+  urldate = {2026-11-17},
+  note = {Abschnitte zu Freiwilligkeit, Information, Widerruf und Minderjaehrigen gelesen. Schulischer Anwendungshinweis; Altersorientierung nicht als allgemeine bundesweite Zugangsschwelle uebernommen}
+}
+
+@misc{dsk_lernplattform2016,
+  author = {{Datenschutzkonferenz}},
+  title = {Orientierungshilfe der Datenschutzaufsichtsbehoerden fuer Online-Lernplattformen im Schulunterricht},
+  year = {2016},
+  url = {https://datenschutz.hessen.de/sites/datenschutz.hessen.de/files/2022-08/oh_lernplattformen.pdf},
+  urldate = {2026-11-17},
+  note = {Titelseite und Einleitung gelesen: Stand April 2016, vor Anwendbarkeit der DSGVO. Historischer Fund, kein alleiniger Beleg aktueller Rechtsgrundlagen}
+}
+
+@misc{palm_pavement_types2510,
+  author = {{PALM Model System}},
+  title = {Overview of dimensions, parameters and input data},
+  url = {https://docs.palm-model.org/25.10/Tools/palm_csd/types/},
+  urldate = {2026-11-17},
+  note = {PALM 25.10, Abschnitt pavement_type gelesen: sett 4, paving_stones 5, cobblestone 6. Kein eigener Granittyp; keine Messquelle fuer die festgelegte Albedo}
+}
+
+@misc{palm_source25101,
+  author       = {{PALM Model System}},
+  title        = {PALM Model System},
+  howpublished = {Offizielles oeffentliches GitLab-Repository, Version 25.10.1},
+  url          = {https://gitlab.palm-model.org/releases/palm_model_system/-/tree/d0c15822d0c60a665445286b3036ac04eef7a3d6},
+  urldate      = {2026-11-10},
+  note         = {Commit d0c15822d0c60a665445286b3036ac04eef7a3d6. urban_surface_mod.f90 und slurb_mod.f90 direkt gelesen; land_surface_model_mod.f90 (soil_pars, pavement_pars, pavement_subsurface_pars) und radiation_model_mod.f90 (albedo_pars) am 2026-11-12 im lokalen Quellstand desselben Commits gelesen; siehe pruefnotiz-offene-verfahren.md. Keine eigene Ausfuehrung}
+}
+
+@misc{teb_source,
+  author       = {{TEB-model}},
+  title        = {teb},
+  howpublished = {GitHub-Repository},
+  url          = {https://github.com/TEB-model/teb/tree/b685f5f322d2ec55e4d9f8d72716d32f0b5200e9},
+  urldate      = {2026-11-10},
+  note         = {Commit b685f5f322d2ec55e4d9f8d72716d32f0b5200e9. urban_exch_coef.F90 und surface_aero_cond.F90 direkt gelesen; siehe pruefnotiz-offene-verfahren.md. Keine eigene Ausfuehrung}
+}
+
+@misc{umep_solweig_validation,
+  author       = {{UMEP-dev}},
+  title        = {solweig},
+  howpublished = {GitHub-Repository mit Software und aufbereiteten Messdaten},
+  url          = {https://github.com/UMEP-dev/solweig/tree/c31c5758236078b6b5f7bc9a931e2fce264bfc88/tests/validation},
+  urldate      = {2026-11-10},
+  note         = {Gepruefter Commit c31c5758236078b6b5f7bc9a931e2fce264bfc88. Mess-CSVs fuer Kronenhuset, Gustav Adolfs torg und GVC sowie Pruefcode direkt gelesen. Herkunft/Aufbereitung, gesonderte Datenlizenz und meteorologischer Zeitbezug ZU PRUEFEN. Siehe pruefnotiz-goeteborg.md}
+}
+
+% ---------------------------------------------------------------
+% Waermeuebergang an Oberflaechen (S2)
+% ---------------------------------------------------------------
+
+@article{palyvos2008,
+  author        = {Palyvos, J. A.},
+  title         = {A survey of wind convection coefficient correlations for building envelope energy systems' modeling},
+  journal       = {Applied Thermal Engineering},
+  year          = {2008},
+  volume        = {28},
+  pages         = {801--808},
+  doi           = {10.1016/j.applthermaleng.2007.12.005},
+  note          = {Uebersicht; Quelle fuer Juerges-, McAdams- und Watmuff-Korrelationen},
+  number        = {8--9}
+}
+
+@book{juerges1924,
+  author    = {J{\"u}rges, W.},
+  title     = {Der W{\"a}rme{\"u}bergang an einer ebenen Wand},
+  series    = {Beihefte zum Gesundheits-Ingenieur, Reihe 1, Heft 19},
+  publisher = {R. Oldenbourg},
+  address   = {M{\"u}nchen und Berlin},
+  year      = {1924},
+  note      = {Titel sekundaer bestaetigt: engl. Titelangabe in NACA TM 614 (Elias 1931); Original nicht eingesehen}
+}
+
+@book{mcadams1954,
+  author    = {McAdams, W. H.},
+  title     = {Heat Transmission},
+  edition   = {3},
+  publisher = {McGraw-Hill},
+  address   = {New York},
+  year      = {1954}
+}
+
+@article{watmuff1977,
+  author  = {Watmuff, J. H. and Charters, W. W. S. and Proctor, D.},
+  title   = {Solar and wind induced external coefficients for solar collectors},
+  journal = {Revue Internationale d'H{\'e}liotechnique},
+  year    = {1977},
+  volume  = {2},
+  pages   = {56},
+  note    = {Nur sekundaer belegt (Palyvos 2008); Titel ZU PRUEFEN}
+}
+
+% ---------------------------------------------------------------
+% Sonne, Strahlung, Antrieb
+% ---------------------------------------------------------------
+@misc{citytherm_repo,
+  author       = {{EPFL ENAC-IT4R} and Khovalyg, Dolaana and Lyu, Kun},
+  title        = {{CityTherm} -- Urban Climate Education ({DRIL}): Webplattform und {NetCDF}-Aufbereitung},
+  howpublished = {\url{https://github.com/EPFL-ICE/citytherm/tree/75cd511cb5a6f0887feac71b97241a452101df3d}},
+  url          = {https://github.com/EPFL-ICE/citytherm/tree/75cd511cb5a6f0887feac71b97241a452101df3d},
+  urldate      = {2026-11-14},
+  note         = {Commit 75cd511 (Merge PR 44), gelesen 14.11.2026; GPLv3; Vue-3-Frontend und processing/simulation/process_netcdf.py (ENVI-met-NetCDF zu JSON-Schnitten, Zeitreihen, Tiefenverläufen); nur Ideen übernommen, kein Code}
+}
+
+@misc{dwd_solar_10min,
+  author       = {{DWD Climate Data Center (CDC)}},
+  title        = {10-minute station observations of solar incoming radiation, longwave downward radiation and sunshine duration for {Germany}},
+  howpublished = {\url{https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/10_minutes/solar/}},
+  url          = {https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/10_minutes/solar/DESCRIPTION_obsgermany_climate_10min_solar_en.pdf},
+  urldate      = {2026-11-12},
+  note         = {DESCRIPTION-PDF gelesen 12.11.2026 (sha256 727ce34c…, in <KC_DATEN>/gemeinsam/dwd/01639/): Summen der vorangegangenen 10 min in J/cm2, UTC ab 2000, Global- und Diffusstrahlung auf die Horizontale; CC BY 4.0}
+}
+
+@misc{dwd_solar_hourly,
+  author       = {{DWD Climate Data Center (CDC)}},
+  title        = {Hourly station observations of solar incoming radiation, longwave downward radiation and sunshine duration for {Germany}},
+  howpublished = {\url{https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/solar/}},
+  url          = {https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/solar/DESCRIPTION_obsgermany_climate_hourly_solar_en.pdf},
+  urldate      = {2026-11-13},
+  note         = {DESCRIPTION-PDF gelesen 13.11.2026: ATMO_LBERG, FD_LBERG, FG_LBERG als Stundensummen in J/cm2, ab 1945; neben MESS_DATUM auch MESS_DATUM_WOZ (wahre Ortszeit), Zeitbezug der Summen ZU PRUEFEN; 56 Stations-ZIPs}
+}
+
+@misc{lsasaf_radiation,
+  author       = {{EUMETSAT LSA SAF}},
+  title        = {Radiation products},
+  howpublished = {\url{https://lsa-saf.eumetsat.int/en/data/products/radiation/}},
+  urldate      = {2026-11-13},
+  note         = {Gelesen 13.11.2026: MDSSFTD (LSA-207) kurzwellig gesamt und diffus, 15 min, 3 km, 2004 bis NRT; MDSLF (LSA-204) langwellig abwaerts, 30 min, operationell ab 2016, Data Record 2004--2015 als Demonstration; Registrierung am Data Server noetig; CC BY 4.0}
+}
+
+@misc{cams_solar_timeseries,
+  author       = {{Copernicus Atmosphere Monitoring Service}},
+  title        = {CAMS solar radiation time-series},
+  howpublished = {Atmosphere Data Store},
+  doi          = {10.24381/5cab0912},
+  url          = {https://ads.atmosphere.copernicus.eu/datasets/cams-solar-radiation-timeseries},
+  urldate      = {2026-11-13},
+  note         = {Gelesen 13.11.2026: GHI, BHI, DHI, BNI (All-Sky und Clear-Sky), 1 min bis monatlich, ab Februar 2004 (Meteosat), Punktzeitreihe; keine langwellige Strahlung; Zeitbezug nur fuer den 1-min-Expertenmodus (UT) angegeben; CC-BY}
+}
+
+@misc{era5_sl_timeseries,
+  author       = {{Copernicus Climate Change Service}},
+  title        = {ERA5 hourly time-series data on single levels from 1940 to present},
+  howpublished = {Climate Data Store},
+  doi          = {10.24381/1cf1ad76},
+  url          = {https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels-timeseries},
+  urldate      = {2026-11-13},
+  note         = {Gelesen 13.11.2026: stuendlich, 1940 bis heute, 0,25 Grad, naechster Gitterpunkt; die Seite nennt keine Einzelvariablen, ob ssrd, fdir und strd enthalten sind ZU PRUEFEN; CC-BY}
+}
+
+@misc{envimet_doku_atmosphere,
+  author       = {{ENVI-met GmbH}},
+  title        = {Output files: Atmosphere},
+  howpublished = {ENVI-met-Onlinedokumentation (Wiki)},
+  url          = {https://model.envi-met.com/hg2e/doku.php?id=filereference:output:atmosphere},
+  urldate      = {2026-11-12},
+  note         = {Gelesen 12.11.2026: direkte Kurzwelle der Ausgabe normal zur Sonne, diffuse und reflektierte horizontal. Beschreibt nur die Ausgabe, nicht die FOX-Eingabe; filereference:start ohne Inhalt}
+}
+
+@article{eingrueber2023,
+  author  = {Eingr{\"u}ber, Nils and Korres, Wolfgang and L{\"o}hnert, Ulrich and Schneider, Karl},
+  title   = {Investigation of the ENVI-met model sensitivity to different wind direction forcing data in a heterogeneous urban environment},
+  journal = {Advances in Science and Research},
+  year    = {2023},
+  volume  = {20},
+  pages   = {65--71},
+  doi     = {10.5194/asr-20-65-2023},
+  note    = {Artikelseite asr.copernicus.org, gelesen 12.11.2026; Abschnitt 2.1: Direktstrahlung als Global minus korrigierte Diffusstrahlung, ohne Angabe der Bezugsebene; ENVI-met 5.0, Antrieb 30 min}
+}
+
+@article{radovic2026,
+  author  = {Radovi{\'c}, Jelena and Belda, Michal and Bure{\v{s}}, Martin and Eben, Kry{\v{s}}tof and Geleti{\v{c}}, Jan and Jura, Jakub and Kr{\v{c}}, Pavel and {\v{R}}ezn{\'i}{\v{c}}ek, Hynek and Resler, Jaroslav},
+  title   = {Evaluating the radiative fidelity of WRF-driven PALM (v25.04) in high-resolution using RTM: impact of diverse urban morphology and vegetation on short-wave radiation},
+  journal = {Geoscientific Model Development},
+  year    = {2026},
+  volume  = {19},
+  pages   = {6001},
+  doi     = {10.5194/gmd-19-6001-2026},
+  note    = {Artikelseite gmd.copernicus.org, gelesen 13.11.2026; Abschnitt 2.1: PALM 25.04 im Spin-up-Modus, Dynamik festgehalten, Strahlung und Energiebilanz simuliert, RTM mit externer Strahlung aus WRF (10 min); ob dafür PALM angepasst wurde, nennt der Artikel nicht; Code und Eingaben bei Zenodo, doi 10.5281/zenodo.19231961}
+}
+
+
+@book{meeus1998,
+  author    = {Meeus, J.},
+  title     = {Astronomical Algorithms},
+  edition   = {2},
+  publisher = {Willmann-Bell},
+  address   = {Richmond, VA},
+  year      = {1998},
+  isbn      = {0-943396-61-1}
+}
+
+@misc{noaa_solcalc,
+  author       = {{NOAA Global Monitoring Laboratory}},
+  title        = {Solar Calculation Details},
+  howpublished = {\url{https://gml.noaa.gov/grad/solcalc/calcdetails.html}},
+  note         = {Abgerufen 2026-11-10}
+}
+
+@article{hottel1976,
+  author  = {Hottel, H. C.},
+  title   = {A simple model for estimating the transmittance of direct solar radiation through clear atmospheres},
+  journal = {Solar Energy},
+  year    = {1976},
+  volume  = {18},
+  number  = {2},
+  pages   = {129--134},
+  doi     = {10.1016/0038-092X(76)90045-1}
+}
+
+@article{liu1960,
+  author        = {Liu, B. Y. H. and Jordan, R. C.},
+  title         = {The interrelationship and characteristic distribution of direct, diffuse and total solar radiation},
+  journal       = {Solar Energy},
+  year          = {1960},
+  volume        = {4},
+  number        = {3},
+  pages         = {1--19},
+  note          = {Bibliografische Angaben am 10.11.2026 anhand des Verlagsdatensatzes bei Crossref geprueft; keine erneute Volltextpruefung.},
+  doi           = {10.1016/0038-092x(60)90062-1}
+}
+
+@article{erbs1982,
+  author  = {Erbs, D. G. and Klein, S. A. and Duffie, J. A.},
+  title   = {Estimation of the diffuse radiation fraction for hourly, daily and monthly-average global radiation},
+  journal = {Solar Energy},
+  year    = {1982},
+  volume  = {28},
+  number  = {4},
+  pages   = {293--302},
+  doi     = {10.1016/0038-092X(82)90302-4}
+}
+
+@article{perez1990,
+  author  = {Perez, R. and Ineichen, P. and Seals, R. and Michalsky, J. and Stewart, R.},
+  title   = {Modeling daylight availability and irradiance components from direct and global irradiance},
+  journal = {Solar Energy},
+  year    = {1990},
+  volume  = {44},
+  number  = {5},
+  pages   = {271--289},
+  doi     = {10.1016/0038-092X(90)90055-H}
+}
+
+@article{brutsaert1975,
+  author  = {Brutsaert, W.},
+  title   = {On a derivable formula for long-wave radiation from clear skies},
+  journal = {Water Resources Research},
+  year    = {1975},
+  volume  = {11},
+  number  = {5},
+  pages   = {742--744},
+  doi     = {10.1029/WR011i005p00742}
+}
+
+@article{prata1996,
+  author  = {Prata, A. J.},
+  title   = {A new long-wave formula for estimating downward clear-sky radiation at the surface},
+  journal = {Quarterly Journal of the Royal Meteorological Society},
+  year    = {1996},
+  volume  = {122},
+  number  = {533},
+  pages   = {1127--1151},
+  doi     = {10.1002/qj.49712253306}
+}
+
+@inproceedings{amanatides1987,
+  author    = {Amanatides, J. and Woo, A.},
+  title     = {A fast voxel traversal algorithm for ray tracing},
+  booktitle = {Eurographics 1987 -- Technical Papers},
+  publisher = {The Eurographics Association},
+  year      = {1987},
+  doi       = {10.2312/egtp.19871000}
+}
+
+% ---------------------------------------------------------------
+% Grenzschicht, Oberflaeche, Boden, Stadtschemata
+% ---------------------------------------------------------------
+
+@article{louis1979,
+  author  = {Louis, J.-F.},
+  title   = {A parametric model of vertical eddy fluxes in the atmosphere},
+  journal = {Boundary-Layer Meteorology},
+  year    = {1979},
+  volume  = {17},
+  number  = {2},
+  pages   = {187--202},
+  doi     = {10.1007/BF00117978}
+}
+
+@article{masson2000,
+  author  = {Masson, V.},
+  title   = {A physically-based scheme for the urban energy budget in atmospheric models},
+  journal = {Boundary-Layer Meteorology},
+  year    = {2000},
+  volume  = {94},
+  number  = {3},
+  pages   = {357--397},
+  doi     = {10.1023/A:1002463829265}
+}
+
+@article{jarvi2011,
+  author  = {J{\"a}rvi, L. and Grimmond, C. S. B. and Christen, A.},
+  title   = {The {Surface Urban Energy and Water Balance Scheme} ({SUEWS}): Evaluation in {Los Angeles} and {Vancouver}},
+  journal = {Journal of Hydrology},
+  year    = {2011},
+  volume  = {411},
+  number  = {3--4},
+  pages   = {219--237},
+  doi     = {10.1016/j.jhydrol.2011.10.001}
+}
+
+@article{ward2016,
+  author  = {Ward, H. C. and Kotthaus, S. and J{\"a}rvi, L. and Grimmond, C. S. B.},
+  title   = {{Surface Urban Energy and Water Balance Scheme} ({SUEWS}): Development and evaluation at two {UK} sites},
+  journal = {Urban Climate},
+  year    = {2016},
+  volume  = {18},
+  pages   = {1--32},
+  doi     = {10.1016/j.uclim.2016.05.001}
+}
+
+@article{clapp1978,
+  author  = {Clapp, R. B. and Hornberger, G. M.},
+  title   = {Empirical equations for some soil hydraulic properties},
+  journal = {Water Resources Research},
+  year    = {1978},
+  volume  = {14},
+  number  = {4},
+  pages   = {601--604},
+  doi     = {10.1029/WR014i004p00601}
+}
+
+@article{vangenuchten1980,
+  author  = {van Genuchten, M. Th.},
+  title   = {A closed-form equation for predicting the hydraulic conductivity of unsaturated soils},
+  journal = {Soil Science Society of America Journal},
+  year    = {1980},
+  volume  = {44},
+  number  = {5},
+  pages   = {892--898},
+  doi     = {10.2136/sssaj1980.03615995004400050002x}
+}
+
+@article{mosereischl2025,
+  author  = {Moser-Reischl, Astrid and Franceschi, Eleonora and Rahman, Mohammad A. and Rodrigues-Leite, Julia and Pretzsch, Hans and Pauleit, Stephan and R{\"o}tzer, Thomas},
+  title   = {Spatial and temporal dynamics of the leaf area index ({LAI}) of selected tree species in urban environments},
+  journal = {Urban Forestry \& Urban Greening},
+  year    = {2025},
+  volume  = {107},
+  pages   = {128795},
+  doi     = {10.1016/j.ufug.2025.128795},
+  note    = {CC BY 4.0. Tabelle 1 (Baumma{\ss}e, Mittelwerte) und Tabelle 3 (LAI = b * BHD^a, 15 Stadtbaumarten in deutschen St{\"a}dten)}
+}
+
+@article{franceschi2022,
+  author  = {Franceschi, Eleonora and Moser-Reischl, Astrid and Rahman, Mohammad A. and Pauleit, Stephan and Pretzsch, Hans and R{\"o}tzer, Thomas},
+  title   = {Crown shapes of urban trees -- their dependences on tree species, tree age and local environment, and effects on ecosystem services},
+  journal = {Forests},
+  year    = {2022},
+  volume  = {13},
+  number  = {5},
+  pages   = {748},
+  doi     = {10.3390/f13050748},
+  note    = {Tabelle 5: Kronenformen je Art}
+}
+
+@article{pocock2010,
+  author  = {Pocock, Michael J. O. and Evans, Darren M. and Memmott, Jane},
+  title   = {The impact of farm management on species-specific leaf area index ({LAI}): farm-scale data and predictive models},
+  journal = {Agriculture, Ecosystems \& Environment},
+  year    = {2010},
+  volume  = {135},
+  pages   = {279--287},
+  doi     = {10.1016/j.agee.2009.10.006},
+  note    = {Tabelle 1 (mittlerer LAI je Lebensraum), Tabelle 3 (LAI-Regressionen f{\"u}r Gras, halbnat{\"u}rliche Vegetation und Hecken); Vorzeichen der Heckensteigungen an Tabelle 1 gepr{\"u}ft}
+}
+
+@book{dvl2009,
+  author    = {{Dachverband Lehm e.V.}},
+  title     = {Lehmbau Regeln: Begriffe, Baustoffe, Bauteile},
+  edition   = {3., {\"u}berarb.},
+  publisher = {Vieweg+Teubner},
+  address   = {Wiesbaden},
+  year      = {2009},
+  isbn      = {978-3-8348-0189-0},
+  note      = {Angaben nach Katalog der Deutschen Nationalbibliothek}
+}
+
+% ---------------------------------------------------------------
+% Gebaeudethermik (Normen)
+% ---------------------------------------------------------------
+
+@techreport{iso13790,
+  author      = {{ISO}},
+  title       = {{ISO} 13790:2008 Energy performance of buildings -- Calculation of energy use for space heating and cooling},
+  institution = {International Organization for Standardization},
+  address     = {Genf},
+  year        = {2008},
+  note        = {Zurueckgezogen 2017-07-04; ersetzt durch ISO 52016-1:2017}
+}
+
+@techreport{iso52016,
+  author      = {{ISO}},
+  title       = {{ISO} 52016-1:2017 Energy performance of buildings -- Energy needs for heating and cooling, internal temperatures and sensible and latent heat loads -- Part 1: Calculation procedures},
+  institution = {International Organization for Standardization},
+  address     = {Genf},
+  year        = {2017}
+}
+
+% ---------------------------------------------------------------
+% Mensch: Tmrt, PET, UTCI
+% ---------------------------------------------------------------
+
+@techreport{vdi3787b2_2008,
+  author      = {{VDI}},
+  title       = {{VDI} 3787 Blatt 2:2008-11 Umweltmeteorologie -- Methoden zur human-biometeorologischen Bewertung von Klima und Lufthygiene f{\"u}r die Stadt- und Regionalplanung -- Teil I: Klima},
+  institution = {Verein Deutscher Ingenieure},
+  address     = {Berlin},
+  publisher   = {Beuth},
+  year        = {2008},
+  note        = {Zurueckgezogen; ersetzt durch VDI 3787 Blatt 2:2022-06}
+}
+
+@article{hoeppe1999,
+  author  = {H{\"o}ppe, P.},
+  title   = {The physiological equivalent temperature -- a universal index for the biometeorological assessment of the thermal environment},
+  journal = {International Journal of Biometeorology},
+  year    = {1999},
+  volume  = {43},
+  number  = {2},
+  pages   = {71--75},
+  doi     = {10.1007/s004840050118}
+}
+
+@article{walther2018,
+  author  = {Walther, E. and Goestschel, Q.},
+  title   = {The {P.E.T.} comfort index: Questioning the model},
+  journal = {Building and Environment},
+  year    = {2018},
+  volume  = {137},
+  pages   = {1--10},
+  doi     = {10.1016/j.buildenv.2018.03.054}
+}
+
+@article{jendritzky2012,
+  author  = {Jendritzky, G. and de Dear, R. and Havenith, G.},
+  title   = {{UTCI}---Why another thermal index?},
+  journal = {International Journal of Biometeorology},
+  year    = {2012},
+  volume  = {56},
+  number  = {3},
+  pages   = {421--428},
+  doi     = {10.1007/s00484-011-0513-7}
+}
+
+@article{broede2012,
+  author  = {Br{\"o}de, P. and Fiala, D. and B{\l}a{\.z}ejczyk, K. and Holm{\'e}r, I. and Jendritzky, G. and Kampmann, B. and Tinz, B. and Havenith, G.},
+  title   = {Deriving the operational procedure for the {Universal Thermal Climate Index} ({UTCI})},
+  journal = {International Journal of Biometeorology},
+  year    = {2012},
+  volume  = {56},
+  number  = {3},
+  pages   = {481--494},
+  doi     = {10.1007/s00484-011-0454-1},
+  note    = {Das operationelle Verfahren wird laut Abstract durch eine Skala der Waermebelastung ergaenzt (Lund-Record, geprueft 2026-11-11). Schwellen 26/32/38/46 Grad C (maessig/stark/sehr stark/extrem) aus der UMEP-SOLWEIG-Doku mit Verweis auf diese Arbeit; Tabelle im Artikel selbst ZU PRUEFEN}
+}
+
+@article{dinapoli2020,
+  author  = {Di Napoli, C. and Hogan, R. J. and Pappenberger, F.},
+  title   = {Mean radiant temperature from global-scale numerical weather prediction models},
+  journal = {International Journal of Biometeorology},
+  year    = {2020},
+  volume  = {64},
+  number  = {7},
+  pages   = {1233--1245},
+  doi     = {10.1007/s00484-020-01900-5}
+}
+
+@article{tartarini2020,
+  author  = {Tartarini, F. and Schiavon, S.},
+  title   = {pythermalcomfort: A {Python} package for thermal comfort research},
+  journal = {SoftwareX},
+  year    = {2020},
+  volume  = {12},
+  pages   = {100578},
+  doi     = {10.1016/j.softx.2020.100578}
+}
+
+% ---------------------------------------------------------------
+% Vergleichsmodelle
+% ---------------------------------------------------------------
+
+@article{lindberg2008,
+  author  = {Lindberg, F. and Holmer, B. and Thorsson, S.},
+  title   = {{SOLWEIG} 1.0 -- Modelling spatial variations of {3D} radiant fluxes and mean radiant temperature in complex urban settings},
+  journal = {International Journal of Biometeorology},
+  year    = {2008},
+  volume  = {52},
+  number  = {7},
+  pages   = {697--713},
+  doi     = {10.1007/s00484-008-0162-7}
+}
+
+@article{lindberg2011,
+  author  = {Lindberg, F. and Grimmond, C. S. B.},
+  title   = {The influence of vegetation and building morphology on shadow patterns and mean radiant temperatures in urban areas: model development and evaluation},
+  journal = {Theoretical and Applied Climatology},
+  year    = {2011},
+  volume  = {105},
+  number  = {3--4},
+  pages   = {311--323},
+  doi     = {10.1007/s00704-010-0382-8}
+}
+
+@article{bruse1998,
+  author  = {Bruse, M. and Fleer, H.},
+  title   = {Simulating surface--plant--air interactions inside urban environments with a three dimensional numerical model},
+  journal = {Environmental Modelling \& Software},
+  year    = {1998},
+  volume  = {13},
+  number  = {3--4},
+  pages   = {373--384},
+  doi     = {10.1016/S1364-8152(98)00042-5}
+}
+
+% ---------------------------------------------------------------
+% Daten fuer Validierung und Antrieb
+% ---------------------------------------------------------------
+
+@article{lipson2022,
+  author  = {Lipson, M. and Grimmond, S. and Best, M. and Chow, W. T. L. and Christen, A. and Chrysoulakis, N. and Coutts, A. and Crawford, B. and Earl, S. and Evans, J. and Fortuniak, K. and Heusinkveld, B. G. and Hong, J.-W. and Hong, J. and J{\"a}rvi, L. and Jo, S. and Kim, Y.-H. and Kotthaus, S. and Lee, K. and Masson, V. and McFadden, J. P. and Michels, O. and Pawlak, W. and Roth, M. and Sugawara, H. and Tapper, N. and Velasco, E. and Ward, H. C.},
+  title   = {Harmonized gap-filled datasets from 20 urban flux tower sites},
+  journal = {Earth System Science Data},
+  year    = {2022},
+  volume  = {14},
+  number  = {11},
+  pages   = {5157--5178},
+  doi     = {10.5194/essd-14-5157-2022},
+  note    = {Daten: doi:10.5281/zenodo.7104984}
+}
+
+@misc{eros2020landsat89,
+  author       = {{Earth Resources Observation and Science (EROS) Center}},
+  title        = {Landsat 8-9 Operational Land Imager / Thermal Infrared Sensor Level-2, Collection 2},
+  howpublished = {Datensatz, U.S. Geological Survey},
+  year         = {2020},
+  doi          = {10.5066/P9OGBGM6},
+  note         = {Zitierform nach USGS; Oberflaechentemperatur ST = DN * 0.00341802 + 149.0 K}
+}
+
+@misc{usgs_landsat_bands,
+  author       = {{U.S. Geological Survey}},
+  title        = {What are the band designations for the Landsat satellites?},
+  howpublished = {Landsat Missions, technische FAQ},
+  url          = {https://www.usgs.gov/faqs/what-are-band-designations-landsat-satellites},
+  urldate      = {2026-11-10},
+  note         = {Tabelle Landsat 8-9: TIRS-Baender 10/11 mit 100 m erfasst und fuer Level-1 auf 30 m resampelt. Seiteninhalt am 10.11.2026 geprueft; kein Veroeffentlichungsjahr auf der Seite angegeben.}
+}
+
+@misc{dwd_try_basis,
+  author       = {{DWD Climate Data Center (CDC)}},
+  title        = {{TRY}-Basisdatensatz: st{\"u}ndliche Rasterdaten 1 km f{\"u}r Deutschland (Projekt TRY-Weiterentwicklung), Version V001},
+  howpublished = {Datensatz, Deutscher Wetterdienst},
+  year         = {2016},
+  doi          = {10.5676/DWD_CDC/TRY_Basis_v001},
+  note         = {Titel sinngemaess nach DWD-Datensatzbeschreibung}
+}
+
+@article{kraehenmann2016,
+  author  = {Kr{\"a}henmann, S. and Walter, A. and Brienen, S. and Imbery, F. and Matzarakis, A.},
+  title   = {High-resolution grids of hourly meteorological variables for {Germany}},
+  journal = {Theoretical and Applied Climatology},
+  year    = {2018},
+  volume  = {131},
+  pages   = {899--926},
+  doi     = {10.1007/s00704-016-2003-7},
+  note    = {Online 28.12.2016; Schluessel historisch}
+}
+
+@misc{bbsr2017try,
+  author       = {{Bundesinstitut f{\"u}r Bau-, Stadt- und Raumforschung (BBSR)} and {Deutscher Wetterdienst (DWD)}},
+  title        = {Ortsgenaue Testreferenzjahre von Deutschland f{\"u}r mittlere, extreme und zuk{\"u}nftige Witterungsverh{\"a}ltnisse -- Handbuch},
+  year         = {2017},
+  address      = {Bonn},
+  note         = {Existenz und Jahr belegt (baulinks 29.6.2017); genauer Titel, Herausgeber und URL ZU PRUEFEN}
+}
+
+@misc{dwd_soil_daily,
+  author       = {{DWD Climate Data Center (CDC)}},
+  title        = {Daily station observations of soil temperature station data for {Germany}, Version v24.3},
+  howpublished = {\url{https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/daily/soil_temperature/}},
+  year         = {2024},
+  note         = {Dataset-ID urn:wmo:md:de-dwd-cdc:obsgermany-climate-daily-soil_temperature}
+}
+
+@misc{dwd_soil_hourly,
+  author        = {{DWD Climate Data Center (CDC)}},
+  title         = {Hourly station observations of of soil temperature for Germany, Version v24.03},
+  howpublished  = {\url{https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/soil_temperature/}},
+  note          = {Titel einschliesslich doppeltem of nach offizieller Zitierempfehlung; Version v24.03 und Publikationsdatum 29.03.2024 am Original geprueft.},
+  year          = {2024},
+  url           = {https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/soil_temperature/DESCRIPTION_obsgermany_climate_hourly_soil_temperature_en.pdf}
+}
+
+@misc{knmi_cesar_radiation,
+  author       = {{Koninklijk Nederlands Meteorologisch Instituut (KNMI)}},
+  title        = {Radiation -- validated surface long and shortwave radiation, both in and outgoing at 10 minute interval at {Cabauw} (cesar\_surface\_radiation\_lb1\_t10, v1.0)},
+  howpublished = {KNMI Data Platform},
+  year         = {2019},
+  url          = {https://dataplatform.knmi.nl/catalog/datasets/index.html?x-dataset=cesar_surface_radiation_lb1_t10&x-dataset-version=v1.0},
+  note         = {urn:xkdc:ds:nl.knmi::cesar_surface_radiation_lb1_t10/v1.0/}
+}
+
+@misc{knmi_cesar_flux,
+  author        = {{Koninklijk Nederlands Meteorologisch Instituut (KNMI)}},
+  title         = {Surface fluxes -- validated fluxes of heat, humidity, radiation, momentum and {CO2} at 10 minute interval at {Cabauw} (cesar\_surface\_flux\_lb1\_t10, v1.0)},
+  howpublished  = {KNMI Data Platform},
+  url           = {https://dataplatform.knmi.nl/catalog/datasets/index.html?x-dataset=cesar_surface_flux_lb1_t10&x-dataset-version=v1.0},
+  note          = {Dynamischer Datensatz, Version v1.0; Erscheinungsjahr nicht angegeben, deshalb o. J.; Datenzugang und gewaehlten Zeitraum beim Einrichten protokollieren.}
+}
+
+@misc{knmi_cesar_tower,
+  author        = {{Koninklijk Nederlands Meteorologisch Instituut (KNMI)}},
+  title         = {Meteo profiles -- validated tower profiles of wind, dew point, temperature and visibility at 10 minute interval at {Cabauw} (cesar\_tower\_meteo\_lb1\_t10, v1.2)},
+  howpublished  = {KNMI Data Platform},
+  url           = {https://dataplatform.knmi.nl/catalog/datasets/index.html?x-dataset=cesar_tower_meteo_lb1_t10&x-dataset-version=v1.2},
+  note          = {Dynamischer Datensatz, Version v1.2; Erscheinungsjahr nicht angegeben, deshalb o. J.; Datenzugang und gewaehlten Zeitraum beim Einrichten protokollieren.}
+}
+
+@techreport{knmi_tr384,
+  author        = {Bosveld, F. C.},
+  title         = {The Cabauw In-situ Observational Program 2000 -- Present: Instruments, Calibrations and Set-up},
+  howpublished  = {\url{https://cdn.knmi.nl/knmi/pdf/bibliotheek/knmipubTR/TR384.pdf}},
+  note          = {Titel, Autor, Jahr und Berichtsnummer am Deckblatt des Original-PDF geprueft.},
+  year          = {2020},
+  number        = {TR-384},
+  institution   = {Koninklijk Nederlands Meteorologisch Instituut},
+  url           = {https://cdn.knmi.nl/knmi/pdf/bibliotheek/knmipubTR/TR384.pdf}
+}
+
+@misc{rayner2021gbg,
+  author       = {Rayner, D. and Lindberg, F. and Kukulies, J. and Thorsson, S. and Wallenberg, N.},
+  title        = {Urban climate data for {Gothenburg}, 1983--2020 (Version 1)},
+  howpublished = {Datensatz, University of Gothenburg / Swedish National Data Service},
+  year         = {2021},
+  doi          = {10.5878/a2h2-4s63}
+}
+
+% ---------------------------------------------------------------
+% Mikroklimamodelle (siehe mikroklimamodelle.md)
+% ---------------------------------------------------------------
+
+@article{maronga2020,
+  author        = {Maronga, Björn and Banzhaf, Sabine and Burmeister, Cornelia and Esch, Thomas and Forkel, Renate and Fröhlich, Dominik and Fuka, Vladimir and Gehrke, Katrin Frieda and Geletič, Jan and Giersch, Sebastian and Gronemeier, Tobias and Groß, Günter and Heldens, Wieke and Hellsten, Antti and Hoffmann, Fabian and Inagaki, Atsushi and Kadasch, Eckhard and Kanani-Sühring, Farah and Ketelsen, Klaus and Khan, Basit Ali and Knigge, Christoph and Knoop, Helge and Krč, Pavel and Kurppa, Mona and Maamari, Halim and Matzarakis, Andreas and Mauder, Matthias and Pallasch, Matthias and Pavlik, Dirk and Pfafferott, Jens and Resler, Jaroslav and Rissmann, Sascha and Russo, Emmanuele and Salim, Mohamed and Schrempf, Michael and Schwenkel, Johannes and Seckmeyer, Gunther and Schubert, Sebastian and Sühring, Matthias and von Tils, Robert and Vollmer, Lukas and Ward, Simon and Witha, Björn and Wurps, Hauke and Zeidler, Julian and Raasch, Siegfried},
+  title         = {Overview of the {PALM} model system 6.0},
+  journal       = {Geoscientific Model Development},
+  year          = {2020},
+  volume        = {13},
+  number        = {3},
+  pages         = {1335--1372},
+  doi           = {10.5194/gmd-13-1335-2020},
+  note          = {Vollstaendige Autorenliste und bibliografische Angaben am Verlagsdatensatz bei Crossref geprueft.}
+}
+
+@article{kurc2021,
+  author        = {Krč, Pavel and Resler, Jaroslav and Sühring, Matthias and Schubert, Sebastian and Salim, Mohamed H. and Fuka, Vladimír},
+  title         = {Radiative Transfer Model 3.0 integrated into the {PALM} model system 6.0},
+  journal       = {Geoscientific Model Development},
+  year          = {2021},
+  volume        = {14},
+  doi           = {10.5194/gmd-14-3095-2021},
+  note          = {Bibliografische Angaben am 10.11.2026 anhand des Verlagsdatensatzes bei Crossref geprueft; keine erneute Volltextpruefung.},
+  number        = {5},
+  pages         = {3095--3120}
+}
+
+@article{froehlich2020palm,
+  author  = {Fr{\"o}hlich, D. and Matzarakis, A.},
+  title   = {Calculating human thermal comfort and thermal stress in the {PALM} model system 6.0},
+  journal = {Geoscientific Model Development},
+  year    = {2020},
+  volume  = {13},
+  pages   = {3055--3065},
+  doi     = {10.5194/gmd-13-3055-2020}
+}
+
+@techreport{sievers2012,
+  author      = {Sievers, U.},
+  title       = {Das kleinskalige Str{\"o}mungsmodell {MUKLIMO\_3}. Teil 1: Theoretische Grundlagen, PC-Basisversion und Validierung},
+  institution = {Deutscher Wetterdienst},
+  type        = {Berichte des Deutschen Wetterdienstes},
+  number      = {240},
+  address     = {Offenbach am Main},
+  year        = {2012},
+  note        = {Jahr nach Zitat in Teil 2 (Sievers, 2012)}
+}
+
+@techreport{sievers2016,
+  author      = {Sievers, U.},
+  title       = {Das kleinskalige Str{\"o}mungsmodell {MUKLIMO\_3}. Teil 2: Thermodynamische Erweiterungen},
+  institution = {Deutscher Wetterdienst},
+  type        = {Berichte des Deutschen Wetterdienstes},
+  number      = {248},
+  address     = {Offenbach am Main},
+  year        = {2016}
+}
+
+@techreport{sievers2005,
+  author      = {Sievers, U.},
+  title       = {Das Kaltluftabflussmodell {KLAM\_21}: Theoretische Grundlagen, Anwendung und Handhabung des PC-Modells},
+  institution = {Deutscher Wetterdienst},
+  type        = {Berichte des Deutschen Wetterdienstes},
+  number      = {227},
+  address     = {Offenbach am Main},
+  year        = {2005},
+  note        = {Lizenz CC BY 4.0 (dwdbib)}
+}
+
+@article{sievers2016klam,
+  author  = {Sievers, U. and Kossmann, M.},
+  title   = {The cold air drainage model {KLAM\_21} -- Model formulation and comparison with observations},
+  journal = {Weather and Climate},
+  year    = {2016},
+  volume  = {36},
+  pages   = {2--24}
+}
+
+@article{salim2018,
+  author  = {Salim, M. H. and Schl{\"u}nzen, K. H. and Grawe, D. and Boettcher, M. and Gierisch, A. M. U. and Fock, B. H.},
+  title   = {The microscale obstacle-resolving meteorological model {MITRAS} v2.0: model theory},
+  journal = {Geoscientific Model Development},
+  year    = {2018},
+  volume  = {11},
+  pages   = {3427--3445},
+  doi     = {10.5194/gmd-11-3427-2018}
+}
+
+@article{samsel2026,
+  author        = {Samsel, K. S. and Boettcher, M. and Grawe, D. and Schl{\"u}nzen, K. H. and Sieck, K.},
+  title         = {A method for assessing model extensions: application to modelling winter precipitation with a microscale obstacle-resolving meteorological model ({MITRAS} v3.3)},
+  journal       = {Geoscientific Model Development},
+  year          = {2026},
+  volume        = {19},
+  doi           = {10.5194/gmd-19-4885-2026},
+  note          = {Bibliografische Angaben am 10.11.2026 anhand des Verlagsdatensatzes bei Crossref geprueft; keine erneute Volltextpruefung.},
+  number        = {11},
+  pages         = {4885--4906}
+}
+
+@article{eichhorn2010,
+  author        = {Eichhorn, J. and Kniffka, A.},
+  title         = {The numerical flow model {MISKAM}: State of development and evaluation of the basic version},
+  journal       = {Meteorologische Zeitschrift},
+  year          = {2010},
+  doi           = {10.1127/0941-2948/2010/0425},
+  note          = {Bibliografische Angaben am 10.11.2026 anhand des Verlagsdatensatzes bei Crossref geprueft; keine erneute Volltextpruefung.},
+  volume        = {19},
+  number        = {1},
+  pages         = {81--90}
+}
+
+@article{suter2022,
+  author  = {Suter, I. and Grylls, T. and S{\"u}tzl, B. S. and Owens, S. O. and Wilson, C. E. and van Reeuwijk, M.},
+  title   = {{uDALES} 1.0: a large-eddy simulation model for urban environments},
+  journal = {Geoscientific Model Development},
+  year    = {2022},
+  volume  = {15},
+  pages   = {5309--5335},
+  doi     = {10.5194/gmd-15-5309-2022}
+}
+
+@article{owens2024,
+  author  = {Owens, S. O. and Majumdar, D. and Wilson, C. E. and Bartholomew, P. and van Reeuwijk, M.},
+  title   = {A conservative immersed boundary method for the multi-physics urban large-eddy simulation model {uDALES} v2.0},
+  journal = {Geoscientific Model Development},
+  year    = {2024},
+  volume  = {17},
+  pages   = {6277--6300},
+  doi     = {10.5194/gmd-17-6277-2024}
+}
+
+@article{grylls2021,
+  author  = {Grylls, T. and Suter, I. and S{\"u}tzl, B. S. and Owens, S. and Meyer, D. and van Reeuwijk, M.},
+  title   = {{uDALES}: large-eddy-simulation software for urban flow, dispersion, and microclimate modelling},
+  journal = {Journal of Open Source Software},
+  year    = {2021},
+  volume  = {6},
+  number  = {63},
+  pages   = {3055},
+  doi     = {10.21105/joss.03055}
+}
+
+@article{kusaka2024,
+  author  = {Kusaka, H. and Ikeda, R. and Sato, T. and Iizuka, S. and Boku, T.},
+  title   = {Development of a multi-scale meteorological large-eddy simulation model for urban thermal environmental studies: The ``{City-LES}'' model version 2.0},
+  journal = {Journal of Advances in Modeling Earth Systems},
+  year    = {2024},
+  volume  = {16},
+  number  = {10},
+  doi     = {10.1029/2024MS004367}
+}
+
+@article{wang2023cityffd,
+  author  = {Wang, J. and Wang, L. and You, R.},
+  title   = {Evaluating a combined {WRF} and {CityFFD} method for calculating urban wind distributions},
+  journal = {Building and Environment},
+  year    = {2023},
+  volume  = {234},
+  pages   = {110205},
+  doi     = {10.1016/j.buildenv.2023.110205}
+}
+
+@article{kubilay2018,
+  author  = {Kubilay, A. and Derome, D. and Carmeliet, J.},
+  title   = {Coupling of physical phenomena in urban microclimate: A model integrating air flow, wind-driven rain, radiation and transport in building materials},
+  journal = {Urban Climate},
+  year    = {2018},
+  volume  = {24},
+  pages   = {398--418},
+  doi     = {10.1016/j.uclim.2017.04.012}
+}
+
+@incollection{musy2021,
+  author        = {Musy, Marjorie and Azam, Marie-Hélène and Guernouti, Sihem and Morille, Benjamin and Rodler, Auline},
+  title         = {The {SOLENE}-Microclimat Model: Potentiality for Comfort and Energy Studies},
+  booktitle     = {Urban Microclimate Modelling for Comfort and Energy Studies},
+  publisher     = {Springer},
+  year          = {2021},
+  pages         = {265--291},
+  doi           = {10.1007/978-3-030-65421-4_13},
+  note          = {Autoren, Herausgeber, Titel, Seiten und DOI am Springer-Verlagsoriginal geprueft; keine erneute Volltextpruefung.},
+  editor        = {Palme, M. and Salvati, A.}
+}
+
+@article{lindberg2018,
+  author  = {Lindberg, F. and Grimmond, C. S. B. and Gabey, A. and Huang, B. and Kent, C. W. and Sun, T. and Theeuwes, N. E. and J{\"a}rvi, L. and Ward, H. C. and Capel-Timms, I. and Chang, Y.},
+  title   = {Urban Multi-scale Environmental Predictor ({UMEP}): An integrated tool for city-based climate services},
+  journal = {Environmental Modelling \& Software},
+  year    = {2018},
+  volume  = {99},
+  pages   = {70--87},
+  doi     = {10.1016/j.envsoft.2017.09.020}
+}
+
+@article{matzarakis2007,
+  author        = {Matzarakis, A. and Rutz, F. and Mayer, H.},
+  title         = {Modelling radiation fluxes in simple and complex environments -- Application of the {RayMan} model},
+  journal       = {International Journal of Biometeorology},
+  year          = {2007},
+  volume        = {51},
+  pages         = {323--334},
+  note          = {Bibliografischer Datensatz PubMed PMID 17093907; DOI-Zuordnung geprueft, keine erneute Volltextpruefung.},
+  doi           = {10.1007/s00484-006-0061-8},
+  number        = {4}
+}
+
+@article{matzarakis2010,
+  author  = {Matzarakis, A. and Rutz, F. and Mayer, H.},
+  title   = {Modelling radiation fluxes in simple and complex environments: Basics of the {RayMan} model},
+  journal = {International Journal of Biometeorology},
+  year    = {2010},
+  volume  = {54},
+  pages   = {131--139},
+  doi     = {10.1007/s00484-009-0261-0}
+}
+
+@article{froehlich2018,
+  author  = {Fr{\"o}hlich, D. and Matzarakis, A.},
+  title   = {Spatial estimation of thermal indices in urban areas -- Basics of the {SkyHelios} model},
+  journal = {Atmosphere},
+  year    = {2018},
+  volume  = {9},
+  number  = {6},
+  pages   = {209},
+  doi     = {10.3390/atmos9060209}
+}
+
+@article{fischereit2021,
+  author        = {Fischereit, J.},
+  title         = {The simple urban radiation model for estimating mean radiant temperature in idealised street canyons},
+  journal       = {Urban Climate},
+  year          = {2021},
+  doi           = {10.1016/j.uclim.2020.100694},
+  note          = {Bibliografische Angaben am 10.11.2026 anhand des Verlagsdatensatzes bei Crossref geprueft; keine erneute Volltextpruefung.},
+  volume        = {35},
+  pages         = {100694}
+}
+
+@article{gastellu2015,
+  author        = {Gastellu-Etchegorry, Jean-Philippe and Yin, Tiangang and Lauret, Nicolas and Cajgfinger, Thomas and Gregoire, Tristan and Grau, Eloi and Feret, Jean-Baptiste and Lopes, Maïlys and Guilleux, Jordan and Dedieu, Gérard and Malenovský, Zbyněk and Cook, Bruce and Morton, Douglas and Rubio, Jeremy and Durrieu, Sylvie and Cazanave, Gregory and Martin, Emmanuel and Ristorcelli, Thomas},
+  title         = {Discrete anisotropic radiative transfer ({DART} 5) for modeling airborne and satellite spectroradiometer and {LIDAR} acquisitions of natural and urban landscapes},
+  journal       = {Remote Sensing},
+  year          = {2015},
+  volume        = {7},
+  pages         = {1667--1701},
+  note          = {Vollstaendige Autorenliste und bibliografische Angaben am Verlagsdatensatz bei Crossref geprueft.},
+  doi           = {10.3390/rs70201667},
+  number        = {2}
+}
+
+@article{meyer2020,
+  author  = {Meyer, D. and Schoetter, R. and Masson, V. and Grimmond, S.},
+  title   = {Enhanced software and platform for the {Town Energy Balance} ({TEB}) model},
+  journal = {Journal of Open Source Software},
+  year    = {2020},
+  volume  = {5},
+  number  = {50},
+  pages   = {2008},
+  doi     = {10.21105/joss.02008}
+}
+
+@article{krayenhoff2007,
+  author  = {Krayenhoff, E. S. and Voogt, J. A.},
+  title   = {A microscale three-dimensional urban energy balance model for studying surface temperatures},
+  journal = {Boundary-Layer Meteorology},
+  year    = {2007},
+  volume  = {123},
+  pages   = {433--461},
+  doi     = {10.1007/s10546-006-9153-6}
+}
+
+@phdthesis{nice2017,
+  author        = {Nice, K.},
+  title         = {Development, validation, and demonstration of the {VTUF-3D} v1.0 urban micro-climate model to support assessments of urban vegetation influences on human thermal comfort},
+  school        = {Monash University},
+  year          = {2016},
+  note          = {Jahr 2016 auf der Publikationsseite des Autors geprueft; Schluessel historisch.},
+  url           = {https://mothlight.github.io/pubs.html}
+}
+
+@article{yaghoobian2012,
+  author  = {Yaghoobian, N. and Kleissl, J.},
+  title   = {An indoor--outdoor building energy simulator to study urban modification effects on building energy use -- Model description and validation},
+  journal = {Energy and Buildings},
+  year    = {2012},
+  volume  = {54},
+  pages   = {407--417},
+  doi     = {10.1016/j.enbuild.2012.07.019}
+}
+
+@article{bueno2012,
+  author        = {Bueno, B. and Norford, L. and Hidalgo, J. and Pigeon, G.},
+  title         = {The urban weather generator},
+  journal       = {Journal of Building Performance Simulation},
+  year          = {2013},
+  volume        = {6},
+  number        = {4},
+  pages         = {269--281},
+  doi           = {10.1080/19401493.2012.718797},
+  note          = {Heftjahr 2013 am Verlagsoriginal geprueft; online 31.08.2012. Schluessel historisch.}
+}
+
+@inproceedings{evola2019,
+  author        = {Evola, G. and Magrì, C. and Margani, G. and Naboni, E.},
+  title         = {Modelling outdoor thermal comfort and energy demand in urban canyons: validation of a novel comprehensive parametric workflow},
+  year          = {2019},
+  note          = {Konferenzbeitrag, keine Zeitschriftenarbeit; Autoren und Titel am Original-PDF des Veranstalters geprueft.},
+  booktitle     = {Proceedings of Building Simulation 2019},
+  url           = {https://publications.ibpsa.org/proceedings/bs/2019/papers/BS2019_210402.pdf}
+}
+
+@article{kastner2022,
+  author        = {Kastner, P. and Dogan, T.},
+  title         = {{Eddy3D}: A toolkit for decoupled outdoor thermal comfort simulations in urban areas},
+  journal       = {Building and Environment},
+  year          = {2022},
+  volume        = {212},
+  note          = {Metadaten einschliesslich Heftjahr 2022 auf der Publikationsseite des Projekts Eddy3D geprueft.},
+  pages         = {108639},
+  doi           = {10.1016/j.buildenv.2021.108639}
+}
+
+@article{dogan2021,
+  author        = {Dogan, T. and Kastner, P. and Mermelstein, R.},
+  title         = {Surfer: A fast simulation algorithm to predict surface temperatures and mean radiant temperatures in large urban models},
+  journal       = {Building and Environment},
+  year          = {2021},
+  volume        = {196},
+  pages         = {107762},
+  doi           = {10.1016/j.buildenv.2021.107762},
+  note          = {DOI und Bibliografie auf der Publikationsseite des Projekts Eddy3D geprueft.}
+}
+
+@inproceedings{robinson2009,
+  author    = {Robinson, D. and Haldi, F. and K{\"a}mpf, J. and Leroux, P. and Perez, D. and Rasheed, A. and Wilke, U.},
+  title     = {From the neighbourhood to the city: resource flow modelling for urban sustainability},
+  booktitle = {CISBAT 2009 Proceedings},
+  address   = {Lausanne},
+  publisher = {EPFL},
+  year      = {2009},
+  pages     = {445--450}
+}
+
+@article{kearney2017,
+  author  = {Kearney, M. R. and Porter, W. P.},
+  title   = {{NicheMapR} -- an {R} package for biophysical modelling: the microclimate model},
+  journal = {Ecography},
+  year    = {2017},
+  volume  = {40},
+  number  = {5},
+  pages   = {664--674},
+  doi     = {10.1111/ecog.02360}
+}
+
+@article{maclean2019,
+  author        = {Maclean, I. M. D. and Mosedale, J. R. and Bennie, J. J.},
+  title         = {Microclima: An {R} package for modelling meso- and microclimate},
+  journal       = {Methods in Ecology and Evolution},
+  year          = {2019},
+  volume        = {10},
+  pages         = {280--290},
+  note          = {Bibliografische Angaben am 10.11.2026 anhand des Verlagsdatensatzes bei Crossref geprueft; keine erneute Volltextpruefung.},
+  doi           = {10.1111/2041-210x.13093},
+  number        = {2}
+}
+
+@article{maclean2021,
+  author  = {Maclean, I. M. D. and Klinges, D. H.},
+  title   = {Microclimc: A mechanistic model of above, below and within-canopy microclimate},
+  journal = {Ecological Modelling},
+  year    = {2021},
+  volume  = {451},
+  pages   = {109567},
+  doi     = {10.1016/j.ecolmodel.2021.109567}
+}
+
+@misc{maclean_microclimf,
+  author        = {Maclean, I. M. D.},
+  title         = {Microclimf: fast modelling of microclimate across real landscapes in {R}},
+  howpublished  = {Preprint, EcoEvoRxiv},
+  doi           = {10.32942/X2BD17},
+  note          = {Preprintstand 2025; die Preprintseite verweist inzwischen auf die publizierte Fassung doi:10.1111/2041-210x.70253. Preprint und Zeitschriftenfassung getrennt behandeln.},
+  year          = {2025}
+}
+
+@article{fujiwara2026,
+  author  = {Fujiwara, K. and Tsurumi, R. and Kiyono, T. and Fan, Z. and Liang, X. and Lei, B. and Yap, W. and Ito, K. and Biljecki, F.},
+  title   = {{VoxCity}: A seamless framework for open geospatial data integration, grid-based semantic {3D} city model generation, and urban environment simulation},
+  journal = {Computers, Environment and Urban Systems},
+  year    = {2026},
+  volume  = {123},
+  pages   = {102366},
+  doi     = {10.1016/j.compenvurbsys.2025.102366}
+}
+
+% ---------------------------------------------------------------
+% Zuordnung Bausteine (zuordnung-bausteine.md)
+% ---------------------------------------------------------------
+
+@techreport{vdi3787b2_2022,
+  author      = {{VDI}},
+  title       = {{VDI} 3787 Blatt 2:2022-06 Umweltmeteorologie -- Methoden zur human-biometeorologischen Bewertung der thermischen Komponente des Klimas},
+  institution = {Verein Deutscher Ingenieure},
+  address     = {Berlin},
+  year        = {2022},
+  note        = {80 S.; ersetzt Ausgabe 2008-11}
+}
+
+@article{resler2017,
+  author  = {Resler, J. and Kr{\v c}, P. and Belda, M. and Juru{\v s}, P. and Bene{\v s}ov{\'a}, N. and Lopata, J. and Vl{\v c}ek, O. and Dama{\v s}kov{\'a}, D. and Eben, K. and Derbek, P. and Maronga, B. and Kanani-S{\"u}hring, F.},
+  title   = {{PALM-USM} v1.0: A new urban surface model integrated into the {PALM} large-eddy simulation model},
+  journal = {Geoscientific Model Development},
+  year    = {2017},
+  volume  = {10},
+  pages   = {3635--3659},
+  doi     = {10.5194/gmd-10-3635-2017}
+}
+
+@article{sinsel2026,
+  author  = {Sinsel, T. and Sch{\"o}neberger, P. and Simon, H. and Bruse, M.},
+  title   = {Comparative validation of {ENVI-met} versions 5.6 and 5.9 against high-resolution in-situ air temperature measurements},
+  journal = {Atmospheric Environment: X},
+  year    = {2026},
+  volume  = {31},
+  pages   = {100479},
+  doi     = {10.1016/j.aeaoa.2026.100479}
+}
+
+@article{defraeye2011,
+  author        = {Defraeye, T. and Blocken, B. and Carmeliet, J.},
+  title         = {Convective heat transfer coefficients for exterior building surfaces: Existing correlations and {CFD} modelling},
+  journal       = {Energy Conversion and Management},
+  year          = {2011},
+  volume        = {52},
+  number        = {1},
+  pages         = {512--522},
+  note          = {Bibliografie und Abstract am Verlagsoriginal geprueft. Keine quantifizierte Streubreite aus dem Volltext abgeleitet.},
+  doi           = {10.1016/j.enconman.2010.07.026}
+}
+
+@article{kanda2007,
+  author  = {Kanda, M. and Kanega, M. and Kawai, T. and Moriwaki, R. and Sugawara, H.},
+  title   = {Roughness lengths for momentum and heat derived from outdoor urban scale models},
+  journal = {Journal of Applied Meteorology and Climatology},
+  year    = {2007},
+  volume  = {46},
+  number  = {7},
+  pages   = {1067--1079},
+  doi     = {10.1175/JAM2500.1}
+}
+
+@article{flerchinger2009,
+  author  = {Flerchinger, G. N. and Xaio, W. and Marks, D. and Sauer, T. J. and Yu, Q.},
+  title   = {Comparison of algorithms for incoming atmospheric long-wave radiation},
+  journal = {Water Resources Research},
+  year    = {2009},
+  volume  = {45},
+  pages   = {W03423},
+  doi     = {10.1029/2008WR007394}
+}
+
+@article{crawford1999,
+  author        = {Crawford, T. M. and Duchon, C. E.},
+  title         = {An improved parameterization for estimating effective atmospheric emissivity for use in calculating daytime downwelling longwave radiation},
+  journal       = {Journal of Applied Meteorology},
+  year          = {1999},
+  volume        = {38},
+  number        = {4},
+  pages         = {474--480},
+  note          = {Bibliografische Angaben am 10.11.2026 anhand des Verlagsdatensatzes bei Crossref geprueft; keine erneute Volltextpruefung.},
+  doi           = {10.1175/1520-0450(1999)038<0474:aipfee>2.0.co;2}
+}
+
+@article{thorsson2007,
+  author  = {Thorsson, S. and Lindberg, F. and Eliasson, I. and Holmer, B.},
+  title   = {Different methods for estimating the mean radiant temperature in an outdoor urban setting},
+  journal = {International Journal of Climatology},
+  year    = {2007},
+  volume  = {27},
+  number  = {14},
+  pages   = {1983--1993},
+  doi     = {10.1002/joc.1537}
+}
+
+@article{hoeppe1992,
+  author  = {H{\"o}ppe, P.},
+  title   = {A new procedure to determine the mean radiant temperature outdoors},
+  journal = {Wetter und Leben},
+  year    = {1992},
+  volume  = {44},
+  pages   = {147--151},
+  note    = {Angaben aus Literaturliste von lindberg2011}
+}
+
+@article{kotthaus2014,
+  author  = {Kotthaus, S. and Smith, T. E. L. and Wooster, M. J. and Grimmond, C. S. B.},
+  title   = {Derivation of an urban materials spectral library through emittance and reflectance spectroscopy},
+  journal = {ISPRS Journal of Photogrammetry and Remote Sensing},
+  year    = {2014},
+  volume  = {94},
+  pages   = {194--212},
+  doi     = {10.1016/j.isprsjprs.2014.05.005}
+}
+
+@misc{slum2013,
+  author       = {Kotthaus, S. and Smith, T. and Wooster, M. and Grimmond, S.},
+  title        = {Spectral Library of Impervious Urban Materials (Version 1.0)},
+  howpublished = {Datensatz, Zenodo},
+  year         = {2013},
+  doi          = {10.5281/zenodo.4263842}
+}
+
+@article{macdonald1998,
+  author  = {Macdonald, R. W. and Griffiths, R. F. and Hall, D. J.},
+  title   = {An improved method for the estimation of surface roughness of obstacle arrays},
+  journal = {Atmospheric Environment},
+  year    = {1998},
+  volume  = {32},
+  number  = {11},
+  pages   = {1857--1864},
+  doi     = {10.1016/S1352-2310(97)00403-2}
+}
+
+@article{harman2004,
+  author  = {Harman, I. N. and Barlow, J. F. and Belcher, S. E.},
+  title   = {Scalar fluxes from urban street canyons. Part {II}: Model},
+  journal = {Boundary-Layer Meteorology},
+  year    = {2004},
+  volume  = {113},
+  number  = {3},
+  pages   = {387--410},
+  doi     = {10.1007/s10546-004-6205-7}
+}
+
+@article{masson2002,
+  author        = {Masson, V. and Grimmond, C. S. B. and Oke, T. R.},
+  title         = {Evaluation of the {Town Energy Balance} ({TEB}) scheme with direct measurements from dry districts in two cities},
+  journal       = {Journal of Applied Meteorology},
+  year          = {2002},
+  volume        = {41},
+  number        = {10},
+  pages         = {1011--1026},
+  note          = {Verlagsoriginal AMS und offene PALM-/TEB-Implementierungen getrennt als Verfahrensbelege fuehren.},
+  doi           = {10.1175/1520-0450(2002)041<1011:EOTTEB>2.0.CO;2}
+}
+
+@article{noilhan1989,
+  author  = {Noilhan, J. and Planton, S.},
+  title   = {A simple parameterization of land surface processes for meteorological models},
+  journal = {Monthly Weather Review},
+  year    = {1989},
+  volume  = {117},
+  number  = {3},
+  pages   = {536--549},
+  doi     = {10.1175/1520-0493(1989)117<0536:ASPOLS>2.0.CO;2}
+}
+
+@article{jarvis1976,
+  author  = {Jarvis, P. G.},
+  title   = {The interpretation of the variations in leaf water potential and stomatal conductance found in canopies in the field},
+  journal = {Philosophical Transactions of the Royal Society of London. B, Biological Sciences},
+  year    = {1976},
+  volume  = {273},
+  number  = {927},
+  pages   = {593--610},
+  doi     = {10.1098/rstb.1976.0035}
+}
+
+@book{campbell1998,
+  author    = {Campbell, G. S. and Norman, J. M.},
+  title     = {An Introduction to Environmental Biophysics},
+  edition   = {2},
+  publisher = {Springer},
+  address   = {New York},
+  year      = {1998}
+}
+
+@article{grylls2021tree,
+  author        = {Grylls, T. and van Reeuwijk, M.},
+  title         = {Tree model with drag, transpiration, shading and deposition: Identification of cooling regimes and large-eddy simulation},
+  year          = {2021},
+  note          = {Verlagsoriginal geprueft; Baumenergiebilanz ohne explizite Loesung einer Blatttemperatur, ueber Penman-Monteith hergeleitet.},
+  journal       = {Agricultural and Forest Meteorology},
+  volume        = {298--299},
+  pages         = {108288},
+  doi           = {10.1016/j.agrformet.2020.108288}
+}
+
+@misc{jayathissa_rc,
+  author       = {Jayathissa, P.},
+  title        = {5R1C Building Simulation Model ({RC\_BuildingSimulator})},
+  howpublished = {\url{https://github.com/architecture-building-systems/RC_BuildingSimulator}},
+  year         = {2020},
+  note         = {Zitierform nach dibs-computing-core}
+}
+
+@misc{dibs,
+  author        = {Bischof, J. and Knoll, S. and H{\"o}rner, M.},
+  title         = {{DIBS} -- Dynamic ISO Building Simulator},
+  howpublished  = {\url{https://github.com/IWUGERMANY/DibsComputingCore}},
+  note          = {RC-Modell nach vereinfachtem Stundenverfahren ISO 13790:2008; o. J. fuer das fortgeschriebene Software-Repository, keine unbelegte Jahresangabe.}
+}
+
+@misc{dwd_hostrada2024,
+  author       = {{Deutscher Wetterdienst}},
+  title        = {{HOSTRADA} -- High-resolution grids of hourly variables for {Germany}, Version 1.0},
+  howpublished = {\url{https://opendata.dwd.de/climate_environment/CDC/grids_germany/hourly/hostrada/}},
+  year         = {2024},
+  note         = {Veroeffentlicht 2024-01-15; Grundlage aktueller Testreferenzjahre}
+}
+
+@misc{broede_utci_testdata,
+  author        = {Br{\"o}de, P.},
+  title         = {UTCI-Test-Data},
+  howpublished  = {Datensatz, Zenodo},
+  year          = {2021},
+  doi           = {10.5281/zenodo.5503968},
+  note          = {Urheber Peter Broede und Version v1 am Zenodo-Original geprueft; unabhaengige Testdaten fuer UTCI-Approximationen.}
+}
+
+@misc{envimet_59_notes,
+  author        = {{ENVI-met}},
+  title         = {{ENVI-met} updates -- Version 5.9 -- December 2025},
+  howpublished  = {\url{https://help.envi-met.com/en/articles/494838-envi-met-updates-version-5-9-december-2025}},
+  year          = {2025},
+  note          = {Release Notes des Produkts ENVI-met; Aenderung der Wand-Luft-Austauschmethode und Energieerhaltung beschrieben. Keine Austauschgleichung allein aus den Release Notes abgeleitet.}
+}
+
+
+% Ergaenzte Primaerquellen und offene Implementierungen, 2026-11-10
+
+@article{bernard2023urock,
+  author        = {Bernard, J. and Lindberg, F. and Oswald, S.},
+  title         = {URock 2023a: an open-source GIS-based wind model for complex urban settings},
+  journal       = {Geoscientific Model Development},
+  year          = {2023},
+  volume        = {16},
+  pages         = {5703--5727},
+  doi           = {10.5194/gmd-16-5703-2023},
+  note          = {Primaerbeschreibung geprueft: diagnostische Roeckle-Zonen mit anschliessender Massenbilanz; Modell und Pruefdaten doi:10.5281/zenodo.7681245.}
+}
+
+@misc{umep_processing_source,
+  author        = {{UMEP-dev}},
+  title         = {UMEP-processing},
+  howpublished  = {QGIS-Processing-Plugin, Quellcode},
+  url           = {https://github.com/UMEP-dev/UMEP-processing/tree/a7798db1698c29fa5ba667e082e7ad564c20e8e8},
+  urldate       = {2026-11-10},
+  note          = {Commit a7798db1698c29fa5ba667e082e7ad564c20e8e8. SpatialTC, URock und ausgewaehlte SOLWEIG-Physikmodule direkt gelesen. SpatialTC implementiert PET, UTCI und COMFA; nicht nur PET.}
+}
+
+@misc{umep_materialquelle2026,
+  author        = {{UMEP-dev}},
+  title         = {UMEP: SOLWEIG-Referenzklassen und Parameterverwendung},
+  howpublished  = {Quellcode und numerische Klassentabelle},
+  url           = {https://github.com/UMEP-dev/UMEP/tree/0a4b7f97391ac1b9188ee49aa76f078bb3d389de},
+  urldate       = {2026-11-17},
+  note          = {Commit 0a4b7f97391ac1b9188ee49aa76f078bb3d389de. SOLWEIG/landcoverclasses_2016a.txt, SOLWEIG/solweig.py, SOLWEIG/SOLWEIGpython/Tgmaps_v1.py und LICENSE direkt gelesen. Parameterextraktion, keine eigene Modellrechnung oder Validierung.}
+}
+
+@misc{solweig_port_materialquelle2026,
+  author        = {{UMEP-dev}},
+  title         = {SOLWEIG: Materialparameter des experimentellen Ports},
+  howpublished  = {Quellcode und Parameterdatei},
+  url           = {https://github.com/UMEP-dev/solweig/tree/c76dacf48dcdac9decda1353348a68df4789482b},
+  urldate       = {2026-11-17},
+  note          = {Commit c76dacf48dcdac9decda1353348a68df4789482b. pysrc/solweig/data/default_materials.json, Materialleser, Konstanten, Bodentemperatur-Komponenten und LICENSE direkt gelesen. Laut Projektbeschreibung experimenteller kompatibilitaetsorientierter Port, nicht die Referenzimplementierung. Keine eigene Modellrechnung oder Validierung.}
+}
+
+@misc{umep_spatialtc_manual,
+  author        = {{UMEP developers}},
+  title         = {Outdoor Thermal Comfort: Spatial Thermal Comfort},
+  howpublished  = {UMEP Manual},
+  url           = {https://umep-docs.readthedocs.io/en/latest/post_processor/Outdoor%20Thermal%20Comfort%20Spatial%20TC.html},
+  urldate       = {2026-11-10},
+  note          = {Dokumentiert die QGIS-Kette SOLWEIG + URock + SpatialTC. Die Angabe nur PET ist gegenueber dem geprueften Code veraltet.}
+}
+
+@article{karttunen2025slurb,
+  author        = {Karttunen, S. and Sühring, M. and O'Connor, E. and Järvi, L.},
+  title         = {PALM-SLUrb v24.04: a single-layer urban canopy model for the PALM model system -- model description and first evaluation},
+  journal       = {Geoscientific Model Development},
+  year          = {2025},
+  volume        = {18},
+  pages         = {5725--5757},
+  doi           = {10.5194/gmd-18-5725-2025},
+  note          = {Publikationsseite und zugehoeriges Modul im PALM-Quellstand 25.10.1 geprueft; SLUrb und gebaeudeaufloesendes USM unterscheiden.}
+}
+
+@article{nilson1971,
+  author        = {Nilson, T.},
+  title         = {A theoretical analysis of the frequency of gaps in plant stands},
+  journal       = {Agricultural Meteorology},
+  year          = {1971},
+  volume        = {8},
+  pages         = {25--38},
+  doi           = {10.1016/0002-1571(71)90092-6},
+  note          = {Bibliografie und Verlagsabstract geprueft; keine pauschalen Clumping-Werte fuer Stadtbaeume daraus abgeleitet.}
+}
+
+@article{wallenberg2020sw,
+  author        = {Wallenberg, N. and Lindberg, F. and Holmer, B. and Thorsson, S.},
+  title         = {The influence of anisotropic diffuse shortwave radiation on mean radiant temperature in outdoor urban environments},
+  journal       = {Urban Climate},
+  year          = {2020},
+  volume        = {31},
+  pages         = {100589},
+  doi           = {10.1016/j.uclim.2020.100589},
+  note          = {Verlagsoriginal geprueft; Methodenbezug anisotroper Himmel in SOLWEIG.}
+}
+
+@article{wallenberg2023lw,
+  author        = {Wallenberg, N. and Holmer, B. and Lindberg, F. and Rayner, D.},
+  title         = {An anisotropic parameterization scheme for longwave irradiance and its impact on radiant load in urban outdoor settings},
+  journal       = {International Journal of Biometeorology},
+  year          = {2023},
+  volume        = {67},
+  pages         = {633--647},
+  doi           = {10.1007/s00484-023-02441-3},
+  note          = {Original-PDF geprueft; richtungsabhaengige Langwelle von Himmel, Vegetation und Oberflaechen.}
+}
+
+@article{lindberg2016ground,
+  author        = {Lindberg, F. and Onomura, S. and Grimmond, C. S. B.},
+  title         = {Influence of ground surface characteristics on the mean radiant temperature in urban areas},
+  journal       = {International Journal of Biometeorology},
+  year          = {2016},
+  volume        = {60},
+  number        = {9},
+  pages         = {1439--1452},
+  doi           = {10.1007/s00484-016-1135-x},
+  note          = {Autorenfassung im institutionellen Archiv der University of Reading geprueft.}
+}
+
+@misc{energyplus_epw,
+  author        = {{EnergyPlus developers}},
+  title         = {Auxiliary Programs: EnergyPlus Weather File (EPW) Data Dictionary},
+  howpublished  = {EnergyPlus 26.2 documentation},
+  url           = {https://energyplus.readthedocs.io/en/v26.2.0/auxiliary-programs/auxiliary-programs.html},
+  urldate       = {2026-11-10},
+  note          = {Offizielle Formatdokumentation geprueft; Zeitstempel, Strahlungsenergie pro Intervall, Fehlwerte und Metadaten beim Einlesen beachten.}
+}
+
+@misc{microclimc_source,
+  author        = {Maclean, I. M. D.},
+  title         = {microclimc},
+  howpublished  = {R-Paket, Quellcode},
+  url           = {https://github.com/ilyamaclean/microclimc/tree/b28e81ea2dedbd7c4201b65267fbee65a44c4a8b},
+  urldate       = {2026-11-10},
+  note          = {Commit b28e81ea2dedbd7c4201b65267fbee65a44c4a8b. R/code.R direkt gelesen; Thomas-Solver belegt. Numerische Verfahrenswahl getrennt vom stadtklimatischen Anwendungsbereich behandeln.}
+}
+
+@book{allen1998fao56,
+  author        = {Allen, R. G. and Pereira, L. S. and Raes, D. and Smith, M.},
+  title         = {Crop evapotranspiration -- Guidelines for computing crop water requirements},
+  series        = {FAO Irrigation and Drainage Paper 56},
+  year          = {1998},
+  publisher     = {Food and Agriculture Organization of the United Nations},
+  isbn          = {92-5-104219-5},
+  url           = {https://www.fao.org/4/x0490e/x0490e00.htm},
+  note          = {Originalausgabe geprueft; Standard-Referenzgras ist eine definierte Referenzflaeche und keine Messung des jeweiligen Schulrasens.}
+}
+
+% ---------------------------------------------------------------
+% PALM-Planung (Abstimmung 10.11.2026)
+% ---------------------------------------------------------------
+
+@article{krc2026meteo,
+  author        = {Krč, Pavel and Belda, Michal and Bureš, Martin and Eben, Kryštof and Geletič, Jan and Radović, Jelena and Řezníček, Hynek and Resler, Jaroslav},
+  title         = {PALM-meteo 2.8: Processor of PALM meteorological input data},
+  journal       = {Geoscientific Model Development},
+  year          = {2026},
+  volume        = {19},
+  pages         = {4071--4093},
+  doi           = {10.5194/gmd-19-4071-2026},
+  note          = {Titel, Autoren, Seiten und DOI auf der Artikelseite geprueft. Werkzeug fuer meteorologische Eingabedaten; nennt die Urbanmodule nur in der Einleitung. Kein Modulueberblick.}
+}
+
+@article{gehrke2021,
+  author        = {Gehrke, Katrin Frieda and others},
+  title         = {Modeling of land--surface interactions in the {PALM} model system 6.0: land surface model description, first evaluation, and sensitivity to model parameters},
+  journal       = {Geoscientific Model Development},
+  year          = {2021},
+  volume        = {14},
+  doi           = {10.5194/gmd-14-5307-2021},
+  note          = {Titel, Erstautorin und DOI ueber die GMD-Artikelseite geprueft; Seitenbereich und vollstaendige Autorenliste ZU PRUEFEN.}
+}
+
+@misc{palm_docs,
+  author        = {{PALM Developers}},
+  title         = {PALM Model System Documentation},
+  url           = {https://docs.palm-model.com/},
+  note          = {Aus der PALM-Planung uebernommen; Inhalt nicht geprueft (ZU PRUEFEN).}
+}
+
+@misc{palm_trac_tec,
+  author        = {{PALM Developers}},
+  title         = {PALM Trac: Technical documentation},
+  url           = {https://palm.muk.uni-hannover.de/trac/wiki/doc/tec},
+  note          = {Aus der PALM-Planung uebernommen; Inhalt nicht geprueft (ZU PRUEFEN).}
+}
+
+@misc{palm_slurb_docs,
+  author        = {{PALM Developers}},
+  title         = {SLUrb -- Single-layer urban canopy model (PALM Reference)},
+  url           = {https://docs.palm-model.com/latest/Reference/LES_Model/Modules/Surface/SLUrb/},
+  note          = {Aus der PALM-Planung uebernommen; Inhalt nicht geprueft (ZU PRUEFEN). Abgrenzung belegt durch karttunen2025slurb.}
+}
+
+@misc{pmc26_abstracts,
+  author        = {{PALM Model Conference}},
+  title         = {PALM Model Conference 2026 -- Book of abstracts},
+  url           = {https://palm.muk.uni-hannover.de/trac/raw-attachment/wiki/conference/PMC26_boa_v01.pdf},
+  note          = {Konferenz 23.--26.02.2026 in Offenbach. Abstract zur PCM/LSM-Kopplung aus der PALM-Planung uebernommen; Titel, Autoren und Inhalt ZU PRUEFEN.}
+}
+
+% ---------------------------------------------------------------
+% Antrieb aus TRY und idealisierte Initialisierung (11.11.2026)
+% ---------------------------------------------------------------
+
+@article{wienert2013,
+  author        = {Wienert, Uwe and Kreienkamp, Frank and Spekat, Arne and Enke, Wolfgang},
+  title         = {A simple method to estimate the urban heat island intensity in data sets used for the simulation of the thermal behaviour of buildings},
+  journal       = {Meteorologische Zeitschrift},
+  year          = {2013},
+  volume        = {22},
+  number        = {2},
+  pages         = {179--185},
+  doi           = {10.1127/0941-2948/2013/0397},
+  note          = {Angaben im DOAJ-Datensatz geprueft; Aussage: TRY fuer Gebaeudesimulation, repraesentativ fuer etwa 100 km x 100 km, nicht ohne Weiteres auf Stadtgebiete anwendbar.}
+}
+
+@misc{dwd_try_basis_v001,
+  author        = {Kr{\"a}henmann, S. and Walter, A. and Brienen, S. and Imbery, F. and Matzarakis, A.},
+  title         = {Hourly grids of air temperature for Germany (project TRY Advancement), Version V001},
+  howpublished  = {DWD Climate Data Center (CDC)},
+  year          = {2016},
+  doi           = {10.5676/DWD_CDC/TRY_Basis_v001},
+  note          = {Zitierform laut DWD-Datensatzbeschreibung; Basis der Testreferenzjahre 2017, 1 km, 1995--2012.}
+}
+
+@inproceedings{maleki2014,
+  author        = {Maleki, Aida and Kiesel, Kristina and Vuckovic, Milena and Mahdavi, Ardeshir},
+  title         = {Empirical and Computational Issues of Microclimate Simulation},
+  booktitle     = {ICT-EurAsia 2014},
+  series        = {Lecture Notes in Computer Science},
+  volume        = {8407},
+  year          = {2014},
+  pages         = {78--85},
+  url           = {https://link.springer.com/content/pdf/10.1007/978-3-642-55032-4_8.pdf},
+  note          = {Aussage zum 1D-Randmodell von ENVI-met bis 2500 m geprueft; Verlag und DOI am Original ZU PRUEFEN.}
+}
+
+@misc{envimet_v3_config,
+  author        = {{ENVI-met}},
+  title         = {A1. Configuration File: Basic Settings (ENVI-met 3.1 Online-Hilfe)},
+  url           = {https://envi-met.info/documents/onlinehelpv3/hs60.htm},
+  note          = {Anfangstemperatur als potentielle Temperatur fuer alle Schichten und konstanter Bezugswert in 2500 m; Start mit Nullgradient; spezifische Feuchte in 2500 m. Seite gelesen 11.11.2026.}
+}
+
+@misc{envimet_lbc,
+  author        = {{ENVI-met}},
+  title         = {Lateral Boundary Conditions (ENVI-met Knowledge Base)},
+  url           = {https://www.envi-met.info/doku.php?id=kb:lbc},
+  note          = {Mit Simple/Full Forcing sind die Seitenraender immer forced; Profile des 1D-Modells werden in das Hauptmodell kopiert. Seite gelesen 11.11.2026.}
+}
+
+@misc{envimet_support,
+  author        = {{ENVI-met}},
+  title         = {Tutorials \& Forum (Learning Support)},
+  url           = {https://www.envi-met.com/learning-support},
+  note          = {Hinweis: spezifische Feuchte in 2500 m auf etwa 8 g/kg senken, um Instabilitaeten zu vermeiden. Technische FAQ bei abstuerzenden Laeufen: Randbedingungen pruefen, u. a. ob die Windgeschwindigkeit zu niedrig (< 0,8 m/s) oder zu hoch (> 5 m/s) ist; BIO-met: UTCI unter 0,5 m/s nicht berechenbar. Seite gelesen 11.11.2026 und 15.11.2026.}
+}
+
+@misc{arps4_ch6,
+  author        = {{Center for Analysis and Prediction of Storms}},
+  title         = {ARPS Version 4.0 User's Guide, Chapter 6: Theoretical Formulation},
+  url           = {https://arps.caps.ou.edu/download/code/pub/ARPS.docs/ARPS4DOC.PDF/arpsch6.pdf},
+  note          = {Grundzustand horizontal homogen, zeitlich konstant, hydrostatisch; Initialisierung ueber analytische Funktionen oder externe Sondierung. Seite 119 gelesen 11.11.2026.}
+}
+
+@misc{arps_globcst,
+  author        = {{Center for Analysis and Prediction of Storms}},
+  title         = {ARPS source: globcst.inc (initialization control parameters)},
+  url           = {https://twister.caps.ou.edu/ARPS/coding/globcst.inc},
+  note          = {inibasopt: Sondierung, isentrope, isotherme Atmosphaere, konstante statische Stabilitaet. Gelesen 11.11.2026.}
+}
+
+@article{xue2000arps,
+  author        = {Xue, M. and Droegemeier, K. K. and Wong, V.},
+  title         = {The Advanced Regional Prediction System ({ARPS}) -- A multi-scale nonhydrostatic atmospheric simulation and prediction model. Part I: Model dynamics and verification},
+  journal       = {Meteorology and Atmospheric Physics},
+  year          = {2000},
+  note          = {Autoren, Titel, Verlag Springer und Jahr ueber Bibliotheksdatensatz geprueft; Band, Seiten, DOI ZU PRUEFEN.}
+}
+
+@article{xue2003arps,
+  author        = {Xue, Ming and Wang, Donghai and Gao, Jidong and Brewster, Keith and Droegemeier, Kelvin K.},
+  title         = {The Advanced Regional Prediction System ({ARPS}), storm-scale numerical weather prediction and data assimilation},
+  journal       = {Meteorology and Atmospheric Physics},
+  year          = {2003},
+  url           = {https://caps.ou.edu/ARPS/papers/ARPSPaperIII.pdf},
+  note          = {Online veroeffentlicht 21.11.2002 laut PDF; Zeitschrift, Band, Seiten und DOI ZU PRUEFEN. Aussage: ARPS als vollstaendig neues Modell entwickelt.}
+}
+
+@misc{carpenter_arps2wrf,
+  author        = {Carpenter, Jr., Richard L. and Bassett, Gene M.},
+  title         = {A Globally Relocatable Numerical Weather Prediction System Based on {WRF} and {ADAS}},
+  howpublished  = {AMS Conference Paper 14.3},
+  url           = {https://ams.confex.com/ams/pdfpapers/73106.pdf},
+  note          = {ARPS2WRF: ADAS und weitere ARPS-Analysekomponenten zur WRF-Initialisierung. Tagung und Jahr ZU PRUEFEN.}
+}
+
+@misc{wrf_ideal,
+  author        = {{NCAR MMM}},
+  title         = {WRF Users' Guide: Idealized Case Initialization},
+  url           = {https://www2.mmm.ucar.edu/wrf/site/_sources/users_guide/idealized.rst.txt},
+  note          = {Idealisierte Faelle starten aus einer mitgelieferten Sondierung; Grundzustand aus der Sondierung ohne Feuchte. Gelesen 11.11.2026.}
+}
+
+@techreport{klimprax2017,
+  author        = {{Deutscher Wetterdienst}},
+  title         = {KLIMPRAX AP3: Klimaanalyse und -projektion fuer das erweiterte Stadtgebiet Wiesbaden und Mainz, Abschlussbericht},
+  institution   = {Hessisches Landesamt fuer Naturschutz, Umwelt und Geologie / Deutscher Wetterdienst},
+  year          = {2017},
+  url           = {https://www.hlnug.de/fileadmin/dokumente/klima/klimprax/KLIMPRAXStadtklima2019/KLIMPRAX-AP3_Abschlussbericht-Endversion_19072017-reduziert_.pdf},
+  note          = {MUKLIMO_3: 3D-Modelloberrand 1500 m, 1D-Vorschaltmodell; Quadermethode mit 16 Simulationen und mindestens 30-jaehriger Tagesreihe. Kapitel 4--6 gelesen; Anhang B.3 nicht gelesen; Autorenschaft im Einzelnen ZU PRUEFEN.}
+}
+
+@article{glocke2025,
+  author        = {Glocke, Patricia and Holst, Christopher C. and Khan, Basit and Benz, Susanne A.},
+  title         = {Assessing coupling between soil temperature and potential air temperature using {PALM-4U}: implications for idealized scenarios},
+  journal       = {Earth System Dynamics},
+  year          = {2025},
+  volume        = {16},
+  number        = {1},
+  pages         = {55--74},
+  doi           = {10.5194/esd-16-55-2025},
+  note          = {Autoren laut Artikelseite (DOAJ listet Khan doppelt). Setup Abschnitt 2.4: 500 x 500 m bei 10 m, 50 Schichten, Oberrand 670 m, Profile aus WRF, Clear-Sky, kein dynamischer Treiber; zyklisch gegen Dirichlet/Radiation.}
+}
+
+@misc{loprieno2026egu,
+  author        = {Loprieno, Leo Luca and Hoffmann, Peter and Fritz, Sabine and Sillmann, Jana},
+  title         = {Can measurement and reanalysis data act as suitable forcing data for neighborhood-level {PALM-4U} simulations?},
+  howpublished  = {EGU General Assembly 2026, Abstract EGU26-11487},
+  year          = {2026},
+  url           = {https://meetingorganizer.copernicus.org/EGU26/EGU26-11487.html},
+  note          = {Drei Anfangsprofile: Wettermast Hamburg + CERRA + ERA5; CERRA + ERA5; nur ERA5. Ergebnisse im Abstract nicht angegeben.}
+}
+@article{hellsten2021,
+  author        = {Hellsten, Antti and Ketelsen, Klaus and Sühring, Matthias and Auvinen, Mikko and Maronga, Björn and Knigge, Christoph and Barmpas, Fotios and Tsegas, Georgios and Moussiopoulos, Nicolas and Raasch, Siegfried},
+  title         = {A nested multi-scale system implemented in the large-eddy simulation model {PALM} model system 6.0},
+  journal       = {Geoscientific Model Development},
+  year          = {2021},
+  volume        = {14},
+  number        = {6},
+  pages         = {3185--3214},
+  doi           = {10.5194/gmd-14-3185-2021},
+  url           = {https://gmd.copernicus.org/articles/14/3185/2021/},
+  note          = {Geprueft 2026-11-11 an Artikelseite und PDF-Kopf. Einleitung: vertikale Ausdehnung der LES-Domain soll mit der ABL-Hoehe skalieren, horizontale ueber mehrere ABL-Hoehen; Kurzfassung: Nesting spart bis zu 80 Prozent CPU-Zeit gegenueber feinen Referenzlaeufen. Verweist auf Huq et al. 2019 (rein vertikales Nesting).}
+}
+@article{khan2025wes,
+  author        = {Khan, Mehtab Ahmed and Allaerts, Dries and Watson, Simon J. and Churchfield, Matthew J.},
+  title         = {Investigating the relationship between simulation parameters and flow variables in simulating atmospheric gravity waves for wind energy applications},
+  journal       = {Wind Energy Science},
+  year          = {2025},
+  volume        = {10},
+  pages         = {1167--1185},
+  doi           = {10.5194/wes-10-1167-2025},
+  url           = {https://wes.copernicus.org/articles/10/1167/2025/},
+  note          = {Geprueft 2026-11-11 an Artikelseite, NREL-PDF und TU-Delft-Repositorium. Von der PALM-Doku (rayleigh_damping_factor) als Empfehlung fuer Rayleigh-Daempfung genannt: Daempfungskoeffizient normiert mit Brunt-Vaeisaelae-Frequenz zwischen 1 und 10, Schichtdicke mindestens eine effektive vertikale Wellenlaenge. Nur linear geschichtet, ohne Inversion; Windpark-Kontext.}
+}
+@article{gronemeier2017,
+  author        = {Gronemeier, Tobias and Raasch, Siegfried and Ng, Edward},
+  title         = {Effects of Unstable Stratification on Ventilation in Hong Kong},
+  journal       = {Atmosphere},
+  year          = {2017},
+  volume        = {8},
+  number        = {9},
+  pages         = {168},
+  doi           = {10.3390/atmos8090168},
+  note          = {Angaben aus der Literaturliste der PALM-Doku (Reference/Boundary_Conditions.md, Commit d0c15822); Artikelseite nicht aufgerufen (ZU PRUEFEN). Dort zitiert fuer x_recycle in der Groessenordnung 1000 m bei schwachem Wind und grosser Stadtdomain.}
+}
+@misc{palm_src_docs_25_10,
+  author        = {{PALM Developers}},
+  title         = {PALM model system 25.10.1, mitgelieferte Dokumentation (packages/palm/model/docs/content) und Quellcode},
+  year          = {2025},
+  note          = {Gelesener Quellstand, Commit d0c15822d0c60a665445286b3036ac04eef7a3d6 (git get-tar-commit-id). Zitierte Dateien sind in docs/palm/methode-les-tagesgang.md mit Pfad angegeben. Kein Teil des Repos (GPLv3).}
+}
+@article{kadasch2021,
+  author        = {Kadasch, Eckhard and Sühring, Matthias and Gronemeier, Tobias and Raasch, Siegfried},
+  title         = {Mesoscale nesting interface of the {PALM} model system 6.0},
+  journal       = {Geoscientific Model Development},
+  year          = {2021},
+  volume        = {14},
+  number        = {9},
+  pages         = {5435--5465},
+  doi           = {10.5194/gmd-14-5435-2021},
+  url           = {https://gmd.copernicus.org/articles/14/5435/2021/},
+  note          = {Geprueft 2026-11-11 an Artikelseite und PDF-Kopf. Offline-Nesting (dynamischer Treiber) mit synthetischer Turbulenz; semi-idealisierter Benchmark eines konvektiven Tages, Antrieb aus COSMO. Quelle der Vorlaufformel d = 2 u_h z_i / w* im PALM-Guide.}
+}
+@article{batchvarova1991,
+  author        = {Batchvarova, Ekaterina and Gryning, Sven-Erik},
+  title         = {Applied model for the growth of the daytime mixed layer},
+  journal       = {Boundary-Layer Meteorology},
+  year          = {1991},
+  volume        = {56},
+  number        = {3},
+  pages         = {261--274},
+  doi           = {10.1007/BF00120423},
+  url           = {https://link.springer.com/article/10.1007/BF00120423},
+  note          = {Geprueft 2026-11-11 an Springer-Seite und DTU-Orbit. Slab-Modell fuer die Hoehe der Mischungsschicht; braucht Schubspannungsgeschwindigkeit, kinematischen Waermestrom am Boden und den Gradienten der potentiellen Temperatur in der freien Atmosphaere (laut Folgeartikel 1994).}
+}
+@article{holzworth1964,
+  author        = {Holzworth, George C.},
+  title         = {Estimates of mean maximum mixing depths in the contiguous {United States}},
+  journal       = {Monthly Weather Review},
+  year          = {1964},
+  volume        = {92},
+  number        = {5},
+  pages         = {235--242},
+  note          = {Band und Seiten aus Literaturlisten (Hsu 1979, Seidel et al. 2010) und Scilit; Artikelseite und DOI nicht geprueft (ZU PRUEFEN). Parcel-Methode: Mischungshoehe als Schnitt der Trockenadiabate durch die Bodentemperatur mit dem Morgenprofil.}
+}
+@book{vila2015class,
+  author        = {Vilà-Guerau de Arellano, Jordi and van Heerwaarden, Chiel C. and van Stratum, Bart J. H. and van den Dries, Kees},
+  title         = {Atmospheric Boundary Layer: Integrating Air Chemistry and Land Interactions},
+  publisher     = {Cambridge University Press},
+  year          = {2015},
+  url           = {https://classmodel.github.io/},
+  note          = {Autoren, Titel, Verlag und Jahr an den Kapitelseiten von Cambridge Core geprueft; Seitenzahl und DOI des Buches nicht geprueft (ZU PRUEFEN). Begleitet das Mischungsschichtmodell CLASS (Python-Version github.com/classmodel/modelpy; Web-Version classmodel/class-web, GPL-3.0).}
+}
+@article{wouters2019class4gl,
+  author        = {Wouters, Hendrik and Petrova, Irina Y. and van Heerwaarden, Chiel C. and Vilà-Guerau de Arellano, Jordi and Teuling, Adriaan J. and Meulenberg, Vicky and Santanello, Joseph A. and Miralles, Diego G.},
+  title         = {Atmospheric boundary layer dynamics from balloon soundings worldwide: {CLASS4GL} v1.0},
+  journal       = {Geoscientific Model Development},
+  year          = {2019},
+  volume        = {12},
+  number        = {5},
+  pages         = {2139--2153},
+  url           = {https://gmd.copernicus.org/articles/12/2139/2019/},
+  note          = {Autoren, Band und Startseite an der Artikelseite geprueft; Endseite und DOI nicht geprueft (ZU PRUEFEN). Globale Validierung von CLASS gegen Radiosonden: Bias 10,1 m/h fuer die Hoehe der Mischungsschicht.}
+}
+@techreport{franke2007cost,
+  author        = {Franke, Jörg and Hellsten, Antti and Schlünzen, K. Heinke and Carissimo, Bertrand},
+  title         = {Best Practice Guideline for the {CFD} Simulation of Flows in the Urban Environment},
+  institution   = {COST Action 732: Quality Assurance and Improvement of Microscale Meteorological Models},
+  year          = {2007},
+  note          = {Originaldokument nicht gelesen (ZU PRUEFEN: Verlag/Ort, ISBN, URL). Aussagen nur ueber Sekundaerquellen belegt: Oberrand mindestens 5 Hmax ueber dem hoechsten Gebaeude (FAIRMODE WG4, fairmode_wg4); Abstaende 5H luv, 15H lee, 5H seitlich und Blockierungsgrad unter 3 Prozent (Franke et al. 2007, zitiert in einer Studie zur Domaingroesse, PMC8066405). Zusammenfassung: Franke et al. 2011, Int. J. Environment and Pollution (Inderscience).}
+}
+@article{tominaga2008aij,
+  author        = {Tominaga, Yoshihide and Mochida, Akashi and Yoshie, Ryuichiro and Kataoka, Hiroto and Nozu, Tsuyoshi and Yoshikawa, Masaru and Shirasawa, Taichi},
+  title         = {{AIJ} guidelines for practical applications of {CFD} to pedestrian wind environment around buildings},
+  journal       = {Journal of Wind Engineering and Industrial Aerodynamics},
+  year          = {2008},
+  volume        = {96},
+  number        = {10-11},
+  pages         = {1749--1761},
+  doi           = {10.1016/j.jweia.2008.02.058},
+  note          = {Autoren, Band, Seiten und DOI ueber Peeref und Bibliothekskatalog geprueft; Volltext auszugsweise (Universitaet Lothringen). Blockierungsgrad unter 3 Prozent; bei Einbeziehung der Umgebung soll die Hoehe der Domain der Grenzschichthoehe entsprechen; Oberrand 5H oder mehr laut Sekundaerquellen.}
+}
+@misc{envimet_kb05,
+  author        = {{ENVI-met}},
+  title         = {{KB05}: Total Model Height},
+  howpublished  = {ENVI-met Online-Hilfe Version 3},
+  url           = {https://envi-met.info/documents/onlinehelpv3/hs780.htm},
+  note          = {Geprueft 2026-11-11 (Suchergebnis). Faustregel: Modellhoehe mindestens doppelt so hoch wie die hoechste Struktur und mindestens 30 m; der Oberrand wirkt als Sperre fuer vertikale Stroemung. Telescoping erst oberhalb des hoechsten Gebaeudes (ENVI-met Learning Support).}
+}
+@techreport{fairmode_wg4,
+  author        = {Martín, Fernando and Santiago, José Luis and Sousa, Jorge and others},
+  title         = {Best practice guidelines for air quality modelling at microscale for regulatory purposes},
+  institution   = {FAIRMODE Working Group 4},
+  note          = {Version 1.1. URL: https://knowledge4policy.ec.europa.eu/sites/default/files/WG4_air_quality_modelling_microscale_guidance_document_v1.1.pdf. Jahr und vollstaendige Autorenliste nicht geprueft (ZU PRUEFEN). Gibt die COST-732-Regel wieder: Domain mindestens 5 Hmax hoeher als das hoechste Gebaeude.}
+}
+@article{zheng2021les,
+  author        = {Zheng, Xing and Montazeri, Hamid and Blocken, Bert},
+  title         = {Large-eddy simulation of pollutant dispersion in generic urban street canyons: Guidelines for domain size},
+  journal       = {Journal of Wind Engineering and Industrial Aerodynamics},
+  year          = {2021},
+  volume        = {211},
+  pages         = {104527},
+  doi           = {10.1016/j.jweia.2021.104527},
+  note          = {Geprueft 2026-11-11 an Forschungsportal Heriot-Watt (Abstract), X-MOL (DOI, Datum) und Bibliothekskatalog (Band). LES einer 2,5D-Strassenschlucht, quer periodisch: Mindestbreite 2,5H; empfohlen Hoehe 7,5H, luv 5H, lee 10H (H = Dachhoehe).}
+}
+@article{grylls2020,
+  author        = {Grylls, Tom and Suter, Ivo and van Reeuwijk, Maarten},
+  title         = {Steady-State Large-Eddy Simulations of Convective and Stable Urban Boundary Layers},
+  journal       = {Boundary-Layer Meteorology},
+  year          = {2020},
+  volume        = {175},
+  pages         = {309--341},
+  doi           = {10.1007/s10546-020-00508-x},
+  note          = {Geprueft 2026-11-11 an der Springer-Seite (PDF-Kopf). Konvektiv: Wird die Grenzschicht durch den Oberrand auf h/5 bzw. h/10 gedeckelt, sinkt die turbulente kinetische Energie um bis zu 61 bzw. 44 Prozent.}
+}
+
+@misc{palm_csd_25_10,
+  author       = {{PALM Developers}},
+  title        = {palm\_csd -- PALM create static driver, mitgeliefert mit PALM 25.10.1 (packages/static\_driver/palm\_csd)},
+  year         = {2025},
+  note         = {Gelesener Quellstand, Commit d0c15822: palm_csd/vegetation.py (CanopyGenerator.generate_tree, add_tree_to_3d_fields, Tree.shape), data/tree_defaults.csv (Kopf: Kronendurchmesser, Hoehe, Stammdurchmesser aus Berliner Baumstatistik; LAI, Kronenverhaeltnis, Profilparameter als 'missing' markiert), docs/vegetation.md. GPLv3, nicht Teil des Repos.}
+}
+@article{heldens2020,
+  author       = {Heldens, Wieke and Burmeister, Cornelia and Kanani-S{\"u}hring, Farah and Maronga, Bj{\"o}rn and Pavlik, Dirk and S{\"u}hring, Matthias and Zeidler, Julian and Esch, Thomas},
+  title        = {Geospatial input data for the {PALM} model system 6.0: model requirements, data sources and processing},
+  journal      = {Geoscientific Model Development},
+  year         = {2020},
+  volume       = {13},
+  pages        = {5833--5873},
+  doi          = {10.5194/gmd-13-5833-2020},
+  note         = {Bibliografische Angaben geprueft 2026-11-11 (DLR elib, GMD-Artikelseite). Von palm_csd docs/vegetation.md fuer die Einzelbaumparameter zitiert; Inhalt der Baumformen im Artikel ZU PRUEFEN}
+}
+@article{markkanen2003,
+  author       = {Markkanen, Tiina and Rannik, {\"U}llar and Marcolla, Barbara and Cescatti, Alessandro and Vesala, Timo},
+  title        = {Footprints and fetches for fluxes over forest canopies with varying structure and density},
+  journal      = {Boundary-Layer Meteorology},
+  year         = {2003},
+  volume       = {106},
+  number       = {3},
+  pages        = {437--459},
+  doi          = {10.1023/A:1021261606719},
+  note         = {Bibliografische Angaben geprueft 2026-11-11 (openpub.fmach.it). LAD-Profil 'Metal2003' in palm_csd; Vornamen Marcolla/Cescatti ZU PRUEFEN}
+}
+@article{lalic2004,
+  author       = {Lalic, Branislava and Mihailovic, Dragutin T.},
+  title        = {An empirical relation describing leaf-area density inside the forest for environmental modeling},
+  journal      = {Journal of Applied Meteorology},
+  year         = {2004},
+  volume       = {43},
+  number       = {4},
+  pages        = {641--645},
+  doi          = {10.1175/1520-0450(2004)043<0641:AERDLD>2.0.CO;2},
+  note         = {Bibliografische Angaben geprueft 2026-11-11 (eNauka). LAD-Profil 'LM2004' in palm_csd, auch fuer Einzelbaeume (add_tree_to_3d_fields)}
+}
+@inproceedings{winkler2024palm4ugui,
+  author       = {Winkler, Matthias and Stadler, Sebastian and Radon, Jan and Henning, Johanna},
+  title        = {{PALM-4U GUI}: A cloud based user-friendly graphical user interface for the urban climate model {PALM-4U}},
+  booktitle    = {Proceedings of Building Simulation 2023: 18th Conference of IBPSA},
+  address      = {Shanghai},
+  pages        = {1231--1238},
+  year         = {2023},
+  doi          = {10.26868/25222708.2023.1670},
+  url          = {https://publications.ibpsa.org/conference/paper/?id=bs2023_1670},
+  urldate      = {2026-11-14},
+  note         = {Original-PDF bs2023_1670.pdf erneut gelesen: Introduction, Functionalities, Results und Conclusion, insbesondere PDF-S. 1, 2--4, 6--8. Gedruckte Seitenzählung 1231--1238 berichtigt. Evaluation des Stands Dezember 2022 und sieben Partnerstudien; keine Prüfung heutigen Cloudbetriebs. Metadatenjahr 2023 beibehalten.}
+}
+@misc{palm4u_gui_repo,
+  author       = {{Fraunhofer-Institut für Bauphysik IBP}},
+  title        = {palm4u\_gui (Quellcode der PALM-4U GUI)},
+  howpublished = {GitLab-Repository, Fraunhofer GitLab Community, angelegt 7. September 2023, Lizenz GNU AGPLv3},
+  url          = {https://gitlab.cc-asp.fraunhofer.de/palm_gui/palm4u_gui},
+  urldate      = {2026-11-14},
+  note         = {Nachprüfung 14.11.2026 ab 13:04 UTC: Repository, GitLab-Projekt-API und rohe README main/master per HTTP versucht; jeweils curl-Fehler 28 nach sechs Sekunden Verbindungszeitlimit, keine HTTP-Antwort. Daher nicht als aktuell öffentlich beziehbare PALM-25-Alternative gezählt. Aktueller Code, Version und Wartungsstand bleiben ungeprüft; keine globale Abschaltung daraus abgeleitet.}
+}
+@misc{palm4u_gui_handbuch,
+  author       = {{Fraunhofer-Institut für Bauphysik IBP}},
+  title        = {{PALM-4U GUI} Handbuch},
+  howpublished = {Online-Handbuch (deutsch)},
+  url          = {https://palm_gui.pages.fraunhofer.de/palmgui_handbuch/},
+  urldate      = {2026-11-14},
+  note         = {Erneuter öffentlicher HTTP-Abruf 14.11.2026: curl-Fehler 28 nach sechs Sekunden Verbindungszeitlimit, keine HTTP-Antwort. Aktueller Inhalt und Installation nicht geprüft. Frühere Suchnachweise ersetzen keinen heutigen Zugang.}
+}
+@misc{palm4u_kb_lokal,
+  author       = {{ProPolis / PALM-4U Support}},
+  title        = {Wie kann ich die {PALM-4U GUI} für lokale Simulationen nutzen?},
+  howpublished = {PALM-4U Knowledge Base, veröffentlicht 20. Februar 2025},
+  year         = {2025},
+  url          = {https://www.palm-4u-support.uc2-propolis.de/help/de-de/27-simulationen/49-wie-kann-ich-die-palm-4u-gui-fur-lokale-simulationen-nutzen},
+  urldate      = {2026-11-14},
+  note         = {Originalseite vollständig gelesen: Schritte 1--5, veröffentlicht 20.02.2025. Eingaben exportierbar für lokale PALM-Rechnung; lokale Ergebnisse können nicht in die Cloud-GUI zum Postprocessing zurückgeladen werden. Fortgeltung für OASITY nicht praktisch geprüft.}
+}
+@misc{palm4u_hub,
+  author       = {{Climate Service Center Germany (GERICS)} and {Fraunhofer-Institut für Bauphysik IBP}},
+  title        = {{PALM-4U Hub}},
+  howpublished = {Webseite (laut Seite im Aufbau)},
+  url          = {https://www.palm-4u-hub.de/},
+  urldate      = {2026-11-14},
+  note         = {Originalseite erneut gelesen: Under-construction-Hinweis und Platzhalter für Rechenzeitantrag; keine aktuelle Nutzungs-/Wartungserhebung. Neueres OASITY-Angebot getrennt recherchiert; aus dem Hub allein keine Einstellung der GUI abgeleitet.}
+}
+@misc{fraunhofer2023palm4u,
+  author       = {{Fraunhofer-Institut für Bauphysik IBP}},
+  title        = {Simulationsmodell gegen den Klimakollaps},
+  howpublished = {Forschung Kompakt, Pressemitteilung, 1. August 2023},
+  year         = {2023},
+  url          = {https://www.fraunhofer.de/content/dam/zv/de/presse-medien/2023/august/ibp-simulationsmodell-gegen-den-klimakollaps.pdf},
+  urldate      = {2026-11-11},
+  note         = {Gelesen 2026-11-11. PALM-4U GUI: cloudbasiert, voreingestellte meteorologische Randbedingungen, Expertenmodus, Schulungsangebot. Keine Angabe zur Lizenz}
+}
+@misc{winkler2024zka,
+  author       = {Winkler, Matthias},
+  title        = {{PALM 4U} -- Digitales Stadtklimamodell für Kommunen (Stadtklima im Wandel)},
+  howpublished = {Vortragsfolien, ZKA Spotlight, Zentrum KlimaAnpassung, 6. März 2024},
+  year         = {2024},
+  url          = {https://zentrum-klimaanpassung.de/media/1137/download},
+  urldate      = {2026-11-11},
+  note         = {Gelesen 2026-11-11. Funktionen der PALM-4U GUI, Betrieb auf Microsoft Azure durch GERICS, Konto auf Anfrage, Stand Maerz 2024 nur Erstellung von Eingabedaten freigeschaltet; als Open Source bezeichnet ohne Lizenzangabe}
+}
+@misc{steuri2025icuc,
+  author       = {Steuri, Bettina and Cortekar, J{\"o}rg and Teichmann, Claas and Schubert-Frisius, Martina and Schmidt, Laura},
+  title        = {Advancing Societal Engagement in Urban Climate Adaptation: The Co-Development and Operationalization of {PALM-4U}},
+  howpublished = {Abstract ICUC12-691, 12th International Conference on Urban Climate, Rotterdam, 7--11 July 2025},
+  year         = {2025},
+  doi          = {10.5194/icuc12-691},
+  url          = {https://meetingorganizer.copernicus.org/ICUC12/ICUC12-691.html},
+  urldate      = {2026-11-11},
+  note         = {Gelesen 2026-11-11 (Abstract). GERICS: Strategien fuer den Uebergang von PALM-4U zu Software-as-a-Service nach der Foerderung; Ergebnis nicht beschrieben}
+}
+@article{vogel2025sandypalm,
+  author       = {Vogel, Julian and Stadler, Sebastian and Chockalingam, Ganesh and Afshari, Afshin and Henning, Johanna and Winkler, Matthias},
+  title        = {{SanDyPALM} v1.0: static and dynamic drivers for the {PALM} model to facilitate urban microclimate simulations},
+  journal      = {Geoscientific Model Development},
+  year         = {2025},
+  volume       = {18},
+  number       = {18},
+  pages        = {6063--6094},
+  doi          = {10.5194/gmd-18-6063-2025},
+  url          = {https://gmd.copernicus.org/articles/18/6063/2025/},
+  urldate      = {2026-11-14},
+  note         = {Originalvolltext erneut geprüft: Abschnitte 1, 2.3, 3 und 4 sowie Codeverfügbarkeit. Kommandozeilen-/IDE-Werkzeuge für statische und dynamische Treiber; vier Aufbereitungen eines Berliner Falls. Aktuelles GitLab beim Abruf nicht erreichbar; Archivmetadaten und Inhaltsverzeichnis geprüft, Code-/Betriebsprüfung offen.}
+}
+@software{sandypalm_zenodo,
+  author       = {Vogel, Julian and Stadler, Sebastian and Chockalingam, Ganesh},
+  title        = {{SanDyPALM} Code Repository},
+  version      = {1.0.0},
+  year         = {2025},
+  publisher    = {Zenodo},
+  doi          = {10.5281/zenodo.14772519},
+  url          = {https://zenodo.org/records/14772519},
+  urldate      = {2026-11-14},
+  note         = {Metadaten und ZIP-Inhaltsverzeichnis erneut geprüft: Version 1.0.0 vom 06.02.2025, 188,1 MB; API-Lizenzkennung apgl-v3. Selektiver Zugriff auf Archivdateien nicht erfolgreich; keine aktuelle Code- oder Installationsprüfung behauptet. Archivstatus Active ist Anbieter-Metadatum, kein Wartungsnachweis.}
+}
+@article{lin2024geo4palm,
+  author       = {Lin, Dongqi and Zhang, Jiawei and Khan, Basit and Katurji, Marwan and Revell, Laura E.},
+  title        = {{GEO4PALM} v1.1: an open-source geospatial data processing toolkit for the {PALM} model system},
+  journal      = {Geoscientific Model Development},
+  year         = {2024},
+  volume       = {17},
+  pages        = {815--845},
+  url          = {https://gmd.copernicus.org/articles/17/815/2024/},
+  urldate      = {2026-11-14},
+  note         = {Originalartikel, insbesondere Abstract und Abschnitte 2--3, sowie aktuelle öffentliche Code-/Metadatenquellen geprüft. DOI und Seitenende am Original ergänzt. HEAD am 14.11.2026: 782807ec836500fa465dd002fc32a05bbba727a5 vom 24.11.2025. Selektive statische Codeprüfung, kein Betrieb und keine Adoptionsstudie; siehe geo4palm_code2026.},
+  doi = {10.5194/gmd-17-815-2024}
+}
+
+@techreport{johra2021,
+  author      = {Johra, Hicham},
+  title       = {Thermal properties of building materials -- Review and database},
+  institution = {Department of the Built Environment, Aalborg University},
+  type        = {DCE Technical Reports},
+  number      = {289},
+  year        = {2021},
+  doi         = {10.54337/aau456230861},
+  note        = {Lizenz CC BY-SA 4.0 (Titelblatt des PDF). Datensatz Appendix\_data\_thermal\_properties\_building\_materials\_2021.xlsx, Blaetter Data und References gelesen; Werte dort mit Primaerquelle (u. a. ISO 12524:2000, IEA EBC Annex 14)}
+}
+
+@misc{hwsd2012,
+  author       = {{FAO/IIASA/ISRIC/ISS-CAS/JRC}},
+  title        = {Harmonized World Soil Database (version 1.21)},
+  year         = {2012},
+  howpublished = {FAO, Rom, und IIASA, Laxenburg; Datensatzseite Topsoil Textural Class bei UNEP},
+  url          = {https://wesr-search.unep.org/ckan/dataset/mapx-topsoil-textural-class},
+  urldate      = {2026-11-12},
+  note         = {Definition der Texturklassen coarse (unter 18 \% Ton, ueber 65 \% Sand), medium, fine auf der UNEP-Seite gelesen; HWSD selbst nicht geoeffnet}
+}
+
+@misc{seai_deap,
+  author       = {{Sustainable Energy Authority of Ireland}},
+  title        = {DEAP Guide: Thermal conductivity},
+  howpublished = {Webseite},
+  url          = {https://deapguide.seai.ie/fabric/heat-loss-u-value/thermal-conductivity},
+  urldate      = {2026-11-12},
+  note         = {Tabelle Dichte und Waermeleitfaehigkeit; als Quellen genannt TGD L (2022), CIBSE Guide A, IS EN ISO 10456. Gelesen: clay tiles, fibre cement slates, felt bitumen layers}
+}
+
+@misc{nathers_accurate,
+  author       = {{Nationwide House Energy Rating Scheme (NatHERS)}},
+  title        = {AccuRate Materials},
+  year         = {2024},
+  howpublished = {PDF, Stand 01.08.2024},
+  url          = {https://nathers.gov.au/sites/default/files/2024-08/AccuRate_Materials%2020240801.pdf},
+  urldate      = {2026-11-12},
+  note         = {Gelesen: Waermekapazitaet fibre-cement sheet (compressed) 1680 kJ/(m3 K)}
+}
+
+@misc{iesve_tabelle6,
+  author       = {{Integrated Environmental Solutions}},
+  title        = {Table 6: Thermal conductivity, specific heat capacity and density},
+  howpublished = {IES VE 2026, Online-Hilfe},
+  url          = {https://help.iesve.com/ve2026/table_6_thermal_conductivity__specific_heat_capacity_and_density.htm},
+  urldate      = {2026-11-12},
+  note         = {Gelesen: stone chippings (0,96 W/(m K), 1000 J/(kg K), 1800 kg/m3); Primaerquelle der Tabelle nicht angegeben}
+}
+
+@misc{ibo_abdichtungen,
+  author       = {{IBO -- {\"O}sterreichisches Institut f{\"u}r Bauen und {\"O}kologie}},
+  title        = {Abdichtungen, Beschichtungen, Folien},
+  year         = {2013},
+  howpublished = {Tabelle der IBO-Baustoffdaten (PDF)},
+  url          = {https://www.ibo.at/fileadmin/ibo/materialoekologie/abdichtungen2013.pdf},
+  urldate      = {2026-11-12},
+  note         = {Gelesen: Polymerbitumen-Dichtungsbahn 1100 kg/m3, 0,17 W/(m K); Bitumenpappe 1100 kg/m3, 0,23 W/(m K)}
+}
+
+@misc{fsri_dachpappe,
+  author       = {{UL Fire Safety Research Institute}},
+  title        = {Roof Felt Underlayment},
+  howpublished = {Materials and Products Database},
+  url          = {https://materials.fsri.org/materialdetail/roof-felt-underlayment},
+  urldate      = {2026-11-12},
+  note         = {Messwerte an 1 mm Dachpappe (mit Bitumen getraenkte Papier- oder Glasvliesbahn): 699 kg/m3; spezifische Waerme trocken 1496 J/(kg K) bei 20 C. Lizenz auf der Seite nicht angegeben; nur als Vergleich genutzt}
+}
+
+@misc{ubakus_bitumen,
+  author       = {{ubakus.de}},
+  title        = {U-Wert-Rechner, Baustoff ``Dichtbahn, Bitumen''},
+  howpublished = {Baustoffdatenbank im U-Wert-Rechner, Kategorie Dichtbahnen, Folien},
+  url          = {https://www.ubakus.de/u-wert-rechner/},
+  urldate      = {2026-11-12},
+  note         = {Im Rechner gelesen: 0,23 W/(m K), 1100 kg/m3, 1000 J/(kg K), Emissionsgrad 0,9, mu 50000; Angabe ``Technische Daten gemaess DIN EN ISO 10456:2010-05''; Datensatz zuletzt am 7.12.2013 bearbeitet}
+}
+
+@misc{gmodg_anlage2,
+  author       = {{Bundesrepublik Deutschland}},
+  title        = {Geb{\"a}udeenergiegesetz ({GEG}), Anlage 2: Technische Ausf{\"u}hrung des Referenzgeb{\"a}udes (Nichtwohngeb{\"a}ude)},
+  howpublished = {gesetze-im-internet.de},
+  url          = {https://www.gesetze-im-internet.de/geg/anlage_2.html},
+  urldate      = {2026-11-12},
+  note         = {Gelesen: Nr. 1.4 Dach U = 0,20 W/(m2 K) (Raum-Solltemperatur >= 19 C); Nr. 1.1 Aussenwand U = 0,28 W/(m2 K) laut Wiedergaben bei lxgesetze.de und buzer.de; dort heisst das Gesetz inzwischen Gebaeudemodernisierungsgesetz (GModG)}
+}
+
+@misc{iio2014,
+  author       = {Iio, A. and Ito, A.},
+  title        = {A Global Database of Field-observed Leaf Area Index in Woody Plant Species, 1932--2011},
+  year         = {2014},
+  howpublished = {Data set, Oak Ridge National Laboratory Distributed Active Archive Center (ORNL DAAC)},
+  doi          = {10.3334/ORNLDAAC/1231},
+  note         = {Zitierangabe und DOI aus der Datensatzbeschreibung LAI\_Woody\_Plants.pdf; ausgewertet: LAI\_Woody\_Plants\_Database.csv, Spalten Total\_LAI\_HSA (sonst Overstory\_LAI\_HSA), sommergruene Laubbaeume in Europa}
+}
+
+
+@misc{osm_overpass2026,
+  author       = {{OpenStreetMap contributors}},
+  title        = {OpenStreetMap, Gebäude im Gebiet Liebigstraße Marburg},
+  howpublished = {Abfrage über die Overpass-API},
+  url          = {https://overpass-api.de/api/interpreter},
+  urldate      = {2026-11-12},
+  note         = {Abfrage aller Wege mit Schlüssel building im Rechteck 50,8039 N 8,7652 E bis 50,8056 N 8,7700 E, Ausgabe mit Geometrie; 115 Gebäude; Daten unter ODbL}
+}
+
+@article{ammoneit2019modellierkompetenz,
+  author       = {Ammoneit, Rieke and Reudenbach, Christoph and Turek, Andreas and Nauß, Thomas and Peter, Carina},
+  title        = {Geographische Modellierkompetenz – Modellierung von Raum konzeptualisieren},
+  journal      = {GW-Unterricht},
+  year         = {2019},
+  number       = {156},
+  pages        = {19--29},
+  doi          = {10.1553/gw-unterricht156s19},
+  url          = {https://austriaca.at/0xc1aa5572_0x003b1ef9.pdf},
+  urldate      = {2026-11-14},
+  note         = {Originalvolltext geprüft, insbesondere Abschnitte 3 und 5, Tabelle 2, Druckseiten 21--26 (PDF-Seiten 3--8). Konzeptioneller Bezugsrahmen; kein unmittelbar validierter Kurztest für eine KlimaCheck-Fortbildung}
+}
+
+@article{ammoneit2024computermodeling,
+  author       = {Ammoneit, Rieke and Reudenbach, Christoph and Peter, Carina},
+  title        = {Developing geographic computer modeling competencies in higher education},
+  journal      = {Journal of Geography in Higher Education},
+  year         = {2024},
+  volume       = {48},
+  number       = {3},
+  pages        = {345--367},
+  doi          = {10.1080/03098265.2023.2250991},
+  urldate      = {2026-11-14},
+  note         = {Verlagsmetadaten und Autorenabstract geprüft; Online-Erstveröffentlichung 30.08.2023, Heftjahr 2024. ZU PRUEFEN: Volltext, detaillierter Kursablauf und Instrumente; Volltextabruf über das verwendete Webwerkzeug mit HTTP 403 gescheitert. Keine Stichproben- oder Testkennwerte aus Sekundärquellen übernommen}
+}
+
+@article{ammoneit2024volition,
+  author       = {Ammoneit, Rieke and Göhner, Maximilian Felix and Bielik, Tom and Krell, Moritz},
+  title        = {Why most definitions of modeling competence in science education fall short: Analyzing the relevance of volition for modeling},
+  journal      = {Science Education},
+  year         = {2024},
+  volume       = {108},
+  number       = {2},
+  pages        = {443--466},
+  doi          = {10.1002/sce.21841},
+  urldate      = {2026-11-14},
+  note         = {Originalvolltext auf der Verlagsseite geprüft, insbesondere Abschnitte 3--4 und 6. Sekundäranalyse von Modellierprozessen 36 angehender naturwissenschaftlicher Lehrkräfte an einer Wasser-Blackbox. Kein Versuch zur Wirkung einer Fortbildung und kein Nachweis für KlimaCheck; Online-Erstveröffentlichung 15.11.2023, Heftjahr 2024}
+}
+
+@phdthesis{ammoneit2022dissertation,
+  author       = {Ammoneit, Rieke},
+  title        = {Teacher Professionalization in Higher Education through Geographic Modeling Competence},
+  year         = {2022},
+  school       = {Philipps-Universität Marburg},
+  doi          = {10.17192/z2022.0106},
+  urldate      = {2026-11-14},
+  note         = {ZU PRUEFEN: Originalvolltext und Instrumente. Metadatennachweis im Fachportal Pädagogik, FId 3403581, geprüft; Primärziel open.uni-marburg.de/handle/10.17192/z2022.0106 lieferte einen Bot-Schutz. Nur als offene Vertiefungsquelle verzeichnet, keine Ergebnisbehauptungen daraus abgeleitet}
+}
+
+@article{ammoneit_krell2024digitalesmodellieren,
+  author       = {Ammoneit, Rieke and Krell, Moritz},
+  title        = {Digitales Modellieren im Biologieunterricht: Kurzvorstellung von drei Tools},
+  journal      = {MNU-Journal},
+  year         = {2024},
+  number       = {6},
+  url          = {https://www.mnu.de/images/publikationen/zeitschrift/Heft_6-24/MNU_Inhalt_06_2024_Abstracts.pdf},
+  urldate      = {2026-11-14},
+  note         = {Verlagsinhaltsverzeichnis (Beginn Druckseite 464) und Autorenabstract (PDF-Seite 6) geprüft. ZU PRUEFEN: Artikelvolltext, Endseite und etwaiger DOI. Nur als Nachweis thematisch passender Publikationspraxis verwendet, nicht als empirischer Wirksamkeitsbeleg}
+}
+
+@misc{mnu_autoren2024,
+  author       = {{MNU}},
+  title        = {Hinweise für Autor/inn/en},
+  year         = {2024},
+  howpublished = {Stand 30. März 2024, PDF},
+  url          = {https://www.mnu.de/images/publikationen/zeitschrift/Autorenhinweise-Stand_3_2024.pdf},
+  urldate      = {2026-11-14},
+  note         = {Originalhinweise geprüft: Abschnitte 1, 2.1, 2.2 und 2.7; Lehrkräftefortbildung, redaktionelle Prüfung, Erstveröffentlichung einschließlich Internet, höchstens sechs Druckseiten. Keine Annahmefrist oder Annahmegarantie daraus abgeleitet}
+}
+
+@misc{phydidb_einreichung,
+  author       = {{PhyDid B}},
+  title        = {Beitragseinreichung},
+  howpublished = {Offizielle Zeitschriftenseite},
+  url          = {https://ojs.dpg-physik.de/index.php/phydid-b/about/submissions},
+  urldate      = {2026-11-14},
+  note         = {Originalseite geprüft: Checkliste und Richtlinien für Autorinnen und Autoren, Online-Einreichung mit aktueller Vorlage und redaktioneller Prüfung. Kein eigener DOI pro Beitrag, keine aktuelle Frist und kein externes Doubleblind-Verfahren belegt}
+}
+
+@misc{dpg_phydidb_publikation,
+  author       = {{Deutsche Physikalische Gesellschaft, Fachverband Didaktik der Physik}},
+  title        = {Aktuelles: Informationen zur Publikation der Tagungsbeiträge},
+  year         = {2025},
+  howpublished = {Webseite mit Stand 08.12.2025},
+  url          = {https://www.dpg-physik.de/vereinigungen/fachlich/ohne-sektion/fvdd/aktuelles?set_language=de},
+  urldate      = {2026-11-14},
+  note         = {DPG bezeichnet PhyDid B als leicht referierte Internetzeitschrift für Tagungsbeiträge. Die dort angekündigte Frühjahrstagung März 2026 liegt am Abrufdatum bereits zurück; keine Fristen für 2027 daraus abgeleitet}
+}
+
+@misc{gdcp_programm2026,
+  author       = {{Gesellschaft für Didaktik der Chemie und Physik}},
+  title        = {Programmheft der GDCP-Jahrestagung 2026 in Heidelberg},
+  year         = {2026},
+  howpublished = {Programmheft, Abschnitt Publikation im GDCP-Tagungsband, Druckseite 13 (PDF-Seite 13)},
+  url          = {https://gdcp-ev.de/wp-content/uploads/securepdfs/2026/09/Programmheft_Heidelberg_20260729.pdf},
+  urldate      = {2026-11-14},
+  note         = {Originalregelung geprüft: aktive Tagungsteilnahme, Online-Publikation über peDOCS, nicht referiert, drei Textseiten plus Literaturseite für Vortrag/Poster, fünf plus Literaturseite für Workshop. Einreichfrist 31.10.2026 bereits verstrichen. Keine aktuelle Einreichmöglichkeit oder unveränderte Regeln für 2027 behauptet}
+}
+
+@misc{gwunterricht_profil,
+  author       = {{Verlag der Österreichischen Akademie der Wissenschaften}},
+  title        = {GW-Unterricht: Elektronisches Journal},
+  howpublished = {Offizielles Zeitschriftenprofil},
+  url          = {https://austriaca.at/gw-unterricht},
+  urldate      = {2026-11-14},
+  note         = {Originalprofil geprüft: externe Doubleblind-Begutachtung der Rubriken Fachdidaktik, Fachwissenschaft und Unterrichtspraxis; Open Access und CC BY 4.0 ab Heft 177. Aktuelle Gebühren, Bearbeitungszeiten und konkrete Einreichfristen nicht geprüft}
+}
+
+@misc{zenodo_quickstart,
+  author       = {{Zenodo}},
+  title        = {Quick start},
+  howpublished = {Offizielle Dokumentation},
+  url          = {https://help.zenodo.org/docs/get-started/quickstart/},
+  urldate      = {2026-11-14},
+  note         = {Geprüft: Archivierung von Publikationen, Daten, Software und Präsentationen; automatische DOI-Vergabe nach Veröffentlichung. DOI-Archivierung ist keine Begutachtung des Bildungsangebots}
+}
+
+@misc{zenodo_versioning,
+  author       = {{Zenodo}},
+  title        = {DOI versioning},
+  howpublished = {Offizielle Dokumentation},
+  url          = {https://zenodo.org/help/versioning},
+  urldate      = {2026-11-14},
+  note         = {Geprüft: eigener DOI je Version und Concept-DOI über alle Versionen. Für die tatsächlich untersuchte Software- und Materialfassung ist der Versions-DOI die präzise Referenz}
+}
+
+@misc{jors_einreichung,
+  author       = {{Journal of Open Research Software}},
+  title        = {Submission Guidelines},
+  howpublished = {Offizielle Zeitschriftenrichtlinien},
+  url          = {https://openresearchsoftware.metajnl.com/about/submissions},
+  urldate      = {2026-11-14},
+  note         = {Geprüft: Software Metapapers beschreiben Forschungssoftware; öffentliches Archiv unter offener Lizenz, persistente Kennung und Peer Review. Davon getrennte Langform Issues in Research Software. Keine abgeschlossene Bildungswirkungsstudie als Voraussetzung der Softwarebeschreibung genannt}
+}
+
+@misc{jors_review,
+  author       = {{Journal of Open Research Software}},
+  title        = {Editorial Policies},
+  howpublished = {Offizielle Zeitschriftenrichtlinien, Peer Review Process},
+  url          = {https://openresearchsoftware.metajnl.com/about/editorialpolicies},
+  urldate      = {2026-11-14},
+  note         = {Originalkriterien geprüft: typischerweise einfach anonymes Review, mehrere unabhängige Begutachtende; Qualitätssicherung, Wiederverwendung, Lizenz, Installation und Beispiel-Ein-/Ausgaben. Preprints zulässig. Daraus keine Annahmeprognose abgeleitet}
+}
+
+@misc{jors_profil,
+  author       = {{Journal of Open Research Software}},
+  title        = {About: FAQ -- Software Metapapers},
+  howpublished = {Offizielles Zeitschriftenprofil},
+  url          = {https://openresearchsoftware.metajnl.com/about},
+  urldate      = {2026-11-14},
+  note         = {Geprüft: FAQ Do I have to pay to publish in this journal? bestätigt eine APC, möglichen Erlassantrag und gegebenenfalls Steuern. ZU PRUEFEN: aktuell geltender Betrag; keine Preisangabe aus Sekundärverzeichnissen übernommen}
+}
+
+@misc{jose_profil,
+  author       = {{Journal of Open Source Education}},
+  title        = {About the Journal of Open Source Education},
+  howpublished = {Offizielles Zeitschriftenprofil},
+  url          = {https://jose.theoj.org/about},
+  urldate      = {2026-11-14},
+  note         = {Geprüft: offene Bildungssoftware und rechenbasierte Lernmaterialien, formelles Peer Review, Crossref-DOI bei Annahme; keine Publikationsgebühren. Vollständig übernehmbarer Funktionsumfang erforderlich}
+}
+
+@misc{jose_einreichung,
+  author       = {{Journal of Open Source Education}},
+  title        = {Submitting a paper to JOSE},
+  howpublished = {Offizielle Dokumentation, Zweig jose},
+  url          = {https://openjournals.readthedocs.io/en/jose/submitting.html},
+  urldate      = {2026-11-14},
+  note         = {Originalrichtlinien geprüft: Bildungssoftware oder Lernmodul; offene Lizenzen und Repository; Statement of Need; Funktionalität und Erfahrung mit dem Bildungseinsatz, ungefähr 1000 Wörter. Keine ausdrückliche Forderung nach einer kausalen Wirksamkeitsstudie gefunden. Nicht mit älteren Dokumentationsspiegeln für JOSS verwechselt}
+}
+
+@misc{joss_einreichung,
+  author       = {{Journal of Open Source Software}},
+  title        = {Submitting a paper to JOSS},
+  howpublished = {Aktuelle offizielle Dokumentation},
+  url          = {https://joss.readthedocs.io/en/latest/submitting.html},
+  urldate      = {2026-11-14},
+  note         = {Geprüft: Scope and significance und Pre-review screening criteria. Mehr als sechs Monate öffentliche aktive Entwicklung, nachgewiesene Forschungsnutzung und offene Entwicklungspraktiken; geplante Nutzung allein genügt nicht. Erfüllung dieser Kriterien durch KlimaCheck in diesem Auftrag nicht geprüft}
+}
+
+@misc{elsevier_research_elements,
+  author       = {{Elsevier}},
+  title        = {Research Elements journals},
+  howpublished = {Offizielle Verlagsübersicht},
+  url          = {https://www.elsevier.com/en-gb/researcher/author/tools-and-resources/research-elements-journals},
+  urldate      = {2026-11-14},
+  note         = {Originalübersicht geprüft: SoftwareX für Forschungssoftware und Anwendung, Software Impacts für kurze Softwareanwendungsbeiträge, MethodsX für methodische Fortschritte; Peer Review. ZU PRUEFEN: Detailrichtlinien, Gebühren und konkrete Umfangsgrenzen. SoftwareX-Guide über ScienceDirect mit HTTP 403 nicht zugänglich}
+}
+
+@misc{gmd_artikeltypen,
+  author       = {{Geoscientific Model Development}},
+  title        = {Manuscript types},
+  howpublished = {Offizielle Zeitschriftenrichtlinien},
+  url          = {https://www.geoscientific-model-development.net/about/manuscript_types.html},
+  urldate      = {2026-11-14},
+  note         = {Originalrichtlinien geprüft: Model description papers schließen Frameworks und geowissenschaftliche Werkzeuge ein; genaue Version, Beschreibung, Nutzungsdokumentation, Codearchiv und hinreichende Verifikation/Evaluation. Keine Beschränkung auf neue eigenständige Atmosphärenlöser. Gebühren und Bearbeitungszeiten hier nicht geprüft}
+}
+
+@techreport{weber2019klimoprax,
+  author       = {Weber, Frank-Andreas and Bolle, Friedrich-Wilhelm and Halbig, Guido and Willen, Luise and Weber, Björn and Völker, Vera and Hasse, Jens and Schultze, Jürgen and Hölsgens, Rick and Dankwart-Kammoun, Saskia and Schlumberger, Julius and Büter, Björn and Burmeister, Cornelia and Frerichs, Stefan and Simon, André},
+  title        = {Stadtklima im Wandel: Klimamodelle für die Praxis (KliMoPrax). Abschlussbericht},
+  year         = {2019},
+  institution  = {{FiW e. V., Aachen}},
+  url          = {https://www.fiw.rwth-aachen.de/fileadmin/user_upload/Public_Relations/PDF/Klimoprax_Abschlussbericht_144S_de.pdf},
+  urldate      = {2026-11-14},
+  note         = {Original-PDF geprüft: Impressum und Abschnitt II.2.4.4.5, Druck-S. 104--105 / PDF-S. 106--107. Historische Evaluation April 2019; kein Urteil über heutige Software.}
+}
+
+@techreport{burmeister2023praxistauglichkeit,
+  author       = {Burmeister, Cornelia and Busche, Karen and Heese, Irina and Krüger, Antonina and Reinbold, Alexander and Teichmann, Claas and Völker, Vera and Weber, Björn and Willen, Luise and Winkler, Matthias},
+  title        = {Evaluationsbericht zur Praxistauglichkeit. Grundlagen für die Operationalisierung von PALM-4U: Praktikabilität und Verstetigungsstrategie (ProPolis)},
+  year         = {2023},
+  institution  = {{ProPolis, Stadtklima im Wandel, Phase 2, Modul C}},
+  url          = {https://www.uc2-propolis.de/imperia/md/assets/propolis/images/propolis_evaluationsbericht_zur_praxistauglichkeit_april_2023_final.pdf},
+  urldate      = {2026-11-14},
+  note         = {Original-PDF im Speicher gelesen, insbesondere Kapitel 2--3, 4.4--4.6 und 5. Titelseite Stand Februar 2023, GUI-Stand Dezember 2022. Selbstnutzerurteile und Konsortiumsbewertungen getrennt; kein heutiger Betriebsnachweis.}
+}
+
+@misc{palm4u_hub_gui2026,
+  author       = {{Climate Service Center Germany (GERICS)}},
+  title        = {Graphische Benutzeroberfläche (GUI)},
+  url          = {https://ms.hereon.de/palm-4u-hub/108509/index.php.de},
+  urldate      = {2026-11-14},
+  note         = {Originalseite am Stichtag gelesen: Funktionen und Open-Source-Verweis, aber Platzhalter bei Registrierung und Start. Heutigen Cloudbetrieb und Selbstinstallation nicht geprüft.}
+}
+
+@misc{oasity_angebot2026,
+  author       = {{LZE GmbH}},
+  title        = {OASITY: Designing the Urban Oasis},
+  year         = {2026},
+  url          = {https://oasity.lze-innovation.de/},
+  urldate      = {2026-11-14},
+  note         = {Angebotsseite am 14.11.2026 erneut direkt per HTTP 200 gelesen. HTML enthält Registrierungs-/Abonnementlinks über wp-login.php zum Bestellsystem. Free laut Anbieter nur Eingaben für lokale nichtkommerzielle Simulationen; Standard kostenpflichtig, Teaching auf Anfrage. Keine Kontoanlage, kein geprüfter Simulationsbetrieb, keine festgestellte PALM-Kernversion. Erreichbarer Vertrieb ist kein Implementierungs- oder PALM-25-Nachweis.}
+}
+
+@misc{fraunhofer2026oasity,
+  author       = {{Fraunhofer-Institut für Bauphysik IBP}},
+  title        = {Kommunen können Klimaanpassung vorab simulieren},
+  year         = {2026},
+  url          = {https://www.ibp.fraunhofer.de/de/presse-medien/presseinformationen/pi_2026-06_kommunen-koennen-klimaanpassung-vorab-simulieren.html},
+  urldate      = {2026-11-14},
+  note         = {Originalmitteilung, letzte Änderung 26.06.2026, insbesondere Wachsende Nachfrage. Zahlen zu nutzenden Organisationen und Schulungen sind institutionelle Selbstauskunft, keine unabhängig erhobene Nutzerstatistik.}
+}
+
+@misc{winkler_stadler2026masterportal,
+  author       = {Winkler, Matthias and Stadler, Sebastian},
+  title        = {Integration of PALM as a Masterportal-Add-on in the digital twin of the city of Paderborn},
+  year         = {2026},
+  url          = {https://palm.muk.uni-hannover.de/trac/raw-attachment/wiki/conference/PMC26_boa_v01.pdf},
+  urldate      = {2026-11-14},
+  note         = {Original-Abstract DT03, Book of Abstracts, Druck-/PDF-S. 18, Konferenz 23.--26.02.2026. Dokumentiert Integrationsarbeit mit UDT2PALM und erweiterter PALM-4U-GUI, ersetzt keinen Betriebs- oder Usability-Test.}
+}
+
+@misc{palmconference2026,
+  author       = {{Deutscher Wetterdienst und Leibniz Universität Hannover}},
+  title        = {PALM Model Conference 2026: First Announcement},
+  year         = {2026},
+  url          = {https://palm.muk.uni-hannover.de/trac/raw-attachment/wiki/conference/PMC26_Announcement_1.pdf},
+  urldate      = {2026-11-14},
+  note         = {Original-PDF S. 1 geprüft: DWD und Leibniz Universität Hannover als Koordination; wissenschaftliche Themen. Keine quantitative Erhebung der weltweiten Communitygröße.}
+}
+
+@misc{envimet_acquisition2024,
+  author       = {{ENVI-met}},
+  title        = {ENVI-met Acquired by One Click LCA},
+  year         = {2024},
+  url          = {https://envi-met.com/news/envi-met-acquired-by-one-click-lca/},
+  urldate      = {2026-11-14},
+  note         = {Original-Unternehmensmeldung vom 17.09.2024, Eigentümerwechsel. Werbliche Aussagen zur wissenschaftlichen Überlegenheit nicht übernommen.}
+}
+
+@misc{envimet_licensing2025,
+  author       = {{ENVI-met}},
+  title        = {License Management},
+  year         = {2025},
+  url          = {https://www.envi-met.net/hg2e/doku.php?id=apps%3Alicense},
+  urldate      = {2026-11-14},
+  note         = {Originaldokumentation, Stand 23.07.2025: Konto bei One Click LCA ab Version 5.7.2. Keine vollständige rückwirkende Vertragsanalyse.}
+}
+
+@misc{envimet_legacylicensing2026,
+  author       = {{One Click LCA Community}},
+  title        = {Student Licence Problem: Antwort zur Lizenzierung älterer ENVI-met-Versionen},
+  year         = {2026},
+  url          = {https://community.oneclicklca.com/t/student-licence-problem/2844},
+  urldate      = {2026-11-14},
+  note         = {Original-Supportantwort von Dario, Beitrag 7, 08.04.2026: Lizenzdateisystem Ende 2025 abgeschaltet; keine neue Datei für 5.6.1. Belegt diesen Supportfall, nicht die Unbrauchbarkeit sämtlicher Altinstallationen.}
+}
+
+@misc{envimet_release60_2026,
+  author       = {{ENVI-met}},
+  title        = {ENVI-met updates: Version 6.0, September 2026},
+  year         = {2026},
+  url          = {https://help.envi-met.com/en/articles/843435-envi-met-updates-version-6-0-september-2026},
+  urldate      = {2026-11-14},
+  note         = {Original-Release-Notes vom 23.09.2026 gelesen, insbesondere Highlights, ENVI-guide und Leonardo. Produkt-/Dateiformat- und Modulwechsel sowie Business-exklusive Funktionen. Geschwindigkeitswerbung nicht als Benchmark übernommen.}
+}
+
+@misc{envimet_lite2026,
+  author       = {{ENVI-met}},
+  title        = {ENVI-met LITE version},
+  url          = {https://help.envi-met.com/en/articles/887723-envi-met-lite-version},
+  urldate      = {2026-11-14},
+  note         = {Aktuelle Originalbeschreibung: bis 200 mal 200 Zellen, Paris, 1. Juli, fester Sommertag, 24 Stunden; Konto und aktuelle Version. Kein datierter historischer Tarifvergleich und kein Praxistest.}
+}
+
+@misc{oneclick_terms202611,
+  author       = {{One Click LCA}},
+  title        = {One Click LCA and SimaPro General Service Terms: 1 November 2026},
+  year         = {2026},
+  url          = {https://www.oneclicklca.com/service-terms/},
+  urldate      = {2026-11-14},
+  note         = {Originaltext, angekündigte Geltung ab 01.12.2026; PDF-S. 1--2 und 20, Abschnitte 1.4 und 20.10--20.13. Kein Urteil über einen individuellen Vertrag oder die Durchsetzbarkeit. Älterer PDF-Dateiname bezeichnet nicht den Inhalt.}
+}
+
+@software{geo4palm_code2026,
+  author       = {{GEO4PALM contributors}},
+  title        = {GEO4PALM: geprüfter öffentlicher Quellstand},
+  year         = {2025},
+  version      = {782807ec836500fa465dd002fc32a05bbba727a5},
+  url          = {https://github.com/dongqi-DQ/GEO4PALM/tree/782807ec836500fa465dd002fc32a05bbba727a5},
+  urldate      = {2026-11-14},
+  note         = {Commit-API und fixierte README am 14.11.2026 erneut HTTP 200: HEAD 782807ec836500fa465dd002fc32a05bbba727a5 vom 24.11.2025. GPL-3.0 laut Repository. README, run_config_static.py und util/tools/palm_domain_utility.py selektiv statisch gelesen. Domänen-GUI und Präprozessor belegt; kein aktueller PALM-25.10.1-End-to-End-Betrieb geprüft, keine laufende Nutzung daraus abgeleitet.}
+}
+
+@software{palmmeteo_code2026,
+  author       = {{PALM-tools contributors}},
+  title        = {PALM-meteo: öffentlicher Quellstand},
+  year         = {2026},
+  version      = {3118f50e8fd99288aee760b8b8e2cde4d6eb5b81},
+  url          = {https://github.com/PALM-tools/palmmeteo},
+  urldate      = {2026-11-14},
+  note         = {Öffentliche Commit-API am 14.11.2026 HTTP 200: HEAD 3118f50e8fd99288aee760b8b8e2cde4d6eb5b81 vom 15.08.2026. README, Lizenzangaben und .gitlab-ci.yml selektiv gelesen; CI-Definition enthält Unit-/Integrationstests, deren erfolgreicher Lauf wurde nicht geprüft. Zusätzlich README des eingebundenen palm_meteo-Pakets im fixierten PALM-25.10.1-Release d0c15822d0c60a665445286b3036ac04eef7a3d6 öffentlich mit HTTP 200 gelesen. Präprozessor, keine vollständige Maßnahmen-/Analyseoberfläche; nicht ausgeführt.}
+}
+
+@misc{lczwizard_code2026,
+  author       = {{PALM developers}},
+  title        = {LCZ-wizard: öffentliche Releases},
+  year         = {2026},
+  url          = {https://gitlab.palm-model.org/tools/lcz-wizard/-/releases},
+  urldate      = {2026-11-14},
+  note         = {Release-API am 14.11.2026 HTTP 200 gelesen: v25.10 vom 16.10.2026, Commit 14f37759df2fab9ae05a2319a210a196cee84769, beschreibt ausdrücklich Kompatibilität und Kopplung mit palm_csd/PALM 25.10. v26.10 vom 27.10.2026 bezieht sich dagegen auf PALM 26.10 und führt einen gemeinsamen Desktophelfer lcz_toolkit.py auf. Letzterer nicht der 25er Fassung zugeschrieben. Statistische LCZ-Präprozessierung; keine Ausführung oder Lizenzprüfung der Releasefassungen.}
+}
+
+@software{glidesol_software2026,
+  author       = {Zonato, Andrea},
+  title        = {GLIDE-SOL-PRIVATE: solver-only GPU-accelerated SOLWEIG runtime},
+  year         = {2026},
+  version      = {0.1.1},
+  doi          = {10.5281/zenodo.23039995},
+  publisher    = {Zenodo},
+  url          = {https://zenodo.org/records/23039995},
+  urldate      = {2026-11-14},
+  note         = {Versionsbeziehung ab dem Paper-Archiv 18671813 verfolgt. ZIP 0.1.1 selektiv gelesen: README, RELEASE_SCOPE, pyproject, CLI und GUI. GPL-3.0-or-later; Präprozessor bewusst ausgeschlossen. Ursprüngliche MIT-Lizenzangabe in 0.1.0 laut Archivhinweis korrigiert. Keine Ausführung und keine unabhängige Adoptionsprüfung.}
+}
+
+@misc{eddy3d_stand2026,
+  author       = {{Eddy3D}},
+  title        = {Eddy3D: Download und Versionshinweise},
+  year         = {2026},
+  url          = {https://dev.eddy3d.com/download/},
+  urldate      = {2026-11-14},
+  note         = {Anbieterseite mit Version 1.22.0.827 vom 11.11.2026 und PALM-Integrationshinweisen gelesen. Verlinktes Repository Eddy3D-Dev/Eddy3D und GitHub-API lieferten am 14.11.2026 HTTP 404; Codeprüfung und unabhängige aktuelle PALM-Nutzung offen.}
+}
+
+@misc{eddy3d_faq2026,
+  author       = {{Eddy3D}},
+  title        = {Eddy3D: FAQ and Support},
+  url          = {https://dev.eddy3d.com/faq/},
+  urldate      = {2026-11-14},
+  note         = {Aktuelle Original-FAQ insbesondere Installation, Setup, Compatibility und Lizenzangaben gelesen. GPL-3.0 ist Anbieterangabe; Rhino 8 als Host. Kein Code-/Lizenz-/Betriebsaudit des nicht öffentlich abrufbaren Repositorys.}
+}
+
+@article{zonato2026glidesol,
+  author       = {Zonato, Andrea and Kamath, Harsh G. and Sudharsan, Naveen and Monaco, Luca and Kittner, Jonas and Wolf, Luise and Demuzere, Matthias and Middel, Ariane and Bechtel, Benjamin and Milelli, Massimo},
+  title        = {{GLIDE-SOL: a GPU-accelerated global lightweight infrastructure for diagnostic environmental modeling with SOLWEIG}},
+  journal      = {Geoscientific Model Development},
+  year         = {2026},
+  volume       = {19},
+  number       = {15},
+  pages        = {7389--7413},
+  doi          = {10.5194/gmd-19-7389-2026},
+  url          = {https://doi.org/10.5194/gmd-19-7389-2026},
+  keywords     = {SOLWEIG, GPU, Workflow, Diagnostische Modellierung},
+  urldate      = {2026-11-14},
+  note         = {Originalvolltext im Repository gelesen: insbesondere PDF-S. 3--4, 10, 18--19 und 22, Abschnitte 1--2 und 4--5 sowie Codeverfügbarkeit. Beschriebener Gesamtworkflow und Auslieferungsumfang des neuesten Archivs getrennt geprüft. Keine unabhängige Verbreitung oder allgemeine Usability aus Autorenfall abgeleitet.}
+}
+
+@article{anders2025lczwizard,
+  author       = {Anders, Julian and Maronga, Björn},
+  title        = {{Urban microscale simulations based on a Local Climate Zone wizard: Concept and validation using the PALM model system}},
+  journal      = {Urban Climate},
+  year         = {2025},
+  volume       = {63},
+  pages        = {102576},
+  doi          = {10.1016/j.uclim.2025.102576},
+  url          = {https://doi.org/10.1016/j.uclim.2025.102576},
+  keywords     = {PALM, LCZ, Eingangsdaten, Stadtklima},
+  urldate      = {2026-11-14},
+  note         = {Lokaler Originalvolltext, Abschnitte 2--3, insbesondere PDF-S. 10 zum realen Quartiersvergleich. Keine aktuelle GUI-Nutzungs- oder Adoptionsprüfung; Releaseaktivität separat erfasst.}
+}
+
+@article{urrutia2026streets,
+  title        = {Co-Creating Climate-Resilient Streets: Digital Twin-Based Simulations for Outdoor Thermal Comfort},
+  url          = {http://doi.org/10.3390/smartcities9020039},
+  doi          = {10.3390/smartcities9020039},
+  author       = {Urrutia-Azcona, Koldo and Bonetti, Valentina and Mizanur, Mohammad and Janssen, Nele and Buckley, Niall and de Wit, Mark and Murray, Kieran and Byrne, Niall},
+  year         = {2026},
+  journal      = {Smart Cities},
+  urldate      = {2026-11-14},
+  note         = {Lokaler Originalvolltext selektiv erneut gelesen: PDF-S. 3--6 und 12--14, Abschnitte 2.1--2.3 und 4.3--5. iCD 2025.2 und iCIM; Leuven-Fall, keine aktuelle Lizenz-/Pflege- oder unabhängige Adoptionsprüfung.}
+}
+
+@article{visconti2026udcw,
+  title        = {Urban design climate workshop: toolkits to bridge climate science, governance, and community needs},
+  url          = {http://doi.org/10.3389/frsc.2025.1666752},
+  doi          = {10.3389/frsc.2025.1666752},
+  author       = {Visconti, Cristina and Nocerino, Giovanni and Leone, Mattia Federico},
+  year         = {2026},
+  journal      = {Frontiers in Sustainable Cities},
+  urldate      = {2026-11-14},
+  note         = {Lokaler Originalvolltext selektiv erneut gelesen: PDF-S. 3--5 und 8--12, Abschnitte 2 und 4, Tabellen 2--3. Acht heterogene Workshop-Anwendungen, kein Nachweis einer einzigen aktuellen Komplett-GUI.}
+}
+
+@article{dane2026roadmap,
+  title        = {A Participatory Urban Digital Twin Development Roadmap for Climate‐Responsive Urban Planning: The Case of İzmir, Türkiye},
+  url          = {http://doi.org/10.17645/up.12635},
+  doi          = {10.17645/up.12635},
+  author       = {Dane, Gamze Z. and Özçam, Zeynep and Altındaş, Gamze and Velibeyoğlu, Koray},
+  year         = {2026},
+  journal      = {Urban Planning},
+  urldate      = {2026-11-14},
+  note         = {Lokaler Originalvolltext selektiv erneut gelesen: methodische Abschnitte und Roadmap-Ergebnisse. Anforderungs-/Roadmap-Entwicklung; kein Nachweis eines bereits durchlaufenen Beteiligungs-Simulationssystems.}
+}
+
+@article{zhou2026envimet_nutzung,
+  author       = {Zhou, Jiaxin and Li, Ruotian and Qiu, Bing},
+  title        = {From Park-Wide Cooling to Heat Stress Across Activity Spaces: Landscape Effects on Microclimate and Pedestrian Thermal Comfort},
+  journal      = {Sustainability},
+  year         = {2026},
+  volume       = {18},
+  number       = {17},
+  pages        = {9141},
+  doi          = {10.3390/su18179141},
+  url          = {https://www.mdpi.com/2071-1050/18/17/9141},
+  urldate      = {2026-11-14},
+  note         = {Originalartikel, Metadaten und Abschnitte 2.2--2.3 geprüft: veröffentlichte Anwendung von ENVI-met 5.9.0 in Nanjing, Feldtag 28.08.2025. Nur als konkreter Nutzungsnachweis außerhalb des Entwicklerteams herangezogen. Keine Begutachtung von Validierungskennwerten, kein Nachweis heutiger Version-6.0-Nutzung oder Beteiligungs-Usability.}
+}
+
+@article{schubert2026palmcsd,
+  author       = {Schubert, Sebastian and Anders, Julian and Gronemeier, Tobias and Maronga, Björn and Salim, Mohamed},
+  title        = {{palm\_csd 25.10: a processing tool for static input data in the PALM model system}},
+  journal      = {Geoscientific Model Development},
+  year         = {2026},
+  volume       = {19},
+  number       = {12},
+  pages        = {5515--5530},
+  doi          = {10.5194/gmd-19-5515-2026},
+  url          = {https://gmd.copernicus.org/articles/19/5515/2026/},
+  keywords     = {PALM, Eingangsdaten, Vegetation, Geodaten},
+  note         = {Original-Verlags-HTML nach gescheiterten Webwerkzeug-Abrufen über direkten HTTP-Zugang gelesen: Einleitung, Datenvorbereitung, Grenzen, Schlussfolgerungen, Codeverfügbarkeit; Veröffentlichungsdatum 25.06.2026 verifiziert. Autoren berichten kontinuierliche Pflege und Release-Tests; kein eigener Betriebs-/Codehistorien-Audit. Berliner Beispiel und Archivverweise dokumentiert.},
+  urldate      = {2026-11-14}
+}
+
+@article{Yan2026Sensitivity,
+  author         = {Yan, Chao and Chen, Xi and Miao, Shi-Guang},
+  title          = {{Sensitivity of the micrometeorological environment in a patch of trees to background climatic conditions: A large-eddy simulation study}},
+  journal        = {Agricultural and Forest Meteorology},
+  year           = {2026},
+  volume         = {389},
+  pages          = {111396},
+  doi            = {10.1016/j.agrformet.2026.111396},
+  url            = {https://doi.org/10.1016/j.agrformet.2026.111396},
+  urldate        = {2026-11-13},
+  keywords       = {PALM; PALM-25.x; LES; Vegetation; Kernliteratur},
+  modelversion   = {25.04},
+  simulationmode = {LES},
+  note           = {Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{Mohamed2026Aswan,
+  author         = {Mohamed, Ibrahim K. and Anders, Julian and Salim, Mohamed H.},
+  title          = {{Microscale Urban Climate of a Hot-Arid City: LCZ-Specific Air Temperature and Heat Stress Patterns from PALM Large-Eddy Simulations}},
+  journal        = {Urban Science},
+  year           = {2026},
+  volume         = {10},
+  number         = {11},
+  pages          = {630},
+  doi            = {10.3390/urbansci10110630},
+  url            = {https://doi.org/10.3390/urbansci10110630},
+  urldate        = {2026-11-13},
+  keywords       = {PALM; PALM-24.04; LES; UTCI; Szenarien; Kernliteratur},
+  modelversion   = {24.04},
+  simulationmode = {LES},
+  note           = {Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{Stromberg2026ParisLES,
+  author         = {Strömberg, Jani and Karttunen, Sasu and Kotthaus, Simone and Drouin, Marc-Antoine and Céspedes, Jonnathan and Lauvaux, Thomas and Che, Ke and Haeffelin, Martial and Järvi, Leena},
+  title          = {{Urban Boundary Layer Growth and Turbulence in Paris Using Large-Eddy Simulations}},
+  journal        = {Boundary-Layer Meteorology},
+  year           = {2026},
+  volume         = {192},
+  number         = {7},
+  pages          = {43},
+  doi            = {10.1007/s10546-026-00980-x},
+  url            = {https://doi.org/10.1007/s10546-026-00980-x},
+  urldate        = {2026-11-13},
+  keywords       = {PALM; PALM-24.04; LES; Validierung; Turbulenz; Kernliteratur},
+  modelversion   = {24.04},
+  simulationmode = {LES},
+  note           = {Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{Anders2025Simplifying,
+  author         = {Anders, Julian and Schubert, Sebastian and Maronga, Björn and Salim, Mohamed},
+  title          = {{Simplifying heat stress assessment: Evaluating meteorological variables as single indicators of outdoor thermal comfort in urban environments}},
+  journal        = {Building and Environment},
+  year           = {2025},
+  volume         = {274},
+  pages          = {112658},
+  doi            = {10.1016/j.buildenv.2025.112658},
+  url            = {https://doi.org/10.1016/j.buildenv.2025.112658},
+  urldate        = {2026-11-13},
+  keywords       = {PALM; UTCI; Biometeorologie; Methoden},
+  modelversion   = {Nicht abschließend verifiziert},
+  simulationmode = {Nicht abschließend verifiziert},
+  note           = {Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{Reznicek2025Analysis,
+  author         = {Řezníček, Hynek and Geletič, Jan and Belda, Michal and Beneš, Luděk and Bureš, Martin and Eben, Kryštof and Fuka, Vladimír and Krč, Pavel and Michálek, Petr and Patiño, William and Radović, Jelena and Sühring, Matthias and Vlček, Ondřej and Resler, Jaroslav},
+  title          = {{Analysis of the complex role of trees in street canyons using a large‐eddy simulation model}},
+  journal        = {Quarterly Journal of the Royal Meteorological Society},
+  year           = {2025},
+  volume         = {151},
+  number         = {769},
+  pages          = {e4954},
+  doi            = {10.1002/qj.4954},
+  url            = {https://doi.org/10.1002/qj.4954},
+  urldate        = {2026-11-13},
+  keywords       = {PALM; LES; Vegetation; Stadtklima; Ergaenzung},
+  modelversion   = {Nicht abschließend verifiziert},
+  simulationmode = {LES},
+  note           = {Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{Wallenberg2026WallTemperature,
+  author         = {Wallenberg, Nils and Holmer, Björn and Lindberg, Fredrik and Lönn, Jessika and Maesel, Erik and Rayner, David},
+  title          = {{A simple step heating approach for wall surface temperature estimation in the SOlar and LongWave Environmental Irradiance Geometry (SOLWEIG) model}},
+  journal        = {Geoscientific Model Development},
+  year           = {2026},
+  volume         = {19},
+  number         = {3},
+  pages          = {1321--1336},
+  doi            = {10.5194/gmd-19-1321-2026},
+  url            = {https://doi.org/10.5194/gmd-19-1321-2026},
+  urldate        = {2026-11-13},
+  keywords       = {SOLWEIG; Oberflaechentemperatur; Materialien; Validierung; Kernliteratur},
+  modelversion   = {SOLWEIG mit neuem Wandschema},
+  simulationmode = {Strahlungsmodell},
+  note           = {Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@misc{Kang2026Development,
+  author         = {Kang, Geon and Lindberg, Fredrik and Bridoux, Eliott and Wallenberg, Nils and Kim, Jae-Jin},
+  title          = {{Development of SOLWEIG-LEB v1.0: An urban radiation model integrating LAD-based canopy shortwave attenuation and leaf energy balance}},
+  year           = {2026},
+  howpublished   = {EGUsphere, preprint},
+  doi            = {10.5194/egusphere-2026-6123},
+  url            = {https://doi.org/10.5194/egusphere-2026-6123},
+  urldate        = {2026-11-13},
+  keywords       = {SOLWEIG; Vegetation; LAD; Blattenergiebilanz; Preprint; Kernliteratur},
+  modelversion   = {SOLWEIG-LEB 1.0},
+  simulationmode = {Strahlungsmodell mit Blattenergiebilanz},
+  note           = {Preprint; publication status checked 2026-11-13. Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{Maier2026Capturing,
+  author         = {Maier, Richard and Jakub, Fabian and Hoffmann, Fabian and Mayer, Bernhard},
+  title          = {{Capturing and explaining the effects of three-dimensional radiative transfer on cloud evolution with the dynamic TenStream solver}},
+  journal        = {Atmospheric Chemistry and Physics},
+  year           = {2026},
+  volume         = {26},
+  number         = {17},
+  pages          = {12771--12791},
+  doi            = {10.5194/acp-26-12771-2026},
+  url            = {https://doi.org/10.5194/acp-26-12771-2026},
+  urldate        = {2026-11-13},
+  keywords       = {PALM; PALM-25.x; LES; TenStream; Ergaenzung},
+  modelversion   = {25.04},
+  simulationmode = {LES mit Wolken und 3D-Strahlung},
+  note           = {Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{Gal2020Modeling,
+  author         = {Gál, Csilla V. and Kántor, Noémi},
+  title          = {{Modeling mean radiant temperature in outdoor spaces, A comparative numerical simulation and validation study}},
+  journal        = {Urban Climate},
+  year           = {2020},
+  volume         = {32},
+  pages          = {100571},
+  doi            = {10.1016/j.uclim.2019.100571},
+  url            = {https://doi.org/10.1016/j.uclim.2019.100571},
+  urldate        = {2026-11-13},
+  keywords       = {SOLWEIG; ENVI-met; Modellvergleich; Validierung; Historischer-Vergleich},
+  modelversion   = {SOLWEIG 2019a; ENVI-met 4.4.2},
+  simulationmode = {Modellvergleich},
+  note           = {Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@inproceedings{Strebel2025Comparison,
+  author         = {Strebel, Dominik and Kubilay, Aytac and Carmeliet, Jan and Derome, Dominique},
+  title          = {{Comparison of different urban climate modelling tools for predicting pedestrian thermal comfort}},
+  booktitle      = {12th International Conference on Urban Climate},
+  year           = {2025},
+  number         = {ICUC12-597},
+  address        = {Rotterdam, The Netherlands},
+  doi            = {10.5194/icuc12-597},
+  url            = {https://doi.org/10.5194/icuc12-597},
+  urldate        = {2026-11-13},
+  keywords       = {PALM; SOLWEIG; ENVI-met; Modellvergleich; Konferenz},
+  modelversion   = {Nicht angegeben},
+  simulationmode = {Konferenzabstract zum Modellvergleich},
+  note           = {Conference abstract; 7--11 July 2025. Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@misc{Strebel2026Stepwise,
+  author         = {Strebel, Dominik and Ding, Xiaotian and Derome, Dominique and Kubilay, Aytaç and Carmeliet, Jan},
+  title          = {{Stepwise comparison and cluster-based consensus analysis of urban microclimate models}},
+  year           = {2026},
+  howpublished   = {SSRN, preprint},
+  doi            = {10.2139/ssrn.6811178},
+  url            = {https://doi.org/10.2139/ssrn.6811178},
+  urldate        = {2026-11-13},
+  keywords       = {SOLWEIG; CFD; Modellvergleich; Preprint},
+  modelversion   = {Nicht abschließend verifiziert},
+  simulationmode = {SOLWEIG versus urbanMicroclimateFoam},
+  note           = {Preprint; publication status checked 2026-11-13. Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{Briegel2024Highresolution,
+  author         = {Briegel, Ferdinand and Wehrle, Jonas and Schindler, Dirk and Christen, Andreas},
+  title          = {{High-resolution multi-scaling of outdoor human thermal comfort and its intra-urban variability based on machine learning}},
+  journal        = {Geoscientific Model Development},
+  year           = {2024},
+  volume         = {17},
+  number         = {4},
+  pages          = {1667--1688},
+  doi            = {10.5194/gmd-17-1667-2024},
+  url            = {https://doi.org/10.5194/gmd-17-1667-2024},
+  urldate        = {2026-11-13},
+  keywords       = {SOLWEIG; Validierung; Modellkette; Machine-Learning; Ergaenzung},
+  modelversion   = {Nicht abschließend verifiziert},
+  simulationmode = {SUEWS, SOLWEIG, LES und Emulation},
+  note           = {Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{Briegel2023Modelling,
+  author         = {Briegel, Ferdinand and Makansi, Osama and Brox, Thomas and Matzarakis, Andreas and Christen, Andreas},
+  title          = {{Modelling long-term thermal comfort conditions in urban environments using a deep convolutional encoder-decoder as a computational shortcut}},
+  journal        = {Urban Climate},
+  year           = {2023},
+  volume         = {47},
+  pages          = {101359},
+  doi            = {10.1016/j.uclim.2022.101359},
+  url            = {https://doi.org/10.1016/j.uclim.2022.101359},
+  urldate        = {2026-11-13},
+  keywords       = {SOLWEIG; Validierung; Machine-Learning; Ergaenzung},
+  modelversion   = {Nicht abschließend verifiziert},
+  simulationmode = {SOLWEIG und Emulation},
+  note           = {Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{Zhong2026Evaluating,
+  author         = {Zhong, Xue and Voogt, James and Bailey, Brian and Zhang, Xiang and Krayenhoff, E. Scott},
+  title          = {{Evaluating high-resolution mean radiant temperature within an urban street canopy: Resolving spatiotemporal variations with LiDAR/thermal infrared scanning and data-driven simulation}},
+  journal        = {Building and Environment},
+  year           = {2026},
+  volume         = {287},
+  pages          = {113819},
+  doi            = {10.1016/j.buildenv.2025.113819},
+  url            = {https://doi.org/10.1016/j.buildenv.2025.113819},
+  urldate        = {2026-11-13},
+  keywords       = {SOLWEIG; MRT; Validierung; Messmethoden; Ergaenzung},
+  modelversion   = {Nicht abschließend verifiziert},
+  simulationmode = {Messgestützte Strahlungsrekonstruktion und SOLWEIG},
+  note           = {Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{Lindberg2025Microscale,
+  author         = {Lindberg, Fredrik and Wallenberg, Nils and Thorsson, Sofia and Haeger-Eugensson, Marie and Lönn, Jessika and Holmberg, Benjamin and Frid, Martina and Fahlström, Jesper},
+  title          = {{Micro-scale, city-wide analysis of outdoor thermal comfort during heatwaves in high latitude cities: influence of building geometry and vegetation}},
+  journal        = {International Journal of Biometeorology},
+  year           = {2025},
+  volume         = {69},
+  number         = {12},
+  pages          = {3421--3434},
+  doi            = {10.1007/s00484-025-03030-2},
+  url            = {https://doi.org/10.1007/s00484-025-03030-2},
+  urldate        = {2026-11-13},
+  keywords       = {SOLWEIG; Stadtklima; UTCI; PET; Szenarien},
+  modelversion   = {SOLWEIG v2022a},
+  simulationmode = {Strahlungsmodell mit ergänzender Komfortberechnung},
+  note           = {Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{Blocken2018LES,
+  author         = {Blocken, Bert},
+  title          = {{LES over RANS in building simulation for outdoor and indoor applications: A foregone conclusion?}},
+  journal        = {Building Simulation},
+  year           = {2018},
+  volume         = {11},
+  number         = {5},
+  pages          = {821--870},
+  doi            = {10.1007/s12273-018-0459-3},
+  url            = {https://doi.org/10.1007/s12273-018-0459-3},
+  urldate        = {2026-11-13},
+  keywords       = {LES; RANS; Methoden; Review; Ergaenzung},
+  modelversion   = {Modellübergreifend},
+  simulationmode = {Methodenvergleich},
+  note           = {Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{Buo2026Cool,
+  author         = {Buo, Isaac and Khan, Waqar Hassan and Crabtree, Evan and Emmott, Fletcher and Hariyani, Devbrat and Middel, Ariane},
+  title          = {{Cool routes: Real-time human thermal exposure routing}},
+  journal        = {Building and Environment},
+  year           = {2026},
+  volume         = {298},
+  pages          = {114622},
+  doi            = {10.1016/j.buildenv.2026.114622},
+  url            = {https://doi.org/10.1016/j.buildenv.2026.114622},
+  urldate        = {2026-11-13},
+  keywords       = {SOLWEIG; MRT; Validierung; Anwendung; Ergaenzung},
+  modelversion   = {Nicht abschließend verifiziert},
+  simulationmode = {Strahlungsbasierte thermische Routenplanung},
+  note           = {Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@inproceedings{BrookLawson2026PCMLSMCoupling,
+  author    = {Brook-Lawson, Joshua and Schubert, Sebastian and Krč, Pavel and Resler, Jaroslav and Geletič, Jan and Kershaw, Tristan},
+  title     = {{Bidirectional Coupling of the Plant Canopy Model and Land Surface Model in PALM: A New Module for Improved Soil-Canopy-Atmosphere Interactions}},
+  booktitle = {PALM Model Conference 2026: Book of Abstracts},
+  year      = {2026},
+  number    = {UC07},
+  url       = {https://palm.muk.uni-hannover.de/trac/raw-attachment/wiki/conference/PMC26_boa_v01.pdf},
+  urldate   = {2026-11-13},
+  keywords  = {PALM; PCM; LSM; Bodenwasser; Vegetation; Konferenz; Kernliteratur},
+  note      = {Conference abstract; 23--26 February 2026; PDF pages 30--31. Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@manual{PALMDevelopers25_04Documentation,
+  author       = {{PALM Developers}},
+  title        = {{PALM Model System 25.04: Namelists and model configuration}},
+  url          = {https://docs.palm-model.org/25.04/Reference/LES_Model/Namelists/},
+  urldate      = {2026-11-13},
+  keywords     = {PALM; PALM-25.x; Dokumentation; Konfiguration},
+  modelversion = {25.04},
+  note         = {Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).},
+  organization = {PALM model system}
+}
+
+@manual{PALMDevelopers25_10Documentation,
+  author       = {{PALM Developers}},
+  title        = {{PALM Model System 25.10: Namelists and model configuration}},
+  url          = {https://docs.palm-model.org/25.10/Reference/LES_Model/Namelists/},
+  urldate      = {2026-11-13},
+  keywords     = {PALM; PALM-25.x; Dokumentation; Konfiguration},
+  modelversion = {25.10},
+  note         = {Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).},
+  organization = {PALM model system}
+}
+
+@misc{PALMDevelopers25_04PCMSource,
+  author       = {{PALM Developers}},
+  title        = {{PALM Model System v25.04: plant canopy model source code}},
+  howpublished = {Versioned Fortran source code},
+  url          = {https://gitlab.palm-model.org/releases/palm_model_system/-/blob/v25.04/packages/palm/model/src/plant_canopy_model_mod.f90},
+  urldate      = {2026-11-13},
+  keywords     = {PALM; PALM-25.x; Quellcode; PCM; Bodenwasser},
+  modelversion = {25.04},
+  note         = {Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@misc{PALMDevelopers25_10_1PCMSource,
+  author       = {{PALM Developers}},
+  title        = {{PALM Model System v25.10.1: plant canopy model source code}},
+  howpublished = {Versioned Fortran source code},
+  url          = {https://gitlab.palm-model.org/releases/palm_model_system/-/blob/v25.10.1/packages/palm/model/src/plant_canopy_model_mod.f90},
+  urldate      = {2026-11-13},
+  keywords     = {PALM; PALM-25.x; Quellcode; PCM; Bodenwasser},
+  modelversion = {25.10.1},
+  note         = {Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@misc{PALMDevelopers25_10_1RTMSource,
+  author       = {{PALM Developers}},
+  title        = {{PALM Model System v25.10.1: radiation model source code}},
+  howpublished = {Versioned Fortran source code},
+  url          = {https://gitlab.palm-model.org/releases/palm_model_system/-/blob/v25.10.1/packages/palm/model/src/radiation_model_mod.f90},
+  urldate      = {2026-11-13},
+  keywords     = {PALM; PALM-25.x; Quellcode; RTM; Vegetation},
+  modelversion = {25.10.1},
+  note         = {Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@misc{PALMDevelopers25_10_1LSMSource,
+  author       = {{PALM Developers}},
+  title        = {{PALM Model System v25.10.1: land surface model source code}},
+  howpublished = {Versioned Fortran source code},
+  url          = {https://gitlab.palm-model.org/releases/palm_model_system/-/blob/v25.10.1/packages/palm/model/src/land_surface_model_mod.f90},
+  urldate      = {2026-11-13},
+  keywords     = {PALM; PALM-25.x; Quellcode; LSM; Bodenwasser},
+  modelversion = {25.10.1},
+  note         = {Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@manual{UMEPDevelopersSOLWEIGManual,
+  author       = {{UMEP Developers}},
+  title        = {{SOLWEIG Manual}},
+  url          = {https://umep-docs.readthedocs.io/en/latest/OtherManuals/SOLWEIG.html},
+  urldate      = {2026-11-13},
+  keywords     = {SOLWEIG; Dokumentation; Versionen; Konfiguration},
+  note         = {Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).},
+  organization = {UMEP}
+}
+
+@manual{ENVImetDevelopersUpdateHistory,
+  author       = {{ENVI-met Developers}},
+  title        = {{ENVI-met Update History}},
+  url          = {https://www.envi-met.net/hg2e/doku.php?id=apps%3Aupdates},
+  urldate      = {2026-11-13},
+  keywords     = {ENVI-met; ENVI-met-5.9; Release-Notes; Energiebilanz},
+  note         = {Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).},
+  organization = {ENVI-met}
+}
+
+@article{le_sensitivity_2024,
+  author   = {Le, Anh-Vu and Hip, Oi-Man and Yang, Shun-Yu and Chan, Ying-Chieh},
+  title    = {Sensitivity analysis of building material, ground material, and tree parameters in microclimate simulations},
+  journal  = {Urban Climate},
+  year     = {2024},
+  volume   = {58},
+  pages    = {102184},
+  doi      = {10.1016/j.uclim.2024.102184},
+  url      = {https://www.sciencedirect.com/science/article/pii/S221209552400381X},
+  urldate  = {2026-03-16},
+  keywords = {{CFD} simulation, Parameter setting, Sensitivity analysis, Urban microclimate},
+  note     = {Übernommen aus envimet.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@online{noauthor_effects_nodate,
+  title   = {The Effects of Tree Canopy Structure and Tree Coverage Ratios on Urban Air Temperature Based on {ENVI}-Met},
+  url     = {https://www.mdpi.com/1999-4907/14/1/80},
+  urldate = {2026-03-16},
+  note    = {Übernommen aus envimet.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{eingruber_simulation_2025,
+  author    = {Eingrüber, Nils and Domm, Alina and Korres, Wolfgang and Schneider, Karl},
+  title     = {Simulation of the heat mitigation potential of unsealing measures in cities by parameterizing grass grid pavers for urban microclimate modelling with {ENVI}-met (V5)},
+  journal   = {Geoscientific Model Development},
+  year      = {2025},
+  volume    = {18},
+  number    = {1},
+  pages     = {141--160},
+  publisher = {Copernicus {GmbH}},
+  doi       = {10.5194/gmd-18-141-2025},
+  url       = {https://gmd.copernicus.org/articles/18/141/2025/},
+  urldate   = {2026-03-16},
+  note      = {Metadaten am 22.11.2026 gegen Artikelseite gmd.copernicus.org und Publikationsliste der Autorenseite (Uni Köln) geprüft. Neue Rasengitter-Parametrisierung für ENVI-met V5 auf Basis von Feldmessungen; Szenarien Köln, Hitzewelle Sommer 2022}
+}
+
+@article{xu_refined_2025,
+  author   = {Xu, Han and Wang, Cynthia Changxin and Shen, Xuesong and Zlatanova, Sisi and Paolini, Riccardo},
+  title    = {Refined definition of level-of-detail for tree models in support of microclimate simulation},
+  journal  = {Sustainable Cities and Society},
+  year     = {2025},
+  volume   = {126},
+  pages    = {106387},
+  doi      = {10.1016/j.scs.2025.106387},
+  url      = {https://www.sciencedirect.com/science/article/pii/S221067072500263X},
+  urldate  = {2026-03-16},
+  keywords = {City information model, Level of detail, Microclimate simulation, Tree reconstruction, Urban heat mitigation},
+  note     = {Übernommen aus envimet.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{sanagar_darbani_exploring_2025,
+  author   = {Sanagar Darbani, Elham and Sharifi, Ehsan and Soebarto, Veronica},
+  title    = {Exploring the impact of emissivity and orientation of fully glazed facades on urban microclimates},
+  journal  = {Developments in the Built Environment},
+  year     = {2025},
+  volume   = {24},
+  pages    = {100758},
+  doi      = {10.1016/j.dibe.2025.100758},
+  url      = {https://www.sciencedirect.com/science/article/pii/S2666165925001589},
+  urldate  = {2026-03-16},
+  keywords = {Double-glazed, Emissivity, Fully glazed façade, Longwave radiation emitted, Mean radiant temperature, Outdoor microclimate},
+  note     = {Übernommen aus envimet.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@online{noauthor_effects_nodate-3,
+  title   = {Effects of Tree Arrangement and Leaf Area Index on the Thermal Comfort of Outdoor Children’s Activity Space in Hot-Humid Areas},
+  url     = {https://www.mdpi.com/2075-5309/13/1/214},
+  urldate = {2026-03-16},
+  note    = {Übernommen aus envimet.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W4292806290,
+  author  = {Zellner, Moira and Milz, Dan and Lyons, Leilah and Hoch, Charles and Radinsky, Josh},
+  title   = {Finding the Balance Between Simplicity and Realism in Participatory Modeling for Environmental Planning},
+  journal = {Environmental Modelling & Software},
+  year    = {2022},
+  doi     = {10.1016/j.envsoft.2022.105481},
+  url     = {http://doi.org/10.1016/j.envsoft.2022.105481},
+  note    = {Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W4376609656,
+  author  = {Roest, Allard Hans and Weitkamp, Gerd and Brink, Margo A. van den and Boogaard, Floris Cornelis},
+  title   = {Mapping spatial opportunities for urban climate adaptation measures in public and private spaces using a GIS-based Decision Support Model},
+  journal = {Sustainable Cities and Society},
+  year    = {2023},
+  doi     = {10.1016/j.scs.2023.104651},
+  url     = {http://doi.org/10.1016/j.scs.2023.104651},
+  note    = {Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W4391559504,
+  author  = {Pluchinotta, Irene and Zhou, Ke and Moore, Gemma and Salvia, Giuseppe and Belesova, Kristine and Mohajeri, Nahid and Hale, Joanna and Davies, Michael and Zimmermann, Nici},
+  title   = {Co-producing knowledge on the use of urban natural space: Participatory system dynamics modelling to understand a complex urban system},
+  journal = {Journal of Environmental Management},
+  year    = {2024},
+  doi     = {10.1016/j.jenvman.2024.120110},
+  url     = {http://doi.org/10.1016/j.jenvman.2024.120110},
+  note    = {Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W4393186792,
+  author  = {Zellner, Moira},
+  title   = {Participatory modeling for collaborative landscape and environmental planning: From potential to realization},
+  journal = {Landscape and Urban Planning},
+  year    = {2024},
+  doi     = {10.1016/j.landurbplan.2024.105063},
+  url     = {http://doi.org/10.1016/j.landurbplan.2024.105063},
+  note    = {Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W4403037491,
+  author  = {Maiullari, Daniela and Nägeli, Claudio and Rudenå, Andreas and Isacson, Åsa and Dokter, Giliam and Ellenbroek, Ilse and Wallbaum, Holger and Thuvander, Liane},
+  title   = {Digital twin for supporting decision-making and stakeholder collaboration in urban decarbonization processes. A participatory development in Gothenburg},
+  journal = {Environment and Planning B Urban Analytics and City Science},
+  year    = {2024},
+  doi     = {10.1177/23998083241286030},
+  url     = {http://doi.org/10.1177/23998083241286030},
+  note    = {Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W4405137605,
+  author  = {Glodeanu, Adrián and Pérez, Igone García and Cerezo, Nieves Peña},
+  title   = {Optimization at microscale level of climate-informed decision-making processes regarding human thermal comfort},
+  journal = {Journal of Urban Management},
+  year    = {2024},
+  doi     = {10.1016/j.jum.2024.11.010},
+  url     = {http://doi.org/10.1016/j.jum.2024.11.010},
+  note    = {Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W4407731966,
+  author  = {Zellner, Moira and Massey, Dean and Laboy, Michelle M. and O'Brien, Daniel Tumminelli and Mueller, Amy V. and Engelberg, Daniel L.},
+  title   = {Enhancing digital twin technology with community-led, science-driven participatory modeling: A case in green infrastructure planning},
+  journal = {Environment and Planning B Urban Analytics and City Science},
+  year    = {2025},
+  doi     = {10.1177/23998083251323671},
+  url     = {http://doi.org/10.1177/23998083251323671},
+  note    = {Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W4412383645,
+  author  = {Smolenaars, Wouter Julius and Vignola, Raffaele and Sommerauer, Wout Jan-Willem and Paparrizos, Spyridon and Garcia, Maria del Pozo and Bolt, Bregje van der},
+  title   = {Dialogue or Decision‐Making: Exploring the Role of Modelling in Adaptation Pathways Development and Its Links With Participation},
+  journal = {Sustainable Development},
+  year    = {2025},
+  doi     = {10.1002/sd.70081},
+  url     = {http://doi.org/10.1002/sd.70081},
+  note    = {Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W4415756035,
+  author  = {Hanan, Samuel and Carhart, Neil},
+  title   = {A review of urban planning tools for empowering public participation},
+  journal = {Frontiers of Urban and Rural Planning},
+  year    = {2025},
+  doi     = {10.1007/s44243-025-00067-0},
+  url     = {http://doi.org/10.1007/s44243-025-00067-0},
+  note    = {Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W7117461757,
+  author  = {Ruíz-Mallén, Isabel and Baró, Francesc and Bentouhami, Hayat and Blanc, Nathalie and Casas, Lídia and Clauzel, Céline and Colacios, Raquel and Gallez, Elsa and Phillips, Amy and Presser, Paula and Reckien, Diana and Sekulova, Filka},
+  title   = {Greening schools for climate-resilient, inclusive and liveable cities},
+  journal = {Nature Climate Change},
+  year    = {2025},
+  doi     = {10.1038/s41558-025-02519-3},
+  url     = {http://doi.org/10.1038/s41558-025-02519-3},
+  note    = {Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W7117481380,
+  author  = {Gál, Tamás and Alinasab, Niloufar and Abdulhaq, Hawkar Ali and Skarbit, Nóra},
+  title   = {A Structured Literature Review of the Application of Local Climate Zones (LCZ) in Urban Climate Modelling},
+  journal = {Earth},
+  year    = {2025},
+  doi     = {10.3390/earth7010003},
+  url     = {http://doi.org/10.3390/earth7010003},
+  note    = {Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W7138846404,
+  author  = {Dunlop, Lynda and Diepen, Maria Turkenburg‐van and Hudson, Paul},
+  title   = {Extreme Heat Adaptation in UK Schools: Education Policy and Practice},
+  journal = {Journal of Education for Sustainable Development},
+  year    = {2026},
+  doi     = {10.1177/09734082261423612},
+  url     = {http://doi.org/10.1177/09734082261423612},
+  note    = {Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W7138847967,
+  author  = {Glodeanu, Adrián and Souverijns, Niels and Navarro, Daniel and Moraza, Amaia Mesanza},
+  title   = {From modeling representative mesoscale weather types to a sidewalk-level thermal comfort assessment ready for climate action},
+  journal = {Environmental Challenges},
+  year    = {2026},
+  doi     = {10.1016/j.envc.2026.101473},
+  url     = {http://doi.org/10.1016/j.envc.2026.101473},
+  note    = {Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W7140845150,
+  author  = {Hudson, Paul and Dunlop, Lynda and Diepen, Maria Turkenburg‐van},
+  title   = {Extreme heat risk perceptions and readiness in schools},
+  journal = {International Journal of Disaster Risk Reduction},
+  year    = {2026},
+  doi     = {10.1016/j.ijdrr.2026.106109},
+  url     = {http://doi.org/10.1016/j.ijdrr.2026.106109},
+  note    = {Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W7155438660,
+  author  = {Stillwell, Ashlynn S. and Banner, Jay L. and Tremaine, Darrel M. and Bixler, Richard Patrick and Faust, Kasey M. and Ganguly, Auroop Ratan and Gray, Steven and Jordan, Rebecca and Meerow, Sara and Nielsen‐Gammon, John W. and Niyogi, Dev and Olabisi, Laura Schmitt and Wilson, Bev and Zellner, Moira and Portney, Kent E. and DeCaro, Daniel A. and Pierce, Suzanne A. and Young, Michael H.},
+  title   = {Envisioning sustainable urban areas through integrative physical systems and governance frameworks},
+  journal = {Environmental Research Infrastructure and Sustainability},
+  year    = {2026},
+  doi     = {10.1088/2634-4505/ae63f2},
+  url     = {http://doi.org/10.1088/2634-4505/ae63f2},
+  note    = {Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W7162002558,
+  author  = {McKnight, Ursula S. and Carnohan, Shane and Wendling, Laura and Lindqvist, Andreas Nicolaidis and Höss, Sebastian and Tuhkanen, Heidi and Swartling, Åsa Gerger and Barquet, Karina and Tamm, Kaidi and Du, Yiheng and Zedda, Luciana and Ribeiro, Isabel and Olsson, Jonas and Berg, Peter and Tropp, Håkan and Jones, Mike and Stadnyk, Tricia and Arheimer, Berit},
+  title   = {Implementing systemic nature-based solutions as a cross-sector service for resilient landscapes},
+  journal = {Nature Water},
+  year    = {2026},
+  doi     = {10.1038/s44221-026-00650-9},
+  url     = {http://doi.org/10.1038/s44221-026-00650-9},
+  note    = {Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W7214444260,
+  author  = {Torres, Pedro Henrique Campello and Amorim‐Maia, Ana Terra and Rosseto, Giovanna Pereira and Börner, Susanne and Cavaco, Isabela Carmo and Araújo, Gabriel Pires de and Develey, Laura Detore and Filho, Marcos Tavares de Arruda and Kefalás, Leonardo Callori and Christofoletti, Ronaldo Adriano and Gonçalves, Leandra R. and Montero, Maria Paula Vergara and Bellenzani, Maria Lúcia Ramos and Jacobi, Pedro Roberto},
+  title   = {Schools as youth-friendly climate shelters: co-designing socio-spatial infrastructures of care for urban heat adaptation},
+  journal = {International Journal of Urban Sustainable Development},
+  year    = {2026},
+  doi     = {10.1080/19463138.2026.2732531},
+  url     = {http://doi.org/10.1080/19463138.2026.2732531},
+  note    = {Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W7222118769,
+  author  = {Irajpour, Ahmadreza and Middel, Ariane and Aydın, Neşe and Baró, Francesc and Manoli, Gabriele and Gallinelli, Peter and Llaguno-Munitxa, Maider},
+  title   = {Child heat exposure and cumulative heat stress in school microenvironments: a mobile sensing assessment during a temperate European heatwave},
+  journal = {Building and Environment},
+  year    = {2026},
+  doi     = {10.1016/j.buildenv.2026.115409},
+  url     = {http://doi.org/10.1016/j.buildenv.2026.115409},
+  note    = {Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W3022320731,
+  author  = {Taleghani, Mohammad and Montazami, Azadeh and Perrotti, Daniela},
+  title   = {Learning to Chill: The Role of Design Schools and Professional Training to Improve Urban Climate and Urban Metabolism},
+  journal = {Energies},
+  year    = {2020},
+  doi     = {10.3390/en13092243},
+  url     = {http://doi.org/10.3390/en13092243},
+  note    = {Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W3043790178,
+  author  = {Perrotti, Daniela},
+  title   = {Urban metabolism: old challenges, new frontiers, and the research agenda ahead},
+  journal = {Urban Ecology},
+  year    = {2020},
+  doi     = {10.1016/b978-0-12-820730-7.00002-1},
+  url     = {http://doi.org/10.1016/b978-0-12-820730-7.00002-1},
+  note    = {Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W4403849980,
+  author  = {Resler, Jaroslav and Bauerová, Petra and Belda, Michal and Bureš, Martin and Eben, Kryštof and Fuka, Vladimír and Geletič, Jan and Jareš, Radek and Karel, Jan and Keder, Josef and Krč, Pavel and Patiño, William and Radović, Jelena and Řezníček, Hynek and Sühring, Matthias and Šindelářová, Adriana and Vlček, Ondřej},
+  title   = {Challenges of high-fidelity air quality modeling in urban environments – PALM sensitivity study during stable conditions},
+  journal = {Geoscientific model development},
+  year    = {2024},
+  doi     = {10.5194/gmd-17-7513-2024},
+  url     = {http://doi.org/10.5194/gmd-17-7513-2024},
+  note    = {Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W4408187108,
+  author  = {Liu, Tingfeng and Wang, Yaolong and Zhang, Longhao and Xu, Ninghan and Tang, Fengliang},
+  title   = {Outdoor Thermal Comfort Research and Its Implications for Landscape Architecture: A Systematic Review},
+  journal = {Sustainability},
+  year    = {2025},
+  doi     = {10.3390/su17052330},
+  url     = {http://doi.org/10.3390/su17052330},
+  note    = {Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W4409316797,
+  author  = {Gresse, Teddy and Soriano, Julie and Rodler, Auline and Krapez, Jean-Claude and Pierro, Jean and Schmitt, Félix and Galtier, Mathieu and André, Frédéric and Kuznik, Frédéric and Soulhac, Lionel and David, Damien and Jacob, Jérôme and Musy, Marjorie and Merlier, Lucie},
+  title   = {Qualification of microclimate models and simulation tools: An academic benchmark},
+  journal = {Building and Environment},
+  year    = {2025},
+  doi     = {10.1016/j.buildenv.2025.112913},
+  url     = {http://doi.org/10.1016/j.buildenv.2025.112913},
+  note    = {Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W4411235844,
+  author  = {Wang, Chenghao and Zhao, Yongling and Li, Qi and Wang, Zhi‐Hua and Fan, Jiwen},
+  title   = {Ultrafine‐Resolution Urban Climate Modeling: Resolving Processes Across Scales},
+  journal = {Journal of Advances in Modeling Earth Systems},
+  year    = {2025},
+  doi     = {10.1029/2025ms005053},
+  url     = {http://doi.org/10.1029/2025ms005053},
+  note    = {Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W4415065515,
+  author  = {Patle, Sheewani and Ghuge, Vidya V.},
+  title   = {Urban form and climate interplay: A meso to micro level assessment in a semi-arid climate city from a thermal comfort perspective},
+  journal = {Sustainable Cities and Society},
+  year    = {2025},
+  doi     = {10.1016/j.scs.2025.106888},
+  url     = {http://doi.org/10.1016/j.scs.2025.106888},
+  note    = {Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W6903105851,
+  author  = {Fitzky, Matthias and Brozovsky, Johannes Georg and Ghandehari, Masoud},
+  title   = {A synoptic analysis of the effect of radiance on human perceived temperature},
+  journal = {Energy and Buildings},
+  year    = {2025},
+  doi     = {10.1016/j.enbuild.2025.116161},
+  url     = {http://doi.org/10.1016/j.enbuild.2025.116161},
+  note    = {Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W7214109404,
+  author  = {Vandelanotte, Kobe and Moulin, Bram Du and Puynen, Siebe and Vergauwen, Thomas and Top, Sara M. and Caluwaerts, Steven},
+  title   = {Too hot to race? Demonstrating heat stress modelling as an adaptation tool for endurance events},
+  journal = {PLOS Climate},
+  year    = {2026},
+  doi     = {10.1371/journal.pclm.0001058},
+  url     = {http://doi.org/10.1371/journal.pclm.0001058},
+  note    = {Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@article{W7221525412,
+  author  = {Lagelouze, Thomas and Rome, Sandra and Hidalgo, Julia and Bigot, Sylvain and Bernard, Jérémy and Creutin, Jean‐Dominique},
+  title   = {Spatializing daytime street-level thermal exposure frequency profiles in urban areas during extreme heat events using the operative temperature index},
+  journal = {Urban Climate},
+  year    = {2026},
+  doi     = {10.1016/j.uclim.2026.103175},
+  url     = {http://doi.org/10.1016/j.uclim.2026.103175},
+  note    = {Übernommen aus participation_references.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).}
+}
+
+@misc{palm25101_werkzeuge,
+  author       = {{PALM Model System}},
+  title        = {Mit PALM 25.10.1 ausgelieferte GUI- und Visualisierungswerkzeuge},
+  howpublished = {Öffentlicher Quellstand, Commit d0c15822d0c60a665445286b3036ac04eef7a3d6},
+  url          = {https://gitlab.palm-model.org/releases/palm_model_system/-/tree/d0c15822d0c60a665445286b3036ac04eef7a3d6/packages},
+  urldate      = {2026-11-14},
+  note         = {Am 14.11.2026 Paketbaum und Dateien über die öffentliche GitLab-API HTTP 200 gelesen: packages/gui/palmrungui/README.md Z. 1--3 und 35--41 sowie main.py Z. 20--40; packages/gui/gridfinder/palm_gf selektiv; packages/gui/watchdog/palm_wd Z. 20--44; packages/visualization/palmplot/README.md Z. 1--3 und 31--33. palmrun-GUI setzt bestehenden Fall voraus; main.py nennt Version 25.10.1. Gridfinder ist Gitterhilfe, watchdog ein Batchmonitor mit PyQt4-/ConfigParser-Importen; palmplot NCL-Visualisierung vorhandener NetCDF-Ausgaben. Keine Installation, kein Lauf und keine Vollprüfung aller Quelldateien. Zusätzlich READMEs von packages/static_driver/palm_csd und packages/dynamic_driver/palm_meteo desselben Commits öffentlich gelesen. Keine anderen lokalen Repositories aufgerufen.}
+}
+
+@misc{joss_ki_policy,
+  author       = {{Journal of Open Source Software}},
+  title        = {JOSS Policies: AI usage policy},
+  howpublished = {Aktuelle offizielle Dokumentation},
+  url          = {https://joss.readthedocs.io/en/latest/policies.html},
+  urldate      = {2026-11-14},
+  note         = {Gelesen 14.11.2026 (Abschnitt AI usage policy, Author AI usage): generative KI für die meisten Teile einer Einreichung erlaubt, ausdrücklich auch Softwareerstellung; Pflichtabschnitt zur KI-Nutzung im Paper mit Werkzeug und Version, Einsatzorten (Code, Dokumentation, Manuskript), Art der Unterstützung und Bestätigung, dass Menschen alle KI-Inhalte geprüft, verändert und validiert haben; Menschen treffen die wesentlichen Architektur- und Designentscheidungen; unvollständige Offenlegung gilt als Verstoß. Gesprächsweise KI-Nutzung im Austausch mit Editoren und Gutachtern untersagt (außer Übersetzung)}
+}
+
+@misc{ubiquity_ki_policy,
+  author       = {{Ubiquity Press}},
+  title        = {Policy on the Use of GenAI Tools in the Publication Process},
+  howpublished = {Verlagsrichtlinie (Verlag des Journal of Open Research Software)},
+  url          = {https://ubiquitypress.com/site/AI-policy},
+  urldate      = {2026-11-14},
+  note         = {Gelesen 14.11.2026, Seite zuletzt geprüft vom Verlag am 07.11.2024: Autoren dürfen GenAI bei der Manuskripterstellung nach den folgenden Auflagen nutzen; die Auflagen selbst wurden beim Abruf nicht vollständig wiedergegeben. ZU PRUEFEN vor Einreichung: Auflagen für Autoren, Ort und Form der Offenlegung, Geltung für Code}
+}
+
+@misc{gmodg_try2017,
+  author       = {{Bundesinstitut für Bau-, Stadt- und Raumforschung (BBSR)}},
+  title        = {Testreferenzjahre (TRY) 2017},
+  howpublished = {Webseite GModG, Praxishilfen},
+  url          = {https://www.gmodg.bund.de/GModG/DE/Praxishilfen/Testreferenzjahre/TRY2017/TRY2017-node.html},
+  urldate      = {2026-11-15},
+  note         = {Gelesen 15.11.2026: Handbuch und Projektbericht kostenfrei; ortsgenaue TRY-2017-Datensätze kostenfrei im Klimaberatungsmodul des DWD, nach einmaliger Einrichtung eines Nutzerkontos; Zukunftsdatensätze für 2031--2060. Nutzungsbedingungen und automatisierter Abruf auf der Seite nicht genannt}
+}
+
+@misc{dwd_cdc_nutzungsbedingungen,
+  author       = {{Deutscher Wetterdienst}},
+  title        = {Nutzungsbedingungen Climate Data Center (OpenData)},
+  howpublished = {PDF auf opendata.dwd.de, Stand Mai 2024},
+  url          = {https://opendata.dwd.de/climate_environment/CDC/Nutzungsbedingungen_German.pdf},
+  urldate      = {2026-11-15},
+  note         = {Gelesen 15.11.2026: für den CDC-OpenData-Bereich gilt CC BY 4.0, Einzelheiten unter dwd.de/copyright. Ob das Klimaberatungsmodul (TRY-Download) darunterfällt, lässt sich daraus nicht ableiten}
+}
+
+@misc{geonutzv,
+  author       = {{Bundesministerium der Justiz}},
+  title        = {Verordnung zur Festlegung der Nutzungsbestimmungen für die Bereitstellung von Geodaten des Bundes (GeoNutzV)},
+  howpublished = {gesetze-im-internet.de},
+  url          = {https://www.gesetze-im-internet.de/geonutzv/BJNR054700013.html},
+  urldate      = {2026-11-15},
+  note         = {Gelesen 15.11.2026: § 2 geldleistungsfreie Bereitstellung für kommerzielle und nicht-kommerzielle Zwecke, Vervielfältigen, Bearbeiten, Weitergeben und Zusammenführen erlaubt, soweit keine abweichenden Rechtsvorschriften oder Rechte Dritter entgegenstehen; § 3 Quellenvermerke im optischen Zusammenhang, Bearbeitungen mit Veränderungshinweis. Zu Abrufwegen und automatisiertem Abruf keine Aussage}
+}
+
+@article{eingrueber2022asr,
+  author  = {Eingr{\"u}ber, Nils and Korres, Wolfgang and Schneider, Karl},
+  title   = {Microclimatic field measurements to support microclimatological modelling with {ENVI-met} for an urban study area in Cologne},
+  journal = {Advances in Science and Research},
+  year    = {2022},
+  volume  = {19},
+  pages   = {81--90},
+  doi     = {10.5194/asr-19-81-2022},
+  note    = {Artikelseite asr.copernicus.org gelesen 22.11.2026: Netz aus 33 NETATMO-Sensoren und Ultraschallanemometern auf 16 ha in Köln, gegen Referenzsensor kalibriert, Campbell-Station als Referenz; Grundlage der späteren ENVI-met-Validierung}
+}
+
+@article{eingrueber2025jsss,
+  author  = {Eingr{\"u}ber, Nils and Korres, Wolfgang and L{\"o}hnert, Ulrich and Schneider, Karl},
+  title   = {Setup of a densely distributed and quality-controlled meteorological sensor network in Pune, India, for urban microclimate research and citizen participation in the context of climate change adaptation},
+  journal = {Journal of Sensors and Sensor Systems},
+  year    = {2025},
+  volume  = {14},
+  number  = {1},
+  pages   = {13--26},
+  doi     = {10.5194/jsss-14-13-2025},
+  note    = {Artikelseite jsss.copernicus.org und KUPS-Eintrag gelesen 22.11.2026; CC BY. Messnetz zugleich als Beteiligungsinstrument für Bürgerinnen und Bürger}
+}
+
+@article{eingrueber2026cacint,
+  author  = {Eingr{\"u}ber, Nils and Berg, Paul and Korres, Wolfgang and L{\"o}hnert, Ulrich and Schneider, Karl},
+  title   = {Parameterization and citizen science based validation of a high-resolution microclimate model to identify temperature patterns in a climate change adapted urban high-density area},
+  journal = {City and Environment Interactions},
+  year    = {2026},
+  volume  = {29},
+  pages   = {100302},
+  doi     = {10.1016/j.cacint.2026.100302},
+  note    = {Metadaten gelesen 22.11.2026 in der Publikationsliste der Autorenseite (geographie.uni-koeln.de, Nils Eingrüber); laut ScienceDirect-Autorenliste Open Access. ENVI-met-Modell für 16 ha Wohngebiet Köln, nach Feldmessungen parametrisiert, mit Citizen-Science-Messnetz validiert. DOI-Seite nicht geöffnet (Zugriff gesperrt)}
+}
+
+@article{eingrueber2026crm,
+  author  = {Eingr{\"u}ber, Nils and Zimmermann, Daniela and Korres, Wolfgang and L{\"o}hnert, Ulrich and Schneider, Karl},
+  title   = {Evaluation of heat stress mitigation potentials of climate change adaptation measures in cities: Scenario analyses for technical- and nature-based solutions using {3D} microclimate modelling},
+  journal = {Climate Risk Management},
+  year    = {2026},
+  volume  = {54},
+  pages   = {100894},
+  doi     = {10.1016/j.crm.2026.100894},
+  note    = {Metadaten gelesen 22.11.2026 in der Publikationsliste der Autorenseite (geographie.uni-koeln.de, Nils Eingrüber); Highlights auf ScienceDirect gelesen: 92 Szenarien technischer und naturbasierter Maßnahmen, mittlere PET-Abkühlung -4,3 K, bis -11,1 K; Kombinationen wirken stärker. Validierung mit 59 NETATMO-Sensoren}
+}
+
+@article{eingrueber2026uclim,
+  author  = {Eingr{\"u}ber, Nils and Burdov{\'a}, Nathalie and Dlugo{\ss}, Verena and Domm, Alina and Bongartz, Maren and Nehren, Udo},
+  title   = {Hotspots in urban areas: A novel approach to assess the heat mitigation potential of nature-based solutions using microclimate modelling},
+  journal = {Urban Climate},
+  year    = {2026},
+  volume  = {65},
+  pages   = {102814},
+  doi     = {10.1016/j.uclim.2026.102814},
+  note    = {Metadaten gelesen 22.11.2026 in der Publikationsliste der Autorenseite (geographie.uni-koeln.de, Nils Eingrüber); ScienceDirect-Highlights gelesen: Mixed-Methods aus GIS-Analyse, Feldstudien und ENVI-met zur Abgrenzung städtischer Hotspots}
+}
+
+@article{eingrueber2026buildenv,
+  author  = {Eingr{\"u}ber, Nils and Peterschmitt, T. and Bongartz, Maren and Nehren, Udo and Dlugo{\ss}, Verena},
+  title   = {Urban heat mitigation assessment based on surface unsealing potential and microclimate modelling},
+  journal = {Building and Environment},
+  year    = {2026},
+  volume  = {304},
+  pages   = {115127},
+  doi     = {10.1016/j.buildenv.2026.115127},
+  note    = {Metadaten gelesen 22.11.2026 in der Publikationsliste der Autorenseite (geographie.uni-koeln.de, Nils Eingrüber); ScienceDirect-Seite (Suchtreffer): zwei 16-ha-Gebiete in Köln (Mülheim, Neustadt-Süd), sensorvalidiertes ENVI-met, drei Entsiegelungsszenarien je Gebiet. Vorname zu T. Peterschmitt ZU PRUEFEN}
+}
+
+@article{eingrueber2026envc,
+  author  = {Eingr{\"u}ber, Nils and Zimmermann, Daniela and L{\"o}hnert, Ulrich and Korres, Wolfgang and Kumar, S. and Schneider, Karl},
+  title   = {Comparison of cooling effects of climate change adaptation pathways for urban areas in different climatic zones based on microclimate modelling: Scenario analyses for mid-latitude and tropical conditions},
+  journal = {Environmental Challenges},
+  year    = {2026},
+  volume  = {23},
+  pages   = {101456},
+  doi     = {10.1016/j.envc.2026.101456},
+  note    = {Metadaten gelesen 22.11.2026 in der Publikationsliste der Autorenseite (geographie.uni-koeln.de, Nils Eingrüber); Inhalt nicht selbst gelesen (ZU PRUEFEN). Vorname zu S. Kumar ZU PRUEFEN}
+}
+
+@phdthesis{eingrueber2026diss,
+  author  = {Eingr{\"u}ber, Nils},
+  title   = {Investigation and comparison of heat mitigation potentials of climate change adaptation measures in urban areas},
+  year    = {2026},
+  school  = {Universit{\"a}t zu K{\"o}ln, Mathematisch-Naturwissenschaftliche Fakult{\"a}t},
+  url     = {https://kups.ub.uni-koeln.de/79652/1/Dissertation_Eingrueber_Nils_Publication_final.pdf},
+  urldate = {2026-11-22},
+  note    = {Kumulative Dissertation (Kapitel 2.1--2.7 = Einzelartikel), PDF gelesen 22.11.2026. Titel nur bis „…heat mitigation potentials of“ sicher, Rest aus der Kurzfassung erschlossen: ZU PRUEFEN. Grenzen von ENVI-met S. 14--15: eingeschränkt bei sehr ruhigen Bedingungen, Windfeld kann bei sehr geringen Geschwindigkeiten unrealistisch werden; starke Abhängigkeit von der Windrichtung des Antriebs; kleine geschlossene Innenhöfe und treppenförmige Schrägwände führen zu Überschätzung der Lufttemperatur; Randeffekte. S. 2, 19--20: RANS; LES nach Autor genauer für instationäre Strömung, aber rechenintensiver (Aussage des Autors; Rechenaufwand PALM gegen ENVI-met nach Erfahrung des Projektleiters nicht bestätigt, siehe todo-analyse Ideenspeicher)}
+}
+
+@incollection{schneider2025partizipativ,
+  author    = {Schneider, Karl and Dlugo{\ss}, Verena and Eingr{\"u}ber, Nils},
+  title     = {Partizipative Zug{\"a}nge zu Klimawandel und -anpassung in St{\"a}dten},
+  booktitle = {SDG 13: Ma{\ss}nahmen zum Klimaschutz},
+  editor    = {Leal Filho, Walter and Scherenberg, Viviane},
+  series    = {Globale Ziele f{\"u}r nachhaltige Entwicklung},
+  publisher = {Springer Spektrum},
+  address   = {Berlin, Heidelberg},
+  year      = {2025},
+  pages     = {405--427},
+  doi       = {10.1007/978-3-662-70588-9_26},
+  note      = {Kapitelseite link.springer.com gelesen 22.11.2026; deutsch, nicht Open Access. Bildungs- und Beteiligungsformate aus Kölner Projekten (Messungen, Experimente, Modellergebnisse, Befragungen)}
+}
+
+@incollection{kuttler2019stadtklima,
+  author    = {Kuttler, Wilhelm},
+  title     = {Stadtklima: Einf{\"u}hrung, Charakteristika, Nachweism{\"o}glichkeiten},
+  booktitle = {Warnsignal Klima: Die St{\"a}dte},
+  editor    = {Loz{\'a}n, Jos{\'e} L. and Breckle, Siegmar-W. and Gra{\ss}l, Hartmut and Kuttler, Wilhelm and Matzarakis, Andreas},
+  publisher = {Verlag Wissenschaftliche Auswertungen in Kooperation mit GEO Magazin},
+  address   = {Hamburg},
+  year      = {2019},
+  pages     = {21--27},
+  doi       = {10.25592/uhhfdm.9362},
+  note      = {Datensatz fdr.uni-hamburg.de gelesen 22.11.2026; CC BY 4.0. Kurze deutsche Einführung (Strahlung, Temperatur, Wasserhaushalt Stadt/Umland, Energiebilanz, Wärmeinsel, Nachweismethoden); Kandidat als Einstiegstext für Lehrkräfte}
+}
+
+@misc{umweltimunterricht2023stadtnatur,
+  author       = {{BMUV-Bildungsservice}},
+  title        = {Was Stadtnatur f{\"u}r Mensch, Umwelt und Klima leistet},
+  howpublished = {Umwelt im Unterricht, Hintergrundtext vom 11.05.2023},
+  url          = {https://www.umwelt-im-unterricht.de/hintergrund/was-stadtnatur-fuer-mensch-umwelt-und-klima-leistet/},
+  urldate      = {2026-11-22},
+  note         = {Suchtreffer (Druckfassung) gelesen 22.11.2026; Unterrichtsvorschläge für Sekundarstufe und Grundschule. Lizenz ZU PRUEFEN}
+}
+
+@misc{wwf2026mikroklima,
+  author       = {{WWF Schweiz}},
+  title        = {Das Mikroklima auf dem Schulhof erkunden},
+  howpublished = {Lehrmittel, Zyklus 1 und 2, Januar 2026},
+  url          = {https://www.wwf.ch/sites/default/files/doc-2026-01/2026-01-Lehrmittel-Mikroklimaerkunden.pdf},
+  urldate      = {2026-11-22},
+  note         = {Suchtreffer gelesen 22.11.2026; Primarstufe (Schweizer Lehrplan 21, Fach NMG). Lizenz ZU PRUEFEN}
+}
+
+@misc{envimet_kb11,
+  author       = {{ENVI-met}},
+  title        = {{KB11}: Turbulence Model},
+  howpublished = {ENVI-met Online-Hilfe Version 3},
+  url          = {https://envi-met.info/documents/onlinehelpv3/hs850.htm},
+  urldate      = {2026-11-22},
+  note         = {Suchtreffer gelesen 22.11.2026: 2-Gleichungs-TKE-Modell; nichtlineare Rückkopplung zwischen Km und TKE-epsilon, mehrere Stabilisierungsmechanismen. Stand V3, für 5.9 nicht geprüft}
+}
+
+@misc{envimet_v3_turbulence,
+  author       = {{ENVI-met}},
+  title        = {[TURBULENCE] Section (ENVI-met 3.1 Online-Hilfe)},
+  url          = {https://envi-met.info/documents/onlinehelpv3/hs110.htm},
+  urldate      = {2026-11-22},
+  note         = {Suchtreffer gelesen 22.11.2026: Wahl zwischen prognostischer E-epsilon-Schließung 1,5. Ordnung (Standard) und diagnostischem Mischungswegmodell. Stand V3}
+}
+
+@misc{envimet2025simpleforcing,
+  author = {{ENVI-met}},
+  title  = {Simulation Settings},
+  year   = {2025},
+  url    = {https://help.envi-met.com/en/articles/378653-simulation-settings},
+  note   = {Abschnitt Basic Meteorology, vormals Simple Forcing}
+}
+
+@misc{simon2022geodata2envimet,
+  author = {Simon, Helge},
+  title  = {Geodata to {ENVI-met}},
+  year   = {2022},
+  url    = {https://plugins.qgis.org/plugins/geodata2envimet/},
+  note   = {QGIS-Plugin, ID 2732. Jahr der Erstlistung}
+}
+
+@misc{arnoldarboretumkatsura,
+  author = {{Arnold Arboretum of Harvard University}},
+  title  = {Katsura Tree},
+  url    = {https://arboretum.harvard.edu/plant-bios/katsura/},
+  note   = {Englischer Name für Cercidiphyllum, eingesehen am 23.11.2026}
+}
+
+@misc{ncsucoffeetree,
+  author = {{North Carolina Extension Gardener Plant Toolbox}},
+  title  = {Gymnocladus dioicus},
+  url    = {https://plants.ces.ncsu.edu/plants/gymnocladus-dioicus/},
+  note   = {Englischer Name Coffeetree, eingesehen am 23.11.2026}
+}
+
+@misc{ubuntu2404release,
+  author  = {{Canonical}},
+  title   = {{Ubuntu 24.04 LTS} release notes},
+  url     = {https://documentation.ubuntu.com/release-notes/24.04/},
+  urldate = {2026-11-24},
+  note    = {Abschnitte zur Supportdauer und zur Standard-Toolchain, am 24.11.2026 geprüft}
+}

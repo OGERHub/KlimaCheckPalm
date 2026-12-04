@@ -1,0 +1,1038 @@
+"""Tests für Szenarioablage und Ergebnisausschnitt der Weboberfläche.
+
+Speicher: nur numpy (Standort wird injiziert). Ergebnisse: braucht netCDF4, sonst übersprungen.
+  python3 -m unittest discover web/tests
+"""
+import importlib.util
+import json
+import sys
+import tempfile
+import unittest
+from dataclasses import replace
+from pathlib import Path
+from unittest.mock import patch
+
+import numpy as np
+
+WEB = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(WEB))
+sys.path.insert(0, str(WEB.parent / "core"))
+from klimacheck_core.standort import Baum, Standort  # noqa: E402
+from klimacheck_web.speicher import Konfig, Speicher  # noqa: E402
+
+try:
+    import netCDF4  # noqa: F401
+    HAT_NC = True
+except ImportError:
+    HAT_NC = False
+
+BAUM = {"typ": "baum", "x": 1012.0, "y": 2003.0, "hoehe": 15.0, "kronenansatz": 3.0,
+        "kronenradius": 3.0, "dichte": "licht"}
+
+
+def hof(_ordner=None):
+    ny, nx = 20, 30
+    geb = np.zeros((ny, nx)); geb[0:4, 0:5] = 9.0
+    boden = np.full((ny, nx), 4); boden[geb > 0] = 0
+    her = np.full((ny, nx), 3); her[geb > 0] = 2
+    s = Standort("hof", 50.0, 7.0, 25832, 1000.0, 2000.0, 1.0, geb, boden, her,
+                 [Baum(1020.5, 2005.5, 10.0, 3.0, 2.5, "mittel", "ist")])
+    return s, {"name": "hof", "quellen": []}
+
+
+class Ablage(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        r = Path(self.tmp.name)
+        (r / "pakete" / "hof").mkdir(parents=True)
+        (r / "pakete" / "hof" / "paket.json").write_text(json.dumps({"name": "hof", "spalten": 30, "zeilen": 20}))
+        self.sp = Speicher(Konfig(pakete=r / "pakete", szenarien=r / "sz", jobs=r / "jobs", daten=r), lader=hof)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_ablauf(self):
+        self.assertEqual(self.sp.szenarien("hof"), ["ist"])
+        self.sp.neues_szenario("hof", "plan_a")
+        self.assertEqual(self.sp.szenarien("hof"), ["ist", "plan_a"])
+        self.assertEqual(self.sp.hmax("hof"), 10.0)
+        self.sp.massnahme("hof", "plan_a", BAUM)
+        self.assertEqual(self.sp.hmax("hof"), 15.0)                       # über alle Szenarien
+        z = self.sp.zustand("hof", "plan_a")
+        self.assertEqual(len(z["baeume"]), 2)
+        self.assertEqual(len(self.sp.zustand("hof", "ist")["baeume"]), 1)  # Ist unverändert
+        self.sp.neues_szenario("hof", "plan_b", kopie_von="plan_a")
+        self.assertEqual(len(self.sp.szenario("hof", "plan_b")["massnahmen"]), 1)
+        self.sp.rueckgaengig("hof", "plan_a")
+        self.assertEqual(self.sp.szenario("hof", "plan_a")["massnahmen"], [])
+        self.sp.loesche_szenario("hof", "plan_b")
+        self.assertEqual(self.sp.szenarien("hof"), ["ist", "plan_a"])
+
+    def test_ungueltiges_wird_nicht_gespeichert(self):
+        self.sp.neues_szenario("hof", "plan")
+        auf_gebaeude = dict(BAUM, x=1001.0, y=2019.0)
+        with self.assertRaises(ValueError):
+            self.sp.massnahme("hof", "plan", auf_gebaeude)
+        self.assertEqual(self.sp.szenario("hof", "plan")["massnahmen"], [])
+        with self.assertRaises(ValueError):
+            self.sp.massnahme("hof", "ist", BAUM)
+        with self.assertRaises(ValueError):
+            self.sp.neues_szenario("hof", "Plan A")
+        with self.assertRaises(ValueError):
+            self.sp.neues_szenario("hof", "plan")                         # doppelt
+        with self.assertRaises(ValueError):
+            self.sp.szenarien("../pakete")
+
+    def test_paket_austausch_am_selben_pfad_wird_neu_geladen(self):
+        paket = self.sp.paket_ordner("hof")
+        kopf = {"name": "hof", "spalten": 30, "zeilen": 20, "materialcode": 12}
+        (paket / "paket.json").write_text(json.dumps(kopf))
+
+        def lader(_ordner):
+            s, _ = hof()
+            code = json.loads((_ordner / "paket.json").read_text())["materialcode"]
+            boden = np.full(s.boden_code.shape, code, dtype=int)
+            boden[s.gebaeude_hoehe > 0] = 0
+            return replace(s, boden_code=boden), {"name": "hof", "quellen": []}
+
+        self.sp.lader = lader
+        self.assertEqual(self.sp.zustand("hof", "ist")["boden_code"][10][10], 12)
+
+        neu = dict(kopf, materialcode=3)
+        ersatz = paket / "paket-neu.json"
+        ersatz.write_text(json.dumps(neu))
+        ersatz.replace(paket / "paket.json")
+
+        self.assertEqual(self.sp.zustand("hof", "ist")["boden_code"][10][10], 3)
+
+    def test_zustand_liefert_boden_und_vegetation_aus_einem_paketstand(self):
+        def lader(_ordner):
+            s, kopf = hof()
+            boden = np.where(s.gebaeude_hoehe > 0, 0, 102)
+            typ = np.where(boden == 102, 3, 0)
+            lad = np.stack([np.where(boden == 102, 1.5, 0), np.where(boden == 102, 2.5, 0)])
+            return replace(s, baeume=[], boden_code=boden, gelaende=np.full(s.form, 261.0),
+                           veg_typ=typ, veg_hoehe=2 * typ, veg_lai=typ / 2,
+                           kronen_lad=lad, kronen_dz_m=2.0, materialien={"boden": {"102": {
+                               "name": "Laubstreu auf Lehm", "art": "vegetation",
+                               "vegetation_type": 1, "soil_type": 2, "albedo": 0.08,
+                           }}}), kopf
+
+        self.sp.lader = lader
+        with patch.object(self.sp, "standort", wraps=self.sp.standort) as standort:
+            z = self.sp.zustand("hof", "ist")
+        standort.assert_called_once_with("hof")
+        self.assertEqual(z["epsg"], 25832)
+        self.assertEqual(z["boden_code"][10][10], 102)
+        self.assertEqual(z["paket_materialien"][102]["name"], "Laubstreu auf Lehm")
+        self.assertEqual(z["bodenparameter"]["102"], {"vegetation_type": 1, "soil_type": 2, "albedo": 0.08})
+        self.assertEqual(z["gelaende"][10][10], 261.0)
+        self.assertEqual(z["veg_lai"][10][10], 1.5)
+        self.assertEqual(z["kronen_lai"][10][10], 8.0)
+
+    def test_fallnamen_und_status(self):
+        self.assertEqual(self.sp._freier_fall("hof", "ist"), "kc_hof_ist_1")
+        (self.sp.k.jobs / "kc_hof_ist_1").mkdir(parents=True)
+        self.assertEqual(self.sp._freier_fall("hof", "ist"), "kc_hof_ist_2")
+        self.assertEqual(self.sp._freier_fall("legacy_hof", "plan_a", "oberflaeche"), "kc_legacy_hof_plan_a_ofl_1")
+        with self.assertRaises(ValueError):
+            self.sp._freier_fall("x" * 75, "ist")                          # PALM: höchstens 80 Zeichen
+        self.assertEqual(self.sp.lauf_status("kc_hof_ist_1")["zustand"], "unbekannt")
+        (self.sp.k.jobs / "kc_hof_ist_1" / "FERTIG").touch()
+        self.assertEqual(self.sp.lauf_status("kc_hof_ist_1")["zustand"], "fertig")
+        with self.assertRaises(ValueError):
+            self.sp.lauf_status("../x")
+
+
+class Befehle(unittest.TestCase):
+    """Jede Aktion mit Kommandozeile steht mit kopierbarer Zeile im Protokoll (Feld befehle)."""
+    def test_befehle_lesen_und_lauf_befehle(self):
+        from klimacheck_web.batch import lauf_befehle
+        with tempfile.TemporaryDirectory() as d:
+            r = Path(d)
+            sp = Speicher(Konfig(pakete=r / "pakete", szenarien=r / "sz", jobs=r / "jobs", daten=r,
+                                 protokoll=r / "web.jsonl"), lader=hof)
+            sp.protokolliere("a", befehle=["eins"])
+            sp.protokolliere("ohne")
+            sp.protokolliere("b", befehle=[sp.befehl_text(["python", "x y.py", "--fall", "f"])])
+            b = sp.befehle_lesen()
+            self.assertEqual([z["aktion"] for z in b], ["a", "b"])                   # neueste zuletzt
+            self.assertEqual(b[-1]["befehle"], ["python 'x y.py' --fall f"])
+            self.assertEqual([z["aktion"] for z in sp.befehle_lesen(1)], ["b"])
+            job = r / "jobs" / "f"; job.mkdir(parents=True)
+            l = lauf_befehle("f", job, r, "-X 8", r / "venv", True, palmrun="/p/palmrun")
+            self.assertTrue(l[0].endswith(f"pmeteo -c {job}/f.yaml"))
+            self.assertEqual(l[-1], f"cd {r} && /p/palmrun -r f -X 8")
+            self.assertEqual(len(l), 2)                                          # ohne Strahlungsdatei
+            (job / "f_strahlung.json").write_text("{}")
+            self.assertIn("strahlung_einfuegen.py", lauf_befehle("f", job, r, "-X 8", r / "venv", True)[1])
+            self.assertEqual(len(lauf_befehle("f", job, r, "-X 8", r / "venv", False)), 1)   # Oberfläche
+
+
+class Rechenprofile(unittest.TestCase):
+    """site/gemeinsam/rechenprofile.json und die Vorgaben der Weboberfläche müssen gleich sein
+    (am 13.11.2026 hatten die Profile Puffer-Stufe 1 und winddamp an, die Oberfläche Faktor 5 und aus)."""
+    def test_les_standard_wie_oberflaeche(self):
+        import re
+        html = (WEB / "klimacheck_web" / "static" / "index.html").read_text(encoding="utf-8")
+        prof = json.loads((WEB.parent / "site" / "gemeinsam" / "rechenprofile.json").read_text(encoding="utf-8"))
+
+        def eingabe(i):
+            m = re.search(r'<input id="%s"[^>]*>' % i, html)
+            self.assertIsNotNone(m, i)
+            return m.group(0)
+
+        def wert(i):
+            return float(re.search(r'value="([^"]+)"', eingabe(i)).group(1))
+
+        def an(i):
+            return " checked" in eingabe(i)
+
+        oberflaeche = {"puffer": wert("puffer"), "sonne_ab": wert("sonneab") if an("sonnefenster") else None,
+                       "winddamp": an("winddamp"), "transpiration": an("transpiration"),
+                       "kontext": wert("kontext"), "baeume_weglassen": an("weglassen")}
+        for name in ("les_standard", "oberflaeche_standard"):
+            p = prof[name]
+            for k, v in oberflaeche.items():
+                self.assertEqual(p.get(k), v, f"{name}.{k}: Profil {p.get(k)!r}, Oberfläche {v!r}")
+
+
+class Gelaende(unittest.TestCase):
+    def test_vorgegebene_luft_homogen(self):
+        # Steinmühle 13.11.2026: xy-Ebene über höherem Gelände im Boden (Füllwert) -> Median der gültigen
+        from klimacheck_web.ergebnisse import homogen
+        a = np.array([[300.0, np.nan], [302.0, 301.0]])
+        self.assertEqual(homogen(a).tolist(), [[300.0, 301.0], [302.0, 301.0]])
+        with self.assertRaises(ValueError):
+            homogen(np.full((2, 2), np.nan))
+
+    def test_wind_im_oberflaechenmodus_vorgegeben(self):
+        # 15.11.2026: im Vorlauf ist u_xy/v_xy nur Startfeld und über Gelände Füllwert -> Profilwind
+        from klimacheck_web.ergebnisse import _ofl_wind
+        with tempfile.TemporaryDirectory() as d:
+            job = Path(d)
+            (job / "f_fall.json").write_text(json.dumps({"modus": "oberflaeche", "antrieb": {"wind_10m": 2.5}}))
+            (job / "g_fall.json").write_text(json.dumps({"modus": "les", "antrieb": {"wind_10m": 2.5}}))
+            self.assertEqual((_ofl_wind(job, "f"), _ofl_wind(job, "g"), _ofl_wind(job, "x")), (2.5, None, None))
+
+    def test_netcdf_zugriffe_nacheinander(self):
+        # 15.11.2026: gleichzeitige NetCDF-Zugriffe aus dem Thread-Pool brachten den Server zum Absturz
+        import threading
+        import time
+        import types
+        from klimacheck_web import ergebnisse
+        offen, hoechstens = [0], [0]
+
+        class Falsch:
+            def __init__(self, pfad):
+                pass
+
+            def __enter__(self):
+                offen[0] += 1
+                hoechstens[0] = max(hoechstens[0], offen[0])
+                time.sleep(0.02)
+                return self
+
+            def __exit__(self, *a):
+                offen[0] -= 1
+
+        alt = sys.modules.get("netCDF4")
+        sys.modules["netCDF4"] = types.SimpleNamespace(Dataset=Falsch)
+        try:
+            def lesen():
+                with ergebnisse.Dataset("x"):
+                    with ergebnisse.Dataset("y"):                # verschachtelt im selben Thread
+                        pass
+            t = [threading.Thread(target=lesen) for _ in range(6)]
+            [x.start() for x in t]
+            [x.join() for x in t]
+        finally:
+            if alt is None:
+                sys.modules.pop("netCDF4", None)
+            else:
+                sys.modules["netCDF4"] = alt
+        self.assertEqual(hoechstens[0], 2)                        # nur die eigene Verschachtelung
+
+
+class MeteoProfilWasser(unittest.TestCase):
+    def test_wasser_t_gespeichert_und_geprueft(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = Path(d)
+            sp = Speicher(Konfig(pakete=r / "pakete", szenarien=r / "sz", jobs=r / "jobs", daten=r,
+                                 protokoll=r / "web.jsonl"), lader=hof)
+            w = dict(sp.antrieb("heisser_tag")["werte"])
+            a = sp.antrieb_speichern("mit_wasser", dict(w, wasser_t=25.9))
+            self.assertEqual(a["werte"]["wasser_t"], 25.9)
+            self.assertNotIn("wasser_t", sp.antrieb_speichern("ohne_wasser", dict(w, wasser_t=""))["werte"])
+            with self.assertRaises(ValueError):
+                sp.antrieb_speichern("zu_warm", dict(w, wasser_t=60))
+
+
+class Projektablage(unittest.TestCase):
+    """docs/ablage.md: projekte/<id>/paket und varianten zuerst, sonst die alte Ablage."""
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        r = Path(self.tmp.name)
+        kopf = json.dumps({"name": "hof", "spalten": 30, "zeilen": 20})
+        for o in (r / "projekte" / "neu" / "paket", r / "pakete" / "alt", r / "pakete" / "neu"):
+            o.mkdir(parents=True)
+            (o / "paket.json").write_text(kopf)
+        (r / "projekte" / "neu" / "varianten").mkdir()
+        self.r = r
+        self.sp = Speicher(Konfig(pakete=r / "pakete", szenarien=r / "sz", jobs=r / "jobs", daten=r), lader=hof)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_projekt_vor_alter_ablage(self):
+        st = {d["id"]: d["ablage"] for d in self.sp.standorte()}
+        self.assertEqual(st, {"alt": "alt", "neu": "projekt"})
+        self.assertEqual(self.sp.paket_ordner("neu"), self.r / "projekte" / "neu" / "paket")
+        self.assertEqual(self.sp.paket_ordner("alt"), self.r / "pakete" / "alt")
+
+    def test_projektarchiv_erhaelt_standort_varianten_und_abhaengige_projekte(self):
+        self.sp.projekt_anlegen("gruppe", "neu", "Gruppe")
+        self.sp.neues_szenario("neu", "plan_a")
+        self.sp.neues_szenario("gruppe", "plan_b")
+        self.assertEqual(self.sp.projektarchiv(), set())
+        paket = self.sp.paket_ordner("neu") / "paket.json"
+        vorab = paket.read_bytes()
+        archive_datei = self.r / "gemeinsam" / "projektarchiv.json"
+
+        self.sp.projekt_archivieren("neu", True)
+        self.sp.projekt_archivieren("alt", True)
+        with self.assertRaises(ValueError):
+            self.sp.projekt_archivieren("gibtsnicht", True)
+        neuer_server = Speicher(self.sp.k, lader=hof)
+        self.assertEqual(neuer_server.projektarchiv(), {"neu", "alt"})
+        self.assertEqual(paket.read_bytes(), vorab)
+        self.assertEqual(neuer_server.paket_ordner("gruppe"), paket.parent)
+        self.assertEqual(neuer_server.szenarien("gruppe"), ["ist", "plan_b"])
+        self.assertEqual(neuer_server.zustand("neu", "plan_a")["szenario"], "plan_a")
+
+        neuer_server.projekt_archivieren("neu", False)
+        self.assertEqual(json.loads(archive_datei.read_text()), ["alt"])
+        self.assertEqual(neuer_server.szenarien("neu"), ["ist", "plan_a"])
+
+    def test_projektarchiv_in_admin_und_berechtigter_standortauswahl(self):
+        from klimacheck_web import server
+
+        self.sp.projekt_anlegen("gruppe", "neu", "Gruppe")
+        with patch.object(server, "sp", self.sp):
+            antwort = server.admin_projekt_archivieren(
+                server.ProjektArchiv(projekt="neu", archiviert=True)
+            )
+            self.assertEqual({p["id"]: p["archiviert"] for p in antwort},
+                             {"alt": False, "gruppe": False, "neu": True})
+            sichtbar = server.profile.PROJEKTE.set(("neu", "gruppe"))
+            try:
+                projekte = {p["id"]: p["archiviert"] for p in server.standorte()}
+                self.assertEqual(projekte, {"gruppe": False, "neu": True})
+            finally:
+                server.profile.PROJEKTE.reset(sichtbar)
+
+    def test_varianten_im_projekt(self):
+        self.sp.neues_szenario("neu", "plan_a")
+        self.assertTrue((self.r / "projekte" / "neu" / "varianten" / "plan_a.json").exists())
+        self.sp.neues_szenario("alt", "plan_b")
+        self.assertTrue((self.r / "sz" / "alt" / "plan_b.json").exists())
+        self.assertEqual(self.sp.szenarien("neu"), ["ist", "plan_a"])
+
+    def test_projekt_an_fremdem_standort(self):
+        """Standort und Projekt (docs/ablage.md): Paket vom Standort, Varianten eigen, Klima als Verweis."""
+        (self.r / "projekte" / "neu" / "projekt.json").write_text(json.dumps({"rechnung": ["les_standard"], "klima": [
+            {"name": "m", "art": "messung", "reihe": "klima/m/m_protokoll.json", "tag": "2026-06-27"},
+            {"name": "s", "art": "messung", "rezept": "../steinmuehle/klima/a.json", "tag": "2026-06-27"},
+            {"name": "h", "art": "ideal", "profil": "heisser_tag", "tag": "2026-07-20"}]}))
+        self.sp.projekt_anlegen("sus1", "neu", "Gruppe 1")
+        self.sp.projekt_anlegen("sus2", "alt")
+        pj = json.loads((self.r / "projekte" / "sus1" / "projekt.json").read_text())
+        self.assertEqual((pj["standort"], pj["rechnung"], pj["varianten"]), ("neu", ["les_standard"], []))
+        self.assertEqual([k.get("reihe") or k.get("rezept") or k["profil"] for k in pj["klima"]],
+                         ["../neu/klima/m/m_protokoll.json", "../steinmuehle/klima/a.json", "heisser_tag"])
+        st = {d["id"]: d for d in self.sp.standorte()}
+        self.assertEqual((st["sus1"]["standort"], st["sus1"]["name"], st["sus2"]["standort"]), ("neu", "Gruppe 1", "alt"))
+        self.assertEqual(self.sp.paket_ordner("sus1"), self.r / "projekte" / "neu" / "paket")
+        self.assertEqual(self.sp.paket_ordner("sus2"), self.r / "pakete" / "alt")
+        self.assertEqual(self.sp.standort_ordner("sus1"), self.r / "projekte" / "neu")
+        self.sp.neues_szenario("sus1", "plan_a")
+        self.assertTrue((self.r / "projekte" / "sus1" / "varianten" / "plan_a.json").exists())
+        self.assertEqual(self.sp.szenarien("neu"), ["ist"])                 # Varianten der Gruppe bleiben im Projekt
+        self.assertIs(self.sp.standort("sus1"), self.sp.standort("neu"))    # Paket einmal geladen
+        with self.assertRaisesRegex(ValueError, "schon"):
+            self.sp.projekt_anlegen("sus1", "neu")
+        with self.assertRaisesRegex(ValueError, "unbekannt"):
+            self.sp.projekt_anlegen("sus3", "gibtsnicht")
+
+    def test_meteo_im_gemeinsamen_ordner(self):
+        self.assertEqual(self.sp._antrieb_ordner(), self.r / "gemeinsam" / "klima" / "meteo")
+
+    def test_messreihen(self):
+        """Gebaute Messreihen (antrieb_bauen.py) mit Kennung relativ zum Datenordner; .sicherung und fremde Pfade nicht."""
+        k = self.r / "projekte" / "neu" / "klima" / "antrieb_x"
+        (self.r / "projekte" / "neu" / "klima" / ".sicherung" / "alt").mkdir(parents=True)
+        k.mkdir(parents=True)
+        st = [{"modellzeit": f"2026-06-27T{h:02d}:00:00", "t_c": 20 + h / 2, "rh": 60, "wind": 2.0,
+               "sw_global": max(0, 100 * (h - 6))} for h in range(24)]
+        inhalt = json.dumps({"station": "/x/station_2026-06", "tage": ["2026-06-27"], "stunden": st,
+                             "dwd": {"strahlung": {"station_id": "01639"}}})
+        (k / "reihe_protokoll.json").write_text(inhalt)
+        (self.r / "projekte" / "neu" / "klima" / ".sicherung" / "alt" / "reihe_protokoll.json").write_text(inhalt)
+        (k / "HERKUNFT.md").write_text("x")
+        m = self.sp.messreihen()
+        self.assertEqual([x["id"] for x in m], ["projekte/neu/klima/antrieb_x/reihe_protokoll.json"])
+        self.assertEqual((m[0]["name"], m[0]["projekt"], m[0]["t_max"], m[0]["dwd_station"]), ("reihe", "neu", 31.5, "01639"))
+        self.assertEqual(self.sp.messreihe_pfad(m[0]["id"]), k / "reihe_protokoll.json")
+        self.assertEqual(self.sp.messreihe_tag(m[0]["id"], "2026-06-27")["stunde"], list(range(24)))
+        with self.assertRaises(ValueError):
+            self.sp.messreihe_pfad("../../etc/passwd")
+        with self.assertRaises(ValueError):
+            self.sp.messreihe_tag(m[0]["id"], "2026-06-28")
+
+
+class Gesamtreihe(unittest.TestCase):
+    """Gesamtreihe (reihe_bauen.py --ganz): Kalender je Tag und Ausschnitt beim Einfrieren des Falls."""
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        r = Path(self.tmp.name)
+        (r / "pakete" / "hof").mkdir(parents=True)
+        (r / "pakete" / "hof" / "paket.json").write_text(json.dumps({"name": "hof", "spalten": 30, "zeilen": 20}))
+        self.sp = Speicher(Konfig(pakete=r / "pakete", szenarien=r / "sz", jobs=r / "jobs", palm_arbeit=r, daten=r), lader=hof)
+        k = r / "gemeinsam" / "klima" / "try" / "z" / "reihen" / "ganz"
+        k.mkdir(parents=True)
+        import datetime as dt
+        t0 = dt.datetime(2015, 7, 1, 1)
+        st = [{"modellzeit": (t0 + dt.timedelta(hours=h)).isoformat(), "utc": (t0 + dt.timedelta(hours=h - 1)).isoformat(),
+               "t_c": 20.0 + (h % 24) / 2, "rh": 60.0, "wind_gemessen": 0.5, "wind": 2.0, "richtung_gemessen": 90.0,
+               "p_hpa": 1000.0} for h in range(10 * 24)]
+        (k / "ganz_protokoll.json").write_text(json.dumps({
+            "quelle": {"art": "TRY"}, "station": "TRY x", "gesamt": True, "wind_min": 2.0, "richtung": 180.0,
+            "richtung_herkunft": "Vektormittel", "tage": [f"2015-07-{d:02d}" for d in range(3, 10)], "stunden": st}))
+        self.id = "gemeinsam/klima/try/z/reihen/ganz/ganz_protokoll.json"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_kalender(self):
+        m = {x["id"]: x for x in self.sp.messreihen()}[self.id]
+        self.assertTrue(m["gesamt"])
+        k = self.sp.messreihe_kalender(self.id)
+        tage = {d["tag"]: d for d in k["tage"]}
+        self.assertEqual((k["art"], tage["2015-07-05"]["nutzbar"], tage["2015-07-01"]["nutzbar"]), ("TRY", True, False))
+        self.assertEqual((tage["2015-07-05"]["t_max"], tage["2015-07-05"]["quelle"]), (31.5, "TRY"))
+
+    def test_fall_schneidet_tag_aus(self):
+        v = self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-05", antrieb_reihe=str(self.sp.messreihe_pfad(self.id)),
+                                     wind_min=0.0)
+        p = json.loads((v["job"] / f"{v['fall']}_antrieb_reihe.json").read_text())
+        self.assertEqual((p["gesamt"], p["tage"], len(p["stunden"]), p["richtung"], p["wind_angehoben"]),
+                         (False, ["2015-07-05"], 50, 90.0, 0))
+        self.assertEqual(p["stunden"][0]["modellzeit"], "2015-07-04T00:00:00")
+        with self.assertRaises(ValueError):                                    # Vortag fehlt
+            self.sp.fall_vorbereiten("hof", "ist", tag="2015-07-01", antrieb_reihe=str(self.sp.messreihe_pfad(self.id)))
+        with self.assertRaises(ValueError):                                    # Mindestwind nur mit Messreihe
+            self.sp.fall_vorbereiten("hof", "ist", wind_min=0.0)
+
+
+class AntriebUndLauf(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        r = Path(self.tmp.name)
+        (r / "pakete" / "hof").mkdir(parents=True)
+        (r / "pakete" / "hof" / "paket.json").write_text(json.dumps({"name": "hof", "spalten": 30, "zeilen": 20}))
+        self.sp = Speicher(Konfig(pakete=r / "pakete", szenarien=r / "sz", jobs=r / "jobs", palm_arbeit=r, daten=r), lader=hof)
+        self.r = r
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_meteo_profile(self):
+        self.assertEqual([a["name"] for a in self.sp.antriebe()], ["heisser_tag"])
+        w = dict(self.sp.antrieb("heisser_tag")["werte"], t_max=31.0)
+        self.sp.antrieb_speichern("warm", w)
+        self.assertEqual(self.sp.antrieb("warm")["werte"]["t_max"], 31.0)
+        with self.assertRaises(ValueError):
+            self.sp.antrieb_speichern("heisser_tag", w)                      # fest
+        with self.assertRaises(ValueError):
+            self.sp.antrieb_speichern("kalt", dict(w, t_min=40.0))            # Tmin > Tmax
+
+    def test_beschreibung(self):
+        self.sp.neues_szenario("hof", "plan_b")
+        self.sp.szenario_beschreiben("hof", "plan_b", " Drei Birken ", "Schatten und T_mrt")
+        z = self.sp.zustand("hof", "plan_b")
+        self.assertEqual((z["beschreibung"], z["fokus"]), ("Drei Birken", "Schatten und T_mrt"))
+        with self.assertRaises(ValueError):
+            self.sp.szenario_beschreiben("hof", "ist", "x", "y")
+        self.sp.szenario_import("hof", "kopie_b", dict(self.sp.szenario("hof", "plan_b"), massnahmen=[]))
+        self.assertEqual(self.sp.szenario("hof", "kopie_b")["fokus"], "Schatten und T_mrt")
+
+    def test_szenario_import(self):
+        self.sp.szenario_import("hof", "von_datei", {"name": "x", "massnahmen": [BAUM]})
+        self.assertEqual(len(self.sp.szenario("hof", "von_datei")["massnahmen"]), 1)
+        with self.assertRaises(ValueError):                                  # Baum auf Gebäude
+            self.sp.szenario_import("hof", "falsch", {"massnahmen": [dict(BAUM, x=1001.0, y=2019.0)]})
+        self.assertNotIn("falsch", self.sp.szenarien("hof"))
+
+    def test_fortschritt_und_belegt(self):
+        fall = "kc_hof_ist_1"
+        job = self.r / "jobs" / fall; job.mkdir(parents=True)
+        (job / f"{fall}_fall.json").write_text(json.dumps({"les_ortszeit": [9, 18], "zeit_null_ortszeit": 9}))
+        rc = self.r / "tmp" / f"{fall}.123" / "RUN_CONTROL"; rc.parent.mkdir(parents=True)
+        rc.write_text(" Run time and time step information:\n 4486  -007:59:48  12.84   299.27\n")
+        f = self.sp._fortschritt(fall)
+        self.assertTrue(f["vorlauf"])
+        self.assertAlmostEqual(f["anteil"], (86400 - 28788) / 86400, places=4)   # Anteil am Vorlauf
+        rc.write_text("  0   1396  001:30:00.02   0.2560A  -3.5\n")
+        f = self.sp._fortschritt(fall)
+        self.assertFalse(f["vorlauf"])
+        self.assertAlmostEqual(f["ortszeit_h"], 10.5, places=3)
+        self.assertAlmostEqual(f["anteil"], 1.5 / 9, places=4)                    # Anteil an der LES
+        self.assertIsNone(f["rest_h"])                                         # noch keine 5 min beobachtet
+        import os
+        st = rc.stat().st_mtime
+        rc.write_text("  0   1396  002:30:00.02   0.2560A  -3.5\n")
+        os.utime(rc, (st + 3600, st + 3600))                                   # 1 h LES in 1 h Wandzeit
+        f = self.sp._fortschritt(fall)
+        self.assertAlmostEqual(f["rest_h"], 6.5, places=1)                     # 9 h − 2,5 h bei Tempo 1
+        self.assertEqual(self.sp.aktive_laeufe(), [fall])
+        with self.assertRaises(ValueError):                                  # Rechner belegt
+            self.sp.lauf_starten(fall)
+
+    def test_faelle_sortiert_und_loeschen(self):
+        import os, time
+        for i, fall in enumerate(("kc_hof_ist_1", "kc_hof_ist_2")):
+            job = self.r / "jobs" / fall; (job / "OUTPUT").mkdir(parents=True)
+            fj = job / f"{fall}_fall.json"
+            fj.write_text(json.dumps({"fall": fall, "standort_id": "hof", "les_ortszeit": [9, 18]}))
+            os.utime(fj, (time.time() - 100 + i * 50,) * 2)
+            (job / "palmrun.log").write_text("x")
+        self.assertEqual([f["fall"] for f in self.sp.faelle("hof")], ["kc_hof_ist_2", "kc_hof_ist_1"])
+        self.sp.fall_loeschen("kc_hof_ist_1")
+        self.assertFalse((self.r / "jobs" / "kc_hof_ist_1").exists())
+        fremd = self.r / "jobs" / "fremder_lauf"; fremd.mkdir()
+        with self.assertRaises(ValueError):                                  # nicht von KlimaCheck gebaut
+            self.sp.fall_loeschen("fremder_lauf")
+        self.assertTrue(fremd.exists())
+
+    def test_belegt_schon_in_pmeteo_phase(self):
+        import os
+        job = self.r / "jobs" / "kc_hof_ist_2"; job.mkdir(parents=True)
+        from klimacheck_web import warteschlange as ws
+        from klimacheck_core.ressourcen import prozesskennung
+        # Laufprozess der Warteschlange lebt, noch kein RUN_CONTROL (Fallbau oder pmeteo)
+        ws.status_setzen(job, zustand="building", pid=os.getpid(), pid_start=prozesskennung(os.getpid()))
+        self.assertEqual(self.sp.aktive_laeufe(), ["kc_hof_ist_2"])
+        ws.status_setzen(job, zustand="done")
+        self.assertEqual(self.sp.aktive_laeufe(), [])
+
+
+@unittest.skipUnless(HAT_NC, "netCDF4 fehlt")
+class Ergebnis(unittest.TestCase):
+    def test_kern_und_orientierung(self):
+        from netCDF4 import Dataset
+        from klimacheck_web import ergebnisse
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp); (job / "OUTPUT").mkdir()
+            ny, nx = 8, 10
+            kern = np.zeros((ny, nx), bool); kern[2:6, 3:8] = True       # PALM: Zeile 0 = Süden
+            np.save(job / "f_kern.npy", kern)
+            with Dataset(job / "OUTPUT" / "f_av_xy.000.nc", "w") as nc:
+                nc.createDimension("time", 2); nc.createDimension("zu_xy", 2)
+                nc.createDimension("y", ny); nc.createDimension("x", nx)
+                nc.createVariable("time", "f8", ("time",))[:] = [1800.0, 3600.0]
+                nc.createVariable("zu_xy", "f8", ("zu_xy",))[:] = [0.5, 1.5]
+                th = np.zeros((2, 2, ny, nx)); th[:, 1] = 300.0 + np.arange(ny)[:, None]   # nach Norden wärmer
+                nc.createVariable("theta_xy", "f4", ("time", "zu_xy", "y", "x"))[:] = th
+            f, t = ergebnisse.feld(job, "f", "theta", -1)
+            self.assertEqual(f.shape, (4, 5))
+            self.assertEqual(t, 3600.0)
+            self.assertAlmostEqual(f[0, 0], 305.0 - 273.15, places=4)   # Kartenzeile 0 = nördlichste Kernzeile
+            self.assertAlmostEqual(f[-1, 0], 302.0 - 273.15, places=4)
+
+    def test_lufttemperatur_und_expertengroessen(self):
+        """ta_2m* ist die vertraute Lufttemperatur; erweitert alle Felder roh, Θ nur noch erweitert."""
+        from netCDF4 import Dataset
+        from klimacheck_web import ergebnisse
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp); (job / "OUTPUT").mkdir()
+            ny, nx = 6, 6
+            kern = np.zeros((ny, nx), bool); kern[1:5, 1:5] = True
+            np.save(job / "f_kern.npy", kern)
+            with Dataset(job / "OUTPUT" / "f_av_xy.000.nc", "w") as nc:
+                nc.createDimension("time", 1); nc.createDimension("zu_xy", 2); nc.createDimension("zu1_xy", 1)
+                nc.createDimension("y", ny); nc.createDimension("x", nx)
+                nc.createVariable("time", "f8", ("time",))[:] = [1800.0]
+                nc.createVariable("zu_xy", "f8", ("zu_xy",))[:] = [0.5, 1.5]
+                nc.createVariable("zu1_xy", "f8", ("zu1_xy",))[:] = [0.0]
+                theta = nc.createVariable("theta_xy", "f4", ("time", "zu_xy", "y", "x"))
+                theta.units = "K"
+                theta[:] = 303.0
+                v = nc.createVariable("ta_2m*_xy", "f4", ("time", "zu1_xy", "y", "x")); v.units = "degree_C"
+                v[:] = 29.5
+            me = ergebnisse.meta(job, "f")
+            self.assertIn("ta2m", me["groessen"])
+            self.assertIn("theta", me["experte"])
+            roh = [g for g in me["experte"] if g.startswith("roh|")]
+            self.assertIn("roh|av|ta_2m*_xy|0", roh)
+            self.assertIn("roh|av|theta_xy|1", roh)
+            englisch = ergebnisse.meta(job, "f", sprache="en")
+            self.assertEqual(englisch["groessen"]["ta2m"], "Air temperature at 2 m (°C)")
+            self.assertEqual(englisch["groessen"]["roh|av|theta_xy|1"],
+                             "theta_xy (K), level 1.5 m above the lowest point – 30-minute mean")
+            self.assertEqual({k: v for k, v in englisch.items() if k != "groessen"},
+                             {k: v for k, v in me.items() if k != "groessen"})
+            f, _ = ergebnisse.feld(job, "f", "ta2m", -1)
+            self.assertAlmostEqual(float(f[0, 0]), 29.5, places=4)       # schon °C, keine Umrechnung
+            g, _ = ergebnisse.feld(job, "f", "roh|av|theta_xy|1", -1)
+            self.assertEqual(g.shape, (4, 4)); self.assertAlmostEqual(float(g[0, 0]), 303.0, places=3)
+
+    def test_tmrt_aus_rtm_mrt(self):
+        """Oberflächenmodus: bio_mrt fehlt, T_mrt kommt aus der 3D-Ausgabe rtm_mrt."""
+        from netCDF4 import Dataset
+        from klimacheck_web import ergebnisse
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp); (job / "OUTPUT").mkdir()
+            ny, nx = 6, 6
+            kern = np.zeros((ny, nx), bool); kern[1:5, 1:5] = True
+            np.save(job / "f_kern.npy", kern)
+            with Dataset(job / "OUTPUT" / "f_xy.000.nc", "w") as nc:
+                nc.createDimension("time", 1); nc.createDimension("zu1_xy", 1)
+                nc.createDimension("y", ny); nc.createDimension("x", nx)
+                nc.createVariable("time", "f8", ("time",))[:] = [-1800.0]
+                nc.createVariable("tsurf*_xy", "f4", ("time", "zu1_xy", "y", "x"))[:] = 310.0
+            with Dataset(job / "OUTPUT" / "f_3d.000.nc", "w") as nc:
+                nc.createDimension("time", 1); nc.createDimension("zu_3d", 4)
+                nc.createDimension("y", ny); nc.createDimension("x", nx)
+                nc.createVariable("time", "f8", ("time",))[:] = [-1800.0]
+                m = np.zeros((1, 4, ny, nx)); m[0, 1] = 330.0       # MRT-Ebene über flachem Grund
+                m[0, 1, 2, 2] = 0.0; m[0, 3, 2, 2] = 340.0           # eine Säule mit Box höher (Gelände)
+                m[0, 1, 3, 3] = 0.0                                   # Dach: keine Box
+                nc.createVariable("rtm_mrt", "f4", ("time", "zu_3d", "y", "x"))[:] = m
+            me = ergebnisse.meta(job, "f")
+            self.assertEqual(me["art"]["bio_mrt"], "3d")
+            self.assertNotIn("bio_utci", me["groessen"])
+            self.assertNotIn("utci", me["groessen"])               # ohne theta/q keine Nachberechnung
+            f, t = ergebnisse.feld(job, "f", "bio_mrt", -1)
+            self.assertEqual(f.shape, (4, 4)); self.assertEqual(t, -1800.0)
+            self.assertAlmostEqual(np.nanmin(f), 330.0 - 273.15, places=3)
+            self.assertAlmostEqual(np.nanmax(f), 340.0 - 273.15, places=3)
+            self.assertEqual(int(np.isnan(f).sum()), 1)
+
+    def test_bodentemperatur_nach_tiefe(self):
+        """3D-Ausgabe t_soil: Tiefe aus zs_3d (= -zs), Kern und Kartenorientierung, Füllwerte, Flächenmittel."""
+        from netCDF4 import Dataset
+        from klimacheck_web import ergebnisse
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp); (job / "OUTPUT").mkdir()
+            ny, nx = 6, 6
+            kern = np.zeros((ny, nx), bool); kern[1:5, 1:5] = True
+            np.save(job / "f_kern.npy", kern)
+            with Dataset(job / "OUTPUT" / "f_3d.000.nc", "w") as nc:
+                nc.createDimension("time", 2); nc.createDimension("zs_3d", 3)
+                nc.createDimension("y", ny); nc.createDimension("x", nx)
+                nc.createVariable("time", "f8", ("time",))[:] = [1800.0, 3600.0]
+                nc.createVariable("zs_3d", "f8", ("zs_3d",))[:] = [-0.005, -0.02, -0.05]
+                a = np.full((2, 3, ny, nx), 290.0)
+                a[:, :, 4, 1] = 300.0 + np.arange(3)              # nördlichste Kernzeile, erste Kernspalte
+                a[:, :, 4, 2] = -9999999.0                         # Gebäude: Füllwert
+                nc.createVariable("t_soil", "f4", ("time", "zs_3d", "y", "x"))[:] = a
+            self.assertTrue(ergebnisse.meta(job, "f")["tiefe"])
+            d = ergebnisse.tiefe(job, "f", {"i": 0, "j": 0})        # Kartenzeile 0 = Norden
+            self.assertEqual(d["tiefe_m"], [0.005, 0.02, 0.05])
+            self.assertEqual(d["zeiten"], [1800.0, 3600.0])
+            self.assertEqual(d["werte"][1], [round(300.0 - 273.15, 2), round(301.0 - 273.15, 2), round(302.0 - 273.15, 2)])
+            self.assertEqual(ergebnisse.tiefe(job, "f", {"i": 0, "j": 1})["werte"][0], [None, None, None])
+            f = ergebnisse.tiefe(job, "f", {"i0": 0, "j0": 0, "i1": 0, "j1": 2})["werte"][0][0]
+            self.assertAlmostEqual(f, (300.0 + 290.0) / 2 - 273.15, places=2)   # Füllwert zählt nicht
+
+    @unittest.skipUnless(importlib.util.find_spec("pythermalcomfort"), "pythermalcomfort fehlt")
+    def test_utci_oberflaeche(self):
+        """Oberflächenmodus: UTCI nachberechnet aus unterster Luft, q, rtm_mrt und 10-m-Profilwind."""
+        from netCDF4 import Dataset
+        from klimacheck_web import ergebnisse
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp); (job / "OUTPUT").mkdir()
+            ny = nx = 4
+            np.save(job / "f_kern.npy", np.ones((ny, nx), bool))
+            (job / "f_fall.json").write_text(json.dumps({"modus": "oberflaeche", "antrieb": {"wind_10m": 2.0}}))
+            with Dataset(job / "OUTPUT" / "f_xy.000.nc", "w") as nc:
+                for d, n in (("time", 1), ("zu_xy", 2), ("y", ny), ("x", nx)):
+                    nc.createDimension(d, n)
+                nc.createVariable("time", "f8", ("time",))[:] = [-3600.0]
+                nc.createVariable("zu_xy", "f8", ("zu_xy",))[:] = [0.5, 1.5]
+                nc.createVariable("theta_xy", "f4", ("time", "zu_xy", "y", "x"))[:] = 303.15
+                nc.createVariable("q_xy", "f4", ("time", "zu_xy", "y", "x"))[:] = 0.012
+                nc.createVariable("u_xy", "f4", ("time", "zu_xy", "y", "x"))[:] = 2.0
+            with Dataset(job / "OUTPUT" / "f_3d.000.nc", "w") as nc:
+                for d, n in (("time", 1), ("zu_3d", 3), ("y", ny), ("x", nx)):
+                    nc.createDimension(d, n)
+                nc.createVariable("time", "f8", ("time",))[:] = [-3600.0]
+                m = np.zeros((1, 3, ny, nx)); m[0, 1] = 323.15; m[0, 1, 0, :] = 343.15   # Südreihe mehr Strahlung
+                nc.createVariable("rtm_mrt", "f4", ("time", "zu_3d", "y", "x"))[:] = m
+            me = ergebnisse.meta(job, "f")
+            self.assertEqual(me["art"]["utci"], "ofl")
+            self.assertIn("UTCI (°C)", me["groessen"]["utci"])
+            self.assertIn("Modellwert", me["groessen"]["utci"])
+            self.assertIn("Luft und Wind vorgegeben", me["groessen"]["utci"])
+            self.assertNotIn("nur relativ", me["groessen"]["utci"])
+            en = ergebnisse.meta(job, "f", sprache="en")["groessen"]
+            self.assertEqual(en["wind"], "Wind (m/s) – prescribed 10 m wind from the meteorological profile, held fixed during spin-up")
+            self.assertEqual(en["theta"], "Potential temperature at the lowest level (°C) – air prescribed during spin-up")
+            self.assertEqual(en["utci"], "UTCI (°C) – model value, air and wind prescribed")
+            self.assertEqual(en["bio_mrt"], "Mean radiant temperature (°C) – radiation model, spin-up")
+            self.assertEqual(me["groessen"]["wind"], "Wind (m/s) – vorgegeben: 10-m-Wind des Meteo-Profils, im Vorlauf nicht berechnet")
+            u, t = ergebnisse.feld(job, "f", "utci", 0)
+            self.assertEqual(t, -3600.0)
+            self.assertTrue(np.isfinite(u).all())
+            self.assertGreater(u[-1].mean(), u[0].mean())      # Kartenzeile −1 = Süden, wärmer
+
+    @unittest.skipUnless(importlib.util.find_spec("pythermalcomfort"), "pythermalcomfort fehlt")
+    def test_utci_les_drehinvariant(self):
+        """LES: UTCI mit euklidischem Wind; Wind (2, 0) und (√2, √2) geben dasselbe (externe Prüfung E1)."""
+        from netCDF4 import Dataset
+        from klimacheck_web import ergebnisse
+
+        def lauf(job, u0, v0):
+            (job / "OUTPUT").mkdir()
+            ny = nx = 4
+            np.save(job / "f_kern.npy", np.ones((ny, nx), bool))
+            with Dataset(job / "OUTPUT" / "f_xy.000.nc", "w") as nc:
+                for d, n in (("time", 1), ("zu_xy", 2), ("zw_xy", 2), ("zu1_xy", 1), ("y", ny), ("x", nx)):
+                    nc.createDimension(d, n)
+                nc.createVariable("time", "f8", ("time",))[:] = [1800.0]
+                nc.createVariable("zu_xy", "f8", ("zu_xy",))[:] = [0.5, 1.5]
+                nc.createVariable("zw_xy", "f8", ("zw_xy",))[:] = [1.0, 2.0]
+                for n, w in (("theta_xy", 305.15), ("q_xy", 0.011), ("u_xy", u0), ("v_xy", v0)):
+                    nc.createVariable(n, "f4", ("time", "zu_xy", "y", "x"))[:] = w
+                nc.createVariable("w_xy", "f4", ("time", "zw_xy", "y", "x"))[:] = 0.0
+                nc.createVariable("bio_mrt*_xy", "f4", ("time", "zu1_xy", "y", "x"))[:] = 55.0
+            me = ergebnisse.meta(job, "f")
+            self.assertEqual(me["art"]["utci"], "xy")
+            return ergebnisse.feld(job, "f", "utci", 0)[0]
+
+        with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
+            ua = lauf(Path(a), 2.0, 0.0)
+            ub = lauf(Path(b), 2.0 ** 0.5, 2.0 ** 0.5)
+        self.assertTrue(np.isfinite(ua).all())
+        np.testing.assert_allclose(ua, ub, atol=1e-4)
+
+    def test_utci_les_gelaende_aus_diagnosen(self):
+        """Ohne Maske: UTCI aus den geländefolgenden Diagnosen (ta_2m*, qv_2m*, wspeed_10m*), auch wo die
+        feste 1,5-m-Ebene im Gelände liegt (Steinmühle 14.11.2026: Karte fast nur grau)."""
+        from netCDF4 import Dataset
+        from klimacheck_web import ergebnisse
+        from klimacheck_core import komfort as k
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp); (job / "OUTPUT").mkdir()
+            ny = nx = 4
+            np.save(job / "f_kern.npy", np.ones((ny, nx), bool))
+            with Dataset(job / "OUTPUT" / "f_xy.000.nc", "w") as nc:
+                for d, n in (("time", 1), ("zu_xy", 2), ("zu1_xy", 1), ("y", ny), ("x", nx)):
+                    nc.createDimension(d, n)
+                nc.createVariable("time", "f8", ("time",))[:] = [1800.0]
+                nc.createVariable("zu_xy", "f8", ("zu_xy",))[:] = [0.5, 1.5]
+                for n in ("theta_xy", "q_xy", "u_xy", "v_xy"):        # feste Ebene: überall im Gelände
+                    nc.createVariable(n, "f4", ("time", "zu_xy", "y", "x"))[:] = -999999.0
+                for n, w in (("bio_mrt*_xy", 55.0), ("ta_2m*_xy", 31.0), ("qv_2m*_xy", 0.011), ("wspeed_10m*_xy", 2.0)):
+                    nc.createVariable(n, "f4", ("time", "zu1_xy", "y", "x"))[:] = w
+            f = ergebnisse.feld(job, "f", "utci", 0)[0]
+        soll = k.utci(np.array(31.0), np.array(55.0), np.array(2.0), k.rh_aus_q(np.array(0.011), np.array(31.0)))
+        self.assertTrue(np.isfinite(f).all())
+        np.testing.assert_allclose(f, float(soll), atol=1e-3)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class Version(unittest.TestCase):
+    def test_uvicorn_import_aus_web_ordner_ohne_pythonpath(self):
+        import os
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {**os.environ, "KC_DATEN": tmp, "KC_JOBS": str(Path(tmp) / "jobs")}
+            env.pop("PYTHONPATH", None)
+            env.pop("PYTHONSAFEPATH", None)
+            argv = [sys.executable, "-c", "from uvicorn import Config; Config('klimacheck_web.server:app').load()"]
+            result = subprocess.run(argv, cwd=WEB, env=env, capture_output=True, text=True, timeout=20)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_eine_versionsnummer(self):
+        import re
+        repo = WEB.parent
+        v = re.search(r'^VERSION = "([^"]+)"', (WEB / "klimacheck_web" / "server.py").read_text(), re.M).group(1)
+        self.assertIn(f"<title>KlimaCheck Web {v}</title>", (WEB / "klimacheck_web" / "static" / "index.html").read_text())
+        for f in ("docs/web/de/anleitung.md", "docs/web/de/kurzanleitung.md"):
+            self.assertIn(f"Version {v}.", (repo / f).read_text(), f)
+        self.assertIn(f"KlimaCheck Web {v})", (WEB / "README.md").read_text())
+
+
+class Groessenkatalog(unittest.TestCase):
+    """groessen.json: feste Skalen für alle Kartengrößen, gültige Muster, Energiebilanz vollständig."""
+    def test_katalog(self):
+        import re
+        from klimacheck_web import ergebnisse, sprachmodul
+        k = json.loads((WEB / "klimacheck_web" / "groessen.json").read_text(encoding="utf-8"))
+        g = k["groessen"]
+        fehlen = [n for n in ergebnisse.GROESSEN if n not in g]
+        self.assertEqual(fehlen, [], "Größen ohne feste Skala")
+        for n, e in g.items():
+            self.assertLess(e["skala"][0], e["skala"][1], n)
+            self.assertGreater(e["differenz"], 0, n)
+            self.assertIn(e["gruppe"], k["gruppen"], n)
+            self.assertEqual(ergebnisse.GROESSEN[n][2], e["einheit"], n)
+            self.assertGreater(len(e.get("erklaerung", "")), 40, f"{n}: Erklärung für Nicht-Meteorologen fehlt")
+            self.assertIn(e["thema"], k["themen"], n)
+        for t, e in k["themen"].items():
+            self.assertTrue((WEB / "klimacheck_web" / "static" / "groessen" / e["bild"]).is_file(), t)
+            self.assertGreater(len(sprachmodul.text(f"ui.topic.{t}.text")), 150, t)
+        for svg in (WEB / "klimacheck_web" / "static" / "groessen").glob("*.svg"):
+            import xml.dom.minidom
+            xml.dom.minidom.parse(str(svg))                       # wohlgeformt
+        for muster, ziel in k["muster"]:
+            re.compile(muster)
+            self.assertIn(ziel, g)
+        self.assertTrue(set(ergebnisse.BILANZ) <= set(ergebnisse.GROESSEN))
+        self.assertTrue(set(ergebnisse.BILANZ) <= set(ergebnisse.VORSCHAU))
+
+    def test_auswahl_lokalisiert_nur_anzeigetexte(self):
+        from klimacheck_web import server
+        de = server.groessen_katalog()
+        en = server.groessen_katalog("en")
+        self.assertEqual(en["gruppen"], de["gruppen"])
+        self.assertEqual(en["muster"], de["muster"])
+        self.assertEqual(en["gruppen_titel"]["Energiebilanz"], "Energy balance")
+        for code, thema in de["themen"].items():
+            english = en["themen"][code]
+            self.assertEqual(english["bild"], thema["bild"])
+            self.assertNotEqual(english["text"], thema["text"])
+        for code, eintrag in de["groessen"].items():
+            with self.subTest(groesse=code):
+                englisch = en["groessen"][code]
+                self.assertNotEqual(englisch["erklaerung"], eintrag["erklaerung"])
+                self.assertEqual({k: v for k, v in englisch.items() if k != "erklaerung"},
+                                 {k: v for k, v in eintrag.items() if k != "erklaerung"})
+
+
+@unittest.skipUnless(HAT_NC and importlib.util.find_spec("rasterio") and importlib.util.find_spec("geopandas"),
+                     "netCDF4, rasterio oder geopandas fehlt")
+class Export(unittest.TestCase):
+    """GeoTIFF mit Lage aus dem Standort (auch gedreht), Band je Zeit, Unterschied, QML, Messpunkte."""
+    def test_export(self):
+        import csv
+        from dataclasses import replace
+        from types import SimpleNamespace
+        from netCDF4 import Dataset
+        import rasterio
+        import geopandas as gpd
+        from klimacheck_core.standort import modell_zu_welt
+        from klimacheck_web import export
+        with tempfile.TemporaryDirectory() as tmp:
+            r = Path(tmp); jobs = r / "jobs"
+            ny, nx = 4, 6
+            s = Standort("hof", 50.0, 7.0, 25832, 1000.0, 2000.0, 2.0, np.zeros((ny, nx)), np.full((ny, nx), 3),
+                         np.ones((ny, nx), int), drehung_grad=-10.0)
+            for fall, wert in (("a", 310.0), ("b", 305.0)):
+                job = jobs / fall; (job / "OUTPUT").mkdir(parents=True)
+                np.save(job / f"{fall}_kern.npy", np.ones((ny, nx), bool))
+                (job / f"{fall}_fall.json").write_text(json.dumps({"standort_id": fall, "zeit_null_ortszeit": 11.0}))
+                with Dataset(job / "OUTPUT" / f"{fall}_xy.000.nc", "w") as nc:
+                    for d, n in (("time", 2), ("zu1_xy", 1), ("y", ny), ("x", nx)):
+                        nc.createDimension(d, n)
+                    time = nc.createVariable("time", "f8", ("time",))
+                    time.units = "seconds since 2026-07-20 10:00:00 +00:00"
+                    time[:] = [1800.0, 3600.0]
+                    t = np.full((2, 1, ny, nx), wert); t[:, :, 3, 0] = wert + 4.0       # PALM-Zeile 3 = Norden
+                    t[:, :, 0, -1] = np.nan
+                    nc.createVariable("tsurf*_xy", "f4", ("time", "zu1_xy", "y", "x"))[:] = t
+            with Dataset(jobs / "a" / "OUTPUT" / "a_av_xy.000.nc", "w") as nc:
+                for name, size in (("time", 2), ("zu1_xy", 1), ("y", ny), ("x", nx), ("nv", 2)):
+                    nc.createDimension(name, size)
+                time = nc.createVariable("time", "f8", ("time",))
+                time.units = "seconds since 2026-07-20 10:00:00 +00:00"
+                time.bounds = "time_bounds"
+                time[:] = [1800.0, 3600.0]
+                nc.createVariable("time_bounds", "f8", ("time", "nv"))[:] = [[0, 1800], [1800, 3600]]
+                nc.createVariable("ta_2m*_xy", "f4", ("time", "zu1_xy", "y", "x"))[:] = 300
+            (r / "paket.json").write_text('{"zeitzone":"Europe/Berlin"}')
+            sp = SimpleNamespace(k=SimpleNamespace(jobs=jobs, daten=r), standort=lambda sid: (s, {}),
+                                 paket_ordner=lambda sid: r)
+            orte = [{"name": "P1", "i": 0, "j": 0}, {"name": "F1", "i0": 1, "j0": 1, "i1": 2, "j1": 3}]
+            z = export.exportieren(sp, "a", r / "ex", "b", ["tsurf", "ta2m"], None, orte, sprache="en")
+            with rasterio.open(z / "tsurf.tif") as t:
+                self.assertEqual(t.count, 2)
+                self.assertEqual(t.descriptions, ("12:30", "13:00"))
+                self.assertEqual(t.crs.to_epsg(), 25832)
+                self.assertEqual(t.tags()["time_zone"], "Europe/Berlin")
+                self.assertEqual(t.tags()["unit"], "degC")
+                self.assertIn("Oberfläche", t.tags()["title_de"])
+                self.assertIn("Surface", t.tags()["title_en"])
+                self.assertEqual(t.tags(1)["time_aggregation"], "instantaneous")
+                self.assertEqual(t.tags(1)["timestamp_utc"], "2026-07-20T10:30:00+00:00")
+                self.assertTrue(np.isnan(t.nodata))
+                self.assertTrue(t.read(1, masked=True).mask[-1, -1])
+                a = t.read(1)
+                self.assertAlmostEqual(float(a[0, 0]), 310.0 + 4.0 - 273.15, places=3)    # Kartenzeile 0 = Norden
+                x, y = t.transform * (0.5, 0.5)                                            # Mitte der Zelle oben links
+                ux, uy = modell_zu_welt(s, 1.0, (ny - 0.5) * 2.0)
+                self.assertAlmostEqual(x, float(ux), places=6); self.assertAlmostEqual(y, float(uy), places=6)
+                ex, ey = modell_zu_welt(s, 0, ny * s.zelle)
+                cx, cy = modell_zu_welt(s, s.zelle, ny * s.zelle)
+                rx, ry = modell_zu_welt(s, 0, (ny - 1) * s.zelle)
+                np.testing.assert_allclose(tuple(t.transform)[:6], (cx-ex, rx-ex, ex, cy-ey, ry-ey, ey))
+            with rasterio.open(z / "ta2m.tif") as t:
+                self.assertEqual(t.tags(1)["time_aggregation"], "mean")
+                self.assertEqual(t.tags(1)["interval_source"], "netcdf_bounds")
+                self.assertEqual(float(t.tags(1)["interval_start_model_s"]), 0)
+                self.assertEqual(t.tags(1)["interval_end_utc"], "2026-07-20T10:30:00+00:00")
+            with rasterio.open(z / "tsurf_minus_comparison.tif") as t:
+                self.assertEqual(t.tags()["operation"], "a_minus_b")
+                self.assertEqual(t.tags(1)["comparison_status"], "matched")
+                np.testing.assert_allclose(t.read(2, masked=True).compressed(), 5.0, atol=1e-4)
+            self.assertIn("singlebandpseudocolor", (z / "tsurf.qml").read_text())
+            self.assertIn('color="#b2182b"', (z / "tsurf_minus_comparison.qml").read_text())
+            g = gpd.read_file(z / "measurement_points.gpkg", layer="measurement_points")
+            self.assertEqual(list(g["name"]), ["P1", "F1"])
+            self.assertEqual(list(g["kind"]), ["point", "area"])
+            self.assertEqual(g.crs.to_epsg(), 25832)
+            self.assertAlmostEqual(g.geometry.iloc[0].x, float(ux))
+            self.assertAlmostEqual(g.geometry.iloc[0].y, float(uy))
+            self.assertEqual(g.geometry.iloc[1].geom_type, "Polygon")
+            with (z / "diurnal_cycle.csv").open() as fh:
+                records = list(csv.DictReader(fh))
+            self.assertEqual(records[0], {"name": "P1", "quantity": "tsurf", "local_time_h": "12.5", "value": "40.85"})
+            self.assertIn("Time zone: Europe/Berlin", (z / "README.txt").read_text())
+
+            # Gleiche Rasterform, aber räumlich versetzt.
+            sp.standort = lambda sid: (replace(s, x0=s.x0 + 10) if sid == "b" else s, {})
+            z = export.exportieren(sp, "a", r / "de", "b", ["tsurf"])
+            with rasterio.open(z / "tsurf_minus_comparison.tif") as t:
+                self.assertEqual(t.tags(1)["comparison_status"], "grid_mismatch")
+                self.assertTrue(t.read(1, masked=True).mask.all())
+            self.assertIn("Zeitzone: Europe/Berlin", (z / "README.txt").read_text())
+
+
+class Belagswerte(unittest.TestCase):
+    """materialien_palm.json (scripts/palm_materialwerte.py) deckt jeden Katalogbelag mit plausiblen Werten ab."""
+    def test_vollstaendig(self):
+        k = json.loads((WEB.parent / "core" / "klimacheck_core" / "materialkatalog_v0_1.json").read_text(encoding="utf-8"))
+        d = json.loads((WEB / "klimacheck_web" / "materialien_palm.json").read_text(encoding="utf-8"))
+        self.assertIn("PALM", d["quelle"])
+        for m in k["materialien"].values():
+            w = d["materialien"][m["name"]]
+            self.assertEqual(w["palm_name"], m["palm_name"])
+            self.assertTrue(0 < w["albedo"] < 1 and 0.5 < w["emissivitaet"] <= 1, m["name"])
+            if w["art"] == "belag":
+                self.assertGreater(w["waermeleitung_w_mk"], 0)
+
+
+class Werkzeugliste(unittest.TestCase):
+    """docs/werkzeuge.md nennt jedes Skript, und jeder dort genannte Pfad existiert."""
+    AUSNAHMEN = ("/tests/", "/legacy/", "/.venv/", "__init__.py", "/klimacheck_core/", "/static/",
+                 "klimacheck_web/server.py", "klimacheck_web/speicher.py", "klimacheck_web/ergebnisse.py",
+                 "klimacheck_web/werkzeuge.py",
+                 "/util/", "/qgis-stand-", "/_extern/",
+                 "/docs/data/")                 # nicht versionierte Projektdaten; Nachvollzug in deren README
+
+    def test_vollstaendig_und_vorhanden(self):
+        import re
+        repo = WEB.parent
+        text = (repo / "docs" / "werkzeuge.md").read_text(encoding="utf-8")
+        genannt = set()
+        for zeile in text.splitlines():
+            if not zeile.startswith("| `"):
+                continue
+            erste = zeile.split("|")[1]
+            pfade = re.findall(r"`([^`]+)`", erste)
+            basis = None
+            for p in pfade:
+                if "/" in p:
+                    basis = str(Path(p).parent)
+                    genannt.add(p)
+                elif basis:
+                    genannt.add(f"{basis}/{p}")
+        for p in genannt:
+            self.assertTrue((repo / p).exists(), f"in werkzeuge.md genannt, fehlt: {p}")
+        skripte = {str(f.relative_to(repo)) for muster in ("*.py", "*.sh") for f in repo.rglob(muster)
+                   if not any(a in "/" + str(f.relative_to(repo)) for a in self.AUSNAHMEN)
+                   and not f.name.startswith("test_")}
+        fehlt = sorted(skripte - genannt)
+        self.assertEqual(fehlt, [], "Skripte ohne Eintrag in docs/werkzeuge.md")
+
+
+@unittest.skipUnless(importlib.util.find_spec("fastapi"), "fastapi fehlt")
+class Vergleichsgroesse(unittest.TestCase):
+    """Vergleich mit einem Fall ohne 30-min-Mittel (Oberflächenmodus): Momentanwert statt Abbruch."""
+    def test_entsprechung(self):
+        from unittest import mock
+        from klimacheck_web import server
+        metas = {"les": {"groessen": {"utci_av": "", "utci": ""}}, "ofl": {"groessen": {"utci": "", "tsurf": ""}}}
+        with mock.patch.object(server.ergebnisse, "meta", lambda job, fall: metas[fall]), \
+             mock.patch.object(server.sp, "_fall", lambda f: f):
+            self.assertEqual(server._entsprechung("ofl", "utci_av"), "utci")
+            self.assertEqual(server._entsprechung("les", "utci_av"), "utci_av")
+            self.assertIsNone(server._entsprechung("ofl", "bio_perct"))
+
+
+class Zugang(unittest.TestCase):
+    """Client-Server im LAN: Rechner selbst frei, andere nur mit Schlüssel (klimacheck_web/zugang.py)."""
+    def test_regeln(self):
+        from unittest import mock
+        from klimacheck_web import zugang
+        with mock.patch.dict("os.environ", {"KC_ZUGANG": "geheim"}):
+            self.assertTrue(zugang.erlaubt("/api/faelle", "127.0.0.1", None, None))
+            self.assertTrue(zugang.erlaubt("/anmelden", "192.168.1.5", None, None))
+            self.assertFalse(zugang.erlaubt("/api/faelle", "192.168.1.5", None, None))
+            self.assertFalse(zugang.erlaubt("/api/faelle", "192.168.1.5", "falsch", "falsch"))
+            self.assertTrue(zugang.erlaubt("/api/faelle", "192.168.1.5", None, "geheim"))
+            self.assertTrue(zugang.erlaubt("/api/faelle", "192.168.1.5", zugang.merkmal("geheim"), None))
+            self.assertNotIn("geheim", zugang.merkmal("geheim"))
+            self.assertTrue(zugang.pruefen(" geheim "))
+        with mock.patch.dict("os.environ", {"KC_ZUGANG": ""}):
+            self.assertFalse(zugang.erlaubt("/api/faelle", "192.168.1.5", None, ""))
+            self.assertFalse(zugang.pruefen(""))
+
+    @unittest.skipUnless(importlib.util.find_spec("fastapi") and importlib.util.find_spec("httpx"), "fastapi/httpx fehlt")
+    def test_server(self):
+        from unittest import mock
+        from fastapi.testclient import TestClient
+        from klimacheck_web import server
+        with mock.patch.dict("os.environ", {"KC_ZUGANG": "geheim"}), \
+             mock.patch.object(server.sp, "protokolliere", lambda *a, **k: None):
+            c = TestClient(server.app)                       # Client-Adresse "testclient": kein Rechner selbst
+            self.assertEqual(c.get("/api/katalog").status_code, 401)
+            r = c.get("/", follow_redirects=False)
+            self.assertEqual((r.status_code, r.headers["location"]), (303, "/anmelden"))
+            self.assertEqual(c.get("/anmelden").status_code, 200)
+            self.assertEqual(c.post("/api/anmelden", json={"schluessel": "falsch"}).status_code, 401)
+            self.assertEqual(c.post("/api/anmelden", json={"schluessel": "geheim"}).status_code, 200)
+            self.assertEqual(c.get("/api/katalog").status_code, 200)        # Cookie gesetzt
+            self.assertEqual(c.post("/api/lauf/log/oeffnen", json={"fall": "x", "datei": "palmrun.log"}).status_code, 400)
+
+
+class Parameterhilfe(unittest.TestCase):
+    def test_felder_existieren_und_vollstaendig(self):
+        import json, re
+        d = json.loads((WEB / "klimacheck_web" / "parameter.json").read_text(encoding="utf-8"))
+        html = (WEB / "klimacheck_web" / "static" / "index.html").read_text(encoding="utf-8")
+        ids = set(re.findall(r'id="([A-Za-z0-9_]+)"', html))
+        ids |= {"af_" + k for k in re.findall(r"\['([a-z_0-9]+)','", html.split("const AFELD=", 1)[1].split(";", 1)[0])}
+        for k, e in d["felder"].items():
+            self.assertIn(k, ids, f"parameter.json: Feld {k} fehlt in index.html")
+            for f in ("titel", "kurz", "text", "quelle"):
+                self.assertTrue(e.get(f), f"{k}: {f} leer")
+
+    def test_api_lokalisiert_titel_und_hilfe_bei_gleicher_fundstelle(self):
+        from klimacheck_web import server
+        de = server.parameter_erklaert()["felder"]
+        en = server.parameter_erklaert("en")["felder"]
+        self.assertEqual(en.keys(), de.keys())
+        self.assertEqual(en["szfokus"]["titel"], "Learning objective")
+        self.assertIn("projekte/<p>/eingaben/planung/", en["plan"]["text"])
+        for key, feld in de.items():
+            with self.subTest(feld=key):
+                self.assertEqual(en[key]["quelle"], feld["quelle"])
+                self.assertNotEqual(en[key]["kurz"], feld["kurz"])
+                self.assertNotEqual(en[key]["text"], feld["text"])
+                self.assertNotIn("text_key", en[key])

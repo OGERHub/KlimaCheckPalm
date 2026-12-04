@@ -1,0 +1,22 @@
+[Unit]
+Description=KlimaCheck: Tunnel-Erreichbarkeit prüfen und begrenzt wiederherstellen
+After=network-online.target cloudflared.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/libexec/klimacheck-netz-watchdog.py --rolle tunnel --zustand /var/lib/klimacheck-watchdog/tunnel.json --anwenden
+EnvironmentFile=-/etc/klimacheck/watchdog.env
+StateDirectory=klimacheck-watchdog
+StateDirectoryMode=0700
+UMask=0077
+Nice=10
+IOSchedulingClass=idle
+CPUQuota=20%
+TimeoutStartSec=50
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+RestrictSUIDSGID=yes
+StandardOutput=journal
+StandardError=journal

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220" font-family="system-ui,sans-serif" font-size="12" fill="#202d32">
+<title data-i18n="figure.luft.label_1">Lufttemperatur in 2 m und 1,5 m</title>
+<defs><linearGradient id="l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eaf3fb"/><stop offset="1" stop-color="#fbe3d6"/></linearGradient>
+<marker id="p2e6fb5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#2e6fb5"/></marker></defs>
+<rect width="400" height="220" fill="url(#l)"/>
+<path d="M0 182 L130 182 L170 170 L400 170 L400 220 L0 220z" fill="#bdb4a6"/>
+<line x1="90" y1="182" x2="90" y2="96" stroke="#50666b" stroke-width="3"/><rect x="74" y="84" width="32" height="22" fill="#fff" stroke="#50666b"/>
+<line x1="20" y1="95" x2="380" y2="95" stroke="#c0392b" stroke-dasharray="5 4"/><text x="300" y="90" fill="#c0392b" data-i18n="figure.luft.label_2">2 m über Grund</text>
+<line x1="20" y1="118" x2="380" y2="118" stroke="#2e6fb5" stroke-dasharray="2 4"/><text x="300" y="134" fill="#2e6fb5" data-i18n="figure.luft.label_3">1,5 m (Θ, Wind)</text>
+<text x="112" y="80" data-i18n="figure.luft.label_4">wie in der Wetterhütte</text>
+<path d="M230 168 q4 -10 0 -20 q-4 -10 0 -20" fill="none" stroke="#c0392b" stroke-width="2"/>
+<g stroke="#2e6fb5" stroke-width="2.5" marker-end="url(#p2e6fb5)"><line x1="20" y1="30" x2="90" y2="30"/><line x1="30" y1="46" x2="100" y2="46"/></g>
+<text x="110" y="42" data-i18n="figure.luft.label_5">Luft strömt ständig nach</text>
+<text x="20" y="206" font-size="11" fill="#50666b" data-i18n="figure.luft.label_6">Luft kommt von außen nach: Szenarien unterscheiden sich wenig.</text>
+</svg>

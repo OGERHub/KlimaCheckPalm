@@ -1,0 +1,232 @@
+"""Installationsabläufe mit echten Shellskripten und isolierten Ersatzprogrammen."""
+import json
+import os
+import sys
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+
+REPO = Path(__file__).resolve().parents[2]
+
+
+class Beispielprojekt(unittest.TestCase):
+    def test_anlegen_und_kopie_mit_gleichen_rastern(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            daten = Path(tmp)
+            befehl = [sys.executable, str(REPO / "install/beispiel.py"), "--daten", tmp]
+            subprocess.run(befehl, check=True, capture_output=True)
+            testhof = daten / "projekte/klimacheck_testhof"
+            subprocess.run([*befehl, "--quelle", str(testhof / "paket")], check=True, capture_output=True)
+            schulhof = daten / "projekte/klimacheck_schulhof"
+            self.assertTrue((schulhof / "projekt.json").is_file())
+            self.assertTrue((schulhof / "HERKUNFT.md").is_file())
+            for projekt in (testhof, schulhof):
+                kopf = json.loads((projekt / "paket" / "paket.json").read_text())
+                self.assertIs(kopf["lage_synthetisch"], True)
+            self.assertEqual((schulhof / "MANIFEST.sha256").read_text(),
+                             (testhof / "MANIFEST.sha256").read_text())
+            self.assertEqual(subprocess.run(befehl, capture_output=True).returncode, 1)
+
+
+class Installer(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.ort = Path(self.temp.name)
+        self.daten = self.ort / "freigabe"
+        self.daten.mkdir()
+        self.bin = self.ort / "bin"
+        self.bin.mkdir()
+        self.repo = self.ort / "repo"
+        self.venv = self.repo / ".venv"
+        self.spur = self.ort / "spur"
+        self.umgebung = self.ort / "Web mit Leerzeichen" / "umgebung.sh"
+        self.csd = self.ort / "csd"
+        self.write(self.csd / "palm_csd/vegetation.py", "")
+        self.env = {
+            "PATH": f"{self.bin}:{os.defpath}",
+            "HOME": str(self.ort / "home"),
+            "KC_REPO": str(self.repo),
+            "KC_DATEN": str(self.daten),
+            "KC_UMGEBUNG": str(self.umgebung),
+            "KC_BATCHES": str(self.daten / "andere_batches"),
+            "KC_PALM_CSD": str(self.csd),
+            "KC_KERNE": "2",
+            "XDG_CONFIG_HOME": str(self.ort / "xdg"),
+            "SPUR": str(self.spur),
+        }
+        self.programm(self.bin / "dpkg-query", 'echo "apt:${!#}" >> "$SPUR"\nprintf installed')
+        self.programm(self.bin / "systemctl", 'printf "systemctl:%s\\n" "$*" >> "$SPUR"')
+        self.programm(self.venv / "bin/python", 'printf "python:%s\\n" "$*" >> "$SPUR"')
+        self.programm(self.repo / "scripts/venv_anlegen.sh", 'echo venv >> "$SPUR"')
+
+    @staticmethod
+    def write(pfad, inhalt):
+        pfad.parent.mkdir(parents=True, exist_ok=True)
+        pfad.write_text(inhalt, encoding="utf-8")
+
+    def programm(self, pfad, inhalt):
+        self.write(pfad, "#!/bin/bash\nset -eu\n" + inhalt + "\n")
+        pfad.chmod(0o755)
+
+    def aufruf(self, skript, *args, eingabe=None, env=None, erwartet=0):
+        ergebnis = subprocess.run(
+            ["bash", str(REPO / "install" / skript), *args],
+            cwd=self.ort, env=self.env if env is None else env, input=eingabe,
+            text=True, capture_output=True, timeout=20,
+        )
+        self.assertEqual(ergebnis.returncode, erwartet, ergebnis.stdout + ergebnis.stderr)
+        return ergebnis.stdout + ergebnis.stderr
+
+    def test_webdialog_und_wiederholung(self):
+        ausgabe = self.aufruf("installieren.sh", "--interaktiv", eingabe="web\n\n\n\n\n\n8012\n\n\nj\n")
+        self.assertIn("Benutzerdienst vorbereitet", ausgabe)
+        self.assertIn("ok     Webanfrage GET /api/sprache/de", ausgabe)
+        self.assertIn("konfiguration.py web-pruefen", self.spur.read_text())
+        self.assertNotIn("apt:gfortran", self.spur.read_text())
+        self.assertNotIn("systemctl:", self.spur.read_text())
+        self.assertFalse((self.ort / "home/dev/_palm_build").exists())
+
+        schluessel = self.umgebung.with_name("knoten.schluessel")
+        vorher = schluessel.read_text()
+        self.assertEqual(schluessel.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(len(vorher.strip()), 64)
+        self.assertNotIn(vorher.strip(), ausgabe)
+        self.assertEqual(self.umgebung.stat().st_mode & 0o777, 0o600)
+        with self.umgebung.open("a") as datei:
+            datei.write("export KC_PUBLIC_MODE=1\n")
+            datei.write("export KC_SPRACHE=en\n")
+        env = {name: wert for name, wert in self.env.items() if name != "KC_BATCHES"}
+        self.aufruf("installieren.sh", "--rolle", "web", env=env)
+        konfig = self.umgebung.read_text()
+        self.assertIn("export KC_PUBLIC_MODE=1\n", konfig)
+        self.assertEqual([z for z in konfig.splitlines() if z.startswith("export KC_SPRACHE=")],
+                         ["export KC_SPRACHE=en"])
+        self.assertIn("export KC_PORT=8012\n", konfig)
+        self.aufruf("installieren.sh", "--rolle", "web", env=env)
+        self.assertEqual(self.umgebung.read_text(), konfig)
+        self.assertEqual(schluessel.read_text(), vorher)
+        self.assertTrue((self.daten / "andere_batches/.auftraege/neu").is_dir())
+        unit = self.ort / "xdg/systemd/user/klimacheck-web.service"
+        self.assertIn(f'Environment="KC_UMGEBUNG={self.umgebung}"', unit.read_text())
+
+        if shutil.which("systemd-analyze"):
+            ergebnis = subprocess.run(
+                ["systemd-analyze", "verify", str(unit)], capture_output=True, text=True, timeout=20
+            )
+            self.assertEqual(ergebnis.returncode, 0, ergebnis.stderr)
+
+    def test_rechenknoten_nutzt_kopie_und_lokales_palm(self):
+        self.aufruf("installieren.sh", "--rolle", "web")
+        webschluessel = self.umgebung.with_name("knoten.schluessel")
+        rechen_umgebung = self.ort / "rechner/umgebung.sh"
+        env = self.env | {"KC_UMGEBUNG": str(rechen_umgebung)}
+        ausgabe = self.aufruf("installieren.sh", "--rolle", "rechner", env=env, erwartet=1)
+        self.assertIn("Knotenschlüssel fehlt", ausgabe)
+        schluessel = rechen_umgebung.with_name("knoten.schluessel")
+        schluessel.parent.mkdir()
+        shutil.copy2(webschluessel, schluessel)
+
+        for befehl in ("gfortran", "mpif90", "mpirun", "nf-config", "nc-config", "cmake", "make"):
+            self.programm(self.bin / befehl, ":")
+        self.programm(self.bin / "patch", """
+if [[ "$*" == *--dry-run* ]]; then
+  if [ "$1" = -d ]; then cd "$2"; fi
+  read -r kennung
+  test -f "$kennung"
+else
+  read -r kennung < "${!#}"
+  echo "patch:$kennung" >> "$SPUR"
+  touch "$kennung"
+fi""")
+        quelltext = self.ort / "palm_quelle"
+        (quelltext / "packages/palm/model/src").mkdir(parents=True)
+        self.write(quelltext / "VERSION", "25.10.1\n")
+        pmeteo = quelltext / "packages/dynamic_driver/palm_meteo"
+        (pmeteo / "palmmeteo").mkdir(parents=True)
+        self.programm(pmeteo / "setup", """
+read -r antwort
+test "$antwort" = n
+test "$SETUPTOOLS_SCM_PRETEND_VERSION_FOR_PALMMETEO" = 0+palm25.10.1
+mkdir -p .venv/bin
+printf '#!/bin/bash\\nexit 0\\n' > .venv/bin/pmeteo
+cp .venv/bin/pmeteo .venv/bin/python
+chmod +x .venv/bin/python .venv/bin/pmeteo""")
+        patches = {
+            "palm_meteo_25.10.1_klimacheck.patch": "grundpatch",
+            "palm_meteo_lad_modellgitter.patch": "ladpatch",
+        }
+        for name, kennung in patches.items():
+            self.write(self.repo / "install/patches" / name, kennung + "\n")
+        build = self.ort / "palm_build"
+        self.programm(build / "bin/palmrun", 'echo "PALM sollte nicht laufen" >&2; exit 1')
+        self.programm(build / "bin/palmbuild", """
+mkdir -p MAKE_DEPOSITORY_gfortran_default
+cp "$0" MAKE_DEPOSITORY_gfortran_default/palm""")
+        arbeit = self.ort / "palm_arbeit"
+        cfg = arbeit / ".palm.config.gfortran_default"
+        alt = "%base_data /alte/jobs\n%output_data_path /alte/jobs\n%fast_io_catalog /alt/tmp\n%compiler_options -O3\n"
+        self.write(cfg, alt)
+        env |= {"KC_PALM_SRC": str(quelltext), "KC_PALM_BUILD": str(build), "KC_PALM_ARBEIT": str(arbeit)}
+        self.aufruf("installieren.sh", "--rolle", "rechner", "--dienst", "starten", env=env)
+
+        config = cfg.read_text()
+        for wunsch in (self.daten / "JOBS", arbeit / "tmp"):
+            self.assertIn(str(wunsch), config)
+        self.assertIn("%compiler_options -O3", config)
+        self.assertEqual(cfg.with_name(cfg.name + ".vor-knoten").read_text(), alt)
+        self.assertNotIn("KC_ZUGANG", rechen_umgebung.read_text())
+        self.assertEqual(schluessel.read_text(), webschluessel.read_text())
+        for befehl in ("daemon-reload", "enable --now klimacheck-rechenknoten.service",
+                       "is-active klimacheck-rechenknoten.service"):
+            self.assertIn(f"systemctl:--user {befehl}", self.spur.read_text())
+        self.aufruf("knoten_starten.sh", "rechner", "--einmal", env=env)
+        self.assertIn("python:-m klimacheck_web.rechenknoten --einmal", self.spur.read_text())
+
+        self.aufruf("installieren.sh", "--rolle", "rechner", env=env)
+        self.assertEqual(cfg.read_text(), config)
+        self.aufruf("knoten_starten.sh", "web", env=env, erwartet=1)
+        cfg.write_text(alt, encoding="utf-8")
+        ausgabe = self.aufruf("pruefen.sh", env=env, erwartet=1)
+        self.assertIn("PALM-Pfade", ausgabe)
+        protokoll = self.spur.read_text().splitlines()
+        for name, kennung in patches.items():
+            self.assertEqual(protokoll.count(f"patch:{kennung}"), 1)
+            self.assertIn(f"ok     PALM-meteo-Patch {name}", ausgabe)
+
+    def test_abbruch_und_unsichere_pfade_ohne_installation(self):
+        self.aufruf("installieren.sh", "--interaktiv", "--rolle", "web", eingabe="\n" * 9)
+        self.assertFalse(self.umgebung.exists())
+        self.assertFalse(self.spur.exists())
+
+        nicht_bereit = self.daten / "nicht_eingebunden"
+        env = self.env | {"KC_DATEN": str(nicht_bereit)}
+        self.aufruf("installieren.sh", "--rolle", "web", env=env, erwartet=1)
+        self.assertFalse(nicht_bereit.exists())
+        env = self.env | {"KC_KNOTENSCHLUESSEL": str(self.daten / "knoten.schluessel")}
+        ausgabe = self.aufruf("installieren.sh", "--rolle", "web", env=env, erwartet=1)
+        self.assertIn("KC_KNOTENSCHLUESSEL", ausgabe)
+        self.assertFalse(self.spur.exists())
+
+    def test_falsche_archivpruefsumme(self):
+        archiv = self.ort / "kein_palm.tar.gz"
+        archiv.write_bytes(b"kein PALM")
+        env = self.env | {"KC_PALM_CSD": str(self.ort / "noch_keine_csd")}
+        ausgabe = self.aufruf("installieren.sh", "--rolle", "web", "--archiv", str(archiv),
+                              env=env, erwartet=1)
+        self.assertIn("Prüfsumme des PALM-Archivs falsch", ausgabe)
+        self.assertFalse(self.umgebung.exists())
+
+    def test_fehlende_pakete_stoppen_einrichtung(self):
+        self.programm(self.bin / "dpkg-query", 'printf config-files')
+        ausgabe = self.aufruf("installieren.sh", "--rolle", "web", erwartet=1)
+        self.assertIn("Systempakete fehlen", ausgabe)
+        self.assertNotIn("gfortran", ausgabe)
+        self.assertFalse(self.umgebung.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

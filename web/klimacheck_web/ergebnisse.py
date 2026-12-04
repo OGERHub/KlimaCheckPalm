@@ -1,0 +1,682 @@
+"""PALM-Ausgabe eines Falls im Kern (Hof) lesen, für die Kartenanzeige (braucht netCDF4).
+
+Größen und Herkunft, wie in validation/palm/les_tag/vergleich_auswerten.py:
+
+  theta, wind   Datei <fall>_av_xy*.nc (Mittel über averaging_interval), Höhe zu ≈ 1,5 m;
+                im av-Datensatz heißen die Variablen theta_xy, u_xy, v_xy.
+                theta ist die potentielle Temperatur, Anzeige in °C (Θ − 273,15).
+  bio_mrt, bio_utci, bio_perct
+                Datei <fall>_xy*.nc, Momentanwerte der BIO-Ausgabe.
+  bio_mrt_av, bio_utci_av
+                Datei <fall>_av_xy*.nc, aus gemittelten Eingängen berechnet.
+
+Ausgabe in Kartenorientierung (Zeile 0 = Norden), nur Kernzellen; Puffer sind ausgeblendet.
+Oberflächenmodus: keine gemittelte Datei und keine BIO-Größen (im PALM-Vorlauf nicht berechnet);
+theta und wind kommen dann als Momentanwerte aus der xy-Datei. T_mrt (bio_mrt) kommt dann aus
+der 3D-Ausgabe rtm_mrt des Strahlungsmodells (Datei <fall>_3d*.nc): eine MRT-Ebene je Säule,
+außerhalb der MRT-Boxen schreibt PALM 0; je Säule wird das Maximum über die Höhe genommen.
+UTCI (utci, utci_av) rechnet KlimaCheck selbst (klimacheck_core.komfort), in beiden Modi; die
+PALM-BIO-Werte (bio_utci*) bleiben als Vergleich (Windbetrag dort als Summe der Komponentenbeträge,
+externe Prüfung E1). LES: Eingänge in 1,5 m aus derselben Datei. Oberflächenmodus:
+Luft Θ und q in der untersten xy-Höhe (die im Vorlauf vorgegebene Luft, im Hof praktisch
+homogen; mit Gelände liegen die festen xy-Ebenen in höheren Zellen im Boden, dort gilt der
+Median der gültigen Zellen), T_mrt aus rtm_mrt, Wind = 10-m-Wind des Meteo-Profils (fest, ohne
+Turbulenz; so zeigt ihn auch die Karte „Wind“). LES: Luft und Wind 1,5 m über Grund aus der geländefolgenden Maskenausgabe
+(<fall>_masked*.nc, PALM mask_k_over_surface, ab 14.11.2026), sonst aus den xy-Schnitten (ältere
+Läufe; über höherem Gelände dort ohne Wert). Lufttemperatur 2 m: PALM ta_2m* (Größe ta2m).
+Laufende Fälle (noch keine NetCDF-Ausgabe): Vorschau aus den Binärdateien PLOT2D_XY_* im
+temporären Laufordner (vorschau.py), alle bis dahin vollständigen Ausgabezeiten, nur xy-Schnitte
+(über höherem Gelände ohne Wert, keine Maske, keine 2-m-Diagnosen außer ta_2m* als xy-Größe).
+Im Oberflächenmodus kommen räumliche Unterschiede fast nur aus T_mrt. Der UTCI ist ein
+bedingter Modellwert bei vorgegebener Luft und vorgegebenem Wind; die Übereinstimmung mit einer realen
+Messsituation ist gesondert nachzuweisen, auch für Differenzen zwischen Szenarien.
+"""
+from __future__ import annotations
+
+import threading
+from contextlib import contextmanager
+from pathlib import Path
+
+import numpy as np
+from klimacheck_core.meldungen import Meldung
+
+from . import sprachmodul
+
+# netCDF-C und HDF5 sind nicht für gleichzeitige Zugriffe aus mehreren Threads gebaut. FastAPI führt die
+# Ergebnis-Anfragen in einem Thread-Pool aus, und „Simulationen vergleichen“ schickt viele davon zugleich;
+# am 15.11.2026 brach der Server dabei ohne Traceback ab. Alle Zugriffe auf NetCDF-Dateien laufen deshalb
+# nacheinander (RLock: verschachtelte Zugriffe im selben Thread sind erlaubt).
+_NC_SPERRE = threading.RLock()
+
+
+@contextmanager
+def Dataset(pfad, *a, **k):
+    """netCDF4.Dataset unter der Sperre _NC_SPERRE; Nutzung wie netCDF4.Dataset in einem with-Block."""
+    from netCDF4 import Dataset as _Dataset
+    with _NC_SPERRE:
+        with _Dataset(pfad, *a, **k) as nc:
+            yield nc
+
+GROESSEN = {
+    "ta2m": ("av", "ta_2m*_xy", "°C"),   # PALM: Θ mit Druck der Höhe, 2 m über Grund
+    "theta": ("av", "theta_xy", "°C"),
+    "wind": ("av", None, "m/s"),
+    "bio_mrt": ("xy", "bio_mrt*_xy", "°C"),
+    "utci": ("xy", None, "°C"),          # KlimaCheck-Weg (komfort.py), LES und Oberfläche
+    "utci_av": ("av", None, "°C"),
+    "bio_utci": ("xy", "bio_utci*_xy", "°C"),
+    "bio_perct": ("xy", "bio_perct*_xy", "°C"),   # PT, nicht PET (Fröhlich und Matzarakis 2020)
+    "bio_mrt_av": ("av", "bio_mrt*_xy", "°C"),
+    "bio_utci_av": ("av", "bio_utci*_xy", "°C"),
+    "tsurf": ("xy", "tsurf*_xy", "°C"),
+    # Energiebilanz der Oberfläche (W/m², flux_output_mode 'dynamic' mit LSM/USM: check_parameters.f90 Z. 1292–1306);
+    # Vorzeichen wie PALM sie ausgibt; ghf* nur auf LSM-Flächen (check_parameters.f90 Z. 2091)
+    "rad_net": ("xy", "rad_net*_xy", "W/m²"),
+    "shf": ("xy", "shf*_xy", "W/m²"),
+    "qsws": ("xy", "qsws*_xy", "W/m²"),
+    "ghf": ("xy", "ghf*_xy", "W/m²"),
+}
+
+
+MUSTER = {"xy": "{f}_xy*.nc", "av": "{f}_av_xy*.nc", "3d": "{f}_3d*.nc",
+          "mask": "{f}_masked*.nc", "mask_av": "{f}_av_masked*.nc"}
+MASKE_EBENE = 2          # mask_k_over_surface(1,:) = 1, 2 (fall_bauen.py): 2. Ebene über Gelände = 1,5 m bei dz 1 m
+
+
+def _datei(job: Path, fall: str, art: str) -> Path | None:
+    muster = MUSTER[art].format(f=fall)
+    d = sorted((job / "OUTPUT").glob(muster))
+    return d[-1] if d else None
+
+
+def _art(job: Path, fall: str, groesse: str) -> str:
+    art = GROESSEN[groesse][0]
+    if art == "av" and groesse in ("theta", "wind", "ta2m") and _datei(job, fall, "av") is None:
+        return "xy"                                      # Oberflächenmodus: nur Momentanwerte
+    if groesse == "utci" and _datei(job, fall, "3d") is not None:
+        d = _datei(job, fall, "xy")
+        if d is not None and not _hat(d, "bio_mrt*_xy") and _hat(d, "theta_xy"):
+            return "ofl"                                 # Oberflächenmodus: Luft und Wind vorgegeben
+    if groesse == "bio_mrt" and _datei(job, fall, "3d") is not None:
+        d = _datei(job, fall, "xy")
+        if d is None or not _hat(d, "bio_mrt*_xy"):
+            return "3d"                                  # Oberflächenmodus: T_mrt aus rtm_mrt
+    return art
+
+
+def _ofl_wind(job: Path, fall: str) -> float | None:
+    """Oberflächenmodus: fester 10-m-Wind des Meteo-Profils, sonst None.
+
+    Im Vorlauf rechnet PALM keine Strömung (time_integration_spinup.f90: u, v nur in der ersten Schicht über
+    den Oberflächen auf u_init, mindestens 0,1 m/s, danach zurückgesetzt). u_xy, v_xy sind dort Startwerte,
+    und die feste xy-Ebene liegt über höherem Gelände im Boden (Füllwerte). Gezeigt wird deshalb der Wind,
+    mit dem KlimaCheck auch die UTCI des Oberflächenmodus rechnet."""
+    import json
+    f = job / f"{fall}_fall.json"
+    if not f.exists():
+        return None
+    fj = json.loads(f.read_text(encoding="utf-8"))
+    if fj.get("modus") != "oberflaeche":
+        return None
+    return float((fj.get("antrieb") or {}).get("wind_10m", 2.0))
+
+
+def _hat(d: Path, name: str) -> bool:
+    with Dataset(d) as nc:
+        return name in nc.variables
+
+
+UTCI_EINGAENGE = {"theta_xy", "q_xy", "u_xy", "v_xy", "bio_mrt*_xy"}
+# Geländefolgende 2D-Diagnosen je Säule (diagnostic_output_quantities_mod.f90): ta_2m* in °C (Z. 1536,
+# 4702), qv_2m* in kg/kg, wspeed_10m* horizontal in 10 m über der Oberfläche (calc_wind_10m, Z. 4201).
+# Ersatz für die festen xy-Ebenen, die über höherem Gelände im Boden liegen.
+UTCI_DIAGNOSEN = {"ta_2m*_xy", "qv_2m*_xy", "wspeed_10m*_xy", "bio_mrt*_xy"}
+
+
+def _name(groesse: str, art: str) -> str | None:
+    if groesse == "wind":
+        return "u_xy"
+    if groesse in ("utci", "utci_av") and art in ("xy", "av"):
+        return "bio_mrt*_xy"
+    return "rtm_mrt" if art in ("3d", "ofl") else GROESSEN[groesse][1]
+
+
+# --- Vorschau laufender Fälle (PLOT2D_XY, ohne netCDF4) ---------------------------------------------
+VORSCHAU = {   # Größe: (av, PALM-Name, Umrechnung K -> °C)
+    "tsurf": (0, "tsurf*_xy", True), "bio_mrt": (0, "bio_mrt*_xy", False), "bio_utci": (0, "bio_utci*_xy", False),
+    "bio_perct": (0, "bio_perct*_xy", False), "bio_mrt_av": (1, "bio_mrt*_xy", False),
+    "bio_utci_av": (1, "bio_utci*_xy", False), "ta2m": (1, "ta_2m*_xy", False), "theta": (1, "theta_xy", True),
+    "wind": (1, "u_xy", False), "utci": (0, "bio_mrt*_xy", False), "utci_av": (1, "bio_mrt*_xy", False),
+    "rad_net": (0, "rad_net*_xy", False), "shf": (0, "shf*_xy", False), "qsws": (0, "qsws*_xy", False),
+    "ghf": (0, "ghf*_xy", False),
+}
+BILANZ = ("rad_net", "shf", "qsws", "ghf")            # Energiebilanz: nur Erweitert einzeln, sonst im Tagesgang
+
+
+def groessentitel(groesse: str, sprache: str = "de", *, titel="title", zusatz=None) -> str:
+    text = sprachmodul.text(f"quantity.{groesse}.{titel}", sprache=sprache)
+    beschriftung = f"{text} ({GROESSEN[groesse][2]})"
+    if zusatz is not None:
+        beschriftung += " – " + sprachmodul.text(zusatz, sprache=sprache)
+    return beschriftung
+
+
+def vorschau_ordner(fall: str) -> Path | None:
+    """Temporärer Laufordner <KC_PALM_ARBEIT>/tmp/<fall>.<pid> mit PLOT2D_XY-Dateien, sonst None."""
+    import sys
+    kern_pfad = Path(__file__).resolve().parents[2] / "core"
+    if str(kern_pfad) not in sys.path:
+        sys.path.insert(0, str(kern_pfad))
+    from klimacheck_core import ablage
+    kand = sorted((ablage.laeufe() / "tmp").glob(f"{fall}.*"), key=lambda q: q.stat().st_mtime)
+    kand = [k for k in kand if (k / "PLOT2D_XY_000000").exists()]
+    return kand[-1] if kand else None
+
+
+def _vorschau(job: Path, fall: str) -> dict | None:
+    if _datei(job, fall, "xy") is not None or _datei(job, fall, "3d") is not None:
+        return None                                      # NetCDF-Ausgabe vorhanden: Lauf ist fertig
+    tmp = vorschau_ordner(fall)
+    p3d = job / "INPUT" / f"{fall}_p3d"
+    if tmp is None or not p3d.exists():
+        return None
+    from . import vorschau
+    try:
+        return vorschau.lesen(tmp, p3d.read_text(encoding="utf-8", errors="replace"))
+    except (FileNotFoundError, IndexError):
+        # PALM kann die Dateien gerade erst anlegen oder schon zusammenführen.
+        return None
+    except (OSError, ValueError) as e:
+        if any(_datei(job, fall, art) is not None for art in ("av", "mask", "mask_av")):
+            return None
+        if isinstance(e, Meldung):
+            raise
+        raise vorschau.vorschaufehler(tmp, str(e)) from e
+
+
+def _vorschau_meta(fall: str, v: dict, sprache: str) -> dict:
+    aus = {"fall": fall, "groessen": {}, "zeiten": {"vorschau": v["zeiten"][0], "vorschau_av": v["zeiten"][1]},
+           "art": {}, "experte": [], "vorschau": True}
+    probe = {a: (v["felder"](a, -1) if v["zeiten"][a] else {}) for a in (0, 1)}
+    for g, (a, name, _) in VORSCHAU.items():
+        namen = {n for n, _ in probe[a]}
+        noetig = {name} | ({"theta_xy", "q_xy", "u_xy", "v_xy"} if g in ("utci", "utci_av") else set()) | \
+            ({"v_xy"} if g == "wind" else set())
+        if g in ("utci", "utci_av") and UTCI_DIAGNOSEN <= namen:
+            noetig = UTCI_DIAGNOSEN
+        if v["zeiten"][a] and noetig <= namen:
+            aus["groessen"][g] = groessentitel(g, sprache, zusatz="quantity_preview.xy")
+            aus["art"][g] = "vorschau_av" if a else "vorschau"
+    if "ta2m" in aus["groessen"]:
+        aus["experte"].append("theta")
+    aus["experte"] += [g for g in BILANZ if g in aus["groessen"]]
+    return aus
+
+
+def _vorschau_feld(job: Path, fall: str, v: dict, groesse: str, zeit: int) -> tuple[np.ndarray, float]:
+    import json
+    if groesse not in VORSCHAU:
+        raise Meldung("msg.results.quantity_not_in_preview", f"Größe {groesse!r} gibt es in der Vorschau nicht", quantity=groesse)
+    a, name, kelvin = VORSCHAU[groesse]
+    t = float(v["zeiten"][a][zeit])
+    f = v["felder"](a, zeit)
+    dz = float(json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8")).get("gitter", {}).get("dz", 1.0))
+    zu = {s: (s - 0.5) * dz for s in v["schnitte"]}            # Skalare auf zu(k), w auf zw(k) = k dz
+    s15 = min(zu, key=lambda s: abs(zu[s] - 1.5)) if zu else None
+    kern = np.load(job / f"{fall}_kern.npy")
+    ny, nx = int(kern.any(axis=1).sum()), int(kern.any(axis=0).sum())
+
+    def kernfeld(x):
+        return x[: kern.shape[0], : kern.shape[1]][kern].reshape(ny, nx)[::-1]
+
+    if groesse in ("utci", "utci_av") and all((n, None) in f for n in UTCI_DIAGNOSEN):
+        k = _komfort()                                     # geländefolgend: ta 2 m, Wind 10 m (wie _utci_les)
+        ta = kernfeld(f[("ta_2m*_xy", None)])
+        return k.utci(ta, kernfeld(f[("bio_mrt*_xy", None)]), kernfeld(f[("wspeed_10m*_xy", None)]),
+                      k.rh_aus_q(kernfeld(f[("qv_2m*_xy", None)]), ta)), t
+    if groesse in ("wind", "utci", "utci_av"):
+        u, vv = f[("u_xy", s15)], f[("v_xy", s15)]
+        uc, vc = 0.5 * (u + np.roll(u, -1, axis=1)), 0.5 * (vv + np.roll(vv, -1, axis=0))
+        hoehe = zu[s15]
+        unten = [s for s in v["schnitte"] if s * dz <= hoehe]
+        oben = [s for s in v["schnitte"] if s * dz >= hoehe]
+        if ("w_xy", s15) in f and unten and oben:
+            su, so = max(unten), min(oben)
+            g = 0.0 if su == so else (hoehe - su * dz) / ((so - su) * dz)
+            wc = (1 - g) * f[("w_xy", su)] + g * f[("w_xy", so)]
+        else:
+            wc = np.zeros_like(uc)
+        ws = np.sqrt(uc ** 2 + vc ** 2 + wc ** 2)
+        if groesse == "wind":
+            return kernfeld(ws), t
+        k = _komfort()
+        ta = kernfeld(f[("theta_xy", s15)]) - 273.15 - 0.0098 * hoehe       # wie PALM-BIO
+        return k.utci(ta, kernfeld(f[(name, None)]), k.wind_auf_10m(kernfeld(ws), hoehe),
+                      k.rh_aus_q(kernfeld(f[("q_xy", s15)]), ta)), t
+    feldwert = f[(name, None if "*" in name else s15)]
+    return kernfeld(feldwert - 273.15 if kelvin else feldwert), t
+
+
+def entsprechung(m: dict, groesse: str) -> str | None:
+    """Größe eines Vergleichsfalls (meta m), die zu `groesse` passt: dieselbe, sonst ohne Mittelung (der
+    Oberflächenmodus hat keine 30-min-Mittel, etwa utci_av -> utci); None, wenn es keine gibt."""
+    if groesse in m["groessen"]:
+        return groesse
+    if groesse.endswith("_av") and groesse[:-3] in m["groessen"]:
+        return groesse[:-3]
+    return None
+
+
+def meta(job: Path, fall: str, *, sprache: str = "de") -> dict:
+    v = _vorschau(job, fall)
+    if v is not None:
+        return _vorschau_meta(fall, v, sprache)
+    aus = {"fall": fall, "groessen": {}, "zeiten": {}, "art": {}}
+    vorhanden = {}
+    for art in ("xy", "av", "3d", "mask", "mask_av"):
+        d = _datei(job, fall, art)
+        if d is None:
+            continue
+        with Dataset(d) as nc:
+            aus["zeiten"][art] = [float(t) for t in nc["time"][:]]
+            vorhanden[art] = set(nc.variables)
+    ofl = _oberflaeche(job, fall)
+    for g, (standardart, _, _) in GROESSEN.items():
+        if g == "ta2m" and ofl:
+            continue                                     # Anfangsprofil, siehe OFL_ANFANGSWERT
+        art = _art(job, fall, g)
+        name = _name(g, art)
+        da = vorhanden.get("3d" if art == "ofl" else art, set())
+        if g in ("utci", "utci_av") and art in ("xy", "av") and not (UTCI_EINGAENGE <= da or UTCI_DIAGNOSEN <= da):
+            continue                                     # ältere Läufe ohne q bzw. ohne gemittelte Eingänge
+        if name in da:
+            titel = "title"
+            zusatz = {"3d": "radiation_model_spinup", "ofl": "surface_mode_prescribed_air"}.get(
+                art, "instantaneous" if art != standardart else None)
+            if g in ("utci", "utci_av") and art in ("xy", "av"):
+                zusatz = "recomputed_from_les"
+            if g == "wind" and art == "xy" and _ofl_wind(job, fall) is not None:
+                titel, zusatz = "title_prescribed", "prescribed_10m_wind"
+            if g == "theta" and art == "xy":               # Oberflächenmodus: nur unterste Höhe ist Luftvorgabe
+                titel, zusatz = "title_lowest_level", "prescribed_air"
+            aus["groessen"][g] = groessentitel(g, sprache, titel=titel,
+                                              zusatz=f"quantity.variant.{zusatz}" if zusatz else None)
+            aus["art"][g] = art
+    if "ofl" in aus["art"].values():
+        aus["zeiten"]["ofl"] = aus["zeiten"].get("3d", [])
+    aus["tiefe"] = "t_soil" in vorhanden.get("3d", set())      # Bodentemperatur nach Tiefe (ab 0.9.7)
+    # Erweitert: alle ausgegebenen Felder roh (PALM-Name, Einheit, Datei, Ebene); normal nur die Größen oben,
+    # Θ nur noch erweitert, wenn es die Lufttemperatur 2 m gibt
+    aus["experte"] = (["theta"] if "ta2m" in aus["groessen"] else []) + [g for g in BILANZ if g in aus["groessen"]]
+    for art in ROH_ARTEN:
+        for name, text in _rohliste(job, fall, art, sprache):
+            aus["groessen"][name] = text
+            aus["art"][name] = art
+            aus["experte"].append(name)
+    return aus
+
+
+# Bezeichnung der Rohausgabe nach Datei: Momentanwert zum Ausgabezeitpunkt oder 30-Minuten-Mittel
+# (averaging_interval = 1800 s in fall_bauen.py); xy = waagerechte Ebene auf fester Höhe, mask = geländefolgend
+ROH_ARTEN = ("xy", "av", "mask", "mask_av")
+ROH_MITTEL = ("av", "mask_av")
+
+
+# Im Oberflächenmodus nicht fortgeschriebene 2-m/10-m-Diagnosen (PALM 25.10.1): Der Vorlauf rechnet keine
+# Strömung und setzt Θ nur in der ersten Gitterschicht über den Oberflächen (time_integration_spinup.f90,
+# Z. 280–310). calc_2m_temperature, calc_2m_mixing_ratio und calc_wind_10m (diagnostic_output_quantities_mod.f90)
+# interpolieren bei z_mo < 2 m bzw. < 10 m zwischen höheren Gitterebenen, die im Vorlauf auf dem Anfangsprofil
+# bleiben. Geprüft an kc_opendata_steinmuehle_dc_alle_ofl_3: theta_2m* überall 29,00 °C (= pt_surface 302,15 K)
+# zu jeder Zeit, die vorgegebene Luft in 0,5 m dagegen 26,6–35,7 °C.
+OFL_ANFANGSWERT = ("theta_2m*", "ta_2m*", "qv_2m*", "wspeed_10m*")
+
+
+def _oberflaeche(job: Path, fall: str) -> bool:
+    import json
+    f = job / f"{fall}_fall.json"
+    try:
+        return json.loads(f.read_text(encoding="utf-8")).get("modus") == "oberflaeche"
+    except (OSError, ValueError):
+        return False
+
+
+def _rohliste(job: Path, fall: str, art: str, sprache: str) -> list[tuple[str, str]]:
+    """Alle Felder (Zeit, Ebene, y, x) einer Ausgabedatei als Expertengrößen 'roh|art|name|ebene'."""
+    d = _datei(job, fall, art)
+    if d is None:
+        return []
+    aus = []
+    ofl = _oberflaeche(job, fall)
+    zeitart = sprachmodul.text("quantity_raw.mean_30min" if art in ROH_MITTEL else "quantity.variant.instantaneous",
+                              sprache=sprache)
+    with Dataset(d) as nc:
+        for name, v in nc.variables.items():
+            if len(v.dimensions) != 4 or v.dimensions[0] != "time":
+                continue
+            ez = v.dimensions[1]
+            hoehen = np.asarray(nc[ez][:], dtype=float) if ez in nc.variables else np.arange(v.shape[1])
+            einheit = getattr(v, "units", "")
+            for k, h in enumerate(hoehen):
+                if "*" in name:
+                    lage = sprachmodul.text("quantity_raw.surface", sprache=sprache)  # PALM-Größen mit * sind 2D je Säule
+                elif art.startswith("mask"):
+                    lage = sprachmodul.text("quantity_raw.terrain_following", {"level": int(h)}, sprache)
+                else:
+                    lage = sprachmodul.text("quantity_raw.level", {"height": f"{h:g}"}, sprache)
+                label = f"{name} ({einheit}), {lage} – {zeitart}"
+                if ofl and name.replace("_xy", "").replace("_av", "") in OFL_ANFANGSWERT:
+                    label += " – " + sprachmodul.text("quantity_raw.initial_profile", sprache=sprache)
+                aus.append((f"roh|{art}|{name}|{k}", label))
+                if "*" in name:
+                    break
+    return aus
+
+
+def _roh(job: Path, fall: str, groesse: str, zeit: int) -> tuple[np.ndarray, float]:
+    """Expertengröße roh, ohne Umrechnung, nur Kern; u/v auf ihrem versetzten Gitter wie ausgegeben."""
+    _, art, name, k = groesse.split("|")
+    if art not in ROH_ARTEN:
+        raise Meldung("msg.common.value_not_allowed", f"Ausgabeart {art!r} unbekannt", field="output_kind", value=art, allowed=list(MUSTER))
+    d = _datei(job, fall, art)
+    if d is None:
+        raise Meldung("msg.results.no_output_kind", f"Keine {art}-Ausgabe für {fall}", case_id=fall, output_kind=art)
+    kern = np.load(job / f"{fall}_kern.npy")
+    ny, nx = int(kern.any(axis=1).sum()), int(kern.any(axis=0).sum())
+    with Dataset(d) as nc:
+        if name not in nc.variables:
+            raise Meldung("msg.results.output_variable_missing", f"{name} fehlt in {d.name}", variable=name, output_kind=art)
+        t = float(nc["time"][zeit])
+        a = np.ma.filled(nc[name][zeit], np.nan).astype(float)[int(k)]
+    a[np.abs(a) > 1e5] = np.nan
+    a = a[: kern.shape[0], : kern.shape[1]][kern].reshape(ny, nx)
+    return a[::-1].copy(), t
+
+
+def homogen(a: np.ndarray, fall: str = "") -> np.ndarray:
+    """Vorgegebene Luft des Oberflächenmodus auf alle Zellen setzen.
+
+    Die xy-Schnitte liegen auf festen Gitterebenen über dem tiefsten Punkt des Gebiets. Mit Gelände
+    (Steinmühle: 0–5 m) liegen sie in höheren Zellen im Boden, PALM schreibt dort Füllwerte. Im
+    Vorlauf ist die Luft eine räumlich einheitliche Vorgabe (spinup_pt_mean, -amplitude), deshalb
+    gilt der Median der gültigen Zellen überall.
+    """
+    ok = np.isfinite(a)
+    if not ok.any():
+        raise Meldung("msg.results.no_valid_lowest_air", f"{fall}: keine gültige Luftvorgabe in der untersten Ausgabehöhe", case_id=fall)
+    return np.where(ok, a, float(np.median(a[ok])))
+
+
+def _utci_oberflaeche(job: Path, fall: str, zeit: int) -> tuple[np.ndarray, float]:
+    """UTCI im Oberflächenmodus aus vorgegebener Luft, rtm_mrt und dem 10-m-Wind des Profils."""
+    import json
+    k = _komfort()
+    rh_aus_q, utci = k.rh_aus_q, k.utci
+    tmrt, t = feld(job, fall, "bio_mrt", zeit)
+    kern = np.load(job / f"{fall}_kern.npy")
+    ny, nx = int(kern.any(axis=1).sum()), int(kern.any(axis=0).sum())
+    with Dataset(_datei(job, fall, "xy")) as nc:
+        zt = np.asarray(nc["time"][:], dtype=float)
+        i = int(np.argmin(np.abs(zt - t)))
+        if abs(zt[i] - t) > 60.0:
+            raise Meldung("msg.results.no_xy_at_mrt_time", f"{fall}: keine xy-Ausgabe zur T_mrt-Zeit {t:.0f} s", case_id=fall, time_s=float(t))
+        zu = float(nc["zu_xy"][0]) if "zu_xy" in nc.variables else 0.5
+
+        def schicht(name):
+            a = np.ma.filled(nc[name][i], np.nan).astype(float)[0]   # unterste Höhe: vorgegebene Luft
+            a = a[: kern.shape[0], : kern.shape[1]][kern].reshape(ny, nx)[::-1]
+            a[(np.abs(a) > 1e5) | (a < 0)] = np.nan
+            return a
+        th, q = homogen(schicht("theta_xy"), fall), homogen(schicht("q_xy"), fall)
+    ta = th - 273.15 - 0.0098 * zu                          # wie PALM-BIO: Θ, trockenadiabatisch
+    fj = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
+    wind = float((fj.get("antrieb") or {}).get("wind_10m", 2.0))
+    return utci(ta, tmrt, wind, rh_aus_q(q, ta)), t
+
+
+def _komfort():
+    import sys
+    kern_pfad = Path(__file__).resolve().parents[2] / "core"
+    if str(kern_pfad) not in sys.path:
+        sys.path.insert(0, str(kern_pfad))
+    from klimacheck_core import komfort
+    return komfort
+
+
+def _maske(job: Path, fall: str, av: bool, t: float) -> dict | None:
+    """Luft 1,5 m über Gelände aus der geländefolgenden maskierten Ausgabe der LES, PALM-Orientierung.
+
+    PALM 25.10.1: Ebene kk = topo_top_ind(j,i,6) + k - 1 je Säule, erste Ebene über natürlichem
+    Gelände, Gebäudezellen ohne Wert (data_output_mask.f90, Z. 309-326; topography_mod.f90, Z. 1854).
+    Skalare auf zu(kk) = Gelände + (k - 1/2) dz, w auf zw(kk) = Gelände + k dz; u, v versetzt wie in
+    den xy-Schnitten. Fehlt die Datei (ältere Läufe), None.
+    """
+    import json
+    d = _datei(job, fall, "mask_av" if av else "mask")
+    if d is None:
+        return None
+    dz = float(json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8")).get("gitter", {}).get("dz", 1.0))
+    with Dataset(d) as nc:
+        zt = np.asarray(nc["time"][:], dtype=float)
+        i = int(np.argmin(np.abs(zt - t)))
+        if abs(zt[i] - t) > 60.0:
+            return None
+        k = MASKE_EBENE - 1                                   # Index in ku_above_surf (1, 2)
+
+        def roh(name, ebene):
+            a = np.ma.filled(nc[name][i], np.nan).astype(float)[ebene]
+            a[np.abs(a) > 1e5] = np.nan
+            return a
+
+        u, v = roh("u", k), roh("v", k)
+        uc = 0.5 * (u + np.roll(u, -1, axis=1))
+        vc = 0.5 * (v + np.roll(v, -1, axis=0))
+        wc = 0.5 * (roh("w", k - 1) + roh("w", k)) if "w" in nc.variables else np.zeros_like(uc)
+        return {"th": roh("theta", k), "q": roh("q", k), "ws": np.sqrt(uc ** 2 + vc ** 2 + wc ** 2),
+                "u": u, "v": v, "hoehe": (MASKE_EBENE - 0.5) * dz}
+
+
+def _utci_les(job: Path, fall: str, art: str, zeit: int) -> tuple[np.ndarray, float]:
+    """UTCI aus LES-Ausgabe (Momentan- oder Mittelwerte), Eingänge in 1,5 m.
+
+    Wind: euklidischer Betrag der auf die Zellmitte gemittelten u, v und w (w auf 1,5 m
+    interpoliert, fehlt w, dann 0), mit komfort.wind_auf_10m auf 10 m. T_mrt aus BIO
+    (bio_mrt*_xy derselben Datei). Θ → T trockenadiabatisch wie PALM-BIO.
+    """
+    k = _komfort()
+    kern = np.load(job / f"{fall}_kern.npy")
+    ny, nx = int(kern.any(axis=1).sum()), int(kern.any(axis=0).sum())
+    with Dataset(_datei(job, fall, art)) as nc:
+        t = float(nc["time"][zeit])
+        zu = np.asarray(nc["zu_xy"][:], dtype=float)
+        k15 = int(np.argmin(np.abs(zu - 1.5)))
+        hoehe = float(zu[k15])
+
+        def roh(name, ebene=None):
+            a = np.ma.filled(nc[name][zeit], np.nan).astype(float)
+            a = a[ebene] if a.ndim == 3 and ebene is not None else (a[0] if a.ndim == 3 else a)
+            a[np.abs(a) > 1e5] = np.nan
+            return a
+
+        u, v = roh("u_xy", k15), roh("v_xy", k15)
+        uc = 0.5 * (u + np.roll(u, -1, axis=1))            # u(i) liegt an der linken Zellseite
+        vc = 0.5 * (v + np.roll(v, -1, axis=0))            # v(j) an der südlichen
+        if "w_xy" in nc.variables and "zw_xy" in nc.variables:
+            zw = np.asarray(nc["zw_xy"][:], dtype=float)
+            unten = int(np.clip(np.searchsorted(zw, hoehe) - 1, 0, len(zw) - 1))
+            oben = min(unten + 1, len(zw) - 1)
+            g = 0.0 if oben == unten else (hoehe - zw[unten]) / (zw[oben] - zw[unten])
+            wc = (1 - g) * roh("w_xy", unten) + g * roh("w_xy", oben)
+        else:
+            wc = np.zeros_like(uc)
+        felder = {"th": roh("theta_xy", k15), "q": roh("q_xy", k15), "mrt": roh("bio_mrt*_xy"),
+                  "ws": np.sqrt(uc ** 2 + vc ** 2 + wc ** 2)}
+        diagnosen = UTCI_DIAGNOSEN <= set(nc.variables)
+        if diagnosen:
+            felder.update(ta2=roh("ta_2m*_xy"), q2=roh("qv_2m*_xy"), ws10=roh("wspeed_10m*_xy"))
+    m = _maske(job, fall, art == "av", t)                  # 1. geländefolgend in 1,5 m (Maske), wenn vorhanden
+    if m is not None:
+        felder.update(th=m["th"], q=m["q"], ws=m["ws"]); hoehe = m["hoehe"]
+    aus = {}
+    for n, a in felder.items():
+        a = a[: kern.shape[0], : kern.shape[1]]
+        aus[n] = a[kern].reshape(ny, nx)[::-1]
+    if m is None and diagnosen:                            # 2. geländefolgende Diagnosen 2 m / 10 m
+        return k.utci(aus["ta2"], aus["mrt"], aus["ws10"], k.rh_aus_q(aus["q2"], aus["ta2"])), t
+    ta = aus["th"] - 273.15 - 0.0098 * hoehe               # 3. feste xy-Ebene (über höherem Gelände leer)
+    return k.utci(ta, aus["mrt"], k.wind_auf_10m(aus["ws"], hoehe), k.rh_aus_q(aus["q"], ta)), t
+
+
+def raumbezug(job: Path, fall: str) -> dict:
+    """Kernursprung aus gespeichertem Static-Header und Maske; keine Rasterfelder laden."""
+    try:
+        import json
+        import re
+        f = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
+        k = np.load(job / f"{fall}_kern.npy", mmap_mode="r", allow_pickle=False)
+        if k.ndim != 2 or not k.any():
+            raise ValueError("Kernmaske fehlt")
+        ys, xs = np.nonzero(k)
+        dx = float(f["dx_m"])
+        with Dataset(job / "INPUT" / f"{fall}_static") as nc:
+            crs = nc.variables.get("crs")
+            code = re.fullmatch(r"(?:EPSG:)?(\d+)", str(getattr(crs, "epsg_code", "")))
+            if not code:
+                raise ValueError("EPSG-Code fehlt im gespeicherten Static")
+            epsg = int(code.group(1));winkel = float(getattr(nc, "rotation_angle", f.get("drehung_grad", 0)))
+            if hasattr(nc, "origin_x") and hasattr(nc, "origin_y"):
+                ost, nord = float(nc.origin_x), float(nc.origin_y)
+            else:
+                from pyproj import Transformer
+                ost, nord = Transformer.from_crs(4326, epsg, always_xy=True).transform(float(nc.origin_lon), float(nc.origin_lat))
+        if not np.isfinite([dx, ost, nord, winkel]).all() or dx <= 0:
+            raise ValueError("Raumbezug enthält ungültige Zahlen")
+        t = np.radians(winkel);u, v = xs.min()*dx, ys.min()*dx
+        return {"epsg": epsg, "x0": float(ost+u*np.cos(t)+v*np.sin(t)),
+                "y0": float(nord-u*np.sin(t)+v*np.cos(t)), "drehung_grad": winkel, "dx_m": dx,
+                "quelle": "Gespeicherter INPUT-Static und Kernmaske"}
+    except (OSError, ValueError, KeyError, AttributeError, TypeError) as e:
+        return {"hinweis": "Projizierter Raumbezug dieses Falls nicht verfügbar: "+str(e)}
+
+
+def kartentransformation(raumbezug: dict, zeilen: int) -> tuple[float, ...]:
+    """Affine Koeffizienten für Kartenpixel. Zeile 0 liegt an der nördlichen Kante."""
+    winkel = np.radians(raumbezug["drehung_grad"])
+    dx = raumbezug["dx_m"]
+    c, s = dx * np.cos(winkel), dx * np.sin(winkel)
+    return (c, -s, raumbezug["x0"] + zeilen * s,
+            -s, -c, raumbezug["y0"] + zeilen * c)
+
+
+def pruefe_vergleichsgitter(raum_a: dict, form_a: tuple | None, raum_b: dict, form_b: tuple | None) -> None:
+    """Gespeicherten Raumbezug und, sobald Felder vorliegen, deren Rasterform prüfen."""
+    from klimacheck_core.meldungen import Meldung
+
+    if form_a != form_b:
+        raise Meldung("msg.results.cores_differ", f"Kern {form_a} und {form_b} verschieden: Fälle nicht vergleichbar",
+                      shape=list(form_a), other_shape=list(form_b))
+    if "epsg" not in raum_a or "epsg" not in raum_b:
+        raise Meldung("msg.results.georeference_unavailable", "Raumbezug für den Vergleich fehlt",
+                      nur_protokoll={"diagnostic_detail": {"a": raum_a.get("hinweis"), "b": raum_b.get("hinweis")}})
+    # Ohne Feldform lässt sich bereits die affine Transformation ab der Südwestecke prüfen.
+    zeilen = form_a[0] if form_a is not None else 0
+    if raum_a["epsg"] != raum_b["epsg"] or not np.allclose(
+            kartentransformation(raum_a, zeilen), kartentransformation(raum_b, zeilen),
+            rtol=0, atol=1e-7):
+        raise Meldung("msg.results.comparison_grid_mismatch",
+                      "Die Raster liegen auf unterschiedlichen Gittern. Ein zellweiser Vergleich ist nicht möglich.")
+
+
+def mrt_spalten(a: np.ndarray) -> np.ndarray:
+    """T_mrt je Säule in Kelvin, leere Strahlungsgitterzellen als NaN."""
+    spalten = np.where(a > 100.0, a, -1.0).max(axis=0)
+    spalten[spalten < 0] = np.nan
+    return spalten
+
+
+def feld(job: Path, fall: str, groesse: str, zeit: int = -1) -> tuple[np.ndarray, float]:
+    """Kernfeld (Kartenorientierung) und Zeit in s seit Simulationsbeginn."""
+    v = _vorschau(job, fall)
+    if v is not None:
+        return _vorschau_feld(job, fall, v, groesse, zeit)
+    if groesse.startswith("roh|"):
+        return _roh(job, fall, groesse, zeit)
+    if groesse not in GROESSEN:
+        raise Meldung("msg.results.quantity_unknown", f"Größe {groesse!r} unbekannt", quantity=groesse)
+    _, var, _ = GROESSEN[groesse]
+    art = _art(job, fall, groesse)
+    if art == "ofl":
+        return _utci_oberflaeche(job, fall, zeit)
+    if groesse in ("utci", "utci_av"):
+        return _utci_les(job, fall, art, zeit)
+    kern = np.load(job / f"{fall}_kern.npy")                # PALM-Orientierung, Zeile 0 = Süden
+    d = _datei(job, fall, art)
+    if d is None:
+        raise Meldung("msg.results.no_output_kind", f"Keine {art}-Ausgabe für {fall}", case_id=fall, output_kind=art)
+    ny, nx = int(kern.any(axis=1).sum()), int(kern.any(axis=0).sum())
+    with Dataset(d) as nc:
+        t = float(nc["time"][zeit])
+        k15 = int(np.argmin(abs(nc["zu_xy"][:] - 1.5))) if "zu_xy" in nc.variables else 0
+
+        def schnitt(name):
+            a = np.ma.filled(nc[name][zeit], np.nan).astype(float)
+            if a.ndim == 3:
+                if name == "theta_xy" and art == "xy":       # Oberflächenmodus: vorgegebene Luft unten
+                    a = a[0]
+                else:
+                    a = a[k15] if name in ("theta_xy", "u_xy", "v_xy") else a[0]
+            a = a[: kern.shape[0], : kern.shape[1]]          # u/v ggf. eine Zeile/Spalte mehr
+            return a[kern].reshape(ny, nx)
+
+        m = _maske(job, fall, art == "av", t) if groesse in ("theta", "wind") and art in ("xy", "av") else None
+        if m is not None:                                 # LES: geländefolgend 1,5 m über Grund
+            a = m["ws"] if groesse == "wind" else m["th"] - 273.15
+            f = a[: kern.shape[0], : kern.shape[1]][kern].reshape(ny, nx)
+        elif groesse == "wind" and _ofl_wind(job, fall) is not None:
+            f = np.full((ny, nx), _ofl_wind(job, fall))  # Oberflächenmodus: vorgegeben, einheitlich
+        elif groesse == "wind":
+            f = np.hypot(schnitt("u_xy"), schnitt("v_xy"))
+        elif art == "3d":                                 # rtm_mrt (K), 0 außerhalb der MRT-Boxen
+            a = np.ma.filled(nc["rtm_mrt"][zeit], np.nan).astype(float)
+            a = mrt_spalten(a)
+            a = a[: kern.shape[0], : kern.shape[1]]
+            f = a[kern].reshape(ny, nx) - 273.15
+        else:
+            f = schnitt(var)
+            if groesse in ("theta", "tsurf"):
+                f = f - 273.15
+            if groesse == "theta" and art == "xy":
+                f = homogen(f, fall)                      # Oberflächenmodus: einheitliche Luftvorgabe
+    f[np.abs(f) > 1e5] = np.nan                               # Füllwerte (z. B. in Gebäuden)
+    return f[::-1].copy(), t
+
+
+def tiefe(job: Path, fall: str, ort: dict) -> dict:
+    """Bodentemperatur (°C) nach Tiefe an einem Messpunkt oder als Mittel einer Fläche, alle Ausgabezeiten.
+
+    PALM 3D-Ausgabe 't_soil' (land_surface_model_mod.f90, lsm_data_output_3d): Schichtmitten zs als
+    zs_3d = -zs (netcdf_interface_mod.f90 Z. 1558), nur auf Flächen des Landoberflächenmodells
+    (Boden, Rasen, Pflaster, Sportbeläge); Gebäude und Dächer haben keinen Wert.
+    """
+    d = _datei(job, fall, "3d")
+    if d is None or not _hat(d, "t_soil"):
+        raise Meldung("msg.results.no_soil_temperature", f"{fall}: keine Bodentemperatur in der Ausgabe (Fall vor Version 0.9.7 gebaut)", case_id=fall, min_version="0.9.7")
+    kern = np.load(job / f"{fall}_kern.npy")
+    ny, nx = int(kern.any(axis=1).sum()), int(kern.any(axis=0).sum())
+    with Dataset(d) as nc:
+        z = [round(abs(float(v)), 3) for v in nc["zs_3d"][:]]
+        zeiten = [float(t) for t in nc["time"][:]]
+        werte = []
+        for k in range(len(zeiten)):
+            a = np.ma.filled(nc["t_soil"][k], np.nan).astype(float)          # (zs, y, x)
+            a = a[:, : kern.shape[0], : kern.shape[1]][:, kern].reshape(len(z), ny, nx)[:, ::-1]
+            a[(np.abs(a) > 1e5) | (a < 150.0)] = np.nan                         # Füllwerte
+            if "i0" in ort:
+                i0, i1 = sorted((int(ort["i0"]), int(ort["i1"]))); j0, j1 = sorted((int(ort["j0"]), int(ort["j1"])))
+                s = a[:, max(i0, 0): i1 + 1, max(j0, 0): j1 + 1].reshape(len(z), -1)
+            else:
+                i, j = int(ort["i"]), int(ort["j"])
+                s = a[:, i:i + 1, j:j + 1].reshape(len(z), -1) if 0 <= i < ny and 0 <= j < nx else np.full((len(z), 1), np.nan)
+            with np.errstate(all="ignore"):
+                v = np.nanmean(s, axis=1) - 273.15
+            werte.append([round(float(x), 2) if np.isfinite(x) else None for x in v])
+    return {"tiefe_m": z, "zeiten": zeiten, "werte": werte}

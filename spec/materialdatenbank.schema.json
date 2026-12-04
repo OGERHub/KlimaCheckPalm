@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KlimaCheck: extrahierter gemeinsamer Materialbestand",
+  "type": "object",
+  "required": ["schema_version", "erstellt_utc", "repo_commit", "quellen", "eintraege", "regeln", "abdeckung", "befunde", "aufbereitung"],
+  "properties": {
+    "schema_version": {"const": "0.2"},
+    "teil": {"enum": ["offen", "lokal_envimet", "offen+lokal_envimet"], "description": "offen: versionierter Teil ohne ENVI-met-Datenbankwerte; lokal_envimet: nur unter KC_DATEN"},
+    "erstellt_utc": {"type": "string"},
+    "repo_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+    "quellen": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["pfad", "familie", "sha256", "version", "lizenz"],
+        "properties": {
+          "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "pfad": {"type": "string"},
+          "familie": {"type": "string"},
+          "version": {"type": ["string", "null"]},
+          "lizenz": {"type": "string"}
+        }
+      }
+    },
+    "eintraege": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["id", "kategorie", "name", "eigenschaften", "quellparameter", "belege"],
+        "properties": {
+          "id": {"type": "string"},
+          "kategorie": {"enum": ["material", "oberflaeche", "aufbau", "boden", "wasser", "pflanze_1d", "pflanze_3d", "begruenung", "optik", "modellparameter", "initialisierung"]},
+          "eigenschaften": {"type": "object", "additionalProperties": {"$ref": "#/$defs/eigenschaft"}},
+          "quellparameter": {"type": "object", "additionalProperties": {"$ref": "#/$defs/eigenschaft"}},
+          "schichten": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["index", "oben_m", "dicke_m", "material_ref", "belege"],
+              "properties": {
+                "index": {"type": "integer", "minimum": 0},
+                "oben_m": {"type": "number", "minimum": 0},
+                "dicke_m": {"type": "number", "exclusiveMinimum": 0},
+                "material_ref": {"type": ["string", "null"]},
+                "belege": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/beleg"}},
+                "belege_material": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/beleg"}},
+                "belege_dicke": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/beleg"}},
+                "ableitung_oben": {"type": "string", "minLength": 1}
+              }
+            }
+          }
+        }
+      }
+    },
+    "abdeckung": {"type": "array"},
+    "befunde": {"type": "array"},
+    "regeln": {"type": "object"},
+    "aufbereitung": {
+      "type": "object",
+      "required": ["zeitpunkt_utc", "modus", "extraktor_sha256", "externe_quellen_erneut_gelesen", "einheitenkorrekturen"],
+      "properties": {
+        "modus": {"enum": ["gespeicherter_Bestand", "Quellenextraktion"]},
+        "extraktor_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "eingangsbestand_sha256": {"type": ["string", "null"]},
+        "externe_quellen_erneut_gelesen": {"type": "boolean"},
+        "einheitenkorrekturen": {"type": "array"}
+      }
+    }
+  },
+  "$defs": {
+    "beleg": {
+      "type": "object",
+      "required": ["quelle", "zeile"],
+      "properties": {
+        "quelle": {"type": "string"},
+        "zeile": {"type": "integer", "minimum": 1},
+        "json_pointer": {"type": "string"},
+        "blatt": {"type": "string"}
+      }
+    },
+    "eigenschaft": {
+      "type": "object",
+      "required": ["wert", "einheit", "status", "belege", "literaturpruefung"],
+      "properties": {
+        "einheit": {"type": "string"},
+        "status": {"type": "string"},
+        "literaturpruefung": {"const": "in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft"},
+        "fehlgrund": {"type": "string", "minLength": 1},
+        "belege": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/beleg"}},
+        "vorherige_angaben": {"type": "array", "items": {"$ref": "#/$defs/eigenschaft"}}
+      },
+      "allOf": [{"if": {"properties": {"wert": {"type": "null"}}}, "then": {"required": ["fehlgrund"]}}]
+    }
+  }
+}

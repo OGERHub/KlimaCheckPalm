@@ -1,0 +1,108 @@
+# Vorgelagertes Fallrezept, Version 1
+
+`<fall>_rezept.json` ist die verbindliche Eingabe des Fallbaus. Es liegt vor dem
+Lesen der Modellgeometrie und vor dem Schreiben von PALM-Eingaben vor. Das spätere
+`<fall>_fall.json` dokumentiert abgeleitete Größen und verweist auf das Rezept.
+`projekt.json` plant weiterhin Varianten × Klima × Rechenprofile; jeder daraus
+vorbereitete Batchfall erhält dasselbe Fallrezept wie ein Web-Einzelfall.
+
+Der Vertrag wird in `core/klimacheck_core/fallrezept.py` geprüft. Alle Felder der
+folgenden Abschnitte sind ausdrücklich vorhanden, einschließlich `null` für
+eine nicht gewählte Alternative oder eine benannte automatische Ableitung.
+Unbekannte Felder, falsche Typen, ungültige Kombinationen und Versionen werden
+vor dem Bau zurückgewiesen.
+
+## Meldungen beim Arbeiten mit Rezepten
+
+Beim Vorbereiten, Öffnen, Herunterladen, Kopieren oder Ausführen eines
+Fallrezepts liefert die Web-API für fachliche Ablehnungen den Fehlercode,
+typisierte Parameter und den Text in der gewählten Sprache unter `message`.
+`detail` bleibt als deutscher Kompatibilitätstext erhalten. Bei einem
+Dateifehler darf der Dateiname angezeigt werden. Serverpfade und die
+technischen Details der JSON-Dekodierung stehen im Protokoll.
+Die Feldnamen in einer Liste erwarteter JSON-Schlüssel entsprechen dem
+gespeicherten Rezeptvertrag. [Meldungscodes](../docs/i18n/README.md#meldungen)
+
+## Felder
+
+| Abschnitt | Inhalt |
+| --- | --- |
+| `version`, `fall`, `jobs` | Vertragsversion, Fallkennung, Jobwurzel |
+| `projekt` | Projektkennung, Domain/Basismodell, Szenarioname |
+| `eingaben` | Paket oder Legacy-Static, eingefrorenes Szenario, ideales Wetter oder Messreihe |
+| `rechnung` | Sämtliche bisherigen Fallbauparameter mit aufgelösten Vorgaben |
+| `ausgabe` | ausdrücklich gewähltes Ausgabeprofil `standard-v1` der bisherigen Vorlagen |
+| `ausfuehrung` | PALM-Arbeitsordner, palmrun und dessen Optionen, pmeteo-Umgebung; `null` bei reinem CLI-Fallbau ohne Startkonfiguration |
+| `laufkennzeichnung` | Domain, Zweck, Tags und deren Herkunft |
+| `notizen` | zusätzliche Textmetadaten, keine Überschreibung von Rechenparametern |
+| `pruefsummen` | SHA-256 der verwendeten Eingabedateien, einschließlich Abwesenheit optionaler Paketdateien |
+
+Die Rechenvorgaben stehen ausschließlich in `fallrezept.VORGABEN`. Zeitangaben
+sind Ortszeit mit ausdrücklichem UTC-Versatz. Räumliche Werte sind Meter,
+Pufferfaktoren ausdrücklich Vielfache von h_max. `hmax=null` heißt Maximum aus
+der gewählten Szene; bei Web/Projektvorbereitung wird der standortweite Anker
+vorab eingetragen. `sonne_ab=null` verwendet `von`/`bis`, sonst wird das konkrete
+Fenster erst aus Datum und Lage berechnet. `wasser_temperatur=null` übernimmt
+die vorhandene Wetter-/Messreihenregel; erforderliche fehlende Werte bleiben
+ein Fehler. `wind_min` dokumentiert eine bereits vorab angewandte
+Messreihenaufbereitung, keine zweite Windanhebung im Fallbauer.
+
+JSON-Eingaben werden vor dem Bau neben dem Rezept eingefroren. Basisraster
+werden nicht kopiert oder in das Code-Repository aufgenommen: ihre Dateien
+werden blockweise gehasht, nicht als Modellfelder geladen. Änderungen oder neu
+hinzugekommene optionale Eingaben sperren den betroffenen neuen Bau. Eine
+Prüfsumme ersetzt keine Quellen-/Lizenzdokumentation und keine Modellvalidierung.
+
+Ein bereits vorhandenes eingefrorenes Rezept oder eine Eingabekopie wird nicht
+mit anderem Inhalt überschrieben. Neue Web-/Batchbefehle binden zusätzlich den
+Rezepthash. Ein geändertes Rezept verlangt eine neue Vorbereitung. Altfälle und
+alte Startskripte werden nicht umgeschrieben; alte CLI-Argumente sind weiterhin
+ein Eingang, der vor dem Bau in den gemeinsamen Vertrag übersetzt wird.
+
+Aufrufe und Beispiele: [Werkzeuge](../docs/werkzeuge.md#vorgelagertes-fallrezept).
+
+In der Weboberfläche: **Simulation → Fallrezept erstellen und prüfen**. Das Rezept
+wird angezeigt und als JSON zum Herunterladen angeboten; PALM-Eingabedateien
+entstehen erst mit **Nur Eingaben bauen** oder **Mit diesem Rezept starten**.
+Beide Aktionen verwenden ausschließlich das ausgewählte Rezept samt Hash.
+Änderungen oben im Formular erfordern ein neues Rezept. Das Dropdown enthält
+auch frühere Pläne desselben Projekts; gebaute Fälle haben zusätzlich einen
+Rezeptknopf in der Simulationstabelle. Altfälle ohne Rezept werden nicht
+nachträglich rekonstruiert. Projekt- und Unterrichtsrechte gelten auf allen Wegen.
+Batchrezepte sind hier lesbar; ihr Bau/Start bleibt im Batch. Gleichzeitige
+Web-Bauaufträge für denselben Fall werden durch eine Dateisperre zurückgewiesen.
+
+## Fallformular und geführte Abläufe
+
+**Simulation → Assistent** öffnet die fallbezogene Nutzer-GUI.
+Der Simulationsassistent ist ein geführter Arbeitsweg für neue und gespeicherte
+Fälle. Sein kleiner Einstiegsbutton liegt im Untertab Planen; Logs sind ein
+eigener Untertab desselben Hauptreiters. Alle drei Varianten öffnen ein Fenster.
+Die Tabs Überblick, Modell, Wetter, Rechnung und Prüfen bewahren Eingaben beim
+Wechsel. Menschlich lesbare Felder, Einheiten, Auswahllisten und ausdrücklich
+benannte automatische Ableitungen ersetzen die JSON-Handbearbeitung. Technische
+Pfade, Ausgabeprofil und Prüfsummen verwaltet die Anwendung. Das Standard-
+Ausgabeprofil bleibt fest; zusätzliche Ausgabeprofile werden nicht vorgetäuscht.
+
+**Dieses Rezept im Assistenten bearbeiten** verwendet die gespeicherten
+Rechenparameter und eingefrorenen Eingaben als Vorlage. **Als neues Rezept
+speichern** erzeugt einen neuen Fall; vorhandene Rezepte und Ergebnisse bleiben
+unverändert. Auch Batchrezepte können so eine eigenständige Kopie liefern.
+Eine aktuelle Projektansicht wird dabei nicht als historische Geometrie ausgegeben.
+Eigene ideale Wetterwerte benötigen das entsprechende Profilrecht. Datum und
+Mindestwind einer bereits eingefrorenen Messreihe sind fest; ein anderer Ausschnitt
+benötigt einen neuen Fall aus der verfügbaren Reihe. Gültige Quellprüfsummen sind
+auch für eine Kopie erforderlich.
+
+Die Abläufe Forschung, Unterricht und Entdecken verwenden denselben Vertrag.
+Der gewählte Ablauf steht als `notizen.arbeitsablauf` im neuen Rezept. Die Abläufe
+verwenden dieselben Modellbausteine und Berechtigungsprüfungen. Entdecken ist auf
+Oberflächenrechnung ohne LES/Ensemble begrenzt; bestehende Rezepte bleiben unverändert.
+Im Lehrprofil sind
+feste Rechenwerte und die angebotenen Projekt-/Wetter-/Werkzeugauswahlen weiterhin
+verbindlich. Browseranzeige und API prüfen diese Grenzen getrennt.
+
+Ein eigener Lehrpfad liegt optional im Lehrprofil unter `darstellung.assistent`.
+Er kombiniert die vorhandenen Formularmodule, eigene Texte/Grafiken und
+Feldbeschriftungen. Der Rezeptvertrag und die technischen Parameternamen bleiben
+dabei unverändert. [Baukasten-Anleitung](../docs/web/de/unterrichtsprofile.md#eigenen-lernpfad-zusammenstellen).

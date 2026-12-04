@@ -1,0 +1,777 @@
+#!/usr/bin/env python3
+"""PALM-Fall bauen (LES-Tagesgang oder Oberflächenmodus): Standortpaket oder Legacy-Treiber -> PALM-Job.
+
+Vor jedem Modellbau wird <fall>_rezept.json als vollständige Eingabe eingefroren.
+--nur-rezept bereitet ausschließlich diesen Stand vor; --rezept DATEI baut daraus.
+Das spätere <fall>_fall.json ist Bauprotokoll mit Rezeptbezug (spec/fallrezept.md).
+
+Normalerweise rufen Weboberfläche und Batch (web/klimacheck_web/batch.py) dieses Skript auf; der
+vollständige Befehl steht im batch.log. Zwei Quellen für die Szene:
+
+  --paket   Standortpaket (spec/standortpaket.md), meist <KC_DATEN>/projekte/<projekt>/paket
+            (site/projekt.sh <projekt> basis). Das
+            dynamische Gebiet (dynamik_ausdehnung) wird ausgeschnitten, mit
+            core.domain.mit_puffer gepuffert und mit core.palm_treiber geschrieben.
+  --quelle  statischer Treiber 100 x 100 m bei 1 m aus legacy/klimacheck-v0.8
+            (schulhof_synthetisch.py --legacy); nur für die Läufe vom 10./11.11.2026
+            (kc_tag_p1, kc_tag_v1/v2, Jobordner am 14.11.2026 gelöscht).
+
+Antrieb: Meteo-Profil (--antrieb, sonst heißer Tag) oder gemessene Reihe (--antrieb-reihe, dazu
+<fall>_strahlung.json für strahlung_einfuegen.py). Wasser braucht eine Temperatur (--wasser-temperatur,
+Messreihe, Meteo-Profil wasser_t oder Standortwert wasser_t im Paket).
+
+In beiden Fällen: homogene Puffer (kurzer Rasen) nach Windrichtung, Punktzahl je
+Richtung auf ein Vielfaches von 8, und in einen neuen PALM-Job-Ordner:
+
+  INPUT/<fall>_static   gepufferter statischer Treiber
+  INPUT/<fall>_p3d      Namelist (Offline-Nesting, STG, LSM/USM/PCM/RTM/BIO)
+  <fall>.yaml           Konfiguration für PALM-meteo (synthetic)
+  <fall>_kern.npy       Kernmaske (True = Hof), PALM-Orientierung (Zeile 0 = Süden)
+  <fall>_paketstand/    Kopie der Textdateien des Standortpakets (paket, rezept, bericht, materialien, pflanzen)
+  <fall>_fall.json      Zusammenfassung (Quelle, Puffer, Gitter, Treiberbericht)
+
+Aufruf (in einer Umgebung mit netCDF4 und pyproj, z. B. der PALM-meteo-venv;
+für --paket zusätzlich rasterio und geopandas):
+  python3 fall_bauen.py --paket <paketordner> --jobs ~/dev/_palm_runs/JOBS --fall kc_test --puffer 5 --sonne-ab 30
+  python3 fall_bauen.py --paket <paketordner> --szenario plan.json --hmax 18 ... --fall kc_test_plan
+  python3 fall_bauen.py --paket <paketordner> --modus oberflaeche ... --fall kc_test_ofl
+
+Danach (nur LES):  pmeteo -c <jobs>/<fall>/<fall>.yaml   [strahlung_einfuegen.py bei Messreihe]
+Dann:              palmrun -c gfortran_default -r <fall> -a "d3#" -X 8 -v -z
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from datetime import datetime, timedelta
+from pathlib import Path
+
+import numpy as np
+from netCDF4 import Dataset
+from pyproj import Transformer
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "core"))
+from klimacheck_core.antrieb import (ANTRIEB_FELDER, SimpleForcing, les_fenster, reihe_als_simple, reihe_laden, wasser_tagesmittel,  # noqa: E402
+                                     strahlung_reihe, synthetic_yaml, synthetic_yaml_reihe)
+from klimacheck_core.palm_treiber import gruendach_meldung, rauigkeit_meldung  # noqa: E402
+from klimacheck_core.meldungen import Meldung, prozesszeile  # noqa: E402
+from klimacheck_core.domain import (ausschneiden, h_max, mit_puffer, puffer_zellen,  # noqa: E402
+                                    vertikales_gitter)
+
+# Pufferstufen in Vielfachen von h_max: (luv, lee, seite), Abschnitt 8.6 der Notiz
+STUFEN = {1: (1.0, 1.0, 0.5), 2: (2.0, 3.0, 1.0), 3: (5.0, 10.0, 2.5)}
+RASEN = dict(vegetation_type=3, soil_type=2)          # wie Legacy-Zuordnung (short grass)
+EPSG = 25832                                          # ETRS89 / UTM 32N (Köln), nur Verortung
+# FFT-Rundung (PAC0203) ist abgeschaltet: Gemessen in kc_tag_p1 kostet der Primfaktor 17
+# (ny = 119) rund 20 s von 1144 s (2 %); die Rundung auf 136 Punkte kostete 13 % mehr Zellen.
+FFT_RUNDUNG = False
+VIELFACHES = 8                                        # nx+1, ny+1, nz teilbar für 8 Kerne
+
+
+# UTM Zone 32N: gleiche Projektion, verschiedene Ellipsoide. 25832 = ETRS89 (GRS80, Köln, Länderdaten),
+# 32632 = WGS 84 (Georeferenz der ENVI-met-INX, z. B. Steinmühle ohne Lageeinpassung).
+UTM32_INVERSE_ABPLATTUNG = {25832: 298.257222101, 32632: 298.257223563}
+
+
+def crs_variable(nc: Dataset, epsg: int = EPSG) -> None:
+    """Variable crs mit allen Attributen, die PALM liest (netcdf_data_input_mod.f90, Zeile 1004 ff.).
+
+    Werte = Definition UTM Zone 32N auf GRS80 (EPSG:25832) bzw. WGS 84 (EPSG:32632). PALM-meteo
+    verlangt die Variable.
+    """
+    if epsg not in UTM32_INVERSE_ABPLATTUNG:
+        raise ValueError(f"crs-Attribute nur für EPSG:{sorted(UTM32_INVERSE_ABPLATTUNG)} hinterlegt, nicht für EPSG:{epsg}")
+    c = nc.createVariable("crs", "i4")
+    c.long_name = "coordinate reference system"
+    c.epsg_code = f"EPSG:{epsg}"
+    c.grid_mapping_name = "transverse_mercator"
+    c.units = "m"
+    c.false_easting = 500000.0
+    c.false_northing = 0.0
+    c.latitude_of_projection_origin = 0.0
+    c.longitude_of_central_meridian = 9.0
+    c.longitude_of_prime_meridian = 0.0
+    c.scale_factor_at_central_meridian = 0.9996
+    c.semi_major_axis = 6378137.0
+    c.inverse_flattening = UTM32_INVERSE_ABPLATTUNG[epsg]
+
+
+def puffer_static(quelle: str, ziel: str, richtung: float, luv: float, lee: float, seite: float):
+    """Statischen Treiber mit homogenen Puffern umgeben (Zellen = Meter / dx)."""
+    src = Dataset(quelle)
+    dx = float(src["x"][1] - src["x"][0])
+    ny0, nx0 = len(src["y"]), len(src["x"])
+    n, rolle = puffer_zellen((ny0, nx0), dx, richtung, luv, lee, seite, VIELFACHES, FFT_RUNDUNG)
+    # netCDF: y aufsteigend = Süd -> Nord, x aufsteigend = West -> Ost
+    py, px = (n["sued"], n["nord"]), (n["west"], n["ost"])
+    ny, nx = ny0 + sum(py), nx0 + sum(px)
+    dst = Dataset(ziel, "w", format="NETCDF4")
+    for a in src.ncattrs():
+        dst.setncattr(a, src.getncattr(a))
+    # Verortung nur für PALM-meteo (verlangt Variable crs); Lage = origin_lat/lon der Szene
+    lat = float(getattr(src, "origin_lat", 50.94)); lon = float(getattr(src, "origin_lon", 6.96))
+    ox, oy = Transformer.from_crs("EPSG:4326", f"EPSG:{EPSG}", always_xy=True).transform(lon, lat)
+    dst.origin_x = float(ox) - n["west"] * dx
+    dst.origin_y = float(oy) - n["sued"] * dx
+    for d, dim in src.dimensions.items():
+        dst.createDimension(d, {"x": nx, "y": ny}.get(d, len(dim)))
+    for name, v in src.variables.items():
+        fill = getattr(v, "_FillValue", None)
+        w = dst.createVariable(name, v.dtype, v.dimensions, fill_value=fill)
+        for a in v.ncattrs():
+            if a != "_FillValue":
+                w.setncattr(a, v.getncattr(a))
+        if name == "x":
+            w[:] = (np.arange(nx) + 0.5) * dx; continue
+        if name == "y":
+            w[:] = (np.arange(ny) + 0.5) * dx; continue
+        daten = v[:]
+        if v.dimensions[-2:] != ("y", "x"):
+            w[:] = daten; continue
+        pad = [(0, 0)] * (daten.ndim - 2) + [py, px]
+        if name == "zt":
+            wert = 0.0
+        elif name in RASEN:
+            wert = RASEN[name]
+        elif name == "surface_fraction":
+            roh = np.ma.filled(daten, fill)
+            neu = np.pad(roh, pad, constant_values=0.0)
+            kern = np.zeros((ny, nx), bool); kern[py[0]:py[0] + ny0, px[0]:px[0] + nx0] = True
+            neu[0][~kern] = 1.0                          # Vegetation
+            w[:] = neu; continue
+        else:
+            wert = fill
+        w[:] = np.pad(np.ma.filled(daten, fill), pad, constant_values=wert)
+    if "crs" not in src.variables:
+        crs_variable(dst)
+    src.close(); dst.close()
+    kern = np.zeros((ny, nx), bool); kern[py[0]:py[0] + ny0, px[0]:px[0] + nx0] = True
+    return nx, ny, dx, kern, {"rollen": rolle, "zellen": n}, lat, lon
+
+
+def hmax_static(pfad: str) -> float:
+    d = Dataset(pfad)
+    h = float(np.ma.max(d["buildings_2d"][:])) if "buildings_2d" in d.variables else 0.0
+    if "lad" in d.variables:
+        lad = np.ma.filled(d["lad"][:], 0.0)
+        hat = np.where((lad > 0).any(axis=(1, 2)))[0]
+        if hat.size:
+            h = max(h, float(d["zlad"][hat.max()]) + 0.5 * float(d["zlad"][1] - d["zlad"][0]))
+    d.close()
+    return h
+
+
+def paket_laden(ordner: str, kontext_m: float = 0.0):
+    """Standortpaket lesen und auf das dynamische Gebiet zuschneiden, erweitert um einen Ring
+    echter Umgebung (kontext_m, nur so weit das Paket reicht). Rückgabe (Standort, Kopf, Ring)
+    mit Ring = Zellen je Seite {nord, sued, west, ost}, die zur Umgebung und nicht zum Kern gehören."""
+    from klimacheck_core.standort import lade_paket
+    s = lade_paket(ordner)
+    kopf = json.loads((Path(ordner) / "paket.json").read_text(encoding="utf-8"))
+    ring = {"nord": 0, "sued": 0, "west": 0, "ost": 0}
+    if "dynamik_ausdehnung" in kopf:
+        z0, z1, s0, s1 = kopf["dynamik_ausdehnung"]
+        k = int(round(kontext_m / s.zelle))
+        ny, nx = s.form
+        e = (max(0, z0 - k), min(ny, z1 + k), max(0, s0 - k), min(nx, s1 + k))
+        ring = {"nord": z0 - e[0], "sued": e[1] - z1, "west": s0 - e[2], "ost": e[3] - s1}
+        s = ausschneiden(s, *e)
+    return s, kopf, ring
+
+
+def paket_static(s, ziel: str, richtung: float, luv: float, lee: float, seite: float,
+                 origin_time: str, dz: float = 1.0, ring: dict | None = None, wasser_t: float | None = None):
+    """Standort puffern und als Static Driver schreiben (core.palm_treiber)."""
+    from klimacheck_core.palm_treiber import pids_felder, schreibe_static
+    from klimacheck_core.standort import lade_katalog
+    katalog = lade_katalog()
+    rasen = next(int(c) for c, m in katalog["materialien"].items() if m["name"] == "rasen")
+    sp, kern, info = mit_puffer(s, richtung, luv, lee, seite, rasen, vielfaches=VIELFACHES, fft=FFT_RUNDUNG)
+    if ring and any(ring.values()):                   # Umgebungsring gehört nicht zur Auswertung
+        z, w = info["zellen"]["nord"], info["zellen"]["west"]
+        ny0, nx0 = s.form
+        innen = np.zeros_like(kern)
+        innen[z + ring["nord"]: z + ny0 - ring["sued"], w + ring["west"]: w + nx0 - ring["ost"]] = True
+        kern = kern & innen
+        info["kontext_zellen"] = dict(ring)
+    erg = pids_felder(sp, katalog, dz=dz)             # LAD auf dem dz des Modellgitters; streng
+    from klimacheck_core.palm_treiber import rauigkeit_begrenzt
+    namen = {}                                         # vegetation_type -> Beläge (Katalog und Paket)
+    for m in katalog["materialien"].values():
+        if "vegetation_type" in m["palm"]:
+            namen.setdefault(m["palm"]["vegetation_type"], []).append(m["name"])
+    for sz in ((sp.materialien or {}).get("boden") or {}).values():
+        if sz.get("art") == "vegetation":
+            namen.setdefault(sz.get("vegetation_type", 1), []).append(sz.get("name", "Paketbelag"))
+    erg["bericht"]["rauigkeit_begrenzt"] = rauigkeit_begrenzt(
+        erg["felder"], dz, {t: ", ".join(sorted(set(n))) for t, n in namen.items()})
+    from klimacheck_core.palm_treiber import wasserzellen, wassertemperatur_setzen
+    if wasserzellen(erg["felder"]):
+        if wasser_t is None:
+            raise SystemExit("Das Paket hat Wasserflächen, aber keine Wassertemperatur: PALM nähme 283,0 K "
+                             "(9,85 °C) für jeden water_type. --wasser-temperatur angeben, im Meteo-Profil "
+                             "wasser_t setzen oder eine Messreihe mit Wassertemperatur (wasser_c) verwenden.")
+        n = wassertemperatur_setzen(erg["felder"], wasser_t)
+        erg["bericht"]["wasser"] = {"zellen": n, "temperatur_c": round(wasser_t, 2)}
+    lon, lat = Transformer.from_crs(f"EPSG:{sp.epsg}", "EPSG:4326", always_xy=True).transform(sp.x0, sp.y0)
+    erg["meta"].update(origin_lat=float(lat), origin_lon=float(lon))
+    schreibe_static(ziel, erg, origin_time)
+    with Dataset(ziel, "a") as nc:
+        crs_variable(nc, sp.epsg)
+    info["treiber"] = erg["bericht"]
+    ny, nx = sp.form
+    return nx, ny, sp.zelle, kern[::-1].copy(), info, float(lat), float(lon)
+
+
+P3D = """&initialization_parameters
+    nx = {nxm}, ny = {nym}, nz = {nz},
+    dx = {dx}, dy = {dx}, dz = {dz},
+    allow_roughness_limitation = .T.,
+    dz_stretch_level = {lev}, dz_stretch_factor = {fak}, dz_max = {dzmax},
+    fft_method           = 'fftw',
+    humidity             = .T.,
+    initializing_actions = 'read_from_file',
+    origin_date_time     = '{origin} +00',
+    turbulence_closure   = '1.5-order',
+    rayleigh_damping_factor = 0.01,
+    spinup_time          = 86400.0,
+    spinup_pt_mean       = {pt_mean:.2f},
+    spinup_pt_amplitude  = {pt_amp:.2f},
+    data_output_during_spinup = .F.,
+    topography           = 'read_from_file',
+    longitude            = {lon}, latitude = {lat},
+ /
+ &runtime_parameters
+    end_time            = {end_time:.1f},
+    create_disturbances = .T.,
+    dt_run_control      = 60.0,
+    dt_dots             = 60.0,
+    dt_data_output      = 1800.0,
+    dt_data_output_av   = 1800.0, averaging_interval = 1800.0, dt_averaging_input = 10.0,
+    dt_dopr             = 1800.0, averaging_interval_pr = 1800.0,
+    data_output_pr      = '#u', '#v', 'w', '#theta', '#q', 'e',
+    section_xy          = 1, 2,
+    data_output         = 'u_xy', 'v_xy', 'w_xy', 'theta_xy', 'q_xy',
+                          'theta_xy_av', 'u_xy_av', 'v_xy_av', 'w_xy_av', 'q_xy_av',
+                          'tsurf*_xy', 'shf*_xy', 'qsws*_xy', 'rad_net*_xy', 'ghf*_xy',
+                          'bio_mrt*_xy', 'bio_utci*_xy', 'bio_perct*_xy',
+                          'bio_mrt*_xy_av', 'bio_utci*_xy_av',
+                          'theta_2m*_xy', 'ta_2m*_xy', 'qv_2m*_xy', 'wspeed_10m*_xy',
+                          'theta_2m*_xy_av', 'ta_2m*_xy_av', 'qv_2m*_xy_av', 'wspeed_10m*_xy_av',
+                          't_soil',
+    ! Bodentemperatur nach Tiefe: 3D-Ausgabe 't_soil' auf den Bodenschichten (Gitter zs_3d = -zs, nur
+    ! LSM-Flaechen, Fuellwert sonst; land_surface_model_mod.f90 Z. 5451-5470, data_output_3d.f90
+    ! Z. 688-696, netcdf_interface_mod.f90 Z. 1558). Klein: 8 Schichten je Saeule.
+    ! Luft ueber Gelaende: xy-Schnitte liegen auf festen Ebenen ueber dem tiefsten Punkt, ueber hoeherem
+    ! Gelaende im Boden. Gelaendefolgend: Maske 1 = 1. und 2. Ebene ueber natuerlichem Gelaende
+    ! (data_output_mask.f90 Z. 309-326, topography_mod.f90 Z. 1854; nur in der LES ausgegeben)
+    ! und die 2-m/10-m-Diagnosen je Saeule (diagnostic_output_quantities_mod.f90).
+    data_output_masks(1,:) = 'u', 'v', 'w', 'theta', 'q', 'u_av', 'v_av', 'w_av', 'theta_av', 'q_av',
+    mask_k_over_surface(1,:) = 1, 2,
+    dt_domask           = 1800.0,
+ /
+ &nesting_offl_parameters
+ /
+ &stg_par
+ /
+ &radiation_parameters
+    radiation_scheme     = 'clear-sky',
+    dt_radiation         = 60.0,
+    surface_reflections  = .T.,
+    localized_raytracing = .T.,
+    nrefsteps            = 3,
+ /
+ &land_surface_parameters
+    constant_roughness     = .T.,
+    aero_resist_kray       = .T.,
+    conserve_water_content = .T.,
+ /
+ &urban_surface_parameters
+ /
+ &plant_canopy_parameters
+    canopy_mode       = 'read_from_file',
+    canopy_drag_coeff = 0.3,
+    plant_canopy_transpiration = .T.,
+ /
+ &biometeorology_parameters
+    thermal_comfort = .T.,
+ /
+"""
+
+
+P3D_OFL = """! Oberflaechenmodus: nur Vorlauf (spinup), keine aufgeloeste Stroemung, kein dynamischer Treiber.
+! Luft im Vorlauf: pt = spinup_pt_mean + spinup_pt_amplitude * cos(Zenitwinkel), um 1 h verzoegert,
+! nur in den Zellen ueber Oberflaechen (time_integration_spinup.f90). BIO wird im Vorlauf nicht berechnet.
+! T_mrt kommt aus dem Strahlungsmodell (radiation_interaction laeuft im Vorlauf): 3D-Ausgabe rtm_mrt,
+! eine MRT-Ebene auf Hoehe der BIO-Zelle (INT(1,099 m / dz), wie bio_init).
+&initialization_parameters
+    nx = {nxm}, ny = {nym}, nz = {nz},
+    dx = {dx}, dy = {dx}, dz = {dz},
+    allow_roughness_limitation = .T.,
+    dz_stretch_level = {lev}, dz_stretch_factor = {fak}, dz_max = {dzmax},
+    fft_method           = 'fftw',
+    humidity             = .T.,
+    initializing_actions = 'set_constant_profiles',
+    pt_surface           = {pt_mean:.2f},
+    q_surface            = {q:.5f},
+    ug_surface           = {ug:.3f}, vg_surface = {vg:.3f},
+    origin_date_time     = '{origin} +00',
+    turbulence_closure   = '1.5-order',
+    spinup_time          = 86400.0,
+    spinup_pt_mean       = {pt_mean:.2f},
+    spinup_pt_amplitude  = {pt_amp:.2f},
+    data_output_during_spinup = .T.,
+    topography           = 'read_from_file',
+    longitude            = {lon}, latitude = {lat},
+ /
+ &runtime_parameters
+    end_time            = 0.0,
+    dt_run_control      = 60.0,
+    dt_dots             = 60.0,
+    dt_data_output      = 1800.0,
+    dt_dopr             = 1800.0, averaging_interval_pr = 1800.0,
+    data_output_pr      = '#theta', '#q',
+    section_xy          = 1, 2,
+    data_output         = 'theta_xy', 'q_xy', 'u_xy', 'v_xy',
+                          'tsurf*_xy', 'shf*_xy', 'qsws*_xy', 'rad_net*_xy', 'ghf*_xy',
+                          'theta_2m*_xy', 'ta_2m*_xy', 'qv_2m*_xy', 'wspeed_10m*_xy',
+                          'rtm_mrt', 't_soil',
+    nz_do3d             = {nzdo3d},
+ /
+ &radiation_parameters
+    radiation_scheme     = 'clear-sky',
+    dt_radiation         = 60.0,
+    surface_reflections  = .T.,
+    localized_raytracing = .T.,
+    nrefsteps            = 3,
+    mrt_nlevels          = 1,
+    mrt_minlevel         = {mrtlev},
+    mrt_include_sw       = .T.,
+ /
+ &land_surface_parameters
+    constant_roughness     = .T.,
+    aero_resist_kray       = .T.,
+    conserve_water_content = .T.,
+    soil_temperature       = {soil_t}, {soil_t}, {soil_t}, {soil_t}, {soil_t}, {soil_t}, {soil_t}, {soil_t},
+    soil_moisture          = 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25,
+    deep_soil_temperature  = {soil_t},
+ /
+ &urban_surface_parameters
+ /
+ &plant_canopy_parameters
+    canopy_mode       = 'read_from_file',
+    canopy_drag_coeff = 0.3,
+    plant_canopy_transpiration = .T.,
+ /
+"""
+
+def hat_krone(static: str) -> bool:
+    """True, wenn der Static Driver irgendwo LAD > 0 hat."""
+    with Dataset(static) as d:
+        if "lad" not in d.variables:
+            return False
+        return bool((np.ma.filled(d["lad"][:], 0.0) > 0).any())
+
+
+def pcm_anpassen(p3d_pfad: Path, static: str) -> bool:
+    """Ohne Krone den Block &plant_canopy_parameters entfernen.
+
+    PALM bricht sonst mit PCM0013 ab (pcm_init: PCM eingeschaltet, aber LAD überall 0;
+    plant_canopy_model_mod.f90, Prüfung von MAXVAL(lad_s)). Gibt zurück, ob PCM aktiv bleibt.
+    """
+    if hat_krone(static):
+        return True
+    import re
+    t = p3d_pfad.read_text()
+    t = re.sub(r" &plant_canopy_parameters\n.*?\n /\n", "", t, flags=re.S)
+    p3d_pfad.write_text(t)
+    return False
+
+
+def mrt_ebene(dz: float) -> int:
+    """MRT-Ebene wie bio_init in PALM: Zelle, die 1,1 m über Grund enthält."""
+    return int(1.099 / dz)
+
+
+def nz_do3d(hm: float, gitter: dict) -> int:
+    """3D-Ausgabe nur bis knapp über die höchste Oberfläche (die MRT-Boxen liegen darunter)."""
+    import math
+    return int(min(gitter["nz"], math.ceil(hm / gitter["dz"]) + 3))
+
+
+def les_schnittausgabe(p3d: str, gitter: dict) -> tuple[str, dict]:
+    """Luftvolumen über die volle LES-Rechendomain für spätere Schnitte speichern.
+
+    Kein nz_do3d setzen: PALM 25.10 schreibt standardmäßig bis nz+1.
+    Bestehende XY-/Masken-Ausgaben, Gitter und Ausgabeintervalle bleiben gleich.
+    """
+    felder = ("u", "v", "w", "theta", "q")
+    neu = "'t_soil', " + ", ".join(f"'{g}'" for g in (*felder, *(g + "_av" for g in felder))) + ","
+    if p3d.count("'t_soil',") != 1 or re.search(r"^\s*nz_do3d\s*=", p3d, re.MULTILINE):
+        raise ValueError("LES-Ausgabetemplate für die Schnittausgabe nicht eindeutig")
+    p3d = p3d.replace("'t_soil',", neu, 1)
+    return p3d, {"umfang": "vollstaendige_rechendomain", "obergrenze_m": None,
+                 "hoehenbezug": "PALM-Modell-Z", "nz_do3d": int(gitter["nz"]) + 1,
+                 "felder": list(felder), "mittelwerte": True}
+
+
+def wasser_aus_antrieb(pfad: str | None) -> float | None:
+    """Wassertemperatur (°C) aus einer Antriebsdatei (Feld wasser_t in werte oder oben), sonst None."""
+    if not pfad:
+        return None
+    d = json.loads(Path(pfad).read_text(encoding="utf-8"))
+    w = d.get("werte", {}).get("wasser_t", d.get("wasser_t"))
+    return None if w is None else float(w)
+
+
+def antrieb_laden(pfad: str | None) -> SimpleForcing:
+    """SimpleForcing aus JSON (nur die einstellbaren Felder); ohne Datei: Vorgabe heißer Tag."""
+    if not pfad:
+        return SimpleForcing()
+    d = json.loads(Path(pfad).read_text(encoding="utf-8"))
+    d = {k: v for k, v in d.get("werte", d).items() if k != "wasser_t"}   # wasser_t: wasser_aus_antrieb
+    fremd = set(d) - set(ANTRIEB_FELDER)
+    if fremd:
+        raise ValueError(f"Unbekannte Antriebsfelder {sorted(fremd)}; erlaubt {ANTRIEB_FELDER}")
+    return SimpleForcing(**d)
+
+
+def _entwurf(argv):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    q = ap.add_mutually_exclusive_group(required=True)
+    q.add_argument("--quelle", help="Legacy-Static-Driver (netCDF)")
+    q.add_argument("--paket", help="Standortpaket-Ordner")
+    ap.add_argument("--jobs", required=True)
+    ap.add_argument("--fall", required=True, help="Fallname, höchstens 80 Zeichen (PALM run_identifier)")
+    ap.add_argument("--stufe", type=int, default=1, choices=sorted(STUFEN))
+    ap.add_argument("--puffer", type=float, help="Puffer stufenlos: luv FAKTOR · h_max, lee doppelt, seitlich die "
+                    "Hälfte (FAKTOR 5 = Stufe 3); ersetzt --stufe")
+    ap.add_argument("--kontext", type=float, default=0.0,
+                    help="Umgebung in m um das dynamische Gebiet als echte Gebäude/Flächen mitrechnen "
+                         "(Schatten und Wind der Nachbarn), nur so weit das Paket reicht; nicht ausgewertet")
+    ap.add_argument("--ohne-transpiration", action="store_true",
+                    help="plant_canopy_transpiration aus (Kronen ohne Verdunstungskühlung)")
+    ap.add_argument("--hmax", type=float, help="h_max über alle Szenarien des Standorts [m]; sonst aus der Szene")
+    ap.add_argument("--tag", default="2026-07-20")
+    ap.add_argument("--von", type=int, default=8, help="LES-Beginn, Ortszeit")
+    ap.add_argument("--bis", type=int, default=18, help="LES-Ende, Ortszeit")
+    ap.add_argument("--utc-versatz", type=int, default=2, help="MESZ = 2")
+    ap.add_argument("--sonne-ab", type=float, metavar="GRAD",
+                    help="LES-Fenster = Sonnenhöhe über GRAD (PALM-Sonnenformel), auf volle Stunden gerundet; "
+                         "ersetzt --von/--bis")
+    ap.add_argument("--ohne-winddamp", action="store_true")
+    ap.add_argument("--modus", choices=("les", "oberflaeche"), default="les",
+                    help="les: Vorlauf + LES im Fenster; oberflaeche: nur Vorlauf bis Fensterende, Ausgabe im Vorlauf")
+    ap.add_argument("--antrieb", help="JSON mit SimpleForcing-Feldern (Meteo-Profil); sonst heißer Tag")
+    ap.add_argument("--wasser-temperatur", type=float, metavar="GRAD_C",
+                    help="Wassertemperatur der Wasserflächen (°C); sonst aus der Messreihe (Tagesmittel wasser_c) "
+                         "oder dem Meteo-Profil (wasser_t). Pflicht, wenn das Paket Wasser hat")
+    ap.add_argument("--antrieb-reihe", metavar="PROTOKOLL",
+                    help="gemessener Antrieb: <name>_protokoll.json aus antrieb_bauen.py (stündlich T, rH, Wind, "
+                         "Druck, optional Strahlung); LES-Profile aus der Reihe, Strahlung extern; statt --antrieb")
+    ap.add_argument("--szenario", help="Szenario-JSON (Maßnahmenliste, core.szenario); nur mit --paket")
+    ap.add_argument("--zweck", help="Zweck des Laufs, freie Kategorie")
+    ap.add_argument("--lauf-tag", action="append", help="Inhaltliches Tag, mehrfach möglich")
+    ap.add_argument("--kennzeichnung", help="Eingefrorene Laufkennzeichnung aus der Vorbereitung")
+    ap.add_argument("--notiz", action="append", default=[], metavar="SCHLUESSEL=WERT",
+                    help="zusätzlicher Eintrag in <fall>_fall.json (Text), z. B. standort_id=helios; mehrfach")
+    ap.add_argument("--ensemble", type=int, default=0, metavar="N",
+                    help="PALM ensemble_member_nr (1–99): andere Zufallsfolge der Anfangsstörungen, sonst gleich; "
+                         "0 = PALM-Vorgabe")
+    ap.add_argument("--minuten", type=float, metavar="M",
+                    help="LES nach M Minuten beenden (end_time), der Treiber deckt weiter --von bis --bis ab")
+    ap.add_argument("--unvollstaendige-baeume-weglassen", action="store_true",
+                    help="Bäume mit fehlenden Maßen auslassen statt abzubrechen (wird in <fall>_fall.json vermerkt)")
+    ap.add_argument("--nur-rezept", action="store_true", help="Nur vollständiges Fallrezept einfrieren, keine PALM-Eingaben bauen")
+    ap.epilog = "Alternativ: --rezept DATEI [--rezept-sha256 HASH] [--nur-rezept]; keine Parameterüberschreibung."
+    from klimacheck_core.fallrezept import VORGABEN
+    ap.set_defaults(**{k: v for k, v in VORGABEN.items() if k in {x.dest for x in ap._actions}})
+    a = ap.parse_args(argv)
+    if a.szenario and not a.paket:
+        ap.error("--szenario nur zusammen mit --paket")
+    notizen = {}
+    for n in a.notiz:
+        k, gleich, v = n.partition("=")
+        if not gleich or not re.fullmatch(r"[a-z_][a-z0-9_]{0,40}", k):
+            ap.error(f"--notiz {n!r}: SCHLUESSEL=WERT, Schlüssel klein mit _")
+        notizen[k] = v
+    from klimacheck_core.fallrezept import cli_werte
+    try:
+        cli_werte(a)
+    except ValueError as e:
+        ap.error(str(e))
+    if a.antrieb and a.antrieb_reihe:
+        ap.error("--antrieb und --antrieb-reihe schließen sich aus")
+
+    from klimacheck_core.laufkennzeichnung import erstellen, lesen, pruefen
+    pruefen(a.zweck, a.lauf_tag)
+    if a.kennzeichnung and (a.zweck is not None or a.lauf_tag is not None):
+        ap.error("--kennzeichnung nicht mit --zweck/--lauf-tag kombinieren")
+    kennzeichnung = lesen(json.loads(Path(a.kennzeichnung).read_text(encoding="utf-8"))) if a.kennzeichnung else None
+    return a, notizen, kennzeichnung
+
+
+def main(argv=None) -> dict:
+    from klimacheck_core import fallrezept
+    raw = list(sys.argv[1:] if argv is None else argv)
+    if any(x.split("=", 1)[0] == "--rezept" for x in raw):
+        ap = argparse.ArgumentParser(description="Fall aus vorgelagertem Rezept bauen")
+        ap.add_argument("--rezept", required=True)
+        ap.add_argument("--rezept-sha256")
+        ap.add_argument("--nur-rezept", action="store_true")
+        q = ap.parse_args(raw)
+        rezept = fallrezept.laden(q.rezept, erwartet=q.rezept_sha256)
+        nur_rezept = q.nur_rezept
+    else:
+        a, notizen, kennzeichnung = _entwurf(raw)
+        werte = fallrezept.cli_werte(a)
+        if not a.nur_rezept and (Path(a.jobs).expanduser() / a.fall / f"{a.fall}_fall.json").exists():
+            raise ValueError("Fall bereits gebaut; neue Fallkennung verwenden")
+        if kennzeichnung is None:
+            from klimacheck_core.laufkennzeichnung import erstellen
+            sz = json.loads(Path(a.szenario).read_text()) if a.szenario else {}
+            domain = notizen.get("standort_id", Path(a.paket).name if a.paket else "legacy_static")
+            kennzeichnung = erstellen(domain, zweck=a.zweck, tags=a.lauf_tag,
+                szenario=notizen.get("szenario_name", sz.get("name", "ist")), ensemble=a.ensemble,
+                typen=[m["typ"] for m in sz.get("massnahmen", [])])
+        rezept = fallrezept.vorbereiten(fall=a.fall, jobs=a.jobs,
+            eingaben={k: getattr(a, k) for k in fallrezept.EINGABEN}, werte=werte,
+            notizen=notizen, kennzeichnung=kennzeichnung)
+        nur_rezept = a.nur_rezept
+    if not nur_rezept and (Path(rezept["jobs"]) / rezept["fall"] / f"{rezept['fall']}_fall.json").exists():
+        raise ValueError("Fall bereits gebaut; neue Fallkennung verwenden")
+    rezeptpfad = fallrezept.speichern(rezept)
+    rezeptinfo = dict(datei=str(rezeptpfad), sha256=fallrezept.sha256(rezeptpfad), version=1)
+    if nur_rezept:
+        print(f"Fallrezept: {rezeptpfad}")
+        return dict(fall=rezept["fall"], fallrezept=rezeptinfo)
+    a = fallrezept.argumente(rezept)
+    notizen, kennzeichnung = rezept["notizen"], rezept["laufkennzeichnung"]
+    sz = {}
+    f = antrieb_laden(a.antrieb)                          # Vorgabe heißer Tag
+    tag = datetime.fromisoformat(a.tag)
+    reihe = None
+    if a.antrieb_reihe:                                   # gemessener Antrieb: Kennwerte des Ortstags
+        reihe = reihe_laden(a.antrieb_reihe)
+        f = reihe_als_simple(reihe, tag.date(), a.utc_versatz)
+    fenster = None
+    if a.sonne_ab is not None:
+        if a.paket:
+            kopf0 = json.loads((Path(a.paket) / "paket.json").read_text(encoding="utf-8"))
+            lat0, lon0 = kopf0["breite"], kopf0["laenge"]
+        else:
+            with Dataset(a.quelle) as src:
+                lat0 = float(getattr(src, "origin_lat", 50.94)); lon0 = float(getattr(src, "origin_lon", 6.96))
+        a.von, a.bis, b0, b1 = les_fenster(lat0, lon0, tag.date(), a.sonne_ab, a.utc_versatz)
+        fenster = {"sonne_ab_grad": a.sonne_ab, "exakt_ortszeit_h": [round(b0, 3), round(b1, 3)],
+                   "gerundet": [a.von, a.bis]}
+    origin = (tag + timedelta(hours=a.von - a.utc_versatz)).strftime("%Y-%m-%d %H:%M:%S")   # Datumsübertrag
+    if a.paket:
+        szene, kopf, ring = paket_laden(a.paket, a.kontext)
+        basis = szene                          # anwenden() gibt einen neuen Standort zurück
+        sz_bericht = None
+        if a.szenario:
+            from klimacheck_core.standort import lade_katalog
+            from klimacheck_core.szenario import anwenden
+            sz = json.loads(Path(a.szenario).read_text(encoding="utf-8"))
+            szene, sz_bericht = anwenden(szene, sz["massnahmen"], lade_katalog())
+        weg = [b for b in szene.baeume if None in (b.hoehe, b.kronenansatz, b.kronenradius, b.dichte)]
+        if weg and a.unvollstaendige_baeume_weglassen:
+            szene.baeume = [b for b in szene.baeume if b not in weg]
+        hm_szene = h_max([szene])
+        if szene.drehung_grad:                 # gedrehtes Gitter (z. B. aus ENVI-met): Wind im Modellrahmen
+            from dataclasses import replace as _ersetze
+            richtung_geo = f.richtung
+            f = _ersetze(f, richtung=(f.richtung - szene.drehung_grad) % 360.0)
+            print(f"  Gitter um {szene.drehung_grad:g}° gedreht: Wind aus {richtung_geo:g}° geografisch "
+                  f"= {f.richtung:g}° im Modell")
+    else:
+        hm_szene = hmax_static(a.quelle)
+    hm = max(a.hmax or 0.0, hm_szene)
+    relief = 0.0                                          # Gelände im Paket (Steinmühle 0–5 m): Gitter darüber
+    if a.paket and szene.gelaende is not None and np.isfinite(szene.gelaende).any():
+        relief = float(np.nanmax(szene.gelaende) - np.nanmin(szene.gelaende))
+    gitter = vertikales_gitter(hm, nz_vielfaches=VIELFACHES, relief=relief)
+    faktoren = (a.puffer, 2 * a.puffer, a.puffer / 2) if a.puffer else STUFEN[a.stufe]
+    if a.puffer is not None and not 0.25 <= a.puffer <= 10:
+        raise SystemExit("--puffer: 0,25 bis 10 (Vielfache von h_max)")
+    luv, lee, seite = (k * hm for k in faktoren)
+    job = Path(a.jobs).expanduser() / a.fall
+    (job / "INPUT").mkdir(parents=True, exist_ok=True)
+    domain_export = None
+    if a.paket:
+        from klimacheck_core.modellexport import domain_schreiben
+        from klimacheck_core.standort import lade_katalog
+        domain_datei = domain_schreiben(job / f"{a.fall}_domain.nc", szene, lade_katalog(),
+            metadaten=dict(fallrezept=rezept, umgebungsring_zellen=ring,
+                           hinweis="Nach Maßnahmen und expliziter Baumauswahl, vor PALM-Fallanpassungen"))
+        domain_export = dict(datei=domain_datei.name, sha256=fallrezept.sha256(domain_datei))
+    ziel = str(job / "INPUT" / f"{a.fall}_static")
+    if a.paket:
+        wasser = a.wasser_temperatur
+        if wasser is None and reihe is not None:
+            wasser = wasser_tagesmittel(reihe, tag.date(), a.utc_versatz)
+        if wasser is None:
+            wasser = wasser_aus_antrieb(a.antrieb)
+        if wasser is None and kopf.get("wasser_t") is not None:   # Standortwert (Standortrezept wasser_t)
+            wasser = float(kopf["wasser_t"])
+        nx, ny, dx, kern, info, lat, lon = paket_static(szene, ziel, f.richtung, luv, lee, seite,
+                                                        origin + " +00", dz=gitter["dz"], ring=ring,
+                                                        wasser_t=wasser)
+    else:
+        nx, ny, dx, kern, info, lat, lon = puffer_static(a.quelle, ziel, f.richtung, luv, lee, seite)
+    np.save(job / f"{a.fall}_kern.npy", kern)
+    if a.paket:                                # Paketstand (Text) für Bericht und Herkunft; Raster bleiben im Paket
+        import shutil
+        stand = job / f"{a.fall}_paketstand"
+        stand.mkdir(exist_ok=True)
+        for n in ("paket.json", "rezept.json", "bericht.json", "materialien.json", "pflanzen.json"):
+            if (Path(a.paket) / n).is_file():
+                shutil.copy2(Path(a.paket) / n, stand / n)
+    sz_paket = None
+    if a.paket and a.szenario:                 # GIS-Fassung des Szenarios; Fehler bricht den Fall nie ab
+        try:
+            from klimacheck_core.standort import lade_katalog
+            from klimacheck_core.szenario_paket import schreiben as paket_schreiben
+            m = paket_schreiben(job / f"{a.fall}_szenario_paket", a.fall, Path(a.szenario), sz["massnahmen"],
+                                basis, szene, ring, lade_katalog(), gitter["dz"])
+            sz_paket = {"ordner": f"{a.fall}_szenario_paket", "szenario_sha256": m["szenario_sha256"]}
+            print(f"  Szenario-Paket: {job / (a.fall + '_szenario_paket')}")
+        except Exception as e:                 # noqa: BLE001 – Paket ist Beigabe, kein Teil des Laufs
+            sz_paket = {"fehler": f"{type(e).__name__}: {e}"}
+            print(f"  Szenario-Paket nicht geschrieben: {sz_paket['fehler']}")
+    proj_epsg = szene.epsg if a.paket else EPSG          # wie die Variable crs im statischen Treiber
+
+    if a.modus == "oberflaeche":
+        import math
+        from klimacheck_core.antrieb import linearer_tagesgang, mischungsverhaeltnis
+        t_tag = linearer_tagesgang(f.t_min, f.h_t_min, f.t_max, f.h_t_max)
+        rh_tag = linearer_tagesgang(f.rh_min, f.h_rh_min, f.rh_max, f.h_rh_max)
+        q = float(np.mean(mischungsverhaeltnis(t_tag, rh_tag, f.p_boden)))       # Tagesmittel
+        rad = math.radians(f.richtung)
+        origin_ofl = (tag + timedelta(hours=a.bis - a.utc_versatz)).strftime("%Y-%m-%d %H:%M:%S")
+        pt_mean = (f.t_min + f.t_max) / 2 + 273.15
+        p3d = P3D_OFL.format(nxm=nx - 1, nym=ny - 1, nz=gitter["nz"], dx=dx, dz=gitter["dz"],
+                             lev=gitter["dz_stretch_level"], fak=gitter["dz_stretch_factor"],
+                             dzmax=gitter["dz_max"], origin=origin_ofl, pt_mean=pt_mean,
+                             pt_amp=(f.t_max - f.t_min) / 2, q=q,
+                             ug=-f.wind_10m * math.sin(rad), vg=-f.wind_10m * math.cos(rad),
+                             soil_t=f"{pt_mean:.2f}", lon=lon, lat=lat,
+                             mrtlev=mrt_ebene(gitter["dz"]), nzdo3d=nz_do3d(hm, gitter))
+        (job / "INPUT" / f"{a.fall}_p3d").write_text(p3d)
+    elif reihe is not None:
+        von_utc = tag + timedelta(hours=a.von - a.utc_versatz)
+        yaml = synthetic_yaml_reihe(reihe, f, a.fall, str(Path(a.jobs).expanduser()), von_utc, a.bis - a.von,
+                                    gitter=gitter, winddamp=not a.ohne_winddamp)
+        yaml = yaml.replace("domain:\n", f"domain:\n    proj_palm: 'EPSG:{proj_epsg}'\n", 1)
+        (job / f"{a.fall}.yaml").write_text(yaml)
+    else:
+        yaml = synthetic_yaml(f, a.fall, str(Path(a.jobs).expanduser()), tag, a.von, a.bis,
+                              gitter=gitter, utc_versatz=a.utc_versatz, winddamp=not a.ohne_winddamp)
+        yaml = yaml.replace("domain:\n", f"domain:\n    proj_palm: 'EPSG:{proj_epsg}'\n", 1)
+        (job / f"{a.fall}.yaml").write_text(yaml)
+
+    p3d = None if a.modus == "oberflaeche" else P3D.format(nxm=nx - 1, nym=ny - 1, nz=gitter["nz"], dx=dx, dz=gitter["dz"],
+                     lev=gitter["dz_stretch_level"], fak=gitter["dz_stretch_factor"],
+                     dzmax=gitter["dz_max"], origin=origin,
+                     pt_mean=(f.t_min + f.t_max) / 2 + 273.15, pt_amp=(f.t_max - f.t_min) / 2,
+                     lon=lon, lat=lat,
+                     end_time=a.minuten * 60.0 if a.minuten else (a.bis - a.von) * 3600.0)
+    schnittausgabe = None
+    if p3d:
+        p3d, schnittausgabe = les_schnittausgabe(p3d, gitter)
+    if p3d and a.minuten and a.minuten * 60.0 < 1800.0:       # kurze Läufe: Ausgabe und Mittel am Ende
+        dt = f"{a.minuten * 60.0:.1f}"
+        for alt_z, neu_z in (("dt_data_output      = 1800.0", f"dt_data_output      = {dt}"),
+                             ("dt_domask           = 1800.0", f"dt_domask           = {dt}"),
+                             ("dt_data_output_av   = 1800.0, averaging_interval = 1800.0",
+                              f"dt_data_output_av   = {dt}, averaging_interval = {dt}"),
+                             ("dt_dopr             = 1800.0, averaging_interval_pr = 1800.0",
+                              f"dt_dopr             = {dt}, averaging_interval_pr = {dt}")):
+            assert alt_z in p3d, alt_z
+            p3d = p3d.replace(alt_z, neu_z)
+    strahlung = None
+    if p3d and reihe is not None and reihe.sw is not None:     # gemessene Strahlung ab Startzeitpunkt
+        strahlung = strahlung_reihe(reihe, tag + timedelta(hours=a.von - a.utc_versatz), a.bis - a.von)
+        (job / f"{a.fall}_strahlung.json").write_text(json.dumps(strahlung, indent=1) + "\n", encoding="utf-8")
+        alt_z = "    radiation_scheme     = 'clear-sky',\n"
+        assert p3d.count(alt_z) == 1, "radiation_scheme in P3D"
+        p3d = p3d.replace(alt_z, "    radiation_scheme     = 'external',      ! Vorlauf rechnet PALM clear-sky\n")
+    if p3d and a.ensemble:
+        p3d = p3d.replace("    humidity             = .T.,\n",
+                          f"    humidity             = .T.,\n    ensemble_member_nr   = {a.ensemble},\n", 1)
+    if p3d:
+        (job / "INPUT" / f"{a.fall}_p3d").write_text(p3d)
+    pcm = pcm_anpassen(job / "INPUT" / f"{a.fall}_p3d", ziel)
+    if a.ohne_transpiration:
+        pf = job / "INPUT" / f"{a.fall}_p3d"
+        pf.write_text(pf.read_text().replace("    plant_canopy_transpiration = .T.,\n", ""))
+
+    treiber = info.get("treiber") or {}
+    anpassungen = [rauigkeit_meldung(b, gitter["dz"]) for b in treiber.get("rauigkeit_begrenzt", [])]
+    anpassungen.extend(gruendach_meldung(b) for b in (treiber.get("paket_materialien") or {}).get("gruendach_unterbau", []))
+    zusammen = {
+        "fallrezept": rezeptinfo,
+        "laufkennzeichnung": kennzeichnung,
+        "fall": a.fall, "quelle": a.quelle or a.paket, "art": "paket" if a.paket else "legacy_static",
+        "standort": kopf.get("name") if a.paket else None,
+        "szenario": a.szenario, "szenario_bericht": sz_bericht if a.paket else None,
+        "szenario_paket": sz_paket,
+        "domain_export": domain_export,
+        "baeume_weggelassen": ([(b.x, b.y, b.herkunft) for b in weg]
+                               if a.paket and a.unvollstaendige_baeume_weglassen else []),
+        "h_max_m": hm, "h_max_szene_m": hm_szene, "stufe": a.stufe, "puffer_faktor": a.puffer,
+        "kontext_m": a.kontext, "kontext_zellen": ring if a.paket else None,
+        "pcm_aktiv": pcm, "transpiration": pcm and not a.ohne_transpiration,
+        "puffer_m": {"luv": luv, "lee": lee, "seite": seite}, "puffer": info,
+        "zellen": [nx, ny, gitter["nz"]], "dx_m": dx,
+        "gitter": {k: float(v) for k, v in gitter.items() if k != "zu"},
+        "les_ortszeit": [a.von, a.bis], "les_fenster_sonne": fenster, "origin_utc": origin, "winddamp": not a.ohne_winddamp,
+        "kern_orientierung": "PALM: Zeile 0 = Süden, Spalte 0 = Westen",
+        "modus": a.modus, "pmeteo_noetig": a.modus == "les",
+        "schnittausgabe": schnittausgabe,
+        "ensemble": a.ensemble, "les_minuten": a.minuten,
+        "zeit_null_ortszeit": a.bis if a.modus == "oberflaeche" else a.von,
+        "antrieb": {k: getattr(f, k) for k in ANTRIEB_FELDER},
+        "antrieb_reihe": None if reihe is None else {
+            "datei": a.antrieb_reihe, "sha256": __import__("hashlib").sha256(Path(a.antrieb_reihe).read_bytes()).hexdigest(),
+            "von_utc": reihe.zeiten[0].isoformat(), "bis_utc": reihe.zeiten[-1].isoformat(),
+            "strahlung": ("extern ab Startzeitpunkt, Vorlauf clear-sky" if strahlung else
+                          "nicht verwendet (Oberflächenmodus = PALM-Vorlauf, clear-sky)" if reihe.sw is not None
+                          else "keine in der Reihe, clear-sky")},
+        "strahlung_noetig": strahlung is not None,
+        "drehung_grad": szene.drehung_grad if a.paket else 0.0,
+        "richtung_geografisch": (f.richtung + (szene.drehung_grad if a.paket else 0.0)) % 360.0,
+        "origin_lat": lat, "origin_lon": lon,
+        "palm_anpassungen": [anpassung.objekt() for anpassung in anpassungen],
+    }
+    fremd = set(notizen) & set(zusammen)
+    if fremd:
+        raise ValueError(f"--notiz überschreibt Felder {sorted(fremd)}")
+    zusammen.update(notizen)
+    fallrezept.eingaben_pruefen(rezept)  # Auch Änderungen während des Baus nicht als konsistent protokollieren.
+    (job / f"{a.fall}_fall.json").write_text(json.dumps(zusammen, ensure_ascii=False, indent=2,
+                                                        default=str) + "\n", encoding="utf-8")
+
+    print(f"Fall {a.fall} in {job}")
+    for anpassung in anpassungen:
+        print(f"  ACHTUNG Modellanpassung: {anpassung}")
+    print(f"  h_max {hm:.1f} m; Puffer luv/lee/seite {luv:.0f}/{lee:.0f}/{seite:.0f} m {info['rollen']}")
+    print(f"  Gitter {nx} x {ny} x {gitter['nz']}, fein bis {gitter['fein_bis']} m, Oberrand {gitter['oberrand']:.1f} m"
+          + (f", Gelände {gitter['relief']:.1f} m Unterschied" if gitter.get("relief") else ""))
+    if a.modus == "oberflaeche":
+        print(f"  Oberflächenmodus: Vorlauf 24 h bis {a.bis} Uhr Ortszeit, Ausgabe im Vorlauf; kein pmeteo nötig")
+    else:
+        print(f"  LES {a.von}-{a.bis} Uhr Ortszeit, origin {origin} UTC, Spinup 24 h")
+    return zusammen
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Meldung as fehler:
+        print(str(fehler), file=sys.stderr)
+        print(prozesszeile(fehler), file=sys.stderr)
+        sys.exit(1)

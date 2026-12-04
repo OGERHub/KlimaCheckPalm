@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220" font-family="system-ui,sans-serif" font-size="12" fill="#202d32">
+<title data-i18n="figure.bilanz.label_1">Energiebilanz der Oberfläche</title>
+<defs><marker id="p2471a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#2471a3"/></marker><marker id="p6e4b2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#6e4b2a"/></marker><marker id="pc0392b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#c0392b"/></marker><marker id="pd4a017" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#d4a017"/></marker></defs>
+<rect width="400" height="220" fill="#f6f9f9"/>
+<rect x="0" y="130" width="400" height="90" fill="#c9b79c"/><line x1="0" y1="130" x2="400" y2="130" stroke="#7a6a52" stroke-width="2"/>
+<circle cx="40" cy="30" r="16" fill="#f5b400"/>
+<line x1="56" y1="44" x2="110" y2="124" stroke="#d4a017" stroke-width="5" marker-end="url(#pd4a017)"/>
+<text x="64" y="24" fill="#8a6a00" font-weight="600" data-i18n="figure.bilanz.label_2">Strahlungsbilanz</text><text x="64" y="38" font-size="11" data-i18n="figure.bilanz.label_3">rad_net: was netto ankommt</text>
+<line x1="180" y1="124" x2="180" y2="60" stroke="#c0392b" stroke-width="5" marker-end="url(#pc0392b)"/>
+<text x="150" y="50" fill="#c0392b" font-weight="600" data-i18n="figure.bilanz.label_4">fühlbar</text><text x="132" y="64" font-size="11" data-i18n="figure.bilanz.label_5">shf: erwärmt Luft</text>
+<line x1="270" y1="124" x2="270" y2="60" stroke="#2471a3" stroke-width="5" marker-end="url(#p2471a3)"/>
+<g fill="#5aa0d8"><path d="M286 98 q4 7 0 10 q-4 -3 0 -10z"/><path d="M292 80 q4 7 0 10 q-4 -3 0 -10z"/></g>
+<text x="244" y="50" fill="#2471a3" font-weight="600" data-i18n="figure.bilanz.label_6">latent</text><text x="236" y="64" font-size="11" data-i18n="figure.bilanz.label_7">qsws: Verdunstung</text>
+<line x1="350" y1="136" x2="350" y2="200" stroke="#6e4b2a" stroke-width="5" marker-end="url(#p6e4b2a)"/>
+<text x="290" y="168" fill="#fff" font-weight="600" data-i18n="figure.bilanz.label_8">Boden</text><text x="270" y="182" fill="#fff" font-size="11" data-i18n="figure.bilanz.label_9">ghf: in die Tiefe</text>
+<text x="16" y="168" fill="#fff" font-weight="600" data-i18n="figure.bilanz.label_10">rad_net ≈ shf + qsws + ghf</text>
+<text x="16" y="186" fill="#fff" font-size="11" data-i18n="figure.bilanz.label_11">Wohin die Energie geht, entscheidet,</text><text x="16" y="200" fill="#fff" font-size="11" data-i18n="figure.bilanz.label_12">wie heiß Fläche und Luft werden.</text>
+</svg>

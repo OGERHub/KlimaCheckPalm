@@ -1,0 +1,85 @@
+#!/bin/bash
+# Prüft die eingerichtete Rolle. --rauchtest rechnet zusätzlich ein Beispiel (gesamt).
+set -euo pipefail
+H="$(cd "$(dirname "$0")" && pwd)"
+source "$H/lib.sh"
+lade_umgebung
+install_vorgaben
+case "${1:-}" in "") ;; --rauchtest)
+  [ "$KC_ROLLE" = gesamt ] || { echo "--rauchtest benötigt die Rolle gesamt." >&2; exit 2; };;
+  *) echo "Aufruf: $0 [--rauchtest]" >&2; exit 2;;
+esac
+n=0
+ok()    { printf '  ok     %s\n' "$*" | tee -a "$KC_INSTALL_LOG"; }
+fehlt() { printf '  FEHLT  %s\n' "$*" | tee -a "$KC_INSTALL_LOG"; n=$((n + 1)); }
+pruef() {
+  local titel=$1; shift
+  local aus; aus=$(mktemp)
+  if "$@" > "$aus" 2>&1; then ok "$titel"
+  else
+    fehlt "$titel"
+    tail -n 15 "$aus" | sed 's/^/         | /'
+    { echo "--- Ausgabe: $titel"; cat "$aus"; echo "---"; } >> "$KC_INSTALL_LOG"
+  fi
+  rm -f "$aus"
+}
+patch_pruefen() {
+  patch -d "$KC_PMETEO" -p1 -R --dry-run -s < "$KC_REPO/install/patches/$1"
+}
+
+log "Prüfung KlimaCheck-Installation ($KC_ROLLE), Repository $KC_REPO ($(git -C "$KC_REPO" describe --always --dirty 2>/dev/null || true))"
+pruef "Umgebungsdatei $KC_UMGEBUNG" test -f "$KC_UMGEBUNG"
+for w in python3 git; do pruef "$w" command -v "$w"; done
+if [ "$KC_ROLLE" != web ]; then
+  for w in gfortran mpif90 mpirun nf-config cmake patch; do pruef "$w" command -v "$w"; done
+  pruef "mindestens $KC_KERNE Kerne (nproc $(nproc))" test "$(nproc)" -ge "$KC_KERNE"
+  pruef "PALM-Quelltext $PALM_VERSION ($KC_PALM_SRC)" grep -Fxq "$PALM_VERSION" "$KC_PALM_SRC/VERSION"
+  pruef "palmrun im PATH" command -v palmrun
+  cfg="$KC_PALM_ARBEIT/.palm.config.gfortran_default"
+  pruef "PALM-Konfiguration $cfg" test -f "$cfg"
+  if [ "$KC_ROLLE" = rechner ]; then
+    pruef "Gemeinsame Jobpfade und lokaler PALM-Temporärordner" python3 "$H/konfiguration.py" palm-pruefen "$cfg"
+  fi
+  pruef "PALM gebaut (MAKE_DEPOSITORY_gfortran_default/palm)" test -x "$KC_PALM_ARBEIT/MAKE_DEPOSITORY_gfortran_default/palm"
+  pruef "pmeteo in $KC_PMETEO_VENV" test -x "$KC_PMETEO_VENV/bin/pmeteo"
+  pruef "PALM-meteo-Import" "$KC_PMETEO_VENV/bin/python" -c 'import palmmeteo'
+  for name in "${PALM_METEO_PATCHES[@]}"; do
+    pruef "PALM-meteo-Patch $name" patch_pruefen "$name"
+  done
+fi
+PY="$KC_VENV/bin/python"
+export PYTHONPATH="$KC_REPO/core:$KC_REPO/web${PYTHONPATH:+:$PYTHONPATH}"
+pruef "venv $KC_VENV mit allen Paketen" "$PY" -c 'import fastapi, uvicorn, netCDF4, rasterio, geopandas, fiona, pyproj, scipy, pythermalcomfort'
+pruef "palm_csd-Baumkatalog ($KC_PALM_CSD)" "$PY" -c 'from klimacheck_core.palm_baum import gattungen; assert gattungen()'
+if [ "$KC_ROLLE" != gesamt ]; then
+  pruef "Gemeinsame Ablage und lokaler Knotenschlüssel" python3 "$H/konfiguration.py" daten
+  if [ "$KC_ROLLE" = web ]; then
+    pruef "Webanfrage GET /api/sprache/de" "$PY" "$H/konfiguration.py" web-pruefen
+  else
+    pruef "Rechendienst importierbar" "$PY" -m klimacheck_web.rechenknoten --help
+  fi
+else
+  pruef "Projektordner ($KC_DATEN/projekte)" test -d "$KC_DATEN/projekte"
+  pruef "Gemeinsamer Ordner ($KC_DATEN/gemeinsam)" test -d "$KC_DATEN/gemeinsam"
+  for pj in "$KC_DATEN"/projekte/*/projekt.json; do
+    [ -f "$pj" ] || continue
+    pd=$(dirname "$pj")
+    pruef "Projekt ${pd##*/}: Basismodell gebaut" test -f "$pd/paket/paket.json"
+  done
+  pruef "Prüfsummen des Datenordners (MANIFEST.sha256)" "$PY" "$KC_REPO/site/gemeinsam/scripts/daten_manifest.py" pruefen
+
+  echo "Tests"
+  cd "$KC_REPO"
+  for s in core/tests web/tests site/gemeinsam/tests install/tests; do
+    pruef "Tests in $s" "$PY" -m unittest discover -s "$s"
+  done
+  for t in validation/palm/les_tag/test_fall_bauen.py validation/palm/burntest/test_burntest.py \
+           validation/palm/les_tag/test_strahlung_einfuegen.py validation/palm/test_legacy_standort.py; do
+    pruef "Tests in $t" "$PY" -m unittest "$t"
+  done
+fi
+if [ "${1:-}" = "--rauchtest" ] && [ "$n" -eq 0 ]; then
+  pruef "PALM-Lauf und Ergebnisbericht des Beispielprojekts" bash "$H/rauchtest.sh"
+fi
+log "Prüfung beendet: $n Punkte fehlen. Protokoll $KC_INSTALL_LOG"
+exit $(( n > 0 ))

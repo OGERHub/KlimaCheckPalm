@@ -1,0 +1,317 @@
+"""Batchläufe: mehrere Fälle (Szenario + Einstellungen), abgearbeitet über die Warteschlange.
+
+Ablage KC_BATCHES/<name>/batch.json (Vorgabe $KC_DATEN/batches): Name, Standort, Zeitpunkt, je Eintrag Fall, Szenario,
+Einstellungen und der vollständige fall_bauen.py-Befehl. Dieselbe Struktur lässt sich ohne Oberfläche anlegen
+(python3 -m klimacheck_web.batch). Beim Anlegen werden alle Fälle in die Warteschlange eingereiht
+(klimacheck_web.warteschlange, docs/laufverwaltung.md); es gibt kein eigenes Startskript, keinen zweiten Startschritt
+und kein eigenes Protokoll mehr.
+
+Szenario und Meteo-Profil werden beim Anlegen eingefroren (Kopie im Fallordner): spätere
+Änderungen in der Oberfläche ändern einen angelegten Batch nicht.
+"""
+from __future__ import annotations
+
+import json
+import re
+import shlex
+import shutil
+from datetime import datetime, timezone
+from pathlib import Path
+
+STRAHLUNG_EINFUEGEN = Path(__file__).resolve().parents[2] / "validation" / "palm" / "les_tag" / "strahlung_einfuegen.py"
+
+NAME = re.compile(r"^[a-z0-9_]{1,32}$")
+MAX_EINTRAEGE = 40
+import sys  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "core"))
+from klimacheck_core import laufzeit  # noqa: E402
+from klimacheck_core.laufzeit import FEST_MIN  # noqa: E402,F401
+from klimacheck_core.meldungen import Meldung  # noqa: E402
+from . import warteschlange as ws  # noqa: E402
+
+
+WEB = Path(__file__).resolve().parents[1]          # web/: von dort findet python -m klimacheck_web
+
+
+def fall_konfig(k, fall, job, rezeptinfo=None, *, start_erforderlich=True):
+    """Neue Fälle starten mit ihrer eingefrorenen Konfiguration; Altfälle unverändert."""
+    from dataclasses import replace
+    from klimacheck_core import fallrezept
+    p = job / f"{fall}_rezept.json"
+    if not p.exists():
+        if rezeptinfo:
+            raise Meldung("msg.batch.case_recipe_missing", "Zugeordnetes Fallrezept fehlt", case_id=fall)
+        return k
+    d = fallrezept.laden(p, erwartet=(rezeptinfo or {}).get("sha256"), quellen_pruefen=False)
+    if d["fall"] != fall or Path(d["jobs"]) / fall != job.resolve():
+        raise Meldung("msg.batch.case_recipe_other_job", "Fallrezept gehört zu einem anderen Job", case_id=fall)
+    if d["ausfuehrung"] is None:
+        if not start_erforderlich:
+            return k
+        raise Meldung("msg.batch.case_recipe_no_start_config",
+                      "Fallrezept enthält keine Startkonfiguration; neuen Fall mit Ausführung vorbereiten", case_id=fall)
+    a = dict(d["ausfuehrung"])
+    for name in ("palm_arbeit", "pmeteo_venv"):
+        a[name] = Path(a[name])
+    return replace(k, **a)
+
+
+def jetzt() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def pmeteo_befehl(fall: str, job: Path) -> str:
+    return f"pmeteo -c {shlex.quote(str(job / f'{fall}.yaml'))}"
+
+
+def strahlung_befehl(fall: str, job: Path) -> str:
+    j = shlex.quote(str(job))
+    return (f"python {shlex.quote(str(STRAHLUNG_EINFUEGEN))} {j}/INPUT/{shlex.quote(fall + '_dynamic')} "
+            f"{j}/{shlex.quote(fall + '_strahlung.json')}")
+
+
+def palmrun_befehl(fall: str, palmrun: str, palmrun_optionen: str) -> str:
+    return f"{shlex.quote(palmrun)} -r {fall} {palmrun_optionen}"
+
+
+def lauf_befehle(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, pmeteo_venv: Path,
+                 pmeteo: bool, palmrun: str = "palmrun") -> list[str]:
+    """Die Befehle eines Laufs als kopierbare Zeilen (wie in lauf_block), für Protokoll und Anzeige."""
+    q = shlex.quote
+    aus = []
+    if pmeteo:
+        aus.append(f". {q(str(pmeteo_venv / 'bin' / 'activate'))} && {pmeteo_befehl(fall, job)}")
+        if (job / f"{fall}_strahlung.json").exists():
+            aus.append(strahlung_befehl(fall, job))
+    aus.append(f"cd {q(str(palm_arbeit))} && {palmrun_befehl(fall, palmrun, palmrun_optionen)}")
+    return aus
+
+
+def lauf_block(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, pmeteo_venv: Path,
+               pmeteo: bool, log: str | None = None, palmrun: str = "palmrun") -> str:
+    """Bash-Abschnitt für einen Fall: pmeteo (nur LES), palmrun, Ende als FERTIG oder ABGEBROCHEN.
+    Gemeinsam für Einzelstart und Batch, damit beide gleich enden."""
+    q = shlex.quote
+    j = q(str(job))
+    lg = (lambda s: f'log {s}\n') if log else (lambda s: "")
+    t = f"rm -f {j}/FERTIG {j}/ABGEBROCHEN {j}/.protokolliert\n"
+    if pmeteo:
+        befehl = pmeteo_befehl(fall, job)
+        t += (lg(q(f"{fall}: {befehl}")) +
+              f". {q(str(pmeteo_venv / 'bin' / 'activate'))}\n"
+              f"{befehl} > {j}/pmeteo.log 2>&1; rc=$?\n"
+              # gemessene Strahlung (fall_bauen --antrieb-reihe) nach pmeteo in den Treiber
+              f"if [ $rc -eq 0 ] && [ -f {j}/{q(fall + '_strahlung.json')} ]; then "
+              f"{strahlung_befehl(fall, job)} >> {j}/pmeteo.log 2>&1; rc=$?; fi\n"
+              "deactivate\n"
+              f"if [ $rc -ne 0 ]; then touch {j}/ABGEBROCHEN; " +
+              (f"log {q(fall + ': pmeteo oder Strahlung fehlgeschlagen, siehe pmeteo.log')}; " if log else "") +
+              ("return 0; fi\n" if log else "exit 1; fi\n"))
+    else:
+        t += "# Oberflächenmodus: kein dynamischer Treiber, kein pmeteo\n"
+    befehl = palmrun_befehl(fall, palmrun, palmrun_optionen)
+    bindir = str(Path(palmrun).parent) if "/" in palmrun else ""
+    t += (lg(q(f"{fall}: cd {palm_arbeit} && {befehl}")) +
+          (f"export PATH={q(bindir)}:\"$PATH\"   # palmrun ruft palmbuild u. a. aus seinem Ordner\n" if bindir else "") +
+          f"cd {q(str(palm_arbeit))}\n"
+          f"{befehl} < /dev/null > {j}/palmrun.log 2>&1\n"
+          f"if grep -q 'palmrun finished' {j}/palmrun.log; then touch {j}/FERTIG; "
+          + (f"log {q(fall + ': fertig')}; " if log else "") +
+          # Ergebnisse in den Datenordner (docs/ablage.md, Schicht 2); Fehler stören den Lauf nicht
+          f"(cd {q(str(WEB))} && {q(sys.executable)} -m klimacheck_web.ablegen {q(fall)} --git) "
+          f">> {j}/ablegen.log 2>&1 || true; " +
+          f"else touch {j}/ABGEBROCHEN; "
+          + (f"log \"{fall}: abgebrochen: $(grep -m1 -o '[A-Za-z0-9_]*\\.f90:[0-9]*' {j}/palmrun.log)\"; "
+             if log else "") + "fi\n")
+    return t
+
+
+def schaetzung_min(einst: dict) -> float:
+    if einst.get("modus") == "oberflaeche":
+        return FEST_MIN
+    if einst.get("sonne_ab") is not None:
+        stunden = 7.0                                   # Sonne über 30° im Sommer etwa 7–8 h
+    else:
+        stunden = max(0, int(einst.get("bis", 18)) - int(einst.get("von", 8)))
+    return laufzeit.schaetzung_min(60.0 * stunden, einst.get("puffer") or 2.0)
+
+
+class Batches:
+    def __init__(self, sp, ordner: Path):
+        self.sp, self.ordner = sp, ordner
+
+    def _ordner(self, name: str) -> Path:
+        if not NAME.fullmatch(name or ""):
+            raise Meldung("msg.batch.batch_name_invalid", "Batchname: a–z, 0–9, _ (höchstens 32 Zeichen)", max_length=32)
+        return self.ordner / name
+
+    def _lesen(self, name: str) -> dict:
+        f = self._ordner(name) / "batch.json"
+        if not f.exists():
+            raise Meldung("msg.batch.batch_unknown", f"Batch {name!r} unbekannt", batch_id=name)
+        return json.loads(f.read_text(encoding="utf-8"))
+
+    def _zustaende(self, d: dict) -> list[str]:
+        return [self.sp.lauf_status(e["fall"])["zustand"] if (self.sp.k.jobs / e["fall"]).is_dir() else "geloescht"
+                for e in d["eintraege"]]
+
+    def laeuft(self, name: str) -> bool:
+        """Mindestens ein Fall wartet in der Warteschlange oder rechnet."""
+        return any(z in ("wartet", "laeuft") for z in self._zustaende(self._lesen(name)))
+
+    # --- anlegen --------------------------------------------------------------------------
+    def anlegen(self, name: str, sid: str, eintraege: list[dict], notiz: str = "") -> dict:
+        """eintraege: [{"szenario": "ist", "einstellungen": {...}}, ...] mit Feldern wie /api/fall."""
+        self.sp.lokaler_auftrag()
+        b = self._ordner(name)
+        if b.exists():
+            raise Meldung("msg.batch.batch_exists", f"Batch {name!r} gibt es schon", batch_id=name)
+        if not eintraege:
+            raise Meldung("msg.batch.no_entries", "Batch ohne Einträge")
+        self.sp.palmrun_pruefen()                        # der volle Pfad steht im Skript
+        if len(eintraege) > MAX_EINTRAEGE:
+            raise Meldung("msg.batch.too_many_entries", f"höchstens {MAX_EINTRAEGE} Einträge je Batch",
+                          max_count=MAX_EINTRAEGE)
+        self.sp._sid(sid)
+        from klimacheck_core.laufkennzeichnung import pruefen
+        erlaubt = set(self.sp.EINSTELLUNGEN)
+        for e in eintraege:                              # erst alles prüfen, dann Ordner anlegen
+            pruefen(e.get("zweck"), e.get("tags"))
+            fremd = set(e.get("einstellungen", {})) - erlaubt
+            if fremd:
+                raise Meldung("msg.batch.settings_unknown", f"unbekannte Einstellungen {sorted(fremd)}",
+                              settings=sorted(fremd))
+            if e.get("szenario", "ist") != "ist":
+                self.sp.szenario(sid, e["szenario"])
+        b.mkdir(parents=True)
+        vorbereitet = []
+        try:
+            for i, e in enumerate(eintraege, 1):
+                v = self.sp.fall_vorbereiten(sid, e.get("szenario", "ist"), **e.get("einstellungen", {}),
+                                             notizen={"batch": name}, zweck=e.get("zweck"), tags=e.get("tags"))
+                vorbereitet.append({"nr": i, "fall": v["fall"], "szenario": v["szenario"], "profil": v["profil"],
+                                    "einstellungen": e.get("einstellungen", {}), "befehl": v["befehl"],
+                                    "laufkennzeichnung": v["laufkennzeichnung"], "fallrezept": v["fallrezept"],
+                                    "schaetzung_min": round(schaetzung_min(e.get("einstellungen", {})))})
+        except Exception:
+            for v in vorbereitet:                        # reservierte, ungebaute Fallordner zurücknehmen
+                shutil.rmtree(self.sp.k.jobs / v["fall"], ignore_errors=True)
+            shutil.rmtree(b, ignore_errors=True)
+            raise
+        d = {"name": name, "standort": sid, "erstellt": jetzt(), "notiz": notiz, "eintraege": vorbereitet,
+             "schaetzung_min": sum(e["schaetzung_min"] for e in vorbereitet)}
+        (b / "batch.json").write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        for e in vorbereitet:                            # anlegen heißt einreihen: kein zweiter Startschritt
+            ws.einreihen(self.sp.k, e["fall"], batch=name, bauen=e["befehl"])
+        self.sp.protokolliere("batch_angelegt", standort=sid, batch=name, faelle=[e["fall"] for e in vorbereitet],
+                              befehle=[self.sp.befehl_text(e["befehl"]) for e in vorbereitet])
+        return self.status(name)
+
+    # --- starten, Status, Liste, löschen -------------------------------------------------
+    def starten(self, name: str) -> dict:
+        """Nur für ältere, nie gestartete Batches: deren geplante Fälle einreihen."""
+        self.sp.lokaler_auftrag()
+        d = self._lesen(name)
+        offen = [e for e, z in zip(d["eintraege"], self._zustaende(d)) if z == "geplant"]
+        if not offen:
+            raise Meldung("msg.batch.nothing_planned", f"Batch {name!r} hat keine geplanten Fälle", batch_id=name)
+        for e in offen:
+            self.sp.palmrun_pruefen(fall_konfig(self.sp.k, e["fall"], self.sp.k.jobs / e["fall"], e.get("fallrezept")))
+        for e in offen:
+            ws.einreihen(self.sp.k, e["fall"], batch=name, bauen=e.get("befehl"))
+        self.sp.protokolliere("batch_eingereiht", standort=d["standort"], batch=name, faelle=[e["fall"] for e in offen])
+        return self.status(name)
+
+    def status(self, name: str, log_zeilen: int = 30, sprache: str = "de") -> dict:
+        d = self._lesen(name)
+        b = self._ordner(name)
+        for e in d["eintraege"]:
+            e["status"] = self.sp.lauf_status(e["fall"]) if (self.sp.k.jobs / e["fall"]).is_dir() \
+                else {"zustand": "geloescht"}
+        faelle = {e["fall"] for e in d["eintraege"]}
+        alt = b / "batch.log"                            # Batches vor der Warteschlange
+        d["log_ende"] = ((alt.read_text(errors="replace").splitlines() if alt.exists() else [])
+                         + ws.protokoll_ende(self.sp.k, faelle, log_zeilen, sprache))[-log_zeilen:]
+        z = [e["status"]["zustand"] for e in d["eintraege"]]
+        d["laeuft"] = any(s in ("wartet", "laeuft") for s in z)
+        d["beendet"] = all(s in ("fertig", "abgebrochen", "geloescht") for s in z)
+        d["zaehler"] = {s: z.count(s) for s in sorted(set(z))}
+        d["log"] = str(ws.ordner(self.sp.k) / "protokoll.jsonl")
+        aufruf = f"cd {shlex.quote(str(WEB))} && {shlex.quote(sys.executable)} -m klimacheck_web.warteschlange"
+        d["start_befehl"] = f"{aufruf} liste\n{aufruf} protokoll"
+        d["skript_text"] = ""
+        return d
+
+    def liste(self, sid: str | None = None) -> list[dict]:
+        aus = []
+        for f in sorted(self.ordner.glob("*/batch.json")):
+            d = json.loads(f.read_text(encoding="utf-8"))
+            if sid and d.get("standort") != sid:
+                continue
+            z = self._zustaende(d)
+            aus.append({"name": d["name"], "standort": d["standort"], "erstellt": d["erstellt"],
+                        "faelle": len(d["eintraege"]), "schaetzung_min": d.get("schaetzung_min"),
+                        "laeuft": any(s in ("wartet", "laeuft") for s in z),
+                        "beendet": all(s in ("fertig", "abgebrochen", "geloescht") for s in z)})
+        return sorted(aus, key=lambda x: x["erstellt"], reverse=True)
+
+    def loeschen(self, name: str) -> dict:
+        """Batch löschen: wartende Fälle aus der Warteschlange nehmen, nie gebaute Fallordner zurücknehmen;
+        gebaute Fälle bleiben. Ein rechnender Fall muss vorher abgebrochen werden."""
+        d = self._lesen(name)
+        if any(z == "laeuft" for z in self._zustaende(d)):
+            raise Meldung("msg.batch.delete_while_running", f"Batch {name!r} rechnet; laufenden Fall erst abbrechen",
+                          batch_id=name)
+        for e in d["eintraege"]:
+            if ws.eintrag(self.sp.k, e["fall"]):
+                ws.entfernen(self.sp.k, e["fall"])
+        weg = []
+        for e in d["eintraege"]:
+            job = self.sp.k.jobs / e["fall"]
+            if job.is_dir() and not (job / f"{e['fall']}_fall.json").exists():
+                shutil.rmtree(job); weg.append(e["fall"])
+        shutil.rmtree(self._ordner(name))
+        self.sp.protokolliere("batch_geloescht", standort=d["standort"], batch=name, faelle_entfernt=weg)
+        return {"geloescht": name, "faelle_entfernt": weg}
+
+
+def main(argv=None) -> None:
+    """Batch ohne Oberfläche: python3 -m klimacheck_web.batch anlegen datei.json | starten | status | liste |
+    loeschen <name> (Batchordner und nie gebaute Fallordner; gebaute Fälle bleiben)
+    datei.json = {"name": ..., "standort": ..., "eintraege": [{"szenario": ..., "einstellungen": {...}}]}"""
+    import argparse
+    from . import sprachmodul
+    s = sprachmodul.argv_sprache(argv)
+    ap = argparse.ArgumentParser(description=sprachmodul.text("cli.help.batch", sprache=s))
+    ap.add_argument("befehl", choices=("anlegen", "starten", "status", "liste", "loeschen"))
+    ap.add_argument("ziel", nargs="?", help=sprachmodul.text("cli.help.batch_target", sprache=s))
+    ap.add_argument("--sprache", choices=("de", "en"), help=sprachmodul.text("cli.help.language", sprache=s))
+    a = ap.parse_args(argv)
+    ws.umgebung_laden(sprache=a.sprache)         # wie web/starten.sh; meldet Quelle (docs/laufverwaltung.md)
+    s = sprachmodul.kommandozeilensprache(a.sprache)
+    try:
+        _ausfuehren(a)
+    except Meldung as m:                         # Meldung in der gewählten Sprache statt Traceback
+        print(sprachmodul.meldungstext(m.code, m.params, s), file=sys.stderr)
+        raise SystemExit(1)
+
+
+def _ausfuehren(a) -> None:
+    from .speicher import Speicher
+    sp = Speicher()
+    bt = Batches(sp, sp.k.batches)
+    if a.befehl == "liste":
+        print(json.dumps(bt.liste(), ensure_ascii=False, indent=1)); return
+    if a.befehl == "anlegen":
+        d = json.loads(Path(a.ziel).read_text(encoding="utf-8"))
+        st = bt.anlegen(d["name"], d["standort"], d["eintraege"], d.get("notiz", ""))
+        print(f"{st['name']}: {len(st['eintraege'])}"); return
+    if a.befehl == "loeschen":
+        print(json.dumps(bt.loeschen(a.ziel), ensure_ascii=False, indent=1)); return
+    st = bt.starten(a.ziel) if a.befehl == "starten" else bt.status(a.ziel)
+    st.pop("skript_text", None)
+    print(json.dumps(st, ensure_ascii=False, indent=1, default=str))
+
+
+if __name__ == "__main__":
+    main()

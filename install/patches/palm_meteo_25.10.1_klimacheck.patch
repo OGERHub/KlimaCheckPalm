@@ -1,0 +1,41 @@
+KlimaCheck-Korrekturen an PALM-meteo aus PALM 25.10.1 (Commit d0c15822d0c60a665445286b3036ac04eef7a3d6,
+packages/dynamic_driver/palm_meteo). Beschreibung und Herleitung: docs/palm/sparsamer-aufbau-100m.md,
+Abschnitte 8.3 und 8.7.
+
+1. palmmeteo_stdplugins/synthetic.py, interp_next_time: Vergleich mit dem Zeitpunkt statt mit einem
+   Index (sonst TypeError bei stündlichem Antrieb).
+2. palmmeteo_stdplugins/setup.py: Beginn der Gitterstreckung wie PALM init_grid.f90 (sonst DRV0005).
+
+Lizenz: PALM-meteo steht unter GPL-3.0-or-later (Copyright 2018-2025 Institute of Computer Science of
+the Czech Academy of Sciences). Diese Änderungen an PALM-meteo stehen ebenfalls unter GPL-3.0-or-later.
+Der Patch enthält wenige Kontextzeilen aus PALM-meteo; der übrige PALM- und PALM-meteo-Code liegt
+nicht in diesem Repository. Angewendet von install/03_palm_meteo.sh mit patch -p1.
+
+--- a/palmmeteo_stdplugins/synthetic.py
++++ b/palmmeteo_stdplugins/synthetic.py
+@@ -246,7 +246,7 @@
+                 self.cur_dt = self.next_dt
+                 self.cur_id += 1
+                 self.next_dt = self.times[self.cur_id+1]
+-                if dt <= self.times[self.next_dt]:
++                if dt <= self.next_dt:
+                     break
+             self.delta = self.prof[self.cur_id+1] - self.prof[self.cur_id]
+ 
+--- a/palmmeteo_stdplugins/setup.py
++++ b/palmmeteo_stdplugins/setup.py
+@@ -77,9 +77,13 @@
+         dzs = rt.dz
+         rt.z_levels[0] = lev = dzs * .5
+         stretching_started = False
++        # Wie PALM init_grid.f90: Streckhoehe auf die naechsttiefere zu-Ebene
++        # abbilden und an der vorherigen Ebene pruefen (sonst DRV0005).
++        stretch_start = (int((cfg.domain.dz_stretch_level - rt.dz / 2.) / rt.dz)
++                         * rt.dz + rt.dz / 2.)
+         for i in range(1, rt.nz):
+             if rt.stretching and (stretching_started or
+-                                  lev + dzs >= cfg.domain.dz_stretch_level):
++                                  lev >= stretch_start):
+                 dzs = min(dzs * cfg.domain.dz_stretch_factor, cfg.domain.dz_max)
+                 stretching_started = True
+ 

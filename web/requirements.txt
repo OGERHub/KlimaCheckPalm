@@ -1,0 +1,11 @@
+# KlimaCheck Web: eigene venv, z. B. python3 -m venv ~/dev/_kc_web_venv
+fastapi>=0.110
+uvicorn>=0.29
+numpy>=1.24
+netCDF4>=1.6
+pyproj>=3.5
+rasterio>=1.3
+geopandas>=0.14
+scipy>=1.14        # palm_csd-Baumgenerator (PALM-Bäume)
+pydantic>=2.9
+pythermalcomfort>=3.8,<5   # UTCI-Nachbearbeitung im Oberflächenmodus (MIT)

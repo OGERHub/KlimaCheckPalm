@@ -1,0 +1,219 @@
+"""Paket-eigene Materialsätze, Gebäudeschichten, Drehung und Bestands-LAD (Treiberfelder)."""
+import sys
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from klimacheck_core import palm_baum  # noqa: E402
+from klimacheck_core.palm_treiber import ALBEDO_TYP, FILL_F, FILL_I4, albedo_typ, belag_unterbau, pids_felder  # noqa: E402
+from klimacheck_core.standort import Standort, lade_katalog, modell_zu_welt, pruefe, welt_zu_modell  # noqa: E402
+
+K = lade_katalog()
+BODEN = {"alpha_vangenuchten": 3.83, "l_vangenuchten": 1.25, "n_vangenuchten": 1.38, "hydraulic_conductivity": 6.94e-6,
+         "saturation_moisture": 0.403, "field_capacity": 0.244, "wilting_point": 0.059, "residual_moisture": 0.025}
+MAT = {"boden": {"101": {"art": "pavement", "albedo": 0.31, "emissivity": 0.91, "z0": 0.01,
+                         "schichten": [{"art": "pavement", "lambda_h": 0.12, "rho_c": 2.12e6}] * 3
+                         + [dict(art="soil", **BODEN)] * 5},
+                 "102": {"art": "vegetation", "vegetation_type": 3, "lai": 2.0,
+                         "schichten": [dict(art="soil", **BODEN)] * 8}},
+       "gebaeude": {"1": {"schichten": [{"dicke": 0.15, "lambda": 0.4, "rho_c": 1.35e6}] * 2
+                          + [{"dicke": 0.075, "lambda": 0.4, "rho_c": 1.35e6}] * 2,
+                          "albedo": 0.4, "emissivity": 0.9, "z0": 0.02},
+                    "2": {"schichten": [{"dicke": 0.01, "lambda": 1.0, "rho_c": 1.875e6}] * 2
+                          + [{"dicke": 0.005, "lambda": 1.0, "rho_c": 1.875e6}] * 2,
+                          "albedo": 0.05, "emissivity": 0.9, "z0": 0.02, "fenster": 1.0, "transmissivitaet": 0.9}}}
+
+
+def paket(drehung=0.0):
+    ny, nx = 4, 5
+    geb = np.zeros((ny, nx)); geb[0, 0:2] = 6.0                  # Zeile 0 = Norden
+    boden = np.full((ny, nx), 101); boden[:, 3:] = 102; boden[geb > 0] = 0
+    w = np.zeros((ny, nx), int); w[geb > 0] = 1
+    d = np.zeros((ny, nx), int); d[0, 0] = 1; d[0, 1] = 2            # zweite Zelle: Glasdach
+    return Standort("p", 50.0, 8.0, 32632, 1000.0, 2000.0, 1.0, geb, boden, np.full((ny, nx), 2),
+                    materialien=MAT, wand_code=w, dach_code=d, drehung_grad=drehung)
+
+
+STAHL = {"schichten": [{"dicke": 0.01, "lambda": 45.0, "rho_c": 3.744e6}] * 4, "albedo": 0.7, "emissivity": 0.1,
+         "z0": 0.02, "name": "Stahl"}
+
+
+DAEMM = {"schichten": [{"dicke": 0.01, "lambda": 0.23, "rho_c": 1.1e6}, {"dicke": 0.1, "lambda": 0.036, "rho_c": 1.176e5}]
+         + [{"dicke": 0.06, "lambda": 0.21, "rho_c": 6e5}] * 2, "albedo": 0.4, "emissivity": 0.94, "z0": 0.02,
+         "name": "Flachdach gedämmt"}
+
+
+class Gruendach(unittest.TestCase):
+    def test_gedaemmt_vor_haeufig(self):
+        mat = {"boden": MAT["boden"], "gebaeude": dict(MAT["gebaeude"], **{"3": STAHL, "4": DAEMM})}
+        s = paket(); s.materialien = mat
+        s.gebaeude_hoehe[1, 0:3] = 6.0; s.boden_code[1, 0:3] = 0; s.wand_code[1, 0:3] = 1
+        s.dach_code[0, 1] = 3; s.dach_code[1, 0] = 4                # Satz 1 häufiger, Satz 4 gedämmt
+        s.dach_code[1, 1:3] = 1
+        s.gruen_dach = np.zeros(s.form); s.gruen_dach[0, 1] = 1.0
+        b = pids_felder(s, K)["bericht"]["paket_materialien"]["gruendach_unterbau"]
+        self.assertEqual(b[0]["ersatz"], "4")
+
+    def test_metalldach_unter_gruen_ersetzt(self):
+        mat = {"boden": MAT["boden"], "gebaeude": dict(MAT["gebaeude"], **{"3": STAHL})}
+        s = paket(); s.materialien = mat
+        s.dach_code[0, 1] = 3                                        # zweite Zelle: Stahldach
+        s.gruen_dach = np.zeros(s.form); s.gruen_dach[0, 1] = 1.0
+        erg = pids_felder(s, K)
+        b = erg["bericht"]["paket_materialien"]["gruendach_unterbau"]
+        self.assertEqual([(x["satz"], x["zellen"], x["ersatz"]) for x in b], [("3", 1, "1")])
+        th = erg["felder"]["building_thickness"][2, :, -1, :]
+        self.assertTrue(np.allclose(th[:, 1], [0.15, 0.15, 0.075, 0.075]))  # Gründach: Satz 1 statt Stahl
+        lam = erg["felder"]["building_heat_conductivity"][2, :, -1, :]
+        self.assertTrue(np.allclose(lam[:, 1], 0.4))
+
+    def test_ohne_gruen_unveraendert(self):
+        mat = {"boden": MAT["boden"], "gebaeude": dict(MAT["gebaeude"], **{"3": STAHL})}
+        s = paket(); s.materialien = mat; s.dach_code[0, 1] = 3
+        erg = pids_felder(s, K)
+        self.assertEqual(erg["bericht"]["paket_materialien"]["gruendach_unterbau"], [])
+        self.assertTrue(np.allclose(erg["felder"]["building_heat_conductivity"][2, :, -1, 1], 45.0))
+
+
+class Materialien(unittest.TestCase):
+    def test_pruefung_kennt_paketcodes(self):
+        self.assertEqual(pruefe(paket(), K), [])
+        s = paket(); s.dach_code[0, 1] = 7
+        self.assertTrue(any("ohne Gebäudesatz" in x for x in pruefe(s, K)))
+
+    def test_belag_schichten_und_boden_darunter(self):
+        f = pids_felder(paket(), K)["felder"]
+        ps, sp = f["pavement_subsurface_pars"], f["soil_pars"]     # PALM-Orientierung: y = 0 Süden
+        self.assertEqual(int(f["pavement_type"][0, 0]), 1)
+        self.assertTrue(np.allclose(ps[0, :3, 0, 0], 0.12) and np.all(ps[0, 3:, 0, 0] == FILL_F))
+        self.assertTrue(np.all(sp[5, :3, 0, 0] == FILL_F) and np.allclose(sp[5, 3:, 0, 0], 0.244))
+        self.assertAlmostEqual(float(f["albedo_pars"][0, 0, 0]), 0.31, 6)
+        self.assertEqual(int(f["vegetation_type"][0, 4]), 3)
+        self.assertAlmostEqual(float(f["vegetation_pars"][1, 0, 4]), 2.0, 6)
+        self.assertTrue(np.allclose(f["surface_fraction"].sum(axis=0)[f["building_id"] < 0], 1.0))
+
+    def test_katalogbelag_neben_paketsaetzen_bekommt_palm_unterbau(self):
+        # Maßnahme „Belag“ auf einem Paket: Katalogcode 1 (pflaster_standard, pavement_type 5) ohne eigene
+        # Schichten. Ohne Ergänzung blieben dort alle Schichten Füllwert -> PALM lambda_h = 0 -> SIGFPE.
+        s = paket(); s.boden_code[3, 2] = 1                            # Zeile 3 = Süden -> PALM y = 0
+        r = pids_felder(s, K)
+        ps, f = r["felder"]["pavement_subsurface_pars"], r["felder"]
+        self.assertEqual(int(f["pavement_type"][0, 2]), 5)
+        soll = np.array(belag_unterbau(5))                             # PALM-Vorgabe, 7 Schichten
+        self.assertEqual(len(soll), 7)
+        self.assertTrue(np.allclose(ps[0, :7, 0, 2], soll[:, 0]) and np.allclose(ps[1, :7, 0, 2], soll[:, 1]))
+        self.assertEqual(float(ps[0, 7, 0, 2]), FILL_F)
+        self.assertAlmostEqual(float(ps[0, 0, 0, 2]), 2.19, 6)
+        self.assertTrue(np.allclose(ps[0, :3, 0, 0], 0.12) and np.all(ps[0, 3:, 0, 0] == FILL_F))  # Paketsatz unverändert
+        self.assertEqual(r["bericht"]["belag_unterbau_ergaenzt"], 1)
+        belag = f["pavement_type"] > 0                                  # keine Belagzelle ganz ohne Schichten
+        self.assertFalse(np.any(np.all(ps[0] == FILL_F, axis=0) & belag))
+
+    def test_gebaeude_schichten_und_glasdach(self):
+        f = pids_felder(paket(), K)["felder"]
+        y = -1                                                     # Norden = oberste Zeile in PALM
+        self.assertTrue(np.allclose(f["building_thickness"][0, :, y, 0], [0.15, 0.15, 0.075, 0.075]))
+        bf = f["building_fraction"][:, y, :]
+        self.assertAlmostEqual(float(bf[2, 0] + bf[5, 0]), 1.0, 6)  # Dach Ziegel: Wand 1, Fenster 0
+        self.assertEqual((float(bf[2, 1]), float(bf[5, 1])), (0.0, 1.0))  # Glasdach
+        self.assertAlmostEqual(float(f["building_transmissivity"][2, y, 1]), 0.9, 6)
+        self.assertEqual(int(f["building_albedo_type"][2, y, 0]), albedo_typ(0.4)[0])
+
+    def test_fensteranteil_mit_eigenen_schichten(self):
+        s = paket()
+        glas = [{"dicke": 0.01, "lambda": 1.0, "rho_c": 1.875e6}] * 2 + [{"dicke": 0.005, "lambda": 1.0, "rho_c": 1.875e6}] * 2
+        s.materialien = dict(MAT, gebaeude=dict(MAT["gebaeude"], **{"3": dict(MAT["gebaeude"]["1"], fenster=0.2,
+                             fenster_schichten=glas, fenster_albedo=0.05, fenster_emissivity=0.84, transmissivitaet=0.9)}))
+        s.wand_code[s.wand_code == 1] = 3
+        f = pids_felder(s, K)["felder"]
+        y = -1
+        bf = f["building_fraction"][:, y, 0]
+        self.assertTrue(np.allclose([bf[0], bf[3], bf[1], bf[4]], [0.8, 0.2, 0.8, 0.2]))   # Wand/Fenster EG und OG
+        self.assertTrue(np.allclose(f["building_thickness"][3, :, y, 0], [0.01, 0.01, 0.005, 0.005]))
+        self.assertTrue(np.allclose(f["building_thickness"][0, :, y, 0], [0.15, 0.15, 0.075, 0.075]))
+        self.assertAlmostEqual(float(f["building_emissivity"][3, y, 0]), 0.84, 6)
+        self.assertEqual(int(f["building_albedo_type"][3, y, 0]), albedo_typ(0.05)[0])
+        self.assertAlmostEqual(float(f["building_transmissivity"][0, y, 0]), 0.9, 6)
+
+    def test_fenster_palm_vorgabe_laesst_fensterfelder_leer(self):
+        s = paket()
+        s.materialien = dict(MAT, gebaeude=dict(MAT["gebaeude"], **{"3": dict(MAT["gebaeude"]["1"], fenster=0.2,
+                             fenster_palm_vorgabe=True)}))
+        s.wand_code[s.wand_code == 1] = 3
+        f = pids_felder(s, K)["felder"]
+        y = -1
+        bf = f["building_fraction"][:, y, 0]
+        self.assertTrue(np.allclose([bf[0], bf[3], bf[1], bf[4]], [0.8, 0.2, 0.8, 0.2]))
+        for ti in (3, 4):                     # Fenster EG und OG: Füllwert, PALM nimmt den building_type
+            self.assertTrue(np.all(f["building_thickness"][ti, :, y, 0] == FILL_F))
+            self.assertTrue(np.all(f["building_heat_conductivity"][ti, :, y, 0] == FILL_F))
+            self.assertEqual(float(f["building_emissivity"][ti, y, 0]), FILL_F)
+            self.assertEqual(int(f["building_albedo_type"][ti, y, 0]), FILL_I4)
+        self.assertEqual(float(f["building_transmissivity"][0, y, 0]), FILL_F)
+        self.assertTrue(np.allclose(f["building_thickness"][0, :, y, 0], [0.15, 0.15, 0.075, 0.075]))
+
+    def test_puffer_und_ausschnitt_bei_drehung(self):
+        from klimacheck_core.domain import ausschneiden, mit_puffer
+        s = paket(drehung=74.23)
+        s.veg_lai = np.zeros(s.form); s.veg_lad = np.zeros(s.form)
+        ny, nx = s.form
+        def mitte(st, r, c):                                        # Weltlage der Zellmitte (Zeile r, Spalte c)
+            return np.array(modell_zu_welt(st, (c + 0.5) * st.zelle, (st.form[0] - r - 0.5) * st.zelle))
+        p, kern, info = mit_puffer(s, 30.0, 3.0, 6.0, 2.0, 102)
+        n = info["zellen"]
+        self.assertEqual(pruefe(p, K), [])
+        for name in ("wand_code", "dach_code", "veg_lad", "veg_lai"):
+            self.assertEqual(getattr(p, name).shape, p.form)
+        for r, c in ((0, 0), (ny - 1, nx - 1), (0, 1)):              # gleiche Zelle, gleiche Weltlage
+            np.testing.assert_allclose(mitte(p, r + n["nord"], c + n["west"]), mitte(s, r, c), atol=1e-6)
+        self.assertEqual(p.wand_code[n["nord"], n["west"]], s.wand_code[0, 0])
+        a = ausschneiden(p, n["nord"], n["nord"] + ny, n["west"], n["west"] + nx)   # zurück auf den Kern
+        np.testing.assert_allclose((a.x0, a.y0), (s.x0, s.y0), atol=1e-6)
+        np.testing.assert_array_equal(a.dach_code, s.dach_code)
+        a2 = ausschneiden(s, 1, ny, 2, nx)
+        np.testing.assert_allclose(mitte(a2, 0, 0), mitte(s, 1, 2), atol=1e-6)
+
+    def test_massnahme_trifft_gedrehte_zelle(self):
+        from klimacheck_core.szenario import anwenden
+        s = paket(drehung=74.23)
+        x, y = modell_zu_welt(s, 3.5, 1.5)                         # Mitte Zeile 2, Spalte 3 (ny = 4)
+        a, _ = anwenden(s, [{"typ": "belag", "material": "sand", "kreis": [float(x), float(y), 0.4]}], K)
+        self.assertEqual(int((a.boden_code != s.boden_code).sum()), 1)
+        self.assertNotEqual(a.boden_code[2, 3], s.boden_code[2, 3])
+        ecken = [list(map(float, modell_zu_welt(s, u, v))) for u, v in ((3, 0), (5, 0), (5, 2), (3, 2))]
+        b, _ = anwenden(s, [{"typ": "belag", "material": "sand", "viereck": ecken}], K)
+        self.assertEqual(int((b.boden_code != s.boden_code).sum()), 4)   # Zeilen 2–3, Spalten 3–4
+
+    def test_schatten_folgt_drehung(self):
+        from klimacheck_core.schatten import transmission
+        s0, s1 = paket(0.0), paket(90.0)
+        # Gitter um 90° gedreht: Sonne aus Süd (180°) im Modell = Sonne aus 90° im ungedrehten Gitter
+        np.testing.assert_allclose(transmission(s1, K, 30.0, 180.0), transmission(s0, K, 30.0, 90.0))
+
+    def test_albedo_typ_naechster(self):
+        t, a = albedo_typ(0.4)
+        self.assertEqual(a, min(ALBEDO_TYP.values(), key=lambda v: abs(v - 0.4)))
+
+    def test_drehung_hin_und_zurueck(self):
+        s = paket(30.0)
+        x, y = modell_zu_welt(s, 3.0, 4.0)
+        u, v = welt_zu_modell(s, x, y)
+        self.assertAlmostEqual(float(u), 3.0, 9); self.assertAlmostEqual(float(v), 4.0, 9)
+        s = paket(90.0)                                            # Modellnord 90° im Uhrzeigersinn = Ost
+        x, y = modell_zu_welt(s, 0.0, 1.0)
+        self.assertAlmostEqual(float(x) - s.x0, 1.0, 9); self.assertAlmostEqual(float(y) - s.y0, 0.0, 9)
+
+
+@unittest.skipUnless(palm_baum.verfuegbar(), "palm_csd nicht verfügbar")
+class Bestand(unittest.TestCase):
+    def test_lai_bleibt_erhalten(self):
+        h = np.array([[20.0, 10.0, 0.0]]); lai = np.array([[6.9, 5.7, 0.0]])
+        lad = palm_baum.lad_flaeche(h, lai, 2.0, 2.0)
+        self.assertTrue(np.allclose(lad.sum(axis=0)[0, :2] * 2.0, [6.9, 5.7], rtol=1e-4))
+        self.assertEqual(float(lad[:, 0, 2].sum()), 0.0)
+
+
+if __name__ == "__main__":
+    unittest.main()

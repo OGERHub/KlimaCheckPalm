@@ -1,0 +1,52 @@
+{
+ "_hinweis": "Benannte Rechnungen für Projekte (projekt.py). Gleiche Einstellungen für Basis und Varianten, damit Vergleiche sauber sind. Felder wie Speicher.EINSTELLUNGEN; Antrieb und Tag kommen aus der Klimabedingung. Werte = Vorgaben der Weboberfläche (docs/web/de/anleitung.md): Puffer-Faktor 2, Fenster Sonnenhöhe über 30°, ohne winddamp, Transpiration an, unvollständige Bäume weglassen (Abgleich 13.11.2026; Puffer 2 seit 14.11.2026). les_rauschen_e1/e2: wie les_standard mit anderer Zufallsfolge (PALM ensemble_member_nr), nur für Rauschschwellen (Burntest F4). les_mittag: kurze LES 12–15 Uhr Ortszeit ohne Sonnenfenster, für Stabilitätsproben (Schwachwind, docs/palm/antrieb-wege.md, Abschnitt 4.9).",
+ "oberflaeche_standard": {
+  "modus": "oberflaeche",
+  "puffer": 2.0,
+  "sonne_ab": 30,
+  "winddamp": false,
+  "transpiration": true,
+  "kontext": 0.0,
+  "baeume_weglassen": true
+ },
+ "les_standard": {
+  "modus": "les",
+  "puffer": 2.0,
+  "sonne_ab": 30,
+  "winddamp": false,
+  "transpiration": true,
+  "kontext": 0.0,
+  "baeume_weglassen": true
+ },
+ "les_rauschen_e1": {
+  "modus": "les",
+  "puffer": 2.0,
+  "sonne_ab": 30,
+  "winddamp": false,
+  "transpiration": true,
+  "kontext": 0.0,
+  "baeume_weglassen": true,
+  "ensemble": 1
+ },
+ "les_rauschen_e2": {
+  "modus": "les",
+  "puffer": 2.0,
+  "sonne_ab": 30,
+  "winddamp": false,
+  "transpiration": true,
+  "kontext": 0.0,
+  "baeume_weglassen": true,
+  "ensemble": 2
+ },
+ "les_mittag": {
+  "modus": "les",
+  "puffer": 2.0,
+  "sonne_ab": null,
+  "von": 12,
+  "bis": 15,
+  "winddamp": false,
+  "transpiration": true,
+  "kontext": 0.0,
+  "baeume_weglassen": true
+ }
+}

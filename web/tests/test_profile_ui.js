@@ -1,0 +1,153 @@
+/* Reine UI-Entscheidungen mit denselben bekannten Fällen wie die API, ohne DOM-Paket. */
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const P=require('../klimacheck_web/static/profile.js');
+const d=JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/unterrichtsprofile.json'),'utf8'));
+P._setzen({profil:d.profile.offen,admin:false,offen:true});
+assert.equal(P.werkzeug('neubau'),false,'Ohne bestätigte Schutzversion keine Änderung freischalten');
+P._setzen({szenarioschutz:1,profil:d.profile.unterricht,admin:false,offen:false,rechnung:{transpiration:true,puffer:2}});
+assert.equal(P.darstellung(true),false,'Browserwunsch entsperrt keine Detailanzeige');
+assert.equal(P.werkzeug('neubau'),true);
+assert.equal(P.werkzeug('abriss'),true);
+assert.equal(P.werkzeug('gaendern'),true);
+assert.equal(P.werkzeug('vzelle'),false);
+assert.equal(P.recht('laeufe_loeschen'),false);
+assert.equal(P.groesse('bio_perct'),true);
+assert.equal(P.groesse('bio_mrt_av'),true);
+assert.equal(P.groesse('tsurf'),false);
+assert.equal(P.groesse('roh|xy|theta'),false);
+assert.deepEqual(P.einstellungen({transpiration:false,puffer:9,standort:'hof'}),{transpiration:true,puffer:2,standort:'hof'});
+P._setzen({profil:d.profile.offen,admin:false,offen:true});
+assert.equal(P.darstellung(true),true);
+assert.deepEqual(P.einstellungen({transpiration:false,puffer:9}),{transpiration:false,puffer:9});
+P._setzen({szenarioschutz:1,profil:d.profile.unterricht,admin:true,offen:false});
+assert.equal(P.darstellung(true),true);
+assert.equal(P.recht('laeufe_loeschen'),true);
+assert.equal(P.werkzeug('vzelle'),true);
+console.log('Profil-UI: Darstellung, Auswahl, feste Werte und Admin geprüft.');
+P._setzen({profil:d.profile.offen,admin:false,offen:true,start:{projekt:'gruppe',szenario:'plan'}});
+assert.deepEqual(P.startzuordnung(),{projekt:'gruppe',szenario:'plan'});
+assert.equal(P.recht('projekte_verwalten'),false);
+assert.equal(P.recht('szenarien_bearbeiten'),true);
+P._setzen({profil:d.profile.offen,admin:true,offen:true,start:{projekt:'gruppe',szenario:'plan'}});
+assert.equal(P.startzuordnung(),null);
+assert.equal(P.recht('projekte_verwalten'),true);
+
+const sichtbarkeit=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/profile.js'),'utf8')
+ .split('\n').find(z=>z.includes("elem('meinearbeit').hidden"));
+for(const stand of [{}, {arbeitsuebersicht:false}, {arbeitsuebersicht:true}]){
+ const taste={hidden:false};
+ vm.runInNewContext(sichtbarkeit,{stand,elem:()=>taste});
+ assert.equal(taste.hidden,stand.arbeitsuebersicht!==true);
+}
+
+async function meineArbeit(lesenUndExportieren, alterServer=false){
+ const html=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/index.html'),'utf8');
+ const anfang=html.indexOf("$('meinearbeit').onclick=");
+ const ende=html.indexOf("$('projektneu').onclick=",anfang);
+ assert(anfang>=0&&ende>anfang);
+ class Element{
+  constructor(tag){this.tag=tag;this.children=[]}
+  append(...kinder){this.children.push(...kinder)}
+  setAttribute(){}
+  addEventListener(){}
+  showModal(){this.offen=true}
+  alle(){return [this,...this.children.flatMap(k=>k instanceof Element?k.alle():[])]}
+ }
+ const knopf=new Element('button'),body=new Element('body');
+ const fall={fall:'kc_eigen_ist_1',titel:'Hof · Ist · LES',stand:'fertig',rezept:true,ergebnis:true,ergebniszip:true};
+ const api=async p=>{
+  assert.equal(p,'/api/meine-arbeit');
+  if(alterServer)throw Object.assign(Error('Not Found'),{status:404});
+  return {raeume:[{id:'hof',name:'Mein Projekt',szenarien:['eigene_variante'],laeufe:[fall,{...fall,fall:'ohne_zip',ergebniszip:false}]}]};
+ };
+ vm.runInNewContext(html.slice(anfang,ende),{
+  $:id=>{assert.equal(id,'meinearbeit');return knopf},
+  document:{body,getElementById:()=>null,createElement:tag=>new Element(tag)},
+  api,STANDORTE:[],KCProfil:{aktuell:()=>({}),recht:()=>lesenUndExportieren}
+ });
+ await knopf.onclick();
+ assert.equal(body.children[0].offen,true);
+ const elemente=body.alle();
+ if(alterServer){
+  assert(elemente.some(e=>e.textContent==='Die Arbeitsübersicht ist auf diesem Webserver noch nicht verfügbar.'));
+  return;
+ }
+ assert(elemente.some(e=>e.textContent==='eigene_variante'));
+ assert.equal(elemente.some(e=>e.textContent==='Zum Szenarioimport'),lesenUndExportieren);
+ assert.equal(elemente.some(e=>e.textContent==='JSON exportieren'),lesenUndExportieren);
+ assert.deepEqual(elemente.filter(e=>e.href).map(e=>e.href),
+  lesenUndExportieren?['/api/lieferung/ergebnisse?fall=kc_eigen_ist_1']:[]);
+}
+
+(async()=>{
+ await meineArbeit(true);await meineArbeit(false);await meineArbeit(true,true);
+ console.log('Meine Arbeit: API-Verfügbarkeit, Rechte und vorhandene ZIP-Archive geprüft.');
+ const aufrufe=[],ziele=[];
+ global.fetch=async(url,optionen)=>{aufrufe.push([url,optionen.method]);return {ok:true}};
+ global.location={assign:ziel=>ziele.push(ziel)};
+ await P.abmelden();await P.zugangLoeschen();
+ assert.deepEqual(aufrufe,[['/api/abmelden','POST'],['/api/zugang','DELETE']]);
+ assert.deepEqual(ziele,['/anmelden','/anmelden']);
+ global.fetch=async()=>({ok:false});
+ await assert.rejects(()=>P.abmelden());await assert.rejects(()=>P.zugangLoeschen());
+ assert.equal(ziele.length,2,'Bei Fehler keine Weiterleitung als vermeintlich abgemeldet');
+ console.log('Profil-UI: Abmelden und Zugangslöschung geprüft.');
+ const originalIntervall=global.setInterval,abrufe=[];let kontakt;
+ try{
+  P._setzen({besuch:'abgelaufen',revision:'gleich',admin:false});
+  global.MutationObserver=class{observe(){}};global.document={body:{}};
+  global.setInterval=fn=>{kontakt=fn};
+  global.fetch=async url=>{abrufe.push(url);return {ok:true,json:async()=>({besuch:'neu',revision:'gleich',admin:false})}};
+  global.location.reload=()=>{throw Error('Besuchswechsel darf keinen Reload auslösen')};
+  P.beobachten();await kontakt();await kontakt();
+  assert.deepEqual(abrufe,['/api/profil?besuch=abgelaufen','/api/profil?besuch=neu']);
+ }finally{global.setInterval=originalIntervall}
+ console.log('Profil-UI: Erneuerte Besuchskennung ohne neuen Timer übernommen.');
+})().catch(e=>{console.error(e);process.exitCode=1});
+
+{
+ const js=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/profile.js'),'utf8');
+ const sichtbarkeit=js.slice(js.indexOf(' function sichtbarkeit(){'),js.indexOf(' function anwenden(){'));
+ const elemente=new Map();
+ function elem(id){
+  if(!elemente.has(id)){
+   const klassen=new Set();
+   elemente.set(id,{klassen,hidden:false,disabled:false,options:[],selectedOptions:[],children:[],style:{},closest:()=>null});
+  }
+  return elemente.get(id);
+ }
+ const rechte=new Set(['szenarien_bearbeiten','importieren','exportieren']);
+ const c={elem,stand:{szenarioschutz:1,konto:true,profil:{darstellung:{wechsel:true}}},
+  recht:r=>rechte.has(r),weg:(e,an)=>{if(e){if(an)e.klassen.add('profil-weg');else e.klassen.delete('profil-weg')}},
+  document:{querySelectorAll:()=>[]},aktiv:()=>true,auswahl:()=>true,hatLernpfad:()=>false};
+ vm.createContext(c);vm.runInContext(sichtbarkeit,c);
+ const html=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/index.html'),'utf8');
+ assert.match(html,/<div id="szneueinstellungen" hidden>/);
+ const angelegt=()=>!elem('szneueinstellungen').hidden&&!elem('szneu').klassen.has('profil-weg');
+ const bereich=auswahl=>{elem('standort').selectedOptions=[{dataset:{bereich:auswahl}}];c.sichtbarkeit()};
+ c.sichtbarkeit();
+ assert.equal(angelegt(),false,'Das geladene Profil allein schaltet das Formular noch nicht sichtbar');
+ bereich('zugewiesen');
+ assert.equal(angelegt(),false);
+ assert.equal(elem('szversionskopie').hidden,true);
+ assert.equal(elem('szzuweisungshinweis').hidden,false);
+ assert.equal(elem('szbeschreiben').klassen.has('profil-weg'),false);
+ assert.equal(elem('szexport').klassen.has('profil-weg'),false);
+ bereich('meine_arbeit');
+ assert.equal(angelegt(),true);
+ assert.equal(elem('szversionskopie').hidden,false);
+ assert.equal(elem('szzuweisungshinweis').hidden,true);
+ elem('szversionenladen').disabled=true;
+ bereich('meine_arbeit');
+ assert.equal(angelegt(),true);
+ assert.equal(elem('szversionskopie').hidden,true);
+ rechte.delete('szenarien_bearbeiten');
+ bereich('meine_arbeit');
+ assert.equal(angelegt(),false);
+ assert.equal(elem('szneueinstellungen').hidden,false,'Name, Typ und Tags bleiben für den erlaubten Import sichtbar');
+ console.log('Szenario-UI: Anlegen und Versionskopie in eigenen und zugewiesenen Projekten geprüft.');
+}

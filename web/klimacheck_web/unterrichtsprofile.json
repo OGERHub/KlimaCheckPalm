@@ -1,0 +1,85 @@
+{
+ "version": 1,
+ "aktiv": "offen",
+ "profile": {
+  "offen": {
+   "titel": "Offener Arbeitsmodus (bisheriger Funktionsumfang)",
+   "darstellung": {"modus": "einfach", "wechsel": true},
+   "unterricht": {
+    "werkzeuge": null, "materialien": null, "baumvorlagen": null,
+    "wetter": null, "auswertungen": null, "projekte": null
+   },
+   "rechnung": {"profil": "les_standard", "werte": {}, "veraenderbar": null},
+   "rechte": ["szenarien_bearbeiten", "szenarien_loeschen", "importieren", "exportieren", "rechnen", "batch", "projekte_verwalten", "wetter_bearbeiten", "plaene_hochladen", "laeufe_loeschen", "diagnose"]
+  },
+  "unterricht": {
+   "titel": "Schulhof gestalten",
+   "darstellung": {"modus": "einfach", "wechsel": false, "kartentitel": "schoolyard"},
+   "unterricht": {
+    "werkzeuge": ["belag", "baum", "baum_entfernen", "palm_baum_entfernen", "fassadengruen", "dachgruen", "gebaeude", "abriss", "gebaeude_aendern"],
+    "materialien": ["rasen", "asphalt", "pflaster", "sand", "kies", "beet", "wasser"],
+    "baumvorlagen": [
+     {"id": "laubbaum", "name": "Laubbaum, 12 m", "massnahme": {"typ": "baum", "hoehe": 12, "kronenansatz": 3, "kronenradius": 4, "dichte": "mittel"}}
+    ],
+    "wetter": ["heisser_tag"],
+    "auswertungen": ["utci", "pt", "mrt"],
+    "projekte": null
+   },
+   "rechnung": {"profil": "les_standard", "werte": {}, "veraenderbar": []},
+   "rechte": ["szenarien_bearbeiten", "rechnen"]
+  },
+  "wissenschaft": {
+   "titel": "Forschung",
+   "darstellung": {"modus": "ausfuehrlich", "wechsel": true, "ablauf": "wissenschaft"},
+   "unterricht": {"werkzeuge": null, "materialien": null, "baumvorlagen": null, "wetter": null, "auswertungen": null, "projekte": null},
+   "rechnung": {"profil": "les_standard", "werte": {}, "veraenderbar": null},
+   "rechte": ["szenarien_bearbeiten", "szenarien_loeschen", "importieren", "exportieren", "rechnen", "batch", "projekte_verwalten", "wetter_bearbeiten", "plaene_hochladen", "laeufe_loeschen", "diagnose"]
+  },
+  "bachelor_modellieren_2026": {
+   "titel": "Bachelor Modellieren 2026 – vom Hotspot zur Maßnahme",
+   "darstellung": {
+    "modus": "einfach", "wechsel": true, "ablauf": "unterricht",
+    "assistent": {
+     "titel": "Vom Hotspot zur Maßnahme", "lernmodus": true,
+     "einleitung": "Abschluss des Themenblocks Hitze in einer Sitzung: Übertrage eure Satellitenanalyse auf einen Marburger Beispielort (Liebigstraße oder Steinmühle). Pflicht sind die fünf Denk- und Dokumentationsschritte. Kartenaktionen sind Hilfen; neue Simulationen sind keine Voraussetzung. Ergebnisse werden nur verwendet, wenn passende Oberflächenfälle vorliegen.",
+     "schritte": [
+      {"baustein": "ueberblick", "titel": "Hotspot → Frage", "grafik": "oberflaeche", "aktionen": ["ansehen"],
+       "text": "Pflicht: Wähle einen auffälligen Bereich eurer Satelliten-LST-Karte. Notiere Ort und Datenbezug: bei einer Szene Aufnahmedatum und Tageszeit, beim Sommermittel den Zeitraum und die Zahl gültiger Beobachtungen. Übertrage die Lage auf den Beispielort und formuliere eine Frage: Warum wird diese Oberfläche heiß? LST beschreibt die vom Satelliten erfasste Oberflächentemperatur; sie ist weder Lufttemperatur noch ein Maß der menschlichen Wärmebelastung.",
+       "abschluss": "Ort und Zeitbezug sind genannt; Beobachtung und offene Frage sind getrennt. Bei anderem Beispielort ist die Übertragung ausdrücklich als Analogie gekennzeichnet."},
+      {"baustein": "modell", "titel": "Hypothese → Prozess", "grafik": "bilanz", "aktionen": ["ansehen"],
+       "text": "Pflicht: Formuliere eine überprüfbare Hypothese zu Material, Sonneneinstrahlung, Schatten oder Wasserverfügbarkeit. Erkläre die erwartete Wirkung mit Strahlung, Wärmespeicherung und Verdunstung. Prüfe auf der Karte, was das Modell tatsächlich enthält. Das vereinfachte Modell reproduziert eure Satellitenaufnahme nicht automatisch.",
+       "abschluss": "Eine Ursache und ein physikalischer Wirkungsweg sind genannt; mindestens eine fehlende oder angenommene Modelleingabe ist benannt."},
+      {"baustein": "wetter", "titel": "Eine Maßnahme", "grafik": "baum", "aktionen": ["baum", "rechteck"],
+       "text": "Pflicht: Entscheide dich für genau eine Maßnahme: Baum für Schatten oder entsiegelte Fläche für veränderte Speicherung und mögliche Verdunstung. Beschreibe Lage und erwartete Wirkung. Optional: Setze sie auf der Karte in einer eigenen Szenariokopie. Vergleiche bei gleichem Wetter, Datum, Zeitfenster und Modellgitter; ändere nicht gleichzeitig das Wetter. Verdunstung setzt verfügbares Wasser voraus.",
+       "abschluss": "Eine Maßnahme ist räumlich beschrieben, ihre Wirkung begründet und die konstant zu haltenden Bedingungen sind festgehalten. Digitalisieren ist optional."},
+      {"baustein": "rechnung", "titel": "Befund oder Prognose", "grafik": "mrt", "aktionen": ["vergleichen"],
+       "text": "Pflicht: Prüfe, ob ein passendes Ist-/Maßnahmenpaar im Oberflächenmodus vorhanden ist. Falls ja: Vergleiche zur gleichen Uhrzeit Oberflächentemperatur und mittlere Strahlungstemperatur (Tₘᵣₜ); notiere Ort, Größe, Einheit und Richtung der Differenz. Falls nein: Dokumentiere deine erwartete Wirkung ausdrücklich als Prognose und den fehlenden Modellvergleich. Für den Kurs keinen neuen Lauf abwarten. Im Oberflächenmodus sind Luft und Wind vorgegeben; eine berechnete Luftabkühlung lässt sich daraus nicht ableiten.",
+       "abschluss": "Ein tatsächlicher Modellbefund mit Fall- und Zeitbezug oder eine klar bezeichnete, noch ungeprüfte Prognose liegt vor. LST, Tₘᵣₜ und Lufttemperatur sind unterschieden."},
+      {"baustein": "pruefen", "titel": "Urteil → Grenzen", "grafik": "luft", "aktionen": [],
+       "text": "Pflicht: Beantworte deine Ausgangsfrage in wenigen Sätzen. Trenne Satellitenbeobachtung, physikalische Hypothese und gegebenenfalls Modellbefund. Nenne zwei Grenzen, etwa wolkenlosen Idealtag, vorgegebene Luft/Wind, Bodenfeuchte, Zeitpunkt oder vereinfachte Geometrie. Welche zusätzliche Beobachtung könnte deine Erklärung prüfen? Lade die Lernnotiz als Ergebnis herunter. Optional außerhalb der Sitzung: LES als Hausaufgabe vertiefen; sie ist hier nicht freigeschaltet.",
+       "abschluss": "Eine begründete Antwort, zwei Grenzen und ein Prüfangebot sind notiert; die Lernnotiz unterscheidet Messung, Prognose und Modellrechnung."}
+     ],
+     "beschriftungen": {}
+    }
+   },
+   "unterricht": {
+    "werkzeuge": ["belag", "baum", "baum_entfernen"], "materialien": ["rasen", "pflaster", "asphalt"],
+    "baumvorlagen": [{"id": "laubbaum", "name": "Laubbaum, 12 m", "massnahme": {"typ": "baum", "hoehe": 12, "kronenansatz": 3, "kronenradius": 4, "dichte": "mittel"}}],
+    "baumparameter_frei": false, "wetter": null, "auswertungen": ["ofl", "mrt", "bilanz", "schatten"], "projekte": []
+   },
+   "rechnung": {"profil": "oberflaeche_standard", "werte": {"modus": "oberflaeche", "ensemble": 0}, "veraenderbar": []},
+   "rechte": ["szenarien_bearbeiten", "exportieren"]
+  },
+  "entdecken": {
+   "titel": "Unser Beispielhof – Entdecken",
+   "darstellung": {"modus": "einfach", "wechsel": false, "ablauf": "entdecken", "kartentitel": "schoolyard"},
+   "unterricht": {
+    "werkzeuge": ["belag", "baum", "baum_entfernen"], "materialien": ["rasen", "pflaster"],
+    "baumvorlagen": [{"id": "laubbaum", "name": "Laubbaum", "massnahme": {"typ": "baum", "hoehe": 12, "kronenansatz": 3, "kronenradius": 4, "dichte": "mittel"}}],
+    "baumparameter_frei": false, "wetter": ["heisser_tag"], "auswertungen": ["utci", "mrt", "schatten"], "projekte": []
+   },
+   "rechnung": {"profil": "les_standard", "werte": {}, "veraenderbar": []},
+   "rechte": ["szenarien_bearbeiten", "rechnen"]
+  }
+ }
+}

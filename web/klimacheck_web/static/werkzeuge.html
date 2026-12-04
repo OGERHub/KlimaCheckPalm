@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-i18n="ui.tools.page_title">KlimaCheck – Werkzeuge</title>
+<style>
+:root{font-family:system-ui,-apple-system,sans-serif;color:#202d32;background:#eef2f2}body{margin:0}
+.top{background:#173b46;color:#fff;padding:8px 16px;display:flex;gap:14px;align-items:center;position:sticky;top:0}
+.top h1{font-size:1.1rem;margin:0}.top a{color:#fff}
+main{max-width:1200px;margin:0 auto;padding:12px}
+.panel{background:#fff;border:1px solid #dce4e5;border-radius:10px;padding:12px;margin-bottom:12px}
+h2{font-size:.95rem;margin:0 0 8px}table{border-collapse:collapse;width:100%;font-size:.82rem}
+td,th{border-top:1px solid #e3eaeb;padding:5px 6px;vertical-align:top;text-align:left}th{color:#50666b}
+code{background:#f1f6f6;border:1px solid #dce4e5;border-radius:5px;padding:1px 4px;display:inline-block;margin:1px 0;white-space:pre-wrap;word-break:break-all}
+button{font:inherit;font-size:.75rem;border-radius:6px;border:1px solid #bdcfd1;background:#f1f6f6;padding:1px 6px;cursor:pointer;margin-left:4px}
+input{font:inherit;padding:4px 6px;border:1px solid #c4d3d6;border-radius:6px;width:min(420px,90%)}
+.hint{color:#597077;font-size:.76rem}footer{color:#597077;font-size:.76rem;text-align:center;padding:10px}
+</style>
+</head>
+<body>
+<header class="top"><h1 data-i18n="ui.tools.page_title">KlimaCheck – Werkzeuge</h1>
+ <a href="/" data-i18n="ui.login.main">Zur Oberfläche</a><span id="sprachwahl" data-sprachwahl-ohne-neuladen></span>
+ <span class="hint" style="margin-left:auto;color:#dfeef0"><span data-i18n="ui.tools.source">Quelle: docs/werkzeuge.md · Aufrufe im Repository-Ordner,</span> <code>$PY</code> = .venv/bin/python</span></header>
+<main>
+ <div class="panel"><input id="filter" type="search" placeholder="Filtern, z. B. envimet, palm, rezept …" data-i18n-placeholder="ui.tools.filter" autofocus>
+  <span class="hint" data-i18n="ui.tools.copy_hint">Die Seite zeigt Aufrufe zum Kopieren; sie startet nichts.</span></div>
+ <div id="rezepte"></div>
+ <div id="gruppen"></div>
+</main>
+<footer id="impressum"></footer>
+<script src="/sprache.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function text(key,deutsch){const k='ui.tools.'+key,t=KCSprache.t(k);return t===k?deutsch:t}
+const kopie=t=>`<code>${esc(t)}</code><button data-kopie="${esc(t)}" title="${esc(text('clipboard','In die Zwischenablage'))}">${esc(text('copy','kopieren'))}</button>`;
+let D=null;
+const referenz=d=>{
+ const titel=esc(d.text);
+ const link=d.href?`<a href="${esc(d.href)}">${titel}</a>`:titel;
+ return link+(d.sprache==='de'&&KCSprache.sprache()!=='de'?` <span>(${esc(text('german','Deutsch'))})</span>`:'');
+};
+function zeigen(){if(!D)return;const f=$('filter').value.trim().toLowerCase(),passt=o=>!f||JSON.stringify(o).toLowerCase().includes(f);
+ const r=D.rezepte.filter(passt);
+ $('rezepte').innerHTML=r.length?`<div class="panel"><h2>${esc(text('recipes','Rezepte der Projekte (KC_DATEN/projekte): Hauptarbeiten mit einem Aufruf'))}</h2><table><tr><th>${esc(text('recipe','Rezept'))}</th><th>${esc(text('target','Modell → Ziel'))}</th><th>${esc(text('command','Aufruf'))}</th></tr>`+
+  r.map(x=>`<tr><td><b>${esc(x.projekt||'')}: ${esc(x.name)}</b> <span class="hint">(${esc(text('recipe_kind.'+x.art,x.art))})</span><br><span class="hint">${esc(x.datei)}</span></td><td class="hint">${esc(x.inx||'')}<br>→ ${esc(x.ziel||'')}</td><td>${x.aufrufe.map(kopie).join('<br>')}</td></tr>`).join('')+'</table></div>':'';
+ $('gruppen').innerHTML=D.gruppen.map(g=>{const e=g.eintraege.filter(passt);if(!e.length)return'';
+  return `<div class="panel"><h2>${esc(g.titel)}</h2><table><tr><th style="width:24%">${esc(text('tool','Werkzeug'))}</th><th style="width:30%">${esc(text('purpose','Zweck'))}</th><th>${esc(text('command','Aufruf'))}</th><th style="width:12%">${esc(text('documentation','Doku'))}</th></tr>`+
+  e.map(x=>`<tr><td>${esc(x.werkzeug.replace(/`/g,''))}</td><td>${esc(x.zweck.replace(/`/g,''))}</td><td>${x.aufrufe.length?x.aufrufe.map(kopie).join('<br>'):'<span class="hint">–</span>'}</td><td class="hint">${x.doku.map(referenz).join('<br>')}</td></tr>`).join('')+'</table></div>'}).join('');
+ document.querySelectorAll('[data-kopie]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.kopie);b.textContent=text('copied','kopiert')}catch(e){b.textContent=text('select_to_copy','bitte markieren')}setTimeout(()=>b.textContent=text('copy','kopieren'),1500)})}
+async function laden(){
+ const sprache=KCSprache.sprache();
+ try{
+  const antwort=await fetch('/api/werkzeuge?sprache='+encodeURIComponent(sprache),{cache:'no-store'});
+  if(!antwort.ok)throw new Error(String(antwort.status));
+  const daten=await antwort.json();
+  if(KCSprache.sprache()!==sprache)return;
+  D=daten;zeigen();
+ }catch(e){
+  if(KCSprache.sprache()!==sprache)return;
+  D=null;$('rezepte').textContent='';$('gruppen').textContent=text('load_failed','Die Werkzeugliste konnte nicht geladen werden.');
+ }
+}
+document.addEventListener('kc-sprache',laden);
+$('filter').oninput=zeigen;
+(async()=>{await KCSprache.bereitstellen().catch(()=>null);await laden();
+ const i=await (await fetch('/api/impressum',{cache:'no-store'})).json().catch(()=>({}));
+ $('impressum').innerHTML=[i.name&&'© '+esc(i.name),i.web&&`<a href="${esc(i.web)}">${esc(i.web)}</a>`,i.kontakt&&esc(i.kontakt)].filter(Boolean).join(' · ')})();
+</script>
+</body>
+</html>

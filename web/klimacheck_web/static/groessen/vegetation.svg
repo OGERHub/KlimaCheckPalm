@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220" font-family="system-ui,sans-serif" font-size="12" fill="#202d32">
+<title data-i18n="figure.vegetation.label_1">Vegetation malen (Stufe 1): Baumzellen und Hecke</title>
+<rect width="400" height="220" fill="#f6f9f9"/>
+<rect x="0" y="186" width="400" height="34" fill="#c9b79c"/>
+<g stroke="#dce4e5"><line x1="20" y1="186" x2="380" y2="186"/></g>
+<text x="20" y="20" font-weight="600" data-i18n="figure.vegetation.label_2">Baumzellen</text>
+<g fill="#2e7d32" fill-opacity="0.75"><rect x="20" y="40" width="30" height="90"/><rect x="50" y="40" width="30" height="90"/><rect x="80" y="40" width="30" height="90"/><rect x="110" y="40" width="30" height="90"/></g>
+<g fill="#6b4f3a"><rect x="76" y="130" width="8" height="56"/></g>
+<line x1="150" y1="40" x2="150" y2="186" stroke="#50666b" stroke-width="1.5"/><text x="156" y="44" font-size="11" data-i18n="figure.vegetation.label_3">Höhe</text>
+<line x1="150" y1="130" x2="162" y2="130" stroke="#50666b"/><text x="156" y="146" font-size="11" data-i18n="figure.vegetation.label_4">40 % der Höhe</text>
+<text x="12" y="206" fill="#fff" font-size="11" data-i18n="figure.vegetation.label_5">Blattdichte 1,0 m²/m³ über 40 %</text>
+<text x="230" y="20" font-weight="600" data-i18n="figure.vegetation.label_6">Hecke</text>
+<g fill="#6b8e23" fill-opacity="0.85"><rect x="230" y="136" width="30" height="50"/><rect x="260" y="136" width="30" height="50"/><rect x="290" y="136" width="30" height="50"/></g>
+<line x1="330" y1="136" x2="330" y2="186" stroke="#50666b" stroke-width="1.5"/><text x="336" y="164" font-size="11" data-i18n="figure.vegetation.label_3">Höhe</text>
+<text x="230" y="206" fill="#fff" font-size="11" data-i18n="figure.vegetation.label_7">2,0 m²/m³ ab Boden</text>
+<text x="230" y="56" font-size="11" fill="#50666b" data-i18n="figure.vegetation.label_8">Je Zelle dieselbe Blattdichte</text>
+<text x="230" y="72" font-size="11" fill="#50666b" data-i18n="figure.vegetation.label_9">(Annahmen der Altversion,</text>
+<text x="230" y="88" font-size="11" fill="#50666b" data-i18n="figure.vegetation.label_10">ohne Messgrundlage)</text>
+</svg>

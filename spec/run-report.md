@@ -1,0 +1,167 @@
+# Einzelbericht 1.1 – Schemaversionen 1 bis 4
+
+Der Bericht erzeugt Kennzahlen für vorhandene KlimaCheck-Jobs. Er speichert einen
+validierten JSON-Bericht und rendert Deutsch und Englisch aus derselben Datei.
+Schemaversion 1 enthält die Oberflächentemperatur. Schemaversion 2 ergänzt die
+mittlere Strahlungstemperatur und die Lufttemperatur in 2 m Höhe. Schemaversion 3
+ergänzt Θ, Wind und UTCI. Schemaversion 4 ergänzt die zweisprachige Laufmappe.
+Alle Fassungen lassen sich einlesen. [Vergleichsbericht](vergleichsbericht.md)
+
+## Datenvertrag
+
+- Das [JSON-Schema](run-report.schema.json) beschreibt die Struktur. Der Laufzeitvalidator
+  prüft zusätzlich die Zuordnung fehlender Werte zu ihren Grundcodes. Die Pflichtfelder
+  bleiben auch bei fehlenden Angaben vorhanden.
+- `schema_version` bezeichnet das Ausgabeformat. `report_version` bezeichnet die
+  Berichtsfassung für den Fall. Ein vorhandenes Quellrezept hat seine eigene Version.
+  `run.case` ist ein lesend abgebildeter Auszug aus dem Bauprotokoll. `run.case_recipe`
+  führt die Version und den Beleg des vorhandenen 1.0-Rezepts, das Antriebsverfahren,
+  das Zeitfenster und das Ausgabeprofil. Fehlt das Rezept, steht dort `null` und
+  `case_recipe_reason` nennt den Grund. Ein vorhandenes Rezept wird strukturell
+  geprüft. Ein im Bauprotokoll angegebener Rezepthash muss dazu passen.
+  [Fallrezept](fallrezept.md) · [Fall- und Rezeptzuordnungen](../docs/i18n/README.md)
+- Jede Größe unter `metrics.quantities` identifiziert die verwendete NetCDF-Datei,
+  die Variable, die Ausgabeart, den Höhenbezug und die Kernmaske. Jede Stichprobe
+  enthält ihren nullbasierten Ausgabeindex, die Zeit und die Kennzahlen der
+  gültigen Kernzellen. Kelvin wird in Grad Celsius umgerechnet. Maskierte,
+  nicht endliche und als Füllwert ausgeschlossene Zellen verlassen die Stichprobe.
+  Bei einer leeren Stichprobe steht `statistics` auf `null` und `statistics_reason`
+  begründet dies. `metrics.unavailable` begründet fehlende zusätzliche Größen.
+- `tsurf` stammt aus `tsurf*_xy`. `bio_mrt` verwendet `bio_mrt*_xy`, wenn die
+  PALM-Biometeorologie-Ausgabe vorhanden ist. Für den Oberflächenvorlauf liefert
+  `rtm_mrt` aus der 3D-Ausgabe die Strahlungstemperatur. Pro Rastersäule wird wie
+  im Ergebnisleser das Maximum der gültigen Strahlungsgitterzellen verwendet.
+  `ta2m` bezeichnet die LES-Lufttemperatur in 2 m Höhe aus `ta_2m*_xy`. Bei
+  vorhandener `av`-Datei verwendet der Bericht diese, andernfalls die `xy`-Datei.
+  Im Oberflächenmodus erhält `ta2m` den Grundcode `surface_mode_initial_profile`.
+  [Ergebnisleser](../web/klimacheck_web/ergebnisse.py) · [LES und Oberflächenmodus](../docs/palm/methode-les-tagesgang.md)
+- `theta`, `wind` und `utci` werden über denselben Leser wie die Ergebniskarte
+  (`ergebnisse.feld`) berechnet. `method` nennt den gewählten Weg:
+  geländefolgende Maskenausgabe, feste xy-Ebene, 2-m- und 10-m-Diagnosen oder
+  die Vorgaben des Oberflächenmodus. `inputs` belegt jede verwendete Variable mit
+  Datei, SHA-256 und gegebenenfalls Ebenenindex. Im Oberflächenmodus stammt der
+  Wind aus `antrieb.wind_10m` des Bauprotokolls. Fehlt der Eintrag, steht dort
+  `default_wind_10m` für den Ersatzwert des Ergebnislesers. `utci` trägt
+  `algorithm: klimacheck_komfort_utci`. Zeit und Mittelungsfenster stammen aus der
+  Zeitachse der Datei unter `output`.
+- `time_s` gibt die gespeicherte Modellzeit in Sekunden an. Die absolute
+  Zeitachse ist durch `axis_origin_utc` und `timestamp_utc` belegt. Die Zeitreferenz
+  des Bauprotokolls steht separat unter `run.case.origin_utc`. Die Ortszeit
+  folgt, soweit belegt, aus dem UTC-Versatz des Quellrezepts oder der Ortszeit
+  der Modellzeit null im Bauprotokoll. Für zusätzliche Ausgabeachsen wird dieser
+  Ortszeitanker über die UTC-Zeitstempel der jeweiligen Achsen übertragen.
+  Der Bericht erhält einen nachgewiesenen
+  numerischen Wert von `0.0`. Ein fehlender Zeitwert steht als `null` im
+  Feld und erhält einen feldbezogenen Grund unter `missing`.
+- Bei gemittelten Ausgaben enthält `averaging` Start und Ende in Modellsekunden
+  und den Dateibeleg. Vorrang haben explizite Zeitgrenzen aus dem NetCDF.
+  Andernfalls belegt `time_avg` der NetCDF-Ausgabe oder `averaging_interval` der
+  gespeicherten PALM-Namelist die nominelle Fensterdauer vor dem Ausgabezeitpunkt.
+  Bei fehlenden oder ungültigen Angaben begründet `averaging_reason` das fehlende
+  Fenster. PALM 25.10.1 (`d0c15822`), `netcdf_interface_mod.f90`, Abschnitt `xy`,
+  schreibt `time_avg` direkt aus der konfigurierten `averaging_interval`.
+  [Zeitangaben in der Anleitung](../docs/web/de/anleitung.md)
+- Originaldateien der Kennzahlen werden mit ihrem Pfad relativ zum Jobordner und
+  SHA-256 belegt. Die Laufmappe nennt zusätzlich den Bezug für relative Pfade
+  außerhalb des Jobordners. Die Erzeugung ermittelt diese Hashes vor dem Lesen
+  und prüft sie unmittelbar vor Ausgabe des Berichts erneut. Der Oberflächenmodus
+  erhält den Aussagegrenzencode `surface_mode_relative_only`.
+
+## Laufmappe
+
+`run_sheet` ist ab Schemaversion 4 Pflicht. Das Feld ergänzt den Bericht um die
+Eingaben, die Materialgrundlagen und eine Übersicht der Ausgaben.
+
+- `package` nennt den Standortpaketstand und die Belegart. Vorrang hat die beim
+  Fallbau abgelegte Paketkopie. Für historische Fälle kann die Prüfsumme aus
+  dem Fallrezept den Stand der `materialien.json` bestätigen. Sie gilt für diese
+  Datei. Eine Zuordnung nach Bauzeit ist eine Rekonstruktion. Kann kein Stand
+  zugeordnet werden, nennt der Bericht den Grund.
+- `weather` enthält den Antriebstyp und die vorhandenen Wetterparameter. Bei
+  Messreihen stehen dort auch Station, Zeitraum und die zugeordnete Herkunft,
+  soweit verfügbar. Die Zuordnung erfolgt über das gespeicherte Webprofil oder
+  einen eindeutigen Namen der Messreihe. Die Kopie der Messreihe im Job belegt
+  die verwendeten Werte. Übernommene Herkunftstexte und Paketnotizen erscheinen
+  in der Originalsprache.
+- `materials` enthält die Materialangaben des zugeordneten Paketstands und
+  gegebenenfalls ausgewiesene Referenzwerte aus dem Materialkatalog. Der
+  gespeicherte PALM-Treiber ist der Beleg für die verwendeten Modellwerte.
+- `output_files` listet die vorgefundenen NetCDF-Dateien. `archive_contents`
+  erklärt die Ablagestruktur. Welche Bestandteile tatsächlich abgelegt wurden,
+  steht im Ablagemanifest.
+- `sources` belegt die zusätzlich gelesenen Dateien mit SHA-256 und relativem
+  Pfad. `context` bestimmt den Bezugspunkt (`job`, `project_data` oder `repository`).
+
+Beide HTML-Fassungen lesen die Laufmappe aus dem gespeicherten JSON. Die
+Überschriften, Feldnamen, Einheitenanzeigen und Einordnungen stammen aus den
+Sprachkatalogen. Ein fehlender Schlüssel in DE oder EN bricht die Erzeugung ab.
+
+## Aufruf und Artefakte
+
+Aus der Repository-Wurzel:
+
+```bash
+PYTHONPATH=web python3 -m klimacheck_web.run_report <fall>
+```
+
+`--jobs` wählt die Jobwurzel, `--report-version` eine Berichtsfassung.
+`--output-dir <ziel>` setzt das Ziel für den Aufruf. Die Vorgabe ist `KC_REPORTS`,
+sonst `KC_DATEN/berichte/`.
+Das Ziel liegt außerhalb des Quelljobs. Der Aufruf erzeugt dort einen Ordner
+mit dem Stamm `<case_id>_report_v4_r1` sowie gleichnamige Dateien mit
+`.json`, `.de.html`, `.en.html` und `.sha256`. Die drei Inhalte werden in der
+Manifestdatei mit SHA-256 nachgewiesen. Beide HTML-Fassungen werden nach
+erneuter Validierung des gespeicherten JSON aus diesem erzeugt. Für alle in
+dieser Ausgabe verwendeten Schlüssel müssen DE und EN mit passenden
+Platzhaltern vollständig vorliegen. Das JSON-Schema schreibt
+`PYTHONPATH=web python3 -m klimacheck_web.report_data --write-schema` neu.
+
+## Bericht beim Ablegen
+
+Der gemeinsame Ablagebefehl für fertig markierte Einzel- und Batchläufe
+erzeugt und prüft den Einzelbericht in einem temporären Ergebnisordner. Die
+vier Paketdateien liegen unter `berichte/<berichtsstamm>/` im Ergebnisordner
+und stehen mit ihren SHA-256-Werten in `ablage.json`. Existiert bereits ein
+publiziertes Paket mit derselben Schemaversion, erhält die neu erzeugte
+Fassung die nächste Revisionsnummer.
+
+Der Ergebnisordner erscheint am Zielpfad erst mit dem geprüften Paket und
+dem Ablagemanifest. Bei einem Fehler in der Berichtserzeugung protokolliert
+der Ablagebefehl den Fehler und meldet einen Fehlerstatus. Der Lauf behält
+seinen Abschlussmarker `FERTIG`. Ein erneuter Aufruf kann die Ablage
+nachholen. Bereits abgelegte Läufe behalten ihren Archivstand.
+
+## Webabruf
+
+Die Laufliste und die Laufnotiz zeigen den Berichtslink, wenn ein vollständiges
+Berichtspaket oder ein älterer Laufbericht vorliegt. Der Webserver sucht im
+Ergebnisarchiv und im Publikationsordner `KC_REPORTS`, sonst
+`KC_DATEN/berichte/`. Je Fall gewinnt unter den vollständigen Paketen die
+höchste unterstützte Schemaversion und darin die höchste Berichtsfassung.
+Bei gleicher Fassung gilt das archivierte Paket. Beim Abruf prüft der Server
+das Paketmanifest sowie das JSON mit Fallkennung und Version.
+
+- `GET /api/lauf/bericht?fall=<fall>` öffnet die gespeicherte HTML-Fassung anhand
+  der Sprachwahl. `sprache=de` beziehungsweise `sprache=en` kann ausdrücklich
+  gewählt werden. Der HTTP-Kopf `Content-Language` nennt die gelieferte Sprache.
+- `datei=json` liefert das Berichts-JSON und `datei=sha256` das dazugehörige
+  Manifest. Dieselben Leserechte des Modelllaufs gelten für alle Dateien.
+- Steht nur ein 1.0-Bericht zur Verfügung, liefert die HTML-Route die vorhandene
+  deutsche Datei aus Job oder Archiv. Die Laufübersicht weist in diesem Fall auf
+  die deutsche Fassung hin.
+
+## Ergebnis-ZIP
+
+Beim Download abgelegter Ergebnisse enthält das ZIP das Einzelberichtspaket
+unter `<fall>/berichte/<berichtsstamm>/`. Enthalten sind das
+JSON, beide HTML-Fassungen und ihr SHA-256-Manifest. Vor dem Packen prüft der
+Server die Fallkennung, die Berichtsversion und die Prüfsummen der Dateien, die
+er ins ZIP schreibt.
+
+Das Ergebnisarchiv liefert die abgelegten Dateien und ihr Manifest
+`ablage.json`. Ein nachträglich publizierter Einzelbericht kann zusätzlich
+ins ZIP aufgenommen werden. Er ist über sein eigenes Manifest prüfbar.
+
+Die Prüfung `python3 -m unittest web.tests.test_run_report` deckt Schema,
+Berichtserzeugung, Zeitbezug, Originalprüfsummen und fehlende
+Sprachschlüssel ab. [Berichtstests](../web/tests/test_run_report.py)

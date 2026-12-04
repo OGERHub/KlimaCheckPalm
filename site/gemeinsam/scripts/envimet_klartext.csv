@@ -1,0 +1,46 @@
+Klasse,Kennung,Klartext
+PROFILE,0200BA,Basaltpflaster
+PROFILE,0200GS,Granitpflaster (Einzelsteine)
+PROFILE,0200KG,Klinkerpflaster gelb
+PROFILE,0200LG,heller loser Schotter/Kies
+PROFILE,0200LO,Lehmboden
+PROFILE,0200PE,durchlässiges Parkplatzpflaster
+PROFILE,0200PG,Betonpflaster grau
+PROFILE,0200PL,Betonpflaster hell
+PROFILE,0200PP,"Betonbelag, verschmutzt"
+PROFILE,0200SL,sandiger Lehm
+PROFILE,0200ST,Asphaltstraße
+PROFILE,0200U3,"Natursteinpflaster rot, versiegelt"
+PROFILE,0200U4,wassergebundene Decke
+PROFILE,0200U5,dunkler Basaltsplitt
+PROFILE,0200U7,Betonpflaster grau mit Splitt
+PROFILE,0200WD,Holzdielen
+PROFILE,0200SD,Sandboden
+PROFILE,0200WW,Wasser
+PROFILE,0201GR,Kies
+PROFILE,0201KR,Kunstrasen
+PROFILE,0201TT,Tartan
+PLANT,0200IV,Efeu
+PLANT,0200LG,Luzerne 18 cm
+PLANT,0200U2,hohe Stauden und Gräser
+PLANT,0200U3,niedrige Stauden und Gräser
+PLANT,0200XX,Gras 25 cm
+PLANT,0200XY,Gras 50 cm
+PLANT,0200YS,lockeres Gras 25 cm
+WALL,0200G1,Wärmeschutzglas
+WALL,0200G2,Plexiglas
+WALL,0200ST,Stahl
+WALL,020ABD,"Flachdach Bitumen dunkel, gedämmt"
+WALL,020PVC,"Flachdach PVC, gedämmt"
+WALL,020RBS,"Metalldach Stahl hell, gedämmt"
+WALL,020RCE,"Dach Faserzement, gedämmt"
+WALL,020RDS,"Stahlblechdach dunkel, gedämmt"
+WALL,020RFG,"Flachdach grau, gedämmt"
+WALL,020RFW,"Flachdach weiß, gedämmt"
+WALL,020RRS,"Metalldach Rohstahl, gedämmt"
+WALL,020RTD,Dachziegel dunkel
+WALL,020RTS,Schieferdach
+WALL,020RTT,Dachziegel Terrakotta
+WALL,02KB20,"Backstein, 20 % Fenster"
+WALL,02KSDA,Flachdach Schule/Büro
+WALL,02KSWA,Außenwand Schule/Büro (WDVS)

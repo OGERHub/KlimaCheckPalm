@@ -1,0 +1,175 @@
+# Standortpaket – Entwurf 0.1
+
+Stand 2026-11-12, Entwurf. Das Standortpaket ist die einzige Schnittstelle zwischen
+Strang B (`site/`) und Strang A (`core/`). Es enthält genau das, was die Physik
+braucht (Ausbauliste, Abschnitt „Datenbedarf an Strang B“).
+
+## Aufbau
+
+Ein Ordner je Standort. In Stufe 1 wird der Vertrag zuerst an kleinen deklarierten
+Prüfpaketen und anschließend an einem realen Export angewendet. Der bestehende
+Importer darf diesen Export liefern; ein CityGML-Refactoring ist keine Vorbedingung:
+
+| Datei | Inhalt | Pflicht |
+| --- | --- | --- |
+| `paket.json` | Kopfdaten: Name, Breite, Länge, Zeitzone, CRS (EPSG-Code), Rasterursprung, Zellgröße in m, Spalten, Zeilen, Nordrichtung, dynamische Gebietsmaske, Kontextumfang, Erstellungsdatum, Quellen | ja |
+| `dynamik_maske.tif` | Aktive dynamische Flächen des Rasters; alternativ explizite vollständige Rasterausdehnung in paket.json | bedingt |
+| `gebaeude_hoehe_m.tif` | Gebäudehöhe über Grund, 0 = kein Gebäude | ja |
+| `boden_code.tif` | Bodenmaterial als Code des Materialkatalogs oder als Paket-Code aus `materialien.json` (ab 101; über 255 als uint16) | ja |
+| `herkunft.tif` | Je Zelle: 1 geprüft, 2 automatisch, 3 Fallback | ja |
+| `gebaeude.gpkg` | Grundrisse mit Dach- und Fassadenklasse (Ziegel, Beton, Lehm, Glas; gedämmt ja/nein) und Herkunft | ja |
+| `baeume.gpkg` | Punkte: Höhe, Kronenansatz, Kronenradius in m, Dichteklasse oder Art, Herkunft | ja (darf leer sein) |
+| `gelaende_m.tif` | Geländehöhe | nein |
+| `veg_typ.tif`, `veg_hoehe_m.tif` | Zellvegetation (Stufe 1): 0 keine, 1 Baum, 2 Hecke, 3 Bestand (Gehölzfläche); Höhe in m | nein (nur gemeinsam) |
+| `veg_lad.tif` | Hecken (veg_typ 2): LAD in m²/m³, konstant bis veg_hoehe; 0 = Vorgabe | nein |
+| `veg_lai.tif` | Bestände (veg_typ 3): LAI in m²/m², Profil nach palm_csd (Markkanen et al. 2003); Pflicht bei veg_typ 3 | bedingt |
+| `pflanzen.json` | PALM-Bäume (Stufe 3): `{"pflanzen": [{"gattung", "x", "y", optional "hoehe", "kronendurchmesser", "stammdurchmesser", "lai", "form", "herkunft"}]}`, Gattung wie palm_csd `tree_defaults.csv` | nein |
+| `gebaeude_typ.tif` | PALM `building_type` je Zelle; sonst Vorgabe des Materialkatalogs | nein |
+| `materialien.json` | Paket-eigene Materialsätze, z. B. aus einem ENVI-met-Modell: `{"boden": {code: satz}, "gebaeude": {code: satz}}` (Aufbau unten) | nein |
+| `wand_code.tif`, `dach_code.tif` | Gebäudezellen: Code aus `materialien.json` „gebaeude“ für Wand bzw. Dach; 0 = Katalogvorgabe | nein |
+| `gruen_eg.tif`, `gruen_og.tif`, `gruen_dach.tif`, `gruen_dach_art.tif` | Gebäudebegrünung je Gebäudezelle: Anteil 0–1 der Wand (Erdgeschoss, Obergeschosse) bzw. des Dachs; Dachart 2 extensiv, 1 intensiv (PALM `green_type_roof`) | nein |
+| `wetter.epw` oder `wetter_try.dat` | Stündlicher Antrieb | nein (sonst vollständig deklariertes synthetisches Szenario) |
+| `initialisierung.json` | Anfangstemperaturen, Wasserzustände und Vorlaufregeln für die dynamische Simulation | nein (für dynamischen Lauf explizite Initialisierungsregel erforderlich) |
+| `auswertung.json` | Positionen, Auswertehöhen, Orientierung und Körperparameter | nein (Auswertekonfiguration im Lauf explizit führen) |
+| `windpaket.json` | Optionale diagnostische Windraster, etwa aus URock, mit Zeit-/Höhenbezug und Quellstand | nein |
+
+Alle Raster haben dasselbe georeferenzierte Kontextgitter. Das Gitter darf gedreht sein:
+`drehung_grad` in `paket.json` ist die Drehung von Modellnord gegen Gitternord des CRS im
+Uhrzeigersinn (wie PALM `rotation_angle`); die Raster tragen dann eine gedrehte
+Affintransformation, Zeile 0 ist der Modell-Nordrand. Koordinaten in `pflanzen.json` und
+`baeume.gpkg` sind Weltkoordinaten im Paket-CRS.
+
+Für rein synthetische Szenen kennzeichnet der optionale Schlüssel `"lage_synthetisch": true`
+in `paket.json` eine fiktive Verortung. Rastertransformation und Ortsparameter bleiben für
+die Modellrechnung verfügbar. Die Weboberfläche ruft für diese Pakete keine amtlichen Luftbilder ab.
+
+**Paket-Materialsätze** (`materialien.json`): Codes dürfen den Katalog nicht überschneiden.
+Bodensatz: `art` (`pavement`, `vegetation`, `water`), `herkunft`, optional `albedo` (fehlt oder
+null = Vorgabe des Basistyps), `emissivity`, `z0` (null = PALM-Vorgabe des Basistyps; der ENVI-met-Adapter setzt immer null; `emissivity` null ebenso, beim Adapter für Wasser und bewachsene Flächen), Basistyp (`pavement_type`, `vegetation_type`,
+`water_type`, `soil_type`), bei Vegetation optional `lai`; außer bei Wasser `schichten` mit genau
+8 Einträgen in PALM-Bodenschichten (`dz_soil_default`), je Schicht `art` `pavement` mit
+`lambda_h` [W/(m·K)] und `rho_c` [J/(m³·K)] oder `soil` mit den van-Genuchten-Größen von PALM
+`soil_pars`. Gebäudesatz: `schichten` (4, außen → innen, je `dicke` [m], `lambda`, `rho_c`),
+`albedo`, `emissivity`, `z0` (ENVI-met-Adapter: PALMs 0,001 m), `fenster` (Anteil 0–1), optional `fenster_palm_vorgabe` (true: Fensterflächen bekommen Schichten, Optik und Transmissivität des PALM-`building_type`; dann keine Fensterwerte im Satz), optional `transmissivitaet`, `herkunft`.
+ Eine Maske bzw.
+explizite Ausdehnung kennzeichnet das dynamische Gebiet. Gebäude/Bäume im
+äußeren Kontext bleiben Strahlungsgeometrie, ohne zwingend dynamische
+Materialsäulen zu erhalten. Kontextumfang und benötigte Strahlungsreichweite
+werden getrennt geführt; eine Randzonenbreite allein beschreibt diese nicht.
+Eine spätere gröbere Kontextdarstellung benötigt einen eigenen Rastervertrag.
+
+## Vegetation in Bearbeitungsstufen
+
+Vegetation kann in drei Stufen beschrieben werden, die sich in einem Standort mischen
+lassen: Zellvegetation (Pinsel, Legacy-Logik), Parameterbaum (`baeume.gpkg`) und
+PALM-Baum (`pflanzen.json`; Gattung und Maße, Erzeugung durch den Baumgenerator von
+palm_csd). Das Format ist von PALM unabhängig; die Übersetzung in die LAD- und
+BAD-Felder des statischen Treibers macht allein der Adapter
+`core/klimacheck_core/vegetation.py` (`lad_bad_feld`). Weitere Stufen oder
+Ziele (anderes Modell) brauchen nur einen weiteren Adapter.
+
+<a id="aufgeloeste-kronenvolumen"></a>
+
+### Aufgelöste Kronenvolumen
+
+Ein Paket kann `kronen_lad.tif` und optional `kronen_bad.tif` liefern. Beide
+GeoTIFFs verwenden CRS, Ursprung, Rasterweite und Drehung des Standortpakets.
+Die Bänder enthalten Zellmittel der Blattflächendichte bzw. basalen Flächendichte
+in m²/m³, vom Boden aufwärts. Null ist eine leere Zelle. Alle Werte müssen
+endlich und nichtnegativ sein. NoData ist für diese Dateien unzulässig.
+`paket.json` gibt in `kronen_dz_m` die Schichtdicke in Metern an. Band 1 beginnt
+an der lokalen Geländeoberkante. Für PALM muss die Schichtdicke dem Modell-dz
+entsprechen. Der Adapter verschiebt die Schichten auf das Modellgitter über
+dem tiefsten Gelände und erhält die integrierte Fläche jeder Säule.
+
+Das gelieferte Volumen bestimmt die Vegetation des Szenarios. `veg_typ` und
+`veg_hoehe_m` können denselben Bestand für die Karte beschreiben.
+Einzelbaumgeneratoren verwenden eigene Szenarien. Eine Maßnahme, die die
+Vegetation geometrisch ändert, braucht ein neues Volumen. Die GeoTIFFs gehen
+in die Fallrezept-Prüfsummen ein. Der NetCDF-Domainexport umfasst die Volumen
+und der GeoPackage-Export die zweidimensionalen Kartenlayer.
+
+Der PALM-Static-Driver kennzeichnet diesen Höhenbezug mit
+`lad_vertical_reference = "model_grid"`. Für LES mit Gelände benötigt
+PALM-meteo den dazugehörigen KlimaCheck-Installationspatch. Er berücksichtigt
+die Geländehöhe bei der Bestimmung der Kronenoberkante genau einmal.
+
+## Regeln
+
+- Keine erfundenen Werte: Was unbekannt ist, wird als Fallback markiert oder fehlt.
+- Bäume ohne Maße werden nicht mit Standardkronen aufgefüllt, sondern gemeldet.
+- Der Materialkatalog (Codes, Albedo, Emissionsgrad, Schichtaufbau, z0, z0h,
+  Verdunstungsklasse) liegt in `core/` und ist versioniert; `paket.json` nennt die
+  Katalogversion.
+
+## Getrennte Zuständigkeiten
+
+Standortdaten, meteorologischer Antrieb, physikalische Initialisierung und
+Auswertegeometrie haben getrennte Verträge. Sie werden im Lauf zusammengeführt;
+kein einzelner Wettereinleser verwaltet all diese Aufgaben. Siehe
+Modellziel (internes Archiv).
+Temperatur-/Wasserzustände, Windübertragung, Außenrandwerte und Cache-Regeln
+richten sich nach dem [physikalischen Zustandsvertrag](physikalischer-zustandsvertrag.md).
+
+**Standort und Materialien:** `paket.json` führt `schema_version` und den
+Bezug absoluter Höhen. Gebäudehöhen über Grund bleiben von Geländehöhen
+getrennt. Materialien enthalten Schichten, optische/thermische Werte,
+Rauigkeits-/Verdunstungsklasse und Herkunft. Niedrige Vegetation gehört zum
+Boden-/Materialmodell; sie wird nicht als zusätzliches Kronenvolumen verlangt.
+Eigenschaftsbezogene Quellen, Unsicherheiten und Überschreibungen bleiben
+möglich. Ein geprüfter Grundriss macht seine Materialannahme nicht zur Messung.
+
+**Meteorologie:** Quelldatei, Zeitzone/UTC-Versatz, Intervalllänge,
+Stundenbeginn/-ende, Strahlungsgrößen samt Einheiten, Wind- und
+Temperaturmesshöhe führen.
+Druck, Richtung und Niederschlag sind entsprechend den aktivierten Verfahren
+verfügbar. Der Adapter liest/konvertiert Wetterwerte; er erzeugt keine
+Bodentemperaturprofile, Wasserspeicher oder Beobachterpositionen. Ein
+synthetisches Prüfszenario definiert seine benötigten Größen ausdrücklich;
+die Bezeichnung „Clear-Sky“ allein genügt dafür nicht.
+
+**Initialisierung:** `initialisierung.json` oder die explizite
+Initialisierungskonfiguration des dynamischen Laufs beschreibt Temperaturprofile,
+Wasserzustände, Tiefen-/Innenrandwerte und Vorlauf. Das ist eine Aufgabe von
+`initialization` und `model` in Stufe 4. Der frühe technische Durchlauf darf
+vorgegebene Oberflächen-/Blatttemperaturen verwenden und kennzeichnet sie als
+Randbedingungen, nicht als berechnete Temperaturprognose.
+Für den dynamischen Basismodus gehören Schichttemperaturen, Film- und
+Bodenspeicher, Boden-Tiefenrand sowie Gebäude-Innentemperatur und innerer
+Übergangskoeffizient dazu. Blatttemperaturen folgen dann `T_leaf = T_air`.
+Thermisch nicht gelöste Kontextflächen benötigen eine Temperaturregel,
+beispielsweise die ausdrücklich bezeichnete Näherung `T_context = T_air`.
+
+**Auswertegeometrie:** `auswertung.json` oder die Laufkonfiguration nennt
+Position, Höhe über Grund, Orientierung und Empfängertyp. Boden, Fassaden und
+Personen nutzen dieselbe Strahlungsbasis, benötigen aber ihre jeweiligen
+Flächennormalen, Absorptions-/Emissionswerte bzw. Körperprojektionen. Diese
+Angaben werden in `receivers` verarbeitet und nicht aus der Wetterdatei abgeleitet.
+
+**Optionale Windfelder:** `windpaket.json` nennt Quelle/Version, Raster,
+Windgeschwindigkeit oder Komponenten, Bezugshöhe, Referenzwind und Zeit bzw.
+stationären Windfall. Rasterpfade und NoData gehören dazu. Ein reines
+Geschwindigkeitsraster liefert noch keine Advektionsrichtung. Für gemeinsame
+Auswertung müssen Wind- und Tmrt-Raster deckungsgleich bzw. ausdrücklich
+angeglichen sein. PET-Windhöhe und UTCI-10-m-Bezug bleiben getrennt.
+Vorgegebener Referenzwind genügt für die erste Komfort-/Ist-/Plan-Anwendung;
+URock ist optional und kein Pflichtteil des Minimalstandorts.
+
+Das Schema wird in Stufe 1 implementiert. Zustands-, Empfänger- und Winddaten
+werden für die tatsächlich aktivierten Rechnungen geprüft; optionale spätere
+Varianten sind keine pauschalen Bedingungen für den ersten Wetter-/Standortimport.
+
+## Offen
+
+- Konkrete TRY-Variante und Feldbelegung des DWD; Zeitkonvention entsprechend
+  den Quelldaten implementieren, nicht implizit die Rechnerzeitzone verwenden
+- Darstellung von Dachformen: mittlere Höhe je Zelle oder Traufe und First
+- Standortabhängigen Kontextbedarf anhand von Hindernissen, Sonnenständen
+  und Konvergenz prüfen; keine pauschale Mindestbreite als Ersatz dafür
+- Maschinenlesbare Schemas und Exportadapter für Standort-, Wetter- und Windpaket.
+  Erledigt: Kopfdaten-Schema [standortpaket.schema.json](standortpaket.schema.json)
+  und Adapter zum PALM-Static-Driver (`core/klimacheck_core/palm_treiber.py`).
+  Erster Export aus `site/`: `site/gemeinsam/scripts/standortpaket_exportieren.py` (Aufruf `site/standort.sh <ordner> export`)
+  (Helios, `dynamik_ausdehnung` halboffen [z0, z1, s0, s1], Zeile 0 = Norden;
+  `breite`/`laenge` = Südwestecke des Rasters).
+  Offen: Wetter- und Windpaket. Die Standortskripte liegen gemeinsam in `site/gemeinsam/scripts` (B1 erledigt).
