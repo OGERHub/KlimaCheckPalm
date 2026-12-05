@@ -463,26 +463,13 @@ Ein passender Modelllageplan lässt sich über **Overlay wählen** als GeoTIFF h
 Nur Standorte im Datenordner (`projekte/<p>/`) haben Pläne. Passpunkte im Browser setzen geht nicht; dafür
 bleibt QGIS das Werkzeug.
 
-### Planungsschatten und Sonnenstunden (sofort, ohne Simulation)
+### Schatten und Sonnenstunden
 
-Unter „Ansicht“ → „Planungsschatten“ zeigt die Bearbeitungskarte den Schattenwurf des
-aktuellen Bearbeitungsstands, ohne PALM-Lauf. Das ist eine eigene geometrische Vorschau zum
-Planen, kein Ergebnis: PALM rechnet Strahlung und Verschattung im Lauf selbst.
-
-- **Schattenwurf zur Uhrzeit:** Uhrzeit mit dem Schieber wählen oder **Abspielen** für den
-  Tagesgang. Dunkel ist Schatten; Gebäude schatten ganz ab, Kronen teilweise nach ihrer
-  Blattdichte. Der Pfeil oben rechts zeigt zur Sonne, die Legende nennt Höhe und Richtung.
-  Jedes Bild wird gerechnet, bis es fertig ist; neben der Uhr steht „rechnet …“ und, falls das
-  gezeigte Bild zu einer anderen Uhrzeit gehört, dessen Uhrzeit. Abspielen geht erst nach dem
-  fertigen Bild weiter und überspringt die Nachtstunden. Fertige Bilder hält der Server vor, bis
-  sich der Bearbeitungsstand ändert.
-- **Sonnenstunden am Tag:** Stunden direkter Sonne je Zelle am Tag aus „Simulation“.
-
-Jede Maßnahme (Baum, Hecke, PALM-Baum) ändert den Schatten sofort. Verfahren: Strahl je Zelle zur
-Sonne, Gebäude undurchsichtig, Kronen nach Beer-Lambert mit dem Extinktionskoeffizienten 0,6 aus
-PALMs Strahlungsmodell und derselben Blattflächendichte wie im PALM-Treiber; Sonnenstand mit der
-PALM-Formel (`core/klimacheck_core/schatten.py`). Grenzen: nur das gezeigte Gebiet (Gebäude
-außerhalb fehlen), wolkenlos, keine diffuse Strahlung und keine Reflexion.
+Schatten und Sonnenstunden kommen aus dem PALM-Lauf, nicht aus einer eigenen Rechnung der Oberfläche
+(Festlegung 05.12.2026, [DECISIONS](../../../DECISIONS.md)). Sie stehen nach dem Lauf unter **Ergebnisse** als
+**Direkte Sonnenstrahlung (W/m²)**, **Direkte Sonne (%)** und **Sonnenstunden (h)**; Herkunft und Grenzen in
+der [Tabelle der Ergebnisgrößen](#laden-und-vergleichen). Dafür braucht der Fall die Ausgabe
+`rtm_rad_inswdir_up`; Fallrezepte ab `8de62fd` schreiben sie.
 
 ## 7. Wetter (Meteo-Profil)
 
@@ -1166,13 +1153,20 @@ Beim Wechsel der Simulation springt der Zeitregler auf die Ausgabe nächst 15 Uh
 | T_mrt, UTCI PALM-BIO Mittel | BIO aus gemittelten Eingängen | nur LES, ruhiger als Momentanwerte |
 | Direkte Sonnenstrahlung (W/m²) | Strahlungsmodell, `rtm_rad_inswdir_up` (3D-Ausgabe) | direkte Sonne auf Boden und Dächer in beiden Modi; 0 W/m² im Gebäudeschatten, Teilschatten unter Baumkronen (LAD); Fälle nach `8de62fd` |
 | Direkte Sonne (%) | aus `rtm_rad_inswdir_up`, geteilt durch das unverschattete Gebietsmaximum desselben Zeitschritts | 0 % im vollen Schatten, 100 % auf unverschatteter waagerechter Fläche, nachts 0 % |
-| Sonnenstunden (h) | aus `rtm_rad_inswdir_up` und PALM-Sonnenhöhe über das Lauffenster (höchstens 24 h) | Summe der Intervalle mit Sonnenhöhe ≥ 3° und DNI = Wert / sin(Sonnenhöhe) > 120 W/m² (WMO); im Tagesgang an Messpunkten kumulativ |
+| Sonnenstunden (h) | aus `rtm_rad_inswdir_up` und PALM-Sonnenhöhe über das Lauffenster (höchstens 24 h) | Summe der Intervalle mit Sonnenhöhe ≥ 3° und DNI = Wert / sin(Sonnenhöhe) > 120 W/m² ([WMO](../../literatur/literatur.md#wmo_wmdr_sunshine); die 3°-Grenze ist eine Annahme); im Tagesgang an Messpunkten kumulativ. Gezählt wird der Momentanwert je Ausgabezeit mal Ausgabeintervall: Jeder Wechsel Sonne/Schatten ist um bis zu ein halbes Intervall unsicher. In der LES nur das Lauffenster (z. B. 9–18 Uhr), nicht der ganze Tag |
 
 **Vergleich:** Differenz Fall − Vergleich zur **gleichen Ortszeit**, blau negativ, rot positiv.
 Fehlt dem Vergleich das 30-min-Mittel (Oberflächenmodus), nehmen Karten und Tagesgang dort den
 Momentanwert; fehlt die Größe ganz, zeigt der Tagesgang die Simulation ohne Vergleich und sagt es.
 Die Oberfläche warnt, wenn Modus, Meteo-Profil oder h_max der beiden Fälle verschieden sind;
 dann enthält die Differenz mehr als die Wirkung der Maßnahmen.
+
+**Vorzeichen und Zeitpaare in Karte und Bericht sind verschieden.** Karten und Tagesgang zeigen
+Fall − Vergleich bzw. Variante − Basis: Ist die Basis der Ist-Zustand, erscheint eine Abkühlung durch die
+Maßnahme blau (negativ). Der Vergleichsbericht (`klimacheck_web.bericht … --vergleich`) rechnet dagegen
+**Ist − Soll** (DECISIONS 02.12.2026); dieselbe Abkühlung steht dort positiv. Karten paaren die Ausgaben
+nach gleicher Ortszeit, der Bericht nach Ausgabeindex und nennt beide Ortszeiten. Bei Läufen mit gleichem
+Ausgabeplan ergeben beide Wege dieselben Paare.
 
 Turbulenz macht Momentanwerte einzelner Zellen unruhig. Zwei LES-Läufe derselben Szene
 weichen schon voneinander ab (vorläufige Abschätzung aus einem Laufpaar in der Methode); eine

@@ -42,6 +42,10 @@ class Ablage(unittest.TestCase):
         for f in ("validation/palm/burntest/stufe_d.sh", "site/projekt_neu.sh"):
             self.assertIn(f"${{KC_PALM_ARBEIT:-$HOME/{v}}}", (REPO / f).read_text(encoding="utf-8"), f)
         self.assertIn('KC_PALM_ARBEIT="${KC_PALM_ARBEIT:-$KC_DEV/_palm_runs}"', (REPO / "install/lib.sh").read_text())
+        # web/starten.sh: Jobordner folgt dem Arbeitsordner wie ablage.jobs() (Prüfbericht 14.11.2026, E10)
+        st = (REPO / "web/starten.sh").read_text(encoding="utf-8")
+        self.assertIn("KC_JOBS=${KC_JOBS:-$KC_PALM_ARBEIT/JOBS}", st)
+        self.assertLess(st.index("export KC_PALM_ARBEIT="), st.index("export KC_JOBS="))
 
 
 if __name__ == "__main__":

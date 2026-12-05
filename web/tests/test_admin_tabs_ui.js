@@ -107,7 +107,7 @@ async function zugangsanzeige(){
  console.log('Zugangsverwaltung: Zugriffsmodus, Eigentumshinweis, Startprojekt und Speichern geprüft.');
 
  const [login,profil,bereich,observer,guest,create]=feld('za_neu').children;
- assert.equal(login.placeholder,'new username, e.g. eschick');
+ assert.equal(login.placeholder,'new username, e.g. mmuster');
  assert.equal(profil.children[0].text,'Open');assert.equal(profil.value,'offen');
  assert.equal(bereich.children[0].text,'General');assert.equal(bereich.value,'haupt');
  assert.equal(observer.children[0]['aria-label'],'Observer');assert.equal(guest.children[1],' Guest (read-only)');assert.equal(create.textContent,'Create account');

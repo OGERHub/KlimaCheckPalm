@@ -686,6 +686,16 @@ class Ergebnis(unittest.TestCase):
             sh2, _ = ergebnisse.feld(job2, "g", "sun_hours", -1)
             self.assertTrue(np.allclose(sh2, 0.0))
 
+            # Ohne geografische Lage keine stille Ersatzlage, sondern eine Meldung
+            from klimacheck_core.meldungen import Meldung
+            fj = json.loads((job2 / "g_fall.json").read_text(encoding="utf-8"))
+            fj.pop("origin_lat"); fj.pop("origin_lon")
+            (job2 / "g_fall.json").write_text(json.dumps(fj), encoding="utf-8")
+            ergebnisse._SONNEN_CACHE.clear()
+            with self.assertRaises(Meldung) as m:
+                ergebnisse.sonnenstunden_daten(job2, "g")
+            self.assertEqual(m.exception.code, "msg.results.missing_origin_location")
+
     def test_bodentemperatur_nach_tiefe(self):
         """3D-Ausgabe t_soil: Tiefe aus zs_3d (= -zs), Kern und Kartenorientierung, Füllwerte, Flächenmittel."""
         from netCDF4 import Dataset

@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 1254d84330d17d798622aab6f8c97fadac83ec140809edef5e129b9c5aae974c -->
+<!-- source-sha256: 8df595fc56860c098113e14ed117f18c67e5f7d4d0e5943d311bd8794aa02457 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 5 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -449,24 +449,13 @@ Use **Choose overlay** to upload and display a GeoTIFF plan aligned with the mod
 
 Plan overlays are available for sites in the data directory (`projekte/<p>/`). Place control points in QGIS.
 
-### Planning shade and sun hours (instant, without running a simulation)
+### Shade and sun hours
 
-In **View** → **Planning shade**, the editing map shows shade for the current scenario without running PALM.
-This is KlimaCheck's own geometric preview for planning, not a result. PALM computes radiation and shading itself during a run.
-
-- **Shadow cast at selected time.** Move the time slider, or use **Play** to see the daily cycle. Darker
-  colours show shade. Buildings cast full shade. Tree crowns cast partial shade according to leaf area
-  density. The arrow at top right points towards the sun. The legend gives its elevation and direction.
-  Each image is computed until it is finished. Next to the clock, “computing …” appears, and if the image shown
-  belongs to another time, that time is given. **Play** moves on only after the finished image and skips the night
-  hours. The server keeps finished images until the scenario changes.
-- **Sun hours over the day.** Shows the hours of direct sunlight in each cell on the date selected under **Simulation**.
-
-Interventions such as trees, hedges and PALM trees change the shade immediately. Each cell casts a ray towards
-the sun. Buildings are opaque. Tree crowns follow Beer–Lambert with an extinction coefficient of 0.6 from PALM’s
-radiation model and the same leaf area density as in the PALM driver. The sun position uses the PALM formula
-(`core/klimacheck_core/schatten.py`). The approximation covers the displayed area and assumes a clear sky.
-It excludes buildings outside the area, diffuse radiation and reflections.
+Shade and sun hours come from the PALM run, not from a separate calculation in the interface
+(decision of 5 December 2026, [DECISIONS](../../../DECISIONS.md)). After the run they appear under **Results** as
+**Direct solar radiation (W/m²)**, **Direct sun (%)** and **Sunshine duration (h)**. Origin and limits are listed in the
+[table of result quantities](#loading-and-comparing). The case needs the output
+`rtm_rad_inswdir_up`; case recipes from `8de62fd` onwards write it.
 
 ## 7. Weather profiles
 
@@ -1108,13 +1097,20 @@ When changing simulation, the slider selects the output nearest 15:00 local time
 | T_mrt, PALM-BIO UTCI mean | BIO from averaged inputs | LES only, smoother than instantaneous data |
 | Direct solar radiation (W/m²) | Radiation model, `rtm_rad_inswdir_up` (3D output) | Direct sun on ground and roofs in both modes; 0 W/m² in building shade, partial shade beneath tree crowns (LAD); cases built after `8de62fd` |
 | Direct sun (%) | From `rtm_rad_inswdir_up`, divided by the unshaded domain maximum at the same time step | 0% in full shade, 100% on an unshaded horizontal surface, 0% at night |
-| Sunshine duration (h) | From `rtm_rad_inswdir_up` and PALM solar elevation over the simulated window (at most 24 h) | Sum of intervals with solar elevation ≥ 3° and DNI = value / sin(solar elevation) > 120 W/m² (WMO); cumulative in the daily cycle at measurement points |
+| Sunshine duration (h) | From `rtm_rad_inswdir_up` and PALM solar elevation over the simulated window (at most 24 h) | Sum of intervals with solar elevation ≥ 3° and DNI = value / sin(solar elevation) > 120 W/m² ([WMO](../../literatur/literatur.md#wmo_wmdr_sunshine); the 3° limit is an assumption); cumulative in the daily cycle at measurement points. Each output time counts its instantaneous value times the output interval, so each change between sun and shade is uncertain by up to half an interval. In LES only the simulated window (e.g. 9–18 h) is covered, not the whole day |
 
 **Comparison:** The difference is case − comparison at the **same local time**, blue negative and
 red positive. If the comparison lacks a 30-minute mean (surface mode), the maps and daily cycle use
 its instantaneous value. If the quantity is absent, the daily cycle shows the selected run alone,
 with a note. The interface warns when the cases differ in mode, weather profile or h_max. Then the
 difference reflects these factors as well as the intervention.
+
+**Signs and time pairs differ between map and report.** Maps and the daily cycle show case − comparison
+or variant − baseline. If the baseline is the current state, cooling from the intervention appears blue
+(negative). The comparison report (`klimacheck_web.bericht … --vergleich`) computes **baseline minus plan**
+instead (DECISIONS, 2 December 2026), so the same cooling is positive there. Maps pair outputs by the same
+local time, the report pairs them by output index and lists both local times. Runs with the same output
+schedule give the same pairs either way.
 
 Turbulence makes instantaneous values fluctuate in individual cells. Even two LES simulations of
 the same scene differ (the methods document contains a provisional estimate from one pair of runs).

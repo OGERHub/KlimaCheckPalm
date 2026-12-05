@@ -108,7 +108,7 @@
     15
    ],
    "differenz": 5,
-   "erklaerung": "Summe der Stunden im Lauf (höchstens ein 24-Stunden-Tag), in denen die direkte Strahlung senkrecht zur Sonne 120 W/m² überschreitet (WMO-Definition, ab 3° Sonnenhöhe).",
+   "erklaerung": "Summe der Stunden im Lauf (höchstens ein 24-Stunden-Tag), in denen die direkte Strahlung senkrecht zur Sonne 120 W/m² überschreitet (Schwelle nach WMO; unter 3° Sonnenhöhe zählt keine Sonne). Gezählt wird je Ausgabezeit; ein Wechsel Sonne/Schatten ist um bis zu ein halbes Ausgabeintervall unsicher. In der LES nur das Lauffenster.",
    "thema": "sonne"
   },
   "tsurf": {

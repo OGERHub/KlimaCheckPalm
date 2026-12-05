@@ -326,6 +326,13 @@ def lade_paket(ordner: str | Path) -> Standort:
                     kronen_dz_m=kopf.get("kronen_dz_m"), gelaende_ursprung_m_nhn=kopf.get("gelaende_ursprung_m_nhn"), **volumen, **gr)
 
 
+def optionale_paketdateien() -> set[str]:
+    """Dateien, die schreibe_paket nur schreibt, wenn der Standort sie hat."""
+    return ({"gelaende_m.tif", "veg_typ.tif", "veg_hoehe_m.tif", "gebaeude_typ.tif", "materialien.json",
+             "pflanzen.json", "baeume.gpkg"} | {f"{n}.tif" for n in GRUEN} | {f"{n}.tif" for n in PAKET_RASTER}
+            | set(kronenvolumen.RASTER.values()))
+
+
 def schreibe_paket(s: Standort, ordner: str | Path, kopf_extra: dict | None = None,
                    quellen: list[dict] | None = None) -> Path:
     """Standort als Standortpaket schreiben (braucht rasterio). Gegenstück zu lade_paket."""
@@ -383,6 +390,13 @@ def schreibe_paket(s: Standort, ordner: str | Path, kopf_extra: dict | None = No
                           "herkunft": [b.herkunft for b in s.baeume]},
                          geometry=[Point(b.x, b.y) for b in s.baeume], crs=f"EPSG:{s.epsg}"
                          ).to_file(o / "baeume.gpkg", driver="GPKG")
+    # Optionale Dateien eines früheren Stands entfernen, die dieser Standort nicht mehr hat; sonst liest
+    # lade_paket sie als Altbestand wieder ein (Prüfbericht 14.11.2026, E9).
+    geschrieben = set(raster) | ({"materialien.json"} if s.materialien else set()) \
+        | {name for attr, name in kronenvolumen.RASTER.items() if getattr(s, attr) is not None} \
+        | ({"pflanzen.json"} if s.pflanzen else set()) | ({"baeume.gpkg"} if s.baeume else set())
+    for name in optionale_paketdateien() - geschrieben:
+        (o / name).unlink(missing_ok=True)
     kopf = {"schema_version": "0.1", "name": s.name, "breite": s.breite, "laenge": s.laenge,
             "zeitzone": "Europe/Berlin", "epsg": s.epsg, "zelle_m": s.zelle, "spalten": nx, "zeilen": ny,
             "nordrichtung_grad": 0, "drehung_grad": s.drehung_grad,

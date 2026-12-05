@@ -9,7 +9,8 @@ Ausführlich und mit Quellen: [Methode LES-Tagesgang](docs/palm/methode-les-tage
 
 - **PALM rechnet die Physik** (PALM 25.10.1: LES, USM/BSM, RTM, LSM, PCM, BIO;
   [ADR 0002](docs/adr/0002-palm-vorrang.md)). KlimaCheck entwickelt keinen eigenen Strömungslöser und keine eigene
-  Energiebilanz. Eigene Rechnungen gibt es nur für Auswertung und Vorschau (UTCI, Schatten) und sind benannt.
+  Energiebilanz. Eigene Rechnungen gibt es nur für die Auswertung (UTCI; Sonnenstunden aus der PALM-Strahlung
+  `rtm_rad_inswdir_up`) und sind benannt. Eine eigene Schattenrechnung gibt es nicht mehr (DECISIONS 05.12.2026).
 - **Wetterantrieb, Initialisierung und Auswertegeometrie bleiben getrennt.**
 - **Vergleiche nur bei gleichem Gitter:** Alle Szenarien eines Standorts rechnen mit derselben Domainhöhe
   (h_max über alle Szenarien), damit Differenzen keine Gitterwirkung enthalten.

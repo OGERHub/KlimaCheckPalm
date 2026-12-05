@@ -76,7 +76,7 @@ globalThis.KCZugaenge=(()=>{
      ausgabe));
    zeile.dataset.login=z.login;t.append(zeile)
   }
-  const login=neu('input',{placeholder:text('login_example',"neuer Login, z. B. eschick"),maxLength:40,size:22,'aria-label':text('login',"Login")}),profil=wahl(profile(),D.profile[0]?.id),bereich=wahl(bereiche(),'haupt'),beob=neu('input',{type:'checkbox','aria-label':text('observer',"Beobachter")});
+  const login=neu('input',{placeholder:text('login_example',"neuer Login, z. B. mmuster"),maxLength:40,size:22,'aria-label':text('login',"Login")}),profil=wahl(profile(),D.profile[0]?.id),bereich=wahl(bereiche(),'haupt'),beob=neu('input',{type:'checkbox','aria-label':text('observer',"Beobachter")});
   const gast=neu('input',{type:'checkbox'});
   el('za_neu').replaceChildren(login,profil,bereich,neu('label',{},beob,' '+text('observer','Beobachter')),
    neu('label',{},gast,' '+text('guest','Gast (nur lesen)')),

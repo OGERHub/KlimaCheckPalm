@@ -12,8 +12,8 @@ Stand 24.11.2026, Version 0.1.0. Ausführlich: [Anleitung](anleitung.md). Alle S
    bearbeitbar.
 4. **Maßnahmen** aufklappen, Werkzeug wählen (Belag, Vegetation malen, Baum), Werte setzen, in die
    linke Karte klicken bzw. ziehen. Jede Maßnahme wird sofort gespeichert. **Info** und Klick zeigt,
-   was an einer Stelle liegt. „Ansicht“ → **Schattenwurf** zeigt sofort den Schatten zur Uhrzeit
-   (mit Abspielen), „Sonnenstunden“ die direkte Sonne über den Tag.
+   was an einer Stelle liegt. Schatten und Sonnenstunden zeigt nach dem Lauf **Ergebnisse** aus der
+   PALM-Rechnung.
 5. **Simulation planen** in der Mitte öffnen. Wetter wählen, **Fallrezept erstellen und prüfen** und **Mit diesem Rezept starten** wählen. Die Tabelle
    zeigt Fortschritt und Ortszeit; wie viele Simulationen gleichzeitig rechnen, hängt von Kernen und RAM des Rechners ab. Ein LES-Tag (9–18 Uhr)
    dauerte auf hal2 (8 Kerne) etwa 5–6 h; andere Rechner messen sich mit dem Burntest selbst.

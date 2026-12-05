@@ -40,9 +40,9 @@ getrennt. Vertrag: [Modellexport](spec/modellexport.md).
 
 | Strang | Ordner | Aufgabe | darf importieren |
 | --- | --- | --- | --- |
-| A Kern | `core/klimacheck_core` | Standortpaket lesen, statischer Treiber, Vegetation, Szenarien, Antrieb, Gitter, UTCI, Schatten, Ablagepfade | nur sich selbst |
+| A Kern | `core/klimacheck_core` | Standortpaket lesen, statischer Treiber, Vegetation, Szenarien, Antrieb, Gitter, UTCI, Ablagepfade | nur sich selbst |
 | B Standort | `site/` | Landesadapter (offene Daten HE, NRW), ENVI-met-Import, Standort- und Antriebsrezepte, Projektläufer, Datenmanifest | `core`; der Projektläufer zusätzlich `web` (Batch, Export) |
-| C Oberfläche | `web/klimacheck_web` | Weboberfläche, Batchläufer, Ergebnisse, Berichte, Ablegen, Herunterladen | `core` |
+| C Oberfläche | `web/klimacheck_web` | Weboberfläche, Batchläufer, Ergebnisse, Berichte, Ablegen, Herunterladen | `core`; dazu `fall_bauen.py` aus dem Fallbau (Import in `speicher.py`) und die Landesadapter aus `site/` als eigene Prozesse (OpenData-Import, `opendata.py`) |
 | Fallbau | `validation/palm/les_tag` | `fall_bauen.py`: PALM-Treiber, Namelist, PALM-meteo-Konfiguration | `core` |
 
 - **Schnittstelle zwischen Standort und Kern** ist allein das Standortpaket ([spec/standortpaket.md](spec/standortpaket.md)):

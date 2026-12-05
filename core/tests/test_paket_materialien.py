@@ -154,6 +154,21 @@ class Materialien(unittest.TestCase):
         self.assertEqual(float(f["building_transmissivity"][0, y, 0]), FILL_F)
         self.assertTrue(np.allclose(f["building_thickness"][0, :, y, 0], [0.15, 0.15, 0.075, 0.075]))
 
+    def test_begruenung_behaelt_typfenster_ohne_eigenen_satz(self):
+        """Ein eigener Gebäudesatz an einer Zelle ändert den Fensteranteil anderer Gebäude nicht
+        (Prüfbericht 14.11.2026, E1): Typ 2 behält 0,25 Fenster, Wand = 1 − Fenster − Grün."""
+        import types
+        from klimacheck_core.palm_treiber import I_FENSTER, I_WAND, begruenung
+        s = types.SimpleNamespace(form=(1, 2), gruen_eg=np.array([[0.0, 0.2]]), gruen_og=None, gruen_dach=None)
+        typ = np.array([[2, 2]])
+        ohne = begruenung(s, typ, None)[0]["building_fraction"]
+        fen = {i: np.full((1, 2), np.nan) for i in range(3)}
+        fen[0][0, 0] = 0.3                                   # eigener Satz nur an Zelle 0
+        mit = begruenung(s, typ, fen)[0]["building_fraction"]
+        for bf in (ohne, mit):
+            self.assertAlmostEqual(float(bf[I_FENSTER[0]][0, 1]), 0.25, 6)
+            self.assertAlmostEqual(float(bf[I_WAND[0]][0, 1]), 0.55, 6)
+
     def test_puffer_und_ausschnitt_bei_drehung(self):
         from klimacheck_core.domain import ausschneiden, mit_puffer
         s = paket(drehung=74.23)

@@ -17,7 +17,7 @@ GRAFIKEN = LERNBILDER | frozenset({"", "gebaeude", "utci", "begruenung", "baum",
                      "tiefe", "oberflaeche", "wind", "bilanz", "luft", "mrt", "vegetation"})
 KENNUNG = re.compile(r"[a-z0-9_]{1,48}")
 BEZUG = re.compile(r"[A-Za-z0-9_.-]{1,200}")
-FALL = re.compile(r"[A-Za-z0-9_]{1,64}")
+FALL = re.compile(r"[A-Za-z0-9_]{1,80}")   # Fallnamen bis 80 Zeichen (PALM run_identifier)
 BILD = re.compile(r"[0-9a-f]{64}\.png")
 BILD_MAX = 5 * 1024 * 1024
 

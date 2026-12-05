@@ -60,16 +60,14 @@ Die kopierte Tabelle (TSV) verwendet dieselben Spaltenköpfe in der Oberflächen
 | `ui.page.help_buttons` | Hilfeknöpfe | Help buttons | |
 | `ui.page.help_buttons_title` | Blendet die Erklärknöpfe (i) überall ein oder aus | Shows or hides the explanation buttons (i) everywhere | |
 
-## F. Planungsschatten (eigene Geometrie, getrennt vom PALM-Schatten)
+## F. Planungsschatten (entfernt)
 
-Der Schatten in der Modellieransicht ist eine eigene geometrische Vorschau (`core/klimacheck_core/schatten.py`), kein PALM-Ergebnis. Er wird deshalb als Planungsschatten bezeichnet. Geänderte Texte sind mit „geändert“ markiert.
-
-| Schlüssel | Deutsch | Englisch (maschinell) | OK? |
-|---|---|---|---|
-| `ui.map.sun_shade` (geändert) | Planungsschatten (sofort, eigene Geometrie, kein PALM) | Planning shade (instant, own geometry, not PALM) | |
-| `ui.map.shade_scope` (geändert) | Planungsschatten aus eigener Geometrie, nicht aus PALM. Nur Geometrie im gezeigten Gebiet, Himmel wolkenlos; Gebäude außerhalb werfen hier keinen Schatten. | Planning shade from KlimaCheck's own geometry, not from PALM. Clear sky. Only geometry within the displayed area is included. Buildings outside this area do not cast shadows here. | |
-| `ui.map.shade_shown` | Bild {time} | image {time} | |
-| `ui.map.shade_computing` | rechnet … | computing … | |
+Der Planungsschatten (`core/klimacheck_core/schatten.py`, `/api/schatten`) wurde mit `d59775b` entfernt
+(DECISIONS 05.12.2026). Seine Texte sind aus beiden Katalogen gestrichen: `ui.map.shade`, `ui.map.shade_scope`,
+`ui.map.shade_shown`, `ui.map.shade_computing`, `ui.map.sun_shade`, `ui.map.sun_direction`, `ui.map.sun_below`,
+`ui.map.sun_hours`, `ui.map.clock`, `ui.map.cell.direct_sun`, `ui.map.cell.sun_hours`,
+`ui.page.t_schattenwurf_zur_uhrzeit`, `ui.page.t_sonnenstunden_am_tag`, `ui.page.schattenplay_title`,
+`ui.page.t_uhrzeit_ortszeit_sommerzeit_am_tag`, `ui.js.abspielen`, `ui.js.anhalten`. Nichts zu prüfen.
 
 ## G. Direkte Sonne und Sonnenstunden aus PALM (`rtm_rad_inswdir_up`)
 
@@ -82,8 +80,9 @@ Alle drei Größen in der Gruppe „Strahlung“ stammen aus derselben 3D-Ausgab
 | `quantity.direct_sun.title` | Direkte Sonne | Direct sun | |
 | `quantity.direct_sun.explanation` | Anteil der direkten Sonne auf Boden und Dächer im Vergleich zu einer unverschatteten waagerechten Fläche zur selben Uhrzeit: 0 % im vollen Schatten, 100 % in voller Sonne, dazwischen Teilschatten durch Baumkronen. | Share of direct sun reaching the ground and roofs relative to an unshaded horizontal surface at the same time: 0% in full shade, 100% in full sun, with partial shade beneath tree crowns in between. | |
 | `quantity.sun_hours.title` | Sonnenstunden | Sunshine duration | |
-| `quantity.sun_hours.explanation` | Summe der Stunden im Lauf (höchstens ein 24-Stunden-Tag), in denen die direkte Strahlung senkrecht zur Sonne 120 W/m² überschreitet (WMO-Definition, ab 3° Sonnenhöhe). | Sum of hours in the run (at most one 24-hour day) during which direct normal irradiance exceeds 120 W/m² (WMO definition, for solar elevation from 3° upwards). | |
+| `quantity.sun_hours.explanation` | Summe der Stunden im Lauf (höchstens ein 24-Stunden-Tag), in denen die direkte Strahlung senkrecht zur Sonne 120 W/m² überschreitet (Schwelle nach WMO; unter 3° Sonnenhöhe zählt keine Sonne). Gezählt wird je Ausgabezeit; ein Wechsel Sonne/Schatten ist um bis zu ein halbes Ausgabeintervall unsicher. In der LES nur das Lauffenster. (geändert) | Sum of hours in the run (at most one 24-hour day) during which direct normal irradiance exceeds 120 W/m² (WMO threshold; no sunshine is counted below 3° solar elevation). Counted per output time; a change between sun and shade is uncertain by up to half an output interval. In LES only the simulated window. | |
 | `quantity.variant.run_sum_wmo` | Summe über den Lauf, WMO > 120 W/m² ab 3° | sum over the run, WMO > 120 W/m² from 3° | |
 | `ui.results.old_palm_shade` | Direkte Sonne und Sonnenstunden (PALM): nicht ausgegeben, neuer Lauf nötig. | Direct sun and sunshine duration (PALM): not in output; a new run is required. | |
 | `msg.results.missing_origin_time` | Lauf {case_id}: Referenzzeit (origin_time) für den Sonnenstand fehlt. | Run {case_id}: reference time (origin_time) for solar position is missing. | |
+| `msg.results.missing_origin_location` | Lauf {case_id}: geografische Lage (origin_lat, origin_lon) für den Sonnenstand fehlt. | Run {case_id}: geographic location (origin_lat, origin_lon) for solar position is missing. | |
 | `ui.topic.sonne.title` | Direkte Sonne, Schatten und Sonnenstunden (PALM) | Direct sun, shade and sunshine duration (PALM) | |

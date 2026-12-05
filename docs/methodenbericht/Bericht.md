@@ -37,7 +37,7 @@ output:
     keep_tex: true
 ---
 
-<!-- source-sha256: bfbe0a6da8c3c47b74283304df6341ce85a37dc001d756041e58e6c31160e435 -->
+<!-- source-sha256: 25b7209b33e07f997d579e5547d859d7da7fcd3246a0b0454ad3bcb828a2d2b2 -->
 
 **Rieke Ammoneit** · Institut für Geographiedidaktik, Universität zu Köln · [ORCID](https://orcid.org/0000-0003-1016-8336)\
 **Christoph Reudenbach** · Fachbereich Geographie, Philipps-Universität Marburg · [ORCID](https://orcid.org/0000-0002-7476-3663)
@@ -126,7 +126,7 @@ LES is sensitive to the selected extent, inflow treatment and domain height. A s
 
 - **Surface temperature** describes the modelled surface. The stored `tsurf*_xy` field is converted from kelvin to degrees Celsius.
 - **Mean radiant temperature** $T_{\mathrm{mrt}}$ describes the radiant environment acting on a person. In the archived surface-mode runs it comes from the 3D output `rtm_mrt`. KlimaCheck takes the highest valid value in each column of the stored radiation grid and preserves the mask for empty columns.
-- The **Universal Thermal Climate Index (UTCI)** combines air temperature, humidity, wind at 10 m and $T_{\mathrm{mrt}}$. KlimaCheck computes it with pythermalcomfort following [Bröde et al. (2012)](https://doi.org/10.1007/s00484-011-0454-1) and [Tartarini & Schiavon (2020)](https://doi.org/10.1016/j.softx.2020.100578). In surface mode, the air state from the stored prescribed fields and wind from the forcing profile are combined with $T_{\mathrm{mrt}}$. For LES, the result reader prefers available 2 m and 10 m diagnostic outputs. Its fallback derives quantities from saved slices and converts wind to the 10 m reference height.
+- The **Universal Thermal Climate Index (UTCI)** combines air temperature, humidity, wind at 10 m and $T_{\mathrm{mrt}}$. KlimaCheck computes it with pythermalcomfort following [Bröde et al. (2012)](https://doi.org/10.1007/s00484-011-0454-1) and [Tartarini & Schiavon (2020)](https://doi.org/10.1016/j.softx.2020.100578). In surface mode, the air state from the stored prescribed fields and wind from the forcing profile are combined with $T_{\mathrm{mrt}}$. For LES, the result reader takes air and wind first from the terrain-following mask output at 1.5 m above ground, without a mask from the 2 m and 10 m diagnostic outputs, and otherwise from the saved slices. Wind from the mask and the slices is converted to the 10 m reference height. In LES, $T_{\mathrm{mrt}}$ comes from the BIO output.
 
 Calculating UTCI from time-averaged inputs and averaging previously calculated instantaneous UTCI values are distinct analyses. Scientific work should report the inputs, reference heights, output type and averaging window.
 

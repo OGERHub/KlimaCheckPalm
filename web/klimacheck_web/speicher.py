@@ -1369,7 +1369,7 @@ class Speicher:
         return f
 
     def _fall(self, fall: str) -> str:
-        if not re.match(r"^[A-Za-z0-9_]{1,64}$", fall or "") or not (self.k.jobs / fall).is_dir():
+        if not re.match(r"^[A-Za-z0-9_]{1,80}$", fall or "") or not (self.k.jobs / fall).is_dir():
             raise Meldung("msg.run.case_unknown", f"Fall {fall!r} unbekannt", case_id=fall)
         return fall
 

@@ -2,7 +2,7 @@
 
 ## Unterricht und Beobachtungen (05.12.2026)
 
-Im Branch `unterricht-mikroklima` bündelt **Unterricht vorbereiten** Projekt,
+Seit dem Zweig `unterricht-mikroklima` (in `main`) bündelt **Unterricht vorbereiten** Projekt,
 Arbeitsablauf, Lernpfad und Kurszugänge. Der Lernpfad **Mikroklima auf der Spur**
 führt am Beispiel HumF vom Sensorprotokoll über das Fallrezept zum Vergleich.
 Der CSV-Import ist projektgebunden. Vergleichbare Temperaturwerte werden an
@@ -237,7 +237,7 @@ Für die Weiterarbeit:
 - Die DE- und EN-Kataloge haben dieselben Schlüssel und Platzhalter. Die durchgehende Abdeckung der sichtbaren Ausgaben wird je Bereich geprüft. Anmeldung, Rechenparameterprüfung und [Dateiprüfung für Fallrezepte](docs/i18n/transferpruefung.md#dateiprüfung-für-fallrezepte) liefern strukturierte Meldungen.
 - Englische Fachbegriffe folgen den Festlegungen der Prüfbögen in `docs/i18n/` (u. a. Maßnahme = intervention, Aufbau = construction profile, Lernziel = learning objective, Zweck = purpose, Unterrichtsprofil = teaching profile). Vor neuen Übersetzungen die Bögen durchsuchen und Bedeutung, Einheiten und Einschränkungen gegen die deutsche Quelle prüfen.
 - Muster, Schritte und Restliste: [Schicht 1: Stand und Muster](docs/i18n/i18n-todo.md#schicht-1-stand-und-muster-zum-weitermachen). Werkzeug `scripts/seitentexte.py` (`markieren`, `skript`, `fehlend`, `uebernehmen`).
-- Testserver: `KC_VENV=$HOME/dev/klimacheck/.venv KC_PORT=8011 bash web/starten.sh` aus `~/dev/klimacheck-1.1`. Er teilt Daten und Zugänge mit 1.0, daher beim Testen keine gültigen Rezepte speichern.
+- Testserver: `KC_VENV=$HOME/dev/klimacheck/.venv KC_PORT=8011 bash web/starten.sh` aus `~/dev/klimacheck` (Entwicklung; Betrieb auf 8008 aus `~/dev/klimacheck-main`). Er teilt Daten und Zugänge mit dem Betrieb, daher beim Testen keine gültigen Rezepte speichern.
 - Tests: `~/dev/klimacheck/.venv/bin/python -m unittest web.tests.test_sprachmodul web.tests.test_web web.tests.test_run_report`.
 
 ## Referenzstand 21.11.2026: Zugangsmodell 2
@@ -247,7 +247,7 @@ Für die Weiterarbeit:
 Adminpasswort als Hash und eigenem Sitzungsschlüssel. Alle Nebenzweige sind in `main`. Datenordner
 committet (TRY-Reihen nur mit Prüfsumme). Strahlungslauf `kc_legacy_hof_ist_strahlung` gebaut.
 Abweichungen beim Umstellen: Das Migrationsskript gab das Startpasswort des Klons nicht aus (behoben); fünf
-versehentliche Passwortrücksetzungen für `stonemill` in der alten Tabelle (Passwörter neu gesetzt; Tabelle mit
+versehentliche Passwortrücksetzungen für einen Schulzugang in der alten Tabelle (Passwörter neu gesetzt; Tabelle mit
 Bestätigung, `scripts/zugang_passwort.py`).
 
 In 1.1 können Admins unter **Projekte** einzelne Szenarien sichtbar und ausgewählte Szenarien
@@ -259,9 +259,9 @@ Kopfzeile ohne Feldknöpfe, Materialdatenbank offen/lokal, Wand-z0 und Fenster n
 `scripts/fall_ableiten.py`. Geprüft in der VM: `test_zugaenge` (16), alle UI-Skripte; **nicht geprüft**:
 Servertests mit FastAPI (`test_zugaenge_web`, `test_benutzer`, `test_web`), daher Schritt 3.
 
-Privater Plan: `~/.config/klimacheck/zugaenge_plan.json` (Logins `eschick`, `stonemill`,
-`steinmuehle_gruppe` als Klon, `rammonei`, `gisma` Beobachter, `bachelor2026` in `lehre_uni` mit Projekt
-`liebig_kurs2026`; Bereiche `lehre_uni`, `lehre_schule` mit `steinmuehle`; Legacy-Stamm `kc_legacy_hof_ist_3`
+Privater Plan: `~/.config/klimacheck/zugaenge_plan.json` (Logins der Lehrkräfte, ein Schulzugang mit Gruppenklon,
+Beobachterzugänge und ein Kurszugang in `lehre_uni` mit Projekt `liebig_kurs2026`; Namen nur in der privaten
+Datei; Bereiche `lehre_uni`, `lehre_schule` mit `steinmuehle`; Legacy-Stamm `kc_legacy_hof_ist_3`
 und `kc_legacy_hof_ist_strahlung`; 15 Altläufe archiviert). Trockenlauf vom 21.11. siehe Schritt 4.
 
 ### Umstellung in dieser Reihenfolge (hal2, Nacht 21./22.11.; erledigt, Protokoll)
@@ -273,17 +273,16 @@ und `kc_legacy_hof_ist_strahlung`; 15 Altläufe archiviert). Trockenlauf vom 21.
 3. Tests: `$KC_PYTHON -m unittest web.tests.test_zugaenge web.tests.test_zugaenge_web web.tests.test_zugang_tunnel web.tests.test_benutzer web.tests.test_web`.
    Bei Fehlern hier anhalten; der alte Stand bleibt startbar.
 4. Trockenlauf: `$KC_PYTHON scripts/zugaenge_migrieren.py --alt ~/.config/klimacheck/benutzer_profile.json --plan ~/.config/klimacheck/zugaenge_plan.json`.
-   Erwartet (Projekte/Läufe nachher): eschick 2/3, stonemill 3/10, steinmuehle_gruppe 3/5,
-   bachelor2026 2/1, rammonei 1/1, gisma 8/30; Verschieben `kurs2026_1` nach `liebig_kurs2026`.
-5. Umstellen: derselbe Aufruf mit `--schreiben`. **Startpasswort von `steinmuehle_gruppe` notieren**
+   Erwartet: Projekte und Läufe je Zugang wie im privaten Plan; Verschieben `kurs2026_1` nach `liebig_kurs2026`.
+5. Umstellen: derselbe Aufruf mit `--schreiben`. **Startpasswort des Gruppenklons notieren**
    (erscheint nur einmal). Die übrigen Zugänge melden sich mit Login und ihrem bisherigen Token als Passwort an.
 6. In `~/.config/klimacheck/umgebung.sh` `KC_REPO='/home/creu/dev/klimacheck-1.0'` setzen (Installations- und
    Prüfskripte); `KC_VENV` bleibt.
 7. Schlüssel umstellen: `$KC_PYTHON scripts/geheimnisse.py adminpasswort --schreiben` (neues Adminpasswort als
    Hash, eigener Sitzungsschlüssel; [Schutz hinter dem Tunnel](docs/web/de/netzbetrieb.md#schutz-hinter-dem-tunnel-21112026)).
    Danach `source ~/.config/klimacheck/umgebung.sh`. Server starten: `~/dev/klimacheck-1.0/web/starten.sh`.
-8. Sichtprüfung: Anmeldung als `eschick` (Liebig eigen, Legacy), `steinmuehle_gruppe` (beide Steinmühle-Projekte
-   nur lesend, „Als eigenes Projekt kopieren“), Admin → Nutzerzugänge → „Ansicht als“ `rammonei` (nur Legacy).
+8. Sichtprüfung: Anmeldung als Lehrkraft (Liebig eigen, Legacy), als Gruppenklon (beide Steinmühle-Projekte
+   nur lesend, „Als eigenes Projekt kopieren“), Admin → Nutzerzugänge → „Ansicht als“ Beobachter (nur Legacy).
 9. Strahlungslauf zum Legacy-Stamm: `$KC_PYTHON scripts/fall_ableiten.py --von kc_legacy_hof_ist_3 --fall kc_legacy_hof_ist_strahlung --modus oberflaeche`,
    dann rechnen.
 10. Datenordner committen (`KC_DATEN`, Materialwerte und Pakete vom 21.11.), `main` pushen.
@@ -453,8 +452,8 @@ Ideen für den Ergebnisexplorer aus CityTherm: [bewertung-citytherm.md](docs/bew
 ## Offen, in dieser Reihenfolge
 
 **Studien und Burntest F:** Konzept, Läufe und Aufrufe in [Studien](docs/studien.md) (Steinmühle Jugend forscht,
-Liebigstraße Plan gegen Realität, Methodenfall für den Softwareartikel). Publikationsweg (Zenodo, JORS-Metapaper,
-KI-Offenlegung) in der [Publikationsstrategie](docs/publikation.md); der Demonstrationsfall rechnet seit 14.11.2026
+Liebigstraße Plan gegen Realität, Methodenfall für den Softwareartikel). Zielzeitschrift ist SoftwareX (Festlegung 05.12.2026, [DECISIONS](DECISIONS.md));
+die [Publikationsstrategie](docs/publikation.md) mit JORS-Metapaper ist darin überholt; der Demonstrationsfall rechnet seit 14.11.2026
 auf `opendata_steinmuehle` (Szenarien `dc_*` angelegt, Läufe offen).
 
 Nach [ADR 0005](docs/adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md) kommen neue Funktionen (Punkte 1–5 und die
@@ -513,7 +512,7 @@ Aufrufe aller Skripte: [Werkzeuge](docs/werkzeuge.md).
 
 | Bereich | Inhalt | Beschreibung |
 |---|---|---|
-| `core/klimacheck_core` | Standortpaket, statischer Treiber, Vegetation und palm_csd-Bäume, Szenarien, Antrieb (ideal und gemessen), Gitter und Puffer, UTCI, Schatten, Daten- und Arbeitsordner, Laufzeitschätzung | [core/README.md](core/README.md) |
+| `core/klimacheck_core` | Standortpaket, statischer Treiber, Vegetation und palm_csd-Bäume, Szenarien, Antrieb (ideal und gemessen), Gitter und Puffer, UTCI, Daten- und Arbeitsordner, Laufzeitschätzung | [core/README.md](core/README.md) |
 | `site/gemeinsam/scripts` | Landesadapter HE und NRW mit Quellenrezepten, Kartierung und Export (offene Daten), ENVI-met-Import und Lage, Standort- und Antriebsrezepte, DWD, Projektläufer, Datenmanifest | [site/README.md](site/README.md), [Ablage](docs/ablage.md), [ENVI-met-Adapter](docs/envimet-adapter.md) |
 | `validation/palm/les_tag` | Fallbau für PALM (`fall_bauen.py`: Treiber, Namelist, PALM-meteo-Konfiguration, Kernmaske), gemessene Strahlung in den dynamischen Treiber, Prüfskripte | [Methode](docs/palm/methode-les-tagesgang.md) |
 | `validation/palm/burntest` | Burntest A–D: Läufer, Matrix, Auswertung A–C | [Burntest](docs/palm/burntest.md) |

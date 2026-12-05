@@ -1,6 +1,6 @@
 # KlimaCheck Web – Quick guide
 
-<!-- source-sha256: bc2d9d9830f58c665387def733f129467656c4a7fdee8f601bccc69a3f77bb99 -->
+<!-- source-sha256: df74136fb1de72bf416917ede1696d9d20f9ba3ab66a7e4fd145cc4156a76130 -->
 
 English version of the [German quick guide](../de/kurzanleitung.md) from 1 December 2026, version 0.1.0.
 See the [user manual](anleitung.md) for details and the [tools list](../../werkzeuge.md) for script commands.
@@ -15,8 +15,8 @@ See the [user manual](anleitung.md) for details and the [tools list](../../werkz
    edited.
 4. Expand **Interventions**, choose a tool (surface, paint vegetation, tree), set values, click or drag in the
    left map. Every intervention is saved immediately. **Info** and a click show
-   what lies at a spot. “View” → **Shadow cast** immediately shows the shade at the time
-   (with play), “Sun hours” the direct sun over the day.
+   what lies at a spot. After the run, **Results** shows shade and sunshine duration from the PALM
+   calculation.
 5. Open **Plan simulation** in the centre. Choose the weather, select **Create and check case recipe**, then **Start with this recipe**. The table
    shows progress and local time; how many simulations run at once depends on the cores and RAM of the computer. An LES day (9–18 h)
    took about 5–6 h on hal2 (8 cores); other computers measure themselves with the burn test.

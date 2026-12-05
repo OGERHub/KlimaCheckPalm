@@ -12,7 +12,7 @@ Schülerinnen und Schüler untersuchen am eigenen Schulhof, wie Bäume, Beläge 
 Gebäude Strahlung, Oberflächen- und Lufttemperatur und die thermische Belastung
 verändern – und begründen Maßnahmen mit dem Modell.
 
-**Ziel ab 1.0:** an beliebigen Standorten einsetzbar, physikalisch belastbar und
+**Ziel:** an beliebigen Standorten einsetzbar, physikalisch belastbar und
 schlicht, schnell auf einem normalen Mehrkernrechner, mit einfacher Web-Oberfläche.
 Gerechnet wird mit PALM 25.10.1 (LES-Tagesgang über Offline-Nesting oder Oberflächenmodus,
 [ADR 0003](docs/adr/0003-les-tagesgang-offline-nesting.md)); KlimaCheck baut die Eingaben, steuert
@@ -53,8 +53,9 @@ das [CHANGELOG](CHANGELOG.md). Entscheidungen: [ADR 0001](docs/adr/0001-neustart
 [ADR 0003](docs/adr/0003-les-tagesgang-offline-nesting.md) (LES-Tagesgang). Methode:
 [methode-les-tagesgang.md](docs/palm/methode-les-tagesgang.md).
 
-Für den Unterricht steht weiter `legacy/klimacheck-v0.8` zur Verfügung (`bash start.sh`), mit den
-Grenzen aus der Lehrerhandreichung v0.8.
+Für den Unterricht gibt es Lernpfade und Unterrichtsprofile ([Unterrichtsprofile](docs/web/de/unterrichtsprofile.md)).
+Die eingefrorene Vorgängerversion `legacy/klimacheck-v0.8` (`bash start.sh`) bleibt mit den Grenzen der
+Lehrerhandreichung v0.8 startbar.
 
 ## Werkzeuge
 
@@ -76,8 +77,8 @@ python3 scripts/literatur.py --write
 python3 scripts/pruefe_dokumentation.py
 ```
 
-Die Prüfung vergleicht die Kennungen mit der DOCX und kontrolliert lokale
-Verweise und Literaturziele. Legacy wird bei konkreten Übernahmen gezielt
+Die Prüfung kontrolliert Kennungen, lokale Verweise und Literaturziele; liegt eine DOCX mit
+Kennungen in `docs/`, vergleicht sie diese mit. Legacy wird bei konkreten Übernahmen gezielt
 als Referenz herangezogen; es gibt keine erneute Legacy-Abnahme als Vorbedingung.
 
 Die Planung eines eigenen Kerns (Modellziel, ROADMAP, Umsetzungsfolge P0–P5, Ausbauliste) ruht, ist

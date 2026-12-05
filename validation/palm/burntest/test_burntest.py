@@ -116,6 +116,56 @@ class Protokoll(unittest.TestCase):
             self.assertEqual(bt.gemessen(Path(tmp)), {})
 
 
+class Abschlussmarker(unittest.TestCase):
+    """FERTIG nur bei „palmrun finished“, sonst ABGEBROCHEN (Prüfbericht 14.11.2026, E3)."""
+
+    def _lauf(self, logtext: str) -> tuple[Path, dict]:
+        import json
+        from unittest import mock
+        import shutil
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        paket = tmp / mx.MODELL
+        paket.mkdir()
+        b = bt.Burntest(paket, tmp / "runs", tmp / "venv", 10.0, "palmrun", Path(sys.executable))
+        l = mx.Lauf("marker", "-", "test", modus="ofl", minuten=None)
+        job = b.jobs / l.fall
+
+        def ausfuehren(args, **kw):
+            if args[0] == "palmrun":
+                kw["stdout"].write(logtext)
+            else:                                    # Fallbau-Attrappe
+                job.mkdir(parents=True)
+                (job / f"{l.fall}_fall.json").write_text(json.dumps({"zellen": 1, "puffer_m": 5.0}))
+            return mock.Mock(returncode=0, stdout="", stderr="")
+        with mock.patch.object(bt.subprocess, "run", side_effect=ausfuehren), \
+                mock.patch.object(bt, "belegt", return_value=[]), mock.patch.object(bt, "code_stand", return_value="x"):
+            erg = b.laufen(l, neu=True)
+        return job, erg
+
+    def test_absturz_setzt_abgebrochen(self):
+        job, erg = self._lauf("palmrun crashed\n")
+        self.assertEqual(erg["status"], "abgebrochen")
+        self.assertFalse((job / "FERTIG").exists())
+        self.assertTrue((job / "ABGEBROCHEN").exists())
+
+    def test_erfolg_setzt_fertig(self):
+        job, erg = self._lauf("palmrun finished\n")
+        self.assertEqual(erg["status"], "fertig")
+        self.assertTrue((job / "FERTIG").exists())
+        self.assertFalse((job / "ABGEBROCHEN").exists())
+
+
+class Auswertungstreue(unittest.TestCase):
+    def test_fehlwerte_nach_lage(self):
+        """F2: gleiche Anzahl NaN an anderen Zellen ist kein Bestehen (Prüfbericht 14.11.2026, E7)."""
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        import burntest_f
+        self.assertFalse(burntest_f.fehlwerte_gleich(np.array([1.0, np.nan]), np.array([np.nan, 2.0])))
+        self.assertFalse(burntest_f.fehlwerte_gleich(np.array([np.nan, np.nan]), np.array([np.nan, 2.0])))
+        self.assertTrue(burntest_f.fehlwerte_gleich(np.array([1.0, np.nan]), np.array([3.0, np.nan])))
+
+
 class Kennzahlen(unittest.TestCase):
     def setUp(self):
         rng = np.random.default_rng(1)

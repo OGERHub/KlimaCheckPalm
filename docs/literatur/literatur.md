@@ -2086,6 +2086,18 @@ Winkler, M., & Stadler, S. (2026). *Integration of PALM as a Masterportal-Add-on
 
 Winkler, M., Stadler, S., Radon, J., & Henning, J. (2023). PALM-4U GUI: A cloud based user-friendly graphical user interface for the urban climate model PALM-4U. In *Proceedings of Building Simulation 2023: 18th Conference of IBPSA* (S. 1231–1238). https://doi.org/10.26868/25222708.2023.1670 — Original-PDF bs2023_1670.pdf erneut gelesen: Introduction, Functionalities, Results und Conclusion, insbesondere PDF-S. 1, 2–4, 6–8. Gedruckte Seitenzählung 1231–1238 berichtigt. Evaluation des Stands Dezember 2022 und sieben Partnerstudien; keine Prüfung heutigen Cloudbetriebs. Metadatenjahr 2023 beibehalten.
 
+<a id="wmo_wmdr_sunshine"></a>
+
+**`wmo_wmdr_sunshine`**
+
+World Meteorological Organization (2020). *WMDR Code List: Sunshine duration (ObservedVariableAtmosphere/270)*. https://codes.wmo.int/wmdr/ObservedVariableAtmosphere/270 — Geprüft: Definition als Gesamtzeit eines Tages, in der die direkte Sonnenbestrahlungsstärke den Schwellenwert für Sonnenschein erreicht oder überschreitet; Schwelle 120 W m-2 direkte Sonnenbestrahlungsstärke. Eintrag angenommen 29.04.2020
+
+<a id="wmo_no8_2024"></a>
+
+**`wmo_no8_2024`**
+
+World Meteorological Organization (2024). *Guide to Instruments and Methods of Observation (WMO-No. 8), 2024 edition. Volume I, Chapter 8: Measurement of sunshine duration*. https://community.wmo.int/node/37733 — Geprüft: Übersichtsseite der WMO nennt die Ausgabe 2024 und Kapitel 8 „Measurement of sunshine duration“. Wortlaut von Kapitel 8 nicht gelesen; die Schwelle 120 W/m² ist über wmo_wmdr_sunshine belegt. **ZU PRÜFEN**: ob Kapitel 8 eine Grenze von 3° Sonnenhöhe vorgibt
+
 <a id="wouters2019class4gl"></a>
 
 **`wouters2019class4gl`**
@@ -2228,6 +2240,7 @@ von Code, Daten oder Verfahren.
 - [`ammoneit2024computermodeling`](#ammoneit2024computermodeling): Verlagsmetadaten und Autorenabstract geprüft; Online-Erstveröffentlichung 30.08.2023, Heftjahr 2024. ZU PRUEFEN: Volltext, detaillierter Kursablauf und Instrumente; Volltextabruf über das verwendete Webwerkzeug mit HTTP 403 gescheitert. Keine Stichproben- oder Testkennwerte aus Sekundärquellen übernommen
 - [`ammoneit2022dissertation`](#ammoneit2022dissertation): ZU PRUEFEN: Originalvolltext und Instrumente. Metadatennachweis im Fachportal Pädagogik, FId 3403581, geprüft; Primärziel open.uni-marburg.de/handle/10.17192/z2022.0106 lieferte einen Bot-Schutz. Nur als offene Vertiefungsquelle verzeichnet, keine Ergebnisbehauptungen daraus abgeleitet
 - [`ammoneit_krell2024digitalesmodellieren`](#ammoneit_krell2024digitalesmodellieren): Verlagsinhaltsverzeichnis (Beginn Druckseite 464) und Autorenabstract (PDF-Seite 6) geprüft. ZU PRUEFEN: Artikelvolltext, Endseite und etwaiger DOI. Nur als Nachweis thematisch passender Publikationspraxis verwendet, nicht als empirischer Wirksamkeitsbeleg
+- [`wmo_no8_2024`](#wmo_no8_2024): Geprüft: Übersichtsseite der WMO nennt die Ausgabe 2024 und Kapitel 8 „Measurement of sunshine duration“. Wortlaut von Kapitel 8 nicht gelesen; die Schwelle 120 W/m² ist über wmo_wmdr_sunshine belegt. ZU PRUEFEN: ob Kapitel 8 eine Grenze von 3° Sonnenhöhe vorgibt
 - [`jors_profil`](#jors_profil): Geprüft: FAQ Do I have to pay to publish in this journal? bestätigt eine APC, möglichen Erlassantrag und gegebenenfalls Steuern. ZU PRUEFEN: aktuell geltender Betrag; keine Preisangabe aus Sekundärverzeichnissen übernommen
 - [`elsevier_research_elements`](#elsevier_research_elements): Originalübersicht geprüft: SoftwareX für Forschungssoftware und Anwendung, Software Impacts für kurze Softwareanwendungsbeiträge, MethodsX für methodische Fortschritte; Peer Review. ZU PRUEFEN: Detailrichtlinien, Gebühren und konkrete Umfangsgrenzen. SoftwareX-Guide über ScienceDirect mit HTTP 403 nicht zugänglich
 - [`Yan2026Sensitivity`](#Yan2026Sensitivity): Übernommen aus PALM_SOLWEIG_ENVI-met_Literatur.bib am 2026-11-14; Metadaten nicht einzeln geprüft (ZU PRUEFEN).

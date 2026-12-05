@@ -47,7 +47,7 @@ class Laufauftraege:
         return auftraege.schluessel_laden(p)
 
     def _job(self, fall):
-        if not isinstance(fall, str) or not re.fullmatch(r"[A-Za-z0-9_]{1,64}", fall):
+        if not isinstance(fall, str) or not re.fullmatch(r"[A-Za-z0-9_]{1,80}", fall):
             raise ValueError("Ungültige Fallkennung")
         job = self.k.jobs.resolve() / fall
         if not job.is_dir() or job.is_symlink():

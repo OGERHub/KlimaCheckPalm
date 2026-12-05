@@ -133,7 +133,7 @@ README), nicht Modulschlüssel.
 | auf `msg.common.*` | 5 Stellen mit 6 Prüfungen (`value_not_allowed` 2, `out_of_range` 1, `too_long` 1, `text_required` 1, `field_required` 1) |
 | neuer gemeinsamer Code | `msg.common.text_required` (`field`: Wert muss Text sein) |
 | gebündelt mit `diagnostic_detail` | getrennt nach Vorgang: Ergebnis (`results.output_structure_invalid` 10, `results.georeference_unavailable`: 3 Fehlerstellen + 1 Hinweis in `notices`), Export (`export.data_invalid` 3), Neuigkeiten (`news.file_invalid` 3) |
-| Schicht 3 (Exportdateien) | 6 Stellen in `core/modellexport.py`, 2 in `referenzvergleich.py` |
+| Schicht 3 (Exportdateien) | 6 Stellen in `core/klimacheck_core/modellexport.py`, 2 in `referenzvergleich.py` |
 | englisch im Code | `referenzvergleich.py` Z. 24 |
 
 ## Entscheidungen Durchsicht 1 (22.11.2026)

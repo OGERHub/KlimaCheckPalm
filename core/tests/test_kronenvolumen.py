@@ -43,6 +43,28 @@ class KronenvolumenTest(unittest.TestCase):
         self.assertEqual(h_max([self.site]), 2.)
         self.assertEqual(result["bericht"]["lad_vertikalbezug"], "model_grid")
 
+    def test_neuschreiben_entfernt_optionale_altdateien(self):
+        """Ein Standort ohne Kronen, Vegetation und Pflanzen, in denselben Ordner geschrieben, hinterlässt
+        keine Dateien des früheren Stands (Prüfbericht 14.11.2026, E9)."""
+        try:
+            import rasterio  # noqa: F401
+        except ImportError:
+            self.skipTest("rasterio fehlt")
+        with TemporaryDirectory() as name:
+            ordner = Path(name) / "paket"
+            alt = replace(self.site, pflanzen=[{"gattung": "Tilia", "x": 477738.5, "y": 5632087.5}])
+            schreibe_paket(alt, ordner)
+            for datei in ("pflanzen.json", "kronen_lad.tif", "veg_typ.tif"):
+                self.assertTrue((ordner / datei).exists(), datei)
+            neu = replace(self.site, veg_typ=None, veg_hoehe=None, kronen_lad=None, kronen_bad=None, kronen_dz_m=None,
+                          pflanzen=[])
+            schreibe_paket(neu, ordner)
+            for datei in ("pflanzen.json", "kronen_lad.tif", "kronen_bad.tif", "veg_typ.tif", "veg_hoehe_m.tif"):
+                self.assertFalse((ordner / datei).exists(), datei)
+            geladen = lade_paket(ordner)
+            self.assertIsNone(geladen.kronen_lad)
+            self.assertFalse(geladen.pflanzen)
+
     def test_paket_fallrezept_und_domain_roundtrip(self):
         from netCDF4 import Dataset
 

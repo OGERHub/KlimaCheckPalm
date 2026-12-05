@@ -6,26 +6,17 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](STATE.md).
 
 
-## 0.1.0 – öffentliche Fassung in Vorbereitung
+## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
-- Planungsschatten getrennt vom PALM-Schatten benannt. Er rechnet jedes Bild zu Ende, zeigt dessen
-  Uhrzeit, spielt erst nach dem fertigen Bild weiter und überspringt die Nachtstunden; der Server hält
-  Hindernisse und fertige Bilder je Bearbeitungsstand vor.
-- Neue Fallrezepte geben `rtm_rad_inswdir_up` aus (direkte Sonne auf Boden und Dächer) als Grundlage
-  für den PALM-Schatten in den Ergebnissen.
-- Zusätzliche Funktionen der Veröffentlichungskopie in die Entwicklung übernommen:
-  Projektarchivierung ohne Datenlöschung und sprachabhängige Betreiberhinweise.
-- Synthetisches Installationsbeispiel und Rauchtest unabhängig von lokalen
-  Bestandsdaten; fehlgeschlagene Installationsprüfung liefert einen Fehlerstatus.
-- Sprachprüfungen lesen aktuelle Kataloge und Fachdateien direkt. Historische
-  Migrationsnachweise bleiben im Entwicklungsrepository erhalten.
-- Methodenbericht in Deutsch und Englisch mit abgesichertem gemeinsamen PDF-Bau,
-  Quellenbindung und reservierter DOI; Veröffentlichung noch ausstehend.
-- Entwicklungsabstammung und datierte Entscheidungen bleiben erhalten. Die
-  folgenden früheren Versionsnummern sind interne historische Bezeichnungen.
-
-## Unveröffentlicht
-
+- Schatten und Sonnenstunden kommen aus PALM: neue Fallrezepte geben `rtm_rad_inswdir_up` aus (direkte Sonne
+  auf Boden und Dächer); daraus die Ergebnisgrößen Direkte Sonnenstrahlung (W/m²), Direkte Sonne (%) und
+  Sonnenstunden (h, WMO-Schwelle). Der eigene Planungsschatten (`schatten.py`, `/api/schatten`) ist entfernt.
+- Korrekturen aus der Konsistenzprüfung vom 05.12.2026: Fensteranteil von Gebäuden ohne eigenen Gebäudesatz
+  bleibt bei Begrünung erhalten; Burntest setzt `FERTIG` nur nach erfolgreichem PALM-Lauf; F2 vergleicht die
+  Lage der Fehlwerte; `projekt_neu.sh` bildet den Batchnamen wie `projekt.py`; Sonnenstunden ohne Lagedaten
+  melden einen Fehler statt mit einer Ersatzlage zu rechnen; Fallnamen bis 80 Zeichen werden überall gelesen;
+  ein neu geschriebenes Standortpaket hinterlässt keine optionalen Dateien des früheren Stands; der
+  Jobordner folgt in `web/starten.sh` dem PALM-Arbeitsordner.
 - Wassertemperatur: Statt PALMs stiller Vorgabe 9,85 °C gilt ohne Messung, Meteo-Profil oder Standortwert eine Annahme nach Jahreszeit (Winter 4, Frühjahr 9,85, Sommer 19, Herbst 14,43 °C). Der Simulationsassistent zeigt das Feld sichtbar und belegt es damit vor; der Fallbericht nennt Wert und Quelle. [Fallbau, Prüfbogen H](docs/i18n/sprachmodul-2b-fallbau.md)
 
 - OpenData protokolliert Abrufstatus je Ebene und blockiert die Projektanlage bei nachweislich unvollständigen oder fehlgeschlagenen Pflichtabrufen. Der Projektbeleg zeigt gerasterte Kernmaße und Standardbeläge. Die Herkunftskarte kennzeichnet Szenariozuweisungen. [OpenData-Abruf und Nachkartierung](docs/opendata-abruf.md)
@@ -130,6 +121,19 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 - Materialliste (lokal): 65 Albedo-, Emissivitäts- und Kies-Hydraulikwerte der KAM-Modelle aus der
   ENVI-met-Datenbank durch PALM-Werte bzw. Kotthaus et al. (2014) ersetzt, nicht belegbare durch die
   nächste PALM-Klasse; Rückübertragungstabelle für ENVI-met lokal (`docs/envimet-adapter.md`).
+
+## 0.1.0 – veröffentlicht
+
+- Zusätzliche Funktionen der Veröffentlichungskopie in die Entwicklung übernommen:
+  Projektarchivierung ohne Datenlöschung und sprachabhängige Betreiberhinweise.
+- Synthetisches Installationsbeispiel und Rauchtest unabhängig von lokalen
+  Bestandsdaten; fehlgeschlagene Installationsprüfung liefert einen Fehlerstatus.
+- Sprachprüfungen lesen aktuelle Kataloge und Fachdateien direkt. Historische
+  Migrationsnachweise bleiben im Entwicklungsrepository erhalten.
+- Methodenbericht in Deutsch und Englisch mit abgesichertem gemeinsamen PDF-Bau,
+  Quellenbindung und reservierter DOI; Veröffentlichung noch ausstehend.
+- Entwicklungsabstammung und datierte Entscheidungen bleiben erhalten. Die
+  folgenden früheren Versionsnummern sind interne historische Bezeichnungen.
 
 ## 1.0.0 – 20.11.2026
 

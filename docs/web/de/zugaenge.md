@@ -10,7 +10,7 @@ wird in der jeweiligen Projektzeile verwaltet. Freigaben fertiger Läufe folgen 
 
 - **Zugang**: Login und Passwort (scrypt-Hash, kein Klartext). Ein Zugang kann eine Person oder eine Gruppe
   sein; Gruppen teilen ihr Passwort selbst. Login für Personen: erster Buchstabe des Vornamens und
-  Nachname, klein geschrieben (`eschick`). Jeder Zugang hat ein **Profil** (nur Fähigkeiten: Assistent,
+  Nachname, klein geschrieben (`mmuster` für Max Muster). Jeder Zugang hat ein **Profil** (nur Fähigkeiten: Assistent,
   Lernpfad, Rechnen …), einen **Bereich** und optional den Schalter **Beobachter**.
 - **Projekt**: hat genau einen Eigentümer-Zugang (oder keinen: dann nur Admin), einen Bereich und eine
   **Freigabe** seines Ist-Zustands für einen Bereich oder alle angemeldeten Zugänge. **Szenariofreigaben**

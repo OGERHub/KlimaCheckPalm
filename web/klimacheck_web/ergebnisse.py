@@ -109,6 +109,11 @@ def _art(job: Path, fall: str, groesse: str) -> str:
     return art
 
 
+# Annahme für ältere Oberflächenfälle ohne 10-m-Wind in den Fallangaben: Vorgabewind des Idealtags (2 m/s,
+# klimacheck_core.antrieb, Feld wind_10m). Neue Fallrezepte schreiben den Wind in die Fallangaben.
+OFL_WIND_ANNAHME_MS = 2.0
+
+
 def _ofl_wind(job: Path, fall: str) -> float | None:
     """Oberflächenmodus: fester 10-m-Wind des Meteo-Profils, sonst None.
 
@@ -123,7 +128,7 @@ def _ofl_wind(job: Path, fall: str) -> float | None:
     fj = json.loads(f.read_text(encoding="utf-8"))
     if fj.get("modus") != "oberflaeche":
         return None
-    return float((fj.get("antrieb") or {}).get("wind_10m", 2.0))
+    return float((fj.get("antrieb") or {}).get("wind_10m", OFL_WIND_ANNAHME_MS))
 
 
 def _hat(d: Path, name: str) -> bool:
@@ -445,7 +450,7 @@ def _utci_oberflaeche(job: Path, fall: str, zeit: int) -> tuple[np.ndarray, floa
         th, q = homogen(schicht("theta_xy"), fall), homogen(schicht("q_xy"), fall)
     ta = th - 273.15 - 0.0098 * zu                          # wie PALM-BIO: Θ, trockenadiabatisch
     fj = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
-    wind = float((fj.get("antrieb") or {}).get("wind_10m", 2.0))
+    wind = float((fj.get("antrieb") or {}).get("wind_10m", OFL_WIND_ANNAHME_MS))
     return utci(ta, tmrt, wind, rh_aus_q(q, ta)), t
 
 
@@ -612,8 +617,8 @@ def mrt_spalten(a: np.ndarray) -> np.ndarray:
     return spalten
 
 
-SONNENSTUNDEN_DNI_SCHWELLE = 120.0   # WMO-No. 8, Bd. I, Kap. 8: DNI > 120 W/m²
-SONNENSTUNDEN_MIN_HOEHE_GRAD = 3.0   # WMO-No. 8: keine Rückrechnung über sin(h) unter 3° Sonnenhöhe
+SONNENSTUNDEN_DNI_SCHWELLE = 120.0   # WMO: DNI > 120 W/m² (literatur.bib: wmo_wmdr_sunshine, wmo_no8_2024)
+SONNENSTUNDEN_MIN_HOEHE_GRAD = 3.0   # Annahme: keine Rückrechnung über sin(h) unter 3° (Quelle ZU PRUEFEN, DECISIONS 05.12.)
 _SONNEN_CACHE: dict[tuple[str, int], dict] = {}
 
 
@@ -644,8 +649,9 @@ def _ursprung_und_lage(job: Path, fall: str, nc) -> tuple:
             with Dataset(st) as snc:
                 lat = getattr(snc, "origin_lat", lat)
                 lon = getattr(snc, "origin_lon", lon)
-    if lat is None or lon is None:
-        lat, lon = 50.94, 6.96
+    if lat is None or lon is None:                       # keine stille Ersatzlage: falsche Sonnenhöhe
+        raise Meldung("msg.results.missing_origin_location",
+                      f"{fall}: geografische Lage (origin_lat, origin_lon) fehlt für den Sonnenstand", case_id=fall)
     return origin, float(lat), float(lon)
 
 
@@ -668,7 +674,7 @@ def _schrittweiten_s(job: Path, fall: str, zeiten: np.ndarray) -> np.ndarray:
 def sonnenstunden_daten(job: Path, fall: str) -> dict:
     """Sonnenstunden (h) im Kern aus rtm_rad_inswdir_up: Tagessumme (letzte max. 24 h) und kumulative Kurve.
 
-    Schwelle nach WMO-No. 8 (DNI = Wert / sin(Sonnenhöhe) > 120 W/m² bei Sonnenhöhe >= 3°, darunter 0).
+    Schwelle nach WMO (DNI = Wert / sin(Sonnenhöhe) > 120 W/m²); unter 3° Sonnenhöhe zählt keine Sonne (Annahme).
     Sonnenhöhe nach derselben PALM-Formel wie core.antrieb.sonnenhoehe (radiation_model_mod.f90, calc_zenith).
     """
     import math

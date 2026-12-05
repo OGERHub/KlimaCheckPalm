@@ -61,7 +61,7 @@ und verweisen, sie wiederholen nicht.
 - `legacy/` ist eingefroren; `legacy/klimacheck-v0.8/app/core.py` behält den SHA-256 aus
   [ADR 0001](docs/adr/0001-neustart-und-einfrieren-v08.md). Legacy ist nur bei konkreten Übernahmen Referenz.
 - PALM-, PALM-meteo- und palm_csd-Code (GPL-3.0) liegt außerhalb des Repositorys. Übernahmen nur mit Commit,
-  Fundstelle und Lizenzprüfung; einzige Ausnahme ist der Patch in `install/patches/`.
+  Fundstelle und Lizenzprüfung; einzige Ausnahme sind die Patches in `install/patches/`.
 - Rohdaten, Geodaten, Messdaten, Raster und PALM-Ausgaben gehören nie ins Code-Repository (auch nicht als
   git-lfs). Sie liegen im Datenordner (`KC_DATEN`, eigenes git mit Prüfsummen-Manifest, siehe
   [ARCHITECTURE.md](ARCHITECTURE.md)).

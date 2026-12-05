@@ -62,8 +62,9 @@ def begruenung(s: Standort, typ: np.ndarray, fenster: dict | None = None) -> tup
     """building_fraction (9, y, x) und building_general_pars (2, y, x) aus den Grün-Rastern.
 
     Je begrünter Fläche werden Wand, Fenster und Grün gemeinsam gesetzt, damit ihre Summe 1 ist
-    (PALM bricht sonst mit USM0011 ab): Fenster = Vorgabe des Gebäudetyps (oder fenster[stufe]
-    aus paket-eigenen Gebäudesätzen, Stufe 0 EG, 1 OG, 2 Dach), Grün = Anteil, Wand = Rest.
+    (PALM bricht sonst mit USM0011 ab): Fenster = Vorgabe des Gebäudetyps, in Zellen mit paket-eigenem
+    Gebäudesatz dessen Wert (fenster[stufe], Stufe 0 EG, 1 OG, 2 Dach; NaN = kein eigener Satz, dann gilt die
+    Typvorgabe bzw. beim Dach 0), Grün = Anteil, Wand = Rest.
     Unbegrünte Flächen bleiben Füllwert (Vorgaben des Gebäudetyps).
     """
     ny, nx = s.form
@@ -74,7 +75,7 @@ def begruenung(s: Standort, typ: np.ndarray, fenster: dict | None = None) -> tup
     for stufe, raster in ((0, s.gruen_eg), (1, s.gruen_og)):
         if raster is None:
             continue
-        win = fenster[stufe] if fenster is not None else win_typ
+        win = win_typ if fenster is None else np.where(np.isnan(fenster[stufe]), win_typ, fenster[stufe])
         sel = raster > 0
         zu = sel & (raster > 1.0 - win + 1e-6)
         if zu.any():
@@ -89,7 +90,7 @@ def begruenung(s: Standort, typ: np.ndarray, fenster: dict | None = None) -> tup
         zellen["fassade_eg" if stufe == 0 else "fassade_og"] = int(sel.sum())
     if s.gruen_dach is not None:
         sel = s.gruen_dach > 0
-        wd = fenster[2] if fenster is not None else np.zeros(s.form)
+        wd = np.zeros(s.form) if fenster is None else np.nan_to_num(fenster[2], nan=0.0)
         zu = sel & (s.gruen_dach > 1.0 - wd + 1e-6)
         if zu.any():
             n = int(zu.sum())
@@ -283,7 +284,7 @@ def parameterfelder(s: Standort, geb: np.ndarray) -> tuple[dict, dict]:
              "building_roughness_length": np.full((3, ny, nx), F, np.float32),
              "building_transmissivity": np.full((3, ny, nx), F, np.float32),
              "building_fraction": np.full((9, ny, nx), F, np.float32)}
-        fenster = {i: np.zeros((ny, nx)) for i in range(3)}
+        fenster = {i: np.full((ny, nx), np.nan) for i in range(3)}   # NaN: kein eigener Satz, Typvorgabe gilt
         for raster, typen_idx, stufen in ((s.wand_code, (0, 1), (0, 1)), (s.dach_code, (2,), (2,))):
             if raster is None:
                 continue

@@ -16,6 +16,17 @@ class LernpfadeTest(unittest.TestCase):
         self.zuordnung = {"id": "schulhof_hitze", "projekt": "hof",
                           "basis": "ist_1", "massnahme": "rasen_1"}
 
+    def test_fallnamen_bis_80_zeichen_wie_beim_erzeugen(self):
+        """Erzeugt werden Fallnamen bis 80 Zeichen (PALM run_identifier); Leser dürfen sie nicht verwerfen
+        (Prüfbericht 14.11.2026, E11)."""
+        import re
+        self.assertTrue(lernpfade.FALL.fullmatch("a" * 80))
+        self.assertFalse(lernpfade.FALL.fullmatch("a" * 81))
+        wurzel = Path(__file__).resolve().parents[1] / "klimacheck_web"
+        for datei in ("speicher.py", "rechenknoten.py", "lernpfade.py"):
+            self.assertNotIn("[A-Za-z0-9_]{1,64}", (wurzel / datei).read_text(encoding="utf-8"), datei)
+        self.assertTrue(re.search(r"len\(fall\) > 80", (wurzel / "speicher.py").read_text(encoding="utf-8")))
+
     def test_vorlagen_und_zuordnung_validieren(self):
         self.assertTrue({"erkundung", "beteiligung", "forschungsfrage"} <= lernpfade.pruefen(self.pfade).keys())
         self.assertIn("planen", self.pfade["forschungsfrage"]["schritte"][1]["aktionen"])
