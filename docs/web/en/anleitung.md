@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 8df595fc56860c098113e14ed117f18c67e5f7d4d0e5943d311bd8794aa02457 -->
+<!-- source-sha256: e933e5b13039a93f08063a50daa1176fcf6c846d332ce7a9aceda5cdac7b1bdb -->
 
 English edition of the [German manual](../de/anleitung.md) updated 5 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -1170,6 +1170,9 @@ of 9.85 °C is never selected silently.
   `fall_bauen.log` or `starten.log` in the **Logs** tab. **Open in editor** or a double-click on
   a log opens the full file with the default editor on a locally running server (`xdg-open`).
   For a run started manually, the log is `KC_PALM_ARBEIT/<fall>.log`.
+  Text written by KlimaCheck itself (build log, archiving, import log, `HERKUNFT.md` of the open data import)
+  appears in the language in which the run or import was started. `palmrun.log` and `pmeteo.log` come from PALM
+  and PALM-meteo and stay in their original form.
 
 ## 12. Buttons
 

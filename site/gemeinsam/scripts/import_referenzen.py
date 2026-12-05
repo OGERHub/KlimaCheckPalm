@@ -22,6 +22,7 @@ def transform(f, geom):
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from standort_konfig import KONFIG, ROOT, GPKG, HOF   # noqa: E402  Standortordner (KC_SITE_ROOT)
+from texte import T  # noqa: E402
 from abruf_fortschritt import antwortbloecke  # noqa: E402
 PUFFER_M=float(KONFIG['puffer_m'])   # Projektentscheidung 2026-11-11: Untersuchungsgebiet = Hof + 50 m
 
@@ -105,10 +106,10 @@ def get_osm():
  import time
  for runde in range(3):
   if runde:
-   print(f'Overpass: Runde {runde+1} nach {30*runde} s Pause',flush=True);time.sleep(30*runde)
+   print(T('cli.site.overpass_round', round=runde+1, pause_s=30*runde),flush=True);time.sleep(30*runde)
   for url in OVERPASS:
    try:
-    print(f'Overpass: Abruf bei {url}', flush=True)
+    print(T('cli.site.overpass_request', url=url), flush=True)
     with requests.post(url,data={'data':query},timeout=(15,160),stream=True,headers={'User-Agent':'KlimaCheck-Helios-QGIS/0.1 (school research)'}) as resp:
      resp.raise_for_status()
      payload=json.loads(b''.join(antwortbloecke(resp)))
@@ -120,7 +121,7 @@ def get_osm():
      raise Unvollstaendig(str(payload.get('remark') or 'fehlende Objektgeometrie'), teilweise)
     payload['klimacheck_source'] = url
     d=ROOT/'inputs'/'osm_overpass.json';d.parent.mkdir(exist_ok=True,parents=True);d.write_text(json.dumps(payload,ensure_ascii=False),encoding='utf-8')
-    print('OSM gespeichert:',d,len(payload['elements']),'Elemente')
+    print(T('cli.site.osm_saved', path=str(d), count=len(payload['elements'])))
     return payload
    except Exception as exc:errors.append(f'Runde {runde+1} {url}: {exc}')
  if teilweise is not None:

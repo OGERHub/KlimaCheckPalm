@@ -8,6 +8,8 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
+- Logs und Projektdateien in der Sprache des Laufs: Baulog (`fall_bauen.log`), Ablage, Import-Log und `HERKUNFT.md`
+  des OpenData-Imports entstehen in der Oberflächensprache der Person, die startet; auch auf dem Rechenknoten.
 - Schatten und Sonnenstunden kommen aus PALM: neue Fallrezepte geben `rtm_rad_inswdir_up` aus (direkte Sonne
   auf Boden und Dächer); daraus die Ergebnisgrößen Direkte Sonnenstrahlung (W/m²), Direkte Sonne (%) und
   Sonnenstunden (h, WMO-Schwelle). Der eigene Planungsschatten (`schatten.py`, `/api/schatten`) ist entfernt.

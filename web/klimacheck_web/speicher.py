@@ -25,7 +25,7 @@ import tempfile
 import threading
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from functools import lru_cache
+from functools import lru_cache, partial
 from pathlib import Path
 
 import numpy as np
@@ -1345,14 +1345,16 @@ class Speicher:
         if rezept["notizen"].get("batch"):
             raise Meldung("msg.case_recipe.belongs_to_batch", "Dieser Fall gehört zu einem Batch; bitte dort bauen und starten", batch_id=rezept["notizen"]["batch"])
         sid, name = rezept["projekt"]["kennung"], rezept["projekt"]["szenario"]
+        from . import sprachmodul                                  # Baulog in der Sprache der Anfrage
         cmd = [self.k.python, str(FALL_BAUEN), "--rezept", str(pfad), "--rezept-sha256", sha256]
         if self.k.rolle == "rechner":
             from .rechenknoten import ressourcen_befehl
             start = ressourcen_befehl(self.k, fall, job, cmd)
-            r = (prozess_starten or subprocess.run)(start, capture_output=True, text=True)
+            r = (prozess_starten or partial(subprocess.run, env=sprachmodul.mit_sprache()))(start, capture_output=True,
+                                                                                             text=True)
             (job / "starten.pid").unlink(missing_ok=True)
         else:
-            r = subprocess.run(cmd, capture_output=True, text=True)
+            r = subprocess.run(cmd, capture_output=True, text=True, env=sprachmodul.mit_sprache())
         (job / "fall_bauen.log").write_text(r.stdout + r.stderr, encoding="utf-8")
         if r.returncode:
             self.protokolliere("fall_fehler", standort=sid, szenario=name, fall=fall, befehl=cmd, fehler=r.stderr[-2000:],

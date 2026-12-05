@@ -50,7 +50,7 @@ class TestStandortBauen(unittest.TestCase):
 
     def lauf(self, *args):
         with mock.patch("envimet_standort.baue", return_value=(Fake(), dict(BERICHT))), \
-             mock.patch("klimacheck_core.standort.pruefe", return_value=[]), \
+             mock.patch("klimacheck_core.standort.standortbefunde", return_value=[]), \
              mock.patch("klimacheck_core.standort.lade_katalog", return_value={}):
             return sb.main([str(self.rezept), *args], schreiben=fake_schreiben)
 

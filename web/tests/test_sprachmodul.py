@@ -469,5 +469,26 @@ class Laufzeittexte(unittest.TestCase):
         self.assertGreater(gefunden, 0)
 
 
+class Startsprache(unittest.TestCase):
+    """Prozesse übernehmen die Sprache der Webanfrage (Festlegung 05.12.2026, Weg 1)."""
+
+    def test_anfrage_vor_umgebung(self):
+        with patch.dict("os.environ", {"KC_SPRACHE": "de"}):
+            marke = sm.ANFRAGE.set("en")
+            try:
+                self.assertEqual(sm.startsprache(), "en")
+                self.assertEqual(sm.mit_sprache({})["KC_SPRACHE"], "en")
+            finally:
+                sm.ANFRAGE.reset(marke)
+            self.assertEqual(sm.startsprache(), "de")
+            self.assertEqual(sm.mit_sprache({}, "en")["KC_SPRACHE"], "en")
+            self.assertEqual(sm.mit_sprache({}, "xx")["KC_SPRACHE"], sm.RUECKFALL)
+
+    def test_logtexte_in_beiden_sprachen(self):
+        for schluessel, params in (("cli.case_build.case_in", {"case_id": "f", "path": "/j"}),
+                                   ("cli.site.bytes_read", {"source": "x", "bytes": 1}), ("doc.provenance.title", {})):
+            self.assertNotEqual(sm.text(schluessel, params, "de"), sm.text(schluessel, params, "en"), schluessel)
+
+
 if __name__ == "__main__":
     unittest.main()

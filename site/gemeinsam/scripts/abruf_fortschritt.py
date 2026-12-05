@@ -5,6 +5,10 @@ import os
 from pathlib import Path
 from time import monotonic
 from urllib.parse import urlsplit
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from texte import T  # noqa: E402
 
 
 def fortschritt_melden(quelle, gelesen):
@@ -16,8 +20,8 @@ def fortschritt_melden(quelle, gelesen):
             temp.write_text(json.dumps({'quelle': quelle, 'bytes': gelesen}), encoding='utf-8')
             temp.replace(ziel)
         except OSError as exc:
-            print(f'Abrufstatus konnte nicht aktualisiert werden: {exc.strerror}', flush=True)
-    print(f'Abruf {quelle}: {gelesen} Bytes gelesen', flush=True)
+            print(T('cli.site.progress_not_updated', error=exc.strerror), flush=True)
+    print(T('cli.site.bytes_read', source=quelle, bytes=gelesen), flush=True)
 
 
 def antwortbloecke(antwort):

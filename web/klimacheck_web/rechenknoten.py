@@ -15,6 +15,8 @@ from pathlib import Path
 from klimacheck_core import auftraege, fallrezept, ressourcen
 from klimacheck_core.meldungen import Meldung
 
+from . import sprachmodul
+
 ARTEN = ("fall_bauen", "lauf")
 TAKT_S = 15
 AUFTRAGSDATEI = "startauftrag.json"
@@ -181,8 +183,9 @@ class Laufauftraege:
         kennung = uuid.uuid4().hex
         auftraege._schreiben(job / AUFTRAGSDATEI, {"auftrag": kennung, "art": art,
                                                   "start_after_build": daten.get("start_after_build", False)})
-        auftraege.ablegen(self.wurzel, art, {"fall": job.name, **daten}, schluessel,
-                         erteiler=erteiler, kennung=kennung)
+        # Logs auf dem Rechenknoten in der Sprache der Anfrage (sprachmodul.startsprache)
+        auftraege.ablegen(self.wurzel, art, {"fall": job.name, **daten, "sprache": sprachmodul.startsprache()},
+                         schluessel, erteiler=erteiler, kennung=kennung)
         return self.status(job)
 
     def _herzschlag(self, knoten, lauf=None):
@@ -227,7 +230,7 @@ class Laufauftraege:
         def ausfuehren(cmd, *, capture_output, text):
             with tempfile.TemporaryFile(mode="w+", encoding="utf-8") as aus, \
                     tempfile.TemporaryFile(mode="w+", encoding="utf-8") as fehler:
-                with subprocess.Popen(cmd, stdout=aus, stderr=fehler) as prozess:
+                with subprocess.Popen(cmd, stdout=aus, stderr=fehler, env=sprachmodul.mit_sprache()) as prozess:
                     self._warten(speicher, prozess, job, kennung, knoten, "baut")
                 aus.seek(0)
                 fehler.seek(0)
@@ -249,7 +252,7 @@ class Laufauftraege:
             if (job / name).is_symlink():
                 raise ValueError(f"Schreibziel im Fallordner ist ein symbolischer Link ({name})")
         with (job / "starten.log").open("w", encoding="utf-8") as log:
-            with subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT) as prozess:
+            with subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=sprachmodul.mit_sprache()) as prozess:
                 self._warten(speicher, prozess, job, kennung, knoten, "lauf")
         return prozess.returncode == 0 and (job / "FERTIG").is_file()
 
@@ -261,6 +264,8 @@ class Laufauftraege:
         pfad, auftrag = treffer
         job = None
         zielstatus = "fertig"
+        sprache = (auftrag.get("daten") or {}).get("sprache")
+        marke = sprachmodul.ANFRAGE.set(sprache if isinstance(sprache, str) else None)
         try:
             daten = auftrag["daten"]
             fall = daten["fall"]
@@ -296,6 +301,7 @@ class Laufauftraege:
             auftraege.status_schreiben(job, phase=zielstatus if ok else "abgebrochen",
                                       knoten=knoten, auftrag=auftrag["kennung"])
         auftraege.abschliessen(self.wurzel, pfad, ergebnis, ok=ok, knoten=knoten, auftrag=auftrag)
+        sprachmodul.ANFRAGE.reset(marke)
         return True
 
 

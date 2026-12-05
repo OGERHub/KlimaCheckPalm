@@ -38,6 +38,7 @@ from shapely.geometry import shape  # noqa: E402
 
 ROOT = imp.ROOT                       # Standortordner (KC_SITE_ROOT)
 import laender  # noqa: E402
+from texte import T  # noqa: E402
 
 ALKIS_HE = laender.url("he", "alkis")   # Quellenrezept site/gemeinsam/laender/he.json
 
@@ -130,15 +131,15 @@ def run(argv=None):
                     help='Mitte als geografische Breite und Länge (WGS84), statt --mitte')
     ap.add_argument('--fenster', type=float, metavar='M', help='Kantenlänge des Importgebiets in m (Vorgabe standort.json)')
     args = ap.parse_args(argv)
-    print('Importgebiet', [round(v, 1) for v in imp.AOI], f'({imp.AOI[2]-imp.AOI[0]:.0f} x {imp.AOI[3]-imp.AOI[1]:.0f} m), Mitte',
-          imp.KONFIG.get('mitte_epsg25832'), flush=True)
+    print(T('cli.site.import_area', area=str([round(v, 1) for v in imp.AOI]), width=f'{imp.AOI[2]-imp.AOI[0]:.0f}',
+            height=f'{imp.AOI[3]-imp.AOI[1]:.0f}', centre=str(imp.KONFIG.get('mitte_epsg25832'))), flush=True)
     if not imp.GPKG.exists():
         from gpkg_anlegen import anlegen
-        print('GeoPackage fehlt, leere Vorlage angelegt:', anlegen(imp.GPKG), flush=True)
+        print(T('cli.site.gpkg_created', path=str(anlegen(imp.GPKG))), flush=True)
     else:
         from gpkg_anlegen import gebiet_aktualisieren
         if gebiet_aktualisieren(imp.GPKG):
-            print('Untersuchungsgebiet auf', [round(v, 1) for v in imp.AOI], 'gesetzt', flush=True)
+            print(T('cli.site.study_area_set', area=str([round(v, 1) for v in imp.AOI])), flush=True)
     steps = [('lod2_hessen', lambda: download_buildings_he(force=args.force_lod2), laender.url('he', 'lod2'), True),
              ('osm', quellen.download_osm, 'OpenStreetMap / Overpass', True),
              ('alkis_nutzung_hessen', fetch_alkis_he, ALKIS_HE, False)]
@@ -167,7 +168,7 @@ def run(argv=None):
     except Exception as exc:
         checks['bodenmaterial_1m'] = {'status': 'FAILED', 'error': str(exc)}
     quellen.save_json(ROOT / 'data' / 'autoimport_status.json', report, atomar=True)
-    print('\nSTATUS:', ROOT / 'data' / 'autoimport_status.json')
+    print('\n' + T('cli.site.status_file', path=str(ROOT / 'data' / 'autoimport_status.json')))
     if checks['osm']['status'] in quellen.ABRUFFEHLER:
         return 2
     if not args.nur_osm and checks['lod2_hessen']['status'] in quellen.ABRUFFEHLER:

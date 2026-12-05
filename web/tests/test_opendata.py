@@ -91,6 +91,14 @@ class OpenDataImport(unittest.TestCase):
         self.assertIn('Stadt Köln, Amt für Landschaftspflege und Grünflächen, Baumkataster - Stadt Köln (test:Baum)', herkunft)
         self.assertIn('dl-de/zero-2-0', herkunft)
 
+    def test_herkunft_in_sprache_des_imports(self):
+        opendata._herkunft(self.r, {'checked_at_utc': '2026-12-05T00:00:00Z', 'datasources': {}}, 'NRW', 'en')
+        herkunft = (self.r / 'HERKUNFT.md').read_text(encoding='utf-8')
+        self.assertTrue(herkunft.startswith('# Provenance of the site data'))
+        self.assertIn('| Layer | Source | Required |', herkunft)
+        opendata._herkunft(self.r, {'checked_at_utc': '2026-12-05T00:00:00Z', 'datasources': {}}, 'NRW')
+        self.assertTrue((self.r / 'HERKUNFT.md').read_text(encoding='utf-8').startswith('# Herkunft der Standortdaten'))
+
     def test_fehler_veroeffentlicht_keine_dateien(self):
         def fehler(*args, **kw):
             kw["stdout"].write(b"LoD2 fehlt\n")
@@ -445,7 +453,7 @@ class OpenDataImport(unittest.TestCase):
         eigentuemer = {'id': 'eigner', 'admin': False}
         fremd = {'id': 'fremd', 'admin': False}
 
-        def bauen(sp, q, mitte, kern, registrieren, phase):
+        def bauen(sp, q, mitte, kern, registrieren, phase, **_):
             phase('downloading')
             gestartet.set()
             ende.wait(3)

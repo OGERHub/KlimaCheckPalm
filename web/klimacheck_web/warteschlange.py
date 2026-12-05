@@ -43,6 +43,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "core"))
 from klimacheck_core import ressourcen as rs  # noqa: E402
 from klimacheck_core.meldungen import Meldung  # noqa: E402
 
+from . import sprachmodul  # noqa: E402
+
 WEB = Path(__file__).resolve().parents[1]
 WARTEND = "queued"
 AKTIV = ("building", "running")
@@ -175,7 +177,8 @@ def einreihen(k, fall: str, *, batch: str | None = None, bauen: list[str] | None
             raise Meldung("msg.case_recipe.run_finished_unchanged",
                           "Abgeschlossener Lauf bleibt unverändert; für eine neue Rechnung eine Kopie verwenden")
         o = ordner(k)
-        d = {"fall": fall, "batch": batch, "bauen": bauen, "eingereiht": jetzt()}
+        d = {"fall": fall, "batch": batch, "bauen": bauen, "eingereiht": jetzt(),
+             "sprache": sprachmodul.startsprache()}                  # Logs in der Sprache der startenden Person
         if ressourcen_override:
             d["ressourcen_override"] = True
         _atomar(o / f"{time.time_ns():020d}_{fall}.json", d)
@@ -319,6 +322,7 @@ def _starten(k, e: dict, kerne: int, ram: int, reserve: int) -> dict:
     job = Path(k.jobs) / fall
     umgebung = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1",
                     KC_JOBS=str(k.jobs), KC_BATCHES=str(k.batches))
+    umgebung = sprachmodul.mit_sprache(umgebung, e.get("sprache"))   # Fallbau, Lauf, Ablage erben KC_SPRACHE
     from dataclasses import asdict
     konfig = job / ".lauf_konfig.json"                              # dieselbe Konfiguration im Laufprozess
     _atomar(konfig, {n: str(v) for n, v in asdict(k).items()})

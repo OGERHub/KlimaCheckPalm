@@ -18,6 +18,7 @@ import requests
 from shapely.geometry import shape
 
 import import_referenzen as imp
+from texte import T
 from abruf_fortschritt import antwortbloecke
 import wfs_abruf
 
@@ -26,7 +27,7 @@ ABRUFFEHLER = {'FAILED', 'INCOMPLETE'}
 
 
 def safe_get(url,*,params=None,timeout=(20,90),**kwargs):
-    print(f'Abruf {urlsplit(url).hostname}', flush=True)
+    print(T('cli.site.request', host=urlsplit(url).hostname), flush=True)
     with requests.get(url,params=params,timeout=timeout,stream=True,headers={'User-Agent':'KlimaCheck/0.6 research geodata importer','Accept':'application/json, application/xml, */*'},**kwargs) as r:
         r.raise_for_status()
         return SimpleNamespace(content=b''.join(antwortbloecke(r)), url=r.url)

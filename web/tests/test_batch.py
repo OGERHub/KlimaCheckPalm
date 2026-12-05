@@ -435,6 +435,33 @@ class Batch(unittest.TestCase):
                 ws._KINDER.pop(fake_pid, None)
         self.assertEqual(ws.status(job)["zustand"], "done")
 
+    def test_warteschlange_gibt_sprache_der_anfrage_an_den_lauf(self):
+        """Logs in der Sprache der startenden Person (Festlegung 05.12.2026, Weg 1): einreihen merkt sich die
+        Sprache der Webanfrage, _starten setzt KC_SPRACHE für Fallbau, Lauf und Ablage."""
+        from klimacheck_web import sprachmodul
+        job = self.r / "jobs" / "kc_sprache_1"
+        job.mkdir()
+        marke = sprachmodul.ANFRAGE.set("en")
+        try:
+            d = ws.einreihen(self.sp.k, "kc_sprache_1")
+        finally:
+            sprachmodul.ANFRAGE.reset(marke)
+        self.assertEqual(d["sprache"], "en")
+        umgebungen = []
+
+        def popen(argv, **kwargs):
+            umgebungen.append(kwargs.get("env") or {})
+            prozess = mock.MagicMock()
+            prozess.pid = 424242
+            return prozess
+        with mock.patch.object(ws.subprocess, "Popen", side_effect=popen), \
+             mock.patch.object(ws.rs, "prozesskennung", return_value="test"):
+            try:
+                ws._starten(self.sp.k, d, 1, 0, 0)
+            finally:
+                ws._KINDER.pop(424242, None)
+        self.assertEqual(umgebungen[0]["KC_SPRACHE"], "en")
+
     def test_warteschlange_zulassung_und_reihenfolge(self):
         faelle = []
         for n in (1, 2, 3):

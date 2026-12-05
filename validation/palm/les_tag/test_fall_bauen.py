@@ -218,6 +218,15 @@ class Oberflaechenmodus(unittest.TestCase):
             self.assertGreaterEqual(int((zu > hm + relief)[:n].sum()), min(4, g["nz"]))
         self.assertGreaterEqual(fb.nz_do3d(20.28 + 4.11, vertikales_gitter(20.28, relief=4.11)), 28)
 
+    def test_baulog_in_sprache_des_laufs(self):
+        """fall_bauen.log folgt KC_SPRACHE (vom Webserver gesetzt), sonst Deutsch."""
+        from unittest import mock
+        with mock.patch.dict("os.environ", {"KC_SPRACHE": "en"}):
+            self.assertEqual(fb.T("cli.case_build.case_in", case_id="f", path="/j"), "Case f in /j")
+            self.assertEqual(fb._rollen({"nord": "lee", "sued": "luv"}), "north: leeward, south: windward")
+        with mock.patch.dict("os.environ", {"KC_SPRACHE": "de"}):
+            self.assertEqual(fb.T("cli.case_build.case_in", case_id="f", path="/j"), "Fall f in /j")
+
     def test_palm_schatten_ausgabe(self):
         """Beide Vorlagen geben die direkte Sonne auf Boden und Dächer aus (PALM-Schatten)."""
         for vorlage in (fb.P3D, fb.P3D_PROFILE):

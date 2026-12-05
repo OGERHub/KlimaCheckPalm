@@ -36,6 +36,7 @@
   "purposes.site/gemeinsam/scripts/hessen_wfs.py": "Fetch and read Hesse INSPIRE WFS data (module from the pilot import).",
   "purposes.site/gemeinsam/scripts/wfs_abruf.py": "Count WFS 2.0 features, check pages and detect incomplete responses (module).",
   "purposes.site/gemeinsam/scripts/abruf_fortschritt.py": "Report bytes received from HTTP responses during the open data import (module).",
+  "purposes.site/gemeinsam/scripts/texte.py": "Output of the site scripts through the language module in the language of the run (`KC_SPRACHE`) (module).",
   "purposes.site/gemeinsam/scripts/dgm1.py": "Fetch, align and check DGM1 elevation data from WCS in Hesse and tiles in North Rhine-Westphalia (module).",
   "purposes.site/gemeinsam/scripts/koeln_baumkataster.py": "Fetch Cologne's official tree inventory via WFS and retain tree positions and provenance for mapping (module).",
   "purposes.web/klimacheck_web/opendata.py": "Manage open data retrieval and site package creation in the web interface. Supply provenance and source features to the map (module).",

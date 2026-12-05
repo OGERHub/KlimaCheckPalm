@@ -48,6 +48,7 @@ und `basis` über `site/projekt.sh` ([Ablage](ablage.md)).
 | `site/gemeinsam/scripts/quellen.py` | gemeinsame Abrufe: HTTP, OSM, ALKIS-WFS, Status (Modul) | – | [site/README.md](../site/README.md) |
 | `site/gemeinsam/scripts/wfs_abruf.py` | WFS-2.0-Trefferzählung, Seitenprüfung und Erkennung unvollständiger Antworten (Modul) | – | [OpenData-Abruf](opendata-abruf.md) |
 | `site/gemeinsam/scripts/abruf_fortschritt.py` | Bytefortschritt bei HTTP-Antwortblöcken für den OpenData-Import (Modul) | – | [OpenData-Abruf](opendata-abruf.md) |
+| `site/gemeinsam/scripts/texte.py` | Ausgaben der Standortskripte über das Sprachmodul in der Sprache des Laufs (`KC_SPRACHE`) (Modul) | – | [Sprachmodul-Plan](i18n/sprachmodul-plan.md) |
 | `site/gemeinsam/scripts/dgm1.py` | DGM1 per WCS in Hessen und über Kacheln in NRW abrufen, ausrichten und prüfen (Modul) | – | [OpenData-Abruf](opendata-abruf.md) |
 | `site/gemeinsam/scripts/koeln_baumkataster.py` | Amtlichen Kölner WFS abrufen und Baumpunkte mit Herkunft in die Kartierung übernehmen (Modul) | – | [OpenData-Abruf](opendata-abruf.md) |
 | `web/klimacheck_web/opendata.py` | OpenData-Abruf und Paketbau im Web steuern, Herkunft und Quellobjekte für die Karte bereitstellen (Modul) | – | [OpenData-Abruf](opendata-abruf.md) |

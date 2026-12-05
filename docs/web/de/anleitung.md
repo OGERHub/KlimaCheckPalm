@@ -1222,6 +1222,9 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
   `palmrun.log`, `pmeteo.log`, `fall_bauen.log` oder `starten.log`. **Im Editor öffnen** oder ein
   Doppelklick auf den Text öffnet die ganze Datei im Standardeditor des Rechners (`xdg-open`; der
   Server läuft lokal). Bei von Hand gestarteten Läufen wird `KC_PALM_ARBEIT/<fall>.log` gezeigt.
+  Was KlimaCheck selbst schreibt (Baulog, Ablage, Import-Log, `HERKUNFT.md` des OpenData-Imports), steht in der
+  Sprache, in der der Lauf oder Import gestartet wurde. `palmrun.log` und `pmeteo.log` stammen von PALM und
+  PALM-meteo und bleiben im Original.
 
 ## 12. Schaltflächen
 

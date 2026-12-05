@@ -16,6 +16,7 @@ import uuid
 from klimacheck_core import ablage
 from klimacheck_core.meldungen import Meldung
 
+from . import sprachmodul
 from .speicher import LEERPROJEKT_MAX_M, LEERPROJEKT_MIN_M, NAME
 
 SKRIPTE = Path(__file__).resolve().parents[2] / 'site/gemeinsam/scripts'
@@ -59,16 +60,15 @@ def validieren(q):
     return [x, y], [x - q.breite_m / 2, y - q.laenge_m / 2, x + q.breite_m / 2, y + q.laenge_m / 2]
 
 
-def _herkunft(entwurf, detail, land):
+def _herkunft(entwurf, detail, land, sprache=None):
+    """HERKUNFT.md des Imports in der Sprache der startenden Person (Texte doc.provenance.*)."""
+    sprache = sprache or sprachmodul.RUECKFALL
+
+    def T(schluessel, **params):
+        return sprachmodul.text(f'doc.provenance.{schluessel}', params, sprache)
     landesrezept = json.loads((SKRIPTE.parent / 'laender' / f'{land.lower()}.json').read_text(encoding='utf-8'))
     quellen = landesrezept['quellen']
-    datum = detail['checked_at_utc']
-    zeilen = ['# Herkunft der Standortdaten', '', f'Abruf und Verarbeitung: {datum} (UTC).', '',
-              'Der Webimport lädt die Landesdaten und OpenStreetMap für das gewählte Gebiet. Der Standortpaketbau',
-              'rastert Gebäudemodelle und die daraus und aus OSM abgeleitete Materialkarte auf 1 m.',
-              'Fehlende Belagsinformationen können als Modellvorgabe ergänzt sein. Der Import ersetzt keine Nachkartierung.',
-              'Die Geländehöhen stammen aus DGM1. Referenzbäume brauchen eine Nachkartierung.', '',
-              '- OpenStreetMap (Overpass), Lizenz ODbL 1.0, Landnutzung, Wege und Baumpositionen.']
+    zeilen = [T('title'), '', T('retrieved', datetime=detail['checked_at_utc']), '', T('intro'), '', T('osm')]
     katalogquellen = ['lod2', 'alkis', 'dgm1', 'dom1']
     if 'baumkataster_koeln' in detail['datasources']:
         katalogquellen.append('baumkataster_koeln')
@@ -77,18 +77,13 @@ def _herkunft(entwurf, detail, land):
         if quelle:
             resultat = detail['datasources'].get(key, {}).get('result', {})
             kennung = quelle.get('featuretyp') or quelle.get('coverage') or resultat.get('featuretyp') or key
-            zeilen.append(f"- {quelle.get('stelle', landesrezept['stelle'])}, {quelle.get('titel', key)} ({kennung}), "
-                          f"{quelle['url']}, {quelle['lizenz']}.")
-    zeilen += ['', '| Ebene | Quelle | Pflicht | Abrufstatus | Übernommene Objekte |',
-               '| --- | --- | --- | --- | --- |']
+            zeilen.append(T('source_line', agency=quelle.get('stelle', landesrezept['stelle']), title=quelle.get('titel', key),
+                            identifier=kennung, url=quelle['url'], licence=quelle['lizenz']))
+    zeilen += ['', T('table_head'), '| --- | --- | --- | --- | --- |']
     for zeile in abrufuebersicht(detail):
-        zeilen.append(f"| {zeile['ebene']} | {zeile['quelle'] or 'siehe Quellenrezept'} | "
-                      f"{'ja' if zeile['pflicht'] else 'nein'} | {zeile['status']} | {zeile['uebernommen']} |")
-    zeilen += ['', f"Abrufgebiet in EPSG:25832: `{detail.get('aoi_epsg25832', [])}`.",
-               'Ein erfolgreicher Abruf kann ungeprüfte Standardbeläge im Modell hinterlassen.',
-               'Abrufstatus und Verarbeitungsergebnisse stehen in `eingaben/data/autoimport_status.json`.',
-               'Die Quellenaufnahme verwendet den Abrufzeitpunkt. Ein Veröffentlichungszeitraum der Geodaten',
-               'ist nur bekannt, soweit er in den Anbietermetadaten dokumentiert ist.', '']
+        zeilen.append(f"| {zeile['ebene']} | {zeile['quelle'] or T('see_recipe')} | "
+                      f"{T('yes') if zeile['pflicht'] else T('no')} | {zeile['status']} | {zeile['uebernommen']} |")
+    zeilen += ['', T('area', area=str(detail.get('aoi_epsg25832', []))), T('closing'), '']
     (entwurf / 'HERKUNFT.md').write_text('\n'.join(zeilen), encoding='utf-8')
 
 
@@ -123,7 +118,7 @@ def abruf_ueberwachen(args, *, env, stdout, stderr, timeout, check, melden=None)
         raise subprocess.CalledProcessError(code, args)
 
 
-def bauen(sp, q, mitte, kern, registrieren, phase, ausfuehren=None):
+def bauen(sp, q, mitte, kern, registrieren, phase, ausfuehren=None, sprache=None):
     ziel = sp._projekt(q.name)
     ziel.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.opendata-', dir=ziel.parent) as temp:
@@ -153,8 +148,8 @@ def bauen(sp, q, mitte, kern, registrieren, phase, ausfuehren=None):
         _json(entwurf / 'projekt.json', {'titel': titel, 'basis': 'basis/standort.json', 'varianten': [],
                                        'klima': [], 'rechnung': [], 'batch': f'{q.name}_projekt',
                                        'angelegt': datetime.now(timezone.utc).isoformat(timespec='seconds')})
-        env = {**os.environ, 'KC_DATEN': str(staging), 'KC_SITE_ROOT': str(ort),
-               'KC_OPENDATA_FORTSCHRITT': str(staging / 'abruf_fortschritt.json')}
+        env = {**sprachmodul.mit_sprache(sprache=sprache), 'KC_DATEN': str(staging), 'KC_SITE_ROOT': str(ort),
+               'KC_OPENDATA_FORTSCHRITT': str(staging / 'abruf_fortschritt.json')}   # Import-Log in der Startsprache
         statusdatei = ort / 'data/autoimport_status.json'
         for status, skript, args, timeout, starten in (
             ('downloading', ADAPTER[q.land], [], ABRUF_STILLSTAND_S, abruf_ueberwachen),
@@ -185,7 +180,7 @@ def bauen(sp, q, mitte, kern, registrieren, phase, ausfuehren=None):
                 dgm_status = detail['datasources'].get('dgm1', {}).get('status')
                 if dgm_status != 'OK' or any(z['pflicht'] and z['status'] not in {'OK', 'EMPTY', 'UNVERIFIED'} for z in abrufuebersicht(detail)):
                     raise ImportFehlgeschlagen(abrufuebersicht(detail))
-        _herkunft(entwurf, detail, q.land)
+        _herkunft(entwurf, detail, q.land, sprache)
         paket = entwurf / 'paket'
         if not (paket / 'paket.json').is_file():
             raise FileNotFoundError('Standortpaket fehlt')
@@ -400,9 +395,11 @@ class Importe:
             with self._sperre:
                 self._auftraege[kennung].update(status=status, **details)
 
+        sprache = sprachmodul.startsprache()        # der Thread erbt die Sprache der Anfrage nicht von selbst
+
         def arbeit():
             try:
-                ergebnis = bauen(sp, q, mitte, kern, registrieren, phase)
+                ergebnis = bauen(sp, q, mitte, kern, registrieren, phase, sprache=sprache)
                 phase('finished', **ergebnis)
             except ImportFehlgeschlagen as exc:
                 phase('failed', abrufe=exc.daten, grund=exc.grund)

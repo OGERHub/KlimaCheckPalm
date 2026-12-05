@@ -18,6 +18,7 @@ from pyproj import Transformer
 from shapely.geometry import shape, box
 sys.path.insert(0,str(Path(__file__).parent))
 sys.path.insert(0,str(Path(__file__).parent/'nrw_lod2'))
+from texte import T  # noqa: E402
 from standort_mitte import standort_setzen
 if __name__=='__main__' and os.environ.get('KC_SITE_ROOT'):   # vor dem Import: Gebiet aus standort.json
     standort_setzen(sys.argv[1:],Path(os.environ['KC_SITE_ROOT'])/'standort.json')
@@ -43,7 +44,7 @@ def download_buildings(*,force=False):
     raw=ROOT/'inputs'/'nrw_lod2';raw.mkdir(parents=True,exist_ok=True)
     paths,download_log=download_nrw_tiles(AOI,raw,force=force)
     if paths:
-        print(f'NRW-LoD2: {len(paths)} Kacheln werden im Abrufgebiet ausgewertet', flush=True)
+        print(T('cli.site.nrw_tiles', count=len(paths)), flush=True)
         fc, info = load_citygml(paths, AOI)
     else:
         fc, info = {'features': []}, {'surfaces': [], '3d_surface_count': 0, 'warnings': []}
@@ -117,11 +118,11 @@ def run(argv=None):
     checks={}
     if not imp.GPKG.exists():
         from gpkg_anlegen import anlegen
-        print('GeoPackage fehlt, leere Vorlage angelegt:',anlegen(imp.GPKG),flush=True)
+        print(T('cli.site.gpkg_created', path=str(anlegen(imp.GPKG))),flush=True)
     else:
         from gpkg_anlegen import gebiet_aktualisieren
         if gebiet_aktualisieren(imp.GPKG):
-            print('Untersuchungsgebiet auf',[round(v,1) for v in AOI],'gesetzt',flush=True)
+            print(T('cli.site.study_area_set', area=str([round(v,1) for v in AOI])),flush=True)
     steps=[('loD2_nrw',lambda:download_buildings(force=args.force_lod2),laender.url('nrw','lod2'),True),
            ('osm',download_osm,'OpenStreetMap / Overpass',True),('alkis_nutzung',fetch_alkis,ALKIS,False)]
     baumquelle = None
@@ -156,7 +157,7 @@ def run(argv=None):
     except Exception as exc:
         checks['bodenmaterial_1m']={'status':'FAILED','error':str(exc)}
     save_json(ROOT/'data'/'autoimport_status.json',report,atomar=True)
-    print('\nSTATUS:',ROOT/'data'/'autoimport_status.json')
+    print('\n'+T('cli.site.status_file', path=str(ROOT/'data'/'autoimport_status.json')))
     # OSM required as minimum, do not mark complete when official source is missing
     if checks['osm']['status'] in quellen.ABRUFFEHLER:return 2
     if not args.nur_osm and checks['loD2_nrw']['status'] in quellen.ABRUFFEHLER:return 3

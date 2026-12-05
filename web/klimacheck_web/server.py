@@ -420,6 +420,16 @@ async def kein_cache(request, call_next):
     return r
 
 
+@app.middleware("http")
+async def anfragesprache(request, call_next):
+    """Oberflächensprache (Cookie kc_sprache) für Prozesse, die diese Anfrage startet (sprachmodul.ANFRAGE)."""
+    marke = sprachmodul.ANFRAGE.set(_sprache_aus_cookie(request))
+    try:
+        return await call_next(request)
+    finally:
+        sprachmodul.ANFRAGE.reset(marke)
+
+
 @app.middleware("http")                                     # zuletzt registriert = läuft zuerst
 async def zugang_pruefen(request: Request, call_next):
     """Browser auf anderen Rechnern brauchen den Zugangsschlüssel (zugang.py)."""

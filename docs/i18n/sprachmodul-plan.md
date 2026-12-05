@@ -19,6 +19,11 @@ Der Log-Reiter übersetzt erkennbare, von KlimaCheck verfasste Hinweise bei der 
 liefert die gespeicherte Originaldatei. Neue englische Übersetzungen können maschinell erstellt und
 für die redaktionelle Prüfung markiert werden.
 
+Ergänzung 05.12.2026 (nach Veröffentlichung von 0.1.0, weil auch Lehrkräfte Logs lesen): Was KlimaCheck in Logs und
+Projektdateien schreibt, entsteht in der Sprache der Person, die den Lauf oder Import startet; der Webserver gibt sie als
+`KC_SPRACHE` an die gestarteten Prozesse weiter. Ausgaben der Kommandozeilenwerkzeuge werden ebenfalls umgestellt.
+[Prüfbogen 12](sprachmodul-2l-logs.md)
+
 ## Belegte offene Ausgaben am 01.12.2026
 
 Die [Fundstellenliste](offene-texte.csv) nennt Datei, Zeile, Text, Quellausschnitt und Status. Die Zeilen

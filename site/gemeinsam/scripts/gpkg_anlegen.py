@@ -24,6 +24,7 @@ from shapely.geometry import MultiPolygon, box, mapping
 sys.path.insert(0, str(Path(__file__).parent))
 import import_referenzen as imp  # noqa: E402
 from standort_konfig import KONFIG  # noqa: E402
+from texte import T  # noqa: E402
 
 S, F = "str", "float"
 P, L, PT = "MultiPolygon", "MultiLineString", "Point"
@@ -136,6 +137,6 @@ def gebiet_aktualisieren(pfad: Path | str | None = None, aoi=imp.AOI) -> bool:
 
 if __name__ == "__main__":
     try:
-        print("angelegt:", anlegen(sys.argv[1] if len(sys.argv) > 1 else None))
+        print(T('cli.site.created', path=str(anlegen(sys.argv[1] if len(sys.argv) > 1 else None))))
     except FileExistsError as exc:
         print(exc)

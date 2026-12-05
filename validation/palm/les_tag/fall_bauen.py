@@ -62,6 +62,30 @@ from klimacheck_core.meldungen import Meldung, prozesszeile  # noqa: E402
 from klimacheck_core.domain import (ausschneiden, h_max, mit_puffer, puffer_zellen,  # noqa: E402
                                     vertikales_gitter)
 
+_WEB = str(Path(__file__).resolve().parents[3] / "web")
+
+
+def T(schluessel: str, **params) -> str:
+    """Ausgabe für fall_bauen.log über das Sprachmodul (cli.case_build.*): Sprache aus KC_SPRACHE, die der
+    Webserver beim Start setzt (Sprache der startenden Person), sonst Deutsch."""
+    if _WEB not in sys.path:
+        sys.path.insert(0, _WEB)
+    from klimacheck_web import sprachmodul
+    return sprachmodul.text(schluessel, params, sprachmodul.kommandozeilensprache())
+
+
+def _meldungstext(m: Meldung) -> str:
+    if _WEB not in sys.path:
+        sys.path.insert(0, _WEB)
+    from klimacheck_web import sprachmodul
+    return sprachmodul.meldungstext(m.code, m.params, sprachmodul.kommandozeilensprache())
+
+
+def _rollen(rollen: dict) -> str:
+    return ", ".join(T("cli.case_build.side_role", side=T(f"cli.case_build.side.{s}"), role=T(f"cli.case_build.role.{r}"))
+                     for s, r in rollen.items())
+
+
 # Pufferstufen in Vielfachen von h_max: (luv, lee, seite), Abschnitt 8.6 der Notiz
 STUFEN = {1: (1.0, 1.0, 0.5), 2: (2.0, 3.0, 1.0), 3: (5.0, 10.0, 2.5)}
 RASEN = dict(vegetation_type=3, soil_type=2)          # wie Legacy-Zuordnung (short grass)
@@ -564,7 +588,7 @@ def main(argv=None) -> dict:
     rezeptpfad = fallrezept.speichern(rezept)
     rezeptinfo = dict(datei=str(rezeptpfad), sha256=fallrezept.sha256(rezeptpfad), version=rezept["version"])
     if nur_rezept:
-        print(f"Fallrezept: {rezeptpfad}")
+        print(T("cli.case_build.recipe_written", path=str(rezeptpfad)))
         return dict(fall=rezept["fall"], fallrezept=rezeptinfo)
     a = fallrezept.argumente(rezept)
     notizen, kennzeichnung = rezept["notizen"], rezept["laufkennzeichnung"]
@@ -614,8 +638,8 @@ def main(argv=None) -> dict:
             from dataclasses import replace as _ersetze
             richtung_geo = f.richtung
             f = _ersetze(f, richtung=(f.richtung - szene.drehung_grad) % 360.0)
-            print(f"  Gitter um {szene.drehung_grad:g}° gedreht: Wind aus {richtung_geo:g}° geografisch "
-                  f"= {f.richtung:g}° im Modell")
+            print(T("cli.case_build.grid_rotated", angle=f"{szene.drehung_grad:g}", direction_geo=f"{richtung_geo:g}",
+                    direction_model=f"{f.richtung:g}"))
     else:
         hm_szene = hmax_static(a.quelle)
     hm = max(a.hmax or 0.0, hm_szene)
@@ -684,10 +708,10 @@ def main(argv=None) -> dict:
             m = paket_schreiben(job / f"{a.fall}_szenario_paket", a.fall, Path(a.szenario), sz["massnahmen"],
                                 basis, szene, ring, lade_katalog(), gitter["dz"])
             sz_paket = {"ordner": f"{a.fall}_szenario_paket", "szenario_sha256": m["szenario_sha256"]}
-            print(f"  Szenario-Paket: {job / (a.fall + '_szenario_paket')}")
+            print(T("cli.case_build.scenario_package", path=str(job / (a.fall + '_szenario_paket'))))
         except Exception as e:                 # noqa: BLE001 – Paket ist Beigabe, kein Teil des Laufs
             sz_paket = {"fehler": f"{type(e).__name__}: {e}"}
-            print(f"  Szenario-Paket nicht geschrieben: {sz_paket['fehler']}")
+            print(T("cli.case_build.scenario_package_failed", error=sz_paket['fehler']))
     proj_epsg = szene.epsg if a.paket else EPSG          # wie die Variable crs im statischen Treiber
 
     if a.modus != "les":
@@ -833,16 +857,20 @@ def main(argv=None) -> dict:
         entwurf.write_text(json.dumps(zusammen, ensure_ascii=False, indent=2, default=str) + "\n", encoding="utf-8")
         entwurf.replace(datei)
 
-    print(f"Fall {a.fall} in {job}")
+    print(T("cli.case_build.case_in", case_id=a.fall, path=str(job)))
     for anpassung in anpassungen:
-        print(f"  ACHTUNG Modellanpassung: {anpassung}")
-    print(f"  h_max {hm:.1f} m; Puffer luv/lee/seite {luv:.0f}/{lee:.0f}/{seite:.0f} m {info['rollen']}")
-    print(f"  Gitter {nx} x {ny} x {gitter['nz']}, fein bis {gitter['fein_bis']} m, Oberrand {gitter['oberrand']:.1f} m"
-          + (f", Gelände {gitter['relief']:.1f} m Unterschied" if gitter.get("relief") else ""))
+        print(T("cli.case_build.model_adjustment", text=_meldungstext(anpassung)))
+    print(T("cli.case_build.buffer", h_max=f"{hm:.1f}", windward=f"{luv:.0f}", leeward=f"{lee:.0f}", side=f"{seite:.0f}",
+            roles=_rollen(info["rollen"])))
+    gittertext = T("cli.case_build.grid", nx=nx, ny=ny, nz=gitter["nz"], fine_to=gitter["fein_bis"],
+                   top=f"{gitter['oberrand']:.1f}")
+    if gitter.get("relief"):
+        gittertext += T("cli.case_build.grid_relief", relief=f"{gitter['relief']:.1f}")
+    print(gittertext)
     if a.modus == "oberflaeche":
-        print(f"  Oberflächenmodus: Vorlauf {spinup_h:g} h bis {a.bis} Uhr Ortszeit, Ausgabe im Vorlauf; kein pmeteo nötig")
+        print(T("cli.case_build.surface_mode", hours=f"{spinup_h:g}", hour=a.bis))
     else:
-        print(f"  LES {a.von}-{a.bis} Uhr Ortszeit, origin {origin} UTC, Oberflächenvorlauf {spinup_h:g} h")
+        print(T("cli.case_build.les_window", start=a.von, end=a.bis, origin=str(origin), hours=f"{spinup_h:g}"))
     return zusammen
 
 
@@ -850,6 +878,6 @@ if __name__ == "__main__":
     try:
         main()
     except Meldung as fehler:
-        print(str(fehler), file=sys.stderr)
+        print(_meldungstext(fehler), file=sys.stderr)    # lesbar in der Sprache des Laufs
         print(prozesszeile(fehler), file=sys.stderr)
         sys.exit(1)
