@@ -18,6 +18,7 @@ from lxml import etree
 from shapely.geometry import Polygon, mapping, box
 from shapely.ops import unary_union
 import shapely
+from abruf_fortschritt import antwortbloecke
 
 
 def transform(f, geom):
@@ -28,6 +29,7 @@ from pyproj import Transformer, CRS
 import sys as _sys
 _sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parent))
 import laender  # noqa: E402
+import wfs_abruf  # noqa: E402
 
 WFS = laender.url('he', 'lod2')              # Quellenrezept site/gemeinsam/laender/he.json
 SRS = 'urn:ogc:def:crs:EPSG::25832'
@@ -75,6 +77,7 @@ def capabilities_info(data):
 
 def request_xml(session, params, *, max_bytes=MAX_BYTES_PER_PAGE):
     try:
+        print(f"Hessen-LoD2: {params['REQUEST']}", flush=True)
         r=session.get(WFS,params=params,stream=True,timeout=(15,120),headers={
             'Accept':'application/gml+xml, application/xml;q=0.9, text/xml;q=0.8',
             'User-Agent':'KlimaCheck-HE-NRW/0.1.5 research import'})
@@ -82,10 +85,9 @@ def request_xml(session, params, *, max_bytes=MAX_BYTES_PER_PAGE):
             body=(getattr(r,'text','') or '')[:350]
             raise RuntimeError(f'WFS HTTP {r.status_code} ({getattr(r,"url",WFS)}): {body}')
         buf=bytearray()
-        for block in r.iter_content(chunk_size=65536):
-            if block:
-                buf.extend(block)
-                if len(buf)>max_bytes: raise RuntimeError('WFS page exceeded safety limit')
+        for block in antwortbloecke(r):
+            buf.extend(block)
+            if len(buf)>max_bytes: raise RuntimeError('WFS page exceeded safety limit')
         data=bytes(buf)
         if not data.lstrip().startswith(b'<'):
             raise RuntimeError('WFS did not return XML')
@@ -163,6 +165,8 @@ def fetch_hessen_wfs(bounds, output, *, session=None, page_size=500, max_pages=4
     dest=Path(output);dest.mkdir(parents=True,exist_ok=True)
     cap,cap_url=request_xml(session,{'SERVICE':'WFS','REQUEST':'GetCapabilities','VERSION':'2.0.0'})
     info=capabilities_info(cap)
+    optionen = wfs_abruf.optionen(cap)
+    limit = (optionen['count_default'] or page_size) if info['result_paging'] is False else page_size
     (dest/'capabilities.xml').write_bytes(cap)
     candidates=_query_candidates(info,bounds)
     attempts=[]; accepted=None
@@ -170,7 +174,7 @@ def fetch_hessen_wfs(bounds, output, *, session=None, page_size=500, max_pages=4
         bbox=','.join(f'{v:.8f}' for v in bb)+','+bbox_srs
         params={'SERVICE':'WFS','REQUEST':'GetFeature','VERSION':'2.0.0',
                 'TYPENAMES':FEATURE_TYPE,'SRSNAME':srs,'BBOX':bbox,
-                'COUNT':page_size,'STARTINDEX':0}
+                'COUNT':limit}
         try:
             data,url=request_xml(session,params)
             root=inspect_wfs(data)
@@ -185,9 +189,11 @@ def fetch_hessen_wfs(bounds, output, *, session=None, page_size=500, max_pages=4
                 continue
             diagnostic['status']='ACCEPTED' if count else 'EMPTY'
             attempts.append(diagnostic)
-            if count:
-                accepted=(name,srs,bb,bbox_srs,data,url,count)
+            if count or wfs_abruf.zahl(root.get('numberMatched')) == 0:
+                accepted=(srs,params,data,url)
                 break
+            if accepted is None:
+                accepted=(srs,params,data,url)
         except Exception as exc:
             attempts.append({'variant':name,'status':'FAILED','error':str(exc)[:600]})
     (dest/'wfs_attempts.json').write_text(json.dumps(attempts,indent=2,ensure_ascii=False))
@@ -195,38 +201,21 @@ def fetch_hessen_wfs(bounds, output, *, session=None, page_size=500, max_pages=4
         raise RuntimeError('No valid geometry from Hessian WFS (consult wfs_attempts.json). '
                            'The provider may return zeroed posList data even with valid feature attributes; '
                            'use official GDS CityGML. '+str([(a['variant'],a['status']) for a in attempts]))
-    name,srs,bb,bbox_srs,data,url,count=accepted
-    pages=[]; fingerprints=set();total=0
-    # Current Hessen Capabilities declare ImplementsResultPaging=FALSE.
-    # One page is safe only when its member count is below requested COUNT.
-    for i in range(max_pages):
-        if i==0: pass
-        else:
-            params={'SERVICE':'WFS','REQUEST':'GetFeature','VERSION':'2.0.0',
-                    'TYPENAMES':FEATURE_TYPE,'SRSNAME':srs,
-                    'BBOX':','.join(f'{v:.8f}' for v in bb)+','+bbox_srs,
-                    'COUNT':page_size,'STARTINDEX':i*page_size}
-            data,url=request_xml(session,params)
-            root=inspect_wfs(data)
-            count=sum(1 for e in root if local(e.tag) in ('member','featureMember') and len(e))
-            geom=_geometry_validity(root,srs)
-            if count and not geom['valid_coordinate_poslists']:
-                raise RuntimeError(f'WFS page {i} contains {count} features but no valid geometry')
-        if count==0:break
-        digest=hashlib.sha256(data).hexdigest()
-        if digest in fingerprints:raise RuntimeError('WFS pagination repeated a page')
-        fingerprints.add(digest)
+    srs, params, data, url = accepted
+    geholt, total, erwartet, status = wfs_abruf.seiten(lambda q: request_xml(session, q),
+        {k: v for k, v in params.items() if k != 'COUNT'}, (data, url),
+        paging=info['result_paging'], limit=limit, max_seiten=max_pages,
+        nullzahl_ignorieren=True)  # Archivbeleg: numberReturned=0 bei tatsächlich gelieferten Gebäuden.
+    for i, (data, _, count) in enumerate(geholt):
+        if count and not _geometry_validity(inspect_wfs(data), srs)['valid_coordinate_poslists']:
+            raise wfs_abruf.Unvollstaendig(f'LoD2-Seite {i} enthält Objekte ohne gültige Koordinaten', total)
+    pages = []
+    for i, (data, url, count) in enumerate(geholt):
         p=dest/f'page_{i:04d}.gml';p.write_bytes(data)
-        pages.append({'url':url,'features':count,'file':p.name,'sha256':digest})
-        total+=count
-        if count < page_size:break
-        if info['result_paging'] is False:
-            raise RuntimeError('WFS explicitly disables result paging: increase COUNT, do not use STARTINDEX')
-    else:
-        raise RuntimeError('WFS pagination reached max_pages without completion')
+        pages.append({'url':url,'features':count,'file':p.name,'sha256':hashlib.sha256(data).hexdigest()})
     result={'source':WFS,'capabilities_url':cap_url,'coordinate_system':srs,
             'feature_type':FEATURE_TYPE,'feature_count':total,'pages':pages,
-            'capabilities':info,'attempts':attempts,'status':'read',
+            'features_matched': erwartet, 'capabilities':info,'attempts':attempts,'status':status,
             'note':'INSPIRE GML; geometric normals are not CityGML semantic roof/wall tags'}
     (dest/'wfs_download_manifest.json').write_text(json.dumps(result,indent=2,ensure_ascii=False))
     return [dest/p['file'] for p in pages],result
@@ -388,10 +377,10 @@ def parse_inspire_gml(path, aoi_bounds, *, source_crs=None):
     return {'type':'FeatureCollection','features':features}, {
         'surfaces':surfaces,'warnings':warnings,'source_crs':source_crs}
 
-def load_inspire_pages(folder,aoi_bounds):
+def load_inspire_pages(folder,aoi_bounds, *, dateien=None):
     root=Path(folder)
     if not root.is_dir():raise FileNotFoundError(f'Hessen WFS directory missing: {root}')
-    pages=sorted(root.glob('page_*.gml'))
+    pages=sorted(root.glob('page_*.gml')) if dateien is None else dateien
     if not pages:raise ValueError(f'No Hessen WFS page_*.gml files found in {root}')
     features=[];surfaces=[];files=[];seen=set();warnings=[]
     for path in pages:

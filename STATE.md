@@ -1,5 +1,57 @@
 # STATE – Stand der Umsetzung
 
+## OpenData und fachliche Vergleichsprüfungen (05.12.2026)
+
+Arbeitsfassung auf Basis `4c222d5` vor den SoftwareX-Referenzläufen. Der OpenData-Import
+unterscheidet leere, fehlgeschlagene, unvollständige und in der Vollständigkeit
+unbelegte Quellenantworten. Gerasterte Kernmaße, Abrufstatus und Modellvorgaben
+erscheinen im Projektbeleg. In der Herkunftskarte sind Szenariozuweisungen von
+der Herkunft der Basis unterscheidbar. Die Ansicht für offene Belagszuweisungen
+zeigt die Freiflächen mit Standardbelag im gewählten Szenario und ihre Fläche.
+Tagesgangvergleiche prüfen das gespeicherte
+Raster. Externe Strahlung wird vor Änderungen am Dynamic Driver auf denselben
+UTC-Ursprung geprüft. Der Steinmühle-Import in Hessen war auf der Testinstanz auf
+`hal2` im Browser erfolgreich. Die Rückkehr aus der Umgebung in die Kernkarte hat
+der Projektleiter ebenso wie die Ansicht für offene Belagszuweisungen bestätigt.
+Beim Kartieren sind die sechs PALM-Standardbodentypen unabhängig vom Belag setzbar.
+Der Projektleiter bestätigte die Auswahl im Browser. Sie steht jetzt auch als eigenes
+Kartierwerkzeug zur Verfügung und öffnet die Bodentypenkarte mit Typfarben,
+Szenariomarkierung und Typnummern bei ausreichendem Zoom. Beim NRW-Test auf `hal2`
+lief das frühere Gesamtzeitlimit im LoD2-Schritt ab. Die neue Stillstandsüberwachung
+verwendet Fortschrittsmeldungen zu übertragenen Bytes und Verarbeitungsschritten.
+Der spätere NRW-Live-Import mit Stillstandsüberwachung war erfolgreich. Beide Landesadapter
+können jetzt DGM1 für den Kern samt Rand übernehmen. Der NHN-Bezug ist bis zum Static Driver
+mit geprüften Testdaten nachgewiesen. Der NRW-Browserimport `helios2` enthielt DGM1 und
+den NHN-Bezug im Paket. Die hessische DGM1-Live-Abnahme steht aus.
+Der NRW-Adapter fragt im Kölner Suchraum optional das amtliche Baumkataster ab.
+Beim Live-Import `helios2` lag das Abruffenster südlich des vom Dienst gemeldeten Gebiets.
+Die Quelle antwortete mit null Treffern. Der Beleg unterscheidet solche Ausschnitte jetzt als
+„Außerhalb des Quellgebiets“. Der NRW-Live-Import `helios3` übernahm am 05.12.2026
+38 Kölner Baumpunkte, davon zwei im Auswertekern.
+Amtliche Bodenkarten haben noch keinen Importpfad. BFD50/BFD5L für Hessen und BK50 für NRW
+sind im Abrufbericht mit den Anforderungen an eine Weiterverarbeitung erfasst. [Abrufvertrag und Abnahme](docs/opendata-abruf.md)
+
+Eigene GeoPackages lassen sich ins Kartenfenster laden. Die Originaldatei wird mit
+Herkunft abgelegt. Die zugeschnittenen Punkt-, Linien- und Flächenebenen erscheinen im
+Auswertekern. Vorhandene Modellattribute können die Szenariozuweisung vorbelegen.
+Der Modellpaketexport bündelt Szenario, NetCDF, Basispaket und Ursprungsdateien mit
+einem SHA‑256-Manifest. [GeoPackage und Modellpaket](docs/opendata-abruf.md#geopackage-im-kartenfenster)
+
+Die Objektzuweisung steht bei der gewählten Fläche oder dem Baumpunkt. Für
+Belagszuweisungen sind Gebäude, 3D-Vegetation und Unterboden geschützt. Vorhandene
+Kölner Baummaße sind für die Zuweisung verfügbar. Die geschützte Importbasis steht
+unter `ist`. Eine bearbeitbare Erstkartierung kann als Ist-Zustand bestätigt und
+als Vorlage für Maßnahmen kopiert werden. Der Bestätigungsstand wird im ZIP
+mitgeführt. GeoPackage, Belag, Bodenprofil, PALM-Baum, Bestätigung und ZIP wurden
+gemeinsam mit einer Kopie von `helios3` bis zum lesbaren Static Driver und zur
+Prüfsummenkontrolle getestet. Die gemeinsame Browserabnahme steht aus.
+[Kartierter Ist-Zustand](docs/opendata-abruf.md#kartierter-ist-zustand)
+
+**Modellbau** steht vor **Szenario** und **Maßnahmen** und bündelt Import,
+Objektzuweisung, Ist-Bestätigung und das Tutorial. Beim Aufheben einer Zuweisung
+berechnet KlimaCheck das Szenario aus den übrigen Maßnahmen und sichert den
+vorherigen Stand als Version. [Modellbau](docs/web/de/anleitung.md#modellbau)
+
 ## Abgleich mit der öffentlichen Fassung (04.12.2026)
 
 Dieser Entwicklungszweig basiert auf `main` (`ae7fe87`) und übernimmt gezielt die

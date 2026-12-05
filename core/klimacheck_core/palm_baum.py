@@ -81,10 +81,14 @@ def aufgeloest(p: dict) -> tuple[dict, dict]:
     eigen = bibliothek()["gattungen"].get(ref.species.strip(), {})
     palm = {"hoehe": ref.height, "kronendurchmesser": ref.crown_diameter, "stammdurchmesser": ref.trunk_diameter,
             "lai": ref.lai_summer, "form": ref.shape}
+    quellobjekt = p.get("quellobjekt")
+    quelle = quellobjekt.get("quelle") if isinstance(quellobjekt, dict) else None
+    massfelder = quellobjekt.get("massfelder") if isinstance(quelle, str) else None
     werte, herkunft = {"typ": typ}, {}
     for k in PARAMETER:
         if p.get(k) is not None:
-            werte[k], herkunft[k] = p[k], "Maßnahme"
+            werte[k] = p[k]
+            herkunft[k] = quelle if isinstance(massfelder, list) and k in massfelder else "Maßnahme"
         elif eigen.get(k) is not None:
             werte[k], herkunft[k] = eigen[k], f"Baumbibliothek ({eigen.get('quelle', 'Quelle fehlt')})"
         else:

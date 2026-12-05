@@ -12,6 +12,7 @@ globalThis.KCQuellkarte = (() => {
 
  function treffer(ebene, [x,y], radius) {
   if (!ebene) return -1;
+  if (ebene.typ==='linie') return -1;
   if (ebene.typ==='punkt') {
    let nummer=-1, abstand=radius;
    ebene.objekte.forEach(({koordinaten:[bx,by]},i)=>{
@@ -32,6 +33,8 @@ globalThis.KCQuellkarte = (() => {
    ctx.beginPath();
    if (ebene.typ==='punkt') {
     ctx.arc(...pixel(...koordinaten),aktiv?6:4,0,2*Math.PI);
+   } else if (ebene.typ==='linie') {
+    for (const linie of koordinaten) linie.forEach(([x,y],j)=>ctx[j?'lineTo':'moveTo'](...pixel(x,y)));
    } else {
     for (const polygon of koordinaten) for (const ring of polygon) {
      ring.forEach(([x,y],j)=>ctx[j?'lineTo':'moveTo'](...pixel(x,y)));
@@ -41,7 +44,7 @@ globalThis.KCQuellkarte = (() => {
    ctx.lineWidth=aktiv?3:1.5;
    ctx.strokeStyle=aktiv?'#082a38':'#006676';
    ctx.fillStyle=aktiv?'#16c5d666':ebene.typ==='punkt'?'#f4fcfd':'#ecfeff38';
-   ctx.fill('evenodd');
+   if (ebene.typ!=='linie') ctx.fill('evenodd');
    ctx.stroke();
   });
   ctx.restore();

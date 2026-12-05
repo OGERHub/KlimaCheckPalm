@@ -27,15 +27,27 @@ globalThis.KCKartenwerte=(()=>{
   return {...p,position:{...p.position,Ost:r.x0+x*Math.cos(t)+y*Math.sin(t),Nord:r.y0-x*Math.sin(t)+y*Math.cos(t)},
    bezug:p.bezug+' · projiziert: EPSG:'+r.epsg};
  }
- function eingabezelle(z,i,j,{text: t,material,herkunft,gebaeudetyp}){
+ function bodenTyp(z,i,j){
+  if(z.gebaeude_hoehe?.[i]?.[j]>0)return null;
+  const code=z.boden_code?.[i]?.[j],definition=z.bodenparameter?.[code];
+  if(!(code>0)||!definition||definition.water_type!=null)return null;
+  const profil=z.bodenparameter?.[z.boden_profil_code?.[i]?.[j]];
+  const boden=profil?.pavement_type!=null||profil?.vegetation_type!=null?profil:definition;
+  return z.boden_typ?.[i]?.[j]||(boden.soil_type??
+   (boden.pavement_type!=null||boden.vegetation_type!=null?z.unterbau_vorgabe:null));
+ }
+ function eingabezelle(z,i,j,{text: t,material,herkunft,gebaeudetyp,bodenart=(code)=>code}){
   if(i<0||j<0||i>=z.zeilen||j>=z.spalten)return null;
   const raster=key=>z[key]?.[i]?.[j],werte=[];
   const add=(name,wert,einheit)=>{if(Number.isFinite(wert)||(typeof wert==='string'&&wert))werte.push({name,wert,einheit})};
   const titel=key=>t(`ui.map.cell.${key}`);
   const p=projiziert({titel:z.szenario,kontext:`${titel('site')} ${z.standort}`,bezug:titel('centre'),werte,
    position:{X:(j+.5)*z.zelle_m,Y:(z.zeilen-i-.5)*z.zelle_m}},z);
-  add(titel('terrain'),raster('gelaende'),'m');
-  const ursprung=raster('herkunft');if(ursprung!=null)add(titel('source'),herkunft(ursprung));
+  const gelaende=raster('gelaende');
+  const nhn=z.gelaende_ursprung_m_nhn;
+  if(Number.isFinite(gelaende)&&Number.isFinite(nhn))add(titel('terrain_nhn'),gelaende+nhn,'m');
+  else add(titel('terrain'),gelaende,'m');
+  const ursprung=raster('kartenherkunft')??raster('herkunft');if(ursprung!=null)add(titel('source'),herkunft(ursprung));
   const hoehe=raster('gebaeude_hoehe');
   if(hoehe>0){
    add(t('ui.page.t_gebaudehohe'),hoehe,'m');
@@ -53,7 +65,9 @@ globalThis.KCKartenwerte=(()=>{
     add(t('ui.page.t_material'),material(code));
     add(titel('material_code'),code);
     const definition=z.bodenparameter?.[code]??{};
-    for(const [key,einheit] of Object.entries({soil_type:'',vegetation_type:'',pavement_type:'',water_type:'',
+    const typ=bodenTyp(z,i,j);
+    if(typ>0)add(titel('soil_type'),bodenart(typ));
+    for(const [key,einheit] of Object.entries({vegetation_type:'',pavement_type:'',water_type:'',
       albedo:'',emissivity:'',z0:'m',lai:'m²/m²',herkunft:''}))add(titel(key),definition[key],einheit);
    }
   }
@@ -100,5 +114,5 @@ globalThis.KCKartenwerte=(()=>{
    catch(e){zeile.textContent=(globalThis.kcD??String)('Kopieren nicht möglich. Ablesung: ')+inhalt.replaceAll('\n',' · ');melden('Zwischenablage nicht verfügbar; den angezeigten Text markieren und kopieren.',true)}
   };
  }
- return {raster,text,binden,kopieren,ausblenden,setzen,projiziert,eingabezelle,schalter,beschriften};
+ return {raster,text,binden,kopieren,ausblenden,setzen,projiziert,bodenTyp,eingabezelle,schalter,beschriften};
 })();

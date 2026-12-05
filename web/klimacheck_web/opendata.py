@@ -10,6 +10,7 @@ import os
 import subprocess
 import tempfile
 import threading
+from time import monotonic
 import uuid
 
 from klimacheck_core import ablage
@@ -20,6 +21,21 @@ from .speicher import LEERPROJEKT_MAX_M, LEERPROJEKT_MIN_M, NAME
 SKRIPTE = Path(__file__).resolve().parents[2] / 'site/gemeinsam/scripts'
 ADAPTER = {'HE': 'land_he.py', 'NRW': 'land_nrw.py'}
 RAND_M = 100
+ABRUF_STILLSTAND_S = 180
+
+
+class ImportFehlgeschlagen(ValueError):
+    def __init__(self, daten, grund=None):
+        super().__init__('OpenData-Import fehlgeschlagen')
+        self.daten = daten
+        self.grund = grund
+
+
+def abrufuebersicht(detail):
+    return [{'ebene': name, 'status': info['status'], 'pflicht': info.get('pflicht', False),
+             'uebernommen': info.get('uebernommen', 0), 'quelle': info.get('quelle'), 'grund': info.get('grund'),
+             'gebiet_epsg25832': info.get('gebiet_epsg25832', detail.get('aoi_epsg25832'))}
+            for name, info in detail['datasources'].items() if name != 'bodenmaterial_1m']
 
 
 def _json(datei, inhalt):
@@ -51,21 +67,63 @@ def _herkunft(entwurf, detail, land):
               'Der Webimport lädt die Landesdaten und OpenStreetMap für das gewählte Gebiet. Der Standortpaketbau',
               'rastert Gebäudemodelle und die daraus und aus OSM abgeleitete Materialkarte auf 1 m.',
               'Fehlende Belagsinformationen können als Modellvorgabe ergänzt sein. Der Import ersetzt keine Nachkartierung.',
-              'Der verwendete Export enthält kein Geländemodell. Referenzbäume brauchen eine Nachkartierung.', '',
+              'Die Geländehöhen stammen aus DGM1. Referenzbäume brauchen eine Nachkartierung.', '',
               '- OpenStreetMap (Overpass), Lizenz ODbL 1.0, Landnutzung, Wege und Baumpositionen.']
-    for key in ('lod2', 'alkis'):
+    katalogquellen = ['lod2', 'alkis', 'dgm1']
+    if 'baumkataster_koeln' in detail['datasources']:
+        katalogquellen.append('baumkataster_koeln')
+    for key in katalogquellen:
         quelle = quellen.get(key)
         if quelle:
-            kennung = quelle.get('featuretyp', key)
-            zeilen.append(f"- {landesrezept['stelle']}, {quelle.get('titel', key)} ({kennung}), "
+            resultat = detail['datasources'].get(key, {}).get('result', {})
+            kennung = quelle.get('featuretyp') or quelle.get('coverage') or resultat.get('featuretyp') or key
+            zeilen.append(f"- {quelle.get('stelle', landesrezept['stelle'])}, {quelle.get('titel', key)} ({kennung}), "
                           f"{quelle['url']}, {quelle['lizenz']}.")
-    zeilen += ['', 'Abrufstatus und Verarbeitungsergebnisse stehen in `eingaben/data/autoimport_status.json`.',
+    zeilen += ['', '| Ebene | Quelle | Pflicht | Abrufstatus | Übernommene Objekte |',
+               '| --- | --- | --- | --- | --- |']
+    for zeile in abrufuebersicht(detail):
+        zeilen.append(f"| {zeile['ebene']} | {zeile['quelle'] or 'siehe Quellenrezept'} | "
+                      f"{'ja' if zeile['pflicht'] else 'nein'} | {zeile['status']} | {zeile['uebernommen']} |")
+    zeilen += ['', f"Abrufgebiet in EPSG:25832: `{detail.get('aoi_epsg25832', [])}`.",
+               'Ein erfolgreicher Abruf kann ungeprüfte Standardbeläge im Modell hinterlassen.',
+               'Abrufstatus und Verarbeitungsergebnisse stehen in `eingaben/data/autoimport_status.json`.',
                'Die Quellenaufnahme verwendet den Abrufzeitpunkt. Ein Veröffentlichungszeitraum der Geodaten',
                'ist nur bekannt, soweit er in den Anbietermetadaten dokumentiert ist.', '']
     (entwurf / 'HERKUNFT.md').write_text('\n'.join(zeilen), encoding='utf-8')
 
 
-def bauen(sp, q, mitte, kern, registrieren, phase, ausfuehren=subprocess.run):
+def abruf_ueberwachen(args, *, env, stdout, stderr, timeout, check, melden=None):
+    """Beende den Adapter erst nach einer Frist ohne protokollierten Fortschritt."""
+    with subprocess.Popen(args, env=env, stdout=stdout, stderr=stderr) as prozess:
+        groesse = os.fstat(stdout.fileno()).st_size
+        zuletzt = monotonic()
+        datei = Path(env['KC_OPENDATA_FORTSCHRITT']) if melden else None
+        letzte_meldung = None
+        try:
+            while True:
+                try:
+                    code = prozess.wait(timeout=min(1., timeout))
+                    break
+                except subprocess.TimeoutExpired:
+                    neu = os.fstat(stdout.fileno()).st_size
+                    jetzt = monotonic()
+                    if neu != groesse:
+                        groesse, zuletzt = neu, jetzt
+                        if datei and datei.is_file():
+                            aktuell = json.loads(datei.read_text(encoding='utf-8'))
+                            if aktuell != letzte_meldung:
+                                melden(aktuell)
+                                letzte_meldung = aktuell
+                    elif jetzt - zuletzt >= timeout:
+                        raise subprocess.TimeoutExpired(args, timeout) from None
+        finally:
+            if prozess.poll() is None:
+                prozess.kill()
+    if check and code:
+        raise subprocess.CalledProcessError(code, args)
+
+
+def bauen(sp, q, mitte, kern, registrieren, phase, ausfuehren=None):
     ziel = sp._projekt(q.name)
     ziel.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.opendata-', dir=ziel.parent) as temp:
@@ -78,6 +136,8 @@ def bauen(sp, q, mitte, kern, registrieren, phase, ausfuehren=subprocess.run):
         titel = q.titel.strip()
         hof = 'gebiet.geojson'
         x0, y0, x1, y1 = kern
+        dgm_gebiet = [math.floor(x0 - RAND_M), math.floor(y0 - RAND_M),
+                      math.ceil(x1 + RAND_M), math.ceil(y1 + RAND_M)]
         ring = [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]
         _json(ort / hof, {'type': 'FeatureCollection', 'crs': {'type': 'name', 'properties': {'name': 'EPSG:25832'}},
                           'features': [{'type': 'Feature', 'properties': {'name': titel, 'quelle': 'Webauswahl',
@@ -85,6 +145,7 @@ def bauen(sp, q, mitte, kern, registrieren, phase, ausfuehren=subprocess.run):
                                         'geometry': {'type': 'Polygon', 'coordinates': [ring]}}]})
         _json(ort / 'standort.json', {'name': q.name, 'titel': titel, 'land': q.land, 'hof': hof,
                                     'gpkg': 'data/kartierung.gpkg', 'puffer_m': RAND_M,
+                                    'dgm1': True, 'dgm1_gebiet_epsg25832': dgm_gebiet,
                                     'mitte_epsg25832': mitte, 'fenster_m': max(q.breite_m, q.laenge_m) + 2 * RAND_M})
         rezept = entwurf / 'basis' / 'standort.json'
         _json(rezept, {'name': q.name, 'titel': titel, 'quelle': 'download', 'land': q.land,
@@ -92,31 +153,57 @@ def bauen(sp, q, mitte, kern, registrieren, phase, ausfuehren=subprocess.run):
         _json(entwurf / 'projekt.json', {'titel': titel, 'basis': 'basis/standort.json', 'varianten': [],
                                        'klima': [], 'rechnung': [], 'batch': f'{q.name}_projekt',
                                        'angelegt': datetime.now(timezone.utc).isoformat(timespec='seconds')})
-        env = {**os.environ, 'KC_DATEN': str(staging), 'KC_SITE_ROOT': str(ort)}
-        for status, skript, args, timeout in (
-            ('downloading', ADAPTER[q.land], [], 420), ('building', 'standort_bauen.py', [str(rezept)], 180),
+        env = {**os.environ, 'KC_DATEN': str(staging), 'KC_SITE_ROOT': str(ort),
+               'KC_OPENDATA_FORTSCHRITT': str(staging / 'abruf_fortschritt.json')}
+        statusdatei = ort / 'data/autoimport_status.json'
+        for status, skript, args, timeout, starten in (
+            ('downloading', ADAPTER[q.land], [], ABRUF_STILLSTAND_S, abruf_ueberwachen),
+            ('building', 'standort_bauen.py', [str(rezept)], 180, subprocess.run),
         ):
             phase(status)
             with (entwurf / 'import.log').open('a+b') as log:
                 try:
-                    ausfuehren([sp.k.python, str(SKRIPTE / skript), *args], env=env, stdout=log,
-                               stderr=subprocess.STDOUT, timeout=timeout, check=True)
-                except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+                    zusatz = {'melden': lambda d: phase('downloading', fortschritt=d)} if status == 'downloading' and ausfuehren is None else {}
+                    (ausfuehren or starten)([sp.k.python, str(SKRIPTE / skript), *args], env=env, stdout=log,
+                                           stderr=subprocess.STDOUT, timeout=timeout, check=True, **zusatz)
+                except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
                     log.seek(max(0, log.seek(0, os.SEEK_END) - 8192))
                     diagnose = log.read().decode('utf-8', errors='replace').strip()
                     if diagnose:
                         logging.getLogger(__name__).error(f'OpenData-Import {q.name}, {skript}:\n{diagnose}')
-                    raise
-        detail = json.loads((ort / 'data/autoimport_status.json').read_text(encoding='utf-8'))
+                    zeitablauf = isinstance(exc, subprocess.TimeoutExpired)
+                    grund = ('BUILD_TIMEOUT' if status == 'building' else 'DOWNLOAD_TIMEOUT') if zeitablauf else None
+                    if not statusdatei.is_file() and not zeitablauf:
+                        raise
+                    detail = json.loads(statusdatei.read_text(encoding='utf-8')) if statusdatei.is_file() else {'datasources': {}}
+                    for ebene in detail['datasources'].values():
+                        if ebene['status'] == 'RUNNING':
+                            ebene.update(status='FAILED', grund='TIMEOUT' if zeitablauf else None)
+                    raise ImportFehlgeschlagen(abrufuebersicht(detail), grund) from None
+            if status == 'downloading':
+                detail = json.loads(statusdatei.read_text(encoding='utf-8'))
+                dgm_status = detail['datasources'].get('dgm1', {}).get('status')
+                if dgm_status != 'OK' or any(z['pflicht'] and z['status'] not in {'OK', 'EMPTY', 'UNVERIFIED'} for z in abrufuebersicht(detail)):
+                    raise ImportFehlgeschlagen(abrufuebersicht(detail))
         _herkunft(entwurf, detail, q.land)
         paket = entwurf / 'paket'
         if not (paket / 'paket.json').is_file():
             raise FileNotFoundError('Standortpaket fehlt')
         # Der Export schreibt Diagnosepfade aus der Staging-Ablage. Im Projekt relativ speichern.
         kopf = json.loads((paket / 'paket.json').read_text(encoding='utf-8'))
+        if not (paket / 'gelaende_m.tif').is_file() or 'gelaende_ursprung_m_nhn' not in kopf:
+            raise ValueError('Der Paketbau hat kein DGM1-Geländeraster mit NHN-Bezug geschrieben.')
         if 'export' in kopf:
             kopf['export']['geopackage'] = '../eingaben/data/kartierung.gpkg'
-            _json(paket / 'paket.json', kopf)
+        import rasterio
+        from rasterio.windows import Window
+        z0, z1, s0, s1 = kopf['dynamik_ausdehnung']
+        dx = kopf['zelle_m']
+        with rasterio.open(paket / 'herkunft.tif') as raster:
+            flaeche = (raster.read(1, window=Window(s0, z0, s1-s0, z1-z0)) == 3).sum() * dx ** 2
+        kopf['opendata_import'] = {'kern_m': [(s1-s0)*dx, (z1-z0)*dx], 'fallback_m2': float(flaeche),
+                                  'abrufe': abrufuebersicht(detail)}
+        _json(paket / 'paket.json', kopf)
         for datei in ('export_bericht.json', 'bericht.json'):
             if (paket / datei).is_file():
                 bericht = json.loads((paket / datei).read_text(encoding='utf-8'))
@@ -131,7 +218,7 @@ def bauen(sp, q, mitte, kern, registrieren, phase, ausfuehren=subprocess.run):
                 registrieren(lambda: entwurf.rename(ziel))
             else:
                 entwurf.rename(ziel)
-        return [name for name, info in detail['datasources'].items() if info['status'] != 'OK']
+        return kopf['opendata_import']
 
 
 def projekt_frei(sp, name):
@@ -163,15 +250,67 @@ def _messwert(wert):
     return wert if isinstance(wert, (float, int)) and math.isfinite(wert) else None
 
 
-def quellobjekte(gpkg, kern):
-    import fiona
-    from shapely.geometry import Polygon, shape
-    from shapely.validation import make_valid
-    from klimacheck_core.standort import modell_zu_welt, welt_zu_modell
+def kartenrahmen(kern):
+    from shapely.geometry import Polygon
+    from klimacheck_core.standort import modell_zu_welt
 
     breite, laenge = kern.form[1] * kern.zelle, kern.form[0] * kern.zelle
-    rahmen = Polygon([modell_zu_welt(kern, x, y) for x, y in ((0, 0), (breite, 0), (breite, laenge), (0, laenge))])
+    return Polygon([modell_zu_welt(kern, x, y) for x, y in ((0, 0), (breite, 0), (breite, laenge), (0, laenge))])
+
+
+def polygon_koordinaten(g, rahmen):
+    from shapely.validation import make_valid
+
+    wartend = [(g if g.is_valid else make_valid(g)).intersection(rahmen)]
+    polygone = []
+    while wartend:
+        teil = wartend.pop()
+        if teil.geom_type == 'Polygon' and teil.area > 0:
+            polygone.append([[(x, y) for x, y, *_ in ring.coords]
+                             for ring in (teil.exterior, *teil.interiors)])
+        elif teil.geom_type in ('MultiPolygon', 'GeometryCollection'):
+            wartend.extend(teil.geoms)
+    return polygone
+
+
+def _koelner_baummasse(gpkg):
+    from xml.etree import ElementTree as ET
+
+    daten = {}
+    gml_id = '{http://www.opengis.net/gml/3.2}id'
+    ordner = gpkg.parent.parent / 'inputs' / 'baumkataster_koeln'
+    for pfad in sorted(ordner.glob('seite_*.gml')):
+        try:
+            wurzel = ET.parse(pfad).getroot()
+        except ET.ParseError:
+            continue
+        for mitglied in wurzel.findall('{http://www.opengis.net/wfs/2.0}member'):
+            for baum in mitglied:
+                if not (kennung := baum.get(gml_id)):
+                    continue
+                masse = {}
+                for feld, attribut, faktor in (('hoehe_m', 'Höhe_-_m', 1), ('krone_m', 'Kronendurchmesser_-_m', 1),
+                                                ('stammdurchmesser_m', 'Stammdurchmesser_-_cm', 0.01)):
+                    try:
+                        wert = float(baum.findtext(f'{{*}}{attribut}', '').replace(',', '.'))
+                    except ValueError:
+                        continue
+                    if math.isfinite(wert) and wert > 0:
+                        masse[feld] = wert * faktor
+                if masse:
+                    daten[kennung] = masse
+    return daten
+
+
+def quellobjekte(gpkg, kern):
+    import fiona
+    from shapely.geometry import shape
+    from klimacheck_core.standort import welt_zu_modell
+
+    rahmen = kartenrahmen(kern)
+    breite, laenge = kern.form[1] * kern.zelle, kern.form[0] * kern.zelle
     vorhanden = set(fiona.listlayers(gpkg))
+    koelner_masse = _koelner_baummasse(gpkg) if 'stadtbaeume' in vorhanden else {}
     daten = {}
     for name, (quelle, typ) in QUELLEBENEN.items():
         if name not in vorhanden:
@@ -192,16 +331,7 @@ def quellobjekte(gpkg, kern):
                         continue
                     koordinaten = [g.x, g.y]
                 elif typ == 'flaeche' and g.geom_type in ('Polygon', 'MultiPolygon'):
-                    beschnitten = make_valid(g).intersection(rahmen) if not g.is_valid else g.intersection(rahmen)
-                    wartend = [beschnitten]
-                    koordinaten = []
-                    while wartend:
-                        teil = wartend.pop()
-                        if teil.geom_type == 'Polygon' and teil.area > 0:
-                            koordinaten.append([[(x, y) for x, y, *_ in ring.coords]
-                                                for ring in (teil.exterior, *teil.interiors)])
-                        elif teil.geom_type in ('MultiPolygon', 'GeometryCollection'):
-                            wartend.extend(teil.geoms)
+                    koordinaten = polygon_koordinaten(g, rahmen)
                     if not koordinaten:
                         continue
                 else:
@@ -218,7 +348,9 @@ def quellobjekte(gpkg, kern):
                         bezeichnung = ' · '.join(str(v) for k in ('nutzart', 'bez', 'name')
                                                  if (v := attribute.get(k)) and v != 'nan') or kennung
                 objekte.append({'kennung': kennung, 'bezeichnung': bezeichnung, 'koordinaten': koordinaten,
-                                'hoehe_m': _messwert(p.get('hoehe_m')), 'krone_m': _messwert(p.get('krone_m')), 'art': p.get('art')})
+                                'hoehe_m': _messwert(p.get('hoehe_m')), 'krone_m': _messwert(p.get('krone_m')),
+                                'art': p.get('art'), 'quelle': (p.get('quelle') or quelle) if name == 'stadtbaeume' else quelle,
+                                **(koelner_masse.get(kennung, {}) if name == 'stadtbaeume' else {})})
             if objekte:
                 daten[name] = {'quelle': quelle, 'typ': typ, 'objekte': objekte}
     return daten
@@ -270,8 +402,10 @@ class Importe:
 
         def arbeit():
             try:
-                warnungen = bauen(sp, q, mitte, kern, registrieren, phase)
-                phase('finished', warnungen=warnungen)
+                ergebnis = bauen(sp, q, mitte, kern, registrieren, phase)
+                phase('finished', **ergebnis)
+            except ImportFehlgeschlagen as exc:
+                phase('failed', abrufe=exc.daten, grund=exc.grund)
             except Exception:
                 logging.getLogger(__name__).exception(f'OpenData-Import für {q.name} fehlgeschlagen')
                 phase('failed')

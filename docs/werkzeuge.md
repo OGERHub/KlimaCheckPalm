@@ -46,6 +46,12 @@ und `basis` über `site/projekt.sh` ([Ablage](ablage.md)).
 | `site/gemeinsam/scripts/laender.py` | Quellenrezepte der Länder (`site/gemeinsam/laender/*.json`) lesen; Adapter holen Adressen, Featuretyp und Kachelmuster von hier (Modul) | – | [site/README.md](../site/README.md) |
 | `site/gemeinsam/scripts/laender_pruefen.py` | Quellenrezepte live prüfen: Capabilities (Titel, Featuretyp, Ebenen, Lizenzmerkmal), Download-Verzeichnisse (`index.json`, Kachelmuster); Exitcode 1 bei Abweichung. Läuft auf dem eigenen Rechner | `$PY site/gemeinsam/scripts/laender_pruefen.py [he nrw] [--json bericht.json]` | ebd. |
 | `site/gemeinsam/scripts/quellen.py` | gemeinsame Abrufe: HTTP, OSM, ALKIS-WFS, Status (Modul) | – | [site/README.md](../site/README.md) |
+| `site/gemeinsam/scripts/wfs_abruf.py` | WFS-2.0-Trefferzählung, Seitenprüfung und Erkennung unvollständiger Antworten (Modul) | – | [OpenData-Abruf](opendata-abruf.md) |
+| `site/gemeinsam/scripts/abruf_fortschritt.py` | Bytefortschritt bei HTTP-Antwortblöcken für den OpenData-Import (Modul) | – | [OpenData-Abruf](opendata-abruf.md) |
+| `site/gemeinsam/scripts/dgm1.py` | DGM1 per WCS in Hessen und über Kacheln in NRW abrufen, ausrichten und prüfen (Modul) | – | [OpenData-Abruf](opendata-abruf.md) |
+| `site/gemeinsam/scripts/koeln_baumkataster.py` | Amtlichen Kölner WFS abrufen und Baumpunkte mit Herkunft in die Kartierung übernehmen (Modul) | – | [OpenData-Abruf](opendata-abruf.md) |
+| `web/klimacheck_web/opendata.py` | OpenData-Abruf und Paketbau im Web steuern, Herkunft und Quellobjekte für die Karte bereitstellen (Modul) | – | [OpenData-Abruf](opendata-abruf.md) |
+| `web/klimacheck_web/vektorvorlagen.py` | GeoPackage-Vorlagen prüfen und archivieren sowie ihre Vektorebenen auf den Auswertekern zuschneiden (Modul) | – | [GeoPackage im Kartenfenster](opendata-abruf.md#geopackage-im-kartenfenster) |
 | `site/gemeinsam/scripts/standort_mitte.py` | Mitte und Fenster in `standort.json` schreiben (Modul der Adapter) | – | ebd. |
 | `site/gemeinsam/scripts/hof_eintragen.py` | Hofgrenze (GeoJSON) in die Ebene `campus_edit` | `site/standort.sh <ordner> hof` | ebd. |
 | `site/gemeinsam/scripts/standortpaket_exportieren.py` | Kartierung → Standortpaket für Web und PALM | `site/standort.sh <ordner> export` (= `--ziel $KC_PAKETE/<name> --kern-ebene campus_edit --rand 100`) | ebd., [spec/standortpaket.md](../spec/standortpaket.md) |

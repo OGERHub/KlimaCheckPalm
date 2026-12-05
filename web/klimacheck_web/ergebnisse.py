@@ -532,7 +532,7 @@ def _utci_les(job: Path, fall: str, art: str, zeit: int) -> tuple[np.ndarray, fl
     return k.utci(ta, aus["mrt"], k.wind_auf_10m(aus["ws"], hoehe), k.rh_aus_q(aus["q"], ta)), t
 
 
-def raumbezug(job: Path, fall: str) -> dict:
+def raumbezug(job: Path, fall: str, *, mit_form=False) -> dict:
     """Kernursprung aus gespeichertem Static-Header und Maske; keine Rasterfelder laden."""
     try:
         import json
@@ -557,9 +557,12 @@ def raumbezug(job: Path, fall: str) -> dict:
         if not np.isfinite([dx, ost, nord, winkel]).all() or dx <= 0:
             raise ValueError("Raumbezug enthält ungültige Zahlen")
         t = np.radians(winkel);u, v = xs.min()*dx, ys.min()*dx
-        return {"epsg": epsg, "x0": float(ost+u*np.cos(t)+v*np.sin(t)),
-                "y0": float(nord-u*np.sin(t)+v*np.cos(t)), "drehung_grad": winkel, "dx_m": dx,
-                "quelle": "Gespeicherter INPUT-Static und Kernmaske"}
+        bezug = {"epsg": epsg, "x0": float(ost+u*np.cos(t)+v*np.sin(t)),
+                 "y0": float(nord-u*np.sin(t)+v*np.cos(t)), "drehung_grad": winkel, "dx_m": dx,
+                 "quelle": "Gespeicherter INPUT-Static und Kernmaske"}
+        if mit_form:
+            bezug['form'] = (int(k.any(axis=1).sum()), int(k.any(axis=0).sum()))
+        return bezug
     except (OSError, ValueError, KeyError, AttributeError, TypeError) as e:
         return {"hinweis": "Projizierter Raumbezug dieses Falls nicht verfügbar: "+str(e)}
 
@@ -577,12 +580,12 @@ def pruefe_vergleichsgitter(raum_a: dict, form_a: tuple | None, raum_b: dict, fo
     """Gespeicherten Raumbezug und, sobald Felder vorliegen, deren Rasterform prüfen."""
     from klimacheck_core.meldungen import Meldung
 
-    if form_a != form_b:
-        raise Meldung("msg.results.cores_differ", f"Kern {form_a} und {form_b} verschieden: Fälle nicht vergleichbar",
-                      shape=list(form_a), other_shape=list(form_b))
     if "epsg" not in raum_a or "epsg" not in raum_b:
         raise Meldung("msg.results.georeference_unavailable", "Raumbezug für den Vergleich fehlt",
                       nur_protokoll={"diagnostic_detail": {"a": raum_a.get("hinweis"), "b": raum_b.get("hinweis")}})
+    if form_a != form_b:
+        raise Meldung("msg.results.cores_differ", f"Kern {form_a} und {form_b} verschieden: Fälle nicht vergleichbar",
+                      shape=list(form_a), other_shape=list(form_b))
     # Ohne Feldform lässt sich bereits die affine Transformation ab der Südwestecke prüfen.
     zeilen = form_a[0] if form_a is not None else 0
     if raum_a["epsg"] != raum_b["epsg"] or not np.allclose(

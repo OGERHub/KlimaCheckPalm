@@ -14,6 +14,7 @@ h_max wird über alle Szenarien eines Standorts bestimmt und an den Fallbau
 from __future__ import annotations
 
 import json
+import hashlib
 import math
 import os
 import re
@@ -24,6 +25,7 @@ import tempfile
 import threading
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -635,6 +637,36 @@ class Speicher:
         self.protokolliere("szenario_beschrieben", standort=sid, szenario=name)
         return sz
 
+    @lru_cache(maxsize=32)
+    def _kartierbasis_sha256(self, ordner, signatur):
+        h = hashlib.sha256()
+        for relativ, *_ in signatur:
+            h.update(f'{ablage.sha256(ordner / relativ)}  {relativ}\n'.encode('utf-8'))
+        return h.hexdigest()
+
+    def _kartierung_signatur(self, sid, sz):
+        ordner = self.paket_ordner(sid)
+        daten = (self._kartierbasis_sha256(ordner, self._paket_signatur(ordner)), self.katalog, sz['massnahmen'])
+        return hashlib.sha256(json.dumps(daten, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()
+
+    def kartierung_bestaetigen(self, sid, name):
+        with self._sperre:
+            s, kopf = self.standort(sid)
+            if name == 'ist' or not kopf.get('opendata_import'):
+                raise Meldung('msg.scenario.mapping_confirmation_requires_copy', 'Wähle ein bearbeitbares Szenario aus der OpenData-Importbasis.')
+            sz = self.szenario(sid, name)
+            anwenden(s, sz['massnahmen'], self.katalog)
+            sz['kartierung_bestaetigt'] = {'sha256': self._kartierung_signatur(sid, sz),
+                                           'zeit': datetime.now(timezone.utc).isoformat(timespec='seconds')}
+            self._speichern(sid, sz)
+        self.protokolliere('kartierung_bestaetigt', standort=sid, szenario=name, **sz['kartierung_bestaetigt'])
+
+    def kartierungsstatus(self, sid, sz):
+        bestaetigung = sz.get('kartierung_bestaetigt')
+        if bestaetigung and bestaetigung.get('sha256') == self._kartierung_signatur(sid, sz):
+            return bestaetigung
+        return None
+
     def loesche_szenario(self, sid: str, name: str) -> None:
         if name == "ist":
             raise Meldung("msg.scenario.baseline_not_deletable", "Ist-Zustand kann nicht gelöscht werden")
@@ -651,6 +683,7 @@ class Speicher:
             neu = sz["massnahmen"] + [m]
             anwenden(self.standort(sid)[0], neu, self.katalog)     # wirft bei Fehler, nichts gespeichert
             sz["massnahmen"] = neu
+            sz.pop('kartierung_bestaetigt', None)
             self._speichern(sid, sz)
         self.protokolliere("massnahme", standort=sid, szenario=name, massnahme=m, nr=len(neu) - 1)
         return sz
@@ -661,8 +694,59 @@ class Speicher:
             if not sz["massnahmen"]:
                 raise Meldung("msg.scenario.nothing_to_undo", "Keine Maßnahme zum Zurücknehmen")
             weg = sz["massnahmen"].pop()
+            sz.pop('kartierung_bestaetigt', None)
             self._speichern(sid, sz)
         self.protokolliere("massnahme_zurueckgenommen", standort=sid, szenario=name, massnahme=weg)
+        return sz
+
+    def quellzuweisung_aufheben(self, sid: str, name: str, ebene: str, kennung: str, art: str) -> dict:
+        if name == "ist":
+            raise Meldung("msg.scenario.baseline_no_interventions", "Maßnahmen nur in einem Szenario, nicht im Ist-Zustand")
+        with self._sperre:
+            sz = self.szenario(sid, name)
+            alt = sz["massnahmen"]
+            neu, alte_indizes = [], []
+            for i, m in enumerate(alt):
+                quelle = m.get("quellobjekt")
+                if isinstance(quelle, dict) and (quelle.get("ebene"), quelle.get("kennung")) == (ebene, kennung):
+                    if art == "baum" and m["typ"] in ("baum", "palm_baum"):
+                        continue
+                    if m["typ"] == "belag" and art in ("belag", "bodenprofil"):
+                        m = dict(m)
+                        if art == "belag":
+                            m.pop("material", None)
+                            m.pop("unterboden_beibehalten", None)
+                        else:
+                            m.pop("boden_typ", None)
+                        if m.get("material") is None and "boden_typ" not in m:
+                            continue
+                neu.append(m)
+                alte_indizes.append(i)
+            if neu == alt:
+                return sz
+
+            basis, _ = self.standort(sid)
+            entfernungen = ("baum_entfernen", "palm_baum_entfernen")
+            konflikt = Meldung("msg.scenario.assignment_removal_depends_on_tree",
+                               "Eine spätere Maßnahme entfernt diesen Baum. Nimm diese Maßnahme zuerst zurück.")
+            try:
+                _, neuer_bericht = anwenden(basis, neu, self.katalog)
+            except Meldung as e:
+                if art == "baum" and e.code in ("msg.scenario.no_tree_within", "msg.scenario.no_tree_present"):
+                    raise konflikt from e
+                raise
+            if art == "baum" and any(m["typ"] in entfernungen for m in neu):
+                _, alter_bericht = anwenden(basis, alt, self.katalog)
+                entfernte_baeume = {b["nr"]: (b["baum"], b["quellschluessel"])
+                                    for b in alter_bericht["massnahmen"] if b["typ"] in entfernungen}
+                if any(entfernte_baeume[alte_indizes[b["nr"]]] != (b["baum"], b["quellschluessel"])
+                       for b in neuer_bericht["massnahmen"] if b["typ"] in entfernungen):
+                    raise konflikt
+            sz["massnahmen"] = neu
+            sz.pop("kartierung_bestaetigt", None)
+            self._speichern(sid, sz)
+        self.protokolliere("quellzuweisung_aufgehoben", standort=sid, szenario=name,
+                          ebene=ebene, kennung=kennung, art=art)
         return sz
 
     def angewendet(self, sid: str, name: str):
@@ -673,21 +757,37 @@ class Speicher:
         return h_max([self.angewendet(sid, n)[0] for n in self.szenarien(sid)])
 
     def zustand(self, sid: str, name: str) -> dict:
-        from . import opendata, profile
+        from . import opendata, profile, vektorvorlagen
         s, kopf = self.standort(sid)
         sz = self.szenario(sid, name)
-        a, bericht = anwenden(s, sz["massnahmen"], self.katalog)
+        festgelegt = np.zeros(s.form, dtype=bool) if sz['massnahmen'] else None
+        a, bericht = anwenden(s, sz["massnahmen"], self.katalog, festgelegt=festgelegt)
         szenarien = self.szenarien(sid)
+        sichtbar = [n for n in szenarien if profile.szenario_erlaubt(sid, n)]
+        bestaetigt = {}
+        if kopf.get('opendata_import'):
+            for n in sichtbar:
+                status = self.kartierungsstatus(sid, sz if n == name else self.szenario(sid, n))
+                if status:
+                    bestaetigt[n] = status
         hoehen = h_max([a, *(anwenden(s, self.szenario(sid, n)["massnahmen"], self.katalog)[0]
                              for n in szenarien if n != name)])
         paket_boden = (a.materialien or {}).get("boden") or {}
         bodenparameter = {}
-        for code in np.unique(a.boden_code):
+        bodencodes = set(np.unique(a.boden_code))
+        if a.boden_profil_code is not None:
+            bodencodes.update(np.unique(a.boden_profil_code))
+        for code in sorted(bodencodes):
             key = str(int(code))
             definition = paket_boden.get(key, self.katalog["materialien"].get(key, {}).get("palm", {}))
             bodenparameter[key] = {k: definition[k] for k in (
                 "soil_type", "vegetation_type", "pavement_type", "water_type", "albedo",
                 "emissivity", "z0", "lai", "herkunft") if definition.get(k) is not None}
+            if key in paket_boden:
+                art = definition['art']
+                bodenparameter[key].setdefault(f'{art}_type', 1)
+                if art != 'water':
+                    bodenparameter[key].setdefault('soil_type', 2)
 
         def raster(values):
             return None if values is None else np.where(np.isfinite(values), np.round(values, 3), None).tolist()
@@ -700,9 +800,15 @@ class Speicher:
                 values.sum(axis=0, dtype=np.float64) * kronen_dz)
 
         return {
-            "standort": sid, "szenario": name, "szenarien": [n for n in szenarien if profile.szenario_erlaubt(sid, n)],
+            "standort": sid, "szenario": name, "szenarien": sichtbar,
             "leerprojekt": kopf.get("leerprojekt") is True,
-            "importquellen": opendata.kartierung(self.standort_ordner(sid)) is not None,
+            "importquellen": opendata.kartierung(self.standort_ordner(sid)) is not None
+                or any(vektorvorlagen.ordner(self._projekt(sid)).glob('gpkg_*/kartenausschnitt.json')),
+            "vektorvorlagen": (self._projekt(sid) / 'projekt.json').is_file() and not lage_synthetisch(kopf),
+            "opendata_import": kopf.get('opendata_import'),
+            "kartierung_bestaetigt": bestaetigt.get(name),
+            "bestaetigte_kartierungen": list(bestaetigt),
+            "unterbau_vorgabe": int(self.katalog['unterbau_belag']['soil_type']),
             "kartenkontext": opendata.kontext_vorhanden(kopf),
             "lage_synthetisch": lage_synthetisch(kopf),
             "szenario_bearbeitbar": name != "ist" and profile.szenario_erlaubt(sid, name, True),
@@ -717,6 +823,7 @@ class Speicher:
                                   for c, m in paket_boden.items()},
             "bodenparameter": bodenparameter,
             "gelaende": raster(a.gelaende),
+            "gelaende_ursprung_m_nhn": a.gelaende_ursprung_m_nhn,
             "gebaeude_hoehe": np.round(a.gebaeude_hoehe, 1).tolist(),
             # Gebäude: PALM building_type je Zelle (0 = kein Gebäude bzw. Vorgabe), Wand-/Dachsatz aus den
             # Paket-Materialien (0 = Vorgabe des Typs) und die Namen der Sätze für die Auswahl
@@ -727,7 +834,11 @@ class Speicher:
             "gebaeude_materialien": {int(c): m.get("name") or m.get("herkunft", f"Satz {c}")
                                      for c, m in ((a.materialien or {}).get("gebaeude") or {}).items()},
             "boden_code": a.boden_code.astype(int).tolist(),
+            "boden_typ": None if a.boden_typ is None else a.boden_typ.tolist(),
+            "boden_profil_code": None if a.boden_profil_code is None else a.boden_profil_code.tolist(),
             "herkunft": a.herkunft.astype(int).tolist(),
+            "kartenherkunft": np.where(festgelegt, 4, a.herkunft).tolist()
+            if festgelegt is not None and festgelegt.any() else None,
             "baeume": [dict(vars(b), vollstaendig=None not in (b.hoehe, b.kronenansatz, b.kronenradius, b.dichte))
                        for b in a.baeume],
             "veg_typ": None if a.veg_typ is None else a.veg_typ.astype(int).tolist(),

@@ -135,7 +135,12 @@ def eingaben(r: dict) -> list[Path]:
     if r["quelle"] == "download":
         ort = standortordner(r)
         k = standortkonfig(r) if (ort / "standort.json").exists() else {}
-        return [ort / "standort.json"] + [ort / k[f] for f in ("gpkg", "hof") if k.get(f)]
+        dateien = [ort / "standort.json"] + [ort / k[f] for f in ("gpkg", "hof") if k.get(f)]
+        if k.get('dgm1'):
+            from dgm1 import RASTER
+            data = (ort / k['gpkg']).parent
+            dateien.extend([data / 'autoimport_status.json', data / RASTER])
+        return dateien
     e = [pfad(r["inx"], ordner(r))] + [pfad(x, ordner(r)) for x in r["listen"]]
     if r.get("lage"):
         e.append(pfad(r["lage"], ordner(r)))

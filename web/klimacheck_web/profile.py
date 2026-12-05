@@ -441,7 +441,8 @@ def massnahmen_pruefen(p, massnahmen):
             raise Verbotenmeldung("msg.teaching_profile.tool_not_selected",
                                   "Dieses Werkzeug ist im Unterrichtsprofil nicht freigegeben",
                                   tool=tool.removeprefix("tool.") or art)
-        if m.get("typ") in ("belag", "abriss") and not auswahl(p, "materialien", m.get("material")):
+        boden_allein = art == "belag" and m.get("material") is None and "boden_typ" in m
+        if art in ("belag", "abriss") and not boden_allein and not auswahl(p, "materialien", m.get("material")):
             name = m.get("material")
             key = wertelisten.MATERIALIEN.get(name, "") if isinstance(name, str) else ""
             raise Verbotenmeldung("msg.teaching_profile.material_not_selected",
@@ -526,6 +527,8 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d):
     erlaubt = {
         ("POST", "/api/szenario"): "szenarien_bearbeiten", ("POST", "/api/massnahme"): "szenarien_bearbeiten",
         ("POST", "/api/rueckgaengig"): "szenarien_bearbeiten", ("POST", "/api/szenario/beschreibung"): "szenarien_bearbeiten",
+        ("POST", "/api/szenario/kartierung_bestaetigen"): "szenarien_bearbeiten",
+        ("POST", "/api/szenario/quellzuweisung_aufheben"): "szenarien_bearbeiten",
         ("DELETE", "/api/szenario"): "szenarien_loeschen", ("POST", "/api/szenario/import"): "importieren",
         ("POST", "/api/szenario/archiv"): "szenarien_bearbeiten", ("POST", "/api/fall/archiv"): "rechnen",
         ("POST", "/api/projekt"): "projekte_verwalten", ("POST", "/api/arbeitsraum"): "szenarien_bearbeiten",
@@ -540,6 +543,7 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d):
         ("DELETE", "/api/fall"): "laeufe_loeschen", ("POST", "/api/batch"): "batch",
         ("POST", "/api/batch/start"): "batch", ("DELETE", "/api/batch"): "batch",
         ("POST", "/api/export"): "exportieren", ("POST", "/api/lieferung/roh"): "exportieren",
+        ("GET", "/api/projekt/modellpaket"): "exportieren",
         ("POST", "/api/modell/export"): "exportieren",
         ("POST", "/api/lauf/log/oeffnen"): "diagnose"}
     lesen_post = {"/api/antrieb/vorschau", "/api/ergebnis/reihe", "/api/ergebnis/bilanz", "/api/ergebnis/tiefe"}

@@ -16,6 +16,11 @@
 .ff-dialog.ff-formular{width:min(680px,94vw)}.ff-kopf{position:sticky;top:-1px;background:white;z-index:2;padding-bottom:8px}.ff-vorschauhinweis{padding:8px;background:#fff1ce;border-left:3px solid #ac7600}
 .ff-dialog h2{margin:0 0 10px}.ff-tabs{display:flex;gap:5px;flex-wrap:wrap;margin:12px 0}.ff-tabs [aria-selected=true],.ff-karte[aria-pressed=true]{background:#dcefe2;border:2px solid #237747}
 .ff-dialog section{min-height:180px}.ff-dialog section p{line-height:1.5}.ff-felder{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}.ff-feld{display:flex;flex-direction:column;gap:5px}
+.opendata-status{display:flex;align-items:center;gap:12px}.opendata-status p{flex:1;min-width:0;overflow-wrap:anywhere}
+.opendata-klotzreihe:not([hidden]){display:flex;gap:4px;padding:3px}.opendata-klotzreihe i{width:7px;height:7px;background:#277569;border-radius:1px;animation:opendata-klotz 1.6s ease-in-out infinite}
+.opendata-klotzreihe i:nth-child(2){animation-delay:.15s}.opendata-klotzreihe i:nth-child(3){animation-delay:.3s}.opendata-klotzreihe i:nth-child(4){animation-delay:.45s}
+@keyframes opendata-klotz{0%,55%,100%{transform:rotate(0);opacity:.55}25%{transform:rotate(90deg);opacity:1}}
+@media(prefers-reduced-motion:reduce){.opendata-klotzreihe i{animation:none}}
 .ff-feldkopf{display:flex;align-items:center;gap:3px}.ff-feldkopf .ibtn{flex:none}.ff-feldhilfe p{margin:0 0 4px;font-size:.85rem;color:#374d55}.ff-feld input,.ff-feld select{max-width:100%;min-height:34px}.ff-feld input[type=checkbox]{min-height:auto;align-self:start}.ff-feld small{font-weight:400;color:#53666d}.ff-auto{font-weight:400;font-size:.85rem}.ff-status{min-height:1.5em}
 .ff-karten{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ff-karte{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:10px;font-weight:650}.ff-karte img{height:65px;width:100%;object-fit:contain}.ff-karte small{font-weight:400;line-height:1.4}.fallwegstart{max-width:1100px;margin:10px auto;padding:0 12px}.fallwegstart .ff-karte img{height:48px}.fallwegstart .ff-karte small{font-size:.8rem}.ff-start{margin:10px 0}.ff-start button{width:100%}.kc-entdecken .adv{display:none!important}.kc-entdecken #batchbox{display:none!important}
 .kc-entdecken #rezeptansicht,.kc-entdecken #rezeptdownload,.kc-entdecken #rezeptneu,.kc-entdecken #rezeptauswahl,.kc-entdecken #rechenhinweis{display:none!important}
@@ -102,6 +107,7 @@ body:not(.erweitert) .adv{display:none!important}
 body:not(.erweitert) .langehilfe,body:not(.erweitert) .ibtn.ip,
 body:not(.erweitert) #erklaertext,body:not(.erweitert) #erklaernotiz,body:not(.erweitert) #erklaerkurz{display:none!important}
 #legende,.legende{display:flex;flex-wrap:wrap;gap:3px 9px;font-size:.72rem;margin:6px 0}
+.belagfelder{align-items:flex-end}.belagfelder>div{flex:1 1 11rem;min-width:0}.belagfelder label{font-weight:600}.belagfelder select{display:block;width:100%;margin-top:4px}
 .legende span i,#legende span i{display:inline-block;width:11px;height:11px;border:1px solid #0003;margin-right:3px;vertical-align:-1px}
 #hover,.hover{min-height:18px;font-size:.75rem;color:#415c64;margin:4px 0}
 #infobox{font-size:.76rem;background:#f4f7f7;border-radius:6px;padding:6px;margin-top:6px;display:none;white-space:pre-line}
@@ -191,11 +197,57 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
  <label><span data-i18n="ui.results.control_site">Standort</span> <select id="standort" title="Projekt bzw. Standort. Projekte an einem fremden Standort (z. B. Schülergruppen) teilen dessen Basismodell, Pläne und kuratiertes Klima; Varianten und Ergebnisse sind eigen. Gezeigt wird nur das dynamische Gebiet (Kern)." data-i18n-title="ui.page.standort_title"></select></label>
  <button id="projektneu" title="Neues Projekt am Standort des gewählten Projekts anlegen (eigene Varianten, Fälle, Ergebnisse; Basismodell, Pläne und Klima vom Standort)" data-i18n-title="ui.page.projektneu_title" data-i18n="ui.page.projektneu">+ Projekt</button>
  <button id="leerprojektneu" type="button" aria-haspopup="dialog" hidden data-i18n="ui.project.blank.open">Leeres Projekt</button>
- <button id="opendataneu" type="button" aria-haspopup="dialog" hidden data-i18n="ui.project.opendata.open">OpenData importieren</button>
  <label><span data-i18n="ui.results.control_scenario">Szenario</span> <select id="szenario" title="'ist' = unveränderter Standort; andere Szenarien = gespeicherte Maßnahmenlisten." data-i18n-title="ui.page.szenario_title"></select></label>
   </div>
  <p id="schutzversion" class="warn" hidden data-i18n="ui.page.schutzversion">Die neuen Schutzfunktionen benötigen einen aktualisierten Webserver. Bis dahin bleibt diese Ansicht lesend; nach dem Serverneustart bitte die Seite neu laden.</p>
   <div class="flaechenreiter">
+   <details id="modellbaureiter" name="flaechenwerkzeuge">
+    <summary data-i18n="ui.opendata.model_building">Modellbau</summary>
+    <div class="flaechenwerkzeug">
+     <div class="row">
+      <button id="opendataneu" type="button" aria-haspopup="dialog" hidden data-i18n="ui.project.opendata.open">OpenData importieren</button>
+      <a href="/hilfe#modellbau" target="_blank" rel="noopener" data-i18n="ui.opendata.model_tutorial">Anleitung zum Modellbau</a>
+     </div>
+     <details id="opendata_ergebnis" hidden><summary data-i18n="ui.opendata.result">OpenData-Import</summary>
+      <p class="hint" id="opendata_kern"></p>
+      <button id="opendata_offene_belaege" type="button" data-i18n="ui.opendata.show_open_surfaces">Offene Belagszuweisungen anzeigen</button>
+      <ul id="opendata_abrufe"></ul>
+      <p class="hint" id="opendata_vorgaben"></p>
+     </details>
+     <details id="quellkarte" hidden><summary data-i18n="ui.opendata.sources">Importierte Objekte</summary>
+      <div id="vektorupload" hidden>
+       <div class="row">
+        <button id="vektorknopf" type="button" data-i18n="ui.vector.upload">GeoPackage laden</button>
+        <input id="vektordatei" type="file" accept=".gpkg" hidden>
+        <a id="vektorquellenlink" href="/hilfe#geodatenquellen" target="_blank" rel="noopener" data-i18n="ui.vector.sources">Bezugsquellen</a>
+       </div>
+       <details><summary data-i18n="ui.vector.provenance">Angaben zur Quelle</summary>
+        <div class="row">
+         <label><span data-i18n="ui.vector.provider">Anbieter oder Quelle</span> <input id="vektorquelle" maxlength="250"></label>
+         <label><span data-i18n="ui.vector.date">Datenstand</span> <input id="vektorstand" maxlength="80"></label>
+         <label><span data-i18n="ui.vector.license">Lizenz</span> <input id="vektorlizenz" maxlength="150"></label>
+        </div>
+       </details>
+      </div>
+      <div class="row">
+       <label><span data-i18n="ui.opendata.layer">Ebene</span> <select id="quellebene"></select></label>
+       <label id="quellobjekt_feld" hidden><span data-i18n="ui.opendata.object">Objekt</span> <select id="quellobjekt"></select></label>
+      </div>
+      <div id="quellformular" hidden>
+       <div class="row"><label><span data-i18n="ui.opendata.assignment_kind">Zuweisung</span> <select id="quellmodus"></select></label></div>
+       <div id="quellfelder"></div>
+       <div id="quellstamm_feld" class="row" hidden><label><span data-i18n="ui.opendata.stem_diameter">Stammdurchmesser (m)</span> <input id="quellstamm" type="number" min="0.01" max="9" step="any"></label></div>
+       <div class="row"><button id="quellzuweisen" type="button" disabled data-i18n="ui.opendata.assign">Ausgewähltem Objekt zuweisen</button>
+        <button id="quellaufheben" type="button" hidden data-i18n="ui.opendata.clear_assignment">Zuweisung aufheben</button></div>
+      </div>
+      <p class="hint" id="quellstatus" role="status"></p>
+     </details>
+     <div id="kartierungsstatus" class="row" hidden>
+      <button id="kartierungbestaetigen" type="button" data-i18n="ui.opendata.confirm_mapping">Als Ist-Zustand bestätigen</button>
+      <span id="kartierungshinweis" class="hint" role="status"></span>
+     </div>
+    </div>
+   </details>
    <details name="flaechenwerkzeuge">
   <summary title="Szenarien anlegen, laden, austauschen" data-i18n-title="ui.page.t_szenarien_anlegen_laden_austauschen" data-i18n="ui.page.t_szenario">Szenario</summary>
  <div id="s_szenario" class="flaechenwerkzeug">
@@ -208,6 +260,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div class="row"><label><span data-i18n="ui.scenario.type">Typ</span> <input id="sztyp" value="maßnahme" list="sztypen" maxlength="80" required></label><datalist id="sztypen"><option value="maßnahme" label="maßnahme" data-i18n-label="ui.scenario.type_option.intervention"><option value="referenz" label="referenz" data-i18n-label="ui.scenario.type_option.reference"><option value="unterricht" label="unterricht" data-i18n-label="ui.scenario.type_option.teaching"><option value="forschung" label="forschung" data-i18n-label="ui.scenario.type_option.research"><option value="test" label="test" data-i18n-label="ui.scenario.type_option.test"></datalist><label><span data-i18n="ui.scenario.tags">Tags (mindestens einer, Komma trennt)</span> <input id="sztags" maxlength="1000" placeholder="z. B. Bäume, Schatten" data-i18n-placeholder="ui.scenario.tags_example" required></label></div>
   </div>
   <div class="row"><button id="szexport" title="Szenario als JSON-Datei herunterladen." data-i18n-title="ui.page.szexport_title" data-i18n="ui.page.szexport">Export</button>
+   <button id="modellpaketexport" type="button" data-i18n="ui.vector.bundle">Modellpaket mit Ursprungsdaten herunterladen</button>
    <label class="knopf" title="Szenario aus JSON-Datei anlegen (Name aus dem Feld oben oder dem Dateinamen); wird vorher geprüft." data-i18n-title="ui.page.t_szenario_aus_json_datei_anlegen">Import<input id="szimport" type="file" accept=".json" style="display:none"></label>
    <button id="szloeschen" title="Nur die Übersicht ändern; Szenariodateien und Ergebnisse bleiben erhalten." data-i18n-title="ui.page.szloeschen_title" data-i18n="ui.scenario.archive">Archivieren</button></div>
   <details id="szversionskopie" hidden><summary data-i18n="ui.page.t_gesicherte_version_als_neue_kopie">Gesicherte Version als neue Kopie verwenden</summary><p data-i18n="ui.page.t_vor_anderungen_wird_der_vorherige">Vor Änderungen wird der vorherige Szenariostand gesichert. Das aktuelle Original wird beim Wiederherstellen nicht überschrieben.</p><button id="szversionenladen" data-i18n="ui.page.szversionenladen">Eigene Versionen laden</button><select id="szversion"><option value="" data-i18n="ui.page.t_aktuellen_stand_kopieren">Aktuellen Stand kopieren</option></select><small data-i18n="ui.page.t_danach_oben_einen_neuen_namen">Danach oben einen neuen Namen, Typ und Tags eingeben und „Anlegen“ wählen.</small></details>
@@ -226,8 +279,8 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
  <div id="s_massnahmen" class="flaechenwerkzeug">
   <div class="row" id="werkzeuge">
    <button data-w="info" class="an" title="Klick auf die Karte zeigt Material, Höhe, Vegetation, Bäume und Herkunft der Stelle." data-i18n-title="ui.page.t_klick_auf_die_karte_zeigt" data-i18n="ui.page.t_info">Info</button>
-   <button data-w="kreis" title="Klick: Belag im Kreis." data-i18n-title="ui.page.t_klick_belag_im_kreis" data-i18n="ui.page.t_belag_kreis">Belag Kreis</button>
-   <button data-w="rechteck" title="Belag in einer Fläche: Rechteck ziehen oder Polygon klicken (Form wählen)." data-i18n-title="ui.page.t_belag_in_einer_flache_rechteck" data-i18n="ui.page.t_belag_flache">Belag Fläche</button>
+   <button data-w="rechteck" type="button" data-i18n="ui.map.surface_material">Belag</button>
+   <button data-w="bodenprofil" type="button" data-i18n="ui.map.soil_tool">Bodenprofil</button>
    <button data-w="vzelle" title="Stufe 1: Baumzellen oder Hecke mit dem Pinsel malen oder entfernen (Legacy-Logik)." data-i18n-title="ui.page.t_stufe_1_baumzellen_oder_hecke" data-i18n="ui.page.t_vegetation_malen">Vegetation malen</button>
    <button data-w="baum" title="Stufe 2: Baum aus Höhe, Kronenansatz, Kronenradius und Dichte (Ellipsoid)." data-i18n-title="ui.page.t_stufe_2_baum_aus_hohe" data-i18n="ui.page.t_baum">Baum</button>
    <button data-w="entfernen" title="Baum (Stufe 2) entfernen: in die Krone klicken." data-i18n-title="ui.page.t_nachsten_baum_stufe_2_im" data-i18n="ui.page.t_baum_entfernen">Baum entfernen</button>
@@ -239,10 +292,18 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <button data-w="p3d" class="adv" title="Stufe 3: PALM-Baum einer Gattung; LAD/BAD erzeugt der Baumgenerator von PALM (palm_csd)." data-i18n-title="ui.page.t_stufe_3_palm_baum_einer" data-i18n="ui.page.t_palm_baum">PALM-Baum</button>
    <button data-w="p3dweg" class="adv" title="PALM-Baum entfernen: in die Krone klicken." data-i18n-title="ui.page.t_nachsten_palm_baum_im_umkreis" data-i18n="ui.page.t_palm_baum_entfernen">PALM-Baum entfernen</button></div>
   <div id="baumvorlagenbox" class="row profil-weg"><label><span data-i18n="ui.map.tree_template">Baumvorlage</span> <select id="baumvorlage"></select></label></div>
-  <div class="werkzeugfeld" data-fuer="kreis rechteck abriss"><div class="row"><label>Material <select id="material" title="Belag aus dem Materialkatalog; beim Abriss der neue Boden" data-i18n-title="ui.page.material_title"></select></label><button class="ibtn" data-erkl="material" title="Was bedeutet dieser Belag? Werte aus PALM mit Vergleich" data-i18n-title="ui.page.t_was_bedeutet_dieser_belag_werte">i</button>
-   <label data-fuer="kreis"><span data-i18n="ui.map.radius_m">Radius m</span> <input id="radius" type="number" value="3" min="0.5" step="0.5"></label></div></div>
-  <div class="werkzeugfeld" data-fuer="rechteck neubau abriss"><div class="row"><label><span data-i18n="ui.map.shape">Form</span> <select id="form" title="Rechteck: ziehen. Polygon: Ecken nacheinander anklicken, Doppelklick schließt, Esc bricht ab." data-i18n-title="ui.page.form_title">
-   <option value="rechteck" data-i18n="ui.page.t_rechteck_ziehen">Rechteck (ziehen)</option><option value="polygon" data-i18n="ui.page.t_polygon_ecken_klicken_doppelklick_schliesst">Polygon (Ecken klicken, Doppelklick schließt)</option></select></label></div></div>
+  <div id="belagkartefelder" class="werkzeugfeld" data-fuer="rechteck abriss bodenprofil">
+   <div class="row belagfelder">
+    <div data-fuer="rechteck abriss"><label for="material" data-i18n="ui.map.surface_material">Belag</label> <button class="ibtn" type="button" data-erkl="material" title="Was bedeutet dieser Belag? Werte aus PALM mit Vergleich" data-i18n-title="ui.page.t_was_bedeutet_dieser_belag_werte">i</button>
+     <select id="material" title="Belag aus dem Materialkatalog; beim Abriss der neue Boden" data-i18n-title="ui.page.material_title"></select></div>
+    <div><label for="bodenprofil" data-i18n="ui.map.soil_profile">PALM-Bodenprofil darunter</label>
+     <select id="bodenprofil"></select></div>
+   </div>
+  </div>
+  <div class="werkzeugfeld" data-fuer="rechteck neubau abriss bodenprofil"><div class="row"><label><span data-i18n="ui.map.shape">Form</span> <select id="form" title="Rechteck: ziehen. Polygon: Ecken nacheinander anklicken, Doppelklick schließt, Esc bricht ab." data-i18n-title="ui.page.form_title">
+   <option value="rechteck" data-i18n="ui.page.t_rechteck_ziehen">Rechteck (ziehen)</option><option value="polygon" data-i18n="ui.page.t_polygon_ecken_klicken_doppelklick_schliesst">Polygon (Ecken klicken, Doppelklick schließt)</option>
+   <option id="formkreis" value="kreis" data-i18n="ui.map.shape_circle">Kreis (Mitte anklicken)</option></select></label>
+   <label id="radiusfeld" hidden><span data-i18n="ui.map.radius_m">Radius m</span> <input id="radius" type="number" value="3" min="0.5" step="0.5"></label></div></div>
   <div class="werkzeugfeld" data-fuer="neubau gaendern"><div class="row">
    <label><span data-i18n="ui.map.height_m">Höhe m</span> <input id="gh" type="number" value="10" min="1" max="300" step="0.5" title="Höhe der Oberkante über Grund; beim Ändern leer = unverändert" data-i18n-title="ui.page.gh_title"></label>
    <label><span data-i18n="ui.map.building_type">Gebäudetyp</span> <select id="gtyp" title="PALM-Gebäudetyp: bestimmt Wandaufbau, Fensteranteil, Albedo und Innenraumwerte (urban_surface_mod.f90). Schulen passen am ehesten zu Büro." data-i18n-title="ui.page.gtyp_title"></select></label><button class="ibtn" data-erkl="@gebaeude" title="Erklärung" data-i18n-title="ui.page.t_erklarung">i</button></div>
@@ -252,14 +313,14 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <div class="hint" data-fuer="neubau" data-i18n="ui.page.t_ein_hoheres_gebaude_erhoht_h">Ein höheres Gebäude erhöht h_max und damit das Gitter aller Simulationen dieses Standorts.</div></div>
   <div class="werkzeugfeld" data-fuer="vzelle"><div class="row"><label><span data-i18n="ui.map.type">Art</span> <select id="vart"><option value="baum" data-i18n="ui.page.t_baumzellen">Baumzellen</option><option value="hecke" data-i18n="ui.page.t_hecke">Hecke</option><option value="keine" data-i18n="ui.page.t_entfernen">entfernen</option></select></label>
    <label><span data-i18n="ui.map.height_m">Höhe m</span> <input id="vh" type="number" value="12" min="0.5" step="0.5"></label><label><span data-i18n="ui.map.radius_m">Radius m</span> <input id="vradius" type="number" value="2" min="0.5" step="0.5"></label><button class="ibtn" data-erkl="@vegetation" title="Was bewirkt das? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_bewirkt_das_erklarung_mit">i</button></div></div>
-  <div class="werkzeugfeld" data-fuer="baum"><div class="row"><label><span data-i18n="ui.map.height">Höhe</span> <input id="bh" type="number" value="12" min="1" step="0.5"></label>
+  <div id="baumkartefelder" class="werkzeugfeld" data-fuer="baum"><div class="row"><label><span data-i18n="ui.map.height">Höhe</span> <input id="bh" type="number" value="12" min="1" step="0.5"></label>
    <label><span data-i18n="ui.map.crown_base">Kronenansatz</span> <input id="ba" type="number" value="3" min="0" step="0.5"></label><label><span data-i18n="ui.map.crown_radius">Kronenradius</span> <input id="br" type="number" value="4" min="0.5" step="0.5"></label><button class="ibtn" data-erkl="@baum" title="Was bewirkt das? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_bewirkt_das_erklarung_mit">i</button></div>
    <div class="row"><label><span data-i18n="ui.map.density">Dichte</span> <select id="bd" title="Dichteklasse → LAD aus dem Materialkatalog (Annahme)" data-i18n-title="ui.page.bd_title"></select></label><input id="bart" type="text" placeholder="Art (Text)" data-i18n-placeholder="ui.map.species_example" size="10"></div></div>
   <div class="werkzeugfeld" data-fuer="fassade dach"><div class="row"><label><span data-i18n="ui.map.share_percent">Anteil %</span> <input id="gruenanteil" type="number" value="50" min="0" max="100" step="5" title="0 entfernt die Begrünung" data-i18n-title="ui.page.gruenanteil_title"></label>
    <label data-fuer="fassade"><span data-i18n="ui.map.storeys">Geschosse</span> <select id="gruengeschoss"><option value="beide" data-i18n="ui.page.t_alle">alle</option><option value="eg" data-i18n="ui.page.t_erdgeschoss">Erdgeschoss</option><option value="og" data-i18n="ui.page.t_obergeschosse">Obergeschosse</option></select></label>
    <label data-fuer="dach"><span data-i18n="ui.map.type">Art</span> <select id="dachart"><option value="extensiv" data-i18n="ui.page.t_extensiv_flach_lai_2">extensiv (flach, LAI 2)</option><option value="intensiv" data-i18n="ui.page.t_intensiv_dachgarten_lai_4">intensiv (Dachgarten, LAI 4)</option></select></label><button class="ibtn" data-erkl="@begruenung" title="Was bewirkt das? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_bewirkt_das_erklarung_mit">i</button></div>
    <div class="hint" data-fuer="fassade" data-i18n="ui.page.t_hochstens_100_minus_fensteranteil_je">Höchstens 100 % minus Fensteranteil (je Gebäudetyp 0–29 %). In PALM gilt die Begrünung für alle Wände der Gebäudesäule.</div></div>
-  <div class="werkzeugfeld" data-fuer="p3d"><div class="row"><label><span data-i18n="ui.map.genus">Gattung</span> <select id="part" style="max-width:15em" title="Gattungen aus palm_csd (tree_defaults.csv)" data-i18n-title="ui.page.part_title"></select></label><button class="ibtn" data-erkl="@palmbaum" title="Was bewirkt das? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_bewirkt_das_erklarung_mit">i</button></div>
+  <div id="palmkartefelder" class="werkzeugfeld" data-fuer="p3d"><div class="row"><label><span data-i18n="ui.map.genus">Gattung</span> <select id="part" style="max-width:15em" title="Gattungen aus palm_csd (tree_defaults.csv)" data-i18n-title="ui.page.part_title"></select></label><button class="ibtn" data-erkl="@palmbaum" title="Was bewirkt das? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_bewirkt_das_erklarung_mit">i</button></div>
    <div class="row"><label><span data-i18n="ui.map.height">Höhe</span> <input id="ph" type="number" min="1" step="0.5" placeholder="Vorg." data-i18n-placeholder="ui.map.tree_default"></label><label><span data-i18n="ui.map.crown_diameter">Krone Ø</span> <input id="pk" type="number" min="1" step="0.5" placeholder="Vorg." data-i18n-placeholder="ui.map.tree_default"></label><label>LAI <input id="pl" type="number" min="0.5" step="0.1" placeholder="Vorg." data-i18n-placeholder="ui.map.tree_default"></label></div>
    <div class="hint" data-i18n="ui.page.t_leere_felder_vorgabe_der_gattung">Leere Felder: Vorgabe der Gattung (Baumbibliothek mit Quelle, sonst palm_csd).</div></div>
   <div class="hint" id="werkzeughinweis" data-i18n="ui.intervention.hint.info">Info: Klick auf die Karte zeigt Details.</div>
@@ -269,7 +330,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    </details>
   </div>
   <div class="row"><label><span data-i18n="ui.map.view">Ansicht</span> <select id="ansicht" title="Material: Bodenbelag. Herkunft: geprüft/festgelegt, automatisch, Fallback. Gebäudehöhe: Grautöne nach Höhe." data-i18n-title="ui.page.ansicht_title">
-   <optgroup label="Eingaben" data-i18n-label="ui.map.inputs"><option value="material" data-i18n="ui.page.t_material">Material</option><option value="herkunft" data-i18n="ui.page.t_herkunft">Herkunft</option><option value="hoehe" data-i18n="ui.page.t_gebaudehohe">Gebäudehöhe</option></optgroup>
+   <optgroup label="Eingaben" data-i18n-label="ui.map.inputs"><option value="material" data-i18n="ui.page.t_material">Material</option><option value="bodenprofile" data-i18n="ui.map.soil_view">Bodenprofile</option><option value="herkunft" data-i18n="ui.page.t_herkunft">Herkunft</option><option value="offene-belaege" data-i18n="ui.map.open_surfaces">Offene Belagszuweisungen</option><option value="hoehe" data-i18n="ui.page.t_gebaudehohe">Gebäudehöhe</option></optgroup>
    <optgroup label="Sonne und Schatten (sofort, ohne Simulation)" data-i18n-label="ui.map.sun_shade"><option value="schatten" data-i18n="ui.page.t_schattenwurf_zur_uhrzeit">Schattenwurf zur Uhrzeit</option><option value="sonnenstunden" data-i18n="ui.page.t_sonnenstunden_am_tag">Sonnenstunden am Tag</option></optgroup></select></label><button class="ibtn" data-erkl="ansicht" title="Was zeigt die gewählte Ergebnisgröße? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_zeigt_die_gewahlte_ergebnisgrosse">i</button></div>
   <div class="row" id="planzeile">
    <button type="button" id="luftbild" aria-pressed="false" data-i18n="ui.plan.aerial">Luftbild</button>
@@ -286,18 +347,10 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   </div>
   <div class="row" id="schattenzeile" style="display:none"><label title="Uhrzeit (Ortszeit, Sommerzeit) am Tag aus „Simulation“" data-i18n-title="ui.page.t_uhrzeit_ortszeit_sommerzeit_am_tag"><span data-i18n="ui.map.clock">Uhr</span> <input id="schattenuhr" type="range" min="5" max="21.5" step="0.25" value="15" style="width:12em"></label>
    <b id="schattentext"></b><button id="schattenplay" title="Tagesgang des Schattens abspielen" data-i18n-title="ui.page.schattenplay_title" data-i18n="ui.js.abspielen">▶ Abspielen</button></div>
-  <details id="quellkarte" hidden><summary data-i18n="ui.opendata.sources">Importierte Objekte</summary>
-   <div class="row">
-    <label><span data-i18n="ui.opendata.layer">Ebene</span> <select id="quellebene"></select></label>
-    <label id="quellobjekt_feld" hidden><span data-i18n="ui.opendata.object">Objekt</span> <select id="quellobjekt"></select></label>
-    <button id="quellzuweisen" type="button" disabled data-i18n="ui.opendata.assign">Zuweisen</button>
-   </div>
-   <p class="hint" id="quellstatus" role="status"></p>
-  </details>
-  <div class="row" id="zoomzeile"><button id="zoomaus" title="Verkleinern (Strg + Mausrad)" data-i18n-title="ui.page.zoomaus_title">−</button><b id="zoomtext">100 %</b><button id="zoomein" title="Vergrößern (Strg + Mausrad)" data-i18n-title="ui.page.zoomein_title">+</button><button id="zoomumgebung" type="button" aria-pressed="false" hidden data-i18n="ui.opendata.context">Umgebung</button><button id="zoomganz" title="Ganzes Gebiet zeigen" data-i18n-title="ui.page.zoomganz_title" data-i18n="ui.page.zoomganz">Ganz</button><span class="hint" data-i18n="ui.page.t_verschieben_mit_den_rollbalken_oder">Verschieben mit den Rollbalken oder dem Mausrad</span></div>
+  <div class="row" id="zoomzeile"><button id="zoomaus" title="Verkleinern (Strg + Mausrad)" data-i18n-title="ui.page.zoomaus_title">−</button><b id="zoomtext">100 %</b><button id="zoomein" title="Vergrößern (Strg + Mausrad)" data-i18n-title="ui.page.zoomein_title">+</button><button id="zoomumgebung" type="button" aria-controls="karte kartenumgebung" hidden><span id="umgebungzeigen" data-i18n="ui.opendata.context">Umgebung</span><span id="umgebungverlassen" hidden data-i18n="ui.opendata.context_exit">Zum Auswertekern</span></button><button id="zoomganz" title="Ganzes Gebiet zeigen" data-i18n-title="ui.page.zoomganz_title" data-i18n="ui.page.zoomganz">Ganz</button><span class="hint" data-i18n="ui.page.t_verschieben_mit_den_rollbalken_oder">Verschieben mit den Rollbalken oder dem Mausrad</span></div>
   <div class="row hint"><label title="Positions- und Wertanzeige ein-/ausschalten. Rechtsklick kopiert auch bei ausgeschalteter Anzeige." data-i18n-title="ui.page.t_positions_und_wertanzeige_ein_ausschalten"><input id="kartenwerte_an" data-kartenwerte type="checkbox" checked> <span data-i18n="ui.map.pointer_values">Werte am Zeiger</span></label></div>
+  <div id="umgebungshinweis" class="hint" role="status"></div>
   <div id="kartebox"><canvas id="karte" width="600" height="600" aria-label="Bearbeitbare Karte des Untersuchungsgebiets" data-i18n-aria-label="ui.map.site_canvas"></canvas><canvas id="kartenumgebung" hidden aria-label="Importierte Umgebung mit markiertem Auswertekern" data-i18n-aria-label="ui.opendata.context_map"></canvas></div>
-  <p id="umgebungshinweis" class="hint" role="status"></p>
   <div id="hover"></div><div id="legende"></div><div id="infobox"></div>
  </section>
  <section class="panel">
@@ -535,16 +588,21 @@ if(globalThis.ResizeObserver)new ResizeObserver(([e])=>document.documentElement.
 $('abmelden').onclick=async()=>{const b=$('abmelden');b.disabled=true;try{await KCProfil.abmelden()}catch(e){meldung(e.message,true);b.disabled=false}};
 $('zugangloeschen').onclick=async()=>{if(!await frage(seitentext("ui.access.delete_legacy_confirm","Eigenen Personen-/Gruppenzugang endgültig löschen? Das Token funktioniert danach für niemanden aus deiner Gruppe mehr. Projekte, Szenarien und Simulationsergebnisse bleiben erhalten und unterliegen weiter den jeweiligen offenen Projektlizenzen. Laufende Simulationen laufen weiter.")))return;const b=$('zugangloeschen');b.disabled=true;try{await KCProfil.zugangLoeschen()}catch(e){meldung(e.message,true);b.disabled=false}};
 const FARBE={granit_parktasche:'#c4904e',granit_fahrbahn:'#718da8',pflaster_standard:'#bdb4a6',kultisol_offen:'#8d6e4a',rasen:'#8cc06b',asphalt:'#585f63',beton:'#ababab',pflaster:'#c49a6c',sand:'#e8d79a',kies:'#cdc6b6',beet:'#6f8f3a',gehoelz:'#3d7a3a',wasser:'#5aa0d8',boden_offen:'#a9825a',tartan:'#b5473a',kunstrasen:'#3fae5a',tennenbelag:'#c8743c'};
-const HERK={1:['#2f8f5b','geprüft/festgelegt','verified'],2:['#3e76b8','automatisch','automatic'],3:['#e08a2c','Fallback','fallback']};
+const HERK={1:['#2f8f5b','geprüft/festgelegt','verified'],2:['#3e76b8','automatisch','automatic'],3:['#e08a2c','Standardbelag (Fallback)','fallback'],
+ 4:['#176d53','im Szenario festgelegt','scenario']};
+const BODENFARBEN={1:'#e5b448',2:'#a6d379',3:'#56b9b1',4:'#83a3db',5:'#b298d9',6:'#da83ac'};
 const herkunftName=(code,titel)=>seitentext('ui.map.source.'+(HERK[code]?.[2]||'unknown'),titel);
 const AFELD=[['t_min','Tmin °C'],['h_t_min','um h'],['t_max','Tmax °C'],['h_t_max','um h'],['rh_min','rH min %'],['h_rh_min','um h'],
  ['rh_max','rH max %'],['h_rh_max','um h'],['wind_10m','Wind 10 m'],['richtung','aus °'],['z0','z0 m'],['wasser_t','Wasser °C']];
 // Wassertemperatur: optional, nur für Standorte mit Wasserflächen (sonst Standortwert bzw. Messreihe)
 const antriebWerte=()=>{const w={};AFELD.forEach(([k])=>{const v=$('af_'+k).value;if(k!=='wasser_t'||v!=='')w[k]=+v});return w};
-const WHINWEIS={info:'Info: Klick auf die Karte zeigt Details.',kreis:'Klick setzt Belag im Kreis.',rechteck:'Belag: Rechteck ziehen bzw. Ecken klicken, Doppelklick schließt.',
+const WHINWEIS={info:'Info: Klick auf die Karte zeigt Details.',rechteck:'Form wählen und den Belag auf der Karte setzen.',
+ bodenprofil:'Bodenprofil wählen und die Fläche zeichnen. Der Belag bleibt erhalten.',
  vzelle:'Klick malt Vegetation im Kreis (Stufe 1).',baum:'Klick setzt einen Baum (Stufe 2).',entfernen:'Klick in die Krone entfernt diesen Baum; liegen Kronen übereinander, den mit dem nächsten Stamm.',
  p3d:'Klick setzt einen PALM-Baum (Stufe 3).',neubau:'Neubau: Rechteck ziehen bzw. Ecken klicken, Doppelklick schließt.',abriss:'Abriss: Fläche über Gebäude ziehen bzw. Ecken klicken.',gaendern:'Klick auf ein Gebäude ändert das ganze Gebäude.',fassade:'Ziehen über Gebäude begrünt die Fassaden.',dach:'Ziehen über Gebäude begrünt die Dächer.',p3dweg:'Klick in die Krone entfernt diesen PALM-Baum; liegen Kronen übereinander, den mit dem nächsten Stamm.'};
-const werkzeugHinweis=w=>seitentext('ui.intervention.hint.'+w,WHINWEIS[w]);
+const werkzeugHinweis=w=>['rechteck','bodenprofil'].includes(w)&&$('form').value==='kreis'
+ ?seitentext('ui.map.shape_circle_hint','Radius einstellen und auf den Kreismittelpunkt klicken.')
+ :seitentext('ui.intervention.hint.'+w,WHINWEIS[w]);
 let PARAM=null,K=null,Z=null,werkzeug='info',zug=null,faelle=[],belegt=[],ANTRIEBE=[],REIHEN=[],logFall=null,profil=null,metaCache={},felder={},KATALOG=null;
 // Ansicht in der Adresse (#standort=…&szenario=…&fall=…): einmal beim Start lesen, danach bei jeder Änderung schreiben.
 let HASH=new URLSearchParams(location.hash.slice(1)),hashZeit=HASH.has('t')?+HASH.get('t'):null;
@@ -626,6 +684,7 @@ async function start(){
   try{PARAM=await api(sprachPfad('/api/parameter'))}catch(e){PARAM=null}            // Erklärungen der Eingabefelder
   try{MWERTE=await api('/api/materialwerte')}catch(e){MWERTE=null}   // Belagswerte aus PALM für das i-Fenster   // Skalen, Gruppen, Erklärungen der Ergebnisgrößen
   $('material').innerHTML=K.materialien.map(m=>`<option value="${m.name}">${besc(m.bezeichnung??m.name)}${m.palm?' ('+besc(m.palm)+')':''}</option>`).join('');$('material').value='rasen';
+  bodenprofileAnzeigen();
   KCProfil.anwenden();
   $('bd').innerHTML=K.dichten.map(d=>`<option value="${besc(d)}">${besc(seitentext('ui.map.density.'+d,d))}</option>`).join('');$('bd').value='mittel';
   try{const g=await api(sprachPfad('/api/gattungen'));$('part').innerHTML=g.map(p=>`<option value="${p.gattung}"${p.projektwerte?' data-bibliothek="1" style="color:#1b6b42"':''}>${p.gattung}</option>`).join('');for(const o of $('part').options){const p=g.find(p=>p.gattung===o.value);o.dataset.gattung=p.gattung;o.dataset.name=p.gattung;o.dataset.zusatz=` (${p.hoehe_m} m, Ø ${p.kronendurchmesser_m} m)`}KCProfil.baumkatalog(g)}
@@ -835,28 +894,33 @@ function neuesStandortprojekt(openData){
     <label class="ff-feld">${t('width','Breite West–Ost (m)')}<input name="breite_m" ${dimension}></label>
     <label class="ff-feld">${t('length','Länge Süd–Nord (m)')}<input name="laenge_m" ${dimension}></label>
    </div>
-   <p class="warn" role="status"></p>
+   <div class="opendata-status">
+    ${openData?'<span class="opendata-klotzreihe" data-import-animation hidden aria-hidden="true"><i></i><i></i><i></i><i></i></span>':''}
+    <p class="warn" role="status"></p>
+   </div>
    <div class="row"><button type="submit" class="an">${openData?ot('start','Import starten'):t('create','Projekt anlegen')}</button>
     <button type="button" data-cancel>${besc(seitentext('ui.project.cancel','Abbrechen'))}</button>
     ${openData?'':`<a href="/hilfe#schulhofprojekt" target="_blank" rel="noopener">${t('help','Hilfe zum Schulhofprojekt')}</a>`}</div>
   </form>`;
- const form=d.querySelector('form'),start=d.querySelector('[type=submit]'),status=d.querySelector('[role=status]');
+ const form=d.querySelector('form'),start=d.querySelector('[type=submit]'),status=d.querySelector('[role=status]'),animation=d.querySelector('[data-import-animation]');
  d.querySelector('[data-cancel]').onclick=()=>d.close();d.addEventListener('close',()=>d.remove(),{once:true});
  d.addEventListener('cancel',e=>{if(start.disabled)e.preventDefault()});
  form.onsubmit=async e=>{
   e.preventDefault();const daten=leerprojektDaten(form);
   if(![daten.breite,daten.laenge].every(Number.isFinite)){
-   status.textContent=seitentext('msg.project.blank_center_invalid','Mittelpunkt bitte in WGS84-Dezimalgrad für Deutschland eingeben.');return;
+   status.classList.add('warn');status.textContent=seitentext('msg.project.blank_center_invalid','Mittelpunkt bitte in WGS84-Dezimalgrad für Deutschland eingeben.');return;
   }
   start.disabled=true;d.querySelector('[data-cancel]').disabled=true;status.textContent='';
   try{
    if(openData){
+    animation.hidden=false;status.classList.remove('warn');
+    status.textContent=seitentext('ui.project.opendata.queued','Import aufgenommen …');
     daten.land=form.elements.land.value;
     await openDataImport(daten,status,()=>d.close());
    }else await leerprojektOeffnen(daten,()=>d.close());
   }
-  catch(e){if(d.open)status.textContent=e.message;else meldung(e.message,1)}
-  finally{start.disabled=false;d.querySelector('[data-cancel]').disabled=false}
+  catch(e){if(d.open){status.classList.add('warn');status.textContent=e.message}else meldung(e.message,1)}
+  finally{if(animation)animation.hidden=true;start.disabled=false;d.querySelector('[data-cancel]').disabled=false}
  };
  document.body.appendChild(d);
  if(openData){d.classList.add('ff-schwebend');d.show()}else d.showModal();
@@ -873,15 +937,56 @@ async function openDataImport(daten,status,angelegt){
  do{
   await new Promise(resolve=>setTimeout(resolve,1500));
   r=await api('/api/projekt/opendata?'+new URLSearchParams({auftrag}));
-  if(phasen[r.status])status.textContent=seitentext(...phasen[r.status]);
+  if(phasen[r.status]){
+   const fortschritt=r.status==='downloading'?openDataFortschritt(r.fortschritt):'';
+   const text=fortschritt||seitentext(...phasen[r.status]);
+   if(status.textContent!==text)status.textContent=text;
+  }
  }while(phasen[r.status]);
- if(r.status!=='finished')throw Error(seitentext('ui.project.opendata.failed','Der Import ist fehlgeschlagen. Prüfe Bundesland und Koordinaten oder frage die Administration.'));
+ if(r.status!=='finished'){
+  const grund=openDataFehler(r.grund);
+  throw Error([grund,...(r.abrufe||[]).map(openDataAbruf)].join(' · '));
+ }
  angelegt();
  STANDORTE=await api('/api/standorte');standortListe();$('standort').value=r.projekt;metaCache={};verlinkterFall=null;
  await laden('ist');
- meldung(r.warnungen.length
-  ?seitentext('ui.project.opendata.partial','Standort angelegt. Optionale Daten fehlen. Details stehen im Herkunftsnachweis.')
-  :seitentext('ui.project.opendata.finished','Standortpaket angelegt. Prüfe die importierten Flächen und Gebäude in der Karte.'));
+ $('modellbaureiter').open=true;
+ $('opendata_ergebnis').open=true;
+ meldung(openDataKern(r));
+}
+
+const OPEN_ABRUF_EBENEN={lod2_hessen:['lod2','LoD2-Gebäude'],loD2_nrw:['lod2','LoD2-Gebäude'],osm:['osm','OpenStreetMap'],
+ alkis_nutzung_hessen:['alkis_areas','ALKIS-Nutzungsflächen'],alkis_nutzung:['alkis_areas','ALKIS-Nutzungsflächen'],
+ baumkataster_koeln:['cologne_trees','Baumkataster Stadt Köln'],
+ baumkataster_historische_ergänzung:['city_trees','Baumkataster'],dgm1:['dgm1','Geländehöhen (DGM1)']};
+const OPEN_ABRUF_STATUS={OK:'Abgeschlossen',EMPTY:'Keine Objekte geliefert',INCOMPLETE:'Unvollständig',FAILED:'Abruf fehlgeschlagen',
+ UNVERIFIED:'Vollständigkeit nicht prüfbar',NOT_CONFIGURED:'Quelle nicht eingerichtet',NOT_RUN:'Nicht abgerufen',
+ OUTSIDE_COVERAGE:'Außerhalb des Quellgebiets'};
+
+function openDataFortschritt(fortschritt){
+ if(!fortschritt?.quelle||!Number.isFinite(fortschritt.bytes)||fortschritt.bytes<=0)return '';
+ const {bytes,quelle}=fortschritt;
+ const [wert,einheit]=bytes>=1e6?[bytes/1e6,'MB']:bytes>=1e3?[bytes/1e3,'kB']:[bytes,'B'];
+ const menge=new Intl.NumberFormat(globalThis.KCSprache?.sprache()||'de',{maximumFractionDigits:1}).format(wert);
+ return seitentext('ui.project.opendata.progress','Letzte Antwort von {source} · {amount} empfangen',{source:quelle,amount:`${menge} ${einheit}`});
+}
+
+function openDataFehler(grund){
+ if(grund==='DOWNLOAD_TIMEOUT')return seitentext('ui.project.opendata.download_timeout','Der Geodatenabruf wurde wegen fehlenden Fortschritts beendet.');
+ if(grund==='BUILD_TIMEOUT')return seitentext('ui.project.opendata.build_timeout','Das Zeitlimit für den Bau des Standortpakets wurde überschritten.');
+ return seitentext('ui.project.opendata.failed','Das OpenData-Projekt konnte nicht angelegt werden.');
+}
+
+function openDataAbruf(zeile){
+ const ebene=OPEN_ABRUF_EBENEN[zeile.ebene];
+ const titel=ebene?quelltext(...ebene):zeile.ebene;
+ const status=zeile.grund==='TIMEOUT'?quelltext('status_timeout','Zeitüberschreitung beim Abruf'):
+  quelltext('status_'+zeile.status.toLowerCase(),OPEN_ABRUF_STATUS[zeile.status]||zeile.status);
+ return quelltext('result_row','{layer} · {status} · {count} übernommen',{layer:titel,status,count:zeile.uebernommen});
+}
+function openDataKern(r){
+ return quelltext('result_core','Gerasterter Auswertekern {width} × {height} m · {area} m² Standardbelag in der Basis',
+  {width:r.kern_m[0],height:r.kern_m[1],area:r.fallback_m2});
 }
 
 // ---------- Plan als Zeichenvorlage (plan.py): nur Anzeige, nie Teil des Modells ----------
@@ -963,13 +1068,29 @@ $('planhoch').onchange=async ev=>{const d=ev.target.files[0];if(!d||!Z)return;me
 // ---------- Szenario ----------
 function zeigen(){
  quellkarteAktualisieren();
+ const importbeleg=Z.opendata_import;
+ $('opendata_ergebnis').hidden=!importbeleg;
+ if(importbeleg){
+  $('opendata_kern').textContent=openDataKern(importbeleg);
+  const typ=Z.gebaeude_typ_vorgabe;
+  const terrain=Z.gelaende_ursprung_m_nhn!=null?quelltext('terrain_dgm1','DGM1-Gelände'):
+   quelltext('terrain_flat','ebenes Gelände');
+  $('opendata_vorgaben').textContent=quelltext('assumptions',
+   'Modellvorgaben beim Import: {terrain}, Standardpflaster für offene Beläge, PALM-Bodentyp {soil} unter Belägen und Gebäudetyp {building}.',
+   {terrain,soil:Z.unterbau_vorgabe,building:seitentext('ui.map.building_type.'+typ,GTYP[typ]||typ)});
+  $('opendata_abrufe').replaceChildren(...importbeleg.abrufe.map(abruf=>{
+   const li=document.createElement('li');li.textContent=openDataAbruf(abruf);return li;
+  }));
+ }
  $('schulhoflernpfad').hidden=!Z.leerprojekt;
  KCKartenwerte.ausblenden();$('infobox').style.display='none';
  const gruppen={};for(const n of Z.szenarien){const o=Z.szenario_organisation?.[n]||{},g=o.archiviert?'archive':o.eigen?'own':'references';(gruppen[g]??=[]).push(n)}
- $('szenario').innerHTML=Object.entries(gruppen).map(([g,ns])=>`<optgroup label="${besc(seitentext('ui.scenario.group.'+g,{archive:'Archiv',own:'Eigene Arbeiten',references:'Referenzen'}[g]))}">${ns.map(n=>`<option ${n===Z.szenario?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('');
- $('szkopie').innerHTML=Z.szenarien.map(n=>`<option>${n}</option>`).join('');$('szkopie').value=Z.szenario;
+ const option=n=>`<option value="${besc(n)}" ${n===Z.szenario?'selected':''}>${besc(kartierungsname(n))}</option>`;
+ $('szenario').innerHTML=Object.entries(gruppen).map(([g,ns])=>`<optgroup label="${besc(seitentext('ui.scenario.group.'+g,{archive:'Archiv',own:'Eigene Arbeiten',references:'Referenzen'}[g]))}">${ns.map(option).join('')}</optgroup>`).join('');
+ $('szkopie').innerHTML=Z.szenarien.map(option).join('');$('szkopie').value=Z.szenario;
  $('szbeschreibung_box').style.display=Z.szenario==='ist'?'none':'block';$('szbeschreibung').value=Z.beschreibung||'';$('szfokus').value=Z.fokus||'';
- $('ortinfo').textContent=`${Z.spalten} × ${Z.zeilen} m · ${seitentext('ui.results.control_scenario','Szenario')} ${Z.szenario}${erbText()}`;
+ $('ortinfo').textContent=`${Z.spalten} × ${Z.zeilen} m · ${kartierungsname(Z.szenario)}${erbText()}`;
+ kartierungsanzeige();
  {const alt=[$('gtyp').value,$('gwand').value,$('gdach').value],gm=Z.gebaeude_materialien||{};
   $('gtyp').innerHTML=`<option value="">${besc(seitentext('ui.map.leave_default','Vorgabe bzw. unverändert'))}</option>`+Object.entries(GTYP).map(([k,t])=>`<option value="${k}">${k} ${besc(seitentext('ui.map.building_type.'+k,t))}${+k===Z.gebaeude_typ_vorgabe?' ('+besc(seitentext('ui.map.value_default','Vorgabe'))+')':''}</option>`).join('');
   const mo=`<option value="">${besc(seitentext('ui.map.leave_default','Vorgabe bzw. unverändert'))}</option><option value="0">${besc(seitentext('ui.map.default_construction','Aufbau des Gebäudetyps'))}</option>`+Object.entries(gm).map(([c,n])=>`<option value="${c}">${besc(n)}</option>`).join('');
@@ -998,7 +1119,8 @@ function zeigen(){
 function flaecheText(m){return m.kreis?`Kreis r=${m.kreis[2]} m`:m.rechteck?`Rechteck ${(m.rechteck[2]-m.rechteck[0]).toFixed(0)} × ${(m.rechteck[3]-m.rechteck[1]).toFixed(0)} m`:
  m.viereck?'Viereck':m.polygon?`Polygon (${m.polygon.length} Ecken)`:m.multipolygon?quelltext('imported_area','Importierte Fläche'):''}
 function beschreibe(m){
- if(m.typ==='belag')return `Belag ${m.material}, ${flaecheText(m)}`;
+ const profil=m.boden_typ===undefined?'':m.boden_typ?bodenartName(m.boden_typ):seitentext('ui.map.soil_profile_default','Bodenvorgabe des Belags');
+ if(m.typ==='belag')return [m.material?`Belag ${besc(m.material)}`:'',besc(profil),flaecheText(m)].filter(Boolean).join(', ');
  if(m.typ==='baum')return `Baum ${besc(m.art||'')} H ${m.hoehe} m, Ansatz ${m.kronenansatz} m, r ${m.kronenradius} m, ${m.dichte}`;
  if(m.typ==='vegetation_zellen')return m.art==='keine'?`Vegetation entfernt, ${flaecheText(m)}`:`${m.art==='baum'?'Baumzellen':'Hecke'} ${m.hoehe} m, ${flaecheText(m)}`;
  if(m.typ==='palm_baum')return `PALM-Baum ${m.gattung}`+(m.hoehe?` H ${m.hoehe} m`:'')+(m.kronendurchmesser?` Ø ${m.kronendurchmesser} m`:'')+(m.lai?` LAI ${m.lai}`:'');
@@ -1006,7 +1128,7 @@ function beschreibe(m){
  if(m.typ==='fassadengruen')return `Fassade begrünt ${Math.round(m.anteil*100)} % (${({beide:'alle Geschosse',eg:'Erdgeschoss',og:'Obergeschosse'})[m.geschoss||'beide']})`;
  if(m.typ==='dachgruen')return `Dach begrünt ${Math.round(m.anteil*100)} %, ${m.art||'extensiv'}`;
  if(m.typ==='gebaeude')return `Neubau ${m.hoehe} m`+(m.gebaeudetyp?`, ${GTYP[m.gebaeudetyp]}`:'')+`, ${flaecheText(m)}`;
- if(m.typ==='abriss')return `Abriss, Boden ${m.material}, ${flaecheText(m)}`;
+ if(m.typ==='abriss')return [`Abriss, Boden ${besc(m.material)}`,besc(profil),flaecheText(m)].filter(Boolean).join(', ');
  if(m.typ==='gebaeude_aendern')return 'Gebäude geändert: '+[m.hoehe!=null?`Höhe ${m.hoehe} m`:'',m.gebaeudetyp?GTYP[m.gebaeudetyp]:'',m.wand!=null?'Wand':'',m.dach!=null?'Dach':''].filter(Boolean).join(', ');
  return 'Baum entfernt';
 }
@@ -1028,6 +1150,39 @@ $('szloeschen').onclick=async()=>{if(Z.szenario==='ist')return;try{const archivi
 $('szversionenladen').onclick=async()=>{try{const d=await api(`/api/szenario/versionen?standort=${Z.standort}&szenario=${Z.szenario}`);$('szversion').replaceChildren(new Option((globalThis.kcD??String)('Aktuellen Stand kopieren'),''),...d.versionen.map(v=>new Option(new Date(v.zeit).toLocaleString(globalThis.KCSprache?.sprache()||'de-DE')+' · '+v.bytes+' Bytes',v.id)));$('szversion').dataset.quelle=Z.szenario;meldung(seitentext("ui.scenario.saved_versions","{count} gesicherte Versionen; die neuesten 200 werden angeboten.",{count:d.gesamt}))}catch(e){meldung(e.message,1)}};
 $('zurueck').onclick=async()=>{try{Z=await post('/api/rueckgaengig',{standort:Z.standort,szenario:Z.szenario});zeigen();meldung((globalThis.kcD??String)('Letzte Maßnahme zurückgenommen.'))}catch(e){meldung(e.message,1)}};
 $('szexport').onclick=()=>{if(Z)window.open(`/api/szenario/export?standort=${Z.standort}&szenario=${Z.szenario}`)};
+function kartierungsname(name){
+ if(name==='ist'&&Z.opendata_import)return quelltext('import_basis','Importbasis');
+ if(Z.bestaetigte_kartierungen?.includes(name))return quelltext('mapped_name','{name} · bestätigter Ist-Zustand',{name});
+ return name;
+}
+function kartierungsanzeige(){
+ $('kartierungsstatus').hidden=!Z.opendata_import;
+ if(!Z.opendata_import)return;
+ const basis=Z.szenario==='ist',bestaetigt=Z.kartierung_bestaetigt;
+ $('kartierungbestaetigen').hidden=basis||!Z.szenario_bearbeitbar||!!bestaetigt;
+ const herkunft=Z.kartenherkunft||Z.herkunft;
+ let offen=0;
+ herkunft.forEach((zeile,i)=>zeile.forEach((code,j)=>{if(code===3&&Z.gebaeude_hoehe[i][j]<=0)offen++}));
+ const locale=globalThis.KCSprache?.sprache()||'de-DE';
+ $('kartierungshinweis').textContent=basis?quelltext('basis_hint','Lege eine Kopie der Importbasis an, um den Bestand zu kartieren und zu bestätigen.'):
+  bestaetigt?quelltext('confirmed_mapping','Bestätigter Ist-Zustand · {date}',{date:new Date(bestaetigt.zeit).toLocaleString(locale)}):
+   quelltext('mapping_review','Vor der Bestätigung prüfen. {area} m² ohne Belagszuweisung verwenden weiterhin den Standardbelag.',
+    {area:(offen*Z.zelle_m**2).toLocaleString(locale)});
+}
+$('kartierungbestaetigen').onclick=async()=>{
+ const {standort,szenario}=Z,knopf=$('kartierungbestaetigen');
+ knopf.disabled=true;
+ try{
+  const zustand=await post('/api/szenario/kartierung_bestaetigen',{standort,szenario});
+  if(standort===Z?.standort&&szenario===Z?.szenario){Z=zustand;zeigen()}
+ }catch(e){meldung(e.message,1)}
+ finally{knopf.disabled=false}
+};
+$('modellpaketexport').onclick=()=>{
+ if(!Z)return;
+ const {standort,szenario}=Z;
+ window.location.assign('/api/projekt/modellpaket?'+new URLSearchParams({standort,szenario}));
+};
 $('szimport').onchange=async ev=>{const d=ev.target.files[0];if(!d)return;
  try{const inhalt=JSON.parse(await d.text());const name=$('szname').value.trim()||d.name.replace(/\.json$/,'').replace(/^.*_/,'').toLowerCase();
   Z=await post('/api/szenario/import',{standort:Z.standort,name,inhalt,...szenarioKennzeichnung()});zeigen();meldung(seitentext("ui.scenario.imported","Szenario {scenario} importiert.",{scenario:name}))}catch(e){meldung(e.message,1)}finally{ev.target.value=''}};
@@ -1039,39 +1194,106 @@ const QUELLNAMEN={
 let quellstandort='', quellszenario='', quellenauswahl=null, quellmaske=null, quellwartet=false;
 let kontextSichtbar=false, kontextAnfrage=null;
 function quelltext(key, fallback, werte){return seitentext('ui.opendata.'+key,fallback,werte)}
-function quelleAktiv(){return $('quellkarte').open?quellenauswahl?.[$('quellebene').value]:null}
+function quellkarteOffen(){return $('modellbaureiter').open&&$('quellkarte').open}
+function quelleAktiv(){return quellkarteOffen()?quellenauswahl?.[$('quellebene').value]:null}
 function ausgewaehlt(){return $('quellobjekt').value===''?-1:Number($('quellobjekt').value)}
-function quellwerkzeug(ebene){return ebene?.typ==='punkt'?'baum':'rechteck'}
-function quelleBearbeitbar(ebene){return !!ebene&&Z?.szenario_bearbeitbar&&KCProfil.werkzeug(quellwerkzeug(ebene))}
+const QUELLFORMEN={rechteck:'belagkartefelder',bodenprofil:'belagkartefelder',baum:'baumkartefelder',p3d:'palmkartefelder'};
+const quellPositionen=new Map([...new Set(Object.values(QUELLFORMEN).concat('baumvorlagenbox'))].map(id=>{
+ const feld=$(id),marke=document.createComment(id);feld.before(marke);return [id,marke];
+}));
+function quelleBearbeitbar(ebene){const w=$('quellmodus').value;return !!ebene&&ebene.typ!=='linie'&&
+ Object.hasOwn(QUELLFORMEN,w)&&Z?.szenario_bearbeitbar&&KCProfil.werkzeug(w)}
+function quellzuweisungsart(){
+ return {rechteck:'belag',bodenprofil:'bodenprofil',baum:'baum',p3d:'baum'}[$('quellmodus').value];
+}
+function quellzuweisungVorhanden(obj,art){
+ return quellmassnahmen(obj).some(m=>{
+  if(art==='baum')return m.typ==='baum'||m.typ==='palm_baum';
+  return m.typ==='belag'&&(art==='belag'?!!m.material:m.boden_typ!==undefined);
+ });
+}
 function quellkarteAktualisieren(){
  $('zoomumgebung').hidden=!Z?.kartenkontext;
- $('quellkarte').hidden=!Z?.importquellen;
+ $('quellkarte').hidden=!Z?.importquellen&&!Z?.vektorvorlagen;
+ $('vektorupload').hidden=!Z?.vektorvorlagen;
  if(Z?.standort!==quellstandort){
   quelleZuruecksetzen();quellstandort=Z?.standort;quellenauswahl=null;$('quellkarte').open=false;
   $('quellebene').replaceChildren();$('quellobjekt').replaceChildren();$('quellobjekt_feld').hidden=true;
+  for(const id of ['vektorquelle','vektorstand','vektorlizenz'])$(id).value='';
  }
  if(Z?.szenario!==quellszenario){quellszenario=Z?.szenario;quelleZuruecksetzen()}
- $('quellebene').disabled=quellwartet;$('quellobjekt').disabled=quellwartet;
- $('quellzuweisen').disabled=quellwartet||!quelleBearbeitbar(quelleAktiv())||ausgewaehlt()<0;
+ for(const id of ['quellebene','quellobjekt','quellmodus'])$(id).disabled=quellwartet;
+ const ebene=quelleAktiv(),knopf=$('quellzuweisen');
+ const obj=ebene?.objekte?.[ausgewaehlt()],bearbeitbar=!!obj&&quelleBearbeitbar(ebene);
+ const [schluessel,beschriftung]=({rechteck:['apply_surface','Belag zuweisen'],bodenprofil:['apply_soil','Bodenprofil zuweisen'],
+  baum:['apply_tree','Baum übernehmen'],p3d:['apply_palm_tree','PALM-Baum übernehmen']})[$('quellmodus').value]
+  ||['assign','Ausgewähltem Objekt zuweisen'];
+ knopf.dataset.i18n='ui.opendata.'+schluessel;
+ knopf.textContent=quelltext(schluessel,beschriftung);
+ knopf.disabled=quellwartet||!bearbeitbar;
+ $('quellformular').hidden=!bearbeitbar;
+ $('quellaufheben').hidden=!bearbeitbar||!quellzuweisungVorhanden(obj,quellzuweisungsart());
+ $('quellaufheben').disabled=quellwartet;
 }
-$('quellkarte').addEventListener('toggle',async()=>{
- if(!$('quellkarte').open){quelleZuruecksetzen();zeichnen();return}
+async function quellkarteLaden(){
+ if(!quellkarteOffen()){quelleZuruecksetzen();quellkarteAktualisieren();zeichnen();return}
+ quellkarteAktualisieren();
  if(quellenauswahl){zeichnen();return}
  const sid=quellstandort;$('quellstatus').textContent=quelltext('loading','Importierte Objekte werden geladen …');
  try{
   const quellen=await api('/api/projekt/quellobjekte?'+new URLSearchParams({standort:sid}));
-  if(sid!==quellstandort||!$('quellkarte').open)return;
+  if(sid!==quellstandort||!quellkarteOffen())return;
   quellenauswahl=quellen;
   $('quellebene').replaceChildren(new Option(quelltext('choose_layer','Ebene wählen'),''),
-    ...Object.keys(quellen).map(k=>new Option(seitentext(...QUELLNAMEN[k]),k)));
+    ...Object.entries(quellen).map(([k,ebene])=>new Option(ebene.titel||seitentext(...QUELLNAMEN[k]),k)));
   $('quellstatus').textContent=Object.keys(quellen).length?'':quelltext('no_objects','Im Auswertekern liegen keine importierten Objekte.');
  }catch(e){if(sid===quellstandort)$('quellstatus').textContent=e.message}
-});
+}
+$('quellkarte').addEventListener('toggle',quellkarteLaden);
+$('modellbaureiter').addEventListener('toggle',()=>{if($('quellkarte').open)quellkarteLaden()});
+$('vektorknopf').onclick=()=>$('vektordatei').click();
+$('vektordatei').onchange=async()=>{
+ const feld=$('vektordatei'),datei=feld.files[0];
+ if(!datei||!Z)return;
+ const standort=Z.standort,knopf=$('vektorknopf');
+ const q=new URLSearchParams({standort,datei:datei.name,
+  quelle:$('vektorquelle').value,stand:$('vektorstand').value,lizenz:$('vektorlizenz').value});
+ knopf.disabled=true;
+ $('quellstatus').textContent=seitentext('ui.vector.uploading','Datei wird geladen und auf den Auswertekern zugeschnitten …');
+ try{
+  const r=await fetch('/api/plan?'+q,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:datei});
+  const d=await r.json();
+  if(!r.ok)throw Error(globalThis.KCSprache.meldung(d,'ui.common.error','Fehler'));
+  if(standort!==Z?.standort)return;
+  if(d.ebenen.length){
+   Z.importquellen=true;quellenauswahl=null;
+   await quellkarteLaden();
+   if(standort!==Z?.standort||!quellkarteOffen())return;
+   $('quellebene').value=d.ebenen[0];$('quellebene').onchange();
+  }
+  const info=d.ebenen.length?seitentext('ui.vector.loaded','Ebenen im Auswertekern: {count}',{count:d.ebenen.length}):'';
+  const befunde=d.befunde.map(b=>seitentext('ui.vector.'+b.grund,b.grund==='no_crs'?
+   '{layer}: Koordinatenbezugssystem fehlt.':'{layer}: keine verwendbaren Objekte im Auswertekern.',{layer:b.ebene}));
+  $('quellstatus').textContent=[info,...befunde].filter(Boolean).join(' ')||seitentext('ui.vector.no_geometry','Die Datei enthält keine Vektorebene.');
+ }catch(e){if(standort===Z?.standort)$('quellstatus').textContent=e.message}
+ finally{knopf.disabled=false;feld.value=''}
+};
+function quellfelderZurueck(){
+ if(!quellmaske)return;
+ for(const [id,marke] of quellPositionen)marke.after($(id));
+ werkzeugfelderAktualisieren(werkzeug);
+ KCProfil.baumfeld(werkzeug);
+ for(const [id,wert] of quellmaske)$(id).value=wert;
+ bodenwerkzeugAktualisieren();
+ quellmaske=null;
+}
 function quelleZuruecksetzen(){
- if(quellmaske){for(const [id,wert] of quellmaske)$(id).value=wert;quellmaske=null}
+ quellfelderZurueck();
  $('quellobjekt').value='';$('quellzuweisen').disabled=true;
+ $('quellformular').hidden=true;
 }
 $('quellebene').onchange=()=>{
+ zurKernkarte();
  zug=null;poly=null;quelleZuruecksetzen();
  const ebene=quelleAktiv();
  $('quellobjekt').replaceChildren(new Option(quelltext('choose_object','Objekt wählen'),''),
@@ -1079,56 +1301,140 @@ $('quellebene').onchange=()=>{
     obj.bezeichnung+' · '+obj.kennung,String(i))));
  $('quellobjekt_feld').hidden=!ebene;
  $('quellstatus').textContent=ebene?quelltext('pick','Wähle ein Objekt auf der Karte oder in der Liste.'):'';
- zeichnen();
+ quellkarteAktualisieren();zeichnen();
 };
 function quellobjektWaehlen(index){
  quelleZuruecksetzen();
  const ebene=quelleAktiv(),obj=ebene?.objekte[index];
  if(!obj){zeichnen();return}
  $('quellobjekt').value=String(index);
- if(quelleBearbeitbar(ebene)){
-  $('s_massnahmen').closest('details').open=true;werkzeugWahl(quellwerkzeug(ebene));
-  if(ebene.typ==='punkt'){
-   quellmaske=['bh','ba','br','bd','bart'].map(id=>[id,$(id).value]);
-   const vorher=Z.massnahmen.findLast(m=>m.typ==='baum'&&m.quellobjekt?.ebene===$('quellebene').value
-                                      &&m.quellobjekt.kennung===obj.kennung);
-   $('bh').value=vorher?.hoehe??(obj.hoehe_m>0?obj.hoehe_m:'');
-   $('ba').value=vorher?.kronenansatz??'';
-   $('br').value=vorher?.kronenradius??(obj.krone_m>0?obj.krone_m/2:'');
-   $('bd').value=vorher?.dichte??'';$('bart').value=vorher?.art??obj.art??'';
-  }
+ const optionen=ebene.typ==='punkt'?[['p3d','ui.map.palm_tree','PALM-Baum'],['baum','ui.opendata.crown_model','Kronenmodell']]:
+  [['rechteck','ui.map.surface_material','Belag'],['bodenprofil','ui.map.soil_tool','Bodenprofil']];
+ const modus=$('quellmodus');
+ modus.replaceChildren(...optionen.filter(([w])=>KCProfil.werkzeug(w)&&
+  (w!=='p3d'||$('part').options.length)).map(([w,k,t])=>new Option(seitentext(k,t),w)));
+ const vorher=quellmassnahmen(obj).at(-1);
+ let bevorzugt='rechteck';
+ if(ebene.typ==='punkt'){
+  const palm=vorher?vorher.typ==='palm_baum':quellgattung(obj);
+  bevorzugt=palm?'p3d':'baum';
+ }else if(vorher?!vorher.material:!obj.material&&obj.boden_typ!=null){
+  bevorzugt='bodenprofil';
  }
- $('quellstatus').textContent=!quelleBearbeitbar(ebene)
+ if([...modus.options].some(o=>o.value===bevorzugt))modus.value=bevorzugt;
+ quellformularAnzeigen();
+}
+function quellmassnahmen(obj){
+ const ebene=$('quellebene').value;
+ return Z.massnahmen.filter(m=>m.quellobjekt?.ebene===ebene&&m.quellobjekt.kennung===obj.kennung);
+}
+function quellgattung(obj){
+ const gattung=obj.art?.trim().split(/\s+/,1)[0]?.toLowerCase();
+ return [...$('part').options].find(o=>gattung&&o.value.toLowerCase()===gattung)?.value||'';
+}
+function quellformularAnzeigen(){
+ quellfelderZurueck();
+ const ebene=quelleAktiv(),obj=ebene?.objekte[ausgewaehlt()],w=$('quellmodus').value;
+ if(!obj)return;
+ const regeln=KCProfil.aktuell()?.profil.unterricht;
+ $('quellstamm_feld').hidden=w!=='p3d'||!!regeln?.baumvorlagen;
+ if(quelleBearbeitbar(ebene)){
+  quellmaske=['material','bodenprofil','bh','ba','br','bd','bart','part','ph','pk','pl','baumvorlage'].map(id=>[id,$(id).value]);
+  const felder=$('quellfelder');
+  if(ebene.typ==='punkt')felder.append($('baumvorlagenbox'));
+  felder.append($(QUELLFORMEN[w]));
+  werkzeugfelderAktualisieren(w,$('quellfelder'));
+  if(ebene.typ==='punkt')KCProfil.baumfeld(w);
+  else $('belagkartefelder').querySelector('[data-fuer="rechteck abriss"]').hidden=w==='bodenprofil';
+  const vorher=quellmassnahmen(obj).findLast(m=>w==='p3d'?m.typ==='palm_baum':w==='baum'?m.typ==='baum':
+   m.typ==='belag'&&(w==='bodenprofil'?m.boden_typ!==undefined:!!m.material));
+  if(w==='p3d'){
+   $('part').value=vorher?.gattung??quellgattung(obj);
+   $('ph').value=vorher?.hoehe??obj.hoehe_m??'';
+   $('pk').value=vorher?.kronendurchmesser??obj.krone_m??(obj.kronenradius_m>0?2*obj.kronenradius_m:'');
+   $('pl').value=vorher?.lai??'';
+   $('quellstamm').value=vorher?.stammdurchmesser??obj.stammdurchmesser_m??'';
+  }else if(w==='baum'){
+   $('bh').value=vorher?.hoehe??obj.hoehe_m??'';
+   $('ba').value=vorher?.kronenansatz??obj.kronenansatz_m??'';
+   $('br').value=vorher?.kronenradius??obj.kronenradius_m??(obj.krone_m>0?obj.krone_m/2:'');
+   $('bd').value=vorher?.dichte??obj.dichteklasse??'';$('bart').value=vorher?.art??obj.art??'';
+  }else if(w==='rechteck'){
+   $('material').value=vorher?.material??obj.material??'';
+  }else $('bodenprofil').value=vorher?.boden_typ??obj.boden_typ??'';
+ }
+ $('quellstatus').textContent=ebene.typ==='linie'?seitentext('ui.vector.line_reference','Linie als Zeichenvorlage.'):
+  obj.code_unbekannt?seitentext('ui.vector.unknown_code','Ein Modellcode fehlt im Katalog. Prüfe die Werte vor der Zuweisung.'):
+  !quelleBearbeitbar(ebene)
   ?quelltext('scenario_required','Öffne zum Zuweisen ein bearbeitbares Szenario mit den passenden Werkzeugen.')
-  :ebene.typ==='punkt'?quelltext('tree_details','Baummaße unter Maßnahmen ergänzen und hier zuweisen.')
-   :quelltext('surface_details','Material unter Maßnahmen wählen und hier zuweisen.');
+  :ebene.typ==='punkt'&&!quellgattung(obj)?quelltext('genus_unmatched','Keine passende PALM-Gattung erkannt. Wähle eine passende Gattung, Default oder das Kronenmodell mit eigenen Maßen.')
+  :ebene.typ==='punkt'?quelltext('tree_details','Die Baumposition stammt aus der Quelle. Prüfe die angebotenen Maße.')
+   :quelltext('surface_details','Die Zuweisung wirkt auf Freiflächen. Gebäude und Bäume bleiben erhalten.');
  quellkarteAktualisieren();zeichnen();
 }
+$('quellmodus').onchange=quellformularAnzeigen;
 $('quellobjekt').onchange=()=>quellobjektWaehlen(ausgewaehlt());
 $('quellzuweisen').onclick=async()=>{
  const ebene=quelleAktiv(),obj=ebene?.objekte[ausgewaehlt()],sid=Z?.standort,szenario=Z?.szenario;
  if(!obj||!quelleBearbeitbar(ebene)||quellwartet)return;
- const quelle={ebene:$('quellebene').value,kennung:obj.kennung,quelle:ebene.quelle};
+ const quelle={ebene:$('quellebene').value,kennung:obj.kennung,quelle:obj.quelle||ebene.quelle};
+ const w=$('quellmodus').value;
  let m;
  if(ebene.typ==='punkt'){
   const regeln=KCProfil.aktuell()?.profil.unterricht;
-  if((!regeln?.baumvorlagen||regeln.baumparameter_frei)&&['bh','ba','br','bd'].some(id=>$(id).value==='')){
+  if(w==='baum'&&(!regeln?.baumvorlagen||regeln.baumparameter_frei)&&['bh','ba','br','bd'].some(id=>$(id).value==='')){
    $('quellstatus').textContent=quelltext('tree_missing','Gib Höhe, Kronenansatz, Radius und Dichte an.');return;
   }
-  m=baumMassnahme(...obj.koordinaten);
- }else m={typ:'belag',material:$('material').value,multipolygon:obj.koordinaten};
+  if(w==='p3d'&&!regeln?.baumvorlagen&&!$('part').value){
+   $('quellstatus').textContent=quelltext('genus_required','Wähle die Gattung für den PALM-Baum.');return;
+  }
+  m=w==='p3d'?palmBaumMassnahme(...obj.koordinaten):baumMassnahme(...obj.koordinaten);
+  if(w==='p3d'&&!regeln?.baumvorlagen&&$('quellstamm').value)m.stammdurchmesser=+$('quellstamm').value;
+  if(!regeln?.baumvorlagen){
+   const gemessen=w==='p3d'?{hoehe:obj.hoehe_m,kronendurchmesser:obj.krone_m,stammdurchmesser:obj.stammdurchmesser_m}:
+    {hoehe:obj.hoehe_m,kronenansatz:obj.kronenansatz_m,kronenradius:obj.kronenradius_m??obj.krone_m/2};
+   const felder=Object.keys(gemessen).filter(k=>gemessen[k]>0&&gemessen[k]===m[k]);
+   if(felder.length)quelle.massfelder=felder;
+  }
+ }else if(w==='rechteck'){
+  if(!$('material').value){$('quellstatus').textContent=quelltext('material_required','Wähle den Belag für die ausgewählte Fläche.');return}
+  m={typ:'belag',multipolygon:obj.koordinaten,material:$('material').value,unterboden_beibehalten:true};
+ }else m=belagsMassnahme('belag',{multipolygon:obj.koordinaten},'bodenprofil');
+ if(!m)return;
  quellwartet=true;quellkarteAktualisieren();
  try{
   if(await setze({...m,quellobjekt:quelle})&&Z.standort===sid&&Z.szenario===szenario){
-   quelleZuruecksetzen();$('quellstatus').textContent=quelltext('assigned','Objekt im Szenario zugewiesen.');zeichnen();
+   const beleg=Z.bericht?.massnahmen?.at(-1);
+   quellformularAnzeigen();
+   $('quellstatus').textContent=beleg?.typ==='belag'?quelltext('area_assigned',
+    '{count} Zellen bearbeitet. {buildings} Gebäudezellen übersprungen.',
+    {count:beleg.zellen,buildings:beleg.gebaeudezellen_ausgelassen}):quelltext('assigned','Objekt im Szenario zugewiesen.');
+   zeichnen();
   }
  }finally{quellwartet=false;quellkarteAktualisieren()}
 };
+$('quellaufheben').onclick=async()=>{
+ const ebene=quelleAktiv(),obj=ebene?.objekte[ausgewaehlt()],art=quellzuweisungsart();
+ if(quellwartet||!obj||!quelleBearbeitbar(ebene)||!quellzuweisungVorhanden(obj,art))return;
+ const {standort,szenario}=Z;
+ quellwartet=true;quellkarteAktualisieren();
+ try{
+  const zustand=await post('/api/szenario/quellzuweisung_aufheben',{
+   standort,szenario,ebene:$('quellebene').value,kennung:obj.kennung,art
+  });
+  if(Z?.standort!==standort||Z?.szenario!==szenario)return;
+  Z=zustand;zeigen();quellformularAnzeigen();
+  $('quellstatus').textContent=quelltext('assignment_cleared','Zuweisung im Szenario aufgehoben.');
+ }catch(e){meldung(e.message,1)}
+ finally{quellwartet=false;quellkarteAktualisieren()}
+};
 function kontextSchliessen(){
  kontextAnfrage?.abort();kontextAnfrage=null;kontextSichtbar=false;
- $('karte').hidden=false;$('kartenumgebung').hidden=true;$('zoomumgebung').setAttribute('aria-pressed','false');
+ $('karte').hidden=false;$('kartenumgebung').hidden=true;
+ $('umgebungzeigen').hidden=false;$('umgebungverlassen').hidden=true;
  $('umgebungshinweis').textContent='';$('legende').hidden=false;
 }
+function zurKernkarte(){if(kontextSichtbar||kontextAnfrage)zoomSetzen(1)}
 async function kontextZeigen(){
  if(!Z?.kartenkontext||kontextAnfrage||kontextSichtbar)return;
  const abruf=new AbortController(),sid=Z.standort;kontextAnfrage=abruf;
@@ -1139,10 +1445,10 @@ async function kontextZeigen(){
   zug=null;poly=null;KCKartenwerte.ausblenden();$('infobox').style.display='none';
   KCQuellkarte.uebersicht($('kartenumgebung'),daten,mfarbe);
   $('karte').hidden=true;$('kartenumgebung').hidden=false;$('legende').hidden=true;
-  $('zoomumgebung').setAttribute('aria-pressed','true');kontextSichtbar=true;
+  $('umgebungzeigen').hidden=true;$('umgebungverlassen').hidden=false;kontextSichtbar=true;
   $('zoomtext').textContent=Math.round(100*Z.spalten/daten.spalten)+' %';
   $('umgebungshinweis').textContent=quelltext('context_extent',
-   '{width} × {height} m. Die Linie markiert den bearbeitbaren Auswertekern.',
+   'Übersicht {width} × {height} m. Bearbeiten kannst du den umrandeten Auswertekern in der Kernkarte.',
    {width:daten.spalten*daten.zelle_m,height:daten.zeilen*daten.zelle_m});
   $('kartebox').scrollTo(0,0);
  }catch(e){if(abruf===kontextAnfrage)$('umgebungshinweis').textContent=e.message}
@@ -1165,9 +1471,43 @@ function zoomSchritt(r,um){if(kontextSichtbar){if(r>0)zoomSetzen(1);return}
 $('zoomein').onclick=()=>zoomSchritt(1);$('zoomaus').onclick=()=>zoomSchritt(-1);$('zoomganz').onclick=()=>zoomSetzen(1);
 $('kartebox').addEventListener('wheel',ev=>{if(!ev.ctrlKey||!Z)return;ev.preventDefault();zoomSchritt(ev.deltaY<0?1:-1,[ev.clientX,ev.clientY])},{passive:false});
 function aufKarte(x,y){const p=px(),[u,v]=weltZuModell(x,y);return[u/Z.zelle_m*p,(Z.zeilen-v/Z.zelle_m)*p]}
+function offeneBelaegeMalen(ctx,zustand,p){
+ const herkunft=zustand.kartenherkunft||zustand.herkunft;
+ let zellen=0;
+ ctx.save();ctx.fillStyle=HERK[3][0];ctx.globalAlpha=.78;
+ for(let i=0;i<zustand.zeilen;i++)for(let j=0;j<zustand.spalten;j++){
+  if(herkunft[i][j]!==3||zustand.gebaeude_hoehe[i][j]>0)continue;
+  ctx.fillRect(j*p,i*p,p,p);zellen++;
+ }
+ ctx.restore();
+ return zellen*zustand.zelle_m**2;
+}
+function bodenprofileMalen(ctx,zustand,p,zellbreite){
+ const beschriften=zellbreite>=14;
+ ctx.save();
+ if(beschriften){
+  ctx.font=`600 ${Math.min(p*.72,16*p/zellbreite)}px system-ui`;
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.strokeStyle='#fff';ctx.lineWidth=2*p/zellbreite;
+ }
+ for(let i=0;i<zustand.zeilen;i++)for(let j=0;j<zustand.spalten;j++){
+  const typ=KCKartenwerte.bodenTyp(zustand,i,j),farbe=BODENFARBEN[typ];
+  if(!farbe)continue;
+  const x=j*p,y=i*p;
+  ctx.fillStyle=farbe;ctx.globalAlpha=.66;ctx.fillRect(x,y,p,p);
+  ctx.globalAlpha=1;ctx.fillStyle='#19252c';
+  if(zustand.boden_typ?.[i]?.[j]>0){
+   const k=Math.max(1,p*.17);ctx.fillRect(x+p-k,y,k,k);
+  }
+  if(beschriften){
+   ctx.strokeText(String(typ),x+p/2,y+p/2);ctx.fillText(String(typ),x+p/2,y+p/2);
+  }
+ }
+ ctx.restore();
+ return beschriften;
+}
 function zeichnen(){
  if(!Z)return;const p=px();$('karte').width=Z.spalten*p;$('karte').height=Z.zeilen*p;
- const a=$('ansicht').value;let hmax=0;
+ const a=$('ansicht').value,offeneBelaege=a==='offene-belaege',herkunftAnsicht=a==='herkunft'||offeneBelaege;let hmax=0;
  if(a.startsWith('erg:')){const e=felder.links;                    // Ergebnisebene der gewählten Simulation
   if(e&&e.feld.length===Z.zeilen&&e.feld[0].length===Z.spalten){const r=malFeld(ctx,e,p);
    for(const b of Z.baeume){const [cx,cy]=aufKarte(b.x,b.y);ctx.beginPath();ctx.arc(cx,cy,(b.kronenradius||1)/Z.zelle_m*p,0,7);ctx.lineWidth=1.5;ctx.strokeStyle='#1d5e24';ctx.stroke()}
@@ -1177,18 +1517,20 @@ function zeichnen(){
   ctx.fillText(e?seitentext('ui.map.grid_mismatch',"Ergebnisgitter passt nicht zum Standort."):seitentext('ui.map.choose_result',"Erst rechts eine Simulation mit Ausgabe wählen."),12,24);$('legende').innerHTML='';return}Z.gebaeude_hoehe.forEach(r=>r.forEach(v=>hmax=Math.max(hmax,v)));
  for(let i=0;i<Z.zeilen;i++)for(let j=0;j<Z.spalten;j++){
   const h=Z.gebaeude_hoehe[i][j];let f;
-  if(a==='herkunft')f=(HERK[Z.herkunft[i][j]]||['#000'])[0];
+  if(a==='herkunft')f=(HERK[(Z.kartenherkunft||Z.herkunft)[i][j]]||['#000'])[0];
   else if(h>0){const g=Math.round(150-90*h/Math.max(hmax,1));f=`rgb(${g},${g},${g+8})`}
-  else f=a==='hoehe'?'#f4f4f0':mfarbe(Z.boden_code[i][j]);
+  else f=a==='hoehe'||offeneBelaege?'#f4f4f0':mfarbe(Z.boden_code[i][j]);
   ctx.fillStyle=f;ctx.fillRect(j*p,i*p,p,p);
-  if(h>0&&a!=='herkunft'){const gd=Z.gruen_dach?Z.gruen_dach[i][j]:0,gf=Math.max(Z.gruen_eg?Z.gruen_eg[i][j]:0,Z.gruen_og?Z.gruen_og[i][j]:0);
+  if(h>0&&!herkunftAnsicht){const gd=Z.gruen_dach?Z.gruen_dach[i][j]:0,gf=Math.max(Z.gruen_eg?Z.gruen_eg[i][j]:0,Z.gruen_og?Z.gruen_og[i][j]:0);
    if(gd>0){ctx.fillStyle=`rgba(80,160,60,${(0.25+0.6*gd).toFixed(2)})`;ctx.fillRect(j*p,i*p,p,p)}
    if(gf>0){ctx.strokeStyle='#2e8b3a';ctx.lineWidth=Math.max(1,p*0.35);ctx.strokeRect(j*p+ctx.lineWidth/2,i*p+ctx.lineWidth/2,p-ctx.lineWidth,p-ctx.lineWidth)}}
   const v=Z.veg_typ?Z.veg_typ[i][j]:0;
-  if(v&&a!=='herkunft'){ctx.fillStyle=v===1?'#1f5f2acc':'#6b8e23cc';ctx.fillRect(j*p+p*.15,i*p+p*.15,p*.7,p*.7)}
+  if(v&&!herkunftAnsicht){ctx.fillStyle=v===1?'#1f5f2acc':'#6b8e23cc';ctx.fillRect(j*p+p*.15,i*p+p*.15,p*.7,p*.7)}
  }
  planMalen();
- if($('quellkarte').open)KCQuellkarte.zeichnen(ctx,quelleAktiv(),ausgewaehlt(),aufKarte);
+ const offeneFlaeche=offeneBelaege?offeneBelaegeMalen(ctx,Z,p):0;
+ const bodenZahlen=a==='bodenprofile'&&bodenprofileMalen(ctx,Z,p,$('karte').clientWidth/Z.spalten);
+ if(quellkarteOffen())KCQuellkarte.zeichnen(ctx,quelleAktiv(),ausgewaehlt(),aufKarte);
  for(const b of Z.baeume){const [cx,cy]=aufKarte(b.x,b.y);ctx.beginPath();ctx.arc(cx,cy,(b.kronenradius||1)/Z.zelle_m*p,0,7);ctx.setLineDash(b.vollstaendig?[]:[4,3]);
   ctx.lineWidth=2;ctx.strokeStyle=b.vollstaendig?'#1d5e24':'#e07b00';ctx.fillStyle=b.vollstaendig?'#2e7d3266':'#e07b0022';ctx.fill();ctx.stroke();ctx.setLineDash([])}
  for(const q of Z.pflanzen||[]){const [cx,cy]=aufKarte(q.x,q.y);ctx.beginPath();ctx.arc(cx,cy,q.werte.kronendurchmesser/2/Z.zelle_m*p,0,7);
@@ -1211,7 +1553,15 @@ function zeichnen(){
  if(poly&&poly.length){ctx.strokeStyle='#d00';ctx.lineWidth=2;ctx.beginPath();poly.forEach((e,k)=>k?ctx.lineTo(e.mx,e.my):ctx.moveTo(e.mx,e.my));if(poly.maus)ctx.lineTo(...poly.maus);ctx.stroke();
   ctx.fillStyle='#d00';poly.forEach(e=>{ctx.beginPath();ctx.arc(e.mx,e.my,3,0,7);ctx.fill()})}
  const symbol=(stil,text)=>`<span><i style="${stil}"></i>${besc(text)}</span>`;
- $('legende').innerHTML=a==='herkunft'?Object.entries(HERK).map(([code,[farbe,titel]])=>symbol('background:'+farbe,herkunftName(code,titel))).join(''):
+ $('legende').innerHTML=a==='bodenprofile'?Object.entries(BODENFARBEN).map(([typ,farbe])=>symbol('background:'+farbe,bodenartName(typ))).join('')+
+  symbol('background:#19252c',seitentext('ui.map.soil_view_assigned','Bodenprofil im Szenario festgelegt'))+
+  (bodenZahlen?'':`<span>${besc(seitentext('ui.map.soil_view_zoom','Heranzoomen für Typnummern im Raster.'))}</span>`):
+  offeneBelaege?(offeneFlaeche?symbol('background:'+HERK[3][0],
+  seitentext('ui.map.open_surfaces_area','{area} m² ohne Belagszuweisung im gewählten Szenario',
+   {area:offeneFlaeche.toLocaleString(globalThis.KCSprache?.sprache()||'de')})):
+  `<span>${besc(seitentext('ui.map.open_surfaces_none','Keine offenen Belagszuweisungen im Auswertekern.'))}</span>`):
+  a==='herkunft'?Object.entries(HERK).filter(([code])=>code!=='4'||Z.kartenherkunft)
+  .map(([code,[farbe,titel]])=>symbol('background:'+farbe,herkunftName(code,titel))).join(''):
   [...new Set(Z.boden_code.flat())].filter(c=>c>0).map(c=>symbol('background:'+mfarbe(c),mbezeichnung(c))).join('')+
   symbol('background:#777',seitentext('ui.map.building','Gebäude'))+
   symbol('background:#1f5f2a',seitentext('ui.map.tree_cells','Baumzellen'))+
@@ -1225,8 +1575,9 @@ function zeichnen(){
    :seitentext('ui.map.plan_overlay',`Plan ${$('plan').value} als Vorlage (nicht im Modell)`,{name:$('plan').value}))}</span>`:'');
  globalThis.KCSchnitte?.linie(ctx,p);
 }
-$('ansicht').onchange=()=>{const a=$('ansicht').value;$('schattenzeile').style.display=a==='schatten'?'flex':'none';
+$('ansicht').onchange=()=>{zurKernkarte();const a=$('ansicht').value;$('schattenzeile').style.display=a==='schatten'?'flex':'none';
  if(a.startsWith('erg:'))linksLaden();else if(a==='schatten'||a==='sonnenstunden')schattenLaden();else zeichnen()};
+$('opendata_offene_belaege').onclick=()=>{$('ansicht').value='offene-belaege';$('ansicht').onchange()};
 function himmel(az){return['Nord','Nordost','Ost','Südost','Süd','Südwest','West','Nordwest'][Math.round(az/45)%8]}
 let schattenAuftrag=0,schattenTimer=null,schattenSpiel=null;
 async function schattenLaden(){const a=$('ansicht').value;if(!Z||(a!=='schatten'&&a!=='sonnenstunden'))return;const nr=++schattenAuftrag,u=+$('schattenuhr').value;
@@ -1239,12 +1590,53 @@ $('schattenplay').onclick=()=>{if(schattenSpiel){clearInterval(schattenSpiel);sc
 $('tag').addEventListener('change',schattenLaden);
 function inMeter(ev,c){const r=c.getBoundingClientRect(),p=px();const mx=(ev.clientX-r.left)*c.width/r.width,my=(ev.clientY-r.top)*c.height/r.height;
  const [x,y]=modellZuWelt(mx/p*Z.zelle_m,(Z.zeilen-my/p)*Z.zelle_m);return{mx,my,x,y,i:Math.floor(my/p),j:Math.floor(mx/p)}}
-function werkzeugWahl(w){if(!KCProfil.werkzeug(w))return;KCKartenwerte.ausblenden();werkzeug=w;poly=null;if(w==='gaendern')$('gh').value='';else if(w==='neubau'&&!$('gh').value)$('gh').value=10;if(Z)zeichnen();document.querySelectorAll('#werkzeuge button').forEach(x=>x.classList.toggle('an',x.dataset.w===w));
- document.querySelectorAll('.werkzeugfeld').forEach(f=>f.classList.toggle('an',f.dataset.fuer.split(' ').includes(w)));
- document.querySelectorAll('.werkzeugfeld [data-fuer]').forEach(l=>l.style.display=l.dataset.fuer.split(' ').includes(w)?'':'none');
- if(Z&&Z.szenario!=='ist')$('werkzeughinweis').textContent=werkzeugHinweis(w);KCProfil.baumfeld(w)}
-document.querySelectorAll('#werkzeuge button').forEach(b=>b.onclick=()=>werkzeugWahl(b.dataset.w));
-async function setze(m){try{const quelle=m.quellobjekt;m=KCProfil.baum(m);if(quelle)m={...m,quellobjekt:quelle};
+function bodenwerkzeugAktualisieren(w=werkzeug){
+ if(!['rechteck','abriss','bodenprofil'].includes(w))return;
+ const nurBoden=w==='bodenprofil';
+ const feld=$('bodenprofil');
+ if(feld.options[0])feld.options[0].textContent=nurBoden?seitentext('ui.map.soil_tool_choose','Bodenprofil wählen'):
+  seitentext('ui.map.soil_profile_keep','Bodenzuweisung beibehalten');
+ feld.disabled=!nurBoden&&!!K?.materialien.find(m=>m.name===$('material').value)?.wasser;
+}
+function bodenprofileAnzeigen(){
+ const feld=$('bodenprofil'),alt=feld.value;
+ feld.replaceChildren(new Option(seitentext('ui.map.soil_profile_keep','Bodenzuweisung beibehalten'),''),
+  new Option(seitentext('ui.map.soil_profile_default','Bodenvorgabe des Belags'),'0'),
+  ...(K?.boden_typen||[]).map(typ=>new Option(bodenartName(typ),String(typ))));
+ feld.value=alt;
+ bodenwerkzeugAktualisieren();
+}
+function belagsMassnahme(typ,form,w=werkzeug){
+ const nurBoden=w==='bodenprofil';
+ const bodenprofil=$('bodenprofil').disabled?'':$('bodenprofil').value;
+ if(nurBoden&&bodenprofil===''){
+  meldung(seitentext('ui.map.soil_profile_select','Wähle ein Bodenprofil oder die Bodenvorgabe des vorhandenen Belags.'),1);return;
+ }
+ return {typ,...form,...(nurBoden?{}:{material:$('material').value}),...(bodenprofil===''?{}:{boden_typ:Number(bodenprofil)})};
+}
+$('material').onchange=()=>bodenwerkzeugAktualisieren(quellmaske?$('quellmodus').value:werkzeug);
+document.addEventListener('kc-sprache',()=>{if(K)bodenprofileAnzeigen()});
+function kartierformAktualisieren(){
+ const feld=$('form'),kreisErlaubt=['rechteck','bodenprofil'].includes(werkzeug);
+ $('formkreis').hidden=$('formkreis').disabled=!kreisErlaubt;
+ if(!kreisErlaubt&&feld.value==='kreis'&&['neubau','abriss'].includes(werkzeug))feld.value='rechteck';
+ $('radiusfeld').hidden=!(kreisErlaubt&&feld.value==='kreis');
+ if(Z?.szenario&&Z.szenario!=='ist')$('werkzeughinweis').textContent=werkzeugHinweis(werkzeug);
+}
+$('form').onchange=()=>{zug=null;poly=null;kartierformAktualisieren();zeichnen()};
+function werkzeugfelderAktualisieren(w,container=document){
+ container.querySelectorAll('.werkzeugfeld').forEach(f=>f.classList.toggle('an',f.dataset.fuer.split(' ').includes(w)));
+ container.querySelectorAll('.werkzeugfeld [data-fuer]').forEach(l=>{l.hidden=false;l.style.display=l.dataset.fuer.split(' ').includes(w)?'':'none'});
+ $('bodenprofil').closest('div').hidden=container!==document&&w==='rechteck';
+ bodenwerkzeugAktualisieren(w);
+}
+function werkzeugWahl(w){if(!KCProfil.werkzeug(w))return;if(quellmaske)quelleZuruecksetzen();zurKernkarte();KCKartenwerte.ausblenden();werkzeug=w;poly=null;if(w==='gaendern')$('gh').value='';else if(w==='neubau'&&!$('gh').value)$('gh').value=10;
+ if(w==='bodenprofil'){$('ansicht').value='bodenprofile';$('ansicht').onchange()}else if(Z)zeichnen();
+ document.querySelectorAll('#werkzeuge button').forEach(x=>x.classList.toggle('an',x.dataset.w===w));
+ werkzeugfelderAktualisieren(w);
+ kartierformAktualisieren();KCProfil.baumfeld(w)}
+document.querySelectorAll('#werkzeuge button').forEach(b=>b.onclick=()=>{$('quellkarte').open=false;werkzeugWahl(b.dataset.w)});
+async function setze(m){if(!m)return false;try{const quelle=m.quellobjekt;m=KCProfil.baum(m);if(quelle)m={...m,quellobjekt:quelle};
  const {standort,szenario}=Z;
  const zustand=await post('/api/massnahme',{standort,szenario,massnahme:m});
  if(Z.standort===standort&&Z.szenario===szenario){Z=zustand;zeigen();KCProfil.anwenden()}
@@ -1252,9 +1644,13 @@ async function setze(m){try{const quelle=m.quellobjekt;m=KCProfil.baum(m);if(que
  }catch(e){meldung(e.message,1);return false}}
 function baumMassnahme(x,y){return {typ:'baum',x,y,hoehe:+$('bh').value,kronenansatz:+$('ba').value,
  kronenradius:+$('br').value,dichte:$('bd').value,art:$('bart').value||undefined}}
+function palmBaumMassnahme(x,y){const m={typ:'palm_baum',gattung:$('part').value,x,y};
+ for(const [id,key] of [['ph','hoehe'],['pk','kronendurchmesser'],['pl','lai']])if($(id).value)m[key]=+$(id).value;
+ return m}
 function eingabeProbe(q){
  const p=KCKartenwerte.eingabezelle(Z,q.i,q.j,{text:key=>seitentext(key,key),material:mbezeichnung,
-  herkunft:code=>herkunftName(code,HERK[code]?.[1]||'?'),gebaeudetyp:code=>GTYP[code]?seitentext('ui.map.building_type.'+code,GTYP[code]):code});
+  herkunft:code=>herkunftName(code,HERK[code]?.[1]||'?'),bodenart:bodenartName,
+  gebaeudetyp:code=>GTYP[code]?seitentext('ui.map.building_type.'+code,GTYP[code]):code});
  if(!p)return null;
  const a=$('ansicht').value,sch=felder.schatten;
  if((a==='schatten'||a==='sonnenstunden')&&sch?.art===a){const v=sch.feld[q.i]?.[q.j];
@@ -1275,16 +1671,16 @@ $('karte').addEventListener('pointerdown',ev=>{if(ev.button!==0||!Z)return;const
  }
  if(werkzeug==='info'){info(q);return}
  if(Z.szenario==='ist'){meldung((globalThis.kcD??String)('Maßnahmen nur in einem Szenario: im Reiter „Szenario“ eines anlegen.'),1);return}
- if(werkzeug==='kreis')setze({typ:'belag',material:$('material').value,kreis:[rund(q.x),rund(q.y),+$('radius').value]});
+ if(['rechteck','bodenprofil'].includes(werkzeug)&&$('form').value==='kreis')setze(belagsMassnahme('belag',{kreis:[rund(q.x),rund(q.y),+$('radius').value]}));
  else if(werkzeug==='baum')setze(baumMassnahme(rund(q.x),rund(q.y)));
  else if(werkzeug==='entfernen')setze({typ:'baum_entfernen',x:rund(q.x),y:rund(q.y)});
  else if(werkzeug==='vzelle'){const m={typ:'vegetation_zellen',art:$('vart').value,kreis:[rund(q.x),rund(q.y),+$('vradius').value]};if(m.art!=='keine')m.hoehe=+$('vh').value;setze(m)}
- else if(werkzeug==='p3d'){const m={typ:'palm_baum',gattung:$('part').value,x:rund(q.x),y:rund(q.y)};if($('ph').value)m.hoehe=+$('ph').value;if($('pk').value)m.kronendurchmesser=+$('pk').value;if($('pl').value)m.lai=+$('pl').value;setze(m)}
+ else if(werkzeug==='p3d')setze(palmBaumMassnahme(rund(q.x),rund(q.y)));
  else if(werkzeug==='p3dweg')setze({typ:'palm_baum_entfernen',x:rund(q.x),y:rund(q.y)});
  else if(werkzeug==='gaendern'){const w=gebaeudeWerte(false);if(!Object.keys(w).length){meldung((globalThis.kcD??String)('Erst Höhe, Gebäudetyp oder Material angeben, dann auf das Gebäude klicken.'),1);return}
   setze({typ:'gebaeude_aendern',x:rund(q.x),y:rund(q.y),...w})}
- else if(['rechteck','neubau','abriss'].includes(werkzeug)&&$('form').value==='polygon'){if(!poly)poly=[];poly.push({x:rund(q.x),y:rund(q.y),mx:q.mx,my:q.my});zeichnen()}
- else if(['rechteck','fassade','dach','neubau','abriss'].includes(werkzeug)){zug={a:[q.mx,q.my],ma:[q.x,q.y]};$('karte').setPointerCapture(ev.pointerId)}});
+ else if(['rechteck','bodenprofil','neubau','abriss'].includes(werkzeug)&&$('form').value==='polygon'){if(!poly)poly=[];poly.push({x:rund(q.x),y:rund(q.y),mx:q.mx,my:q.my});zeichnen()}
+ else if(['rechteck','bodenprofil','fassade','dach','neubau','abriss'].includes(werkzeug)){zug={a:[q.mx,q.my],ma:[q.x,q.y]};$('karte').setPointerCapture(ev.pointerId)}});
 // Höhe, Typ, Material für Neubau (neu) bzw. Ändern; leere Felder fehlen in der Maßnahme
 function gebaeudeWerte(neu){const w={};if($('gh').value!=='')w.hoehe=+$('gh').value;if($('gtyp').value)w.gebaeudetyp=+$('gtyp').value;
  if($('gwand').value!=='')w.wand=+$('gwand').value;if($('gdach').value!=='')w.dach=+$('gdach').value;return w}
@@ -1293,8 +1689,7 @@ function flaecheSetzen(fl){
  if(werkzeug==='fassade')setze({typ:'fassadengruen',anteil:+$('gruenanteil').value/100,geschoss:$('gruengeschoss').value,...fl});
  else if(werkzeug==='dach')setze({typ:'dachgruen',anteil:+$('gruenanteil').value/100,art:$('dachart').value,...fl});
  else if(werkzeug==='neubau'){const w=gebaeudeWerte(true);if(!(w.hoehe>0)){meldung((globalThis.kcD??String)('Neubau: Höhe angeben.'),1);return}setze({typ:'gebaeude',...fl,...w})}
- else if(werkzeug==='abriss')setze({typ:'abriss',material:$('material').value,...fl});
- else setze({typ:'belag',material:$('material').value,...fl})}
+ else setze(belagsMassnahme(werkzeug==='abriss'?'abriss':'belag',fl))}
 $('karte').addEventListener('dblclick',ev=>{if(!poly)return;ev.preventDefault();
  const p=[];poly.forEach(e=>{const l=p[p.length-1];if(!l||Math.hypot(l.x-e.x,l.y-e.y)>=Z.zelle_m/2)p.push(e)});poly=null;   // Doppelklick setzt doppelte Ecken
  if(p.length<3){meldung((globalThis.kcD??String)('Polygon braucht mindestens 3 Ecken.'),1);zeichnen();return}flaecheSetzen({polygon:p.map(e=>[e.x,e.y])})});
@@ -2404,6 +2799,7 @@ function belagText(w){const z=materialZahl,a=w.albedo;
 const eindring=w=>w.waermeleitung_w_mk!=null?Math.round(Math.sqrt(w.waermeleitung_w_mk*w.waermespeicher_mj_m3k*1e6)):null;
 // Boden nach PALM (land_surface_model_mod.f90, Bodenschichten): Wärmespeicher und -leitung hängen von der Feuchte m ab
 const BODENART={1:'grob (sandig)',2:'mittel (lehmig)',3:'mittelfein',4:'fein (tonig)',5:'sehr fein',6:'organisch'};
+const bodenartName=code=>`${code} – ${seitentext('ui.material.soil_type.'+code,BODENART[code]||'')}`;
 function bodenWerte(b,m){const K=MWERTE.boden_konstanten,ls=K.lambda_h_sm**(1-b.porenraum)*K.lambda_h_water**m,
  ke=1+Math.log10(Math.max(0.1,m/b.porenraum)),l=ke*(ls-K.lambda_h_dry)+K.lambda_h_dry,rc=K.rho_c_soil*(1-b.porenraum)+K.rho_c_water*m;
  return{l,rc:rc/1e6,e:Math.sqrt(l*rc)}}

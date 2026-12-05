@@ -16,10 +16,12 @@ Importer darf diesen Export liefern; ein CityGML-Refactoring ist keine Vorbeding
 | `dynamik_maske.tif` | Aktive dynamische Flächen des Rasters; alternativ explizite vollständige Rasterausdehnung in paket.json | bedingt |
 | `gebaeude_hoehe_m.tif` | Gebäudehöhe über Grund, 0 = kein Gebäude | ja |
 | `boden_code.tif` | Bodenmaterial als Code des Materialkatalogs oder als Paket-Code aus `materialien.json` (ab 101; über 255 als uint16) | ja |
+| `boden_typ.tif` | Ausdrücklich zugewiesener PALM-Standardbodentyp 1–6. 0 folgt der wirksamen Bodenvorgabe. | nein |
+| `boden_profil_code.tif` | Material- oder Paketcode des weiterverwendeten Unterbodens nach einer reinen Belagszuweisung. 0 folgt dem aktuellen Material. | nein |
 | `herkunft.tif` | Je Zelle: 1 geprüft, 2 automatisch, 3 Fallback | ja |
 | `gebaeude.gpkg` | Grundrisse mit Dach- und Fassadenklasse (Ziegel, Beton, Lehm, Glas; gedämmt ja/nein) und Herkunft | ja |
 | `baeume.gpkg` | Punkte: Höhe, Kronenansatz, Kronenradius in m, Dichteklasse oder Art, Herkunft | ja (darf leer sein) |
-| `gelaende_m.tif` | Geländehöhe | nein |
+| `gelaende_m.tif` | Geländehöhe. Bei DGM1 in Metern über dem Paketursprung `gelaende_ursprung_m_nhn` | nein |
 | `veg_typ.tif`, `veg_hoehe_m.tif` | Zellvegetation (Stufe 1): 0 keine, 1 Baum, 2 Hecke, 3 Bestand (Gehölzfläche); Höhe in m | nein (nur gemeinsam) |
 | `veg_lad.tif` | Hecken (veg_typ 2): LAD in m²/m³, konstant bis veg_hoehe; 0 = Vorgabe | nein |
 | `veg_lai.tif` | Bestände (veg_typ 3): LAI in m²/m², Profil nach palm_csd (Markkanen et al. 2003); Pflicht bei veg_typ 3 | bedingt |
@@ -38,6 +40,12 @@ Alle Raster haben dasselbe georeferenzierte Kontextgitter. Das Gitter darf gedre
 Uhrzeigersinn (wie PALM `rotation_angle`); die Raster tragen dann eine gedrehte
 Affintransformation, Zeile 0 ist der Modell-Nordrand. Koordinaten in `pflanzen.json` und
 `baeume.gpkg` sind Weltkoordinaten im Paket-CRS.
+
+Enthält `paket.json` den optionalen Zahlenwert `gelaende_ursprung_m_nhn`, muss das Geländeraster
+die gesamte Paketfläche mit gültigen Höhen abdecken. Der Wert gibt die absolute Höhe des
+Paketursprungs in m NHN (DHHN2016) an. Für den Static Driver wird der tiefste Punkt des
+tatsächlich verwendeten Ausschnitts zu `origin_z`. `zt` enthält die Höhen relativ dazu.
+Gebäudehöhen bleiben über dem jeweiligen lokalen Gelände angegeben.
 
 Für rein synthetische Szenen kennzeichnet der optionale Schlüssel `"lage_synthetisch": true`
 in `paket.json` eine fiktive Verortung. Rastertransformation und Ortsparameter bleiben für

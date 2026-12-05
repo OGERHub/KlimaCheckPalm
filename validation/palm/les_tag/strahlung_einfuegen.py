@@ -16,7 +16,9 @@ PALM 25.10.1). Abbruch, wenn der Treiber schon Strahlung hat oder die Reihe die 
 from __future__ import annotations
 
 import json
+import math
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 VARIABLEN = ("rad_sw_in", "rad_sw_in_dif", "rad_lw_in")
@@ -27,12 +29,12 @@ def pruefen(s: dict, treiber_zeiten) -> list[str]:
     """Befunde zum Inhalt der Strahlungs-JSON gegen die Randzeiten des Treibers (ohne netCDF4)."""
     b = []
     tr = s["time_rad"]
-    if not tr or tr[0] != 0.0 or any(y <= x for x, y in zip(tr, tr[1:])):
+    if not tr or tr[0] != 0.0 or not all(math.isfinite(x) for x in tr) or any(y <= x for x, y in zip(tr, tr[1:])):
         b.append("time_rad muss bei 0 beginnen und streng steigen")
     for v in VARIABLEN:
         if len(s[v]) != len(tr):
             b.append(f"{v}: {len(s[v])} Werte für {len(tr)} Zeiten")
-        if any(x < 0 or x != x for x in s[v]):
+        if any(x < 0 or not math.isfinite(x) for x in s[v]):
             b.append(f"{v}: negative oder ungültige Werte")
     if any(d > g + 1e-6 for d, g in zip(s["rad_sw_in_dif"], s["rad_sw_in"])):
         b.append("rad_sw_in_dif größer als rad_sw_in")
@@ -42,12 +44,29 @@ def pruefen(s: dict, treiber_zeiten) -> list[str]:
 
 
 def einfuegen(treiber: Path, strahlung: Path) -> dict:
-    from netCDF4 import Dataset
+    from netCDF4 import Dataset, num2date
     s = json.loads(strahlung.read_text(encoding="utf-8"))
     with Dataset(treiber, "a") as nc:
         if "time_rad" in nc.dimensions or any(v in nc.variables for v in VARIABLEN):
             raise SystemExit(f"{treiber.name} hat schon Strahlung; pmeteo neu laufen lassen")
-        zeiten = nc.variables["time"][:].tolist() if "time" in nc.variables else []
+        try:
+            zeitachse = nc.variables['time']
+            if not zeitachse.units.lower().startswith('seconds since '):
+                raise ValueError('Dynamic Driver muss Modellsekunden verwenden')
+            # PALM-meteo erzeugt die Zeitachse aus den UTC-Stempeln der Fallkonfiguration.
+            utc_treiber = num2date(0, zeitachse.units, calendar=getattr(zeitachse,'calendar','standard'),
+                                  only_use_cftime_datetimes=False, only_use_python_datetimes=True).replace(tzinfo=timezone.utc)
+            utc_strahlung = datetime.fromisoformat(s['origin_utc'])
+            if utc_strahlung.tzinfo is None:
+                utc_strahlung = utc_strahlung.replace(tzinfo=timezone.utc)
+            zeiten = zeitachse[:].tolist()
+            if not zeiten or any(t is None or not math.isfinite(t) for t in zeiten):
+                raise ValueError('Ungültige Zeitachse im Dynamic Driver')
+        except (ValueError, KeyError, TypeError, AttributeError, OverflowError) as exc:
+            raise SystemExit(f'Abbruch, Treiber unverändert: Zeitursprung fehlt oder ist ungültig ({exc})') from exc
+        if utc_treiber != utc_strahlung:
+            raise SystemExit(f'Abbruch, Treiber unverändert: UTC-Ursprung Strahlung {utc_strahlung.isoformat()} '
+                             f'weicht vom Dynamic Driver {utc_treiber.isoformat()} ab')
         befunde = pruefen(s, zeiten)
         if befunde:
             raise SystemExit("Abbruch, Treiber unverändert:\n  " + "\n  ".join(befunde))

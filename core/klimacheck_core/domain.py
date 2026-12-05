@@ -166,7 +166,8 @@ def ausschneiden(s: Standort, z0: int, z1: int, s0: int, s1: int) -> Standort:
     cut = lambda a: None if a is None else a[..., z0:z1, s0:s1].copy()
     pfl = [dict(p) for p in s.pflanzen if innen(p["x"], p["y"], 15)]
     bleiben = [Baum(**vars(b)) for b in s.baeume if innen(b.x, b.y, b.kronenradius or 0)]
-    return replace(s, x0=x0, y0=y0, gebaeude_hoehe=cut(s.gebaeude_hoehe), boden_code=cut(s.boden_code),
+    return replace(s, x0=x0, y0=y0, gebaeude_hoehe=cut(s.gebaeude_hoehe), boden_code=cut(s.boden_code), boden_typ=cut(s.boden_typ),
+                   boden_profil_code=cut(s.boden_profil_code),
                    herkunft=cut(s.herkunft), gelaende=cut(s.gelaende), baeume=bleiben,
                    veg_typ=cut(s.veg_typ), veg_hoehe=cut(s.veg_hoehe), gebaeude_typ=cut(s.gebaeude_typ),
                    gruen_eg=cut(s.gruen_eg), gruen_og=cut(s.gruen_og), gruen_dach=cut(s.gruen_dach),
@@ -207,7 +208,8 @@ def mit_puffer(s: Standort, richtung: float, luv: float, lee: float, seite: floa
         return None if a is None else np.pad(a, ((0, 0),) * (a.ndim - 2) + pad, constant_values=w)
     x0, y0 = (float(w) for w in modell_zu_welt(s, -n["west"] * s.zelle, -n["sued"] * s.zelle))
     neu = replace(s, x0=x0, y0=y0,
-                  gebaeude_hoehe=geb, boden_code=bod, herkunft=her, gelaende=gel,
+                  gebaeude_hoehe=geb, boden_code=bod, boden_typ=opt(s.boden_typ, 0),
+                  boden_profil_code=opt(s.boden_profil_code, 0), herkunft=her, gelaende=gel,
                   baeume=[Baum(**vars(b)) for b in s.baeume],
                   veg_typ=opt(s.veg_typ, 0), veg_hoehe=opt(s.veg_hoehe, 0.0),
                   gebaeude_typ=opt(s.gebaeude_typ, 0), pflanzen=[dict(p) for p in s.pflanzen],

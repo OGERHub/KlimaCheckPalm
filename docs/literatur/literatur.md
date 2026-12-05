@@ -724,6 +724,12 @@ Gehrke, K. F., et al. (2021). Modeling of land–surface interactions in the PAL
 
 GEO4PALM contributors (2025). *GEO4PALM: geprüfter öffentlicher Quellstand*. https://github.com/dongqi-DQ/GEO4PALM/tree/782807ec836500fa465dd002fc32a05bbba727a5 — Commit-API und fixierte README am 14.11.2026 erneut HTTP 200: HEAD 782807ec836500fa465dd002fc32a05bbba727a5 vom 24.11.2025. GPL-3.0 laut Repository. README, run_config_static.py und util/tools/palm_domain_utility.py selektiv statisch gelesen. Domänen-GUI und Präprozessor belegt; kein aktueller PALM-25.10.1-End-to-End-Betrieb geprüft, keine laufende Nutzung daraus abgeleitet.
 
+<a id="nrw_ndom50"></a>
+
+**`nrw_ndom50`**
+
+Geobasis NRW (o. J.). *Normalisiertes Digitales Oberflächenmodell 50*. https://www.opengeodata.nrw.de/produkte/geobasis/hm/ndom50_tiff/ndom50_tiff/ — Download der GeoTIFF-Einzelkacheln.
+
 <a id="gmd_artikeltypen"></a>
 
 **`gmd_artikeltypen`**
@@ -825,6 +831,18 @@ Hellsten, A., Ketelsen, K., Sühring, M., Auvinen, M., Maronga, B., Knigge, C., 
 **`linux_cgroup_v2`**
 
 Heo, T. (2015). *Control Group v2*. https://docs.kernel.org/admin-guide/cgroup-v2.html — Autor und Datumszeile Oktober 2015 laut Kopf der laufend gepflegten Primaerdokumentation. Geprueft: Vererbung an Kindprozesse, cgroup.events, memory.max und memory.oom.group
+
+<a id="hvbg_oberflaechenmodelle"></a>
+
+**`hvbg_oberflaechenmodelle`**
+
+Hessische Verwaltung für Bodenmanagement und Geoinformation (o. J.). *Dreidimensionale Oberflächeninformationen*. https://hvbg.hessen.de/landesvermessung/geotopographie/3d-daten/digitale-oberflaechenmodelle — Beschreibung der digitalen Oberflächenmodelle und kostenloser Download von DOM1.
+
+<a id="hlnug_hlbk"></a>
+
+**`hlnug_hlbk`**
+
+Hessisches Landesamt für Naturschutz, Umwelt und Geologie (o. J.). *Hessische Lebensraum- und Biotopkartierung (HLBK) ab 2014*. https://www.hlnug.de/themen/naturschutz/lebensraeume-und-biotopkartierungen/biotopkartierungen/hessische-lebensraum-und-biotopkartierung-hlbk-ab-2014 — Kartiermethodik und Verweise auf Natureg sowie Shapefile-Downloads.
 
 <a id="hmkb_einwilligung"></a>
 
@@ -1060,6 +1078,18 @@ Kotthaus, S., Smith, T. E. L., Wooster, M. J., & Grimmond, C. S. B. (2014). Deri
 
 Krayenhoff, E. S., & Voogt, J. A. (2007). A microscale three-dimensional urban energy balance model for studying surface temperatures. *Boundary-Layer Meteorology, 123*, 433–461. https://doi.org/10.1007/s10546-006-9153-6
 
+<a id="schwalmtal_obstbaeume"></a>
+
+**`schwalmtal_obstbaeume`**
+
+Kreis Viersen (o. J.). *Obstbäume Schwalmtal*. https://data.gov.de/suche/daten/obstbaume-schwalmtalbb28f — GovData-Metadaten für öffentliche Obstbäume mit Verweis auf den WFS.
+
+<a id="viersen_baumkataster"></a>
+
+**`viersen_baumkataster`**
+
+Kreis Viersen (o. J.). *Bäume Stadt Viersen*. https://data.gov.de/suche/daten/baume-stadt-viersen — GovData-Metadaten mit Verweis auf den gemeinsamen Baum-WFS am Niederrhein.
+
 <a id="dwd_try_basis_v001"></a>
 
 **`dwd_try_basis_v001`**
@@ -1113,6 +1143,12 @@ Lagelouze, T., Rome, S., Hidalgo, J., Bigot, S., Bernard, J., & Creutin, J. D. (
 **`lalic2004`**
 
 Lalic, B., & Mihailovic, D. T. (2004). An empirical relation describing leaf-area density inside the forest for environmental modeling. *Journal of Applied Meteorology, 43*(4), 641–645. https://doi.org/10.1175/1520-0450(2004)043%3C0641:AERDLD%3E2.0.CO;2 — Bibliografische Angaben geprueft 2026-11-11 (eNauka). LAD-Profil 'LM2004' in palm_csd, auch fuer Einzelbaeume (add_tree_to_3d_fields)
+
+<a id="nrw_streuobstkarte"></a>
+
+**`nrw_streuobstkarte`**
+
+Landesamt für Natur, Umwelt und Klima Nordrhein-Westfalen (o. J.). *Streuobstwiesenbestände in Nordrhein-Westfalen*. https://streuobst.naturschutzinformationen.nrw.de/streuobst/de/karte — Öffentliche Karte der Streuobstflächen.
 
 <a id="le_sensitivity_2024"></a>
 
@@ -1576,6 +1612,12 @@ Radović, J., Belda, M., Bureš, M., Eben, K., Geletič, J., Jura, J., Krč, P.,
 
 Rayner, D., Lindberg, F., Kukulies, J., Thorsson, S., & Wallenberg, N. (2021). *Urban climate data for Gothenburg, 1983–2020 (Version 1)* [Datensatz, University of Gothenburg / Swedish National Data Service]. https://doi.org/10.5878/a2h2-4s63
 
+<a id="region_frankfurt_streuobst"></a>
+
+**`region_frankfurt_streuobst`**
+
+Regionalverband FrankfurtRheinMain (o. J.). *Info Streuobst-Kataster*. https://mapview.region-frankfurt.de/maps/resources/apps/streuobstkataster/info.html — Öffentliche Kartenabfrage und Export mit Berechtigung.
+
 <a id="resler2017"></a>
 
 **`resler2017`**
@@ -1677,6 +1719,60 @@ Sinsel, T., Schöneberger, P., Simon, H., & Bruse, M. (2026). Comparative valida
 **`W4412383645`**
 
 Smolenaars, W. J., Vignola, R., Sommerauer, W. J.-W., Paparrizos, S., Garcia, M. d. P., & Bolt, B. v. d. (2025). Dialogue or Decision‐Making: Exploring the Role of Modelling in Adaptation Pathways Development and Its Links With Participation. *Sustainable Development*. https://doi.org/10.1002/sd.70081 — Übernommen aus seedreferences.bib am 2026-11-14; Metadaten nicht einzeln geprüft (**ZU PRÜFEN**).
+
+<a id="bad_nauheim_streuobstwiesen"></a>
+
+**`bad_nauheim_streuobstwiesen`**
+
+Stadt Bad Nauheim (o. J.). *Streuobstwiesen in Bad Nauheim*. https://www.bad-nauheim.de/streuobstwiesen — Kommunales Obstbaum-WebGIS.
+
+<a id="dortmund_baumkataster"></a>
+
+**`dortmund_baumkataster`**
+
+Stadt Dortmund (o. J.). *Baumkataster*. https://open-data.dortmund.de/explore/dataset/baumkataster/export/ — Downloadseite des städtischen Baumkatasters.
+
+<a id="frankfurt_baumkataster_op"></a>
+
+**`frankfurt_baumkataster_op`**
+
+Stadt Frankfurt am Main (2025). *Baumkataster OP*. https://offenedaten.frankfurt.de/dcat/dataset/de-he-frankfurtam-baumkataster_op.html — Datensatzbeschreibung mit CSV-Ressource und Datenstand August 2024.
+
+<a id="koeln_baumkataster_wfs"></a>
+
+**`koeln_baumkataster_wfs`**
+
+Stadt Köln, Amt für Landschaftspflege und Grünflächen (o. J.). *Baumkataster - Stadt Köln*. https://www.govdata.de/suche/daten/baumkataster-stadt-koln?ids=71a1e8f4-59f9-446e-9c79-d894631e494f — Amtliche Datensatzmetadaten bei GovData. WFS, Datenlizenz Deutschland – Zero – Version 2.0, tägliche Aktualisierung.
+
+<a id="koeln_statjahrbuch2024_stadtgebiet"></a>
+
+**`koeln_statjahrbuch2024_stadtgebiet`**
+
+Stadt Köln, Amt für Stadtentwicklung und Statistik (2025). *Statistisches Jahrbuch Köln 2024: Stadtgebiet und Flächennutzung*. https://www.stadt-koeln.de/mediaasset/content/pdf15/statistik-jahrbuch/statistisches_jahrbuch_2024_koeln__kap_0_stadtgebiet_und_flaechennutzung.pdf — Kölner Statistische Nachrichten 7/2025, S. 9: Lage des Kölner Doms und räumliche Ausdehnung des Stadtgebiets.
+
+<a id="muenster_baumkataster"></a>
+
+**`muenster_baumkataster`**
+
+Stadt Münster (o. J.). *Digitales Baumkataster Münster*. https://www.govdata.de/suche/daten/digitales-baumkataster-munster?ids=a563b9ee-8564-471e-8c6e-449706fbc69f&ids=f312c8de-1c08-436a-8ee0-b27d740b9fa6 — GovData-Metadaten und Ressourcenlinks.
+
+<a id="nidda_streuobstkonzept"></a>
+
+**`nidda_streuobstkonzept`**
+
+Stadt Nidda (o. J.). *Streuobst-Konzept*. https://www.nidda.de/leben/infrastruktur/klima-umwelt-wasser/umwelt/streuobstwiesen/streuobst-konzept/ — Kommunale Aktivitäten und mögliche Katastererfassung.
+
+<a id="remscheid_solingen_kronenumringe_2025"></a>
+
+**`remscheid_solingen_kronenumringe_2025`**
+
+Stadt Wuppertal (o. J.). *Einzelbaum Kronenumringe aus Luftbildern (2025) Remscheid und Solingen*. https://www.govdata.de/suche/daten/einzelbaum-kronenumringe-aus-luftbildern-2025-remscheid-und-solingen — GovData-Metadaten zu den Daten der Forschungskooperation DigiTalZwilling4D.
+
+<a id="wuppertal_kronenumringe_2025"></a>
+
+**`wuppertal_kronenumringe_2025`**
+
+Stadt Wuppertal (o. J.). *Einzelbaum Kronenumringe aus Luftbildern (2025) Wuppertal*. https://www.govdata.de/suche/daten/einzelbaum-kronenumringe-aus-luftbildern-2025-wuppertal — GovData-Metadaten zum GeoPackage mit abgeleiteten Kronenpolygonen.
 
 <a id="steuri2025icuc"></a>
 
@@ -1869,6 +1965,12 @@ VDI (2022). *VDI 3787 Blatt 2:2022-06 Umweltmeteorologie – Methoden zur human-
 **`gwunterricht_profil`**
 
 Verlag der Österreichischen Akademie der Wissenschaften (o. J.). *GW-Unterricht: Elektronisches Journal* [Offizielles Zeitschriftenprofil]. https://austriaca.at/gw-unterricht — Originalprofil geprüft: externe Doubleblind-Begutachtung der Rubriken Fachdidaktik, Fachwissenschaft und Unterrichtspraxis; Open Access und CC BY 4.0 ab Heft 177. Aktuelle Gebühren, Bearbeitungszeiten und konkrete Einreichfristen nicht geprüft
+
+<a id="marburg_fachdienst_stadtgruen"></a>
+
+**`marburg_fachdienst_stadtgruen`**
+
+Verwaltungsportal Hessen (o. J.). *Fachdienst 67 – Stadtgrün*. https://verwaltungsportal.hessen.de/behoerde?org_id=L100001_360250916 — Zuständigkeit für das Baumkataster in Marburg.
 
 <a id="vila2015class"></a>
 
