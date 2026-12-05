@@ -31,10 +31,14 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 - Der Modellpaket-Download enthält Modell, Szenario, Basispaket und Ursprungsdaten mit SHA‑256-Prüfsummen.
 - Belags-, Boden- und Baumzuweisungen stehen direkt am ausgewählten Quellobjekt. Eine reine Belagszuweisung erhält den Unterboden samt hydraulischen Paketschichten, Gebäude und 3D-Vegetation. Gelieferte Maße aus dem Kölner Baumkataster werden vorbelegt.
 - Der aufklappbare Bereich **Modellbau** bündelt Import, Quellobjekte, Tutorial und Ist-Bestätigung. Belags-, Bodenprofil- und Baumzuweisungen lassen sich am ausgewählten Quellobjekt gezielt aufheben.
+- Das Ablaufdiagramm im Modellbau führt mit dem ausgewählten Szenario direkt in den Modellschritt des Simulationsassistenten.
+- Der Modellbau beginnt bei **Standortdaten** und markiert die gewählte Station. Lernpfade werden über **Lernpfad öffnen** aufgerufen. Die Vorschau liegt unter **Admin → Lernpfade**. Lernschritte können gezielt in die Fallplanung führen.
 - Eine aus der Importbasis erarbeitete Kartierung kann als Ist-Zustand bestätigt werden. Datum und Modellstand-Prüfsumme der gültigen Bestätigung stehen im Szenario und im ZIP.
 - Die Karte zeigt offene Belagszuweisungen für das ausgewählte Szenario und bietet beim Kartieren die sechs PALM-Standardbodentypen unabhängig vom Belag an.
 - Die Bodentypenkarte zeigt die Klassen über der Oberfläche, markiert Szenariozuweisungen und schreibt Typnummern in ausreichend große Rasterzellen.
 - Belag und Bodenprofil bieten Rechteck, Polygon und Kreis im Formmenü.
+- Bei entsprechender Profilfreigabe sind **PALM-Baum** und **PALM-Baum entfernen** direkt unter **Maßnahmen** sichtbar.
+- Die Admin-Pipeline kann lokale Warteschlangeneinträge pausieren, fortsetzen, verschieben und entfernen. Für gebaute oder eingereihte Fälle ist ein protokollierter Start ohne CPU-/RAM-Prüfung möglich.
 - Tagesgangdifferenzen setzen kompatible Kerngitter voraus. Externe Strahlung setzt denselben UTC-Ursprung wie der Dynamic Driver voraus.
 
 - Vergleichsberichte rechnen Ist − Soll. HTML und JSON nennen die Rollen und die Zeitzuordnung. Beide Ortszeiten stehen in der Tabelle.

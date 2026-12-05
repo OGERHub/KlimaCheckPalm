@@ -50,6 +50,30 @@ test('gruppiert den Modellbau vor den Varianten und deaktiviert die Quellkarte b
  assert.equal(context.quelleAktiv(),null);
 });
 
+test('markiert die gewählte Station unabhängig vom Modellstand und prüft das Planungsrecht',async()=>{
+ const html=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/index.html'),'utf8');
+ assert.match(html,/<button[^>]+data-modellschritt="import" aria-current="step"/);
+ const start=html.indexOf('function modellflussMarkieren(');
+ const marke=html.match(/^\$\('modellflussplanen'\).onclick=.*$/m)[0];
+ const z={standort:'hof',szenario:'ist',opendata_import:{},massnahmen:[]};
+ const aufrufe=[];
+ const knoepfe=['import','kartieren','pruefen','planen'].map(s=>({dataset:{modellschritt:s},
+  setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]}}));
+ const feld={modellflussplanen:{disabled:false},falleinstellen:{hidden:false},modellfluss:{querySelectorAll:()=>knoepfe}};
+ const context=vm.createContext({Z:z,$:id=>feld[id],palmExperteAktiv:()=>false,
+  fallFormularOeffnen:(...args)=>{aufrufe.push(args)}});
+ vm.runInContext(html.slice(start,html.indexOf("$('modellbaureiter').addEventListener",start)),context);
+ vm.runInContext(marke,context);
+ context.modellflussMarkieren('pruefen');
+ assert.deepEqual(knoepfe.filter(b=>b['aria-current']==='step').map(b=>b.dataset.modellschritt),['pruefen']);
+ context.modellflussMarkieren('import');
+ assert.deepEqual(knoepfe.filter(b=>b['aria-current']==='step').map(b=>b.dataset.modellschritt),['import']);
+ await feld.modellflussplanen.onclick();
+ feld.falleinstellen.hidden=true;
+ await feld.modellflussplanen.onclick();
+ assert.deepEqual(aufrufe,[[null,false,false,'modell']]);
+});
+
 test('zeigt die Zuweisung und das Aufheben passend zum bearbeitbaren Objekt und zur Zuweisungsart',()=>{
  const html=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/index.html'),'utf8');
  const start=html.indexOf('function quellzuweisungsart(){');

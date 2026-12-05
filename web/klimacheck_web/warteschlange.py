@@ -14,7 +14,8 @@ als Ergebnismarker für die Leser der Ergebnisse (ablegen, bericht, schnitte, Pr
 
 Zulassung nach klimacheck_core.ressourcen: physische Kerne und real verfügbarer RAM, rechnerabhängig;
 mehrere Läufe laufen gleichzeitig, wenn Kerne und RAM reichen. Die Reihenfolge ist streng: ein Lauf,
-der noch nicht passt, hält die späteren an.
+der noch nicht passt, hält die späteren an. Manuell freigegebene Läufe kommen zuerst und zählen
+anschließend als belegt.
 
   python3 -m klimacheck_web.warteschlange [--sprache en] liste | abarbeiten | durchgang
   python3 -m klimacheck_web.warteschlange einreihen|entfernen|abbrechen|vorn <fall>
@@ -153,7 +154,14 @@ def lebt(st: dict | None) -> bool:
                 and rs.prozesskennung(st["pid"]) == st["pid_start"])
 
 
-def einreihen(k, fall: str, *, batch: str | None = None, bauen: list[str] | None = None) -> dict:
+def _wartehinweis(override=False) -> dict:
+    if override:
+        return Meldung("msg.run.override_pending", "Admin-Start ohne CPU-/RAM-Prüfung vorgemerkt").objekt()
+    return Meldung("msg.run.waiting_for_check", "Warte auf Ressourcenprüfung").objekt()
+
+
+def einreihen(k, fall: str, *, batch: str | None = None, bauen: list[str] | None = None,
+              ressourcen_override: bool = False) -> dict:
     with _warteschlangensperre(k):
         job = Path(k.jobs) / fall
         if not job.is_dir():
@@ -168,10 +176,14 @@ def einreihen(k, fall: str, *, batch: str | None = None, bauen: list[str] | None
                           "Abgeschlossener Lauf bleibt unverändert; für eine neue Rechnung eine Kopie verwenden")
         o = ordner(k)
         d = {"fall": fall, "batch": batch, "bauen": bauen, "eingereiht": jetzt()}
+        if ressourcen_override:
+            d["ressourcen_override"] = True
         _atomar(o / f"{time.time_ns():020d}_{fall}.json", d)
         status_setzen(job, zustand=WARTEND, schritt=None, reasons=[], batch=batch, eingereiht=d["eingereiht"],
-                      message=Meldung("msg.run.waiting_for_check", "Warte auf Ressourcenprüfung").objekt(),
+                      message=_wartehinweis(ressourcen_override), pausiert=False,
                       pid=None, pid_start=None, gestartet=None, beendet=None)
+        if ressourcen_override:
+            protokoll(k, fall, "log.queue.override_requested", case_id=fall)
         if batch:
             protokoll(k, fall, "log.queue.queued_batch", case_id=fall, batch_id=batch)
         else:
@@ -236,15 +248,56 @@ def _sitzung_beenden(pid: int, proc: Path = Path("/proc")) -> None:
                 pass
 
 
-def nach_vorn(k, fall: str) -> None:
+def _wartender_eintrag(k, fall: str, alle: list[dict]) -> dict:
+    job = Path(k.jobs) / fall
+    e = next((x for x in alle if x["fall"] == fall), None)
+    if e is None or not job.is_dir() or (status(job) or {}).get("zustand") != WARTEND:
+        raise Meldung("msg.run.not_queued", f"Fall {fall!r} steht nicht in der Warteschlange", case_id=fall)
+    return e
+
+
+def override_wartend(k, fall: str) -> None:
+    with _warteschlangensperre(k):
+        e = _wartender_eintrag(k, fall, eintraege(k))
+        if e.get("ressourcen_override") is True:
+            return
+        datei = e.pop("_datei")
+        e.pop("pausiert", None)
+        e["ressourcen_override"] = True
+        _atomar(datei, e)
+        status_setzen(Path(k.jobs) / fall, reasons=[], message=_wartehinweis(True), pausiert=False)
+        protokoll(k, fall, "log.queue.override_requested", case_id=fall)
+
+
+def pausieren(k, fall: str, pausiert: bool) -> None:
+    with _warteschlangensperre(k):
+        e = _wartender_eintrag(k, fall, eintraege(k))
+        if (e.get("pausiert") is True) == pausiert:
+            return
+        datei = e.pop("_datei")
+        e.pop("ressourcen_override", None)
+        e["pausiert"] = pausiert
+        _atomar(datei, e)
+        hinweis = (Meldung("msg.run.queue_paused", "Warteschlangeneintrag pausiert").objekt()
+                   if pausiert else _wartehinweis())
+        status_setzen(Path(k.jobs) / fall, reasons=[], message=hinweis, pausiert=pausiert)
+        protokoll(k, fall, "log.queue.paused" if pausiert else "log.queue.resumed", case_id=fall)
+
+
+def verschieben(k, fall: str, *, vorn: bool) -> None:
     with _warteschlangensperre(k):
         alle = eintraege(k)
-        e = next((x for x in alle if x["fall"] == fall), None)
-        if e is None:
-            raise Meldung("msg.run.not_queued", f"Fall {fall!r} steht nicht in der Warteschlange", case_id=fall)
-        erste = int(Path(alle[0]["_datei"]).name.split("_", 1)[0])
-        Path(e["_datei"]).rename(ordner(k) / f"{erste - 1:020d}_{fall}.json")
-        protokoll(k, fall, "log.queue.moved_up", case_id=fall)
+        e = _wartender_eintrag(k, fall, alle)
+        grenze = alle[0 if vorn else -1]["_datei"]
+        if e["_datei"] == grenze:
+            return
+        rang = int(grenze.name.split("_", 1)[0]) + (-1 if vorn else 1)
+        e["_datei"].rename(ordner(k) / f"{rang:020d}_{fall}.json")
+        protokoll(k, fall, "log.queue.moved_up" if vorn else "log.queue.moved_back", case_id=fall)
+
+
+def nach_vorn(k, fall: str) -> None:
+    verschieben(k, fall, vorn=True)
 
 
 def _bedarf(k, fall: str) -> tuple[int, rs.Grenzen]:
@@ -307,24 +360,26 @@ def durchgang(k, proc: Path = Path("/proc")) -> None:
                 else:
                     _abschliessen(k, e, "failed", Meldung("msg.run.process_ended_unfinished",
                                                           "Laufprozess endete ohne Abschluss", log_file="lauf.log"))
-            else:
+            elif e.get("pausiert") is not True:
                 wartend.append(e)
-        for e in wartend:
+        for e in sorted(wartend, key=lambda e: e.get("ressourcen_override") is not True):
             job = Path(k.jobs) / e["fall"]
+            override = e.get("ressourcen_override") is True
             try:
                 kerne, g = _bedarf(k, e["fall"])
-                info = rs.zulassung(rs.momentaufnahme(belegt, g, proc), g, kerne)
+                if not override:
+                    info = rs.zulassung(rs.momentaufnahme(belegt, g, proc), g, kerne)
             except Meldung as x:                                        # nie erfüllbar oder ungültige Angaben
                 _abschliessen(k, e, "failed", x)
                 continue
             except (ValueError, OSError, KeyError) as x:
                 _abschliessen(k, e, "failed", rs.ressourcenfehler("Ungültige Ressourcenangaben", repr(x)))
                 continue
-            if not info["startbar"]:
+            if not override and not info["startbar"]:
                 if (status(job) or {}).get("reasons") != info["reasons"]:
                     status_setzen(job, reasons=info["reasons"], message=None)
                 break                                                   # strenge Reihenfolge
-            belegt.append(_starten(k, e, kerne, g.ram_lauf, info["ram_reserve"]))
+            belegt.append(_starten(k, e, kerne, g.ram_lauf, g.ram_reserve if override else info["ram_reserve"]))
 
 
 def _rezeptbau(k, fall: str) -> list[str]:

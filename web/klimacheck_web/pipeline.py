@@ -167,6 +167,12 @@ def uebersicht(konfig, *, proc=Path("/proc"), sprache="de", protokolliere=None):
                        item=item, kind=kind, nur_protokoll={"diagnostic_detail": diagnose}))
 
     jobs, batches = Path(konfig.jobs), Path(konfig.batches)
+    lokal = getattr(konfig, "rolle", None) == "gesamt"
+    wartende = [e for e in ws.eintraege(konfig) if
+                (ws.status(jobs / e["fall"]) or {}).get("zustand") == ws.WARTEND] if lokal else []
+    wartende = {e["fall"]: {"position": position, "pausiert": e.get("pausiert") is True,
+                          "ressourcen_override": e.get("ressourcen_override") is True}
+                for position, e in enumerate(wartende, 1)}
     meldungen, batchliste, zuordnung = [], [], {}
     for datei in sorted(batches.glob("*/batch.json")):
         name = datei.parent.name
@@ -287,6 +293,7 @@ def uebersicht(konfig, *, proc=Path("/proc"), sprache="de", protokolliere=None):
                        "gebaut": bool(d), "rezept_gespeichert": bool(rezept),
                        "fortschritt": _fortschritt(gruppe["dateien"], d) if gruppe else None,
                        "wartegrund": wartegrund,
+                       "warteschlange": wartende.get(fall) if status == "wartet" else None,
                        "batchfolge": [{k: b[k] for k in ("name", "position", "anzahl", "aktiv", "pausiert")} for b in refs],
                        "gitter": d.get("zellen"), "dx_m": d.get("dx_m"), "gitter_hinweis": rastergrund,
                        "laufkennzeichnung": kenn,
@@ -309,6 +316,7 @@ def uebersicht(konfig, *, proc=Path("/proc"), sprache="de", protokolliere=None):
     except OSError:
         physisch = None
     return {"zeit_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "warteschlange_verwaltbar": lokal,
             "faelle": faelle, "batches": batchliste, "zaehler": dict(Counter(f["status"] for f in faelle)),
             "offene_faelle": sum(f["offen"] for f in faelle), "jobordner": len(ordner),
             "fehler": [m["text"] for m in meldungen], "messages": meldungen,

@@ -178,6 +178,13 @@ body:has(#editor:not([hidden]) #admin-panel-lernpfade:not([hidden])) > #meldung{
   <p data-i18n="ui.admin.learning_library_hint">Lernpfade hier anlegen oder importieren. Die Zuordnung zu Projekt, Läufen und Lerngruppe erfolgt später unter Profile.</p>
   <div id="lernpfad-bibliothek"></div>
  </section>
+ <section>
+  <h2 data-i18n="ui.admin.learning_preview">Lernpfad-Vorschau</h2>
+  <p class="hinweis" data-i18n="ui.admin.learning_preview_hint">Die Vorschau öffnet den gespeicherten Lernpfad mit der Projektzuordnung des gewählten Profils.</p>
+  <div class="row"><label><span data-i18n="ui.admin.preview_profile">Profil für die Vorschau</span> <select id="lernpfad-vorschauprofil"></select></label>
+   <a id="lernpfad-bibliothek-vorschau" href="/" target="_blank" rel="noopener" hidden data-i18n="ui.admin.open_learning_preview">Vorschau öffnen</a>
+  </div>
+ </section>
  </div>
  <div id="admin-panel-profile" role="tabpanel" aria-labelledby="admin-tab-profile" hidden>
  <section><div class="row"><label><span data-i18n="ui.admin.active_profile">Aktives Unterrichtsprofil</span> <select id="aktiv"></select></label>
@@ -201,8 +208,8 @@ body:has(#editor:not([hidden]) #admin-panel-lernpfade:not([hidden])) > #meldung{
  <p class="hinweis" data-i18n="ui.admin.learning_assignment_hint">Einen gespeicherten Lernpfad mit Projekt, Laufpaar und Zugang verbinden.</p>
  <p><a href="/admin#tab=lernpfade" data-i18n="ui.admin.open_learning_library">Lernpfade anlegen oder importieren</a></p>
  <div id="lernpfad-baukasten"></div>
- <p><a id="lernpfad-vorschau" href="/">Preview saved learning path</a></p>
- <p id="assistent-altvorschau"><a id="assistent-vorschau" href="/">Preview the existing embedded learning path</a></p>
+ <p><a id="lernpfad-vorschau" href="/" data-i18n="ui.admin.open_learning_preview">Vorschau öffnen</a></p>
+ <p id="assistent-altvorschau"><a id="assistent-vorschau" href="/" data-i18n="ui.admin.open_learning_preview">Vorschau öffnen</a></p>
 </div><div id="subpanel-profile-assistent" role="tabpanel" aria-labelledby="sub-profile-assistent" hidden>
  <div id="assistent-baukasten"></div>
 </div><div id="subpanel-profile-auswahl" role="tabpanel" aria-labelledby="sub-profile-auswahl" hidden><div id="auswahlen"></div></div><div id="subpanel-profile-baeume" role="tabpanel" aria-labelledby="sub-profile-baeume" hidden>
@@ -457,7 +464,21 @@ function lernpfadZuordnung(binding){
   custom:D.lernpfade??={},binding,api,profilId:aktuell});
 }
 let lernpfadBibliothekEditor;
+function lernpfadVorschauprofile(profile){
+ const wahl=$('lernpfad-vorschauprofil'),link=$('lernpfad-bibliothek-vorschau');
+ const passende=Object.entries(profile).filter(([,p])=>p.darstellung.lernpfad||p.darstellung.assistent?.lernmodus);
+ const bisher=wahl.value;
+ optionen(wahl,Object.fromEntries(passende.map(([id,p])=>[id,p.titel])),bisher);
+ wahl.disabled=!passende.length;
+ const linkAktualisieren=()=>{
+  link.hidden=!wahl.value;
+  link.href=wahl.value?'/#lernprofil='+encodeURIComponent(wahl.value):'/';
+ };
+ wahl.onchange=linkAktualisieren;
+ linkAktualisieren();
+}
 function lernpfadBibliothek(){
+ lernpfadVorschauprofile(D.profile);
  lernpfadBibliothekEditor=KCLernpfade.bibliothek($('lernpfad-bibliothek'),{templates:K.lernpfadvorlagen||{},graphics:K.lernpfadgrafiken||[''],
   custom:D.lernpfade??={},speichern:async(id,inhalt)=>{
    const d=await api('/api/admin/lernpfad',{id,inhalt,revision});

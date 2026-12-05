@@ -1366,14 +1366,17 @@ class Speicher:
                           "oder bash install/04_klimacheck.sh ausführen und web/starten.sh neu starten",
                           env_var="KC_PALMRUN", nur_protokoll={"path": k.palmrun})
 
-    def lauf_starten(self, fall: str) -> dict:
+    def lauf_starten(self, fall: str, *, ressourcen_override: bool = False) -> dict:
         with self._sperre:
+            if ressourcen_override and self.k.rolle != "gesamt":
+                from .rechenknoten import nicht_verfuegbar
+                raise nicht_verfuegbar()
             if self.k.rolle == "web":
                 from . import profile
                 from .rechenknoten import Laufauftraege
                 erteiler = (profile.AKTEUR.get() or {}).get("id", "admin")
                 return Laufauftraege(self.k).start(self._fall(fall), erteiler)
-            return self._lauf_starten(fall)
+            return self._lauf_starten(fall, ressourcen_override=ressourcen_override)
 
     def lauf_abbrechen(self, fall: str) -> dict:
         """Wartenden Lauf aus der Warteschlange nehmen oder laufenden beenden (docs/laufverwaltung.md)."""
@@ -1386,11 +1389,16 @@ class Speicher:
                            befehle=[f"python3 -m klimacheck_web.warteschlange abbrechen {fall}"])
         return self.lauf_status(fall)
 
-    def _lauf_starten(self, fall: str) -> dict:
+    def _lauf_starten(self, fall: str, *, ressourcen_override: bool = False) -> dict:
+        from . import warteschlange as ws
         job = self.k.jobs / self._fall(fall)
         if (job / "FERTIG").exists():
             raise Meldung("msg.case_recipe.run_finished_unchanged",
                           "Abgeschlossener Lauf bleibt unverändert; für eine neue Rechnung eine Kopie verwenden")
+        if (ressourcen_override and (ws.status(job) or {}).get("zustand") == ws.WARTEND
+                and fall not in self.aktive_laeufe()):
+            ws.override_wartend(self.k, fall)
+            return self.lauf_status(fall)
         if not (job / f"{fall}_fall.json").exists():
             raise Meldung("msg.run.case_not_built", f"Fall {fall!r} nicht gebaut", case_id=fall)
         if self.lauf_status(fall)["zustand"] in ("laeuft", "wartet", "fertig") or fall in self.aktive_laeufe():
@@ -1398,10 +1406,9 @@ class Speicher:
                           f"Fall {fall!r} läuft bereits oder ist fertig", case_id=fall)
         fj = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
         from .batch import lauf_befehle, fall_konfig
-        from . import warteschlange as ws
         k = fall_konfig(self.k, fall, job, fj.get("fallrezept"))
         self.palmrun_pruefen(k)
-        ws.einreihen(self.k, fall)
+        ws.einreihen(self.k, fall, ressourcen_override=ressourcen_override)
         innen = lauf_befehle(fall, job, k.palm_arbeit, k.palmrun_optionen, k.pmeteo_venv,
                              fj.get("pmeteo_noetig", True), palmrun=k.palmrun)
         self.protokolliere("lauf_eingereiht", standort=fj.get("standort_id"), fall=fall,
@@ -1447,7 +1454,8 @@ class Speicher:
         if st is not None:                               # Läufe über die Warteschlange (status.json)
             z = st["zustand"]
             if z == ws.WARTEND:
-                return {"zustand": "wartet", "reasons": st.get("reasons") or [], "message": st.get("message")}
+                return {"zustand": "wartet", "reasons": st.get("reasons") or [], "message": st.get("message"),
+                        "pausiert": st.get("pausiert", False)}
             if z in ws.AKTIV and ws.lebt(st):
                 log = job / ("fall_bauen.log" if z == "building" else "palmrun.log")
                 if not log.exists():

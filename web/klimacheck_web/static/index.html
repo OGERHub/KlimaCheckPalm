@@ -79,6 +79,22 @@ main{padding-top:22px}
 #rohfelder > :not(summary){margin:4px 8px 8px}
 .flaechenreiter summary,#ezkarten summary,#rohfelder summary{cursor:pointer;padding:5px 8px;font-size:.85rem;font-weight:600}
 .flaechenwerkzeug{padding:4px 8px 8px;border-top:1px solid #dce4e5}
+.modellflussbereich{container:modellfluss / inline-size}
+.modellfluss{list-style:none;padding:0;margin:6px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.modellfluss li{position:relative;min-width:0}
+.modellfluss li+li::before{content:"";position:absolute;top:50%;left:-12px;width:7px;height:7px;border:solid #48737a;border-width:2px 2px 0 0;transform:translateY(-50%) rotate(45deg);pointer-events:none}
+.modellfluss button{display:grid;align-content:center;gap:3px;width:100%;height:100%;min-height:60px;text-align:start;padding:7px 9px;background:#fff;color:#173b46;overflow-wrap:anywhere}
+.modellfluss button:hover:not(:disabled){background:#edf5f5}
+.modellfluss button[aria-current=step]{background:#e2f1ef;border-color:#458477;box-shadow:inset 3px 0 #458477}
+.modellfluss button:focus-visible{outline:2px solid #2d655d;outline-offset:2px}
+.modellfluss small{font-size:.77rem;line-height:1.25;color:#405b63}
+#modellflussstand{margin:5px 0 8px}
+.ff-modellstand{color:#2e5258;border-inline-start:3px solid #458477;padding-inline-start:8px}
+@container modellfluss (max-width:34rem){
+ .modellfluss{grid-template-columns:1fr;gap:10px}
+ .modellfluss button{min-height:44px}
+ .modellfluss li+li::before{top:-8px;left:15px;transform:rotate(135deg)}
+}
 .mitte{position:sticky;top:calc(var(--kopfhoehe,92px) + 8px);max-height:calc(100vh - var(--kopfhoehe,92px) - 20px);overflow:auto}
 .mitte h2{padding-inline-end:6.5rem}
 .kartenablesung{font-size:.8rem;min-height:1.4em;overflow-wrap:anywhere;color:#36535c}
@@ -87,7 +103,6 @@ main{padding-top:22px}
 canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border:1px solid #bdcbd0;background:#f2f6f3}
 #karte{cursor:crosshair;touch-action:none}#karte[hidden],#kartenumgebung[hidden]{display:none}#kartebox{overflow:auto;max-height:78vh}
 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:5px 0}.row>label{min-width:0;max-width:100%}
-#lernprofilbox{margin:0}
 button,select,input{font:inherit;font-size:.86rem}button,.knopf{border-radius:7px;border:1px solid #bdcfd1;background:#f1f6f6;padding:5px 9px;cursor:pointer;min-height:30px}
 button:hover,.knopf:hover{background:#e0ebec}button.an{background:#173b46;color:#fff}button:disabled{opacity:.5;cursor:default}
 button.haupt{background:#1f7a4d;color:#fff;border-color:#1f7a4d;font-weight:600;width:100%;min-height:40px}
@@ -179,13 +194,8 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
  </div>
  <div class="kopfwerkzeuge">
   <button id="falleinstellen" type="button" aria-haspopup="dialog" hidden data-i18n="ui.case_form.open">Fall planen</button>
-  <button id="lernpfadstart" type="button" aria-haspopup="dialog" hidden data-i18n="ui.header.learning_path">Lernpfad</button>
-  <button id="schulhoflernpfad" type="button" aria-haspopup="dialog" hidden data-i18n="ui.school_mapping.learning_path">Lernpfad Schulhof</button>
-  <div id="lernprofilbox" class="row" hidden>
-   <label><span data-i18n="ui.results.test_learning_path">Lernpfad testen</span> <select id="lernprofil"><option value="" data-i18n="ui.page.t_zugewiesenes_profil">Zugewiesenes Profil</option></select></label>
-   <button id="lernvorschau" type="button" aria-haspopup="dialog" data-i18n="ui.admin.preview">Vorschau</button>
-  </div>
- <label class="kopf-erweitert" title="Blendet Meteo-Profil, PALM-Bäume, Modus, Puffer, Logs, Protokoll und die ausgeführten Kommandozeilenbefehle ein." data-i18n-title="ui.page.t_blendet_meteo_profil_palm_baume"><input id="erweitert" type="checkbox"> <span data-i18n="ui.results.control_advanced">Erweitert</span> </label>
+  <button id="lernpfadstart" type="button" aria-haspopup="dialog" hidden data-i18n="ui.header.learning_path">Lernpfad öffnen</button>
+ <label class="kopf-erweitert" title="Blendet Meteo-Profil, Modus, Puffer, Logs, Protokoll und die ausgeführten Kommandozeilenbefehle ein." data-i18n-title="ui.page.t_blendet_meteo_profil_palm_baume"><input id="erweitert" type="checkbox"> <span data-i18n="ui.results.control_advanced">Erweitert</span> </label>
   <label id="palmexpertebox" class="adv" hidden><input id="palmexperte" type="checkbox"> <span data-i18n="ui.palm.title">PALM-Expertenmodus (experimentell)</span></label>
  </div>
 </header>
@@ -204,9 +214,19 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <details id="modellbaureiter" name="flaechenwerkzeuge">
     <summary data-i18n="ui.opendata.model_building">Modellbau</summary>
     <div class="flaechenwerkzeug">
+     <nav class="modellflussbereich" aria-label="Vom Standort zur Simulation" data-i18n-aria-label="ui.opendata.flow_label">
+      <ol class="modellfluss" id="modellfluss">
+       <li><button type="button" id="modellflussimport" data-modellschritt="import" aria-current="step"><b data-i18n="ui.opendata.flow_import">Standortdaten</b><small data-i18n="ui.opendata.flow_import_hint">Geodaten und Gelände</small></button></li>
+       <li><button type="button" id="modellflusskartieren" data-modellschritt="kartieren"><b data-i18n="ui.opendata.flow_map">Bestand kartieren</b><small data-i18n="ui.opendata.flow_map_hint">Beläge, Bodenprofile und Bäume</small></button></li>
+       <li><button type="button" id="modellflusspruefen" data-modellschritt="pruefen"><b data-i18n="ui.opendata.flow_review">Bestand prüfen</b><small data-i18n="ui.opendata.flow_review_hint">Modellstand und Ist-Bestätigung</small></button></li>
+       <li><button type="button" id="modellflussplanen" data-modellschritt="planen" aria-haspopup="dialog" disabled><b data-i18n="ui.panels.plan_simulation">Simulation planen</b><small data-i18n="ui.opendata.flow_plan_hint">Zum Modellschritt im Assistenten</small></button></li>
+      </ol>
+      <p class="hint" id="modellflussstand" role="status"></p>
+     </nav>
      <div class="row">
       <button id="opendataneu" type="button" aria-haspopup="dialog" hidden data-i18n="ui.project.opendata.open">OpenData importieren</button>
       <a href="/hilfe#modellbau" target="_blank" rel="noopener" data-i18n="ui.opendata.model_tutorial">Anleitung zum Modellbau</a>
+      <button id="schulhoflernpfad" type="button" aria-haspopup="dialog" hidden data-i18n="ui.school_mapping.learning_path">Lernpfad Schulhof</button>
      </div>
      <details id="opendata_ergebnis" hidden><summary data-i18n="ui.opendata.result">OpenData-Import</summary>
       <p class="hint" id="opendata_kern"></p>
@@ -284,13 +304,14 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <button data-w="vzelle" title="Stufe 1: Baumzellen oder Hecke mit dem Pinsel malen oder entfernen (Legacy-Logik)." data-i18n-title="ui.page.t_stufe_1_baumzellen_oder_hecke" data-i18n="ui.page.t_vegetation_malen">Vegetation malen</button>
    <button data-w="baum" title="Stufe 2: Baum aus Höhe, Kronenansatz, Kronenradius und Dichte (Ellipsoid)." data-i18n-title="ui.page.t_stufe_2_baum_aus_hohe" data-i18n="ui.page.t_baum">Baum</button>
    <button data-w="entfernen" title="Baum (Stufe 2) entfernen: in die Krone klicken." data-i18n-title="ui.page.t_nachsten_baum_stufe_2_im" data-i18n="ui.page.t_baum_entfernen">Baum entfernen</button>
+   <button data-w="p3d" title="Stufe 3: PALM-Baum einer Gattung; LAD/BAD erzeugt der Baumgenerator von PALM (palm_csd)." data-i18n-title="ui.page.t_stufe_3_palm_baum_einer" data-i18n="ui.page.t_palm_baum">PALM-Baum</button>
+   <button data-w="p3dweg" title="PALM-Baum entfernen: in die Krone klicken." data-i18n-title="ui.page.t_nachsten_palm_baum_im_umkreis" data-i18n="ui.page.t_palm_baum_entfernen">PALM-Baum entfernen</button>
    <button data-w="fassade" title="Fassadenbegrünung: über Gebäude ziehen. Anteil der Wandfläche, Erdgeschoss/Obergeschosse." data-i18n-title="ui.page.t_fassadenbegrunung_uber_gebaude_ziehen_anteil" data-i18n="ui.page.t_fassade_begrunen">Fassade begrünen</button>
    <button data-w="dach" title="Dachbegrünung: über Gebäude ziehen. Anteil der Dachfläche, extensiv oder intensiv." data-i18n-title="ui.page.t_dachbegrunung_uber_gebaude_ziehen_anteil" data-i18n="ui.page.t_dach_begrunen">Dach begrünen</button>
    <button data-w="neubau" title="Neues Gebäude: Rechteck ziehen oder Grundriss als Polygon klicken; Höhe und Gebäudetyp wählen." data-i18n-title="ui.page.t_neues_gebaude_rechteck_ziehen_oder" data-i18n="ui.page.t_neubau">Neubau</button>
    <button data-w="abriss" title="Gebäude abreißen: Fläche ziehen oder klicken; die Gebäudezellen werden Boden mit dem gewählten Belag." data-i18n-title="ui.page.t_gebaude_abreissen_flache_ziehen_oder" data-i18n="ui.page.t_abriss">Abriss</button>
    <button data-w="gaendern" title="Klick auf ein Gebäude: Höhe, Typ oder Material des ganzen Gebäudes ändern (Aufstocken, Sanierung)." data-i18n-title="ui.page.t_klick_auf_ein_gebaude_hohe" data-i18n="ui.page.t_gebaude_andern">Gebäude ändern</button>
-   <button data-w="p3d" class="adv" title="Stufe 3: PALM-Baum einer Gattung; LAD/BAD erzeugt der Baumgenerator von PALM (palm_csd)." data-i18n-title="ui.page.t_stufe_3_palm_baum_einer" data-i18n="ui.page.t_palm_baum">PALM-Baum</button>
-   <button data-w="p3dweg" class="adv" title="PALM-Baum entfernen: in die Krone klicken." data-i18n-title="ui.page.t_nachsten_palm_baum_im_umkreis" data-i18n="ui.page.t_palm_baum_entfernen">PALM-Baum entfernen</button></div>
+  </div>
   <div id="baumvorlagenbox" class="row profil-weg"><label><span data-i18n="ui.map.tree_template">Baumvorlage</span> <select id="baumvorlage"></select></label></div>
   <div id="belagkartefelder" class="werkzeugfeld" data-fuer="rechteck abriss bodenprofil">
    <div class="row belagfelder">
@@ -667,7 +688,7 @@ function simulationSeite(id){if(id==='s_protokoll'&&!KCProfil.recht('diagnose'))
 document.querySelectorAll('#simulation-reiter [data-simseite]').forEach(b=>{b.onclick=()=>simulationSeite(b.dataset.simseite);b.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const a=[...document.querySelectorAll('#simulation-reiter [data-simseite]')].filter(x=>!x.classList.contains('profil-weg'));const n=a.indexOf(b),x=e.key==='Home'?a[0]:e.key==='End'?a[a.length-1]:a[(n+(e.key==='ArrowLeft'?a.length-1:1))%a.length];x.click();x.focus()}});
 function erweitertSetzen(an){an=KCProfil.darstellung(an);$('erweitert').checked=an;document.body.classList.toggle('erweitert',an);try{localStorage.setItem('kc_erweitert',an?'1':'0')}catch(e){}
  if(!an&&$('palmexperte').checked){$('palmexperte').checked=false;palmExperteAendern()}
- if(!an&&['p3d','p3dweg'].includes(werkzeug)&&!KCProfil.gefuehrt())werkzeugWahl('info');rechenHinweis();KCProfil.kurztexte();KCProfil.baumnamenSetzen()}
+ rechenHinweis();KCProfil.kurztexte();KCProfil.baumnamenSetzen()}
 $('erweitert').onchange=()=>{erweitertSetzen($('erweitert').checked);befehleLaden();if($('efall').value)ergebnisseLaden(false)};
 
 // ---------- Start ----------
@@ -1091,6 +1112,7 @@ function zeigen(){
  $('szbeschreibung_box').style.display=Z.szenario==='ist'?'none':'block';$('szbeschreibung').value=Z.beschreibung||'';$('szfokus').value=Z.fokus||'';
  $('ortinfo').textContent=`${Z.spalten} × ${Z.zeilen} m · ${kartierungsname(Z.szenario)}${erbText()}`;
  kartierungsanzeige();
+ modellflussAktualisieren();
  {const alt=[$('gtyp').value,$('gwand').value,$('gdach').value],gm=Z.gebaeude_materialien||{};
   $('gtyp').innerHTML=`<option value="">${besc(seitentext('ui.map.leave_default','Vorgabe bzw. unverändert'))}</option>`+Object.entries(GTYP).map(([k,t])=>`<option value="${k}">${k} ${besc(seitentext('ui.map.building_type.'+k,t))}${+k===Z.gebaeude_typ_vorgabe?' ('+besc(seitentext('ui.map.value_default','Vorgabe'))+')':''}</option>`).join('');
   const mo=`<option value="">${besc(seitentext('ui.map.leave_default','Vorgabe bzw. unverändert'))}</option><option value="0">${besc(seitentext('ui.map.default_construction','Aufbau des Gebäudetyps'))}</option>`+Object.entries(gm).map(([c,n])=>`<option value="${c}">${besc(n)}</option>`).join('');
@@ -1155,6 +1177,43 @@ function kartierungsname(name){
  if(Z.bestaetigte_kartierungen?.includes(name))return quelltext('mapped_name','{name} · bestätigter Ist-Zustand',{name});
  return name;
 }
+function modellflussMarkieren(schritt){
+ $('modellfluss').querySelectorAll('button').forEach(b=>{
+  if(b.dataset.modellschritt===schritt)b.setAttribute('aria-current','step');
+  else b.removeAttribute('aria-current');
+ });
+}
+$('modellbaureiter').addEventListener('toggle',ev=>{if(ev.currentTarget.open)modellflussMarkieren('import')});
+$('modellfluss').addEventListener('click',ev=>{
+ const knopf=ev.target.closest('button[data-modellschritt]');
+ if(knopf&&!knopf.disabled)modellflussMarkieren(knopf.dataset.modellschritt);
+});
+function modellflussAktualisieren(){
+ $('modellflussstand').textContent=quelltext('flow_selected','Aktueller Modellstand · {scenario}',{scenario:kartierungsname(Z.szenario)});
+}
+$('modellflussimport').onclick=()=>{
+ if(Z?.opendata_import){
+  $('opendata_ergebnis').open=true;$('opendata_ergebnis').querySelector('summary').focus();
+ }else if(!Z&&!$('opendataneu').hidden)$('opendataneu').click();
+ else $('standort').focus();
+};
+$('modellflusskartieren').onclick=()=>{
+ if(!Z)return;
+ if(!Z.szenario_bearbeitbar){
+  flaechenWerkzeugOeffnen('s_szenario');
+  ($('szneueinstellungen').hidden?$('s_szenario').closest('details').querySelector('summary'):$('szname')).focus();
+ }else if(Z.importquellen||Z.vektorvorlagen){
+  $('quellkarte').open=true;$('quellebene').focus();
+ }else flaechenWerkzeugOeffnen('s_massnahmen');
+};
+$('modellflusspruefen').onclick=()=>{
+ if(!Z)return;
+ if(Z.opendata_import){
+  const aktion=$('kartierungbestaetigen');
+  if(!aktion.hidden)aktion.focus();
+  else $('kartierungshinweis').scrollIntoView({block:'nearest'});
+ }else flaechenWerkzeugOeffnen('s_szenario');
+};
 function kartierungsanzeige(){
  $('kartierungsstatus').hidden=!Z.opendata_import;
  if(!Z.opendata_import)return;
@@ -1914,6 +1973,13 @@ function fallAblaufSetzen(id){const p=KCProfil.aktuell(),fest=p&&!p.admin?p.prof
  rechenHinweis();
 }
 async function fallKartenAktion(art,auswahl={}){try{
+ if(art==='planen'){
+  if(!$('falleinstellen').hidden){
+   await fallFormularOeffnen(null,false,false,'modell');
+   return seitentext('ui.learning.case_plan_opened','Fallplanung geöffnet. Der Lernpfad bleibt über „Lernpfad öffnen“ erreichbar.');
+  }
+  return;
+ }
  if(art==='ansehen'){spalteOeffnen('links');werkzeugWahl('info');return}
  if(art==='vergleichen'){const bereit=mitAusgabeListe(),plan=bereit.find(f=>auswahl.fall?f.fall===auswahl.fall:f.szenario_name===Z.szenario),ist=bereit.find(f=>auswahl.basis?f.fall===auswahl.basis:f.szenario_name==='ist');
   if(!plan||!ist||plan.fall===ist.fall){const text=seitentext('ui.learning.missing_pair',"Noch kein Ist-/Maßnahmenpaar verfügbar. Halte deine erwartete Wirkung als Hypothese fest; ein Modellvergleich bleibt offen. Es wird keine Simulation gestartet.");meldung(text);return text}
@@ -1931,19 +1997,28 @@ async function fallKartenAktion(art,auswahl={}){try{
  meldung(art==='baum'?seitentext('ui.learning.plant_tree',"Klicke auf den Hof, um einen Baum zu pflanzen."):seitentext('ui.learning.draw_surface',"Ziehe auf dem Hof eine Fläche für den ausgewählten Boden."));
  }catch(e){meldung(e.message,1);throw e}}
 function lernpfadRasen(){return [...$('material').options].some(o=>o.value==='rasen'&&!o.disabled)}
-const lernprofilWunsch=new URLSearchParams(location.hash.slice(1)).get('lernprofil')||'';let lernprofilKatalog={},lernprofilAnfrage=null,lernprofilGestartet=false;
-async function lernprofileLaden(){const admin=!!KCProfil.aktuell()?.admin;$('lernprofilbox').hidden=!admin;if(!admin){$('lernprofil').value='';lernprofilKatalog={};return}if(lernprofilAnfrage)return lernprofilAnfrage;
- lernprofilAnfrage=(async()=>{const d=await api('/api/admin/profile');if(!KCProfil.aktuell()?.admin)return;const alt=$('lernprofil').value||lernprofilWunsch;lernprofilKatalog=Object.fromEntries(Object.entries(d.konfiguration.profile).filter(([,p])=>p.darstellung.lernpfad||p.darstellung.assistent?.lernmodus));$('lernprofil').replaceChildren(new Option((globalThis.kcD??String)('Zugewiesenes Profil'),''),...Object.entries(lernprofilKatalog).map(([id,p])=>new Option(p.titel,id)));if(lernprofilKatalog[alt])$('lernprofil').value=alt;
-  if(Z&&lernprofilWunsch&&!lernprofilGestartet&&lernprofilKatalog[lernprofilWunsch]){lernprofilGestartet=true;setTimeout(()=>{if(KCProfil.aktuell()?.admin)fallFormularOeffnen(null,true)},0)}
- })().finally(()=>{lernprofilAnfrage=null});return lernprofilAnfrage;
-}
+const lernprofilWunsch=new URLSearchParams(location.hash.slice(1)).get('lernprofil')||'';
+let lernprofilGestartet=false;
 function fallWegeEinrichten(){if(!globalThis.KCFallformular)return;const p=KCProfil.aktuell(),fest=p&&!p.admin?p.profil.darstellung.ablauf||'wahl':'wahl';
- if($('lernprofilbox').hidden===!!p?.admin)lernprofileLaden().catch(e=>meldung(e.message,1));
+ if(Z&&p?.admin&&lernprofilWunsch&&!lernprofilGestartet){lernprofilGestartet=true;lernpfadVorschauOeffnen(lernprofilWunsch)}
  if(fallWegeProfil!==fest){fallWegeProfil=fest;fallAblaufSetzen(fest==='wahl'?'unterricht':fest)}
 }
-async function fallFormularOeffnen(vorlage=null,lernpfad=false,experte=false){try{let profil=KCProfil.aktuell();if(lernpfad&&profil?.admin)await lernprofileLaden();const id=lernpfad&&profil?.admin?$('lernprofil').value:'',vorschau=!!id;if(vorschau)profil={...profil,kennung:id,profil:lernprofilKatalog[id]};
+function lernpfadVorschauOeffnen(id){return fallFormularOeffnen(null,true,false,null,id)}
+async function fallFormularOeffnen(vorlage=null,lernpfad=false,experte=false,startschritt=null,vorschauProfil=''){try{
+ let profil=KCProfil.aktuell();
+ const vorschau=!!vorschauProfil;
+ if(vorschau){
+  if(!profil?.admin)return;
+  const {konfiguration}=await api('/api/admin/profile'),gewahltesProfil=konfiguration.profile[vorschauProfil];
+  if(!KCProfil.aktuell()?.admin)return;
+  if(!gewahltesProfil?.darstellung?.lernpfad&&!gewahltesProfil?.darstellung?.assistent?.lernmodus){
+   throw Error(seitentext('ui.learning.preview_unavailable','Dieses Profil hat keinen gespeicherten Lernpfad.'));
+  }
+  profil={...profil,kennung:vorschauProfil,profil:gewahltesProfil};
+ }
+ const fallPlanenErlaubt=()=>!vorschau&&!$('falleinstellen').hidden;
  if(lernpfad){
-  const kurs=vorschau?await api('/api/admin/lernpfad?'+new URLSearchParams({profil:id})):profil?.lernpfad;
+  const kurs=vorschau?await api('/api/admin/lernpfad?'+new URLSearchParams({profil:vorschauProfil})):profil?.lernpfad;
   if(kurs){
    if(kurs.projekt&&Z.standort!==kurs.projekt&&[...$('standort').options].some(o=>o.value===kurs.projekt)){
     $('standort').value=kurs.projekt;verlinkterFall=null;metaCache={};await laden(erstesSzenario(kurs.projekt));
@@ -1953,6 +2028,7 @@ async function fallFormularOeffnen(vorlage=null,lernpfad=false,experte=false){tr
    return KCFallformular.lernpfadOeffnen({werte:aktuell(),aktuell,profil,vorschau,kursschluessel:kurs.id,
     lerntext:KCLernpfade.text,markdown:true,paar:erreichbar?kurs.paar:null,paarFest:true,
     paarFehler:erreichbar?kurs.fehler:'project_unavailable',
+    fallPlanenErlaubt:()=>erreichbar&&fallPlanenErlaubt(),
     werkzeugErlaubt:art=>erreichbar&&!vorschau&&KCProfil.werkzeug(art)&&(art!=='rechteck'||lernpfadRasen()),
     kartenAktion:(art,paar)=>{
      if(!erreichbar)throw Error(KCLernpfade.message('project_unavailable','Das Lernprojekt ist nicht verfügbar.'));
@@ -1966,9 +2042,9 @@ async function fallFormularOeffnen(vorlage=null,lernpfad=false,experte=false){tr
  if(expertenrezept&&!palmExperteAktiv()){
   meldung(seitentext('ui.palm.enable_advanced','Aktiviere oben das Häkchen „PALM-Expertenmodus (experimentell)“, um dieses Rezept zu bearbeiten.'),1);return;
  }
- await KCFallformular.oeffnen({api,post,lernpfad,experte:experte||expertenrezept,erweitert:palmExperteAktiv,modell:Z,modellAktuell:()=>Z,werte:fallEinstellungen(),aktuell:()=>({standort:Z.standort,szenario:Z.szenario}),vergleichsfaelle:()=>mitAusgabeListe().filter(f=>f.modus==='oberflaeche'&&f.status.zustand==='fertig'),vorlage,antriebe:ANTRIEBE,messreihen:REIHEN,profil,vorschau,ablauf:fallAblauf,ablaufSetzen:fallAblaufSetzen,kartenAktion:(art,auswahl)=>{if(vorschau&&!['ansehen','vergleichen'].includes(art))throw Error('Kartenänderungen sind in der Admin-Vorschau ausgeschaltet.');return fallKartenAktion(art,{...auswahl,lernmodus:!!profil?.profil.darstellung.assistent?.lernmodus})},werkzeugErlaubt:w=>!vorschau&&KCProfil.werkzeug(w)&&(w!=='rechteck'||lernpfadRasen()),...laufKennzeichnung(),
+ await KCFallformular.oeffnen({api,post,lernpfad,startschritt,fallPlanenErlaubt,experte:experte||expertenrezept,erweitert:palmExperteAktiv,modell:Z,modellAktuell:()=>Z,werte:fallEinstellungen(),aktuell:()=>({standort:Z.standort,szenario:Z.szenario}),vergleichsfaelle:()=>mitAusgabeListe().filter(f=>f.modus==='oberflaeche'&&f.status.zustand==='fertig'),vorlage,antriebe:ANTRIEBE,messreihen:REIHEN,profil,vorschau,ablauf:fallAblauf,ablaufSetzen:fallAblaufSetzen,kartenAktion:(art,auswahl)=>{if(vorschau&&!['ansehen','vergleichen'].includes(art))throw Error('Kartenänderungen sind in der Admin-Vorschau ausgeschaltet.');return fallKartenAktion(art,{...auswahl,lernmodus:!!profil?.profil.darstellung.assistent?.lernmodus})},werkzeugErlaubt:w=>!vorschau&&KCProfil.werkzeug(w)&&(w!=='rechteck'||lernpfadRasen()),...laufKennzeichnung(),
  gespeichert:async d=>{await rezepteLaden(d.fall);rezeptAnzeigen(d);meldung((globalThis.kcD??String)('Fallrezept gespeichert. Du kannst es prüfen oder mit diesem Rezept bauen und starten.'))}})}catch(e){meldung(e.message,1)}}
-$('lernpfadstart').onclick=$('lernvorschau').onclick=()=>fallFormularOeffnen(null,true);
+$('lernpfadstart').onclick=()=>fallFormularOeffnen(null,true);
 $('schulhoflernpfad').onclick=async()=>{
  if(!Z?.leerprojekt)return;
  const sid=Z.standort;
@@ -1987,8 +2063,8 @@ function palmExperteAendern(){
 }
 $('palmexperte').onchange=palmExperteAendern;
 $('falleinstellen').onclick=()=>Z&&fallFormularOeffnen(null,false,palmExperteAktiv());
+$('modellflussplanen').onclick=()=>Z&&!$('falleinstellen').hidden&&fallFormularOeffnen(null,false,palmExperteAktiv(),'modell');
 $('rezeptbearbeiten').onclick=()=>rezeptPlan&&fallFormularOeffnen(rezeptPlan);
-$('lernprofil').onfocus=()=>lernprofileLaden().catch(e=>meldung(e.message,1));
 function rezeptAnzeigen(d){rezeptPlan=d;rezeptProjekt=Z.standort;
  $('rezeptbearbeiten').hidden=!d;
  $('rezeptansicht').hidden=!d;$('modellexport').hidden=!d||!d.gebaut;

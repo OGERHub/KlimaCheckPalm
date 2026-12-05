@@ -51,6 +51,9 @@ Prüfsummenkontrolle getestet. Die gemeinsame Browserabnahme steht aus.
 Objektzuweisung, Ist-Bestätigung und das Tutorial. Beim Aufheben einer Zuweisung
 berechnet KlimaCheck das Szenario aus den übrigen Maßnahmen und sichert den
 vorherigen Stand als Version. [Modellbau](docs/web/de/anleitung.md#modellbau)
+Das Ablaufdiagramm führt von den Standortdaten über die Kartierung und Prüfung
+des Bestands in den Modellschritt des Simulationsassistenten. Der Assistent
+übernimmt das gewählte Szenario und zeigt bei OpenData seinen Bestätigungsstand.
 
 ## Abgleich mit der öffentlichen Fassung (04.12.2026)
 
@@ -152,6 +155,10 @@ der AnyIO-Threadstart. Die Sandbox verhindert die Namensauflösung der Geodatens
 und die lokale MPI-Initialisierung.
 
 ## Laufverwaltung 1.1: Warteschlange statt Startskripte (01.12.2026)
+
+Die Admin-Pipeline verwaltet im Einzelrechnerbetrieb wartende Einträge projektübergreifend.
+Sie kann pausieren, fortsetzen, umsortieren und Einträge entfernen. Für gebaute oder eingereihte Fälle
+kann die Administration einen Start ohne CPU-/RAM-Zulassung vormerken. [Laufverwaltung](docs/laufverwaltung.md#ablauf-eines-laufs)
 
 Seit dem 01.12.2026 läuft `klimacheck-web.service` auf hal2 aus `~/dev/klimacheck-main/web` mit dem
 Merge `bca552d`. Der Arbeitsordner des laufenden Prozesses wurde bestätigt. Der vorherige Dienststand war

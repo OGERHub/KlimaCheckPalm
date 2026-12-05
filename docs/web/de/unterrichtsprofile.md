@@ -44,7 +44,7 @@ Für einen neuen Pfad lassen sich je Schritt ein Arbeitsauftrag, ein
 **Erwartetes Ergebnis** und Kartenaktionen erfassen. Im Bachelor-Kurs sind
 alle fünf Denk- und Dokumentationsschritte vorgesehen.
 Das Fenster ist nicht modal:
-am Kopf verschieben, verkleinern und über **Lernpfad** in der Kopfzeile fortsetzen. Die Karte
+am Kopf verschieben, verkleinern und über **Lernpfad öffnen** in der Kopfzeile fortsetzen. Die Karte
 bleibt bedienbar. Notizen, aktuelle Position und eigene Häkchen bleiben beim
 Schrittwechsel und Wiederöffnen innerhalb derselben geöffneten Seite erhalten.
 Sie werden weder serverseitig gespeichert noch nach dem Neuladen wiederhergestellt.
@@ -56,13 +56,11 @@ Kartenaktionen halten das Fenster und die Eingaben offen; eine neu angelegte
 Szenariokopie wird in der Auswahl übernommen. **Verkleinern/Fortsetzen** und
 der erneute Klick auf **Fall planen** erhalten die laufende Bearbeitung.
 
-**Als Admin testen.** Unter **Untersuchungsgebiet → Lernpfad testen** ein Profil
-mit gespeichertem Lernpfad auswählen und **Vorschau** anklicken. Im Profileditor führt auch
-**Lernpfad zuordnen → Gespeicherten Lernpfad ansehen** zur Vorschau. Die
-Vorschau ist sichtbar gekennzeichnet, verwendet den aktuell geöffneten Ort und
-ändert weder aktives Profil noch Projekt-/Nutzerzuordnung. Kartenänderungen
-sind darin ausgeschaltet. Normale Zugänge sehen diese Auswahl nicht; für sie
-muss das Kursprofil einem Zugang und einem zulässigen Projekt zugeordnet sein.
+**Als Admin testen.** Unter **Admin → Lernpfade → Lernpfad-Vorschau** ein Profil
+mit gespeichertem Lernpfad auswählen und **Vorschau öffnen** anklicken. Im Profileditor
+führt auch **Lernpfad zuordnen → Vorschau öffnen** dorthin. Die schreibgeschützte
+Vorschau verwendet das gespeicherte Profil und die zugeordnete Projektkarte.
+Lernende öffnen den Pfad über **Lernpfad öffnen** mit ihrem eigenen Zugang.
 
 Der Vergleichsschritt bietet ausschließlich abgeschlossene Oberflächenfälle
 des gewählten Projekts als Ist-/Maßnahmenauswahl an. Modus, Gittergröße, Antrieb
@@ -500,6 +498,10 @@ Pro Schritt werden Titel, Inhalt oder Auftrag und der optionale Beleg gepflegt.
 Für einen neuen Pfad reicht Deutsch oder Englisch. Eine Übersetzung kann später ergänzt werden.
 Schritte können hinzugefügt, verschoben und entfernt werden. Die Texte werden
 vom Rechenformular getrennt verwaltet.
+
+Mit der optionalen Aktion **Fall planen** führt ein Lernschritt in den
+Simulationsassistenten. Teilnehmende mit Planungsrecht können dort ein Fallrezept
+vorbereiten. Über **Lernpfad öffnen** kehren sie zu ihrem bisherigen Schritt zurück.
 
 Unter **Profile → Lernpfad zuordnen** den gespeicherten Pfad und das Projekt wählen. Für einen
 Vergleich dazu Ist- und Maßnahmenlauf wählen. Der Editor meldet das Ergebnis

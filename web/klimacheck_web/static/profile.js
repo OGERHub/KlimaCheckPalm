@@ -16,7 +16,6 @@ var KCProfil = (() => {
  function hatLernpfad(){return !!stand?.lernpfad||stand?.profil.darstellung.assistent?.lernmodus===true}
  function werkzeug(w){return w==='info'||(stand?.szenarioschutz===1&&recht('szenarien_bearbeiten')&&auswahl('werkzeuge',werkzeuge[w]))}
  function groesse(g){return auswahl('auswertungen',gruppe(g))}
- function gefuehrt(){return !!(aktiv()&&!stand.offen)}
  function baum(m){
   if(!aktiv()||!['baum','palm_baum'].includes(m.typ)||stand.profil.unterricht.baumvorlagen===null)return m;
   const id=elem('baumvorlage').value,t=stand.profil.unterricht.baumvorlagen.find(t=>t.id===id&&t.massnahme.typ===m.typ);
@@ -85,10 +84,7 @@ var KCProfil = (() => {
   if(elem('opendataneu'))elem('opendataneu').hidden=!stand.opendata_import;
   const sicher=stand.szenarioschutz===1;if(elem('schutzversion'))elem('schutzversion').hidden=sicher;
   if(!sicher)for(const id of ['szneu','szimport','szbeschreiben','szloeschen','zurueck','rechnen','nurbauen','rezeptneu','rezeptbau','bdstart']){if(elem(id))elem(id).disabled=true}
-  document.querySelectorAll('#werkzeuge [data-w]').forEach(e=>{
-   weg(e,!werkzeug(e.dataset.w));
-   if(gefuehrt()&&['p3d','p3dweg'].includes(e.dataset.w))e.classList.remove('adv');
-  });
+  document.querySelectorAll('#werkzeuge [data-w]').forEach(e=>weg(e,!werkzeug(e.dataset.w)));
   const zuordnung={projektneu:'projekte_verwalten',szneu:'szenarien_bearbeiten',zurueck:'szenarien_bearbeiten',szbeschreiben:'szenarien_bearbeiten',szloeschen:'szenarien_bearbeiten',szexport:'exportieren',szimport:'importieren',qgisexport:'exportieren',lieferknopf:'exportieren',rechnen:'rechnen',nurbauen:'rechnen',rezeptneu:'rechnen',batchbox:'batch',antriebspeichern:'wetter_bearbeiten',planknopf:'plaene_hochladen',vektorupload:'plaene_hochladen',modellpaketexport:'exportieren'};
   const projektwahl=elem('standort').selectedOptions[0];
   const bereich=projektwahl?.dataset.bereich;
@@ -112,6 +108,7 @@ var KCProfil = (() => {
   weg(elem('modellexport'),!recht('exportieren'));
   const fallPlanen=!referenz&&!zugewiesen&&recht('rechnen');
   if(elem('falleinstellen'))elem('falleinstellen').hidden=!fallPlanen;
+  if(elem('modellflussplanen'))elem('modellflussplanen').disabled=!projektwahl||!fallPlanen;
   if(elem('palmexpertebox')){
    elem('palmexpertebox').hidden=!stand.palm_bearbeiten||!fallPlanen;
    if(elem('palmexpertebox').hidden)elem('palmexperte').checked=false;
@@ -167,7 +164,7 @@ var KCProfil = (() => {
   beobachter.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['title']});
   setInterval(async()=>{try{const r=await fetch('/api/profil'+(stand.besuch?'?besuch='+encodeURIComponent(stand.besuch):''),{cache:'no-store'});if(r.status===403){location.href='/anmelden';return}if(!r.ok)return;const d=await r.json();stand.besuch=d.besuch;if(d.revision!==stand.revision||d.admin!==stand.admin)location.reload()}catch(e){}},20000);
  }
- return {laden,abmelden,zugangLoeschen,anwenden,beobachten,darstellung,kartentitel,hatLernpfad,startzuordnung,werkzeug,groesse,gefuehrt,baum,baumfeld,einstellungen,rechenfelder,kurztexte,baumkatalog,baumnamenSetzen,aktuell:()=>stand,
+ return {laden,abmelden,zugangLoeschen,anwenden,beobachten,darstellung,kartentitel,hatLernpfad,startzuordnung,werkzeug,groesse,baum,baumfeld,einstellungen,rechenfelder,kurztexte,baumkatalog,baumnamenSetzen,aktuell:()=>stand,
          // Reine Funktionen auch ohne Browser prüfbar.
          gruppe,auswahl,recht,_setzen:d=>{stand=d}};
 })();

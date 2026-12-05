@@ -69,10 +69,12 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
  const gebiet=html.slice(html.indexOf('<div class="links">'),html.indexOf('<div class="mitte panel'));
  assert(gebiet.includes('id="kartentitel"'));
  const kopfwerkzeuge=html.slice(html.indexOf('<div class="kopfwerkzeuge">'),html.indexOf('</header>'));
- for(const id of ['falleinstellen','lernpfadstart','schulhoflernpfad','lernprofilbox','lernvorschau','palmexperte']){
+ for(const id of ['falleinstellen','lernpfadstart','palmexperte']){
   assert(kopfwerkzeuge.includes(`id="${id}"`),`${id} gehört in die Kopfwerkzeugzeile`);
   assert.equal(html.split(`id="${id}"`).length,2,`${id} muss eindeutig bleiben`);
  }
+ assert(!kopfwerkzeuge.includes('id="lernvorschau"')&&!kopfwerkzeuge.includes('id="lernprofilbox"'));
+ assert(gebiet.includes('id="schulhoflernpfad"'));
  assert(!overlaywahl.includes('id="schulhoflernpfad"'));
  assert(!gebiet.includes('id="lernpfadstart"'));
  const katalog=lang=>JSON.parse(fs.readFileSync(path.join(root,'../i18n',lang+'.json'),'utf8'));

@@ -67,7 +67,7 @@ Die Seite startet nichts.
 
 ## 3. Aufbau der Oberfläche
 
-- In **Untersuchungsgebiet** erscheint **Lernpfad** unter der Standort- und Szenarioauswahl, wenn das Profil eine Aufgabe vorgibt. Dort können Admins auch Lernpfade testen. **Erweitert** steht in der Kopfzeile, sofern das Profil das Umschalten erlaubt.
+- Die Kopfzeile bietet **Fall planen** für den Simulationsassistenten und **Lernpfad öffnen** für einen zugewiesenen Lernpfad. Unter **Admin → Lernpfade** lässt sich ein gespeicherter Pfad in der **Lernpfad-Vorschau** öffnen. **Erweitert** steht in der Kopfzeile, sofern das Profil das Umschalten erlaubt.
 - Links in **Untersuchungsgebiet** oder **Schulhof** wählst du Standort bzw. Projekt und Szenario. Mit **+ Projekt** legst du ein
   Projekt am selben Standort an ([Standort und Projekt](../../ablage.md#standort-und-projekt)).
   Klappe **Szenario** oder **Maßnahmen** auf. Die Karte bleibt dabei verfügbar. Über **Ansicht** kannst du
@@ -177,6 +177,9 @@ Bestätigung mit.
 ### Modellbau
 
 Das Beispiel führt von einem OpenData-Standort zu einem bestätigten Modell des Bestands.
+Im Bereich **Modellbau** führen die Karten im Ablaufdiagramm direkt zu den Standortdaten,
+zur Kartierung, zur Prüfung des Bestands und zum Simulationsassistenten.
+Beim Öffnen ist **Standortdaten** markiert. Jeder Klick markiert die gewählte Station.
 
 ```text
 OpenData-Import                 Zusätzliches GeoPackage
@@ -192,7 +195,7 @@ Bearbeitbare Kopie → Objekt auswählen ←───┘
                            ↓
                  Als Ist-Zustand bestätigen
                            ↓
-                  Modellpaket herunterladen
+                    Simulation planen
 ```
 
 1. **Mit der Importbasis beginnen.** Prüfe Gelände, Gebäude und automatisch
@@ -218,6 +221,11 @@ Bearbeitbare Kopie → Objekt auswählen ←───┘
    Standardbeläge. Wähle unter **Modellbau** die Schaltfläche **Als Ist-Zustand
    bestätigen**. Lade anschließend unter **Szenario** das **Modellpaket mit Ursprungsdaten** herunter.
    Für eine geplante Maßnahme kannst du den bestätigten Bestand kopieren.
+5. **Simulation planen.** Wähle auf der Karte den Bestand oder die gewünschte
+   Variante. Öffne unter **Modellbau → Simulation planen** den Schritt **Modell**
+   im Simulationsassistenten. Dort siehst du das gewählte Szenario und bei
+   OpenData seinen Bestätigungsstand. Wähle anschließend Wetter und
+   Rechenparameter für das Fallrezept.
 
 ### Eigene Geodaten laden
 
@@ -399,7 +407,7 @@ nach Gebäudetyp, Fassadengrün höchstens 1 − Fensteranteil
 4. Öffne **Maßnahmen**. Zeichne einen Gebäudegrundriss mit **Neubau**, befestigte Flächen mit
    **Belag** und erkennbare Bäume mit **Baum** oder **PALM-Baum**. Die Werkzeuge richten
    sich nach dem Profil. Dokumentiere die Herkunft oder Schätzung von Gebäudehöhen und Baummaßen.
-5. Öffne **Lernpfad Schulhof** in der oberen Werkzeugzeile. Prüfe das Gebiet, die Bildquelle und die
+5. Öffne unter **Modellbau** den **Lernpfad Schulhof**. Prüfe das Gebiet, die Bildquelle und die
    eingezeichneten Objekte. Unter **Lernnotiz herunterladen** sicherst du deine Beobachtungen.
    Die Kartierung kannst du zusätzlich unter **Szenario → Export** als JSON sichern.
 
@@ -639,8 +647,9 @@ danach `FERTIG`. Der Lauf läuft weiter, wenn der Browser geschlossen wird.
 ### Ressourcenscheduler
 
 Im Einzelrechnerbetrieb kommen Einzelstarts und Batchfälle in dieselbe Warteschlange (`KC_DATEN/warteschlange`).
-Der Abarbeiter im Webserver nimmt sie streng der Reihe nach: Reicht die Zulassung für den
-ersten Eintrag nicht, warten auch alle späteren. Die Reservierung eines laufenden Falls steht
+Der Abarbeiter prüft reguläre Einträge der Reihe nach und überspringt pausierte Einträge.
+Reicht die Zulassung für den ersten Eintrag nicht, warten auch alle späteren regulären Fälle.
+Die Reservierung eines laufenden Falls steht
 in dessen `status.json`. Ablauf, Zustände und Befehle: [Laufverwaltung](../../laufverwaltung.md).
 
 Die Obergrenze ist die Zahl tatsächlich verfügbarer physischer Kerne minus zwei.
@@ -788,6 +797,11 @@ werden müssen. Die Batchposition bezeichnet den Platz in der gespeicherten List
 Eine garantierte globale Startreihenfolge gibt es bei der parallelen
 Ressourcenzulassung nicht. **Übersicht aktualisieren** erfasst einen neuen Stand.
 
+Im Einzelrechnerbetrieb stehen in dieser Liste **Pausieren**, **Fortsetzen**,
+**An den Anfang**, **Ans Ende** und **Aus Warteschlange nehmen**. Für bereits
+gebaute oder eingereihte Fälle gibt es **Ohne CPU-/RAM-Prüfung starten**. Die manuelle Freigabe
+gilt für den ausgewählten Fall und wird protokolliert. [Laufverwaltung](../../laufverwaltung.md#ablauf-eines-laufs)
+
 Fälle sind nach Domain gruppiert. Domainfarben und beschriftete Chips unterscheiden
 Standorte und Inhalte. Die Filter **Domain**, **Zweck** und **Inhalt / Tags** wirken
 gemeinsam mit der Archivauswahl auf die geladene Aufnahme, ohne neue Serverabfrage.
@@ -831,8 +845,7 @@ sind offen; **Filter zurücksetzen** hebt alle drei Filter auf. Filter wirken au
 die bereits geladene Aufnahme und ändern keine gespeicherten Besuche.
 
 **Übersicht aktualisieren** liest ausschließlich Metadaten und Prozesszustände.
-Es gibt keinen zusätzlichen periodischen Timer und keine Start-, Abbruch- oder
-Löschaktion. Verwaiste Prozessnummern werden nicht als laufende Batches gezählt.
+Verwaiste Prozessnummern werden nicht als laufende Batches gezählt.
 Datenfehler bleiben sichtbar. Die Übersicht zeigt auch physische Kerne, die
 Obergrenze nach Abzug von zwei Kernen, PALM-Prozesszahl sowie aktuell verfügbaren
 RAM und dessen Mindestreserve. API: `GET /api/admin/pipeline`, nur mit gültiger
@@ -1219,7 +1232,7 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 | Maßnahmen | Neubau, Abriss, Gebäude ändern | Gebäude zeichnen (Höhe, Typ, Material), abreißen, ganzes Gebäude ändern |
 | Maßnahmen | Vegetation malen | Baumzellen, Hecke oder entfernen im Kreis (Stufe 1) |
 | Maßnahmen | Baum / Baum entfernen | Ellipsoidbaum setzen bzw. nächsten entfernen (Stufe 2) |
-| Maßnahmen (erweitert) | PALM-Baum / PALM-Baum entfernen | Baum einer Gattung über palm_csd (Stufe 3) |
+| Maßnahmen | PALM-Baum / PALM-Baum entfernen | Baum einer Gattung über palm_csd (Stufe 3) |
 | Simulation | Wetter, Tagesgang | Wetterprofil wählen, Tagesgang als Grafik |
 | Simulation (erweitert) | Als Profil speichern | eigene Wetterwerte speichern |
 | Simulation (erweitert) | Modus, Puffer, Fenster, Tag, winddamp, unvollständige Bäume | Einstellungen der Simulation |

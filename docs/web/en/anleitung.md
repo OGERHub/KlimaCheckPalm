@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 21a3c43a0299f377973336980a041d5f51819a15560878a8b77f7cd87876c2ba -->
+<!-- source-sha256: 6723ee889a5f92e719c3030173141776e08244873b975d6df2190b8a9df9f550 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 5 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -68,7 +68,7 @@ Commands run separately from this page.
 
 ## 3. Interface layout
 
-- In **Study area**, **Learning path** appears below the site and scenario selectors when the active profile assigns a path. Admins can also preview learning paths here. **Advanced** is in the header when the profile allows switching views.
+- In the header, **Plan a case** opens the simulation assistant and **Open learning path** opens an assigned path. Under **Admin → Learning paths**, use **Learning path preview** to open a saved path. **Advanced** is in the header when the profile allows switching views.
 - On the left, the **Study area** or **Schoolyard** is where you choose a site, project and scenario.
   Use **+ Project** to create a project at the same site ([Sites and projects](../../ablage.md#standort-und-projekt)).
   Expand **Scenario** or **Interventions** to work with the map in view. **View** can also display
@@ -176,6 +176,9 @@ of the valid confirmation.
 ### Build the model
 
 This example takes an open data site through to a confirmed model of existing conditions.
+In **Model building**, the flowchart links directly to the site data, mapping,
+the review of existing conditions and the simulation assistant.
+When the section opens, **Site data** is highlighted. Selecting a stage moves the highlight.
 
 ```text
 Open data import                 Additional GeoPackage
@@ -191,7 +194,7 @@ Editable copy → Select a feature ←─────────┘
                          ↓
               Confirm as existing conditions
                          ↓
-               Download the model package
+                    Plan a simulation
 ```
 
 1. **Start from the import basis.** Review the terrain, buildings and automatic
@@ -216,6 +219,11 @@ Editable copy → Select a feature ←─────────┘
    **Unassigned surfaces**. In **Model building**, choose **Confirm as existing
    conditions**. In **Scenario**, select **Download model package with source data**. Make a
    copy of the confirmed version when you start a proposed intervention.
+5. **Plan a simulation.** Select the existing conditions or your preferred
+   scenario on the map. Under **Model building → Plan a simulation**, open the
+   **Model** step in the simulation assistant. It shows the selected scenario and
+   its confirmation status for open data sites. Choose the weather and
+   simulation settings for the case recipe.
 
 ### Load your own geodata
 
@@ -749,6 +757,11 @@ active batches with cases still to run, and cases that need to be started. Batch
 position in the saved list. Parallel admission has no guaranteed global start order.
 Use **Refresh overview** to take a new snapshot.
 
+On a single-machine installation, use **Pause**, **Resume**, **Move to front**,
+**Move to end**, or **Remove from queue** in this list. For a built or queued
+case, choose **Start without CPU/RAM check** to release that
+case for the next worker cycle. The action is recorded in the queue log. [Run management](../../laufverwaltung.md#ablauf-eines-laufs)
+
 Runs are grouped by domain. Coloured labels distinguish sites and case content. **Domain**,
 **Purpose**, **Content / tags** and the archive filter combine on the loaded snapshot. New domains,
 purposes and tags appear automatically. Each colour is derived from the category ID and stays fixed
@@ -784,8 +797,8 @@ filtered by account or group and by local start and end times. It includes visit
 selected period. Empty boundaries are open. **Reset filters** clears all three filters. The filter
 operates on the current snapshot without editing saved visits.
 
-**Refresh overview** reads metadata and process states only. There is no extra timer or action to
-start, abort or delete a run. An orphaned process ID is excluded from the running-batch count.
+**Refresh overview** reads metadata and process states only. An orphaned process ID is excluded
+from the running-batch count.
 Data errors remain visible. The overview also shows physical cores, the budget after reserving
 two cores, the number of PALM processes, available RAM and the minimum reserve. The endpoint
 `GET /api/admin/pipeline` requires a valid admin sign-in. See the
@@ -1167,7 +1180,7 @@ of 9.85 °C is never selected silently.
 | Interventions | New building, Demolish, Change building | Draw a building with height, type and material, demolish it, or change the entire building |
 | Interventions | Paint vegetation | Apply tree cells or hedges, or remove vegetation, in a circle (level 1) |
 | Interventions | Tree / Remove tree | Place an ellipsoid tree or remove the nearest one (level 2) |
-| Interventions (advanced) | PALM tree / Remove PALM tree | Use palm_csd for a tree of a given genus (level 3) |
+| Interventions | PALM tree / Remove PALM tree | Use palm_csd for a tree of a given genus (level 3) |
 | Simulation | Weather, Daily cycle | Choose a weather profile and plot its daily cycle |
 | Simulation (advanced) | Save as profile | Save custom weather values |
 | Simulation (advanced) | Mode, Buffer, Window, Day, winddamp, Incomplete trees | Configure a simulation |

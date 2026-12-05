@@ -2483,6 +2483,33 @@ def lauf_starten(q: Lauf, request: Request):
     return _fehler(lambda: _statusmeldung(sp.lauf_starten(q.fall), _sprache_aus_cookie(request)))
 
 
+class WarteschlangenAktion(Lauf):
+    aktion: Literal["override", "pausieren", "fortsetzen", "entfernen", "vorn", "hinten"]
+
+
+@app.post("/api/admin/warteschlange")
+def admin_warteschlange(q: WarteschlangenAktion, request: Request):
+    if request.cookies.get(ANSICHT):
+        raise profile.Verbotenmeldung("msg.access.admin_view_read_only", "Admin-Ansicht als Zugang: nur lesend")
+
+    def verwalten():
+        if sp.k.rolle != "gesamt":
+            from .rechenknoten import nicht_verfuegbar
+            raise nicht_verfuegbar()
+        fall = sp._fall(q.fall)
+        if q.aktion == "override":
+            return sp.lauf_starten(fall, ressourcen_override=True)
+        if q.aktion == "entfernen":
+            ws.entfernen(sp.k, fall)
+        elif q.aktion in ("pausieren", "fortsetzen"):
+            ws.pausieren(sp.k, fall, pausiert=q.aktion == "pausieren")
+        else:
+            ws.verschieben(sp.k, fall, vorn=q.aktion == "vorn")
+        return sp.lauf_status(fall)
+
+    return _fehler(lambda: _statusmeldung(verwalten(), _sprache_aus_cookie(request)))
+
+
 @app.post("/api/lauf/abbrechen")
 def lauf_abbrechen(q: Lauf, request: Request):
     return _fehler(lambda: _statusmeldung(sp.lauf_abbrechen(q.fall), _sprache_aus_cookie(request)))

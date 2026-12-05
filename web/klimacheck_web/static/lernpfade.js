@@ -5,7 +5,7 @@ globalThis.KCLernpfade = (() => {
  const interfaceLanguage=()=>globalThis.KCSprache?.sprache?.()==='en'?'en':'de';
  const editorText=(key,args)=>globalThis.KCSprache?.t('ui.learning.editor.'+key,args)??key;
  const editorError=(key,args)=>Object.assign(Error(editorText(key,args)),{code:key});
- const ACTIONS = ['ansehen', 'baum', 'rechteck', 'vergleichen'];
+ const ACTIONS = ['ansehen', 'baum', 'rechteck', 'vergleichen', 'planen'];
  const imageName = /^[a-f0-9]{64}\.png$/;
  const clone = value => JSON.parse(JSON.stringify(value));
  const text = value => value?.[globalThis.KCSprache?.sprache?.()]?.trim() || value?.de?.trim() || value?.en?.trim() || '';
@@ -333,7 +333,7 @@ globalThis.KCLernpfade = (() => {
     const actions=node('fieldset',null,extras);node('legend',editorText('map_actions'),actions);
     for(const action of ACTIONS){
      const n=node('input',null,node('label',message('action.'+
-       {ansehen:'view',baum:'tree',rechteck:'unseal',vergleichen:'compare'}[action],action),actions));
+       {ansehen:'view',baum:'tree',rechteck:'unseal',vergleichen:'compare',planen:'plan'}[action],action),actions));
      n.type='checkbox';n.checked=s.aktionen.includes(action);
      n.onchange=()=>{s.aktionen=ACTIONS.filter(a=>a===action?n.checked:s.aktionen.includes(a));state.source=null};
     }

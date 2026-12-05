@@ -11,7 +11,7 @@ from pathlib import Path
 
 
 DATEI = Path(__file__).with_name("lernpfade.json")
-AKTIONEN = frozenset({"ansehen", "baum", "rechteck", "vergleichen"})
+AKTIONEN = frozenset({"ansehen", "baum", "rechteck", "vergleichen", "planen"})
 GRAFIKEN = frozenset({"", "gebaeude", "utci", "begruenung", "baum", "palmbaum",
                      "tiefe", "oberflaeche", "wind", "bilanz", "luft", "mrt", "vegetation"})
 KENNUNG = re.compile(r"[a-z0-9_]{1,48}")

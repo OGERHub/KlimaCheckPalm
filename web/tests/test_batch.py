@@ -473,6 +473,50 @@ class Batch(unittest.TestCase):
             ws.durchgang(self.sp.k)                                          # unmögliche Anforderung: Grund, kein Hängen
         self.assertEqual(ws.status(self.r / "jobs" / "kc_w_3")["message"]["code"], "msg.run.cores_exceed_budget")
 
+    def test_warteschlange_override_pause_und_position(self):
+        k = self.sp.k
+        for fall in ("pausiert", "normal", "manuell", "entfernt"):
+            job = k.jobs / fall
+            job.mkdir()
+            if fall == "manuell":
+                ws.einreihen(k, fall, bauen=["fallbau"])
+                continue
+            (job / f"{fall}_fall.json").write_text(json.dumps({"pmeteo_noetig": False}))
+            self.sp.lauf_starten(fall)
+        ws.pausieren(k, "pausiert", True)
+        self.assertTrue(self.sp.lauf_status("pausiert")["pausiert"])
+        ws.verschieben(k, "entfernt", vorn=True)
+        self.assertEqual(ws.eintraege(k)[0]["fall"], "entfernt")
+        ws.verschieben(k, "entfernt", vorn=False)
+        self.assertEqual(ws.eintraege(k)[-1]["fall"], "entfernt")
+        ws.entfernen(k, "entfernt")
+        self.assertTrue((k.jobs / "entfernt" / "entfernt_fall.json").exists())
+
+        self.sp.lauf_starten("manuell", ressourcen_override=True)
+        ws.pausieren(k, "manuell", True)
+        ws.pausieren(k, "manuell", False)
+        self.assertFalse(ws.eintrag(k, "manuell").get("ressourcen_override"))
+        for _ in range(2):
+            self.sp.lauf_starten("manuell", ressourcen_override=True)
+        self.assertEqual([e["fall"] for e in ws.eintraege(k)], ["pausiert", "normal", "manuell"])
+        self.assertEqual(self.sp.lauf_status("manuell")["message"]["code"], "msg.run.override_pending")
+
+        reservierung = {"id": "manuell", "gruppe": 1, "kerne": 8, "ram": ws.rs.GIB, "reserve": 0}
+        def aufnahme(belegt, g, proc):
+            self.assertEqual(belegt, [reservierung])
+            return {"physische_kerne": 10, "belegte_kerne": 8, "ram_gesamt": 64 * ws.rs.GIB,
+                    "ram_verfuegbar": ws.rs.GIB, "ram_offen_reserviert": ws.rs.GIB}
+        with mock.patch.object(ws.rs, "momentaufnahme", side_effect=aufnahme) as messen, \
+                mock.patch.object(ws, "_starten", return_value=reservierung) as starten:
+            ws.durchgang(k)
+        self.assertEqual(starten.call_count, 1)
+        self.assertEqual(starten.call_args.args[1]["fall"], "manuell")
+        self.assertEqual(starten.call_args.args[1]["bauen"], ["fallbau"])
+        self.assertEqual(messen.call_count, 1)
+        self.assertEqual([m["code"] for m in ws.status(k.jobs / "normal")["reasons"]],
+                         ["msg.run.wait_cores", "msg.run.wait_ram"])
+        self.assertEqual(self.sp.lauf_status("pausiert")["message"]["code"], "msg.run.queue_paused")
+
 
 if __name__ == "__main__":
     unittest.main()

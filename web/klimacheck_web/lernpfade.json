@@ -167,7 +167,7 @@
           "en": "The information is sufficient to trace the analysis."
         },
         "grafik": "",
-        "aktionen": []
+        "aktionen": ["planen"]
       },
       {
         "id": "befund",

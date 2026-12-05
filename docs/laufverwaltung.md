@@ -47,6 +47,16 @@ zwei Läufe mit `-X 8`, sofern der RAM reicht; auf hal reicht es für einen. Die
 über seine Sitzung zum Lauf, auch wenn mpirun sie in eigene Prozessgruppen setzt. Die Grenzen je Rechner kommen aus
 `KC_RECHNER_KERNE`, `KC_LAUF_RAM_GIB` und `KC_RAM_RESERVE_GIB`.
 
+Unter **Admin → Simulationen → Wartet oder ist als Nächstes vorgesehen** lassen sich Einträge der
+lokalen Warteschlange pausieren, fortsetzen, an Anfang oder Ende setzen und entfernen. Pausierte
+Einträge behalten ihre Position. Der Abarbeiter überspringt sie und prüft den nächsten Eintrag.
+**Aus Warteschlange nehmen** beendet den Auftrag. Der Fall und seine Eingabedateien bleiben verfügbar.
+
+Mit **Ohne CPU-/RAM-Prüfung starten** kann die Administration einen bereits gebauten oder
+eingereihten Fall für den nächsten Durchgang des Abarbeiters freigeben. Solche Freigaben kommen vor der regulären
+Warteschlange und stehen im Protokoll. Der gestartete Fall zählt bei der Zulassung weiterer Fälle
+mit seinem geschätzten Ressourcenbedarf. Pausieren nimmt eine noch vorgemerkte Freigabe zurück.
+
 ## Zustände in status.json
 
 ```mermaid

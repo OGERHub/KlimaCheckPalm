@@ -28,7 +28,7 @@ from . import lernpfade, wertelisten
 REPO = Path(__file__).resolve().parents[2]
 ASSISTENT_SCHRITTE = {"ueberblick", "modell", "wetter", "rechnung", "pruefen"}
 ASSISTENT_GRAFIKEN = {"", "gebaeude", "utci", "begruenung", "baum", "palmbaum", "tiefe", "oberflaeche", "wind", "bilanz", "luft", "mrt", "vegetation"}
-ASSISTENT_AKTIONEN = {"ansehen", "baum", "rechteck", "vergleichen"}
+ASSISTENT_AKTIONEN = {"ansehen", "baum", "rechteck", "vergleichen", "planen"}
 VORLAGE = Path(__file__).with_name("unterrichtsprofile.json")
 COOKIE = "kc_admin"
 GUELTIG_S = 8 * 3600

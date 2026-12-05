@@ -38,6 +38,7 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
  const kontext={Z:{szenario:'meine_neue_skizze'},KCProfil:{aktuell:()=>({profil:{darstellung:{assistent:{lernmodus:true}}}})},
   mitAusgabeListe:()=>bereit,$:id=>{if(!felder.has(id))felder.set(id,{value:''});return felder.get(id)},
   ergebnisseLaden:async()=>{ereignisse.push('laden')},reiterSetzen:()=>{ereignisse.push('anzeigen')},meldung:()=>{},
+  fallFormularOeffnen:async(...args)=>{ereignisse.push(args)},
   seitentext:(key,de,params={})=>(sprache==='en'?texte[key]:de).replace(/\{(\w+)\}/g,(_,name)=>params[name])};
  vm.createContext(kontext);vm.runInContext(html.slice(html.indexOf('async function fallKartenAktion('),html.indexOf('const lernprofilWunsch=')),kontext);
  const fehlt=await kontext.fallKartenAktion('vergleichen',{});assert.match(fehlt,/Noch kein Ist-/);assert.equal(ereignisse.length,0);
@@ -49,7 +50,38 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   await assert.rejects(kontext.fallKartenAktion('vergleichen',{fall:'baum_ofl',basis:'ist_ofl'}),/Rechenbedingungen/);
  }
  assert.equal(ereignisse.length,2,'Unpassende Paare dürfen keine Ergebnisabfrage auslösen');
+ kontext.$('falleinstellen').hidden=true;
+ await kontext.fallKartenAktion('planen');
+ assert.equal(ereignisse.length,2,'Planung braucht die Freigabe am aktuellen Projekt');
+ kontext.$('falleinstellen').hidden=false;
+ await kontext.fallKartenAktion('planen');
+ assert.deepEqual(ereignisse.at(-1),[null,false,false,'modell']);
  console.log('Lernpfad-UI: vorhandene Paare, fehlende Ergebnisse und unpassende Metadaten geprüft');
+})().catch(e=>{console.error(e);process.exitCode=1});
+
+/* Ein Vorschau-Link wird nur für Admins ausgewertet und gibt keine Fallplanung frei. */
+(async()=>{
+ const anfragen=[],dialoge=[];
+ let admin=false;
+ const profil={darstellung:{lernpfad:{id:'kurs',projekt:'hof'}}};
+ const kontext={URLSearchParams,Z:{standort:'hof',szenario:'ist'},
+  KCProfil:{aktuell:()=>({admin})},KCLernpfade:{text:s=>s,dialog:p=>p},
+  KCFallformular:{lernpfadOeffnen:(ctx,cfg)=>{dialoge.push({ctx,cfg})}},
+  api:async url=>{
+   anfragen.push(url);
+   if(url==='/api/admin/profile')return {konfiguration:{profile:{beispiel:profil}}};
+   return {id:'kurs',projekt:'hof',inhalt:{titel:'Lernauftrag'}};
+  },$:()=>({hidden:false}),meldung:e=>{throw Error(e)}};
+ vm.createContext(kontext);
+ const start=html.indexOf('function lernpfadVorschauOeffnen(');
+ vm.runInContext(html.slice(start,html.indexOf("$('lernpfadstart').onclick=",start)),kontext);
+ await kontext.lernpfadVorschauOeffnen('beispiel');
+ assert.deepEqual(anfragen,[]);
+ admin=true;
+ await kontext.lernpfadVorschauOeffnen('beispiel');
+ assert.deepEqual(anfragen,['/api/admin/profile','/api/admin/lernpfad?profil=beispiel']);
+ assert.equal(dialoge[0].ctx.vorschau,true);
+ assert.equal(dialoge[0].ctx.fallPlanenErlaubt(),false);
 })().catch(e=>{console.error(e);process.exitCode=1});
 
 /* The same bilingual source round-trips between the form and the Markdown editor. */
@@ -63,6 +95,9 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
  const format=markdown(source);
  const results=markdownLesen(format,source,graphics);
  assert.deepEqual(JSON.parse(JSON.stringify(results)),source);
+ const forschung=JSON.parse(fs.readFileSync(root+'/lernpfade.json','utf8')).forschungsfrage;
+ assert.match(markdown(forschung),/> Aktionen: planen/);
+ assert.deepEqual(JSON.parse(JSON.stringify(markdownLesen(markdown(forschung),forschung,graphics))),forschung);
  assert.throws(()=>markdownLesen(format.replace('## ort: Place and question','## falsche_id: Place and question'),source,graphics),{code:'md_order'});
  assert.throws(()=>markdownLesen(format.replace('> Aktionen: vergleichen','> Aktionen: arbitrary'),source,graphics),{code:'md_action'});
  const alternative=format.replace('Untersucht eine Entsiegelung','**Untersucht** eine Entsiegelung');
@@ -98,7 +133,7 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
    get selectedOptions(){return this.children.filter(option=>option.value===this.value)},
    get firstChild(){return this.textNode??(this.textNode={textContent:this.textContent})},
    setCustomValidity(){},checkValidity(){return true},
-   show(){this.open=true},close(){this.open=false},remove(){
+   show(){this.open=true},close(){this.open=false},focus(){},getContext(){return {fillRect(){}}},remove(){
     const parent=this.parentElement;parent.children=parent.children.filter(kind=>kind!==this);
    },
    click(){this.onclick?.()},addEventListener(key,fn){ereignisse[key]=fn},
@@ -116,7 +151,7 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
  const body=el('body');
  const document={body,createElement:el,createTextNode:text=>({textContent:text}),addEventListener(){},
   getElementById:id=>body.querySelector('#'+id)};
- const ctx=vm.createContext({document,Option:function(text,value){this.textContent=text;this.value=value},
+ const ctx=vm.createContext({document,Event:function(type){this.type=type},Option:function(text,value){this.textContent=text;this.value=value},
   KCSprache:{sprache:()=>sprache,auswahl:()=>el('select'),bereitstellen:async()=>{},t:(key,args={})=>
    (kataloge[sprache][key]??key).replace(/\{(\w+)\}/g,(_,name)=>args[name])}});
  vm.runInContext(code.replace('return {oeffnen,lernpfadOeffnen,karten,editor,',
@@ -179,6 +214,28 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   assert(einfach.querySelector('#ff-palm-expertenmodus').hidden);
   assert.deepEqual(Array.from(einfach.querySelector('#ff-feld-modus').options,o=>o.value),['oberflaeche','les']);
   einfach.remove();
+  let karte={standort:'hof',szenario:'bestand',opendata_import:{},szenarien:['ist','bestand','variante'],
+   bestaetigte_kartierungen:['bestand'],kartierung_bestaetigt:{zeit:'2026-12-05'},gebaeude_hoehe:[[0]],zeilen:1,spalten:1};
+  const handoff={...optionen,startschritt:'modell',modell:karte,modellAktuell:()=>karte,
+   werte:{...optionen.werte,szenario:'bestand'}};
+  const ausModellbau=await formular.oeffnen(handoff);
+  const auswahl=ausModellbau.querySelector('#ff-szenario'),stand=ausModellbau.querySelector('#ff-modellstand');
+  assert.equal(auswahl.value,'bestand');
+  assert(!ausModellbau.querySelector('#ff-panel-modell').hidden);
+  assert.equal(stand.textContent,kataloge.de['ui.case_form.model_confirmed']);
+  const vorschau=ausModellbau.querySelector('canvas');
+  assert(!vorschau.hidden);
+  auswahl.value='ist';auswahl.dispatchEvent({type:'change'});
+  assert.equal(stand.textContent,kataloge.de['ui.case_form.model_import_basis']);
+  assert(vorschau.hidden);
+  auswahl.value='bestand';auswahl.dispatchEvent({type:'change'});
+  ausModellbau.querySelector('#ff-tab-wetter').click();
+  karte={...karte,bestaetigte_kartierungen:[],kartierung_bestaetigt:null};
+  assert.equal(await formular.oeffnen(handoff),ausModellbau);
+  assert(!ausModellbau.querySelector('#ff-panel-modell').hidden);
+  assert.equal(stand.textContent,kataloge.de['ui.case_form.model_scenario']);
+  assert.equal(requests.length,0,'Die Übergabe startet und speichert keinen Fall');
+  ausModellbau.remove();
   erweitert=true;
   const dialog=await formular.oeffnen({...optionen,experte:true});
   assert.equal(dialog.querySelector('#ff-titel').textContent,kataloge.de['ui.palm.title']);

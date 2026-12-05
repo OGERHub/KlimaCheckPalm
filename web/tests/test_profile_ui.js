@@ -6,6 +6,16 @@ const path=require('node:path');
 const vm=require('node:vm');
 const P=require('../klimacheck_web/static/profile.js');
 const d=JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/unterrichtsprofile.json'),'utf8'));
+const hauptseite=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/index.html'),'utf8');
+for(const w of ['p3d','p3dweg']){
+ const knopf=hauptseite.match(new RegExp(`<button data-w="${w}"[^>]*>`));
+ assert(knopf&&!/class="[^"]*\badv\b/.test(knopf[0]),'PALM-Baumwerkzeug muss ohne Erweitert sichtbar sein');
+}
+P._setzen({szenarioschutz:1,profil:d.profile.offen,admin:false,offen:true});
+for(const w of ['p3d','p3dweg'])assert(P.werkzeug(w));
+const ohnePalm={...d.profile.offen,unterricht:{...d.profile.offen.unterricht,werkzeuge:['baum']}};
+P._setzen({szenarioschutz:1,profil:ohnePalm,admin:false,offen:false});
+for(const w of ['p3d','p3dweg'])assert(!P.werkzeug(w));
 P._setzen({profil:d.profile.offen,admin:false,offen:true});
 assert.equal(P.werkzeug('neubau'),false,'Ohne bestätigte Schutzversion keine Änderung freischalten');
 P._setzen({szenarioschutz:1,profil:d.profile.unterricht,admin:false,offen:false,rechnung:{transpiration:true,puffer:2}});

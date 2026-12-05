@@ -18,6 +18,7 @@ class LernpfadeTest(unittest.TestCase):
 
     def test_vorlagen_und_zuordnung_validieren(self):
         self.assertTrue({"erkundung", "beteiligung", "forschungsfrage"} <= lernpfade.pruefen(self.pfade).keys())
+        self.assertIn("planen", self.pfade["forschungsfrage"]["schritte"][1]["aktionen"])
         lernpfade.zuordnung_pruefen(self.zuordnung, self.pfade)
         for aenderung in ({"id": "unbekannt"}, {"massnahme": "ist_1"}, {"basis": None},
                           {"projekt": "../hof"}):

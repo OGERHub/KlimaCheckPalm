@@ -11,6 +11,7 @@ REPO=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(REPO/'web'))
 sys.path.insert(0,str(REPO/'core'))
 from klimacheck_web.pipeline import uebersicht  # noqa: E402
+from klimacheck_web import warteschlange as ws  # noqa: E402
 
 
 class Pipeline(unittest.TestCase):
@@ -25,6 +26,8 @@ class Pipeline(unittest.TestCase):
                 (jobs/name/(name+'_fall.json')).write_text(json.dumps({'standort_id':'hof','szenario_name':'ist','modus':'les'}))
             (jobs/'bereit'/'bereit_kennzeichnung.json').write_text(json.dumps({'version':1,'domain':'neue-domain','zweck':'Neue Frage','tags':['neues-tag']}))
             (jobs/'fertig'/'FERTIG').touch()
+            konfig=SimpleNamespace(jobs=jobs,batches=batches,palm_arbeit=arbeit,rolle='gesamt')
+            ws.einreihen(konfig, 'wartend')
             # wartet in der Warteschlange; Grund als Meldungscode (Prüfbogen 9)
             (jobs/'wartend'/'status.json').write_text(json.dumps({'zustand':'queued',
                 'reasons':[{'code':'msg.run.wait_ram','params':{}}]}))
@@ -45,7 +48,7 @@ class Pipeline(unittest.TestCase):
                 return {str(p.relative_to(r)):p.read_bytes() for p in r.rglob('*') if p.is_file() and not p.is_symlink()}
             vorher=snapshot()
             with patch('klimacheck_core.ressourcen.physische_kerne',return_value=[[i] for i in range(24)]):
-                d=uebersicht(SimpleNamespace(jobs=jobs,batches=batches,palm_arbeit=arbeit),proc=proc)
+                d=uebersicht(konfig,proc=proc)
             self.assertEqual(snapshot(),vorher)
             self.assertEqual(d['zaehler'],{'laeuft':1,'wartet':1,'geplant':2,'vorbereitet':1,'fertig':1,'eingabeartefakt':1})
             self.assertEqual(d['offene_faelle'],5)
@@ -57,6 +60,8 @@ class Pipeline(unittest.TestCase):
             self.assertEqual(warte['laufkennzeichnung']['quelle'],'abgeleitet')
             self.assertIn('Noch nicht gebaut',warte['gitter_hinweis'])
             self.assertIn('freizuhaltender Reserve',warte['wartegrund'])
+            self.assertTrue(d['warteschlange_verwaltbar'])
+            self.assertEqual(warte['warteschlange'], {'position': 1, 'pausiert': False, 'ressourcen_override': False})
             offen = next(f for f in d['faelle'] if f['fall']=='batch_offen')
             self.assertEqual(offen['batchfolge'], [{'name':'b_wartet','position':2,'anzahl':2,'aktiv':True,'pausiert':False}])
             self.assertIsNone(offen['wartegrund'])

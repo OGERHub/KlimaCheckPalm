@@ -92,6 +92,28 @@ class ProfilAPI(unittest.TestCase):
             self.assertEqual(d['offene_faelle'],3)
             daten.assert_called_once_with(self.sp.k, sprache="en", protokolliere=self.sp.protokolliere)
 
+    def test_admin_warteschlange_override_und_aenderungen(self):
+        job = self.job("startkandidat")
+        del self.sp.lauf_status
+        url = "/api/admin/warteschlange"
+        def aktion(name, admin=True):
+            return self.api("POST", url, {"fall": job.name, "aktion": name}, admin=admin)
+
+        self.assertEqual(aktion("override", admin=False)[0], 401)
+        self.assertIsNone(ws.eintrag(self.sp.k, job.name))
+        code, _, status = aktion("override")
+        self.assertEqual((code, status["zustand"]), (200, "wartet"))
+        self.assertEqual(status["message"]["code"], "msg.run.override_pending")
+        self.assertEqual(aktion("pausieren")[2]["pausiert"], True)
+        self.assertEqual(aktion("fortsetzen")[2]["pausiert"], False)
+        self.assertEqual(aktion("hinten")[0], 200)
+        self.assertEqual(aktion("vorn")[0], 200)
+        self.assertEqual(aktion("entfernen")[2]["message"]["code"], "msg.run.removed_from_queue")
+        self.assertIsNone(ws.eintrag(self.sp.k, job.name))
+        self.assertTrue((job / f"{job.name}_fall.json").is_file())
+        (job / "FERTIG").touch()
+        self.assertEqual(aktion("override")[2]["message"]["code"], "msg.case_recipe.run_finished_unchanged")
+
     def test_laufuebersicht_und_lernpfadgrafik_englisch(self):
         self.job("oberflaeche")
         job = self.sp.k.jobs / "oberflaeche" / "oberflaeche_fall.json"
@@ -1761,8 +1783,9 @@ class ProfilAPI(unittest.TestCase):
           if(rezeptPlan.fall===vorlage.fall||rezeptPlan.rezept.laufkennzeichnung.zweck!=='GUI-Fragestellung')throw Error('GUI hat keine neue Fassung gespeichert');
           const unveraendert=await api('/api/fall/rezept?fall='+vorlage.fall);if(unveraendert.sha256!==vorlage.sha256)throw Error('Vorlage verändert');
           await fallKartenAktion('baum');if(Z.szenario==='ist'||werkzeug!=='baum')throw Error('Geführte Baumaktion legt keine eigene Idee an');
-          if(!['falleinstellen','lernpfadstart','lernvorschau','lernprofil','schulhoflernpfad','palmexperte'].every(id=>$(id).closest('.kopfwerkzeuge')))
+          if(!['falleinstellen','lernpfadstart','palmexperte'].every(id=>$(id).closest('.kopfwerkzeuge')))
             throw Error('Fallplanung, Lernpfade und Expertenhäkchen gehören in die obere Werkzeugzeile');
+          if(!$('schulhoflernpfad').closest('#modellbaureiter')||$('lernprofilbox'))throw Error('Schulhof-Lernpfad oder Admin-Vorschau falsch eingeordnet');
           if(!['standort','projektneu','szenario','s_szenario','s_massnahmen','karte'].every(id=>$(id).closest('.links')))
             throw Error('Auswahl, Szenarien und Maßnahmen gehören zur Untersuchungsfläche');
           if(!$('s_massnahmen').closest('details').open)throw Error('Geführte Kartenaktion zeigt das Werkzeug nicht');
@@ -1775,13 +1798,12 @@ class ProfilAPI(unittest.TestCase):
           await post('/api/admin/anmelden',{passwort:'nur_test'});KCProfil._setzen(await api('/api/profil'));KCProfil.anwenden();
           $('simulation-logs').click();if($('s_protokoll').hidden||!$('simulation-planung').hidden)throw Error('Log-Untertab nicht bedienbar');
           $('simulation-planen').click();if(!$('s_protokoll').hidden||$('simulation-planung').hidden)throw Error('Planung nach Logs nicht wiederhergestellt');
-          await lernprofileLaden();if($('lernprofilbox').hidden)throw Error('Admin-Lernpfadvorschau fehlt');
           const vorVorschau=await api('/api/admin/profile'),profilVorVorschau=KCProfil.aktuell().profil;
-          $('lernprofil').value='bachelor_modellieren_2026';await fallFormularOeffnen(null,true);
+          await lernpfadVorschauOeffnen('bachelor_modellieren_2026');
           const preview=document.getElementById('fallformular');if(preview.dataset.vorschau!=='true'||preview.matches(':modal')||!preview.querySelector('.ff-vorschauhinweis'))throw Error('Kursvorschau nicht schwebend oder nicht gekennzeichnet');
           preview.querySelector('nav button:nth-child(3)').click();if(preview.querySelector('#ff-aktion-baum')||preview.querySelector('#ff-aktion-rechteck'))throw Error('Vorschau erlaubt Kartenänderungen');
           if(KCProfil.aktuell().profil!==profilVorVorschau||(await api('/api/admin/profile')).revision!==vorVorschau.revision)throw Error('Vorschau verändert Profilkonfiguration');
-          preview.querySelector('#ff-schliessen').click();$('lernprofil').value='';
+          preview.querySelector('#ff-schliessen').click();
           document.body.dataset.test='PASS';
         }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
         kind_test = """<script>(async()=>{try{
@@ -1812,7 +1834,8 @@ class ProfilAPI(unittest.TestCase):
           for(let i=0;i<100&&!Z;i++)await new Promise(r=>setTimeout(r,30));
           if(!Z)throw Error('Beispielort fehlt');
           const profil=KCProfil.aktuell().profil;if(!profil.darstellung.assistent.lernmodus)throw Error('Kursprofil fehlt');
-          await lernprofileLaden();if(!$('lernprofilbox').hidden)throw Error('Admin-Vorschau für normalen Kurszugang sichtbar');
+          await lernpfadVorschauOeffnen('bachelor_modellieren_2026');
+          if(document.getElementById('fallformular'))throw Error('Admin-Vorschau für normalen Kurszugang geöffnet');
           if($('lernpfadstart').hidden)throw Error('Lernpfad für Zugang ohne Rechenrechte versteckt');$('lernpfadstart').click();
           for(let i=0;i<100&&!document.getElementById('fallformular');i++)await new Promise(r=>setTimeout(r,20));const ff=document.getElementById('fallformular');
           if(!ff?.open||!ff.dataset.lernpfad||ff.matches(':modal'))throw Error('Lernpfad nicht schwebend');
@@ -1855,7 +1878,7 @@ class ProfilAPI(unittest.TestCase):
           for(let i=0;i<100&&!document.getElementById('fallformular');i++)await new Promise(r=>setTimeout(r,20));
           const ff=document.getElementById('fallformular');if(!ff?.open||ff.dataset.vorschau!=='true'||ff.matches(':modal'))throw Error('Direktlink öffnet kein schwebendes Vorschaufenster');
           if(!document.querySelector('.mitte').classList.contains('zu'))throw Error('Vorschau öffnet zusätzlich Simulation');
-          if($('lernprofil').value!=='bachelor_modellieren_2026'||!ff.textContent.includes('Admin-Vorschau'))throw Error('Falscher Vorschaupfad');
+          if(!ff.textContent.includes('bachelor_modellieren_2026')||!ff.textContent.includes('Admin-Vorschau'))throw Error('Falscher Vorschaupfad');
           if((await api('/api/admin/profile')).revision!==vorher.revision)throw Error('Direktvorschau verändert Profile');
           document.body.dataset.test='PASS';
         }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
