@@ -21,6 +21,8 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- Wassertemperatur: Statt PALMs stiller Vorgabe 9,85 °C gilt ohne Messung, Meteo-Profil oder Standortwert eine Annahme nach Jahreszeit (Winter 4, Frühjahr 9,85, Sommer 19, Herbst 14,43 °C). Der Simulationsassistent zeigt das Feld sichtbar und belegt es damit vor; der Fallbericht nennt Wert und Quelle. [Fallbau, Prüfbogen H](docs/i18n/sprachmodul-2b-fallbau.md)
+
 - OpenData protokolliert Abrufstatus je Ebene und blockiert die Projektanlage bei nachweislich unvollständigen oder fehlgeschlagenen Pflichtabrufen. Der Projektbeleg zeigt gerasterte Kernmaße und Standardbeläge. Die Herkunftskarte kennzeichnet Szenariozuweisungen. [OpenData-Abruf und Nachkartierung](docs/opendata-abruf.md)
 - Landesabrufe laufen bei übertragenen Daten oder dokumentierten Verarbeitungsschritten weiter. Der Webserver beendet den Abruf bei Stillstand und zeigt die betroffene Datenebene.
 - Der OpenData-Dialog zeigt Aktivität sowie Quelle und empfangene Datenmenge der letzten HTTP-Antwort.

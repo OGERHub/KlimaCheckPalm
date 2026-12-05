@@ -2396,6 +2396,7 @@ def rezept_liste(standort: str):
 
 @app.get("/api/fall/formular")
 def fallformular():
+    from klimacheck_core.antrieb import JAHRESZEIT, WASSER_JAHRESZEIT_C
     from klimacheck_core.fallrezept import VORGABEN
     from klimacheck_core.palm_parameter import BODENTIEFEN_M, FELDER
     p = profile.AKTUELL.get()
@@ -2404,7 +2405,8 @@ def fallformular():
     return dict(vorgaben={**VORGABEN, **{k:v for k,v in werte.items() if k in VORGABEN}},
                 veraenderbar=list(VORGABEN) if frei is None else frei,
                 wetter_bearbeiten=profile.hat(p,"wetter_bearbeiten"),rechnen=profile.hat(p,"rechnen"),
-                palm_parameter=FELDER, palm_bodentiefen_m=BODENTIEFEN_M, palm_bearbeiten=palm_bearbeiten(p))
+                palm_parameter=FELDER, palm_bodentiefen_m=BODENTIEFEN_M, palm_bearbeiten=palm_bearbeiten(p),
+                wasser_annahme_c={m: WASSER_JAHRESZEIT_C[j] for m, j in JAHRESZEIT.items()})
 
 
 def palm_bearbeiten(p):

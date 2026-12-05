@@ -214,3 +214,16 @@ zeichengenau neu erzeugt, keiner abweichend.
 5. Fassadengrün: Parameter `floor` mit `ground`, `upper` (Runde 8).
 6. Sammelmeldungen: Befunde einzeln in der gewählten Sprache gerendert, lesbar als Liste ausgegeben.
 7. Detailtiefe: Lokale Pfade bleiben ausschließlich im Serverprotokoll. Die gesamte HTTP-Antwort bleibt frei davon.
+
+## H. Wassertemperatur (`fall_bauen.py`, 05.12.2026)
+
+Festlegung des Projektleiters 05.12.2026: nie stillschweigend PALMs Vorgabe 283 K (9,85 °C) für jeden Wasserkörper.
+Reihenfolge: Eingabe im Assistenten bzw. `--wasser-temperatur`, Messreihe (Tagesmittel `wasser_c`), Meteo-Profil
+`wasser_t`, Standortwert `wasser_t`, sonst Annahme nach meteorologischer Jahreszeit des Datums
+(`klimacheck_core.antrieb.wasser_annahme`): Winter 4 °C, Frühjahr 9,85 °C (PALM-Vorgabe), Sommer 19 °C, Herbst
+(19 − 9,85)/2 + 9,85 = 14,43 °C. Der Assistent zeigt das Feld „Wassertemperatur“ sichtbar und belegt es mit diesem
+Wert vor (nicht bei Messreihen). Der Fallbericht hält Wert und Quelle fest (`bericht.wasser.quelle`: `vorgabe`,
+`messreihe`, `meteo_profil`, `standort`, `annahme_<jahreszeit>`). Ableitung aus dem Wetterprofil (Stufe B) offen.
+
+Kein neuer Meldungstext: Mit der Jahreszeitenannahme gibt es immer einen Wert; die frühere Abbruchmeldung
+(fester deutscher Text in `fall_bauen.py`) entfällt.

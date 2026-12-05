@@ -205,6 +205,23 @@ def reihe_laden(pfad) -> Reihe:
                  wasser=arr("wasser_c") if all("wasser_c" in s for s in st) else None, quelle=str(pfad))
 
 
+# Wassertemperatur ohne Messung, Meteo-Profil oder Standortwert (Festlegung Projektleiter 05.12.2026): Annahme
+# nach meteorologischer Jahreszeit statt PALMs stiller Vorgabe 283 K für jeden Wasserkörper. Herbst liegt in der
+# Mitte zwischen Frühjahr (PALM-Vorgabe) und Sommer. Die Annahme ist Einstiegswert im Assistenten und Rückfall im
+# Fallbau; Fallbericht und Rezept halten Wert und Quelle fest.
+PALM_WASSER_C = 283.0 - 273.15
+WASSER_JAHRESZEIT_C = {"winter": 4.0, "fruehjahr": round(PALM_WASSER_C, 2), "sommer": 19.0,
+                       "herbst": round((19.0 - PALM_WASSER_C) / 2 + PALM_WASSER_C, 2)}
+JAHRESZEIT = {12: "winter", 1: "winter", 2: "winter", 3: "fruehjahr", 4: "fruehjahr", 5: "fruehjahr",
+              6: "sommer", 7: "sommer", 8: "sommer", 9: "herbst", 10: "herbst", 11: "herbst"}
+
+
+def wasser_annahme(monat: int) -> tuple[float, str]:
+    """Angenommene Wassertemperatur (°C) und Jahreszeit für einen Monat (1–12)."""
+    j = JAHRESZEIT[int(monat)]
+    return WASSER_JAHRESZEIT_C[j], j
+
+
 def wasser_tagesmittel(r: Reihe, tag, utc_versatz: int) -> float | None:
     """Mittel der gemessenen Wassertemperatur über den Ortstag (°C), sonst None."""
     if r.wasser is None:

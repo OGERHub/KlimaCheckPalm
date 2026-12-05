@@ -18,7 +18,8 @@ vollständige Befehl steht im batch.log. Zwei Quellen für die Szene:
 
 Antrieb: Meteo-Profil (--antrieb, sonst heißer Tag) oder gemessene Reihe (--antrieb-reihe, dazu
 <fall>_strahlung.json für strahlung_einfuegen.py). Wasser braucht eine Temperatur (--wasser-temperatur,
-Messreihe, Meteo-Profil wasser_t oder Standortwert wasser_t im Paket).
+Messreihe, Meteo-Profil wasser_t, Standortwert wasser_t im Paket, sonst Annahme nach Jahreszeit:
+klimacheck_core.antrieb.wasser_annahme).
 
 In beiden Fällen: homogene Puffer (kurzer Rasen) nach Windrichtung, Punktzahl je
 Richtung auf ein Vielfaches von 8, und in einen neuen PALM-Job-Ordner:
@@ -54,7 +55,7 @@ from netCDF4 import Dataset
 from pyproj import Transformer
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "core"))
-from klimacheck_core.antrieb import (ANTRIEB_FELDER, SimpleForcing, les_fenster, reihe_als_simple, reihe_laden, wasser_tagesmittel,  # noqa: E402
+from klimacheck_core.antrieb import (ANTRIEB_FELDER, SimpleForcing, les_fenster, reihe_als_simple, reihe_laden, wasser_annahme, wasser_tagesmittel,  # noqa: E402
                                      strahlung_reihe, synthetic_yaml, synthetic_yaml_reihe)
 from klimacheck_core.palm_treiber import gruendach_meldung, rauigkeit_meldung  # noqa: E402
 from klimacheck_core.meldungen import Meldung, prozesszeile  # noqa: E402
@@ -183,7 +184,8 @@ def paket_laden(ordner: str, kontext_m: float = 0.0):
 
 
 def paket_static(s, ziel: str, richtung: float, luv: float, lee: float, seite: float,
-                 origin_time: str, dz: float = 1.0, ring: dict | None = None, wasser_t: float | None = None):
+                 origin_time: str, dz: float = 1.0, ring: dict | None = None, wasser_t: float | None = None,
+                 wasser_quelle: str | None = None):
     """Standort puffern und als Static Driver schreiben (core.palm_treiber)."""
     from klimacheck_core.palm_treiber import pids_felder, schreibe_static
     from klimacheck_core.standort import lade_katalog
@@ -210,12 +212,10 @@ def paket_static(s, ziel: str, richtung: float, luv: float, lee: float, seite: f
         erg["felder"], dz, {t: ", ".join(sorted(set(n))) for t, n in namen.items()})
     from klimacheck_core.palm_treiber import wasserzellen, wassertemperatur_setzen
     if wasserzellen(erg["felder"]):
-        if wasser_t is None:
-            raise SystemExit("Das Paket hat Wasserflächen, aber keine Wassertemperatur: PALM nähme 283,0 K "
-                             "(9,85 °C) für jeden water_type. --wasser-temperatur angeben, im Meteo-Profil "
-                             "wasser_t setzen oder eine Messreihe mit Wassertemperatur (wasser_c) verwenden.")
+        if wasser_t is None:                           # main setzt immer mindestens die Jahreszeitenannahme
+            raise ValueError("Wassertemperatur fehlt")
         n = wassertemperatur_setzen(erg["felder"], wasser_t)
-        erg["bericht"]["wasser"] = {"zellen": n, "temperatur_c": round(wasser_t, 2)}
+        erg["bericht"]["wasser"] = {"zellen": n, "temperatur_c": round(wasser_t, 2), "quelle": wasser_quelle}
     lon, lat = Transformer.from_crs(f"EPSG:{sp.epsg}", "EPSG:4326", always_xy=True).transform(sp.x0, sp.y0)
     erg["meta"].update(origin_lat=float(lat), origin_lon=float(lon))
     schreibe_static(ziel, erg, origin_time)
@@ -468,7 +468,8 @@ def _entwurf(argv):
     ap.add_argument("--antrieb", help="JSON mit SimpleForcing-Feldern (Meteo-Profil); sonst heißer Tag")
     ap.add_argument("--wasser-temperatur", type=float, metavar="GRAD_C",
                     help="Wassertemperatur der Wasserflächen (°C); sonst aus der Messreihe (Tagesmittel wasser_c) "
-                         "oder dem Meteo-Profil (wasser_t). Pflicht, wenn das Paket Wasser hat")
+                         "oder dem Meteo-Profil (wasser_t) oder dem Standortwert; sonst Annahme nach Jahreszeit "
+                         "(Winter 4, Frühjahr 9,85, Sommer 19, Herbst 14,43 °C)")
     ap.add_argument("--antrieb-reihe", metavar="PROTOKOLL",
                     help="gemessener Antrieb: <name>_protokoll.json aus antrieb_bauen.py (stündlich T, rH, Wind, "
                          "Druck, optional Strahlung); LES-Profile aus der Reihe, Strahlung extern; statt --antrieb")
@@ -638,16 +639,19 @@ def main(argv=None) -> dict:
         domain_export = dict(datei=domain_datei.name, sha256=fallrezept.sha256(domain_datei))
     ziel = str(job / "INPUT" / f"{a.fall}_static")
     if a.paket:
-        wasser = a.wasser_temperatur
+        wasser, quelle = a.wasser_temperatur, "vorgabe"
         if wasser is None and reihe is not None:
-            wasser = wasser_tagesmittel(reihe, tag.date(), a.utc_versatz)
+            wasser, quelle = wasser_tagesmittel(reihe, tag.date(), a.utc_versatz), "messreihe"
         if wasser is None:
-            wasser = wasser_aus_antrieb(a.antrieb)
+            wasser, quelle = wasser_aus_antrieb(a.antrieb), "meteo_profil"
         if wasser is None and kopf.get("wasser_t") is not None:   # Standortwert (Standortrezept wasser_t)
-            wasser = float(kopf["wasser_t"])
+            wasser, quelle = float(kopf["wasser_t"]), "standort"
+        if wasser is None:                        # Annahme nach Jahreszeit statt stiller PALM-Vorgabe
+            wasser, jahreszeit = wasser_annahme(tag.month)
+            quelle = f"annahme_{jahreszeit}"
         nx, ny, dx, kern, info, lat, lon = paket_static(szene, ziel, f.richtung, luv, lee, seite,
                                                         origin + " +00", dz=gitter["dz"], ring=ring,
-                                                        wasser_t=wasser)
+                                                        wasser_t=wasser, wasser_quelle=quelle if wasser is not None else None)
     else:
         nx, ny, dx, kern, info, lat, lon = puffer_static(a.quelle, ziel, f.richtung, luv, lee, seite)
     np.save(job / f"{a.fall}_kern.npy", kern)

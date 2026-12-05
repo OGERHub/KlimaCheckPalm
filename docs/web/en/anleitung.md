@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: eaa3a4fdfe2f29d28b35a655ab84ea32d1fa4ebf279ad6162b84c8bb2479e177 -->
+<!-- source-sha256: de6b9e6dd129adef092257dc55df0f3c832162226bad458b351d5f49778c723b -->
 
 English edition of the [German manual](../de/anleitung.md) updated 5 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -482,7 +482,7 @@ construction. A mixed layer grows above a standard morning profile. Its height i
 | Wind at 10 m | 2 m/s | Wind speed at 10 m. Zero means calm conditions. LES at zero wind has yet to be checked. |
 | From ° | 180 | Direction from which the wind blows (180 = south, 90 = east, decision of 11 November 2026) |
 | z0 | 0.1 m | Roughness length for the wind profile |
-| Water °C | blank | Temperature of water surfaces. A blank field uses the site value `wasser_t` from the base model. Measured forcing uses the daily mean of the series. |
+| Water °C | blank | Temperature of water surfaces. A blank field uses the site value `wasser_t` from the base model. Measured forcing uses the daily mean of the series. Otherwise a seasonal assumption applies (winter 4, spring 9.85, summer 19, autumn 14.43 °C). The simulation assistant pre-fills its “Water temperature” field with this assumption; your own values take precedence. |
 
 The `heisser_tag` profile is fixed. To save your own profile, edit the fields, enter a name and choose
 **Save as profile**. The file is `$KC_DATEN/gemeinsam/klima/meteo/<name>.json`. PALM uses clear-sky radiation.

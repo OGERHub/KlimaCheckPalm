@@ -14,6 +14,13 @@ from klimacheck_core.antrieb import (SimpleForcing, linearer_tagesgang,  # noqa:
 class Tagesgang(unittest.TestCase):
     """Sollwerte aus den ENVI-met-Dialogen (Bildschirmfotos des Projektleiters, 2026-11-11)."""
 
+    def test_wasser_annahme_nach_jahreszeit(self):
+        from klimacheck_core.antrieb import wasser_annahme
+        self.assertEqual(wasser_annahme(1), (4.0, "winter"))
+        self.assertEqual(wasser_annahme(4), (9.85, "fruehjahr"))
+        self.assertEqual(wasser_annahme(7), (19.0, "sommer"))
+        self.assertEqual(wasser_annahme(10), (14.43, "herbst"))
+
     def test_heisser_tag_temperatur(self):
         t = linearer_tagesgang(21, 5, 35, 16)
         for h, soll in [(0, 26.38), (4, 22.08), (5, 21.00), (6, 22.27), (10, 27.36),

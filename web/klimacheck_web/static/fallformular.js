@@ -407,10 +407,18 @@ globalThis.KCFallformular=(()=>{
   const basis=el('div',undefined,'ff-felder'),extra=el('details'),ex=el('div',undefined,'ff-felder');extra.append(el('summary',(globalThis.kcD??String)('Weitere Recheneinstellungen')),ex);details.push(extra);panels.rechnung.append(basis,extra);
   const auswahl=el('fieldset'),auswahlTitel=el('legend'),auswahlText=el('p'),auswahlUmfang=el('p',undefined,'hint');
   auswahl.append(auswahlTitel);panels.rechnung.prepend(auswahl);
-  const primary=['tag','sonne_ab','von','bis'];for(const [key,schema] of Object.entries(FELDER)){
+  const primary=['tag','sonne_ab','von','bis','wasser_temperatur'];for(const [key,schema] of Object.entries(FELDER)){
    const fest=!meta.veraenderbar.includes(key)||(d?.rezept.eingaben.antrieb_reihe&&['tag','wind_min'].includes(key));controls[key]=feld(key==='modus'?auswahl:primary.includes(key)?basis:ex,key,feldschema(key,schema,cfg),r[key],fest);
   }
   const palm=palmFelder(panels.rechnung,meta,r.palm||{});
+  // Wassertemperatur: Einstiegswert nach Jahreszeit des Datums (Festlegung 05.12.2026; Winter 4, Frühjahr PALM 9,85,
+  // Sommer 19, Herbst dazwischen °C, meta.wasser_annahme_c). Mit Messreihe misst die Reihe; eigene Eingaben bleiben.
+  const wasserFest=!meta.veraenderbar.includes('wasser_temperatur');let wasserEigen=r.wasser_temperatur!=null;
+  const wasserVorschlag=()=>{const w=controls.wasser_temperatur;if(!w||wasserFest||wasserEigen)return;
+   if(String(weather.value).startsWith('reihe:')){w.setzen(null);return}
+   const v=(meta.wasser_annahme_c||{})[Number(String(controls.tag?.input.value||'').slice(5,7))];if(v!=null)w.setzen(v)};
+  if(controls.wasser_temperatur)controls.wasser_temperatur.input.addEventListener('input',()=>{wasserEigen=true});
+  controls.tag?.input.addEventListener('change',wasserVorschlag);weather.addEventListener('change',wasserVorschlag);wasserVorschlag();
   auswahl.append(auswahlText,auswahlUmfang);
   function rechenartZeigen(){
    const modell=controls.modus.lesen(),rans=modell==='rans';
