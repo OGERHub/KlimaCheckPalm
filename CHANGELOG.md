@@ -38,6 +38,7 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 - Die Bodentypenkarte zeigt die Klassen über der Oberfläche, markiert Szenariozuweisungen und schreibt Typnummern in ausreichend große Rasterzellen.
 - Belag und Bodenprofil bieten Rechteck, Polygon und Kreis im Formmenü.
 - Bei entsprechender Profilfreigabe sind **PALM-Baum** und **PALM-Baum entfernen** direkt unter **Maßnahmen** sichtbar.
+- **Unterricht vorbereiten** bündelt Kursprofile, Lernschritte und Zugänge. **Mikroklima auf der Spur** führt über Herkunft, Sensorlagen und Fallplanung in den Vergleich von Beobachtungen und PALM-Ausgaben.
 - Die Admin-Pipeline kann lokale Warteschlangeneinträge pausieren, fortsetzen, verschieben und entfernen. Für gebaute oder eingereihte Fälle ist ein protokollierter Start ohne CPU-/RAM-Prüfung möglich.
 - Tagesgangdifferenzen setzen kompatible Kerngitter voraus. Externe Strahlung setzt denselben UTC-Ursprung wie der Dynamic Driver voraus.
 

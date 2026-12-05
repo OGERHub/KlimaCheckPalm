@@ -1,5 +1,14 @@
 # STATE – Stand der Umsetzung
 
+## Unterricht und Beobachtungen (05.12.2026)
+
+Im Branch `unterricht-mikroklima` bündelt **Unterricht vorbereiten** Projekt,
+Arbeitsablauf, Lernpfad und Kurszugänge. Der Lernpfad **Mikroklima auf der Spur**
+führt am Beispiel HumF vom Sensorprotokoll über das Fallrezept zum Vergleich.
+Der CSV-Import ist projektgebunden. Vergleichbare Temperaturwerte werden an
+gespeicherten Modellzellen und auf der NetCDF-UTC-Zeitachse gegenübergestellt.
+[Unterrichtsprofile](docs/web/de/unterrichtsprofile.md#unterricht-vorbereiten)
+
 ## OpenData und fachliche Vergleichsprüfungen (05.12.2026)
 
 Arbeitsfassung auf Basis `4c222d5` vor den SoftwareX-Referenzläufen. Der OpenData-Import
@@ -22,7 +31,10 @@ verwendet Fortschrittsmeldungen zu übertragenen Bytes und Verarbeitungsschritte
 Der spätere NRW-Live-Import mit Stillstandsüberwachung war erfolgreich. Beide Landesadapter
 können jetzt DGM1 für den Kern samt Rand übernehmen. Der NHN-Bezug ist bis zum Static Driver
 mit geprüften Testdaten nachgewiesen. Der NRW-Browserimport `helios2` enthielt DGM1 und
-den NHN-Bezug im Paket. Die hessische DGM1-Live-Abnahme steht aus.
+den NHN-Bezug im Paket. Für HumF bestätigte die Prüfung am 05.12.2026 auf
+DGM-Codebasis `1ec50f8` die Abrufprüfsummen und den NHN-Bezug bis zum temporär
+erzeugten Static Driver. Die hessische DGM1-Live-Abnahme steht aus. Ein eigenes
+DOM-Raster wird im automatischen Modellbau noch nicht importiert.
 Der NRW-Adapter fragt im Kölner Suchraum optional das amtliche Baumkataster ab.
 Beim Live-Import `helios2` lag das Abruffenster südlich des vom Dienst gemeldeten Gebiets.
 Die Quelle antwortete mit null Treffern. Der Beleg unterscheidet solche Ausschnitte jetzt als

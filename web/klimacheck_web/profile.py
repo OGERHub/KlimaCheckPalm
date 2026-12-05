@@ -205,11 +205,18 @@ def assistent_pruefen(a):
 
 def pruefe(d):
     """Strenges Schema; unbekannte Schlüssel und nicht endliche Zahlen ablehnen."""
-    _objekt(d, ("version", "aktiv", "profile") + (("lernpfade",) if isinstance(d, dict) and "lernpfade" in d else ()), "Konfiguration")
+    extra = tuple(k for k in ("lernpfade", "kursleitungen") if isinstance(d, dict) and k in d)
+    _objekt(d, ("version", "aktiv", "profile") + extra, "Konfiguration")
     if type(d["version"]) is not int or d["version"] != 1 or not isinstance(d["profile"], dict) or not d["profile"]:
         raise Strukturfehler("version = 1 und mindestens ein Profil nötig")
     if not isinstance(d["aktiv"], str) or d["aktiv"] not in d["profile"]:
         raise Meldung("msg.teaching_profile.active_missing", "Aktives Profil fehlt")
+    leitungen = d.get("kursleitungen", {})
+    if not isinstance(leitungen, dict) or any(
+        k == d["aktiv"] or k not in d["profile"] or not isinstance(v, str) or not re.fullmatch(r"[a-f0-9]{32}", v)
+        for k, v in leitungen.items()
+    ):
+        raise Strukturfehler("Kursleitung braucht ein separates Profil und eine feste Zugangskennung")
     try:
         pfade = lernpfade.vorlagen() | lernpfade.pruefen(d.get("lernpfade", {}))
     except ValueError as e:
@@ -546,6 +553,8 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d):
         ("GET", "/api/projekt/modellpaket"): "exportieren",
         ("POST", "/api/modell/export"): "exportieren",
         ("POST", "/api/lauf/log/oeffnen"): "diagnose"}
+    if pfad in ("/api/unterricht", "/api/unterricht/beobachtungen"):
+        return  # Die Endpunkte begrenzen Schreibzugriff auf ausdrücklich zugewiesene Kurse.
     lesen_post = {"/api/antrieb/vorschau", "/api/ergebnis/reihe", "/api/ergebnis/bilanz", "/api/ergebnis/tiefe"}
     recht = erlaubt.get((methode, pfad))
     if recht and not hat(p, recht):

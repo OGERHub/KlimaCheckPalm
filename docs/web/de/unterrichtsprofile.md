@@ -14,6 +14,73 @@ Anmeldelinks können `/anmelden#token=TOKEN` verwenden. Bei persönlichen Zugän
 wird das Token übernommen; die Hinweisbestätigung bleibt erforderlich.
 Details: [Direktlink](netzbetrieb.md#direktlink-zur-anmeldung).
 
+## Unterricht vorbereiten
+
+**Admin → Unterricht vorbereiten** bündelt Projekt, Arbeitsablauf, Lernpfad
+und bestehende Zugänge. Lege ein Kursprofil an oder öffne einen vorhandenen Kurs.
+Wähle die Vorlage **Mikroklima auf der Spur** und das Projekt **HumF**. Wenn
+HumF im Katalog steht, setzt **HumF-Beispiel einrichten** beides voraus.
+Für einen Versuch ohne eigene atmosphärische Rechnung kann die Gruppe
+vorhandene Ergebnisse auswerten. Der Haken **Fälle planen und rechnen** gibt
+die Fallplanung frei, soweit der Projektzugriff des Lernzugangs dies erlaubt.
+
+Unter **Aktionen je Lernschritt** kannst du für diesen Kurs einzelne Knöpfe ausblenden.
+**Lernschritte prüfen** nennt offene Voraussetzungen je Aktion, etwa eine fehlende
+Baumvorlage, eine gesperrte Fallplanung oder fehlende Beobachtungen. Die Prüfung
+berücksichtigt den bereits eingeräumten Projektzugang und prüft ein zugeordnetes
+Laufpaar. Arbeitsaufträge bleiben redaktionell zu prüfen. Nach dem Speichern öffnet **Lernpfad-Vorschau** den Pfad im Admin-Modus.
+**Ansicht als Lernzugang** öffnet die schreibgeschützte Sicht des zugewiesenen Kontos.
+Lernende öffnen den Kurs mit ihrem eigenen Login über **Lernpfad öffnen**.
+
+Die Kursleitung wird im Zugangsmodell 2 pro Kursprofil ausdrücklich ausgewählt.
+Sie sieht **Unterricht vorbereiten** in der normalen Oberfläche und kann ihre
+zugewiesenen Kurse pflegen. Sie kann weder das Kursprojekt wechseln noch
+Zugänge zuweisen oder die vom Volladmin freigegebenen Werkzeuge und Rechenrechte
+erweitern. Beiden Rollen steht die Beobachtungsansicht offen. Die Kursleitung
+kann Beobachtungen für die von ihr betreuten sichtbaren Kursprojekte importieren.
+
+### Mikroklima auf der Spur
+
+Die fünf Schritte verbinden Frage, Sensorprotokoll, Fallrezept, Vergleich und
+Erklärung. Als Übung produziert **Messung und Modell → Beispielreihe übernehmen**
+eine ausdrücklich synthetische Reihe an zwei freien Modellzellen des gewählten
+Projekts. Für den Ist-Fall wird ein Lauf mit passendem Datum und Zeitfenster
+gebaut oder bereitgestellt. Mit demselben Ablauf untersucht die Gruppe anschließend
+die Praktikumsdaten. Der Vergleich mit synthetischen Daten demonstriert die
+Arbeitsweise.
+
+**Beobachtungen importieren** nutzt UTF-8-CSV mit der Kopfzeile
+`sensor,lon_deg,lat_deg,height_m,quantity,unit,time,interval_s,value`.
+Koordinaten stehen in WGS84, die Höhe in Metern über Grund und die Einheit
+als `degC`. `tsurf` bezeichnet Oberflächentemperatur. Dafür steht `height_m`
+auf null und die Herkunft beschreibt die Zieloberfläche. `ta2m` bezeichnet
+Lufttemperatur; ein Modellvergleich ist für zwei Meter über Grund möglich.
+`time` ist ein ISO-Zeitstempel mit Offset, bei Mittelwerten das Ende des
+Fensters. `interval_s` ist dessen Dauer in Sekunden, null für Momentanwerte.
+Sensorposition und Messhöhe bleiben je Sensor-ID gleich. Roh-CSV, Quelle,
+Nutzungsfreigabe, Erhalt und Aufbereitung stehen mit SHA‑256 unter
+`KC_DATEN/projekte/<projekt>/beobachtungen/<kennung>/`.
+
+Beim Vergleich werden die Koordinaten ins gespeicherte Kerngitter projiziert.
+Die NetCDF-Zeitachse bestimmt die absolute Modellzeit. Innerhalb des ausdrücklich
+gewählten Zeitversatzes wird der nächste Zeitstempel mit derselben Mittelungsdauer
+verwendet. Die Tabelle zeigt beide Zeitstempel, ihren Abstand, Beobachtung und
+Modellwert sowie Modell minus Beobachtung. Die Feldgrößen sind
+Oberflächentemperatur und die vorhandene 2-m-Ausgabe einer LES.
+Die Beobachtungen sind ein eigener Datenbestand. Gemessene Wetterreihen für den
+[Modellantrieb](anleitung.md#7-wetter-meteo-profil) werden weiterhin beim Wetter gewählt.
+
+Die Standortzeichnung zeigt einen erfundenen Campus und wurde mit dem
+eingebauten ImageGen erstellt. Die drei Fachdiagramme zeigen Sensorbezug,
+UTC-Umrechnung und einen synthetischen Vergleich. Sie sind mit
+[dem Diagrammskript](../../../scripts/lernpfad_mikroklima_bilder.py) reproduzierbar.
+
+<details><summary>Bildprompt der Standortzeichnung</summary>
+
+> Use case: scientific-educational. Asset type: wide landscape spot illustration for a university microclimate field-practical lesson. Draw an imagined central-European campus courtyard from a slightly elevated three-quarter view. Low brick or neutral stone buildings frame a paved walking area beside a planted verge and a mature leafy tree. Indicate the sunlit paving with a warm wash and a clear soft tree shadow over part of the vegetation. Two small inconspicuous field instruments on thin tripods stand well apart, one over the pavement and one by the green area; use visually plausible white stacked-plate radiation shields. Restrained architectural fieldbook illustration, fine ink lines and watercolor, paper off-white background, muted spruce green, mineral grey and terracotta, clear silhouettes readable at small size. Keep the two locations and contrast easy to see. This is a generic illustrative site, never a factual depiction of HumF. No writing, labels, logos, symbols, axes, numbers, arrows, unrealistic large instruments, or people.
+
+</details>
+
 ## Eigenen Lernpfad zusammenstellen
 
 Unter [**Admin → Lernpfade**](#eigenständige-lernpfade) eigene Inhalte anlegen,
