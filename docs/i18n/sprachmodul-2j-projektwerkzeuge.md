@@ -135,3 +135,14 @@ Die englischen Werkzeugbeschreibungen für `mof_laubstreu.py` und `ressourcen_st
 1. `--help`-Texte (argparse) von `projekt.py`, `faelle_entfernen.py`, `klimacheck_web.batch` und
    `klimacheck_web.warteschlange`: auch über das Sprachmodul, oder deutsch lassen?
 2. Fehlt `KC_SPRACHE` in der Umgebungsdatei, gilt Deutsch. Soll `install/04_klimacheck.sh` die Variable anlegen?
+
+## E. Protokollsicherung (`scripts/protokolle_sichern.py`, 05.12.2026; Englisch maschinell, Durchsicht offen)
+
+| Schlüssel | Parameter | Deutsch | Englisch (maschinell) | OK? |
+|---|---|---|---|---|
+| `cli.sessions.copy` | `source`, `target` | sichere {source} → {target} | backing up {source} → {target} | |
+| `cli.sessions.help` | – | KI-Sitzungsprotokolle sichern und nach Projekt ordnen: KlimaCheck nach ai-logs/klimacheck, übrige nach ai-logs/others/<Projektordner>; kopiert nur, löscht und überschreibt nie | Back up AI session logs sorted by project: KlimaCheck to ai-logs/klimacheck, others to ai-logs/others/<project folder>; only copies, never deletes or overwrites | |
+| `cli.sessions.help_source` | – | weiterer Ordner mit Protokollen (mehrfach möglich) | additional directory with logs (repeatable) | |
+| `cli.sessions.help_target` | – | Zielordner (Vorgabe ~/dev/ai-logs) | Target directory (default ~/dev/ai-logs) | |
+| `cli.sessions.summary` | `new`, `target`, `unchanged`, `versions` | {new} neu, {versions} neue Fassungen, {unchanged} unverändert; Ziel {target} | {new} new, {versions} new versions, {unchanged} unchanged; target {target} | |
+| `cli.sessions.would_copy` | `source`, `target` | würde sichern {source} → {target} | would back up {source} → {target} | |

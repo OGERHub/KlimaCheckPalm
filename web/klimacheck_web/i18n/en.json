@@ -3305,5 +3305,11 @@
  "ui.palm.parameter.soil_temperature_c": "Initial soil temperature profile",
  "ui.palm.parameter.soil_moisture": "Initial soil moisture profile",
  "ui.palm.parameter.deep_soil_temperature_c": "Temperature at the lower soil boundary",
- "ui.palm.parameter.canopy_drag": "Plant canopy drag coefficient"
+ "ui.palm.parameter.canopy_drag": "Plant canopy drag coefficient",
+ "cli.sessions.help": "Back up AI session logs sorted by project: KlimaCheck to ai-logs/klimacheck, others to ai-logs/others/<project folder>; only copies, never deletes or overwrites",
+ "cli.sessions.help_target": "Target directory (default ~/dev/ai-logs)",
+ "cli.sessions.help_source": "additional directory with logs (repeatable)",
+ "cli.sessions.copy": "backing up {source} → {target}",
+ "cli.sessions.would_copy": "would back up {source} → {target}",
+ "cli.sessions.summary": "{new} new, {versions} new versions, {unchanged} unchanged; target {target}"
 }

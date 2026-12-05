@@ -3305,5 +3305,11 @@
  "ui.palm.parameter.soil_temperature_c": "Anfangsprofil der Bodentemperatur",
  "ui.palm.parameter.soil_moisture": "Anfangsprofil der Bodenfeuchte",
  "ui.palm.parameter.deep_soil_temperature_c": "Temperatur an der unteren Bodenrandbedingung",
- "ui.palm.parameter.canopy_drag": "Widerstandsbeiwert der Kronen"
+ "ui.palm.parameter.canopy_drag": "Widerstandsbeiwert der Kronen",
+ "cli.sessions.help": "KI-Sitzungsprotokolle sichern und nach Projekt ordnen: KlimaCheck nach ai-logs/klimacheck, übrige nach ai-logs/others/<Projektordner>; kopiert nur, löscht und überschreibt nie",
+ "cli.sessions.help_target": "Zielordner (Vorgabe ~/dev/ai-logs)",
+ "cli.sessions.help_source": "weiterer Ordner mit Protokollen (mehrfach möglich)",
+ "cli.sessions.copy": "sichere {source} → {target}",
+ "cli.sessions.would_copy": "würde sichern {source} → {target}",
+ "cli.sessions.summary": "{new} neu, {versions} neue Fassungen, {unchanged} unverändert; Ziel {target}"
 }
