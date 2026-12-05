@@ -463,14 +463,19 @@ Ein passender Modelllageplan lässt sich über **Overlay wählen** als GeoTIFF h
 Nur Standorte im Datenordner (`projekte/<p>/`) haben Pläne. Passpunkte im Browser setzen geht nicht; dafür
 bleibt QGIS das Werkzeug.
 
-### Schatten und Sonnenstunden (sofort, ohne Simulation)
+### Planungsschatten und Sonnenstunden (sofort, ohne Simulation)
 
-Unter „Ansicht“ → „Sonne und Schatten“ zeigt die Bearbeitungskarte den Schattenwurf des
-aktuellen Bearbeitungsstands, ohne PALM-Lauf:
+Unter „Ansicht“ → „Planungsschatten“ zeigt die Bearbeitungskarte den Schattenwurf des
+aktuellen Bearbeitungsstands, ohne PALM-Lauf. Das ist eine eigene geometrische Vorschau zum
+Planen, kein Ergebnis: PALM rechnet Strahlung und Verschattung im Lauf selbst.
 
 - **Schattenwurf zur Uhrzeit:** Uhrzeit mit dem Schieber wählen oder **Abspielen** für den
   Tagesgang. Dunkel ist Schatten; Gebäude schatten ganz ab, Kronen teilweise nach ihrer
   Blattdichte. Der Pfeil oben rechts zeigt zur Sonne, die Legende nennt Höhe und Richtung.
+  Jedes Bild wird gerechnet, bis es fertig ist; neben der Uhr steht „rechnet …“ und, falls das
+  gezeigte Bild zu einer anderen Uhrzeit gehört, dessen Uhrzeit. Abspielen geht erst nach dem
+  fertigen Bild weiter und überspringt die Nachtstunden. Fertige Bilder hält der Server vor, bis
+  sich der Bearbeitungsstand ändert.
 - **Sonnenstunden am Tag:** Stunden direkter Sonne je Zelle am Tag aus „Simulation“.
 
 Jede Maßnahme (Baum, Hecke, PALM-Baum) ändert den Schatten sofort. Verfahren: Strahl je Zelle zur
@@ -920,7 +925,13 @@ geladen. Die Auswahl der Gruppen bleibt beim Wechsel von Uhrzeit oder Lauf erhal
 Unter **PALM-Originalfelder** können freigegebene Felder einzeln gewählt werden,
 sobald der Lauf sie als NetCDF-Ausgabe bereitstellt. Die Karte verwendet die
 gespeicherte Einheit und lädt nur das ausgewählte Feld zur eingestellten Uhrzeit.
-Über „Ansicht“ lässt sich eine übliche Ergebnisgröße auch auf der Karte des Untersuchungsgebiets anzeigen.
+Die **Ergebniskarte** oben rechts zeigt eine Größe groß und vollständig; die Auswahlliste enthält alle für Lauf und
+Profil erlaubten Größen. Der Knopf **Groß** an einer kleinen Karte öffnet diese Größe dort. Mit **Karten koppeln**
+zeigt ein Kreis in der Karte links und in der Ergebniskarte dieselbe Stelle, umgerechnet über die Lage.
+**Werte an der Zelle** listet beim Überfahren das Modell an dieser Stelle und alle geladenen Ergebnisgrößen;
+**Alle Größen laden** lädt die übrigen nach, **Kopieren** legt die Tabelle in die Zwischenablage. Die Panels der
+rechten Spalte lassen sich am Griff ⠿ oder mit ↑/↓ umordnen; **Standardreihenfolge** stellt die Anordnung wieder
+her. Die Karte des Untersuchungsgebiets links zeigt nur noch das Modell (Material, Schatten, Bodenprofile …).
 
 ### Werte in Karten und Schnitten ablesen
 

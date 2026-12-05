@@ -1426,7 +1426,9 @@
  "ui.map.radius_m": "Radius m",
  "ui.map.roof": "Roof",
  "ui.map.shade": "Shade (full from buildings, partial from tree crowns)",
- "ui.map.shade_scope": "Clear sky. Only geometry within the displayed area is included. Buildings outside this area do not cast shadows here.",
+ "ui.map.shade_scope": "Planning shade from KlimaCheck's own geometry, not from PALM. Clear sky. Only geometry within the displayed area is included. Buildings outside this area do not cast shadows here.",
+ "ui.map.shade_computing": "computing …",
+ "ui.map.shade_shown": "image {time}",
  "ui.map.shape": "Shape",
  "ui.map.site_canvas": "Editable map of the study area",
  "ui.map.study_area": "Study area",
@@ -1452,7 +1454,7 @@
  "ui.map.sun_below": "Sun below the horizon",
  "ui.map.sun_direction": "Sun {elevation}° above the horizon from {direction} ({azimuth}°)",
  "ui.map.sun_hours": "{hours} h of direct sunlight on {date}",
- "ui.map.sun_shade": "Sun and shade (instant, no simulation)",
+ "ui.map.sun_shade": "Planning shade (instant, own geometry, not PALM)",
  "ui.map.tree": "Tree",
  "ui.map.tree_catalog_unavailable": "palm_csd unavailable",
  "ui.map.tree_cells": "Tree cells",
@@ -3335,5 +3337,7 @@
  "ui.panels.move_up": "Move up",
  "ui.panels.move_down": "Move down",
  "ui.panels.reset_order": "Default order",
- "ui.panels.reset_order_title": "Arrange the panels in the default order again"
+ "ui.panels.reset_order_title": "Arrange the panels in the default order again",
+ "ui.page.help_buttons": "Help buttons",
+ "ui.page.help_buttons_title": "Shows or hides the explanation buttons (i) everywhere"
 }

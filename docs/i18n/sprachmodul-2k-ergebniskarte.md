@@ -52,3 +52,21 @@ Die kopierte Tabelle (TSV) verwendet dieselben Spaltenköpfe in der Oberflächen
 | `ui.panels.move_down` | Nach unten | Move down | |
 | `ui.panels.reset_order` | Standardreihenfolge | Default order | |
 | `ui.panels.reset_order_title` | Panels wieder in der Standardreihenfolge anordnen | Arrange the panels in the default order again | |
+
+## E. Hilfeknöpfe
+
+| Schlüssel | Deutsch | Englisch (maschinell) | OK? |
+|---|---|---|---|
+| `ui.page.help_buttons` | Hilfeknöpfe | Help buttons | |
+| `ui.page.help_buttons_title` | Blendet die Erklärknöpfe (i) überall ein oder aus | Shows or hides the explanation buttons (i) everywhere | |
+
+## F. Planungsschatten (eigene Geometrie, getrennt vom PALM-Schatten)
+
+Der Schatten in der Modellieransicht ist eine eigene geometrische Vorschau (`core/klimacheck_core/schatten.py`), kein PALM-Ergebnis. Er wird deshalb als Planungsschatten bezeichnet. Geänderte Texte sind mit „geändert“ markiert.
+
+| Schlüssel | Deutsch | Englisch (maschinell) | OK? |
+|---|---|---|---|
+| `ui.map.sun_shade` (geändert) | Planungsschatten (sofort, eigene Geometrie, kein PALM) | Planning shade (instant, own geometry, not PALM) | |
+| `ui.map.shade_scope` (geändert) | Planungsschatten aus eigener Geometrie, nicht aus PALM. Nur Geometrie im gezeigten Gebiet, Himmel wolkenlos; Gebäude außerhalb werfen hier keinen Schatten. | Planning shade from KlimaCheck's own geometry, not from PALM. Clear sky. Only geometry within the displayed area is included. Buildings outside this area do not cast shadows here. | |
+| `ui.map.shade_shown` | Bild {time} | image {time} | |
+| `ui.map.shade_computing` | rechnet … | computing … | |

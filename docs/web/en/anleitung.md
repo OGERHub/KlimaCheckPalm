@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: de6b9e6dd129adef092257dc55df0f3c832162226bad458b351d5f49778c723b -->
+<!-- source-sha256: 2df63d9545654b50840530705c323a040a074a073f827e41f8cf1197235840c8 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 5 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -449,13 +449,17 @@ Use **Choose overlay** to upload and display a GeoTIFF plan aligned with the mod
 
 Plan overlays are available for sites in the data directory (`projekte/<p>/`). Place control points in QGIS.
 
-### Shade and sun hours (instant, without running a simulation)
+### Planning shade and sun hours (instant, without running a simulation)
 
-In **View** → **Sun and shade**, the editing map shows shade for the current scenario without running PALM.
+In **View** → **Planning shade**, the editing map shows shade for the current scenario without running PALM.
+This is KlimaCheck's own geometric preview for planning, not a result. PALM computes radiation and shading itself during a run.
 
 - **Shadow cast at selected time.** Move the time slider, or use **Play** to see the daily cycle. Darker
   colours show shade. Buildings cast full shade. Tree crowns cast partial shade according to leaf area
   density. The arrow at top right points towards the sun. The legend gives its elevation and direction.
+  Each image is computed until it is finished. Next to the clock, “computing …” appears, and if the image shown
+  belongs to another time, that time is given. **Play** moves on only after the finished image and skips the night
+  hours. The server keeps finished images until the scenario changes.
 - **Sun hours over the day.** Shows the hours of direct sunlight in each cell on the date selected under **Simulation**.
 
 Interventions such as trees, hedges and PALM trees change the shade immediately. Each cell casts a ray towards
@@ -868,7 +872,13 @@ subject to the profile's permissions. Expand a group below them, such as **Air**
 **Mean** selects 30-minute averages or instantaneous values where available.
 Open **Original PALM fields** to select one field at a time when the run has NetCDF output
 and your profile permits access. The map uses the stored unit and loads the selected field
-for the current output time. Use **View** to show a standard result on the study area map.
+for the current output time. The **result map** at the top right shows one quantity large and complete; its list contains every quantity
+allowed for the run and profile. The **Large** button on a small map opens that quantity there. With **Link maps**,
+a circle marks the same location in the map on the left and in the result map, converted by location. **Values at
+the cell** lists the model at that location and all loaded result quantities while you move the pointer; **Load all
+quantities** loads the rest, **Copy** puts the table on the clipboard. The panels in the right column can be
+reordered with the ⠿ handle or ↑/↓; **Default order** restores the arrangement. The study area map on the left now
+shows only the model (material, shade, soil profiles …).
 
 ### Reading values on maps and sections
 

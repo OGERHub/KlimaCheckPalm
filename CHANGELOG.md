@@ -8,6 +8,11 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.1.0 – öffentliche Fassung in Vorbereitung
 
+- Planungsschatten getrennt vom PALM-Schatten benannt. Er rechnet jedes Bild zu Ende, zeigt dessen
+  Uhrzeit, spielt erst nach dem fertigen Bild weiter und überspringt die Nachtstunden; der Server hält
+  Hindernisse und fertige Bilder je Bearbeitungsstand vor.
+- Neue Fallrezepte geben `rtm_rad_inswdir_up` aus (direkte Sonne auf Boden und Dächer) als Grundlage
+  für den PALM-Schatten in den Ergebnissen.
 - Zusätzliche Funktionen der Veröffentlichungskopie in die Entwicklung übernommen:
   Projektarchivierung ohne Datenlöschung und sprachabhängige Betreiberhinweise.
 - Synthetisches Installationsbeispiel und Rauchtest unabhängig von lokalen

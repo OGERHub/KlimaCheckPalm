@@ -1426,7 +1426,9 @@
  "ui.map.radius_m": "Radius m",
  "ui.map.roof": "Dach",
  "ui.map.shade": "Schatten (Gebäude ganz, Kronen teilweise)",
- "ui.map.shade_scope": "Nur Geometrie im gezeigten Gebiet, Himmel wolkenlos; Gebäude außerhalb werfen hier keinen Schatten.",
+ "ui.map.shade_scope": "Planungsschatten aus eigener Geometrie, nicht aus PALM. Nur Geometrie im gezeigten Gebiet, Himmel wolkenlos; Gebäude außerhalb werfen hier keinen Schatten.",
+ "ui.map.shade_computing": "rechnet …",
+ "ui.map.shade_shown": "Bild {time}",
  "ui.map.shape": "Form",
  "ui.map.site_canvas": "Bearbeitbare Karte des Untersuchungsgebiets",
  "ui.map.study_area": "Untersuchungsgebiet",
@@ -1452,7 +1454,7 @@
  "ui.map.sun_below": "Sonne unter dem Horizont",
  "ui.map.sun_direction": "Sonne {elevation}° hoch aus {direction} ({azimuth}°)",
  "ui.map.sun_hours": "{hours} h direkte Sonne am {date}",
- "ui.map.sun_shade": "Sonne und Schatten (sofort, ohne Simulation)",
+ "ui.map.sun_shade": "Planungsschatten (sofort, eigene Geometrie, kein PALM)",
  "ui.map.tree": "Baum",
  "ui.map.tree_catalog_unavailable": "palm_csd nicht verfügbar",
  "ui.map.tree_cells": "Baumzellen",
@@ -3335,5 +3337,7 @@
  "ui.panels.move_up": "Nach oben",
  "ui.panels.move_down": "Nach unten",
  "ui.panels.reset_order": "Standardreihenfolge",
- "ui.panels.reset_order_title": "Panels wieder in der Standardreihenfolge anordnen"
+ "ui.panels.reset_order_title": "Panels wieder in der Standardreihenfolge anordnen",
+ "ui.page.help_buttons": "Hilfeknöpfe",
+ "ui.page.help_buttons_title": "Blendet die Erklärknöpfe (i) überall ein oder aus"
 }

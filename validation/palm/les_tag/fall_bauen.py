@@ -261,7 +261,10 @@ P3D = """&initialization_parameters
                           'bio_mrt*_xy_av', 'bio_utci*_xy_av',
                           'theta_2m*_xy', 'ta_2m*_xy', 'qv_2m*_xy', 'wspeed_10m*_xy',
                           'theta_2m*_xy_av', 'ta_2m*_xy_av', 'qv_2m*_xy_av', 'wspeed_10m*_xy_av',
-                          't_soil',
+                          'rtm_rad_inswdir_up', 't_soil',
+    ! PALM-Schatten: direkte Sonne auf nach oben zeigende Flaechen (Boden, Daecher), W/m2, 3D-Ausgabe
+    ! auf der Flaechenhoehe (radiation_model_mod.f90: radiation_check_data_output, directional,
+    ! Suffix '_up' aus dirname; radiation_data_output_3d). Grundlage des PALM-Schattens im Web.
     ! Bodentemperatur nach Tiefe: 3D-Ausgabe 't_soil' auf den Bodenschichten (Gitter zs_3d = -zs, nur
     ! LSM-Flaechen, Fuellwert sonst; land_surface_model_mod.f90 Z. 5451-5470, data_output_3d.f90
     ! Z. 688-696, netcdf_interface_mod.f90 Z. 1558). Klein: 8 Schichten je Saeule.
@@ -338,7 +341,9 @@ P3D_PROFILE = """! {profilhinweis}
     data_output         = 'theta_xy', 'q_xy', 'u_xy', 'v_xy',
                           'tsurf*_xy', 'shf*_xy', 'qsws*_xy', 'rad_net*_xy', 'ghf*_xy',
                           'theta_2m*_xy', 'ta_2m*_xy', 'qv_2m*_xy', 'wspeed_10m*_xy',
-                          'rtm_mrt', 't_soil',
+                          'rtm_mrt', 'rtm_rad_inswdir_up', 't_soil',
+    ! rtm_rad_inswdir_up: direkte Sonne auf Boden und Daecher (W/m2) fuer den PALM-Schatten;
+    ! nz_do3d reicht bis knapp ueber die hoechste Oberflaeche, Daecher sind also enthalten.
     nz_do3d             = {nzdo3d},
  /
  &radiation_parameters

@@ -2891,22 +2891,59 @@ def schnitt_feld(fall: str, groesse: str, normal: str, position: float, zeit_s: 
     return _fehler(lesen)
 
 
+# Planungsschatten: Hindernisse je Bearbeitungsstand und fertige Bilder zwischenspeichern. Der Stand ist
+# das geladene Standortpaket (dasselbe Objekt, solange sich das Paket nicht ändert) plus die Maßnahmen
+# des Szenarios; ändert sich eins davon, wird neu gerechnet.
+_SCHATTEN_SPERRE = threading.Lock()
+_SCHATTEN_STAND: dict = {}                 # (standort, szenario) -> (paketobjekt, massnahmen_json, s, felder)
+_SCHATTEN_BILDER: dict = {}                # (standort, szenario, massnahmen_json, art, tag, uhr) -> (Kopf, float32-Feld)
+_SCHATTEN_BILDER_MAX = 200                 # Liebig 329 × 162: rund 0,2 MB je Bild
+
+
+def _schatten_stand(standort: str, szenario: str):
+    from klimacheck_core import schatten as sch
+    paket, _ = sp.standort(standort)
+    mass = json.dumps(sp.szenario(standort, szenario)["massnahmen"], sort_keys=True, ensure_ascii=False)
+    with _SCHATTEN_SPERRE:
+        alt = _SCHATTEN_STAND.get((standort, szenario))
+    if alt is not None and alt[0] is paket and alt[1] == mass:
+        return alt[1], alt[2], alt[3]
+    s, _ = sp.angewendet(standort, szenario)
+    felder = sch.hindernisse(s, sp.katalog)
+    with _SCHATTEN_SPERRE:
+        _SCHATTEN_STAND[(standort, szenario)] = (paket, mass, s, felder)
+    return mass, s, felder
+
+
 @app.get("/api/schatten")
 def schatten(standort: str, szenario: str = "ist", tag: str = "2026-07-20", uhr: float = 15.0,
              sonnenstunden: bool = False):
-    """Geometrischer Schattenwurf des Bearbeitungsstands (core/klimacheck_core/schatten.py), ohne PALM-Lauf."""
+    """Planungsschatten: geometrischer Schattenwurf des Bearbeitungsstands (core/klimacheck_core/schatten.py),
+    ohne PALM-Lauf. Hindernisse und fertige Bilder werden je Bearbeitungsstand zwischengespeichert."""
     def rechnen():
         from datetime import date
         from klimacheck_core import schatten as sch
         d = date.fromisoformat(tag)
-        s, _ = sp.angewendet(standort, szenario)
-        if sonnenstunden:
-            return {"art": "sonnenstunden", "tag": tag, "feld": _json(sch.sonnenstunden(s, sp.katalog, d), 1)}
-        if not 0 <= uhr <= 24:
+        if not sonnenstunden and not 0 <= uhr <= 24:
             raise Meldung("msg.common.out_of_range", "Uhrzeit 0 bis 24", field="shade.local_time_h", min=0, max=24)
-        e, a = sch.sonne(s, d, uhr)
-        return {"art": "schatten", "tag": tag, "uhr": uhr, "sonnenhoehe": round(e, 1), "azimut": round(a, 1),
-                "feld": _json(sch.transmission(s, sp.katalog, e, a), 2)}
+        mass, s, felder = _schatten_stand(standort, szenario)
+        art = "sonnenstunden" if sonnenstunden else "schatten"
+        schluessel = (standort, szenario, mass, art, d.isoformat(), None if sonnenstunden else float(uhr))
+        with _SCHATTEN_SPERRE:
+            fertig = _SCHATTEN_BILDER.get(schluessel)
+        if fertig is None:
+            if sonnenstunden:
+                fertig = ({"art": art, "tag": tag}, sch.sonnenstunden(s, sp.katalog, d).astype(np.float32))
+            else:
+                e, a = sch.sonne(s, d, uhr)
+                fertig = ({"art": art, "tag": tag, "uhr": uhr, "sonnenhoehe": round(e, 1), "azimut": round(a, 1)},
+                          sch.transmission(s, sp.katalog, e, a, felder).astype(np.float32))
+            with _SCHATTEN_SPERRE:
+                if len(_SCHATTEN_BILDER) >= _SCHATTEN_BILDER_MAX:
+                    _SCHATTEN_BILDER.pop(next(iter(_SCHATTEN_BILDER)))
+                _SCHATTEN_BILDER[schluessel] = fertig
+        kopf, feld = fertig
+        return dict(kopf, feld=_json(feld, 1 if sonnenstunden else 2))
     return _fehler(rechnen)
 
 

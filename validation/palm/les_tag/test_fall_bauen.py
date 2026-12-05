@@ -203,6 +203,12 @@ class Oberflaechenmodus(unittest.TestCase):
         for teil in ("'rtm_mrt'", "mrt_nlevels          = 1", "{mrtlev}", "{nzdo3d}"):
             self.assertIn(teil, fb.P3D_PROFILE)
 
+    def test_palm_schatten_ausgabe(self):
+        """Beide Vorlagen geben die direkte Sonne auf Boden und Dächer aus (PALM-Schatten)."""
+        for vorlage in (fb.P3D, fb.P3D_PROFILE):
+            self.assertEqual(vorlage.count("'rtm_rad_inswdir_up'"), 1)
+            self.assertEqual(vorlage.count("'t_soil',"), 1)
+
     def test_ohne_krone_kein_pcm(self):
         """Externe Prüfung E9: ohne LAD > 0 bricht PALM mit PCM0013 ab, also Block entfernen."""
         with tempfile.TemporaryDirectory() as tmp:
