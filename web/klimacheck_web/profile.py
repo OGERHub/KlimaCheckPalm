@@ -556,7 +556,10 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d):
         ("POST", "/api/lauf/log/oeffnen"): "diagnose"}
     if pfad in ("/api/unterricht", "/api/unterricht/beobachtungen"):
         return  # Die Endpunkte begrenzen Schreibzugriff auf ausdrücklich zugewiesene Kurse.
-    lesen_post = {"/api/antrieb/vorschau", "/api/ergebnis/reihe", "/api/ergebnis/bilanz", "/api/ergebnis/tiefe"}
+    lesen_post = {"/api/antrieb/vorschau", "/api/ergebnis/reihe", "/api/ergebnis/bilanz", "/api/ergebnis/tiefe",
+                  "/api/lauf/vergleichsbericht"}
+    if methode == "POST" and pfad == "/api/lauf/vergleichsbericht" and not (hat(p, "rechnen") or hat(p, "exportieren")):
+        raise rechtmeldung("exportieren", f"Nicht freigegeben: {RECHTE['exportieren']}")
     recht = erlaubt.get((methode, pfad))
     if recht and not hat(p, recht):
         raise rechtmeldung(recht, f"Nicht freigegeben: {RECHTE[recht]}")

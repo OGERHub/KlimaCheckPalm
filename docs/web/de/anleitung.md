@@ -1072,8 +1072,10 @@ Fallrezept, sonst der zur Bauzeit gültige (aktuelles Paket oder erste `.sicheru
 „nicht mehr belegbar“. Für ältere Läufe schreibt `… -m klimacheck_web.bericht <fall>|alle --fassung2` eine zweite
 Fassung `<fall>_bericht_v2.*` daneben (die erste bleibt unverändert) und legt sie in die Ablage, falls der Lauf dort
 schon liegt. Der Knopf „Bericht“ zeigt dann die zweite Fassung.
-`… -m klimacheck_web.bericht <fall_ist> --vergleich <fall_soll>` schreibt den Vergleich **Ist − Soll** in
-`vergleich/` des Ist-Laufs. Positive Temperaturdifferenzen bedeuten Abkühlung im Soll. Die Tabelle zeigt
+`… -m klimacheck_web.bericht <basislauf> --vergleich <szenariolauf>` schreibt den Vergleich **Basislauf − Szenariolauf**
+(*Base run − Scenario run*) als `.de.html`, `.en.html`, `.json` und `.sha256` in `vergleich/` des Basislaufs; unter
+**Simulationen vergleichen** erzeugt und öffnet der Knopf **Vergleichsbericht** denselben Bericht für A und B direkt im Browser.
+Positive Temperaturdifferenzen bedeuten Abkühlung im Szenariolauf. Die Tabelle zeigt
 beide Ortszeiten je Ausgabeindex. Vor dem Vergleich werden Rasterform, gespeichertes Koordinatensystem und affine Transformation des Auswertekerns geprüft. Bei fehlendem oder abweichendem Raumbezug wird kein Vergleichsbericht geschrieben. Fälle mit Szenario haben ab 0.9.25 den Ordner `<fall>_szenario_paket/` (GeoPackage und GeoTIFF
 des Szenarios, [Auswertung](../../auswertung-konzept.md#1-szenario-paket-je-fall)).
 
@@ -1161,10 +1163,11 @@ Momentanwert; fehlt die Größe ganz, zeigt der Tagesgang die Simulation ohne Ve
 Die Oberfläche warnt, wenn Modus, Meteo-Profil oder h_max der beiden Fälle verschieden sind;
 dann enthält die Differenz mehr als die Wirkung der Maßnahmen.
 
-**Vorzeichen und Zeitpaare in Karte und Bericht sind verschieden.** Karten und Tagesgang zeigen
-Fall − Vergleich bzw. Variante − Basis: Ist die Basis der Ist-Zustand, erscheint eine Abkühlung durch die
-Maßnahme blau (negativ). Der Vergleichsbericht (`klimacheck_web.bericht … --vergleich`) rechnet dagegen
-**Ist − Soll** (DECISIONS 02.12.2026); dieselbe Abkühlung steht dort positiv. Karten paaren die Ausgaben
+**Vorzeichen und Zeitpaare in Karte und Bericht sind verschieden.** Unter **Maßnahmen vergleichen** zeigen die Karten
+Variante − Basis: Ist die Basis der Ausgangszustand, erscheint eine Abkühlung durch die
+Maßnahme blau (negativ). Der Vergleichsbericht (`klimacheck_web.bericht … --vergleich` bzw. der Knopf **Vergleichsbericht**
+unter **Simulationen vergleichen**, A − B) rechnet dagegen **Basislauf − Szenariolauf**;
+dieselbe Abkühlung steht dort positiv. Karten paaren die Ausgaben
 nach gleicher Ortszeit, der Bericht nach Ausgabeindex und nennt beide Ortszeiten. Bei Läufen mit gleichem
 Ausgabeplan ergeben beide Wege dieselben Paare.
 

@@ -8,6 +8,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
+- Vergleichsbericht zweisprachig und im Browser: `klimacheck_web.bericht <basis> --vergleich <szenario>` schreibt
+  **Basislauf − Szenariolauf** (*Base run − Scenario run*) als `.de.html`, `.en.html`, `.json` und `.sha256`
+  (ältere Berichte bleiben lesbar). Unter **Simulationen vergleichen** erzeugt und öffnet der Knopf
+  **Vergleichsbericht** den Bericht für A und B in der gewählten Oberflächensprache. [Vergleichsbericht](spec/vergleichsbericht.md)
 - Logs und Projektdateien in der Sprache des Laufs: Baulog (`fall_bauen.log`), Ablage, Import-Log und `HERKUNFT.md`
   des OpenData-Imports entstehen in der Oberflächensprache der Person, die startet; auch auf dem Rechenknoten.
 - Kommandozeile zweisprachig (`KC_SPRACHE` oder `--sprache`): `--help` und Meldungen von `fall_bauen.py`,
@@ -47,7 +51,7 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 - Die Admin-Pipeline kann lokale Warteschlangeneinträge pausieren, fortsetzen, verschieben und entfernen. Für gebaute oder eingereihte Fälle ist ein protokollierter Start ohne CPU-/RAM-Prüfung möglich.
 - Tagesgangdifferenzen setzen kompatible Kerngitter voraus. Externe Strahlung setzt denselben UTC-Ursprung wie der Dynamic Driver voraus.
 
-- Vergleichsberichte rechnen Ist − Soll. HTML und JSON nennen die Rollen und die Zeitzuordnung. Beide Ortszeiten stehen in der Tabelle.
+- Vergleichsberichte rechnen Basislauf − Szenariolauf (zuvor „Ist − Soll“). HTML und JSON nennen die Rollen und die Zeitzuordnung. Beide Ortszeiten stehen in der Tabelle.
 
 - In der lokalen Warteschlange sind Einreihen, Start und Abbruch gegeneinander gesperrt. Je Fall wird höchstens ein Auftrag eingereiht. Der Laufprozess beginnt erst, wenn der Abarbeiter seine PID und Startzeit gespeichert hat.
 

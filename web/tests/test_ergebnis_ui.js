@@ -28,6 +28,40 @@ function umgebung(aktiv='C'){
 }
 async function testen(){
  {
+  const felder={efall:{value:'basis'},svb:{value:'szenario'},svbericht:{disabled:false}};
+  const anfragen=[],meldungen=[],fenster={location:{},close(){this.geschlossen=true}};
+  let darfErzeugen=true,berichtVorhanden=true;
+  const c={$:id=>felder[id],URLSearchParams,KCSprache:{sprache:()=> 'en'},
+   seitentext:(k,text)=>text,meldung:text=>meldungen.push(text),window:{open:()=>fenster},
+   fetch:async (url,optionen)=>{
+    anfragen.push({url,optionen});
+    if(optionen?.method==='POST')return {ok:darfErzeugen,status:darfErzeugen?200:403};
+    return {ok:berichtVorhanden,json:async()=>({message:{text:'No comparison report is available yet.'}})};
+   }};
+  vm.createContext(c);
+  vm.runInContext(abschnitt('function sprachPfad(','async function meta('),c);
+  vm.runInContext(abschnitt("$('svbericht').onclick=",'// Auswahllisten:'),c);
+  const api='/api/lauf/vergleichsbericht';
+  const ziel=api+'?fall=basis&vergleich=szenario&sprache=en';
+  await felder.svbericht.onclick();
+  assert.equal(anfragen[0].url,api+'?sprache=en');
+  assert.deepEqual(JSON.parse(anfragen[0].optionen.body),{fall:'basis',vergleich:'szenario'});
+  assert.equal(fenster.location.href,ziel);
+  assert.equal(anfragen.length,1);
+
+  darfErzeugen=false;
+  fenster.location.href='';
+  await felder.svbericht.onclick();
+  assert.equal(anfragen.at(-1).url,ziel+'&datei=sha256');
+  assert.equal(fenster.location.href,ziel);
+
+  berichtVorhanden=false;
+  await felder.svbericht.onclick();
+  assert.equal(meldungen.at(-1),'No comparison report is available yet.');
+  assert.equal(fenster.geschlossen,true);
+  assert.equal(felder.svbericht.disabled,false);
+ }
+ {
   const requested=[],events={},saved=new Map([['kc_sprache','zz']]);
   const text={dataset:{i18n:'ui.login.submit'},textContent:'Anmelden'};
   const intro=locale=>JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n',locale+'.json'),'utf8'))['ui.login.intro'];

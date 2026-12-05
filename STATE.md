@@ -1,5 +1,15 @@
 # STATE – Stand der Umsetzung
 
+## Zweisprachiger Vergleichsbericht (06.12.2026)
+
+Auf `feat/vergleichsbericht-i18n` erzeugt die Kommandozeile den Bericht
+**Basislauf − Szenariolauf** auf Deutsch und Englisch aus denselben JSON-Daten.
+Unter **Simulationen vergleichen** öffnet die Schaltfläche **Vergleichsbericht**
+den Bericht für A und B in der gewählten Oberflächensprache. Lesezugänge können
+vorhandene Berichte öffnen. Der Abruf prüft das Manifest, ältere Berichte bleiben
+lesbar. Der Bericht paart nach Ausgabeindex und zeigt beide Modellortszeiten.
+[Vergleichsbericht](spec/vergleichsbericht.md)
+
 ## Unterricht und Beobachtungen (05.12.2026)
 
 Seit dem Zweig `unterricht-mikroklima` (in `main`) bündelt **Unterricht vorbereiten** Projekt,
@@ -192,7 +202,7 @@ und gezielte Wiederholungstests abgesichert.
 
 Die Karten-API prüft vor Zellendifferenzen die gespeicherten Kerngitter. Der API-Test mit synthetischen
 NetCDF-Ausgaben prüft gleich liegende, versetzte und gedrehte Gitter sowie abweichende oder fehlende
-Raumbezüge. Der Vergleichsbericht rechnet Ist − Soll, paart nach Ausgabeindex und zeigt beide Ortszeiten. In den Karten wählen Nutzende die Läufe interaktiv.
+Raumbezüge. In den Karten wählen Nutzende die Läufe interaktiv.
 
 Schemaversion 4 ergänzt die Laufmappe. Deutsch und Englisch entstehen beim Ablegen aus demselben JSON mit Paketstand, Wetterherkunft, Materialien und Ausgaben. Die vorhandenen Referenzläufe `kc_liebig_ist_3` und `kc_steinmuehle_ist_ofl_3` wurden erneut als Berichtspakete erzeugt und anhand ihrer Manifeste geprüft. [Laufmappe im Berichtsvertrag](spec/run-report.md#laufmappe) · [Referenzläufe](docs/i18n/roadmap-schicht-3.md#folge-ticket--laufmappe)
 

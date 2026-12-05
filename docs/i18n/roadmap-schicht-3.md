@@ -74,15 +74,16 @@ Die Erzeugung wurde ausgehend von `5658785` mit den Berichtserweiterungen an `kc
 
 ## 3. Vergleichsbericht
 
-Der Vergleichsbericht rechnet **Ist − Soll**. Im Aufruf
-`python -m klimacheck_web.bericht FALL_IST --vergleich FALL_SOLL` legt die Reihenfolge die Rollen fest.
-HTML und JSON weisen die Läufe und die Rechenrichtung aus. Ein positiver Temperaturunterschied bedeutet
-Abkühlung im Soll. Die Paarung erfolgt nach Ausgabeindex. Die Tabelle zeigt für jedes Paar beide Ortszeiten.
+Der Vergleichsbericht rechnet **Basislauf − Szenariolauf** (*Base run − Scenario run*). Im Aufruf
+`python -m klimacheck_web.bericht BASIS_LAUF --vergleich SZENARIO_LAUF` legt die Reihenfolge die Rollen fest.
+Beide HTML-Sprachfassungen und JSON weisen die Läufe und die Rechenrichtung aus. Ein positiver Temperaturunterschied bedeutet
+Abkühlung im Szenariolauf. Die Paarung erfolgt nach Ausgabeindex. Die Tabelle zeigt für jedes Paar beide Ortszeiten.
 Eine Aussage zur Maßnahmenwirkung setzt übereinstimmende Ausgabezeiten und Rechenbedingungen voraus.
 
-Neue Berichte heißen `<ist>__<soll>_ist_minus_soll.*` und liegen im Ordner `vergleich/` des Ist-Laufs.
-So bleibt eine bereits abgelegte Fassung im selben Jobordner abrufbar. Die JSON-Metadaten `comparison`
-enthalten Ist- und Soll-Lauf, Rechenrichtung und Art der Zeitpaarung. [Berichtsvergleich](../../web/klimacheck_web/bericht.py)
+Neue Berichte heißen `<basis>__<szenario>_vergleich.*` (`.de.html`, `.en.html`, `.json`, `.sha256`) und liegen im Ordner `vergleich/` des Basislaufs;
+ältere `*_ist_minus_soll.*`-Berichte bleiben im selben Ordner lesbar. Unter „Simulationen vergleichen“ stellt der Knopf
+**Vergleichsbericht** den Bericht für A (Basislauf) und B (Szenariolauf) bereit und öffnet ihn in der gewählten Oberflächensprache.
+Die JSON-Metadaten `comparison` enthalten `base_run`, `scenario_run`, `direction` (`base_minus_scenario`) und `time_pairing` (`output_index`). [Berichtsvergleich](../../web/klimacheck_web/bericht.py) · [Vertrag](../../spec/vergleichsbericht.md)
 
 In der Kartenansicht „Simulationen vergleichen“ können Nutzende A und B interaktiv auswählen. Die Anzeige
 verwendet A − B und paart nach Ortszeit. Die Karten-API prüft Rasterform, CRS und affine Transformation des

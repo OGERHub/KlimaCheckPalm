@@ -152,10 +152,12 @@ def v2_anfrage_pruefen(z, methode, pfad, q, d):
                                            max_locations=GAST_MAX_AUSWERTUNGSORTE)
     if methode in ("GET", "HEAD", "OPTIONS") or pfad in LESEN_POST or pfad == "/api/abmelden":
         return
-    if z.get("beobachter"):
+    if z.get("beobachter") or z.get("gast"):
         raise profile.Verbotenmeldung("msg.access.observer_read_only", "Dieser Zugang sieht alles, ändert aber nichts")
     if z.get("ansicht_als"):
         raise profile.Verbotenmeldung("msg.access.admin_view_read_only", "Admin-Ansicht als Zugang: nur lesend")
+    if pfad == "/api/lauf/vergleichsbericht":
+        return  # Sichtbarkeit beider Läufe prüft szenario_anfrage_pruefen.
     if pfad in ("/api/unterricht", "/api/unterricht/beobachtungen"):
         return  # Kursleitung wird für die konkrete Profil- bzw. Projektkennung geprüft.
     if pfad == "/api/arbeitsraum":
@@ -212,8 +214,11 @@ def konto_anfrage_pruefen(z, methode, pfad, q, d):
         raise profile.Verboten("Gemeinsame Standortpläne werden vom Admin gepflegt")
     if pfad == "/api/lauf/log/oeffnen":
         raise profile.Verbotenmeldung("msg.access.logs_download_only", "Protokolle bitte herunterladen")
+    if z.get("gast"):
+        raise profile.Verbotenmeldung("msg.access.observer_read_only", "Dieser Zugang sieht alles, ändert aber nichts")
     lesen = {"/api/antrieb/vorschau", "/api/ergebnis/reihe", "/api/ergebnis/bilanz",
-             "/api/ergebnis/tiefe", "/api/modell/export", "/api/export", "/api/lieferung/roh"}
+             "/api/ergebnis/tiefe", "/api/modell/export", "/api/export", "/api/lieferung/roh",
+             "/api/lauf/vergleichsbericht"}
     if (d.get("standort", q.get("standort")) in z["referenzen"] and pfad not in lesen):
         raise profile.Verboten("Referenz ist schreibgeschützt. Zuerst einen eigenen Arbeitsraum anlegen.")
 
@@ -311,7 +316,8 @@ def lauf_erlaubt(fall, schreiben=False, akteur=None, ordnung=None, grenzen=None)
 def szenario_anfrage_pruefen(grenzen, methode, pfad, q, d, akteur=None, ordnung=None):
     a = {**q, **d}
     lesen_post = {"/api/antrieb/vorschau", "/api/ergebnis/reihe", "/api/ergebnis/bilanz", "/api/ergebnis/tiefe",
-                  "/api/export", "/api/modell/export", "/api/lieferung/roh", "/api/lauf/log/oeffnen"}
+                  "/api/export", "/api/modell/export", "/api/lieferung/roh", "/api/lauf/log/oeffnen",
+                  "/api/lauf/vergleichsbericht"}
     schreiben = methode not in ("GET", "HEAD", "OPTIONS") and pfad not in lesen_post
     quelle_lesen = pfad in ("/api/fall", "/api/fall/vorbereiten", "/api/berechnen", "/api/fall/formular")
     def pruefen(sid, sz, edit=False):
@@ -547,7 +553,7 @@ async def zugang_pruefen(request: Request, call_next):
         gast_auswertung = zuordnung and zuordnung.get("gast") and (
             pfad.startswith("/api/ergebnis") or pfad in (
                 "/api/zustand", "/api/plan/bild", "/api/plan/luftbild", "/api/antrieb/vorschau",
-                "/api/projekt/quellobjekte", "/api/projekt/kartenkontext",
+                "/api/projekt/quellobjekte", "/api/projekt/kartenkontext", "/api/lauf/vergleichsbericht",
             )
         )
         if gast_auswertung and not GAST_AUSWERTUNGEN.acquire(blocking=False):
@@ -2615,6 +2621,32 @@ def lauf_notiz(fall: str):
 def lauf_notiz_schreiben(q: LaufNotiz):
     """Notiz zum Lauf (laufnotiz.py); Schreibrecht wie beim Lauf selbst (szenario_anfrage_pruefen)."""
     return _fehler(lambda: sp.lauf_notiz_schreiben(q.fall, q.text, q.zweck, q.tags))
+
+
+class VergleichsberichtAnfrage(BaseModel):
+    model_config = {"extra": "forbid"}
+    fall: str
+    vergleich: str
+
+
+@app.post("/api/lauf/vergleichsbericht")
+def vergleichsbericht_erzeugen(q: VergleichsberichtAnfrage):
+    """Zweisprachigen Vergleichsbericht (Basislauf − Szenariolauf) bei Bedarf einmalig erzeugen."""
+    return _fehler(lambda: sp.vergleichsbericht_erzeugen(q.fall, q.vergleich))
+
+
+@app.get("/api/lauf/vergleichsbericht")
+def vergleichsbericht_abrufen(fall: str, vergleich: str, request: Request, sprache: str | None = None,
+                              datei: Literal["html", "json", "sha256"] = "html"):
+    """Gespeicherter Vergleichsbericht (DE/EN oder älterer HTML-Vergleichsbericht)."""
+    code = _sprache_aus_cookie(request) if sprache is None else _gepruefte_sprache(sprache)
+    pfad = _fehler(lambda: sp.vergleichsbericht_datei(fall, vergleich, sprache=code, datei=datei))
+    kopf = {"Cache-Control": "no-store"}
+    if datei == "html":
+        kopf["Content-Language"] = "en" if pfad.name.endswith(".en.html") else "de"
+        return FileResponse(pfad, media_type="text/html; charset=utf-8", headers=kopf)
+    return FileResponse(pfad, filename=pfad.name, headers=kopf,
+                        media_type="application/json" if datei == "json" else "text/plain")
 
 
 @app.get("/api/lauf/bericht")

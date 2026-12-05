@@ -327,6 +327,55 @@ class Speicher:
                       f"Zu {fall} gibt es noch keinen Bericht; er entsteht beim Ablegen nach dem Lauf",
                       case_id=fall)
 
+    def _vergleichsbericht_dateien(self, job_a: Path, fall_a: str, fall_b: str) -> dict[str, Path] | None:
+        from . import bericht as br
+        from .ablegen import ziel_ordner
+
+        archiv = ziel_ordner(self.k.daten, job_a, fall_a)
+        ordner = (job_a / "vergleich", archiv / "vergleich") if archiv.resolve().is_relative_to(
+            self.k.daten.resolve()) else (job_a / "vergleich",)
+        for pfad in ordner:
+            dateien = br.pruefe_vergleichsbericht(pfad, fall_a, fall_b)
+            if dateien is not None:
+                return dateien
+        return None
+
+    def vergleichsbericht_datei(self, fall: str, vergleich: str, *, sprache: str = "de", datei: str = "html") -> Path:
+        fall_a, fall_b = self._fall(fall), self._fall(vergleich)
+        dateien = self._vergleichsbericht_dateien(self.k.jobs / fall_a, fall_a, fall_b)
+        if dateien is not None:
+            if datei == "html":
+                return dateien.get(f"{sprache}.html") or dateien.get("de.html") or dateien["html"]
+            return dateien[datei]
+        raise Meldung("msg.run.comparison_report_not_yet_created",
+                      f"Für {fall_a} und {fall_b} liegt noch kein Vergleichsbericht vor.",
+                      base_run=fall_a, scenario_run=fall_b)
+
+    def vergleichsbericht_erzeugen(self, fall: str, vergleich: str) -> dict:
+        from . import bericht as br
+
+        fall_a, fall_b = self._fall(fall), self._fall(vergleich)
+        job_a, job_b = self.k.jobs / fall_a, self.k.jobs / fall_b
+        with self._sperre:
+            dateien = self._vergleichsbericht_dateien(job_a, fall_a, fall_b)
+            if dateien is None:
+                try:
+                    br.vergleich(job_a, fall_a, job_b, fall_b)
+                except FileExistsError:
+                    # Der CLI-Aufruf oder ein anderer Serverprozess kann gleichzeitig veröffentlichen.
+                    dateien = self._vergleichsbericht_dateien(job_a, fall_a, fall_b)
+                    if dateien is None:
+                        raise
+                else:
+                    self.protokolliere("vergleichsbericht", fall=fall_a, vergleich=fall_b)
+                    dateien = self._vergleichsbericht_dateien(job_a, fall_a, fall_b)
+                    if dateien is None:
+                        raise Meldung("msg.run.comparison_report_not_yet_created",
+                                      f"Für {fall_a} und {fall_b} liegt noch kein Vergleichsbericht vor.",
+                                      base_run=fall_a, scenario_run=fall_b)
+        sprachen = [s for s in ("de", "en") if f"{s}.html" in dateien] or ["de"]
+        return {"fall": fall_a, "vergleich": fall_b, "vorhanden": True, "sprachen": sprachen}
+
     # Ablage (docs/ablage.md): projekte/<id>/ zuerst, sonst die alte Ablage pakete/<id>, szenarien/<id>
     @property
     def daten(self) -> Path:

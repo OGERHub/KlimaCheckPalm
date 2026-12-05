@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 40f16bb4f0996a9494f2011e8237b8055cc8aeab859cb8c5fed03df9caf9f34a -->
+<!-- source-sha256: c25ba12c31afc2aa08035e55f652e71f28e372e48f6d3c5e60104078906cdb16 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 5 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -1013,9 +1013,11 @@ case recipe checksum, or the package valid at build time (the current package or
 For earlier runs, `… -m klimacheck_web.bericht <fall>|alle --fassung2` writes a second edition,
 `<fall>_bericht_v2.*`, alongside the first and copies it to the archive if the run is already there.
 The **Report** button then shows the second edition.
-`… -m klimacheck_web.bericht <baseline_case> --vergleich <plan_case>` writes the **baseline minus plan**
-comparison to `vergleich/` in the baseline job directory. Positive temperature differences indicate
-cooling in the plan. The table shows both local times for each output index. The comparison checks array shape, the stored coordinate reference system and the affine transformation of the evaluation core. A missing or mismatched spatial reference prevents the comparison report from being written. Cases with a scenario have a `<fall>_szenario_paket/` directory from
+`… -m klimacheck_web.bericht <base_run> --vergleich <scenario_run>` writes the **Base run − Scenario run**
+comparison as `.de.html`, `.en.html`, `.json` and `.sha256` to `vergleich/` in the base run's job directory; under
+**Compare simulations**, the **Comparison report** button generates and opens the same report for A and B in the browser.
+Positive temperature differences indicate
+cooling in the scenario run. The table shows both local times for each output index. The comparison checks array shape, the stored coordinate reference system and the affine transformation of the evaluation core. A missing or mismatched spatial reference prevents the comparison report from being written. Cases with a scenario have a `<fall>_szenario_paket/` directory from
 0.9.25, with GeoPackage and GeoTIFF files for the scenario.
 See [Analysis](../../auswertung-konzept.md#1-szenario-paket-je-fall).
 
@@ -1105,10 +1107,11 @@ its instantaneous value. If the quantity is absent, the daily cycle shows the se
 with a note. The interface warns when the cases differ in mode, weather profile or h_max. Then the
 difference reflects these factors as well as the intervention.
 
-**Signs and time pairs differ between map and report.** Maps and the daily cycle show case − comparison
-or variant − baseline. If the baseline is the current state, cooling from the intervention appears blue
-(negative). The comparison report (`klimacheck_web.bericht … --vergleich`) computes **baseline minus plan**
-instead (DECISIONS, 2 December 2026), so the same cooling is positive there. Maps pair outputs by the same
+**Signs and time pairs differ between map and report.** Under **Compare interventions**, maps show
+variant − baseline: if the baseline is the initial state, cooling from the intervention appears blue
+(negative). The comparison report (`klimacheck_web.bericht … --vergleich`, or the **Comparison report** button
+under **Compare simulations**, A − B) computes **Base run − Scenario run**
+instead, so the same cooling is positive there. Maps pair outputs by the same
 local time, the report pairs them by output index and lists both local times. Runs with the same output
 schedule give the same pairs either way.
 

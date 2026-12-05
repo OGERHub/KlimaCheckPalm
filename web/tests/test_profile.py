@@ -263,6 +263,64 @@ class ProfilAPI(unittest.TestCase):
             self.assertEqual(payload["message"]["params"], {"case_id": "unfertig"})
             self.assertTrue(payload["message"]["text"].startswith(visible))
 
+    def test_vergleichsbericht_zweisprachig_und_rechte(self):
+        import numpy as np
+        from netCDF4 import Dataset
+
+        for name, kelvin in (("basis", 303.0), ("variante", 300.5)):
+            j = self.job(name)
+            kopf = j / f"{name}_fall.json"
+            kopf.write_text(json.dumps({**json.loads(kopf.read_text()), "dx_m": 1.0, "modus": "les", "zeit_null_ortszeit": 9}))
+            np.save(j / f"{name}_kern.npy", np.ones((2, 3), bool))
+            (j / "INPUT").mkdir(exist_ok=True)
+            (j / "OUTPUT").mkdir(exist_ok=True)
+            with Dataset(j / "INPUT" / f"{name}_static", "w") as nc:
+                nc.origin_x, nc.origin_y, nc.rotation_angle = 350000.0, 5630000.0, 0.0
+                nc.createVariable("crs", "i4").epsg_code = "EPSG:25832"
+            with Dataset(j / "OUTPUT" / f"{name}_xy.000.nc", "w") as nc:
+                for dim, n in (("time", 1), ("y", 2), ("x", 3)):
+                    nc.createDimension(dim, n)
+                nc.createVariable("time", "f8", ("time",))[:] = [3600.0]
+                v = nc.createVariable("tsurf*_xy", "f4", ("time", "y", "x"))
+                v.units = "K"
+                v[:] = kelvin
+
+        url = "/api/lauf/vergleichsbericht?fall=basis&vergleich=variante"
+        for lang, anfang in (("de", "Für basis und variante liegt noch kein Vergleichsbericht vor."),
+                             ("en", "No comparison report is available yet for basis and variante.")):
+            status, _, payload = self.api("GET", url, headers={"cookie": f"kc_sprache={lang}"})
+            self.assertEqual(status, 400)
+            self.assertEqual(payload["message"]["code"], "msg.run.comparison_report_not_yet_created")
+            self.assertTrue(payload["message"]["text"].startswith(anfang))
+
+        p = self.schule()
+        p["rechte"] = []
+        profile.Profile(self.pfad).speichern(self.d)
+        status, _, _ = self.api("POST", "/api/lauf/vergleichsbericht", {"fall": "basis", "vergleich": "variante"})
+        self.assertEqual(status, 403)
+
+        p["rechte"] = ["rechnen"]
+        profile.Profile(self.pfad).speichern(self.d)
+        status, _, antwort = self.api("POST", "/api/lauf/vergleichsbericht", {"fall": "basis", "vergleich": "variante"})
+        self.assertEqual(status, 200, antwort)
+        self.assertEqual(antwort["sprachen"], ["de", "en"])
+        datei_de = self.sp.k.jobs / "basis/vergleich/basis__variante_vergleich.de.html"
+        vorher_bytes = datei_de.read_bytes()
+        status2, _, _ = self.api("POST", "/api/lauf/vergleichsbericht", {"fall": "basis", "vergleich": "variante"})
+        self.assertEqual(status2, 200)
+        self.assertEqual(datei_de.read_bytes(), vorher_bytes)
+
+        p["rechte"] = []
+        profile.Profile(self.pfad).speichern(self.d)
+        for lang, titel in (("de", b"Vergleichsbericht Basislauf"), ("en", b"Comparison report Base run")):
+            status, headers, html = self.api("GET", url, headers={"cookie": f"kc_sprache={lang}"})
+            self.assertEqual((status, headers[b"content-language"]), (200, lang.encode()))
+            self.assertIn(titel, html)
+        status, _, daten = self.api("GET", url + "&datei=json")
+        self.assertEqual(status, 200)
+        self.assertEqual(daten["comparison"]["direction"], "base_minus_scenario")
+        self.assertAlmostEqual(daten["unterschiede"]["tsurf"][0]["d_mittel"], 2.5)
+
     def test_fallbaufachfehler_vom_echten_bauprozess_in_einzel_und_batch(self):
         from klimacheck_core.standort import schreibe_paket
         from klimacheck_web import pipeline

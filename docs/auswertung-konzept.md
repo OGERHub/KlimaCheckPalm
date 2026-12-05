@@ -45,9 +45,10 @@ Basisdokument zu einem Lauf bzw. einem Vergleich, menschenlesbar, einmal am Ende
 
 **Umgesetzt (0.9.25, erste Stufe):** `web/klimacheck_web/bericht.py` (Aufruf in [Werkzeuge](werkzeuge.md)). HTML
 plus JSON als Datenpaket plus `.sha256`; Kennzahlen im Untersuchungsgebiet je Ausgabezeit (Min, P5, Mittel,
-Median, P95, Max sowie UTCI-Klassenanteile). Seit 02.12.2026 rechnet der Vergleichsbericht Ist − Soll je Ausgabeindex.
-Der Bericht zeigt beide Ortszeiten und stellt Standort, Antrieb, Modus und Gitter gegenüber. Zellstatistiken setzen
-gleiche Rasterform voraus. [Vergleichsbericht](i18n/roadmap-schicht-3.md#3-vergleichsbericht)
+Median, P95, Max sowie UTCI-Klassenanteile). Der Vergleichsbericht rechnet **Basislauf − Szenariolauf** (*Base run − Scenario run*) je Ausgabeindex
+und schreibt beide HTML-Sprachfassungen (`.de.html`, `.en.html`) neben `.json` und `.sha256`.
+Der Bericht zeigt beide Ortszeiten, stellt Standort, Antrieb, Modus und Gitter gegenüber und lässt sich unter „Simulationen vergleichen“ direkt im Browser öffnen. Zellstatistiken setzen
+gleiche Rasterform, CRS und Transformation voraus. [Vergleichsbericht](i18n/roadmap-schicht-3.md#3-vergleichsbericht)
 
 Offen sind Zonen, Karten, Tagesganggrafiken, PALM-meteo-Version und PDF/A.
 
