@@ -197,11 +197,26 @@ class Oberflaechenmodus(unittest.TestCase):
         self.assertEqual(fb.mrt_ebene(2.0), 0)
 
     def test_p3d_mit_rtm_mrt(self):
-        g = {"nz": 56, "dz": 1.0}
-        self.assertEqual(fb.nz_do3d(18.0, g), 21)
+        g = {"nz": 56, "dz": 1.0, "zu": np.arange(56) + 0.5}
+        self.assertEqual(fb.nz_do3d(18.0, g), 22)        # erste Ebene darüber zu=18,5 (k=19), +3
         self.assertEqual(fb.nz_do3d(80.0, g), 56)
         for teil in ("'rtm_mrt'", "mrt_nlevels          = 1", "{mrtlev}", "{nzdo3d}"):
             self.assertIn(teil, fb.P3D_PROFILE)
+
+    def test_nz_do3d_mit_gelaende_und_streckung(self):
+        """Obergrenze liegt über der höchsten Oberfläche einschließlich Gelände, auch im gestreckten Gitter.
+
+        Gegenprobe Absturz kc_humf_import_check_hof_ofl_4 (05.12.2026): h_max 20,28 m, Relief 4,11 m,
+        dz 1 m; altes nz_do3d = ceil(20,28) + 3 = 24, Dach (23,85 m) mit Luftzelle k = 25 darüber.
+        """
+        from klimacheck_core.domain import vertikales_gitter
+        for hm, relief, dz in ((20.28, 4.11, 1.0), (40.0, 0.0, 1.0), (28.0, 6.0, 2.0)):
+            g = vertikales_gitter(hm, dz=dz, relief=relief, nz_vielfaches=fb.VIELFACHES)
+            n = fb.nz_do3d(hm + relief, g)
+            zu = np.asarray(g["zu"])                     # zu[k-1] = Höhe der Ebene k
+            self.assertGreater(zu[n - 1], hm + relief)   # oberste Ausgabeebene über der Oberkante
+            self.assertGreaterEqual(int((zu > hm + relief)[:n].sum()), min(4, g["nz"]))
+        self.assertGreaterEqual(fb.nz_do3d(20.28 + 4.11, vertikales_gitter(20.28, relief=4.11)), 28)
 
     def test_palm_schatten_ausgabe(self):
         """Beide Vorlagen geben die direkte Sonne auf Boden und Dächer aus (PALM-Schatten)."""

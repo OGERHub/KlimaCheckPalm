@@ -203,5 +203,9 @@
   "purposes.docs/methodenbericht/scripts/berichte_bauen.py": "Build both methods report PDFs from aligned sources and check their source and PDF checksums.",
   "references.Berichtsbau": "Report build",
   "references.Sprachprüfung": "Language checks",
+  "references.Lernpfad": "Learning path",
+  "purposes.scripts/lernpfad_mikroklima_bilder.py": "Draw the German and English instructional diagrams for the Microclimate Investigation learning path.",
+  "purposes.web/klimacheck_web/unterricht.py": "Check course learning-path steps against the same profile and project rules as the interface (module).",
+  "purposes.web/klimacheck_web/beobachtungen.py": "Validate and store project field observations (CSV) and compare them against saved PALM cells (tsurf, ta2m) with time offsets (module).",
   "purposes.scripts/protokolle_sichern.py": "Back up AI session logs (Codex, Claude Code, Antigravity, exported codex-session-*.md/agy_export*.md) sorted by project: KlimaCheck to ~/dev/ai-logs/klimacheck, others to ~/dev/ai-logs/others/<project folder>; only copies, never deletes or overwrites; MANIFEST.tsv with SHA-256."
 }

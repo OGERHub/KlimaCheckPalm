@@ -92,7 +92,7 @@ class ErgebnisUI(unittest.TestCase):
                 stand['schnitte'] += 1
                 return schnitt_lesen(*a, **kw)
 
-            skript = """<script>(async()=>{try{
+            skript = """<script>window.addEventListener('error',e=>{if(document.body&&!document.body.dataset.test)document.body.dataset.test='FEHLER: '+e.message});</script><script>(async()=>{try{
               const ok=(v,m)=>{if(!v)throw Error(m)};
               let kopie='';Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{kopie=t}}});
               async function ablesen(c,erwartet){const r=c.getBoundingClientRect(),e={clientX:r.left+r.width/2,clientY:r.top+r.height/2};
@@ -158,14 +158,15 @@ class ErgebnisUI(unittest.TestCase):
               const gr=grafik.getBoundingClientRect(),zeigereignis=(typ,x)=>new PointerEvent(typ,{
                 pointerId:1,button:0,clientX:gr.left+grafik.clientLeft+x*grafik.clientWidth/MP_GRAFIK.breite,
                 clientY:gr.top+grafik.clientTop+(ziel.oben+10)*grafik.clientHeight/MP_GRAFIK.hoehe});
-              const vorher=regler.value,felderVor=(await api('/__ergebnis_test_stand')).felder;
-              const zielX=+vorher===0?ziel.rechts-1:ziel.links+1,zeitwechsel=regler.onchange;
+              const zeitVorher=regler.value,felderVor=(await api('/__ergebnis_test_stand')).felder;
+              const zielX=+zeitVorher===0?ziel.rechts-1:ziel.links+1,zeitwechsel=regler.onchange;
               let nachladen;regler.onchange=()=>{nachladen=zeitwechsel()};
               grafik.dispatchEvent(zeigereignis('pointerdown',zielX));
-              ok(regler.value!==vorher&&(await api('/__ergebnis_test_stand')).felder===felderVor,'Zeitwahl beim Ziehen lädt Karten');
+              ok(regler.value!==zeitVorher&&(await api('/__ergebnis_test_stand')).felder===felderVor,'Zeitwahl beim Ziehen lädt Karten');
               grafik.dispatchEvent(zeigereignis('pointerup',zielX));
               await nachladen;regler.onchange=zeitwechsel;
               ok((await api('/__ergebnis_test_stand')).felder>felderVor,'Kartenzeit wird nach Loslassen nicht geladen');
+              regler.value=zeitVorher;await regler.onchange();
               messpunkte=[];mpSpeichern();await reiheLaden();$('mpdetails').open=false;
               const gruppen=()=>[...$('ezkarten').querySelectorAll('details')];
               const gruppe=name=>gruppen().find(e=>e.firstElementChild.textContent===name);
@@ -191,7 +192,7 @@ class ErgebnisUI(unittest.TestCase):
               ok(getComputedStyle($('schnittpanel')).display==='none','Schnittpanel im einfachen Modus sichtbar');
               erweitertSetzen(true);await ergebnisseLaden(false);
               ok(!$('schnittdetails').open,'Schnittbereich soll anfangs eingeklappt sein');
-              ok($('schnittpanel').getBoundingClientRect().top<$('mpgrafik').getBoundingClientRect().top&&$('schnittpanel').getBoundingClientRect().top<$('einzelkarten').getBoundingClientRect().top,'Schnittauswahl nicht oberhalb der Grafiken');
+              ok($('schnittpanel').getBoundingClientRect().top<$('mpdetails').getBoundingClientRect().top&&$('schnittpanel').getBoundingClientRect().top<$('einzelkarten').getBoundingClientRect().top,'Schnittauswahl nicht oberhalb der Grafiken');
               const zugeklappt=(await api('/__ergebnis_test_stand')).schnitte;
               await KCSchnitte.aktualisieren();ok((await api('/__ergebnis_test_stand')).schnitte===zugeklappt,'Eingeklappter Schnitt liest Felder');
               $('schnittdetails').open=true;await new Promise(r=>setTimeout(r,0));await KCSchnitte.aktualisieren();
@@ -241,6 +242,7 @@ class ErgebnisUI(unittest.TestCase):
                 ok(felder[k]&&felder[k].feld[0][0]===34,'Admin-Feld fehlt: '+k);
                 ok($('ergebniskarte_'+k).getClientRects().length,'Karte nach Zoom versteckt: '+k);
               }
+              ok([...document.querySelectorAll('.kartengitter .zoomrahmen')].filter(z=>z.clientWidth>0).every(z=>{const a=z.getBoundingClientRect(),b=z.querySelector('.zoomknoepfe').getBoundingClientRect();return b.left>=a.left-1&&b.right<=a.right+1}),'Bedienleiste ragt über kleine Karte hinaus');
               $('k1art').value='pt';await $('k1art').onchange();
               ok(felder.utci.g==='bio_perct','PT fehlt');
               $('k1art').value='utci';await $('k1art').onchange();

@@ -323,7 +323,7 @@ def szenario_anfrage_pruefen(grenzen, methode, pfad, q, d, akteur=None, ordnung=
     if a.get("standort") is not None:
         if methode == "POST" and pfad == "/api/szenario":
             pruefen(a["standort"], a.get("kopie_von", "ist"))
-        elif a.get("szenario") is not None or pfad in ("/api/zustand", "/api/schatten"):
+        elif a.get("szenario") is not None or pfad == "/api/zustand":
             pruefen(a["standort"], a.get("szenario", "ist"), schreiben and not quelle_lesen)
         if pfad.startswith("/api/szenario/version") or (pfad == "/api/szenario" and a.get("version")):
             sz = a.get("szenario", a.get("kopie_von", "ist"))
@@ -536,7 +536,7 @@ async def zugang_pruefen(request: Request, call_next):
                 return _fachantwort(request, fehler, status=403, detail="Zugangsverwaltung nicht lesbar")
         gast_auswertung = zuordnung and zuordnung.get("gast") and (
             pfad.startswith("/api/ergebnis") or pfad in (
-                "/api/schatten", "/api/zustand", "/api/plan/bild", "/api/plan/luftbild", "/api/antrieb/vorschau",
+                "/api/zustand", "/api/plan/bild", "/api/plan/luftbild", "/api/antrieb/vorschau",
                 "/api/projekt/quellobjekte", "/api/projekt/kartenkontext",
             )
         )
@@ -2822,6 +2822,8 @@ def ergebnis_meta(fall: str, sprache: Oberflaechensprache = "de"):
                                if profile.groesse_erlaubt(profile.AKTUELL.get(), g)}
         if not profile.auswahl(profile.AKTUELL.get(), "auswertungen", "tiefe"):
             m["tiefe"] = False
+        if not profile.auswahl(profile.AKTUELL.get(), "auswertungen", "schatten"):
+            m["palm_schatten"] = None
         return m
     return _fehler(lesen)
 
@@ -2891,62 +2893,6 @@ def schnitt_feld(fall: str, groesse: str, normal: str, position: float, zeit_s: 
     return _fehler(lesen)
 
 
-# Planungsschatten: Hindernisse je Bearbeitungsstand und fertige Bilder zwischenspeichern. Der Stand ist
-# das geladene Standortpaket (dasselbe Objekt, solange sich das Paket nicht ändert) plus die Maßnahmen
-# des Szenarios; ändert sich eins davon, wird neu gerechnet.
-_SCHATTEN_SPERRE = threading.Lock()
-_SCHATTEN_STAND: dict = {}                 # (standort, szenario) -> (paketobjekt, massnahmen_json, s, felder)
-_SCHATTEN_BILDER: dict = {}                # (standort, szenario, massnahmen_json, art, tag, uhr) -> (Kopf, float32-Feld)
-_SCHATTEN_BILDER_MAX = 200                 # Liebig 329 × 162: rund 0,2 MB je Bild
-
-
-def _schatten_stand(standort: str, szenario: str):
-    from klimacheck_core import schatten as sch
-    paket, _ = sp.standort(standort)
-    mass = json.dumps(sp.szenario(standort, szenario)["massnahmen"], sort_keys=True, ensure_ascii=False)
-    with _SCHATTEN_SPERRE:
-        alt = _SCHATTEN_STAND.get((standort, szenario))
-    if alt is not None and alt[0] is paket and alt[1] == mass:
-        return alt[1], alt[2], alt[3]
-    s, _ = sp.angewendet(standort, szenario)
-    felder = sch.hindernisse(s, sp.katalog)
-    with _SCHATTEN_SPERRE:
-        _SCHATTEN_STAND[(standort, szenario)] = (paket, mass, s, felder)
-    return mass, s, felder
-
-
-@app.get("/api/schatten")
-def schatten(standort: str, szenario: str = "ist", tag: str = "2026-07-20", uhr: float = 15.0,
-             sonnenstunden: bool = False):
-    """Planungsschatten: geometrischer Schattenwurf des Bearbeitungsstands (core/klimacheck_core/schatten.py),
-    ohne PALM-Lauf. Hindernisse und fertige Bilder werden je Bearbeitungsstand zwischengespeichert."""
-    def rechnen():
-        from datetime import date
-        from klimacheck_core import schatten as sch
-        d = date.fromisoformat(tag)
-        if not sonnenstunden and not 0 <= uhr <= 24:
-            raise Meldung("msg.common.out_of_range", "Uhrzeit 0 bis 24", field="shade.local_time_h", min=0, max=24)
-        mass, s, felder = _schatten_stand(standort, szenario)
-        art = "sonnenstunden" if sonnenstunden else "schatten"
-        schluessel = (standort, szenario, mass, art, d.isoformat(), None if sonnenstunden else float(uhr))
-        with _SCHATTEN_SPERRE:
-            fertig = _SCHATTEN_BILDER.get(schluessel)
-        if fertig is None:
-            if sonnenstunden:
-                fertig = ({"art": art, "tag": tag}, sch.sonnenstunden(s, sp.katalog, d).astype(np.float32))
-            else:
-                e, a = sch.sonne(s, d, uhr)
-                fertig = ({"art": art, "tag": tag, "uhr": uhr, "sonnenhoehe": round(e, 1), "azimut": round(a, 1)},
-                          sch.transmission(s, sp.katalog, e, a, felder).astype(np.float32))
-            with _SCHATTEN_SPERRE:
-                if len(_SCHATTEN_BILDER) >= _SCHATTEN_BILDER_MAX:
-                    _SCHATTEN_BILDER.pop(next(iter(_SCHATTEN_BILDER)))
-                _SCHATTEN_BILDER[schluessel] = fertig
-        kopf, feld = fertig
-        return dict(kopf, feld=_json(feld, 1 if sonnenstunden else 2))
-    return _fehler(rechnen)
-
-
 class Reihe(BaseModel):
     fall: str
     groesse: str
@@ -2976,7 +2922,11 @@ def _reihe(fall: str, groesse: str, orte: list[dict]) -> dict:
         raise Meldung("msg.results.quantity_not_in_output", f"{fall}: Größe {groesse!r} nicht in der Ausgabe", case_id=fall, quantity=groesse)
     zeiten = m["zeiten"][m["art"][groesse]]
     h0 = _nullzeit(fall)
-    werte = [_ortswerte(ergebnisse.feld(job, fall, groesse, k)[0], orte) for k in range(len(zeiten))]
+    if groesse == "sun_hours":
+        kurve = ergebnisse.sonnenstunden_daten(job, fall)["kurve"]
+        werte = [_ortswerte(kurve[k], orte) for k in range(len(zeiten))]
+    else:
+        werte = [_ortswerte(ergebnisse.feld(job, fall, groesse, k)[0], orte) for k in range(len(zeiten))]
     return {"fall": fall, "ortszeit": [round(h0 + s / 3600.0, 3) for s in zeiten],
             "werte": [list(w) for w in zip(*werte)] if werte else [[] for _ in orte]}
 

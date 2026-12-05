@@ -343,7 +343,8 @@ P3D_PROFILE = """! {profilhinweis}
                           'theta_2m*_xy', 'ta_2m*_xy', 'qv_2m*_xy', 'wspeed_10m*_xy',
                           'rtm_mrt', 'rtm_rad_inswdir_up', 't_soil',
     ! rtm_rad_inswdir_up: direkte Sonne auf Boden und Daecher (W/m2) fuer den PALM-Schatten;
-    ! nz_do3d reicht bis knapp ueber die hoechste Oberflaeche, Daecher sind also enthalten.
+    ! nz_do3d reicht bis 3 Ebenen ueber die hoechste Oberflaeche einschliesslich Gelaende (nz_do3d in
+    ! fall_bauen.py); PALM prueft das nicht und schreibt Oberflaechenwerte darueber ausserhalb des Felds.
     nz_do3d             = {nzdo3d},
  /
  &radiation_parameters
@@ -401,10 +402,18 @@ def mrt_ebene(dz: float) -> int:
     return int(1.099 / dz)
 
 
-def nz_do3d(hm: float, gitter: dict) -> int:
-    """3D-Ausgabe nur bis knapp über die höchste Oberfläche (die MRT-Boxen liegen darunter)."""
-    import math
-    return int(min(gitter["nz"], math.ceil(hm / gitter["dz"]) + 3))
+def nz_do3d(oberkante_m: float, gitter: dict) -> int:
+    """3D-Ausgabe bis 3 Ebenen über die höchste Oberfläche (Objekthöhe + Gelände, m über tiefstem Punkt).
+
+    Index aus dem tatsächlichen Gitter zu (auch im gestreckten Bereich), 1-basiert wie PALM.
+    PALM prüft nz_do3d nicht gegen die Topografie (check_parameters.f90: nur Vorgabe nzt+1);
+    radiation_data_output_3d schreibt Oberflächengrößen (z. B. rtm_rad_inswdir_up) nach
+    local_pf(..., surfl(iz)) ohne Bereichsprüfung. Lag ein Dach über nz_do3d, beschädigte das den
+    Speicher (Absturz kc_humf_import_check_hof_ofl_4, 05.12.2026: Relief fehlte in der Obergrenze).
+    """
+    zu = np.asarray(gitter["zu"], dtype=float)
+    k = int(np.searchsorted(zu, oberkante_m, side="right")) + 1   # erste Ebene über der Oberkante
+    return int(min(gitter["nz"], k + 3))
 
 
 def les_schnittausgabe(p3d: str, gitter: dict) -> tuple[str, dict]:
@@ -707,7 +716,7 @@ def main(argv=None) -> dict:
             pt_amp=(f.t_max - f.t_min) / 2, q=q,
             ug=-f.wind_10m * math.sin(rad), vg=-f.wind_10m * math.cos(rad),
             soil_t=f"{pt_mean:.2f}", lon=lon, lat=lat,
-            mrtlev=mrt_ebene(gitter["dz"]), nzdo3d=nz_do3d(hm, gitter),
+            mrtlev=mrt_ebene(gitter["dz"]), nzdo3d=nz_do3d(hm + relief, gitter),
         )
         p3d = palm_parameter.namelist(p3d, a.palm, a.modus, dauer_s)
         (job / "INPUT" / f"{a.fall}_p3d").write_text(p3d)

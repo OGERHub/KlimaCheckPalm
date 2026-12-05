@@ -70,3 +70,20 @@ Der Schatten in der Modellieransicht ist eine eigene geometrische Vorschau (`cor
 | `ui.map.shade_scope` (geändert) | Planungsschatten aus eigener Geometrie, nicht aus PALM. Nur Geometrie im gezeigten Gebiet, Himmel wolkenlos; Gebäude außerhalb werfen hier keinen Schatten. | Planning shade from KlimaCheck's own geometry, not from PALM. Clear sky. Only geometry within the displayed area is included. Buildings outside this area do not cast shadows here. | |
 | `ui.map.shade_shown` | Bild {time} | image {time} | |
 | `ui.map.shade_computing` | rechnet … | computing … | |
+
+## G. Direkte Sonne und Sonnenstunden aus PALM (`rtm_rad_inswdir_up`)
+
+Alle drei Größen in der Gruppe „Strahlung“ stammen aus derselben 3D-Ausgabe `rtm_rad_inswdir_up` (W/m², Boden und Dächer).
+
+| Schlüssel | Deutsch | Englisch (maschinell) | OK? |
+|---|---|---|---|
+| `quantity.sw_dir.title` | Direkte Sonnenstrahlung | Direct solar radiation | |
+| `quantity.sw_dir.explanation` | Direkte Sonnenstrahlung auf Boden und Dächer aus dem PALM-Strahlungsmodell. Im vollen Gebäudeschatten 0 W/m², unter Baumkronen je nach Blattdichte reduziert, auf offenen Flächen maximal. | Direct solar radiation reaching the ground and roofs from the PALM radiation model. It is 0 W/m² in full building shade, reduced beneath tree crowns according to leaf density, and maximal on open surfaces. | |
+| `quantity.direct_sun.title` | Direkte Sonne | Direct sun | |
+| `quantity.direct_sun.explanation` | Anteil der direkten Sonne auf Boden und Dächer im Vergleich zu einer unverschatteten waagerechten Fläche zur selben Uhrzeit: 0 % im vollen Schatten, 100 % in voller Sonne, dazwischen Teilschatten durch Baumkronen. | Share of direct sun reaching the ground and roofs relative to an unshaded horizontal surface at the same time: 0% in full shade, 100% in full sun, with partial shade beneath tree crowns in between. | |
+| `quantity.sun_hours.title` | Sonnenstunden | Sunshine duration | |
+| `quantity.sun_hours.explanation` | Summe der Stunden im Lauf (höchstens ein 24-Stunden-Tag), in denen die direkte Strahlung senkrecht zur Sonne 120 W/m² überschreitet (WMO-Definition, ab 3° Sonnenhöhe). | Sum of hours in the run (at most one 24-hour day) during which direct normal irradiance exceeds 120 W/m² (WMO definition, for solar elevation from 3° upwards). | |
+| `quantity.variant.run_sum_wmo` | Summe über den Lauf, WMO > 120 W/m² ab 3° | sum over the run, WMO > 120 W/m² from 3° | |
+| `ui.results.old_palm_shade` | Direkte Sonne und Sonnenstunden (PALM): nicht ausgegeben, neuer Lauf nötig. | Direct sun and sunshine duration (PALM): not in output; a new run is required. | |
+| `msg.results.missing_origin_time` | Lauf {case_id}: Referenzzeit (origin_time) für den Sonnenstand fehlt. | Run {case_id}: reference time (origin_time) for solar position is missing. | |
+| `ui.topic.sonne.title` | Direkte Sonne, Schatten und Sonnenstunden (PALM) | Direct sun, shade and sunshine duration (PALM) | |

@@ -45,18 +45,20 @@ main{display:grid;grid-template-columns:var(--bl,minmax(280px,.85fr)) 8px var(--
 
 .weg{display:none!important}
 .kartenrahmen{position:relative}.kartenleiste{position:absolute;top:4px;right:18px;z-index:3;display:flex;flex-wrap:wrap;gap:3px;align-items:center;max-width:calc(100% - 30px);padding:2px 4px;border-radius:6px;background:rgba(255,255,255,.82);font-size:.8rem}.kartenleiste button{padding:0 6px;min-height:24px}.kartenleiste label{display:flex;align-items:center;gap:3px;margin:0}.kartenleiste input[type=range]{width:5em!important}
-.zoomrahmen{position:relative}.zoombox{position:relative;overflow:auto;max-height:75vh}.zoomknoepfe{position:absolute;top:4px;right:4px;z-index:3;display:flex;gap:2px;opacity:.75}
+.zoomrahmen{position:relative;overflow:hidden}.zoombox{position:relative;overflow:auto;max-height:75vh}.zoomknoepfe{position:absolute;top:4px;left:4px;right:4px;z-index:3;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px;opacity:.75;pointer-events:none}.zoomknoepfe>*{pointer-events:auto}
 .kfenster{position:fixed;display:flex;flex-direction:column;background:#fff;border:1px solid #8fa9ad;border-radius:8px;box-shadow:0 8px 28px #0004;resize:both;overflow:hidden;min-width:260px;min-height:220px;box-sizing:border-box}
 .kfkopf{display:flex;align-items:center;gap:8px;padding:4px 8px;background:#e6efef;cursor:move;font-weight:600;font-size:.88rem;user-select:none;touch-action:none;border-bottom:1px solid #c8d6d8}
 .kfkopf span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kfkopf button{min-height:22px;padding:0 8px}
 .kfrumpf{flex:1;display:flex;flex-direction:column;min-height:0;padding:4px 4px 14px}.kfrumpf .zoomrahmen{flex:1;min-height:0;display:flex}.kfrumpf .zoombox{flex:1;max-height:none;display:flex;background:#f4f7f7}.kfrumpf .zoombox canvas{margin:auto;flex-shrink:0}
-.kfknoepfe .zoomknoepfe{position:static;opacity:1}.kfrumpf .zoombox.kfzug{cursor:grabbing}.kfrumpf .zoombox.kfzug canvas{cursor:grabbing}
+.kfknoepfe .zoomknoepfe{position:static;opacity:1;flex-wrap:nowrap}.kfrumpf .zoombox.kfzug{cursor:grabbing}.kfrumpf .zoombox.kfzug canvas{cursor:grabbing}
 .kfrumpf .kartenablesung{font-size:.78rem;min-height:1.2em}
 .kplatz{border:1px dashed #9bb;border-radius:6px;padding:10px 6px;text-align:center;font-size:.8rem;color:#456}.kplatz button{min-height:22px;padding:0 6px;font-size:.78rem}
 .notizzeile{margin-top:3px;padding-left:6px;border-left:2px solid #9fc0c3;font-size:.8rem;line-height:1.3}
 .kzeiger{position:absolute;z-index:2;pointer-events:none;width:11px;height:11px;margin:-6px 0 0 -6px;border:2px solid #fff;outline:1.5px solid #173b46;border-radius:50%}
 .zoomknoepfe label{display:inline-flex;align-items:center;gap:3px;background:#ffffffe0;color:#173b46;border:1px solid #bdcfd1;border-radius:5px;padding:0 4px;font-size:.72rem;white-space:nowrap}
 .zoomknoepfe:hover{opacity:1}.zoomknoepfe button{min-height:22px;padding:0 7px;font-size:.8rem;background:#ffffffe0}
+.kartengitter .zoomknoepfe{top:3px;left:3px;right:3px}.kartengitter .zoomknoepfe button{min-height:19px;padding:0 4px;font-size:.72rem}.kartengitter .zoomknoepfe label{padding:0 3px;font-size:.68rem;gap:2px}.kartengitter .zoomknoepfe input{margin:0;width:11px;height:11px}
+@media(hover:hover){.kartengitter .zoomrahmen:not(:hover):not(:focus-within) .zoomknoepfe,.kartengitter .zoomrahmen:not(:hover):not(:focus-within) .zoomknoepfe>*{opacity:0;pointer-events:none}}
 .links,.mitte,.rechts{position:relative;min-width:0}
 .zu>*:not(.griff){display:none!important}.mitte.zu{padding:0;overflow:visible}
 .griff{display:none}.zu>.griff{display:flex;align-items:center;justify-content:flex-start;gap:6px;width:100%;min-height:calc(100vh - var(--kopfhoehe,92px) - 24px);position:sticky;top:calc(var(--kopfhoehe,92px) + 8px);
@@ -366,8 +368,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    </details>
   </div>
   <div class="row"><label><span data-i18n="ui.map.view">Ansicht</span> <select id="ansicht" title="Material: Bodenbelag. Herkunft: geprüft/festgelegt, automatisch, Fallback. Gebäudehöhe: Grautöne nach Höhe." data-i18n-title="ui.page.ansicht_title">
-   <optgroup label="Eingaben" data-i18n-label="ui.map.inputs"><option value="material" data-i18n="ui.page.t_material">Material</option><option value="bodenprofile" data-i18n="ui.map.soil_view">Bodenprofile</option><option value="herkunft" data-i18n="ui.page.t_herkunft">Herkunft</option><option value="offene-belaege" data-i18n="ui.map.open_surfaces">Offene Belagszuweisungen</option><option value="hoehe" data-i18n="ui.page.t_gebaudehohe">Gebäudehöhe</option></optgroup>
-   <optgroup label="Planungsschatten (sofort, eigene Geometrie, kein PALM)" data-i18n-label="ui.map.sun_shade"><option value="schatten" data-i18n="ui.page.t_schattenwurf_zur_uhrzeit">Schattenwurf zur Uhrzeit</option><option value="sonnenstunden" data-i18n="ui.page.t_sonnenstunden_am_tag">Sonnenstunden am Tag</option></optgroup></select></label><button class="ibtn" data-erkl="ansicht" title="Was zeigt die gewählte Ergebnisgröße? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_zeigt_die_gewahlte_ergebnisgrosse">i</button></div>
+   <optgroup label="Eingaben" data-i18n-label="ui.map.inputs"><option value="material" data-i18n="ui.page.t_material">Material</option><option value="bodenprofile" data-i18n="ui.map.soil_view">Bodenprofile</option><option value="herkunft" data-i18n="ui.page.t_herkunft">Herkunft</option><option value="offene-belaege" data-i18n="ui.map.open_surfaces">Offene Belagszuweisungen</option><option value="hoehe" data-i18n="ui.page.t_gebaudehohe">Gebäudehöhe</option></optgroup></select></label><button class="ibtn" data-erkl="ansicht" title="Was zeigt die gewählte Ergebnisgröße? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_zeigt_die_gewahlte_ergebnisgrosse">i</button></div>
   <div class="row" id="planzeile">
    <button type="button" id="luftbild" aria-pressed="false" data-i18n="ui.plan.aerial">Luftbild</button>
    <label><span data-i18n="ui.map.opacity">Deckkraft</span> <input id="plandeck" type="range" min="0.1" max="1" step="0.05" value="0.6" style="width:7em"></label>
@@ -381,8 +382,6 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <span class="hint" id="planlage" hidden data-i18n="ui.plan.synthetic_location">Fiktiver Kartenbezug. Für diesen Modellstandort gibt es kein amtliches Luftbild.</span>
    <span class="hint" id="planstatus" role="status"></span>
   </div>
-  <div class="row" id="schattenzeile" style="display:none"><label title="Uhrzeit (Ortszeit, Sommerzeit) am Tag aus „Simulation“" data-i18n-title="ui.page.t_uhrzeit_ortszeit_sommerzeit_am_tag"><span data-i18n="ui.map.clock">Uhr</span> <input id="schattenuhr" type="range" min="5" max="21.5" step="0.25" value="15" style="width:12em"></label>
-   <b id="schattentext"></b><button id="schattenplay" title="Tagesgang des Schattens abspielen" data-i18n-title="ui.page.schattenplay_title" data-i18n="ui.js.abspielen">▶ Abspielen</button></div>
   <div class="row" id="zoomzeile"><button id="zoomaus" title="Verkleinern (Strg + Mausrad)" data-i18n-title="ui.page.zoomaus_title">−</button><b id="zoomtext">100 %</b><button id="zoomein" title="Vergrößern (Strg + Mausrad)" data-i18n-title="ui.page.zoomein_title">+</button><button id="zoomumgebung" type="button" aria-controls="karte kartenumgebung" hidden><span id="umgebungzeigen" data-i18n="ui.opendata.context">Umgebung</span><span id="umgebungverlassen" hidden data-i18n="ui.opendata.context_exit">Zum Auswertekern</span></button><button id="zoomganz" title="Ganzes Gebiet zeigen" data-i18n-title="ui.page.zoomganz_title" data-i18n="ui.page.zoomganz">Ganz</button><span class="hint" data-i18n="ui.page.t_verschieben_mit_den_rollbalken_oder">Verschieben mit den Rollbalken oder dem Mausrad</span></div>
   <div class="row hint"><label title="Positions- und Wertanzeige ein-/ausschalten. Rechtsklick kopiert auch bei ausgeschalteter Anzeige." data-i18n-title="ui.page.t_positions_und_wertanzeige_ein_ausschalten"><input id="kartenwerte_an" data-kartenwerte type="checkbox" checked> <span data-i18n="ui.map.pointer_values">Werte am Zeiger</span></label></div>
   <div id="umgebungshinweis" class="hint" role="status"></div>
@@ -1163,7 +1162,7 @@ function zeigen(){
   ?'Geschützte Referenz. Eigene Varianten beginnen unter „Meine Arbeit“.'
   :'Geschützte Referenz: nur ansehen. Für Änderungen eine eigene Kopie im Reiter „Szenario“ anlegen.';
  else $('werkzeughinweis').textContent=werkzeugHinweis(werkzeug);
- pufferText();zeichnen();if($('ansicht').value==='schatten'||$('ansicht').value==='sonnenstunden')schattenLaden();KCProfil.anwenden();
+ pufferText();zeichnen();KCProfil.anwenden();
 }
 // Fläche einer Maßnahme in Worten; alle Formen, die szenario.py kennt (auch aus Skripten, z. B. Hecke als Rechteck)
 function flaecheText(m){return m.kreis?`Kreis r=${m.kreis[2]} m`:m.rechteck?`Rechteck ${(m.rechteck[2]-m.rechteck[0]).toFixed(0)} × ${(m.rechteck[3]-m.rechteck[1]).toFixed(0)} m`:
@@ -1623,20 +1622,6 @@ function zeichnen(){
   ctx.lineWidth=2;ctx.strokeStyle=b.vollstaendig?'#1d5e24':'#e07b00';ctx.fillStyle=b.vollstaendig?'#2e7d3266':'#e07b0022';ctx.fill();ctx.stroke();ctx.setLineDash([])}
  for(const q of Z.pflanzen||[]){const [cx,cy]=aufKarte(q.x,q.y);ctx.beginPath();ctx.arc(cx,cy,q.werte.kronendurchmesser/2/Z.zelle_m*p,0,7);
   ctx.lineWidth=2;ctx.strokeStyle='#0b4f6c';ctx.fillStyle='#0b4f6c33';ctx.fill();ctx.stroke()}
- if((a==='schatten'||a==='sonnenstunden')&&felder.schatten&&felder.schatten.art===a&&felder.schatten.feld.length===Z.zeilen){
-  const S=felder.schatten.feld;let mx=0;S.forEach(r=>r.forEach(v=>{if(v!==null)mx=Math.max(mx,v)}));
-  for(let i=0;i<Z.zeilen;i++)for(let j=0;j<Z.spalten;j++){const v=S[i][j];if(v===null)continue;
-   if(a==='schatten'){if(v<0.995){ctx.fillStyle=`rgba(12,22,58,${(0.62*(1-v)).toFixed(3)})`;ctx.fillRect(j*p,i*p,p,p)}}
-   else{ctx.fillStyle=farbe(mx?v/mx:0);ctx.fillRect(j*p,i*p,p,p)}}
-  if(a==='schatten'&&felder.schatten.sonnenhoehe>0){const W=$('karte').width,az=felder.schatten.azimut*Math.PI/180,cx=W-34,cy=34,r=24;  // Pfeil zur Sonne
-   ctx.fillStyle='#ffffffcc';ctx.beginPath();ctx.arc(cx,cy,r+6,0,7);ctx.fill();ctx.strokeStyle='#d98c00';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx,cy);
-   const ex=cx+r*Math.sin(az),ey=cy-r*Math.cos(az);ctx.lineTo(ex,ey);ctx.stroke();ctx.fillStyle='#f5b400';ctx.beginPath();ctx.arc(ex,ey,6,0,7);ctx.fill();
-   ctx.fillStyle='#173b46';ctx.font='bold 11px system-ui';ctx.fillText('N',cx-4,cy-r-8+12)}
-  malMesspunkte(ctx,p);
-  $('legende').innerHTML=a==='schatten'?(felder.schatten.sonnenhoehe>0?`<span><i style="background:rgb(60,66,96)"></i>${besc(seitentext('ui.map.shade',"Schatten (Gebäude ganz, Kronen teilweise)"))}</span><span>${besc(seitentext('ui.map.sun_direction',`Sonne ${felder.schatten.sonnenhoehe}° hoch aus ${himmel(felder.schatten.azimut)} (${felder.schatten.azimut}°)`,{elevation:felder.schatten.sonnenhoehe,direction:himmel(felder.schatten.azimut),azimuth:felder.schatten.azimut}))}</span>`:`<span>${besc(seitentext('ui.map.sun_below',"Sonne unter dem Horizont"))}</span>`)+
-   `<span class="hint" style="width:100%">${besc(seitentext('ui.map.shade_scope',"Planungsschatten aus eigener Geometrie, nicht aus PALM. Nur Geometrie im gezeigten Gebiet, Himmel wolkenlos; Gebäude außerhalb werfen hier keinen Schatten."))}</span>`
-   :`<span>0 h</span><span class="skala" style="flex:1;background:linear-gradient(90deg,#313695,#4575b4,#abd9e9,#fee090,#f46d43,#a50026)"></span><span>${besc(seitentext('ui.map.sun_hours',`${mx.toFixed(1)} h direkte Sonne am ${$('tag').value}`,{hours:mx.toFixed(1),date:$('tag').value}))}</span>`;
-  globalThis.KCSchnitte?.linie(ctx,p);return}
  if(zug&&zug.b){
   const [x0,y0]=zug.a,[x1,y1]=zug.b;ctx.strokeStyle='#d00';ctx.lineWidth=2;
   if(zug.dom){ctx.beginPath();ctx.arc(x0,y0,Math.hypot(x1-x0,y1-y0),0,2*Math.PI);ctx.stroke()}
@@ -1670,40 +1655,9 @@ function zeichnen(){
    :seitentext('ui.map.plan_overlay',`Plan ${$('plan').value} als Vorlage (nicht im Modell)`,{name:$('plan').value}))}</span>`:'');
  globalThis.KCSchnitte?.linie(ctx,p);
 }
-$('ansicht').onchange=()=>{zurKernkarte();const a=$('ansicht').value;$('schattenzeile').style.display=a==='schatten'?'flex':'none';
- if(a.startsWith('erg:')){if(domModus)werkzeugWahl('info');linksLaden()}else if(a==='schatten'||a==='sonnenstunden')schattenLaden();else zeichnen()};
+$('ansicht').onchange=()=>{zurKernkarte();const a=$('ansicht').value;
+ if(a.startsWith('erg:')){if(domModus)werkzeugWahl('info');linksLaden()}else zeichnen()};
 $('opendata_offene_belaege').onclick=()=>{$('ansicht').value='offene-belaege';$('ansicht').onchange()};
-function himmel(az){return['Nord','Nordost','Ost','Südost','Süd','Südwest','West','Nordwest'][Math.round(az/45)%8]}
-// Planungsschatten: höchstens eine Anfrage zur Zeit. Jedes fertige Bild wird mit seiner Uhrzeit gezeigt; wurde
-// inzwischen eine andere Uhrzeit gewählt, folgt danach genau diese. Abspielen geht erst nach dem Bild weiter.
-let schattenLaeuft=false,schattenTimer=null,schattenSpiel=false,schattenSpielTimer=null,schattenNacht=0;
-function schattenWunsch(){const a=$('ansicht').value;if(!Z||(a!=='schatten'&&a!=='sonnenstunden'))return null;
- const basis=`/api/schatten?standort=${Z.standort}&szenario=${Z.szenario}&tag=${$('tag').value}`+(a==='sonnenstunden'?'&sonnenstunden=true':'');
- return {a,basis,url:a==='sonnenstunden'?basis:`${basis}&uhr=${+$('schattenuhr').value}`}}
-function schattenText(){const u=+$('schattenuhr').value,g=felder.schatten,teile=[anzeigeUhr(u)];
- if(g?.art==='schatten'&&g.uhr!==u)teile.push(seitentext('ui.map.shade_shown',`Bild ${anzeigeUhr(g.uhr)}`,{time:anzeigeUhr(g.uhr)}));
- if(schattenLaeuft)teile.push(seitentext('ui.map.shade_computing','rechnet …'));
- $('schattentext').textContent=teile.join(' · ')}
-function schattenAnhalten(){schattenSpiel=false;clearTimeout(schattenSpielTimer);$('schattenplay').textContent=(globalThis.kcD??String)('▶ Abspielen')}
-async function schattenLaden(){const w=schattenWunsch();if(!w){if(schattenSpiel)schattenAnhalten();return}
- if(schattenLaeuft){schattenText();return}
- schattenLaeuft=true;schattenText();let d=null;
- try{d=await api(w.url)}catch(e){meldung(e.message,1)}
- schattenLaeuft=false;const jetzt=schattenWunsch();
- const nachtImSpiel=schattenSpiel&&d?.art==='schatten'&&!(d.sonnenhoehe>0);   // beim Abspielen keine Nachtbilder zeigen
- if(d&&jetzt&&jetzt.a===w.a&&jetzt.basis===w.basis&&!nachtImSpiel){felder.schatten=d;zeichnen()}
- schattenText();
- if(!d){if(schattenSpiel)schattenAnhalten();return}
- if(jetzt&&jetzt.url!==w.url){schattenLaden();return}
- if(schattenSpiel&&d.art==='schatten')schattenWeiter(d)}
-function schattenWeiter(d){const s=$('schattenuhr');let v=+s.value;const nacht=!(d.sonnenhoehe>0);   // Nachtstunden überspringen
- schattenNacht=nacht?schattenNacht+1:0;if(schattenNacht>2*(+s.max-+s.min)+2){schattenAnhalten();return}
- if(nacht&&v>=12)v=+s.min;else{v+=+s.step*2;if(v>+s.max)v=+s.min}
- s.value=v;clearTimeout(schattenSpielTimer);schattenSpielTimer=setTimeout(schattenLaden,nacht?0:400)}
-$('schattenuhr').oninput=()=>{clearTimeout(schattenTimer);schattenText();schattenTimer=setTimeout(schattenLaden,120)};
-$('schattenplay').onclick=()=>{if(schattenSpiel){schattenAnhalten();return}
- schattenSpiel=true;schattenNacht=0;$('schattenplay').textContent=(globalThis.kcD??String)('■ Anhalten');schattenLaden()};
-$('tag').addEventListener('change',schattenLaden);
 function inMeter(ev,c){const r=c.getBoundingClientRect(),p=px();const mx=(ev.clientX-r.left)*c.width/r.width,my=(ev.clientY-r.top)*c.height/r.height;
  const [x,y]=modellZuWelt(mx/p*Z.zelle_m,(Z.zeilen-my/p)*Z.zelle_m);return{mx,my,x,y,i:Math.floor(my/p),j:Math.floor(mx/p)}}
 function bodenwerkzeugAktualisieren(w=werkzeug){
@@ -1832,11 +1786,6 @@ function eingabeProbe(q){
   herkunft:code=>herkunftName(code,HERK[code]?.[1]||'?'),bodenart:bodenartName,
   gebaeudetyp:code=>GTYP[code]?seitentext('ui.map.building_type.'+code,GTYP[code]):code});
  if(!p)return null;
- const a=$('ansicht').value,sch=felder.schatten;
- if((a==='schatten'||a==='sonnenstunden')&&sch?.art===a){const v=sch.feld[q.i]?.[q.j];
-  p.werte.push({name:seitentext('ui.map.cell.'+(a==='schatten'?'direct_sun':'sun_hours'),a),
-   wert:v==null?null:a==='schatten'?100*v:v,einheit:a==='schatten'?'%':'h'});
- }
  return p;
 }
 function info(q){
@@ -2606,8 +2555,9 @@ function ergebnisInfo(a,b,m){const tit=k=>{const g=groesseFuer(k,m);return g?m.g
  const sim=seitentext('ui.results.simulation','Simulation'),vergleich=seitentext('ui.results.comparison','Vergleich');
  const maps=['utci','mrt','ofl'].map(tit).join(' · ');
  const zeitart=$('emittel').checked?'':' ('+seitentext('ui.results.instantaneous_values','Momentanwerte')+')';
+ const altSchatten=a&&!m.vorschau&&Object.keys(m.groessen).length&&m.palm_schatten===false&&KCProfil.auswahl('auswertungen','schatten')?`<br><span class="hint">${besc(seitentext('ui.results.old_palm_shade','Direkte Sonne und Sonnenstunden (PALM): nicht ausgegeben, neuer Lauf nötig.'))}</span>`:'';
  $('ergebnisinfo').innerHTML=(a?besc(sim)+': '+fallText(a):'')+(b?'<br>'+besc(vergleich)+': '+fallText(b):'')+anpassungText(a,sim)+anpassungText(b,vergleich)+
-  '<br>'+besc(seitentext('ui.results.maps','Karten: '+maps,{maps}))+besc(zeitart)}
+  '<br>'+besc(seitentext('ui.results.maps','Karten: '+maps,{maps}))+besc(zeitart)+altSchatten}
 // Größe im Vergleichsfall? Oberflächenläufe haben z. B. keine 30-min-Mittel und kein PALM-BIO
 function vergleichsgroesse(m,g){if(m.groessen[g])return g;const v=(m.entsprechungen||{})[g];return v&&m.groessen[v]?v:null}
 async function fehltImVergleich(B,g,m){if(!B)return'';try{const mb=await meta(B),quantity=m.groessen[g]||g;

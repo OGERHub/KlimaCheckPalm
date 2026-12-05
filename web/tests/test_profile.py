@@ -1636,10 +1636,14 @@ class ProfilAPI(unittest.TestCase):
 
     def test_schatten_und_bilanz_sind_eigene_auswertungsfreigaben(self):
         p = self.schule()
-        self.assertEqual(self.api("GET", "/api/schatten?standort=hof")[0], 403)
+        self.assertFalse(profile.groesse_erlaubt(p, "direct_sun"))
+        self.assertFalse(profile.groesse_erlaubt(p, "sun_hours"))
+        self.assertFalse(profile.groesse_erlaubt(p, "shf"))
         p["unterricht"]["auswertungen"].extend(["schatten", "bilanz"])
         profile.Profile(self.pfad).speichern(self.d)
-        self.assertEqual(self.api("GET", "/api/schatten?standort=hof")[0], 200)
+        self.assertTrue(profile.groesse_erlaubt(p, "sw_dir"))
+        self.assertTrue(profile.groesse_erlaubt(p, "direct_sun"))
+        self.assertTrue(profile.groesse_erlaubt(p, "sun_hours"))
         self.assertTrue(profile.groesse_erlaubt(p, "shf"))
         self.assertFalse(profile.groesse_erlaubt(p, "roh|xy|theta"))
 
@@ -1774,7 +1778,7 @@ class ProfilAPI(unittest.TestCase):
           werkzeugWahl('baum');if($('baumvorlage').options.length!==1)throw Error('Baumvorlage fehlt');
           const b=KCProfil.baum({typ:'baum',x:1012,y:2003,hoehe:99});if(b.hoehe!==12)throw Error('Baumvorlage nicht übernommen');
           if(!$('part').options[0].textContent.startsWith('Lärche (Larix)'))throw Error('Deutscher Name fehlt');
-          if(getComputedStyle($('profilname')).fontSize!==getComputedStyle(document.querySelector('.top h1')).fontSize||getComputedStyle($('profilname')).fontWeight!=='400')throw Error('Profiltypografie falsch');
+          if(parseFloat(getComputedStyle($('profilname')).fontSize)>=parseFloat(getComputedStyle(document.querySelector('.top h1')).fontSize)||getComputedStyle($('profilname')).fontWeight!=='400')throw Error('Profiltypografie falsch');
           werkzeugWahl('p3d');
           if(!$('baumvorlage').selectedOptions[0].textContent.includes('Bibliothekswerte'))throw Error('Kennzeichnung in Auswahlbox fehlt');
           if(getComputedStyle($('baumvorlage')).color!=='rgb(27, 107, 66)')throw Error('Farbe in Auswahlbox fehlt');

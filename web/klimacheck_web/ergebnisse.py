@@ -75,6 +75,11 @@ GROESSEN = {
     "shf": ("xy", "shf*_xy", "W/m²"),
     "qsws": ("xy", "qsws*_xy", "W/m²"),
     "ghf": ("xy", "ghf*_xy", "W/m²"),
+    # Direkte Sonne auf Boden und Dächer aus dem PALM-Strahlungsmodell (3D-Ausgabe rtm_rad_inswdir_up,
+    # radiation_model_mod.f90 Z. 9155, 19350): je Säule genau eine gültige Oberflächenzelle, sonst Füllwert.
+    "sw_dir": ("3d", "rtm_rad_inswdir_up", "W/m²"),
+    "direct_sun": ("3d", "rtm_rad_inswdir_up", "%"),
+    "sun_hours": ("3d", "rtm_rad_inswdir_up", "h"),
 }
 
 
@@ -138,7 +143,9 @@ def _name(groesse: str, art: str) -> str | None:
         return "u_xy"
     if groesse in ("utci", "utci_av") and art in ("xy", "av"):
         return "bio_mrt*_xy"
-    return "rtm_mrt" if art in ("3d", "ofl") else GROESSEN[groesse][1]
+    if art == "ofl" or (groesse == "bio_mrt" and art == "3d"):
+        return "rtm_mrt"
+    return GROESSEN[groesse][1]
 
 
 # --- Vorschau laufender Fälle (PLOT2D_XY, ohne netCDF4) ---------------------------------------------
@@ -293,8 +300,10 @@ def meta(job: Path, fall: str, *, sprache: str = "de") -> dict:
             titel = "title"
             zusatz = {"3d": "radiation_model_spinup", "ofl": "surface_mode_prescribed_air"}.get(
                 art, "instantaneous" if art != standardart else None)
-            if art == "3d" and _rechenart(job, fall) == "rans":
+            if art == "3d" and not ofl:
                 zusatz = "instantaneous"
+            if g == "sun_hours":
+                zusatz = "run_sum_wmo"
             if g in ("utci", "utci_av") and art in ("xy", "av"):
                 zusatz = "recomputed_from_les"
             if g == "wind" and art == "xy" and _ofl_wind(job, fall) is not None:
@@ -307,6 +316,7 @@ def meta(job: Path, fall: str, *, sprache: str = "de") -> dict:
     if "ofl" in aus["art"].values():
         aus["zeiten"]["ofl"] = aus["zeiten"].get("3d", [])
     aus["tiefe"] = "t_soil" in vorhanden.get("3d", set())      # Bodentemperatur nach Tiefe (ab 0.9.7)
+    aus["palm_schatten"] = "rtm_rad_inswdir_up" in vorhanden.get("3d", set())
     # Erweitert: alle ausgegebenen Felder roh (PALM-Name, Einheit, Datei, Ebene); normal nur die Größen oben,
     # Θ nur noch erweitert, wenn es die Lufttemperatur 2 m gibt
     aus["experte"] = (["theta"] if "ta2m" in aus["groessen"] else []) + [g for g in BILANZ if g in aus["groessen"]]
@@ -602,6 +612,118 @@ def mrt_spalten(a: np.ndarray) -> np.ndarray:
     return spalten
 
 
+SONNENSTUNDEN_DNI_SCHWELLE = 120.0   # WMO-No. 8, Bd. I, Kap. 8: DNI > 120 W/m²
+SONNENSTUNDEN_MIN_HOEHE_GRAD = 3.0   # WMO-No. 8: keine Rückrechnung über sin(h) unter 3° Sonnenhöhe
+_SONNEN_CACHE: dict[tuple[str, int], dict] = {}
+
+
+def inswdir_spalten(a: np.ndarray) -> np.ndarray:
+    """Direkte Sonnenstrahlung (W/m²) auf Boden und Dächer je Säule aus rtm_rad_inswdir_up."""
+    spalten = np.where(np.isfinite(a) & (a >= 0.0) & (a < 1e5), a, -1.0).max(axis=0)
+    spalten[spalten < 0.0] = np.nan
+    return spalten
+
+
+def _ursprung_und_lage(job: Path, fall: str, nc) -> tuple:
+    """(origin_utc als naive UTC-datetime, breite, laenge) aus NetCDF, <fall>_fall.json oder Static Driver."""
+    import json
+    import re
+    from datetime import datetime
+    fj_pfad = job / f"{fall}_fall.json"
+    fj = json.loads(fj_pfad.read_text(encoding="utf-8")) if fj_pfad.is_file() else {}
+    roh_zeit = str(getattr(nc, "origin_time", "") or fj.get("origin_utc", "")).strip()
+    m = re.match(r"(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2})", roh_zeit)
+    if not m:
+        raise Meldung("msg.results.missing_origin_time", f"{fall}: Referenzzeit (origin_time) fehlt für Sonnenstand",
+                      case_id=fall)
+    origin = datetime.fromisoformat(m.group(1).replace(" ", "T"))
+    lat, lon = fj.get("origin_lat"), fj.get("origin_lon")
+    if lat is None or lon is None:
+        st = job / "INPUT" / f"{fall}_static"
+        if st.is_file():
+            with Dataset(st) as snc:
+                lat = getattr(snc, "origin_lat", lat)
+                lon = getattr(snc, "origin_lon", lon)
+    if lat is None or lon is None:
+        lat, lon = 50.94, 6.96
+    return origin, float(lat), float(lon)
+
+
+def _schrittweiten_s(job: Path, fall: str, zeiten: np.ndarray) -> np.ndarray:
+    """Intervalldauer (s) je Ausgabeschritt; bei einem einzelnen Schritt aus dt_data_output der Namelist."""
+    import re
+    if len(zeiten) >= 2:
+        d = np.diff(zeiten)
+        positiv = d[d > 0]
+        erst = float(np.median(positiv)) if positiv.size else 1800.0
+        return np.concatenate(([erst], np.where(d > 0, d, erst)))
+    p3d = job / "INPUT" / f"{fall}_p3d"
+    if p3d.is_file():
+        m = re.search(r"dt_data_output\s*=\s*([0-9.]+)", p3d.read_text(encoding="utf-8", errors="replace"))
+        if m:
+            return np.array([float(m.group(1))])
+    return np.array([1800.0])
+
+
+def sonnenstunden_daten(job: Path, fall: str) -> dict:
+    """Sonnenstunden (h) im Kern aus rtm_rad_inswdir_up: Tagessumme (letzte max. 24 h) und kumulative Kurve.
+
+    Schwelle nach WMO-No. 8 (DNI = Wert / sin(Sonnenhöhe) > 120 W/m² bei Sonnenhöhe >= 3°, darunter 0).
+    Sonnenhöhe nach derselben PALM-Formel wie core.antrieb.sonnenhoehe (radiation_model_mod.f90, calc_zenith).
+    """
+    import math
+    import sys
+    from datetime import timedelta
+    d = _datei(job, fall, "3d")
+    if d is None or not _hat(d, "rtm_rad_inswdir_up"):
+        raise Meldung("msg.results.output_variable_missing", "rtm_rad_inswdir_up fehlt in 3d-Ausgabe",
+                      variable="rtm_rad_inswdir_up", output_kind="3d")
+    schluessel = (str(d.resolve()), d.stat().st_mtime_ns)
+    with _NC_SPERRE:
+        if schluessel in _SONNEN_CACHE:
+            return _SONNEN_CACHE[schluessel]
+    kern_pfad = Path(__file__).resolve().parents[2] / "core"
+    if str(kern_pfad) not in sys.path:
+        sys.path.insert(0, str(kern_pfad))
+    from klimacheck_core.antrieb import sonnenhoehe
+
+    kern = np.load(job / f"{fall}_kern.npy")
+    ny, nx = int(kern.any(axis=1).sum()), int(kern.any(axis=0).sum())
+    with Dataset(d) as nc:
+        zeiten = np.asarray(nc["time"][:], dtype=float)
+        origin, lat, lon = _ursprung_und_lage(job, fall, nc)
+        dt_h = _schrittweiten_s(job, fall, zeiten) / 3600.0
+        # Bei Vorläufen über 24 h zählt für die Tagessumme höchstens das letzte 24-Stunden-Fenster.
+        fenster_start = float(zeiten[-1]) - 86400.0 if len(zeiten) else 0.0
+        summe = np.zeros((ny, nx), dtype=float)
+        kurve = np.zeros((len(zeiten), ny, nx), dtype=float)
+        gueltig = np.zeros((ny, nx), dtype=bool)
+        laufend = np.zeros((ny, nx), dtype=float)
+        var = nc["rtm_rad_inswdir_up"]
+        for k, ts in enumerate(zeiten):
+            col = inswdir_spalten(np.ma.filled(var[k], np.nan).astype(float))
+            a = col[: kern.shape[0], : kern.shape[1]][kern].reshape(ny, nx)[::-1]
+            ist_ok = np.isfinite(a)
+            gueltig |= ist_ok
+            utc = origin + timedelta(seconds=float(ts))
+            sek = utc.hour * 3600.0 + utc.minute * 60.0 + utc.second + utc.microsecond / 1e6
+            sh = sonnenhoehe(lat, lon, utc.timetuple().tm_yday, sek)
+            if sh >= SONNENSTUNDEN_MIN_HOEHE_GRAD:
+                dni = np.where(ist_ok, a / math.sin(math.radians(sh)), 0.0)
+                zuwachs = (dni > SONNENSTUNDEN_DNI_SCHWELLE).astype(float) * float(dt_h[k])
+                laufend = laufend + zuwachs
+                if len(zeiten) == 1 or float(ts) > fenster_start + 1.0:
+                    summe = summe + zuwachs
+            kurve[k] = np.where(gueltig, laufend, np.nan)
+    summe = np.where(gueltig, summe, np.nan)
+    erg = {"summe": summe, "kurve": kurve, "zeiten": [float(x) for x in zeiten]}
+    with _NC_SPERRE:
+        if len(_SONNEN_CACHE) >= 16:
+            _SONNEN_CACHE.pop(next(iter(_SONNEN_CACHE)))
+        _SONNEN_CACHE[schluessel] = erg
+    return erg
+
+
 def feld(job: Path, fall: str, groesse: str, zeit: int = -1) -> tuple[np.ndarray, float]:
     """Kernfeld (Kartenorientierung) und Zeit in s seit Simulationsbeginn."""
     v = _vorschau(job, fall)
@@ -617,6 +739,10 @@ def feld(job: Path, fall: str, groesse: str, zeit: int = -1) -> tuple[np.ndarray
         return _utci_oberflaeche(job, fall, zeit)
     if groesse in ("utci", "utci_av"):
         return _utci_les(job, fall, art, zeit)
+    if groesse == "sun_hours":
+        d_sonne = sonnenstunden_daten(job, fall)
+        zeiten_s = d_sonne["zeiten"]
+        return d_sonne["summe"].copy(), float(zeiten_s[zeit])
     kern = np.load(job / f"{fall}_kern.npy")                # PALM-Orientierung, Zeile 0 = Süden
     d = _datei(job, fall, art)
     if d is None:
@@ -644,6 +770,13 @@ def feld(job: Path, fall: str, groesse: str, zeit: int = -1) -> tuple[np.ndarray
             f = np.full((ny, nx), _ofl_wind(job, fall))  # Oberflächenmodus: vorgegeben, einheitlich
         elif groesse == "wind":
             f = np.hypot(schnitt("u_xy"), schnitt("v_xy"))
+        elif art == "3d" and groesse in ("sw_dir", "direct_sun"):
+            col = inswdir_spalten(np.ma.filled(nc["rtm_rad_inswdir_up"][zeit], np.nan).astype(float))
+            if groesse == "direct_sun":
+                # Bezugswert aus PALM selbst: unverschattete waagerechte Fläche im Gesamtgebiet (Dach/Puffer).
+                mx = float(np.nanmax(col)) if np.isfinite(col).any() else 0.0
+                col = np.clip(col / mx * 100.0, 0.0, 100.0) if mx > 1e-6 else np.where(np.isfinite(col), 0.0, np.nan)
+            f = col[: kern.shape[0], : kern.shape[1]][kern].reshape(ny, nx)
         elif art == "3d":                                 # rtm_mrt (K), 0 außerhalb der MRT-Boxen
             a = np.ma.filled(nc["rtm_mrt"][zeit], np.nan).astype(float)
             a = mrt_spalten(a)

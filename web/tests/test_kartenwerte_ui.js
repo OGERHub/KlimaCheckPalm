@@ -180,7 +180,7 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
   }
  }
  const kartenelemente=Object.fromEntries(['karte','kartenumgebung','legende','umgebungzeigen','umgebungverlassen','umgebungshinweis',
-  'zoomumgebung','zoomtext','infobox','kartebox','ansicht','schattenzeile','werkzeughinweis','opendata_offene_belaege',
+  'zoomumgebung','zoomtext','infobox','kartebox','ansicht','werkzeughinweis','opendata_offene_belaege',
   'material','bodenprofil','form','formkreis','radiusfeld'].map(id=>[id,element()]));
  kartenelemente.form.value='rechteck';
  kartenelemente.bodenprofil.options=[{}];
@@ -200,7 +200,7 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
  const funktionen=(von,bis)=>vm.runInContext(html.slice(html.indexOf(von),html.indexOf(bis,html.indexOf(von))),karte);
  vm.runInContext('let kontextSichtbar=false, kontextAnfrage=null, zug=null, poly=null, werkzeug, quellmaske=null, domModus=null;',karte);
  funktionen('function kontextSchliessen()','// ---------- Karte bearbeiten');
- funktionen("$('ansicht').onchange=",'function himmel(');
+ funktionen("$('ansicht').onchange=",'function inMeter(');
  funktionen('function bodenwerkzeugAktualisieren(','function werkzeugWahl(');
  funktionen('function werkzeugWahl(w)',"document.querySelectorAll('#werkzeuge button').forEach(b=>");
  funktionen('function domKreisFormular(','function domKreisAnleitung()');

@@ -78,6 +78,39 @@
    "erklaerung": "Wie stark Sonne und warme Wände und Böden einen Menschen aufheizen, als Temperatur ausgedrückt. In der Sonne oft 20–30 °C über der Luft, im Schatten nahe der Luft. 30-Minuten-Mittel, ruhiger als der Momentanwert.",
    "thema": "mrt"
   },
+  "sw_dir": {
+   "gruppe": "Strahlung",
+   "einheit": "W/m²",
+   "skala": [
+    0,
+    900
+   ],
+   "differenz": 300,
+   "erklaerung": "Direkte Sonnenstrahlung auf Boden und Dächer aus dem PALM-Strahlungsmodell. Im vollen Gebäudeschatten 0 W/m², unter Baumkronen je nach Blattdichte reduziert, auf offenen Flächen maximal.",
+   "thema": "sonne"
+  },
+  "direct_sun": {
+   "gruppe": "Strahlung",
+   "einheit": "%",
+   "skala": [
+    0,
+    100
+   ],
+   "differenz": 50,
+   "erklaerung": "Anteil der direkten Sonne auf Boden und Dächer im Vergleich zu einer unverschatteten waagerechten Fläche zur selben Uhrzeit: 0 % im vollen Schatten, 100 % in voller Sonne, dazwischen Teilschatten durch Baumkronen.",
+   "thema": "sonne"
+  },
+  "sun_hours": {
+   "gruppe": "Strahlung",
+   "einheit": "h",
+   "skala": [
+    0,
+    15
+   ],
+   "differenz": 5,
+   "erklaerung": "Summe der Stunden im Lauf (höchstens ein 24-Stunden-Tag), in denen die direkte Strahlung senkrecht zur Sonne 120 W/m² überschreitet (WMO-Definition, ab 3° Sonnenhöhe).",
+   "thema": "sonne"
+  },
   "tsurf": {
    "gruppe": "Oberfläche",
    "einheit": "°C",
@@ -203,6 +236,10 @@
   [
    "wspeed_10m\\*",
    "wind"
+  ],
+  [
+   "rtm_rad_inswdir_up",
+   "sw_dir"
   ]
  ],
  "gruppen": [
@@ -221,6 +258,9 @@
   },
   "mrt": {
    "bild": "mrt.svg"
+  },
+  "sonne": {
+   "bild": "sonne.svg"
   },
   "oberflaeche": {
    "bild": "oberflaeche.svg"

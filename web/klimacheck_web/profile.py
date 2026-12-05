@@ -432,6 +432,7 @@ def szenario_erlaubt(projekt, name, schreiben=False, freigaben=None):
 def gruppe(g):
     b = g.removesuffix("_av")
     return {"utci": "utci", "bio_utci": "utci", "bio_perct": "pt", "bio_mrt": "mrt",
+            "sw_dir": "schatten", "direct_sun": "schatten", "sun_hours": "schatten",
             "tsurf": "ofl", "ta2m": "luft", "ta_2m": "luft", "wind": "wind", "bilanz": "bilanz", "tiefe": "tiefe",
             "rad_net": "bilanz", "shf": "bilanz", "qsws": "bilanz", "ghf": "bilanz"}.get(b, "weitere")
 
@@ -584,8 +585,6 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d):
         code = wertelisten.AUSWERTUNGEN[auswertung].removeprefix("evaluation.")
         raise Verbotenmeldung("msg.teaching_profile.evaluation_not_selected", "Auswertung ist nicht freigegeben",
                               selection={"kind": "evaluation", "code": code})
-    if pfad == "/api/schatten" and not auswahl(p, "auswertungen", "schatten"):
-        raise Verbotenmeldung("msg.teaching_profile.evaluation_not_selected", "Schattenauswertung ist nicht freigegeben", selection={"kind": "evaluation", "code": "shade_sun_hours"})
     if pfad in ("/api/messreihe/tag", "/api/messreihe/kalender") and not auswahl(p, "wetter", a.get("id")):
         raise Verbotenmeldung("msg.teaching_profile.weather_not_selected", "Wetterlage ist nicht freigegeben")
     if (pfad == "/api/batch/start" or (pfad == "/api/batch" and methode in ("GET", "DELETE"))) and a.get("name"):

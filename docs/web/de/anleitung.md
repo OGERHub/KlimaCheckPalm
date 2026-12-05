@@ -1164,6 +1164,9 @@ Beim Wechsel der Simulation springt der Zeitregler auf die Ausgabe nächst 15 Uh
 | UTCI (Oberflächenmodus) | nachberechnet aus Luftvorgabe, q, `rtm_mrt`, 10-m-Profilwind | bedingter Modellwert; Luft und Wind vorgegeben, Messgüte separat nachzuweisen; Dächer ohne Wert |
 | Θ (Oberflächenmodus) | unterste xy-Höhe, im Vorlauf vorgegebene Luft | höhere Ebenen werden im Vorlauf nicht fortgeschrieben |
 | T_mrt, UTCI PALM-BIO Mittel | BIO aus gemittelten Eingängen | nur LES, ruhiger als Momentanwerte |
+| Direkte Sonnenstrahlung (W/m²) | Strahlungsmodell, `rtm_rad_inswdir_up` (3D-Ausgabe) | direkte Sonne auf Boden und Dächer in beiden Modi; 0 W/m² im Gebäudeschatten, Teilschatten unter Baumkronen (LAD); Fälle nach `8de62fd` |
+| Direkte Sonne (%) | aus `rtm_rad_inswdir_up`, geteilt durch das unverschattete Gebietsmaximum desselben Zeitschritts | 0 % im vollen Schatten, 100 % auf unverschatteter waagerechter Fläche, nachts 0 % |
+| Sonnenstunden (h) | aus `rtm_rad_inswdir_up` und PALM-Sonnenhöhe über das Lauffenster (höchstens 24 h) | Summe der Intervalle mit Sonnenhöhe ≥ 3° und DNI = Wert / sin(Sonnenhöhe) > 120 W/m² (WMO); im Tagesgang an Messpunkten kumulativ |
 
 **Vergleich:** Differenz Fall − Vergleich zur **gleichen Ortszeit**, blau negativ, rot positiv.
 Fehlt dem Vergleich das 30-min-Mittel (Oberflächenmodus), nehmen Karten und Tagesgang dort den

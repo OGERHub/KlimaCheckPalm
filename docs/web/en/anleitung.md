@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 2df63d9545654b50840530705c323a040a074a073f827e41f8cf1197235840c8 -->
+<!-- source-sha256: 1254d84330d17d798622aab6f8c97fadac83ec140809edef5e129b9c5aae974c -->
 
 English edition of the [German manual](../de/anleitung.md) updated 5 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -1106,6 +1106,9 @@ When changing simulation, the slider selects the output nearest 15:00 local time
 | UTCI (surface mode) | Recomputed from prescribed air, q, `rtm_mrt` and 10 m profile wind | Conditional model value given prescribed air and wind. Accuracy against measurements requires independent evidence. No value on roofs |
 | Θ (surface mode) | Lowest XY plane, prescribed air during spin-up | Higher planes do not evolve during spin-up |
 | T_mrt, PALM-BIO UTCI mean | BIO from averaged inputs | LES only, smoother than instantaneous data |
+| Direct solar radiation (W/m²) | Radiation model, `rtm_rad_inswdir_up` (3D output) | Direct sun on ground and roofs in both modes; 0 W/m² in building shade, partial shade beneath tree crowns (LAD); cases built after `8de62fd` |
+| Direct sun (%) | From `rtm_rad_inswdir_up`, divided by the unshaded domain maximum at the same time step | 0% in full shade, 100% on an unshaded horizontal surface, 0% at night |
+| Sunshine duration (h) | From `rtm_rad_inswdir_up` and PALM solar elevation over the simulated window (at most 24 h) | Sum of intervals with solar elevation ≥ 3° and DNI = value / sin(solar elevation) > 120 W/m² (WMO); cumulative in the daily cycle at measurement points |
 
 **Comparison:** The difference is case − comparison at the **same local time**, blue negative and
 red positive. If the comparison lacks a 30-minute mean (surface mode), the maps and daily cycle use

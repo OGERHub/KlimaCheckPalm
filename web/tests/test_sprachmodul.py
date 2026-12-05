@@ -24,7 +24,8 @@ GRUPPEN = {"Komfort": "comfort", "Luft": "air", "Oberfläche": "surface", "Strah
            "Energiebilanz": "energy_balance"}
 VARIANTEN = {"quantity.variant.radiation_model_spinup", "quantity.variant.surface_mode_prescribed_air",
              "quantity.variant.instantaneous", "quantity.variant.recomputed_from_les",
-             "quantity.variant.prescribed_10m_wind", "quantity.variant.prescribed_air"}
+             "quantity.variant.prescribed_10m_wind", "quantity.variant.prescribed_air",
+             "quantity.variant.run_sum_wmo"}
 SONDERTITEL = {"quantity.wind.title_prescribed", "quantity.theta.title_lowest_level"}
 
 

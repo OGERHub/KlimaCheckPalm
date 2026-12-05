@@ -25,7 +25,7 @@ from . import ergebnisse, report_data, sprachmodul
 
 KATALOG = Path(__file__).parent / "groessen.json"
 FUELL = np.nan
-EINHEITEN = {"°C": "degC", "m/s": "m s-1", "W/m²": "W m-2"}
+EINHEITEN = {"°C": "degC", "m/s": "m s-1", "W/m²": "W m-2", "%": "%", "h": "h"}
 VERGLEICHSTOLERANZ_S = 936
 
 
@@ -225,7 +225,7 @@ def exportieren(sp, fall: str, ziel: Path | None = None, vergleich: str | None =
         if art not in zeitachsen:
             zeitachsen[art] = _bandzeiten(job, fall, art, m["zeiten"][art], bau, zone)
         baender = zeitachsen[art]
-        ks = [zeit] if zeit is not None else list(range(len(baender)))
+        ks = [len(baender) - 1] if g == "sun_hours" and baender else ([zeit] if zeit is not None else list(range(len(baender))))
         if not ks:
             fehlt.append(text("quantity_missing", quantity=g))
             continue

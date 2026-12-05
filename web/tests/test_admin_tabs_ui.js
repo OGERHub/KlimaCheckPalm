@@ -106,13 +106,13 @@ async function zugangsanzeige(){
  assert.match(html,/<details class="za-zugriffshilfe">/);
  console.log('Zugangsverwaltung: Zugriffsmodus, Eigentumshinweis, Startprojekt und Speichern geprüft.');
 
- const [login,profil,bereich,observer,create]=feld('za_neu').children;
+ const [login,profil,bereich,observer,guest,create]=feld('za_neu').children;
  assert.equal(login.placeholder,'new username, e.g. eschick');
  assert.equal(profil.children[0].text,'Open');assert.equal(profil.value,'offen');
  assert.equal(bereich.children[0].text,'General');assert.equal(bereich.value,'haupt');
- assert.equal(observer.children[0]['aria-label'],'Observer');assert.equal(create.textContent,'Create account');
+ assert.equal(observer.children[0]['aria-label'],'Observer');assert.equal(guest.children[1],' Guest (read-only)');assert.equal(create.textContent,'Create account');
  login.value='beispiel';await create.onclick();
- assert.deepEqual(JSON.parse(aufrufe.at(-1).options.body).daten,{login:'beispiel',profil:'offen',bereich:'haupt',beobachter:false});
+ assert.deepEqual(JSON.parse(aufrufe.at(-1).options.body).daten,{login:'beispiel',profil:'offen',bereich:'haupt',beobachter:false,gast:false});
  assert.equal(feld('za_meldung').textContent,'Account created.');
  verwaltungsfehler={detail:'Loginname ist vergeben',
   message:{code:'msg.access.login_name_taken',params:{login:'beispiel'},text:'The login name beispiel is already taken.'}};

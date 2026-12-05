@@ -618,6 +618,74 @@ class Ergebnis(unittest.TestCase):
             self.assertAlmostEqual(np.nanmax(f), 340.0 - 273.15, places=3)
             self.assertEqual(int(np.isnan(f).sum()), 1)
 
+    def test_palm_sonne_schatten_und_sonnenstunden(self):
+        """rtm_rad_inswdir_up: W/m² auf Boden und Dach, Anteil in % am unverschatteten Gebietsmaximum,
+        Sonnenstunden nach WMO (DNI > 120 W/m² erst ab 3° Sonnenhöhe) und 0 % in der Nacht."""
+        from netCDF4 import Dataset
+        from klimacheck_web import ergebnisse
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp); (job / "OUTPUT").mkdir()
+            (job / "f_fall.json").write_text(json.dumps({
+                "modus": "oberflaeche", "origin_utc": "2026-07-20 12:00:00",
+                "origin_lat": 50.0, "origin_lon": 0.0, "dx_m": 1.0,
+            }), encoding="utf-8")
+            ny, nx = 6, 6
+            kern = np.zeros((ny, nx), bool); kern[1:5, 1:5] = True
+            np.save(job / "f_kern.npy", kern)
+            # Zeiten relativ zu 12:00 UTC am 20.07. (50°N, 0°O):
+            # k=0: 12:00 UTC (Sonne ~60,6°), k=1: 19:54 UTC (Sonne ~1,5° < 3°), k=2: 23:00 UTC (Nacht)
+            zeiten = [0.0, 7.9 * 3600.0, 11.0 * 3600.0]
+            # Schrittweite: diff = [28440, 11160] -> mit festem Halbstundentakt sauberer: 3 Schritte je 1800 s
+            # Wir legen einen zweiten Fall für die 3°-Grenze an oder nutzen 3 Schritte à 1800 s um Sonnenuntergang.
+            with Dataset(job / "OUTPUT" / "f_3d.000.nc", "w") as nc:
+                nc.origin_time = "2026-07-20 12:00:00 +00"
+                nc.createDimension("time", 2); nc.createDimension("zu_3d", 4)
+                nc.createDimension("y", ny); nc.createDimension("x", nx)
+                nc.createVariable("time", "f8", ("time",))[:] = [-1800.0, 0.0]   # 11:30 und 12:00 UTC, dt = 0,5 h
+                v = nc.createVariable("rtm_rad_inswdir_up", "f4", ("time", "zu_3d", "y", "x"), fill_value=-999999.0)
+                a = np.full((2, 4, ny, nx), -999999.0, dtype="f4")
+                a[:, 1, :, :] = 800.0          # Boden und Randpuffer unverschattet (800 W/m²)
+                a[:, 1, 4, 1] = 0.0            # Nordwestecke im Kern (Zeile 0, Spalte 0 der Karte): Gebäudeschatten
+                a[:, 1, 4, 2] = 200.0          # lichte Baumkrone: 25 %, DNI ~ 230 W/m² > 120 -> zählt
+                a[:, 1, 4, 3] = 80.0           # dichte Krone: 10 %, DNI ~ 92 W/m² < 120 -> zählt nicht
+                a[:, 1, 4, 4] = -999999.0      # Gebäudesäule: Boden hat Füllwert, Dach auf Ebene k=3 hat 800 W/m²
+                a[:, 3, 4, 4] = 800.0
+                a[0, 1, :, :] = 0.0; a[0, 3, 4, 4] = 0.0   # Schritt 0 künstlich dunkel (0 W/m² -> 0 % Sonne)
+                v[:] = a
+            me = ergebnisse.meta(job, "f")
+            self.assertTrue(me["palm_schatten"])
+            for g, einheit in (("sw_dir", "(W/m²)"), ("direct_sun", "(%)"), ("sun_hours", "(h)")):
+                self.assertIn(g, me["groessen"])
+                self.assertIn(einheit, me["groessen"][g])
+            w, _ = ergebnisse.feld(job, "f", "sw_dir", 1)
+            self.assertEqual([float(w[0, j]) for j in range(4)], [0.0, 200.0, 80.0, 800.0])
+            p1, _ = ergebnisse.feld(job, "f", "direct_sun", 1)
+            self.assertEqual([float(p1[0, j]) for j in range(4)], [0.0, 25.0, 10.0, 100.0])
+            p0, _ = ergebnisse.feld(job, "f", "direct_sun", 0)
+            self.assertTrue(np.allclose(p0, 0.0))          # 0 W/m² überall -> 0 %, keine Division durch 0
+            sh, _ = ergebnisse.feld(job, "f", "sun_hours", 1)
+            self.assertEqual([float(sh[0, j]) for j in range(4)], [0.0, 0.5, 0.0, 0.5])
+            kurve = ergebnisse.sonnenstunden_daten(job, "f")["kurve"]
+            self.assertEqual([float(kurve[0, 0, 1]), float(kurve[1, 0, 1])], [0.0, 0.5])
+
+            # Gegenprobe 3°-Grenze: um 20:00 UTC steht die Sonne auf (50°N, 0°O) unter 3° (~1,3°);
+            # selbst 15 W/m² (ergäbe / sin(1,3°) ≈ 660 W/m² > 120) dürfen nicht als Sonnenstunde zählen.
+            job2 = Path(tmp) / "tief"; (job2 / "OUTPUT").mkdir(parents=True)
+            (job2 / "g_fall.json").write_text(json.dumps({
+                "modus": "les", "origin_utc": "2026-07-20 19:30:00", "origin_lat": 50.0, "origin_lon": 0.0, "dx_m": 1.0,
+            }), encoding="utf-8")
+            np.save(job2 / "g_kern.npy", kern)
+            with Dataset(job2 / "OUTPUT" / "g_3d.000.nc", "w") as nc:
+                nc.origin_time = "2026-07-20 19:30:00 +00"
+                nc.createDimension("time", 2); nc.createDimension("zu_3d", 2)
+                nc.createDimension("y", ny); nc.createDimension("x", nx)
+                nc.createVariable("time", "f8", ("time",))[:] = [1800.0, 3600.0]   # 20:00 und 20:30 UTC (< 3°)
+                v = nc.createVariable("rtm_rad_inswdir_up", "f4", ("time", "zu_3d", "y", "x"), fill_value=-999999.0)
+                b = np.full((2, 2, ny, nx), -999999.0, dtype="f4"); b[:, 1] = 15.0
+                v[:] = b
+            sh2, _ = ergebnisse.feld(job2, "g", "sun_hours", -1)
+            self.assertTrue(np.allclose(sh2, 0.0))
+
     def test_bodentemperatur_nach_tiefe(self):
         """3D-Ausgabe t_soil: Tiefe aus zs_3d (= -zs), Kern und Kartenorientierung, Füllwerte, Flächenmittel."""
         from netCDF4 import Dataset

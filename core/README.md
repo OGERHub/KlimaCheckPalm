@@ -22,7 +22,6 @@ ist aber nicht aufgegeben; ihr Diskussionsstand mit der Modulplanung steht in
 | `antrieb.py` | Antrieb: ideales Meteo-Profil (wie ENVI-met Simple Forcing) oder gemessene Reihe (Stationsdaten, Wassertemperatur), stündliche Randprofile, PALM-meteo-Konfiguration, Strahlungsreihe, Sonnenstand und LES-Fenster | `test_antrieb.py` |
 | `domain.py` | vertikales Gitter (LES-Regel, Geländerelief, gleiche Stufen in PALM und PALM-meteo), Puffer, Kernmaske, Zuschnitt | `test_domain.py` |
 | `komfort.py` | UTCI in der Nachbearbeitung (Bröde et al. 2012 über pythermalcomfort), Feuchte aus q, Wind auf 10 m | `test_komfort.py` |
-| `schatten.py` | geometrischer Schattenwurf und Sonnenstunden für die Bearbeitungskarte (ohne PALM-Lauf) | `test_schatten.py` |
 | `ablage.py` | Datenwurzel `KC_DATEN`, PALM-Arbeits- und Jobordner; einzige Vorgabe in Python | `test_ablage.py` |
 | `laufzeit.py` | Laufzeitschätzung je Puffer für Burntest und Batch | `test_laufzeit.py` |
 | `fallrezept.py` | Vollständiger vorgelagerter Fallvertrag, Eingabekopien/Prüfsummen, gemeinsame CLI-/Web-/Batchvorgaben | `test_fallrezept.py` |

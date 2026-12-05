@@ -186,12 +186,6 @@ class Materialien(unittest.TestCase):
         b, _ = anwenden(s, [{"typ": "belag", "material": "sand", "viereck": ecken}], K)
         self.assertEqual(int((b.boden_code != s.boden_code).sum()), 4)   # Zeilen 2–3, Spalten 3–4
 
-    def test_schatten_folgt_drehung(self):
-        from klimacheck_core.schatten import transmission
-        s0, s1 = paket(0.0), paket(90.0)
-        # Gitter um 90° gedreht: Sonne aus Süd (180°) im Modell = Sonne aus 90° im ungedrehten Gitter
-        np.testing.assert_allclose(transmission(s1, K, 30.0, 180.0), transmission(s0, K, 30.0, 90.0))
-
     def test_albedo_typ_naechster(self):
         t, a = albedo_typ(0.4)
         self.assertEqual(a, min(ALBEDO_TYP.values(), key=lambda v: abs(v - 0.4)))
