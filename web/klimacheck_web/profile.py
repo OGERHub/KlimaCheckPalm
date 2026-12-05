@@ -398,7 +398,7 @@ def alle_auswahlen(p):
 
 
 def baum_erlaubt(p, m, vorlagen):
-    parameter = {k: v for k, v in m.items() if k not in ("x", "y", "vorlage")}
+    parameter = {k: v for k, v in m.items() if k not in ("x", "y", "vorlage", "dom_kronenkreis")}
     if not parameter.get("art"):
         parameter.pop("art", None)
     if any(parameter == v["massnahme"] for v in vorlagen):

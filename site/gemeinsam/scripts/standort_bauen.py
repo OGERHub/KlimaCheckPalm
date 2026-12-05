@@ -140,6 +140,11 @@ def eingaben(r: dict) -> list[Path]:
             from dgm1 import RASTER
             data = (ort / k['gpkg']).parent
             dateien.extend([data / 'autoimport_status.json', data / RASTER])
+            if k.get('dom1') and (data / 'autoimport_status.json').is_file():
+                from dgm1 import DOM_RASTER
+                abrufe = json.loads((data / 'autoimport_status.json').read_text(encoding='utf-8'))
+                if abrufe.get('datasources', {}).get('dom1', {}).get('status') == 'OK':
+                    dateien.append(data / DOM_RASTER)
         return dateien
     e = [pfad(r["inx"], ordner(r))] + [pfad(x, ordner(r)) for x in r["listen"]]
     if r.get("lage"):

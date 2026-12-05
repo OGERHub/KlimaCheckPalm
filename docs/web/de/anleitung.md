@@ -165,6 +165,14 @@ für die fehlenden Angaben. Bäume ohne Quellpunkt ergänzt du über **Maßnahme
 oder eine eigene georeferenzierte Vorlage. Eine erneute Zuweisung desselben
 Quellpunkts aktualisiert den Baum im Szenario.
 
+Für einen Baum ohne Katasterpunkt wähle im bearbeitbaren Szenario **Modellbau →
+PALM-Baum aus DOM kartieren**. Ziehe auf der Karte vom Stamm bis zum Kronenrand.
+Die Vorschau zeigt die geschätzte Höhe aus Oberflächenhöhe minus Geländehöhe
+und den gezeichneten Kronendurchmesser. Wähle die Gattung und speichere mit
+**PALM-Baum übernehmen**. Bei Bedarf schalte das Luftbild als Zeichenvorlage ein.
+Das Werkzeug erscheint, wenn das Standortpaket aus dem OpenData-Import ein
+vollständiges DOM1-Raster enthält.
+
 Der automatische Stand heißt **Importbasis**. Lege unter **Szenario** eine
 bearbeitbare Kopie an und prüfe die automatischen Zuweisungen, offene Beläge,
 Bodenprofile und Bäume. Die Anzeige nennt die verbleibende Fläche mit

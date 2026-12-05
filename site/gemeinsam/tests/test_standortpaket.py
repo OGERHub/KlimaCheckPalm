@@ -99,6 +99,7 @@ class TestStandortpaket(unittest.TestCase):
         kopf = json.loads((self.root / "paket" / "paket.json").read_text(encoding="utf-8"))
         self.assertEqual(kopf["dynamik_ausdehnung"], [20, 80, 20, 80])
         self.assertEqual(kopf["epsg"], 25832)
+        self.assertNotIn("dom_baumhoehen", kopf)
         erg = palm_treiber.pids_felder(s, lade_katalog())
         self.assertEqual(erg["bericht"]["baeume_verwendet"], 1)
         self.assertEqual(erg["bericht"]["gebaeude_anzahl"], 1)
@@ -129,6 +130,64 @@ class TestStandortpaket(unittest.TestCase):
             self.assertEqual(float(nc['zt'][:].min()), 0)
             np.testing.assert_array_equal(nc['zt'][:]+nc.origin_z, steigung[20:80, 20:80][::-1])
             self.assertEqual(float(nc['buildings_2d'][:].max()), 10)
+
+    def test_dom_kronenkreis_ueber_geneigtem_gelaende_neben_einem_dach(self):
+        from klimacheck_core.dom_baum import RASTER, vorschlag
+        from klimacheck_core.meldungen import Meldung
+
+        steigung = 230 + np.repeat(np.arange(100)[:, None], 100, axis=1) / 4
+        hoehen = steigung.copy()
+        hoehen[45:55, 60:68] += 12    # Krone neben der Ostfassade
+        hoehen[40:60, 40:60] += 30    # Dach nicht in die Baumhöhe einrechnen
+        umgriff = b"""<CoverageDescription xmlns:gml="http://www.opengis.net/gml/3.2">
+          <gml:boundedBy><gml:Envelope srsName="http://www.opengis.net/def/crs/EPSG/0/25832" axisLabels="E N"/>
+          </gml:boundedBy>
+        </CoverageDescription>"""
+        grenzen = (X, Y, X+100, Y+100)
+
+        def amtliche_antwort(url, *, params):
+            if params['REQUEST'] == 'DescribeCoverage':
+                inhalt = umgriff
+            else:
+                ist_dom = params['coverageid'] == 'dom1'
+                inhalt = tiff(hoehen if ist_dom else steigung, X, Y+100)
+            return SimpleNamespace(content=inhalt, url=url)
+
+        with patch.object(dgm1, 'safe_get', side_effect=amtliche_antwort) as abruf:
+            terrain = dgm1.abrufen('HE', self.root, grenzen)
+            dom = dgm1.abrufen('HE', self.root, grenzen, 'dom1')
+            params = abruf.call_args.kwargs['params']
+            self.assertEqual(params['FORMAT'], 'image/tiff')
+            self.assertEqual(params['SUBSET'], [f'E({int(X)},{int(X)+100})', f'N({int(Y)},{int(Y)+100})'])
+        self.assertIn('sha256', dom['describe_coverage'])
+        (self.gpkg.parent / 'autoimport_status.json').write_text(json.dumps({'datasources': {
+            'dgm1': {'status': 'OK', 'result': terrain}, 'dom1': {'status': 'OK', 'result': dom}}}), encoding='utf-8')
+        self.export(dgm1=True)
+        paket = self.root / 'paket'
+        s = ausschneiden(lade_paket(paket), 20, 80, 20, 80)
+        kopf = json.loads((paket / 'paket.json').read_text(encoding='utf-8'))
+        kreis = vorschlag(paket, kopf, s, X+63, Y+50, 8)
+        self.assertEqual((kreis['hoehe'], kreis['kronendurchmesser']), (12, 16))
+        self.assertEqual(kreis['raster_sha256'], kopf['dom_baumhoehen']['sha256'])
+        self.assertEqual(kopf['dom_baumhoehen']['dom1_sha256'], dom['sha256'])
+        with self.assertRaisesRegex(Meldung, 'auf einem Gebäude'):
+            vorschlag(paket, kopf, s, X+50, Y+50, 5)
+        with self.assertRaisesRegex(Meldung, 'im Auswertekern'):
+            vorschlag(paket, kopf, s, X+79, Y+50, 2)
+        with self.assertRaisesRegex(Meldung, 'wenig auswertbare'):
+            vorschlag(paket, kopf, s, X+70, Y+70, 5)
+        (paket / RASTER).write_bytes(b'anderes Raster')
+        with self.assertRaisesRegex(Meldung, 'stimmt nicht'):
+            vorschlag(paket, kopf, s, X+63, Y+50, 8)
+
+    def test_nrw_dom1_waehlt_die_neueste_listung(self):
+        rezept = dgm1.laender.quelle('nrw', 'dom1')
+        nordwest = (353999, 5644000, 354002, 5644002)
+        kacheln = ['dom1_32_353_5644_1_nw_2021.tif', 'dom1_32_353_5644_1_nw_2023.tif',
+                   'dom1_32_354_5644_1_nw_2024.tif']
+        index = json.dumps({'files': [{'name': name} for name in kacheln]})
+        self.assertEqual(dgm1.nrw_kacheln(index, rezept['muster'], nordwest),
+                         [(2023, kacheln[1]), (2024, kacheln[2])])
 
     def test_nrw_dgm1_waehlt_kacheln_und_verweigert_luecken(self):
         links, sued = 353999, 5644000

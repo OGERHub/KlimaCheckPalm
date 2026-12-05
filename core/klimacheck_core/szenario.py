@@ -454,6 +454,9 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict, *, festgelegt=N
             if m["typ"] == "palm_baum":
                 neu = {k: m[k] for k in ("gattung", "hoehe", "kronendurchmesser", "stammdurchmesser", "lai", "form")
                        if m.get(k) is not None}
+                if isinstance(m.get("dom_kronenkreis"), dict):
+                    neu["dom_kronenkreis"] = m["dom_kronenkreis"]
+                    herkunft_baum = "Szenario: Baumhöhe aus DOM1 minus DGM1 (Schätzung)"
                 baum = dict(neu, x=float(m["x"]), y=float(m["y"]), herkunft=herkunft_baum)
                 if schluessel is not None:
                     quellbaeume[schluessel] = baum

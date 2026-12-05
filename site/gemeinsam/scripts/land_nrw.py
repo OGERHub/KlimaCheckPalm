@@ -143,7 +143,10 @@ def run(argv=None):
     if not args.nur_osm and imp.KONFIG.get('dgm1'):
         from dgm1 import abrufen
         steps.insert(0, ('dgm1', lambda: abrufen('NRW', ROOT, dgm_gebiet), laender.url('nrw', 'dgm1'), True))
-    quellen.abrufschritte(steps, report, gebiete={'dgm1': dgm_gebiet})
+    if not args.nur_osm and imp.KONFIG.get('dgm1') and imp.KONFIG.get('dom1'):
+        from dgm1 import abrufen
+        steps.append(('dom1', lambda: abrufen('NRW', ROOT, dgm_gebiet, 'dom1'), laender.url('nrw', 'dom1'), False))
+    quellen.abrufschritte(steps, report, gebiete={'dgm1': dgm_gebiet, 'dom1': dgm_gebiet})
     if baumquelle is None and not args.nur_osm and not args.ohne_baeume:
         checks['baumkataster_historische_ergänzung'] = {'quelle':'Kommunales Baumkataster', 'pflicht':False,
             'gebiet_epsg25832':AOI, 'uebernommen':0, 'status':'NOT_CONFIGURED'}

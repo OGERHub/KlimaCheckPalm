@@ -22,6 +22,7 @@ Importer darf diesen Export liefern; ein CityGML-Refactoring ist keine Vorbeding
 | `gebaeude.gpkg` | Grundrisse mit Dach- und Fassadenklasse (Ziegel, Beton, Lehm, Glas; gedämmt ja/nein) und Herkunft | ja |
 | `baeume.gpkg` | Punkte: Höhe, Kronenansatz, Kronenradius in m, Dichteklasse oder Art, Herkunft | ja (darf leer sein) |
 | `gelaende_m.tif` | Geländehöhe. Bei DGM1 in Metern über dem Paketursprung `gelaende_ursprung_m_nhn` | nein |
+| `dom_objekthoehe_m.tif` | Objekthöhen in Metern über Gelände (DOM1 minus DGM1) für gezeichnete PALM-Baumkronen. LoD2-Gebäude sind maskiert. `paket.json` enthält unter `dom_baumhoehen` Verfahren und SHA‑256 des Rasters und der beiden Eingangsraster. | nein |
 | `veg_typ.tif`, `veg_hoehe_m.tif` | Zellvegetation (Stufe 1): 0 keine, 1 Baum, 2 Hecke, 3 Bestand (Gehölzfläche); Höhe in m | nein (nur gemeinsam) |
 | `veg_lad.tif` | Hecken (veg_typ 2): LAD in m²/m³, konstant bis veg_hoehe; 0 = Vorgabe | nein |
 | `veg_lai.tif` | Bestände (veg_typ 3): LAI in m²/m², Profil nach palm_csd (Markkanen et al. 2003); Pflicht bei veg_typ 3 | bedingt |

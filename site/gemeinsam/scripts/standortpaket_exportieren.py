@@ -173,6 +173,19 @@ def exportieren(gpkg, ziel, name=KONFIG["name"], ausschnitt=None, kern=None,
     herkunft[istgeb] = HERKUNFT_GEBAEUDE
     luecke = (boden == 0) & ~istgeb
 
+    ndom = dom_beleg = None
+    if dgm1 and (dom_status := abrufe['datasources'].get('dom1', {})).get('status') == 'OK':
+        from dgm1 import DOM_RASTER, paketraster
+        dom, dom_beleg = paketraster(gpkg.parent / DOM_RASTER, dom_status, tr, form, 'DOM1')
+        if dom_beleg['hoehenbezug'] != dgm_beleg['hoehenbezug']:
+            raise ValueError('DOM1 und DGM1 haben unterschiedliche Höhenbezüge.')
+        ndom = dom - (gelaende + bezug_nhn)
+        # Annahme: ein Meter Abstand schützt bei geringem Versatz vor Dachkanten.
+        if geb:
+            gebmaske = rasterize([(mapping(g.buffer(1.0)), 1) for g, _ in geb], out_shape=form,
+                                 transform=tr, dtype='uint8', all_touched=True)
+            ndom[gebmaske != 0] = np.nan
+
     # Bäume
     baeume, baumzahl = baeume_sammeln(gpkg, rahmen, referenzbaeume)
     unvollstaendig = [b for b in baeume if None in (b["hoehe_m"], b["kronenansatz_m"],
@@ -188,6 +201,15 @@ def exportieren(gpkg, ziel, name=KONFIG["name"], ausschnitt=None, kern=None,
     for datei, arr in rasterdateien:
         with rasterio.open(ziel / datei, "w", dtype=arr.dtype, **prof) as r:
             r.write(arr, 1)
+    if ndom is not None:
+        from hashlib import file_digest
+        from klimacheck_core.dom_baum import RASTER as DOM_MODELLRASTER, METADATEN as DOM_METADATEN
+        rasterpfad = ziel / DOM_MODELLRASTER
+        with rasterio.open(rasterpfad, "w", dtype=ndom.dtype, nodata=np.nan, **prof) as r:
+            r.write(ndom, 1)
+            r.set_band_unit(1, "m")
+        with rasterpfad.open('rb') as r:
+            dom_modell_sha = file_digest(r, 'sha256').hexdigest()
     gschema = {"geometry": "MultiPolygon", "properties": dict(
         objekt_id="str", hoehe_m="float", hoehe_quelle="str", dachklasse="str",
         fassadenklasse="str", gedaemmt="str", herkunft="str", pruefstatus="str")}
@@ -237,6 +259,11 @@ def exportieren(gpkg, ziel, name=KONFIG["name"], ausschnitt=None, kern=None,
         kopf['gelaende_ursprung_m_nhn'] = bezug_nhn
         kopf['quellen'].append({'inhalt': 'Geländehöhen (DGM1)', 'quelle': dgm_beleg['source'],
                                'lizenz': dgm_beleg['lizenz'], 'abruf': dgm_beleg})
+    if ndom is not None:
+        kopf[DOM_METADATEN] = {'sha256': dom_modell_sha, 'dom1_sha256': dom_beleg['sha256'],
+                               'dgm1_sha256': dgm_beleg['sha256'], 'verfahren': 'dom1_minus_dgm1'}
+        kopf['quellen'].append({'inhalt': 'Oberflächenhöhen (DOM1)', 'quelle': dom_beleg['source'],
+                               'lizenz': dom_beleg['lizenz'], 'abruf': dom_beleg})
     if kern:
         kx0, ky0, ks, kz = gitter(rahmen.bounds, kern, zelle)
         s0 = round((kx0 - x0) / zelle)

@@ -50,6 +50,18 @@
    "lizenz_merkmal": "dl-de/zero-2-",
    "beleg": "GetCapabilities, Fees: „Datenlizenz Deutschland – Zero“; Ebenen nw_dop_rgb, nw_dop_cir vorhanden (gelesen 2026-11-13)"
   },
+  "dom1": {
+   "art": "verzeichnis",
+   "titel": "Digitales Oberflächenmodell - Rasterweite 1 m (GeoTIFF)",
+   "url": "https://www.opengeodata.nrw.de/produkte/geobasis/hm/dom1_tiff/dom1_tiff/",
+   "index": "index.json",
+   "muster": "dom1_32_{x}_{y}_1_nw_{jahr}.tif",
+   "format": "GeoTIFF, ETRS89 / UTM 32N, 1-km-Kacheln",
+   "lizenz": "dl-de/zero-2-0",
+   "hoehenbezug": "DHHN2016 (m NHN)",
+   "beleg": "AdV-MIS-Datensatz Geobasis NRW, Einzelkachel-Verzeichnis und AdV-Produktstandard, gelesen 2026-12-05",
+   "katalog": "https://www.distributions.informationgrid.eu/trefferanzeige?docuuid=dd2899b6-a02f-4d28-bed3-54322d315f98&inspire=inspire_true&page=2&q=0&type="
+  },
   "dgm1": {
    "art": "verzeichnis",
    "titel": "Digitales Geländemodell - Rasterweite 1 m (GeoTIFF)",

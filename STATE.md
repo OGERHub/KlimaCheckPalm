@@ -33,8 +33,11 @@ können jetzt DGM1 für den Kern samt Rand übernehmen. Der NHN-Bezug ist bis zu
 mit geprüften Testdaten nachgewiesen. Der NRW-Browserimport `helios2` enthielt DGM1 und
 den NHN-Bezug im Paket. Für HumF bestätigte die Prüfung am 05.12.2026 auf
 DGM-Codebasis `1ec50f8` die Abrufprüfsummen und den NHN-Bezug bis zum temporär
-erzeugten Static Driver. Die hessische DGM1-Live-Abnahme steht aus. Ein eigenes
-DOM-Raster wird im automatischen Modellbau noch nicht importiert.
+erzeugten Static Driver. Die hessische DGM1-Live-Abnahme steht aus.
+Neue OpenData-Projekte können zusätzlich DOM1 übernehmen. In einem bearbeitbaren
+Szenario schätzt der gezeichnete Kronenkreis die Höhe eines PALM-Baums über DGM1
+außerhalb von LoD2-Gebäuden. Die Live-Abnahme der DOM1-Dienste steht aus.
+[Methode und Quellen](docs/opendata-abruf.md#baumhöhe-aus-dem-kronenkreis)
 Der NRW-Adapter fragt im Kölner Suchraum optional das amtliche Baumkataster ab.
 Beim Live-Import `helios2` lag das Abruffenster südlich des vom Dienst gemeldeten Gebiets.
 Die Quelle antwortete mit null Treffern. Der Beleg unterscheidet solche Ausschnitte jetzt als

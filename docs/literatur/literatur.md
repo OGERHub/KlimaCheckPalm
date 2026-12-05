@@ -724,6 +724,12 @@ Gehrke, K. F., et al. (2021). Modeling of land–surface interactions in the PAL
 
 GEO4PALM contributors (2025). *GEO4PALM: geprüfter öffentlicher Quellstand*. https://github.com/dongqi-DQ/GEO4PALM/tree/782807ec836500fa465dd002fc32a05bbba727a5 — Commit-API und fixierte README am 14.11.2026 erneut HTTP 200: HEAD 782807ec836500fa465dd002fc32a05bbba727a5 vom 24.11.2025. GPL-3.0 laut Repository. README, run_config_static.py und util/tools/palm_domain_utility.py selektiv statisch gelesen. Domänen-GUI und Präprozessor belegt; kein aktueller PALM-25.10.1-End-to-End-Betrieb geprüft, keine laufende Nutzung daraus abgeleitet.
 
+<a id="nrw_dom1"></a>
+
+**`nrw_dom1`**
+
+Geobasis NRW (o. J.). *Digitales Oberflächenmodell, Rasterweite 1 m, Einzelkacheln*. https://www.opengeodata.nrw.de/produkte/geobasis/hm/dom1_tiff/dom1_tiff/ — Amtliche GeoTIFF-Einzelkacheln, EPSG:25832, Datenlizenz Deutschland – Zero – Version 2.0.
+
 <a id="nrw_ndom50"></a>
 
 **`nrw_ndom50`**
@@ -837,6 +843,12 @@ Heo, T. (2015). *Control Group v2*. https://docs.kernel.org/admin-guide/cgroup-v
 **`hvbg_oberflaechenmodelle`**
 
 Hessische Verwaltung für Bodenmanagement und Geoinformation (o. J.). *Dreidimensionale Oberflächeninformationen*. https://hvbg.hessen.de/landesvermessung/geotopographie/3d-daten/digitale-oberflaechenmodelle — Beschreibung der digitalen Oberflächenmodelle und kostenloser Download von DOM1.
+
+<a id="hvbg_wcs_qgis"></a>
+
+**`hvbg_wcs_qgis`**
+
+Hessische Verwaltung für Bodenmanagement und Geoinformation (o. J.). *Kurzanleitung zum Einbinden eines Web Coverage Service (WCS) Version 2.xx in QGIS*. https://hvbg.hessen.de/sites/hvbg.hessen.de/files/2025-04/anleitung_wcs2.0_qgis_v1-bf.pdf — Hessische WCS-Dienste, Beispiel DOM1 sowie DGM1-Direktabruf.
 
 <a id="hlnug_hlbk"></a>
 

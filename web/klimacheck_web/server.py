@@ -1760,11 +1760,22 @@ class Massnahme(BaseModel):
     standort: str
     szenario: str
     massnahme: dict
+    dom_radius_m: float | None = None
 
 
 @app.post("/api/massnahme")
 def massnahme(q: Massnahme):
-    return _fehler(lambda: (sp.massnahme(q.standort, q.szenario, q.massnahme), sp.zustand(q.standort, q.szenario))[1])
+    def speichern():
+        if q.dom_radius_m is None:
+            sp.massnahme(q.standort, q.szenario, q.massnahme)
+        else:
+            p = profile.AKTUELL.get()
+            if p is not None and p["unterricht"]["baumvorlagen"] is not None and not p["unterricht"].get("baumparameter_frei"):
+                raise profile.Verbotenmeldung("msg.teaching_profile.tree_not_permitted",
+                                              "Baumparameter sind im Unterrichtsprofil festgelegt")
+            sp.massnahme(q.standort, q.szenario, q.massnahme, dom_radius_m=q.dom_radius_m)
+        return sp.zustand(q.standort, q.szenario)
+    return _fehler(speichern)
 
 
 class Ziel(BaseModel):
@@ -2038,6 +2049,11 @@ def projekt_opendata_status(auftrag: str):
     if eintrag is None:
         raise HTTPException(404)
     return eintrag
+
+
+@app.get("/api/projekt/domkronenkreis")
+def projekt_domkronenkreis(standort: str, szenario: str, x: float, y: float, radius_m: float):
+    return _fehler(lambda: sp.dom_kronenkreis(standort, szenario, x, y, radius_m))
 
 
 @app.get("/api/projekt/quellobjekte")

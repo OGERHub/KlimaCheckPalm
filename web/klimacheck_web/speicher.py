@@ -674,12 +674,25 @@ class Speicher:
         d.rename(d.with_suffix(".geloescht"))            # nichts endgültig löschen
         self.protokolliere("szenario_geloescht", standort=sid, szenario=name, datei=str(d.with_suffix(".geloescht")))
 
-    def massnahme(self, sid: str, name: str, m: dict) -> dict:
+    def dom_kronenkreis(self, sid: str, name: str, x: float, y: float, radius: float) -> dict:
+        from klimacheck_core import dom_baum
+        _, kopf = self.standort(sid)
+        szene, _ = self.angewendet(sid, name)
+        return dom_baum.vorschlag(self.paket_ordner(sid), kopf, szene, x, y, radius)
+
+    def massnahme(self, sid: str, name: str, m: dict, *, dom_radius_m: float | None = None) -> dict:
         if name == "ist":
             raise Meldung("msg.scenario.baseline_no_interventions", "Maßnahmen nur in einem Szenario, nicht im Ist-Zustand")
         pruefe_massnahme(m, self.katalog)
         with self._sperre:
             sz = self.szenario(sid, name)
+            if dom_radius_m is not None:
+                if m.get("typ") != "palm_baum":
+                    raise Meldung("msg.dom.palm_required", "Ein DOM-Kronenkreis gehört zu einem PALM-Baum")
+                masse = self.dom_kronenkreis(sid, name, m["x"], m["y"], dom_radius_m)
+                if any(m.get(k) != masse[k] for k in ("hoehe", "kronendurchmesser")):
+                    raise Meldung("msg.dom.preview_changed", "Zeichne den Kreis erneut und prüfe die aktuellen Maße")
+                m = {**m, "dom_kronenkreis": masse}
             neu = sz["massnahmen"] + [m]
             anwenden(self.standort(sid)[0], neu, self.katalog)     # wirft bei Fehler, nichts gespeichert
             sz["massnahmen"] = neu
@@ -757,6 +770,7 @@ class Speicher:
         return h_max([self.angewendet(sid, n)[0] for n in self.szenarien(sid)])
 
     def zustand(self, sid: str, name: str) -> dict:
+        from klimacheck_core.dom_baum import verfuegbar as dom_verfuegbar
         from . import opendata, profile, vektorvorlagen
         s, kopf = self.standort(sid)
         sz = self.szenario(sid, name)
@@ -806,6 +820,7 @@ class Speicher:
                 or any(vektorvorlagen.ordner(self._projekt(sid)).glob('gpkg_*/kartenausschnitt.json')),
             "vektorvorlagen": (self._projekt(sid) / 'projekt.json').is_file() and not lage_synthetisch(kopf),
             "opendata_import": kopf.get('opendata_import'),
+            "dom_baumhoehen": dom_verfuegbar(self.paket_ordner(sid), kopf),
             "kartierung_bestaetigt": bestaetigt.get(name),
             "bestaetigte_kartierungen": list(bestaetigt),
             "unterbau_vorgabe": int(self.katalog['unterbau_belag']['soil_type']),
