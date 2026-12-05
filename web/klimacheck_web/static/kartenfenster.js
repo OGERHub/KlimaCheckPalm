@@ -41,6 +41,12 @@ globalThis.KCKartenfenster=(()=>{
   const titel=titelVon(c),key=(c.id||'karte')+'|'+titel,st=ZUSTAND.get(key)||{z:1,fx:.5,fy:.5,fenster:null,offen:false};ZUSTAND.set(key,st);
   const r=div('zoomrahmen'),box=div('zoombox'),k=div('zoomknoepfe');c.parentNode.insertBefore(r,c);box.appendChild(c);r.append(box,k);
   k.innerHTML='<button type="button">−</button><button type="button">+</button><button type="button">⟲</button><button type="button" class="kfauf">⤢</button>';
+  // Kleine Ergebniskarten: „Groß“ öffnet die Größe (data-gross) in der großen Ergebniskarte (KCGrossOeffnen)
+  const gross=document.createElement('button');gross.type='button';gross.className='kfgross';gross.textContent=text('big_label','Groß');
+  gross.title=text('big','In der großen Karte öffnen');gross.setAttribute?.('aria-label',gross.title);k.appendChild(gross);
+  gross.onclick=()=>globalThis.KCGrossOeffnen?.(c.dataset.gross);
+  const grossSichtbar=()=>{gross.hidden=!c.dataset.gross||!globalThis.KCGrossOeffnen};grossSichtbar();
+  if(globalThis.MutationObserver)new MutationObserver(grossSichtbar).observe(c,{attributes:true,attributeFilter:['data-gross']});
   const l=document.createElement('label'),w=document.createElement('input');w.type='checkbox';w.setAttribute('data-kartenwerte','');
   l.title=(globalThis.kcD??String)('Werte am Zeiger in allen Karten ein-/ausschalten; Rechtsklick kopiert weiterhin');l.append(w,document.createTextNode(text('values','Werte')));k.appendChild(l);
   globalThis.KCKartenwerte?.schalter(w);

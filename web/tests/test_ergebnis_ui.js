@@ -144,7 +144,7 @@ async function testen(){
    document:{createElement:panel,body:{classList:{contains:()=>erweitert}}},
    KCProfil:{groesse:g=>g===roh?rohErlaubt:luftErlaubt||!g.startsWith('wind')},
    metaCache:{A:meta,B:meta},zeitAchse:()=>[0,1800,3600],
-   groesseFuer:k=>k,einzelZusatzKarte:()=>{},feldHolen:async(f,g,i,index)=>{
+   groesseFuer:k=>k,einzelZusatzKarte:()=>{},grossAuswahlSetzen:()=>{},tabelleFelder:new Map(),tabelleAuftrag:0,feldHolen:async(f,g,i,index)=>{
     anfragen.push(index===undefined?[f,g]:[f,g,index]);return {feld:[[1]]}}};
   vm.createContext(c);
   vm.runInContext(zeile('const istRohausgabe=')+zeile('const sichtbareGroessen='),c);

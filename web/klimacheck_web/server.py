@@ -436,7 +436,7 @@ async def zugang_pruefen(request: Request, call_next):
             and pfad not in ("/api/abmelden",)):
         request.state.ansicht_als = request.cookies.get(ANSICHT)    # Admin sieht wie dieser Zugang
         admin = False
-    offen = {"/admin", "/api/admin/anmelden", "/api/admin/session", "/api/abmelden", "/api/zugang", "/api/registrieren", "/datenschutz", "/kc_logo.png"}
+    offen = {"/admin", "/api/admin/anmelden", "/api/admin/session", "/api/abmelden", "/api/zugang", "/api/registrieren", "/datenschutz", "/kc_logo.png", "/favicon.ico"}
     try:
         public = benutzer.oeffentlich()
     except Meldung as e:
@@ -764,6 +764,13 @@ def datenschutz_seite(request: Request, sprache: str | None = None):
     if not datei.is_file():
         return Response(status_code=503, headers={"Cache-Control": "no-store"})
     return FileResponse(datei, media_type="text/html", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/favicon.ico")
+def favicon():
+    """Kleines Symbol aus dem Logo (static/favicon.ico, 16–64 px)."""
+    return FileResponse(Path(__file__).resolve().parent / "static" / "favicon.ico", media_type="image/x-icon",
+                        headers={"Cache-Control": "max-age=86400"})
 
 
 @app.get("/kc_logo.png")

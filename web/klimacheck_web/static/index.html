@@ -101,7 +101,7 @@ main{padding-top:22px}
 #kartenwert-tooltip{position:fixed;z-index:10000;pointer-events:none;white-space:pre-line;background:#14343a;color:#fff;border:1px solid #fff;border-radius:5px;padding:8px 10px;font-size:.82rem;box-shadow:0 2px 8px #0004}
 #kartenwert-marke{position:fixed;z-index:9999;pointer-events:none;width:9px;height:9px;border:2px solid white;outline:1px solid #173b46;transform:translate(-50%,-50%)}
 canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border:1px solid #bdcbd0;background:#f2f6f3}
-#karte{cursor:crosshair;touch-action:none}#karte[hidden],#kartenumgebung[hidden]{display:none}#kartebox{overflow:auto;max-height:78vh}
+#karte{cursor:crosshair;touch-action:none}#karte[hidden],#kartenumgebung[hidden]{display:none}#kartebox{overflow:auto;max-height:78vh;position:relative}
 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:5px 0}.row>label{min-width:0;max-width:100%}
 button,select,input{font:inherit;font-size:.86rem}button,.knopf{border-radius:7px;border:1px solid #bdcfd1;background:#f1f6f6;padding:5px 9px;cursor:pointer;min-height:30px}
 button:hover,.knopf:hover{background:#e0ebec}button.an{background:#173b46;color:#fff}button:disabled{opacity:.5;cursor:default}
@@ -144,7 +144,10 @@ td button{min-height:22px;padding:1px 6px;font-size:.72rem;margin:1px}
 .werkzeugfeld{display:none;background:#f7faf9;border-radius:6px;padding:4px 6px}.werkzeugfeld.an{display:block}
 pre.log{max-height:240px;overflow:auto;font-size:.68rem;background:#f4f7f7;padding:6px;border-radius:6px;white-space:pre-wrap;cursor:pointer}
 .ergmeldung{font-size:.8rem;color:#8a4b00;min-height:16px}
-.kartengitter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:4px}.panel.kompakt{padding:8px 10px}
+.kartengitter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:4px}
+#grosskarte canvas{width:100%;height:auto;image-rendering:pixelated}#grosskarte{position:relative}
+.panelgriff{float:right;display:flex;gap:2px;margin-left:6px}.panelgriff button{padding:0 5px;font-size:.8rem;line-height:1.4}.panelgriff .griff{cursor:grab}.rechts section.ziehziel{outline:2px dashed #3b7d8a;outline-offset:2px}
+#wertetab table{border-collapse:collapse;width:100%;font-size:.85rem}#wertetab td,#wertetab th{padding:2px 6px;border-bottom:1px solid #e3eaeb;text-align:left;vertical-align:top}#wertetab td.zahl{text-align:right;font-variant-numeric:tabular-nums}#wertetab tr.abschnitt th{background:#eef4f4;font-weight:600}#wertetab .wertekopf{margin:4px 0}#grosskarte h3{margin:4px 0}.panel.kompakt{padding:8px 10px}
 .kartengitter .legende{font-size:.68rem;gap:1px 6px;margin:3px 0}.kartengitter .hover{min-height:14px;font-size:.7rem;margin:0}
 .kartengitter .skala{height:7px}.kartengitter.vg2{grid-template-columns:repeat(2,minmax(0,1fr))}
 body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle th{white-space:nowrap}#ergebnisinfo{margin-bottom:6px}details p{margin:4px 0}.kartengitter h3{margin:2px 0 3px;min-height:1.9em;display:flex;align-items:flex-end}
@@ -514,7 +517,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
 <div class="trenner" data-t="2" title="Ziehen: Spaltenbreite ändern, Doppelklick: zurücksetzen" data-i18n-title="ui.page.t_ziehen_spaltenbreite_andern_doppelklick_zurucksetzen"></div>
 <div class="rechts">
  <section class="panel kompakt">
-  <h2 data-i18n="ui.panels.results">Ergebnisse</h2>
+  <h2><span data-i18n="ui.panels.results">Ergebnisse</span> <button id="rechtsstandard" type="button" class="klein" style="float:right;font-size:.75rem" data-i18n="ui.panels.reset_order" title="Panels wieder in der Standardreihenfolge anordnen" data-i18n-title="ui.panels.reset_order_title">Standardreihenfolge</button></h2>
   <div class="row"><label> <span data-i18n="ui.results.control_simulation">Lauf</span> <select id="efall" title="Simulationen mit Ausgabe. Während eines Laufs zeigt die Vorschau den letzten vollständigen Ausgabestand (alle 30 min Modellzeit); die vollständige Ausgabe mit Maske gibt es erst am Ende." data-i18n-title="ui.page.efall_title"></select></label>
    <label title="30-Minuten-Mittel (ruhiger) oder Momentanwert" data-i18n-title="ui.page.t_30_minuten_mittel_ruhiger_oder"><input id="emittel" type="checkbox" checked> <span data-i18n="ui.results.control_average">Mittel</span> </label>
    <label title="Fest: gleiche Farbskala je Größe für alle Zeiten, Simulationen und Standorte (vergleichbar, Ausreißer wie Wasser stauchen nichts). Aus den Daten: 2.–98. Perzentil dieser Karte." data-i18n-title="ui.page.t_fest_gleiche_farbskala_je_grosse"><span data-i18n="ui.results.control_scale">Skala</span> <select id="eskala"><option value="fest" data-i18n="ui.page.t_fest">fest</option><option value="daten" data-i18n="ui.page.t_aus_den_daten">aus den Daten</option></select></label>
@@ -526,7 +529,18 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <button data-r="einzeln" class="an" title="Die oben gewählte Simulation: Karten, Messpunkte, Tagesgang" data-i18n-title="ui.page.t_die_oben_gewahlte_simulation_karten" data-i18n="ui.page.t_ausgewahlte_simulation">Ausgewählte Simulation</button>
    <button data-r="simulationen" title="Zwei beliebige Simulationen (z. B. LES gegen Oberflächenmodus, zwei Wetterlagen): alle Größen nebeneinander mit Unterschied und Tabelle" data-i18n-title="ui.page.t_zwei_beliebige_simulationen_z_b" data-i18n="ui.page.t_simulationen_vergleichen">Simulationen vergleichen</button><button data-r="massnahmen" title="Jede Variante als Unterschied zum Ist-Zustand: was bringt welche Maßnahme? Hauptansicht im Unterricht" data-i18n-title="ui.page.t_jede_variante_als_unterschied_zum" data-i18n="ui.page.t_massnahmen_vergleichen">Maßnahmen vergleichen</button></div>
  </section>
- <section class="panel kompakt" data-reiter="massnahmen">
+ <section class="panel kompakt" data-reiter="einzeln" id="grosskartenpanel">
+  <details id="grossdetails" open><summary><b style="font-size:1rem" data-i18n="ui.results.big_map">Ergebniskarte</b> <span class="hint" data-i18n="ui.results.big_map_hint">Eine Größe groß und vollständig. Der Knopf „Groß“ an einer kleinen Karte unten öffnet sie hier.</span></summary>
+   <div class="row"><label><span data-i18n="ui.results.control_quantity">Größe</span> <select id="grossgroesse"></select></label>
+    <label title="Zeiger der Karte links und der großen Ergebniskarte über die Lage koppeln" data-i18n-title="ui.results.couple_maps_title"><input id="kopplung" type="checkbox" checked> <span data-i18n="ui.results.couple_maps">Karten koppeln</span></label></div>
+   <div id="grosskarte"><canvas id="karte_gross" width="600" height="600" aria-label="Große Ergebniskarte" data-i18n-aria-label="ui.results.big_map_canvas"></canvas><div class="skala"></div><div class="legende"></div><div class="hint"></div></div>
+   <details id="wertetab" open><summary><b data-i18n="ui.results.values_table">Werte an der Zelle</b> <span class="hint" data-i18n="ui.results.values_table_hint">Fahre über die Karte links oder die große Karte. Gezeigt werden das Modell an dieser Stelle und alle geladenen Ergebnisgrößen.</span></summary>
+    <div class="row"><button id="werteladen" type="button" data-i18n="ui.results.values_load_all">Alle Größen laden</button><button id="wertekopieren" type="button" data-i18n="ui.results.values_copy">Kopieren</button><span id="wertestatus" class="hint" role="status"></span></div>
+    <div id="wertekopf" class="hint wertekopf"></div><table id="wertetabelle"></table>
+   </details>
+  </details>
+ </section>
+ <section class="panel kompakt" data-reiter="massnahmen" id="rp_massnahmen">
   <details id="vgdetails" open><summary><b style="font-size:1rem" data-i18n="ui.page.t_massnahmen_vergleichen">Maßnahmen vergleichen</b> <span class="hint" data-i18n="ui.page.t_was_bringt_jede_massnahme_jede">Was bringt jede Maßnahme? Jede Variante als Unterschied zum Ist-Zustand (Basis), alle mit derselben Farbskala, zur Uhrzeit des Reglers oben. Blau = kühler, rot = wärmer.</span></summary>
    <div class="row"><label><span data-i18n="ui.results.control_quantity">Größe</span> <select id="vggroesse" title="Größe für alle Varianten" data-i18n-title="ui.page.vggroesse_title"></select></label><button class="ibtn" data-erkl="vggroesse" title="Erklärung mit Grafik" data-i18n-title="ui.page.t_erklarung_mit_grafik">i</button>
     <label><span data-i18n="ui.results.control_baseline">Basis</span> <select id="vgbasis" title="Bezug, meist der Ist-Zustand. Gezeigt wird Variante − Basis zur gleichen Ortszeit. Vorgewählt sind Varianten mit gleichem Modus und gleichem Wetter, sonst wäre der Unterschied nicht nur die Maßnahme." data-i18n-title="ui.page.vgbasis_title"></select></label>
@@ -537,7 +551,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <div id="vghinweis" class="hint"></div>
   </details>
  </section>
- <section class="panel kompakt" data-reiter="simulationen">
+ <section class="panel kompakt" data-reiter="simulationen" id="rp_simulationen">
   <div class="row"><b style="font-size:1rem" data-i18n="ui.page.t_simulationen_vergleichen">Simulationen vergleichen</b><span class="hint" data-i18n="ui.page.t_a_ist_die_oben_gewahlte">A ist die oben gewählte Simulation. Je Größe A, B und A − B zur gleichen Ortszeit, A und B mit derselben Farbskala.</span></div>
   <div class="row"><label>B <select id="svb" title="Zweite Simulation" data-i18n-title="ui.page.svb_title"></select></label><span id="svgruppen" class="hint"></span>
    <button id="svladen" title="Karten und Tabelle neu laden" data-i18n-title="ui.page.svladen_title" data-i18n="ui.page.svladen">Neu laden</button></div>
@@ -554,7 +568,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div id="schnittwerte" class="hover kartenablesung"></div><div id="schnittlegende" class="hint"></div>
   </details>
  </section>
- <section class="panel kompakt" data-reiter="einzeln simulationen massnahmen">
+ <section class="panel kompakt" data-reiter="einzeln simulationen massnahmen" id="rp_tagesgang">
   <details id="mpdetails">
    <summary><b data-i18n="ui.page.t_tagesgang">Tagesgang</b> <span class="hint" data-i18n="ui.results.daily_cycle_hint">Zeigt den zeitlichen Verlauf an gewählten Messpunkten oder Flächen.</span></summary>
    <p id="mpstart" class="hint" data-i18n="ui.measurement.choose_point_or_area">Klicke in eine Ergebniskarte, um einen Punkt zu setzen. Ziehe über die Karte, um den Mittelwert einer Fläche zu sehen.</p>
@@ -571,7 +585,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    </div>
   </details>
  </section>
- <section class="panel kompakt" data-reiter="einzeln">
+ <section class="panel kompakt" data-reiter="einzeln" id="rp_einzeln">
   <div class="row"><b data-i18n="ui.page.t_ausgewahlte_simulation">Ausgewählte Simulation</b><span class="hint" data-i18n="ui.page.t_gefuhlte_hitze_strahlung_und_oberflache">gefühlte Hitze, Strahlung und Oberfläche der oben gewählten Simulation</span></div>
   <div class="kartengitter" id="einzelkarten">
    <div id="ergebniskarte_utci"><h3><select id="k1art" title="UTCI: Hitzebelastung (von KlimaCheck berechnet). PT: gefühlte Temperatur aus PALM, nur LES." data-i18n-title="ui.page.k1art_title">
@@ -594,7 +608,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <div id="rohkarte" class="kartengitter vg2"></div>
   </details>
  </section>
- <section class="panel kompakt" data-reiter="simulationen"><div id="svkarten"></div></section>
+ <section class="panel kompakt" data-reiter="simulationen" id="rp_svkarten"><div id="svkarten"></div></section>
 </div>
 </main>
 <div id="status" role="status" data-i18n="ui.page.ready">Bereit.</div>
@@ -2484,7 +2498,7 @@ function laufText(fs){const sprache=globalThis.KCSprache?.sprache()||'de';
  return seitentext('ui.runs.progress','läuft · {phase} {percent} % · {time}',{phase:fs.vorlauf?seitentext('ui.runs.phase_spinup','Vorlauf'):fs.phase==='rans'?'RANS':seitentext('ui.runs.phase_les','LES'),percent:Math.round(fs.anteil*100),time:uhr(fs.ortszeit_h)})
   +(fs.rest_h==null?'':fs.rest_h<1?seitentext('ui.runs.remaining_min',' · noch ca. {minutes} min',{minutes:Math.round(fs.rest_h*60)})
    :seitentext('ui.runs.remaining_h',' · noch ca. {hours} h',{hours:fs.rest_h.toLocaleString(sprache)}))}
-function ergebnisLeer(t){KK.forEach(k=>{const c=$(KARTEN[k].c);c.getContext('2d').clearRect(0,0,c.width,c.height);$('meld_'+k).textContent=t;$('leg_'+k).innerHTML=''});felder={};einzelAuftrag++;einzelFelder=[];$('ezkarten').innerHTML='';rohAuswahlSetzen(null);globalThis.KCSchnitte?.leeren();reiheZeichnen()}
+function ergebnisLeer(t){KK.forEach(k=>{const c=$(KARTEN[k].c);c.getContext('2d').clearRect(0,0,c.width,c.height);$('meld_'+k).textContent=t;$('leg_'+k).innerHTML=''});felder={};einzelAuftrag++;einzelFelder=[];$('ezkarten').innerHTML='';rohAuswahlSetzen(null);grossLeeren();globalThis.KCSchnitte?.leeren();reiheZeichnen()}
 function sprachPfad(pfad,werte={}){const parameter=new URLSearchParams(werte),sprache=globalThis.KCSprache?.sprache();
  if(sprache&&sprache!=='de')parameter.set('sprache',sprache);
  const suche=parameter.toString();return suche?`${pfad}?${suche}`:pfad}
@@ -2576,7 +2590,7 @@ async function fehltImVergleich(B,g,m){if(!B)return'';try{const mb=await meta(B)
 async function feldHolen(fall,g,m,index=+$('ezeit').value){const t=m.zeiten[(m.art&&m.art[g])||'xy']||[],idx=Math.min(index,t.length-1);
  return api(`/api/ergebnis?fall=${fall}&groesse=${encodeURIComponent(g)}&zeit=${idx}`)}
 async function karteLaden(k,fall,g,m){$('meld_'+k).textContent=(globalThis.kcD??String)('lade …');
- try{const d=await feldHolen(fall,g,m);d.g=g;d.titel=m.groessen[g];felder[k]=d;kartenZeichnen(k);$('meld_'+k).textContent=''}
+ try{const d=await feldHolen(fall,g,m);d.g=g;d.titel=m.groessen[g];felder[k]=d;$(KARTEN[k].c).dataset.gross=g;kartenZeichnen(k);$('meld_'+k).textContent=''}
  catch(e){felder[k]=null;$('meld_'+k).textContent=e.message}}
 async function linksLaden(){const fall=$('efall').value,m=metaCache[fall],g=$('ansicht').value.slice(4);if(!m||!m.groessen[g]){felder.links=null;zeichnen();return}
  try{const d=await feldHolen(fall,g,m);d.g=g;d.titel=m.groessen[g];felder.links=d}catch(e){felder.links=null;meldung(e.message,1)}zeichnen()}
@@ -2654,7 +2668,7 @@ function einzelZusatzGroessen(m){
   const basis=g.replace(/_av$/,''),partner=g===basis?basis+'_av':basis;
   return !sichtbar.has(partner)||(g!==basis)===mittel
  })}
-async function einzelZusatzLaden(){const nr=++einzelAuftrag;einzelFelder=[];$('ezkarten').replaceChildren();
+async function einzelZusatzLaden(){const nr=++einzelAuftrag;einzelFelder=[];tabelleFelder.clear();tabelleAuftrag++;$('ezkarten').replaceChildren();
  if(REITER!=='einzeln')return;
  const fall=$('efall').value,m=metaCache[fall];if(!m)return;
  const offen=[];
@@ -2672,6 +2686,7 @@ async function einzelZusatzLaden(){const nr=++einzelAuftrag;einzelFelder=[];$('e
   if(block.open)offen.push(ladenEinmal())
  }
  offen.push(rohAuswahlSetzen(m));
+ offen.push(grossAuswahlSetzen(m));
  await Promise.all(offen)
 }
 function rohAuswahlSetzen(m){
@@ -2707,13 +2722,108 @@ async function einzelGruppeLaden(gitter,groessen,fall,m,aktuell,index){
   catch(err){if(!aktuell())return;e.div.lastElementChild.textContent=err.message}
  }
 }
-function einzelZusatzKarte(e){if(!e.feld||!e.c.isConnected)return;const ny=e.feld.length,nx=e.feld[0].length,p=Math.max(2,Math.floor(600/Math.max(nx,ny))),ctx=e.c.getContext('2d');
+function einzelZusatzKarte(e,breite=600){if(!e.feld||!e.c.isConnected)return;if(e.c.id!=='karte_gross')e.c.dataset.gross=e.g;const ny=e.feld.length,nx=e.feld[0].length,p=Math.max(2,Math.floor(breite/Math.max(nx,ny))),ctx=e.c.getContext('2d');
  e.c.width=nx*p;e.c.height=ny*p;const r=malFeld(ctx,e,p);malMesspunkte(ctx,p);zoombar(e.c);
  const skala=e.div.querySelector('.skala');skala.style.background=r.skala;skala.style.display=r.skala==='none'?'none':'block';e.div.querySelector('.legende').innerHTML=r.leg;
  mpSetzbar(e.c,ny,nx,einzelZusatzZeichnen);
  kartenWerte(e.c,e);
 }
-function einzelZusatzZeichnen(){einzelFelder.forEach(e=>einzelZusatzKarte(e))}
+function einzelZusatzZeichnen(){einzelFelder.forEach(e=>einzelZusatzKarte(e));grossZeichnen()}
+// Große Ergebniskarte (rechts oben): eine Größe aus allen erlaubten, gleiche Bausteine wie die kleinen Karten
+let grossFeld=null,grossAuftrag=0;
+function grossLeeren(){grossAuftrag++;grossFeld=null;tabelleFelder.clear();tabelleAuftrag++;$('wertestatus').textContent='';const c=$('karte_gross');c.getContext('2d').clearRect(0,0,c.width,c.height);
+ const b=$('grosskarte');b.querySelector('.legende').innerHTML='';b.querySelector('.skala').style.display='none';b.querySelector('.hint').textContent=''}
+function grossAuswahlSetzen(m,wunsch){const s=$('grossgroesse'),alt=wunsch||s.value,liste=m?sichtbareGroessen(m):[];
+ s.innerHTML=groessenGruppen(liste);
+ s.value=liste.some(([g])=>g===alt)?alt:(m&&groesseFuer('utci',m))||liste[0]?.[0]||'';
+ return grossLaden()}
+async function grossLaden(){const nr=++grossAuftrag,fall=$('efall').value,m=metaCache[fall],g=$('grossgroesse').value,b=$('grosskarte');
+ if(REITER!=='einzeln'||!$('grossdetails').open||!m||!g||!m.groessen[g])return;
+ b.querySelector('.hint').textContent=seitentext('ui.js.lade','lade …');
+ try{const d=await feldHolen(fall,g,m);if(nr!==grossAuftrag)return;
+  grossFeld={...d,g,titel:m.groessen[g],c:$('karte_gross'),div:b};b.querySelector('.hint').textContent='';grossZeichnen()}
+ catch(err){if(nr===grossAuftrag)b.querySelector('.hint').textContent=err.message}}
+function grossZeichnen(){if(grossFeld)einzelZusatzKarte(grossFeld,1200)}
+// Kopplung: gemeinsamer Zeiger zwischen der Karte links (Modell) und der großen Ergebniskarte über die Lage
+// (Weltkoordinaten aus Z bzw. dem Raumbezug des Laufs), auch bei abweichendem Gitter oder Ausschnitt.
+let kopplungAn=true;try{kopplungAn=localStorage.getItem('kc_kopplung')!=='0'}catch(e){}
+$('kopplung').checked=kopplungAn;$('kopplung').onchange=()=>{kopplungAn=$('kopplung').checked;try{localStorage.setItem('kc_kopplung',kopplungAn?'1':'0')}catch(e){}if(!kopplungAn)koppelAus()};
+function koppelZeigen(c,fx,fy){if(!c.parentElement)return;let m=c._koppelmarke;
+ if(!m||m.parentElement!==c.parentElement){m?.remove();m=document.createElement('div');m.className='kzeiger';m.setAttribute('aria-hidden','true');c.parentElement.appendChild(m);c._koppelmarke=m}
+ if(!(fx>=0&&fy>=0&&fx<=1&&fy<=1)){m.hidden=true;return}
+ m.hidden=false;m.style.left=(c.offsetLeft+fx*c.offsetWidth)+'px';m.style.top=(c.offsetTop+fy*c.offsetHeight)+'px'}
+function koppelAus(){[$('karte'),$('karte_gross')].forEach(c=>{if(c._koppelmarke)c._koppelmarke.hidden=true})}
+function grossBezug(){const e=grossFeld,r=e?.raumbezug;return r?.dx_m&&e.feld?.length?{r,ny:e.feld.length,nx:e.feld[0].length}:null}
+function linksZuWelt(fx,fy){return modellZuWelt(fx*Z.spalten*Z.zelle_m,(1-fy)*Z.zeilen*Z.zelle_m)}
+function weltZuLinks(x,y){const [u,v]=weltZuModell(x,y);return[u/(Z.spalten*Z.zelle_m),1-v/(Z.zeilen*Z.zelle_m)]}
+function grossZuWelt(fx,fy,b){const t=b.r.drehung_grad*Math.PI/180,u=fx*b.nx*b.r.dx_m,v=(1-fy)*b.ny*b.r.dx_m;
+ return[b.r.x0+u*Math.cos(t)+v*Math.sin(t),b.r.y0-u*Math.sin(t)+v*Math.cos(t)]}
+function weltZuGross(x,y,b){const t=b.r.drehung_grad*Math.PI/180,dx=x-b.r.x0,dy=y-b.r.y0;
+ return[(dx*Math.cos(t)-dy*Math.sin(t))/(b.nx*b.r.dx_m),1-(dx*Math.sin(t)+dy*Math.cos(t))/(b.ny*b.r.dx_m)]}
+function koppelAnteil(c,ev){const a=c.getBoundingClientRect();return a.width?[(ev.clientX-a.left)/a.width,(ev.clientY-a.top)/a.height]:null}
+$('karte').addEventListener('pointermove',ev=>{const b=grossBezug();if(!kopplungAn||!b||!Z)return;const q=koppelAnteil($('karte'),ev);if(!q)return;
+ const [x,y]=linksZuWelt(...q);koppelZeigen($('karte_gross'),...weltZuGross(x,y,b))});
+$('karte_gross').addEventListener('pointermove',ev=>{const b=grossBezug();if(!kopplungAn||!b||!Z)return;const q=koppelAnteil($('karte_gross'),ev);if(!q)return;
+ const [x,y]=grossZuWelt(...q,b);koppelZeigen($('karte'),...weltZuLinks(x,y))});
+$('karte').addEventListener('pointerleave',koppelAus);$('karte_gross').addEventListener('pointerleave',koppelAus);
+// Wertetabelle: Modell (Szenario links) und alle geladenen Ergebnisgrößen an derselben Stelle (Weltkoordinaten)
+const tabelleFelder=new Map();let tabelleAuftrag=0,tabelleZeilen=[],tabelleKopf='',tabelleRahmen=0;
+function tabellenFelder(){const m=new Map(),dazu=e=>{if(e?.feld?.length&&e.g&&!m.has(e.g))m.set(e.g,e)};
+ dazu(grossFeld);KK.forEach(k=>dazu(felder[k]));einzelFelder.forEach(dazu);tabelleFelder.forEach(dazu);return [...m.values()]}
+const tabelleZahl=v=>Number.isFinite(v)?new Intl.NumberFormat(globalThis.KCSprache?.sprache()||'de',{maximumFractionDigits:Math.abs(v)>=100?0:2}).format(v):(typeof v==='string'?v:'–');
+function tabelleBauen(x,y){const zeilen=[],modell=seitentext('ui.results.values_model','Modell (Szenario links)');let kopf=[];
+ if(Z){const [fx,fy]=weltZuLinks(x,y),i=Math.floor(fy*Z.zeilen),j=Math.floor(fx*Z.spalten);
+  const p=i>=0&&j>=0&&i<Z.zeilen&&j<Z.spalten?eingabeProbe({i,j}):null;
+  if(p){p.werte.forEach(w=>zeilen.push([modell,w.name,w.wert,w.einheit||'']));
+   kopf.push(`${Z.standort} · ${Z.szenario}`,`Ost ${tabelleZahl(x)} · Nord ${tabelleZahl(y)}`)}}
+ let zeit='';
+ for(const e of tabellenFelder()){const r=e.raumbezug;if(!r?.dx_m)continue;const b={r,ny:e.feld.length,nx:e.feld[0].length},[fx,fy]=weltZuGross(x,y,b);
+  const i=Math.floor(fy*b.ny),j=Math.floor(fx*b.nx);if(i<0||j<0||i>=b.ny||j>=b.nx)continue;
+  const kat=katalogEintrag(e.g),einheit=e.einheit||(istRohausgabe(e.g)?roheinheit(e):kat?.einheit)||(String(e.titel).match(/\(([^()]*)\)/)||[])[1]||'';
+  zeilen.push([groessenGruppenTitel(kat?.gruppe||'Weitere'),e.titel||e.g,e.feld[i]?.[j],einheit]);
+  if(!zeit&&e.zeit_s!=null&&e.fall)zeit=`${e.fall} · ${uhr(nullzeit(e.fall)+e.zeit_s/3600)}`}
+ if(zeit)kopf.push(zeit);return {zeilen,kopf:kopf.join(' · ')}}
+function tabelleZeigen(x,y){const {zeilen,kopf}=tabelleBauen(x,y);tabelleZeilen=zeilen;tabelleKopf=kopf;$('wertekopf').textContent=kopf;
+ let alt=null;const s=[`<tr><th>${besc(seitentext('ui.results.values_column_quantity','Größe'))}</th><th>${besc(seitentext('ui.results.values_column_value','Wert'))}</th><th>${besc(seitentext('ui.results.values_column_unit','Einheit'))}</th></tr>`];
+ for(const [abschnitt,name,wert,einheit] of zeilen){if(abschnitt!==alt){s.push(`<tr class="abschnitt"><th colspan="3">${besc(abschnitt)}</th></tr>`);alt=abschnitt}
+  s.push(`<tr><td>${besc(name)}</td><td class="zahl">${besc(tabelleZahl(wert))}</td><td>${besc(einheit)}</td></tr>`)}
+ $('wertetabelle').innerHTML=zeilen.length?s.join(''):''}
+function tabelleBeiZeiger(welt){if(!$('wertetab').open)return;cancelAnimationFrame(tabelleRahmen);tabelleRahmen=requestAnimationFrame(()=>{const w=welt();if(w)tabelleZeigen(...w)})}
+$('karte').addEventListener('pointermove',ev=>{if(!Z)return;const q=koppelAnteil($('karte'),ev);if(q)tabelleBeiZeiger(()=>linksZuWelt(...q))});
+$('karte_gross').addEventListener('pointermove',ev=>{const b=grossBezug(),q=b&&koppelAnteil($('karte_gross'),ev);if(q)tabelleBeiZeiger(()=>grossZuWelt(...q,b))});
+$('werteladen').onclick=async()=>{const fall=$('efall').value,m=metaCache[fall];if(!m)return;const nr=++tabelleAuftrag;
+ const da=new Set(tabellenFelder().map(e=>e.g)),offen=sichtbareGroessen(m).filter(([g])=>!da.has(g));let fertig=0;
+ for(const [g,titel] of offen){if(nr!==tabelleAuftrag)return;$('wertestatus').textContent=seitentext('ui.results.values_loading','lade {done} von {total} …',{done:fertig,total:offen.length});
+  try{const d=await feldHolen(fall,g,m);if(nr!==tabelleAuftrag)return;tabelleFelder.set(g,{...d,g,titel})}catch(e){}fertig++}
+ if(nr===tabelleAuftrag)$('wertestatus').textContent=seitentext('ui.results.values_loaded','{count} Größen geladen',{count:tabellenFelder().length})};
+// Panels der rechten Spalte verschieben (Griff ziehen oder ↑/↓); Reihenfolge je Browser gespeichert
+const RECHTS_STANDARD=[...document.querySelectorAll('.rechts > section[id]')].map(x=>x.id).filter(id=>id!=='');
+function rechtsPanels(){return [...document.querySelectorAll('.rechts > section[id]')]}
+function rechtsSpeichern(){try{localStorage.setItem('kc_rechts_reihenfolge',JSON.stringify(rechtsPanels().map(x=>x.id)))}catch(e){}}
+function rechtsOrdnen(reihe){const box=document.querySelector('.rechts'),da=new Map(rechtsPanels().map(x=>[x.id,x]));
+ [...reihe.filter(id=>da.has(id)),...RECHTS_STANDARD.filter(id=>!reihe.includes(id)&&da.has(id))].forEach(id=>box.appendChild(da.get(id)))}
+function rechtsGriffe(){let gezogen=null;
+ for(const sec of rechtsPanels()){const g=document.createElement('span');g.className='panelgriff';
+  const knopf=(text,titel,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.title=titel;b.setAttribute('aria-label',titel);b.onclick=fn;return b};
+  const griff=knopf('⠿',seitentext('ui.panels.move_handle','Ziehen verschiebt das Panel'),()=>{});griff.className='griff';griff.draggable=true;
+  griff.addEventListener('dragstart',ev=>{gezogen=sec;ev.dataTransfer.effectAllowed='move';ev.dataTransfer.setData('text/plain',sec.id)});
+  griff.addEventListener('dragend',()=>{gezogen=null;document.querySelectorAll('.rechts .ziehziel').forEach(x=>x.classList.remove('ziehziel'))});
+  sec.addEventListener('dragover',ev=>{if(!gezogen||gezogen===sec)return;ev.preventDefault();sec.classList.add('ziehziel')});
+  sec.addEventListener('dragleave',()=>sec.classList.remove('ziehziel'));
+  sec.addEventListener('drop',ev=>{if(!gezogen||gezogen===sec)return;ev.preventDefault();sec.classList.remove('ziehziel');
+   const r=sec.getBoundingClientRect();sec[ev.clientY<r.top+r.height/2?'before':'after'](gezogen);rechtsSpeichern()});
+  const hoch=knopf('↑',seitentext('ui.panels.move_up','Nach oben'),()=>{const v=sec.previousElementSibling;if(v?.matches('section[id]')){v.before(sec);rechtsSpeichern();hoch.focus()}});
+  const runter=knopf('↓',seitentext('ui.panels.move_down','Nach unten'),()=>{const n=sec.nextElementSibling;if(n?.matches('section[id]')){n.after(sec);rechtsSpeichern();runter.focus()}});
+  g.append(griff,hoch,runter);sec.prepend(g)}}
+rechtsGriffe();try{const r=JSON.parse(localStorage.getItem('kc_rechts_reihenfolge')||'null');if(Array.isArray(r))rechtsOrdnen(r)}catch(e){}
+$('rechtsstandard').onclick=()=>{try{localStorage.removeItem('kc_rechts_reihenfolge')}catch(e){}rechtsOrdnen(RECHTS_STANDARD)};
+$('wertekopieren').onclick=()=>{if(!tabelleZeilen.length)return;
+ const tsv=[tabelleKopf,[seitentext('ui.results.values_column_section','Abschnitt'),seitentext('ui.results.values_column_quantity','Größe'),seitentext('ui.results.values_column_value','Wert'),seitentext('ui.results.values_column_unit','Einheit')].join('\t'),...tabelleZeilen.map(([a,n,w,e])=>[a,n,Number.isFinite(w)?w:(w??''),e].join('\t'))].join('\n');
+ navigator.clipboard?.writeText(tsv).then(()=>meldung(seitentext('ui.results.values_copied','Tabelle kopiert.')),()=>{})};
+function grossOeffnen(g){const m=metaCache[$('efall').value];if(!m||!g)return;$('grossdetails').open=true;
+ grossAuswahlSetzen(m,g);$('grosskartenpanel').scrollIntoView({block:'nearest',behavior:'smooth'})}
+$('grossgroesse').onchange=grossLaden;$('grossdetails').ontoggle=()=>{if($('grossdetails').open&&!grossFeld)grossLaden()};
+globalThis.KCGrossOeffnen=grossOeffnen;   // Knopf „Groß“ an den kleinen Karten (kartenfenster.js)
 function kartenProbe(e,q,zusatz={}){if(!q||!e?.feld?.length)return null;
  const ny=e.feld.length,nx=e.feld[0].length,f=faelle.find(f=>f.fall===e.fall)||{},dx=e.raumbezug?.dx_m||f.dx_m||Z?.zelle_m;
  const position=dx?{X:(q.j+.5)*dx,Y:(ny-q.i-.5)*dx}:{},titel=e.titel||e.g||e.groesse||'Kartenwert';
