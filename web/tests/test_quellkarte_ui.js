@@ -1,6 +1,9 @@
 'use strict';
 const assert=require('node:assert/strict');
 const test=require('node:test');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
 require('../klimacheck_web/static/quellkarte.js');
 
 const ring=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1],[x0,y0]];
@@ -25,4 +28,67 @@ test('markiert den Kern im Kontext auch bei anderer Rasterauflösung',()=>{
  KCQuellkarte.uebersicht(canvas,{zellen:Array.from({length:3},()=>Array(6).fill(1)),
   zeilen:150,spalten:300,kern:[50,100,100,200]},()=> '#fff');
  assert.deepEqual(rechtecke,[[4,2,4,2],[4,2,4,2]]);
+});
+
+test('gruppiert den Modellbau vor den Varianten und deaktiviert die Quellkarte beim Einklappen',()=>{
+ const html=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/index.html'),'utf8');
+ const modell=html.indexOf('<details id="modellbaureiter" name="flaechenwerkzeuge">');
+ const szenario=html.indexOf('<div id="s_szenario"');
+ const massnahmen=html.indexOf('<div id="s_massnahmen"');
+ assert.ok(modell>=0&&modell<szenario&&szenario<massnahmen);
+ for(const marke of ['id="opendataneu"','href="/hilfe#modellbau"','id="opendata_ergebnis"',
+  'id="quellkarte"','id="kartierungbestaetigen"']){
+  assert.ok(html.indexOf(marke)>modell&&html.indexOf(marke)<szenario,marke);
+ }
+ const feld={modellbaureiter:{open:true},quellkarte:{open:true},quellebene:{value:'baeume'}};
+ const quelle={typ:'punkt',objekte:[]};
+ const context=vm.createContext({$:id=>feld[id],quellenauswahl:{baeume:quelle}});
+ const start=html.indexOf('function quellkarteOffen(){');
+ vm.runInContext(html.slice(start,html.indexOf('function ausgewaehlt()',start)),context);
+ assert.equal(context.quelleAktiv(),quelle);
+ feld.modellbaureiter.open=false;
+ assert.equal(context.quelleAktiv(),null);
+});
+
+test('zeigt die Zuweisung und das Aufheben passend zum bearbeitbaren Objekt und zur Zuweisungsart',()=>{
+ const html=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/index.html'),'utf8');
+ const start=html.indexOf('function quellzuweisungsart(){');
+ assert.ok(start>=0);
+ const code=html.slice(start,html.indexOf("$('quellkarte').addEventListener",start));
+ const felder=Object.fromEntries(['zoomumgebung','quellkarte','vektorupload','quellebene','quellobjekt','quellzuweisen',
+  'quellmodus','quellformular','quellaufheben']
+  .map(id=>[id,{dataset:{}}]));
+ felder.quellmodus.value='rechteck';
+ const Z={standort:'hof',szenario:'ist',szenario_bearbeitbar:false,importquellen:true};
+ let typ='flaeche';
+ let massnahmen=[];
+ const context=vm.createContext({Z,$:id=>felder[id],quellstandort:'hof',quellszenario:'ist',quellwartet:false,
+  quelleZuruecksetzen(){},quelleAktiv:()=>({typ,objekte:[{kennung:'a'}]}),quelltext:(_key,de)=>de,ausgewaehlt:()=>0,
+  quellmassnahmen:()=>massnahmen,
+  quelleBearbeitbar:()=>Z.szenario_bearbeitbar});
+ const aktualisieren=()=>vm.runInContext('quellkarteAktualisieren()',context);
+ vm.runInContext(code,context);
+ aktualisieren();
+ assert.equal(felder.quellzuweisen.textContent,'Belag zuweisen');
+ assert.equal(felder.quellzuweisen.disabled,true);
+ assert.equal(felder.quellformular.hidden,true);
+ Z.szenario='garten';Z.szenario_bearbeitbar=true;
+ aktualisieren();
+ assert.equal(felder.quellzuweisen.disabled,false);
+ assert.equal(felder.quellformular.hidden,false);
+ assert.equal(felder.quellaufheben.hidden,true);
+ massnahmen=[{typ:'belag',material:'sand'}];
+ aktualisieren();
+ assert.equal(felder.quellaufheben.hidden,false);
+ felder.quellmodus.value='bodenprofil';
+ aktualisieren();
+ assert.equal(felder.quellzuweisen.textContent,'Bodenprofil zuweisen');
+ assert.equal(felder.quellaufheben.hidden,true);
+ massnahmen=[{typ:'belag',boden_typ:0}];
+ aktualisieren();
+ assert.equal(felder.quellaufheben.hidden,false);
+ typ='punkt';
+ felder.quellmodus.value='p3d';
+ aktualisieren();
+ assert.equal(felder.quellzuweisen.dataset.i18n,'ui.opendata.apply_palm_tree');
 });

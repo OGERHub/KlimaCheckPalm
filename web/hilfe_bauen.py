@@ -30,6 +30,8 @@ HILFE_ANKER = {"kurzanleitung.md": "kurzanleitung", "anleitung.md": "anleitung",
 ABSCHNITTSANKER = {
     "12. Schaltflächen": "schaltflaechen", "12. Buttons": "schaltflaechen",
     "Schulhof am Luftbild kartieren": "schulhofprojekt", "Map a schoolyard from aerial imagery": "schulhofprojekt",
+    "Bezugsquellen für Geodaten": "geodatenquellen", "Geodata sources": "geodatenquellen",
+    "Modellbau": "modellbau", "Build the model": "modellbau",
 }
 QUELLSTAND = re.compile(r"^<!-- source-sha256: ([0-9a-f]{64}) -->$", re.MULTILINE)
 

@@ -1,15 +1,17 @@
 """Importphasen, Projektregistrierung und portable Paketmetadaten."""
 import json
+import hashlib
 from pathlib import Path
 import subprocess
 import tempfile
 import threading
+import zipfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from klimacheck_core.ablage import sha256
-from klimacheck_web import opendata
+from klimacheck_web import lieferung, opendata, vektorvorlagen
 from web.tests.test_profile import speicher
 
 
@@ -30,19 +32,32 @@ class OpenDataImport(unittest.TestCase):
             self.assertEqual(konfig['fenster_m'], 300)
             self.assertEqual(konfig['mitte_epsg25832'], self.mitte)
             self.assertEqual(self.kern[2] - self.kern[0], 100)
+            self.assertTrue(konfig['dgm1'])
+            self.assertEqual(konfig['dgm1_gebiet_epsg25832'], [int(v)+delta for v,delta in zip(self.kern,(-100,-100,100,100))])
             (ort / 'data').mkdir()
             (ort / 'data/autoimport_status.json').write_text(json.dumps({
                 'checked_at_utc': '2026-12-04T12:00:00+00:00', 'datasources': {
                     'lod2_hessen': {'status': 'OK'}, 'alkis': {'status': 'FAILED'}, 'osm': {'status': 'OK'},
+                    'dgm1': {'status': 'OK', 'pflicht': True},
                 },
             }))
         else:
+            import numpy as np
+            import rasterio
+            from rasterio.transform import from_origin
+
             rezept = Path(args[2])
             self.assertEqual(json.loads(rezept.read_text())['export']['kern'], self.kern)
             self.assertFalse(self.sp._projekt(self.q.name).exists())
             paket = ort.parent / 'paket'
             paket.mkdir()
-            (paket / 'paket.json').write_text(json.dumps({'export': {'geopackage': str(ort)}}))
+            (paket / 'paket.json').write_text(json.dumps({'export': {'geopackage': str(ort)},
+                                                          'dynamik_ausdehnung': [1, 81, 1, 101], 'zelle_m': 1,
+                                                          'gelaende_ursprung_m_nhn': 99}))
+            (paket / 'gelaende_m.tif').touch()
+            with rasterio.open(paket / 'herkunft.tif', 'w', driver='GTiff', width=102, height=82,
+                               count=1, dtype='uint8', transform=from_origin(350000, 5600000, 1, 1)) as raster:
+                raster.write(np.full((82, 102), 3, dtype=np.uint8), 1)
             (paket / 'export_bericht.json').write_text(json.dumps({'paket': str(paket)}))
 
     def test_import_veroeffentlicht_fertiges_paket_mit_herkunft(self):
@@ -55,15 +70,26 @@ class OpenDataImport(unittest.TestCase):
             aufrufe.append('registriert')
             ablegen()
 
-        warnungen = opendata.bauen(self.sp, self.q, self.mitte, self.kern, registrieren, phasen.append,
+        ergebnis = opendata.bauen(self.sp, self.q, self.mitte, self.kern, registrieren, phasen.append,
                                     ausfuehren=self._adapter)
         self.assertEqual(phasen, ['downloading', 'building'])
         self.assertEqual(aufrufe, ['registriert'])
-        self.assertEqual(warnungen, ['alkis'])
+        self.assertEqual({a['ebene']: a['status'] for a in ergebnis['abrufe']},
+                         {'lod2_hessen': 'OK', 'alkis': 'FAILED', 'osm': 'OK', 'dgm1': 'OK'})
+        self.assertEqual(ergebnis['kern_m'], [100, 80])
+        self.assertEqual(ergebnis['fallback_m2'], 8000)
         kopf = json.loads((ziel / 'paket/paket.json').read_text())
         self.assertEqual(kopf['export']['geopackage'], '../eingaben/data/kartierung.gpkg')
         self.assertIn('OpenStreetMap', (ziel / 'HERKUNFT.md').read_text())
         self.assertIn(sha256(ziel / 'paket/paket.json'), (ziel / 'paket/PRUEFSUMMEN.sha256').read_text())
+
+    def test_herkunft_nennt_kommunalen_anbieter_und_wfs_featuretyp(self):
+        opendata._herkunft(self.r, {'checked_at_utc': '2026-12-05T00:00:00Z', 'datasources': {
+            'baumkataster_koeln': {'status': 'OK', 'uebernommen': 2, 'result': {'featuretyp': 'test:Baum'}},
+        }}, 'NRW')
+        herkunft = (self.r / 'HERKUNFT.md').read_text(encoding='utf-8')
+        self.assertIn('Stadt Köln, Amt für Landschaftspflege und Grünflächen, Baumkataster - Stadt Köln (test:Baum)', herkunft)
+        self.assertIn('dl-de/zero-2-0', herkunft)
 
     def test_fehler_veroeffentlicht_keine_dateien(self):
         def fehler(*args, **kw):
@@ -76,6 +102,300 @@ class OpenDataImport(unittest.TestCase):
         self.assertIn("LoD2 fehlt", "\n".join(protokoll.output))
         self.assertFalse(self.sp._projekt(self.q.name).exists())
         self.assertFalse(list((self.r / 'projekte').glob('.opendata-*')))
+
+    def test_unvollstaendiger_pflichtabruf_veroeffentlicht_nichts(self):
+        def adapter(args, *, env, **kw):
+            ort = Path(env['KC_SITE_ROOT'])
+            (ort / 'data').mkdir()
+            (ort / 'data/autoimport_status.json').write_text(json.dumps({'datasources': {
+                'osm': {'status': 'INCOMPLETE', 'pflicht': True, 'abgerufen': 35}}}))
+            self.assertEqual(Path(args[1]).name, 'land_he.py')
+
+        with self.assertRaises(opendata.ImportFehlgeschlagen) as error:
+            opendata.bauen(self.sp,self.q,self.mitte,self.kern,None,lambda _:None,ausfuehren=adapter)
+        self.assertEqual(error.exception.daten[0]['status'], 'INCOMPLETE')
+        self.assertFalse(self.sp._projekt(self.q.name).exists())
+
+    def test_timeout_unterscheidet_laufende_und_unversuchte_abrufe(self):
+        self.q.land = 'NRW'
+
+        def adapter(args, *, env, **kw):
+            ort = Path(env['KC_SITE_ROOT'])
+            (ort / 'data').mkdir()
+            (ort / 'data/autoimport_status.json').write_text(json.dumps({'datasources': {
+                'loD2_nrw': {'status': 'RUNNING', 'pflicht': True},
+                'osm': {'status': 'NOT_RUN', 'pflicht': True},
+            }}))
+            raise subprocess.TimeoutExpired(args, kw['timeout'])
+
+        with self.assertRaises(opendata.ImportFehlgeschlagen) as error:
+            opendata.bauen(self.sp, self.q, self.mitte, self.kern, None, lambda _: None, ausfuehren=adapter)
+        self.assertEqual(error.exception.grund, 'DOWNLOAD_TIMEOUT')
+        loD2, osm = error.exception.daten
+        self.assertEqual((loD2['status'], loD2['grund']), ('FAILED', 'TIMEOUT'))
+        self.assertEqual(osm['status'], 'NOT_RUN')
+        self.assertFalse(self.sp._projekt(self.q.name).exists())
+
+    def test_dgm1_mit_luecke_sperrt_webimport_vor_paketbau(self):
+        def adapter(args, *, env, **kw):
+            self.assertEqual(Path(args[1]).name, 'land_he.py')
+            ort = Path(env['KC_SITE_ROOT'])
+            (ort / 'data').mkdir()
+            (ort / 'data/autoimport_status.json').write_text(json.dumps({'datasources': {
+                'lod2_hessen': {'status': 'OK', 'pflicht': True},
+                'osm': {'status': 'OK', 'pflicht': True},
+                'dgm1': {'status': 'INCOMPLETE', 'pflicht': True},
+            }}))
+
+        with self.assertRaises(opendata.ImportFehlgeschlagen) as error:
+            opendata.bauen(self.sp, self.q, self.mitte, self.kern, None, lambda _: None, ausfuehren=adapter)
+        self.assertEqual(error.exception.daten[-1]['status'], 'INCOMPLETE')
+        self.assertFalse(self.sp._projekt(self.q.name).exists())
+
+    def test_watchdog_laesst_aktiven_abruf_weiterlaufen_und_beendet_stillstand(self):
+        for fortschritt in (True, False):
+            with self.subTest(fortschritt=fortschritt), tempfile.TemporaryFile() as log:
+                prozess = MagicMock()
+                prozess.__enter__.return_value = prozess
+                sekunden = 0
+                datei = self.r / 'empfangen.json'
+                meldungen = []
+
+                def warten(timeout):
+                    nonlocal sekunden
+                    sekunden += timeout
+                    if fortschritt and sekunden in (2, 4, 6):
+                        opendata._json(datei, {'quelle': 'download.example', 'bytes': 1024 * sekunden})
+                        log.write(b'empfangene Daten\n')
+                        log.flush()
+                    if sekunden == 7:
+                        prozess.poll.return_value = 0
+                        return 0
+                    raise subprocess.TimeoutExpired(['adapter'], timeout)
+
+                prozess.wait.side_effect = warten
+                prozess.poll.return_value = None
+                with patch.object(opendata.subprocess, 'Popen', return_value=prozess), \
+                     patch.object(opendata, 'monotonic', side_effect=lambda: sekunden):
+                    args = dict(env={'KC_OPENDATA_FORTSCHRITT': str(datei)}, stdout=log, stderr=subprocess.STDOUT,
+                                timeout=3, check=True, melden=meldungen.append)
+                    if fortschritt:
+                        opendata.abruf_ueberwachen(['adapter'], **args)
+                        self.assertEqual(sekunden, 7)
+                        prozess.kill.assert_not_called()
+                        self.assertEqual([m['bytes'] for m in meldungen], [2048, 4096, 6144])
+                    else:
+                        with self.assertRaises(subprocess.TimeoutExpired):
+                            opendata.abruf_ueberwachen(['adapter'], **args)
+                        self.assertEqual(sekunden, 3)
+                        prozess.kill.assert_called_once()
+
+    def test_nachkartierung_markiert_nur_betroffene_zellen_und_erhaelt_ist(self):
+        import numpy as np
+        from klimacheck_core.palm_treiber import pids_felder
+
+        sid = 'hof'
+        self.sp.neues_szenario(sid, 'rasen', 'ist')
+        self.sp.massnahme(sid, 'rasen', {'typ':'belag', 'material':'rasen',
+            'multipolygon':[[[[1000,2000],[1002,2000],[1002,2001],[1000,2001],[1000,2000]]]],
+            'quellobjekt': {'quelle':'OpenStreetMap', 'ebene':'osm_flaechen','kennung':'way/1'}})
+        zustand = self.sp.zustand(sid, 'rasen')
+        self.assertEqual(zustand['herkunft'][-1][:3], [1,1,3])
+        self.assertEqual(zustand['kartenherkunft'][-1][:3], [4,4,3])
+        self.assertEqual(zustand['massnahmen'][0]['quellobjekt']['kennung'], 'way/1')
+        self.assertIsNone(self.sp.zustand(sid,'ist')['kartenherkunft'])
+        basis, _ = self.sp.standort(sid)
+        self.assertTrue(np.all(basis.herkunft == 3))
+        self.assertTrue(pids_felder(basis, self.sp.katalog))
+        self.sp.rueckgaengig(sid, 'rasen')
+        self.assertIsNone(self.sp.zustand(sid,'rasen')['kartenherkunft'])
+
+    def test_bodenprofil_ohne_belag_kann_zugewiesen_und_zurueckgenommen_werden(self):
+        sid = 'hof'
+        self.sp.neues_szenario(sid, 'unterboden', 'ist')
+        self.sp.massnahme(sid, 'unterboden', {'typ':'belag', 'boden_typ':6, 'rechteck':[1000,2000,1001,2001]})
+        zustand = self.sp.zustand(sid, 'unterboden')
+        basis = self.sp.zustand(sid, 'ist')
+        self.assertEqual(zustand['boden_typ'][-1][:2], [6, 0])
+        self.assertEqual(zustand['boden_code'], basis['boden_code'])
+        self.assertEqual(zustand['herkunft'], basis['herkunft'])
+        self.assertIsNone(zustand['kartenherkunft'])
+        self.assertIsNone(basis['boden_typ'])
+        self.sp.rueckgaengig(sid, 'unterboden')
+        self.assertIsNone(self.sp.zustand(sid, 'unterboden')['boden_typ'])
+
+    def test_quellbelag_aufheben_erhaelt_unterboden_und_spaetere_ueberlappende_zuweisung(self):
+        sid, name = 'hof', 'nachkartiert'
+        self.sp.neues_szenario(sid, name, 'ist')
+        flaeche = {'quelle': 'ALKIS', 'ebene': 'alkis_nutzung', 'kennung': 'a'}
+        self.sp.massnahme(sid, name, {'typ': 'belag', 'material': 'sand', 'boden_typ': 6,
+                                      'rechteck': [1000, 2000, 1002, 2001], 'quellobjekt': flaeche})
+        self.sp.massnahme(sid, name, {'typ': 'belag', 'material': 'sand',
+                                      'rechteck': [1000, 2000, 1001, 2001], 'quellobjekt': flaeche})
+        spaeter = {'typ': 'belag', 'material': 'rasen', 'rechteck': [1001, 2000, 1003, 2001],
+                   'quellobjekt': {**flaeche, 'kennung': 'b'}}
+        self.sp.massnahme(sid, name, spaeter)
+        basis = self.sp.zustand(sid, 'ist')
+        vorher = self.sp.zustand(sid, name)
+        von = flaeche['ebene'], flaeche['kennung']
+        self.sp.quellzuweisung_aufheben(sid, name, *von, 'belag')
+        danach = self.sp.zustand(sid, name)
+        self.assertEqual(danach['boden_code'][-1][:3], [basis['boden_code'][-1][0], *vorher['boden_code'][-1][1:3]])
+        self.assertEqual(danach['kartenherkunft'][-1][:3], [3, 4, 4])
+        self.assertEqual(danach['boden_typ'][-1][:3], [6, 6, 0])
+        self.sp.quellzuweisung_aufheben(sid, name, *von, 'bodenprofil')
+        self.assertEqual(self.sp.zustand(sid, name)['massnahmen'], [spaeter])
+
+    def test_quellbaum_aufheben_erhaelt_anderen_baum_auch_bei_spaeterer_entfernung(self):
+        from klimacheck_core.meldungen import Meldung
+
+        sid, name = 'hof', 'baeume'
+        self.sp.neues_szenario(sid, name, 'ist')
+        vorlage = {'typ': 'baum', 'x': 1002.5, 'y': 2002.5, 'hoehe': 8.0,
+                   'kronenansatz': 3.0, 'kronenradius': 2.0, 'dichte': 'mittel'}
+        quelle = {'quelle': 'Kataster', 'ebene': 'stadtbaeume', 'kennung': 'a'}
+        self.sp.massnahme(sid, name, {**vorlage, 'quellobjekt': quelle})
+        self.sp.massnahme(sid, name, {**vorlage, 'hoehe': 9.0, 'quellobjekt': quelle})
+        self.sp.massnahme(sid, name, {**vorlage, 'x': 1003.5, 'quellobjekt': {**quelle, 'kennung': 'b'}})
+        self.sp.massnahme(sid, name, {'typ': 'baum_entfernen', 'x': 1002.5, 'y': 2002.5})
+        with self.assertRaises(Meldung) as fehler:
+            self.sp.quellzuweisung_aufheben(sid, name, 'stadtbaeume', 'a', 'baum')
+        self.assertEqual(fehler.exception.code, 'msg.scenario.assignment_removal_depends_on_tree')
+        self.assertEqual(len(self.sp.szenario(sid, name)['massnahmen']), 4)
+        self.sp.rueckgaengig(sid, name)
+        self.sp.quellzuweisung_aufheben(sid, name, 'stadtbaeume', 'a', 'baum')
+        self.assertEqual([b['x'] for b in self.sp.zustand(sid, name)['baeume']], [1003.5])
+
+    def test_geopackage_projiziert_und_schneidet_ab_und_behaelt_das_original(self):
+        import fiona
+        import numpy as np
+        from pyproj import Transformer
+        from shapely.geometry import Point, box, mapping, shape
+        from shapely import transform
+
+        kern, _ = self.sp.standort('hof')
+        xmin, ymin, xmax, ymax = opendata.kartenrahmen(kern).bounds
+        rahmen = box(xmin, ymin, xmax, ymax)
+        nach_wgs84 = Transformer.from_crs(kern.epsg, 4326, always_xy=True).transform
+        datei = self.r / 'vorlage.gpkg'
+        innen = box(xmin, ymin + 1, xmin + 2, ymin + 3)
+        roh = box(xmin - 5, ymin + 1, xmin + 2, ymin + 3)
+        with fiona.open(datei, 'w', driver='GPKG', layer='Flächen', crs='EPSG:4326', schema={
+                'geometry': 'Polygon', 'properties': {'boden_code': 'int', 'boden_typ': 'int'}}) as dst:
+            dst.write({'geometry': mapping(transform(roh, lambda xy: np.column_stack(nach_wgs84(xy[:, 0], xy[:, 1])))),
+                       'properties': {'boden_code': 1, 'boden_typ': 2}})
+        with fiona.open(datei, 'w', driver='GPKG', layer='Bäume', crs=f'EPSG:{kern.epsg}', schema={
+                'geometry': 'Point', 'properties': {'name': 'str', 'hoehe_m': 'float'}}) as dst:
+            for punkt in (Point(xmin + 1, ymin + 1), Point(xmax + 10, ymax + 10)):
+                dst.write({'geometry': mapping(punkt), 'properties': {'name': 'Linde', 'hoehe_m': 10.1}})
+        original = datei.read_bytes()
+        projekt = self.sp._projekt('hof')
+        result = vektorvorlagen.ablegen(projekt, datei, 'katalog.gpkg', kern, self.sp.katalog, 'Gemeinde', '2026', 'CC0')
+        ebenen = vektorvorlagen.vorlagen(projekt)
+        self.assertEqual(len(result['ebenen']), 2)
+        self.assertEqual(result['befunde'], [])
+        flaeche = next(e['objekte'][0] for e in ebenen.values() if e['typ'] == 'flaeche')
+        geom = shape({'type': 'MultiPolygon', 'coordinates': flaeche['koordinaten']})
+        self.assertAlmostEqual(geom.symmetric_difference(innen).area, 0, places=5)
+        self.assertTrue(rahmen.covers(geom))
+        self.assertEqual((flaeche['material'], flaeche['boden_typ']), ('pflaster_standard', 2))
+        baeume = next(e['objekte'] for e in ebenen.values() if e['typ'] == 'punkt')
+        self.assertEqual([(b['bezeichnung'], b['hoehe_m']) for b in baeume], [('Linde', 10.1)])
+        kopie = next(vektorvorlagen.ordner(projekt).glob('*/original.gpkg'))
+        self.assertEqual(kopie.read_bytes(), original)
+        self.assertEqual(json.loads((kopie.parent / 'herkunft.json').read_text())['sha256'], hashlib.sha256(original).hexdigest())
+
+    def test_geopackage_meldet_fehlendes_kbs_und_ausserhalb_liegende_ebene(self):
+        import fiona
+        from shapely.geometry import Point, mapping
+
+        kern, _ = self.sp.standort('hof')
+        datei = self.r / 'quelle.gpkg'
+        for name, crs in (('unbekannt', None), ('ausserhalb', f'EPSG:{kern.epsg}')):
+            with fiona.open(datei, 'w', driver='GPKG', layer=name, crs=crs,
+                            schema={'geometry': 'Point', 'properties': {}}) as dst:
+                dst.write({'geometry': mapping(Point(kern.x0 + 100, kern.y0 + 100)), 'properties': {}})
+        projekt = self.sp._projekt('hof')
+        r = vektorvorlagen.ablegen(projekt, datei, 'quelle.gpkg', kern, self.sp.katalog)
+        self.assertEqual(r, {'ebenen': [], 'befunde': [
+            {'ebene': 'unbekannt', 'grund': 'no_crs'}, {'ebene': 'ausserhalb', 'grund': 'no_features'}]})
+        self.assertEqual(vektorvorlagen.vorlagen(projekt), {})
+
+    def test_modellpaket_bindet_mit_sha_alle_modell_und_quelldateien(self):
+        projekt = self.sp._projekt('hof')
+        projekt.mkdir(parents=True, exist_ok=True)
+        self.sp.neues_szenario('hof', 'nachkartiert', 'ist')
+        quelle = projekt / 'eingaben' / 'quelle.txt'
+        quelle.parent.mkdir(exist_ok=True)
+        quelle.write_text('Ursprungsdaten für die Prüfung', encoding='utf-8')
+        self.sp.massnahme('hof', 'nachkartiert', {'typ': 'belag', 'material': 'rasen', 'rechteck': [1000, 2000, 1002, 2002]})
+        pfad = lieferung.modellpaket_zip(self.sp, 'hof', 'nachkartiert')
+        self.addCleanup(pfad.unlink)
+        with zipfile.ZipFile(pfad) as z:
+            manifest = dict((rel, h) for h, rel in (s.split('  ', 1) for s in z.read('PRUEFSUMMEN.sha256').decode().splitlines()))
+            self.assertEqual(set(manifest), set(z.namelist()) - {'PRUEFSUMMEN.sha256'})
+            for rel, h in manifest.items():
+                self.assertEqual(hashlib.sha256(z.read(rel)).hexdigest(), h)
+            self.assertEqual(z.read('eingaben/quelle.txt'), quelle.read_bytes())
+            self.assertIn('paket/paket.json', manifest)
+            self.assertIn('modell.nc', manifest)
+            self.assertEqual(json.loads(z.read('szenario.json'))['massnahmen'][0]['material'], 'rasen')
+        opendata_original = quelle.parent / 'vektorvorlagen' / ('gpkg_' + hashlib.sha256(b'original').hexdigest()) / 'original.gpkg'
+        opendata_original.parent.mkdir(parents=True)
+        opendata_original.write_bytes(b'changed')
+        from klimacheck_core.meldungen import Meldung
+        with self.assertRaises(Meldung) as fehler:
+            lieferung.modellpaket_zip(self.sp, 'hof', 'nachkartiert')
+        self.assertEqual(fehler.exception.code, 'msg.vector.checksum_changed')
+
+    def test_geopackage_zuweisung_bestaetigung_und_zip_verwenden_denselben_ist_stand(self):
+        import fiona
+        from klimacheck_core.meldungen import Meldung
+
+        sid, name = 'hof', 'nachkartiert'
+        basis, kopf = self.sp.standort(sid)
+        kopf['opendata_import'] = {'abrufe': []}
+        with self.assertRaises(Meldung):
+            self.sp.kartierung_bestaetigen(sid, 'ist')
+        projekt = self.sp._projekt(sid)
+        projekt.mkdir(parents=True, exist_ok=True)
+        self.sp.neues_szenario(sid, name, 'ist')
+        datei = self.r / 'flaechen.gpkg'
+        ring = [(999, 1999), (1002, 1999), (1002, 2002), (999, 2002), (999, 1999)]
+        with fiona.open(datei, 'w', driver='GPKG', layer='flaechen', crs='EPSG:25832',
+                        schema={'geometry': 'Polygon', 'properties': {'boden_code': 'int'}}) as layer:
+            layer.write({'geometry': {'type': 'Polygon', 'coordinates': [ring]}, 'properties': {'boden_code': 7}})
+        ursprung = datei.read_bytes()
+        pruefsumme = sha256(datei)
+        upload = vektorvorlagen.ablegen(projekt, datei, datei.name, basis, self.sp.katalog)
+        ebene = upload['ebenen'][0]
+        obj, = vektorvorlagen.vorlagen(projekt)[ebene]['objekte']
+        self.sp.massnahme(sid, name, {'typ': 'belag', 'material': 'sand', 'unterboden_beibehalten': True,
+            'multipolygon': obj['koordinaten'], 'quellobjekt': {'quelle': 'Testaufnahme', 'ebene': ebene,
+                                                             'kennung': obj['kennung']}})
+        self.assertIsNone(self.sp.zustand(sid, name)['kartierung_bestaetigt'])
+        self.sp.kartierung_bestaetigen(sid, name)
+        bestaetigt = self.sp.zustand(sid, name)['kartierung_bestaetigt']
+        self.assertEqual(len(bestaetigt['sha256']), 64)
+        self.assertIn(name, self.sp.zustand(sid, 'ist')['bestaetigte_kartierungen'])
+        self.assertEqual(self.sp.szenario(sid, 'ist')['massnahmen'], [])
+        kopie = self.sp.neues_szenario(sid, 'aus_ist', name)
+        self.assertNotIn('kartierung_bestaetigt', kopie)
+        self.assertEqual(kopie['massnahmen'], self.sp.szenario(sid, name)['massnahmen'])
+        pfad = lieferung.modellpaket_zip(self.sp, sid, name)
+        self.addCleanup(pfad.unlink)
+        with zipfile.ZipFile(pfad) as archiv:
+            quelle, = (n for n in archiv.namelist() if n.endswith('/original.gpkg'))
+            self.assertEqual(archiv.read(quelle), ursprung)
+            self.assertEqual(json.loads(archiv.read('szenario.json'))['kartierung_bestaetigt'], bestaetigt)
+            self.assertIn(f'{pruefsumme}  {quelle}', archiv.read('PRUEFSUMMEN.sha256').decode())
+        from klimacheck_web import server
+        ziel = server.Quellzuweisung(standort=sid, szenario=name, ebene=ebene, kennung=obj['kennung'], art='belag')
+        with patch.object(server, 'sp', self.sp):
+            zustand = server.quellzuweisung_aufheben(ziel)
+        self.assertIsNone(zustand['kartierung_bestaetigt'])
+        self.assertEqual(zustand['massnahmen'], [])
+        self.assertIn(ebene, vektorvorlagen.vorlagen(projekt))
 
     def test_quellgeometrien_und_kontext_zu_vorhandenem_paket(self):
         import fiona
@@ -97,6 +417,10 @@ class OpenDataImport(unittest.TestCase):
                         schema={"geometry": "MultiPolygon", "properties": {"objekt_id": "str"}}) as layer:
             geom = MultiPolygon([box(1001, 2008, 1008, 2012)])
             layer.write({"geometry": mapping(geom), "properties": {"objekt_id": "AL1"}})
+        with fiona.open(gpkg, "w", driver="GPKG", layer="stadtbaeume", crs="EPSG:25832",
+                        schema={"geometry": "Point", "properties": {"objekt_id": "str", "quelle": "str"}}) as layer:
+            layer.write({"geometry": mapping(Point(1008, 2008)), "properties": {
+                "objekt_id": "baum.1", "quelle": "Baumkataster - Stadt Köln"}})
 
         form = (20, 20)
         s = Standort("Test", 50, 7, 25832, 1000, 2000, 1, np.zeros(form), np.ones(form, int), np.ones(form, int))
@@ -106,6 +430,9 @@ class OpenDataImport(unittest.TestCase):
         q = opendata.quellobjekte(opendata.kartierung(projekt), kern)
         obj = q["osm_baeume"]["objekte"]
         self.assertEqual([(o["koordinaten"], o["hoehe_m"]) for o in obj], [([1007.13, 2007.26], 9)])
+        baum = q['stadtbaeume']['objekte'][0]
+        self.assertEqual((baum['kennung'], baum['koordinaten'], baum['quelle']),
+                         ('baum.1', [1008, 2008], 'Baumkataster - Stadt Köln'))
         ring = q["alkis_nutzung"]["objekte"][0]["koordinaten"][0][0]
         self.assertEqual(min(x for x, _ in ring), 1005)
         kontext = opendata.kartenkontext(paket, kopf)
@@ -122,7 +449,7 @@ class OpenDataImport(unittest.TestCase):
             phase('downloading')
             gestartet.set()
             ende.wait(3)
-            return []
+            return {'abrufe': []}
 
         class TestThread(threading.Thread):
             def run(self):
@@ -143,5 +470,5 @@ class OpenDataImport(unittest.TestCase):
                 ende.set()
                 self.assertTrue(beendet.wait(3))
         self.assertEqual(importe.status(kennung, eigentuemer), {
-            'status': 'finished', 'projekt': self.q.name, 'warnungen': [],
+            'status': 'finished', 'projekt': self.q.name, 'abrufe': [],
         })

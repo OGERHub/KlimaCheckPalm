@@ -126,24 +126,166 @@ festgelegt, 2 automatisch, 3 Fallback) und Gebäudehöhe. Der Mauszeiger zeigt K
 
 ### Standort aus offenen Daten anlegen
 
-Wähle unter **Untersuchungsgebiet → OpenData importieren** Hessen oder
+Wähle unter **Modellbau → OpenData importieren** Hessen oder
 Nordrhein-Westfalen und gib den Mittelpunkt in WGS84-Koordinaten ein. Die Breite und Länge in Metern bestimmen den Auswertekern.
-Nach dem Quellenabruf prüft KlimaCheck das Paket und öffnet den Ist-Zustand des
+Nach dem Quellenabruf prüft KlimaCheck das Paket und öffnet die Importbasis des
 neuen Projekts. Prüfe danach Gebäude, Bodenbeläge und die Herkunft der Daten.
-Der Import verwendet die vorhandenen Landesadapter.
+Der Landesadapter übernimmt DGM1-Höhen für Kern und kartierten Rand. In der Kartenabfrage
+erscheinen sie als **Geländehöhe über NHN**.
+
+Unter **Modellbau → OpenData-Import** stehen die gerasterten Kernmaße, die Fläche mit
+Standardbelag in der Basis und der Abrufstatus je Ebene. Ein Abruf ohne Treffer,
+ein fehlgeschlagener Abruf und ein gelieferter Datensatz mit ungeklärter
+Vollständigkeit werden getrennt angezeigt. **Offene Belagszuweisungen anzeigen**
+hebt die Freiflächen mit Standardbelag im ausgewählten Szenario orange hervor.
+Die Legende nennt ihre Fläche. Du kannst diese Ansicht auch direkt unter
+**Ansicht → Offene Belagszuweisungen** wählen. Nach einer Zuweisung fällt die
+betroffene Fläche aus dieser Ansicht heraus. Unter **Herkunft** erscheint sie als
+**im Szenario festgelegt**. Die Angabe bezeichnet die Zuweisung im Modell.
+[Quellen und Modellannahmen](../../opendata-abruf.md)
 
 Öffne **Importierte Objekte**, um OSM- oder ALKIS-Flächen und Baumpunkte im
-Auswertekern einzublenden. Wähle eine Ebene und dann ein Objekt auf der Karte
-oder in der Liste. Für **Zuweisen** brauchst du ein bearbeitbares Szenario.
-Wähle für eine Fläche unter **Maßnahmen** einen Belag. Ergänze bei einem Baum die
-fehlenden Maße und die Dichte. Die Position oder Flächengeometrie und die
-Quellenkennung werden übernommen. Eine erneute Zuweisung desselben Baumpunkts
-aktualisiert seine Baumparameter im Szenario. Die Zuordnung bleibt im Szenario
-mit der bestehenden Rückgängig-Funktion nachvollziehbar.
+Auswertekern einzublenden. Wähle in einem bearbeitbaren Szenario eine Ebene und
+dann ein Objekt auf der Karte oder in der Liste. Die Eingaben stehen direkt unter
+dem ausgewählten Objekt. Wähle für Flächen **Belag** oder **Bodenprofil**. Eine
+Belagszuweisung wirkt auf Freiflächen. Gebäude, 3D-Vegetation und die bisherige
+Bodenzuweisung bleiben erhalten. Bei einer Wasserfläche setzt PALM keinen
+Bodentyp. Eine eigene Zuweisung unter **Bodenprofil** ändert den Unterboden von
+Landzellen gezielt. KlimaCheck speichert die Geometrie und die Quellenkennung.
+
+Für Ausschnitte im Kölner Suchraum lädt der Import das amtliche Baumkataster als
+optionale Quelle. Die städtisch betreuten Einzelbäume im Auswertekern erreichst du
+unter **Importierte Objekte → Baumkataster**. Gelieferte Höhe, Kronendurchmesser
+und Stammdurchmesser stehen für die Übernahme bereit. Bei einer passenden Gattung
+ergänzen die KlimaCheck-Bibliothek und die PALM-Gattungstabelle fehlende Maße und
+LAI. Bei unbekannter Gattung kannst du ein **Kronenmodell** mit Höhe,
+Kronenansatz, Radius und Dichte erfassen. Du kannst auch eine fachlich passende
+PALM-Gattung oder ausdrücklich **Default** wählen. Dann gelten deren Modellwerte
+für die fehlenden Angaben. Bäume ohne Quellpunkt ergänzt du über **Maßnahmen**
+oder eine eigene georeferenzierte Vorlage. Eine erneute Zuweisung desselben
+Quellpunkts aktualisiert den Baum im Szenario.
+
+Der automatische Stand heißt **Importbasis**. Lege unter **Szenario** eine
+bearbeitbare Kopie an und prüfe die automatischen Zuweisungen, offene Beläge,
+Bodenprofile und Bäume. Die Anzeige nennt die verbleibende Fläche mit
+Standardbelag. Wähle unter **Modellbau** die Schaltfläche **Als Ist-Zustand bestätigen**, wenn du diesen Modellstand
+als Bestand akzeptierst. Danach kannst du ihn als Vorlage für Maßnahmen kopieren.
+Nach Änderungen an seiner Kartierung braucht der neue Stand eine neue
+Bestätigung. Der ZIP-Export führt Datum und Prüfsumme der jeweils gültigen
+Bestätigung mit.
+
+### Modellbau
+
+Das Beispiel führt von einem OpenData-Standort zu einem bestätigten Modell des Bestands.
+
+```text
+OpenData-Import                 Zusätzliches GeoPackage
+       ↓                                  ↓
+Importbasis                     Vorlage im Projekt
+       ↓                                  │
+Bearbeitbare Kopie → Objekt auswählen ←───┘
+                           ↓
+                Belag oder Bodenprofil zuweisen
+                oder Baum übernehmen
+                           ↓
+                    Modell auf Karte prüfen
+                           ↓
+                 Als Ist-Zustand bestätigen
+                           ↓
+                  Modellpaket herunterladen
+```
+
+1. **Mit der Importbasis beginnen.** Prüfe Gelände, Gebäude und automatisch
+   zugewiesene Beläge. Lege unter **Szenario** eine bearbeitbare Kopie an,
+   zum Beispiel `bestand`.
+2. **Vorlage auf der Karte anzeigen.** Öffne **Importierte Objekte**. Wähle
+   etwa **Baumkataster**, wenn der Grundimport diese Ebene geliefert hat. Mit
+   **GeoPackage laden** kannst du eine eigene Quelle ergänzen. Nach dem Laden
+   zeigt die Ebene ihre Geometrien und füllt vorhandene Modellwerte beim
+   Auswählen vor. Ein Katasterpunkt zeigt jetzt den Stammstandort als Vorlage.
+   Die Baumkrone entsteht bei der Übernahme ins Szenario.
+3. **Einen Baum übernehmen.** Wähle den Punkt und prüfe die angebotenen Maße.
+   Wähle **PALM-Baum übernehmen** bei einer passenden Gattung oder **Baum
+   übernehmen** für das Kronenmodell mit Höhe, Kronenansatz, Radius und Dichte.
+   Wechsle zur Ansicht **Material**, um den Kronenumriss zu prüfen. Unter
+   **Maßnahmen dieses Szenarios** siehst du den gespeicherten Baum. Aus einem
+   Flächenobjekt übernimmst du über **Belag zuweisen** das Oberflächenmaterial
+   oder über **Bodenprofil zuweisen** den Unterboden. Die Ansichten **Herkunft**
+   und **Bodenprofile** zeigen die Zuweisungen auf der Karte.
+   Wähle am Objekt die Zuweisungsart und **Zuweisung aufheben**, um eine
+   falsche Zuordnung zu entfernen. Die Quellgeometrie steht weiter als Vorlage bereit.
+4. **Bestand sichern.** Prüfe unter **Offene Belagszuweisungen** die verbleibenden
+   Standardbeläge. Wähle unter **Modellbau** die Schaltfläche **Als Ist-Zustand
+   bestätigen**. Lade anschließend unter **Szenario** das **Modellpaket mit Ursprungsdaten** herunter.
+   Für eine geplante Maßnahme kannst du den bestätigten Bestand kopieren.
+
+### Eigene Geodaten laden
+
+Der automatische Abruf beschränkt sich auf ausgewählte, robuste öffentliche
+Quellen. Weitere kommunale und projektspezifische Bestände kommen als eigene
+Vorlagen hinzu. So kannst du die Grundkarte gezielt mit örtlich erhobenen Daten
+verfeinern.
+
+1. Öffne ein eigenes Projekt mit realer Kartenlage und wähle **Modellbau → Importierte Objekte → GeoPackage laden**.
+   Wähle die georeferenzierte `.gpkg`-Datei. Bei einem ZIP-Download entpacke zuerst die Datei.
+   Unter **Angaben zur Quelle** kannst du Anbieter, Datenstand und Lizenz festhalten.
+2. KlimaCheck projiziert die Ebenen in die Standortkarte und schneidet sie auf den
+   Auswertekern zu. Wähle die Ebene und dann den Baum oder die Fläche aus. Linien
+   dienen als Zeichenvorlage. Bei fehlendem Koordinatenbezug oder fehlender
+   Überdeckung nennt der Import die betroffene Ebene.
+3. Ergänze die Modellwerte am ausgewählten Objekt und bestätige die Zuweisung dort.
+   Für Flächen füllt KlimaCheck gültige Felder `boden_code` und `boden_typ` voraus.
+   Baumebenen können mit `hoehe_m`, `kronenansatz_m`, `kronenradius_m` oder
+   `kronendurchmesser_m` und `dichteklasse` vorbelegt sein. Eine zustande gekommene
+   Zuweisung speichert die Quellenkennung mit der Maßnahme.
+
+Die Differenz aus digitalem Oberflächenmodell und digitalem Geländemodell liefert
+Objekthöhen über Grund. Prüfe Baumkronen mit Luftbild und Gebäudeumrissen. Bei
+abweichenden Aufnahmezeitpunkten können sich Bäume verändert haben. Halte die
+Herkunft der daraus abgeleiteten Höhe in der Vorlage fest.
+
+Unter **Szenario → Modellpaket mit Ursprungsdaten herunterladen** erhältst du ein ZIP
+mit dem bearbeiteten Modell als NetCDF, der Szenario-JSON, dem Basispaket und den
+verfügbaren eigenen Ursprungsdaten einschließlich hochgeladener GeoPackages.
+`PRUEFSUMMEN.sha256` enthält den SHA‑256-Wert jeder Datei im ZIP. Im entpackten
+Ordner kannst du sie mit `sha256sum --check PRUEFSUMMEN.sha256` prüfen.
+
+### Bezugsquellen für Geodaten
+
+| Gebiet | Woher kommen die Daten? |
+| --- | --- |
+| **Hessen, Frankfurt am Main** | Baumstandorte mit Art, Höhe, Kronendurchmesser und Pflanzjahr. Das Datenportal bietet einen CSV-Download. Für die Karte kann der Anbieter einen georeferenzierten Export bereitstellen. [Baumkataster OP](https://offenedaten.frankfurt.de/dcat/dataset/de-he-frankfurtam-baumkataster_op.html) |
+| **Hessen, Marburg** | Der Fachdienst Stadtgrün ist Ansprechpartner für einen Baumkatasterauszug zum Projektgebiet. [Fachdienst Stadtgrün](https://verwaltungsportal.hessen.de/behoerde?org_id=L100001_360250916) |
+| **Hessen, Bad Nauheim** | Das städtische WebGIS zeigt einzelne Obstbäume auf kommunalen Streuobstwiesen. Die Stadt ist Ansprechpartner für einen Dateiauszug. [Streuobstwiesen in Bad Nauheim](https://www.bad-nauheim.de/streuobstwiesen) |
+| **Hessen, Rhein-Main und Nidda** | Die öffentliche Karte zeigt Streuobstflächen und Obstarten. Der CSV-Export ist berechtigten Nutzenden zugänglich. Nidda führt kommunale Streuobstbestände im Streuobst-Konzept. [Kataster Rhein-Main](https://mapview.region-frankfurt.de/maps/resources/apps/streuobstkataster/info.html) · [Nidda](https://www.nidda.de/leben/infrastruktur/klima-umwelt-wasser/umwelt/streuobstwiesen/streuobst-konzept/) |
+| **Hessen, weitere Gemeinden** | Das HLNUG bietet kartierte Biotope einschließlich erfasster Streuobstbestände als Shapefile an. Oberflächenhöhen gibt es bei der Landesvermessung. [HLBK und Download](https://www.hlnug.de/themen/naturschutz/lebensraeume-und-biotopkartierungen/biotopkartierungen/hessische-lebensraum-und-biotopkartierung-hlbk-ab-2014) · [Oberflächenmodelle](https://hvbg.hessen.de/landesvermessung/geotopographie/3d-daten/digitale-oberflaechenmodelle) |
+| **NRW, Köln** | Amtlicher WFS mit städtisch betreuten Einzelbäumen. KlimaCheck fragt ihn für Ausschnitte im Kölner Quellgebiet optional ab. [Baumkataster Stadt Köln](https://www.govdata.de/suche/daten/baumkataster-stadt-koln?ids=71a1e8f4-59f9-446e-9c79-d894631e494f) |
+| **NRW, Niederrhein und Schwalmtal** | Gemeinsamer WFS unter anderem für Viersen, Bedburg-Hau, Emmerich, Issum, Moers und Xanten. Schwalmtal führt öffentliche Obstbäume mit Stamm- und Kronendurchmesser gesondert. [Baum-WFS am Niederrhein](https://data.gov.de/suche/daten/baume-stadt-viersen) · [Obstbäume Schwalmtal](https://data.gov.de/suche/daten/obstbaume-schwalmtalbb28f) |
+| **NRW, Dortmund und Münster** | Dortmund bietet mehrere Downloadformate für städtische Bäume. Münster dokumentiert den Datenzugang im Open-Data-Katalog. [Dortmund](https://open-data.dortmund.de/explore/dataset/baumkataster/export/) · [Münster](https://www.govdata.de/suche/daten/digitales-baumkataster-munster?ids=a563b9ee-8564-471e-8c6e-449706fbc69f&ids=f312c8de-1c08-436a-8ee0-b27d740b9fa6) |
+| **NRW, Wuppertal, Remscheid und Solingen** | Fernerkundlich abgeleitete Baumkronen und Stammpositionen. Die Metadaten verlinken GeoPackage-Downloads. [Kronenumringe Wuppertal](https://www.govdata.de/suche/daten/einzelbaum-kronenumringe-aus-luftbildern-2025-wuppertal) · [Kronenumringe Remscheid und Solingen](https://www.govdata.de/suche/daten/einzelbaum-kronenumringe-aus-luftbildern-2025-remscheid-und-solingen) |
+| **NRW, landesweit** | Die öffentliche Streuobstkarte zeigt Bestände als Flächen. Das normalisierte Oberflächenmodell bietet Objekthöhen als GeoTIFF-Kacheln. [Streuobstkarte](https://streuobst.naturschutzinformationen.nrw.de/streuobst/de/karte) · [nDOM50-Kacheln](https://www.opengeodata.nrw.de/produkte/geobasis/hm/ndom50_tiff/ndom50_tiff/) |
+
+Wenn eine Quelle einen Kartendienst oder eine Karte anbietet, bitte den Anbieter
+um einen GeoPackage-Export mit Koordinatenbezugssystem für das Projektgebiet.
+Gib bei Baumdaten an, ob Baumhöhe, Kronendurchmesser und Kronenansatz im Export
+enthalten sein sollen.
+
+Mit dem Werkzeug **Bodenprofil** zeichnest du den Unterboden einer Fläche bei bestehendem
+Belag. Beim Zeichnen eines neuen Belags kannst du das **PALM-Bodenprofil darunter** im selben
+Schritt wählen. PALM 25.10.1 bietet die Standardtypen grob, mittel, mittelfein, fein, sehr fein
+und organisch. Der gewählte Typ gilt für die hydraulischen Bodeneigenschaften über die gesamte
+Bodentiefe. **Bodenvorgabe des Belags** nimmt eine frühere Typwahl zurück. Die Kartenabfrage zeigt
+den wirksamen Bodentyp. Die Anfangswerte für Temperatur und Feuchte gehören zu den Falleinstellungen.
+
+Das Werkzeug öffnet **Ansicht → Bodenprofile**. Die Ansicht zeigt die PALM-Klassen farbig über der
+Oberfläche. Ein dunkles Quadrat kennzeichnet ausdrückliche Zuweisungen im Szenario. Beim Heranzoomen
+erscheint die Typnummer in der Rasterzelle. Die Kartenabfrage zeigt den Typ auch in der Übersicht.
 
 Mit **Umgebung** oder **−** bei 100 % siehst du das gesamte vorhandene
-Standortpaket. Die Linie markiert den bearbeitbaren Auswertekern. **+** und
-**Ganz** wechseln zurück zum Kern.
+Standortpaket. Die Linie markiert den bearbeitbaren Auswertekern. **Zum Auswertekern**,
+**+** und **Ganz** öffnen wieder die Kernkarte. Der Wechsel der Kartenansicht,
+die Wahl eines Kartierwerkzeugs oder einer Ebene unter **Importierte Objekte**
+führt ebenfalls zurück zur Kernkarte.
 
 ## 5. Szenarien
 
@@ -230,7 +372,7 @@ Bäume weglassen“ ist gesetzt; die weggelassenen Bäume stehen im Fallbericht.
   fest. Vorgabe des Katalogs ist 5 (Büro 1951–2000), Schulen passen am ehesten zu Büro.
 - Ein Neubau oder Aufstocken über die bisherige höchste Oberkante erhöht h_max und damit das Gitter
   aller Simulationen des Standorts; ältere Fälle markiert die Tabelle dann mit „≠h_max“.
-- Die Formen Rechteck und Polygon gibt es auch für „Belag Fläche“. Info zeigt bei Gebäuden Höhe,
+- **Belag** und **Bodenprofil** bieten unter **Form** Rechteck, Polygon und Kreis. Info zeigt bei Gebäuden Höhe,
   Typ und Material. Der Knopf **i** neben dem Gebäudetyp erklärt, was Höhe, Typ und Material bewirken.
 
 ### Fassaden- und Dachbegrünung
@@ -255,7 +397,7 @@ nach Gebäudetyp, Fassadengrün höchstens 1 − Fensteranteil
    amtliche Luftbild im Hintergrund. Die vorhandenen Dienste decken Hessen und NRW ab.
    **Luftbild** schaltet die Vorlage um. Mit **Deckkraft** siehst du Raster und Bild gleichzeitig.
 4. Öffne **Maßnahmen**. Zeichne einen Gebäudegrundriss mit **Neubau**, befestigte Flächen mit
-   **Belag Fläche** und erkennbare Bäume mit **Baum** oder **PALM-Baum**. Die Werkzeuge richten
+   **Belag** und erkennbare Bäume mit **Baum** oder **PALM-Baum**. Die Werkzeuge richten
    sich nach dem Profil. Dokumentiere die Herkunft oder Schätzung von Gebäudehöhen und Baummaßen.
 5. Öffne **Lernpfad Schulhof** in der oberen Werkzeugzeile. Prüfe das Gebiet, die Bildquelle und die
    eingezeichneten Objekte. Unter **Lernnotiz herunterladen** sicherst du deine Beobachtungen.
@@ -299,7 +441,7 @@ Ein passender Modelllageplan lässt sich über **Overlay wählen** als GeoTIFF h
 3. **Anzeigen:** unter **Overlay wählen** einen **Gespeicherten Plan** auswählen und die **Deckkraft** einstellen. Mit **Keiner** blendest du den Plan aus. Der Server rechnet den Plan auf das (gedrehte)
    Modellgitter um, andere KBS werden umprojiziert. Bäume, PALM-Bäume und das gerade gezeichnete Polygon
    liegen darüber; in den Ergebnisansichten und bei Schatten wird der Plan nicht gezeigt.
-4. **Abzeichnen** mit den vorhandenen Werkzeugen: PALM-Baum je Gattung per Klick, Belag Fläche als Polygon,
+4. **Abzeichnen** mit den vorhandenen Werkzeugen: PALM-Baum je Gattung per Klick, Belag als Polygon,
    Vegetation malen. Die Prüfung der Maßnahmen meldet wie immer, wenn ein Baum auf einem Gebäude landet.
 
 Nur Standorte im Datenordner (`projekte/<p>/`) haben Pläne. Passpunkte im Browser setzen geht nicht; dafür
@@ -1073,7 +1215,7 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 | Szenario | Beschreibung, Lernziel, Speichern | Text zur Variante in der Szenariodatei ablegen |
 | Maßnahmen | Info | Klick zeigt Details der Stelle |
 | Maßnahmen | Letzte Maßnahme zurücknehmen | Rückgängig (vorher im Reiter Szenario) |
-| Maßnahmen | Belag Kreis / Belag Fläche | Material im Kreis (Klick) bzw. in einer Fläche (Rechteck ziehen oder Polygon klicken) |
+| Maßnahmen | Belag / Bodenprofil | Unter **Form** Rechteck, Polygon oder Kreis wählen und die Fläche kartieren |
 | Maßnahmen | Neubau, Abriss, Gebäude ändern | Gebäude zeichnen (Höhe, Typ, Material), abreißen, ganzes Gebäude ändern |
 | Maßnahmen | Vegetation malen | Baumzellen, Hecke oder entfernen im Kreis (Stufe 1) |
 | Maßnahmen | Baum / Baum entfernen | Ellipsoidbaum setzen bzw. nächsten entfernen (Stufe 2) |

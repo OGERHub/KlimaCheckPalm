@@ -20,6 +20,7 @@ Fehlende optionale Geodaten werden gemeldet. Die Materialkarte enthält
 automatische Vorschläge und gegebenenfalls Standardbeläge. Der Paketbau
 berücksichtigt derzeit Höhen über Grund. Ein digitales Geländemodell und
 vollständige Baumparameter können separat ergänzt werden.
+[Quellenmatrix und Abrufstatus](../docs/opendata-abruf.md)
 
 | Ordner | Inhalt |
 | --- | --- |
@@ -56,7 +57,9 @@ $PY site/gemeinsam/scripts/laender_pruefen.py [he nrw] [--json bericht.json]
 Geprüft werden Erreichbarkeit, Titel, Featuretyp bzw. Ebenen, das Lizenzmerkmal in den
 Capabilities und bei Download-Verzeichnissen die `index.json` mit Kacheln nach dem Muster.
 Stand 13.11.2026: alle Quellen bestehen, auch das DGM1 beider Länder (Hessen als WCS `he_dgm1`,
-NRW als GeoTIFF-Kacheln). Das Gelände wird in beiden Ländern noch nicht übernommen.
+NRW als GeoTIFF-Kacheln). Neue Browserimporte übernehmen DGM1 für den Kern samt Rand.
+Im bestehenden Kommandozeilenweg aktiviert `"dgm1": true` in `standort.json` den Abruf
+und die Übernahme beim nächsten Paketbau. Das Raster muss die gesamte Paketfläche abdecken.
 Heruntergeladene Daten (`inputs/`, `data/`) sind nicht im Repository.
 
 ## Bedienung

@@ -21,6 +21,22 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## Unveröffentlicht
 
+- OpenData protokolliert Abrufstatus je Ebene und blockiert die Projektanlage bei nachweislich unvollständigen oder fehlgeschlagenen Pflichtabrufen. Der Projektbeleg zeigt gerasterte Kernmaße und Standardbeläge. Die Herkunftskarte kennzeichnet Szenariozuweisungen. [OpenData-Abruf und Nachkartierung](docs/opendata-abruf.md)
+- Landesabrufe laufen bei übertragenen Daten oder dokumentierten Verarbeitungsschritten weiter. Der Webserver beendet den Abruf bei Stillstand und zeigt die betroffene Datenebene.
+- Der OpenData-Dialog zeigt Aktivität sowie Quelle und empfangene Datenmenge der letzten HTTP-Antwort.
+- Neue OpenData-Projekte übernehmen DGM1 in Hessen per WCS und in NRW aus amtlichen GeoTIFF-Kacheln. Der Static Driver erhält das Relief mit NHN-Bezug.
+- Neue OpenData-Projekte im Kölner Suchraum laden das amtliche Baumkataster optional als Referenz für die Nachkartierung.
+- Der Importbeleg zeigt Ausschnitte außerhalb des vom Kölner Baumkataster gemeldeten Quellgebiets an. Beim Übernehmen einer Quellfläche nennt die Schaltfläche die ausgewählte Fläche als Ziel.
+- GeoPackage-Vorlagen lassen sich direkt im Kartenfenster laden. KlimaCheck projiziert und schneidet die Geometrien auf den Auswertekern zu. Die Hilfe listet Bezugsquellen für Hessen und NRW.
+- Der Modellpaket-Download enthält Modell, Szenario, Basispaket und Ursprungsdaten mit SHA‑256-Prüfsummen.
+- Belags-, Boden- und Baumzuweisungen stehen direkt am ausgewählten Quellobjekt. Eine reine Belagszuweisung erhält den Unterboden samt hydraulischen Paketschichten, Gebäude und 3D-Vegetation. Gelieferte Maße aus dem Kölner Baumkataster werden vorbelegt.
+- Der aufklappbare Bereich **Modellbau** bündelt Import, Quellobjekte, Tutorial und Ist-Bestätigung. Belags-, Bodenprofil- und Baumzuweisungen lassen sich am ausgewählten Quellobjekt gezielt aufheben.
+- Eine aus der Importbasis erarbeitete Kartierung kann als Ist-Zustand bestätigt werden. Datum und Modellstand-Prüfsumme der gültigen Bestätigung stehen im Szenario und im ZIP.
+- Die Karte zeigt offene Belagszuweisungen für das ausgewählte Szenario und bietet beim Kartieren die sechs PALM-Standardbodentypen unabhängig vom Belag an.
+- Die Bodentypenkarte zeigt die Klassen über der Oberfläche, markiert Szenariozuweisungen und schreibt Typnummern in ausreichend große Rasterzellen.
+- Belag und Bodenprofil bieten Rechteck, Polygon und Kreis im Formmenü.
+- Tagesgangdifferenzen setzen kompatible Kerngitter voraus. Externe Strahlung setzt denselben UTC-Ursprung wie der Dynamic Driver voraus.
+
 - Vergleichsberichte rechnen Ist − Soll. HTML und JSON nennen die Rollen und die Zeitzuordnung. Beide Ortszeiten stehen in der Tabelle.
 
 - In der lokalen Warteschlange sind Einreihen, Start und Abbruch gegeneinander gesperrt. Je Fall wird höchstens ein Auftrag eingereiht. Der Laufprozess beginnt erst, wenn der Abarbeiter seine PID und Startzeit gespeichert hat.

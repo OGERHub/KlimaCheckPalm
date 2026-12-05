@@ -211,11 +211,16 @@ class Vergleichsgitter(unittest.TestCase):
         with mock.patch.object(server, "sp", sp):
             r = server.ergebnis("ist", "tsurf", vergleich="soll")
             self.assertEqual(r["differenz"], [[4.] * 3] * 2)
+            reihe = server.Reihe(fall='ist', vergleich='soll', groesse='tsurf', orte=[{'i':0,'j':0}])
+            self.assertEqual(server.ergebnis_reihe(reihe)['differenz'], [[4.]])
             with Dataset(z / "INPUT/soll_static", "a") as nc:
                 nc.origin_x = 351000.
             with self.assertRaises(Meldung) as fehler:
                 server.ergebnis("ist", "tsurf", vergleich="soll")
             self.assertEqual(fehler.exception.code, "msg.results.comparison_grid_mismatch")
+            with self.assertRaises(Meldung) as fehler:
+                server.ergebnis_reihe(reihe)
+            self.assertEqual(fehler.exception.code, 'msg.results.comparison_grid_mismatch')
 
 
 class Oberflaeche(unittest.TestCase):

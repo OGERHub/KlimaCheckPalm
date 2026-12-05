@@ -231,10 +231,10 @@ class ErgebnisUI(unittest.TestCase):
               $('karte_ofl').dispatchEvent(new PointerEvent('pointermove',pe));ok($('kartenwert-tooltip').hidden,'Schalter blendet Tooltip nicht aus');
               await $('karte_ofl').oncontextmenu({...pe,preventDefault:()=>{}});ok(kopie.includes('Ost ='),'Kopieren ist mit abgeschalteter Ablesung gesperrt');
               $('kartenwerte_an').checked=true;$('kartenwerte_an').onchange();
-              const setzeOriginal=setze,werkzeugOriginal=werkzeug;let gesetzt=0;setze=()=>gesetzt++;werkzeug='kreis';
+              const setzeOriginal=setze,werkzeugOriginal=werkzeug;let gesetzt=0;setze=()=>gesetzt++;werkzeug='rechteck';
               $('karte').dispatchEvent(new PointerEvent('pointerdown',{button:2,bubbles:true}));setze=setzeOriginal;werkzeug=werkzeugOriginal;
               ok(!gesetzt,'Rechtsklick zeichnet Maßnahme');
-              werkzeug='kreis';const hr=$('karte').getBoundingClientRect();$('karte').dispatchEvent(new PointerEvent('pointermove',{clientX:hr.left+hr.width/2,clientY:hr.top+hr.height/2}));
+              werkzeug='rechteck';const hr=$('karte').getBoundingClientRect();$('karte').dispatchEvent(new PointerEvent('pointermove',{clientX:hr.left+hr.width/2,clientY:hr.top+hr.height/2}));
               ok($('kartenwert-tooltip').hidden,'Tooltip behindert Digitalisierung');werkzeug=werkzeugOriginal;
               ok(ortszeitJetzt()===15,'Startzeit ist nicht 15 Uhr');
               for(const k of ['utci','mrt','ofl']){

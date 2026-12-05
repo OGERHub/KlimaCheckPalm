@@ -3,7 +3,7 @@
 var KCProfil = (() => {
  let stand=null, beobachter=null,bibliothek=new Set(),namen=new Map();
  const elem=id=>document.getElementById(id);
- const werkzeuge={kreis:'belag',rechteck:'belag',vzelle:'vegetation_zellen',baum:'baum',entfernen:'baum_entfernen',p3d:'palm_baum',p3dweg:'palm_baum_entfernen',fassade:'fassadengruen',dach:'dachgruen',neubau:'gebaeude',abriss:'abriss',gaendern:'gebaeude_aendern'};
+ const werkzeuge={rechteck:'belag',bodenprofil:'belag',vzelle:'vegetation_zellen',baum:'baum',entfernen:'baum_entfernen',p3d:'palm_baum',p3dweg:'palm_baum_entfernen',fassade:'fassadengruen',dach:'dachgruen',neubau:'gebaeude',abriss:'abriss',gaendern:'gebaeude_aendern'};
  const gruppe=g=>({utci:'utci',bio_utci:'utci',bio_perct:'pt',bio_mrt:'mrt',tsurf:'ofl',ta2m:'luft',ta_2m:'luft',wind:'wind',bilanz:'bilanz',tiefe:'tiefe',rad_net:'bilanz',shf:'bilanz',qsws:'bilanz',ghf:'bilanz'}[g.replace(/_av$/,'')]||'weitere');
  const aktiv=()=>stand&&!stand.admin;
  const auswahl=(feld,w)=>!aktiv()||stand.profil.unterricht[feld]===null||stand.profil.unterricht[feld].includes(w);
@@ -89,12 +89,12 @@ var KCProfil = (() => {
    weg(e,!werkzeug(e.dataset.w));
    if(gefuehrt()&&['p3d','p3dweg'].includes(e.dataset.w))e.classList.remove('adv');
   });
-  const zuordnung={projektneu:'projekte_verwalten',szneu:'szenarien_bearbeiten',zurueck:'szenarien_bearbeiten',szbeschreiben:'szenarien_bearbeiten',szloeschen:'szenarien_bearbeiten',szexport:'exportieren',szimport:'importieren',qgisexport:'exportieren',lieferknopf:'exportieren',rechnen:'rechnen',nurbauen:'rechnen',rezeptneu:'rechnen',batchbox:'batch',antriebspeichern:'wetter_bearbeiten',planknopf:'plaene_hochladen'};
+  const zuordnung={projektneu:'projekte_verwalten',szneu:'szenarien_bearbeiten',zurueck:'szenarien_bearbeiten',szbeschreiben:'szenarien_bearbeiten',szloeschen:'szenarien_bearbeiten',szexport:'exportieren',szimport:'importieren',qgisexport:'exportieren',lieferknopf:'exportieren',rechnen:'rechnen',nurbauen:'rechnen',rezeptneu:'rechnen',batchbox:'batch',antriebspeichern:'wetter_bearbeiten',planknopf:'plaene_hochladen',vektorupload:'plaene_hochladen',modellpaketexport:'exportieren'};
   const projektwahl=elem('standort').selectedOptions[0];
   const bereich=projektwahl?.dataset.bereich;
   const referenz=stand.konto&&(bereich==='referenz'||!!stand.beobachter||!!stand.ansicht_als);   // Zugangsmodell 2: nur lesend
   const zugewiesen=bereich==='zugewiesen';
-  const referenzAktionen=['szneu','szimport','batchbox','rechnen','nurbauen','rezeptneu'];
+  const referenzAktionen=['szneu','szimport','batchbox','rechnen','nurbauen','rezeptneu','vektorupload','modellpaketexport'];
   Object.entries(zuordnung).forEach(([id,r])=>{
    const e=elem(id),gemeinsam=stand.konto&&['antriebspeichern','planknopf'].includes(id)&&!(id==='planknopf'&&stand.modell===2&&bereich==='meine_arbeit'&&!referenz);
    weg(e&&e.tagName==='INPUT'&&e.type==='file'?e.parentElement:e,!recht(r)||gemeinsam

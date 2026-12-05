@@ -24,13 +24,13 @@ from starlette.concurrency import run_in_threadpool
 
 from . import benutzer, besuche, ergebnisse, lernpfade, lieferung, neuigkeiten, plan, profile, schnitte, sprachmodul, werkzeuge, wertelisten, zugang
 from . import zugaenge as za
-from . import opendata
+from . import opendata, vektorvorlagen
 from .batch import Batches
 from . import warteschlange as ws
 from .speicher import LEERPROJEKT_MAX_M, LEERPROJEKT_MIN_M, Speicher
 from klimacheck_core.meldungen import Laufzeitfehler, Meldung
 from klimacheck_core.ressourcen import SPEICHERHINWEIS
-from klimacheck_core.standort import lage_synthetisch
+from klimacheck_core.standort import PALM_BODENTYPEN, lage_synthetisch
 
 VERSION = "0.1.0"
 app = FastAPI(title=f"KlimaCheck Web {VERSION}")
@@ -169,7 +169,8 @@ def v2_anfrage_pruefen(z, methode, pfad, q, d):
     if pfad == "/api/plan" and r != "eigentum":
         raise profile.Verbotenmeldung("msg.access.owner_only", "Standortpläne pflegt der Eigentümer des Projekts", resource="site_plans")
     if r == "zugewiesen" and methode == "POST" and pfad in (
-        "/api/massnahme", "/api/rueckgaengig", "/api/szenario/beschreibung",
+        "/api/massnahme", "/api/rueckgaengig", "/api/szenario/beschreibung", "/api/szenario/kartierung_bestaetigen",
+        "/api/szenario/quellzuweisung_aufheben",
     ):
         return  # Die nachfolgende Szenarioprüfung prüft den Schreibzugriff auf das angeforderte Szenario.
     if sid is not None and r not in ("eigentum", "legacy"):
@@ -1367,8 +1368,10 @@ def katalog(sprache: Oberflaechensprache = "de"):
     k = sp.katalog
     return {"version": k["katalog_version"],
             "materialien": [{"code": int(c), "name": m["name"], "palm": m.get("palm_name"),
+                             "wasser": "water_type" in m["palm"],
                              "bezeichnung": wertelisten.materialname(m["name"], sprache)}
                             for c, m in k["materialien"].items()],
+            "boden_typen": PALM_BODENTYPEN,
             "dichten": [d for d in k["kronendichte_lad_m2_m3"] if d != "hinweis"]}
 
 
@@ -1595,6 +1598,28 @@ class Ziel(BaseModel):
     szenario: str
 
 
+class Quellzuweisung(Ziel):
+    ebene: str
+    kennung: str
+    art: Literal["belag", "bodenprofil", "baum"]
+
+
+@app.post("/api/szenario/quellzuweisung_aufheben")
+def quellzuweisung_aufheben(q: Quellzuweisung):
+    def speichern():
+        sp.quellzuweisung_aufheben(q.standort, q.szenario, q.ebene, q.kennung, q.art)
+        return sp.zustand(q.standort, q.szenario)
+    return _fehler(speichern)
+
+
+@app.post('/api/szenario/kartierung_bestaetigen')
+def kartierung_bestaetigen(q: Ziel):
+    def speichern():
+        sp.kartierung_bestaetigen(q.standort, q.szenario)
+        return sp.zustand(q.standort, q.szenario)
+    return _fehler(speichern)
+
+
 @app.post("/api/rueckgaengig")
 def rueckgaengig(q: Ziel):
     return _fehler(lambda: (sp.rueckgaengig(q.standort, q.szenario), sp.zustand(q.standort, q.szenario))[1])
@@ -1700,8 +1725,29 @@ def plan_liste(standort: str):
 
 
 @app.post("/api/plan")
-async def plan_hochladen(standort: str, datei: str, request: Request, bemerkung: str = ""):
-    """GeoTIFF als Rohdaten im Rumpf (kein Formular); Prüfung und Herkunft in plan.ablegen."""
+async def plan_hochladen(standort: str, datei: str, request: Request, bemerkung: str = "",
+                          quelle: str = "", stand: str = "", lizenz: str = ""):
+    """Georeferenzierte Vorlagen als Binärdaten ablegen."""
+    if Path(datei).suffix.lower() == '.gpkg':
+        from tempfile import TemporaryDirectory
+
+        def zielprojekt():
+            kern, kopf = sp.standort(standort)
+            projekt = sp._projekt(sp._sid(standort))
+            if not (projekt / 'projekt.json').is_file() or lage_synthetisch(kopf):
+                raise Meldung('msg.vector.project_required', 'GeoPackages brauchen ein eigenes Projekt mit realer Kartenlage')
+            return projekt, kern
+
+        projekt, kern = _fehler(zielprojekt)
+        basis = vektorvorlagen.ordner(projekt)
+        basis.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(prefix='.upload-', dir=basis) as temp:
+            quelle_gpkg = Path(temp) / 'upload.gpkg'
+            with quelle_gpkg.open('wb') as fh:
+                async for block in request.stream():
+                    fh.write(block)
+            return await run_in_threadpool(
+                _fehler, lambda: vektorvorlagen.ablegen(projekt, quelle_gpkg, datei, kern, sp.katalog, quelle, stand, lizenz))
     inhalt = await request.body()
 
     def ablegen():
@@ -1825,8 +1871,27 @@ def projekt_quellobjekte(standort: str):
     def laden():
         kern, _ = sp.standort(standort)
         gpkg = opendata.kartierung(sp.standort_ordner(standort))
-        return opendata.quellobjekte(gpkg, kern) if gpkg else {}
+        quellen = opendata.quellobjekte(gpkg, kern) if gpkg else {}
+        return {**quellen, **vektorvorlagen.vorlagen(sp._projekt(standort))}
     return _fehler(laden)
+
+
+@app.get('/api/projekt/modellpaket')
+def projekt_modellpaket(standort: str, szenario: str, request: Request):
+    from klimacheck_core.ablage import sha256
+    from starlette.background import BackgroundTask
+
+    sid = sp._sid(standort)
+    z = getattr(request.state, 'nutzerprofil', None)
+    akteur = profile.AKTEUR.get() or {}
+    if z and not akteur.get('admin') and z.get('rollen', {}).get(sid) != 'eigentum':
+        raise profile.Verbotenmeldung('msg.access.owner_only', 'Ursprungsdaten kann der Projekteigentümer exportieren',
+                                      resource='site_plans')
+    basis = sp.standort_von(sid)
+    basis_eigen = bool(akteur.get('admin') or not z or z.get('rollen', {}).get(basis) == 'eigentum')
+    pfad = _fehler(lambda: lieferung.modellpaket_zip(sp, sid, szenario, quellen_des_basisstandorts=basis_eigen))
+    return FileResponse(pfad, media_type='application/zip', filename=f'{sid}_{szenario}_modellpaket.zip',
+                        headers={'X-SHA256': sha256(pfad)}, background=BackgroundTask(pfad.unlink))
 
 
 @app.get("/api/projekt/kartenkontext")
@@ -2616,6 +2681,8 @@ def ergebnis_reihe(r: Reihe, sprache: Oberflaechensprache = "de"):
         if r.vergleich and gv is None:                    # Tagesgang trotzdem, ohne Vergleich
             aus["hinweis"] = sprachmodul.text("msg.results.comparison_lacks_quantity", {"case_id": r.vergleich}, sprache)
         elif r.vergleich:
+            a, b = (ergebnisse.raumbezug(sp.k.jobs / sp._fall(f), f, mit_form=True) for f in (r.fall, r.vergleich))
+            ergebnisse.pruefe_vergleichsgitter(a, a.get('form'), b, b.get('form'))
             v = _reihe(r.vergleich, gv, r.orte)
             if gv != r.groesse:
                 aus["hinweis"] = sprachmodul.text("msg.results.comparison_instantaneous", {"case_id": r.vergleich}, sprache)

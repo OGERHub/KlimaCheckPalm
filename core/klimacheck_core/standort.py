@@ -64,6 +64,9 @@ class Standort:
     kronen_lad: np.ndarray | None = None   # [Schicht über Grund, Zeile, Spalte], m²/m³
     kronen_bad: np.ndarray | None = None
     kronen_dz_m: float | None = None
+    boden_typ: np.ndarray | None = None   # PALM-Standardtyp im Szenario, 0 = Vorgabe des Materials
+    boden_profil_code: np.ndarray | None = None  # ursprünglicher Bodensatz bei reiner Belagszuweisung
+    gelaende_ursprung_m_nhn: float | None = None  # NHN-Höhe, zu der das Geländeraster relativ ist
 
     @property
     def form(self) -> tuple[int, int]:
@@ -71,8 +74,10 @@ class Standort:
 
 
 GRUEN = ("gruen_eg", "gruen_og", "gruen_dach", "gruen_dach_art")
-PAKET_RASTER = ("wand_code", "dach_code", "veg_lad", "veg_lai")
+PAKET_CODE_RASTER = ("wand_code", "dach_code", "boden_typ", "boden_profil_code")
+PAKET_RASTER = (*PAKET_CODE_RASTER, "veg_lad", "veg_lai")
 VEG_TYPEN = {0, 1, 2, 3}                     # keine, Baum, Hecke, Bestand
+PALM_BODENTYPEN = tuple(range(1, 7))         # soil_type_name in land_surface_model_mod.f90, PALM 25.10.1
 
 
 def modell_zu_welt(s: "Standort", u, v):
@@ -114,6 +119,9 @@ def standortbefunde(s: Standort, katalog: dict) -> list[Meldung]:
         f.append(Meldung("msg.case_build.vegetation_type_height_pair", "veg_typ und veg_hoehe nur gemeinsam"))
     if f:
         return f
+    if s.gelaende_ursprung_m_nhn is not None and (s.gelaende is None
+            or not np.isfinite(s.gelaende_ursprung_m_nhn) or not np.isfinite(s.gelaende).all()):
+        f.append(Meldung("msg.case_build.dgm1_invalid", "Das NHN-bezogene Gelände ist nicht vollständig oder sein Höhenbezug ist ungültig."))
     geb = s.gebaeude_hoehe > 0
     if np.any(np.isnan(s.gebaeude_hoehe)):
         f.append(Meldung("msg.case_build.building_height_nan", "gebaeude_hoehe enthält NaN"))
@@ -144,7 +152,8 @@ def standortbefunde(s: Standort, katalog: dict) -> list[Meldung]:
         n = int(np.count_nonzero((s.boden_code == 0) & ~geb))
         f.append(Meldung("msg.case_build.cells_without_material",
                          f"{n} Zellen ohne Gebäude und ohne Material (Code 0)", cell_count=n))
-    unbekannt = sorted(frei_codes - bekannt - {0})
+    profil_codes = set() if s.boden_profil_code is None else set(np.unique(s.boden_profil_code).tolist())
+    unbekannt = sorted((frei_codes | profil_codes) - bekannt - {0})
     version = katalog["katalog_version"]
     if unbekannt:
         f.append(Meldung("msg.case_build.material_codes_unknown", f"Materialcodes nicht im Katalog {version}: {unbekannt}",
@@ -292,7 +301,7 @@ def lade_paket(ordner: str | Path) -> Standort:
     if gr["gruen_dach_art"] is not None:
         gr["gruen_dach_art"] = gr["gruen_dach_art"].astype(int)
     extra = {n: (raster(f"{n}.tif")[0] if (o / f"{n}.tif").exists() else None) for n in PAKET_RASTER}
-    for n in ("wand_code", "dach_code"):
+    for n in PAKET_CODE_RASTER:
         if extra[n] is not None:
             extra[n] = extra[n].astype(int)
     mat = (json.loads((o / "materialien.json").read_text(encoding="utf-8"))
@@ -314,7 +323,7 @@ def lade_paket(ordner: str | Path) -> Standort:
                     gebaeude_hoehe=geb, boden_code=boden.astype(int), herkunft=herk.astype(int),
                     baeume=baeume, gelaende=gel, katalog_version=str(kopf.get("katalog_version", "0.1")),
                     veg_typ=vt, veg_hoehe=vh, pflanzen=pfl, gebaeude_typ=gt,
-                    kronen_dz_m=kopf.get("kronen_dz_m"), **volumen, **gr)
+                    kronen_dz_m=kopf.get("kronen_dz_m"), gelaende_ursprung_m_nhn=kopf.get("gelaende_ursprung_m_nhn"), **volumen, **gr)
 
 
 def schreibe_paket(s: Standort, ordner: str | Path, kopf_extra: dict | None = None,
@@ -349,7 +358,7 @@ def schreibe_paket(s: Standort, ordner: str | Path, kopf_extra: dict | None = No
             raster[f"{n}.tif"] = getattr(s, n).astype("uint8" if n == "gruen_dach_art" else "float32")
     for n in PAKET_RASTER:
         if getattr(s, n) is not None:
-            raster[f"{n}.tif"] = getattr(s, n).astype("int32" if n in ("wand_code", "dach_code") else "float32")
+            raster[f"{n}.tif"] = getattr(s, n).astype("int32" if n in PAKET_CODE_RASTER else "float32")
     if s.materialien:
         (o / "materialien.json").write_text(json.dumps(s.materialien, ensure_ascii=False, indent=1),
                                             encoding="utf-8")
@@ -383,5 +392,7 @@ def schreibe_paket(s: Standort, ordner: str | Path, kopf_extra: dict | None = No
     kopf.update(kopf_extra or {})
     if s.kronen_lad is not None:
         kopf["kronen_dz_m"] = s.kronen_dz_m
+    if s.gelaende_ursprung_m_nhn is not None:
+        kopf["gelaende_ursprung_m_nhn"] = s.gelaende_ursprung_m_nhn
     (o / "paket.json").write_text(json.dumps(kopf, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return o

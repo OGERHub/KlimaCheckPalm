@@ -459,6 +459,34 @@ def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: boo
             for c in (pav, veg, wat):
                 c[neu] = FILL_I1
         a[neu] = b[neu]
+    if s.boden_profil_code is not None:
+        paketsaetze = (s.materialien or {}).get("boden", {})
+        aktiv = (s.boden_profil_code > 0) & ((pav > 0) | (veg > 0))
+        for code in np.unique(s.boden_profil_code[aktiv]):
+            sel = aktiv & (s.boden_profil_code == code)
+            key = str(int(code))
+            if "soil_pars" in par:
+                par["soil_pars"][..., sel] = FILL_F
+            if (satz := paketsaetze.get(key)) is not None:
+                soil[sel] = satz.get("soil_type", 2)
+                lagen = satz.get("schichten", [])
+                if lagen and len(lagen) != NZ_SOIL:
+                    raise Meldung("msg.case_build.soil_set_layer_count", f"Bodensatz {code}: falsche Schichtzahl",
+                                  code=int(code), layer_count=len(lagen), required_count=NZ_SOIL)
+                for k, lage in enumerate(lagen):
+                    if lage["art"] == "pavement":
+                        continue
+                    for i, name in enumerate(SOIL_PARS):
+                        if lage.get(name) is not None:
+                            par["soil_pars"][i, k][sel] = lage[name]
+            else:
+                palm = katalog["materialien"][key]["palm"]
+                soil[sel] = katalog["unterbau_belag"]["soil_type"] if "pavement_type" in palm else palm.get("soil_type", 2)
+    if s.boden_typ is not None:
+        sel = (s.boden_typ > 0) & ((pav > 0) | (veg > 0))
+        soil[sel] = s.boden_typ[sel]
+        if "soil_pars" in par:
+            par["soil_pars"][..., sel] = FILL_F  # PALM nutzt den gewählten Typ statt der hydraulischen Paketschichten
     unterbau = unterbau_ergaenzen(par, pav)
     frac = np.full((3, ny, nx), FILL_F, np.float32)
     frac[:, ~geb] = 0.0
@@ -468,6 +496,11 @@ def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: boo
     bid = gebaeude_ids(geb)
     zlad, lad, bad, vbericht = kronen_lad_bad(s, katalog, dz)
     terrain = s.gelaende if s.gelaende is not None else np.zeros(s.form)
+    origin_z = 0.0
+    if s.gelaende_ursprung_m_nhn is not None:
+        tiefster_punkt = float(terrain.min())
+        terrain = terrain - tiefster_punkt
+        origin_z = s.gelaende_ursprung_m_nhn + tiefster_punkt
     if s.kronen_lad is not None:
         zlad, lad, bad = kronenvolumen.verschieben(lad, bad, terrain, dz)
     lad = np.where(lad > 0, lad, FILL_F).astype(np.float32)
@@ -522,9 +555,11 @@ def pids_felder(s: Standort, katalog: dict, dz: float | None = None, streng: boo
     }
     if s.kronen_lad is not None:
         bericht["lad_vertikalbezug"] = "model_grid"
+    if s.gelaende_ursprung_m_nhn is not None:
+        bericht["gelaende_ursprung_m_nhn"] = origin_z
     return {"felder": felder, "bericht": bericht,
             "meta": {"origin_lat": s.breite, "origin_lon": s.laenge, "origin_x": s.x0, "origin_y": s.y0,
-                     "epsg": s.epsg, "title": f"KlimaCheck {s.name}"}}
+                     "origin_z": origin_z, "epsg": s.epsg, "title": f"KlimaCheck {s.name}"}}
 
 
 def schreibe_static(pfad: str, ergebnis: dict, origin_time: str) -> None:
@@ -534,7 +569,7 @@ def schreibe_static(pfad: str, ergebnis: dict, origin_time: str) -> None:
     nc = Dataset(pfad, "w", format="NETCDF4")
     nc.title = m["title"]; nc.Conventions = "CF-1.7"
     nc.origin_lat, nc.origin_lon = m["origin_lat"], m["origin_lon"]
-    nc.origin_x, nc.origin_y, nc.origin_z = m["origin_x"], m["origin_y"], 0.0
+    nc.origin_x, nc.origin_y, nc.origin_z = m["origin_x"], m["origin_y"], m.get("origin_z", 0.0)
     # PALM verlangt 0–360° (DRV0041, netcdf_data_input_init); −0,39° (Stonemill) = 359,61° im Uhrzeigersinn
     if ergebnis["bericht"].get("lad_vertikalbezug") == "model_grid":
         nc.lad_vertical_reference = "model_grid"

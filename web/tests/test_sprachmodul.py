@@ -162,6 +162,23 @@ class Sprachdateien(unittest.TestCase):
         self.assertIn('<h2 id="schaltflaechen">12. Buttons</h2>', handbuch)
         self.assertIn('<a href="#netzbetrieb">Network operation</a>', handbuch)
 
+    def test_modellbau_tutorial_in_beiden_sprachen_erreichbar(self):
+        from web import hilfe_bauen
+
+        anleitung = hilfe_bauen.QUELLEN[1]
+        startseite = (hilfe_bauen.ZIEL.parent / "index.html").read_text(encoding="utf-8")
+        self.assertIn('href="/hilfe#modellbau"', startseite)
+        for sprache, titel, schritt in (("de", "Modellbau", "Als Ist-Zustand bestätigen"),
+                                      ("en", "Build the model", "Confirm as existing conditions")):
+            with self.subTest(sprache=sprache):
+                handbuch = hilfe_bauen.quelle(anleitung, sprache)
+                ueberschrift = f'<h3 id="modellbau">{titel}</h3>'
+                self.assertEqual(handbuch.count(ueberschrift), 1)
+                diagramm = handbuch.split(ueberschrift, 1)[1].split("</pre>", 1)[0]
+                self.assertIn("<pre>", diagramm)
+                self.assertIn("↓", diagramm)
+                self.assertIn(schritt, diagramm)
+
     def test_hilfe_literatur_ohne_interne_pruefvermerke(self):
         from web import hilfe_bauen
 

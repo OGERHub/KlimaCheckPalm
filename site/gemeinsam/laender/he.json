@@ -50,7 +50,7 @@
    "lizenz_merkmal": "dl-de/zero-2-0",
    "beleg": "GetCapabilities, Fees: „Datenlizenz Deutschland – Zero – Version 2.0“; DescribeCoverage he_dgm1: EPSG:25832, Ausdehnung 411000–587000 / 5471000–5724000; Probeabruf 100 × 100 m an der Steinmühle als GeoTIFF (gelesen 2026-11-13; Aufruf vom Projektleiter)",
    "katalog": "https://gdk.gdi-de.org/geonetwork/srv/api/records/3f7eff3c-2dd4-421e-a25d-775205a3c92b",
-   "bemerkung": "wird noch nicht übernommen"
+   "hoehenbezug": "DHHN2016 (m NHN)"
   }
  }
 }

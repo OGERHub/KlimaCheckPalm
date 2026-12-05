@@ -25,6 +25,21 @@
    "lizenz_merkmal": "dl-de/zero-2-0",
    "beleg": "GetCapabilities, Fees: „Datenlizenz Deutschland – Zero“ (gelesen 2026-11-13)"
   },
+  "baumkataster_koeln": {
+   "art": "wfs",
+   "titel": "Baumkataster - Stadt Köln",
+   "stelle": "Stadt Köln, Amt für Landschaftspflege und Grünflächen",
+   "url": "https://geoportal.stadt-koeln.de/wss/service/baumkataster_extern_wfs/guest",
+   "lizenz": "dl-de/zero-2-0",
+   "beleg": "GovData-Metadaten des amtlichen WFS (gelesen 2026-12-05): tägliche Aktualisierung; städtisch betreute Einzelbäume im Straßenland und auf bebauten städtischen Objekten",
+   "katalog": "https://www.govdata.de/suche/daten/baumkataster-stadt-koln?ids=71a1e8f4-59f9-446e-9c79-d894631e494f",
+   "suchraum": {
+    "zentrum_wgs84": [6.958976, 50.942572],
+    "halbe_kantenlaenge_m": 30000,
+    "beleg": "Kölner Statistisches Jahrbuch 2024, Stadtgebiet und Flächennutzung, S. 9. Der Suchraum verwendet die Lage des Kölner Doms und rundet die größte angegebene Ausdehnung auf 30 km in jede Richtung auf.",
+    "url": "https://www.stadt-koeln.de/mediaasset/content/pdf15/statistik-jahrbuch/statistisches_jahrbuch_2024_koeln__kap_0_stadtgebiet_und_flaechennutzung.pdf#page=3"
+   }
+  },
   "dop": {
    "art": "wms",
    "titel": "WMS NW DOP",
@@ -45,7 +60,7 @@
    "lizenz": "dl-de/zero-2-0",
    "beleg": "INSPIRE-Geoportal-Eintrag (Revision 2024-02-21): Datenlizenz Deutschland – Zero; Verzeichnis mit index.json, 35860 Kacheln, Last-Modified 2026-11-10 (gelesen 2026-11-13)",
    "katalog": "https://inspire-geoportal.ec.europa.eu/srv/api/records/0c6796e5-9eca-4ae6-8b32-1fcc5ae5c481",
-   "bemerkung": "wird noch nicht übernommen"
+   "hoehenbezug": "DHHN2016 (m NHN)"
   }
  }
 }

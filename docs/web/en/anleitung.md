@@ -1,8 +1,8 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: a2db06ae8df3bf876a3f43735cf19f7cdcbc8bbc9cdf8bfa45d09284ea1ed9e9 -->
+<!-- source-sha256: 21a3c43a0299f377973336980a041d5f51819a15560878a8b77f7cd87876c2ba -->
 
-English edition of the [German manual](../de/anleitung.md) updated 4 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
+English edition of the [German manual](../de/anleitung.md) updated 5 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
 The [LES daily cycle method](../../palm/methode-les-tagesgang.md) explains the scientific basis of the LES setup.
 
@@ -127,22 +127,157 @@ vegetation and provenance.
 
 ### Create a site from open data
 
-Under **Study area → Import open data**, choose Hesse or North Rhine-Westphalia.
+Under **Model building → Import open data**, choose Hesse or North Rhine-Westphalia.
 Enter the centre in WGS84 coordinates. The width and
 length in metres define the area to evaluate. KlimaCheck fetches the source
-data, checks the package and opens the new project's baseline. Review its
+data, checks the package and opens the import basis for the new project. Review its
 buildings, surface materials and data sources before preparing a simulation.
+The regional adapter imports DGM1 elevations for the study area and mapped surroundings.
+Pointer values show them as **Terrain height above NHN**.
+
+**Model building → Open data import** shows the rasterised study area dimensions, the baseline
+area assigned to default paving and the download status for each layer.
+An empty response, a failed download and a dataset whose completeness could
+not be verified have separate statuses. **Show unassigned surfaces** highlights
+ground cells with the default surface in orange for the selected scenario. The
+legend reports their area. You can also choose **View → Unassigned surfaces**.
+Once you assign a surface, those cells drop out of this view and appear as
+**Specified in the scenario** under **Provenance**. This is a model assignment.
+[Sources and modelling assumptions](../../opendata-abruf.md)
 
 Open **Imported features** to display OSM or ALKIS areas and tree points in the
-study area. Choose a layer, then select a feature on the map or in the list.
-**Assign** requires an editable scenario. Select a surface material under
-**Interventions** for an area. For a tree, provide the missing dimensions and
-density. The position or area geometry and source identifier are retained.
-Assigning the same tree point again updates its parameters in the scenario.
-The existing undo action applies to assignments.
+study area. In an editable scenario, choose a layer and select a feature on the
+map or in the list. The fields appear below the selected feature. For areas,
+choose **Surface material** or **Soil profile**. Assigning a surface material
+affects open ground and preserves buildings, 3D vegetation and the existing
+soil assignment. PALM uses no soil type for water surfaces. Use **Soil profile**
+to change the subsoil of land cells. KlimaCheck saves the geometry and source
+identifier.
+
+For study areas around Cologne, the importer queries the municipal tree inventory
+as an optional source. Select **Imported features → Tree inventory** to view the
+city-managed tree points within the study area. Height, crown diameter and stem
+diameter are available when supplied by the inventory. For a matching genus,
+the KlimaCheck library and the PALM genus table supply defaults for missing
+dimensions and LAI. Use the **Crown model** with height, crown base height,
+radius and density for an unrecognised genus. You can also explicitly select a
+suitable PALM genus or **Default** to fill missing values. Add trees without
+a source point under **Interventions** or upload a georeferenced template.
+Assigning the same source point again updates the model tree in the scenario.
+
+The automatic version appears as **Import basis**. In **Scenario**, make an
+editable copy and review automatic assignments, open surfaces, soil profiles
+and trees. The interface shows the remaining area that uses the default surface
+material. Under **Model building**, choose **Confirm as existing conditions** when you accept the mapped
+version. You can then copy it as the starting point for interventions. Changes to
+the mapping require a fresh confirmation. The ZIP includes the date and checksum
+of the valid confirmation.
+
+### Build the model
+
+This example takes an open data site through to a confirmed model of existing conditions.
+
+```text
+Open data import                 Additional GeoPackage
+       ↓                                   ↓
+Import basis                     Project mapping template
+       ↓                                   │
+Editable copy → Select a feature ←─────────┘
+                         ↓
+             Assign a surface or soil profile
+             or add a tree
+                         ↓
+                  Review the model map
+                         ↓
+              Confirm as existing conditions
+                         ↓
+               Download the model package
+```
+
+1. **Start from the import basis.** Review the terrain, buildings and automatic
+   surface assignments. In **Scenario**, make an editable copy such as
+   `existing_conditions`.
+2. **Display a mapping template.** Open **Imported features**. Select
+   **Tree inventory** if the open data import supplied this layer. Use **Load
+   GeoPackage** to add your own source. After upload, the layer displays its
+   geometry and pre-fills available model values when you select a feature.
+   An inventory point marks a stem position for mapping. The crown appears
+   when you add the point to the scenario as a model tree.
+3. **Add a tree.** Select the point and review its suggested dimensions.
+   Choose **Add PALM tree** for a matching genus or **Add tree** for the crown
+   model with height, crown base height, radius and density. Switch to the
+   **Material** view to check the crown outline. The saved tree appears under
+   **Interventions in this scenario**. For an area, use **Assign surface
+   material** or **Assign soil profile**. The **Provenance** and **Soil
+   profiles** views show these assignments on the map.
+   To remove an incorrect assignment, select the assignment type at the
+   feature and choose **Clear assignment**. Its geometry remains available as a template.
+4. **Save existing conditions.** Check the remaining default surfaces in
+   **Unassigned surfaces**. In **Model building**, choose **Confirm as existing
+   conditions**. In **Scenario**, select **Download model package with source data**. Make a
+   copy of the confirmed version when you start a proposed intervention.
+
+### Load your own geodata
+
+Automatic downloads use a selected set of reliable public sources. Add further
+municipal and project-specific datasets as templates to refine the base map with
+local data.
+
+1. Open a project you own with a real-world location. Select **Model building → Imported features → Load GeoPackage**
+   and choose the georeferenced `.gpkg` file. Extract it first if it was downloaded in a ZIP file.
+   Record the provider, data date and licence under **Source details**.
+2. KlimaCheck reprojects the layers to the site map and clips them to the study area.
+   Choose a layer and then a tree or area. Lines serve as drawing references.
+   The importer identifies layers with a missing coordinate reference system or no usable coverage.
+3. Complete the values at the selected feature and confirm the assignment there.
+   KlimaCheck pre-fills valid `boden_code` and `boden_typ` fields for areas. Tree layers
+   can include `hoehe_m`, `kronenansatz_m`, `kronenradius_m` or `kronendurchmesser_m`,
+   and `dichteklasse`. The saved intervention retains the source feature identifier.
+
+Subtracting a digital terrain model from a digital surface model gives above-ground
+object heights. Check tree crowns against aerial imagery and building footprints.
+Differences in acquisition dates can reflect changes in the trees. Record the source
+of derived heights in the template.
+
+Under **Scenario → Download model package with source data**, the ZIP contains the edited
+model as NetCDF, scenario JSON, baseline site package and available source files,
+including uploaded GeoPackages. `PRUEFSUMMEN.sha256` records every file's SHA‑256
+digest. Run `sha256sum --check PRUEFSUMMEN.sha256` in the extracted folder to verify them.
+
+### Geodata sources
+
+| Area | Data and access |
+| --- | --- |
+| **Hesse, Frankfurt am Main** | Tree positions, species, height, crown diameter and planting year. The portal offers a CSV download. Ask the provider for a georeferenced file for the map. [Tree inventory](https://offenedaten.frankfurt.de/dcat/dataset/de-he-frankfurtam-baumkataster_op.html) |
+| **Hesse, Marburg** | The municipal green spaces office handles inquiries about extracts for project areas. [Municipal green spaces office](https://verwaltungsportal.hessen.de/behoerde?org_id=L100001_360250916) |
+| **Hesse, Bad Nauheim** | The municipal web map shows individual fruit trees in public orchards. Ask the city for a data extract. [Bad Nauheim orchards](https://www.bad-nauheim.de/streuobstwiesen) |
+| **Hesse, Rhine-Main and Nidda** | The public map shows orchard areas and fruit types. Authorised users can export CSV files. Nidda documents municipal orchards in its orchard strategy. [Rhine-Main inventory](https://mapview.region-frankfurt.de/maps/resources/apps/streuobstkataster/info.html) · [Nidda strategy](https://www.nidda.de/leben/infrastruktur/klima-umwelt-wasser/umwelt/streuobstwiesen/streuobst-konzept/) |
+| **Hesse, other municipalities** | HLNUG offers mapped habitats, including recorded orchard areas, as shapefiles. The state survey provides surface elevations. [Habitat mapping and downloads](https://www.hlnug.de/themen/naturschutz/lebensraeume-und-biotopkartierungen/biotopkartierungen/hessische-lebensraum-und-biotopkartierung-hlbk-ab-2014) · [Surface models](https://hvbg.hessen.de/landesvermessung/geotopographie/3d-daten/digitale-oberflaechenmodelle) |
+| **NRW, Cologne** | The municipal WFS covers city-managed trees. KlimaCheck queries it as an optional source within the coverage area. [Cologne tree inventory](https://www.govdata.de/suche/daten/baumkataster-stadt-koln?ids=71a1e8f4-59f9-446e-9c79-d894631e494f) |
+| **NRW, Lower Rhine and Schwalmtal** | Shared WFS including Viersen, Bedburg-Hau, Emmerich, Issum, Moers and Xanten. Schwalmtal publishes public fruit trees with stem and crown diameters. [Lower Rhine tree WFS](https://data.gov.de/suche/daten/baume-stadt-viersen) · [Schwalmtal fruit trees](https://data.gov.de/suche/daten/obstbaume-schwalmtalbb28f) |
+| **NRW, Dortmund and Münster** | Dortmund offers several download formats for municipal trees. Münster documents data access in the open-data catalogue. [Dortmund](https://open-data.dortmund.de/explore/dataset/baumkataster/export/) · [Münster](https://www.govdata.de/suche/daten/digitales-baumkataster-munster?ids=a563b9ee-8564-471e-8c6e-449706fbc69f&ids=f312c8de-1c08-436a-8ee0-b27d740b9fa6) |
+| **NRW, Wuppertal, Remscheid and Solingen** | Tree crowns and stem positions derived from remote sensing. The metadata link to GeoPackage downloads. [Wuppertal crowns](https://www.govdata.de/suche/daten/einzelbaum-kronenumringe-aus-luftbildern-2025-wuppertal) · [Remscheid and Solingen crowns](https://www.govdata.de/suche/daten/einzelbaum-kronenumringe-aus-luftbildern-2025-remscheid-und-solingen) |
+| **NRW, statewide** | The public orchard map shows areas. The normalised surface model gives above-ground object heights as GeoTIFF tiles. [Orchard map](https://streuobst.naturschutzinformationen.nrw.de/streuobst/de/karte) · [nDOM50 tiles](https://www.opengeodata.nrw.de/produkte/geobasis/hm/ndom50_tiff/ndom50_tiff/) |
+
+If the provider offers a map or map service, ask for a GeoPackage export with a defined
+coordinate reference system for your project area. For tree data, specify whether you
+need tree height, crown diameter and crown base height.
+
+Use the **Soil profile** tool to draw a soil assignment beneath the existing surface. When drawing a
+new surface, you can also select the **PALM soil profile beneath the surface**. PALM 25.10.1 provides
+six standard types: coarse, medium, medium fine, fine, very fine and organic. The selected type sets the
+hydraulic soil properties throughout the soil column. **Use the surface material’s default soil** clears
+a previous choice. Map values show the effective soil type. Initial temperature and moisture are set in
+the case configuration.
+
+The tool opens **View → Soil profiles**. Colours show the PALM classes over the surface map, and a
+dark square marks each explicit scenario assignment. Zoom in to see the type numbers in the cells.
+Pointer values show the type at any zoom level.
 
 Choose **Surroundings** or **−** at 100% to view the full available site package.
-The outline marks the editable study area. **+** and **Fit** return to the study area.
+The outline marks the editable study area. **Back to study area**, **+** and **Fit**
+return to the editable map. Changing the map view, selecting a mapping tool or choosing
+a layer under **Imported features** also returns to that map.
 
 ## 5. Scenarios
 
@@ -1028,7 +1163,7 @@ of 9.85 °C is never selected silently.
 | Scenario | Description, Learning objective, Save | Store the variant text in the scenario file |
 | Interventions | Info | Click a location for details |
 | Interventions | Undo last intervention | Undo (formerly in the Scenario tab) |
-| Interventions | Surface circle / Surface area | Apply material within a circle (click) or area (drag rectangle or click polygon vertices) |
+| Interventions | Surface material / Soil profile | Choose a rectangle, polygon or circle under **Shape** and map the area |
 | Interventions | New building, Demolish, Change building | Draw a building with height, type and material, demolish it, or change the entire building |
 | Interventions | Paint vegetation | Apply tree cells or hedges, or remove vegetation, in a circle (level 1) |
 | Interventions | Tree / Remove tree | Place an ellipsoid tree or remove the nearest one (level 2) |
