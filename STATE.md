@@ -19,13 +19,13 @@ der Herkunft der Basis unterscheidbar. Die Ansicht für offene Belagszuweisungen
 zeigt die Freiflächen mit Standardbelag im gewählten Szenario und ihre Fläche.
 Tagesgangvergleiche prüfen das gespeicherte
 Raster. Externe Strahlung wird vor Änderungen am Dynamic Driver auf denselben
-UTC-Ursprung geprüft. Der Steinmühle-Import in Hessen war auf der Testinstanz auf
-`hal2` im Browser erfolgreich. Die Rückkehr aus der Umgebung in die Kernkarte hat
+UTC-Ursprung geprüft. Der Steinmühle-Import in Hessen war auf der Testinstanz
+im Browser erfolgreich. Die Rückkehr aus der Umgebung in die Kernkarte hat
 der Projektleiter ebenso wie die Ansicht für offene Belagszuweisungen bestätigt.
 Beim Kartieren sind die sechs PALM-Standardbodentypen unabhängig vom Belag setzbar.
 Der Projektleiter bestätigte die Auswahl im Browser. Sie steht jetzt auch als eigenes
 Kartierwerkzeug zur Verfügung und öffnet die Bodentypenkarte mit Typfarben,
-Szenariomarkierung und Typnummern bei ausreichendem Zoom. Beim NRW-Test auf `hal2`
+Szenariomarkierung und Typnummern bei ausreichendem Zoom. Beim ersten NRW-Test
 lief das frühere Gesamtzeitlimit im LoD2-Schritt ab. Die neue Stillstandsüberwachung
 verwendet Fortschrittsmeldungen zu übertragenen Bytes und Verarbeitungsschritten.
 Der spätere NRW-Live-Import mit Stillstandsüberwachung war erfolgreich. Beide Landesadapter
@@ -72,10 +72,10 @@ des Bestands in den Modellschritt des Simulationsassistenten. Der Assistent
 
 ## Abgleich mit der öffentlichen Fassung (04.12.2026)
 
-Dieser Entwicklungszweig basiert auf `main` (`ae7fe87`) und übernimmt gezielt die
-zusätzlichen Funktionen der öffentlichen Vorbereitung `d6917b5` einschließlich
-der aktuellen lokalen Sprachprüfung und Berichtsredaktion. Die öffentliche
-Produktversion heißt 0.1.0; ältere interne Versionsbezeichnungen bleiben in den
+Die erste öffentliche Produktversion **0.1.0 ist veröffentlicht**; auf `main`
+läuft die Entwicklung von **0.2.0**. Am 04.12.2026 wurden auf Basis `main` (`ae7fe87`) gezielt die
+zusätzlichen Funktionen der öffentlichen Fassung `d6917b5` einschließlich
+der lokalen Sprachprüfung und Berichtsredaktion abgeglichen; ältere interne Versionsbezeichnungen bleiben in den
 datierten Abschnitten unten als Entwicklungsverlauf erhalten.
 
 Die Git-Abstammung, Legacy-Dateien, Architekturentscheidungen, Migrationsinventare
@@ -89,10 +89,8 @@ mit Rauchtest sowie beide Methodenberichte mit geprüftem PDF-Bau. Räumliche
 Vergleichsprüfung und Lernpfad-Editor waren bereits in `main` enthalten.
 
 Der Projektleiter hat R5 (Installation auf einem zweiten Rechner) und R8
-(Lernzugang in Deutsch und Englisch) am 04.12.2026 als abgeschlossen bestätigt.
-Das ersetzt keine Abnahme des getrennten Zwei-Knoten-Betriebs. R7 (Archiv),
-R2 (kontrollierte Veröffentlichung) und R6 (Tag/DOI-Veröffentlichung) bleiben offen.
-Dieser Abgleich startet keine Dienste oder Modelle und veröffentlicht nichts.
+(Lernzugang in Deutsch und Englisch) am 04.12.2026 bestätigt; 0.1.0 ist veröffentlicht.
+Das ersetzt keine Abnahme des getrennten Zwei-Knoten-Betriebs. R7 (Archiv) bleibt offen.
 
 Die historische Betriebsbeschreibung unten ist keine Aussage darüber, ob dieser
 Branch bereits auf einem laufenden Dienst eingesetzt wird.
@@ -106,7 +104,7 @@ Entwicklungsbasis. Umfang, Herkunft und Grenzen stehen im
 ## Bisher dokumentierter Entwicklungs- und Betriebsstand
 
 
-Stand 01.12.2026. Auf hal2 läuft 1.1 von `main` auf Port 8008. Version 1.0 ist als deutsches Pre-Release eingefroren ([CHANGELOG](CHANGELOG.md)). Einzige Stelle für das, was steht, läuft und offen
+Aktueller Stand oben (0.1.0 veröffentlicht, `main` auf 0.2.0 in Entwicklung). Die datierten Abschnitte unten dokumentieren den früheren internen Entwicklungsverlauf (`1.0`/`1.1`). Einzige Stelle für das, was steht, läuft und offen
 ist, und für das, was im Repository implementiert ist. Reihenfolge der offenen Punkte nach Absprache mit dem
 Projektleiter; Einzelaufgaben in [docs/todo-analyse.md](docs/todo-analyse.md). Regeln: [AGENTS.md](AGENTS.md),
 Architektur: [ARCHITECTURE.md](ARCHITECTURE.md), Physik: [SCIENCE.md](SCIENCE.md), Entscheidungen:
@@ -175,12 +173,11 @@ Die Admin-Pipeline verwaltet im Einzelrechnerbetrieb wartende Einträge projekt�
 Sie kann pausieren, fortsetzen, umsortieren und Einträge entfernen. Für gebaute oder eingereihte Fälle
 kann die Administration einen Start ohne CPU-/RAM-Zulassung vormerken. [Laufverwaltung](docs/laufverwaltung.md#ablauf-eines-laufs)
 
-Seit dem 01.12.2026 läuft `klimacheck-web.service` auf hal2 aus `~/dev/klimacheck-main/web` mit dem
-Merge `bca552d`. Der Arbeitsordner des laufenden Prozesses wurde bestätigt. Der vorherige Dienststand war
-`6f14c4d`. Im Einzelrechnerbetrieb kommen Einzelstarts und Batchfälle in die lokale Warteschlange. Im
+Seit dem 01.12.2026 läuft `klimacheck-web.service` mit dem
+Merge `bca552d` (vorheriger Dienststand `6f14c4d`). Im Einzelrechnerbetrieb kommen Einzelstarts und Batchfälle in die lokale Warteschlange. Im
 getrennten Betrieb bearbeitet der Rechenknoten Aufträge für Fallbau und Einzelstart.
 
-Auf hal2 wurde `kc_mof_sapflow_ist_ofl_1` am 01.12. um 19:15 Uhr MEZ fertig und mit Berichtspaket v4 und
+Am 01.12. um 19:15 Uhr MEZ wurde `kc_mof_sapflow_ist_ofl_1` fertig und mit Berichtspaket v4 und
 Analyseexport abgelegt. `kc_mof_sapflow_ist_ofl_2` wurde zuvor über die Laufliste abgebrochen. Der MOF-LES
 `kc_mof_sapflow_ist_1` lief beim Wechsel des Webservers weiter. Rechenabschluss und Ablage stehen bei ihm aus.
 
@@ -237,8 +234,8 @@ Für die Weiterarbeit:
 - Die DE- und EN-Kataloge haben dieselben Schlüssel und Platzhalter. Die durchgehende Abdeckung der sichtbaren Ausgaben wird je Bereich geprüft. Anmeldung, Rechenparameterprüfung und [Dateiprüfung für Fallrezepte](docs/i18n/transferpruefung.md#dateiprüfung-für-fallrezepte) liefern strukturierte Meldungen.
 - Englische Fachbegriffe folgen den Festlegungen der Prüfbögen in `docs/i18n/` (u. a. Maßnahme = intervention, Aufbau = construction profile, Lernziel = learning objective, Zweck = purpose, Unterrichtsprofil = teaching profile). Vor neuen Übersetzungen die Bögen durchsuchen und Bedeutung, Einheiten und Einschränkungen gegen die deutsche Quelle prüfen.
 - Muster, Schritte und Restliste: [Schicht 1: Stand und Muster](docs/i18n/i18n-todo.md#schicht-1-stand-und-muster-zum-weitermachen). Werkzeug `scripts/seitentexte.py` (`markieren`, `skript`, `fehlend`, `uebernehmen`).
-- Testserver: `KC_VENV=$HOME/dev/klimacheck/.venv KC_PORT=8011 bash web/starten.sh` aus `~/dev/klimacheck` (Entwicklung; Betrieb auf 8008 aus `~/dev/klimacheck-main`). Er teilt Daten und Zugänge mit dem Betrieb, daher beim Testen keine gültigen Rezepte speichern.
-- Tests: `~/dev/klimacheck/.venv/bin/python -m unittest web.tests.test_sprachmodul web.tests.test_web web.tests.test_run_report`.
+- Lokaler Testserver mit eigenem Port über `KC_PORT=<port> bash web/starten.sh` aus dem Arbeitsordner; teilt er Daten und Zugänge mit einer laufenden Instanz, dort beim Testen keine gültigen Rezepte überschreiben.
+- Tests: `.venv/bin/python -m unittest web.tests.test_sprachmodul web.tests.test_web web.tests.test_run_report`.
 
 ## Referenzstand 21.11.2026: Zugangsmodell 2
 
@@ -264,7 +261,7 @@ Beobachterzugänge und ein Kurszugang in `lehre_uni` mit Projekt `liebig_kurs202
 Datei; Bereiche `lehre_uni`, `lehre_schule` mit `steinmuehle`; Legacy-Stamm `kc_legacy_hof_ist_3`
 und `kc_legacy_hof_ist_strahlung`; 15 Altläufe archiviert). Trockenlauf vom 21.11. siehe Schritt 4.
 
-### Umstellung in dieser Reihenfolge (hal2, Nacht 21./22.11.; erledigt, Protokoll)
+### Umstellung in dieser Reihenfolge (Nacht 21./22.11.; erledigt, Protokoll)
 
 1. **Vor dem Neustart** laufende PALM-Läufe und Batches prüfen (Admin → Simulationen, `ls $KC_BATCHES`):
    ein Neustart beendet sie. Die KAM- und Liebig-Läufe bleiben fachlich wie sie sind.
@@ -397,7 +394,7 @@ im laufenden Dienst ist damit nicht bestätigt. [Betriebsanleitung](docs/web/de/
 | Homogenisierungsbericht und Laufbezug | Fortgeschrieben 21.11.2026 (Übertrag ENVI-met → PALM, O06/O07/O10 für die Rechenbasis erledigt). 18.11.2026, Ausgangscommit `26acce9`: Korrekturen HG-K01–K07 und offene Schritte HG-O01–O10 mit Abnahmekriterien erfasst. 17 Katalogoberflächen × Albedo/Emissivität/z0 gegen bisherigen Webabzug geprüft: 51 Werte gleich, maximale Differenz 0. Produktive Modellpfade im Fix-Commit unverändert. Kein Nachweis gleicher Ergebnisse eines konkreten Laufs; reale Eingaben werden separat geprüft | [Homogenisierungsbericht](docs/homogenisierung.md) |
 | Abschlussprüfung Materialbestand | 18.11.2026: Syntax (AST), Einrückung (`tabnanny`) und Whitespace geprüft; 20 gezielte Materialdatenbanktests bestanden; vollständige Schema-0.2-Prüfung bestanden. Ruff, Flake8, Pyflakes und Pylint sind nicht installiert; kein solcher Lintlauf behauptet. Literaturansicht synchron (319 Einträge). Dokumentationsprüfung meldet drei bestehende fehlende Ziele: Liebigstrasse_Literatur.bib, KlimaCheck_Entwicklungsgang.png und KlimaCheck_Wendepunkte.png; diese aufgabenfremden Dateien wurden nicht ergänzt. Webhilfe ausschließlich im Speicher mit bestehendem Generator geprüft; produktive GUI-Dateien nicht geschrieben | [Fixliste und Bericht](docs/materialdatenbank.md#aufbereitung-und-freigegebene-fixliste) |
 | Materialbestand: sieben freigegebene Korrekturen | 17.11.2026, Arbeitsstand auf `5064e52`: Schema 0.2 aus dem gespeicherten Bestand aufbereitet; keine externen Quelldateien erneut gelesen. Zehn hydraulische Vorwerte berichtigt, aktuelle Projektwerte erhalten; getrennte ENVI-met-Schichtbelege und Tiefenableitung; zweite Pflanzenvariante mit sechs normalisierten Eigenschaften, drei ungeklärten Profilfeldern und unveränderter Auswahlwarnung. Nullwertgründe und offener Literaturprüfstatus eigenschaftsbezogen dokumentiert. 20 gezielte Tests bestanden; vollständige Draft-2020-12-Schema-Prüfung mit System-Python bestanden (`jsonschema` fehlt in der Projekt-venv). Keine Modelle oder produktiven GUI-Wege verändert | [Fixliste, Einzelkorrekturen und offene Belege](docs/materialdatenbank.md#aufbereitung-und-freigegebene-fixliste) |
-| Datenablage | Projekte unter `KC_DATEN` (hal2: `/datadisk/klimacheck_daten`), eigenes git-Repository mit Prüfsummen-Manifest für große Dateien | [Ablage](docs/ablage.md), `install/daten_umziehen.sh`, `daten_manifest.py` |
+| Datenablage | Projekte unter `KC_DATEN` (außerhalb des Code-Repositorys), eigenes git-Repository mit Prüfsummen-Manifest für große Dateien | [Ablage](docs/ablage.md), `install/daten_umziehen.sh`, `daten_manifest.py` |
 | Gemeinsamer Materialbestand | Seit 21.11. auf `main`, getrennt in offenen Teil (PALM, Literatur) und lokalen ENVI-met-Teil; von den Modellpfaden nicht geladen (die Pakete lesen die Parameterlisten). Extraktion am 17.11.2026, Ausgangscommit `5064e52`: 1.303 Definitionen aus 51 Quelldateien; Materialien, Aufbauten, Boden/Wasser, Begrünung, 1D-Pflanzenprofile und 3D-Pflanzenparameter. Projektlisten und Korrekturen mit vorhandenen Lesern, PALM 25.10.1/palm_csd und feste UMEP-/SOLWEIG-Quellstände. Herkunft je Eigenschaft, Varianten, Reduktionen und zwei Nutzungsinkonsistenzen dokumentiert. 111 Core-Tests bestanden; 40 ENVI-met-Tests bestanden, 1 mangels matplotlib übersprungen; vollständige JSON-Schema-Prüfung bestanden und Legacy-Hash unverändert. Kein realer Modelllauf, keine Umstellung produktiver Eingaben, erste Resolver-Standortstufe später ergänzt; vollständiger Laufzustand offen | [Materialdatenbank und Befunde](docs/materialdatenbank.md), `scripts/materialdatenbank_extrahieren.py`, `spec/materialdatenbank.schema.json` |
 | Projekte | Hauptweg offene Daten: `opendata_steinmuehle` (mit dem Projektläufer gebaut 14.11.2026: 499 × 505 Zellen, 74 Gebäude, keine Befunde). Sonderweg ENVI-met: `liebig`, `steinmuehle` (Vorläufer-Skript, bewusste Herkunftslücke, Pakete bitgleich neu gebaut). Klima: idealer Tag und gemessener 27.06.2026 | `site/projekt.sh <projekt> [laden\|hof\|basis\|klima\|faelle\|vergleich]`, [Ablage](docs/ablage.md) |
 | Ideale Klimabedingung | Meteo-Profile (Tagesgang aus Min/Max) | Weboberfläche, `gemeinsam/klima/meteo/` |

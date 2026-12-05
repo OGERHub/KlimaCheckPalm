@@ -1,8 +1,8 @@
 # KlimaCheck on a local network: server and browser on separate computers
 
-<!-- source-sha256: b2c53e2385d40acd91d9e0533123d01bf5935d029f39c0d6b48f29c78f158fba -->
+<!-- source-sha256: 5c2c79e9f0a79ae69f3ad1a64042383f2530b98b4a41649a4d3d8a409f77e2f7 -->
 
-KlimaCheck 0.1.0 supports access over a local network. The web server and PALM
+KlimaCheck 0.2.0 supports access over a local network. The web server and PALM
 can run on one host or on separate hosts. See the [user manual](anleitung.md).
 
 The optional public token mode requires an HTTPS proxy, a loopback listener

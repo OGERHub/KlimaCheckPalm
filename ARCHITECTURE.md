@@ -1,6 +1,6 @@
 # ARCHITECTURE – verbindlicher Aufbau
 
-Stand 20.11.2026, Version 1.0.0. Kurzfassung; ausführlich in den verlinkten Dokumenten. Begründungen und
+Stand 05.12.2026, Version 0.2.0. Kurzfassung; ausführlich in den verlinkten Dokumenten. Begründungen und
 verworfene Alternativen: [DECISIONS.md](DECISIONS.md). Was davon umgesetzt ist: [STATE.md](STATE.md).
 
 ## Grundsatz
@@ -102,7 +102,7 @@ Ausführlich: [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgab
 
 ## Daten
 
-- **Datenordner** `KC_DATEN` (hal2: `/datadisk/klimacheck_daten`) außerhalb des Code-Repositorys, mit eigenem git.
+- **Datenordner** `KC_DATEN` außerhalb des Code-Repositorys, mit eigenem git.
   Text (Rezepte, Herkunft, Szenarien, Berichte) in git; große Dateien (Raster, NetCDF, Archive) per `.gitignore`
   ausgeschlossen und mit SHA-256 in `MANIFEST.sha256` (`daten_manifest.py`). Ausführlich: [docs/ablage.md](docs/ablage.md).
 - **Drei Schichten:** (1) Eingaben im Datenordner; (2) Ergebnisse je Fall in `projekte/<p>/ergebnisse/<fall>/`,
@@ -129,7 +129,7 @@ Ausführlich: [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgab
   jeweiligen Dienst, keine PALM-/Netzwerk-/Rechnerneustarts. Einrichtung als
   geprüftes Paket, Aktivierung außerhalb des Repositorys erst nach konkreter
   Pfadfreigabe. [Netzbetrieb](docs/web/de/netzbetrieb.md#dienste-und-erreichbarkeits-watchdog).
-- Ein Rechenrechner (hal2) mit Webserver (`web/starten.sh`, Port 8008); Browser im lokalen Netz mit
+- Ein Rechenrechner mit Webserver (`web/starten.sh`); Browser im lokalen Netz mit
   Zugangsschlüssel ([docs/web/de/netzbetrieb.md](docs/web/de/netzbetrieb.md)).
 - Darstellung, Unterrichtsauswahl und Webrechte sind getrennt. JSON-Profile (`KC_PROFILE`) werden
   über eine gesondert passwortgeschützte Adminseite gepflegt und an der API durchgesetzt; zunächst

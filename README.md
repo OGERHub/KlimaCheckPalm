@@ -1,10 +1,10 @@
 # KlimaCheck
 
-Die erste öffentliche Produktversion 0.1.0 wird derzeit vorbereitet. Dieses
-Repository bleibt die führende Entwicklung mit ihrer bisherigen Git-Historie;
-`klimacheck-public` ist zunächst die Veröffentlichungskopie. Aktueller Abgleich
-und offene Freigabeschritte: [STATE.md](STATE.md). Beide Methodenberichte liegen
-unter [docs/methodenbericht/](docs/methodenbericht/README.md).
+Version 0.1.0 ist veröffentlicht (DOI `10.5281/zenodo.24750415`, `OGERHub/KlimaCheckPalm`);
+hier entsteht die laufende Entwicklung **0.2.0**. Dieses Repository bleibt die
+führende Entwicklung mit ihrer bisherigen Git-Historie; `klimacheck-public` ist
+die Veröffentlichungskopie. Aktueller Stand und offene Arbeiten: [STATE.md](STATE.md).
+Beide Methodenberichte liegen unter [docs/methodenbericht/](docs/methodenbericht/README.md).
 
 
 Bildungs- und Partizipationswerkzeug für klimaresilientes, adaptives Verständnis:

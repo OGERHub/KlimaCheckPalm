@@ -1,4 +1,4 @@
-# web – Ist-/Plan-Oberfläche (KlimaCheck Web 0.1.0)
+# web – Weboberfläche (KlimaCheck Web 0.2.0)
 
 Bedienung in der Oberfläche unter „Hilfe“ und im Repository als [Anleitung auf Deutsch](../docs/web/de/anleitung.md)
 oder [User manual (English)](../docs/web/en/anleitung.md).
@@ -51,7 +51,7 @@ web/klimacheck_web/ergebnisse.py ◀── OUTPUT: Maske (geländefolgend), 2-m/
   ergänzt. Der Fallbau bricht dann ab, außer „unvollständige Bäume weglassen“ ist
   gesetzt; die weggelassenen Bäume stehen in `<fall>_fall.json`.
 
-## Installation und Start (hal2)
+## Installation und Start
 
 Eine gemeinsame venv für Strang 2 (Import, Export, Fallbau, Web) unter
 `~/dev/klimacheck/.venv`; das Systempython bleibt unberührt:

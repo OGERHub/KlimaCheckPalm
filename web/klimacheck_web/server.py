@@ -34,7 +34,7 @@ from klimacheck_core.meldungen import Laufzeitfehler, Meldung
 from klimacheck_core.ressourcen import SPEICHERHINWEIS
 from klimacheck_core.standort import PALM_BODENTYPEN, lage_synthetisch
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 app = FastAPI(title=f"KlimaCheck Web {VERSION}")
 sp = Speicher()
 if sp.k.rolle == "rechner":

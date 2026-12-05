@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: e933e5b13039a93f08063a50daa1176fcf6c846d332ce7a9aceda5cdac7b1bdb -->
+<!-- source-sha256: 40f16bb4f0996a9494f2011e8237b8055cc8aeab859cb8c5fed03df9caf9f34a -->
 
 English edition of the [German manual](../de/anleitung.md) updated 5 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -29,11 +29,11 @@ file, so it can find `palmrun` even when the PALM environment has yet to be load
 ~/dev/klimacheck/web/starten.sh        # http://127.0.0.1:8008
 ```
 
-**On a local network (client–server).** PALM and the web server run on the compute host (`hal2`).
+**On a local network (client–server).** PALM and the web server run on the compute host.
 The browser can run on any computer on the LAN. In `~/.config/klimacheck/umgebung.sh`, uncomment
 `# export KC_HOST=0.0.0.0` or use `KC_HOST=0.0.0.0 web/starten.sh`. The firewall must allow TCP port 8008
 on the local network. The original setup uses `sudo ufw allow from 192.168.0.0/16 to any port 8008 proto tcp`,
-with the subnet adjusted for the local network. Open `http://hal2:8008` in the browser. On the first visit,
+with the subnet adjusted for the local network. Open `http://klimacheck-server:8008` in the browser. On the first visit,
 the page asks for the access key `KC_ZUGANG` from the same configuration file. The setup script
 `install/04_klimacheck.sh` creates the key and preserves an existing one. The browser remembers the sign-in
 for 30 days. Local access on the server itself (`http://127.0.0.1:8008`) requires no key. Listening on an address
@@ -608,7 +608,7 @@ The case enters the queue ([run management](../../laufverwaltung.en.md)). As soo
 the web server’s worker runs `ausfuehren.sh` in the job directory. LES first runs `pmeteo` to
 build the dynamic driver. It then runs `palmrun` with a process count based on the host’s physical
 performance cores. On hybrid processors, it uses P-cores only, in powers of two, up to `KC_KERNE`.
-On hal2 this is 8. See `core/klimacheck_core/laufzeit.py`. In a measurement for Steinmühle on
+On an 8-P-core host this is 8. See `core/klimacheck_core/laufzeit.py`. In a measurement for Steinmühle on
 14 November 2026, 8 processes took 2.59 minutes of wall time per LES minute and 16 took 2.66
 (`validation/palm/kerne_test.sh`). The script writes `FERTIG` at completion. Closing the browser
 has no effect on the running simulation.
@@ -627,7 +627,7 @@ has no effect on the running simulation.
   view as they become available. Polling updates status while leaving the maps, comparisons, daily
   cycles and selected time in place. Changing simulation, scenario, comparison, tab or time loads
   the matching view. Use **Refresh** to reload the current selection with the latest output.
-- **Measured run time.** On an otherwise idle hal2, LES for the legacy courtyard (136 × 120 × 56
+- **Measured run time.** On an otherwise idle 8-core test host, LES for the legacy courtyard (136 × 120 × 56
   points) took about 35 min per LES hour plus 2 min of spin-up, or roughly 5.5 h for 09:00–18:00.
   In surface mode, 24 h of spin-up took 297 s.
 

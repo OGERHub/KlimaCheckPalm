@@ -1,13 +1,13 @@
 # KlimaCheck Web – Quick guide
 
-<!-- source-sha256: df74136fb1de72bf416917ede1696d9d20f9ba3ab66a7e4fd145cc4156a76130 -->
+<!-- source-sha256: 59426073365eb0e8f86ac43cefb0900da8d497a38b0f098d2308a1435948ff2e -->
 
-English version of the [German quick guide](../de/kurzanleitung.md) from 1 December 2026, version 0.1.0.
+English version of the [German quick guide](../de/kurzanleitung.md) from 5 December 2026, version 0.2.0.
 See the [user manual](anleitung.md) for details and the [tools list](../../werkzeuge.md) for script commands.
 
 1. **Start:** set up once with `bash install/installieren.sh` (new computer) or
    `bash install/04_klimacheck.sh` (PALM already installed), see [Installation](../../../install/README.md);
-   then `web/starten.sh` and in the browser `http://127.0.0.1:8008`. From another computer in the LAN: set `KC_HOST=0.0.0.0`, open `http://hal2:8008` with the
+   then `web/starten.sh` and in the browser `http://127.0.0.1:8008`. From another computer in the LAN: set `KC_HOST=0.0.0.0`, open `http://klimacheck-server:8008` with the
    access key `KC_ZUGANG` from `~/.config/klimacheck/umgebung.sh`. See [Getting started](anleitung.md#2-getting-started).
 2. **Study area** or **Schoolyard** contains the site selection. It lists the projects (`opendata_steinmuehle`, `liebig`, `steinmuehle`) and the
    legacy store (`legacy_hof`). Use **+ Project** to create a project at the same site ([Data storage](../../ablage.md)).
@@ -19,7 +19,7 @@ See the [user manual](anleitung.md) for details and the [tools list](../../werkz
    calculation.
 5. Open **Plan simulation** in the centre. Choose the weather, select **Create and check case recipe**, then **Start with this recipe**. The table
    shows progress and local time; how many simulations run at once depends on the cores and RAM of the computer. An LES day (9–18 h)
-   took about 5–6 h on hal2 (8 cores); other computers measure themselves with the burn test.
+   took about 5–6 h on an 8-core test host; other computers measure themselves with the burn test.
    **Several simulations:** under “Batch” tick scenarios, add, **Create batch**,
    which queues the cases. The web server runs them in order; the queue log shows every command.
 6. Under **Results** on the right, choose a run and move the time slider. The maps show perceived

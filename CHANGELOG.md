@@ -135,7 +135,7 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 - Sprachprüfungen lesen aktuelle Kataloge und Fachdateien direkt. Historische
   Migrationsnachweise bleiben im Entwicklungsrepository erhalten.
 - Methodenbericht in Deutsch und Englisch mit abgesichertem gemeinsamen PDF-Bau,
-  Quellenbindung und reservierter DOI; Veröffentlichung noch ausstehend.
+  Quellenbindung und DOI `10.5281/zenodo.24750415`.
 - Entwicklungsabstammung und datierte Entscheidungen bleiben erhalten. Die
   folgenden früheren Versionsnummern sind interne historische Bezeichnungen.
 

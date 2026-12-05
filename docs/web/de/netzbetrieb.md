@@ -1,6 +1,6 @@
 # KlimaCheck im lokalen Netz: Server und Browser auf verschiedenen Rechnern
 
-KlimaCheck 0.1.0 kann im lokalen Netz bereitgestellt werden.
+KlimaCheck 0.2.0 kann im lokalen Netz bereitgestellt werden.
 Webserver und PALM können auf demselben oder auf getrennten Rechnern laufen. Technik: `web/starten.sh` (Adresse
 `KC_HOST`), Zugangsschlüssel `KC_ZUGANG` (`web/klimacheck_web/zugang.py`). Kurzfassung in der
 [Anleitung](anleitung.md), Abschnitt 1.

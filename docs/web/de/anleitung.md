@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 24.11.2026, Version 0.1.0. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 05.12.2026, Version 0.2.0. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../../../STATE.md#software). Alle Skripte mit Aufruf: [Werkzeuge](../../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../../palm/methode-les-tagesgang.md).
 
@@ -28,11 +28,11 @@ venv, Prüfung), auf einem Rechner mit PALM `bash install/04_klimacheck.sh`
 ~/dev/klimacheck/web/starten.sh        # http://127.0.0.1:8008
 ```
 
-**Im lokalen Netz (Client-Server).** PALM und der Webserver laufen auf dem Rechenrechner (hal2), der
+**Im lokalen Netz (Client-Server).** PALM und der Webserver laufen auf dem Rechenrechner, der
 Browser auf einem beliebigen Rechner im LAN. In `~/.config/klimacheck/umgebung.sh` die Zeile
 `# export KC_HOST=0.0.0.0` einkommentieren (oder `KC_HOST=0.0.0.0 web/starten.sh`), im Firewall
 Port 8008/tcp für das lokale Netz öffnen (`sudo ufw allow from 192.168.0.0/16 to any port 8008 proto tcp`,
-Netz anpassen) und im Browser `http://hal2:8008` aufrufen. Beim ersten Aufruf fragt die Seite nach dem
+Netz anpassen) und im Browser `http://klimacheck-server:8008` aufrufen. Beim ersten Aufruf fragt die Seite nach dem
 Zugangsschlüssel `KC_ZUGANG` aus derselben Datei (`install/04_klimacheck.sh` erzeugt ihn und behält einen
 vorhandenen); danach merkt sich der Browser die Anmeldung 30 Tage. Am Server selbst
 (`http://127.0.0.1:8008`) braucht es keinen Schlüssel. Ohne Schlüssel startet `starten.sh` mit einer
@@ -621,7 +621,7 @@ Text zum Lauf, jederzeit änderbar, z. B. „Vergleich altes/neues Paket“ oder
 die erste Textzeile stehen dann unter dem Lauf in der Tabelle und werden mit durchsucht. Die Notiz ist eine
 Textdatei `<fall>_notiz.md` im Jobordner (mit jedem Editor lesbar), nach dem Ablegen auch `notiz.md` in den
 Ergebnissen; sie liegt bewusst außerhalb der Prüfsummen von Bericht und `ablage.json`. Die beim Bau
-festgehaltene Kennzeichnung (`<fall>_kennzeichnung.json`) bleibt unverändert. Der Fall kommt in die Warteschlange ([Laufverwaltung](../../laufverwaltung.md)); sobald Kerne und Arbeitsspeicher reichen, führt der Abarbeiter des Webservers `ausfuehren.sh` im Jobordner aus: im Modus LES zuerst `pmeteo` (dynamischer Treiber), dann `palmrun` mit so vielen Prozessen, wie der Rechner physische Leistungskerne hat (Hybrid-Prozessoren: nur P-Kerne, Zweierpotenz, höchstens `KC_KERNE`; hal2: 8; `core/klimacheck_core/laufzeit.py`; gemessen 14.11.2026 auf der Steinmühle: 8 Prozesse 2,59, 16 Prozesse 2,66 min Wandzeit je LES-Minute, `validation/palm/kerne_test.sh`);
+festgehaltene Kennzeichnung (`<fall>_kennzeichnung.json`) bleibt unverändert. Der Fall kommt in die Warteschlange ([Laufverwaltung](../../laufverwaltung.md)); sobald Kerne und Arbeitsspeicher reichen, führt der Abarbeiter des Webservers `ausfuehren.sh` im Jobordner aus: im Modus LES zuerst `pmeteo` (dynamischer Treiber), dann `palmrun` mit so vielen Prozessen, wie der Rechner physische Leistungskerne hat (Hybrid-Prozessoren: nur P-Kerne, Zweierpotenz, höchstens `KC_KERNE`; z. B. 8 P-Kerne; `core/klimacheck_core/laufzeit.py`; gemessen 14.11.2026 auf der Steinmühle: 8 Prozesse 2,59, 16 Prozesse 2,66 min Wandzeit je LES-Minute, `validation/palm/kerne_test.sh`);
 danach `FERTIG`. Der Lauf läuft weiter, wenn der Browser geschlossen wird.
 
 - **palmrun:** Die Laufskripte (`ausfuehren.sh`) rufen `palmrun` mit vollem Pfad auf. Der Server sucht es beim
@@ -641,7 +641,7 @@ danach `FERTIG`. Der Lauf läuft weiter, wenn der Browser geschlossen wird.
   Szenario, Vergleich, Reiter oder Uhrzeit lädt die passende Ansicht automatisch.
   **Neu laden** aktualisiert dieselbe Auswahl auf den inzwischen verfügbaren Ausgabestand.
 - **Laufzeit (gemessen):** LES auf dem Legacy-Hof (136 × 120 × 56 Punkte) etwa 35 min je
-  LES-Stunde plus 2 min Vorlauf auf unbelastetem hal2; ein Tag 9–18 Uhr also etwa 5,5 h. Der
+  LES-Stunde plus 2 min Vorlauf auf einem unbelasteten 8-Kern-Testrechner; ein Tag 9–18 Uhr also etwa 5,5 h. Der
   Oberflächenmodus brauchte für 24 h Vorlauf 297 s.
 
 ### Ressourcenscheduler
