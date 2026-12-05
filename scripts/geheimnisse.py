@@ -23,12 +23,16 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "web"))
-from klimacheck_web import zugaenge  # noqa: E402
+from klimacheck_web import sprachmodul, zugaenge  # noqa: E402
+
+
+def T(key: str, **params) -> str:
+    return sprachmodul.text(f"cli.secrets.{key}", params, sprachmodul.kommandozeilensprache())
 
 
 def zeile(name: str, wert: str) -> str:
     if "'" in wert:
-        raise ValueError("Wert darf kein Hochkomma enthalten")
+        raise ValueError(T("no_quote"))
     return f"export {name}='{wert}'"
 
 
@@ -53,19 +57,23 @@ def eintragen(datei: Path, neu: dict[str, str | None]) -> Path:
 
 
 def main(argv=None) -> int:
-    a = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    a.add_argument("was", choices=("sitzungsschluessel", "adminpasswort"))
-    a.add_argument("--schreiben", action="store_true")
-    a.add_argument("--umgebung", type=Path,
+    sprache = sprachmodul.argv_sprache(argv)
+    text = lambda k, **p: sprachmodul.text(f"cli.secrets.{k}", p, sprache)
+    a = argparse.ArgumentParser(description=text("description"))
+    a.add_argument("was", choices=("sitzungsschluessel", "adminpasswort"), help=text("what"))
+    a.add_argument("--schreiben", action="store_true", help=text("write"))
+    a.add_argument("--umgebung", type=Path, help=text("env_file"),
                    default=Path(os.environ.get("KC_UMGEBUNG", "~/.config/klimacheck/umgebung.sh")).expanduser())
+    a.add_argument("--sprache", choices=sprachmodul.sprachen(), help=sprachmodul.text("cli.help.language", sprache=sprache))
     o = a.parse_args(argv)
+    sprache = sprachmodul.kommandozeilensprache(o.sprache)
     neu: dict[str, str | None] = {}
     if o.was == "sitzungsschluessel":
         neu["KC_SITZUNG_SCHLUESSEL"] = secrets.token_urlsafe(36)
     else:
-        pw = getpass.getpass("Neues Adminpasswort (mindestens 12 Zeichen): ")
-        if len(pw) < 12 or pw != getpass.getpass("Noch einmal: "):
-            print("Abgebrochen: zu kurz oder nicht gleich.", file=sys.stderr)
+        pw = getpass.getpass(text("prompt_admin"))
+        if len(pw) < 12 or pw != getpass.getpass(text("prompt_repeat")):
+            print(text("aborted_short_mismatch"), file=sys.stderr)
             return 2
         neu["KC_ADMIN_PASSWORT_HASH"] = zugaenge.passwort_hash(pw)
         neu["KC_ADMIN_PASSWORT"] = None
@@ -75,10 +83,10 @@ def main(argv=None) -> int:
             neu["KC_SITZUNG_SCHLUESSEL"] = secrets.token_urlsafe(36)
     if not o.schreiben:
         for k, v in neu.items():
-            print(zeile(k, v) if v is not None else f"# Zeile {k} entfernen")
+            print(zeile(k, v) if v is not None else text("remove_line", name=k))
         return 0
     s = eintragen(o.umgebung, neu)
-    print(f"eingetragen in {o.umgebung} ({', '.join(neu)}); Sicherung {s.name}. Webserver neu starten.")
+    print(text("written", path=str(o.umgebung), keys=", ".join(neu), backup=s.name))
     return 0
 
 

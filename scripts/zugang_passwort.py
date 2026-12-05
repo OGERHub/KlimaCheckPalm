@@ -15,28 +15,32 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "web"))
-from klimacheck_web import benutzer  # noqa: E402
+from klimacheck_web import benutzer, sprachmodul  # noqa: E402
 
 
 def main(argv=None) -> int:
-    a = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    a.add_argument("login")
-    a.add_argument("--eingeben", action="store_true")
+    sprache = sprachmodul.argv_sprache(argv)
+    text = lambda k, **p: sprachmodul.text(f"cli.password.{k}", p, sprache)
+    a = argparse.ArgumentParser(description=text("description"))
+    a.add_argument("login", help=text("login"))
+    a.add_argument("--eingeben", action="store_true", help=text("enter"))
+    a.add_argument("--sprache", choices=sprachmodul.sprachen(), help=sprachmodul.text("cli.help.language", sprache=sprache))
     o = a.parse_args(argv)
+    sprache = sprachmodul.kommandozeilensprache(o.sprache)
     datei = Path(os.environ.get("KC_BENUTZER", "~/.config/klimacheck/benutzer_profile.json")).expanduser()
     q = {"login": o.login}
     if o.eingeben:
-        pw = getpass.getpass(f"Neues Passwort für {o.login}: ")
-        if pw != getpass.getpass("Noch einmal: "):
-            print("Abgebrochen: nicht gleich.", file=sys.stderr)
+        pw = getpass.getpass(text("prompt", login=o.login))
+        if pw != getpass.getpass(sprachmodul.text("cli.secrets.prompt_repeat", sprache=sprache)):
+            print(text("aborted_mismatch"), file=sys.stderr)
             return 2
         q["passwort"] = pw
     try:
         aus = benutzer.Benutzer(datei).verwalten("passwort_neu", q, set())
     except ValueError as e:
-        print(f"Abgebrochen: {e}", file=sys.stderr)
+        print(text("aborted_error", error=str(e)), file=sys.stderr)
         return 2
-    print(f"{o.login}: neues Passwort gesetzt" + ("" if o.eingeben else f": {aus['startpasswort']}"))
+    print(text("set_entered", login=o.login) if o.eingeben else text("set_generated", login=o.login, password=aus["startpasswort"]))
     return 0
 
 

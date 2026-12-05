@@ -23,7 +23,13 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "web"))
-from klimacheck_web import zugaenge as za  # noqa: E402
+from klimacheck_web import sprachmodul, zugaenge as za  # noqa: E402
+
+SPRACHE = "de"
+
+
+def T(key: str, **params) -> str:
+    return sprachmodul.text(f"cli.migrate.{key}", params, SPRACHE)
 
 
 def daten() -> Path:
@@ -94,7 +100,7 @@ def verschieben(v: dict, titel: str, schreiben: bool) -> list[str]:
         d = {"titel": titel or f"Projekt {v['nach']} am Standort {ref}", "standort": ref, "varianten": [],
              "klima": klima, "rechnung": list(q.get("rechnung", [])), "batch": f"{v['nach']}_projekt",
              "angelegt": datetime.now().astimezone().isoformat(timespec="seconds")}
-        schritte.append(f"Projekt {v['nach']} anlegen (Standort {ref})")
+        schritte.append(T("create_project", project=v["nach"], site=ref))
         if schreiben:
             (ziel / "varianten").mkdir(parents=True)
             (ziel / "projekt.json").write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
@@ -102,7 +108,7 @@ def verschieben(v: dict, titel: str, schreiben: bool) -> list[str]:
         if alt.exists():
             neu = ziel / "varianten" / alt.relative_to(quelle)
             if neu.exists():
-                raise SystemExit(f"Ziel gibt es schon: {neu}")
+                raise SystemExit(T("target_exists", path=str(neu)))
             schritte.append(f"{alt.relative_to(P)} -> {neu.relative_to(P)}")
             if schreiben:
                 neu.parent.mkdir(parents=True, exist_ok=True)
@@ -127,53 +133,57 @@ def vorher(alt: dict, profile: dict, key: str, L) -> tuple[list[str], int]:
 
 
 def main(argv=None) -> int:
-    a = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    a.add_argument("--alt", type=Path, required=True)
-    a.add_argument("--plan", type=Path, required=True)
-    a.add_argument("--profile", type=Path, default=None, help="Unterrichtsprofile (Vorgabe KC_DATEN/gemeinsam)")
-    a.add_argument("--schreiben", action="store_true")
+    global SPRACHE
+    SPRACHE = sprachmodul.argv_sprache(argv)
+    a = argparse.ArgumentParser(description=T("description"))
+    a.add_argument("--alt", type=Path, required=True, help=T("old"))
+    a.add_argument("--plan", type=Path, required=True, help=T("plan"))
+    a.add_argument("--profile", type=Path, default=None, help=T("profiles"))
+    a.add_argument("--schreiben", action="store_true", help=T("write"))
+    a.add_argument("--sprache", choices=sprachmodul.sprachen(), help=sprachmodul.text("cli.help.language", sprache=SPRACHE))
     o = a.parse_args(argv)
+    SPRACHE = sprachmodul.kommandozeilensprache(o.sprache)
     alt = json.loads(o.alt.read_text(encoding="utf-8"))
     plan = json.loads(o.plan.read_text(encoding="utf-8"))
     profile = json.loads((o.profile or daten() / "gemeinsam/unterrichtsprofile.json").read_text(encoding="utf-8"))["profile"]
     neu, bericht = za.migrieren(alt, plan)
     alle, L = sorted(set(projekte()) | set(neu["projekte"])), laeufe()   # Plan-Projekte vor dem Anlegen mitzählen
     rueck = {v["login"]: k for k, v in plan["zugaenge"].items() if not v.get("entfernen")}
-    print(f"Projekte {len(alle)}, Läufe {len(L)}; ohne Projektzuordnung: "
-          f"{', '.join(f for f, sid, sz, _ in L if not sid or not sz) or '-'}\n")
-    print(f"{'Zugang':22} {'vorher Projekte / Läufe':38} {'nachher Projekte / Läufe'}")
+    ohne = ", ".join(f for f, sid, sz, _ in L if not sid or not sz) or "-"
+    print(T("summary", projects=len(alle), runs=len(L), unassigned=ohne) + "\n")
+    print(f"{T('col_account'):22} {T('col_before'):38} {T('col_after')}")
     for login, z in neu["zugaenge"].items():
         if login in rueck:
             p0, l0 = vorher(alt, profile, rueck[login], L)
             v = f"{len(p0)} / {l0}"
         else:
-            v = "neu"
+            v = T("new")
         p1 = za.sichtbare_projekte(neu, z, alle)
         l1 = sum(1 for f, sid, sz, fe in L if za.lauf_sichtbar(neu, z, f, sid, sz, fe))
         rollen = ", ".join(f"{s}:{za.rolle(neu, z, s)}" for s in p1)
         print(f"{login:22} {v:38} {len(p1)} / {l1}   [{rollen}]")
     for e in bericht["zugaenge"]:
         if e["aktion"] == "entfernt":
-            print("entfernt: ein Bestandszugang")
-    print("\nProjekte:", *(f"{p['projekt']}: Eigentümer {p['eigentuemer'] or '— (Admin)'}, Freigabe {p['freigabe']}, "
-                           f"Bereich {p['bereich']}" for p in bericht["projekte"]), sep="\n  ")
+            print(T("removed"))
+    print("\n" + T("projects_heading"), *(T("project_line", project=p["projekt"], owner=p["eigentuemer"] or T("owner_admin"),
+                                            sharing=p["freigabe"], group=p["bereich"]) for p in bericht["projekte"]), sep="\n  ")
     fremde = [k for k, e in neu["szenarioeigentum"].items()
               if (pr := neu["projekte"].get(k.split("/")[0])) and pr["eigentuemer"] not in (None, e["ersteller_id"])]
     if fremde:
-        print("\nSzenarien anderer Ersteller in fremdem Eigentum (verschieben oder belassen):", ", ".join(fremde))
+        print("\n" + T("foreign_scenarios", items=", ".join(fremde)))
     stamm = neu["legacy"]["stamm_laeufe"]
     fehlt = [f for f in stamm if f not in {x[0] for x in L}]
-    print(f"\nLegacy-Stamm: Szenarien {neu['legacy']['stamm_szenarien']}, Läufe {stamm}"
-          + (f"; noch nicht vorhanden: {fehlt}" if fehlt else ""))
+    print("\n" + T("legacy_stem", scenarios=str(neu["legacy"]["stamm_szenarien"]), runs=str(stamm))
+          + (T("legacy_missing", missing=str(fehlt)) if fehlt else ""))
     for h in bericht["hinweise"]:
-        print("Hinweis:", h)
+        print(T("note", text=str(h)))
     for v in bericht["verschieben"]:
         titel = plan["projekte"][v["nach"]].get("titel", "")
-        print("\nVerschieben:", *verschieben(v, titel, False), sep="\n  ")
+        print("\n" + T("move_heading"), *verschieben(v, titel, False), sep="\n  ")
     if bericht["archiviert"]:
-        print(f"\nArchiviert ({len(bericht['archiviert'])}):", ", ".join(bericht["archiviert"]))
+        print("\n" + T("archived", count=len(bericht["archiviert"]), items=", ".join(bericht["archiviert"])))
     if not o.schreiben:
-        print("\nTrockenlauf: nichts geschrieben.")
+        print("\n" + T("dry_run"))
         return 0
     for v in bericht["verschieben"]:
         verschieben(v, plan["projekte"][v["nach"]].get("titel", ""), True)
@@ -183,9 +193,9 @@ def main(argv=None) -> int:
         json.dump(neu, f, ensure_ascii=False, indent=2); f.write("\n")
     os.chmod(f.name, 0o600)
     os.replace(f.name, o.alt)
-    print(f"\ngeschrieben: {o.alt}; Sicherung: {sicherung}")
+    print("\n" + T("written", path=str(o.alt), backup=str(sicherung)))
     for login, pw in bericht.get("startpasswoerter", {}).items():          # nur hier, nie gespeichert
-        print(f"Startpasswort {login}: {pw}")
+        print(T("initial_password", login=login, password=pw))
     return 0
 
 

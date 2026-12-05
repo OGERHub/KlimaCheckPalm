@@ -11,7 +11,9 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 - Logs und Projektdateien in der Sprache des Laufs: Baulog (`fall_bauen.log`), Ablage, Import-Log und `HERKUNFT.md`
   des OpenData-Imports entstehen in der Oberflächensprache der Person, die startet; auch auf dem Rechenknoten.
 - Kommandozeile zweisprachig (`KC_SPRACHE` oder `--sprache`): `--help` und Meldungen von `fall_bauen.py`,
-  `bericht.py`, `rechenknoten.py` und `ablegen.py`.
+  `bericht.py`, `rechenknoten.py`, `ablegen.py` und `export.py` sowie der Verwaltungs- und Installationswerkzeuge
+  (`geheimnisse.py`, `zugang_passwort.py`, `zugaenge_migrieren.py`, `fall_ableiten.py`, `beispiel.py`,
+  `konfiguration.py`).
 - Schatten und Sonnenstunden kommen aus PALM: neue Fallrezepte geben `rtm_rad_inswdir_up` aus (direkte Sonne
   auf Boden und Dächer); daraus die Ergebnisgrößen Direkte Sonnenstrahlung (W/m²), Direkte Sonne (%) und
   Sonnenstunden (h, WMO-Schwelle). Der eigene Planungsschatten (`schatten.py`, `/api/schatten`) ist entfernt.

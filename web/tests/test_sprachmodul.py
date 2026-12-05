@@ -489,6 +489,27 @@ class Startsprache(unittest.TestCase):
                                    ("cli.site.bytes_read", {"source": "x", "bytes": 1}), ("doc.provenance.title", {})):
             self.assertNotEqual(sm.text(schluessel, params, "de"), sm.text(schluessel, params, "en"), schluessel)
 
+    def test_verwaltungs_cli_hilfe_in_beiden_sprachen(self):
+        import subprocess
+        repo = PAKET.parents[1]
+        aufrufe = (
+            ([sys.executable, "-m", "klimacheck_web.export", "--help"], repo / "web", "cli.export.description"),
+            ([sys.executable, str(repo / "scripts/geheimnisse.py"), "--help"], repo, "cli.secrets.description"),
+            ([sys.executable, str(repo / "scripts/zugang_passwort.py"), "--help"], repo, "cli.password.description"),
+            ([sys.executable, str(repo / "scripts/zugaenge_migrieren.py"), "--help"], repo, "cli.migrate.description"),
+            ([sys.executable, str(repo / "scripts/fall_ableiten.py"), "--help"], repo, "cli.derive.description"),
+            ([sys.executable, str(repo / "install/beispiel.py"), "--help"], repo, "cli.example.description"),
+            ([sys.executable, str(repo / "install/konfiguration.py"), "--help"], repo, "cli.config.description"),
+        )
+        for cmd, cwd, key in aufrufe:
+            for sprache in ("de", "en"):
+                with self.subTest(cmd=cmd[-2], sprache=sprache):
+                    r = subprocess.run([*cmd[:-1], "--sprache", sprache, "--help"], cwd=cwd,
+                                       capture_output=True, text=True, check=True)
+                    norm = " ".join(r.stdout.split())
+                    self.assertIn(sm.text(key, sprache=sprache), norm)
+            self.assertNotEqual(sm.text(key, sprache="de"), sm.text(key, sprache="en"), key)
+
 
 if __name__ == "__main__":
     unittest.main()
