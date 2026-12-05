@@ -114,6 +114,7 @@ var KCProfil = (() => {
    if(elem('palmexpertebox').hidden)elem('palmexperte').checked=false;
   }
   if(elem('lernpfadstart'))elem('lernpfadstart').hidden=!hatLernpfad();
+  if(elem('kursleitunglink'))elem('kursleitunglink').hidden=!stand.kursprojekte?.length;
   weg(elem('rezeptbearbeiten'),referenz||zugewiesen||!recht('rechnen'));
   document.querySelectorAll('[data-profil],[data-log],[data-grund],[data-simseite="s_protokoll"],a[href="/werkzeuge"]').forEach(e=>weg(e,!recht('diagnose')));
   weg(elem('befehlbox'),!recht('diagnose'));

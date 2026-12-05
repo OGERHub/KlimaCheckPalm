@@ -69,7 +69,7 @@ def _herkunft(entwurf, detail, land):
               'Fehlende Belagsinformationen können als Modellvorgabe ergänzt sein. Der Import ersetzt keine Nachkartierung.',
               'Die Geländehöhen stammen aus DGM1. Referenzbäume brauchen eine Nachkartierung.', '',
               '- OpenStreetMap (Overpass), Lizenz ODbL 1.0, Landnutzung, Wege und Baumpositionen.']
-    katalogquellen = ['lod2', 'alkis', 'dgm1']
+    katalogquellen = ['lod2', 'alkis', 'dgm1', 'dom1']
     if 'baumkataster_koeln' in detail['datasources']:
         katalogquellen.append('baumkataster_koeln')
     for key in katalogquellen:
@@ -145,7 +145,7 @@ def bauen(sp, q, mitte, kern, registrieren, phase, ausfuehren=None):
                                         'geometry': {'type': 'Polygon', 'coordinates': [ring]}}]})
         _json(ort / 'standort.json', {'name': q.name, 'titel': titel, 'land': q.land, 'hof': hof,
                                     'gpkg': 'data/kartierung.gpkg', 'puffer_m': RAND_M,
-                                    'dgm1': True, 'dgm1_gebiet_epsg25832': dgm_gebiet,
+                                    'dgm1': True, 'dom1': True, 'dgm1_gebiet_epsg25832': dgm_gebiet,
                                     'mitte_epsg25832': mitte, 'fenster_m': max(q.breite_m, q.laenge_m) + 2 * RAND_M})
         rezept = entwurf / 'basis' / 'standort.json'
         _json(rezept, {'name': q.name, 'titel': titel, 'quelle': 'download', 'land': q.land,

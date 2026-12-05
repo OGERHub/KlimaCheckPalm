@@ -194,6 +194,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
  </div>
  <div class="kopfwerkzeuge">
   <button id="falleinstellen" type="button" aria-haspopup="dialog" hidden data-i18n="ui.case_form.open">Fall planen</button>
+  <a id="kursleitunglink" href="/unterricht" hidden data-i18n="ui.course.title">Unterricht vorbereiten</a>
   <button id="lernpfadstart" type="button" aria-haspopup="dialog" hidden data-i18n="ui.header.learning_path">Lernpfad öffnen</button>
  <label class="kopf-erweitert" title="Blendet Meteo-Profil, Modus, Puffer, Logs, Protokoll und die ausgeführten Kommandozeilenbefehle ein." data-i18n-title="ui.page.t_blendet_meteo_profil_palm_baume"><input id="erweitert" type="checkbox"> <span data-i18n="ui.results.control_advanced">Erweitert</span> </label>
   <label id="palmexpertebox" class="adv" hidden><input id="palmexperte" type="checkbox"> <span data-i18n="ui.palm.title">PALM-Expertenmodus (experimentell)</span></label>
@@ -225,6 +226,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
      </nav>
      <div class="row">
       <button id="opendataneu" type="button" aria-haspopup="dialog" hidden data-i18n="ui.project.opendata.open">OpenData importieren</button>
+      <button id="dombaumstart" type="button" hidden data-i18n="ui.dom.draw">PALM-Baum aus DOM kartieren</button>
       <a href="/hilfe#modellbau" target="_blank" rel="noopener" data-i18n="ui.opendata.model_tutorial">Anleitung zum Modellbau</a>
       <button id="schulhoflernpfad" type="button" aria-haspopup="dialog" hidden data-i18n="ui.school_mapping.learning_path">Lernpfad Schulhof</button>
      </div>
@@ -342,8 +344,15 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <label data-fuer="dach"><span data-i18n="ui.map.type">Art</span> <select id="dachart"><option value="extensiv" data-i18n="ui.page.t_extensiv_flach_lai_2">extensiv (flach, LAI 2)</option><option value="intensiv" data-i18n="ui.page.t_intensiv_dachgarten_lai_4">intensiv (Dachgarten, LAI 4)</option></select></label><button class="ibtn" data-erkl="@begruenung" title="Was bewirkt das? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_bewirkt_das_erklarung_mit">i</button></div>
    <div class="hint" data-fuer="fassade" data-i18n="ui.page.t_hochstens_100_minus_fensteranteil_je">Höchstens 100 % minus Fensteranteil (je Gebäudetyp 0–29 %). In PALM gilt die Begrünung für alle Wände der Gebäudesäule.</div></div>
   <div id="palmkartefelder" class="werkzeugfeld" data-fuer="p3d"><div class="row"><label><span data-i18n="ui.map.genus">Gattung</span> <select id="part" style="max-width:15em" title="Gattungen aus palm_csd (tree_defaults.csv)" data-i18n-title="ui.page.part_title"></select></label><button class="ibtn" data-erkl="@palmbaum" title="Was bewirkt das? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_bewirkt_das_erklarung_mit">i</button></div>
-   <div class="row"><label><span data-i18n="ui.map.height">Höhe</span> <input id="ph" type="number" min="1" step="0.5" placeholder="Vorg." data-i18n-placeholder="ui.map.tree_default"></label><label><span data-i18n="ui.map.crown_diameter">Krone Ø</span> <input id="pk" type="number" min="1" step="0.5" placeholder="Vorg." data-i18n-placeholder="ui.map.tree_default"></label><label>LAI <input id="pl" type="number" min="0.5" step="0.1" placeholder="Vorg." data-i18n-placeholder="ui.map.tree_default"></label></div>
+   <div class="row"><label id="dommanuellhoehe"><span data-i18n="ui.map.height">Höhe</span> <input id="ph" type="number" min="1" step="0.5" placeholder="Vorg." data-i18n-placeholder="ui.map.tree_default"></label><label id="dommanuellkrone"><span data-i18n="ui.map.crown_diameter">Krone Ø</span> <input id="pk" type="number" min="1" step="0.5" placeholder="Vorg." data-i18n-placeholder="ui.map.tree_default"></label><label>LAI <input id="pl" type="number" min="0.5" step="0.1" placeholder="Vorg." data-i18n-placeholder="ui.map.tree_default"></label></div>
    <div class="hint" data-i18n="ui.page.t_leere_felder_vorgabe_der_gattung">Leere Felder: Vorgabe der Gattung (Baumbibliothek mit Quelle, sonst palm_csd).</div></div>
+  <div id="domkreisfeld" hidden>
+   <div id="domkreishinweis" class="hint" role="status"></div>
+   <div class="row">
+    <button id="domkreisuebernehmen" type="button" disabled data-i18n="ui.dom.apply">PALM-Baum übernehmen</button>
+    <button id="domkreisabbrechen" type="button" data-i18n="ui.dom.cancel">Abbrechen</button>
+   </div>
+  </div>
   <div class="hint" id="werkzeughinweis" data-i18n="ui.intervention.hint.info">Info: Klick auf die Karte zeigt Details.</div>
   <div class="row"><button id="zurueck" title="Entfernt die zuletzt gesetzte Maßnahme dieses Szenarios (Liste im Reiter „Szenario“)." data-i18n-title="ui.page.zurueck_title" data-i18n="ui.page.zurueck">Letzte Maßnahme zurücknehmen</button></div>
   <div class="row hint"><span data-i18n="ui.map.explanations">Erklärungen</span>: <span data-i18n="ui.map.surface_material">Belag</span> <button class="ibtn" data-erkl="material" title="Gewählter Belag mit PALM-Werten" data-i18n-title="ui.page.t_gewahlter_belag_mit_palm_werten">i</button> <span data-i18n="ui.map.vegetation">Vegetation</span> <button class="ibtn" data-erkl="@vegetation" title="Was bewirkt das? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_bewirkt_das_erklarung_mit">i</button> <span data-i18n="ui.map.tree">Baum</span> <button class="ibtn" data-erkl="@baum" title="Was bewirkt das? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_bewirkt_das_erklarung_mit">i</button> <span data-i18n="ui.map.palm_tree">PALM-Baum</span> <button class="ibtn" data-erkl="@palmbaum" title="Was bewirkt das? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_bewirkt_das_erklarung_mit">i</button> <span data-i18n="ui.map.greening">Begrünung</span> <button class="ibtn" data-erkl="@begruenung" title="Was bewirkt das? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_bewirkt_das_erklarung_mit">i</button> <span data-i18n="ui.map.building">Gebäude</span> <button class="ibtn" data-erkl="@gebaeude" title="Was bewirkt das? Erklärung mit Grafik" data-i18n-title="ui.page.t_was_bewirkt_das_erklarung_mit">i</button></div>
@@ -624,6 +633,7 @@ const WHINWEIS={info:'Info: Klick auf die Karte zeigt Details.',rechteck:'Form w
 const werkzeugHinweis=w=>['rechteck','bodenprofil'].includes(w)&&$('form').value==='kreis'
  ?seitentext('ui.map.shape_circle_hint','Radius einstellen und auf den Kreismittelpunkt klicken.')
  :seitentext('ui.intervention.hint.'+w,WHINWEIS[w]);
+let domModus=null;
 let PARAM=null,K=null,Z=null,werkzeug='info',zug=null,faelle=[],belegt=[],ANTRIEBE=[],REIHEN=[],logFall=null,profil=null,metaCache={},felder={},KATALOG=null;
 // Ansicht in der Adresse (#standort=…&szenario=…&fall=…): einmal beim Start lesen, danach bei jeder Änderung schreiben.
 let HASH=new URLSearchParams(location.hash.slice(1)),hashZeit=HASH.has('t')?+HASH.get('t'):null;
@@ -979,7 +989,7 @@ async function openDataImport(daten,status,angelegt){
 const OPEN_ABRUF_EBENEN={lod2_hessen:['lod2','LoD2-Gebäude'],loD2_nrw:['lod2','LoD2-Gebäude'],osm:['osm','OpenStreetMap'],
  alkis_nutzung_hessen:['alkis_areas','ALKIS-Nutzungsflächen'],alkis_nutzung:['alkis_areas','ALKIS-Nutzungsflächen'],
  baumkataster_koeln:['cologne_trees','Baumkataster Stadt Köln'],
- baumkataster_historische_ergänzung:['city_trees','Baumkataster'],dgm1:['dgm1','Geländehöhen (DGM1)']};
+ baumkataster_historische_ergänzung:['city_trees','Baumkataster'],dgm1:['dgm1','Geländehöhen (DGM1)'],dom1:['dom1','Oberflächenhöhen (DOM1)']};
 const OPEN_ABRUF_STATUS={OK:'Abgeschlossen',EMPTY:'Keine Objekte geliefert',INCOMPLETE:'Unvollständig',FAILED:'Abruf fehlgeschlagen',
  UNVERIFIED:'Vollständigkeit nicht prüfbar',NOT_CONFIGURED:'Quelle nicht eingerichtet',NOT_RUN:'Nicht abgerufen',
  OUTSIDE_COVERAGE:'Außerhalb des Quellgebiets'};
@@ -1088,6 +1098,7 @@ $('planhoch').onchange=async ev=>{const d=ev.target.files[0];if(!d||!Z)return;me
 
 // ---------- Szenario ----------
 function zeigen(){
+ domKreisAktualisieren();
  quellkarteAktualisieren();
  const importbeleg=Z.opendata_import;
  $('opendata_ergebnis').hidden=!importbeleg;
@@ -1295,6 +1306,7 @@ function quellkarteAktualisieren(){
  $('quellaufheben').disabled=quellwartet;
 }
 async function quellkarteLaden(){
+ if(quellkarteOffen()&&domModus)werkzeugWahl('info');
  if(!quellkarteOffen()){quelleZuruecksetzen();quellkarteAktualisieren();zeichnen();return}
  quellkarteAktualisieren();
  if(quellenauswahl){zeichnen();return}
@@ -1608,7 +1620,14 @@ function zeichnen(){
    `<span class="hint" style="width:100%">${besc(seitentext('ui.map.shade_scope',"Nur Geometrie im gezeigten Gebiet, Himmel wolkenlos; Gebäude außerhalb werfen hier keinen Schatten."))}</span>`
    :`<span>0 h</span><span class="skala" style="flex:1;background:linear-gradient(90deg,#313695,#4575b4,#abd9e9,#fee090,#f46d43,#a50026)"></span><span>${besc(seitentext('ui.map.sun_hours',`${mx.toFixed(1)} h direkte Sonne am ${$('tag').value}`,{hours:mx.toFixed(1),date:$('tag').value}))}</span>`;
   globalThis.KCSchnitte?.linie(ctx,p);return}
- if(zug&&zug.b){const [x0,y0]=zug.a,[x1,y1]=zug.b;ctx.strokeStyle='#d00';ctx.lineWidth=2;ctx.strokeRect(Math.min(x0,x1),Math.min(y0,y1),Math.abs(x1-x0),Math.abs(y1-y0))}
+ if(zug&&zug.b){
+  const [x0,y0]=zug.a,[x1,y1]=zug.b;ctx.strokeStyle='#d00';ctx.lineWidth=2;
+  if(zug.dom){ctx.beginPath();ctx.arc(x0,y0,Math.hypot(x1-x0,y1-y0),0,2*Math.PI);ctx.stroke()}
+  else ctx.strokeRect(Math.min(x0,x1),Math.min(y0,y1),Math.abs(x1-x0),Math.abs(y1-y0))
+ }else if(domModus?.kreis){
+  const {x,y,radius_m}=domModus.kreis,[cx,cy]=aufKarte(x,y);
+  ctx.strokeStyle='#d00';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,radius_m/Z.zelle_m*p,0,2*Math.PI);ctx.stroke()
+ }
  if(poly&&poly.length){ctx.strokeStyle='#d00';ctx.lineWidth=2;ctx.beginPath();poly.forEach((e,k)=>k?ctx.lineTo(e.mx,e.my):ctx.moveTo(e.mx,e.my));if(poly.maus)ctx.lineTo(...poly.maus);ctx.stroke();
   ctx.fillStyle='#d00';poly.forEach(e=>{ctx.beginPath();ctx.arc(e.mx,e.my,3,0,7);ctx.fill()})}
  const symbol=(stil,text)=>`<span><i style="${stil}"></i>${besc(text)}</span>`;
@@ -1635,7 +1654,7 @@ function zeichnen(){
  globalThis.KCSchnitte?.linie(ctx,p);
 }
 $('ansicht').onchange=()=>{zurKernkarte();const a=$('ansicht').value;$('schattenzeile').style.display=a==='schatten'?'flex':'none';
- if(a.startsWith('erg:'))linksLaden();else if(a==='schatten'||a==='sonnenstunden')schattenLaden();else zeichnen()};
+ if(a.startsWith('erg:')){if(domModus)werkzeugWahl('info');linksLaden()}else if(a==='schatten'||a==='sonnenstunden')schattenLaden();else zeichnen()};
 $('opendata_offene_belaege').onclick=()=>{$('ansicht').value='offene-belaege';$('ansicht').onchange()};
 function himmel(az){return['Nord','Nordost','Ost','Südost','Süd','Südwest','West','Nordwest'][Math.round(az/45)%8]}
 let schattenAuftrag=0,schattenTimer=null,schattenSpiel=null;
@@ -1689,15 +1708,15 @@ function werkzeugfelderAktualisieren(w,container=document){
  $('bodenprofil').closest('div').hidden=container!==document&&w==='rechteck';
  bodenwerkzeugAktualisieren(w);
 }
-function werkzeugWahl(w){if(!KCProfil.werkzeug(w))return;if(quellmaske)quelleZuruecksetzen();zurKernkarte();KCKartenwerte.ausblenden();werkzeug=w;poly=null;if(w==='gaendern')$('gh').value='';else if(w==='neubau'&&!$('gh').value)$('gh').value=10;
+function werkzeugWahl(w){if(!KCProfil.werkzeug(w))return;domKreisBeenden();if(quellmaske)quelleZuruecksetzen();zurKernkarte();KCKartenwerte.ausblenden();werkzeug=w;poly=null;if(w==='gaendern')$('gh').value='';else if(w==='neubau'&&!$('gh').value)$('gh').value=10;
  if(w==='bodenprofil'){$('ansicht').value='bodenprofile';$('ansicht').onchange()}else if(Z)zeichnen();
  document.querySelectorAll('#werkzeuge button').forEach(x=>x.classList.toggle('an',x.dataset.w===w));
  werkzeugfelderAktualisieren(w);
  kartierformAktualisieren();KCProfil.baumfeld(w)}
 document.querySelectorAll('#werkzeuge button').forEach(b=>b.onclick=()=>{$('quellkarte').open=false;werkzeugWahl(b.dataset.w)});
-async function setze(m){if(!m)return false;try{const quelle=m.quellobjekt;m=KCProfil.baum(m);if(quelle)m={...m,quellobjekt:quelle};
+async function setze(m,zusatz={}){if(!m)return false;try{const quelle=m.quellobjekt;m=KCProfil.baum(m);if(quelle)m={...m,quellobjekt:quelle};
  const {standort,szenario}=Z;
- const zustand=await post('/api/massnahme',{standort,szenario,massnahme:m});
+ const zustand=await post('/api/massnahme',{standort,szenario,massnahme:m,...zusatz});
  if(Z.standort===standort&&Z.szenario===szenario){Z=zustand;zeigen();KCProfil.anwenden()}
  meldung((globalThis.kcD??String)('Maßnahme gesetzt und gespeichert.'));return true
  }catch(e){meldung(e.message,1);return false}}
@@ -1706,6 +1725,70 @@ function baumMassnahme(x,y){return {typ:'baum',x,y,hoehe:+$('bh').value,kronenan
 function palmBaumMassnahme(x,y){const m={typ:'palm_baum',gattung:$('part').value,x,y};
  for(const [id,key] of [['ph','hoehe'],['pk','kronendurchmesser'],['pl','lai']])if($(id).value)m[key]=+$(id).value;
  return m}
+function domKreisErlaubt(){
+ const profil=KCProfil.aktuell(),regeln=profil?.profil.unterricht;
+ return Z?.dom_baumhoehen&&Z.szenario_bearbeitbar&&KCProfil.werkzeug('p3d')&&
+  (profil?.admin||!regeln?.baumvorlagen||(regeln.baumparameter_frei&&regeln.baumvorlagen.some(t=>t.massnahme.typ==='palm_baum')));
+}
+function domKreisAktualisieren(){
+ const erlaubt=domKreisErlaubt();
+ $('dombaumstart').hidden=!erlaubt;
+ if(domModus&&(!erlaubt||domModus.standort!==Z.standort||domModus.szenario!==Z.szenario))domKreisBeenden();
+}
+function domKreisFormular(an){
+ for(const id of ['dommanuellhoehe','dommanuellkrone'])$(id).hidden=an;
+ $('domkreisfeld').hidden=!an;$('werkzeughinweis').hidden=an;
+ $('domkreisuebernehmen').disabled=true;
+}
+function domKreisBeenden(){
+ if(!domModus)return;
+ domModus=null;
+ if(zug?.dom)zug=null;
+ domKreisFormular(false);
+}
+function domKreisAnleitung(){
+ $('domkreishinweis').textContent=seitentext('ui.dom.instruction','Ziehe auf der Karte vom Stamm bis zum Kronenrand.');
+}
+async function domKreisVorschau(z,q){
+ const modus=domModus;
+ const [x,y]=z.ma.map(rund),radius_m=rund(Math.hypot(q.x-z.ma[0],q.y-z.ma[1]));
+ if(!radius_m){domKreisAnleitung();zeichnen();return}
+ const {standort,szenario}=modus;
+ const kreis={x,y,radius_m};modus.kreis=kreis;
+ $('domkreishinweis').textContent=seitentext('ui.dom.loading','Baumhöhe wird aus dem Raster geschätzt …');
+ zeichnen();
+ try{
+  const masse=await api('/api/projekt/domkronenkreis?'+new URLSearchParams({standort,szenario,...kreis}));
+  if(domModus!==modus||modus.kreis!==kreis)return;
+  kreis.masse=masse;
+  $('domkreishinweis').textContent=seitentext('ui.dom.estimate','Geschätzte Höhe {height} m · Kronendurchmesser {diameter} m',
+   {height:masse.hoehe,diameter:masse.kronendurchmesser});
+  $('domkreisuebernehmen').disabled=false;
+ }catch(e){if(domModus===modus&&modus.kreis===kreis)$('domkreishinweis').textContent=e.message}
+}
+$('dombaumstart').onclick=()=>{
+ if(!domKreisErlaubt())return;
+ $('quellkarte').open=false;
+ flaechenWerkzeugOeffnen('s_massnahmen');
+ werkzeugWahl('p3d');
+ if($('ansicht').value!=='material'){$('ansicht').value='material';$('ansicht').onchange()}
+ const {standort,szenario}=Z;
+ domModus={standort,szenario,kreis:null};
+ domKreisFormular(true);domKreisAnleitung();
+};
+$('domkreisabbrechen').onclick=()=>werkzeugWahl('info');
+$('domkreisuebernehmen').onclick=async()=>{
+ const modus=domModus,kreis=modus?.kreis;
+ if(!kreis?.masse||modus.speichert)return;
+ modus.speichert=true;$('domkreisuebernehmen').disabled=true;
+ const {x,y,radius_m,masse}=kreis;
+ const m={...palmBaumMassnahme(x,y),hoehe:masse.hoehe,kronendurchmesser:masse.kronendurchmesser};
+ const ok=await setze(m,{dom_radius_m:radius_m});
+ if(domModus!==modus)return;
+ modus.speichert=false;
+ if(ok){modus.kreis=null;domKreisAnleitung();zeichnen()}
+ else $('domkreisuebernehmen').disabled=false;
+};
 function eingabeProbe(q){
  const p=KCKartenwerte.eingabezelle(Z,q.i,q.j,{text:key=>seitentext(key,key),material:mbezeichnung,
   herkunft:code=>herkunftName(code,HERK[code]?.[1]||'?'),bodenart:bodenartName,
@@ -1734,6 +1817,11 @@ $('karte').addEventListener('pointerdown',ev=>{if(ev.button!==0||!Z)return;const
  else if(werkzeug==='baum')setze(baumMassnahme(rund(q.x),rund(q.y)));
  else if(werkzeug==='entfernen')setze({typ:'baum_entfernen',x:rund(q.x),y:rund(q.y)});
  else if(werkzeug==='vzelle'){const m={typ:'vegetation_zellen',art:$('vart').value,kreis:[rund(q.x),rund(q.y),+$('vradius').value]};if(m.art!=='keine')m.hoehe=+$('vh').value;setze(m)}
+ else if(werkzeug==='p3d'&&domModus){
+  if(domModus.speichert)return;
+  domModus.kreis=null;$('domkreisuebernehmen').disabled=true;domKreisAnleitung();
+  zug={dom:true,a:[q.mx,q.my],ma:[q.x,q.y]};$('karte').setPointerCapture(ev.pointerId);zeichnen();
+ }
  else if(werkzeug==='p3d')setze(palmBaumMassnahme(rund(q.x),rund(q.y)));
  else if(werkzeug==='p3dweg')setze({typ:'palm_baum_entfernen',x:rund(q.x),y:rund(q.y)});
  else if(werkzeug==='gaendern'){const w=gebaeudeWerte(false);if(!Object.keys(w).length){meldung((globalThis.kcD??String)('Erst Höhe, Gebäudetyp oder Material angeben, dann auf das Gebäude klicken.'),1);return}
@@ -1752,7 +1840,7 @@ function flaecheSetzen(fl){
 $('karte').addEventListener('dblclick',ev=>{if(!poly)return;ev.preventDefault();
  const p=[];poly.forEach(e=>{const l=p[p.length-1];if(!l||Math.hypot(l.x-e.x,l.y-e.y)>=Z.zelle_m/2)p.push(e)});poly=null;   // Doppelklick setzt doppelte Ecken
  if(p.length<3){meldung((globalThis.kcD??String)('Polygon braucht mindestens 3 Ecken.'),1);zeichnen();return}flaecheSetzen({polygon:p.map(e=>[e.x,e.y])})});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&poly){poly=null;zeichnen();meldung((globalThis.kcD??String)('Polygon verworfen.'))}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&domModus){werkzeugWahl('info');return}if(e.key==='Escape'&&poly){poly=null;zeichnen();meldung((globalThis.kcD??String)('Polygon verworfen.'))}});
 $('karte').addEventListener('pointermove',ev=>{if(!Z)return;const q=inMeter(ev,$('karte'));
  if(zug){zug.b=[q.mx,q.my];zug.mb=[q.x,q.y];zeichnen();return}
  if(poly){poly.maus=[q.mx,q.my];zeichnen()}
@@ -1762,7 +1850,10 @@ KCKartenwerte.binden($('karte'),ev=>{if(!Z||zug)return null;const q=inMeter(ev,$
  if($('ansicht').value.startsWith('erg:'))return felder.links?.feld?.length===Z.zeilen&&felder.links.feld[0].length===Z.spalten?kartenProbe(felder.links,q):null;
  return eingabeProbe(q);
 },$('hover'),meldung,()=>werkzeug==='info'&&!zug&&!poly);
-$('karte').addEventListener('pointerup',ev=>{if(ev.button!==0||!zug)return;const z=zug;zug=null;if(!z.mb){zeichnen();return}
+$('karte').addEventListener('pointercancel',()=>{if(zug?.dom){zug=null;zeichnen()}});
+$('karte').addEventListener('pointerup',ev=>{if(ev.button!==0||!zug)return;const z=zug;zug=null;
+ if(z.dom){if(domModus)domKreisVorschau(z,inMeter(ev,$('karte')));return}
+ if(!z.mb){zeichnen();return}
  const [xa,ya]=z.ma,[xb,yb]=z.mb;let fl;
  if(Z.drehung_grad){const p=px(),[ma,na]=z.a,[mb,nb]=z.b,e=[[ma,na],[mb,na],[mb,nb],[ma,nb]];   // Rechteck auf der Karte = Viereck in der Welt
   fl={viereck:e.map(([mx,my])=>modellZuWelt(mx/p*Z.zelle_m,(Z.zeilen-my/p)*Z.zelle_m).map(rund))}}
@@ -1973,6 +2064,9 @@ function fallAblaufSetzen(id){const p=KCProfil.aktuell(),fest=p&&!p.admin?p.prof
  rechenHinweis();
 }
 async function fallKartenAktion(art,auswahl={}){try{
+ if(art==='messen'){
+  window.open('/beobachtungen?'+new URLSearchParams({standort:Z.standort}),'_blank','noopener');return;
+ }
  if(art==='planen'){
   if(!$('falleinstellen').hidden){
    await fallFormularOeffnen(null,false,false,'modell');
@@ -2032,7 +2126,7 @@ async function fallFormularOeffnen(vorlage=null,lernpfad=false,experte=false,sta
     werkzeugErlaubt:art=>erreichbar&&!vorschau&&KCProfil.werkzeug(art)&&(art!=='rechteck'||lernpfadRasen()),
     kartenAktion:(art,paar)=>{
      if(!erreichbar)throw Error(KCLernpfade.message('project_unavailable','Das Lernprojekt ist nicht verfügbar.'));
-     if(vorschau&&!['ansehen','vergleichen'].includes(art))throw Error('The preview is read only.');
+     if(vorschau&&!['ansehen','vergleichen','messen'].includes(art))throw Error('The preview is read only.');
      return fallKartenAktion(art,{...paar,gebunden:true});
     }},KCLernpfade.dialog(kurs.inhalt));
   }
@@ -2042,7 +2136,7 @@ async function fallFormularOeffnen(vorlage=null,lernpfad=false,experte=false,sta
  if(expertenrezept&&!palmExperteAktiv()){
   meldung(seitentext('ui.palm.enable_advanced','Aktiviere oben das Häkchen „PALM-Expertenmodus (experimentell)“, um dieses Rezept zu bearbeiten.'),1);return;
  }
- await KCFallformular.oeffnen({api,post,lernpfad,startschritt,fallPlanenErlaubt,experte:experte||expertenrezept,erweitert:palmExperteAktiv,modell:Z,modellAktuell:()=>Z,werte:fallEinstellungen(),aktuell:()=>({standort:Z.standort,szenario:Z.szenario}),vergleichsfaelle:()=>mitAusgabeListe().filter(f=>f.modus==='oberflaeche'&&f.status.zustand==='fertig'),vorlage,antriebe:ANTRIEBE,messreihen:REIHEN,profil,vorschau,ablauf:fallAblauf,ablaufSetzen:fallAblaufSetzen,kartenAktion:(art,auswahl)=>{if(vorschau&&!['ansehen','vergleichen'].includes(art))throw Error('Kartenänderungen sind in der Admin-Vorschau ausgeschaltet.');return fallKartenAktion(art,{...auswahl,lernmodus:!!profil?.profil.darstellung.assistent?.lernmodus})},werkzeugErlaubt:w=>!vorschau&&KCProfil.werkzeug(w)&&(w!=='rechteck'||lernpfadRasen()),...laufKennzeichnung(),
+ await KCFallformular.oeffnen({api,post,lernpfad,startschritt,fallPlanenErlaubt,experte:experte||expertenrezept,erweitert:palmExperteAktiv,modell:Z,modellAktuell:()=>Z,werte:fallEinstellungen(),aktuell:()=>({standort:Z.standort,szenario:Z.szenario}),vergleichsfaelle:()=>mitAusgabeListe().filter(f=>f.modus==='oberflaeche'&&f.status.zustand==='fertig'),vorlage,antriebe:ANTRIEBE,messreihen:REIHEN,profil,vorschau,ablauf:fallAblauf,ablaufSetzen:fallAblaufSetzen,kartenAktion:(art,auswahl)=>{if(vorschau&&!['ansehen','vergleichen','messen'].includes(art))throw Error('Kartenänderungen sind in der Admin-Vorschau ausgeschaltet.');return fallKartenAktion(art,{...auswahl,lernmodus:!!profil?.profil.darstellung.assistent?.lernmodus})},werkzeugErlaubt:w=>!vorschau&&KCProfil.werkzeug(w)&&(w!=='rechteck'||lernpfadRasen()),...laufKennzeichnung(),
  gespeichert:async d=>{await rezepteLaden(d.fall);rezeptAnzeigen(d);meldung((globalThis.kcD??String)('Fallrezept gespeichert. Du kannst es prüfen oder mit diesem Rezept bauen und starten.'))}})}catch(e){meldung(e.message,1)}}
 $('lernpfadstart').onclick=()=>fallFormularOeffnen(null,true);
 $('schulhoflernpfad').onclick=async()=>{

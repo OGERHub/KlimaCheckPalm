@@ -156,7 +156,10 @@ def run(argv=None):
     if not args.nur_osm and imp.KONFIG.get('dgm1'):
         from dgm1 import abrufen
         steps.insert(0, ('dgm1', lambda: abrufen('HE', ROOT, dgm_gebiet), laender.url('he', 'dgm1'), True))
-    quellen.abrufschritte(steps, report, gebiete={'dgm1': dgm_gebiet})
+    if not args.nur_osm and imp.KONFIG.get('dgm1') and imp.KONFIG.get('dom1'):
+        from dgm1 import abrufen
+        steps.append(('dom1', lambda: abrufen('HE', ROOT, dgm_gebiet, 'dom1'), laender.url('he', 'dom1'), False))
+    quellen.abrufschritte(steps, report, gebiete={'dgm1': dgm_gebiet, 'dom1': dgm_gebiet})
     try:
         material = effective_and_report()
         checks['bodenmaterial_1m'] = {'status': 'OK', 'result': {k: material[k] for k in (

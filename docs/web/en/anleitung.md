@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 6723ee889a5f92e719c3030173141776e08244873b975d6df2190b8a9df9f550 -->
+<!-- source-sha256: eaa3a4fdfe2f29d28b35a655ab84ea32d1fa4ebf279ad6162b84c8bb2479e177 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 5 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -164,6 +164,13 @@ radius and density for an unrecognised genus. You can also explicitly select a
 suitable PALM genus or **Default** to fill missing values. Add trees without
 a source point under **Interventions** or upload a georeferenced template.
 Assigning the same source point again updates the model tree in the scenario.
+
+For a tree without an inventory point, choose **Model building → Map PALM tree
+from surface model** in an editable scenario. Drag from the trunk to the crown
+edge. The preview shows the estimated height from surface elevation minus
+terrain elevation and the diameter of the circle. Choose the genus and select
+**Add PALM tree**. You can turn on the aerial image as a drawing guide. The tool
+is available when the open data import included a complete DOM1 raster.
 
 The automatic version appears as **Import basis**. In **Scenario**, make an
 editable copy and review automatic assignments, open surfaces, soil profiles

@@ -24,6 +24,7 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 - OpenData protokolliert Abrufstatus je Ebene und blockiert die Projektanlage bei nachweislich unvollständigen oder fehlgeschlagenen Pflichtabrufen. Der Projektbeleg zeigt gerasterte Kernmaße und Standardbeläge. Die Herkunftskarte kennzeichnet Szenariozuweisungen. [OpenData-Abruf und Nachkartierung](docs/opendata-abruf.md)
 - Landesabrufe laufen bei übertragenen Daten oder dokumentierten Verarbeitungsschritten weiter. Der Webserver beendet den Abruf bei Stillstand und zeigt die betroffene Datenebene.
 - Der OpenData-Dialog zeigt Aktivität sowie Quelle und empfangene Datenmenge der letzten HTTP-Antwort.
+- Neue OpenData-Projekte können DOM1 laden. Im **Modellbau** lässt sich ein PALM-Baum über einen gezogenen Kronenkreis mit geschätzter Höhe aus DOM1 minus DGM1 kartieren.
 - Neue OpenData-Projekte übernehmen DGM1 in Hessen per WCS und in NRW aus amtlichen GeoTIFF-Kacheln. Der Static Driver erhält das Relief mit NHN-Bezug.
 - Neue OpenData-Projekte im Kölner Suchraum laden das amtliche Baumkataster optional als Referenz für die Nachkartierung.
 - Der Importbeleg zeigt Ausschnitte außerhalb des vom Kölner Baumkataster gemeldeten Quellgebiets an. Beim Übernehmen einer Quellfläche nennt die Schaltfläche die ausgewählte Fläche als Ziel.
@@ -38,6 +39,7 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 - Die Bodentypenkarte zeigt die Klassen über der Oberfläche, markiert Szenariozuweisungen und schreibt Typnummern in ausreichend große Rasterzellen.
 - Belag und Bodenprofil bieten Rechteck, Polygon und Kreis im Formmenü.
 - Bei entsprechender Profilfreigabe sind **PALM-Baum** und **PALM-Baum entfernen** direkt unter **Maßnahmen** sichtbar.
+- **Unterricht vorbereiten** bündelt Kursprofile, Lernschritte und Zugänge. **Mikroklima auf der Spur** führt über Herkunft, Sensorlagen und Fallplanung in den Vergleich von Beobachtungen und PALM-Ausgaben.
 - Die Admin-Pipeline kann lokale Warteschlangeneinträge pausieren, fortsetzen, verschieben und entfernen. Für gebaute oder eingereihte Fälle ist ein protokollierter Start ohne CPU-/RAM-Prüfung möglich.
 - Tagesgangdifferenzen setzen kompatible Kerngitter voraus. Externe Strahlung setzt denselben UTC-Ursprung wie der Dynamic Driver voraus.
 

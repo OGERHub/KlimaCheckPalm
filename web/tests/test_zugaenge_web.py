@@ -57,6 +57,53 @@ class ZugangsmodellZwei(unittest.TestCase):
         d['projekte']['fremd']['freigabe'] = freigabe
         self.path.write_text(json.dumps(d))
 
+    def test_kursvorbereitung_und_projektgebundene_leitung(self):
+        self.freigeben("alle")
+        eigner, gruppe = self.anmelden("eigner"), self.anmelden("gruppe")
+        api = "/api/unterricht"
+        start = self.req("GET", api, admin=True)[2]
+        q = {"id": "", "titel": "Mikroklima auf der Spur", "projekt": "fremd", "ablauf": "wissenschaft",
+             "lernpfad": "mikroklima_messen_modellieren", "kartieren": True, "planen": True,
+             "zugang": "gruppe", "leitung": "eigner", "revision": start["revision"]}
+        status, _, befund = self.req("POST", api, {**q, "pruefen": True}, admin=True)
+        self.assertEqual(status, 200, befund)
+        self.assertEqual({h["aktion"] for h in befund["hinweise"]}, {"messen", "planen"})
+        status, _, befund = self.req("POST", api, q, admin=True)
+        self.assertEqual(status, 200, befund)
+        self.assertTrue(befund["gespeichert"])
+        q["id"] = befund["id"]
+        self.assertRegex(q["id"], r"^kurs_[a-f0-9]{16}$")
+        p = self.req("GET", "/api/profil", cookie=gruppe)[2]
+        self.assertEqual((p["id"], p["lernpfad"]["projekt"]), (q["id"], "fremd"))
+        self.assertEqual(self.req("GET", api, cookie=gruppe)[0], 403)
+        status, _, laden = self.req("GET", api, cookie=eigner)
+        self.assertEqual(status, 200, laden)
+        self.assertEqual(list(laden["kurse"]), [q["id"]])
+        self.assertFalse(laden["konten"])
+        aenderung = {**q, "zugang": None, "leitung": None, "revision": laden["revision"]}
+        self.assertEqual(self.req("POST", api, {**aenderung, "projekt": "hof"}, cookie=eigner)[0], 403)
+        self.assertEqual(self.req("POST", api, {**aenderung, "id": "anderer_kurs"}, cookie=eigner)[0], 403)
+        self.assertEqual(self.req("POST", api, {**aenderung, "zugang": "gruppe"}, cookie=eigner)[0], 403)
+        status, _, befund = self.req("POST", api, {**aenderung, "titel": "Feldpraktikum",
+                                                 "aktionen": {"fall": []}}, cookie=eigner)
+        self.assertTrue(befund["gespeichert"], befund)
+        self.assertEqual(status, 200)
+        p = self.req("GET", "/api/profil", cookie=gruppe)[2]
+        schritte = p["lernpfad"]["inhalt"]["schritte"]
+        self.assertEqual(next(s for s in schritte if s["id"] == "fall")["aktionen"], [])
+        self.assertEqual(self.req("GET", "/lernpfad-illustration/kursort", cookie=gruppe)[0], 200)
+        self.assertEqual(self.req("GET", "/lernpfad-illustration/kurszeit?sprache=en", cookie=gruppe)[0], 200)
+        from klimacheck_web import beobachtungen
+        q_import = {"standort": "fremd", "dateiname": "uebung.csv", "csv": ",".join(beobachtungen.FELDER) +
+                    "\nA,7,50,0,tsurf,degC,2026-06-27T11:00:00+02:00,0,22\n", "quelle": "Übung",
+                    "lizenz": "frei", "methode": "synthetisch", "erfasst_am": "2026-06-27", "synthetisch": True}
+        import_url = "/api/unterricht/beobachtungen"
+        self.assertEqual(self.req("POST", import_url, q_import, cookie=gruppe)[0], 403)
+        self.assertEqual(self.req("POST", import_url, {**q_import, "standort": "hof"}, cookie=eigner)[0], 403)
+        self.assertEqual(self.req("POST", import_url, q_import, cookie=eigner)[0], 200)
+        self.assertTrue(self.req("GET", "/api/beobachtungen?standort=fremd", cookie=gruppe)[2][0]["synthetisch"])
+        self.assertEqual(self.req("GET", "/api/admin/pipeline", cookie=eigner)[0], 401)
+
     def test_anmeldeseite_und_falsches_passwort(self):
         code, _, seite = self.req('GET', '/anmelden')
         self.assertEqual(code, 200)

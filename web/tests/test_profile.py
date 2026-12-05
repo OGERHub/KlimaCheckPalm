@@ -84,6 +84,50 @@ async def asgi(app, methode, url, daten=None, cookie=None, headers=None, content
 
 
 class ProfilAPI(unittest.TestCase):
+    def test_dom_kronenkreis_vorschau_und_uebernahme(self):
+        import rasterio
+        from rasterio.transform import from_origin
+        from klimacheck_core.dom_baum import RASTER
+
+        basis_laden = self.sp.lader
+        p = self.sp.paket_ordner("hof") / RASTER
+        with rasterio.open(p, "w", driver="GTiff", width=30, height=20, count=1,
+                           dtype="float32", crs="EPSG:25832", transform=from_origin(1000, 2020, 1, 1)) as r:
+            r.write(np.full((20, 30), 12, dtype="float32"), 1)
+        sha = hashlib.sha256(p.read_bytes()).hexdigest()
+
+        def laden(ordner):
+            standort, kopf = basis_laden(ordner)
+            if ordner == p.parent:
+                kopf["dom_baumhoehen"] = {"sha256": sha}
+            return standort, kopf
+
+        self.sp.lader = laden
+        code, _, d = self.api("POST", "/api/szenario", {"standort": "hof", "name": "kartierung"}, admin=True)
+        self.assertEqual(code, 200, d)
+        ziel = {"standort": "hof", "szenario": "kartierung"}
+        url = "/api/projekt/domkronenkreis?standort=hof&szenario=kartierung&x=1015&y=2010&radius_m=3"
+        code, _, vorschau = self.api("GET", url, admin=True)
+        self.assertEqual(code, 200, vorschau)
+        self.assertEqual((vorschau["hoehe"], vorschau["kronendurchmesser"]), (12, 6))
+        self.assertEqual(self.sp.szenario("hof", "kartierung")["massnahmen"], [])
+        m = {"typ": "palm_baum", "gattung": "Default", "x": 1015, "y": 2010,
+             "hoehe": 12, "kronendurchmesser": 6}
+        werte = {"typ": 1, "hoehe": 12, "kronendurchmesser": 6, "lai": 4, "form": 3}
+        with (patch("klimacheck_core.palm_baum.aufgeloest", return_value=(werte, {})) as katalog,
+              patch("klimacheck_web.speicher.aufgeloest", katalog)):
+            code, _, d = self.api("POST", "/api/massnahme", {**ziel, "dom_radius_m": 3,
+                                   "massnahme": {**m, "hoehe": 10}}, admin=True)
+            self.assertEqual(code, 400, d)
+            self.assertEqual(self.sp.szenario("hof", "kartierung")["massnahmen"], [])
+            code, _, d = self.api("POST", "/api/massnahme", {**ziel, "dom_radius_m": 3, "massnahme": m}, admin=True)
+            self.assertEqual(code, 200, d)
+            self.assertTrue(d["dom_baumhoehen"])
+            self.assertEqual(d["massnahmen"][0]["dom_kronenkreis"], vorschau)
+            self.assertEqual(d["pflanzen"][0]["werte"]["hoehe"], 12)
+            self.assertEqual(d["pflanzen"][0]["werte"]["kronendurchmesser"], 6)
+            self.assertEqual(self.api("POST", "/api/rueckgaengig", ziel, admin=True)[2]["pflanzen"], [])
+
     def test_pipeline_nur_admin(self):
         with patch('klimacheck_web.pipeline.uebersicht',return_value={'offene_faelle':3,'faelle':[]}) as daten:
             self.assertEqual(self.api('GET','/api/admin/pipeline')[0],401)

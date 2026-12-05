@@ -88,8 +88,8 @@ globalThis.KCFallformular=(()=>{
   l.append(hilfe.inhalt);ziel.append(l);return {input,titel,hilfe,setzen:v=>{if(auto){auto.checked=v===null;input.disabled=gesperrt||auto.checked}if(art==='bool')input.checked=!!v;else input.value=v??''},lesen:()=>art==='bool'?input.checked:auto?.checked?null:art==='date'?input.value:art==='select'?(key==='stufe'?Number(input.value):input.value):Number(input.value)};
  }
  function vorgabe(){return {titel:'Simulationsassistent',einleitung:'',schritte:Object.entries({ueberblick:'Überblick',modell:'Modell',wetter:'Wetter',rechnung:'Rechnung',pruefen:'Prüfen'}).map(([baustein,titel])=>({baustein,titel,text:'',grafik:''})),beschriftungen:{}}}
- const AKTIONEN={ansehen:'Ort auf der Karte ansehen',baum:'Baum als Maßnahme setzen',rechteck:'Fläche entsiegeln',vergleichen:'Vorhandene Ergebnisse vergleichen',planen:'Fall planen'},lernstaende=new Map();
- const AKTIONSTEXTE={ansehen:'ui.learning.action.view',baum:'ui.learning.action.tree',rechteck:'ui.learning.action.unseal',vergleichen:'ui.learning.action.compare',planen:'ui.learning.action.plan'};
+ const AKTIONEN={ansehen:'Ort auf der Karte ansehen',baum:'Baum als Maßnahme setzen',rechteck:'Fläche entsiegeln',vergleichen:'Vorhandene Ergebnisse vergleichen',planen:'Fall planen',messen:'Messung und Modell'},lernstaende=new Map();
+ const AKTIONSTEXTE={ansehen:'ui.learning.action.view',baum:'ui.learning.action.tree',rechteck:'ui.learning.action.unseal',vergleichen:'ui.learning.action.compare',planen:'ui.learning.action.plan',messen:'ui.learning.action.measure'};
  const aktionText=id=>U(AKTIONSTEXTE[id],AKTIONEN[id]);
  function schweben(dialog,titel,inhalt){
   dialog.classList.add('ff-schwebend');const kopf=el('header',undefined,'ff-kopf'),min=knopf('',()=>{inhalt.hidden=!inhalt.hidden;kopfTexte();min.setAttribute('aria-expanded',String(!inhalt.hidden))});
@@ -132,8 +132,8 @@ globalThis.KCFallformular=(()=>{
    if(hatBeleg(s))panel.append(el('strong',U('ui.learning.task','Auftrag')));
    panel.append(auftrag);
    if(s.grafik){
-    if(ctx.markdown&&KCLernpfade.imageName.test(s.grafik)){
-     const img=el('img',undefined,'ff-lernbild');img.src='/lernpfad-bild/'+s.grafik;img.alt=lerntext(s.titel);img.loading='lazy';panel.append(img);
+    if(ctx.markdown){
+     const img=el('img',undefined,'ff-lernbild');img.src=KCLernpfade.bildURL(s.grafik);img.alt=lerntext(s.titel);img.loading='lazy';panel.append(img);
     }else panel.append(bild(s.grafik));
    }
    const aktionen=el('div',undefined,'row'),hinweis=el('p',stand.aktionen[s.baustein]||'');hinweis.id='ff-aktionshinweis';hinweis.setAttribute('role','status');

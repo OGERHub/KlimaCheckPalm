@@ -116,3 +116,37 @@ test('zeigt die Zuweisung und das Aufheben passend zum bearbeitbaren Objekt und 
  aktualisieren();
  assert.equal(felder.quellzuweisen.dataset.i18n,'ui.opendata.apply_palm_tree');
 });
+
+test('übernimmt einen DOM-Baum erst nach Vorschau und Bestätigung',async()=>{
+ const html=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/index.html'),'utf8');
+ const start=html.indexOf('function domKreisErlaubt(){');
+ const felder=Object.fromEntries(['dombaumstart','domkreisfeld','domkreishinweis','domkreisuebernehmen',
+  'domkreisabbrechen','ansicht','quellkarte','dommanuellhoehe','dommanuellkrone','werkzeughinweis'].map(id=>[id,{}]));
+ felder.ansicht.value='material';
+ const Z={standort:'hof',szenario:'garten',szenario_bearbeitbar:true,dom_baumhoehen:true};
+ const gespeichert=[];
+ const context=vm.createContext({Z,$:id=>felder[id],domModus:null,zug:null,URLSearchParams,rund:x=>x,
+  seitentext:(_key,de)=>de,KCProfil:{aktuell:()=>({admin:true,profil:{unterricht:{}}}),werkzeug:()=>true},
+  flaechenWerkzeugOeffnen(){},werkzeugWahl(){},zeichnen(){},
+  api:async url=>{
+   assert.match(url,/x=5&y=7&radius_m=5$/);
+   return {hoehe:13,kronendurchmesser:10};
+  },
+  palmBaumMassnahme:(x,y)=>({typ:'palm_baum',x,y,gattung:'Tilia'}),
+  setze:async (m,optionen)=>{gespeichert.push([m,optionen]);return true}
+ });
+ vm.runInContext(html.slice(start,html.indexOf('function eingabeProbe(q){',start)),context);
+ felder.dombaumstart.onclick();
+ assert.equal(felder.domkreisfeld.hidden,false);
+ await context.domKreisVorschau({ma:[5,7]},{x:8,y:11});
+ assert.equal(gespeichert.length,0);
+ assert.equal(felder.domkreisuebernehmen.disabled,false);
+ await felder.domkreisuebernehmen.onclick();
+ assert.equal(gespeichert[0][0].hoehe,13);
+ assert.equal(gespeichert[0][0].kronendurchmesser,10);
+ assert.equal(gespeichert[0][1].dom_radius_m,5);
+ assert.equal(felder.domkreisuebernehmen.disabled,true);
+ Z.szenario='andere_variante';
+ context.domKreisAktualisieren();
+ assert.equal(felder.domkreisfeld.hidden,true);
+});

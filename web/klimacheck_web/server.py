@@ -9,6 +9,8 @@ Rechenkern. Lokal starten:
 """
 from __future__ import annotations
 
+from copy import deepcopy
+from datetime import date
 from pathlib import Path
 from typing import Annotated, Literal
 import os
@@ -17,14 +19,14 @@ import json
 import uuid
 
 import numpy as np
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, StrictBool, StrictInt
 from starlette.concurrency import run_in_threadpool
 
 from . import benutzer, besuche, ergebnisse, lernpfade, lieferung, neuigkeiten, plan, profile, schnitte, sprachmodul, werkzeuge, wertelisten, zugang
 from . import zugaenge as za
-from . import opendata, vektorvorlagen
+from . import beobachtungen, opendata, unterricht, vektorvorlagen
 from .batch import Batches
 from . import warteschlange as ws
 from .speicher import LEERPROJEKT_MAX_M, LEERPROJEKT_MIN_M, Speicher
@@ -154,6 +156,8 @@ def v2_anfrage_pruefen(z, methode, pfad, q, d):
         raise profile.Verbotenmeldung("msg.access.observer_read_only", "Dieser Zugang sieht alles, ändert aber nichts")
     if z.get("ansicht_als"):
         raise profile.Verbotenmeldung("msg.access.admin_view_read_only", "Admin-Ansicht als Zugang: nur lesend")
+    if pfad in ("/api/unterricht", "/api/unterricht/beobachtungen"):
+        return  # Kursleitung wird für die konkrete Profil- bzw. Projektkennung geprüft.
     if pfad == "/api/arbeitsraum":
         return                                                   # Vorlage prüft der Endpunkt
     a = {**q, **d}
@@ -821,6 +825,17 @@ async def admin_lernpfad_bild(request: Request):
     return {"name": name, "url": f"/lernpfad-bild/{name}"}
 
 
+@app.get("/lernpfad-illustration/{name}")
+def lernpfad_illustration(name: str, sprache: Oberflaechensprache = "de"):
+    if name not in lernpfade.LERNBILDER:
+        raise HTTPException(404)
+    suffix = "" if name == "kursort" else ".en" if sprache == "en" else ".de"
+    datei = STATIC / "lernpfad-illustrationen" / f"{name}{suffix}.png"
+    if not datei.is_file():
+        raise HTTPException(404)
+    return FileResponse(datei)
+
+
 @app.get("/lernpfad-bild/{name}")
 def lernpfad_bild(name: str):
     path = sp.k.daten / "gemeinsam" / "lernpfad-bilder" / name
@@ -1232,11 +1247,164 @@ def _lernkurs(konfig, profil, projekte=None, akteur=None, ordnung=None):
     fehler = (_lernpaar_fehler(projekt, zuordnung["basis"], zuordnung["massnahme"], akteur, ordnung)
               if sichtbar else "project_unavailable")
     pfade = lernpfade.vorlagen() | konfig.get("lernpfade", {})
-    return {"id": zuordnung["id"], "inhalt": pfade[zuordnung["id"]],
+    return {"id": zuordnung["id"], "inhalt": lernpfade.wirksam(pfade[zuordnung["id"]], zuordnung),
             "projekt": projekt if sichtbar else None,
             "paar": {"basis": zuordnung["basis"], "fall": zuordnung["massnahme"]}
             if not fehler and zuordnung["basis"] else None,
             "fehler": fehler}
+
+
+def _kurszugang(konfig, request):
+    a = profile.AKTEUR.get() or {}
+    d = profile.ORDNUNG.get() or {}
+    if a.get("admin") and not request.cookies.get(ANSICHT):
+        return True, d, set(konfig["profile"]) - {konfig["aktiv"]}
+    z = za.nach_id(d, a.get("id")) if benutzer.modell2(d) else None
+    ids = {k for k, v in konfig.get("kursleitungen", {}).items() if v == a.get("id")}
+    if not z or not ids or z.get("gast") or z.get("beobachter") or getattr(request.state, "ansicht_als", None):
+        raise profile.Verbotenmeldung("msg.course.forbidden", "Dieser Zugang verwaltet keinen Unterrichtskurs")
+    return False, d, ids
+
+
+@app.get("/unterricht")
+def unterricht_seite(request: Request):
+    _kurszugang(profil_speicher().lesen(), request)
+    return FileResponse(STATIC / "unterricht.html")
+
+
+@app.get("/unterricht.js")
+def unterricht_skript():
+    return FileResponse(STATIC / "unterricht.js")
+
+
+@app.get("/api/unterricht")
+def unterricht_laden(request: Request):
+    konfig = profil_speicher().lesen()
+    admin, d, ids = _kurszugang(konfig, request)
+    pfade = lernpfade.vorlagen()
+    kurse = {}
+    for id in sorted(ids):
+        p = konfig["profile"][id]
+        if bindung := p["darstellung"].get("lernpfad"):
+            kurse[id] = {"titel": p["titel"], "ablauf": p["darstellung"].get("ablauf", "unterricht"),
+                         "bindung": bindung, "kartieren": profile.hat(p, "szenarien_bearbeiten"),
+                         "planen": profile.hat(p, "rechnen")}
+            lernid = bindung["id"]
+            if lernid in konfig.get("lernpfade", {}):
+                pfade[lernid] = konfig["lernpfade"][lernid]
+    if admin:
+        pfade.update(konfig.get("lernpfade", {}))
+    leitungen = konfig.get("kursleitungen", {})
+    konten = {z["login"]: {"alias": z.get("alias") or z["login"], "profil": z["profil"]}
+             for z in d.get("zugaenge", {}).values() if admin and z.get("aktiv")}
+    projekte = {s["id"]: s.get("name") or s["id"] for s in sp.standorte()
+                if admin or profile.auswahl(profile.AKTUELL.get(), "projekte", s["id"])}
+    for id, kurs in kurse.items():
+        kurs["leitung"] = next((z["login"] for z in d.get("zugaenge", {}).values()
+                                 if admin and z["id"] == leitungen.get(id)), None)
+    return {"admin": admin, "kurse": kurse, "projekte": projekte, "konten": konten,
+            "pfade": {id: p["titel"] for id, p in pfade.items()},
+            "schritte": {id: [{k: s[k] for k in ("id", "titel", "aktionen")} for s in p["schritte"]]
+                         for id, p in pfade.items()},
+            "revision": _revision(konfig)}
+
+
+class KursSpeichern(BaseModel):
+    id: str
+    titel: str
+    ablauf: Literal["entdecken", "unterricht", "wissenschaft"]
+    projekt: str
+    lernpfad: str
+    basis: str | None = None
+    massnahme: str | None = None
+    kartieren: StrictBool
+    planen: StrictBool
+    zugang: str | None = None
+    leitung: str | None = None
+    pruefen: StrictBool = False
+    aktionen: dict[str, list[str]] | None = None
+    revision: str
+
+
+@app.post("/api/unterricht")
+def unterricht_speichern(q: KursSpeichern, request: Request):
+    def speichern():
+        speicher = profil_speicher()
+        konfig = speicher.lesen()
+        admin, daten, ids = _kurszugang(konfig, request)
+        kurs_id = q.id or f"kurs_{uuid.uuid4().hex[:16]}"
+        if kurs_id == konfig["aktiv"] or (not admin and kurs_id not in ids):
+            raise profile.Verbotenmeldung("msg.course.forbidden", "Dieser Zugang verwaltet diesen Kurs nicht")
+        alt = konfig["profile"].get(kurs_id)
+        vorher = alt["darstellung"].get("lernpfad") if alt else None
+        pfade = lernpfade.vorlagen()
+        if admin or vorher and q.lernpfad == vorher["id"]:
+            pfade.update(konfig.get("lernpfade", {}))
+        bindung = {"id": q.lernpfad, "projekt": q.projekt, "basis": q.basis, "massnahme": q.massnahme}
+        if q.aktionen:
+            bindung["aktionen"] = q.aktionen
+        if not admin and (vorher is None or vorher["projekt"] != q.projekt or
+                          not profile.auswahl(profile.AKTUELL.get(), "projekte", q.projekt)):
+            raise profile.Verbotenmeldung("msg.course.forbidden", "Projekt gehört nicht zum zugewiesenen Kurs")
+        sp._sid(q.projekt)
+        try:
+            lernpfade.zuordnung_pruefen(bindung, pfade)
+        except ValueError as e:
+            raise Meldung("msg.course.assignment", str(e)) from e
+        vorlagen = json.loads(profile.VORLAGE.read_bytes())["profile"]
+        p = deepcopy(alt if alt else vorlagen[q.ablauf])
+        p["titel"] = q.titel.strip()
+        p["darstellung"].update(ablauf=q.ablauf, lernpfad=bindung)
+        if admin:
+            p["darstellung"].update(modus="ausfuehrlich" if q.ablauf == "wissenschaft" else "einfach",
+                                     wechsel=q.ablauf == "wissenschaft")
+            p["unterricht"]["projekte"] = [q.projekt]
+            p["rechte"] = [r for r, an in (("szenarien_bearbeiten", q.kartieren), ("rechnen", q.planen)) if an]
+            if q.lernpfad == "mikroklima_messen_modellieren":
+                p["unterricht"].update(auswertungen=["ofl", "luft", "schatten"], wetter=None)
+                p["rechnung"]["veraenderbar"] = None
+        konten = daten.get("zugaenge", {})
+        leitung = konten.get(q.leitung) if admin and q.leitung else None
+        if admin and q.leitung and (not leitung or not leitung["aktiv"] or leitung.get("beobachter") or leitung.get("gast")
+                                  or not any(za.szenario_sichtbar(daten, leitung, q.projekt, sz)
+                                             for sz in sp.szenarien(q.projekt))):
+            raise Meldung("msg.course.teacher_scope", "Die gewählte Kursleitung braucht Zugang zum Kursprojekt")
+        if admin and q.leitung and q.leitung == q.zugang:
+            raise Meldung("msg.course.accounts_distinct", "Kursleitung und Lernzugang müssen getrennte Zugänge sein")
+        if not admin and (q.leitung or q.zugang):
+            raise profile.Verbotenmeldung("msg.course.forbidden", "Zugänge werden durch die Administration zugewiesen")
+        konten_pruefen = [z for z in konten.values() if z["profil"] == kurs_id and z.get("aktiv")]
+        if admin and q.zugang in konten and konten[q.zugang] not in konten_pruefen:
+            konten_pruefen.append(konten[q.zugang])
+        if admin and q.zugang and q.zugang not in konten:
+            raise Meldung("msg.course.account_scope", "Der gewählte Lernzugang hat keinen Zugriff auf das Kursprojekt")
+        fehler = _lernpaar_fehler(q.projekt, q.basis, q.massnahme)
+        darf_kartieren = darf_planen = True
+        for z in konten_pruefen:
+            zu = za.zuordnung(daten, z, p, [q.projekt], sp.szenarien)
+            if q.projekt not in zu["projekte"] or not z.get("aktiv"):
+                raise Meldung("msg.course.account_scope", "Der gewählte Lernzugang hat keinen Zugriff auf das Kursprojekt")
+            rolle = zu["rollen"][q.projekt]
+            konto_planen = not zu["beobachter"] and rolle in ("eigentum", "legacy")
+            darf_planen &= konto_planen
+            darf_kartieren &= not zu["beobachter"] and (konto_planen or bool(zu["szenarien"][q.projekt]["bearbeitbar"]))
+            fehler = fehler or _lernpaar_fehler(q.projekt, q.basis, q.massnahme, nutzerakteur(zu), daten)
+        befund = unterricht.hinweise(p, lernpfade.wirksam(pfade[q.lernpfad], bindung), paar_fehler=fehler,
+                                    beobachtungen=bool(beobachtungen.katalog(_beobachtungsordner(q.projekt))),
+                                    darf_kartieren=darf_kartieren, darf_planen=darf_planen)
+        if q.pruefen or fehler:
+            return {"gespeichert": False, "hinweise": befund, "fehler": fehler, "revision": _revision(konfig)}
+        konfig["profile"][kurs_id] = p
+        if admin and q.leitung:
+            konfig.setdefault("kursleitungen", {})[kurs_id] = leitung["id"]
+        elif admin:
+            konfig.get("kursleitungen", {}).pop(kurs_id, None)
+        neu = speicher.speichern(konfig, q.revision)
+        if admin and q.zugang:
+            benutzer_speicher().verwalten("zugang_aendern", {"login": q.zugang, "profil": kurs_id},
+                                         set(neu["profile"]), _revision(daten))
+        return {"gespeichert": True, "id": kurs_id, "hinweise": befund, "fehler": None, "revision": _revision(neu)}
+    return _fehler(speichern)
 
 
 @app.get("/api/admin/lernpfad")
@@ -1337,6 +1505,12 @@ def unterrichtsprofil(request: Request):
         p = {**p, "darstellung": {k: v for k, v in p["darstellung"].items() if k != "lernpfad"}}
     return {"id": zuordnung["id"] if zuordnung else d["aktiv"],
             "revision": zuordnung["revision"] if zuordnung else _revision(d), "admin": admin, "profil": p,
+            "kursprojekte": [] if admin or not zuordnung or zuordnung.get("beobachter") else sorted({
+                kurs["projekt"] for k, v in d.get("kursleitungen", {}).items()
+                if v == zuordnung.get("zugangs_id")
+                and (kurs := d["profile"][k]["darstellung"].get("lernpfad"))
+                and kurs["projekt"] in zuordnung["projekte"]
+            }),
             "lernpfad": lerninhalt,
             "rechnung": profile.rechenwerte(p), "offen": profile.offen(p), "szenarioschutz": 1,
             "leerprojekt": {"min_m": LEERPROJEKT_MIN_M, "max_m": LEERPROJEKT_MAX_M}
@@ -1586,11 +1760,22 @@ class Massnahme(BaseModel):
     standort: str
     szenario: str
     massnahme: dict
+    dom_radius_m: float | None = None
 
 
 @app.post("/api/massnahme")
 def massnahme(q: Massnahme):
-    return _fehler(lambda: (sp.massnahme(q.standort, q.szenario, q.massnahme), sp.zustand(q.standort, q.szenario))[1])
+    def speichern():
+        if q.dom_radius_m is None:
+            sp.massnahme(q.standort, q.szenario, q.massnahme)
+        else:
+            p = profile.AKTUELL.get()
+            if p is not None and p["unterricht"]["baumvorlagen"] is not None and not p["unterricht"].get("baumparameter_frei"):
+                raise profile.Verbotenmeldung("msg.teaching_profile.tree_not_permitted",
+                                              "Baumparameter sind im Unterrichtsprofil festgelegt")
+            sp.massnahme(q.standort, q.szenario, q.massnahme, dom_radius_m=q.dom_radius_m)
+        return sp.zustand(q.standort, q.szenario)
+    return _fehler(speichern)
 
 
 class Ziel(BaseModel):
@@ -1864,6 +2049,11 @@ def projekt_opendata_status(auftrag: str):
     if eintrag is None:
         raise HTTPException(404)
     return eintrag
+
+
+@app.get("/api/projekt/domkronenkreis")
+def projekt_domkronenkreis(standort: str, szenario: str, x: float, y: float, radius_m: float):
+    return _fehler(lambda: sp.dom_kronenkreis(standort, szenario, x, y, radius_m))
 
 
 @app.get("/api/projekt/quellobjekte")
@@ -2527,6 +2717,90 @@ def lauf_status(fall: str, request: Request, bau: bool = False):
                 f["palm_anpassungen"] = sprachmodul.fallanpassungstexte(f, sprache)
                 status["bau"] = f
         return status
+    return _fehler(lesen)
+
+
+def _beobachtungsordner(standort):
+    sp._sid(standort)
+    if not profile.auswahl(profile.AKTUELL.get(), "projekte", standort):
+        raise profile.Verbotenmeldung("msg.access.project_not_assigned", "Projekt ist nicht freigegeben")
+    return sp._projekt(standort) / "beobachtungen"
+
+
+@app.get("/beobachtungen")
+def beobachtungen_seite():
+    return FileResponse(STATIC / "beobachtungen.html")
+
+
+@app.get("/beobachtungen.js")
+def beobachtungen_skript():
+    return FileResponse(STATIC / "beobachtungen.js")
+
+
+@app.get("/api/beobachtungen")
+def beobachtungen_liste(standort: str):
+    return _fehler(lambda: beobachtungen.katalog(_beobachtungsordner(standort)))
+
+
+@app.get("/api/beobachtungen/beispiel")
+def beobachtungen_beispiel(standort: str, tag: date):
+    _beobachtungsordner(standort)
+    ort, _ = sp.standort(standort)
+    return Response(beobachtungen.beispiel(ort, tag), media_type="text/csv",
+                    headers={"Content-Disposition": 'attachment; filename="synthetische-beobachtungen.csv"'})
+
+
+class BeobachtungImport(BaseModel):
+    standort: str
+    dateiname: str
+    csv: str
+    quelle: str
+    lizenz: str
+    methode: str
+    erfasst_am: date
+    synthetisch: StrictBool
+
+
+@app.post("/api/unterricht/beobachtungen")
+@app.post("/api/admin/beobachtungen")
+def beobachtungen_import(q: BeobachtungImport, request: Request):
+    if request.cookies.get(ANSICHT):
+        raise profile.Verbotenmeldung("msg.access.admin_view_read_only", "Admin-Ansicht als Zugang: nur lesend")
+    konfig = profil_speicher().lesen()
+    admin, _, ids = _kurszugang(konfig, request)
+    if not admin and not any(
+        (konfig["profile"][k]["darstellung"].get("lernpfad") or {}).get("projekt") == q.standort
+        for k in ids
+    ):
+        raise profile.Verbotenmeldung("msg.course.forbidden", "Projekt gehört nicht zum zugewiesenen Kurs")
+    herkunft = q.model_dump(mode="json", exclude={"standort", "csv"})
+    for k in ("dateiname", "quelle", "lizenz", "methode"):
+        wert = herkunft[k].strip()
+        if not 0 < len(wert) <= 500:
+            raise Meldung("msg.observations.provenance", "Dateiname, Quelle, Lizenz und Methode sind erforderlich")
+        herkunft[k] = wert
+    return _fehler(lambda: beobachtungen.ablegen(_beobachtungsordner(q.standort), q.csv, herkunft))
+
+
+@app.get("/api/beobachtungen/vergleich")
+def beobachtungen_vergleich(standort: str, reihe: str, fall: str, groesse: Literal["tsurf", "ta2m"],
+                             toleranz_s: Annotated[int, Query(ge=0, le=3600)] = 0):
+    def lesen():
+        ordner = _beobachtungsordner(standort)
+        p = profile.AKTUELL.get()
+        if not lauf_erlaubt(fall) or not profile.groesse_erlaubt(p, groesse):
+            raise profile.Verbotenmeldung("msg.observations.forbidden", "Lauf oder Ausgabegröße nicht freigegeben")
+        sid, sz = fall_zuordnung(fall)
+        if sid != standort or not profile.szenario_erlaubt(sid, sz):
+            raise profile.Verbotenmeldung("msg.observations.forbidden", "Lauf oder Ausgabegröße nicht freigegeben")
+        job = sp.k.jobs / sp._fall(fall)
+        if sp.lauf_status(fall)["zustand"] != "fertig":
+            raise Meldung("msg.observations.run_pending", "Wähle einen abgeschlossenen Lauf")
+        herkunft, werte = beobachtungen.daten(ordner, reihe)
+        bau = json.loads((job / f"{fall}_fall.json").read_bytes())
+        return {"quelle": herkunft, "fall": fall, "groesse": groesse,
+                "toleranz_s": toleranz_s,
+                "werte": beobachtungen.vergleichen(job, fall, bau, werte, groesse, toleranz_s)}
     return _fehler(lesen)
 
 
