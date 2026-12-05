@@ -165,7 +165,7 @@ def auswahl(sp, batches: list[str] | None = None, projekt: str | None = None, al
     for b in batches or []:
         d = sp.k.batches / b / "batch.json"
         if not d.exists():
-            raise SystemExit(f"Batch {b}: {d} fehlt")
+            raise SystemExit(sprachmodul.text("cli.archive.batch_missing", {"batch_id": b, "path": str(d)}, sprachmodul.kommandozeilensprache()))
         faelle |= {e["fall"] for e in json.loads(d.read_text(encoding="utf-8"))["eintraege"]}
     if projekt:
         for f in fertig:

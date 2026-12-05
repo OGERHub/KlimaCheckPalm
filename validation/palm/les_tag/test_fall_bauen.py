@@ -227,6 +227,18 @@ class Oberflaechenmodus(unittest.TestCase):
         with mock.patch.dict("os.environ", {"KC_SPRACHE": "de"}):
             self.assertEqual(fb.T("cli.case_build.case_in", case_id="f", path="/j"), "Fall f in /j")
 
+    def test_hilfe_in_sprache_des_laufs(self):
+        """--help von fall_bauen.py folgt KC_SPRACHE."""
+        import contextlib
+        import io
+        from unittest import mock
+        for sprache, erwartet in (("en", "site package folder"), ("de", "Standortpaket-Ordner")):
+            aus = io.StringIO()
+            with mock.patch.dict("os.environ", {"KC_SPRACHE": sprache}), contextlib.redirect_stdout(aus), \
+                    self.assertRaises(SystemExit):
+                fb._entwurf(["--help"])
+            self.assertIn(erwartet, aus.getvalue())
+
     def test_palm_schatten_ausgabe(self):
         """Beide Vorlagen geben die direkte Sonne auf Boden und Dächer aus (PALM-Schatten)."""
         for vorlage in (fb.P3D, fb.P3D_PROFILE):

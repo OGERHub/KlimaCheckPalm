@@ -314,12 +314,14 @@ def wartemeldung(erreichbar):
 def main(argv=None):
     from .speicher import Konfig, Speicher
 
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--einmal", action="store_true", help="Höchstens einen Auftrag abarbeiten")
+    sprache = sprachmodul.argv_sprache(argv)
+    parser = argparse.ArgumentParser(description=sprachmodul.text("cli.node.description", sprache=sprache))
+    parser.add_argument("--sprache", choices=sprachmodul.sprachen(), help=sprachmodul.text("cli.help.language", sprache=sprache))
+    parser.add_argument("--einmal", action="store_true", help=sprachmodul.text("cli.node.once", sprache=sprache))
     args = parser.parse_args(argv)
     k = Konfig()
     if k.rolle != "rechner":
-        parser.error("KC_ROLLE=rechner erforderlich")
+        parser.error(sprachmodul.text("cli.node.role_required", sprache=sprache))
     speicher = Speicher(k)
     laufauftraege = Laufauftraege(k)
     knoten = auftraege.knoten_name()

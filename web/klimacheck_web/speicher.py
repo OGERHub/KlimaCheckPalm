@@ -178,7 +178,9 @@ class Speicher:
                 with open(self.k.protokoll, "a", encoding="utf-8") as fh:
                     fh.write(json.dumps(z, ensure_ascii=False, default=str) + "\n")
         except OSError as e:
-            print("Protokoll nicht schreibbar:", e, file=sys.stderr)
+            from . import sprachmodul
+            print(sprachmodul.text("cli.store.log_not_writable", {"error": str(e)}, sprachmodul.kommandozeilensprache()),
+                  file=sys.stderr)
 
     @staticmethod
     def befehl_text(cmd) -> str:

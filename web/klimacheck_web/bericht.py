@@ -406,12 +406,17 @@ def vergleich(job_a: Path, fall_a: str, job_b: Path, fall_b: str) -> list[Path]:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("fall", metavar="FALL", help="Lauf für den Einzelbericht oder Ist-Lauf für den Vergleich")
-    ap.add_argument("--vergleich", metavar="FALL_SOLL", help="Soll-Lauf für den Vergleichsbericht Ist − Soll")
-    ap.add_argument("--jobs", type=Path, help="Jobordner (Vorgabe: KC_JOBS bzw. Ablage)")
-    ap.add_argument("--fassung2", action="store_true",
-                    help="zweite Fassung <fall>_bericht_v2.* neben der ersten (ältere Läufe); FALL 'alle' = alle fertigen")
+    from . import sprachmodul
+    sprache = sprachmodul.argv_sprache(argv)
+
+    def text(key, **params):
+        return sprachmodul.text(f"cli.report.{key}", params, sprache)
+    ap = argparse.ArgumentParser(description=text("description"))
+    ap.add_argument("fall", metavar="FALL", help=text("case"))
+    ap.add_argument("--vergleich", metavar="FALL_SOLL", help=text("comparison"))
+    ap.add_argument("--jobs", type=Path, help=text("jobs"))
+    ap.add_argument("--fassung2", action="store_true", help=text("version2"))
+    ap.add_argument("--sprache", choices=sprachmodul.sprachen(), help=sprachmodul.text("cli.help.language", sprache=sprache))
     a = ap.parse_args(argv)
     if a.jobs is None:
         from klimacheck_core import ablage
@@ -427,16 +432,16 @@ def main(argv=None) -> int:
             try:
                 print(zweite_fassung(a.jobs / f, f, daten))
             except Exception as e:                               # noqa: BLE001
-                print({"fall": f, "status": f"Fehler: {type(e).__name__}: {e}"})
+                print({"fall": f, "status": text("error", error=f"{type(e).__name__}: {e}")})
         return 0
     ja = a.jobs / a.fall
     if not ja.is_dir():
-        raise SystemExit(f"Jobordner fehlt: {ja}")
+        raise SystemExit(text("job_missing", path=str(ja)))
     try:
         if a.vergleich:
             jb = a.jobs / a.vergleich
             if not jb.is_dir():
-                raise SystemExit(f"Jobordner fehlt: {jb}")
+                raise SystemExit(text("job_missing", path=str(jb)))
             dateien = vergleich(ja, a.fall, jb, a.vergleich)
         else:
             dateien = bericht(ja, a.fall)

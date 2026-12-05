@@ -121,7 +121,9 @@ def rans_lauf_fertig(job: Path, fall: str) -> bool:
                 if variablen <= namen and len(nc.dimensions.get("time", ())) > 0:
                     break
         else:
-            print(f"RANS: frische {art}-Ausgabe für {', '.join(sorted(variablen))} fehlt")
+            from . import sprachmodul
+            print(sprachmodul.text("cli.batch.rans_output_missing", {"kind": art, "variables": ", ".join(sorted(variablen))},
+                                   sprachmodul.kommandozeilensprache()))
             return False
     return True
 

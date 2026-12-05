@@ -478,65 +478,58 @@ def antrieb_laden(pfad: str | None) -> SimpleForcing:
 
 
 def _entwurf(argv):
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description=T("cli.case_build.help.description"))
     q = ap.add_mutually_exclusive_group(required=True)
-    q.add_argument("--quelle", help="Legacy-Static-Driver (netCDF)")
-    q.add_argument("--paket", help="Standortpaket-Ordner")
+    q.add_argument("--quelle", help=T("cli.case_build.help.source"))
+    q.add_argument("--paket", help=T("cli.case_build.help.package"))
     ap.add_argument("--jobs", required=True)
-    ap.add_argument("--fall", required=True, help="Fallname, höchstens 80 Zeichen (PALM run_identifier)")
+    ap.add_argument("--fall", required=True, help=T("cli.case_build.help.case"))
     ap.add_argument("--stufe", type=int, default=1, choices=sorted(STUFEN))
-    ap.add_argument("--puffer", type=float, help="Puffer stufenlos: luv FAKTOR · h_max, lee doppelt, seitlich die "
-                    "Hälfte (FAKTOR 5 = Stufe 3); ersetzt --stufe")
+    ap.add_argument("--puffer", type=float, help=T("cli.case_build.help.buffer"))
     ap.add_argument("--kontext", type=float, default=0.0,
-                    help="Umgebung in m um das dynamische Gebiet als echte Gebäude/Flächen mitrechnen "
-                         "(Schatten und Wind der Nachbarn), nur so weit das Paket reicht; nicht ausgewertet")
+                    help=T("cli.case_build.help.context"))
     ap.add_argument("--ohne-transpiration", action="store_true",
-                    help="plant_canopy_transpiration aus (Kronen ohne Verdunstungskühlung)")
-    ap.add_argument("--hmax", type=float, help="h_max über alle Szenarien des Standorts [m]; sonst aus der Szene")
+                    help=T("cli.case_build.help.no_transpiration"))
+    ap.add_argument("--hmax", type=float, help=T("cli.case_build.help.hmax"))
     ap.add_argument("--tag", default="2026-07-20")
-    ap.add_argument("--von", type=int, default=8, help="LES-Beginn, Ortszeit")
-    ap.add_argument("--bis", type=int, default=18, help="LES-Ende, Ortszeit")
-    ap.add_argument("--utc-versatz", type=int, default=2, help="MESZ = 2")
+    ap.add_argument("--von", type=int, default=8, help=T("cli.case_build.help.start"))
+    ap.add_argument("--bis", type=int, default=18, help=T("cli.case_build.help.end"))
+    ap.add_argument("--utc-versatz", type=int, default=2, help=T("cli.case_build.help.utc_offset"))
     ap.add_argument("--sonne-ab", type=float, metavar="GRAD",
-                    help="LES-Fenster = Sonnenhöhe über GRAD (PALM-Sonnenformel), auf volle Stunden gerundet; "
-                         "ersetzt --von/--bis")
+                    help=T("cli.case_build.help.sun_above"))
     ap.add_argument("--ohne-winddamp", action="store_true")
     ap.add_argument("--modus", choices=("les", "oberflaeche", "rans"), default="les",
-                    help="les: Vorlauf + LES im Fenster; oberflaeche: nur Vorlauf bis Fensterende, Ausgabe im Vorlauf")
-    ap.add_argument("--antrieb", help="JSON mit SimpleForcing-Feldern (Meteo-Profil); sonst heißer Tag")
+                    help=T("cli.case_build.help.mode"))
+    ap.add_argument("--antrieb", help=T("cli.case_build.help.forcing"))
     ap.add_argument("--wasser-temperatur", type=float, metavar="GRAD_C",
-                    help="Wassertemperatur der Wasserflächen (°C); sonst aus der Messreihe (Tagesmittel wasser_c) "
-                         "oder dem Meteo-Profil (wasser_t) oder dem Standortwert; sonst Annahme nach Jahreszeit "
-                         "(Winter 4, Frühjahr 9,85, Sommer 19, Herbst 14,43 °C)")
+                    help=T("cli.case_build.help.water"))
     ap.add_argument("--antrieb-reihe", metavar="PROTOKOLL",
-                    help="gemessener Antrieb: <name>_protokoll.json aus antrieb_bauen.py (stündlich T, rH, Wind, "
-                         "Druck, optional Strahlung); LES-Profile aus der Reihe, Strahlung extern; statt --antrieb")
-    ap.add_argument("--szenario", help="Szenario-JSON (Maßnahmenliste, core.szenario); nur mit --paket")
-    ap.add_argument("--zweck", help="Zweck des Laufs, freie Kategorie")
-    ap.add_argument("--lauf-tag", action="append", help="Inhaltliches Tag, mehrfach möglich")
-    ap.add_argument("--kennzeichnung", help="Eingefrorene Laufkennzeichnung aus der Vorbereitung")
+                    help=T("cli.case_build.help.forcing_series"))
+    ap.add_argument("--szenario", help=T("cli.case_build.help.scenario"))
+    ap.add_argument("--zweck", help=T("cli.case_build.help.purpose"))
+    ap.add_argument("--lauf-tag", action="append", help=T("cli.case_build.help.tag"))
+    ap.add_argument("--kennzeichnung", help=T("cli.case_build.help.labels"))
     ap.add_argument("--notiz", action="append", default=[], metavar="SCHLUESSEL=WERT",
-                    help="zusätzlicher Eintrag in <fall>_fall.json (Text), z. B. standort_id=helios; mehrfach")
+                    help=T("cli.case_build.help.note"))
     ap.add_argument("--ensemble", type=int, default=0, metavar="N",
-                    help="PALM ensemble_member_nr (1–99): andere Zufallsfolge der Anfangsstörungen, sonst gleich; "
-                         "0 = PALM-Vorgabe")
+                    help=T("cli.case_build.help.ensemble"))
     ap.add_argument("--minuten", type=float, metavar="M",
-                    help="LES nach M Minuten beenden (end_time), der Treiber deckt weiter --von bis --bis ab")
+                    help=T("cli.case_build.help.minutes"))
     ap.add_argument("--unvollstaendige-baeume-weglassen", action="store_true",
-                    help="Bäume mit fehlenden Maßen auslassen statt abzubrechen (wird in <fall>_fall.json vermerkt)")
-    ap.add_argument("--nur-rezept", action="store_true", help="Nur vollständiges Fallrezept einfrieren, keine PALM-Eingaben bauen")
-    ap.add_argument("--palm-parameter", type=Path, help="Forschungsparameter als geprüfte JSON-Werte")
-    ap.epilog = "Alternativ: --rezept DATEI [--rezept-sha256 HASH] [--nur-rezept]; keine Parameterüberschreibung."
+                    help=T("cli.case_build.help.skip_trees"))
+    ap.add_argument("--nur-rezept", action="store_true", help=T("cli.case_build.help.recipe_only"))
+    ap.add_argument("--palm-parameter", type=Path, help=T("cli.case_build.help.palm_parameters"))
+    ap.epilog = T("cli.case_build.help.epilog")
     from klimacheck_core.fallrezept import VORGABEN
     ap.set_defaults(**{k: v for k, v in VORGABEN.items() if k in {x.dest for x in ap._actions}})
     a = ap.parse_args(argv)
     if a.szenario and not a.paket:
-        ap.error("--szenario nur zusammen mit --paket")
+        ap.error(T("cli.case_build.help.err_scenario"))
     notizen = {}
     for n in a.notiz:
         k, gleich, v = n.partition("=")
         if not gleich or not re.fullmatch(r"[a-z_][a-z0-9_]{0,40}", k):
-            ap.error(f"--notiz {n!r}: SCHLUESSEL=WERT, Schlüssel klein mit _")
+            ap.error(T("cli.case_build.help.err_note", value=repr(n)))
         notizen[k] = v
     from klimacheck_core.fallrezept import cli_werte
     try:
@@ -546,12 +539,12 @@ def _entwurf(argv):
     except (OSError, ValueError) as e:
         ap.error(str(e))
     if a.antrieb and a.antrieb_reihe:
-        ap.error("--antrieb und --antrieb-reihe schließen sich aus")
+        ap.error(T("cli.case_build.help.err_forcing"))
 
     from klimacheck_core.laufkennzeichnung import erstellen, lesen, pruefen
     pruefen(a.zweck, a.lauf_tag)
     if a.kennzeichnung and (a.zweck is not None or a.lauf_tag is not None):
-        ap.error("--kennzeichnung nicht mit --zweck/--lauf-tag kombinieren")
+        ap.error(T("cli.case_build.help.err_labels"))
     kennzeichnung = lesen(json.loads(Path(a.kennzeichnung).read_text(encoding="utf-8"))) if a.kennzeichnung else None
     return a, notizen, kennzeichnung
 
@@ -560,7 +553,7 @@ def main(argv=None) -> dict:
     from klimacheck_core import fallrezept, palm_parameter
     raw = list(sys.argv[1:] if argv is None else argv)
     if any(x.split("=", 1)[0] == "--rezept" for x in raw):
-        ap = argparse.ArgumentParser(description="Fall aus vorgelagertem Rezept bauen")
+        ap = argparse.ArgumentParser(description=T("cli.case_build.help.description_recipe"))
         ap.add_argument("--rezept", required=True)
         ap.add_argument("--rezept-sha256")
         ap.add_argument("--nur-rezept", action="store_true")
@@ -663,7 +656,7 @@ def main(argv=None) -> dict:
                       parameter="rayleigh_height_m")
     faktoren = (a.puffer, 2 * a.puffer, a.puffer / 2) if a.puffer else STUFEN[a.stufe]
     if a.puffer is not None and not 0.25 <= a.puffer <= 10:
-        raise SystemExit("--puffer: 0,25 bis 10 (Vielfache von h_max)")
+        raise SystemExit(T("cli.case_build.help.err_buffer"))
     luv, lee, seite = (k * hm for k in faktoren)
     job = Path(a.jobs).expanduser() / a.fall
     (job / "INPUT").mkdir(parents=True, exist_ok=True)
