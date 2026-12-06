@@ -435,6 +435,37 @@ class Batch(unittest.TestCase):
                 ws._KINDER.pop(fake_pid, None)
         self.assertEqual(ws.status(job)["zustand"], "done")
 
+    def test_lauf_anhalten_und_fortsetzen(self):
+        """Pausieren hält die ganze Sitzung an (SIGSTOP), Fortsetzen lässt sie weiterlaufen; die Reservierung
+        bleibt bestehen, die Pausendauer wird gezählt (Festlegung 06.12.2026)."""
+        import subprocess
+        import time
+
+        def zustand(pid):
+            return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
+        job = self.r / "jobs" / "kc_pause_1"
+        job.mkdir()
+        p = subprocess.Popen(["sleep", "30"], start_new_session=True)
+        self.addCleanup(p.kill)
+        try:
+            ws.status_setzen(job, zustand="running", pid=p.pid, pid_start=ws.rs.prozesskennung(p.pid), kerne=2)
+            st = ws.anhalten(self.sp.k, "kc_pause_1", True)
+            self.assertTrue(st["angehalten"])
+            time.sleep(0.2)
+            self.assertEqual(zustand(p.pid), "T")
+            self.assertEqual(ws.anhalten(self.sp.k, "kc_pause_1", True)["angehalten"], st["angehalten"])  # idempotent
+            st = ws.anhalten(self.sp.k, "kc_pause_1", False)
+            self.assertIsNone(st["angehalten"])
+            self.assertGreaterEqual(st["pausen_s"], 0.0)
+            time.sleep(0.2)
+            self.assertIn(zustand(p.pid), ("S", "R"))
+            self.assertEqual(ws.status(job)["kerne"], 2)                 # Reservierung unverändert
+        finally:
+            p.kill()
+            p.wait()
+        with self.assertRaises(ws.Meldung):
+            ws.anhalten(self.sp.k, "kc_pause_1", True)                     # läuft nicht mehr
+
     def test_warteschlange_gibt_sprache_der_anfrage_an_den_lauf(self):
         """Logs in der Sprache der startenden Person (Festlegung 05.12.2026, Weg 1): einreihen merkt sich die
         Sprache der Webanfrage, _starten setzt KC_SPRACHE für Fallbau, Lauf und Ablage."""

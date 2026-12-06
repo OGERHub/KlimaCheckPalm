@@ -1457,6 +1457,18 @@ class Speicher:
                            befehle=[f"python3 -m klimacheck_web.warteschlange abbrechen {fall}"])
         return self.lauf_status(fall)
 
+    def lauf_anhalten(self, fall: str, angehalten: bool) -> dict:
+        """Laufenden Lauf schlafen legen oder fortsetzen; Kerne und Speicher bleiben reserviert (docs/laufverwaltung.md)."""
+        self.lokaler_auftrag()
+        from . import warteschlange as ws
+        fall = self._fall(fall)
+        with self._sperre:
+            ws.anhalten(self.k, fall, angehalten)
+        self._tempo.pop(fall, None)            # Restzeit nach dem Fortsetzen neu aus dem beobachteten Tempo
+        befehl = "anhalten" if angehalten else "fortsetzen"
+        self.protokolliere(f"lauf_{befehl}", fall=fall, befehle=[f"python3 -m klimacheck_web.warteschlange {befehl} {fall}"])
+        return self.lauf_status(fall)
+
     def _lauf_starten(self, fall: str, *, ressourcen_override: bool = False) -> dict:
         from . import warteschlange as ws
         job = self.k.jobs / self._fall(fall)
@@ -1528,9 +1540,12 @@ class Speicher:
                 log = job / ("fall_bauen.log" if z == "building" else "palmrun.log")
                 if not log.exists():
                     log = job / "pmeteo.log"
-                return {"zustand": "laeuft", "schritt": st.get("schritt"),
+                fortschritt = self._fortschritt(fall) if z == "running" else None
+                if st.get("angehalten") and fortschritt:
+                    fortschritt["rest_h"] = None                 # keine Restzeit, solange der Lauf schläft
+                return {"zustand": "laeuft", "schritt": st.get("schritt"), "angehalten": st.get("angehalten"),
                         "log": log.read_text(errors="replace").splitlines()[-5:] if log.exists() else [],
-                        "fortschritt": self._fortschritt(fall) if z == "running" else None}
+                        "fortschritt": fortschritt}
             if z == "done":
                 self._ende_protokollieren(job, fall, "lauf_fertig")
                 return {"zustand": "fertig"}

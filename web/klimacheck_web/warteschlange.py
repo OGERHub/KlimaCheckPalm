@@ -229,7 +229,7 @@ def abbrechen(k, fall: str) -> None:
         e = eintrag(k, fall)
         if st and st["zustand"] in AKTIV and lebt(st):
             grund = Meldung("msg.run.cancelled_by_hand", "Von Hand abgebrochen")
-            status_setzen(job, zustand="cancelled", message=grund.objekt(), beendet=jetzt())
+            status_setzen(job, zustand="cancelled", message=grund.objekt(), beendet=jetzt(), angehalten=None)
             _sitzung_beenden(st["pid"])
             if e:
                 Path(e["_datei"]).unlink(missing_ok=True)
@@ -240,15 +240,49 @@ def abbrechen(k, fall: str) -> None:
             raise Meldung("msg.run.not_queued_or_running", f"Fall {fall!r} wartet nicht und läuft nicht", case_id=fall)
 
 
-def _sitzung_beenden(pid: int, proc: Path = Path("/proc")) -> None:
-    """SIGTERM an alle Prozesse der Sitzung des Laufprozesses (start_new_session): mpirun setzt die PALM-Ränge in
+def _sitzung_signal(pid: int, sig: int, proc: Path = Path("/proc")) -> None:
+    """Signal an alle Prozesse der Sitzung des Laufprozesses (start_new_session): mpirun setzt die PALM-Ränge in
     eigene Prozessgruppen, ein killpg erreichte sie nicht direkt."""
     for p, _gruppe, sitzung in rs._prozesse(proc):
         if sitzung == pid:
             try:
-                os.kill(int(p.name), signal.SIGTERM)
+                os.kill(int(p.name), sig)
             except ProcessLookupError:
                 pass
+
+
+def _sitzung_beenden(pid: int, proc: Path = Path("/proc")) -> None:
+    """SIGTERM an die ganze Sitzung; danach SIGCONT, damit auch angehaltene Prozesse das Signal erhalten."""
+    _sitzung_signal(pid, signal.SIGTERM, proc)
+    _sitzung_signal(pid, signal.SIGCONT, proc)
+
+
+def anhalten(k, fall: str, angehalten: bool, proc: Path = Path("/proc")) -> dict:
+    """Laufenden Lauf schlafen legen (SIGSTOP an die ganze Sitzung) oder fortsetzen (SIGCONT).
+
+    Alle Prozesse der Sitzung (Laufprozess, palmrun, mpirun, PALM-Ränge) werden gemeinsam angehalten; würden nur
+    einige Ränge angehalten, warteten die übrigen aktiv und belegten die Kerne. Kerne und Arbeitsspeicher bleiben
+    für die Warteschlange reserviert (Festlegung 06.12.2026): der Speicher des angehaltenen Laufs bleibt belegt.
+    Ohne Restart-Ausgabe (-a "d3#") setzt PALM keine Wanduhr-Grenze durch (check_for_restart.f90, local_tremain.f90);
+    die gemessene Laufzeit in MONITORING enthält die Pause."""
+    job = Path(k.jobs) / fall
+    with _warteschlangensperre(k):
+        st = status(job)
+        if not (st and st["zustand"] in AKTIV and lebt(st)):
+            raise Meldung("msg.run.not_running", f"Fall {fall!r} läuft nicht", case_id=fall)
+        if bool(st.get("angehalten")) == angehalten:
+            return st
+        if angehalten:
+            _sitzung_signal(st["pid"], signal.SIGSTOP, proc)
+            st = status_setzen(job, angehalten=jetzt())
+            protokoll(k, fall, "log.queue.suspended", case_id=fall)
+        else:
+            _sitzung_signal(st["pid"], signal.SIGCONT, proc)
+            seit = datetime.fromisoformat(st["angehalten"])
+            pause = max(0.0, (datetime.now(timezone.utc) - seit).total_seconds())
+            st = status_setzen(job, angehalten=None, pausen_s=round(float(st.get("pausen_s") or 0.0) + pause, 1))
+            protokoll(k, fall, "log.queue.continued", case_id=fall)
+        return st
 
 
 def _wartender_eintrag(k, fall: str, alle: list[dict]) -> dict:
@@ -542,7 +576,7 @@ def main(argv=None) -> int:
     T = lambda k: sprachmodul.text(k, sprache=s)        # noqa: E731
     ap = argparse.ArgumentParser(description=T("cli.help.queue"))
     ap.add_argument("befehl", choices=("liste", "protokoll", "abarbeiten", "durchgang", "lauf", "einreihen",
-                                       "entfernen", "abbrechen", "vorn"))
+                                       "entfernen", "abbrechen", "vorn", "anhalten", "fortsetzen"))
     ap.add_argument("fall", nargs="?", help=T("cli.help.case"))
     ap.add_argument("--konfig", type=Path, help=T("cli.help.queue_config"))
     ap.add_argument("-n", type=int, default=30, help=T("cli.help.lines"))
@@ -585,7 +619,9 @@ def main(argv=None) -> int:
     if a.befehl == "lauf":
         return lauf(k, a.fall)
     try:
-        {"einreihen": einreihen, "entfernen": entfernen, "abbrechen": abbrechen, "vorn": nach_vorn}[a.befehl](k, a.fall)
+        {"einreihen": einreihen, "entfernen": entfernen, "abbrechen": abbrechen, "vorn": nach_vorn,
+         "anhalten": lambda k, f: anhalten(k, f, True),
+         "fortsetzen": lambda k, f: anhalten(k, f, False)}[a.befehl](k, a.fall)
     except Meldung as m:                          # Meldung in der gewählten Sprache statt Traceback
         from . import sprachmodul
         print(sprachmodul.meldungstext(m.code, m.params, a.sprache), file=sys.stderr)

@@ -1,6 +1,6 @@
 # Run management: queue, worker, state
 
-<!-- source-sha256: 9d70b94270fef321dd0a333b749e7b4a01104ee031edd5bdad9f8b5b2394d21e -->
+<!-- source-sha256: cad6920be7c513f86d484cac318329038f4b3758028e34b2e631d97732c22d0c -->
 
 English version of the [German page](laufverwaltung.md) dated 1 December 2026. How a simulation run gets from the
 click to the result, where paths and limits come from, and where to look. Code:
@@ -62,7 +62,13 @@ stateDiagram-v2
   running --> failed: PALM or pmeteo aborted
   building --> cancelled: cancel
   running --> cancelled: cancel
+  running --> running: pause / resume
 ```
+
+Paused (6 December 2026): `anhalten` sends `SIGSTOP` to all processes of the run's session (run process, palmrun,
+mpirun, PALM ranks), `fortsetzen` sends `SIGCONT`. The state stays `running` with `angehalten` (time) and
+`pausen_s` (sum of pauses). Cores and memory stay reserved. Without restart output, PALM does not enforce a
+wall-clock limit (`check_for_restart.f90`, `local_tremain.f90`); `abbrechen` also ends paused runs.
 
 The interface shows `queued` as “Waiting in the queue”, `building` as “Preparing”, `running` as “Running”, `done`
 as “Complete”, and `failed` and `cancelled` as “Aborted”.
@@ -86,6 +92,7 @@ In `web/`, with `$PY = ~/dev/klimacheck/.venv/bin/python`. The queue commands ac
 | What happened? | `$PY -m klimacheck_web.warteschlange protokoll [<case>] [-n 50]` |
 | State of a run | `cat $KC_JOBS/<case>/status.json` |
 | Remove, cancel or move up a case | `$PY -m klimacheck_web.warteschlange entfernen\|abbrechen\|vorn <case>` |
+| Pause or resume a running case | `$PY -m klimacheck_web.warteschlange anhalten\|fortsetzen <case>` |
 | Process the queue without the web server | `$PY -m klimacheck_web.warteschlange abarbeiten` |
 | Create a batch (this queues it) | `$PY -m klimacheck_web.batch anlegen batch.json` |
 | Queue an older batch that was never started | `$PY -m klimacheck_web.batch starten <name>` |

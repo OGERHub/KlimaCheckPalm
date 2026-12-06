@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: c25ba12c31afc2aa08035e55f652e71f28e372e48f6d3c5e60104078906cdb16 -->
+<!-- source-sha256: d5ea27ca427488b46a7c6d22ef7c905b7187cc96b901dcb44cc96d8eea6aafcb -->
 
 English edition of the [German manual](../de/anleitung.md) updated 5 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -618,7 +618,10 @@ has no effect on the running simulation.
   The interface displays an error and blocks the start if the executable is missing.
 - **Parallel starts.** You can submit additional simulations. They enter the same queue and run in
   order as soon as cores and memory are available. **Cancel** in the run list removes a queued run from the
-  queue or stops a running one; output written so far is kept.
+  queue or stops a running one; output written so far is kept. **Pause** puts a running case to sleep and
+  **Resume** lets it continue. During the pause, memory and the reservation stay allocated, so no further run
+  starts on these cores. The remaining time is estimated anew after resuming; the run time measured by PALM
+  includes the pause.
 - **Status.** The table shows prepared, waiting in the queue (with the reason), running, complete, aborted or
   output available. A running case shows the progress of the current spin-up or LES phase, local
   model time from `RUN_CONTROL` and an estimate of time remaining after 5 minutes of observing its

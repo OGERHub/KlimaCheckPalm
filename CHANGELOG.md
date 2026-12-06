@@ -8,6 +8,8 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
+- Laufende Simulationen lassen sich pausieren und fortsetzen (Laufliste und `warteschlange anhalten|fortsetzen`);
+  Kerne und Arbeitsspeicher bleiben während der Pause reserviert.
 - Vergleichsbericht zweisprachig und im Browser: `klimacheck_web.bericht <basis> --vergleich <szenario>` schreibt
   **Basislauf − Szenariolauf** (*Base run − Scenario run*) als `.de.html`, `.en.html`, `.json` und `.sha256`
   (ältere Berichte bleiben lesbar). Unter **Simulationen vergleichen** erzeugt und öffnet der Knopf

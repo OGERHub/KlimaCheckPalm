@@ -3614,5 +3614,15 @@
  "comparison_report.checksums_heading": "Prüfsummen",
  "comparison_report.files_of_case": "{count} Dateien von {case_id}",
  "comparison_report.col.file": "Datei",
- "comparison_report.col.sha256": "SHA-256"
+ "comparison_report.col.sha256": "SHA-256",
+ "ui.runs.suspend": "Pausieren",
+ "ui.runs.resume": "Fortsetzen",
+ "ui.runs.suspend_help": "Lauf schlafen legen: rechnet nicht weiter, Arbeitsspeicher und Reservierung bleiben belegt",
+ "ui.runs.resume_help": "Angehaltenen Lauf weiterrechnen lassen",
+ "ui.runs.suspended_since": "angehalten seit {time}",
+ "ui.runs.suspended": "{run} angehalten; Arbeitsspeicher bleibt belegt.",
+ "ui.runs.resumed": "{run} rechnet weiter.",
+ "log.queue.suspended": "{case_id}: Lauf angehalten (Kerne und Arbeitsspeicher bleiben reserviert)",
+ "log.queue.continued": "{case_id}: angehaltener Lauf fortgesetzt",
+ "msg.run.not_running": "Fall {case_id} läuft nicht"
 }

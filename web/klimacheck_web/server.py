@@ -2756,6 +2756,17 @@ def lauf_abbrechen(q: Lauf, request: Request):
     return _fehler(lambda: _statusmeldung(sp.lauf_abbrechen(q.fall), _sprache_aus_cookie(request)))
 
 
+class LaufAnhalten(BaseModel):
+    fall: str
+    angehalten: StrictBool
+
+
+@app.post("/api/lauf/anhalten")
+def lauf_anhalten(q: LaufAnhalten, request: Request):
+    """Laufenden Lauf schlafen legen (angehalten=true) oder fortsetzen; Reservierung bleibt bestehen."""
+    return _fehler(lambda: _statusmeldung(sp.lauf_anhalten(q.fall, q.angehalten), _sprache_aus_cookie(request)))
+
+
 @app.get("/api/lauf")
 def lauf_status(fall: str, request: Request, bau: bool = False):
     def lesen():

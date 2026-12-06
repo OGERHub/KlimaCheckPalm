@@ -70,7 +70,13 @@ stateDiagram-v2
   running --> failed: PALM oder pmeteo abgebrochen
   building --> cancelled: abbrechen
   running --> cancelled: abbrechen
+  running --> running: anhalten / fortsetzen
 ```
+
+Angehalten (06.12.2026): `anhalten` schickt `SIGSTOP` an alle Prozesse der Sitzung des Laufs (Laufprozess, palmrun,
+mpirun, PALM-Ränge), `fortsetzen` `SIGCONT`. Der Zustand bleibt `running` mit `angehalten` (Zeitpunkt) und
+`pausen_s` (Summe der Pausen). Kerne und Arbeitsspeicher bleiben reserviert. Ohne Restart-Ausgabe setzt PALM keine
+Wanduhr-Grenze durch (`check_for_restart.f90`, `local_tremain.f90`); `abbrechen` beendet auch angehaltene Läufe.
 
 Die Oberfläche zeigt `queued` als „wartet“, `building` als „wird vorbereitet“, `running` als „läuft“,
 `done` als „fertig“, `failed` und `cancelled` als „abgebrochen“.
@@ -95,6 +101,7 @@ Englische Fassung dieser Seite: [Run management](laufverwaltung.en.md).
 | Was ist passiert? | `$PY -m klimacheck_web.warteschlange protokoll [<fall>] [-n 50]` |
 | Zustand eines Laufs | `cat $KC_JOBS/<fall>/status.json` |
 | Fall herausnehmen, abbrechen, vorziehen | `$PY -m klimacheck_web.warteschlange entfernen\|abbrechen\|vorn <fall>` |
+| Laufenden Lauf schlafen legen, fortsetzen | `$PY -m klimacheck_web.warteschlange anhalten\|fortsetzen <fall>` |
 | Ohne Webserver abarbeiten | `$PY -m klimacheck_web.warteschlange abarbeiten` |
 | Batch anlegen (heißt: einreihen) | `$PY -m klimacheck_web.batch anlegen batch.json` |
 | Älteren, nie gestarteten Batch einreihen | `$PY -m klimacheck_web.batch starten <name>` |

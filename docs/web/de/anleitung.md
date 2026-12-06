@@ -630,7 +630,10 @@ danach `FERTIG`. Der Lauf läuft weiter, wenn der Browser geschlossen wird.
 - **Parallel starten:** Weitere Simulationen dürfen gestartet werden. Sie kommen in dieselbe
   Warteschlange und rechnen der Reihe nach, sobald Kerne und Arbeitsspeicher reichen. **Abbrechen** in der
   Laufliste nimmt einen wartenden Lauf aus der Warteschlange oder beendet einen laufenden; bereits geschriebene
-  Ausgaben bleiben erhalten.
+  Ausgaben bleiben erhalten. **Pausieren** legt einen laufenden Lauf schlafen, **Fortsetzen** lässt ihn
+  weiterrechnen. Während der Pause bleiben Arbeitsspeicher und Reservierung belegt; es startet kein weiterer
+  Lauf auf diesen Kernen. Die Restzeit wird nach dem Fortsetzen neu geschätzt; die in PALM gemessene Laufzeit
+  enthält die Pause.
 - **Status:** gebaut, wartet in der Warteschlange (mit Grund), läuft (Phase Vorlauf oder LES mit ihrem eigenen Anteil, simulierte Ortszeit aus
   `RUN_CONTROL` und nach 5 min Beobachtung die Restzeit aus dem gemessenen Tempo; der Vorlauf kostet
   nur Minuten, die LES Stunden), fertig, abgebrochen, Ausgabe vorhanden. Die Tabelle aktualisiert sich alle

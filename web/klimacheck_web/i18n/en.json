@@ -3614,5 +3614,15 @@
  "comparison_report.checksums_heading": "Checksums",
  "comparison_report.files_of_case": "{count} files of {case_id}",
  "comparison_report.col.file": "File",
- "comparison_report.col.sha256": "SHA-256"
+ "comparison_report.col.sha256": "SHA-256",
+ "ui.runs.suspend": "Pause",
+ "ui.runs.resume": "Resume",
+ "ui.runs.suspend_help": "Put the run to sleep: it stops computing, memory and the reservation stay allocated",
+ "ui.runs.resume_help": "Let the paused run continue",
+ "ui.runs.suspended_since": "paused since {time}",
+ "ui.runs.suspended": "{run} paused; memory stays allocated.",
+ "ui.runs.resumed": "{run} continues.",
+ "log.queue.suspended": "{case_id}: run paused (cores and memory stay reserved)",
+ "log.queue.continued": "{case_id}: paused run resumed",
+ "msg.run.not_running": "Case {case_id} is not running"
 }
