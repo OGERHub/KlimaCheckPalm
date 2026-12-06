@@ -20,7 +20,7 @@
     46
    ],
    "differenz": 5,
-   "erklaerung": "Wie belastend die Hitze für Menschen ist: Luft, Sonne, warme Flächen, Wind und Feuchte zusammen, als Temperatur ausgedrückt. Ab 26 °C beginnt Hitzestress. 30-Minuten-Mittel, ruhiger als der Momentanwert.",
+   "erklaerung": "Wie belastend die Hitze für Menschen ist: Luft, Sonne, warme Flächen, Wind und Feuchte zusammen, als Temperatur ausgedrückt. Ab 26 °C beginnt Hitzestress. Zeitmittel über das Ausgabeintervall, ruhiger als der Momentanwert.",
    "thema": "utci"
   },
   "bio_utci": {
@@ -42,7 +42,7 @@
     46
    ],
    "differenz": 5,
-   "erklaerung": "Wie belastend die Hitze für Menschen ist: Luft, Sonne, warme Flächen, Wind und Feuchte zusammen, als Temperatur ausgedrückt. Ab 26 °C beginnt Hitzestress. 30-Minuten-Mittel, ruhiger als der Momentanwert. Von PALM berechnet (Wind etwas anders gebildet als bei KlimaCheck).",
+   "erklaerung": "Wie belastend die Hitze für Menschen ist: Luft, Sonne, warme Flächen, Wind und Feuchte zusammen, als Temperatur ausgedrückt. Ab 26 °C beginnt Hitzestress. Zeitmittel über das Ausgabeintervall, ruhiger als der Momentanwert. Von PALM berechnet (Wind etwas anders gebildet als bei KlimaCheck).",
    "thema": "utci"
   },
   "bio_perct": {
@@ -75,7 +75,7 @@
     80
    ],
    "differenz": 20,
-   "erklaerung": "Wie stark Sonne und warme Wände und Böden einen Menschen aufheizen, als Temperatur ausgedrückt. In der Sonne oft 20–30 °C über der Luft, im Schatten nahe der Luft. 30-Minuten-Mittel, ruhiger als der Momentanwert.",
+   "erklaerung": "Wie stark Sonne und warme Wände und Böden einen Menschen aufheizen, als Temperatur ausgedrückt. In der Sonne oft 20–30 °C über der Luft, im Schatten nahe der Luft. Zeitmittel über das Ausgabeintervall, ruhiger als der Momentanwert.",
    "thema": "mrt"
   },
   "sw_dir": {

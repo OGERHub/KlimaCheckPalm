@@ -1,8 +1,8 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 5138a8c9707176af7eba4d16c2c4adcff09ba487d17337ed57d107f0ebe884c3 -->
+<!-- source-sha256: da8aadfa52b9c07982fb0b9156a8bd0f86209d5324151abe02438b54d4d608b2 -->
 
-English edition of the [German manual](../de/anleitung.md) updated 5 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
+English edition of the [German manual](../de/anleitung.md) updated 6 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
 The [LES daily cycle method](../../palm/methode-les-tagesgang.md) explains the scientific basis of the LES setup.
 
@@ -519,7 +519,7 @@ generates the model files. **Start with this recipe** builds them and adds the c
   generator supplies the inflow boundary. Outputs include Θ, wind, surfaces and BIO (T_mrt, UTCI,
   [Fröhlich and Matzarakis 2020](../../literatur/literatur.md#froehlich2020palm)).
 - **Surface mode.** The run consists of spin-up alone, ending at the end of the chosen window.
-  It writes output every 30 minutes. It uses no resolved airflow and requires no dynamic driver or
+  It writes output once per output interval (default 1 h). It uses no resolved airflow and requires no dynamic driver or
   pmeteo. Air is prescribed in cells above surfaces using mean + amplitude · cos(zenith angle), with a
   1 h delay (PALM `time_integration_spinup.f90`). The wind is uniform. PALM skips BIO during spin-up.
   T_mrt comes from the radiation model running during spin-up (`radiation_interaction` in
@@ -631,7 +631,7 @@ has no effect on the running simulation.
   aborted or output available. A running case shows the progress of the current spin-up or LES phase, local
   model time from `RUN_CONTROL` and an estimate of time remaining after 5 minutes of observing its
   pace. Spin-up takes minutes, whereas LES takes hours. The table refreshes every 15 s.
-- **During a run.** PALM writes output every 30 minutes of model time. The times appear in the results
+- **During a run.** PALM writes output once per output interval (default 1 h of model time). The times appear in the results
   view as they become available. Polling updates status while leaving the maps, comparisons, daily
   cycles and selected time in place. Changing simulation, scenario, comparison, tab or time loads
   the matching view. Use **Refresh** to reload the current selection with the latest output.
@@ -846,7 +846,7 @@ Larger areas take longer.
 Select a simulation and move the time slider. **Running and aborted simulations** show a preview.
 During a run PALM writes the XY sections to binary files for each process (`PLOT2D_XY_*`) and
 merges them into NetCDF at the end. The interface assembles the tiles itself
-(`web/klimacheck_web/vorschau.py`), with a snapshot every 30 minutes of model time from the first
+(`web/klimacheck_web/vorschau.py`), with a snapshot per output interval from the first
 LES output. The preview uses the fixed XY planes. This leaves gaps over higher terrain and excludes
 the terrain-following mask. To recover the full NetCDF output of an aborted run, use
 `validation/palm/les_tag/ausgabe_retten.sh <fall>`. The three maps sit side by side in the results
@@ -866,7 +866,7 @@ outside the scale.
 **Selected simulation:** The main maps show UTCI or PT, Tₘᵣₜ and surface temperature,
 subject to the profile's permissions. Expand a group below them, such as **Air** or
 **Energy balance**, to load its maps. Groups stay open when the time or run changes.
-**Mean** selects 30-minute averages or instantaneous values where available.
+**Mean** selects means over the output interval or instantaneous values where available.
 Open **Original PALM fields** to select one field at a time when the run has NetCDF output
 and your profile permits access. The map uses the stored unit and loads the selected field
 for the current output time. The **result map** at the top right shows one quantity large and complete; its list contains every quantity
@@ -949,7 +949,7 @@ profile permission for **Additional PALM outputs** applies at the API as well.
 **Output for new LES cases:** Case building adds `u`, `v`, `w`, `theta`, `q` and their means to
 the existing PALM volume output for the whole model domain. No limiting `nz_do3d` is set, so PALM
 writes all heights through index `nz + 1` by default. The computational grid and physics are
-unchanged. Outputs keep the existing interval, normally 1800 s, with no extra output times. They
+unchanged. Outputs keep the output interval of the case (default 3600 s, 1800 s before 6 December 2026), with no extra output times. They
 include the PALM horizontal buffer. The section display still extracts the core, now across
 its full stored height. The case summary records the setting in `schnittausgabe` as
 `umfang: vollstaendige_rechendomain`, with no artificial height limit. Existing jobs, namelists and
@@ -981,7 +981,7 @@ selected time, and missing time steps are distinguished from missing quantities.
 **Compare simulations:** A is the simulation selected at the top. Choose B in the tab, for example
 to compare LES and surface mode, two weather conditions or two buffers. For each quantity in the
 catalogue, the row shows A, B and A − B at the same local time. A and B use the same colour scale.
-Select the groups and use **Mean** for 30-minute means where available. The table gives mean A,
+Select the groups and use **Mean** for time means where available. The table gives mean A,
 mean B, A − B with its 5th–95th percentiles and, for UTCI, the share of the area under strong heat
 stress (32 °C and above). A note identifies differences between the runs in mode, weather or grid.
 A different scenario name on its own is expected in a baseline-versus-intervention comparison
@@ -1093,12 +1093,12 @@ the marker to choose the nearest available output time. The maps update when you
 For a simulation in progress, the daily cycles grow as new outputs become available, checked every 15 s.
 
 When changing simulation, the slider selects the output nearest 15:00 local time.
-**Means** selects 30-minute means in place of instantaneous values. Values are limited to the core
+**Means** selects means over the output interval in place of instantaneous values. Values are limited to the core
 (courtyard).
 
 | Quantity | Source | Note |
 | --- | --- | --- |
-| Θ at 1.5 m, wind at 1.5 m | Mean output (30 min) | Instantaneous in surface mode |
+| Θ at 1.5 m, wind at 1.5 m | Mean output (output interval) | Instantaneous in surface mode |
 | UTCI (perceived heat map) | Recomputed by KlimaCheck ([Bröde et al. 2012](../../literatur/literatur.md#broede2012), via pythermalcomfort). In LES from Θ, q, T_mrt and the Euclidean wind speed at 1.5 m, converted to 10 m | Same UTCI calculation in both modes. Means only for runs from version 0.4 |
 | T_mrt, PALM-BIO UTCI, perceived temperature PT (not PET) | BIO output, instantaneous | LES only. PALM-BIO adds the absolute component values to obtain wind speed (see [Assessment of the external review](../../external-review-bewertung.md), E1). Displayed for comparison |
 | T_mrt (surface mode) | Radiation model, `rtm_mrt` (3D output) | Instantaneous during spin-up. No value on roofs |
@@ -1110,7 +1110,7 @@ When changing simulation, the slider selects the output nearest 15:00 local time
 | Sunshine duration (h) | From `rtm_rad_inswdir_up` and PALM solar elevation over the simulated window (at most 24 h) | Sum of intervals with solar elevation ≥ 3° and DNI = value / sin(solar elevation) > 120 W/m² ([WMO](../../literatur/literatur.md#wmo_wmdr_sunshine); the 3° limit is an assumption); cumulative in the daily cycle at measurement points. Each output time counts its instantaneous value times the output interval, so each change between sun and shade is uncertain by up to half an interval. In LES only the simulated window (e.g. 9–18 h) is covered, not the whole day |
 
 **Comparison:** The difference is case − comparison at the **same local time**, blue negative and
-red positive. If the comparison lacks a 30-minute mean (surface mode), the maps and daily cycle use
+red positive. If the comparison lacks a time mean (surface mode), the maps and daily cycle use
 its instantaneous value. If the quantity is absent, the daily cycle shows the selected run alone,
 with a note. The interface warns when the cases differ in mode, weather profile or h_max. Then the
 difference reflects these factors as well as the intervention.
@@ -1158,7 +1158,7 @@ output in their stored units. The label identifies how the value is located in s
 | nth grid level above ground (terrain-following) | LES mask output follows terrain. On a 1 m grid, the first level is 0.5 m and the second 1.5 m |
 | At the surface or 2 m/10 m above ground | PALM quantities with `*`, one value per column at the surface (e.g. `tsurf*`) or diagnosed at 2 m or 10 m above it |
 | Instantaneous value | Value at the exact output time, subject to turbulent fluctuations |
-| 30-minute mean | Mean over the 30 minutes preceding the output time, smoother and more suitable for comparisons |
+| Mean over the output interval | Mean over the output interval preceding the output time, smoother and more suitable for comparisons |
 
 Water cells use the water temperature for the case from the measured series, weather profile
 `wasser_t` or site value `wasser_t`. Case building stops if no value is available, so PALM's default

@@ -535,8 +535,8 @@ Fallnamen: `kc_<standort>_<szenario>[_ofl]_<n>`; ein bestehender Ordner wird nie
   PALM-meteo ([Kadasch et al. 2021](../../literatur/literatur.md#kadasch2021)), Turbulenz am
   Einströmrand aus dem synthetischen Turbulenzgenerator. Ergebnisse: Θ, Wind, Oberflächen und
   BIO (T_mrt, UTCI; [Fröhlich und Matzarakis 2020](../../literatur/literatur.md#froehlich2020palm)).
-- **Modus Oberfläche:** nur der Vorlauf, er endet am Fensterende; Ausgabe halbstündlich
-  während des Vorlaufs. Keine aufgelöste Strömung, kein dynamischer Treiber (kein pmeteo).
+- **Modus Oberfläche:** nur der Vorlauf, er endet am Fensterende; Ausgabe je Ausgabeintervall
+  (Vorgabe 1 h) während des Vorlaufs. Keine aufgelöste Strömung, kein dynamischer Treiber (kein pmeteo).
   Die Luft wird nur in den Zellen über Oberflächen vorgegeben, als Mittel + Amplitude ·
   cos(Zenitwinkel), um 1 h verzögert (PALM `time_integration_spinup.f90`); der Wind ist überall
   gleich. BIO rechnet PALM im Vorlauf nicht. T_mrt
@@ -644,7 +644,7 @@ danach `FERTIG`. Der Lauf läuft weiter, wenn der Browser geschlossen wird.
   `RUN_CONTROL` und nach 5 min Beobachtung die Restzeit aus dem gemessenen Tempo; der Vorlauf kostet
   nur Minuten, die LES Stunden), fertig, gesichert, abgebrochen, Ausgabe vorhanden. Die Tabelle aktualisiert sich alle
   15 s.
-- **Während des Laufs:** PALM schreibt die Ausgabe halbstündlich; die Zeitpunkte erscheinen im
+- **Während des Laufs:** PALM schreibt die Ausgabe je Ausgabeintervall (Vorgabe 1 h Modellzeit); die Zeitpunkte erscheinen im
   Ergebnisteil nach und nach. Die Statusabfrage lädt keine Karten, Vergleiche oder Tagesgänge
   erneut und verschiebt die gewählte Uhrzeit nicht. Ein aktiver Wechsel von Simulation,
   Szenario, Vergleich, Reiter oder Uhrzeit lädt die passende Ansicht automatisch.
@@ -897,7 +897,7 @@ LES-Minute); größere Gebiete brauchen entsprechend länger.
 Simulation wählen, Zeitregler schieben. **Laufende und abgebrochene Simulationen** zeigen eine Vorschau:
 PALM schreibt die xy-Schnitte während des Laufs je Prozess in Binärdateien (`PLOT2D_XY_*`) und fügt
 sie erst am Ende zu NetCDF zusammen; die Oberfläche setzt die Teilfelder selbst zusammen
-(`web/klimacheck_web/vorschau.py`), alle 30 min Modellzeit ein Stand, ab der ersten Ausgabe der LES.
+(`web/klimacheck_web/vorschau.py`), je Ausgabeintervall ein Stand, ab der ersten Ausgabe der LES.
 Die Vorschau kennt nur die festen xy-Ebenen (über höherem Gelände ohne Wert), nicht die
 geländefolgende Maske. Ein abgebrochener Lauf lässt sich mit
 `validation/palm/les_tag/ausgabe_retten.sh <fall>` vollständig als NetCDF retten. Rechts stehen drei
@@ -917,7 +917,7 @@ Karte. Die Legende nennt den Anteil der Zellen außerhalb der Skala.
 Oberflächentemperatur, soweit im Profil freigegeben. Darunter lassen sich Gruppen
 wie „Luft“ oder „Energiebilanz“ aufklappen. Erst beim Aufklappen werden ihre Karten
 geladen. Die Auswahl der Gruppen bleibt beim Wechsel von Uhrzeit oder Lauf erhalten.
-„Mittel“ wählt je Größe zwischen 30-Minuten-Mittel und Momentanwert, soweit vorhanden.
+„Mittel“ wählt je Größe zwischen Mittel über das Ausgabeintervall und Momentanwert, soweit vorhanden.
 Unter **PALM-Originalfelder** können freigegebene Felder einzeln gewählt werden,
 sobald der Lauf sie als NetCDF-Ausgabe bereitstellt. Die Karte verwendet die
 gespeicherte Einheit und lädt nur das ausgewählte Feld zur eingestellten Uhrzeit.
@@ -1011,7 +1011,7 @@ Darstellung verborgen; die Profilfreigabe „Weitere PALM-Ausgaben“ gilt auch 
 `u`, `v`, `w`, `theta`, `q` und deren Mittelwerte über die vollständige Rechendomain.
 Es wird kein begrenzendes `nz_do3d` gesetzt: PALM schreibt standardmäßig alle Höhen
 bis zum Index `nz + 1`. Das vollständige Rechengitter und die Physik bleiben unverändert.
-Die Ausgaben behalten das bestehende Intervall, regulär 1800 s, bei; es werden keine
+Die Ausgaben behalten das Ausgabeintervall des Falls bei (Vorgabe 3600 s, bis 06.12.2026 1800 s); es werden keine
 zusätzlichen Zeitschritte ausgegeben. Sie enthalten horizontal auch den PALM-Puffer;
 die Schnittanzeige extrahiert weiterhin nur den Kern, nun über die volle gespeicherte Höhe.
 Die Ausgabevorgabe wird mit `umfang: vollstaendige_rechendomain` und ohne künstliche
@@ -1046,7 +1046,7 @@ nicht auf eine andere Uhrzeit; fehlende Zeitpunkte werden nicht als fehlende Gr�
 
 **Simulationen vergleichen:** A ist die oben gewählte Simulation, B wird im Reiter gewählt (etwa LES gegen
 Oberflächenmodus, zwei Wetterlagen, zwei Puffer). Für alle Größen des Katalogs (Gruppen ankreuzbar; „Mittel“
-wählt 30-min-Mittel, wo es sie gibt) stehen je Zeile A, B und A − B zur gleichen Ortszeit, A und B mit derselben
+wählt Zeitmittel, wo es sie gibt) stehen je Zeile A, B und A − B zur gleichen Ortszeit, A und B mit derselben
 Farbskala. Die Tabelle darüber nennt je Größe Mittel A, Mittel B, A − B mit 5.–95. Perzentil und bei UTCI den
 Flächenanteil mit starker Wärmebelastung (ab 32 °C). Der Hinweis nennt, worin sich die Läufe außer den
 Maßnahmen unterscheiden (Modus, Wetter, Gitter). Ein anderer Szenarioname allein löst keine Warnung aus:
@@ -1150,12 +1150,12 @@ die Karten für diese Zeit. „CSV“ lädt die Werte herunter. Läuft die
 gewählte Simulation noch, wachsen die Tagesgänge mit jeder neuen Ausgabe (alle 15 s geprüft).
 
 Beim Wechsel der Simulation springt der Zeitregler auf die Ausgabe nächst 15 Uhr Ortszeit.
-„Mittelwerte“ wählt die 30-Minuten-Mittel statt der Momentanwerte. Die Werte sind auf den Kern
+„Mittelwerte“ wählt die Mittel über das Ausgabeintervall statt der Momentanwerte. Die Werte sind auf den Kern
 (Hof) beschränkt.
 
 | Größe | Quelle | Bemerkung |
 | --- | --- | --- |
-| Θ 1,5 m, Wind 1,5 m | gemittelte Ausgabe (30 min) | im Oberflächenmodus Momentanwerte |
+| Θ 1,5 m, Wind 1,5 m | gemittelte Ausgabe (Ausgabeintervall) | im Oberflächenmodus Momentanwerte |
 | UTCI (Karte gefühlte Hitze) | von KlimaCheck nachberechnet ([Bröde et al. 2012](../../literatur/literatur.md#broede2012) über pythermalcomfort): LES aus Θ, q, T_mrt und euklidischem Wind in 1,5 m, auf 10 m umgerechnet | beide Modi gleich gerechnet; „Mittelwerte“ nur bei Läufen ab Version 0.4 |
 | T_mrt, UTCI PALM-BIO, gefühlte Temperatur PT (nicht PET) | BIO-Ausgabe, Momentanwerte | nur LES; PALM-BIO bildet den Windbetrag aus der Summe der Komponentenbeträge (siehe [Bewertung der externen Prüfung](../../external-review-bewertung.md), E1), daher nur zum Vergleich |
 | T_mrt (Oberflächenmodus) | Strahlungsmodell, `rtm_mrt` (3D-Ausgabe) | Momentanwert im Vorlauf; Dächer ohne Wert |
@@ -1167,7 +1167,7 @@ Beim Wechsel der Simulation springt der Zeitregler auf die Ausgabe nächst 15 Uh
 | Sonnenstunden (h) | aus `rtm_rad_inswdir_up` und PALM-Sonnenhöhe über das Lauffenster (höchstens 24 h) | Summe der Intervalle mit Sonnenhöhe ≥ 3° und DNI = Wert / sin(Sonnenhöhe) > 120 W/m² ([WMO](../../literatur/literatur.md#wmo_wmdr_sunshine); die 3°-Grenze ist eine Annahme); im Tagesgang an Messpunkten kumulativ. Gezählt wird der Momentanwert je Ausgabezeit mal Ausgabeintervall: Jeder Wechsel Sonne/Schatten ist um bis zu ein halbes Intervall unsicher. In der LES nur das Lauffenster (z. B. 9–18 Uhr), nicht der ganze Tag |
 
 **Vergleich:** Differenz Fall − Vergleich zur **gleichen Ortszeit**, blau negativ, rot positiv.
-Fehlt dem Vergleich das 30-min-Mittel (Oberflächenmodus), nehmen Karten und Tagesgang dort den
+Fehlt dem Vergleich das Zeitmittel (Oberflächenmodus), nehmen Karten und Tagesgang dort den
 Momentanwert; fehlt die Größe ganz, zeigt der Tagesgang die Simulation ohne Vergleich und sagt es.
 Die Oberfläche warnt, wenn Modus, Meteo-Profil oder h_max der beiden Fälle verschieden sind;
 dann enthält die Differenz mehr als die Wirkung der Maßnahmen.
@@ -1214,7 +1214,9 @@ NetCDF-Ausgaben in ihrer gespeicherten Einheit. Die Bezeichnung nennt Lage und Z
 | „n. Gitterebene über Grund (geländefolgend)“ | Maskenausgabe der LES, folgt dem Gelände (1. Ebene = 0,5 m, 2. = 1,5 m bei 1 m Gitter) |
 | „an der Oberfläche bzw. 2 m/10 m über Grund“ | PALM-Größen mit `*`: ein Wert je Säule, an der Oberfläche (z. B. `tsurf*`) oder als Diagnose 2 m bzw. 10 m über ihr |
 | „Momentanwert“ | Wert genau zum Ausgabezeitpunkt (turbulent, unruhig) |
-| „30-min-Mittel“ | Mittel über die 30 Minuten vor dem Ausgabezeitpunkt (ruhiger, für Vergleiche besser) | Wasserflächen haben die
+| „Mittel über das Ausgabeintervall“ | Mittel über das Ausgabeintervall vor dem Ausgabezeitpunkt (ruhiger, für Vergleiche besser) |
+
+Wasserflächen haben die
 Wassertemperatur des Falls (Messreihe, Meteo-Profil `wasser_t` oder Standortwert `wasser_t`; ohne Wert
 bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 

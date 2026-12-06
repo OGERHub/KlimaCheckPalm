@@ -581,7 +581,7 @@ class Ergebnis(unittest.TestCase):
             englisch = ergebnisse.meta(job, "f", sprache="en")
             self.assertEqual(englisch["groessen"]["ta2m"], "Air temperature at 2 m (°C)")
             self.assertEqual(englisch["groessen"]["roh|av|theta_xy|1"],
-                             "theta_xy (K), level 1.5 m above the lowest point – 30-minute mean")
+                             "theta_xy (K), level 1.5 m above the lowest point – mean over the output interval")
             self.assertEqual({k: v for k, v in englisch.items() if k != "groessen"},
                              {k: v for k, v in me.items() if k != "groessen"})
             f, _ = ergebnisse.feld(job, "f", "ta2m", -1)
@@ -1044,7 +1044,7 @@ class Werkzeugliste(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec("fastapi"), "fastapi fehlt")
 class Vergleichsgroesse(unittest.TestCase):
-    """Vergleich mit einem Fall ohne 30-min-Mittel (Oberflächenmodus): Momentanwert statt Abbruch."""
+    """Vergleich mit einem Fall ohne Zeitmittel (Oberflächenmodus): Momentanwert statt Abbruch."""
     def test_entsprechung(self):
         from unittest import mock
         from klimacheck_web import server

@@ -8,6 +8,7 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
+- Ausgabeintervall Vorgabe 1 h (vorher 30 min) für LES und Oberflächenmodus, Zeitmittel über dasselbe Intervall; einstellbar über `output_interval_s`. Texte nennen das Ausgabeintervall statt fester 30 min.
 - Ausgabeumfang je Fall (`output_level`: minimal, standard, all): LES-Fälle speichern nach Stufe standard Strömung und Thermik in 3D, volle Vegetation, Hitzegrößen, Boden und alle Flächen über das Oberflächenmodul; ohne Kronen entfallen die Pflanzengrößen mit Vermerk im Bauprotokoll (`<fall>_fall.json`, Feld `ausgabe`).
 - PALM-Katalog `core/klimacheck_core/palm_katalog.json` (874 Parameter in 31 Namelists, 352 Ausgabegrößen, 53 Oberflächengrößen) aus der PALM-Dokumentationsdatenbank, erzeugt mit `scripts/palm_katalog_erzeugen.py`; Ausgabestufen minimal, Standard, alles mit Beleg jeder Größe ([ADR 0006](docs/adr/0006-palm-konfiguration-und-ausgabekatalog.md)).
 - Kronenwiderstand `canopy_drag_coeff` = 0,15 (PALM-Vorgabe) statt 0,3 ohne Quelle; gilt für neu gebaute Fälle.

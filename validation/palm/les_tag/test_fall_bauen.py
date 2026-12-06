@@ -254,6 +254,16 @@ class Oberflaechenmodus(unittest.TestCase):
             self.assertEqual(vorlage.count("'rtm_rad_inswdir_up'"), 1)
             self.assertEqual(vorlage.count("'t_soil',"), 1)
 
+    def test_ausgabeintervall_vorgabe_eine_stunde(self):
+        """ADR 0006: Vorgabe 1 h für LES-Vorlage und Oberflächenmodus, RANS weiter 300 s."""
+        from klimacheck_core import palm_parameter
+        for name in ("dt_data_output", "dt_data_output_av", "averaging_interval", "dt_dopr", "dt_domask"):
+            self.assertRegex(fb.P3D, rf"\b{name}\s*= 3600\.0,")
+        self.assertEqual(palm_parameter.ausgabe({}, "oberflaeche", 0)[0], 3600)
+        self.assertEqual(palm_parameter.ausgabe({}, "les", 36000)[0], 3600)
+        self.assertEqual(palm_parameter.ausgabe({}, "rans", 36000)[0], 300)
+        self.assertEqual(palm_parameter.FELDER["output_interval_s"]["standard"], 3600)
+
     def test_stufe_minimal_ist_die_oberflaechenvorlage(self):
         """palm_ausgabe minimal entspricht genau der Ausgabeliste von P3D_PROFILE."""
         import re

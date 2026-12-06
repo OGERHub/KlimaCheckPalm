@@ -520,8 +520,8 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
 <div class="rechts">
  <section class="panel kompakt">
   <h2><span data-i18n="ui.panels.results">Ergebnisse</span> <button id="rechtsstandard" type="button" class="klein" style="float:right;font-size:.75rem" data-i18n="ui.panels.reset_order" title="Panels wieder in der Standardreihenfolge anordnen" data-i18n-title="ui.panels.reset_order_title">Standardreihenfolge</button></h2>
-  <div class="row"><label> <span data-i18n="ui.results.control_simulation">Lauf</span> <select id="efall" title="Simulationen mit Ausgabe. Während eines Laufs zeigt die Vorschau den letzten vollständigen Ausgabestand (alle 30 min Modellzeit); die vollständige Ausgabe mit Maske gibt es erst am Ende." data-i18n-title="ui.page.efall_title"></select></label>
-   <label title="30-Minuten-Mittel (ruhiger) oder Momentanwert" data-i18n-title="ui.page.t_30_minuten_mittel_ruhiger_oder"><input id="emittel" type="checkbox" checked> <span data-i18n="ui.results.control_average">Mittel</span> </label>
+  <div class="row"><label> <span data-i18n="ui.results.control_simulation">Lauf</span> <select id="efall" title="Simulationen mit Ausgabe. Während eines Laufs zeigt die Vorschau den letzten vollständigen Ausgabestand (je Ausgabeintervall, Vorgabe 1 h Modellzeit); die vollständige Ausgabe mit Maske gibt es erst am Ende." data-i18n-title="ui.page.efall_title"></select></label>
+   <label title="Zeitmittel über das Ausgabeintervall (ruhiger) oder Momentanwert" data-i18n-title="ui.page.t_zeitmittel_ruhiger_oder"><input id="emittel" type="checkbox" checked> <span data-i18n="ui.results.control_average">Mittel</span> </label>
    <label title="Fest: gleiche Farbskala je Größe für alle Zeiten, Simulationen und Standorte (vergleichbar, Ausreißer wie Wasser stauchen nichts). Aus den Daten: 2.–98. Perzentil dieser Karte." data-i18n-title="ui.page.t_fest_gleiche_farbskala_je_grosse"><span data-i18n="ui.results.control_scale">Skala</span> <select id="eskala"><option value="fest" data-i18n="ui.page.t_fest">fest</option><option value="daten" data-i18n="ui.page.t_aus_den_daten">aus den Daten</option></select></label>
    <button id="ergebnisneu" class="nureinzeln" title="Die gewählte Ansicht mit dem aktuellen Ausgabestand neu laden" data-i18n-title="ui.page.ergebnisneu_title" data-i18n="ui.page.ergebnisneu">Neu laden</button>
    <button id="linkkopieren" title="Kopiert einen Link auf genau diese Ansicht (Standort, Szenario, Simulation, Vergleich, Uhrzeit, Skala). Wer ihn öffnet, sieht dasselbe – sofern die Simulation auf diesem Rechner vorliegt." data-i18n-title="ui.page.linkkopieren_title" data-i18n="ui.page.linkkopieren">Link kopieren</button>
@@ -2540,7 +2540,7 @@ async function ergebnisseLaden(neueAchse){
  for(const k of KK){const g=groesseFuer(k,m);
   if(!g){felder[k]=null;const c=$(KARTEN[k].c);c.getContext('2d').clearRect(0,0,c.width,c.height);$('leg_'+k).innerHTML='';$('skala_'+k).style.background='none';
    $('meld_'+k).textContent=k==='utci'&&$('k1art').value==='pt'?seitentext('ui.results.pt_les_only','PT gibt es nur in LES-Läufen.'):
-    a&&a.status.zustand==='laeuft'&&!Object.keys(m.groessen).length?seitentext('ui.results.first_les_output','Läuft – Karten ab der ersten Ausgabe der LES (alle 30 min Modellzeit), im Vorlauf noch keine.'):
+    a&&a.status.zustand==='laeuft'&&!Object.keys(m.groessen).length?seitentext('ui.results.first_les_output','Läuft – Karten ab der ersten Ausgabe der LES (je Ausgabeintervall, Vorgabe 1 h Modellzeit), im Vorlauf noch keine.'):
     a&&a.modus==='oberflaeche'?seitentext('ui.results.old_surface_output','Fehlt: Fall vor Version 0.3.1 gebaut. Neu rechnen.'):
     seitentext('ui.results.quantity_missing','Diese Größe fehlt in der Ausgabe.');continue}
   await karteLaden(k,fall,g,m)}
@@ -2573,7 +2573,7 @@ function ergebnisInfo(a,b,m){const tit=k=>{const g=groesseFuer(k,m);return g?m.g
  const altSchatten=a&&!m.vorschau&&Object.keys(m.groessen).length&&m.palm_schatten===false&&KCProfil.auswahl('auswertungen','schatten')?`<br><span class="hint">${besc(seitentext('ui.results.old_palm_shade','Direkte Sonne und Sonnenstunden (PALM): nicht ausgegeben, neuer Lauf nötig.'))}</span>`:'';
  $('ergebnisinfo').innerHTML=(a?besc(sim)+': '+fallText(a):'')+(b?'<br>'+besc(vergleich)+': '+fallText(b):'')+anpassungText(a,sim)+anpassungText(b,vergleich)+
   '<br>'+besc(seitentext('ui.results.maps','Karten: '+maps,{maps}))+besc(zeitart)+altSchatten}
-// Größe im Vergleichsfall? Oberflächenläufe haben z. B. keine 30-min-Mittel und kein PALM-BIO
+// Größe im Vergleichsfall? Oberflächenläufe haben z. B. keine Zeitmittel und kein PALM-BIO
 function vergleichsgroesse(m,g){if(m.groessen[g])return g;const v=(m.entsprechungen||{})[g];return v&&m.groessen[v]?v:null}
 async function fehltImVergleich(B,g,m){if(!B)return'';try{const mb=await meta(B),quantity=m.groessen[g]||g;
  return vergleichsgroesse(mb,g)?'':seitentext('ui.comparison.quantity_unavailable',`Vergleich ${B} hat „${quantity}“ nicht (Oberflächenmodus: keine Mittel, kein PALM-BIO)`,{case_id:B,quantity})}catch(e){return''}}

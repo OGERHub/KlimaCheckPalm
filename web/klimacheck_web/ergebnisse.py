@@ -312,7 +312,7 @@ def _vorschau_feld(job: Path, fall: str, v: dict, groesse: str, zeit: int) -> tu
 
 def entsprechung(m: dict, groesse: str) -> str | None:
     """Größe eines Vergleichsfalls (meta m), die zu `groesse` passt: dieselbe, sonst ohne Mittelung (der
-    Oberflächenmodus hat keine 30-min-Mittel, etwa utci_av -> utci); None, wenn es keine gibt."""
+    Oberflächenmodus hat keine Zeitmittel, etwa utci_av -> utci); None, wenn es keine gibt."""
     if groesse in m["groessen"]:
         return groesse
     if groesse.endswith("_av") and groesse[:-3] in m["groessen"]:
@@ -374,7 +374,7 @@ def meta(job: Path, fall: str, *, sprache: str = "de") -> dict:
     return aus
 
 
-# Bezeichnung der Rohausgabe nach Datei: Momentanwert zum Ausgabezeitpunkt oder 30-Minuten-Mittel
+# Bezeichnung der Rohausgabe nach Datei: Momentanwert zum Ausgabezeitpunkt oder Mittel über das Ausgabeintervall
 # (averaging_interval = 1800 s in fall_bauen.py); xy = waagerechte Ebene auf fester Höhe, mask = geländefolgend
 ROH_ARTEN = ("xy", "av", "mask", "mask_av")
 ROH_MITTEL = ("av", "mask_av")
@@ -409,7 +409,7 @@ def _rohliste(job: Path, fall: str, art: str, sprache: str) -> list[tuple[str, s
         return []
     aus = []
     ofl = _oberflaeche(job, fall)
-    zeitart = sprachmodul.text("quantity_raw.mean_30min" if art in ROH_MITTEL else "quantity.variant.instantaneous",
+    zeitart = sprachmodul.text("quantity_raw.mean_output_interval" if art in ROH_MITTEL else "quantity.variant.instantaneous",
                               sprache=sprache)
     with Dataset(d) as nc:
         for name, v in nc.variables.items():

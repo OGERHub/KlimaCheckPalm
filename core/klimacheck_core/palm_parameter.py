@@ -32,7 +32,7 @@ FELDER = {
     'max_timestep_s': _zahl('atmosphere', 's', 0.01, 20, 20, les=True),
     'surface_spinup_h': _zahl('time', 'h', 0, 72, 24),
     'atmosphere_spinup_min': _zahl('time', 'min', 0, 1200, 0, les=True),
-    'output_interval_s': _zahl('time', 's', 30, 7200, 1800),
+    'output_interval_s': _zahl('time', 's', 30, 7200, 3600),     # Vorgabe 1 h (ADR 0006)
     # Ausgabestufe (palm_ausgabe.STUFEN): minimal für Oberfläche und RANS, standard oder all für die LES;
     # Vorgabe je Rechenart (palm_ausgabe.STUFE_VORGABE)
     'output_level': dict(gruppe='time', einheit='', optionen=['minimal', 'standard', 'all'], standard=None,
@@ -102,7 +102,7 @@ def ausgabe(werte, modus, dauer_s):
     verfuegbar = dauer_s - vorlauf
     if verfuegbar <= 0:
         raise _feldfehler('atmosphere_spinup_min')
-    standard = 300 if modus == 'rans' else 1800
+    standard = 300 if modus == 'rans' else 3600
     intervall = werte.get('output_interval_s', min(standard, verfuegbar))
     if intervall > verfuegbar:
         raise _feldfehler('output_interval_s')

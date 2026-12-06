@@ -2903,7 +2903,7 @@ def _nullzeit(fn: str) -> float:
 
 def _entsprechung(fall: str, groesse: str) -> str | None:
     """Größe des Vergleichsfalls, die zu `groesse` passt: dieselbe, sonst ohne Mittelung (der
-    Oberflächenmodus hat keine 30-min-Mittel, etwa utci_av -> utci); None, wenn es keine gibt."""
+    Oberflächenmodus hat keine Zeitmittel, etwa utci_av -> utci); None, wenn es keine gibt."""
     return ergebnisse.entsprechung(ergebnisse.meta(sp.k.jobs / sp._fall(fall), fall), groesse)
 
 

@@ -273,9 +273,9 @@ P3D = """&initialization_parameters
     create_disturbances = .T.,
     dt_run_control      = 60.0,
     dt_dots             = 60.0,
-    dt_data_output      = 1800.0,
-    dt_data_output_av   = 1800.0, averaging_interval = 1800.0, dt_averaging_input = 10.0,
-    dt_dopr             = 1800.0, averaging_interval_pr = 1800.0,
+    dt_data_output      = 3600.0,
+    dt_data_output_av   = 3600.0, averaging_interval = 3600.0, dt_averaging_input = 10.0,
+    dt_dopr             = 3600.0, averaging_interval_pr = 3600.0,
     data_output_pr      = '#u', '#v', 'w', '#theta', '#q', 'e',
     section_xy          = 1, 2,
     data_output         = 'u_xy', 'v_xy', 'w_xy', 'theta_xy', 'q_xy',
@@ -298,7 +298,7 @@ P3D = """&initialization_parameters
     ! und die 2-m/10-m-Diagnosen je Saeule (diagnostic_output_quantities_mod.f90).
     data_output_masks(1,:) = 'u', 'v', 'w', 'theta', 'q', 'u_av', 'v_av', 'w_av', 'theta_av', 'q_av',
     mask_k_over_surface(1,:) = 1, 2,
-    dt_domask           = 1800.0,
+    dt_domask           = 3600.0,
  /
  &nesting_offl_parameters
  /
@@ -758,13 +758,13 @@ def main(argv=None) -> dict:
     schnittausgabe = None
     if p3d:
         p3d, schnittausgabe = les_schnittausgabe(p3d, gitter)
-    if p3d and a.minuten and a.minuten * 60.0 < 1800.0:       # kurze Läufe: Ausgabe und Mittel am Ende
+    if p3d and a.minuten and a.minuten * 60.0 < 3600.0:       # kurze Läufe: Ausgabe und Mittel am Ende
         dt = f"{a.minuten * 60.0:.1f}"
-        for alt_z, neu_z in (("dt_data_output      = 1800.0", f"dt_data_output      = {dt}"),
-                             ("dt_domask           = 1800.0", f"dt_domask           = {dt}"),
-                             ("dt_data_output_av   = 1800.0, averaging_interval = 1800.0",
+        for alt_z, neu_z in (("dt_data_output      = 3600.0", f"dt_data_output      = {dt}"),
+                             ("dt_domask           = 3600.0", f"dt_domask           = {dt}"),
+                             ("dt_data_output_av   = 3600.0, averaging_interval = 3600.0",
                               f"dt_data_output_av   = {dt}, averaging_interval = {dt}"),
-                             ("dt_dopr             = 1800.0, averaging_interval_pr = 1800.0",
+                             ("dt_dopr             = 3600.0, averaging_interval_pr = 3600.0",
                               f"dt_dopr             = {dt}, averaging_interval_pr = {dt}")):
             assert alt_z in p3d, alt_z
             p3d = p3d.replace(alt_z, neu_z)

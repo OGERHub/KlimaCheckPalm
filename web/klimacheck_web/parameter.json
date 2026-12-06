@@ -185,7 +185,7 @@
   },
   "emittel": {
    "text_key": "field.results.averages_enabled",
-   "kurz": "30-Minuten-Mittel statt Momentanwerte zeigen.",
+   "kurz": "Zeitmittel über das Ausgabeintervall statt Momentanwerte zeigen.",
    "text": "Momentanwerte einzelner Zellen sind durch Turbulenz unruhig; für Aussagen Flächenmittel und gemittelte Größen verwenden.",
    "quelle": "anleitung.md#10-ergebnisse",
    "titel": "Mittelwerte"
