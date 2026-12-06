@@ -31,6 +31,23 @@ FAELLE = {
 }
 
 
+# In welchen Arbeitsabläufen der Weboberfläche ein Standardfall wählbar ist (web: entdecken, unterricht,
+# wissenschaft). Der Wald verlangt Bodenfeuchte-Schichtwerte aus dem PALM-Expertenmodus, deshalb nur Forschung.
+ABLAEUFE = {"school_lab": ("unterricht", "wissenschaft"), "urban_adaptation": ("unterricht", "wissenschaft"),
+            "forest_stand": ("wissenschaft",), "expert": ("wissenschaft",)}
+
+
+def formular() -> dict:
+    """Standardfälle für das Fallformular: Rechenart, Abläufe, Vorgaben und Pflichtangaben."""
+    return {code: {"modus": f["modus"], "ablaeufe": list(ABLAEUFE[code]), "palm": dict(f["palm"]),
+                   "pflicht": list(f["pflicht"])} for code, f in FAELLE.items()}
+
+
+def nur_standardfall(werte: dict | None, ablauf: str) -> bool:
+    """True, wenn die PALM-Parameter nur einen im Ablauf wählbaren Standardfall enthalten."""
+    return bool(werte) and set(werte) == {"standard_case"} and ablauf in ABLAEUFE.get(werte["standard_case"], ())
+
+
 def anwenden(werte: dict, modus: str) -> dict:
     """PALM-Parameter mit den Vorgaben des gewählten Standardfalls; ohne standard_case unverändert."""
     code = werte.get("standard_case")

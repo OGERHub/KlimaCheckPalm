@@ -8,6 +8,7 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
+- Standardfall im Simulationsassistenten unter **Rechenart** (Schülerlabor und Klimaanpassung Stadt auch im Unterricht, Wald und Experte in der Forschung); der Einzelbericht nennt die feste Bodenfeuchte der Kronentranspiration und fehlende Pflanzengrößen als Grenzen. Anleitung de/en: Abschnitt „Standardfall und Ausgabeumfang“.
 - Standardfälle im Fallrezept (`standard_case`): Schülerlabor (Oberfläche, minimal), Klimaanpassung Stadt und Bestandsklima Wald (LES, volle Physik, standard), Experte; der Wald verlangt Bodenfeuchte-Startwerte und Kronen. Auswahl in der Weboberfläche folgt.
 - Ausgabeintervall Vorgabe 1 h (vorher 30 min) für LES und Oberflächenmodus, Zeitmittel über dasselbe Intervall; einstellbar über `output_interval_s`. Texte nennen das Ausgabeintervall statt fester 30 min.
 - Ausgabeumfang je Fall (`output_level`: minimal, standard, all): LES-Fälle speichern nach Stufe standard Strömung und Thermik in 3D, volle Vegetation, Hitzegrößen, Boden und alle Flächen über das Oberflächenmodul; ohne Kronen entfallen die Pflanzengrößen mit Vermerk im Bauprotokoll (`<fall>_fall.json`, Feld `ausgabe`).

@@ -334,7 +334,8 @@ class RunReport(Record):
     created_at_utc: AwareDatetime
     run: Run
     metrics: Metrics
-    limitations: list[Literal["surface_mode_relative_only", "metrics_core_area_output_height"]]
+    limitations: list[Literal["surface_mode_relative_only", "metrics_core_area_output_height",
+                              "pcm_transpiration_fixed_soil_moisture", "plant_canopy_outputs_omitted"]]
     run_sheet: RunSheet | None = None
 
     @model_validator(mode="after")
@@ -816,6 +817,12 @@ def collect(sources: JobSources, case_id: str, report_version: int) -> RunReport
     limitations = ["metrics_core_area_output_height"]
     if run.case.mode == "surface":
         limitations.append("surface_mode_relative_only")
+    # ADR 0006: PALM rechnet die Kronentranspiration mit fester Bodenfeuchte; ohne Kronen fehlen die pcm_*-Ausgaben
+    build = json.loads((sources.job / f"{case_id}_fall.json").read_text(encoding="utf-8"))
+    if build.get("pcm_aktiv") and build.get("transpiration", True):
+        limitations.append("pcm_transpiration_fixed_soil_moisture")
+    if (build.get("ausgabe") or {}).get("ausgelassen"):
+        limitations.append("plant_canopy_outputs_omitted")
     return RunReport(
         schema_version=SCHEMA_VERSION, report_version=report_version, created_at_utc=datetime.now(timezone.utc), run=run,
         metrics=read_metrics(sources, run), limitations=limitations, run_sheet=collect_sheet(sources, run),

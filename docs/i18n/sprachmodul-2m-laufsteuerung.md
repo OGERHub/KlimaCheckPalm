@@ -83,3 +83,31 @@ PALM-Parameter `standard_case` (`school_lab`, `urban_adaptation`, `forest_stand`
 | `msg.case_recipe.standard_case_invalid` | Standardfall {standard_case} gibt es nicht oder passt nicht zur Rechenart {mode}. | Standard case {standard_case} does not exist or does not match the simulation mode {mode}. | |
 | `msg.case_recipe.standard_case_requires` | Standardfall {standard_case} verlangt den PALM-Parameter {parameter}. | Standard case {standard_case} requires the PALM parameter {parameter}. | |
 | `msg.case_build.standard_case_requires_canopy` | Standardfall {standard_case} braucht Bäume mit Kronen; der statische Treiber enthält keine. | Standard case {standard_case} needs trees with crowns; the static driver contains none. | |
+
+## Nachtrag 07.12.2026: Standardfall im Fallformular
+
+Auswahl „Standardfall“ unter Rechenart (`static/fallformular.js`); Schülerlabor und Klimaanpassung Stadt auch im Unterricht, Wald und Experte nur in der Forschung. Englisch maschinell übersetzt.
+
+| Schlüssel | Deutsch | Englisch (maschinell) | OK? |
+|---|---|---|---|
+| `ui.case_form.standard_case` | Standardfall | Standard case | |
+| `ui.case_form.standard_case.none` | Kein Standardfall (Einstellungen selbst wählen) | No standard case (choose settings yourself) | |
+| `ui.case_form.standard_case.help` | Ein Standardfall stellt Rechenart, Ausgabeumfang und Ausgabeintervall passend zur Fragestellung ein. Eigene Werte im PALM-Expertenmodus gehen vor. Nach dem Bau stehen alle Vorgaben im Fallrezept. | A standard case sets the simulation mode, output scope and output interval to suit the question. Your own values in PALM expert mode take precedence. After the build, all defaults are recorded in the case recipe. | |
+| `ui.case_form.standard_case.school_lab.title` | Schülerlabor | School lab | |
+| `ui.case_form.standard_case.school_lab.text` | Oberflächenrechnung: Oberflächentemperaturen, Strahlung und gefühlte Hitze im Tagesgang. Kleine Ausgabe (minimal), stündlich. | Surface calculation: surface temperatures, radiation and perceived heat over the day. Small output (minimal), hourly. | |
+| `ui.case_form.standard_case.urban_adaptation.title` | Klimaanpassung Stadt | Urban climate adaptation | |
+| `ui.case_form.standard_case.urban_adaptation.text` | LES mit voller Physik: Strömung, Strahlung, Gebäude, Boden und Bäume. Speichert die Stadtklima-Auswahl (standard), stündlich. Für Schulhöfe und Straßenräume. | LES with full physics: airflow, radiation, buildings, soil and trees. Stores the urban climate selection (standard), hourly. For schoolyards and street spaces. | |
+| `ui.case_form.standard_case.forest_stand.title` | Bestandsklima Wald | Forest stand climate | |
+| `ui.case_form.standard_case.forest_stand.text` | LES mit voller Physik für Waldbestände; speichert die Auswahl standard, stündlich. Verlangt Bäume mit Kronen und die gemessene Bodenfeuchte als acht Schichtwerte im PALM-Expertenmodus. PALM rechnet die Transpiration der Kronen mit fester Bodenfeuchte. | LES with full physics for forest stands; stores the standard selection, hourly. Requires trees with crowns and the measured soil moisture as eight layer values in PALM expert mode. PALM computes crown transpiration with a fixed soil moisture. | |
+| `ui.case_form.standard_case.expert.title` | Experte | Expert | |
+| `ui.case_form.standard_case.expert.text` | Keine Vorgaben: alle Einstellungen im PALM-Expertenmodus. | No defaults: all settings in PALM expert mode. | |
+
+## Nachtrag 07.12.2026: Einzelbericht und Standardfall
+
+Grenzen im Einzelbericht (`report_data.py`, `run_report.py`) und Beschriftung des Parameters `standard_case`. Englisch maschinell übersetzt.
+
+| Schlüssel | Deutsch | Englisch (maschinell) | OK? |
+|---|---|---|---|
+| `report.limitation.pcm_transpiration_fixed_soil_moisture` | PALM rechnet die Transpiration der Baumkronen mit fester Bodenfeuchte (0,4 m³/m³); die Bodenfeuchte des Landoberflächenmodells wirkt nur auf Boden, Kraut und Streu, nicht auf die Kronen. | PALM computes crown transpiration with a fixed soil moisture (0.4 m³/m³); the soil moisture of the land surface model affects only soil, herbs and litter, not the crowns. | |
+| `report.limitation.plant_canopy_outputs_omitted` | Der Fall enthält keine Baumkronen; die Ausgaben des Pflanzenmodells (pcm_*) fehlen. | The case contains no tree crowns; the plant canopy model outputs (pcm_*) are missing. | |
+| `ui.palm.parameter.standard_case` | Standardfall | Standard case | |

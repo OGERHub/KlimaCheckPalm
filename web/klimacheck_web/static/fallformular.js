@@ -321,7 +321,9 @@ globalThis.KCFallformular=(()=>{
   const panels={},tabs={},controls={},weatherControls={};let modus=ctx.experte?'wissenschaft':ctx.ablauf||'unterricht',wetterDirty=false,wetterOriginal={},vorEntdecken=null;
   const ablaufVorgabe=ctx.profil?.admin?'wahl':ctx.profil?.profil.darstellung.ablauf||'wahl';
   const expertenansicht=()=>ctx.erweitert?.()&&meta.palm_bearbeiten;
-  const expertenrezept=d?.rezept.rechnung.modus==='rans'||Object.keys(d?.rezept.rechnung.palm||{}).length>0;
+  // Expertenrezept: RANS oder PALM-Parameter über den Standardfall und seine Vorgaben hinaus
+  const rezeptPalm=d?.rezept.rechnung.palm||{},rezeptFall=meta.standardfaelle?.[rezeptPalm.standard_case]?.palm||{};
+  const expertenrezept=d?.rezept.rechnung.modus==='rans'||Object.entries(rezeptPalm).some(([k,v])=>k!=='standard_case'&&rezeptFall[k]!==v);
   if(ablaufVorgabe!=='wahl')modus=ablaufVorgabe;
   const status=el('p','', 'ff-status');status.setAttribute('role','status');
   const summary=el('div'),choice=el('div',undefined,'ff-karten'),details=[];
@@ -407,6 +409,20 @@ globalThis.KCFallformular=(()=>{
   const basis=el('div',undefined,'ff-felder'),extra=el('details'),ex=el('div',undefined,'ff-felder');extra.append(el('summary',(globalThis.kcD??String)('Weitere Recheneinstellungen')),ex);details.push(extra);panels.rechnung.append(basis,extra);
   const auswahl=el('fieldset'),auswahlTitel=el('legend'),auswahlText=el('p'),auswahlUmfang=el('p',undefined,'hint');
   auswahl.append(auswahlTitel);panels.rechnung.prepend(auswahl);
+  // Standardfall (ADR 0006): Vorgabe auf dem vollen PALM-Katalog, setzt die Rechenart; Auswahl je Ablauf
+  const fallwahl=el('select'),fallRahmen=feldRahmen(fallwahl,'ff-standardfall'),fallHinweis=el('p',undefined,'hint');
+  fallRahmen.rahmen.append(fallwahl,fallHinweis,fallRahmen.inhalt);auswahl.append(fallRahmen.rahmen);
+  let fallStart=(r.palm||{}).standard_case||'';
+  function standardfallZeigen(){
+   const faelle=meta.standardfaelle||{},alt=fallwahl.value||fallStart,modell=controls.modus.lesen();fallStart='';
+   const codes=Object.keys(faelle).filter(c=>faelle[c].ablaeufe.includes(modus)&&(!faelle[c].modus||[...controls.modus.input.options].some(o=>o.value===faelle[c].modus)));
+   fallwahl.replaceChildren(new Option(U('ui.case_form.standard_case.none','Kein Standardfall (Einstellungen selbst wählen)'),''),...codes.map(c=>new Option(U('ui.case_form.standard_case.'+c+'.title',c),c)));
+   fallwahl.value=codes.includes(alt)&&(!faelle[alt].modus||faelle[alt].modus===modell)?alt:'';
+   fallwahl.disabled=!meta.veraenderbar.includes('modus');fallRahmen.rahmen.hidden=!codes.length;
+   fallRahmen.beschriften(U('ui.case_form.standard_case','Standardfall'),[T('ui.case_form.standard_case.help')]);
+   fallHinweis.textContent=fallwahl.value?T('ui.case_form.standard_case.'+fallwahl.value+'.text'):'';
+  }
+  fallwahl.addEventListener('change',()=>{const f=meta.standardfaelle?.[fallwahl.value];if(f?.modus&&controls.modus.lesen()!==f.modus)controls.modus.setzen(f.modus);rechenartZeigen()});
   const primary=['tag','sonne_ab','von','bis','wasser_temperatur'];for(const [key,schema] of Object.entries(FELDER)){
    const fest=!meta.veraenderbar.includes(key)||(d?.rezept.eingaben.antrieb_reihe&&['tag','wind_min'].includes(key));controls[key]=feld(key==='modus'?auswahl:primary.includes(key)?basis:ex,key,feldschema(key,schema,cfg),r[key],fest);
   }
@@ -427,6 +443,7 @@ globalThis.KCFallformular=(()=>{
    for(const key of ['ensemble','winddamp'])controls[key].hilfe.rahmen.hidden=rans;
    auswahlUmfang.textContent=T('ui.palm.mode.scope');auswahlUmfang.hidden=modus!=='wissenschaft'||!ctx.erweitert?.();
    palm.aktualisieren(ctx.erweitert?.()?modus:null,modell);
+   standardfallZeigen();
   }
   controls.modus.input.addEventListener('change',rechenartZeigen);
   beschriften(controls,cfg);for(const c of Object.values(controls))c.input.addEventListener('input',()=>c.input.setCustomValidity(''));
@@ -462,7 +479,7 @@ globalThis.KCFallformular=(()=>{
    if(panels.pruefen.hidden){tab('pruefen');return}feldpruefung(controls);feldpruefung(weatherControls);const invalid=form.querySelector(':invalid');if(invalid){const panel=invalid.closest('[role="tabpanel"]');if(panel)tab(panel.id.replace('ff-panel-',''));let parent=invalid.parentElement;while(parent&&parent!==panel){if(parent.tagName==='DETAILS')parent.open=true;parent=parent.parentElement}invalid.reportValidity();return}
    save.disabled=true;status.textContent=(globalThis.kcD??String)('Prüfe und speichere das Fallrezept …');
    try{const rechnung=lesen(),a=weather.value,body={standort:sid,szenario:sz.value,rechnung,ablauf:modus,zweck:zweck.value.trim()||null,tags:tags.value.trim()?tags.value.split(',').map(s=>s.trim()).filter(Boolean):null};
-    const parameter=palm.lesen();if(Object.keys(parameter).length)rechnung.palm=parameter;
+    const parameter=palm.lesen();if(fallwahl.value&&!fallwahl.disabled)parameter.standard_case=fallwahl.value;if(Object.keys(parameter).length)rechnung.palm=parameter;
     if(d){body.fall=d.fall;body.sha256=d.sha256}else{body.antrieb=a.startsWith('reihe:')?null:a;body.antrieb_reihe=a.startsWith('reihe:')?a.slice(6):null}
     if(wetterDirty)body.wetter={...wetterOriginal,...Object.fromEntries(Object.entries(weatherControls).map(([k,v])=>[k,v.lesen()]))};
     const result=await ctx.post('/api/fall/formular',body);await ctx.gespeichert(result);dialog.close();dialog.remove();

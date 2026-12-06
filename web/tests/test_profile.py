@@ -709,6 +709,21 @@ class ProfilAPI(unittest.TestCase):
         self.assertEqual(code, 200, rezept)
         self.assertEqual(rezept["palm_eingaben"], werte)
 
+    def test_standardfall_im_unterricht(self):
+        """Ein Standardfall allein ist im Unterricht wählbar; der Wald und weitere Parameter nur in der Forschung."""
+        self.schule()
+        code, _, meta = self.api("GET", "/api/fall/formular", admin=True)
+        self.assertEqual(meta["standardfaelle"]["forest_stand"]["ablaeufe"], ["wissenschaft"])
+        q = {"standort": "hof", "szenario": "ist", "ablauf": "unterricht",
+             "rechnung": {"modus": "oberflaeche", "palm": {"standard_case": "school_lab"}}}
+        code, _, bericht = self.api("POST", "/api/fall/formular", q, admin=True)
+        self.assertEqual(code, 200, bericht)
+        self.assertEqual(bericht["rezept"]["rechnung"]["palm"],
+                         {"standard_case": "school_lab", "output_level": "minimal", "output_interval_s": 3600})
+        wald = {**q, "rechnung": {"modus": "les", "palm": {"standard_case": "forest_stand", "soil_moisture": [0.3] * 8}}}
+        self.assertEqual(self.api("POST", "/api/fall/formular", wald, admin=True)[0], 403)
+        self.assertEqual(self.api("POST", "/api/fall/formular", {**wald, "ablauf": "wissenschaft"}, admin=True)[0], 200)
+
     def test_rans_nur_aus_forschungsformular_und_bau_desselben_rezepts(self):
         from klimacheck_core.standort import schreibe_paket
 

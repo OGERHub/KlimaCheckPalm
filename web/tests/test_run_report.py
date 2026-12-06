@@ -185,6 +185,21 @@ class SingleRunReport(unittest.TestCase):
                     run_report.create_report(self.job, "demo", self.output)
         self.assertFalse(self.output.exists())
 
+    def test_plant_canopy_limitations(self):
+        """ADR 0006: fixed soil moisture of crown transpiration and omitted pcm_* outputs appear as limitations."""
+        self.prepare()
+        record = json.loads(self.build_record.read_text())
+        record.update(pcm_aktiv=True, transpiration=True)
+        self.build_record.write_text(json.dumps(record))
+        report = self.read_report(run_report.create_report(self.job, "demo", self.output))
+        self.assertIn("pcm_transpiration_fixed_soil_moisture", report.limitations)
+        self.assertNotIn("plant_canopy_outputs_omitted", report.limitations)
+        record.update(pcm_aktiv=False, ausgabe={"stufe": "standard", "ausgelassen": [{"groesse": "pcm_lad"}]})
+        self.build_record.write_text(json.dumps(record))
+        report = self.read_report(run_report.create_report(self.job, "demo", self.root / "reports2"))
+        self.assertEqual(report.limitations[-1], "plant_canopy_outputs_omitted")
+        self.assertNotIn("pcm_transpiration_fixed_soil_moisture", report.limitations)
+
     def test_schema_is_current_and_requires_version(self):
         schema = WEB.parent / "spec/run-report.schema.json"
         self.assertEqual(json.loads(schema.read_text()), report_data.RunReport.model_json_schema())

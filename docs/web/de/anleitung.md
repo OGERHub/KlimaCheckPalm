@@ -589,6 +589,32 @@ Im Jobordner liegen danach `INPUT/<fall>_static`, `INPUT/<fall>_p3d`, `<fall>.ya
 Gitter, Puffern, Vegetationsbericht), `<fall>_antrieb.json`, bei Szenarien
 `<fall>_szenario.json` und `fall_bauen.log`.
 
+### Standardfall und Ausgabeumfang
+
+Unter **Rechenart** wählst du einen **Standardfall**. Er stellt Rechenart, Ausgabeumfang und
+Ausgabeintervall passend zur Fragestellung ein ([ADR 0006](../../adr/0006-palm-konfiguration-und-ausgabekatalog.md)):
+
+| Standardfall | Rechenart | Ausgabe | Wählbar | Besonderheit |
+| --- | --- | --- | --- | --- |
+| Schülerlabor | Oberfläche | minimal, stündlich | Unterricht, Forschung | keine |
+| Klimaanpassung Stadt | LES, volle Physik | standard, stündlich | Unterricht, Forschung | Pflanzenmodell nur, wenn der Standort Kronen hat |
+| Bestandsklima Wald | LES, volle Physik | standard, stündlich | Forschung | Bodenfeuchte als acht Schichtwerte im PALM-Expertenmodus (Pflicht); ohne Kronen bricht der Fallbau ab |
+| Experte | frei | frei | Forschung | alle Einstellungen im PALM-Expertenmodus |
+
+„Volle Physik“ heißt: Offline-Nesting mit Turbulenzgenerator, Strahlung mit Reflexionen,
+Land- und Stadtoberfläche, Pflanzenmodell mit Transpiration und Biometeorologie; ohne
+Wolkenphysik und Regen. Eigene Werte im PALM-Expertenmodus gehen den Vorgaben vor; nach dem Bau
+stehen alle Werte im Fallrezept.
+
+Der **Ausgabeumfang** (`output_level`) legt fest, was PALM speichert:
+**minimal** (Oberflächenmodus und RANS) speichert Oberflächen, 2-m- und 10-m-Werte,
+Strahlungstemperatur und Schatten. **standard** (LES) speichert zusätzlich Strömung und Thermik
+in 3D, die volle Vegetation, Hitzegrößen, den Boden und jede Boden-, Dach- und Wandfläche über
+das Oberflächenmodul. **all** (LES) speichert alles, was PALM mit der Modellkonfiguration ausgeben
+kann, mit deutlich mehr Speicher. Ohne Kronen entfallen die Größen des Pflanzenmodells; das
+steht im Bauprotokoll und im Einzelbericht. Der Einzelbericht nennt außerdem, dass PALM die
+Transpiration der Kronen mit fester Bodenfeuchte rechnet ([Eigene Physik](../../palm/eigene-physik.md), Abschnitt 7).
+
 ### PALM-Parameter für Forschungsläufe
 
 Setze oben **Erweitert** und dann das Häkchen **PALM-Expertenmodus

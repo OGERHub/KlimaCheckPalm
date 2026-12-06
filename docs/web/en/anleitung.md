@@ -1,8 +1,8 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: da8aadfa52b9c07982fb0b9156a8bd0f86209d5324151abe02438b54d4d608b2 -->
+<!-- source-sha256: ad9a2542b12850515acaff3bf8a502fc0c441d8fb1458302e71484cdb117ec87 -->
 
-English edition of the [German manual](../de/anleitung.md) updated 6 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
+English edition of the [German manual](../de/anleitung.md) updated 7 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
 The [LES daily cycle method](../../palm/methode-les-tagesgang.md) explains the scientific basis of the LES setup.
 
@@ -570,6 +570,31 @@ generates the model files. **Start with this recipe** builds them and adds the c
 The resulting job directory contains `INPUT/<fall>_static`, `INPUT/<fall>_p3d`, `<fall>.yaml` (LES only),
 `<fall>_kern.npy`, `<fall>_fall.json` (summary with weather profile, mode, grid, buffers and vegetation report),
 `<fall>_antrieb.json`, `<fall>_szenario.json` for scenarios, and `fall_bauen.log`.
+
+### Standard case and output scope
+
+Under **Calculation mode**, choose a **standard case**. It sets the calculation mode, output scope
+and output interval to suit the question ([ADR 0006](../../adr/0006-palm-konfiguration-und-ausgabekatalog.md)):
+
+| Standard case | Mode | Output | Available in | Notes |
+| --- | --- | --- | --- | --- |
+| School lab | Surface | minimal, hourly | Teaching, Research | none |
+| Urban climate adaptation | LES, full physics | standard, hourly | Teaching, Research | Plant canopy model only if the site has crowns |
+| Forest stand climate | LES, full physics | standard, hourly | Research | Soil moisture as eight layer values in PALM expert mode (required); the case build stops without crowns |
+| Expert | free | free | Research | All settings in PALM expert mode |
+
+“Full physics” means offline nesting with the turbulence generator, radiation with reflections,
+land and urban surfaces, the plant canopy model with transpiration, and biometeorology, without
+cloud physics or rain. Your own values in PALM expert mode take precedence over the defaults. After
+the build, all values are recorded in the case recipe.
+
+The **output scope** (`output_level`) sets what PALM stores. **minimal** (surface mode and RANS)
+stores surfaces, 2 m and 10 m values, radiant temperature and shade. **standard** (LES) also stores
+3D flow and thermodynamics, full vegetation, heat quantities, the soil, and every ground, roof and
+wall surface through the surface output module. **all** (LES) stores everything PALM can output
+for the model configuration and needs considerably more storage. Without crowns, the plant canopy
+outputs are omitted; the build record and the run report say so. The run report also states that
+PALM computes crown transpiration with a fixed soil moisture ([Own physics](../../palm/eigene-physik.md), section 7).
 
 ### PALM parameters for research runs
 

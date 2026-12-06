@@ -1445,7 +1445,9 @@
       "items": {
         "enum": [
           "surface_mode_relative_only",
-          "metrics_core_area_output_height"
+          "metrics_core_area_output_height",
+          "pcm_transpiration_fixed_soil_moisture",
+          "plant_canopy_outputs_omitted"
         ],
         "type": "string"
       },

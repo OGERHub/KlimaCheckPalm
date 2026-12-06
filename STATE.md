@@ -3,8 +3,17 @@
 ## PALM-Konfiguration und Ausgabekatalog (06.12.2026)
 
 Zweig `feat/palm-konfiguration` nach [ADR 0006](docs/adr/0006-palm-konfiguration-und-ausgabekatalog.md); Inventar
-[Wo KlimaCheck selbst Physik macht](docs/palm/eigene-physik.md); `canopy_drag_coeff` 0,15. Nächster Schritt:
-Parameter- und Ausgabekatalog aus den PALM-YAMLs mit den Stufen minimal, Standard, alles.
+[Wo KlimaCheck selbst Physik macht](docs/palm/eigene-physik.md); `canopy_drag_coeff` 0,15.
+
+Erledigt (06./07.12.2026): PALM-Katalog `core/klimacheck_core/palm_katalog.json` aus der PALM-Dokumentationsdatenbank
+(`scripts/palm_katalog_erzeugen.py`); Ausgabestufen minimal, standard, all mit Beleg je Größe
+(`palm_ausgabe.py`), im Fallbau aufgelöst (`output_level`, Auslassungen im Bauprotokoll); Ausgabeintervall
+Vorgabe 1 h; Standardfälle `school_lab`, `urban_adaptation`, `forest_stand`, `expert`
+(`standardfaelle.py`), wählbar im Simulationsassistenten; Einzelbericht mit Grenzen zum Pflanzenmodell.
+
+Offen in dieser Reihenfolge: Ausgabetest an einem Fall mit Bäumen (Rechenzeit); Materialdatenbank als einzige
+Quelle der Materialwerte; Kernschnitt, Komprimierung und Manifest; Leser über das Manifest; Tickliste im
+Expertenmodus und eigene Namelists; VAPOR-Export.
 
 Offene Aufgaben Ergebnisanzeige (Befund HumF, `kc_humf_ist_1`, 06.12.2026; Gebäude in Modell und Rechnung
 zellgenau gleich, 2771 Zellen):

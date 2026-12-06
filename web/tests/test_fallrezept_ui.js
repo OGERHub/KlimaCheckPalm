@@ -163,7 +163,7 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
  assert.deepEqual(modi('unterricht',true),['oberflaeche','les']);
  assert.deepEqual(modi('entdecken',true),['oberflaeche']);
  const panel=el('section');
- const model={palm_bearbeiten:true,palm_parameter:{
+ const model={palm_bearbeiten:true,standardfaelle:{"school_lab":{"modus":"oberflaeche","ablaeufe":["unterricht","wissenschaft"],"palm":{"output_level":"minimal","output_interval_s":3600},"pflicht":[]},"urban_adaptation":{"modus":"les","ablaeufe":["unterricht","wissenschaft"],"palm":{"output_level":"standard","output_interval_s":3600},"pflicht":[]},"forest_stand":{"modus":"les","ablaeufe":["wissenschaft"],"palm":{"output_level":"standard","output_interval_s":3600},"pflicht":["soil_moisture"]},"expert":{"modus":null,"ablaeufe":["wissenschaft"],"palm":{},"pflicht":[]}},palm_parameter:{
   dz_m:{gruppe:'grid',einheit:'m',min:.5,max:5,standard:1,typ:'number'},
   max_timestep_s:{gruppe:'atmosphere',einheit:'s',min:.01,max:20,standard:20,typ:'number',les:true}}};
  const felder=formular.palmFelder(panel,model,{});
@@ -262,5 +262,18 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   assert.equal(requests[0].daten.ablauf,'wissenschaft');
   assert.equal(requests[0].daten.rechnung.modus,'rans');
   assert.equal(requests[0].daten.rechnung.ensemble,0);
+  /* Standardfall: im Unterricht Schülerlabor und Stadt, setzt die Rechenart, nur standard_case im Rezept. */
+  erweitert=false;
+  const schule=await formular.oeffnen({...optionen,ablauf:'unterricht'});
+  const wahl=schule.querySelector('#ff-standardfall');
+  assert.deepEqual(Array.from(wahl.options,o=>o.value),['','school_lab','urban_adaptation']);
+  wahl.value='school_lab';wahl.dispatchEvent({type:'change'});
+  assert.equal(schule.querySelector('#ff-feld-modus').value,'oberflaeche');
+  schule.querySelector('#ff-tab-pruefen').click();
+  await schule.querySelector('form').onsubmit({preventDefault(){}});
+  assert.equal(requests.length,2);
+  assert.deepEqual(JSON.parse(JSON.stringify(requests[1].daten.rechnung.palm)),{standard_case:'school_lab'});
+  assert.equal(requests[1].daten.rechnung.modus,'oberflaeche');
+  console.log('Fallformular: Standardfall im Unterricht gewählt und gespeichert');
  })().catch(e=>{console.error(e);process.exitCode=1});
 }

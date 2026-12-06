@@ -2421,6 +2421,7 @@ def rezept_liste(standort: str):
 def fallformular():
     from klimacheck_core.antrieb import JAHRESZEIT, WASSER_JAHRESZEIT_C
     from klimacheck_core.fallrezept import VORGABEN
+    from klimacheck_core import standardfaelle
     from klimacheck_core.palm_parameter import BODENTIEFEN_M, FELDER
     p = profile.AKTUELL.get()
     werte = profile.rechenwerte(p) if p is not None else profile.RECHNUNG
@@ -2429,6 +2430,7 @@ def fallformular():
                 veraenderbar=list(VORGABEN) if frei is None else frei,
                 wetter_bearbeiten=profile.hat(p,"wetter_bearbeiten"),rechnen=profile.hat(p,"rechnen"),
                 palm_parameter=FELDER, palm_bodentiefen_m=BODENTIEFEN_M, palm_bearbeiten=palm_bearbeiten(p),
+                standardfaelle=standardfaelle.formular(),
                 wasser_annahme_c={m: WASSER_JAHRESZEIT_C[j] for m, j in JAHRESZEIT.items()})
 
 
@@ -2469,7 +2471,10 @@ def formular_speichern(q: RezeptFormular):
         r = rechnung(q.rechnung)
         if r["modus"] == "rans" and (ablauf != "wissenschaft" or not palm_bearbeiten(p)):
             raise profile.Verbotenmeldung("msg.case_recipe.rans_research_only", "RANS über den Expertenmodus vorbereiten")
-        if r.get("palm") and (ablauf != "wissenschaft" or not palm_bearbeiten(p)):
+        # Ein Standardfall allein ist auch im Unterricht wählbar (standardfaelle.ABLAEUFE); weitere PALM-Parameter nicht
+        from klimacheck_core.standardfaelle import nur_standardfall
+        if r.get("palm") and not nur_standardfall(q.rechnung.get("palm"), ablauf) and (
+                ablauf != "wissenschaft" or not palm_bearbeiten(p)):
             raise profile.Verbotenmeldung("msg.case_recipe.palm_research_only", "PALM-Parameter benötigen den Forschungsablauf")
         if ablauf == "entdecken" and (r["modus"] != "oberflaeche" or r["ensemble"] or r["minuten"] is not None):
             raise Meldung("msg.case_recipe.explore_surface_mode_only", "Entdecken verwendet ausschließlich die Oberflächenrechnung")
