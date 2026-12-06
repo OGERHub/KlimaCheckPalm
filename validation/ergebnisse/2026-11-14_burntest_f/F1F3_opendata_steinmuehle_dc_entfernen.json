@@ -1,0 +1,74 @@
+{
+ "faelle": {
+  "ist": "kc_opendata_steinmuehle_ist_1",
+  "v1": "kc_opendata_steinmuehle_dc_entfernen_1",
+  "v2": "kc_opendata_steinmuehle_dc_entfernen_2"
+ },
+ "f3": {
+  "building_id": "gleich",
+  "building_type": "gleich",
+  "buildings_2d": "gleich",
+  "lad": "gleich",
+  "pavement_type": "gleich",
+  "soil_type": "gleich",
+  "surface_fraction": "gleich",
+  "vegetation_pars": "gleich",
+  "vegetation_type": "gleich",
+  "water_type": "gleich",
+  "zt": "gleich"
+ },
+ "f3_p3d": "gleich",
+ "f1": {
+  "buildings_2d": {
+   "geaendert": 0,
+   "ausserhalb_kern": 0,
+   "ausserhalb_massnahmen": 0
+  },
+  "building_type": {
+   "geaendert": 0,
+   "ausserhalb_kern": 0,
+   "ausserhalb_massnahmen": 0
+  },
+  "pavement_type": {
+   "geaendert": 0,
+   "ausserhalb_kern": 0,
+   "ausserhalb_massnahmen": 0
+  },
+  "vegetation_type": {
+   "geaendert": 0,
+   "ausserhalb_kern": 0,
+   "ausserhalb_massnahmen": 0
+  },
+  "soil_type": {
+   "geaendert": 0,
+   "ausserhalb_kern": 0,
+   "ausserhalb_massnahmen": 0
+  },
+  "water_type": {
+   "geaendert": 0,
+   "ausserhalb_kern": 0,
+   "ausserhalb_massnahmen": 0
+  },
+  "surface_fraction": {
+   "geaendert": 0,
+   "ausserhalb_kern": 0,
+   "ausserhalb_massnahmen": 0
+  },
+  "vegetation_pars": {
+   "geaendert": 0,
+   "ausserhalb_kern": 0,
+   "ausserhalb_massnahmen": 0
+  }
+ },
+ "lad": {
+  "spalten_geaendert": 52,
+  "ausserhalb_kern": 0,
+  "schichten": [
+   2,
+   13
+  ],
+  "baeume_geaendert": true
+ },
+ "massnahmenzellen": 0,
+ "bestanden": true
+}
