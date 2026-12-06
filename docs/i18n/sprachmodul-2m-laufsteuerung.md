@@ -48,3 +48,12 @@ Wandzeit); „Anhalten und sichern“ beendet einen Lauf nach einer Sicherung un
 | `cli.palm_parts.resume` | ab der letzten Sicherung fortsetzen | continue from the last save point | |
 | `cli.palm_parts.minutes` | Abstand der Sicherungspunkte in Minuten (Vorgabe KC_SICHERUNG_MIN oder 60) | Interval between save points in minutes (default KC_SICHERUNG_MIN or 60) | |
 | `msg.run.save_not_possible` | Lauf wurde ohne Sicherungspunkte gestartet; Sichern nicht möglich | Run was started without save points; it cannot be saved | |
+
+## Nachtrag 06.12.2026: Ausgabeumfang (ADR 0006)
+
+Fallrezept-Parameter `output_level` im PALM-Expertenmodus (Stufen minimal, standard, all). Code: `core/klimacheck_core/palm_parameter.py`, `palm_ausgabe.py`. Englisch maschinell übersetzt.
+
+| Schlüssel | Deutsch | Englisch (maschinell) | OK? |
+|---|---|---|---|
+| `ui.palm.parameter.output_level` | Ausgabeumfang | Output scope | |
+| `ui.palm.parameter_help.output_level` | Welche PALM-Größen gespeichert werden. minimal: Oberflächen, 2-m- und 10-m-Werte, Strahlungstemperatur und Schatten (Oberflächenmodus und RANS). standard: Stadtklima mit Strömung in 3D, voller Vegetation, Hitze und Mensch, Boden und allen Boden-, Dach- und Wandflächen (LES). all: alles, was PALM in diesem Fall ausgeben kann (LES, deutlich mehr Speicher). | Which PALM quantities are stored. minimal: surfaces, 2 m and 10 m values, radiant temperature and shade (surface mode and RANS). standard: urban climate with 3D flow, full vegetation, heat and people, soil, and all ground, roof and wall surfaces (LES). all: everything PALM can output for this case (LES, considerably more storage). | |

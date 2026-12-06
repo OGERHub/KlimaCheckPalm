@@ -7,7 +7,7 @@ Drei Stufen:
             in den Kronen), Hitze und Mensch (mittlere Strahlungstemperatur, Biometeorologie), voller Boden
             (t_soil, m_soil, Landoberflächenflüsse) und alle Boden-, Dach- und Wandflächen über das
             Oberflächenmodul (surface_data_output).
-  alles     LES, zusätzlich alles, was PALM 25.10.1 mit dieser Modellkonfiguration ausgeben kann: alle
+  all       („alles“) LES, zusätzlich alles, was PALM 25.10.1 mit dieser Modellkonfiguration ausgeben kann: alle
             Flussprodukte, RTM- und USM-Größen je Richtung und Wandschicht als 3D-Felder, weitere Diagnosen.
 Ausgabeintervall Vorgabe 1 h.
 
@@ -87,10 +87,11 @@ MINIMAL_XY = ("theta", "q", "u", "v", "tsurf*", "shf*", "qsws*", "rad_net*", "gh
               "theta_2m*", "ta_2m*", "qv_2m*", "wspeed_10m*")
 MINIMAL_3D = ("rtm_mrt", "rtm_rad_inswdir_up", "t_soil")
 
-AUSWAHLEN = ("minimal", "standard", "alles")
+AUSWAHLEN = ("minimal", "standard", "all")
 # Welche Stufen je Rechenart zulässig sind (ADR 0006: minimal nur für Oberflächenläufe; RANS rechnet wie bisher
 # mit der Ausgabe des Oberflächenmodus).
-STUFEN = {"oberflaeche": ("minimal",), "rans": ("minimal",), "les": ("standard", "alles")}
+STUFEN = {"oberflaeche": ("minimal",), "rans": ("minimal",), "les": ("standard", "all")}
+STUFE_VORGABE = {"oberflaeche": "minimal", "rans": "minimal", "les": "standard"}
 INTERVALL_VORGABE_S = 3600.0
 
 # Größen, die PALM annimmt, die aber in der Dokumentationsdatenbank (output_quantities.yml) fehlen:
@@ -159,7 +160,7 @@ def auswahl(name: str = "standard", *, pflanzen: bool = True) -> dict[str, list[
     d3 = [*ATMOSPHAERE, *FLUSSPRODUKTE_STANDARD, *BODEN, *(VEGETATION if pflanzen else ()), *STRAHLUNG_KRONEN,
           *HITZE, *SCHATTEN]
     xy = [*(f"{g}_xy" for g in SCHNITT_LUFT), *(f"{g}_xy" for g in OBERFLAECHE_XY)]
-    if name == "alles":
+    if name == "all":
         d3 += [*FLUSSPRODUKTE_ALLES, *DIAGNOSE_ALLES,
                *(f"{g}{r}" for g in (*RTM_RICHTUNG, *USM_RICHTUNG) for r in RICHTUNGEN
                  if f"{g}{r}" not in SCHATTEN),
@@ -168,7 +169,7 @@ def auswahl(name: str = "standard", *, pflanzen: bool = True) -> dict[str, list[
     return {"3d": list(dict.fromkeys(d3)), "xy": list(dict.fromkeys(xy)), "flaechen": list(FLAECHEN)}
 
 
-# PALM nimmt höchstens 500 Einträge in data_output (modules.f90 Z. 609, DIMENSION(500)). „alles“ mit Zeitmitteln
+# PALM nimmt höchstens 500 Einträge in data_output (modules.f90 Z. 609, DIMENSION(500)). „all“ mit Zeitmitteln
 # für jede Größe wären 540; die Richtungsfelder (RTM, USM) erhalten deshalb nur Momentanwerte. Ihre Flüsse stehen
 # im Oberflächenmodul auch als Zeitmittel.
 DATA_OUTPUT_MAX = 500
@@ -224,3 +225,52 @@ def namelist_flaechen(a: dict[str, list[str]], intervall_s: float, mittel: bool 
             + f"    averaging_interval_surf = {intervall_s:.1f},\n"
             + "    to_netcdf           = .T.,\n"
             + "    to_vtk              = .F.,\n /\n")
+
+
+def aufloesen(stufe: str | None, modus: str, *, pflanzen: bool) -> tuple[dict[str, list[str]], dict]:
+    """Ausgabeauswahl eines Falls und Bericht für das Bauprotokoll (Stufe, Zahl der Einträge, Auslassungen).
+
+    stufe None: Vorgabe der Rechenart. pflanzen: aktives Pflanzenmodell (Kronenzellen im statischen Treiber)."""
+    stufe = stufe or STUFE_VORGABE[modus]
+    if stufe not in STUFEN.get(modus, ()):
+        raise ValueError(f"Ausgabestufe {stufe!r} gibt es für {modus!r} nicht")
+    a = auswahl(stufe, pflanzen=pflanzen)
+    mittel = modus == "les"
+    ausgelassen = []
+    if not pflanzen and stufe != "minimal":
+        ausgelassen += [{"groesse": g, "grund": "no_plant_canopy"} for g in VEGETATION]
+    bericht = {"stufe": stufe, "data_output": len(data_output(a, mittel)), "flaechen": len(a["flaechen"]),
+               "zeitmittel": mittel, "ausgelassen": ausgelassen,
+               "katalog": katalog()["quelle"]["palm_version"]}
+    return a, bericht
+
+
+def p3d_setzen(text: str, a: dict[str, list[str]], intervall_s: float, mittel: bool = True) -> str:
+    """data_output der Namelist durch die Auswahl ersetzen, Oberflächenmodul anhängen, MRT-Ebene setzen.
+
+    Andere Ausgaben (Masken, Profile) bleiben. rtm_mrt* verlangt mrt_nlevels > 0 (RAD0006); die Ebene ist
+    dieselbe wie im Oberflächenmodus (1,1 m über Grund, wie bio_init)."""
+    zeilen, aus, im_block, gefunden = text.splitlines(), [], False, 0
+    for z in zeilen:
+        if re.match(r"^\s*data_output\s*=", z):
+            im_block, gefunden = True, gefunden + 1
+            aus.append(namelist_data_output(a, mittel))
+            continue
+        if im_block:
+            if re.match(r"^\s*'", z):                     # Fortsetzungszeile der alten Liste
+                continue
+            im_block = False
+        aus.append(z)
+    if gefunden != 1:
+        raise ValueError(f"data_output {gefunden}-mal in der Namelist")
+    t = "\n".join(aus) + "\n"
+    t = re.sub(r"\n &surface_data_output_parameters\n.*?\n /\n", "\n", t, flags=re.S)
+    if any(g.startswith("rtm_mrt") for g in a["3d"]) and "mrt_nlevels" not in t:
+        dz = float(re.search(r"\bdz\s*=\s*([0-9.]+)", t).group(1))
+        if t.count(" &radiation_parameters\n") != 1:
+            raise ValueError("&radiation_parameters fehlt oder ist doppelt")
+        t = t.replace(" &radiation_parameters\n", " &radiation_parameters\n    mrt_nlevels          = 1,\n"
+                      f"    mrt_minlevel         = {int(1.099 / dz)},\n    mrt_include_sw       = .T.,\n", 1)
+    if a["flaechen"]:
+        t = t.rstrip("\n") + "\n" + namelist_flaechen(a, intervall_s, mittel)
+    return t

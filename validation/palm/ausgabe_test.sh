@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Welche PALM-Ausgaben nimmt PALM mit unserer LES-Konfiguration an, und wie groß werden sie? Kurzer LES-Fall
 # (Vorgabe 2 LES-Minuten, Ausgabe alle 60 s) mit dem Ausgabekatalog core/klimacheck_core/palm_ausgabe.py
-# (Auswahl standard oder alles). Weist PALM eine Größe ab, wird sie mit der PALM-Meldung notiert, entfernt und
+# (Stufe standard oder all). Weist PALM eine Größe ab, wird sie mit der PALM-Meldung notiert, entfernt und
 # neu gestartet (ausgabe_test.py). Ergebnis: angenommene und abgelehnte Größen, Größe jeder Ausgabedatei und
 # Speicher je Größe.
 #
-#   bash validation/palm/ausgabe_test.sh [projekt] [standard|alles]      # Vorgabe humf standard, 4 Prozesse
-#   KERNE=4 MINUTEN=2 VORLAUF_H=1 bash validation/palm/ausgabe_test.sh humf alles
+#   bash validation/palm/ausgabe_test.sh [projekt] [standard|all]      # Vorgabe humf standard, 4 Prozesse
+#   KERNE=4 MINUTEN=2 VORLAUF_H=1 bash validation/palm/ausgabe_test.sh humf all
 #
 # Ergebnis: $KC_PALM_ARBEIT/AUSGABETEST/<fall>.txt. Rechnet neben anderen Läufen (nicht über die Warteschlange).
 set -euo pipefail

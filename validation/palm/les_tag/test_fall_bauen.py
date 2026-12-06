@@ -71,8 +71,17 @@ class PaketStatic(unittest.TestCase):
                                      "palm_meteo" if modus == "les" else "namelist")
                     kern = np.load(job / f"{modus}_kern.npy")
                     self.assertEqual(kern.sum() * f["dx_m"] ** 2, 30 * 40)
+                    # Ausgabe nach Stufe (ADR 0006): LES standard mit Oberflächenmodul und Kronengrößen
+                    stufe = "standard" if modus == "les" else "minimal"
+                    self.assertEqual(f["ausgabe"]["stufe"], stufe)
+                    self.assertEqual(werk["time"]["output_level"]["wert"], stufe)
+                    self.assertEqual(text.count("&surface_data_output_parameters"), 1 if modus == "les" else 0)
+                    self.assertEqual(text.count("mrt_nlevels"), 1)
                     if modus == "les":
                         self.assertRegex(text, r"\bskip_time_data_output\s*= 900,")
+                        self.assertIn("'pcm_transpirationrate', 'pcm_transpirationrate_av'", text)
+                        self.assertIn("data_output_masks(1,:)", text)
+                        self.assertRegex(text, r"\bdt_dosurf\s*= 900\.0,")
                         self.assertRegex(text, r"\baveraging_interval\s*= 10,")
                         self.assertRegex(text, r"\baveraging_interval_pr\s*= 10,")
                         self.assertRegex(text, r"\bdt_averaging_input\s*= 5\.0,")
@@ -244,6 +253,14 @@ class Oberflaechenmodus(unittest.TestCase):
         for vorlage in (fb.P3D, fb.P3D_PROFILE):
             self.assertEqual(vorlage.count("'rtm_rad_inswdir_up'"), 1)
             self.assertEqual(vorlage.count("'t_soil',"), 1)
+
+    def test_stufe_minimal_ist_die_oberflaechenvorlage(self):
+        """palm_ausgabe minimal entspricht genau der Ausgabeliste von P3D_PROFILE."""
+        import re
+        from klimacheck_core import palm_ausgabe as pa
+        block = re.search(r"data_output\s*=(.*?)\n\s*!", fb.P3D_PROFILE, re.S).group(1)
+        self.assertEqual(sorted(re.findall(r"'([^']+)'", block)),
+                         sorted(pa.data_output(pa.auswahl("minimal"), mittel=False)))
 
     def test_ohne_krone_kein_pcm(self):
         """Externe Prüfung E9: ohne LAD > 0 bricht PALM mit PCM0013 ab, also Block entfernen."""

@@ -33,6 +33,10 @@ FELDER = {
     'surface_spinup_h': _zahl('time', 'h', 0, 72, 24),
     'atmosphere_spinup_min': _zahl('time', 'min', 0, 1200, 0, les=True),
     'output_interval_s': _zahl('time', 's', 30, 7200, 1800),
+    # Ausgabestufe (palm_ausgabe.STUFEN): minimal für Oberfläche und RANS, standard oder all für die LES;
+    # Vorgabe je Rechenart (palm_ausgabe.STUFE_VORGABE)
+    'output_level': dict(gruppe='time', einheit='', optionen=['minimal', 'standard', 'all'], standard=None,
+                         les=False, typ='choice'),
     'averaging_interval_s': _zahl('time', 's', 1, 7200, None, les=True),
     'radiation_interval_s': _zahl('surface', 's', 10, 600, 60),
     'surface_reflections': dict(gruppe='surface', einheit='', standard=True, les=False, typ='boolean'),
@@ -83,6 +87,10 @@ def pruefen(werte, modus):
         raise _feldfehler('dz_max_m')
     if modus == 'oberflaeche' and werte.get('surface_spinup_h', 24) == 0:
         raise _feldfehler('surface_spinup_h')
+    if 'output_level' in werte:
+        from .palm_ausgabe import STUFEN
+        if werte['output_level'] not in STUFEN[modus]:
+            raise _feldfehler('output_level')
     return dict(werte)
 
 
@@ -241,6 +249,8 @@ def eingabeuebersicht(fall, namelist_text, meteo_text=None):
     les = fall['modus'] == 'les'
     nml_eintrag('time', 'surface_spinup_h', 'spinup_time', faktor=1 / 3600)
     nml_eintrag('time', 'output_interval_s', 'dt_data_output')
+    if fall.get('ausgabe'):
+        eintrag('time', 'output_level', fall['ausgabe']['stufe'], 'case_build')
     if fall['modus'] != 'oberflaeche':
         nml_eintrag('time', 'run_duration_s', 'end_time', einheit='s')
     if fall['modus'] == 'rans':

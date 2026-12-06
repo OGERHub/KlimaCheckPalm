@@ -17,25 +17,7 @@ VERSUCHE = 60
 
 
 def p3d_setzen(p3d: Path, a: dict, intervall: float) -> None:
-    t = p3d.read_text(encoding="utf-8")
-    zeilen, aus, im_block = t.splitlines(), [], False
-    for z in zeilen:
-        if re.match(r"^\s*data_output\s*=", z):
-            im_block = True
-            aus.append(pa.namelist_data_output(a))
-            continue
-        if im_block:
-            if re.match(r"^\s*'", z):                 # Fortsetzungszeile der alten Liste
-                continue
-            im_block = False
-        aus.append(z)
-    t = "\n".join(aus) + "\n"
-    t = re.sub(r"\n &surface_data_output_parameters\n.*?\n /\n", "\n", t, flags=re.S)
-    if "mrt_nlevels" not in t:                       # rtm_mrt* braucht mrt_nlevels > 0 (RAD0006)
-        dz = float(re.search(r"\bdz\s*=\s*([0-9.]+)", t).group(1))
-        t = t.replace(" &radiation_parameters\n", " &radiation_parameters\n    mrt_nlevels          = 1,\n"
-                      f"    mrt_minlevel         = {int(1.099 / dz)},\n    mrt_include_sw       = .T.,\n", 1)
-    p3d.write_text(t.rstrip("\n") + "\n" + pa.namelist_flaechen(a, intervall), encoding="utf-8")
+    p3d.write_text(pa.p3d_setzen(p3d.read_text(encoding="utf-8"), a, intervall), encoding="utf-8")
 
 
 def abgelehnt(log: str, a: dict) -> tuple[set[str], str] | None:
