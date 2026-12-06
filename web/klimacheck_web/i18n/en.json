@@ -3653,5 +3653,6 @@
  "cli.palm_parts.palmrun": "palmrun with path",
  "cli.palm_parts.options": "palmrun options of the case; -a is set per part",
  "cli.palm_parts.resume": "continue from the last save point",
- "cli.palm_parts.minutes": "Interval between save points in minutes (default KC_SICHERUNG_MIN or 60)"
+ "cli.palm_parts.minutes": "Interval between save points in minutes (default KC_SICHERUNG_MIN or 60)",
+ "msg.run.save_not_possible": "Run was started without save points; it cannot be saved"
 }

@@ -313,6 +313,9 @@ def sichern(k, fall: str, proc: Path = Path("/proc")) -> dict:
         fj = job / f"{fall}_fall.json"
         if not fj.exists() or json.loads(fj.read_text(encoding="utf-8")).get("modus") != "les":
             raise Meldung("msg.run.save_les_only", "Sichern ist nur für LES-Läufe möglich", case_id=fall)
+        if st.get("teile") is not True:              # vor dem 06.12.2026 gestartet: ohne Restart-Ausgabe
+            raise Meldung("msg.run.save_not_possible",
+                          "Lauf wurde ohne Sicherungspunkte gestartet; Sichern nicht möglich", case_id=fall)
         (job / palmteile.SICHERN).touch()
         if st.get("angehalten"):
             _sitzung_signal(st["pid"], signal.SIGCONT, proc)
@@ -537,7 +540,7 @@ def lauf(k, fall: str) -> int:
                               lauf_block(fall, job, fk.palm_arbeit, fk.palmrun_optionen, fk.pmeteo_venv, pmeteo,
                                          palmrun=fk.palmrun, fortsetzen=fortsetzen), encoding="utf-8")
             schritt = "palm_resume" if fortsetzen else "pmeteo_palm" if pmeteo else "palm"
-            status_setzen(job, zustand="running", schritt=schritt, sichern_angefordert=None)
+            status_setzen(job, zustand="running", schritt=schritt, sichern_angefordert=None, teile=None)
             for b in lauf_befehle(fall, job, fk.palm_arbeit, fk.palmrun_optionen, fk.pmeteo_venv, pmeteo,
                                   palmrun=fk.palmrun, fortsetzen=fortsetzen):
                 protokoll(k, fall, "log.queue.step", case_id=fall, step=schritt, command=b)

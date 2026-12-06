@@ -1160,9 +1160,14 @@ class Speicher:
         # erst nach mindestens 5 min Beobachtung; nach einem Neustart des Servers beginnt sie neu
         phase = "vorlauf" if t < 0 or ende <= 0 else f.get("modus", "les")
         wand = kand[-1].stat().st_mtime
+        # Pausen gehören nicht ins Tempo: neu beobachten, sobald sich angehalten oder pausen_s ändert, gleich ob
+        # über die Oberfläche, die Kommandozeile oder sichern() fortgesetzt wurde
+        from . import warteschlange as ws
+        st = ws.status(self.k.jobs / fall) or {}
+        pause = (bool(st.get("angehalten")), st.get("pausen_s"))
         erst = self._tempo.get(fall)
-        if erst is None or erst[0] != phase or t < erst[2]:
-            self._tempo[fall] = erst = (phase, wand, t)
+        if erst is None or erst[0] != phase or t < erst[2] or erst[3:] != (pause,):
+            self._tempo[fall] = erst = (phase, wand, t, pause)
         rest_h = None
         if wand - erst[1] >= 300.0 and t > erst[2]:
             tempo = (t - erst[2]) / (wand - erst[1])             # simulierte s je Wand-s
@@ -1476,6 +1481,7 @@ class Speicher:
         fall = self._fall(fall)
         with self._sperre:
             ws.sichern(self.k, fall)
+        self._tempo.pop(fall, None)
         self.protokolliere("lauf_sichern", fall=fall, befehle=[f"python3 -m klimacheck_web.warteschlange sichern {fall}"])
         return self.lauf_status(fall)
 
@@ -1571,6 +1577,7 @@ class Speicher:
                     fortschritt["rest_h"] = None                 # keine Restzeit, solange der Lauf schläft
                 return {"zustand": "laeuft", "schritt": st.get("schritt"), "angehalten": st.get("angehalten"),
                         "sichern_angefordert": st.get("sichern_angefordert"), "sicherung": st.get("sicherung"),
+                        "teile": st.get("teile") is True,
                         "log": log.read_text(errors="replace").splitlines()[-5:] if log.exists() else [],
                         "fortschritt": fortschritt}
             if z == "done":

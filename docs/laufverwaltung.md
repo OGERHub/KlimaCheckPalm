@@ -118,6 +118,10 @@ flowchart LR
 - `sichern` (Oberfläche: „Anhalten und sichern“) beendet einen laufenden LES-Lauf nach der nächsten Sicherung;
   anders als `anhalten` werden Kerne und Arbeitsspeicher frei. `weiterrechnen` („Ab Sicherung weiterrechnen“)
   reiht ihn ab der letzten Sicherung wieder ein, ohne pmeteo; das geht auch nach Abbruch oder Absturz.
+  `sichern` gilt nur für Läufe, die über `palmteile` gestartet wurden (`teile: true` in `status.json`). Ältere Läufe
+  schreiben keine Restart-Daten; `DO_STOP_NOW` würde sie ohne Sicherung beenden.
+- Die Restzeitschätzung beginnt neu, sobald sich `angehalten` oder `pausen_s` ändert, damit Pausen nicht ins
+  beobachtete Tempo eingehen.
 - Restart-Daten von PALM 25.10 sind an die Prozesszahl gebunden (`restart_data_format = 'mpi_shared_memory'`);
   die Fortsetzung läuft mit den eingefrorenen palmrun-Optionen des Falls.
 - Jeder Teil schreibt eigene Ausgabedateien (`<fall>_3d.000.nc`, `.001.nc` …). Die Leser setzen sie zusammen

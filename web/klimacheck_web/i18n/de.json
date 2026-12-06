@@ -3653,5 +3653,6 @@
  "cli.palm_parts.palmrun": "palmrun mit Pfad",
  "cli.palm_parts.options": "palmrun-Optionen des Falls; -a wird je Teil gesetzt",
  "cli.palm_parts.resume": "ab der letzten Sicherung fortsetzen",
- "cli.palm_parts.minutes": "Abstand der Sicherungspunkte in Minuten (Vorgabe KC_SICHERUNG_MIN oder 60)"
+ "cli.palm_parts.minutes": "Abstand der Sicherungspunkte in Minuten (Vorgabe KC_SICHERUNG_MIN oder 60)",
+ "msg.run.save_not_possible": "Lauf wurde ohne Sicherungspunkte gestartet; Sichern nicht möglich"
 }

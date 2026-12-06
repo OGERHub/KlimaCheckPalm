@@ -497,6 +497,9 @@ class AntriebUndLauf(unittest.TestCase):
         self.assertEqual(self.sp.aktive_laeufe(), [fall])
         with self.assertRaises(ValueError):                                  # Rechner belegt
             self.sp.lauf_starten(fall)
+        from klimacheck_web import warteschlange as ws
+        ws.status_setzen(job, zustand="running", pausen_s=6709.1)               # geweckt (z. B. durch sichern)
+        self.assertIsNone(self.sp._fortschritt(fall)["rest_h"])                # Pause nicht im Tempo: neu beobachten
 
     def test_faelle_sortiert_und_loeschen(self):
         import os, time

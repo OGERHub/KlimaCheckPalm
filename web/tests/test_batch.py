@@ -475,6 +475,7 @@ class Batch(unittest.TestCase):
         with self.assertRaises(ws.Meldung):
             ws.sichern(self.sp.k, fall)                                  # wartet nur, läuft nicht
         self.abarbeiten([fall])
+        self.assertTrue(ws.status(job)["teile"])                         # palmteile markiert den Lauf
         self.assertEqual(self.sp.lauf_status(fall)["zustand"], "fertig")
         self.assertIn("klimacheck_web.palmteile", (job / "ausfuehren.sh").read_text())
         self.assertIn("d3# restart svfout", (job / "palmrun.log").read_text())
@@ -500,6 +501,26 @@ class Batch(unittest.TestCase):
         self.assertIn("d3r restart", log)
         self.assertTrue((job / "INPUT" / f"{fall}_p3dr").exists())
         self.assertEqual(list((job / "RESTART").iterdir()), [])          # nach dem Ende gelöscht
+
+    def test_sichern_nur_mit_sicherungspunkten(self):
+        """Vor dem Restart-Einbau gestartete Läufe schreiben keine Restart-Daten; DO_STOP_NOW würde sie ohne
+        Sicherung beenden. sichern() lehnt sie ab (06.12.2026: kc_humf_ist_1, kc_mof_sapflow_ist_2)."""
+        import subprocess
+        job = self.r / "jobs" / "kc_alt_1"
+        job.mkdir()
+        (job / "kc_alt_1_fall.json").write_text(json.dumps({"modus": "les"}))
+        p = subprocess.Popen(["sleep", "30"], start_new_session=True)
+        self.addCleanup(p.kill)
+        ws.status_setzen(job, zustand="running", pid=p.pid, pid_start=ws.rs.prozesskennung(p.pid), kerne=2)
+        with self.assertRaises(ws.Meldung) as m:
+            ws.sichern(self.sp.k, "kc_alt_1")
+        self.assertEqual(m.exception.code, "msg.run.save_not_possible")
+        self.assertFalse((job / ".sichern").exists())
+        self.assertIsNone(ws.status(job).get("sichern_angefordert"))
+        ws.status_setzen(job, teile=True)
+        self.assertTrue(ws.sichern(self.sp.k, "kc_alt_1")["sichern_angefordert"])
+        self.assertTrue((job / ".sichern").exists())
+        p.kill(); p.wait()
 
     def test_warteschlange_gibt_sprache_der_anfrage_an_den_lauf(self):
         """Logs in der Sprache der startenden Person (Festlegung 05.12.2026, Weg 1): einreihen merkt sich die

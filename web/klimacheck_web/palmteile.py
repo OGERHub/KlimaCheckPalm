@@ -146,6 +146,7 @@ def rechnen(fall: str, job: Path, palm_arbeit: Path, palmrun: str, optionen: str
     log = log or job / "palmrun.log"
     minuten = minuten or sicherung_min()
     (job / SICHERN).unlink(missing_ok=True)
+    _status(job, teile=True)                          # nur solche Läufe lassen sich sichern (warteschlange.sichern)
     teil = 0
     if fortsetzen:
         if not sicherungen(job, fall):

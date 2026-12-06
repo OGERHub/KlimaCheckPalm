@@ -1,6 +1,6 @@
 # Run management: queue, worker, state
 
-<!-- source-sha256: b3cbbf52f8672d131a2ff518996b255ac3876fe4a251887a419d7a7d17ccd0a2 -->
+<!-- source-sha256: 1ddf29ea9c92c03daec8787fe1ebd1722384d8762a474e4661269d007aba79a2 -->
 
 English version of the [German page](laufverwaltung.md) dated 6 December 2026. How a simulation run gets from the
 click to the result, where paths and limits come from, and where to look. Code:
@@ -109,7 +109,11 @@ flowchart LR
   point remains.
 - `sichern` (interface: “Stop and save”) ends a running LES run after the next save point; unlike `anhalten`, cores
   and memory are released. `weiterrechnen` (“Continue from save point”) queues it again from the last save point,
-  without pmeteo; this also works after a cancel or crash.
+  without pmeteo; this also works after a cancel or crash. `sichern` applies only to runs started through
+  `palmteile` (`teile: true` in `status.json`). Older runs write no restart data; `DO_STOP_NOW` would end them
+  without a save point.
+- The estimate of the remaining time starts anew whenever `angehalten` or `pausen_s` changes, so that pauses do not
+  enter the observed pace.
 - PALM 25.10 restart data are tied to the number of processes (`restart_data_format = 'mpi_shared_memory'`); the
   continuation uses the case's frozen palmrun options.
 - Every part writes its own output files (`<case>_3d.000.nc`, `.001.nc` …). The readers join them
