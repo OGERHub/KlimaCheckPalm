@@ -1,8 +1,8 @@
 # Run management: queue, worker, state
 
-<!-- source-sha256: cad6920be7c513f86d484cac318329038f4b3758028e34b2e631d97732c22d0c -->
+<!-- source-sha256: b3cbbf52f8672d131a2ff518996b255ac3876fe4a251887a419d7a7d17ccd0a2 -->
 
-English version of the [German page](laufverwaltung.md) dated 1 December 2026. How a simulation run gets from the
+English version of the [German page](laufverwaltung.md) dated 6 December 2026. How a simulation run gets from the
 click to the result, where paths and limits come from, and where to look. Code:
 [queue](../web/klimacheck_web/warteschlange.py), [batch](../web/klimacheck_web/batch.py),
 [admission](../core/klimacheck_core/ressourcen.py).
@@ -38,10 +38,10 @@ flowchart TD
   Z -->|"not sufficient"| H["Reason in status.json<br/>later entries wait as well"]
   H --> A
   Z -->|"sufficient"| L["Run process (own process group)"]
-  L --> B["Build case (if needed)"] --> P["pmeteo (LES only)"] --> R["palmrun"] --> G["Store results"]
+  L --> B["Build case (if needed)"] --> P["pmeteo (LES only)"] --> R["palmrun<br/>LES in parts with save points"] --> G["Store results"]
   L --> ST[("&lt;job&gt;/status.json")]
   L --> PR[("warteschlange/protokoll.jsonl")]
-  G --> F[("FERTIG or ABGEBROCHEN<br/>for result readers")]
+  G --> F[("FERTIG, GESICHERT or ABGEBROCHEN<br/>for result readers")]
 ```
 
 Several runs compute at the same time when cores and RAM suffice for all of them. On hal2 (core budget 22) two runs
@@ -63,15 +63,60 @@ stateDiagram-v2
   building --> cancelled: cancel
   running --> cancelled: cancel
   running --> running: pause / resume
+  running --> saved: save
+  saved --> queued: continue
+  failed --> queued: continue (with save point)
+  cancelled --> queued: continue (with save point)
 ```
 
 Paused (6 December 2026): `anhalten` sends `SIGSTOP` to all processes of the run's session (run process, palmrun,
 mpirun, PALM ranks), `fortsetzen` sends `SIGCONT`. The state stays `running` with `angehalten` (time) and
-`pausen_s` (sum of pauses). Cores and memory stay reserved. Without restart output, PALM does not enforce a
-wall-clock limit (`check_for_restart.f90`, `local_tremain.f90`); `abbrechen` also ends paused runs.
+`pausen_s` (sum of pauses). Cores and memory stay reserved. PALM's wall-clock limit (`check_for_restart.f90`,
+`local_tremain.f90`) counts the pause, but for interactive runs it is 10,000,000 s (palmrun: `cputime`);
+`abbrechen` also ends paused runs.
 
 The interface shows `queued` as “Waiting in the queue”, `building` as “Preparing”, `running` as “Running”, `done`
-as “Complete”, and `failed` and `cancelled` as “Aborted”.
+as “Complete”, `saved` as “Saved”, and `failed` and `cancelled` as “Aborted”.
+
+## Save points: LES in parts
+
+Decision of 6 December 2026: losing a run after days of computing must not happen. LES runs are therefore computed
+in parts by [palmteile](../web/klimacheck_web/palmteile.py). Surface and RANS runs remain a single part.
+
+```mermaid
+flowchart LR
+  T0["Part 0<br/>palmrun -a 'd3# restart svfout'"] --> W{"60 min wall time<br/>or save"}
+  W -->|"DO_STOP_NOW in the working folder"| S[("RESTART/&lt;case&gt;_d3d.NNN<br/>only the latest is kept")]
+  S --> T1["Part n<br/>palmrun -a 'd3r restart svfin'<br/>INPUT/&lt;case&gt;_p3dr"]
+  T1 --> W
+  T0 --> E["end_time reached"]
+  T1 --> E
+  E --> D["Delete restart data and view factors, FERTIG"]
+```
+
+- Every LES part writes restart data (`restart`) and sky view factors (`svfout`). After `KC_SICHERUNG_MIN` minutes
+  of wall time (default 60) the driver places `DO_STOP_NOW` in palmrun's working folder (`$fast_io_catalog/<case>.*`
+  from `.palm.config.<configuration>`). PALM saves and stops without `CONTINUE_RUN` (`check_for_restart.f90`).
+- The next part reads the restart data (`d3r`) and the view factors (`svfin`). `INPUT/<case>_p3dr` is the namelist
+  with `initializing_actions = 'read_restart_data'` and an unchanged `end_time`; there is no second spin-up
+  (`parin.f90`). The driver detects the end from the model time in `MONITORING/<case>_rc*`.
+- Measured with the [restart test](../validation/palm/restart_test.sh) of 6 December 2026 (HumF 144×224×72,
+  4 processes): seamless continuation (output 60/120 s, then 180/240 s), same time step (635 and 632 steps per
+  2 min), initialisation 1 s instead of 6.5 s, palmrun about 5 s. One save point is 225 MiB; for MOF
+  (320×328×128) roughly 1.3 GiB. One save point per hour therefore costs less than 1 % of computing time.
+- Only the latest save point is kept; the older one is deleted only after the new one has been written completely.
+  When the run ends, restart data and view factors are deleted. After a cancel, a crash or `sichern`, the last save
+  point remains.
+- `sichern` (interface: “Stop and save”) ends a running LES run after the next save point; unlike `anhalten`, cores
+  and memory are released. `weiterrechnen` (“Continue from save point”) queues it again from the last save point,
+  without pmeteo; this also works after a cancel or crash.
+- PALM 25.10 restart data are tied to the number of processes (`restart_data_format = 'mpi_shared_memory'`); the
+  continuation uses the case's frozen palmrun options.
+- Every part writes its own output files (`<case>_3d.000.nc`, `.001.nc` …). The readers join them
+  (`ergebnisse.Dataset`, `netCDF4.MFDataset` along the time axis). The preview of a running run shows only the
+  current part.
+- Runs on the compute node (split operation) are also computed in parts; saving and continuing are not yet
+  available there.
 
 ## Messages and log
 
@@ -93,6 +138,9 @@ In `web/`, with `$PY = ~/dev/klimacheck/.venv/bin/python`. The queue commands ac
 | State of a run | `cat $KC_JOBS/<case>/status.json` |
 | Remove, cancel or move up a case | `$PY -m klimacheck_web.warteschlange entfernen\|abbrechen\|vorn <case>` |
 | Pause or resume a running case | `$PY -m klimacheck_web.warteschlange anhalten\|fortsetzen <case>` |
+| End an LES run after a save point (frees cores) | `$PY -m klimacheck_web.warteschlange sichern <case>` |
+| Continue from the last save point | `$PY -m klimacheck_web.warteschlange weiterrechnen <case>` |
+| Last save point of a run | `ls -l $KC_JOBS/<case>/RESTART/`, field `sicherung` in `status.json` |
 | Process the queue without the web server | `$PY -m klimacheck_web.warteschlange abarbeiten` |
 | Create a batch (this queues it) | `$PY -m klimacheck_web.batch anlegen batch.json` |
 | Queue an older batch that was never started | `$PY -m klimacheck_web.batch starten <name>` |

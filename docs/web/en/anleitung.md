@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: d5ea27ca427488b46a7c6d22ef7c905b7187cc96b901dcb44cc96d8eea6aafcb -->
+<!-- source-sha256: 5138a8c9707176af7eba4d16c2c4adcff09ba487d17337ed57d107f0ebe884c3 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 5 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -622,8 +622,13 @@ has no effect on the running simulation.
   **Resume** lets it continue. During the pause, memory and the reservation stay allocated, so no further run
   starts on these cores. The remaining time is estimated anew after resuming; the run time measured by PALM
   includes the pause.
-- **Status.** The table shows prepared, waiting in the queue (with the reason), running, complete, aborted or
-  output available. A running case shows the progress of the current spin-up or LES phase, local
+- **Save points.** LES runs save their state every hour (PALM restart). If a run aborts or the computer crashes,
+  at most the last hour is lost: **Continue from save point** queues it again from the last save point. **Stop and
+  save** ends a running LES run after a save point; unlike pausing, cores and memory are released. The status column
+  shows how many LES minutes the last save point contains. The save data are deleted when the run ends.
+  [Run management](../../laufverwaltung.en.md#save-points-les-in-parts)
+- **Status.** The table shows prepared, waiting in the queue (with the reason), running, complete, saved,
+  aborted or output available. A running case shows the progress of the current spin-up or LES phase, local
   model time from `RUN_CONTROL` and an estimate of time remaining after 5 minutes of observing its
   pace. Spin-up takes minutes, whereas LES takes hours. The table refreshes every 15 s.
 - **During a run.** PALM writes output every 30 minutes of model time. The times appear in the results

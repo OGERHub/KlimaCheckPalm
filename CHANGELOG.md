@@ -10,6 +10,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 - Laufende Simulationen lassen sich pausieren und fortsetzen (Laufliste und `warteschlange anhalten|fortsetzen`);
   Kerne und Arbeitsspeicher bleiben während der Pause reserviert.
+- LES-Läufe rechnen in Teilen mit Sicherungspunkten (PALM-Restart, Vorgabe stündlich, `KC_SICHERUNG_MIN`):
+  nach Abbruch oder Absturz **Ab Sicherung weiterrechnen**, **Anhalten und sichern** gibt Kerne und Arbeitsspeicher
+  frei (`warteschlange sichern|weiterrechnen`). Die Ergebnisleser setzen die Ausgabezyklen der Teile zusammen.
+  Kurztest: `validation/palm/restart_test.sh`.
 - Vergleichsbericht zweisprachig und im Browser: `klimacheck_web.bericht <basis> --vergleich <szenario>` schreibt
   **Basislauf − Szenariolauf** (*Base run − Scenario run*) als `.de.html`, `.en.html`, `.json` und `.sha256`
   (ältere Berichte bleiben lesbar). Unter **Simulationen vergleichen** erzeugt und öffnet der Knopf

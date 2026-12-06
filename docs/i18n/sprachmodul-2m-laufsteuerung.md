@@ -1,0 +1,49 @@
+# Prüfbogen 13: Pausieren, Sicherungspunkte und Fortsetzen von Läufen
+
+Festlegungen des Projektleiters vom 06.12.2026: Ein laufender Lauf lässt sich schlafen legen; Kerne und Arbeitsspeicher
+bleiben reserviert (Pausieren). LES-Läufe rechnen in Teilen mit Sicherungspunkten (PALM-Restart, Vorgabe alle 60 min
+Wandzeit); „Anhalten und sichern“ beendet einen Lauf nach einer Sicherung und gibt Kerne und Arbeitsspeicher frei;
+„Ab Sicherung weiterrechnen“ reiht ihn wieder ein, auch nach Abbruch oder Absturz. Code: `warteschlange.py`,
+`palmteile.py`, `speicher.py`, `server.py`, `static/index.html`. Englisch maschinell übersetzt.
+
+| Schlüssel | Deutsch | Englisch (maschinell) | OK? |
+|---|---|---|---|
+| `ui.runs.suspend` | Pausieren | Pause | |
+| `ui.runs.resume` | Fortsetzen | Resume | |
+| `ui.runs.suspend_help` | Lauf schlafen legen: rechnet nicht weiter, Arbeitsspeicher und Reservierung bleiben belegt | Put the run to sleep: it stops computing, memory and the reservation stay allocated | |
+| `ui.runs.resume_help` | Angehaltenen Lauf weiterrechnen lassen | Let the paused run continue | |
+| `ui.runs.suspended_since` | angehalten seit {time} | paused since {time} | |
+| `ui.runs.suspended` | {run} angehalten; Arbeitsspeicher bleibt belegt. | {run} paused; memory stays allocated. | |
+| `ui.runs.resumed` | {run} rechnet weiter. | {run} continues. | |
+| `log.queue.suspended` | {case_id}: Lauf angehalten (Kerne und Arbeitsspeicher bleiben reserviert) | {case_id}: run paused (cores and memory stay reserved) | |
+| `log.queue.continued` | {case_id}: angehaltener Lauf fortgesetzt | {case_id}: paused run resumed | |
+| `msg.run.not_running` | Fall {case_id} läuft nicht | Case {case_id} is not running | |
+| `ui.runs.state.gesichert` | gesichert | saved | |
+| `ui.runs.save_requested` | Sicherung angefordert | save requested | |
+| `ui.runs.saved_at` | letzte Sicherung: {done} von {total} LES-Minuten | last save point: {done} of {total} LES minutes | |
+| `ui.runs.save` | Anhalten und sichern | Stop and save | |
+| `ui.runs.save_help` | Lauf nach einer Sicherung beenden: Kerne und Arbeitsspeicher werden frei, später ab der Sicherung weiterrechnen | End the run after a save point: cores and memory are released; continue from the save point later | |
+| `ui.runs.continue` | Ab Sicherung weiterrechnen | Continue from save point | |
+| `ui.runs.continue_help` | Ab der letzten Sicherung weiterrechnen; der Lauf kommt wieder in die Warteschlange | Continue from the last save point; the run is queued again | |
+| `ui.runs.save_confirm` | {run} sichern und beenden? PALM schreibt Restart-Daten und endet; Kerne und Arbeitsspeicher werden frei. Weiterrechnen später über „Ab Sicherung weiterrechnen“. | Save and end {run}? PALM writes restart data and stops; cores and memory are released. Continue later with “Continue from save point”. | |
+| `ui.runs.save_started` | {run}: Sicherung angefordert; der Lauf endet, sobald sie geschrieben ist. | {run}: save requested; the run ends as soon as the restart data are written. | |
+| `ui.runs.continue_queued` | {run} rechnet ab der Sicherung weiter (Warteschlange). | {run} continues from the save point (queue). | |
+| `msg.run.saved` | Gesichert; Fortsetzung ab der Sicherung möglich | Saved; can be continued from the save point | |
+| `msg.run.no_restart_data` | Fall {case_id}: keine Sicherung zum Fortsetzen | Case {case_id}: no save point to continue from | |
+| `msg.run.save_les_only` | Sichern ist nur für LES-Läufe möglich | Saving is only possible for LES runs | |
+| `log.queue.saved` | {case_id}: gesichert bei Modellzeit {model_time_s} s; Kerne und Arbeitsspeicher frei | {case_id}: saved at model time {model_time_s} s; cores and memory released | |
+| `log.queue.save_requested` | {case_id}: Sichern und Beenden angefordert | {case_id}: save and stop requested | |
+| `log.queue.queued_resume` | {case_id}: eingereiht, Fortsetzung ab Sicherung bei Modellzeit {model_time_s} s | {case_id}: queued, continuing from the save point at model time {model_time_s} s | |
+| `log.queue.step.palm_resume` | PALM ab Sicherung | PALM from save point | |
+| `log.palm_parts.part_start` | === KlimaCheck: PALM-Teil {part}, Sicherung alle {minutes} min: {command} | === KlimaCheck: PALM part {part}, save point every {minutes} min: {command} | |
+| `log.palm_parts.saved` | === KlimaCheck: Teil {part} gesichert bei Modellzeit {model_time} s von {end_time} s ({file}) | === KlimaCheck: part {part} saved at model time {model_time} s of {end_time} s ({file}) | |
+| `log.palm_parts.restart_missing` | === KlimaCheck: Teil {part} beendet, aber keine neuen Restart-Daten; Lauf abgebrochen | === KlimaCheck: part {part} ended without new restart data; run aborted | |
+| `log.palm_parts.no_restart_data` | === KlimaCheck: keine Restart-Daten zum Fortsetzen | === KlimaCheck: no restart data to continue from | |
+| `cli.palm_parts.description` | PALM-LES in Teilen mit Sicherungspunkten rechnen (docs/laufverwaltung.md) | Run a PALM LES in parts with save points (docs/laufverwaltung.md) | |
+| `cli.palm_parts.case` | Fallname | Case name | |
+| `cli.palm_parts.job` | Jobordner des Falls | Job folder of the case | |
+| `cli.palm_parts.palm_work` | PALM-Arbeitsordner (palmrun wird dort gestartet) | PALM working folder (palmrun is started there) | |
+| `cli.palm_parts.palmrun` | palmrun mit Pfad | palmrun with path | |
+| `cli.palm_parts.options` | palmrun-Optionen des Falls; -a wird je Teil gesetzt | palmrun options of the case; -a is set per part | |
+| `cli.palm_parts.resume` | ab der letzten Sicherung fortsetzen | continue from the last save point | |
+| `cli.palm_parts.minutes` | Abstand der Sicherungspunkte in Minuten (Vorgabe KC_SICHERUNG_MIN oder 60) | Interval between save points in minutes (default KC_SICHERUNG_MIN or 60) | |

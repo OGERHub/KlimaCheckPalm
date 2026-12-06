@@ -547,6 +547,7 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d):
         ("POST", "/api/berechnen"): "rechnen", ("POST", "/api/lauf"): "rechnen",
         ("POST", "/api/lauf/abbrechen"): "rechnen",
         ("POST", "/api/lauf/anhalten"): "rechnen",
+        ("POST", "/api/lauf/sichern"): "rechnen", ("POST", "/api/lauf/weiterrechnen"): "rechnen",
         ("POST", "/api/fall/vorbereiten"): "rechnen", ("POST", "/api/fall/ausfuehren"): "rechnen",
         ("POST", "/api/fall/formular"): "rechnen",
         ("DELETE", "/api/fall"): "laeufe_loeschen", ("POST", "/api/batch"): "batch",

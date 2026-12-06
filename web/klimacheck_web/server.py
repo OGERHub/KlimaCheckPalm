@@ -2767,6 +2767,18 @@ def lauf_anhalten(q: LaufAnhalten, request: Request):
     return _fehler(lambda: _statusmeldung(sp.lauf_anhalten(q.fall, q.angehalten), _sprache_aus_cookie(request)))
 
 
+@app.post("/api/lauf/sichern")
+def lauf_sichern(q: Lauf, request: Request):
+    """Laufende LES nach einer Sicherung beenden; Kerne und RAM werden frei (docs/laufverwaltung.md)."""
+    return _fehler(lambda: _statusmeldung(sp.lauf_sichern(q.fall), _sprache_aus_cookie(request)))
+
+
+@app.post("/api/lauf/weiterrechnen")
+def lauf_weiterrechnen(q: Lauf, request: Request):
+    """Lauf ab der letzten Sicherung wieder einreihen (nach Sichern, Abbruch oder Absturz)."""
+    return _fehler(lambda: _statusmeldung(sp.lauf_weiterrechnen(q.fall), _sprache_aus_cookie(request)))
+
+
 @app.get("/api/lauf")
 def lauf_status(fall: str, request: Request, bau: bool = False):
     def lesen():

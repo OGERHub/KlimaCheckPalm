@@ -49,11 +49,52 @@ from . import sprachmodul
 _NC_SPERRE = threading.RLock()
 
 
+def ausgabezyklen(pfad) -> list[Path]:
+    """Alle Zyklen einer PALM-Ausgabedatei (<name>.000.nc, .001.nc …), älteste zuerst.
+
+    Ein LES-Lauf in Teilen (palmteile, Sicherungspunkte) schreibt je Teil einen neuen Zyklus mit den folgenden
+    Ausgabezeiten; zusammen ergeben sie die ganze Zeitachse."""
+    import glob
+    import re
+    p = Path(pfad)
+    m = re.fullmatch(r"(.+)\.(\d{3})\.nc", p.name)
+    if not m:
+        return [p]
+    teile = sorted(p.parent.glob(f"{glob.escape(m.group(1))}.[0-9][0-9][0-9].nc"))
+    return teile or [p]
+
+
+class _Zyklen:
+    """MFDataset mit nc[name] wie netCDF4.Dataset (Dataset.__getitem__ setzt Gruppen voraus, die MFDataset nicht hat)."""
+
+    def __init__(self, mf):
+        self._mf = mf
+
+    def __getattr__(self, name):
+        return getattr(self._mf, name)
+
+    def __getitem__(self, name):
+        return self._mf.variables[name]
+
+
 @contextmanager
 def Dataset(pfad, *a, **k):
-    """netCDF4.Dataset unter der Sperre _NC_SPERRE; Nutzung wie netCDF4.Dataset in einem with-Block."""
+    """netCDF4.Dataset unter der Sperre _NC_SPERRE; Nutzung wie netCDF4.Dataset in einem with-Block.
+
+    Lesend über alle Zyklen einer PALM-Ausgabe (ausgabezyklen): netCDF4.MFDataset hängt die Zeitachse und alle
+    zeitabhängigen Variablen aneinander, zeitunabhängige Variablen und Attribute stammen aus dem ersten Zyklus.
+    PALM schreibt klassisches netCDF (CDF-2), das MFDataset lesen kann."""
     from netCDF4 import Dataset as _Dataset
     with _NC_SPERRE:
+        teile = ausgabezyklen(pfad) if a in ((), ("r",)) and not k else [pfad]   # nur lesend zusammensetzen
+        if len(teile) > 1:
+            from netCDF4 import MFDataset
+            nc = MFDataset([str(t) for t in teile], aggdim="time")
+            try:
+                yield _Zyklen(nc)
+            finally:
+                nc.close()
+            return
         with _Dataset(pfad, *a, **k) as nc:
             yield nc
 

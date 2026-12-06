@@ -76,7 +76,8 @@ Umgebungsvariablen (Daten- und Arbeitsordner in `core/klimacheck_core/ablage.py`
 | `KC_JOBS` | `$KC_PALM_ARBEIT/JOBS` | PALM-Jobordner (`palmrun` sucht dort; `core/klimacheck_core/ablage.py`) |
 | `KC_PALM_ARBEIT` | `~/dev/_palm_runs` | Arbeitsordner von `palmrun` |
 | `KC_PMETEO_VENV` | `~/dev/_palm_meteo/.venv` | venv mit `pmeteo` |
-| `KC_PALMRUN_OPTIONEN` | `-c gfortran_default -a "d3#" -X 8 -v -z` | |
+| `KC_PALMRUN_OPTIONEN` | `-c gfortran_default -a "d3#" -X 8 -v -z` | `-a` setzt `palmteile` bei LES je Teil selbst |
+| `KC_SICHERUNG_MIN` | `60` | Abstand der Sicherungspunkte von LES-Läufen in Minuten Wandzeit ([Laufverwaltung](../docs/laufverwaltung.md#sicherungspunkte-les-in-teilen)) |
 | `KC_PYTHON` | Python des Servers | für `fall_bauen.py` (netCDF4, pyproj, rasterio, geopandas) |
 
 Daten liegen außerhalb des Repositorys (CLAUDE.md: keine Geodaten im Repo).

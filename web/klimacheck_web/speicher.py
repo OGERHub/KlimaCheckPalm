@@ -1469,6 +1469,32 @@ class Speicher:
         self.protokolliere(f"lauf_{befehl}", fall=fall, befehle=[f"python3 -m klimacheck_web.warteschlange {befehl} {fall}"])
         return self.lauf_status(fall)
 
+    def lauf_sichern(self, fall: str) -> dict:
+        """Laufende LES nach einer Sicherung beenden; Kerne und RAM werden frei (docs/laufverwaltung.md)."""
+        self.lokaler_auftrag()
+        from . import warteschlange as ws
+        fall = self._fall(fall)
+        with self._sperre:
+            ws.sichern(self.k, fall)
+        self.protokolliere("lauf_sichern", fall=fall, befehle=[f"python3 -m klimacheck_web.warteschlange sichern {fall}"])
+        return self.lauf_status(fall)
+
+    def lauf_weiterrechnen(self, fall: str) -> dict:
+        """Lauf ab der letzten Sicherung wieder einreihen (nach Sichern, Abbruch oder Absturz)."""
+        self.lokaler_auftrag()
+        from . import warteschlange as ws
+        fall = self._fall(fall)
+        job = self.k.jobs / fall
+        fj = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
+        from .batch import fall_konfig
+        self.palmrun_pruefen(fall_konfig(self.k, fall, job, fj.get("fallrezept")))
+        with self._sperre:
+            ws.weiterrechnen(self.k, fall)
+        self._tempo.pop(fall, None)
+        self.protokolliere("lauf_weiterrechnen", fall=fall,
+                           befehle=[f"python3 -m klimacheck_web.warteschlange weiterrechnen {fall}"])
+        return self.lauf_status(fall)
+
     def _lauf_starten(self, fall: str, *, ressourcen_override: bool = False) -> dict:
         from . import warteschlange as ws
         job = self.k.jobs / self._fall(fall)
@@ -1544,14 +1570,20 @@ class Speicher:
                 if st.get("angehalten") and fortschritt:
                     fortschritt["rest_h"] = None                 # keine Restzeit, solange der Lauf schläft
                 return {"zustand": "laeuft", "schritt": st.get("schritt"), "angehalten": st.get("angehalten"),
+                        "sichern_angefordert": st.get("sichern_angefordert"), "sicherung": st.get("sicherung"),
                         "log": log.read_text(errors="replace").splitlines()[-5:] if log.exists() else [],
                         "fortschritt": fortschritt}
             if z == "done":
                 self._ende_protokollieren(job, fall, "lauf_fertig")
                 return {"zustand": "fertig"}
+            from . import palmteile
+            sicherung = st.get("sicherung") if palmteile.sicherungen(job, fall) else None
+            if z == "saved":
+                return {"zustand": "gesichert", "sicherung": sicherung, "message": st.get("message")}
             self._ende_protokollieren(job, fall, "lauf_abgebrochen")   # failed, cancelled, Prozess ohne Abschluss
             meldung = st.get("message") or {"code": "msg.run.process_ended_unfinished", "params": {"log_file": "lauf.log"}}
-            return {"zustand": "abgebrochen", "log": [], "message": meldung, "ausgabe": self._teilausgabe(job, fall)}
+            return {"zustand": "abgebrochen", "log": [], "message": meldung, "ausgabe": self._teilausgabe(job, fall),
+                    "sicherung": sicherung}
         if wartedatei(job).exists() and (job / "starten.pid").exists():
             try:
                 pid = int((job / "starten.pid").read_text())

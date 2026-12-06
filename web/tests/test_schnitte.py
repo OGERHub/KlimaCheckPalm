@@ -182,3 +182,34 @@ class SchnittAPI(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertEqual(antwort['message'], {'code': 'msg.results.sections_finished_only', 'params': {},
                                               'text': 'Cross-sections are available only for completed simulations.'})
+
+
+@unittest.skipUnless(HAT_NC, "netCDF4 fehlt")
+class AusgabeInTeilen(unittest.TestCase):
+    """Ein LES-Lauf in Teilen (palmteile) schreibt je Teil einen Zyklus (.000.nc, .001.nc); die Leser sehen die
+    ganze Zeitachse (ergebnisse.Dataset über netCDF4.MFDataset; PALM schreibt CDF-2 mit unbegrenzter Zeitachse)."""
+
+    def test_zyklen_aneinandergehaengt(self):
+        from klimacheck_web import ergebnisse
+        with tempfile.TemporaryDirectory() as d:
+            job = Path(d) / "f"
+            beispiel(job)                                            # Fall, Kern, FERTIG; 3d.000 wird ersetzt
+            for zyklus, zeiten in ((0, [60, 120]), (1, [180, 240])):
+                pfad = job / "OUTPUT" / f"f_3d.{zyklus:03d}.nc"
+                pfad.unlink(missing_ok=True)
+                with Dataset(pfad, "w", format="NETCDF3_64BIT_OFFSET") as nc:
+                    nc.createDimension("time", None)
+                    for name, c in (("x", np.arange(7) + .5), ("y", np.arange(6) + .5), ("zu_3d", [.5, 1.5])):
+                        nc.createDimension(name, len(c))
+                        v = nc.createVariable(name, "f8", (name,)); v[:] = c; v.units = "m"
+                    t = nc.createVariable("time", "f8", ("time",)); t.units = "seconds since 2026-07-20 10:00:00 +00"
+                    t[:] = zeiten
+                    th = nc.createVariable("theta", "f4", ("time", "zu_3d", "y", "x"), fill_value=-999999.0)
+                    th.units = "K"
+                    th[:] = np.array(zeiten, float)[:, None, None, None] + np.zeros((2, 2, 6, 7))
+            self.assertEqual([p.name for p in ergebnisse.ausgabezyklen(job / "OUTPUT" / "f_3d.001.nc")],
+                             ["f_3d.000.nc", "f_3d.001.nc"])
+            self.assertEqual(schnitte.meta(job, "f", mittel=False)["zeiten"], [60, 120, 180, 240])
+            d = schnitte.feld(job, "f", "theta", "z", .5, 180, mittel=False)
+            self.assertEqual(d["zeit_s"], 180)
+            self.assertTrue(np.allclose(d["feld"], 180 - 273.15))

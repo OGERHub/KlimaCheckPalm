@@ -634,9 +634,15 @@ danach `FERTIG`. Der Lauf läuft weiter, wenn der Browser geschlossen wird.
   weiterrechnen. Während der Pause bleiben Arbeitsspeicher und Reservierung belegt; es startet kein weiterer
   Lauf auf diesen Kernen. Die Restzeit wird nach dem Fortsetzen neu geschätzt; die in PALM gemessene Laufzeit
   enthält die Pause.
+- **Sicherungspunkte:** LES-Läufe sichern ihren Stand jede Stunde (PALM-Restart). Bricht ein Lauf ab oder stürzt
+  der Rechner ab, geht höchstens die letzte Stunde verloren: **Ab Sicherung weiterrechnen** reiht ihn ab der
+  letzten Sicherung wieder ein. **Anhalten und sichern** beendet einen laufenden LES-Lauf nach einer Sicherung;
+  anders als beim Pausieren werden Kerne und Arbeitsspeicher frei. Die Statusspalte zeigt, wie viele LES-Minuten
+  die letzte Sicherung enthält. Nach dem Ende des Laufs werden die Sicherungsdaten gelöscht.
+  [Laufverwaltung](../../laufverwaltung.md#sicherungspunkte-les-in-teilen)
 - **Status:** gebaut, wartet in der Warteschlange (mit Grund), läuft (Phase Vorlauf oder LES mit ihrem eigenen Anteil, simulierte Ortszeit aus
   `RUN_CONTROL` und nach 5 min Beobachtung die Restzeit aus dem gemessenen Tempo; der Vorlauf kostet
-  nur Minuten, die LES Stunden), fertig, abgebrochen, Ausgabe vorhanden. Die Tabelle aktualisiert sich alle
+  nur Minuten, die LES Stunden), fertig, gesichert, abgebrochen, Ausgabe vorhanden. Die Tabelle aktualisiert sich alle
   15 s.
 - **Während des Laufs:** PALM schreibt die Ausgabe halbstündlich; die Zeitpunkte erscheinen im
   Ergebnisteil nach und nach. Die Statusabfrage lädt keine Karten, Vergleiche oder Tagesgänge

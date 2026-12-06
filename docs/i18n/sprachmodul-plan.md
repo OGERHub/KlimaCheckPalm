@@ -24,6 +24,9 @@ Projektdateien schreibt, entsteht in der Sprache der Person, die den Lauf oder I
 `KC_SPRACHE` an die gestarteten Prozesse weiter. Ausgaben der Kommandozeilenwerkzeuge werden ebenfalls umgestellt.
 [Prüfbogen 12](sprachmodul-2l-logs.md)
 
+Ergänzung 06.12.2026: Texte für Pausieren, Sicherungspunkte und Fortsetzen von Läufen.
+[Prüfbogen 13](sprachmodul-2m-laufsteuerung.md)
+
 ## Belegte offene Ausgaben am 01.12.2026
 
 Die [Fundstellenliste](offene-texte.csv) nennt Datei, Zeile, Text, Quellausschnitt und Status. Die Zeilen

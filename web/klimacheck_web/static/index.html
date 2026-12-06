@@ -2221,7 +2221,7 @@ async function rechne(nurBauen){if(!rezeptPlan||rezeptPlan.gebaut||rezeptPlan.re
   if(plan.palm_eingaben&&nurBauen)$('rezepteingabewerte').open=true;
   await faelleLaden()}catch(e){meldung(e.message,1)}finally{rezeptBeschaeftigt=false;if(rezeptPlan===plan)rezeptAnzeigen(plan)}}
 $('rechnen').onclick=()=>rechne(false);$('nurbauen').onclick=()=>rechne(true);
-const ZUSTAND={geplant:'geplant',gebaut:'vorbereitet',wartet:'wartet in der Warteschlange',laeuft:'läuft',fertig:'fertig',abgebrochen:'abgebrochen',ausgabe_vorhanden:'Ausgabe vorhanden',unbekannt:'?'};
+const ZUSTAND={geplant:'geplant',gebaut:'vorbereitet',wartet:'wartet in der Warteschlange',laeuft:'läuft',fertig:'fertig',abgebrochen:'abgebrochen',gesichert:'gesichert',ausgabe_vorhanden:'Ausgabe vorhanden',unbekannt:'?'};
 const mitAusgabeListe=()=>faelle.filter(f=>['fertig','ausgabe_vorhanden','laeuft'].includes(f.status.zustand)||(f.status.zustand==='abgebrochen'&&f.status.ausgabe));
 let faelleUhr=null,faelleAnfrage=null,faelleStandort=null,faelleMitErgebnissen=false;
 function faelleLaden(anzeigen=true){
@@ -2250,8 +2250,12 @@ function falltabelleZeigen(){
   const st=f.status.zustand,fs=f.status.fortschritt,fall=besc(f.fall);
   const alt=(Math.abs(f.h_max_m-hm)>0.05?` <span class="warn" title="${t('other_grid','anderes h_max: anderes Gitter')}">≠h_max</span>`:'')+anpassungMarke(f);
   const stt=(st==='laeuft'&&fs?besc(laufText(fs)):t('state.'+st,ZUSTAND[st]||st))
-   +(st==='laeuft'&&f.status.angehalten?' · '+t('suspended_since','angehalten seit {time}',{time:new Date(f.status.angehalten).toLocaleTimeString(globalThis.KCSprache?.sprache()||'de',{hour:'2-digit',minute:'2-digit'})}):'');
+   +(st==='laeuft'&&f.status.angehalten?' · '+t('suspended_since','angehalten seit {time}',{time:new Date(f.status.angehalten).toLocaleTimeString(globalThis.KCSprache?.sprache()||'de',{hour:'2-digit',minute:'2-digit'})}):'')
+   +(st==='laeuft'&&f.status.sichern_angefordert?' · '+t('save_requested','Sicherung angefordert'):'')
+   +(f.status.sicherung?.modellzeit_s!=null?'<br><small>'+t('saved_at','letzte Sicherung: {done} von {total} LES-Minuten',{done:Math.round(f.status.sicherung.modellzeit_s/60),total:Math.round((f.status.sicherung.endzeit_s||0)/60)})+'</small>':'');
   const startbar=st==='gebaut'||st==='abgebrochen';
+  const darf=!f.status.auftrag&&(f.organisation?.eigen||KCProfil.aktuell?.()?.admin);
+  const weiter=darf&&(st==='gesichert'||st==='abgebrochen')&&f.status.sicherung;
   const gebaut=f.gebaut_utc?new Date(f.gebaut_utc).toLocaleString(globalThis.KCSprache?.sprache()||'de',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
   const verfahren=f.modus==='oberflaeche'?t('surface_mode','Oberflächenrechnung'):f.modus==='les'?'LES':f.modus==='rans'?'RANS':t('unknown_mode','Verfahren unbekannt');
   const wetter=f.antrieb_name?besc(f.antrieb_name):t('weather_missing','Wetter nicht angegeben');
@@ -2261,6 +2265,8 @@ function falltabelleZeigen(){
    <td class="${st==='abgebrochen'?'fehler':''}">${stt}${laufStatusHinweis(f.status)?`<br><small>${besc(laufStatusHinweis(f.status))}</small>`:''}</td><td>
    ${!f.status.auftrag&&['laeuft','wartet'].includes(st)&&(f.organisation?.eigen||KCProfil.aktuell?.()?.admin)?`<button data-abbruch="${fall}" title="${t('cancel_help','Wartenden Lauf aus der Warteschlange nehmen oder laufenden Lauf beenden')}">${t('cancel','Abbrechen')}</button>`:''}
    ${!f.status.auftrag&&st==='laeuft'&&(f.organisation?.eigen||KCProfil.aktuell?.()?.admin)?`<button data-anhalten="${fall}" data-wert="${f.status.angehalten?'0':'1'}" title="${f.status.angehalten?t('resume_help','Angehaltenen Lauf weiterrechnen lassen'):t('suspend_help','Lauf schlafen legen: rechnet nicht weiter, Arbeitsspeicher und Reservierung bleiben belegt')}">${f.status.angehalten?t('resume','Fortsetzen'):t('suspend','Pausieren')}</button>`:''}
+   ${darf&&st==='laeuft'&&f.modus==='les'&&!f.status.sichern_angefordert?`<button data-sichern="${fall}" title="${t('save_help','Lauf nach einer Sicherung beenden: Kerne und Arbeitsspeicher werden frei, später ab der Sicherung weiterrechnen')}">${t('save','Anhalten und sichern')}</button>`:''}
+   ${weiter?`<button data-weiter="${fall}" title="${t('continue_help','Ab der letzten Sicherung weiterrechnen; der Lauf kommt wieder in die Warteschlange')}">${t('continue','Ab Sicherung weiterrechnen')}</button>`:''}
    ${startbar?`<button data-start="${fall}" title="${t('start_help','Simulation starten')}">${st==='abgebrochen'?t('restart','Neu starten'):t('start','Starten')}</button>`:''}
    ${f.bericht?`<a class="knopf" href="/api/lauf/bericht?fall=${encodeURIComponent(f.fall)}" target="_blank" rel="noopener" title="${t('report_help','Laufbericht: Steckbrief, Herkunft, Szenario, Wetter, PALM-Einstellungen, Kennzahlen, Prüfsummen')}">${besc(laufberichtTitel(f.bericht_sprachen,seitentext('ui.runs.report','Bericht')))}</a>`:''}
    <button data-notiz="${fall}" title="${t('note_help','Eigene Notiz zum Lauf (Zweck, Tags, Text); jederzeit änderbar')}">${t('note','Notiz')}</button>
@@ -2278,6 +2284,11 @@ function falltabelleZeigen(){
   try{await post('/api/lauf/abbrechen',{fall:fl});meldung(seitentext('ui.runs.cancelled','{run} abgebrochen.',{run:fl}));faelleLaden()}catch(e){meldung(e.message,1)}});
  $('faelle').querySelectorAll('[data-anhalten]').forEach(b=>b.onclick=async()=>{const fl=b.dataset.anhalten,an=b.dataset.wert==='1';
   try{await post('/api/lauf/anhalten',{fall:fl,angehalten:an});meldung(an?seitentext('ui.runs.suspended','{run} angehalten; Arbeitsspeicher bleibt belegt.',{run:fl}):seitentext('ui.runs.resumed','{run} rechnet weiter.',{run:fl}));faelleLaden()}catch(e){meldung(e.message,1)}});
+ $('faelle').querySelectorAll('[data-sichern]').forEach(b=>b.onclick=async()=>{const fl=b.dataset.sichern;
+  if(!await frage(seitentext('ui.runs.save_confirm','{run} sichern und beenden? PALM schreibt Restart-Daten und endet; Kerne und Arbeitsspeicher werden frei. Weiterrechnen später über „Ab Sicherung weiterrechnen“.',{run:fl})))return;
+  try{await post('/api/lauf/sichern',{fall:fl});meldung(seitentext('ui.runs.save_started','{run}: Sicherung angefordert; der Lauf endet, sobald sie geschrieben ist.',{run:fl}));faelleLaden()}catch(e){meldung(e.message,1)}});
+ $('faelle').querySelectorAll('[data-weiter]').forEach(b=>b.onclick=async()=>{const fl=b.dataset.weiter;
+  try{await post('/api/lauf/weiterrechnen',{fall:fl});meldung(seitentext('ui.runs.continue_queued','{run} rechnet ab der Sicherung weiter (Warteschlange).',{run:fl}));faelleLaden()}catch(e){meldung(e.message,1)}});
  $('faelle').querySelectorAll('[data-log]').forEach(b=>b.onclick=()=>{logFall=b.dataset.log;simulationSeite('s_protokoll')});
  $('faelle').querySelectorAll('[data-grund]').forEach(b=>b.onclick=async()=>{try{const text=faelle.find(f=>f.fall===b.dataset.grund)?.status.message?.text;if(text){meldung(text,1);return}
   const d=await api(`/api/lauf/log?fall=${b.dataset.grund}&datei=palmrun.log&zeilen=400`);

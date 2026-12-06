@@ -74,16 +74,33 @@ def palmrun_befehl(fall: str, palmrun: str, palmrun_optionen: str) -> str:
     return f"{shlex.quote(palmrun)} -r {fall} {palmrun_optionen}"
 
 
+def _modus(job: Path, fall: str) -> str | None:
+    bau = job / f"{fall}_fall.json"
+    return json.loads(bau.read_text(encoding="utf-8")).get("modus") if bau.is_file() else None
+
+
+def teile_befehl(fall: str, job: Path, palm_arbeit: Path, palmrun: str, palmrun_optionen: str,
+                 fortsetzen: bool = False) -> str:
+    """LES in Teilen mit Sicherungspunkten (klimacheck_web.palmteile, docs/laufverwaltung.md)."""
+    q = shlex.quote
+    return (f"cd {q(str(WEB))} && {q(sys.executable)} -m klimacheck_web.palmteile {q(fall)} --job {q(str(job))} "
+            f"--palm-arbeit {q(str(palm_arbeit))} --palmrun {q(palmrun)} --optionen {q(palmrun_optionen)}"
+            + (" --fortsetzen" if fortsetzen else ""))
+
+
 def lauf_befehle(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, pmeteo_venv: Path,
-                 pmeteo: bool, palmrun: str = "palmrun") -> list[str]:
+                 pmeteo: bool, palmrun: str = "palmrun", fortsetzen: bool = False) -> list[str]:
     """Die Befehle eines Laufs als kopierbare Zeilen (wie in lauf_block), für Protokoll und Anzeige."""
     q = shlex.quote
     aus = []
-    if pmeteo:
+    if pmeteo and not fortsetzen:
         aus.append(f". {q(str(pmeteo_venv / 'bin' / 'activate'))} && {pmeteo_befehl(fall, job)}")
         if (job / f"{fall}_strahlung.json").exists():
             aus.append(strahlung_befehl(fall, job))
-    aus.append(f"cd {q(str(palm_arbeit))} && {palmrun_befehl(fall, palmrun, palmrun_optionen)}")
+    if _modus(job, fall) == "les":
+        aus.append(teile_befehl(fall, job, palm_arbeit, palmrun, palmrun_optionen, fortsetzen))
+    else:
+        aus.append(f"cd {q(str(palm_arbeit))} && {palmrun_befehl(fall, palmrun, palmrun_optionen)}")
     return aus
 
 
@@ -129,14 +146,15 @@ def rans_lauf_fertig(job: Path, fall: str) -> bool:
 
 
 def lauf_block(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, pmeteo_venv: Path,
-               pmeteo: bool, log: str | None = None, palmrun: str = "palmrun") -> str:
-    """Bash-Abschnitt für einen Fall: pmeteo (nur LES), palmrun, Ende als FERTIG oder ABGEBROCHEN.
-    Gemeinsam für Einzelstart und Batch, damit beide gleich enden."""
+               pmeteo: bool, log: str | None = None, palmrun: str = "palmrun", fortsetzen: bool = False) -> str:
+    """Bash-Abschnitt für einen Fall: pmeteo (nur LES), PALM, Ende als FERTIG, GESICHERT oder ABGEBROCHEN.
+    Gemeinsam für Einzelstart und Batch, damit beide gleich enden. LES rechnet in Teilen mit Sicherungspunkten
+    (palmteile); fortsetzen: ohne pmeteo ab der letzten Sicherung."""
     q = shlex.quote
     j = q(str(job))
     lg = (lambda s: f'log {s}\n') if log else (lambda s: "")
-    t = f"rm -f {j}/FERTIG {j}/ABGEBROCHEN {j}/.protokolliert\n"
-    if pmeteo:
+    t = f"rm -f {j}/FERTIG {j}/ABGEBROCHEN {j}/GESICHERT {j}/.protokolliert\n"
+    if pmeteo and not fortsetzen:
         befehl = pmeteo_befehl(fall, job)
         t += (lg(q(f"{fall}: {befehl}")) +
               f". {q(str(pmeteo_venv / 'bin' / 'activate'))}\n"
@@ -160,11 +178,20 @@ def lauf_block(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, p
                     f" >> {j}/palmrun.log 2>&1")
     befehl = palmrun_befehl(fall, palmrun, palmrun_optionen)
     bindir = str(Path(palmrun).parent) if "/" in palmrun else ""
+    les = not rans and _modus(job, fall) == "les"
+    if les:                                   # Teile mit Sicherungspunkten; palmteile schreibt palmrun.log selbst
+        befehl = teile_befehl(fall, job, palm_arbeit, palmrun, palmrun_optionen, fortsetzen)
+        start = f"({befehl}) < /dev/null >> {j}/palmteile.log 2>&1\npalm_rc=$?\n"
+        gesichert = (f"if [ \"$palm_rc\" -eq 3 ]; then touch {j}/GESICHERT; "
+                     + (f"log {q(fall + ': gesichert')}; " if log else "") + "el")
+        pruefung = f" && [ \"$palm_rc\" -eq 0 ]"
+    else:
+        start = f"{befehl} < /dev/null > {j}/palmrun.log 2>&1\npalm_rc=$?\n"
+        gesichert = ""
     t += (lg(q(f"{fall}: cd {palm_arbeit} && {befehl}")) +
           (f"export PATH={q(bindir)}:\"$PATH\"   # palmrun ruft palmbuild u. a. aus seinem Ordner\n" if bindir else "") +
-          f"cd {q(str(palm_arbeit))}\n"
-          f"{befehl} < /dev/null > {j}/palmrun.log 2>&1\npalm_rc=$?\n"
-          f"if grep -q 'palmrun finished' {j}/palmrun.log{pruefung}; then touch {j}/FERTIG; "
+          f"cd {q(str(palm_arbeit))}\n" + start +
+          f"{gesichert}if grep -q 'palmrun finished' {j}/palmrun.log{pruefung}; then touch {j}/FERTIG; "
           + (f"log {q(fall + ': fertig')}; " if log else "") +
           # Ergebnisse in den Datenordner (docs/ablage.md, Schicht 2); Fehler stören den Lauf nicht
           f"(cd {q(str(WEB))} && {q(sys.executable)} -m klimacheck_web.ablegen {q(fall)} --git) "

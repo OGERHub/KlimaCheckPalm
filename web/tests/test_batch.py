@@ -466,6 +466,41 @@ class Batch(unittest.TestCase):
         with self.assertRaises(ws.Meldung):
             ws.anhalten(self.sp.k, "kc_pause_1", True)                     # läuft nicht mehr
 
+    def test_sichern_und_ab_sicherung_weiterrechnen(self):
+        """LES rechnet über palmteile; ein gesicherter oder abgebrochener Lauf mit Sicherung wird ab der Sicherung
+        wieder eingereiht, ohne pmeteo (Festlegung 06.12.2026)."""
+        st = self.bt.anlegen("teile", "hof", self.eintraege()[:1])
+        fall = st["eintraege"][0]["fall"]
+        job = self.r / "jobs" / fall
+        with self.assertRaises(ws.Meldung):
+            ws.sichern(self.sp.k, fall)                                  # wartet nur, läuft nicht
+        self.abarbeiten([fall])
+        self.assertEqual(self.sp.lauf_status(fall)["zustand"], "fertig")
+        self.assertIn("klimacheck_web.palmteile", (job / "ausfuehren.sh").read_text())
+        self.assertIn("d3# restart svfout", (job / "palmrun.log").read_text())
+        with self.assertRaises(ws.Meldung):
+            ws.weiterrechnen(self.sp.k, fall)                            # fertig bleibt fertig
+        (job / "FERTIG").unlink()
+        ws.status_setzen(job, zustand="saved", sicherung={"modellzeit_s": 1800.0, "endzeit_s": 3600.0})
+        with self.assertRaises(ws.Meldung):
+            ws.weiterrechnen(self.sp.k, fall)                            # keine Restart-Daten
+        (job / "RESTART").mkdir(exist_ok=True)
+        (job / "RESTART" / f"{fall}_d3d.000").write_text("x")
+        (job / "INPUT").mkdir(exist_ok=True)
+        (job / "INPUT" / f"{fall}_p3d").write_text("initializing_actions = 'read_from_file',\nend_time = 3600.0,\n")
+        self.assertEqual(self.sp.lauf_status(fall)["zustand"], "gesichert")
+        self.assertEqual(self.sp.lauf_status(fall)["sicherung"]["modellzeit_s"], 1800.0)
+        d = ws.weiterrechnen(self.sp.k, fall)
+        self.assertTrue(d["fortsetzen"])
+        (job / "pmeteo.log").unlink(missing_ok=True)
+        self.abarbeiten([fall])
+        self.assertEqual(self.sp.lauf_status(fall)["zustand"], "fertig")
+        self.assertFalse((job / "pmeteo.log").exists())                  # Fortsetzung ohne pmeteo
+        log = (job / "palmrun.log").read_text()
+        self.assertIn("d3r restart", log)
+        self.assertTrue((job / "INPUT" / f"{fall}_p3dr").exists())
+        self.assertEqual(list((job / "RESTART").iterdir()), [])          # nach dem Ende gelöscht
+
     def test_warteschlange_gibt_sprache_der_anfrage_an_den_lauf(self):
         """Logs in der Sprache der startenden Person (Festlegung 05.12.2026, Weg 1): einreihen merkt sich die
         Sprache der Webanfrage, _starten setzt KC_SPRACHE für Fallbau, Lauf und Ablage."""

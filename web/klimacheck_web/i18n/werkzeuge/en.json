@@ -186,7 +186,7 @@
   "references.Watchdogeinrichtung": "Watchdog setup",
   "references.Zugangsmodell 2": "Access model 2",
   "references.Zuletzt gesehen": "Last seen",
-  "purposes.web/klimacheck_web/warteschlange.py": "Queue of simulation runs: list it, read the log, queue, remove, cancel or move up a case, process the queue without the web server.",
+  "purposes.web/klimacheck_web/warteschlange.py": "Queue of simulation runs: list it, read the log, queue, remove, cancel or move up a case, pause, save an LES run and continue it from the save point, process the queue without the web server.",
   "purposes.scripts/ressourcen_starten.py": "Admit case builds and PALM runs on the compute node after checking physical cores and available memory.",
   "purposes.site/gemeinsam/scripts/mof_laubstreu.py": "Transfer the MOF leaf litter code to the site package, three PALM static drivers, and three ENVI-met INX files and project databases for each version, 5.9 and 6.0. Without `--anwenden`, check only.",
   "purposes.install/beispiel.py": "Create a synthetic test project or a copy of the KlimaCheck schoolyard.",
@@ -209,5 +209,6 @@
   "purposes.web/klimacheck_web/unterricht.py": "Check course learning-path steps against the same profile and project rules as the interface (module).",
   "purposes.web/klimacheck_web/beobachtungen.py": "Validate and store project field observations (CSV) and compare them against saved PALM cells (tsurf, ta2m) with time offsets (module).",
   "purposes.scripts/protokolle_sichern.py": "Back up AI session logs (Codex, Claude Code, Antigravity, exported codex-session-*.md/agy_export*.md) sorted by project: KlimaCheck to ~/dev/ai-logs/klimacheck, others to ~/dev/ai-logs/others/<project folder>; only copies, never deletes or overwrites; MANIFEST.tsv with SHA-256.",
-  "purposes.validation/palm/restart_test.sh": "Check PALM restarts. Run a short LES case (12:00, 1 h surface spin-up, 2 min by default) with restart output, then continue it from the restart data for the same duration. Report wall times, restart data size and the output files of both parts with their time axes."
+  "purposes.validation/palm/restart_test.sh": "Check PALM restarts. Run a short LES case (12:00, 1 h surface spin-up, 2 min by default) with restart output, then continue it from the restart data for the same duration. Report wall times, restart data size and the output files of both parts with their time axes.",
+  "purposes.web/klimacheck_web/palmteile.py": "Run an LES in parts with save points (the queue starts it itself; run by hand only for troubleshooting)."
 }

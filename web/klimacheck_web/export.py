@@ -15,6 +15,7 @@ import argparse
 import datetime as dt
 import json
 import subprocess
+import sys
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -31,7 +32,7 @@ VERGLEICHSTOLERANZ_S = 936
 
 def _bandzeiten(job, fall, art, zeitwerte, bau, zeitzone):
     """Ausgabestempel und ggf. Grenzen in Modellsekunden je Band."""
-    from netCDF4 import Dataset
+    from .ergebnisse import Dataset                   # Sperre und alle Zyklen eines Laufs in Teilen
 
     null = bau.get("zeit_null_ortszeit", (bau.get("les_ortszeit") or [None])[0])
     has_null = isinstance(null, (int, float)) and np.isfinite(null)
