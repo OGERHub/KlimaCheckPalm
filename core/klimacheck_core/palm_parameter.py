@@ -42,7 +42,7 @@ FELDER = {
     'soil_moisture': dict(gruppe='surface', einheit='m³/m³', min=0, max=0.6, standard=0.25,
                           les=False, typ='profile'),
     'deep_soil_temperature_c': _zahl('surface', '°C', -30, 60, None),
-    'canopy_drag': _zahl('surface', '', 0, 2, 0.3),
+    'canopy_drag': _zahl('surface', '', 0, 2, 0.15),   # PALM-Vorgabe (Festlegung 06.12.2026)
 }
 
 # Mittelpunkte der acht Standardbodenschichten in PALM 25.10 (dz_soil in der Namelist-Referenz).

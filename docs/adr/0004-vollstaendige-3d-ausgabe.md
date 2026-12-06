@@ -66,3 +66,11 @@ sie ersetzt nicht deren fachliche Prüfung.
 Implementierung und Tests: `validation/palm/les_tag/fall_bauen.py`,
 `validation/palm/les_tag/test_fall_bauen.py`, `web/klimacheck_web/schnitte.py`,
 `web/tests/test_schnitte.py` und `web/tests/test_ergebnis_ui.py`.
+
+## Nachtrag 06.12.2026: Umfang
+
+Die Begründung oben zielt darauf, keine gerechnete Information zu verlieren. Die Umsetzung speichert davon nur
+`u`, `v`, `w`, `theta` und `q` mit Zeitmitteln; andere PALM-Größen (Turbulenz, Druck, Strahlung, Wand- und
+Dachtemperaturen, Vegetation, Bodenfeuchte) blieben ungespeichert. Im Gespräch vom 16.11.2026 wurde „alles“ auf
+diese fünf Größen eingegrenzt, ohne Rückfrage, ob weitere gemeint sind. Fortgeführt in
+[ADR 0006](0006-palm-konfiguration-und-ausgabekatalog.md).

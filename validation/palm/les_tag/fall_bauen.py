@@ -320,7 +320,7 @@ P3D = """&initialization_parameters
  /
  &plant_canopy_parameters
     canopy_mode       = 'read_from_file',
-    canopy_drag_coeff = 0.3,
+    canopy_drag_coeff = 0.15,
     plant_canopy_transpiration = .T.,
  /
  &biometeorology_parameters
@@ -393,7 +393,7 @@ P3D_PROFILE = """! {profilhinweis}
  /
  &plant_canopy_parameters
     canopy_mode       = 'read_from_file',
-    canopy_drag_coeff = 0.3,
+    canopy_drag_coeff = 0.15,
     plant_canopy_transpiration = .T.,
  /
 """

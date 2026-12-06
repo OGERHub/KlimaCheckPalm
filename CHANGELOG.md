@@ -8,6 +8,8 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
+- Kronenwiderstand `canopy_drag_coeff` = 0,15 (PALM-Vorgabe) statt 0,3 ohne Quelle; gilt für neu gebaute Fälle.
+- Neues Inventar [Wo KlimaCheck selbst Physik macht](docs/palm/eigene-physik.md): Annahmen, eigene Verfahren und übernommene PALM-Grenzen mit Fundstellen.
 - Laufende Simulationen lassen sich pausieren und fortsetzen (Laufliste und `warteschlange anhalten|fortsetzen`);
   Kerne und Arbeitsspeicher bleiben während der Pause reserviert.
 - LES-Läufe rechnen in Teilen mit Sicherungspunkten (PALM-Restart, Vorgabe stündlich, `KC_SICHERUNG_MIN`):
