@@ -95,6 +95,31 @@ class PaketStatic(unittest.TestCase):
                         self.assertIn("293.15, 292.15, 291.15", text)
                         self.assertRegex(text, r"\bsoil_moisture\s*= 0\.2,")
 
+    def test_standardfall_wald(self):
+        """forest_stand: Vorgaben im Rezept, Bodenfeuchte Pflicht, ohne Kronen Abbruch (ADR 0006)."""
+        from klimacheck_core.meldungen import Meldung
+        from klimacheck_core.standort import schreibe_paket
+        with tempfile.TemporaryDirectory() as tmp:
+            r = Path(tmp)
+            datei = r / "parameter.json"
+            datei.write_text(json.dumps({"standard_case": "forest_stand", "soil_moisture": [0.3] * 8}))
+            for name, s in (("wald", hof()), ("ohne_kronen", hof())):
+                if name == "ohne_kronen":
+                    s.baeume = []
+                schreibe_paket(s, r / name)
+                argv = ["--paket", str(r / name), "--jobs", str(r / "jobs"), "--fall", name, "--modus", "les",
+                        "--von", "8", "--bis", "10", "--palm-parameter", str(datei)]
+                if name == "wald":
+                    f = fb.main(argv)
+                    self.assertEqual(f["standardfall"]["code"], "forest_stand")
+                    self.assertEqual(f["ausgabe"]["stufe"], "standard")
+                    self.assertEqual(f["palm_parameter"]["eingestellt"]["output_interval_s"], 3600)
+                    self.assertIn("soil_m:", (r / "jobs" / name / f"{name}.yaml").read_text())
+                else:
+                    with self.assertRaises(Meldung) as e:
+                        fb.main(argv)
+                    self.assertEqual(e.exception.code, "msg.case_build.standard_case_requires_canopy")
+
     def test_fallbau_friert_domain_vor_palm_anpassungen_ein(self):
         from klimacheck_core.standort import schreibe_paket
         from klimacheck_core.modellexport import domain_laden

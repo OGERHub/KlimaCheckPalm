@@ -550,7 +550,7 @@ def _entwurf(argv):
 
 
 def main(argv=None) -> dict:
-    from klimacheck_core import fallrezept, palm_ausgabe, palm_parameter
+    from klimacheck_core import fallrezept, palm_ausgabe, palm_parameter, standardfaelle
     raw = list(sys.argv[1:] if argv is None else argv)
     if any(x.split("=", 1)[0] == "--rezept" for x in raw):
         ap = argparse.ArgumentParser(description=T("cli.case_build.help.description_recipe"))
@@ -780,8 +780,13 @@ def main(argv=None) -> dict:
                           f"    humidity             = .T.,\n    ensemble_member_nr   = {a.ensemble},\n", 1)
     # Ausgabe nach Stufe (ADR 0006): LES ersetzt data_output durch die aufgelöste Auswahl; Oberfläche und RANS
     # schreiben die Stufe minimal schon mit P3D_PROFILE.
-    ausgabe_auswahl, ausgabe_bericht = palm_ausgabe.aufloesen(a.palm.get("output_level"), a.modus,
-                                                              pflanzen=hat_krone(ziel))
+    kronen = hat_krone(ziel)
+    standardfall = standardfaelle.bericht(a.palm)
+    if standardfall and standardfall["kronen_pflicht"] and not kronen:      # Wald ohne Kronen: kein Bestandsklima
+        raise Meldung("msg.case_build.standard_case_requires_canopy",
+                      f"Standardfall {standardfall['code']} braucht Kronen; der statische Treiber enthält keine",
+                      standard_case=standardfall["code"])
+    ausgabe_auswahl, ausgabe_bericht = palm_ausgabe.aufloesen(a.palm.get("output_level"), a.modus, pflanzen=kronen)
     if p3d:
         p3d = palm_parameter.namelist(p3d, a.palm, a.modus, dauer_s)
         m = re.search(r"^\s*dt_data_output\s*=\s*([0-9.]+)", p3d, re.M)
@@ -817,6 +822,7 @@ def main(argv=None) -> dict:
         "modus": a.modus, "pmeteo_noetig": a.modus == "les",
         "schnittausgabe": schnittausgabe,
         "ausgabe": ausgabe_bericht,
+        "standardfall": standardfall,
         "ensemble": a.ensemble, "les_minuten": a.minuten,
         "oberflaechenvorlauf_s": spinup_h * 3600,
         "zeit_null_ortszeit": a.bis if a.modus == "oberflaeche" else a.von,

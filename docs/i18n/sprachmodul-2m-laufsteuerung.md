@@ -73,3 +73,13 @@ Vorgabe des Ausgabeintervalls 1 h statt 30 min; Texte nennen das Ausgabeinterval
 | `quantity.bio_mrt_av.explanation` | Wie stark Sonne und warme Wände und Böden einen Menschen aufheizen, als Temperatur ausgedrückt. In der Sonne oft 20–30 °C über der Luft, im Schatten nahe der Luft. Zeitmittel über das Ausgabeintervall, ruhiger als der Momentanwert. | How strongly sunlight and warm walls and ground heat a person, expressed as a temperature. In sunlight it is often 20–30 °C above air temperature. In shade it is close to air temperature. A mean over the output interval varies less than an instantaneous value. | |
 | `quantity.bio_utci_av.explanation` | Wie belastend die Hitze für Menschen ist: Luft, Sonne, warme Flächen, Wind und Feuchte zusammen, als Temperatur ausgedrückt. Ab 26 °C beginnt Hitzestress. Zeitmittel über das Ausgabeintervall, ruhiger als der Momentanwert. Von PALM berechnet (Wind etwas anders gebildet als bei KlimaCheck). | Heat stress in people from air, sunlight, warm surfaces, wind and humidity combined, expressed as a temperature. Heat stress begins at 26 °C. A mean over the output interval varies less than an instantaneous value. Calculated by PALM, which derives wind speed slightly differently from KlimaCheck. | |
 | `quantity.utci_av.explanation` | Wie belastend die Hitze für Menschen ist: Luft, Sonne, warme Flächen, Wind und Feuchte zusammen, als Temperatur ausgedrückt. Ab 26 °C beginnt Hitzestress. Zeitmittel über das Ausgabeintervall, ruhiger als der Momentanwert. | Heat stress in people from air, sunlight, warm surfaces, wind and humidity combined, expressed as a temperature. Heat stress begins at 26 °C. A mean over the output interval varies less than an instantaneous value. | |
+
+## Nachtrag 07.12.2026: Standardfälle (ADR 0006)
+
+PALM-Parameter `standard_case` (`school_lab`, `urban_adaptation`, `forest_stand`, `expert`) mit Prüfung im Fallrezept und im Fallbau. Code: `core/klimacheck_core/standardfaelle.py`, `validation/palm/les_tag/fall_bauen.py`. Englisch maschinell übersetzt.
+
+| Schlüssel | Deutsch | Englisch (maschinell) | OK? |
+|---|---|---|---|
+| `msg.case_recipe.standard_case_invalid` | Standardfall {standard_case} gibt es nicht oder passt nicht zur Rechenart {mode}. | Standard case {standard_case} does not exist or does not match the simulation mode {mode}. | |
+| `msg.case_recipe.standard_case_requires` | Standardfall {standard_case} verlangt den PALM-Parameter {parameter}. | Standard case {standard_case} requires the PALM parameter {parameter}. | |
+| `msg.case_build.standard_case_requires_canopy` | Standardfall {standard_case} braucht Bäume mit Kronen; der statische Treiber enthält keine. | Standard case {standard_case} needs trees with crowns; the static driver contains none. | |

@@ -59,7 +59,7 @@ Version-1-Rezepte bleiben deren Dateien und Prüfsummen erhalten.
 | --- | --- |
 | Gitter | Horizontale Zellteilung auf Standortpaketen, `dz`, Streckung, feiner Bereich und Domainhöhe |
 | Atmosphäre und Numerik (LES) | Temperaturgradient oberhalb der Mischungsschicht, obere Grenze des logarithmischen Windprofils, LES-Turbulenzschließung, Anregungsstörungen, Rayleigh-Dämpfung und maximaler Zeitschritt |
-| Zeit und Ausgabe | Oberflächenvorlauf, atmosphärische Einlaufphase, Ausgabeintervall, Mittelungsfenster und Ausgabeumfang `output_level` (`minimal` für Oberfläche und RANS, `standard` oder `all` für die LES; Vorgabe je Rechenart; Stufen nach [ADR 0006](../docs/adr/0006-palm-konfiguration-und-ausgabekatalog.md)) |
+| Zeit und Ausgabe | Oberflächenvorlauf, atmosphärische Einlaufphase, Ausgabeintervall, Mittelungsfenster Ausgabeumfang `output_level` und Standardfall `standard_case` (`school_lab`, `urban_adaptation`, `forest_stand` mit Pflicht `soil_moisture` und Kronen, `expert`; die Vorgaben des Standardfalls stehen danach ausdrücklich in den Parametern; Ausgabestufen `minimal` für Oberfläche und RANS, `standard` oder `all` für die LES; Vorgabe je Rechenart; Stufen nach [ADR 0006](../docs/adr/0006-palm-konfiguration-und-ausgabekatalog.md)) |
 | Strahlung, Boden und Vegetation | Strahlungsintervall und Reflexionen, Anfangstemperatur und Feuchte in acht Bodenschichten, tiefe Bodentemperatur und Kronenwiderstand |
 
 Die optionale horizontale Zellteilung übernimmt die Daten der ursprünglichen

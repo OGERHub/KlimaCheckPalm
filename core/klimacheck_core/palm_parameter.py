@@ -67,7 +67,11 @@ def _feldfehler(k):
 def pruefen(werte, modus):
     if not isinstance(werte, dict):
         raise Meldung('msg.common.object_required', 'PALM-Parameter als Objekt angeben', field='palm_parameters')
+    from .standardfaelle import anwenden
+    werte = anwenden(werte, modus)                   # Standardfall: Vorgaben ausdrücklich in die Parameter
     for key, wert in werte.items():
+        if key == 'standard_case':
+            continue
         regel = FELDER.get(key)
         if regel is None or (regel['les'] and modus != 'les'):
             raise _feldfehler(key)

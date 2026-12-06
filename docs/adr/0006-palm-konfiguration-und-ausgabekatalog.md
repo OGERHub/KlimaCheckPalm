@@ -53,6 +53,14 @@ und nicht deren Quelle.
    | Bestandsklima Wald (MOF) | LES | volle Physik; Bodenfeuchte als statischer Startwert aus der Messung | Standard |
    | Experte | frei | frei | frei |
 
+   Festlegung 07.12.2026: Codes `school_lab`, `urban_adaptation`, `forest_stand`, `expert` im PALM-Parameter
+   `standard_case` (`core/klimacheck_core/standardfaelle.py`). „Volle Physik“ ist die LES-Vorlage von
+   `fall_bauen` ohne neue Module: Offline-Nesting mit Turbulenzgenerator, Strahlung (clear-sky oder gemessen)
+   mit Reflexionen und Raytracing, Land- und Stadtoberfläche, Pflanzenmodell mit Transpiration (Kronenwiderstand
+   0,15), Biometeorologie, 24 h Oberflächenvorlauf; ohne Wolkenphysik. Wald: Bodenfeuchte als statischer
+   Startwert, von Hand als acht Schichtwerte (Pflicht); ohne Kronen bricht der Fallbau ab. RANS gehört zu keinem
+   Standardfall. Die Vorgaben stehen nach dem Bau ausdrücklich im Fallrezept.
+
 4. **Ausgabestufen.** **minimal** nur für Oberflächenläufe; **Standard** ist die Stadtklima-Liste mit Strömung
    und Thermik, voller Vegetation, Hitze und Mensch, vollem Boden und allen Oberflächen über das Oberflächenmodul;
    **alles** ist alles, was die Konfiguration erreichbar macht. Immer mit Kernschnitt. Ausgabeintervall
