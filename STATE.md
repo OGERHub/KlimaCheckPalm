@@ -1,5 +1,23 @@
 # STATE – Stand der Umsetzung
 
+## PALM-Konfiguration und Ausgabekatalog (06.12.2026)
+
+Zweig `feat/palm-konfiguration` nach [ADR 0006](docs/adr/0006-palm-konfiguration-und-ausgabekatalog.md); Inventar
+[Wo KlimaCheck selbst Physik macht](docs/palm/eigene-physik.md); `canopy_drag_coeff` 0,15. Nächster Schritt:
+Parameter- und Ausgabekatalog aus den PALM-YAMLs mit den Stufen minimal, Standard, alles.
+
+Offene Aufgaben Ergebnisanzeige (Befund HumF, `kc_humf_ist_1`, 06.12.2026; Gebäude in Modell und Rechnung
+zellgenau gleich, 2771 Zellen):
+
+1. **„Karten koppeln“ gleicht Maßstab und Ausschnitt nicht an:** Modellkarte 8 px/m mit 100 m, Ergebniskarte
+   etwa 9,8 px/m, unten und rechts abgeschnitten; der Vergleich täuscht verschobene Gebäude vor.
+2. **Vorschau-Beschriftung:** Der Zusatz „xy-Schnitt, über höherem Gelände ohne Wert“ hängt an jeder
+   Vorschaugröße, auch an der UTCI, die geländefolgend aus `ta_2m*`, `qv_2m*`, `wspeed_10m*`, `bio_mrt*` rechnet
+   (`web/klimacheck_web/ergebnisse.py`, `_vorschau_meta`, `_vorschau_feld`).
+3. **`theta_xy` über Gelände:** Die feste Schnittebene liegt bei HumF (Relief 4,1 m im Kern) in 4512 Zellen
+   außerhalb von Gebäuden im Boden; die Expertengröße Lufttemperatur der Vorschau hat dort keine Werte.
+   Geländefolgend wäre `ta_2m*` oder die Maske.
+
 ## Zweisprachiger Vergleichsbericht (06.12.2026)
 
 Auf `feat/vergleichsbericht-i18n` erzeugt die Kommandozeile den Bericht

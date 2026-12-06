@@ -1,5 +1,9 @@
-"""Ausgabekatalog (palm_ausgabe): Auswahlen, Zeitmittel-Ausnahmen und PALM-Grenze von 500 data_output-Einträgen."""
+"""Ausgabekatalog (palm_ausgabe): Stufen, Belege im PALM-Katalog, Zeitmittel-Ausnahmen, Grenze von 500 Einträgen;
+Katalogerzeugung (scripts/palm_katalog_erzeugen.py) an einem kleinen Quellbaum."""
+import importlib.util
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -21,7 +25,7 @@ class Katalog(unittest.TestCase):
             pa.auswahl("etwas")
 
     def test_zeitmittel_und_grenze(self):
-        for name in pa.AUSWAHLEN:
+        for name in ("standard", "alles"):
             d = pa.data_output(pa.auswahl(name))
             self.assertLessEqual(len(d), pa.DATA_OUTPUT_MAX)
             self.assertNotIn("pcm_lad_av", d)                            # PCM0002: statisch, kein Zeitmittel
@@ -29,12 +33,66 @@ class Katalog(unittest.TestCase):
             self.assertIn("rtm_rad_inswdir_up_av", d)
         self.assertNotIn("rtm_rad_net_south_av", pa.data_output(pa.auswahl("alles")))
 
+    def test_minimal_und_stufen(self):
+        m = pa.auswahl("minimal")
+        self.assertEqual(m["flaechen"], [])
+        for g in ("tsurf*_xy", "ta_2m*_xy", "wspeed_10m*_xy"):
+            self.assertIn(g, m["xy"])
+        self.assertEqual(set(m["3d"]), {"rtm_mrt", "rtm_rad_inswdir_up", "t_soil"})
+        self.assertEqual(pa.STUFEN["oberflaeche"], ("minimal",))
+        self.assertEqual(pa.STUFEN["les"], ("standard", "alles"))
+        self.assertEqual(pa.INTERVALL_VORGABE_S, 3600.0)                 # Festlegung 06.12.2026: 1 h
+
+    def test_jede_groesse_belegt(self):
+        for name in pa.AUSWAHLEN:
+            self.assertEqual(pa.unbelegt(pa.auswahl(name)), [], name)
+        self.assertEqual(pa.doku_name("usm_t_wall_2_south_av"), "usm_t_wall_<k>_<d>")
+        self.assertEqual(pa.doku_name("rtm_rad_net_up"), "rtm_rad_net_<d>")
+        self.assertEqual(pa.herkunft("theta"), "palm_doku")
+        self.assertTrue(pa.herkunft("bio_utci*_xy").startswith("quelltext: biometeorology_mod.f90"))
+        self.assertIsNone(pa.herkunft("gibt_es_nicht"))
+        q = pa.katalog()["quelle"]
+        self.assertEqual(q["palm_version"], "25.10.1")
+        self.assertIn("plant_canopy_parameters", pa.katalog()["parameter"])
+
     def test_namelist(self):
         n = pa.namelist_flaechen(pa.auswahl(), 1800)
         self.assertIn("&surface_data_output_parameters", n)
         self.assertIn("to_netcdf           = .T.", n)
         self.assertNotIn("'albedo_av'", n)
         self.assertTrue(pa.namelist_data_output(pa.auswahl()).lstrip().startswith("data_output"))
+
+
+class Erzeugen(unittest.TestCase):
+    def test_kleiner_quellbaum(self):
+        spec = importlib.util.spec_from_file_location(
+            "palm_katalog_erzeugen", Path(__file__).resolve().parents[2] / "scripts/palm_katalog_erzeugen.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        with tempfile.TemporaryDirectory() as tmp:
+            palm = Path(tmp) / "palm_x"
+            doku = palm / mod.DOKU
+            (doku / "namelists").mkdir(parents=True)
+            (doku / "output_quantities").mkdir()
+            (palm / "VERSION").write_text("25.10.1\n")
+            (doku / "namelists/plant_canopy_parameters.yml").write_text(
+                "canopy_drag_coeff:\n  category: Physics\n  type: R\n  default:\n    value: 0.15\n"
+                "  description:\n    short: Drag coefficient.\n    long: lang\n")
+            (doku / "namelists/surface_data_output_parameters.yml").write_text(
+                "data_output_surf:\n  category: Data Output\n  type: C*100\n  default:\n    value:\n"
+                "  description:\n    short: List.\n    long: |\n"
+                "      | Quantity name | Meaning | SI-Unit |\n      | :--- | :--- | :--- |\n"
+                "      | shf | sensible heat flux | W m-2 |\n")
+            (doku / "output_quantities/output_quantities.yml").write_text(
+                "theta:\n  scope: [palm_core]\n  type: [3d-array]\n  si-unit: K\n"
+                "  description: potential temperature\n  remarks: ''\n")
+            k = mod.erzeugen(palm)
+            self.assertEqual(k["parameter"]["plant_canopy_parameters"]["canopy_drag_coeff"]["vorgabe"], 0.15)
+            self.assertEqual(k["ausgabe"]["theta"]["einheit"], "K")
+            self.assertEqual(k["flaechenausgabe"], {"shf": {"kurz": "sensible heat flux", "einheit": "W m-2"}})
+            self.assertEqual(len(k["quelle"]["dateien"]), 3)
+            self.assertEqual(mod.text(k), mod.text(mod.erzeugen(palm)))   # gleiche Quellen, gleiche Datei
+            json.loads(mod.text(k))
 
 
 if __name__ == "__main__":

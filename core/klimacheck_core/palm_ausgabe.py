@@ -1,23 +1,34 @@
-"""PALM-Ausgabekatalog: welche Größen ein LES-Lauf speichert (Entwurf zu ADR 0006, Festlegung 06.12.2026).
+"""PALM-Ausgabekatalog: welche Größen ein Lauf speichert (ADR 0006, Festlegungen 06.12.2026).
 
-Zwei Auswahlen:
-  standard  Stadtklima: Strömung und Thermik in 3D, maximale Vegetation (alle pcm_*-Größen und die Strahlung in
-            den Kronen), Hitze und Mensch (mittlere Strahlungstemperatur, Biometeorologie), Bodenanbindung
+Drei Stufen:
+  minimal   nur Oberflächenläufe (und RANS wie bisher): Luft und Oberflächen als Schnitt, 2-m/10-m-Diagnosen,
+            mittlere Strahlungstemperatur, PALM-Schatten, Bodentemperatur; ohne Zeitmittel (Vorlauf).
+  standard  LES, Stadtklima: Strömung und Thermik in 3D, volle Vegetation (alle pcm_*-Größen und die Strahlung
+            in den Kronen), Hitze und Mensch (mittlere Strahlungstemperatur, Biometeorologie), voller Boden
             (t_soil, m_soil, Landoberflächenflüsse) und alle Boden-, Dach- und Wandflächen über das
-            Oberflächenmodul (surface_data_output). Vorgabe-Ausgabeintervall 30 min.
-  alles     zusätzlich alles, was PALM 25.10.1 mit dieser Modellkonfiguration ausgeben kann: alle
-            Flussprodukte, RTM- und USM-Größen je Richtung als 3D-Felder, weitere Diagnosen.
+            Oberflächenmodul (surface_data_output).
+  alles     LES, zusätzlich alles, was PALM 25.10.1 mit dieser Modellkonfiguration ausgeben kann: alle
+            Flussprodukte, RTM- und USM-Größen je Richtung und Wandschicht als 3D-Felder, weitere Diagnosen.
+Ausgabeintervall Vorgabe 1 h.
 
-Namen und Bedingungen aus dem PALM-Quelltext 25.10.1 (Prüfroutinen): check_parameters.f90 (Atmosphäre,
-Oberflächen-Schnitte mit *), diagnostic_output_quantities_mod.f90 (doq_check_data_output),
-plant_canopy_model_mod.f90 (pcm_check_data_output; pcm_lad und pcm_bad ohne Zeitmittel, PCM0002),
-radiation_model_mod.f90 (radiation_check_data_output; Richtungen dirname Z. 814; rad_*_hr nur mit rrtmg),
-urban_surface_mod.f90 (usm_check_data_output, varlist1/varlist2), land_surface_model_mod.f90,
-biometeorology_mod.f90, surface_data_output_mod.f90 (Chemie-, Wolken-, Ozean- und Indoor-Größen
-ausgenommen). Ob PALM eine Größe mit der jeweiligen Fallkonfiguration annimmt, prüft
-validation/palm/ausgabe_test.sh; abgelehnte Größen werden hier mit Grund nachgetragen.
+Referenz ist der PALM-Katalog palm_katalog.json (scripts/palm_katalog_erzeugen.py aus der
+Dokumentationsdatenbank des PALM-Quellbaums). Größen, die dort fehlen, stehen in ERGAENZT mit der Prüfroutine im
+Quelltext, die sie annimmt. Bedingungen aus den Prüfroutinen in PALM 25.10.1: check_parameters.f90,
+diagnostic_output_quantities_mod.f90, plant_canopy_model_mod.f90 (pcm_lad und pcm_bad ohne Zeitmittel, PCM0002),
+radiation_model_mod.f90 (Richtungen dirname Z. 814; rad_*_hr nur mit rrtmg), urban_surface_mod.f90
+(usm_check_data_output, varlist1/varlist2), land_surface_model_mod.f90, biometeorology_mod.f90,
+surface_data_output_mod.f90 (Chemie-, Wolken-, Ozean- und Indoor-Größen ausgenommen). Ob PALM eine Größe mit der
+jeweiligen Fallkonfiguration annimmt, prüft validation/palm/ausgabe_test.sh; abgelehnte Größen werden hier mit
+Grund nachgetragen.
 """
 from __future__ import annotations
+
+import json
+import re
+from functools import lru_cache
+from pathlib import Path
+
+KATALOG = Path(__file__).with_name("palm_katalog.json")
 
 RICHTUNGEN = ("_up", "_down", "_south", "_north", "_west", "_east")
 
@@ -71,8 +82,70 @@ FLAECHEN = ("shf", "qsws", "ghf", "rad_net", "rad_sw_in", "rad_sw_out", "rad_sw_
 # Ohne Zeitmittel: statische Größen (pcm: PCM0002) und Geometrie
 OHNE_MITTEL = {"pcm_lad", "pcm_bad", "albedo", "emissivity"}
 
-AUSWAHLEN = ("standard", "alles")
-INTERVALL_VORGABE_S = 1800.0
+# Stufe minimal: die bisherige Ausgabe des Oberflächenmodus (validation/palm/les_tag/fall_bauen.py, P3D_PROFILE)
+MINIMAL_XY = ("theta", "q", "u", "v", "tsurf*", "shf*", "qsws*", "rad_net*", "ghf*",
+              "theta_2m*", "ta_2m*", "qv_2m*", "wspeed_10m*")
+MINIMAL_3D = ("rtm_mrt", "rtm_rad_inswdir_up", "t_soil")
+
+AUSWAHLEN = ("minimal", "standard", "alles")
+# Welche Stufen je Rechenart zulässig sind (ADR 0006: minimal nur für Oberflächenläufe; RANS rechnet wie bisher
+# mit der Ausgabe des Oberflächenmodus).
+STUFEN = {"oberflaeche": ("minimal",), "rans": ("minimal",), "les": ("standard", "alles")}
+INTERVALL_VORGABE_S = 3600.0
+
+# Größen, die PALM annimmt, die aber in der Dokumentationsdatenbank (output_quantities.yml) fehlen:
+# Prüfroutine im Quelltext PALM 25.10.1, die sie annimmt.
+ERGAENZT = {
+    "bio_mrt": "biometeorology_mod.f90 Z. 635 (bio_check_data_output)",
+    "bio_mrt*": "biometeorology_mod.f90 Z. 635 (bio_check_data_output)",
+    "bio_perct*": "biometeorology_mod.f90 Z. 646 (bio_check_data_output)",
+    "bio_utci*": "biometeorology_mod.f90 Z. 619–726 (bio_check_data_output)",
+    "bio_pet*": "biometeorology_mod.f90 Z. 619–726 (bio_check_data_output)",
+    "c_veg*": "land_surface_model_mod.f90 Z. 807 (lsm_check_data_output)",
+    "lai*": "land_surface_model_mod.f90 Z. 807 (lsm_check_data_output)",
+    "z0q*": "check_parameters.f90 Z. 2074",
+    "pcm_heatflux": "plant_canopy_model_mod.f90 Z. 480 (pcm_check_data_output)",
+    "pcm_latentflux": "plant_canopy_model_mod.f90 Z. 507 (pcm_check_data_output)",
+    "rtm_rad_pc_sw_in": "radiation_model_mod.f90 Z. 1790 (radiation_check_data_output)",
+    "rtm_rad_pc_sw_dir": "radiation_model_mod.f90 Z. 1790 (radiation_check_data_output)",
+    "rtm_rad_pc_sw_dif": "radiation_model_mod.f90 Z. 1790 (radiation_check_data_output)",
+    "rtm_rad_vol_sw": "radiation_model_mod.f90 Z. 1797 (radiation_check_data_output)",
+    "usm_t_green_<d>": "urban_surface_mod.f90 Z. 1395 (varlist1, je Richtung)",
+}
+
+
+@lru_cache(maxsize=1)
+def katalog() -> dict:
+    """PALM-Katalog (Parameter, Ausgabegrößen, Oberflächengrößen) mit Herkunft."""
+    return json.loads(KATALOG.read_text(encoding="utf-8"))
+
+
+def doku_name(name: str) -> str:
+    """Name in der PALM-Dokumentationsdatenbank: ohne _xy und _av, Richtung als _<d>, Wandschicht als _<k>_<d>."""
+    n = name.removesuffix("_av").removesuffix("_xy")
+    for r in RICHTUNGEN:
+        if n.endswith(r):
+            n = n[: -len(r)]
+            m = re.fullmatch(r"(.+)_([0-9]+)", n)
+            return f"{m.group(1)}_<k>_<d>" if m and m.group(1) in USM_SCHICHTEN else f"{n}_<d>"
+    return n
+
+
+def herkunft(name: str, flaeche: bool = False) -> str | None:
+    """Woher die Größe belegt ist: 'palm_doku', 'quelltext: …' oder None (unbelegt)."""
+    k = katalog()
+    if flaeche:
+        return "palm_doku" if name in k["flaechenausgabe"] else None
+    d = doku_name(name)
+    if d in k["ausgabe"]:
+        return "palm_doku"
+    return f"quelltext: {ERGAENZT[d]}" if d in ERGAENZT else None
+
+
+def unbelegt(a: dict[str, list[str]]) -> list[str]:
+    """Größen einer Auswahl ohne Beleg in PALM-Doku oder Quelltextverweis."""
+    return [g for art in ("3d", "xy") for g in a[art] if herkunft(g) is None] + \
+        [g for g in a["flaechen"] if herkunft(g, flaeche=True) is None]
 
 
 def auswahl(name: str = "standard", *, pflanzen: bool = True) -> dict[str, list[str]]:
@@ -81,6 +154,8 @@ def auswahl(name: str = "standard", *, pflanzen: bool = True) -> dict[str, list[
     pflanzen: Fall mit aktivem Pflanzenmodell (Kronenzellen); sonst ohne pcm_*-Größen."""
     if name not in AUSWAHLEN:
         raise ValueError(f"Ausgabeauswahl {name!r} unbekannt")
+    if name == "minimal":
+        return {"3d": list(MINIMAL_3D), "xy": [f"{g}_xy" for g in MINIMAL_XY], "flaechen": []}
     d3 = [*ATMOSPHAERE, *FLUSSPRODUKTE_STANDARD, *BODEN, *(VEGETATION if pflanzen else ()), *STRAHLUNG_KRONEN,
           *HITZE, *SCHATTEN]
     xy = [*(f"{g}_xy" for g in SCHNITT_LUFT), *(f"{g}_xy" for g in OBERFLAECHE_XY)]
