@@ -128,6 +128,24 @@ Meldung, wenn ein Eintrag der Materialdatenbank einen Wert nicht hat (`materialb
 |---|---|---|---|
 | `msg.case_build.material_value_missing` | Materialdatenbank: Der Eintrag {id} hat keinen Wert für {property}. | Materials database: entry {id} has no value for {property}. | |
 
+## Nachtrag 07.12.2026: PALM-Expertenfreigabe je Zugang und eigene Passwortvergabe
+
+Texte in der Zugangsverwaltung, bei eigener Passwortvergabe mit Doppeleingabe und bei fehlender Freigabe am Fall. Englisch maschinell übersetzt.
+
+| Schlüssel | Deutsch | Englisch (maschinell) | OK? |
+|---|---|---|---|
+| `ui.access_admin.palm_expert` | PALM-Expertenmodus | PALM expert mode | |
+| `ui.access_admin.palm_expert_account` | PALM-Expertenmodus für {login} | PALM expert mode for {login} | |
+| `ui.access_admin.help_palm_expert` | Die Freigabe gilt für einen aktiven Zugang mit Rechenrecht und frei einstellbarer Rechnung im Forschungsablauf. Gäste und Beobachter arbeiten lesend. | The grant applies to an active account with permission to run simulations and an editable computation profile in the research workflow. Guests and observers have read-only access. | |
+| `msg.case_recipe.expert_access_required` | Für diesen PALM-Fall muss der Expertenmodus am Zugang freigegeben sein. | This PALM case requires expert mode to be enabled for your account. | |
+| `ui.access_admin.new_password_hint` | Das bisherige Passwort gilt nach dem Speichern nicht mehr | Saving invalidates the previous password | |
+| `ui.access_admin.own_password` | Eigenes Passwort (optional) | Custom password (optional) | |
+| `ui.access_admin.password_optional_hint` | Beide Felder leer lassen für ein Zufallspasswort | Leave both fields blank to generate a random password | |
+| `ui.access_admin.repeat_password` | Passwort wiederholen | Repeat password | |
+| `ui.access_admin.password_mismatch` | Die beiden Passwörter stimmen nicht überein. | The two passwords do not match. | |
+| `ui.access_admin.set_password` | Passwort setzen | Set password | |
+| `msg.access.password_characters` | Verwende A–Z, a–z, 0–9 und {special_chars}. Das Passwort braucht mindestens ein Zeichen aus jeder Gruppe. | Use A–Z, a–z, 0–9 and {special_chars}. Include at least one character from each group. | |
+
 ## Nachtrag 07.12.2026: Volle Rechendomain behalten
 
 Schalter `keep_full_domain` (`palm_parameter.FELDER`) für Forschungsfälle: Die Ausgabe wird nicht zugeschnitten (`zuschnitt.py`). Englisch maschinell übersetzt.

@@ -617,8 +617,9 @@ Transpiration der Kronen mit fester Bodenfeuchte rechnet ([Eigene Physik](../../
 
 ### PALM-Parameter für Forschungsläufe
 
-Setze oben **Erweitert** und dann das Häkchen **PALM-Expertenmodus
-(experimentell)**. Der Assistent öffnet die Recheneinstellungen.
+Wenn die Administration deinen Zugang freigegeben hat, setze oben **Erweitert**
+und dann das Häkchen **PALM-Expertenmodus (experimentell)**.
+Der Assistent öffnet die Recheneinstellungen. Admins sehen das Häkchen im eigenen Zugang.
 Wähle zuerst die Rechenart. Die kleine **i**-Schaltfläche neben einer
 Feldbeschriftung öffnet die Erklärung. Sie steht bei Wetter- und Rechenfeldern
 sowie unter **PALM-Parameter im Detail** zur Verfügung.

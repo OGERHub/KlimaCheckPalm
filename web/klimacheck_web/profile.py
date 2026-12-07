@@ -509,7 +509,7 @@ def fall_pruefen(sp, p, fall):
         raise Verbotenmeldung("msg.teaching_profile.run_project_not_selected", "Simulation gehört nicht zu einem freigegebenen Projekt")
 
 
-def start_pruefen(sp, p, fall):
+def start_pruefen(sp, p, fall, *, rans_erlaubt=False):
     fall_pruefen(sp, p, fall)
     # Im vollständig offenen Modus bleiben vorhandene Jobs ohne neue Metadaten startbar.
     if p is None or (p["rechnung"]["veraenderbar"] is None and
@@ -522,13 +522,13 @@ def start_pruefen(sp, p, fall):
     m = json.loads(meta.read_text(encoding="utf-8"))
     if m.get("wetter_bearbeitet") and not hat(p,"wetter_bearbeiten"):
         raise rechtmeldung("wetter_bearbeiten", "Eigene Wetterwerte sind nicht freigegeben")
-    einstellungen(p, m["einstellungen"])
+    einstellungen(p, m["einstellungen"], rans_erlaubt=rans_erlaubt)
     sz = job / f"{fall}_szenario.json"
     if sz.exists():
         massnahmen_pruefen(p, json.loads(sz.read_text(encoding="utf-8"))["massnahmen"])
 
 
-def pruefe_anfrage(sp, bt, p, methode, pfad, q, d):
+def pruefe_anfrage(sp, bt, p, methode, pfad, q, d, *, rans_erlaubt=False):
     """Vor Nebenwirkungen prüfen; neue schreibende API-Wege sind zunächst gesperrt."""
     if offen(p):
         return
@@ -611,7 +611,7 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d):
         einstellungen(p, {k: v for k, v in d.items() if k not in ("standort", "szenario", "zweck", "tags")})
         szenario_pruefen(sp, p, sid, d.get("szenario"))
     if pfad in ("/api/lauf", "/api/fall/ausfuehren"):
-        start_pruefen(sp, p, d["fall"])
+        start_pruefen(sp, p, d["fall"], rans_erlaubt=rans_erlaubt)
     if pfad == "/api/batch":
         if not hat(p, "rechnen"):
             raise rechtmeldung("rechnen", "Simulationen vorbereiten ist nicht freigegeben")
@@ -622,7 +622,7 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d):
         if not hat(p, "rechnen"):
             raise rechtmeldung("rechnen", "Simulationen starten ist nicht freigegeben")
         for e in b["eintraege"]:
-            start_pruefen(sp, p, e["fall"])
+            start_pruefen(sp, p, e["fall"], rans_erlaubt=rans_erlaubt)
 
 
 def snapshot(sp, fall, werte, standort):

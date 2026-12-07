@@ -32,6 +32,7 @@ import hmac
 import json
 import re
 import secrets
+import string
 import uuid
 from datetime import datetime, timezone
 
@@ -47,6 +48,22 @@ HAUPT = "haupt"
 
 
 # ---------------------------------------------------------------- Passwort
+
+PASSWORT_SONDERZEICHEN = '_-!"§$%&/()=?+#'
+PASSWORT_GRUPPEN = (string.ascii_uppercase, string.ascii_lowercase, string.digits, PASSWORT_SONDERZEICHEN)
+PASSWORT_ZEICHEN = frozenset("".join(PASSWORT_GRUPPEN))
+
+
+def passwort_manuell_pruefen(passwort: str) -> str:
+    if not isinstance(passwort, str) or not 8 <= len(passwort) <= 200:
+        raise Meldung("msg.access.password_length", "Passwort: 8 bis 200 Zeichen", min_length=8, max_length=200)
+    zeichen = set(passwort)
+    if not zeichen <= PASSWORT_ZEICHEN or any(zeichen.isdisjoint(gruppe) for gruppe in PASSWORT_GRUPPEN):
+        raise Meldung("msg.access.password_characters",
+                      "Verwende A–Z, a–z, 0–9 und die erlaubten Sonderzeichen, mindestens eines je Gruppe.",
+                      special_chars=PASSWORT_SONDERZEICHEN)
+    return passwort
+
 
 def passwort_hash(passwort: str, *, n: int = 2 ** 14, r: int = 8, p: int = 1) -> str:
     if not isinstance(passwort, str) or len(passwort) < 8 or len(passwort) > 200:
@@ -89,6 +106,7 @@ def zugang_neu(login: str, passwort: str, profil: str, *, bereich: str = HAUPT, 
         raise Meldung("msg.access.login_name_invalid", "Loginname: Kleinbuchstaben, Ziffern, _ . -; 2 bis 40 Zeichen", min_length=2, max_length=40)
     return {"id": uuid.uuid4().hex, "login": login, "passwort": passwort_hash(passwort), "profil": profil,
             "bereich": bereich, "beobachter": bool(beobachter), "aktiv": True, "alias": alias or login,
+            "palm_experte": False,
             "sitzungsrevision": 1}
 
 
@@ -129,6 +147,8 @@ def _struktur(d: dict) -> dict:
             raise ValueError(f"Account {key}: flags must be boolean")
         if any(type(z.get(feld, False)) is not bool for feld in ("nur_zugewiesen", "gast")):
             raise ValueError(f"Account {key}: project scope and guest setting must be boolean")
+        if type(z.get("palm_experte", False)) is not bool:
+            raise ValueError(f"Account {key}: PALM expert setting must be boolean")
         if z.get("startprojekt") is not None:
             projektkennung(z["startprojekt"])
         h = z.get("hinweise")
@@ -388,11 +408,13 @@ def zuordnung(d: dict, z: dict, profil: dict, alle: list[str], szenarien) -> dic
     p = copy.deepcopy(profil)
     p["unterricht"]["projekte"] = list(projekte)
     gast = z.get("gast", False)
+    beobachter = gast or z.get("beobachter", False)
     if gast:
         p["rechte"] = []
     return {"kennung": z["login"], "id": z["profil"], "profil": p, "zugangs_id": z["id"],
             "alias": z.get("alias") or z["login"], "konto": True, "modell": VERSION,
-            "gast": gast, "beobachter": gast or bool(z.get("beobachter")), "bereich": z.get("bereich", HAUPT),
+            "gast": gast, "beobachter": beobachter, "bereich": z.get("bereich", HAUPT),
+            "palm_experte": z.get("aktiv", True) and z.get("palm_experte", False) and not beobachter,
             "projekte": projekte, "rollen": rollen, "referenzen": lesend,
             "eigene_raeume": eigen + [s for s in projekte if rollen[s] == "legacy"],
             "vorlagen": [sid for sid, r in rollen.items() if r == "vorlage"],
@@ -449,12 +471,17 @@ def verwalten(d: dict, aktion: str, q: dict, profile: set[str]) -> dict:
             raise Meldung("msg.access.teaching_profile_not_found", f"Profil {pid} gibt es nicht", profile_id=pid)
         return pid
 
+    def neues_passwort():
+        if q.get("passwort") is not None:
+            return passwort_manuell_pruefen(q["passwort"])
+        aus["startpasswort"] = startpasswort()
+        return aus["startpasswort"]
+
     if aktion == "zugang_anlegen":
         login = str(q.get("login", "")).strip().lower()
         if login in zg:
             raise Meldung("msg.access.login_name_taken", "Loginname ist vergeben", login=login)
-        aus["startpasswort"] = pw = q.get("passwort") or startpasswort()
-        zg[login] = zugang_neu(login, pw, profil_ok(q.get("profil")), bereich=q.get("bereich", HAUPT),
+        zg[login] = zugang_neu(login, neues_passwort(), profil_ok(q.get("profil")), bereich=q.get("bereich", HAUPT),
                                beobachter=bool(q.get("beobachter")), alias=q.get("alias") or None)
         if "gast" in q:
             zg[login]["gast"] = q["gast"]
@@ -467,13 +494,16 @@ def verwalten(d: dict, aktion: str, q: dict, profile: set[str]) -> dict:
             z["profil"] = profil_ok(q["profil"])
         if "bereich" in q:
             z["bereich"] = q["bereich"]
-        for feld in ("beobachter", "aktiv", "nur_zugewiesen", "gast"):
+        for feld in ("beobachter", "aktiv", "nur_zugewiesen", "gast", "palm_experte"):
             if feld in q:
                 if type(q[feld]) is not bool:
                     raise Meldung("msg.common.boolean_required", f"{feld}: wahr oder falsch",
                                   field={"beobachter": "access.observer", "aktiv": "access.active",
                                          "nur_zugewiesen": "ui.access_admin.assigned_only",
-                                         "gast": "ui.access_admin.guest"}[feld])
+                                         "gast": "ui.access_admin.guest",
+                                         "palm_experte": "ui.access_admin.palm_expert"}[feld])
+                if feld == "palm_experte" and z.get(feld, False) != q[feld]:
+                    aus["palm_freigabe"] = {"login": z["login"], "palm_experte": q[feld]}
                 z[feld] = q[feld]
         if "startprojekt" in q:
             start = q["startprojekt"]
@@ -485,9 +515,8 @@ def verwalten(d: dict, aktion: str, q: dict, profile: set[str]) -> dict:
             z["alias"] = alias
         z["sitzungsrevision"] += int(q.get("aktiv", True) is False)
     elif aktion == "passwort_neu":
-        aus["startpasswort"] = pw = q.get("passwort") or startpasswort()
         zugang(q["login"])
-        passwort_setzen(d, q["login"], pw)
+        passwort_setzen(d, q["login"], neues_passwort())
     elif aktion == "zugang_entfernen":
         z = zugang(q["login"])
         projekte = sorted(sid for sid, p in d["projekte"].items() if p.get("eigentuemer") == z["id"])

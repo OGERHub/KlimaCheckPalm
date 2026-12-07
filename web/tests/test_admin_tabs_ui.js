@@ -52,7 +52,7 @@ async function zugangsanzeige(){
  const en=JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n/en.json'),'utf8'));
  const werte=new Map(),aufrufe=[];
  let verwaltungsfehler=null;
- const element=()=>({checked:false,children:[],dataset:{},setAttribute(k,v){this[k]=v},append(...kinder){this.children.push(...kinder)},
+ const element=()=>({checked:false,children:[],dataset:{},focus(){this.focused=true},setAttribute(k,v){this[k]=v},append(...kinder){this.children.push(...kinder)},
   replaceChildren(...kinder){this.children=kinder},add(kind){this.children.push(kind)},querySelectorAll(){return []}});
  const feld=id=>{if(!werte.has(id))werte.set(id,element());return werte.get(id)};
  const daten={modell:2,revision:'test',bereiche:{haupt:{name:'Allgemein',obergruppe:null}},
@@ -77,7 +77,10 @@ async function zugangsanzeige(){
  assert.equal(await ctx.KCZugaenge.laden(),true);
  const [konto]=feld('za_zugaenge').children;
  const [modus,start]=konto.children[1].children[0].children;
- const [,eigentumshinweis]=konto.children[6].children;
+ const [experte]=konto.children[6].children;
+ const [,eigentumshinweis]=konto.children[7].children;
+ assert.equal(experte.checked,false);
+ assert.equal(experte['aria-label'],'PALM expert mode for eigner');
  assert.equal(modus['aria-label'],'Access mode');
  assert.equal(modus.value,'zugewiesen');
  assert.deepEqual(start.children.map(o=>o.value),['','hof']);
@@ -96,21 +99,33 @@ async function zugangsanzeige(){
  assert.deepEqual(start.children.map(o=>o.value),['','hof','park']);
  assert.equal(start.value,'hof');
  assert.equal(eigentumshinweis.hidden,true);
+ experte.checked=true;
  await konto.children.at(-1).children[0].onclick();
  const aenderung=JSON.parse(aufrufe.at(-1).options.body);
  assert.equal(aenderung.aktion,'zugang_aendern');
  assert.equal(aenderung.daten.nur_zugewiesen,false);
  assert.equal(aenderung.daten.startprojekt,'hof');
+ assert.equal(aenderung.daten.palm_experte,true);
+ assert.equal(feld('za_zugaenge').children[0].children[6].children[0].checked,true);
  const [,neuGezeichnet]=feld('za_projekte').children;
  assert.match(neuGezeichnet.children[0].children[0].children[1].children[0].textContent,/owner role applies/);
  assert.match(html,/<details class="za-zugriffshilfe">/);
  console.log('Zugangsverwaltung: Zugriffsmodus, Eigentumshinweis, Startprojekt und Speichern geprüft.');
 
- const [login,profil,bereich,observer,guest,create]=feld('za_neu').children;
+ const [login,profil,bereich,observer,guest,passwort,wiederholung,create]=feld('za_neu').children;
  assert.equal(login.placeholder,'new username, e.g. mmuster');
  assert.equal(profil.children[0].text,'Open');assert.equal(profil.value,'offen');
  assert.equal(bereich.children[0].text,'General');assert.equal(bereich.value,'haupt');
  assert.equal(observer.children[0]['aria-label'],'Observer');assert.equal(guest.children[1],' Guest (read-only)');assert.equal(create.textContent,'Create account');
+ assert.equal(passwort.type,'password');assert.equal(wiederholung.type,'password');
+ assert.equal(wiederholung['aria-label'],'Repeat password');
+ const vorPasswort=aufrufe.length;
+ passwort.value='Eigenes§7';
+ await create.onclick();
+ assert.equal(aufrufe.length,vorPasswort);
+ assert.equal(feld('za_meldung').textContent,'The two passwords do not match.');
+ assert.equal(wiederholung.focused,true);
+ passwort.value='';
  login.value='beispiel';await create.onclick();
  assert.deepEqual(JSON.parse(aufrufe.at(-1).options.body).daten,{login:'beispiel',profil:'offen',bereich:'haupt',beobachter:false,gast:false});
  assert.equal(feld('za_meldung').textContent,'Account created.');
@@ -119,6 +134,24 @@ async function zugangsanzeige(){
  await create.onclick();
  assert.equal(feld('za_meldung').textContent,'The login name beispiel is already taken.');
  assert.equal(feld('za_meldung').className,'fehler');
+ verwaltungsfehler=null;
+ passwort.value=wiederholung.value='Eigenes§7';
+ await create.onclick();
+ assert.equal(JSON.parse(aufrufe.at(-1).options.body).daten.passwort,'Eigenes§7');
+
+ const [kontoNeu]=feld('za_zugaenge').children;
+ const [,wechsel]=kontoNeu.children.at(-1).children;
+ const [,neu,bestaetigung,setzen]=wechsel.children;
+ const vorWechsel=aufrufe.length;
+ neu.value='Anderes#9';bestaetigung.value='Anderes#8';
+ await setzen.onclick();
+ assert.equal(aufrufe.length,vorWechsel);
+ bestaetigung.value=neu.value;
+ await setzen.onclick();
+ const reset=JSON.parse(aufrufe.at(-1).options.body);
+ assert.equal(reset.aktion,'passwort_neu');
+ assert.deepEqual(reset.daten,{login:'eigner',passwort:'Anderes#9'});
+ assert.equal(feld('za_passwort').hidden,true);
 }
 zugangsanzeige().catch(e=>{console.error(e);process.exitCode=1});
 

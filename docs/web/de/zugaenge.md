@@ -50,15 +50,27 @@ verrät davon nichts.
 
 ## Verwaltung
 
-Admin → Nutzerzugänge zeigt im Modell 2 vier Tabellen: Zugänge (Alias, Profil, Bereich, Beobachter, aktiv;
+Admin → Nutzerzugänge zeigt im Modell 2 vier Tabellen: Zugänge (Alias, Profil, Bereich, Beobachter, aktiv, PALM-Expertenmodus;
 Passwort neu, Klonen, Ansicht als, Entfernen), Projekte (Eigentümer, Bereich, Freigabe), Bereiche (mit
 Obergruppe) und den Legacy-Stamm. Jede Aktion gilt sofort. Startpasswörter erscheinen nur in der Antwort der
 Aktion und werden nicht gespeichert.
 
+- **Eigenes Passwort setzen**: Beim Anlegen oder unter **Passwort neu** das Passwort in beide Felder eingeben.
+  Die Eingaben müssen übereinstimmen. Erlaubt sind 8 bis 200 Zeichen aus `A–Z`, `a–z`, `0–9` und
+  `_-!"§$%&/()=?+#`. Jede dieser vier Gruppen muss mindestens einmal vorkommen.
+  Zwei leere Felder erzeugen ein Zufallspasswort. Selbst gewählte Passwörter werden nach dem Speichern
+  nicht angezeigt.
 - **Ansicht als Zugang**: Der Admin sieht die Oberfläche in diesem Browser wie der Zugang, nur lesend; „Ansicht
   beenden“ im Adminbereich oder Abmelden hebt das auf.
 - **Zugang klonen**: übernimmt Profil, Bereich und Beobachter, bekommt einen neuen Login und ein
-  Startpasswort, aber kein Eigentum.
+  Startpasswort. Eigentum und PALM-Expertenfreigabe werden separat vergeben.
+- **PALM-Expertenmodus**: Die Freigabe ist für jeden Zugang zunächst aus. Sie gilt bei einer persönlichen
+  Anmeldung mit einem aktiven Zugang, dessen Profil Rechnen und frei einstellbare Rechenwerte erlaubt.
+  Das Profil muss den Forschungsablauf vorgeben oder zur Wahl stellen. Admins können den Modus im eigenen
+  Zugang verwenden. Gäste, Beobachter und „Ansicht als“ verwenden die Oberfläche lesend.
+  Nach dem Entzug lassen sich sichtbare Expertenrezepte und Ergebnisse weiter lesen. Für Bau, Start und
+  erneutes Einreihen ab einer Sicherung ist die Freigabe erforderlich. Bereits eingereihte und laufende
+  Aufträge folgen weiter den bestehenden Regeln.
 - **Neues Projekt** (Oberfläche: Meine Arbeit → „Als eigenes Projekt kopieren“): Kopie eines sichtbaren Ist
   (Vorlage, Legacy oder eigenes Projekt). Das neue Projekt teilt Basismodell, Pläne und Klima des Standorts;
   Varianten und Läufe sind eigen. **Leeres Projekt** erzeugt ein eigenes Standortpaket mit
@@ -77,6 +89,7 @@ seine Vorlage sieht. Weiter unten pflegst du die **Bereiche**. Speichere Änderu
 | Ein Kurs soll denselben Ausgangszustand sehen | **Projekte → Bereich** und **Freigabe → Bereich**. Beim Kurszugang denselben Bereich setzen |
 | Alle angemeldeten Zugänge sollen den Ausgangszustand sehen | **Projekte → Freigabe → alle** |
 | Ein Zugang soll rechnen oder exportieren dürfen | **Zugänge → Profil**. Das Projekt muss für den Zugang verfügbar sein |
+| Ein Zugang soll RANS oder eigene PALM-Parameter verwenden | **Zugänge → PALM-Expertenmodus** anhaken und in der Zeile speichern |
 | Jemand soll projektübergreifend prüfen können | **Zugänge → Beob.**. Der Zugang verwendet die Oberfläche lesend |
 | Du willst eine Freigabe kontrollieren | **Zugänge → Ansicht als** und anschließend **Ansicht beenden** |
 
@@ -222,8 +235,9 @@ zugeordnet. Die Stammliste verwaltest du unter **Legacy-Stamm**.
 
 - **Vorübergehend sperren.** Entferne in der Zugangszeile den Haken bei **aktiv** und speichere.
   Die bestehenden Sitzungen enden. Das Konto und sein Projekteigentum bleiben erhalten.
-- **Passwort ersetzen.** Klicke in der richtigen Zeile auf **Passwort neu** und bestätige.
-  Das neue Passwort wird einmal angezeigt und die bisherigen Sitzungen enden.
+- **Passwort ersetzen.** Öffne in der richtigen Zeile **Passwort neu**, gib dein gewähltes Passwort zweimal ein
+  und klicke **Passwort setzen**. Für ein Zufallspasswort lass beide Felder leer. Ein Zufallspasswort
+  wird einmal angezeigt. Mit dem Speichern enden die bisherigen Sitzungen.
 - **Projekt übergeben.** Wähle in der Projektzeile den neuen **Eigentümer** und speichere.
   Prüfe danach, welche **Freigabe** für den bisherigen Zugang gelten soll. Die Projektdateien
   bleiben am selben Ort.

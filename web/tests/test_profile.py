@@ -686,7 +686,12 @@ class ProfilAPI(unittest.TestCase):
         return self.d["profile"]["unterricht"]
 
     def test_palm_forschungsparameter_aus_webformular(self):
-        self.schule()
+        self.d["aktiv"] = "offen"
+        profile.Profile(self.pfad).speichern(self.d)
+        for url in ("/api/profil", "/api/fall/formular"):
+            code, _, meta = self.api("GET", url)
+            self.assertEqual(code, 200, meta)
+            self.assertFalse(meta["palm_bearbeiten"])
         code, _, meta = self.api("GET", "/api/fall/formular", admin=True)
         self.assertEqual(code, 200, meta)
         self.assertTrue(meta["palm_bearbeiten"])
@@ -1624,7 +1629,9 @@ class ProfilAPI(unittest.TestCase):
         self.job('altbatch_fall')
         with patch.object(self.server.bt, "_lesen", return_value={"standort":"hof","eintraege":[{"fall":"altbatch_fall","szenario":"ist"}]}), patch.object(self.server.bt, "starten", return_value={"name": "altbatch"}) as starten:
             self.assertEqual(self.api("POST", "/api/batch/start", {"name": "altbatch"})[0], 200)
-            starten.assert_called_once_with("altbatch")
+            starten.assert_called_once()
+            self.assertEqual(starten.call_args.args, ("altbatch",))
+            starten.call_args.kwargs["fall_pruefen"]("altbatch_fall")
 
     def test_batchmeldungen_auf_deutsch_und_englisch(self):
         from klimacheck_core import fallrezept

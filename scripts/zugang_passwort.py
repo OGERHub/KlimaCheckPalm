@@ -16,6 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "web"))
 from klimacheck_web import benutzer, sprachmodul  # noqa: E402
+from klimacheck_core.meldungen import Meldung  # noqa: E402
 
 
 def main(argv=None) -> int:
@@ -37,6 +38,9 @@ def main(argv=None) -> int:
         q["passwort"] = pw
     try:
         aus = benutzer.Benutzer(datei).verwalten("passwort_neu", q, set())
+    except Meldung as e:
+        print(text("aborted_error", error=sprachmodul.meldungstext(e.code, e.params, sprache)), file=sys.stderr)
+        return 2
     except ValueError as e:
         print(text("aborted_error", error=str(e)), file=sys.stderr)
         return 2

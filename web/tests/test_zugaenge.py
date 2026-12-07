@@ -107,10 +107,25 @@ class Verwaltung(unittest.TestCase):
         with self.assertRaises(ValueError):
             za.passwort_hash("kurz")
 
+    def test_manuelles_passwort_zeichenregeln(self):
+        for zeichen in '_-!"§$%&/()=?+#':
+            passwort = "Abcdef7" + zeichen
+            self.assertEqual(za.passwort_manuell_pruefen(passwort), passwort)
+        for passwort in ("Abcde7!", "", None, "A1!" + "b" * 198):
+            with self.subTest(passwort=passwort), self.assertRaises(ValueError) as fehler:
+                za.passwort_manuell_pruefen(passwort)
+            self.assertEqual(fehler.exception.code, "msg.access.password_length")
+        for passwort in ("abcdef7!", "ABCDEF7!", "Abcdefg!", "Abcdefg7", "Abcde7!é", "Abcde7!:"):
+            with self.subTest(passwort=passwort), self.assertRaises(ValueError) as fehler:
+                za.passwort_manuell_pruefen(passwort)
+            self.assertEqual(fehler.exception.code, "msg.access.password_characters")
+
     def test_klonen_ohne_eigentum(self):
         d = bestand()
+        d["zugaenge"]["stonemill"]["palm_experte"] = True
         z, pw = za.klonen(d, "stonemill", "steinmuehle_gruppe2")
         self.assertEqual((z["profil"], z["bereich"]), ("offen", "steinmuehle"))
+        self.assertFalse(z["palm_experte"])
         self.assertTrue(za.passwort_pruefen(pw, z["passwort"]))
         self.assertEqual(za.rolle(d, z, "steinmuehle"), "vorlage")
         with self.assertRaises(ValueError):
@@ -125,6 +140,15 @@ class Verwaltung(unittest.TestCase):
         d["projekte"]["liebig"]["eigentuemer"] = "unbekannt"
         with self.assertRaises(ValueError):
             za.pruefe(d)
+
+    def test_palm_freigabe_ist_bool_und_optional(self):
+        d = bestand()
+        del d["zugaenge"]["stonemill"]["palm_experte"]
+        za.pruefe(d)
+        d["zugaenge"]["stonemill"]["palm_experte"] = "true"
+        with self.assertRaises(ValueError) as fehler:
+            za.pruefe(d)
+        self.assertIn("PALM expert", str(fehler.exception.__cause__))
 
     def test_migration_nach_plan(self):
         alt = {"benutzer": {
@@ -182,7 +206,9 @@ class Sitzung(unittest.TestCase):
 
     def test_passwortwechsel_und_sperre_beenden_sitzung(self):
         _, c = za.anmelden(self.d, "kurs", "kurspasswort", "g", 1000)
-        d2 = za.verwalten(self.d, "passwort_neu", {"login": "kurs", "passwort": "neuespasswort"}, {"offen"})["daten"]
+        aus = za.verwalten(self.d, "passwort_neu", {"login": "kurs", "passwort": "Neues§Passwort7"}, {"offen"})
+        self.assertNotIn("startpasswort", aus)
+        d2 = aus["daten"]
         with self.assertRaises(za.KeinZugang):
             za.aufloesen(d2, c, "g", 1001)
         d3 = za.verwalten(self.d, "zugang_aendern", {"login": "kurs", "aktiv": False}, {"offen"})["daten"]
@@ -223,6 +249,19 @@ class Zuordnung(unittest.TestCase):
         self.assertEqual(set(s["projekte"]), set(ALLE))
         self.assertTrue(all(not g["bearbeitbar"] for sid, g in s["szenarien"].items() if sid != "legacy_hof"))
         self.assertIn("nelsonmandeladchule", s["referenzen"])
+
+    def test_palm_freigabe_gilt_nur_fuer_aktive_schreibende_zugaenge(self):
+        z = self.d["zugaenge"]["kurs"]
+        del z["palm_experte"]
+        self.assertFalse(self.sicht("kurs")["palm_experte"])
+        z["palm_experte"] = True
+        self.assertTrue(self.sicht("kurs")["palm_experte"])
+        for feld, wert in (("beobachter", True), ("gast", True), ("aktiv", False)):
+            with self.subTest(feld=feld):
+                alt = z[feld] if feld in z else False
+                z[feld] = wert
+                self.assertFalse(self.sicht("kurs")["palm_experte"])
+                z[feld] = alt
 
     def test_gast_beschraenkt_beobachter_und_eigentuemer(self):
         z = self.d["zugaenge"]["kurs"]

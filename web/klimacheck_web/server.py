@@ -465,6 +465,7 @@ async def zugang_pruefen(request: Request, call_next):
             and pfad not in ("/api/abmelden",)):
         request.state.ansicht_als = request.cookies.get(ANSICHT)    # Admin sieht wie dieser Zugang
         admin = False
+    request.state.admin = admin
     offen = {"/admin", "/api/admin/anmelden", "/api/admin/session", "/api/abmelden", "/api/zugang", "/api/registrieren", "/datenschutz", "/kc_logo.png", "/favicon.ico"}
     try:
         public = benutzer.oeffentlich()
@@ -516,7 +517,8 @@ async def zugang_pruefen(request: Request, call_next):
                         szenario_anfrage_pruefen(zuordnung.get("szenarien", {}), request.method, pfad, dict(request.query_params), body,
                             nutzerakteur(zuordnung), request.state.ordnung)
                     if not profile.offen(p):
-                        profile.pruefe_anfrage(sp, bt, p, request.method, pfad, dict(request.query_params), body)
+                        profile.pruefe_anfrage(sp, bt, p, request.method, pfad, dict(request.query_params), body,
+                                               rans_erlaubt=palm_bearbeiten(request))
         except Meldung as e:
             detail = str(e) if isinstance(e, profile.Verboten) else f"Profil oder Anfrage ungültig: {e}"
             return await fachmeldung(request, e, detail=detail)
@@ -1080,7 +1082,7 @@ def admin_zugaenge_aendern(q: ZugangAktion):
         if q.aktion == "zugang_aendern" and q.daten.get("startprojekt") is not None:
             sp._sid(za.projektkennung(q.daten["startprojekt"]))
         aus = benutzer_speicher().verwalten(q.aktion, q.daten, profil_speicher().lesen()["profile"].keys(), q.revision)
-        sp.protokolliere("zugaenge_geaendert", art=q.aktion)
+        sp.protokolliere("zugaenge_geaendert", art=q.aktion, **aus.get("palm_freigabe", {}))
         antwort = admin_zugaenge()
         if aus.get("startpasswort"):
             antwort["startpasswort"] = aus["startpasswort"]       # nur in dieser Antwort, nie gespeichert
@@ -1551,7 +1553,7 @@ def unterrichtsprofil(request: Request):
             "rechnung": profile.rechenwerte(p), "offen": profile.offen(p), "szenarioschutz": 1,
             "leerprojekt": {"min_m": LEERPROJEKT_MIN_M, "max_m": LEERPROJEKT_MAX_M}
             if leerprojekt_erlaubt(admin, p, zuordnung) else None,
-            "palm_bearbeiten": palm_bearbeiten(profile.AKTUELL.get()),
+            "palm_bearbeiten": palm_bearbeiten(request),
             "opendata_import": opendata_erlaubt(admin, p, zuordnung),
             "zugang_loeschbar": bool(zuordnung) and zuordnung.get("modell") != za.VERSION,
             "modell": zuordnung.get("modell", 1) if zuordnung else None,
@@ -2432,7 +2434,7 @@ def rezept_liste(standort: str):
 
 
 @app.get("/api/fall/formular")
-def fallformular():
+def fallformular(request: Request):
     from klimacheck_core.antrieb import JAHRESZEIT, WASSER_JAHRESZEIT_C
     from klimacheck_core.fallrezept import VORGABEN
     from klimacheck_core import standardfaelle
@@ -2443,14 +2445,44 @@ def fallformular():
     return dict(vorgaben={**VORGABEN, **{k:v for k,v in werte.items() if k in VORGABEN}},
                 veraenderbar=list(VORGABEN) if frei is None else frei,
                 wetter_bearbeiten=profile.hat(p,"wetter_bearbeiten"),rechnen=profile.hat(p,"rechnen"),
-                palm_parameter=FELDER, palm_bodentiefen_m=BODENTIEFEN_M, palm_bearbeiten=palm_bearbeiten(p),
+                palm_parameter=FELDER, palm_bodentiefen_m=BODENTIEFEN_M, palm_bearbeiten=palm_bearbeiten(request),
                 standardfaelle=standardfaelle.formular(),
                 wasser_annahme_c={m: WASSER_JAHRESZEIT_C[j] for m, j in JAHRESZEIT.items()})
 
 
-def palm_bearbeiten(p):
-    return profile.hat(p, "rechnen") and (p is None or (
-        p["rechnung"]["veraenderbar"] is None and p["darstellung"].get("ablauf", "wahl") in ("wahl", "wissenschaft")))
+def palm_bearbeiten(request: Request) -> bool:
+    if getattr(request.state, "admin", False):
+        return True
+    z = getattr(request.state, "nutzerprofil", None)
+    if not z or z.get("modell") != za.VERSION or z.get("ansicht_als") or not z["palm_experte"]:
+        return False
+    p = z["profil"]
+    return (profile.hat(p, "rechnen") and p["rechnung"]["veraenderbar"] is None
+            and p["darstellung"].get("ablauf", "wahl") in ("wahl", "wissenschaft"))
+
+
+def _palm_freigabe_fehlt():
+    return profile.Verbotenmeldung("msg.case_recipe.expert_access_required",
+                                   "Für diesen PALM-Fall muss der Expertenmodus am Zugang freigegeben sein")
+
+
+def _palm_rezeptfreigabe_pruefen(fall: str, request: Request):
+    """Vor Bau oder Einreihen die PALM-Einstellungen eines vorhandenen Rezepts prüfen."""
+    from klimacheck_core import fallrezept, standardfaelle
+
+    if palm_bearbeiten(request):
+        return
+    pfad = sp.k.jobs / sp._fall(fall) / f"{fall}_rezept.json"
+    if not pfad.is_file():  # Ältere gebaute Fälle können noch ohne Rezept vorliegen.
+        return
+    r = fallrezept.laden(pfad, quellen_pruefen=False)["rechnung"]
+    palm = r.get("palm", {})
+    code = palm.get("standard_case")
+    # Gespeicherte Rezepte enthalten auch die aufgelösten Vorgaben eines Standardfalls.
+    standard = code in ("school_lab", "urban_adaptation") and palm == {
+        "standard_case": code, **standardfaelle.FAELLE[code]["palm"]}
+    if r["modus"] == "rans" or (palm and not standard):
+        raise _palm_freigabe_fehlt()
 
 
 class RezeptFormular(BaseModel):
@@ -2469,7 +2501,7 @@ class RezeptFormular(BaseModel):
 
 
 @app.post("/api/fall/formular")
-def formular_speichern(q: RezeptFormular):
+def formular_speichern(q: RezeptFormular, request: Request):
     def speichern():
         import json
         from klimacheck_core.fallrezept import rechnung, VORGABEN
@@ -2483,13 +2515,17 @@ def formular_speichern(q: RezeptFormular):
         if not profile.hat(p,"rechnen"):
             raise profile.rechtmeldung("rechnen", "Simulationen vorbereiten ist nicht freigegeben")
         r = rechnung(q.rechnung)
-        if r["modus"] == "rans" and (ablauf != "wissenschaft" or not palm_bearbeiten(p)):
+        if r["modus"] == "rans" and ablauf != "wissenschaft":
             raise profile.Verbotenmeldung("msg.case_recipe.rans_research_only", "RANS über den Expertenmodus vorbereiten")
-        # Ein Standardfall allein ist auch im Unterricht wählbar (standardfaelle.ABLAEUFE); weitere PALM-Parameter nicht
         from klimacheck_core.standardfaelle import nur_standardfall
-        if r.get("palm") and not nur_standardfall(q.rechnung.get("palm"), ablauf) and (
-                ablauf != "wissenschaft" or not palm_bearbeiten(p)):
+        palm = r.get("palm", {})
+        palmdetails = bool(palm) and (palm.get("standard_case") == "expert"
+                                    or not nur_standardfall(q.rechnung.get("palm"), ablauf))
+        if palmdetails and ablauf != "wissenschaft":
             raise profile.Verbotenmeldung("msg.case_recipe.palm_research_only", "PALM-Parameter benötigen den Forschungsablauf")
+        experte = palm_bearbeiten(request)
+        if (palmdetails or r["modus"] == "rans") and not experte:
+            raise _palm_freigabe_fehlt()
         if ablauf == "entdecken" and (r["modus"] != "oberflaeche" or r["ensemble"] or r["minuten"] is not None):
             raise Meldung("msg.case_recipe.explore_surface_mode_only", "Entdecken verwendet ausschließlich die Oberflächenrechnung")
         basis = dict(VORGABEN)
@@ -2515,7 +2551,7 @@ def formular_speichern(q: RezeptFormular):
             e = {**{k:v for k,v in r.items() if k in sp.EINSTELLUNGEN},"antrieb":q.antrieb,"antrieb_reihe":q.antrieb_reihe}
             if p is not None:
                 profile.szenario_pruefen(sp,p,q.standort,q.szenario)
-        geprueft = profile.einstellungen(p,e,rans_erlaubt=ablauf == "wissenschaft" and palm_bearbeiten(p))
+        geprueft = profile.einstellungen(p,e,rans_erlaubt=ablauf == "wissenschaft" and experte)
         if p is not None and p["rechnung"]["veraenderbar"] is not None:
             for k,v in r.items():
                 if k not in sp.EINSTELLUNGEN and v != basis.get(k):
@@ -2561,6 +2597,7 @@ class RezeptBau(BaseModel):
 @app.post("/api/fall/ausfuehren")
 def rezept_ausfuehren(q: RezeptBau, request: Request):
     def bauen():
+        _palm_rezeptfreigabe_pruefen(q.fall, request)
         sprache = _sprache_aus_cookie(request)
         if sp.k.rolle == "web":
             f = sp.rezept_bauen(q.fall, q.sha256, starten=q.starten)
@@ -2740,7 +2777,10 @@ def fall_archiv(q: LaufArchiv):
 
 @app.post("/api/lauf")
 def lauf_starten(q: Lauf, request: Request):
-    return _fehler(lambda: _statusmeldung(sp.lauf_starten(q.fall), _sprache_aus_cookie(request)))
+    def starten():
+        _palm_rezeptfreigabe_pruefen(q.fall, request)
+        return _statusmeldung(sp.lauf_starten(q.fall), _sprache_aus_cookie(request))
+    return _fehler(starten)
 
 
 class WarteschlangenAktion(Lauf):
@@ -2795,7 +2835,10 @@ def lauf_sichern(q: Lauf, request: Request):
 @app.post("/api/lauf/weiterrechnen")
 def lauf_weiterrechnen(q: Lauf, request: Request):
     """Lauf ab der letzten Sicherung wieder einreihen (nach Sichern, Abbruch oder Absturz)."""
-    return _fehler(lambda: _statusmeldung(sp.lauf_weiterrechnen(q.fall), _sprache_aus_cookie(request)))
+    def weiterrechnen():
+        _palm_rezeptfreigabe_pruefen(q.fall, request)
+        return _statusmeldung(sp.lauf_weiterrechnen(q.fall), _sprache_aus_cookie(request))
+    return _fehler(weiterrechnen)
 
 
 @app.get("/api/lauf")
@@ -3133,7 +3176,7 @@ class BatchName(BaseModel):
 
 @app.post("/api/batch/start")
 def batch_starten(q: BatchName, request: Request):
-    status = _fehler(lambda: bt.starten(q.name))
+    status = _fehler(lambda: bt.starten(q.name, fall_pruefen=lambda fall: _palm_rezeptfreigabe_pruefen(fall, request)))
     sprache = _sprache_aus_cookie(request)
     for e in status.get("eintraege", ()):
         _statusmeldung(e["status"], sprache)

@@ -44,8 +44,9 @@ class ZugangsmodellZwei(unittest.TestCase):
             cookie = profile.COOKIE + '=' + profile.admin_cookie() + ('; ' + cookie if cookie else '')
         return asyncio.run(hilfe.asgi(self.h.server.app, method, path, data, cookie))
 
-    def anmelden(self, login):
-        code, kopf, antwort = self.req('POST', '/api/anmelden', {'login': login, 'schluessel': login + '_passwort',
+    def anmelden(self, login, passwort=None):
+        schluessel = login + '_passwort' if passwort is None else passwort
+        code, kopf, antwort = self.req('POST', '/api/anmelden', {'login': login, 'schluessel': schluessel,
                                                                   'hinweise_gelesen': True})
         self.assertEqual(code, 200, antwort)
         wert = kopf[b'set-cookie'].decode().split(';')[0]
@@ -56,6 +57,150 @@ class ZugangsmodellZwei(unittest.TestCase):
         d = json.loads(self.path.read_text())
         d['projekte']['fremd']['freigabe'] = freigabe
         self.path.write_text(json.dumps(d))
+
+    def test_admin_kann_eigenes_passwort_setzen(self):
+        url = "/api/admin/zugaenge"
+        alt, neu = 'Erstes!§9"', 'Zweites/?7'
+
+        def aendern(aktion, **felder):
+            revision = self.req("GET", url, admin=True)[2]["revision"]
+            return self.req("POST", url, {
+                "aktion": aktion, "revision": revision, "daten": {"login": "tester", **felder},
+            }, cookie="kc_sprache=en", admin=True)
+
+        def anmelden(passwort):
+            return self.req("POST", "/api/anmelden", {
+                "login": "tester", "schluessel": passwort, "hinweise_gelesen": True,
+            })
+
+        status, _, antwort = aendern("zugang_anlegen", profil="offen", passwort=alt)
+        self.assertEqual(status, 200, antwort)
+        self.assertNotIn("startpasswort", antwort)
+        self.assertNotIn(alt, str(antwort))
+        status, kopf, antwort = anmelden(alt)
+        self.assertEqual(status, 200, antwort)
+        sitzung = kopf[b"set-cookie"].decode().split(";")[0]
+        vorher = self.path.read_bytes()
+        status, _, antwort = aendern("passwort_neu", passwort="nurklein!")
+        self.assertEqual(status, 400, antwort)
+        self.assertEqual(antwort["message"]["code"], "msg.access.password_characters")
+        self.assertIn("Include at least one", antwort["message"]["text"])
+        self.assertEqual(self.path.read_bytes(), vorher)
+        self.assertEqual(self.req("GET", "/api/profil", cookie=sitzung)[0], 200)
+
+        status, _, antwort = aendern("passwort_neu", passwort=neu)
+        self.assertEqual(status, 200, antwort)
+        self.assertNotIn("startpasswort", antwort)
+        self.assertNotIn(neu, self.path.read_text())
+        self.assertNotIn(neu, self.h.sp.k.protokoll.read_text())
+        self.assertEqual(self.req("GET", "/api/profil", cookie=sitzung)[0], 403)
+        self.assertEqual(anmelden(alt)[0], 403)
+        self.assertEqual(anmelden(neu)[0], 200)
+
+    def test_palm_expertenmodus_je_zugang_und_entzug(self):
+        d = json.loads(self.path.read_text())
+        for z in d["zugaenge"].values():
+            z["profil"] = "offen"
+        self.path.write_text(json.dumps(d))
+        eigner, gruppe, beob = (self.anmelden(login) for login in ("eigner", "gruppe", "beob"))
+        formular = "/api/fall/formular"
+        admin_url = "/api/admin/zugaenge"
+
+        def setzen(login, wert, **felder):
+            revision = self.req("GET", admin_url, admin=True)[2]["revision"]
+            status, _, antwort = self.req("POST", admin_url, {
+                "aktion": "zugang_aendern", "revision": revision,
+                "daten": {"login": login, "palm_experte": wert, **felder},
+            }, admin=True)
+            self.assertEqual(status, 200, antwort)
+
+        def pruefe_anzeige(cookie, erlaubt, *, admin=False):
+            for url in ("/api/profil", formular):
+                status, _, antwort = self.req("GET", url, cookie=cookie, admin=admin)
+                self.assertEqual(status, 200, antwort)
+                self.assertIs(antwort["palm_bearbeiten"], erlaubt)
+
+        def verweigert(url, q, cookie):
+            status, _, antwort = self.req("POST", url, q, cookie=cookie + "; kc_sprache=en")
+            self.assertEqual(status, 403, antwort)
+            self.assertEqual(antwort["message"]["code"], "msg.case_recipe.expert_access_required")
+
+        pruefe_anzeige(eigner, False)
+        vorher = self.req("GET", "/api/profil", cookie=eigner)[2]
+        self.assertTrue(profile.offen(self.h.d["profile"]["offen"]))
+        pruefe_anzeige(None, True, admin=True)
+        setzen("eigner", True)
+        pruefe_anzeige(eigner, True)
+        nachher = self.req("GET", "/api/profil", cookie=eigner)[2]
+        self.assertNotEqual(nachher["revision"], vorher["revision"])
+        self.assertEqual(nachher["profil"], vorher["profil"])
+        pruefe_anzeige(gruppe, False)
+        setzen("beob", True)
+        pruefe_anzeige(beob, False)
+        setzen("beob", True, gast=True, beobachter=False)
+        pruefe_anzeige(beob, False)
+        status, kopf, antwort = self.req("POST", "/api/admin/ansicht", {"login": "eigner"}, admin=True)
+        self.assertEqual(status, 200, antwort)
+        pruefe_anzeige(kopf[b"set-cookie"].decode().split(";")[0], False, admin=True)
+
+        q = {"standort": "hof", "szenario": "ist", "ablauf": "wissenschaft"}
+        rechnungen = ({"modus": "rans"}, {"modus": "les", "palm": {"output_interval_s": 600}},
+                      {"modus": "les", "palm": {"standard_case": "expert"}})
+        rezepte = []
+        for rechnung in rechnungen:
+            with self.subTest(rechnung=rechnung):
+                entwurf = {**q, "rechnung": rechnung}
+                verweigert(formular, entwurf, gruppe)
+                status, _, rezept = self.req("POST", formular, entwurf, cookie=eigner)
+                self.assertEqual(status, 200, rezept)
+                rezepte.append(rezept)
+
+        standard = {**q, "rechnung": {"modus": "oberflaeche", "palm": {"standard_case": "school_lab"}}}
+        status, _, normal = self.req("POST", formular, standard, cookie=eigner)
+        self.assertEqual(status, 200, normal)
+        status, _, antwort = self.req("POST", formular, standard, cookie=gruppe)
+        self.assertEqual(status, 200, antwort)
+        rans, _, experte = rezepte
+        fall = experte["fall"]
+        bau = {"fall": fall, "sha256": experte["sha256"]}
+        batch = self.h.sp.k.batches / "altbatch"
+        batch.mkdir(parents=True)
+        (batch / "batch.json").write_text(json.dumps({
+            "standort": "hof", "eintraege": [{"fall": normal["fall"]}, {"fall": fall}],
+        }))
+        for batchfall in (normal["fall"], fall):
+            (self.h.sp.k.jobs / batchfall / "BATCH").write_text("altbatch\n")
+
+        setzen("eigner", True, profil="unterricht")
+        pruefe_anzeige(eigner, False)
+        setzen("eigner", False, profil="offen")
+        pruefe_anzeige(eigner, False)
+        with patch.object(self.h.sp, "rezept_bauen", return_value={}) as bauen, \
+                patch.object(self.h.sp, "lauf_starten", return_value={"zustand": "wartet"}) as starten, \
+                patch.object(self.h.sp, "lauf_weiterrechnen") as fortsetzen, \
+                patch.object(self.h.sp, "lauf_status", type(self.h.sp).lauf_status.__get__(self.h.sp)), \
+                patch("klimacheck_web.batch.ws.einreihen") as einreihen:
+            verweigert("/api/fall/ausfuehren", bau, eigner)
+            verweigert("/api/lauf", {"fall": fall}, eigner)
+            verweigert("/api/lauf/weiterrechnen", {"fall": fall}, eigner)
+            verweigert("/api/batch/start", {"name": "altbatch"}, eigner)
+            bauen.assert_not_called()
+            starten.assert_not_called()
+            fortsetzen.assert_not_called()
+            einreihen.assert_not_called()
+            self.assertEqual(self.req("GET", f"/api/fall/rezept?fall={fall}", cookie=eigner)[0], 200)
+            self.assertEqual(self.req("POST", "/api/lauf", {"fall": normal["fall"]}, cookie=eigner)[0], 200)
+            starten.assert_called_once_with(normal["fall"])
+            setzen("eigner", True)
+            for rezept in (experte, rans):
+                rezeptbau = {"fall": rezept["fall"], "sha256": rezept["sha256"]}
+                status, _, antwort = self.req("POST", "/api/fall/ausfuehren", rezeptbau, cookie=eigner)
+                self.assertEqual(status, 200, antwort)
+                bauen.assert_called_with(rezept["fall"], rezept["sha256"])
+
+        protokoll = [e["palm_experte"] for e in self.h.sp.protokoll_lesen()
+                     if e.get("aktion") == "zugaenge_geaendert" and e.get("login") == "eigner"]
+        self.assertEqual(protokoll, [True, False, True])
 
     def test_kursvorbereitung_und_projektgebundene_leitung(self):
         self.freigeben("alle")
@@ -412,13 +557,14 @@ class ZugangsmodellZwei(unittest.TestCase):
                                        dict(aktion=aktion, daten=daten, revision=admin['revision']), admin=True)
             self.assertEqual(status, 200, admin)
 
-        aendern('zugang_anlegen', login='gast', profil='offen', gast=True, passwort='gast_passwort')
+        passwort = 'Gast_Passwort7'
+        aendern('zugang_anlegen', login='gast', profil='offen', gast=True, passwort=passwort)
         aendern('projekt_setzen', projekt='intern', freigabe='alle', eigentuemer='gast')
         aendern('projekt_szenarien_setzen', projekt='fremd', login='gast', sichtbar=['ist'], bearbeitbar=[])
         aendern('projekt_szenarien_setzen', projekt='opendata', login='gast',
                 sichtbar=['massnahme'], bearbeitbar=['massnahme'])
         aendern('zugang_aendern', login='gast', startprojekt='opendata', beobachter=True)
-        konto = self.anmelden('gast')
+        konto = self.anmelden('gast', passwort)
         status, _, profil = self.req('GET', '/api/profil', cookie=konto)
         self.assertEqual(status, 200, profil)
         self.assertEqual(set(profil['start']['projekte']), {'hof', 'fremd', 'opendata'})

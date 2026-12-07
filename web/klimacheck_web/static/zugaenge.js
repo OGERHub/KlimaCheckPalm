@@ -8,12 +8,28 @@ globalThis.KCZugaenge=(()=>{
 
  const neu=(tag,attr={},...kinder)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(attr)){if(k==='text')e.textContent=v;else if(k in e)e[k]=v;else e.setAttribute(k,v)}e.append(...kinder);return e};
  const wahl=(liste,wert)=>{const s=neu('select');for(const [v,t] of liste)s.add(new Option(t,v));s.value=wert??'';return s};
+ function passwortEingabe(){
+  const feld=(label,titel)=>neu('input',{type:'password',autocomplete:'new-password',minLength:8,maxLength:200,
+   value:'',placeholder:label,'aria-label':label,title:titel||''});
+  const passwort=feld(text('own_password','Eigenes Passwort (optional)'),
+   text('password_optional_hint','Beide Felder leer lassen für ein Zufallspasswort'));
+  const wiederholung=feld(text('repeat_password','Passwort wiederholen'));
+  return {felder:[passwort,wiederholung],daten(){
+   if(passwort.value!==wiederholung.value){
+    meldung(text('password_mismatch','Die beiden Passwörter stimmen nicht überein.'),true);
+    wiederholung.focus();
+    return null;
+   }
+   return passwort.value?{passwort:passwort.value}:{};
+  }};
+ }
  function meldung(text,fehler=false){el('za_meldung').textContent=text;el('za_meldung').className=fehler?'fehler':'hinweis'}
  async function anfrage(url,body){const r=await fetch(url,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.message?.text||d.detail||text('unavailable',"Zugangsverwaltung nicht erreichbar"));return d}
  async function aktion(name,daten,erfolgstext){
   const knoepfe=[...el('zugaenge2').querySelectorAll('button')];knoepfe.forEach(b=>b.disabled=true);
   try{const d=await anfrage('/api/admin/zugaenge',{aktion:name,daten,revision:D.revision});D=d;zeigen();
+   el('za_passwort').hidden=true;el('za_passwort_text').textContent='';
    if(d.startpasswort){el('za_passwort').hidden=false;el('za_passwort_text').textContent=`${daten.login}: ${d.startpasswort}`;
     const r=[...el('za_zugaenge').children].find(r=>r.dataset.login===daten.login);
     if(r){r.querySelector('.za-ausgabe').replaceChildren(neu('span',{text:text('password_label'," Passwort: ")}),neu('code',{text:d.startpasswort}));r.scrollIntoView({block:'center'})}}
@@ -24,8 +40,7 @@ globalThis.KCZugaenge=(()=>{
  const profile=()=>D.profile.map(p=>[p.id,p.id==='offen'&&p.name==='offen'?text('open_profile','offen'):p.name]);
  const eigene=z=>Object.entries(D.projekte).filter(([,p])=>p.eigentuemer===z.login).map(([s])=>s);
  const lesekonten=p=>Object.keys(p?.szenariofreigaben||{});
- // Kompakte Zeile je Zugang; Passwort und Entfernen erst nach zweitem Klick (Bestätigung in der Zeile),
- // ein neues Passwort erscheint in derselben Zeile.
+ // Ein erzeugtes Passwort und die Bestätigung zum Entfernen erscheinen in der Zugangszeile.
  const vorgemerkt=new Set();
  function bestaetigt(schluessel,knopf,text){if(vorgemerkt.has(schluessel)){vorgemerkt.delete(schluessel);return true}
   vorgemerkt.clear();vorgemerkt.add(schluessel);knopf.textContent=text;knopf.classList.add('za-bestaetigen');return false}
@@ -34,6 +49,8 @@ globalThis.KCZugaenge=(()=>{
   for(const z of [...D.zugaenge].sort((a,b)=>a.login.localeCompare(b.login))){
    const profil=wahl(profile(),z.profil),bereich=wahl(bereiche(),z.bereich);
    const beob=neu('input',{type:'checkbox',checked:!!z.beobachter,'aria-label':text('observer_account',`Beobachter ${z.login}`,{login:z.login})}),aktiv=neu('input',{type:'checkbox',checked:z.aktiv!==false,'aria-label':text('active_account',`aktiv ${z.login}`,{login:z.login})});
+   const experte=neu('input',{type:'checkbox',checked:z.palm_experte===true,
+    'aria-label':text('palm_expert_account',`PALM-Expertenmodus für ${z.login}`,{login:z.login})});
    const modus=wahl([
     ['standard',text('standard_access','Standardzugriff')],
     ['zugewiesen',text('assigned_only','Nur zugewiesene Projekte')],
@@ -59,18 +76,28 @@ globalThis.KCZugaenge=(()=>{
    modus.onchange=()=>{startauswahl(start.value);hinweisSetzen()};
    const ausgabe=neu('span',{className:'za-ausgabe'});
    const b=(text,fn,titel)=>{const k=neu('button',{type:'button',text,title:titel||''});k.onclick=()=>fn(k);return k};
+   const passwort=passwortEingabe();
+   const passwortwechsel=neu('details',{},
+    neu('summary',{text:text('new_password',"Passwort neu")}),...passwort.felder,
+    b(text('set_password','Passwort setzen'),
+     ()=>{
+      const daten=passwort.daten();
+      if(daten)return aktion('passwort_neu',{login:z.login,...daten},
+       text('password_reset',`Neues Passwort für ${z.login}; bisherige Sitzungen sind beendet.`,{login:z.login}));
+     },
+     text('new_password_hint','Das bisherige Passwort gilt nach dem Speichern nicht mehr')));
    const zeile=neu('tr',{},
     neu('td',{title:'Alias: '+(z.alias||z.login)},neu('strong',{text:z.login})),
     neu('td',{},neu('div',{className:'za-projektzugriff'},modus,start)),
     neu('td',{},profil),neu('td',{},bereich),
-    neu('td',{className:'za-mitte'},beob),neu('td',{className:'za-mitte'},aktiv),
+    neu('td',{className:'za-mitte'},beob),neu('td',{className:'za-mitte'},aktiv),neu('td',{className:'za-mitte'},experte),
     neu('td',{},projekte.join(', ')||'–',eigentumshinweis),
     neu('td',{className:'za-aktionen'},
      b(text('save',"Speichern"),()=>aktion('zugang_aendern',{login:z.login,profil:profil.value,bereich:bereich.value,
-       beobachter:beob.checked,aktiv:aktiv.checked,nur_zugewiesen:modus.value==='zugewiesen',gast:modus.value==='gast',
+       beobachter:beob.checked,aktiv:aktiv.checked,palm_experte:experte.checked,
+       nur_zugewiesen:modus.value==='zugewiesen',gast:modus.value==='gast',
        startprojekt:start.value||null},text('account_saved',`Zugang ${z.login} gespeichert.`,{login:z.login}))),
-     b(text('new_password',"Passwort neu"),k=>{if(bestaetigt('pw:'+z.login,k,text('confirm_password',`Wirklich für ${z.login}?`,{login:z.login})))aktion('passwort_neu',{login:z.login},text('password_reset',`Neues Passwort für ${z.login}; bisherige Sitzungen sind beendet.`,{login:z.login}))},
-       text('new_password_hint',"Setzt ein neues Zufallspasswort; das bisherige gilt danach nicht mehr")),
+     passwortwechsel,
      b(text('view_as',"Ansicht als"),()=>ansicht(z.login),text('view_as_hint',"Oberfläche in diesem Browser wie dieser Zugang sehen (nur lesend)")),
      b(text('remove',"Entfernen"),k=>{if(bestaetigt('rm:'+z.login,k,text('confirm_remove',`${z.login} wirklich entfernen?`,{login:z.login})))aktion('zugang_entfernen',{login:z.login},text('removed',`Zugang ${z.login} entfernt.`,{login:z.login}))}),
      ausgabe));
@@ -78,11 +105,15 @@ globalThis.KCZugaenge=(()=>{
   }
   const login=neu('input',{placeholder:text('login_example',"neuer Login, z. B. mmuster"),maxLength:40,size:22,'aria-label':text('login',"Login")}),profil=wahl(profile(),D.profile[0]?.id),bereich=wahl(bereiche(),'haupt'),beob=neu('input',{type:'checkbox','aria-label':text('observer',"Beobachter")});
   const gast=neu('input',{type:'checkbox'});
+  const passwort=passwortEingabe();
   el('za_neu').replaceChildren(login,profil,bereich,neu('label',{},beob,' '+text('observer','Beobachter')),
-   neu('label',{},gast,' '+text('guest','Gast (nur lesen)')),
-   neu('button',{type:'button',text:text('create',"Zugang anlegen"),onclick:()=>aktion('zugang_anlegen',
-    {login:login.value.trim(),profil:profil.value,bereich:bereich.value,beobachter:beob.checked,gast:gast.checked},
-    text('created',"Zugang angelegt."))}));
+   neu('label',{},gast,' '+text('guest','Gast (nur lesen)')),...passwort.felder,
+   neu('button',{type:'button',text:text('create',"Zugang anlegen"),onclick:()=>{
+    const daten=passwort.daten();
+    if(daten)return aktion('zugang_anlegen',{...daten,
+     login:login.value.trim(),profil:profil.value,bereich:bereich.value,beobachter:beob.checked,gast:gast.checked},
+     text('created',"Zugang angelegt."));
+   }}));
   const quelle=wahl(D.zugaenge.map(z=>[z.login,z.login]).sort(),''),klon=neu('input',{placeholder:text('clone_login',"neuer Login"),maxLength:40,size:16,'aria-label':text('clone_label',"Login des Klons")});
   el('za_klon').replaceChildren(neu('span',{text:text('clone_hint',"Klonen (Profil, Bereich, Beobachter; kein Eigentum): ")}),quelle,neu('span',{text:text('as'," als ")}),klon,
    neu('button',{type:'button',text:text('clone',"Klonen"),onclick:()=>aktion('zugang_klonen',{quelle:quelle.value,login:klon.value.trim()},text('cloned',`Klon ${klon.value.trim()} von ${quelle.value} angelegt.`,{login:klon.value.trim(),source:quelle.value}))}));

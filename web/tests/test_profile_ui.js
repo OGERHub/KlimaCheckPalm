@@ -54,6 +54,15 @@ for(const stand of [{}, {arbeitsuebersicht:false}, {arbeitsuebersicht:true}]){
  assert.equal(taste.hidden,stand.arbeitsuebersicht!==true);
 }
 
+const expertenanzeige=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/profile.js'),'utf8')
+ .match(/if\(elem\('palmexpertebox'\)\)\{[^}]+\}/)[0];
+for(const [palm_bearbeiten,fallPlanen,erlaubt] of [[false,true,false],[true,false,false],[true,true,true]]){
+ const elemente={palmexpertebox:{hidden:true},palmexperte:{checked:true}};
+ vm.runInNewContext(expertenanzeige,{stand:{palm_bearbeiten},fallPlanen,elem:id=>elemente[id]});
+ assert.equal(elemente.palmexpertebox.hidden,!erlaubt);
+ assert.equal(elemente.palmexperte.checked,erlaubt);
+}
+
 async function meineArbeit(lesenUndExportieren, alterServer=false){
  const html=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/index.html'),'utf8');
  const anfang=html.indexOf("$('meinearbeit').onclick=");

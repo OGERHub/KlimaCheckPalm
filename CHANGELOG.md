@@ -8,6 +8,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
+- Für Zugänge in Modell 2 können Admins beim Anlegen und unter **Passwort neu** ein eigenes Passwort in zwei Feldern eingeben. Die Serverprüfung verlangt Groß- und Kleinbuchstaben, Ziffern und ein Sonderzeichen aus der festgelegten Liste.
+
+- PALM-Expertenmodus je Zugang in der Administration freigeben. Die Freigabe ist standardmäßig aus und wird auch beim Bau und Einreihen gespeicherter Expertenrezepte geprüft.
+
 - Fallnamen tragen die Version mit Unterversion vor der Laufnummer (`kc_liebig_ist_v0_2_0_1`); Läufe verschiedener Stände bleiben auch in der gemeinsamen Ergebnisablage getrennt; Versionsnummer zentral in `web/klimacheck_web/version.py`
 
 - PALM-Ausgabe nach jedem erfolgreichen Lauf auf Auswertekern mit Rahmen (höchstens 10 m) und das Dreifache der höchsten Gebäude zugeschnitten und als NetCDF4-classic komprimiert (Liebig: 4,0 → 0,51 GiB); Manifest `<fall>_ausgabe.json` mit Ausschnitt, Prüfsummen und Randprofilen; Leser, Einzelbericht und Nachrechnen nehmen je Datei den passenden Kernausschnitt; Schalter `keep_full_domain` für Forschungsfälle (ADR 0006, Schritte 4 und 5)

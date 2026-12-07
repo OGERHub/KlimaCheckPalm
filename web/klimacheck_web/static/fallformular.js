@@ -324,7 +324,8 @@ globalThis.KCFallformular=(()=>{
   const expertenansicht=()=>ctx.erweitert?.()&&meta.palm_bearbeiten;
   // Expertenrezept: RANS oder PALM-Parameter über den Standardfall und seine Vorgaben hinaus
   const rezeptPalm=d?.rezept.rechnung.palm||{},rezeptFall=meta.standardfaelle?.[rezeptPalm.standard_case]?.palm||{};
-  const expertenrezept=d?.rezept.rechnung.modus==='rans'||Object.entries(rezeptPalm).some(([k,v])=>k!=='standard_case'&&rezeptFall[k]!==v);
+  const expertenrezept=d?.rezept.rechnung.modus==='rans'||rezeptPalm.standard_case==='expert'
+   ||Object.entries(rezeptPalm).some(([k,v])=>k!=='standard_case'&&rezeptFall[k]!==v);
   if(ablaufVorgabe!=='wahl')modus=ablaufVorgabe;
   const status=el('p','', 'ff-status');status.setAttribute('role','status');
   const summary=el('div'),choice=el('div',undefined,'ff-karten'),details=[];
@@ -443,7 +444,7 @@ globalThis.KCFallformular=(()=>{
    auswahlText.textContent=T('ui.palm.mode.'+({les:'les',rans:'rans'}[modell]||'surface'));
    for(const key of ['ensemble','winddamp'])controls[key].hilfe.rahmen.hidden=rans;
    auswahlUmfang.textContent=T('ui.palm.mode.scope');auswahlUmfang.hidden=modus!=='wissenschaft'||!ctx.erweitert?.();
-   palm.aktualisieren(ctx.erweitert?.()?modus:null,modell);
+   palm.aktualisieren(expertenansicht()?modus:null,modell);
    standardfallZeigen();
   }
   controls.modus.input.addEventListener('change',rechenartZeigen);

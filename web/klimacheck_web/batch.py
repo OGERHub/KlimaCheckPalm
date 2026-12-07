@@ -300,13 +300,16 @@ class Batches:
         return self.status(name)
 
     # --- starten, Status, Liste, löschen -------------------------------------------------
-    def starten(self, name: str) -> dict:
+    def starten(self, name: str, *, fall_pruefen=None) -> dict:
         """Nur für ältere, nie gestartete Batches: deren geplante Fälle einreihen."""
         self.sp.lokaler_auftrag()
         d = self._lesen(name)
         offen = [e for e, z in zip(d["eintraege"], self._zustaende(d)) if z == "geplant"]
         if not offen:
             raise Meldung("msg.batch.nothing_planned", f"Batch {name!r} hat keine geplanten Fälle", batch_id=name)
+        if fall_pruefen is not None:
+            for e in offen:
+                fall_pruefen(e["fall"])
         for e in offen:
             self.sp.palmrun_pruefen(fall_konfig(self.sp.k, e["fall"], self.sp.k.jobs / e["fall"], e.get("fallrezept")))
         for e in offen:

@@ -189,6 +189,10 @@ entsteht eine eigene Variante `meine_idee…`, der Ausgangshof bleibt erhalten.
 Präsentationswechsel schaltet keine Rechte frei. Ein festgelegter Ablauf wird
 im Formular beibehalten; API-Prüfungen gelten auch für manipulierte Aufrufe.
 
+Ein Profil für den Forschungsablauf kann frei einstellbare Rechenwerte und das
+Rechenrecht anbieten. RANS, die Auswahl „Experte“ und PALM-Detaileinstellungen setzen zusätzlich
+die [PALM-Expertenfreigabe am einzelnen Zugang](zugaenge.md#verwaltung) voraus.
+
 ### Zugang einrichten
 
 1. Auf dem Server `KC_ADMIN_PASSWORT` setzen, beispielsweise als exportierte

@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: af21c630f691adccbbb50f24aabeba345582b5fd7cfcf6e61959c62e4939343f -->
+<!-- source-sha256: de53fe593da73bbd05f9f595ce615f83aaea41911a0dc09c562aecde6297991f -->
 
 English edition of the [German manual](../de/anleitung.md) updated 7 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -598,8 +598,9 @@ PALM computes crown transpiration with a fixed soil moisture ([Own physics](../.
 
 ### PALM parameters for research runs
 
-Select **Advanced**, then tick **PALM expert mode (experimental)** in the top toolbar.
-The assistant opens the calculation settings.
+Once an administrator enables expert mode for your account, select **Advanced** and tick
+**PALM expert mode (experimental)** in the top toolbar. The assistant opens the calculation
+settings. Administrators can use the checkbox when signed in as themselves.
 Choose the calculation mode first.
 Use the small **i** button beside a field label to open its explanation. The buttons appear on
 weather and calculation fields and under **PALM parameters in detail**.

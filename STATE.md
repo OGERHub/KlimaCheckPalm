@@ -41,6 +41,7 @@ Danach nach dem revidierten Plan (07.12., Primärtest Liebig, MOF sekundär):
 - **Phase 3a (erledigt):** Eigenständiges Modul `core/klimacheck_core/zuschnitt.py` mit `core/tests/test_zuschnitt.py` (Horizontal-/Höhenschnitt `relief + 3 * h_max`, `zs_3d`/`zlad` ungeschnitten, NetCDF4-classic `zlib=4`, Manifest `<fall>_ausgabe.json` mit R1-Rand-/Pufferprofilen und `rtm_rad_inswdir_up`-Gebietsmaximum bei unveränderter `<fall>_kern.npy`, Hilfsfunktion `kernmaske_fuer_datei`).
 - **Phase 3b (erledigt 07.12.):** `keep_full_domain` (Forschungsschalter, nur im Expertenmodus); Leser `ergebnisse.py`, `report_data.py`, `einzelbericht_nachrechnen.py` mit Kernausschnitt je Datei, `direct_sun` mit Domainmaximum aus dem Manifest; `schnitte.py`, `export.py`, `bericht.py` ohne Änderung; Flächen-, Profil- und Zeitreihendateien nur komprimiert; Zuschnitt in `batch.lauf_block` vor `FERTIG`/`ablegen`, Manifest in der Ablage. Tests: `core/tests` 237, `web/tests` 400 bestanden.
 - **Stand 07.12., 19 Uhr:** Liebig Ist `kc_liebig_ist_v0_2_0_1` rechnet in der 0.2-Instanz; Umstellung des Betriebs auf 0.2 (Fast-Forward von `main`) nach dessen Prüfung beschlossen; Reihenfolge und offene Aufgaben in der [Übergabe](docs/uebergabe-palm-konfiguration.md), Abschnitt „Einstieg“.
+- **PALM-Expertenmodus:** Die Freigabe je Zugang ist in Modell 2 implementiert. Die Web-API prüft sie bei Vorbereitung, Bau und Einreihen von Expertenrezepten. Bestehende Zugänge brauchen keine Migration. Die gewünschten Freigaben sind bei der Umstellung im Betrieb zu setzen. [Zugangsverwaltung](docs/web/de/zugaenge.md#verwaltung)
 - **Offen:** Phase 4 (Liebig Ist und Szenario mit 0.2 vollständig rechnen, zuschneiden, ablegen, Berichte DE/EN, `einzelbericht_nachrechnen.py`, `lauf_paket.py pruefen`, Karten, Schnitte, QGIS-Export, Vergleichsbericht); Rohformat der parallelen Ausgabe mit `ncdump -k` bestätigen; Iteration 3 (Koordinatenfilter und eigener Leser der Flächenausgabe), Windrichtung aus `u_av`/`v_av`; Phase 5 (Oberfläche, `output_interval_s` außerhalb Expertenmodus, Tickliste, eigene Namelists, VAPOR, Restpunkte).
 
 Offene Aufgaben Ergebnisanzeige (Befund HumF, `kc_humf_ist_1`, 06.12.2026; Gebäude in Modell und Rechnung
@@ -217,7 +218,7 @@ Trennung Web/Rechenknoten und Leerprojekt sind Teil von 1.1. Der Branch `betrieb
   es RANS (`tke-l`, experimentell) mit konstanten Anfangsprofilen und periodischen
   Seitenrändern. Ein PALM-Endlauf über den neuen Rechenweg steht aus.
   In der oberen Werkzeugzeile stehen Fallplanung und Lernpfade nebeneinander.
-  Mit **Erweitert** erscheint dort auch das Häkchen für den experimentellen PALM-Expertenmodus. Nach dem Eingabebau zeigt das Rezept
+  Mit **Erweitert** und gültiger Expertenfreigabe erscheint dort auch das Häkchen für den experimentellen PALM-Expertenmodus. Nach dem Eingabebau zeigt das Rezept
   Gitter-, Zeit-, Atmosphären- und Bodenwerte mit ihrer Quelle.
   Die Rechenart steht vor der Parameterauswahl. Kleine Info-Schaltflächen öffnen
   die Erklärungen zu normalen Rechen- und Wetterfeldern und zu Expertenparametern.

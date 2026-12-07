@@ -238,6 +238,12 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   assert.equal(requests.length,0,'Die Übergabe startet und speichert keinen Fall');
   ausModellbau.remove();
   erweitert=true;
+  const ohneFreigabe=await formular.oeffnen({...optionen,
+   api:async()=>({...await optionen.api(),palm_bearbeiten:false})});
+  assert(ohneFreigabe.querySelector('#ff-palm-expertenmodus').hidden);
+  assert.deepEqual(Array.from(ohneFreigabe.querySelector('#ff-feld-modus').options,o=>o.value),['oberflaeche','les']);
+  assert.deepEqual(Array.from(ohneFreigabe.querySelector('#ff-standardfall').options,o=>o.value),['','school_lab','urban_adaptation']);
+  ohneFreigabe.remove();
   const dialog=await formular.oeffnen({...optionen,experte:true});
   assert.equal(dialog.querySelector('#ff-titel').textContent,kataloge.de['ui.palm.title']);
   assert(dialog.open);assert(!dialog.querySelector('#ff-panel-rechnung').hidden);
