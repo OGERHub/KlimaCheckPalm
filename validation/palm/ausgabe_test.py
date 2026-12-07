@@ -45,6 +45,21 @@ def abgelehnt(log: str, a: dict) -> tuple[set[str], str] | None:
     return treffer, " ".join(text.split())[:400]
 
 
+def laufzeitfehler(log: str) -> str | None:
+    """Abbruch durch ein Signal (gfortran -fbacktrace): Signal und erste Fortran-Zeile des Backtrace.
+
+    Solche Abbrüche (z. B. SIGFPE mit -ffpe-trap, Ausgabetest 07.12.2026) nennen keine Größe; sie werden gemeldet,
+    nicht automatisch einer Größe zugeordnet."""
+    m = re.search(r"Program received signal (\w+)", log)
+    if not m:
+        return None
+    ort = re.search(r"#\d+\s+0x[0-9a-f]+ in (\S+)\s+at (\S+\.f90):(\d+)", log)
+    if not ort:
+        return f"{m.group(1)} ohne Fortran-Zeile im Backtrace"
+    routine = re.sub(r"^__\w+?_MOD_", "", ort.group(1))
+    return f"{m.group(1)} in {Path(ort.group(2)).name}:{ort.group(3)} ({routine})"
+
+
 def lauf(fall, job, arbeit, palmrun, kerne, nr, konfig) -> tuple[int, str, float]:
     log = job / f"palmrun_ausgabe_{nr:02d}.log"
     a = time.time()
@@ -108,8 +123,11 @@ def main() -> int:
             break
         fund = abgelehnt(text, katalog)
         if not fund or not fund[0]:
-            print(f"PALM abgebrochen ohne zuordenbare Größe ({dauer / 60:.1f} min); Meldung:\n  "
-                  + (fund[1] if fund else "keine Fehlermeldung gefunden, siehe palmrun_ausgabe_*.log"))
+            signal = laufzeitfehler(text)
+            meldung = fund[1] if fund else (f"Laufzeitfehler {signal}" if signal
+                                            else "keine Fehlermeldung gefunden")
+            print(f"PALM abgebrochen ohne zuordenbare Größe ({dauer / 60:.1f} min); Meldung:\n  {meldung}\n"
+                  f"  Protokoll: {a.job / f'palmrun_ausgabe_{nr:02d}.log'}")
             break
         for art, g in sorted(fund[0]):
             katalog[art].remove(g)
