@@ -33,6 +33,12 @@ class Katalog(unittest.TestCase):
             self.assertIn("rtm_rad_inswdir_up_av", d)
         self.assertNotIn("rtm_rad_net_south_av", pa.data_output(pa.auswahl("all")))
 
+    def test_windrichtung_nicht_von_palm(self):
+        # atan2(0,0) in der libmvec-Vektorfassung -> SIGFPE (Ausgabetest 07.12.2026); Leser rechnet aus u_av/v_av
+        for name in pa.AUSWAHLEN:
+            d = pa.data_output(pa.auswahl(name))
+            self.assertFalse([g for g in d if g.startswith("wdir")], name)
+
     def test_minimal_und_stufen(self):
         m = pa.auswahl("minimal")
         self.assertEqual(m["flaechen"], [])

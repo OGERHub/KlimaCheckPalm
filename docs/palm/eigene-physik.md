@@ -76,6 +76,7 @@ Kategorien: **Annahme** (Wert ohne Messung oder Literatur), **Verfahren** (eigen
 | Relative Feuchte | `komfort.py` Z. 31–38 | aus q mit festem Druck 1000 hPa | Annahme | kleiner Fehler bei abweichendem Druck |
 | Sonnenstunden | `ergebnisse.py` Z. 661–662, 699–770 | DNI = Wert/sin(h) > 120 W/m²; unter 3° keine Sonne; Dauer = Ausgabeintervall | Schwelle nach [WMO](../literatur/literatur.md#wmo_no8_2024); 3°: Annahme, Quelle offen | hängt vom Ausgabeintervall ab |
 | T_mrt, direkte Sonne je Säule | `ergebnisse.py` Z. 654–672 | Maximum der gültigen Werte je Säule | Abbildung | |
+| Windrichtung | noch nicht umgesetzt (Leser über das Manifest) | aus `u_av`, `v_av` auf Zellmitte: atan2(u, v) · 180/π + 180, meteorologisch (Herkunft); wie PALM `diagnostic_output_quantities_mod.f90` Z. 1348–1352 | PALM-Formel; PALMs eigene Ausgabe `wdir` bricht mit SIGFPE ab (DECISIONS 07.12.) | Fehlwert bei u = v = 0; Gitterdrehung `drehung_grad` |
 
 ## 7 PALM-Grenzen, die KlimaCheck übernimmt
 

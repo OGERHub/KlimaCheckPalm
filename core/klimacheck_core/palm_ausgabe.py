@@ -34,7 +34,12 @@ RICHTUNGEN = ("_up", "_down", "_south", "_north", "_west", "_east")
 
 # 3D-Volumen
 # qv nur mit bulk_cloud_model (PAC0121, Ausgabetest 06.12.2026); ohne Wolkenphysik ist q der Wasserdampf.
-ATMOSPHAERE = ("u", "v", "w", "theta", "q", "thetav", "e", "p", "ta", "hr", "wspeed", "wdir")
+# wdir und wdir_10m* nicht ausgeben: PALM rechnet ATAN2(u_center, v_center) ab k = nzb, also atan2(0,0) am Boden
+# und in Gebäudezellen (diagnostic_output_quantities_mod.f90 Z. 1351, 1370, 4249, 4755). gfortran -O3 ruft dafür
+# die Vektorfassung aus glibc (libmvec _ZGVbN2vv_atan2, ab glibc 2.35); sie löst bei (0,0) „invalid“ aus, mit
+# -ffpe-trap=invalid (PALM-Empfehlung) SIGFPE (Ausgabetest 07.12.2026, Gegentest hal2 glibc 2.39). Kein
+# PALM-Testfall gibt wdir aus. Die Windrichtung rechnet der Leser aus u_av/v_av nach derselben Formel.
+ATMOSPHAERE = ("u", "v", "w", "theta", "q", "thetav", "e", "p", "ta", "hr", "wspeed")
 FLUSSPRODUKTE_STANDARD = ("wtheta_product", "wq_product", "uu_product", "vv_product", "ww_product")
 FLUSSPRODUKTE_ALLES = ("uv_product", "uw_product", "vu_product", "vw_product", "wu_product", "wv_product")
 DIAGNOSE_ALLES = ("rh", "ti")
@@ -68,7 +73,7 @@ SCHNITT_LUFT = ("u", "v", "w", "theta", "q")
 OBERFLAECHE_XY = ("tsurf*", "shf*", "qsws*", "ghf*", "rad_net*", "us*", "t*", "ol*", "r_a*", "z0*", "qsurf*",
                   "c_liq*", "c_soil*", "c_veg*", "lai*", "m_liq*", "qsws_liq*", "qsws_soil*", "qsws_veg*", "r_s*",
                   "bio_mrt*", "bio_utci*", "bio_perct*", "bio_pet*",
-                  "theta_2m*", "ta_2m*", "qv_2m*", "wspeed_10m*", "wdir_10m*")
+                  "theta_2m*", "ta_2m*", "qv_2m*", "wspeed_10m*")
 OBERFLAECHE_XY_ALLES = ("z0h*", "z0q*", "rad_sw_in*", "rad_sw_out*", "rad_lw_in*", "rad_lw_out*")
 
 # Oberflächenmodul: jede Boden-, Dach- und Wandfläche (OUTPUT/<fall>_surf*.nc). qsws_liq, qsws_soil, qsws_veg

@@ -12,7 +12,8 @@ Vorgabe 1 h; Standardfälle `school_lab`, `urban_adaptation`, `forest_stand`, `e
 (`standardfaelle.py`), wählbar im Simulationsassistenten; Einzelbericht mit Grenzen zum Pflanzenmodell.
 
 Offen in dieser Reihenfolge: Ausgabetest an einem Fall mit Bäumen (Rechenzeit); Materialdatenbank als einzige
-Quelle der Materialwerte; Kernschnitt, Komprimierung und Manifest; Leser über das Manifest; Tickliste im
+Quelle der Materialwerte; Kernschnitt, Komprimierung und Manifest; Leser über das Manifest (mit Windrichtung aus
+`u_av`/`v_av`, da PALMs `wdir` mit SIGFPE abbricht, DECISIONS 07.12.); Tickliste im
 Expertenmodus und eigene Namelists; VAPOR-Export.
 
 Offene Aufgaben Ergebnisanzeige (Befund HumF, `kc_humf_ist_1`, 06.12.2026; Gebäude in Modell und Rechnung
