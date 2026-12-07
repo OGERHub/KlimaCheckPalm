@@ -1178,13 +1178,17 @@ class Speicher:
 
     def _freier_fall(self, sid: str, name: str, modus: str = "les") -> str:
         # volle Modellkennung im Namen (bis 13.11.2026 auf 8 Zeichen gekürzt, z. B. kc_legacyho_…);
+        # Versionskennung mit Unterversion vor der Laufnummer (ab 0.2.0, DECISIONS 07.12.2026), z. B.
+        # kc_liebig_ist_ofl_v0_2_0_1: Läufe verschiedener Stände bleiben auch in der gemeinsamen Ablage getrennt;
         # PALM nimmt höchstens 80 Zeichen (run_identifier, LEN=80 in modules.f90)
+        from .version import fallkennung
         modell = re.sub(r"[^a-z0-9_]", "", sid.lower()) or "ort"
         zus = {"oberflaeche": "_ofl", "rans": "_rans"}.get(modus, "")
+        stamm = f"kc_{modell}_{name}{zus}_{fallkennung()}"
         n = 1
-        while (self.k.jobs / f"kc_{modell}_{name}{zus}_{n}").exists():
+        while (self.k.jobs / f"{stamm}_{n}").exists():
             n += 1
-        fall = f"kc_{modell}_{name}{zus}_{n}"
+        fall = f"{stamm}_{n}"
         if len(fall) > 80:
             raise Meldung("msg.case_recipe.case_id_too_long", f"Fallname {fall} länger als 80 Zeichen (PALM run_identifier)", case_id=fall, max_length=80)
         return fall

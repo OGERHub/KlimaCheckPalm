@@ -131,10 +131,14 @@ class Ablage(unittest.TestCase):
         self.assertEqual(z["kronen_lai"][10][10], 8.0)
 
     def test_fallnamen_und_status(self):
-        self.assertEqual(self.sp._freier_fall("hof", "ist"), "kc_hof_ist_1")
-        (self.sp.k.jobs / "kc_hof_ist_1").mkdir(parents=True)
-        self.assertEqual(self.sp._freier_fall("hof", "ist"), "kc_hof_ist_2")
-        self.assertEqual(self.sp._freier_fall("legacy_hof", "plan_a", "oberflaeche"), "kc_legacy_hof_plan_a_ofl_1")
+        from klimacheck_web.version import VERSION, fallkennung
+        v = fallkennung()                                                  # Versionskennung mit Unterversion
+        self.assertEqual(v, "v" + VERSION.replace(".", "_"))
+        self.assertEqual(fallkennung("0.2.1"), "v0_2_1")
+        self.assertEqual(self.sp._freier_fall("hof", "ist"), f"kc_hof_ist_{v}_1")
+        (self.sp.k.jobs / f"kc_hof_ist_{v}_1").mkdir(parents=True)
+        self.assertEqual(self.sp._freier_fall("hof", "ist"), f"kc_hof_ist_{v}_2")
+        self.assertEqual(self.sp._freier_fall("legacy_hof", "plan_a", "oberflaeche"), f"kc_legacy_hof_plan_a_ofl_{v}_1")
         with self.assertRaises(ValueError):
             self.sp._freier_fall("x" * 75, "ist")                          # PALM: höchstens 80 Zeichen
         self.assertEqual(self.sp.lauf_status("kc_hof_ist_1")["zustand"], "unbekannt")
@@ -842,7 +846,7 @@ class Version(unittest.TestCase):
     def test_eine_versionsnummer(self):
         import re
         repo = WEB.parent
-        v = re.search(r'^VERSION = "([^"]+)"', (WEB / "klimacheck_web" / "server.py").read_text(), re.M).group(1)
+        v = re.search(r'^VERSION = "([^"]+)"', (WEB / "klimacheck_web" / "version.py").read_text(), re.M).group(1)
         self.assertIn(f"<title>KlimaCheck Web {v}</title>", (WEB / "klimacheck_web" / "static" / "index.html").read_text())
         for f in ("docs/web/de/anleitung.md", "docs/web/de/kurzanleitung.md"):
             self.assertIn(f"Version {v}.", (repo / f).read_text(), f)

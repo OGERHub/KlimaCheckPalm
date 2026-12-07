@@ -1,12 +1,14 @@
 # CHANGELOG
 
 Eine Versionsnummer für das ganze Repository; die Weboberfläche trägt dieselbe
-(`web/klimacheck_web/server.py`, `VERSION`). Vorgänger ist KlimaCheck v0.8 (eingefroren in `legacy/`,
+(`web/klimacheck_web/version.py`, `VERSION`). Vorgänger ist KlimaCheck v0.8 (eingefroren in `legacy/`,
 git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](STATE.md).
 
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
+
+- Fallnamen tragen die Version mit Unterversion vor der Laufnummer (`kc_liebig_ist_v0_2_0_1`); Läufe verschiedener Stände bleiben auch in der gemeinsamen Ergebnisablage getrennt; Versionsnummer zentral in `web/klimacheck_web/version.py`
 
 - PALM-Ausgabe nach jedem erfolgreichen Lauf auf Auswertekern mit Rahmen (höchstens 10 m) und das Dreifache der höchsten Gebäude zugeschnitten und als NetCDF4-classic komprimiert (Liebig: 4,0 → 0,51 GiB); Manifest `<fall>_ausgabe.json` mit Ausschnitt, Prüfsummen und Randprofilen; Leser, Einzelbericht und Nachrechnen nehmen je Datei den passenden Kernausschnitt; Schalter `keep_full_domain` für Forschungsfälle (ADR 0006, Schritte 4 und 5)
 

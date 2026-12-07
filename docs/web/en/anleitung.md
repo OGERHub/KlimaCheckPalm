@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 18064b1fc61e33ff685dd8e04132e029d7471952e7b2ffd319214d2f5be9ea4c -->
+<!-- source-sha256: af21c630f691adccbbb50f24aabeba345582b5fd7cfcf6e61959c62e4939343f -->
 
 English edition of the [German manual](../de/anleitung.md) updated 7 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -511,7 +511,7 @@ See [Forcing, section 4.9](../../palm/antrieb-wege.md#49-schwachwind-und-windsti
 current selection. Expand the full recipe to inspect it or download it as JSON. **Build inputs only**
 generates the model files. **Start with this recipe** builds them and adds the case to the queue
 ([run management](../../laufverwaltung.md), German). The scheduler waits for free cores and memory when the host is busy. Case names follow
-`kc_<standort>_<szenario>[_ofl]_<n>`. Existing job directories are preserved.
+`kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, e.g. `kc_liebig_ist_ofl_v0_2_0_1`. Existing job directories are preserved.
 
 - **LES mode.** Start with 24 h of surface spin-up, then run large-eddy simulation of the airflow
   within the LES time window. The boundaries use offline nesting with a dynamic driver from

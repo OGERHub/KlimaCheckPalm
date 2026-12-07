@@ -527,7 +527,7 @@ und friert die Auswahl ein. Das vollständige Rezept lässt sich aufklappen und 
 JSON herunterladen. **Nur Eingaben bauen** erzeugt daraus die Modelldateien;
 **Mit diesem Rezept starten** baut sie und reiht den Fall in die Warteschlange ein ([Laufverwaltung](../../laufverwaltung.md)).
 Bei belegtem Rechner wartet der Start auf freie Kerne und Arbeitsspeicher.
-Fallnamen: `kc_<standort>_<szenario>[_ofl]_<n>`; ein bestehender Ordner wird nie
+Fallnamen: `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, z. B. `kc_liebig_ist_ofl_v0_2_0_1`; ein bestehender Ordner wird nie
 überschrieben.
 
 - **Modus LES:** 24 h Vorlauf der Oberflächen (PALM-Spinup), danach Grobstruktursimulation
