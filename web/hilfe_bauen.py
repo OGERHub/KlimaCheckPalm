@@ -16,6 +16,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "scripts"))
+sys.path.insert(0, str(REPO / "core"))
 from literatur import apa, read_bib  # noqa: E402
 from klimacheck_web import sprachmodul, wertelisten  # noqa: E402
 
@@ -156,7 +157,9 @@ def eingaben_erklaert(sprache: str) -> str:
 
 def belaege_erklaert(sprache: str) -> str:
     """PALM-Werte und Beschriftungen aus denselben Quellen wie die Oberfläche."""
-    d = json.loads((REPO / "web" / "klimacheck_web" / "materialien_palm.json").read_text(encoding="utf-8"))
+    from klimacheck_core import materialbestand
+    from klimacheck_core.standort import lade_katalog
+    d = materialbestand.oberflaechen(lade_katalog())
 
     def zahl(wert):
         if wert is None:

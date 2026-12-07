@@ -14,7 +14,7 @@ from functools import lru_cache
 
 import numpy as np
 
-from . import kronenvolumen
+from . import kronenvolumen, materialbestand
 from .meldungen import Meldung, sammelmeldung
 from .standort import Standort, standortbefunde
 from .vegetation import zlad_achse  # noqa: F401  (früher hier definiert)
@@ -52,8 +52,9 @@ def kronen_lad_bad(s: Standort, katalog: dict, dz: float):
     return lad_bad_feld(s, katalog, dz)
 
 
-# Fensteranteil der Wände je PALM-Gebäudetyp 1–7 (urban_surface_mod.f90, PALM 25.10.1, Zeile 6616–6619)
-FENSTER_ANTEIL = {1: 0.18, 2: 0.25, 3: 0.29, 4: 0.18, 5: 0.25, 6: 0.29, 7: 0.0}
+# Fensteranteil der Wände je PALM-Gebäudetyp 1–7 aus der Materialdatenbank (palm:gebaeudetyp:<t>, building_pars[1]
+# „window fraction above ground floor level“, urban_surface_mod.f90 usm_define_pars; gleich building_pars[22] im EG)
+FENSTER_ANTEIL = materialbestand.palm_tabelle("gebaeudetyp", "building_pars[1]", quelle=True)
 # Indizes in building_fraction (Zeile 300–310): Wand EG/OG/Dach, Fenster EG/OG/Dach, Grün EG/OG/Dach
 I_WAND, I_FENSTER, I_GRUEN = (0, 1, 2), (3, 4, 5), (6, 7, 8)
 
@@ -109,21 +110,16 @@ def begruenung(s: Standort, typ: np.ndarray, fenster: dict | None = None) -> tup
 
 
 # --- Paket-eigene Materialsätze -> PALM-Parameterfelder (PIDS, PALM 25.10.1) -------------------
-# Breitband-Albedo der PALM-Albedotypen 1–42 (radiation_model_mod.f90, albedo_pars Spalte 0).
-ALBEDO_TYP = {1: 0.06, 2: 0.19, 3: 0.23, 4: 0.23, 5: 0.25, 6: 0.14, 7: 0.17, 8: 0.19, 9: 0.14, 10: 0.18,
-              11: 0.43, 12: 0.32, 13: 0.19, 14: 0.77, 15: 0.77, 16: 0.82, 17: 0.08, 18: 0.25, 19: 0.08,
-              20: 0.35, 21: 0.30, 22: 0.25, 23: 0.30, 24: 0.15, 25: 0.20, 26: 0.12, 27: 0.12, 28: 0.12,
-              29: 0.20, 30: 0.31, 31: 0.08, 32: 0.33, 33: 0.17, 34: 0.60, 35: 0.30, 36: 0.07, 37: 0.12,
-              38: 0.17, 39: 0.48, 40: 0.60, 41: 0.30, 42: 0.07}
+# Breitband-Albedo der PALM-Albedotypen 1–42 aus der Materialdatenbank (palm:albedo_pars:<t>, radiation_model_mod.f90
+# albedo_pars Spalte 0, mit Zeilenbeleg)
+ALBEDO_TYP = materialbestand.palm_tabelle("albedo_pars", "albedo")
 # Indizes (land_surface_model_mod.f90, PALM 25.10.1, Zeile 417–443)
 NV, NP, NW, NS, NA = 12, 4, 7, 8, 7          # vegetation_pars, pavement_pars, water_pars, soil_pars, albedo_pars
 V_LAI, V_Z0, V_EMIS, P_Z0, P_EMIS, W_Z0, W_EMIS = 1, 4, 11, 0, 3, 1, 6
-# vegetation_pars-Vorgaben je vegetation_type: (z0, z0h = z0q) in m (land_surface_model_mod.f90, PALM 25.10.1,
-# Zeile 447–466, Spalten ind_v_z0 = 4 und ind_v_z0qh = 5)
-VEG_Z0 = {1: (0.005, 0.5e-4), 2: (0.10, 0.001), 3: (0.03, 0.3e-4), 4: (2.0, 2.0), 5: (2.0, 2.0), 6: (2.0, 2.0),
-          7: (2.0, 2.0), 8: (0.47, 0.47e-2), 9: (0.013, 0.013e-2), 10: (0.034, 0.034e-2), 11: (0.5, 0.5e-2),
-          12: (0.17, 0.17e-2), 13: (1.3e-3, 1.3e-4), 14: (0.83, 0.83e-2), 15: (0.10, 0.10e-2), 16: (0.25, 0.25e-2),
-          17: (2.0, 2.0), 18: (1.10, 1.10)}
+# vegetation_pars-Vorgaben je vegetation_type: (z0, z0h = z0q) in m aus der Materialdatenbank
+# (palm:vegetation_pars:<t>, land_surface_model_mod.f90, Spalten ind_v_z0 = 4 und ind_v_z0qh = 5)
+VEG_Z0 = {t: (z0, materialbestand.wert(f"palm:vegetation_pars:{t}", "z0h"))
+          for t, z0 in materialbestand.palm_tabelle("vegetation_pars", "z0m").items()}
 SOIL_PARS = ("alpha_vangenuchten", "l_vangenuchten", "n_vangenuchten", "hydraulic_conductivity",
              "saturation_moisture", "field_capacity", "wilting_point", "residual_moisture")
 NZ_SOIL = 8                                  # dz_soil_default (Pflicht, sobald Belag aus dem Treiber kommt)
@@ -382,8 +378,7 @@ def belag_unterbau(pavement_type: int) -> tuple[tuple[float, float], ...]:
     PALM 25.10.1, Z. 3216–3263); ganz leere Zellen behalten lambda_h = 0 und brechen im Spinup mit
     SIGFPE ab (lsm_timestep, Z. 5992).
     """
-    from .materialbestand import laden
-    e = laden()["eintraege"]
+    e = materialbestand.eintraege()
     r = e.get(f"palm:belagaufbau:{pavement_type}")
     if r is None:
         raise Meldung("msg.case_build.pavement_build_up_missing",

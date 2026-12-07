@@ -34,6 +34,8 @@ Kategorien: **Annahme** (Wert ohne Messung oder Literatur), **Verfahren** (eigen
 
 ## 3 Oberflächen und Materialien
 
+Alle Materialwerte stehen in der Materialdatenbank (`core/klimacheck_core/materialdatenbank.json`, gelesen über `materialbestand.py`), auch die Projektannahmen `annahme:granitpflaster_albedo` (0,22) und `annahme:kronendichte:*` (LAD 0,5/1,0/1,5 m²/m³); der Code verdrahtet keine (ADR 0006, Entscheidung 9; Test `test_materialwerte_im_code.py`). Die Tabelle nennt, wo KlimaCheck diese Werte abbildet oder ersetzt.
+
 | Was | Fundstelle | Verfahren oder Wert | Herkunft | Grenze |
 | --- | --- | --- | --- | --- |
 | Albedo von Gebäuden | `core/klimacheck_core/palm_treiber.py` Z. 112–117, 151–155, 302, 314 | nächstliegender PALM-Albedotyp statt freiem Wert | Abbildung; Abweichung im Bericht | Rundung auf 42 Typen |

@@ -119,3 +119,11 @@ Meldung beim Serverstart (Kommandozeile, Protokoll) und in der Admin-Pipeline, w
 | Schlüssel | Deutsch | Englisch (maschinell) | OK? |
 |---|---|---|---|
 | `msg.install.pmeteo_patch_missing` | Der KlimaCheck-Patch {patch} ist in PALM-meteo nicht angewendet; Läufe können abbrechen oder abweichen. Nachholen mit: bash install/03_palm_meteo.sh | The KlimaCheck patch {patch} is not applied to PALM-meteo; runs may fail or deviate. Apply it with: bash install/03_palm_meteo.sh | |
+
+## Nachtrag 07.12.2026: Materialdatenbank als einzige Quelle
+
+Meldung, wenn ein Eintrag der Materialdatenbank einen Wert nicht hat (`materialbestand.wert`, `quellwert`). Englisch maschinell übersetzt.
+
+| Schlüssel | Deutsch | Englisch (maschinell) | OK? |
+|---|---|---|---|
+| `msg.case_build.material_value_missing` | Materialdatenbank: Der Eintrag {id} hat keinen Wert für {property}. | Materials database: entry {id} has no value for {property}. | |

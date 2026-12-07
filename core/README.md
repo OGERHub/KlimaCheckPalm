@@ -14,10 +14,11 @@ ist aber nicht aufgegeben; ihr Diskussionsstand mit der Modulplanung steht in
 | Modul | Aufgabe | Tests (`core/tests/`) |
 |---|---|---|
 | `standort.py` | Standortpaket im Speicher (`Standort`, `Baum`), Prüfung nach der Spezifikation, Lesen und Schreiben (GeoTIFF/GeoPackage, braucht dort rasterio/geopandas), Modell- und Weltkoordinaten | `test_palm_treiber.py`, `test_paket_materialien.py` |
-| `materialkatalog_v0_1.json` | Materialcodes → PALM-Typen und Parameter, Kronendichten (Annahmen gekennzeichnet) | ebd. |
+| `materialkatalog_v0_1.json` | Belagkatalog: Materialcodes → PALM-Typen; eigene Werte und Kronendichten als Verweis `db:<Kennung>#<Eigenschaft>` auf die Materialdatenbank (aufgelöst in `standort.lade_katalog`) | ebd., `test_materialhilfe.py` |
+| `materialbestand.py`, `materialdatenbank.json` | Materialdatenbank, einzige Quelle der Materialwerte (PALM-Tabellen mit Zeilenbeleg, Projektmaterialien, Baumwerte mit Literatur, Projektannahmen); `wert`, `palm_tabelle`, `oberflaechen` | `test_materialdatenbank.py`, `test_materialwerte_im_code.py` |
 | `palm_treiber.py` | Standortpaket → statischer Treiber (PIDS): Orientierung, Materialien, Gebäude-IDs, Kronen, Begrünung, Wasser mit gesetzter Temperatur | `test_palm_treiber.py`, `test_begruenung.py` |
 | `vegetation.py` | Vegetation in drei Bearbeitungsstufen und Adapter auf LAD/BAD | `test_vegetation.py` |
-| `palm_baum.py`, `baumbibliothek.json` | Einzelbäume über den Baumgenerator von palm_csd (zur Laufzeit aus der PALM-Installation, `KC_PALM_CSD`); Baumbibliothek nur mit Literaturquelle | `test_baumbibliothek.py`, `test_vegetation.py` |
+| `palm_baum.py` | Einzelbäume über den Baumgenerator von palm_csd (zur Laufzeit aus der PALM-Installation, `KC_PALM_CSD`); Baumbibliothek (Literaturwerte je Gattung) aus der Materialdatenbank | `test_baumbibliothek.py`, `test_vegetation.py` |
 | `szenario.py` | Szenario = Ist-Standort + Maßnahmenliste (Belag, Baum, Begrünung); Prüfung je Maßnahme | `test_szenario.py` |
 | `antrieb.py` | Antrieb: ideales Meteo-Profil (wie ENVI-met Simple Forcing) oder gemessene Reihe (Stationsdaten, Wassertemperatur), stündliche Randprofile, PALM-meteo-Konfiguration, Strahlungsreihe, Sonnenstand und LES-Fenster | `test_antrieb.py` |
 | `domain.py` | vertikales Gitter (LES-Regel, Geländerelief, gleiche Stufen in PALM und PALM-meteo), Puffer, Kernmaske, Zuschnitt | `test_domain.py` |

@@ -89,6 +89,15 @@ und nicht deren Quelle.
      Parameterkatalog und das Fallrezept.
    - Das Extraktionsskript wird Importwerkzeug für bewusste Aktualisierungen (z. B. neue PALM-Version).
    - Ein Test meldet Materialwerte im Code, die nicht aus der Datenbank kommen.
+
+   Umgesetzt 07.12.2026: `palm_treiber.py` liest Albedotypen, Vegetationsrauigkeit und Fensteranteil aus der
+   Datenbank (zahlengleich zu den früheren Tabellen), `palm_baum.py` die Literaturwerte je Gattung
+   (`baumbibliothek.json` entfällt), Oberfläche, Laufmappe und Hilfe die Belagswerte
+   (`materialbestand.oberflaechen`; `materialien_palm.json` und `scripts/palm_materialwerte.py` entfallen). Der
+   Belagkatalog bleibt eine eigene Datei mit Zuordnungen und verweist mit `db:<Kennung>#<Eigenschaft>` auf
+   Projektannahmen in der Datenbank (Granitpflaster-Albedo, Kronendichteklassen). Das Extraktionsskript bereitet den
+   Bestand auf und vergleicht mit `--palm` eine neue PALM-Version; der lokale ENVI-met-Teil ist entfernt.
+   Test: `core/tests/test_materialwerte_im_code.py`.
 10. **Eigene Physik offenlegen.** Was KlimaCheck selbst annimmt, umrechnet oder auswertet, und welche PALM-Grenzen
     es übernimmt, steht in [Wo KlimaCheck selbst Physik macht](../palm/eigene-physik.md) und wird je Änderung
     mitgeführt. Erste Folge: `canopy_drag_coeff` zurück auf die PALM-Vorgabe 0,15.

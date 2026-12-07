@@ -1,6 +1,6 @@
 /* Regressionen: Statusabfragen lesen keine Ergebnisfelder; aktive Wechsel laden weiter. */
 'use strict';
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),{execFileSync}=require('node:child_process');
 const html=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/index.html'),'utf8');
 function abschnitt(von,bis){const a=html.indexOf(von),b=html.indexOf(bis,a);assert(a>=0&&b>a);return html.slice(a,b)}
 function zeile(von){const a=html.indexOf(von);assert(a>=0);return html.slice(a,html.indexOf('\n',a))}
@@ -123,7 +123,8 @@ async function testen(){
  }
  {
   const en=JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n/en.json'),'utf8'));
-  const M=JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/materialien_palm.json'),'utf8'));
+  // Belagswerte wie GET /api/materialwerte: aus der Materialdatenbank (materialbestand.oberflaechen)
+  const M=JSON.parse(execFileSync('python3',['-c','import json,sys;sys.path.insert(0,"core");from klimacheck_core import materialbestand as m;from klimacheck_core.standort import lade_katalog;print(json.dumps(m.oberflaechen(lade_katalog())))'],{cwd:path.join(__dirname,'../..'),encoding:'utf8'}));
   const optionen=[{value:'maßnahme',dataset:{i18nLabel:'ui.scenario.type_option.intervention'}}];
   const felder={sztyp:{value:'maßnahme',defaultValue:'maßnahme'},sztypen:{options:optionen},sztags:{value:'Eigener Tag, Versuch'}};
   const c={besc:String,MWERTE:M,K:{materialien:[]},$:id=>felder[id],KCProfil:{aktuell:()=>({szenarioschutz:1})},

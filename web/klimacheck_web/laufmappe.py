@@ -5,7 +5,7 @@ Teil des Laufberichts (bericht.py). Liest nur Dateien, die es schon gibt, und er
 - Eingaben und Herkunft: Standortpaket (rezept.json, bericht.json des Pakets), Wetter (Messreihe mit HERKUNFT.md
   oder Wetterprofil), Szenario;
 - Materialgrundlagen: Boden- und Gebäudesätze des Pakets (materialien.json) im Stand des Laufs und die
-  Katalogmaterialien der Maßnahmen mit ihren PALM-Werten (materialien_palm.json);
+  Katalogmaterialien der Maßnahmen mit ihren PALM-Werten (Materialdatenbank);
 - Ausgaben: was in Ablage, Analysepaket und Rohpaket liegt und wofür.
 
 Stand des Pakets: Seit 22.11.2026 legt der Fallbau eine Kopie der Textdateien des Pakets in <fall>_paketstand/.
@@ -25,9 +25,7 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 from pathlib import Path
 
-MATERIALIEN_PALM = Path(__file__).with_name("materialien_palm.json")
 ORTSZEIT = ZoneInfo(os.environ.get("KC_ZEITZONE", "Europe/Berlin"))   # Zeitstempel der .sicherung-Ordner (Server)
-KATALOG = Path(__file__).resolve().parents[2] / "core" / "klimacheck_core" / "materialkatalog_v0_1.json"
 
 
 def _e(x) -> str:
@@ -258,8 +256,10 @@ def _material_html(stand: dict, fj: dict, sz: dict | None) -> str:
     elif fj.get("art") == "paket":
         t.append(f"<p>Keine paketeigenen Materialsätze: {_e(stand.get('beleg'))}. Pakete aus offenen Daten nutzen "
                  "nur den Materialkatalog.</p>")
-    kat = _js(KATALOG) or {}
-    werte = (_js(MATERIALIEN_PALM) or {})
+    from klimacheck_core import materialbestand
+    from klimacheck_core.standort import lade_katalog
+    kat = lade_katalog()
+    werte = materialbestand.oberflaechen(kat)
     namen = {m.get("material") for m in ((sz or {}).get("massnahmen") or []) if m.get("material")}
     alle = not m and fj.get("art") == "paket"
     zeilen = []

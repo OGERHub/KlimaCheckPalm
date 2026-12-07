@@ -2527,6 +2527,7 @@
  "msg.case_build.lad_negative": "Die Blattflächendichte enthält negative Werte.",
  "msg.case_build.material_codes_unknown": "Diese Materialcodes fehlen in Katalogversion {catalog_version}: {codes}.",
  "msg.case_build.material_db_ids_in_both_parts": "Im offenen und im lokalen Materialbestand stehen {id_count} gemeinsame Kennungen. Erste Treffer: {ids}.",
+ "msg.case_build.material_value_missing": "Materialdatenbank: Der Eintrag {id} hat keinen Wert für {property}.",
  "msg.case_build.material_reference_missing": "Materialreferenz {reference} fehlt.",
  "msg.case_build.package_codes_overlap_catalog": "Diese Materialcodes stehen sowohl im Paket als auch im Katalog: {codes}.",
  "msg.case_build.palm_csd_not_found": "palm_csd ist auf dem Server nicht eingerichtet. Prüfe die Einstellung {env_var}.",

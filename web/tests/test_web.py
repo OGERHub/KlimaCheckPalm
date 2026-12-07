@@ -995,10 +995,12 @@ class Export(unittest.TestCase):
 
 
 class Belagswerte(unittest.TestCase):
-    """materialien_palm.json (scripts/palm_materialwerte.py) deckt jeden Katalogbelag mit plausiblen Werten ab."""
+    """Die Belagswerte aus der Materialdatenbank decken jeden Katalogbelag mit plausiblen Werten ab."""
     def test_vollstaendig(self):
-        k = json.loads((WEB.parent / "core" / "klimacheck_core" / "materialkatalog_v0_1.json").read_text(encoding="utf-8"))
-        d = json.loads((WEB / "klimacheck_web" / "materialien_palm.json").read_text(encoding="utf-8"))
+        from klimacheck_core import materialbestand
+        from klimacheck_core.standort import lade_katalog
+        k = lade_katalog()
+        d = materialbestand.oberflaechen(k)
         self.assertIn("PALM", d["quelle"])
         for m in k["materialien"].values():
             w = d["materialien"][m["name"]]

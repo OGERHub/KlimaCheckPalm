@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: ad9a2542b12850515acaff3bf8a502fc0c441d8fb1458302e71484cdb117ec87 -->
+<!-- source-sha256: 18064b1fc61e33ff685dd8e04132e029d7471952e7b2ffd319214d2f5be9ea4c -->
 
 English edition of the [German manual](../de/anleitung.md) updated 7 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -349,8 +349,8 @@ cylinder, cone, inverted cone, paraboloid or inverted paraboloid) and LAI
 [Lalic and Mihailovic 2004](../../literatur/literatur.md#lalic2004) and is normalised to the LAI.
 For vegetation covering an area, palm_csd also supports the profile from
 [Markkanen et al. 2003](../../literatur/literatur.md#markkanen2003). Missing values come, in order,
-from the intervention, the project tree library (`core/klimacheck_core/baumbibliothek.json`, sourced
-values only), and the palm_csd defaults (`tree_defaults.csv`). The Berlin tree inventory supplies the
+from the intervention, the project tree library (literature values per genus in the materials database
+`core/klimacheck_core/materialdatenbank.json`), and the palm_csd defaults (`tree_defaults.csv`). The Berlin tree inventory supplies the
 default crown diameter, height and trunk diameter. LAI, crown ratio and profile parameters are marked
 “missing” in that source. The case report records provenance in `palm_baeume`, field `herkunft`.
 KlimaCheck loads the GPLv3 palm_csd generator from the PALM installation at run time. This workflow

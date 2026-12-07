@@ -2527,6 +2527,7 @@
  "msg.case_build.lad_negative": "Leaf area density contains negative values.",
  "msg.case_build.material_codes_unknown": "These material codes are missing from catalogue version {catalog_version}: {codes}.",
  "msg.case_build.material_db_ids_in_both_parts": "The open and local material databases share {id_count} identifiers. First matches: {ids}.",
+ "msg.case_build.material_value_missing": "Materials database: entry {id} has no value for {property}.",
  "msg.case_build.material_reference_missing": "Material reference {reference} is missing.",
  "msg.case_build.package_codes_overlap_catalog": "These material codes occur in both the site package and the catalogue: {codes}.",
  "msg.case_build.palm_csd_not_found": "palm_csd is unavailable on the server. Check the {env_var} setting.",

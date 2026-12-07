@@ -361,7 +361,7 @@ folgt [Lalic und Mihailovic 2004](../../literatur/literatur.md#lalic2004), normi
 für flächige Vegetation kennt palm_csd zusätzlich das Profil nach
 [Markkanen et al. 2003](../../literatur/literatur.md#markkanen2003). Fehlende Werte kommen in
 dieser Reihenfolge aus: Maßnahme, projekteigene Baumbibliothek
-(`core/klimacheck_core/baumbibliothek.json`, nur Werte mit Literaturquelle), Vorgabetabelle
+(Literaturwerte je Gattung in der Materialdatenbank `core/klimacheck_core/materialdatenbank.json`), Vorgabetabelle
 von palm_csd (`tree_defaults.csv`; Kronendurchmesser, Höhe und Stammdurchmesser dort aus der
 Berliner Baumstatistik, LAI, Kronenverhältnis und Profilparameter als „missing“ markiert).
 Woher jeder Wert stammt, steht im Fallbericht (`palm_baeume`, Feld `herkunft`). palm_csd

@@ -81,10 +81,9 @@ Belege: [Architektur](../ARCHITECTURE.md#gemeinsamer-materialbestand-entwicklung
 
 ## Aufteilung offen/lokal (21.11.2026)
 
-Der versionierte Bestand enthält keine ENVI-met-Datenbankwerte mehr. Die 734 `envimet:*`- und daraus
-abgeleiteten Legacy-Einträge, ENVI-met-Regeln und -Quellen stehen im lokalen Teil
-`<KC_DATEN>/gemeinsam/envimet/materialdatenbank_envimet.json`; `klimacheck_core.materialbestand.laden(lokal=True)`
-führt beide Teile nur zum Nachvollzug zusammen. Belegte Projektwerte (Literatur aus `literatur.bib` oder
+Der Bestand enthält keine ENVI-met-Datenbankwerte. Die früher im lokalen Teil
+`<KC_DATEN>/gemeinsam/envimet/materialdatenbank_envimet.json` gehaltenen 734 `envimet:*`- und daraus abgeleiteten
+Legacy-Einträge, ENVI-met-Regeln und -Quellen sind seit 07.12.2026 entfernt (Entscheidung Projektleiter). Belegte Projektwerte (Literatur aus `literatur.bib` oder
 PALM) stehen als flache Einträge `material:`, `aufbau:`, `boden:`, `pflanze_1d:` im offenen Teil, mit
 Projekten und Liste als Herkunft. Ein Test prüft, dass der offene Teil, der Bericht und das Repository
 (außer dem eingefrorenen `legacy/`) keine ENVI-met-Einträge, -Datenbanken oder -Bildschirmfotos enthalten.

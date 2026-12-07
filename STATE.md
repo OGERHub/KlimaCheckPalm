@@ -28,8 +28,11 @@ Meldung an die PALM-Entwickler (noch nicht geschrieben): `usm_t_green` steht in 
 (`urban_surface_mod.f90` Z. 1395, 1402), `usm_t_green_<d>` endet mit ungesetztem `iwl` in SIGSEGV; `wdir`/
 `wdir_10m*` rufen `atan2(0,0)` auf, mit `-O3`, libmvec und `-ffpe-trap=invalid` SIGFPE.
 
-Danach in dieser Reihenfolge: Materialdatenbank als einzige
-Quelle der Materialwerte; Kernschnitt, Komprimierung und Manifest; Leser über das Manifest (mit Windrichtung aus
+Materialdatenbank als einzige Quelle der Materialwerte (Schritt 3, 07.12.2026): umgesetzt, siehe ADR 0006
+Entscheidung 9; `baumbibliothek.json`, `materialien_palm.json`, `scripts/palm_materialwerte.py` und der lokale
+ENVI-met-Teil entfallen.
+
+Danach in dieser Reihenfolge: Kernschnitt, Komprimierung und Manifest; Leser über das Manifest (mit Windrichtung aus
 `u_av`/`v_av`, da PALMs `wdir` mit SIGFPE abbricht, DECISIONS 07.12.); Tickliste im
 Expertenmodus und eigene Namelists; VAPOR-Export.
 

@@ -1,5 +1,4 @@
-"""Materialhilfe: Schichtgrenzen gegen hinterlegtes PALM-Bodengitter."""
-import json
+"""Materialhilfe: Schichtgrenzen der Belagserklärung gegen das belegte PALM-Bodengitter (Materialdatenbank)."""
 import sys
 import unittest
 from pathlib import Path
@@ -7,26 +6,28 @@ from pathlib import Path
 import numpy as np
 
 REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "scripts"))
-from palm_materialwerte import GRENZEN  # noqa: E402
+sys.path.insert(0, str(REPO / "core"))
+from klimacheck_core import materialbestand as mb  # noqa: E402
+from klimacheck_core.standort import lade_katalog  # noqa: E402
 
 
 class Materialhilfe(unittest.TestCase):
-    def test_grenzen_entsprechen_dem_belegten_palm_gitter(self):
-        db = json.loads((REPO / "core/klimacheck_core/materialdatenbank.json").read_text())
-        dz = db["regeln"]["palm_bodengitter"]["dicken_m"]
-        np.testing.assert_allclose(GRENZEN, np.cumsum(dz), rtol=0, atol=1e-12)
-        self.assertAlmostEqual(GRENZEN[-1], 2.93)
-
-    def test_alle_angezeigten_schichten_haben_korrekte_tiefen(self):
-        data = json.loads((REPO / "web/klimacheck_web/materialien_palm.json").read_text())
+    def test_alle_angezeigten_schichten_haben_die_tiefen_des_palm_gitters(self):
+        grenzen = np.cumsum(mb.regel("palm_bodengitter")["dicken_m"])
+        self.assertAlmostEqual(grenzen[-1], 2.93)
         count = 0
-        for name, material in data["materialien"].items():
+        for name, material in mb.oberflaechen(lade_katalog())["materialien"].items():
             for i, layer in enumerate(material.get("schichten", [])):
                 with self.subTest(material=name, layer=i):
-                    self.assertAlmostEqual(layer["bis_m"], GRENZEN[i])
+                    self.assertAlmostEqual(layer["bis_m"], grenzen[i])
                 count += 1
         self.assertGreater(count, 0)
+
+    def test_eigene_katalogwerte_gehen_vor(self):
+        w = mb.oberflaechen(lade_katalog())["materialien"]
+        self.assertEqual((w["granit_fahrbahn"]["albedo"], w["granit_fahrbahn"]["albedo_eigen"]), (0.22, True))
+        self.assertEqual((w["sand"]["albedo"], w["sand"]["albedo_eigen"]), (0.43, True))
+        self.assertFalse(w["rasen"]["albedo_eigen"])
 
 
 if __name__ == "__main__":

@@ -231,9 +231,27 @@ def _affin(zelle: float, drehung: float) -> tuple[float, float, float, float]:
     return (zelle * np.cos(t), -zelle * np.sin(t), -zelle * np.sin(t), -zelle * np.cos(t))
 
 
-def lade_katalog(pfad: str | Path | None = None) -> dict:
-    p = Path(pfad) if pfad else Path(__file__).with_name("materialkatalog_v0_1.json")
-    return json.loads(p.read_text(encoding="utf-8"))
+KATALOG = Path(__file__).with_name("materialkatalog_v0_1.json")
+
+
+def katalog_aufloesen(obj):
+    """Verweise "db:<Kennung>#<Eigenschaft>" im Belagkatalog durch die Werte der Materialdatenbank ersetzen
+    (ADR 0006, Entscheidung 9: der Katalog ordnet zu, die Zahlen stehen in der Datenbank)."""
+    from . import materialbestand
+    if isinstance(obj, dict):
+        return {k: katalog_aufloesen(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [katalog_aufloesen(v) for v in obj]
+    if isinstance(obj, str) and obj.startswith("db:"):
+        ident, _, eigenschaft = obj[3:].partition("#")
+        return materialbestand.wert(ident, eigenschaft)
+    return obj
+
+
+def lade_katalog(pfad: str | Path | None = None, *, roh: bool = False) -> dict:
+    """Belagkatalog mit aufgelösten Datenbankverweisen; roh=True liefert die Datei wie gespeichert."""
+    d = json.loads((Path(pfad) if pfad else KATALOG).read_text(encoding="utf-8"))
+    return d if roh else katalog_aufloesen(d)
 
 
 def lage_synthetisch(kopf: dict) -> bool:

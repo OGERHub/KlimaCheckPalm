@@ -26,11 +26,13 @@ from __future__ import annotations
 
 import numpy as np
 
-from . import kronenvolumen
+from . import kronenvolumen, materialbestand
 
-LEGACY_BAUM_LAD = 1.0          # m²/m³, Annahme (schulhof_synthetisch.szene_legacy)
-LEGACY_BAUM_ANSATZ = 0.4       # Anteil der Höhe, Annahme
-LEGACY_HECKE_LAD = 2.0         # m²/m³, Annahme
+# Legacy-Hof (schulhof_synthetisch.szene_legacy): LAD in m²/m³ und Kronenansatz als Anteil der Höhe, Annahmen;
+# Werte aus der Materialdatenbank (regeln, ADR 0006 Entscheidung 9)
+LEGACY_BAUM_LAD = materialbestand.regel("LEGACY_BAUM_LAD")["wert"]
+LEGACY_BAUM_ANSATZ = materialbestand.regel("LEGACY_BAUM_ANSATZ")["wert"]
+LEGACY_HECKE_LAD = materialbestand.regel("LEGACY_HECKE_LAD")["wert"]
 VEG_KEINE, VEG_BAUM, VEG_HECKE, VEG_BESTAND = 0, 1, 2, 3
 
 

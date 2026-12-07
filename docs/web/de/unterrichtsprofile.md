@@ -270,8 +270,8 @@ Kronenansatz, Kronenradius, Dichte und Art vorbelegt und bearbeitbar.
 Die API akzeptiert Anpassungen nur mit Bezug auf eine freigegebene Vorlage;
 unveränderte bisherige Maßnahmen bleiben auch ohne diesen Bezug zulässig.
 Die vorhandene
-Parameterprüfung bleibt bestehen. Im vollständigen Katalog sind Gattungen mit Eintrag in
-`core/klimacheck_core/baumbibliothek.json` grün hervorgehoben; alle anderen Katalogeinträge
+Parameterprüfung bleibt bestehen. Im vollständigen Katalog sind Gattungen mit Literaturwerten in der
+Materialdatenbank (`core/klimacheck_core/materialdatenbank.json`) grün hervorgehoben; alle anderen Katalogeinträge
 bleiben ebenfalls auswählbar. Die Anzeige nutzt die vorhandene
 Parameterauflösung: Repository-Werte haben Vorrang, fehlende Parameter stammen aus
 PALM. Gespeichert wird die Gattungsreferenz ohne erfundene oder zusätzlich festgeschriebene

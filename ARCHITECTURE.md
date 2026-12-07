@@ -64,19 +64,18 @@ Ziel (Festlegung 21.11.2026): Die Datenbank wird der einzige gepflegte Ort aller
 Parametrisierungen; PALM ist das Referenzsystem und hat Vorrang. Werte anderer Modellfamilien
 (ENVI-met, SOLWEIG, MITRAS als Beispiel) sind eigene Kalibrierungen und werden nicht 1:1
 übertragen; ein leichter eigener Kern oder SOLWEIG soll später dieselbe Parametrisierung lesen.
-Der Bestand ist geteilt: Der versionierte Teil enthält PALM, SOLWEIG, Katalog, Legacy und die
-belegten Projektmaterialien als flache Einträge (`material:`, `aufbau:`, `boden:`,
-`pflanze_1d:`, ENVI-met-Kennung nur als Zuordnung); alles aus einer ENVI-met-Datenbank steht im
-lokalen Teil `<KC_DATEN>/gemeinsam/envimet/materialdatenbank_envimet.json`. Lader und Vorrang:
-`core/klimacheck_core/materialbestand.py`.
+Seit 07.12.2026 ist die Datenbank die einzige Quelle der Materialwerte (ADR 0006, Entscheidung 9). Sie
+enthält PALM-Tabellen mit Zeilenbeleg, SOLWEIG, Katalog, Legacy, Projektannahmen (`annahme:`), Baumwerte mit
+Literaturbeleg und die belegten Projektmaterialien als flache Einträge (`material:`, `aufbau:`, `boden:`,
+`pflanze_1d:`, ENVI-met-Kennung nur als Zuordnung); ENVI-met-Datenbankwerte enthält sie nicht (der frühere lokale
+ENVI-met-Teil ist entfernt). Lader, Werte und Vorrang: `core/klimacheck_core/materialbestand.py`. Fallbau
+(`palm_treiber.py`: Albedotypen, Vegetationsrauigkeit, Fensteranteil, Belagaufbau), Baumgenerator (`palm_baum.py`),
+Weboberfläche, Laufmappe und Hilfe lesen von dort; der Belagkatalog verweist mit `db:<Kennung>#<Eigenschaft>` auf
+Einträge. Ein Test meldet Materialwerte, die im Code stehen statt in der Datenbank.
 
-Dies ist zunächst ein extrahierter Referenzbestand, noch kein vollständiger
-Szenenresolver. Produktive Adapter, Fallbau und Weboberfläche nutzen ihre bisherigen
-Eingaben. Die Umstellung auf diesen Bestand ist ein eigener späterer Schritt mit
-Nachweis unveränderter Modelleingaben; keine neue Modellphysik wird damit eingeführt.
-
-Schema 0.2 unterscheidet ursprüngliche Quellenextraktion und spätere Aufbereitung
-gespeicherter Rohangaben (`--bestand`, ohne externe Quellenzugriffe). SI-Vorwerte,
+Schema 0.2 unterscheidet die Ersterstellung aus allen Quellen (17.11.2026, im git-Verlauf) und die spätere
+Aufbereitung des gespeicherten Bestands ohne externe Quellenzugriffe; eine neue PALM-Version wird mit `--palm`
+verglichen und nur bewusst übernommen. SI-Vorwerte,
 Schichtbelege, Varianten und offene Literatur-/Normalisierungsfragen werden dabei
 explizit geprüft beziehungsweise ausgewiesen; fehlende Daten werden nicht ersetzt.
 

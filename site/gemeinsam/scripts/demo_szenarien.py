@@ -105,7 +105,8 @@ def main(argv=None) -> int:
     ap.add_argument("--ersetzen", action="store_true", help="vorhandene Szenarien dieses Namens überschreiben")
     ap.add_argument("--trocken", action="store_true")
     a = ap.parse_args(argv)
-    katalog = json.loads((REPO / "core" / "klimacheck_core" / "materialkatalog_v0_1.json").read_text(encoding="utf-8"))
+    from klimacheck_core.standort import lade_katalog
+    katalog = lade_katalog()
     pd = daten.projekt(a.projekt)
     pj = pd / "projekt.json"
     if not pj.exists():

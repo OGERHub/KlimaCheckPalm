@@ -2314,9 +2314,10 @@ def lieferung_roh(fall: str):
 
 @app.get("/api/materialwerte")
 def materialwerte():
-    """Oberflächenwerte der Katalogbeläge aus PALM (scripts/palm_materialwerte.py) für die Erklärung."""
-    import json
-    return json.loads((Path(__file__).parent / "materialien_palm.json").read_text(encoding="utf-8"))
+    """Oberflächenwerte der Katalogbeläge aus der Materialdatenbank für die Erklärung."""
+    from klimacheck_core import materialbestand
+    from klimacheck_core.standort import lade_katalog
+    return materialbestand.oberflaechen(lade_katalog())
 
 
 @app.get("/groessen/{name}")
