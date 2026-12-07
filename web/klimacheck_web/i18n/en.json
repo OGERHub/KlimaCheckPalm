@@ -2681,6 +2681,7 @@
  "msg.run.palmrun_process_count_invalid": "Use -X in the palmrun options to specify one positive process count.",
  "msg.run.ram_never_sufficient": "The estimated RAM requirement plus the minimum reserve exceeds the machine’s memory capacity.",
  "msg.run.ram_status_unreadable": "The RAM status could not be read.",
+ "msg.install.pmeteo_patch_missing": "The KlimaCheck patch {patch} is not applied to PALM-meteo; runs may fail or deviate. Apply it with: bash install/03_palm_meteo.sh",
  "msg.run.resource_state_invalid": "The resource planning data is invalid. See the server log for details.",
  "msg.run.resources_available": "CPU cores and RAM are available.",
  "msg.run.building_on_node": "Preparing model inputs on the compute node.",

@@ -310,6 +310,11 @@ def uebersicht(konfig, *, proc=Path("/proc"), sprache="de", protokolliere=None):
     except (OSError, ValueError) as e:
         melden(Meldung("msg.run.ram_status_unreadable", "RAM-Status nicht lesbar",
                        nur_protokoll={"diagnostic_detail": str(e)}))
+    if getattr(konfig, "rolle", None) != "web" and getattr(konfig, "pmeteo_venv", None):
+        from .installationsstand import fehlende_patches       # nur anzeigen; das Protokoll schreibt der Serverstart
+        for name in fehlende_patches(konfig.pmeteo_venv):
+            m = Meldung("msg.install.pmeteo_patch_missing", "PALM-meteo-Patch nicht angewendet", patch=name)
+            meldungen.append({**m.objekt(), "text": sprachmodul.meldungstext(m.code, m.params, sprache)})
     from klimacheck_core.ressourcen import physische_kerne
     try:
         physisch = len(physische_kerne())

@@ -14,6 +14,7 @@ from datetime import date
 from pathlib import Path
 from typing import Annotated, Literal
 import os
+import sys
 import threading
 import json
 import uuid
@@ -51,6 +52,18 @@ def abarbeiter_starten():
     if sp.k.rolle == "gesamt" and os.environ.get("KC_ABARBEITER") == "1":
         from .warteschlange import im_hintergrund
         im_hintergrund(sp.k)
+@app.on_event("startup")
+def installationsstand_melden():
+    """Fehlende KlimaCheck-Patches an PALM-meteo beim Start melden (installationsstand.py); nur mit Rechnung."""
+    if sp.k.rolle == "web":
+        return
+    from .installationsstand import fehlende_patches
+    for name in fehlende_patches(sp.k.pmeteo_venv):
+        print(sprachmodul.meldungstext("msg.install.pmeteo_patch_missing", {"patch": name},
+                                       sprachmodul.kommandozeilensprache()), file=sys.stderr)
+        sp.protokolliere("fehler", code="msg.install.pmeteo_patch_missing", params={"patch": name})
+
+
 kontakte = besuche.Besuche(lambda *args, **kwargs: sp.protokolliere(*args, **kwargs))
 STATIC = Path(__file__).parent / "static"
 

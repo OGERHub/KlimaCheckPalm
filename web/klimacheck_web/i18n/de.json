@@ -2681,6 +2681,7 @@
  "msg.run.palmrun_process_count_invalid": "Gib in den palmrun-Optionen mit -X genau eine positive Prozesszahl an.",
  "msg.run.ram_never_sufficient": "Der geschätzte RAM-Bedarf und die Mindestreserve überschreiten zusammen die verfügbare Speicherkapazität des Rechners.",
  "msg.run.ram_status_unreadable": "Der RAM-Status konnte nicht gelesen werden.",
+ "msg.install.pmeteo_patch_missing": "Der KlimaCheck-Patch {patch} ist in PALM-meteo nicht angewendet; Läufe können abbrechen oder abweichen. Nachholen mit: bash install/03_palm_meteo.sh",
  "msg.run.resource_state_invalid": "Die Angaben zur Ressourcenplanung sind ungültig. Einzelheiten stehen im Serverprotokoll.",
  "msg.run.resources_available": "Kerne und RAM verfügbar.",
  "msg.run.building_on_node": "Falleingaben werden auf dem Rechenknoten gebaut.",

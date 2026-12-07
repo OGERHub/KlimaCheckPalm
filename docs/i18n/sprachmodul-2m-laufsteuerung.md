@@ -111,3 +111,11 @@ Grenzen im Einzelbericht (`report_data.py`, `run_report.py`) und Beschriftung de
 | `report.limitation.pcm_transpiration_fixed_soil_moisture` | PALM rechnet die Transpiration der Baumkronen mit fester Bodenfeuchte (0,4 m³/m³); die Bodenfeuchte des Landoberflächenmodells wirkt nur auf Boden, Kraut und Streu, nicht auf die Kronen. | PALM computes crown transpiration with a fixed soil moisture (0.4 m³/m³); the soil moisture of the land surface model affects only soil, herbs and litter, not the crowns. | |
 | `report.limitation.plant_canopy_outputs_omitted` | Der Fall enthält keine Baumkronen; die Ausgaben des Pflanzenmodells (pcm_*) fehlen. | The case contains no tree crowns; the plant canopy model outputs (pcm_*) are missing. | |
 | `ui.palm.parameter.standard_case` | Standardfall | Standard case | |
+
+## Nachtrag 07.12.2026: Installationsstand PALM-meteo
+
+Meldung beim Serverstart (Kommandozeile, Protokoll) und in der Admin-Pipeline, wenn ein Patch aus `install/patches` in PALM-meteo nicht angewendet ist (`installationsstand.py`). Englisch maschinell übersetzt.
+
+| Schlüssel | Deutsch | Englisch (maschinell) | OK? |
+|---|---|---|---|
+| `msg.install.pmeteo_patch_missing` | Der KlimaCheck-Patch {patch} ist in PALM-meteo nicht angewendet; Läufe können abbrechen oder abweichen. Nachholen mit: bash install/03_palm_meteo.sh | The KlimaCheck patch {patch} is not applied to PALM-meteo; runs may fail or deviate. Apply it with: bash install/03_palm_meteo.sh | |

@@ -17,10 +17,11 @@ Ausgabetest Steinmühle mit Bäumen (07.12.2026, `gfortran_parallel`): standard 
 
 0.2 auf `gfortran_parallel` (DECISIONS 07.12.): Vorgabe zentral in `laufzeit.PALM_KONFIG` (`speicher.py`,
 `install/konfiguration.py`, `web/README.md`, `restart_test.sh`, `kerne_test.sh`, `burntest.py`); eigene Umgebung
-für 0.2 neben 0.1 mit `install/umgebung_ableiten.sh` (eigene Warteschlange und eigener Abarbeiter). Offen, sonst
-richtet eine Neuinstallation 0.2 nicht vollständig ein: `02b_palm_parallel.sh` in `installieren.sh`, Pakete in
-`01_systempakete.sh`, `pruefen.sh` und `rauchtest.sh` auf die Konfiguration aus `laufzeit.py`, Installer-Test
-anpassen; Neustart-Test mit `gfortran_parallel`.
+für 0.2 neben 0.1 mit `install/umgebung_ableiten.sh` (eigene Warteschlange und eigener Abarbeiter). Installer: `02b_palm_parallel.sh`
+in `installieren.sh`, MPI-NetCDF-Pakete in `01_systempakete.sh`, `pruefen.sh` und `rauchtest.sh` mit der
+Konfiguration aus `laufzeit.py` (`PALM_KONFIG` in `install/lib.sh`). Fehlende PALM-meteo-Patches meldet der
+Webserver beim Start und in der Admin-Pipeline (`installationsstand.py`; `palm_meteo_lad_modellgitter.patch` fehlte
+vom 25.11. bis 07.12.). Offen: Neustart-Test mit `gfortran_parallel`.
 
 Meldung an die PALM-Entwickler (noch nicht geschrieben): `usm_t_green` steht in `varlist1` und `varlist2`
 (`urban_surface_mod.f90` Z. 1395, 1402), `usm_t_green_<d>` endet mit ungesetztem `iwl` in SIGSEGV; `wdir`/
