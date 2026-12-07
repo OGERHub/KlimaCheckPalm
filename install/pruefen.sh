@@ -41,6 +41,14 @@ if [ "$KC_ROLLE" != web ]; then
     pruef "Gemeinsame Jobpfade und lokaler PALM-Temporärordner" python3 "$H/konfiguration.py" palm-pruefen "$cfg"
   fi
   pruef "PALM gebaut (MAKE_DEPOSITORY_gfortran_default/palm)" test -x "$KC_PALM_ARBEIT/MAKE_DEPOSITORY_gfortran_default/palm"
+  if [ "$PALM_KONFIG" != gfortran_default ]; then
+    cfg_p="$KC_PALM_ARBEIT/.palm.config.$PALM_KONFIG"
+    pruef "PALM-Konfiguration $cfg_p (install/02b_palm_parallel.sh)" test -f "$cfg_p"
+    if [ "$KC_ROLLE" = rechner ]; then
+      pruef "Gemeinsame Jobpfade in $PALM_KONFIG" python3 "$H/konfiguration.py" palm-pruefen "$cfg_p"
+    fi
+    pruef "PALM gebaut (MAKE_DEPOSITORY_$PALM_KONFIG/palm)" test -x "$KC_PALM_ARBEIT/MAKE_DEPOSITORY_$PALM_KONFIG/palm"
+  fi
   pruef "pmeteo in $KC_PMETEO_VENV" test -x "$KC_PMETEO_VENV/bin/pmeteo"
   pruef "PALM-meteo-Import" "$KC_PMETEO_VENV/bin/python" -c 'import palmmeteo'
   for name in "${PALM_METEO_PATCHES[@]}"; do

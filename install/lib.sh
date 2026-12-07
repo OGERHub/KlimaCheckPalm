@@ -40,6 +40,9 @@ install_vorgaben() {
   PALM_COMMIT="d0c15822d0c60a665445286b3036ac04eef7a3d6"
   PALM_SHA256="f3e79509b76f9cd194fa5ab5e89db0cc79dd0f2f9e4c7ffa4cbaf5afefdff825"   # Archiv-Prüfsumme, 2026-11-11
   PALM_URL="https://gitlab.palm-model.org/releases/palm_model_system/-/archive/${PALM_COMMIT}/palm_model_system-${PALM_COMMIT}.tar.gz"
+  # PALM-Übersetzung dieses Repositorys (core/klimacheck_core/laufzeit.py PALM_KONFIG; 0.2: gfortran_parallel aus
+  # install/02b_palm_parallel.sh). Aus dem Repository dieser Skripte, nicht aus KC_REPO.
+  PALM_KONFIG="$(python3 "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/core/klimacheck_core/laufzeit.py" palm-konfig)"
 
   KC_DEV="${KC_DEV:-$HOME/dev}"
   KC_PALM_SRC="${KC_PALM_SRC:-$KC_DEV/_palm_src/palm_model_system-$PALM_COMMIT}"

@@ -100,6 +100,7 @@ if [ "$KC_ROLLE" = web ]; then
   bash "$H/02_palm.sh" --nur-csd "${archiv_option[@]}"
 else
   bash "$H/02_palm.sh" "${archiv_option[@]}"
+  bash "$H/02b_palm_parallel.sh"
   bash "$H/03_palm_meteo.sh"
 fi
 bash "$H/04_klimacheck.sh"

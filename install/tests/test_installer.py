@@ -130,8 +130,17 @@ class Installer(unittest.TestCase):
         schluessel.parent.mkdir()
         shutil.copy2(webschluessel, schluessel)
 
-        for befehl in ("gfortran", "mpif90", "mpirun", "nf-config", "nc-config", "cmake", "make"):
+        for befehl in ("gfortran", "mpif90", "mpicc", "nf-config", "nc-config", "cmake", "make", "curl"):
             self.programm(self.bin / befehl, ":")
+        # install/02b_palm_parallel.sh: paralleles NetCDF-C, schon gebautes netcdf-fortran, Probe und Bindung
+        nf = self.ort / "netcdf_fortran_mpi"
+        self.write(nf / "lib/libnetcdff.so", "")
+        nc_inc, nc_lib = self.ort / "nc_mpi/include", self.ort / "nc_mpi/lib"
+        self.write(nc_inc / "netcdf_par.h", "")
+        self.write(nc_lib / "libnetcdf.so", "")
+        self.programm(self.bin / "mpirun", 'echo "paralleles NetCDF4: ok"')
+        self.programm(self.bin / "ldd", f'echo "libnetcdff.so.7 => {nf}/lib/libnetcdff.so.7"')
+        env |= {"KC_NETCDFF_MPI": str(nf), "KC_NC_MPI_INC": str(nc_inc), "KC_NC_MPI_LIB": str(nc_lib)}
         self.programm(self.bin / "patch", """
 if [[ "$*" == *--dry-run* ]]; then
   if [ "$1" = -d ]; then cd "$2"; fi
@@ -164,11 +173,16 @@ chmod +x .venv/bin/python .venv/bin/pmeteo""")
         build = self.ort / "palm_build"
         self.programm(build / "bin/palmrun", 'echo "PALM sollte nicht laufen" >&2; exit 1')
         self.programm(build / "bin/palmbuild", """
-mkdir -p MAKE_DEPOSITORY_gfortran_default
-cp "$0" MAKE_DEPOSITORY_gfortran_default/palm""")
+k="${@: -1}"
+mkdir -p "MAKE_DEPOSITORY_$k"
+cp "$0" "MAKE_DEPOSITORY_$k/palm"
+""")
         arbeit = self.ort / "palm_arbeit"
         cfg = arbeit / ".palm.config.gfortran_default"
-        alt = "%base_data /alte/jobs\n%output_data_path /alte/jobs\n%fast_io_catalog /alt/tmp\n%compiler_options -O3\n"
+        alt = ("%base_data /alte/jobs\n%output_data_path /alte/jobs\n%fast_io_catalog /alt/tmp\n"
+               "%compiler_options -O3 -I /usr/include\n%compiler_options_rrtmg -O3 -I /usr/include\n"
+               "%linker_options /usr/lib/x86_64-linux-gnu/libnetcdff.so\n"
+               "%linker_options_rrtmg /usr/lib/x86_64-linux-gnu/libnetcdff.so\n")
         self.write(cfg, alt)
         env |= {"KC_PALM_SRC": str(quelltext), "KC_PALM_BUILD": str(build), "KC_PALM_ARBEIT": str(arbeit)}
         self.aufruf("installieren.sh", "--rolle", "rechner", "--dienst", "starten", env=env)
@@ -177,6 +191,11 @@ cp "$0" MAKE_DEPOSITORY_gfortran_default/palm""")
         for wunsch in (self.daten / "JOBS", arbeit / "tmp"):
             self.assertIn(str(wunsch), config)
         self.assertIn("%compiler_options -O3", config)
+        parallel = (arbeit / ".palm.config.gfortran_parallel").read_text()       # 02b: aus der seriellen abgeleitet
+        self.assertIn(f"-I {nf}/include -I {nc_inc} -I /usr/include", parallel)
+        self.assertIn(f"-L{nf}/lib", parallel)
+        self.assertIn(str(self.daten / "JOBS"), parallel)
+        self.assertTrue(os.access(arbeit / "MAKE_DEPOSITORY_gfortran_parallel/palm", os.X_OK))
         self.assertEqual(cfg.with_name(cfg.name + ".vor-knoten").read_text(), alt)
         self.assertNotIn("KC_ZUGANG", rechen_umgebung.read_text())
         self.assertEqual(schluessel.read_text(), webschluessel.read_text())

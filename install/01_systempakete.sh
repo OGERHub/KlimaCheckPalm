@@ -9,7 +9,8 @@ install_vorgaben
 PAKETE=(git curl python3 python3-venv python3-pip)
 if [ "$KC_ROLLE" != web ]; then
   PAKETE+=(build-essential gfortran cmake make patch openmpi-bin libopenmpi-dev
-           libnetcdf-dev libnetcdff-dev netcdf-bin libfftw3-dev python3-dev gdal-bin libgdal-dev)
+           libnetcdf-dev libnetcdff-dev netcdf-bin libfftw3-dev python3-dev gdal-bin libgdal-dev
+           libnetcdf-mpi-dev libhdf5-mpi-dev)   # paralleles NetCDF-C für install/02b_palm_parallel.sh
 fi
 log "Systempakete prüfen (dpkg)"
 fehlt=()
