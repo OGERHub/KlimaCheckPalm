@@ -1,8 +1,9 @@
-"""Leser in ergebnisse.py vor und nach dem Zuschnitt (ADR 0006, Schritt 4; Phase 3b Punkt 2).
+"""Leser in ergebnisse.py vor und nach dem Zuschnitt (ADR 0006, Schritt 4; Phase 3b Punkte 2 und 3).
 
 Ein künstlicher Job wird erst ungeschnitten gelesen, dann mit klimacheck_core.zuschnitt im Job selbst
 zugeschnitten und erneut gelesen. Abnahme: Kernfelder, Bodenprofile, Sonnenstunden und direct_sun sind gleich.
-Nicht abgedeckt: die UTCI-Wege (_utci_les, _utci_oberflaeche); sie nutzen dieselbe Funktion _kern.
+Dazu Luftschnitte (schnitte.feld). Nicht abgedeckt: die UTCI-Wege (_utci_les, _utci_oberflaeche) und
+report_data.read_temperature; sie nutzen dieselbe Funktion ergebnisse._kern.
 
   .venv/bin/python -m unittest web.tests.test_ergebnisse_zuschnitt
 """
@@ -92,6 +93,31 @@ class LeserNachZuschnitt(unittest.TestCase):
                     np.testing.assert_allclose(nachher[schluessel], wert, rtol=1e-6, equal_nan=True)
         # direct_sun bezieht sich weiter auf die unverschattete Fläche im (weggeschnittenen) Puffer: 150/800.
         np.testing.assert_allclose(nachher[("direct_sun", 0)], 18.75, rtol=1e-6)
+
+    def test_schnitte_gleich_vor_und_nach_zuschnitt(self):
+        """schnitte.py wählt den Kern über die Meterkoordinaten; das trägt auch für zugeschnittene Dateien."""
+        from unittest import mock
+        from klimacheck_core import zuschnitt
+        from klimacheck_web import schnitte
+
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch("klimacheck_web.schnitte.raumbezug", return_value={}):   # Testjob ohne Static Driver
+            job = self._job(Path(tmp))
+            (job / "FERTIG").write_text("", encoding="utf-8")
+
+            def lesen():
+                return {(g, t): schnitte.feld(job, self.FALL, g, "z", 2.0, t, mittel=False)
+                        for g in ("theta", "u", "v") for t in (3600.0, 7200.0)}
+            vorher = lesen()
+            zuschnitt.zuschneiden(job)
+            nachher = lesen()
+        for schluessel, d in vorher.items():
+            with self.subTest(schluessel=schluessel):
+                for k, w in d.items():
+                    if k == "feld":
+                        np.testing.assert_array_equal(nachher[schluessel][k], w)
+                    else:
+                        self.assertEqual(nachher[schluessel][k], w, k)
 
 
 if __name__ == "__main__":

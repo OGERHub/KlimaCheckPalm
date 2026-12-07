@@ -582,6 +582,9 @@ def read_temperature(sources: JobSources, run: Run, mask: np.ndarray, kind: str,
     path = ergebnisse._datei(sources.job, run.case_id, kind)
     if path is None:
         return None
+    # Zugeschnittene Läufe (ADR 0006, Schritt 4): Ausschnitt der vollen Kernmaske passend zur Datei laut
+    # Manifest <fall>_ausgabe.json; ungeschnittene Läufe: unverändert die übergebene volle Maske.
+    mask = ergebnisse._kern(sources.job, run.case_id, path)
     output = sources.identify(path)
     primary_axis = variable_name == "tsurf*_xy"
     kelvin = primary_axis or variable_name == "rtm_mrt"
