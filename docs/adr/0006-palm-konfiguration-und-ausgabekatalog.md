@@ -71,11 +71,16 @@ und nicht deren Quelle.
 6. **Tickliste.** Im Expertenmodus ist der Ausgabekatalog eine geordnete Tickliste nach Gruppen mit Kurzerklärung,
    Einheit, Form und Speicherbedarf; Knöpfe für die Stufen; nicht verfügbare Größen ausgegraut mit Grund; Zähler
    gegen die Grenze von 500. Texte über das Sprachmodul mit Prüfbogen.
-7. **Ausgabeverzeichnis je Lauf.** Nach dem Lauf schneidet KlimaCheck alle Ausgaben auf den Auswertekern zu
-   (Originalkoordinaten, vermerkter Ausschnitt), schreibt sie komprimiert als NetCDF4-classic und legt ein
-   Manifest an (Größe, Datei, Form, Gitter, Intervall, Zeitmittel, Herkunft). Die vollen Dateien werden gelöscht,
-   außer der Fall verlangt „volle Domain behalten“. Alle Auswertungen (Karten, Schnitte, Berichte, QGIS- und
-   VAPOR-Export) lesen über das Manifest; ältere Läufe bleiben über die bisherigen Leser lesbar.
+7. **Ausgabeverzeichnis je Lauf.** Nach dem Lauf (im Erfolgszweig von `batch.lauf_block` nach dem letzten Teil und
+   vor `FERTIG`/`ablegen`) schneidet KlimaCheck die Ausgaben waagerecht auf `Auswertekern + max(1, ⌊10 m / dx⌋)` und
+   senkrecht auf `z_top_save = relief + 3 * h_max` (standortweites `h_max`, `z = 0` am tiefsten Punkt; `zs_3d` und
+   `zlad` ungeschnitten; im Expertenmodus volle Höhe) zu, schreibt sie komprimiert als NetCDF4-classic und legt das
+   Manifest `<fall>_ausgabe.json` an (Größen, Dateiausschnitt, SHA-256, `rtm_rad_inswdir_up`-Gebietsmaximum sowie
+   kompakte Rand-/Puffer-Höhenprofile R1 je Seite N/O/S/W an Außenrand `2·dx`, Puffermitte und Kernrahmen).
+   `<fall>_kern.npy` bleibt in voller Domainform erhalten (`raumbezug()` und Vorschau bleiben unverändert). Die vollen
+   Dateien werden erst nach geprüfter Manifest- und Rücklesekontrolle gelöscht, außer der Forschungsfall verlangt
+   „volle Domain behalten“. Alle Auswertungen (Karten, Schnitte, Berichte, Nachrechnung, QGIS- und VAPOR-Export) lesen
+   den Dateiversatz über das Manifest; ältere Läufe bleiben über die bisherigen Leser lesbar.
 8. **Prüfung statt Ausprobieren.** Der Ausgabetest (`validation/palm/ausgabe_test.sh`) rechnet je Standardfall
    einen kurzen Referenzlauf, darunter einen mit Bäumen (MOF oder Steinmühle), und prüft, dass PALM die aufgelöste
    Liste annimmt; Pflicht bei neuer PALM-Version und Katalogänderung.

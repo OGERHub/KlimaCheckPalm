@@ -75,7 +75,9 @@ class Katalog(unittest.TestCase):
         self.assertEqual((b["stufe"], b["flaechen"], b["zeitmittel"]), ("minimal", 0, False))
         a, b = pa.aufloesen("all", "les", pflanzen=False)
         self.assertNotIn("pcm_lad", a["3d"])
-        self.assertEqual({x["groesse"] for x in b["ausgelassen"]}, set(pa.VEGETATION))
+        self.assertNotIn("rtm_rad_pc_insw", a["3d"])
+        self.assertNotIn("rtm_rad_vol_sw", a["3d"])
+        self.assertEqual({x["groesse"] for x in b["ausgelassen"]}, set(pa.VEGETATION) | set(pa.STRAHLUNG_KRONEN))
         with self.assertRaises(ValueError):
             pa.aufloesen("all", "oberflaeche", pflanzen=True)
 
@@ -92,6 +94,14 @@ class Katalog(unittest.TestCase):
         self.assertEqual(nach.count("&surface_data_output_parameters"), 1)
         self.assertIn("mrt_minlevel         = 0,", nach)                  # int(1,099 / 2)
         self.assertEqual(pa.p3d_setzen(nach, a, 3600.0), nach)            # zweimal gesetzt, gleiches Ergebnis
+        # Mittelungsfenster und Vorlauf der Flächenausgabe folgen &runtime_parameters (gleicher Zeitbezug):
+        mit_zeit = vorher.replace(" &runtime_parameters\n",
+                                  " &runtime_parameters\n    averaging_interval = 600.0,\n"
+                                  "    skip_time_data_output = 1800.0,\n")
+        nach_zeit = pa.p3d_setzen(mit_zeit, a, 3600.0)
+        self.assertIn("averaging_interval_surf = 600.0,", nach_zeit)
+        self.assertIn("skip_time_dosurf    = 1800.0,", nach_zeit)
+        self.assertIn("skip_time_dosurf_av = 1800.0,", nach_zeit)
         with self.assertRaises(ValueError):
             pa.p3d_setzen(" &runtime_parameters\n /\n", a, 3600.0)
 

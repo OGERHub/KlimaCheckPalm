@@ -1,4 +1,4 @@
-"""install/umgebung_ableiten.sh: zweite Instanz mit eigener Warteschlange und PALM-Konfiguration.
+"""install/umgebung_ableiten.sh: zweite Instanz (J1) mit eigenen Jobs, Warteschlange, Repo und PALM-Konfiguration.
 
   .venv/bin/python -m unittest install.tests.test_umgebung_ableiten
 """
@@ -19,9 +19,22 @@ class UmgebungAbleiten(unittest.TestCase):
         self.quelle = self.ort / "umgebung.sh"
         self.ziel = self.ort / "umgebung-0.2.sh"
         self.daten = self.ort / "daten"
+        self.arbeit = self.ort / "palm_arbeit"
+        self.arbeit.mkdir()
+        (self.arbeit / ".palm.config.gfortran_parallel").write_text(
+            f"%base_directory      {self.arbeit}\n"
+            f"%base_data           {self.arbeit}/JOBS\n"
+            f"%output_data_path    {self.arbeit}/JOBS\n",
+            encoding="utf-8",
+        )
+        (self.arbeit / "MAKE_DEPOSITORY_gfortran_parallel").mkdir()
+        (self.arbeit / "MAKE_DEPOSITORY_gfortran_parallel" / "palm").write_text("#!/bin/sh\n", encoding="utf-8")
         self.quelle.write_text(
+            "export KC_REPO=/veraltet/klimacheck-alt\n"
             f"export KC_DATEN={self.daten}\n"
+            f"export KC_JOBS={self.arbeit}/JOBS\n"
             f"export KC_BATCHES={self.daten}/batches\n"
+            f"export KC_PALM_ARBEIT={self.arbeit}\n"
             "export KC_PALMRUN_OPTIONEN='-c gfortran_default -a \"d3#\" -X 8 -v -z'\n"
             "export KC_ZUGANG=geheimwert\n", encoding="utf-8")
 
@@ -37,17 +50,42 @@ class UmgebungAbleiten(unittest.TestCase):
                            capture_output=True, text=True, check=True)
         return r.stdout
 
-    def test_eigene_warteschlange_und_parallel(self):
+    def test_j1_eigene_jobs_warteschlange_repo_und_palm_konfig(self):
+        vorlage_vorher = (self.arbeit / ".palm.config.gfortran_parallel").read_text(encoding="utf-8")
         r = self.aufruf()
         self.assertEqual(r.returncode, 0, r.stderr)
+        erw_jobs = self.daten / "0.2" / "jobs"
+        self.assertEqual(self.wert("KC_REPO"), str(REPO.resolve()))
+        self.assertEqual(self.wert("KC_JOBS"), str(erw_jobs))
         self.assertEqual(self.wert("KC_BATCHES"), str(self.daten / "0.2" / "batches"))
-        self.assertIn("-c gfortran_parallel", self.wert("KC_PALMRUN_OPTIONEN"))
+        self.assertEqual(self.wert("KC_ABARBEITER"), "0")
+        self.assertIn("-c gfortran_parallel_0_2", self.wert("KC_PALMRUN_OPTIONEN"))
         self.assertIn("-X 8", self.wert("KC_PALMRUN_OPTIONEN"))
         self.assertEqual(self.wert("KC_ZUGANG"), "geheimwert")             # alles andere bleibt
         self.assertEqual(self.ziel.stat().st_mode & 0o777, 0o600)
         self.assertNotIn("geheimwert", r.stdout + r.stderr)                # keine Werte ausgeben
+        self.assertTrue(erw_jobs.is_dir())
         self.assertTrue((self.daten / "0.2" / "batches").is_dir())
+        # Abgeleitete PALM-Konfiguration zeigt auf KC_JOBS, Vorlage bleibt unverändert:
+        cfg_neu = (self.arbeit / ".palm.config.gfortran_parallel_0_2").read_text(encoding="utf-8")
+        self.assertIn(f"%base_data            {erw_jobs}", cfg_neu)
+        self.assertIn(f"%output_data_path     {erw_jobs}", cfg_neu)
+        self.assertEqual((self.arbeit / ".palm.config.gfortran_parallel").read_text(encoding="utf-8"), vorlage_vorher)
+        link = self.arbeit / "MAKE_DEPOSITORY_gfortran_parallel_0_2"
+        self.assertTrue(link.is_symlink())
+        self.assertTrue((link / "palm").is_file())
         self.assertIn("gfortran_default", self.quelle.read_text())         # Quelle unverändert
+
+    def test_ohne_palm_arbeitsordner_fallback_auf_standardkonfig(self):
+        self.quelle.write_text(
+            f"export KC_DATEN={self.daten}\n"
+            f"export KC_BATCHES={self.daten}/batches\n"
+            "export KC_ZUGANG=geheimwert\n", encoding="utf-8")
+        r = self.aufruf()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("-c gfortran_parallel", self.wert("KC_PALMRUN_OPTIONEN"))
+        self.assertEqual(self.wert("KC_REPO"), str(REPO.resolve()))
+        self.assertEqual(self.wert("KC_ABARBEITER"), "0")
 
     def test_ziel_nur_mit_ersetzen(self):
         self.assertEqual(self.aufruf().returncode, 0)

@@ -37,7 +37,7 @@ RICHTUNGEN = ("_up", "_down", "_south", "_north", "_west", "_east")
 # wdir und wdir_10m* nicht ausgeben: PALM rechnet ATAN2(u_center, v_center) ab k = nzb, also atan2(0,0) am Boden
 # und in Gebäudezellen (diagnostic_output_quantities_mod.f90 Z. 1351, 1370, 4249, 4755). gfortran -O3 ruft dafür
 # die Vektorfassung aus glibc (libmvec _ZGVbN2vv_atan2, ab glibc 2.35); sie löst bei (0,0) „invalid“ aus, mit
-# -ffpe-trap=invalid (PALM-Empfehlung) SIGFPE (Ausgabetest 07.12.2026, Gegentest hal2 glibc 2.39). Kein
+# -ffpe-trap=invalid (PALM-Empfehlung) SIGFPE (Ausgabetest 07.12.2026, Gegentest auf 8-Kern-Testrechner mit glibc 2.39). Kein
 # PALM-Testfall gibt wdir aus. Die Windrichtung rechnet der Leser aus u_av/v_av nach derselben Formel.
 ATMOSPHAERE = ("u", "v", "w", "theta", "q", "thetav", "e", "p", "ta", "hr", "wspeed")
 FLUSSPRODUKTE_STANDARD = ("wtheta_product", "wq_product", "uu_product", "vv_product", "ww_product")
@@ -165,7 +165,8 @@ def auswahl(name: str = "standard", *, pflanzen: bool = True) -> dict[str, list[
         raise ValueError(f"Ausgabeauswahl {name!r} unbekannt")
     if name == "minimal":
         return {"3d": list(MINIMAL_3D), "xy": [f"{g}_xy" for g in MINIMAL_XY], "flaechen": []}
-    d3 = [*ATMOSPHAERE, *FLUSSPRODUKTE_STANDARD, *BODEN, *(VEGETATION if pflanzen else ()), *STRAHLUNG_KRONEN,
+    d3 = [*ATMOSPHAERE, *FLUSSPRODUKTE_STANDARD, *BODEN,
+          *((*VEGETATION, *STRAHLUNG_KRONEN) if pflanzen else ()),
           *HITZE, *SCHATTEN]
     xy = [*(f"{g}_xy" for g in SCHNITT_LUFT), *(f"{g}_xy" for g in OBERFLAECHE_XY)]
     if name == "all":
@@ -219,18 +220,24 @@ def namelist_data_output(a: dict[str, list[str]], mittel: bool = True) -> str:
     return _liste("data_output", data_output(a, mittel))
 
 
-def namelist_flaechen(a: dict[str, list[str]], intervall_s: float, mittel: bool = True) -> str:
+def namelist_flaechen(a: dict[str, list[str]], intervall_s: float, mittel: bool = True,
+                      *, mittel_intervall_s: float | None = None, vorlauf_s: float = 0.0) -> str:
     """Namelist des Oberflächenmoduls (surface_data_output_mod.f90); NetCDF braucht paralleles NetCDF4."""
     werte = []
     for g in a["flaechen"]:
         werte.append(g)
         if mittel and mittelbar(g):
             werte.append(f"{g}_av")
+    avg_s = intervall_s if mittel_intervall_s is None else min(mittel_intervall_s, intervall_s)
+    vorlauf = (f"    skip_time_dosurf    = {vorlauf_s:.1f},\n"
+               + (f"    skip_time_dosurf_av = {vorlauf_s:.1f},\n" if mittel else "")
+               ) if vorlauf_s > 0 else ""
     return ("\n &surface_data_output_parameters\n"
             + _liste("data_output_surf", werte) + "\n"
             + f"    dt_dosurf           = {intervall_s:.1f},\n"
             + f"    dt_dosurf_av        = {intervall_s:.1f},\n"
-            + f"    averaging_interval_surf = {intervall_s:.1f},\n"
+            + f"    averaging_interval_surf = {avg_s:.1f},\n"
+            + vorlauf
             + "    to_netcdf           = .T.,\n"
             + "    to_vtk              = .F.,\n /\n")
 
@@ -246,7 +253,7 @@ def aufloesen(stufe: str | None, modus: str, *, pflanzen: bool) -> tuple[dict[st
     mittel = modus == "les"
     ausgelassen = []
     if not pflanzen and stufe != "minimal":
-        ausgelassen += [{"groesse": g, "grund": "no_plant_canopy"} for g in VEGETATION]
+        ausgelassen += [{"groesse": g, "grund": "no_plant_canopy"} for g in (*VEGETATION, *STRAHLUNG_KRONEN)]
     bericht = {"stufe": stufe, "data_output": len(data_output(a, mittel)), "flaechen": len(a["flaechen"]),
                "zeitmittel": mittel, "ausgelassen": ausgelassen,
                "katalog": katalog()["quelle"]["palm_version"]}
@@ -280,5 +287,10 @@ def p3d_setzen(text: str, a: dict[str, list[str]], intervall_s: float, mittel: b
         t = t.replace(" &radiation_parameters\n", " &radiation_parameters\n    mrt_nlevels          = 1,\n"
                       f"    mrt_minlevel         = {int(1.099 / dz)},\n    mrt_include_sw       = .T.,\n", 1)
     if a["flaechen"]:
-        t = t.rstrip("\n") + "\n" + namelist_flaechen(a, intervall_s, mittel)
+        m_avg = re.search(r"\baveraging_interval\s*=\s*([0-9.eEdD+-]+)", t)
+        m_skip = re.search(r"\bskip_time_data_output\s*=\s*([0-9.eEdD+-]+)", t)
+        avg_s = float(m_avg.group(1).lower().replace("d", "e")) if m_avg else None
+        skip_s = float(m_skip.group(1).lower().replace("d", "e")) if m_skip else 0.0
+        t = t.rstrip("\n") + "\n" + namelist_flaechen(a, intervall_s, mittel,
+                                                      mittel_intervall_s=avg_s, vorlauf_s=skip_s)
     return t

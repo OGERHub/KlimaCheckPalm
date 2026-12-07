@@ -366,6 +366,9 @@ class SingleRunReport(unittest.TestCase):
         self.assertIn("PALM Modellvorgabe; 1; Laubstreuzellen", sheet.materials[0].origin)
         material_source = next(s for s in sheet.sources if s.path.endswith("materialien.json"))
         self.assertEqual(material_source.sha256, checksum(materials))
+        repo_sources = {s.path for s in sheet.sources if s.context == "repository"}
+        self.assertIn("core/klimacheck_core/materialkatalog_v0_1.json", repo_sources)
+        self.assertIn("core/klimacheck_core/materialdatenbank.json", repo_sources)
         self.assertIn("OUTPUT/demo_xy.000.nc", sheet.output_files)
         materials.write_text("{}")
         for lang, heading, value in (("de", "Materialgrundlagen", "0,375"), ("en", "Material inputs", "0.375")):

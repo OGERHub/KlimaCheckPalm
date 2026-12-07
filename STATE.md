@@ -4,7 +4,7 @@
 
 Zweig `feat/palm-konfiguration` nach [ADR 0006](docs/adr/0006-palm-konfiguration-und-ausgabekatalog.md); Inventar
 [Wo KlimaCheck selbst Physik macht](docs/palm/eigene-physik.md); `canopy_drag_coeff` 0,15.
-Übergabe mit Betrieb auf hal2, PALM-Befunden und offenen Punkten:
+Übergabe mit Parallelbetrieb 0.1/0.2, PALM-Befunden und revidiertem Umsetzungsplan:
 [Übergabe PALM-Konfiguration](docs/uebergabe-palm-konfiguration.md).
 
 Erledigt (06./07.12.2026): PALM-Katalog `core/klimacheck_core/palm_katalog.json` aus der PALM-Dokumentationsdatenbank
@@ -19,7 +19,8 @@ Ausgabetest Steinmühle mit Bäumen (07.12.2026, `gfortran_parallel`): standard 
 
 0.2 auf `gfortran_parallel` (DECISIONS 07.12.): Vorgabe zentral in `laufzeit.PALM_KONFIG` (`speicher.py`,
 `install/konfiguration.py`, `web/README.md`, `restart_test.sh`, `kerne_test.sh`, `burntest.py`); eigene Umgebung
-für 0.2 neben 0.1 mit `install/umgebung_ableiten.sh` (eigene Warteschlange und eigener Abarbeiter). Installer: `02b_palm_parallel.sh`
+für 0.2 neben 0.1 mit `install/umgebung_ableiten.sh` (eigene Warteschlange, eigener Jobordner mit abgeleiteter
+`.palm.config`, `KC_REPO` auf das 0.2-Repository und `KC_ABARBEITER=0` im Parallelbetrieb). Installer: `02b_palm_parallel.sh`
 in `installieren.sh`, MPI-NetCDF-Pakete in `01_systempakete.sh`, `pruefen.sh` und `rauchtest.sh` mit der
 Konfiguration aus `laufzeit.py` (`PALM_KONFIG` in `install/lib.sh`). Fehlende PALM-meteo-Patches meldet der
 Webserver beim Start und in der Admin-Pipeline (`installationsstand.py`; `palm_meteo_lad_modellgitter.patch` fehlte
@@ -34,9 +35,12 @@ Materialdatenbank als einzige Quelle der Materialwerte (Schritt 3, 07.12.2026): 
 Entscheidung 9; `baumbibliothek.json`, `materialien_palm.json`, `scripts/palm_materialwerte.py` und der lokale
 ENVI-met-Teil entfallen.
 
-Danach in dieser Reihenfolge: Kernschnitt, Komprimierung und Manifest; Leser über das Manifest (mit Windrichtung aus
-`u_av`/`v_av`, da PALMs `wdir` mit SIGFPE abbricht, DECISIONS 07.12.); Tickliste im
-Expertenmodus und eigene Namelists; VAPOR-Export.
+Danach nach dem revidierten Plan (07.12., Primärtest Liebig, MOF sekundär): Phase 1 Sofort-Fixes (`report_sheet.py`,
+Zeitbezug der Flächenausgabe, Kronenstrahlung ohne Bäume, `forest_stand`-Filter, `umgebung_ableiten.sh` J1 und
+Gesamttestlauf über alle `web/tests`); Phase 2 Kurz-Ausgabetest an Liebig (`ist` und Maßnahmenszenario); Phase 3
+Zuschnitt, Komprimierung, Manifest (mit Rand-/Puffer-Profilen R1, `z_top_save = relief + 3 * h_max`, unveränderter
+`<fall>_kern.npy`, Aufruf in `lauf_block` vor `FERTIG`) und Leser; Phase 4 Liebig-Vollabnahme; Phase 5 Oberfläche
+(`output_interval_s` außerhalb Expertenmodus, Tickliste, eigene Namelists, VAPOR) und Restpunkte.
 
 Offene Aufgaben Ergebnisanzeige (Befund HumF, `kc_humf_ist_1`, 06.12.2026; Gebäude in Modell und Rechnung
 zellgenau gleich, 2771 Zellen):

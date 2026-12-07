@@ -415,7 +415,7 @@ globalThis.KCFallformular=(()=>{
   let fallStart=(r.palm||{}).standard_case||'';
   function standardfallZeigen(){
    const faelle=meta.standardfaelle||{},alt=fallwahl.value||fallStart,modell=controls.modus.lesen();fallStart='';
-   const codes=Object.keys(faelle).filter(c=>faelle[c].ablaeufe.includes(modus)&&(!faelle[c].modus||[...controls.modus.input.options].some(o=>o.value===faelle[c].modus)));
+   const codes=Object.keys(faelle).filter(c=>faelle[c].ablaeufe.includes(modus)&&(!faelle[c].modus||[...controls.modus.input.options].some(o=>o.value===faelle[c].modus))&&(expertenansicht()||(!faelle[c].pflicht?.length&&c!=='expert')));
    fallwahl.replaceChildren(new Option(U('ui.case_form.standard_case.none','Kein Standardfall (Einstellungen selbst wählen)'),''),...codes.map(c=>new Option(U('ui.case_form.standard_case.'+c+'.title',c),c)));
    fallwahl.value=codes.includes(alt)&&(!faelle[alt].modus||faelle[alt].modus===modell)?alt:'';
    fallwahl.disabled=!meta.veraenderbar.includes('modus');fallRahmen.rahmen.hidden=!codes.length;

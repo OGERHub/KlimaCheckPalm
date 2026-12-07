@@ -213,6 +213,7 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   const einfach=await formular.oeffnen(optionen);
   assert(einfach.querySelector('#ff-palm-expertenmodus').hidden);
   assert.deepEqual(Array.from(einfach.querySelector('#ff-feld-modus').options,o=>o.value),['oberflaeche','les']);
+  assert.deepEqual(Array.from(einfach.querySelector('#ff-standardfall').options,o=>o.value),['','school_lab','urban_adaptation']);
   einfach.remove();
   let karte={standort:'hof',szenario:'bestand',opendata_import:{},szenarien:['ist','bestand','variante'],
    bestaetigte_kartierungen:['bestand'],kartierung_bestaetigt:{zeit:'2026-12-05'},gebaeude_hoehe:[[0]],zeilen:1,spalten:1};
@@ -243,6 +244,7 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   assert(dialog.querySelector('#ff-palm-expertenmodus').open);
   const modus=dialog.querySelector('#ff-feld-modus');
   assert.deepEqual(Array.from(modus.options,o=>o.value),['oberflaeche','les','rans']);
+  assert.deepEqual(Array.from(dialog.querySelector('#ff-standardfall').options,o=>o.value),['','school_lab','urban_adaptation','forest_stand','expert']);
   assert.equal(modus.value,'les');modus.value='rans';modus.dispatchEvent({type:'change'});
   assert(dialog.querySelector('#ff-feld-ensemble').parentElement.hidden);
   const weg=name=>dialog.querySelectorAll('[data-ablauf]').find(k=>k.dataset.ablauf===name).click();

@@ -431,6 +431,20 @@ class GemessenerAntrieb(unittest.TestCase):
             fb.main(["--rezept", v["fallrezept"]["datei"]])
         self.assertFalse((self.jobs / "kc_gesperrt" / "INPUT").exists())
 
+    def test_flaechenausgabe_uebernimmt_mittelung_und_vorlauf(self):
+        """LES-Bau: &surface_data_output_parameters hat dasselbe Mittelungsfenster und denselben Vorlauf wie 3D/XY."""
+        import json
+        p = self.jobs.parent / "palm.json"
+        p.write_text(json.dumps({"output_interval_s": 3600, "averaging_interval_s": 600, "atmosphere_spinup_min": 30}))
+        fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_surf_zeit",
+                 "--palm-parameter", str(p)])
+        p3d = (self.jobs / "kc_surf_zeit" / "INPUT" / "kc_surf_zeit_p3d").read_text()
+        self.assertIn("averaging_interval = 600", p3d)
+        self.assertIn("averaging_interval_surf = 600.0,", p3d)
+        self.assertIn("skip_time_data_output = 1800", p3d)
+        self.assertIn("skip_time_dosurf    = 1800.0,", p3d)
+        self.assertIn("skip_time_dosurf_av = 1800.0,", p3d)
+
     def test_nicht_beides(self):
         with self.assertRaises(SystemExit):
             fb.main(["--quelle", self.static, "--jobs", str(self.jobs), "--fall", "kc_x", "--antrieb", "x.json",
