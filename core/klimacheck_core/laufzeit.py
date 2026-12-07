@@ -80,8 +80,24 @@ def kerne(obergrenze: int | None = None, sysfs: Path = Path("/sys/devices")) -> 
     return p
 
 
+# --- PALM-Übersetzung (ADR 0006, 07.12.2026) ----------------------------------------------------------------------
+# KlimaCheck 0.2 rechnet mit der Konfiguration gfortran_parallel (install/02b_palm_parallel.sh): Die PALM-Flächenausgabe
+# legt ihre Datei immer mit NF90_NETCDF4 + NF90_MPIIO an (surface_data_output_mod.f90 Z. 1297–1300), das verlangt
+# paralleles NetCDF. 0.1 bleibt seriell (gfortran_default). Einzige Stelle für Webserver, Installer und Testskripte.
+PALM_KONFIG = "gfortran_parallel"
+
+
+def palmrun_optionen(n: int | None = None) -> str:
+    """Vorgabe für KC_PALMRUN_OPTIONEN; -a setzt palmteile bei LES je Teil selbst."""
+    return f'-c {PALM_KONFIG} -a "d3#" -X {n or kerne()} -v -z'
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["kerne"]:                    # Shell: install/lib.sh
         print(kerne())
+    elif sys.argv[1:] == ["palm-konfig"]:            # Shell: Installer und Testskripte
+        print(PALM_KONFIG)
+    elif sys.argv[1:] == ["palmrun-optionen"]:
+        print(palmrun_optionen())
     else:
-        sys.exit("Aufruf: python3 core/klimacheck_core/laufzeit.py kerne")
+        sys.exit("Aufruf: python3 core/klimacheck_core/laufzeit.py kerne|palm-konfig|palmrun-optionen")

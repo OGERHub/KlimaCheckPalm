@@ -115,7 +115,8 @@ und nicht deren Quelle.
 Gemessen (Ausgabetest Steinmühle 07.12.2026, Gitter 176 × 184 × 81, `gfortran_parallel`, unkomprimiert):
 Standard etwa 0,67 GiB je Ausgabezeit (Momentanwert und Zeitmittel), also rund 7 GB für einen Tag von 8 bis 18 Uhr bei
 stündlicher Ausgabe; alles etwa 3,1 GiB je Ausgabezeit, rund 33 GB je Tag. Ein 3D-Feld braucht etwa 10 MiB je
-Ausgabezeit. Kernschnitt und Komprimierung (Schritt 4) verkleinern das.
+Ausgabezeit. Kernschnitt und Komprimierung (Schritt 4) verkleinern das. Die Stufe alles lief mittags (12 Uhr), nachts
+(1 Uhr) und abends (21 Uhr Ortszeit, 20.07.) ohne Abbruch und ohne abgelehnte Größe (`ausgabe_test.sh`, `VON`/`BIS`).
 
 ## Reihenfolge der Umsetzung
 

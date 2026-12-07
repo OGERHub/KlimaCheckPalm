@@ -118,7 +118,7 @@ class Konfig:
     palm_arbeit: Path = field(default_factory=ablage.laeufe)
     pmeteo_venv: Path = field(default_factory=lambda: _pfad("KC_PMETEO_VENV", "~/dev/_palm_meteo/.venv"))
     palmrun_optionen: str = field(default_factory=lambda: os.environ.get(
-        "KC_PALMRUN_OPTIONEN", f'-c gfortran_default -a "d3#" -X {laufzeit.kerne()} -v -z'))
+        "KC_PALMRUN_OPTIONEN", laufzeit.palmrun_optionen()))
     python: str = field(default_factory=lambda: os.environ.get("KC_PYTHON", sys.executable))
     protokoll: Path = field(default_factory=lambda: ablage.unter("KC_PROTOKOLL", "protokoll/web.jsonl"))
     batches: Path = field(default_factory=lambda: ablage.unter("KC_BATCHES", "batches"))

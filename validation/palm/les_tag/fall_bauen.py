@@ -38,7 +38,7 @@ für --paket zusätzlich rasterio und geopandas):
   python3 fall_bauen.py --paket <paketordner> --modus oberflaeche ... --fall kc_test_ofl
 
 Danach (nur LES):  pmeteo -c <jobs>/<fall>/<fall>.yaml   [strahlung_einfuegen.py bei Messreihe]
-Dann:              palmrun -c gfortran_default -r <fall> -a "d3#" -X 8 -v -z
+Dann:              palmrun -c gfortran_parallel -r <fall> -a "d3#" -X 8 -v -z
 """
 from __future__ import annotations
 

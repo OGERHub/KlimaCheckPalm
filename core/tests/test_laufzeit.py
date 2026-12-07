@@ -16,6 +16,11 @@ class Laufzeit(unittest.TestCase):
     def test_messung_geht_vor(self):
         self.assertAlmostEqual(lz.rate(5, {5.0: 3.0}), 3.0)
 
+    def test_palm_konfiguration(self):
+        # 0.2: paralleles NetCDF für die Flächenausgabe (install/02b_palm_parallel.sh, ADR 0006)
+        self.assertEqual(lz.PALM_KONFIG, "gfortran_parallel")
+        self.assertEqual(lz.palmrun_optionen(8), '-c gfortran_parallel -a "d3#" -X 8 -v -z')
+
     def test_schaetzung(self):
         self.assertAlmostEqual(lz.schaetzung_min(60, 2.0), lz.FEST_MIN + 96.0)
         self.assertAlmostEqual(lz.schaetzung_min(0), lz.FEST_MIN)

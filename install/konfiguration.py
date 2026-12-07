@@ -15,7 +15,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(REPO / "core"), str(REPO / "web")]
-from klimacheck_core import auftraege  # noqa: E402
+from klimacheck_core import auftraege, laufzeit  # noqa: E402
 from klimacheck_web import sprachmodul  # noqa: E402
 
 GEMEINSAM = ("KC_DATEN", "KC_JOBS", "KC_BATCHES", "KC_PAKETE", "KC_SZENARIEN")
@@ -151,7 +151,7 @@ def umgebung_schreiben():
     werte["KC_SPRACHE"] = env.get("KC_SPRACHE") or "de"
     if rolle != "web":
         werte.update({name: env[name] for name in rechen_namen})
-        werte["KC_PALMRUN_OPTIONEN"] = f'-c gfortran_default -a "d3#" -X {env["KC_KERNE"]} -v -z'
+        werte["KC_PALMRUN_OPTIONEN"] = laufzeit.palmrun_optionen(int(env["KC_KERNE"]))
     if rolle != "gesamt":
         werte["KC_KNOTENSCHLUESSEL"] = env["KC_KNOTENSCHLUESSEL"]
     if rolle != "rechner":

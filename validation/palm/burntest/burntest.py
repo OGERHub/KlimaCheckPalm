@@ -37,7 +37,7 @@ from pathlib import Path
 HIER = Path(__file__).resolve().parent
 sys.path.insert(0, str(HIER))
 import matrix as mx  # noqa: E402  (setzt auch den Pfad zu core/)
-from klimacheck_core import ablage  # noqa: E402
+from klimacheck_core import ablage, laufzeit  # noqa: E402
 
 FALL_BAUEN = HIER.parent / "les_tag" / "fall_bauen.py"
 HOME = Path.home()
@@ -224,7 +224,7 @@ class Burntest:
                 ep.write_text(json.dumps(erg, ensure_ascii=False, indent=1)); return erg
         t2 = time.monotonic()
         with open(job / "palmrun.log", "w") as log:
-            subprocess.run([self.palmrun, "-r", l.fall, "-c", "gfortran_default", "-a", "d3#", "-X", "8", "-v", "-z"],
+            subprocess.run([self.palmrun, "-r", l.fall, "-c", laufzeit.PALM_KONFIG, "-a", "d3#", "-X", "8", "-v", "-z"],
                            cwd=self.runs, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
         t3 = time.monotonic()
         erg.update(protokoll((job / "palmrun.log").read_text(errors="replace")))

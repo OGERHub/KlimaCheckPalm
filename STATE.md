@@ -12,14 +12,15 @@ Vorgabe 1 h; Standardfälle `school_lab`, `urban_adaptation`, `forest_stand`, `e
 (`standardfaelle.py`), wählbar im Simulationsassistenten; Einzelbericht mit Grenzen zum Pflanzenmodell.
 
 Ausgabetest Steinmühle mit Bäumen (07.12.2026, `gfortran_parallel`): standard und all laufen durch, nachdem
-`wdir`/`wdir_10m*` (SIGFPE) und `usm_t_green_<d>` (SIGSEGV) entfernt sind; Messwerte in ADR 0006. Offen: derselbe
-Test nachts und bei tiefer Sonne (`VON`/`BIS`).
+`wdir`/`wdir_10m*` (SIGFPE) und `usm_t_green_<d>` (SIGSEGV) entfernt sind; all läuft auch nachts (1 Uhr) und abends
+(21 Uhr) durch; Messwerte in ADR 0006.
 
-Vorrang, sonst rechnet die Weboberfläche nicht mit der neuen Ausgabe: 0.2 auf `gfortran_parallel` (Vorgabe in
-`speicher.py`, `install/konfiguration.py`, `web/README.md`); `02b_palm_parallel.sh` in den 0.2-Installer mit Paketen
-in `01_systempakete.sh`, `pruefen.sh`, `rauchtest.sh`; Testskripte (`restart_test.sh`, `kerne_test.sh`,
-`burntest.py`); klären, ob `KC_PALMRUN_OPTIONEN` in der gemeinsamen `umgebung.sh` 0.1 (seriell) und 0.2
-gegenseitig umstellt; Neustart-Test mit `gfortran_parallel`.
+0.2 auf `gfortran_parallel` (DECISIONS 07.12.): Vorgabe zentral in `laufzeit.PALM_KONFIG` (`speicher.py`,
+`install/konfiguration.py`, `web/README.md`, `restart_test.sh`, `kerne_test.sh`, `burntest.py`); eigene Umgebung
+für 0.2 neben 0.1 mit `install/umgebung_ableiten.sh` (eigene Warteschlange und eigener Abarbeiter). Offen, sonst
+richtet eine Neuinstallation 0.2 nicht vollständig ein: `02b_palm_parallel.sh` in `installieren.sh`, Pakete in
+`01_systempakete.sh`, `pruefen.sh` und `rauchtest.sh` auf die Konfiguration aus `laufzeit.py`, Installer-Test
+anpassen; Neustart-Test mit `gfortran_parallel`.
 
 Meldung an die PALM-Entwickler (noch nicht geschrieben): `usm_t_green` steht in `varlist1` und `varlist2`
 (`urban_surface_mod.f90` Z. 1395, 1402), `usm_t_green_<d>` endet mit ungesetztem `iwl` in SIGSEGV; `wdir`/

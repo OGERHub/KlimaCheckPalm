@@ -5,6 +5,7 @@
 # Gemessen werden Wandzeiten, Größe der Restart-Daten und die Ausgabedateien beider Teile (Zyklen .000/.001).
 #
 #   bash validation/palm/restart_test.sh [projekt]          # Vorgabe humf, 4 Prozesse, je 2 LES-Minuten
+#   PALM_KONFIG=gfortran_default …   # PALM-Konfiguration (Vorgabe core/klimacheck_core/laufzeit.py: gfortran_parallel)
 #   KERNE=8 MINUTEN=2 PUFFER=1 VORLAUF_H=1 bash validation/palm/restart_test.sh humf
 #
 # Oberflächenvorlauf nur VORLAUF_H Stunden (Vorgabe 1) und Ausgabe alle 60 s: Der Test prüft den Mechanismus,
@@ -17,6 +18,7 @@ U="${KC_UMGEBUNG:-$HOME/.config/klimacheck/umgebung.sh}"; [ -f "$U" ] && . "$U"
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 P="${1:-humf}"; KERNE="${KERNE:-4}"; MINUTEN="${MINUTEN:-2}"; PUFFER="${PUFFER:-1}"; VORLAUF_H="${VORLAUF_H:-1}"
 R="${KC_PALM_ARBEIT:-$HOME/dev/_palm_runs}"; J="${KC_JOBS:-$R/JOBS}"
+KONFIG="${PALM_KONFIG:-$(python3 "$REPO/core/klimacheck_core/laufzeit.py" palm-konfig)}"   # Vorgabe: laufzeit.PALM_KONFIG
 PAKET="${PAKET:-${KC_DATEN:-$HOME/klimacheck_daten}/projekte/$P/paket}"
 PY="${KC_VENV:-$REPO/.venv}/bin/python"; PM="${KC_PMETEO_VENV:-$HOME/dev/_palm_meteo/.venv}"
 PALMRUN="${KC_PALMRUN:-$(command -v palmrun || echo "$HOME/dev/_palm_build/bin/palmrun")}"
@@ -35,7 +37,7 @@ printf '{"surface_spinup_h": %s, "output_interval_s": 60}\n' "$VORLAUF_H" > "$PA
 
 # Teil 1: Anfangslauf mit Restart-Ausgabe
 a=$(date +%s)
-( cd "$R" && "$PALMRUN" -r "$f" -c gfortran_default -a "d3# restart svfout" -X "$KERNE" -v -z < /dev/null > "$J/$f/palmrun_1.log" 2>&1 ) || true
+( cd "$R" && "$PALMRUN" -r "$f" -c "$KONFIG" -a "d3# restart svfout" -X "$KERNE" -v -z < /dev/null > "$J/$f/palmrun_1.log" 2>&1 ) || true
 w1=$(( $(date +%s) - a ))
 grep -q "palmrun finished" "$J/$f/palmrun_1.log" || { echo "Teil 1 nicht fertig: $J/$f/palmrun_1.log" | tee -a "$E"; exit 1; }
 
@@ -55,7 +57,7 @@ PYEND
 
 # Teil 2: Fortsetzung aus den Restart-Daten
 a=$(date +%s)
-( cd "$R" && "$PALMRUN" -r "$f" -c gfortran_default -a "d3r restart svfin" -X "$KERNE" -v -z < /dev/null > "$J/$f/palmrun_2.log" 2>&1 ) || true
+( cd "$R" && "$PALMRUN" -r "$f" -c "$KONFIG" -a "d3r restart svfin" -X "$KERNE" -v -z < /dev/null > "$J/$f/palmrun_2.log" 2>&1 ) || true
 w2=$(( $(date +%s) - a ))
 ok2=$(grep -c "palmrun finished" "$J/$f/palmrun_2.log" || true)
 
