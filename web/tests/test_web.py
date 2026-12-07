@@ -141,9 +141,9 @@ class Ablage(unittest.TestCase):
         self.assertEqual(self.sp._freier_fall("legacy_hof", "plan_a", "oberflaeche"), f"kc_legacy_hof_plan_a_ofl_{v}_1")
         with self.assertRaises(ValueError):
             self.sp._freier_fall("x" * 75, "ist")                          # PALM: höchstens 80 Zeichen
-        self.assertEqual(self.sp.lauf_status("kc_hof_ist_1")["zustand"], "unbekannt")
-        (self.sp.k.jobs / "kc_hof_ist_1" / "FERTIG").touch()
-        self.assertEqual(self.sp.lauf_status("kc_hof_ist_1")["zustand"], "fertig")
+        self.assertEqual(self.sp.lauf_status(f"kc_hof_ist_{v}_1")["zustand"], "unbekannt")
+        (self.sp.k.jobs / f"kc_hof_ist_{v}_1" / "FERTIG").touch()
+        self.assertEqual(self.sp.lauf_status(f"kc_hof_ist_{v}_1")["zustand"], "fertig")
         with self.assertRaises(ValueError):
             self.sp.lauf_status("../x")
 
@@ -1018,7 +1018,7 @@ class Werkzeugliste(unittest.TestCase):
     """docs/werkzeuge.md nennt jedes Skript, und jeder dort genannte Pfad existiert."""
     AUSNAHMEN = ("/tests/", "/legacy/", "/.venv/", "__init__.py", "/klimacheck_core/", "/static/",
                  "klimacheck_web/server.py", "klimacheck_web/speicher.py", "klimacheck_web/ergebnisse.py",
-                 "klimacheck_web/werkzeuge.py",
+                 "klimacheck_web/werkzeuge.py", "klimacheck_web/version.py",   # Module ohne Aufruf
                  "/util/", "/qgis-stand-", "/_extern/",
                  "/docs/data/")                 # nicht versionierte Projektdaten; Nachvollzug in deren README
 
