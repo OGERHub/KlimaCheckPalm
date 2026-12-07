@@ -39,6 +39,12 @@ class Katalog(unittest.TestCase):
             d = pa.data_output(pa.auswahl(name))
             self.assertFalse([g for g in d if g.startswith("wdir")], name)
 
+    def test_usm_t_green_nur_mit_schicht(self):
+        # ohne Schicht SIGSEGV in usm_data_output_3d (Ausgabetest 07.12.2026)
+        a = pa.auswahl("all")["3d"]
+        self.assertNotIn("usm_t_green_up", a)
+        self.assertIn("usm_t_green_0_up", a)
+
     def test_minimal_und_stufen(self):
         m = pa.auswahl("minimal")
         self.assertEqual(m["flaechen"], [])

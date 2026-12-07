@@ -64,7 +64,11 @@ RTM_RICHTUNG = ("rtm_rad_net", "rtm_rad_insw", "rtm_rad_inlw", "rtm_rad_inswdir"
 # (0..3, Z. 292–293) und Richtung als <name>_<l>_<richtung>. usm_swc steht in keiner der Listen.
 USM_RICHTUNG = ("usm_wshf", "usm_wghf", "usm_wghf_window", "usm_wghf_green", "usm_iwghf", "usm_iwghf_window",
                 "usm_surfz", "usm_surfwintrans", "usm_surfcat", "usm_t_surf_wall", "usm_t_surf_window",
-                "usm_t_surf_green", "usm_t_green", "usm_qsws")
+                "usm_t_surf_green", "usm_qsws")
+# usm_t_green_<d> ohne Schicht nicht ausgeben: PALM nimmt es an (usm_t_green in varlist1 Z. 1395 und varlist2
+# Z. 1402), usm_data_output_3d kennt usm_t_green aber nur mit Schicht; ohne Ziffer bleibt iwl ungesetzt (Z. 1616,
+# 1688–1695) und t_green%val(iwl,:) (Z. 1905) bricht mit SIGSEGV ab (Ausgabetest 07.12.2026). Die PALM-Doku
+# (output_quantities.yml) führt nur usm_t_green_<k>_<d>.
 USM_SCHICHTEN = ("usm_t_wall", "usm_t_window", "usm_t_green")
 WANDSCHICHTEN = range(0, 4)
 
@@ -116,7 +120,6 @@ ERGAENZT = {
     "rtm_rad_pc_sw_dir": "radiation_model_mod.f90 Z. 1790 (radiation_check_data_output)",
     "rtm_rad_pc_sw_dif": "radiation_model_mod.f90 Z. 1790 (radiation_check_data_output)",
     "rtm_rad_vol_sw": "radiation_model_mod.f90 Z. 1797 (radiation_check_data_output)",
-    "usm_t_green_<d>": "urban_surface_mod.f90 Z. 1395 (varlist1, je Richtung)",
 }
 
 

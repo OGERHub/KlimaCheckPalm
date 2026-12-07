@@ -101,7 +101,7 @@ und nicht deren Quelle.
 - **Bodenfeuchte der Kronen:** PALM rechnet die Transpiration mit fester Bodenfeuchte. In 0.2 Grenze im
   Fallbericht, PALM bleibt ungepatcht; Kopplung an die LSM-Bodenfeuchte in 0.3.
 
-## Bisher bekannt (Ausgabetest 06.12.2026, HumF ohne Bäume)
+## Bisher bekannt (Ausgabetests 06.12.2026 HumF ohne Bäume, 07.12.2026 Steinmühle mit Bäumen)
 
 | Größe | PALM-Meldung | Folge |
 |---|---|---|
@@ -109,10 +109,13 @@ und nicht deren Quelle.
 | `pcm_*` | PAC0133 „illegal value“ | nur mit Pflanzenmodell (Kronenzellen) |
 | `rtm_mrt*` | RAD0006: verlangt `mrt_nlevels > 0` | Fallbau setzt `mrt_nlevels = 1`, Ebene 1,1 m wie im Oberflächenmodus |
 | `qsws_liq`, `qsws_soil`, `qsws_veg` im Oberflächenmodul | SDO0007 „not yet implemented in the surface output“ | als Schnitte (`*_xy`) |
+| `wdir`, `wdir_10m*` | keine; SIGFPE in `doq_3d_data_averaging` (07.12.2026): `atan2(0,0)` am Boden und in Gebäudezellen, mit `-O3` über die libmvec-Vektorfassung (glibc ≥ 2.35), die bei (0,0) „invalid“ auslöst | nicht ausgeben; Windrichtung im Leser aus `u_av`/`v_av` |
+| `usm_t_green_<d>` (ohne Schicht) | keine; SIGSEGV in `usm_data_output_3d` (07.12.2026): von der Prüfung angenommen (`varlist1`), in der Ausgabe nur mit Schicht, `iwl` bleibt ungesetzt | nur `usm_t_green_<k>_<d>` wie in der PALM-Doku |
 
-Abschätzung für MOF (9 h LES, Kern 120×116, Momentanwert und Zeitmittel): Standard bei stündlicher Ausgabe etwa
-3–5 GB je Lauf; während des Laufs braucht die volle Domain das Acht- bis Neunfache. Gemessene Werte folgen aus dem
-Ausgabetest an MOF.
+Gemessen (Ausgabetest Steinmühle 07.12.2026, Gitter 176 × 184 × 81, `gfortran_parallel`, unkomprimiert):
+Standard etwa 0,67 GiB je Ausgabezeit (Momentanwert und Zeitmittel), also rund 7 GB für einen Tag von 8 bis 18 Uhr bei
+stündlicher Ausgabe; alles etwa 3,1 GiB je Ausgabezeit, rund 33 GB je Tag. Ein 3D-Feld braucht etwa 10 MiB je
+Ausgabezeit. Kernschnitt und Komprimierung (Schritt 4) verkleinern das.
 
 ## Reihenfolge der Umsetzung
 

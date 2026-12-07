@@ -11,7 +11,21 @@ Erledigt (06./07.12.2026): PALM-Katalog `core/klimacheck_core/palm_katalog.json`
 Vorgabe 1 h; Standardfälle `school_lab`, `urban_adaptation`, `forest_stand`, `expert`
 (`standardfaelle.py`), wählbar im Simulationsassistenten; Einzelbericht mit Grenzen zum Pflanzenmodell.
 
-Offen in dieser Reihenfolge: Ausgabetest an einem Fall mit Bäumen (Rechenzeit); Materialdatenbank als einzige
+Ausgabetest Steinmühle mit Bäumen (07.12.2026, `gfortran_parallel`): standard und all laufen durch, nachdem
+`wdir`/`wdir_10m*` (SIGFPE) und `usm_t_green_<d>` (SIGSEGV) entfernt sind; Messwerte in ADR 0006. Offen: derselbe
+Test nachts und bei tiefer Sonne (`VON`/`BIS`).
+
+Vorrang, sonst rechnet die Weboberfläche nicht mit der neuen Ausgabe: 0.2 auf `gfortran_parallel` (Vorgabe in
+`speicher.py`, `install/konfiguration.py`, `web/README.md`); `02b_palm_parallel.sh` in den 0.2-Installer mit Paketen
+in `01_systempakete.sh`, `pruefen.sh`, `rauchtest.sh`; Testskripte (`restart_test.sh`, `kerne_test.sh`,
+`burntest.py`); klären, ob `KC_PALMRUN_OPTIONEN` in der gemeinsamen `umgebung.sh` 0.1 (seriell) und 0.2
+gegenseitig umstellt; Neustart-Test mit `gfortran_parallel`.
+
+Meldung an die PALM-Entwickler (noch nicht geschrieben): `usm_t_green` steht in `varlist1` und `varlist2`
+(`urban_surface_mod.f90` Z. 1395, 1402), `usm_t_green_<d>` endet mit ungesetztem `iwl` in SIGSEGV; `wdir`/
+`wdir_10m*` rufen `atan2(0,0)` auf, mit `-O3`, libmvec und `-ffpe-trap=invalid` SIGFPE.
+
+Danach in dieser Reihenfolge: Materialdatenbank als einzige
 Quelle der Materialwerte; Kernschnitt, Komprimierung und Manifest; Leser über das Manifest (mit Windrichtung aus
 `u_av`/`v_av`, da PALMs `wdir` mit SIGFPE abbricht, DECISIONS 07.12.); Tickliste im
 Expertenmodus und eigene Namelists; VAPOR-Export.
