@@ -17,6 +17,10 @@ Festlegungen (DECISIONS 07.12.2026):
 - Geschrieben wird ``NETCDF4_CLASSIC`` mit ``zlib`` (Stufe 4, ``shuffle``) zeitschrittweise (geringer RAM-Bedarf);
   Zyklen (``.000.nc``, ``.001.nc``) bleiben einzeln erhalten, damit ``netCDF4.MFDataset`` weiter funktioniert.
   Rohdateien werden erst ersetzt, wenn die Rückleseprüfung der zugeschnittenen Datei bestanden ist.
+- Flächenausgabe (``_surf``, ``_av_surf``, ``_topo_surf``), Profile (``_pr``) und Zeitreihen (``_ts``) werden nicht
+  geschnitten, aber ebenso als ``NETCDF4_CLASSIC`` komprimiert (Übergabe Phase 3b Punkt 5, 07.12.2026): alle Dateien
+  eines Laufs haben dasselbe Format, ``MFDataset`` arbeitet über alle Zyklen. Der Koordinatenfilter der Flächenausgabe
+  folgt mit ihrem eigenen Leser (Iteration 3).
 
 Aufruf:
   .venv/bin/python -m klimacheck_core.zuschnitt <jobordner> [--ziel-ordner <kopie>] [--volle-hoehe] [--volle-domain]
@@ -42,6 +46,7 @@ RAND_VARIABLEN = ("u", "v", "w", "theta", "q", "e")
 ATMOS_Z_ACHSEN = ("zu_3d", "zw_3d")
 X_ACHSEN = ("x", "xu")
 Y_ACHSEN = ("y", "yv")
+NUR_WANDELN = ("surf", "av_surf", "topo_surf", "pr", "ts")   # ohne Schnitt, nur NETCDF4_CLASSIC + zlib
 
 
 def manifest_pfad(job: Path, fall: str | None = None) -> Path:
@@ -74,9 +79,10 @@ def kernmaske_fuer_datei(job: Path, fall: str, datei: Path, manifest: dict | Non
 
 
 def _datei_art(fall: str, name: str) -> tuple[str, str | None] | None:
-    """Erkennt zuschneidbare Gitterdateien der Iterationen 1 und 2 (3D, XY-Schnitte, Masken samt Zyklus)."""
+    """Erkennt die Ausgabedateien samt Zyklus: Gitterdateien zum Schneiden (3D, XY, Masken) und NUR_WANDELN."""
     m = re.fullmatch(
-        rf"{re.escape(fall)}_(av_3d|3d|av_xy|xy|av_masked(?:_M\d+)?|masked(?:_M\d+)?)(?:\.(\d{{3}}))?\.nc",
+        rf"{re.escape(fall)}_(av_3d|3d|av_xy|xy|av_masked(?:_M\d+)?|masked(?:_M\d+)?|av_surf|topo_surf|surf|pr|ts)"
+        rf"(?:\.(\d{{3}}))?\.nc",
         name,
     )
     if not m:
@@ -452,18 +458,23 @@ def zuschneiden(
             bytes_nachher_gesamt += vorher_bytes
             continue
 
+        nur_wandeln = art in NUR_WANDELN
         with Dataset(quelle, "r") as nc:
-            slices, achsen_indizes = _achsen_slices(nc, fenster, z_top if art in ("3d", "av_3d") else None)
             zeiten = [float(t) for t in np.asarray(nc.variables["time"][:], dtype=float)] if "time" in nc.variables else []
-            groessen = [n for n, v in nc.variables.items() if v.ndim >= 3 and "time" in v.dimensions]
-            koordinaten_m = {
-                ax: [round(float(nc.variables[ax][slices[ax]][0]), 4),
-                     round(float(nc.variables[ax][slices[ax]][-1]), 4)]
-                for ax in (*X_ACHSEN, *Y_ACHSEN, *ATMOS_Z_ACHSEN, "zs_3d", "zlad")
-                if ax in nc.variables and len(nc.variables[ax][slices.get(ax, slice(None))]) > 0
-            }
-            inswdir_max = _inswdir_max(nc)
-            rand = None if einst["volle_domain"] else _rand_diagnose(nc, art, fenster, einst["dx_m"], slices)
+            if nur_wandeln:
+                groessen = [n for n, v in nc.variables.items() if "time" in v.dimensions and n != "time"]
+                slices, achsen_indizes, koordinaten_m, inswdir_max, rand = {}, {}, {}, None, None
+            else:
+                slices, achsen_indizes = _achsen_slices(nc, fenster, z_top if art in ("3d", "av_3d") else None)
+                groessen = [n for n, v in nc.variables.items() if v.ndim >= 3 and "time" in v.dimensions]
+                koordinaten_m = {
+                    ax: [round(float(nc.variables[ax][slices[ax]][0]), 4),
+                         round(float(nc.variables[ax][slices[ax]][-1]), 4)]
+                    for ax in (*X_ACHSEN, *Y_ACHSEN, *ATMOS_Z_ACHSEN, "zs_3d", "zlad")
+                    if ax in nc.variables and len(nc.variables[ax][slices.get(ax, slice(None))]) > 0
+                }
+                inswdir_max = _inswdir_max(nc)
+                rand = None if einst["volle_domain"] else _rand_diagnose(nc, art, fenster, einst["dx_m"], slices)
 
         ziel_datei = out_dst / quelle.name
         ziel_tmp = out_dst / f".{quelle.name}.zuschnitt.tmp"
@@ -487,7 +498,8 @@ def zuschneiden(
             "komprimierung": {"zlib": True, "stufe": ZLIB_STUFE, "shuffle": True},
             "groessen": groessen,
             "zeiten_s": zeiten,
-            "ausschnitt": {
+            "zugeschnitten": not nur_wandeln,
+            "ausschnitt": None if nur_wandeln else {
                 "x": achsen_indizes.get("x") or achsen_indizes.get("xu"),
                 "y": achsen_indizes.get("y") or achsen_indizes.get("yv"),
                 "achsen": achsen_indizes,

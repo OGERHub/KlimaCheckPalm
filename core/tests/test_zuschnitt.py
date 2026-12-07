@@ -192,6 +192,43 @@ class ZuschnittTests(unittest.TestCase):
             self.assertFalse(zuschnitt.manifest_pfad(job).exists())
             self.assertEqual(list((job / "OUTPUT").glob("*.tmp")), [])
 
+    def test_flaechen_profile_zeitreihen_nur_gewandelt(self):
+        """surf/av_surf/topo_surf/pr/ts: ungeschnitten, aber NETCDF4_CLASSIC + zlib (Phase 3b Punkt 5)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            job = _job_anlegen(Path(tmp), "kc_w")
+            out = job / "OUTPUT"
+            werte = {}
+            for name, dims, form in (("kc_w_surf.000.nc", ("time", "nfaces"), (2, 37)),
+                                     ("kc_w_av_surf.000.nc", ("time", "nfaces"), (2, 37)),
+                                     ("kc_w_topo_surf.000.nc", ("nfaces",), (37,)),
+                                     ("kc_w_pr.000.nc", ("time", "zu"), (2, 12)),
+                                     ("kc_w_ts.000.nc", ("time",), (2,))):
+                with Dataset(out / name, "w", format="NETCDF4") as nc:        # wie PALM parallel: reines NetCDF-4
+                    for d, n in zip(dims, form):
+                        nc.createDimension(d, None if d == "time" else n)
+                    if "time" in dims:
+                        nc.createVariable("time", "f8", ("time",))[:] = [3600.0, 7200.0]
+                    a = np.arange(int(np.prod(form)), dtype=np.float32).reshape(form) * 0.25
+                    nc.createVariable("wert", "f4", dims, fill_value=-9999.0)[:] = a
+                werte[name] = a
+
+            m = zuschnitt.zuschneiden(job)
+            for name, a in werte.items():
+                with self.subTest(datei=name):
+                    e = m["dateien"][f"OUTPUT/{name}"]
+                    self.assertFalse(e["zugeschnitten"])
+                    self.assertIsNone(e["ausschnitt"])
+                    self.assertIsNone(e["hoehengrenze_m"])
+                    with Dataset(out / name) as nc:
+                        self.assertEqual(nc.data_model, "NETCDF4_CLASSIC")
+                        self.assertTrue(nc["wert"].filters()["zlib"])
+                        np.testing.assert_array_equal(np.asarray(nc["wert"][:]), a)
+                    # Kernmaske für ungeschnittene Dateien: volle Maske.
+                    self.assertEqual(zuschnitt.kernmaske_fuer_datei(job, "kc_w", out / name, m).shape, (20, 24))
+            self.assertTrue(m["dateien"]["OUTPUT/kc_w_3d.000.nc"]["zugeschnitten"])
+            with MFDataset([str(out / "kc_w_pr.000.nc")], aggdim="time") as mf:   # vorher reines NetCDF-4: nicht möglich
+                self.assertEqual(mf.variables["wert"].shape, (2, 12))
+
 
 if __name__ == "__main__":
     unittest.main()
