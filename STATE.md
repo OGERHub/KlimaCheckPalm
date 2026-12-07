@@ -21,7 +21,8 @@ für 0.2 neben 0.1 mit `install/umgebung_ableiten.sh` (eigene Warteschlange und 
 in `installieren.sh`, MPI-NetCDF-Pakete in `01_systempakete.sh`, `pruefen.sh` und `rauchtest.sh` mit der
 Konfiguration aus `laufzeit.py` (`PALM_KONFIG` in `install/lib.sh`). Fehlende PALM-meteo-Patches meldet der
 Webserver beim Start und in der Admin-Pipeline (`installationsstand.py`; `palm_meteo_lad_modellgitter.patch` fehlte
-vom 25.11. bis 07.12.). Offen: Neustart-Test mit `gfortran_parallel`.
+vom 25.11. bis 07.12.). Neustart-Test mit `gfortran_parallel` (HumF, 2 × 2 LES-min, 07.12.): beide Teile fertig,
+Oberflächenausgabe in beiden Zyklen (`_surf.000.nc` 60–120 s, `_surf.001.nc` 180–240 s).
 
 Meldung an die PALM-Entwickler (noch nicht geschrieben): `usm_t_green` steht in `varlist1` und `varlist2`
 (`urban_surface_mod.f90` Z. 1395, 1402), `usm_t_green_<d>` endet mit ungesetztem `iwl` in SIGSEGV; `wdir`/
