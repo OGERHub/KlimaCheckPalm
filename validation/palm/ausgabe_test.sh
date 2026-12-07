@@ -83,17 +83,21 @@ if [ "${KOMPRESSION:-0}" = "1" ]; then
     KTMP="$(mktemp -d)"
     {
       echo ""
-      echo "Kompressionsmessung (nccopy -k nc4c -d 4 -s):"
-      roh_sum=0; komp_sum=0
+      echo "Kompressionsmessung (nccopy -k nc7 -d 4 -s, nc7 = NetCDF-4 Klassik-Modell):"
+      roh_sum=0; komp_sum=0; fehl=0
       for nc in "$J/$f/OUTPUT/${f}"_*.nc; do
         [ -f "$nc" ] || continue
         ziel="$KTMP/$(basename "$nc")"
-        if nccopy -k nc4c -d 4 -s "$nc" "$ziel"; then
+        if nccopy -k nc7 -d 4 -s "$nc" "$ziel" 2>&1; then
           b_roh="$(stat -c %s "$nc")"; b_komp="$(stat -c %s "$ziel")"
           roh_sum=$((roh_sum + b_roh)); komp_sum=$((komp_sum + b_komp))
           "$PY" -c 'import sys; n,r,k=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]); print(f"  {n}: {r/2**20:.1f} MiB -> {k/2**20:.1f} MiB ({100*k/r:.1f} %)")' "$(basename "$nc")" "$b_roh" "$b_komp"
+        else
+          echo "  nicht wandelbar: $(basename "$nc") (Meldung von nccopy darüber)"
+          fehl=$((fehl + 1))
         fi
       done
+      [ "$fehl" -gt 0 ] && echo "  $fehl Datei(en) nicht ins Klassik-Modell wandelbar; der Zuschnitt (NETCDF4_CLASSIC) scheitert an denselben Dateien"
       if [ "$roh_sum" -gt 0 ]; then
         "$PY" -c 'import sys; r,k=int(sys.argv[1]),int(sys.argv[2]); print(f"  gesamt: {r/2**20:.1f} MiB -> {k/2**20:.1f} MiB ({100*k/r:.1f} %)")' "$roh_sum" "$komp_sum"
       fi
