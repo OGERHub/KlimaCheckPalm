@@ -4,6 +4,8 @@
 
 Zweig `feat/palm-konfiguration` nach [ADR 0006](docs/adr/0006-palm-konfiguration-und-ausgabekatalog.md); Inventar
 [Wo KlimaCheck selbst Physik macht](docs/palm/eigene-physik.md); `canopy_drag_coeff` 0,15.
+Übergabe mit Betrieb auf hal2, PALM-Befunden und offenen Punkten:
+[Übergabe PALM-Konfiguration](docs/uebergabe-palm-konfiguration.md).
 
 Erledigt (06./07.12.2026): PALM-Katalog `core/klimacheck_core/palm_katalog.json` aus der PALM-Dokumentationsdatenbank
 (`scripts/palm_katalog_erzeugen.py`); Ausgabestufen minimal, standard, all mit Beleg je Größe
