@@ -8,7 +8,8 @@
 Ziel: <KC_DATEN>/projekte/<standort_id>/ergebnisse/<fall>/, ohne Projektordner <KC_DATEN>/ergebnisse/<fall>/:
   berichte/<berichtsstamm>/           Einzelbericht (JSON, HTML DE und EN, SHA-256-Manifest)
   <fall>_bericht.html/.json/.sha256   Laufbericht zur Prüfung des Rohpakets
-  lauf/                               fall.json, antrieb.json, szenario.json, PALM parin, header, cpu, <fall>_paketstand/
+  lauf/                               fall.json, antrieb.json, szenario.json, PALM parin, header, cpu, <fall>_paketstand/,
+                                      <fall>_ausgabe.json (Zuschnitt-Manifest: Ausschnitt und Prüfsummen je Datei)
   szenario_paket/                     Kopie von <fall>_szenario_paket/ (falls vorhanden)
   analyse/                            Export des Untersuchungsgebiets (klimacheck_web.export: GeoTIFF je Größe,
                                       ein Band je Ausgabezeit, QML, GPKG, CSV, README.txt)
@@ -41,7 +42,7 @@ from . import bericht as br
 from . import run_report, sprachmodul
 
 LAUF_DATEIEN = ("{f}_fall.json", "{f}_rezept.json", "{f}_kennzeichnung.json", "{f}_domain.nc",
-                "{f}_antrieb.json", "{f}_antrieb_reihe.json", "{f}_szenario.json",
+                "{f}_antrieb.json", "{f}_antrieb_reihe.json", "{f}_szenario.json", "{f}_ausgabe.json",
                 "MONITORING/{f}_parin.000", "MONITORING/{f}_header.000", "MONITORING/{f}_cpu.000")
 BERICHT_FEHLER = "Einzelbericht fehlgeschlagen"
 

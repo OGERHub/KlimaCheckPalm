@@ -248,7 +248,8 @@ class Laufauftraege:
         cmd = ressourcen_befehl(k, fall, job, ["bash", "-c", skript])
         # Der Auftragsstatus bleibt auch während der Ressourcenprüfung verfügbar.
         auftraege.status_schreiben(job, phase="wartet", knoten=knoten, auftrag=kennung)
-        for name in ("starten.log", "starten.pid", "pmeteo.log", "palmrun.log", "ablegen.log", ressourcen.WAITING):
+        for name in ("starten.log", "starten.pid", "pmeteo.log", "palmrun.log", "zuschnitt.log", "ablegen.log",
+                     ressourcen.WAITING):
             if (job / name).is_symlink():
                 raise ValueError(f"Schreibziel im Fallordner ist ein symbolischer Link ({name})")
         with (job / "starten.log").open("w", encoding="utf-8") as log:

@@ -286,6 +286,29 @@ class Batch(unittest.TestCase):
         self.assertIn("export PATH=/b/bin:", t)
         self.assertIn("-m klimacheck_web.ablegen kc_a_1 --git) >> /j/kc_a_1/ablegen.log 2>&1 || true", t)
 
+    def test_zuschnitt_nach_erfolg_vor_fertig_und_ablegen(self):
+        """Phase 3b Punkt 4: Zuschnitt nur im Erfolgszweig, vor FERTIG/ablegen, nie bei GESICHERT oder Abbruch."""
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp) / "kc_z_1"
+            job.mkdir()
+            for modus in (None, "les"):
+                if modus:
+                    (job / "kc_z_1_fall.json").write_text(json.dumps({"modus": modus}), encoding="utf-8")
+                for log in (None, "batch.log"):
+                    with self.subTest(modus=modus, log=log):
+                        t = lauf_block("kc_z_1", job, Path("/p"), "-c x", Path("/v"), False, log=log)
+                        subprocess.run(["bash", "-n", "-c", t], check=True)          # gültige Shell
+                        z = t.index("-m klimacheck_core.zuschnitt " + shlex.quote(str(job)))
+                        self.assertLess(t.index("palmrun finished"), z)
+                        self.assertLess(z, t.index(f"touch {shlex.quote(str(job))}/FERTIG"))
+                        self.assertLess(z, t.index("-m klimacheck_web.ablegen"))
+                        self.assertLess(z, t.index(f"else touch {shlex.quote(str(job))}/ABGEBROCHEN"))
+                        self.assertEqual(t.count("klimacheck_core.zuschnitt"), 1)
+                        self.assertIn("zuschnitt.log 2>&1 || ", t)
+                        self.assertIn("Zuschnitt fehlgeschlagen" if log else "|| true; touch", t)
+                        if modus == "les":                                       # GESICHERT-Zweig davor, ohne Zuschnitt
+                            self.assertLess(t.index(f"touch {shlex.quote(str(job))}/GESICHERT"), z)
+
     def test_rans_abschluss_prueft_modellzeit_und_frische_windausgaben(self):
         from netCDF4 import Dataset
         from klimacheck_web.batch import rans_lauf_fertig

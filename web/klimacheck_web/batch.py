@@ -145,6 +145,16 @@ def rans_lauf_fertig(job: Path, fall: str) -> bool:
     return True
 
 
+def zuschnitt_befehl(job: Path) -> str:
+    """Zuschnitt und Komprimierung der fertigen Ausgabe (ADR 0006, Schritt 4; klimacheck_core.zuschnitt).
+
+    Läuft nur nach erfolgreichem letztem PALM-Teil, vor FERTIG und ablegen, damit Prüfsummen in Bericht und
+    Datenablage für die zugeschnittenen Dateien gelten. Aus web/ mit core/ im Suchpfad, wie ablegen."""
+    q = shlex.quote
+    return (f"(cd {q(str(WEB))} && PYTHONPATH={q(str(WEB.parent / 'core'))} "
+            f"{q(sys.executable)} -m klimacheck_core.zuschnitt {q(str(job))})")
+
+
 def lauf_block(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, pmeteo_venv: Path,
                pmeteo: bool, log: str | None = None, palmrun: str = "palmrun", fortsetzen: bool = False) -> str:
     """Bash-Abschnitt für einen Fall: pmeteo (nur LES), PALM, Ende als FERTIG, GESICHERT oder ABGEBROCHEN.
@@ -191,7 +201,13 @@ def lauf_block(fall: str, job: Path, palm_arbeit: Path, palmrun_optionen: str, p
     t += (lg(q(f"{fall}: cd {palm_arbeit} && {befehl}")) +
           (f"export PATH={q(bindir)}:\"$PATH\"   # palmrun ruft palmbuild u. a. aus seinem Ordner\n" if bindir else "") +
           f"cd {q(str(palm_arbeit))}\n" + start +
-          f"{gesichert}if grep -q 'palmrun finished' {j}/palmrun.log{pruefung}; then touch {j}/FERTIG; "
+          f"{gesichert}if grep -q 'palmrun finished' {j}/palmrun.log{pruefung}; then "
+          # Zuschnitt (ADR 0006, Schritt 4): ein Fehler lässt die Rohdateien unverändert (Rückleseprüfung vor dem
+          # Ersetzen, Manifest je Datei); der Lauf bleibt fertig, die Leser nehmen je Datei die passende Kernmaske.
+          f"{zuschnitt_befehl(job)} >> {j}/zuschnitt.log 2>&1 || "
+          + (f"log {q(fall + ': Zuschnitt fehlgeschlagen, Ausgabe bleibt ungeschnitten, siehe zuschnitt.log')}; "
+             if log else "true; ") +
+          f"touch {j}/FERTIG; "
           + (f"log {q(fall + ': fertig')}; " if log else "") +
           # Ergebnisse in den Datenordner (docs/ablage.md, Schicht 2); Fehler stören den Lauf nicht
           f"(cd {q(str(WEB))} && {q(sys.executable)} -m klimacheck_web.ablegen {q(fall)} --git) "
