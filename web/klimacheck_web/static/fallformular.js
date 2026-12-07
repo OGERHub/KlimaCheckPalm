@@ -299,7 +299,8 @@ globalThis.KCFallformular=(()=>{
   const lerncfg=ctx.profil?.profil.darstellung.assistent;
   if(lerncfg?.lernmodus&&ctx.lernpfad!==false&&!ctx.vorlage&&!ctx.experte)return lernpfadOeffnen(ctx,lerncfg);
   const bisher=document.getElementById('fallformular');
-  if(bisher?.dataset.formular==='true'&&bisher.dataset.projekt===ctx.werte.standort&&bisher.dataset.vorlage===(ctx.vorlage?.fall||'')&&bisher.querySelector('#ff-szenario')?.value===ctx.werte.szenario){
+  if(bisher?.dataset.formular==='true'&&bisher.dataset.projekt===ctx.werte.standort&&bisher.dataset.vorlage===(ctx.vorlage?.fall||'')&&bisher.querySelector('#ff-szenario')?.value===ctx.werte.szenario
+   &&(ctx.vorlage||bisher.dataset.werte===JSON.stringify(ctx.werte))){   // geänderte Auswahl der Hauptseite: neu aufbauen statt alte Werte zeigen
    const min=bisher.querySelector('#ff-minimieren');
    if(bisher.querySelector('form').hidden)min.click();else min.focus();
    if(ctx.experte){
@@ -315,7 +316,7 @@ globalThis.KCFallformular=(()=>{
   document.getElementById('fallformular')?.remove();
   await globalThis.KCSprache?.bereitstellen().catch(()=>null);
   const meta=await ctx.api('/api/fall/formular'),d=ctx.vorlage,r={...meta.vorgaben,...(d?d.rezept.rechnung:ctx.werte)},sid=d?d.rezept.projekt.kennung:ctx.werte.standort,cfg=(!lerncfg?.lernmodus&&lerncfg)||vorgabe();
-  const dialog=el('dialog',undefined,'ff-dialog ff-formular');dialog.id='fallformular';dialog.dataset.formular='true';dialog.dataset.projekt=sid;dialog.dataset.vorlage=d?.fall||'';dialog.setAttribute('aria-labelledby','ff-titel');
+  const dialog=el('dialog',undefined,'ff-dialog ff-formular');dialog.id='fallformular';dialog.dataset.formular='true';dialog.dataset.projekt=sid;dialog.dataset.vorlage=d?.fall||'';dialog.dataset.werte=d?'':JSON.stringify(ctx.werte);dialog.setAttribute('aria-labelledby','ff-titel');
   const titel=el('h2',d?'Simulationsassistent – Rezept bearbeiten':'Simulationsassistent');titel.id='ff-titel';
   const form=el('form'),nav=el('nav',undefined,'ff-tabs');form.noValidate=true;nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Fall einstellen');
   const panels={},tabs={},controls={},weatherControls={};let modus=ctx.experte?'wissenschaft':ctx.ablauf||'unterricht',wetterDirty=false,wetterOriginal={},vorEntdecken=null;
