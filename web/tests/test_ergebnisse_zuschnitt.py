@@ -36,12 +36,13 @@ class LeserNachZuschnitt(unittest.TestCase):
         fj = json.loads(fj_pfad.read_text(encoding="utf-8"))
         fj.update(origin_lat=50.8, origin_lon=8.77)                  # Sonnenstand für sonnenstunden_daten
         fj_pfad.write_text(json.dumps(fj), encoding="utf-8")
-        # _maske liest u und v der geländefolgenden Maske; der Zuschnitt-Testjob hat nur theta.
+        # _maske liest q, u und v der geländefolgenden Maske; der Zuschnitt-Testjob hat nur theta.
         for zyklus in (0, 1):
             with Dataset(job / "OUTPUT" / f"{self.FALL}_masked_M01.{zyklus:03d}.nc", "r+") as nc:
                 x = np.asarray(nc["x"][:])
                 y = np.asarray(nc["y"][:])
-                for name, wert in (("u", 1.0 + x[None, :] * 0.03 + y[:, None] * 0.01),
+                for name, wert in (("q", 0.008 + x[None, :] * 1e-5 + y[:, None] * 2e-5),
+                                   ("u", 1.0 + x[None, :] * 0.03 + y[:, None] * 0.01),
                                    ("v", -0.5 + y[:, None] * 0.02 + x[None, :] * 0.0)):
                     var = nc.createVariable(name, "f4", ("time", "ku_above_surf", "y", "x"), fill_value=-9999.0)
                     var[0] = np.broadcast_to(wert, (2, len(y), len(x)))

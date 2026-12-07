@@ -127,3 +127,12 @@ Meldung, wenn ein Eintrag der Materialdatenbank einen Wert nicht hat (`materialb
 | Schlüssel | Deutsch | Englisch (maschinell) | OK? |
 |---|---|---|---|
 | `msg.case_build.material_value_missing` | Materialdatenbank: Der Eintrag {id} hat keinen Wert für {property}. | Materials database: entry {id} has no value for {property}. | |
+
+## Nachtrag 07.12.2026: Volle Rechendomain behalten
+
+Schalter `keep_full_domain` (`palm_parameter.FELDER`) für Forschungsfälle: Die Ausgabe wird nicht zugeschnitten (`zuschnitt.py`). Englisch maschinell übersetzt.
+
+| Schlüssel | Deutsch | Englisch (maschinell) | OK? |
+|---|---|---|---|
+| `ui.palm.parameter.keep_full_domain` | Volle Rechendomain behalten (Forschungsfall) | Keep the full computational domain (research case) | |
+| `ui.palm.parameter_help.keep_full_domain` | Schaltet den Zuschnitt der Ausgabe ab: 3D-, xy- und Maskenausgaben behalten die volle Rechendomain und die volle Höhe statt Auswertekern mit Rahmen bis zum Dreifachen des höchsten Gebäudes. Komprimiert wird weiter. Nur für Forschungsfragen, die Puffer, Ränder oder die Luft oberhalb auswerten; die Ausgabe wird deutlich größer. | Turns off the trimming of the output: 3D, xy and mask outputs keep the full computational domain and full height instead of the analysis core with a frame up to three times the tallest building. The output is still compressed. Only for research questions that evaluate buffers, boundaries or the air above; the output becomes considerably larger. | |

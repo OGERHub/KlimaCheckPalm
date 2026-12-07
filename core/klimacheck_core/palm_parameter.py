@@ -37,6 +37,9 @@ FELDER = {
     # Vorgabe je Rechenart (palm_ausgabe.STUFE_VORGABE)
     'output_level': dict(gruppe='time', einheit='', optionen=['minimal', 'standard', 'all'], standard=None,
                          les=False, typ='choice'),
+    # Forschungsfall: Ausgabe nicht zuschneiden, volle Rechendomain und volle Höhe behalten (zuschnitt.py,
+    # DECISIONS 07.12.2026); komprimiert wird weiter. Kein PALM-Parameter, wirkt nur in der Nachbearbeitung.
+    'keep_full_domain': dict(gruppe='time', einheit='', standard=False, les=False, typ='boolean'),
     'averaging_interval_s': _zahl('time', 's', 1, 7200, None, les=True),
     'radiation_interval_s': _zahl('surface', 's', 10, 600, 60),
     'surface_reflections': dict(gruppe='surface', einheit='', standard=True, les=False, typ='boolean'),
