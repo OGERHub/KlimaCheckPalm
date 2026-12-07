@@ -7,6 +7,7 @@
 #
 #   bash validation/palm/ausgabe_test.sh [projekt] [standard|all]      # Vorgabe humf standard, 4 Prozesse
 #   KERNE=4 MINUTEN=2 VORLAUF_H=1 bash validation/palm/ausgabe_test.sh humf all
+#   PALM_KONFIG=gfortran_parallel (Vorgabe; install/02b_palm_parallel.sh), NETCDF_FORMAT=0 (PALM-Vorgabe) oder 5/6
 #
 # Ergebnis: $KC_PALM_ARBEIT/AUSGABETEST/<fall>.txt. Rechnet neben anderen Läufen (nicht über die Warteschlange).
 set -euo pipefail
@@ -22,7 +23,7 @@ PALMRUN="${KC_PALMRUN:-$(command -v palmrun || echo "$HOME/dev/_palm_build/bin/p
 f="at_${P}_${AUSWAHL}_$(date +%m%d%H%M)"
 mkdir -p "$R/AUSGABETEST"; E="$R/AUSGABETEST/$f.txt"
 pgrep -x palm >/dev/null && echo "Hinweis: es rechnet schon ein PALM-Lauf; der Test teilt sich die Kerne" | tee -a "$E"
-echo "# Ausgabetest $f: Auswahl $AUSWAHL, Paket $PAKET, $KERNE Prozesse, $MINUTEN LES-min, Vorlauf $VORLAUF_H h, $(date -u +%FT%TZ), Code $(git -C "$REPO" describe --always --dirty)" | tee -a "$E"
+echo "# Ausgabetest $f: Auswahl $AUSWAHL, PALM ${PALM_KONFIG:-gfortran_parallel}, netcdf_data_format ${NETCDF_FORMAT:-PALM-Vorgabe}, Paket $PAKET, $KERNE Prozesse, $MINUTEN LES-min, Vorlauf $VORLAUF_H h, $(date -u +%FT%TZ), Code $(git -C "$REPO" describe --always --dirty)" | tee -a "$E"
 PARAM="$(mktemp)"; trap 'rm -f "$PARAM"' EXIT
 printf '{"surface_spinup_h": %s, "output_interval_s": 60}\n' "$VORLAUF_H" > "$PARAM"
 "$PY" "$REPO/validation/palm/les_tag/fall_bauen.py" --paket "$PAKET" --jobs "$J" --fall "$f" --puffer "$PUFFER" \
@@ -31,5 +32,5 @@ printf '{"surface_spinup_h": %s, "output_interval_s": 60}\n' "$VORLAUF_H" > "$PA
     || { echo "Fallbau gescheitert: $J/$f.fallbau.log" | tee -a "$E"; exit 1; }
 ( . "$PM/bin/activate" && pmeteo -c "$J/$f/$f.yaml" > "$J/$f/pmeteo.log" 2>&1 ) || { echo "pmeteo gescheitert: $J/$f/pmeteo.log" | tee -a "$E"; exit 1; }
 "$PY" "$REPO/validation/palm/ausgabe_test.py" "$f" --job "$J/$f" --palm-arbeit "$R" --palmrun "$PALMRUN" \
-    --kerne "$KERNE" --auswahl "$AUSWAHL" --intervall 60 | tee -a "$E"
+    --kerne "$KERNE" --auswahl "$AUSWAHL" --intervall 60 --netcdf-format "${NETCDF_FORMAT:-0}" --konfig "${PALM_KONFIG:-gfortran_parallel}" | tee -a "$E"
 echo "Ergebnis: $E"

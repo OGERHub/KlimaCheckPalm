@@ -153,6 +153,7 @@ Wenn das geprüfte PALM-Archiv lokal vorliegt, kann der Installer es mit
 | --- | --- | --- |
 | `01_systempakete.sh` | Rollenabhängige apt-Pakete prüfen, mit `--ja` installieren (sudo) | Python mit venv, auf Rechen- und Einzelknoten zusätzlich Compiler, MPI, NetCDF, FFTW, CMake und GDAL |
 | `02_palm.sh` | PALM-Archiv des festgelegten Commits holen, SHA-256 prüfen, mit dem PALM-Installer bauen und `palmbuild -c gfortran_default` ausführen. `--nur-csd` entpackt den Baumgenerator für den Webknoten. | Quelltext, `palmrun` und lokale PALM-Konfiguration oder `palm_csd` |
+| `02b_palm_parallel.sh` | Nur 0.2: netcdf-fortran gegen paralleles NetCDF-C (`libnetcdf-mpi-dev`, `libhdf5-mpi-dev`) bauen, paralleles Schreiben prüfen, `.palm.config.gfortran_parallel` ableiten und `palmbuild -c gfortran_parallel`. Für die PALM-Flächenausgabe. | `~/dev/_palm_libs/netcdf-fortran-4.5.4-mpi`, `MAKE_DEPOSITORY_gfortran_parallel/palm` |
 | `03_palm_meteo.sh` | PALM-meteo aus dem PALM-Quelltext kopieren, KlimaCheck-Korrekturen anwenden, venv mit dem PALM-meteo-Skript `setup` | `~/dev/_palm_meteo/.venv/bin/pmeteo` |
 | `04_klimacheck.sh` | KlimaCheck-venv (`scripts/venv_anlegen.sh`), Datenordner, Umgebungsdatei mit Zugangsschlüssel `KC_ZUGANG` für Browser im LAN (vorhandener bleibt) | `<repo>/.venv`, `~/.config/klimacheck/umgebung.sh` |
 | `pruefen.sh` | Werkzeuge und Datenpfade der eingerichteten Rolle prüfen. Bei `gesamt` zusätzlich Datenmanifest und Tests. `--rauchtest` rechnet ein Beispiel und erzeugt den Bericht. | Liste ok/FEHLT, Rückgabewert 0 nur ohne Fehlendes |

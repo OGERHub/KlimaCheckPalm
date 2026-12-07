@@ -10,6 +10,7 @@
   "purposes.install/installieren.sh": "Set up a web node, a compute node or a standalone installation. Separate nodes can run as systemd user services.",
   "purposes.install/01_systempakete.sh": "Check and optionally install apt packages for the selected role.",
   "purposes.install/02_palm.sh": "Fetch and verify PALM 25.10.1, build it and set up the working directory. For a web node, extract palm_csd only.",
+  "purposes.install/02b_palm_parallel.sh": "KlimaCheck 0.2: parallel NetCDF for PALM. Builds netcdf-fortran 4.5.4 against Ubuntu's parallel NetCDF-C, checks parallel writing with two processes, derives .palm.config.gfortran_parallel from the serial configuration and compiles PALM with it; the serial build gfortran_default (0.1) remains. Required for the PALM surface data output (ADR 0006).",
   "purposes.install/03_palm_meteo.sh": "Set up PALM-meteo with the KlimaCheck patch and a virtual environment.",
   "purposes.install/04_klimacheck.sh": "Set up the KlimaCheck virtual environment and environment file.",
   "purposes.install/pruefen.sh": "Check the installation for the configured role. Also check existing data and run tests in standalone operation.",

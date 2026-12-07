@@ -16,8 +16,16 @@ from klimacheck_core import palm_ausgabe as pa  # noqa: E402
 VERSUCHE = 60
 
 
-def p3d_setzen(p3d: Path, a: dict, intervall: float) -> None:
-    p3d.write_text(pa.p3d_setzen(p3d.read_text(encoding="utf-8"), a, intervall), encoding="utf-8")
+def p3d_setzen(p3d: Path, a: dict, intervall: float, netcdf_format: int | None) -> None:
+    t = pa.p3d_setzen(p3d.read_text(encoding="utf-8"), a, intervall)
+    # Die Flächenausgabe legt ihre Datei immer parallel an (surface_data_output_mod.f90 Z. 1297–1300); dafür braucht
+    # PALM paralleles NetCDF (install/02b_palm_parallel.sh). netcdf_data_format gilt für alle übrigen Ausgaben.
+    t = re.sub(r"\n\s*netcdf_data_format\s*=[^\n]*", "", t)
+    if netcdf_format:
+        if t.count(" &runtime_parameters\n") != 1:
+            raise ValueError("&runtime_parameters fehlt oder ist doppelt")
+        t = t.replace(" &runtime_parameters\n", f" &runtime_parameters\n    netcdf_data_format  = {netcdf_format},\n", 1)
+    p3d.write_text(t, encoding="utf-8")
 
 
 def abgelehnt(log: str, a: dict) -> tuple[set[str], str] | None:
@@ -37,11 +45,11 @@ def abgelehnt(log: str, a: dict) -> tuple[set[str], str] | None:
     return treffer, " ".join(text.split())[:400]
 
 
-def lauf(fall, job, arbeit, palmrun, kerne, nr) -> tuple[int, str, float]:
+def lauf(fall, job, arbeit, palmrun, kerne, nr, konfig) -> tuple[int, str, float]:
     log = job / f"palmrun_ausgabe_{nr:02d}.log"
     a = time.time()
     with log.open("w") as f:
-        rc = subprocess.run([palmrun, "-r", fall, "-c", "gfortran_default", "-a", "d3#", "-X", str(kerne), "-v", "-z"],
+        rc = subprocess.run([palmrun, "-r", fall, "-c", konfig, "-a", "d3#", "-X", str(kerne), "-v", "-z"],
                             cwd=arbeit, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT).returncode
     text = log.read_text(errors="replace")
     stdout = sorted((job / "MONITORING").glob(f"{fall}_stdout*"), key=lambda p: p.stat().st_mtime)
@@ -79,6 +87,10 @@ def main() -> int:
     ap.add_argument("--palm-arbeit", type=Path, required=True); ap.add_argument("--palmrun", required=True)
     ap.add_argument("--kerne", type=int, default=4); ap.add_argument("--auswahl", default="standard")
     ap.add_argument("--intervall", type=float, default=60.0)
+    ap.add_argument("--netcdf-format", type=int, default=0, choices=(0, 2, 5, 6),
+                    help="netcdf_data_format; 0 = PALM-Vorgabe (2). Die Flächenausgabe schreibt unabhängig davon parallel")
+    ap.add_argument("--konfig", default="gfortran_parallel",
+                    help="PALM-Konfiguration (palmrun -c); die Flächenausgabe braucht paralleles NetCDF (install/02b_palm_parallel.sh)")
     a = ap.parse_args()
     p3d = a.job / "INPUT" / f"{a.fall}_p3d"
     pflanzen = "&plant_canopy_parameters" in p3d.read_text(encoding="utf-8")
@@ -87,10 +99,10 @@ def main() -> int:
         print("Fall ohne Pflanzenmodell (keine Kronenzellen): pcm_*-Größen nicht geprüft")
     weg = []
     for nr in range(VERSUCHE):
-        p3d_setzen(p3d, katalog, a.intervall)
+        p3d_setzen(p3d, katalog, a.intervall, a.netcdf_format or None)
         print(f"Versuch {nr}: {len(pa.data_output(katalog))} Einträge data_output, "
               f"{len(katalog['flaechen'])} Oberflächengrößen", flush=True)
-        rc, text, dauer = lauf(a.fall, a.job, a.palm_arbeit, a.palmrun, a.kerne, nr)
+        rc, text, dauer = lauf(a.fall, a.job, a.palm_arbeit, a.palmrun, a.kerne, nr, a.konfig)
         if "palmrun finished" in text and "palmrun crashed" not in text and not rc:
             print(f"PALM lief durch ({dauer / 60:.1f} min)")
             break
