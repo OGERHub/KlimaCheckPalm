@@ -27,7 +27,7 @@ Antrieb    Profil oder Reihe ──────┘   friert alles ein           
 | Laufbericht | HTML, JSON, `.sha256`: Steckbrief, Eingaben und Herkunft, Materialgrundlagen, Ausgaben, PALM-Anpassungen, Namelist, Kennzahlen, Prüfsummen aller Lauf-Dateien; ältere Läufe ggf. zweite Fassung `<fall>_bericht_v2.*`; Paketstand als `<fall>_paketstand/` | `KC_JOBS/<fall>/<fall>_bericht.*` | `klimacheck_web.bericht` |
 | Einzelbericht 1.1 | Versioniertes JSON, HTML auf Deutsch und Englisch, SHA-256-Manifest. Über die Laufliste und einzeln über die Web-API abrufbar. | `ergebnisse/<fall>/berichte/` im jeweiligen Projekt oder in der allgemeinen Ergebnisablage. Nachträgliche Veröffentlichung über `KC_REPORTS` oder `KC_DATEN/berichte/`. | `klimacheck_web.ablegen` und `klimacheck_web.run_report`. [Berichtsvertrag](../spec/run-report.md#bericht-beim-ablegen) |
 | Analysepaket | GeoTIFF je Größe und Ausgabezeit, QML, GPKG, CSV; nur Untersuchungsgebiet | `ergebnisse/<fall>/analyse/` | `klimacheck_web.export` |
-| Ergebnisablage (Schicht 2) | Bericht, `lauf/`, `szenario_paket/`, `analyse/`, `ablage.json`, `notiz.md` (änderbar, nicht in `ablage.json`) | `projekte/<p>/ergebnisse/<fall>/` | `klimacheck_web.ablegen`, nach jedem Lauf selbst |
+| Ergebnisablage (Schicht 2) | Bericht, `lauf/` (mit Zuschnitt-Manifest `<fall>_ausgabe.json`), `szenario_paket/`, `analyse/`, `ablage.json`, `notiz.md` (änderbar, nicht in `ablage.json`) | `projekte/<p>/ergebnisse/<fall>/` | `klimacheck_web.ablegen`, nach jedem Lauf selbst |
 | Rohpaket (Schicht 3) | tar des Jobordners, prüfbar gegen den Bericht | `KC_PALM_ARBEIT/LIEFERUNG/` | `lauf_paket.py packen`, auf Abruf |
 
 Was wo gespiegelt und versioniert wird: Abschnitt [Drei Schichten](#drei-schichten-eingaben-ergebnisse-rohausgabe).

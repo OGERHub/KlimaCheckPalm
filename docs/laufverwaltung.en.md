@@ -38,7 +38,7 @@ flowchart TD
   Z -->|"not sufficient"| H["Reason in status.json<br/>later entries wait as well"]
   H --> A
   Z -->|"sufficient"| L["Run process (own process group)"]
-  L --> B["Build case (if needed)"] --> P["pmeteo (LES only)"] --> R["palmrun<br/>LES in parts with save points"] --> G["Store results"]
+  L --> B["Build case (if needed)"] --> P["pmeteo (LES only)"] --> R["palmrun<br/>LES in parts with save points"] --> ZS["Cropping and compression<br/>only after success (zuschnitt.py)"] --> G["Store results"]
   L --> ST[("&lt;job&gt;/status.json")]
   L --> PR[("warteschlange/protokoll.jsonl")]
   G --> F[("FERTIG, GESICHERT or ABGEBROCHEN<br/>for result readers")]

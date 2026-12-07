@@ -36,7 +36,7 @@ flowchart TD
   Z -->|"reicht nicht"| H["Hinweis in status.json<br/>spätere Einträge warten mit"]
   H --> A
   Z -->|"reicht"| L["Laufprozess (eigene Prozessgruppe)"]
-  L --> B["Fall bauen (falls nötig)"] --> P["pmeteo (nur LES)"] --> R["palmrun<br/>LES in Teilen mit Sicherungspunkten"] --> G["Ergebnisse ablegen"]
+  L --> B["Fall bauen (falls nötig)"] --> P["pmeteo (nur LES)"] --> R["palmrun<br/>LES in Teilen mit Sicherungspunkten"] --> ZS["Zuschnitt und Komprimierung<br/>nur nach Erfolg (zuschnitt.py)"] --> G["Ergebnisse ablegen"]
   L --> ST[("&lt;job&gt;/status.json")]
   L --> PR[("warteschlange/protokoll.jsonl")]
   G --> F[("FERTIG, GESICHERT oder ABGEBROCHEN<br/>für Ergebnisleser")]

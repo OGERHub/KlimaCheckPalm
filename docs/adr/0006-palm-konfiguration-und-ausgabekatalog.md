@@ -129,7 +129,8 @@ und nicht deren Quelle.
 Gemessen (Ausgabetest Steinmühle 07.12.2026, Gitter 176 × 184 × 81, `gfortran_parallel`, unkomprimiert):
 Standard etwa 0,67 GiB je Ausgabezeit (Momentanwert und Zeitmittel), also rund 7 GB für einen Tag von 8 bis 18 Uhr bei
 stündlicher Ausgabe; alles etwa 3,1 GiB je Ausgabezeit, rund 33 GB je Tag. Ein 3D-Feld braucht etwa 10 MiB je
-Ausgabezeit. Kernschnitt und Komprimierung (Schritt 4) verkleinern das. Die Stufe alles lief mittags (12 Uhr), nachts
+Ausgabezeit. Kernschnitt und Komprimierung (Schritt 4) verkleinern das: Liebig (240 × 360 × 88, 07.12.2026) von 4,0 GiB
+auf 0,51 GiB (13,1 %), davon Kompression allein auf 26 %. Die Stufe alles lief mittags (12 Uhr), nachts
 (1 Uhr) und abends (21 Uhr Ortszeit, 20.07.) ohne Abbruch und ohne abgelehnte Größe (`ausgabe_test.sh`, `VON`/`BIS`).
 
 ## Reihenfolge der Umsetzung
@@ -140,7 +141,8 @@ Je Schritt mit Tests, Doku und Prüfbogen.
    Konfiguration im Fallrezept.
 2. Auflösen in `fall_bauen`, Fallbericht; Ausgabetest an einem Fall mit Bäumen.
 3. Materialdatenbank als Quelle, Fallbau liest daraus; Test gegen verdrahtete Werte.
-4. Kernschnitt, Komprimierung, Manifest nach dem Lauf.
-5. Leser über das Manifest; bisherige Leser für alte Läufe.
+4. Kernschnitt, Komprimierung, Manifest nach dem Lauf. *Umgesetzt 07.12.2026 (`zuschnitt.py`, `batch.lauf_block`).*
+5. Leser über das Manifest; bisherige Leser für alte Läufe. *Umgesetzt 07.12.2026 für 3D, xy und Masken; eigener
+   Leser der Flächenausgabe und Windrichtung aus `u_av`/`v_av` offen.*
 6. Oberfläche: Stufen, Ausgabeintervall, Tickliste im Expertenmodus, eigene Namelists.
 7. VAPOR-Export.
