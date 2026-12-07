@@ -35,12 +35,11 @@ Materialdatenbank als einzige Quelle der Materialwerte (Schritt 3, 07.12.2026): 
 Entscheidung 9; `baumbibliothek.json`, `materialien_palm.json`, `scripts/palm_materialwerte.py` und der lokale
 ENVI-met-Teil entfallen.
 
-Danach nach dem revidierten Plan (07.12., Primärtest Liebig, MOF sekundär): Phase 1 Sofort-Fixes (`report_sheet.py`,
-Zeitbezug der Flächenausgabe, Kronenstrahlung ohne Bäume, `forest_stand`-Filter, `umgebung_ableiten.sh` J1 und
-Gesamttestlauf über alle `web/tests`); Phase 2 Kurz-Ausgabetest an Liebig (`ist` und Maßnahmenszenario); Phase 3
-Zuschnitt, Komprimierung, Manifest (mit Rand-/Puffer-Profilen R1, `z_top_save = relief + 3 * h_max`, unveränderter
-`<fall>_kern.npy`, Aufruf in `lauf_block` vor `FERTIG`) und Leser; Phase 4 Liebig-Vollabnahme; Phase 5 Oberfläche
-(`output_interval_s` außerhalb Expertenmodus, Tickliste, eigene Namelists, VAPOR) und Restpunkte.
+Danach nach dem revidierten Plan (07.12., Primärtest Liebig, MOF sekundär):
+- **Phase 1 (erledigt, `386991f`):** Blocker in `report_sheet.py`, Zeitbezug der Flächenausgabe (`averaging_interval_surf`, `skip_time_dosurf`, `skip_time_dosurf_av`), Auslassung leerer Kronenstrahlung ohne Bäume, `forest_stand`-Filter im Assistenten, `umgebung_ableiten.sh` nach J1 und Gesamttestlauf über alle 25 Module in `web/tests` (397 Tests bestanden).
+- **Phase 2 (Skript erledigt, `bd7a1e6`; Liebig-Ausgabetest läuft):** `ausgabe_test.sh` mit `SZENARIO=...`, J1-`PALM_KONFIG` und `KOMPRESSION=1`.
+- **Phase 3a (erledigt):** Eigenständiges Modul `core/klimacheck_core/zuschnitt.py` mit `core/tests/test_zuschnitt.py` (Horizontal-/Höhenschnitt `relief + 3 * h_max`, `zs_3d`/`zlad` ungeschnitten, NetCDF4-classic `zlib=4`, Manifest `<fall>_ausgabe.json` mit R1-Rand-/Pufferprofilen und `rtm_rad_inswdir_up`-Gebietsmaximum bei unveränderter `<fall>_kern.npy`, Hilfsfunktion `kernmaske_fuer_datei`).
+- **Offen (Phase 3b, 4, 5):** Leser (`ergebnisse.py`, `schnitte.py`, `report_data.py`, `bericht.py`, `export.py`, `einzelbericht_nachrechnen.py`) über `zuschnitt.kernmaske_fuer_datei` und `rtm_rad_inswdir_up_max_w_m2` anschließen und `zuschnitt` in `batch.lauf_block` vor `FERTIG`/`ablegen` einhängen; danach Iteration 3 (`_surf`-Filter und eigener Leser ohne `MFDataset`), Iteration 4 (`_pr`/`_ts` und Windrichtung), Liebig-Vollabnahme sowie Phase 5 (Oberfläche, `output_interval_s` außerhalb Expertenmodus, Tickliste, eigene Namelists, VAPOR, Restpunkte).
 
 Offene Aufgaben Ergebnisanzeige (Befund HumF, `kc_humf_ist_1`, 06.12.2026; Gebäude in Modell und Rechnung
 zellgenau gleich, 2771 Zellen):
