@@ -409,7 +409,79 @@ Editable copy → Select a feature ←─────────┘
 <h3>Actions for access model 2</h3>
 <p>For <code>POST /api/admin/zugaenge</code>, <code>daten</code> contains the fields for the selected action.</p>
 <table><tr><th>Action</th><th>Required fields in <code>daten</code></th><th>Additional fields in <code>daten</code></th></tr><tr><td><code>zugang_anlegen</code></td><td><code>login</code>, <code>profil</code></td><td><code>bereich</code>, <code>alias</code>, <code>beobachter</code>, <code>gast</code>, <code>passwort</code></td></tr><tr><td><code>zugang_klonen</code></td><td><code>quelle</code>, <code>login</code></td><td>–</td></tr><tr><td><code>zugang_aendern</code></td><td><code>login</code></td><td><code>profil</code>, <code>bereich</code>, <code>alias</code>, <code>aktiv</code>, <code>beobachter</code>, <code>nur_zugewiesen</code>, <code>gast</code>, <code>palm_experte</code>, <code>startprojekt</code></td></tr><tr><td><code>passwort_neu</code></td><td><code>login</code></td><td><code>passwort</code></td></tr><tr><td><code>zugang_entfernen</code></td><td><code>login</code></td><td>–</td></tr><tr><td><code>projekt_setzen</code></td><td><code>projekt</code></td><td><code>eigentuemer</code>, <code>bereich</code>, <code>freigabe</code></td></tr><tr><td><code>projekt_szenarien_setzen</code></td><td><code>projekt</code>, <code>login</code>, <code>sichtbar</code>, <code>bearbeitbar</code></td><td>–</td></tr><tr><td><code>bereich_setzen</code></td><td><code>kennung</code>, <code>name</code></td><td><code>obergruppe</code></td></tr><tr><td><code>bereich_entfernen</code></td><td><code>kennung</code></td><td>–</td></tr><tr><td><code>legacy_setzen</code></td><td>–</td><td><code>stamm_szenarien</code>, <code>stamm_laeufe</code></td></tr></table>
-<p>Changing a password ends the account's existing sessions. When <code>passwort</code> is omitted on creation or reset, the response shows the generated random password once in <code>startpasswort</code>. Cloning always generates a random password. Transfer ownership of any projects before removing their owner account.</p></div><hr><div id="netzbetrieb"><h1>KlimaCheck on a local network: server and browser on separate computers</h1>
+<p>Changing a password ends the account's existing sessions. When <code>passwort</code> is omitted on creation or reset, the response shows the generated random password once in <code>startpasswort</code>. Cloning always generates a random password. Transfer ownership of any projects before removing their owner account.</p>
+<h3 id="admin-rezepte">Everyday admin recipes</h3>
+<p>Use paths on the same instance where you signed in. Replace placeholders such as <code>PROJECT</code> and <code>CASE_ID</code> in the API examples. The JSON examples are the request bodies for the indicated endpoints.</p>
+<h4>Create an account and grant project access</h4>
+<ol>
+<li>Under <b>Admin → User accounts → Edit accounts</b>, choose a login, profile and group, then select <b>Create account</b>. Enter a chosen password in both fields. Leaving both fields empty generates an initial password shown once.
+<li>Under <b>Projects</b>, choose the appropriate grants. For the account's own project, save it as the <b>Owner</b>. To share the baseline with a group, set sharing to <b>Group</b> and assign the account to the same group. To grant access to individual scenarios, open <b>Scenario access</b> and select <b>Visible</b> and, where needed, <b>Editable</b>. The account's profile must also allow the action.
+<li>If needed, choose <b>Assigned projects only</b>, select the <b>Start project</b> and save the account row. Use <b>View as</b> to check visibility. Check editing rights by signing in normally with the account.
+</ol>
+<p><b>API example</b></p>
+<p>Read the revision with <code>GET /api/admin/zugaenge</code>. Create an account with <code>POST /api/admin/zugaenge</code> and the action <code>zugang_anlegen</code>. Use the revision returned in the response to set scenario grants at the same endpoint.</p>
+<pre>
+{
+  &quot;aktion&quot;: &quot;projekt_szenarien_setzen&quot;,
+  &quot;revision&quot;: &quot;REVISION&quot;,
+  &quot;daten&quot;: {
+    &quot;projekt&quot;: &quot;PROJECT&quot;,
+    &quot;login&quot;: &quot;ACCOUNT&quot;,
+    &quot;sichtbar&quot;: [&quot;ist&quot;, &quot;variant&quot;],
+    &quot;bearbeitbar&quot;: [&quot;variant&quot;]
+  }
+}
+</pre>
+<p>The lists replace the account's existing scenario grants for that project.</p>
+<h4>Create a learning path and assign it to a course</h4>
+<ol>
+<li>Open <b>Admin → Learning paths</b>. Select <b>Start from scratch</b> or copy a template as a new path. In the <b>Guided form</b>, choose the content language and enter a title and the first task. Select <b>Save path</b> to add it to the library.
+<li>Under <b>Admin → Profiles → Assign learning path</b>, select the profile, path and project. If a step compares results, choose a suitable baseline and intervention run. Check the pair validation and select <b>Save and apply</b>.
+<li>Use <b>Assign to a person or group</b> to assign the saved profile to an existing account. Check that the account can open the project and both runs where applicable. Then open the learning path while signed in as that account.
+</ol>
+<p><b>API example</b></p>
+<p>Get a template structure from <code>lernpfadvorlagen</code> with <code>GET /api/admin/katalog</code>. Send an edited copy as <code>inhalt</code>, with a new <code>id</code> and the profile revision, to <code>POST /api/admin/lernpfad</code>. Fetch <code>GET /api/admin/profile</code> again. In the returned configuration, set <code>id</code>, <code>projekt</code>, <code>basis</code> and <code>massnahme</code> in <code>profile[PROFILE].darstellung.lernpfad</code>, then send the full configuration and <code>revision</code> to <code>POST /api/admin/profile</code>. Use <code>null</code> for <code>basis</code> and <code>massnahme</code> when no pair is needed. Use <code>GET /api/admin/lernpfad/zugang?profil=PROFILE&amp;login=ACCOUNT</code> to check access for the account.</p>
+<h4>Find a case and read its progress</h4>
+<ol>
+<li>Under <b>Admin → Simulations</b>, select <b>Refresh overview</b>. <b>Running now</b> shows case IDs, phases and the latest available progress. Queued cases appear below with their wait reason. To find completed cases, enable <b>Show completed cases and input artefacts</b>.
+<li>In the main interface, select the project and find the case in the site's simulation list. <b>Log</b> opens the run log when diagnostics are available. Use <code>fall_bauen.log</code> for input preparation and <code>palmrun.log</code> for PALM.
+</ol>
+<p><b>API example</b></p>
+<p><code>GET /api/admin/pipeline?sprache=en</code> returns the cross-project overview with <code>faelle</code>. <code>GET /api/faelle?standort=PROJECT</code> lists the project's visible runs. Track one run using <code>GET /api/lauf?fall=CASE_ID</code>. Check <code>zustand</code> and <code>fortschritt.phase</code>. An <code>anteil</code> of <code>0.5</code> means 50% of the current phase. <code>rest_h</code> is an estimate in hours once there is enough timing data. If <code>fortschritt</code> is <code>null</code>, check the run status, current step or wait reason.</p>
+<h4>Prepare, build and control a case</h4>
+<ol>
+<li>In the main interface, select a project and scenario. <b>Plan</b> opens the assistant for weather and simulation settings. Save the case recipe and record the case ID.
+<li><b>Build inputs only</b> prepares the inputs for inspection. **Start with this recipe** builds the inputs and submits the case to the queue. Check the pipeline to see whether it is waiting or running.
+<li>Under <b>Admin → Simulations</b>, pause, resume or remove a queued case. For a running case, use <b>Pause</b> or <b>Resume</b> in the main simulation table. A paused run still occupies resources. For a supported LES run, use <b>Stop and save</b> to stop at a checkpoint and <b>Continue from save point</b> to resume later.
+</ol>
+<p><b>API example</b></p>
+<p><code>GET /api/fall/formular</code> returns <code>vorgaben</code> and <code>veraenderbar</code>. To create a recipe, send <code>standort</code>, <code>szenario</code>, a <code>rechnung</code> object and your chosen <code>antrieb</code> or <code>antrieb_reihe</code> to <code>POST /api/fall/formular</code>. The response contains <code>fall</code> and <code>sha256</code>. To build the inputs first, send this request to <code>POST /api/fall/ausfuehren</code>.</p>
+<pre>
+{&quot;fall&quot;: &quot;CASE_ID&quot;, &quot;sha256&quot;: &quot;RECIPE_HASH&quot;, &quot;starten&quot;: false}
+</pre>
+<p>Set <code>starten</code> to <code>true</code> to submit the case for execution. To queue a case whose inputs have already been built, send <code>{"fall":"CASE_ID"}</code> to <code>POST /api/lauf</code>. <code>POST /api/lauf/sichern</code> and <code>POST /api/lauf/weiterrechnen</code> also take <code>fall</code>.</p>
+<h4>Archive or delete a case</h4>
+<ol>
+<li>In the site's simulation list, check the completed case's full ID. Choose <b>Archive</b> to remove it from the active overview. In the <b>Archive</b> view, choose <b>Restore</b> to bring it back.
+<li>To remove the job directory, first back up the inputs, outputs and logs you need. Finish or cancel the case and clear it from the queue. Deleting the case removes the job directory and these files.
+</ol>
+<p><b>API example</b></p>
+<p><code>POST /api/fall/archiv</code> with <code>{"fall":"CASE_ID","archiviert":true}</code> removes the case from the active overview. Set <code>archiviert</code> to <code>false</code> to restore it. To delete the job directory as an administrator, use <code>DELETE /api/fall?fall=CASE_ID&amp;bestaetigung=CASE_ID</code>. Both IDs must match. The server checks that the case was built, is in the jobs directory and is neither running nor queued.</p>
+<h4>Compare runs and analyse statistics</h4>
+<ol>
+<li>Under <b>Results → Compare simulations</b>, choose the baseline as <b>A</b> and the intervention run as <b>B</b>. Check weather, simulation mode, grid and model local time. Attributing a change to the intervention requires comparable simulation conditions.
+<li>The table shows each run's mean, <b>A − B</b> with percentiles, and for UTCI the area share exposed to strong heat stress. A positive temperature difference <b>A − B</b> means B is cooler. Save the findings with <b>Comparison report</b> or download the spatial fields with <b>Export for QGIS</b> for further analysis.
+<li>Across multiple runs, select the same quantity, model local time, time averaging and analysis area. Record each case ID, purpose, weather and random realisation where applicable. Compare the statistics per run and flag missing outputs.
+</ol>
+<p><b>API example</b></p>
+<p><code>GET /api/ergebnis/meta?fall=BASE_RUN</code> lists the available quantities and output times. For a saved single-run report, <code>GET /api/lauf/bericht?fall=BASE_RUN&amp;datei=json</code> returns the statistics under <code>kennzahlen.groessen</code>. For each quantity, <code>zeiten</code> contains model local times and, where available, <code>mittel</code>, <code>median</code>, <code>p5</code> and <code>p95</code>. To generate a paired report, send <code>{"fall":"BASE_RUN","vergleich":"SCENARIO_RUN"}</code> to <code>POST /api/lauf/vergleichsbericht</code>. Retrieve it with <code>GET /api/lauf/vergleichsbericht?fall=BASE_RUN&amp;vergleich=SCENARIO_RUN&amp;datei=json</code>. The report shows both model local times for each output index. Check that the times match before interpreting the difference.</p>
+<h4>Review visits and queue history</h4>
+<ol>
+<li>Open <b>Admin → User accounts → Last seen</b> and refresh. Under <b>Visit history</b>, filter by account or group and time range. The timestamps record when the page was opened or reloaded and the last browser contact.
+<li>To inspect a run, change to <code>web/</code> and run <code>../.venv/bin/python -m klimacheck_web.warteschlange protokoll CASE_ID -n 50</code>. The queue log records scheduling events. See the case logs for computation steps and errors.
+</ol>
+<p><b>API example</b></p>
+<p><code>GET /api/admin/praesenz</code> returns <code>kontakte</code> and <code>besuche</code>. Filter by account and period in the client. To inspect the PALM log, use <code>GET /api/lauf/log?fall=CASE_ID&amp;datei=palmrun.log&amp;zeilen=100</code>.</p></div><hr><div id="netzbetrieb"><h1>KlimaCheck on a local network: server and browser on separate computers</h1>
 <p>KlimaCheck 0.2.0 supports access over a local network. The web server and PALM can run on one host or on separate hosts. See the <a href="#anleitung">user manual</a>.</p>
 <p>The optional public token mode requires an HTTPS proxy, a loopback listener at <code>127.0.0.1</code>, and <code>KC_PUBLIC_MODE=1</code>.</p>
 <h2>Direct sign-in link</h2>

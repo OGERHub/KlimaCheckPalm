@@ -303,3 +303,187 @@ Ein Passwortwechsel beendet die bisherigen Sitzungen des Zugangs. Wenn beim Anle
 oder Passwortwechsel `passwort` fehlt, enthält die Antwort einmalig das erzeugte
 Zufallspasswort in `startpasswort`. Beim Klonen wird immer ein Zufallspasswort erzeugt.
 Vor dem Entfernen eines Zugangs mit eigenen Projekten deren Eigentum übertragen.
+
+### Admin-Rezepte für den Alltag
+
+Die Pfade beziehen sich auf dieselbe Instanz, in der du angemeldet bist.
+In den API-Beispielen ersetzt du Platzhalter wie `PROJEKT` und `FALLKENNUNG`.
+Die JSON-Beispiele sind die Daten der jeweils genannten Anfrage.
+
+#### Zugang anlegen und Projekte zuweisen
+
+1. Unter **Admin → Nutzerzugänge → Zugänge bearbeiten** Login, Profil und
+   Bereich wählen und **Zugang anlegen**. Bei einem eigenen Passwort beide
+   Felder ausfüllen. Zwei leere Felder erzeugen ein einmal angezeigtes Startpasswort.
+2. Unter **Projekte** die passende Zuordnung wählen. Für ein eigenes Projekt
+   den Zugang als **Eigentümer** speichern. Für eine gemeinsame Ist-Vorlage
+   **Freigabe → Bereich** wählen und beim Zugang denselben Bereich setzen.
+   Für einzelne Varianten **Szenariofreigaben** öffnen und für den Zugang
+   **Sichtbar** und bei Bedarf **Bearbeitbar** wählen. Das Profil muss die
+   gewünschte Aktion ebenfalls erlauben.
+3. Bei Bedarf **Nur zugewiesene Projekte** einstellen, das **Startprojekt**
+   wählen und in der Zugangszeile speichern. **Ansicht als** prüft die
+   Sichtbarkeit. Schreibrechte mit der regulären Anmeldung des Kontos prüfen.
+
+**API-Beispiel**
+
+Mit `GET /api/admin/zugaenge` die Revision lesen. Per
+`POST /api/admin/zugaenge` einen Zugang mit `zugang_anlegen` erstellen. Mit
+der Revision aus der Antwort im selben Endpunkt eine Szenariofreigabe setzen.
+
+```json
+{
+  "aktion": "projekt_szenarien_setzen",
+  "revision": "REVISION",
+  "daten": {
+    "projekt": "PROJEKT",
+    "login": "KONTO",
+    "sichtbar": ["ist", "variante"],
+    "bearbeitbar": ["variante"]
+  }
+}
+```
+
+Die Listen ersetzen die bisherige Szenariofreigabe dieses Zugangs für das Projekt.
+
+#### Lernpfad anlegen und einem Kurs zuweisen
+
+1. **Admin → Lernpfade** öffnen. **Leer beginnen** wählen oder eine Vorlage
+   als eigenen Pfad kopieren. Im **Geführten Formular** die Inhaltssprache
+   wählen und Titel sowie den ersten Auftrag eintragen. Mit **Pfad speichern**
+   den Pfad in die Bibliothek übernehmen.
+2. Unter **Admin → Profile → Lernpfad zuordnen** das Profil, den Pfad und das
+   Projekt wählen. Wenn ein Schritt Ergebnisse vergleicht, einen passenden
+   Basis- und Maßnahmenlauf auswählen. Die Paarprüfung beachten und
+   **Speichern und anwenden** wählen.
+3. Das gespeicherte Profil über **Einer Person oder Gruppe zuordnen** dem
+   vorhandenen Zugang zuweisen. Prüfen, ob der Zugang Projekt und gegebenenfalls
+   beide Läufe öffnen kann. Anschließend den Lernpfad mit diesem Zugang öffnen.
+
+**API-Beispiel**
+
+Mit `GET /api/admin/katalog` eine Struktur aus
+`lernpfadvorlagen` holen. Die bearbeitete Kopie mit neuer `id`, `inhalt`
+und der Profilrevision an `POST /api/admin/lernpfad` senden. Danach
+`GET /api/admin/profile` erneut abrufen. In der gelesenen Konfiguration unter
+`profile[PROFIL].darstellung.lernpfad` die Felder `id`, `projekt`, `basis` und
+`massnahme` setzen und die vollständige Konfiguration mit `revision` an
+`POST /api/admin/profile` senden. Ohne Laufpaar sind `basis` und `massnahme`
+`null`. `GET /api/admin/lernpfad/zugang?profil=PROFIL&login=KONTO` prüft,
+ob der gewählte Zugang die Zuordnung nutzen kann.
+
+#### Fall finden und Fortschritt lesen
+
+1. Unter **Admin → Simulationen** auf **Übersicht aktualisieren** klicken.
+   Unter **Läuft gerade** stehen Fallkennung, Phase und der letzte verfügbare
+   Fortschrittsstand. Wartende Fälle stehen darunter mit ihrem Wartegrund.
+   Für beendete Fälle **Abgeschlossene Fälle und Eingabeartefakte anzeigen** wählen.
+2. In der Hauptoberfläche im passenden Projekt den Fall unter **Simulationen
+   dieses Standorts** suchen. **Log** zeigt bei freigegebener Diagnose das
+   Laufprotokoll. Für den Bau `fall_bauen.log`, für PALM `palmrun.log` wählen.
+
+**API-Beispiel**
+
+`GET /api/admin/pipeline?sprache=de` liefert die projektübergreifende
+Übersicht mit `faelle`. `GET /api/faelle?standort=PROJEKT` listet sichtbare
+Fälle des Projekts. Mit `GET /api/lauf?fall=FALLKENNUNG` einen Fall verfolgen.
+`zustand` und `fortschritt.phase` zeigen den Stand. Ein `anteil` von `0.5`
+bedeutet 50 % der aktuellen Phase. `rest_h` ist eine Schätzung in Stunden,
+sobald genügend Laufzeitbeobachtung vorliegt. Bei `fortschritt: null` zuerst
+`zustand`, `schritt` oder den Wartegrund prüfen.
+
+#### Fall einstellen, bauen und steuern
+
+1. In der Hauptoberfläche Projekt und Szenario wählen. **Planen** öffnet den
+   Assistenten für Wetter und Rechenart. Das **Fallrezept speichern** und
+   die Fallkennung notieren.
+2. **Nur Eingaben bauen** wählen, um die Eingaben vorab zu prüfen. **Mit
+   diesem Rezept starten** baut die Eingaben und reiht den Fall ein.
+   Die Pipeline zeigt, ob der Fall wartet oder bereits läuft.
+3. Einen wartenden Fall unter **Admin → Simulationen** pausieren, fortsetzen
+   oder aus der Warteschlange nehmen. Einen laufenden Fall in der
+   Simulationstabelle **Pausieren** oder **Fortsetzen**. Die Pause belegt
+   weiterhin Ressourcen. Bei einem geeigneten LES-Lauf mit **Anhalten und sichern**
+   nach einer Sicherung beenden und später **Ab Sicherung weiterrechnen** wählen.
+
+**API-Beispiel**
+
+`GET /api/fall/formular` liefert `vorgaben` und
+`veraenderbar`. `POST /api/fall/formular` speichert ein neues Rezept mit
+`standort`, `szenario`, dem Objekt `rechnung` und der gewünschten Wetterwahl
+`antrieb` oder `antrieb_reihe`. Die Antwort liefert `fall` und `sha256`.
+Zum Vorab-Bau diesen Request an `POST /api/fall/ausfuehren` senden.
+
+```json
+{"fall": "FALLKENNUNG", "sha256": "REZEPT_PRUEFSUMME", "starten": false}
+```
+
+Mit `starten: true` wird der Fall zum Start vorgesehen. Einen bereits gebauten
+Fall kannst du mit `POST /api/lauf` und `{"fall":"FALLKENNUNG"}` einreihen.
+Die Endpunkte `POST /api/lauf/sichern` und `POST /api/lauf/weiterrechnen`
+erwarten ebenfalls `fall`.
+
+#### Fall archivieren oder gezielt löschen
+
+1. In **Simulationen dieses Standorts** den beendeten Fall anhand seiner
+   vollständigen Kennung prüfen. Mit **Archivieren** aus der aktiven Übersicht
+   nehmen. Unter **Archiv** lässt sich der Fall **Wiederherstellen**.
+2. Wenn der Jobordner tatsächlich entfernt werden soll, zuerst benötigte
+   Eingaben, Ergebnisse und Logs sichern. Der Fall muss beendet und aus der
+   Warteschlange sein. Der Löschaufruf entfernt den Jobordner mit diesen
+   Dateien.
+
+**API-Beispiel**
+
+`POST /api/fall/archiv` mit
+`{"fall":"FALLKENNUNG","archiviert":true}` blendet den Fall aus der aktiven
+Übersicht aus. `false` stellt ihn wieder her. Zum Löschen als Admin
+`DELETE /api/fall?fall=FALLKENNUNG&bestaetigung=FALLKENNUNG` verwenden. Beide
+Kennungen müssen übereinstimmen. Der Server prüft, dass der Fall gebaut wurde,
+im Jobordner liegt und weder läuft noch wartet.
+
+#### Läufe vergleichen und Kennzahlen auswerten
+
+1. In **Ergebnisse → Simulationen vergleichen** den Basislauf als **A** und den
+   Maßnahmenlauf als **B** wählen. Wetter, Rechenart, Gitter und Modellortszeit
+   prüfen. Für eine Aussage über die Maßnahme müssen die Rechenbedingungen
+   vergleichbar sein.
+2. Die Tabelle zeigt je Größe die Mittelwerte von A und B, die Differenz
+   **A − B** mit Perzentilen und für UTCI den Flächenanteil mit starker
+   Wärmebelastung. Bei Temperatur bedeutet ein positives **A − B**, dass B
+   kühler ist. Unter **Vergleichsbericht** den Befund sichern oder unter
+   **Für QGIS exportieren** die räumlichen Felder für eigene Analysen herunterladen.
+3. Für eine Auswertung über mehrere Läufe je Fall dieselbe Größe, Modellortszeit,
+   Zeitmittelung und denselben Auswertekern wählen. Fallkennung, Zweck, Wetter
+   und gegebenenfalls Zufallsfolge mitführen. Die Kennzahlen je Lauf vergleichen
+   und fehlende Ausgaben in der Auswertung sichtbar lassen.
+
+**API-Beispiel**
+
+`GET /api/ergebnis/meta?fall=BASISLAUF` zeigt verfügbare
+Größen und Ausgabezeiten. `GET /api/lauf/bericht?fall=BASISLAUF&datei=json`
+liefert bei einem abgelegten Einzelbericht die Kennzahlen unter
+`kennzahlen.groessen`. Jede Größe führt in `zeiten` ihre Modellortszeiten sowie,
+soweit verfügbar, `mittel`, `median`, `p5` und `p95`. Für einen Paarvergleich
+`POST /api/lauf/vergleichsbericht` mit `{"fall":"BASISLAUF","vergleich":"SZENARIOLAUF"}`
+verwenden und den gespeicherten Bericht mit
+`GET /api/lauf/vergleichsbericht?fall=BASISLAUF&vergleich=SZENARIOLAUF&datei=json`
+abrufen. Der Bericht zeigt beide Modellortszeiten pro Ausgabeindex. Vor der
+Interpretation prüfen, ob sie übereinstimmen.
+
+#### Besuche und Warteschlangenverlauf nachsehen
+
+1. **Admin → Nutzerzugänge → Zuletzt gesehen** öffnen und die Übersicht
+   aktualisieren. Unter **Besuchsverlauf** nach Konto oder Gruppe und Zeitraum
+   filtern. Die Zeitstempel erfassen Öffnen oder Neuladen und den letzten
+   Kontakt des Browsers.
+2. Wenn es um einen Lauf geht, in `web/`
+   `../.venv/bin/python -m klimacheck_web.warteschlange protokoll FALLKENNUNG -n 50`
+   aufrufen. Das Protokoll dokumentiert Warteschlangenereignisse. Rechenschritte
+   und Fehlermeldungen des Falls stehen in seinen Lauf-Logs.
+
+**API-Beispiel**
+
+`GET /api/admin/praesenz` liefert `kontakte` und
+`besuche`. Zeitraum und Konto im Client filtern. Für ein PALM-Protokoll
+`GET /api/lauf/log?fall=FALLKENNUNG&datei=palmrun.log&zeilen=100` abrufen.

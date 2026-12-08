@@ -197,6 +197,25 @@ class Sprachdateien(unittest.TestCase):
                 dokumentiert = re.findall(r"<td><code>(GET|POST|PUT|PATCH|DELETE) (/api/admin/[^<]+)</code></td>", html)
                 self.assertCountEqual(dokumentiert, routen)
 
+    def test_admin_rezepte_folgen_in_beiden_sprachen_auf_die_referenz(self):
+        from web import hilfe_bauen
+
+        betriebsanleitung = hilfe_bauen.DOKU / "de" / "betriebsanleitung.md"
+        for sprache, titel, beispiel in (
+            ("de", "Admin-Rezepte für den Alltag", "API-Beispiel"),
+            ("en", "Everyday admin recipes", "API example"),
+        ):
+            with self.subTest(sprache=sprache):
+                html = hilfe_bauen.quelle(betriebsanleitung, sprache)
+                self.assertIn(f'<h3 id="admin-rezepte">{titel}</h3>', html)
+                vor_rezepten, rezepte = html.split('<h3 id="admin-rezepte">', 1)
+                self.assertIn('id="admin-referenz"', vor_rezepten)
+                abschnitte = re.split(r"<h4>[^<]+</h4>", rezepte)
+                self.assertEqual(len(abschnitte), 8)
+                for abschnitt in abschnitte[1:]:
+                    self.assertIn(f"<b>{beispiel}</b>", abschnitt)
+                    self.assertRegex(abschnitt, r"<code>(GET|POST|DELETE) /api/")
+
     def test_hilfe_literatur_ohne_interne_pruefvermerke(self):
         from web import hilfe_bauen
 

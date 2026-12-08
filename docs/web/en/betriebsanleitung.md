@@ -1,6 +1,6 @@
 # Operation: your work, references and results
 
-<!-- source-sha256: 28ba0a21700ba7e5dfb9461e7505e5680b733b859e2a2e584c617183d63fbc76 -->
+<!-- source-sha256: 4b8d3e555fda52c88659f43ca05fe90afe9f96a89ec576c7ae20efbbb87a239d -->
 
 This guide applies to the updated web server with scenario protection. If the
 interface says the server needs to restart, it remains read-only until the new
@@ -290,3 +290,183 @@ Changing a password ends the account's existing sessions. When `passwort` is
 omitted on creation or reset, the response shows the generated random password
 once in `startpasswort`. Cloning always generates a random password. Transfer
 ownership of any projects before removing their owner account.
+
+### Everyday admin recipes
+
+Use paths on the same instance where you signed in. Replace placeholders such as
+`PROJECT` and `CASE_ID` in the API examples. The JSON examples are the request
+bodies for the indicated endpoints.
+
+#### Create an account and grant project access
+
+1. Under **Admin → User accounts → Edit accounts**, choose a login, profile and group,
+   then select **Create account**. Enter a chosen password in both fields.
+   Leaving both fields empty generates an initial password shown once.
+2. Under **Projects**, choose the appropriate grants. For the account's own
+   project, save it as the **Owner**. To share the baseline with a group, set
+   sharing to **Group** and assign the account to the same group. To grant access
+   to individual scenarios, open **Scenario access** and select **Visible** and,
+   where needed, **Editable**. The account's profile must also allow the action.
+3. If needed, choose **Assigned projects only**, select the **Start project**
+   and save the account row. Use **View as** to check visibility. Check editing
+   rights by signing in normally with the account.
+
+**API example**
+
+Read the revision with `GET /api/admin/zugaenge`. Create an
+account with `POST /api/admin/zugaenge` and the action `zugang_anlegen`. Use the
+revision returned in the response to set scenario grants at the same endpoint.
+
+```json
+{
+  "aktion": "projekt_szenarien_setzen",
+  "revision": "REVISION",
+  "daten": {
+    "projekt": "PROJECT",
+    "login": "ACCOUNT",
+    "sichtbar": ["ist", "variant"],
+    "bearbeitbar": ["variant"]
+  }
+}
+```
+
+The lists replace the account's existing scenario grants for that project.
+
+#### Create a learning path and assign it to a course
+
+1. Open **Admin → Learning paths**. Select **Start from scratch** or copy a
+   template as a new path. In the **Guided form**, choose the content language
+   and enter a title and the first task. Select **Save path** to add it to the library.
+2. Under **Admin → Profiles → Assign learning path**, select the profile, path and
+   project. If a step compares results, choose a suitable baseline and intervention
+   run. Check the pair validation and select **Save and apply**.
+3. Use **Assign to a person or group** to assign the saved profile to an existing
+   account. Check that the account can open the project and both runs where
+   applicable. Then open the learning path while signed in as that account.
+
+**API example**
+
+Get a template structure from `lernpfadvorlagen` with
+`GET /api/admin/katalog`. Send an edited copy as `inhalt`, with a new `id`
+and the profile revision, to `POST /api/admin/lernpfad`. Fetch
+`GET /api/admin/profile` again. In the returned configuration, set
+`id`, `projekt`, `basis` and `massnahme` in
+`profile[PROFILE].darstellung.lernpfad`, then send the full configuration and
+`revision` to `POST /api/admin/profile`. Use `null` for `basis` and
+`massnahme` when no pair is needed. Use
+`GET /api/admin/lernpfad/zugang?profil=PROFILE&login=ACCOUNT` to check access
+for the account.
+
+#### Find a case and read its progress
+
+1. Under **Admin → Simulations**, select **Refresh overview**. **Running now**
+   shows case IDs, phases and the latest available progress. Queued cases
+   appear below with their wait reason. To find completed cases, enable
+   **Show completed cases and input artefacts**.
+2. In the main interface, select the project and find the case in the site's
+   simulation list. **Log** opens the run log when diagnostics are available.
+   Use `fall_bauen.log` for input preparation and `palmrun.log` for PALM.
+
+**API example**
+
+`GET /api/admin/pipeline?sprache=en` returns the cross-project
+overview with `faelle`. `GET /api/faelle?standort=PROJECT` lists the project's
+visible runs. Track one run using `GET /api/lauf?fall=CASE_ID`. Check
+`zustand` and `fortschritt.phase`. An `anteil` of `0.5` means 50% of the
+current phase. `rest_h` is an estimate in hours once there is enough timing data.
+If `fortschritt` is `null`, check the run status, current step or wait reason.
+
+#### Prepare, build and control a case
+
+1. In the main interface, select a project and scenario. **Plan** opens the
+   assistant for weather and simulation settings. Save the case recipe and
+   record the case ID.
+2. **Build inputs only** prepares the inputs for inspection. **Start with this
+   recipe** builds the inputs and submits the case to the queue. Check the
+   pipeline to see whether it is waiting or running.
+3. Under **Admin → Simulations**, pause, resume or remove a queued case. For a
+   running case, use **Pause** or **Resume** in the main simulation table. A
+   paused run still occupies resources. For a supported LES run, use
+   **Stop and save** to stop at a checkpoint and **Continue from save point**
+   to resume later.
+
+**API example**
+
+`GET /api/fall/formular` returns `vorgaben` and
+`veraenderbar`. To create a recipe, send `standort`, `szenario`, a
+`rechnung` object and your chosen `antrieb` or `antrieb_reihe` to
+`POST /api/fall/formular`. The response contains `fall` and `sha256`.
+To build the inputs first, send this request to `POST /api/fall/ausfuehren`.
+
+```json
+{"fall": "CASE_ID", "sha256": "RECIPE_HASH", "starten": false}
+```
+
+Set `starten` to `true` to submit the case for execution. To queue a case
+whose inputs have already been built, send `{"fall":"CASE_ID"}` to
+`POST /api/lauf`. `POST /api/lauf/sichern` and
+`POST /api/lauf/weiterrechnen` also take `fall`.
+
+#### Archive or delete a case
+
+1. In the site's simulation list, check the completed case's full ID. Choose
+   **Archive** to remove it from the active overview. In the **Archive** view,
+   choose **Restore** to bring it back.
+2. To remove the job directory, first back up the inputs, outputs and logs
+   you need. Finish or cancel the case and clear it from the queue. Deleting
+   the case removes the job directory and these files.
+
+**API example**
+
+`POST /api/fall/archiv` with
+`{"fall":"CASE_ID","archiviert":true}` removes the case from the active
+overview. Set `archiviert` to `false` to restore it. To delete the job
+directory as an administrator, use
+`DELETE /api/fall?fall=CASE_ID&bestaetigung=CASE_ID`. Both IDs must match.
+The server checks that the case was built, is in the jobs directory and is
+neither running nor queued.
+
+#### Compare runs and analyse statistics
+
+1. Under **Results → Compare simulations**, choose the baseline as **A** and
+   the intervention run as **B**. Check weather, simulation mode, grid and
+   model local time. Attributing a change to the intervention requires comparable
+   simulation conditions.
+2. The table shows each run's mean, **A − B** with percentiles, and for UTCI
+   the area share exposed to strong heat stress. A positive temperature
+   difference **A − B** means B is cooler. Save the findings with
+   **Comparison report** or download the spatial fields with
+   **Export for QGIS** for further analysis.
+3. Across multiple runs, select the same quantity, model local time, time
+   averaging and analysis area. Record each case ID, purpose, weather and
+   random realisation where applicable. Compare the statistics per run and
+   flag missing outputs.
+
+**API example**
+
+`GET /api/ergebnis/meta?fall=BASE_RUN` lists the available
+quantities and output times. For a saved single-run report,
+`GET /api/lauf/bericht?fall=BASE_RUN&datei=json` returns the statistics under
+`kennzahlen.groessen`. For each quantity, `zeiten` contains model local times
+and, where available, `mittel`, `median`, `p5` and `p95`. To generate a
+paired report, send `{"fall":"BASE_RUN","vergleich":"SCENARIO_RUN"}` to
+`POST /api/lauf/vergleichsbericht`. Retrieve it with
+`GET /api/lauf/vergleichsbericht?fall=BASE_RUN&vergleich=SCENARIO_RUN&datei=json`.
+The report shows both model local times for each output index. Check that the
+times match before interpreting the difference.
+
+#### Review visits and queue history
+
+1. Open **Admin → User accounts → Last seen** and refresh. Under **Visit history**,
+   filter by account or group and time range. The timestamps record when the
+   page was opened or reloaded and the last browser contact.
+2. To inspect a run, change to `web/` and run
+   `../.venv/bin/python -m klimacheck_web.warteschlange protokoll CASE_ID -n 50`.
+   The queue log records scheduling events. See the case logs for computation
+   steps and errors.
+
+**API example**
+
+`GET /api/admin/praesenz` returns `kontakte` and `besuche`.
+Filter by account and period in the client. To inspect the PALM log, use
+`GET /api/lauf/log?fall=CASE_ID&datei=palmrun.log&zeilen=100`.
