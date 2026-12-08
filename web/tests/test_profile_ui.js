@@ -7,6 +7,46 @@ const vm=require('node:vm');
 const P=require('../klimacheck_web/static/profile.js');
 const d=JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/unterrichtsprofile.json'),'utf8'));
 const hauptseite=fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/index.html'),'utf8');
+
+async function hauptseiteStartet(){
+ const elemente=new Map(),ereignisse=new Map(),abrufe=[],geladen=[],meldungen=[];
+ const element=()=>({classList:{toggle(){},contains(){return false}},style:{},options:[],selectedOptions:[],children:[]});
+ const $=id=>{if(!elemente.has(id))elemente.set(id,element());return elemente.get(id)};
+ const apiDaten={
+  '/api/katalog':{materialien:[{name:'rasen'}],dichten:['mittel']},
+  '/api/groessen':{},'/api/parameter':{},'/api/materialwerte':{},'/api/gattungen':[],
+  '/api/standorte':[{id:'hof'}],
+ };
+ let sprache='de';
+ const kataloge=Object.fromEntries(['de','en'].map(code=>[code,
+  JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n',code+'.json'),'utf8'))]));
+ const kontext=vm.createContext({
+  $,document:{body:element(),getElementById:$,querySelectorAll:()=>[],addEventListener:(name,fn)=>ereignisse.set(name,fn)},
+  fetch:async url=>{assert.equal(url,'/api/profil?besuch=neu');return {ok:true,json:async()=>({admin:true,profil:d.profile.offen})}},
+  api:async url=>{abrufe.push(url);assert(Object.hasOwn(apiDaten,url));return apiDaten[url]},
+  KCSprache:{t:key=>kataloge[sprache][key]??key,bereitstellen:async()=>{}},
+  STANDORTE:[],HASH:new URLSearchParams(),sprachPfad:url=>url,seitentext:(_,text)=>text,
+  erweitertSetzen(){},KCKartenwerte:{beschriften(){}},logBeschriften(){},rechenHinweis(){},spaltenBeschriften(){},
+  szenarioTypenAnzeigen(){},bodenprofileAnzeigen(){},antriebeLaden:async()=>{},
+  standortListe(){},startstandort:()=>apiDaten['/api/standorte'][0],erstesSzenario:()=> 'ist',
+  laden:async sz=>geladen.push([$('standort').value,sz]),parameterHilfe(){},
+  MutationObserver:class{observe(){}},setInterval(){},meldung:t=>meldungen.push(t),
+ });
+ $('part').addEventListener=()=>{};
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/profile.js'),'utf8'),kontext);
+ vm.runInContext(hauptseite.match(/^const besc=.*$/m)[0]+'\n'+
+  hauptseite.slice(hauptseite.indexOf('async function start(){'),hauptseite.indexOf('function erstesSzenario(')),kontext);
+ await kontext.start();
+ assert.deepEqual(meldungen,[]);
+ assert.equal(abrufe.at(-1),'/api/standorte');
+ assert.deepEqual(geladen,[['hof','ist']]);
+ assert.equal($('adminlink').title,kataloge.de['ui.profile_ui.admin_signed_in']);
+ sprache='en';ereignisse.get('kc-sprache')();
+ assert.equal($('adminlink').title,kataloge.en['ui.profile_ui.admin_signed_in']);
+}
+
+hauptseiteStartet().catch(e=>{console.error(e);process.exitCode=1});
+
 for(const w of ['p3d','p3dweg']){
  const knopf=hauptseite.match(new RegExp(`<button data-w="${w}"[^>]*>`));
  assert(knopf&&!/class="[^"]*\badv\b/.test(knopf[0]),'PALM-Baumwerkzeug muss ohne Erweitert sichtbar sein');

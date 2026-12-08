@@ -3,6 +3,10 @@
 var KCProfil = (() => {
  let stand=null, beobachter=null,bibliothek=new Set(),namen=new Map();
  const elem=id=>document.getElementById(id);
+ function textKey(name,deutsch,params){
+  const key='ui.profile_ui.'+name,wert=globalThis.KCSprache?.t(key,params);
+  return wert&&wert!==key?wert:deutsch.replace(/\{([a-z_]+)\}/g,(m,n)=>params?.[n]??m);
+ }
  const werkzeuge={rechteck:'belag',bodenprofil:'belag',vzelle:'vegetation_zellen',baum:'baum',entfernen:'baum_entfernen',p3d:'palm_baum',p3dweg:'palm_baum_entfernen',fassade:'fassadengruen',dach:'dachgruen',neubau:'gebaeude',abriss:'abriss',gaendern:'gebaeude_aendern'};
  const gruppe=g=>({utci:'utci',bio_utci:'utci',bio_perct:'pt',bio_mrt:'mrt',sw_dir:'schatten',direct_sun:'schatten',sun_hours:'schatten',tsurf:'ofl',ta2m:'luft',ta_2m:'luft',wind:'wind',bilanz:'bilanz',tiefe:'tiefe',rad_net:'bilanz',shf:'bilanz',qsws:'bilanz',ghf:'bilanz'}[g.replace(/_av$/,'')]||'weitere');
  const aktiv=()=>stand&&!stand.admin;
@@ -159,12 +163,7 @@ var KCProfil = (() => {
  async function laden(){const r=await fetch('/api/profil?besuch=neu',{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.detail||textKey('profile_unreadable',"Unterrichtsprofil nicht lesbar"));stand=d;return d}
  function beobachten(){
   if(beobachter)return;
-  beobachter=new MutationObserver(()=>{
- function textKey(name,deutsch,params){
-  const key='ui.profile_ui.'+name,wert=globalThis.KCSprache?.t(key,params);
-  return wert&&wert!==key?wert:deutsch.replace(/\{([a-z_]+)\}/g,(m,n)=>params?.[n]??m);
- }
-sichtbarkeit();kurztexte()});
+  beobachter=new MutationObserver(()=>{sichtbarkeit();kurztexte()});
   beobachter.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['title']});
   setInterval(async()=>{try{const r=await fetch('/api/profil'+(stand.besuch?'?besuch='+encodeURIComponent(stand.besuch):''),{cache:'no-store'});if(r.status===403){location.href='/anmelden';return}if(!r.ok)return;const d=await r.json();stand.besuch=d.besuch;if(d.revision!==stand.revision||d.admin!==stand.admin)location.reload()}catch(e){}},20000);
  }
