@@ -26,7 +26,7 @@ class Pipeline(unittest.TestCase):
                 (jobs/name/(name+'_fall.json')).write_text(json.dumps({'standort_id':'hof','szenario_name':'ist','modus':'les'}))
             (jobs/'bereit'/'bereit_kennzeichnung.json').write_text(json.dumps({'version':1,'domain':'neue-domain','zweck':'Neue Frage','tags':['neues-tag']}))
             (jobs/'fertig'/'FERTIG').touch()
-            konfig=SimpleNamespace(jobs=jobs,batches=batches,palm_arbeit=arbeit,rolle='gesamt')
+            konfig=SimpleNamespace(jobs=jobs,batches=batches,palm_arbeit=arbeit,rolle='gesamt',palmrun_optionen='-c j1')
             ws.einreihen(konfig, 'wartend')
             # wartet in der Warteschlange; Grund als Meldungscode (Prüfbogen 9)
             (jobs/'wartend'/'status.json').write_text(json.dumps({'zustand':'queued',
@@ -38,9 +38,12 @@ class Pipeline(unittest.TestCase):
                     eintraege.append({'fall':'batch_offen','szenario':'ist'})
                 (b/'batch.json').write_text(json.dumps({'standort':'hof','eintraege':eintraege}))
             p=proc/'98';p.mkdir();(p/'comm').write_text('palm')
-            (p/'cwd').symlink_to(arbeit/'tmp'/'laufend.123')
+            arbeit.mkdir()
+            schnell=r/'palm_tmp'
+            (arbeit/'.palm.config.j1').write_text(f'%fast_io_catalog {schnell}\n')
+            (p/'cwd').symlink_to(schnell/'laufend.123')
             for suffix, t in (('123', '00:05:00.00'), ('alt', '00:08:00.00')):
-                ort = arbeit/'tmp'/f'laufend.{suffix}'; ort.mkdir(parents=True)
+                ort = schnell/f'laufend.{suffix}'; ort.mkdir(parents=True)
                 (ort/'RUN_CONTROL').write_text(f'  1  42  {t}  0.1\n')
             meta = jobs/'laufend'/'laufend_fall.json'
             meta.write_text(json.dumps({**json.loads(meta.read_text()), 'les_ortszeit':[9,18], 'les_minuten':10,'ensemble':2}))
@@ -75,6 +78,26 @@ class Pipeline(unittest.TestCase):
             self.assertEqual(bereit['laufkennzeichnung']['tags'],['neues-tag'])
             self.assertEqual(bereit['zweck'],'Neue Frage')
             self.assertIn('fall',bereit['metadaten'])
+
+    def test_fortschritt_aus_warteschlange_ohne_sichtbaren_palm_prozess(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            r = Path(tmp)
+            job = r / 'jobs' / 'laufend'
+            job.mkdir(parents=True)
+            (job / 'laufend_fall.json').write_text(json.dumps(
+                {'modus': 'les', 'les_ortszeit': [9, 18], 'les_minuten': 10}))
+            rc = r / 'palm_tmp' / 'laufend.123' / 'RUN_CONTROL'
+            rc.parent.mkdir(parents=True)
+            rc.write_text('  1  42  00:05:00.00  0.1\n')
+            (r / '.palm.config.j1').write_text('%fast_io_catalog palm_tmp\n')
+            konfig = SimpleNamespace(jobs=job.parent, batches=r / 'batches', palm_arbeit=r,
+                                      rolle='gesamt', palmrun_optionen='-c j1')
+            ws.status_setzen(job, zustand='running', pid=123)
+            with patch.object(ws, 'lebt', return_value=True):
+                aktiv = uebersicht(konfig, proc=r / 'proc')['faelle'][0]
+            self.assertEqual(aktiv['status'], 'laeuft')
+            self.assertEqual(aktiv['palm_pids'], [])
+            self.assertEqual(aktiv['fortschritt']['anteil'], 0.5)
 
     def test_fehlender_job_und_defekte_metadaten(self):
         with tempfile.TemporaryDirectory(dir='/tmp') as tmp:

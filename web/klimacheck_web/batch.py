@@ -56,6 +56,24 @@ def fall_konfig(k, fall, job, rezeptinfo=None, *, start_erforderlich=True):
     return replace(k, **a)
 
 
+def run_control(k, job: Path) -> Path | None:
+    """Zuletzt aktualisiertes RUN_CONTROL zur Konfiguration des Falls."""
+    from .palmteile import arbeitskataloge
+
+    try:
+        fk = fall_konfig(k, job.name, job, start_erforderlich=False)
+    except (OSError, ValueError):
+        fk = k  # Für die Statusanzeige kann die Serverkonfiguration als Rückfall dienen.
+    dateien = []
+    for katalog in arbeitskataloge(Path(fk.palm_arbeit), getattr(fk, "palmrun_optionen", "")):
+        for datei in katalog.glob(f"{job.name}.*/RUN_CONTROL"):
+            try:
+                dateien.append((datei.stat().st_mtime_ns, datei))
+            except FileNotFoundError:
+                continue  # palmrun räumt am Teilende den Arbeitsordner auf.
+    return max(dateien)[1] if dateien else None
+
+
 def jetzt() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 

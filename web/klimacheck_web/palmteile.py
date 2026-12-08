@@ -173,16 +173,33 @@ def modellzeit_s(job: Path, fall: str, seit_ns: int = 0) -> float | None:
     return None
 
 
-def arbeitsordner(palm_arbeit: Path, optionen: str, fall: str) -> list[Path]:
-    """Laufende Arbeitsordner von palmrun: $fast_io_catalog/<fall>.<id> aus .palm.config.<konfiguration>."""
+def arbeitskatalog(palm_arbeit: Path, optionen: str) -> Path:
+    """Temporärer PALM-Ordner aus der mit -c gewählten Konfiguration."""
     teile = shlex.split(optionen)
     konf = teile[teile.index("-c") + 1] if "-c" in teile[:-1] else "default"
-    katalog = palm_arbeit / "tmp"
+    katalog = Path("tmp")
     datei = palm_arbeit / f".palm.config.{konf}"
     if datei.is_file():
         for z in datei.read_text(errors="replace").splitlines():
-            if z.startswith("%fast_io_catalog"):
-                katalog = Path(os.path.expanduser(os.path.expandvars(z.split(None, 1)[1].strip())))
+            felder = z.split(None, 1)
+            if len(felder) == 2 and felder[0] == "%fast_io_catalog":
+                katalog = Path(os.path.expanduser(os.path.expandvars(felder[1].strip())))
+    return palm_arbeit / katalog
+
+
+def arbeitskataloge(palm_arbeit: Path, optionen: str) -> tuple[Path, ...]:
+    # Bereits gestartete Läufe können beim Neuschreiben der Konfiguration noch im alten tmp liegen.
+    bisher = palm_arbeit / "tmp"
+    try:
+        katalog = arbeitskatalog(palm_arbeit, optionen)
+    except (OSError, ValueError):
+        return (bisher,)
+    return (katalog,) if katalog == bisher else (katalog, bisher)
+
+
+def arbeitsordner(palm_arbeit: Path, optionen: str, fall: str) -> list[Path]:
+    """Laufende Arbeitsordner von palmrun: $fast_io_catalog/<fall>.<id>."""
+    katalog = arbeitskatalog(palm_arbeit, optionen)
     return [d for d in katalog.glob(f"{fall}.*") if d.is_dir()] if katalog.is_dir() else []
 
 

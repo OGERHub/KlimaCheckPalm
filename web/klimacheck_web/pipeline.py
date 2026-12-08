@@ -105,7 +105,7 @@ def _objekt(pfad, warnung, item, kind, *, listenschluessel=None):
         return None
 
 
-def _palm_jobs(proc, arbeitsordner):
+def _palm_jobs(proc, arbeitskataloge):
     aus = {}
     if not proc.exists():
         return aus
@@ -116,7 +116,7 @@ def _palm_jobs(proc, arbeitsordner):
             if (p / "comm").read_text().strip() != "palm":
                 continue
             cwd = Path(os.readlink(p / "cwd"))
-            if cwd.parent == arbeitsordner / "tmp":
+            if cwd.parent.resolve() in arbeitskataloge:
                 fall = cwd.name.rsplit(".", 1)[0]
                 gruppe = aus.setdefault(fall, {"pids": [], "dateien": set()})
                 gruppe["pids"].append(int(p.name))
@@ -200,7 +200,10 @@ def uebersicht(konfig, *, proc=Path("/proc"), sprache="de", protokolliere=None):
             zuordnung.setdefault(fall, []).append({"name": name, "aktiv": aktiv, "pausiert": pausiert,
                                                    "position": position, "anzahl": len(eintraege), "eintrag": e,
                                                    "standort": d.get("standort"), "notiz": d.get("notiz", "")})
-    palm = _palm_jobs(proc, Path(konfig.palm_arbeit))
+    from .batch import run_control
+    from .palmteile import arbeitskataloge
+    kataloge = {p.resolve() for p in arbeitskataloge(Path(konfig.palm_arbeit), getattr(konfig, "palmrun_optionen", ""))}
+    palm = _palm_jobs(proc, kataloge)
     ordner = {p.name for p in jobs.iterdir() if p.is_dir()} if jobs.exists() else set()
     faelle = []
     for fall in sorted(ordner | set(zuordnung) | set(palm)):
@@ -266,6 +269,10 @@ def uebersicht(konfig, *, proc=Path("/proc"), sprache="de", protokolliere=None):
                       "grid_not_built" if status in OFFEN and not d else "grid_missing")
         rastergrund = sprachmodul.text(f"ui.pipeline.{rastercode}", sprache=sprache)
         gruppe = palm.get(fall, {})
+        kontrolle = gruppe.get("dateien", ())
+        if not kontrolle and status == "laeuft":
+            if datei := run_control(konfig, job):
+                kontrolle = (datei,)
         wartegrund = None
         if status == "wartet" and st:
             wartegrund = sprachmodul.wartetext(st, sprache)
@@ -291,7 +298,7 @@ def uebersicht(konfig, *, proc=Path("/proc"), sprache="de", protokolliere=None):
                            any((job / "OUTPUT").glob(f"{fall}_xy*.nc")) or
                            any(p.exists() for p in (Path(konfig.palm_arbeit) / "tmp").glob(f"{fall}.*/PLOT2D_XY_000000"))),
                        "gebaut": bool(d), "rezept_gespeichert": bool(rezept),
-                       "fortschritt": _fortschritt(gruppe["dateien"], d) if gruppe else None,
+                       "fortschritt": _fortschritt(kontrolle, d),
                        "wartegrund": wartegrund,
                        "warteschlange": wartende.get(fall) if status == "wartet" else None,
                        "batchfolge": [{k: b[k] for k in ("name", "position", "anzahl", "aktiv", "pausiert")} for b in refs],

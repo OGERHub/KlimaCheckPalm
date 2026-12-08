@@ -8,6 +8,8 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
+- Laufübersicht und Admin-Pipeline finden den Fortschritt auch bei einem in der PALM-Konfiguration abweichend gesetzten temporären Arbeitsordner (`%fast_io_catalog`).
+
 - Für Zugänge in Modell 2 können Admins beim Anlegen und unter **Passwort neu** ein eigenes Passwort in zwei Feldern eingeben. Die Serverprüfung verlangt Groß- und Kleinbuchstaben, Ziffern und ein Sonderzeichen aus der festgelegten Liste.
 
 - PALM-Expertenmodus je Zugang in der Administration freigeben. Die Freigabe ist standardmäßig aus und wird auch beim Bau und Einreihen gespeicherter Expertenrezepte geprüft.

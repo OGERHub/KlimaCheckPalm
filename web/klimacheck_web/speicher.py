@@ -1120,9 +1120,15 @@ class Speicher:
                           if (s := auftraege.status(p.parent)) and s["zustand"] == "laeuft")
         import time
         aus = []
-        for rc in (self.k.palm_arbeit / "tmp").glob("*/RUN_CONTROL"):
-            if time.time() - rc.stat().st_mtime < alter_s:
-                aus.append(rc.parent.name.rsplit(".", 1)[0])
+        from .palmteile import arbeitskataloge
+        grenze = time.time() - alter_s
+        for katalog in arbeitskataloge(self.k.palm_arbeit, self.k.palmrun_optionen):
+            for rc in katalog.glob("*/RUN_CONTROL"):
+                try:
+                    if rc.stat().st_mtime > grenze:
+                        aus.append(rc.parent.name.rsplit(".", 1)[0])
+                except FileNotFoundError:
+                    continue
         # Läufe der Warteschlange, auch in Fallbau und pmeteo vor RUN_CONTROL
         from . import warteschlange as ws
         for datei in self.k.jobs.glob("*/status.json"):
@@ -1132,21 +1138,25 @@ class Speicher:
         return sorted(set(aus))
 
     def _fortschritt(self, fall: str) -> dict | None:
-        kand = sorted((self.k.palm_arbeit / "tmp").glob(f"{fall}.*/RUN_CONTROL"), key=lambda q: q.stat().st_mtime)
-        if not kand:
+        from .batch import run_control
+        from .pipeline import modellsekunden
+
+        job = self.k.jobs / fall
+        datei = run_control(self.k, job)
+        if datei is None:
             return None
-        zeile = ""
-        for z in reversed(kand[-1].read_text(errors="replace").splitlines()):
-            m = re.match(r"\s*\d+\s+\d+\s+(-?)(\d+):(\d+):(\d+(?:\.\d+)?)\s", z) or \
-                re.match(r"\s*\d+\s+(-?)(\d+):(\d+):(\d+(?:\.\d+)?)\s", z)
-            if m:
-                zeile = m
-                break
-        if not zeile:
-            return {"vorlauf": True, "anteil": 0.0}
-        vz, h, mi, s = zeile.groups()
-        t = (int(h) * 3600 + int(mi) * 60 + float(s)) * (-1 if vz else 1)
-        f = json.loads((self.k.jobs / fall / f"{fall}_fall.json").read_text(encoding="utf-8"))
+        try:
+            with datei.open("rb") as kontrolle:
+                stat = os.fstat(kontrolle.fileno())
+                offset = max(0, stat.st_size - 65536)
+                kontrolle.seek(offset)
+                zeilen = kontrolle.read(65536).decode(errors="replace").splitlines()
+        except OSError:
+            return None
+        t = modellsekunden(zeilen[bool(offset):])
+        if t is None:
+            return None
+        f = json.loads((job / f"{fall}_fall.json").read_text(encoding="utf-8"))
         ende = 0.0 if f.get("modus") == "oberflaeche" else (f["les_ortszeit"][1] - f["les_ortszeit"][0]) * 3600.0
         if ende > 0 and f.get("les_minuten") is not None:
             ende = f["les_minuten"] * 60
@@ -1159,7 +1169,7 @@ class Speicher:
         # Restzeit aus dem beobachteten Tempo dieser Phase (Wandzeit = Änderungszeit von RUN_CONTROL),
         # erst nach mindestens 5 min Beobachtung; nach einem Neustart des Servers beginnt sie neu
         phase = "vorlauf" if t < 0 or ende <= 0 else f.get("modus", "les")
-        wand = kand[-1].stat().st_mtime
+        wand = stat.st_mtime
         # Pausen gehören nicht ins Tempo: neu beobachten, sobald sich angehalten oder pausen_s ändert, gleich ob
         # über die Oberfläche, die Kommandozeile oder sichern() fortgesetzt wurde
         from . import warteschlange as ws

@@ -521,6 +521,40 @@ class AntriebUndLauf(unittest.TestCase):
             self.sp.fall_loeschen("fremder_lauf")
         self.assertTrue(fremd.exists())
 
+    def test_fortschritt_nutzt_eingefrorenen_palm_arbeitskatalog(self):
+        import os
+
+        from klimacheck_core.ressourcen import prozesskennung
+        from klimacheck_web import warteschlange as ws
+
+        self.sp.k.palmrun_optionen = "-c getrennt"
+        schnell = self.r / "palm_tmp"
+        (self.r / ".palm.config.getrennt").write_text(f"%fast_io_catalog {schnell}\n")
+        fall = self.sp.fall_vorbereiten("hof", "ist")["fall"]
+        rc = schnell / f"{fall}.123" / "RUN_CONTROL"
+        rc.parent.mkdir(parents=True)
+        rc.write_text("  0  450  001:00:00  0.1\n")
+        self.assertIn(fall, self.sp.aktive_laeufe())
+        self.sp.k.palmrun_optionen = "-c andere_instanz"
+        job = self.r / "jobs" / fall
+        (job / f"{fall}_fall.json").write_text(json.dumps({"modus": "les", "les_ortszeit": [9, 13]}))
+        ws.status_setzen(job, zustand="running", pid=os.getpid(), pid_start=prozesskennung(os.getpid()))
+        self.assertEqual(self.sp.lauf_status(fall)["fortschritt"]["anteil"], 0.25)
+        rc.write_text("Run time and time step information:\n")
+        self.assertIsNone(self.sp.lauf_status(fall)["fortschritt"])
+
+    def test_fortschritt_findet_tmp_bei_unlesbarer_konfiguration(self):
+        self.sp.k.palmrun_optionen = "-c getrennt"
+        fall = self.sp.fall_vorbereiten("hof", "ist")["fall"]
+        meta = self.r / "jobs" / fall / f"{fall}_fall.json"
+        meta.write_text(json.dumps({"modus": "les", "les_ortszeit": [9, 13]}))
+        rc = self.r / "tmp" / f"{fall}.123" / "RUN_CONTROL"
+        rc.parent.mkdir(parents=True)
+        rc.write_text("  0  450  001:00:00  0.1\n")
+        with patch("klimacheck_web.palmteile.arbeitskatalog", side_effect=PermissionError):
+            self.assertIn(fall, self.sp.aktive_laeufe())
+            self.assertEqual(self.sp._fortschritt(fall)["simulierte_zeit_s"], 3600)
+
     def test_belegt_schon_in_pmeteo_phase(self):
         import os
         job = self.r / "jobs" / "kc_hof_ist_2"; job.mkdir(parents=True)
