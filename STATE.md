@@ -270,6 +270,10 @@ Der QGIS-Analyseexport erzeugt zweisprachige GeoTIFF-Titel, sprachneutrale Bandn
 
 ## Oberflächensprache 1.1 (Schicht 1)
 
+Stand 08.12.2026 im Zweig `feat/i18n-ui-admin`: Die Textstellen aus dem Audit für Hauptseite,
+Fallformular und Administration verwenden die Sprachkataloge. Der Sprachwechsel aktualisiert
+offene Assistenten und die dynamischen Admin-Ansichten. [Umfang und Prüfung](docs/i18n/sprachmodul-plan.md#oberfläche-und-administration-08122026)
+
 Stand 23.11.2026 auf `22e6615` mit lokalen Änderungen. Die Sprachwahl listet die verfügbaren Katalogdateien. Eine weitere Katalogdatei ergänzt die Sprachwahl und die sprachabhängigen Web-API-Abfragen. Fehlende Texte in zusätzlichen Sprachen verwenden den deutschen Katalog. [Sprachdatei ergänzen](docs/i18n/sprachmodul-plan.md#eine-sprache-ergänzen)
 
 DE und EN sind angebunden für den Seitenkopf, markierte Hauptseitentexte und Tooltips, die Anmeldung, das Fallformular und die Feldhilfe. Typvorschläge für Szenarien, Kartenlegenden, der Messpunkt-Leerzustand, die Materialeigenschaften mit Diagrammen und die Laufübersicht beziehen ihre Anzeigetexte aus den Sprachdateien. Der mitgelieferte Lernpfad „Vom Hotspot zur Maßnahme“ verwendet sie für Aufgaben, Abschlusskriterien und Grafikbeschriftungen. In der Verwaltung kommen unter anderem Laufdetails, Ressourcenübersicht, Formulare des zweiten Zugangsmodells und Erklärung zum JSON-Editor hinzu. Die Werkzeugseite übersetzt ihre Bedienelemente. In der Hilfe folgen Navigation und Feldhilfe dem Katalog.

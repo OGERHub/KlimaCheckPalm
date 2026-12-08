@@ -3,7 +3,7 @@
 'use strict';
 globalThis.KCZugaenge=(()=>{
  const el=id=>document.getElementById(id);
- let D=null;
+ let D=null,ansichtLogin=null;
  function text(key,deutsch,params){const k='ui.access_admin.'+key,t=globalThis.KCSprache?.t(k,params);return t===undefined||t===k?deutsch:t}
 
  const neu=(tag,attr={},...kinder)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(attr)){if(k==='text')e.textContent=v;else if(k in e)e[k]=v;else e.setAttribute(k,v)}e.append(...kinder);return e};
@@ -197,12 +197,25 @@ globalThis.KCZugaenge=(()=>{
    stamm_szenarien:[...a.querySelectorAll('input:checked')].map(c=>c.value),stamm_laeufe:[...b.querySelectorAll('input:checked')].map(c=>c.value)},text('legacy_saved',"Legacy-Stamm gespeichert."))}))
  }
  async function ansicht(login){try{await anfrage('/api/admin/ansicht',{login});open('/','_blank','noopener');ansichtZeigen(login)}catch(e){meldung(e.message,true)}}
- function ansichtZeigen(login){el('za_ansicht').hidden=!login;el('za_ansicht_text').textContent=login?text('viewing_as',`Die Oberfläche zeigt in diesem Browser die Sicht von ${login} (nur lesend).`,{login:login}):''}
+ function ansichtZeigen(login){ansichtLogin=login;el('za_ansicht').hidden=!login;el('za_ansicht_text').textContent=login?text('viewing_as',`Die Oberfläche zeigt in diesem Browser die Sicht von ${login} (nur lesend).`,{login:login}):''}
  function zeigen(){zugaengeZeigen();projekteZeigen();bereicheZeigen();legacyZeigen()}
  async function laden(){try{D=await anfrage('/api/admin/zugaenge');if(D.modell!==2)return false;
    el('zugaenge2').hidden=false;zeigen();const s=await anfrage('/api/admin/session');ansichtZeigen(s.ansicht_als);meldung(text('loaded',"Zugänge geladen. Jede Aktion gilt sofort."));return true}
   catch(e){el('zugaenge2').hidden=false;meldung(e.message,true);return false}}
  el('za_ansicht_ende').onclick=async()=>{await anfrage('/api/admin/ansicht',{login:null});ansichtZeigen(null)};
  el('za_passwort_ok').onclick=()=>{el('za_passwort').hidden=true;el('za_passwort_text').textContent=''};
+ document.addEventListener?.('kc-sprache',()=>{
+  if(D?.modell!==2)return;
+  const felder=()=>[...el('zugaenge2').querySelectorAll('input,select,textarea,details')];
+  const entwurf=felder().map(e=>({value:e.value,checked:e.checked,open:e.open}));
+  vorgemerkt.clear();
+  zeigen();ansichtZeigen(ansichtLogin);
+  for(const [i,e] of felder().entries()){
+   const alt=entwurf[i];if(!alt)continue;
+   if(alt.value!==undefined&&e.value!==alt.value){e.value=alt.value;if(e.tagName==='SELECT')e.onchange?.()}
+   if(alt.checked!==undefined&&e.checked!==alt.checked){e.checked=alt.checked;e.onchange?.()}
+   if(alt.open!==undefined)e.open=alt.open;
+  }
+ });
  return {laden};
 })();

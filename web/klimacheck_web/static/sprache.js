@@ -37,8 +37,8 @@ globalThis.KCSprache=(()=>{
  function bereitstellen(){return bereit||(bereit=laden().catch(e=>{bereit=null;throw e}))}
  async function setzen(code){bereit=laden(code).catch(e=>{bereit=null;throw e});await bereit;
   document.dispatchEvent(new CustomEvent('kc-sprache',{detail:{sprache:aktiv}}))}
- function t(key,params={}){const v=texte[key];if(v===undefined)return key;
-  return v.replace(/\{\{|\}\}|\{([a-z][a-z0-9_]*)\}/g,(m,n)=>m==='{{'?'{':m==='}}'?'}':String(params[n]??m))}
+ const format=(wert,params={})=>wert.replace(/\{\{|\}\}|\{([a-z][a-z0-9_]*)\}/g,(m,n)=>m==='{{'?'{':m==='}}'?'}':String(params[n]??m));
+ function t(key,params={}){return texte[key]===undefined?key:format(texte[key],params)}
  function meldung(antwort,key,deutsch){const m=antwort.message;
   if(m&&typeof m.text==='string')return m.text;
   if(m&&texte[m.code]!==undefined)return t(m.code,m.params);
@@ -58,20 +58,30 @@ globalThis.KCSprache=(()=>{
   for(const [c,n] of Object.entries(sprachen))s.append(new Option(n,c));aktualisieren();
   s.onchange=async()=>{try{await setzen(s.value);if(neuLaden)location.reload()}catch(e){s.value=aktiv}};
   document.addEventListener('kc-sprache',aktualisieren);return s}
- // Feste Seitentexte: data-i18n für Text, data-i18n-<attribut> für zugängliche Namen und Hinweise.
+ // Die gleichen Attribute können auch beim Erzeugen von Knoten gesetzt werden.
+ const parameter=new WeakMap();
+ function uebersetzen(e,attr){
+  const marke='data-i18n'+(attr?'-'+attr:''),rueckfall=marke+'-de';
+  if(!e.hasAttribute(rueckfall))e.setAttribute(rueckfall,attr?e.getAttribute(attr)??'':e.textContent);
+  const v=format(texte[e.getAttribute(marke)]??e.getAttribute(rueckfall),parameter.get(e)?.[marke]);
+  if(attr)e.setAttribute(attr,v);else e.textContent=v;
+ }
+ function binden(e,key,deutsch,params={},attr=null){
+  const marke='data-i18n'+(attr?'-'+attr:'');
+  e.setAttribute(marke,key);e.setAttribute(marke+'-de',deutsch);
+  const werte=parameter.get(e)??{};werte[marke]=params;parameter.set(e,werte);
+  uebersetzen(e,attr);
+  return e;
+ }
  function anwenden(wurzel=document){
-  for(const e of wurzel.querySelectorAll('[data-i18n]')){if(!e.dataset.i18nDe)e.dataset.i18nDe=e.textContent;const v=texte[e.dataset.i18n];e.textContent=v??e.dataset.i18nDe}
+  for(const e of wurzel.querySelectorAll('[data-i18n]'))uebersetzen(e,null);
   for(const attribut of ['title','placeholder','aria-label','alt','label']){
-   const marke='data-i18n-'+attribut,rueckfall=marke+'-de';
-   for(const e of wurzel.querySelectorAll('['+marke+']')){
-    if(!e.hasAttribute(rueckfall))e.setAttribute(rueckfall,e.getAttribute(attribut)??'');
-    e.setAttribute(attribut,texte[e.getAttribute(marke)]??e.getAttribute(rueckfall))
-   }
+   for(const e of wurzel.querySelectorAll('[data-i18n-'+attribut+']'))uebersetzen(e,attribut);
   }}
  document.addEventListener('kc-sprache',()=>anwenden());
  // Zentrale Sprachwahl im Seitenkopf: <span id="sprachwahl"></span>
  function kopf(){const ort=document.getElementById('sprachwahl');bereitstellen().catch(()=>null).then(()=>{anwenden();
   if(ort&&!ort.firstChild)ort.append(auswahl(!ort.hasAttribute('data-sprachwahl-ohne-neuladen')))})}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',kopf);else kopf();
- return {laden,bereitstellen,setzen,t,d,meldung,auswahl,anwenden,sprache:()=>aktiv,get sprachen(){return sprachen}};
+ return {laden,bereitstellen,setzen,t,d,meldung,auswahl,anwenden,binden,sprache:()=>aktiv,get sprachen(){return sprachen}};
 })();

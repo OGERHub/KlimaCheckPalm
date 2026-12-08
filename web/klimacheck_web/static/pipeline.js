@@ -112,7 +112,7 @@
    [uebersetzen('mode',"Verfahren"),verfahren(f)],[uebersetzen('weather',"Wetter"),f.wetter],
    [uebersetzen('date',"Simulationsdatum laut Rezept"),r.tag],[uebersetzen('time_window',"Modellzeitfenster"),zeit(f)],
    [uebersetzen('origin',"Startzeit des Modells in UTC"),m.origin_utc],
-   [uebersetzen('les_duration',"LES-Dauer"),m.les_minuten!=null?m.les_minuten+' Minuten':r.minuten!=null?r.minuten+' Minuten':null],
+   [uebersetzen('les_duration',"LES-Dauer"),m.les_minuten!=null?uebersetzen("minutes","{count} Minuten",{count:m.les_minuten}):r.minuten!=null?uebersetzen("minutes","{count} Minuten",{count:r.minuten}):null],
    [uebersetzen('grid',"Rechengitter"),gitter(f)],[uebersetzen('cell_size',"Horizontale Zellweite"),zelle(f)],
    [uebersetzen('buffer_factor',"Pufferfaktor"),m.puffer_faktor??r.puffer],
    [uebersetzen('random_sequence',"Zufallsfolge"),Number.isInteger(f.ensemble)?(f.ensemble===0?uebersetzen('default_sequence',"0 · Standard"):String(f.ensemble)):null],
@@ -128,7 +128,7 @@
    ${detailgruppe(uebersetzen('model_weather',"Modell und Wetter"),details.slice(2,8))}
    ${detailgruppe(uebersetzen('grid_outputs',"Gitter und Ausgaben"),[...details.slice(8),[uebersetzen('grid_stage',"Stand des Gitters"),f.gitter_hinweis]])}
    ${detailgruppe(uebersetzen('execution_provenance',"Ausführung und Herkunft"),[[uebersetzen('status_label',"Status"),status(f)],[uebersetzen('wait_reason',"Wartegrund"),wartegrund(f.wartegrund)],[uebersetzen('palm_processes',"PALM-Prozesse"),f.palm_pids.length||null],[uebersetzen('case_id',"Fallkennung"),f.fall],[uebersetzen('recipe_version',"Rezeptversion"),rezept(f).version],[uebersetzen('recipe_checksum',"Rezeptprüfsumme"),m.fallrezept?.sha256]])}
-   <details><summary>${esc(uebersetzen('technical_data',"Technische Rohdaten (JSON)"))}</summary><pre>${esc(JSON.stringify({Einordnung:k??null,...(f.metadaten||{})},null,2))}</pre></details></details>`;
+   <details><summary>${esc(uebersetzen('technical_data',"Technische Rohdaten (JSON)"))}</summary><pre>${esc(JSON.stringify({[uebersetzen("classification","Einordnung")]:k??null,...(f.metadaten||{})},null,2))}</pre></details></details>`;
  }
  function aktuell(faelle){
   const laufend=faelle.filter(f=>f.status==='laeuft'||f.status==='vorbereitung');
@@ -166,7 +166,7 @@
   e.value=werte.has(alt)?alt:'';
  }
  const chip=(typ,klasse,text)=>`<span class="pipeline-chip ${typ} ${klasse}">${esc(text)}</span>`;
- let daten=null;
+ let daten=null,ladenummer=0;
  function zeigen(){if(!daten)return;const d=daten,r=d.ressourcen;
   const anz=s=>d.zaehler[s]||0;
   const wartend=anz('wartet')-d.faelle.filter(f=>f.warteschlange?.pausiert||f.warteschlange?.ressourcen_override).length;
@@ -196,7 +196,7 @@
     <td><b>${esc(titel(f))}</b><br><small class="fallkennung">${esc(f.fall)}</small>${metadaten(f)}</td>
     <td>${esc(status(f))}${f.status==='laeuft'?fortschritt(f):''}${f.wartegrund?'<br><small>'+esc(wartegrund(f.wartegrund))+'</small>':''}
     ${f.bau_meldung?`<div style="white-space:pre-line">${esc(f.bau_meldung)}</div>`:''}
-    ${f.palm_pids.length?'<br><small>'+f.palm_pids.length+' PALM-Prozesse</small>':''}</td>
+    ${f.palm_pids.length?'<br><small>'+esc(uebersetzen("palm_process_count","PALM-Prozesse: {count}",{count:f.palm_pids.length}))+'</small>':''}</td>
     <td>${esc(verfahren(f)||uebersetzen('unknown_mode',"Verfahren unbekannt"))}<br>${esc(f.wetter||uebersetzen('weather_unspecified',"Wetter nicht angegeben"))}
    ${zeit(f)?'<br>'+esc(uebersetzen('model_time',`Modellzeit: ${zeit(f)}`,{time:zeit(f)})):''}<br><small>${esc(gitter(f)||f.gitter_hinweis||uebersetzen('grid_unspecified','Gitterangabe fehlt'))}${zelle(f)?' · '+esc(uebersetzen('cell_width',`Zellweite ${zelle(f)}`,{width:zelle(f)})):''}</small></td>
     <td><b>${esc(zweckTitel(f))}</b><br><small>${esc(herkunft(f,'zweck'))}</small><br>${inhalte(f).map(i=>chip('inhalt-chip',i.klasse,i.name)).join('')}</td></tr>`;
@@ -205,11 +205,15 @@
    {shown:sichtbar.length,total:basis.length});
  }
  async function laden(){el('pipeline_laden').disabled=true;
-  try{const code=sprache();
+  const nummer=++ladenummer,code=sprache();
+  try{
    const url='/api/admin/pipeline'+(code!=='de'?'?sprache='+encodeURIComponent(code):'');
-   const r=await fetch(url,{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(globalThis.KCSprache?.meldung?.(d,'ui.pipeline.unavailable','Übersicht nicht verfügbar')||d.detail||'Übersicht nicht verfügbar');daten=d;zeigen()}
-  catch(e){el('pipeline_fehler').textContent=e.message}
-  finally{el('pipeline_laden').disabled=false}
+   const r=await fetch(url,{cache:'no-store'}),d=await r.json();
+   if(nummer!==ladenummer)return;
+   if(!r.ok)throw Error(globalThis.KCSprache?.meldung?.(d,'ui.pipeline.unavailable','Übersicht nicht verfügbar')||d.detail||'Übersicht nicht verfügbar');
+   daten=d;zeigen()}
+  catch(e){if(nummer===ladenummer)el('pipeline_fehler').textContent=e.message}
+  finally{if(nummer===ladenummer)el('pipeline_laden').disabled=false}
  }
  el('pipeline_naechste').onclick=async ev=>{
   const knopf=ev.target.closest('button[data-pipeline-aktion]');
@@ -231,6 +235,7 @@
  el('pipeline_laden').onclick=laden;el('pipeline_archiv').onchange=zeigen;
  el('pipeline_domain').onchange=zeigen;el('pipeline_inhalt').onchange=zeigen;el('pipeline_zweck').onchange=zeigen;
  el('pipeline_vergleich_a').onchange=vergleichen;el('pipeline_vergleich_b').onchange=vergleichen;
+ document.addEventListener?.('kc-sprache',()=>{if(ladenummer)return laden()});
  globalThis.KCPipeline={laden};
  if(!el('editor').hidden)laden();
 })();

@@ -88,7 +88,7 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
   vm.createContext(deck);vm.runInContext(fs.readFileSync(path.join(root,'kartenfenster.js'),'utf8'),deck);
   deck.KCKartenfenster.zoombar(testCanvas);
   assert.equal(buttons[0]['aria-label'],lang==='en'?'Zoom out (Ctrl + mouse wheel)':'Verkleinern (Strg + Mausrad)');
-  assert(controls.some(x=>x.text===(lang==='en'?'Values':'Werte')));
+  assert(controls.some(x=>x.textContent===(lang==='en'?'Values':'Werte')));
  }
  assert.equal(katalog('de')['ui.plan.choose_overlay'],'Overlay wählen');
  assert.equal(katalog('en')['ui.plan.choose_overlay'],'Choose overlay');

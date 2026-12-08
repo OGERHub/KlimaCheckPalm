@@ -192,7 +192,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
  <button id="meinearbeit" type="button" hidden data-i18n="ui.header.my_work">Meine Arbeit</button>
  <a href="/werkzeuge" target="_blank" class="adv" title="Alle Werkzeuge und Standort-Rezepte mit ihren Aufrufen (aus docs/werkzeuge.md)" data-i18n="ui.header.tools" data-i18n-title="ui.header.tools_title">Werkzeuge</a>
  <a href="/hilfe" target="_blank" title="Kurzanleitung, Anleitung, Schaltflächen, Literatur" data-i18n="ui.header.help" data-i18n-title="ui.header.help_title">Hilfe</a>
- <button id="neuigkeiten_oeffnen" type="button" hidden>Neuigkeiten</button>
+ <button id="neuigkeiten_oeffnen" data-i18n="ui.display.news" type="button" hidden>Neuigkeiten</button>
  <a href="/admin" id="adminlink" data-i18n="ui.header.admin">Admin</a>
  <span id="sprachwahl"></span>
  <button id="abmelden" type="button" title="Zugang dieses Browsers beenden; Projekte und Simulationen bleiben erhalten" data-i18n="ui.header.logout" data-i18n-title="ui.header.logout_title">Abmelden / Zugang wechseln</button>
@@ -291,7 +291,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   </div>
   <div class="row"><button id="szexport" title="Szenario als JSON-Datei herunterladen." data-i18n-title="ui.page.szexport_title" data-i18n="ui.page.szexport">Export</button>
    <button id="modellpaketexport" type="button" data-i18n="ui.vector.bundle">Modellpaket mit Ursprungsdaten herunterladen</button>
-   <label class="knopf" title="Szenario aus JSON-Datei anlegen (Name aus dem Feld oben oder dem Dateinamen); wird vorher geprüft." data-i18n-title="ui.page.t_szenario_aus_json_datei_anlegen">Import<input id="szimport" type="file" accept=".json" style="display:none"></label>
+   <label class="knopf" title="Szenario aus JSON-Datei anlegen (Name aus dem Feld oben oder dem Dateinamen); wird vorher geprüft." data-i18n-title="ui.page.t_szenario_aus_json_datei_anlegen"><span data-i18n="ui.display.import">Import</span><input id="szimport" type="file" accept=".json" style="display:none"></label>
    <button id="szloeschen" title="Nur die Übersicht ändern; Szenariodateien und Ergebnisse bleiben erhalten." data-i18n-title="ui.page.szloeschen_title" data-i18n="ui.scenario.archive">Archivieren</button></div>
   <details id="szversionskopie" hidden><summary data-i18n="ui.page.t_gesicherte_version_als_neue_kopie">Gesicherte Version als neue Kopie verwenden</summary><p data-i18n="ui.page.t_vor_anderungen_wird_der_vorherige">Vor Änderungen wird der vorherige Szenariostand gesichert. Das aktuelle Original wird beim Wiederherstellen nicht überschrieben.</p><button id="szversionenladen" data-i18n="ui.page.szversionenladen">Eigene Versionen laden</button><select id="szversion"><option value="" data-i18n="ui.page.t_aktuellen_stand_kopieren">Aktuellen Stand kopieren</option></select><small data-i18n="ui.page.t_danach_oben_einen_neuen_namen">Danach oben einen neuen Namen, Typ und Tags eingeben und „Anlegen“ wählen.</small></details>
   <div id="szbeschreibung_box">
@@ -738,7 +738,7 @@ async function start(){
   catch(e){$('part').innerHTML=`<option value="">${besc(seitentext('ui.map.tree_catalog_unavailable','palm_csd nicht verfügbar'))}</option>`}
   await antriebeLaden();KCProfil.rechenfelder();
   const so=await api('/api/standorte');STANDORTE=so;
-  if(!so.length){meldung(KCProfil.aktuell()?.konto?'Für dieses Konto sind noch keine Referenzen verfügbar.':'Keine Standortpakete gefunden (KC_PAKETE prüfen, Hilfe Abschnitt Start).',1);KCProfil.beobachten();return}
+  if(!so.length){meldung(KCProfil.aktuell()?.konto?seitentext("ui.display.no_references","Für dieses Konto sind noch keine Referenzen verfügbar."):seitentext("ui.display.no_sites","Keine Standortpakete gefunden (KC_PAKETE prüfen, Hilfe Abschnitt Start)."),1);KCProfil.beobachten();return}
   standortListe();
   const zuordnung=KCProfil.startzuordnung();
   const festeAuswahl=zuordnung&&!KCProfil.aktuell()?.konto;
@@ -790,8 +790,8 @@ function standortListe(){
  let offen;
  if(KCProfil.aktuell()?.konto){
   const v2=KCProfil.aktuell()?.modell===2;
-  const bereiche=v2?[['meine_arbeit','Meine Projekte'],['zugewiesen',seitentext('ui.site.assigned_projects','Zugewiesene Projekte')],['legacy','Gemeinsame Basis (Legacy)'],['referenz',KCProfil.aktuell()?.beobachter?'Alle Projekte (nur lesen)':'Vorlagen (nur lesen)']]
-   :[['meine_arbeit','Meine Arbeitsräume'],['referenz','Referenzbibliothek']];
+  const bereiche=v2?[['meine_arbeit',seitentext("ui.display.own_projects","Meine Projekte")],['zugewiesen',seitentext('ui.site.assigned_projects','Zugewiesene Projekte')],['legacy',seitentext("ui.display.legacy","Gemeinsame Basis (Legacy)")],['referenz',KCProfil.aktuell()?.beobachter?seitentext("ui.display.all_projects","Alle Projekte (nur lesen)"):seitentext("ui.display.templates","Vorlagen (nur lesen)")]]
+   :[['meine_arbeit',seitentext("ui.display.workspaces","Meine Arbeitsräume")],['referenz',seitentext("ui.display.references","Referenzbibliothek")]];
   offen=bereiche.map(([art,titel])=>gruppe(titel,aktive.filter(p=>p.bereich===art).map(p=>option(p)).join(''))).join('');
  }else if(zuordnung){
   offen=aktive.map(p=>option(p)).join('');
@@ -1095,7 +1095,7 @@ async function planBild(behalten){
  }catch(e){if(aktuell()){
   if(luftbild)$('planstatus').textContent=e.status===404?seitentext('ui.plan.aerial_no_coverage','Für diesen Ausschnitt ist kein Luftbild verfügbar.'):
    seitentext('ui.plan.aerial_unavailable','Der Luftbilddienst ist gerade nicht erreichbar.');
-  else meldung((globalThis.kcD??String)('Plan: ')+e.message,1);
+  else meldung(seitentext("ui.display.message.plan","Plan: {value}",{value:e.message}),1);
  }}
 }
 function planMalen(){if(!PLANBILD||!planAuswahl())return;ctx.save();ctx.globalAlpha=+$('plandeck').value;ctx.drawImage(PLANBILD,0,0,$('karte').width,$('karte').height);ctx.restore()}
@@ -1145,9 +1145,9 @@ function zeigen(){
   const mo=`<option value="">${besc(seitentext('ui.map.leave_default','Vorgabe bzw. unverändert'))}</option><option value="0">${besc(seitentext('ui.map.default_construction','Aufbau des Gebäudetyps'))}</option>`+Object.entries(gm).map(([c,n])=>`<option value="${c}">${besc(n)}</option>`).join('');
   $('gwand').innerHTML=mo;$('gdach').innerHTML=mo;$('gmatzeile').style.display=Object.keys(gm).length?'':'none';
   [$('gtyp').value,$('gwand').value,$('gdach').value]=alt.map((v,i)=>[...[$('gtyp'),$('gwand'),$('gdach')][i].options].some(o=>o.value===v)?v:'')}
- $('massnahmen').innerHTML=Z.massnahmen.map(m=>`<li>${beschreibe(m)}</li>`).join('')||`<li class="hint">${besc(seitentext("ui.scenario.no_interventions","keine (Ist-Zustand)"))}</li>`;
+ $('massnahmen').innerHTML=Z.massnahmen.map(m=>`<li>${besc(beschreibe(m))}</li>`).join('')||`<li class="hint">${besc(seitentext("ui.scenario.no_interventions","keine (Ist-Zustand)"))}</li>`;
  const unv=Z.baeume.filter(b=>!b.vollstaendig).length;
- $('befunde').innerHTML=(Z.befunde.length?`<b class="warn">${Z.befunde.length} Befunde:</b> `+Z.befunde.slice(0,5).map(t=>t.replace(/</g,'&lt;')).join('; ')+(Z.befunde.length>5?' …':''):besc(seitentext("ui.scenario.no_findings","Keine Befunde: Szene für PALM verwendbar.")))+(unv?`<br>${unv} Bäume ohne vollständige Maße (orange gestrichelt).`:'');
+ $('befunde').innerHTML=(Z.befunde.length?`<b class="warn">${besc(seitentext("ui.display.finding_count","Befunde ({count})",{count:Z.befunde.length}))}:</b> `+Z.befunde.slice(0,5).map(t=>t.replace(/</g,'&lt;')).join('; ')+(Z.befunde.length>5?' …':''):besc(seitentext("ui.scenario.no_findings","Keine Befunde: Szene für PALM verwendbar.")))+(unv?`<br>${besc(seitentext("ui.display.missing_tree_dimensions","Bäume ohne vollständige Maße (orange gestrichelt): {count}.",{count:unv}))}`:'');
  $('hmax').textContent=seitentext("ui.scenario.shared_grid",`h_max über alle Szenarien: ${Z.h_max_alle_szenarien.toFixed(1)} m (gleiches Gitter für alle Simulationen dieses Standorts).`,{height:Z.h_max_alle_szenarien.toFixed(1)});
  const ist=Z.szenario==='ist'||Z.szenario_bearbeitbar===false;document.querySelectorAll('#werkzeuge button').forEach(b=>{if(b.dataset.w!=='info')b.disabled=ist});
  if(ist&&werkzeug!=='info'){zug=null;werkzeugWahl('info')}
@@ -1159,27 +1159,35 @@ function zeigen(){
  if(ist)$('werkzeughinweis').textContent=$('standort').selectedOptions[0]?.dataset.bereich==='zugewiesen'
   ?seitentext('ui.site.assigned_read_only','Dieses Szenario ist für deinen Zugang zum Lesen freigegeben.')
   :$('standort').selectedOptions[0]?.dataset.bereich==='referenz'
-  ?'Geschützte Referenz. Eigene Varianten beginnen unter „Meine Arbeit“.'
-  :'Geschützte Referenz: nur ansehen. Für Änderungen eine eigene Kopie im Reiter „Szenario“ anlegen.';
+  ?seitentext("ui.display.reference_work","Geschützte Referenz. Eigene Varianten beginnen unter „Meine Arbeit“.")
+  :seitentext("ui.display.reference_copy","Geschützte Referenz: nur ansehen. Für Änderungen eine eigene Kopie im Reiter „Szenario“ anlegen.");
  else $('werkzeughinweis').textContent=werkzeugHinweis(werkzeug);
  pufferText();zeichnen();KCProfil.anwenden();
 }
 // Fläche einer Maßnahme in Worten; alle Formen, die szenario.py kennt (auch aus Skripten, z. B. Hecke als Rechteck)
-function flaecheText(m){return m.kreis?`Kreis r=${m.kreis[2]} m`:m.rechteck?`Rechteck ${(m.rechteck[2]-m.rechteck[0]).toFixed(0)} × ${(m.rechteck[3]-m.rechteck[1]).toFixed(0)} m`:
- m.viereck?'Viereck':m.polygon?`Polygon (${m.polygon.length} Ecken)`:m.multipolygon?quelltext('imported_area','Importierte Fläche'):''}
+function flaecheText(m){
+ if(m.kreis)return seitentext("ui.display.circle","Kreis r={radius} m",{radius:m.kreis[2]});
+ if(m.rechteck)return seitentext("ui.display.rectangle","Rechteck {width} × {height} m",{width:(m.rechteck[2]-m.rechteck[0]).toFixed(0),height:(m.rechteck[3]-m.rechteck[1]).toFixed(0)});
+ if(m.viereck)return seitentext("ui.display.quadrilateral","Viereck");
+ if(m.polygon)return seitentext("ui.display.polygon","Polygon ({count} Ecken)",{count:m.polygon.length});
+ return m.multipolygon?quelltext('imported_area','Importierte Fläche'):''
+}
 function beschreibe(m){
  const profil=m.boden_typ===undefined?'':m.boden_typ?bodenartName(m.boden_typ):seitentext('ui.map.soil_profile_default','Bodenvorgabe des Belags');
- if(m.typ==='belag')return [m.material?`Belag ${besc(m.material)}`:'',besc(profil),flaecheText(m)].filter(Boolean).join(', ');
- if(m.typ==='baum')return `Baum ${besc(m.art||'')} H ${m.hoehe} m, Ansatz ${m.kronenansatz} m, r ${m.kronenradius} m, ${m.dichte}`;
- if(m.typ==='vegetation_zellen')return m.art==='keine'?`Vegetation entfernt, ${flaecheText(m)}`:`${m.art==='baum'?'Baumzellen':'Hecke'} ${m.hoehe} m, ${flaecheText(m)}`;
- if(m.typ==='palm_baum')return `PALM-Baum ${m.gattung}`+(m.hoehe?` H ${m.hoehe} m`:'')+(m.kronendurchmesser?` Ø ${m.kronendurchmesser} m`:'')+(m.lai?` LAI ${m.lai}`:'');
- if(m.typ==='palm_baum_entfernen')return 'PALM-Baum entfernt';
- if(m.typ==='fassadengruen')return `Fassade begrünt ${Math.round(m.anteil*100)} % (${({beide:'alle Geschosse',eg:'Erdgeschoss',og:'Obergeschosse'})[m.geschoss||'beide']})`;
- if(m.typ==='dachgruen')return `Dach begrünt ${Math.round(m.anteil*100)} %, ${m.art||'extensiv'}`;
- if(m.typ==='gebaeude')return `Neubau ${m.hoehe} m`+(m.gebaeudetyp?`, ${GTYP[m.gebaeudetyp]}`:'')+`, ${flaecheText(m)}`;
- if(m.typ==='abriss')return [`Abriss, Boden ${besc(m.material)}`,besc(profil),flaecheText(m)].filter(Boolean).join(', ');
- if(m.typ==='gebaeude_aendern')return 'Gebäude geändert: '+[m.hoehe!=null?`Höhe ${m.hoehe} m`:'',m.gebaeudetyp?GTYP[m.gebaeudetyp]:'',m.wand!=null?'Wand':'',m.dach!=null?'Dach':''].filter(Boolean).join(', ');
- return 'Baum entfernt';
+ const teile=(...texte)=>texte.filter(Boolean).join(', ');
+ const hoehe=m.hoehe!=null?seitentext("ui.display.height","Höhe {height} m",{height:m.hoehe}):'';
+ if(m.typ==='belag')return teile(m.material?seitentext("ui.display.surface","Belag {material}",{material:m.material}):'',profil,flaecheText(m));
+ if(m.typ==='baum')return seitentext("ui.display.tree","Baum {species}, H {height} m, Ansatz {base} m, r {radius} m, {density}",{species:m.art||'',height:m.hoehe,base:m.kronenansatz,radius:m.kronenradius,density:seitentext('ui.admin.tree_density_'+m.dichte,m.dichte||'')});
+ if(m.typ==='vegetation_zellen')return teile(m.art==='keine'?seitentext("ui.display.vegetation_removed","Vegetation entfernt"):m.art==='baum'?seitentext("ui.display.tree_cells","Baumzellen {height} m",{height:m.hoehe}):seitentext("ui.display.hedge","Hecke {height} m",{height:m.hoehe}),flaecheText(m));
+ if(m.typ==='palm_baum')return teile(seitentext("ui.display.palm_tree","PALM-Baum {genus}",{genus:m.gattung}),hoehe,m.kronendurchmesser?`Ø ${m.kronendurchmesser} m`:'',m.lai?`LAI ${m.lai}`:'');
+ if(m.typ==='palm_baum_entfernen')return seitentext("ui.display.palm_tree_removed","PALM-Baum entfernt");
+ if(m.typ==='fassadengruen'){const stockwerke={beide:seitentext("ui.display.all_floors","alle Geschosse"),eg:seitentext("ui.display.ground_floor","Erdgeschoss"),og:seitentext("ui.display.upper_floors","Obergeschosse")};
+  return seitentext("ui.display.green_facade","Fassade begrünt {percent} % ({floors})",{percent:Math.round(m.anteil*100),floors:stockwerke[m.geschoss||'beide']})}
+ if(m.typ==='dachgruen')return seitentext("ui.display.green_roof","Dach begrünt {percent} %, {type}",{percent:Math.round(m.anteil*100),type:seitentext(m.art==='intensiv'?'ui.map.cell.intensive':'ui.map.cell.extensive',m.art||'extensiv')});
+ if(m.typ==='gebaeude')return teile(seitentext("ui.display.new_building","Neubau {height} m",{height:m.hoehe}),m.gebaeudetyp&&GTYP[m.gebaeudetyp],flaecheText(m));
+ if(m.typ==='abriss')return teile(seitentext("ui.display.demolition","Abriss, Boden {material}",{material:m.material}),profil,flaecheText(m));
+ if(m.typ==='gebaeude_aendern')return seitentext("ui.display.building_changed","Gebäude geändert: {changes}",{changes:teile(hoehe,m.gebaeudetyp&&GTYP[m.gebaeudetyp],m.wand!=null?seitentext("ui.display.wall","Wand"):'',m.dach!=null?seitentext("ui.display.roof","Dach"):'')});
+ return seitentext("ui.display.tree_removed","Baum entfernt");
 }
 $('szbeschreiben').onclick=async()=>{try{Z=await post('/api/szenario/beschreibung',{standort:Z.standort,szenario:Z.szenario,beschreibung:$('szbeschreibung').value,fokus:$('szfokus').value});zeigen();meldung((globalThis.kcD??String)('Beschreibung gespeichert.'))}catch(e){meldung(e.message,1)}};
 function szenarioTypenAnzeigen(){
@@ -1862,11 +1870,14 @@ function antriebFelder(){
  const r=reiheWahl();
  document.querySelectorAll('.nurideal').forEach(e=>e.style.display=r?'none':'');
  $('reiheinfo').style.display=r?'block':'none';
- if(r){$('reiheinfo').textContent=`Messreihe ${r.name}: ${r.stunden} Stunden, ${r.von.replace('T',' ').slice(0,16)} bis ${r.bis.replace('T',' ').slice(0,16)} (Modellzeit); `+
-   `Station ${r.station||'?'}`+(r.dwd_station?`, DWD-Station ${r.dwd_station}`:'')+`; Strahlung ${r.strahlung}. `+
-   (r.gesamt?'Gesamtreihe: Tag im Kalender wählen; Ausschnitt, Mindestwind und Richtung für PALM legt der Fall fest. ':
-   (r.wind_min!=null?(r.wind_angehoben?`Wind in ${r.wind_angehoben} von ${r.stunden} Stunden auf ${r.wind_min} m/s angehoben (Mindestwind). `:`Wind wie gemessen (Mindestwind ${r.wind_min} m/s, nie unterschritten). `):'')+
-   (r.richtung!=null?`Richtung für PALM fest ${r.richtung}°. `:''))+`Herkunft: ${r.herkunft||'HERKUNFT.md fehlt'}. Der Tag muss in der Reihe liegen.`;
+ if(r){$('reiheinfo').textContent=[
+   seitentext("ui.display.measurement_series","Messreihe {name}: {count} Stunden, {start} bis {end} (Modellzeit). Station {station}, Strahlung {radiation}.",{name:r.name,count:r.stunden,start:r.von.replace('T',' ').slice(0,16),end:r.bis.replace('T',' ').slice(0,16),station:r.station||'?',radiation:r.strahlung}),
+   r.dwd_station?seitentext("ui.display.dwd_station","DWD-Station {station}.",{station:r.dwd_station}):'',
+   r.gesamt?seitentext("ui.display.calendar_day","Tag im Kalender wählen. Der Fall bestimmt Ausschnitt, Mindestwind und Windrichtung für PALM."):'',
+   !r.gesamt&&r.wind_min!=null?(seitentext("ui.display.wind_raised","Mindestwind {speed} m/s. Angepasst in {count} von {total} Stunden.",{speed:r.wind_min,count:r.wind_angehoben||0,total:r.stunden})):'',
+   !r.gesamt&&r.richtung!=null?seitentext("ui.display.palm_direction","Windrichtung für PALM fest auf {angle}°.",{angle:r.richtung}):'',
+   seitentext("ui.display.series_source","Herkunft: {source}. Der Tag muss in der Reihe liegen.",{source:r.herkunft||seitentext("ui.display.source_missing","HERKUNFT.md fehlt")})
+  ].filter(Boolean).join(' ');
   $('tag').min=r.tage[0];$('tag').max=r.tage[r.tage.length-1];if(!r.tage.includes($('tag').value))$('tag').value=r.tage[r.tage.length-1];
   $('kalenderzeigen').style.display='';$('windminzeile').style.display=r.wind_min!=null?'flex':'none';$('windmin').value=r.wind_min??'';windminText();
   if($('kalenderbox').style.display!=='none')kalenderLaden();
@@ -1874,14 +1885,14 @@ function antriebFelder(){
  $('kalenderzeigen').style.display='none';$('kalenderbox').style.display='none';$('windminzeile').style.display='none';
  $('tag').removeAttribute('min');$('tag').removeAttribute('max');
  const a=ANTRIEBE.find(x=>x.name===$('antrieb').value);if(!a)return;
- $('antriebfelder').innerHTML=AFELD.map(([k,t])=>`<label style="font-weight:400">${t} <input id="af_${k}" type="number" step="any" value="${a.werte[k]??''}" style="width:4em"${k==='wasser_t'?' placeholder="Standort" title="Wassertemperatur der Wasserflächen; leer = Standortwert bzw. Messreihe"':''}></label>`).join(' ');
+ $('antriebfelder').innerHTML=AFELD.map(([k,t])=>`<label style="font-weight:400">${besc(seitentext('ui.display.forcing.'+k,t))} <input id="af_${k}" type="number" step="any" value="${a.werte[k]??''}" style="width:4em"${k==='wasser_t'?` placeholder="${besc(seitentext("ui.display.site_default","Standortwert"))}" title="${besc(seitentext("ui.display.water_hint","Wassertemperatur. Leer lassen für Standortwert oder Messreihe."))}"`:''}></label>`).join(' ');
  AFELD.forEach(([k])=>$('af_'+k).oninput=()=>{if($('tagesgangbox').style.display!=='none')tagesgang()});
  if($('tagesgangbox').style.display!=='none')tagesgang();rechenHinweis();parameterHilfe();
 }
 $('antrieb').onchange=antriebFelder;
 // Mindestwind des Falls: nur gesendet, wenn er vom Wert der Reihe abweicht (die Reihe selbst bleibt unverändert)
 function windminWert(){const r=reiheWahl(),v=$('windmin').value;return r&&r.wind_min!=null&&v!==''&&+v!==r.wind_min?+v:null}
-function windminText(){const r=reiheWahl();$('windmintext').textContent=r&&r.wind_min!=null?(windminWert()!==null?`abweichend von der Reihe (${r.wind_min} m/s)`:`wie die Reihe`):''}
+function windminText(){const r=reiheWahl();$('windmintext').textContent=r&&r.wind_min!=null?(windminWert()!==null?seitentext("ui.display.wind_differs","abweichend von der Reihe ({speed} m/s)",{speed:r.wind_min}):seitentext("ui.display.wind_matches","wie die Reihe")):''}
 $('windmin').oninput=windminText;
 // Kalender (wie ENVI-met): Tage nach Herkunft gefärbt, grau = für einen Fall nicht nutzbar (Vortag oder Folgetag fehlt)
 const KFARBE={TRY:'#c9c43a',Station:'#57b85a',Messung:'#57b85a',CSV:'#57b85a',ERA5:'#a9a6e8'};
@@ -1890,11 +1901,11 @@ async function kalenderLaden(){const r=reiheWahl();if(!r)return;
  try{KAL=await api(`/api/messreihe/kalender?id=${encodeURIComponent(r.id)}`)}catch(e){$('kalender').textContent=e.message;return}kalenderZeichnen()}
 function kalenderZeichnen(){if(!KAL)return;const monate={},gew=$('tag').value;
  KAL.tage.forEach(d=>(monate[d.tag.slice(0,7)]=monate[d.tag.slice(0,7)]||[]).push(d));
- const MN=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+ const monat=new Intl.DateTimeFormat(globalThis.KCSprache?.sprache()||'de',{month:'long',year:'numeric'});
  $('kalender').innerHTML=Object.entries(monate).map(([m,ds])=>{const erst=new Date(m+'-01T12:00:00').getDay(),leer=(erst+6)%7;
-  return `<div><b>${MN[+m.slice(5)-1]} ${m.slice(0,4)}</b><div class="monat">`+'<span class="aus"></span>'.repeat(leer)+ds.map(d=>{
+  return `<div><b>${monat.format(new Date(m+'-01T12:00:00'))}</b><div class="monat">`+'<span class="aus"></span>'.repeat(leer)+ds.map(d=>{
    const f=d.nutzbar?(KFARBE[d.quelle.split('/')[0]]||'#57b85a'):'#cfd6d8';
-   return `<span data-tag="${d.tag}" class="${d.nutzbar?'':'aus'}${d.tag===gew?' gewaehlt':''}${d.t_max>=30?' heiss':''}" style="background:${f}" title="${d.tag}: ${d.quelle}, ${d.stunden} h, Tmax ${d.t_max??'–'} °C, Wind ${d.wind} m/s${d.nutzbar?'':' – nicht nutzbar (Vortag oder Folgetag fehlt)'}">${+d.tag.slice(8)}</span>`}).join('')+'</div></div>'}).join('');
+   return `<span data-tag="${d.tag}" class="${d.nutzbar?'':'aus'}${d.tag===gew?' gewaehlt':''}${d.t_max>=30?' heiss':''}" style="background:${f}" title="${d.tag}: ${d.quelle}, ${d.stunden} h, Tmax ${d.t_max??'–'} °C, Wind ${d.wind} m/s${d.nutzbar?'':seitentext("ui.display.missing_neighbour_day"," – nicht nutzbar (Vortag oder Folgetag fehlt)")}">${+d.tag.slice(8)}</span>`}).join('')+'</div></div>'}).join('');
  const arten=[...new Set(KAL.tage.map(d=>d.quelle))];
  $('kalenderlegende').innerHTML=arten.map(a=>`<span><i style="background:${KFARBE[a.split('/')[0]]||'#57b85a'}"></i>${a}</span>`).join('')+`<span><i style="background:#cfd6d8"></i>${besc(seitentext("ui.weather.day_unusable","nicht nutzbar"))}</span><span style="color:#8a1c14;font-weight:700">${besc(seitentext("ui.weather.hot_day_legend","fett rot: Tmax ≥ 30 °C"))}</span>`;
  $('kalender').querySelectorAll('span[data-tag]:not(.aus)').forEach(e=>e.onclick=()=>{$('tag').value=e.dataset.tag;$('tag').dispatchEvent(new Event('change'));kalenderZeichnen();rechenHinweis()})}
@@ -2024,7 +2035,7 @@ addEventListener('resize',()=>{clearTimeout(felderSetzen.t);felderSetzen.t=setTi
 })();
 
 // ---------- Rechnen ----------
-function pufferText(){const f=+$('puffer').value,h=Z?Z.h_max_alle_szenarien:0;$('puffertext').textContent=`${f} · h_max`+(h?`: luv ${(f*h).toFixed(0)} m, lee ${(2*f*h).toFixed(0)} m, seitlich ${(f*h/2).toFixed(0)} m`:'')}
+function pufferText(){const f=+$('puffer').value,h=Z?Z.h_max_alle_szenarien:0;$('puffertext').textContent=`${f} · h_max`+(h?seitentext("ui.display.buffer_sides",": luv {upwind} m, lee {downwind} m, seitlich {sides} m",{upwind:(f*h).toFixed(0),downwind:(2*f*h).toFixed(0),sides:(f*h/2).toFixed(0)}):'')}
 $('puffer').oninput=pufferText;
 function fallEinstellungen(){return KCProfil.einstellungen({standort:Z.standort,szenario:Z.szenario,stufe:1,puffer:+$('puffer').value,transpiration:$('transpiration').checked,kontext:+$('kontext').value,von:+$('von').value,bis:+$('bis').value,tag:$('tag').value,
  modus:$('modus').value,...(reiheWahl()?{antrieb:null,antrieb_reihe:reiheWahl().id,wind_min:windminWert()}:{antrieb:$('antrieb').value,antrieb_reihe:null,wind_min:null}),winddamp:$('winddamp').checked,baeume_weglassen:$('weglassen').checked,sonne_ab:$('sonnefenster').checked?+$('sonneab').value:null})}
@@ -2113,7 +2124,7 @@ async function fallFormularOeffnen(vorlage=null,lernpfad=false,experte=false,sta
     werkzeugErlaubt:art=>erreichbar&&!vorschau&&KCProfil.werkzeug(art)&&(art!=='rechteck'||lernpfadRasen()),
     kartenAktion:(art,paar)=>{
      if(!erreichbar)throw Error(KCLernpfade.message('project_unavailable','Das Lernprojekt ist nicht verfügbar.'));
-     if(vorschau&&!['ansehen','vergleichen','messen'].includes(art))throw Error('The preview is read only.');
+     if(vorschau&&!['ansehen','vergleichen','messen'].includes(art))throw Error(seitentext("ui.display.preview_read_only","Kartenänderungen sind in der Admin-Vorschau ausgeschaltet."));
      return fallKartenAktion(art,{...paar,gebunden:true});
     }},KCLernpfade.dialog(kurs.inhalt));
   }
@@ -2123,7 +2134,7 @@ async function fallFormularOeffnen(vorlage=null,lernpfad=false,experte=false,sta
  if(expertenrezept&&!palmExperteAktiv()){
   meldung(seitentext('ui.palm.enable_advanced','Aktiviere oben das Häkchen „PALM-Expertenmodus (experimentell)“, um dieses Rezept zu bearbeiten.'),1);return;
  }
- await KCFallformular.oeffnen({api,post,lernpfad,startschritt,fallPlanenErlaubt,experte:experte||expertenrezept,erweitert:palmExperteAktiv,modell:Z,modellAktuell:()=>Z,werte:fallEinstellungen(),aktuell:()=>({standort:Z.standort,szenario:Z.szenario}),vergleichsfaelle:()=>mitAusgabeListe().filter(f=>f.modus==='oberflaeche'&&f.status.zustand==='fertig'),vorlage,antriebe:ANTRIEBE,messreihen:REIHEN,profil,vorschau,ablauf:fallAblauf,ablaufSetzen:fallAblaufSetzen,kartenAktion:(art,auswahl)=>{if(vorschau&&!['ansehen','vergleichen','messen'].includes(art))throw Error('Kartenänderungen sind in der Admin-Vorschau ausgeschaltet.');return fallKartenAktion(art,{...auswahl,lernmodus:!!profil?.profil.darstellung.assistent?.lernmodus})},werkzeugErlaubt:w=>!vorschau&&KCProfil.werkzeug(w)&&(w!=='rechteck'||lernpfadRasen()),...laufKennzeichnung(),
+ await KCFallformular.oeffnen({api,post,lernpfad,startschritt,fallPlanenErlaubt,experte:experte||expertenrezept,erweitert:palmExperteAktiv,modell:Z,modellAktuell:()=>Z,werte:fallEinstellungen(),aktuell:()=>({standort:Z.standort,szenario:Z.szenario}),vergleichsfaelle:()=>mitAusgabeListe().filter(f=>f.modus==='oberflaeche'&&f.status.zustand==='fertig'),vorlage,antriebe:ANTRIEBE,messreihen:REIHEN,profil,vorschau,ablauf:fallAblauf,ablaufSetzen:fallAblaufSetzen,kartenAktion:(art,auswahl)=>{if(vorschau&&!['ansehen','vergleichen','messen'].includes(art))throw Error(seitentext("ui.display.preview_read_only","Kartenänderungen sind in der Admin-Vorschau ausgeschaltet."));return fallKartenAktion(art,{...auswahl,lernmodus:!!profil?.profil.darstellung.assistent?.lernmodus})},werkzeugErlaubt:w=>!vorschau&&KCProfil.werkzeug(w)&&(w!=='rechteck'||lernpfadRasen()),...laufKennzeichnung(),
  gespeichert:async d=>{await rezepteLaden(d.fall);rezeptAnzeigen(d);meldung((globalThis.kcD??String)('Fallrezept gespeichert. Du kannst es prüfen oder mit diesem Rezept bauen und starten.'))}})}catch(e){meldung(e.message,1)}}
 $('lernpfadstart').onclick=()=>fallFormularOeffnen(null,true);
 $('schulhoflernpfad').onclick=async()=>{
@@ -2191,7 +2202,7 @@ async function modellHerunterladen(art,b){const d=rezeptPlan;if(!d||rezeptProjek
  if(!r.ok){const e=await r.json();throw Error(e.detail)}
  const url=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=url;a.download=`${d.fall}_${art}.${art==='gpkg'?'gpkg':'nc'}`;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
  meldung(art==='gpkg'?seitentext("ui.recipe.export_gpkg_ready","GeoPackage heruntergeladen. Modellzellen, Domain, Bäume und Materialtabellen in QGIS öffnen."):seitentext("ui.recipe.export_netcdf_ready","NetCDF heruntergeladen."));
- }catch(e){meldung((globalThis.kcD??String)('Modellexport: ')+e.message,1)}finally{b.disabled=!rezeptPlan||!rezeptPlan.gebaut}}
+ }catch(e){meldung(seitentext("ui.display.message.model_export","Modellexport: {value}",{value:e.message}),1)}finally{b.disabled=!rezeptPlan||!rezeptPlan.gebaut}}
 ['gpkg','domain','netcdf'].forEach(art=>$('modell'+art).onclick=()=>modellHerunterladen(art,$('modell'+art)));
 async function rechne(nurBauen){if(!rezeptPlan||rezeptPlan.gebaut||rezeptPlan.rezept.notizen?.batch||rezeptProjekt!==Z.standort||rezeptBeschaeftigt)return;
  const plan=rezeptPlan;rezeptBeschaeftigt=true;rezeptAnzeigen(plan);meldung(seitentext("ui.recipe.build_in_progress","Baue Eingaben aus {run} …",{run:plan.fall}));
@@ -2292,7 +2303,7 @@ function falltabelleZeigen(){
  $('faelle').querySelectorAll('[data-log]').forEach(b=>b.onclick=()=>{logFall=b.dataset.log;simulationSeite('s_protokoll')});
  $('faelle').querySelectorAll('[data-grund]').forEach(b=>b.onclick=async()=>{try{const text=faelle.find(f=>f.fall===b.dataset.grund)?.status.message?.text;if(text){meldung(text,1);return}
   const d=await api(`/api/lauf/log?fall=${b.dataset.grund}&datei=palmrun.log&zeilen=400`);
-  const z=d.zeilen.filter(l=>/error|Error|ERROR|exception|SIGFPE|\.f90:\d+|crashed/.test(l)).slice(0,12);meldung(`${b.dataset.grund} abgebrochen:\n`+(z.join('\n')||d.zeilen.slice(-8).join('\n')),1)}catch(e){meldung(e.message,1)}});
+  const z=d.zeilen.filter(l=>/error|Error|ERROR|exception|SIGFPE|\.f90:\d+|crashed/.test(l)).slice(0,12);meldung(seitentext("ui.display.run_aborted","{run} abgebrochen:",{run:b.dataset.grund})+'\n'+(z.join('\n')||d.zeilen.slice(-8).join('\n')),1)}catch(e){meldung(e.message,1)}});
  $('faelle').querySelectorAll('[data-profil]').forEach(b=>b.onclick=()=>profileLaden(b.dataset.profil));
  $('faelle').querySelectorAll('[data-notiz]').forEach(b=>b.onclick=()=>notizZeigen(b.dataset.notiz));
 }
@@ -2320,11 +2331,11 @@ async function faelleAktualisieren(sid){
  fallWegeEinrichten();
  rezeptAuswahlAktualisieren();
  if(rezeptProjekt!==sid)rezeptAnzeigen(null);
- try{await rezepteLaden()}catch(e){meldung((globalThis.kcD??String)('Fallrezepte nicht geladen: ')+e.message,1)}
- let neu;try{neu=await api(sprachPfad('/api/faelle',{standort:sid}))}catch(e){if(Z.standort===sid)meldung((globalThis.kcD??String)('Laufstatus nicht aktualisiert: ')+e.message,1);return}
+ try{await rezepteLaden()}catch(e){meldung(seitentext("ui.display.message.recipe_load","Fallrezepte nicht geladen: {value}",{value:e.message}),1)}
+ let neu;try{neu=await api(sprachPfad('/api/faelle',{standort:sid}))}catch(e){if(Z.standort===sid)meldung(seitentext("ui.display.message.run_update","Laufstatus nicht aktualisiert: {value}",{value:e.message}),1);return}
  // Expliziter Ergebnislink darf auch einen erlaubten historischen Test ohne Projekt öffnen.
  const wunsch=verlinkterFall;if(wunsch&&!neu.some(f=>f.fall===wunsch)){
-  try{const bestand=await api(sprachPfad('/api/faelle')),f=bestand.find(f=>f.fall===wunsch);if(f)neu.push(f)}catch(e){meldung((globalThis.kcD??String)('Verlinkter Ergebnisstand nicht erreichbar: ')+e.message,1)}
+  try{const bestand=await api(sprachPfad('/api/faelle')),f=bestand.find(f=>f.fall===wunsch);if(f)neu.push(f)}catch(e){meldung(seitentext("ui.display.message.linked_result","Verlinkter Ergebnisstand nicht erreichbar: {value}",{value:e.message}),1)}
  }
  if(Z.standort!==sid)return;const vorher=faelle;faelle=neu;
  try{belegt=(await api('/api/belegt')).laeufe}catch(e){belegt=[]}
@@ -2336,7 +2347,7 @@ async function faelleAktualisieren(sid){
  // Laufende und gerade beendete Fälle beim nächsten aktiven Wechsel frisch lesen.
  // Die angezeigte Zeitachse wird bei reinen Statusabfragen unten separat erneuert.
  for(const f of faelle)if((f.status.zustand==='laeuft'||vorher.some(v=>v.fall===f.fall&&v.status.zustand==='laeuft'))&&(faelleMitErgebnissen||f.fall!==alt))delete metaCache[f.fall];
- const opt=f=>`<option value="${besc(f.fall)}">${besc(f.titel||f.szenario_name||'Lauf')} [${besc(f.fall)}]</option>`;
+ const opt=f=>`<option value="${besc(f.fall)}">${besc(f.titel||f.szenario_name||seitentext("ui.display.run","Lauf"))} [${besc(f.fall)}]</option>`;
  $('efall').innerHTML=mitAusgabe.length?mitAusgabe.map(opt).join(''):`<option value="">${besc(seitentext('ui.runs.no_finished','noch keine fertige Simulation'))}</option>`;
  if(alt&&mitAusgabe.some(f=>f.fall===alt))$('efall').value=alt;
  if(logFall&&faelle.some(f=>f.fall===logFall&&f.status.zustand==='laeuft'))logLaden();
@@ -2345,7 +2356,7 @@ async function faelleAktualisieren(sid){
   const fall=$('efall').value,waechst=[...vorher,...faelle].some(f=>f.fall===fall&&f.status.zustand==='laeuft');
   try{const m=waechst||!metaCache[fall]?await meta(fall,true):metaCache[fall];
    if(Z.standort===sid&&$('efall').value===fall){zeitAchseSetzen(m,false,true);vgListen(m);svListen(m)}
-  }catch(e){meldung((globalThis.kcD??String)('Ausgabezeitpunkte nicht aktualisiert: ')+e.message,1)}
+  }catch(e){meldung(seitentext("ui.display.message.output_times","Ausgabezeitpunkte nicht aktualisiert: {value}",{value:e.message}),1)}
  }
  if(faelleMitErgebnissen){
   if(mitAusgabe.length)await ergebnisseLaden(false);else{ergebnisLeer(seitentext('ui.results.no_output','Noch keine Ergebnisse. Unter „Simulation planen“ einen Lauf starten.'));hashSchreiben()}
@@ -2403,7 +2414,7 @@ async function batchZeigen(name){clearTimeout(batchUhr);
  $('bdinfo').textContent=` · ${batchStatus(d)} · `+Object.entries(d.zaehler).map(([k,v])=>`${v} ${seitentext('ui.runs.state.'+k,ZUSTAND[k]||k)}`).join(', ');
  $('bdstart').disabled=d.laeuft||d.eintraege.some(e=>e.status.zustand!=='geplant');
  $('bdweg').disabled=d.laeuft;
- $('bdfaelle').innerHTML=`<tr><th>#</th><th>${besc(seitentext('ui.results.control_scenario','Szenario'))}</th><th>${besc(seitentext('ui.batch.settings','Einstellungen'))}</th><th>Status</th></tr>`+d.eintraege.map(e=>{const st=e.status,fs=st.fortschritt;
+ $('bdfaelle').innerHTML=`<tr><th>#</th><th>${besc(seitentext('ui.results.control_scenario','Szenario'))}</th><th>${besc(seitentext('ui.batch.settings','Einstellungen'))}</th><th>${besc(seitentext("ui.display.status","Status"))}</th></tr>`+d.eintraege.map(e=>{const st=e.status,fs=st.fortschritt;
   const t=st.zustand==='laeuft'&&fs?laufText(fs):st.zustand==='laeuft'?seitentext("ui.batch.building","wird gebaut / pmeteo"):seitentext('ui.runs.state.'+st.zustand,ZUSTAND[st.zustand]||st.zustand);
   const hinweis=laufStatusHinweis(st),bau=hinweis?`<div style="white-space:pre-line">${besc(hinweis)}</div>`:'';
   return `<tr><td>${e.nr}</td><td><b>${besc(e.szenario)}</b><br><span class="hint">${besc(e.fall)}</span></td><td class="hint">${besc(einstText({einstellungen:{antrieb:e.profil,...e.einstellungen}}))}</td><td class="${st.zustand==='abgebrochen'?'fehler':''}">${besc(t)}${bau}</td></tr>`}).join('');
@@ -2425,10 +2436,10 @@ async function profileLaden(fall){try{profil=await api(sprachPfad('/api/fall/pro
  $('profilstunde').innerHTML=profil.stunden.map((h,i)=>`<option value="${i}">${besc(anzeigeUhr(h))}</option>`).join('');$('profilhinweis').textContent=profil.hinweis;profilZeigen()}catch(e){meldung(e.message,1)}}
 function profilZeigen(){if(!profil)return;const i=+$('profilstunde').value,z=profil.z_m,art=$('profilart').value;
  $('profilgrafik').style.display=art==='grafik'?'block':'none';$('profiltabelle').style.display=art==='tabelle'?'block':'none';
- if(art==='tabelle'){$('profiltabelle').innerHTML='<table><tr><th>z m</th><th>Θ °C</th><th>q g/kg</th><th>Wind m/s</th></tr>'+z.map((zz,k)=>`<tr><td>${zz}</td><td>${profil.theta_c[i][k]}</td><td>${profil.q_gkg[i][k]}</td><td>${profil.wind[i][k]}</td></tr>`).join('')+
+ if(art==='tabelle'){$('profiltabelle').innerHTML='<table><tr><th>z m</th><th>Θ °C</th><th>q g/kg</th><th>${besc(seitentext("ui.display.wind_ms","Wind m/s"))}</th></tr>'+z.map((zz,k)=>`<tr><td>${zz}</td><td>${profil.theta_c[i][k]}</td><td>${profil.q_gkg[i][k]}</td><td>${profil.wind[i][k]}</td></tr>`).join('')+
   `</table><div class="hint">${besc(seitentext("ui.runs.profile_ground","Boden: T {temperature} °C, rH {humidity} %, Mischungsschicht {layer} m",{temperature:profil.t2m_c[i],humidity:profil.rh[i],layer:profil.zi_m[i]}))}</div>`;return}
  const c=$('profilgrafik'),g=c.getContext('2d'),W=c.width,H=c.height,O=10,U=24,B=(W-20)/3;g.clearRect(0,0,W,H);const zmax=Math.max(...z);
- [['Θ °C',profil.theta_c[i],'#c0392b'],['q g/kg',profil.q_gkg[i],'#2e6fb5'],['Wind m/s',profil.wind[i],'#1f7a4d']].forEach(([t,w,f],n)=>{
+ [['Θ °C',profil.theta_c[i],'#c0392b'],['q g/kg',profil.q_gkg[i],'#2e6fb5'],[seitentext("ui.display.wind_ms","Wind m/s"),profil.wind[i],'#1f7a4d']].forEach(([t,w,f],n)=>{
   const x0=10+n*B,lo=Math.min(...w),hi=Math.max(...w),sp=(hi-lo)||1;g.strokeStyle='#ccd6d8';g.strokeRect(x0,O,B-10,H-O-U);
   g.beginPath();w.forEach((v,k)=>{const x=x0+(B-10)*((v-lo)/sp*0.9+0.05),y=O+(H-O-U)*(1-z[k]/zmax);k?g.lineTo(x,y):g.moveTo(x,y)});g.strokeStyle=f;g.lineWidth=2;g.stroke();
   g.fillStyle='#50666b';g.font='13px system-ui';g.fillText(`${t}: ${lo.toFixed(1)}–${hi.toFixed(1)}`,x0+2,H-8)});
@@ -2447,7 +2458,7 @@ async function logLaden(){if(!logFall)return;
   $('logtext').textContent=d.vorhanden?d.zeilen.join('\n'):seitentext('ui.runs.log_unavailable','(noch nicht vorhanden)');$('logtext').scrollTop=1e9}catch(e){meldung(e.message,1)}}
 async function logEditor(){if(!logFall){meldung((globalThis.kcD??String)('Erst einen Fall wählen („Log“ in der Tabelle).'),1);return}
  if(!AMSERVER||KCProfil.aktuell()?.konto){location.href=`/api/lauf/log/datei?fall=${encodeURIComponent(logFall)}&datei=${$('logdatei').value}`;return}
- try{const d=await post('/api/lauf/log/oeffnen',{fall:logFall,datei:$('logdatei').value});meldung((globalThis.kcD??String)('Im Editor geöffnet: ')+d.geoeffnet)}catch(e){meldung(e.message,1)}}
+ try{const d=await post('/api/lauf/log/oeffnen',{fall:logFall,datei:$('logdatei').value});meldung(seitentext("ui.display.message.editor","Im Editor geöffnet: {value}",{value:d.geoeffnet}))}catch(e){meldung(e.message,1)}}
 const AMSERVER=['localhost','127.0.0.1','[::1]'].includes(location.hostname);   // sonst Client-Server im LAN
 function logBeschriften(){
  const lokal=AMSERVER&&!KCProfil.aktuell()?.konto;
@@ -2458,6 +2469,7 @@ function logBeschriften(){
   :seitentext('ui.runs.log_double_click_download','Doppelklick: herunterladen');
  if(!logFall)$('logtext').textContent=seitentext('ui.runs.log_select','Fall unter „Simulation“ → „Log“ wählen.');
 }
+document.addEventListener('kc-sprache',logBeschriften);
 $('logdatei').onchange=logLaden;$('logneu').onclick=logLaden;$('logeditor').onclick=logEditor;$('logtext').ondblclick=logEditor;
 async function protokollLaden(){if(!Z)return;
  try{const p=await api(`/api/protokoll?n=80&standort=${Z.standort}`);
@@ -2765,7 +2777,7 @@ function tabelleBauen(x,y){const zeilen=[],modell=seitentext('ui.results.values_
  if(Z){const [fx,fy]=weltZuLinks(x,y),i=Math.floor(fy*Z.zeilen),j=Math.floor(fx*Z.spalten);
   const p=i>=0&&j>=0&&i<Z.zeilen&&j<Z.spalten?eingabeProbe({i,j}):null;
   if(p){p.werte.forEach(w=>zeilen.push([modell,w.name,w.wert,w.einheit||'']));
-   kopf.push(`${Z.standort} · ${Z.szenario}`,`Ost ${tabelleZahl(x)} · Nord ${tabelleZahl(y)}`)}}
+   kopf.push(`${Z.standort} · ${Z.szenario}`,seitentext("ui.display.projected_position","Ost {east} · Nord {north}",{east:tabelleZahl(x),north:tabelleZahl(y)}))}}
  let zeit='';
  for(const e of tabellenFelder()){const r=e.raumbezug;if(!r?.dx_m)continue;const b={r,ny:e.feld.length,nx:e.feld[0].length},[fx,fy]=weltZuGross(x,y,b);
   const i=Math.floor(fy*b.ny),j=Math.floor(fx*b.nx);if(i<0||j<0||i>=b.ny||j>=b.nx)continue;
@@ -2774,7 +2786,7 @@ function tabelleBauen(x,y){const zeilen=[],modell=seitentext('ui.results.values_
   if(!zeit&&e.zeit_s!=null&&e.fall)zeit=`${e.fall} · ${uhr(nullzeit(e.fall)+e.zeit_s/3600)}`}
  if(zeit)kopf.push(zeit);return {zeilen,kopf:kopf.join(' · ')}}
 function tabelleZeigen(x,y){const {zeilen,kopf}=tabelleBauen(x,y);tabelleZeilen=zeilen;tabelleKopf=kopf;$('wertekopf').textContent=kopf;
- let alt=null;const s=[`<tr><th>${besc(seitentext('ui.results.values_column_quantity','Größe'))}</th><th>${besc(seitentext('ui.results.values_column_value','Wert'))}</th><th>${besc(seitentext('ui.results.values_column_unit','Einheit'))}</th></tr>`];
+ let alt=null;const s=[`<tr><th>${besc(seitentext('ui.results.values_column_quantity',seitentext("ui.display.quantity","Größe")))}</th><th>${besc(seitentext('ui.results.values_column_value','Wert'))}</th><th>${besc(seitentext('ui.results.values_column_unit','Einheit'))}</th></tr>`];
  for(const [abschnitt,name,wert,einheit] of zeilen){if(abschnitt!==alt){s.push(`<tr class="abschnitt"><th colspan="3">${besc(abschnitt)}</th></tr>`);alt=abschnitt}
   s.push(`<tr><td>${besc(name)}</td><td class="zahl">${besc(tabelleZahl(wert))}</td><td>${besc(einheit)}</td></tr>`)}
  $('wertetabelle').innerHTML=zeilen.length?s.join(''):''}
@@ -2821,7 +2833,7 @@ $('rechtsstandard').onclick=()=>{try{localStorage.removeItem('kc_rechts_reihenfo
  const setzen=v=>{document.body.classList.toggle('ohne-hilfe',!v);$('hilfeknoepfe').checked=v;try{localStorage.setItem('kc_hilfeknoepfe',v?'an':'aus')}catch(e){}};
  setzen(an);$('hilfeknoepfe').onchange=()=>setzen($('hilfeknoepfe').checked)})();
 $('wertekopieren').onclick=()=>{if(!tabelleZeilen.length)return;
- const tsv=[tabelleKopf,[seitentext('ui.results.values_column_section','Abschnitt'),seitentext('ui.results.values_column_quantity','Größe'),seitentext('ui.results.values_column_value','Wert'),seitentext('ui.results.values_column_unit','Einheit')].join('\t'),...tabelleZeilen.map(([a,n,w,e])=>[a,n,Number.isFinite(w)?w:(w??''),e].join('\t'))].join('\n');
+ const tsv=[tabelleKopf,[seitentext('ui.results.values_column_section','Abschnitt'),seitentext('ui.results.values_column_quantity',seitentext("ui.display.quantity","Größe")),seitentext('ui.results.values_column_value','Wert'),seitentext('ui.results.values_column_unit','Einheit')].join('\t'),...tabelleZeilen.map(([a,n,w,e])=>[a,n,Number.isFinite(w)?w:(w??''),e].join('\t'))].join('\n');
  navigator.clipboard?.writeText(tsv).then(()=>meldung(seitentext('ui.results.values_copied','Tabelle kopiert.')),()=>{})};
 function grossOeffnen(g){const m=metaCache[$('efall').value];if(!m||!g)return;$('grossdetails').open=true;
  grossAuswahlSetzen(m,g);$('grosskartenpanel').scrollIntoView({block:'nearest',behavior:'smooth'})}
@@ -2829,13 +2841,13 @@ $('grossgroesse').onchange=grossLaden;$('grossdetails').ontoggle=()=>{if($('gros
 globalThis.KCGrossOeffnen=grossOeffnen;   // Knopf „Groß“ an den kleinen Karten (kartenfenster.js)
 function kartenProbe(e,q,zusatz={}){if(!q||!e?.feld?.length)return null;
  const ny=e.feld.length,nx=e.feld[0].length,f=faelle.find(f=>f.fall===e.fall)||{},dx=e.raumbezug?.dx_m||f.dx_m||Z?.zelle_m;
- const position=dx?{X:(q.j+.5)*dx,Y:(ny-q.i-.5)*dx}:{},titel=e.titel||e.g||e.groesse||'Kartenwert';
+ const position=dx?{X:(q.j+.5)*dx,Y:(ny-q.i-.5)*dx}:{},titel=e.titel||e.g||e.groesse||seitentext("ui.display.map_value","Kartenwert");
  const einheit=e.einheit||(istRohausgabe(e.g||e.groesse||'')?roheinheit(e):(katalogEintrag(e.g||e.groesse)||{}).einheit)||(titel.match(/\(([^()]*)\)/)||[])[1]||'';
  const diff=zusatz.differenz??(diffAn()&&!!e.differenz),u=diff&&einheit==='°C'?'K':einheit;
- const werte=[{name:diff?'Unterschied':titel,wert:(diff?e.differenz:e.feld)?.[q.i]?.[q.j],einheit:u}];
- if(diff){werte.push({name:'Simulation '+(e.fall||''),wert:e.feld[q.i]?.[q.j],einheit});if(e.vergleich_feld)werte.push({name:'Vergleich '+(e.vergleich||''),wert:e.vergleich_feld[q.i]?.[q.j],einheit})}
- return KCKartenwerte.projiziert({titel,position,bezug:'Zellmitte · X/Y entlang der Modellachsen, Ursprung Südwest',
-  kontext:[e.fall?'Fall '+e.fall:'',e.zeit_s!=null&&e.fall?uhr(nullzeit(e.fall)+e.zeit_s/3600)+' Uhr':'',diff?'Simulation − Vergleich':'',e.kontext,zusatz.kontext].filter(Boolean).join(' · '),werte},e.raumbezug);
+ const werte=[{name:diff?seitentext("ui.display.difference","Unterschied"):titel,wert:(diff?e.differenz:e.feld)?.[q.i]?.[q.j],einheit:u}];
+ if(diff){werte.push({name:seitentext("ui.display.simulation_run","Simulation {run}",{run:e.fall||''}),wert:e.feld[q.i]?.[q.j],einheit});if(e.vergleich_feld)werte.push({name:seitentext("ui.display.comparison_run","Vergleich {run}",{run:e.vergleich||''}),wert:e.vergleich_feld[q.i]?.[q.j],einheit})}
+ return KCKartenwerte.projiziert({titel,position,bezug:seitentext("ui.display.cell_reference","Zellmitte · X/Y entlang der Modellachsen, Ursprung Südwest"),
+  kontext:[e.fall?seitentext("ui.display.case_name","Fall {case}",{case:e.fall}):'',e.zeit_s!=null&&e.fall?seitentext("ui.display.clock","{time} Uhr",{time:uhr(nullzeit(e.fall)+e.zeit_s/3600)}):'',diff?seitentext("ui.display.simulation_minus_comparison","Simulation − Vergleich"):'',e.kontext,zusatz.kontext].filter(Boolean).join(' · '),werte},e.raumbezug);
 }
 function kartenWerte(c,e,zeile=null,zusatz={}){KCKartenwerte.binden(c,ev=>{const d=typeof e==='function'?e():e;
  return d?.feld?.length?kartenProbe(d,KCKartenwerte.raster(ev,c,d.feld.length,d.feld[0].length),zusatz):null},zeile,meldung)}
@@ -2864,7 +2876,7 @@ async function reiheLaden(){const fall=$('efall').value,g=$('mpgroesse').value;
   $('mphinweis').textContent=(globalThis.kcD??String)('lade Bodentemperatur …');
   try{const d=await post('/api/ergebnis/tiefe',{fall,ort:messpunkte[0]});let dv=null;if(v){try{dv=await post('/api/ergebnis/tiefe',{fall:v,ort:messpunkte[0]})}catch(e){}}
    reihe={tiefe:d,tiefeVergleich:dv};reiheSchluessel=schl;
-   $('mphinweis').textContent=`Bodentemperatur unter ${messpunkte[0].name} (°C), Tiefe nach unten (Wurzelmaßstab, oben dicht). Jede Linie eine Ausgabezeit, früh blau bis spät rot; schwarz die Uhrzeit des Zeitreglers`+(dv?', gestrichelt der Vergleich zur selben Uhrzeit':'')+'. Nur Flächen mit Boden oder Belag (nicht Dächer, Wände, Wasser).'}
+   $('mphinweis').textContent=seitentext("ui.display.soil_temperature","Bodentemperatur unter {point} (°C). Die Tiefenskala folgt der Quadratwurzel. Blau bis rot zeigt die Ausgabezeiten, Schwarz die gewählte Uhrzeit. {comparison}Gilt für Boden und Beläge.",{point:messpunkte[0].name,comparison:dv?seitentext("ui.display.soil_comparison","Gestrichelt ist der Vergleich zur selben Uhrzeit. "):''})}
   catch(e){reihe=null;reiheSchluessel='';$('mphinweis').textContent=e.message}
   reiheZeichnen();return}
  if(g==='bilanz'){const schl=JSON.stringify([fall,'bilanz',messpunkte[0],(metaCache[fall]||{}).zeiten]);if(schl===reiheSchluessel&&reihe){reiheZeichnen();return}
@@ -2884,8 +2896,8 @@ async function reiheLaden(){const fall=$('efall').value,g=$('mpgroesse').value;
  reiheZeichnen()}
 function reiheSerien(){if(!reihe||reihe.tiefe)return[];if(reihe.bilanz)return reihe.bilanz;const S=reihe.simulation,V=reihe.vergleich,aus=[];
  messpunkte.forEach((o,n)=>{const f=MPFARBE[n%MPFARBE.length];
-  if(mpDiff()&&reihe.differenz)aus.push({name:o.name+' Unterschied',f,x:S.ortszeit,y:reihe.differenz[n]});
-  else{aus.push({name:o.name,f,x:S.ortszeit,y:S.werte[n]});if(V)aus.push({name:o.name+' Vergleich',f,x:V.ortszeit,y:V.werte[n],strich:true})}});return aus}
+  if(mpDiff()&&reihe.differenz)aus.push({name:seitentext("ui.display.series_difference","{point} Unterschied",{point:o.name}),f,x:S.ortszeit,y:reihe.differenz[n]});
+  else{aus.push({name:o.name,f,x:S.ortszeit,y:S.werte[n]});if(V)aus.push({name:seitentext("ui.display.series_comparison","{point} Vergleich",{point:o.name}),f,x:V.ortszeit,y:V.werte[n],strich:true})}});return aus}
 function wertBei(s,h){if(h===null||!s.x.length)return null;let b=0;s.x.forEach((x,i)=>{if(Math.abs(x-h)<Math.abs(s.x[b]-h))b=i});return Math.abs(s.x[b]-h)<=0.26?s.y[b]:null}
 const MP_GRAFIK={breite:900,hoehe:230};
 let ganglinienZeitfeld=null;
@@ -2905,7 +2917,7 @@ function reiheZeichnen(){
  c.style.display=art==='grafik'?'block':'none';$('mptabelle').style.display=art==='tabelle'?'block':'none';
  ganglinienZeitfeld=null;c.classList.remove('zeitwaehler');$('mpzeithilfe').hidden=true;
  const {breite:W,hoehe:H}=MP_GRAFIK,L=48,R=24,O=24,U=28,g=ganglinienKontext(c);g.clearRect(0,0,W,H);
- const S=reiheSerien(),h=ortszeitJetzt(),m=metaCache[$('efall').value],titel=$('mpgroesse').value==='bilanz'?'Energiebilanz der Oberfläche (W/m²) – '+(messpunkte[0]||{}).name:(m&&m.groessen[$('mpgroesse').value]||'');
+ const S=reiheSerien(),h=ortszeitJetzt(),m=metaCache[$('efall').value],titel=$('mpgroesse').value==='bilanz'?seitentext("ui.display.energy_title","Energiebilanz der Oberfläche (W/m²) – {point}",{point:messpunkte[0]?.name||''}):(m&&m.groessen[$('mpgroesse').value]||'');
  $('mpliste').innerHTML=messpunkte.map((o,n)=>{const s=S.filter(x=>x.name.startsWith(o.name+' ')||x.name===o.name)[0],w=s?wertBei(s,h):null;
   return `<span><i style="background:${MPFARBE[n%MPFARBE.length]}"></i><b>${o.name}</b>${'i0' in o?' ('+besc(seitentext("ui.measurement.area","Fläche"))+')':''}: ${w===null?'–':w}<button data-mpweg="${n}" title="${besc(seitentext("ui.measurement.remove","Messpunkt entfernen"))}">×</button></span>`}).join('')||`<span class="hint">${besc(seitentext("ui.measurement.no_points","noch keine Messpunkte"))}</span>`;
  $('mpliste').querySelectorAll('[data-mpweg]').forEach(b=>b.onclick=()=>{messpunkte.splice(+b.dataset.mpweg,1);mpSpeichern();alleNeu();reiheLaden()});
@@ -2928,7 +2940,7 @@ function reiheZeichnen(){
   s.x.forEach((x,i)=>{const v=s.y[i];if(v===null){auf=false;return}auf?g.lineTo(X(x),Y(v)):g.moveTo(X(x),Y(v));auf=true});g.stroke()});g.setLineDash([]);
  if(h!==null&&h>=x0&&h<=x1){g.strokeStyle='#173b46';g.lineWidth=1.5;g.beginPath();g.moveTo(X(h),O);g.lineTo(X(h),H-U);g.stroke();
   if(ganglinienZeitfeld){g.fillStyle='#173b46';g.beginPath();g.arc(X(h),O,4,0,2*Math.PI);g.fill()}}
- g.fillStyle='#173b46';g.font='12px system-ui';g.fillText(titel+(diffAn()?' – Unterschied zum Vergleich':(reihe&&reihe.vergleich?' – gestrichelt: Vergleich':'')),L,15,W-L-R);
+ g.fillStyle='#173b46';g.font='12px system-ui';g.fillText(titel+(diffAn()?seitentext("ui.display.difference_suffix"," – Unterschied zum Vergleich"):(reihe&&reihe.vergleich?seitentext("ui.display.dashed_comparison"," – gestrichelt: Vergleich"):'')),L,15,W-L-R);
  const zeiten=[...new Set(xs)].sort((a,b)=>a-b);
  $('mptabelle').innerHTML=`<table><tr><th>${besc(seitentext("ui.measurement.clock","Uhr"))}</th>`+S.map(s=>`<th style="color:${s.f}">${s.name}</th>`).join('')+'</tr>'+zeiten.map(x=>`<tr><td>${uhr(x)}</td>`+S.map(s=>{const i=s.x.indexOf(x);return `<td>${i<0||s.y[i]===null?'':s.y[i]}</td>`}).join('')+'</tr>').join('')+'</table>'}
 $('mpdetails').addEventListener('toggle',()=>{if($('mpdetails').open)reiheZeichnen()});
@@ -2975,7 +2987,7 @@ function tiefeZeichnen(g,W,H,h){const d=reihe.tiefe,dv=reihe.tiefeVergleich,z=d.
  const naechst=(o,x)=>{let b=-1,e=1e9;(o.ortszeit||[]).forEach((t,i)=>{if(Math.abs(t-x)<e){e=Math.abs(t-x);b=i}});return e<=0.26?b:-1};
  const ia=h===null?-1:naechst(d,h),iv=dv&&h!==null?naechst(dv,h):-1;
  const alle=d.werte.flat().concat(iv>=0?dv.werte[iv]:[]).filter(v=>v!==null);
- if(!alle.length){g.fillStyle='#50666b';g.font='13px system-ui';g.fillText('Kein Bodenwert an diesem Punkt (Gebäude, Dach oder Wasser?).',L,H/2);$('mptabelle').innerHTML='';return}
+ if(!alle.length){g.fillStyle='#50666b';g.font='13px system-ui';g.fillText(seitentext("ui.display.no_soil_value","Kein Bodenwert an diesem Punkt (Gebäude, Dach oder Wasser?)."),L,H/2);$('mptabelle').innerHTML='';return}
  let x0=Math.floor(Math.min(...alle)),x1=Math.ceil(Math.max(...alle));if(x1-x0<1)x1=x0+1;
  const zmax=Math.max(...z),X=v=>L+(W-L-R)*(v-x0)/(x1-x0),Y=t=>O+(H-O-U)*Math.sqrt(t/zmax);
  g.strokeStyle='#dbe4e5';g.fillStyle='#50666b';g.font='11px system-ui';g.lineWidth=1;
@@ -2993,7 +3005,7 @@ function csv(){if(reihe&&reihe.tiefe){const d=reihe.tiefe,z=['tiefe_m;'+d.ortsze
  const z=['ortszeit_h;'+S.map(s=>s.name).join(';'),...zeiten.map(x=>x+';'+S.map(s=>{const i=s.x.indexOf(x);return i<0||s.y[i]===null?'':s.y[i]}).join(';'))];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([z.join('\n')],{type:'text/csv'}));a.download=`tagesgang_${$('efall').value}_${$('mpgroesse').value}.csv`;a.click()}
 $('eskala').onchange=()=>{alleNeu();hashSchreiben();if(REITER==='massnahmen')vgZeigen()};
-$('linkkopieren').onclick=async()=>{hashSchreiben();try{await navigator.clipboard.writeText(location.href);meldung((globalThis.kcD??String)('Link zur Ansicht kopiert.'))}catch(e){meldung((globalThis.kcD??String)('Link zur Ansicht (Zwischenablage nicht erreichbar, bitte kopieren): ')+location.href)}};
+$('linkkopieren').onclick=async()=>{hashSchreiben();try{await navigator.clipboard.writeText(location.href);meldung((globalThis.kcD??String)('Link zur Ansicht kopiert.'))}catch(e){meldung(seitentext("ui.display.message.copy_url","Link zur Ansicht (Zwischenablage nicht erreichbar, bitte kopieren): {value}",{value:location.href}))}};
 $('mpgroesse').onchange=reiheLaden;$('mpart').onchange=reiheZeichnen;$('mpzeige').onchange=reiheZeichnen;$('mpcsv').onclick=csv;
 $('mpleeren').onclick=async()=>{if(!messpunkte.length||!await frage(seitentext("ui.measurement.remove_all_confirm","Alle Messpunkte entfernen?")))return;messpunkte=[];mpSpeichern();alleNeu();reiheLaden()};
 $('efall').onchange=()=>ergebnisseLaden(true);
@@ -3007,12 +3019,12 @@ function vgListen(m){const L=mitAusgabeListe();
  $('vggroesse').value=sichtbar.some(([g])=>g===altG)?altG:(groesseFuer('utci',m)||sichtbar[0]?.[0]||'');
  const akt=L.find(f=>f.fall===$('efall').value)||{},gleich=(a,b)=>(a.modus||'les')===(b.modus||'les')&&(a.antrieb_name||'heisser_tag')===(b.antrieb_name||'heisser_tag')&&JSON.stringify(a.antrieb||{})===JSON.stringify(b.antrieb||{});
  const altB=$('vgbasis').value,ist=L.find(f=>f.szenario_name==='ist'&&gleich(f,akt))||L.find(f=>f.szenario_name==='ist');
- $('vgbasis').innerHTML=L.map(f=>`<option value="${besc(f.fall)}">${besc(f.titel||f.szenario_name||'Lauf')} [${besc(f.fall)}]</option>`).join('');
+ $('vgbasis').innerHTML=L.map(f=>`<option value="${besc(f.fall)}">${besc(f.titel||f.szenario_name||seitentext("ui.display.run","Lauf"))} [${besc(f.fall)}]</option>`).join('');
  $('vgbasis').value=L.some(f=>f.fall===altB)?altB:((ist&&ist.fall)||(L[0]&&L[0].fall)||'');
  const alt=new Set([...document.querySelectorAll('#vgwahl input')].filter(i=>i.checked).map(i=>i.value)),neu=!document.querySelector('#vgwahl input');
  const b=L.find(f=>f.fall===$('vgbasis').value);
  $('vgwahl').innerHTML=besc(seitentext('ui.comparison.variants','Varianten:'))+' '+L.filter(f=>f.fall!==$('vgbasis').value).map((f,n)=>{const an=neu?(!b||gleich(f,b)):alt.has(f.fall);
-  return `<label style="font-weight:400"><input type="checkbox" value="${besc(f.fall)}" ${an?'checked':''}> ${besc(f.titel||f.szenario_name||'Lauf')} <span class="hint">${besc(f.fall)}</span></label>`}).join(' ')}
+  return `<label style="font-weight:400"><input type="checkbox" value="${besc(f.fall)}" ${an?'checked':''}> ${besc(f.titel||f.szenario_name||seitentext("ui.display.run","Lauf"))} <span class="hint">${besc(f.fall)}</span></label>`}).join(' ')}
 function vgIndex(f,g,m,h){const t=m.zeiten[(m.art&&m.art[g])||'xy']||[];let b=-1,d=1e9;t.forEach((s,i)=>{const x=Math.abs(nullzeit(f)+s/3600-h);if(x<d){d=x;b=i}});return d<=0.26?b:-1}
 function ausgabeHinweis(f,g,m,h){
  if(vgIndex(f,g,m,h)>=0)return'';
@@ -3035,7 +3047,7 @@ async function vgZeigen(){const nr=++vgAuftrag,g=$('vggroesse').value,basis=$('v
  const w=aus.flatMap(a=>a.d.differenz.flat()).filter(x=>x!==null),kat=$('eskala').value==='fest'?katalogEintrag(g):null;
  const hi=kat?kat.differenz:(perzentil(w.map(Math.abs),0.98)||1);$('vglo').textContent=(-hi).toFixed(1);$('vghi').textContent='+'+hi.toFixed(1);
  const fb=f=>faelle.find(x=>x.fall===f)||{szenario_name:f};
- $('vggitter').innerHTML=aus.map((a,n)=>`<div><h3 title="${besc(fb(a.v).fokus||'')}">${besc(fb(a.v).szenario_name)}</h3>${fb(a.v).fokus?`<div class="laie">Lernziel: ${besc(fb(a.v).fokus)}</div>`:''}<canvas id="vgk${n}" aria-label="Unterschied ${besc(fb(a.v).szenario_name)}"></canvas><div class="legende" id="vgl${n}"></div></div>`).join('')+wartend.map(a=>wartekarte(fb(a.v).szenario_name,a.hinweis)).join('');
+ $('vggitter').innerHTML=aus.map((a,n)=>`<div><h3 title="${besc(fb(a.v).fokus||'')}">${besc(fb(a.v).szenario_name)}</h3>${fb(a.v).fokus?`<div class="laie">${besc(seitentext("ui.display.objective","Lernziel: {objective}",{objective:fb(a.v).fokus}))}</div>`:''}<canvas id="vgk${n}" aria-label="${besc(seitentext("ui.display.scenario_difference","Unterschied {scenario}",{scenario:fb(a.v).szenario_name}))}"></canvas><div class="legende" id="vgl${n}"></div></div>`).join('')+wartend.map(a=>wartekarte(fb(a.v).szenario_name,a.hinweis)).join('');
  aus.forEach((a,n)=>{const D=a.d.differenz,ny=D.length,nx=D[0].length,p=Math.max(2,Math.floor(700/Math.max(nx,ny))),c=$('vgk'+n),gg=c.getContext('2d');c.width=nx*p;c.height=ny*p;
   for(let i=0;i<ny;i++)for(let j=0;j<nx;j++){const x=D[i][j];gg.fillStyle=x===null?'#777':divfarbe(x/hi);gg.fillRect(j*p,i*p,p,p)}
   malMesspunkte(gg,p);mpSetzbar(c,ny,nx,()=>vgZeigen());zoombar(c);
@@ -3138,7 +3150,7 @@ function erklaeren(quelle){
  if(!KATALOG||!KATALOG.themen)return;let thema=null,kurz='',titel='';
  $('erklaergrafik').innerHTML='';
  if(quelle==='material'){const n=$('material').value,w=MWERTE&&MWERTE.materialien[n];if(!w){meldung((globalThis.kcD??String)('Keine PALM-Werte zu diesem Belag.'),1);return}
-  $('erklaertitel').textContent=(globalThis.kcD??String)('Belag: ')+materialname(n);$('erklaerkurz').textContent='';$('erklaerbild').style.display='none';
+  $('erklaertitel').textContent=seitentext("ui.display.message.material","Belag: {value}",{value:materialname(n)});$('erklaerkurz').textContent='';$('erklaerbild').style.display='none';
   $('erklaertext').textContent=belagText(w);$('erklaernotiz').textContent=w.hinweis||'';$('erklaergrafik').innerHTML=belagGrafik(n);$('erklaerhilfe').href='/hilfe#belaege';$('erklaerbox').style.display='block';return}
  if(quelle.startsWith('=')||quelle.startsWith('@'))thema=quelle.slice(1);
  else{const l=$(quelle),v=(l.value||'').replace(/^erg:/,''),o=l.selectedOptions[0];titel=o?o.textContent:'';
@@ -3147,7 +3159,7 @@ function erklaeren(quelle){
   else{const e=katalogEintrag(v);if(e){thema=e.thema;kurz=e.erklaerung}
    else if(quelle==='ansicht'&&!l.value.startsWith('erg:')){meldung((globalThis.kcD??String)('Für Eingaben und Schatten gibt es kein Erklärfenster; die Legende unter der Karte nennt die Farben.'));return}}}
  const t=thema&&KATALOG.themen[thema];
- $('erklaertitel').textContent=t?t.titel:(titel||'Größe');$('erklaerkurz').textContent=t&&titel&&titel!==t.titel?titel+(kurz?' – '+kurz:''):'';
+ $('erklaertitel').textContent=t?t.titel:(titel||seitentext("ui.display.quantity","Größe"));$('erklaerkurz').textContent=t&&titel&&titel!==t.titel?titel+(kurz?' – '+kurz:''):'';
  if(t){$('erklaerbild').src=sprachPfad('/groessen/'+t.bild);$('erklaerbild').alt=t.titel;$('erklaerbild').style.display='block';$('erklaertext').textContent=t.text;$('erklaerhilfe').href='/hilfe#thema_'+thema}
  else{$('erklaerbild').style.display='none';$('erklaertext').textContent=(globalThis.kcD??String)('Rohausgabe von PALM ohne eigene Erklärung. Name, Einheit, Lage und Zeitbezug stehen in der Bezeichnung; was die Zusätze bedeuten, erklärt die Hilfe (Abschnitt „Größen in der Ergebnisansicht“).');$('erklaerhilfe').href='/hilfe#anleitung'}
  $('erklaerbox').style.display='block'}
@@ -3197,7 +3209,7 @@ $('qgisexport').onclick=async()=>{const fall=$('efall').value;if(!fall){meldung(
   const blob=await r.blob(),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${fall}${v?'_gegen_'+v:''}.zip`;a.click();
   const folder=r.headers.get('X-Export-Ordner')||'';
   meldung(seitentext('ui.delivery.export_finished',`Export fertig: ${folder} (auch als ZIP heruntergeladen). In QGIS die .tif-Dateien als Rasterebene hinzufügen; die Farbskala (.qml) kommt mit.`,{folder}));befehleLaden()}
- catch(e){meldung((globalThis.kcD??String)('Export: ')+e.message,1)}finally{b.disabled=false}};
+ catch(e){meldung(seitentext("ui.display.message.export","Export: {value}",{value:e.message}),1)}finally{b.disabled=false}};
 // ---------- Ergebnisreiter ----------
 let REITER='einzeln',svWunsch=null,svAuftrag=0;
 function reiterSetzen(r,still){REITER=r;document.querySelectorAll('#ergreiter button').forEach(b=>b.classList.toggle('an',b.dataset.r===r));
@@ -3213,7 +3225,7 @@ function vergleichbarkeit(a,b){let h='';if(!a||!b)return h;if((a.modus||'les')!=
  if((a.antrieb_name||'heisser_tag')!==(b.antrieb_name||'heisser_tag')||JSON.stringify(a.antrieb||{})!==JSON.stringify(b.antrieb||{}))h+=seitentext('ui.comparison.weather_diff','Verschiedenes Wetter.')+' ';
  if(Math.abs(a.h_max_m-b.h_max_m)>0.05)h+=seitentext('ui.comparison.grid_diff','Verschiedenes Gitter (h_max).')+' ';return h}
 function svListen(m){const L=mitAusgabeListe(),A=$('efall').value,alt=svWunsch||$('svb').value;svWunsch=null;
- $('svb').innerHTML=L.filter(f=>f.fall!==A).map(f=>`<option value="${besc(f.fall)}">${besc(f.titel||f.szenario_name||'Lauf')} [${besc(f.fall)}]</option>`).join('');
+ $('svb').innerHTML=L.filter(f=>f.fall!==A).map(f=>`<option value="${besc(f.fall)}">${besc(f.titel||f.szenario_name||seitentext("ui.display.run","Lauf"))} [${besc(f.fall)}]</option>`).join('');
  if([...$('svb').options].some(o=>o.value===alt))$('svb').value=alt;
  if(!$('svgruppen').innerHTML&&KATALOG)$('svgruppen').innerHTML=besc(seitentext('ui.results.group_filters','Gruppen:'))+' '+KATALOG.gruppen.map(g=>`<label style="font-weight:400"><input type="checkbox" value="${besc(g)}" checked> ${besc(gruppenTitel(g))}</label>`).join(' ')}
 // Größenliste für den Vergleich: je Größe Mittel oder Momentanwert nach „Mittel“, nur Größen mit Katalogeintrag
@@ -3233,7 +3245,7 @@ async function svZeigen(){const nr=++svAuftrag,A=$('efall').value,B=$('svb').val
  const m=await meta(A),fa=faelle.find(f=>f.fall===A),fb=faelle.find(f=>f.fall===B),hw=vergleichbarkeit(fa,fb);
  const vor=fa?.szenario_name||A,nach=fb?.szenario_name||B,zeit=uhr(h);
  $('svhinweis').classList.toggle('warn',!!hw);$('svhinweis').textContent=(hw?seitentext('ui.comparison.warning',`Achtung: ${hw.trim()} Der Unterschied zeigt dann mehr als eine Maßnahme.`,{details:hw.trim()})+' ':'')+seitentext('ui.comparison.selection',`A ${vor}, B ${nach}, ${zeit} Uhr.`,{first:vor,second:nach,time:zeit});
- const tableHeader=`<tr><th>${besc(seitentext('ui.comparison.quantity','Größe'))}</th><th>${besc(seitentext('ui.comparison.unit','Einheit'))}</th><th>${besc(seitentext('ui.comparison.mean_a','Mittel A'))}</th><th>${besc(seitentext('ui.comparison.mean_b','Mittel B'))}</th><th>A − B</th><th>${besc(seitentext('ui.comparison.percentile','A − B (5.–95. Perzentil)'))}</th><th>${besc(seitentext('ui.comparison.heat_threshold','UTCI ≥ 32 °C (stark) A / B'))}</th></tr>`;
+ const tableHeader=`<tr><th>${besc(seitentext('ui.comparison.quantity',seitentext("ui.display.quantity","Größe")))}</th><th>${besc(seitentext('ui.comparison.unit','Einheit'))}</th><th>${besc(seitentext('ui.comparison.mean_a','Mittel A'))}</th><th>${besc(seitentext('ui.comparison.mean_b','Mittel B'))}</th><th>A − B</th><th>${besc(seitentext('ui.comparison.percentile','A − B (5.–95. Perzentil)'))}</th><th>${besc(seitentext('ui.comparison.heat_threshold','UTCI ≥ 32 °C (stark) A / B'))}</th></tr>`;
  const gs=svGroessen(m);$('svkarten').innerHTML='';const zeilen=[],fehlt=[];
  $('svtabelle').innerHTML=`<tr><td class="hint">${besc((globalThis.kcD??String)('lade …'))}</td></tr>`;
  const mbv=await meta(B).catch(()=>null);

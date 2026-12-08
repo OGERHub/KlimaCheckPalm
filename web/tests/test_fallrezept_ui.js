@@ -113,6 +113,34 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
  console.log('Lernpfad-Markdown: Ein- und zweisprachiger Rundlauf und ungültige Zuordnungen geprüft.');
 }
 
+(async()=>{
+ const labels={
+  de:{'ui.probe.title':'Fall {case}','ui.probe.help':'Erklärung zu {field}'},
+  en:{'ui.probe.title':'Case {case}','ui.probe.help':'Help for {field}'},
+ };
+ const knoten=()=>{const a=new Map();return {textContent:'',value:'Entwurf',
+  setAttribute:(name,wert)=>a.set(name,wert),hasAttribute:name=>a.has(name),getAttribute:name=>a.get(name)}};
+ const e=knoten(),events=new Map(),document={
+  documentElement:{},readyState:'loading',getElementById:()=>null,
+  addEventListener(name,fn){events.set(name,fn)},
+  dispatchEvent(event){events.get(event.type)?.(event)},
+  querySelectorAll:selector=>e.hasAttribute(selector.slice(1,-1))?[e]:[],
+ };
+ const ctx={document,CustomEvent:function(type){this.type=type},fetch:async(url)=>({
+  ok:true,json:async()=>{const sprache=url.split('/').at(-1);return {sprache,texte:labels[sprache]}}
+ })};
+ vm.createContext(ctx);
+ vm.runInContext(fs.readFileSync(__dirname+'/../klimacheck_web/static/sprache.js','utf8'),ctx);
+ await ctx.KCSprache.laden('de');
+ ctx.KCSprache.binden(e,'ui.probe.title','Fall {case}',{case:'A'});
+ ctx.KCSprache.binden(e,'ui.probe.help','Erklärung zu {field}',{field:'LES'},'title');
+ assert.equal(e.textContent,'Fall A');
+ await ctx.KCSprache.setzen('en');
+ assert.equal(e.textContent,'Case A');
+ assert.equal(e.getAttribute('title'),'Help for LES');
+ assert.equal(e.value,'Entwurf');
+})().catch(e=>{console.error(e);process.exitCode=1});
+
 /* Hilfen sind an ihre Felder gebunden, auch bei sprach- und fallabhängigen Beschriftungen. */
 {
  const root=__dirname+'/../klimacheck_web';
@@ -125,8 +153,8 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
    for(const kind of kinder)kind.parentElement=parent;
    return kinder;
   };
-  return {tagName:tag.toUpperCase(),children:[],dataset:{},attrs:{},classList:{add(){}},hidden:false,
-   append(...kinder){this.children.push(...einfuegen(this,kinder))},
+  return {tagName:tag.toUpperCase(),children:[],dataset:{},attrs:{},classList:{add(){}},hidden:false,isConnected:true,
+   append(...kinder){this.children.push(...einfuegen(this,kinder.map(k=>typeof k==='string'?{textContent:k}:k)))},
    prepend(...kinder){this.children.unshift(...einfuegen(this,kinder))},
    replaceChildren(...kinder){this.children=einfuegen(this,kinder)},
    add(option){this.append(option)},get options(){return this.children},
@@ -135,6 +163,7 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
    setCustomValidity(){},checkValidity(){return true},
    show(){this.open=true},close(){this.open=false},focus(){},getContext(){return {fillRect(){}}},remove(){
     const parent=this.parentElement;parent.children=parent.children.filter(kind=>kind!==this);
+    this.isConnected=false;
    },
    click(){this.onclick?.()},addEventListener(key,fn){ereignisse[key]=fn},
    dispatchEvent(event){ereignisse[event.type]?.(event)},
@@ -149,7 +178,10 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
    querySelector(selector){return this.querySelectorAll(selector)[0]??null}};
  }
  const body=el('body');
- const document={body,createElement:el,createTextNode:text=>({textContent:text}),addEventListener(){},
+ const seitenEvents=new Map();
+ const document={body,createElement:el,createTextNode:text=>({textContent:text}),
+  addEventListener(key,fn){if(!seitenEvents.has(key))seitenEvents.set(key,new Set());seitenEvents.get(key).add(fn)},
+  removeEventListener(key,fn){seitenEvents.get(key)?.delete(fn)},
   getElementById:id=>body.querySelector('#'+id)};
  const ctx=vm.createContext({document,Event:function(type){this.type=type},Option:function(text,value){this.textContent=text;this.value=value},
   KCSprache:{sprache:()=>sprache,auswahl:()=>el('select'),bereitstellen:async()=>{},t:(key,args={})=>
@@ -264,6 +296,15 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   assert(!dialog.querySelector('#ff-palm-expertenmodus').hidden);
   modus.value='rans';modus.dispatchEvent({type:'change'});
   dialog.querySelector('#ff-tab-pruefen').click();
+  dialog.querySelector('#ff-zweck').value='Eigener Entwurf';
+  const wetterwerte=dialog.querySelector('#ff-panel-wetter').querySelector('details');
+  wetterwerte.open=false;
+  sprache='en';
+  for(const fn of seitenEvents.get('kc-sprache'))fn();
+  assert.equal(dialog.querySelector('#ff-zweck').value,'Eigener Entwurf');
+  assert.equal(modus.value,'rans');
+  assert.equal(wetterwerte.open,false);
+  assert(dialog.querySelector('#ff-panel-pruefen').querySelectorAll('p').some(p=>p.textContent==='Weather: heute'));
   await dialog.querySelector('form').onsubmit({preventDefault(){}});
   assert.equal(requests.length,1);
   assert.equal(requests[0].path,'/api/fall/formular');
@@ -273,6 +314,7 @@ vm.runInContext(html.match(/^function laufStatusHinweis\(st\).*$/m)[0],c);
   /* Standardfall: im Unterricht Schülerlabor und Stadt, setzt die Rechenart, nur standard_case im Rezept. */
   erweitert=false;
   const schule=await formular.oeffnen({...optionen,ablauf:'unterricht'});
+  assert.equal(schule.querySelector('#ff-aktion-ansehen').textContent,'View courtyard');
   const wahl=schule.querySelector('#ff-standardfall');
   assert.deepEqual(Array.from(wahl.options,o=>o.value),['','school_lab','urban_adaptation']);
   wahl.value='school_lab';wahl.dispatchEvent({type:'change'});

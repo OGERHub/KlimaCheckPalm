@@ -49,10 +49,10 @@ def registrierungsdaten(email, alias):
     email = email.strip().lower() if isinstance(email, str) else ""
     alias = alias.strip() if isinstance(alias, str) else ""
     if len(email) > 254 or not re.fullmatch(r"[^\s@<>]+@[^\s@<>.]+(?:\.[^\s@<>.]+)+", email):
-        raise ValueError("Bitte eine gültige E-Mail-Adresse angeben")
+        raise Meldung("msg.access.registration_email_invalid", "Bitte eine gültige E-Mail-Adresse angeben")
     if (not 1 <= len(alias) <= 60 or "@" in alias
             or any(ord(c) < 32 or ord(c) == 127 or c in "<>" for c in alias)):
-        raise ValueError("Alias: 1–60 Zeichen, ohne E-Mail-Adresse oder HTML")
+        raise Meldung("msg.access.alias_invalid", "Alias: 1–60 Zeichen, ohne E-Mail-Adresse oder HTML", max_length=60)
     return email, alias
 
 

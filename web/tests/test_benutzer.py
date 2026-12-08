@@ -100,6 +100,19 @@ class NutzerAPI(unittest.TestCase):
         self.assertIsNone(p['start']['projekt'])
         self.assertEqual(self.req('GET', '/api/meine-arbeit', cookie=cookie)[2], {'raeume': []})
 
+    def test_registrierungsfehler_in_englischer_oberflaeche(self):
+        for adresse, alias, meldung, text in (
+            ("ungültig", "Probe", "registration_email_invalid", "Enter a valid email address."),
+            ("probe@beispiel.invalid", "<Probe>", "alias_invalid",
+             "The alias must be 1 to 60 characters long. Email addresses and HTML are not allowed."),
+        ):
+            status, _, antwort = self.req("POST", "/api/registrieren",
+                                          {"email": adresse, "alias": alias, "hinweise_gelesen": True},
+                                          headers={"cookie": "kc_sprache=en"})
+            self.assertEqual(status, 400, antwort)
+            self.assertEqual(antwort["message"]["code"], "msg.access." + meldung)
+            self.assertEqual(antwort["message"]["text"], text)
+
     def test_eigener_arbeitsraum_referenz_und_alias_von_anderem_konto_getrennt(self):
         a, na = self.registrierung('a@beispiel.invalid', 'Plan A')
         b, nb = self.registrierung('b@beispiel.invalid', 'Plan B')

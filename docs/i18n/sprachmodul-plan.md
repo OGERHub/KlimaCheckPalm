@@ -27,6 +27,17 @@ Projektdateien schreibt, entsteht in der Sprache der Person, die den Lauf oder I
 Ergänzung 06.12.2026: Texte für Pausieren, Sicherungspunkte und Fortsetzen von Läufen.
 [Prüfbogen 13](sprachmodul-2m-laufsteuerung.md)
 
+### Oberfläche und Administration (08.12.2026)
+
+Das Audit der Oberfläche erfasst Hauptseite, Fallformular, Kartenbedienung und Administration.
+Die Texte des Audits sind in den deutschen und englischen Katalogen hinterlegt. Variable Werte
+wie Projekte, Fallkennungen und Messstationen werden als Platzhalter in vollständige Texte eingesetzt.
+Der Sprachwechsel aktualisiert auch dynamisch erzeugte Inhalte des offenen Assistenten,
+Kartenbedienelemente, Profile, die Zugangsverwaltung, Pipeline, Neuigkeiten und Besuchsübersicht.
+Der Profilkatalog wird in der gewählten Sprache geladen. Eingabewerte in offenen Formularen
+werden beim Wechsel übernommen. Registrierungsfehler zu E-Mail-Adresse und Alias verwenden
+Meldungscodes. Die englischen Katalogtexte können in der üblichen redaktionellen Prüfung abgenommen werden.
+
 ## Belegte offene Ausgaben am 01.12.2026
 
 Die [Fundstellenliste](offene-texte.csv) nennt Datei, Zeile, Text, Quellausschnitt und Status. Die Zeilen

@@ -63,11 +63,14 @@ async function testen(){
  }
  {
   const requested=[],events={},saved=new Map([['kc_sprache','zz']]);
-  const text={dataset:{i18n:'ui.login.submit'},textContent:'Anmelden'};
+  const element=(textContent,attribute)=>{
+   const attr=new Map(Object.entries(attribute));
+   return {textContent,hasAttribute:k=>attr.has(k),getAttribute:k=>attr.get(k)??null,setAttribute:(k,v)=>attr.set(k,v)};
+  };
+  const text=element('Anmelden',{'data-i18n':'ui.login.submit'});
   const intro=locale=>JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n',locale+'.json'),'utf8'))['ui.login.intro'];
-  const einleitung={dataset:{i18n:'ui.login.intro'},textContent:intro('de')};
-  const attr=new Map([['placeholder','Kennung'],['data-i18n-placeholder','ui.login.username']]);
-  const input={value:'Test',hasAttribute:k=>attr.has(k),getAttribute:k=>attr.get(k),setAttribute:(k,v)=>attr.set(k,v)};
+  const einleitung=element(intro('de'),{'data-i18n':'ui.login.intro'});
+  const input={...element('',{placeholder:'Kennung','data-i18n-placeholder':'ui.login.username'}),value:'Test'};
   let anmeldung=true;
   const document={readyState:'loading',documentElement:{},getElementById:()=>({hasAttribute:k=>anmeldung&&k==='data-sprachwahl-browser'}),
    addEventListener:(name,fn)=>(events[name]??=[]).push(fn),
@@ -93,7 +96,7 @@ async function testen(){
   select.value='pt-BR';await select.onchange();
   assert.equal(document.documentElement.lang,'pt-BR');assert.match(document.cookie,/^kc_sprache=pt-BR;/);
   assert.equal(saved.get('kc_sprache'),'pt-BR');assert.equal(c.sprachPfad('/api/parameter'),'/api/parameter?sprache=pt-BR');
-  assert.equal(text.textContent,'Entrar');assert.equal(attr.get('placeholder'),'Usuário');assert.equal(input.value,'Test');
+  assert.equal(text.textContent,'Entrar');assert.equal(input.getAttribute('placeholder'),'Usuário');assert.equal(input.value,'Test');
   assert.equal(await c.KCSprache.laden(),'pt-BR','gespeicherte Sprachwahl hat Vorrang');
   saved.clear();c.navigator.languages=['fr-FR','en-GB','de-DE'];
   assert.equal(await c.KCSprache.laden(),'en');

@@ -50,11 +50,16 @@ console.log('Untertabs: unabhängige Gruppen, Tastatur und unveränderte Eingabe
 
 async function zugangsanzeige(){
  const en=JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n/en.json'),'utf8'));
- const werte=new Map(),aufrufe=[];
- let verwaltungsfehler=null;
- const element=()=>({checked:false,children:[],dataset:{},focus(){this.focused=true},setAttribute(k,v){this[k]=v},append(...kinder){this.children.push(...kinder)},
-  replaceChildren(...kinder){this.children=kinder},add(kind){this.children.push(kind)},querySelectorAll(){return []}});
+ const werte=new Map(),aufrufe=[],ereignisse=new Map();
+ let verwaltungsfehler=null,texte=en;
+ const nachfahren=e=>(e.children||[]).flatMap(kind=>[kind,...nachfahren(kind)]);
+ const element=(tag='div')=>({tagName:tag.toUpperCase(),children:[],dataset:{},classList:{add(){}},
+  ...(tag==='input'?{checked:false,value:''}:tag==='details'?{open:false}:{}),
+  focus(){this.focused=true},setAttribute(k,v){this[k]=v},append(...kinder){this.children.push(...kinder)},
+  replaceChildren(...kinder){this.children=kinder},add(kind){this.children.push(kind)},
+  querySelectorAll(selector){const tags=selector.toUpperCase().split(',');return nachfahren(this).filter(e=>tags.includes(e.tagName))}});
  const feld=id=>{if(!werte.has(id))werte.set(id,element());return werte.get(id)};
+ feld('zugaenge2').append(...['za_zugaenge','za_neu','za_klon','za_projekte','za_bereiche','za_bereich_neu','za_legacy'].map(feld));
  const daten={modell:2,revision:'test',bereiche:{haupt:{name:'Allgemein',obergruppe:null}},
   zugaenge:[{login:'eigner',profil:'offen',bereich:'haupt',nur_zugewiesen:true,startprojekt:'hof'}],
   profile:[{id:'offen',name:'offen'}],
@@ -62,8 +67,9 @@ async function zugangsanzeige(){
   katalog:[{id:'hof',name:'Hof',szenarien:['ist','west']},{id:'park',name:'Park',szenarien:['ist']}],
   startauswahl:{eigner:['hof','park']},
   legacy:{stamm_szenarien:[],stamm_laeufe:[]},legacy_szenarien:[],legacy_laeufe:[]};
- const ctx={document:{createElement:element,getElementById:feld},Option:class {constructor(text,value){Object.assign(this,{text,value})}},
-  KCSprache:{t:(k,params={})=>(en[k]||k).replace(/\{(\w+)\}/g,(m,n)=>params[n]??m)},
+ const ctx={document:{createElement:element,getElementById:feld,addEventListener:(name,fn)=>ereignisse.set(name,fn)},
+  Option:class {constructor(text,value){Object.assign(this,{text,value})}},
+  KCSprache:{t:(k,params={})=>(texte[k]||k).replace(/\{(\w+)\}/g,(m,n)=>params[n]??m)},
   fetch:async (url,options)=>{
    aufrufe.push({url,options});
    if(options.method==='POST'&&verwaltungsfehler)return {ok:false,json:async()=>verwaltungsfehler};
@@ -152,6 +158,26 @@ async function zugangsanzeige(){
  assert.equal(reset.aktion,'passwort_neu');
  assert.deepEqual(reset.daten,{login:'eigner',passwort:'Anderes#9'});
  assert.equal(feld('za_passwort').hidden,true);
+
+ const kontoaktionen=()=>feld('za_zugaenge').children[0].children.at(-1).children;
+ const freigabefelder=()=>feld('za_projekte').children[1].querySelectorAll('input');
+ const [,offen,,entfernen]=kontoaktionen();
+ offen.open=true;offen.children[1].value='Eigenes§7';
+ const [,,sichtbar,bearbeitbar]=freigabefelder();
+ sichtbar.checked=false;sichtbar.onchange();
+ assert(bearbeitbar.disabled);
+ entfernen.onclick();
+ const vorWechselDerSprache=aufrufe.length;
+ texte=JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n/de.json'),'utf8'));
+ ereignisse.get('kc-sprache')();
+ const [,offenDanach,,entfernenDanach]=kontoaktionen();
+ assert.equal(offenDanach.children[0].textContent,'Passwort neu');
+ assert.equal(offenDanach.open,true);
+ assert.equal(offenDanach.children[1].value,'Eigenes§7');
+ assert.equal(freigabefelder()[2].checked,false);
+ assert.equal(freigabefelder()[3].disabled,true);
+ entfernenDanach.onclick();
+ assert.equal(aufrufe.length,vorWechselDerSprache);
 }
 zugangsanzeige().catch(e=>{console.error(e);process.exitCode=1});
 

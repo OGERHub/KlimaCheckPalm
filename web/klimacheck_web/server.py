@@ -628,6 +628,8 @@ def registrieren(q: Registrierung):
     try:
         profil_id = profil_speicher().lesen()["aktiv"]
         benutzer_speicher().registrieren(q.email, q.alias, profil_id)
+    except Meldung:
+        raise
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from None
     except OSError:
@@ -1180,6 +1182,8 @@ def admin_benutzer_speichern(q: BenutzerSpeichern):
         d = benutzer_speicher().speichern(q.konfiguration, q.revision, profil_speicher().lesen(), zuordnung)
     except profile.Konflikt as e:
         raise HTTPException(status_code=409, detail=str(e)) from e
+    except Meldung:
+        raise
     except (ValueError, OSError, KeyError, TypeError) as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
     return {"konfiguration": d, "revision": _revision(d), "oeffentlich": benutzer.oeffentlich()}

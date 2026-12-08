@@ -19,7 +19,7 @@ var KCProfil = (() => {
  function baum(m){
   if(!aktiv()||!['baum','palm_baum'].includes(m.typ)||stand.profil.unterricht.baumvorlagen===null)return m;
   const id=elem('baumvorlage').value,t=stand.profil.unterricht.baumvorlagen.find(t=>t.id===id&&t.massnahme.typ===m.typ);
-  if(!t)throw Error('Eine freigegebene Baumvorlage wählen.');
+  if(!t)throw Error(textKey('tree_required',"Eine freigegebene Baumvorlage wählen."));
   if(stand.profil.unterricht.baumparameter_frei){
    const basis={...t.massnahme},felder=m.typ==='baum'?['hoehe','kronenansatz','kronenradius','dichte','art']:['hoehe','kronendurchmesser','lai'];
    for(const k of felder){delete basis[k];if(m[k]!==undefined)basis[k]=m[k]}
@@ -51,7 +51,7 @@ var KCProfil = (() => {
    const name=lokal&&lokal!==key?lokal:namen.get(latein);
    let anzeige=o.dataset.name;
    if(einfach&&name&&anzeige===latein)anzeige=latein==='Default'||name===latein?name:name+' ('+latein+')';
-   o.textContent=anzeige+(o.dataset.zusatz||'')+(o.dataset.bibliothek==='1'?' · Bibliothekswerte':'')}
+   o.textContent=anzeige+(o.dataset.zusatz||'')+(o.dataset.bibliothek==='1'?' · '+textKey('library_values',"Bibliothekswerte"):'')}
  }
  function baumkatalog(g){bibliothek=new Set(g.filter(v=>v.projektwerte).map(v=>v.gattung));namen=new Map(g.map(v=>[v.gattung,v.bezeichnung??v.deutsch]));baumnamenSetzen();const s=elem('part');bibliotheksfarbe(s);s.addEventListener('change',()=>bibliotheksfarbe(s))}
  function einstellungen(b){
@@ -140,7 +140,7 @@ var KCProfil = (() => {
    elem('logeditor').textContent=(globalThis.kcD??String)('Herunterladen');elem('logeditor').title=(globalThis.kcD??String)('Ganzes Log herunterladen');
    elem('logtext').title=(globalThis.kcD??String)('Doppelklick: herunterladen');
   }
-  elem('adminlink').title=stand.admin?'Admin angemeldet':'Profilverwaltung';
+  elem('adminlink').title=stand.admin?textKey('admin_signed_in',"Admin angemeldet"):textKey('admin_panel',"Profilverwaltung");
   if(elem('zugangloeschen'))elem('zugangloeschen').hidden=!stand.zugang_loeschbar;
   const s=elem('material'),alt=s.value;[...s.options].forEach(o=>{if(!auswahl('materialien',o.value))o.remove()});
   if([...s.options].some(o=>o.value===alt))s.value=alt;
@@ -148,21 +148,30 @@ var KCProfil = (() => {
  }
  async function abmelden(){
   const r=await fetch('/api/abmelden',{method:'POST',cache:'no-store'});
-  if(!r.ok)throw Error('Abmeldung fehlgeschlagen. Bitte erneut versuchen.');
+  if(!r.ok)throw Error(textKey('sign_out_failed',"Abmeldung fehlgeschlagen. Bitte erneut versuchen."));
   location.assign('/anmelden');
  }
  async function zugangLoeschen(){
   const r=await fetch('/api/zugang',{method:'DELETE',cache:'no-store'});
-  if(!r.ok)throw Error('Zugang konnte nicht gelöscht werden. Bitte erneut versuchen.');
+  if(!r.ok)throw Error(textKey('account_delete_failed',"Zugang konnte nicht gelöscht werden. Bitte erneut versuchen."));
   location.assign('/anmelden');
  }
- async function laden(){const r=await fetch('/api/profil?besuch=neu',{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.detail||'Unterrichtsprofil nicht lesbar');stand=d;return d}
+ async function laden(){const r=await fetch('/api/profil?besuch=neu',{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.detail||textKey('profile_unreadable',"Unterrichtsprofil nicht lesbar"));stand=d;return d}
  function beobachten(){
   if(beobachter)return;
-  beobachter=new MutationObserver(()=>{sichtbarkeit();kurztexte()});
+  beobachter=new MutationObserver(()=>{
+ function textKey(name,deutsch,params){
+  const key='ui.profile_ui.'+name,wert=globalThis.KCSprache?.t(key,params);
+  return wert&&wert!==key?wert:deutsch.replace(/\{([a-z_]+)\}/g,(m,n)=>params?.[n]??m);
+ }
+sichtbarkeit();kurztexte()});
   beobachter.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['title']});
   setInterval(async()=>{try{const r=await fetch('/api/profil'+(stand.besuch?'?besuch='+encodeURIComponent(stand.besuch):''),{cache:'no-store'});if(r.status===403){location.href='/anmelden';return}if(!r.ok)return;const d=await r.json();stand.besuch=d.besuch;if(d.revision!==stand.revision||d.admin!==stand.admin)location.reload()}catch(e){}},20000);
  }
+ if(typeof document!=='undefined')document.addEventListener('kc-sprache',()=>{
+  const link=elem('adminlink');if(link)link.title=stand?.admin?textKey('admin_signed_in','Admin angemeldet'):textKey('admin_panel','Profilverwaltung');
+  if(elem('part')&&elem('baumvorlage'))baumnamenSetzen();
+ });
  return {laden,abmelden,zugangLoeschen,anwenden,beobachten,darstellung,kartentitel,hatLernpfad,startzuordnung,werkzeug,groesse,baum,baumfeld,einstellungen,rechenfelder,kurztexte,baumkatalog,baumnamenSetzen,aktuell:()=>stand,
          // Reine Funktionen auch ohne Browser prüfbar.
          gruppe,auswahl,recht,_setzen:d=>{stand=d}};

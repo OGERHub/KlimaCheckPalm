@@ -1,11 +1,16 @@
 /* Gemeinsame Ablesung bereits geladener Raster: keine Datenabfragen oder Interpolation. */
 'use strict';
 globalThis.KCKartenwerte=(()=>{
- const zahl=v=>Number.isFinite(v)?String(v):'kein Wert';
+ function textKey(name,deutsch,params){
+  const key='ui.map_reading.'+name,wert=globalThis.KCSprache?.t(key,params);
+  return wert&&wert!==key?wert:deutsch.replace(/\{([a-z_]+)\}/g,(m,n)=>params?.[n]??m);
+ }
+
+ const zahl=v=>Number.isFinite(v)?String(v):textKey('missing',"kein Wert");
  const zeigerHinweis=()=> (globalThis.kcD??String)(aktiv?'Zeiger: Position und Wert · Rechtsklick: kopieren':'Rechtsklick: Position und Wert kopieren');
  const wert=v=>typeof v==='string'?v:zahl(v);
  function text(p){return [p.titel,p.kontext,
-  Object.entries(p.position||{}).map(([k,v])=>`${k} = ${zahl(v)} m`).join(' · '),p.bezug,
+  Object.entries(p.position||{}).map(([k,v])=>`${k==='Ost'?textKey('east','Ost'):k==='Nord'?textKey('north','Nord'):k} = ${zahl(v)} m`).join(' · '),p.bezug,
   ...(p.werte||[]).map(w=>`${w.name}: ${wert(w.wert)}${w.wert!=null&&w.einheit?' '+w.einheit:''}`)].filter(Boolean).join('\n')}
  function raster(ev,c,ny,nx){const r=c.getBoundingClientRect();
   if(!r.width||!r.height)return null;
@@ -21,11 +26,11 @@ globalThis.KCKartenwerte=(()=>{
   beschriften();
  }
  function projiziert(p,r){if(!r||![r.x0,r.y0,r.drehung_grad,p.position?.X,p.position?.Y].every(Number.isFinite)||!Number.isInteger(r.epsg)){
-   return {...p,bezug:[p.bezug,r?.hinweis||'Projizierter Raumbezug dieses Falls nicht verfügbar'].filter(Boolean).join(' · ')}
+   return {...p,bezug:[p.bezug,r?.hinweis||textKey('projected_missing',"Projizierter Raumbezug dieses Falls nicht verfügbar")].filter(Boolean).join(' · ')}
   }
   const t=r.drehung_grad*Math.PI/180,x=p.position.X,y=p.position.Y;
   return {...p,position:{...p.position,Ost:r.x0+x*Math.cos(t)+y*Math.sin(t),Nord:r.y0-x*Math.sin(t)+y*Math.cos(t)},
-   bezug:p.bezug+' · projiziert: EPSG:'+r.epsg};
+   bezug:[p.bezug,textKey('epsg','projiziert: EPSG:{code}',{code:r.epsg})].filter(Boolean).join(' · ')};
  }
  function bodenTyp(z,i,j){
   if(z.gebaeude_hoehe?.[i]?.[j]>0)return null;
@@ -94,7 +99,7 @@ globalThis.KCKartenwerte=(()=>{
  async function kopieren(inhalt){
   if(navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(inhalt);return}catch(e){/* LAN ohne Clipboardfreigabe: lokale Browserfunktion versuchen. */}}
   const vorher=document.activeElement,t=document.createElement('textarea');t.value=inhalt;t.style.position='fixed';t.style.left='-10000px';document.body.appendChild(t);
-  try{t.select();if(!document.execCommand('copy'))throw Error('Zwischenablage nicht verfügbar')}finally{t.remove();vorher?.focus({preventScroll:true})}
+  try{t.select();if(!document.execCommand('copy'))throw Error(textKey('clipboard_unavailable',"Zwischenablage nicht verfügbar"))}finally{t.remove();vorher?.focus({preventScroll:true})}
  }
  function binden(c,abfrage,zeile=null,melden=()=>{},sichtbar=()=>true){
   ausblenden();
@@ -110,9 +115,10 @@ globalThis.KCKartenwerte=(()=>{
   };
   c.onpointerleave=()=>{ausblenden();zeile.textContent=zeigerHinweis()};
   c.oncontextmenu=async ev=>{const p=abfrage(ev);if(!p)return;ev.preventDefault();const inhalt=text(p);
-   try{await kopieren(inhalt);zeile.textContent=(globalThis.kcD??String)('Kopiert: ')+inhalt.replaceAll('\n',' · ');melden('Position und Kartenwerte kopiert.')}
-   catch(e){zeile.textContent=(globalThis.kcD??String)('Kopieren nicht möglich. Ablesung: ')+inhalt.replaceAll('\n',' · ');melden('Zwischenablage nicht verfügbar; den angezeigten Text markieren und kopieren.',true)}
+   try{await kopieren(inhalt);zeile.textContent=textKey('copy_result',"Kopiert: {reading}",{reading:inhalt.replaceAll('\n',' · ')});melden(textKey('copied',"Position und Kartenwerte kopiert."))}
+   catch(e){zeile.textContent=textKey('copy_fallback',"Kopieren nicht möglich. Ablesung: {reading}",{reading:inhalt.replaceAll('\n',' · ')});melden(textKey('copy_failed',"Zwischenablage nicht verfügbar. Den angezeigten Text markieren und kopieren."),true)}
   };
  }
+ document.addEventListener?.('kc-sprache',()=>{ausblenden();beschriften()});
  return {raster,text,binden,kopieren,ausblenden,setzen,projiziert,bodenTyp,eingabezelle,schalter,beschriften};
 })();
