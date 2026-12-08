@@ -181,15 +181,33 @@ def umgebung_schreiben():
     schreiben(ziel, inhalt, 0o600)
 
 
-def palm_konfiguration(aktion, ziel, vorlage=None):
+def _geraet(ordner: Path) -> int:
+    p = ordner
+    while not p.exists():
+        p = p.parent
+    return p.stat().st_dev
+
+
+def palm_konfiguration(aktion, ziel, vorlage=None, *, fast_io=None):
     jobs = os.environ["KC_JOBS"]
     arbeit = os.environ["KC_PALM_ARBEIT"]
+    if fast_io is None:
+        # PALMs .palm.iofiles verlinkt BININ/SVFIN beim Fortsetzen (d3r) per Hardlink (in:lnpe) nach %fast_io_catalog;
+        # im Einzelrechnerbetrieb müssen %base_data (KC_JOBS) und %fast_io_catalog auf demselben Dateisystem liegen.
+        if os.environ.get("KC_ROLLE") != "rechner" and _geraet(Path(jobs)) != _geraet(Path(arbeit)):
+            fast_io = str(Path(jobs).parent / "palm_tmp")
+        else:
+            fast_io = arbeit + "/tmp"
+    else:
+        fast_io = str(fast_io)
+    if aktion != "palm-pruefen":
+        Path(fast_io).mkdir(parents=True, exist_ok=True)
     werte = {
         "base_directory": arbeit,
         "base_data": jobs,
         "user_source_path": jobs + "/$run_identifier/USER_CODE",
-        "fast_io_catalog": arbeit + "/tmp",
-        "restart_data_path": arbeit + "/tmp",
+        "fast_io_catalog": fast_io,
+        "restart_data_path": fast_io,
         "output_data_path": jobs,
         "local_jobcatalog": jobs + "/$run_identifier/LOG_FILES",
     }

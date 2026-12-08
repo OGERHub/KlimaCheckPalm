@@ -66,15 +66,36 @@ class UmgebungAbleiten(unittest.TestCase):
         self.assertNotIn("geheimwert", r.stdout + r.stderr)                # keine Werte ausgeben
         self.assertTrue(erw_jobs.is_dir())
         self.assertTrue((self.daten / "0.2" / "batches").is_dir())
-        # Abgeleitete PALM-Konfiguration zeigt auf KC_JOBS, Vorlage bleibt unverändert:
+        erw_tmp = self.daten / "0.2" / "palm_tmp"
+        self.assertTrue(erw_tmp.is_dir())
+        # Abgeleitete PALM-Konfiguration zeigt auf KC_JOBS und palm_tmp (gleiches Dateisystem für Hardlinks BININ/SVFIN),
+        # Vorlage bleibt unverändert:
         cfg_neu = (self.arbeit / ".palm.config.gfortran_parallel_0_2").read_text(encoding="utf-8")
         self.assertIn(f"%base_data            {erw_jobs}", cfg_neu)
         self.assertIn(f"%output_data_path     {erw_jobs}", cfg_neu)
+        self.assertIn(f"%fast_io_catalog      {erw_tmp}", cfg_neu)
+        self.assertIn(f"%restart_data_path    {erw_tmp}", cfg_neu)
         self.assertEqual((self.arbeit / ".palm.config.gfortran_parallel").read_text(encoding="utf-8"), vorlage_vorher)
         link = self.arbeit / "MAKE_DEPOSITORY_gfortran_parallel_0_2"
         self.assertTrue(link.is_symlink())
         self.assertTrue((link / "palm").is_file())
         self.assertIn("gfortran_default", self.quelle.read_text())         # Quelle unverändert
+
+    def test_getrennte_dateisysteme_legen_fast_io_neben_jobs(self):
+        import sys
+        from unittest.mock import patch
+        sys.path.insert(0, str(REPO / "install"))
+        import konfiguration as install_konfig
+        ziel_cfg = self.arbeit / ".palm.config.gesamt_split"
+        vorlage = self.arbeit / ".palm.config.gfortran_parallel"
+        jobs = self.daten / "jobs"
+        with patch.dict(os.environ, {"KC_ROLLE": "gesamt", "KC_JOBS": str(jobs), "KC_PALM_ARBEIT": str(self.arbeit)}), \
+             patch.object(install_konfig, "_geraet", side_effect=lambda p: 1 if Path(p).is_relative_to(self.daten) else 2):
+            install_konfig.palm_konfiguration("palm-schreiben", ziel_cfg, vorlage=vorlage)
+        inhalt = ziel_cfg.read_text(encoding="utf-8")
+        self.assertIn(f"%fast_io_catalog      {self.daten / 'palm_tmp'}", inhalt)
+        self.assertIn(f"%restart_data_path    {self.daten / 'palm_tmp'}", inhalt)
+        self.assertTrue((self.daten / "palm_tmp").is_dir())
 
     def test_ohne_palm_arbeitsordner_fallback_auf_standardkonfig(self):
         self.quelle.write_text(

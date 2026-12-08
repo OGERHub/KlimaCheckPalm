@@ -51,8 +51,9 @@ if not daten or not Path(daten).is_absolute():
     sys.exit(f"{quelle}: KC_DATEN fehlt oder ist nicht absolut")
 jobs = Path(daten) / instanz / "jobs"
 batches = Path(daten) / instanz / "batches"
-if not re.fullmatch(r"[\w./-]+", str(jobs)):
-    sys.exit(f"KC_JOBS enthält für PALM unzulässige Zeichen: {jobs}")
+palm_tmp = Path(daten) / instanz / "palm_tmp"
+if not re.fullmatch(r"[\w./-]+", str(jobs)) or not re.fullmatch(r"[\w./-]+", str(palm_tmp)):
+    sys.exit(f"KC_JOBS/palm_tmp enthält für PALM unzulässige Zeichen: {jobs}")
 
 basis_konf = laufzeit.PALM_KONFIG
 ziel_konf = basis_konf
@@ -68,7 +69,9 @@ if palm_arbeit:
         try:
             os.environ["KC_JOBS"] = str(jobs)
             os.environ["KC_PALM_ARBEIT"] = str(arbeit)
-            install_konfig.palm_konfiguration("palm-schreiben", ziel_cfg, vorlage=vorlage_cfg)
+            # Immer frisch aus vorlage_cfg ableiten (keine .vor-knoten-Kopie der abgeleiteten Datei):
+            ziel_cfg.unlink(missing_ok=True)
+            install_konfig.palm_konfiguration("palm-schreiben", ziel_cfg, vorlage=vorlage_cfg, fast_io=palm_tmp)
         finally:
             for k, v in alt_env.items():
                 if v is None:
