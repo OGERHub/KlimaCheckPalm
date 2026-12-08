@@ -2,10 +2,8 @@
 
 Stand 05.12.2026, Version 0.2.0. Ausführlich: [Anleitung](anleitung.md). Alle Skripte: [Werkzeuge](../../werkzeuge.md).
 
-1. **Starten:** einmalig einrichten mit `bash install/installieren.sh` (neuer Rechner) bzw.
-   `bash install/04_klimacheck.sh` (PALM schon da), siehe [Installation](../../../install/README.md);
-   dann `web/starten.sh` und im Browser `http://127.0.0.1:8008`. Von einem anderen Rechner im LAN: `KC_HOST=0.0.0.0` setzen, `http://klimacheck-server:8008` mit dem
-   Zugangsschlüssel `KC_ZUGANG` aus `~/.config/klimacheck/umgebung.sh` ([Anleitung](anleitung.md), Abschnitt 1).
+1. **Einsteigen:** Öffne die Adresse deiner KlimaCheck-Instanz im Browser.
+   Melde dich mit deinem Zugang an, wenn die Seite danach fragt.
 2. In **Untersuchungsgebiet** oder **Schulhof** einen Standort wählen. Dort stehen die Projekte (`opendata_steinmuehle`, `liebig`, `steinmuehle`) und die
    Altablage (`legacy_hof`). Mit **+ Projekt** erstellst du ein Projekt am selben Standort ([Ablage](../../ablage.md)).
 3. **Szenario** aufklappen, Namen (a–z, 0–9, _), Typ und Tags eingeben und **Anlegen** wählen. Der Ist-Zustand `ist` ist nicht

@@ -24,13 +24,30 @@ ZITIERT: list[str] = []
 DOKU = REPO / "docs" / "web"
 QUELLEN = [DOKU / sprachmodul.RUECKFALL / name for name in
            ("kurzanleitung.md", "anleitung.md", "netzbetrieb.md", "betriebsanleitung.md")]
+ADMIN = DOKU / sprachmodul.RUECKFALL / "adminhilfe.md"
 DATENSCHUTZ = DOKU / sprachmodul.RUECKFALL / "datenschutz.md"
 ZIEL = REPO / "web" / "klimacheck_web" / "static" / "hilfe.html"
 HILFE_ANKER = {"kurzanleitung.md": "kurzanleitung", "anleitung.md": "anleitung",
                "netzbetrieb.md": "netzbetrieb", "betriebsanleitung.md": "betrieb"}
 ABSCHNITTSANKER = {
-    "Admin-Befehle und API": "admin-referenz", "Admin commands and API": "admin-referenz",
+    "2. Start": "einsteigen", "2. Getting started": "einsteigen",
+    "4. Standorte": "modell-szenario", "4. Sites": "modell-szenario",
+    "8. Simulation vorbereiten": "simulation-planen", "8. Prepare a simulation": "simulation-planen",
+    "10. Ergebnisse": "ergebnisse", "10. Results": "ergebnisse",
+    "Probleme lösen": "probleme", "Troubleshooting": "probleme",
+    "API-Referenz": "admin-referenz", "API reference": "admin-referenz",
+    "Terminalbefehle": "admin-befehle", "Terminal commands": "admin-befehle",
     "Admin-Rezepte für den Alltag": "admin-rezepte", "Everyday admin recipes": "admin-rezepte",
+    "Betrieb und Verwaltung": "admin-betrieb", "Operations and administration": "admin-betrieb",
+    "Installation und Pfade": "installation", "Installation and paths": "installation",
+    "Pipelineübersicht im Adminbereich": "pipeline", "Simulation pipeline in the admin area": "pipeline",
+    "Zugang anlegen und Projekte zuweisen": "rezept-zugaenge", "Create an account and grant project access": "rezept-zugaenge",
+    "Lernpfad anlegen und einem Kurs zuweisen": "rezept-lernpfade", "Create a learning path and assign it to a course": "rezept-lernpfade",
+    "Fall finden und Fortschritt lesen": "rezept-fortschritt", "Find a case and read its progress": "rezept-fortschritt",
+    "Fall einstellen, bauen und steuern": "rezept-fallsteuerung", "Prepare, build and control a case": "rezept-fallsteuerung",
+    "Fall archivieren oder gezielt löschen": "rezept-fallarchiv", "Archive or delete a case": "rezept-fallarchiv",
+    "Läufe vergleichen und Kennzahlen auswerten": "rezept-auswertung", "Compare runs and analyse statistics": "rezept-auswertung",
+    "Besuche und Warteschlangenverlauf nachsehen": "rezept-verlauf", "Review visits and queue history": "rezept-verlauf",
     "12. Schaltflächen": "schaltflaechen", "12. Buttons": "schaltflaechen",
     "Schulhof am Luftbild kartieren": "schulhofprojekt", "Map a schoolyard from aerial imagery": "schulhofprojekt",
     "Bezugsquellen für Geodaten": "geodatenquellen", "Geodata sources": "geodatenquellen",
@@ -39,7 +56,7 @@ ABSCHNITTSANKER = {
 QUELLSTAND = re.compile(r"^<!-- source-sha256: ([0-9a-f]{64}) -->$", re.MULTILINE)
 
 
-def inline(t: str, sprache: str = "de") -> str:
+def inline(t: str, sprache: str = "de", admin: bool = False) -> str:
     t = html.escape(t, quote=False)
     t = re.sub(r"`([^`]+)`", r"<code>\1</code>", t)
     t = re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", t)
@@ -53,18 +70,26 @@ def inline(t: str, sprache: str = "de") -> str:
             if k not in ZITIERT:
                 ZITIERT.append(k)
             return f'<a href="#lit_{k}">{text}</a>'
-        anker = HILFE_ANKER.get(ziel.partition("#")[0])
+        datei, _, abschnitt = ziel.partition("#")
+        if datei == "adminhilfe.md":
+            anker = {"pipelineübersicht-im-adminbereich": "pipeline", "simulation-pipeline-in-the-admin-area": "pipeline",
+                     "installation-und-pfade": "installation", "installation-and-paths": "installation"}.get(
+                         html.unescape(abschnitt), "admin-rezepte")
+            return f'<a href="/hilfe/admin?sprache={sprache}#{anker}">{text}</a>'
+        anker = HILFE_ANKER.get(datei)
         if anker:
-            return f'<a href="#{anker}">{text}</a>'
+            ist_admin = datei == "netzbetrieb.md"
+            pfad = "" if admin == ist_admin else ("/hilfe/admin" if ist_admin else "/hilfe") + f"?sprache={sprache}"
+            return f'<a href="{pfad}#{anker}">{text}</a>'
         return f'{text} <span class="q">({hilfetext("project_documentation", sprache)})</span>'
     return re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, t)
 
 
-def umsetzen(md: str, sprache: str = "de") -> str:
+def umsetzen(md: str, sprache: str = "de", *, admin: bool = False, ebene: int = 0) -> str:
     aus, liste, tabelle, code, absatz = [], None, [], False, []
 
     def formatieren(t):
-        return inline(t, sprache)
+        return inline(t, sprache, admin)
 
     def schliessen():
         nonlocal liste, tabelle, absatz
@@ -88,6 +113,14 @@ def umsetzen(md: str, sprache: str = "de") -> str:
             continue
         if code:
             aus.append(html.escape(z)); continue
+        if z in ("<details>", "</details>"):
+            schliessen()
+            aus.append(z)
+            continue
+        if (m := re.fullmatch(r"<summary>([^<>]+)</summary>", z)):
+            schliessen()
+            aus.append(f"<summary>{formatieren(m[1])}</summary>")
+            continue
         if z.startswith("|"):
             if absatz or liste:
                 t, tabelle = tabelle, []; schliessen(); tabelle = t
@@ -96,7 +129,7 @@ def umsetzen(md: str, sprache: str = "de") -> str:
             schliessen()
         m = re.match(r"^(#{1,4})\s+(.*)", z)
         if m:
-            schliessen(); n = len(m.group(1))
+            schliessen(); n = len(m.group(1)) + ebene
             anker = ABSCHNITTSANKER.get(m.group(2))
             hid = f' id="{anker}"' if anker else ""
             aus.append(f"<h{n}{hid}>{formatieren(m.group(2))}</h{n}>"); continue
@@ -189,24 +222,33 @@ def hilfetext(key: str, sprache: str) -> str:
     return html.escape(sprachmodul.text(f"ui.help.{key}", sprache=sprache))
 
 
-NAVIGATION = (("kurzanleitung", "quick_guide"), ("anleitung", "manual"), ("betrieb", "work_and_sharing"),
-              ("netzbetrieb", "network_operation"), ("groessen", "quantities"), ("belaege", "materials"),
-              ("eingaben", "inputs"), ("literatur", "literature"))
+NAVIGATION = (("einsteigen", "getting_started"), ("modell-szenario", "model_and_scenario"),
+              ("simulation-planen", "plan_simulation"), ("ergebnisse", "results"),
+              ("probleme", "troubleshooting"), ("kurzanleitung", "quick_guide"),
+              ("betrieb", "work_and_sharing"), ("schaltflaechen", "buttons"),
+              ("groessen", "quantities"), ("belaege", "materials"), ("eingaben", "inputs"),
+              ("literatur", "literature"))
+ADMIN_NAVIGATION = (("admin-rezepte", "admin_recipes"), ("admin-referenz", "api_reference"),
+                    ("admin-befehle", "terminal_commands"), ("admin-betrieb", "administration"),
+                    ("netzbetrieb", "network_operation"))
 
 
-def quelle(q: Path, sprache: str) -> str:
+def quelle(q: Path, sprache: str, *, ebene: int = 0, ohne_titel: bool = False) -> str:
     lokal = q.parent.with_name(sprache) / q.name
-    if sprache != sprachmodul.RUECKFALL and lokal.is_file():
-        return umsetzen(QUELLSTAND.sub("", lokal.read_text(encoding="utf-8")), sprache)
-    text = umsetzen(q.read_text(encoding="utf-8"))
-    return text if sprache == sprachmodul.RUECKFALL else f'<div lang="de">{text}</div>'
+    rueckfall = sprache != sprachmodul.RUECKFALL and not lokal.is_file()
+    md = QUELLSTAND.sub("", (q if rueckfall else lokal).read_text(encoding="utf-8"))
+    if ohne_titel and md.startswith("# "):
+        md = md.partition("\n")[2]
+    text = umsetzen(md, sprache, admin=q.name in (ADMIN.name, "netzbetrieb.md"), ebene=ebene)
+    return f'<div lang="de">{text}</div>' if rueckfall else text
 
 
 def main() -> None:
-    for q in (*QUELLEN, DATENSCHUTZ):
+    for q in (*QUELLEN, ADMIN, DATENSCHUTZ):
         pruefe_englischen_quellstand(q)
     for sprache in sprachmodul.sprachen():
         seite(sprache)
+        adminseite(sprache)
         datenschutz_seite(sprache)
 
 
@@ -221,31 +263,80 @@ def pruefe_englischen_quellstand(q: Path) -> None:
 
 def seite(sprache: str) -> None:
     ZITIERT.clear()
-    teile = [quelle(q, sprache) for q in QUELLEN]
-    deutsch = sprache == sprachmodul.RUECKFALL
-    teile.append(groessen_erklaert(sprache) + belaege_erklaert(sprache) + eingaben_erklaert(sprache))
+    anleitung = quelle(DOKU / "de" / "anleitung.md", sprache, ebene=1)
+    kurz = quelle(DOKU / "de" / "kurzanleitung.md", sprache, ebene=1)
+    betrieb = quelle(DOKU / "de" / "betriebsanleitung.md", sprache, ebene=1)
+    fachhilfe = groessen_erklaert(sprache) + belaege_erklaert(sprache) + eingaben_erklaert(sprache)
     bib = {e["key"]: e for e in read_bib()}
     lit = "".join(f'<li id="lit_{k}">{inline(apa(bib[k], mit_pruefvermerken=False))}' + (f' <a href="https://doi.org/{bib[k]["doi"]}">doi:{html.escape(bib[k]["doi"])}</a>' if bib[k].get("doi") else "")
                   + "</li>" for k in ZITIERT if k in bib)
-    ziel_hilfe = ZIEL if deutsch else ZIEL.with_name(f"hilfe.{sprache}.html")
-    punkte = list(NAVIGATION)
-    if 'id="schaltflaechen"' in teile[1]:
-        punkte.insert(4, ("schaltflaechen", "buttons"))
-    nav = " · ".join(f'<a href="#{anker}">{hilfetext(key, sprache)}</a>' for anker, key in punkte)
+    literatur = f'<h2 id="literatur">{hilfetext("literature", sprache)}</h2><ul>{lit}</ul>'
+    inhalt = (f'<div id="kurzanleitung">{kurz}</div><div id="anleitung">{anleitung}</div>'
+              f'<div id="betrieb">{betrieb}</div>{fachhilfe}{literatur}')
+    # Alte URLs enthalten einen Fragmentbezeichner, den nur der Browser sieht.
+    for anker in ("admin-referenz", "admin-rezepte", "netzbetrieb"):
+        inhalt += (f'<p class="hilfe-weiterleitung" id="{anker}">'
+                   f'<a href="/hilfe/admin?sprache={sprache}#{anker}">{hilfetext("admin_title", sprache)}</a></p>')
+    nav = [(anker, hilfetext(key, sprache)) for anker, key in NAVIGATION]
+    hilfeseite_schreiben(sprache, inhalt, nav)
+
+
+def adminseite(sprache: str) -> None:
+    ZITIERT.clear()
+    anleitung = quelle(ADMIN, sprache, ohne_titel=True)
+    netz = quelle(DOKU / "de" / "netzbetrieb.md", sprache, ebene=1)
+    rezepte = re.findall(r'<h3 id="(rezept-[^"]+)">([^<]+)</h3>', anleitung)
+    punkte = [(anker, hilfetext(key, sprache)) for anker, key in ADMIN_NAVIGATION]
+    hilfeseite_schreiben(sprache, f'{anleitung}<div id="netzbetrieb">{netz}</div>',
+                         [punkte[0], *rezepte, *punkte[1:]], admin=True)
+
+
+def hilfeseite_schreiben(sprache: str, inhalt: str, navigation: list[tuple[str, str]], *,
+                         admin: bool = False) -> None:
+    name = "hilfe_admin" if admin else "hilfe"
+    suffix = "" if sprache == sprachmodul.RUECKFALL else "." + sprache
+    ziel_hilfe = ZIEL.with_name(f"{name}{suffix}.html")
+    titel = hilfetext("admin_title" if admin else "user_title", sprache)
+    nav = "".join(f'<li><a href="#{anker}">{text}</a></li>' for anker, text in navigation)
+    sprachen = " · ".join(
+        f'<a href="?sprache={code}" data-hilfe-sprache hreflang="{code}" lang="{code}">{html.escape(label)}</a>'
+        for code, label in sprachmodul.sprachen().items())
+    zurueck = "/admin" if admin else "/"
+    zurueck_text = hilfetext("back_to_admin" if admin else "back_to_app", sprache)
+    andere_hilfe = (f' · <a href="/hilfe?sprache={sprache}">{hilfetext("user_title", sprache)}</a>' if admin else "")
+    inhalt_label = hilfetext("contents", sprache)
     hinweis = ""
-    if any(teil.startswith('<div lang="de">') for teil in teile):
+    if '<div lang="de">' in inhalt:
         hinweis = f'<p class="q">{hilfetext("german_fallback", sprache)}</p>'
     ziel_hilfe.write_text(f"""<!doctype html><html lang="{sprache}"><head><meta charset="utf-8">
-<title>KlimaCheck Web – {hilfetext("title", sprache)}</title><style>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KlimaCheck – {titel}</title><style>
 body{{font-family:system-ui,sans-serif;max-width:980px;margin:20px auto;padding:0 16px;color:#202d32;line-height:1.5}}
-table{{border-collapse:collapse;margin:8px 0}}td,th{{border:1px solid #d5dfe0;padding:4px 7px;vertical-align:top;text-align:left;font-size:.9rem}}
+header p{{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 1rem}}
+nav ul{{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.5rem}}
+nav a{{display:block;background:#eef3f3;border-radius:.35rem;padding:.45rem .65rem}}
+details{{padding:.5rem .75rem;border:1px solid #d5dfe0;border-radius:.45rem;margin:1rem 0}}
+summary{{cursor:pointer;font-weight:650}}
+table{{display:block;overflow-x:auto;border-collapse:collapse;margin:8px 0}}td,th{{border:1px solid #d5dfe0;padding:4px 7px;vertical-align:top;text-align:left;font-size:.9rem}}
 th{{background:#eef3f3}}pre{{background:#f3f6f6;padding:8px;border-radius:6px;overflow:auto}}code{{background:#f0f3f3;padding:0 3px}}
-.q{{color:#5c7177;font-size:.85em}}h1{{border-bottom:2px solid #173b46}}hr{{margin:30px 0}}
+.q{{color:#5c7177;font-size:.85em}}h1{{border-bottom:2px solid #173b46}}h2{{margin-top:2rem}}
+.hilfe-weiterleitung:not(:target){{display:none}}
 </style></head><body>
-<p>{nav}</p>{hinweis}
-<div id="kurzanleitung">{teile[0]}</div><hr><div id="anleitung">{teile[1]}</div><hr><div id="betrieb">{teile[3]}</div><hr><div id="netzbetrieb">{teile[2]}</div><hr><div>{teile[4]}</div>
-<hr><h2 id="literatur">{hilfetext("literature", sprache)}</h2><ul>{lit}</ul>
-<p class="q">{hilfetext("generated_from", sprache)}</p></body></html>
+<header><p><span><a href="{zurueck}">{zurueck_text}</a>{andere_hilfe}</span><span>{sprachen}</span></p><h1>{titel}</h1></header>
+<details open><summary>{inhalt_label}</summary><nav aria-label="{inhalt_label}"><ul>{nav}</ul></nav></details>
+<main>{hinweis}
+{inhalt}
+</main><footer><p class="q">{hilfetext("generated_from", sprache)}</p></footer>
+<script>
+function hilfeAbschnittAktualisieren(){{
+ const anker=location.hash;
+ for(const link of document.querySelectorAll('[data-hilfe-sprache]'))link.hash=anker;
+ const umzug=document.getElementById(anker.slice(1));
+ if(umzug?.classList.contains('hilfe-weiterleitung'))location.replace(umzug.firstElementChild.href);
+}}
+addEventListener('hashchange',hilfeAbschnittAktualisieren);
+hilfeAbschnittAktualisieren();
+</script></body></html>
 """, encoding="utf-8")
     print("geschrieben:", ziel_hilfe)
 

@@ -18,52 +18,14 @@ Strahlungstag, keine Messung. Ergebnisse sind nicht gegen Messungen geprüft.
 
 ## 2. Start
 
-Einmalig einrichten: auf einem neuen Rechner `bash install/installieren.sh` (PALM, PALM-meteo,
-venv, Prüfung), auf einem Rechner mit PALM `bash install/04_klimacheck.sh`
-([Installation](../../../install/README.md)). Das legt `<repo>/.venv` mit allen Paketen an und schreibt
-`~/.config/klimacheck/umgebung.sh` mit allen Pfaden; `web/starten.sh` liest diese Datei, damit
-`palmrun` auch ohne geladene PALM-Umgebung gefunden wird. Dann:
+Öffne die Adresse deiner KlimaCheck-Instanz im Browser. Melde dich mit
+deinem Login und Passwort an, wenn die Seite danach fragt. Bei einer Instanz
+im lokalen Netz kann der bereitgestellte Zugangsschlüssel erforderlich sein.
+Wähle anschließend im Untersuchungsgebiet oder Schulhof ein Projekt aus.
+Die [Kurzanleitung](kurzanleitung.md) führt bis zur ersten Ergebnisansicht.
 
-```bash
-~/dev/klimacheck/web/starten.sh        # http://127.0.0.1:8008
-```
-
-**Im lokalen Netz (Client-Server).** PALM und der Webserver laufen auf dem Rechenrechner, der
-Browser auf einem beliebigen Rechner im LAN. In `~/.config/klimacheck/umgebung.sh` die Zeile
-`# export KC_HOST=0.0.0.0` einkommentieren (oder `KC_HOST=0.0.0.0 web/starten.sh`), im Firewall
-Port 8008/tcp für das lokale Netz öffnen (`sudo ufw allow from 192.168.0.0/16 to any port 8008 proto tcp`,
-Netz anpassen) und im Browser `http://klimacheck-server:8008` aufrufen. Beim ersten Aufruf fragt die Seite nach dem
-Zugangsschlüssel `KC_ZUGANG` aus derselben Datei (`install/04_klimacheck.sh` erzeugt ihn und behält einen
-vorhandenen); danach merkt sich der Browser die Anmeldung 30 Tage. Am Server selbst
-(`http://127.0.0.1:8008`) braucht es keinen Schlüssel. Ohne Schlüssel startet `starten.sh` mit einer
-anderen Adresse als 127.0.0.1 nicht. Alle Nutzer teilen einen Schlüssel und sehen dieselben Projekte;
-die Verbindung ist unverschlüsseltes HTTP, also nur für ein vertrauenswürdiges lokales Netz. Auf einem
-anderen Rechner heißt „Im Editor öffnen“ im Log „Herunterladen“. Ein neuer Schlüssel: Zeile `KC_ZUGANG`
-in `umgebung.sh` ändern und den Server neu starten; alte Anmeldungen verfallen damit. Schritt für Schritt: [Netzbetrieb](netzbetrieb.md).
-
-`starten.sh` nutzt immer die Repo-venv, auch wenn eine andere venv aktiv ist. Ordner
-(Umgebungsvariablen, Vorgaben):
-
-| Variable | Vorgabe | Inhalt |
-| --- | --- | --- |
-| `KC_DATEN` | `~/klimacheck_daten` | Wurzel des Datenordners ([Ablage](../../ablage.md)); die Ordner darunter gelten, solange ihre eigene Variable nicht gesetzt ist |
-| `KC_PAKETE` | `$KC_DATEN/pakete` | Standortpakete (Altablage; Projekte unter `$KC_DATEN/projekte/<id>/paket`) |
-| `KC_SZENARIEN` | `$KC_DATEN/szenarien` | Szenarien je Standort (Altablage; Projekte: `varianten/`); Meteo-Profile in `$KC_DATEN/gemeinsam/klima/meteo` |
-| `KC_JOBS` | `$KC_PALM_ARBEIT/JOBS` | PALM-Jobordner |
-| `KC_PALM_ARBEIT` | `~/dev/_palm_runs` | Arbeitsordner von `palmrun` (mit `tmp/`) |
-| `KC_PMETEO_VENV` | `~/dev/_palm_meteo/.venv` | venv mit `pmeteo` |
-| `KC_PALM_CSD` | `~/dev/_palm_src/palm_model_system-master/packages/static_driver/palm_csd` | Baumgenerator von PALM |
-| `KC_PROTOKOLL` | `$KC_DATEN/protokoll/web.jsonl` | Aktionsprotokoll |
-| `KC_HOST` | `127.0.0.1` | Adresse des Webservers; `0.0.0.0` macht ihn im lokalen Netz erreichbar |
-| `KC_PORT` | `8008` | Port des Webservers |
-| `KC_ZUGANG` | (von `install/04_klimacheck.sh`) | Zugangsschlüssel für Browser auf anderen Rechnern |
-| `KC_IMPRESSUM` | `~/.config/klimacheck/impressum.json` | Name, Web und Kontakt für die Fußzeile |
-
-Impressum: `web/starten.sh --name "…" --web "…" --kontakt "…"` schreibt die drei Angaben in
-`KC_IMPRESSUM` und zeigt sie in der Fußzeile; fehlende Angaben bleiben, wie sie in der Datei
-stehen. Mit „Erweitert“ erscheint oben „Werkzeuge“: alle Werkzeuge aus
-[docs/werkzeuge.md](../../werkzeuge.md) und die Standort-Rezepte mit kopierbaren Aufrufen, filterbar.
-Die Seite startet nichts.
+Hinweise zum Einrichten der Instanz und zu ihren Pfaden stehen in der
+[Admin-Hilfe](adminhilfe.md#installation-und-pfade).
 
 ## 3. Aufbau der Oberfläche
 
@@ -815,35 +777,7 @@ Altfälle ohne gespeicherten Domainzustand erhalten keine erfundene Rekonstrukti
 QGIS-Änderungen werden nicht automatisch in Fälle übernommen. Struktur und Grenzen:
 [Modellexport](../../../spec/modellexport.md).
 
-### Pipelineübersicht im Adminbereich
-
-Die Adminseite hat die Tabs **Simulationen**, **Profile**, **Nutzerzugänge**,
-**JSON** und **Neuigkeiten**. Ein Wechsel blendet vorhandene Bereiche um; ungespeicherte Eingaben
-bleiben erhalten. Die Auswahl steht im URL-Fragment (`#tab=…`) und lässt sich
-mit den Pfeiltasten sowie Pos1/Ende bedienen.
-
-Nach Admin-Anmeldung zeigt **Simulationen · gesamte Pipeline** alle Projekte
-gemeinsam: laufende und tatsächlich wartende Fälle, noch nicht gestartete Batches,
-vorbereitete Einzelfälle und auf Wunsch abgeschlossene Fälle bzw. Eingabeartefakte.
-**Läuft gerade** zeigt Phase, Fortschrittswert und Modellzeit, soweit PALM sie
-liefert, sowie den Zeitstempel des letzten Fortschrittswerts. Die Prozentzahl
-gilt für die angezeigte Phase. **Wartet oder ist als Nächstes vorgesehen**
-unterscheidet Ressourcenwartezeit, offene Batches und Fälle, die erst gestartet
-werden müssen. Die Batchposition bezeichnet den Platz in der gespeicherten Liste.
-Eine garantierte globale Startreihenfolge gibt es bei der parallelen
-Ressourcenzulassung nicht. **Übersicht aktualisieren** erfasst einen neuen Stand.
-
-Im Einzelrechnerbetrieb stehen in dieser Liste **Pausieren**, **Fortsetzen**,
-**An den Anfang**, **Ans Ende** und **Aus Warteschlange nehmen**. Für bereits
-gebaute oder eingereihte Fälle gibt es **Ohne CPU-/RAM-Prüfung starten**. Die manuelle Freigabe
-gilt für den ausgewählten Fall und wird protokolliert. [Laufverwaltung](../../laufverwaltung.md#ablauf-eines-laufs)
-
-Fälle sind nach Domain gruppiert. Domainfarben und beschriftete Chips unterscheiden
-Standorte und Inhalte. Die Filter **Domain**, **Zweck** und **Inhalt / Tags** wirken
-gemeinsam mit der Archivauswahl auf die geladene Aufnahme, ohne neue Serverabfrage.
-Neue Domains, Zwecke und Tags erscheinen automatisch. Farben sind aus der jeweiligen
-Kennung bestimmt und bleiben beim Filtern stabil; mehrere Kategorien können dieselbe
-Farbe haben. Farben stehen immer neben Text und bewerten keine Ergebnisqualität.
+### Lauf kennzeichnen
 
 Unter **Simulation → Einordnung des Laufs** lassen sich ein freier Zweck und mehrere
 kommagetrennte Tags angeben. Leer gelassene Felder werden aus Szenario,
@@ -857,36 +791,9 @@ Rechenparameter. Die API akzeptiert `zweck` und `tags` am Fall bzw. Batcheintrag
 Der direkte Fallbau unterstützt `--zweck`, wiederholtes `--lauf-tag` oder alternativ
 `--kennzeichnung` mit der eingefrorenen JSON-Datei.
 
-Bei älteren Fällen ohne gespeicherte Einordnung steht **Für die Anzeige
-automatisch zugeordnet**. Beim Anlegen automatisch gesetzte Angaben werden
-davon unterschieden. Lesbare Lauftitel stehen über den technischen Kennungen.
-Die Endnummern der Kennungen sind keine Nummern für Zufallsfolgen oder Versuchsvarianten.
-**Laufdetails** gliedert Zuordnung, Modell und Wetter, Gitter und Ausgaben
-sowie Ausführung und Herkunft. Roh-JSON ist getrennt aufklappbar.
-**Zwei Läufe vergleichen** markiert Unterschiede und fehlende Angaben.
-Gleiche Angaben sind kein Nachweis identischer Modelleingaben.
-Gitter werden als Zellzahlen plus Zellweite in Metern gezeigt.
-Bei noch nicht gebauten Fällen steht ausdrücklich, dass das endgültige Gitter erst
-beim Fallbau entsteht; fehlende Angaben alter Metadaten werden ebenfalls benannt.
-Es werden dafür keine Modellfelder geöffnet oder Gitter rechnerisch nachgebaut.
+### Pipelineübersicht im Adminbereich
 
-**Profile** gliedert die Bearbeitung in Darstellung, Auswahl, Bäume, Rechnung und
-Rechte. **Nutzerzugänge** bietet die Untertabs Zugänge bearbeiten, Zuletzt gesehen
-und Besuchsverlauf. Eine Suche plus Dropdown wählt den einzelnen Zugang; sein
-Formular passt auch auf schmale Bildschirme. Wechsel und Suche bewahren
-ungespeicherte Eingaben, gespeichert werden weiterhin alle Zugänge gemeinsam.
-Der Besuchsverlauf lässt sich nach Nutzer/Gruppe und lokaler Von-/Bis-Uhrzeit
-filtern. Angezeigt werden Besuche, die den Zeitraum überschneiden. Leere Grenzen
-sind offen; **Filter zurücksetzen** hebt alle drei Filter auf. Filter wirken auf
-die bereits geladene Aufnahme und ändern keine gespeicherten Besuche.
-
-**Übersicht aktualisieren** liest ausschließlich Metadaten und Prozesszustände.
-Verwaiste Prozessnummern werden nicht als laufende Batches gezählt.
-Datenfehler bleiben sichtbar. Die Übersicht zeigt auch physische Kerne, die
-Obergrenze nach Abzug von zwei Kernen, PALM-Prozesszahl sowie aktuell verfügbaren
-RAM und dessen Mindestreserve. API: `GET /api/admin/pipeline`, nur mit gültiger
-Admin-Anmeldung. Eine konkrete Bestandsaufnahme und ihre Grenzen stehen im
-[Pipelinebericht](../../pipeline-pruefung.md).
+Die projektübergreifende Übersicht und die Eingriffe in die Warteschlange stehen in der [Admin-Hilfe](adminhilfe.md#pipelineübersicht-im-adminbereich).
 
 ### Batch: mehrere Simulationen planen
 
@@ -1323,12 +1230,25 @@ bricht der Fallbau ab, statt PALMs 9,85 °C zu nehmen).
 | Bearbeiten | Ansicht → Ergebnis … | jede Ausgabegröße der gewählten Simulation in der linken Karte |
 | Messpunkte | Größe, Ansicht, CSV, Alle entfernen, × | Tagesgang wählen, als Grafik/Tabelle, herunterladen, Punkte entfernen |
 
+## Probleme lösen
+
+- **Projekt oder Szenario fehlt.** Prüfe, ob du mit dem richtigen Zugang
+  angemeldet bist und ob der Eintrag unter **Archiv** steht. Die
+  Projektadministration kann Sichtbarkeit und Bearbeitungsrechte prüfen.
+- **Eine Aktion fehlt oder ist gesperrt.** Kontrolliere Projekt, Szenario und
+  Profil. Den Ausgangszustand `ist` kannst du als Vorlage für eine eigene
+  Variante verwenden.
+- **Der Lauf wartet oder zeigt keinen Fortschritt.** Prüfe die Statusspalte
+  unter **Simulationen dieses Standorts**. Dort stehen der Wartegrund oder
+  die aktuelle Rechenphase, sobald ein Fortschrittswert vorliegt.
+- **Eine Ergebnisgröße oder Ausgabezeit fehlt.** Prüfe die gewählte Simulation,
+  Uhrzeit und Rechenart. Bei laufenden Fällen aktualisiert **Neu laden** die
+  Ansicht auf den inzwischen verfügbaren Ausgabestand.
+
 ## 13. Bekannte Grenzen
 
 - Sonnensegel fehlen als Maßnahme (Fassaden- und Dachbegrünung, Gebäude gibt es).
 - Die Baumbibliothek enthält nur Werte mit Literaturquelle; fehlt ein Wert, gilt die palm_csd-Vorgabe.
-- Keine Gruppensitzungen und keine Anmeldung; alle Nutzer teilen sich einen Zustand, der Server ist nur lokal
-  erreichbar.
 - Speicherbedarfe werden vor dem Start geschätzt; unerwartetes Wachstum anderer Programme kann die freie Reserve verringern.
   In diesem Fall werden keine weiteren Fälle zugelassen; bestehende Simulationen werden nicht automatisch beendet.
 - Keine Prüfung gegen Messungen. Der Antrieb ist ein idealer Tag oder eine gemessene Reihe; TRY ist noch nicht

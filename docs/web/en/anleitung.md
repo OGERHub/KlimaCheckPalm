@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: de53fe593da73bbd05f9f595ce615f83aaea41911a0dc09c562aecde6297991f -->
+<!-- source-sha256: 3ff3f05ec9e0bc657dac6548509f9fc07bd88a40769f4c6c843a32be974cc8b2 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 7 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -19,52 +19,13 @@ be checked against measurements.
 
 ## 2. Getting started
 
-For initial setup on a new computer, use `bash install/installieren.sh` to set up PALM, PALM-meteo and the Python
-virtual environment and check the installation. On a computer that already has PALM, use
-`bash install/04_klimacheck.sh`. See [Installation](../../../install/README.md). The setup installs the packages in
-`<repo>/.venv` and writes the paths to `~/.config/klimacheck/umgebung.sh`. The `web/starten.sh` script reads this
-file, so it can find `palmrun` even when the PALM environment has yet to be loaded.
+Open the address of your KlimaCheck instance in the browser. Sign in with
+your login and password if prompted. On a local network, you may need the
+access key provided for the instance instead. Then choose a project under
+Study area or Schoolyard. The [quick guide](kurzanleitung.md) takes you
+through to the first results view.
 
-```bash
-~/dev/klimacheck/web/starten.sh        # http://127.0.0.1:8008
-```
-
-**On a local network (client–server).** PALM and the web server run on the compute host.
-The browser can run on any computer on the LAN. In `~/.config/klimacheck/umgebung.sh`, uncomment
-`# export KC_HOST=0.0.0.0` or use `KC_HOST=0.0.0.0 web/starten.sh`. The firewall must allow TCP port 8008
-on the local network. The original setup uses `sudo ufw allow from 192.168.0.0/16 to any port 8008 proto tcp`,
-with the subnet adjusted for the local network. Open `http://klimacheck-server:8008` in the browser. On the first visit,
-the page asks for the access key `KC_ZUGANG` from the same configuration file. The setup script
-`install/04_klimacheck.sh` creates the key and preserves an existing one. The browser remembers the sign-in
-for 30 days. Local access on the server itself (`http://127.0.0.1:8008`) requires no key. Listening on an address
-other than 127.0.0.1 requires a key. Everyone shares the same key and sees the same projects. The connection
-uses unencrypted HTTP and is intended for trusted LANs. On another computer, the log action appears as
-**Download**. To rotate the key, edit the `KC_ZUGANG` line in `umgebung.sh` and restart the server.
-Existing sign-ins then expire. See [Network operation](netzbetrieb.md) for the full procedure.
-
-The `starten.sh` script always uses the repository’s Python virtual environment, even if another one is active.
-The following environment variables set the directories and other defaults.
-
-| Variable | Default | Contents |
-| --- | --- | --- |
-| `KC_DATEN` | `~/klimacheck_daten` | Root of the [data directory](../../ablage.md). The standard subdirectories apply wherever their own environment variable is unset. |
-| `KC_PAKETE` | `$KC_DATEN/pakete` | Site packages in the legacy layout. Projects use `$KC_DATEN/projekte/<id>/paket`. |
-| `KC_SZENARIEN` | `$KC_DATEN/szenarien` | Scenarios by site in the legacy layout. Projects use `varianten/`. Weather profiles are in `$KC_DATEN/gemeinsam/klima/meteo`. |
-| `KC_JOBS` | `$KC_PALM_ARBEIT/JOBS` | PALM job directory |
-| `KC_PALM_ARBEIT` | `~/dev/_palm_runs` | Working directory for `palmrun`, including `tmp/` |
-| `KC_PMETEO_VENV` | `~/dev/_palm_meteo/.venv` | Python virtual environment with `pmeteo` |
-| `KC_PALM_CSD` | `~/dev/_palm_src/palm_model_system-master/packages/static_driver/palm_csd` | PALM tree generator |
-| `KC_PROTOKOLL` | `$KC_DATEN/protokoll/web.jsonl` | Action log |
-| `KC_HOST` | `127.0.0.1` | Web server address. `0.0.0.0` makes the server accessible on the local network. |
-| `KC_PORT` | `8008` | Web server port |
-| `KC_ZUGANG` | Set by `install/04_klimacheck.sh` | Access key for browsers on other computers |
-| `KC_IMPRESSUM` | `~/.config/klimacheck/impressum.json` | Name, website and contact information for the footer |
-
-The command `web/starten.sh --name "…" --web "…" --kontakt "…"` writes the operator’s details to
-`KC_IMPRESSUM` and shows them in the footer. The file retains existing values for any omitted options.
-**Advanced** shows the **Tools** link at the top. The tools page lists commands from
-[docs/werkzeuge.md](../../werkzeuge.md) and from site recipes. Use the filter to find and copy a command.
-Commands run separately from this page.
+See [Admin help](adminhilfe.md#installation-and-paths) for instance setup and paths.
 
 ## 3. Interface layout
 
@@ -776,31 +737,7 @@ are outside this export. Historical cases without a saved domain state have no d
 reconstruction. QGIS edits must be applied to cases separately. See the
 [model export specification](../../../spec/modellexport.md) for structure and limitations.
 
-### Simulation pipeline in the admin area
-
-The admin page has tabs for **Simulations**, **Profiles**, **User accounts**, **JSON** and **News**.
-Switching tabs shows another section and preserves unsaved input. The URL fragment (`#tab=…`)
-records the selection. Use the arrow keys, Home and End to navigate the tabs.
-
-After admin sign-in, **Simulations · full pipeline** shows all projects together, including
-running and waiting cases, batches awaiting a start, prepared individual cases and, optionally,
-completed cases or input artefacts. **Running now** shows the phase, progress, model time
-where PALM provides it, and the timestamp of the latest progress reading. The percentage refers
-to the displayed phase. **Waiting or scheduled next** includes cases waiting for resources,
-active batches with cases still to run, and cases that need to be started. Batch position is the
-position in the saved list. Parallel admission has no guaranteed global start order.
-Use **Refresh overview** to take a new snapshot.
-
-On a single-machine installation, use **Pause**, **Resume**, **Move to front**,
-**Move to end**, or **Remove from queue** in this list. For a built or queued
-case, choose **Start without CPU/RAM check** to release that
-case for the next worker cycle. The action is recorded in the queue log. [Run management](../../laufverwaltung.md#ablauf-eines-laufs)
-
-Runs are grouped by domain. Coloured labels distinguish sites and case content. **Domain**,
-**Purpose**, **Content / tags** and the archive filter combine on the loaded snapshot. New domains,
-purposes and tags appear automatically. Each colour is derived from the category ID and stays fixed
-when filtering. Several categories can share a colour. Colours always accompany text and carry
-no quality rating.
+### Classify a run
 
 Under **Simulation → Run classification**, enter a purpose and comma-separated tags. Blank fields
 are generated from the scenario, intervention types and ensemble. Changing a surface material
@@ -812,31 +749,9 @@ this classification in `laufkennzeichnung`. It has no effect on model settings. 
 list to specify no tags. The direct case builder accepts `--zweck`, repeated `--lauf-tag`, or
 `--kennzeichnung` with the frozen JSON file.
 
-Older cases without a saved classification show **Assigned automatically for display**.
-Values generated when the case was created have a separate provenance label. Readable run titles
-appear above technical IDs. The trailing sequence numbers identify runs and have no meaning as
-random-sequence or experimental-variant numbers. **Run details** groups classification, model and
-weather, grid and outputs, and execution and provenance. Expand the separate JSON view for technical
-data. **Compare two runs** highlights differences and missing values. Matching displayed values
-alone are insufficient evidence of identical model inputs. Grid details are shown as cell counts
-and cell width in metres. For pending builds, the page indicates that the final grid is created
-during the build. It also identifies missing historical grid details. This view reads metadata
-without opening model fields or reconstructing grids.
+### Simulation pipeline in the admin area
 
-**Profiles** groups display, selection, trees, simulation settings and permissions. **User accounts**
-contains **Edit accounts**, **Last seen** and **Visit history**. A search and selection list pick an
-individual account. Its form also fits narrow displays. Switching accounts and searching preserve
-unsaved input. The save action still applies to all accounts together. The visit history can be
-filtered by account or group and by local start and end times. It includes visits that overlap the
-selected period. Empty boundaries are open. **Reset filters** clears all three filters. The filter
-operates on the current snapshot without editing saved visits.
-
-**Refresh overview** reads metadata and process states only. An orphaned process ID is excluded
-from the running-batch count.
-Data errors remain visible. The overview also shows physical cores, the budget after reserving
-two cores, the number of PALM processes, available RAM and the minimum reserve. The endpoint
-`GET /api/admin/pipeline` requires a valid admin sign-in. See the
-[pipeline assessment](../../pipeline-pruefung.md) for an inventory and its limitations.
+See [Admin help](adminhilfe.md#simulation-pipeline-in-the-admin-area) for the cross-project overview and queue management.
 
 ### Batch: plan several simulations
 
@@ -1267,14 +1182,26 @@ of 9.85 °C is never selected silently.
 | Edit | View → Result … | Show an output quantity from the selected simulation on the left map |
 | Measurement points | Quantity, View, CSV, Remove all, × | Select a daily cycle, view as chart or table, download values and remove points |
 
+## Troubleshooting
+
+- **A project or scenario is missing.** Check that you signed in with the right
+  account and look in **Archive**. The project administrator can check access
+  and editing permissions.
+- **An action is missing or disabled.** Check the selected project, scenario and
+  profile. Use the baseline `ist` as a template for your own variant.
+- **A run is waiting or shows no progress.** Check its status in the site's
+  simulation list. It shows the reason for waiting or the current computation
+  phase as soon as a progress value is available.
+- **A result quantity or output time is missing.** Check the selected run, time
+  and simulation mode. For active runs, select **Reload** to show the outputs
+  available so far.
+
 ## 13. Known limitations
 
 - Shade sails are not yet available as an intervention. Buildings, facade greening and green roofs
   are available.
 - The tree library includes only values supported by literature. Any missing value uses the
   palm_csd default.
-- The original local setup uses a shared state with no login or group sessions. For operation with
-  accounts, see [Network operation](netzbetrieb.md).
 - Memory requirements are estimated before startup. Unexpected growth in other programs can
   reduce the available reserve. The scheduler then holds back further cases, while existing
   simulations continue.

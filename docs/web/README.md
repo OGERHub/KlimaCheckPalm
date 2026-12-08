@@ -10,19 +10,24 @@ und die Abnahme stehen im [Sprachmodul-Plan](../i18n/sprachmodul-plan.md#unterri
 
 ## Webhilfe
 
-| Abschnitt | Deutsch | English |
-| --- | --- | --- |
-| Kurzanleitung | [Kurzanleitung](de/kurzanleitung.md) | [Quick guide](en/kurzanleitung.md) |
-| Ausführliche Anleitung | [Anleitung](de/anleitung.md) | [User manual](en/anleitung.md) |
-| Eigene Arbeiten und Freigaben | [Betriebsanleitung](de/betriebsanleitung.md) | [Your work, references and results](en/betriebsanleitung.md) |
-| Netzbetrieb | [Netzbetrieb](de/netzbetrieb.md) | [Network operation](en/netzbetrieb.md) |
+| Einstieg | Abschnitt | Deutsch | English |
+| --- | --- | --- | --- |
+| `/hilfe` | Kurzanleitung | [Kurzanleitung](de/kurzanleitung.md) | [Quick guide](en/kurzanleitung.md) |
+| `/hilfe` | Ausführliche Anleitung | [Anleitung](de/anleitung.md) | [User manual](en/anleitung.md) |
+| `/hilfe` | Eigene Arbeiten und Ergebnisse | [Betriebsanleitung](de/betriebsanleitung.md) | [Your work, references and results](en/betriebsanleitung.md) |
+| `/hilfe/admin` | Rezepte, API und Terminalbefehle | [Admin-Hilfe](de/adminhilfe.md) | [Admin help](en/adminhilfe.md) |
+| `/hilfe/admin` | Netzbetrieb | [Netzbetrieb](de/netzbetrieb.md) | [Network operation](en/netzbetrieb.md) |
+
+Die Hilfeseiten behalten beim Sprachwechsel ihren Abschnitt. Frühere Links
+mit `/hilfe#admin-referenz`, `/hilfe#admin-rezepte` oder `/hilfe#netzbetrieb`
+führen zum entsprechenden Abschnitt der Admin-Hilfe.
 
 ## Eine Sprache ergänzen
 
 1. Einen Sprachcode wählen, etwa `fr` oder `pt-BR`, und den
    [Sprachkatalog für die Weboberfläche ergänzen](../i18n/sprachmodul-plan.md#eine-sprache-ergänzen).
    Navigation, Feldhilfe und Größenbeschreibungen kommen aus diesem Katalog.
-2. Für die Webhilfe `docs/web/<sprache>/` anlegen. Die vier oben aufgeführten Dateien aus `de/`
+2. Für die Webhilfe `docs/web/<sprache>/` anlegen. Die oben aufgeführten Dateien aus `de/`
    mit denselben Dateinamen übersetzen. Querverweise auf verfügbare Fassungen
    derselben Sprache richten. Befehle, Pfade, Werte, Zeitbezüge und Aussagegrenzen
    mit der deutschen Referenz abgleichen. Fehlt eine Markdown-Datei in der neuen
@@ -30,9 +35,9 @@ und die Abnahme stehen im [Sprachmodul-Plan](../i18n/sprachmodul-plan.md#unterri
    Für die eigene Seite `/datenschutz` die Übersetzung als `datenschutz.md` im selben
    Ordner ablegen und die maßgebliche deutsche Fassung verlinken.
 3. Vom Repository-Stamm das HTML mit `python3 web/hilfe_bauen.py` erzeugen.
-   Mit der neuen Sprache unter `/hilfe` die Navigation, Abschnitte und Verweise
-   öffnen. Der erzeugte Dateiname ist `hilfe.<sprache>.html`. Deutsch verwendet
-   `hilfe.html`.
+   Mit der neuen Sprache unter `/hilfe` und `/hilfe/admin` die Navigation, Abschnitte und Verweise
+   öffnen. Die Dateien heißen `hilfe.<sprache>.html` und `hilfe_admin.<sprache>.html`. Deutsch
+   verwendet `hilfe.html` und `hilfe_admin.html`.
 
 ## Webhilfe auf Deutsch und Englisch gemeinsam pflegen
 

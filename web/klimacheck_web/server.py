@@ -2344,10 +2344,19 @@ def groessen_bild(name: str, request: Request, sprache: Oberflaechensprache = "d
 
 
 @app.get("/hilfe")
-def hilfe(request: Request):
-    sprache = _sprache_aus_cookie(request)
-    lokal = STATIC / f"hilfe.{sprache}.html"
-    datei = lokal if lokal.is_file() else STATIC / "hilfe.html"
+def hilfe(request: Request, sprache: str | None = None):
+    return _hilfe_datei("hilfe", request, sprache)
+
+
+@app.get("/hilfe/admin")
+def admin_hilfe(request: Request, sprache: str | None = None):
+    return _hilfe_datei("hilfe_admin", request, sprache)
+
+
+def _hilfe_datei(name: str, request: Request, sprache: str | None):
+    code = _sprache_aus_cookie(request) if sprache is None else _gepruefte_sprache(sprache)
+    lokal = STATIC / f"{name}.{code}.html"
+    datei = lokal if lokal.is_file() else STATIC / f"{name}.html"
     return FileResponse(datei, headers={"Cache-Control": "no-store"})
 
 

@@ -143,7 +143,7 @@ class Sprachdateien(unittest.TestCase):
             (doku / "fr" / deutsch.name).write_text("# Guide\n", encoding="utf-8")
             self.assertEqual(hilfe_bauen.quelle(deutsch, "fr"), "<h1>Guide</h1>")
 
-    def test_englische_hilfe_verwendet_alle_vier_abgeglichenen_quellen(self):
+    def test_englische_hilfen_verwenden_abgeglichene_quellen(self):
         from web import hilfe_bauen
 
         ueberschriften = {
@@ -151,8 +151,9 @@ class Sprachdateien(unittest.TestCase):
             "anleitung.md": "KlimaCheck Web – User manual",
             "betriebsanleitung.md": "Operation: your work, references and results",
             "netzbetrieb.md": "KlimaCheck on a local network: server and browser on separate computers",
+            "adminhilfe.md": "Admin help",
         }
-        for pfad in hilfe_bauen.QUELLEN:
+        for pfad in (*hilfe_bauen.QUELLEN, hilfe_bauen.ADMIN):
             with self.subTest(datei=pfad.name):
                 hilfe_bauen.pruefe_englischen_quellstand(pfad)
                 html = hilfe_bauen.quelle(pfad, "en")
@@ -161,7 +162,8 @@ class Sprachdateien(unittest.TestCase):
                 self.assertNotIn("source-sha256", html)
         handbuch = hilfe_bauen.quelle(hilfe_bauen.QUELLEN[1], "en")
         self.assertIn('<h2 id="schaltflaechen">12. Buttons</h2>', handbuch)
-        self.assertIn('<a href="#netzbetrieb">Network operation</a>', handbuch)
+        netz = hilfe_bauen.quelle(hilfe_bauen.DOKU / "de" / "netzbetrieb.md", "en")
+        self.assertIn('<a href="/hilfe?sprache=en#anleitung">user manual</a>', netz)
 
     def test_modellbau_tutorial_in_beiden_sprachen_erreichbar(self):
         from web import hilfe_bauen
@@ -188,33 +190,48 @@ class Sprachdateien(unittest.TestCase):
             r'^@app\.(get|post|put|patch|delete)\("(/api/admin/[^"]+)"\)', server, re.M)}
         self.assertIn(("GET", "/api/admin/pipeline"), routen)
         adminseite = (PAKET / "static" / "admin.html").read_text(encoding="utf-8")
-        self.assertIn('href="/hilfe#admin-referenz"', adminseite)
-        betriebsanleitung = hilfe_bauen.DOKU / "de" / "betriebsanleitung.md"
-        for sprache, titel in (("de", "Admin-Befehle und API"), ("en", "Admin commands and API")):
+        self.assertIn('href="/hilfe/admin"', adminseite)
+        for sprache, titel in (("de", "API-Referenz"), ("en", "API reference")):
             with self.subTest(sprache=sprache):
-                html = hilfe_bauen.quelle(betriebsanleitung, sprache)
+                html = hilfe_bauen.quelle(hilfe_bauen.ADMIN, sprache)
                 self.assertIn(f'<h2 id="admin-referenz">{titel}</h2>', html)
                 dokumentiert = re.findall(r"<td><code>(GET|POST|PUT|PATCH|DELETE) (/api/admin/[^<]+)</code></td>", html)
                 self.assertCountEqual(dokumentiert, routen)
 
-    def test_admin_rezepte_folgen_in_beiden_sprachen_auf_die_referenz(self):
+    def test_admin_rezepte_stehen_in_beiden_sprachen_vor_der_referenz(self):
         from web import hilfe_bauen
 
-        betriebsanleitung = hilfe_bauen.DOKU / "de" / "betriebsanleitung.md"
         for sprache, titel, beispiel in (
             ("de", "Admin-Rezepte für den Alltag", "API-Beispiel"),
             ("en", "Everyday admin recipes", "API example"),
         ):
             with self.subTest(sprache=sprache):
-                html = hilfe_bauen.quelle(betriebsanleitung, sprache)
-                self.assertIn(f'<h3 id="admin-rezepte">{titel}</h3>', html)
-                vor_rezepten, rezepte = html.split('<h3 id="admin-rezepte">', 1)
-                self.assertIn('id="admin-referenz"', vor_rezepten)
-                abschnitte = re.split(r"<h4>[^<]+</h4>", rezepte)
+                html = hilfe_bauen.quelle(hilfe_bauen.ADMIN, sprache)
+                self.assertIn(f'<h2 id="admin-rezepte">{titel}</h2>', html)
+                rezepte, _ = html.split('<h2 id="admin-referenz">', 1)
+                abschnitte = re.split(r'<h3 id="rezept-[^"]+">[^<]+</h3>', rezepte)
                 self.assertEqual(len(abschnitte), 8)
                 for abschnitt in abschnitte[1:]:
-                    self.assertIn(f"<b>{beispiel}</b>", abschnitt)
+                    self.assertIn(f"<details>\n<summary>{beispiel}</summary>", abschnitt)
                     self.assertRegex(abschnitt, r"<code>(GET|POST|DELETE) /api/")
+
+    def test_hilfeseiten_sind_getrennt_und_alte_admin_links_bleiben_erreichbar(self):
+        from web import hilfe_bauen
+
+        with tempfile.TemporaryDirectory() as t, patch.object(hilfe_bauen, "ZIEL", Path(t) / "hilfe.html"):
+            for sprache, suffix in (("de", ""), ("en", ".en")):
+                with self.subTest(sprache=sprache), redirect_stdout(StringIO()):
+                    hilfe_bauen.seite(sprache)
+                    hilfe_bauen.adminseite(sprache)
+                    nutzer = (Path(t) / f"hilfe{suffix}.html").read_text(encoding="utf-8")
+                    admin = (Path(t) / f"hilfe_admin{suffix}.html").read_text(encoding="utf-8")
+                    self.assertIn(f'href="/hilfe/admin?sprache={sprache}#admin-rezepte"', nutzer)
+                    self.assertNotIn("<td><code>POST /api/admin/", nutzer)
+                    self.assertIn('<a href="#rezept-fortschritt">', admin)
+                    self.assertIn('<a href="#admin-referenz">', admin)
+                    self.assertNotIn('id="modellbau"', admin)
+                    for anker in re.findall(r'<li><a href="#([^"]+)">', nutzer + admin):
+                        self.assertIn(f'id="{anker}"', nutzer + admin)
 
     def test_hilfe_literatur_ohne_interne_pruefvermerke(self):
         from web import hilfe_bauen
