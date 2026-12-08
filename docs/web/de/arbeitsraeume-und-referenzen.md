@@ -1,5 +1,9 @@
 # Nutzer, Arbeitsräume und Referenzen
 
+Diese Referenz beschreibt Zugangsmodell 1. Für aktuelle Konten mit Login und
+Passwort gilt [Zugangsmodell 2](zugaenge.md). Die Bedienung für diese Konten
+steht in der [Nutzerhilfe](betriebsanleitung.md).
+
 Der Arbeitsstand unterstützt beantragte persönliche Konten mit E-Mail,
 Alias und Adminfreigabe. Die Administration legt gemeinsame Referenzstandorte
 fest. Deren Ist-Stand sowie fertige Ist-Rechnungen des Altbestands und
@@ -8,9 +12,9 @@ lesbar. Eigene Arbeitsräume halten die Szenarien und Läufe des Kontos und
 verweisen auf ein vorhandenes Standortpaket. **Meine Arbeit** bündelt die
 Arbeitsräume sowie profilabhängige Import- und Exportwege. Bei vorhandenen
 projektbezogenen Zugängen zeigt dieselbe Ansicht nur die eigenen Arbeiten
-innerhalb der zugewiesenen Projekte. Die Einrichtung
-ist in der [Betriebsanleitung](betriebsanleitung.md#persönlichen-zugang-und-arbeitsraum-nutzen)
-beschrieben. Für die Entwicklung wurden künstliche Konten und Projekte
+innerhalb der zugewiesenen Projekte. Die Einrichtung über Token und
+Einzelfreigaben beschreibt die [Admin-Hilfe für Modell 1](adminhilfe.md#zugänge-und-einzelfreigaben-in-modell-1).
+Für die Entwicklung wurden künstliche Konten und Projekte
 verwendet.
 
 ## Woran Rechte bei vorhandenen projektbezogenen Zugängen hängen

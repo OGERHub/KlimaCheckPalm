@@ -1,61 +1,76 @@
 # Operation: your work, references and results
 
-<!-- source-sha256: 0ef2d91415daecdcd50fde26df7959aa992036335ac4471d70c9b786f3f75861 -->
+<!-- source-sha256: 144d13125aca389642c79af3957e3ff67a1fc06ec6e370ab40cff1e14ab064b1 -->
 
-This guide applies to the updated web server with scenario protection. If the
-interface says the server needs to restart, it remains read-only until the new
-server version loads. Reloading the browser alone will not update a server process
-that is still running the old version.
+This guide covers **access model 2** with a login and password. Shared local
+network access and older installations with access tokens may show different menus.
 
-## Use a personal account and workspace
+## Identify your account, profile and project
 
-1. On the sign-in page, select **Request personal access** and enter your email
-   address and alias. An administrator reviews the request, selects a profile and
-   approves access. The token is passed to you through an agreed channel. The server
-   does not send a message for this.
-2. After signing in, **My work** appears in the header. To create a workspace,
-   select a shared reference and enter a title. Under **Scenario** in the new
-   workspace, create a variant of the **Baseline**. The baseline, shared weather
-   profiles and plans are protected.
-3. **My work** lists your scenarios, recipes and runs by workspace. Depending on
-   your profile permissions, you can open the scenario import, save a scenario as
-   JSON, open a recipe with its model inputs or download available results as a ZIP.
-   The run list and per-case archive controls are under **Simulation**.
+After signing in, check your account and profile in the header. A group account
+gives everyone in the group the same workspace. Use **Log out / switch access** to switch to
+the intended account. Your administrator creates the account, assigns its
+profile and provides the password.
 
-Pending registrations appear in the account dropdown under **Admin → Accounts**.
-Check the alias, select a profile, enable **Approve account** and save. **Shared
-references** are available in the same section. Personal accounts can see the
-shared baselines and associated completed results according to their profiles.
-Withdrawing a catalogue entry preserves inherited references to the site package and
-weather in existing workspaces. Administration of existing project assignments for
-personal and group tokens remains available. These accounts also find scenarios and
-cases within their assigned projects under **My work**.
+Your **profile** determines which tools and views you can use. Your **project
+role** determines where you can use them. **Advanced** changes the level of
+detail shown. Observer accounts and the administrator’s **Viewing as** preview
+provide read-only access.
+
+| Group in the project menu | What you can do |
+| --- | --- |
+| **My projects** | Open the project, see its scenarios and runs, and model or simulate as allowed by your profile. Protected `ist` can serve as a starting point for a copy. |
+| **Assigned projects** | View assigned scenarios and their finished runs. When a scenario is explicitly editable and your profile allows editing, work on the existing scenario together. The owner or an administrator creates new scenarios and starts runs in the project. |
+| **Templates (read-only)** | View `ist` and shared finished baseline runs. With editing permission and standard access, you can create your own project from a template in **My work**. |
+| **Shared baseline (legacy)** | View the protected baseline and runs visible to your account. With standard access, any variants you create there belong to your account. |
+| **Archive** | Select archived projects manually if you have access. Administrators manage the project archive. |
 
 ## Start with your own copy
 
-1. Sign in using the assigned personal or group account. A group account has shared
-   work, with no distinction between individual group members.
-2. Select a site and a visible scenario. The **Baseline** and existing scenarios
-   without a recorded creator are protected references.
-3. **Assistant** is the first tab in the right-hand controls, followed by **Scenario**,
-   **Interventions** and **Simulation**. It opens a floating, movable window that
-   stays open while you work on the map. The assigned profile determines the
-   learning path offered.
-4. To create a variant under **Scenario**, enter a new name, select **Copy from**,
-   enter a **Type** and at least one **Tag**, then select **Create**. Names use a–z,
-   digits and underscores, up to 24 characters. Example entries are
-   “teaching” for the type and “trees, shade” for the tags.
-5. Edit your copy. Interventions save automatically and the reference stays available.
-   When the reference is protected, the Assistant's map actions create a personal copy
-   and label it for the workflow.
+1. Reuse an existing project of your own for the assignment if you have one.
+   Otherwise select an available template and enter a descriptive title under
+   **My work → Copy as own project**. The project uses the site’s base model,
+   plans and weather data. Create scenarios and runs within the new project.
+2. Under **Scenario**, select the starting point in **Copy from**. Enter a
+   new name of up to 24 lowercase letters, digits or underscores, a type,
+   and at least one tag. **Create** makes an editable scenario if you have
+   permission. Interventions are saved automatically. Use **Save** for
+   **Description** and **Learning objective**.
+3. **My work** lists your own active scenarios and runs in projects you own.
+   Open work in an assigned project through the project menu. The actions in
+   **My work** lead to scenario import, JSON export, results or the case recipe.
+   **Results as ZIP** appears when an archive is available and your profile
+   allows exporting.
 
-New scenarios are initially visible only to your account and administrators. An
-administrator can share a scenario with other accounts for reading. Those accounts
-can view the original and work in their own copies. For joint editing, an
-administrator can explicitly enable **Editable**. The original creator stays on
-record. A profile can further restrict features. Read access does not grant permission
-to run simulations or edit. The type and tags describe the content and purpose without
-granting access.
+A scenario contains a model state and its interventions. A case recipe also
+records the weather, time window, simulation mode and output for a particular
+run. Results belong to that case. If the scenario changes, create a new case
+recipe to compare the updated model.
+
+## Work together on an assigned scenario
+
+Open the assigned project and the scenario that your group may edit.
+Check the account in the header. Changes to the shared original are then
+visible to other accounts with access. Agree who will make which changes
+and record the state in the description and learning objective.
+
+Independent designs need separate scenarios in your own projects, or
+preparation by the owner. A targeted scenario assignment permits the
+granted changes to the existing original. The owner or an administrator
+starts new runs in that project.
+
+## Compare several weather conditions reproducibly
+
+Use the same scenario state and change the weather selection or date for
+each case. Record the purpose in the run classification and create a
+recipe for every set of settings. With suitable permissions you can
+assemble these under **Batch**.
+
+Check the saved recipes before starting. Later changes in the current form
+leave an existing recipe as saved. Compare available outputs under
+**Compare simulations**. A weather comparison answers a different question
+from the effect of an intervention. Record the changed settings, both case
+IDs and the local model time in your analysis.
 
 ## Save and reuse earlier scenario versions
 
@@ -78,7 +93,7 @@ backup service is not set up automatically.
 
 ## Prepare a simulation and export its inputs
 
-Check the model, weather and simulation in the **Assistant**. The case recipe
+Open **Plan a case** and check model, weather and simulation settings. The case recipe
 defines these inputs in advance. Saved recipes serve as templates for new cases.
 With the required profile permission, **Simulation → Download domain and model inputs**
 offers each export actually available.
@@ -99,17 +114,41 @@ Completed cases cannot be restarted or overwritten under the same name. For diff
 settings, create a new case from a recipe or your own scenario copy. These operations
 leave any running simulation in progress.
 
-## Organise your work
+## Keep your work organised
 
-The scenario selector groups **My work**, **References** and **Archive**.
-**Archive** removes your work from the active overview while retaining its files and
-results. Use the archive selector to show and restore it. Sharing permissions apply
-independently of archive status.
+Give the project a title that describes the question, such as “Schoolyard shade
+at the seating area”. Use short scenario names within the project, for example
+`tree_seating_area` or `lighter_paving`. Record assumptions and the question
+in the scenario description. Use the run classification to enter a purpose and
+tags. Add a **Note** to your run later to identify the comparison you submitted
+or record why you discarded a trial.
 
-The run list under **Simulation** offers views for active work, your runs, shared
-results, the archive and all visible runs. Search matches case, scenario and
-displayed creator. You can archive your inactive runs. Running and waiting runs
-are unaffected. Regular accounts have no delete button here.
+```ablauf
+Active overview | Keep the scenario and case IDs that support your comparison.
+Archive | Archive discarded scenarios and inactive runs individually.
+Restore | Open the relevant archive and restore the item you want to use again.
+```
+
+| What do you want to take out of the active view? | Where to find it again and what stays available |
+| --- | --- |
+| Your scenario | Select **Scenario → Archive**. To return it to the active list, select it under **Archive** in the scenario menu and choose **Restore**. The base model and runs are retained. |
+| Your inactive run | Find it by case ID under **Plan simulation → Simulations of this site** and select **Archive**. Set **Overview** to **Archive** and select **Restore** beside the run. Queued and running cases are excluded. |
+| Entire project | An administrator archives the project. You can still select it under **Archive** while you have access. |
+| Earlier scenario version | Under **Scenario → Use the saved version as a new copy**, load one of your earlier versions and give the copy a new name. |
+
+The run list offers **Active overview**, **Own work**, **Shared results**,
+**Archive** and **All visible**. Search by case ID, scenario, title or run note.
+**My work** shows your active items. To restore an item, use the relevant
+archive view.
+
+A saved recipe, a built case and a run with output are different stages.
+The status in **My work** helps you distinguish an unused recipe or an
+aborted trial from a result. Archive a scenario and its runs separately. Archived scenarios still
+contribute to h_max and can affect the grid of new cases.
+Archiving changes the overview and keeps files, results, storage use and
+permissions in place. If files need to be removed, give the administrator the
+project and full case ID. Save any outputs you need first. The
+[Admin help](adminhilfe.md) covers management of case folders.
 
 ## Announcements after sign-in
 

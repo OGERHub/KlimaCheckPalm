@@ -20,7 +20,7 @@
     46
    ],
    "differenz": 5,
-   "erklaerung": "Wie belastend die Hitze für Menschen ist: Luft, Sonne, warme Flächen, Wind und Feuchte zusammen, als Temperatur ausgedrückt. Ab 26 °C beginnt Hitzestress. Zeitmittel über das Ausgabeintervall, ruhiger als der Momentanwert.",
+   "erklaerung": "UTCI aus gemittelten meteorologischen Eingängen. Der Index dieser Eingänge kann vom Mittel einzelner UTCI-Werte über die Zeit abweichen.",
    "thema": "utci"
   },
   "bio_utci": {
@@ -108,7 +108,7 @@
     15
    ],
    "differenz": 5,
-   "erklaerung": "Summe der Stunden im Lauf (höchstens ein 24-Stunden-Tag), in denen die direkte Strahlung senkrecht zur Sonne 120 W/m² überschreitet (Schwelle nach WMO; unter 3° Sonnenhöhe zählt keine Sonne). Gezählt wird je Ausgabezeit; ein Wechsel Sonne/Schatten ist um bis zu ein halbes Ausgabeintervall unsicher. In der LES nur das Lauffenster.",
+   "erklaerung": "Sonnenstunden über höchstens die letzten 24 Stunden der gespeicherten Ausgabe. Gezählt wird je Ausgabeintervall bei mindestens 3° Sonnenhöhe und über 120 W/m² direkter Normalstrahlung. Die 3°-Grenze ist eine Annahme. Kurze Schattenwechsel sind bei groben Intervallen nur näherungsweise erfasst.",
    "thema": "sonne"
   },
   "tsurf": {
@@ -130,7 +130,7 @@
     40
    ],
    "differenz": 3,
-   "erklaerung": "Lufttemperatur in 1,5 m (potentielle Temperatur, bei Hofhöhen praktisch gleich der gemessenen Temperatur).",
+   "erklaerung": "Potenzielle Temperatur Θ aus der am Feld genannten Höhe und Ausgabe. Sie ist eine thermodynamische Modellgröße. Im Oberflächenmodus zeigt die unterste Ebene die Luftvorgabe.",
    "thema": "luft"
   },
   "ta2m": {
@@ -141,7 +141,7 @@
     40
    ],
    "differenz": 3,
-   "erklaerung": "Lufttemperatur 2 m über der Oberfläche, wie eine Wetterstation sie misst. Unterscheidet sich im Hof oft nur um wenige Zehntel Grad.",
+   "erklaerung": "Lufttemperatur aus PALMs 2-m-Diagnose über der jeweiligen Oberfläche. Die Ergebnisansicht blendet sie im Oberflächenmodus aus.",
    "thema": "luft"
   },
   "wind": {
@@ -196,7 +196,7 @@
     250
    ],
    "differenz": 100,
-   "erklaerung": "Bodenwärmestrom: Energie, die tagsüber in den Boden geht und abends wieder herauskommt. Nur für natürliche Flächen, nicht für Dächer und Wände.",
+   "erklaerung": "Bodenwärmestrom aus dem Landoberflächenmodell für Boden und Beläge. Dach und Wand gehören zu eigenen Gebäudefeldern.",
    "thema": "bilanz"
   }
  },
@@ -276,27 +276,27 @@
   },
   "tiefe": {
    "bild": "tiefe.svg",
-      "ort_key": "ui.topic.tiefe.location"
+   "ort_key": "ui.topic.tiefe.location"
   },
   "gebaeude": {
    "bild": "gebaeude.svg",
-      "ort_key": "ui.topic.gebaeude.location"
+   "ort_key": "ui.topic.gebaeude.location"
   },
   "vegetation": {
    "bild": "vegetation.svg",
-      "ort_key": "ui.topic.vegetation.location"
+   "ort_key": "ui.topic.vegetation.location"
   },
   "baum": {
    "bild": "baum.svg",
-      "ort_key": "ui.topic.baum.location"
+   "ort_key": "ui.topic.baum.location"
   },
   "palmbaum": {
    "bild": "palmbaum.svg",
-      "ort_key": "ui.topic.palmbaum.location"
+   "ort_key": "ui.topic.palmbaum.location"
   },
   "begruenung": {
    "bild": "begruenung.svg",
-      "ort_key": "ui.topic.begruenung.location"
+   "ort_key": "ui.topic.begruenung.location"
   }
  }
 }

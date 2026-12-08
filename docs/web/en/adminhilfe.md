@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: c94d02d245627638244b7f44d90823ee67d84659894b55982eb168070a6090df -->
+<!-- source-sha256: 77d4846961352c9ebbb0652c70d1b754284ef038371414b6ef4a1a642150b442 -->
 
 ## Everyday admin recipes
 
@@ -138,6 +138,14 @@ whose inputs have already been built, send `{"fall":"CASE_ID"}` to
 2. To remove the job directory, first back up the inputs, outputs and logs
    you need. Finish or cancel the case and clear it from the queue. Deleting
    the case removes the job directory and these files.
+
+An **input artefact** in the pipeline has a case folder but no valid case
+metadata, readable recipe or associated batch request. A valid recipe whose
+case has yet to be built is **prepared**. These folders can appear in the
+pipeline while absent from the regular run list. The deletion API requires the
+metadata file of a built case. If the association is missing, check the
+request, metadata and any result archive before deciding how to handle the
+folder.
 
 <details>
 <summary>API example</summary>
@@ -291,13 +299,15 @@ ownership of any projects before removing their owner account.
 
 ## Terminal commands
 
-Run the commands from the repository of the intended instance. `KC_UMGEBUNG`
-selects the environment file for the web launcher and the queue. For the password
-tool, `KC_BENUTZER` selects the account file.
+Start the configured systemd user service from the account that runs the web
+service. Run the scripts from the repository of the intended instance.
+`KC_UMGEBUNG` selects the environment file for the manual web launcher and the
+queue. For the password tool, `KC_BENUTZER` selects the account file.
 
-| Command from the repository root | Purpose |
+| Command | Purpose |
 | --- | --- |
-| `bash web/starten.sh` | Start the web server |
+| `systemctl --user start klimacheck-web.service` | Start the configured web service |
+| `bash web/starten.sh` | Start the web server manually in the foreground |
 | `bash install/pruefen.sh` | Check the configured installation |
 | `.venv/bin/python scripts/pipeline_ansehen.py --jobs <JOBS> --batches <BATCHES> --palm-arbeit <PALM_ARBEIT>` | Print the pipeline as JSON |
 | `.venv/bin/python scripts/zugang_passwort.py <login> --eingeben` | Set a model 2 account password. Omit `--eingeben` to generate a random password. |
@@ -362,13 +372,11 @@ and cell width in metres. For pending builds, the page indicates that the final 
 during the build. It also identifies missing historical grid details. This view reads metadata
 without opening model fields or reconstructing grids.
 
-**Profiles** groups display, selection, trees, simulation settings and permissions. **User accounts**
-contains **Edit accounts**, **Last seen** and **Visit history**. A search and selection list pick an
-individual account. Its form also fits narrow displays. Switching accounts and searching preserve
-unsaved input. The save action still applies to all accounts together. The visit history can be
-filtered by account or group and by local start and end times. It includes visits that overlap the
-selected period. Empty boundaries are open. **Reset filters** clears all three filters. The filter
-operates on the current snapshot without editing saved visits.
+**Profiles** groups the display, selection, tree, simulation and permission
+settings. In access model 2, manage accounts and project assignments under
+**Accounts → Edit accounts**. Changes are saved through the relevant action.
+Use **Last seen** and **Visit history** to review visits. Time filters apply to
+the selected period.
 
 **Refresh overview** reads metadata and process states only. An orphaned process ID is excluded
 from the running-batch count.
@@ -378,6 +386,11 @@ two cores, the number of PALM processes, available RAM and the minimum reserve. 
 [pipeline assessment](../../pipeline-pruefung.md) for an inventory and its limitations.
 
 ### Accounts and individual run grants in model 1
+
+This section applies to installations using the earlier personal and group
+tokens. In access model 2, project ownership, baseline templates and
+targeted scenario grants determine who can see finished results. See the
+project assignment recipe at the top of this help.
 
 Under **Admin → Accounts**, select the account using the search or dropdown.
 Expand the scenario list for the relevant project.

@@ -1,6 +1,6 @@
 # KlimaCheck on a local network: server and browser on separate computers
 
-<!-- source-sha256: 5c2c79e9f0a79ae69f3ad1a64042383f2530b98b4a41649a4d3d8a409f77e2f7 -->
+<!-- source-sha256: 9ff1da009a00ce0dae6557515e1dd42deaaec9a45b843b06cbdd6e3d6652fba3 -->
 
 KlimaCheck 0.2.0 supports access over a local network. The web server and PALM
 can run on one host or on separate hosts. See the [user manual](anleitung.md).
@@ -252,6 +252,7 @@ port 8008 to free the port.
 After setup, use these commands to manage the services:
 
 ```bash
+systemctl --user start klimacheck-web.service
 systemctl --user status klimacheck-web --no-pager
 systemctl --user restart klimacheck-web
 journalctl --user -u klimacheck-web -f

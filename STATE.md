@@ -284,6 +284,16 @@ Am 01.12.2026 wurden belegte direkte Beschriftungen und Meldungen in Kartenfenst
 
 Die Nutzerhilfe unter `/hilfe` führt vom Einstieg bis zur Ergebnisauswertung. Unter `/hilfe/admin` stehen Admin-Rezepte, API-Referenz, Terminalbefehle und Netzbetrieb. Beide Hilfen werden aus den deutschen und englischen Quellen in `docs/web/` gebaut und verwenden gemeinsame Abschnittsanker für den Sprachwechsel. [Pflege der Webhilfe](docs/web/README.md)
 
+Am 08.12.2026 auf Basis von `a858d9f` wurden Nutzertexte und eingeblendete
+Feld- und Größenhilfen gegen die aktuelle Konten-, Projekt-, Rezept- und
+Ergebnislogik abgeglichen. Die DE-/EN-Fassungen erklären getrennte Archive,
+die weitere Berücksichtigung archivierter Szenarien in h_max, den tatsächlichen
+Ausgabezuschnitt und die Auswertewege für UTCI. Die Hilfe enthält ein
+Arbeitsbeispiel, Gruppenarbeit, Wettervergleiche und lokalisierte Ablaufgrafiken.
+Der Hilfebau erzeugt auch für Unterabschnitte erreichbare Links.
+[Prüfregister und Testgrenzen](docs/web/pruefung-nutzerhilfe-02.md)
+
+
 Die Werkzeugseite lädt Gruppen und Zwecktexte auf Deutsch und Englisch. Aufrufe und Verweisziele kommen aus `docs/werkzeuge.md`. Die Seite `/datenschutz` berücksichtigt die Sprachwahl. Englisch ist eine Übersetzung der maßgeblichen deutschen Fassung, mit derselben Bestätigung beim Anmelden.
 
 Projektanlage, Fallrezept-Vorschau, einige Batchstatus, Logbedienung und zusätzliche Kartenbeschriftungen verwenden die Sprachkataloge. Die [Draw.io-Übersicht](docs/i18n/klimacheck-oberflaeche.drawio) zeigt diese Bereiche und die Anbindungen der Ausgaben.

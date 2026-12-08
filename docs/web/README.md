@@ -12,15 +12,18 @@ und die Abnahme stehen im [Sprachmodul-Plan](../i18n/sprachmodul-plan.md#unterri
 
 | Einstieg | Abschnitt | Deutsch | English |
 | --- | --- | --- | --- |
-| `/hilfe` | Kurzanleitung | [Kurzanleitung](de/kurzanleitung.md) | [Quick guide](en/kurzanleitung.md) |
+| `/hilfe` | Kurzanleitung mit Arbeitsbeispiel | [Kurzanleitung](de/kurzanleitung.md) | [Quick guide](en/kurzanleitung.md) |
 | `/hilfe` | Ausführliche Anleitung | [Anleitung](de/anleitung.md) | [User manual](en/anleitung.md) |
-| `/hilfe` | Eigene Arbeiten und Ergebnisse | [Betriebsanleitung](de/betriebsanleitung.md) | [Your work, references and results](en/betriebsanleitung.md) |
+| `/hilfe#ordnung-halten` | Projekte, Freigaben und eigene Arbeiten | [Betriebsanleitung](de/betriebsanleitung.md) | [Your work, references and results](en/betriebsanleitung.md) |
 | `/hilfe/admin` | Rezepte, API und Terminalbefehle | [Admin-Hilfe](de/adminhilfe.md) | [Admin help](en/adminhilfe.md) |
 | `/hilfe/admin` | Netzbetrieb | [Netzbetrieb](de/netzbetrieb.md) | [Network operation](en/netzbetrieb.md) |
 
 Die Hilfeseiten behalten beim Sprachwechsel ihren Abschnitt. Frühere Links
 mit `/hilfe#admin-referenz`, `/hilfe#admin-rezepte` oder `/hilfe#netzbetrieb`
 führen zum entsprechenden Abschnitt der Admin-Hilfe.
+
+Die [Prüfung der Nutzerhilfe für 0.2](pruefung-nutzerhilfe-02.md) dokumentiert
+den Abgleich mit Oberfläche und API und den Vorschlag für thematische Unterseiten.
 
 ## Eine Sprache ergänzen
 
@@ -47,6 +50,13 @@ Prüfsumme im Kommentar `<!-- source-sha256: … -->` der englischen Datei
 aktualisieren. Der Hilfebau meldet fehlende englische Quellen und abweichende
 Prüfsummen vor dem Schreiben. Textänderungen erfolgen in Markdown oder im
 Katalog. Anschließend das HTML neu erzeugen.
+
+Kurze Ablaufgrafiken stehen direkt in der jeweiligen Markdown-Fassung.
+Ein Block mit dem Zaun `ablauf` enthält je Zeile `Titel | Erklärung`.
+Die Reihenfolge der Schritte ist in beiden Sprachfassungen gleich.
+Der Hilfebau erzeugt daraus eine zugängliche Liste mit verbundenen Karten.
+Auf schmalen Bildschirmen stehen die Schritte untereinander. Die Druckansicht
+blendet Navigation und Sprachwahl aus.
 
 ## Weitere Webdokumente
 

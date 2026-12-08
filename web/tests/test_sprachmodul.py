@@ -160,6 +160,9 @@ class Sprachdateien(unittest.TestCase):
                 self.assertIn(f"<h1>{ueberschriften[pfad.name]}</h1>", html)
                 self.assertNotIn('<div lang="de">', html)
                 self.assertNotIn("source-sha256", html)
+                deutsch = hilfe_bauen.quelle(pfad, "de")
+                self.assertEqual(re.findall(r'<h[1-4] id="([^"]+)"', deutsch),
+                                 re.findall(r'<h[1-4] id="([^"]+)"', html))
         handbuch = hilfe_bauen.quelle(hilfe_bauen.QUELLEN[1], "en")
         self.assertIn('<h2 id="schaltflaechen">12. Buttons</h2>', handbuch)
         netz = hilfe_bauen.quelle(hilfe_bauen.DOKU / "de" / "netzbetrieb.md", "en")
@@ -177,10 +180,51 @@ class Sprachdateien(unittest.TestCase):
                 handbuch = hilfe_bauen.quelle(anleitung, sprache)
                 ueberschrift = f'<h3 id="modellbau">{titel}</h3>'
                 self.assertEqual(handbuch.count(ueberschrift), 1)
-                diagramm = handbuch.split(ueberschrift, 1)[1].split("</pre>", 1)[0]
-                self.assertIn("<pre>", diagramm)
-                self.assertIn("↓", diagramm)
-                self.assertIn(schritt, diagramm)
+                diagramm = handbuch.split(ueberschrift, 1)[1].split("</ol>", 1)[0]
+                self.assertIn('<ol class="hilfe-ablauf">', diagramm)
+                self.assertEqual(diagramm.count("<li>"), 4)
+                self.assertIn(schritt, handbuch.split(ueberschrift, 1)[1])
+
+    def test_nutzerhilfe_ablauf_und_ordnungsanker_in_beiden_sprachen(self):
+        from web import hilfe_bauen
+
+        with tempfile.TemporaryDirectory() as t, patch.object(hilfe_bauen, "ZIEL", Path(t) / "hilfe.html"):
+            for sprache, datei, ordnung, beispiel in (
+                ("de", "hilfe.html", "Ordnung halten", "Zwei passende Läufe"),
+                ("en", "hilfe.en.html", "Keep your work organised", "Two comparable runs"),
+            ):
+                with self.subTest(sprache=sprache), redirect_stdout(StringIO()):
+                    hilfe_bauen.seite(sprache)
+                    html = (Path(t) / datei).read_text(encoding="utf-8")
+                    self.assertIn(f'<h3 id="ordnung-halten">{ordnung}</h3>', html)
+                    self.assertGreaterEqual(html.count(f'<a href="#ordnung-halten">{ordnung}</a>'), 2)
+                    self.assertEqual(html.count('<ol class="hilfe-ablauf">'), 3)
+                    self.assertIn(f"<strong>{beispiel}</strong>", html)
+                    self.assertIn("@media print", html)
+
+    def test_abschnittslinks_zeigen_auf_die_tatsaechliche_ueberschrift(self):
+        from web import hilfe_bauen
+
+        for sprache, titel, verweis in (
+            ("de", "Laden und Vergleichen", "laden-und-vergleichen"),
+            ("en", "Loading and comparing", "loading-and-comparing"),
+        ):
+            with self.subTest(sprache=sprache):
+                anker = "laden-und-vergleichen"
+                html = hilfe_bauen.umsetzen(f"### {titel}\n\n[Weiter](#{verweis})", sprache)
+                self.assertIn(f'<h3 id="{anker}">', html)
+                self.assertIn(f'<a href="#{anker}">Weiter</a>', html)
+        link = hilfe_bauen.inline("[Zum Einstieg](anleitung.md#2-start)", "de")
+        self.assertIn('href="#einsteigen"', link)
+
+    def test_hilfenavigation_aendert_die_datenschutzfassung_nicht(self):
+        from web import hilfe_bauen
+
+        for sprache in ("de", "en"):
+            with self.subTest(sprache=sprache):
+                html = hilfe_bauen.quelle(hilfe_bauen.DATENSCHUTZ, sprache)
+                self.assertIn("<h2>", html)
+                self.assertNotIn("<h2 id=", html)
 
     def test_admin_referenz_deckt_verwaltungspfade_in_beiden_sprachen_ab(self):
         from web import hilfe_bauen
@@ -229,9 +273,14 @@ class Sprachdateien(unittest.TestCase):
                     self.assertNotIn("<td><code>POST /api/admin/", nutzer)
                     self.assertIn('<a href="#rezept-fortschritt">', admin)
                     self.assertIn('<a href="#admin-referenz">', admin)
+                    self.assertIn("<code>systemctl --user start klimacheck-web.service</code>", admin)
                     self.assertNotIn('id="modellbau"', admin)
-                    for anker in re.findall(r'<li><a href="#([^"]+)">', nutzer + admin):
-                        self.assertIn(f'id="{anker}"', nutzer + admin)
+                    for seite in (nutzer, admin):
+                        ziele = set(re.findall(r'href="#([^"]+)"', seite))
+                        kennungen = re.findall(r' id="([^"]+)"', seite)
+                        self.assertEqual(len(kennungen), len(set(kennungen)))
+                        anker = set(kennungen)
+                        self.assertFalse(ziele - anker)
 
     def test_hilfe_literatur_ohne_interne_pruefvermerke(self):
         from web import hilfe_bauen

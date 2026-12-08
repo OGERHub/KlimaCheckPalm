@@ -246,6 +246,7 @@ einzelne Webprozess auf Port 8008 gezielt beendet werden, sonst ist der Port bel
 Nach der Einrichtung steuern:
 
 ```bash
+systemctl --user start klimacheck-web.service
 systemctl --user status klimacheck-web --no-pager
 systemctl --user restart klimacheck-web
 journalctl --user -u klimacheck-web -f

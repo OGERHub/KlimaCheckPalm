@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 3ff3f05ec9e0bc657dac6548509f9fc07bd88a40769f4c6c843a32be974cc8b2 -->
+<!-- source-sha256: 1029c6f2d289621a99e1526cbebad3fee222f146912178dcf7fa19d2331c4175 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 7 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -8,34 +8,41 @@ The [LES daily cycle method](../../palm/methode-les-tagesgang.md) explains the s
 
 ## 1. Purpose and limitations
 
-KlimaCheck Web lets you compare school courtyard scenarios using the PALM urban climate model
-([Maronga et al. 2020](../../literatur/literatur.md#maronga2020)). A scenario consists of the site baseline and a list
-of interventions such as changes to surface materials and vegetation. KlimaCheck builds and runs a PALM case
-for each scenario. The interface shows results and differences within the courtyard.
+KlimaCheck uses the PALM urban climate model to compare existing conditions
+with changes such as extra shade or a different surface material
+([Maronga et al. 2020](../../literatur/literatur.md#maronga2020)). A scenario
+combines a base model with interventions. To run a simulation, a case recipe
+also specifies the weather, time window, simulation mode and output.
 
-The project prioritises run time and **relative** comparisons between scenarios (decision of 11 November 2026).
-The weather forcing is a synthetic day designed to represent radiative conditions. Absolute values have yet to
-be checked against measurements.
+Compare scenarios under the same model conditions. A run can use an idealised
+day or an available weather series. The outputs are model results. Conclusions
+about an actual site also depend on the input quality and a suitable comparison
+with measurements.
 
 ## 2. Getting started
 
-Open the address of your KlimaCheck instance in the browser. Sign in with
-your login and password if prompted. On a local network, you may need the
-access key provided for the instance instead. Then choose a project under
-Study area or Schoolyard. The [quick guide](kurzanleitung.md) takes you
-through to the first results view.
-
-See [Admin help](adminhilfe.md#installation-and-paths) for instance setup and paths.
+Open your KlimaCheck instance in the browser. For a personal or group
+account, sign in with your login and password. A shared local-network setup
+may ask for an access key instead. Check your account and profile in the header.
+Select a project under **Study area** or **Schoolyard**. The
+[quick guide](kurzanleitung.md) takes you through a baseline and scenario
+comparison. [Projects, sharing and your work](betriebsanleitung.md) explains
+what appears in the project menu.
 
 ## 3. Interface layout
 
-- In the header, **Plan a case** opens the simulation assistant and **Open learning path** opens an assigned path. Under **Admin → Learning paths**, use **Learning path preview** to open a saved path. **Advanced** is in the header when the profile allows switching views.
-- On the left, the **Study area** or **Schoolyard** is where you choose a site, project and scenario.
-  Use **+ Project** to create a project at the same site ([Sites and projects](../../ablage.md#standort-und-projekt)).
-  Expand **Scenario** or **Interventions** to work with the map in view. **View** can also display
-  output quantities from the selected run on this map.
-- In the centre, open **Plan simulation** for weather, model settings and runs. **Assistant** opens the case form. **Logs** are available with diagnostics permission. Collapsing the column preserves your inputs. Messages
-  appear at the bottom of the page.
+- The header shows your account and profile. **My work** opens your work
+  overview when available. The toolbar’s **Plan a case** opens the case form
+  when you can start simulations in the project. **Open learning path** opens
+  your assignment when a path is available. **Advanced** appears when the
+  profile lets you switch views.
+- In **Study area** or **Schoolyard** on the left, choose a project and
+  scenario. Expand **Scenario** or **Interventions**. Use **View** to show
+  available output variables from the selected run on the left-hand map.
+  Use the project creation actions available to your account.
+- In the centre, open **Plan simulation** for weather, settings and runs.
+  Collapsing the column preserves your inputs. Messages appear at the bottom
+  of the page.
 - In **Results** on the right, choose a run, time averages, colour scale and time. The three tabs below are
   **Selected simulation**, **Compare simulations** and **Compare interventions**, in that order.
   The selected simulation tab initially shows perceived heat (UTCI, with PT as an option),
@@ -49,14 +56,11 @@ See [Admin help](adminhilfe.md#installation-and-paths) for instance setup and pa
   hovering over one places a circle at the corresponding position in all maps of the same shape.
   Setting a measurement point or changing the time preserves zoom, map position and open windows.
 
-**Display and permissions.** The **Advanced** switch controls how much detail you see. Permissions are set
-in the active teaching profile. The simple view hides long explanations and tooltips and still offers
-the diagrams through the **i** buttons. Adding, demolishing and editing buildings can be permitted in
-the simple view. **Advanced** shows additional simulation settings and diagnostics where the teaching
-profile permits them. The profile also determines whether users can switch views. The browser remembers
-their permitted choices. **Admin** in the navigation opens the separate password-protected profile editor.
-See [Teaching profiles and admin access](../de/unterrichtsprofile.md) for settings, permissions and configuration.
-The open profile initially provides the existing functionality and preserves simulation settings.
+**Display and permissions.** Your profile controls tools, simulation settings
+and views. Your project role and scenario permissions determine where you
+can make changes. **Advanced** shows available details. Tools such as new
+buildings and demolition can also be available in the simple view. The browser
+remembers your display preference.
 
 **Collapse and expand columns.** The **Plan simulation** column starts collapsed on your first visit.
 Use **Collapse** to reduce a column to its narrow handle. Click
@@ -72,21 +76,23 @@ the map. As you zoom in, the server supplies higher-resolution plan images up to
 
 ## 4. Sites
 
-Each site is represented by a site package as defined in [spec/standortpaket.md](../../../spec/standortpaket.md).
+A **site** provides the base model for terrain, buildings, surfaces and
+vegetation. A **project** uses its own or an existing base model and holds
+its own scenarios and runs. The projects shown depend on your account. A
+project copied from a shared template uses the same site, with its own
+scenarios and cases. [Site package](../../../spec/standortpaket.md)
 
-- **Legacy courtyard** (`legacy_hof_v08`). The synthetic courtyard from `legacy/klimacheck-v0.8`,
-  generated with `validation/palm/legacy_standort.py`. It supplies the PALM fields used by the driver of the
-  previous trial runs (`kc_tag_v1` and later). The test `validation/palm/test_legacy_standort.py` checks this.
-- **Helios School** (`helios`). The Helios import combines LoD2, OSM, ALKIS and the tree inventory.
-  The command `site/standort.sh <standortordner> export` creates the package. See [site/README.md](../../../site/README.md).
-  The study area is the courtyard (`hof_heliosschule.geojson`) plus 50 m. The dynamic area is the courtyard’s bounding rectangle.
-
-The map shows the dynamic area. The case builder adds a uniform grass buffer around it, outside the map view.
-Use **View** to switch among material, provenance and building height. Provenance values are 1 for checked
-or specified, 2 for automatic and 3 for fallback. The pointer shows coordinates (EPSG:25832), material,
-vegetation and provenance.
+Use **View** to switch, for example, among material, provenance and building
+height. Provenance indicates whether a value was checked or specified,
+assigned automatically, or supplied as a fallback. The case builder can
+include modelled surroundings and a simulation buffer. Use the same analysis
+area in both runs when comparing an intervention.
 
 ### Create a site from open data
+
+The import is available to administrators and accounts with standard access
+and project management and modelling permissions. In **Assigned projects**,
+edit shared surveys with the tools your profile permits.
 
 Under **Model building → Import open data**, choose Hesse or North Rhine-Westphalia.
 Enter the centre in WGS84 coordinates. The width and
@@ -148,21 +154,11 @@ In **Model building**, the flowchart links directly to the site data, mapping,
 the review of existing conditions and the simulation assistant.
 When the section opens, **Site data** is highlighted. Selecting a stage moves the highlight.
 
-```text
-Open data import                 Additional GeoPackage
-       ↓                                   ↓
-Import basis                     Project mapping template
-       ↓                                   │
-Editable copy → Select a feature ←─────────┘
-                         ↓
-             Assign a surface or soil profile
-             or add a tree
-                         ↓
-                  Review the model map
-                         ↓
-              Confirm as existing conditions
-                         ↓
-                    Plan a simulation
+```ablauf
+Open data import | Check source status and automatic assignments on the import baseline.
+Editable copy | Assign surfaces, soil profiles and trees using imported data or your own GeoPackage.
+Check existing conditions | Review unassigned surfaces, buildings and vegetation on the map. Confirm the checked baseline.
+Plan a simulation | Use the confirmed baseline or an intervention scenario derived from it to prepare the case recipe.
 ```
 
 1. **Start from the import basis.** Review the terrain, buildings and automatic
@@ -257,20 +253,21 @@ a layer under **Imported features** also returns to that map.
 
 ## 5. Scenarios
 
-- **Create.** Enter a name (1–24 characters, a–z, 0–9, _) and select **Copy from**. The baseline
-  `ist` represents the unmodified site and is read-only.
-- **Save.** Each intervention is saved automatically to `KC_SZENARIEN/<standort>/<name>.json`.
-  KlimaCheck first applies it to the site and rejects invalid changes, such as a tree on a building,
-  missing dimensions or an unknown material.
-- **Undo.** **Undo last intervention** on the **Interventions** tab removes the last change.
-- **Export and import.** Export downloads the intervention list as JSON. Import checks all
-  interventions against the site, then creates a scenario from the file. It uses the name field,
-  or the filename if the name field is empty.
-- **Delete.** The file is renamed with the `.geloescht` suffix, which preserves it on disk.
-- **Description and learning objective.** The two fields below the scenario record what the variant
-  changes and what to look for. For example, shade might lower perceived temperature with little
-  change in air temperature. **Save** records both in the scenario file, and both are included in
-  import and export. The learning objective then appears with the simulation in the results view.
+- **Create.** Select **Copy from** and provide a new name (1–24 characters,
+  a–z, 0–9, underscore), type and at least one tag. `ist`
+  or **Import basis** is the protected starting point. In an assigned
+  project you can edit scenarios together when they are explicitly editable.
+- **Save and undo.** Interventions are saved automatically. Invalid inputs
+  are rejected. **Undo last intervention** removes the last change. Use
+  **Save** for **Description** and **Learning objective**.
+- **Export and import.** Export downloads the scenario as JSON. For import,
+  choose a project with the matching base model and supply the type and tags.
+  If you leave the name blank, the import uses the last part of the filename
+  after the last underscore. The interventions are checked.
+- **Archive and versions.** Select **Archive** to remove a scenario from the
+  active group. Find it under **Archive** to restore it. To continue from an
+  earlier version, create a new copy from it.
+  [Keep your work organised](betriebsanleitung.md#keep-your-work-organised)
 
 ## 6. Interventions and vegetation
 
@@ -416,7 +413,7 @@ Shade and sun hours come from the PALM run, not from a separate calculation in t
 (decision of 5 December 2026, [DECISIONS](../../../DECISIONS.md)). After the run they appear under **Results** as
 **Direct solar radiation (W/m²)**, **Direct sun (%)** and **Sunshine duration (h)**. Origin and limits are listed in the
 [table of result quantities](#loading-and-comparing). The case needs the output
-`rtm_rad_inswdir_up`; case recipes from `8de62fd` onwards write it.
+`rtm_rad_inswdir_up`. Select a run that contains this output.
 
 ## 7. Weather profiles
 
@@ -433,24 +430,33 @@ construction. A mixed layer grows above a standard morning profile. Its height i
 | Tmax, time | 35 °C, 16:00 | Daily maximum |
 | rH min, time | 43 %, 16:00 | Minimum relative humidity |
 | rH max, time | 75 %, 04:00 | Maximum |
-| Wind at 10 m | 2 m/s | Wind speed at 10 m. Zero means calm conditions. LES at zero wind has yet to be checked. |
+| Wind at 10 m | 2 m/s | Wind speed at 10 m. Zero means calm conditions. Check the forcing and boundary conditions for LES. |
 | From ° | 180 | Direction from which the wind blows (180 = south, 90 = east, decision of 11 November 2026) |
 | z0 | 0.1 m | Roughness length for the wind profile |
-| Water °C | blank | Temperature of water surfaces. A blank field uses the site value `wasser_t` from the base model. Measured forcing uses the daily mean of the series. Otherwise a seasonal assumption applies (winter 4, spring 9.85, summer 19, autumn 14.43 °C). The simulation assistant pre-fills its “Water temperature” field with this assumption; your own values take precedence. |
+| Water °C | blank | Water surface temperature. The builder checks the case setting, the series’ water sensor, weather profile and site value. Otherwise it uses a documented seasonal assumption. Check the suggestion in the case form. |
 
-The `heisser_tag` profile is fixed. To save your own profile, edit the fields, enter a name and choose
-**Save as profile**. The file is `$KC_DATEN/gemeinsam/klima/meteo/<name>.json`. PALM uses clear-sky radiation.
+The built-in idealised day `heisser_tag` remains available to select. Adjust
+weather fields allowed by your profile and record them in the case recipe.
+Administrators manage shared weather profiles.
 
-**Measurement series.** Under **Weather**, the measurement-series group lists project series built with
-`site/gemeinsam/scripts/antrieb_bauen.py` (`<projekt>/klima/**/<name>_protokoll.json`, excluding `.sicherung/`).
-These are hourly station measurements with DWD radiation and pressure data. The line below gives the period,
-station, DWD station, whether radiation was measured, and the provenance file (`HERKUNFT.md`). Selecting a
-series hides the ideal-day fields and restricts the date to the series. **Daily cycle** shows the day’s measured
-temperature, humidity and global radiation. The selected series is copied to the job directory when creating
-a case, for individual runs as well as batches. Build a new series on the command line with `antrieb_bauen.py`,
-which brings together the station export, DWD retrieval and provenance. See [Tools](../../werkzeuge.md).
-The browser sends the series ID, a path relative to the data directory. The server accepts prepared series
-only. Series built with `reihe_bauen.py` from a test reference year or your own CSV appear here too.
+**Forcing.** The table describes the idealised day. Measured series and prepared
+test reference years are separate choices under **Weather**, where available
+for the project.
+
+**Weather series.** **Weather → Weather series** lists prepared series in
+the data store. These can contain measurements, imported CSV values or
+test reference years. The provenance below the selection shows available
+stations, dates and radiation sources. Check suitability for your study
+question and site.
+
+Selecting a series replaces the ideal day’s minimum/maximum fields.
+The selected date must be available as a usable day. **Daily cycle**
+shows the supplied values. The case freezes the series it uses.
+The simulation mode also affects how its radiation is used. In particular,
+PALM uses clear-sky radiation during surface spin-up even if the series
+contains measured radiation. Prepare new series with provenance and
+licence information using the designated tools.
+[Forcing options](../../palm/antrieb-wege.md)
 
 **Calendar.** A complete series, such as a full test reference year built with `reihe_bauen.py … --ganz`,
 can be browsed by month in **Calendar**. Olive yellow indicates TRY data and green indicates measurements.
@@ -462,8 +468,8 @@ averaged over the selected day. See [Forcing, section 4.10](../../palm/antrieb-w
 **Light wind.** Below a measurement series, the interface shows how many hours had their wind speed raised
 to the minimum and which fixed direction goes to PALM. The default minimum of 2 m/s raises speeds above the
 measurements, often for most hours of a hot calm day. Use `reihe_bauen.py … --wind-min 0` for a series
-without this adjustment, or set **Wind at 10 m** to 0 for an ideal day. Surface mode can run with these values.
-The stability of LES with offline nesting in calm conditions still needs checking.
+without this adjustment, or set **Wind at 10 m** to 0 for an ideal day. Surface mode uses the prescribed air and wind.
+For LES, check the forcing and boundary conditions under weak wind as well.
 See [Forcing, section 4.9](../../palm/antrieb-wege.md#49-schwachwind-und-windstille).
 
 ## 8. Prepare a simulation
@@ -474,7 +480,7 @@ generates the model files. **Start with this recipe** builds them and adds the c
 ([run management](../../laufverwaltung.md), German). The scheduler waits for free cores and memory when the host is busy. Case names follow
 `kc_<standort>_<szenario>[_ofl]_v<version>_<n>`, e.g. `kc_liebig_ist_ofl_v0_2_0_1`. Existing job directories are preserved.
 
-- **LES mode.** Start with 24 h of surface spin-up, then run large-eddy simulation of the airflow
+- **LES mode.** By default, start with 24 h of surface spin-up, then run large-eddy simulation of the airflow
   within the LES time window. The boundaries use offline nesting with a dynamic driver from
   PALM-meteo ([Kadasch et al. 2021](../../literatur/literatur.md#kadasch2021)). A synthetic turbulence
   generator supplies the inflow boundary. Outputs include Θ, wind, surfaces and BIO (T_mrt, UTCI,
@@ -493,30 +499,26 @@ generates the model files. **Start with this recipe** builds them and adds the c
   T_mrt. The values describe modelled heat stress under these prescribed conditions. Agreement with
   a real measurement situation requires separate evidence, including for differences between scenarios.
   PALM-BIO in LES extrapolates local wind to 10 m, which limits direct comparisons of UTCI across
-  the modes. Surface mode runs in minutes and is suitable for studying surface temperatures.
+  the modes. Its computational cost depends on the domain and settings.
   It represents exchange differently from LES. See the [method](../../palm/methode-les-tagesgang.md),
   comparison of surface mode and LES.
 - **Sun elevation above 30°** is the default window. The PALM solar formula gives the window rounded
   to whole hours. For Cologne on 20 July, this is 09:00–18:00. Otherwise the **from** and **to** fields apply.
-- **Buffer.** Uniform grass around the dynamic area. Use the slider to set a continuous factor from 1 to 6.
-  The buffer extends factor · h_max upwind, twice that downwind and half as far along the sides.
-  **Default 2** (decision of 14 November 2026). LES ran stably at factor 2, for example in
-  `kb_d_r180_ist_les` over 459 LES minutes on 12–13 November 2026
-  ([Burn test](../../palm/burntest.md)). On the legacy courtyard it also ran faster than factor 5,
-  about 1.6 versus 2.1 minutes of wall time per LES minute. With the legacy courtyard site package,
-  buffer level 1 (upwind 1, downwind 1, sides 0.5) stopped in the first time step. Level 3
-  (= factor 5, `kc_legacyho_ist_les_5`, 11 November 2026) ran and supplied the former default of 5.
-  The smallest workable factor depends on the model configuration and wind direction.
-  The weather profile sets the buffer orientation. On the hot day the wind comes from the south
-  (180°, since 11 November 2026, previously east at 90°), so south is upwind and north downwind.
-  Southwest winds (225°) are equally plausible. They make both south and west upwind edges,
-  enlarging the area in both directions and roughly doubling run time. Time grows approximately
-  with grid area (factor 5: 328 × 176 cells, compared with 136 × 120 at level 1).
-- **h_max and grid.** h_max is the highest top elevation (buildings and all vegetation levels)
-  **across all scenarios at the site**, which gives all cases the same grid. The vertical spacing is
-  1 m up to h_max + 5 m, then stretches to 4 m. The total height is at least 7.5 · h_max
-  ([Zheng et al. 2021](../../literatur/literatur.md#zheng2021les)). Adding a taller intervention later
-  can make older cases differ. The simulation table marks them with “≠h_max”.
+- **Buffer.** Set the surrounding grass buffer in steps of 0.5 from 1 to 6,
+  with a default factor of 2. The inflow side receives factor · h_max,
+  the outflow side twice that distance, and the lateral sides half.
+  Wind direction determines the sides. The builder can enlarge the grid
+  for domain decomposition and the FFT solver. Use the same factor and
+  wind direction for both runs in a comparison.
+- **h_max and grid.** The web builder finds the highest building or
+  vegetation top across scenarios in the selected project. The default
+  vertical grid uses 1 m cells up to above that height and the terrain
+  height range, then stretches them up to 4 m. Its height is at least
+  30 m and accounts for 7.5 · h_max and terrain relief. PALM expert mode
+  lets you change the available grid parameters. A taller intervention
+  can change the grid in new cases. Check both cases’ grids and spatial
+  reference, including the **≠h_max** marker in the run list.
+
 - **winddamp.** Boundary wind damping below 7 m in PALM-meteo. No effect was detected in the
   courtyard, so the option is off by default.
 - **Surroundings m.** PALM includes a ring of the actual surroundings (neighbouring buildings and
@@ -551,9 +553,10 @@ the build, all values are recorded in the case recipe.
 
 The **output scope** (`output_level`) sets what PALM stores. **minimal** (surface mode and RANS)
 stores surfaces, 2 m and 10 m values, radiant temperature and shade. **standard** (LES) also stores
-3D flow and thermodynamics, full vegetation, heat quantities, the soil, and every ground, roof and
-wall surface through the surface output module. **all** (LES) stores everything PALM can output
-for the model configuration and needs considerably more storage. Without crowns, the plant canopy
+3D flow and thermodynamics, vegetation fields when crowns are active, heat quantities, the soil, and every ground, roof and
+wall surface through the surface output module. **all** (LES) extends the KlimaCheck output catalogue with additional fluxes,
+diagnostics, directional radiation and building fields, and wall, window and
+greening temperatures by layer. This increases storage requirements. Without crowns, the plant canopy
 outputs are omitted; the build record and the run report say so. The run report also states that
 PALM computes crown transpiration with a fixed soil moisture ([Own physics](../../palm/eigene-physik.md), section 7).
 
@@ -580,85 +583,45 @@ to the recipe.
 
 ## 9. Start and monitor a simulation
 
-The **Simulations of this site** table lists each scenario, build time, mode, status and actions, newest
-first. Use **Start** or **Restart**, **Profiles** for a chart or table of the hourly boundary profiles
-of Θ, q and wind passed to PALM-meteo up to the model top, and **Log** in the advanced view.
-For an aborted run, **Why?** shows the relevant PALM log lines in the status area. For archived runs,
-**Report** opens a fixed run report in a new tab with a summary, provenance, scenario, weather,
-PALM adjustments, metrics and checksums. **Note** lets you record a purpose, tags and text, for example
-“comparison of old and new package” or “duplicate, ignore”. The purpose, tags and first line appear in
-the table and are searchable. The note is saved as the editable `<fall>_notiz.md` in the job directory
-and, after archival, as `notiz.md` with the results. The checksums in the report and `ablage.json`
-exclude the note. The designation fixed at build time (`<fall>_kennzeichnung.json`) remains as recorded.
+Under **Plan simulation → Simulations of this site**, the list shows the
+cases you can see, with case ID, mode, weather and status. Use **Overview**
+and search to filter it. Actions depend on your account, the case and its
+status. **Recipe** opens a saved recipe, **Profiles** shows available boundary
+profiles, and **Report** opens an existing run report. Use **Note** to add a
+purpose, tags and observations to a run you can manage.
+[Your runs and the archive](betriebsanleitung.md#keep-your-work-organised)
 
-The case enters the queue ([run management](../../laufverwaltung.en.md)). As soon as cores and memory suffice,
-the web server’s worker runs `ausfuehren.sh` in the job directory. LES first runs `pmeteo` to
-build the dynamic driver. It then runs `palmrun` with a process count based on the host’s physical
-performance cores. On hybrid processors, it uses P-cores only, in powers of two, up to `KC_KERNE`.
-On an 8-P-core host this is 8. See `core/klimacheck_core/laufzeit.py`. In a measurement for Steinmühle on
-14 November 2026, 8 processes took 2.59 minutes of wall time per LES minute and 16 took 2.66
-(`validation/palm/kerne_test.sh`). The script writes `FERTIG` at completion. Closing the browser
-has no effect on the running simulation.
-
-- **palmrun.** The run scripts (`ausfuehren.sh`) use the full path to `palmrun`. At startup, the server searches
-  `KC_PALMRUN`, `PATH` and `~/dev/_palm_build/bin`. See `/api/health` for the detected path.
-  The interface displays an error and blocks the start if the executable is missing.
-- **Parallel starts.** You can submit additional simulations. They enter the same queue and run in
-  order as soon as cores and memory are available. **Cancel** in the run list removes a queued run from the
-  queue or stops a running one; output written so far is kept. **Pause** puts a running case to sleep and
-  **Resume** lets it continue. During the pause, memory and the reservation stay allocated, so no further run
-  starts on these cores. The remaining time is estimated anew after resuming; the run time measured by PALM
-  includes the pause.
-- **Save points.** LES runs save their state every hour (PALM restart). If a run aborts or the computer crashes,
-  at most the last hour is lost: **Continue from save point** queues it again from the last save point. **Stop and
-  save** ends a running LES run after a save point; unlike pausing, cores and memory are released. The status column
-  shows how many LES minutes the last save point contains. The save data are deleted when the run ends.
-  [Run management](../../laufverwaltung.en.md#save-points-les-in-parts)
-- **Status.** The table shows prepared, waiting in the queue (with the reason), running, complete, saved,
-  aborted or output available. A running case shows the progress of the current spin-up or LES phase, local
-  model time from `RUN_CONTROL` and an estimate of time remaining after 5 minutes of observing its
-  pace. Spin-up takes minutes, whereas LES takes hours. The table refreshes every 15 s.
-- **During a run.** PALM writes output once per output interval (default 1 h of model time). The times appear in the results
-  view as they become available. Polling updates status while leaving the maps, comparisons, daily
-  cycles and selected time in place. Changing simulation, scenario, comparison, tab or time loads
-  the matching view. Use **Refresh** to reload the current selection with the latest output.
-- **Measured run time.** On an otherwise idle 8-core test host, LES for the legacy courtyard (136 × 120 × 56
-  points) took about 35 min per LES hour plus 2 min of spin-up, or roughly 5.5 h for 09:00–18:00.
-  In surface mode, 24 h of spin-up took 297 s.
+- **Start and queue.** **Start** submits a built case to the queue. **Restart**
+  is available for an aborted case if a start is permitted. The worker starts
+  runs when cores and memory are available. You can close the browser.
+- **Progress.** For a waiting case, the status column shows the reason when
+  available. During a run, the percentage refers to the displayed phase.
+  When PALM reports model time and progress, the table shows those values
+  and can later estimate the remaining time.
+- **Cancel or pause.** **Cancel** removes a queued request or stops the
+  simulation. **Pause** suspends a run while keeping its memory allocated.
+  **Resume** continues the run.
+- **Save points.** In an LES run set up for save points, **Stop and save**
+  stops the run at a save point and releases the resources. **Continue from
+  save point** queues the case again when a usable save point exists.
+- **Output.** Partial output may become available under **Results** during
+  a run. **Reload** updates the available fields while keeping your selection.
 
 ### Resource scheduler
 
-In single-machine operation, individual starts and batch cases enter the same queue (`KC_DATEN/warteschlange`). The worker in
-the web server takes them strictly in order: if the first entry cannot be admitted, all later entries
-wait as well. A running case holds its reservation in its `status.json`. Flow, states and commands:
-[run management](../../laufverwaltung.en.md).
+All new individual and batch cases in an instance use the same queue.
+Several can run at once when admission checks find enough physical cores
+and memory. Regular requests retain their order. If resources are
+insufficient for one, later regular requests also wait.
 
-The core limit is the number of available physical cores minus two. Each hyperthread counts as part
-of its physical core. `KC_RECHNER_KERNE` can set a lower limit. Per-case requirements come from the
-`-X` process count in `KC_PALMRUN_OPTIONEN`. Additional OpenMP and BLAS threads are disabled.
+The status column shows the reason for waiting. A paused run keeps its
+memory and core reservation. Memory requirements are estimated before
+startup. Additional memory use can delay further starts. Remaining-time
+estimates depend on the observed pace and phase.
 
-The scheduler uses the kernel’s current `MemAvailable`. It keeps at least 20 % of this memory free
-at admission. Existing reserves stay fixed over an active reservation period. `KC_RAM_RESERVE_GIB`
-can set a higher absolute reserve. The scheduler also accounts for the part of an admitted
-reservation that the run has yet to use. Proportional set size (PSS) measures actual use without
-double counting shared pages.
+See [Run management](../../laufverwaltung.en.md) for admission rules,
+memory assumptions and administration commands.
 
-When case metadata exist, a documented block estimate uses the grid including halos, atmospheric
-and horizontal fields, surfaces and a per-process base allowance. **Defaults pending a complete
-PALM allocation audit** are 192 64-bit volume fields, 256 horizontal fields, 512 values per
-estimated surface, 128 MiB per process and an extra factor of 1.5. These are assumptions. The
-true upper bound on memory use is unknown. Without grid metadata, the scheduler explicitly
-uses `KC_LAUF_RAM_GIB=16` GiB as a fallback requirement.
-
-During new runs, the scheduler continues reading available memory. It reports any fall below
-the reserve and blocks further starts. Running simulations continue. The scheduler applies no
-systemd memory limits and performs no deliberate memory failures or load tests. If a case
-exceeds its estimate or another program uses extra memory, the reserve may be exhausted.
-The block estimate requires further technical review.
-
-Existing batch scripts and processes continue in place. New scripts use the updated web server.
-On 18 November 2026, restarting the web server preserved the PALM process identities.
-The system briefly serialises the Git updates for completed result archives.
 ### Case recipe: connect model design and simulation
 
 The starting cards offer **Research**, **Teaching** and **Explore** where the teaching profile allows
@@ -679,8 +642,9 @@ edit ideal-day weather values. For a different day or minimum wind from a frozen
 create a new case from that series.
 
 See [Teaching profiles](../de/unterrichtsprofile.md#drei-arbeitsabläufe) for setting up the three workflows.
-Under **Admin → Profiles → Assistant**, arrange existing modules into a learning path with your own
-headings, texts, diagrams and field labels. See the [learning path instructions](../de/unterrichtsprofile.md#eigenen-lernpfad-zusammenstellen).
+Administrators manage learning paths and account assignments.
+[Admin help](adminhilfe.md#create-a-learning-path-and-assign-it-to-a-course).
+
 Surface simulation comes before LES in the selection. **Explore** offers surface mode only, and
 existing simulations remain as they are.
 
@@ -755,10 +719,8 @@ See [Admin help](adminhilfe.md#simulation-pipeline-in-the-admin-area) for the cr
 
 ### Batch: plan several simulations
 
-Use **Batch** on the **Simulation** tab to queue a list for comparison, such as one baseline against
-several plans or one plan under several weather conditions. It is intended for users who choose
-scenario, weather, window, buffer and transpiration settings and want the system to handle namelists,
-driver files and `palmrun`.
+With simulation and batch permissions, use **Plan simulation → Batch** to queue
+several scenarios or sets of simulation settings together.
 
 1. Select the scenarios, choose settings above and click **Add with current settings**. This makes
    one entry per scenario. For additional variants, change the settings and add again.
@@ -778,28 +740,25 @@ The machine-readable `batch.json` uses the same fields as the interface. You can
 `python3 -m klimacheck_web.batch anlegen datei.json`.
 
 Cases appear under **Simulations of this site** with the same status, profiles, logs and results
-as individual runs. Deleting a batch removes its batch directory. Built cases remain. The estimate
-is approximate (legacy courtyard, 8 cores, about 2.1 wall-clock minutes per LES minute).
-Larger areas take longer.
+as individual runs. Deleting a batch removes queued entries and case folders that
+have yet to be built. Built cases remain. A running case must be stopped first.
+Displayed run times are estimates.
 
 ## 10. Results
 
-Select a simulation and move the time slider. **Running and aborted simulations** show a preview.
-During a run PALM writes the XY sections to binary files for each process (`PLOT2D_XY_*`) and
-merges them into NetCDF at the end. The interface assembles the tiles itself
-(`web/klimacheck_web/vorschau.py`), with a snapshot per output interval from the first
-LES output. The preview uses the fixed XY planes. This leaves gaps over higher terrain and excludes
-the terrain-following mask. To recover the full NetCDF output of an aborted run, use
-`validation/palm/les_tag/ausgabe_retten.sh <fall>`. The three maps sit side by side in the results
-column. Plain-language explanations and information about the selected simulation are in the
-**To the results** box on the left.
+Under **Results**, select a run you can access and an available local model
+time. The profile, simulation mode, output scope and completed outputs
+determine which quantities, times and maps are available. KlimaCheck can show
+available partial output from running or aborted simulations. The preview
+contains fewer fields than the finished NetCDF output.
 
 **Colour scale:** The default **Fixed** scale uses the same range for each quantity across times,
 simulations and sites. This makes the maps comparable and prevents an outlier such as cold water
 from compressing the other values into one colour. The provisional scales set on 14 November 2026
 are in `web/klimacheck_web/groessen.json`, with separate scales for difference maps. The
 data-driven scale uses the 2nd–98th percentiles of the map. The legend gives the share of cells
-outside the scale.
+outside the scale. Fixed scales apply to catalogue quantities. Original PALM
+fields without a matching catalogue scale use a data-derived scale.
 
 **Three tabs** organise the results: **Selected simulation**, **Compare simulations** and
 **Compare interventions**. The link includes the current tab.
@@ -887,27 +846,23 @@ Changing a selection loads the corresponding section. The periodic status check 
 3D fields. **Reload** also reloads the section. The panel requires the advanced display, and the
 profile permission for **Additional PALM outputs** applies at the API as well.
 
-**Output for new LES cases:** Case building adds `u`, `v`, `w`, `theta`, `q` and their means to
-the existing PALM volume output for the whole model domain. No limiting `nz_do3d` is set, so PALM
-writes all heights through index `nz + 1` by default. The computational grid and physics are
-unchanged. Outputs keep the output interval of the case (default 3600 s, 1800 s before 6 December 2026), with no extra output times. They
-include the PALM horizontal buffer. The section display still extracts the core, now across
-its full stored height. The case summary records the setting in `schnittausgabe` as
-`umfang: vollstaendige_rechendomain`, with no artificial height limit. Existing jobs, namelists and
-results are left as written. For PALM's `data_output` and `nz_do3d`, see
-[PALM 25.10, Namelists](../../literatur/literatur.md#PALMDevelopers25_10Documentation), sections
-`data_output` and `nz_do3d`. The default of `nz + 1` was checked again on 17 November 2026.
+**Stored output in new cases.** The builder requests output according to the
+mode and output level. After a successful run, the worker crops gridded
+output to the analysis core with a narrow border. The border is at least
+one cell and extends up to 10 m for finer grids. Atmospheric volume output
+is normally retained up to the terrain height range plus three times
+h_max. Soil and canopy axes serve different purposes and are exempt from
+this height crop.
 
-**Project rationale:** Simulation time is expensive, so retain the complete spatial fields.
-Later questions may go beyond UTCI and the current section display. Limits in the current interface
-should not force a rerun to investigate them. The project lead's detailed rationale is in
-[ADR 0004](../../adr/0004-vollstaendige-3d-ausgabe.md).
+The **Expert** standard case retains the full stored height.
+The research setting **Keep full computational domain** also retains
+the horizontal domain. Choose this in the recipe before running.
+The output manifest records the subsets. Uncropped files can remain if
+post-processing fails. The sections panel offers the coordinates
+actually present in the files.
 
-**Checks:** Synthetic NetCDF files with analytical spatial distributions cover orientation,
-core cropping, staggered grids, irregular heights, units, fill values, averages, time matching, full
-stored height and preservation of source files. API and browser tests cover the controls and profile
-restrictions. A completed PALM run with the added outputs and a check against a real PALM 3D file
-remain to be done.
+Check the heights and surroundings you need for later analysis before
+running. [Output and post-processing](../../adr/0006-palm-konfiguration-und-ausgabekatalog.md)
 
 ### Loading and comparing
 
@@ -920,7 +875,7 @@ available time. For a running case, this can read “not yet available”. The s
 selected time, and missing time steps are distinguished from missing quantities.
 
 **Compare simulations:** A is the simulation selected at the top. Choose B in the tab, for example
-to compare LES and surface mode, two weather conditions or two buffers. For each quantity in the
+to compare LES and surface mode, two weather conditions or two buffers. For each available and permitted quantity in the
 catalogue, the row shows A, B and A − B at the same local time. A and B use the same colour scale.
 Select the groups and use **Mean** for time means where available. The table gives mean A,
 mean B, A − B with its 5th–95th percentiles and, for UTCI, the share of the area under strong heat
@@ -935,12 +890,12 @@ such as PT in surface mode, are left missing. Maps and table rows follow the gro
 Radiation, Surface, Air and Energy balance. The same order applies to the map groups
 under **Selected simulation**, with the existing order within each group.
 
-**Export for QGIS** (button at the top): exports each quantity from the selected simulation as
-a GeoTIFF in the site's EPSG system, one band per output time, with local time as the band name.
+**Export for QGIS** exports available quantities from the KlimaCheck
+catalogue as GeoTIFFs using the case’s stored spatial reference, one band per output time, with local time as the band name.
 A QML file beside each raster supplies its fixed colour scale. QGIS loads it when adding the layer.
 With the comparison from the current tab, the export also includes `<größe>_minus_vergleich.tif`.
-The comparison is the baseline in **Compare interventions**, B in **Compare simulations**, or the
-selected comparison run in **Selected simulation**. Measurement points and areas are in
+The comparison is the baseline in **Compare interventions** or B in
+**Compare simulations**. Measurement points and areas are in
 `messpunkte.gpkg`, their daily cycles in `tagesgang.csv`, and the contents are listed in
 `LIESMICH.txt`. The export is stored under `KC_DATEN/exporte/` and downloads as a ZIP.
 On the command line use `python3 -m klimacheck_web.export <fall> [--vergleich <fall>]`.
@@ -966,34 +921,30 @@ The **Report** button then shows the second edition.
 comparison as `.de.html`, `.en.html`, `.json` and `.sha256` to `vergleich/` in the base run's job directory; under
 **Compare simulations**, the **Comparison report** button generates and opens the same report for A and B in the browser.
 Positive temperature differences indicate
-cooling in the scenario run. The table shows both local times for each output index. The comparison checks array shape, the stored coordinate reference system and the affine transformation of the evaluation core. A missing or mismatched spatial reference prevents the comparison report from being written. Cases with a scenario have a `<fall>_szenario_paket/` directory from
-0.9.25, with GeoPackage and GeoTIFF files for the scenario.
-See [Analysis](../../auswertung-konzept.md#1-szenario-paket-je-fall).
+cooling in the scenario run. The table shows both local times for each output index. The comparison checks array shape, the stored coordinate reference system and the affine transformation of the evaluation core. A missing or mismatched spatial reference prevents the comparison report from being written.
 
-**Compare interventions** (variants against baseline) is the main teaching view. It shows the
-effect of each intervention and opens below the selectors. A selected quantity is displayed for all
-variants, two maps per row, as variant − baseline at the time selected by the slider. All maps
-share a scale, either fixed from the catalogue or based on the 98th percentile of the displayed maps.
-Blue is cooler and red is warmer. The baseline is the existing state with the mode and weather of
-the simulation selected at the top. By default, only variants with the same mode and weather are
-selected so the difference isolates the intervention. Other variants can be selected manually.
-The learning objective appears under each variant name. Maps follow the slider, quantity and
-selection. A note lists variants that lack output for that time or quantity.
+**Compare interventions** shows **scenario − baseline** for each selected
+scenario. Choose the baseline explicitly, particularly if the confirmed
+site survey is a separate scenario. The initial selection looks for a
+baseline run and selects scenarios with the same mode and weather. Also
+check the date, time window, spatial reference, grid, output times and
+other settings. The initial selection checks only part of these conditions.
 
-**Compare with simulation** (Advanced) compares two arbitrary simulations, for example LES and
-surface mode, two weather conditions or two buffers. Turning off **Advanced** hides and resets
-this comparison.
+All displayed scenarios use the same colour scale. For temperatures, blue
+means a decrease and red an increase relative to the baseline. The
+scenario’s learning objective appears below its name when supplied.
+A message identifies a missing variable or output time.
 
-**Share the view:** After `#`, the browser address stores site, scenario, simulation, comparison,
-display, UTCI/PT, scale, mean and time. **Copy link** copies the address. On a computer with the
-same site and simulations the link opens the same maps. If an item is missing, the corresponding
-default applies. Measurement points are stored independently of the link.
+**Link to the view.** **Copy link** records the project, scenario, selected
+run, results tab, comparison run, time and display options in the browser
+address. The recipient needs access to the same instance with the necessary
+permissions. Measurement points are stored locally in the browser.
 
 **Surface energy balance:** Select this quantity in the daily cycle to see net radiation, sensible
 and latent heat flux and ground heat flux at the first measurement point through the day
 (PALM `rad_net*`, `shf*`, `qsws*`, `ghf*` in W/m², using PALM's sign convention). The chart shows
 where the incoming energy goes and helps explain surface heating. Ground heat flux is available
-for natural surfaces in the land surface model, excluding roofs and walls, in outputs from 0.9.3.
+where the run provides it for natural surfaces in the land surface model.
 
 **Soil temperature by depth:** In the daily cycle under **Combined**, this shows the temperature in
 the soil or paving below the first point, from the surface to just under 3 m (PALM soil layers,
@@ -1002,9 +953,10 @@ Black marks the selected time, and a dashed line marks the selected comparison. 
 uses a square-root scale to make the thin upper layers legible. Compare how far daytime heat
 penetrates under, for example, a synthetic sports surface and grass. Values apply to land surface
 model surfaces (soil, grass, paving and sports surfaces), excluding roofs, walls and water. The
-source is the 3D `t_soil` output (`land_surface_model_mod.f90`, `lsm_data_output_3d`), available
-in both modes from 0.9.7. PALM's wall temperatures by depth are four separate 3D fields, one per
-direction (`usm_t_wall_0` through `_3`, `urban_surface_mod.f90`). Their size is why they are disabled.
+source is the 3D `t_soil` output (`land_surface_model_mod.f90`, `lsm_data_output_3d`), when provided by the run. The LES output level **all** also requests wall temperatures for each wall
+layer and direction, for example `usm_t_wall_2_south`. These building fields
+belong to the extended output. The **Soil temperature by depth** chart
+continues to show the soil layers from `t_soil`.
 
 - **Perceived heat (UTCI)** uses the colours of the UTCI heat stress classes, with the share of
   the area in each class. The thresholds are none below 26 °C, moderate from 26 °C, strong from
@@ -1015,12 +967,9 @@ direction (`usm_t_wall_0` through `_3`, `urban_surface_mod.f90`). Their size is 
   the mean.
 
 Use **View** → **Result of the selected simulation** to plot quantities such as wind on
-the left-hand map, with tree crowns outlined. The **Original PALM fields** panel in **Results**
-provides individual original fields.
-
-**Difference** (Advanced): Select a comparison simulation and show the **Difference to comparison**.
-All maps and daily cycles show simulation − comparison at the same local time. Blue is lower, red
-higher and white no difference. The legend describes the mean difference across the courtyard.
+the left-hand map, with tree crowns outlined. The **Original PALM fields** panel provides supported XY and terrain-following
+mask output fields. Air-volume fields theta, q, u, v and w are available
+separately under **Spatial section**.
 
 **Measurement points:** Click a result map to set a point (P1, P2 …), or drag to select an area
 (F1 …, mean across the included cells). Up to eight are saved in this browser for the site and
@@ -1037,37 +986,42 @@ When changing simulation, the slider selects the output nearest 15:00 local time
 **Means** selects means over the output interval in place of instantaneous values. Values are limited to the core
 (courtyard).
 
-| Quantity | Source | Note |
-| --- | --- | --- |
-| Θ at 1.5 m, wind at 1.5 m | Mean output (output interval) | Instantaneous in surface mode |
-| UTCI (perceived heat map) | Recomputed by KlimaCheck ([Bröde et al. 2012](../../literatur/literatur.md#broede2012), via pythermalcomfort). In LES from Θ, q, T_mrt and the Euclidean wind speed at 1.5 m, converted to 10 m | Same UTCI calculation in both modes. Means only for runs from version 0.4 |
-| T_mrt, PALM-BIO UTCI, perceived temperature PT (not PET) | BIO output, instantaneous | LES only. PALM-BIO adds the absolute component values to obtain wind speed (see [Assessment of the external review](../../external-review-bewertung.md), E1). Displayed for comparison |
-| T_mrt (surface mode) | Radiation model, `rtm_mrt` (3D output) | Instantaneous during spin-up. No value on roofs |
-| UTCI (surface mode) | Recomputed from prescribed air, q, `rtm_mrt` and 10 m profile wind | Conditional model value given prescribed air and wind. Accuracy against measurements requires independent evidence. No value on roofs |
-| Θ (surface mode) | Lowest XY plane, prescribed air during spin-up | Higher planes do not evolve during spin-up |
-| T_mrt, PALM-BIO UTCI mean | BIO from averaged inputs | LES only, smoother than instantaneous data |
-| Direct solar radiation (W/m²) | Radiation model, `rtm_rad_inswdir_up` (3D output) | Direct sun on ground and roofs in both modes; 0 W/m² in building shade, partial shade beneath tree crowns (LAD); cases built after `8de62fd` |
-| Direct sun (%) | From `rtm_rad_inswdir_up`, divided by the unshaded domain maximum at the same time step | 0% in full shade, 100% on an unshaded horizontal surface, 0% at night |
-| Sunshine duration (h) | From `rtm_rad_inswdir_up` and PALM solar elevation over the simulated window (at most 24 h) | Sum of intervals with solar elevation ≥ 3° and DNI = value / sin(solar elevation) > 120 W/m² ([WMO](../../literatur/literatur.md#wmo_wmdr_sunshine); the 3° limit is an assumption); cumulative in the daily cycle at measurement points. Each output time counts its instantaneous value times the output interval, so each change between sun and shade is uncertain by up to half an interval. In LES only the simulated window (e.g. 9–18 h) is covered, not the whole day |
+| Quantity | Inputs and limits |
+| --- | --- |
+| Air temperature at 2 m | PALM’s diagnostic above the local surface. The results view offers it for modes that update this diagnostic. |
+| Potential temperature and wind | Terrain-following mask output when available, otherwise the relevant stored XY level. Labels identify the location. Surface-mode air and wind are prescribed. |
+| UTCI from LES | KlimaCheck prefers terrain-following mask fields. Otherwise it uses available 2 m/10 m diagnostics, then a fixed XY plane near 1.5 m. These routes therefore use different wind inputs. |
+| UTCI from averaged inputs | KlimaCheck computes the index from averaged meteorological fields. Averaging the individual UTCI values over time can give a different result. |
+| UTCI from surface mode | Computed from prescribed air and humidity, the radiation field and 10 m profile wind. Wind is limited to 0.5–17 m/s for the polynomial. |
+| PALM-BIO quantities and PT | From the BIO outputs actually available in an LES run. PT and UTCI use different human models. |
+| Surface-mode mean radiant temperature | From PALM’s radiation model. The 3D column evaluation requires suitable stored MRT values. Missing values remain empty. |
+| Direct solar radiation | From `rtm_rad_inswdir_up` on ground and roofs. |
+| Direct sun (%) | Direct solar radiation divided by the domain reference for the same output time. Cropped runs use the reference stored in the manifest before cropping. |
+| Sunshine duration | Sum of recorded intervals over at most the last 24 hours, counting when solar elevation is at least 3° and direct normal radiation exceeds 120 W/m². The 3° limit is a model assumption. The daily cycle shows the cumulative curve. Coarse output intervals resolve short changes in shade only approximately. |
 
-**Comparison:** The difference is case − comparison at the **same local time**, blue negative and
-red positive. If the comparison lacks a time mean (surface mode), the maps and daily cycle use
-its instantaneous value. If the quantity is absent, the daily cycle shows the selected run alone,
-with a note. The interface warns when the cases differ in mode, weather profile or h_max. Then the
-difference reflects these factors as well as the intervention.
+KlimaCheck limits the 10 m wind for UTCI to the range used by the polynomial.
+Missing or invalid other inputs can produce empty values. The computational
+paths are specified in [comfort evaluation](../../../core/klimacheck_core/komfort.py)
+and [result processing](../../../web/klimacheck_web/ergebnisse.py).
+See [Bröde et al. 2012](../../literatur/literatur.md#broede2012) and
+[Tartarini and Schiavon 2020](../../literatur/literatur.md#tartarini2020)
+for the UTCI method.
 
-**Signs and time pairs differ between map and report.** Under **Compare interventions**, maps show
-variant − baseline: if the baseline is the initial state, cooling from the intervention appears blue
-(negative). The comparison report (`klimacheck_web.bericht … --vergleich`, or the **Comparison report** button
-under **Compare simulations**, A − B) computes **Base run − Scenario run**
-instead, so the same cooling is positive there. Maps pair outputs by the same
-local time, the report pairs them by output index and lists both local times. Runs with the same output
-schedule give the same pairs either way.
+**Comparison and time reference.** Maps compare the selected output with
+a partner output at the matching local model time, allowing a difference
+of up to 0.26 hours. If a partner lacks an averaged value, its corresponding
+instantaneous value may be used. The display identifies this change in
+time reference. Missing quantities and incompatible grids are reported.
 
-Turbulence makes instantaneous values fluctuate in individual cells. Even two LES simulations of
-the same scene differ (the methods document contains a provisional estimate from one pair of runs).
-An evidence-based threshold for interpreting differences at cell level is still needed.
-Use area means and averaged quantities for interpretation.
+**Compare interventions** shows scenario − baseline. **Compare simulations**
+and its comparison report show A − B. If A is the baseline and B the
+intervention, cooling in the intervention is positive. The report pairs
+outputs by their index and lists both local times. Check which times are
+actually compared even when the grids match.
+
+LES instantaneous values can fluctuate with turbulence. Use suitable
+area means and averaged inputs when comparing. Interpreting a difference
+requires comparable weather, model and output settings.
 
 ### Quantities in the results view
 
@@ -1084,7 +1038,7 @@ Comfort, Radiation, Surface, Air and Energy balance. Hover over a
 quantity for a plain-language explanation. After selection it remains in the list's tooltip.
 Groups, units and scales are defined in `web/klimacheck_web/groessen.json`.
 
-**Air temperature at 2 m** is absent in surface mode from 0.9.25. PALM's 2 m and 10 m diagnostics
+The results view hides **Air temperature at 2 m** in surface mode. PALM's 2 m and 10 m diagnostics
 stay at their initial profiles during spin-up (see [Methods, outputs](../../palm/methode-les-tagesgang.md))
 and are labelled accordingly in the raw output.
 
@@ -1101,38 +1055,31 @@ output in their stored units. The label identifies how the value is located in s
 | Instantaneous value | Value at the exact output time, subject to turbulent fluctuations |
 | Mean over the output interval | Mean over the output interval preceding the output time, smoother and more suitable for comparisons |
 
-Water cells use the water temperature for the case from the measured series, weather profile
-`wasser_t` or site value `wasser_t`. Case building stops if no value is available, so PALM's default
-of 9.85 °C is never selected silently.
+For water surfaces, the builder first uses your explicit case setting,
+then an available daily mean from the weather series’ water sensor, the
+weather profile or the site value, in that order. If none is available,
+it uses an explicitly documented seasonal assumption. The case records
+the water temperature.
 
 ## 11. Logs and activity history
 
-- **Activity history:** Each change (scenario creation, intervention, undo, import, deletion,
-  weather profile, case build with command, start, completion or abort), rejected entry and error
-  is written as a JSON line with UTC time to `KC_PROTOKOLL`. The interface shows the recent
-  entries for the site.
-- **Commands:** Entries with a command-line equivalent include a copyable command in `befehle`.
-  This covers case building (`fall_bauen.py` with all options), queued runs (the
-  run’s commands, including `pmeteo`, inserting radiation and `palmrun`), batch creation
-  (planned case builds) and queuing, and opening a log in the editor
-  (`xdg-open`). With **Advanced**, the last command appears below the status line and the
-  **Logs** tab lists all commands with a copy button (`/api/befehle`). Use the copied line to
-  repeat a step from the command line.
-- **Run logs:** **Log** in the table shows the last 200 lines of `palmrun.log`, `pmeteo.log`,
-  `fall_bauen.log` or `starten.log` in the **Logs** tab. **Open in editor** or a double-click on
-  a log opens the full file with the default editor on a locally running server (`xdg-open`).
-  For a run started manually, the log is `KC_PALM_ARBEIT/<fall>.log`.
-  Text written by KlimaCheck itself (build log, archiving, import log, `HERKUNFT.md` of the open data import)
-  appears in the language in which the run or import was started. `palmrun.log` and `pmeteo.log` come from PALM
-  and PALM-meteo and stay in their original form.
+For an aborted case, **Why?** shows the available error message or the
+relevant excerpt from the log. When your profile allows diagnostics, **Log**
+opens the excerpt under **Plan simulation → Logs**. You can reload the view
+and download an existing log file. Opening an editor on the server is available
+to eligible local sessions. KlimaCheck writes its own messages in the language
+chosen when the operation began. PALM and PALM-meteo write their own logs.
+
+See [Admin help](adminhilfe.md#simulation-pipeline-in-the-admin-area) for
+cross-project logs and queue management.
 
 ## 12. Buttons
 
 | Area | Control | Action |
 | --- | --- | --- |
 | Study area | Site, Scenario | Load a site package or scenario (`ist` = baseline) |
-| Study area | + Project | Create a project at the selected site. It has its own variants and results, with base model, plans and weather from the site |
-| Header | Learning path | Open the assigned learning path |
+| My work | Copy as own project | Create a project from a template available to your account |
+| Toolbar | Open learning path | Open the assigned learning path |
 | Header | Plan a case | Open the case form |
 | Header | Advanced | Show or hide additional settings |
 | Each column | Collapse / edge handle | Collapse the column to the edge or expand it again |
@@ -1153,28 +1100,26 @@ of 9.85 °C is never selected silently.
 | Interventions | Tree / Remove tree | Place an ellipsoid tree or remove the nearest one (level 2) |
 | Interventions | PALM tree / Remove PALM tree | Use palm_csd for a tree of a given genus (level 3) |
 | Simulation | Weather, Daily cycle | Choose a weather profile and plot its daily cycle |
-| Simulation (advanced) | Save as profile | Save custom weather values |
 | Simulation (advanced) | Mode, Buffer, Window, Day, winddamp, Incomplete trees | Configure a simulation |
 | Simulation | Create and check case recipe | Freeze the selection, display and download the recipe |
 | Simulation | Build inputs only / Start with this recipe | Build the displayed recipe and optionally add it to the queue |
 | Table | Start / Restart | Start a prepared or aborted simulation |
 | Results | Download | Download archived results as ZIP. Pack all run files on the server and download the raw tar archive with its checksum |
 | Table | Profiles | Show hourly boundary profiles for Θ, q and wind as chart or table |
-| Table | Report | Open the run report in a new tab for archived runs |
+| Table | Report | Open an available run report in a new tab |
 | Table | Note | Record purpose, tags and a run note afterwards (`<fall>_notiz.md`) |
 | Table | Log (advanced) / Why? | View logs or error lines explaining an abort |
-| Table | Delete | Permanently delete a simulation, its inputs, outputs and logs after confirmation. Applies to inactive cases built by KlimaCheck |
-| Logs (advanced) | Reload, Open in editor, Double-click | Reload logs or open them in the default editor |
+| Table | Archive / Restore | Hide an inactive run of your own or restore it to the active list |
+| Logs | Reload / Download | Update the display or download an existing log if diagnostics are allowed |
 | Results | Simulation, Means, Time | Select simulation and time |
 | Results | Compare interventions: Quantity, Baseline, Variants, Reload | Show the difference between each variant and the baseline, side by side |
-| Results (advanced) | Compare with simulation, Show | Choose two simulations and optionally show the difference at the same local time |
 | Results | i by selectors and map titles | Open an illustrated explanation of the selected quantity |
 | Results | Compare interventions, Compare simulations, Selected simulation tabs | Choose the results view |
 | Results | Compare simulations: B, Groups, Reload | Show all selected quantities for A, B and A − B with a table |
 | Results | Export for QGIS | Export GeoTIFF, QML, GeoPackage and CSV as ZIP and under KC_DATEN/exporte |
 | Results | Scale, Copy link | Choose a fixed or data-driven colour scale and copy a link to the current view |
 | Interventions | Green facade, Green roof | Drag over buildings to assign a share of green wall or roof cover |
-| Edit | View → Shadows / Sun hours, Clock, Play | Preview shadows of the current edits without a simulation |
+| Results | Direct solar radiation, Direct sun, Sunshine duration | Display available PALM radiation and shade output |
 | Simulation (advanced) | Buffer (slider), Surroundings m, Transpiration | Set the buffer as factor · h_max and enable or disable crown transpiration |
 | Columns | Drag divider, double-click | Adjust or reset column widths |
 | Results maps | Selector above first map | Display UTCI (KlimaCheck) or PT (PALM, LES only) |
@@ -1187,8 +1132,9 @@ of 9.85 °C is never selected silently.
 - **A project or scenario is missing.** Check that you signed in with the right
   account and look in **Archive**. The project administrator can check access
   and editing permissions.
-- **An action is missing or disabled.** Check the selected project, scenario and
-  profile. Use the baseline `ist` as a template for your own variant.
+- **An action is missing or disabled.** Check your account, project role, scenario permissions and profile. With the
+  relevant permissions you can copy a template in **My work**. In an assigned
+  project, ask the owner or administrator for the scenario access you need.
 - **A run is waiting or shows no progress.** Check its status in the site's
   simulation list. It shows the reason for waiting or the current computation
   phase as soon as a progress value is available.
@@ -1205,10 +1151,12 @@ of 9.85 °C is never selected silently.
 - Memory requirements are estimated before startup. Unexpected growth in other programs can
   reduce the available reserve. The scheduler then holds back further cases, while existing
   simulations continue.
-- The model results have not been checked against measurements. The forcing described here is
-  an idealised day or a measured series. TRY is not yet integrated as a forcing source in this
-  setup.
-- The interface shows a north-oriented grid. A rotated courtyard requires its enclosing rectangle.
+- Assess agreement with measurements for the specific model and study question.
+  An idealised day, measured series or prepared test reference year as forcing
+  alone does not establish agreement between results and measurements.
+- The map follows the model grid. On a rotated grid, model axes differ from
+  geographic east and north. The coordinate readout identifies the stored
+  spatial reference.
 
 ## References
 

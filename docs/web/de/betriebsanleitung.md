@@ -1,63 +1,80 @@
 # Betrieb: eigene Arbeiten, Referenzen und Ergebnisse
 
-Diese Anleitung gilt für den aktualisierten Webserver mit Szenarioschutz.
-Zeigt die Oberfläche den Hinweis auf einen erforderlichen Serverneustart,
-bleibt sie bis zum Laden der neuen Serverfassung lesend. Ein Neuladen des Browsers
-allein aktualisiert keinen noch laufenden alten Serverprozess.
+Diese Hilfe beschreibt die Bedienung in **Zugangsmodell 2** mit Login und
+Passwort. Der gemeinsame LAN-Zugang und ältere Token-Installationen können
+andere Menüs zeigen.
 
-## Persönlichen Zugang und Arbeitsraum nutzen
+## Zugang, Profil und Projekt erkennen
 
-1. Auf der Anmeldeseite unter **Persönlichen Zugang beantragen** die E-Mail-Adresse
-   und einen Alias eintragen. Die Administration prüft den Antrag, wählt ein
-   Profil und gibt den Zugang frei. Das Token wird auf einem vereinbarten Weg
-   übergeben. Der Server versendet dafür keine Nachricht.
-2. Nach der Anmeldung steht **Meine Arbeit** in der Kopfzeile. Zum Anlegen
-   eines Arbeitsraums eine freigegebene Referenz und einen eigenen Titel wählen.
-   Am neuen Arbeitsraum unter **Szenario** eine Variante von **Ist** anlegen.
-   Der Ist-Stand und die gemeinsamen Wetterprofile und Pläne bleiben geschützt.
-3. **Meine Arbeit** sammelt die eigenen Szenarien, Rezepte und Läufe je Arbeitsraum.
-   Mit den jeweiligen Profilrechten von dort zum Szenarioimport wechseln, ein
-   Szenario als JSON sichern, ein Rezept mit seinen Modelleingaben öffnen oder
-   verfügbare Ergebnisse als ZIP herunterladen. Laufübersicht und
-   Archivierungsfunktionen für einzelne Fälle liegen unter **Simulation**.
+Prüfe nach der Anmeldung den Zugang und das Profil oben in der Kopfzeile.
+Ein Gruppenzugang verwendet denselben Arbeitsbestand für die ganze Gruppe.
+Wechsle bei Bedarf über **Abmelden** zum vorgesehenen Zugang. Die Administration
+richtet den Zugang ein, weist das Profil zu und stellt das Passwort bereit.
 
-Unter **Admin → Nutzerzugänge** stehen ausstehende Registrierungen im
-Nutzer-Dropdown. Alias prüfen, Profil wählen, **Konto freigeben** setzen und
-speichern. Im selben Bereich stehen **Gemeinsame Referenzen** zur Auswahl.
-Persönliche Konten sehen die freigegebenen Ist-Stände und dazugehörigen
-fertigen Ergebnisse gemäß Profil. Geerbte Verweise auf Standortpaket und Klima
-bleiben bei vorhandenen Arbeitsräumen erhalten, wenn ein Katalogeintrag
-zurückgenommen wird. Die Verwaltung für vorhandene Personen- und Gruppentokens
-mit Projektzuordnung bleibt weiter verfügbar.
-Auch diese Zugänge finden unter **Meine Arbeit** ihre Szenarien und Fälle
-innerhalb der zugewiesenen Projekte.
+Das **Profil** legt fest, welche Werkzeuge und Ansichten du grundsätzlich
+verwenden kannst. Die **Projektrolle** bestimmt, in welchen Projekten und
+Szenarien du sie nutzen darfst. **Erweitert** ändert die Detailanzeige. Ein
+Beobachterzugang und die Admin-Vorschau **Ansicht als** arbeiten lesend.
+
+| Gruppe in der Projektauswahl | Was du dort tun kannst |
+| --- | --- |
+| **Meine Projekte** | Projekt öffnen, vorhandene Szenarien und Läufe ansehen und nach Profilrecht modellieren und rechnen. Ein geschütztes `ist` dient als Kopiervorlage. |
+| **Zugewiesene Projekte** | Zugewiesene Szenarien und ihre fertigen Läufe ansehen. Mit ausdrücklicher Bearbeitungsfreigabe und passendem Profil änderst du das vorhandene Szenario gemeinsam. Neue Szenarien und Rechenaufträge in diesem Projekt übernimmt der Eigentümer oder die Administration. |
+| **Vorlagen (nur lesen)** | `ist` und freigegebene fertige Ist-Läufe ansehen. Mit Bearbeitungsrecht und Standardzugriff kannst du in **Meine Arbeit** ein eigenes Projekt aus der Vorlage erstellen. |
+| **Gemeinsame Basis (Legacy)** | Den geschützten Stamm und die für dich sichtbaren Läufe ansehen. Im Standardzugriff bleiben deine eigenen Ableitungen dort deinem Zugang zugeordnet. |
+| **Archiv** | Archivierte Projekte manuell auswählen, sofern du Zugriff hast. Das Projektarchiv verwaltet die Administration. |
 
 ## Mit einer eigenen Kopie beginnen
 
-1. Mit dem zugewiesenen Personen- oder Gruppenzugang anmelden. Ein Gruppenzugang
-   hat gemeinsame Arbeiten; einzelne Personen innerhalb der Gruppe werden nicht
-   unterschieden.
-2. Standort und sichtbares Szenario wählen. **Ist** ist geschützt. Bestehende
-   Szenarien ohne erfassten Ersteller sind ebenfalls geschützte Referenzen.
-3. Im Bedienfenster rechts ist **Assistent** der erste Reiter, vor **Szenario**,
-   **Maßnahmen** und **Simulation**. Er öffnet das schwebende, verschiebbare
-   Fenster. Es bleibt beim Arbeiten auf der Karte offen; der angebotene Lernpfad
-   hängt vom zugewiesenen Profil ab.
-4. Für eine eigene Variante unter **Szenario** einen neuen Namen, **Kopie von**,
-   einen **Typ** und mindestens einen **Tag** angeben, dann **Anlegen** wählen.
-   Namen verwenden a–z, Ziffern und Unterstriche, höchstens 24 Zeichen.
-   Beispiel: Typ „unterricht“, Tags „Bäume, Schatten“.
-5. Die Kopie bearbeiten. Maßnahmen werden automatisch gespeichert. Die Vorlage
-   bleibt erhalten. Kartenaktionen des Assistenten legen bei geschützter Vorlage
-   eine eigene Kopie an und kennzeichnen sie passend zum Arbeitsablauf.
+1. Hast du bereits ein eigenes Projekt für die Aufgabe, verwende es weiter.
+   Andernfalls wähle unter **Meine Arbeit → Als eigenes Projekt kopieren** eine
+   verfügbare Vorlage und gib einen aussagekräftigen Projekttitel ein. Die Kopie
+   verwendet das Basismodell, die Pläne und die Wetterdaten des Standorts.
+   Szenarien und Läufe legst du im neuen Projekt selbst an.
+2. Unter **Szenario** wählst du bei **Kopie von** den Ausgangsstand. Gib einen
+   neuen Namen mit bis zu 24 Kleinbuchstaben, Ziffern oder Unterstrichen, einen
+   Typ und mindestens einen Tag an. **Anlegen** übernimmt den Stand als
+   bearbeitbare Variante, sofern du das Recht dazu hast. Maßnahmen werden
+   automatisch gespeichert. **Beschreibung** und **Lernziel** speicherst du
+   separat mit **Speichern**.
+3. Unter **Meine Arbeit** findest du in deinen Projekten die eigenen, aktiven
+   Szenarien und Läufe. In einem zugewiesenen Projekt öffnest du die Arbeiten
+   über die Projektauswahl. Im Arbeitsdialog führen die verfügbaren Aktionen
+   zum Szenarioimport, zum JSON-Export, zur Ergebnisansicht oder zum Rezept.
+   **Ergebnisse als ZIP** erscheint, sobald ein Ergebnisarchiv vorliegt und
+   das Profil den Export erlaubt.
 
-Neue Szenarien sind zunächst nur für den eigenen Zugang und Admins sichtbar.
-Ein Admin kann anderen Zugängen eine Lesefreigabe geben. Diese sehen das Original
-und arbeiten in einer eigenen Kopie. Für gemeinsame Änderungen kann der Admin
-ausdrücklich **Bearbeitbar** freigeben; der ursprüngliche Ersteller bleibt erfasst.
-Ein Profil kann Funktionen zusätzlich
-einschränken; eine Lesefreigabe schaltet keine Rechen- oder Bearbeitungsrechte frei.
-Typ und Tags beschreiben Inhalt und Zweck, sie vergeben keine Zugriffsrechte.
+Ein Szenario enthält den Modellstand und seine Maßnahmen. Das Fallrezept hält
+für eine konkrete Rechnung auch Wetter, Zeitraum, Rechenart und Ausgabe fest.
+Ergebnisse gehören zu diesem Fall. Nach einer Änderung des Szenarios brauchst
+du für einen Vergleich mit dem neuen Stand ein neues Fallrezept.
+
+## Gemeinsam an einem zugewiesenen Szenario arbeiten
+
+Öffne das zugewiesene Projekt und das für die Gruppe bearbeitbare Szenario.
+Prüfe in der Kopfzeile, mit welchem Zugang du arbeitest. Änderungen am
+freigegebenen Original sind danach auch für die anderen berechtigten Zugänge
+sichtbar. Sprecht ab, wer welche Änderung vornimmt, und haltet den
+Bearbeitungsstand in Beschreibung und Lernziel fest.
+
+Für unabhängige Entwürfe braucht ihr eigene Varianten in eigenen Projekten
+oder entsprechende Vorbereitung durch den Eigentümer. Ein gezielt
+zugewiesenes Szenario erlaubt die freigegebenen Änderungen am Original.
+Neue Rechenläufe in diesem Projekt veranlasst der Eigentümer oder ein Admin.
+
+## Mehrere Wetterlagen nachvollziehbar vergleichen
+
+Verwende denselben Szenariostand und ändere je Fall gezielt die Wetterwahl
+oder das Datum. Halte den Zweck in der **Einordnung des Laufs** fest und
+erstelle für jede Einstellung ein eigenes Rezept. Bei passenden Rechten
+kannst du die Einstellungen unter **Batch** zusammenstellen.
+
+Prüfe die gespeicherten Rezepte vor dem Start. Spätere Änderungen an den
+aktuellen Formularfeldern ändern ein bereits gespeichertes Rezept nicht.
+Vergleiche danach im Reiter **Simulationen vergleichen** die verfügbaren
+Größen. Ein solcher Wettervergleich beantwortet eine andere Frage als die
+Wirkung einer einzelnen Maßnahme. Halte deshalb die veränderten Einstellungen,
+beide Fallkennungen und die betrachtete Modellortszeit in deiner Auswertung fest.
 
 ## Frühere Szenariostände sichern und wiederverwenden
 
@@ -82,9 +99,9 @@ externer Sicherungsdienst.
 
 ## Eine Rechnung vorbereiten und ihre Eingaben exportieren
 
-Im **Assistenten** Modell, Wetter und Rechnung prüfen. Das Fallrezept ist die
+Öffne **Fall planen** und prüfe Modell, Wetter und Rechnung. Das Fallrezept ist die
 vorgelagerte Steuerung; gespeicherte Rezepte dienen als Vorlage für neue Fälle.
-Unter **Simulation → Domain und Modelleingaben herunterladen** stehen bei
+Unter **Simulation planen → Domain und Modelleingaben herunterladen** stehen bei
 entsprechendem Profilrecht die tatsächlich vorhandenen Exporte bereit:
 
 | Download | Inhalt und Grenze |
@@ -106,16 +123,42 @@ eigenen Szenariokopie anlegen. Diese Funktionen ändern keine laufende Simulatio
 
 ## Ordnung halten
 
-Die Szenarioauswahl unterscheidet **Eigene Arbeiten**, **Referenzen** und
-**Archiv**. **Archivieren** nimmt eine eigene Arbeit aus der aktiven Übersicht,
-erhält aber Dateien und Ergebnisse. Über die Archivauswahl lässt sie sich
-wieder einblenden und zurückholen. Ein Archiv ist keine Zugriffsfreigabe.
+Gib dem Projekt einen Titel zur Fragestellung, etwa „Schulhof – Schatten am
+Pausenplatz“. Verwende innerhalb des Projekts kurze Variantenkennungen wie
+`baum_pausenplatz` und `heller_belag`. Halte Annahmen und Fragestellung in der
+Szenariobeschreibung fest. In der **Einordnung des Laufs** kannst du Zweck und
+Tags erfassen. Eine **Notiz** am eigenen Lauf hält später beispielsweise fest,
+welcher Vergleich als Abgabe dient oder warum ein Probelauf verworfen wurde.
 
-Die Laufliste unter **Simulation** bietet Ansichten für aktive Arbeiten, eigene
-Läufe, freigegebene Ergebnisse, Archiv und alle sichtbaren Läufe. Das Suchfeld
-findet Fall, Szenario und Erstelleranzeige. Eigene inaktive Läufe können archiviert
-werden; laufende und wartende Läufe werden damit nicht verändert. Normale Zugänge
-haben hier keine Löschen-Schaltfläche.
+```ablauf
+Aktive Übersicht | Behalte die Variante und die Fallkennungen, auf die sich dein Vergleich stützt.
+Archiv | Archiviere ausgesonderte eigene Varianten und inaktive Läufe jeweils einzeln.
+Wiederherstellen | Wähle das passende Archiv und hole nur den Stand in die Übersicht zurück, den du wieder brauchst.
+```
+
+| Was soll aus der laufenden Arbeit heraus? | Wo du es wiederfindest und was erhalten bleibt |
+| --- | --- |
+| Eigene Variante | Unter **Szenario → Archivieren** aus der aktiven Gruppe nehmen. Im Szenariomenü unter **Archiv** auswählen und **Wiederherstellen**. Das Basismodell und ihre Läufe bleiben erhalten. |
+| Eigener inaktiver Lauf | Unter **Simulation planen → Simulationen dieses Standorts** anhand der Fallkennung finden und **Archivieren**. Wähle bei **Übersicht** das **Archiv** und am Lauf **Wiederherstellen**. Wartende und laufende Fälle sind vom Archivieren ausgenommen. |
+| Ganzes Projekt | Die Administration archiviert das Projekt. Du kannst es mit bestehender Freigabe weiterhin unter **Archiv** öffnen. |
+| Früherer Bearbeitungsstand | Unter **Szenario → Gesicherte Version als neue Kopie verwenden** eine eigene frühere Version laden. Gib der Kopie einen neuen Namen. |
+
+Die Laufliste kennt **Aktive Übersicht**, **Eigene Arbeiten**, **Freigegebene
+Ergebnisse**, **Archiv** und **Alle sichtbaren**. Die Suche findet unter anderem
+Fallkennung, Szenario, Titel und Laufnotiz. **Meine Arbeit** zeigt eigene aktive
+Einträge; zum Wiederherstellen verwendest du die jeweilige Archivauswahl.
+
+Ein gespeichertes Rezept, ein gebauter Fall und ein Lauf mit Ausgabe sind
+verschiedene Arbeitsstände. Bei **Meine Arbeit** hilft dir der Status, ein
+unbenutztes Rezept oder einen abgebrochenen Versuch von einem Ergebnis zu
+unterscheiden. Ein Szenario zu archivieren archiviert seine Fälle nicht mit. Archivierte
+Szenarien werden bei der Ermittlung von h_max weiterhin berücksichtigt und
+können damit das Gitter neuer Fälle beeinflussen.
+Archivieren ändert die Übersicht. Dateien, Ergebnisse, Speicherbelegung und
+Zugriffsrechte bleiben erhalten. Wenn Dateien tatsächlich entfernt werden
+sollen, gib der Administration Projekt und vollständige Fallkennung an. Sichere
+vorher die benötigten Ausgaben. Die Verwaltung der Jobordner gehört zur
+[Admin-Hilfe](adminhilfe.md).
 
 ## Neuigkeiten nach der Anmeldung
 

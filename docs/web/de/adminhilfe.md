@@ -141,6 +141,14 @@ erwarten ebenfalls `fall`.
    Warteschlange sein. Der Löschaufruf entfernt den Jobordner mit diesen
    Dateien.
 
+Ein **Eingabeartefakt** in der Pipeline hat einen Jobordner, aber weder
+gültige Fallmetadaten noch ein lesbares Fallrezept oder einen zugeordneten
+Batchauftrag. Ein gültiges Rezept ohne gebauten Fall ist **vorbereitet**.
+Solche Ordner können in der Pipeline stehen, obwohl sie in der normalen
+Laufliste fehlen. Die Lösch-API setzt die Metadatendatei eines gebauten Falls
+voraus. Prüfe bei fehlender Zuordnung den zugehörigen Auftrag, die Metadaten
+und eine mögliche Ergebnisablage, bevor du den Ordner betrieblich einordnest.
+
 <details>
 <summary>API-Beispiel</summary>
 
@@ -293,13 +301,15 @@ Vor dem Entfernen eines Zugangs mit eigenen Projekten deren Eigentum übertragen
 
 ## Terminalbefehle
 
-Führe die Befehle im Repository der vorgesehenen Instanz aus. `KC_UMGEBUNG` wählt
-die Umgebungsdatei für Webstart und Warteschlange. Beim Passwortwerkzeug bestimmt
-`KC_BENUTZER` die Zugangsdatei.
+Den eingerichteten Systemd-Nutzerdienst startest du im Benutzerkonto des
+Webdienstes. Die Skriptaufrufe führst du im Repository der vorgesehenen Instanz aus.
+`KC_UMGEBUNG` wählt die Umgebungsdatei für den manuellen Webstart und die
+Warteschlange. Beim Passwortwerkzeug bestimmt `KC_BENUTZER` die Zugangsdatei.
 
-| Aufruf aus dem Repository-Stamm | Aufgabe |
+| Aufruf | Aufgabe |
 | --- | --- |
-| `bash web/starten.sh` | Webserver starten |
+| `systemctl --user start klimacheck-web.service` | Eingerichteten Webdienst starten |
+| `bash web/starten.sh` | Webserver manuell im Vordergrund starten |
 | `bash install/pruefen.sh` | Die eingerichtete Installation prüfen |
 | `.venv/bin/python scripts/pipeline_ansehen.py --jobs <JOBS> --batches <BATCHES> --palm-arbeit <PALM_ARBEIT>` | Pipeline als JSON ausgeben |
 | `.venv/bin/python scripts/zugang_passwort.py <login> --eingeben` | Passwort eines Zugangs in Modell 2 setzen. Ohne `--eingeben` wird ein Zufallspasswort erzeugt. |
@@ -370,14 +380,10 @@ beim Fallbau entsteht; fehlende Angaben alter Metadaten werden ebenfalls benannt
 Es werden dafür keine Modellfelder geöffnet oder Gitter rechnerisch nachgebaut.
 
 **Profile** gliedert die Bearbeitung in Darstellung, Auswahl, Bäume, Rechnung und
-Rechte. **Nutzerzugänge** bietet die Untertabs Zugänge bearbeiten, Zuletzt gesehen
-und Besuchsverlauf. Eine Suche plus Dropdown wählt den einzelnen Zugang; sein
-Formular passt auch auf schmale Bildschirme. Wechsel und Suche bewahren
-ungespeicherte Eingaben, gespeichert werden weiterhin alle Zugänge gemeinsam.
-Der Besuchsverlauf lässt sich nach Nutzer/Gruppe und lokaler Von-/Bis-Uhrzeit
-filtern. Angezeigt werden Besuche, die den Zeitraum überschneiden. Leere Grenzen
-sind offen; **Filter zurücksetzen** hebt alle drei Filter auf. Filter wirken auf
-die bereits geladene Aufnahme und ändern keine gespeicherten Besuche.
+Rechte. In Zugangsmodell 2 liegen Konten und Projektzuordnungen unter
+**Nutzerzugänge → Zugänge bearbeiten**. Die Verwaltung speichert Änderungen
+über die jeweilige Aktion. Unter **Zuletzt gesehen** und **Besuchsverlauf** kannst
+du Besuche prüfen. Zeitfilter wirken auf den betrachteten Zeitraum.
 
 **Übersicht aktualisieren** liest ausschließlich Metadaten und Prozesszustände.
 Verwaiste Prozessnummern werden nicht als laufende Batches gezählt.
@@ -388,6 +394,11 @@ Admin-Anmeldung. Eine konkrete Bestandsaufnahme und ihre Grenzen stehen im
 [Pipelinebericht](../../pipeline-pruefung.md).
 
 ### Zugänge und Einzelfreigaben in Modell 1
+
+Dieser Abschnitt gilt für Installationen mit den früheren Personen- und
+Gruppentokens. In Zugangsmodell 2 werden fertige Ergebnisse über das
+Projekteigentum, Ist-Vorlagen und gezielte Szenariofreigaben sichtbar.
+Siehe das Rezept zur Projektzuweisung am Anfang der Admin-Hilfe.
 
 Unter **Admin → Nutzerzugänge** den Zugang über Suche/Dropdown auswählen. Im
 Projektfeld die jeweilige Szenarioauswahl aufklappen:

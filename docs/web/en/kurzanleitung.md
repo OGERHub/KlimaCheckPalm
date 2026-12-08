@@ -1,37 +1,52 @@
 # KlimaCheck Web – Quick guide
 
-<!-- source-sha256: 91204f2c8b37a63089f80b8de3bd177a6bd10ab2e17a65c0ce5837b7344a968b -->
+<!-- source-sha256: 03c55ae493a29e789384eb2e20fdcf385e0d1be4444d22926c04c8051b8f3be0 -->
 
-English version of the [German quick guide](../de/kurzanleitung.md) from 5 December 2026, version 0.2.0.
-See the [user manual](anleitung.md) for details and the [tools list](../../werkzeuge.md) for script commands.
+Version 0.2.0. [User manual](anleitung.md).
 
-1. **Get started:** Open the address of your KlimaCheck instance in the browser.
-   Sign in with your account if prompted.
-2. **Study area** or **Schoolyard** contains the site selection. It lists the projects (`opendata_steinmuehle`, `liebig`, `steinmuehle`) and the
-   legacy store (`legacy_hof`). Use **+ Project** to create a project at the same site ([Data storage](../../ablage.md)).
-3. Expand **Scenario**. Enter a name (a–z, 0–9, _), type and tags, then select **Create**. The baseline `ist` cannot be
-   edited.
-4. Expand **Interventions**, choose a tool (surface, paint vegetation, tree), set values, click or drag in the
-   left map. Every intervention is saved immediately. **Info** and a click show
-   what lies at a spot. After the run, **Results** shows shade and sunshine duration from the PALM
-   calculation.
-5. Open **Plan simulation** in the centre. Choose the weather, select **Create and check case recipe**, then **Start with this recipe**. The table
-   shows progress and local time; how many simulations run at once depends on the cores and RAM of the computer. An LES day (9–18 h)
-   took about 5–6 h on an 8-core test host; other computers measure themselves with the burn test.
-   **Several simulations:** under “Batch” tick scenarios, add, **Create batch**,
-   which queues the cases. The web server runs them in order; the queue log shows every command.
-6. Under **Results** on the right, choose a run and move the time slider. The maps show perceived
-   heat (UTCI classes), radiation on the body (T_mrt), surface temperature and air temperature at
-   2 m; with “Advanced” all output quantities of PALM can be chosen. **Compare interventions**
-   (right below the selection) shows every computed variant as difference to the baseline, all
-   with the same colour scale: this is the main view in teaching. Any two simulations
-   (e.g. LES against surface mode) are set side by side with all quantities
-   and a table in the tab **Compare simulations**; **One simulation** shows the maps individually. **Export for QGIS**
-   writes GeoTIFF with colour scale, measuring points and daily cycles. In the tab “One simulation” a
-   click in a map sets a **measuring point**, dragging an area; the daily cycle appears below. More
-   outputs on the left under “View”.
-7. **Advanced** (top) shows weather fields, mode (LES or surface mode), buffer, window,
-   PALM trees, logs and protocol.
+## Example: What would an extra tree do for the schoolyard?
 
-Baseline and plan are only fairly comparable if mode, weather and h_max are the same; otherwise
-the interface warns.
+Compare existing conditions with a proposed change and find out where heat exposure
+changes in the afternoon. To create your own scenarios and start new simulations,
+use a project that gives you the necessary editing and simulation permissions.
+You can also analyse a pair of finished runs that has already been shared with you.
+If **Open learning path** is available, it takes you to the assignment for your account.
+
+```ablauf
+Baseline and scenario | Use the same project and change only the planned intervention in the scenario.
+Two comparable runs | Use the same weather, date, time window and simulation settings.
+Afternoon comparison | Select the same variable and local time. Record the finding with both case IDs.
+```
+
+1. **Check your account and open the project.** Sign in with your login and
+   password. The header shows your account and profile. Select your project under
+   **Study area** or **Schoolyard**. If your permissions allow, use **My work →
+   Copy as own project** to create a project from a shared template. Under
+   **Assigned projects**, you can work with the scenarios and actions granted
+   to your account.
+2. **Define the baseline and the scenario.** Use `ist` or the
+   confirmed site survey, if the project has one. Under **Scenario**, select that
+   starting point in **Copy from**. Create a scenario such as `tree_break_area`
+   with a suitable type and tags such as “tree, shade”. Under **Interventions**,
+   place a tree where you want it, if your profile offers that tool. The
+   intervention is saved when you place it. Check what went into the model under
+   **Info** or **Interventions of this scenario**.
+3. **Select or prepare two comparable runs.** To start a new simulation, first
+   select the baseline or scenario. Open **Plan simulation**, check the weather
+   and simulation settings, and select **Create and check case recipe**. The
+   recipe records those settings. **Start with this recipe** submits the case
+   to the queue. Repeat for the other scenario. If you reuse a baseline run, also
+   check its grid and buffer. Prepare both recipes after mapping so the same
+   model baseline is available to both.
+4. **Record the finding.** Open **Results → Compare interventions**. Choose the
+   baseline run as the **Baseline**, choose the tree run as the scenario, and
+   view, for example, **mean radiant temperature** at the same local time. The
+   difference is scenario minus baseline. Negative values here mean lower
+   mean radiant temperature. Check a seating or play area and see whether the
+   change is confined to the tree crown or extends beyond it. Record the
+   variable, local time, case IDs and finding. The results describe the model
+   conditions chosen for this comparison.
+5. **File your work.** Keep the scenario and runs that support your finding.
+   Save the scenario JSON and any available reports or results you need.
+   Archive your trials when you no longer need them in the active list.
+   You can restore them later. [Keep your work organised](betriebsanleitung.md#keep-your-work-organised)
