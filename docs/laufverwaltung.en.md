@@ -94,12 +94,16 @@ flowchart LR
   E --> D["Delete restart data and view factors, FERTIG"]
 ```
 
-- Every LES part writes restart data (`restart`) and sky view factors (`svfout`). After `KC_SICHERUNG_MIN` minutes
-  of wall time (default 60) the driver places `DO_STOP_NOW` in palmrun's working folder (`$fast_io_catalog/<case>.*`
-  from `.palm.config.<configuration>`). PALM saves and stops without `CONTINUE_RUN` (`check_for_restart.f90`).
-- The next part reads the restart data (`d3r`) and the view factors (`svfin`). `INPUT/<case>_p3dr` is the namelist
-  with `initializing_actions = 'read_restart_data'` and an unchanged `end_time`; there is no second spin-up
-  (`parin.f90`). The driver detects the end from the model time in `MONITORING/<case>_rc*`.
+- Every LES part writes restart data (`restart`) and, on the initial run, sky view factors (`svfout`; if
+  `SVF/<case>_svf*` already exist, part 0 reuses `svfin`). Because PALM 25.10.1 does not save running RTM averaging
+  sums in restart files, save points always lie on spin-up and output-slot boundaries (`average_count_3d == 0`,
+  refinement of 8 December 2026): part 0 keeps `INPUT/<case>_p3d` unchanged and saves right after spin-up
+  (`DO_STOP_NOW` during spin-up, without `CONTINUE_RUN`).
+- Every continuation part reads the latest save point (`d3r`) and the view factors (`svfin`). `INPUT/<case>_p3dr`
+  sets `initializing_actions = 'read_restart_data'` and advances `end_time` to the next target multiple of the
+  output interval (`dt_data_output_av`, grouping multiple slots up to `KC_SICHERUNG_MIN` minutes of wall time on
+  fast domains, default 60); there is no second spin-up (`parin.f90`). `sichern` likewise finishes the current
+  output slot first.
 - Measured with the [restart test](../validation/palm/restart_test.sh) of 6 December 2026 (HumF 144×224×72,
   4 processes): seamless continuation (output 60/120 s, then 180/240 s), same time step (635 and 632 steps per
   2 min), initialisation 1 s instead of 6.5 s, palmrun about 5 s. One save point is 225 MiB; for MOF
@@ -116,8 +120,9 @@ flowchart LR
   enter the observed pace.
 - PALM 25.10 restart data are tied to the number of processes (`restart_data_format = 'mpi_shared_memory'`); the
   continuation uses the case's frozen palmrun options.
-- Every part writes its own output files (`<case>_3d.000.nc`, `.001.nc` …). The readers join them
-  (`ergebnisse.Dataset`, `netCDF4.MFDataset` along the time axis). The preview of a running run shows only the
+- Every part writes its own output files (`<case>_3d.000.nc`, `.001.nc` …). After the run, `zuschnitt.py` drops
+  unwritten time slots from parallel NetCDF-4 cycles and converts them to `NETCDF4_CLASSIC`; the readers join them
+  along the time axis (`ergebnisse.Dataset`, `netCDF4.MFDataset`). The preview of a running run shows only the
   current part.
 - Runs on the compute node (split operation) are also computed in parts; saving and continuing are not yet
   available there.

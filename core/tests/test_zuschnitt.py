@@ -229,6 +229,29 @@ class ZuschnittTests(unittest.TestCase):
             with MFDataset([str(out / "kc_w_pr.000.nc")], aggdim="time") as mf:   # vorher reines NetCDF-4: nicht möglich
                 self.assertEqual(mf.variables["wert"].shape, (2, 12))
 
+    def test_paralleles_netcdf4_mit_ungeschriebenen_fillvalue_zeitslots(self):
+        """Paralleles PALM legt feste time-Länge ntdim an; ungeschriebene _FillValue-Slots (z. B. Teil 0) entfallen."""
+        with tempfile.TemporaryDirectory() as tmp:
+            job = _job_anlegen(Path(tmp), "kc_p")
+            out = job / "OUTPUT"
+            # Zyklus .000 aus Vorlauf-Stopp (0 geschriebene von 4 Slots) und .001 (1 geschriebener von 4 Slots):
+            for zyk, zeiten in ((0, []), (1, [1800.0])):
+                with Dataset(out / f"kc_p_surf.{zyk:03d}.nc", "w", format="NETCDF4") as nc:
+                    nc.createDimension("time", 4)
+                    nc.createDimension("s", 5)
+                    tv = nc.createVariable("time", "f8", ("time",))
+                    vv = nc.createVariable("shf", "f4", ("time", "s"), fill_value=-9999.0)
+                    for i, t_w in enumerate(zeiten):
+                        tv[i] = t_w
+                        vv[i, :] = 42.0 + i
+            m = zuschnitt.zuschneiden(job)
+            self.assertEqual(m["dateien"]["OUTPUT/kc_p_surf.000.nc"]["zeiten_s"], [])
+            self.assertEqual(m["dateien"]["OUTPUT/kc_p_surf.001.nc"]["zeiten_s"], [1800.0])
+            with MFDataset([str(out / "kc_p_surf.000.nc"), str(out / "kc_p_surf.001.nc")], aggdim="time") as mf:
+                self.assertEqual(list(mf.variables["time"][:]), [1800.0])
+                self.assertEqual(mf.variables["shf"][:].shape, (1, 5))
+                np.testing.assert_allclose(mf.variables["shf"][0, :], 42.0)
+
 
 if __name__ == "__main__":
     unittest.main()

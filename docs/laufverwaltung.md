@@ -102,12 +102,16 @@ flowchart LR
   E --> D["Restart-Daten und Sichtfaktoren löschen, FERTIG"]
 ```
 
-- Jeder LES-Teil schreibt Restart-Daten (`restart`) und Sichtfaktoren (`svfout`). Nach `KC_SICHERUNG_MIN` Minuten
-  Wandzeit (Vorgabe 60) legt der Treiber `DO_STOP_NOW` in den Arbeitsordner von palmrun (`$fast_io_catalog/<fall>.*`
-  aus `.palm.config.<konfiguration>`). PALM sichert und endet ohne `CONTINUE_RUN` (`check_for_restart.f90`).
-- Der nächste Teil liest die Restart-Daten (`d3r`) und die Sichtfaktoren (`svfin`). `INPUT/<fall>_p3dr` ist die
-  Namelist mit `initializing_actions = 'read_restart_data'` und unverändertem `end_time`; einen zweiten Vorlauf
-  gibt es nicht (`parin.f90`). Das Ende erkennt der Treiber an der Modellzeit in `MONITORING/<fall>_rc*`.
+- Jeder LES-Teil schreibt Restart-Daten (`restart`) und beim ersten Start Sichtfaktoren (`svfout`; liegen `SVF/<fall>_svf*`
+  bereits vor, nutzt auch Teil 0 `svfin`). Weil PALM 25.10.1 laufende RTM-Mittelungssummen nicht in Restart-Dateien
+  speichert, liegen Sicherungspunkte immer an Vorlauf- und Ausgabeslot-Grenzen (`average_count_3d == 0`,
+  Präzisierung 08.12.2026): Teil 0 lässt `INPUT/<fall>_p3d` unverändert und sichert direkt nach Vorlaufende
+  (`DO_STOP_NOW` während des Vorlaufs, ohne `CONTINUE_RUN`).
+- Jeder Fortsetzungsteil liest die jüngste Sicherung (`d3r`) und die Sichtfaktoren (`svfin`). `INPUT/<fall>_p3dr`
+  setzt `initializing_actions = 'read_restart_data'` und begrenzt `end_time` auf das nächste Ziel-Vielfache des
+  Ausgabeintervalls (`dt_data_output_av`, bei schnellen Gebieten mehrere Slots bis `KC_SICHERUNG_MIN` Minuten
+  Wandzeit, Vorgabe 60); einen zweiten Vorlauf gibt es nicht (`parin.f90`). Auch `sichern` beendet erst den
+  laufenden Ausgabeslot.
 - Gemessen am [Restart-Test](../validation/palm/restart_test.sh) vom 06.12.2026 (HumF 144×224×72, 4 Prozesse):
   Fortsetzung nahtlos (Ausgabe 60/120 s, dann 180/240 s), gleicher Zeitschritt (635 bzw. 632 Schritte je 2 min),
   Initialisierung 1 s statt 6,5 s, palmrun rund 5 s. Eine Sicherung sind 225 MiB; für MOF (320×328×128) grob
@@ -124,9 +128,10 @@ flowchart LR
   beobachtete Tempo eingehen.
 - Restart-Daten von PALM 25.10 sind an die Prozesszahl gebunden (`restart_data_format = 'mpi_shared_memory'`);
   die Fortsetzung läuft mit den eingefrorenen palmrun-Optionen des Falls.
-- Jeder Teil schreibt eigene Ausgabedateien (`<fall>_3d.000.nc`, `.001.nc` …). Die Leser setzen sie zusammen
-  (`ergebnisse.Dataset`, `netCDF4.MFDataset` entlang der Zeitachse). Die Vorschau eines laufenden Laufs zeigt nur
-  den laufenden Teil.
+- Jeder Teil schreibt eigene Ausgabedateien (`<fall>_3d.000.nc`, `.001.nc` …). Nach dem Lauf entfernt `zuschnitt.py`
+  ungeschriebene Zeitslots paralleler NetCDF-4-Dateien und komprimiert auf `NETCDF4_CLASSIC`; die Leser setzen die
+  Zyklen entlang der Zeitachse zusammen (`ergebnisse.Dataset`, `netCDF4.MFDataset`). Die Vorschau eines laufenden
+  Laufs zeigt nur den laufenden Teil.
 - Läufe über den Rechenknoten (getrennter Betrieb) rechnen ebenfalls in Teilen; Sichern und Weiterrechnen gibt
   es dort noch nicht.
 

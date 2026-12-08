@@ -24,11 +24,29 @@ fall=$2; akt=""
 while [ $# -gt 0 ]; do [ "$1" = "-a" ] && akt=$2; shift; done
 job=$KC_TEST_JOB; tmp=$KC_TEST_TMP/$fall.$$; mkdir -p "$tmp" "$job/MONITORING" "$job/RESTART" "$job/SVF"
 echo "aktivierung: $akt"
+namelist="$job/INPUT/${fall}_p3d"
+[[ "$akt" == d3r* ]] && namelist="$job/INPUT/${fall}_p3dr"
+ende=$(awk -F= '/end_time/ {gsub(/[^0-9.]/, "", $2); printf "%d", $2 + 0; exit}' "$namelist")
+[ -z "$ende" ] && ende=${KC_TEST_ENDE:-300}
+vorlauf=$(awk -F= '/spinup_time/ {gsub(/[^0-9.]/, "", $2); printf "%d", $2 + 0; exit}' "$namelist")
+[ -z "$vorlauf" ] && vorlauf=0
 t=0; [[ "$akt" == d3r* ]] && t=$(cat "$job/.t")
 z=$(ls "$job/MONITORING" | wc -l); z=$(printf %03d "$z")
-while [ "$t" -lt "$KC_TEST_ENDE" ]; do
+if [[ "$akt" == d3#* ]] && [ "$vorlauf" -gt 0 ]; then
+  sleep "${KC_TEST_VORLAUF:-0.05}"
+  printf '  0   0  000:00:00.00  0.5A\n' >> "$job/MONITORING/${fall}_rc.$z"
+  if [ -f "$tmp/DO_STOP_NOW" ]; then
+    echo "0" > "$job/.t"
+    [[ "$akt" == *restart* ]] && echo restart > "$job/RESTART/${fall}_d3d.$z"
+    [[ "$akt" == *svfout* ]] && echo svf > "$job/SVF/${fall}_svf"
+    rm -rf "$tmp"
+    echo " --> palmrun finished"
+    exit 0
+  fi
+fi
+while [ "$t" -lt "$ende" ]; do
   sleep "${KC_TEST_SCHRITT:-0.02}"; t=$((t + 60))
-  printf '  0  10  000:%02d:%02d.00  0.1A\n' $((t / 60)) $((t % 60)) >> "$job/MONITORING/${fall}_rc.$z"
+  printf '  0  10  %03d:%02d:%02d.00  0.1A\n' $((t / 3600)) $(((t % 3600) / 60)) $((t % 60)) >> "$job/MONITORING/${fall}_rc.$z"
   [ -f "$tmp/DO_STOP_NOW" ] && break
 done
 echo "$t" > "$job/.t"
@@ -43,6 +61,7 @@ class Aktivierung(unittest.TestCase):
     def test_anfang_und_fortsetzung(self):
         o = '-c gfortran_default -a "d3#" -X 8 -v -z'
         self.assertEqual(pt.aktivierung(o, False), ["-c", "gfortran_default", "-X", "8", "-v", "-z", "-a", "d3# restart svfout"])
+        self.assertEqual(pt.aktivierung(o, False, svf_vorhanden=True)[-1], "d3# restart svfin")
         self.assertEqual(pt.aktivierung(o, True)[-1], "d3r restart svfin")
         self.assertEqual(pt.aktivierung(o, True, svf_vorhanden=False)[-1], "d3r restart")
         self.assertEqual(pt.aktivierung("-X 4", False)[-2:], ["-a", "d3# restart svfout"])
@@ -55,8 +74,11 @@ class Aktivierung(unittest.TestCase):
                                                  " /\n &runtime_parameters\n    end_time = 32400.0,\n /\n")
             t = pt.p3dr_schreiben(job, "f").read_text()
             self.assertIn("initializing_actions = 'read_restart_data'", t)
-            self.assertIn("end_time = 32400.0", t)                 # Ende bleibt; parin.f90: kein zweiter Vorlauf
+            self.assertIn("end_time = 32400.0", t)                 # ohne Vorgabe bleibt end_time unverändert
             self.assertEqual(pt.endzeit_s(job, "f"), 32400.0)
+            t_slot = pt.p3dr_schreiben(job, "f", endzeit=1800.001).read_text()
+            self.assertIn("end_time = 1800.001", t_slot)
+            self.assertIn("end_time = 32400.0", (job / "INPUT" / "f_p3d").read_text())   # _p3d bleibt unangetastet
 
 
 class Teile(unittest.TestCase):
@@ -130,6 +152,50 @@ class Teile(unittest.TestCase):
                                                 't=0; [[ "$akt" == d3r* ]] && { echo "+++ palmrun crashed"; exit 1; }'))
             self.assertEqual(self.rechnen(minuten=0.15 / 60), 1)
         self.assertEqual(len(pt.sicherungen(self.job, "f")), 1)
+
+    def test_slot_sicherung_nach_vorlauf_und_svf_wiederverwendung(self):
+        """Mit spinup_time und dt_data_output_av sichert Teil 0 nach Vorlauf (t=0) und Folgeteile an Ausgabeslots."""
+        p3d = self.job / "INPUT" / "f_p3d"
+        p3d.write_text(
+            " &initialization_parameters\n"
+            "    initializing_actions = 'read_from_file',\n"
+            "    spinup_time = 3600.0,\n"
+            " /\n"
+            " &runtime_parameters\n"
+            "    end_time = 360.0,\n"
+            "    dt_data_output = 180, dt_data_output_av = 180, dt_averaging_input = 10,\n"
+            " /\n"
+        )
+        p3d_vorher = p3d.read_bytes()
+        (self.job / "SVF").mkdir(exist_ok=True)
+        (self.job / "SVF" / "f_svf.000").write_text("vorhanden")
+        with mock.patch.dict(os.environ, KC_TEST_VORLAUF="0.05", KC_TEST_SCHRITT="0.02"):
+            self.assertEqual(self.rechnen(minuten=0.04 / 60), 0)
+        self.assertEqual(p3d.read_bytes(), p3d_vorher)               # Original-Namelist (SHA-256) unverändert
+        log = (self.job / "palmrun.log").read_text()
+        self.assertIn("aktivierung: d3# restart svfin", log)         # vorhandenes SVF in Teil 0 wiederverwendet
+        self.assertEqual(log.count("palmrun finished"), 3)           # Teil 0 (Vorlauf) + Slot 180 s + Slot 360 s
+        self.assertEqual((self.job / ".t").read_text().strip(), "360")
+        self.assertEqual(pt.sicherungen(self.job, "f"), [])
+
+    def test_slot_sichern_wartet_bis_slotende(self):
+        """Anhalten und sichern (.sichern) stoppt erst am Ende des laufenden Ausgabeslots (average_count_3d == 0)."""
+        import threading
+        (self.job / "INPUT" / "f_p3d").write_text(
+            "initializing_actions = 'read_from_file',\n"
+            "spinup_time = 3600.0,\n"
+            "end_time = 360.0,\n"
+            "dt_data_output_av = 180, dt_averaging_input = 10,\n"
+        )
+        # .sichern trifft während Slot 1 (0..180 s) ein -> Teil 1 rechnet trotzdem bis 180 s fertig:
+        threading.Timer(0.10, lambda: (self.job / pt.SICHERN).touch()).start()
+        with mock.patch.dict(os.environ, KC_TEST_VORLAUF="0.02", KC_TEST_SCHRITT="0.06"):
+            self.assertEqual(self.rechnen(minuten=60), pt.GESICHERT)
+        self.assertEqual((self.job / ".t").read_text().strip(), "180")
+        self.assertEqual(len(pt.sicherungen(self.job, "f")), 1)
+        self.assertEqual(self.rechnen(fortsetzen=True, minuten=60), 0)
+        self.assertEqual((self.job / ".t").read_text().strip(), "360")
+        self.assertEqual(pt.sicherungen(self.job, "f"), [])
 
 
 if __name__ == "__main__":

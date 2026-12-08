@@ -193,15 +193,29 @@ def _achsen_slices(nc, fenster: dict, z_top_save_m: float | None) -> tuple[dict[
     return slices, info
 
 
-def _inswdir_max(nc) -> list[float] | None:
+def _gueltige_zeitindizes(nc) -> list[int] | None:
+    """Gültige Zeitschritt-Indizes einer NetCDF-Datei (filtert ungeschriebene _FillValue-Slots aus Parallel-NetCDF-4)."""
+    if "time" not in nc.dimensions:
+        return None
+    nt = len(nc.dimensions["time"])
+    if "time" not in nc.variables:
+        return list(range(nt))
+    roh = nc.variables["time"][:]
+    daten = np.asarray(np.ma.getdata(roh), dtype=float)
+    maske = np.asarray(np.ma.getmaskarray(roh), dtype=bool)
+    return [i for i in range(nt) if not maske[i] and math.isfinite(float(daten[i])) and abs(float(daten[i])) < 1.0e30]
+
+
+def _inswdir_max(nc, zeit_indizes: list[int] | None = None) -> list[float] | None:
     """Unverschattetes Gebietsmaximum von rtm_rad_inswdir_up je Ausgabezeit vor dem Wegschneiden des Puffers."""
     if "rtm_rad_inswdir_up" not in nc.variables:
         return None
     var = nc.variables["rtm_rad_inswdir_up"]
     if not var.dimensions or var.dimensions[0] != "time":
         return None
+    indizes = range(var.shape[0]) if zeit_indizes is None else zeit_indizes
     maxima = []
-    for k in range(var.shape[0]):
+    for k in indizes:
         a = np.ma.filled(var[k], np.nan).astype(float)
         gueltig = np.isfinite(a) & (a >= 0.0) & (a < 1e5)
         if gueltig.any():
@@ -256,9 +270,12 @@ def _rand_zonen(fenster: dict, dx_m: float) -> dict[str, dict[str, tuple[slice, 
     }
 
 
-def _rand_diagnose(nc, art: str, fenster: dict, dx_m: float, slices: dict[str, slice]) -> dict | None:
+def _rand_diagnose(nc, art: str, fenster: dict, dx_m: float, slices: dict[str, slice],
+                   zeit_indizes: list[int] | None = None) -> dict | None:
     """Kompakte Rand- und Puffer-Höhenprofile (Option R1) für 3D-Volumendateien vor dem Löschen der Rohdatei."""
     if art not in ("3d", "av_3d"):
+        return None
+    if zeit_indizes is not None and not zeit_indizes:
         return None
     vorhanden = [v for v in RAND_VARIABLEN if v in nc.variables and len(nc.variables[v].dimensions) == 4
                  and nc.variables[v].dimensions[0] == "time"]
@@ -274,14 +291,14 @@ def _rand_diagnose(nc, art: str, fenster: dict, dx_m: float, slices: dict[str, s
         z_sl = slices.get(zdim, slice(None))
         if zdim in nc.variables and zdim not in achsen_aus:
             achsen_aus[zdim] = [round(float(z), 3) for z in np.asarray(nc.variables[zdim][z_sl], dtype=float)]
-        nt = var.shape[0]
+        indizes = range(var.shape[0]) if zeit_indizes is None else zeit_indizes
         # Akkumulation über alle Ausgabezeiten und gültigen Zellen je Zone und Höhe (speichersparsam je Zeitschritt):
         acc: dict[tuple[str, str], list] = {}
         for seite, zdict in zonen.items():
             for zname, yx in zdict.items():
                 if yx is not None:
                     acc[(seite, zname)] = [0, None, None]  # [count_array, sum_array, sumsq_array]
-        for t in range(nt):
+        for t in indizes:
             feld = np.ma.filled(var[t, z_sl, :, :], np.nan).astype(np.float64)
             feld[np.abs(feld) > 1e5] = np.nan
             for (seite, zname), zustand in acc.items():
@@ -323,7 +340,8 @@ def _rand_diagnose(nc, art: str, fenster: dict, dx_m: float, slices: dict[str, s
     }
 
 
-def _schreibe_und_pruefe(quelle: Path, ziel_tmp: Path, slices: dict[str, slice]) -> None:
+def _schreibe_und_pruefe(quelle: Path, ziel_tmp: Path, slices: dict[str, slice],
+                         zeit_indizes: list[int] | None = None) -> None:
     """Schreibt die zugeschnittene NetCDF4-classic-Datei zeitschrittweise und prüft sie gegen die Quelle."""
     from netCDF4 import Dataset
 
@@ -333,7 +351,7 @@ def _schreibe_und_pruefe(quelle: Path, ziel_tmp: Path, slices: dict[str, slice])
         dst.setncattr("klimacheck_cropped", "netcdf4_classic_zlib4")
 
         for dname, dim in src.dimensions.items():
-            if dim.isunlimited():
+            if dname == "time" or dim.isunlimited():
                 dst.createDimension(dname, None)
             else:
                 sl = slices.get(dname, slice(None))
@@ -359,8 +377,9 @@ def _schreibe_und_pruefe(quelle: Path, ziel_tmp: Path, slices: dict[str, slice])
                 dvar[...] = svar[...]
             elif svar.dimensions[0] == "time":
                 rest = dim_slices[1:]
-                for t in range(svar.shape[0]):
-                    dvar[(t,) + tuple(slice(None) for _ in rest)] = svar[(t,) + rest]
+                indizes = list(range(svar.shape[0])) if zeit_indizes is None else zeit_indizes
+                for out_t, src_t in enumerate(indizes):
+                    dvar[(out_t,) + tuple(slice(None) for _ in rest)] = svar[(src_t,) + rest]
             else:
                 dvar[...] = svar[dim_slices]
 
@@ -376,18 +395,21 @@ def _schreibe_und_pruefe(quelle: Path, ziel_tmp: Path, slices: dict[str, slice])
             dvar.set_auto_maskandscale(False)
             dim_slices = tuple(slices.get(d, slice(None)) for d in svar.dimensions)
             erw_form = tuple(
-                len(range(*sl.indices(n))) for sl, n in zip(dim_slices, svar.shape)
+                (len(zeit_indizes) if d == "time" and zeit_indizes is not None else len(range(*sl.indices(n))))
+                for d, sl, n in zip(svar.dimensions, dim_slices, svar.shape)
             )
             if dvar.shape != erw_form:
                 raise RuntimeError(f"{vname}: Form {dvar.shape} statt {erw_form}")
             if svar.ndim == 0 or not all(dvar.shape):
                 continue
             if svar.dimensions[0] == "time":
-                for t in sorted({0, svar.shape[0] - 1}):
-                    a = np.asarray(svar[(t,) + dim_slices[1:]])
-                    b = np.asarray(dvar[t])
+                indizes = list(range(svar.shape[0])) if zeit_indizes is None else zeit_indizes
+                for out_t in sorted({0, len(indizes) - 1}):
+                    src_t = indizes[out_t]
+                    a = np.asarray(svar[(src_t,) + dim_slices[1:]])
+                    b = np.asarray(dvar[out_t])
                     if not np.array_equal(a, b, equal_nan=np.issubdtype(a.dtype, np.floating)):
-                        raise RuntimeError(f"{vname}[{t}]: Werteabweichung nach Zuschnitt")
+                        raise RuntimeError(f"{vname}[{out_t}]: Werteabweichung nach Zuschnitt")
             else:
                 a = np.asarray(svar[dim_slices])
                 b = np.asarray(dvar[:])
@@ -460,7 +482,12 @@ def zuschneiden(
 
         nur_wandeln = art in NUR_WANDELN
         with Dataset(quelle, "r") as nc:
-            zeiten = [float(t) for t in np.asarray(nc.variables["time"][:], dtype=float)] if "time" in nc.variables else []
+            zeit_indizes = _gueltige_zeitindizes(nc)
+            if "time" in nc.variables and zeit_indizes is not None:
+                roh_zeiten = np.asarray(np.ma.getdata(nc.variables["time"][:]), dtype=float)
+                zeiten = [float(roh_zeiten[i]) for i in zeit_indizes]
+            else:
+                zeiten = []
             if nur_wandeln:
                 groessen = [n for n, v in nc.variables.items() if "time" in v.dimensions and n != "time"]
                 slices, achsen_indizes, koordinaten_m, inswdir_max, rand = {}, {}, {}, None, None
@@ -473,13 +500,15 @@ def zuschneiden(
                     for ax in (*X_ACHSEN, *Y_ACHSEN, *ATMOS_Z_ACHSEN, "zs_3d", "zlad")
                     if ax in nc.variables and len(nc.variables[ax][slices.get(ax, slice(None))]) > 0
                 }
-                inswdir_max = _inswdir_max(nc)
-                rand = None if einst["volle_domain"] else _rand_diagnose(nc, art, fenster, einst["dx_m"], slices)
+                inswdir_max = _inswdir_max(nc, zeit_indizes)
+                rand = None if einst["volle_domain"] else _rand_diagnose(
+                    nc, art, fenster, einst["dx_m"], slices, zeit_indizes
+                )
 
         ziel_datei = out_dst / quelle.name
         ziel_tmp = out_dst / f".{quelle.name}.zuschnitt.tmp"
         try:
-            _schreibe_und_pruefe(quelle, ziel_tmp, slices)
+            _schreibe_und_pruefe(quelle, ziel_tmp, slices, zeit_indizes)
             ziel_tmp.replace(ziel_datei)
         except Exception:
             ziel_tmp.unlink(missing_ok=True)
