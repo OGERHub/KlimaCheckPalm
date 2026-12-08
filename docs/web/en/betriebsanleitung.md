@@ -1,6 +1,6 @@
 # Operation: your work, references and results
 
-<!-- source-sha256: 45a0934a22d98141cb9f9aa26eaa7acd1fcb1bea3c2da8c9b2791ff66c23dea0 -->
+<!-- source-sha256: 28ba0a21700ba7e5dfb9461e7505e5680b733b859e2a2e584c617183d63fbc76 -->
 
 This guide applies to the updated web server with scenario protection. If the
 interface says the server needs to restart, it remains read-only until the new
@@ -163,3 +163,130 @@ publication ID in the browser. **Announcements** reopens the message. The server
 collects no readership statistics and sends no email. A shared browser uses one
 read marker for all its users. Clearing the website data makes the announcement
 appear again. Publishing leaves active sessions running.
+
+
+## Admin commands and API
+
+**Runs** opens the pipeline and queue. **Learning paths** opens the template library.
+**Profiles** controls tools, permissions and course assignments. **Sites and projects**
+manages the archive. **User accounts** covers accounts, project and scenario grants,
+groups and the legacy collection. Use **JSON** to exchange profile configurations
+and **Announcements** to manage published messages.
+
+### Commands on the server
+
+Run the commands from the repository of the intended instance. `KC_UMGEBUNG`
+selects the environment file for the web launcher and the queue. For the password
+tool, `KC_BENUTZER` selects the account file.
+
+| Command from the repository root | Purpose |
+| --- | --- |
+| `bash web/starten.sh` | Start the web server |
+| `bash install/pruefen.sh` | Check the configured installation |
+| `.venv/bin/python scripts/pipeline_ansehen.py --jobs <JOBS> --batches <BATCHES> --palm-arbeit <PALM_ARBEIT>` | Print the pipeline as JSON |
+| `.venv/bin/python scripts/zugang_passwort.py <login> --eingeben` | Set a model 2 account password. Omit `--eingeben` to generate a random password. |
+| `python3 scripts/geheimnisse.py adminpasswort --schreiben` | Set the admin password |
+| `python3 scripts/geheimnisse.py sitzungsschluessel --schreiben` | Set the session key |
+| `python3 scripts/zugaenge_migrieren.py --alt <Nutzerdatei> --plan <Plan>` | Preview migration to access model 2. Add `--schreiben` to apply the migration. |
+
+For queue commands, change to `web/` and append the subcommand to
+`../.venv/bin/python -m klimacheck_web.warteschlange`. Select the message
+language with `--sprache en` or `--sprache de`.
+
+| Subcommand | Effect |
+| --- | --- |
+| `liste`, `protokoll [<fall>] [-n 50]` | Read the queue and its log |
+| `einreihen <fall>`, `vorn <fall>`, `entfernen <fall>` | Queue, prioritise or remove a case |
+| `anhalten <fall>`, `fortsetzen <fall>`, `abbrechen <fall>` | Pause, resume or cancel an active run |
+| `sichern <fall>`, `weiterrechnen <fall>` | Stop an LES after a checkpoint or requeue it from the latest checkpoint |
+| `durchgang`, `abarbeiten` | Run one scheduling pass or process the queue continuously |
+| `lauf <fall>` | Run one queued case in its own process. The queue worker calls this command internally. |
+
+Further commands are listed in the web tool directory at `/werkzeuge` and in
+[Run management](../../laufverwaltung.en.md).
+
+### Using the HTTP API
+
+Use the web API of the intended KlimaCheck instance. `/docs` provides the
+interactive reference, and `/openapi.json` provides the machine-readable schema.
+For administrative requests, sign in at `/admin`. An API client can use the
+sign-in endpoint and keep the returned session cookie for requests to the same
+instance. Session status is also available before admin sign-in.
+Cross-origin write requests are rejected.
+
+In the signed-in browser, open `/api/admin/pipeline?sprache=en` and insert a case ID
+from the pipeline into `/api/lauf?fall=CASE_ID`. `zustand` shows the run status.
+`fortschritt.anteil` ranges from 0 to 1 and refers to the current computation phase.
+`fortschritt: null` means a progress value is currently unavailable.
+`sprache=de` selects German for the pipeline.
+
+`GET` reads the current state. `POST` uses JSON with
+`Content-Type: application/json` for form and configuration actions.
+Image upload takes raw bytes. Where `revision` is required, send the value
+from the preceding read response. On HTTP 409, read the current state again
+before applying any changes. Where available, application messages include
+`message.code`, `message.params` and `message.text`. For admin requests,
+HTTP 401 indicates missing or invalid sign-in. HTTP 403 indicates that the
+action or origin was denied.
+
+### Administration endpoints
+
+The **Input** column lists query parameters for `GET` and body fields for
+`POST`. OpenAPI provides the typed fields and their defaults.
+
+| Method and path | Input | Purpose |
+| --- | --- | --- |
+| `GET /api/admin/session` | – | Check the current session |
+| `POST /api/admin/anmelden` | `passwort` | Start an admin session |
+| `POST /api/admin/abmelden` | – | Sign out of the admin session in the client |
+| `GET /api/admin/zugaenge` | – | Read model 2 accounts, projects and groups |
+| `POST /api/admin/zugaenge` | `aktion`, `daten`, `revision` | Manage accounts and permissions. See the actions below. |
+| `POST /api/admin/ansicht` | `login` (`null` to stop) | Start or stop a read-only preview |
+| `GET /api/admin/praesenz` | – | Read last contact and visit history |
+| `GET /api/admin/benutzer` | – | Read model 1 account configuration or the access model identifier |
+| `POST /api/admin/benutzer` | `konfiguration`, `revision` | Save model 1 account configuration |
+| `POST /api/admin/benutzer/token` | – | Generate a model 1 token |
+| `GET /api/admin/freigaben` | – | List individual run grants in model 1 |
+| `POST /api/admin/freigaben` | `faelle`, `freigegeben` | Grant or revoke read access to runs in model 1 |
+| `GET /api/admin/profile` | – | Read profile configuration and revision |
+| `POST /api/admin/profile` | `konfiguration`, `revision` | Save profile configuration |
+| `GET /api/admin/katalog` | `sprache` (optional) | Read options and templates for the admin editor |
+| `GET /api/admin/lernpfad` | `profil` | Read a profile's learning path assignment |
+| `POST /api/admin/lernpfad` | `id`, `inhalt`, `revision` | Save a custom learning path |
+| `GET /api/admin/lernpfad/paar` | `projekt`, `basis`, `massnahme` | Check a baseline and intervention run pair |
+| `GET /api/admin/lernpfad/zugang` | `profil`, `login` | Check learning path access using the account's existing grants |
+| `POST /api/admin/lernpfad/bild` | Raw image bytes | Save an image for a learning path |
+| `GET /api/admin/projektarchiv` | – | List sites and projects with their archive status |
+| `POST /api/admin/projektarchiv` | `projekt`, `archiviert` | Archive or restore a project |
+| `GET /api/admin/pipeline` | `sprache` (optional) | Read the pipeline and compute resources |
+| `POST /api/admin/warteschlange` | `fall`, `aktion` | Manage the queue on a single computer. See the actions below. |
+| `GET /api/admin/neuigkeiten` | – | Read the draft, published announcement and revision |
+| `POST /api/admin/neuigkeiten` | `entwurf`, `revision`, `aktion` | Save a draft (`entwurf`), publish (`veroeffentlichen`) or withdraw (`zurueckziehen`) |
+| `POST /api/admin/beobachtungen` | `standort`, `dateiname`, `csv`, `quelle`, `lizenz`, `methode`, `erfasst_am`, `synthetisch` | Import an observation series with its provenance |
+
+`POST /api/admin/warteschlange` accepts `pausieren`, `fortsetzen`, `vorn`,
+`hinten`, `entfernen` and `override`. `override` allows a start without CPU and
+RAM admission checks. `pausieren` and `fortsetzen` apply to queued cases.
+To control an active case, use `POST /api/lauf/anhalten` with `fall` and `angehalten`.
+
+### Actions for access model 2
+
+For `POST /api/admin/zugaenge`, `daten` contains the fields for the selected action.
+
+| Action | Required fields in `daten` | Additional fields in `daten` |
+| --- | --- | --- |
+| `zugang_anlegen` | `login`, `profil` | `bereich`, `alias`, `beobachter`, `gast`, `passwort` |
+| `zugang_klonen` | `quelle`, `login` | – |
+| `zugang_aendern` | `login` | `profil`, `bereich`, `alias`, `aktiv`, `beobachter`, `nur_zugewiesen`, `gast`, `palm_experte`, `startprojekt` |
+| `passwort_neu` | `login` | `passwort` |
+| `zugang_entfernen` | `login` | – |
+| `projekt_setzen` | `projekt` | `eigentuemer`, `bereich`, `freigabe` |
+| `projekt_szenarien_setzen` | `projekt`, `login`, `sichtbar`, `bearbeitbar` | – |
+| `bereich_setzen` | `kennung`, `name` | `obergruppe` |
+| `bereich_entfernen` | `kennung` | – |
+| `legacy_setzen` | – | `stamm_szenarien`, `stamm_laeufe` |
+
+Changing a password ends the account's existing sessions. When `passwort` is
+omitted on creation or reset, the response shows the generated random password
+once in `startpasswort`. Cloning always generates a random password. Transfer
+ownership of any projects before removing their owner account.

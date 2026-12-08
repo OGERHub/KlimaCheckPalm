@@ -180,6 +180,23 @@ class Sprachdateien(unittest.TestCase):
                 self.assertIn("↓", diagramm)
                 self.assertIn(schritt, diagramm)
 
+    def test_admin_referenz_deckt_verwaltungspfade_in_beiden_sprachen_ab(self):
+        from web import hilfe_bauen
+
+        server = (PAKET / "server.py").read_text(encoding="utf-8")
+        routen = {(m.upper(), p) for m, p in re.findall(
+            r'^@app\.(get|post|put|patch|delete)\("(/api/admin/[^"]+)"\)', server, re.M)}
+        self.assertIn(("GET", "/api/admin/pipeline"), routen)
+        adminseite = (PAKET / "static" / "admin.html").read_text(encoding="utf-8")
+        self.assertIn('href="/hilfe#admin-referenz"', adminseite)
+        betriebsanleitung = hilfe_bauen.DOKU / "de" / "betriebsanleitung.md"
+        for sprache, titel in (("de", "Admin-Befehle und API"), ("en", "Admin commands and API")):
+            with self.subTest(sprache=sprache):
+                html = hilfe_bauen.quelle(betriebsanleitung, sprache)
+                self.assertIn(f'<h2 id="admin-referenz">{titel}</h2>', html)
+                dokumentiert = re.findall(r"<td><code>(GET|POST|PUT|PATCH|DELETE) (/api/admin/[^<]+)</code></td>", html)
+                self.assertCountEqual(dokumentiert, routen)
+
     def test_hilfe_literatur_ohne_interne_pruefvermerke(self):
         from web import hilfe_bauen
 

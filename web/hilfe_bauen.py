@@ -29,6 +29,7 @@ ZIEL = REPO / "web" / "klimacheck_web" / "static" / "hilfe.html"
 HILFE_ANKER = {"kurzanleitung.md": "kurzanleitung", "anleitung.md": "anleitung",
                "netzbetrieb.md": "netzbetrieb", "betriebsanleitung.md": "betrieb"}
 ABSCHNITTSANKER = {
+    "Admin-Befehle und API": "admin-referenz", "Admin commands and API": "admin-referenz",
     "12. Schaltflächen": "schaltflaechen", "12. Buttons": "schaltflaechen",
     "Schulhof am Luftbild kartieren": "schulhofprojekt", "Map a schoolyard from aerial imagery": "schulhofprojekt",
     "Bezugsquellen für Geodaten": "geodatenquellen", "Geodata sources": "geodatenquellen",

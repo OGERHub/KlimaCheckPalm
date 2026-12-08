@@ -176,3 +176,130 @@ den Hinweis erneut. Es gibt keine serverseitige Lesestatistik und keinen
 E-Mail-Versand. Bei gemeinsamem Browser gilt die Lesemarkierung für diesen Browser,
 nicht getrennt für Personen. Nach Löschen der Website-Daten erscheint der Hinweis
 wieder. Aktive Sitzungen werden durch das Veröffentlichen nicht unterbrochen.
+
+
+## Admin-Befehle und API
+
+Unter **Simulationen** liegen Pipeline und Warteschlange. **Lernpfade** öffnet die
+Vorlagenbibliothek. Unter **Profile** stellst du Werkzeuge, Rechte und Kurszuordnungen
+ein. **Standorte und Projekte** verwaltet das Archiv. **Nutzerzugänge** bündelt Konten,
+Projekt- und Szenariofreigaben, Bereiche und den Legacy-Stamm. Unter **JSON** kannst
+du die Profilkonfiguration austauschen. **Neuigkeiten** verwaltet veröffentlichte Hinweise.
+
+### Befehle auf dem Server
+
+Führe die Befehle im Repository der vorgesehenen Instanz aus. `KC_UMGEBUNG` wählt
+die Umgebungsdatei für Webstart und Warteschlange. Beim Passwortwerkzeug bestimmt
+`KC_BENUTZER` die Zugangsdatei.
+
+| Aufruf aus dem Repository-Stamm | Aufgabe |
+| --- | --- |
+| `bash web/starten.sh` | Webserver starten |
+| `bash install/pruefen.sh` | Die eingerichtete Installation prüfen |
+| `.venv/bin/python scripts/pipeline_ansehen.py --jobs <JOBS> --batches <BATCHES> --palm-arbeit <PALM_ARBEIT>` | Pipeline als JSON ausgeben |
+| `.venv/bin/python scripts/zugang_passwort.py <login> --eingeben` | Passwort eines Zugangs in Modell 2 setzen. Ohne `--eingeben` wird ein Zufallspasswort erzeugt. |
+| `python3 scripts/geheimnisse.py adminpasswort --schreiben` | Adminpasswort setzen |
+| `python3 scripts/geheimnisse.py sitzungsschluessel --schreiben` | Sitzungsschlüssel setzen |
+| `python3 scripts/zugaenge_migrieren.py --alt <Nutzerdatei> --plan <Plan>` | Migration auf Zugangsmodell 2 prüfen. Erst `--schreiben` übernimmt die Migration. |
+
+Für die Warteschlange in `web/` wechseln und den jeweiligen Unterbefehl an
+`../.venv/bin/python -m klimacheck_web.warteschlange` anhängen. Die Meldungssprache
+lässt sich per `--sprache de` oder `--sprache en` wählen.
+
+| Unterbefehl | Wirkung |
+| --- | --- |
+| `liste`, `protokoll [<fall>] [-n 50]` | Warteschlange und Verlauf lesen |
+| `einreihen <fall>`, `vorn <fall>`, `entfernen <fall>` | Fall einreihen, vorziehen oder aus der Warteschlange nehmen |
+| `anhalten <fall>`, `fortsetzen <fall>`, `abbrechen <fall>` | Lauf pausieren, weiterlaufen lassen oder abbrechen |
+| `sichern <fall>`, `weiterrechnen <fall>` | LES nach einem Sicherungspunkt beenden oder ab der letzten Sicherung neu einreihen |
+| `durchgang`, `abarbeiten` | Warteschlange einmal prüfen oder fortlaufend bearbeiten |
+| `lauf <fall>` | Ausführungsbefehl für einen einzelnen eingereihten Lauf. Der Abarbeiter ruft ihn intern auf. |
+
+Weitere Aufrufe stehen im Werkzeugverzeichnis der Oberfläche unter `/werkzeuge`
+und in der [Laufverwaltung](../../laufverwaltung.md#nachsehen-und-eingreifen).
+
+### HTTP-API verwenden
+
+Die Web-API gehört zur jeweiligen KlimaCheck-Instanz. `/docs` zeigt die interaktive
+Übersicht, `/openapi.json` das maschinenlesbare Schema. Für Verwaltungsaufrufe meldest
+du dich im Browser unter `/admin` an. Ein Client kann den Anmelde-Endpunkt verwenden
+und das erhaltene Sitzungscookie für dieselbe Instanz behalten. Die Sitzungsabfrage
+ist auch vor der Admin-Anmeldung verfügbar. Schreibanfragen mit fremdem Ursprung
+werden abgelehnt.
+
+Im angemeldeten Browser kannst du `/api/admin/pipeline?sprache=de` öffnen und die
+Fallkennung aus der Pipeline in `/api/lauf?fall=FALLKENNUNG` einsetzen. `zustand`
+zeigt den Laufstatus. `fortschritt.anteil` liegt zwischen 0 und 1 und bezieht sich
+auf die aktuelle Phase. Bei `fortschritt: null` liegt derzeit kein Messwert zur
+Rechenphase vor. `sprache=en` wählt für die Pipeline Englisch.
+
+`GET` liest den Stand. `POST` sendet bei Formular- und Konfigurationsaktionen JSON
+mit `Content-Type: application/json`. Der Bildimport verwendet Rohdaten.
+Wo `revision` verlangt wird, sende den Wert aus der vorausgehenden Leseantwort.
+Bei HTTP 409 den aktuellen Stand erneut lesen, bevor du Änderungen übernimmst.
+Fachmeldungen liefern, soweit vorhanden, `message.code`, `message.params` und
+`message.text`. HTTP 401 weist bei Admin-Aufrufen auf fehlende oder ungültige
+Anmeldung hin. HTTP 403 bezeichnet eine verweigerte Aktion oder Herkunft.
+
+### Verwaltungspfade
+
+Die Spalte **Eingabe** nennt Queryparameter bei `GET` und Felder im Request-Body
+bei `POST`. Das OpenAPI-Schema enthält die typisierten Felder und Standardwerte.
+
+| Methode und Pfad | Eingabe | Zweck |
+| --- | --- | --- |
+| `GET /api/admin/session` | – | Sitzung prüfen |
+| `POST /api/admin/anmelden` | `passwort` | Admin-Sitzung eröffnen |
+| `POST /api/admin/abmelden` | – | Admin-Sitzung im Client beenden |
+| `GET /api/admin/zugaenge` | – | Zugänge, Projekte und Bereiche in Modell 2 lesen |
+| `POST /api/admin/zugaenge` | `aktion`, `daten`, `revision` | Zugänge und Freigaben ändern. Aktionen stehen unten. |
+| `POST /api/admin/ansicht` | `login` (`null` zum Beenden) | Lesevorschau starten oder beenden |
+| `GET /api/admin/praesenz` | – | Letzten Kontakt und Besuchsverlauf lesen |
+| `GET /api/admin/benutzer` | – | Nutzerkonfiguration von Modell 1 oder Modellkennung lesen |
+| `POST /api/admin/benutzer` | `konfiguration`, `revision` | Nutzerkonfiguration von Modell 1 speichern |
+| `POST /api/admin/benutzer/token` | – | Token für Modell 1 erzeugen |
+| `GET /api/admin/freigaben` | – | Einzelfreigaben für Läufe in Modell 1 lesen |
+| `POST /api/admin/freigaben` | `faelle`, `freigegeben` | Lesefreigaben für Läufe in Modell 1 setzen oder entziehen |
+| `GET /api/admin/profile` | – | Profilkonfiguration und Revision lesen |
+| `POST /api/admin/profile` | `konfiguration`, `revision` | Profilkonfiguration speichern |
+| `GET /api/admin/katalog` | `sprache` (optional) | Auswahlwerte und Vorlagen des Admin-Editors lesen |
+| `GET /api/admin/lernpfad` | `profil` | Lernpfad-Zuordnung eines Profils lesen |
+| `POST /api/admin/lernpfad` | `id`, `inhalt`, `revision` | Eigenen Lernpfad speichern |
+| `GET /api/admin/lernpfad/paar` | `projekt`, `basis`, `massnahme` | Paar aus Basis- und Maßnahmenlauf prüfen |
+| `GET /api/admin/lernpfad/zugang` | `profil`, `login` | Lernpfad-Zugriff mit den bestehenden Freigaben prüfen |
+| `POST /api/admin/lernpfad/bild` | Bildbytes | Bild für einen Lernpfad speichern |
+| `GET /api/admin/projektarchiv` | – | Standorte und Projekte mit Archivstatus lesen |
+| `POST /api/admin/projektarchiv` | `projekt`, `archiviert` | Projekt archivieren oder wiederherstellen |
+| `GET /api/admin/pipeline` | `sprache` (optional) | Pipeline und Ressourcen lesen |
+| `POST /api/admin/warteschlange` | `fall`, `aktion` | Warteschlange im Einzelrechnerbetrieb verwalten. Aktionen stehen unten. |
+| `GET /api/admin/neuigkeiten` | – | Entwurf, Veröffentlichung und Revision lesen |
+| `POST /api/admin/neuigkeiten` | `entwurf`, `revision`, `aktion` | `entwurf` speichern, `veroeffentlichen` oder `zurueckziehen` |
+| `POST /api/admin/beobachtungen` | `standort`, `dateiname`, `csv`, `quelle`, `lizenz`, `methode`, `erfasst_am`, `synthetisch` | Beobachtungsreihe mit Herkunft importieren |
+
+`POST /api/admin/warteschlange` akzeptiert `pausieren`, `fortsetzen`, `vorn`,
+`hinten`, `entfernen` und `override`. `override` erlaubt den Start ohne
+CPU- und RAM-Freigabe. Die Aktionen `pausieren` und `fortsetzen` betreffen
+wartende Fälle. Einen laufenden Fall steuerst du mit `POST /api/lauf/anhalten`
+und den Feldern `fall` und `angehalten`.
+
+### Aktionen für Zugangsmodell 2
+
+Für `POST /api/admin/zugaenge` enthält `daten` die Felder zur gewählten Aktion.
+
+| Aktion | Pflichtfelder in `daten` | Weitere Felder in `daten` |
+| --- | --- | --- |
+| `zugang_anlegen` | `login`, `profil` | `bereich`, `alias`, `beobachter`, `gast`, `passwort` |
+| `zugang_klonen` | `quelle`, `login` | – |
+| `zugang_aendern` | `login` | `profil`, `bereich`, `alias`, `aktiv`, `beobachter`, `nur_zugewiesen`, `gast`, `palm_experte`, `startprojekt` |
+| `passwort_neu` | `login` | `passwort` |
+| `zugang_entfernen` | `login` | – |
+| `projekt_setzen` | `projekt` | `eigentuemer`, `bereich`, `freigabe` |
+| `projekt_szenarien_setzen` | `projekt`, `login`, `sichtbar`, `bearbeitbar` | – |
+| `bereich_setzen` | `kennung`, `name` | `obergruppe` |
+| `bereich_entfernen` | `kennung` | – |
+| `legacy_setzen` | – | `stamm_szenarien`, `stamm_laeufe` |
+
+Ein Passwortwechsel beendet die bisherigen Sitzungen des Zugangs. Wenn beim Anlegen
+oder Passwortwechsel `passwort` fehlt, enthält die Antwort einmalig das erzeugte
+Zufallspasswort in `startpasswort`. Beim Klonen wird immer ein Zufallspasswort erzeugt.
+Vor dem Entfernen eines Zugangs mit eigenen Projekten deren Eigentum übertragen.
