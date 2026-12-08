@@ -601,6 +601,11 @@ class ZugangsmodellZwei(unittest.TestCase):
         self.assertEqual(self.req('GET', '/api/standorte', cookie=konto)[0], 403)
 
     def test_admin_verwaltung_und_ansicht(self):
+        gruppe = self.anmelden('gruppe')
+        code, _, profil = self.req('GET', '/api/profil', cookie=gruppe)
+        self.assertEqual(code, 200, profil)
+        self.assertEqual((profil['login'], profil['id']), ('gruppe', 'unterricht'))
+        self.assertIsNone(self.req('GET', '/api/profil', admin=True)[2]['login'])
         code, _, d = self.req('GET', '/api/admin/zugaenge', admin=True)
         self.assertEqual(code, 200, d)
         self.assertTrue(all('passwort' not in z for z in d['zugaenge']))
@@ -621,7 +626,8 @@ class ZugangsmodellZwei(unittest.TestCase):
         code, kopf, _ = self.req('POST', '/api/admin/ansicht', {'login': 'gruppe'}, admin=True)
         ansicht = kopf[b'set-cookie'].decode().split(';')[0]
         p = self.req('GET', '/api/profil', cookie=ansicht, admin=True)[2]
-        self.assertEqual((p['admin'], p['ansicht_als']), (False, 'gruppe'))
+        self.assertEqual((p['admin'], p['ansicht_als'], p['login'], p['id']),
+                         (False, 'gruppe', 'gruppe', 'unterricht'))
         code, _, antwort = self.req('POST', '/api/szenario', {'standort': 'hof', 'name': 'y'},
                                      cookie=ansicht + '; kc_sprache=en', admin=True)
         self.assertEqual(code, 403)

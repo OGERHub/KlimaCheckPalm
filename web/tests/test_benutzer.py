@@ -95,6 +95,7 @@ class NutzerAPI(unittest.TestCase):
         status, _, p = self.req('GET', '/api/profil', cookie=cookie)
         self.assertEqual(status, 200, p)
         self.assertEqual(p['alias'], 'Hofplanerin')
+        self.assertIsNone(p['login'])
         self.assertIs(p['arbeitsuebersicht'], True)
         self.assertNotIn('person@beispiel.invalid', json.dumps(p))
         self.assertIsNone(p['start']['projekt'])

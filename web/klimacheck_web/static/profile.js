@@ -133,12 +133,28 @@ var KCProfil = (() => {
   const gitter=elem('einzelkarten'),n=[...gitter.children].filter(e=>!e.classList.contains('profil-weg')).length;
   gitter.style.gridTemplateColumns=`repeat(${Math.max(1,n)},minmax(0,1fr))`;
  }
+ function identitaetZeigen(){
+  const anzeige=elem('profilname');
+  if(!stand||!anzeige)return;
+  const profil=stand.profil.titel;
+  if(stand.admin){
+   anzeige.textContent=textKey('identity_admin','Admin · Standardprofil {profile}',{profile:profil});
+   return;
+  }
+  const login=stand.login||stand.ansicht_als,alias=stand.alias;
+  const name=alias&&login&&alias!==login?`${alias} (${login})`:alias||login;
+  const werte={account:name||textKey('shared_access','Gemeinsamer Zugang'),profile:profil};
+  if(stand.ansicht_als){
+   anzeige.textContent=textKey('identity_preview','Ansicht als {account} · Profil {profile} · nur lesend',werte);
+   return;
+  }
+  anzeige.textContent=stand.beobachter
+   ?textKey('identity_observer','{account} · Profil {profile} · {role}',{...werte,role:seitentext('ui.access_admin.observer','Beobachter')})
+   :textKey('identity','{account} · Profil {profile}',werte);
+ }
  function anwenden(){
   if(!stand)return;
-  const profilname=stand.alias?stand.alias+' · '+stand.profil.titel:stand.profil.titel;
-  elem('profilname').textContent=stand.ansicht_als
-   ?seitentext('ui.site.preview_read_only',`Ansicht als ${stand.ansicht_als} · nur lesend`,{login:stand.ansicht_als})
-   :profilname+(stand.beobachter?' · '+seitentext('ui.access_admin.observer','Beobachter'):'');
+  identitaetZeigen();
   if(elem('meinearbeit'))elem('meinearbeit').hidden=stand.arbeitsuebersicht!==true;
   if(stand.konto&&elem('logeditor')){
    elem('logeditor').textContent=(globalThis.kcD??String)('Herunterladen');elem('logeditor').title=(globalThis.kcD??String)('Ganzes Log herunterladen');
@@ -168,6 +184,7 @@ var KCProfil = (() => {
   setInterval(async()=>{try{const r=await fetch('/api/profil'+(stand.besuch?'?besuch='+encodeURIComponent(stand.besuch):''),{cache:'no-store'});if(r.status===403){location.href='/anmelden';return}if(!r.ok)return;const d=await r.json();stand.besuch=d.besuch;if(d.revision!==stand.revision||d.admin!==stand.admin)location.reload()}catch(e){}},20000);
  }
  if(typeof document!=='undefined')document.addEventListener('kc-sprache',()=>{
+  identitaetZeigen();
   const link=elem('adminlink');if(link)link.title=stand?.admin?textKey('admin_signed_in','Admin angemeldet'):textKey('admin_panel','Profilverwaltung');
   if(elem('part')&&elem('baumvorlage'))baumnamenSetzen();
  });

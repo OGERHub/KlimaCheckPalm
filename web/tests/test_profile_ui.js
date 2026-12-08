@@ -20,12 +20,14 @@ async function hauptseiteStartet(){
  let sprache='de';
  const kataloge=Object.fromEntries(['de','en'].map(code=>[code,
   JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n',code+'.json'),'utf8'))]));
+ const uebersetzen=(key,params={},fallback=key)=>(kataloge[sprache][key]??fallback)
+  .replace(/\{(\w+)\}/g,(m,n)=>params[n]??m);
  const kontext=vm.createContext({
   $,document:{body:element(),getElementById:$,querySelectorAll:()=>[],addEventListener:(name,fn)=>ereignisse.set(name,fn)},
   fetch:async url=>{assert.equal(url,'/api/profil?besuch=neu');return {ok:true,json:async()=>({admin:true,profil:d.profile.offen})}},
   api:async url=>{abrufe.push(url);assert(Object.hasOwn(apiDaten,url));return apiDaten[url]},
-  KCSprache:{t:key=>kataloge[sprache][key]??key,bereitstellen:async()=>{}},
-  STANDORTE:[],HASH:new URLSearchParams(),sprachPfad:url=>url,seitentext:(_,text)=>text,
+  KCSprache:{t:uebersetzen,bereitstellen:async()=>{}},
+  STANDORTE:[],HASH:new URLSearchParams(),sprachPfad:url=>url,seitentext:(key,text)=>uebersetzen(key,{},text),
   erweitertSetzen(){},KCKartenwerte:{beschriften(){}},logBeschriften(){},rechenHinweis(){},spaltenBeschriften(){},
   szenarioTypenAnzeigen(){},bodenprofileAnzeigen(){},antriebeLaden:async()=>{},
   standortListe(){},startstandort:()=>apiDaten['/api/standorte'][0],erstesSzenario:()=> 'ist',
@@ -41,8 +43,24 @@ async function hauptseiteStartet(){
  assert.equal(abrufe.at(-1),'/api/standorte');
  assert.deepEqual(geladen,[['hof','ist']]);
  assert.equal($('adminlink').title,kataloge.de['ui.profile_ui.admin_signed_in']);
- sprache='en';ereignisse.get('kc-sprache')();
+ assert.equal($('profilname').textContent,'Admin · Standardprofil '+d.profile.offen.titel);
+ const nachSprachwechsel=ereignisse.get('kc-sprache');
+ sprache='en';nachSprachwechsel();
  assert.equal($('adminlink').title,kataloge.en['ui.profile_ui.admin_signed_in']);
+ assert.equal($('profilname').textContent,'Admin · Default profile '+d.profile.offen.titel);
+ const profil=d.profile.unterricht,titel=profil.titel;
+ const konto={login:'hofgruppe',alias:'Hofgruppe',profil};
+ sprache='de';
+ kontext.KCProfil._setzen(konto);nachSprachwechsel();
+ assert.equal($('profilname').textContent,'Hofgruppe (hofgruppe) · Profil '+titel);
+ kontext.KCProfil._setzen({...konto,ansicht_als:konto.login});nachSprachwechsel();
+ assert.equal($('profilname').textContent,'Ansicht als Hofgruppe (hofgruppe) · Profil '+titel+' · nur lesend');
+ sprache='en';nachSprachwechsel();
+ assert.equal($('profilname').textContent,'Viewing as Hofgruppe (hofgruppe) · Profile '+titel+' · read-only');
+ kontext.KCProfil._setzen({login:'gast',alias:'gast',beobachter:true,profil});nachSprachwechsel();
+ assert.equal($('profilname').textContent,'gast · Profile '+titel+' · Observer');
+ kontext.KCProfil._setzen({profil});nachSprachwechsel();
+ assert.equal($('profilname').textContent,'Shared access · Profile '+titel);
 }
 
 hauptseiteStartet().catch(e=>{console.error(e);process.exitCode=1});

@@ -1545,6 +1545,9 @@ def unterrichtsprofil(request: Request):
     lerninhalt = _lernkurs(d, p, zuordnung["projekte"] if zuordnung else None)
     if lerninhalt:
         p = {**p, "darstellung": {k: v for k, v in p["darstellung"].items() if k != "lernpfad"}}
+    login = None
+    if zuordnung and (zuordnung.get("modell") == za.VERSION or not zuordnung.get("konto")):
+        login = zuordnung["kennung"]
     return {"id": zuordnung["id"] if zuordnung else d["aktiv"],
             "revision": zuordnung["revision"] if zuordnung else _revision(d), "admin": admin, "profil": p,
             "kursprojekte": [] if admin or not zuordnung or zuordnung.get("beobachter") else sorted({
@@ -1567,6 +1570,7 @@ def unterrichtsprofil(request: Request):
             "nur_zugewiesen": bool(zuordnung and zuordnung.get("nur_zugewiesen")),
             "arbeitsuebersicht": bool(zuordnung),
             "konto": bool(zuordnung and zuordnung.get("konto")),
+            "login": login,
             "alias": zuordnung.get("alias") if zuordnung else None,
             "szenarien": zuordnung["szenarien"] if zuordnung else None,
             "besuch": besuch, "start": {"projekt": zuordnung["projekt"], "szenario": zuordnung["startszenario"],
