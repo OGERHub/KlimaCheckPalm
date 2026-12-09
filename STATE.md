@@ -1,5 +1,17 @@
 # STATE – Stand der Umsetzung
 
+## Belagsauswahl im Modell (09.12.2026, Arbeitsstand)
+
+Die Webauswahl führt zusätzlich zum Systemkatalog sämtliche Bodensätze des
+geladenen Standortpakets auf: Oberflächen mit Bodenprofil und einfache
+Flächenvegetation. Das Infofenster zeigt deren gespeicherte Parameter und
+Schichten. Neue Maßnahmen unterscheiden `paket:<Code>` und `katalog:<Code>`;
+vorhandene Maßnahmen mit Materialnamen bleiben lesbar. Keine Änderung der
+Materialwerte oder Import weiterer Datenbankeinträge. Dieser Arbeitsstand ist
+auf Anweisung des Projektleiters ohne weiteren Testlauf abgeschlossen und
+nicht als geprüft freigegeben. Einzelheiten:
+[Standortpaket](spec/standortpaket.md).
+
 ## PALM-Konfiguration und Ausgabekatalog (06.12.2026)
 
 Zweig `feat/palm-konfiguration` nach [ADR 0006](docs/adr/0006-palm-konfiguration-und-ausgabekatalog.md); Inventar

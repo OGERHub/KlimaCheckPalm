@@ -7,7 +7,7 @@ Ablage (Pfade über Umgebungsvariablen, siehe Konfig):
                                              "beschreibung", "fokus"}  (Beschreibung und Lernziel, optional)
   KC_JOBS/<fall>/                           PALM-Jobordner aus validation/palm/les_tag/fall_bauen.py
 
-Das Szenario "ist" ist der unveränderte Standort und wird nicht gespeichert.
+Das Szenario "ist" verweist auf den Standort oder ein ausdrücklich benanntes Basisszenario.
 h_max wird über alle Szenarien eines Standorts bestimmt und an den Fallbau
 übergeben (gleiches Gitter für alle Szenarien, Projektentscheidung 8.4).
 """
@@ -34,10 +34,10 @@ from klimacheck_core import ablage, laufzeit
 from klimacheck_core.domain import ausschneiden, h_max
 from klimacheck_core.fallrezept import VORGABEN as FALLVORGABEN
 from klimacheck_core.meldungen import Laufzeitfehler, Meldung, prozessmeldung
-from klimacheck_core.palm_baum import aufgeloest
+from klimacheck_core.palm_baum import PARAMETER, aufgeloest
 from klimacheck_core.ressourcen import WAITING
 from klimacheck_core.standort import Standort, lade_katalog, lage_synthetisch, pruefe, schreibe_paket
-from klimacheck_core.szenario import anwenden, pruefe_massnahme
+from klimacheck_core.szenario import anwenden
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -600,12 +600,16 @@ class Speicher:
 
     def szenarien(self, sid: str) -> list[str]:
         self._sid(sid)
-        return ["ist"] + sorted(p.stem for p in self._varianten(sid).glob("*.json"))
+        return ["ist"] + sorted(p.stem for p in self._varianten(sid).glob("*.json") if p.stem != "ist")
 
     def szenario(self, sid: str, name: str) -> dict:
         if name == "ist":
-            return {"name": "ist", "basis": sid, "massnahmen": []}
-        d = self._sz_datei(sid, name)
+            name_basis = self.standort(sid)[1].get("basis_szenario")
+            if not name_basis:
+                return {"name": "ist", "basis": sid, "massnahmen": []}
+            d = self._sz_datei(self.standort_von(sid), name_basis)
+        else:
+            d = self._sz_datei(sid, name)
         if not d.exists():
             raise Meldung("msg.scenario.scenario_not_found", f"Szenario {name!r} gibt es nicht",
                               scenario_name=name)
@@ -731,12 +735,13 @@ class Speicher:
         szene, _ = self.angewendet(sid, name)
         return dom_baum.vorschlag(self.paket_ordner(sid), kopf, szene, x, y, radius)
 
-    def massnahme(self, sid: str, name: str, m: dict, *, dom_radius_m: float | None = None) -> dict:
+    def massnahme(self, sid: str, name: str, m: dict, *, dom_radius_m: float | None = None,
+                 baum_index: int | None = None, baum_vorher: dict | None = None) -> dict:
         if name == "ist":
             raise Meldung("msg.scenario.baseline_no_interventions", "Maßnahmen nur in einem Szenario, nicht im Ist-Zustand")
-        pruefe_massnahme(m, self.katalog)
         with self._sperre:
             sz = self.szenario(sid, name)
+            neu = list(sz["massnahmen"])
             if dom_radius_m is not None:
                 if m.get("typ") != "palm_baum":
                     raise Meldung("msg.dom.palm_required", "Ein DOM-Kronenkreis gehört zu einem PALM-Baum")
@@ -744,12 +749,26 @@ class Speicher:
                 if any(m.get(k) != masse[k] for k in ("hoehe", "kronendurchmesser")):
                     raise Meldung("msg.dom.preview_changed", "Zeichne den Kreis erneut und prüfe die aktuellen Maße")
                 m = {**m, "dom_kronenkreis": masse}
-            neu = sz["massnahmen"] + [m]
+            if baum_index is None:
+                nr = len(neu)
+                neu.append(m)
+            else:
+                nr = baum_index
+                felder = {"gattung", *PARAMETER}
+                if (not 0 <= nr < len(neu) or neu[nr] != baum_vorher or neu[nr].get("typ") != "palm_baum"
+                        or {k: v for k, v in neu[nr].items() if k not in felder}
+                        != {k: v for k, v in m.items() if k not in felder}):
+                    raise Meldung("msg.scenario.tree_edit_conflict", "Baum wurde geändert. Szenario neu laden.")
+                quelle = m.get("quellobjekt")
+                if isinstance(quelle, dict) and isinstance(quelle.get("massfelder"), list):
+                    m = {**m, "quellobjekt": {**quelle, "massfelder": [
+                        k for k in quelle["massfelder"] if m.get(k) == neu[nr].get(k)]}}
+                neu[nr] = m
             anwenden(self.standort(sid)[0], neu, self.katalog)     # wirft bei Fehler, nichts gespeichert
             sz["massnahmen"] = neu
             sz.pop('kartierung_bestaetigt', None)
             self._speichern(sid, sz)
-        self.protokolliere("massnahme", standort=sid, szenario=name, massnahme=m, nr=len(neu) - 1)
+        self.protokolliere("massnahme", standort=sid, szenario=name, massnahme=m, nr=nr)
         return sz
 
     def rueckgaengig(self, sid: str, name: str) -> dict:
@@ -818,7 +837,10 @@ class Speicher:
         return anwenden(s, self.szenario(sid, name)["massnahmen"], self.katalog)
 
     def hmax(self, sid: str) -> float:
-        return h_max([self.angewendet(sid, n)[0] for n in self.szenarien(sid)])
+        basis = self.szenario(sid, "ist")["name"]
+        namen = self.szenarien(sid)
+        return h_max([self.angewendet(sid, n)[0] for n in namen
+                      if n != "ist" or basis == "ist" or self.standort_von(sid) != sid])
 
     def zustand(self, sid: str, name: str) -> dict:
         from klimacheck_core.dom_baum import verfuegbar as dom_verfuegbar
@@ -829,6 +851,11 @@ class Speicher:
         a, bericht = anwenden(s, sz["massnahmen"], self.katalog, festgelegt=festgelegt)
         szenarien = self.szenarien(sid)
         sichtbar = [n for n in szenarien if profile.szenario_erlaubt(sid, n)]
+        basis = kopf.get("basis_szenario") if self.standort_von(sid) == sid else None
+        if basis != "ist" and basis in sichtbar:
+            sichtbar = [n for n in sichtbar if n != "ist"]
+            if name == "ist":
+                name = basis
         bestaetigt = {}
         if kopf.get('opendata_import'):
             for n in sichtbar:
@@ -836,7 +863,7 @@ class Speicher:
                 if status:
                     bestaetigt[n] = status
         hoehen = h_max([a, *(anwenden(s, self.szenario(sid, n)["massnahmen"], self.katalog)[0]
-                             for n in szenarien if n != name)])
+                             for n in szenarien if n != name and (n != "ist" or basis in (None, "ist")))])
         paket_boden = (a.materialien or {}).get("boden") or {}
         bodenparameter = {}
         bodencodes = set(np.unique(a.boden_code))
@@ -866,6 +893,7 @@ class Speicher:
 
         return {
             "standort": sid, "szenario": name, "szenarien": sichtbar,
+            "szenario_titel": kopf.get("szenario_titel", {}),
             "leerprojekt": kopf.get("leerprojekt") is True,
             "importquellen": opendata.kartierung(self.standort_ordner(sid)) is not None
                 or any(vektorvorlagen.ordner(self._projekt(sid)).glob('gpkg_*/kartenausschnitt.json')),
@@ -885,6 +913,8 @@ class Speicher:
             "zelle_m": a.zelle, "epsg": a.epsg, "x0": a.x0, "y0": a.y0, "zeilen": a.form[0], "spalten": a.form[1],
             "drehung_grad": a.drehung_grad,
             "paket_materialien": {int(c): {"name": m.get("name") or m.get("herkunft", f"Paket {c}").replace("ENVI-met ", ""),
+                                           **({"massnahmen_name": m["massnahmen_name"]} if m.get("massnahmen_name") else {}),
+                                           "definition": m,
                                            "art": m.get("art"), "vegetation_type": m.get("vegetation_type")}
                                   for c, m in paket_boden.items()},
             "bodenparameter": bodenparameter,
@@ -1257,7 +1287,9 @@ class Speicher:
                 from klimacheck_core.antrieb import reihe_ausschnitt
                 aus = reihe_ausschnitt(prot, tag, None if wind_min is None else float(wind_min))
                 aus["ausschnitt_quelle"] = str(reihe)
-        sz = self.szenario(sid, name) if name != "ist" else None
+        sz = self.szenario(sid, name)
+        if sz["name"] == "ist" and not sz["massnahmen"]:
+            sz = None
         profil = ({"name": f"reihe_{reihe.stem.removesuffix('_protokoll')}"} if reihe is not None
                   else self.antrieb(antrieb or self.ANTRIEB_VORGABE))
         if wetter_werte is not None:

@@ -193,6 +193,29 @@ class GedrehteMassnahmen(unittest.TestCase):
 
 
 class KatalogParameter(unittest.TestCase):
+    def test_projektbelag_hat_vorrang_im_eigenen_paket(self):
+        from klimacheck_core.palm_treiber import pids_felder
+
+        m = {"typ": "belag", "material": "granit_fahrbahn", "rechteck": [1010, 2000, 1013, 2002]}
+        s = hof()
+        alt, _ = anwenden(s, [m], KAT)
+        self.assertEqual(int((alt.boden_code == 16).sum()), 6)
+        s = replace(s, materialien={"boden": {"122": {"massnahmen_name": "granit_fahrbahn", "art": "pavement",
+                                                        "pavement_type": 5, "albedo": 0.28}}})
+        neu, _ = anwenden(s, [m], KAT)
+        sel = (neu.boden_code == 122)[::-1]
+        self.assertEqual(int(sel.sum()), 6)
+        np.testing.assert_allclose(pids_felder(neu, KAT)["felder"]["albedo_pars"][0][sel], 0.28)
+
+    @patch("klimacheck_core.palm_baum.aufgeloest", return_value=({}, {}))
+    def test_bestandsposition_auf_gebaeude_ist_punktgebunden(self, _):
+        quelle = {"quelle": "Erfassung", "ebene": "baeume", "kennung": "73", "bestandsposition": [1001, 2019]}
+        m = {"typ": "palm_baum", "gattung": "Default", "x": 1001, "y": 2019, "quellobjekt": quelle}
+        neu, _ = anwenden(hof(), [m], KAT)
+        self.assertEqual(neu.pflanzen[0]["quellobjekt"], quelle)
+        with self.assertRaises(ValueError):
+            anwenden(hof(), [dict(m, x=1002)], KAT)
+
     def test_sand_albedotyp(self):
         """Sand: PALM-Albedotyp 11 („desert, sandy“) je Zelle über vegetation_pars[10] (materialkatalog palm_pars)."""
         from klimacheck_core.palm_treiber import pids_felder

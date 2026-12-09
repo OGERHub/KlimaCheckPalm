@@ -1807,13 +1807,15 @@ class Massnahme(BaseModel):
     szenario: str
     massnahme: dict
     dom_radius_m: float | None = None
+    baum_index: StrictInt | None = None
+    baum_vorher: dict | None = None
 
 
 @app.post("/api/massnahme")
 def massnahme(q: Massnahme):
     def speichern():
         if q.dom_radius_m is None:
-            sp.massnahme(q.standort, q.szenario, q.massnahme)
+            sp.massnahme(q.standort, q.szenario, q.massnahme, baum_index=q.baum_index, baum_vorher=q.baum_vorher)
         else:
             p = profile.AKTUELL.get()
             if p is not None and p["unterricht"]["baumvorlagen"] is not None and not p["unterricht"].get("baumparameter_frei"):

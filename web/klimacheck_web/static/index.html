@@ -300,6 +300,21 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
    <div class="row"><button id="szbeschreiben" data-i18n="ui.page.szbeschreiben">Beschreibung speichern</button></div></div>
   <h3 data-i18n="ui.page.t_massnahmen_dieses_szenarios">Maßnahmen dieses Szenarios</h3>
   <ol id="massnahmen"></ol>
+  <dialog id="szenariobaum" aria-labelledby="szenariobaumtitel">
+   <form id="szenariobaumform">
+    <h3 id="szenariobaumtitel" data-i18n="ui.scenario.edit_tree">PALM-Baum bearbeiten</h3>
+    <p id="szenariobaumkennung" class="hint"></p>
+    <div class="row"><label><span data-i18n="ui.map.genus">Gattung</span> <select name="gattung" required></select></label></div>
+    <div class="row"><label><span data-i18n="ui.map.height_m">Höhe m</span> <input name="hoehe" type="number" min="0" step="any"></label>
+     <label><span data-i18n="ui.scenario.crown_diameter_m">Kronendurchmesser (m)</span> <input name="kronendurchmesser" type="number" min="0" step="any"></label>
+     <label><span data-i18n="ui.scenario.trunk_diameter_m">Stammdurchmesser (m)</span> <input name="stammdurchmesser" type="number" min="0" step="any"></label></div>
+    <div class="row"><label>LAI <input name="lai" type="number" min="0" step="any"></label>
+     <label><span data-i18n="ui.scenario.crown_shape">Kronenform (1–6)</span> <input name="form" type="number" min="1" max="6" step="1"></label></div>
+    <p id="szenariobaumfehler" role="alert" class="warn"></p>
+    <div class="row"><button id="szenariobaumabbrechen" type="button" data-i18n="ui.project.cancel">Abbrechen</button>
+     <button type="submit" data-i18n="ui.common.save">Speichern</button></div>
+   </form>
+  </dialog>
   <div id="befunde" class="hint"></div>
   <div id="hmax" class="hint"></div>
  </div>
@@ -692,8 +707,8 @@ async function befehleLaden(){if(!document.body.classList.contains('erweitert'))
   $('befehle').innerHTML=b.slice().reverse().map(e=>`<div style="border-bottom:1px solid #eef2f2;padding:3px 0"><b class="hint">${e.zeit.replace('T',' ').slice(0,19)} UTC · ${besc(e.aktion)}${e.fall?' · '+besc(e.fall):''}</b>`+
    e.befehle.map(x=>`<div class="befehl">${x.startsWith('#')?'':'$ '}${besc(x)}${x.startsWith('#')?'':`<button data-kopie="${besc(x)}" title="${besc(seitentext("ui.common.copy_tooltip","In die Zwischenablage"))}">${besc(seitentext("ui.common.copy","kopieren"))}</button>`}</div>`).join('')+'</div>').join('')||`<span class="hint">${besc(seitentext("ui.runs.no_commands","noch keine"))}</span>`;
   $('befehle').querySelectorAll('[data-kopie]').forEach(k=>k.onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(k.dataset.kopie).then(()=>meldung((globalThis.kcD??String)('Befehl kopiert.'))))}catch(e){}}
-const mname=c=>{const m=K.materialien.find(m=>m.code===c);if(m)return m.name;const q=Z&&Z.paket_materialien&&Z.paket_materialien[c];return q?q.name:'?'};
-const mbezeichnung=c=>K.materialien.find(m=>m.code===c)?.bezeichnung??mname(c);
+const mname=c=>{const m=K.materialien.find(m=>m.code===c);if(m)return m.name;const q=Z?.paket_materialien?.[c];return q?.massnahmen_name??q?.name??'?'};
+const mbezeichnung=c=>Z?.paket_materialien?.[c]?.name??K.materialien.find(m=>m.code===c)?.bezeichnung??mname(c);
 // Paket-eigene Materialien (z. B. aus ENVI-met): Farbe nach Flächenart, Helligkeit leicht nach Code gestreut
 function mfarbe(c){const n=mname(c);if(FARBE[n])return FARBE[n];const q=Z&&Z.paket_materialien&&Z.paket_materialien[c];if(!q)return '#f0f';
  const d=((c*37)%7-3)*6,t=(r,g,b)=>`rgb(${r+d},${g+d},${b+d})`;
@@ -717,6 +732,34 @@ function erweitertSetzen(an){an=KCProfil.darstellung(an);$('erweitert').checked=
  rechenHinweis();KCProfil.kurztexte();KCProfil.baumnamenSetzen()}
 $('erweitert').onchange=()=>{erweitertSetzen($('erweitert').checked);befehleLaden();if($('efall').value)ergebnisseLaden(false)};
 
+function materialEintrag(name){
+ if(name?.startsWith('paket:')){const m=Z?.paket_materialien?.[name.slice(6)];return m?{...m,kennung:name,wasser:m.art==='water'}:null}
+ if(name&&!name.startsWith('katalog:')){
+  const treffer=Object.entries(Z?.paket_materialien||{}).filter(([,m])=>m.massnahmen_name===name);
+  if(treffer.length===1)return materialEintrag('paket:'+treffer[0][0]);
+ }
+ const m=K?.materialien.find(m=>m.name===name||'katalog:'+m.code===name);
+ return m?{...m,kennung:'katalog:'+m.code}:null;
+}
+function materialOptionen(){
+ const modell=Z?.paket_materialien||{};
+ return [
+  ...(K?.materialien||[]).filter(m=>!Object.hasOwn(modell,m.code)).map(m=>({wert:'katalog:'+m.code,name:m.bezeichnung??m.name,profil:m.name,gruppe:'system_selection'})),
+  ...Object.entries(modell).map(([code,m])=>({wert:'paket:'+code,name:m.name,profil:'paket:'+code,gruppe:'model_selection'}))
+ ];
+}
+function materialAuswahl(){
+ if(!K)return;
+ const feld=$('material'),vorher=feld.dataset.standort===(Z?.standort||'')?materialEintrag(feld.value)?.kennung:null;
+ feld.replaceChildren();let gruppe;
+ for(const m of materialOptionen()){
+  if(gruppe?.dataset.quelle!==m.gruppe){gruppe=document.createElement('optgroup');gruppe.dataset.quelle=m.gruppe;
+   gruppe.label=belagSprache(m.gruppe,m.gruppe==='system_selection'?'Systemoberflächen':'Modelloberflächen und Profile');feld.append(gruppe)}
+  const o=new Option(m.name,m.wert);o.dataset.profilMaterial=m.profil;gruppe.append(o);
+ }
+ feld.dataset.standort=Z?.standort||'';
+ feld.value=vorher||'katalog:3';if(!feld.value)feld.selectedIndex=0;
+}
 // ---------- Start ----------
 async function start(){
  try{await KCProfil.laden();let e=null;try{const v=localStorage.getItem('kc_erweitert');if(v!==null)e=v==='1'}catch(x){}$('erweitert').checked=!!e;erweitertSetzen(e);
@@ -730,7 +773,7 @@ async function start(){
   try{KATALOG=await api(sprachPfad('/api/groessen'))}catch(e){KATALOG=null}
   try{PARAM=await api(sprachPfad('/api/parameter'))}catch(e){PARAM=null}            // Erklärungen der Eingabefelder
   try{MWERTE=await api('/api/materialwerte')}catch(e){MWERTE=null}   // Belagswerte aus PALM für das i-Fenster   // Skalen, Gruppen, Erklärungen der Ergebnisgrößen
-  $('material').innerHTML=K.materialien.map(m=>`<option value="${m.name}">${besc(m.bezeichnung??m.name)}${m.palm?' ('+besc(m.palm)+')':''}</option>`).join('');$('material').value='rasen';
+  materialAuswahl();
   bodenprofileAnzeigen();
   KCProfil.anwenden();
   $('bd').innerHTML=K.dichten.map(d=>`<option value="${besc(d)}">${besc(seitentext('ui.map.density.'+d,d))}</option>`).join('');$('bd').value='mittel';
@@ -1114,6 +1157,7 @@ $('planhoch').onchange=async ev=>{const d=ev.target.files[0];if(!d||!Z)return;me
 
 // ---------- Szenario ----------
 function zeigen(){
+ materialAuswahl();
  domKreisAktualisieren();
  quellkarteAktualisieren();
  const importbeleg=Z.opendata_import;
@@ -1145,7 +1189,14 @@ function zeigen(){
   const mo=`<option value="">${besc(seitentext('ui.map.leave_default','Vorgabe bzw. unverändert'))}</option><option value="0">${besc(seitentext('ui.map.default_construction','Aufbau des Gebäudetyps'))}</option>`+Object.entries(gm).map(([c,n])=>`<option value="${c}">${besc(n)}</option>`).join('');
   $('gwand').innerHTML=mo;$('gdach').innerHTML=mo;$('gmatzeile').style.display=Object.keys(gm).length?'':'none';
   [$('gtyp').value,$('gwand').value,$('gdach').value]=alt.map((v,i)=>[...[$('gtyp'),$('gwand'),$('gdach')][i].options].some(o=>o.value===v)?v:'')}
- $('massnahmen').innerHTML=Z.massnahmen.map(m=>`<li>${besc(beschreibe(m))}</li>`).join('')||`<li class="hint">${besc(seitentext("ui.scenario.no_interventions","keine (Ist-Zustand)"))}</li>`;
+ const baumVorlagen=KCProfil.aktuell()?.profil?.unterricht?.baumvorlagen;
+ const baumEdit=Z.szenario_bearbeitbar&&KCProfil.werkzeug('p3d')&&(!baumVorlagen||KCProfil.aktuell()?.admin);
+ $('massnahmen').innerHTML=Z.massnahmen.map((m,i)=>{
+  const fid=m.quellobjekt?.fid,kennung=fid==null?'':` · fid ${besc(String(fid))}`;
+  const edit=baumEdit&&m.typ==='palm_baum'&&!m.dom_kronenkreis
+   ?` <button type="button" data-baum-index="${i}">${besc(seitentext('ui.scenario.edit_tree','PALM-Baum bearbeiten'))}</button>`:'';
+  return `<li>${besc(beschreibe(m))}${kennung}${edit}</li>`;
+ }).join('')||`<li class="hint">${besc(seitentext("ui.scenario.no_interventions","keine (Ist-Zustand)"))}</li>`;
  const unv=Z.baeume.filter(b=>!b.vollstaendig).length;
  $('befunde').innerHTML=(Z.befunde.length?`<b class="warn">${besc(seitentext("ui.display.finding_count","Befunde ({count})",{count:Z.befunde.length}))}:</b> `+Z.befunde.slice(0,5).map(t=>t.replace(/</g,'&lt;')).join('; ')+(Z.befunde.length>5?' …':''):besc(seitentext("ui.scenario.no_findings","Keine Befunde: Szene für PALM verwendbar.")))+(unv?`<br>${besc(seitentext("ui.display.missing_tree_dimensions","Bäume ohne vollständige Maße (orange gestrichelt): {count}.",{count:unv}))}`:'');
  $('hmax').textContent=seitentext("ui.scenario.shared_grid",`h_max über alle Szenarien: ${Z.h_max_alle_szenarien.toFixed(1)} m (gleiches Gitter für alle Simulationen dieses Standorts).`,{height:Z.h_max_alle_szenarien.toFixed(1)});
@@ -1176,7 +1227,7 @@ function beschreibe(m){
  const profil=m.boden_typ===undefined?'':m.boden_typ?bodenartName(m.boden_typ):seitentext('ui.map.soil_profile_default','Bodenvorgabe des Belags');
  const teile=(...texte)=>texte.filter(Boolean).join(', ');
  const hoehe=m.hoehe!=null?seitentext("ui.display.height","Höhe {height} m",{height:m.hoehe}):'';
- if(m.typ==='belag')return teile(m.material?seitentext("ui.display.surface","Belag {material}",{material:m.material}):'',profil,flaecheText(m));
+ if(m.typ==='belag')return teile(m.material?seitentext("ui.display.surface","Belag {material}",{material:materialname(m.material)}):'',profil,flaecheText(m));
  if(m.typ==='baum')return seitentext("ui.display.tree","Baum {species}, H {height} m, Ansatz {base} m, r {radius} m, {density}",{species:m.art||'',height:m.hoehe,base:m.kronenansatz,radius:m.kronenradius,density:seitentext('ui.admin.tree_density_'+m.dichte,m.dichte||'')});
  if(m.typ==='vegetation_zellen')return teile(m.art==='keine'?seitentext("ui.display.vegetation_removed","Vegetation entfernt"):m.art==='baum'?seitentext("ui.display.tree_cells","Baumzellen {height} m",{height:m.hoehe}):seitentext("ui.display.hedge","Hecke {height} m",{height:m.hoehe}),flaecheText(m));
  if(m.typ==='palm_baum')return teile(seitentext("ui.display.palm_tree","PALM-Baum {genus}",{genus:m.gattung}),hoehe,m.kronendurchmesser?`Ø ${m.kronendurchmesser} m`:'',m.lai?`LAI ${m.lai}`:'');
@@ -1185,7 +1236,7 @@ function beschreibe(m){
   return seitentext("ui.display.green_facade","Fassade begrünt {percent} % ({floors})",{percent:Math.round(m.anteil*100),floors:stockwerke[m.geschoss||'beide']})}
  if(m.typ==='dachgruen')return seitentext("ui.display.green_roof","Dach begrünt {percent} %, {type}",{percent:Math.round(m.anteil*100),type:seitentext(m.art==='intensiv'?'ui.map.cell.intensive':'ui.map.cell.extensive',m.art||'extensiv')});
  if(m.typ==='gebaeude')return teile(seitentext("ui.display.new_building","Neubau {height} m",{height:m.hoehe}),m.gebaeudetyp&&GTYP[m.gebaeudetyp],flaecheText(m));
- if(m.typ==='abriss')return teile(seitentext("ui.display.demolition","Abriss, Boden {material}",{material:m.material}),profil,flaecheText(m));
+ if(m.typ==='abriss')return teile(seitentext("ui.display.demolition","Abriss, Boden {material}",{material:materialname(m.material)}),profil,flaecheText(m));
  if(m.typ==='gebaeude_aendern')return seitentext("ui.display.building_changed","Gebäude geändert: {changes}",{changes:teile(hoehe,m.gebaeudetyp&&GTYP[m.gebaeudetyp],m.wand!=null?seitentext("ui.display.wall","Wand"):'',m.dach!=null?seitentext("ui.display.roof","Dach"):'')});
  return seitentext("ui.display.tree_removed","Baum entfernt");
 }
@@ -1208,10 +1259,37 @@ $('szversionenladen').onclick=async()=>{try{const d=await api(`/api/szenario/ver
 $('zurueck').onclick=async()=>{try{Z=await post('/api/rueckgaengig',{standort:Z.standort,szenario:Z.szenario});zeigen();meldung((globalThis.kcD??String)('Letzte Maßnahme zurückgenommen.'))}catch(e){meldung(e.message,1)}};
 $('szexport').onclick=()=>{if(Z)window.open(`/api/szenario/export?standort=${Z.standort}&szenario=${Z.szenario}`)};
 function kartierungsname(name){
+ if(Z.szenario_titel?.[name])return Z.szenario_titel[name];
  if(name==='ist'&&Z.opendata_import)return quelltext('import_basis','Importbasis');
  if(Z.bestaetigte_kartierungen?.includes(name))return quelltext('mapped_name','{name} · bestätigter Ist-Zustand',{name});
  return name;
 }
+$('massnahmen').onclick=e=>{
+ const b=e.target.closest('button[data-baum-index]');if(!b)return;
+ const index=Number(b.dataset.baumIndex),m=Z.massnahmen[index],form=$('szenariobaumform');
+ const gattung=form.elements.namedItem('gattung');
+ gattung.replaceChildren(...Array.from($('part').options,o=>new Option(o.text,o.value)));
+ for(const feld of form.querySelectorAll('[name]'))feld.value=m[feld.name]??'';
+ $('szenariobaumkennung').textContent=m.quellobjekt?.fid==null?m.gattung:`${m.gattung} · fid ${m.quellobjekt.fid}`;
+ $('szenariobaumfehler').textContent='';
+ const {standort,szenario}=Z;
+ form.onsubmit=async ev=>{
+  ev.preventDefault();
+  const massnahme={...m},speichern=form.querySelector('button[type="submit"]');
+  for(const feld of form.querySelectorAll('input[name]')){
+   if(feld.value==='')delete massnahme[feld.name];else massnahme[feld.name]=feld.valueAsNumber;
+  }
+  massnahme.gattung=gattung.value;speichern.disabled=true;
+  try{
+   const zustand=await post('/api/massnahme',{standort,szenario,massnahme,baum_index:index,baum_vorher:m});
+   $('szenariobaum').close();
+   if(Z.standort===standort&&Z.szenario===szenario){Z=zustand;zeigen()}
+  }catch(err){$('szenariobaumfehler').textContent=err.message}
+  finally{speichern.disabled=false}
+ };
+ $('szenariobaum').showModal();
+};
+$('szenariobaumabbrechen').onclick=()=>$('szenariobaum').close();
 function modellflussMarkieren(schritt){
  $('modellfluss').querySelectorAll('button').forEach(b=>{
   if(b.dataset.modellschritt===schritt)b.setAttribute('aria-current','step');
@@ -1455,7 +1533,7 @@ function quellformularAnzeigen(){
    $('br').value=vorher?.kronenradius??obj.kronenradius_m??(obj.krone_m>0?obj.krone_m/2:'');
    $('bd').value=vorher?.dichte??obj.dichteklasse??'';$('bart').value=vorher?.art??obj.art??'';
   }else if(w==='rechteck'){
-   $('material').value=vorher?.material??obj.material??'';
+   $('material').value=materialEintrag(vorher?.material??obj.material)?.kennung??'';
   }else $('bodenprofil').value=vorher?.boden_typ??obj.boden_typ??'';
  }
  $('quellstatus').textContent=ebene.typ==='linie'?seitentext('ui.vector.line_reference','Linie als Zeichenvorlage.'):
@@ -1674,7 +1752,7 @@ function bodenwerkzeugAktualisieren(w=werkzeug){
  const feld=$('bodenprofil');
  if(feld.options[0])feld.options[0].textContent=nurBoden?seitentext('ui.map.soil_tool_choose','Bodenprofil wählen'):
   seitentext('ui.map.soil_profile_keep','Bodenzuweisung beibehalten');
- feld.disabled=!nurBoden&&!!K?.materialien.find(m=>m.name===$('material').value)?.wasser;
+ feld.disabled=!nurBoden&&!!materialEintrag($('material').value)?.wasser;
 }
 function bodenprofileAnzeigen(){
  const feld=$('bodenprofil'),alt=feld.value;
@@ -1693,7 +1771,7 @@ function belagsMassnahme(typ,form,w=werkzeug){
  return {typ,...form,...(nurBoden?{}:{material:$('material').value}),...(bodenprofil===''?{}:{boden_typ:Number(bodenprofil)})};
 }
 $('material').onchange=()=>bodenwerkzeugAktualisieren(quellmaske?$('quellmodus').value:werkzeug);
-document.addEventListener('kc-sprache',()=>{if(K)bodenprofileAnzeigen()});
+document.addEventListener('kc-sprache',()=>{if(K){materialAuswahl();KCProfil.anwenden();bodenprofileAnzeigen()}});
 function kartierformAktualisieren(){
  const feld=$('form'),kreisErlaubt=['rechteck','bodenprofil'].includes(werkzeug);
  $('formkreis').hidden=$('formkreis').disabled=!kreisErlaubt;
@@ -2085,10 +2163,10 @@ async function fallKartenAktion(art,auswahl={}){try{
  if(Z.szenario==='ist'||Z.szenario_bearbeitbar===false){let name='meine_idee',n=2;while(Z.szenarien.includes(name))name='meine_idee_'+n++;
   Z=await post('/api/szenario',{standort:Z.standort,name,kopie_von:Z.szenario,typ:fallAblauf==='wissenschaft'?'forschung':'unterricht',tags:[Z.standort,art==='baum'?'bäume':'beläge']});zeigen()}
  flaechenWerkzeugOeffnen('s_massnahmen');werkzeugWahl(art);
- if(art==='rechteck')$('material').value='rasen';
+ if(art==='rechteck')$('material').value='katalog:3';
  meldung(art==='baum'?seitentext('ui.learning.plant_tree',"Klicke auf den Hof, um einen Baum zu pflanzen."):seitentext('ui.learning.draw_surface',"Ziehe auf dem Hof eine Fläche für den ausgewählten Boden."));
  }catch(e){meldung(e.message,1);throw e}}
-function lernpfadRasen(){return [...$('material').options].some(o=>o.value==='rasen'&&!o.disabled)}
+function lernpfadRasen(){return [...$('material').options].some(o=>['rasen','katalog:3'].includes(o.value)&&!o.disabled)}
 const lernprofilWunsch=new URLSearchParams(location.hash.slice(1)).get('lernprofil')||'';
 let lernprofilGestartet=false;
 function fallWegeEinrichten(){if(!globalThis.KCFallformular)return;const p=KCProfil.aktuell(),fest=p&&!p.admin?p.profil.darstellung.ablauf||'wahl':'wahl';
@@ -3065,7 +3143,7 @@ $('vgzeigen').onclick=ergebnisseNeuLaden;$('vgbasis').onchange=()=>{const m=meta
 $('vggroesse').onchange=()=>{if(vgAktiv)vgZeigen()};$('vgwahl').onchange=()=>{if(vgAktiv)vgZeigen()};
 // ---------- Erklärfenster (i): Text und Grafik je Thema aus groessen.json ----------
 // Belag erklären: Text aus den PALM-Werten, Balken im Vergleich zu allen Belägen
-const materialname=code=>K?.materialien.find(m=>m.name===code)?.bezeichnung??code;
+const materialname=code=>{const m=materialEintrag(code);return m?.bezeichnung??m?.name??code};
 const belagSprache=(key,deutsch,params)=>seitentext('ui.material.'+key,deutsch,params);
 const materialZahl=x=>new Intl.NumberFormat(globalThis.KCSprache?.sprache()||'de',{maximumFractionDigits:12,useGrouping:false}).format(x);
 function belagText(w){const z=materialZahl,a=w.albedo;
@@ -3142,16 +3220,31 @@ function schichtGrafik(w){const S=w.schichten||[];if(!S.length)return'';const W=
  return `<svg viewBox="0 0 ${W} ${H+16}" style="width:100%;max-width:520px;display:block;margin:6px auto" font-family="system-ui" font-size="11">`+
   `<text x="0" y="14" font-weight="600" fill="#173b46">${besc(belagSprache('layers_graph',"Schichtaufbau in PALM: Wärmeleitung λ W/(m·K), Wärmespeicher ρc MJ/(m³·K)"))}</text>`+
   `<text x="0" y="28" fill="#50666b">${besc(belagSprache('layers_graph_hint',"blau = leitet schlecht, rot = leitet gut; Tiefe nach unten (oben gedehnt)"))}</text>`+html+'</svg>'}
+function modellMaterialText(m){
+ const w=m.definition;
+ const namen={art:'kind',albedo:'albedo_value',emissivity:'emissivity_value',z0:'roughness_value',lai:'lai_value',
+  pavement_type:'pavement_type',vegetation_type:'vegetation_type',water_type:'water_type',soil_type:'soil_type_value',
+  lambda_h:'conductivity_value',rho_c:'heat_capacity_value',alpha_vangenuchten:'vg_alpha',n_vangenuchten:'vg_n',l_vangenuchten:'vg_l',
+  hydraulic_conductivity:'hydraulic_conductivity',saturation_moisture:'saturation_moisture',residual_moisture:'residual_moisture',
+  field_capacity:'field_capacity',wilting_point:'wilting_point'};
+ const zeilen=obj=>Object.entries(namen).filter(([k])=>obj[k]!=null).map(([k,key])=>
+  belagSprache(key,k)+': '+(typeof obj[k]==='number'?materialZahl(obj[k]):belagSprache('kind_'+obj[k],obj[k]))).join('\n');
+ return [belagSprache('model_values','Hinterlegte Modellwerte. Nicht angegebene Parameter folgen dem jeweiligen PALM-Typ.'),
+  w.herkunft,zeilen(w),...(w.schichten||[]).map((s,i)=>belagSprache('profile_layer','Bodenschicht {number}',{number:i+1})+'\n'+zeilen(s))].filter(Boolean).join('\n\n');
+}
 function erklaeren(quelle){
  $('erklaernotiz').textContent='';
  if(quelle.startsWith('?')){const id=quelle.slice(1),p=PARAM&&PARAM.felder[id];if(!p)return;   // Eingabefeld (parameter.json)
   $('erklaergrafik').innerHTML='';$('erklaerbild').style.display='none';$('erklaertitel').textContent=p.titel;$('erklaerkurz').textContent=p.kurz;
   $('erklaertext').textContent=p.text;$('erklaerhilfe').href='/hilfe#par_'+id;$('erklaerbox').style.display='block';return}
- if(!KATALOG||!KATALOG.themen)return;let thema=null,kurz='',titel='';
  $('erklaergrafik').innerHTML='';
- if(quelle==='material'){const n=$('material').value,w=MWERTE&&MWERTE.materialien[n];if(!w){meldung((globalThis.kcD??String)('Keine PALM-Werte zu diesem Belag.'),1);return}
+ if(quelle==='material'){const eintrag=materialEintrag($('material').value);
+  if(eintrag?.definition){$('erklaertitel').textContent=eintrag.name;$('erklaerkurz').textContent='';$('erklaerbild').style.display='none';
+   $('erklaertext').textContent=modellMaterialText(eintrag);$('erklaerhilfe').href='/hilfe#belaege';$('erklaerbox').style.display='block';return}
+  const n=eintrag?.name,w=MWERTE&&MWERTE.materialien[n];if(!w){meldung((globalThis.kcD??String)('Keine PALM-Werte zu diesem Belag.'),1);return}
   $('erklaertitel').textContent=seitentext("ui.display.message.material","Belag: {value}",{value:materialname(n)});$('erklaerkurz').textContent='';$('erklaerbild').style.display='none';
   $('erklaertext').textContent=belagText(w);$('erklaernotiz').textContent=w.hinweis||'';$('erklaergrafik').innerHTML=belagGrafik(n);$('erklaerhilfe').href='/hilfe#belaege';$('erklaerbox').style.display='block';return}
+ if(!KATALOG||!KATALOG.themen)return;let thema=null,kurz='',titel='';
  if(quelle.startsWith('=')||quelle.startsWith('@'))thema=quelle.slice(1);
  else{const l=$(quelle),v=(l.value||'').replace(/^erg:/,''),o=l.selectedOptions[0];titel=o?o.textContent:'';
   if(quelle==='k1art')thema=v==='pt'?'pt':'utci';

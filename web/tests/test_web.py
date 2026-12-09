@@ -342,6 +342,50 @@ class Projektablage(unittest.TestCase):
         self.assertTrue((self.r / "sz" / "alt" / "plan_b.json").exists())
         self.assertEqual(self.sp.szenarien("neu"), ["ist", "plan_a"])
 
+    @patch("klimacheck_web.speicher.aufgeloest", return_value=({"hoehe": 10.0}, {}))
+    @patch("klimacheck_core.palm_baum.aufgeloest", return_value=({"hoehe": 10.0}, {}))
+    def test_bearbeitbare_referenz_und_baumaenderung_mit_konflikt(self, *_):
+        def laden(ordner):
+            s, kopf = hof(ordner)
+            return s, dict(kopf, basis_szenario="ist_korrektur")
+
+        self.sp.lader = laden
+        quelle = {"quelle": "Erfassung", "ebene": "baeume", "kennung": "2", "massfelder": ["kronendurchmesser"]}
+        baum = {"typ": "palm_baum", "gattung": "Magnolia", "x": 1015, "y": 2010,
+                "hoehe": 9, "kronendurchmesser": 10, "quellobjekt": quelle}
+        self.sp.szenario_import("neu", "ist_korrektur", {"massnahmen": [baum]})
+        z = self.sp.zustand("neu", "ist")
+        self.assertEqual((z["szenario"], z["szenarien"]), ("ist_korrektur", ["ist_korrektur"]))
+        self.assertTrue(z["szenario_bearbeitbar"])
+        self.sp.neues_szenario("neu", "andere_variante", kopie_von="ist")
+
+        neu = dict(baum, kronendurchmesser=11)
+        self.sp.massnahme("neu", "ist_korrektur", neu, baum_index=0, baum_vorher=baum)
+        with self.assertRaisesRegex(ValueError, "Szenario neu laden"):
+            self.sp.massnahme("neu", "ist_korrektur", dict(neu, kronendurchmesser=12), baum_index=0, baum_vorher=baum)
+        ist = self.sp.zustand("neu", "ist")
+        self.assertEqual(len(ist["pflanzen"]), 1)
+        self.assertEqual(ist["pflanzen"][0]["kronendurchmesser"], 11)
+        self.assertEqual(ist["pflanzen"][0]["quellobjekt"]["massfelder"], [])
+        self.assertEqual(self.sp.szenario("neu", "andere_variante")["massnahmen"], [baum])
+
+    def test_dateibasierte_ist_referenz_ist_geschuetzt_und_wird_eingefroren(self):
+        def laden(ordner):
+            s, kopf = hof(ordner)
+            return s, dict(kopf, basis_szenario="ist")
+
+        self.sp.lader = laden
+        self.sp._speichern("neu", {"name": "ist", "basis": "neu", "massnahmen": [BAUM]})
+        z = self.sp.zustand("neu", "ist")
+        self.assertEqual((z["szenario"], z["szenarien"]), ("ist", ["ist"]))
+        self.assertEqual(len(z["baeume"]), 2)
+        self.assertFalse(z["szenario_bearbeitbar"])
+        with self.assertRaises(ValueError):
+            self.sp.massnahme("neu", "ist", BAUM)
+        vorbereitet = self.sp.fall_vorbereiten("neu", "ist")
+        snapshot = vorbereitet["job"] / f"{vorbereitet['fall']}_szenario.json"
+        self.assertEqual(json.loads(snapshot.read_text())["massnahmen"], [BAUM])
+
     def test_projekt_an_fremdem_standort(self):
         """Standort und Projekt (docs/ablage.md): Paket vom Standort, Varianten eigen, Klima als Verweis."""
         (self.r / "projekte" / "neu" / "projekt.json").write_text(json.dumps({"rechnung": ["les_standard"], "klima": [

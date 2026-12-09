@@ -6,7 +6,7 @@ Alle Lagen in Metern im Paket-CRS.
 
 Maßnahmen (dict, Schlüssel "typ"):
 
-  belag           material (Name aus dem Materialkatalog), boden_typ (PALM-Standardtyp
+  belag           material (Katalogname oder massnahmen_name eines Paketbodens), boden_typ (PALM-Standardtyp
                   1–6, 0 = Materialvorgabe) oder beides, und entweder
                   kreis = [x, y, r], rechteck = [x0, y0, x1, y1] (achsparallel im CRS),
                   viereck = [[x, y] × 4] (konvex, z. B. ein Rechteck im gedrehten Gitter) oder
@@ -27,7 +27,7 @@ Maßnahmen (dict, Schlüssel "typ"):
   palm_baum       Stufe 3: gattung (wie palm_csd tree_defaults), x, y, optional hoehe,
                   kronendurchmesser, stammdurchmesser [m], lai, form (1–6). Fehlendes
                   ergänzt palm_baum.aufgeloest (Baumbibliothek, sonst palm_csd-Vorgabe).
-                  Stamm nicht auf einem Gebäude.
+                  Stamm nicht auf einem Gebäude, außer an einer dokumentierten Bestandsposition.
   palm_baum_entfernen
                   x, y; entfernt den nächsten PALM-Baum innerhalb von 2 m.
   fassadengruen   Fassadenbegrünung der Gebäude in kreis oder rechteck: anteil (0–1, Anteil
@@ -167,7 +167,20 @@ def _zelle(s: Standort, x: float, y: float) -> tuple[int, int]:
     return s.form[0] - 1 - int(np.floor(v / s.zelle)), int(np.floor(u / s.zelle))
 
 
-def _code(katalog: dict, name: str) -> int:
+def _code(katalog: dict, name: str, paket_boden: dict | None = None) -> int:
+    if isinstance(name, str) and name.startswith(("paket:", "katalog:")):
+        quelle, code = name.split(":", 1)
+        definitionen = (paket_boden or {}) if quelle == "paket" else katalog["materialien"]
+        if code in definitionen:
+            return int(code)
+        raise Meldung("msg.scenario.material_not_in_catalog", f"Material {name!r} nicht verfügbar",
+                      material=name, catalog_version=katalog["katalog_version"])
+    projektcodes = [int(c) for c, m in (paket_boden or {}).items()
+                    if name and m.get("massnahmen_name") == name]
+    if len(projektcodes) > 1:
+        raise Meldung("msg.scenario.project_material_ambiguous", f"Paketmaterial {name!r} ist mehrdeutig", material=name)
+    if projektcodes:
+        return projektcodes[0]
     for c, m in katalog["materialien"].items():
         if m["name"] == name:
             return int(c)
@@ -175,7 +188,7 @@ def _code(katalog: dict, name: str) -> int:
                               material=name, catalog_version=katalog["katalog_version"])
 
 
-def pruefe_massnahme(m: dict, katalog: dict) -> None:
+def pruefe_massnahme(m: dict, katalog: dict, paket_boden: dict | None = None) -> None:
     typ = m.get("typ")
     if typ not in TYPEN:
         raise Meldung("msg.scenario.intervention_kind_unknown", f"Unbekannte Maßnahme {typ!r}; erlaubt: {TYPEN}",
@@ -186,12 +199,15 @@ def pruefe_massnahme(m: dict, katalog: dict) -> None:
             raise Meldung("msg.common.value_not_allowed", "Ungültiger PALM-Bodentyp",
                           field="soil_type", value=m["boden_typ"], allowed=list(erlaubt))
         if m.get("material") is not None and m["boden_typ"]:
-            code = _code(katalog, m["material"])
-            if "water_type" in katalog["materialien"][str(code)]["palm"]:
+            code = str(_code(katalog, m["material"], paket_boden))
+            paketmaterial = (paket_boden or {}).get(code)
+            wasser = (paketmaterial["art"] == "water" if paketmaterial is not None
+                      else "water_type" in katalog["materialien"][code]["palm"])
+            if wasser:
                 raise Meldung("msg.scenario.soil_type_for_water", "Für eine Wasseroberfläche ist kein PALM-Bodentyp wählbar.")
     if typ == "belag":
         if m.get("material") is not None or "boden_typ" not in m:
-            _code(katalog, m.get("material"))
+            _code(katalog, m.get("material"), paket_boden)
         _flaeche(m, BELAGSFORMEN)
     elif typ == "vegetation_zellen":
         _flaeche(m)
@@ -216,7 +232,7 @@ def pruefe_massnahme(m: dict, katalog: dict) -> None:
     elif typ in ("gebaeude", "abriss"):
         _flaeche(m, ("rechteck", "viereck", "polygon"))
         if typ == "abriss":
-            _code(katalog, m.get("material"))
+            _code(katalog, m.get("material"), paket_boden)
         else:
             _gebaeudewerte(m, pflicht_hoehe=True)
     elif typ == "gebaeude_aendern":
@@ -309,7 +325,8 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict, *, festgelegt=N
     if boden_typ is None and any(m.get("typ") in ("belag", "abriss") and "boden_typ" in m for m in massnahmen):
         boden_typ = np.zeros(s.form, dtype=np.int8)
     wasser = {int(code) for code, m in katalog["materialien"].items() if "water_type" in m["palm"]}
-    wasser.update(int(code) for code, m in (s.materialien or {}).get("boden", {}).items() if m["art"] == "water")
+    paket_boden = (s.materialien or {}).get("boden", {})
+    wasser.update(int(code) for code, m in paket_boden.items() if m["art"] == "water")
     vt = None if s.veg_typ is None else s.veg_typ.copy()
     vh = None if s.veg_hoehe is None else s.veg_hoehe.copy()
     pflanzen = [dict(p) for p in s.pflanzen]
@@ -324,13 +341,13 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict, *, festgelegt=N
     X, Y = _zellmitten(s)
     bericht = []
     for i, m in enumerate(massnahmen):
-        pruefe_massnahme(m, katalog)
+        pruefe_massnahme(m, katalog, paket_boden)
         if m["typ"] == "belag":
             innen = _maske(m, X, Y)
             sel = innen & ~geb
             material = m.get("material")
             if material is not None:
-                code = _code(katalog, material)
+                code = _code(katalog, material, paket_boden)
                 if profil_code is not None:
                     if m.get('unterboden_beibehalten'):
                         merken = sel & (profil_code == 0) & ~np.isin(boden, list(wasser))
@@ -413,7 +430,7 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict, *, festgelegt=N
             for n in ("gruen_eg", "gruen_og", "gruen_dach", "gruen_dach_art"):
                 if gruen[n] is not None:
                     gruen[n][sel] = 0
-            boden[sel] = _code(katalog, m["material"])
+            boden[sel] = _code(katalog, m["material"], paket_boden)
             if profil_code is not None:
                 profil_code[sel] = 0
             herkunft[sel] = 1
@@ -438,10 +455,12 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict, *, festgelegt=N
             if not (0 <= ze < s.form[0] and 0 <= sp < s.form[1]):
                 raise Meldung("msg.scenario.tree_outside_domain", f"Maßnahme {i}: Baum außerhalb des Gebiets",
                               index=i + 1)
-            if geb[ze, sp]:
+            quelle = m.get("quellobjekt")
+            bestandsposition = (m["typ"] == "palm_baum" and isinstance(quelle, dict)
+                                and quelle.get("bestandsposition") == [m["x"], m["y"]])
+            if geb[ze, sp] and not bestandsposition:
                 raise Meldung("msg.scenario.tree_on_building", f"Maßnahme {i}: Baumstamm steht auf einem Gebäude",
                               index=i + 1)
-            quelle = m.get("quellobjekt")
             herkunft_baum = "Szenario: geplant"
             if isinstance(quelle, dict) and all(isinstance(quelle.get(k), str) for k in ("quelle", "ebene", "kennung")):
                 schluessel = (quelle["ebene"], quelle["kennung"])

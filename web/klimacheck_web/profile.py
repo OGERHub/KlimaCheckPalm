@@ -450,7 +450,11 @@ def massnahmen_pruefen(p, massnahmen):
                                   "Dieses Werkzeug ist im Unterrichtsprofil nicht freigegeben",
                                   tool=tool.removeprefix("tool.") or art)
         boden_allein = art == "belag" and m.get("material") is None and "boden_typ" in m
-        if art in ("belag", "abriss") and not boden_allein and not auswahl(p, "materialien", m.get("material")):
+        material = m.get("material")
+        if isinstance(material, str) and material.startswith("katalog:"):
+            from klimacheck_core.standort import lade_katalog
+            material = lade_katalog()["materialien"].get(material.split(":", 1)[1], {}).get("name", material)
+        if art in ("belag", "abriss") and not boden_allein and not auswahl(p, "materialien", material):
             name = m.get("material")
             key = wertelisten.MATERIALIEN.get(name, "") if isinstance(name, str) else ""
             raise Verbotenmeldung("msg.teaching_profile.material_not_selected",

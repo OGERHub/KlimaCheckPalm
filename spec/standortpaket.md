@@ -53,6 +53,16 @@ in `paket.json` eine fiktive Verortung. Rastertransformation und Ortsparameter b
 die Modellrechnung verfügbar. Die Weboberfläche ruft für diese Pakete keine amtlichen Luftbilder ab.
 
 **Paket-Materialsätze** (`materialien.json`): Codes dürfen den Katalog nicht überschneiden.
+Die Webauswahl zeigt alle Bodensätze des geladenen Pakets neben den
+Systemoberflächen an, einschließlich einfacher Flächenvegetation. Neue
+Belags- und Abrissmaßnahmen speichern die Auswahl als `paket:<Code>` bzw.
+`katalog:<Code>`. Die Kennung verweist auf die vorhandene Definition und
+ändert deren Werte nicht. Frühere Materialnamen bleiben unterstützt.
+Die Unterrichtsauswahl prüft Systemeinträge weiterhin anhand ihres bisherigen
+Namens; Paketkennungen benötigen eine eigene Freigabe, sofern die Materialliste
+eingeschränkt ist. Das Infofenster zeigt gespeicherte Paketwerte und Schichten;
+fehlende Werte folgen gemäß dem Paketvertrag dem PALM-Basistyp.
+
 Bodensatz: `art` (`pavement`, `vegetation`, `water`), `herkunft`, optional `albedo` (fehlt oder
 null = Vorgabe des Basistyps), `emissivity`, `z0` (null = PALM-Vorgabe des Basistyps; der ENVI-met-Adapter setzt immer null; `emissivity` null ebenso, beim Adapter für Wasser und bewachsene Flächen), Basistyp (`pavement_type`, `vegetation_type`,
 `water_type`, `soil_type`), bei Vegetation optional `lai`; außer bei Wasser `schichten` mit genau

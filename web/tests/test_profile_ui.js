@@ -29,7 +29,7 @@ async function hauptseiteStartet(){
   KCSprache:{t:uebersetzen,bereitstellen:async()=>{}},
   STANDORTE:[],HASH:new URLSearchParams(),sprachPfad:url=>url,seitentext:(key,text)=>uebersetzen(key,{},text),
   erweitertSetzen(){},KCKartenwerte:{beschriften(){}},logBeschriften(){},rechenHinweis(){},spaltenBeschriften(){},
-  szenarioTypenAnzeigen(){},bodenprofileAnzeigen(){},antriebeLaden:async()=>{},
+  szenarioTypenAnzeigen(){},materialAuswahl(){},bodenprofileAnzeigen(){},antriebeLaden:async()=>{},
   standortListe(){},startstandort:()=>apiDaten['/api/standorte'][0],erstesSzenario:()=> 'ist',
   laden:async sz=>geladen.push([$('standort').value,sz]),parameterHilfe(){},
   MutationObserver:class{observe(){}},setInterval(){},meldung:t=>meldungen.push(t),

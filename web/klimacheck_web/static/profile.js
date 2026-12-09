@@ -162,7 +162,7 @@ var KCProfil = (() => {
   }
   elem('adminlink').title=stand.admin?textKey('admin_signed_in',"Admin angemeldet"):textKey('admin_panel',"Profilverwaltung");
   if(elem('zugangloeschen'))elem('zugangloeschen').hidden=!stand.zugang_loeschbar;
-  const s=elem('material'),alt=s.value;[...s.options].forEach(o=>{if(!auswahl('materialien',o.value))o.remove()});
+  const s=elem('material'),alt=s.value;[...s.options].forEach(o=>{if(!auswahl('materialien',o.dataset?.profilMaterial||o.value))o.remove()});
   if([...s.options].some(o=>o.value===alt))s.value=alt;
   sichtbarkeit();kurztexte();baumnamenSetzen();
  }
