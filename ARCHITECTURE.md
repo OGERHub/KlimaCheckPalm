@@ -53,6 +53,14 @@ getrennt. Vertrag: [Modellexport](spec/modellexport.md).
 
 ### Gemeinsamer Materialbestand (Entwicklung v2)
 
+Der integrierte [Materialeditor](spec/materialeditor.md) ergänzt eigene
+Revisionen unter `KC_DATEN/gemeinsam/materialien/` im Datenmodell des
+gemeinsamen Bestands. Die Bibliothek ändert keine Zuordnungen automatisch.
+Szenariomaßnahmen binden vollständige Eintragsstände mit Prüfsummen;
+`materialprofile.py` übersetzt diese in Paket-Materialsätze. Web und CLI
+verwenden denselben Szenariokern. Das Bauprotokoll nennt die eingesetzten
+Revisionen; alte Fälle laden keine aktuellen Bibliothekswerte nach.
+
 `core/klimacheck_core/materialdatenbank.json` führt vorhandene Stoffe, Aufbauten,
 Boden/Wasser und 1D-/3D-Pflanzen in einem Datenmodell mit Herkunft je Eigenschaft
 zusammen. Projektkorrekturen, Modellzuordnungen und ursprüngliche Angaben bleiben

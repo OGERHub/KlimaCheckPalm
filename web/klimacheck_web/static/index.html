@@ -235,6 +235,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
      <div class="row">
       <button id="opendataneu" type="button" aria-haspopup="dialog" hidden data-i18n="ui.project.opendata.open">OpenData importieren</button>
       <button id="dombaumstart" type="button" hidden data-i18n="ui.dom.draw">PALM-Baum aus DOM kartieren</button>
+      <button id="materialeditorstart" type="button" aria-haspopup="dialog" data-i18n="ui.material_editor.title">Materialien, Profile und Gebäude</button>
       <a href="/hilfe#modellbau" target="_blank" rel="noopener" data-i18n="ui.opendata.model_tutorial">Anleitung zum Modellbau</a>
       <button id="schulhoflernpfad" type="button" aria-haspopup="dialog" hidden data-i18n="ui.school_mapping.learning_path">Lernpfad Schulhof</button>
      </div>
@@ -635,6 +636,7 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
 </div>
 <footer class="seitenfuss"><a href="/datenschutz" target="_blank" rel="noopener" data-i18n="ui.footer.imprint">Impressum</a><span id="impressum"></span></footer>
 <script src="/profile.js"></script>
+<script src="/materialeditor.js"></script>
 <script src="/neuigkeiten.js"></script>
 <script src="/kartenwerte.js"></script>
 <script src="/kartenfenster.js"></script>
@@ -1765,7 +1767,7 @@ function bodenprofileAnzeigen(){
 function belagsMassnahme(typ,form,w=werkzeug){
  const nurBoden=w==='bodenprofil';
  const bodenprofil=$('bodenprofil').disabled?'':$('bodenprofil').value;
- if(nurBoden&&bodenprofil===''){
+ if(nurBoden&&bodenprofil===''&&!globalThis.KCMaterialeditor?.bodenprofilBereit()){
   meldung(seitentext('ui.map.soil_profile_select','Wähle ein Bodenprofil oder die Bodenvorgabe des vorhandenen Belags.'),1);return;
  }
  return {typ,...form,...(nurBoden?{}:{material:$('material').value}),...(bodenprofil===''?{}:{boden_typ:Number(bodenprofil)})};
@@ -1793,8 +1795,10 @@ function werkzeugWahl(w){if(!KCProfil.werkzeug(w))return;domKreisBeenden();if(qu
  kartierformAktualisieren();KCProfil.baumfeld(w)}
 document.querySelectorAll('#werkzeuge button').forEach(b=>b.onclick=()=>{$('quellkarte').open=false;werkzeugWahl(b.dataset.w)});
 async function setze(m,zusatz={}){if(!m)return false;try{const quelle=m.quellobjekt;m=KCProfil.baum(m);if(quelle)m={...m,quellobjekt:quelle};
+ zusatz={...zusatz,...globalThis.KCMaterialeditor?.vorbereiten(m)};
  const {standort,szenario}=Z;
  const zustand=await post('/api/massnahme',{standort,szenario,massnahme:m,...zusatz});
+ if(zusatz.materialauswahl)globalThis.KCMaterialeditor?.angewendet();
  if(Z.standort===standort&&Z.szenario===szenario){Z=zustand;zeigen();KCProfil.anwenden()}
  meldung((globalThis.kcD??String)('Maßnahme gesetzt und gespeichert.'));return true
  }catch(e){meldung(e.message,1);return false}}
@@ -1879,6 +1883,7 @@ function info(q){
  $('infobox').style.display='block';$('infobox').textContent=KCKartenwerte.text(probe);
 }
 $('karte').addEventListener('pointerdown',ev=>{if(ev.button!==0||!Z)return;const q=inMeter(ev,$('karte'));
+ if(globalThis.KCMaterialeditor?.wartet()){void KCMaterialeditor.kartenklick(q);return}
  if(quelleAktiv()&&!$('ansicht').value.startsWith('erg:')){
   if(quellwartet)return;
   const radius=9*Z.spalten*Z.zelle_m/$('karte').getBoundingClientRect().width;
@@ -1904,6 +1909,10 @@ $('karte').addEventListener('pointerdown',ev=>{if(ev.button!==0||!Z)return;const
 // Höhe, Typ, Material für Neubau (neu) bzw. Ändern; leere Felder fehlen in der Maßnahme
 function gebaeudeWerte(neu){const w={};if($('gh').value!=='')w.hoehe=+$('gh').value;if($('gtyp').value)w.gebaeudetyp=+$('gtyp').value;
  if($('gwand').value!=='')w.wand=+$('gwand').value;if($('gdach').value!=='')w.dach=+$('gdach').value;return w}
+$('materialeditorstart').onclick=async()=>{if(!Z)return;try{
+ await KCMaterialeditor.oeffnen({api,post,modell:()=>Z,werkzeug:w=>{$('bodenprofil').value='';werkzeugWahl(w)},hinweis:meldung,
+  zeigen:async zustand=>{Z=zustand;zeigen()}})
+ }catch(e){meldung(e.message,1)}};
 // Maßnahme für eine gezeichnete Fläche (rechteck, viereck oder polygon) je Werkzeug
 function flaecheSetzen(fl){
  if(werkzeug==='fassade')setze({typ:'fassadengruen',anteil:+$('gruenanteil').value/100,geschoss:$('gruengeschoss').value,...fl});

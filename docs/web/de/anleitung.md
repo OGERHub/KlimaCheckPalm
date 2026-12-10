@@ -333,6 +333,31 @@ Bäume weglassen“ ist gesetzt; die weggelassenen Bäume stehen im Fallbericht.
 
 ### Gebäude: Neubau, Abriss, Gebäude ändern
 
+Unter **Modellbau → Materialien, Profile und Gebäude** lassen sich die
+verfügbaren Definitionen durchsuchen und ihre Werte mit Herkunft prüfen.
+Angemeldete Admins können Materialien sowie Boden-, Wand-, Dach- und
+Oberflächenprofile kopieren und als eigene Revision speichern. Das Speichern
+ändert noch kein Modell.
+
+Für eine Änderung zuerst ein bearbeitbares Szenario öffnen. Im Editor den
+Eintrag wählen, Eigenschaften und Schichten bearbeiten, jede eigene Angabe
+mit ihrer Grundlage versehen und **Änderungen und PALM-Werte prüfen** wählen.
+Die Vorschau zeigt die Änderungen und die PALM-Übergabe; bei Gebäudealbedos
+auch den tatsächlich verwendeten Albedotyp. Fehlende Angaben bleiben sichtbar.
+Mit einer Begründung **Neue Revision speichern** wählen.
+
+**Diese Revision zuweisen** führt zur Flächenzeichnung oder Gebäudeauswahl.
+Ein Bodenprofil erhält den bestehenden Belag. Wand und Dach werden getrennt
+einer ausdrücklich ausgewählten zusammenhängenden Gebäudegruppe zugewiesen.
+Unter **Gebäude bearbeiten** lassen sich Höhe und Typ ändern; **Grundfläche
+zeichnen / erweitern** und **Gebäudefläche entfernen** öffnen die vorhandenen
+Zeichenwerkzeuge. Eine inzwischen geänderte Gebäudegruppe muss erneut
+ausgewählt werden. Rückgängig nimmt die letzte Szenariomaßnahme zurück.
+
+Spätere Bibliotheksänderungen aktualisieren keine vorhandenen Zuordnungen.
+Gespeicherte Revisionen und bereits gebaute Fälle behalten ihre Werte.
+Eine eingeschränkte Materialauswahl des Unterrichtszugangs gilt weiterhin.
+
 - **Neubau:** Form wählen, dann ein Rechteck ziehen oder den Grundriss als **Polygon** klicken
   (Ecken nacheinander, Doppelklick schließt, Esc verwirft). Dazu Höhe in m, Gebäudetyp und, wenn das
   Standortpaket eigene Materialsätze hat (z. B. Steinmühle, Liebig aus ENVI-met), Wand- und

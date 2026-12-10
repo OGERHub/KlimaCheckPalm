@@ -232,6 +232,19 @@ def parameterfelder(s: Standort, geb: np.ndarray) -> tuple[dict, dict]:
     typen = {"pavement_type": np.full((ny, nx), FILL_I1, np.int8), "vegetation_type": np.full((ny, nx), FILL_I1, np.int8),
              "water_type": np.full((ny, nx), FILL_I1, np.int8), "soil_type": np.full((ny, nx), FILL_I1, np.int8)}
     bericht = {"boden_saetze": 0, "gebaeude_saetze": 0, "albedo_abweichung_max": 0.0}
+    revisionen = []
+    for bereich, raster in (('boden', s.boden_code), ('boden', s.boden_profil_code),
+                            ('gebaeude', s.wand_code), ('gebaeude', s.dach_code)):
+        if raster is None:
+            continue
+        for code in np.unique(raster):
+            bibliothek = m.get(bereich, {}).get(str(int(code)), {}).get('bibliothek')
+            if bibliothek:
+                eintrag = dict(bibliothek, bereich=bereich, code=int(code))
+                if eintrag not in revisionen:
+                    revisionen.append(eintrag)
+    if revisionen:
+        bericht['materialrevisionen'] = revisionen
     for code, sz in m.get("boden", {}).items():
         sel = (s.boden_code == int(code)) & ~geb
         if not sel.any():
@@ -321,13 +334,15 @@ def parameterfelder(s: Standort, geb: np.ndarray) -> tuple[dict, dict]:
                             g["building_thickness"][ti, k][sel] = ts[k]
                         g["building_albedo_type"][ti][sel] = a_t
                         g["building_emissivity"][ti][sel] = em
-                    g["building_roughness_length"][st][sel] = sz["z0"]
+                    if sz.get('z0') is not None:
+                        g["building_roughness_length"][st][sel] = sz['z0']
                     if sz.get("transmissivitaet") is not None and not palm_fenster:
                         g["building_transmissivity"][st][sel] = sz["transmissivitaet"]
-                    g["building_fraction"][t][sel] = 1.0 - w
-                    g["building_fraction"][t + 3][sel] = w
-                    g["building_fraction"][t + 6][sel] = 0.0
-                    fenster[st][sel] = w
+                    if sz.get('fenster') is not None or not sz.get('fensteranteil_palm_vorgabe'):
+                        g["building_fraction"][t][sel] = 1.0 - w
+                        g["building_fraction"][t + 3][sel] = w
+                        g["building_fraction"][t + 6][sel] = 0.0
+                        fenster[st][sel] = w
         ersetzt, bericht["gruendach_unterbau"] = gruendach_unterbau(s, gs, geb)
         for c, (sel, e) in ersetzt.items():           # nur die thermischen Dachschichten (Index 2); Wandanteil ist 0
             for k, lg in enumerate(gs[e]["schichten"]):

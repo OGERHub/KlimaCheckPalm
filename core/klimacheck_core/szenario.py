@@ -206,7 +206,13 @@ def pruefe_massnahme(m: dict, katalog: dict, paket_boden: dict | None = None) ->
             if wasser:
                 raise Meldung("msg.scenario.soil_type_for_water", "Für eine Wasseroberfläche ist kein PALM-Bodentyp wählbar.")
     if typ == "belag":
-        if m.get("material") is not None or "boden_typ" not in m:
+        if m.get('boden_profil') is not None:
+            code = m['boden_profil']
+            if type(code) is not int or str(code) not in (paket_boden or {}):
+                raise ValueError('Unbekanntes Bodenprofil')
+            if 'boden_typ' in m or (paket_boden or {})[str(code)]['art'] != 'vegetation':
+                raise ValueError('Bodenprofil und Standardbodentyp sind getrennte Zuweisungen')
+        if m.get("material") is not None or not ({'boden_typ', 'boden_profil'} & m.keys()):
             _code(katalog, m.get("material"), paket_boden)
         _flaeche(m, BELAGSFORMEN)
     elif typ == "vegetation_zellen":
@@ -317,10 +323,15 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict, *, festgelegt=N
         for m in massnahmen
     ):
         raise ValueError("Vegetationsmaßnahmen benötigen eine neue aufgelöste LAD für dieses Szenario")
-    boden, herkunft = s.boden_code.copy(), s.herkunft.copy()
+    neue_materialien = any(m.get('materialbindungen') for m in massnahmen)
+    boden = s.boden_code.astype(np.int32) if neue_materialien else s.boden_code.copy()
+    herkunft = s.herkunft.copy()
     boden_typ = None if s.boden_typ is None else s.boden_typ.copy()
     profil_code = None if s.boden_profil_code is None else s.boden_profil_code.copy()
-    if profil_code is None and any(m.get('unterboden_beibehalten') and m.get('typ') == 'belag' for m in massnahmen):
+    if neue_materialien and profil_code is not None:
+        profil_code = profil_code.astype(np.int32)
+    if profil_code is None and any((m.get('unterboden_beibehalten') or m.get('boden_profil') is not None)
+                                   and m.get('typ') == 'belag' for m in massnahmen):
         profil_code = np.zeros_like(boden)
     if boden_typ is None and any(m.get("typ") in ("belag", "abriss") and "boden_typ" in m for m in massnahmen):
         boden_typ = np.zeros(s.form, dtype=np.int8)
@@ -337,10 +348,19 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict, *, festgelegt=N
     gf = {"hoehe": s.gebaeude_hoehe.copy(), "typ": None if s.gebaeude_typ is None else s.gebaeude_typ.copy(),
           "wand_code": None if s.wand_code is None else s.wand_code.copy(),
           "dach_code": None if s.dach_code is None else s.dach_code.copy()}
+    if neue_materialien:
+        for feld in ('wand_code', 'dach_code'):
+            if gf[feld] is not None:
+                gf[feld] = gf[feld].astype(np.int32)
     geb = gf["hoehe"] > 0
     X, Y = _zellmitten(s)
     bericht = []
     for i, m in enumerate(massnahmen):
+        if m.get('materialbindungen'):
+            from .materialprofile import einbinden
+            s = einbinden(s, m['materialbindungen'])
+            paket_boden = s.materialien.get('boden', {})
+            wasser.update(int(c) for c, v in paket_boden.items() if v['art'] == 'water')
         pruefe_massnahme(m, katalog, paket_boden)
         if m["typ"] == "belag":
             innen = _maske(m, X, Y)
@@ -358,6 +378,13 @@ def anwenden(s: Standort, massnahmen: list[dict], katalog: dict, *, festgelegt=N
                 herkunft[sel] = 1
                 if boden_typ is not None and code in wasser and not m.get('unterboden_beibehalten'):
                     boden_typ[sel] = 0
+            if m.get('boden_profil') is not None:
+                boden_sel = sel & ~np.isin(boden, list(wasser))
+                profil_code[boden_sel] = m['boden_profil']
+                if boden_typ is not None:
+                    boden_typ[boden_sel] = 0
+                if material is None:
+                    sel = boden_sel
             if "boden_typ" in m:
                 boden_sel = sel & ~np.isin(boden, list(wasser))
                 boden_typ[boden_sel] = m["boden_typ"]

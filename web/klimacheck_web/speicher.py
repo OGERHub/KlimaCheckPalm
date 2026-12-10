@@ -736,11 +736,21 @@ class Speicher:
         return dom_baum.vorschlag(self.paket_ordner(sid), kopf, szene, x, y, radius)
 
     def massnahme(self, sid: str, name: str, m: dict, *, dom_radius_m: float | None = None,
-                 baum_index: int | None = None, baum_vorher: dict | None = None) -> dict:
+                 baum_index: int | None = None, baum_vorher: dict | None = None,
+                 materialauswahl: dict | None = None, gebaeude_vorher: str | None = None) -> dict:
         if name == "ist":
             raise Meldung("msg.scenario.baseline_no_interventions", "Maßnahmen nur in einem Szenario, nicht im Ist-Zustand")
         with self._sperre:
             sz = self.szenario(sid, name)
+            if gebaeude_vorher is not None:
+                from .materialeditor import gebaeude
+                if m.get('typ') != 'gebaeude_aendern' or gebaeude(self, sid, name, m['x'], m['y'])['sha256'] != gebaeude_vorher:
+                    raise Meldung('msg.material_editor.conflict', 'Die Gebäudegruppe wurde inzwischen geändert. Neu auswählen.')
+            if materialauswahl:
+                from .materialeditor import Materialeditor
+                from . import profile
+                m = Materialeditor(self.k.daten).binden(self, sid, name, m, materialauswahl)
+                profile.massnahmen_pruefen(profile.AKTUELL.get(), [m])
             neu = list(sz["massnahmen"])
             if dom_radius_m is not None:
                 if m.get("typ") != "palm_baum":

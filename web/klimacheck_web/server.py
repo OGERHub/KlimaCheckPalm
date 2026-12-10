@@ -28,6 +28,7 @@ from starlette.concurrency import run_in_threadpool
 from . import benutzer, besuche, ergebnisse, lernpfade, lieferung, neuigkeiten, plan, profile, schnitte, sprachmodul, werkzeuge, wertelisten, zugang
 from . import zugaenge as za
 from . import beobachtungen, opendata, unterricht, vektorvorlagen
+from . import materialeditor
 from .batch import Batches
 from . import warteschlange as ws
 from .speicher import LEERPROJEKT_MAX_M, LEERPROJEKT_MIN_M, Speicher
@@ -819,6 +820,11 @@ def root():
 @app.get("/profile.js")
 def profil_script():
     return FileResponse(STATIC / "profile.js", media_type="text/javascript")
+
+
+@app.get('/materialeditor.js')
+def materialeditor_script():
+    return FileResponse(STATIC / 'materialeditor.js', media_type='text/javascript')
 
 
 @app.get("/benutzer.js")
@@ -1809,13 +1815,16 @@ class Massnahme(BaseModel):
     dom_radius_m: float | None = None
     baum_index: StrictInt | None = None
     baum_vorher: dict | None = None
+    materialauswahl: dict | None = None
+    gebaeude_vorher: str | None = None
 
 
 @app.post("/api/massnahme")
 def massnahme(q: Massnahme):
     def speichern():
         if q.dom_radius_m is None:
-            sp.massnahme(q.standort, q.szenario, q.massnahme, baum_index=q.baum_index, baum_vorher=q.baum_vorher)
+            sp.massnahme(q.standort, q.szenario, q.massnahme, baum_index=q.baum_index, baum_vorher=q.baum_vorher,
+                         materialauswahl=q.materialauswahl, gebaeude_vorher=q.gebaeude_vorher)
         else:
             p = profile.AKTUELL.get()
             if p is not None and p["unterricht"]["baumvorlagen"] is not None and not p["unterricht"].get("baumparameter_frei"):
@@ -2330,6 +2339,64 @@ def materialwerte():
     from klimacheck_core import materialbestand
     from klimacheck_core.standort import lade_katalog
     return materialbestand.oberflaechen(lade_katalog())
+
+
+@app.get('/api/materialien')
+def materialien_liste(request: Request, standort: str | None = None, szenario: str = 'ist'):
+    from klimacheck_core import materialprofile as mp
+    def lesen():
+        editor = materialeditor.Materialeditor(sp.k.daten)
+        return dict(eintraege=editor.liste(sp, standort, szenario),
+                    schreiben=bool(getattr(request.state, 'admin', False)),
+                    felder=mp.FELDER, bodentiefen=mp.bodentiefen())
+    return _fehler(lesen)
+
+
+@app.get('/api/materialien/eintrag')
+def materialien_eintrag(request: Request, id: str, revision: str | None = None,
+                       standort: str | None = None, szenario: str = 'ist'):
+    def lesen():
+        editor = materialeditor.Materialeditor(sp.k.daten)
+        d = editor.lesen(id, revision, sp, standort, szenario)
+        return dict(d, vorschau=editor.vorschau(d['stand']),
+                    verwendungen=editor.verwendungen(sp, id, standort, szenario,
+                        alle=bool(getattr(request.state, 'admin', False))),
+                    revisionen=[dict(revision=r['revision'], nummer=r['nummer'], zeit=r['zeit'], begruendung=r['begruendung'])
+                                for r in editor._revisionen() if r['id'] == id])
+    return _fehler(lesen)
+
+
+class MaterialEntwurf(BaseModel):
+    eintrag: dict
+    standort: str | None = None
+    szenario: str = 'ist'
+    elternrevision: str | None = None
+    begruendung: str = ''
+
+
+@app.post('/api/admin/materialien/vorschau')
+def materialien_vorschau(q: MaterialEntwurf):
+    def lesen():
+        editor = materialeditor.Materialeditor(sp.k.daten)
+        stand = editor.entwurf(q.eintrag, sp, q.standort, q.szenario)
+        return dict(stand=stand, vorschau=editor.vorschau(stand))
+    return _fehler(lesen)
+
+
+@app.post('/api/admin/materialien')
+def materialien_speichern(q: MaterialEntwurf):
+    def speichern():
+        editor = materialeditor.Materialeditor(sp.k.daten)
+        d = editor.speichern(q.eintrag, q.elternrevision, q.begruendung, sp, q.standort, q.szenario,
+                             autor=(profile.AKTEUR.get() or {}).get('kennung', ''))
+        sp.protokolliere('materialrevision', id=d['id'], revision=d['revision'])
+        return dict(d, vorschau=editor.vorschau(d['stand']))
+    return _fehler(speichern)
+
+
+@app.get('/api/materialien/gebaeude')
+def materialien_gebaeude(standort: str, szenario: str, x: float, y: float):
+    return _fehler(lambda: materialeditor.gebaeude(sp, standort, szenario, x, y))
 
 
 @app.get("/groessen/{name}")

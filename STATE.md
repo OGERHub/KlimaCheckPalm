@@ -1,5 +1,30 @@
 # STATE – Stand der Umsetzung
 
+## Material- und Profileditor (10.12.2026)
+
+Im Modellbau ist **Materialien, Profile und Gebäude** implementiert:
+gemeinsame Bibliothek, eigene unveränderliche Revisionen, Quellen je
+Eigenschaft, Materialreferenzen und Schichten, Vorschau und explizite
+Szenariozuweisung. Bodenprofile erhalten den Belag; Wand-/Dachprofile und
+Gebäudehöhe/-typ werden über die bestehenden Maßnahmen bearbeitet.
+Referenzierte Stoffrevisionen und zugewiesene Werte bleiben eingefroren.
+Bibliotheksschreiben benötigt Adminrechte; die bestehenden Projekt-,
+Szenario- und Unterrichtsrechte gelten für Zuweisungen weiter.
+Vertrag, Bedienung und Prüfkommandos: [Materialeditor](spec/materialeditor.md).
+
+Die Komponententests verwenden künstliche Standorte. Reguläre ASGI-Aufrufe
+liefen in dieser Arbeitsumgebung in ein Zeitlimit; die zusätzliche Prüfung
+mit synchronen Handlern im Testprozess ist getrennt ausgewiesen. Chrome
+scheitert hier beim Start mit `setsockopt: Operation not permitted`;
+die Browserabnahme bleibt offen. Kein produktiver Datenbestand wurde
+bearbeitet und kein Dienst umgestellt.
+
+Prüfstand 10.12.2026, Basiscommit `2069938` mit den uncommittierten
+Editoränderungen: 42 betroffene Kernprüfungen und 12 Editor-/API-Prüfungen
+bestanden; letztere mit `KC_TEST_OHNE_THREADS=1`. JavaScript-Syntax,
+DOM-Testdouble für Editorbedienung und bestehende Profil-UI-Prüfungen
+bestanden. Das ist keine Browserabnahme und kein PALM-Rechenlauf.
+
 ## Belagsauswahl im Modell (09.12.2026, Arbeitsstand)
 
 Die Webauswahl führt zusätzlich zum Systemkatalog sämtliche Bodensätze des

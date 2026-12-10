@@ -153,6 +153,12 @@ und `basis` über `site/projekt.sh` ([Ablage](ablage.md)).
 
 ## 5. Dokumentation
 
+Material- und Profileditor: Einstieg im Web über **Modellbau → Materialien,
+Profile und Gebäude**. Vertrag, Ablage und wiederholbare Prüfaufrufe stehen
+unter [Materialeditor](../spec/materialeditor.md#prüfung). API-Zusatzprüfung
+bei blockiertem Threadstart: `KC_TEST_OHNE_THREADS=1 PYTHONPATH=core:web:web/tests .venv/bin/python -m unittest discover -s web/tests -p test_materialeditor.py`.
+Der optionale Dialogtest läuft mit `node web/tests/test_materialeditor_ui.js --browser`.
+
 | Werkzeug | Zweck | Standardaufruf | Doku |
 | --- | --- | --- | --- |
 | `web/klimacheck_web/zugang.py` | Client-Server im lokalen Netz: Browser auf anderen Rechnern brauchen den Zugangsschlüssel `KC_ZUGANG` (Anmeldeseite `/anmelden`, Cookie, oder Kopf `X-KC-Zugang`); der Rechner selbst braucht keinen (Modul) | Server freigeben: `KC_HOST=0.0.0.0` in `~/.config/klimacheck/umgebung.sh`, dann `web/starten.sh`; Skript: `curl -H "X-KC-Zugang: $KC_ZUGANG" http://klimacheck-server:8008/api/health` | [Anleitung](web/de/anleitung.md), Abschnitt 1 |

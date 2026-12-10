@@ -1,0 +1,290 @@
+/* Materialbestand bearbeiten, Revisionen vergleichen und ausdrücklich zuweisen. */
+(function(root){
+ 'use strict';
+ const TYPEN=['material','bodenprofil','oberflaeche','wandprofil','dachprofil'];
+ const klonen=x=>JSON.parse(JSON.stringify(x));
+ const wirksameWerte=p=>{const d=klonen(p||{});delete d.bibliothek;delete d.herkunft;delete d.name;return d};
+ const text=(key,params={})=>root.KCSprache?.t('ui.material_editor.'+key,params,'ui.material_editor.'+key)??key;
+ const zahlenwert=x=>x===''?null:Number(x);
+ function differenz(a,b,pfad=''){
+  if(JSON.stringify(a)===JSON.stringify(b))return [];
+  if(a&&b&&typeof a==='object'&&typeof b==='object'&&!Array.isArray(a)&&!Array.isArray(b))
+   return [...new Set([...Object.keys(a),...Object.keys(b)])].flatMap(k=>differenz(a[k],b[k],pfad?pfad+'.'+k:k));
+  return [{pfad,vorher:a??null,nachher:b??null}];
+ }
+ const element=(tag,inhalt,klasse)=>{const e=document.createElement(tag);if(inhalt!=null)e.textContent=inhalt;if(klasse)e.className=klasse;return e};
+ let konfig,dialog,info,eintraege=[],aktuell=null,entwurf=null,geb=null,wartet=false,pending=null,kategorie='',dirty=false,kontext=null;
+ let form,auswahl,liste,filter,status,schichten,werte,zuordnungen,pruefung,verwendung,revisionen,begruendung,name,typ,neuanlegen,uiSprache;
+ const parameter=()=>new URLSearchParams({standort:kontext.standort,szenario:kontext.szenario});
+ const kontextGleich=()=>{const z=konfig.modell();return z?.standort===kontext?.standort&&z?.szenario===kontext?.szenario};
+ const nachricht=e=>{status.textContent=e.message||String(e);status.setAttribute('role','alert')};
+ const aktion=fn=>async()=>{try{await fn()}catch(e){nachricht(e)}};
+ function knopf(key,fn){const b=element('button',text(key));b.type='button';b.onclick=aktion(fn);return b}
+ function feld(label,input){const l=element('label');l.append(element('span',label),input);return l}
+ function selekt(optionen,wert){const s=element('select');for(const [v,t] of optionen)s.append(new Option(t,v));s.value=wert??'';return s}
+ function beschriftung(k){const n=text('property.'+k);return n==='ui.material_editor.property.'+k?k:n}
+ function daten(){return aktuell?.stand?.eintraege[aktuell.stand.wurzel]}
+ function schreibbar(){return info?.schreiben===true}
+ function revisionsRef(){return aktuell?{id:aktuell.id,revision:aktuell.revision}:null}
+ function baue(){
+  uiSprache=root.KCSprache?.sprache?.();
+  dialog=element('dialog');dialog.id='materialeditor';dialog.setAttribute('aria-labelledby','materialeditor-titel');
+  dialog.style.cssText='width:min(1240px,96vw);max-height:92vh;padding:1rem;border:1px solid #6c858b;border-radius:8px;overflow:auto';
+  const kopf=element('div',null,'row');const h=element('h2',text('title'));h.id='materialeditor-titel';h.style.flex='1';
+  kopf.append(h,knopf('close',()=>schliessen()));dialog.append(kopf);
+  dialog.append(element('p',text('scope'),'hint'));
+  const raster=element('div');raster.style.cssText='display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-start';dialog.append(raster);
+  const links=element('aside');links.style.cssText='flex:1 1 220px;min-width:200px';raster.append(links);
+  filter=element('input');filter.type='search';filter.oninput=listen;
+  auswahl=selekt([['',text('all')],...TYPEN.map(t=>[t,text('type.'+t)]),['gebaeude',text('buildings')]],'');
+  auswahl.onchange=()=>{kategorie=auswahl.value;listen();if(kategorie==='gebaeude')gebaeudeForm()};
+  links.append(feld(text('search'),filter),feld(text('category'),auswahl));
+  liste=element('select');liste.size=14;liste.style.cssText='width:100%;margin-top:.5rem';liste.setAttribute('aria-label',text('library'));
+  liste.onchange=aktion(async()=>{if(dirty&&!root.confirm(text('discard')))return;await laden(liste.value)});links.append(liste);
+  neuanlegen=knopf('new',()=>{if(!schreibbar())return;aktuell=null;begruendung.value='';entwurf={id:'entwurf',name:'',editor_typ:TYPEN.includes(kategorie)?kategorie:'material',kategorie:'material',eigenschaften:{},quellparameter:{},belege:[],schichten:[],zuordnungen:{}};dirty=true;anzeigen()});links.append(neuanlegen);
+  links.append(knopf('buildings',gebaeudeForm));
+  const rechts=element('section');rechts.style.cssText='flex:3 1 650px;min-width:0';raster.append(rechts);
+  status=element('p');status.setAttribute('role','status');rechts.append(status);
+  form=element('fieldset');form.style.minWidth='0';rechts.append(form);
+  name=element('input');name.type='text';name.required=true;
+  typ=selekt(TYPEN.map(t=>[t,text('type.'+t)]),'material');
+  typ.onchange=()=>{sammeln();anzeigen()};
+  form.append(feld(text('name'),name),feld(text('category'),typ));
+  revisionen=element('div');rechts.insertBefore(revisionen,form);
+  zuordnungen=element('div',null,'row');form.append(zuordnungen);
+  werte=element('div');form.append(element('h3',text('properties')),werte);
+  schichten=element('div');form.append(element('h3',text('layers')),schichten);
+  const actions=element('div',null,'row');
+  actions.append(knopf('preview',vorschau),knopf('copy',()=>{sammeln();entwurf.ursprung=entwurf.id;entwurf.kopiervorlage=revisionsRef();entwurf.id='entwurf';aktuell=null;dirty=true;anzeigen()}));form.append(actions);
+  begruendung=element('textarea');begruendung.rows=2;form.append(feld(text('reason'),begruendung));
+  form.append(knopf('save',speichern));
+  form.oninput=()=>{dirty=true;pruefung.replaceChildren(element('p',text('preview_required'),'hint'))};
+  pruefung=element('section');rechts.append(pruefung);
+  verwendung=element('section');rechts.append(verwendung);
+  dialog.addEventListener('cancel',e=>{e.preventDefault();schliessen()});
+  document.body.append(dialog);
+ }
+ function schliessen(){if(dirty&&!root.confirm(text('discard')))return;dialog.close();dirty=false}
+ function listen(){
+  liste.replaceChildren();const suchen=filter.value.toLocaleLowerCase();
+  for(const r of eintraege)if((!kategorie||r.typ===kategorie)&&(r.name+' '+r.id).toLocaleLowerCase().includes(suchen))
+   liste.append(new Option(r.name+(r.eigen?' · '+text('own'):''),r.id));
+  if(aktuell)liste.value=aktuell.id;
+ }
+ async function laden(id,revision){
+  const p=parameter();p.set('id',id);if(revision)p.set('revision',revision);
+  aktuell=await konfig.api('/api/materialien/eintrag?'+p);entwurf=klonen(daten());entwurf.editor_typ ||= eintraege.find(r=>r.id===id)?.typ||'material';dirty=false;begruendung.value='';anzeigen();
+ }
+ function eigenschaftsfelder(obj,ort,felder){
+  const t=element('table');t.style.width='100%';
+  const h=element('tr');for(const k of ['property','value','unit','source'])h.append(element('th',text(k)));t.append(h);
+  for(const [paket,[eig,einheit]] of Object.entries(info.felder)){
+   if(!felder.includes(paket))continue;
+   const e=obj[eig]||{},tr=element('tr');tr.dataset.eigenschaft=eig;
+   tr.append(element('td',beschriftung(eig)));
+   const v=element('input');v.type='number';v.step='any';v.value=typeof e.wert==='number'?e.wert:'';v.dataset.wert='1';v.style.width='8em';
+   const u=element('input');u.value=e.einheit||einheit;u.dataset.einheit='1';u.style.width='8em';u.readOnly=true;
+   const q=element('input');q.type='text';q.dataset.quelle='1';q.value=(e.belege||[]).map(b=>b.quelle).join(' | ');q.style.width='100%';
+   for(const input of [v,u,q]){const td=element('td');td.append(input);tr.append(td)}t.append(tr);
+  }
+  ort.append(t);
+ }
+ function eigenschaftenLesen(ort,vorher){
+  const props=klonen(vorher||{});
+  for(const tr of ort.querySelectorAll('tr[data-eigenschaft]')){
+   const k=tr.dataset.eigenschaft,v=zahlenwert(tr.querySelector('[data-wert]').value),u=tr.querySelector('[data-einheit]').value,q=tr.querySelector('[data-quelle]').value.trim();
+   if(v===null&&!Object.hasOwn(props,k))continue;
+   const alt=props[k]||{};
+   props[k]={...alt,wert:v,einheit:u,literaturpruefung:'in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft',
+    status:v!==alt.wert?'eigene_Angabe':(alt.status||'eigene_Angabe'),
+    belege:q===(alt.belege||[]).map(b=>b.quelle).join(' | ')?alt.belege:[{quelle:q,zeile:1}]};
+  }
+  return props;
+ }
+ function sammeln(){
+  if(!entwurf)return;
+  entwurf.name=name.value.trim();entwurf.editor_typ=typ.value;
+  entwurf.kategorie=typ.value==='material'?'material':typ.value==='bodenprofil'?'boden':'aufbau';
+  entwurf.eigenschaften=eigenschaftenLesen(werte,entwurf.eigenschaften);
+  entwurf.zuordnungen ||= {};
+  for(const e of zuordnungen.querySelectorAll('[data-zuordnung]')){
+   const k=e.dataset.zuordnung;if(e.value==='')delete entwurf.zuordnungen[k];else entwurf.zuordnungen[k]=k==='art'?e.value:Number(e.value);
+  }
+  const boden=zuordnungen.querySelector('[data-bodenref]');
+  if(boden){entwurf.referenzen ||= {};if(boden.value)entwurf.referenzen.bodenprofil=boden.value;else delete entwurf.referenzen.bodenprofil}
+  const fv=zuordnungen.querySelector('[data-fenster-vorgabe]');
+  if(fv){entwurf.paket_zusatz ||= {};entwurf.paket_zusatz.fenster_palm_vorgabe=fv.checked}
+  const fenster=zuordnungen.querySelector('[data-fensterref]');
+  if(fenster){entwurf.referenzen ||= {};if(fenster.value)entwurf.referenzen.fensterprofil=fenster.value;else delete entwurf.referenzen.fensterprofil}
+  let oben=0;
+  for(const row of schichten.querySelectorAll('[data-schicht]')){
+   const i=Number(row.dataset.schicht),s=entwurf.schichten[i];
+   s.index=i;s.oben_m=oben;s.dicke_m=zahlenwert(row.querySelector('[data-dicke]').value);oben+=s.dicke_m||0;
+   s.material_ref=row.querySelector('[data-material]').value||null;
+   const quelle=row.querySelector('[data-schichtquelle]').value.trim();
+   if(quelle!==(s.belege||[]).map(b=>b.quelle).join(' | '))s.belege=[{quelle,zeile:1}];
+   if(!s.material_ref)s.eigenschaften=eigenschaftenLesen(row,s.eigenschaften);
+   else delete s.eigenschaften;
+  }
+ }
+ function anzeigen(){
+  form.hidden=false;form.disabled=!schreibbar();pruefung.replaceChildren();verwendung.replaceChildren();
+  name.value=entwurf.name;typ.value=entwurf.editor_typ;status.textContent=schreibbar()?text('editing_note'):text('read_only');
+  revisionen.replaceChildren();
+  if(aktuell){
+   revisionen.append(element('p',text('revision')+': '+aktuell.revision,'hint'));
+   if(aktuell.revisionen?.length){const s=selekt(aktuell.revisionen.map(r=>[r.revision,r.nummer+' · '+r.zeit+' · '+r.begruendung]),aktuell.revision);
+    s.onchange=aktion(()=>laden(aktuell.id,s.value));revisionen.append(feld(text('history'),s));s.disabled=false}
+  }
+  zuordnungen.replaceChildren();
+  if(['oberflaeche','bodenprofil'].includes(entwurf.editor_typ)){
+   const art=selekt([['',text('choose')],['pavement',text('pavement')],['vegetation',text('vegetation')],['water',text('water')]],entwurf.zuordnungen?.art);
+   art.dataset.zuordnung='art';zuordnungen.append(feld(text('surface_kind'),art));
+   for(const k of ['pavement_type','vegetation_type','water_type','soil_type']){const i=element('input');i.type='number';i.min='1';i.step='1';i.value=entwurf.zuordnungen?.[k]??'';i.dataset.zuordnung=k;i.style.width='5em';zuordnungen.append(feld(text(k),i))}
+  }
+  if(entwurf.editor_typ==='oberflaeche'){
+   const refs=selekt([['',text('choose')],...eintraege.filter(e=>e.typ==='bodenprofil').map(e=>[e.id+(e.revision?'@'+e.revision:''),e.name])],entwurf.referenzen?.bodenprofil);
+   refs.dataset.bodenref='1';refs.onchange=()=>{sammeln();if(refs.value){delete entwurf.referenzen.aufbau;entwurf.schichten=[]}dirty=true;anzeigen()};
+   zuordnungen.append(feld(text('soil_profile_ref'),refs));
+  }
+  if(['wandprofil','dachprofil'].includes(entwurf.editor_typ)){
+   const f=element('input');f.type='checkbox';f.checked=!!entwurf.paket_zusatz?.fenster_palm_vorgabe;f.dataset.fensterVorgabe='1';
+   zuordnungen.append(feld(text('palm_windows'),f));
+   const refs=selekt([['',text('window_like_wall')],...eintraege.filter(e=>e.typ==='wandprofil'&&e.id!==entwurf.id).map(e=>[e.id+(e.revision?'@'+e.revision:''),e.name])],entwurf.referenzen?.fensterprofil);
+   refs.dataset.fensterref='1';refs.onchange=()=>{sammeln();if(refs.value)entwurf.paket_zusatz.fenster_palm_vorgabe=false;dirty=true;anzeigen()};
+   zuordnungen.append(feld(text('window_profile'),refs));
+  }
+  const fs=entwurf.editor_typ==='material'?['lambda','rho_c','albedo','emissivity','z0']:
+   ['wandprofil','dachprofil'].includes(entwurf.editor_typ)?['albedo','emissivity','z0','fenster','transmissivitaet']:
+   entwurf.editor_typ==='bodenprofil'?Object.keys(info.felder).slice(8):['albedo','emissivity','z0','lai'];
+  werte.replaceChildren();eigenschaftsfelder(entwurf.eigenschaften,werte,fs);
+  const unbekannt=Object.entries(entwurf.eigenschaften).filter(([k])=>!fs.some(p=>info.felder[p][0]===k));
+  if(unbekannt.length){const d=element('details');d.append(element('summary',text('other_values')),element('pre',JSON.stringify(Object.fromEntries(unbekannt),null,2)));werte.append(d)}
+  schichten.replaceChildren();entwurf.schichten ||= [];
+  const grafik=element('div');grafik.setAttribute('role','img');grafik.setAttribute('aria-label',text('layer_graph'));grafik.style.cssText='display:flex;flex-direction:column;max-width:500px;margin:.5rem 0';
+  entwurf.schichten.forEach((s,i)=>{const g=element('div',(i+1)+' · '+(s.dicke_m??'?')+' m · '+(eintraege.find(e=>e.id===s.material_ref)?.name||text('inline')));g.style.cssText='padding:5px;border:1px solid #789;background:'+(i%2?'#e1ecea':'#f0f3f5');grafik.append(g)});
+  schichten.append(grafik);
+  entwurf.schichten.forEach((s,i)=>{
+   const row=element('fieldset');row.dataset.schicht=i;row.style.minWidth='0';row.append(element('legend',text('layer',{number:i+1})));
+   const d=element('input');d.type='number';d.min='0';d.step='any';d.value=s.dicke_m??'';d.dataset.dicke='1';d.style.width='7em';
+   const optionen=[['',text('inline')],...eintraege.filter(e=>e.typ==='material'||e.id.startsWith('palm:soil_pars:')).map(e=>[e.id+(e.revision?'@'+e.revision:''),e.name])];
+   if(s.material_ref&&!optionen.some(([v])=>v===s.material_ref))optionen.push([s.material_ref,s.material_ref]);
+   const m=selekt(optionen,s.material_ref);m.dataset.material='1';m.onchange=()=>{sammeln();dirty=true;anzeigen()};
+   row.append(feld(text('thickness'),d),feld(text('material'),m));
+   const quelle=element('input');quelle.type='text';quelle.dataset.schichtquelle='1';quelle.value=(s.belege||[]).map(b=>b.quelle).join(' | ');row.append(feld(text('source'),quelle));
+   if(!s.material_ref){const art=selekt([['pavement',text('thermal_layer')],['soil',text('soil_layer')]],s.art||'pavement');
+    art.onchange=()=>{sammeln();s.art=art.value;dirty=true;anzeigen()};row.append(feld(text('layer_kind'),art));
+    eigenschaftsfelder(s.eigenschaften||{},row,s.art==='soil'?Object.keys(info.felder).slice(8):['lambda','rho_c']);
+   }else row.append(knopf('inline_copy',async()=>{
+    sammeln();let e=aktuell?.stand.eintraege[s.material_ref];
+    if(!e){const p=parameter(),[id,revision]=s.material_ref.split('@');p.set('id',id);if(revision)p.set('revision',revision);const a=await konfig.api('/api/materialien/eintrag?'+p);e=a.stand.eintraege[a.stand.wurzel]}
+    s.eigenschaften=klonen(e.eigenschaften);s.art=Object.hasOwn(s.eigenschaften,'vg_alpha')?'soil':'pavement';s.material_ref=null;dirty=true;anzeigen();
+   }));
+   for(const [key,delta] of [['up',-1],['down',1]])row.append(knopf(key,()=>{sammeln();const j=i+delta;if(j<0||j>=entwurf.schichten.length)return;[entwurf.schichten[i],entwurf.schichten[j]]=[entwurf.schichten[j],entwurf.schichten[i]];dirty=true;anzeigen()}));
+   row.append(knopf('remove',()=>{sammeln();entwurf.schichten.splice(i,1);dirty=true;anzeigen()}));schichten.append(row);
+  });
+  if(entwurf.editor_typ!=='material')schichten.append(knopf('add_layer',()=>{sammeln();const i=entwurf.schichten.length;
+   entwurf.schichten.push({index:i,oben_m:0,dicke_m:['oberflaeche','bodenprofil'].includes(entwurf.editor_typ)?info.bodentiefen[i]?.[1]??null:null,material_ref:null,eigenschaften:{},belege:[]});dirty=true;anzeigen()}));
+  if(aktuell){zeigVorschau(aktuell.vorschau);verwendung.append(element('h3',text('uses')));
+   for(const v of aktuell.verwendungen||[])verwendung.append(element('p',v.fehler?`${v.standort} / ${v.szenario}: ${v.fehler}`:`${v.standort} / ${v.szenario} · ${text('role.'+v.rolle)} · ${v.zellen} ${text('cells')}`));
+   if(!aktuell.verwendungen?.length)verwendung.append(element('p',text('no_uses')));
+  }
+ }
+ function zeigVorschau(p,vorher){
+  pruefung.replaceChildren(element('h3',text('effective')));
+  pruefung.append(element('p',p.bereich==='material'?text('material_ready'):p.zuweisbar?text('ready'):text('draft')));
+  if(p.befunde?.length)pruefung.append(element('p',p.befunde.map(b=>befundText(b)).join('\n')));
+  for(const a of p.albedotypen||[])pruefung.append(element('p',text('albedo_mapping',a)));
+  if(p.definition){
+   const t=element('table');
+   for(const [k,v] of Object.entries(p.definition))if(typeof v!=='object'){
+    const r=element('tr');r.append(element('th',info.felder[k]?beschriftung(info.felder[k][0]):text('definition.'+k)),element('td',String(v)));t.append(r)}
+   pruefung.append(t);
+   (p.definition.schichten||[]).forEach((s,i)=>{const a=element('p',text('layer',{number:i+1})+': '+Object.entries(s).map(([k,v])=>
+    (info.felder[k]?beschriftung(info.felder[k][0]):k==='lambda_h'?beschriftung('waermeleitfaehigkeit'):text('definition.'+k))+' = '+v).join(' · '));pruefung.append(a)});
+   const d=element('details'),pre=element('pre',JSON.stringify(p.definition,null,2));pre.style.cssText='white-space:pre-wrap;max-height:320px;overflow:auto';d.append(element('summary',text('raw_values')),pre);pruefung.append(d);
+  }
+  if(vorher){const d=differenz(wirksameWerte(vorher.definition),wirksameWerte(p.definition));pruefung.append(element('h4',text('changes')));
+   for(const z of d)pruefung.append(element('p',z.pfad+': '+JSON.stringify(z.vorher)+' → '+JSON.stringify(z.nachher)));
+   if(!d.length)pruefung.append(element('p',text('unchanged')));
+  }
+  if(p.zuweisbar&&aktuell&&!dirty){const b=knopf('assign',zuweisen);b.disabled=!konfig.modell()?.szenario_bearbeitbar;pruefung.append(b)}
+ }
+ function befundText(code){const key=code.split(':')[0];return text('issue.'+key)+': '+code.split(':').slice(1).map(beschriftung).join(' · ')}
+ async function vorschau(){
+  sammeln();if(!schreibbar())return;
+  const a=await konfig.post('/api/admin/materialien/vorschau',{eintrag:entwurf,...kontext});zeigVorschau(a.vorschau,aktuell?.vorschau);
+ }
+ async function speichern(){
+  if(!schreibbar())return;sammeln();if(!kontextGleich())throw Error(text('context_changed'));
+  const a=await konfig.post('/api/admin/materialien/vorschau',{eintrag:entwurf,...kontext});zeigVorschau(a.vorschau,aktuell?.vorschau);
+  if(!begruendung.value.trim())throw Error(text('reason_required'));
+  if(!root.confirm(text('confirm_save')))return;
+  const q={eintrag:entwurf,elternrevision:aktuell?.id===entwurf.id?aktuell.revision:null,begruendung:begruendung.value,...kontext};
+  const d=await konfig.post('/api/admin/materialien',q);dirty=false;begruendung.value='';
+  info=await konfig.api('/api/materialien?'+parameter());eintraege=info.eintraege;listen();await laden(d.id);status.textContent=text('saved');
+ }
+ function zuweisen(){
+  if(!kontextGleich())throw Error(text('context_changed'));
+  const z=konfig.modell();if(!z.szenario_bearbeitbar)throw Error(text('scenario_required'));
+  const art=entwurf.editor_typ,rolle=art==='bodenprofil'?'bodenprofil':art==='wandprofil'?'wand':art==='dachprofil'?'dach':'material';
+  pending={rolle,ref:revisionsRef(),kontext:{...kontext}};
+  if(rolle==='wand'||rolle==='dach'){
+  if(geb){dirty=false;gebaeudeForm();return}
+   wartet=true;dirty=false;dialog.close();konfig.hinweis(text('click_building'));return;
+  }
+  dirty=false;dialog.close();konfig.werkzeug(rolle==='bodenprofil'?'bodenprofil':'rechteck');konfig.hinweis(text('draw_assignment'));
+ }
+ function gebaeudeForm(){
+  form.hidden=true;pruefung.replaceChildren();verwendung.replaceChildren();status.textContent=text('building_scope');
+  pruefung.append(knopf('pick_building',()=>{wartet=true;dialog.close();konfig.hinweis(text('click_building'))}));
+  pruefung.append(knopf('draw_building',()=>{dialog.close();konfig.werkzeug('neubau')}),knopf('demolish',()=>{dialog.close();konfig.werkzeug('abriss')}));
+  if(!geb)return;
+  pruefung.append(element('p',text('building_selected',{cells:geb.zellen,area:geb.flaeche_m2})));
+  const felder={};for(const k of ['hoehe','gebaeudetyp','wand','dach']){
+   const i=element('input');i.type='number';i.step=k==='hoehe'?'any':'1';i.value=geb.werte[k].length===1?geb.werte[k][0]:'';i.placeholder=text('mixed');
+   if(k==='wand'||k==='dach')i.readOnly=true;felder[k]=i;pruefung.append(feld(text('building.'+k),i));
+  }
+  if(pending&&['wand','dach'].includes(pending.rolle))pruefung.append(element('p',text('selected_profile')+': '+pending.ref.id));
+  pruefung.append(element('p',text('window_note'),'hint'));
+  const b=knopf('apply_building',async()=>{
+   if(!kontextGleich())throw Error(text('context_changed'));
+   const m={typ:'gebaeude_aendern',x:geb.x,y:geb.y};
+   for(const k of ['hoehe','gebaeudetyp'])if(felder[k].value!=='')m[k]=Number(felder[k].value);
+   const materialauswahl=pending?{[pending.rolle]:pending.ref}:null;
+   if(!root.confirm(text('confirm_assignment',{cells:geb.zellen})))return;
+   const a=await konfig.post('/api/massnahme',{...kontext,massnahme:m,materialauswahl,gebaeude_vorher:geb.sha256});
+   pending=null;await konfig.zeigen(a);dialog.close();konfig.hinweis(text('assigned'));
+  });b.disabled=!konfig.modell()?.szenario_bearbeitbar;pruefung.append(b);
+ }
+ async function oeffnen(c){
+  if(dirty&&!root.confirm(text('discard')))return;dirty=false;
+  konfig=c;const z=c.modell();kontext={standort:z.standort,szenario:z.szenario};geb=null;pending=null;wartet=false;
+  if(dialog&&uiSprache!==root.KCSprache?.sprache?.()){dialog.remove();dialog=null}
+  if(!dialog)baue();
+  info=await konfig.api('/api/materialien?'+parameter());eintraege=info.eintraege;listen();
+  neuanlegen.disabled=!schreibbar();
+  form.hidden=true;pruefung.replaceChildren();status.textContent=text('choose_entry');dialog.showModal();
+ }
+ async function kartenklick(q){
+  if(!wartet)return false;wartet=false;
+  try{if(!kontextGleich())throw Error(text('context_changed'));
+   const p=parameter();p.set('x',q.x);p.set('y',q.y);geb=await konfig.api('/api/materialien/gebaeude?'+p);
+   gebaeudeForm();dialog.showModal();
+  }catch(e){konfig.hinweis(e.message,true)}return true;
+ }
+ function vorbereiten(m){
+  if(!pending)return {};
+  if(!kontextGleich()){pending=null;throw Error(text('context_changed'))}
+  const passend=pending.rolle==='material'?['belag','abriss'].includes(m.typ):pending.rolle==='bodenprofil'?m.typ==='belag':['gebaeude','gebaeude_aendern'].includes(m.typ);
+  if(!passend)return {};
+  if(pending.rolle==='bodenprofil'){delete m.material;delete m.boden_typ;delete m.unterboden_beibehalten;m.boden_profil=0}
+  if(pending.rolle==='material')delete m.unterboden_beibehalten;
+  return {materialauswahl:{[pending.rolle]:pending.ref}};
+ }
+ const API={oeffnen,kartenklick,vorbereiten,wartet:()=>wartet,
+  bodenprofilBereit:()=>pending?.rolle==='bodenprofil'&&kontextGleich(),
+  angewendet(){pending=null},differenz,zahlenwert};
+ root.KCMaterialeditor=API;
+ if(typeof module!=='undefined')module.exports=API;
+})(globalThis);

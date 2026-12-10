@@ -1,8 +1,8 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 1029c6f2d289621a99e1526cbebad3fee222f146912178dcf7fa19d2331c4175 -->
+<!-- source-sha256: baf215f72926fdbc54ce3636053b2758f1cccfdc2e350ab2f93bf18e4127fb0c -->
 
-English edition of the [German manual](../de/anleitung.md) updated 7 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
+English edition of the [German manual](../de/anleitung.md) updated 10 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
 The [LES daily cycle method](../../palm/methode-les-tagesgang.md) explains the scientific basis of the LES setup.
 
@@ -319,6 +319,28 @@ dashed orange outlines. Building a case requires complete trees or the **Skip tr
 option. The case report lists the omitted trees.
 
 ### Buildings: add, demolish and edit
+
+Open **Model building → Materials, profiles and buildings** to search the
+available definitions and inspect their values and sources. Signed-in admins
+can copy materials and soil, wall, roof and surface profiles and save custom
+revisions. Saving a library revision does not change a model.
+
+Open an editable scenario first. Select an entry, edit its properties and
+layers, provide a source for custom values and choose **Review changes and
+PALM values**. The preview shows the changes and the PALM input; building
+albedos also show the actual albedo type used. Missing values remain visible.
+Provide a reason and select **Save new revision**.
+
+**Assign this revision** activates area drawing or building selection. A soil
+profile retains the existing surface. Wall and roof profiles are assigned
+separately to an explicitly selected connected building group. **Edit
+buildings** offers height and type changes; **Draw / extend footprint** and
+**Remove building area** open the existing drawing tools. Select the group
+again if it changed after selection. Undo reverses the last intervention.
+
+Later library edits do not update existing assignments. Saved revisions and
+previously built cases retain their values. Teaching-profile restrictions
+on available materials still apply.
 
 - **Add building.** Select a shape, then drag a rectangle or click the corners of a **polygon**.
   Double-click to close the polygon or press Esc to discard it. Set the height in metres and select
