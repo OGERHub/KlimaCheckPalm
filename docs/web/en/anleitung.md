@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 235fdb3c4bcceedaa47a19d86d627a08b84539944ba83953da928a958ae304bd -->
+<!-- source-sha256: 36982d6afa0d7773c6bfc2af0bd994337de99b069b8977057e6148f00b50e7aa -->
 
 English edition of the [German manual](../de/anleitung.md) updated 11 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -322,23 +322,35 @@ option. The case report lists the omitted trees.
 
 Open **Model building → Materials, profiles and buildings** to search the
 available definitions and inspect their values and sources. Signed-in admins
-can copy materials and soil, wall, roof and surface profiles and save custom
-revisions. Saving a library revision does not change a model.
+can adapt materials and soil, wall, roof and surface profiles or copy them as new materials.
+Saving a working copy does not change a model.
+
+Under **Library**, choose **Current materials**, read-only **System templates**, or
+**Custom materials and overrides**. A custom override takes precedence over its template.
+The name and **Based on: …** show this relationship. **Your changes from the template**
+compares values; it is not an error message. Names may be identical; stable IDs distinguish
+the entries internally. **Create / edit custom override** opens an editable copy.
+**Copy as a new material** creates an independent entry instead.
+The original database remains read-only in the editor, including for admins. Corrections
+to system templates require separate administrator maintenance with a reason and source
+evidence; a user report does not automatically change the template.
 
 Open an editable scenario first. Select an entry, edit its properties and
 layers, provide a source for custom values and choose **Review changes and
 PALM values**. The preview shows the changes and the PALM input; building
 albedos also show the actual albedo type used. Missing values remain visible.
-Provide a reason and select **Save new revision**.
+Provide a reason and select **Save working copy**. This replaces the current working copy
+without creating a hash revision for every edit. Material hashes belong to the frozen simulation
+case. **Restore system template** removes the override; previously assigned snapshots retain their values.
 
-**Assign this revision** activates area drawing or building selection. A soil
+**Assign this copy** activates area drawing or building selection. A soil
 profile retains the existing surface. Wall and roof profiles are assigned
 separately to an explicitly selected connected building group. **Edit
 buildings** offers height and type changes; **Draw / extend footprint** and
 **Remove building area** open the existing drawing tools. Select the group
 again if it changed after selection. Undo reverses the last intervention.
 
-Later library edits do not update existing assignments. Saved revisions and
+Later library edits do not update existing assignments. Previously assigned snapshots, old hash revisions and
 previously built cases retain their values. Teaching-profile restrictions
 on available materials still apply.
 

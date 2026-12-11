@@ -1,17 +1,29 @@
 # Material- und Profileditor
 
-Auftrag und Freigabe: 10.12.2026, siehe `DECISIONS.md`.
+Auftrag und Freigabe: 10.12.2026, ergänzt um System-/Nutzertrennung und Arbeitsfassungen
+am 11.12.2026, siehe `DECISIONS.md`.
 
-Der Editor im Modellbau verwendet den gemeinsamen Materialbestand. Eigene
-Revisionen liegen unter `KC_DATEN/gemeinsam/materialien/`. Einträge behalten
+Der Editor im Modellbau verwendet den gemeinsamen Materialbestand. Die Systembasis
+kommt aus der ausgelieferten Materialdatenbank, dem Belagkatalog und dem unveränderten
+Standortpaket. Nutzerfassungen liegen unter `KC_DATEN/gemeinsam/materialien/`. Einträge behalten
 das Datenmodell der Materialdatenbank: Eigenschaften mit Wert, Einheit,
 Status und Herkunft, Schichten mit Materialreferenzen. Systemeinträge sind
-Vorlagen; ihre Bearbeitung erzeugt eine eigene Definition.
+Vorlagen. Ihre Bearbeitung speichert eine Nutzerfassung unter derselben stabilen ID;
+diese gewinnt vollständig vor der Systemdefinition. Namen sind keine Referenzen.
+Eine ausdrücklich neue Kopie erhält eine eigene `eigen:<UUID>`-ID.
 
-Speichern einer Bibliotheksrevision verändert keine Modellzuweisung. Die
+Die Originaldatenbank bleibt auch für Admins im Webeditor schreibgeschützt. Systemkorrekturen
+sind eine gesonderte Adminpflege im versionierten Bestand, mit Begründung und Quellenbeleg
+oder dokumentiertem Fehler. Nutzer können einen Korrekturhinweis melden; er verändert keine
+Systemwerte automatisch. Dieser Eingriff ergänzt kein Ticketsystem.
+
+Speichern einer Nutzerfassung verändert keine Modellzuweisung. Die
 Übernahme erfolgt ausdrücklich in einem bearbeitbaren Szenario. Jede
-Zuweisung bindet einen unveränderlichen vollständigen Definitionsstand
-einschließlich referenzierter Materialien und dessen SHA-256. Der Kern
+Zuweisung hält den vollständigen gewählten Definitionsstand einschließlich
+referenzierter Materialien im Szenario fest. Neue Arbeitsstände werden dort ohne
+Material-Revisionshash gespeichert. Beim Auflösen für Vorschau und Fallbau prüft der Kern
+die Definition und bildet eine Prüfsumme; dauerhaft gehört sie zum eingefrorenen
+Simulationsfall, nicht zu jedem Bearbeitungsschritt der Bibliothek. Der Kern
 übersetzt diesen Stand in Paket-Materialsätze; Web und CLI verwenden
 denselben Weg. Das Standortpaket wird nicht überschrieben.
 
@@ -30,21 +42,33 @@ gezeichnet. Die Importbasis und bereits gebaute Fälle bleiben unverändert.
 
 **Modellbau → Materialien, Profile und Gebäude** öffnet die gemeinsame
 Bibliothek. Lesen ist mit dem bestehenden Projektzugang möglich; eigene
-Bibliotheksrevisionen speichern nur angemeldete Admins. Eine eingeschränkte
+Nutzerfassungen speichern nur angemeldete Admins. Eine eingeschränkte
 Materialauswahl eines Unterrichtsprofils wird durch Bibliothekszuweisungen
 nicht erweitert. Die Zuweisung benötigt ein bearbeitbares Szenario und das
 jeweilige Werkzeugrecht. `ist` bleibt geschützt.
 
-Links stehen Suche und Bereiche. Rechts werden Name, Eigenschaften mit
+Links stehen Suche, Bereiche und die Ansichten **Aktuelle Materialien**, **Systemvorlagen**
+und **Eigene Materialien und Anpassungen**. Systemvorlagen sind schreibgeschützt.
+**Eigene Anpassung erstellen / bearbeiten** öffnet die wirksame Fassung.
+Der Eintrag nennt **Systemvorlage**, **Eigene Anpassung** oder **Eigenes Material**;
+**Grundlage: …** und **Deine Änderungen gegenüber der Vorlage** erklären geänderte Werte,
+ohne sie als Fehler zu markieren. Die ID steht in den technischen Details; gleichnamige
+Einträge unterschiedlicher ID erhalten einen Zusatz in der Liste.
+Rechts werden Name, Eigenschaften mit
 SI-Einheit und Herkunft sowie die Schichten bearbeitet. Eine Schicht kann
 ein Bibliotheksmaterial referenzieren oder ausdrücklich kopierte eigene
-Werte enthalten. Eigene Materialreferenzen enthalten die ausgewählte
-Revision (`id@sha256`). Die Vorschau stellt alte und neue wirksame Werte
+Werte enthalten. Neue Bibliotheksreferenzen verwenden stabile IDs und lösen die aktuelle
+Nutzerfassung auf. Alte explizite Hashreferenzen (`id@sha256`) bleiben lesbar.
+Die Vorschau stellt alte und neue wirksame Werte
 gegenüber. Gebäudealbedos werden zusätzlich mit dem vom vorhandenen Adapter
 gewählten PALM-Albedotyp und dem tatsächlich übergebenen Albedowert angezeigt.
 
-Speichern verlangt eine Begründung und erzeugt eine neue Revision. Erst
-**Diese Revision zuweisen** aktiviert eine Flächenzeichnung oder die
+Speichern verlangt eine Begründung und ersetzt die aktuelle Arbeitsfassung.
+Ein Bearbeitungszähler schützt gegen veraltete Browserstände; es entsteht keine
+Hashhistorie je Speichervorgang. **Auf Systemvorlage zurücksetzen** deaktiviert die
+Anpassung; der Zähler wird weitergeführt, damit veraltete Browser sie nicht wiederherstellen.
+Bereits zugewiesene Materialstände bleiben erhalten. Erst
+**Diese Fassung zuweisen** aktiviert eine Flächenzeichnung oder die
 Auswahl einer zusammenhängenden Gebäudegruppe. Die Fläche und der Umfang
 der Gebäudegruppe werden angezeigt. Eine zwischenzeitlich geänderte
 Gebäudegruppe wird beim Schreiben abgewiesen. Die Rückgängig-Funktion des
@@ -63,16 +87,19 @@ Paketsätze ohne dieses Merkmal gilt weiterhin das bisherige Verhalten.
 ## Ablage und gemeinsamer Rechenweg
 
 `core/klimacheck_core/materialprofile.py` übersetzt das Datenmodell des
-gemeinsamen Materialbestands. Der Revisionsspeicher in
+gemeinsamen Materialbestands. Der Nutzerspeicher in
 `web/klimacheck_web/materialeditor.py` ergänzt die ausgelieferten Definitionen
-um eigene Einträge desselben Modells. Er schreibt unveränderliche JSON-Dateien
-unter `gemeinsam/materialien/<Hash der Kennung>/<Revisionshash>.json`.
-Schreibvorgänge sind gesperrt und atomar; eine veraltete Elternrevision wird
-abgewiesen. Frühere Revisionen bleiben lesbar.
+um eigene Einträge desselben Modells. Er ersetzt atomar die Datei
+`gemeinsam/materialien/<Hash der Kennung>/entwurf.json`. Der Ordnerhash bildet nur
+die stabile ID ab und ist kein Material-Revisionshash. Die Datei enthält Eintrag,
+Bearbeitungszähler, Zeit, Autor, Begründung und den Rücknahmestatus, keinen eingefrorenen
+Bestand oder Revisionshash. Schreibvorgänge sind gesperrt; ein veralteter Zähler wird
+abgewiesen. Bestehende `<Revisionshash>.json` bleiben unverändert und lesbar.
 
 Die normalen Szenariomaßnahmen erhalten `materialbindungen` mit Rolle,
 Paketcode und vollständigem eingefrorenem Bestand einschließlich aller
-referenzierten Materialien. `szenario.anwenden` prüft die Hashes und bindet
+referenzierten Materialien. `szenario.anwenden` prüft vorhandene Hashes; neue, ausdrücklich
+als Arbeitsfassung markierte Zuweisungen erhalten beim Auflösen eine Prüfsumme. Es bindet
 die Definitionen ausschließlich in die Szenariokopie ein. Der PALM-Adapter
 liest die entstandenen Paket-Materialsätze. Das gilt auch beim CLI-Fallbau.
 Die vorhandene Ablage des Szenarios und der Domain hält Werte und Herkunft
@@ -82,7 +109,9 @@ Alte Materialnamen werden für bestehende Szenarien weiter unterstützt.
 API: `GET /api/materialien`, `GET /api/materialien/eintrag`,
 `GET /api/materialien/gebaeude`, `POST /api/admin/materialien/vorschau`,
 `POST /api/admin/materialien`. Die Zuweisung verwendet den bestehenden
-Endpunkt `POST /api/massnahme` mit zusätzlicher `materialauswahl`.
+Endpunkt `POST /api/massnahme` mit zusätzlicher `materialauswahl`. Die Leseendpunkte
+akzeptieren `komponente=wirksam|system|nutzer`; `zuruecksetzen=true` am Schreibendpunkt
+verlangt ebenfalls Begründung und den aktuellen Bearbeitungsstand.
 
 ## Prüfung
 

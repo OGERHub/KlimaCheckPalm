@@ -1,5 +1,33 @@
 # STATE – Stand der Umsetzung
 
+## Materialeditor: Systembasis und Nutzerfassungen (11.12.2026)
+
+Arbeitsstand auf Basis `64d4d1d`: Die Bibliothek trennt aktuelle Materialien,
+Systemvorlagen und eigene Materialien/Anpassungen. Dieselbe stabile ID verbindet
+Vorlage und Anpassung; die Nutzerdefinition hat vollständig Vorrang. Namen allein
+sind keine Referenz. Eine ausdrücklich neue Kopie erhält eine unabhängige ID.
+Vorlagenbezug und „Deine Änderungen gegenüber der Vorlage“ erklären den Unterschied
+als Wertevergleich. Systemvorlagen bleiben auch für Admins im Webeditor schreibgeschützt.
+Fachliche Systemkorrekturen verlangen eine begründete, quellenbelegte Adminpflege im
+versionierten Bestand. Die originale Materialdatenbank ist unverändert gegenüber `64d4d1d`.
+
+Speichern ersetzt genau eine `entwurf.json` je Kennung mit Bearbeitungszähler, Zeit,
+Autor und Begründung. Es erzeugt keine Hashrevision je Bearbeitung. Alte Hashrevisionen
+bleiben lesbar. Neue Materialzuweisungen enthalten die vollständigen gewählten Werte
+ohne Revisionshash; der Kern bildet die Prüfsumme beim Auflösen und der Fallbau hält sie
+im eingefrorenen Simulationsfall fest. Flüchtige Vorschauprüfsummen sind keine gespeicherten
+Bibliotheksrevisionen. Zurücksetzen stellt die aktuelle Systembasis wieder her und bewahrt
+den Schreibschutz gegen veraltete Browserstände. Vorhandene Zuweisungen bleiben unverändert.
+
+Geprüft mit künstlichen Standorten: Vorrang bei gleicher ID, unveränderte Originaldatei,
+55 Bearbeitungen mit nur einer Arbeitsdatei, Rücknahme, alte Hashstände, unabhängige Kopien,
+veraltete Bearbeitungsstände, API-Rechte und Profilübersetzung bis zum PALM-Static.
+Der Node-DOM-Test prüft Systemschutz, Nutzerbearbeitung, Vorlagenvergleich und Rücknahme.
+API-Prüfungen laufen hier mit ausdrücklich synchroner Endpunktausführung
+(`KC_TEST_OHNE_THREADS=1`); eine Browserabnahme im laufenden Server steht aus.
+Keine produktiven Materialdaten, Simulationsdateien oder Dienste verändert.
+[Vertrag und Bedienung](spec/materialeditor.md)
+
 ## Schnittlinie bedienen und Vegetation einordnen (11.12.2026)
 
 Arbeitsstand auf Basis `609ad87`: Vertikale Schnittlinien können im Info-Werkzeug

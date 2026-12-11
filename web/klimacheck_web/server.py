@@ -2342,11 +2342,12 @@ def materialwerte():
 
 
 @app.get('/api/materialien')
-def materialien_liste(request: Request, standort: str | None = None, szenario: str = 'ist'):
+def materialien_liste(request: Request, standort: str | None = None, szenario: str = 'ist',
+                     komponente: Literal['wirksam', 'system', 'nutzer'] = 'wirksam'):
     from klimacheck_core import materialprofile as mp
     def lesen():
         editor = materialeditor.Materialeditor(sp.k.daten)
-        return dict(eintraege=editor.liste(sp, standort, szenario),
+        return dict(eintraege=editor.liste(sp, standort, szenario, komponente), komponente=komponente,
                     schreiben=bool(getattr(request.state, 'admin', False)),
                     felder=mp.FELDER, bodentiefen=mp.bodentiefen())
     return _fehler(lesen)
@@ -2354,15 +2355,25 @@ def materialien_liste(request: Request, standort: str | None = None, szenario: s
 
 @app.get('/api/materialien/eintrag')
 def materialien_eintrag(request: Request, id: str, revision: str | None = None,
-                       standort: str | None = None, szenario: str = 'ist'):
+                       standort: str | None = None, szenario: str = 'ist',
+                       komponente: Literal['wirksam', 'system', 'nutzer'] = 'wirksam'):
     def lesen():
         editor = materialeditor.Materialeditor(sp.k.daten)
-        d = editor.lesen(id, revision, sp, standort, szenario)
+        d = dict(editor.lesen(id, revision, sp, standort, szenario, komponente))
+        d.setdefault('komponente', 'nutzer' if d['nummer'] else 'system')
+        d.setdefault('schreibrevision', d['revision'] if d['nummer'] else None)
+        system = editor.systembestand(sp, standort, szenario)
+        d['basis_vorhanden'] = id in system
+        if d['basis_vorhanden']:
+            d['system_name'] = system[id]['name']
+            d['system_vorschau'] = editor.vorschau(editor.lesen(id, sp=sp, sid=standort, szenario=szenario,
+                                                               komponente='system')['stand'])
         return dict(d, vorschau=editor.vorschau(d['stand']),
                     verwendungen=editor.verwendungen(sp, id, standort, szenario,
                         alle=bool(getattr(request.state, 'admin', False))),
-                    revisionen=[dict(revision=r['revision'], nummer=r['nummer'], zeit=r['zeit'], begruendung=r['begruendung'])
-                                for r in editor._revisionen() if r['id'] == id])
+                    revisionen=[dict(revision=r['revision'], nummer=r['nummer'], zeit=r['zeit'], begruendung=r['begruendung'],
+                                     zurueckgesetzt=r.get('zurueckgesetzt', False))
+                                for r in editor._revisionen() if r['id'] == id and komponente != 'system'])
     return _fehler(lesen)
 
 
@@ -2372,6 +2383,7 @@ class MaterialEntwurf(BaseModel):
     szenario: str = 'ist'
     elternrevision: str | None = None
     begruendung: str = ''
+    zuruecksetzen: StrictBool = False
 
 
 @app.post('/api/admin/materialien/vorschau')
@@ -2387,9 +2399,12 @@ def materialien_vorschau(q: MaterialEntwurf):
 def materialien_speichern(q: MaterialEntwurf):
     def speichern():
         editor = materialeditor.Materialeditor(sp.k.daten)
-        d = editor.speichern(q.eintrag, q.elternrevision, q.begruendung, sp, q.standort, q.szenario,
-                             autor=(profile.AKTEUR.get() or {}).get('kennung', ''))
-        sp.protokolliere('materialrevision', id=d['id'], revision=d['revision'])
+        autor = (profile.AKTEUR.get() or {}).get('kennung', '')
+        if q.zuruecksetzen:
+            d = editor.zuruecksetzen(q.eintrag.get('id'), q.elternrevision, q.begruendung, sp, q.standort, q.szenario, autor)
+        else:
+            d = editor.speichern(q.eintrag, q.elternrevision, q.begruendung, sp, q.standort, q.szenario, autor)
+        sp.protokolliere('materialrevision', id=d['id'], revision=d['revision'], zurueckgesetzt=d.get('zurueckgesetzt', False))
         return dict(d, vorschau=editor.vorschau(d['stand']))
     return _fehler(speichern)
 

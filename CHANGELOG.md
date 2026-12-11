@@ -8,6 +8,11 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
+- Materialeditor mit getrennter Systembasis und Nutzerkomponente. Nutzeranpassungen haben bei
+  gleicher ID Vorrang; Vorlage, eigene Fassung und eigene Änderungen sind sichtbar. Speichern
+  ersetzt eine Arbeitsfassung ohne Hashhistorie. Zurücksetzen erhält bestehende Zuweisungen;
+  alte Hashrevisionen bleiben lesbar. Neue Materialzuweisungen erhalten ihren Hash beim Auflösen
+  für den eingefrorenen Simulationsfall.
 - Vertikale Schnittlinien lassen sich im Info-Werkzeug direkt auf der Modellkarte verschieben;
   Positionen rasten auf gespeicherten Gitterpunkten ein, der Schnitt lädt beim Loslassen.
   Vegetation kann aus gespeicherten Blatt-/Astflächen sowie den eingefrorenen Oberflächentypen

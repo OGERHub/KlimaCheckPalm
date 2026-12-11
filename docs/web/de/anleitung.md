@@ -336,17 +336,31 @@ Bäume weglassen“ ist gesetzt; die weggelassenen Bäume stehen im Fallbericht.
 Unter **Modellbau → Materialien, Profile und Gebäude** lassen sich die
 verfügbaren Definitionen durchsuchen und ihre Werte mit Herkunft prüfen.
 Angemeldete Admins können Materialien sowie Boden-, Wand-, Dach- und
-Oberflächenprofile kopieren und als eigene Revision speichern. Das Speichern
+Oberflächenprofile anpassen oder als neues Material kopieren. Das Speichern
 ändert noch kein Modell.
+
+Unter **Bestand** stehen **Aktuelle Materialien**, die unveränderten **Systemvorlagen**
+und **Eigene Materialien und Anpassungen**. Eine eigene Anpassung hat Vorrang vor ihrer
+Systemvorlage. Name und **Grundlage: …** zeigen, worauf sie beruht. **Deine Änderungen
+gegenüber der Vorlage** ist ein Vergleich der Werte, keine Fehlermeldung. Materialnamen
+dürfen gleich sein; technisch werden Einträge über ihre stabile ID unterschieden.
+**Eigene Anpassung erstellen / bearbeiten** öffnet eine bearbeitbare Fassung.
+**Als neues Material kopieren** erzeugt dagegen einen unabhängigen Eintrag.
+Die originale Datenbank bleibt auch für Admins im Editor schreibgeschützt. Fachliche
+Korrekturen der Systemvorlagen erfolgen gesondert durch die Adminpflege mit Begründung
+und Quellenbeleg; eine Nutzermeldung verändert die Vorlage nicht automatisch.
 
 Für eine Änderung zuerst ein bearbeitbares Szenario öffnen. Im Editor den
 Eintrag wählen, Eigenschaften und Schichten bearbeiten, jede eigene Angabe
 mit ihrer Grundlage versehen und **Änderungen und PALM-Werte prüfen** wählen.
 Die Vorschau zeigt die Änderungen und die PALM-Übergabe; bei Gebäudealbedos
 auch den tatsächlich verwendeten Albedotyp. Fehlende Angaben bleiben sichtbar.
-Mit einer Begründung **Neue Revision speichern** wählen.
+Mit einer Begründung **Nutzerfassung speichern** wählen. Dabei wird nur die aktuelle
+Arbeitsfassung ersetzt, keine Hashrevision je Bearbeitung angelegt. Der Materialhash
+gehört zum eingefrorenen Simulationsfall. **Auf Systemvorlage zurücksetzen** nimmt die
+Anpassung zurück; bereits zugewiesene Materialstände behalten ihre Werte.
 
-**Diese Revision zuweisen** führt zur Flächenzeichnung oder Gebäudeauswahl.
+**Diese Fassung zuweisen** führt zur Flächenzeichnung oder Gebäudeauswahl.
 Ein Bodenprofil erhält den bestehenden Belag. Wand und Dach werden getrennt
 einer ausdrücklich ausgewählten zusammenhängenden Gebäudegruppe zugewiesen.
 Unter **Gebäude bearbeiten** lassen sich Höhe und Typ ändern; **Grundfläche
@@ -355,7 +369,7 @@ Zeichenwerkzeuge. Eine inzwischen geänderte Gebäudegruppe muss erneut
 ausgewählt werden. Rückgängig nimmt die letzte Szenariomaßnahme zurück.
 
 Spätere Bibliotheksänderungen aktualisieren keine vorhandenen Zuordnungen.
-Gespeicherte Revisionen und bereits gebaute Fälle behalten ihre Werte.
+Bereits zugewiesene Materialstände, alte Hashrevisionen und gebaute Fälle behalten ihre Werte.
 Eine eingeschränkte Materialauswahl des Unterrichtszugangs gilt weiterhin.
 
 - **Neubau:** Form wählen, dann ein Rechteck ziehen oder den Grundriss als **Polygon** klicken

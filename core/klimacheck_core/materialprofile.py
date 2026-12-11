@@ -1,8 +1,9 @@
 """Gemeinsamer Materialbestand -> vollständige, unveränderliche Paketdefinitionen.
 
 Keine Bibliotheksdatei wird beim Rechnen nachgeladen. Eine Zuweisung enthält
-alle referenzierten Einträge mit Hash und verwendet denselben Übersetzer in
+alle referenzierten Einträge und verwendet denselben Übersetzer in
 Web, CLI und Fallbau. Zahlenwerte stammen ausschließlich aus den Einträgen.
+Neue Arbeitsstände erhalten ihre Prüfsumme beim Auflösen; alte Hashstände bleiben prüfbar.
 """
 from __future__ import annotations
 
@@ -312,11 +313,21 @@ def paket_eintrag(ident, bereich, definition, typ=None):
     return r
 
 
+def bindungsstand(bindung):
+    """Arbeitsfassungen erhalten beim Auflösen eine Prüfsumme, keine Bibliotheksrevision."""
+    stand = bindung['stand']
+    if bindung.get('arbeitsfassung') is True:
+        if set(stand) != {'wurzel', 'eintraege'}:
+            raise ValueError('hash:draft')
+        return dict(stand, sha256=sha256(stand))
+    return stand
+
+
 def einbinden(s, bindungen):
     from dataclasses import replace
     materialien = deepcopy(s.materialien or {})
     for rolle, b in bindungen.items():
-        bereich, definition = paketdefinition(b['stand'])
+        bereich, definition = paketdefinition(bindungsstand(b))
         if bereich not in ('boden', 'gebaeude') or bereich != b['bereich']:
             raise ValueError('kind:binding')
         typ = definition['bibliothek']['editor_typ']

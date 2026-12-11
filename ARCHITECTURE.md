@@ -53,13 +53,23 @@ getrennt. Vertrag: [Modellexport](spec/modellexport.md).
 
 ### Gemeinsamer Materialbestand (Entwicklung v2)
 
-Der integrierte [Materialeditor](spec/materialeditor.md) ergänzt eigene
-Revisionen unter `KC_DATEN/gemeinsam/materialien/` im Datenmodell des
-gemeinsamen Bestands. Die Bibliothek ändert keine Zuordnungen automatisch.
-Szenariomaßnahmen binden vollständige Eintragsstände mit Prüfsummen;
+Der integrierte [Materialeditor](spec/materialeditor.md) trennt die mitgelieferte
+Systembasis und Nutzerfassungen unter `KC_DATEN/gemeinsam/materialien/`.
+Bei gleicher stabiler Kennung gewinnt die Nutzerdefinition vollständig; ohne
+Anpassung gilt die Systembasis. Speichern ersetzt nur `entwurf.json` je Kennung
+mit einem Bearbeitungszähler, ohne neue Hashrevision. Alte Hashrevisionen bleiben lesbar.
+Die Bibliothek ändert keine Zuordnungen automatisch.
+Szenariomaßnahmen binden vollständige Eintragsstände; ältere Zuweisungen enthalten bereits Prüfsummen.
 `materialprofile.py` übersetzt diese in Paket-Materialsätze. Web und CLI
 verwenden denselben Szenariokern. Das Bauprotokoll nennt die eingesetzten
 Revisionen; alte Fälle laden keine aktuellen Bibliothekswerte nach.
+
+Neue Materialzuweisungen enthalten den vollständigen gewählten Arbeitsstand ohne
+Revisionshash. Beim Auflösen erzeugt der Kern die Prüfsumme für die Modellumsetzung;
+der Fallbau hält sie im konkreten eingefrorenen Simulationsfall fest. Flüchtige
+Vorschauprüfsummen sind keine gespeicherten Bibliotheksrevisionen.
+Der Webeditor hat keinen Schreibweg zur Originaldatenbank. Fachliche Systemkorrekturen
+bleiben der begründeten, quellenbelegten und versionierten Adminpflege vorbehalten.
 
 `core/klimacheck_core/materialdatenbank.json` führt vorhandene Stoffe, Aufbauten,
 Boden/Wasser und 1D-/3D-Pflanzen in einem Datenmodell mit Herkunft je Eigenschaft

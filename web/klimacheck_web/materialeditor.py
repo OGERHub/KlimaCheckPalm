@@ -1,4 +1,4 @@
-"""Revisionen und Vorschau des gemeinsamen Materialbestands, ohne globale Neuzuordnung."""
+"""Systembasis, aktuelle Nutzerfassungen und alte Revisionen ohne globale Neuzuordnung."""
 from __future__ import annotations
 
 from copy import deepcopy
@@ -22,6 +22,8 @@ class Materialeditor:
 
     def _revisionen(self):
         for datei in sorted(self.ordner.glob('*/*.json')):
+            if datei.name == 'entwurf.json':
+                continue
             d = json.loads(datei.read_text(encoding='utf-8'))
             if d['id'] != d['stand']['wurzel'] or datei.parent.name != mp.sha256(d['id']):
                 raise fehler('hash:identity')
@@ -31,7 +33,17 @@ class Materialeditor:
                 raise fehler('hash:snapshot')
             yield d
 
-    def bestand(self, sp=None, sid=None, szenario='ist'):
+    def _arbeitsfassungen(self):
+        aus = {}
+        for datei in self.ordner.glob('*/entwurf.json'):
+            d = json.loads(datei.read_text(encoding='utf-8'))
+            if (datei.parent.name != mp.sha256(d['id']) or d['eintrag']['id'] != d['id']
+                    or type(d['version']) is not int or d['version'] < 1):
+                raise fehler('reference:draft')
+            aus[d['id']] = d
+        return aus
+
+    def systembestand(self, sp=None, sid=None, szenario='ist'):
         bestand = deepcopy(mb.eintraege())
         # Metadaten machen den bestehenden Bestand im Editor bedienbar.
         for r in bestand.values():
@@ -61,33 +73,76 @@ class Materialeditor:
                         native['eigenschaften']['albedo'] = deepcopy(bestand[f"palm:albedo_pars:{int(werte['10'])}"]['eigenschaften']['albedo'])
                 bestand[ident] = native
             if sid:
-                s, _ = sp.angewendet(sid, szenario)
+                s, _ = sp.standort(sid)
                 for bereich in ('boden', 'gebaeude'):
                     for code, d in (s.materialien or {}).get(bereich, {}).items():
                         for typ in (('wandprofil', 'dachprofil') if bereich == 'gebaeude' else ('oberflaeche',)):
                             ident = f'paket:{sid}:{bereich}:{code}:{typ}'
                             bestand[ident] = mp.paket_eintrag(ident, bereich, d, typ)
-        revisionen = sorted(self._revisionen(), key=lambda d: (d['nummer'], d['revision']))
-        for d in revisionen:
-            bestand[d['id']] = deepcopy(d['stand']['eintraege'][d['id']])
-            bestand[d['id']+'@'+d['revision']] = deepcopy(d['stand']['eintraege'][d['id']])
         return bestand
 
-    def lesen(self, ident, revision=None, sp=None, sid=None, szenario='ist'):
-        if revision is not None:
-            for d in self._revisionen():
-                if (d['id'], d['revision']) == (ident, revision):
-                    return d
-            raise fehler('reference:revision')
+    def _aktuell(self):
+        ds = {}
+        for d in self._revisionen():
+            if d['nummer'] > ds.get(d['id'], {}).get('nummer', -1):
+                ds[d['id']] = d
+        return ds
+
+    @staticmethod
+    def _komponente(komponente):
+        if komponente not in ('wirksam', 'system', 'nutzer'):
+            raise fehler('kind:component')
+
+    def bestand(self, sp=None, sid=None, szenario='ist', komponente='wirksam'):
+        self._komponente(komponente)
+        bestand = self.systembestand(sp, sid, szenario) if komponente != 'nutzer' else {}
+        if komponente == 'system':
+            return bestand
+        revisionen = list(self._revisionen())
+        # Qualifizierte Referenzen bleiben auch nach einer Rücknahme lesbar.
+        for d in revisionen:
+            bestand[d['id']+'@'+d['revision']] = deepcopy(d['stand']['eintraege'][d['id']])
+        for d in self._aktuell().values():
+            if not d.get('zurueckgesetzt'):
+                bestand[d['id']] = deepcopy(d['stand']['eintraege'][d['id']])
+        system = self.systembestand(sp, sid, szenario)
+        for ident, d in self._arbeitsfassungen().items():
+            if d.get('zurueckgesetzt'):
+                bestand.pop(ident, None)
+                if komponente != 'nutzer' and ident in system:
+                    bestand[ident] = deepcopy(system[ident])
+            else:
+                bestand[ident] = deepcopy(d['eintrag'])
+        return bestand
+
+    def lesen(self, ident, revision=None, sp=None, sid=None, szenario='ist', komponente='wirksam'):
+        self._komponente(komponente)
         ds = [d for d in self._revisionen() if d['id'] == ident]
-        if ds:
-            return max(ds, key=lambda d: d['nummer'])
-        bestand = self.bestand(sp, sid, szenario)
+        aktuell = max(ds, key=lambda d: d['nummer']) if ds else None
+        arbeit = self._arbeitsfassungen().get(ident)
+        schreibrevision = 'entwurf:'+str(arbeit['version']) if arbeit else aktuell['revision'] if aktuell else None
+        if revision is not None and revision not in ('system', schreibrevision):
+            for d in ds:
+                if d['revision'] == revision and komponente != 'system':
+                    return d
+        elif not arbeit and aktuell and not aktuell.get('zurueckgesetzt') and komponente != 'system':
+            return aktuell
+        # Nach einer Rücknahme gilt wieder die aktuelle Systembasis, kein alter Systemabzug.
+        if komponente == 'nutzer' and ident not in self.bestand(sp, sid, szenario, 'nutzer'):
+            raise fehler('reference:identity')
+        bestand = self.bestand(sp, sid, szenario, 'system' if komponente == 'system' else 'wirksam')
         try:
             stand = mp.einfrieren(ident, bestand)
         except (ValueError, KeyError) as e:
             raise fehler(e) from e
-        return dict(id=ident, revision=stand['sha256'], stand=stand, nummer=0, zeit=None, begruendung='')
+        quelle = 'nutzer' if arbeit and not arbeit.get('zurueckgesetzt') and komponente != 'system' else 'system'
+        kennung = schreibrevision if quelle == 'nutzer' else 'system'
+        if revision is not None and revision != kennung and revision != stand['sha256']:
+            raise fehler('reference:revision')
+        return dict(id=ident, revision=kennung, stand=stand, nummer=arbeit['version'] if arbeit else 0,
+                    zeit=arbeit['zeit'] if arbeit else None, begruendung=arbeit['begruendung'] if arbeit else '',
+                    komponente=quelle, schreibrevision=schreibrevision, arbeitsfassung=True,
+                    zurueckgesetzt=bool(arbeit and arbeit.get('zurueckgesetzt')))
 
     @staticmethod
     def vorschau(stand):
@@ -105,12 +160,15 @@ class Materialeditor:
         except (ValueError, KeyError, TypeError) as e:
             return dict(zuweisbar=False, bereich=None, definition=None, befunde=[str(e)])
 
-    def liste(self, sp, sid=None, szenario='ist'):
-        bestand = self.bestand(sp, sid, szenario)
-        ds = {}
-        for d in self._revisionen():
-            if d['nummer'] > ds.get(d['id'], {}).get('nummer', -1):
-                ds[d['id']] = d
+    def liste(self, sp, sid=None, szenario='ist', komponente='wirksam'):
+        bestand = self.bestand(sp, sid, szenario, komponente)
+        system = self.systembestand(sp, sid, szenario)
+        ds = {k: v for k, v in self._aktuell().items() if not v.get('zurueckgesetzt')}
+        for ident, d in self._arbeitsfassungen().items():
+            if d.get('zurueckgesetzt'):
+                ds.pop(ident, None)
+            else:
+                ds[ident] = dict(revision='entwurf:'+str(d['version']), arbeitsfassung=True)
         liste = []
         for ident, r in bestand.items():
             if '@' in ident:
@@ -118,7 +176,11 @@ class Materialeditor:
             if r.get('kategorie') not in ('material', 'aufbau', 'boden', 'oberflaeche', 'wasser', 'pflanze_1d'):
                 continue
             liste.append(dict(id=ident, name=r['name'], typ=mp.editor_typ(r),
-                              revision=ds.get(ident, {}).get('revision'), eigen=ident.startswith('eigen:')))
+                              revision=ds.get(ident, {}).get('revision') if komponente != 'system' else None,
+                              eigen=ident.startswith('eigen:'), basis_vorhanden=ident in system,
+                              arbeitsfassung=ds.get(ident, {}).get('arbeitsfassung', False),
+                              komponente='nutzer' if ident in ds and komponente != 'system' else 'system',
+                              angepasst=komponente != 'system' and ident in ds and ident in system))
         return sorted(liste, key=lambda r: (r['typ'], r['name'].casefold(), r['id']))
 
     def entwurf(self, r, sp, sid=None, szenario='ist'):
@@ -140,15 +202,20 @@ class Materialeditor:
             raise fehler(e) from e
         return stand
 
-    def speichern(self, r, elternrevision, begruendung, sp, sid=None, szenario='ist', autor=''):
+    def speichern(self, r, elternrevision, begruendung, sp, sid=None, szenario='ist', autor='', *, _zuruecksetzen=False):
         if not isinstance(begruendung, str) or not begruendung.strip():
             raise fehler('missing:begruendung')
         r = deepcopy(r)
         ursprung = r.get('ursprung') if r.get('id') in (None, 'entwurf') else r['id']
-        if not str(r.get('id')).startswith('eigen:'):
+        system = self.systembestand(sp, sid, szenario)
+        if r.get('id') in (None, 'entwurf'):
             r['ursprung'] = ursprung
             r['id'] = 'eigen:'+uuid.uuid4().hex
             elternrevision = None
+        elif not str(r['id']).startswith('eigen:') and r['id'] not in system:
+            raise fehler('reference:identity')
+        if _zuruecksetzen and r['id'] not in system:
+            raise fehler('reference:system')
         if len(json.dumps(r, allow_nan=False)) > 1_000_000:
             raise fehler('size:entry')
         self.ordner.mkdir(parents=True, exist_ok=True)
@@ -156,32 +223,36 @@ class Materialeditor:
             fcntl.flock(lock, fcntl.LOCK_EX)
             alt = [d for d in self._revisionen() if d['id'] == r['id']]
             vorher = max(alt, key=lambda d: d['nummer']) if alt else None
-            if elternrevision != (vorher['revision'] if vorher else None):
+            arbeit = self._arbeitsfassungen().get(r['id'])
+            erwartet = 'entwurf:'+str(arbeit['version']) if arbeit else vorher['revision'] if vorher else None
+            if elternrevision != erwartet:
                 raise Meldung('msg.material_editor.conflict', 'Die Definition wurde inzwischen geändert. Neu laden.')
-            if vorher:
-                a = vorher['stand']['eintraege'][r['id']]
-                for k, e in r.get('eigenschaften', {}).items():
-                    if a.get('eigenschaften', {}).get(k) != e and k in a.get('eigenschaften', {}):
-                        e['vorherige_angaben'] = [deepcopy(a['eigenschaften'][k])]
-            r['revision_vorgaenger'] = elternrevision
-            stand = self.entwurf(r, sp, sid, szenario)
-            d = dict(id=r['id'], revision=stand['sha256'], stand=stand,
-                     elternrevision=elternrevision, ursprung=ursprung,
-                     nummer=(vorher['nummer']+1 if vorher else 1),
-                     zeit=datetime.now(timezone.utc).isoformat(), autor=autor, begruendung=begruendung.strip())
+            r.pop('revision_vorgaenger', None)
+            self.entwurf(r, sp, sid, szenario)  # prüfen, ohne den flüchtigen Vorschauhash zu speichern
+            d = dict(id=r['id'], eintrag=r, version=(arbeit['version']+1 if arbeit else 1),
+                     zeit=datetime.now(timezone.utc).isoformat(), autor=autor, begruendung=begruendung.strip(),
+                     zurueckgesetzt=_zuruecksetzen)
             ordner = self.ordner / mp.sha256(r['id'])
             ordner.mkdir(exist_ok=True)
-            datei = ordner / (d['revision']+'.json')
-            # Atomare Veröffentlichung: Leser sehen ausschließlich vollständige Revisionen.
+            datei = ordner / 'entwurf.json'
+            # Genau eine aktuelle Arbeitsfassung; keine Hashdatei je Bearbeitung.
             import os
             temporaer = ordner / ('.'+uuid.uuid4().hex)
             try:
                 temporaer.write_text(json.dumps(d, ensure_ascii=False, indent=1, allow_nan=False), encoding='utf-8')
-                # Der Inhaltshash ist unveränderlich, auch Metadaten werden nie überschrieben.
-                os.link(temporaer, datei)
+                os.replace(temporaer, datei)
             finally:
                 temporaer.unlink(missing_ok=True)
-        return d
+        return self.lesen(r['id'], sp=sp, sid=sid, szenario=szenario)
+
+    def zuruecksetzen(self, ident, elternrevision, begruendung, sp, sid=None, szenario='ist', autor=''):
+        system = self.systembestand(sp, sid, szenario)
+        if ident not in system:
+            raise fehler('reference:system')
+        if not elternrevision:
+            raise fehler('missing:revision')
+        return self.speichern(system[ident], elternrevision, begruendung, sp, sid, szenario, autor,
+                              _zuruecksetzen=True)
 
     def binden(self, sp, sid, szenario, m, auswahl):
         if not isinstance(auswahl, dict) or set(auswahl) - {'material', 'bodenprofil', 'wand', 'dach'}:
@@ -194,17 +265,19 @@ class Materialeditor:
         benutzt.update(int(c) for c in sp.katalog['materialien'])
         bindungen = {}
         for rolle, ref in auswahl.items():
-            if not isinstance(ref, dict) or set(ref) != {'id', 'revision'} or not ref['revision']:
+            if (not isinstance(ref, dict) or not {'id', 'revision'} <= set(ref)
+                    or set(ref) - {'id', 'revision', 'komponente'} or not ref['revision']):
                 raise fehler('missing:revision')
-            d = self.lesen(ref['id'], sp=sp, sid=sid, szenario=szenario)
+            komponente = ref.get('komponente', 'wirksam')
+            d = self.lesen(ref['id'], sp=sp, sid=sid, szenario=szenario, komponente=komponente)
             if d['revision'] != ref['revision']:
-                d = self.lesen(ref['id'], ref['revision'], sp, sid, szenario)
+                d = self.lesen(ref['id'], ref['revision'], sp, sid, szenario, komponente)
             p = self.vorschau(d['stand'])
             if not p['zuweisbar']:
                 raise fehler(', '.join(p['befunde']))
             bereich = p['bereich']
             code = next((int(c) for c, v in (s.materialien or {}).get(bereich, {}).items()
-                         if v.get('bibliothek', {}).get('sha256') == d['revision']), None)
+                         if v.get('bibliothek', {}).get('sha256') == d['stand']['sha256']), None)
             if code is None:
                 code = max(100, *benutzt)+1
                 benutzt.add(code)
@@ -213,6 +286,8 @@ class Materialeditor:
             if rolle in ('wand', 'dach') and m.get('typ') not in ('gebaeude', 'gebaeude_aendern'):
                 raise fehler('kind:assignment')
             bindungen[rolle] = dict(code=code, bereich=bereich, stand=d['stand'])
+            if d.get('arbeitsfassung'):
+                bindungen[rolle].update(arbeitsfassung=True, stand={k: deepcopy(d['stand'][k]) for k in ('wurzel', 'eintraege')})
             if rolle == 'material':
                 m['material'] = 'paket:'+str(code)
             elif rolle == 'bodenprofil':
@@ -236,7 +311,7 @@ class Materialeditor:
                 except (ValueError, KeyError, TypeError, OSError, ImportError) as e:
                     ergebnis.append(dict(standort=projekt, szenario=sz, fehler=str(e)))
                     continue
-                staende = {b['stand']['sha256']: b['stand']['eintraege']
+                staende = {mp.bindungsstand(b)['sha256']: b['stand']['eintraege']
                            for m in sp.szenario(projekt, sz)['massnahmen']
                            for b in m.get('materialbindungen', {}).values()}
                 for rolle, raster, bereich in (('material', s.boden_code, 'boden'),

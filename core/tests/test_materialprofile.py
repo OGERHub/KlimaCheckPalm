@@ -10,6 +10,17 @@ from klimacheck_core import materialbestand as mb, materialprofile as mp
 
 
 class Profile(unittest.TestCase):
+    def test_hashfreie_arbeitsfassung_wird_erst_beim_aufloesen_festgelegt(self):
+        stand=mp.einfrieren('palm:gebaeudeaufbau:wall_agfl:1',mb.eintraege())
+        roh={k:copy.deepcopy(stand[k]) for k in ('wurzel','eintraege')}
+        b=dict(arbeitsfassung=True,stand=roh)
+        self.assertEqual(mp.bindungsstand(b),stand)
+        self.assertNotIn('sha256',roh)
+        with self.assertRaisesRegex(ValueError,'hash'):
+            mp.paketdefinition(mp.bindungsstand({'stand':roh}))
+        with self.assertRaisesRegex(ValueError,'hash'):
+            mp.bindungsstand(dict(arbeitsfassung=True,stand=stand))
+
     def test_paketprofil_bleibt_zahlenidentisch(self):
         definition = dict(name='Prüfwand', albedo=0.37, emissivity=0.91, fenster=0.2,
                           fenster_schichten=[dict(dicke=0.01, **{'lambda': 0.8, 'rho_c': 1700000})]*4,

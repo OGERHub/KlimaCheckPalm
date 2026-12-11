@@ -42,6 +42,8 @@ class Editor(unittest.TestCase):
         return self.editor.speichern(r, None, 'Künstliche Änderung', self.sp)
 
     def test_system_und_basispaket_bleiben_unveraendert(self):
+        from klimacheck_core import materialbestand as mb
+        original=mb.OFFEN.read_bytes()
         alt = self.sp.angewendet('hof', 'ist')[0]
         d = self.speichern()
         m = dict(typ='belag', rechteck=[3, 3, 6, 6], material='rasen')
@@ -53,6 +55,7 @@ class Editor(unittest.TestCase):
         np.testing.assert_array_equal(self.sp.angewendet('hof', 'ist')[0].boden_code, alt.boden_code)
         self.assertEqual(alt.materialien, None)
         self.assertEqual(self.sp.katalog['materialien']['4']['palm']['pavement_type'], 2)
+        self.assertEqual(mb.OFFEN.read_bytes(),original)
 
     def test_bodenprofil_behaelt_belag_und_setzt_hydraulik(self):
         d = self.editor.lesen('palm:soil_pars:3', sp=self.sp)
@@ -72,7 +75,8 @@ class Editor(unittest.TestCase):
         r['name'] = 'Neue Bezeichnung'
         neu = self.editor.speichern(r, d['revision'], 'Bezeichnung ändern', self.sp)
         self.assertNotEqual(d['revision'], neu['revision'])
-        self.assertEqual(self.editor.lesen(d['id'], d['revision']), d)
+        with self.assertRaisesRegex(ValueError, 'revision'):
+            self.editor.lesen(d['id'], d['revision'])
         with self.assertRaisesRegex(ValueError, 'inzwischen'):
             self.editor.speichern(r, d['revision'], 'Veralteter Browser', self.sp)
         self.assertEqual(self.editor.lesen(d['id'])['revision'], neu['revision'])
@@ -86,7 +90,7 @@ class Editor(unittest.TestCase):
         r['eigenschaften']['albedo']['wert'] = 0.29
         self.editor.speichern(r, d['revision'], 'Zweite künstliche Änderung', self.sp)
         np.testing.assert_array_equal(vorher, pids_felder(self.sp.angewendet('hof', 'plan')[0], self.sp.katalog)['felder']['albedo_pars'])
-        self.assertEqual(len(self.editor.verwendungen(self.sp, d['id'], 'hof', 'plan')), 1)
+        self.assertIn(9, [v['zellen'] for v in self.editor.verwendungen(self.sp, d['id'], 'hof', 'plan')])
 
     def test_wandprofil_kommt_mit_vier_schichten_im_static_an(self):
         d = self.editor.lesen('palm:gebaeudeaufbau:wall_agfl:1', sp=self.sp)
@@ -136,7 +140,7 @@ class Editor(unittest.TestCase):
         s = self.sp.angewendet('hof', 'plan')[0]
         self.assertEqual(int(s.boden_code.max()), 301)
         bericht = pids_felder(s, self.sp.katalog)['bericht']['paket_materialien']
-        self.assertEqual(bericht['materialrevisionen'][0]['sha256'], d['revision'])
+        self.assertEqual(bericht['materialrevisionen'][0]['sha256'], d['stand']['sha256'])
 
     def test_eigenes_fensterprofil_kommt_im_static_an(self):
         from klimacheck_core import materialbestand as mb
@@ -163,16 +167,77 @@ class Editor(unittest.TestCase):
         d = self.editor.speichern(stoff, None, 'Prüfstoff speichern', self.sp)
         wand = self.editor.lesen('palm:gebaeudeaufbau:wall_agfl:1', sp=self.sp)
         r = copy.deepcopy(wand['stand']['eintraege'][wand['id']])
-        r['schichten'][0]['material_ref'] = d['id']+'@'+d['revision']
+        # Neue Arbeitsfassungen referenzieren stabile IDs, keine Bearbeitungshashes.
+        r['schichten'][0]['material_ref'] = d['id']
         a = self.editor.speichern(r, None, 'Prüfwand', self.sp)
         stoff = copy.deepcopy(d['stand']['eintraege'][d['id']])
         stoff['eigenschaften']['waermeleitfaehigkeit']['wert'] = 1.6
         self.editor.speichern(stoff, d['revision'], 'Neuer Prüfstoff', self.sp)
         self.assertEqual(self.editor.vorschau(a['stand'])['definition']['schichten'][0]['lambda'], 0.8)
-        # Auch eine neue Wandrevision behält die ausdrücklich gepinnte Stoffrevision.
+        # Die bereits gelesene Fassung bleibt unverändert; eine neu gelesene Bibliotheksfassung
+        # löst vor dem Simulationsstart die aktuelle Nutzerdefinition auf.
+        aktuell=self.editor.lesen(a['id'],sp=self.sp)
+        self.assertEqual(self.editor.vorschau(aktuell['stand'])['definition']['schichten'][0]['lambda'],1.6)
         w = copy.deepcopy(a['stand']['eintraege'][a['id']]);w['name'] = 'Neue Bezeichnung'
         b = self.editor.speichern(w, a['revision'], 'Umbenennen', self.sp)
-        self.assertEqual(self.editor.vorschau(b['stand'])['definition']['schichten'][0]['lambda'], 0.8)
+        self.assertEqual(self.editor.vorschau(b['stand'])['definition']['schichten'][0]['lambda'], 1.6)
+
+    def test_nutzer_hat_vorrang_bei_gleicher_id_system_bleibt_lesbar(self):
+        basis=self.editor.lesen('katalog:4',sp=self.sp,komponente='system')
+        d=self.speichern()
+        self.assertEqual(d['id'],'katalog:4')
+        self.assertEqual(self.editor.lesen(d['id'],sp=self.sp)['stand'],d['stand'])
+        self.assertEqual(self.editor.lesen(d['id'],sp=self.sp,komponente='system')['stand'],basis['stand'])
+        for sicht in ('wirksam','system','nutzer'):
+            liste=self.editor.liste(self.sp,komponente=sicht)
+            self.assertEqual(sum(r['id']=='katalog:4' for r in liste),1)
+        self.assertEqual(self.editor.lesen(d['id'],sp=self.sp,komponente='nutzer')['komponente'],'nutzer')
+
+    def test_55_bearbeitungen_sind_eine_arbeitsfassung_ohne_hashhistorie(self):
+        d=self.speichern()
+        for i in range(54):
+            r=copy.deepcopy(d['stand']['eintraege'][d['id']]);r['name']='Arbeitsfassung '+str(i)
+            d=self.editor.speichern(r,d['revision'],'Bearbeiten',self.sp)
+        dateien=list(self.editor.ordner.glob('*/*.json'))
+        self.assertEqual(len(dateien),1);self.assertEqual(dateien[0].name,'entwurf.json')
+        roh=json.loads(dateien[0].read_text())
+        self.assertEqual(roh['version'],55);self.assertNotIn('stand',roh);self.assertNotIn('sha256',roh)
+        self.assertEqual(list(self.editor._revisionen()),[])
+
+    def test_ruecknahme_erhaelt_zuweisung_und_verhindert_veraltetes_speichern(self):
+        basis=self.editor.lesen('katalog:4',sp=self.sp)['stand']
+        d=self.speichern()
+        self.sp.massnahme('hof','plan',dict(typ='belag',rechteck=[3,3,6,6],material='rasen'),
+                          materialauswahl={'material':dict(id=d['id'],revision=d['revision'])})
+        sz=self.sp.szenario('hof','plan')
+        bindung=sz['massnahmen'][0]['materialbindungen']['material']
+        self.assertTrue(bindung['arbeitsfassung']);self.assertNotIn('sha256',bindung['stand'])
+        vorher=pids_felder(self.sp.angewendet('hof','plan')[0],self.sp.katalog)['felder']['albedo_pars'].copy()
+        neu=self.editor.zuruecksetzen(d['id'],d['revision'],'Systembasis wiederherstellen',self.sp)
+        self.assertEqual(neu['stand'],basis)
+        self.assertNotIn(d['id'],[r['id'] for r in self.editor.liste(self.sp,komponente='nutzer')])
+        np.testing.assert_array_equal(vorher,pids_felder(self.sp.angewendet('hof','plan')[0],self.sp.katalog)['felder']['albedo_pars'])
+        with self.assertRaisesRegex(ValueError,'inzwischen'):
+            self.editor.speichern(d['stand']['eintraege'][d['id']],d['revision'],'Veralteter Browser',self.sp)
+        erneuert=self.editor.speichern(d['stand']['eintraege'][d['id']],neu['schreibrevision'],'Erneut anpassen',self.sp)
+        self.assertEqual(erneuert['komponente'],'nutzer')
+
+    def test_gleiche_namen_unterschiedliche_ids_und_kopie(self):
+        d=self.speichern();r=copy.deepcopy(d['stand']['eintraege'][d['id']]);r['id']='entwurf'
+        kopie=self.editor.speichern(r,None,'Unabhängige Kopie',self.sp)
+        self.assertNotEqual(d['id'],kopie['id']);self.assertTrue(kopie['id'].startswith('eigen:'))
+        self.assertEqual(d['stand']['eintraege'][d['id']]['name'],kopie['stand']['eintraege'][kopie['id']]['name'])
+
+    def test_alte_hashrevision_bleibt_lesbar_und_als_referenz_verwendbar(self):
+        d=self.editor.lesen('palm:gebaeudeaufbau:wall_agfl:1',sp=self.sp)
+        stand=d['stand'];ident=d['id'];revision=stand['sha256']
+        alt=dict(id=ident,revision=revision,stand=stand,nummer=1,zeit='2026-12-10',begruendung='Altbestand')
+        ordner=self.editor.ordner/mp.sha256(ident);ordner.mkdir(parents=True)
+        datei=ordner/(revision+'.json');datei.write_text(json.dumps(alt));vorher=datei.read_bytes()
+        r=copy.deepcopy(stand['eintraege'][ident]);r['name']='Aktuelle Nutzerfassung'
+        self.editor.speichern(r,revision,'Weiterbearbeiten',self.sp)
+        self.assertEqual(self.editor.lesen(ident,revision),alt);self.assertEqual(datei.read_bytes(),vorher)
+        self.assertIn(ident+'@'+revision,self.editor.bestand(self.sp))
 
 
 # Vorhandenes ASGI-Testgerüst wiederverwenden, ausschließlich neue Endpunkte prüfen.
@@ -211,8 +276,27 @@ class EditorAPI(unittest.TestCase):
         self.assertEqual(self.api('POST', '/api/admin/materialien', q)[0], 401)
         code, _, d = self.api('POST', '/api/admin/materialien', q, admin=True)
         self.assertEqual(code, 200)
-        self.assertTrue(d['id'].startswith('eigen:'))
+        self.assertEqual(d['id'],'katalog:4');self.assertTrue(d['arbeitsfassung'])
         self.assertEqual(len(list((self.r/'gemeinsam/materialien').glob('*/*.json'))), 1)
+
+    def test_komponenten_und_ruecknahme_mit_schreibschutz(self):
+        base='/api/materialien/eintrag?id=katalog:4'
+        _,_,basis=self.api('GET',base+'&komponente=system',admin=True)
+        r=copy.deepcopy(basis['stand']['eintraege']['katalog:4'])
+        r['eigenschaften']['albedo']=mp.eigenschaft(.13,'1','API-Prüfwert')
+        _,_,d=self.api('POST','/api/admin/materialien',dict(eintrag=r,begruendung='API-Anpassung'),admin=True)
+        _,_,sys=self.api('GET',base+'&komponente=system',admin=True)
+        _,_,nutzer=self.api('GET',base+'&komponente=nutzer',admin=True)
+        self.assertEqual(sys['stand'],basis['stand']);self.assertEqual(nutzer['id'],sys['id'])
+        self.assertEqual(nutzer['system_name'],sys['stand']['eintraege']['katalog:4']['name'])
+        self.assertEqual(nutzer['vorschau']['definition']['albedo'],.13)
+        self.assertNotEqual(nutzer['system_vorschau']['definition']['albedo'],.13)
+        q=dict(eintrag={'id':d['id']},zuruecksetzen=True,elternrevision=d['revision'],begruendung='Rücknahme')
+        self.assertEqual(self.api('POST','/api/admin/materialien',q)[0],401)
+        self.assertEqual(self.api('POST','/api/admin/materialien',q,admin=True)[0],200)
+        _,_,aktuell=self.api('GET',base,admin=True)
+        self.assertEqual(aktuell['komponente'],'system')
+        self.assertEqual(self.api('POST','/api/admin/materialien',q,admin=True)[0],400)
 
     def test_unerlaubter_standort_und_ist_werden_nicht_bearbeitet(self):
         from klimacheck_web import profile

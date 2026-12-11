@@ -43,35 +43,54 @@ async function dom(){
  const eig=(v,u)=>({wert:v,einheit:u,belege:[{quelle:'Künstliche Prüfwerte',zeile:1}],status:'Annahme'});
  let material={id:'material:test',name:'Prüfstoff',editor_typ:'material',eigenschaften:{waermeleitfaehigkeit:eig(0.8,'W/(m K)'),volumetrische_waermekapazitaet:eig(1200000,'J/(m3 K)')}};
  const profil={id:'profil:test',name:'Prüfprofil',editor_typ:'bodenprofil',eigenschaften:{},zuordnungen:{art:'vegetation',vegetation_type:1,soil_type:2},schichten:[]};
- let darfSchreiben=true,revision='r1';
+ const system=JSON.parse(JSON.stringify(material));let angepasst=false,version=0;
+ let darfSchreiben=true,revision='system';
  const c=vm.createContext({document:{body,createElement:t=>new Element(t)},URLSearchParams,
   Option:function(t,v){const n=new Element('option');n.textContent=t;n.value=v;return n},confirm:()=>true,
   KCSprache:{sprache:()=> 'de',t:(k,p={})=>(katalog[k]||k).replace(/\{(\w+)\}/g,(_,n)=>p[n]??n)}});
  vm.runInContext(fs.readFileSync(path.resolve(__dirname,'../klimacheck_web/static/materialeditor.js'),'utf8'),c);
- const daten=r=>({id:r.id,revision,stand:{wurzel:r.id,eintraege:{[r.id]:r}},verwendungen:[],revisionen:[],
+ const vorschau=r=>({zuweisbar:r.editor_typ==='bodenprofil',bereich:r.editor_typ==='material'?'material':'boden',befunde:[],definition:r.editor_typ==='material'?{lambda:r.eigenschaften.waermeleitfaehigkeit.wert,rho_c:1200000}:{art:'vegetation'}});
+ const daten=(r,basis=false)=>({id:r.id,revision:angepasst&&!basis?revision:'system',schreibrevision:version?revision:null,
+  arbeitsfassung:true,komponente:angepasst&&!basis?'nutzer':'system',basis_vorhanden:r.id===material.id,system_name:system.name,
+  system_vorschau:vorschau(system),stand:{wurzel:r.id,eintraege:{[r.id]:r}},verwendungen:[],revisionen:[],
   vorschau:{zuweisbar:r.editor_typ==='bodenprofil',bereich:r.editor_typ==='material'?'material':'boden',befunde:[],definition:r.editor_typ==='material'?{lambda:r.eigenschaften.waermeleitfaehigkeit.wert,rho_c:1200000}:{art:'vegetation'}}});
  const konfig={modell:()=>({standort:'hof',szenario:'plan',szenario_bearbeitbar:true}),hinweis(){},werkzeug:w=>tools.push(w),
-  api:async u=>u.startsWith('/api/materialien/eintrag')?daten(new URLSearchParams(u.split('?')[1]).get('id')===profil.id?profil:material):
-   {schreiben:darfSchreiben,eintraege:[{id:material.id,name:material.name,typ:'material'},{id:profil.id,name:profil.name,typ:'bodenprofil'}],felder:{lambda:['waermeleitfaehigkeit','W/(m K)'],rho_c:['volumetrische_waermekapazitaet','J/(m3 K)']},bodentiefen:[]},
-  post:async(u,q)=>{posts.push([u,q]);if(u==='/api/admin/materialien'){material=q.eintrag;material.id='eigen:test';revision='r2';return daten(material)}return {vorschau:daten(q.eintrag).vorschau}}};
+  api:async u=>{const p=new URLSearchParams(u.split('?')[1]),basis=p.get('komponente')==='system';
+   if(u.startsWith('/api/materialien/eintrag'))return daten(p.get('id')===profil.id?profil:basis?system:material,basis);
+   let eintraege=[{id:material.id,name:material.name,typ:'material',komponente:angepasst&&!basis?'nutzer':'system',angepasst:angepasst&&!basis},
+    {id:profil.id,name:profil.name,typ:'bodenprofil',komponente:'system'}];
+   if(p.get('komponente')==='nutzer')eintraege=eintraege.filter(r=>r.komponente==='nutzer');
+   return {schreiben:darfSchreiben,eintraege,felder:{lambda:['waermeleitfaehigkeit','W/(m K)'],rho_c:['volumetrische_waermekapazitaet','J/(m3 K)']},bodentiefen:[]}},
+  post:async(u,q)=>{posts.push([u,q]);if(u==='/api/admin/materialien'){
+   angepasst=!q.zuruecksetzen;material=q.zuruecksetzen?JSON.parse(JSON.stringify(system)):q.eintrag;revision='entwurf:'+(++version);return daten(material)}return {vorschau:daten(q.eintrag).vorschau}}};
  const knopf=t=>body.querySelectorAll('button').find(b=>b.textContent===t);
  await c.KCMaterialeditor.oeffnen(konfig);
- const liste=body.querySelectorAll('select')[1];liste.value=material.id;await liste.onchange();
+ const komponenten=body.querySelector('[data-materialkomponente]');komponenten.value='system';await komponenten.onchange();
+ const liste=body.querySelector('[data-materialliste]');liste.value=material.id;await liste.onchange();
+ assert.equal(knopf('Nutzerfassung speichern').disabled,true,'Systemkomponente ist schreibgeschützt');
+ await knopf('Eigene Anpassung erstellen / bearbeiten').onclick();
+ assert.equal(komponenten.value,'wirksam');assert.equal(knopf('Nutzerfassung speichern').disabled,false);
  const row=body.querySelector('tr[data-eigenschaft="waermeleitfaehigkeit"]');row.querySelector('[data-wert]').value='1.2';
  body.querySelectorAll('fieldset')[0].oninput();body.querySelector('textarea').value='Bedienprüfung';
- await knopf('Neue Revision speichern').onclick();
+ await knopf('Nutzerfassung speichern').onclick();
  const post=posts.find(p=>p[0]==='/api/admin/materialien')[1];
  assert.equal(post.eintrag.eigenschaften.waermeleitfaehigkeit.wert,1.2);
+ assert.equal(post.eintrag.id,system.id);assert.equal(post.elternrevision,null);
  assert.equal(post.begruendung,'Bedienprüfung');assert(!posts.some(p=>p[0]==='/api/massnahme'));
- liste.value=profil.id;await liste.onchange();await knopf('Diese Revision zuweisen').onclick();
+ assert(body.textContent.includes('Grundlage: Prüfstoff'));assert(body.textContent.includes('Deine Änderungen gegenüber der Vorlage'));
+ komponenten.value='nutzer';await komponenten.onchange();assert.equal(liste.children.length,1);
+ liste.value=material.id;await liste.onchange();body.querySelector('textarea').value='Systembasis wiederherstellen';
+ await knopf('Auf Systemvorlage zurücksetzen').onclick();assert.equal(komponenten.value,'wirksam');
+ assert(posts.some(([u,q])=>q.zuruecksetzen===true));assert.equal(material.eigenschaften.waermeleitfaehigkeit.wert,.8);
+ liste.value=profil.id;await liste.onchange();await knopf('Diese Fassung zuweisen').onclick();
  assert.deepEqual(tools,['bodenprofil']);assert.equal(c.KCMaterialeditor.bodenprofilBereit(),true);
  const m={typ:'belag',material:'rasen',boden_typ:3,unterboden_beibehalten:true};
  const zusatz=c.KCMaterialeditor.vorbereiten(m);
  assert.equal(zusatz.materialauswahl.bodenprofil.id,'profil:test');
  assert.equal(m.boden_profil,0);assert.equal(m.material,undefined);assert.equal(m.boden_typ,undefined);
  c.KCMaterialeditor.angewendet();darfSchreiben=false;await c.KCMaterialeditor.oeffnen(konfig);
- liste.value=material.id;await liste.onchange();assert.equal(knopf('Neue Revision speichern').disabled,true);
- console.log('Materialeditor: DOM-Ereignisse, Werte, Speicherung, Zuweisung und Leseschutz geprüft');
+ liste.value=material.id;await liste.onchange();assert.equal(knopf('Nutzerfassung speichern').disabled,true);
+ console.log('Materialeditor: Systemschutz, Nutzeranpassung mit gleicher ID, Vorlagenvergleich, Rücknahme, Zuweisung und Leseschutz geprüft');
 }
 
 async function browser(){
@@ -95,12 +114,12 @@ async function browser(){
    globalThis.aktionen=[];globalThis.schreiben=true;
    let modell={standort:'hof',szenario:'plan',szenario_bearbeitbar:true};
    const vorschau=()=>({zuweisbar:false,bereich:'material',befunde:[],definition:{lambda:r.eigenschaften.waermeleitfaehigkeit.wert,rho_c:1200000}});
-   const daten=()=>({id:r.id,revision:'pruefrevision',stand:{wurzel:r.id,eintraege:{[r.id]:r}},vorschau:vorschau(),verwendungen:[],revisionen:[]});
+   const daten=()=>({id:r.id,revision:'entwurf:1',arbeitsfassung:true,stand:{wurzel:r.id,eintraege:{[r.id]:r}},vorschau:vorschau(),verwendungen:[],revisionen:[]});
    globalThis.editorKonfig={modell:()=>modell,hinweis:t=>aktionen.push(['hinweis',t]),werkzeug:w=>aktionen.push(['werkzeug',w]),zeigen:async a=>{modell=a},
     api:async url=>url.startsWith('/api/materialien/gebaeude')?{x:1,y:2,zellen:4,flaeche_m2:4,werte:{hoehe:[8],gebaeudetyp:[1],wand:[0],dach:[0]}}:
      url.startsWith('/api/materialien/eintrag')?daten():{schreiben,eintraege:[{id:r.id,name:r.name,typ:'material'}],felder:{lambda:['waermeleitfaehigkeit','W/(m K)'],rho_c:['volumetrische_waermekapazitaet','J/(m3 K)']},bodentiefen:[]},
     post:async(url,q)=>{aktionen.push([url,q]);if(url==='/api/massnahme')return modell;
-     if(url==='/api/admin/materialien'){r=q.eintrag;r.id='eigen:pruefstoff';return daten()}
+     if(url==='/api/admin/materialien'){r=q.eintrag;return daten()}
      return {vorschau:{...vorschau(),definition:{lambda:q.eintrag.eigenschaften.waermeleitfaehigkeit.wert,rho_c:1200000}}}}};
    await KCMaterialeditor.oeffnen(editorKonfig);
   },katalog);
@@ -110,8 +129,8 @@ async function browser(){
   await page.getByLabel('Begründung der Änderung / Annahme',{exact:true}).fill('Künstlicher Bediennachweis');
   await page.getByRole('button',{name:'Änderungen und PALM-Werte prüfen',exact:true}).click();
   assert((await page.locator('#materialeditor').innerText()).includes('0.8 → 1.2'));
-  await page.getByRole('button',{name:'Neue Revision speichern',exact:true}).click();
-  await page.getByText('Revision gespeichert. Für eine Modelländerung die Revision ausdrücklich zuweisen.',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Nutzerfassung speichern',exact:true}).click();
+  await page.getByText('Nutzerfassung gespeichert. Für eine Modelländerung die Fassung ausdrücklich zuweisen.',{exact:true}).waitFor();
   const speichern=await page.evaluate(()=>aktionen.find(a=>a[0]==='/api/admin/materialien')[1]);
   assert.equal(speichern.eintrag.eigenschaften.waermeleitfaehigkeit.wert,1.2);
   assert.equal(speichern.begruendung,'Künstlicher Bediennachweis');
@@ -125,8 +144,8 @@ async function browser(){
   const a=await page.evaluate(()=>aktionen.find(a=>a[0]==='/api/massnahme')[1]);
   assert.equal(a.massnahme.hoehe,12);assert.equal(a.szenario,'plan');
   await page.evaluate(async()=>{globalThis.schreiben=false;await KCMaterialeditor.oeffnen(editorKonfig)});
-  await page.getByLabel('Gemeinsame Bibliothek',{exact:true}).selectOption('eigen:pruefstoff');
-  assert.equal(await page.getByRole('button',{name:'Neue Revision speichern',exact:true}).isDisabled(),true);
+  await page.getByLabel('Gemeinsame Bibliothek',{exact:true}).selectOption('material:test');
+  assert.equal(await page.getByRole('button',{name:'Nutzerfassung speichern',exact:true}).isDisabled(),true);
   assert.deepEqual(fehler,[]);
   console.log('Materialeditor: Dialog, Werteübergabe, Speicherung, Gebäude und Leseschutz geprüft');
  }finally{await b.close()}
