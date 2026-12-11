@@ -1,8 +1,8 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: baf215f72926fdbc54ce3636053b2758f1cccfdc2e350ab2f93bf18e4127fb0c -->
+<!-- source-sha256: d2179fcb56dd3c7cc9e5a8128bfeb7bd79179aa103ab73815c03294483a31707 -->
 
-English edition of the [German manual](../de/anleitung.md) updated 10 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
+English edition of the [German manual](../de/anleitung.md) updated 11 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
 The [LES daily cycle method](../../palm/methode-les-tagesgang.md) explains the scientific basis of the LES setup.
 
@@ -838,23 +838,35 @@ In expert mode, the **Spatial section** panel is above the daily cycle and maps 
 **Selected simulation**. Select the collapsed heading to open its controls and graphic. Fields only
 load while the panel is open. It reads completed LES cases with a `FERTIG` marker and suitable 3D
 files. Running, aborted and surface-mode simulations are excluded. For older cases without stored
-atmospheric volume fields, the panel names the missing output and the existing maps stay available.
+volume fields, the panel names the missing output and the existing maps stay available.
 An explanation accompanies disabled controls when completion status, surface mode, a missing section
-module or unsuitable or absent data prevent selection. A file ending in `_3d.nc` may contain only
-soil temperatures. A section requires the atmospheric volume fields in the selected instantaneous
-or averaged file.
+module or unsuitable or absent data prevent selection. The selection comes from stored numeric
+volume fields with time and X/Y/Z coordinates. Files containing only soil or plant fields are also
+usable when their coordinates are present. Surface, profile and time-series files are not treated
+as volume fields.
 
-- **Quantity:** Potential temperature Θ in °C, humidity q in g/kg and wind components U, V and W in
-  m/s, as available. U and V follow the model axes, which can differ from geographic east and north
-  on rotated grids. The section adds no wind speed or comfort index.
+- **Quantity:** All stored volume fields, grouped into air/flow, soil, plant canopy, radiation and
+  building surfaces on the grid. Examples include pressure, turbulence energy, soil moisture,
+  transpiration and radiation components. Other PALM quantities retain their stored names and units.
+  Known temperature quantities stored in kelvin are displayed in °C, and specific humidity q in g/kg.
+  U and V follow the model axes, which can differ from geographic east and north on rotated grids.
+  No additional comfort index is calculated.
 - **Section:** XY holds height Z fixed, XZ holds Y fixed, and YZ holds X fixed.
 - **Position:** Choose from stored coordinates. X and Y use the core origin, and Z uses the PALM
   model zero point. Z is an elevation in that system, not a terrain-following height above ground.
-  All stored non-negative Z positions can be selected, with no fixed upper limit.
+  For soil fields, negative Z instead means depth below the local soil surface; the caption states
+  this reference explicitly. Descending stored soil coordinates remain correctly aligned with values.
+  Plant fields use their own stored height axis. There is no fixed height limit.
 - **Time and mean:** Use the existing time slider and mean switch. If the averaged 3D file is
-  missing, the panel explicitly labels available instantaneous values. The time matching window
+  missing for a field, its available instantaneous values remain selectable and are explicitly labelled.
+  This includes static leaf and branch area densities. The time matching window
   used for result comparisons is 0.26 hours. The panel gives the actual selected time and reports
   missing times.
+
+The caption gives the number of available volume fields and the output level selected when the case
+was built. `standard` and `all` request different amounts of output. Extending the viewer exposes
+stored data; it cannot add fields that were not requested. Additional fields from `all` require a new
+case recipe and run with that output level.
 
 Axes use the actual coordinates and height spacing. Colours use the 2nd–98th percentile of the
 section. Grey denotes missing values, for example at buildings or terrain. The display uses

@@ -409,6 +409,27 @@ class Batch(unittest.TestCase):
             self.assertEqual(fehler.exception.code, "msg.run.already_queued")
         self.assertEqual([e["fall"] for e in ws.eintraege(self.sp.k)], [fall])
 
+    def test_kindprozess_erhaelt_datenpfade_aus_konfig_statt_geerbter_umgebung(self):
+        fall='kc_konfig_ablage';job=self.sp.k.jobs/fall;job.mkdir(parents=True)
+        prozess=mock.MagicMock();prozess.pid=987654
+        e={'fall':fall,'sprache':'de'}
+        with mock.patch.dict(os.environ, {'KC_DATEN':str(self.r/'falsche_daten'),
+                                         'KC_PAKETE':str(self.r/'falsche_pakete')}), \
+             mock.patch.object(ws.subprocess,'Popen',return_value=prozess) as start, \
+             mock.patch.object(ws.rs,'prozesskennung',return_value='synthetisch'):
+            try:
+                ws._starten(self.sp.k,e,1,1,0)
+                env=start.call_args.kwargs['env']
+                for key,attr in (('KC_DATEN','daten'),('KC_PAKETE','pakete'),('KC_SZENARIEN','szenarien'),
+                                 ('KC_PROTOKOLL','protokoll'),('KC_JOBS','jobs'),('KC_BATCHES','batches')):
+                    self.assertEqual(env[key],str(getattr(self.sp.k,attr)))
+                with mock.patch.dict(os.environ,env,clear=True):
+                    ablage_konfig=Konfig(palmrun='/bin/true')
+                self.assertEqual(ablage_konfig.daten,self.sp.k.daten)
+                self.assertEqual(ablage_konfig.pakete,self.sp.k.pakete)
+            finally:
+                ws._KINDER.pop(prozess.pid,None)
+
     def test_warteschlange_sichert_pid_vor_erster_kindphase(self):
         from concurrent.futures import ThreadPoolExecutor
         from threading import Event

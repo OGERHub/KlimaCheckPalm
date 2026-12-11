@@ -891,23 +891,36 @@ der Bereich **Räumlicher Schnitt**. Er ist anfangs eingeklappt; ein Klick auf
 die Überschrift öffnet Auswahl und Schnittgrafik. Geschlossen werden keine Schnittfelder geladen.
 Es liest ausschließlich fertige LES-Fälle mit Abschlussmarker `FERTIG` und passenden 3D-Dateien.
 Laufende, abgebrochene und Oberflächenläufe werden dafür nicht geöffnet. Bei älteren Fällen
-ohne gespeichertes Luftvolumen nennt das Panel die fehlende Ausgabe; die bisherigen Karten bleiben verfügbar.
+ohne gespeicherte Volumenfelder nennt das Panel die fehlende Ausgabe; die bisherigen Karten bleiben verfügbar.
 Graue Auswahlfelder werden durch einen konkreten Hinweis erklärt: fehlender Abschlussstatus,
 Oberflächenmodus, nicht geladenes Schnittmodul oder ungeeignete beziehungsweise fehlende Daten.
-Eine Datei mit Endung `_3d.nc` kann lediglich Bodentemperaturen enthalten; entscheidend sind die
-tatsächlich gespeicherten Luftvolumenfelder in der gewählten Momentan- oder Mittelwertdatei.
+Die Auswahl kommt aus den tatsächlich gespeicherten numerischen Volumenfeldern mit Zeit- und
+X/Y/Z-Koordinaten. Auch eine Datei mit ausschließlich Boden- oder Pflanzenfeldern ist auswertbar,
+sofern die jeweiligen Koordinaten vorliegen. Flächen-, Profil- und Zeitreihendateien sind keine
+Volumenfelder und werden nicht als solche umgedeutet.
 
-- **Größe:** Potenzielle Temperatur Θ in °C, Feuchte q in g/kg sowie Windkomponenten U, V und W in m/s,
-  soweit in der Datei vorhanden. U und V folgen den Modellachsen, bei gedrehten Gebieten nicht den
-  geografischen Ost-/Nordrichtungen. Es wird kein Windbetrag oder Komfortindex daraus ergänzt.
+- **Größe:** alle gespeicherten Volumenfelder, gruppiert nach Luft/Strömung, Boden, Pflanzen,
+  Strahlung und Gebäudeflächen im Raster. Dazu zählen etwa Druck, Turbulenzenergie, Bodenfeuchte,
+  Transpiration und Strahlungsanteile. Weitere PALM-Größen bleiben mit ihrem gespeicherten Namen
+  und ihrer Einheit zugänglich. Temperaturfelder in Kelvin werden für die bekannten Temperaturgrößen
+  in °C angezeigt, Feuchte q in g/kg. U und V folgen den Modellachsen, bei gedrehten Gebieten nicht
+  den geografischen Ost-/Nordrichtungen. Es wird kein zusätzlicher Komfortindex daraus berechnet.
 - **Schnitt:** XY hält die Höhe Z fest, XZ die Position Y, YZ die Position X.
 - **Position:** ausschließlich gespeicherte Koordinaten. X/Y beziehen sich auf den Kernursprung,
-  Z auf den PALM-Modellnullpunkt. Z ist keine geländefolgende Höhe über Grund. Sämtliche gespeicherten
-  nicht negativen Z-Positionen stehen zur Auswahl; es gibt keine feste Höhenbegrenzung.
+  Z auf den PALM-Modellnullpunkt. Z ist keine geländefolgende Höhe über Grund. Bei Bodenfeldern
+  bezeichnet negatives Z dagegen die Tiefe unter der örtlichen Bodenoberfläche; der Hinweis nennt
+  diesen Bezug ausdrücklich. Absteigend gespeicherte Bodentiefen bleiben ihren Werten korrekt
+  zugeordnet. Pflanzenfelder verwenden ihre eigene gespeicherte Höhenachse. Es gibt keine feste Höhenbegrenzung.
 - **Zeit und Mittel:** der bestehende Zeitregler und Mittelwertschalter gelten weiter.
-  Fehlt eine gemittelte 3D-Datei, werden vorhandene Momentanwerte ausdrücklich als solche bezeichnet.
+  Fehlt ein Feld in der gemittelten Datei, bleiben seine vorhandenen Momentanwerte auswählbar und
+  werden ausdrücklich als solche bezeichnet. Das betrifft insbesondere statische Blatt- und Astflächen.
   Der Zeitabgleich verwendet das bereits für Ergebnisvergleiche geltende Fenster von 0,26 Stunden;
   der tatsächlich verwendete Zeitpunkt steht am Schnitt. Fehlende Zeitpunkte werden gemeldet.
+
+Der Hinweis nennt die Zahl der verfügbaren Volumenfelder und die beim Bau gewählte Ausgabestufe.
+`standard` und `all` sind unterschiedliche Speicherumfänge. Eine spätere Erweiterung der Anzeige
+erschließt vorhandene Daten; sie ergänzt keine damals nicht angeforderten Felder. Für zusätzliche
+Felder aus `all` braucht ein neuer Lauf ein entsprechend vorbereitetes Fallrezept.
 
 Die Achsen verwenden die tatsächlichen Koordinaten und Höhenabstände. Farben verwenden das
 2.–98. Perzentil des Schnitts; Grau bezeichnet fehlende Werte, etwa Gebäude oder Gelände.

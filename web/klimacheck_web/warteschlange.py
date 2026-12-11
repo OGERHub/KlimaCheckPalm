@@ -402,7 +402,8 @@ def _starten(k, e: dict, kerne: int, ram: int, reserve: int) -> dict:
     fall = e["fall"]
     job = Path(k.jobs) / fall
     umgebung = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1",
-                    KC_JOBS=str(k.jobs), KC_BATCHES=str(k.batches))
+                    KC_DATEN=str(k.daten), KC_PAKETE=str(k.pakete), KC_SZENARIEN=str(k.szenarien),
+                    KC_PROTOKOLL=str(k.protokoll), KC_JOBS=str(k.jobs), KC_BATCHES=str(k.batches))
     umgebung = sprachmodul.mit_sprache(umgebung, e.get("sprache"))   # Fallbau, Lauf, Ablage erben KC_SPRACHE
     from dataclasses import asdict
     konfig = job / ".lauf_konfig.json"                              # dieselbe Konfiguration im Laufprozess

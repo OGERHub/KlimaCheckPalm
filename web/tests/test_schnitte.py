@@ -1,10 +1,13 @@
 """Schnittauswertung gegen analytische Felder in künstlichen PALM-NetCDF-Dateien."""
 import json
+import os
 import importlib.util
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+import shutil
+import subprocess
 from unittest.mock import patch
 
 import numpy as np
@@ -15,6 +18,13 @@ if HAT_NC:
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "web"))
 from klimacheck_web import schnitte
+
+
+@unittest.skipUnless(shutil.which('node'), 'node fehlt')
+class SchnittJavascript(unittest.TestCase):
+    def test_dynamische_auswahl_und_bodentiefen(self):
+        r=subprocess.run(['node',str(Path(__file__).with_name('test_schnitte_ui.js'))],capture_output=True,text=True,timeout=20)
+        self.assertEqual(r.returncode,0,r.stdout+r.stderr)
 
 
 def beispiel(job, fall="f", mittel=False):
@@ -46,6 +56,21 @@ def beispiel(job, fall="f", mittel=False):
             v = nc.createVariable(name, "f8", dims, fill_value=-999999)
             v.units = unit; v[:] = np.stack([a, a + (0.000001 if name == "q" else 1)])
     return pfad
+
+
+def weitere_felder(pfad):
+    """Analytische Felder auf Luft-, Pflanzen- und absteigendem Bodengitter; kein PALM-Code als Vorlage."""
+    with Dataset(pfad, "a") as nc:
+        for dim, werte in (("zs_3d", [-.005, -.05, -.4, -2.0]), ("zpc_3d", [0, .5, 2.5])):
+            nc.createDimension(dim, len(werte)); c = nc.createVariable(dim, "f8", (dim,)); c[:] = werte; c.units = "m"
+        for name, zd, unit, faktor, offset in (("e", "zu_3d", "m2/s2", 1, 0),
+                ("p", "zu_3d", "Pa", 1, 100001), ("custom_flux", "zu_3d", "W/m2", 1, 0),
+                ("t_soil", "zs_3d", "K", 1, 273.15), ("m_soil", "zs_3d", "m3/m3", .001, 0),
+                ("pcm_lad", "zpc_3d", "m2/m3", 1, 0)):
+            z = np.asarray(nc[zd][:])[:, None, None]; y = np.asarray(nc["y"][:])[None, :, None]; x = np.asarray(nc["x"][:])[None, None, :]
+            a = (100*z + 10*y + x) * faktor + offset
+            v = nc.createVariable(name, "f8", ("time", zd, "y", "x"), fill_value=-999999)
+            v.units = unit; v[:] = np.stack([a, a])
 
 
 @unittest.skipUnless(HAT_NC, "netCDF4 fehlt")
@@ -135,7 +160,64 @@ class Extraktion(unittest.TestCase):
         m = schnitte.meta(self.job, 'f')
         self.assertEqual(m['groessen'], {})
         self.assertIn(self.datei.name, m['fehler'][0])
-        self.assertIn('Luftvolumenfelder', m['fehler'][0])
+        self.assertIn('Volumenfelder', m['fehler'][0])
+
+    def test_alle_gespeicherten_volumenfelder_auch_ohne_festen_katalogeintrag(self):
+        weitere_felder(self.datei)
+        m = schnitte.meta(self.job, 'f')
+        self.assertEqual(set(m['groessen']), {'theta', 'q', 'u', 'v', 'w', 'e', 'p', 'custom_flux', 't_soil', 'm_soil', 'pcm_lad'})
+        self.assertEqual(m['fehler'], [])
+        for g in ('e', 'p', 'custom_flux', 'pcm_lad'):
+            with self.subTest(g=g):
+                d = schnitte.feld(self.job, 'f', g, 'z', .5, 0)
+                self.assertAlmostEqual(d['feld'][0, 0], 66.5 + (100001 if g == 'p' else 0))
+                self.assertTrue(np.isfinite(d['feld']).all())
+        self.assertEqual(m['groessen']['custom_flux']['einheit'], 'W/m2')
+        self.assertIn('custom_flux', m['groessen']['custom_flux']['titel'])
+
+    def test_bodentiefe_und_feld_bleiben_auf_absteigendem_gitter_zugeordnet(self):
+        weitere_felder(self.datei)
+        m = schnitte.meta(self.job, 'f')
+        self.assertEqual(m['groessen']['t_soil']['koordinaten']['z'], [-2, -.4, -.05, -.005])
+        for normal, pos in (('z', -.4), ('y', 1.5), ('x', 2.5)):
+            d = schnitte.feld(self.job, 'f', 't_soil', normal, pos, 0)
+            self.assertIn('Bodenoberfläche', d['hoehenbezug'])
+            self.assertEqual(d['einheit'], '°C')
+            for i, vc in enumerate(d['v_m']):
+                for j, hc in enumerate(d['h_m']):
+                    c = {normal: pos, d['vertikal']: vc, d['horizontal']: hc}
+                    self.assertAlmostEqual(d['feld'][i,j], 100*c['z']+10*(c['y']+1)+c['x']+1)
+
+    def test_statische_pflanzengroesse_bleibt_bei_mittelwahl_verfuegbar(self):
+        weitere_felder(self.datei)
+        beispiel(self.job, mittel=True)
+        m = schnitte.meta(self.job, 'f', mittel=True)
+        self.assertTrue(m['groessen']['theta']['mittel'])
+        self.assertFalse(m['groessen']['pcm_lad']['mittel'])
+        self.assertEqual(m['groessen']['pcm_lad']['koordinaten']['z'], [0, .5, 2.5])
+        d = schnitte.feld(self.job, 'f', 'pcm_lad', 'z', 2.5, 0, mittel=True)
+        self.assertFalse(d['mittel'])
+        self.assertAlmostEqual(d['feld'][0,0], 266.5)
+
+    def test_bodenlose_orte_sind_keine_minus_273_grad_oder_trockenen_boeden(self):
+        weitere_felder(self.datei)
+        with Dataset(self.datei, 'a') as nc:
+            nc['t_soil'][0,1,1,1]=0
+            nc['m_soil'][0,1,1,1]=0
+        for g in ('t_soil','m_soil'):
+            d=schnitte.feld(self.job,'f',g,'z',-.05,0)
+            self.assertTrue(np.isnan(d['feld'][0,0]))
+            self.assertTrue(np.isfinite(d['feld'][0,1]))
+
+    def test_rtm_leerstellen_werden_nicht_als_null_kelvin_angezeigt(self):
+        with Dataset(self.datei, 'a') as nc:
+            for name, unit, wert in (('rtm_mrt', 'K', 300), ('rtm_mrt_sw', 'W/m2', 100)):
+                v=nc.createVariable(name, 'f8', ('time','zu_3d','y','x'));v.units=unit;v[:]=wert
+            nc['rtm_mrt'][0,1,1,1]=0
+        for g in ('rtm_mrt', 'rtm_mrt_sw'):
+            d=schnitte.feld(self.job,'f',g,'z',1.5,0)
+            self.assertTrue(np.isnan(d['feld'][0,0]))
+            self.assertAlmostEqual(d['feld'][0,1],26.85 if g=='rtm_mrt' else 100)
 
 
 @unittest.skipUnless(HAT_NC, "netCDF4 fehlt")
@@ -151,6 +233,12 @@ class SchnittAPI(unittest.TestCase):
 
     def setUp(self):
         self.h = self.Helfer('test_localhost_ist_kein_admin'); self.h.setUp()
+        if os.environ.get('KC_TEST_OHNE_THREADS') == '1':
+            import anyio.to_thread
+            async def direkt(fn, *args, **kwargs):
+                return fn(*args)
+            ersatz=patch.object(anyio.to_thread,'run_sync',direkt)
+            ersatz.start();self.addCleanup(ersatz.stop)
         self.job = self.h.sp.k.jobs / 'f'; beispiel(self.job)
 
     def tearDown(self):
@@ -182,6 +270,17 @@ class SchnittAPI(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertEqual(antwort['message'], {'code': 'msg.results.sections_finished_only', 'params': {},
                                               'text': 'Cross-sections are available only for completed simulations.'})
+
+    def test_api_liefert_zusaetzliche_felder_boden_und_unbekannte_groessen(self):
+        weitere_felder(self.job/'OUTPUT/f_3d.000.nc')
+        code,_,m=self.h.api('GET','/api/ergebnis/schnitte/meta?fall=f&sprache=en',admin=True)
+        self.assertEqual(code,200)
+        self.assertIn('p',m['groessen']);self.assertIn('custom_flux',m['groessen'])
+        self.assertEqual(m['groessen']['t_soil']['titel'],'Soil temperature t_soil')
+        code,_,d=self.h.api('GET','/api/ergebnis/schnitt?fall=f&groesse=t_soil&normal=z&position=-0.05&zeit_s=0&sprache=en',admin=True)
+        self.assertEqual(code,200);self.assertEqual(d['einheit'],'°C')
+        self.assertAlmostEqual(d['feld'][0][0],11.5)
+        self.assertIn('soil surface',d['hoehenbezug'])
 
 
 @unittest.skipUnless(HAT_NC, "netCDF4 fehlt")

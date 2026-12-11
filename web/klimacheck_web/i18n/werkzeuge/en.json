@@ -108,7 +108,7 @@
   "purposes.validation/palm/karte_bodenschnitt.py": "Plot a run's soil section as maps.",
   "purposes.validation/palm/cdf_lesen.py": "Read NetCDF without netCDF4 (module).",
   "purposes.web/klimacheck_web/vorschau.py": "Assemble XY previews from PLOT2D_XY_* binary files in the temporary run directory. The interface uses this module until NetCDF output is available.",
-  "purposes.web/klimacheck_web/schnitte.py": "Read XY, XZ and YZ sections from completed LES NetCDF across the stored height. Use native grid positions and crop horizontally to the core without interpolation.",
+  "purposes.web/klimacheck_web/schnitte.py": "Read XY, XZ and YZ sections of all stored volume fields from completed LES cases: air, soil, plant canopy and radiation. Preserve native grids and soil depths, crop horizontally to the core and do not interpolate.",
   "purposes.web/klimacheck_web/plan.py": "Use a georeferenced GeoTIFF as a drawing guide in Edit courtyard. Check CRS and location, store it with provenance and checksum in projekte/<p>/eingaben/planung/ and resample to the rotated model grid for display only.",
   "purposes.web/klimacheck_web/lieferung.py": "Handle per-case downloads. Report status, offer archived results as ZIP, and pack and deliver the raw package in the background (layers 2 and 3).",
   "purposes.web/klimacheck_web/modellexport.py": "Export the saved domain as GeoPackage or NetCDF and complete case inputs as NetCDF. Verify hashes and use the frozen domain (module).",

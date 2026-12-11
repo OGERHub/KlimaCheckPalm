@@ -148,6 +148,12 @@ flowchart LR
 
 ## Meldungen und Protokoll
 
+Die Datenwurzel sowie Paket-, Szenarien-, Job-, Batch- und Protokollpfade werden beim Start eines
+Laufprozesses aus dessen effektiver Konfiguration in die Umgebung übernommen. Das gilt auch für
+den Abarbeiterstart mit `--konfig`: Nachgelagerte Berichts- und Ablageprozesse dürfen nicht auf
+einen anderen Benutzer-Standardordner zurückfallen, wenn die Pfade nur in der Konfigurationsdatei stehen.
+
+
 Gründe stehen in `status.json` nie als Text, sondern als Meldungscode mit Parametern: Wartegründe in
 `reasons`, Abbruchgründe in `message` (Codes `msg.run.*`, Prüfbogen
 [9](i18n/sprachmodul-2i-warteschlange.md)). Das Protokoll `warteschlange/protokoll.jsonl` enthält je Zeile

@@ -1,5 +1,46 @@
 # STATE – Stand der Umsetzung
 
+## Gespeicherte Ausgaben im Schnitt erschließen (11.12.2026)
+
+Arbeitsstand auf Basis `1174a2b`: `kc_liebig_ist_v0_2_0_3` ist mit
+`FERTIG` und Status `done` abgeschlossen. Das eingefrorene Rezept fordert
+Ausgabestufe `standard`, nicht `all`. Die bisherige Schnittauswahl zeigte
+trotz erweiterter Ausgabe nur fünf fest codierte Luftgrößen.
+
+Die neue Auswahl erschließt alle 41 gespeicherten Volumenfelder dieses
+Laufs, davon 39 als Mittelwerte und Blatt-/Astflächen als Momentanwerte.
+Alle 41 Schnitte wurden unabhängig gegen direkt gelesene NetCDF-Werte
+verglichen, ohne Abweichung. Boden-, Pflanzen- und Strahlungsfelder behalten
+ihre Gitter und Mittelungsart. Feldzahl und tatsächliche Ausgabestufe werden
+angezeigt. Das erschließt keine im alten Rezept nicht angeforderten `all`-Felder.
+
+107 Komponenten-, Sprach-, Werkzeug- und API-Tests bestanden; die drei
+API-Tests liefen mit ausdrücklich synchroner Endpunktausführung im
+Testprozess. Die reguläre AnyIO-Prüfung stößt hier weiter auf ein Zeitlimit.
+
+Zusätzlich korrigiert: Laufprozesse übernehmen die Datenpfade aus ihrer
+effektiven Konfiguration. Die bisherige Abschlussablage fiel beim Start
+über `--konfig` auf die Benutzer-Standardwurzel zurück; im Ablageprotokoll
+scheiterte die Analyse am dort unbekannten Standort. Die erneute Ablage
+in der richtigen Datenwurzel steht aus. Die Volumendaten sind im Jobordner
+vorhanden. Die Aktivierung der Anzeige im laufenden Server und die
+Browserabnahme der erweiterten Auswahl stehen ebenfalls aus.
+[Prüfbericht und Grenzen](docs/palm/liebig-ausgabe-abnahme-2026-12-11.md)
+
+## T_mrt-Struktur im Liebig-Lauf geprüft (11.12.2026)
+
+Lesende Diagnose mit `1174a2b`: Die kantigen niedrigen T_mrt-Werte um
+15:00 Uhr in `kc_liebig_ist_v0_2_0_3` sind bereits in PALMs Rohdaten
+vorhanden; Web-Leser und Rohfeld sind exakt gleich. Im auffälligen
+Ausschnitt stehen im eingefrorenen Eingabemodell kantige Heckenstreifen
+mit 2 und 4 m Höhe. Die niedrigen T_mrt-Werte gehen mit verminderter
+kurzwelliger Strahlung einher, nicht mit einer gleich großen Abkühlung
+der Luft. Realitätsnähe der Heckenparameter und Einfluss der
+Strahlungsdiskretisierung bleiben fachlich zu prüfen. Der Lauf verwendet
+`liebig/ist` vom 07.12., nicht den später korrigierten Stand
+`palm_liebig_ist`. Keine Änderung der Rechnung und keine empirische
+Validierung. [Befund und Beispielwerte](docs/palm/liebig-mrt-struktur-2026-12-11.md)
+
 ## LES-Fortsetzung: reguläre Endzeit einhalten (11.12.2026)
 
 Prüfstand auf Basis `cb7521e` mit Korrektur im Arbeitsbaum: Der Lauf
@@ -7,8 +48,8 @@ Prüfstand auf Basis `cb7521e` mit Korrektur im Arbeitsbaum: Der Lauf
 Sein reguläres Ende ist 18:00 Uhr, entsprechend 32400 s seit 9:00 Uhr.
 Der dynamische Antrieb reicht bis 32400 s; die erzeugte Fortsetzungs-Namelist
 verlangte durch den Rundungsaufschlag 32400,001 s. Die Sicherung
-`kc_liebig_ist_v0_2_0_3_d3d.017` bei 30600,18 s ist weiterhin vorhanden.
-Der Lauf ist abgebrochen, nicht vollständig abgenommen.
+`kc_liebig_ist_v0_2_0_3_d3d.017` bei 30600,18 s blieb nach dem Abbruch erhalten.
+Zum Zeitpunkt der Abbruchdiagnose war der Lauf nicht vollständig abgenommen.
 
 Der zentrale Namelist-Schreiber begrenzt jetzt jede Fortsetzung auf die
 ursprüngliche Endzeit und erhält dabei ihren ursprünglichen Zahlenwert.
@@ -17,7 +58,9 @@ den nötigen Rundungsaufschlag. Der neue Test reproduziert den Fehler ohne
 Korrektur und besteht mit ihr; insgesamt 39 Tests zur Teilrechnung,
 Batch-/Warteschlangensteuerung und Pipeline bestanden. Kein erneuter
 PALM-Lauf und keine Änderung der vorhandenen Laufdaten durch diese Prüfung.
-Die echte Fortsetzung und der vollständige Ergebnisabschluss stehen aus.
+Die Fortsetzung ist inzwischen erfolgreich abgeschlossen; PALM hat die
+Sicherung danach regulär aufgeräumt. Die vollständige Ergebnisabnahme
+einschließlich korrekter Ablage bleibt offen, siehe den aktuellen Stand oben.
 [Ursache und Fortsetzung](docs/laufverwaltung.md#sicherungspunkte-les-in-teilen)
 
 Der Projektleiter meldet weitgehend funktionierende Browserbedienung;

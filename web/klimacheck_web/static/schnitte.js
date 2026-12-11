@@ -21,7 +21,11 @@ var KCSchnitte=(()=>{
   if(!metadaten.has(mkey))metadaten.set(mkey,api(mkey).catch(e=>({groessen:{},hinweise:[e.message]})));
   const m=await metadaten.get(mkey);if(nr!==auftrag)return;
   const gs=Object.keys(m.groessen),gsel=el('schnittgroesse'),alt=gsel.value;
-  gsel.replaceChildren(...gs.map(g=>{const o=document.createElement('option');o.value=g;o.textContent=m.groessen[g].titel+' ('+m.groessen[g].einheit+')';return o}));
+  const gruppen=new Map();
+  gs.forEach(g=>{const q=m.groessen[g],name=q.gruppe||'',gruppe=gruppen.get(name)||document.createElement('optgroup');
+   if(!gruppen.has(name)){gruppe.label=name;gruppen.set(name,gruppe)}
+   const o=document.createElement('option');o.value=g;o.textContent=q.titel+' ('+q.einheit+')';gruppe.append(o)});
+  gsel.replaceChildren(...gruppen.values());
   if(gs.includes(alt))gsel.value=alt;
   const hinweise=m.hinweise||m.fehler||[];
   if(!gs.length){leeren();sperren(fall+': '+(hinweise.join('; ')||text('no_quantity','Keine freigegebene räumliche Luftgröße in der Ausgabe.')));zeichnen();return}
@@ -39,13 +43,18 @@ var KCSchnitte=(()=>{
     schluessel=key;ladend=api(key)}
    const d=await ladend;if(nr!==auftrag)return;daten=d;zeichnenSchnitt();zeichnen();
    const axis=a.toUpperCase(),position=fmt(d.position_m),ausgabe=ausgabeArtText(d.mittel),zeit=uhr(nullzeit(fall)+d.zeit_s/3600);
-   el('schnitthinweis').textContent=text('caption',`${axis} = ${position} m · ${ausgabe} · ${zeit} Uhr · Z über dem PALM-Modellnullpunkt. X/Y folgen den Modellachsen.`,
-    {axis,position,output_kind:ausgabe,time:zeit})+(hinweise.length?' '+hinweise.join('; '):'');
+   const height_reference=d.hoehenbezug||m.hoehenbezug||text('height_reference','Z über dem PALM-Modellnullpunkt');
+   const bestand=m.ausgabestufe?text('available',`${gs.length} gespeicherte Volumenfelder · Ausgabestufe ${m.ausgabestufe}`,
+    {count:gs.length,level:m.ausgabestufe}):'';
+   el('schnitthinweis').textContent=text('caption_reference',`${axis} = ${position} m · ${ausgabe} · ${zeit} Uhr · ${height_reference}. X/Y folgen den Modellachsen.`,
+    {axis,position,output_kind:ausgabe,time:zeit,height_reference})+(bestand?' '+bestand+'.':'')+(hinweise.length?' '+hinweise.join('; '):'');
   }catch(e){if(nr!==auftrag)return;leeren();el('schnitthinweis').textContent=e.message;zeichnen()}
  }
- function grenzen(c,achse,dx){if(c.length===1)return [Math.max(0,c[0]-dx/2),c[0]+dx/2];
-  const b=[Math.max(0,c[0]-(c[1]-c[0])/2)];for(let i=1;i<c.length;i++)b.push((c[i-1]+c[i])/2);
-  b.push(c[c.length-1]+(c[c.length-1]-c[c.length-2])/2);return b}
+ function grenzen(c,achse,dx){const minimum=achse==='z'&&c[0]<0?-Infinity:0;
+  if(c.length===1)return [Math.max(minimum,c[0]-dx/2),c[0]+dx/2];
+  const b=[Math.max(minimum,c[0]-(c[1]-c[0])/2)];for(let i=1;i<c.length;i++)b.push((c[i-1]+c[i])/2);
+  const oben=c[c.length-1]+(c[c.length-1]-c[c.length-2])/2;
+  b.push(achse==='z'&&c.at(-1)<0?Math.min(0,oben):oben);return b}
  function zeichnenSchnitt(){if(!daten)return;const d=daten,c=el('schnittgrafik'),g=c.getContext('2d'),L=60,R=18,O=15,U=40;
   const hx=grenzen(d.h_m,d.horizontal,d.dx_m),vy=grenzen(d.v_m,d.vertikal,d.dx_m),breite=hx.at(-1)-hx[0],hoehe=vy.at(-1)-vy[0],f=Math.min(800/breite,440/hoehe);
   c.width=Math.ceil(breite*f)+L+R;c.height=Math.ceil(hoehe*f)+O+U;c.style.display='block';
@@ -64,7 +73,8 @@ var KCSchnitte=(()=>{
    const zeit=uhr(nullzeit(d.fall)+d.zeit_s/3600),ausgabe=ausgabeArtText(d.mittel);
    return KCKartenwerte.projiziert({titel:d.titel,position:{[d.normal.toUpperCase()]:d.position_m,[d.horizontal.toUpperCase()]:d.h_m[j],[d.vertikal.toUpperCase()]:d.v_m[i]},
     kontext:text('point',`Fall ${d.fall} · ${ausgabe} · ${zeit} Uhr`,{case_id:d.fall,output_kind:ausgabe,time:zeit}),
-    bezug:text('point_reference','Gespeicherte Gitterposition · X/Y: Modellachsen · Z: PALM-Modellnullpunkt'),werte:[{name:d.titel,wert:d.feld[i][j],einheit:d.einheit}]},d.raumbezug);
+    bezug:text('point_reference_dynamic','Gespeicherte Gitterposition · X/Y: Modellachsen · '+d.hoehenbezug,
+     {height_reference:d.hoehenbezug||text('height_reference','Z über dem PALM-Modellnullpunkt')}),werte:[{name:d.titel,wert:d.feld[i][j],einheit:d.einheit}]},d.raumbezug);
   },el('schnittwerte'),meldung);
  }
  function linie(g,p){if(!daten||!el('schnittdetails').open||REITER!=='einzeln'||!document.body.classList.contains('erweitert')||!KCProfil.auswahl('auswertungen','weitere')||daten.fall!==el('efall').value||daten.normal==='z'||!Z)return;

@@ -8,6 +8,12 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
+- Räumliche Schnitte erschließen alle gespeicherten Volumenfelder statt einer festen Auswahl aus
+  fünf Luftgrößen. Boden-, Pflanzen- und Strahlungsfelder behalten ihre Gitter, Einheiten und
+  Mittelungsart; die Anzeige nennt Feldzahl und Ausgabestufe. Laufprozesse übernehmen die Datenpfade
+  aus ihrer Konfiguration, damit die Ergebnisablage auch bei Start über `--konfig` die richtige
+  Datenwurzel verwendet. [Räumliche Schnitte](docs/web/de/anleitung.md#räumliche-schnitte-erweitert)
+
 - LES-Fortsetzungen überschreiten die ursprüngliche Laufendzeit auch durch den Rundungsaufschlag
   an Ausgabeslots nicht mehr. Behebt `MSN0005` vor dem letzten Abschnitt, wenn der dynamische
   Wetterantrieb genau bis zum regulären Laufende reicht. [Sicherungspunkte](docs/laufverwaltung.md#sicherungspunkte-les-in-teilen)
