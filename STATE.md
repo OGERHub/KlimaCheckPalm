@@ -1,8 +1,23 @@
 # STATE – Stand der Umsetzung
 
+## Zusammenführung Palm_Liebig (11.12.2026)
+
+Implementiert in `463ee8f`, bereits in `main`: R_1 und R_2 sind
+Maßnahmenszenarien im bestehenden Projekt `palm_liebig_ist`. Die lesende
+Nachprüfung am 11.12.2026 mit diesem Commit bestätigt die vollständige
+Datenübernahme: beide Szenariodateien, Projektliste und Manifest entsprechen
+der geprüften Lieferung. Basispakete, die bisherigen Bearbeitungsszenarien
+und 14 Historienstände sind gemäß ihren ursprünglichen Prüfsummen erhalten.
+
+Beide Szenarien reproduzieren die jeweiligen eigenständigen Modellpakete
+in allen verglichenen Standortfeldern außer dem Anzeigenamen exakt.
+86 Komponenten- und Installationstests bestanden. Das ist eine technische
+Paritätsprüfung, keine empirische Validierung und kein PALM-Rechenlauf.
+[Prüfbericht und Bedienung](docs/palm/palm-liebig-zusammenfuehrung-2026-12-11.md)
+
 ## Geführte Ablage- und SSH-Einrichtung (11.12.2026)
 
-Ergänzung auf Basis `f6770c2`, noch uncommittiert: eigener Dialog für den
+Mit `188f75b` auf Basis `f6770c2` committiert und in `main`: eigener Dialog für den
 Ablageplan und konkrete manuelle Server-/Clientschritte, Prüfung der
 NFS-Quelle sowie Gegenprobe Web → Rechner → Web → Rechner. Ein hinterlegter
 Plan ergänzt die Prüfungen bei getrennten Installations- und Knotenstarts.
@@ -23,7 +38,7 @@ bleibt offen.
 
 ## Installationsverwaltung (10.12.2026)
 
-Im Zweig `feat/installationsassistent` ist eine Terminalverwaltung mit
+Mit `f6770c2` implementiert und in `main`: eine Terminalverwaltung mit
 Planvorschau, expliziter Ausführung, Journal, Sperre und Wiederaufnahme
 implementiert. Sie nutzt mit dem klassischen Installer einen gemeinsamen
 Schrittplan. Komponentenprüfung ist vom Datenmanifest und Gesamttest getrennt;
@@ -31,7 +46,8 @@ abgeleitete PALM-Optionen bleiben beim Umgebungsschreiben erhalten.
 Benutzerdienste werden vor Einzelaktionen der ausgewählten Umgebung zugeordnet.
 Analyse, Bedienung und Grenzen: [Installationsanalyse](docs/installationsanalyse.md).
 
-Arbeitsstand auf Basis `3c1c03c`, Änderungen noch uncommittiert. Die Prüfung
+Die ursprüngliche Prüfung erfolgte auf Basis `3c1c03c` mit damals noch
+uncommittierten Änderungen. Die Prüfung
 verwendet künstliche Pfade und Ersatzprogramme. Keine echte Installation,
 Dienstumstellung oder PALM-Rechnung und keine Bearbeitung produktiver Modelle.
 Prüfstand 10.12.2026, Basiscommit `3c1c03c` mit uncommittierten Änderungen:
