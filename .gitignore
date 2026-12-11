@@ -42,3 +42,8 @@ benutzer_history.json.*
 
 # Persönliche Sitzungsprotokolle sind kein Code-Bestandteil
 codex-session-*.md
+
+# Lokale Arbeitskopien und bereitgestellte Serverantwort
+/.klimacheck-fortschritt/
+/.klimacheck-i18n/
+/docs/dump.txt

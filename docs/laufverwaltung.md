@@ -112,6 +112,14 @@ flowchart LR
   Ausgabeintervalls (`dt_data_output_av`, bei schnellen Gebieten mehrere Slots bis `KC_SICHERUNG_MIN` Minuten
   Wandzeit, Vorgabe 60); einen zweiten Vorlauf gibt es nicht (`parin.f90`). Auch `sichern` beendet erst den
   laufenden Ausgabeslot.
+- Die ursprüngliche Laufendzeit aus `_p3d` ist für jede erzeugte Fortsetzungs-Namelist die Obergrenze
+  (Korrektur 11.12.2026). Der Rundungsaufschlag von höchstens 1 ms bleibt an Zwischenständen erhalten,
+  darf aber weder rechnerisch noch beim Formatieren von `end_time` über das reguläre Ende hinausführen.
+  Am regulären Ende bleibt der ursprüngliche Zahlenwert unverändert. Damit bleibt beispielsweise
+  18:00 Uhr die Endzeit; der dynamische Wetterantrieb muss nicht künstlich verlängert werden.
+  Der Liebig-Lauf `kc_liebig_ist_v0_2_0_3` scheiterte zuvor vor dem letzten Abschnitt mit PALM `MSN0005`,
+  weil `_p3dr` 32400,001 s verlangte, während `_p3d` und der dynamische Antrieb bei 32400 s endeten.
+  Dies ist ein technischer Fehler der Zeitsteuerung, keine empirische Modellabweichung.
 - Gemessen am [Restart-Test](../validation/palm/restart_test.sh) vom 06.12.2026 (HumF 144×224×72, 4 Prozesse):
   Fortsetzung nahtlos (Ausgabe 60/120 s, dann 180/240 s), gleicher Zeitschritt (635 bzw. 632 Schritte je 2 min),
   Initialisierung 1 s statt 6,5 s, palmrun rund 5 s. Eine Sicherung sind 225 MiB; für MOF (320×328×128) grob
@@ -119,6 +127,9 @@ flowchart LR
 - Behalten wird nur die jüngste Sicherung; die ältere wird erst gelöscht, wenn die neue vollständig geschrieben
   ist. Nach dem Ende des Laufs werden Restart-Daten und Sichtfaktoren gelöscht. Nach Abbruch, Absturz oder
   `sichern` bleibt die letzte Sicherung.
+- Nach Übernahme der Endzeitkorrektur kann ein wegen dieses Überlaufs abgebrochener Lauf mit
+  **Ab Sicherung weiterrechnen** fortgesetzt werden. Dabei wird `_p3dr` aus der ursprünglichen
+  Namelist neu erzeugt; ursprüngliche Laufdauer, Wetterantrieb und Basismodell bleiben unverändert.
 - `sichern` (Oberfläche: „Anhalten und sichern“) beendet einen laufenden LES-Lauf nach der nächsten Sicherung;
   anders als `anhalten` werden Kerne und Arbeitsspeicher frei. `weiterrechnen` („Ab Sicherung weiterrechnen“)
   reiht ihn ab der letzten Sicherung wieder ein, ohne pmeteo; das geht auch nach Abbruch oder Absturz.

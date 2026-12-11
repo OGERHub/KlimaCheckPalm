@@ -12,6 +12,7 @@ Restart-Dateien sichert (und USM-Teilsummen verwirft), müssen Sicherungspunkte 
   initializing_actions = 'read_restart_data' und setzt end_time deterministisch auf das nächste Ziel-Vielfache des
   Ausgabeintervalls (dt_data_output_av bzw. dt_data_output, ggf. mehrere Slots bis KC_SICHERUNG_MIN Wandzeit). PALM
   schreibt die Ausgabe des Slots, setzt average_count_3d = 0 zurück und beendet den Teil sauber mit neuer Sicherung.
+  Die ursprüngliche Laufendzeit aus _p3d bleibt die Obergrenze, auch für den Rundungsaufschlag an Ausgabeslots.
 
 Behalten wird nur die jüngste Sicherung; nach dem vollständigen Lauf werden Restart-Daten und Sichtfaktoren gelöscht.
 Jeder Teil schreibt eigene Ausgabedateien (<fall>_3d.000.nc, .001.nc …); zuschnitt.py bereinigt ungeschriebene
@@ -116,16 +117,20 @@ def _fortran_float(wert: float) -> str:
 
 
 def p3dr_schreiben(job: Path, fall: str, *, endzeit: float | None = None) -> Path:
-    """Namelist der Fortsetzung: wie _p3d, aber initializing_actions = 'read_restart_data' und optional Teil-end_time."""
+    """Fortsetzungs-Namelist mit optional früherem Teilende; die ursprüngliche Laufendzeit bleibt die Obergrenze."""
     quelle, ziel = job / "INPUT" / f"{fall}_p3d", job / "INPUT" / f"{fall}_p3dr"
     t, n = re.subn(r"initializing_actions\s*=\s*'[^']*'", "initializing_actions = 'read_restart_data'",
                    quelle.read_text(encoding="utf-8"))
     if n != 1:
         raise ValueError(f"{fall}_p3d: initializing_actions nicht eindeutig ({n})")
     if endzeit is not None:
+        teilende = _fortran_float(endzeit)
+        # Auch die Rundung auf die Namelist-Präzision darf die reguläre Endzeit nicht überschreiten.
+        # Am Ende den ursprünglichen Zahlenwert erhalten: kein künstlich längerer Wetterantrieb nötig.
+        regulaeres_ende = float(teilende) >= endzeit_s(job, fall)
         t, n_ende = re.subn(
             r"(^\s*end_time\s*=\s*)([0-9.eEdD+-]+)",
-            rf"\g<1>{_fortran_float(endzeit)}",
+            lambda m: m[1] + (m[2] if regulaeres_ende else teilende),
             t,
             count=1,
             flags=re.MULTILINE,

@@ -26,6 +26,12 @@ job=$KC_TEST_JOB; tmp=$KC_TEST_TMP/$fall.$$; mkdir -p "$tmp" "$job/MONITORING" "
 echo "aktivierung: $akt"
 namelist="$job/INPUT/${fall}_p3d"
 [[ "$akt" == d3r* ]] && namelist="$job/INPUT/${fall}_p3dr"
+ende_genau=$(awk -F= '/end_time/ {gsub(/[^0-9.]/, "", $2); print $2; exit}' "$namelist")
+if [ -n "${KC_TEST_ANTRIEB_ENDE:-}" ] && awk -v ende="$ende_genau" -v grenze="$KC_TEST_ANTRIEB_ENDE" 'BEGIN {exit !(ende > grenze)}'; then
+  echo "MSN0005: end_time exceeds the dynamic input time dimension"
+  exit 1
+fi
+printf '%s\n' "$ende_genau" >> "$job/.endzeiten"
 ende=$(awk -F= '/end_time/ {gsub(/[^0-9.]/, "", $2); printf "%d", $2 + 0; exit}' "$namelist")
 [ -z "$ende" ] && ende=${KC_TEST_ENDE:-300}
 vorlauf=$(awk -F= '/spinup_time/ {gsub(/[^0-9.]/, "", $2); printf "%d", $2 + 0; exit}' "$namelist")
@@ -79,6 +85,19 @@ class Aktivierung(unittest.TestCase):
             t_slot = pt.p3dr_schreiben(job, "f", endzeit=1800.001).read_text()
             self.assertIn("end_time = 1800.001", t_slot)
             self.assertIn("end_time = 32400.0", (job / "INPUT" / "f_p3d").read_text())   # _p3d bleibt unangetastet
+
+    def test_p3dr_erhaelt_regulaeres_ende_auch_bei_aufschlag_oder_rundung(self):
+        # Ursprüngliche Endzeit ist eine feste Grenze, auch bei Fortran-Exponent und feinerer Präzision.
+        for original, angefordert in (("32400.0", 32400.001), ("3.24D4", 36000.0),
+                                     ("360.0000006", 360.00000055)):
+            with self.subTest(original=original), tempfile.TemporaryDirectory() as d:
+                job = Path(d); (job / "INPUT").mkdir()
+                quelle = ("initializing_actions = 'read_from_file',\n"
+                          f"end_time = {original},\n")
+                p3d = job / "INPUT" / "f_p3d"; p3d.write_text(quelle)
+                fortsetzung = pt.p3dr_schreiben(job, "f", endzeit=angefordert).read_text()
+                self.assertIn(f"end_time = {original},", fortsetzung)
+                self.assertEqual(p3d.read_text(), quelle)
 
 
 class Teile(unittest.TestCase):
@@ -177,6 +196,32 @@ class Teile(unittest.TestCase):
         self.assertEqual(log.count("palmrun finished"), 3)           # Teil 0 (Vorlauf) + Slot 180 s + Slot 360 s
         self.assertEqual((self.job / ".t").read_text().strip(), "360")
         self.assertEqual(pt.sicherungen(self.job, "f"), [])
+        self.assertEqual([float(t) for t in (self.job / ".endzeiten").read_text().splitlines()],
+                         [360.0, 180.001, 360.0])   # Aufschlag nur am Zwischenstand, reguläres Ende unverändert
+
+    def test_fortsetzen_bis_zum_antriebsende_ohne_zeitueberlauf(self):
+        """PALMs MSN0005-Grenze: Antrieb endet genau zur regulären Laufendzeit, auch bei kurzem letzten Slot."""
+        for ende in (32400.0, 32370.0):
+            with self.subTest(ende=ende):
+                job = self.r / f"fortsetzung_{ende:g}"; (job / "INPUT").mkdir(parents=True)
+                p3d = job / "INPUT" / "f_p3d"
+                p3d.write_text("initializing_actions = 'read_from_file',\n"
+                               f"end_time = {ende},\n"
+                               "dt_data_output_av = 1800, dt_averaging_input = 10,\n")
+                original = p3d.read_bytes()
+                (job / "RESTART").mkdir()
+                (job / "RESTART" / "f_d3d.017").write_text("synthetische Sicherung")
+                (job / ".t").write_text("30600")
+                (job / "status.json").write_text(json.dumps({
+                    "zustand": "failed",
+                    "sicherung": {"modellzeit_s": 30600.18, "endzeit_s": ende, "teil": 17}}))
+                with mock.patch.dict(os.environ, KC_TEST_JOB=str(job), KC_TEST_ANTRIEB_ENDE=str(ende),
+                                     KC_TEST_SCHRITT="0.001"):
+                    self.assertEqual(pt.rechnen("f", job, self.arbeit, str(self.palmrun), "-c test -X 4",
+                                                fortsetzen=True, minuten=60), 0)
+                self.assertEqual([float(t) for t in (job / ".endzeiten").read_text().splitlines()], [ende])
+                self.assertEqual(p3d.read_bytes(), original)
+                self.assertEqual(pt.sicherungen(job, "f"), [])
 
     def test_slot_sichern_wartet_bis_slotende(self):
         """Anhalten und sichern (.sichern) stoppt erst am Ende des laufenden Ausgabeslots (average_count_3d == 0)."""

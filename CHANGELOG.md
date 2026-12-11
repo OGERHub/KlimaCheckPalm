@@ -8,6 +8,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
+- LES-Fortsetzungen überschreiten die ursprüngliche Laufendzeit auch durch den Rundungsaufschlag
+  an Ausgabeslots nicht mehr. Behebt `MSN0005` vor dem letzten Abschnitt, wenn der dynamische
+  Wetterantrieb genau bis zum regulären Laufende reicht. [Sicherungspunkte](docs/laufverwaltung.md#sicherungspunkte-les-in-teilen)
+
 - Geführte gemeinsame Ablage mit konkreten manuellen NFS-Server-/Clientschritten,
   Prüfung der Einbindung und Gegenprobe zwischen den Knoten. Optionale
   gegenseitige SSH-Vertrauensstellung mit SHA-256-Hostprüfung und eigenen

@@ -1,5 +1,29 @@
 # STATE – Stand der Umsetzung
 
+## LES-Fortsetzung: reguläre Endzeit einhalten (11.12.2026)
+
+Prüfstand auf Basis `cb7521e` mit Korrektur im Arbeitsbaum: Der Lauf
+`kc_liebig_ist_v0_2_0_3` brach vor dem letzten Abschnitt mit PALM `MSN0005` ab.
+Sein reguläres Ende ist 18:00 Uhr, entsprechend 32400 s seit 9:00 Uhr.
+Der dynamische Antrieb reicht bis 32400 s; die erzeugte Fortsetzungs-Namelist
+verlangte durch den Rundungsaufschlag 32400,001 s. Die Sicherung
+`kc_liebig_ist_v0_2_0_3_d3d.017` bei 30600,18 s ist weiterhin vorhanden.
+Der Lauf ist abgebrochen, nicht vollständig abgenommen.
+
+Der zentrale Namelist-Schreiber begrenzt jetzt jede Fortsetzung auf die
+ursprüngliche Endzeit und erhält dabei ihren ursprünglichen Zahlenwert.
+Auch ein Überlauf beim Formatieren wird verhindert. Zwischenstände behalten
+den nötigen Rundungsaufschlag. Der neue Test reproduziert den Fehler ohne
+Korrektur und besteht mit ihr; insgesamt 39 Tests zur Teilrechnung,
+Batch-/Warteschlangensteuerung und Pipeline bestanden. Kein erneuter
+PALM-Lauf und keine Änderung der vorhandenen Laufdaten durch diese Prüfung.
+Die echte Fortsetzung und der vollständige Ergebnisabschluss stehen aus.
+[Ursache und Fortsetzung](docs/laufverwaltung.md#sicherungspunkte-les-in-teilen)
+
+Der Projektleiter meldet weitgehend funktionierende Browserbedienung;
+Farbunterschiede beim Editieren sind teilweise schwer erkennbar. Diese
+Rückmeldung ersetzt keine gesonderte Abnahme des Materialeditors.
+
 ## Zusammenführung Palm_Liebig (11.12.2026)
 
 Implementiert in `463ee8f`, bereits in `main`: R_1 und R_2 sind
