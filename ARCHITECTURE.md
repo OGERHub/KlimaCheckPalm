@@ -126,6 +126,11 @@ Ausführlich: [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgab
 ## Betrieb
 
 - Nur Linux (Debian/Ubuntu); Einrichtung mit `install/` ([install/README.md](install/README.md)).
+- Klassischer Installer und Terminalverwaltung verwenden `install/ablauf.py`
+  als gemeinsamen Schrittplan. Öffentliche Konfiguration, private Ablaufstände
+  neben der Umgebungsdatei und ausdrücklich bestätigte Aktionen sind getrennt.
+  Der Assistent führt keine Rechteerhöhung und keine automatischen Datenumzüge
+  aus. [Installationsanalyse](docs/installationsanalyse.md)
 - Betriebsanleitungen erteilen Agenten keine Installations- oder Rechtefreigabe.
   Das generelle Verbot privilegierter Ausführung steht in [AGENTS.md](AGENTS.md#arbeitsweise).
   Die vorbereiteten Watchdog-/Dienständerungen sind noch unabhängig auf Sicherheit

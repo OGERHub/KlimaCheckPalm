@@ -3,6 +3,32 @@
 Die Installationsskripte unterstützen KlimaCheck auf einem Einzelrechner oder getrennt als Web- und
 Rechenknoten. Zielsysteme sind Debian und Ubuntu.
 
+## Textgrafischer Installationsassistent
+
+`bash install/installieren.sh` öffnet ohne Optionen am Terminal die Verwaltung
+für Einzelrechner, Web- und Rechenknoten. Zuerst die **Umgebungsdatei** wählen,
+dann Rolle, Pfade, Port und Abarbeiter prüfen. **Installationsplan nur ansehen**
+zeigt Wirkung und Befehle ohne Änderungen. Die Ausführung verlangt die Eingabe
+`AUSFUEHREN`; fehlende Systempakete stoppen den Ablauf. Der Assistent verwendet
+keine Rechteerhöhung.
+
+```bash
+bash install/installieren.sh --assistent --umgebung /absoluter/pfad/umgebung.sh
+bash install/installieren.sh --assistent --text --umgebung /absoluter/pfad/umgebung.sh
+python3 install/assistent.py --umgebung /absoluter/pfad/umgebung.sh --plan
+```
+
+Das Menü bietet Bestandsanzeige, Einzelkomponenten, Wiederaufnahme, getrennte
+Installations-/Datenprüfungen sowie die ausdrückliche Verwaltung des zugeordneten
+Benutzerdienstes. Die Dienstdatei wird vor Start, Stopp und Neustart gegen die
+gewählte Umgebung geprüft. Ein Merge startet den Python-Webserver nicht neu;
+den passenden Dienst nach der Komponentenprüfung ausdrücklich neu starten.
+
+Der bisherige Frage-Antwort-Dialog bleibt mit `--interaktiv` verfügbar, die
+klassische Kommandozeile mit `--rolle`. Systempakete, Datenfreigaben und Tunnel
+sind Betreiberaufgaben. Vollständiges Inventar, Änderungen, Protokolle,
+Wiederaufnahme und Grenzen: [Installationsanalyse](../docs/installationsanalyse.md).
+
 ## Linux-Empfehlung
 
 Für eine Neuinstallation auf x86-64 empfehlen wir **Ubuntu Server 24.04 LTS (Noble Numbat)** auf beiden
@@ -13,7 +39,8 @@ bisherigen Arbeitsrechners. Ubuntu 24.04 LTS erhält reguläre Sicherheitswartun
 
 ## Getrennter Betrieb
 
-Auf jedem Knoten im jeweiligen KlimaCheck-Checkout den Dialog starten.
+Auf jedem Knoten im jeweiligen KlimaCheck-Checkout den Assistenten starten.
+Für die folgende klassische Fragefolge `--interaktiv` ergänzen.
 
 ```bash
 bash install/installieren.sh
@@ -113,7 +140,8 @@ getrennten Betrieb steht oben.
 
 ```bash
 bash install/installieren.sh --rolle gesamt --ja
-bash install/pruefen.sh --rauchtest
+bash install/pruefen.sh --installation
+bash install/rauchtest.sh
 bash web/starten.sh
 ```
 
@@ -156,12 +184,14 @@ Wenn das geprüfte PALM-Archiv lokal vorliegt, kann der Installer es mit
 | `02b_palm_parallel.sh` | Ab 0.2, von `installieren.sh` nach `02_palm.sh` aufgerufen: netcdf-fortran gegen paralleles NetCDF-C (`libnetcdf-mpi-dev`, `libhdf5-mpi-dev`) bauen, paralleles Schreiben prüfen, `.palm.config.gfortran_parallel` ableiten und `palmbuild -c gfortran_parallel`. Für die PALM-Flächenausgabe; Läufe, `pruefen.sh` und Rauchtest nutzen diese Konfiguration (`core/klimacheck_core/laufzeit.py`). | `~/dev/_palm_libs/netcdf-fortran-4.5.4-mpi`, `MAKE_DEPOSITORY_gfortran_parallel/palm` |
 | `03_palm_meteo.sh` | PALM-meteo aus dem PALM-Quelltext kopieren, KlimaCheck-Korrekturen anwenden, venv mit dem PALM-meteo-Skript `setup` | `~/dev/_palm_meteo/.venv/bin/pmeteo` |
 | `04_klimacheck.sh` | KlimaCheck-venv (`scripts/venv_anlegen.sh`), Datenordner, Umgebungsdatei mit Zugangsschlüssel `KC_ZUGANG` für Browser im LAN (vorhandener bleibt) | `<repo>/.venv`, `~/.config/klimacheck/umgebung.sh` |
-| `pruefen.sh` | Werkzeuge und Datenpfade der eingerichteten Rolle prüfen; nach jedem Update des Repositorys ausführen, weil neue PALM-meteo-Patches erst `03_palm_meteo.sh` anwendet (fehlende meldet auch der Webserver beim Start und in der Admin-Pipeline). Bei `gesamt` zusätzlich Datenmanifest und Tests. `--rauchtest` rechnet ein Beispiel und erzeugt den Bericht. | Liste ok/FEHLT, Rückgabewert 0 nur ohne Fehlendes |
+| `pruefen.sh` | Werkzeuge und Datenpfade der eingerichteten Rolle prüfen; nach jedem Update des Repositorys ausführen, weil neue PALM-meteo-Patches erst `03_palm_meteo.sh` anwendet (fehlende meldet auch der Webserver beim Start und in der Admin-Pipeline). Bei `gesamt` ohne `--installation` zusätzlich Datenmanifest und Tests. `--installation` prüft Komponenten und Grundordner auch bei einer leeren Datenablage. `--rauchtest` rechnet ein Beispiel und erzeugt den Bericht. | Liste ok/FEHLT, Rückgabewert 0 nur ohne Fehlendes |
 | `daten_umziehen.sh` | Datenordner an einen neuen Ort verschieben (z. B. `<KC_DATEN>`), Umgebungsdatei neu schreiben; bricht ab, wenn ein Batch läuft | `bash install/daten_umziehen.sh <ziel>` |
 | `daten_packen.sh` | auf dem alten Rechner: Datenordner packen (Projekte, Gemeinsames, Altablage, git-Verlauf) | `klimacheck_daten_<datum>.tar.gz` |
-| `umgebung_ableiten.sh` | Zweite Instanz auf demselben Rechner (0.2 neben 0.1): eigene Umgebungsdatei mit eigener Warteschlange und eigenem Abarbeiter (`KC_BATCHES` unter `$KC_DATEN/<instanz>/`) und der PALM-Konfiguration dieses Repositorys in `KC_PALMRUN_OPTIONEN`; Daten, Jobs und Zugang bleiben gemeinsam. Ohne eigene Datei teilen sich beide Instanzen Warteschlange und Abarbeiter, dann startet der zuerst gestartete Server auch die Fälle der anderen. | `~/.config/klimacheck/umgebung-0.2.sh`; Start mit `KC_UMGEBUNG=… KC_PORT=8011 bash web/starten.sh` |
+| `umgebung_ableiten.sh` | Zweite Instanz auf demselben Rechner (0.2 neben 0.1): eigene Umgebungsdatei mit eigener Warteschlange und eigenem Abarbeiter (`KC_BATCHES` unter `$KC_DATEN/<instanz>/`) und der PALM-Konfiguration dieses Repositorys in `KC_PALMRUN_OPTIONEN`; Projekte, Szenarien und Zugang bleiben gemeinsam; Jobs und Batches sind getrennt und `KC_ABARBEITER=0`. Ohne eigene Datei teilen sich beide Instanzen Warteschlange und Abarbeiter, dann startet der zuerst gestartete Server auch die Fälle der anderen. | `~/.config/klimacheck/umgebung-0.2.sh`; Start mit `KC_UMGEBUNG=… KC_PORT=18008 bash web/starten.sh` |
 
-Die Einrichtung ist wiederholbar. Das UTC-Protokoll `install_<zeit>.log` liegt bei getrenntem Betrieb
+Die vollständige Einrichtung endet mit `pruefen.sh --installation`. Der Gesamttest
+mit Datenmanifest bleibt separat `bash install/pruefen.sh`; ein leerer neuer
+Datenordner hat noch kein solches Manifest. Die Einrichtung ist wiederholbar. Das UTC-Protokoll `install_<zeit>.log` liegt bei getrenntem Betrieb
 in `protokoll/` neben der Umgebungsdatei und bei `gesamt` unter `$KC_DATEN/protokoll/`.
 
 ## Pfade

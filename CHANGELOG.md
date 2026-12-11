@@ -8,6 +8,13 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
+- Textgrafischer Installationsassistent mit Rollenauswahl, Pfaden, Vorschau,
+  Einzelkomponenten, Protokoll, Wiederaufnahme und geprüfter Zuordnung von
+  Benutzerdiensten. Gemeinsamer Ablauf mit klassischem Installer; getrennte
+  Komponenten- und Datenprüfung. Abgeleitete PALM-Aufrufoptionen und der
+  abgeschaltete Abarbeiter bleiben bei erneuter Einrichtung erhalten.
+  [Installationsanalyse](docs/installationsanalyse.md)
+
 - Material- und Profileditor im Modellbau: gemeinsame Bibliothek, eigene Revisionen,
   Eigenschaften mit Herkunft, Boden-, Wand- und Dachaufbauten, einfache
   Flächenvegetation sowie explizite Flächen- und Gebäudezuweisung. Rechenfälle

@@ -1,5 +1,23 @@
 # STATE – Stand der Umsetzung
 
+## Installationsverwaltung (10.12.2026)
+
+Im Zweig `feat/installationsassistent` ist eine Terminalverwaltung mit
+Planvorschau, expliziter Ausführung, Journal, Sperre und Wiederaufnahme
+implementiert. Sie nutzt mit dem klassischen Installer einen gemeinsamen
+Schrittplan. Komponentenprüfung ist vom Datenmanifest und Gesamttest getrennt;
+abgeleitete PALM-Optionen bleiben beim Umgebungsschreiben erhalten.
+Benutzerdienste werden vor Einzelaktionen der ausgewählten Umgebung zugeordnet.
+Analyse, Bedienung und Grenzen: [Installationsanalyse](docs/installationsanalyse.md).
+
+Arbeitsstand auf Basis `3c1c03c`, Änderungen noch uncommittiert. Die Prüfung
+verwendet künstliche Pfade und Ersatzprogramme. Keine echte Installation,
+Dienstumstellung oder PALM-Rechnung und keine Bearbeitung produktiver Modelle.
+Prüfstand 10.12.2026, Basiscommit `3c1c03c` mit uncommittierten Änderungen:
+75 Installations-, Ableitungs-, Sprach- und Werkzeugtests bestanden,
+einschließlich Öffnen/Beenden der Oberfläche in einem Pseudoterminal.
+Dies ersetzt keine Neuinstallations- oder Betriebsabnahme.
+
 ## Material- und Profileditor (10.12.2026)
 
 Im Modellbau ist **Materialien, Profile und Gebäude** implementiert:

@@ -151,11 +151,11 @@ def umgebung_schreiben():
     werte["KC_SPRACHE"] = env.get("KC_SPRACHE") or "de"
     if rolle != "web":
         werte.update({name: env[name] for name in rechen_namen})
-        werte["KC_PALMRUN_OPTIONEN"] = laufzeit.palmrun_optionen(int(env["KC_KERNE"]))
+        werte["KC_PALMRUN_OPTIONEN"] = env.get("KC_PALMRUN_OPTIONEN") or laufzeit.palmrun_optionen(int(env["KC_KERNE"]))
     if rolle != "gesamt":
         werte["KC_KNOTENSCHLUESSEL"] = env["KC_KNOTENSCHLUESSEL"]
     if rolle != "rechner":
-        for name in ("KC_HOST", "KC_PORT", "KC_PUBLIC_MODE", "KC_BENUTZER", "KC_DATENSCHUTZ"):
+        for name in ("KC_HOST", "KC_PORT", "KC_PUBLIC_MODE", "KC_ABARBEITER", "KC_BENUTZER", "KC_DATENSCHUTZ"):
             if name in env:
                 werte[name] = env[name]
         werte["KC_ZUGANG"] = env.get("KC_ZUGANG") or secrets.token_urlsafe(18)
@@ -244,25 +244,41 @@ def palm_konfiguration(aktion, ziel, vorlage=None, *, fast_io=None):
 
 
 def dienst_pfad():
-    name = "web" if os.environ["KC_ROLLE"] == "web" else "rechenknoten"
+    name = "rechenknoten" if os.environ["KC_ROLLE"] == "rechner" else "web"
     basis = pfad("XDG_CONFIG_HOME", Path.home() / ".config")
     return basis / "systemd/user" / f"klimacheck-{name}.service"
+
+
+def dienst_inhalt():
+    def literal(wert):
+        return '"' + str(wert).replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%") + '"'
+
+    rolle = os.environ["KC_ROLLE"]
+    vorlage = (REPO / "install/systemd" / ("klimacheck-web.service.in" if rolle == "gesamt"
+                                          else "klimacheck-knoten.service.in")).read_text(encoding="utf-8")
+    if rolle == "gesamt":
+        vorlage = "# Erstellt von install/installieren.sh\n" + vorlage
+    werte = {"NAME": "Webknoten" if rolle == "web" else "Rechenknoten",
+             "UMGEBUNG": literal("KC_UMGEBUNG=" + str(pfad("KC_UMGEBUNG"))),
+             "START": literal(str(REPO / "install/knoten_starten.sh").replace("$", "$$")),
+             "ROLLE": rolle}
+    if rolle == "gesamt":
+        werte.update(WEB=literal(str(REPO / "web")),
+                     START=literal(str(REPO / "web/starten.sh").replace("$", "$$")))
+    return re.sub(r"@(\w+)@", lambda m: werte[m[1]], vorlage)
+
+
+def dienst_pruefen():
+    ziel = dienst_pfad()
+    if ziel.is_symlink() or not ziel.is_file() or ziel.read_text(encoding="utf-8") != dienst_inhalt():
+        raise ValueError(T("service_profile_mismatch", path=str(ziel)))
+    print(ziel)
 
 
 def dienst_schreiben():
     ziel = dienst_pfad()
     ausserhalb("systemd-Benutzerdienst", ziel, [pfad(name) for name in GEMEINSAM])
-
-    def literal(wert):
-        return '"' + str(wert).replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%") + '"'
-
-    vorlage = (REPO / "install/systemd/klimacheck-knoten.service.in").read_text(encoding="utf-8")
-    rolle = os.environ["KC_ROLLE"]
-    werte = {"NAME": "Webknoten" if rolle == "web" else "Rechenknoten",
-             "UMGEBUNG": literal("KC_UMGEBUNG=" + str(pfad("KC_UMGEBUNG"))),
-             "START": literal(str(REPO / "install/knoten_starten.sh").replace("$", "$$")),
-             "ROLLE": rolle}
-    inhalt = re.sub(r"@(\w+)@", lambda m: werte[m[1]], vorlage)
+    inhalt = dienst_inhalt()
     if ziel.exists():
         alt = ziel.read_text(encoding="utf-8")
         if alt == inhalt:
@@ -270,6 +286,11 @@ def dienst_schreiben():
             return
         if not alt.startswith("# Erstellt von install/installieren.sh\n"):
             raise ValueError(T("service_exists", path=str(ziel)))
+        # Derselbe Dienstname ist kein zusätzlicher Instanzdienst. Auch eine
+        # verwaltete Hauptinstanz darf durch eine Testumgebung nicht übernommen werden.
+        neu_umgebung = next(z for z in inhalt.splitlines() if z.startswith("Environment="))
+        if neu_umgebung not in alt.splitlines():
+            raise ValueError(T("service_profile_mismatch", path=str(ziel)))
     schreiben(ziel, inhalt, 0o644)
     print(ziel)
 
@@ -322,7 +343,7 @@ def main(argv=None):
     SPRACHE = sprache
     parser = argparse.ArgumentParser(description=sprachmodul.text("cli.config.description", sprache=sprache))
     parser.add_argument("aktion", choices=("vorpruefen", "daten", "ablage-anlegen", "umgebung",
-                                          "palm-schreiben", "palm-pruefen", "dienst", "web-pruefen"),
+                                          "palm-schreiben", "palm-pruefen", "dienst", "dienst-pruefen", "web-pruefen"),
                         help=sprachmodul.text("cli.config.action", sprache=sprache))
     parser.add_argument("palm_ziel", nargs="?", type=Path, help=sprachmodul.text("cli.config.palm_target", sprache=sprache))
     parser.add_argument("palm_vorlage", nargs="?", type=Path, help=sprachmodul.text("cli.config.palm_template", sprache=sprache))
@@ -347,6 +368,8 @@ def main(argv=None):
             umgebung_schreiben()
         elif args.aktion == "dienst":
             dienst_schreiben()
+        elif args.aktion == "dienst-pruefen":
+            dienst_pruefen()
         elif args.aktion == "web-pruefen":
             asyncio.run(web_pruefen())
         else:

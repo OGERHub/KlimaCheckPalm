@@ -5,9 +5,9 @@ H="$(cd "$(dirname "$0")" && pwd)"
 source "$H/lib.sh"
 lade_umgebung
 install_vorgaben
-case "${1:-}" in "") ;; --rauchtest)
+case "${1:-}" in ""|--installation) ;; --rauchtest)
   [ "$KC_ROLLE" = gesamt ] || { echo "--rauchtest benötigt die Rolle gesamt." >&2; exit 2; };;
-  *) echo "Aufruf: $0 [--rauchtest]" >&2; exit 2;;
+  *) echo "Aufruf: $0 [--installation|--rauchtest]" >&2; exit 2;;
 esac
 n=0
 ok()    { printf '  ok     %s\n' "$*" | tee -a "$KC_INSTALL_LOG"; }
@@ -69,6 +69,7 @@ if [ "$KC_ROLLE" != gesamt ]; then
 else
   pruef "Projektordner ($KC_DATEN/projekte)" test -d "$KC_DATEN/projekte"
   pruef "Gemeinsamer Ordner ($KC_DATEN/gemeinsam)" test -d "$KC_DATEN/gemeinsam"
+  if [ "${1:-}" != --installation ]; then
   for pj in "$KC_DATEN"/projekte/*/projekt.json; do
     [ -f "$pj" ] || continue
     pd=$(dirname "$pj")
@@ -85,6 +86,7 @@ else
            validation/palm/les_tag/test_strahlung_einfuegen.py validation/palm/test_legacy_standort.py; do
     pruef "Tests in $t" "$PY" -m unittest "$t"
   done
+  fi
 fi
 if [ "${1:-}" = "--rauchtest" ] && [ "$n" -eq 0 ]; then
   pruef "PALM-Lauf und Ergebnisbericht des Beispielprojekts" bash "$H/rauchtest.sh"
