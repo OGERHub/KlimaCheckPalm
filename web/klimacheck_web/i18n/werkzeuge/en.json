@@ -222,5 +222,7 @@
   "purposes.install/netzablage.py": "Guided storage plan, manual NFS server/client instructions, mount verification and reciprocal node check (module).",
   "purposes.install/ssh_vertrauen.py": "Optional SSH trust: SHA-256 verification of public host keys, dedicated client profiles and explicitly initiated authentication test (module).",
   "references.Netzeinrichtung": "Network setup",
-  "purposes.web/klimacheck_web/materialeditor.py": "Revisions and previews of shared materials and explicit scenario assignment (module)."
+  "purposes.web/klimacheck_web/materialeditor.py": "Revisions and previews of shared materials and explicit scenario assignment (module).",
+  "purposes.scripts/palm_liebig_zusammenfuehren.py": "Import current standalone Liebig plans as verified intervention scenarios into the existing baseline project; preserve its package, edits and history.",
+  "references.Zusammenführung": "Scenario consolidation"
 }
