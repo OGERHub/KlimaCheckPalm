@@ -73,6 +73,20 @@ def weitere_felder(pfad):
             v.units = unit; v[:] = np.stack([a, a])
 
 
+def bewuchs_static(job):
+    """Unabhängige Oberfläche: Z = 10*Zeilenindex + Spaltenindex, drei Ausschlussgründe."""
+    (job / 'INPUT').mkdir(exist_ok=True)
+    with Dataset(job / 'INPUT/f_static', 'w') as nc:
+        for dim, n in (('x', 7), ('y', 6), ('nsurface_fraction', 3)):
+            nc.createDimension(dim, n)
+        for dim, n in (('x', 7), ('y', 6)):
+            v=nc.createVariable(dim,'f8',(dim,));v.units='m';v[:]=np.arange(n)+.5
+        v=nc.createVariable('vegetation_type','i1',('y','x'),fill_value=-127);v[:]=3;v[1,1]=1
+        v=nc.createVariable('zt','f8',('y','x'));v.units='m';v[:]=10*np.arange(6)[:,None]+np.arange(7)[None,:]
+        v=nc.createVariable('surface_fraction','f8',('nsurface_fraction','y','x'));v[:]=0;v[0]=1;v[0,1,3]=0
+        v=nc.createVariable('buildings_2d','f8',('y','x'));v[:]=0;v[1,2]=8
+
+
 @unittest.skipUnless(HAT_NC, "netCDF4 fehlt")
 class Extraktion(unittest.TestCase):
     def setUp(self):
@@ -219,6 +233,69 @@ class Extraktion(unittest.TestCase):
             self.assertTrue(np.isnan(d['feld'][0,0]))
             self.assertAlmostEqual(d['feld'][0,1],26.85 if g=='rtm_mrt' else 100)
 
+    def test_vegetation_eigenes_gitter_und_versetzte_schnittebene(self):
+        weitere_felder(self.datei)
+        beispiel(self.job, mittel=True)
+        for normal, pos, zelle in (('y', 1.5, 1.5), ('x', 0, .5), ('x', 2, 2.5)):
+            d=schnitte.vegetation(self.job,'f',normal,pos,0)
+            self.assertEqual(len(d['volumen']),1)
+            v=d['volumen'][0]
+            self.assertEqual(v['groesse'],'pcm_lad');self.assertFalse(v['mittel'])
+            self.assertEqual(v['position_m'],zelle)
+            self.assertEqual(v['v_m'],[0,.5,2.5])
+            for i,z in enumerate(v['v_m']):
+                for j,h in enumerate(v['h_m']):
+                    x,y=(zelle,h) if normal=='x' else (h,zelle)
+                    self.assertAlmostEqual(v['feld'][i,j],100*z+10*(y+1)+x+1)
+
+    def test_bodenbewuchs_aus_eingefrorenem_treiber_ohne_erfundene_hoehe(self):
+        bewuchs_static(self.job)
+        d=schnitte.vegetation(self.job,'f','y',0,0)
+        self.assertEqual(d['boden']['h_m'],[.5,1.5,2.5,3.5,4.5])
+        self.assertEqual(d['boden']['z_m'],[None,None,None,14,15])
+        d=schnitte.vegetation(self.job,'f','x',3,0)
+        self.assertEqual(d['boden']['z_m'],[14,24,34,44])
+        self.assertEqual(d['boden']['position_m'],3.5)
+
+    def test_astflaechen_und_maskierte_pflanzenzellen(self):
+        weitere_felder(self.datei)
+        with Dataset(self.datei,'a') as nc:
+            v=nc.createVariable('pcm_bad','f8',('time','zpc_3d','y','x'),fill_value=-999999)
+            v.units='m2/m3';v[:]=.03;v[0,0,1,1]=-999999
+        d=schnitte.vegetation(self.job,'f','y',.5,0)
+        self.assertEqual([v['groesse'] for v in d['volumen']],['pcm_lad','pcm_bad'])
+        self.assertTrue(np.isnan(d['volumen'][1]['feld'][0,0]))
+        self.assertAlmostEqual(d['volumen'][1]['feld'][1,0],.03)
+
+    def test_vegetation_beachtet_mittelwertschalter(self):
+        weitere_felder(self.datei)
+        av=beispiel(self.job,mittel=True);weitere_felder(av)
+        with Dataset(av,'a') as nc:nc['pcm_lad'][:]=.75
+        a=schnitte.vegetation(self.job,'f','y',.5,0,mittel=True)['volumen'][0]
+        b=schnitte.vegetation(self.job,'f','y',.5,0,mittel=False)['volumen'][0]
+        self.assertTrue(a['mittel']);self.assertFalse(b['mittel'])
+        np.testing.assert_array_equal(a['feld'],.75)
+        self.assertAlmostEqual(b['feld'][0,0],16.5)
+
+    def test_unpassende_statische_einheiten_erfinden_keinen_bodenbewuchs(self):
+        bewuchs_static(self.job)
+        with Dataset(self.job/'INPUT/f_static','a') as nc:nc['x'].units='degrees_east'
+        d=schnitte.vegetation(self.job,'f','x',.5,0)
+        self.assertIsNone(d['boden']);self.assertIn('missing_surface',d['hinweise'])
+
+    def test_vegetation_fehlend_leer_und_nichtvertikal(self):
+        vorher={str(p.relative_to(self.job)):p.read_bytes() for p in self.job.rglob('*') if p.is_file()}
+        d=schnitte.vegetation(self.job,'f','y',.5,0)
+        self.assertEqual(d['volumen'],[]);self.assertIsNone(d['boden'])
+        self.assertEqual(set(d['hinweise']),{'missing_pcm_lad','missing_pcm_bad','missing_surface'})
+        for normal in ('z','ungueltig'):
+            self.assertEqual(schnitte.vegetation(self.job,'f',normal,.5,0)['hinweise'],['vertical_only'])
+        self.assertEqual(vorher,{str(p.relative_to(self.job)):p.read_bytes() for p in self.job.rglob('*') if p.is_file()})
+
+    def test_zellkanten_werden_eindeutig_zugeordnet(self):
+        for position, erwartet in ((-.001,None),(0,0),(.999,0),(1,1),(1.999,1),(2,None)):
+            self.assertEqual(schnitte._zelle([.5,1.5],position,1),erwartet)
+
 
 @unittest.skipUnless(HAT_NC, "netCDF4 fehlt")
 class SchnittAPI(unittest.TestCase):
@@ -256,6 +333,19 @@ class SchnittAPI(unittest.TestCase):
         self.assertEqual(self.h.api('GET', url, admin=True)[0], 200)
         (self.job / 'FERTIG').unlink()
         self.assertEqual(self.h.api('GET', url, admin=True)[0], 400)
+
+    def test_vegetationsueberlagerung_json_und_option(self):
+        weitere_felder(self.job/'OUTPUT/f_3d.000.nc');bewuchs_static(self.job)
+        url='/api/ergebnis/schnitt?fall=f&groesse=u&normal=x&position=0&zeit_s=0'
+        code,_,ohne=self.h.api('GET',url,admin=True)
+        self.assertEqual(code,200);self.assertNotIn('vegetation',ohne)
+        code,_,d=self.h.api('GET',url+'&vegetation=true',admin=True)
+        self.assertEqual(code,200);self.assertEqual(d['feld'],ohne['feld'])
+        v=d['vegetation']['volumen'][0]
+        self.assertEqual(v['groesse'],'pcm_lad');self.assertEqual(v['position_m'],.5)
+        self.assertIsInstance(v['feld'],list)
+        self.assertEqual(d['vegetation']['boden']['z_m'],[None,21,31,41])
+        self.h.schule();self.assertEqual(self.h.api('GET',url+'&vegetation=true')[0],403)
 
     def test_ausgabe_und_meldung_in_katalogsprache(self):
         url = '/api/ergebnis/schnitt?fall=f&groesse=theta&normal=y&position=1.5&zeit_s=0'

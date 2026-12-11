@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: d2179fcb56dd3c7cc9e5a8128bfeb7bd79179aa103ab73815c03294483a31707 -->
+<!-- source-sha256: 235fdb3c4bcceedaa47a19d86d627a08b84539944ba83953da928a958ae304bd -->
 
 English edition of the [German manual](../de/anleitung.md) updated 11 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -875,6 +875,23 @@ positions can differ. Display cell boundaries lie between stored coordinates. No
 extrapolated beyond them. For XZ and YZ, a dashed line marks the section on the courtyard map
 when cell size, raster shape and rotation match the current site. The line does not establish
 whether the base model changed after the simulation.
+
+**Drag the section line.** With the Info tool, grab the blue line on the left map and move it
+perpendicular to its direction. The position snaps to stored grid points of the selected quantity
+and stays in sync with the position selector. The new section loads on release. Escape or a cancelled
+pointer drag restores the previous position. Shift + drag still pans the map. Active object or
+intervention editing retains its pointer actions; the position selector remains available.
+
+**Show vegetation.** This switch overlays vertical sections with green leaf-area outlines and
+brown dashed branch-area outlines with a subtle fill. It shows positive stored `pcm_lad` and
+`pcm_bad` densities in the plant cells intersected by the section. These retain their native height
+grid. For staggered air grids, the intersected plant cell is used without interpolating densities.
+Pointer readings include available leaf/branch area densities. The legend states their averaging
+type and time separately from the result field. A green terrain line marks surface vegetation from
+`vegetation_type`, `surface_fraction` and `zt` in the frozen INPUT static driver. Bare soil (type 1),
+buildings and natural surfaces without a positive area fraction do not receive this line. No growth
+height is inferred from the surface type. Missing vegetation data are reported and not reconstructed.
+The switch is disabled for horizontal sections and soil fields below the local soil surface.
 
 Changing a selection loads the corresponding section. The periodic status check does not read
 3D fields. **Reload** also reloads the section. The panel requires the advanced display, and the

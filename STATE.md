@@ -1,5 +1,27 @@
 # STATE – Stand der Umsetzung
 
+## Schnittlinie bedienen und Vegetation einordnen (11.12.2026)
+
+Arbeitsstand auf Basis `609ad87`: Vertikale Schnittlinien können im Info-Werkzeug
+auf der Modellkarte verschoben werden. Die Auswahl rastet auf gespeicherten Positionen
+ein; erst beim Loslassen lädt der neue Schnitt. Escape, Zeigerabbruch und eine zwischenzeitliche
+Aktualisierung stellen die vorige Position wieder her. Kartenverschieben und aktive
+Objekt-/Maßnahmenwerkzeuge behalten ihre Bedienung.
+
+Eine zuschaltbare Überlagerung zeichnet positive gespeicherte Blatt- und Astflächen auf
+ihrem eigenen Gitter. Bodenbewuchs kommt als Geländelinie aus dem eingefrorenen INPUT-Static;
+eine Wuchshöhe wird daraus nicht angenommen. Zeit und Mittelungsart werden getrennt ausgewiesen.
+Fehlende Vegetationsdaten ergänzen keine künstlichen Kronen und sperren das Ergebnisfeld nicht.
+
+Lesender Rohdatenabgleich am 11.12.2026 mit `kc_liebig_ist_v0_2_0_3`: XZ bei Y = 164,5 m
+und YZ bei X = 45,5 m stimmen für Blatt-/Astflächen und Bodenbewuchs mit direkt gelesenen
+NetCDF-Daten überein. Dabei wurden die Koordinaten der zugeschnittenen Dateien berücksichtigt.
+Komponenten-, API- und Node-Bedientests prüfen Rasterzuordnung, fehlende Daten, beide Zugrichtungen,
+Abbruch und Werkzeugschutz. Die API-Tests verwenden hier weiterhin die ausdrücklich synchrone
+Endpunktausführung (`KC_TEST_OHNE_THREADS=1`). Die neue Bedienung ist noch nicht im laufenden
+Browser abgenommen. Keine Dienste oder Simulationsdaten verändert.
+[Bedienung und Grenzen](docs/web/de/anleitung.md#räumliche-schnitte-erweitert)
+
 ## Gespeicherte Ausgaben im Schnitt erschließen (11.12.2026)
 
 Arbeitsstand auf Basis `1174a2b`: `kc_liebig_ist_v0_2_0_3` ist mit

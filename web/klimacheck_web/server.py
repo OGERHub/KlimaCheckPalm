@@ -3098,10 +3098,16 @@ def schnitt_meta(fall: str, mittel: bool = True, sprache: Oberflaechensprache = 
 
 @app.get("/api/ergebnis/schnitt")
 def schnitt_feld(fall: str, groesse: str, normal: str, position: float, zeit_s: float, mittel: bool = True,
-                 sprache: Oberflaechensprache = "de"):
+                 sprache: Oberflaechensprache = "de", vegetation: bool = False):
     def lesen():
-        d = schnitte.feld(sp.k.jobs / sp._fall(fall), fall, groesse, normal, position, zeit_s, mittel, sprache=sprache)
+        job = sp.k.jobs / sp._fall(fall)
+        d = schnitte.feld(job, fall, groesse, normal, position, zeit_s, mittel, sprache=sprache)
         d["feld"] = _json(d["feld"])
+        if vegetation:
+            erlaubt = tuple(g for g in ("pcm_lad", "pcm_bad") if profile.groesse_erlaubt(profile.AKTUELL.get(), g))
+            d["vegetation"] = schnitte.vegetation(job, fall, normal, position, d["zeit_s"], mittel=mittel, sprache=sprache, groessen=erlaubt)
+            for v in d["vegetation"]["volumen"]:
+                v["feld"] = _json(v["feld"], nachkomma=6)
         return d
     return _fehler(lesen)
 

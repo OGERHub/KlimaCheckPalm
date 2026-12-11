@@ -4438,5 +4438,9 @@
  "ui.sections.group.radiation": "Radiation",
  "ui.sections.group.building": "Building surfaces on the grid",
  "msg.results.no_volume_fields": "The 3D file {file} contains no usable volume fields with time and X/Y/Z coordinates.",
- "ui.sections.available": "{count} stored volume fields · output level {level}"
+ "ui.sections.available": "{count} stored volume fields · output level {level}",
+ "ui.sections.vegetation": "Show vegetation",
+ "ui.sections.drag_hint": "Move a vertical section: with the Info tool, drag the blue line on the left map. Shift + drag still pans the map.",
+ "ui.sections.vegetation_legend": "Green: leaf area · brown: branch area · green terrain line: surface vegetation without an assumed growth height.",
+ "ui.sections.vegetation_missing": "Some vegetation data are unavailable; missing components are not reconstructed."
 }

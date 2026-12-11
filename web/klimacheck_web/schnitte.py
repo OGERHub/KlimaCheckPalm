@@ -239,3 +239,77 @@ def feld(job: Path, fall: str, groesse: str, normal: str, position: float,
             "raumbezug": raumbezug(job, fall),
             "kern_form": [kern[3] - kern[2], kern[1] - kern[0]], "dx_m": float(f["dx_m"]),
             "drehung_grad": f.get("drehung_grad", 0.0)}
+
+
+def _zelle(koordinaten, position: float, dx: float) -> int | None:
+    """Halboffene Rasterzellen; ein Schnitt auf einer Zellkante gehört zur folgenden Zelle."""
+    c = np.asarray(koordinaten, dtype=float)
+    ii = np.flatnonzero((position >= c - dx / 2 - 1e-6) & (position < c + dx / 2 - 1e-6))
+    return int(ii[0]) if len(ii) else None
+
+
+def vegetation(job: Path, fall: str, normal: str, position: float, zeit_s: float,
+               *, mittel: bool = True, sprache: str = "de", groessen=("pcm_lad", "pcm_bad")) -> dict:
+    """Vegetation der geschnittenen Rasterzellen, ohne Umgitterung oder angenommene Wuchshöhe.
+
+    Pflanzenvolumen stammen aus der gespeicherten Ausgabe. Die natürliche Oberfläche
+    (vegetation_type > 1, Typ 1 ist unbewachsener Boden) stammt ausschließlich aus INPUT.
+    Ein versetztes Luftgitter schneidet die jeweilige Pflanzenzelle, nicht deren Nachbar.
+    Fehlende optionale Vegetationsdaten machen das Ergebnisfeld nicht unlesbar.
+    """
+    f, kern = _fall(job, fall)
+    if normal not in ("x", "y") or not np.isfinite(position) or not np.isfinite(zeit_s):
+        return {"volumen": [], "boden": None, "hinweise": ["vertical_only"]}
+    dx = float(f["dx_m"])
+    aus = {"volumen": [], "boden": None, "hinweise": []}
+    for g in groessen:
+        try:
+            datei, _ = _datei(job, fall, mittel, g)
+            with Dataset(datei) as nc:
+                c = _layout(nc, g, f, kern)["koordinaten"][normal]
+            i = _zelle(c, position, dx)
+            if i is None:
+                continue
+            d = feld(job, fall, g, normal, c[i], zeit_s, mittel, sprache=sprache)
+            aus["volumen"].append({k: d[k] for k in
+                ("groesse", "titel", "einheit", "h_m", "v_m", "feld", "dx_m", "position_m", "zeit_s", "mittel")})
+        except (ValueError, OSError):
+            aus["hinweise"].append("missing_" + g)
+    static = job / "INPUT" / f"{fall}_static"
+    try:
+        with Dataset(static) as nc:
+            if not all(g in nc.variables for g in ("vegetation_type", "zt", "x", "y")):
+                raise ValueError("Statische Oberflächen fehlen")
+            x0, x1, y0, y1 = kern
+            for name in ("x", "y"):
+                if (nc[name].dimensions != (name,) or getattr(nc[name], "units", "").strip()
+                        not in ("m", "meters", "metres", "meter", "metre")):
+                    raise ValueError("Statische Koordinaten nicht in Metern")
+            lo, hi = (x0, x1) if normal == "x" else (y0, y1)
+            c = np.asarray(nc[normal][lo:hi], dtype=float) - lo * dx
+            i = _zelle(c, position, dx)
+            if i is None:
+                raise ValueError("Schnitt außerhalb des statischen Gitters")
+            h = "y" if normal == "x" else "x"
+            hlo, hhi = (y0, y1) if h == "y" else (x0, x1)
+            for name in ("vegetation_type", "zt"):
+                if nc[name].dimensions != ("y", "x"):
+                    raise ValueError("Statisches Oberflächengitter nicht zuordenbar")
+            if getattr(nc["zt"], "units", "").strip() not in ("m", "meters", "metres", "meter", "metre"):
+                raise ValueError("Geländehöhe nicht in Metern")
+            schnitt = (slice(y0, y1), x0 + i) if normal == "x" else (y0 + i, slice(x0, x1))
+            typ = np.ma.filled(nc["vegetation_type"][schnitt].astype(float), np.nan)
+            z = np.ma.filled(nc["zt"][schnitt], np.nan).astype(float)
+            bewachsen = np.isfinite(typ) & (typ > 1) & np.isfinite(z)
+            if "surface_fraction" in nc.variables:
+                if nc["surface_fraction"].dimensions != ("nsurface_fraction", "y", "x"):
+                    raise ValueError("Flächenanteile nicht zuordenbar")
+                bewachsen &= np.ma.filled(nc["surface_fraction"][(0,) + schnitt], 0) > 0
+            if "buildings_2d" in nc.variables:
+                bewachsen &= np.ma.filled(nc["buildings_2d"][schnitt], 0) <= 0
+            aus["boden"] = {"h_m": (np.asarray(nc[h][hlo:hhi]) - hlo * dx).tolist(),
+                            "z_m": [float(v) if ok else None for v, ok in zip(z, bewachsen)],
+                            "dx_m": dx, "position_m": float(c[i])}
+    except (ValueError, OSError, IndexError):
+        aus["hinweise"].append("missing_surface")
+    return aus

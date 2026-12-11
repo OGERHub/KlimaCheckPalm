@@ -580,10 +580,13 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <details id="schnittdetails"><summary><b data-i18n="ui.page.t_raumlicher_schnitt">Räumlicher Schnitt</b> <span class="hint" data-i18n="ui.sections.summary_hint">Zeigt gespeicherte Luft-, Boden-, Pflanzen- und Strahlungsfelder in waagerechten oder senkrechten Ebenen.</span></summary>
   <div class="row"><label><span data-i18n="ui.results.control_quantity">Größe</span> <select id="schnittgroesse" disabled></select></label>
    <label><span data-i18n="ui.results.control_section">Schnitt</span> <select id="schnittachse" disabled><option value="z" data-i18n="ui.page.t_xy_hohe_z">XY – Höhe Z</option><option value="y" data-i18n="ui.page.t_xz_position_y">XZ – Position Y</option><option value="x" data-i18n="ui.page.t_yz_position_x">YZ – Position X</option></select></label>
-   <label><span id="schnittpositionsname">Z = </span><select id="schnittposition" disabled></select></label></div>
+   <label><span id="schnittpositionsname">Z = </span><select id="schnittposition" disabled></select></label>
+   <label><input id="schnittvegetation" type="checkbox" checked> <span data-i18n="ui.sections.vegetation">Vegetation anzeigen</span></label></div>
+  <div class="hint" data-i18n="ui.sections.drag_hint">Vertikalschnitt verschieben: Im Info-Werkzeug die blaue Linie auf der linken Karte ziehen. Umschalt + Ziehen verschiebt weiterhin die Karte.</div>
   <div id="schnitthinweis" class="hint" data-i18n="ui.sections.initial_hint">Für fertige LES-Läufe mit gespeicherter 3D-Ausgabe.</div>
   <canvas id="schnittgrafik" width="900" height="350" style="display:none" aria-label="Räumlicher Schnitt der gewählten Simulation" data-i18n-aria-label="ui.sections.canvas"></canvas>
   <div id="schnittwerte" class="hover kartenablesung"></div><div id="schnittlegende" class="hint"></div>
+  <div id="schnittvegetationshinweis" class="hint"></div>
   </details>
  </section>
  <section class="panel kompakt" data-reiter="einzeln simulationen massnahmen" id="rp_tagesgang">

@@ -4438,5 +4438,9 @@
  "ui.sections.group.radiation": "Strahlung",
  "ui.sections.group.building": "Gebäudeflächen im Raster",
  "msg.results.no_volume_fields": "Die 3D-Datei {file} enthält keine auswertbaren Volumenfelder mit Zeit und X/Y/Z-Koordinaten.",
- "ui.sections.available": "{count} gespeicherte Volumenfelder · Ausgabestufe {level}"
+ "ui.sections.available": "{count} gespeicherte Volumenfelder · Ausgabestufe {level}",
+ "ui.sections.vegetation": "Vegetation anzeigen",
+ "ui.sections.drag_hint": "Vertikalschnitt verschieben: Im Info-Werkzeug die blaue Linie auf der linken Karte ziehen. Umschalt + Ziehen verschiebt weiterhin die Karte.",
+ "ui.sections.vegetation_legend": "Grün: Blattflächen · Braun: Astflächen · grüne Geländelinie: Bodenbewuchs ohne Wuchshöhe.",
+ "ui.sections.vegetation_missing": "Vegetationsdaten teilweise nicht verfügbar; fehlende Bestandteile werden nicht ergänzt."
 }

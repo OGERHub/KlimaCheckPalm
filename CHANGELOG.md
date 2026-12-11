@@ -8,6 +8,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
+- Vertikale Schnittlinien lassen sich im Info-Werkzeug direkt auf der Modellkarte verschieben;
+  Positionen rasten auf gespeicherten Gitterpunkten ein, der Schnitt lädt beim Loslassen.
+  Vegetation kann aus gespeicherten Blatt-/Astflächen sowie den eingefrorenen Oberflächentypen
+  überlagert werden. Eigene Pflanzengitter und die Zeit-/Mittelungsangaben bleiben erhalten.
 - Räumliche Schnitte erschließen alle gespeicherten Volumenfelder statt einer festen Auswahl aus
   fünf Luftgrößen. Boden-, Pflanzen- und Strahlungsfelder behalten ihre Gitter, Einheiten und
   Mittelungsart; die Anzeige nennt Feldzahl und Ausgabestufe. Laufprozesse übernehmen die Datenpfade

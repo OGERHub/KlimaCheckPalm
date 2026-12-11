@@ -931,6 +931,25 @@ Bei XZ/YZ erscheint im Hof eine gestrichelte Schnittlinie, sofern Zellweite, Ras
 Drehung mit dem aktuellen Standort übereinstimmen. Die Linie ersetzt keine Prüfung, ob sich
 das Basismodell seit der Simulation verändert hat.
 
+**Schnittlinie ziehen.** Im Info-Werkzeug lässt sich die blaue Linie auf der linken Karte
+greifen und quer zu ihrer Richtung verschieben. Die Position rastet auf den gespeicherten
+Gitterpunkten der ausgewählten Größe ein und wird im Positionsfeld mitgeführt. Der neue Schnitt
+lädt erst beim Loslassen. Escape oder ein abgebrochener Zeigerzug stellt die vorige Position wieder her.
+Umschalt + Ziehen verschiebt weiterhin die Karte. Bei aktiver Objekt- oder Maßnahmenbearbeitung
+übernimmt die Schnittlinie keine Zeigeraktionen; die Positionsauswahl bleibt verfügbar.
+
+**Vegetation anzeigen.** Der Schalter überlagert vertikale Schnitte mit grünen Blattflächenkonturen
+und braun gestrichelten Astflächenkonturen samt dezenter Füllung. Gezeigt werden die positiven
+gespeicherten Dichten `pcm_lad` und `pcm_bad` in den tatsächlich geschnittenen Pflanzenzellen.
+Sie behalten ihr eigenes Höhenraster; bei versetzten Luftgittern wird die geschnittene Pflanzenzelle
+verwendet, ohne Dichten zu interpolieren. Die Ablesung nennt die vorhandene Blatt-/Astflächendichte.
+Die Legende weist Mittelungsart und Zeitpunkt dieser Felder getrennt vom Ergebnisfeld aus.
+Eine grüne Linie am Gelände markiert Bodenbewuchs aus `vegetation_type`, `surface_fraction`
+und `zt` des eingefrorenen INPUT-Static. Unbewachsener Boden (Typ 1), Gebäude und natürliche
+Flächen ohne positiven Flächenanteil erhalten diese Linie nicht. Aus dem Oberflächentyp wird
+keine Wuchshöhe abgeleitet. Fehlende Vegetationsdaten werden gemeldet und nicht ergänzt.
+Für horizontale Schnitte und Bodenfelder unter der örtlichen Bodenoberfläche ist der Schalter deaktiviert.
+
 Aktive Änderungen laden den betreffenden Schnitt; die periodische Statusabfrage liest keine
 3D-Felder nach. „Neu laden“ aktualisiert auch den Schnitt. Das Panel bleibt in der einfachen
 Darstellung verborgen; die Profilfreigabe „Weitere PALM-Ausgaben“ gilt auch an der API.
