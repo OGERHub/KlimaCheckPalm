@@ -4,6 +4,7 @@ from . import sprachmodul
 
 
 RECHTE = {
+    "materialien_bearbeiten": "permission.edit_materials",
     "szenarien_bearbeiten": "permission.edit_scenarios",
     "szenarien_loeschen": "permission.delete_scenarios",
     "importieren": "permission.import",

@@ -35,7 +35,7 @@
  "ui.material_editor.choose": "Please choose",
  "ui.material_editor.choose_entry": "Choose a library entry or create a new definition.",
  "ui.material_editor.editing_note": "Saving updates the custom working copy. Material hashes belong to the frozen simulation case.",
- "ui.material_editor.read_only": "The library is readable. Editing definitions requires an admin login.",
+ "ui.material_editor.read_only": "Material editing is not enabled for this access or scenario. An admin can enable it under Profiles → Permissions → Edit custom materials and profiles.",
  "ui.material_editor.revision": "Definition version (SHA-256)",
  "ui.material_editor.history": "Saved revisions",
  "ui.material_editor.property": "Property",
@@ -4459,5 +4459,6 @@
  "ui.material_editor.system_note": "Read-only system template. Create a custom override to make changes.",
  "ui.material_editor.technical_details": "Technical details",
  "ui.material_editor.identity": "Material ID",
- "ui.material_editor.current_copy": "Current working copy"
+ "ui.material_editor.current_copy": "Current working copy",
+ "permission.edit_materials": "Edit custom materials and profiles"
 }

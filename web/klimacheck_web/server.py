@@ -189,6 +189,7 @@ def v2_anfrage_pruefen(z, methode, pfad, q, d):
     if pfad == "/api/plan" and r != "eigentum":
         raise profile.Verbotenmeldung("msg.access.owner_only", "Standortpläne pflegt der Eigentümer des Projekts", resource="site_plans")
     if r == "zugewiesen" and methode == "POST" and pfad in (
+        "/api/materialien", "/api/materialien/vorschau",
         "/api/massnahme", "/api/rueckgaengig", "/api/szenario/beschreibung", "/api/szenario/kartierung_bestaetigen",
         "/api/szenario/quellzuweisung_aufheben",
     ):
@@ -2341,6 +2342,28 @@ def materialwerte():
     return materialbestand.oberflaechen(lade_katalog())
 
 
+def materialien_schreibbar(request, standort, szenario):
+    if getattr(request.state, 'admin', False):
+        return True
+    p = profile.AKTUELL.get()
+    if (not profile.hat(p, 'materialien_bearbeiten') or not standort or szenario == 'ist'
+            or not profile.auswahl(p, 'projekte', standort)
+            or not profile.szenario_erlaubt(standort, szenario, True)):
+        return False
+    z = getattr(request.state, 'nutzerprofil', None)
+    if z:
+        a = dict(standort=standort, szenario=szenario)
+        try:
+            projekt_anfrage_pruefen(z['projekte'], 'POST', '/api/materialien', {}, a)
+            if z.get('modell') == za.VERSION:
+                v2_anfrage_pruefen(z, 'POST', '/api/materialien', {}, a)
+            elif z.get('konto'):
+                konto_anfrage_pruefen(z, 'POST', '/api/materialien', {}, a)
+        except (Meldung, profile.Verboten):
+            return False
+    return szenario in sp.szenarien(standort)
+
+
 @app.get('/api/materialien')
 def materialien_liste(request: Request, standort: str | None = None, szenario: str = 'ist',
                      komponente: Literal['wirksam', 'system', 'nutzer'] = 'wirksam'):
@@ -2348,7 +2371,7 @@ def materialien_liste(request: Request, standort: str | None = None, szenario: s
     def lesen():
         editor = materialeditor.Materialeditor(sp.k.daten)
         return dict(eintraege=editor.liste(sp, standort, szenario, komponente), komponente=komponente,
-                    schreiben=bool(getattr(request.state, 'admin', False)),
+                    schreiben=materialien_schreibbar(request, standort, szenario),
                     felder=mp.FELDER, bodentiefen=mp.bodentiefen())
     return _fehler(lesen)
 
@@ -2386,18 +2409,24 @@ class MaterialEntwurf(BaseModel):
     zuruecksetzen: StrictBool = False
 
 
+@app.post('/api/materialien/vorschau')
 @app.post('/api/admin/materialien/vorschau')
-def materialien_vorschau(q: MaterialEntwurf):
+def materialien_vorschau(q: MaterialEntwurf, request: Request):
     def lesen():
+        if not materialien_schreibbar(request, q.standort, q.szenario):
+            raise profile.rechtmeldung('materialien_bearbeiten', 'Materialbearbeitung ist für diesen Zugang und Kontext nicht freigegeben')
         editor = materialeditor.Materialeditor(sp.k.daten)
         stand = editor.entwurf(q.eintrag, sp, q.standort, q.szenario)
         return dict(stand=stand, vorschau=editor.vorschau(stand))
     return _fehler(lesen)
 
 
+@app.post('/api/materialien')
 @app.post('/api/admin/materialien')
-def materialien_speichern(q: MaterialEntwurf):
+def materialien_speichern(q: MaterialEntwurf, request: Request):
     def speichern():
+        if not materialien_schreibbar(request, q.standort, q.szenario):
+            raise profile.rechtmeldung('materialien_bearbeiten', 'Materialbearbeitung ist für diesen Zugang und Kontext nicht freigegeben')
         editor = materialeditor.Materialeditor(sp.k.daten)
         autor = (profile.AKTEUR.get() or {}).get('kennung', '')
         if q.zuruecksetzen:

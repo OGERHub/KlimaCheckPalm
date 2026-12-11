@@ -261,6 +261,41 @@ class EditorAPI(unittest.TestCase):
     tearDown = profiltests.ProfilAPI.tearDown
     api = profiltests.ProfilAPI.api
 
+    def test_nutzerrecht_zuweisbar_bearbeiten_ohne_admin_und_entziehbar(self):
+        from klimacheck_web import profile
+        code,_,antwort=self.api('POST','/api/szenario',dict(standort='hof',name='plan',kopie_von='ist'))
+        self.assertEqual(code,200,antwort)
+        p=self.d['profile']['unterricht']
+        self.d['aktiv']='unterricht'
+        p['rechte']=[r for r in p['rechte'] if r!='materialien_bearbeiten']
+        profile.Profile(self.pfad).speichern(self.d)
+        url='/api/materialien?standort=hof&szenario=plan'
+        self.assertFalse(self.api('GET',url)[2]['schreiben'])
+        _,_,vorlage=self.api('GET','/api/materialien/eintrag?id=katalog:4&standort=hof&szenario=plan')
+        r=copy.deepcopy(vorlage['stand']['eintraege']['katalog:4'])
+        r['eigenschaften']['albedo']=mp.eigenschaft(.13,'1','Nutzer-Prüfwert')
+        q=dict(eintrag=r,standort='hof',szenario='plan',begruendung='Eigene Nutzerfassung')
+        self.assertEqual(self.api('POST','/api/materialien',q)[0],403)
+        p['rechte'].append('materialien_bearbeiten');profile.Profile(self.pfad).speichern(self.d)
+        self.assertTrue(self.api('GET',url)[2]['schreiben'])
+        self.assertEqual(self.api('POST','/api/materialien/vorschau',q)[0],200)
+        code,_,d=self.api('POST','/api/materialien',q)
+        self.assertEqual(code,200,d);self.assertEqual(d['id'],'katalog:4')
+        zuweisung=dict(standort='hof',szenario='plan',
+            massnahme=dict(typ='belag',rechteck=[1010,2000,1012,2002],material='rasen'),
+            materialauswahl={'material':dict(id=d['id'],revision=d['revision'])})
+        code,_,antwort=self.api('POST','/api/massnahme',zuweisung)
+        self.assertEqual(code,200,antwort)
+        self.assertEqual(self.api('POST','/api/admin/materialien',q)[0],401)
+        _,_,basis=self.api('GET','/api/materialien/eintrag?id=katalog:4&komponente=system&standort=hof&szenario=plan')
+        self.assertNotEqual(basis['vorschau']['definition']['albedo'],.13)
+        p['rechte'].remove('materialien_bearbeiten');profile.Profile(self.pfad).speichern(self.d)
+        self.assertFalse(self.api('GET',url)[2]['schreiben'])
+        q['elternrevision']=d['revision']
+        self.assertEqual(self.api('POST','/api/materialien',q)[0],403)
+        self.assertEqual(self.api('POST','/api/massnahme',zuweisung)[0],403)
+        self.assertFalse(self.api('GET','/api/materialien?standort=hof&szenario=ist')[2]['schreiben'])
+
     def test_bibliothek_lesbar_speichern_nur_admin(self):
         self.d['aktiv'] = 'offen'
         from klimacheck_web import profile

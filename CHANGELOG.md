@@ -8,6 +8,8 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
+- Eigenes Profilrecht für Nutzer zum Bearbeiten eigener Materialien und Profile; die Freigabe
+  ist in der Profilverwaltung zuweisbar. Projekt- und Szenariogrenzen gelten zusätzlich.
 - Materialeditor mit getrennter Systembasis und Nutzerkomponente. Nutzeranpassungen haben bei
   gleicher ID Vorrang; Vorlage, eigene Fassung und eigene Änderungen sind sichtbar. Speichern
   ersetzt eine Arbeitsfassung ohne Hashhistorie. Zurücksetzen erhält bestehende Zuweisungen;

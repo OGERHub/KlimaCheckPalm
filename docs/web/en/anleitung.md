@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 36982d6afa0d7773c6bfc2af0bd994337de99b069b8977057e6148f00b50e7aa -->
+<!-- source-sha256: e942e067e14ae73e966e7c0e26880f3085f0a269cbe77af2b1dc5425fbd1693d -->
 
 English edition of the [German manual](../de/anleitung.md) updated 11 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -321,9 +321,12 @@ option. The case report lists the omitted trees.
 ### Buildings: add, demolish and edit
 
 Open **Model building → Materials, profiles and buildings** to search the
-available definitions and inspect their values and sources. Signed-in admins
+available definitions and inspect their values and sources. Admins and users granted
+**Edit custom materials and profiles**
 can adapt materials and soil, wall, roof and surface profiles or copy them as new materials.
 Saving a working copy does not change a model.
+An admin assigns this permission under **Administration → Profiles → Permissions**.
+Project and scenario permissions still apply; read-only access remains protected.
 
 Under **Library**, choose **Current materials**, read-only **System templates**, or
 **Custom materials and overrides**. A custom override takes precedence over its template.

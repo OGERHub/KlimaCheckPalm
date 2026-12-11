@@ -61,7 +61,7 @@ async function dom(){
     {id:profil.id,name:profil.name,typ:'bodenprofil',komponente:'system'}];
    if(p.get('komponente')==='nutzer')eintraege=eintraege.filter(r=>r.komponente==='nutzer');
    return {schreiben:darfSchreiben,eintraege,felder:{lambda:['waermeleitfaehigkeit','W/(m K)'],rho_c:['volumetrische_waermekapazitaet','J/(m3 K)']},bodentiefen:[]}},
-  post:async(u,q)=>{posts.push([u,q]);if(u==='/api/admin/materialien'){
+  post:async(u,q)=>{posts.push([u,q]);if(u==='/api/materialien'){
    angepasst=!q.zuruecksetzen;material=q.zuruecksetzen?JSON.parse(JSON.stringify(system)):q.eintrag;revision='entwurf:'+(++version);return daten(material)}return {vorschau:daten(q.eintrag).vorschau}}};
  const knopf=t=>body.querySelectorAll('button').find(b=>b.textContent===t);
  await c.KCMaterialeditor.oeffnen(konfig);
@@ -73,7 +73,7 @@ async function dom(){
  const row=body.querySelector('tr[data-eigenschaft="waermeleitfaehigkeit"]');row.querySelector('[data-wert]').value='1.2';
  body.querySelectorAll('fieldset')[0].oninput();body.querySelector('textarea').value='Bedienprüfung';
  await knopf('Nutzerfassung speichern').onclick();
- const post=posts.find(p=>p[0]==='/api/admin/materialien')[1];
+ const post=posts.find(p=>p[0]==='/api/materialien')[1];
  assert.equal(post.eintrag.eigenschaften.waermeleitfaehigkeit.wert,1.2);
  assert.equal(post.eintrag.id,system.id);assert.equal(post.elternrevision,null);
  assert.equal(post.begruendung,'Bedienprüfung');assert(!posts.some(p=>p[0]==='/api/massnahme'));
@@ -119,7 +119,7 @@ async function browser(){
     api:async url=>url.startsWith('/api/materialien/gebaeude')?{x:1,y:2,zellen:4,flaeche_m2:4,werte:{hoehe:[8],gebaeudetyp:[1],wand:[0],dach:[0]}}:
      url.startsWith('/api/materialien/eintrag')?daten():{schreiben,eintraege:[{id:r.id,name:r.name,typ:'material'}],felder:{lambda:['waermeleitfaehigkeit','W/(m K)'],rho_c:['volumetrische_waermekapazitaet','J/(m3 K)']},bodentiefen:[]},
     post:async(url,q)=>{aktionen.push([url,q]);if(url==='/api/massnahme')return modell;
-     if(url==='/api/admin/materialien'){r=q.eintrag;return daten()}
+     if(url==='/api/materialien'){r=q.eintrag;return daten()}
      return {vorschau:{...vorschau(),definition:{lambda:q.eintrag.eigenschaften.waermeleitfaehigkeit.wert,rho_c:1200000}}}}};
    await KCMaterialeditor.oeffnen(editorKonfig);
   },katalog);
@@ -131,7 +131,7 @@ async function browser(){
   assert((await page.locator('#materialeditor').innerText()).includes('0.8 → 1.2'));
   await page.getByRole('button',{name:'Nutzerfassung speichern',exact:true}).click();
   await page.getByText('Nutzerfassung gespeichert. Für eine Modelländerung die Fassung ausdrücklich zuweisen.',{exact:true}).waitFor();
-  const speichern=await page.evaluate(()=>aktionen.find(a=>a[0]==='/api/admin/materialien')[1]);
+  const speichern=await page.evaluate(()=>aktionen.find(a=>a[0]==='/api/materialien')[1]);
   assert.equal(speichern.eintrag.eigenschaften.waermeleitfaehigkeit.wert,1.2);
   assert.equal(speichern.begruendung,'Künstlicher Bediennachweis');
   assert.equal(await page.evaluate(()=>aktionen.some(a=>a[0]==='/api/massnahme')),false);

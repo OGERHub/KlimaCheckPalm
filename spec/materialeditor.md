@@ -42,9 +42,13 @@ gezeichnet. Die Importbasis und bereits gebaute Fälle bleiben unverändert.
 
 **Modellbau → Materialien, Profile und Gebäude** öffnet die gemeinsame
 Bibliothek. Lesen ist mit dem bestehenden Projektzugang möglich; eigene
-Nutzerfassungen speichern nur angemeldete Admins. Eine eingeschränkte
-Materialauswahl eines Unterrichtsprofils wird durch Bibliothekszuweisungen
-nicht erweitert. Die Zuweisung benötigt ein bearbeitbares Szenario und das
+Nutzerfassungen bearbeiten Admins sowie Nutzer mit dem Profilrecht
+**Eigene Materialien und Profile bearbeiten**. Die Freigabe steht unter
+**Administration → Profile → Rechte**. Zusätzlich gelten die Projekt- und
+Szenariofreigaben; Beobachter und reine Lesezugänge schreiben nicht.
+Das neue Recht erlaubt auch die Zuweisung eigener Bibliotheksprofile. Ohne dieses Recht
+bleibt die eingeschränkte Materialauswahl verbindlich. Die Zuweisung benötigt weiterhin
+ein bearbeitbares Szenario und das
 jeweilige Werkzeugrecht. `ist` bleibt geschützt.
 
 Links stehen Suche, Bereiche und die Ansichten **Aktuelle Materialien**, **Systemvorlagen**
@@ -107,8 +111,9 @@ fest; das Bauprotokoll nennt zusätzlich die verwendeten Materialrevisionen.
 Alte Materialnamen werden für bestehende Szenarien weiter unterstützt.
 
 API: `GET /api/materialien`, `GET /api/materialien/eintrag`,
-`GET /api/materialien/gebaeude`, `POST /api/admin/materialien/vorschau`,
-`POST /api/admin/materialien`. Die Zuweisung verwendet den bestehenden
+`GET /api/materialien/gebaeude`, `POST /api/materialien/vorschau`,
+`POST /api/materialien`. Die alten Adminpfade bleiben geschützt als kompatible Aliase.
+Die Zuweisung verwendet den bestehenden
 Endpunkt `POST /api/massnahme` mit zusätzlicher `materialauswahl`. Die Leseendpunkte
 akzeptieren `komponente=wirksam|system|nutzer`; `zuruecksetzen=true` am Schreibendpunkt
 verlangt ebenfalls Begründung und den aktuellen Bearbeitungsstand.

@@ -35,7 +35,7 @@
  "ui.material_editor.choose": "Bitte wählen",
  "ui.material_editor.choose_entry": "Wähle einen Bibliothekseintrag oder lege eine neue Definition an.",
  "ui.material_editor.editing_note": "Speichern aktualisiert die eigene Arbeitsfassung. Der Materialhash gehört zum eingefrorenen Simulationsfall.",
- "ui.material_editor.read_only": "Die Bibliothek ist lesbar. Änderungen an Definitionen benötigen die Admin-Anmeldung.",
+ "ui.material_editor.read_only": "Materialbearbeitung ist für diesen Zugang oder dieses Szenario nicht freigegeben. Die Freigabe erteilt der Admin unter Profile → Rechte → Eigene Materialien und Profile bearbeiten.",
  "ui.material_editor.revision": "Definitionsstand (SHA-256)",
  "ui.material_editor.history": "Gespeicherte Revisionen",
  "ui.material_editor.property": "Eigenschaft",
@@ -4459,5 +4459,6 @@
  "ui.material_editor.system_note": "Systemvorlage: nur lesbar. Für Änderungen eine eigene Anpassung erstellen.",
  "ui.material_editor.technical_details": "Technische Details",
  "ui.material_editor.identity": "Material-ID",
- "ui.material_editor.current_copy": "Aktuelle Arbeitsfassung"
+ "ui.material_editor.current_copy": "Aktuelle Arbeitsfassung",
+ "permission.edit_materials": "Eigene Materialien und Profile bearbeiten"
 }

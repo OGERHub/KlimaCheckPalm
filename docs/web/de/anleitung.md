@@ -335,9 +335,11 @@ Bäume weglassen“ ist gesetzt; die weggelassenen Bäume stehen im Fallbericht.
 
 Unter **Modellbau → Materialien, Profile und Gebäude** lassen sich die
 verfügbaren Definitionen durchsuchen und ihre Werte mit Herkunft prüfen.
-Angemeldete Admins können Materialien sowie Boden-, Wand-, Dach- und
+Admins und Nutzer mit der Freigabe **Eigene Materialien und Profile bearbeiten** können Materialien sowie Boden-, Wand-, Dach- und
 Oberflächenprofile anpassen oder als neues Material kopieren. Das Speichern
 ändert noch kein Modell.
+Die Freigabe wird unter **Administration → Profile → Rechte** vergeben.
+Projekt- und Szenariofreigaben gelten zusätzlich; reine Lesezugänge bleiben geschützt.
 
 Unter **Bestand** stehen **Aktuelle Materialien**, die unveränderten **Systemvorlagen**
 und **Eigene Materialien und Anpassungen**. Eine eigene Anpassung hat Vorrang vor ihrer

@@ -42,6 +42,7 @@ RECHNUNG = {"stufe": 1, "von": 9, "bis": 18, "tag": "2026-07-20", "winddamp": Fa
             "puffer": 2.0, "transpiration": True, "kontext": 0.0, "antrieb_reihe": None,
             "ensemble": 0, "wind_min": None}
 RECHTE = {
+    "materialien_bearbeiten": "Eigene Materialien und Profile bearbeiten",
     "szenarien_bearbeiten": "Szenarien anlegen, gestalten und zurücknehmen",
     "szenarien_loeschen": "Szenarien löschen", "importieren": "Szenarien importieren",
     "exportieren": "Export und Herunterladen", "rechnen": "Simulationen vorbereiten und starten",
@@ -450,14 +451,16 @@ def massnahmen_pruefen(p, massnahmen):
                                   "Dieses Werkzeug ist im Unterrichtsprofil nicht freigegeben",
                                   tool=tool.removeprefix("tool.") or art)
         boden_allein = art == "belag" and m.get("material") is None and bool({'boden_typ', 'boden_profil'} & m.keys())
-        if m.get('materialbindungen') and p is not None and p['unterricht']['materialien'] is not None:
+        eigene_profile = bool(m.get('materialbindungen')) and hat(p, 'materialien_bearbeiten')
+        if m.get('materialbindungen') and p is not None and p['unterricht']['materialien'] is not None and not eigene_profile:
             raise Verbotenmeldung('msg.teaching_profile.material_not_selected',
                                   'Eigene Profile sind für diese Materialauswahl nicht freigegeben', material='Bibliothek')
         material = m.get("material")
         if isinstance(material, str) and material.startswith("katalog:"):
             from klimacheck_core.standort import lade_katalog
             material = lade_katalog()["materialien"].get(material.split(":", 1)[1], {}).get("name", material)
-        if art in ("belag", "abriss") and not boden_allein and not auswahl(p, "materialien", material):
+        eigene_oberflaeche = eigene_profile and 'material' in m['materialbindungen']
+        if art in ("belag", "abriss") and not boden_allein and not eigene_oberflaeche and not auswahl(p, "materialien", material):
             name = m.get("material")
             key = wertelisten.MATERIALIEN.get(name, "") if isinstance(name, str) else ""
             raise Verbotenmeldung("msg.teaching_profile.material_not_selected",
@@ -540,6 +543,8 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d, *, rans_erlaubt=False):
     if offen(p):
         return
     erlaubt = {
+        ("POST", "/api/materialien"): "materialien_bearbeiten",
+        ("POST", "/api/materialien/vorschau"): "materialien_bearbeiten",
         ("POST", "/api/szenario"): "szenarien_bearbeiten", ("POST", "/api/massnahme"): "szenarien_bearbeiten",
         ("POST", "/api/rueckgaengig"): "szenarien_bearbeiten", ("POST", "/api/szenario/beschreibung"): "szenarien_bearbeiten",
         ("POST", "/api/szenario/kartierung_bestaetigen"): "szenarien_bearbeiten",

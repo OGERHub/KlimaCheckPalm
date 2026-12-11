@@ -1,5 +1,14 @@
 # STATE – Stand der Umsetzung
 
+## Materialbearbeitung für Nutzer freigeben (11.12.2026)
+
+Arbeitsstand auf Basis `fb51161`: Das separate Profilrecht `materialien_bearbeiten`
+(„Eigene Materialien und Profile bearbeiten“) ist unter Administration → Profile → Rechte
+zuweisbar. Der Editor nutzt die Nutzerendpunkte statt der Adminpfade. Vorschau, Speichern
+und Rücksetzen prüfen das Recht sowie Projekt-/Szenariozugriff; Beobachter bleiben lesend.
+Die Originaldatenbank bleibt auch für Admins im Webeditor schreibgeschützt.
+Bestehende Betriebsfreigaben wurden nicht geändert; das neue Recht muss dort zugewiesen werden.
+
 ## Materialeditor: Systembasis und Nutzerfassungen (11.12.2026)
 
 Arbeitsstand auf Basis `64d4d1d`: Die Bibliothek trennt aktuelle Materialien,

@@ -232,21 +232,21 @@
  function befundText(code){const key=code.split(':')[0];return text('issue.'+key)+': '+code.split(':').slice(1).map(beschriftung).join(' · ')}
  async function vorschau(){
   sammeln();if(!schreibbar())return;
-  const a=await konfig.post('/api/admin/materialien/vorschau',{eintrag:entwurf,...kontext});zeigVorschau(a.vorschau,aktuell?.vorschau);
+  const a=await konfig.post('/api/materialien/vorschau',{eintrag:entwurf,...kontext});zeigVorschau(a.vorschau,aktuell?.vorschau);
  }
  async function speichern(){
   if(!schreibbar())return;sammeln();if(!kontextGleich())throw Error(text('context_changed'));
-  const a=await konfig.post('/api/admin/materialien/vorschau',{eintrag:entwurf,...kontext});zeigVorschau(a.vorschau,aktuell?.vorschau);
+  const a=await konfig.post('/api/materialien/vorschau',{eintrag:entwurf,...kontext});zeigVorschau(a.vorschau,aktuell?.vorschau);
   if(!begruendung.value.trim())throw Error(text('reason_required'));
   if(!root.confirm(text('confirm_save')))return;
   const q={eintrag:entwurf,elternrevision:aktuell?.id===entwurf.id?(Object.hasOwn(aktuell,'schreibrevision')?aktuell.schreibrevision:aktuell.revision):null,begruendung:begruendung.value,...kontext};
-  const d=await konfig.post('/api/admin/materialien',q);dirty=false;begruendung.value='';
+  const d=await konfig.post('/api/materialien',q);dirty=false;begruendung.value='';
   info=await konfig.api('/api/materialien?'+parameter());eintraege=info.eintraege;listen();await laden(d.id);status.textContent=text('saved');
  }
  async function zuruecksetzen(){
   if(!schreibbar()||!aktuell?.basis_vorhanden)return;if(!kontextGleich())throw Error(text('context_changed'));
   if(!begruendung.value.trim())throw Error(text('reason_required'));if(!root.confirm(text('confirm_reset')))return;
-  const id=aktuell.id;await konfig.post('/api/admin/materialien',{eintrag:{id},zuruecksetzen:true,
+  const id=aktuell.id;await konfig.post('/api/materialien',{eintrag:{id},zuruecksetzen:true,
    elternrevision:aktuell.schreibrevision??aktuell.revision,begruendung:begruendung.value,...kontext});
   dirty=false;await sichtWechseln('wirksam',id);status.textContent=text('reset_done');
  }
