@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections import deque
 import json
 import os
+from pathlib import Path
 import sys
 import textwrap
 
@@ -180,12 +181,16 @@ def bedienen(k, ui):
     while True:
         titel = T('title')+' | '+k.werte['KC_ROLLE']+' | '+str(k.umgebung)
         auswahl = ui.waehlen(titel, [(x, T('menu.'+x)) for x in
-            ('konfiguration', 'bestand', 'plan', 'ausfuehren', 'fortsetzen', 'komponenten',
+            ('konfiguration', 'netzablage', 'ssh', 'bestand', 'plan', 'ausfuehren', 'fortsetzen', 'komponenten',
              'pruefungen', 'dienste', 'werkzeuge', 'hinweise', 'ende')])
         try:
             if auswahl in (None, 'ende'):
                 return 0
-            if auswahl == 'konfiguration':
+            if auswahl == 'netzablage':
+                netzablage_dialog(k,ui)
+            elif auswahl == 'ssh':
+                ssh_dialog(k,ui)
+            elif auswahl == 'konfiguration':
                 while True:
                     feld = ui.waehlen(T('menu.konfiguration'),
                         [(name, T('field.'+code)+': '+k.werte.get(name, '')) for name, code in FELDER.items()]+
@@ -276,3 +281,123 @@ def starten(kontext, *, textmodus=False):
         raise ValueError(T('need_terminal'))
     import curses
     return curses.wrapper(lambda f: bedienen(kontext, Bildschirm(f)))
+
+
+def netzablage_dialog(k,ui):
+    from dataclasses import asdict
+    import pwd
+    from netzablage import (Ablageplan,PFADFELDER,T as N,plandatei,probe,
+                           schreiben,zugriff_pruefen)
+    if k.werte['KC_ROLLE'] not in ('web','rechner'):
+        ui.zeigen(N('title'),N('role'))
+        return
+    datei=plandatei(k.umgebung)
+    if datei.exists():
+        plan=Ablageplan.laden(datei)
+        werte=asdict(plan)
+    else:
+        konto=pwd.getpwuid(os.getuid()).pw_name
+        werte=dict(pfade={name:k.werte[name] for name in PFADFELDER},speicher='',server='',
+                   export=k.werte['KC_DATEN'],clients='',konto_web=konto if k.werte['KC_ROLLE']=='web' else '',
+                   konto_rechner=konto if k.werte['KC_ROLLE']=='rechner' else '',uid=str(os.getuid()),gid=str(os.getgid()),technik='')
+    while True:
+        try:
+            action=ui.waehlen(N('title'),[(x,N('menu.'+x)) for x in ('einstellungen','anleitung','speichern','zugriff','probe','zurueck')])
+            if action in (None,'zurueck'):
+                return
+            if action=='einstellungen':
+                while True:
+                    felder=[(x,N('field.'+x)+': '+str(werte[x])) for x in werte if x!='pfade']
+                    felder += [(name,name+': '+werte['pfade'][name]) for name in PFADFELDER]
+                    name=ui.waehlen(N('menu.einstellungen'),felder)
+                    if name is None:
+                        break
+                    if name in ('speicher','technik'):
+                        optionen=('web','rechner','nas') if name=='speicher' else ('nfs','vorhanden')
+                        value=ui.waehlen(N('field.'+name),[(x,N('choice.'+x)) for x in optionen])
+                    else:
+                        value=ui.eingabe(name,werte['pfade'].get(name,werte.get(name,'')))
+                    if value is not None:
+                        if name in PFADFELDER:
+                            werte['pfade'][name]=value
+                        else:
+                            werte[name]=value
+                continue
+            plan=Ablageplan(**werte)
+            plan.pruefen()
+            if action=='anleitung':
+                ui.zeigen(N('menu.anleitung'),plan.anleitung())
+            elif action=='speichern':
+                ui.zeigen(N('menu.anleitung'),plan.anleitung()+'\n\n'+N('save_notice',path=datei))
+                if ui.eingabe(T('confirm',token=T('confirmation_token')))==T('confirmation_token'):
+                    # Einstellungen erst prüfen, bevor die bisherige Auswahl ersetzt wird.
+                    kandidat=Kontext(k.repo,k.umgebung,k.overrides|plan.pfade,archiv=k.archiv,dienst=k.dienst)
+                    kandidat.pruefen()
+                    schreiben(datei,plan.dokument())
+                    k.__dict__.update(kandidat.__dict__)
+                    ui.zeigen(N('title'),N('saved',path=datei))
+            elif action=='zugriff':
+                ui.zeigen(N('menu.zugriff'),json.dumps(zugriff_pruefen(plan,k.werte['KC_ROLLE']),ensure_ascii=False,indent=2))
+            elif action=='probe':
+                if not datei.is_file() or Ablageplan.laden(datei).hash!=plan.hash:
+                    raise ValueError(N('save_first'))
+                optionen=('vorbereiten','web_abschluss') if k.werte['KC_ROLLE']=='web' else ('antworten','rechner_abschluss')
+                vorgang=ui.waehlen(N('menu.probe'),[(x,N('probe.'+x)) for x in optionen])
+                if vorgang is None:
+                    continue
+                kennung='' if vorgang=='vorbereiten' else ui.eingabe(N('probe_input'))
+                if kennung is None:
+                    continue
+                ui.zeigen(N('menu.probe'),N('probe_notice',paths='\n'.join(plan.wurzeln())))
+                if ui.eingabe(T('confirm',token=T('confirmation_token')))!=T('confirmation_token'):
+                    continue
+                kennung=probe(plan,vorgang,kennung)
+                schreiben(Path(str(k.umgebung)+'.ablage-pruefung.json'),dict(plan=plan.hash,aktion=vorgang,kennung=kennung))
+                ui.zeigen(N('menu.probe'),N('probe_result',value=kennung,step=N('probe.'+vorgang)))
+
+        except (ValueError, KeyError, OSError, TypeError) as e:
+            ui.zeigen(T('error_title'),str(e))
+
+def ssh_dialog(k,ui):
+    from dataclasses import asdict
+    from pathlib import Path
+    from netzablage import schreiben
+    from ssh_vertrauen import SSHPlan,T as S
+    datei=Path(str(k.umgebung)+'.ssh-plan.json')
+    ordner=k.umgebung.parent/'ssh-klimacheck'
+    if datei.exists():
+        werte=asdict(SSHPlan.laden(datei))
+    else:
+        peer='rechner' if k.werte['KC_ROLLE']=='web' else 'web'
+        werte=dict(alias='klimacheck-'+peer,host='',port='22',konto='',
+                   schluessel=str(Path.home()/'.ssh'/('klimacheck_'+peer)),hostschluessel='',erwartet='')
+    ui.zeigen(S('title'),S('intro'))
+    while True:
+        try:
+            action=ui.waehlen(S('title'),[(x,S('menu.'+x)) for x in ('einstellungen','anleitung','vorbereiten','testen','zurueck')])
+            if action in (None,'zurueck'):
+                return
+            if action=='einstellungen':
+                while True:
+                    name=ui.waehlen(S('menu.einstellungen'),[(x,S('field.'+x)+': '+v) for x,v in werte.items()])
+                    if name is None:
+                        break
+                    value=ui.eingabe(S('field.'+name),werte[name])
+                    if value is not None:
+                        werte[name]=value
+                continue
+            plan=SSHPlan(**werte);plan.pruefen()
+            if action=='anleitung':
+                ui.zeigen(S('menu.anleitung'),plan.anleitung(ordner))
+                continue
+            ui.zeigen(S('menu.anleitung'),plan.anleitung(ordner))
+            if ui.eingabe(T('confirm',token=T('confirmation_token')))!=T('confirmation_token'):
+                continue
+            if action=='vorbereiten':
+                cfg=plan.vorbereiten(ordner)
+                schreiben(datei,plan.dokument())
+                ui.zeigen(S('title'),S('prepared',path=cfg))
+            elif action=='testen':
+                ui.zeigen(S('title'),json.dumps(plan.testen(ordner),ensure_ascii=False,indent=2)+'\n'+S('probe_scope'))
+        except (ValueError, KeyError, OSError, TypeError) as e:
+            ui.zeigen(T('error_title'),str(e))

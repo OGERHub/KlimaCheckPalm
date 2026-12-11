@@ -56,6 +56,8 @@ def schluessel(pruefen=True):
 
 def gemeinsame_pfade(*, bereit):
     rolle = os.environ["KC_ROLLE"]
+    from netzablage import installationsgrenze
+    installationsgrenze(pfad("KC_UMGEBUNG"), os.environ, rolle)
     wurzeln = [pfad(name) for name in GEMEINSAM]
     daten, jobs, batches, pakete, szenarien = wurzeln
     repo = REPO.resolve()

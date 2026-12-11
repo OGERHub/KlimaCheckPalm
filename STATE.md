@@ -1,5 +1,26 @@
 # STATE – Stand der Umsetzung
 
+## Geführte Ablage- und SSH-Einrichtung (11.12.2026)
+
+Ergänzung auf Basis `f6770c2`, noch uncommittiert: eigener Dialog für den
+Ablageplan und konkrete manuelle Server-/Clientschritte, Prüfung der
+NFS-Quelle sowie Gegenprobe Web → Rechner → Web → Rechner. Ein hinterlegter
+Plan ergänzt die Prüfungen bei getrennten Installations- und Knotenstarts.
+Optionale SSH-Vertrauensstellung mit SHA-256-Abgleich des öffentlichen
+Hostschlüssels, eigenen Clientprofilen und ausdrücklich gestartetem
+Anmeldetest. Jede Anmelderichtung wird gesondert eingerichtet.
+[Bedienfolge und Grenzen](docs/installations-netz.md)
+
+Keine produktive Ablage oder Systemkonfiguration verändert; keine privaten
+Schlüssel gelesen und keine echte SSH-Verbindung aufgebaut. Prüfstand
+11.12.2026 auf Basis `f6770c2` mit uncommittierten Änderungen: 93 ausgewählte
+Installations-, Netz-, Sprach- und Werkzeugtests bestanden; nach Korrektur der
+IPv6-Exportzeile die Netzkomponente nochmals bestanden. Werkzeugvollständigkeit
+im isolierten Repositorybestand bestanden. Der ungefilterte Werkzeuglistentest
+zählt hier zusätzliche unversionierte Arbeitskopien mit und scheitert daran;
+diese Verzeichnisse wurden nicht verändert. Die echte Zweirechnerabnahme
+bleibt offen.
+
 ## Installationsverwaltung (10.12.2026)
 
 Im Zweig `feat/installationsassistent` ist eine Terminalverwaltung mit

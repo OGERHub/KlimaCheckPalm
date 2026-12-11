@@ -29,6 +29,30 @@ klassische Kommandozeile mit `--rolle`. Systempakete, Datenfreigaben und Tunnel
 sind Betreiberaufgaben. Vollständiges Inventar, Änderungen, Protokolle,
 Wiederaufnahme und Grenzen: [Installationsanalyse](../docs/installationsanalyse.md).
 
+## Gemeinsame Ablage und optionale SSH-Vertrauensstellung
+
+Nach Wahl der lokalen Rolle `web` oder `rechner` führt **Gemeinsame Ablage
+angeleitet einrichten** durch Speicherort, Server, Freigabepfad, erlaubte
+Clientadressen, Konten und Dateirechte. Der Dialog erzeugt konkrete manuelle
+Server-/Clientschritte einschließlich dauerhafter Einbindung. Er installiert
+keine Systemdienste und verändert keine Systemdateien.
+
+Anschließend auf beiden Knoten den identischen Ablageplan speichern und die
+Gegenprobe ausführen: Web vorbereitet → Rechner antwortet → Web bestätigt →
+Rechner prüft. Eine falsche NFS-Einbindung wird abgewiesen. Der hinterlegte
+Plan gilt auch für die zusätzlichen Prüfungen bei getrennten Installations-
+und Knotenstartaufrufen. Bestehende Installationen ohne Plan behalten ihre
+bisherigen Verzeichnisprüfungen.
+
+**Optionale SSH-Vertrauensstellung einrichten** leitet die Schlüsselanmeldung
+und den SHA-256-Abgleich des öffentlichen Hostschlüssels an. Beide
+Anmelderichtungen werden auf dem jeweiligen Knoten eingerichtet und getestet.
+SSH-Anmeldung allein schützt keinen daneben laufenden NFS-Verkehr. NFS ist
+für das vertrauenswürdige interne Netz vorgesehen; externer Zugriff benötigt
+einen ausdrücklich festgelegten gesicherten Transport.
+
+Vollständige Bedienfolge und Grenzen: [Netzeinrichtung](../docs/installations-netz.md).
+
 ## Linux-Empfehlung
 
 Für eine Neuinstallation auf x86-64 empfehlen wir **Ubuntu Server 24.04 LTS (Noble Numbat)** auf beiden
@@ -46,7 +70,7 @@ Für die folgende klassische Fragefolge `--interaktiv` ergänzen.
 bash install/installieren.sh
 ```
 
-1. Die gemeinsame Ablage auf beiden Rechnern vorab bereitstellen. Für `KC_DATEN`, `KC_JOBS` und
+1. **Gemeinsame Ablage angeleitet einrichten** öffnen und die angezeigten Server-/Clientschritte auf beiden Rechnern durchführen. Für `KC_DATEN`, `KC_JOBS` und
    `KC_BATCHES` dieselben absoluten, aufgelösten Pfade wählen. Standardmäßig liegen die Jobs in
    `KC_DATEN/JOBS` und Aufträge und Batches in `KC_DATEN/batches`. Beide Dienstbenutzer brauchen
    Lese- und Schreibzugriff. Bei NFS müssen Benutzer- und Gruppenkennung zusammenpassen.

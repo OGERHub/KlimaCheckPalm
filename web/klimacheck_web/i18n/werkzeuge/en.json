@@ -218,5 +218,9 @@
   "purposes.install/assistent_ui.py": "Terminal interface and numbered line mode for the installation manager (module).",
   "purposes.install/ablauf.py": "Shared step plan for the classic installer and terminal manager, with structured argument transfer to Bash (module).",
   "references.Installationsanalyse": "Installation analysis",
-  "purposes.scripts/palm_liebig_bauen.py": "Build the corrected PALM data project from the reconciled PALM package, both scenarios, supplied PDF, tree mapping and shared case grid. Check resolution, material fields, tree counts and canopy fields, and create a SHA-256 manifest."
+  "purposes.scripts/palm_liebig_bauen.py": "Build the corrected PALM data project from the reconciled PALM package, both scenarios, supplied PDF, tree mapping and shared case grid. Check resolution, material fields, tree counts and canopy fields, and create a SHA-256 manifest.",
+  "purposes.install/netzablage.py": "Guided storage plan, manual NFS server/client instructions, mount verification and reciprocal node check (module).",
+  "purposes.install/ssh_vertrauen.py": "Optional SSH trust: SHA-256 verification of public host keys, dedicated client profiles and explicitly initiated authentication test (module).",
+  "references.Netzeinrichtung": "Network setup",
+  "purposes.web/klimacheck_web/materialeditor.py": "Revisions and previews of shared materials and explicit scenario assignment (module)."
 }

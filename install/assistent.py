@@ -131,7 +131,10 @@ class Kontext:
         self.umgebung = Path(umgebung or os.environ.get('KC_UMGEBUNG',
                                       str(Path.home()/'.config/klimacheck/umgebung.sh'))).expanduser().absolute()
         self.dateiwerte, self.probleme, self.geheim_vorhanden = lesen_umgebung(self.umgebung)
-        self.overrides = dict(overrides or {})
+        from netzablage import Ablageplan, plandatei
+        ablage=plandatei(self.umgebung)
+        self.overrides = Ablageplan.laden(ablage).pfade.copy() if ablage.exists() or ablage.is_symlink() else {}
+        self.overrides.update(overrides or {})
         if set(self.overrides) - set(FELDER):
             raise ValueError(T('unknown_setting', name=', '.join(sorted(set(self.overrides)-set(FELDER)))))
         self.archiv, self.dienst = archiv, dienst
@@ -272,8 +275,12 @@ class Plan:
                 for p in sorted(set(dateien)) if p.is_file()}
 
     def dokument(self):
+        from netzablage import Ablageplan, plandatei
+        datei=plandatei(self.kontext.umgebung)
+        ablage=Ablageplan.laden(datei).dokument() if datei.exists() else None
         return dict(schema_version=1, **self.kontext.dokument(), aktion=self.aktion, ziel=self.ziel,
-                    instanz=self.instanz, schritte=[asdict(s) for s in self.schritte], quellstand=self.quellstand())
+                    instanz=self.instanz, schritte=[asdict(s) for s in self.schritte], quellstand=self.quellstand(),
+                    gemeinsame_ablage=ablage)
 
     @property
     def fingerabdruck(self):

@@ -131,6 +131,12 @@ Ausführlich: [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgab
   neben der Umgebungsdatei und ausdrücklich bestätigte Aktionen sind getrennt.
   Der Assistent führt keine Rechteerhöhung und keine automatischen Datenumzüge
   aus. [Installationsanalyse](docs/installationsanalyse.md)
+- Die gemeinsame Ablage hat einen geführten Einrichtungsdialog mit lokalem
+  öffentlichem Ablageplan, manuellen Systemschritten und Gegenprobe beider
+  Knoten. Hinterlegte Pläne ergänzen die Startprüfung um Einbindungs- und
+  Pfadzuordnung. SSH-Vertrauensstellung ist ein eigener optionaler Dialog;
+  sie verschlüsselt keinen daneben laufenden NFS-Verkehr.
+  [Geführte Netzeinrichtung](docs/installations-netz.md)
 - Betriebsanleitungen erteilen Agenten keine Installations- oder Rechtefreigabe.
   Das generelle Verbot privilegierter Ausführung steht in [AGENTS.md](AGENTS.md#arbeitsweise).
   Die vorbereiteten Watchdog-/Dienständerungen sind noch unabhängig auf Sicherheit

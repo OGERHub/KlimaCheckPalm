@@ -8,6 +8,11 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
+- Geführte gemeinsame Ablage mit konkreten manuellen NFS-Server-/Clientschritten,
+  Prüfung der Einbindung und Gegenprobe zwischen den Knoten. Optionale
+  gegenseitige SSH-Vertrauensstellung mit SHA-256-Hostprüfung und eigenen
+  Clientprofilen. [Netzeinrichtung](docs/installations-netz.md)
+
 - Textgrafischer Installationsassistent mit Rollenauswahl, Pfaden, Vorschau,
   Einzelkomponenten, Protokoll, Wiederaufnahme und geprüfter Zuordnung von
   Benutzerdiensten. Gemeinsamer Ablauf mit klassischem Installer; getrennte

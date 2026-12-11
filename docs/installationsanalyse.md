@@ -1,6 +1,6 @@
 # Installationslogik und Terminalverwaltung
 
-Stand: 10.12.2026. Codeprüfung auf Basis `3c1c03c` und der Änderungen im
+Stand: 10.12.2026; ergänzt um die geführte Netzeinrichtung am 11.12.2026. Codeprüfung auf Basis `3c1c03c` und der Änderungen im
 Arbeitszweig `feat/installationsassistent`. Dieser Bericht beschreibt den
 Repository-Stand. Er ist kein Nachweis einer ausgeführten Installation auf
 dem Betriebsrechner. Auftrag und Abgrenzung stehen in [DECISIONS](../DECISIONS.md).
@@ -119,7 +119,7 @@ verworfen; ausdrücklich eingegebene Pfade bleiben sichtbar erhalten. Das
 Bei `gesamt` liegt `KC_JOBS` standardmäßig im PALM-Arbeitsordner, bei getrennten
 Knoten unter `KC_DATEN/JOBS`. Beide getrennten Knoten benötigen dieselben
 aufgelösten gemeinsamen Pfade. Datenfreigabe und Dateirechte stellt der
-Betreiber vorher bereit. Rechenknoten brauchen vor der Einrichtung die lokale
+Betreiber anhand des geführten Ablagedialogs bereit. Rechenknoten brauchen vor der Einrichtung die lokale
 Kopie des auf dem Webknoten erzeugten Knotenschlüssels. Der Assistent kopiert
 keine Schlüssel zwischen Rechnern.
 
@@ -199,8 +199,11 @@ geprüften Merge im Zielcheckout:
 5. Browser neu laden und die geänderte Funktion prüfen.
 
 Der Assistent führt kein `git pull`, Merge, Checkout oder Zurücksetzen durch.
-Systempakete, NFS, SSH, Tunnel, Benutzer-Dienstmanager und Watchdog-Aktivierung
-bleiben vom Betreiber bereitzustellende Voraussetzungen.
+Die NFS-/Ablageeinrichtung und die optionale SSH-Vertrauensstellung werden
+seit der Ergänzung vom 11.12. als eigene Dialoge angeleitet und geprüft.
+Systempakete, tatsächliche Einbindungen, SSH-Server, Benutzer-Dienstmanager
+und Watchdog-Aktivierung führt die Systemverwaltung manuell aus.
+[Netzeinrichtung](installations-netz.md)
 
 ## Festgestellte und behobene Inkonsistenzen
 

@@ -185,14 +185,14 @@ class Assistent(unittest.TestCase):
 
     def test_textoberflaeche_vorschau_und_beenden_ohne_schreiben(self):
         k = self.kontext()
-        with patch('builtins.input',side_effect=['3','','11']), contextlib.redirect_stdout(io.StringIO()) as aus:
+        with patch('builtins.input',side_effect=['5','','13']), contextlib.redirect_stdout(io.StringIO()) as aus:
             self.assertEqual(ui.starten(k,textmodus=True),0)
         self.assertIn('Plan-SHA-256:',aus.getvalue())
         self.assertFalse(k.zustandsdatei.exists())
 
     def test_textoberflaeche_bestaetigung_erforderlich(self):
         k = self.kontext()
-        with patch('builtins.input',side_effect=['4','','NEIN','11']), patch.object(a.Manager,'ausfuehren',side_effect=AssertionError('Keine Freigabe')), contextlib.redirect_stdout(io.StringIO()):
+        with patch('builtins.input',side_effect=['6','','NEIN','13']), patch.object(a.Manager,'ausfuehren',side_effect=AssertionError('Keine Freigabe')), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(ui.starten(k,textmodus=True),0)
         self.assertFalse(k.zustandsdatei.exists())
 
