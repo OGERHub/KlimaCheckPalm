@@ -738,6 +738,8 @@ function erweitertSetzen(an){an=KCProfil.darstellung(an);$('erweitert').checked=
 $('erweitert').onchange=()=>{erweitertSetzen($('erweitert').checked);befehleLaden();if($('efall').value)ergebnisseLaden(false)};
 
 function materialEintrag(name){
+ if(name?.startsWith('bibliothek:')){const m=eigeneBelaege().find(e=>'bibliothek:'+e.id===name);
+  return m?{...m,kennung:name,wasser:m.art==='water',referenz:{id:m.id,revision:m.revision}}:null}
  if(name?.startsWith('paket:')){const m=Z?.paket_materialien?.[name.slice(6)];return m?{...m,kennung:name,wasser:m.art==='water'}:null}
  if(name&&!name.startsWith('katalog:')){
   const treffer=Object.entries(Z?.paket_materialien||{}).filter(([,m])=>m.massnahmen_name===name);
@@ -746,21 +748,34 @@ function materialEintrag(name){
  const m=K?.materialien.find(m=>m.name===name||'katalog:'+m.code===name);
  return m?{...m,kennung:'katalog:'+m.code}:null;
 }
+// Eigene Oberflächen aus dem Materialeditor, je Standort und Szenario vom Server (leer ohne Recht)
+let EIGENE=null;
+function eigeneBelaege(){return EIGENE&&EIGENE.standort===Z?.standort&&EIGENE.szenario===Z?.szenario?EIGENE.eintraege:[]}
+async function eigeneBelaegeLaden(){
+ if(!Z?.szenario_bearbeitbar){EIGENE=null;return}
+ const {standort,szenario}=Z,laden={standort,szenario,eintraege:eigeneBelaege()};EIGENE=laden;   // bisherige bis zur Antwort
+ try{laden.eintraege=await api('/api/materialien/belaege?'+new URLSearchParams({standort,szenario}))}
+ catch(e){if(EIGENE===laden)EIGENE=null;meldung(e.message,1)}
+ if(EIGENE!==laden)return;
+ materialAuswahl();KCProfil.anwenden();bodenwerkzeugAktualisieren(quellmaske?$('quellmodus').value:werkzeug);
+}
 function materialOptionen(){
  const modell=Z?.paket_materialien||{};
  return [
   ...(K?.materialien||[]).filter(m=>!Object.hasOwn(modell,m.code)).map(m=>({wert:'katalog:'+m.code,name:m.bezeichnung??m.name,profil:m.name,gruppe:'system_selection'})),
-  ...Object.entries(modell).map(([code,m])=>({wert:'paket:'+code,name:m.name,profil:'paket:'+code,gruppe:'model_selection'}))
+  ...Object.entries(modell).map(([code,m])=>({wert:'paket:'+code,name:m.name,profil:'paket:'+code,gruppe:'model_selection'})),
+  ...eigeneBelaege().map(m=>({wert:'bibliothek:'+m.id,name:m.name,gruppe:'user_selection',bibliothek:true}))
  ];
 }
 function materialAuswahl(){
  if(!K)return;
  const feld=$('material'),vorher=feld.dataset.standort===(Z?.standort||'')?materialEintrag(feld.value)?.kennung:null;
  feld.replaceChildren();let gruppe;
+ const deutsch={system_selection:'Systemoberflächen',model_selection:'Modelloberflächen und Profile',user_selection:'Eigene Materialien'};
  for(const m of materialOptionen()){
   if(gruppe?.dataset.quelle!==m.gruppe){gruppe=document.createElement('optgroup');gruppe.dataset.quelle=m.gruppe;
-   gruppe.label=belagSprache(m.gruppe,m.gruppe==='system_selection'?'Systemoberflächen':'Modelloberflächen und Profile');feld.append(gruppe)}
-  const o=new Option(m.name,m.wert);o.dataset.profilMaterial=m.profil;gruppe.append(o);
+   gruppe.label=belagSprache(m.gruppe,deutsch[m.gruppe]);feld.append(gruppe)}
+  const o=new Option(m.name,m.wert);if(m.bibliothek)o.dataset.bibliothek='1';else o.dataset.profilMaterial=m.profil;gruppe.append(o);
  }
  feld.dataset.standort=Z?.standort||'';
  feld.value=vorher||'katalog:3';if(!feld.value)feld.selectedIndex=0;
@@ -1163,6 +1178,7 @@ $('planhoch').onchange=async ev=>{const d=ev.target.files[0];if(!d||!Z)return;me
 // ---------- Szenario ----------
 function zeigen(){
  materialAuswahl();
+ if(!EIGENE||EIGENE.standort!==Z.standort||EIGENE.szenario!==Z.szenario)void eigeneBelaegeLaden();
  domKreisAktualisieren();
  quellkarteAktualisieren();
  const importbeleg=Z.opendata_import;
@@ -1799,6 +1815,8 @@ function werkzeugWahl(w){if(!KCProfil.werkzeug(w))return;domKreisBeenden();if(qu
 document.querySelectorAll('#werkzeuge button').forEach(b=>b.onclick=()=>{$('quellkarte').open=false;werkzeugWahl(b.dataset.w)});
 async function setze(m,zusatz={}){if(!m)return false;try{const quelle=m.quellobjekt;m=KCProfil.baum(m);if(quelle)m={...m,quellobjekt:quelle};
  zusatz={...zusatz,...globalThis.KCMaterialeditor?.vorbereiten(m)};
+ const eigen=['belag','abriss'].includes(m.typ)&&!zusatz.materialauswahl?materialEintrag(m.material)?.referenz:null;
+ if(eigen){m={...m};delete m.material;delete m.unterboden_beibehalten;zusatz={...zusatz,materialauswahl:{material:eigen}}}
  const {standort,szenario}=Z;
  const zustand=await post('/api/massnahme',{standort,szenario,massnahme:m,...zusatz});
  if(zusatz.materialauswahl)globalThis.KCMaterialeditor?.angewendet();
@@ -1914,7 +1932,7 @@ function gebaeudeWerte(neu){const w={};if($('gh').value!=='')w.hoehe=+$('gh').va
  if($('gwand').value!=='')w.wand=+$('gwand').value;if($('gdach').value!=='')w.dach=+$('gdach').value;return w}
 $('materialeditorstart').onclick=async()=>{if(!Z)return;try{
  await KCMaterialeditor.oeffnen({api,post,modell:()=>Z,werkzeug:w=>{$('bodenprofil').value='';werkzeugWahl(w)},hinweis:meldung,
-  zeigen:async zustand=>{Z=zustand;zeigen()}})
+  zeigen:async zustand=>{Z=zustand;zeigen()},belaglisteAktualisieren:()=>eigeneBelaegeLaden()})
  }catch(e){meldung(e.message,1)}};
 // Maßnahme für eine gezeichnete Fläche (rechteck, viereck oder polygon) je Werkzeug
 function flaecheSetzen(fl){

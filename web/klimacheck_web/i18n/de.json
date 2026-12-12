@@ -142,6 +142,7 @@
  "msg.material_editor.conflict": "Die Definition wurde inzwischen geändert. Neu laden.",
  "ui.material.system_selection": "Systemoberflächen",
  "ui.material.model_selection": "Modelloberflächen und Profile",
+ "ui.material.user_selection": "Eigene Materialien",
  "ui.material.model_values": "Hinterlegte Modellwerte. Nicht angegebene Parameter folgen dem jeweiligen PALM-Typ.",
  "ui.material.profile_layer": "Bodenschicht {number}",
  "ui.material.kind": "Flächenart",

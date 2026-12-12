@@ -1,5 +1,20 @@
 # STATE – Stand der Umsetzung
 
+## Eigene Materialien im Werkzeug Belag (13.12.2026, Arbeitsstand)
+
+Zweig `fix/eigene-materialien-belag` auf Basis `35addbd` (`main`), davor `c4a5d88` (Cherry-pick von `c9cebf1`,
+Bestandsfehler seit `0fca640`). Maßnahmen → Belag und Abriss zeigen eine Gruppe
+„Eigene Materialien“ (DE/EN) mit den zuweisbaren eigenen Oberflächen, je Kennung einmal mit dem zuletzt gespeicherten
+Stand (`GET /api/materialien/belaege`, `Materialeditor.nutzerbelaege`). Die Wahl geht als `materialauswahl` an
+`POST /api/massnahme`; die Anfrageprüfung lässt sie mit `materialien_bearbeiten` trotz Materialauswahl zu
+(`profile.bibliothek_erlaubt`), Katalogmaterialien bleiben eingeschränkt. Nach Speichern oder Rücksetzen im
+Materialeditor lädt die Liste neu.
+Geprüft am 13.12. (künstliche Daten): `test_materialeditor.py` (zwei neue Tests), `test_belag_eigene_ui.js` (neu),
+Ergänzung in `test_materialeditor_ui.js`; Gesamtsuite grün (web 458, core 257, site 146, install 47, Validierung,
+13 JS-Tests). „Eigene Materialien“ zeigt alle Nutzerfassungen der gemeinsamen Bibliothek, nicht nur die des
+Zugangs (Eigentum folgt mit Schritt 7 der Nutzerverwaltung).
+Offen: Browserprüfung, Übernahme in den Betrieb.
+
 ## Materialbearbeitung für Nutzer freigeben (11.12.2026)
 
 Arbeitsstand auf Basis `fb51161`: Das separate Profilrecht `materialien_bearbeiten`

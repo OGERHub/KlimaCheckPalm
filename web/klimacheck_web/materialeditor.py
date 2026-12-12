@@ -183,6 +183,23 @@ class Materialeditor:
                               angepasst=komponente != 'system' and ident in ds and ident in system))
         return sorted(liste, key=lambda r: (r['typ'], r['name'].casefold(), r['id']))
 
+    def nutzerbelaege(self, sp, sid, szenario):
+        """Eigene Oberflächen für Maßnahmen → Belag: je Kennung ein Eintrag mit dem zuletzt gespeicherten Stand
+        (DECISIONS 11.12.: Speichern ersetzt die Arbeitsfassung), nur zuweisbare."""
+        aus = []
+        for ident, r in self.bestand(sp, sid, szenario, 'nutzer').items():
+            if '@' in ident or mp.editor_typ(r) != 'oberflaeche':
+                continue
+            try:
+                d = self.lesen(ident, sp=sp, sid=sid, szenario=szenario)
+            except Meldung:
+                continue                      # unvollständige Referenzen bleiben im Materialeditor bearbeitbar
+            v = self.vorschau(d['stand'])
+            if v['zuweisbar'] and v['bereich'] == 'boden':
+                aus.append(dict(id=ident, name=r['name'], revision=d['revision'], art=v['definition'].get('art'),
+                                definition=v['definition']))
+        return sorted(aus, key=lambda e: (e['name'].casefold(), e['id']))
+
     def entwurf(self, r, sp, sid=None, szenario='ist'):
         r = deepcopy(r)
         r.setdefault('id', 'entwurf')

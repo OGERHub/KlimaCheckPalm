@@ -372,7 +372,10 @@ ausgewählt werden. Rückgängig nimmt die letzte Szenariomaßnahme zurück.
 
 Spätere Bibliotheksänderungen aktualisieren keine vorhandenen Zuordnungen.
 Bereits zugewiesene Materialstände, alte Hashrevisionen und gebaute Fälle behalten ihre Werte.
-Eine eingeschränkte Materialauswahl des Unterrichtszugangs gilt weiterhin.
+Eine eingeschränkte Materialauswahl des Unterrichtszugangs gilt weiterhin für System- und Modelloberflächen.
+Eigene zuweisbare Oberflächen stehen außerdem unter **Maßnahmen → Belag** in der Gruppe **Eigene Materialien**,
+je Material einmal mit dem zuletzt gespeicherten Stand; dafür braucht der Zugang das Recht, eigene Materialien
+zu bearbeiten, oder eine uneingeschränkte Materialauswahl.
 
 - **Neubau:** Form wählen, dann ein Rechteck ziehen oder den Grundriss als **Polygon** klicken
   (Ecken nacheinander, Doppelklick schließt, Esc verwirft). Dazu Höhe in m, Gebäudetyp und, wenn das

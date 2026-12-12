@@ -2376,6 +2376,17 @@ def materialien_liste(request: Request, standort: str | None = None, szenario: s
     return _fehler(lesen)
 
 
+@app.get('/api/materialien/belaege')
+def materialien_belaege(standort: str, szenario: str):
+    """Eigene Oberflächen für Maßnahmen → Belag; leer, wenn der Zugang sie hier nicht zuweisen darf."""
+    p = profile.AKTUELL.get()
+    if (szenario == 'ist' or not profile.hat(p, 'szenarien_bearbeiten') or not profile.bibliothek_erlaubt(p)
+            or not profile.auswahl(p, 'projekte', standort) or not profile.szenario_erlaubt(standort, szenario, True)
+            or not any(profile.auswahl(p, 'werkzeuge', w) for w in ('belag', 'abriss'))):
+        return []
+    return _fehler(lambda: materialeditor.Materialeditor(sp.k.daten).nutzerbelaege(sp, standort, szenario))
+
+
 @app.get('/api/materialien/eintrag')
 def materialien_eintrag(request: Request, id: str, revision: str | None = None,
                        standort: str | None = None, szenario: str = 'ist',

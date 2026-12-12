@@ -222,6 +222,24 @@ class Editor(unittest.TestCase):
         erneuert=self.editor.speichern(d['stand']['eintraege'][d['id']],neu['schreibrevision'],'Erneut anpassen',self.sp)
         self.assertEqual(erneuert['komponente'],'nutzer')
 
+    def test_eigene_belaege_ein_eintrag_je_material_mit_aktuellem_stand(self):
+        d = self.speichern()
+        r = copy.deepcopy(d['stand']['eintraege']['katalog:4'])
+        r['eigenschaften']['albedo'] = mp.eigenschaft(0.2, '1', 'Zweite künstliche Fassung')
+        d2 = self.editor.speichern(r, d['revision'], 'Zweite Fassung', self.sp)
+        kopie = dict(copy.deepcopy(r), id='entwurf', name='Künstlicher eigener Belag')
+        d3 = self.editor.speichern(kopie, None, 'Eigene Kopie', self.sp)
+        self.editor.speichern(dict(name='Unvollständig', editor_typ='oberflaeche', kategorie='aufbau',
+                                   eigenschaften={}), None, 'Nicht zuweisbar', self.sp)
+        liste = self.editor.nutzerbelaege(self.sp, 'hof', 'plan')
+        self.assertEqual(sorted((e['id'], e['revision']) for e in liste),
+                         sorted([('katalog:4', d2['revision']), (d3['id'], d3['revision'])]))
+        eintrag = next(e for e in liste if e['id'] == 'katalog:4')
+        self.assertEqual(eintrag['definition']['albedo'], 0.2)
+        self.assertEqual(eintrag['art'], 'pavement')
+        self.editor.zuruecksetzen('katalog:4', d2['revision'], 'Rücknahme', self.sp)
+        self.assertEqual([e['id'] for e in self.editor.nutzerbelaege(self.sp, 'hof', 'plan')], [d3['id']])
+
     def test_gleiche_namen_unterschiedliche_ids_und_kopie(self):
         d=self.speichern();r=copy.deepcopy(d['stand']['eintraege'][d['id']]);r['id']='entwurf'
         kopie=self.editor.speichern(r,None,'Unabhängige Kopie',self.sp)
@@ -295,6 +313,38 @@ class EditorAPI(unittest.TestCase):
         self.assertEqual(self.api('POST','/api/materialien',q)[0],403)
         self.assertEqual(self.api('POST','/api/massnahme',zuweisung)[0],403)
         self.assertFalse(self.api('GET','/api/materialien?standort=hof&szenario=ist')[2]['schreiben'])
+
+    def test_eigene_oberflaeche_im_belagwerkzeug_trotz_materialauswahl(self):
+        from klimacheck_web import profile
+        self.assertEqual(self.api('POST', '/api/szenario', dict(standort='hof', name='plan', kopie_von='ist'))[0], 200)
+        p = self.d['profile']['unterricht']
+        self.d['aktiv'] = 'unterricht'
+        p['rechte'] = sorted(set(p['rechte']) | {'materialien_bearbeiten'})
+        self.assertIsNotNone(p['unterricht']['materialien'])            # Katalog eingeschränkt
+        profile.Profile(self.pfad).speichern(self.d)
+        _, _, vorlage = self.api('GET', '/api/materialien/eintrag?id=katalog:4&standort=hof&szenario=plan')
+        r = copy.deepcopy(vorlage['stand']['eintraege']['katalog:4'])
+        r['eigenschaften']['albedo'] = mp.eigenschaft(.13, '1', 'Künstlicher Prüfwert')
+        code, _, d = self.api('POST', '/api/materialien',
+                              dict(eintrag=r, standort='hof', szenario='plan', begruendung='Eigene Fassung'))
+        self.assertEqual(code, 200, d)
+        url = '/api/materialien/belaege?standort=hof&szenario=plan'
+        code, _, liste = self.api('GET', url)
+        self.assertEqual(code, 200, liste)
+        self.assertEqual([(e['id'], e['revision']) for e in liste], [(d['id'], d['revision'])])
+        self.assertEqual(liste[0]['definition']['albedo'], .13)
+        self.assertEqual(self.api('GET', '/api/materialien/belaege?standort=hof&szenario=ist')[2], [])
+        flaeche = [1010, 2000, 1012, 2002]
+        zuweisung = dict(standort='hof', szenario='plan', massnahme=dict(typ='belag', rechteck=flaeche),
+                         materialauswahl={'material': dict(id=d['id'], revision=d['revision'])})
+        code, _, antwort = self.api('POST', '/api/massnahme', zuweisung)
+        self.assertEqual(code, 200, antwort)
+        katalog = dict(standort='hof', szenario='plan', massnahme=dict(typ='belag', rechteck=flaeche, material='tartan'))
+        self.assertEqual(self.api('POST', '/api/massnahme', katalog)[0], 403)   # Auswahl schränkt Katalog weiter ein
+        p['rechte'].remove('materialien_bearbeiten')
+        profile.Profile(self.pfad).speichern(self.d)
+        self.assertEqual(self.api('GET', url)[2], [])
+        self.assertEqual(self.api('POST', '/api/massnahme', zuweisung)[0], 403)
 
     def test_bibliothek_lesbar_speichern_nur_admin(self):
         self.d['aktiv'] = 'offen'

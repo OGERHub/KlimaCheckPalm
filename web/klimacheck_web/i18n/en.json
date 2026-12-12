@@ -142,6 +142,7 @@
  "msg.material_editor.conflict": "The definition has changed in the meantime. Reload it.",
  "ui.material.system_selection": "System surfaces",
  "ui.material.model_selection": "Model surfaces and profiles",
+ "ui.material.user_selection": "Own materials",
  "ui.material.model_values": "Stored model values. Unspecified parameters follow the respective PALM type.",
  "ui.material.profile_layer": "Soil layer {number}",
  "ui.material.kind": "Surface kind",

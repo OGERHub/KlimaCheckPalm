@@ -242,6 +242,7 @@
   const q={eintrag:entwurf,elternrevision:aktuell?.id===entwurf.id?(Object.hasOwn(aktuell,'schreibrevision')?aktuell.schreibrevision:aktuell.revision):null,begruendung:begruendung.value,...kontext};
   const d=await konfig.post('/api/materialien',q);dirty=false;begruendung.value='';
   info=await konfig.api('/api/materialien?'+parameter());eintraege=info.eintraege;listen();await laden(d.id);status.textContent=text('saved');
+  void konfig.belaglisteAktualisieren?.();
  }
  async function zuruecksetzen(){
   if(!schreibbar()||!aktuell?.basis_vorhanden)return;if(!kontextGleich())throw Error(text('context_changed'));
@@ -249,6 +250,7 @@
   const id=aktuell.id;await konfig.post('/api/materialien',{eintrag:{id},zuruecksetzen:true,
    elternrevision:aktuell.schreibrevision??aktuell.revision,begruendung:begruendung.value,...kontext});
   dirty=false;await sichtWechseln('wirksam',id);status.textContent=text('reset_done');
+  void konfig.belaglisteAktualisieren?.();
  }
  function zuweisen(){
   if(!kontextGleich())throw Error(text('context_changed'));

@@ -54,7 +54,9 @@ async function dom(){
   arbeitsfassung:true,komponente:angepasst&&!basis?'nutzer':'system',basis_vorhanden:r.id===material.id,system_name:system.name,
   system_vorschau:vorschau(system),stand:{wurzel:r.id,eintraege:{[r.id]:r}},verwendungen:[],revisionen:[],
   vorschau:{zuweisbar:r.editor_typ==='bodenprofil',bereich:r.editor_typ==='material'?'material':'boden',befunde:[],definition:r.editor_typ==='material'?{lambda:r.eigenschaften.waermeleitfaehigkeit.wert,rho_c:1200000}:{art:'vegetation'}}});
+ let belaglisten=0;
  const konfig={modell:()=>({standort:'hof',szenario:'plan',szenario_bearbeitbar:true}),hinweis(){},werkzeug:w=>tools.push(w),
+  belaglisteAktualisieren:async()=>{belaglisten++},
   api:async u=>{const p=new URLSearchParams(u.split('?')[1]),basis=p.get('komponente')==='system';
    if(u.startsWith('/api/materialien/eintrag'))return daten(p.get('id')===profil.id?profil:basis?system:material,basis);
    let eintraege=[{id:material.id,name:material.name,typ:'material',komponente:angepasst&&!basis?'nutzer':'system',angepasst:angepasst&&!basis},
@@ -77,6 +79,7 @@ async function dom(){
  assert.equal(post.eintrag.eigenschaften.waermeleitfaehigkeit.wert,1.2);
  assert.equal(post.eintrag.id,system.id);assert.equal(post.elternrevision,null);
  assert.equal(post.begruendung,'Bedienprüfung');assert(!posts.some(p=>p[0]==='/api/massnahme'));
+ assert.equal(belaglisten,1,'Belagliste nach dem Speichern neu laden');
  assert(body.textContent.includes('Grundlage: Prüfstoff'));assert(body.textContent.includes('Deine Änderungen gegenüber der Vorlage'));
  komponenten.value='nutzer';await komponenten.onchange();assert.equal(liste.children.length,1);
  liste.value=material.id;await liste.onchange();body.querySelector('textarea').value='Systembasis wiederherstellen';

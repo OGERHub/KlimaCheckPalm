@@ -81,6 +81,12 @@ Szenarios nimmt eine erfolgte Zuweisung zurück.
 Ein Bodenprofil ändert die hydraulischen Bodenschichten unter der Fläche,
 während der vorhandene Belag erhalten bleibt. Ein Oberflächensatz überträgt
 seinen vollständigen Aufbau. Wand und Dach werden getrennt zugewiesen.
+Eigene zuweisbare Oberflächen erscheinen zusätzlich im Werkzeug **Maßnahmen → Belag** (und Abriss) in der
+Gruppe **Eigene Materialien**, je Kennung einmal mit dem zuletzt gespeicherten Stand. Die Liste kommt von
+`GET /api/materialien/belaege`; sie ist leer im Ist-Zustand, ohne `szenarien_bearbeiten`, ohne Werkzeug Belag
+oder Abriss und ohne Bibliotheksrecht (`materialien_bearbeiten` oder Profil ohne Materialauswahl). Die
+Materialauswahl eines Profils schränkt nur System- und Modelloberflächen ein. Die Wahl geht wie aus dem
+Materialeditor als `materialauswahl` an `POST /api/massnahme` und wird nach dem Binden erneut geprüft.
 Fensteranteil und Transmission stehen im Wand-/Dachprofil. Ein eigenes
 Fensterprofil kann als weiterer Vier-Schicht-Aufbau referenziert werden;
 alternativ bleibt die ausdrücklich angezeigte Fensteraufbauvorgabe des
@@ -110,7 +116,7 @@ Die vorhandene Ablage des Szenarios und der Domain hält Werte und Herkunft
 fest; das Bauprotokoll nennt zusätzlich die verwendeten Materialrevisionen.
 Alte Materialnamen werden für bestehende Szenarien weiter unterstützt.
 
-API: `GET /api/materialien`, `GET /api/materialien/eintrag`,
+API: `GET /api/materialien`, `GET /api/materialien/eintrag`, `GET /api/materialien/belaege`,
 `GET /api/materialien/gebaeude`, `POST /api/materialien/vorschau`,
 `POST /api/materialien`. Die alten Adminpfade bleiben geschützt als kompatible Aliase.
 Die Zuweisung verwendet den bestehenden

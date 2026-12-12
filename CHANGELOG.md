@@ -8,6 +8,9 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
+- Eigene Oberflächen aus dem Materialeditor sind unter Maßnahmen → Belag in der Gruppe „Eigene Materialien“
+  wählbar, je Material einmal mit dem zuletzt gespeicherten Stand. Mit dem Recht zum Bearbeiten eigener
+  Materialien gilt die Materialauswahl eines Profils nur noch für System- und Modelloberflächen.
 - Eigenes Profilrecht für Nutzer zum Bearbeiten eigener Materialien und Profile; die Freigabe
   ist in der Profilverwaltung zuweisbar. Projekt- und Szenariogrenzen gelten zusätzlich.
 - Materialeditor mit getrennter Systembasis und Nutzerkomponente. Nutzeranpassungen haben bei

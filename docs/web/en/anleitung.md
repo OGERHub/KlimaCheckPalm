@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: e942e067e14ae73e966e7c0e26880f3085f0a269cbe77af2b1dc5425fbd1693d -->
+<!-- source-sha256: 7236349436fb21e72099e193b4533e18cb612efe470339d92715281c34eb5833 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 11 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -355,7 +355,10 @@ again if it changed after selection. Undo reverses the last intervention.
 
 Later library edits do not update existing assignments. Previously assigned snapshots, old hash revisions and
 previously built cases retain their values. Teaching-profile restrictions
-on available materials still apply.
+on available materials still apply to system and model surfaces.
+Assignable custom surfaces are also offered under **Interventions → Surface material** in the group **Own materials**,
+once per material with its latest saved state; this requires the right to edit custom materials or an
+unrestricted material selection.
 
 - **Add building.** Select a shape, then drag a rectangle or click the corners of a **polygon**.
   Double-click to close the polygon or press Esc to discard it. Set the height in metres and select
