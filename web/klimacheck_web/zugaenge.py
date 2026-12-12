@@ -38,6 +38,8 @@ from datetime import datetime, timezone
 
 from klimacheck_core.meldungen import Meldung
 
+from . import profile as profile_modul
+
 VERSION = 2
 LEGACY = "legacy_hof"
 FREIGABEN = ("keine", "bereich", "alle")
@@ -100,14 +102,62 @@ def leer() -> dict:
             "szenarioeigentum": {}, "laufordnung": {}}
 
 
-def zugang_neu(login: str, passwort: str, profil: str, *, bereich: str = HAUPT, beobachter: bool = False,
+def zugang_neu(login: str, passwort: str, nutzervorlage: str, *, bereich: str = HAUPT, beobachter: bool = False,
                alias: str | None = None) -> dict:
     if not LOGIN.match(login or ""):
         raise Meldung("msg.access.login_name_invalid", "Loginname: Kleinbuchstaben, Ziffern, _ . -; 2 bis 40 Zeichen", min_length=2, max_length=40)
-    return {"id": uuid.uuid4().hex, "login": login, "passwort": passwort_hash(passwort), "profil": profil,
-            "bereich": bereich, "beobachter": bool(beobachter), "aktiv": True, "alias": alias or login,
-            "palm_experte": False,
-            "sitzungsrevision": 1}
+    return {"id": uuid.uuid4().hex, "login": login, "passwort": passwort_hash(passwort), "nutzervorlage": nutzervorlage,
+            "abweichungen": {}, "bereich": bereich, "beobachter": bool(beobachter), "aktiv": True,
+            "alias": alias or login, "sitzungsrevision": 1}
+
+
+# ---------------------------------------------------------------- Nutzervorlage plus Abweichungen
+# „Nutzervorlage“ ist ein Profil der Profildatei, auf das ein Zugang verweist; nicht die Projektrolle „vorlage“
+# (rolle) und nicht die Lernwegvorlagen. In Schritt 1 nehmen die Abweichungen nur Rechte auf.
+
+def abweichungen_pruefen(abw) -> None:
+    if not isinstance(abw, dict) or set(abw) - {"rechte"}:
+        raise ValueError("deviations: only 'rechte' allowed")
+    rechte = abw.get("rechte", {})
+    if (not isinstance(rechte, dict) or not rechte and "rechte" in abw
+            or any(k not in profile_modul.RECHTE or type(v) is not bool for k, v in rechte.items())):
+        raise ValueError("deviations: 'rechte' maps known permissions to true/false")
+
+
+def wirksames_profil(nutzervorlage: dict, abweichungen: dict) -> dict:
+    """Profil der Nutzervorlage mit den Abweichungen des Zugangs; Rechte in der Reihenfolge von profile.RECHTE."""
+    p = copy.deepcopy(nutzervorlage)
+    abw = abweichungen.get("rechte", {})
+    if abw:
+        p["rechte"] = [r for r in profile_modul.RECHTE if abw.get(r, r in nutzervorlage["rechte"])]
+    return p
+
+
+def rechte_abweichen(z: dict, nutzervorlage: dict, rechte: dict) -> dict:
+    """Rechte am Zugang setzen; ein Eintrag gleich der Nutzervorlage entfällt. Rückgabe: geänderte Rechte."""
+    if not isinstance(rechte, dict) or any(k not in profile_modul.RECHTE or type(v) is not bool
+                                           for k, v in rechte.items()):
+        raise Meldung("msg.access.rights_invalid", "Rechte: bekannte Rechte mit wahr oder falsch")
+    vorher = set(wirksames_profil(nutzervorlage, z["abweichungen"])["rechte"])
+    abw = {**z["abweichungen"].get("rechte", {}), **rechte}
+    abw = {k: v for k, v in abw.items() if v != (k in nutzervorlage["rechte"])}
+    z["abweichungen"] = {"rechte": abw} if abw else {}
+    nachher = set(wirksames_profil(nutzervorlage, z["abweichungen"])["rechte"])
+    return {r: r in nachher for r in vorher ^ nachher}
+
+
+def nutzervorlage_migrieren(alt: dict) -> tuple[dict, dict]:
+    """Zugangsdatei mit ``profil``/``palm_experte`` -> ``nutzervorlage``/``abweichungen``; Eingabe bleibt unverändert."""
+    if any("nutzervorlage" in z for z in alt.get("zugaenge", {}).values()):
+        raise ValueError("already in the new format")
+    neu = copy.deepcopy(alt)
+    experten = 0
+    for z in neu["zugaenge"].values():
+        z["nutzervorlage"] = z.pop("profil")
+        experte = z.pop("palm_experte", False)
+        z["abweichungen"] = {"rechte": {"palm_bearbeiten": True}} if experte is True else {}
+        experten += experte is True
+    return pruefe(neu), {"zugaenge": len(neu["zugaenge"]), "palm_bearbeiten": experten}
 
 
 def nutzerdateifehler(diagnose: str, detail: str = "Die Zugangsdatei ist ungültig") -> Meldung:
@@ -135,9 +185,12 @@ def _struktur(d: dict) -> dict:
     for key, z in d["zugaenge"].items():
         if key != z.get("login") or not LOGIN.match(key):
             raise ValueError(f"Account {key!r}: key must be the login name")
-        for feld in ("id", "passwort", "profil", "bereich", "sitzungsrevision"):
+        for feld in ("id", "passwort", "nutzervorlage", "abweichungen", "bereich", "sitzungsrevision"):
             if feld not in z:
                 raise ValueError(f"Account {key}: missing field {feld}")
+        if "profil" in z or "palm_experte" in z:
+            raise ValueError(f"Account {key}: previous format (profil/palm_experte) is not read")
+        abweichungen_pruefen(z["abweichungen"])
         if z["bereich"] not in bereiche:
             raise ValueError(f"Account {key}: area {z['bereich']} is unknown")
         if z["id"] in ids:
@@ -147,8 +200,6 @@ def _struktur(d: dict) -> dict:
             raise ValueError(f"Account {key}: flags must be boolean")
         if any(type(z.get(feld, False)) is not bool for feld in ("nur_zugewiesen", "gast")):
             raise ValueError(f"Account {key}: project scope and guest setting must be boolean")
-        if type(z.get("palm_experte", False)) is not bool:
-            raise ValueError(f"Account {key}: PALM expert setting must be boolean")
         if z.get("startprojekt") is not None:
             projektkennung(z["startprojekt"])
         h = z.get("hinweise")
@@ -304,14 +355,17 @@ def eintragen(d: dict, feld: str, key: str, z: dict, **extra) -> None:
 
 
 def klonen(d: dict, quelle: str, login: str) -> tuple[dict, str]:
-    """Zugang mit gleichem Profil, Bereich und Beobachter-Schalter; neues Login und Passwort, kein Eigentum."""
+    """Zugang mit gleicher Nutzervorlage, Abweichungen (ohne Expertenmodus), Bereich und Beobachter-Schalter;
+    neues Login und Passwort, kein Eigentum."""
     q = d["zugaenge"].get(quelle)
     if q is None:
         raise Meldung("msg.access.admin_access_not_found", f"Zugang {quelle} gibt es nicht", login=quelle)
     if login in d["zugaenge"]:
         raise Meldung("msg.access.login_name_taken", "Loginname ist vergeben", login=login)
     pw = startpasswort()
-    z = zugang_neu(login, pw, q["profil"], bereich=q["bereich"], beobachter=q.get("beobachter", False))
+    z = zugang_neu(login, pw, q["nutzervorlage"], bereich=q["bereich"], beobachter=q.get("beobachter", False))
+    rechte = {k: v for k, v in q["abweichungen"].get("rechte", {}).items() if k not in profile_modul.NUR_AM_ZUGANG}
+    z["abweichungen"] = {"rechte": rechte} if rechte else {}
     if q.get("gast"):
         z["gast"] = True
     d["zugaenge"][login] = z
@@ -386,11 +440,12 @@ def aufloesen(d: dict, cookie: str | None, geheim: str, jetzt_s: int) -> dict:
 
 # ---------------------------------------------------------------- Zuordnung für die Weboberfläche
 
-def zuordnung(d: dict, z: dict, profil: dict, alle: list[str], szenarien) -> dict:
+def zuordnung(d: dict, z: dict, nutzervorlage: dict, alle: list[str], szenarien) -> dict:
     """Sicht eines Zugangs in der Form, die Server und Oberfläche erwarten.
 
-    ``szenarien(sid)`` liefert die vorhandenen Szenarien eines Projekts. Das Profil bestimmt nur die
-    Fähigkeiten; seine Projektliste wird durch die sichtbaren Projekte ersetzt.
+    ``szenarien(sid)`` liefert die vorhandenen Szenarien eines Projekts. ``nutzervorlage`` ist das Profil,
+    auf das der Zugang verweist; mit seinen Abweichungen ergibt es das wirksame Profil (``wirksames_profil``). Es
+    bestimmt nur die Fähigkeiten, seine Projektliste wird durch die sichtbaren Projekte ersetzt.
     """
     grenzen = {}
     for sid in sichtbare_projekte(d, z, alle):
@@ -405,16 +460,17 @@ def zuordnung(d: dict, z: dict, profil: dict, alle: list[str], szenarien) -> dic
     if start not in projekte:
         start = next(iter(eigen), None) or next(iter(projekte), None)
     namen_start = grenzen[start]["sichtbar"] if start is not None else []
-    p = copy.deepcopy(profil)
+    p = wirksames_profil(nutzervorlage, z["abweichungen"])
     p["unterricht"]["projekte"] = list(projekte)
     gast = z.get("gast", False)
     beobachter = gast or z.get("beobachter", False)
     if gast:
         p["rechte"] = []
-    return {"kennung": z["login"], "id": z["profil"], "profil": p, "zugangs_id": z["id"],
+    if beobachter or not z.get("aktiv", True):                 # Expertenmodus wie bisher nur für aktive Bearbeiter
+        p["rechte"] = [r for r in p["rechte"] if r not in profile_modul.NUR_AM_ZUGANG]
+    return {"kennung": z["login"], "id": z["nutzervorlage"], "profil": p, "zugangs_id": z["id"],
             "alias": z.get("alias") or z["login"], "konto": True, "modell": VERSION,
             "gast": gast, "beobachter": beobachter, "bereich": z.get("bereich", HAUPT),
-            "palm_experte": z.get("aktiv", True) and z.get("palm_experte", False) and not beobachter,
             "projekte": projekte, "rollen": rollen, "referenzen": lesend,
             "eigene_raeume": eigen + [s for s in projekte if rollen[s] == "legacy"],
             "vorlagen": [sid for sid, r in rollen.items() if r == "vorlage"],
@@ -455,8 +511,12 @@ AKTIONEN = ("zugang_anlegen", "zugang_klonen", "zugang_aendern", "passwort_neu",
             "projekt_setzen", "projekt_szenarien_setzen", "bereich_setzen", "bereich_entfernen", "legacy_setzen")
 
 
-def verwalten(d: dict, aktion: str, q: dict, profile: set[str]) -> dict:
-    """Eine Admin-Aktion auf einer Kopie ausführen; Rückgabe {"daten": neu, "startpasswort"?: …}."""
+def verwalten(d: dict, aktion: str, q: dict, profile: dict, *, eigene_rechte: set[str] | None = None) -> dict:
+    """Eine Admin-Aktion auf einer Kopie ausführen; Rückgabe {"daten": neu, "startpasswort"?: …}.
+
+    ``profile``: Nutzervorlagen nach Kennung. ``eigene_rechte``: Rechte des Handelnden; ``None`` ist der Admin. Ein
+    Recht vergeben oder entziehen kann nur, wer es selbst hat (DECISIONS 12.12., Schritt 1).
+    """
     d = copy.deepcopy(d)
     aus = {}
     zg = d["zugaenge"]
@@ -481,7 +541,7 @@ def verwalten(d: dict, aktion: str, q: dict, profile: set[str]) -> dict:
         login = str(q.get("login", "")).strip().lower()
         if login in zg:
             raise Meldung("msg.access.login_name_taken", "Loginname ist vergeben", login=login)
-        zg[login] = zugang_neu(login, neues_passwort(), profil_ok(q.get("profil")), bereich=q.get("bereich", HAUPT),
+        zg[login] = zugang_neu(login, neues_passwort(), profil_ok(q.get("nutzervorlage")), bereich=q.get("bereich", HAUPT),
                                beobachter=bool(q.get("beobachter")), alias=q.get("alias") or None)
         if "gast" in q:
             zg[login]["gast"] = q["gast"]
@@ -490,20 +550,30 @@ def verwalten(d: dict, aktion: str, q: dict, profile: set[str]) -> dict:
         _, aus["startpasswort"] = klonen(d, q["quelle"], login)
     elif aktion == "zugang_aendern":
         z = zugang(q["login"])
-        if "profil" in q:
-            z["profil"] = profil_ok(q["profil"])
+        if "nutzervorlage" in q:
+            z["nutzervorlage"] = profil_ok(q["nutzervorlage"])
+            rechte_abweichen(z, profile[z["nutzervorlage"]], {})          # Einträge gleich der neuen Vorlage entfallen
+        if "rechte" in q:
+            nv = profile[profil_ok(z["nutzervorlage"])]
+            probe = copy.deepcopy(z)
+            geaendert = rechte_abweichen(probe, nv, q["rechte"])
+            fremd = sorted(set(geaendert) - eigene_rechte) if eigene_rechte is not None else []
+            if fremd:
+                raise profile_modul.Verbotenmeldung(
+                    "msg.access.grant_own_rights_only", "Nur eigene Rechte vergeben oder entziehen",
+                    permission=profile_modul.wertelisten.RECHTE[fremd[0]].removeprefix("permission."))
+            z["abweichungen"] = probe["abweichungen"]
+            if "palm_bearbeiten" in geaendert:
+                aus["palm_freigabe"] = {"login": z["login"], "palm_bearbeiten": geaendert["palm_bearbeiten"]}
         if "bereich" in q:
             z["bereich"] = q["bereich"]
-        for feld in ("beobachter", "aktiv", "nur_zugewiesen", "gast", "palm_experte"):
+        for feld in ("beobachter", "aktiv", "nur_zugewiesen", "gast"):
             if feld in q:
                 if type(q[feld]) is not bool:
                     raise Meldung("msg.common.boolean_required", f"{feld}: wahr oder falsch",
                                   field={"beobachter": "access.observer", "aktiv": "access.active",
                                          "nur_zugewiesen": "ui.access_admin.assigned_only",
-                                         "gast": "ui.access_admin.guest",
-                                         "palm_experte": "ui.access_admin.palm_expert"}[feld])
-                if feld == "palm_experte" and z.get(feld, False) != q[feld]:
-                    aus["palm_freigabe"] = {"login": z["login"], "palm_experte": q[feld]}
+                                         "gast": "ui.access_admin.guest"}[feld])
                 z[feld] = q[feld]
         if "startprojekt" in q:
             start = q["startprojekt"]
@@ -625,13 +695,14 @@ def migrieren(alt: dict, plan: dict) -> tuple[dict, dict]:
         z["id"] = n.get("zugangs_id") or z["id"]               # Erstellerverweise bleiben gültig
         idmap[key] = z["id"]
         neu["zugaenge"][p["login"]] = z
-        bericht["zugaenge"].append({"login": p["login"], "aktion": "übernommen", "profil": z["profil"],
+        bericht["zugaenge"].append({"login": p["login"], "aktion": "übernommen", "nutzervorlage": z["nutzervorlage"],
                                     "bereich": z["bereich"], "beobachter": z["beobachter"],
                                     "vorher_projekte": list(n.get("projekte", []))})
     for login, p in plan.get("neue_zugaenge", {}).items():
         z, pw = klonen(neu, p["klon_von"], login)
         bericht.setdefault("startpasswoerter", {})[login] = pw     # nur zur einmaligen Ausgabe, nie gespeichert
-        bericht["zugaenge"].append({"login": login, "aktion": f"Klon von {p['klon_von']}", "profil": z["profil"]})
+        bericht["zugaenge"].append({"login": login, "aktion": f"Klon von {p['klon_von']}",
+                                    "nutzervorlage": z["nutzervorlage"]})
     logins = {z["login"]: z["id"] for z in neu["zugaenge"].values()}
     for sid, p in plan["projekte"].items():
         eig = p.get("eigentuemer")

@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: 77d4846961352c9ebbb0652c70d1b754284ef038371414b6ef4a1a642150b442 -->
+<!-- source-sha256: 6ed53c799994bec4234c6dfb8e26652b8f39078af4ca34babdc8b718f3adbd78 -->
 
 ## Everyday admin recipes
 
@@ -281,9 +281,9 @@ For `POST /api/admin/zugaenge`, `daten` contains the fields for the selected act
 
 | Action | Required fields in `daten` | Additional fields in `daten` |
 | --- | --- | --- |
-| `zugang_anlegen` | `login`, `profil` | `bereich`, `alias`, `beobachter`, `gast`, `passwort` |
+| `zugang_anlegen` | `login`, `nutzervorlage` | `bereich`, `alias`, `beobachter`, `gast`, `passwort` |
 | `zugang_klonen` | `quelle`, `login` | – |
-| `zugang_aendern` | `login` | `profil`, `bereich`, `alias`, `aktiv`, `beobachter`, `nur_zugewiesen`, `gast`, `palm_experte`, `startprojekt` |
+| `zugang_aendern` | `login` | `nutzervorlage`, `rechte` (deviations from the user template, e.g. `{"palm_bearbeiten": true}`), `bereich`, `alias`, `aktiv`, `beobachter`, `nur_zugewiesen`, `gast`, `startprojekt` |
 | `passwort_neu` | `login` | `passwort` |
 | `zugang_entfernen` | `login` | – |
 | `projekt_setzen` | `projekt` | `eigentuemer`, `bereich`, `freigabe` |

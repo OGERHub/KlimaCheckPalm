@@ -8,6 +8,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
+- Zugänge verweisen auf eine Nutzervorlage (ein Unterrichtsprofil) und tragen eigene Abweichungen bei den Rechten;
+  ein Recht lässt sich so einem einzelnen Zugang erteilen oder entziehen. Der PALM-Expertenmodus ist das Recht
+  „PALM-Einstellungen im Expertenmodus bearbeiten“ am Zugang. Die Zugangsdatei wird mit
+  `scripts/zugaenge_nutzervorlage.py` umgestellt; das alte Format wird nicht mehr gelesen. [Unterrichtsprofile]
 - Lernpfade mit Aktionen öffnen wieder (seit dem Sprachwechsel brach das Öffnen ab, auch in der Kursvorschau). Der
   Kartenzustand eines Szenarios liest den Paketkopf nur noch einmal und stammt so aus einem Paketstand.
 - Das Unterrichtsprofil „offen“ ist ein gewöhnliches Profil ohne Sonderbehandlung: Jede Anfrage eines Zugangs

@@ -4,7 +4,9 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from klimacheck_web import zugaenge as za  # noqa: E402
+from klimacheck_web import profile, zugaenge as za  # noqa: E402
+
+NV = {"offen": __import__("json").loads(profile.VORLAGE.read_text(encoding="utf-8"))["profile"]["offen"]}
 
 
 def bestand():
@@ -122,10 +124,10 @@ class Verwaltung(unittest.TestCase):
 
     def test_klonen_ohne_eigentum(self):
         d = bestand()
-        d["zugaenge"]["stonemill"]["palm_experte"] = True
+        d["zugaenge"]["stonemill"]["abweichungen"] = {"rechte": {"palm_bearbeiten": True}}
         z, pw = za.klonen(d, "stonemill", "steinmuehle_gruppe2")
-        self.assertEqual((z["profil"], z["bereich"]), ("offen", "steinmuehle"))
-        self.assertFalse(z["palm_experte"])
+        self.assertEqual((z["nutzervorlage"], z["bereich"]), ("offen", "steinmuehle"))
+        self.assertEqual(z["abweichungen"], {})                                 # Expertenmodus nicht mitgeklont
         self.assertTrue(za.passwort_pruefen(pw, z["passwort"]))
         self.assertEqual(za.rolle(d, z, "steinmuehle"), "vorlage")
         with self.assertRaises(ValueError):
@@ -143,12 +145,11 @@ class Verwaltung(unittest.TestCase):
 
     def test_palm_freigabe_ist_bool_und_optional(self):
         d = bestand()
-        del d["zugaenge"]["stonemill"]["palm_experte"]
         za.pruefe(d)
-        d["zugaenge"]["stonemill"]["palm_experte"] = "true"
+        d["zugaenge"]["stonemill"]["abweichungen"] = {"rechte": {"palm_bearbeiten": "true"}}
         with self.assertRaises(ValueError) as fehler:
             za.pruefe(d)
-        self.assertIn("PALM expert", str(fehler.exception.__cause__))
+        self.assertIn("true/false", str(fehler.exception.__cause__))
 
     def test_migration_nach_plan(self):
         alt = {"benutzer": {
@@ -206,12 +207,12 @@ class Sitzung(unittest.TestCase):
 
     def test_passwortwechsel_und_sperre_beenden_sitzung(self):
         _, c = za.anmelden(self.d, "kurs", "kurspasswort", "g", 1000)
-        aus = za.verwalten(self.d, "passwort_neu", {"login": "kurs", "passwort": "Neues§Passwort7"}, {"offen"})
+        aus = za.verwalten(self.d, "passwort_neu", {"login": "kurs", "passwort": "Neues§Passwort7"}, NV)
         self.assertNotIn("startpasswort", aus)
         d2 = aus["daten"]
         with self.assertRaises(za.KeinZugang):
             za.aufloesen(d2, c, "g", 1001)
-        d3 = za.verwalten(self.d, "zugang_aendern", {"login": "kurs", "aktiv": False}, {"offen"})["daten"]
+        d3 = za.verwalten(self.d, "zugang_aendern", {"login": "kurs", "aktiv": False}, NV)["daten"]
         with self.assertRaises(za.KeinZugang):
             za.aufloesen(d3, c, "g", 1001)
         with self.assertRaises(za.KeinZugang):
@@ -224,7 +225,7 @@ class Zuordnung(unittest.TestCase):
         self.sz = {"legacy_hof": ["ist", "meine_idee", "fremd"], "liebig": ["ist", "a"],
                    "steinmuehle": ["ist", "s1"], "opendata_steinmuehle": ["ist", "dc"],
                    "nelsonmandeladchule": ["ist"], "kopie": ["ist", "k"]}.get
-        self.profil = {"unterricht": {"projekte": ["liebig"]}}
+        self.profil = {"unterricht": {"projekte": ["liebig"]}, "rechte": []}
 
     def sicht(self, login):
         return za.zuordnung(self.d, self.d["zugaenge"][login], self.profil, ALLE, self.sz)
@@ -252,15 +253,15 @@ class Zuordnung(unittest.TestCase):
 
     def test_palm_freigabe_gilt_nur_fuer_aktive_schreibende_zugaenge(self):
         z = self.d["zugaenge"]["kurs"]
-        del z["palm_experte"]
-        self.assertFalse(self.sicht("kurs")["palm_experte"])
-        z["palm_experte"] = True
-        self.assertTrue(self.sicht("kurs")["palm_experte"])
+        experte = lambda: "palm_bearbeiten" in self.sicht("kurs")["profil"]["rechte"]   # noqa: E731
+        self.assertFalse(experte())
+        z["abweichungen"] = {"rechte": {"palm_bearbeiten": True}}
+        self.assertTrue(experte())
         for feld, wert in (("beobachter", True), ("gast", True), ("aktiv", False)):
             with self.subTest(feld=feld):
                 alt = z[feld] if feld in z else False
                 z[feld] = wert
-                self.assertFalse(self.sicht("kurs")["palm_experte"])
+                self.assertFalse(experte())
                 z[feld] = alt
 
     def test_gast_beschraenkt_beobachter_und_eigentuemer(self):
@@ -297,29 +298,29 @@ class Zuordnung(unittest.TestCase):
 class Admin(unittest.TestCase):
     def test_aktionen(self):
         d = bestand()
-        aus = za.verwalten(d, "zugang_anlegen", {"login": "rammonei", "profil": "offen"}, {"offen"})
+        aus = za.verwalten(d, "zugang_anlegen", {"login": "rammonei", "nutzervorlage": "offen"}, NV)
         self.assertTrue(aus["startpasswort"]); d2 = aus["daten"]
         self.assertTrue(za.passwort_pruefen(aus["startpasswort"], d2["zugaenge"]["rammonei"]["passwort"]))
         self.assertNotIn("rammonei", d["zugaenge"])                               # Eingabe unverändert
         with self.assertRaises(ValueError):
-            za.verwalten(d2, "zugang_anlegen", {"login": "x1", "profil": "gibtsnicht"}, {"offen"})
+            za.verwalten(d2, "zugang_anlegen", {"login": "x1", "nutzervorlage": "gibtsnicht"}, NV)
         with self.assertRaises(ValueError):                                       # besitzt Projekte
-            za.verwalten(d2, "zugang_entfernen", {"login": "schicke"}, {"offen"})
+            za.verwalten(d2, "zugang_entfernen", {"login": "schicke"}, NV)
         d3 = za.verwalten(d2, "projekt_setzen", {"projekt": "liebig", "eigentuemer": "rammonei", "freigabe": "alle"},
-                          {"offen"})["daten"]
+                          NV)["daten"]
         self.assertEqual(d3["projekte"]["liebig"]["eigentuemer"], d3["zugaenge"]["rammonei"]["id"])
-        d4 = za.verwalten(d3, "zugang_entfernen", {"login": "schicke"}, {"offen"})["daten"]
+        d4 = za.verwalten(d3, "zugang_entfernen", {"login": "schicke"}, NV)["daten"]
         self.assertNotIn("schicke", d4["zugaenge"])
-        d5 = za.verwalten(d4, "bereich_setzen", {"kennung": "lehre_schule", "name": "Lehre Schule"}, {"offen"})["daten"]
+        d5 = za.verwalten(d4, "bereich_setzen", {"kennung": "lehre_schule", "name": "Lehre Schule"}, NV)["daten"]
         d5 = za.verwalten(d5, "bereich_setzen", {"kennung": "steinmuehle", "name": "Steinmühle",
-                                                 "obergruppe": "lehre_schule"}, {"offen"})["daten"]
+                                                 "obergruppe": "lehre_schule"}, NV)["daten"]
         with self.assertRaises(ValueError):                                       # Kreis
             za.verwalten(d5, "bereich_setzen", {"kennung": "lehre_schule", "name": "L", "obergruppe": "steinmuehle"},
-                         {"offen"})
+                         NV)
         with self.assertRaises(ValueError):                                       # noch zugeordnet
-            za.verwalten(d5, "bereich_entfernen", {"kennung": "steinmuehle"}, {"offen"})
+            za.verwalten(d5, "bereich_entfernen", {"kennung": "steinmuehle"}, NV)
         with self.assertRaises(ValueError):
-            za.verwalten(d5, "legacy_setzen", {"stamm_szenarien": []}, {"offen"})
+            za.verwalten(d5, "legacy_setzen", {"stamm_szenarien": []}, NV)
         u = za.uebersicht(d5)
         self.assertTrue(all("passwort" not in z for z in u["zugaenge"]))
         self.assertEqual(u["projekte"]["liebig"]["eigentuemer"], "rammonei")

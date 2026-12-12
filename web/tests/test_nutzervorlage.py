@@ -1,0 +1,284 @@
+"""Nutzerverwaltung Schritt 1: Zugang = Nutzervorlage plus Abweichungen (nur synthetische Bestände).
+
+„Nutzervorlage“ ist ein Profil der Profildatei, auf das ein Zugang verweist; nicht die Projektrolle „vorlage“
+(``zugaenge.rolle``) und nicht die Lernwegvorlagen. Reihenfolge wie im Auftrag: Format, Orakel vorher/nachher,
+Migration, HTTP entziehen/erteilen, Materialrecht, Expertenschalter.
+"""
+import copy
+import importlib.util
+import io
+import json
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+
+from klimacheck_core.meldungen import Meldung
+from klimacheck_web import profile
+from klimacheck_web import zugaenge as za
+
+REPO = Path(__file__).resolve().parents[2]
+PROFILE = json.loads(profile.VORLAGE.read_text(encoding="utf-8"))["profile"]
+
+
+def skript():
+    spec = importlib.util.spec_from_file_location("zugaenge_nutzervorlage", REPO / "scripts/zugaenge_nutzervorlage.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def alter_bestand() -> dict:
+    """Zugangsdatei im bisherigen Format (``profil``, ``palm_experte``), alle Sonderfälle einmal."""
+    d = za.leer()
+    faelle = {  # login: (profil, beobachter, aktiv, gast, palm_experte)
+        "schule": ("unterricht", False, True, False, False),
+        "forschung": ("wissenschaft", False, True, False, False),
+        "experte": ("wissenschaft", False, True, False, True),
+        "experte_beob": ("wissenschaft", True, True, False, True),
+        "experte_gast": ("wissenschaft", False, True, True, True),
+        "experte_inaktiv": ("wissenschaft", False, False, False, True),
+        "beob": ("offen", True, True, False, False),
+        "gast": ("offen", False, True, True, False),
+        "kurs": ("bachelor_modellieren_2026", False, True, False, False),
+    }
+    for i, (login, (p, beob, aktiv, gast, experte)) in enumerate(faelle.items()):
+        d["zugaenge"][login] = {"id": f"{i:032x}", "login": login, "passwort": "pbkdf2$synthetisch", "profil": p,
+                                "bereich": za.HAUPT, "beobachter": beob, "aktiv": aktiv, "alias": login,
+                                "palm_experte": experte, "sitzungsrevision": 3, "gast": gast}
+    return d
+
+
+class Format(unittest.TestCase):
+    def test_neuer_zugang(self):
+        z = za.zugang_neu("neu", "Startpasswort!9", "unterricht")
+        self.assertEqual((z["nutzervorlage"], z["abweichungen"]), ("unterricht", {}))
+        self.assertNotIn("profil", z)
+        self.assertNotIn("palm_experte", z)
+
+    def bestand(self, **zusatz):
+        d = za.leer()
+        d["zugaenge"]["aa"] = {**za.zugang_neu("aa", "Startpasswort!9", "unterricht"), **zusatz}
+        return d
+
+    def test_altes_format_wird_nicht_gelesen(self):
+        za.pruefe(self.bestand())
+        for zusatz in ({"profil": "unterricht"}, {"palm_experte": False}):
+            with self.subTest(zusatz=zusatz), self.assertRaises(Meldung) as e:
+                za.pruefe(self.bestand(**zusatz))
+            self.assertEqual(e.exception.code, "msg.access.user_file_invalid")
+        d = self.bestand()
+        d["zugaenge"]["aa"]["profil"] = d["zugaenge"]["aa"].pop("nutzervorlage")
+        with self.assertRaises(Meldung):
+            za.pruefe(d)
+
+    def test_abweichungen_nur_rechte_mit_bekannten_rechten_und_wahrheitswerten(self):
+        za.pruefe(self.bestand(abweichungen={"rechte": {"batch": True, "rechnen": False}}))
+        for abw in (None, [], {"darstellung": {}}, {"rechte": []}, {"rechte": {"fliegen": True}},
+                    {"rechte": {"batch": 1}}):
+            with self.subTest(abw=abw), self.assertRaises(Meldung):
+                za.pruefe(self.bestand(abweichungen=abw))
+
+    def test_wirksames_profil(self):
+        nv = PROFILE["unterricht"]
+        vorher = copy.deepcopy(nv)
+        p = za.wirksames_profil(nv, {"rechte": {"rechnen": False, "batch": True, "palm_bearbeiten": True}})
+        self.assertEqual(p["rechte"], [r for r in profile.RECHTE if r in {"szenarien_bearbeiten", "batch", "palm_bearbeiten"}])
+        self.assertEqual({k: v for k, v in p.items() if k != "rechte"}, {k: v for k, v in nv.items() if k != "rechte"})
+        self.assertEqual(nv, vorher)
+        self.assertEqual(za.wirksames_profil(nv, {}), nv)
+
+    def test_abweichung_gleich_nutzervorlage_wird_entfernt(self):
+        nv = PROFILE["unterricht"]
+        z = za.zugang_neu("aa", "Startpasswort!9", "unterricht")
+        za.rechte_abweichen(z, nv, {"rechnen": True})
+        self.assertEqual(z["abweichungen"], {})
+        za.rechte_abweichen(z, nv, {"rechnen": False, "batch": True})
+        self.assertEqual(z["abweichungen"], {"rechte": {"rechnen": False, "batch": True}})
+        za.rechte_abweichen(z, nv, {"rechnen": True, "batch": False})
+        self.assertEqual(z["abweichungen"], {})
+
+    def test_palm_bearbeiten_in_keiner_nutzervorlage(self):
+        self.assertIn("palm_bearbeiten", profile.RECHTE)
+        d = json.loads(profile.VORLAGE.read_text(encoding="utf-8"))
+        self.assertTrue(all("palm_bearbeiten" not in p["rechte"] for p in d["profile"].values()))
+        d["profile"]["wissenschaft"]["rechte"].append("palm_bearbeiten")
+        with self.assertRaises(Meldung):
+            profile.pruefe(d)
+
+
+class Orakel(unittest.TestCase):
+    """Wirksame Rechte vorher = nachher; dasselbe Skript läuft lesend gegen die Entwicklungskopie."""
+
+    def test_migration_aendert_keine_wirksamen_rechte(self):
+        alt = alter_bestand()
+        neu, _ = za.nutzervorlage_migrieren(alt)
+        self.assertEqual(skript().vergleichen(alt, neu, PROFILE), [])
+
+    def test_orakel_erkennt_abweichung(self):
+        alt = alter_bestand()
+        neu, _ = za.nutzervorlage_migrieren(alt)
+        neu["zugaenge"]["experte"]["abweichungen"] = {}
+        neu["zugaenge"]["schule"]["abweichungen"] = {"rechte": {"rechnen": False}}
+        self.assertEqual(sorted(skript().vergleichen(alt, neu, PROFILE)), ["experte", "schule"])
+
+    def test_orakel_erkennt_veraenderte_uebrige_felder(self):
+        alt = alter_bestand()
+        neu, _ = za.nutzervorlage_migrieren(alt)
+        neu["zugaenge"]["kurs"]["sitzungsrevision"] += 1
+        neu["laufordnung"]["lauf"] = {"ersteller_id": "0" * 32}
+        self.assertEqual(sorted(skript().vergleichen(alt, neu, PROFILE)), ["*bestand", "kurs"])
+
+    def test_sonderfaelle_vorher(self):
+        o = skript()
+        alt = alter_bestand()
+        rechte = {login: o.rechte_vorher(z, PROFILE) for login, z in alt["zugaenge"].items()}
+        self.assertIn("palm_bearbeiten", rechte["experte"])
+        for login in ("experte_beob", "experte_gast", "experte_inaktiv", "forschung"):
+            self.assertNotIn("palm_bearbeiten", rechte[login], login)
+        self.assertEqual(rechte["gast"], set())
+
+
+class Migration(unittest.TestCase):
+    def test_felder(self):
+        alt = alter_bestand()
+        neu, bericht = za.nutzervorlage_migrieren(alt)
+        za.pruefe(neu)
+        for login, a in alt["zugaenge"].items():
+            n = neu["zugaenge"][login]
+            self.assertEqual(n["nutzervorlage"], a["profil"])
+            self.assertEqual(n["abweichungen"], {"rechte": {"palm_bearbeiten": True}} if a["palm_experte"] else {})
+            rest = {k: v for k, v in a.items() if k not in ("profil", "palm_experte")}
+            self.assertEqual({k: v for k, v in n.items() if k not in ("nutzervorlage", "abweichungen")}, rest)
+        self.assertEqual(bericht, {"zugaenge": 9, "palm_bearbeiten": 4})
+        self.assertIn("profil", alt["zugaenge"]["schule"])           # Eingabe unverändert
+
+    def test_neues_format_nicht_erneut_migrieren(self):
+        neu, _ = za.nutzervorlage_migrieren(alter_bestand())
+        with self.assertRaises(ValueError):
+            za.nutzervorlage_migrieren(neu)
+
+    def test_skript_schreibt_nur_neue_datei_und_nennt_keine_namen(self):
+        o = skript()
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            (t / "alt.json").write_text(json.dumps(alter_bestand()))
+            (t / "profile.json").write_text(json.dumps({"version": 1, "aktiv": "offen", "profile": PROFILE}))
+            aus = io.StringIO()
+            with redirect_stdout(aus):
+                self.assertEqual(o.main(["migrieren", "--alt", str(t / "alt.json"), "--neu", str(t / "neu.json"),
+                                         "--profile", str(t / "profile.json")]), 0)
+            za.pruefe(json.loads((t / "neu.json").read_text()))
+            self.assertEqual(json.loads((t / "alt.json").read_text()), alter_bestand())
+            for login in alter_bestand()["zugaenge"]:
+                self.assertNotIn(login, aus.getvalue())
+            with redirect_stdout(io.StringIO()), self.assertRaises(SystemExit):
+                o.main(["migrieren", "--alt", str(t / "alt.json"), "--neu", str(t / "neu.json"),
+                        "--profile", str(t / "profile.json")])
+            aus = io.StringIO()
+            with redirect_stdout(aus):
+                self.assertEqual(o.main(["vergleichen", "--alt", str(t / "alt.json"),
+                                         "--profile", str(t / "profile.json")]), 0)
+            self.assertNotIn("schule", aus.getvalue())
+
+
+class Vergabe(unittest.TestCase):
+    """palm_bearbeiten vergibt nur, wer es selbst hat; in Schritt 1 nur der Admin (eigene_rechte=None)."""
+
+    def setUp(self):
+        self.d = za.leer()
+        self.d["zugaenge"]["aa"] = za.zugang_neu("aa", "Startpasswort!9", "wissenschaft")
+        self.profile = {k: PROFILE[k] for k in ("wissenschaft", "unterricht")}
+
+    def test_admin_schaltet_experten_als_abweichung(self):
+        aus = za.verwalten(self.d, "zugang_aendern", {"login": "aa", "rechte": {"palm_bearbeiten": True}}, self.profile)
+        self.assertEqual(aus["daten"]["zugaenge"]["aa"]["abweichungen"], {"rechte": {"palm_bearbeiten": True}})
+        self.assertEqual(aus["palm_freigabe"], {"login": "aa", "palm_bearbeiten": True})
+        aus = za.verwalten(aus["daten"], "zugang_aendern", {"login": "aa", "rechte": {"palm_bearbeiten": False}},
+                           self.profile)
+        self.assertEqual(aus["daten"]["zugaenge"]["aa"]["abweichungen"], {})
+
+    def test_nur_wer_das_recht_hat(self):
+        ohne = set(PROFILE["wissenschaft"]["rechte"])
+        with self.assertRaises(profile.Verboten):
+            za.verwalten(self.d, "zugang_aendern", {"login": "aa", "rechte": {"palm_bearbeiten": True}}, self.profile,
+                         eigene_rechte=ohne)
+        aus = za.verwalten(self.d, "zugang_aendern", {"login": "aa", "rechte": {"palm_bearbeiten": True}}, self.profile,
+                           eigene_rechte=ohne | {"palm_bearbeiten"})
+        self.assertEqual(aus["daten"]["zugaenge"]["aa"]["abweichungen"], {"rechte": {"palm_bearbeiten": True}})
+
+    def test_wechsel_der_nutzervorlage_normalisiert(self):
+        aus = za.verwalten(self.d, "zugang_aendern", {"login": "aa", "rechte": {"batch": False}}, self.profile)
+        self.assertEqual(aus["daten"]["zugaenge"]["aa"]["abweichungen"], {"rechte": {"batch": False}})
+        aus = za.verwalten(aus["daten"], "zugang_aendern", {"login": "aa", "nutzervorlage": "unterricht"}, self.profile)
+        self.assertEqual(aus["daten"]["zugaenge"]["aa"]["abweichungen"], {})   # batch fehlt dort ohnehin
+
+    def test_klon_ohne_palm_bearbeiten(self):
+        z = self.d["zugaenge"]["aa"]
+        z["abweichungen"] = {"rechte": {"palm_bearbeiten": True, "batch": False}}
+        k, _ = za.klonen(self.d, "aa", "bb")
+        self.assertEqual((k["nutzervorlage"], k["abweichungen"]), ("wissenschaft", {"rechte": {"batch": False}}))
+
+
+class ZugangHTTP(unittest.TestCase):
+    """Entziehen/erteilen wirkt bei der nächsten Anfrage mit demselben Cookie; Material und Expertenmodus."""
+
+    @classmethod
+    def setUpClass(cls):
+        from web.tests import test_zugaenge_web
+        cls.basis = test_zugaenge_web.ZugangsmodellZwei
+        cls.basis.setUpClass()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.basis.tearDownClass()
+
+    def setUp(self):
+        self.t = self.basis("test_admin_kann_eigenes_passwort_setzen")
+        self.t.setUp()
+        self.addCleanup(self.t.doCleanups)
+        self.addCleanup(self.t.tearDown)
+
+    def rechte(self, login, **rechte):
+        url = "/api/admin/zugaenge"
+        revision = self.t.req("GET", url, admin=True)[2]["revision"]
+        code, _, antwort = self.t.req("POST", url, {"aktion": "zugang_aendern", "revision": revision,
+                                                    "daten": {"login": login, "rechte": rechte}}, admin=True)
+        self.assertEqual(code, 200, antwort)
+
+    def batchstart(self, cookie):
+        return self.t.req("POST", "/api/batch/start", {}, cookie=cookie + "; kc_sprache=en")
+
+    def test_entziehen_und_erteilen_mit_demselben_cookie(self):
+        d = json.loads(self.t.path.read_text())
+        d["zugaenge"]["eigner"]["nutzervorlage"] = "wissenschaft"     # batch und rechnen (profile.WEGRECHTE)
+        self.t.path.write_text(json.dumps(d))
+        cookie = self.t.anmelden("eigner")
+        self.assertEqual(self.batchstart(cookie)[0], 422)              # Rechte aus der Nutzervorlage
+        self.rechte("eigner", rechnen=False)
+        code, _, antwort = self.batchstart(cookie)
+        self.assertEqual(code, 403, antwort)
+        self.assertEqual(antwort["message"]["code"], "msg.access.permission_denied")
+        self.assertEqual(json.loads(self.t.path.read_text())["zugaenge"]["eigner"]["abweichungen"],
+                         {"rechte": {"rechnen": False}})
+        self.rechte("eigner", rechnen=True)
+        self.assertEqual(self.batchstart(cookie)[0], 422)
+        self.assertEqual(json.loads(self.t.path.read_text())["zugaenge"]["eigner"]["abweichungen"], {})
+
+    def test_materialrecht_als_abweichung(self):
+        cookie = self.t.anmelden("eigner")                             # Nutzervorlage unterricht: ohne Materialrecht
+        code, _, antwort = self.t.req("POST", "/api/szenario", {"standort": "hof", "name": "plan", "kopie_von": "ist"},
+                                      cookie=cookie)
+        self.assertEqual(code, 200, antwort)
+        q = {"eintrag": {}, "standort": "hof", "szenario": "plan", "begruendung": "x"}
+
+        def code():
+            c, _, a = self.t.req("POST", "/api/materialien", q, cookie=cookie + "; kc_sprache=en")
+            return c, (a.get("message") or {}).get("params", {}).get("permission")
+
+        self.assertEqual(code(), (403, "edit_materials"))
+        self.rechte("eigner", materialien_bearbeiten=True)
+        self.assertNotEqual(code()[1], "edit_materials")
+        self.assertIn("materialien_bearbeiten", self.t.req("GET", "/api/profil", cookie=cookie)[2]["profil"]["rechte"])
+        self.rechte("eigner", materialien_bearbeiten=False)
+        self.assertEqual(code(), (403, "edit_materials"))

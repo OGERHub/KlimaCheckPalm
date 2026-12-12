@@ -48,6 +48,7 @@ RECHTE = {
     "exportieren": "Export und Herunterladen", "rechnen": "Simulationen vorbereiten und starten",
     "batch": "Batches anlegen, starten und löschen", "projekte_verwalten": "Projekte anlegen",
     "wetter_bearbeiten": "Wetterparameter bearbeiten und Profile speichern",
+    "palm_bearbeiten": "PALM-Einstellungen im Expertenmodus bearbeiten",
     "plaene_hochladen": "Pläne hochladen", "laeufe_loeschen": "Simulationen löschen",
     "diagnose": "Logs, Befehle und Randprofile ansehen"}
 WERKZEUGE = {"belag": "Beläge", "vegetation_zellen": "Vegetation malen", "baum": "Baum",
@@ -72,6 +73,10 @@ class Verbotenmeldung(Meldung, Verboten):
 
 class Strukturfehler(ValueError):
     """Die Daten entsprechen nicht der Struktur eines Unterrichtsprofils."""
+
+
+# Rechte, die keine Nutzervorlage (Profil) trägt, nur eine Abweichung am Zugang (DECISIONS 12.12., Schritt 1).
+NUR_AM_ZUGANG = frozenset({"palm_bearbeiten"})
 
 
 def rechenfeld(k):
@@ -254,6 +259,9 @@ def pruefe(d):
         _liste(p["rechte"], name + ".rechte", RECHTE)
         if p["rechte"] is None:
             raise Strukturfehler("rechte muss eine explizite Liste sein")
+        if NUR_AM_ZUGANG & set(p["rechte"]):
+            raise Meldung("msg.teaching_profile.right_account_only",
+                          f"{name}: Expertenmodus nur als Abweichung am Zugang, nicht im Profil", profile_id=name)
         _objekt(r, ("profil", "werte", "veraenderbar"), name + ".rechnung")
         if not isinstance(r["profil"], str) or not isinstance(r["werte"], dict) or set(r["werte"]) - set(RECHNUNG):
             raise Strukturfehler("Rechnung: unbekannte Vorgabe")

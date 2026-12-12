@@ -283,9 +283,9 @@ Für `POST /api/admin/zugaenge` enthält `daten` die Felder zur gewählten Aktio
 
 | Aktion | Pflichtfelder in `daten` | Weitere Felder in `daten` |
 | --- | --- | --- |
-| `zugang_anlegen` | `login`, `profil` | `bereich`, `alias`, `beobachter`, `gast`, `passwort` |
+| `zugang_anlegen` | `login`, `nutzervorlage` | `bereich`, `alias`, `beobachter`, `gast`, `passwort` |
 | `zugang_klonen` | `quelle`, `login` | – |
-| `zugang_aendern` | `login` | `profil`, `bereich`, `alias`, `aktiv`, `beobachter`, `nur_zugewiesen`, `gast`, `palm_experte`, `startprojekt` |
+| `zugang_aendern` | `login` | `nutzervorlage`, `rechte` (Abweichungen von der Nutzervorlage, z. B. `{"palm_bearbeiten": true}`), `bereich`, `alias`, `aktiv`, `beobachter`, `nur_zugewiesen`, `gast`, `startprojekt` |
 | `passwort_neu` | `login` | `passwort` |
 | `zugang_entfernen` | `login` | – |
 | `projekt_setzen` | `projekt` | `eigentuemer`, `bereich`, `freigabe` |

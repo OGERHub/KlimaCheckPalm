@@ -383,9 +383,12 @@ class WertelistenAbdeckung(unittest.TestCase):
                                        ("Auswertung", profile.AUSWERTUNGEN, wertelisten.AUSWERTUNGEN)):
             self.assertEqual(set(ausgabe), set(quelle))
             self.assertEqual(wertelisten.beschriftungen(ausgabe, "de"), quelle)
+            en = sm.laden("en")
             for code, text in quelle.items():
                 with self.subTest(gruppe=gruppe, code=code):
                     self.assertEqual(self.de[ausgabe[code]], text)
+                    self.assertIsInstance(en.get(ausgabe[code]), str)
+                    self.assertTrue(en[ausgabe[code]].strip())
 
     def test_materiallabels(self):
         for name, key in wertelisten.MATERIALIEN.items():

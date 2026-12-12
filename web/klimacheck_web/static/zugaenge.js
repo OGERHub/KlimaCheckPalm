@@ -47,9 +47,9 @@ globalThis.KCZugaenge=(()=>{
  function zugaengeZeigen(){
   const t=el('za_zugaenge');t.replaceChildren();
   for(const z of [...D.zugaenge].sort((a,b)=>a.login.localeCompare(b.login))){
-   const profil=wahl(profile(),z.profil),bereich=wahl(bereiche(),z.bereich);
+   const profil=wahl(profile(),z.nutzervorlage),bereich=wahl(bereiche(),z.bereich);
    const beob=neu('input',{type:'checkbox',checked:!!z.beobachter,'aria-label':text('observer_account',`Beobachter ${z.login}`,{login:z.login})}),aktiv=neu('input',{type:'checkbox',checked:z.aktiv!==false,'aria-label':text('active_account',`aktiv ${z.login}`,{login:z.login})});
-   const experte=neu('input',{type:'checkbox',checked:z.palm_experte===true,
+   const experte=neu('input',{type:'checkbox',checked:z.abweichungen?.rechte?.palm_bearbeiten===true,
     'aria-label':text('palm_expert_account',`PALM-Expertenmodus für ${z.login}`,{login:z.login})});
    const modus=wahl([
     ['standard',text('standard_access','Standardzugriff')],
@@ -93,8 +93,8 @@ globalThis.KCZugaenge=(()=>{
     neu('td',{className:'za-mitte'},beob),neu('td',{className:'za-mitte'},aktiv),neu('td',{className:'za-mitte'},experte),
     neu('td',{},projekte.join(', ')||'–',eigentumshinweis),
     neu('td',{className:'za-aktionen'},
-     b(text('save',"Speichern"),()=>aktion('zugang_aendern',{login:z.login,profil:profil.value,bereich:bereich.value,
-       beobachter:beob.checked,aktiv:aktiv.checked,palm_experte:experte.checked,
+     b(text('save',"Speichern"),()=>aktion('zugang_aendern',{login:z.login,nutzervorlage:profil.value,bereich:bereich.value,
+       beobachter:beob.checked,aktiv:aktiv.checked,rechte:{palm_bearbeiten:experte.checked},
        nur_zugewiesen:modus.value==='zugewiesen',gast:modus.value==='gast',
        startprojekt:start.value||null},text('account_saved',`Zugang ${z.login} gespeichert.`,{login:z.login}))),
      passwortwechsel,
@@ -111,7 +111,7 @@ globalThis.KCZugaenge=(()=>{
    neu('button',{type:'button',text:text('create',"Zugang anlegen"),onclick:()=>{
     const daten=passwort.daten();
     if(daten)return aktion('zugang_anlegen',{...daten,
-     login:login.value.trim(),profil:profil.value,bereich:bereich.value,beobachter:beob.checked,gast:gast.checked},
+     login:login.value.trim(),nutzervorlage:profil.value,bereich:bereich.value,beobachter:beob.checked,gast:gast.checked},
      text('created',"Zugang angelegt."));
    }}));
   const quelle=wahl(D.zugaenge.map(z=>[z.login,z.login]).sort(),''),klon=neu('input',{placeholder:text('clone_login',"neuer Login"),maxLength:40,size:16,'aria-label':text('clone_label',"Login des Klons")});

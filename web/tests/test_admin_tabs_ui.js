@@ -61,7 +61,7 @@ async function zugangsanzeige(){
  const feld=id=>{if(!werte.has(id))werte.set(id,element());return werte.get(id)};
  feld('zugaenge2').append(...['za_zugaenge','za_neu','za_klon','za_projekte','za_bereiche','za_bereich_neu','za_legacy'].map(feld));
  const daten={modell:2,revision:'test',bereiche:{haupt:{name:'Allgemein',obergruppe:null}},
-  zugaenge:[{login:'eigner',profil:'offen',bereich:'haupt',nur_zugewiesen:true,startprojekt:'hof'}],
+  zugaenge:[{login:'eigner',nutzervorlage:'offen',abweichungen:{},bereich:'haupt',nur_zugewiesen:true,startprojekt:'hof'}],
   profile:[{id:'offen',name:'offen'}],
   projekte:{hof:{eigentuemer:'eigner',bereich:'haupt',szenariofreigaben:{eigner:{sichtbar:['west'],bearbeitbar:['west']}}}},
   katalog:[{id:'hof',name:'Hof',szenarien:['ist','west']},{id:'park',name:'Park',szenarien:['ist']}],
@@ -75,7 +75,8 @@ async function zugangsanzeige(){
    if(options.method==='POST'&&verwaltungsfehler)return {ok:false,json:async()=>verwaltungsfehler};
    if(options.method==='POST'){
     const a=JSON.parse(options.body);
-    if(a.aktion==='zugang_aendern')Object.assign(daten.zugaenge[0],a.daten);
+    if(a.aktion==='zugang_aendern'){const {rechte,...rest}=a.daten;Object.assign(daten.zugaenge[0],rest);
+     if(rechte)daten.zugaenge[0].abweichungen={rechte:Object.fromEntries(Object.entries(rechte).filter(([,v])=>v))};}  // wie der Server: nur Abweichungen
    }
    return {ok:true,json:async()=>url.endsWith('/session')?{}:daten}
   }};
@@ -111,7 +112,7 @@ async function zugangsanzeige(){
  assert.equal(aenderung.aktion,'zugang_aendern');
  assert.equal(aenderung.daten.nur_zugewiesen,false);
  assert.equal(aenderung.daten.startprojekt,'hof');
- assert.equal(aenderung.daten.palm_experte,true);
+ assert.deepEqual(aenderung.daten.rechte,{palm_bearbeiten:true});
  assert.equal(feld('za_zugaenge').children[0].children[6].children[0].checked,true);
  const [,neuGezeichnet]=feld('za_projekte').children;
  assert.match(neuGezeichnet.children[0].children[0].children[1].children[0].textContent,/owner role applies/);
@@ -133,7 +134,7 @@ async function zugangsanzeige(){
  assert.equal(wiederholung.focused,true);
  passwort.value='';
  login.value='beispiel';await create.onclick();
- assert.deepEqual(JSON.parse(aufrufe.at(-1).options.body).daten,{login:'beispiel',profil:'offen',bereich:'haupt',beobachter:false,gast:false});
+ assert.deepEqual(JSON.parse(aufrufe.at(-1).options.body).daten,{login:'beispiel',nutzervorlage:'offen',bereich:'haupt',beobachter:false,gast:false});
  assert.equal(feld('za_meldung').textContent,'Account created.');
  verwaltungsfehler={detail:'Loginname ist vergeben',
   message:{code:'msg.access.login_name_taken',params:{login:'beispiel'},text:'The login name beispiel is already taken.'}};

@@ -138,9 +138,9 @@ def zuordnung_v2(request, d):
     else:
         z = za.aufloesen(d, request.cookies.get(za.COOKIE), profile.sitzungsschluessel(), int(time.time()))
     konfig = profil_speicher().lesen()
-    if z["profil"] not in konfig["profile"]:
+    if z["nutzervorlage"] not in konfig["profile"]:
         raise za.KeinZugang("msg.access.no_teaching_profile", "Dem Zugang ist kein vorhandenes Unterrichtsprofil zugeordnet")
-    zu = za.zuordnung(d, z, konfig["profile"][z["profil"]], [e["id"] for e in sp.standorte()], sp.szenarien)
+    zu = za.zuordnung(d, z, konfig["profile"][z["nutzervorlage"]], [e["id"] for e in sp.standorte()], sp.szenarien)
     zu["ansicht_als"] = bool(getattr(request.state, "ansicht_als", None))
     if zu["ansicht_als"]:
         for grenze in zu["szenarien"].values():
@@ -721,7 +721,7 @@ def anmelden(q: Anmeldung, request: Request):
         try:
             d = benutzer_speicher().lesen()
             z, cookie = za.anmelden(d, q.login or "", q.schluessel, profile.sitzungsschluessel(), int(time.time()))
-            if z["profil"] not in profil_speicher().lesen()["profile"]:
+            if z["nutzervorlage"] not in profil_speicher().lesen()["profile"]:
                 raise za.KeinZugang("msg.access.no_teaching_profile", "Kein Unterrichtsprofil")
         except (ValueError, OSError, KeyError, TypeError) as e:
             if isinstance(e, Meldung) and e.nur_protokoll:
@@ -1090,7 +1090,7 @@ def admin_zugaenge_aendern(q: ZugangAktion):
                                   scenarios=", ".join(unbekannt))
         if q.aktion == "zugang_aendern" and q.daten.get("startprojekt") is not None:
             sp._sid(za.projektkennung(q.daten["startprojekt"]))
-        aus = benutzer_speicher().verwalten(q.aktion, q.daten, profil_speicher().lesen()["profile"].keys(), q.revision)
+        aus = benutzer_speicher().verwalten(q.aktion, q.daten, profil_speicher().lesen()["profile"], q.revision)
         sp.protokolliere("zugaenge_geaendert", art=q.aktion, **aus.get("palm_freigabe", {}))
         antwort = admin_zugaenge()
         if aus.get("startpasswort"):
@@ -1239,7 +1239,8 @@ def admin_katalog(sprache: Oberflaechensprache = "de"):
     except (RuntimeError, ImportError, OSError, ValueError) as e:
         baumhinweis = f"Baumbibliothek kann nicht vollständig aufgelöst werden: {e}. Gespeicherte Vorlagen bleiben erhalten."
     return {"werkzeuge": wertelisten.beschriftungen(wertelisten.WERKZEUGE, sprache),
-            "rechte": wertelisten.beschriftungen(wertelisten.RECHTE, sprache),
+            "rechte": {k: v for k, v in wertelisten.beschriftungen(wertelisten.RECHTE, sprache).items()
+                       if k not in profile.NUR_AM_ZUGANG},           # Profileditor: nur Rechte einer Nutzervorlage
             "auswertungen": wertelisten.beschriftungen(wertelisten.AUSWERTUNGEN, sprache),
             "profilvorlagen": profile.pruefe(json.loads(profile.VORLAGE.read_text(encoding="utf-8")))["profile"],
             "lernpfadvorlagen": lernpfade.vorlagen(), "lernpfadgrafiken": sorted(lernpfade.GRAFIKEN),
@@ -1344,7 +1345,7 @@ def unterricht_laden(request: Request):
     if admin:
         pfade.update(konfig.get("lernpfade", {}))
     leitungen = konfig.get("kursleitungen", {})
-    konten = {z["login"]: {"alias": z.get("alias") or z["login"], "profil": z["profil"]}
+    konten = {z["login"]: {"alias": z.get("alias") or z["login"], "nutzervorlage": z["nutzervorlage"]}
              for z in d.get("zugaenge", {}).values() if admin and z.get("aktiv")}
     projekte = {s["id"]: s.get("name") or s["id"] for s in sp.standorte()
                 if admin or profile.auswahl(profile.AKTUELL.get(), "projekte", s["id"])}
@@ -1422,7 +1423,7 @@ def unterricht_speichern(q: KursSpeichern, request: Request):
             raise Meldung("msg.course.accounts_distinct", "Kursleitung und Lernzugang müssen getrennte Zugänge sein")
         if not admin and (q.leitung or q.zugang):
             raise profile.Verbotenmeldung("msg.course.forbidden", "Zugänge werden durch die Administration zugewiesen")
-        konten_pruefen = [z for z in konten.values() if z["profil"] == kurs_id and z.get("aktiv")]
+        konten_pruefen = [z for z in konten.values() if z["nutzervorlage"] == kurs_id and z.get("aktiv")]
         if admin and q.zugang in konten and konten[q.zugang] not in konten_pruefen:
             konten_pruefen.append(konten[q.zugang])
         if admin and q.zugang and q.zugang not in konten:
@@ -1450,8 +1451,8 @@ def unterricht_speichern(q: KursSpeichern, request: Request):
             konfig.get("kursleitungen", {}).pop(kurs_id, None)
         neu = speicher.speichern(konfig, q.revision)
         if admin and q.zugang:
-            benutzer_speicher().verwalten("zugang_aendern", {"login": q.zugang, "profil": kurs_id},
-                                         set(neu["profile"]), _revision(daten))
+            benutzer_speicher().verwalten("zugang_aendern", {"login": q.zugang, "nutzervorlage": kurs_id},
+                                         neu["profile"], _revision(daten))
         return {"gespeichert": True, "id": kurs_id, "hinweise": befund, "fehler": None, "revision": _revision(neu)}
     return _fehler(speichern)
 
@@ -1501,7 +1502,7 @@ def admin_lernpfad_zugang(profil: str, login: str):
     z = daten.get("zugaenge", {}).get(login) if benutzer.modell2(daten) else None
     if p is None or z is None or not z["aktiv"]:
         raise HTTPException(404, "Unknown profile or active account")
-    zu = za.zuordnung(daten, {**z, "profil": profil}, p,
+    zu = za.zuordnung(daten, {**z, "nutzervorlage": profil}, p,
                       [site["id"] for site in sp.standorte()], sp.szenarien)
     kurs = _lernkurs(konfig, zu["profil"], zu["projekte"], nutzerakteur(zu), daten)
     return {"fehler": kurs["fehler"] if kurs else "no_assignment"}
@@ -2584,10 +2585,10 @@ def palm_bearbeiten(request: Request) -> bool:
     if getattr(request.state, "admin", False):
         return True
     z = getattr(request.state, "nutzerprofil", None)
-    if not z or z.get("modell") != za.VERSION or z.get("ansicht_als") or not z["palm_experte"]:
+    if not z or z.get("modell") != za.VERSION or z.get("ansicht_als"):
         return False
-    p = z["profil"]
-    return (profile.hat(p, "rechnen") and p["rechnung"]["veraenderbar"] is None
+    p = z["profil"]                    # wirksames Profil; ohne palm_bearbeiten für Gäste, Beobachter, Inaktive
+    return (profile.hat(p, "palm_bearbeiten") and profile.hat(p, "rechnen") and p["rechnung"]["veraenderbar"] is None
             and p["darstellung"].get("ablauf", "wahl") in ("wahl", "wissenschaft"))
 
 

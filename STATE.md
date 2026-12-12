@@ -1,8 +1,20 @@
 # STATE – Stand der Umsetzung
 
+## Nutzerverwaltung Schritt 1: Nutzervorlage plus Abweichungen (12.12.2026, Arbeitsstand)
+
+Arbeitsstand auf `feat/nutzerverwaltung` über `5632935`. Ein Zugang verweist mit `nutzervorlage` auf
+ein Profil und trägt `abweichungen` (in Schritt 1 nur Rechte als `{Recht: true/false}`); `zugaenge.zuordnung` bildet
+daraus das wirksame Profil. `profil` und `palm_experte` am Zugang entfallen, die Datei im alten Format gilt als
+ungültig. Der Expertenmodus ist das Recht `palm_bearbeiten`, nur als Abweichung am Zugang; vergeben kann es nur, wer
+es hat. Migration und Prüforakel: `scripts/zugaenge_nutzervorlage.py`.
+Geprüft am 12.12.: `web/tests/test_nutzervorlage.py` (19 Tests, nur synthetische Bestände); alle Suiten grün in
+einem Klon mit nur Schritt 1. Orakel gegen die Entwicklungskopie der Zugangsdatei mit den Profilen der Umgebung 0.2
+(nur gelesen): 12 Zugänge, wirksame Rechte und übrige Felder überall gleich, eine Abweichung `palm_bearbeiten`.
+Offen: Betriebsumstellung nach [Auftrag](docs/auftrag-nutzerverwaltung.md).
+
 ## Nutzerverwaltung Schritt 1a: Profil „offen“ ohne Sonderbehandlung (12.12.2026, Arbeitsstand)
 
-Arbeitsstand auf `feat/nutzerverwaltung` über `c9cebf1`, nicht committet. Abnahme laut Projektleiter über Tests, keine
+Committet als `5632935` auf `feat/nutzerverwaltung`. Abnahme laut Projektleiter über Tests, keine
 Browser-Abnahme im LAN-Betrieb.
 Implementiert: `profile.offen` und die Abkürzung in `start_pruefen` entfallen. Jede Anfrage eines Zugangs läuft mit
 dem echten Profil durch dieselbe Prüfung, nur der Admin ohne Profil. Die Wegtabelle ist die Modulkonstante

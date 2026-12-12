@@ -140,6 +140,7 @@
   "purposes.scripts/geheimnisse.py": "Generate the session key and store an scrypt hash of the admin password in the environment file. Back up the previous file.",
   "purposes.scripts/zugang_passwort.py": "Set an account password on the server for access model 2 and end its sessions.",
   "purposes.scripts/zugaenge_migrieren.py": "Convert the user file to access model 2 according to a private plan. A dry run shows before and after for each account.",
+  "purposes.scripts/zugaenge_nutzervorlage.py": "Convert the account file to user templates with deviations. It first compares the effective permissions of every account and writes a new file only if they match. The output shows counts only.",
   "purposes.web/klimacheck_web/besuche.py": "Persistent visit history separate from token configuration and profile revision. Record opening or reloading and last contact (module).",
   "purposes.web/klimacheck_web/neuigkeiten.py": "In-app announcements with a private draft, explicit publishing and atomic storage with conflict detection. Sends no email and collects no readership statistics (module).",
   "purposes.validation/palm/messreihe/messreihe.sh, nacht.sh, durchsatz.sh, faelle.py, auswerten.py": "Run time, scaling and variability in surface mode.",

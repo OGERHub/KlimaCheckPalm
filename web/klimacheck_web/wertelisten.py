@@ -16,6 +16,7 @@ RECHTE = {
     "plaene_hochladen": "permission.upload_plans",
     "laeufe_loeschen": "permission.delete_runs",
     "diagnose": "permission.diagnostics",
+    "palm_bearbeiten": "permission.palm_edit",
 }
 
 WERKZEUGE = {

@@ -37,7 +37,7 @@ def main(argv=None) -> int:
             return 2
         q["passwort"] = pw
     try:
-        aus = benutzer.Benutzer(datei).verwalten("passwort_neu", q, set())
+        aus = benutzer.Benutzer(datei).verwalten("passwort_neu", q, {})
     except Meldung as e:
         print(text("aborted_error", error=sprachmodul.meldungstext(e.code, e.params, sprache)), file=sys.stderr)
         return 2

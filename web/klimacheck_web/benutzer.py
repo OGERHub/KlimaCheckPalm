@@ -216,7 +216,7 @@ class Benutzer:
             raise za.nutzerdateifehler("Expected a JSON object")
         return pruefe_modell(d)
 
-    def verwalten(self, aktion, q, profil_ids, erwartet=None):
+    def verwalten(self, aktion, q, profile_nach_id, erwartet=None):
         """Admin-Aktion im Zugangsmodell 2; atomar, mit Revisionsprüfung."""
         with profile._sperre:
             d = self._lesen()
@@ -225,7 +225,7 @@ class Benutzer:
                                           "Die Zugangsverwaltung braucht das Zugangsmodell 2 (scripts/zugaenge_migrieren.py)")
             if erwartet is not None and profile.revision(d) != erwartet:
                 raise profile.Konfliktmeldung("msg.access.changed_reload", "Zugänge wurden inzwischen geändert; bitte neu laden")
-            aus = za.verwalten(d, aktion, q, set(profil_ids))
+            aus = za.verwalten(d, aktion, q, dict(profile_nach_id))
             self._schreiben(aus["daten"])
             return aus
 

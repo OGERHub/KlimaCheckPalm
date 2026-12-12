@@ -176,7 +176,7 @@ class LaufnotizModellZwei(unittest.TestCase):
 
     def test_ohne_rechnen_abgewiesen(self):
         d = json.loads(self.path.read_text())
-        d['zugaenge']['eigner']['profil'] = 'ohne_rechnen'
+        d['zugaenge']['eigner']['nutzervorlage'] = 'ohne_rechnen'
         self.path.write_text(json.dumps(d))
         code, _, antwort = self.notiz(self.anmelden('eigner'), 'eigenlauf')
         self.assertEqual(code, 403, antwort)
@@ -191,7 +191,7 @@ class LaufnotizModellZwei(unittest.TestCase):
 
     def test_batchstart_ohne_namen_422_statt_abbruch(self):
         d = json.loads(self.path.read_text())
-        d['zugaenge']['eigner']['profil'] = 'wissenschaft'
+        d['zugaenge']['eigner']['nutzervorlage'] = 'wissenschaft'
         self.path.write_text(json.dumps(d))
         code, _, antwort = self.notiz_req('POST', '/api/batch/start', {}, self.anmelden('eigner'))
         self.assertEqual(code, 422, antwort)

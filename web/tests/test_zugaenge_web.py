@@ -73,7 +73,7 @@ class ZugangsmodellZwei(unittest.TestCase):
                 "login": "tester", "schluessel": passwort, "hinweise_gelesen": True,
             })
 
-        status, _, antwort = aendern("zugang_anlegen", profil="offen", passwort=alt)
+        status, _, antwort = aendern("zugang_anlegen", nutzervorlage="offen", passwort=alt)
         self.assertEqual(status, 200, antwort)
         self.assertNotIn("startpasswort", antwort)
         self.assertNotIn(alt, str(antwort))
@@ -100,7 +100,7 @@ class ZugangsmodellZwei(unittest.TestCase):
     def test_palm_expertenmodus_je_zugang_und_entzug(self):
         d = json.loads(self.path.read_text())
         for z in d["zugaenge"].values():
-            z["profil"] = "offen"
+            z["nutzervorlage"] = "offen"
         self.path.write_text(json.dumps(d))
         eigner, gruppe, beob = (self.anmelden(login) for login in ("eigner", "gruppe", "beob"))
         formular = "/api/fall/formular"
@@ -110,7 +110,7 @@ class ZugangsmodellZwei(unittest.TestCase):
             revision = self.req("GET", admin_url, admin=True)[2]["revision"]
             status, _, antwort = self.req("POST", admin_url, {
                 "aktion": "zugang_aendern", "revision": revision,
-                "daten": {"login": login, "palm_experte": wert, **felder},
+                "daten": {"login": login, "rechte": {"palm_bearbeiten": wert}, **felder},
             }, admin=True)
             self.assertEqual(status, 200, antwort)
 
@@ -127,13 +127,15 @@ class ZugangsmodellZwei(unittest.TestCase):
 
         pruefe_anzeige(eigner, False)
         vorher = self.req("GET", "/api/profil", cookie=eigner)[2]
-        self.assertEqual(set(self.h.d["profile"]["offen"]["rechte"]), set(profile.RECHTE))  # alle Rechte, trotzdem kein Expertenmodus
+        # alle Rechte einer Nutzervorlage, trotzdem kein Expertenmodus: palm_bearbeiten nur als Abweichung am Zugang
+        self.assertEqual(set(self.h.d["profile"]["offen"]["rechte"]), set(profile.RECHTE) - profile.NUR_AM_ZUGANG)
         pruefe_anzeige(None, True, admin=True)
         setzen("eigner", True)
         pruefe_anzeige(eigner, True)
         nachher = self.req("GET", "/api/profil", cookie=eigner)[2]
         self.assertNotEqual(nachher["revision"], vorher["revision"])
-        self.assertEqual(nachher["profil"], vorher["profil"])
+        self.assertEqual(set(nachher["profil"]["rechte"]) - set(vorher["profil"]["rechte"]), {"palm_bearbeiten"})
+        self.assertEqual({**nachher["profil"], "rechte": None}, {**vorher["profil"], "rechte": None})
         pruefe_anzeige(gruppe, False)
         setzen("beob", True)
         pruefe_anzeige(beob, False)
@@ -171,9 +173,9 @@ class ZugangsmodellZwei(unittest.TestCase):
         for batchfall in (normal["fall"], fall):
             (self.h.sp.k.jobs / batchfall / "BATCH").write_text("altbatch\n")
 
-        setzen("eigner", True, profil="unterricht")
+        setzen("eigner", True, nutzervorlage="unterricht")
         pruefe_anzeige(eigner, False)
-        setzen("eigner", False, profil="offen")
+        setzen("eigner", False, nutzervorlage="offen")
         pruefe_anzeige(eigner, False)
         with patch.object(self.h.sp, "rezept_bauen", return_value={}) as bauen, \
                 patch.object(self.h.sp, "lauf_starten", return_value={"zustand": "wartet"}) as starten, \
@@ -198,7 +200,7 @@ class ZugangsmodellZwei(unittest.TestCase):
                 self.assertEqual(status, 200, antwort)
                 bauen.assert_called_with(rezept["fall"], rezept["sha256"])
 
-        protokoll = [e["palm_experte"] for e in self.h.sp.protokoll_lesen()
+        protokoll = [e["palm_bearbeiten"] for e in self.h.sp.protokoll_lesen()
                      if e.get("aktion") == "zugaenge_geaendert" and e.get("login") == "eigner"]
         self.assertEqual(protokoll, [True, False, True])
 
@@ -265,7 +267,7 @@ class ZugangsmodellZwei(unittest.TestCase):
     def test_anmeldefehler_ohne_offenlegung_des_logins(self):
         d = json.loads(self.path.read_text())
         d['zugaenge']['eigner']['aktiv'] = False
-        d['zugaenge']['beob']['profil'] = 'nicht_vorhanden'
+        d['zugaenge']['beob']['nutzervorlage'] = 'nicht_vorhanden'
         self.path.write_text(json.dumps(za.pruefe(d)))
         for sprache, text in (('de', 'Login oder Passwort falsch'), ('en', 'Incorrect login or password')):
             for login, passwort in (('gruppe', 'falsch'), ('unbekannt', 'falsch'),
@@ -558,7 +560,7 @@ class ZugangsmodellZwei(unittest.TestCase):
             self.assertEqual(status, 200, admin)
 
         passwort = 'Gast_Passwort7'
-        aendern('zugang_anlegen', login='gast', profil='offen', gast=True, passwort=passwort)
+        aendern('zugang_anlegen', login='gast', nutzervorlage='offen', gast=True, passwort=passwort)
         aendern('projekt_setzen', projekt='intern', freigabe='alle', eigentuemer='gast')
         aendern('projekt_szenarien_setzen', projekt='fremd', login='gast', sichtbar=['ist'], bearbeitbar=[])
         aendern('projekt_szenarien_setzen', projekt='opendata', login='gast',
@@ -639,10 +641,12 @@ class ZugangsmodellZwei(unittest.TestCase):
         revision = self.req('GET', pfad, admin=True)[2]['revision']
         datei = self.path.read_bytes()
         faelle = (
-            ('zugang_anlegen', {'login': '!', 'profil': 'unterricht'}, 'login_name_invalid',
+            ('zugang_anlegen', {'login': '!', 'nutzervorlage': 'unterricht'}, 'login_name_invalid',
              {'min_length': 2, 'max_length': 40}, '2 to 40 characters'),
             ('zugang_aendern', {'login': 'gruppe', 'aktiv': 'ja'}, 'msg.common.boolean_required',
              {'field': 'access.active'}, 'Active'),
+            ('zugang_aendern', {'login': 'gruppe', 'rechte': {'fliegen': True}}, 'rights_invalid', {},
+             'known permissions'),
             ('zugang_klonen', {'quelle': 'fehlt', 'login': 'neuer_login'}, 'admin_access_not_found',
              {'login': 'fehlt'}, 'Account fehlt was not found.'),
             ('zugang_entfernen', {'login': 'eigner'}, 'access_owns_projects',
