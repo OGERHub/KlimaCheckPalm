@@ -1,5 +1,25 @@
 # STATE – Stand der Umsetzung
 
+## Nutzerverwaltung Schritt 1a: Profil „offen“ ohne Sonderbehandlung (12.12.2026, Arbeitsstand)
+
+Arbeitsstand auf `feat/nutzerverwaltung` über `c9cebf1`, nicht committet. Abnahme laut Projektleiter über Tests, keine
+Browser-Abnahme im LAN-Betrieb.
+Implementiert: `profile.offen` und die Abkürzung in `start_pruefen` entfallen. Jede Anfrage eines Zugangs läuft mit
+dem echten Profil durch dieselbe Prüfung, nur der Admin ohne Profil. Die Wegtabelle ist die Modulkonstante
+`profile.WEGRECHTE`. Die Laufnotiz verlangt `rechnen`; für Konten in Modell 2 ist das eine Fehlerbehebung, denn sie war
+dort mangels Tabelleneintrag gesperrt. Altfälle ohne Webprofil startet nur der Admin. Die Oberfläche erhält kein Feld
+`offen` mehr. Ein Batch-Start ohne Namen bricht die Anfrageprüfung nicht mehr ab (vorher Serverfehler, jetzt 422 durch
+das Datenmodell); ohne Sonderfall „offen“ hätte das jeden Zugang getroffen.
+Geprüft am 12.12. auf diesem Arbeitsstand: `web/tests/test_rechtetabelle.py` (13 Tests); sechs bestehende Tests auf das
+entschiedene Verhalten umgestellt (Altfall- und Batch-Altstart nur Admin, Rechenwerte des Profils statt
+Speichervorgaben, kein `profile.offen`). Gesamtsuite grün: `web/tests` 469, `core/tests` 257, `site/gemeinsam/tests` 146,
+`install/tests` 47, die vier Validierungstests, alle zwölf JS-Tests.
+
+Vorher, als eigener Commit `c9cebf1`: sechs seit `0fca640` rote Tests behoben. Lernpfade mit Aktionen öffneten nicht
+(`fallformular.js`, seit `b8620c8`); `speicher.zustand` las den Paketkopf zweimal (seit `2069938`); drei Testaufbauten
+an geänderte Abläufe angepasst. Am Commit selbst (Klon) Gesamtsuite grün.
+Betriebsumstellung siehe [Auftrag](docs/auftrag-nutzerverwaltung.md).
+
 ## Materialbearbeitung für Nutzer freigeben (11.12.2026)
 
 Arbeitsstand auf Basis `fb51161`: Das separate Profilrecht `materialien_bearbeiten`

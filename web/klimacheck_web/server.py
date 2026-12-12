@@ -502,7 +502,7 @@ async def zugang_pruefen(request: Request, call_next):
                 else:
                     konfig = profil_speicher().lesen()
                     p = konfig["profile"][konfig["aktiv"]]
-                if zuordnung or not profile.offen(p):
+                if zuordnung or p is not None:
                     body = {}
                     # Die API verwendet JSON-Modelle; nur der Plan-Upload hat einen Binärkörper.
                     # Auch +json und Anfragen ohne Content-Type dürfen die Prüfung nicht umgehen.
@@ -518,7 +518,7 @@ async def zugang_pruefen(request: Request, call_next):
                             konto_anfrage_pruefen(zuordnung, request.method, pfad, dict(request.query_params), body)
                         szenario_anfrage_pruefen(zuordnung.get("szenarien", {}), request.method, pfad, dict(request.query_params), body,
                             nutzerakteur(zuordnung), request.state.ordnung)
-                    if not profile.offen(p):
+                    if p is not None:
                         profile.pruefe_anfrage(sp, bt, p, request.method, pfad, dict(request.query_params), body,
                                                rans_erlaubt=palm_bearbeiten(request))
         except Meldung as e:
@@ -575,7 +575,7 @@ async def zugang_pruefen(request: Request, call_next):
         )
         if gast_auswertung and not GAST_AUSWERTUNGEN.acquire(blocking=False):
             return _sprachmeldung(request, "msg.access.guest_busy", 429)
-        token = profile.AKTUELL.set(None if profile.offen(p) else p)
+        token = profile.AKTUELL.set(p)
         projekt_token = profile.PROJEKTE.set(tuple(zuordnung["projekte"]) if zuordnung else
                                            tuple(grenzen) if grenzen is not None and ordnung.get("arbeitsraeume") else None)
         szenario_token = profile.SZENARIEN.set(grenzen)
@@ -1564,7 +1564,7 @@ def unterrichtsprofil(request: Request):
                 and kurs["projekt"] in zuordnung["projekte"]
             }),
             "lernpfad": lerninhalt,
-            "rechnung": profile.rechenwerte(p), "offen": profile.offen(p), "szenarioschutz": 1,
+            "rechnung": profile.rechenwerte(p), "szenarioschutz": 1,
             "leerprojekt": {"min_m": LEERPROJEKT_MIN_M, "max_m": LEERPROJEKT_MAX_M}
             if leerprojekt_erlaubt(admin, p, zuordnung) else None,
             "palm_bearbeiten": palm_bearbeiten(request),

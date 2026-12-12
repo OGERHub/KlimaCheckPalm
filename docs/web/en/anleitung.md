@@ -1,8 +1,8 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: e942e067e14ae73e966e7c0e26880f3085f0a269cbe77af2b1dc5425fbd1693d -->
+<!-- source-sha256: d39a8e94f1fb046aa8a0b15d10d0fd92ffd3ce6ad4396f57fe870a74a32c11a0 -->
 
-English edition of the [German manual](../de/anleitung.md) updated 11 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
+English edition of the [German manual](../de/anleitung.md) updated 12 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
 The [LES daily cycle method](../../palm/methode-les-tagesgang.md) explains the scientific basis of the LES setup.
 
@@ -625,7 +625,7 @@ cases you can see, with case ID, mode, weather and status. Use **Overview**
 and search to filter it. Actions depend on your account, the case and its
 status. **Recipe** opens a saved recipe, **Profiles** shows available boundary
 profiles, and **Report** opens an existing run report. Use **Note** to add a
-purpose, tags and observations to a run you can manage.
+purpose, tags and observations to a run you can manage; this needs the permission to run simulations.
 [Your runs and the archive](betriebsanleitung.md#keep-your-work-organised)
 
 - **Start and queue.** **Start** submits a built case to the queue. **Restart**

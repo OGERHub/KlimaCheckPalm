@@ -69,14 +69,14 @@ for(const w of ['p3d','p3dweg']){
  const knopf=hauptseite.match(new RegExp(`<button data-w="${w}"[^>]*>`));
  assert(knopf&&!/class="[^"]*\badv\b/.test(knopf[0]),'PALM-Baumwerkzeug muss ohne Erweitert sichtbar sein');
 }
-P._setzen({szenarioschutz:1,profil:d.profile.offen,admin:false,offen:true});
+P._setzen({szenarioschutz:1,profil:d.profile.offen,admin:false});
 for(const w of ['p3d','p3dweg'])assert(P.werkzeug(w));
 const ohnePalm={...d.profile.offen,unterricht:{...d.profile.offen.unterricht,werkzeuge:['baum']}};
-P._setzen({szenarioschutz:1,profil:ohnePalm,admin:false,offen:false});
+P._setzen({szenarioschutz:1,profil:ohnePalm,admin:false});
 for(const w of ['p3d','p3dweg'])assert(!P.werkzeug(w));
-P._setzen({profil:d.profile.offen,admin:false,offen:true});
+P._setzen({profil:d.profile.offen,admin:false});
 assert.equal(P.werkzeug('neubau'),false,'Ohne bestätigte Schutzversion keine Änderung freischalten');
-P._setzen({szenarioschutz:1,profil:d.profile.unterricht,admin:false,offen:false,rechnung:{transpiration:true,puffer:2}});
+P._setzen({szenarioschutz:1,profil:d.profile.unterricht,admin:false,rechnung:{transpiration:true,puffer:2}});
 assert.equal(P.darstellung(true),false,'Browserwunsch entsperrt keine Detailanzeige');
 assert.equal(P.werkzeug('neubau'),true);
 assert.equal(P.werkzeug('abriss'),true);
@@ -88,19 +88,20 @@ assert.equal(P.groesse('bio_mrt_av'),true);
 assert.equal(P.groesse('tsurf'),false);
 assert.equal(P.groesse('roh|xy|theta'),false);
 assert.deepEqual(P.einstellungen({transpiration:false,puffer:9,standort:'hof'}),{transpiration:true,puffer:2,standort:'hof'});
-P._setzen({profil:d.profile.offen,admin:false,offen:true});
+// Ohne Sonderfall „offen“: Rechenwerte kommen vom Server, frei veränderbar bleiben sie trotzdem.
+P._setzen({profil:d.profile.offen,admin:false,rechnung:{transpiration:true,puffer:2}});
 assert.equal(P.darstellung(true),true);
 assert.deepEqual(P.einstellungen({transpiration:false,puffer:9}),{transpiration:false,puffer:9});
-P._setzen({szenarioschutz:1,profil:d.profile.unterricht,admin:true,offen:false});
+P._setzen({szenarioschutz:1,profil:d.profile.unterricht,admin:true});
 assert.equal(P.darstellung(true),true);
 assert.equal(P.recht('laeufe_loeschen'),true);
 assert.equal(P.werkzeug('vzelle'),true);
 console.log('Profil-UI: Darstellung, Auswahl, feste Werte und Admin geprüft.');
-P._setzen({profil:d.profile.offen,admin:false,offen:true,start:{projekt:'gruppe',szenario:'plan'}});
+P._setzen({profil:d.profile.offen,admin:false,start:{projekt:'gruppe',szenario:'plan'}});
 assert.deepEqual(P.startzuordnung(),{projekt:'gruppe',szenario:'plan'});
 assert.equal(P.recht('projekte_verwalten'),false);
 assert.equal(P.recht('szenarien_bearbeiten'),true);
-P._setzen({profil:d.profile.offen,admin:true,offen:true,start:{projekt:'gruppe',szenario:'plan'}});
+P._setzen({profil:d.profile.offen,admin:true,start:{projekt:'gruppe',szenario:'plan'}});
 assert.equal(P.startzuordnung(),null);
 assert.equal(P.recht('projekte_verwalten'),true);
 

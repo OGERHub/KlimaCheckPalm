@@ -127,7 +127,7 @@ class ZugangsmodellZwei(unittest.TestCase):
 
         pruefe_anzeige(eigner, False)
         vorher = self.req("GET", "/api/profil", cookie=eigner)[2]
-        self.assertTrue(profile.offen(self.h.d["profile"]["offen"]))
+        self.assertEqual(set(self.h.d["profile"]["offen"]["rechte"]), set(profile.RECHTE))  # alle Rechte, trotzdem kein Expertenmodus
         pruefe_anzeige(None, True, admin=True)
         setzen("eigner", True)
         pruefe_anzeige(eigner, True)

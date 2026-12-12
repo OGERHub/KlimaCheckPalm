@@ -125,3 +125,8 @@ Der Hinweis auf `scripts/geheimnisse.py` steht in der Vorlage, nicht als Paramet
 3. Z. 244 in zwei Feldprüfungen auf `msg.common.out_of_range` aufgeteilt.
 4. `evaluation_not_selected` mit einheitlichem Parameter `selection = {kind, code}`.
 5. `setting_unknown` zeigt die übergebene Kennung wörtlich.
+
+**Nachtrag 12.12.2026 (Nutzerverwaltung Schritt 1a):** Das Profilmerkmal „offen“ entfällt. Text von
+`msg.teaching_profile.legacy_case_start_restricted` jetzt „Diesen vorbereiteten Altfall kann nur ein Admin starten.“ /
+„Only an administrator can start this prepared legacy case.“; Ersatztext in `profile.py` „Vorbereiteter Altfall: Start
+nur durch Admin“. Keine neuen Codes; die Laufnotiz verwendet `msg.access.permission_denied`.

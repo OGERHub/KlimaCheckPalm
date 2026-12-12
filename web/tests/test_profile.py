@@ -1411,17 +1411,30 @@ class ProfilAPI(unittest.TestCase):
         self.assertEqual(self.api("POST", "/api/projekt", {"name": "x", "standort": "hof"})[0], 400)
         self.assertEqual(self.api("GET", "/admin")[0], 200)
 
-    def test_offener_modus_bewahrt_fall_defaults_und_altstart(self):
-        self.assertEqual(self.api("POST", "/api/szenario", [])[0], 422)
+    def test_profil_offen_ohne_sonderbehandlung_nutzt_rechenwerte_des_profils(self):
+        # Schritt 1a (DECISIONS 12.12.): auch das Profil „offen“ durchläuft die volle Anfrageprüfung.
+        self.assertEqual(self.api("POST", "/api/szenario", [])[0], 400)
         job = self.job()
         vorher = {p.name: p.read_bytes() for p in job.iterdir()}
         with patch.object(self.sp, "lauf_starten", return_value={"zustand": "laeuft"}) as starten:
-            self.assertEqual(self.api("POST", "/api/lauf", {"fall": "alt"})[0], 200)
+            status, _, antwort = self.api("POST", "/api/lauf", {"fall": "alt"})
+            self.assertEqual(status, 403, antwort)
+            self.assertEqual(antwort["message"]["code"], "msg.teaching_profile.legacy_case_start_restricted")
+            starten.assert_not_called()
+            self.assertEqual(self.api("POST", "/api/lauf", {"fall": "alt"}, admin=True)[0], 200)
             starten.assert_called_once_with("alt")
-        with patch.object(self.sp, "fall_bauen", return_value={"fall": "neu"}) as bauen:
+        def bauen_neu(*a, **kw):
+            (self.sp.k.jobs / "neu").mkdir()
+            return {"fall": "neu"}
+        with patch.object(self.sp, "fall_bauen", side_effect=bauen_neu) as bauen:
             self.assertEqual(self.api("POST", "/api/fall", {"standort": "hof", "szenario": "ist"})[0], 200)
             kw = bauen.call_args.kwargs
-            self.assertEqual((kw["stufe"], kw["von"], kw["winddamp"], kw["baeume_weglassen"]), (1, 8, True, False))
+            # Vorher (ohne Profil) Speichervorgaben 1, 8, True, False; jetzt wie bei Konten die Rechenwerte des Profils.
+            soll = profile.rechenwerte(self.d["profile"]["offen"])
+            self.assertEqual({k: kw[k] for k in ("stufe", "von", "winddamp", "baeume_weglassen")},
+                             {k: soll[k] for k in ("stufe", "von", "winddamp", "baeume_weglassen")})
+        # Wie bei jedem Profil erhält der neue Fall seine Projektbindung.
+        self.assertEqual(json.loads((self.sp.k.jobs / "neu" / "neu_webprofil.json").read_text())["standort_id"], "hof")
         self.assertEqual(vorher, {p.name: p.read_bytes() for p in job.iterdir()})
 
     def test_laufende_simulation_und_ergebnisse_bleiben_lesbar(self):
@@ -1619,17 +1632,21 @@ class ProfilAPI(unittest.TestCase):
             self.assertEqual(self.api("POST", "/api/ergebnis/reihe", {"fall": "alt", "groesse": "tsurf", "orte": []}, content_type=None)[0], 403)
             rechnen.assert_not_called()
 
-    def test_vorbereitete_altfaelle_nur_admin_oder_offen(self):
+    def test_vorbereitete_altfaelle_nur_admin(self):
         self.job();self.schule()
         with patch.object(self.sp, "lauf_starten", return_value={"zustand": "laeuft"}) as starten:
             self.assertEqual(self.api("POST", "/api/lauf", {"fall": "alt"})[0], 403)
             starten.assert_not_called()
             self.assertEqual(self.api("POST", "/api/lauf", {"fall": "alt"}, admin=True)[0], 200)
 
-    def test_batch_altstart_im_offenen_modus_unveraendert(self):
+    def test_batch_altstart_nur_admin(self):
         self.job('altbatch_fall')
         with patch.object(self.server.bt, "_lesen", return_value={"standort":"hof","eintraege":[{"fall":"altbatch_fall","szenario":"ist"}]}), patch.object(self.server.bt, "starten", return_value={"name": "altbatch"}) as starten:
-            self.assertEqual(self.api("POST", "/api/batch/start", {"name": "altbatch"})[0], 200)
+            status, _, antwort = self.api("POST", "/api/batch/start", {"name": "altbatch"})
+            self.assertEqual(status, 403, antwort)
+            self.assertEqual(antwort["message"]["code"], "msg.teaching_profile.legacy_case_start_restricted")
+            starten.assert_not_called()
+            self.assertEqual(self.api("POST", "/api/batch/start", {"name": "altbatch"}, admin=True)[0], 200)
             starten.assert_called_once()
             self.assertEqual(starten.call_args.args, ("altbatch",))
             starten.call_args.kwargs["fall_pruefen"]("altbatch_fall")
@@ -2106,7 +2123,7 @@ class Schema(unittest.TestCase):
         d = json.loads(profile.VORLAGE.read_text())
         self.assertEqual(profile.pruefe(d), d)
         d["profile"]["offen"]["unterricht"]["baumparameter_frei"] = True
-        self.assertTrue(profile.offen(profile.pruefe(d)["profile"]["offen"]))
+        self.assertIs(profile.pruefe(d)["profile"]["offen"]["unterricht"]["baumparameter_frei"], True)
         for ungueltig in (None, "true", 1):
             d["profile"]["offen"]["unterricht"]["baumparameter_frei"] = ungueltig
             with self.subTest(wert=ungueltig), self.assertRaises(ValueError):

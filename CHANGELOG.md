@@ -8,6 +8,14 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
+- Lernpfade mit Aktionen öffnen wieder (seit dem Sprachwechsel brach das Öffnen ab, auch in der Kursvorschau). Der
+  Kartenzustand eines Szenarios liest den Paketkopf nur noch einmal und stammt so aus einem Paketstand.
+- Das Unterrichtsprofil „offen“ ist ein gewöhnliches Profil ohne Sonderbehandlung: Jede Anfrage eines Zugangs
+  läuft durch dieselbe Rechte- und Auswahlprüfung, neue Fälle erhalten die Rechenvorgaben des Profils, und
+  vorbereitete Altfälle ohne Webprofil startet nur der Admin. Jeder schreibende API-Weg ist an ein Recht gebunden.
+  Laufnotizen verlangen „Simulationen vorbereiten und starten“ und Schreibzugriff auf den Lauf. Behebt, dass
+  Zugänge in Modell 2 keine Laufnotiz schreiben konnten; ein Batch-Start ohne Namen führt nicht mehr zu einem
+  Serverfehler. [Unterrichtsprofile](docs/web/de/unterrichtsprofile.md#durchsetzung-und-kompatibilität)
 - Eigenes Profilrecht für Nutzer zum Bearbeiten eigener Materialien und Profile; die Freigabe
   ist in der Profilverwaltung zuweisbar. Projekt- und Szenariogrenzen gelten zusätzlich.
 - Materialeditor mit getrennter Systembasis und Nutzerkomponente. Nutzeranpassungen haben bei

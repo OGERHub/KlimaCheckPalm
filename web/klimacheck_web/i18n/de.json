@@ -2637,7 +2637,7 @@
  "msg.teaching_profile.compute_profile_unknown": "Rechenprofil {compute_profile} ist unbekannt.",
  "msg.teaching_profile.evaluation_not_selected": "{selection} ist im Unterrichtsprofil nicht zur Auswertung ausgewählt.",
  "msg.teaching_profile.file_invalid": "Die gespeicherte Unterrichtsprofildatei ist ungültig. Die Administration kann die Ursache im Serverprotokoll nachsehen.",
- "msg.teaching_profile.legacy_case_start_restricted": "Diesen vorbereiteten Altfall können Admins oder Personen mit offenem Profil starten.",
+ "msg.teaching_profile.legacy_case_start_restricted": "Diesen vorbereiteten Altfall kann nur ein Admin starten.",
  "msg.teaching_profile.material_not_selected": "Material {material} ist im Unterrichtsprofil nicht ausgewählt.",
  "msg.teaching_profile.mode_invalid": "Wähle einen Simulationsmodus aus: {allowed}.",
  "msg.teaching_profile.palm_tree_template_genus_missing": "Wähle für die PALM-Baumvorlage eine Gattung.",

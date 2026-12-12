@@ -387,17 +387,6 @@ def hat(p, recht):
     return p is None or recht in p["rechte"]
 
 
-def offen(p):
-    return p is None or (p["darstellung"].get("ablauf") != "entdecken" and set(p["rechte"]) == set(RECHTE) and p["rechnung"]["veraenderbar"] is None
-                         and p["rechnung"]["profil"] == "les_standard" and not p["rechnung"]["werte"]
-                         and alle_auswahlen(p))
-
-
-def alle_auswahlen(p):
-    return all(p["unterricht"][k] is None for k in
-               ("werkzeuge", "materialien", "baumvorlagen", "wetter", "auswertungen", "projekte"))
-
-
 def baum_erlaubt(p, m, vorlagen):
     parameter = {k: v for k, v in m.items() if k not in ("x", "y", "vorlage", "dom_kronenkreis")}
     if not parameter.get("art"):
@@ -521,14 +510,12 @@ def fall_pruefen(sp, p, fall):
 
 def start_pruefen(sp, p, fall, *, rans_erlaubt=False):
     fall_pruefen(sp, p, fall)
-    # Im vollständig offenen Modus bleiben vorhandene Jobs ohne neue Metadaten startbar.
-    if p is None or (p["rechnung"]["veraenderbar"] is None and
-                     alle_auswahlen(p)):
+    if p is None:                                       # Admin
         return
     job = sp.k.jobs / sp._fall(fall)
     meta = job / f"{fall}_webprofil.json"
     if not meta.exists():
-        raise Verbotenmeldung("msg.teaching_profile.legacy_case_start_restricted", "Vorbereiteter Altfall: Start durch Admin oder im offenen Profil")
+        raise Verbotenmeldung("msg.teaching_profile.legacy_case_start_restricted", "Vorbereiteter Altfall: Start nur durch Admin")
     m = json.loads(meta.read_text(encoding="utf-8"))
     if m.get("wetter_bearbeitet") and not hat(p,"wetter_bearbeiten"):
         raise rechtmeldung("wetter_bearbeiten", "Eigene Wetterwerte sind nicht freigegeben")
@@ -538,43 +525,46 @@ def start_pruefen(sp, p, fall, *, rans_erlaubt=False):
         massnahmen_pruefen(p, json.loads(sz.read_text(encoding="utf-8"))["massnahmen"])
 
 
+# Recht je schreibendem Server-Weg. Ein neuer schreibender Weg braucht hier einen Eintrag oder eine benannte
+# Ausnahme in web/tests/test_rechtetabelle.py (lesende Auswertungen, Anmeldung, Admin, Kursleitung).
+WEGRECHTE = {
+    ("POST", "/api/materialien"): "materialien_bearbeiten",
+    ("POST", "/api/materialien/vorschau"): "materialien_bearbeiten",
+    ("POST", "/api/szenario"): "szenarien_bearbeiten", ("POST", "/api/massnahme"): "szenarien_bearbeiten",
+    ("POST", "/api/rueckgaengig"): "szenarien_bearbeiten", ("POST", "/api/szenario/beschreibung"): "szenarien_bearbeiten",
+    ("POST", "/api/szenario/kartierung_bestaetigen"): "szenarien_bearbeiten",
+    ("POST", "/api/szenario/quellzuweisung_aufheben"): "szenarien_bearbeiten",
+    ("DELETE", "/api/szenario"): "szenarien_loeschen", ("POST", "/api/szenario/import"): "importieren",
+    ("POST", "/api/szenario/archiv"): "szenarien_bearbeiten", ("POST", "/api/fall/archiv"): "rechnen",
+    ("POST", "/api/projekt"): "projekte_verwalten", ("POST", "/api/arbeitsraum"): "szenarien_bearbeiten",
+    ("POST", "/api/projekt/leer"): "szenarien_bearbeiten",
+    ("POST", "/api/projekt/opendata"): "projekte_verwalten",
+    ("POST", "/api/antrieb"): "wetter_bearbeiten",
+    ("POST", "/api/plan"): "plaene_hochladen", ("POST", "/api/fall"): "rechnen",
+    ("POST", "/api/berechnen"): "rechnen", ("POST", "/api/lauf"): "rechnen",
+    ("POST", "/api/lauf/abbrechen"): "rechnen",
+    ("POST", "/api/lauf/anhalten"): "rechnen",
+    ("POST", "/api/lauf/sichern"): "rechnen", ("POST", "/api/lauf/weiterrechnen"): "rechnen",
+    ("POST", "/api/lauf/notiz"): "rechnen",  # zusätzlich Laufzugriff: server.szenario_anfrage_pruefen
+    ("POST", "/api/fall/vorbereiten"): "rechnen", ("POST", "/api/fall/ausfuehren"): "rechnen",
+    ("POST", "/api/fall/formular"): "rechnen",
+    ("DELETE", "/api/fall"): "laeufe_loeschen", ("POST", "/api/batch"): "batch",
+    ("POST", "/api/batch/start"): "batch", ("DELETE", "/api/batch"): "batch",
+    ("POST", "/api/export"): "exportieren", ("POST", "/api/lieferung/roh"): "exportieren",
+    ("GET", "/api/projekt/modellpaket"): "exportieren",
+    ("POST", "/api/modell/export"): "exportieren",
+    ("POST", "/api/lauf/log/oeffnen"): "diagnose"}
+
+
 def pruefe_anfrage(sp, bt, p, methode, pfad, q, d, *, rans_erlaubt=False):
-    """Vor Nebenwirkungen prüfen; neue schreibende API-Wege sind zunächst gesperrt."""
-    if offen(p):
-        return
-    erlaubt = {
-        ("POST", "/api/materialien"): "materialien_bearbeiten",
-        ("POST", "/api/materialien/vorschau"): "materialien_bearbeiten",
-        ("POST", "/api/szenario"): "szenarien_bearbeiten", ("POST", "/api/massnahme"): "szenarien_bearbeiten",
-        ("POST", "/api/rueckgaengig"): "szenarien_bearbeiten", ("POST", "/api/szenario/beschreibung"): "szenarien_bearbeiten",
-        ("POST", "/api/szenario/kartierung_bestaetigen"): "szenarien_bearbeiten",
-        ("POST", "/api/szenario/quellzuweisung_aufheben"): "szenarien_bearbeiten",
-        ("DELETE", "/api/szenario"): "szenarien_loeschen", ("POST", "/api/szenario/import"): "importieren",
-        ("POST", "/api/szenario/archiv"): "szenarien_bearbeiten", ("POST", "/api/fall/archiv"): "rechnen",
-        ("POST", "/api/projekt"): "projekte_verwalten", ("POST", "/api/arbeitsraum"): "szenarien_bearbeiten",
-        ("POST", "/api/projekt/leer"): "szenarien_bearbeiten",
-        ("POST", "/api/projekt/opendata"): "projekte_verwalten",
-        ("POST", "/api/antrieb"): "wetter_bearbeiten",
-        ("POST", "/api/plan"): "plaene_hochladen", ("POST", "/api/fall"): "rechnen",
-        ("POST", "/api/berechnen"): "rechnen", ("POST", "/api/lauf"): "rechnen",
-        ("POST", "/api/lauf/abbrechen"): "rechnen",
-        ("POST", "/api/lauf/anhalten"): "rechnen",
-        ("POST", "/api/lauf/sichern"): "rechnen", ("POST", "/api/lauf/weiterrechnen"): "rechnen",
-        ("POST", "/api/fall/vorbereiten"): "rechnen", ("POST", "/api/fall/ausfuehren"): "rechnen",
-        ("POST", "/api/fall/formular"): "rechnen",
-        ("DELETE", "/api/fall"): "laeufe_loeschen", ("POST", "/api/batch"): "batch",
-        ("POST", "/api/batch/start"): "batch", ("DELETE", "/api/batch"): "batch",
-        ("POST", "/api/export"): "exportieren", ("POST", "/api/lieferung/roh"): "exportieren",
-        ("GET", "/api/projekt/modellpaket"): "exportieren",
-        ("POST", "/api/modell/export"): "exportieren",
-        ("POST", "/api/lauf/log/oeffnen"): "diagnose"}
+    """Vor Nebenwirkungen prüfen; schreibende API-Wege ohne Eintrag in WEGRECHTE sind gesperrt."""
     if pfad in ("/api/unterricht", "/api/unterricht/beobachtungen"):
         return  # Die Endpunkte begrenzen Schreibzugriff auf ausdrücklich zugewiesene Kurse.
     lesen_post = {"/api/antrieb/vorschau", "/api/ergebnis/reihe", "/api/ergebnis/bilanz", "/api/ergebnis/tiefe",
                   "/api/lauf/vergleichsbericht"}
     if methode == "POST" and pfad == "/api/lauf/vergleichsbericht" and not (hat(p, "rechnen") or hat(p, "exportieren")):
         raise rechtmeldung("exportieren", f"Nicht freigegeben: {RECHTE['exportieren']}")
-    recht = erlaubt.get((methode, pfad))
+    recht = WEGRECHTE.get((methode, pfad))
     if recht and not hat(p, recht):
         raise rechtmeldung(recht, f"Nicht freigegeben: {RECHTE[recht]}")
     if methode not in ("GET", "HEAD", "OPTIONS") and recht is None and pfad not in lesen_post:
@@ -633,8 +623,9 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d, *, rans_erlaubt=False):
     if pfad == "/api/batch/start":
         if not hat(p, "rechnen"):
             raise rechtmeldung("rechnen", "Simulationen starten ist nicht freigegeben")
-        for e in b["eintraege"]:
-            start_pruefen(sp, p, e["fall"], rans_erlaubt=rans_erlaubt)
+        if a.get("name"):          # ohne Namen weist das Datenmodell des Endpunkts ab (422)
+            for e in b["eintraege"]:
+                start_pruefen(sp, p, e["fall"], rans_erlaubt=rans_erlaubt)
 
 
 def snapshot(sp, fall, werte, standort):

@@ -650,7 +650,7 @@ bietet **Übersicht** und Suche. Mögliche Aktionen hängen vom Zugang, vom Fall
 und vom Status ab. **Rezept** öffnet ein gespeichertes Fallrezept, **Profile**
 zeigt verfügbare Randprofile, **Bericht** öffnet einen vorhandenen Einzelbericht.
 Mit **Notiz** kannst du bei einem bearbeitbaren Lauf Zweck, Tags und Beobachtungen
-ergänzen. [Eigene Läufe und Archiv](betriebsanleitung.md#ordnung-halten)
+ergänzen; dafür brauchst du das Recht, Simulationen zu starten. [Eigene Läufe und Archiv](betriebsanleitung.md#ordnung-halten)
 
 - **Start und Warteschlange:** **Starten** reiht einen gebauten Fall ein.
   **Neu starten** steht bei einem abgebrochenen Fall zur Verfügung, wenn der

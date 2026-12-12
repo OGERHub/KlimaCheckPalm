@@ -2637,7 +2637,7 @@
  "msg.teaching_profile.compute_profile_unknown": "Compute profile {compute_profile} is unknown.",
  "msg.teaching_profile.evaluation_not_selected": "{selection} is not selected for analysis in the teaching profile.",
  "msg.teaching_profile.file_invalid": "The saved teaching profile file is invalid. Administrators can find the cause in the server log.",
- "msg.teaching_profile.legacy_case_start_restricted": "This prepared legacy case can be started by an administrator or someone with an open profile.",
+ "msg.teaching_profile.legacy_case_start_restricted": "Only an administrator can start this prepared legacy case.",
  "msg.teaching_profile.material_not_selected": "Material {material} is not selected in the teaching profile.",
  "msg.teaching_profile.mode_invalid": "Choose a simulation mode: {allowed}.",
  "msg.teaching_profile.palm_tree_template_genus_missing": "Choose a genus for the PALM tree template.",

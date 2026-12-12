@@ -295,9 +295,10 @@ einen anderen Browser oder direkt vorgenommene Änderung verlangt erneutes Laden
 
 ## Mitgelieferte Profile
 
-- **offen**: bisheriger Funktionsumfang und bisherige API-Vorgaben. Dies ist
-  zunächst aktiv, damit vorhandene Aufrufe und vorbereitete Jobs weiterarbeiten.
-  Die neue Profilverwaltung selbst verlangt auch hier das Adminpasswort.
+- **offen**: alle Rechte und keine Auswahlbeschränkung. Seit 12.12.2026 ist es ein
+  gewöhnliches Profil ohne Sonderbehandlung: Anfragen durchlaufen dieselbe Prüfung wie
+  bei jedem Profil, neue Fälle erhalten die Rechenvorgaben des Profils, und vorbereitete
+  Altfälle ohne Webprofil startet nur der Admin. Die Profilverwaltung verlangt das Adminpasswort.
 - **unterricht**: kurze Darstellung ohne selbst freischaltbaren Detailmodus;
   Beläge, Parameterbaum mit Vorlage, Baum entfernen, Begrünung, Neubau, Abriss und
   Gebäude ändern. UTCI, PT und Tₘᵣₜ; idealer heißer Tag und festes LES-Rechenprofil.
@@ -317,11 +318,15 @@ ebenfalls geprüft. Vor der Vorbereitung einer Simulation wird die ganze
 Maßnahmenliste gegen das aktive Profil geprüft. Versteckte oder manipulierte
 Browserfelder erlauben keine Abweichung von festgelegten Rechenwerten.
 
-Für neu über ein eingeschränktes Webprofil vorbereitete Fälle entsteht zusätzlich
+Jeder schreibende Weg der API ist an ein Recht gebunden; Wege ohne Recht sind gesperrt.
+Ausnahmen sind nur Anmeldung, lesende Auswertungen, Adminwege und die Kursleitung, die ihre
+Kurse selbst prüft. Eine Laufnotiz verlangt das Recht „Simulationen vorbereiten und starten“
+und zusätzlich Schreibzugriff auf den Lauf; wer einen Lauf nur sehen darf, schreibt keine Notiz.
+
+Für neu über ein Webprofil vorbereitete Fälle entsteht zusätzlich
 `<fall>_webprofil.json` im neuen Jobordner. Vor einem späteren Einzel- oder
 Batchstart prüft die API die eingefrorenen Einstellungen und Maßnahmen erneut.
-Altfälle ohne diesen Nachweis bleiben durch Admin oder im offenen Modus startbar;
-ein eingeschränktes Profil erlaubt ihren Start nicht ungeprüft. Bereits gestartete
+Altfälle ohne diesen Nachweis startet nur der Admin; kein Profil erlaubt ihren Start ungeprüft. Bereits gestartete
 Jobs und Batchskripte laufen mit ihren eingefrorenen Eingaben weiter. Eine
 Profiländerung stoppt oder verändert sie nicht.
 
@@ -476,7 +481,7 @@ Localhost, der alte LAN-Cookie und `X-KC-Zugang` sind im öffentlichen Modus kei
 alternativen Zugänge. Adminrechte über den vorhandenen Admin-Login bleiben erhalten.
 
 Zuordnungen vergeben die vorhandenen Profilrechte innerhalb der freigegebenen Projekte.
-Die zusätzliche Projektgrenze gilt auch bei einem vollständig offenen Unterrichtsprofil:
+Die zusätzliche Projektgrenze gilt auch bei einem Profil ohne Auswahlbeschränkung (etwa „offen“):
 Standorte, Szenarien, Fälle und Batches außerhalb der Projektliste sind weder über die Oberfläche noch
 über direkte API-Anfragen erreichbar. Der Admin behält projektübergreifenden Zugriff.
 Die bestehende Projektvererbung liefert das gemeinsame Basismodell; Varianten, Fälle

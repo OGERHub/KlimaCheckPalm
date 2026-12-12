@@ -277,7 +277,9 @@ class NutzerAPI(unittest.TestCase):
         self.assertEqual(self.req('GET','/api/lauf?fall=kostbarer_lauf',cookie=b)[0],200)
         self.assertEqual(self.req('POST','/api/lauf',{'fall':'kostbarer_lauf'},cookie=b)[0],403)
         with patch.object(self.h.sp,'palmrun_pruefen') as starten:
-            self.assertEqual(self.req('POST','/api/lauf',{'fall':'kostbarer_lauf'},cookie=a)[0],400)
+            status,_,antwort=self.req('POST','/api/lauf',{'fall':'kostbarer_lauf'},cookie=a)
+            self.assertEqual(status,403,antwort)  # vorbereiteter Altfall ohne Webprofil: Start nur durch Admin (1a)
+            self.assertEqual(antwort['message']['code'],'msg.teaching_profile.legacy_case_start_restricted')
             starten.assert_not_called()
         for kw in ({'cookie':a},{'admin':True}):
             self.assertEqual(self.req('DELETE','/api/fall?fall=kostbarer_lauf',**kw)[0],403)

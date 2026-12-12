@@ -160,8 +160,8 @@ Ausführlich: [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgab
 - Ein Rechenrechner mit Webserver (`web/starten.sh`); Browser im lokalen Netz mit
   Zugangsschlüssel ([docs/web/de/netzbetrieb.md](docs/web/de/netzbetrieb.md)).
 - Darstellung, Unterrichtsauswahl und Webrechte sind getrennt. JSON-Profile (`KC_PROFILE`) werden
-  über eine gesondert passwortgeschützte Adminseite gepflegt und an der API durchgesetzt; zunächst
-  gilt das kompatible offene Profil. Laufende Jobs und CLI-Werkzeuge bleiben unabhängig davon.
+  über eine gesondert passwortgeschützte Adminseite gepflegt und an der API durchgesetzt; jedes
+  Profil durchläuft dieselbe Prüfung, nur der Admin arbeitet ohne Profil. Laufende Jobs und CLI-Werkzeuge bleiben unabhängig davon.
   [Unterrichtsprofile](docs/web/de/unterrichtsprofile.md).
 - Optionaler öffentlicher Betrieb hinter dem vorhandenen HTTPS-Tunnel: `KC_PUBLIC_MODE=1`,
   Webserver nur auf `127.0.0.1`; individuelle Zugangstokens ordnen Personen oder Gruppen
