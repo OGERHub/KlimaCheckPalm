@@ -11,6 +11,10 @@ Geprüft am 12.12.: `web/tests/test_nutzervorlage.py` (19 Tests, nur synthetisch
 einem Klon mit nur Schritt 1. Orakel gegen die Entwicklungskopie der Zugangsdatei mit den Profilen der Umgebung 0.2
 (nur gelesen): 12 Zugänge, wirksame Rechte und übrige Felder überall gleich, eine Abweichung `palm_bearbeiten`.
 Offen: Betriebsumstellung nach [Auftrag](docs/auftrag-nutzerverwaltung.md).
+Offen, ohne Umsetzung: Betrieb und 0.2 teilen `KC_DATEN/gemeinsam/unterrichtsprofile.json`. Ist diese Datei ungültig
+(etwa durch ein Recht, das der Betriebscode nicht kennt), meldet `Profile.lesen` `msg.teaching_profile.file_invalid`;
+Zugänge in Modell 2 lesen die Profile bei jeder Anfrage, der Betrieb ist dann für alle Zugänge gesperrt. Schritt 1
+schreibt kein solches Recht in Vorlagen (`profile.NUR_AM_ZUGANG`, Test in `web/tests/test_nutzervorlage.py`).
 
 ## Nutzerverwaltung Schritt 1a: Profil „offen“ ohne Sonderbehandlung (12.12.2026, Arbeitsstand)
 
