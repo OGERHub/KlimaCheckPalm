@@ -39,6 +39,18 @@ und verweisen, sie wiederholen nicht.
   gilt besonders nach langen Sitzungen. Fragen nach dem Stand aus [STATE.md](STATE.md) und [DECISIONS.md](DECISIONS.md)
   beantworten; Teilberichte (z. B. `docs/homogenisierung.md`) nur mit ihrem Stand-Datum und gegen jüngere Festlegungen
   geprüft wiedergeben.
+- **Neue Probleme zuerst besprechen:** Taucht während einer Aufgabe ein neues, nicht beauftragtes Problem auf,
+  nichts verändern; Befund mit Beleg (Datei, Zeile, Ausgabe) und Vorschlag vorlegen und die Entscheidung des
+  Projektleiters abwarten.
+- **git-Schreibbefehle führt der Projektleiter aus:** `git add`, `commit`, `merge`, `rebase`, `reset`, `checkout`/`switch`
+  auf andere Stände, `stash`, `clean`, `push` und das Löschen von Zweigen führt der Projektleiter aus. Agenten geben
+  die Befehle fertig aus, mit genauer Dateiliste (nie `git add docs` oder `git add -A` im Ganzen) und dem Trailer als
+  eigene `-m`-Absätze. Lesende git-Befehle (`status`, `diff`, `log`, `show`) sind erlaubt.
+- **Tests selbst ausführen (Claude Code lokal):** Läuft der Agent mit Shell im Repository, führt er Tests, Prüfskripte
+  (`scripts/pruefe_dokumentation.py`, `scripts/literatur.py --write`, `web/hilfe_bauen.py`) und lesende Diagnosen
+  selbst aus, statt Befehle zum Abtippen zu übergeben. PALM-Läufe, Dienste, Warteschlangen und Daten unter `KC_DATEN`
+  nur auf ausdrücklichen Auftrag. Die git-Schreibbefehle zusätzlich technisch sperren (Claude Code: `/permissions`,
+  Ablehnungsregeln für `git add`, `git commit`, `git push` u. a.).
 - **Skripte statt Chat:** Wiederkehrende Aufrufe gehören als Skript oder Rezept ins Repository und in
   [docs/werkzeuge.md](docs/werkzeuge.md) (ein Test prüft, dass jedes Skript dort steht).
 - **Größere Eingriffe** (Umbau, Löschen, Umzug von Daten) vorher mit dem Projektleiter abstimmen; Umbauten in
@@ -55,6 +67,32 @@ und verweisen, sie wiederholen nicht.
 - **Fehlerarten trennen:** technischer Fehler, numerische Ungenauigkeit und empirische Modellabweichung getrennt
   behandeln. Ein falscher Zeitbezug oder eine fehlerhafte Bilanz sperrt die betroffene Rechnung; ein verfehlter
   Messgütewert begrenzt ihre Aussagekraft und stoppt keine unabhängige Entwicklung.
+
+## Auftrag, Ergebnis und Statusmeldungen
+
+- **Den beauftragten Funktionsumfang erfüllen:** Kernfunktionen nicht eigenmächtig durch
+  Vorschauen, Platzhalter, deaktivierte Übernahmen oder zusätzliche Freigabestufen ersetzen.
+  Eine notwendige Einschränkung sofort als Abweichung vom Auftrag benennen. Eine Vorstufe
+  ist ein Teilstand und darf nicht als Erfüllung des ursprünglichen Auftrags bezeichnet werden.
+- **Keine unbelegten Fertigmeldungen:** „Realisiert“, „vollständig umgesetzt“, „funktioniert“,
+  „stabil“ und „abnahmebereit“ nur mit Nachweis für den jeweils behaupteten Umfang verwenden.
+  Bei Nutzerfunktionen muss der beauftragte Ablauf in einer geeigneten Testumgebung tatsächlich
+  funktionieren, einschließlich wirksamer Änderungen, Speicherung und erneuter Nutzung.
+  Ein vorhandener Editor, eine grüne Komponentenprüfung oder ein Test mit Ersatzobjekten
+  allein belegt diesen vollständigen Ablauf nicht.
+- **Status und Nachweise trennen:** Angeben, was implementiert, was tatsächlich geprüft,
+  was bereitgestellt und was noch offen ist. Testergebnisse dem geprüften Quellstand zuordnen.
+  Nach weiteren Änderungen gelten frühere grüne Tests nicht als Nachweis des neuen Stands.
+  Tests nicht abschwächen oder umdeuten, um eine fehlende Zielfunktion als Erfolg darzustellen.
+- **Zeit und Budget am Ziel ausrichten:** Den entscheidenden Funktionsablauf früh prüfen.
+  Keine Folge zusätzlicher Vorbereitungsstufen abarbeiten, während die beauftragte Kernfunktion
+  unbenutzbar bleibt, ohne diese Abweichung und ihre Folgen ausdrücklich offenzulegen.
+  Bestehende Nutzer-, Eingabe- und Fortschrittsdaten erhalten; ihre Unversehrtheit nicht ohne
+  passenden Nachweis behaupten.
+- **Fehler sachlich berichten:** Keine Entschuldigungsfloskeln, Beschwichtigungen oder
+  Selbstrechtfertigungen. Den Fehler, die Abweichung vom Auftrag, den tatsächlichen Stand
+  und die noch fehlenden Nachweise konkret nennen. Ein gescheiterter oder unvollständiger
+  Arbeitsstand muss auch in STATE.md und einer angeforderten Übergabe so bezeichnet werden.
 
 ## Struktur und Daten
 
