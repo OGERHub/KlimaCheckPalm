@@ -130,12 +130,13 @@ async function testen(){
   const M=JSON.parse(execFileSync('python3',['-c','import json,sys;sys.path.insert(0,"core");from klimacheck_core import materialbestand as m;from klimacheck_core.standort import lade_katalog;print(json.dumps(m.oberflaechen(lade_katalog())))'],{cwd:path.join(__dirname,'../..'),encoding:'utf8'}));
   const optionen=[{value:'maßnahme',dataset:{i18nLabel:'ui.scenario.type_option.intervention'}}];
   const felder={sztyp:{value:'maßnahme',defaultValue:'maßnahme'},sztypen:{options:optionen},sztags:{value:'Eigener Tag, Versuch'}};
-  const c={besc:String,MWERTE:M,K:{materialien:[]},$:id=>felder[id],KCProfil:{aktuell:()=>({szenarioschutz:1})},
+  const c={besc:String,MWERTE:M,K:{materialien:[]},Z:null,$:id=>felder[id],KCProfil:{aktuell:()=>({szenarioschutz:1})},
    KCSprache:{sprache:()=> 'en',t:(k,p={})=>(en[k]||k).replace(/\{(\w+)\}/g,(m,n)=>p[n]??m)}};
   vm.createContext(c);
   vm.runInContext(abschnitt('function seitentext(','const gruppenTitel='),c);
   assert.equal(c.seitentext('unbekannt','Zeit {time}',{time:0}),'Zeit 0');
   vm.runInContext(abschnitt('function szenarioTypenAnzeigen()',"$('szneu').onclick="),c);
+  vm.runInContext(abschnitt('function materialEintrag(','function materialOptionen('),c);
   vm.runInContext(abschnitt('const materialname=','function erklaeren('),c);
   vm.runInContext(abschnitt('function farbe(','function divfarbe('),c);
   c.szenarioTypenAnzeigen();

@@ -883,10 +883,11 @@ class ProfilAPI(unittest.TestCase):
         self.assertIn("altvariante", self.sp.szenarien("hof"))
 
     def test_szenario_und_plan_meldungen_in_de_und_en(self):
+        # Projektordner zuerst: danach liegen Szenarien unter projekte/hof/varianten (speicher._varianten).
+        (self.r / "projekte" / "hof").mkdir(parents=True)
         self.sp.neues_szenario("hof", "variante")
         pfad = self.sp._sz_datei("hof", "variante")
         original = pfad.read_bytes()
-        (self.r / "projekte" / "hof").mkdir(parents=True)
         cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache="
         szenario = {"standort": "hof", "szenario": "variante"}
         for method, url, data, status, code, params, deutsch, englisch in (

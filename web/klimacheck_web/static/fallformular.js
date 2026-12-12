@@ -161,7 +161,7 @@ globalThis.KCFallformular=(()=>{
      const daten=ctx.paarFest?ctx.paar:Object.fromEntries(Object.entries(auswahl).map(([k,v])=>[k,v.value]));
      hinweis.textContent=await ctx.kartenAktion?.(id,daten)||U('ui.learning.continue_on_map','Auf der Karte weiterarbeiten; der Lernpfad bleibt geöffnet.');
     }catch(e){hinweis.textContent=e.message}finally{stand.aktionen[s.baustein]=hinweis.textContent;b.disabled=false}});
-    b.disabled=ctx.paarFest&&id==='vergleichen'&&!ctx.paar;b.id='ff-aktion-'+id;aktionen.append(lokalisieren(b,'ui.case_form.action.'+key,text))}
+    b.disabled=ctx.paarFest&&id==='vergleichen'&&!ctx.paar;b.id='ff-aktion-'+id;aktionen.append(lokalisieren(b,AKTIONSTEXTE[id],AKTIONEN[id]))}
    panel.append(aktionen,hinweis);
    if(hatBeleg(s))panel.append(el('strong',U('ui.learning.done_when','Weiter, wenn …')),beleg);
    const label=el('label',U('ui.learning.note','Meine Beobachtung / Begründung')+' '),notiz=el('textarea');notiz.rows=3;notiz.maxLength=4000;notiz.id='ff-lernnotiz';notiz.value=stand.notizen[s.baustein]||'';notiz.oninput=()=>{stand.notizen[s.baustein]=notiz.value};label.append(notiz);panel.append(label);

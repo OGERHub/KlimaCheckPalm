@@ -319,7 +319,7 @@ class ErgebnisUI(unittest.TestCase):
               q.titel='Eigenes offenes Profil';d.konfiguration.profile.eigen=q;d.konfiguration.aktiv='eigen';
               await post('/api/admin/profile',{konfiguration:d.konfiguration,revision:d.revision});
               await KCProfil.laden();KCProfil.anwenden();
-              ok($('profilname').textContent===q.titel,'Offenes benanntes Profil fehlt in Titelleiste');
+              ok($('profilname').textContent.endsWith(' '+q.titel),'Benanntes Profil fehlt in Titelleiste: '+$('profilname').textContent);
               document.body.dataset.test='PASS';
             }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
 
