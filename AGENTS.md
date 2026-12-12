@@ -51,6 +51,10 @@ und verweisen, sie wiederholen nicht.
   selbst aus, statt Befehle zum Abtippen zu übergeben. PALM-Läufe, Dienste, Warteschlangen und Daten unter `KC_DATEN`
   nur auf ausdrücklichen Auftrag. Die git-Schreibbefehle zusätzlich technisch sperren (Claude Code: `/permissions`,
   Ablehnungsregeln für `git add`, `git commit`, `git push` u. a.).
+- **Kommunikation:** Deutsch bevorzugt. Ergebnis und Befund zuerst, knapp. Zusammenhänge (warum, was hängt woran)
+  in ganzen Sätzen; Aufzählungen nur für gleichartige Einzelpunkte. Keine Formelzeichen, Kürzel oder Code-Auszüge,
+  wo ein Satz genügt. Eine Empfehlung nur, wenn sie aus dem Geprüften begründet ist; sonst die Optionen mit ihren
+  Folgen nennen und die Entscheidung offen lassen. Nicht als erledigt melden, was nicht geprüft ist.
 - **Skripte statt Chat:** Wiederkehrende Aufrufe gehören als Skript oder Rezept ins Repository und in
   [docs/werkzeuge.md](docs/werkzeuge.md) (ein Test prüft, dass jedes Skript dort steht).
 - **Größere Eingriffe** (Umbau, Löschen, Umzug von Daten) vorher mit dem Projektleiter abstimmen; Umbauten in
