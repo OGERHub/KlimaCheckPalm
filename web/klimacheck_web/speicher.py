@@ -602,9 +602,10 @@ class Speicher:
         self._sid(sid)
         return ["ist"] + sorted(p.stem for p in self._varianten(sid).glob("*.json") if p.stem != "ist")
 
-    def szenario(self, sid: str, name: str) -> dict:
+    def szenario(self, sid: str, name: str, kopf: dict | None = None) -> dict:
+        """``kopf``: bereits gelesener Paketkopf, damit ein Aufrufer bei einem Paketstand bleibt."""
         if name == "ist":
-            name_basis = self.standort(sid)[1].get("basis_szenario")
+            name_basis = (self.standort(sid)[1] if kopf is None else kopf).get("basis_szenario")
             if not name_basis:
                 return {"name": "ist", "basis": sid, "massnahmen": []}
             d = self._sz_datei(self.standort_von(sid), name_basis)
@@ -856,7 +857,7 @@ class Speicher:
         from klimacheck_core.dom_baum import verfuegbar as dom_verfuegbar
         from . import opendata, profile, vektorvorlagen
         s, kopf = self.standort(sid)
-        sz = self.szenario(sid, name)
+        sz = self.szenario(sid, name, kopf)
         festgelegt = np.zeros(s.form, dtype=bool) if sz['massnahmen'] else None
         a, bericht = anwenden(s, sz["massnahmen"], self.katalog, festgelegt=festgelegt)
         szenarien = self.szenarien(sid)
@@ -869,10 +870,10 @@ class Speicher:
         bestaetigt = {}
         if kopf.get('opendata_import'):
             for n in sichtbar:
-                status = self.kartierungsstatus(sid, sz if n == name else self.szenario(sid, n))
+                status = self.kartierungsstatus(sid, sz if n == name else self.szenario(sid, n, kopf))
                 if status:
                     bestaetigt[n] = status
-        hoehen = h_max([a, *(anwenden(s, self.szenario(sid, n)["massnahmen"], self.katalog)[0]
+        hoehen = h_max([a, *(anwenden(s, self.szenario(sid, n, kopf)["massnahmen"], self.katalog)[0]
                              for n in szenarien if n != name and (n != "ist" or basis in (None, "ist")))])
         paket_boden = (a.materialien or {}).get("boden") or {}
         bodenparameter = {}

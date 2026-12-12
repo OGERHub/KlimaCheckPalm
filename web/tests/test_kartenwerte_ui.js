@@ -201,6 +201,7 @@ assert.equal(K.eingabezelle(z,0,3,leser),null);
  vm.runInContext('let kontextSichtbar=false, kontextAnfrage=null, zug=null, poly=null, werkzeug, quellmaske=null, domModus=null;',karte);
  funktionen('function kontextSchliessen()','// ---------- Karte bearbeiten');
  funktionen("$('ansicht').onchange=",'function inMeter(');
+ funktionen('function materialEintrag(','function materialOptionen(');
  funktionen('function bodenwerkzeugAktualisieren(','function werkzeugWahl(');
  funktionen('function werkzeugWahl(w)',"document.querySelectorAll('#werkzeuge button').forEach(b=>");
  funktionen('function domKreisFormular(','function domKreisAnleitung()');
