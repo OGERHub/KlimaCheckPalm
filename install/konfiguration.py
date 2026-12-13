@@ -266,7 +266,9 @@ def dienst_inhalt():
              "ROLLE": rolle}
     if rolle == "gesamt":
         werte.update(WEB=literal(str(REPO / "web")),
-                     START=literal(str(REPO / "web/starten.sh").replace("$", "$$")))
+                     START=literal(str(REPO / "web/starten.sh").replace("$", "$$")),
+                     PRUEFUNG=literal(str(REPO / "scripts/betriebsstand_pruefen.py").replace("$", "$$")),
+                     REPO=literal(str(REPO).replace("$", "$$")))
     return re.sub(r"@(\w+)@", lambda m: werte[m[1]], vorlage)
 
 

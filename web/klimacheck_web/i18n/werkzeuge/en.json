@@ -68,6 +68,7 @@
   "purposes.validation/palm/legacy_standort.py": "Package the v0.8 legacy courtyard as a site.",
   "purposes.validation/palm/schulhof_synthetisch.py": "Build a static driver for a synthetic school courtyard.",
   "purposes.web/starten.sh": "Start the web interface for scenarios, simulations, batches and results. In Advanced mode, Tools opens this list with copyable commands and site recipes. The site notice is in the footer.",
+  "purposes.scripts/betriebsstand_pruefen.py": "Start lock for production: exits with status 1 and a message if a tracked file in the production worktree differs from the commit or the state cannot be checked. Untracked files do not count, and nothing is written to .git. Runs as ExecStartPre in klimacheck-web.service, so it also applies before watchdog restarts.",
   "purposes.scripts/netz_watchdog.py": "Check the local web server, tunnel, internet and public access separately and log load, RAM and PSI. Observation is the default, with explicitly limited service restarts when enabled. Sends no signals to PALM.",
   "purposes.scripts/dienste.sh": "Manage the website, Cloudflare and watchdogs. The shutdown order prevents automatic restarts and keeps PALM running. Also recognises this repository's earlier standalone web process.",
   "purposes.scripts/laptop_schlafen.sh": "Put the local compute laptop to sleep for transport.",

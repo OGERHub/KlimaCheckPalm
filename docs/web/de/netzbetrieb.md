@@ -243,6 +243,13 @@ die vorhandene `~/.config/klimacheck/umgebung.sh`; kein neues Anmeldeverfahren.
 seine PALM-/Batchkinder beendet. Vor dem erstmaligen Start muss der bisherige
 einzelne Webprozess auf Port 8008 gezielt beendet werden, sonst ist der Port belegt.
 
+**Startsperre (seit 13.12.2026).** Vor jedem Start, auch vor einem Neustart durch den
+Watchdog, prüft `scripts/betriebsstand_pruefen.py` den Betriebs-Worktree. Weicht eine
+verfolgte Datei vom Commit ab, startet der Dienst nicht; das Journal nennt die Dateien
+(`journalctl --user -u klimacheck-web`). Ungetrackte Dateien zählen nicht. Abhilfe:
+Änderungen sichern (`git diff > Datei`), zurücksetzen, Dienst starten. Ein laufender
+Dienst wird nicht angehalten; die Sperre greift beim nächsten Start.
+
 Nach der Einrichtung steuern:
 
 ```bash

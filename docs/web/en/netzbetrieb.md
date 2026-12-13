@@ -1,6 +1,6 @@
 # KlimaCheck on a local network: server and browser on separate computers
 
-<!-- source-sha256: 9ff1da009a00ce0dae6557515e1dd42deaaec9a45b843b06cbdd6e3d6652fba3 -->
+<!-- source-sha256: 30c89471220948f0658a593d41b872229bdfa4da0b668e66664e6ea63398ea1c -->
 
 KlimaCheck 0.2.0 supports access over a local network. The web server and PALM
 can run on one host or on separate hosts. See the [user manual](anleitung.md).
@@ -248,6 +248,14 @@ the existing `~/.config/klimacheck/umgebung.sh`, with the same sign-in process.
 `KillMode=process` lets PALM and batch child processes continue during a web
 server restart. Before the first start, stop the specific old web process on
 port 8008 to free the port.
+
+**Start lock (since 13 December 2026).** Before every start, including a restart
+by the watchdog, `scripts/betriebsstand_pruefen.py` checks the production
+worktree. If a tracked file differs from the commit, the service does not start
+and the journal lists the files (`journalctl --user -u klimacheck-web`). Untracked
+files do not count. To resolve it, save the changes (`git diff > file`), reset
+them and start the service. A running service is not stopped; the lock applies
+at the next start.
 
 After setup, use these commands to manage the services:
 
