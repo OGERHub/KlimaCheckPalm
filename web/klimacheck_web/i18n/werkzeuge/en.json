@@ -231,6 +231,7 @@
   "purposes.install/ssh_vertrauen.py": "Optional SSH trust: SHA-256 verification of public host keys, dedicated client profiles and explicitly initiated authentication test (module).",
   "references.Netzeinrichtung": "Network setup",
   "purposes.web/klimacheck_web/materialeditor.py": "Revisions and previews of shared materials and explicit scenario assignment (module).",
+  "purposes.scripts/palm_liebig_neuaufbau.py": "Rebuild PALM Liebig (decisions of 13.12.2026): new baseline from the PALM baseline and ist_sym_v1, existing trees from the correction table, hedges as hecke_neu (Pocock et al. 2010) via hecken_lad for this project only, flower bed in the trunk cells of fid 71/75, variants liebig_2027/liebig_2047 from r_1/r_2, static driver, package check, MANIFEST, change sketch (SVG maps a–e, change table CSV/Markdown); without options only a dry run with deletion list; --ausfuehren only with its SHA-256, backs up first as tar with SHA-256 per file under <KC_DATEN>/.sicherung/ (no automatic deletion).",
   "purposes.scripts/palm_liebig_zusammenfuehren.py": "Import current standalone Liebig plans as verified intervention scenarios into the existing baseline project; preserve its package, edits and history.",
   "references.Zusammenführung": "Scenario consolidation",
   "purposes.web/klimacheck_web/sicherungen.py": "Create backups with personal data in sicherungen/ next to the file (<UTC>-<occasion>/ with SHA256SUMS), delete them after 30 days (clean-up run), collect older copies (module, standard library only).",
