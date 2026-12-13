@@ -133,7 +133,7 @@ async function browser(){
   await page.getByRole('button',{name:'Änderungen und PALM-Werte prüfen',exact:true}).click();
   assert((await page.locator('#materialeditor').innerText()).includes('0.8 → 1.2'));
   await page.getByRole('button',{name:'Nutzerfassung speichern',exact:true}).click();
-  await page.getByText('Nutzerfassung gespeichert. Für eine Modelländerung die Fassung ausdrücklich zuweisen.',{exact:true}).waitFor();
+  await page.getByText(katalog['ui.material_editor.saved']+' '+katalog['ui.material_editor.material_ready'],{exact:true}).waitFor();
   const speichern=await page.evaluate(()=>aktionen.find(a=>a[0]==='/api/materialien')[1]);
   assert.equal(speichern.eintrag.eigenschaften.waermeleitfaehigkeit.wert,1.2);
   assert.equal(speichern.begruendung,'Künstlicher Bediennachweis');
@@ -151,7 +151,12 @@ async function browser(){
   assert.equal(await page.getByRole('button',{name:'Nutzerfassung speichern',exact:true}).isDisabled(),true);
   assert.deepEqual(fehler,[]);
   console.log('Materialeditor: Dialog, Werteübergabe, Speicherung, Gebäude und Leseschutz geprüft');
- }finally{await b.close()}
+ }finally{await schliessen(b)}
+}
+// Debian-Playwright 1.38 wirft beim Aufräumen des Profilordners „rimraf: callback function required“ (nach dem Test).
+async function schliessen(b){
+ const weg=e=>{if(!/rimraf: callback function required/.test(String(e?.message)))throw e};
+ process.on('uncaughtException',weg);try{await Promise.race([b.close(),new Promise(r=>setTimeout(r,5000))])}catch(e){weg(e)}
 }
 console.log('Materialeditor: Zahlenübergabe und Änderungsvergleich geprüft');
 dom().catch(e=>{console.error(e);process.exitCode=1});

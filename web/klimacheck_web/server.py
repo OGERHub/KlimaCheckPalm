@@ -2372,19 +2372,27 @@ def materialien_liste(request: Request, standort: str | None = None, szenario: s
         editor = materialeditor.Materialeditor(sp.k.daten)
         return dict(eintraege=editor.liste(sp, standort, szenario, komponente), komponente=komponente,
                     schreiben=materialien_schreibbar(request, standort, szenario),
-                    felder=mp.FELDER, bodentiefen=mp.bodentiefen())
+                    felder=mp.FELDER, bodentiefen=mp.bodentiefen(),
+                    unterbau_belag=sp.katalog['unterbau_belag'])   # Vorbelegung des Bodentyps bei Belägen
     return _fehler(lesen)
 
 
 @app.get('/api/materialien/belaege')
 def materialien_belaege(standort: str, szenario: str):
-    """Eigene Oberflächen für Maßnahmen → Belag; leer, wenn der Zugang sie hier nicht zuweisen darf."""
+    """Eigene Oberflächen für Maßnahmen → Belag, auch nicht zuweisbare mit Befund. Fehlt dem Zugang eine
+    Voraussetzung, nennt ``voraussetzung`` sie (DECISIONS 13.12.: nichts still ausblenden)."""
     p = profile.AKTUELL.get()
-    if (szenario == 'ist' or not profile.hat(p, 'szenarien_bearbeiten') or not profile.bibliothek_erlaubt(p)
-            or not profile.auswahl(p, 'projekte', standort) or not profile.szenario_erlaubt(standort, szenario, True)
-            or not any(profile.auswahl(p, 'werkzeuge', w) for w in ('belag', 'abriss'))):
-        return []
-    return _fehler(lambda: materialeditor.Materialeditor(sp.k.daten).nutzerbelaege(sp, standort, szenario))
+    for grund, erfuellt in (
+            ('ist', lambda: szenario != 'ist'),
+            ('projekt', lambda: profile.auswahl(p, 'projekte', standort)),
+            ('szenario', lambda: profile.szenario_erlaubt(standort, szenario, True)),
+            ('recht_szenarien', lambda: profile.hat(p, 'szenarien_bearbeiten')),
+            ('werkzeug', lambda: any(profile.auswahl(p, 'werkzeuge', w) for w in ('belag', 'abriss'))),
+            ('recht_materialien', lambda: profile.bibliothek_erlaubt(p))):
+        if not erfuellt():
+            return dict(eintraege=[], voraussetzung=grund)
+    return _fehler(lambda: dict(eintraege=materialeditor.Materialeditor(sp.k.daten).nutzerbelaege(sp, standort, szenario),
+                                voraussetzung=None))
 
 
 @app.get('/api/materialien/eintrag')

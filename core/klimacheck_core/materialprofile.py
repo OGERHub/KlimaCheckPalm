@@ -157,7 +157,14 @@ def einfrieren(ident, bestand):
     return dict(inhalt, sha256=sha256(inhalt))
 
 
-def paketdefinition(snapshot, _gesehen=None):
+def hydraulisch_vollstaendig(r):
+    """Bodenstoff mit allen van-Genuchten- und Wassergehaltswerten (PALM soil_pars)."""
+    e = r.get('eigenschaften', {})
+    return all(e.get(FELDER[k][0], {}).get('wert') is not None for k in HYDRAULIK)
+
+
+def paketdefinition(snapshot, _gesehen=None, *, _soil_type=None):
+    """``_soil_type``: Bodentyp des Belags, wenn ein Bodenprofil als dessen Referenz aufgelöst wird."""
     inhalt = {k: snapshot[k] for k in ('wurzel', 'eintraege')}
     if snapshot.get('sha256') != sha256(inhalt):
         raise ValueError('hash:snapshot')
@@ -225,19 +232,28 @@ def paketdefinition(snapshot, _gesehen=None):
                 if f'palm:{tabelle}:{v}' not in mb.eintraege():
                     raise ValueError('range:'+k)
                 aus[k] = v
-        if art+'_type' not in aus:
+        # Ein Bodenprofil liefert nur Schichten und Bodentyp; einen Oberflächentyp liest der Treiber nicht
+        # (palm_treiber: boden_profil_code). DECISIONS 13.12.
+        if art+'_type' not in aus and typ != 'bodenprofil':
             raise ValueError('missing:'+art+'_type')
         if art != 'water' and 'soil_type' not in aus:
-            raise ValueError('missing:soil_type')
+            if _soil_type is None:
+                raise ValueError('missing:soil_type')
+            aus['soil_type'] = _soil_type
     lagen = r.get('schichten')
     referenzen = r.get('referenzen', {})
     if not lagen and referenzen.get('aufbau'):
         lagen = alle[referenzen['aufbau']].get('schichten')
-    if not lagen and typ == 'bodenprofil' and tab == 'soil_pars':
+    # Annahme (DECISIONS 13.12.): Ein einzelner Bodenstoff mit vollständiger Hydraulik gilt als gleichförmige Säule
+    # über die PALM-Bodenschichten, wie bisher die PALM-Bodenarten (soil_pars).
+    if not lagen and typ == 'bodenprofil' and not (tab == 'soil_pars' or hydraulisch_vollstaendig(r)):
+        raise ValueError('missing:hydraulics')
+    if not lagen and typ == 'bodenprofil':
         lagen = [dict(oben_m=o, dicke_m=d, material_ref=r['id']) for o, d in bodentiefen()]
     if not lagen and not gebaeude and art != 'water' and referenzen.get('bodenprofil'):
         bereich_boden, boden = paketdefinition(dict(wurzel=referenzen['bodenprofil'], eintraege=alle,
-                                       sha256=sha256(dict(wurzel=referenzen['bodenprofil'], eintraege=alle))), gesehen)
+                                       sha256=sha256(dict(wurzel=referenzen['bodenprofil'], eintraege=alle))), gesehen,
+                                       _soil_type=aus['soil_type'])
         if bereich_boden != 'boden' or boden['bibliothek']['editor_typ'] != 'bodenprofil':
             raise ValueError('kind:soil_profile')
         aus['schichten'] = deepcopy(boden['schichten'])

@@ -342,7 +342,8 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
   <div id="belagkartefelder" class="werkzeugfeld" data-fuer="rechteck abriss bodenprofil">
    <div class="row belagfelder">
     <div data-fuer="rechteck abriss"><label for="material" data-i18n="ui.map.surface_material">Belag</label> <button class="ibtn" type="button" data-erkl="material" title="Was bedeutet dieser Belag? Werte aus PALM mit Vergleich" data-i18n-title="ui.page.t_was_bedeutet_dieser_belag_werte">i</button>
-     <select id="material" title="Belag aus dem Materialkatalog; beim Abriss der neue Boden" data-i18n-title="ui.page.material_title"></select></div>
+     <select id="material" title="Belag aus dem Materialkatalog; beim Abriss der neue Boden" data-i18n-title="ui.page.material_title"></select>
+     <p id="eigenehinweis" class="hint" role="status" hidden></p></div>
     <div><label for="bodenprofil" data-i18n="ui.map.soil_profile">PALM-Bodenprofil darunter</label>
      <select id="bodenprofil"></select></div>
    </div>
@@ -738,7 +739,7 @@ function erweitertSetzen(an){an=KCProfil.darstellung(an);$('erweitert').checked=
 $('erweitert').onchange=()=>{erweitertSetzen($('erweitert').checked);befehleLaden();if($('efall').value)ergebnisseLaden(false)};
 
 function materialEintrag(name){
- if(name?.startsWith('bibliothek:')){const m=eigeneBelaege().find(e=>'bibliothek:'+e.id===name);
+ if(name?.startsWith('bibliothek:')){const m=eigeneBelaege().find(e=>'bibliothek:'+e.id===name&&e.zuweisbar);
   return m?{...m,kennung:name,wasser:m.art==='water',referenz:{id:m.id,revision:m.revision}}:null}
  if(name?.startsWith('paket:')){const m=Z?.paket_materialien?.[name.slice(6)];return m?{...m,kennung:name,wasser:m.art==='water'}:null}
  if(name&&!name.startsWith('katalog:')){
@@ -748,23 +749,42 @@ function materialEintrag(name){
  const m=K?.materialien.find(m=>m.name===name||'katalog:'+m.code===name);
  return m?{...m,kennung:'katalog:'+m.code}:null;
 }
-// Eigene Oberflächen aus dem Materialeditor, je Standort und Szenario vom Server (leer ohne Recht)
+// Eigene Oberflächen aus dem Materialeditor, je Standort und Szenario vom Server, auch nicht zuweisbare mit Befund;
+// fehlt dem Zugang eine Voraussetzung, nennt der Server sie (DECISIONS 13.12.: nichts still ausblenden)
 let EIGENE=null;
-function eigeneBelaege(){return EIGENE&&EIGENE.standort===Z?.standort&&EIGENE.szenario===Z?.szenario?EIGENE.eintraege:[]}
+function eigeneAktuell(){return EIGENE&&EIGENE.standort===Z?.standort&&EIGENE.szenario===Z?.szenario?EIGENE:null}
+function eigeneBelaege(){return eigeneAktuell()?.eintraege||[]}
 async function eigeneBelaegeLaden(){
- if(!Z?.szenario_bearbeitbar){EIGENE=null;return}
- const {standort,szenario}=Z,laden={standort,szenario,eintraege:eigeneBelaege()};EIGENE=laden;   // bisherige bis zur Antwort
- try{laden.eintraege=await api('/api/materialien/belaege?'+new URLSearchParams({standort,szenario}))}
+ if(!Z)return;
+ const {standort,szenario}=Z,laden={standort,szenario,eintraege:eigeneBelaege(),voraussetzung:null};EIGENE=laden;
+ if(!Z.szenario_bearbeitbar){laden.eintraege=[];laden.voraussetzung=szenario==='ist'?'ist':'szenario'}
+ else try{const a=await api('/api/materialien/belaege?'+new URLSearchParams({standort,szenario}));
+  laden.eintraege=a.eintraege;laden.voraussetzung=a.voraussetzung}
  catch(e){if(EIGENE===laden)EIGENE=null;meldung(e.message,1)}
  if(EIGENE!==laden)return;
  materialAuswahl();KCProfil.anwenden();bodenwerkzeugAktualisieren(quellmaske?$('quellmodus').value:werkzeug);
 }
+function eigenerGrund(m){return (m.befunde||[]).map(b=>globalThis.KCMaterialeditor?.befundText(b)??b).join('; ')}
+function eigeneHinweisZeigen(){
+ const h=$('eigenehinweis');if(!h)return;const e=eigeneAktuell();
+ const gesperrt=eigeneBelaege().filter(m=>!m.zuweisbar).length;
+ h.textContent=e?.voraussetzung?belagSprache('user_unavailable.'+e.voraussetzung,EIGENE_VORAUSSETZUNG[e.voraussetzung]||e.voraussetzung):
+  gesperrt?belagSprache('user_incomplete','Ausgegraute eigene Materialien sind noch nicht verwendbar; Grund am Eintrag. Beheben über „Materialien, Profile und Gebäude“.'):'';
+ h.hidden=!h.textContent;h.dataset.voraussetzung=e?.voraussetzung||'';
+}
+const EIGENE_VORAUSSETZUNG={ist:'Eigene Materialien: im Ist-Zustand nicht zuweisbar. Zuerst ein eigenes Szenario anlegen oder öffnen.',
+ projekt:'Eigene Materialien: Dieses Projekt ist für den Zugang nicht freigegeben.',
+ szenario:'Eigene Materialien: Dieses Szenario ist für den Zugang nicht bearbeitbar.',
+ recht_szenarien:'Eigene Materialien: Dem Zugang fehlt das Recht, Szenarien zu bearbeiten.',
+ werkzeug:'Eigene Materialien: Die Werkzeuge Belag und Abriss sind im Profil nicht freigegeben.',
+ recht_materialien:'Eigene Materialien: Dem Zugang fehlt das Recht, eigene Materialien zu bearbeiten; die Materialauswahl des Profils ist eingeschränkt.'};
 function materialOptionen(){
  const modell=Z?.paket_materialien||{};
  return [
   ...(K?.materialien||[]).filter(m=>!Object.hasOwn(modell,m.code)).map(m=>({wert:'katalog:'+m.code,name:m.bezeichnung??m.name,profil:m.name,gruppe:'system_selection'})),
   ...Object.entries(modell).map(([code,m])=>({wert:'paket:'+code,name:m.name,profil:'paket:'+code,gruppe:'model_selection'})),
-  ...eigeneBelaege().map(m=>({wert:'bibliothek:'+m.id,name:m.name,gruppe:'user_selection',bibliothek:true}))
+  ...eigeneBelaege().map(m=>({wert:'bibliothek:'+m.id,gruppe:'user_selection',bibliothek:true,gesperrt:!m.zuweisbar,
+   name:m.zuweisbar?m.name:m.name+' – '+eigenerGrund(m),grund:m.zuweisbar?'':eigenerGrund(m)}))
  ];
 }
 function materialAuswahl(){
@@ -775,8 +795,10 @@ function materialAuswahl(){
  for(const m of materialOptionen()){
   if(gruppe?.dataset.quelle!==m.gruppe){gruppe=document.createElement('optgroup');gruppe.dataset.quelle=m.gruppe;
    gruppe.label=belagSprache(m.gruppe,deutsch[m.gruppe]);feld.append(gruppe)}
-  const o=new Option(m.name,m.wert);if(m.bibliothek)o.dataset.bibliothek='1';else o.dataset.profilMaterial=m.profil;gruppe.append(o);
+  const o=new Option(m.name,m.wert);if(m.bibliothek)o.dataset.bibliothek='1';else o.dataset.profilMaterial=m.profil;
+  if(m.gesperrt){o.disabled=true;o.title=m.grund}gruppe.append(o);
  }
+ eigeneHinweisZeigen();
  feld.dataset.standort=Z?.standort||'';
  feld.value=vorher||'katalog:3';if(!feld.value)feld.selectedIndex=0;
 }

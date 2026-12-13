@@ -9,11 +9,21 @@ Stand (`GET /api/materialien/belaege`, `Materialeditor.nutzerbelaege`). Die Wahl
 `POST /api/massnahme`; die Anfrageprüfung lässt sie mit `materialien_bearbeiten` trotz Materialauswahl zu
 (`profile.bibliothek_erlaubt`), Katalogmaterialien bleiben eingeschränkt. Nach Speichern oder Rücksetzen im
 Materialeditor lädt die Liste neu.
-Geprüft am 13.12. (künstliche Daten): `test_materialeditor.py` (zwei neue Tests), `test_belag_eigene_ui.js` (neu),
-Ergänzung in `test_materialeditor_ui.js`; Gesamtsuite grün (web 458, core 257, site 146, install 47, Validierung,
-13 JS-Tests). „Eigene Materialien“ zeigt alle Nutzerfassungen der gemeinsamen Bibliothek, nicht nur die des
-Zugangs (Eigentum folgt mit Schritt 7 der Nutzerverwaltung).
-Offen: Browserprüfung, Übernahme in den Betrieb.
+Browserabnahme 12./13.12. auf 8012 nicht bestanden: Ein neuer Belag mit Gründachsubstrat als Bodenprofil fehlte ohne
+Hinweis. Ursachen: Die Prüfung verlangte vom Bodenprofil einen eigenen Vegetationstyp (31 von 37 Profilen unbrauchbar,
+auch für „Diese Fassung zuweisen“), und die Liste ging nicht zuweisbare Einträge still über. Korrektur (DECISIONS
+13.12.): Bodenprofil liefert nur Schichten, einzelner Bodenstoff mit vollständiger Hydraulik als gleichförmige
+Säule (Annahme); nichts wird still ausgeblendet (ausgegraut mit Grund, Voraussetzungen genannt, „Im Modell
+verwendbar“ im Editor); PALM-Bodentyp bei Belägen mit 2 vorbelegt.
+Geprüft am 13.12. (künstliche Daten, ohne `KC_*`): Ende-zu-Ende im Headless-Chrome
+(`test_belag_nutzerweg_browser.py`: anmelden, Szenario, Belag mit zufällig gewähltem angebotenem Bodenprofil neu
+anlegen, Werkzeug Belag, zuweisen; unvollständiger Belag ausgegraut mit Grund), Gesamtsuite grün (web 467, core 258,
+site 146, install 47, Validierung 49, 13 JS-Tests, Materialeditor `--browser`). „Eigene Materialien“ zeigt alle
+Nutzerfassungen der gemeinsamen Bibliothek, nicht nur die des Zugangs (Eigentum folgt mit Schritt 7 der
+Nutzerverwaltung).
+Offen: Browserabnahme durch den Projektleiter, dann Übernahme nach `main`; Testspuren im Betrieb mit
+`scripts/betrieb_testspuren_entfernen.py` entfernen; Bedienung (Baum, Suche) als eigener Auftrag im Materialstrang.
+8012 (0.2) schreibt in die Zugangsdatei des Betriebs (`~/.config/klimacheck/benutzer_profile.json`); offen.
 
 ## Materialbearbeitung für Nutzer freigeben (11.12.2026)
 

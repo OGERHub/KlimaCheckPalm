@@ -229,16 +229,21 @@ class Editor(unittest.TestCase):
         d2 = self.editor.speichern(r, d['revision'], 'Zweite Fassung', self.sp)
         kopie = dict(copy.deepcopy(r), id='entwurf', name='Künstlicher eigener Belag')
         d3 = self.editor.speichern(kopie, None, 'Eigene Kopie', self.sp)
-        self.editor.speichern(dict(name='Unvollständig', editor_typ='oberflaeche', kategorie='aufbau',
-                                   eigenschaften={}), None, 'Nicht zuweisbar', self.sp)
+        d4 = self.editor.speichern(dict(name='Unvollständig', editor_typ='oberflaeche', kategorie='aufbau',
+                                        eigenschaften={}), None, 'Nicht zuweisbar', self.sp)
         liste = self.editor.nutzerbelaege(self.sp, 'hof', 'plan')
-        self.assertEqual(sorted((e['id'], e['revision']) for e in liste),
+        self.assertEqual(sorted((e['id'], e['revision']) for e in liste if e['zuweisbar']),
                          sorted([('katalog:4', d2['revision']), (d3['id'], d3['revision'])]))
+        # Nicht zuweisbar: steht mit Befund in der Liste, nicht still ausgeblendet (DECISIONS 13.12.)
+        unvollstaendig = next(e for e in liste if e['id'] == d4['id'])
+        self.assertEqual((unvollstaendig['zuweisbar'], unvollstaendig['befunde'], unvollstaendig['definition']),
+                         (False, ['missing:art'], None))
+        self.assertEqual(liste[-1]['id'], d4['id'])                     # zuweisbare zuerst
         eintrag = next(e for e in liste if e['id'] == 'katalog:4')
         self.assertEqual(eintrag['definition']['albedo'], 0.2)
         self.assertEqual(eintrag['art'], 'pavement')
         self.editor.zuruecksetzen('katalog:4', d2['revision'], 'Rücknahme', self.sp)
-        self.assertEqual([e['id'] for e in self.editor.nutzerbelaege(self.sp, 'hof', 'plan')], [d3['id']])
+        self.assertEqual([e['id'] for e in self.editor.nutzerbelaege(self.sp, 'hof', 'plan')], [d3['id'], d4['id']])
 
     def test_gleiche_namen_unterschiedliche_ids_und_kopie(self):
         d=self.speichern();r=copy.deepcopy(d['stand']['eintraege'][d['id']]);r['id']='entwurf'
@@ -329,11 +334,13 @@ class EditorAPI(unittest.TestCase):
                               dict(eintrag=r, standort='hof', szenario='plan', begruendung='Eigene Fassung'))
         self.assertEqual(code, 200, d)
         url = '/api/materialien/belaege?standort=hof&szenario=plan'
-        code, _, liste = self.api('GET', url)
-        self.assertEqual(code, 200, liste)
-        self.assertEqual([(e['id'], e['revision']) for e in liste], [(d['id'], d['revision'])])
+        code, _, antwort = self.api('GET', url)
+        self.assertEqual(code, 200, antwort)
+        liste = antwort['eintraege']
+        self.assertEqual([(e['id'], e['revision'], e['zuweisbar']) for e in liste], [(d['id'], d['revision'], True)])
         self.assertEqual(liste[0]['definition']['albedo'], .13)
-        self.assertEqual(self.api('GET', '/api/materialien/belaege?standort=hof&szenario=ist')[2], [])
+        self.assertEqual(self.api('GET', '/api/materialien/belaege?standort=hof&szenario=ist')[2],
+                         dict(eintraege=[], voraussetzung='ist'))
         flaeche = [1010, 2000, 1012, 2002]
         zuweisung = dict(standort='hof', szenario='plan', massnahme=dict(typ='belag', rechteck=flaeche),
                          materialauswahl={'material': dict(id=d['id'], revision=d['revision'])})
@@ -343,8 +350,123 @@ class EditorAPI(unittest.TestCase):
         self.assertEqual(self.api('POST', '/api/massnahme', katalog)[0], 403)   # Auswahl schränkt Katalog weiter ein
         p['rechte'].remove('materialien_bearbeiten')
         profile.Profile(self.pfad).speichern(self.d)
-        self.assertEqual(self.api('GET', url)[2], [])
+        self.assertEqual(self.api('GET', url)[2], dict(eintraege=[], voraussetzung='recht_materialien'))
         self.assertEqual(self.api('POST', '/api/massnahme', zuweisung)[0], 403)
+
+    # ---- Abnahme Nutzerweg (13.12.): Neuanlage im Editor wie die Oberfläche, erst dann Belagliste und Zuweisung ----
+    def nutzerweg_vorbereiten(self, rechte_weg=(), werkzeuge=None):
+        from klimacheck_web import profile
+        self.assertEqual(self.api('POST', '/api/szenario', dict(standort='hof', name='plan', kopie_von='ist'))[0], 200)
+        p = self.d['profile']['unterricht']
+        self.d['aktiv'] = 'unterricht'
+        p['rechte'] = sorted((set(p['rechte']) | {'materialien_bearbeiten'}) - set(rechte_weg))
+        if werkzeuge is not None:
+            p['unterricht']['werkzeuge'] = werkzeuge
+        self.assertIsNotNone(p['unterricht']['materialien'])            # eingeschränkte Materialauswahl wie im Betrieb
+        profile.Profile(self.pfad).speichern(self.d)
+        code, _, info = self.api('GET', '/api/materialien?standort=hof&szenario=plan')
+        self.assertEqual(code, 200, info)
+        return info
+
+    @staticmethod
+    def wie_oberflaeche(name, info, art='pavement', **zuordnungen):
+        """Entwurf wie der Knopf „Neu“ und sammeln() in materialeditor.js; soil_type wie dort vorbelegt."""
+        z = dict(art=art, **zuordnungen)
+        if art in ('pavement', 'vegetation') and 'soil_type' not in z:
+            z['soil_type'] = info['unterbau_belag']['soil_type']
+        bodenprofil = z.pop('bodenprofil', None)
+        r = dict(id='entwurf', name=name, editor_typ='oberflaeche', kategorie='aufbau', quellparameter={}, belege=[],
+                 schichten=[], zuordnungen={k: v for k, v in z.items() if v is not None},
+                 eigenschaften={'albedo': dict(wert=.5, einheit='1', status='eigene_Angabe',
+                                               literaturpruefung='in_diesem_Arbeitsschritt_nicht_unabhaengig_geprueft',
+                                               belege=[dict(quelle='Künstlicher Prüfwert', zeile=1)])})
+        if bodenprofil:
+            r['referenzen'] = {'bodenprofil': bodenprofil}
+        return r
+
+    def anlegen(self, eintrag):
+        q = dict(eintrag=eintrag, standort='hof', szenario='plan', begruendung='Nutzerweg im Test')
+        code, _, vorschau = self.api('POST', '/api/materialien/vorschau', q)
+        self.assertEqual(code, 200, vorschau)
+        code, _, d = self.api('POST', '/api/materialien', q)
+        self.assertEqual(code, 200, d)
+        self.assertEqual(d['vorschau']['zuweisbar'], vorschau['vorschau']['zuweisbar'])
+        return d
+
+    def belagliste(self, szenario='plan'):
+        code, _, antwort = self.api('GET', f'/api/materialien/belaege?standort=hof&szenario={szenario}')
+        self.assertEqual(code, 200, antwort)
+        return antwort
+
+    def test_nutzerweg_neuer_belag_mit_jedem_angebotenen_bodenprofil(self):
+        info = self.nutzerweg_vorbereiten()
+        self.assertEqual(info['unterbau_belag']['soil_type'], 2)        # Katalogannahme, im Editor vorbelegt
+        profile_ = [e for e in info['eintraege'] if e['typ'] == 'bodenprofil']
+        verwendbar = [e for e in profile_ if e['als_bodenprofil'] is None]
+        # Einzelne Bodenstoffe mit vollständiger Hydraulik sind als gleichförmiges Profil verwendbar, auch Gründachsubstrate.
+        self.assertIn('palm:gruensubstrat:2', [e['id'] for e in verwendbar])
+        self.assertIn('palm:soil_pars:1', [e['id'] for e in verwendbar])
+        for e in verwendbar:
+            r = self.wie_oberflaeche('Pflaster auf '+e['name'], info, pavement_type=2, bodenprofil=e['id'])
+            code, _, v = self.api('POST', '/api/materialien/vorschau', dict(eintrag=r, standort='hof', szenario='plan'))
+            self.assertEqual(code, 200, v)
+            self.assertEqual((e['id'], v['vorschau']['befunde']), (e['id'], []))
+            self.assertEqual(len(v['vorschau']['definition']['schichten']), 8)
+        # Nicht verwendbare werden angeboten, aber mit Grund (nichts still ausgeblendet).
+        rest = [e for e in profile_ if e['als_bodenprofil'] is not None]
+        self.assertTrue(rest)
+        # Stoffe ohne Hydraulik; PALM-Gründachsubstrat 7 hat vg_alpha = 0 (urban_surface_mod.f90) und bleibt unbrauchbar.
+        self.assertEqual({e['als_bodenprofil'] for e in rest}, {'missing:hydraulics', 'positive:alpha_vangenuchten'})
+        self.assertEqual([e['id'] for e in rest if e['als_bodenprofil'] == 'positive:alpha_vangenuchten'],
+                         ['palm:gruensubstrat:7'])
+        rest = [e for e in rest if e['als_bodenprofil'] == 'missing:hydraulics']
+        r = self.wie_oberflaeche('Pflaster auf Stoff', info, pavement_type=2, bodenprofil=rest[0]['id'])
+        v = self.api('POST', '/api/materialien/vorschau', dict(eintrag=r, standort='hof', szenario='plan'))[2]['vorschau']
+        self.assertEqual((v['zuweisbar'], v['befunde']), (False, ['missing:hydraulics']))
+        # Der Fall der Browserabnahme: Pflaster, Typ 2, Gründachsubstrat 2, soil_type vorbelegt.
+        d = self.anlegen(self.wie_oberflaeche('TEST Pflaster', info, pavement_type=2, bodenprofil='palm:gruensubstrat:2'))
+        self.assertTrue(d['vorschau']['zuweisbar'], d['vorschau'])
+        liste = self.belagliste()
+        self.assertIsNone(liste['voraussetzung'])
+        eintrag = next(e for e in liste['eintraege'] if e['id'] == d['id'])
+        self.assertEqual((eintrag['zuweisbar'], eintrag['befunde'], eintrag['revision']), (True, [], d['revision']))
+        zuweisung = dict(standort='hof', szenario='plan', massnahme=dict(typ='belag', rechteck=[1010, 2000, 1012, 2002]),
+                         materialauswahl={'material': dict(id=d['id'], revision=d['revision'])})
+        code, _, z = self.api('POST', '/api/massnahme', zuweisung)
+        self.assertEqual(code, 200, z)
+        self.assertEqual(z['massnahmen'][-1]['materialbindungen']['material']['stand']['wurzel'], d['id'])
+
+    def test_nutzerweg_unvollstaendiger_belag_mit_grund(self):
+        info = self.nutzerweg_vorbereiten()
+        d = self.anlegen(self.wie_oberflaeche('TEST ohne Typ', info, bodenprofil='palm:soil_pars:1'))
+        self.assertEqual((d['vorschau']['zuweisbar'], d['vorschau']['befunde']), (False, ['missing:pavement_type']))
+        ohne_boden = self.anlegen(self.wie_oberflaeche('TEST ohne Boden', info, pavement_type=2, soil_type=None))
+        self.assertEqual(ohne_boden['vorschau']['befunde'], ['missing:soil_type'])
+        liste = {e['id']: e for e in self.belagliste()['eintraege']}
+        self.assertEqual((liste[d['id']]['zuweisbar'], liste[d['id']]['befunde']), (False, ['missing:pavement_type']))
+        self.assertEqual(liste[d['id']]['name'], 'TEST ohne Typ')
+        self.assertEqual(liste[ohne_boden['id']]['befunde'], ['missing:soil_type'])
+        zuweisung = dict(standort='hof', szenario='plan', massnahme=dict(typ='belag', rechteck=[1010, 2000, 1012, 2002]),
+                         materialauswahl={'material': dict(id=d['id'], revision=d['revision'])})
+        code, _, antwort = self.api('POST', '/api/massnahme', zuweisung)
+        self.assertEqual(code, 400, antwort)
+        self.assertIn('missing:pavement_type', json.dumps(antwort))
+
+    def test_belagliste_nennt_fehlende_voraussetzung(self):
+        from klimacheck_web import profile
+        self.nutzerweg_vorbereiten()
+        self.assertEqual(self.belagliste('ist'), dict(eintraege=[], voraussetzung='ist'))
+        p = self.d['profile']['unterricht']
+        for weg, grund in (('materialien_bearbeiten', 'recht_materialien'), ('szenarien_bearbeiten', 'recht_szenarien')):
+            alt = list(p['rechte'])
+            p['rechte'].remove(weg)
+            profile.Profile(self.pfad).speichern(self.d)
+            self.assertEqual(self.belagliste(), dict(eintraege=[], voraussetzung=grund), weg)
+            p['rechte'] = alt
+        werkzeuge = p['unterricht']['werkzeuge']
+        p['unterricht']['werkzeuge'] = [w for w in werkzeuge if w not in ('belag', 'abriss')]
+        profile.Profile(self.pfad).speichern(self.d)
+        self.assertEqual(self.belagliste(), dict(eintraege=[], voraussetzung='werkzeug'))
 
     def test_bibliothek_lesbar_speichern_nur_admin(self):
         self.d['aktiv'] = 'offen'

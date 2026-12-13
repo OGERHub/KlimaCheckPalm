@@ -22,7 +22,25 @@
  function knopf(key,fn){const b=element('button',text(key));b.type='button';b.onclick=aktion(fn);return b}
  function feld(label,input){const l=element('label');l.append(element('span',label),input);return l}
  function selekt(optionen,wert){const s=element('select');for(const [v,t] of optionen)s.append(new Option(t,v));s.value=wert??'';return s}
- function beschriftung(k){const n=text('property.'+k);return n==='ui.material_editor.property.'+k?k:n}
+ const FELDNAMEN={art:'surface_kind'};
+ function beschriftung(k){const n=text('property.'+k);if(n!=='ui.material_editor.property.'+k&&n!=='property.'+k)return n;
+  if(info?.felder?.[k]&&info.felder[k][0]!==k)return beschriftung(info.felder[k][0]);
+  const f=FELDNAMEN[k]||k,t=text(f);return t==='ui.material_editor.'+f||t===f?k:t}
+ // Nach Prüfung und Speichern: „Im Modell verwendbar: ja / nein, es fehlt: …“ (DECISIONS 13.12.)
+ function verwendbarText(p){
+  if(p.zuweisbar)return text('usable_yes');
+  const fehlt=(p.befunde||[]).filter(b=>b.startsWith('missing:')).map(b=>beschriftung(b.slice(8)));
+  const sonst=(p.befunde||[]).filter(b=>!b.startsWith('missing:')).map(befundText);
+  return [fehlt.length?text('usable_missing',{fields:fehlt.join(', ')}):'',sonst.length?text('usable_invalid',{reasons:sonst.join('; ')}):'']
+   .filter(Boolean).join(' ')||text('usable_invalid',{reasons:'?'});
+ }
+ // Beläge: Bodentyp mit der Katalogannahme vorbelegen, sichtbar und änderbar (Boden unter Belägen)
+ let bodenVorbelegt=false;
+ function bodenVorbelegen(){
+  const z=entwurf.zuordnungen||={};
+  if(entwurf.editor_typ==='oberflaeche'&&['pavement','vegetation'].includes(z.art)&&z.soil_type==null&&info?.unterbau_belag){
+   z.soil_type=info.unterbau_belag.soil_type;bodenVorbelegt=true}
+ }
  function daten(){return aktuell?.stand?.eintraege[aktuell.stand.wurzel]}
  function schreibbar(){return info?.schreiben===true&&komponente!=='system'}
  function revisionsRef(){return aktuell?{id:aktuell.id,revision:aktuell.revision,...(komponente==='system'?{komponente:'system'}:{})}:null}
@@ -45,7 +63,7 @@
   links.append(feld(text('search'),filter),feld(text('category'),auswahl));
   liste=element('select');liste.dataset.materialliste='1';liste.size=14;liste.style.cssText='width:100%;margin-top:.5rem';liste.setAttribute('aria-label',text('library'));
   liste.onchange=aktion(async()=>{if(dirty&&!root.confirm(text('discard')))return;await laden(liste.value)});links.append(liste);
-  neuanlegen=knopf('new',()=>{if(!schreibbar())return;aktuell=null;begruendung.value='';entwurf={id:'entwurf',name:'',editor_typ:TYPEN.includes(kategorie)?kategorie:'material',kategorie:'material',eigenschaften:{},quellparameter:{},belege:[],schichten:[],zuordnungen:{}};dirty=true;anzeigen()});links.append(neuanlegen);
+  neuanlegen=knopf('new',()=>{if(!schreibbar())return;aktuell=null;begruendung.value='';entwurf={id:'entwurf',name:'',editor_typ:TYPEN.includes(kategorie)?kategorie:'material',kategorie:'material',eigenschaften:{},quellparameter:{},belege:[],schichten:[],zuordnungen:{}};bodenVorbelegt=false;dirty=true;anzeigen()});links.append(neuanlegen);
   links.append(knopf('buildings',gebaeudeForm));
   const rechts=element('section');rechts.style.cssText='flex:3 1 650px;min-width:0';raster.append(rechts);
   status=element('p');status.setAttribute('role','status');rechts.append(status);
@@ -87,7 +105,7 @@
  }
  async function laden(id,revision){
   const p=parameter();p.set('id',id);if(revision)p.set('revision',revision);
-  aktuell=await konfig.api('/api/materialien/eintrag?'+p);entwurf=klonen(daten());entwurf.editor_typ ||= eintraege.find(r=>r.id===id)?.typ||'material';dirty=false;begruendung.value='';anzeigen();
+  aktuell=await konfig.api('/api/materialien/eintrag?'+p);bodenVorbelegt=false;entwurf=klonen(daten());entwurf.editor_typ ||= eintraege.find(r=>r.id===id)?.typ||'material';dirty=false;begruendung.value='';anzeigen();
  }
  function eigenschaftsfelder(obj,ort,felder){
   const t=element('table');t.style.width='100%';
@@ -158,11 +176,20 @@
   zuordnungen.replaceChildren();
   if(['oberflaeche','bodenprofil'].includes(entwurf.editor_typ)){
    const art=selekt([['',text('choose')],['pavement',text('pavement')],['vegetation',text('vegetation')],['water',text('water')]],entwurf.zuordnungen?.art);
-   art.dataset.zuordnung='art';zuordnungen.append(feld(text('surface_kind'),art));
-   for(const k of ['pavement_type','vegetation_type','water_type','soil_type']){const i=element('input');i.type='number';i.min='1';i.step='1';i.value=entwurf.zuordnungen?.[k]??'';i.dataset.zuordnung=k;i.style.width='5em';zuordnungen.append(feld(text(k),i))}
+   art.dataset.zuordnung='art';art.onchange=()=>{sammeln();bodenVorbelegen();dirty=true;anzeigen()};zuordnungen.append(feld(text('surface_kind'),art));
+   for(const k of ['pavement_type','vegetation_type','water_type','soil_type']){const i=element('input');i.type='number';i.min='1';i.step='1';i.value=entwurf.zuordnungen?.[k]??'';i.dataset.zuordnung=k;i.style.width='5em';
+    if(k==='soil_type')i.oninput=()=>{bodenVorbelegt=false};zuordnungen.append(feld(text(k),i))}
+   if(bodenVorbelegt&&entwurf.zuordnungen?.soil_type===info?.unterbau_belag?.soil_type)
+    zuordnungen.append(element('p',text('soil_type_assumed',{value:info.unterbau_belag.soil_type}),'hint'));
   }
   if(entwurf.editor_typ==='oberflaeche'){
-   const refs=selekt([['',text('choose')],...eintraege.filter(e=>e.typ==='bodenprofil').map(e=>[materialRef(e),e.name])],entwurf.referenzen?.bodenprofil);
+   const refs=selekt([['',text('choose')]],entwurf.referenzen?.bodenprofil);
+   // Nicht verwendbare Bodenprofile bleiben sichtbar, ausgegraut mit Grund (nichts still ausblenden)
+   for(const e of eintraege.filter(e=>e.typ==='bodenprofil')){
+    const o=new Option(e.als_bodenprofil?e.name+' – '+befundText(e.als_bodenprofil):e.name,materialRef(e));
+    if(e.als_bodenprofil){o.disabled=true;o.title=befundText(e.als_bodenprofil)}refs.append(o);
+   }
+   refs.value=entwurf.referenzen?.bodenprofil??'';
    refs.dataset.bodenref='1';refs.onchange=()=>{sammeln();if(refs.value){delete entwurf.referenzen.aufbau;entwurf.schichten=[]}dirty=true;anzeigen()};
    zuordnungen.append(feld(text('soil_profile_ref'),refs));
   }
@@ -211,8 +238,8 @@
  }
  function zeigVorschau(p,vorher,aenderungstitel='changes'){
   pruefung.replaceChildren(element('h3',text('effective')));
-  pruefung.append(element('p',p.bereich==='material'?text('material_ready'):p.zuweisbar?text('ready'):text('draft')));
-  if(p.befunde?.length)pruefung.append(element('p',p.befunde.map(b=>befundText(b)).join('\n')));
+  const urteil=element('p',p.bereich==='material'?text('material_ready'):verwendbarText(p));urteil.dataset.verwendbar=p.zuweisbar?'ja':'nein';
+  pruefung.append(urteil);
   for(const a of p.albedotypen||[])pruefung.append(element('p',text('albedo_mapping',a)));
   if(p.definition){
    const t=element('table');
@@ -241,7 +268,9 @@
   if(!root.confirm(text('confirm_save')))return;
   const q={eintrag:entwurf,elternrevision:aktuell?.id===entwurf.id?(Object.hasOwn(aktuell,'schreibrevision')?aktuell.schreibrevision:aktuell.revision):null,begruendung:begruendung.value,...kontext};
   const d=await konfig.post('/api/materialien',q);dirty=false;begruendung.value='';
-  info=await konfig.api('/api/materialien?'+parameter());eintraege=info.eintraege;listen();await laden(d.id);status.textContent=text('saved');
+  info=await konfig.api('/api/materialien?'+parameter());eintraege=info.eintraege;listen();await laden(d.id);
+  status.textContent=text('saved')+' '+(d.vorschau.bereich==='material'?text('material_ready'):verwendbarText(d.vorschau));
+  status.dataset.verwendbar=d.vorschau.zuweisbar?'ja':'nein';
   void konfig.belaglisteAktualisieren?.();
  }
  async function zuruecksetzen(){
@@ -312,7 +341,7 @@
  }
  const API={oeffnen,kartenklick,vorbereiten,wartet:()=>wartet,
   bodenprofilBereit:()=>pending?.rolle==='bodenprofil'&&kontextGleich(),
-  angewendet(){pending=null},differenz,zahlenwert};
+  angewendet(){pending=null},differenz,zahlenwert,befundText,verwendbarText};
  root.KCMaterialeditor=API;
  if(typeof module!=='undefined')module.exports=API;
 })(globalThis);

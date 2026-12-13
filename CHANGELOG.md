@@ -10,7 +10,15 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 - Eigene Oberflächen aus dem Materialeditor sind unter Maßnahmen → Belag in der Gruppe „Eigene Materialien“
   wählbar, je Material einmal mit dem zuletzt gespeicherten Stand. Mit dem Recht zum Bearbeiten eigener
-  Materialien gilt die Materialauswahl eines Profils nur noch für System- und Modelloberflächen.
+  Materialien gilt die Materialauswahl eines Profils nur noch für System- und Modelloberflächen. Nichts wird
+  still ausgeblendet: Noch nicht verwendbare eigene Materialien stehen ausgegraut mit Grund in der Gruppe,
+  fehlende Voraussetzungen des Zugangs werden genannt, und der Editor meldet nach dem Speichern, ob das
+  Material im Modell verwendbar ist und was fehlt. Bei Belägen ist der PALM-Bodentyp mit der Katalogannahme
+  vorbelegt.
+- Korrektur: Ein Bodenprofil als Referenz eines Belags verlangte einen eigenen Vegetationstyp; 31 der 37
+  angebotenen Profile (darunter alle Gründachsubstrate) machten einen Belag damit unzuweisbar, auch über
+  „Diese Fassung zuweisen“ im Betrieb. Einzelne Bodenstoffe mit vollständiger Hydraulik gelten nun als
+  gleichförmiges Profil; ungeeignete stehen in der Auswahl ausgegraut mit Grund.
 - Eigenes Profilrecht für Nutzer zum Bearbeiten eigener Materialien und Profile; die Freigabe
   ist in der Profilverwaltung zuweisbar. Projekt- und Szenariogrenzen gelten zusätzlich.
 - Materialeditor mit getrennter Systembasis und Nutzerkomponente. Nutzeranpassungen haben bei

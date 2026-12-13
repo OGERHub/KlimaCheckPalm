@@ -84,6 +84,32 @@ class Profile(unittest.TestCase):
             _, nachher = mp.paketdefinition(stand)
         self.assertEqual(vorher['schichten'][-1], nachher['schichten'][-1])
 
+    def test_bodenstoff_als_bodenprofil_eines_belags(self):
+        """Gründachsubstrat ohne Oberflächentyp als Referenz: gleichförmige Säule mit den Werten des PALM-Bestands,
+        Bodentyp vom Belag; Stoff ohne Hydraulik wird mit Grund abgewiesen (DECISIONS 13.12.)."""
+        d = copy.deepcopy(mb.eintraege())
+        substrat = d['palm:gruensubstrat:2']
+        self.assertNotIn('vegetation_type', substrat.get('zuordnungen') or {})
+        belag = dict(id='eigen:pflaster', name='Pflaster', editor_typ='oberflaeche', kategorie='aufbau', eigenschaften={},
+                     zuordnungen=dict(art='pavement', pavement_type=2, soil_type=2),
+                     referenzen=dict(bodenprofil='palm:gruensubstrat:2'))
+        d[belag['id']] = belag
+        bereich, definition = mp.paketdefinition(mp.einfrieren(belag['id'], d))
+        self.assertEqual((bereich, definition['soil_type'], len(definition['schichten'])), ('boden', 2, 8))
+        erwartet = {k: substrat['eigenschaften'][mp.FELDER[k][0]]['wert'] for k in mp.HYDRAULIK}
+        for lage in definition['schichten']:
+            self.assertEqual({k: lage[k] for k in mp.HYDRAULIK}, erwartet)
+            self.assertEqual(lage['art'], 'soil')
+        thermisch = next(k for k, r in d.items() if r.get('kategorie') == 'boden' and not mp.hydraulisch_vollstaendig(r)
+                         and r['eigenschaften'].get('waermeleitfaehigkeit', {}).get('wert') is not None)
+        belag['referenzen']['bodenprofil'] = thermisch
+        with self.assertRaisesRegex(ValueError, '^missing:hydraulics$'):
+            mp.paketdefinition(mp.einfrieren(belag['id'], d))
+        del belag['zuordnungen']['soil_type']                           # Bodenprofil ersetzt soil_type nicht
+        belag['referenzen']['bodenprofil'] = 'palm:gruensubstrat:2'
+        with self.assertRaisesRegex(ValueError, '^missing:soil_type$'):
+            mp.paketdefinition(mp.einfrieren(belag['id'], d))
+
     def test_falsche_eingabestruktur_wird_abgewiesen(self):
         basis = dict(id='test', name='Test', editor_typ='material', eigenschaften={})
         for feld, wert in [('id', 42), ('eigenschaften', []), ('schichten', {}),
