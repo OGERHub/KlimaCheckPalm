@@ -8,6 +8,9 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
+- Startsperre: Der Webdienst startet, auch beim Neustart durch den Watchdog, nur bei sauberem git-Stand des
+  Betriebs-Worktrees; sonst nennt das Journal die abweichenden Dateien.
+  [Netzbetrieb](docs/web/de/netzbetrieb.md#dienste-im-einzelnen)
 - Eigene Oberflächen aus dem Materialeditor sind unter Maßnahmen → Belag in der Gruppe „Eigene Materialien“
   wählbar, je Material einmal mit dem zuletzt gespeicherten Stand. Mit dem Recht zum Bearbeiten eigener
   Materialien gilt die Materialauswahl eines Profils nur noch für System- und Modelloberflächen. Nichts wird

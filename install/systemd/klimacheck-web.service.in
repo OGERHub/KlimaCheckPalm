@@ -7,6 +7,8 @@ StartLimitBurst=5
 Type=simple
 WorkingDirectory=@WEB@
 Environment=@UMGEBUNG@
+# Startsperre: nur bei sauberem git-Stand (auch Neustarts durch den Watchdog), Meldung im Journal.
+ExecStartPre=/usr/bin/python3 -B @PRUEFUNG@ @REPO@
 ExecStart=/usr/bin/bash @START@
 Restart=on-failure
 RestartSec=5
