@@ -1,6 +1,6 @@
 # Legal notice and privacy information for KlimaCheck
 
-<!-- source-sha256: 8f3a4b4588564b8f3f391e74e1c5ecca75f5bdd42580c629c77c0162d7fb5d2d -->
+<!-- source-sha256: 8e7febb9cb80c3d1d81d82e79c1baae6221e4bc701ec3f8ad1870fb9d2f86005 -->
 
 As of 19 November 2026.
 
@@ -69,36 +69,32 @@ explain these roles across German federal states.
 
 ## Access and sessions
 
-The stored data are an identifier assigned by the administrator, the access
-token, profile and project assignments, and the initial scenario. An identifier
-can represent a person or a whole group. Keep the token confidential.
+Accounts are created by the administration. The stored data are the username, a
+display name (alias), a hash of the password (not the password itself), the assigned
+user template with any deviations, the group, the initial project, the flags
+“active”, “observer” or “guest”, a session revision and a permanent, opaque account
+identifier. An account can represent a person or a whole group. Keep the password
+confidential. There is no self-registration and no collection of email addresses.
 
-A request for a personal account requires an alias and an email address for
-administrative review. The account register also records approval, the profile
-and a permanent, opaque account identifier. The address remains within account
-management. The alias is used in the interface and as the creator's displayed
-name. KlimaCheck sends no registration email. The administration reviews the
-request and provides the access key separately.
+For new scenarios and model runs, the private account file additionally stores the
+opaque creator identifier, the account display name, creation time and archiving
+information. Scenarios have a type and tags for organisation. New work is initially
+accessible only to its own account and administrators. The administration manages
+sharing explicitly. Individual group members using a shared account are not
+distinguished from one another. Previous scenario versions are kept beside the
+project as local backups with a checksum. Only the creator and administrators can
+access this history.
 
-For new scenarios and model runs, the private account register additionally
-stores a permanent, opaque creator identifier, the account display name,
-creation time and archiving or sharing information. Scenarios have a type and
-tags for organisation. New work is initially accessible only to its own account
-and administrators. Sharing is managed explicitly. Individual group members
-using a shared account are not distinguished from one another. Previous scenario
-versions are kept beside the project as local backups with a checksum. Only
-the creator and administrators can access this history.
+After sign-in, the browser stores the signed cookie `kc_zugang2`. It contains the
+account identifier, session revision and expiry time. The password is excluded.
+The cookie lasts no more than 30 days. It is set with Secure, HttpOnly and
+SameSite=Lax. An administrator login has a separate cookie, and the admin preview
+“view as” uses another one that only works together with a valid administrator login.
 
-After sign-in, the browser stores the signed cookie `kc_nutzer`. It contains
-the identifier, session revision and expiry time. The access token is excluded.
-The cookie lasts no more than eight hours. In public HTTPS operation it is set
-with Secure, HttpOnly and SameSite=Lax. An administrator login has a separate
-cookie. The alternative LAN mode uses its own access cookie, valid for up to
-30 days.
-
-**Log out / switch access** removes the three KlimaCheck access cookies from
-this browser. Other browsers and the access token are unaffected. The session
-cookies serve access control and are not used for advertising.
+**Log out / switch access** removes the KlimaCheck access cookies from this browser,
+including the earlier `kc_nutzer` and `kc_zugang` cookies. Other browsers and the
+password are unaffected. The session cookies serve access control and are not used
+for advertising.
 
 ## Visit history and technical logs
 
@@ -151,13 +147,12 @@ period for all the services in use. Actual log retention settings were not
 inspected. The documents reviewed are linked in the
 [assessment note](../de/datenschutz-pruefvermerk.md#cloudflare-konkret-geklärte-vertragslage).
 
-## Closing your account and retention of project data
+## Closing an account and retention of project data
 
-After confirmation, users can **delete their own personal or group account**.
-This removes only its entry from account management. The token then stops
-working and the next request rejects existing sessions for that account.
-For group tokens, this applies to the whole group. Other personal and group
-accounts remain available.
+The administration removes an account, at the user's request or on its own initiative.
+This removes only its entry from the account file; the next request rejects existing
+sessions for that account. For group accounts, this applies to the whole group.
+Other accounts remain available.
 
 In the private creator register, the displayed account name is replaced with
 “Former account”. The opaque provenance identifier remains to associate the
@@ -166,17 +161,17 @@ removed. Such details should be kept out of these texts.
 
 **Projects, scenarios and simulation results are retained.** Running
 simulations continue. Project data are intended to be preserved as open
-technical work. Deleting an account does not revoke the open licences
+technical work. Removing an account does not revoke the open licences
 applicable to those data or publish data that had not been published.
 Rights to third-party data are unaffected. Avoid confidential or personal
 details in project text where they are unnecessary for the work.
 
-Account deletion does not remove visit history or technical logs. Each visit
+Removing an account does not remove visit history or technical logs. Each visit
 entry is removed independently after 90 days from its last contact. Cleanup
 occurs at the next profile request or when the administration overview next
 opens, including after a server restart. A separate timed deletion service
 does not run in the absence of these requests. Retention of technical
-server logs must be determined separately. Deleting an account does not
+server logs must be determined separately. Removing an account does not
 replace exercising privacy rights with the controller.
 
 ## Rights and complaints
@@ -194,7 +189,7 @@ Email: poststelle@datenschutz.hessen.de.
 
 ## Acknowledgement at sign-in
 
-At your first sign-in, using a username and password or a token, you
+At your first sign-in with a username and password, you
 acknowledge that you have read this notice. Only the date and version of
 the notice (a page checksum) are stored with your account for this purpose,
 so the service need not ask at every sign-in. When the notice changes,

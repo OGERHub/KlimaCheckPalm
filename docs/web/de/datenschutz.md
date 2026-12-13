@@ -68,37 +68,34 @@ erläutert diese Rollen bundeslandübergreifend.
 
 ## Zugang und Sitzung
 
-Gespeichert werden eine vom Administrator vergebene Kennung, das Zugangstoken,
-Profil- und Projektzuordnungen sowie das Startszenario. Eine Kennung kann eine
-Person oder eine ganze Gruppe bezeichnen. Das Token ist vertraulich zu behandeln.
+Zugänge legt die Administration an. Gespeichert werden der Login, ein Anzeigename
+(Alias), ein Hash des Passworts (nicht das Passwort selbst), die zugeordnete
+Nutzervorlage mit etwaigen Abweichungen, Bereich, Startprojekt, die Angaben
+„aktiv“, „Beobachter“ oder „Gast“, eine Sitzungsrevision und eine dauerhafte,
+nichtsprechende Zugangskennung. Ein Zugang kann eine Person oder eine ganze Gruppe
+bezeichnen. Das Passwort ist vertraulich zu behandeln. Eine Selbstregistrierung
+und eine Erhebung von E-Mail-Adressen gibt es nicht.
 
-Die Anmeldung für ein persönliches Konto erfordert einen Alias und eine
-E-Mail-Adresse für die administrative Prüfung des Antrags. Im Zugangsregister
-werden außerdem die Freigabe, das Profil und eine dauerhafte, nichtsprechende
-Kontokennung gespeichert. Die Adresse bleibt in der Zugangsverwaltung. In der
-Arbeitsoberfläche und als Erstellername wird der Alias verwendet. KlimaCheck
-versendet bei der Registrierung keine E-Mail. Die Verwaltung prüft den Antrag
-und übergibt den Zugangsschlüssel gesondert.
-
-Für neue Szenarien und Modellläufe werden zusätzlich eine dauerhafte,
-nichtsprechende Erstellerkennung, die Zugangsanzeige, der Erstellzeitpunkt sowie
-Archiv-/Freigabeangaben im privaten Zugangsregister gespeichert. Szenarien erhalten
-Typ und Tags zur Organisation. Neue Arbeiten sind zunächst nur dem eigenen Zugang
-und Admins zugänglich; Freigaben werden ausdrücklich verwaltet. Gruppen mit einem
+Für neue Szenarien und Modellläufe werden zusätzlich die nichtsprechende
+Erstellerkennung, die Zugangsanzeige, der Erstellzeitpunkt sowie Archivangaben in
+der privaten Zugangsdatei gespeichert. Szenarien erhalten Typ und Tags zur
+Organisation. Neue Arbeiten sind zunächst nur dem eigenen Zugang und Admins
+zugänglich; Freigaben verwaltet die Administration ausdrücklich. Gruppen mit einem
 gemeinsamen Zugang werden nicht in einzelne Personen unterschieden. Frühere
 Szenariostände bleiben als lokale Sicherung mit Prüfsumme beim Projekt erhalten;
 diese Historie ist nur Ersteller und Admins zugänglich.
 
-Nach der Anmeldung speichert der Browser das signierte Cookie `kc_nutzer`. Es
-enthält die Kennung, die Sitzungsrevision und den Ablaufzeitpunkt, nicht das
-Zugangstoken. Die Gültigkeit beträgt höchstens acht Stunden. Im öffentlichen
-HTTPS-Betrieb wird es mit Secure, HttpOnly und SameSite=Lax gesetzt. Für die
-Admin-Anmeldung gibt es ein getrenntes Cookie; der alternative LAN-Betrieb nutzt
-ein eigenes Zugangscookie mit bis zu 30 Tagen Gültigkeit.
+Nach der Anmeldung speichert der Browser das signierte Cookie `kc_zugang2`. Es
+enthält die Zugangskennung, die Sitzungsrevision und den Ablaufzeitpunkt, nicht das
+Passwort. Die Gültigkeit beträgt höchstens 30 Tage. Es wird mit Secure, HttpOnly und
+SameSite=Lax gesetzt. Für die Admin-Anmeldung gibt es ein getrenntes Cookie, für die
+Admin-Ansicht „Ansicht als“ ein weiteres, das nur zusammen mit einer gültigen
+Admin-Anmeldung wirkt.
 
-**Abmelden / Zugang wechseln** entfernt die drei KlimaCheck-Zugangscookies dieses
-Browsers. Andere Browser und das Zugangstoken bleiben davon unberührt. Die
-Sitzungscookies dienen der Zugangskontrolle; die Anwendung setzt sie nicht für Werbung.
+**Abmelden / Zugang wechseln** entfernt die KlimaCheck-Zugangscookies dieses
+Browsers, auch die früheren Cookies `kc_nutzer` und `kc_zugang`. Andere Browser und
+das Passwort bleiben davon unberührt. Die Sitzungscookies dienen der Zugangskontrolle;
+die Anwendung setzt sie nicht für Werbung.
 
 ## Besuchshistorie und technische Protokolle
 
@@ -152,13 +149,12 @@ Frist für alle eingesetzten Dienste. Tatsächliche Log-Aufbewahrungseinstellung
 wurden nicht eingesehen. Die geprüften Dokumente sind im
 [Prüfvermerk](datenschutz-pruefvermerk.md#cloudflare-konkret-geklärte-vertragslage) verlinkt.
 
-## Eigenen Zugang beenden; Projektdaten bleiben erhalten
+## Zugang beenden; Projektdaten bleiben erhalten
 
-Nutzende können nach Bestätigung **ihren eigenen Personen-/Gruppenzugang löschen**.
-Dabei wird ausschließlich dessen Eintrag in der Zugangsverwaltung entfernt. Das
-Token funktioniert danach nicht mehr; bereits vorhandene Sitzungen dieses Zugangs
-werden bei der nächsten Anfrage abgewiesen. Bei Gruppentokens gilt das für die
-gesamte Gruppe. Andere Personen-/Gruppenzugänge bleiben bestehen.
+Einen Zugang entfernt die Administration, auf Wunsch der Nutzenden oder von sich aus.
+Dabei wird ausschließlich dessen Eintrag in der Zugangsdatei entfernt; vorhandene
+Sitzungen dieses Zugangs werden bei der nächsten Anfrage abgewiesen. Bei
+Gruppenzugängen gilt das für die gesamte Gruppe. Andere Zugänge bleiben bestehen.
 
 Im privaten Erstellerregister wird die Zugangsanzeige durch „Ehemaliger Zugang“
 ersetzt. Die nichtsprechende Herkunftskennung bleibt zur Zuordnung der erhaltenen
@@ -168,18 +164,18 @@ solche Angaben sollten dort nicht eingetragen werden.
 **Projekte, Szenarien und Simulationsergebnisse werden dadurch nicht gelöscht.**
 Laufende Simulationen laufen weiter. Die Projektdaten sollen als offene fachliche
 Arbeit erhalten bleiben; ihre jeweils geltenden offenen Lizenzen werden durch das
-Löschen eines Zugangs nicht widerrufen. Das Löschen veröffentlicht keine zuvor
+Entfernen eines Zugangs nicht widerrufen. Das Entfernen veröffentlicht keine zuvor
 nicht veröffentlichten Daten. Rechte an fremden Daten bleiben unberührt. In
 Projekttexte sollten keine vertraulichen oder personenbezogenen Angaben eingetragen
 werden, die für die fachliche Arbeit nicht erforderlich sind.
 
-Die Zugangslöschung löscht keine Besuchshistorie und keine technischen Protokolle.
-Besuchseinträge werden unabhängig davon nach 90 Tagen ab ihrem jeweiligen letzten
-Kontakt entfernt. Die Bereinigung erfolgt bei der nächsten Profilabfrage oder
+Das Entfernen eines Zugangs löscht keine Besuchshistorie und keine technischen
+Protokolle. Besuchseinträge werden unabhängig davon nach 90 Tagen ab ihrem jeweiligen
+letzten Kontakt entfernt. Die Bereinigung erfolgt bei der nächsten Profilabfrage oder
 beim nächsten Öffnen der Adminübersicht, auch nach einem Serverneustart. Ohne
 solche Zugriffe gibt es keinen gesonderten zeitgesteuerten Löschdienst. Für technische
-Serverprotokolle ist die Aufbewahrung gesondert zu bestimmen. Die Zugangslöschung
-ersetzt nicht die Ausübung von Datenschutzrechten gegenüber dem Verantwortlichen.
+Serverprotokolle ist die Aufbewahrung gesondert zu bestimmen. Das Entfernen eines
+Zugangs ersetzt nicht die Ausübung von Datenschutzrechten gegenüber dem Verantwortlichen.
 
 ## Rechte und Beschwerde
 
@@ -197,7 +193,7 @@ E-Mail poststelle@datenschutz.hessen.de.
 
 ## Kenntnisnahme bei der Anmeldung
 
-Bei der ersten Anmeldung (mit Login und Passwort oder mit Token) bestätigst du, dass du
+Bei der ersten Anmeldung mit Login und Passwort bestätigst du, dass du
 diese Hinweise zur Kenntnis genommen hast. Gespeichert werden dazu nur Datum und Fassung
 dieser Hinweise (eine Prüfsumme der Seite) bei deinem Zugang, damit nicht bei jeder
 Anmeldung erneut gefragt wird. Ändern sich die Hinweise, fragt KlimaCheck einmal neu.

@@ -10,9 +10,8 @@ Nutzer- und Zeitfilter (lokale Uhrzeit, überschneidende Besuche).
 Tab- und Auswahlwechsel bewahren ungespeicherte Eingaben.
 Serverprüfung: `web/klimacheck_web/profile.py`, Anbindung: `server.py`.
 
-Anmeldelinks können `/anmelden#token=TOKEN` verwenden. Bei persönlichen Zugängen
-wird das Token übernommen; die Hinweisbestätigung bleibt erforderlich.
-Details: [Direktlink](netzbetrieb.md#direktlink-zur-anmeldung).
+Angemeldet wird auf `/anmelden` mit Login und Passwort ([Zugänge](zugaenge.md)).
+Der frühere Direktlink `/anmelden#token=…` ist mit dem Tokenmodell entfallen (13.12.2026).
 
 ## Unterricht vorbereiten
 
@@ -222,8 +221,8 @@ die [PALM-Expertenfreigabe am einzelnen Zugang](zugaenge.md#verwaltung) voraus.
 4. Oben das **aktive Unterrichtsprofil** wählen und **Speichern und anwenden**.
    Die API prüft folgende Anfragen sofort dagegen; andere Browser laden ihre
    Oberfläche spätestens nach dem nächsten Profilabruf neu (alle 20 Sekunden).
-   Dies ist die globale LAN-Vorgabe. Im optionalen öffentlichen Tokenbetrieb
-   gilt stattdessen die unten beschriebene individuelle Zuordnung.
+   Zugänge verwenden stattdessen die Nutzervorlage ihres Zugangs
+   ([Zugänge](zugaenge.md)).
 
 Adminrechte gelten auch beim Wechsel zur normalen Oberfläche, bis zur Abmeldung
 oder bis das Cookie abläuft. Die Darstellung bleibt unabhängig davon wählbar.
@@ -342,35 +341,28 @@ Kontenverwaltung oder Zuordnung einzelner Schüler zu getrennten Gruppenrechten.
 Es gibt keine neuen Rechenkontingente oder Mengenlimits. Der bestehende Schutz
 des Ist-Zustands und die bisherigen Parameterprüfungen gelten weiter.
 
-## Individuelle Zugangstokens
+## Zugänge, Sitzung und Präsenz
 
-### Eigenen Zugang löschen
-
-**Eigenen Zugang löschen** entfernt nach Bestätigung ausschließlich den durch das
-aktuelle Nutzercookie identifizierten Eintrag aus der Nutzerdatei. Bei Gruppentokens
-verlieren alle Gruppenmitglieder diesen Zugang; andere Zugänge bleiben bestehen.
-Vorhandene Sitzungen dieses Zugangs sind bei der nächsten Anfrage ungültig.
-Die bestehende atomare Speicherung und dieselbe Dateisperre schützen vor dem
-Überschreiben paralleler Adminänderungen. Der Auftrag akzeptiert keine Zielkennung.
-Ein veralteter Admin-Speicherversuch erhält weiterhin einen Revisionskonflikt.
-
-Projekte, Szenarien, Simulationsergebnisse, Besuchshistorie und laufende Simulationen
-werden nicht gelöscht. Die geltenden offenen Lizenzen der Projektdaten bleiben
-bestehen; die Zugangslöschung veröffentlicht keine bisher nicht veröffentlichten
-Daten.
+Zugänge mit Login und Passwort legt der Admin unter **Nutzerzugänge** an; Zuordnung
+zu Nutzervorlage, Projekten und Bereichen sowie Szenariofreigaben beschreibt
+[Zugänge](zugaenge.md). Das frühere Tokenmodell (Modell 1) mit Personen- und
+Gruppentokens, Selbstregistrierung, alter Nutzertabelle und Selbstlöschung ist am
+13.12.2026 entfallen. Einen Zugang entfernt nur der Admin; Projekte, Szenarien,
+Ergebnisse, Besuchshistorie und laufende Simulationen bleiben dabei erhalten.
 
 ### Abmelden und Zugang wechseln
 
 In der Kopfleiste beendet **Abmelden / Zugang wechseln** die Zugangssitzung dieses
-Browsers und öffnet `/anmelden`. Nutzer-, Admin- und der frühere LAN-Zugangscookie werden
-gelöscht, damit kein parallel vorhandener Adminzugang die Tokenanmeldung umgeht.
+Browsers und öffnet `/anmelden`. Zugangs-, Admin- und Ansichtscookie sowie die früheren
+Cookies `kc_nutzer` (Tokenmodell) und `kc_zugang` (LAN-Schlüssel) werden gelöscht, damit
+kein parallel vorhandener Adminzugang die Anmeldung umgeht.
 Auch bei einer inzwischen ungültigen Nutzerzuordnung ist die Abmeldung erreichbar.
 Der vorhandene Schutz gegen schreibende Anfragen fremder Ursprünge gilt weiter.
-Andere Browser bleiben angemeldet; Tokens werden nicht widerrufen. Projekte,
+Andere Browser bleiben angemeldet; Passwörter bleiben unverändert. Projekte,
 Besuchshistorie und laufende Simulationen bleiben erhalten. Eine Ausnahme für den
 Server selbst gibt es nicht mehr (13.12.2026).
 
-[Impressum und Datenschutz](datenschutz.md) sind vor der Tokenanmeldung unter
+[Impressum und Datenschutz](datenschutz.md) sind vor der Anmeldung unter
 `/datenschutz` erreichbar. Der Betreiber hinterlegt die sprachspezifischen Hinweise
 für seine Instanz ([Konfiguration](netzbetrieb.md#betreiberangaben-für-die-eigene-installation)).
 Das Backend verlangt bei der ersten Anmeldung je Fassung `hinweise_gelesen: true`.
@@ -385,109 +377,16 @@ ausgelesen noch geändert. KlimaCheck benötigt keine Cloudflare-Anmeldung.
 Die tatsächliche Tunnelkonfiguration und ein öffentlicher Ende-zu-Ende-Test sind
 damit nicht geprüft.
 
-Im Adminbereich unter **Nutzerzugänge**:
-
-1. **Nutzer hinzufügen** erzeugt ein Token mit 128 Bit Zufall; Kennung und vorhandenes
-   Profil wählen, unter **Freigegebene Projekte** ein oder mehrere Projekte anhaken,
-   danach **Startprojekt** und **Startszenario** wählen und **Nutzer speichern**.
-   Eigene Gruppenprojekte werden über die vorhandene Funktion **+ Projekt** in der
-   normalen Oberfläche als Admin angelegt; vorhandene Ausgangsvarianten können dort
-   mit den bisherigen Szenariowerkzeugen erstellt beziehungsweise importiert werden.
-   Die Projektwahl bietet die vom Profil freigegebenen Projekte an.
-   Eine Kennung kann eine Person oder Gruppe
-   bezeichnen; eine E-Mail-Adresse wird nicht verifiziert. Gespeicherte Kennungen sind
-   nicht umbenennbar; ein neuer Zugang wird über Hinzufügen angelegt.
-2. Das Token über **Kopieren** an die betreffenden Nutzenden weitergeben. Sie geben es
-   auf der Anmeldeseite ein oder verwenden den oben beschriebenen Fragment-Direktlink.
-   Die eigentliche Anmeldung erfolgt per POST.
-3. Eine andere Profilzuordnung mit **Nutzer speichern** anwenden. Die nächste API-Anfrage
-   verwendet das neue Profil; die vorhandene Profilabfrage aktualisiert die sichtbare
-   Oberfläche innerhalb von 20 Sekunden. Es gibt keinen zusätzlichen Ergebnis-Ladetimer.
-   Dasselbe gilt für eine geänderte Projekt-/Startzuordnung. Beim Öffnen bestimmt
-   ausschließlich die aktuelle Tokenzuordnung das Startprojekt und Startszenario;
-   ein abweichender URL-Hash wird dafür nicht verwendet. Innerhalb des eigenen Projekts
-   bleiben freigegebene Szenarien gemäß Profil auswählbar und eigene Kopien anlegbar. Weitere angehakte Projekte
-   lassen sich oben auswählen und öffnen wie bisher mit `ist`; anschließend können
-   deren sichtbare Szenarien gewählt werden. Neue Projekte legt der Admin an.
-4. **Token neu generieren** speichert bei einem vorhandenen Nutzer das neue Token sofort
-   und erhöht seine Sitzungsrevision. Bisherige Nutzersitzungen werden ungültig.
-   Bei noch nicht gespeicherten Nutzern wird zunächst nur das Token des Entwurfs ersetzt.
-5. **Entfernen** entzieht einem gespeicherten Nutzer sofort bei der nächsten Anfrage
-   den Zugriff. Laufende Simulationen werden weder beendet noch gelöscht.
-   Beide Sofortaktionen übernehmen keine sonstigen ungespeicherten Profiländerungen
-   in der Nutzertabelle. **Nutzer neu laden** verwirft ungespeicherte Tabellenänderungen.
-
-Die Datei liegt unter `KC_BENUTZER`, standardmäßig
-`~/.config/klimacheck/benutzer_profile.json`, außerhalb der statischen Webdateien
-und außerhalb von Code- und Daten-Git. Eine eigene Pfadvorgabe muss diese Trennung
-ebenfalls einhalten; die `.gitignore` des Code-Repositories gilt nicht im Daten-Git.
-Sie enthält das Objekt `benutzer`; dessen Schlüssel sind die Kennungen, deren Werte
-`token`, `profil`, die positive ganzzahlige `sitzungsrevision`, `projekt` und
-`startszenario` sowie `projekte` als Liste freigegebener Projektkennungen enthalten.
-`projekt` ist das Startprojekt und muss in `projekte` enthalten sein. Sie enthält
-Zugangsgeheimnisse und gehört nicht in git. Dateiname und temporäre Schreibdateien sind
-zusätzlich in der Repository-`.gitignore` ausgeschlossen. Erst Speichern legt die Datei an,
-mit Dateirechten 0600; gespeichert wird atomar und mit derselben Hash-Konfliktprüfung
-wie bei Profilen. Die Implementierung ist für den vorhandenen einzelnen Webprozess bestimmt.
-
-**Szenarioschutz:** Unter jedem angehakten Projekt gibt es eine aufklappbare
-Szenarioauswahl mit getrennten Spalten **Sichtbar** und **Bearbeitbar**. Neue
-Szenarien gehören ihrem Ersteller und bleiben zunächst privat. Fremde Originale,
-Ist und Altbestand ohne erfassten Ersteller sind für normale Zugänge geschützt;
-Adminfreigaben erlauben Lesen, eigene Kopien und bei ausdrücklich gesetztem
-**Bearbeitbar** gemeinsame Änderungen. Ist bleibt unveränderlich. Optionaler Block `szenarien`
-je Zugang: Projektkennung → `sichtbar`/`bearbeitbar` als Namenslisten.
-Bearbeitbar setzt sichtbar voraus und ändert den Ersteller nicht. Ohne explizite
-Liste gilt der Standard aus eigenen Arbeiten und lesendem Altbestand.
-
-Jeder neue Zugang erhält eine beständige `zugangs_id`. Die getrennten privaten
-Register `szenarioeigentum` und `laufordnung` speichern Ersteller, Erstellzeit,
-Archivzustand sowie bei Szenarien Typ und Tags. Tokenwechsel erhalten die
-Erstellerkennung. Ein gelöschter und neu angelegter Zugang erbt keine Arbeiten
-über denselben Anzeigenamen. Modellgeometrie enthält diese privaten Kennungen
-nicht. Neue private Ergebnisse erscheinen erst nach bewusster Sammelfreigabe
-für andere Projektzugänge; Altbestand ohne Register bleibt lesend verfügbar,
-auch Teil- und Testläufe. Der Adminkatalog bietet direkte Ergebnislinks. Die aktuelle
-Szenariofreigabe bleibt davon getrennt. Details zu Versionen, Wiederherstellung,
-Exports und Neuigkeiten: [Betriebsanleitung](betriebsanleitung.md).
-
-**Bestehende Nutzerdateien:** Alte Einträge ohne `projekt`/`startszenario` bleiben
-im Adminformular lesbar und erscheinen als nicht zugeordnet. Es wird kein Projekt
-automatisch ausgewählt oder kopiert. Die Tokens bleiben unverändert; der Admin
-ergänzt die Zuordnung und speichert sie. Bis dahin ist die betreffende Nutzeranmeldung
-gesperrt. Auch ein entferntes Projekt oder Startszenario sperrt den Zugang bis zur
-Korrektur durch den Admin. Es werden keine echten Nutzerdateien beim Codeupdate umgeschrieben.
-
-Nutzer-Cookies heißen `kc_nutzer`, gelten acht Stunden und enthalten Kennung, Ablaufzeit
-und Sitzungsrevision, **keine Profilrechte oder Zugangstokens**. Die Ablaufzeit und Signatur
-werden serverseitig geprüft. `HttpOnly`, `SameSite=Lax` und im öffentlichen Betrieb
-`Secure` sind gesetzt. Der bestehende, über Neustarts unverändert zu haltende
-`KC_ADMIN_PASSWORT` signiert sie mit einem eigenen Namespace und einer Bindung an
-das aktuelle Nutzertoken. Eine Änderung des Adminpassworts entwertet auch Nutzersitzungen.
-Admin- und Nutzer-Cookies sind nicht austauschbar.
-
-Middleware und `/api/profil` nutzen dieselbe aktuelle Auflösung. Fehlender oder ungültiger
-Cookie, entfernte Kennung, defekte Nutzerdatei oder fehlendes zugeordnetes Profil führen
-bei geschützten Anfragen zu HTTP 403. Die Anmeldung und ihre benötigten Ressourcen
-sowie die gesonderte Admin-Anmeldung bleiben erreichbar. Eine Browseranfrage ohne
-Zugang erhält das Anmeldeformular mit Status 403; `/anmelden` selbst liefert es mit
-Status 200. Ein Zugriffsentzug führt bei der bestehenden Profilabfrage zurück zur
-Anmeldeseite. Ein fehlendes Profil wird niemals als offener Admin-Kontext behandelt.
-Localhost, der alte LAN-Cookie und `X-KC-Zugang` sind im öffentlichen Modus keine
-alternativen Zugänge. Adminrechte über den vorhandenen Admin-Login bleiben erhalten.
-
-Zuordnungen vergeben die vorhandenen Profilrechte innerhalb der freigegebenen Projekte.
-Die zusätzliche Projektgrenze gilt auch bei einem Profil ohne Auswahlbeschränkung (etwa „offen“):
-Standorte, Szenarien, Fälle und Batches außerhalb der Projektliste sind weder über die Oberfläche noch
-über direkte API-Anfragen erreichbar. Der Admin behält projektübergreifenden Zugriff.
-Die bestehende Projektvererbung liefert das gemeinsame Basismodell; Varianten, Fälle
-und Ergebnisse gehören weiterhin zu ihrem Projekt. Es entstehen keine automatischen
-persönlichen Projektkopien, Rechenkontingente oder neuen Job-Queues.
+Vor dem Start prüft `web/starten.sh` die Zugangsdatei (`KC_BENUTZER`, standardmäßig
+`~/.config/klimacheck/benutzer_profile.json`): Fehlt sie oder liegt sie noch im Modell 1
+vor, bricht der Start mit Datei und Hinweis ab ([Netzbetrieb](netzbetrieb.md#auf-dem-server-bei-jedem-start)).
+Zur Laufzeit gilt dasselbe als Sperre: Ohne lesbare Zugangsdatei im Zugangsmodell 2
+erhält jede geschützte Anfrage HTTP 403, nur die Admin-Anmeldung bleibt erreichbar.
 
 ### Zuletzt gesehen
 
-Im Adminbereich unter **Nutzerzugänge → Zuletzt gesehen** stehen Kennung/Gruppe,
-freigegebene Projekte und letzter erfolgreicher Profilabruf. **Übersicht aktualisieren**
+Im Adminbereich unter **Nutzerzugänge → Zuletzt gesehen** stehen Login, eigene
+Projekte und letzter erfolgreicher Profilabruf. **Übersicht aktualisieren**
 liest den aktuellen Stand; die Adminübersicht erhält keinen periodischen Timer.
 Die normalen Browser fragen ihr Profil bereits alle 20 Sekunden ab. Diese bestehende
 Anfrage aktualisiert den Zeitstempel, ohne weitere Ergebnisdaten zu laden.
@@ -495,22 +394,22 @@ Anfrage aktualisiert den Zeitstempel, ohne weitere Ergebnisdaten zu laden.
 Die Übersicht dient der Abstimmung von Entwicklungsarbeiten. Sie zeigt keine
 gesicherte durchgehende Verbindung: geschlossene oder pausierte Browser senden
 keinen zuverlässigen Abmeldehinweis. Es gibt keine Anzeige einzelner Arbeitsschritte,
-IP-Adressen oder Browsermerkmale. Mehrere Browser mit demselben Gruppentoken erscheinen
-als eine Kennung.
+IP-Adressen oder Browsermerkmale. Mehrere Browser mit demselben Gruppenzugang erscheinen
+als ein Login.
 
 Die Übersicht **Besuchsverlauf** bleibt über Webserverneustarts erhalten. Ein Besuch
 beginnt beim Öffnen oder Neuladen der Oberfläche, auch mit einem noch gültigen
 Anmelde-Cookie. Die bestehende Profilabfrage aktualisiert den letzten Kontakt
 dieses Besuchs; sie erzeugt keine neue Besuchszeile und ändert weder Profilrevision
 noch Ergebnisdaten. Mehrere offene Fenster können getrennte Besuche derselben
-Kennung darstellen. Entfernte Nutzer verschwinden aus der aktuellen Kontaktübersicht;
+Kennung darstellen. Entfernte Zugänge verschwinden aus der aktuellen Kontaktübersicht;
 ihre vergangenen Besuche bleiben in der Historie erhalten.
 
-Gespeichert werden ausschließlich eine technische Besuchskennung, die Nutzerkennung,
+Gespeichert werden ausschließlich eine technische Besuchskennung, der Login,
 die beim Öffnen freigegebenen Projekte, Beginn und letzter Kontakt. Die separate Datei
-`benutzer_history.json` liegt neben der unter `KC_BENUTZER` gewählten Nutzerdatei,
+`benutzer_history.json` liegt neben der unter `KC_BENUTZER` gewählten Zugangsdatei,
 standardmäßig unter `~/.config/klimacheck/benutzer_history.json`. Sie enthält keine
-Zugangstokens oder Passwörter, wird atomar mit Dateirechten 0600 gespeichert und
+Passwörter, wird atomar mit Dateirechten 0600 gespeichert und
 ist zusätzlich in `.gitignore` ausgeschlossen. Die Anwendungsdaten und die
 Profilkonfiguration werden dafür nicht geändert. Bei Profilabfragen und beim
 Öffnen der Adminübersicht werden Besuche nach 90 Tagen ab ihrem jeweiligen letzten
@@ -528,19 +427,16 @@ nicht nachträglich rekonstruiert werden.
 
 ## Prüfung
 
-`web/tests/test_benutzer.py` prüft POST-Anmeldung, Secure-/HttpOnly-Cookies, Ablauf,
-Signaturmanipulation, Trennung von Admin und Nutzer, Zugriffsentzug, Tokenwechsel,
-Profilwechsel ohne Neuanmeldung, fehlerhafte Konfiguration, Hash-Konflikte und
-unveränderte künstliche Jobdateien. Ein isolierter Browser prüft die zusätzliche
-Nutzertabelle, Profilwahl, Konflikthinweis und sofortiges Entfernen beziehungsweise
-Tokenwechsel, Projekt-/Startauswahl und die manuelle Kontaktübersicht. Zwei gleichzeitig
-verwendete Tokens prüfen die Projekttrennung auch bei offenem Profil; ein Browser
-prüft die tatsächliche Anmeldung und den Start im eigenen Erbprojekt trotz fremdem
-URL-Hash. Kontaktzeitstempel, Adminschutz, erneutes Laden der History in einer frischen Instanz,
-gleichzeitige Besuche und Altdateien werden separat geprüft. `web/tests/test_besuche.py`
-prüft zusätzlich die unabhängige History-Datei, Schreibfehler, defekte Dateien,
-fehlende Zugangstokens im Verlauf und die Erhaltung vergangener Besuche nach Entfernen
-eines Nutzers.
+`web/tests/test_zugaenge_web.py` und `web/tests/test_zugaenge_regeln.py` prüfen
+Anmeldung, Cookie-Merkmale, Trennung von Admin und Zugang, getrennte eigene Arbeiten,
+fremde Schreibversuche ohne Änderung, Freigabe und Entzug ohne neue Anmeldung, Archiv
+ohne Datenverlust, Versionssicherung, Rücknahme bei Schreibfehlern, Entfernen eines
+Zugangs sowie „Zuletzt gesehen“ und Besuchsverlauf. `web/tests/test_ohne_modell1.py`
+prüft Startabbruch und Laufzeitsperre bei fehlender oder alter Zugangsdatei und das
+Fehlen der entfallenen Routen. `web/tests/test_benutzer.py` prüft im Browser die
+Profilabfrage ohne zusätzlichen Timer sowie Kontaktübersicht und Verlaufsfilter.
+`web/tests/test_besuche.py` prüft die unabhängige History-Datei, Schreibfehler,
+defekte Dateien und die Erhaltung vergangener Besuche nach Entfernen eines Zugangs.
 Kein Test verwendet den echten Tunnel oder startet PALM.
 
 `web/tests/test_profile.py` prüft die echte ASGI-API mit künstlichen Standorten

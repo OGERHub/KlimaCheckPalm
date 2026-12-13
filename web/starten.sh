@@ -64,6 +64,10 @@ export KC_JOBS=${KC_JOBS:-$KC_PALM_ARBEIT/JOBS}               # wie core/klimach
 export KC_PYTHON="$PY"
 export KC_BATCHES=${KC_BATCHES:-$KC_DATEN/batches}
 export KC_PROTOKOLL=${KC_PROTOKOLL:-$KC_DATEN/protokoll/web.jsonl}
+# Schritt C der Nutzerverwaltung (DECISIONS 13.12.2026): Die Zugangsdatei (KC_BENUTZER) muss im Zugangsmodell 2
+# vorliegen. Fehlt sie, ist sie im alten Modell 1 oder ungültig, bricht der Start mit Datei und Hinweis ab (DE/EN);
+# kein stiller Rückfall. Der Installer legt sie bei der Ersteinrichtung leer an.
+"$PY" -B -c 'import sys; from klimacheck_web import benutzer; sys.exit(benutzer.startpruefung())' || exit 2
 if [ -n "$IMP_SETZEN" ]; then
   IMP_NAME="$IMP_NAME" IMP_WEB="$IMP_WEB" IMP_KONTAKT="$IMP_KONTAKT" "$PY" - <<'PYEOF' || exit 2
 import json, os

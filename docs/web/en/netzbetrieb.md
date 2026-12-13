@@ -1,6 +1,6 @@
 # KlimaCheck on a network: server and browser on separate computers
 
-<!-- source-sha256: 523b8de6251a1e61a4cb1ffbeb7f9df075f05d0a8de1d6676890baa8f120e3b2 -->
+<!-- source-sha256: 4dbeb1b8c2b5a105fee58767a2e730950477746054ebbadc1d7a95c808ed757e -->
 
 KlimaCheck 0.2.0 listens on `127.0.0.1` only (`web/starten.sh`). Other computers reach the web server through an
 HTTPS tunnel or proxy; in production this is the Cloudflare tunnel. Every request needs an
@@ -11,7 +11,9 @@ HTTPS tunnel or proxy; in production this is the Cloudflare tunnel. Every reques
 
 - the mode without sign-in and its switch `KC_PUBLIC_MODE`;
 - the shared LAN key `KC_ZUGANG` with the `kc_zugang` cookie, the `X-KC-Zugang` header and the key page;
-- any `KC_HOST` address other than `127.0.0.1`.
+- any `KC_HOST` address other than `127.0.0.1`;
+- access model 1 (tokens per person or group, self-registration, the direct link `/anmelden#token=…`,
+  individual run grants).
 
 If the environment contains `KC_PUBLIC_MODE` (whatever its value) or `KC_ZUGANG`, `web/starten.sh` stops. The message
 names the file and line, in German and English, without the value. The installer also stops and no longer writes
@@ -25,20 +27,6 @@ python3 scripts/umgebung_bereinigen.py ~/.config/klimacheck/umgebung.sh --anwend
 The script prints only line numbers and names, never values. The backup is stored next to the file as
 `umgebung.sh.vor-bereinigung-<UTC time>`.
 
-## Direct sign-in link
-
-Syntax for a personal token:
-
-```text
-https://SERVER/anmelden#token=TOKEN
-```
-
-The browser passes the token to the existing sign-in and removes it from the
-visible URL. The token is prefilled; confirming the notices is still required.
-An invalid token does not create a session. A token in the query string is also
-accepted by the form; the recommended link form uses the fragment `#token=`.
-API calls do not gain any additional permission from it.
-
 ## On the server, at every start
 
 In production the user service `klimacheck-web.service` starts the web server (see
@@ -48,6 +36,12 @@ In production the user service `klimacheck-web.service` starts the web server (s
 ~/dev/klimacheck/web/starten.sh
 # KlimaCheck: http://127.0.0.1:8008 (this computer; other computers through an HTTPS tunnel or proxy)
 ```
+
+Before starting, `web/starten.sh` checks the account file (`KC_BENUTZER`, default
+`~/.config/klimacheck/benutzer_profile.json`). If it is missing, still uses model 1 or is invalid, the start stops
+(exit 2). The message names the file and gives a hint, in German and English, without any contents. There is no
+silent fallback to an empty file. The initial setup (`bash install/04_klimacheck.sh`) creates an empty account file
+in access model 2; the admin then signs in and creates accounts.
 
 PALM runs do not depend on the web server; they continue when the server restarts.
 

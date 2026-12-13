@@ -196,7 +196,6 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
  <a href="/admin" id="adminlink" data-i18n="ui.header.admin">Admin</a>
  <span id="sprachwahl"></span>
  <button id="abmelden" type="button" title="Zugang dieses Browsers beenden; Projekte und Simulationen bleiben erhalten" data-i18n="ui.header.logout" data-i18n-title="ui.header.logout_title">Abmelden / Zugang wechseln</button>
- <button id="zugangloeschen" type="button" hidden data-i18n="ui.header.delete_access">Eigenen Zugang löschen</button>
   </nav>
  </div>
  <div class="kopfwerkzeuge">
@@ -653,7 +652,6 @@ body:not(.r_einzeln) .nureinzeln{display:none!important}#svtabelle td,#svtabelle
 const $=id=>document.getElementById(id);
 if(globalThis.ResizeObserver)new ResizeObserver(([e])=>document.documentElement.style.setProperty('--kopfhoehe',e.target.offsetHeight+'px')).observe(document.querySelector('.top'));
 $('abmelden').onclick=async()=>{const b=$('abmelden');b.disabled=true;try{await KCProfil.abmelden()}catch(e){meldung(e.message,true);b.disabled=false}};
-$('zugangloeschen').onclick=async()=>{if(!await frage(seitentext("ui.access.delete_legacy_confirm","Eigenen Personen-/Gruppenzugang endgültig löschen? Das Token funktioniert danach für niemanden aus deiner Gruppe mehr. Projekte, Szenarien und Simulationsergebnisse bleiben erhalten und unterliegen weiter den jeweiligen offenen Projektlizenzen. Laufende Simulationen laufen weiter.")))return;const b=$('zugangloeschen');b.disabled=true;try{await KCProfil.zugangLoeschen()}catch(e){meldung(e.message,true);b.disabled=false}};
 const FARBE={granit_parktasche:'#c4904e',granit_fahrbahn:'#718da8',pflaster_standard:'#bdb4a6',kultisol_offen:'#8d6e4a',rasen:'#8cc06b',asphalt:'#585f63',beton:'#ababab',pflaster:'#c49a6c',sand:'#e8d79a',kies:'#cdc6b6',beet:'#6f8f3a',gehoelz:'#3d7a3a',wasser:'#5aa0d8',boden_offen:'#a9825a',tartan:'#b5473a',kunstrasen:'#3fae5a',tennenbelag:'#c8743c'};
 const HERK={1:['#2f8f5b','geprüft/festgelegt','verified'],2:['#3e76b8','automatisch','automatic'],3:['#e08a2c','Standardbelag (Fallback)','fallback'],
  4:['#176d53','im Szenario festgelegt','scenario']};

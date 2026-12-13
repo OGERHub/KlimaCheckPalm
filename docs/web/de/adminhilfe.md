@@ -250,11 +250,6 @@ bei `POST`. Das OpenAPI-Schema enthält die typisierten Felder und Standardwerte
 | `POST /api/admin/zugaenge` | `aktion`, `daten`, `revision` | Zugänge und Freigaben ändern. Aktionen stehen unten. |
 | `POST /api/admin/ansicht` | `login` (`null` zum Beenden) | Lesevorschau starten oder beenden |
 | `GET /api/admin/praesenz` | – | Letzten Kontakt und Besuchsverlauf lesen |
-| `GET /api/admin/benutzer` | – | Nutzerkonfiguration von Modell 1 oder Modellkennung lesen |
-| `POST /api/admin/benutzer` | `konfiguration`, `revision` | Nutzerkonfiguration von Modell 1 speichern |
-| `POST /api/admin/benutzer/token` | – | Token für Modell 1 erzeugen |
-| `GET /api/admin/freigaben` | – | Einzelfreigaben für Läufe in Modell 1 lesen |
-| `POST /api/admin/freigaben` | `faelle`, `freigegeben` | Lesefreigaben für Läufe in Modell 1 setzen oder entziehen |
 | `GET /api/admin/profile` | – | Profilkonfiguration und Revision lesen |
 | `POST /api/admin/profile` | `konfiguration`, `revision` | Profilkonfiguration speichern |
 | `GET /api/admin/katalog` | `sprache` (optional) | Auswahlwerte und Vorlagen des Admin-Editors lesen |
@@ -315,7 +310,6 @@ Warteschlange. Beim Passwortwerkzeug bestimmt `KC_BENUTZER` die Zugangsdatei.
 | `.venv/bin/python scripts/zugang_passwort.py <login> --eingeben` | Passwort eines Zugangs in Modell 2 setzen. Ohne `--eingeben` wird ein Zufallspasswort erzeugt. |
 | `python3 scripts/geheimnisse.py adminpasswort --schreiben` | Adminpasswort setzen |
 | `python3 scripts/geheimnisse.py sitzungsschluessel --schreiben` | Sitzungsschlüssel setzen |
-| `python3 scripts/zugaenge_migrieren.py --alt <Nutzerdatei> --plan <Plan>` | Migration auf Zugangsmodell 2 prüfen. Erst `--schreiben` übernimmt die Migration. |
 
 Für die Warteschlange in `web/` wechseln und den jeweiligen Unterbefehl an
 `../.venv/bin/python -m klimacheck_web.warteschlange` anhängen. Die Meldungssprache
@@ -393,52 +387,25 @@ RAM und dessen Mindestreserve. API: `GET /api/admin/pipeline`, nur mit gültiger
 Admin-Anmeldung. Eine konkrete Bestandsaufnahme und ihre Grenzen stehen im
 [Pipelinebericht](../../pipeline-pruefung.md).
 
-### Zugänge und Einzelfreigaben in Modell 1
+### Ersteller und Altbestand
 
-Dieser Abschnitt gilt für Installationen mit den früheren Personen- und
-Gruppentokens. In Zugangsmodell 2 werden fertige Ergebnisse über das
-Projekteigentum, Ist-Vorlagen und gezielte Szenariofreigaben sichtbar.
-Siehe das Rezept zur Projektzuweisung am Anfang der Admin-Hilfe.
+Wer welche Arbeit sieht, regeln Projekteigentum, Ist-Vorlagen, Legacy-Stamm und
+gezielte Szenariofreigaben (siehe das Rezept zur Projektzuweisung am Anfang der
+Admin-Hilfe). Einzelfreigaben einzelner Läufe gibt es nicht mehr; sie gehörten
+zum früheren Tokenmodell (Modell 1), das am 13.12.2026 entfallen ist.
 
-Unter **Admin → Nutzerzugänge** den Zugang über Suche/Dropdown auswählen. Im
-Projektfeld die jeweilige Szenarioauswahl aufklappen:
+Für alte Arbeiten wird kein Ersteller geraten. Sie gelten als Altbestand;
+fehlende Typen und Tags heißen „Einordnung offen“. Fertige Fälle bleiben gegen
+Neustart geschützt. Eine technische Falllöschung erfordert zusätzlich zum
+Adminzugang die genaue Fallkennung als Bestätigung und gehört nicht zur normalen
+Organisation.
 
-- **Standard: eigene Arbeiten und geschützter Altbestand** verwendet die
-  Erstellerzuordnung. Fremde neue Arbeiten bleiben unsichtbar.
-- **Sichtbar** und **Bearbeitbar** werden getrennt angezeigt. Fremde Szenarien und
-  Altbestand sind standardmäßig geschützt. Admins können ausdrücklich gemeinsame
-  Bearbeitung freigeben; Ist bleibt unveränderlich. Ein direkter Klick auf ein
-  individuelles Häkchen verlässt den Standardmodus automatisch. Bearbeitbar setzt
-  sichtbar voraus.
-- Startprojekt und Startszenario müssen in der sichtbaren Auswahl liegen.
-  Anschließend **Nutzer speichern** wählen. Der vorhandene Sitzungskontext wird
-  bei folgenden Anfragen neu geprüft.
-
-**Admin → Simulationen → Vorhandene Ergebnisse und Freigaben** sammelt fertige
-Läufe und vorhandene Teilausgaben automatisch. Fallnamen öffnen direkt die
-Ergebnisse; alte Tests ohne Projektkennung bleiben als solche erkennbar.
-Teilausgaben sind ausdrücklich unvollständig, keine abgeschlossenen Rechnungen.
-Projekt, Freigabestatus und Suche nach Typ/Tags
-helfen bei der Auswahl. Nur die angezeigten gewünschten Läufe markieren und
-**Auswahl lesend freigeben** wählen. Sie sind danach für Zugänge mit diesem
-Projekt sichtbar. Die Freigabe betrifft den eingefrorenen Lauf, nicht das heutige
-Szenario. **Lesefreigabe der Auswahl entziehen** nimmt die Veröffentlichung zurück.
-Ein Filterwechsel verwirft zuvor markierte Auswahlen.
-
-Für alte Arbeiten wird kein Ersteller geraten. Sie sind ausdrücklich Altbestand;
-fehlende Typen/Tags heißen „Einordnung offen“. Alte Modellläufe ohne neues
-Erstellerregister bleiben innerhalb zulässiger Projekte lesende Beispiele,
-einschließlich Teil- und Testläufen. Admins können deren Lesefreigabe entziehen.
-Neue registrierte Arbeiten benötigen für andere Zugänge weiterhin eine bewusste
-Freigabe. Admins können geschützte Szenarien weiter pflegen;
-fertige Fälle bleiben gegen Neustart geschützt. Eine technische Falllöschung
-erfordert zusätzlich zum Adminzugang die genaue Fallkennung als Bestätigung und
-gehört nicht zur normalen Organisation.
-
-Die Erstellerverwaltung bleibt im privaten Zugangsregister und wird nicht als
+Die Erstellerverwaltung bleibt in der privaten Zugangsdatei und wird nicht als
 Personenkennung in die Modellgeometrie geschrieben. Beim Entfernen eines Zugangs
 wird dessen Anzeigename dort durch „Ehemaliger Zugang“ ersetzt; die nichtsprechende
 Zuordnung und die Arbeit bleiben erhalten und werden nicht automatisch veröffentlicht.
+Einen Zugang, dem noch Projekte gehören, entfernt die Verwaltung erst, nachdem das
+Eigentum übertragen ist.
 
 ### Neuigkeiten veröffentlichen
 

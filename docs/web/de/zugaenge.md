@@ -308,27 +308,25 @@ legt eine neue Variante an. Frühere Stände sind für Ersteller und Admin verf�
 | Ein erwarteter Lauf erscheint beim Vorlage-Nutzer nicht | Im Original prüfen, ob der Lauf zu **Ist** gehört und fertig ist |
 | Ein früheres Szenario fehlt in der aktiven Liste | In der Szenarioauswahl unter **Archiv** nachsehen. Für eine frühere Fassung **Eigene Versionen laden** öffnen |
 
-## Umstellung
+## Zugangsdatei und Modell 1
 
-`scripts/zugaenge_migrieren.py` liest die bisherige Nutzerdatei und einen privaten Plan
-(`~/.config/klimacheck/zugaenge_plan.json`, chmod 600, weil alte Schlüssel E-Mail-Adressen sein können)
-mit Logins, Eigentümern, Bereichen, Freigaben, Legacy-Stamm, zu verschiebenden Szenarien und zu
-archivierenden Läufen. Ohne `--schreiben` zeigt es je Zugang die sichtbaren Projekte und Läufe vorher
-und nachher; mit `--schreiben` sichert es die alte Datei, legt Zielprojekte an, verschiebt
-Szenariodateien samt Verlauf und gibt Startpasswörter einmal aus.
+Seit 13.12.2026 gibt es nur das Zugangsmodell 2 ([Entscheidung](../../../DECISIONS.md)). Das frühere Modell 1
+(Tokens je Person oder Gruppe, Selbstregistrierung, Direktlink `/anmelden#token=…`, alte Nutzertabelle,
+Einzelfreigabe von Läufen) ist entfallen, ebenso `scripts/zugaenge_migrieren.py`. Die Zugangsdateien von Betrieb und
+Entwicklungsinstanz waren vorher umgestellt (21.11.2026).
 
-### Umstellung des laufenden Servers
+`web/starten.sh` prüft vor dem Start die Zugangsdatei (`KC_BENUTZER`, standardmäßig
+`~/.config/klimacheck/benutzer_profile.json`). Fehlt sie, liegt sie im Modell 1 vor oder ist sie ungültig, bricht der
+Start mit Datei und Hinweis ab, auf Deutsch und Englisch, ohne Inhalte der Datei. Einen stillen Rückfall auf eine
+leere Datei gibt es nicht. Die Ersteinrichtung (`bash install/04_klimacheck.sh`) legt eine leere Zugangsdatei im
+Zugangsmodell 2 an (Dateirechte 0600); eine vorhandene Datei bleibt unberührt.
 
-Vollständige Reihenfolge mit Prüfungen: [Arbeitsstand, Referenzstand 21.11.2026](../../../STATE.md#referenzstand-21112026-zugangsmodell-2). Die Nutzerdatei darf erst umgestellt werden, wenn der Server mit diesem Stand läuft; der alte Server kann
-die neue Datei nicht lesen:
+Eine noch vorhandene Datei im Modell 1 lässt sich mit dem Migrationsskript aus dem letzten Stand vor der Entfernung
+umstellen; es liegt in der Versionsgeschichte:
 
 ```bash
-cd ~/dev/klimacheck-1.0 && source ~/.config/klimacheck/umgebung.sh
-$KC_PYTHON -m unittest web.tests.test_zugaenge web.tests.test_zugaenge_web web.tests.test_benutzer web.tests.test_web
-# Server beenden, dann:
-$KC_PYTHON scripts/zugaenge_migrieren.py --alt ~/.config/klimacheck/benutzer_profile.json \
-    --plan ~/.config/klimacheck/zugaenge_plan.json --schreiben      # Startpasswörter der Klone notieren
-web/starten.sh
+git show 4cca3f5:scripts/zugaenge_migrieren.py > /tmp/zugaenge_migrieren.py
 ```
 
-Zurück: Sicherung `benutzer_profile.json.modell1-<Zeitstempel>` zurückkopieren und den alten Stand starten.
+Die Beschreibung von Plan und Ablauf steht in derselben Fassung dieser Seite:
+`git show 4cca3f5:docs/web/de/zugaenge.md`.

@@ -165,6 +165,24 @@ def schreiben(ziel, inhalt, mode, *, ersetzen=True):
             temp.unlink(missing_ok=True)
 
 
+def zugangsdatei_anlegen():
+    """Ersteinrichtung (Schritt C, DECISIONS 13.12.2026): leere Zugangsdatei im Zugangsmodell 2 anlegen, damit der
+    Webdienst startet und sich der Admin anmelden kann. Eine vorhandene Datei (auch ein Symlink) bleibt unberührt;
+    der Rechenknoten braucht keine. Rückgabe: angelegte Datei oder None."""
+    if os.environ["KC_ROLLE"] == "rechner":
+        return None
+    datei = pfad("KC_BENUTZER", Path.home() / ".config/klimacheck/benutzer_profile.json")
+    if datei.exists() or datei.is_symlink():
+        return None
+    from klimacheck_web import zugaenge
+    try:
+        schreiben(datei, json.dumps(zugaenge.leer(), ensure_ascii=False, indent=2) + "\n", 0o600, ersetzen=False)
+    except FileExistsError:
+        return None
+    print(T("access_file_created", path=str(datei)))
+    return datei
+
+
 def umgebung_schreiben():
     altzeilen_pruefen()
     rolle = os.environ["KC_ROLLE"]
@@ -394,6 +412,7 @@ def main(argv=None):
                     except FileExistsError:
                         schluessel()
             umgebung_schreiben()
+            zugangsdatei_anlegen()
         elif args.aktion == "dienst":
             dienst_schreiben()
         elif args.aktion == "dienst-pruefen":

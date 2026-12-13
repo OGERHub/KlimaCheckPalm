@@ -1,8 +1,7 @@
 # Betrieb: eigene Arbeiten, Referenzen und Ergebnisse
 
-Diese Hilfe beschreibt die Bedienung in **Zugangsmodell 2** mit Login und
-Passwort. Der gemeinsame LAN-Zugang und ältere Token-Installationen können
-andere Menüs zeigen.
+Diese Hilfe beschreibt die Bedienung mit einem Zugang aus Login und Passwort
+(Zugangsmodell 2, seit 13.12.2026 das einzige).
 
 ## Zugang, Profil und Projekt erkennen
 

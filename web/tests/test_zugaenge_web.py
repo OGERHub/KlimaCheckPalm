@@ -286,8 +286,11 @@ class ZugangsmodellZwei(unittest.TestCase):
         self.assertEqual(code, 403)
         self.assertIn('autocomplete="username"', seite)                                  # Login und Passwort
         self.assertNotIn('Zugangstoken', seite)                                          # nicht die Seite aus Modell 1
+        # Selbstregistrierung entfiel mit Schritt C: ohne Sitzung gesperrt, für den Admin keine Route.
         self.assertEqual(self.req('POST', '/api/registrieren', {'email': 'a@b.de', 'alias': 'x',
-                                                                'hinweise_gelesen': True})[0], 404)
+                                                                'hinweise_gelesen': True})[0], 403)
+        self.assertEqual(self.req('POST', '/api/registrieren', {'email': 'a@b.de', 'alias': 'x',
+                                                                'hinweise_gelesen': True}, admin=True)[0], 404)
 
     def test_datenschutzhinweise_einmal_je_fassung(self):
         q = {'login': 'gruppe', 'schluessel': 'gruppe_passwort'}
@@ -343,7 +346,7 @@ class ZugangsmodellZwei(unittest.TestCase):
         code, _, a = self.req('POST', '/api/szenario', {'standort': 'fremd', 'name': 'meins'}, cookie=c)
         self.assertEqual(code, 403, a)                                                  # Vorlage nur lesend
         p = self.req('GET', '/api/profil', cookie=c)[2]
-        self.assertEqual((p['modell'], p['zugang_loeschbar'], p['start']['projekt']), (2, False, 'hof'))
+        self.assertEqual((p['modell'], 'zugang_loeschbar' in p, p['start']['projekt']), (2, False, 'hof'))
 
     def test_legacy_ableitung_bleibt_privat(self):
         g, e = self.anmelden('gruppe'), self.anmelden('eigner')

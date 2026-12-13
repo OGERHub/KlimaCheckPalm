@@ -163,7 +163,6 @@ var KCProfil = (() => {
    elem('logtext').title=(globalThis.kcD??String)('Doppelklick: herunterladen');
   }
   elem('adminlink').title=stand.admin?textKey('admin_signed_in',"Admin angemeldet"):textKey('admin_panel',"Profilverwaltung");
-  if(elem('zugangloeschen'))elem('zugangloeschen').hidden=!stand.zugang_loeschbar;
   const s=elem('material'),alt=s.value;[...s.options].forEach(o=>{if(!materialErlaubt(o))o.remove()});
   if([...s.options].some(o=>o.value===alt))s.value=alt;
   sichtbarkeit();kurztexte();baumnamenSetzen();
@@ -171,11 +170,6 @@ var KCProfil = (() => {
  async function abmelden(){
   const r=await fetch('/api/abmelden',{method:'POST',cache:'no-store'});
   if(!r.ok)throw Error(textKey('sign_out_failed',"Abmeldung fehlgeschlagen. Bitte erneut versuchen."));
-  location.assign('/anmelden');
- }
- async function zugangLoeschen(){
-  const r=await fetch('/api/zugang',{method:'DELETE',cache:'no-store'});
-  if(!r.ok)throw Error(textKey('account_delete_failed',"Zugang konnte nicht gelöscht werden. Bitte erneut versuchen."));
   location.assign('/anmelden');
  }
  async function laden(){const r=await fetch('/api/profil?besuch=neu',{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.detail||textKey('profile_unreadable',"Unterrichtsprofil nicht lesbar"));stand=d;return d}
@@ -190,7 +184,7 @@ var KCProfil = (() => {
   const link=elem('adminlink');if(link)link.title=stand?.admin?textKey('admin_signed_in','Admin angemeldet'):textKey('admin_panel','Profilverwaltung');
   if(elem('part')&&elem('baumvorlage'))baumnamenSetzen();
  });
- return {laden,abmelden,zugangLoeschen,anwenden,beobachten,darstellung,kartentitel,hatLernpfad,startzuordnung,werkzeug,groesse,baum,baumfeld,einstellungen,rechenfelder,kurztexte,baumkatalog,baumnamenSetzen,aktuell:()=>stand,
+ return {laden,abmelden,anwenden,beobachten,darstellung,kartentitel,hatLernpfad,startzuordnung,werkzeug,groesse,baum,baumfeld,einstellungen,rechenfelder,kurztexte,baumkatalog,baumnamenSetzen,aktuell:()=>stand,
          // Reine Funktionen auch ohne Browser prüfbar.
          gruppe,auswahl,recht,materialErlaubt,_setzen:d=>{stand=d}};
 })();

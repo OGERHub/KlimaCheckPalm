@@ -1,9 +1,9 @@
 # Operation: your work, references and results
 
-<!-- source-sha256: 144d13125aca389642c79af3957e3ff67a1fc06ec6e370ab40cff1e14ab064b1 -->
+<!-- source-sha256: 92a750a9fafb05ce92833930f7fc295c270c61376f9c601a6f3fed273f2a08c8 -->
 
-This guide covers **access model 2** with a login and password. Shared local
-network access and older installations with access tokens may show different menus.
+This guide covers use with an account consisting of a username and password
+(access model 2, the only one since 13 December 2026).
 
 ## Identify your account, profile and project
 

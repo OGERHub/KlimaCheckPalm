@@ -694,6 +694,10 @@ class ProfilAPI(unittest.TestCase):
         extern.start()
         self.addCleanup(extern.stop)
         self.d = json.loads(profile.VORLAGE.read_text())
+        # Schritt C: Die Zugangsdatei muss im Zugangsmodell 2 vorliegen (der Installer legt sie leer an).
+        from klimacheck_web import zugaenge as za
+        self._leere_zugangsdatei = json.dumps(za.leer()).encode()
+        (self.r / "benutzer_profile.json").write_bytes(self._leere_zugangsdatei)
 
     def tearDown(self):
         self.env.stop()
@@ -701,7 +705,7 @@ class ProfilAPI(unittest.TestCase):
 
     TESTZUGANG = "testzugang"
 
-    def testzugang(self):
+    def zugang_cookie(self):
         """Cookie eines Testzugangs in Modell 2 (Schritt A: jede Anfrage braucht einen Zugang).
 
         Übergang bis „aktiv entfällt“: Die Nutzervorlage folgt dem aktiven Profil der Testprofildatei, so wie vorher
@@ -720,13 +724,13 @@ class ProfilAPI(unittest.TestCase):
         alle = [e["id"] for e in self.sp.standorte()]
         projekte = alle if auswahl is None else [sid for sid in alle if sid in auswahl]
         schluessel = (vorlage, tuple(projekte))
-        if datei.exists():
+        if datei.exists() and datei.read_bytes() != getattr(self, "_leere_zugangsdatei", None):
             d = json.loads(datei.read_text())
             if not bn.modell2(d) or self.TESTZUGANG not in d.get("zugaenge", {}):
                 return None
             if getattr(self, "_testzugang_schluessel", None) == schluessel:
                 return self._testzugang_cookie
-        else:
+        else:                                               # leere Zugangsdatei aus setUp
             d = za.leer()
             d["zugaenge"][self.TESTZUGANG] = za.zugang_neu(self.TESTZUGANG, "testzugang_passwort", vorlage)
         z = d["zugaenge"][self.TESTZUGANG]
@@ -752,7 +756,7 @@ class ProfilAPI(unittest.TestCase):
         erhält den Cookie des Testzugangs so, als hätte sich der Browser angemeldet. Eine Admin-Anmeldung im Browser
         geht weiter vor (die Middleware prüft den Admin zuerst). `angemeldet["cookie"]` lässt sich je Seite neu setzen."""
         if angemeldet is None:
-            angemeldet = {"cookie": self.testzugang()}
+            angemeldet = {"cookie": self.zugang_cookie()}
         ohne_cookie = self.server.nutzerprofil
 
         def mit_testzugang(request):
@@ -762,10 +766,11 @@ class ProfilAPI(unittest.TestCase):
             return ohne_cookie(request)
         return patch.object(self.server, "nutzerprofil", mit_testzugang)
 
-    def testakteur(self):
-        """Akteur des Testzugangs für Lauf- und Szenarioeigentum (früher der gemeinsame LAN-Zugang)."""
-        if self.testzugang() is None:
-            return {"id": "lan", "kennung": "Gemeinsamer LAN-Zugang", "admin": False}
+    def zugang_akteur(self):
+        """Akteur des Testzugangs für Lauf- und Szenarioeigentum; ohne Testzugang (eigene Zugangsdatei eines Tests)
+        der Admin."""
+        if self.zugang_cookie() is None:
+            return {"id": "admin", "kennung": "Admin", "admin": True}
         z = json.loads((self.r / "benutzer_profile.json").read_text())["zugaenge"][self.TESTZUGANG]
         return {"id": z["id"], "kennung": self.TESTZUGANG, "admin": False}
 
@@ -777,7 +782,7 @@ class ProfilAPI(unittest.TestCase):
         elif urlsplit(url).path.startswith(("/api/admin/", "/admin")):
             cookie = None                                   # Adminpfade ohne Anmeldung prüfen, wie bisher
         else:
-            cookie = self.testzugang()
+            cookie = self.zugang_cookie()
         return asyncio.run(asgi(self.server.app, method, url, d, cookie, headers, content_type))
 
     def schule(self):
@@ -906,7 +911,7 @@ class ProfilAPI(unittest.TestCase):
         self.sp.lauf_status = lambda *a, **kw: {"zustand": status}
         from klimacheck_web import benutzer
         benutzer.Benutzer(self.r / "benutzer_profile.json").lauf_registrieren(
-            getattr(self, "akteur_fixture", None) or self.testakteur(), name)
+            getattr(self, "akteur_fixture", None) or self.zugang_akteur(), name)
         return job
 
     def eigenes_szenario(self, sid, name):
@@ -916,7 +921,7 @@ class ProfilAPI(unittest.TestCase):
         # Projekt inzwischen entzogen): genau diese Lage prüfen die Tests mit fremden Projekten.
         with patch.object(benutzer.za, "szenario_anlegen_erlaubt", return_value=True):
             benutzer.Benutzer(self.r / "benutzer_profile.json").szenario_registrieren(
-                self.testakteur(), sid, name, typ="test", tags=["synthetisch"])
+                self.zugang_akteur(), sid, name, typ="test", tags=["synthetisch"])
 
     def test_localhost_ist_kein_admin(self):
         self.assertEqual(self.api("GET", "/admin")[0], 200)
@@ -1509,7 +1514,7 @@ class ProfilAPI(unittest.TestCase):
         self.assertEqual(self.api("GET", "/api/profil")[2]["id"], "klasse_10")
 
     def test_ungueltige_konfiguration_oeffnet_nicht(self):
-        self.testzugang()                                   # angemeldet, bevor die Profildatei kaputtgeht
+        self.zugang_cookie()                                   # angemeldet, bevor die Profildatei kaputtgeht
         self.pfad.write_text('{"kaputt": true}')
         for methode, url, d in (("GET", "/api/standorte", None), ("POST", "/api/projekt", {"name": "x", "standort": "hof"})):
             code, _, antwort = self.api(methode, url, d)
@@ -2182,7 +2187,7 @@ class ProfilAPI(unittest.TestCase):
                         konfig = profile.Profile(self.pfad).lesen()
                         konfig["aktiv"] = "offen"
                         profile.Profile(self.pfad).speichern(konfig)
-                    angemeldet["cookie"] = self.testzugang()      # auch die Admin-Testseite selbst braucht einen Zugang
+                    angemeldet["cookie"] = self.zugang_cookie()      # auch die Admin-Testseite selbst braucht einen Zugang
                     r = subprocess.run([chrome, "--headless", "--no-sandbox", "--disable-gpu", "--disable-background-networking",
                                         "--disable-component-update", "--disable-sync", "--no-first-run", "--no-default-browser-check",
                                         f"--user-data-dir={self.r / ('chrome_' + seite)}", "--dump-dom", "--virtual-time-budget=5000",

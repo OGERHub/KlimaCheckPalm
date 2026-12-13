@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: 82a9dd75df2f4c6fd3378c4a7193cefa3ce2d167683c4435144fdc6bcd0d6397 -->
+<!-- source-sha256: 1781b8d7f9c98292b4b7850bcd3f074364720a380dd83f0de31f7d2fa575e0ac -->
 
 ## Everyday admin recipes
 
@@ -249,11 +249,6 @@ The **Input** column lists query parameters for `GET` and body fields for
 | `POST /api/admin/zugaenge` | `aktion`, `daten`, `revision` | Manage accounts and permissions. See the actions below. |
 | `POST /api/admin/ansicht` | `login` (`null` to stop) | Start or stop a read-only preview |
 | `GET /api/admin/praesenz` | – | Read last contact and visit history |
-| `GET /api/admin/benutzer` | – | Read model 1 account configuration or the access model identifier |
-| `POST /api/admin/benutzer` | `konfiguration`, `revision` | Save model 1 account configuration |
-| `POST /api/admin/benutzer/token` | – | Generate a model 1 token |
-| `GET /api/admin/freigaben` | – | List individual run grants in model 1 |
-| `POST /api/admin/freigaben` | `faelle`, `freigegeben` | Grant or revoke read access to runs in model 1 |
 | `GET /api/admin/profile` | – | Read profile configuration and revision |
 | `POST /api/admin/profile` | `konfiguration`, `revision` | Save profile configuration |
 | `GET /api/admin/katalog` | `sprache` (optional) | Read options and templates for the admin editor |
@@ -313,7 +308,6 @@ queue. For the password tool, `KC_BENUTZER` selects the account file.
 | `.venv/bin/python scripts/zugang_passwort.py <login> --eingeben` | Set a model 2 account password. Omit `--eingeben` to generate a random password. |
 | `python3 scripts/geheimnisse.py adminpasswort --schreiben` | Set the admin password |
 | `python3 scripts/geheimnisse.py sitzungsschluessel --schreiben` | Set the session key |
-| `python3 scripts/zugaenge_migrieren.py --alt <Nutzerdatei> --plan <Plan>` | Preview migration to access model 2. Add `--schreiben` to apply the migration. |
 
 For queue commands, change to `web/` and append the subcommand to
 `../.venv/bin/python -m klimacheck_web.warteschlange`. Select the message
@@ -385,47 +379,23 @@ two cores, the number of PALM processes, available RAM and the minimum reserve. 
 `GET /api/admin/pipeline` requires a valid admin sign-in. See the
 [pipeline assessment](../../pipeline-pruefung.md) for an inventory and its limitations.
 
-### Accounts and individual run grants in model 1
+### Creators and legacy work
 
-This section applies to installations using the earlier personal and group
-tokens. In access model 2, project ownership, baseline templates and
-targeted scenario grants determine who can see finished results. See the
-project assignment recipe at the top of this help.
-
-Under **Admin → Accounts**, select the account using the search or dropdown.
-Expand the scenario list for the relevant project.
-
-- **Default: own work and protected legacy work** uses the recorded creator. New
-  work from other accounts stays hidden.
-- **Visible** and **Editable** are shown separately. Other accounts' scenarios and
-  legacy work are protected by default. Administrators can explicitly grant joint
-  editing. The baseline stays protected. Clicking an individual checkbox switches
-  away from the default mode automatically. Editing requires visibility.
-- The initial project and scenario must be in the visible selection. Select
-  **Save account**. Subsequent requests check the existing session context again.
-
-**Admin → Simulations → Existing results and sharing** automatically lists completed
-runs and available partial outputs. Case names open their results directly. Older
-tests without a project ID remain identifiable as such. Partial outputs are explicitly
-marked as incomplete. Filter by project and sharing status or search by type and tags.
-Select the displayed runs you want and **Grant read access to selection**. The runs
-become visible to accounts with access to that project. Sharing applies to the frozen
-run, independently of the current scenario. **Revoke read access to selection**
-withdraws the publication. Changing a filter clears the previous selection.
+Project ownership, baseline templates, the legacy base and targeted scenario grants
+determine who can see which work (see the project assignment recipe at the top of
+this help). Individual run grants no longer exist; they belonged to the earlier
+token model (model 1), which was removed on 13 December 2026.
 
 Earlier work without a recorded creator is labelled legacy work. Missing types and
-tags are labelled “classification pending”. Old models outside the new creator registry
-remain read-only examples within the permitted projects, including partial and test
-runs. Administrators can revoke read access. New registered work still requires
-explicit sharing for other accounts. Administrators can maintain protected scenarios.
-Completed cases are protected against restarting. Technical deletion of a case
-requires admin access and the exact case ID as confirmation and is separate from
-day-to-day organisation.
+tags are labelled “classification pending”. Completed cases are protected against
+restarting. Technical deletion of a case requires admin access and the exact case ID
+as confirmation and is separate from day-to-day organisation.
 
-The creator record remains in the private access registry. The model geometry
-contains no personal identifier from it. After removing an account, its display name
-in the registry becomes “Former account”. Its opaque association and work are
-retained and publication still requires an explicit action.
+The creator record remains in the private account file. The model geometry contains
+no personal identifier from it. After removing an account, its display name in the
+file becomes “Former account”. Its opaque association and work are retained and
+publication still requires an explicit action. An account that still owns projects
+can only be removed after ownership has been transferred.
 
 ### Publish announcements
 

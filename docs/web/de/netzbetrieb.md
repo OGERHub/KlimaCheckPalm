@@ -9,7 +9,9 @@ HTTPS-Tunnel oder Proxy, im Betrieb über den Cloudflare-Tunnel. Jede Anfrage br
 
 - der Modus ohne Anmeldung und sein Schalter `KC_PUBLIC_MODE`;
 - der gemeinsame LAN-Schlüssel `KC_ZUGANG` mit Cookie `kc_zugang`, Kopf `X-KC-Zugang` und Schlüsselseite;
-- jede Adresse für `KC_HOST` außer `127.0.0.1`.
+- jede Adresse für `KC_HOST` außer `127.0.0.1`;
+- das Zugangsmodell 1 (Tokens je Person oder Gruppe, Selbstregistrierung, Direktlink `/anmelden#token=…`,
+  Einzelfreigabe von Läufen).
 
 Enthält die Umgebung `KC_PUBLIC_MODE` (gleich welcher Wert) oder `KC_ZUGANG`, bricht `web/starten.sh` ab. Die
 Meldung nennt Datei und Zeile, auf Deutsch und Englisch, ohne den Wert. Der Installer bricht ebenso ab und schreibt
@@ -23,20 +25,6 @@ python3 scripts/umgebung_bereinigen.py ~/.config/klimacheck/umgebung.sh --anwend
 Das Skript nennt nur Zeilennummern und Namen, nie Werte; die Sicherung liegt daneben als
 `umgebung.sh.vor-bereinigung-<UTC-Zeit>`.
 
-## Direktlink zur Anmeldung
-
-Syntax für ein persönliches Token:
-
-```text
-https://SERVER/anmelden#token=TOKEN
-```
-
-Der Browser übernimmt das Token in die bestehende Anmeldung und bereinigt die
-sichtbare URL. Das Token wird vorausgefüllt; die vorhandene Bestätigung der Hinweise bleibt erforderlich.
-Ein ungültiges Token erzeugt keine Sitzung. Ein Token im Query-Teil wird ebenfalls vom
-Formular übernommen; die empfohlene Linkform verwendet den Fragmentteil `#token=`.
-API-Aufrufe erhalten dadurch keine zusätzliche Freigabe.
-
 ## Auf dem Server, bei jedem Start
 
 Im Betrieb startet der Nutzerdienst `klimacheck-web.service` den Webserver (Abschnitt
@@ -46,6 +34,12 @@ Im Betrieb startet der Nutzerdienst `klimacheck-web.service` den Webserver (Absc
 ~/dev/klimacheck/web/starten.sh
 # KlimaCheck: http://127.0.0.1:8008 (dieser Rechner; andere Rechner über HTTPS-Tunnel oder Proxy)
 ```
+
+Vor dem Start prüft `web/starten.sh` die Zugangsdatei (`KC_BENUTZER`, Vorgabe
+`~/.config/klimacheck/benutzer_profile.json`). Fehlt sie, liegt sie noch im Modell 1 vor oder ist sie ungültig,
+bricht der Start ab (Exit 2). Die Meldung nennt die Datei und einen Hinweis, auf Deutsch und Englisch, ohne Inhalte.
+Einen stillen Rückfall auf eine leere Datei gibt es nicht. Die Ersteinrichtung (`bash install/04_klimacheck.sh`) legt
+eine leere Zugangsdatei im Zugangsmodell 2 an; danach meldet sich der Admin an und legt Zugänge an.
 
 PALM-Läufe hängen nicht am Webserver: Sie laufen weiter, wenn der Server neu startet.
 

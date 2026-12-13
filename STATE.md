@@ -114,6 +114,33 @@ Anmeldung aus (`web/klimacheck_web/server.py:476`, Liste der offenen Pfade); ein
 Code-Prüfungen künftig über die Datei im Worktree (`grep -c … ~/dev/klimacheck-main/web/klimacheck_web/static/…`) oder
 über einen Pfad ohne Anmeldepflicht.
 
+## Nutzerverwaltung Schritt C: Modell 1 und Selbstregistrierung entfallen (13.12.2026, Arbeitsstand)
+
+Umgesetzt, nicht committet (Entscheidungen Projektleiter 13.12., [DECISIONS](DECISIONS.md)):
+- Zugangsdatei (`KC_BENUTZER`) nur noch im Zugangsmodell 2. Fehlt sie, liegt sie im Modell 1 vor oder ist sie
+  ungültig, bricht `web/starten.sh` mit Datei und Hinweis ab (DE/EN, Exit 2, `benutzer.startpruefung`); kein stiller
+  Rückfall auf ein leeres Modell 2 (wie bei `KC_PROFILE`). Zur Laufzeit gilt dasselbe als Sperre für alle außer
+  dem Admin. Der Installer legt bei der Ersteinrichtung ausdrücklich eine leere Modell-2-Datei an (0600, nur wenn
+  keine vorhanden ist; `konfiguration.zugangsdatei_anlegen`).
+- Zugangsdateien von Betrieb und 0.2 vorher lesend über das Feld `version` geprüft: beide Modell 2. Danach
+  `scripts/zugaenge_migrieren.py` entfernt (im Stand `4cca3f5` abrufbar).
+- Entfallen: Tokenanmeldung, Selbstregistrierung (`/api/registrieren`), alte Nutzertabelle
+  (`/api/admin/benutzer`, `/token`), Sammelfreigabe von Läufen (`/api/admin/freigaben`, `freigaben.js`),
+  Selbstlöschung (`DELETE /api/zugang` antwortet 403 `msg.access.managed_by_admin`), Direktlink `#token=`
+  (`anmeldelink.js`, Doku), Akteur „lan“, Modell-1-Zweige in `server.py`/`benutzer.py`, verwaiste Sprachschlüssel
+  (u. a. `ui.login.lan_key_*`, `ui.admin.user.*`, `ui.sharing.*`, `cli.migrate.*`).
+- Die Anmeldebremse (10 Fehlversuche je Absender und Minute) gilt für jede Anmeldung.
+- Allgemeine Regeln der Modell-1-Tests nach Modell 2 übertragen (`web/tests/test_zugaenge_regeln.py`), danach die
+  Modell-1-Tests entfernt; `test_benutzer.py` prüft nur noch Profilabfrage sowie Präsenz und Verlauf im Browser.
+  Schritt C selbst: `web/tests/test_ohne_modell1.py`, Installer: `install/tests/test_zugangsdatei.py`.
+- Datenschutzhinweise an Modell 2 angepasst; die Prüfsumme der Hinweise ändert sich, deshalb fragt KlimaCheck jeden
+  Zugang einmal neu nach der Kenntnisnahme.
+
+Später, eigener Schritt: dynamisch zusammengesetzte Sprachschlüssel-Familien (etwa `ui.admin.` + Endung in
+`admin.html`/`benutzer.js`, `cli.<werkzeug>.` in den CLI-Skripten, `figure.*` aus `static/groessen/*.svg`,
+`resource.*`) ausdrücklich anmelden, dann ein Test auf verwaiste Schlüssel. Der Bericht vom 13.12. ergab ohne
+Anmeldung 190 Meldungen, meist Fehlmeldungen; erst mit angemeldeten Familien ist ein Test zuverlässig.
+
 ## Nutzerverwaltung Schritt 2: eigene Profildatei für 0.2 (13.12.2026, Arbeitsstand)
 
 Erster Punkt umgesetzt (Projektleiter, 13.12.): `umgebung-0.2.sh` setzt `KC_PROFILE` auf
@@ -129,8 +156,8 @@ verliert `KC_PROFILE` wie `KC_BENUTZER` (Auftrag, Abschnitt Betriebsumstellung).
 Reihenfolge (Projektleiter 13.12.): Startsperre (erledigt, `c714e8a`), dann Schritt A „Modus ohne Anmeldung und
 LAN-Schlüssel entfallen“ (umgesetzt und committet 13.12., DECISIONS; 0.2 umgestellt: Umgebungsdatei bereinigt, Start auf
 127.0.0.1:8011, Prüfungen 403/200/403; Betrieb mit seiner Umstellung, vorher `scripts/umgebung_bereitschaft.py`,
-Auftrag Nutzerverwaltung, Betriebsumstellung Schritt 6), dann Schritt C „Modell 1 und Selbstregistrierung entfallen“ (0.2-Kopie: 0 Zugänge in
-Modell 1), dann „`aktiv` entfällt“ (Admin ohne „Ansicht als“ erhält in `/api/profil` `profil: null`, `id: null`).
+Auftrag Nutzerverwaltung, Betriebsumstellung Schritt 6), dann Schritt C „Modell 1 und Selbstregistrierung entfallen“
+(umgesetzt 13.12., nicht committet, Abschnitt oben), dann „`aktiv` entfällt“ (Admin ohne „Ansicht als“ erhält in `/api/profil` `profil: null`, `id: null`).
 
 **Sicherheitsdurchgang nach A und C (Auftrag Projektleiter 13.12., nur lesend, Bericht):**
 1. Welche Pfade über den Tunnel ohne Anmeldung erreichbar sind (offene Pfade der Middleware, statische Dateien,
@@ -879,7 +906,7 @@ im laufenden Dienst ist damit nicht bestätigt. [Betriebsanleitung](docs/web/de/
 | Weboberfläche | Projektablage vor Altablage; im Erweitert-Modus alle ausgeführten Kommandozeilenbefehle (Statuszeile, Reiter „Logs“, `/api/befehle`); georeferenzierter Plan (GeoTIFF) als Zeichenvorlage in „Hof bearbeiten“, Zoom, Spalten an den Rand klappen, Herunterladen je Fall (Ergebnisse, Rohpaket), Wurzel- und Erbprojekte | `web/starten.sh`, [Anleitung](docs/web/de/anleitung.md), [Plan als Vorlage](docs/web/de/anleitung.md#plan-als-vorlage) |
 | Räumliche Schnitte (Branch) | XY/XZ/YZ aus 3D-NetCDF, nur fertige LES und Expertenmodus; neue LES speichern Luftvolumen über die vollständige Rechendomain, Anzeige über die volle gespeicherte Höhe und native X/Y-Auflösung im Kern. Analytische künstliche Felder, API und Browser geprüft; echter PALM-Endlauf und reale Ergebnisdatei mit dieser Ausgabe noch ungeprüft | `web/klimacheck_web/schnitte.py`, [Anleitung](docs/web/de/anleitung.md#räumliche-schnitte-erweitert) |
 | Unterrichtsprofile (Branch) | Darstellung, fachliche Auswahl und Webrechte getrennt; JSON und Adminformular mit eigenem Passwort; zunächst offener Modus für bestehende Aufrufe. API- und isolierte Browsertests mit künstlichen Daten; keine Umstellung der laufenden Installation vorgenommen | [Unterrichtsprofile](docs/web/de/unterrichtsprofile.md) |
-| Individueller Tokenzugang (Branch) | Optional mit `KC_PUBLIC_MODE=1`: Person/Gruppe zu Profil, einem oder mehreren Projekten sowie Startprojekt und Startszenario; weitere Projekte öffnen mit Ist-Zustand, Szenarien gemäß Profil. Zusätzliche Projektgrenze auch bei offenen Profilen an der API. Adminübersicht „Zuletzt gesehen“ und separat persistierter Besuchsverlauf aus bestehender Profilabfrage. LAN-Modus bleibt Standard. Künstliche ASGI- und Browserprüfungen; keine Inbetriebnahme am Tunnel | [Tokenzugang](docs/web/de/unterrichtsprofile.md#individuelle-zugangstokens) |
+| Individueller Tokenzugang (Branch) | Optional mit `KC_PUBLIC_MODE=1`: Person/Gruppe zu Profil, einem oder mehreren Projekten sowie Startprojekt und Startszenario; weitere Projekte öffnen mit Ist-Zustand, Szenarien gemäß Profil. Zusätzliche Projektgrenze auch bei offenen Profilen an der API. Adminübersicht „Zuletzt gesehen“ und separat persistierter Besuchsverlauf aus bestehender Profilabfrage. LAN-Modus bleibt Standard. Künstliche ASGI- und Browserprüfungen; keine Inbetriebnahme am Tunnel | [Tokenzugang](docs/web/de/zugaenge.md#zugangsdatei-und-modell-1) |
 | Standort und Projekt | Erbprojekte (`"standort"` in `projekt.json`) nutzen Basismodell, Pläne und kuratiertes Klima eines Standorts; Varianten, Fälle, Ergebnisse eigen; **+ Projekt** in der Oberfläche | [Ablage](docs/ablage.md#standort-und-projekt) |
 | Fallnamen | Modellkennung im Namen: `kc_<standort>_…`, `kb_legacy_hof_…`; höchstens 80 Zeichen (PALM) | |
 | Burntest | Stufe A gerechnet (12 Fälle, Jobordner `kb_a_*`), noch nicht ausgewertet; Ergebnisse tragen Code-Stand und Paket | [Burntest](docs/palm/burntest.md) |
@@ -973,6 +1000,7 @@ Weiter offen, ohne feste Reihenfolge:
 - KAM Steinmühle mit korrigierten Schichtdicken neu rechnen: läuft als KAM-Neuläufe (22.11., oben „Läuft“).
 - Literaturprüfung PALM–ENVI-met-Vergleiche (Übertragung von Materialien und Begrünung, Modellanpassungen).
 - Zugang von außen und Netzbetrieb mit mehreren Nutzern ([Netzbetrieb](docs/web/de/netzbetrieb.md)).
+- Verwaiste Sprachschlüssel: Familien dynamischer Schlüssel anmelden, dann Test (Abschnitt Schritt C oben).
 - PALM-meteo-Issue-Entwurf (`_palm_runs/patches`) nicht eingereicht.
 
 
@@ -1043,12 +1071,9 @@ Jeder ausgeführte Befehl steht im Protokoll der Warteschlange (`KC_DATEN/wartes
 
 ## Direktlink-Anmeldung
 
-Direktlink-Anmeldung am 19.11.2026 ergänzt: `/anmelden#token=…` führt beim
-gemeinsamen Schlüssel über das vorhandene POST-Verfahren zur Cookie-Sitzung;
-persönliche Tokens behalten ihre Hinweisbestätigung. URL-Übernahme/Bereinigung
-und echter isolierter Browserdurchlauf mit künstlichen Daten geprüft. Öffentliche
-Zieladresse antwortete anonym mit HTTP 403; kein gültiger realer Schlüssel und
-kein öffentliches Deployment wurden geprüft. [Netzbetrieb](docs/web/de/netzbetrieb.md#direktlink-zur-anmeldung).
+Entfallen mit Schritt C (13.12.2026): `/anmelden#token=…` gehörte zum Tokenmodell. Als Option für Schritt 5 des
+[Auftrags Nutzerverwaltung](docs/auftrag-nutzerverwaltung.md) vorgemerkt: bequeme Gruppenanmeldung ohne Passwort in
+der URL.
 
 ## Vorgelagertes Fallrezept
 

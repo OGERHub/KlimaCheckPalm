@@ -163,22 +163,14 @@ Ausführlich: [Ablage, Überblick](docs/ablage.md#überblick-eingabe-fall-ausgab
   über eine gesondert passwortgeschützte Adminseite gepflegt und an der API durchgesetzt; jedes
   Profil durchläuft dieselbe Prüfung, nur der Admin arbeitet ohne Profil. Laufende Jobs und CLI-Werkzeuge bleiben unabhängig davon.
   [Unterrichtsprofile](docs/web/de/unterrichtsprofile.md).
-- Optionaler öffentlicher Betrieb hinter dem vorhandenen HTTPS-Tunnel: `KC_PUBLIC_MODE=1`,
-  Webserver nur auf `127.0.0.1`; individuelle Zugangstokens ordnen Personen oder Gruppen
-  vorhandenen Profilen, einer Liste freigegebener Projekte sowie Startprojekt und Startszenario zu.
-  Weitere Projekte öffnen mit `ist`; Szenarien gemäß Profil, Projekte außerhalb der Liste auch an der API gesperrt.
-  Adminübersicht „Zuletzt gesehen“ und persistenter Besuchsverlauf aus bestehender Profilabfrage,
-  ohne neuen Browser-Timer; separate `benutzer_history.json` neben der Nutzerkonfiguration.
-  JSON-Pflege im Adminbereich, separate signierte Nutzersitzungen;
-  keine Änderung an Modellverfahren. Szenarioschutz gilt auch im gemeinsamen LAN-Zugang.
-  [Tokenzugang](docs/web/de/unterrichtsprofile.md#individuelle-zugangstokens).
-- Persönliche Konten im öffentlichen Betrieb beantragen den Zugang mit E-Mail und
-  Alias. Die Administration weist das Profil zu, schaltet das Konto frei und gibt
-  das Token weiter. Die stabile `zugangs_id` verbindet Konto und private
-  Arbeitsräume. Die Referenzauswahl liegt zentral in `KC_BENUTZER`. Arbeitsräume
-  referenzieren das gemeinsame Standortpaket und halten eigene Szenarien,
-  Rezepte und Fälle. Projektbezogene Gruppentokens bleiben als eigener Zugangsweg
-  verfügbar. [Arbeitsräume und Referenzen](docs/web/de/arbeitsraeume-und-referenzen.md).
+- Zugang: Jede Anfrage braucht einen Zugang mit Login und Passwort (Zugangsmodell 2) oder die Admin-Anmeldung;
+  der Webserver lauscht nur auf `127.0.0.1`, von außen über den HTTPS-Tunnel. Zugänge, Projekteigentum, Bereiche,
+  Freigaben und die privaten Register stehen in der Zugangsdatei `KC_BENUTZER` (`version: 2`); ohne gültige Datei
+  startet der Webdienst nicht, zur Laufzeit sperrt sie alle außer dem Admin. Modus ohne Anmeldung, LAN-Schlüssel
+  (Schritt A) und Zugangsmodell 1 mit Tokens, Selbstregistrierung und Einzelfreigaben (Schritt C) sind am
+  13.12.2026 entfallen. Adminübersicht „Zuletzt gesehen“ und persistenter Besuchsverlauf aus der bestehenden
+  Profilabfrage, ohne neuen Browser-Timer; separate `benutzer_history.json` neben der Zugangsdatei.
+  [Zugänge](docs/web/de/zugaenge.md).
 - Szenarien erhalten vorgelagert Ersteller, Typ und Tags. Neue Arbeiten privat;
   Freigaben je Zugang trennen Lesen und Bearbeiten; fremde Originale im Standard
   geschützt, gemeinsame Bearbeitung ausdrücklich durch Admin freigebbar.

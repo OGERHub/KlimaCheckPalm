@@ -28,8 +28,8 @@ class OhneZugangKeinZugriff(unittest.TestCase):
     tearDownClass = profiltests.ProfilAPI.__dict__["tearDownClass"]
     tearDown = profiltests.ProfilAPI.tearDown
     api = profiltests.ProfilAPI.api
-    testzugang = profiltests.ProfilAPI.testzugang
-    testakteur = profiltests.ProfilAPI.testakteur
+    zugang_cookie = profiltests.ProfilAPI.zugang_cookie
+    zugang_akteur = profiltests.ProfilAPI.zugang_akteur
     TESTZUGANG = profiltests.ProfilAPI.TESTZUGANG
 
     def setUp(self):

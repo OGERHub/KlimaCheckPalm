@@ -496,7 +496,7 @@ class Seitentexte(unittest.TestCase):
         from klimacheck_web import benutzer
 
         de, en = sm.laden("de"), sm.laden("en")
-        for seite in (benutzer.SEITE, benutzer.SEITE_V2):                 # LAN-Schlüsselseite entfällt (Schritt A)
+        for seite in (benutzer.SEITE_V2,):          # LAN-Schlüssel (Schritt A) und Tokenseite (Schritt C) entfallen
             with self.subTest(anmeldung=seite.split('<form', 1)[0][-120:]):
                 self.assertIn(f'<p data-i18n="ui.login.intro">{de["ui.login.intro"]}</p>', seite)
                 self.assertIn("data-sprachwahl-browser", seite)
@@ -601,7 +601,6 @@ class Startsprache(unittest.TestCase):
             ([sys.executable, "-m", "klimacheck_web.export", "--help"], repo / "web", "cli.export.description"),
             ([sys.executable, str(repo / "scripts/geheimnisse.py"), "--help"], repo, "cli.secrets.description"),
             ([sys.executable, str(repo / "scripts/zugang_passwort.py"), "--help"], repo, "cli.password.description"),
-            ([sys.executable, str(repo / "scripts/zugaenge_migrieren.py"), "--help"], repo, "cli.migrate.description"),
             ([sys.executable, str(repo / "scripts/fall_ableiten.py"), "--help"], repo, "cli.derive.description"),
             ([sys.executable, str(repo / "install/beispiel.py"), "--help"], repo, "cli.example.description"),
             ([sys.executable, str(repo / "install/konfiguration.py"), "--help"], repo, "cli.config.description"),

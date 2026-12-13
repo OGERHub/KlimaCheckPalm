@@ -283,8 +283,8 @@ class EditorAPI(unittest.TestCase):
             self.addCleanup(ersatz.stop)
     tearDown = profiltests.ProfilAPI.tearDown
     api = profiltests.ProfilAPI.api
-    testzugang = profiltests.ProfilAPI.testzugang
-    testakteur = profiltests.ProfilAPI.testakteur
+    zugang_cookie = profiltests.ProfilAPI.zugang_cookie
+    zugang_akteur = profiltests.ProfilAPI.zugang_akteur
     TESTZUGANG = profiltests.ProfilAPI.TESTZUGANG
 
     def test_nutzerrecht_zuweisbar_bearbeiten_ohne_admin_und_entziehbar(self):

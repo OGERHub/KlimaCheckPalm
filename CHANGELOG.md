@@ -8,6 +8,11 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
+- Nur noch Zugangsmodell 2: Tokenanmeldung, Selbstregistrierung, alte Nutzertabelle, Sammelfreigabe von Läufen,
+  Selbstlöschung und der Direktlink `/anmelden#token=…` entfallen, ebenso `scripts/zugaenge_migrieren.py`. Fehlt
+  die Zugangsdatei oder liegt sie noch im Modell 1 vor, bricht der Start mit Datei und Hinweis ab; die
+  Ersteinrichtung legt eine leere Zugangsdatei an. Die Datenschutzhinweise sind angepasst und werden einmal neu
+  bestätigt. [Zugänge](docs/web/de/zugaenge.md#zugangsdatei-und-modell-1)
 - Jede Anfrage braucht einen Zugang mit Login und Passwort oder die Admin-Anmeldung, auch am Rechner selbst. Der
   Modus ohne Anmeldung (`KC_PUBLIC_MODE`) und der LAN-Schlüssel (`KC_ZUGANG`) entfallen; der Webserver lauscht nur
   auf `127.0.0.1`. Stehen die alten Variablen noch in der Umgebung, bricht der Start mit Datei und Zeile ab;

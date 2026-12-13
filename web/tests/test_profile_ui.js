@@ -167,13 +167,14 @@ async function meineArbeit(lesenUndExportieren, alterServer=false){
  const aufrufe=[],ziele=[];
  global.fetch=async(url,optionen)=>{aufrufe.push([url,optionen.method]);return {ok:true}};
  global.location={assign:ziel=>ziele.push(ziel)};
- await P.abmelden();await P.zugangLoeschen();
- assert.deepEqual(aufrufe,[['/api/abmelden','POST'],['/api/zugang','DELETE']]);
- assert.deepEqual(ziele,['/anmelden','/anmelden']);
+ await P.abmelden();
+ assert.deepEqual(aufrufe,[['/api/abmelden','POST']]);
+ assert.deepEqual(ziele,['/anmelden']);
+ assert.equal(P.zugangLoeschen,undefined,'Selbstlöschung entfiel mit Schritt C');
  global.fetch=async()=>({ok:false});
- await assert.rejects(()=>P.abmelden());await assert.rejects(()=>P.zugangLoeschen());
- assert.equal(ziele.length,2,'Bei Fehler keine Weiterleitung als vermeintlich abgemeldet');
- console.log('Profil-UI: Abmelden und Zugangslöschung geprüft.');
+ await assert.rejects(()=>P.abmelden());
+ assert.equal(ziele.length,1,'Bei Fehler keine Weiterleitung als vermeintlich abgemeldet');
+ console.log('Profil-UI: Abmelden geprüft.');
  const originalIntervall=global.setInterval,abrufe=[];let kontakt;
  try{
   P._setzen({besuch:'abgelaufen',revision:'gleich',admin:false});
