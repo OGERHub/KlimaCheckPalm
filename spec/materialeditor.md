@@ -98,7 +98,17 @@ als Annahme gekennzeichnet; ein Bodenprofil ersetzt ihn nicht, weil PALM ihn an 
 Vegetationszelle verlangt. Als Bodenprofil taugen eigene Profile mit 8 Schichten und einzelne Bodenstoffe mit
 vollständiger Hydraulik (gleichförmige Säule, Annahme laut DECISIONS 13.12.). `GET /api/materialien` liefert je
 Bodenprofil `als_bodenprofil` (leer oder Befund); die Auswahl im Editor zeigt nicht verwendbare ausgegraut mit
-Grund. Nach Prüfung und Speichern meldet der Editor „Im Modell verwendbar: ja“ oder „nein, es fehlt: …“.
+Grund. Nach Prüfung und Speichern meldet der Editor „Im Modell verwendbar: ja“ oder „nein, es fehlt: …“ und nennt
+den Bezug: gespeicherter Stand oder aktuelle, noch nicht gespeicherte Eingaben.
+
+Bedienzustand im Editor (DECISIONS 13.12.): `GET /api/materialien` liefert neben `schreiben` den Grund einer Sperre
+(`schreibgrund`: `recht`, `ist`, `projekt`, `szenario`; leer, wenn schreibbar). Jeder gesperrte Schreibknopf zeigt
+den Grund sichtbar daneben (`aria-describedby`), die Systemansicht ihren eigenen Grund; Zuweisen und
+Gebäudeänderung nennen das fehlende bearbeitbare Szenario. Eine Zeile über dem Formular zeigt „Gespeichert“,
+„Nicht gespeichert: Eingaben geändert“ oder „Nicht gespeichert: neues Material“. Befunde der Prüfung und abgelehntes
+Speichern (Begründung fehlt, Fehlercode des Servers in `message.params.reason`) stehen rot am betroffenen Feld
+(`aria-invalid`, Meldung per `aria-describedby`); Befunde ohne eigenes Feld (Schichten, Hydraulik) am Bodenprofil
+oder am Schichtaufbau.
 Fensteranteil und Transmission stehen im Wand-/Dachprofil. Ein eigenes
 Fensterprofil kann als weiterer Vier-Schicht-Aufbau referenziert werden;
 alternativ bleibt die ausdrücklich angezeigte Fensteraufbauvorgabe des

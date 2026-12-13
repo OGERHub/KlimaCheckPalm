@@ -15,15 +15,29 @@ auch für „Diese Fassung zuweisen“), und die Liste ging nicht zuweisbare Ein
 13.12.): Bodenprofil liefert nur Schichten, einzelner Bodenstoff mit vollständiger Hydraulik als gleichförmige
 Säule (Annahme); nichts wird still ausgeblendet (ausgegraut mit Grund, Voraussetzungen genannt, „Im Modell
 verwendbar“ im Editor); PALM-Bodentyp bei Belägen mit 2 vorbelegt.
-Geprüft am 13.12. (künstliche Daten, ohne `KC_*`): Ende-zu-Ende im Headless-Chrome
+Browserabnahme des Kerns am 13.12. bestanden (testzugang1: unvollständiger Belag ausgegraut mit Grund, nach dem
+Ergänzen wählbar, Zuweisung per Rechteck), Commit `e64f064`; Annahme der gleichförmigen Säule freigegeben.
+Zweiter Commit (Befunde der Abnahme, DECISIONS 13.12.): gesperrte Schreibknöpfe im Materialeditor mit sichtbarem
+Grund (`schreibgrund`), Anzeige „Gespeichert / Nicht gespeichert“, Bezug von „Im Modell verwendbar“, Feldfehler rot
+am Feld. Geprüft am 13.12. (künstliche Daten, ohne `KC_*`): Ende-zu-Ende im Headless-Chrome
 (`test_belag_nutzerweg_browser.py`: anmelden, Szenario, Belag mit zufällig gewähltem angebotenem Bodenprofil neu
-anlegen, Werkzeug Belag, zuweisen; unvollständiger Belag ausgegraut mit Grund), Gesamtsuite grün (web 467, core 258,
-site 146, install 47, Validierung 49, 13 JS-Tests, Materialeditor `--browser`). „Eigene Materialien“ zeigt alle
+anlegen, unvollständiger Belag mit roter Feldmarke, Werkzeug Belag, zuweisen; Zugang ohne Materialrecht sieht den
+Sperrgrund an „Neu anlegen“), dazu `test_materialeditor_ui.js` mit `--browser`. „Eigene Materialien“ zeigt alle
 Nutzerfassungen der gemeinsamen Bibliothek, nicht nur die des Zugangs (Eigentum folgt mit Schritt 7 der
 Nutzerverwaltung).
-Offen: Browserabnahme durch den Projektleiter, dann Übernahme nach `main`; Testspuren im Betrieb mit
-`scripts/betrieb_testspuren_entfernen.py` entfernen; Bedienung (Baum, Suche) als eigener Auftrag im Materialstrang.
-8012 (0.2) schreibt in die Zugangsdatei des Betriebs (`~/.config/klimacheck/benutzer_profile.json`); offen.
+Offen: Browserabnahme des zweiten Commits, dann Übernahme nach `main`; Testspuren im Betrieb mit
+`scripts/betrieb_testspuren_entfernen.py` entfernen. 8012 (0.2) schreibt in die Zugangsdatei des Betriebs
+(`~/.config/klimacheck/benutzer_profile.json`); offen. Gesperrte Knöpfe außerhalb des Materialeditors (Rückgängig,
+Szenario löschen, Versionen laden, Rechnen, Bauen u. a.) nennen ihren Grund noch nicht; nicht Teil dieses Auftrags.
+
+**Auftrag Schritt 6, Bedienung des Materialeditors (eigener Auftrag im Materialstrang, nicht umgesetzt):**
+1. Speichern als ein Klick ohne Bestätigungsfenster; die Begründung ist der bewusste Schritt.
+2. Zuweisen nur an einer Stelle, im Werkzeug Belag. „Diese Fassung zuweisen“ / „Assign this copy“ entfällt oder wird
+   zu „Im Belag-Werkzeug verwenden“ (öffnet das Werkzeug mit vorausgewähltem Material); zwei Zuweisungswege für
+   dasselbe wären zwei Wahrheiten.
+3. Hauptaktion „Speichern“, abgesetzt „Als neues Material anlegen …“ mit Pflicht zu einem neuen Namen.
+4. Eigenes Material aus einer Systemvorlage anlegen.
+5. Systemvorlagen als Baum mit Suche statt langer flacher Liste mit vielen „LEGACY: …“-Einträgen.
 
 ## Materialbearbeitung für Nutzer freigeben (11.12.2026)
 

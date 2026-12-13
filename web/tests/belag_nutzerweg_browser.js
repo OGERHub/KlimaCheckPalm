@@ -1,13 +1,13 @@
 /* Ende-zu-Ende-Bedienung für test_belag_nutzerweg_browser.py (Playwright, Headless-Chrome, künstliche Daten).
-   Aufruf: node belag_nutzerweg_browser.js <url> <login> <passwort> <startwert> <chrome>
+   Aufruf: node belag_nutzerweg_browser.js <url> <login> <passwort> <startwert> <chrome> <login ohne Materialrecht> <passwort>
    Nutzerweg wie im Browser: anmelden, Szenario öffnen, im Materialeditor einen Belag mit zufällig gewähltem
    angebotenem Bodenprofil anlegen und speichern, einen unvollständigen Belag speichern, Werkzeug Belag öffnen,
-   den vollständigen zuweisen. Erwartete Meldungen aus dem Sprachkatalog (de). */
+   den vollständigen zuweisen; Zugang ohne Materialrecht sieht den Sperrgrund am Knopf. Erwartete Meldungen aus dem Sprachkatalog (de). */
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const [url,login,passwort,startwert,chrome]=process.argv.slice(2);
+const [url,login,passwort,startwert,chrome,leselogin,lesepasswort]=process.argv.slice(2);
 const de=JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n/de.json'),'utf8'));
 const t=(k,p={})=>{assert(k in de,'Katalogschlüssel fehlt: '+k);return de[k].replace(/\{(\w+)\}/g,(_,n)=>p[n])};
 let zufall=Number(startwert)||1;const wahl=n=>{zufall=(zufall*1103515245+12345)%2147483648;return zufall%n};
@@ -17,8 +17,10 @@ process.on('uncaughtException',e=>{if(/rimraf: callback function required/.test(
 
 // Feld über den sichtbaren Beschriftungstext (bei Auswahllisten enthält der zugängliche Name auch den Wert)
 const feld=(ort,key,tag='select')=>ort.locator('label').filter({has:ort.page().locator('span').getByText(t(key),{exact:true})}).locator(tag);
+const speicherstand=dlg=>dlg.locator('[data-speicherstand]').innerText();
 async function belagAnlegen(dlg,name,{pavement_type,bodenprofil}){
  await dlg.getByRole('button',{name:t('ui.material_editor.new'),exact:true}).click();
+ assert.equal(await speicherstand(dlg),t('ui.material_editor.state.new'));
  const form=dlg.locator('fieldset');
  await form.getByLabel(t('ui.material_editor.name'),{exact:true}).fill(name);
  await feld(form,'ui.material_editor.category').selectOption('oberflaeche');
@@ -41,6 +43,15 @@ async function belagAnlegen(dlg,name,{pavement_type,bodenprofil}){
  return bodenprofil;
 }
 
+async function anmelden(page,login,passwort){
+ await page.goto(url+'/anmelden');
+ await page.locator('#l').fill(login);await page.locator('#s').fill(passwort);
+ await page.getByRole('button',{name:'Anmelden'}).click();
+ // Datenschutzhinweise nur, wenn die Seite sie verlangt (erste Anmeldung oder geänderte Fassung)
+ await page.waitForFunction(()=>location.pathname==='/'||!document.getElementById('hinweisblock')?.hidden);
+ if(await page.locator('#hinweise').isVisible()){await page.locator('#hinweise').check();await page.getByRole('button',{name:'Anmelden'}).click()}
+ await page.waitForFunction(()=>typeof Z!=='undefined'&&Z&&Z.standort==='hof');
+}
 let schritt='0',seite=null;
 (async()=>{
  const {chromium}=require('playwright');
@@ -50,13 +61,7 @@ let schritt='0',seite=null;
  page.setDefaultTimeout(20000);
  schritt='1';
  // 1. Anmelden
- await page.goto(url+'/anmelden');
- await page.locator('#l').fill(login);await page.locator('#s').fill(passwort);
- await page.getByRole('button',{name:'Anmelden'}).click();
- // Datenschutzhinweise nur, wenn die Seite sie verlangt (erste Anmeldung oder geänderte Fassung)
- await page.waitForFunction(()=>location.pathname==='/'||!document.getElementById('hinweisblock')?.hidden);
- if(await page.locator('#hinweise').isVisible()){await page.locator('#hinweise').check();await page.getByRole('button',{name:'Anmelden'}).click()}
- await page.waitForFunction(()=>typeof Z!=='undefined'&&Z&&Z.standort==='hof');
+ await anmelden(page,login,passwort);
  schritt='2';
  // 2. Szenario öffnen
  await page.locator('#szenario').selectOption('plan');
@@ -69,12 +74,21 @@ let schritt='0',seite=null;
  const name='TEST Pflaster Nutzerweg';
  const bodenprofil=await belagAnlegen(dlg,name,{pavement_type:2});
  await dlg.getByText(t('ui.material_editor.saved')+' '+t('ui.material_editor.usable_yes'),{exact:true}).waitFor();
+ assert.equal(await speicherstand(dlg),t('ui.material_editor.state.saved'));
+ assert((await dlg.locator('[data-bezug]').innerText()).startsWith(t('ui.material_editor.usable_for.saved')));
  schritt='4';
  // 4. Unvollständiger Belag: speichern geht, Meldung nennt die fehlende Angabe
  const halb='TEST unvollständig';
  await belagAnlegen(dlg,halb,{bodenprofil});
  const fehlt=t('ui.material_editor.usable_missing',{fields:t('ui.material_editor.pavement_type')});
  await dlg.getByText(t('ui.material_editor.saved')+' '+fehlt,{exact:true}).waitFor();
+ // Fehlende Pflichtangabe rot am Feld, mit der Meldung dort
+ const belagtyp=dlg.locator('fieldset').getByLabel(t('ui.material_editor.pavement_type'),{exact:true});
+ assert.equal(await belagtyp.getAttribute('aria-invalid'),'true');
+ const am=page.locator('#'+await belagtyp.getAttribute('aria-describedby'));
+ assert.equal(await am.innerText(),t('ui.material_editor.issue.missing')+': '+t('ui.material_editor.pavement_type'));
+ assert(await am.isVisible());assert.equal(await am.evaluate(e=>getComputedStyle(e).color),'rgb(176, 0, 32)');
+ assert.equal(await speicherstand(dlg),t('ui.material_editor.state.saved'));
  await dlg.getByRole('button',{name:t('ui.material_editor.close'),exact:true}).click();
  schritt='5';
  // 5. Werkzeug Belag (Bereich „Maßnahmen“): Gruppe „Eigene Materialien“, unvollständiger ausgegraut mit Grund
@@ -101,6 +115,17 @@ let schritt='0',seite=null;
  await page.mouse.move(xb,yb,{steps:5});await page.mouse.up();
  const id=gut.wert.slice('bibliothek:'.length);
  await page.waitForFunction(id=>Z.massnahmen?.some(m=>m.materialbindungen?.material?.stand?.wurzel===id),id);
+ schritt='7';
+ // 7. Zugang ohne Materialrecht (wie testzugang2): „Neu anlegen“ gesperrt, Grund sichtbar am Knopf
+ const ctx2=await b.newContext({viewport:{width:1500,height:1000},locale:'de-DE'});const p2=await ctx2.newPage();seite=p2;
+ p2.on('pageerror',e=>fehler.push(e.message));p2.on('dialog',d=>d.accept());p2.setDefaultTimeout(20000);
+ await anmelden(p2,leselogin,lesepasswort);
+ await p2.locator('#modellbaureiter > summary').click();
+ await p2.getByRole('button',{name:t('ui.material_editor.title'),exact:true}).click();
+ const neu=p2.locator('#materialeditor').getByRole('button',{name:t('ui.material_editor.new'),exact:true});
+ assert(await neu.isDisabled());
+ const sperre=p2.locator('#'+await neu.getAttribute('aria-describedby'));
+ assert.equal(await sperre.innerText(),t('ui.material_editor.locked.recht'));assert(await sperre.isVisible());
  assert.deepEqual(fehler,[]);
  const unvollstaendig=grau.wert.slice('bibliothek:'.length);
  console.log('ERGEBNIS '+JSON.stringify({id,bodenprofil,unvollstaendig}));

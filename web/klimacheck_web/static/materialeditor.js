@@ -14,12 +14,48 @@
  }
  const element=(tag,inhalt,klasse)=>{const e=document.createElement(tag);if(inhalt!=null)e.textContent=inhalt;if(klasse)e.className=klasse;return e};
  let konfig,dialog,info,eintraege=[],aktuell=null,entwurf=null,geb=null,wartet=false,pending=null,kategorie='',dirty=false,kontext=null;
- let form,auswahl,liste,filter,status,schichten,werte,zuordnungen,pruefung,verwendung,revisionen,begruendung,name,typ,neuanlegen,uiSprache,komponentenwahl,komponente='wirksam';
+ let form,auswahl,liste,filter,status,speicherstand,speichernKnopf,vorschauKnopf,kopierKnopf,schichten,werte,zuordnungen,pruefung,verwendung,revisionen,begruendung,name,typ,neuanlegen,uiSprache,komponentenwahl,komponente='wirksam';
  const parameter=()=>new URLSearchParams({standort:kontext.standort,szenario:kontext.szenario,komponente});
  const kontextGleich=()=>{const z=konfig.modell();return z?.standort===kontext?.standort&&z?.szenario===kontext?.szenario};
  const nachricht=e=>{status.textContent=e.message||String(e);status.setAttribute('role','alert')};
  const aktion=fn=>async()=>{try{await fn()}catch(e){nachricht(e)}};
  function knopf(key,fn){const b=element('button',text(key));b.type='button';b.onclick=aktion(fn);return b}
+ // Gesperrte Schreibknöpfe zeigen ihren Grund sichtbar daneben (DECISIONS 13.12.: nichts still sperren)
+ let nummer=0;
+ function schreibknopf(key,fn){const b=knopf(key,fn),g=element('span',null,'hint'),w=element('span');
+  g.dataset.sperrgrund='1';g.id='sperrgrund-'+(++nummer);g.hidden=true;g.style.cssText='margin-left:.4rem;color:#7a4b00';
+  w.append(b,g);b.sperrgrund=g;b.huelle=w;return b}
+ function sperren(b,grund){b.disabled=!!grund;b.title=grund||'';b.sperrgrund.textContent=grund||'';b.sperrgrund.hidden=!grund;
+  if(grund)b.setAttribute('aria-describedby',b.sperrgrund.id);else b.removeAttribute('aria-describedby')}
+ function schreibsperre(){if(info?.schreiben!==true)return text('locked.'+(info?.schreibgrund||'recht'));return komponente==='system'?text('locked.system'):''}
+ const szenariosperre=()=>konfig.modell()?.szenario_bearbeitbar?'':text('locked.scenario');
+ // Fehlende Pflichtangaben und abgelehntes Speichern: rot am betroffenen Feld, mit der Meldung dort
+ let markiert=[];
+ function fehlerLoeschen(nur){markiert=markiert.filter(([el,m])=>{if(nur&&el!==nur)return true;
+  el.removeAttribute('aria-invalid');el.removeAttribute('aria-describedby');el.style.outline='';m.remove();return false})}
+ function amFeld(el,meldung){if(!el)return;fehlerLoeschen(el);const m=element('span',meldung);m.dataset.feldfehler='1';m.id='feldfehler-'+(++nummer);
+  m.setAttribute('role','alert');m.style.cssText='display:block;color:#b00020;font-weight:600';
+  el.setAttribute('aria-invalid','true');el.setAttribute('aria-describedby',m.id);el.style.outline='2px solid #b00020';
+  // hinter das Label (nicht hinein: die Meldung gehört zur Beschreibung, nicht zum Feldnamen)
+  const ort=el===schichten?null:el.parentElement;if(!ort)schichten.append(m);else if(ort.tagName==='LABEL')ort.after(m);else ort.append(m);
+  markiert.push([el,m])}
+ const befundMeldung=code=>code==='missing:begruendung'?text('reason_required'):befundText(code);
+ function befundFeld(code){
+  const [art,k='']=code.split(':');
+  if(k==='name')return name;if(k==='editor_typ')return typ;if(k==='begruendung')return begruendung;
+  const z=zuordnungen.querySelector('[data-zuordnung="'+k+'"]');if(z)return z;
+  const w=werte.querySelector('tr[data-eigenschaft="'+(info?.felder?.[k]?.[0]||k)+'"]');if(w)return w.querySelector('[data-wert]');
+  if(['layers','depth','reference','cycle','order'].includes(art)||['hydraulics','dicke_m','soil_profile','soil_layer','schicht','schichten'].includes(k))
+   return zuordnungen.querySelector('[data-bodenref]')||schichten;
+  return null;
+ }
+ // Speicherstand des angezeigten Eintrags: gespeichert, geändert oder neu
+ function standZeigen(){
+  speicherstand.hidden=!entwurf||form.hidden;if(speicherstand.hidden)return;
+  const z=!aktuell?'neu':dirty?'ungespeichert':'gespeichert';
+  speicherstand.dataset.speicherstand=z;speicherstand.textContent=text({neu:'state.new',ungespeichert:'state.unsaved',gespeichert:'state.saved'}[z]);
+  speicherstand.style.cssText='font-weight:600;padding:.2rem .5rem;border-radius:4px;display:inline-block;'+(z==='gespeichert'?'background:#e3f1e5;color:#1d5b2b':'background:#fff1d6;color:#7a4b00');
+ }
  function feld(label,input){const l=element('label');l.append(element('span',label),input);return l}
  function selekt(optionen,wert){const s=element('select');for(const [v,t] of optionen)s.append(new Option(t,v));s.value=wert??'';return s}
  const FELDNAMEN={art:'surface_kind'};
@@ -63,10 +99,11 @@
   links.append(feld(text('search'),filter),feld(text('category'),auswahl));
   liste=element('select');liste.dataset.materialliste='1';liste.size=14;liste.style.cssText='width:100%;margin-top:.5rem';liste.setAttribute('aria-label',text('library'));
   liste.onchange=aktion(async()=>{if(dirty&&!root.confirm(text('discard')))return;await laden(liste.value)});links.append(liste);
-  neuanlegen=knopf('new',()=>{if(!schreibbar())return;aktuell=null;begruendung.value='';entwurf={id:'entwurf',name:'',editor_typ:TYPEN.includes(kategorie)?kategorie:'material',kategorie:'material',eigenschaften:{},quellparameter:{},belege:[],schichten:[],zuordnungen:{}};bodenVorbelegt=false;dirty=true;anzeigen()});links.append(neuanlegen);
+  neuanlegen=schreibknopf('new',()=>{if(!schreibbar())return;aktuell=null;begruendung.value='';entwurf={id:'entwurf',name:'',editor_typ:TYPEN.includes(kategorie)?kategorie:'material',kategorie:'material',eigenschaften:{},quellparameter:{},belege:[],schichten:[],zuordnungen:{}};bodenVorbelegt=false;dirty=true;anzeigen()});links.append(neuanlegen.huelle);
   links.append(knopf('buildings',gebaeudeForm));
   const rechts=element('section');rechts.style.cssText='flex:3 1 650px;min-width:0';raster.append(rechts);
   status=element('p');status.setAttribute('role','status');rechts.append(status);
+  speicherstand=element('p');speicherstand.setAttribute('role','status');speicherstand.hidden=true;rechts.append(speicherstand);
   form=element('fieldset');form.style.minWidth='0';rechts.append(form);
   name=element('input');name.type='text';name.required=true;
   typ=selekt(TYPEN.map(t=>[t,text('type.'+t)]),'material');
@@ -77,10 +114,12 @@
   werte=element('div');form.append(element('h3',text('properties')),werte);
   schichten=element('div');form.append(element('h3',text('layers')),schichten);
   const actions=element('div',null,'row');
-  actions.append(knopf('preview',vorschau),knopf('copy',()=>{sammeln();entwurf.ursprung=entwurf.id;entwurf.kopiervorlage=revisionsRef();entwurf.id='entwurf';aktuell=null;dirty=true;anzeigen()}));form.append(actions);
+  vorschauKnopf=schreibknopf('preview',vorschau);
+  kopierKnopf=schreibknopf('copy',()=>{sammeln();entwurf.ursprung=entwurf.id;entwurf.kopiervorlage=revisionsRef();entwurf.id='entwurf';aktuell=null;dirty=true;anzeigen()});
+  actions.append(vorschauKnopf.huelle,kopierKnopf.huelle);form.append(actions);
   begruendung=element('textarea');begruendung.rows=2;form.append(feld(text('reason'),begruendung));
-  form.append(knopf('save',speichern));
-  form.oninput=()=>{dirty=true;pruefung.replaceChildren(element('p',text('preview_required'),'hint'))};
+  speichernKnopf=schreibknopf('save',speichern);form.append(speichernKnopf.huelle);
+  form.oninput=e=>{dirty=true;if(e?.target)fehlerLoeschen(e.target);pruefung.replaceChildren(element('p',text('preview_required'),'hint'));standZeigen()};
   pruefung=element('section');rechts.append(pruefung);
   verwendung=element('section');rechts.append(verwendung);
   dialog.addEventListener('cancel',e=>{e.preventDefault();schliessen()});
@@ -98,8 +137,8 @@
   if(dirty&&!root.confirm(text('discard'))){komponentenwahl.value=komponente;return}
   const vorher=komponente;komponente=wahl;komponentenwahl.value=wahl;
   try{info=await konfig.api('/api/materialien?'+parameter())}catch(e){komponente=vorher;komponentenwahl.value=vorher;throw e}
-  eintraege=info.eintraege;aktuell=null;entwurf=null;dirty=false;listen();neuanlegen.disabled=!schreibbar();
-  form.hidden=true;revisionen.replaceChildren();pruefung.replaceChildren();verwendung.replaceChildren();
+  eintraege=info.eintraege;aktuell=null;entwurf=null;dirty=false;listen();sperren(neuanlegen,schreibsperre());
+  form.hidden=true;standZeigen();revisionen.replaceChildren();pruefung.replaceChildren();verwendung.replaceChildren();
   status.textContent=text(wahl==='nutzer'&&!eintraege.length?'no_custom_entries':'choose_entry');
   if(id&&eintraege.some(r=>r.id===id))await laden(id);
  }
@@ -160,16 +199,18 @@
   }
  }
  function anzeigen(){
-  form.hidden=false;form.disabled=!schreibbar();pruefung.replaceChildren();verwendung.replaceChildren();
-  name.value=entwurf.name;typ.value=entwurf.editor_typ;status.textContent=komponente==='system'?text('system_note'):schreibbar()?text('editing_note'):text('read_only');
+  form.hidden=false;form.disabled=!schreibbar();pruefung.replaceChildren();verwendung.replaceChildren();fehlerLoeschen();
+  for(const b of [vorschauKnopf,kopierKnopf,speichernKnopf])sperren(b,schreibsperre());
+  name.value=entwurf.name;typ.value=entwurf.editor_typ;status.textContent=komponente==='system'?text('system_note'):schreibbar()?text('editing_note'):schreibsperre();
   revisionen.replaceChildren();
   if(aktuell){
    revisionen.append(element('p',text(aktuell.komponente==='nutzer'?(aktuell.basis_vorhanden?'adapted':'own'):'system'),'hint'));
    if(aktuell.system_name)revisionen.append(element('p',text('basis',{name:aktuell.system_name}),'hint'));
    const details=element('details');details.append(element('summary',text('technical_details')),element('p',text('identity')+': '+aktuell.id));
    if(!aktuell.arbeitsfassung)details.append(element('p',text('revision')+': '+aktuell.revision));revisionen.append(details);
-   if(komponente==='system'&&info.schreiben)revisionen.append(knopf('customize',()=>sichtWechseln('wirksam',aktuell.id)));
-   if(schreibbar()&&aktuell.basis_vorhanden&&aktuell.komponente==='nutzer')revisionen.append(knopf('reset',zuruecksetzen));
+   if(komponente==='system'){const b=schreibknopf('customize',()=>sichtWechseln('wirksam',aktuell.id));
+    sperren(b,info.schreiben?'':schreibsperre());revisionen.append(b.huelle)}
+   if(aktuell.basis_vorhanden&&aktuell.komponente==='nutzer'){const b=schreibknopf('reset',zuruecksetzen);sperren(b,schreibsperre());revisionen.append(b.huelle)}
    if(aktuell.revisionen?.length){const s=selekt([['',text('current_copy')],...aktuell.revisionen.map(r=>[r.revision,r.nummer+' · '+r.zeit+' · '+r.begruendung])],aktuell.arbeitsfassung?'':aktuell.revision);
     s.onchange=aktion(()=>laden(aktuell.id,s.value||undefined));details.append(feld(text('history'),s));s.disabled=false}
   }
@@ -231,14 +272,18 @@
   });
   if(entwurf.editor_typ!=='material')schichten.append(knopf('add_layer',()=>{sammeln();const i=entwurf.schichten.length;
    entwurf.schichten.push({index:i,oben_m:0,dicke_m:['oberflaeche','bodenprofil'].includes(entwurf.editor_typ)?info.bodentiefen[i]?.[1]??null:null,material_ref:null,eigenschaften:{},belege:[]});dirty=true;anzeigen()}));
-  if(aktuell){zeigVorschau(aktuell.vorschau,aktuell.komponente==='nutzer'?aktuell.system_vorschau:null,'basis_changes');verwendung.append(element('h3',text('uses')));
+  // Schichtknöpfe sperrt das Formular mit; Grund als Titel (sichtbar steht er an Prüfen, Kopieren, Speichern)
+  for(const b of form.querySelectorAll('button'))if(!b.sperrgrund)b.title=schreibbar()?'':schreibsperre();
+  if(aktuell){zeigVorschau(aktuell.vorschau,aktuell.komponente==='nutzer'?aktuell.system_vorschau:null,'basis_changes','saved');verwendung.append(element('h3',text('uses')));
    for(const v of aktuell.verwendungen||[])verwendung.append(element('p',v.fehler?`${v.standort} / ${v.szenario}: ${v.fehler}`:`${v.standort} / ${v.szenario} · ${text('role.'+v.rolle)} · ${v.zellen} ${text('cells')}`));
    if(!aktuell.verwendungen?.length)verwendung.append(element('p',text('no_uses')));
   }
+  standZeigen();
  }
- function zeigVorschau(p,vorher,aenderungstitel='changes'){
+ // bezug: 'saved' (gespeicherter Stand) oder 'inputs' (aktuelle, noch nicht gespeicherte Eingaben)
+ function zeigVorschau(p,vorher,aenderungstitel='changes',bezug='inputs'){
   pruefung.replaceChildren(element('h3',text('effective')));
-  const urteil=element('p',p.bereich==='material'?text('material_ready'):verwendbarText(p));urteil.dataset.verwendbar=p.zuweisbar?'ja':'nein';
+  const urteil=element('p',text('usable_for.'+bezug)+' '+(p.bereich==='material'?text('material_ready'):verwendbarText(p)));urteil.dataset.bezug=bezug;urteil.dataset.verwendbar=p.zuweisbar?'ja':'nein';
   pruefung.append(urteil);
   for(const a of p.albedotypen||[])pruefung.append(element('p',text('albedo_mapping',a)));
   if(p.definition){
@@ -254,7 +299,9 @@
    for(const z of d)pruefung.append(element('p',z.pfad+': '+JSON.stringify(z.vorher)+' → '+JSON.stringify(z.nachher)));
    if(!d.length)pruefung.append(element('p',text('unchanged')));
   }
-  if(p.zuweisbar&&aktuell&&!dirty){const b=knopf('assign',zuweisen);b.disabled=!konfig.modell()?.szenario_bearbeitbar;pruefung.append(b)}
+  if(p.zuweisbar&&aktuell&&!dirty){const b=schreibknopf('assign',zuweisen);sperren(b,szenariosperre());pruefung.append(b.huelle)}
+  // Feldmarken nur, wenn die Prüfung zu den angezeigten Eingaben gehört
+  fehlerLoeschen();if(bezug==='inputs'||!dirty)for(const b of p.befunde||[])amFeld(befundFeld(b),befundMeldung(b));
  }
  function befundText(code){const key=code.split(':')[0];return text('issue.'+key)+': '+code.split(':').slice(1).map(beschriftung).join(' · ')}
  async function vorschau(){
@@ -264,10 +311,12 @@
  async function speichern(){
   if(!schreibbar())return;sammeln();if(!kontextGleich())throw Error(text('context_changed'));
   const a=await konfig.post('/api/materialien/vorschau',{eintrag:entwurf,...kontext});zeigVorschau(a.vorschau,aktuell?.vorschau);
-  if(!begruendung.value.trim())throw Error(text('reason_required'));
+  if(!begruendung.value.trim()){amFeld(begruendung,text('reason_required'));throw Error(text('reason_required'))}
   if(!root.confirm(text('confirm_save')))return;
   const q={eintrag:entwurf,elternrevision:aktuell?.id===entwurf.id?(Object.hasOwn(aktuell,'schreibrevision')?aktuell.schreibrevision:aktuell.revision):null,begruendung:begruendung.value,...kontext};
-  const d=await konfig.post('/api/materialien',q);dirty=false;begruendung.value='';
+  let d;try{d=await konfig.post('/api/materialien',q)}
+  catch(e){const g=e.daten?.message?.params?.reason;if(g)amFeld(befundFeld(g),befundMeldung(g));throw e}
+  dirty=false;begruendung.value='';
   info=await konfig.api('/api/materialien?'+parameter());eintraege=info.eintraege;listen();await laden(d.id);
   status.textContent=text('saved')+' '+(d.vorschau.bereich==='material'?text('material_ready'):verwendbarText(d.vorschau));
   status.dataset.verwendbar=d.vorschau.zuweisbar?'ja':'nein';
@@ -275,7 +324,7 @@
  }
  async function zuruecksetzen(){
   if(!schreibbar()||!aktuell?.basis_vorhanden)return;if(!kontextGleich())throw Error(text('context_changed'));
-  if(!begruendung.value.trim())throw Error(text('reason_required'));if(!root.confirm(text('confirm_reset')))return;
+  if(!begruendung.value.trim()){amFeld(begruendung,text('reason_required'));throw Error(text('reason_required'))}if(!root.confirm(text('confirm_reset')))return;
   const id=aktuell.id;await konfig.post('/api/materialien',{eintrag:{id},zuruecksetzen:true,
    elternrevision:aktuell.schreibrevision??aktuell.revision,begruendung:begruendung.value,...kontext});
   dirty=false;await sichtWechseln('wirksam',id);status.textContent=text('reset_done');
@@ -293,7 +342,7 @@
   dirty=false;dialog.close();konfig.werkzeug(rolle==='bodenprofil'?'bodenprofil':'rechteck');konfig.hinweis(text('draw_assignment'));
  }
  function gebaeudeForm(){
-  form.hidden=true;pruefung.replaceChildren();verwendung.replaceChildren();status.textContent=text('building_scope');
+  form.hidden=true;standZeigen();pruefung.replaceChildren();verwendung.replaceChildren();status.textContent=text('building_scope');
   pruefung.append(knopf('pick_building',()=>{wartet=true;dialog.close();konfig.hinweis(text('click_building'))}));
   pruefung.append(knopf('draw_building',()=>{dialog.close();konfig.werkzeug('neubau')}),knopf('demolish',()=>{dialog.close();konfig.werkzeug('abriss')}));
   if(!geb)return;
@@ -304,7 +353,7 @@
   }
   if(pending&&['wand','dach'].includes(pending.rolle))pruefung.append(element('p',text('selected_profile')+': '+pending.ref.id));
   pruefung.append(element('p',text('window_note'),'hint'));
-  const b=knopf('apply_building',async()=>{
+  const b=schreibknopf('apply_building',async()=>{
    if(!kontextGleich())throw Error(text('context_changed'));
    const m={typ:'gebaeude_aendern',x:geb.x,y:geb.y};
    for(const k of ['hoehe','gebaeudetyp'])if(felder[k].value!=='')m[k]=Number(felder[k].value);
@@ -312,7 +361,7 @@
    if(!root.confirm(text('confirm_assignment',{cells:geb.zellen})))return;
    const a=await konfig.post('/api/massnahme',{...kontext,massnahme:m,materialauswahl,gebaeude_vorher:geb.sha256});
    pending=null;await konfig.zeigen(a);dialog.close();konfig.hinweis(text('assigned'));
-  });b.disabled=!konfig.modell()?.szenario_bearbeitbar;pruefung.append(b);
+  });sperren(b,szenariosperre());pruefung.append(b.huelle);
  }
  async function oeffnen(c){
   if(dirty&&!root.confirm(text('discard')))return;dirty=false;
@@ -320,8 +369,8 @@
   if(dialog&&uiSprache!==root.KCSprache?.sprache?.()){dialog.remove();dialog=null}
   if(!dialog)baue();
   info=await konfig.api('/api/materialien?'+parameter());eintraege=info.eintraege;listen();
-  neuanlegen.disabled=!schreibbar();
-  form.hidden=true;pruefung.replaceChildren();status.textContent=text('choose_entry');dialog.showModal();
+  sperren(neuanlegen,schreibsperre());
+  form.hidden=true;standZeigen();pruefung.replaceChildren();status.textContent=text('choose_entry');dialog.showModal();
  }
  async function kartenklick(q){
   if(!wartet)return false;wartet=false;

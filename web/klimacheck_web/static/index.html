@@ -698,7 +698,7 @@ function meldung(t,fehler){$('status').textContent=t;$('status').className=fehle
 (async()=>{try{const i=await (await fetch('/api/impressum',{cache:'no-store'})).json();const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  document.getElementById('impressum').innerHTML=[i.name&&'© '+e(i.name),i.web&&`<a href="${e(i.web)}">${e(i.web)}</a>`,i.kontakt&&e(i.kontakt)].filter(Boolean).join(' · ')}catch(e){}})();
 async function api(pfad,opt){const r=await fetch(pfad,Object.assign({cache:'no-store'},opt||{}));const d=await r.json().catch(()=>({detail:r.statusText}));
- if(!r.ok){const fehler=Error(globalThis.KCSprache?.meldung(d,'ui.common.error','Fehler')||d.detail||'Fehler');fehler.status=r.status;throw fehler}
+ if(!r.ok){const fehler=Error(globalThis.KCSprache?.meldung(d,'ui.common.error','Fehler')||d.detail||'Fehler');fehler.status=r.status;fehler.daten=d;throw fehler}
  return d
 }
 const post=async(p,b)=>{try{return await api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})}

@@ -7,6 +7,7 @@ angebotenen Bodenprofil anlegen und speichern, Werkzeug Belag, zuweisen; dazu ei
 ausgegraut mit Grund erscheint. Danach prüft der Test die gespeicherte Maßnahme im Szenario.
 """
 import asyncio
+import copy
 import json
 import os
 import random
@@ -38,6 +39,7 @@ FEHLT = [n for n, da in (('node', NODE), ('Chrome/Chromium', CHROME), ('Playwrig
 @unittest.skipIf(FEHLT, 'Headless-Browser unvollständig, es fehlt: ' + ', '.join(FEHLT))
 class BelagNutzerweg(unittest.TestCase):
     LOGIN, PASSWORT = 'gruppe_e2e', 'Künstlich-E2E-7!'
+    LESEN, LESEPASSWORT = 'gruppe_lesen_e2e', 'Künstlich-Lesen-8!'   # wie testzugang2: ohne Materialrecht
 
     @classmethod
     def setUpClass(cls):
@@ -59,11 +61,15 @@ class BelagNutzerweg(unittest.TestCase):
         p = self.h.schule()
         p['rechte'] = sorted(set(p['rechte']) | {'materialien_bearbeiten'})
         self.assertIsNotNone(p['unterricht']['materialien'])
+        lesen = copy.deepcopy(p)
+        lesen['rechte'] = [r for r in p['rechte'] if r != 'materialien_bearbeiten']
+        self.h.d['profile']['unterricht_lesen'] = lesen
         profile.Profile(self.h.pfad).speichern(self.h.d)
         self.h.server._anmeldeversuche.clear()
         d = za.leer()
         d['legacy'].update(projekt='hof', stamm_szenarien=['ist'], stamm_laeufe=[])
         d['zugaenge'][self.LOGIN] = za.zugang_neu(self.LOGIN, self.PASSWORT, 'unterricht')
+        d['zugaenge'][self.LESEN] = za.zugang_neu(self.LESEN, self.LESEPASSWORT, 'unterricht_lesen')
         self.path.write_text(json.dumps(za.pruefe(d)))
         # Eigenes Szenario des Zugangs (Vorbereitung; geöffnet wird es im Browser)
         code, kopf, antwort = self.req('POST', '/api/anmelden', {'login': self.LOGIN, 'schluessel': self.PASSWORT,
@@ -95,7 +101,7 @@ class BelagNutzerweg(unittest.TestCase):
                     time.sleep(.01)
                 self.assertTrue(webserver.started)
                 r = subprocess.run([NODE, str(SKRIPT), f'http://127.0.0.1:{port}', self.LOGIN, self.PASSWORT, startwert,
-                                    CHROME], capture_output=True, text=True, timeout=240)
+                                    CHROME, self.LESEN, self.LESEPASSWORT], capture_output=True, text=True, timeout=240)
             finally:
                 webserver.should_exit = True
                 thread.join(timeout=5)

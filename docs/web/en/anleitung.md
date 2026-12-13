@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: f98d818728bf7e8d4460027b09361db729972eb33fee604a8b54281da98f200f -->
+<!-- source-sha256: c813add328b00b692575817728ff07007adf52838ea1f468bd214c4591baf85b -->
 
 English edition of the [German manual](../de/anleitung.md) updated 13 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -365,7 +365,10 @@ A new surface needs: name, area **Surface**, surface kind, the matching PALM typ
 pavement type) and the PALM soil type. For pavement and vegetation the soil type is prefilled with 2 (catalogue
 assumption for the soil below pavements) and can be changed. In addition, an assigned soil profile or an own
 layer structure is required; soil profiles that are not suitable are greyed out in the selection and state the
-reason. After saving, the editor reports “Usable in the model: yes” or “no, missing: …”.
+reason. After saving, the editor reports “Usable in the model: yes” or “no, missing: …”, preceded by whether this refers to
+the saved state or to the current inputs. Above the form it shows “Saved” or “Not saved”. Missing entries are
+marked red at the field, with the message below it. If a button is locked, the reason is shown next to it, for
+example when the account lacks the right to edit custom materials.
 
 - **Add building.** Select a shape, then drag a rectangle or click the corners of a **polygon**.
   Double-click to close the polygon or press Esc to discard it. Set the height in metres and select

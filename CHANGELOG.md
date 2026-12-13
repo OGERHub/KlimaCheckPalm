@@ -19,6 +19,9 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
   angebotenen Profile (darunter alle Gründachsubstrate) machten einen Belag damit unzuweisbar, auch über
   „Diese Fassung zuweisen“ im Betrieb. Einzelne Bodenstoffe mit vollständiger Hydraulik gelten nun als
   gleichförmiges Profil; ungeeignete stehen in der Auswahl ausgegraut mit Grund.
+- Materialeditor: Gesperrte Schreibknöpfe nennen ihren Grund sichtbar am Knopf, der Editor zeigt „Gespeichert“ oder
+  „Nicht gespeichert“ und den Bezug von „Im Modell verwendbar“, fehlende Angaben und abgelehntes Speichern stehen rot
+  am betroffenen Feld.
 - Eigenes Profilrecht für Nutzer zum Bearbeiten eigener Materialien und Profile; die Freigabe
   ist in der Profilverwaltung zuweisbar. Projekt- und Szenariogrenzen gelten zusätzlich.
 - Materialeditor mit getrennter Systembasis und Nutzerkomponente. Nutzeranpassungen haben bei
