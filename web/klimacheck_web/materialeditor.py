@@ -181,7 +181,43 @@ class Materialeditor:
                               arbeitsfassung=ds.get(ident, {}).get('arbeitsfassung', False),
                               komponente='nutzer' if ident in ds and komponente != 'system' else 'system',
                               angepasst=komponente != 'system' and ident in ds and ident in system))
+            if liste[-1]['typ'] == 'bodenprofil':
+                liste[-1]['als_bodenprofil'] = self.bodenprofil_grund(ident, bestand)
         return sorted(liste, key=lambda r: (r['typ'], r['name'].casefold(), r['id']))
+
+    @staticmethod
+    def bodenprofil_grund(ident, bestand):
+        """None, wenn der Eintrag als Bodenprofil eines Belags taugt, sonst der Befund (nichts still ausblenden)."""
+        try:
+            mp.paketdefinition(mp.einfrieren(ident, bestand), _soil_type=1)   # Bodentyp kommt vom Belag
+            return None
+        except (ValueError, KeyError, TypeError) as e:
+            return str(e)
+
+    def nutzerbelaege(self, sp, sid, szenario):
+        """Eigene Oberflächen für Maßnahmen → Belag: je Kennung ein Eintrag mit dem zuletzt gespeicherten Stand
+        (DECISIONS 11.12.: Speichern ersetzt die Arbeitsfassung). Nicht zuweisbare stehen mit Befund in der Liste
+        (DECISIONS 13.12.: nichts still ausblenden)."""
+        aus = []
+        for ident, r in self.bestand(sp, sid, szenario, 'nutzer').items():
+            if '@' in ident or mp.editor_typ(r) != 'oberflaeche':
+                continue
+            eintrag = dict(id=ident, name=r['name'], revision=None, art=r.get('zuordnungen', {}).get('art'),
+                           zuweisbar=False, befunde=[], definition=None)
+            try:
+                d = self.lesen(ident, sp=sp, sid=sid, szenario=szenario)
+            except Meldung as e:
+                eintrag['befunde'] = [e.params.get('reason') or e.code]
+                aus.append(eintrag)
+                continue
+            v = self.vorschau(d['stand'])
+            eintrag.update(revision=d['revision'], befunde=v['befunde'])
+            if v['zuweisbar'] and v['bereich'] == 'boden':
+                eintrag.update(zuweisbar=True, art=v['definition'].get('art'), definition=v['definition'])
+            elif v['zuweisbar']:
+                eintrag['befunde'] = ['kind:assignment']
+            aus.append(eintrag)
+        return sorted(aus, key=lambda e: (not e['zuweisbar'], e['name'].casefold(), e['id']))
 
     def entwurf(self, r, sp, sid=None, szenario='ist'):
         r = deepcopy(r)

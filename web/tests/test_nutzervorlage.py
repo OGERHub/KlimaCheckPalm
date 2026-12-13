@@ -282,3 +282,41 @@ class ZugangHTTP(unittest.TestCase):
         self.assertIn("materialien_bearbeiten", self.t.req("GET", "/api/profil", cookie=cookie)[2]["profil"]["rechte"])
         self.rechte("eigner", materialien_bearbeiten=False)
         self.assertEqual(code(), (403, "edit_materials"))
+
+    def test_eigene_belaege_und_sperrgrund_folgen_der_abweichung(self):
+        """Materialkorrektur aus main mit dem Rechtemodell aus Schritt 1: Recht materialien_bearbeiten als Abweichung
+        am Zugang steuert die Gruppe „Eigene Materialien“ (GET /api/materialien/belaege, bibliothek_erlaubt), den
+        Sperrgrund im Editor (schreibgrund) und die Zuweisung im Belag-Werkzeug."""
+        self.assertIsNotNone(PROFILE["unterricht"]["unterricht"]["materialien"])   # Nutzervorlage mit Materialauswahl
+        cookie = self.t.anmelden("eigner")
+        code, _, antwort = self.t.req("POST", "/api/szenario", {"standort": "hof", "name": "plan", "kopie_von": "ist"},
+                                      cookie=cookie)
+        self.assertEqual(code, 200, antwort)
+        _, _, vorlage = self.t.req("GET", "/api/materialien/eintrag?id=katalog:4&standort=hof&szenario=plan", admin=True)
+        r = copy.deepcopy(vorlage["stand"]["eintraege"]["katalog:4"])
+        r.update(id="eigen:abweichung", name="Eigene Prüffläche")
+        code, _, antwort = self.t.req("POST", "/api/admin/materialien", {"eintrag": r, "standort": "hof", "szenario": "plan",
+                                                                         "begruendung": "Synthetischer Test"}, admin=True)
+        self.assertEqual(code, 200, antwort)
+
+        def stand():
+            c, _, b = self.t.req("GET", "/api/materialien/belaege?standort=hof&szenario=plan", cookie=cookie)
+            self.assertEqual(c, 200, b)
+            c, _, m = self.t.req("GET", "/api/materialien?standort=hof&szenario=plan", cookie=cookie)
+            self.assertEqual(c, 200, m)
+            return b["voraussetzung"], {e["id"]: e for e in b["eintraege"]}, m["schreiben"], m["schreibgrund"]
+
+        self.assertEqual(stand(), ("recht_materialien", {}, False, "recht"))     # Nutzervorlage ohne Materialrecht
+        self.rechte("eigner", materialien_bearbeiten=True)
+        voraussetzung, eintraege, schreiben, grund = stand()
+        self.assertEqual((voraussetzung, schreiben, grund), (None, True, None))
+        self.assertTrue(eintraege["eigen:abweichung"]["zuweisbar"], eintraege)
+        zuweisung = {"standort": "hof", "szenario": "plan",
+                     "massnahme": {"typ": "belag", "rechteck": [1010, 2000, 1012, 2002], "material": "rasen"},
+                     "materialauswahl": {"material": {"id": "eigen:abweichung",
+                                                      "revision": eintraege["eigen:abweichung"]["revision"]}}}
+        code, _, antwort = self.t.req("POST", "/api/massnahme", zuweisung, cookie=cookie)
+        self.assertEqual(code, 200, antwort)
+        self.rechte("eigner", materialien_bearbeiten=False)
+        self.assertEqual(stand(), ("recht_materialien", {}, False, "recht"))
+        self.assertEqual(self.t.req("POST", "/api/massnahme", zuweisung, cookie=cookie)[0], 403)

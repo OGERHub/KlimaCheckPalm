@@ -1,8 +1,8 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: d39a8e94f1fb046aa8a0b15d10d0fd92ffd3ce6ad4396f57fe870a74a32c11a0 -->
+<!-- source-sha256: 24c02c90533410b0de149e38c8333c26a42483fec97d57465b2ed8c8c939b2bb -->
 
-English edition of the [German manual](../de/anleitung.md) updated 12 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
+English edition of the [German manual](../de/anleitung.md) updated 13 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
 The [LES daily cycle method](../../palm/methode-les-tagesgang.md) explains the scientific basis of the LES setup.
 
@@ -355,7 +355,20 @@ again if it changed after selection. Undo reverses the last intervention.
 
 Later library edits do not update existing assignments. Previously assigned snapshots, old hash revisions and
 previously built cases retain their values. Teaching-profile restrictions
-on available materials still apply.
+on available materials still apply to system and model surfaces.
+Custom surfaces are also offered under **Interventions → Surface material** in the group **Own materials**,
+once per material with its latest saved state; this requires the right to edit custom materials or an
+unrestricted material selection. Custom materials that cannot be used yet appear there greyed out with the
+reason; if the account lacks a prerequisite, it is stated below the selection.
+
+A new surface needs: name, area **Surface**, surface kind, the matching PALM type (for pavement the PALM
+pavement type) and the PALM soil type. For pavement and vegetation the soil type is prefilled with 2 (catalogue
+assumption for the soil below pavements) and can be changed. In addition, an assigned soil profile or an own
+layer structure is required; soil profiles that are not suitable are greyed out in the selection and state the
+reason. After saving, the editor reports “Usable in the model: yes” or “no, missing: …”, preceded by whether this refers to
+the saved state or to the current inputs. Above the form it shows “Saved” or “Not saved”. Missing entries are
+marked red at the field, with the message below it. If a button is locked, the reason is shown next to it, for
+example when the account lacks the right to edit custom materials.
 
 - **Add building.** Select a shape, then drag a rectangle or click the corners of a **polygon**.
   Double-click to close the polygon or press Esc to discard it. Set the height in metres and select

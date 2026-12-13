@@ -439,7 +439,15 @@ def groesse_erlaubt(p, g):
     return auswahl(p, "auswertungen", gruppe(g))
 
 
-def massnahmen_pruefen(p, massnahmen):
+def bibliothek_erlaubt(p):
+    """Eigene Materialien und Profile verwenden: mit materialien_bearbeiten oder ohne Materialauswahl im Profil.
+    Die Materialauswahl schränkt nur Katalog- und Paketmaterialien ein."""
+    return hat(p, 'materialien_bearbeiten') or p['unterricht']['materialien'] is None
+
+
+def massnahmen_pruefen(p, massnahmen, *, materialauswahl=None):
+    """``materialauswahl``: Rollen der Bibliotheksauswahl einer einzelnen Anfrage, vor dem Binden."""
+    auswahl_rollen = set(materialauswahl) if isinstance(materialauswahl, dict) else set()
     for m in massnahmen:
         art = m.get("typ") if isinstance(m, dict) else None
         if not isinstance(m, dict) or not auswahl(p, "werkzeuge", art):
@@ -448,15 +456,16 @@ def massnahmen_pruefen(p, massnahmen):
                                   "Dieses Werkzeug ist im Unterrichtsprofil nicht freigegeben",
                                   tool=tool.removeprefix("tool.") or art)
         boden_allein = art == "belag" and m.get("material") is None and bool({'boden_typ', 'boden_profil'} & m.keys())
-        eigene_profile = bool(m.get('materialbindungen')) and hat(p, 'materialien_bearbeiten')
-        if m.get('materialbindungen') and p is not None and p['unterricht']['materialien'] is not None and not eigene_profile:
+        rollen = set(m.get('materialbindungen') or ()) | auswahl_rollen
+        eigene_profile = bool(rollen) and hat(p, 'materialien_bearbeiten')
+        if rollen and not bibliothek_erlaubt(p):
             raise Verbotenmeldung('msg.teaching_profile.material_not_selected',
                                   'Eigene Profile sind für diese Materialauswahl nicht freigegeben', material='Bibliothek')
         material = m.get("material")
         if isinstance(material, str) and material.startswith("katalog:"):
             from klimacheck_core.standort import lade_katalog
             material = lade_katalog()["materialien"].get(material.split(":", 1)[1], {}).get("name", material)
-        eigene_oberflaeche = eigene_profile and 'material' in m['materialbindungen']
+        eigene_oberflaeche = eigene_profile and 'material' in rollen
         if art in ("belag", "abriss") and not boden_allein and not eigene_oberflaeche and not auswahl(p, "materialien", material):
             name = m.get("material")
             key = wertelisten.MATERIALIEN.get(name, "") if isinstance(name, str) else ""
@@ -609,7 +618,7 @@ def pruefe_anfrage(sp, bt, p, methode, pfad, q, d, *, rans_erlaubt=False):
     if methode != "POST":
         return
     if pfad == "/api/massnahme":
-        massnahmen_pruefen(p, [d.get("massnahme")])
+        massnahmen_pruefen(p, [d.get("massnahme")], materialauswahl=d.get("materialauswahl"))
     if pfad == "/api/szenario/import":
         massnahmen_pruefen(p, d.get("inhalt", {}).get("massnahmen", []))
     if pfad == "/api/antrieb/vorschau" and not hat(p, "wetter_bearbeiten"):

@@ -8,6 +8,20 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
+- Eigene Oberflächen aus dem Materialeditor sind unter Maßnahmen → Belag in der Gruppe „Eigene Materialien“
+  wählbar, je Material einmal mit dem zuletzt gespeicherten Stand. Mit dem Recht zum Bearbeiten eigener
+  Materialien gilt die Materialauswahl eines Profils nur noch für System- und Modelloberflächen. Nichts wird
+  still ausgeblendet: Noch nicht verwendbare eigene Materialien stehen ausgegraut mit Grund in der Gruppe,
+  fehlende Voraussetzungen des Zugangs werden genannt, und der Editor meldet nach dem Speichern, ob das
+  Material im Modell verwendbar ist und was fehlt. Bei Belägen ist der PALM-Bodentyp mit der Katalogannahme
+  vorbelegt.
+- Korrektur: Ein Bodenprofil als Referenz eines Belags verlangte einen eigenen Vegetationstyp; 31 der 37
+  angebotenen Profile (darunter alle Gründachsubstrate) machten einen Belag damit unzuweisbar, auch über
+  „Diese Fassung zuweisen“ im Betrieb. Einzelne Bodenstoffe mit vollständiger Hydraulik gelten nun als
+  gleichförmiges Profil; ungeeignete stehen in der Auswahl ausgegraut mit Grund.
+- Materialeditor: Gesperrte Schreibknöpfe nennen ihren Grund sichtbar am Knopf, der Editor zeigt „Gespeichert“ oder
+  „Nicht gespeichert“ und den Bezug von „Im Modell verwendbar“, fehlende Angaben und abgelehntes Speichern stehen rot
+  am betroffenen Feld.
 - Zugänge verweisen auf eine Nutzervorlage (ein Unterrichtsprofil) und tragen eigene Abweichungen bei den Rechten;
   ein Recht lässt sich so einem einzelnen Zugang erteilen oder entziehen. Der PALM-Expertenmodus ist das Recht
   „PALM-Einstellungen im Expertenmodus bearbeiten“ am Zugang. Die Zugangsdatei wird mit

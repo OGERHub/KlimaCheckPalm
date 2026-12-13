@@ -152,6 +152,8 @@ var KCProfil = (() => {
    ?textKey('identity_observer','{account} · Profil {profile} · {role}',{...werte,role:seitentext('ui.access_admin.observer','Beobachter')})
    :textKey('identity','{account} · Profil {profile}',werte);
  }
+ // Die Materialauswahl des Profils schränkt nur Katalog- und Paketmaterialien ein; eigene liefert der Server nur mit Recht.
+ function materialErlaubt(o){return !!o.dataset?.bibliothek||auswahl('materialien',o.dataset?.profilMaterial||o.value)}
  function anwenden(){
   if(!stand)return;
   identitaetZeigen();
@@ -162,7 +164,7 @@ var KCProfil = (() => {
   }
   elem('adminlink').title=stand.admin?textKey('admin_signed_in',"Admin angemeldet"):textKey('admin_panel',"Profilverwaltung");
   if(elem('zugangloeschen'))elem('zugangloeschen').hidden=!stand.zugang_loeschbar;
-  const s=elem('material'),alt=s.value;[...s.options].forEach(o=>{if(!auswahl('materialien',o.dataset?.profilMaterial||o.value))o.remove()});
+  const s=elem('material'),alt=s.value;[...s.options].forEach(o=>{if(!materialErlaubt(o))o.remove()});
   if([...s.options].some(o=>o.value===alt))s.value=alt;
   sichtbarkeit();kurztexte();baumnamenSetzen();
  }
@@ -190,6 +192,6 @@ var KCProfil = (() => {
  });
  return {laden,abmelden,zugangLoeschen,anwenden,beobachten,darstellung,kartentitel,hatLernpfad,startzuordnung,werkzeug,groesse,baum,baumfeld,einstellungen,rechenfelder,kurztexte,baumkatalog,baumnamenSetzen,aktuell:()=>stand,
          // Reine Funktionen auch ohne Browser prüfbar.
-         gruppe,auswahl,recht,_setzen:d=>{stand=d}};
+         gruppe,auswahl,recht,materialErlaubt,_setzen:d=>{stand=d}};
 })();
 if(typeof module!=='undefined')module.exports=KCProfil;

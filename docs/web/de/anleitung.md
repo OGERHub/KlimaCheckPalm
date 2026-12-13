@@ -372,7 +372,20 @@ ausgewählt werden. Rückgängig nimmt die letzte Szenariomaßnahme zurück.
 
 Spätere Bibliotheksänderungen aktualisieren keine vorhandenen Zuordnungen.
 Bereits zugewiesene Materialstände, alte Hashrevisionen und gebaute Fälle behalten ihre Werte.
-Eine eingeschränkte Materialauswahl des Unterrichtszugangs gilt weiterhin.
+Eine eingeschränkte Materialauswahl des Unterrichtszugangs gilt weiterhin für System- und Modelloberflächen.
+Eigene Oberflächen stehen außerdem unter **Maßnahmen → Belag** in der Gruppe **Eigene Materialien**, je
+Material einmal mit dem zuletzt gespeicherten Stand; dafür braucht der Zugang das Recht, eigene Materialien zu
+bearbeiten, oder eine uneingeschränkte Materialauswahl. Noch nicht verwendbare eigene Materialien erscheinen dort
+ausgegraut mit Grund; fehlt dem Zugang eine Voraussetzung, steht sie unter der Auswahl.
+
+Ein neuer Belag braucht: Name, Bereich **Oberfläche**, Oberflächenart, den passenden PALM-Typ (bei Pflaster den
+PALM-Belagtyp) und den PALM-Bodentyp. Der Bodentyp ist bei Pflaster und Vegetation mit 2 vorbelegt (Annahme des
+Katalogs für den Boden unter Belägen) und lässt sich ändern. Dazu kommt ein zugeordnetes Bodenprofil oder ein
+eigener Schichtaufbau; Bodenprofile, die sich nicht eignen, sind in der Auswahl ausgegraut und nennen den Grund.
+Nach dem Speichern meldet der Editor „Im Modell verwendbar: ja“ oder „nein, es fehlt: …“; davor steht, ob sich das
+auf den gespeicherten Stand oder auf die aktuellen Eingaben bezieht. Über dem Formular steht „Gespeichert“ oder
+„Nicht gespeichert“. Fehlende Angaben sind rot am Feld markiert, mit der Meldung darunter. Ist ein Knopf gesperrt,
+steht der Grund daneben, etwa wenn dem Zugang das Recht für eigene Materialien fehlt.
 
 - **Neubau:** Form wählen, dann ein Rechteck ziehen oder den Grundriss als **Polygon** klicken
   (Ecken nacheinander, Doppelklick schließt, Esc verwirft). Dazu Höhe in m, Gebäudetyp und, wenn das

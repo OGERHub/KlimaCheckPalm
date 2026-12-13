@@ -2343,26 +2343,39 @@ def materialwerte():
     return materialbestand.oberflaechen(lade_katalog())
 
 
-def materialien_schreibbar(request, standort, szenario):
+def materialien_schreibgrund(request, standort, szenario):
+    """Warum der Materialeditor für diesen Zugang nicht schreibt (None: schreibbar). Die Oberfläche zeigt den Grund
+    am gesperrten Knopf (DECISIONS 13.12.: nichts still sperren)."""
     if getattr(request.state, 'admin', False):
-        return True
+        return None
     p = profile.AKTUELL.get()
-    if (not profile.hat(p, 'materialien_bearbeiten') or not standort or szenario == 'ist'
-            or not profile.auswahl(p, 'projekte', standort)
-            or not profile.szenario_erlaubt(standort, szenario, True)):
-        return False
+    if not profile.hat(p, 'materialien_bearbeiten'):
+        return 'recht'
+    if not standort or szenario == 'ist':
+        return 'ist'
+    if not profile.auswahl(p, 'projekte', standort):
+        return 'projekt'
+    if not profile.szenario_erlaubt(standort, szenario, True):
+        return 'szenario'
     z = getattr(request.state, 'nutzerprofil', None)
     if z:
         a = dict(standort=standort, szenario=szenario)
         try:
             projekt_anfrage_pruefen(z['projekte'], 'POST', '/api/materialien', {}, a)
+        except (Meldung, profile.Verboten):
+            return 'projekt'
+        try:
             if z.get('modell') == za.VERSION:
                 v2_anfrage_pruefen(z, 'POST', '/api/materialien', {}, a)
             elif z.get('konto'):
                 konto_anfrage_pruefen(z, 'POST', '/api/materialien', {}, a)
         except (Meldung, profile.Verboten):
-            return False
-    return szenario in sp.szenarien(standort)
+            return 'szenario'
+    return None if szenario in sp.szenarien(standort) else 'szenario'
+
+
+def materialien_schreibbar(request, standort, szenario):
+    return materialien_schreibgrund(request, standort, szenario) is None
 
 
 @app.get('/api/materialien')
@@ -2372,9 +2385,29 @@ def materialien_liste(request: Request, standort: str | None = None, szenario: s
     def lesen():
         editor = materialeditor.Materialeditor(sp.k.daten)
         return dict(eintraege=editor.liste(sp, standort, szenario, komponente), komponente=komponente,
-                    schreiben=materialien_schreibbar(request, standort, szenario),
-                    felder=mp.FELDER, bodentiefen=mp.bodentiefen())
+                    schreiben=(grund := materialien_schreibgrund(request, standort, szenario)) is None,
+                    schreibgrund=grund,
+                    felder=mp.FELDER, bodentiefen=mp.bodentiefen(),
+                    unterbau_belag=sp.katalog['unterbau_belag'])   # Vorbelegung des Bodentyps bei Belägen
     return _fehler(lesen)
+
+
+@app.get('/api/materialien/belaege')
+def materialien_belaege(standort: str, szenario: str):
+    """Eigene Oberflächen für Maßnahmen → Belag, auch nicht zuweisbare mit Befund. Fehlt dem Zugang eine
+    Voraussetzung, nennt ``voraussetzung`` sie (DECISIONS 13.12.: nichts still ausblenden)."""
+    p = profile.AKTUELL.get()
+    for grund, erfuellt in (
+            ('ist', lambda: szenario != 'ist'),
+            ('projekt', lambda: profile.auswahl(p, 'projekte', standort)),
+            ('szenario', lambda: profile.szenario_erlaubt(standort, szenario, True)),
+            ('recht_szenarien', lambda: profile.hat(p, 'szenarien_bearbeiten')),
+            ('werkzeug', lambda: any(profile.auswahl(p, 'werkzeuge', w) for w in ('belag', 'abriss'))),
+            ('recht_materialien', lambda: profile.bibliothek_erlaubt(p))):
+        if not erfuellt():
+            return dict(eintraege=[], voraussetzung=grund)
+    return _fehler(lambda: dict(eintraege=materialeditor.Materialeditor(sp.k.daten).nutzerbelaege(sp, standort, szenario),
+                                voraussetzung=None))
 
 
 @app.get('/api/materialien/eintrag')

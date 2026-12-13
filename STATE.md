@@ -1,5 +1,44 @@
 # STATE – Stand der Umsetzung
 
+## Eigene Materialien im Werkzeug Belag (13.12.2026, Arbeitsstand)
+
+Zweig `fix/eigene-materialien-belag` auf Basis `35addbd` (`main`), davor `c4a5d88` (Cherry-pick von `c9cebf1`,
+Bestandsfehler seit `0fca640`). Maßnahmen → Belag und Abriss zeigen eine Gruppe
+„Eigene Materialien“ (DE/EN) mit den zuweisbaren eigenen Oberflächen, je Kennung einmal mit dem zuletzt gespeicherten
+Stand (`GET /api/materialien/belaege`, `Materialeditor.nutzerbelaege`). Die Wahl geht als `materialauswahl` an
+`POST /api/massnahme`; die Anfrageprüfung lässt sie mit `materialien_bearbeiten` trotz Materialauswahl zu
+(`profile.bibliothek_erlaubt`), Katalogmaterialien bleiben eingeschränkt. Nach Speichern oder Rücksetzen im
+Materialeditor lädt die Liste neu.
+Browserabnahme 12./13.12. auf 8012 nicht bestanden: Ein neuer Belag mit Gründachsubstrat als Bodenprofil fehlte ohne
+Hinweis. Ursachen: Die Prüfung verlangte vom Bodenprofil einen eigenen Vegetationstyp (31 von 37 Profilen unbrauchbar,
+auch für „Diese Fassung zuweisen“), und die Liste ging nicht zuweisbare Einträge still über. Korrektur (DECISIONS
+13.12.): Bodenprofil liefert nur Schichten, einzelner Bodenstoff mit vollständiger Hydraulik als gleichförmige
+Säule (Annahme); nichts wird still ausgeblendet (ausgegraut mit Grund, Voraussetzungen genannt, „Im Modell
+verwendbar“ im Editor); PALM-Bodentyp bei Belägen mit 2 vorbelegt.
+Browserabnahme des Kerns am 13.12. bestanden (testzugang1: unvollständiger Belag ausgegraut mit Grund, nach dem
+Ergänzen wählbar, Zuweisung per Rechteck), Commit `e64f064`; Annahme der gleichförmigen Säule freigegeben.
+Zweiter Commit (Befunde der Abnahme, DECISIONS 13.12.): gesperrte Schreibknöpfe im Materialeditor mit sichtbarem
+Grund (`schreibgrund`), Anzeige „Gespeichert / Nicht gespeichert“, Bezug von „Im Modell verwendbar“, Feldfehler rot
+am Feld. Geprüft am 13.12. (künstliche Daten, ohne `KC_*`): Ende-zu-Ende im Headless-Chrome
+(`test_belag_nutzerweg_browser.py`: anmelden, Szenario, Belag mit zufällig gewähltem angebotenem Bodenprofil neu
+anlegen, unvollständiger Belag mit roter Feldmarke, Werkzeug Belag, zuweisen; Zugang ohne Materialrecht sieht den
+Sperrgrund an „Neu anlegen“), dazu `test_materialeditor_ui.js` mit `--browser`. „Eigene Materialien“ zeigt alle
+Nutzerfassungen der gemeinsamen Bibliothek, nicht nur die des Zugangs (Eigentum folgt mit Schritt 7 der
+Nutzerverwaltung).
+Im Betrieb seit dem Wartungsfenster 13.12.: `main` per Fast-Forward auf `831e24d`, Dienst gestartet 10:25:19, HTTP 200;
+Gruppe „Eigene Materialien“ sichtbar, Testspuren entfernt (testzugang1 wird abgewiesen), in `feat/nutzerverwaltung`
+übernommen. 0.2 startet künftig mit `umgebung-0.2.sh` (eigene Zugangsdatei), nicht mit der Betriebsumgebung. Gesperrte Knöpfe außerhalb des Materialeditors (Rückgängig,
+Szenario löschen, Versionen laden, Rechnen, Bauen u. a.) nennen ihren Grund noch nicht; nicht Teil dieses Auftrags.
+
+**Auftrag Schritt 6, Bedienung des Materialeditors (eigener Auftrag im Materialstrang, nicht umgesetzt):**
+1. Speichern als ein Klick ohne Bestätigungsfenster; die Begründung ist der bewusste Schritt.
+2. Zuweisen nur an einer Stelle, im Werkzeug Belag. „Diese Fassung zuweisen“ / „Assign this copy“ entfällt oder wird
+   zu „Im Belag-Werkzeug verwenden“ (öffnet das Werkzeug mit vorausgewähltem Material); zwei Zuweisungswege für
+   dasselbe wären zwei Wahrheiten.
+3. Hauptaktion „Speichern“, abgesetzt „Als neues Material anlegen …“ mit Pflicht zu einem neuen Namen.
+4. Eigenes Material aus einer Systemvorlage anlegen.
+5. Systemvorlagen als Baum mit Suche statt langer flacher Liste mit vielen „LEGACY: …“-Einträgen.
+
 ## Offene Punkte aus der Belag-Abnahme (13.12.2026, nicht umgesetzt)
 
 **Szenarioname: freier Anzeigename, Kennung automatisch (Vorschlag).** Heute gilt für Szenario- und Projektnamen
@@ -26,6 +65,31 @@ Browser geprüft):
 
 Gesperrte Knöpfe außerhalb des Materialeditors (Rückgängig, Szenario löschen, Versionen laden, Rechnen, Bauen u. a.)
 nennen ihren Grund ebenfalls noch nicht.
+
+**Agentenwerkzeuge dürfen nicht in den Betriebs-Worktree schreiben (Befund Wartungsfenster 13.12.).** Im
+Betriebs-Worktree lagen nicht committete Änderungen an 8 Dateien, identisch mit dem Code der fremden Belagsarbeit vom
+12.12.; vom Projektleiter gesichert (`~/dev/sicherung/betrieb-zwischenfix-20261213.patch`) und zurückgesetzt. Der
+Betrieb lief damit auf einem Stand, den kein Commit beschreibt. Vorschlag zur technischen Absicherung, vom stärksten
+Schutz an:
+1. **Eigenes Systemkonto für den Betrieb.** Betriebs-Worktree, Dienst und Betriebsdaten gehören einem Konto ohne
+   Agenten (etwa `klimacheck`); das Arbeitskonto, unter dem Agenten laufen, hat dort nur Leserechte. Die Übernahme neuer
+   Stände (Fast-Forward) macht der Projektleiter als dieses Konto. Einrichtung braucht Root und gehört dem
+   Projektleiter.
+2. **Schreibschutz ohne Kontowechsel:** den Betriebs-Worktree schreibgeschützt einbinden (Bind-Mount `ro`) und nur
+   für das Wartungsfenster beschreibbar machen; ebenfalls Root.
+3. **Startsperre bei verändertem Stand:** `ExecStartPre` im Dienst `klimacheck-web.service` prüft
+   `git status --porcelain` im Betriebs-Worktree und startet nicht, wenn Dateien abweichen; der Web-Watchdog meldet
+   denselben Zustand. Das verhindert keinen Schreibzugriff, macht ihn aber vor dem nächsten Start sichtbar.
+4. **Agentenkonfiguration:** Schreibverbote für den Pfad in den Einstellungen jedes Agentenwerkzeugs (Claude Code:
+   `permissions.deny` für `Edit`/`Write` auf `~/dev/klimacheck-main/**`; Codex: Pfad nicht unter den beschreibbaren
+   Wurzeln) und die Grenze in `AGENTS.local.md` ausdrücklich nennen. Ergänzt 1–3; allein nicht sicher, weil
+   Shell-Befehle die Werkzeugregeln umgehen können.
+Empfehlung: 1 oder 2, dazu 3 und 4.
+
+**Prüfungen nach einem Wartungsfenster.** Statische Dateien wie `/materialeditor.js` liefert der Server nur nach
+Anmeldung aus (`web/klimacheck_web/server.py:476`, Liste der offenen Pfade); ein `curl` ohne Sitzung zählt deshalb 0.
+Code-Prüfungen künftig über die Datei im Worktree (`grep -c … ~/dev/klimacheck-main/web/klimacheck_web/static/…`) oder
+über einen Pfad ohne Anmeldepflicht.
 
 ## Nutzerverwaltung Schritt 1: Nutzervorlage plus Abweichungen (12.12.2026, Arbeitsstand)
 
