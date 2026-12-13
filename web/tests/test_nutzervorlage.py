@@ -8,16 +8,18 @@ import copy
 import importlib.util
 import io
 import json
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from klimacheck_core.meldungen import Meldung
-from klimacheck_web import profile
-from klimacheck_web import zugaenge as za
-
 REPO = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(REPO), str(REPO / "web"), str(REPO / "core")]   # Einzellauf ohne PYTHONPATH wie die übrigen Tests
+from klimacheck_core.meldungen import Meldung  # noqa: E402
+from klimacheck_web import profile  # noqa: E402
+from klimacheck_web import zugaenge as za  # noqa: E402
+
 PROFILE = json.loads(profile.VORLAGE.read_text(encoding="utf-8"))["profile"]
 
 

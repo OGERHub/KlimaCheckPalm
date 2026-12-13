@@ -86,6 +86,13 @@ Schutz an:
    Shell-Befehle die Werkzeugregeln umgehen können.
 Empfehlung: 1 oder 2, dazu 3 und 4.
 
+**Belagliste langsam (Messung 13.12., nicht umgesetzt).** `GET /api/materialien/belaege` braucht etwa 0,43 s
+Serverzeit, `GET /api/materialien` etwa 0,11 s (in der Testumgebung, im Prozess ohne Netz, 641 Einträge, davon
+37 Bodenprofile und 6 eigene Beläge; Median aus 25 Aufrufen; `59cfdfd` 0,46 s, `831e24d` 0,43 s; vor `59cfdfd` gab es
+den Aufruf nicht). Beim Öffnen von Maßnahmen → Belag kommt er zur Netzzeit hinzu. Offen: untersuchen, wohin die Zeit
+geht (Profil des Aufrufs), und ob eine Zwischenspeicherung der Zuweisbarkeitsprüfung je Materialstand (Revision der
+Bibliothek) hilft.
+
 **Prüfungen nach einem Wartungsfenster.** Statische Dateien wie `/materialeditor.js` liefert der Server nur nach
 Anmeldung aus (`web/klimacheck_web/server.py:476`, Liste der offenen Pfade); ein `curl` ohne Sitzung zählt deshalb 0.
 Code-Prüfungen künftig über die Datei im Worktree (`grep -c … ~/dev/klimacheck-main/web/klimacheck_web/static/…`) oder
