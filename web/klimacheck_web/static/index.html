@@ -1550,7 +1550,7 @@ function quellformularAnzeigen(){
  quellfelderZurueck();
  const ebene=quelleAktiv(),obj=ebene?.objekte[ausgewaehlt()],w=$('quellmodus').value;
  if(!obj)return;
- const regeln=KCProfil.aktuell()?.profil.unterricht;
+ const regeln=KCProfil.aktuell()?.profil?.unterricht;
  $('quellstamm_feld').hidden=w!=='p3d'||!!regeln?.baumvorlagen;
  if(quelleBearbeitbar(ebene)){
   quellmaske=['material','bodenprofil','bh','ba','br','bd','bart','part','ph','pk','pl','baumvorlage'].map(id=>[id,$(id).value]);
@@ -1595,7 +1595,7 @@ $('quellzuweisen').onclick=async()=>{
  const w=$('quellmodus').value;
  let m;
  if(ebene.typ==='punkt'){
-  const regeln=KCProfil.aktuell()?.profil.unterricht;
+  const regeln=KCProfil.aktuell()?.profil?.unterricht;
   if(w==='baum'&&(!regeln?.baumvorlagen||regeln.baumparameter_frei)&&['bh','ba','br','bd'].some(id=>$(id).value==='')){
    $('quellstatus').textContent=quelltext('tree_missing','Gib Höhe, Kronenansatz, Radius und Dichte an.');return;
   }
@@ -1849,7 +1849,7 @@ function palmBaumMassnahme(x,y){const m={typ:'palm_baum',gattung:$('part').value
  for(const [id,key] of [['ph','hoehe'],['pk','kronendurchmesser'],['pl','lai']])if($(id).value)m[key]=+$(id).value;
  return m}
 function domKreisErlaubt(){
- const profil=KCProfil.aktuell(),regeln=profil?.profil.unterricht;
+ const profil=KCProfil.aktuell(),regeln=profil?.profil?.unterricht;
  return Z?.dom_baumhoehen&&Z.szenario_bearbeitbar&&KCProfil.werkzeug('p3d')&&
   (profil?.admin||!regeln?.baumvorlagen||(regeln.baumparameter_frei&&regeln.baumvorlagen.some(t=>t.massnahme.typ==='palm_baum')));
 }
@@ -2203,7 +2203,7 @@ async function fallKartenAktion(art,auswahl={}){try{
  if(art==='ansehen'){spalteOeffnen('links');werkzeugWahl('info');return}
  if(art==='vergleichen'){const bereit=mitAusgabeListe(),plan=bereit.find(f=>auswahl.fall?f.fall===auswahl.fall:f.szenario_name===Z.szenario),ist=bereit.find(f=>auswahl.basis?f.fall===auswahl.basis:f.szenario_name==='ist');
   if(!plan||!ist||plan.fall===ist.fall){const text=seitentext('ui.learning.missing_pair',"Noch kein Ist-/Maßnahmenpaar verfügbar. Halte deine erwartete Wirkung als Hypothese fest; ein Modellvergleich bleibt offen. Es wird keine Simulation gestartet.");meldung(text);return text}
-  if(!auswahl.gebunden&&(auswahl.lernmodus||KCProfil.aktuell()?.profil.darstellung.assistent?.lernmodus)){
+  if(!auswahl.gebunden&&(auswahl.lernmodus||KCProfil.aktuell()?.profil?.darstellung.assistent?.lernmodus)){
    if(plan.modus!=='oberflaeche'||ist.modus!=='oberflaeche'||['standort_id','zellen','gitter','h_max_m','puffer_faktor','antrieb','antrieb_name','les_ortszeit','origin_utc','zeit_null_ortszeit'].some(k=>plan[k]==null||ist[k]==null||JSON.stringify(plan[k])!==JSON.stringify(ist[k])))throw Error(seitentext('ui.learning.incompatible_runs',"Dieses Fallpaar hat unterschiedliche, unvollständige oder unpassende Rechenbedingungen. Wähle zwei vergleichbare Oberflächenfälle."));
   }
   $('efall').value=plan.fall;await ergebnisseLaden(true);$('vgbasis').value=ist.fall;reiterSetzen('massnahmen',false);return seitentext('ui.learning.comparison_opened',"Gespeicherter Vergleich: {plan} gegenüber {ist}. Prüfe die gleiche Uhrzeit und notiere die ausgewertete Größe.",{plan:plan.fall,ist:ist.fall})}
@@ -2262,7 +2262,7 @@ async function fallFormularOeffnen(vorlage=null,lernpfad=false,experte=false,sta
  if(expertenrezept&&!palmExperteAktiv()){
   meldung(seitentext('ui.palm.enable_advanced','Aktiviere oben das Häkchen „PALM-Expertenmodus (experimentell)“, um dieses Rezept zu bearbeiten.'),1);return;
  }
- await KCFallformular.oeffnen({api,post,lernpfad,startschritt,fallPlanenErlaubt,experte:experte||expertenrezept,erweitert:palmExperteAktiv,modell:Z,modellAktuell:()=>Z,werte:fallEinstellungen(),aktuell:()=>({standort:Z.standort,szenario:Z.szenario}),vergleichsfaelle:()=>mitAusgabeListe().filter(f=>f.modus==='oberflaeche'&&f.status.zustand==='fertig'),vorlage,antriebe:ANTRIEBE,messreihen:REIHEN,profil,vorschau,ablauf:fallAblauf,ablaufSetzen:fallAblaufSetzen,kartenAktion:(art,auswahl)=>{if(vorschau&&!['ansehen','vergleichen','messen'].includes(art))throw Error(seitentext("ui.display.preview_read_only","Kartenänderungen sind in der Admin-Vorschau ausgeschaltet."));return fallKartenAktion(art,{...auswahl,lernmodus:!!profil?.profil.darstellung.assistent?.lernmodus})},werkzeugErlaubt:w=>!vorschau&&KCProfil.werkzeug(w)&&(w!=='rechteck'||lernpfadRasen()),...laufKennzeichnung(),
+ await KCFallformular.oeffnen({api,post,lernpfad,startschritt,fallPlanenErlaubt,experte:experte||expertenrezept,erweitert:palmExperteAktiv,modell:Z,modellAktuell:()=>Z,werte:fallEinstellungen(),aktuell:()=>({standort:Z.standort,szenario:Z.szenario}),vergleichsfaelle:()=>mitAusgabeListe().filter(f=>f.modus==='oberflaeche'&&f.status.zustand==='fertig'),vorlage,antriebe:ANTRIEBE,messreihen:REIHEN,profil,vorschau,ablauf:fallAblauf,ablaufSetzen:fallAblaufSetzen,kartenAktion:(art,auswahl)=>{if(vorschau&&!['ansehen','vergleichen','messen'].includes(art))throw Error(seitentext("ui.display.preview_read_only","Kartenänderungen sind in der Admin-Vorschau ausgeschaltet."));return fallKartenAktion(art,{...auswahl,lernmodus:!!profil?.profil?.darstellung.assistent?.lernmodus})},werkzeugErlaubt:w=>!vorschau&&KCProfil.werkzeug(w)&&(w!=='rechteck'||lernpfadRasen()),...laufKennzeichnung(),
  gespeichert:async d=>{await rezepteLaden(d.fall);rezeptAnzeigen(d);meldung((globalThis.kcD??String)('Fallrezept gespeichert. Du kannst es prüfen oder mit diesem Rezept bauen und starten.'))}})}catch(e){meldung(e.message,1)}}
 $('lernpfadstart').onclick=()=>fallFormularOeffnen(null,true);
 $('schulhoflernpfad').onclick=async()=>{

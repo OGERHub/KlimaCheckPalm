@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: 1781b8d7f9c98292b4b7850bcd3f074364720a380dd83f0de31f7d2fa575e0ac -->
+<!-- source-sha256: 693ea4b65be775f677f768149bf71d6992ffff69002f24be34761712b7f097d7 -->
 
 ## Everyday admin recipes
 
@@ -53,7 +53,7 @@ The lists replace the account's existing scenario grants for that project.
    and enter a title and the first task. Select **Save path** to add it to the library.
 2. Under **Admin → Profiles → Assign learning path**, select the profile, path and
    project. If a step compares results, choose a suitable baseline and intervention
-   run. Check the pair validation and select **Save and apply**.
+   run. Check the pair validation and select **Save**.
 3. Use **Assign to a person or group** to assign the saved profile to an existing
    account. Check that the account can open the project and both runs where
    applicable. Then open the learning path while signed in as that account.

@@ -309,17 +309,15 @@ class ErgebnisUI(unittest.TestCase):
               ok($('schnitthinweis').textContent.includes('Status „läuft“'),'Konkreter Sperrgrund für laufende LES fehlt');
               lauf.modus='oberflaeche';await KCSchnitte.aktualisieren();
               const eingeschraenkt=await api('/api/profil');eingeschraenkt.admin=false;
+              ok(eingeschraenkt.profil===null,'Admin ohne Ansicht erhält ein Profil');
+              eingeschraenkt.profil=structuredClone((await api('/api/admin/profile')).konfiguration.profile.unterricht);
               eingeschraenkt.profil.unterricht.auswertungen=['utci','pt','mrt','ofl'];
               KCProfil._setzen(eingeschraenkt);erweitertSetzen(true);KCProfil.anwenden();await ergebnisseLaden(false);
               ok(!document.body.classList.contains('erweitert')&&$('erweitert').disabled,'Profil lässt Expertenmodus zu');
               ok(!gruppe('Luft')&&!gruppe('Energiebilanz')&&$('rohfelder').hidden,'Nicht freigegebene Ergebnisgruppen sichtbar');
               ok(['utci','mrt','ofl'].every(k=>$('ergebniskarte_'+k).getClientRects().length),'Dreieransicht unter eingeschränktem Profil fehlt');
               await KCProfil.laden();KCProfil.anwenden();
-              const d=await api('/api/admin/profile'),q=structuredClone(d.konfiguration.profile.offen);
-              q.titel='Eigenes offenes Profil';d.konfiguration.profile.eigen=q;d.konfiguration.aktiv='eigen';
-              await post('/api/admin/profile',{konfiguration:d.konfiguration,revision:d.revision});
-              await KCProfil.laden();KCProfil.anwenden();
-              ok($('profilname').textContent.endsWith(' '+q.titel),'Benanntes Profil fehlt in Titelleiste: '+$('profilname').textContent);
+              ok($('profilname').textContent==='Admin','Titelleiste des Admins ohne Profil: '+$('profilname').textContent);
               document.body.dataset.test='PASS';
             }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
 

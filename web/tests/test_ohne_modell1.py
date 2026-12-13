@@ -38,6 +38,9 @@ class Startpruefung(unittest.TestCase):
         py.chmod(0o700)
         self.datei = self.r / "privat/benutzer_profile.json"
         self.datei.parent.mkdir()
+        profile_datei = self.r / "daten/gemeinsam/unterrichtsprofile.json"   # Schritt B: auch sie wird geprüft
+        profile_datei.parent.mkdir(parents=True)
+        profile_datei.write_bytes(profile.VORLAGE.read_bytes())
 
     def start(self, **extra):
         umgebung = self.r / "umgebung.sh"
@@ -104,6 +107,7 @@ class Laufzeit(unittest.TestCase):
     zugang_cookie = hilfe.ProfilAPI.zugang_cookie
     zugang_akteur = hilfe.ProfilAPI.zugang_akteur
     TESTZUGANG = hilfe.ProfilAPI.TESTZUGANG
+    testvorlage = hilfe.ProfilAPI.testvorlage
 
     def req(self, method, path, data=None, cookie=None, headers=None):
         return asyncio.run(hilfe.asgi(self.server.app, method, path, data, cookie, headers))

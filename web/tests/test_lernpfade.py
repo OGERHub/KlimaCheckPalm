@@ -49,7 +49,7 @@ class LernpfadeTest(unittest.TestCase):
         self.assertEqual(profile.pruefe(davor), davor)
         konfig = copy.deepcopy(davor)
         konfig["lernpfade"] = {"eigener_kurs": self.pfade["schulhof_hitze"]}
-        konfig["profile"][konfig["aktiv"]]["darstellung"]["lernpfad"] = {
+        konfig["profile"]["offen"]["darstellung"]["lernpfad"] = {
             **self.zuordnung, "id": "eigener_kurs",
         }
         self.assertEqual(profile.pruefe(konfig), konfig)
@@ -109,6 +109,7 @@ class LernpfadeTest(unittest.TestCase):
 
         path = self.pfade["forschungsfrage"]
         with TemporaryDirectory() as tmp:
+            (Path(tmp) / "profile.json").write_bytes(profile.VORLAGE.read_bytes())   # wie vom Installer angelegt
             store = profile.Profile(Path(tmp) / "profile.json")
             old = store.lesen()
             revision = profile.revision(old)

@@ -68,6 +68,10 @@ export KC_PROTOKOLL=${KC_PROTOKOLL:-$KC_DATEN/protokoll/web.jsonl}
 # vorliegen. Fehlt sie, ist sie im alten Modell 1 oder ungültig, bricht der Start mit Datei und Hinweis ab (DE/EN);
 # kein stiller Rückfall. Der Installer legt sie bei der Ersteinrichtung leer an.
 "$PY" -B -c 'import sys; from klimacheck_web import benutzer; sys.exit(benutzer.startpruefung())' || exit 2
+# Schritt B (DECISIONS 13.12.2026): Die Unterrichtsprofildatei (KC_PROFILE, sonst KC_DATEN/gemeinsam/…) muss vorliegen
+# und gültig sein, ohne den entfallenen Schlüssel „aktiv“; kein Rückfall auf die mitgelieferte Vorlage.
+# scripts/profildatei_umstellen.py legt sie an oder entfernt „aktiv“; der Installer legt sie bei der Ersteinrichtung an.
+"$PY" -B -c 'import sys; from klimacheck_web import profile; sys.exit(profile.startpruefung())' || exit 2
 if [ -n "$IMP_SETZEN" ]; then
   IMP_NAME="$IMP_NAME" IMP_WEB="$IMP_WEB" IMP_KONTAKT="$IMP_KONTAKT" "$PY" - <<'PYEOF' || exit 2
 import json, os

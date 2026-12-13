@@ -165,7 +165,7 @@ class Migration(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             t = Path(t)
             (t / "alt.json").write_text(json.dumps(alter_bestand()))
-            (t / "profile.json").write_text(json.dumps({"version": 1, "aktiv": "offen", "profile": PROFILE}))
+            (t / "profile.json").write_text(json.dumps({"version": 1, "profile": PROFILE}))
             aus = io.StringIO()
             with redirect_stdout(aus):
                 self.assertEqual(o.main(["migrieren", "--alt", str(t / "alt.json"), "--neu", str(t / "neu.json"),

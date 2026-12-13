@@ -8,6 +8,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
+- Das „aktive Unterrichtsprofil“ entfällt: Welches Profil gilt, bestimmt die Nutzervorlage des Zugangs; der Admin
+  arbeitet ohne Profil, die Titelleiste zeigt „Admin“. Fehlt die Profildatei oder enthält sie noch `aktiv`, bricht
+  der Start mit Datei und Hinweis ab; `scripts/profildatei_umstellen.py` stellt sie mit Sicherung um, die
+  Ersteinrichtung legt sie an. [Unterrichtsprofile](docs/web/de/unterrichtsprofile.md#datei-und-bedeutung)
 - Nur noch Zugangsmodell 2: Tokenanmeldung, Selbstregistrierung, alte Nutzertabelle, Sammelfreigabe von Läufen,
   Selbstlöschung und der Direktlink `/anmelden#token=…` entfallen, ebenso `scripts/zugaenge_migrieren.py`. Fehlt
   die Zugangsdatei oder liegt sie noch im Modell 1 vor, bricht der Start mit Datei und Hinweis ab; die

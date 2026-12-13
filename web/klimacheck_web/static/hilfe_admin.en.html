@@ -68,7 +68,7 @@ border:solid #286762;border-width:2px 2px 0 0;transform:rotate(45deg)}
 <h3 id="rezept-lernpfade">Create a learning path and assign it to a course</h3>
 <ol>
 <li>Open <b>Admin → Learning paths</b>. Select <b>Start from scratch</b> or copy a template as a new path. In the <b>Guided form</b>, choose the content language and enter a title and the first task. Select <b>Save path</b> to add it to the library.
-<li>Under <b>Admin → Profiles → Assign learning path</b>, select the profile, path and project. If a step compares results, choose a suitable baseline and intervention run. Check the pair validation and select <b>Save and apply</b>.
+<li>Under <b>Admin → Profiles → Assign learning path</b>, select the profile, path and project. If a step compares results, choose a suitable baseline and intervention run. Check the pair validation and select <b>Save</b>.
 <li>Use <b>Assign to a person or group</b> to assign the saved profile to an existing account. Check that the account can open the project and both runs where applicable. Then open the learning path while signed in as that account.
 </ol>
 <details>
@@ -191,6 +191,7 @@ python3 scripts/umgebung_bereinigen.py ~/.config/klimacheck/umgebung.sh --anwend
 # KlimaCheck: http://127.0.0.1:8008 (this computer; other computers through an HTTPS tunnel or proxy)
 </pre>
 <p>Before starting, <code>web/starten.sh</code> checks the account file (<code>KC_BENUTZER</code>, default <code>~/.config/klimacheck/benutzer_profile.json</code>). If it is missing, still uses model 1 or is invalid, the start stops (exit 2). The message names the file and gives a hint, in German and English, without any contents. There is no silent fallback to an empty file. The initial setup (<code>bash install/04_klimacheck.sh</code>) creates an empty account file in access model 2; the admin then signs in and creates accounts.</p>
+<p>Next, <code>web/starten.sh</code> checks the teaching profile file (<code>KC_PROFILE</code>, default <code>$KC_DATEN/gemeinsam/unterrichtsprofile.json</code>). If it is missing, still contains the removed key <code>aktiv</code> or is invalid, the start also stops (exit 2, German and English). The initial setup creates it from the bundled template; <code>scripts/profildatei_umstellen.py</code> removes <code>aktiv</code> from an existing file or creates a missing one (dry run first; with <code>--anwenden</code> it makes a backup and prints checksums).</p>
 <p>PALM runs do not depend on the web server; they continue when the server restarts.</p>
 <h3 id="von-einem-anderen-rechner">From another computer</h3>
 <ol>

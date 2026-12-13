@@ -15,9 +15,9 @@ var KCProfil = (() => {
  const recht=r=>!(startzuordnung()&&r==='projekte_verwalten')&&(!aktiv()||stand.profil.rechte.includes(r));
  const frei=k=>!aktiv()||stand.profil.rechnung.veraenderbar===null||stand.profil.rechnung.veraenderbar.includes(k);
  function weg(el,an){if(el)el.classList.toggle('profil-weg',!!an)}
- function darstellung(wunsch){if(!stand)return false;const d=stand.profil.darstellung;return (stand.admin||d.wechsel)&&wunsch!==null?wunsch:d.modus==='ausfuehrlich'}
- function kartentitel(){const d=stand?.profil.darstellung;return d?.kartentitel??(d?.ablauf==='entdecken'?'schoolyard':'study_area')}
- function hatLernpfad(){return !!stand?.lernpfad||stand?.profil.darstellung.assistent?.lernmodus===true}
+ function darstellung(wunsch){if(!stand)return false;const d=stand.profil?.darstellung;if(!d)return !!stand.admin&&wunsch===true;return (stand.admin||d.wechsel)&&wunsch!==null?wunsch:d.modus==='ausfuehrlich'}
+ function kartentitel(){const d=stand?.profil?.darstellung;return d?.kartentitel??(d?.ablauf==='entdecken'?'schoolyard':'study_area')}
+ function hatLernpfad(){return !!stand?.lernpfad||stand?.profil?.darstellung.assistent?.lernmodus===true}
  function werkzeug(w){return w==='info'||(stand?.szenarioschutz===1&&recht('szenarien_bearbeiten')&&auswahl('werkzeuge',werkzeuge[w]))}
  function groesse(g){return auswahl('auswertungen',gruppe(g))}
  function baum(m){
@@ -136,11 +136,11 @@ var KCProfil = (() => {
  function identitaetZeigen(){
   const anzeige=elem('profilname');
   if(!stand||!anzeige)return;
-  const profil=stand.profil.titel;
-  if(stand.admin){
-   anzeige.textContent=textKey('identity_admin','Admin · Standardprofil {profile}',{profile:profil});
+  if(stand.admin){            // Admin ohne „Ansicht als“: kein Profil (Schritt B, DECISIONS 13.12.2026)
+   anzeige.textContent=textKey('identity_admin','Admin');
    return;
   }
+  const profil=stand.profil?.titel;
   const login=stand.login||stand.ansicht_als,alias=stand.alias;
   const name=alias&&login&&alias!==login?`${alias} (${login})`:alias||login;
   const werte={account:name||textKey('shared_access','Gemeinsamer Zugang'),profile:profil};

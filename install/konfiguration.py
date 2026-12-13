@@ -183,6 +183,26 @@ def zugangsdatei_anlegen():
     return datei
 
 
+def profildatei_anlegen():
+    """Ersteinrichtung (Schritt B, DECISIONS 13.12.2026): Unterrichtsprofildatei aus der mitgelieferten Vorlage
+    anlegen, damit der Webdienst startet (kein Rückfall auf die Vorlage zur Laufzeit). Eine vorhandene Datei (auch
+    ein Symlink) bleibt unberührt; der Rechenknoten braucht keine. Rückgabe: angelegte Datei oder None."""
+    if os.environ["KC_ROLLE"] == "rechner":
+        return None
+    from klimacheck_core import ablage
+    from klimacheck_web import profile
+    daten = pfad("KC_DATEN", str(Path(ablage.VORGABE).expanduser()))
+    datei = pfad("KC_PROFILE", str(daten / "gemeinsam/unterrichtsprofile.json"))
+    if datei.exists() or datei.is_symlink():
+        return None
+    try:
+        schreiben(datei, profile.VORLAGE.read_text(encoding="utf-8"), 0o600, ersetzen=False)
+    except FileExistsError:
+        return None
+    print(T("profile_file_created", path=str(datei)))
+    return datei
+
+
 def umgebung_schreiben():
     altzeilen_pruefen()
     rolle = os.environ["KC_ROLLE"]
@@ -413,6 +433,7 @@ def main(argv=None):
                         schluessel()
             umgebung_schreiben()
             zugangsdatei_anlegen()
+            profildatei_anlegen()
         elif args.aktion == "dienst":
             dienst_schreiben()
         elif args.aktion == "dienst-pruefen":

@@ -85,7 +85,7 @@ def _sprache_aus_cookie(request: Request) -> str:
 
 def profil_speicher():
     import os
-    return profile.Profile(Path(os.environ.get("KC_PROFILE", str(sp.k.daten / "gemeinsam/unterrichtsprofile.json"))).expanduser())
+    return profile.Profile(profile.datei_pfad(sp.k.daten))
 
 
 def benutzer_speicher():
@@ -678,8 +678,8 @@ def lernpfad_bild(name: str):
     akteur = profile.AKTEUR.get() or {}
     if not akteur.get("admin"):
         konfig = profil_speicher().lesen()
-        p = profile.AKTUELL.get() or konfig["profile"][konfig["aktiv"]]
-        bindung = p["darstellung"].get("lernpfad")
+        p = profile.AKTUELL.get()
+        bindung = p["darstellung"].get("lernpfad") if p else None
         projekte = profile.PROJEKTE.get()
         if (not bindung or not profile.auswahl(p, "projekte", bindung["projekt"]) or
                 (projekte is not None and bindung["projekt"] not in projekte)):
@@ -989,7 +989,7 @@ def _kurszugang(konfig, request):
     a = profile.AKTEUR.get() or {}
     d = profile.ORDNUNG.get() or {}
     if a.get("admin") and not request.cookies.get(ANSICHT):
-        return True, d, set(konfig["profile"]) - {konfig["aktiv"]}
+        return True, d, set(konfig["profile"])
     z = za.nach_id(d, a.get("id")) if d else None
     ids = {k for k, v in konfig.get("kursleitungen", {}).items() if v == a.get("id")}
     if not z or not ids or z.get("gast") or z.get("beobachter") or getattr(request.state, "ansicht_als", None):
@@ -1064,7 +1064,7 @@ def unterricht_speichern(q: KursSpeichern, request: Request):
         konfig = speicher.lesen()
         admin, daten, ids = _kurszugang(konfig, request)
         kurs_id = q.id or f"kurs_{uuid.uuid4().hex[:16]}"
-        if kurs_id == konfig["aktiv"] or (not admin and kurs_id not in ids):
+        if not admin and kurs_id not in ids:
             raise profile.Verbotenmeldung("msg.course.forbidden", "Dieser Zugang verwaltet diesen Kurs nicht")
         alt = konfig["profile"].get(kurs_id)
         vorher = alt["darstellung"].get("lernpfad") if alt else None
@@ -1217,7 +1217,7 @@ def admin_profile_speichern(q: ProfilSpeichern):
         raise HTTPException(status_code=409, detail=str(e)) from e
     except (ValueError, TypeError, OSError) as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
-    sp.protokolliere("unterrichtsprofil_gespeichert", profil=d["aktiv"])
+    sp.protokolliere("unterrichtsprofil_gespeichert", profile=len(d["profile"]))
     return {"konfiguration": d, "revision": _revision(d), "datei": str(profil_speicher().datei)}
 
 
@@ -1230,12 +1230,13 @@ def unterrichtsprofil(request: Request):
     if zuordnung and not zuordnung.get("ansicht_als"):
         wunsch = request.query_params.get("besuch", "")
         besuch = kontakte.gesehen(history_datei(), zuordnung["kennung"], zuordnung["projekte"], wunsch, neu=wunsch == "neu")
-    p = zuordnung["profil"] if zuordnung else d["profile"][d["aktiv"]]
-    lerninhalt = _lernkurs(d, p, zuordnung["projekte"] if zuordnung else None)
+    # Schritt B (DECISIONS 13.12.2026): Der Admin ohne „Ansicht als“ hat kein Profil; Rechenvorgaben aus RECHNUNG.
+    p = zuordnung["profil"] if zuordnung else None
+    lerninhalt = _lernkurs(d, p, zuordnung["projekte"] if zuordnung else None) if p else None
     if lerninhalt:
         p = {**p, "darstellung": {k: v for k, v in p["darstellung"].items() if k != "lernpfad"}}
     login = zuordnung["kennung"] if zuordnung else None
-    return {"id": zuordnung["id"] if zuordnung else d["aktiv"],
+    return {"id": zuordnung["id"] if zuordnung else None,
             "revision": zuordnung["revision"] if zuordnung else _revision(d), "admin": admin, "profil": p,
             "kursprojekte": [] if admin or not zuordnung or zuordnung.get("beobachter") else sorted({
                 kurs["projekt"] for k, v in d.get("kursleitungen", {}).items()
@@ -1244,7 +1245,7 @@ def unterrichtsprofil(request: Request):
                 and kurs["projekt"] in zuordnung["projekte"]
             }),
             "lernpfad": lerninhalt,
-            "rechnung": profile.rechenwerte(p), "szenarioschutz": 1,
+            "rechnung": profile.rechenwerte(p) if p else dict(profile.RECHNUNG), "szenarioschutz": 1,
             "leerprojekt": {"min_m": LEERPROJEKT_MIN_M, "max_m": LEERPROJEKT_MAX_M}
             if leerprojekt_erlaubt(admin, p, zuordnung) else None,
             "palm_bearbeiten": palm_bearbeiten(request),

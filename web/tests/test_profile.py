@@ -694,6 +694,9 @@ class ProfilAPI(unittest.TestCase):
         extern.start()
         self.addCleanup(extern.stop)
         self.d = json.loads(profile.VORLAGE.read_text())
+        # Schritt B: Ohne Profildatei startet der Server nicht mehr (kein Rückfall auf die Vorlage); der Installer
+        # legt sie an, hier wie dort aus der mitgelieferten Vorlage.
+        self.pfad.write_bytes(profile.VORLAGE.read_bytes())
         # Schritt C: Die Zugangsdatei muss im Zugangsmodell 2 vorliegen (der Installer legt sie leer an).
         from klimacheck_web import zugaenge as za
         self._leere_zugangsdatei = json.dumps(za.leer()).encode()
@@ -704,12 +707,12 @@ class ProfilAPI(unittest.TestCase):
         self.tmp.cleanup()
 
     TESTZUGANG = "testzugang"
+    testvorlage = "offen"         # Nutzervorlage des Testzugangs (Schritt B: das „aktive Profil“ entfällt)
 
     def zugang_cookie(self):
         """Cookie eines Testzugangs in Modell 2 (Schritt A: jede Anfrage braucht einen Zugang).
 
-        Übergang bis „aktiv entfällt“: Die Nutzervorlage folgt dem aktiven Profil der Testprofildatei, so wie vorher
-        der Modus ohne Anmeldung; der Zugang besitzt genau die Projekte, die die Projektauswahl dieses Profils erlaubt
+        Die Nutzervorlage ist `self.testvorlage` (Vorgabe „offen“, ein Test kann sie umsetzen); der Zugang besitzt genau die Projekte, die die Projektauswahl dieses Profils erlaubt
         (ohne Auswahl: alle Standorte), sieht dort also alle Szenarien wie vorher. Enthält die Zugangsdatei den
         Testzugang nicht (ein Test hat eine eigene geschrieben), geht kein Testcookie mit.
         """
@@ -717,7 +720,7 @@ class ProfilAPI(unittest.TestCase):
         datei = self.r / "benutzer_profile.json"
         try:
             konfig = json.loads((self.pfad if self.pfad.exists() else profile.VORLAGE).read_text())
-            vorlage = konfig["aktiv"]
+            vorlage = self.testvorlage
             auswahl = konfig["profile"][vorlage]["unterricht"]["projekte"]
         except (ValueError, KeyError, TypeError):           # absichtlich kaputte Profildatei: niemand kann sich
             return getattr(self, "_testzugang_cookie", None)   # anmelden; ein bestehendes Cookie geht weiter mit
@@ -786,12 +789,12 @@ class ProfilAPI(unittest.TestCase):
         return asyncio.run(asgi(self.server.app, method, url, d, cookie, headers, content_type))
 
     def schule(self):
-        self.d["aktiv"] = "unterricht"
+        self.testvorlage = "unterricht"
         profile.Profile(self.pfad).speichern(self.d)
         return self.d["profile"]["unterricht"]
 
     def test_palm_forschungsparameter_aus_webformular(self):
-        self.d["aktiv"] = "offen"
+        self.testvorlage = "offen"
         profile.Profile(self.pfad).speichern(self.d)
         for url in ("/api/profil", "/api/fall/formular"):
             code, _, meta = self.api("GET", url)
@@ -1028,13 +1031,13 @@ class ProfilAPI(unittest.TestCase):
     def test_profil_und_wettermeldungen_mit_stabilem_status(self):
         revision = profile.revision(self.d)
         falsch = copy.deepcopy(self.d)
-        falsch["profile"][falsch["aktiv"]]["titel"] = ""
+        falsch["profile"]["offen"]["titel"] = ""
         profil = {"konfiguration": falsch, "revision": revision}
         cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache="
         for locale in ("de", "en"):
             header = {"cookie": cookie + locale}
             for daten, code, params in (
-                (profil, "title_length", {"profile_id": falsch["aktiv"], "max_length": 200}),
+                (profil, "title_length", {"profile_id": "offen", "max_length": 200}),
                 ({**profil, "konfiguration": {}}, "save_request_invalid", {}),
                 ({**profil, "konfiguration": self.d, "revision": "veraltet"}, "changed_reload", {}),
             ):
@@ -1048,7 +1051,7 @@ class ProfilAPI(unittest.TestCase):
             self.assertEqual(r["message"]["params"], {"max_length": 24, "reserved_name": "hot_day"})
             erwartet = "Profilname" if locale == "de" else "profile name"
             self.assertIn(erwartet, r["message"]["text"])
-        self.assertFalse(self.pfad.exists())
+        self.assertEqual(self.pfad.read_bytes(), profile.VORLAGE.read_bytes())    # abgelehnt: Datei unverändert
 
     def test_rezept_vor_bau_anzeigen_download_und_projektgrenze(self):
         code, _, d = self.api("POST", "/api/fall/vorbereiten", {"standort": "hof", "szenario": "ist"})
@@ -1464,7 +1467,7 @@ class ProfilAPI(unittest.TestCase):
         self.assertFalse((self.sp.k.jobs/neu["fall"]/"INPUT").exists())
 
     def test_entdecken_profil_benoetigt_zugewiesenen_hof(self):
-        self.d["aktiv"] = "entdecken"
+        self.testvorlage = "entdecken"
         profile.Profile(self.pfad).speichern(self.d)
         meta = self.api("GET","/api/fall/formular")[2]
         q = dict(standort="hof",szenario="ist",rechnung=meta["vorgaben"],antrieb="heisser_tag",ablauf="wissenschaft")
@@ -1506,11 +1509,11 @@ class ProfilAPI(unittest.TestCase):
     def test_speichern_kopieren_neuladen_und_konflikt(self):
         _, _, d = self.api("GET", "/api/admin/profile", admin=True)
         self.d["profile"]["klasse_10"] = copy.deepcopy(self.d["profile"]["unterricht"])
-        self.d["aktiv"] = "klasse_10"
         q = {"konfiguration": self.d, "revision": d["revision"]}
         self.assertEqual(self.api("POST", "/api/admin/profile", q, admin=True)[0], 200)
-        self.assertEqual(json.loads(self.pfad.read_text())["aktiv"], "klasse_10")
+        self.assertIn("klasse_10", json.loads(self.pfad.read_text())["profile"])
         self.assertEqual(self.api("POST", "/api/admin/profile", q, admin=True)[0], 409)
+        self.testvorlage = "klasse_10"                      # Zugang mit der neuen Nutzervorlage
         self.assertEqual(self.api("GET", "/api/profil")[2]["id"], "klasse_10")
 
     def test_ungueltige_konfiguration_oeffnet_nicht(self):
@@ -1904,12 +1907,12 @@ class ProfilAPI(unittest.TestCase):
         from fastapi.responses import HTMLResponse
         admin_test = """<script>(async()=>{try{
           await api('/api/admin/anmelden',{passwort:'nur_test'});await laden();
-          const aktivVorher=D.aktiv,bachelor='bachelor_modellieren_2026';delete D.profile[bachelor];
+          const vorher=aktuell,bachelor='bachelor_modellieren_2026';delete D.profile[bachelor];
           $('profilvorlage').value=bachelor;await $('vorlageuebernehmen').onclick();
-          if(aktuell!==bachelor||D.aktiv!==aktivVorher||D.profile[bachelor].unterricht.projekte.length)throw Error('Vorlage verändert Aktivierung oder Projektfreigabe');
+          if(aktuell!==bachelor||'aktiv' in D||D.profile[bachelor].unterricht.projekte.length)throw Error('Vorlage verändert Projektfreigabe oder setzt aktiv');
           D.profile[bachelor].titel='Eigener Kurstitel';await $('vorlageuebernehmen').onclick();
           if(D.profile[bachelor].titel!=='Eigener Kurstitel')throw Error('Vorlagenübernahme überschreibt bestehendes Profil');
-          zeigen(aktivVorher);
+          zeigen(vorher);
           $('admin-tab-profile').click();
           if($('admin-panel-profile').hidden||!$('admin-panel-simulationen').hidden)throw Error('Profil-Tab nicht sichtbar');
           const titelVorTabwechsel=$('titel').value;$('titel').value='Ungespeicherte Tabprobe';
@@ -1951,10 +1954,9 @@ class ProfilAPI(unittest.TestCase):
           if(!D.profile.klasse_test.unterricht.baumparameter_frei)throw Error('Anpassbarkeit nicht gespeichert');
           $('profil').value='unterricht';$('profil').dispatchEvent(new Event('change'));
           if(!$('baumalle').checked||$('baumkatalogalle').checked||abies.disabled)throw Error('Auswahl und Anpassbarkeit nach Neuladen falsch');
-          const aktivesProfil=D.aktiv;
-          $('neuekennung').value='';$('kopieren').click();
+                    $('neuekennung').value='';$('kopieren').click();
           if(!D.profile.unterricht_kopie||$('profil').value!=='unterricht_kopie')throw Error('Kopieren ohne Kennung funktioniert nicht: '+$('meldung').textContent);
-          if(D.aktiv!==aktivesProfil)throw Error('Kopieren hat das aktive Profil geändert');
+          if('aktiv' in D)throw Error('Kopieren setzt aktiv');
           if(!$('kopiestatus').textContent.includes('Speichern'))throw Error('Speicherhinweis fehlt');
           $('profil').value='unterricht';$('profil').dispatchEvent(new Event('change'));$('kopieren').click();
           if(!D.profile.unterricht_kopie_2)throw Error('Freie Kennung bei wiederholtem Kopieren fehlt');
@@ -1971,9 +1973,9 @@ class ProfilAPI(unittest.TestCase):
           document.querySelector('[data-assistent-feld="t_min"]').value='Wie kühl wird es?';
           document.querySelector('[data-assistent-baustein="rechnung"] button').click();
           document.querySelector('[data-assistent-baustein="rechnung"] button').click();
-          $('aktiv').value='unterricht';einsammeln();
+          einsammeln();
           const d=await api('/api/admin/profile',{konfiguration:D,revision});
-          if(d.konfiguration.aktiv!=='unterricht'||d.konfiguration.profile.unterricht.unterricht.werkzeuge.includes('gebaeude'))throw Error('Formular nicht gespeichert');
+          if('aktiv' in d.konfiguration||d.konfiguration.profile.unterricht.unterricht.werkzeuge.includes('gebaeude'))throw Error('Formular nicht gespeichert');
           const a=d.konfiguration.profile.unterricht.darstellung.assistent;
           if(a.titel!=='Unser Schattenlabor'||a.schritte[1].baustein!=='rechnung'||a.schritte.some(s=>s.baustein==='wetter')||a.beschriftungen.tag!=='Unser Messtag')throw Error('Eigener Assistent nicht gespeichert');
           document.body.dataset.test='PASS';
@@ -2131,7 +2133,7 @@ class ProfilAPI(unittest.TestCase):
         vorschau_test = """<script>(async()=>{try{
           for(let i=0;i<100&&!Z;i++)await new Promise(r=>setTimeout(r,30));if(!Z)throw Error('Vorschauort fehlt');
           await post('/api/admin/anmelden',{passwort:'nur_test'});KCProfil._setzen(await api('/api/profil'));KCProfil.anwenden();
-          if(KCProfil.aktuell().profil.darstellung.assistent)throw Error('Prüfung braucht ein anderes zugewiesenes Profil');
+          if(KCProfil.aktuell().profil!==null)throw Error('Admin ohne Ansicht hat ein Profil');
           const vorher=await api('/api/admin/profile');fallWegeEinrichten();
           for(let i=0;i<100&&!document.getElementById('fallformular');i++)await new Promise(r=>setTimeout(r,20));
           const ff=document.getElementById('fallformular');if(!ff?.open||ff.dataset.vorschau!=='true'||ff.matches(':modal'))throw Error('Direktlink öffnet kein schwebendes Vorschaufenster');
@@ -2173,19 +2175,21 @@ class ProfilAPI(unittest.TestCase):
                  patch("klimacheck_core.palm_baum.aufgeloest", return_value=({"typ":1,"hoehe":12,"kronendurchmesser":3,"lai":4,"form":3}, {"lai":"Testbibliothek"})):
                 for seite in ("admin", "main", "entdecken", "kurs", "vorschau"):
                     angemeldet.clear()
+                    if seite == "main":                       # früher: von der Admin-Seite als aktiv gespeichert
+                        self.testvorlage = "unterricht"
                     if seite == "entdecken":
                         konfig = profile.Profile(self.pfad).lesen()
-                        konfig["aktiv"] = "entdecken"
+                        self.testvorlage = "entdecken"
                         konfig["profile"]["entdecken"]["unterricht"]["projekte"] = ["hof"]
                         profile.Profile(self.pfad).speichern(konfig)
                     if seite == "kurs":
                         konfig = profile.Profile(self.pfad).lesen()
-                        konfig["aktiv"] = "bachelor_modellieren_2026"
-                        konfig["profile"][konfig["aktiv"]]["unterricht"]["projekte"] = ["hof"]
+                        self.testvorlage = "bachelor_modellieren_2026"
+                        konfig["profile"][self.testvorlage]["unterricht"]["projekte"] = ["hof"]
                         profile.Profile(self.pfad).speichern(konfig)
                     if seite == "vorschau":
                         konfig = profile.Profile(self.pfad).lesen()
-                        konfig["aktiv"] = "offen"
+                        self.testvorlage = "offen"
                         profile.Profile(self.pfad).speichern(konfig)
                     angemeldet["cookie"] = self.zugang_cookie()      # auch die Admin-Testseite selbst braucht einen Zugang
                     r = subprocess.run([chrome, "--headless", "--no-sandbox", "--disable-gpu", "--disable-background-networking",

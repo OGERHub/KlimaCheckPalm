@@ -68,7 +68,7 @@ border:solid #286762;border-width:2px 2px 0 0;transform:rotate(45deg)}
 <h3 id="rezept-lernpfade">Lernpfad anlegen und einem Kurs zuweisen</h3>
 <ol>
 <li><b>Admin → Lernpfade</b> öffnen. <b>Leer beginnen</b> wählen oder eine Vorlage als eigenen Pfad kopieren. Im <b>Geführten Formular</b> die Inhaltssprache wählen und Titel sowie den ersten Auftrag eintragen. Mit <b>Pfad speichern</b> den Pfad in die Bibliothek übernehmen.
-<li>Unter <b>Admin → Profile → Lernpfad zuordnen</b> das Profil, den Pfad und das Projekt wählen. Wenn ein Schritt Ergebnisse vergleicht, einen passenden Basis- und Maßnahmenlauf auswählen. Die Paarprüfung beachten und <b>Speichern und anwenden</b> wählen.
+<li>Unter <b>Admin → Profile → Lernpfad zuordnen</b> das Profil, den Pfad und das Projekt wählen. Wenn ein Schritt Ergebnisse vergleicht, einen passenden Basis- und Maßnahmenlauf auswählen. Die Paarprüfung beachten und <b>Speichern</b> wählen.
 <li>Das gespeicherte Profil über <b>Einer Person oder Gruppe zuordnen</b> dem vorhandenen Zugang zuweisen. Prüfen, ob der Zugang Projekt und gegebenenfalls beide Läufe öffnen kann. Anschließend den Lernpfad mit diesem Zugang öffnen.
 </ol>
 <details>
@@ -191,6 +191,7 @@ python3 scripts/umgebung_bereinigen.py ~/.config/klimacheck/umgebung.sh --anwend
 # KlimaCheck: http://127.0.0.1:8008 (dieser Rechner; andere Rechner über HTTPS-Tunnel oder Proxy)
 </pre>
 <p>Vor dem Start prüft <code>web/starten.sh</code> die Zugangsdatei (<code>KC_BENUTZER</code>, Vorgabe <code>~/.config/klimacheck/benutzer_profile.json</code>). Fehlt sie, liegt sie noch im Modell 1 vor oder ist sie ungültig, bricht der Start ab (Exit 2). Die Meldung nennt die Datei und einen Hinweis, auf Deutsch und Englisch, ohne Inhalte. Einen stillen Rückfall auf eine leere Datei gibt es nicht. Die Ersteinrichtung (<code>bash install/04_klimacheck.sh</code>) legt eine leere Zugangsdatei im Zugangsmodell 2 an; danach meldet sich der Admin an und legt Zugänge an.</p>
+<p>Danach prüft <code>web/starten.sh</code> die Unterrichtsprofildatei (<code>KC_PROFILE</code>, Vorgabe <code>$KC_DATEN/gemeinsam/unterrichtsprofile.json</code>). Fehlt sie, enthält sie noch den entfallenen Schlüssel <code>aktiv</code> oder ist sie ungültig, bricht der Start ebenso ab (Exit 2, DE/EN). Die Ersteinrichtung legt sie aus der mitgelieferten Vorlage an; <code>scripts/profildatei_umstellen.py</code> entfernt <code>aktiv</code> aus einer bestehenden Datei oder legt eine fehlende an (Trockenlauf, mit <code>--anwenden</code> Sicherung und Prüfsummen).</p>
 <p>PALM-Läufe hängen nicht am Webserver: Sie laufen weiter, wenn der Server neu startet.</p>
 <h3 id="von-einem-anderen-rechner">Von einem anderen Rechner</h3>
 <ol>

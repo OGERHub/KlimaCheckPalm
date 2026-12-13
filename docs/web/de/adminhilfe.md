@@ -54,7 +54,7 @@ Die Listen ersetzen die bisherige Szenariofreigabe dieses Zugangs für das Proje
 2. Unter **Admin → Profile → Lernpfad zuordnen** das Profil, den Pfad und das
    Projekt wählen. Wenn ein Schritt Ergebnisse vergleicht, einen passenden
    Basis- und Maßnahmenlauf auswählen. Die Paarprüfung beachten und
-   **Speichern und anwenden** wählen.
+   **Speichern** wählen.
 3. Das gespeicherte Profil über **Einer Person oder Gruppe zuordnen** dem
    vorhandenen Zugang zuweisen. Prüfen, ob der Zugang Projekt und gegebenenfalls
    beide Läufe öffnen kann. Anschließend den Lernpfad mit diesem Zugang öffnen.

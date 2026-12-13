@@ -286,13 +286,14 @@ class EditorAPI(unittest.TestCase):
     zugang_cookie = profiltests.ProfilAPI.zugang_cookie
     zugang_akteur = profiltests.ProfilAPI.zugang_akteur
     TESTZUGANG = profiltests.ProfilAPI.TESTZUGANG
+    testvorlage = profiltests.ProfilAPI.testvorlage
 
     def test_nutzerrecht_zuweisbar_bearbeiten_ohne_admin_und_entziehbar(self):
         from klimacheck_web import profile
         code,_,antwort=self.api('POST','/api/szenario',dict(standort='hof',name='plan',kopie_von='ist'))
         self.assertEqual(code,200,antwort)
         p=self.d['profile']['unterricht']
-        self.d['aktiv']='unterricht'
+        self.testvorlage = 'unterricht'
         p['rechte']=[r for r in p['rechte'] if r!='materialien_bearbeiten']
         profile.Profile(self.pfad).speichern(self.d)
         url='/api/materialien?standort=hof&szenario=plan'
@@ -330,7 +331,7 @@ class EditorAPI(unittest.TestCase):
         from klimacheck_web import profile
         self.assertEqual(self.api('POST', '/api/szenario', dict(standort='hof', name='plan', kopie_von='ist'))[0], 200)
         p = self.d['profile']['unterricht']
-        self.d['aktiv'] = 'unterricht'
+        self.testvorlage = 'unterricht'
         p['rechte'] = sorted(set(p['rechte']) | {'materialien_bearbeiten'})
         self.assertIsNotNone(p['unterricht']['materialien'])            # Katalog eingeschränkt
         profile.Profile(self.pfad).speichern(self.d)
@@ -365,7 +366,7 @@ class EditorAPI(unittest.TestCase):
         from klimacheck_web import profile
         self.assertEqual(self.api('POST', '/api/szenario', dict(standort='hof', name='plan', kopie_von='ist'))[0], 200)
         p = self.d['profile']['unterricht']
-        self.d['aktiv'] = 'unterricht'
+        self.testvorlage = 'unterricht'
         p['rechte'] = sorted((set(p['rechte']) | {'materialien_bearbeiten'}) - set(rechte_weg))
         if werkzeuge is not None:
             p['unterricht']['werkzeuge'] = werkzeuge
@@ -476,7 +477,7 @@ class EditorAPI(unittest.TestCase):
         self.assertEqual(self.belagliste(), dict(eintraege=[], voraussetzung='werkzeug'))
 
     def test_bibliothek_lesbar_speichern_nur_admin(self):
-        self.d['aktiv'] = 'offen'
+        self.testvorlage = 'offen'
         from klimacheck_web import profile
         profile.Profile(self.pfad).speichern(self.d)
         code, _, d = self.api('GET', '/api/materialien?standort=hof&szenario=ist')
@@ -514,7 +515,7 @@ class EditorAPI(unittest.TestCase):
 
     def test_unerlaubter_standort_und_ist_werden_nicht_bearbeitet(self):
         from klimacheck_web import profile
-        self.d['aktiv'] = 'unterricht'
+        self.testvorlage = 'unterricht'
         self.d['profile']['unterricht']['unterricht']['projekte'] = ['hof']
         profile.Profile(self.pfad).speichern(self.d)
         self.assertEqual(self.api('GET', '/api/materialien?standort=fremd')[0], 403)

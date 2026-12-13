@@ -1,6 +1,6 @@
 # KlimaCheck on a network: server and browser on separate computers
 
-<!-- source-sha256: 4dbeb1b8c2b5a105fee58767a2e730950477746054ebbadc1d7a95c808ed757e -->
+<!-- source-sha256: 8df93183f75739b6818d77eeded22f32194605e65c4b474df9eadc3ced85783f -->
 
 KlimaCheck 0.2.0 listens on `127.0.0.1` only (`web/starten.sh`). Other computers reach the web server through an
 HTTPS tunnel or proxy; in production this is the Cloudflare tunnel. Every request needs an
@@ -42,6 +42,12 @@ Before starting, `web/starten.sh` checks the account file (`KC_BENUTZER`, defaul
 (exit 2). The message names the file and gives a hint, in German and English, without any contents. There is no
 silent fallback to an empty file. The initial setup (`bash install/04_klimacheck.sh`) creates an empty account file
 in access model 2; the admin then signs in and creates accounts.
+
+Next, `web/starten.sh` checks the teaching profile file (`KC_PROFILE`, default
+`$KC_DATEN/gemeinsam/unterrichtsprofile.json`). If it is missing, still contains the removed key `aktiv` or is
+invalid, the start also stops (exit 2, German and English). The initial setup creates it from the bundled template;
+`scripts/profildatei_umstellen.py` removes `aktiv` from an existing file or creates a missing one (dry run first;
+with `--anwenden` it makes a backup and prints checksums).
 
 PALM runs do not depend on the web server; they continue when the server restarts.
 

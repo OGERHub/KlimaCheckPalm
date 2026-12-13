@@ -24,7 +24,7 @@ async function hauptseiteStartet(){
   .replace(/\{(\w+)\}/g,(m,n)=>params[n]??m);
  const kontext=vm.createContext({
   $,document:{body:element(),getElementById:$,querySelectorAll:()=>[],addEventListener:(name,fn)=>ereignisse.set(name,fn)},
-  fetch:async url=>{assert.equal(url,'/api/profil?besuch=neu');return {ok:true,json:async()=>({admin:true,profil:d.profile.offen})}},
+  fetch:async url=>{assert.equal(url,'/api/profil?besuch=neu');return {ok:true,json:async()=>({admin:true,profil:null,id:null,lernpfad:null})}},
   api:async url=>{abrufe.push(url);assert(Object.hasOwn(apiDaten,url));return apiDaten[url]},
   KCSprache:{t:uebersetzen,bereitstellen:async()=>{}},
   STANDORTE:[],HASH:new URLSearchParams(),sprachPfad:url=>url,seitentext:(key,text)=>uebersetzen(key,{},text),
@@ -43,11 +43,11 @@ async function hauptseiteStartet(){
  assert.equal(abrufe.at(-1),'/api/standorte');
  assert.deepEqual(geladen,[['hof','ist']]);
  assert.equal($('adminlink').title,kataloge.de['ui.profile_ui.admin_signed_in']);
- assert.equal($('profilname').textContent,'Admin · Standardprofil '+d.profile.offen.titel);
+ assert.equal($('profilname').textContent,'Admin');
  const nachSprachwechsel=ereignisse.get('kc-sprache');
  sprache='en';nachSprachwechsel();
  assert.equal($('adminlink').title,kataloge.en['ui.profile_ui.admin_signed_in']);
- assert.equal($('profilname').textContent,'Admin · Default profile '+d.profile.offen.titel);
+ assert.equal($('profilname').textContent,'Admin');
  const profil=d.profile.unterricht,titel=profil.titel;
  const konto={login:'hofgruppe',alias:'Hofgruppe',profil};
  sprache='de';
@@ -92,16 +92,23 @@ assert.deepEqual(P.einstellungen({transpiration:false,puffer:9,standort:'hof'}),
 P._setzen({profil:d.profile.offen,admin:false,rechnung:{transpiration:true,puffer:2}});
 assert.equal(P.darstellung(true),true);
 assert.deepEqual(P.einstellungen({transpiration:false,puffer:9}),{transpiration:false,puffer:9});
-P._setzen({szenarioschutz:1,profil:d.profile.unterricht,admin:true});
-assert.equal(P.darstellung(true),true);
+// Admin ohne „Ansicht als“: kein Profil (Schritt B, „aktiv“ entfällt); Start in „einfach“, Umschalter frei.
+P._setzen({szenarioschutz:1,profil:null,admin:true,rechnung:{transpiration:true,puffer:2}});
+assert.equal(P.darstellung(null),false,'Admin startet in einfach');
+assert.equal(P.darstellung(true),true,'Admin darf umschalten');
+assert.equal(P.darstellung(false),false);
+assert.equal(P.kartentitel(),'study_area');
+assert.equal(P.hatLernpfad(),false);
 assert.equal(P.recht('laeufe_loeschen'),true);
 assert.equal(P.werkzeug('vzelle'),true);
+assert.equal(P.groesse('tsurf'),true);
+assert.deepEqual(P.einstellungen({transpiration:false,puffer:9}),{transpiration:false,puffer:9});
 console.log('Profil-UI: Darstellung, Auswahl, feste Werte und Admin geprüft.');
 P._setzen({profil:d.profile.offen,admin:false,start:{projekt:'gruppe',szenario:'plan'}});
 assert.deepEqual(P.startzuordnung(),{projekt:'gruppe',szenario:'plan'});
 assert.equal(P.recht('projekte_verwalten'),false);
 assert.equal(P.recht('szenarien_bearbeiten'),true);
-P._setzen({profil:d.profile.offen,admin:true,start:{projekt:'gruppe',szenario:'plan'}});
+P._setzen({profil:null,admin:true,start:{projekt:'gruppe',szenario:'plan'}});
 assert.equal(P.startzuordnung(),null);
 assert.equal(P.recht('projekte_verwalten'),true);
 

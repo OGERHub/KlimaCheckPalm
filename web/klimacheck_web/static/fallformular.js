@@ -307,7 +307,7 @@ globalThis.KCFallformular=(()=>{
  }
 
  async function oeffnen(ctx){
-  const lerncfg=ctx.profil?.profil.darstellung.assistent;
+  const lerncfg=ctx.profil?.profil?.darstellung.assistent;
   if(lerncfg?.lernmodus&&ctx.lernpfad!==false&&!ctx.vorlage&&!ctx.experte)return lernpfadOeffnen(ctx,lerncfg);
   const bisher=document.getElementById('fallformular');
   if(bisher?.dataset.formular==='true'&&bisher.dataset.projekt===ctx.werte.standort&&bisher.dataset.vorlage===(ctx.vorlage?.fall||'')&&bisher.querySelector('#ff-szenario')?.value===ctx.werte.szenario
@@ -331,7 +331,7 @@ globalThis.KCFallformular=(()=>{
   const titel=el('h2',d?'Simulationsassistent – Rezept bearbeiten':'Simulationsassistent');titel.id='ff-titel';
   const form=el('form'),nav=el('nav',undefined,'ff-tabs');form.noValidate=true;nav.setAttribute('role','tablist');lokalisieren(nav,'ui.case_form.nav','Fall einstellen',{},'aria-label');
   const panels={},tabs={},controls={},weatherControls={};let modus=ctx.experte?'wissenschaft':ctx.ablauf||'unterricht',wetterDirty=false,wetterOriginal={},vorEntdecken=null;
-  const ablaufVorgabe=ctx.profil?.admin?'wahl':ctx.profil?.profil.darstellung.ablauf||'wahl';
+  const ablaufVorgabe=ctx.profil?.admin?'wahl':ctx.profil?.profil?.darstellung.ablauf||'wahl';
   const expertenansicht=()=>ctx.erweitert?.()&&meta.palm_bearbeiten;
   // Expertenrezept: RANS oder PALM-Parameter über den Standardfall und seine Vorgaben hinaus
   const rezeptPalm=d?.rezept.rechnung.palm||{},rezeptFall=meta.standardfaelle?.[rezeptPalm.standard_case]?.palm||{};

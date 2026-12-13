@@ -31,6 +31,7 @@ class OhneZugangKeinZugriff(unittest.TestCase):
     zugang_cookie = profiltests.ProfilAPI.zugang_cookie
     zugang_akteur = profiltests.ProfilAPI.zugang_akteur
     TESTZUGANG = profiltests.ProfilAPI.TESTZUGANG
+    testvorlage = profiltests.ProfilAPI.testvorlage
 
     def setUp(self):
         profiltests.ProfilAPI.setUp(self)

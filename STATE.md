@@ -141,6 +141,50 @@ Später, eigener Schritt: dynamisch zusammengesetzte Sprachschlüssel-Familien (
 `resource.*`) ausdrücklich anmelden, dann ein Test auf verwaiste Schlüssel. Der Bericht vom 13.12. ergab ohne
 Anmeldung 190 Meldungen, meist Fehlmeldungen; erst mit angemeldeten Familien ist ein Test zuverlässig.
 
+## Release 0.2.0 auf Zenodo (vorbereitet 13.12.2026, nichts veröffentlicht)
+
+**0.1.0, wie veröffentlicht (Angaben Projektleiter 13.12.):** Versions-DOI `10.5281/zenodo.24750415`, Konzept-DOI
+`10.5281/zenodo.24750414`; Creators in dieser Reihenfolge Ammoneit, Reudenbach; Dateien `KlimaCheck-0.1.0-Zenodo.zip`
+und `KlimaCheck-0.1.0-Zenodo.zip.sha256`; Bezüge „identisch mit“ GitHub-Release `v0.1.0` und „setzt voraus“ PALM
+25.10.1; Lizenzen AGPL-3.0-or-later und CC BY 4.0.
+
+**Befund (lesend, 13.12.):** Ein Skript, das das 0.1.0-Archiv baut, gibt es in diesem Repository nicht, auch nicht im
+Zweig `archiv/public-release-bereinigung` (`a07dad1`) und nicht im git-Verlauf aller Zweige (Suche nach
+`Zenodo.zip`, `zenodo` in `*.sh`/`*.py`). Das Archiv entstand laut [Abgleich](docs/abgleich-public-main.md) aus der
+Veröffentlichungskopie `klimacheck-public` (`d6917b5`), außerhalb dieses Repositorys; dort nicht gelesen (keine
+Freigabe). Ein Tag `v0.1.0` fehlt hier (vorhanden: `v0.8-frozen`, `v0.9.*`, `v1.0.0`, `v1.0.0-pre1`, historische
+Nummern); das GitHub-Release `v0.1.0` liegt im öffentlichen Repository `OGERHub/KlimaCheckPalm`, `origin` dieses
+Repositorys ist das Entwicklungsrepository. PALM 25.10.1 = `install/lib.sh` (`PALM_COMMIT d0c15822…`), passt.
+
+**`CITATION.cff` (vorhanden):** passt zu Titel, Version 0.1.0, Versions-DOI, Reihenfolge und ORCID der beiden Autoren,
+AGPL-3.0-or-later und `repository-code` `OGERHub/KlimaCheckPalm`. Es fehlen gegenüber dem Zenodo-Eintrag: CC BY 4.0
+(nur eine Lizenz eingetragen; CFF erlaubt eine Liste), die Konzept-DOI (unter `identifiers`), `date-released` und der
+Bezug auf PALM 25.10.1 (`references`). Für 0.2.0 sind `version`, `doi` und `date-released` zu ändern.
+
+**Ablauf 0.2.0 (alle git-, GitHub- und Zenodo-Schritte führt der Projektleiter aus):**
+1. Inhalt festlegen: Stand von `main` nach Abschluss der Nutzerverwaltung, volle Suite grün,
+   `scripts/pruefe_dokumentation.py` ohne Befund; `CHANGELOG.md` Abschnitt 0.2.0 von „in Entwicklung“ auf
+   „veröffentlicht“ mit Datum; `version.py` steht schon auf 0.2.0.
+2. `CITATION.cff` nachführen: `version: "0.2.0"`, `date-released`, `license` als Liste (AGPL-3.0-or-later,
+   CC-BY-4.0), `identifiers` mit Konzept-DOI `10.5281/zenodo.24750414`, `references` auf PALM 25.10.1. Die neue
+   Versions-DOI erst eintragen, wenn Zenodo sie reserviert hat (Schritt 5), dann in `CITATION.cff`, `README.md` und
+   CHANGELOG.
+3. Veröffentlichungskopie: Abgleich wie für 0.1.0 ([Abgleich](docs/abgleich-public-main.md)) in die öffentliche
+   Fassung übernehmen; offen ist, ob das wieder über `klimacheck-public` geht und welches Werkzeug das Archiv baut
+   (Frage an den Projektleiter, siehe Befund).
+4. Tag `v0.2.0` auf dem veröffentlichten Commit im öffentlichen Repository, GitHub-Release `v0.2.0`.
+5. Zenodo: im 0.1.0-Eintrag **New version** wählen (gleiche Konzept-DOI), dort **Reserve DOI** für die neue
+   Versions-DOI; Archiv `KlimaCheck-0.2.0-Zenodo.zip` aus dem Tag bauen (z. B. `git archive --format=zip
+   --prefix=KlimaCheck-0.2.0/ -o KlimaCheck-0.2.0-Zenodo.zip v0.2.0`, wenn kein anderes Werkzeug festgelegt wird) und
+   `sha256sum KlimaCheck-0.2.0-Zenodo.zip > KlimaCheck-0.2.0-Zenodo.zip.sha256`. Die alten Dateien aus der neuen
+   Version entfernen, die beiden neuen hochladen.
+6. Zu ändernde Felder: Version `0.2.0`; Publication date; Bezug „identisch mit“ auf das GitHub-Release `v0.2.0`
+   (statt `v0.1.0`); Beschreibung/Notes mit den Änderungen aus CHANGELOG 0.2.0 (Nutzerverwaltung: nur Zugänge mit
+   Login, Zugangsmodell 2, kein aktives Profil). Unverändert prüfen: Creators Ammoneit, Reudenbach (Reihenfolge), beide
+   Lizenzen, „setzt voraus“ PALM 25.10.1 (nur ändern, falls 0.2.0 eine andere PALM-Version voraussetzt).
+7. Vor **Publish**: Prüfsumme der hochgeladenen Datei mit der `.sha256` vergleichen, Vorschau prüfen. Danach die
+   reservierte DOI in `CITATION.cff`, `README.md` und CHANGELOG committen (Schritt 2).
+
 ## Nutzerverwaltung Schritt 2: eigene Profildatei für 0.2 (13.12.2026, Arbeitsstand)
 
 Erster Punkt umgesetzt (Projektleiter, 13.12.): `umgebung-0.2.sh` setzt `KC_PROFILE` auf
@@ -150,14 +194,19 @@ Nachweis in künstlicher Umgebung: `ProfilAPI.test_kc_profile_eigene_kopie_gemei
 (`web/tests/test_profile.py`): gelesen wird die Kopie (`datei` in `GET /api/admin/profile`), eine gespeicherte
 Profiländerung steht nur in der Kopie, die gemeinsame Datei bleibt Byte für Byte gleich. Ab jetzt laufen Profile von
 Betrieb und 0.2 auseinander.
-Offen: Fehlt die Datei unter `KC_PROFILE`, liest `Profile.lesen` still die eingebaute Vorlage (`profile.py:349`); das
-widerspricht „nichts still“ und wird in Schritt 2 zu einem Fehler beim Start. `umgebung_ableiten.sh` mit `ERSETZEN=1`
+Erledigt mit Schritt B (13.12.): Eine fehlende Profildatei bricht den Start ab, ebenso eine mit `aktiv`; kein
+Rückfall auf die eingebaute Vorlage mehr. Offen bleibt: `umgebung_ableiten.sh` mit `ERSETZEN=1`
 verliert `KC_PROFILE` wie `KC_BENUTZER` (Auftrag, Abschnitt Betriebsumstellung).
 Reihenfolge (Projektleiter 13.12.): Startsperre (erledigt, `c714e8a`), dann Schritt A „Modus ohne Anmeldung und
 LAN-Schlüssel entfallen“ (umgesetzt und committet 13.12., DECISIONS; 0.2 umgestellt: Umgebungsdatei bereinigt, Start auf
 127.0.0.1:8011, Prüfungen 403/200/403; Betrieb mit seiner Umstellung, vorher `scripts/umgebung_bereitschaft.py`,
 Auftrag Nutzerverwaltung, Betriebsumstellung Schritt 6), dann Schritt C „Modell 1 und Selbstregistrierung entfallen“
-(umgesetzt 13.12., nicht committet, Abschnitt oben), dann „`aktiv` entfällt“ (Admin ohne „Ansicht als“ erhält in `/api/profil` `profil: null`, `id: null`).
+(committet 13.12., `23a4884`), dann Schritt B „`aktiv` entfällt“ (umgesetzt 13.12., nicht committet, DECISIONS): Admin
+ohne „Ansicht als“ erhält in `/api/profil` `profil`, `id`, `lernpfad` als `null` und `profile.RECHNUNG`, Oberfläche
+einfach mit Umschalter, Titelleiste „Admin“; Profildatei ohne `aktiv`, fehlend oder mit `aktiv` Startabbruch
+(`profile.startpruefung`); `scripts/profildatei_umstellen.py`; Installer `konfiguration.profildatei_anlegen`. Tests:
+`web/tests/test_ohne_aktiv.py`. Für 0.2: Kopie unter `KC_PROFILE` mit dem Skript umstellen; für den Betrieb ein
+weiterer Umstellungsschritt (Auftrag, Betriebsumstellung).
 
 **Sicherheitsdurchgang nach A und C (Auftrag Projektleiter 13.12., nur lesend, Bericht):**
 1. Welche Pfade über den Tunnel ohne Anmeldung erreichbar sind (offene Pfade der Middleware, statische Dateien,

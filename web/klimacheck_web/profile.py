@@ -13,6 +13,7 @@ import json
 import math
 import os
 import re
+import sys
 import tempfile
 import threading
 import time
@@ -212,17 +213,17 @@ def assistent_pruefen(a):
 def pruefe(d):
     """Strenges Schema; unbekannte Schlüssel und nicht endliche Zahlen ablehnen."""
     extra = tuple(k for k in ("lernpfade", "kursleitungen") if isinstance(d, dict) and k in d)
-    _objekt(d, ("version", "aktiv", "profile") + extra, "Konfiguration")
+    # Schritt B der Nutzerverwaltung (DECISIONS 13.12.2026): kein „aktives Profil“ mehr; `aktiv` ist ein
+    # unbekannter Schlüssel (scripts/profildatei_umstellen.py entfernt ihn aus einer bestehenden Datei).
+    _objekt(d, ("version", "profile") + extra, "Konfiguration")
     if type(d["version"]) is not int or d["version"] != 1 or not isinstance(d["profile"], dict) or not d["profile"]:
         raise Strukturfehler("version = 1 und mindestens ein Profil nötig")
-    if not isinstance(d["aktiv"], str) or d["aktiv"] not in d["profile"]:
-        raise Meldung("msg.teaching_profile.active_missing", "Aktives Profil fehlt")
     leitungen = d.get("kursleitungen", {})
     if not isinstance(leitungen, dict) or any(
-        k == d["aktiv"] or k not in d["profile"] or not isinstance(v, str) or not re.fullmatch(r"[a-f0-9]{32}", v)
+        k not in d["profile"] or not isinstance(v, str) or not re.fullmatch(r"[a-f0-9]{32}", v)
         for k, v in leitungen.items()
     ):
-        raise Strukturfehler("Kursleitung braucht ein separates Profil und eine feste Zugangskennung")
+        raise Strukturfehler("Kursleitung braucht ein vorhandenes Profil und eine feste Zugangskennung")
     try:
         pfade = lernpfade.vorlagen() | lernpfade.pruefen(d.get("lernpfade", {}))
     except ValueError as e:
@@ -339,14 +340,58 @@ def pruefe(d):
     return copy.deepcopy(d)
 
 
+def datei_pfad(daten: Path | None = None) -> Path:
+    """Profildatei: KC_PROFILE, sonst <KC_DATEN>/gemeinsam/unterrichtsprofile.json (wie Server und Installer)."""
+    wert = os.environ.get("KC_PROFILE")
+    if wert:
+        return Path(wert).expanduser()
+    if daten is None:
+        from klimacheck_core import ablage
+        daten = ablage.wurzel()
+    return Path(daten) / "gemeinsam/unterrichtsprofile.json"
+
+
+def befund(datei: Path) -> str | None:
+    """Prüfung der Profildatei für den Start: None oder fehlt|mit_aktiv|ungueltig_json|ungueltig."""
+    if not datei.is_file():
+        return "fehlt"
+    try:
+        d = json.loads(datei.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return "ungueltig_json"
+    if isinstance(d, dict) and "aktiv" in d:
+        return "mit_aktiv"
+    try:
+        pruefe(d)
+    except (Strukturfehler, Meldung):
+        return "ungueltig"
+    return None
+
+
+def startpruefung(argv=None) -> int:
+    """Für web/starten.sh: 0, wenn die Profildatei vorliegt und gültig ist; sonst Meldung DE und EN, 2."""
+    from . import sprachmodul
+    datei = datei_pfad()
+    art = befund(datei)
+    if art is None:
+        return 0
+    for sprache in ("de", "en"):
+        print(sprachmodul.text(f"cli.profile_file.{art}", {"datei": str(datei)}, sprache), file=sys.stderr)
+    return 2
+
+
 class Profile:
     def __init__(self, datei: Path):
         self.datei = datei
 
     def lesen(self):
+        """Nur die Profildatei selbst; eine fehlende Datei ist ein Fehler, kein Rückfall auf die Vorlage."""
         with _sperre:
+            if not self.datei.is_file():
+                raise Meldung("msg.teaching_profile.file_missing", "Die Unterrichtsprofildatei fehlt",
+                              nur_protokoll={"diagnostic_detail": str(self.datei)})
             try:
-                return pruefe(json.loads((self.datei if self.datei.exists() else VORLAGE).read_text(encoding="utf-8")))
+                return pruefe(json.loads(self.datei.read_text(encoding="utf-8")))
             except (Strukturfehler, json.JSONDecodeError) as e:
                 raise Meldung("msg.teaching_profile.file_invalid", "Gespeichertes Unterrichtsprofil ist ungültig",
                               nur_protokoll={"diagnostic_detail": str(e)}) from e

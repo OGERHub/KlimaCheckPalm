@@ -41,6 +41,12 @@ bricht der Start ab (Exit 2). Die Meldung nennt die Datei und einen Hinweis, auf
 Einen stillen Rückfall auf eine leere Datei gibt es nicht. Die Ersteinrichtung (`bash install/04_klimacheck.sh`) legt
 eine leere Zugangsdatei im Zugangsmodell 2 an; danach meldet sich der Admin an und legt Zugänge an.
 
+Danach prüft `web/starten.sh` die Unterrichtsprofildatei (`KC_PROFILE`, Vorgabe
+`$KC_DATEN/gemeinsam/unterrichtsprofile.json`). Fehlt sie, enthält sie noch den entfallenen Schlüssel `aktiv` oder
+ist sie ungültig, bricht der Start ebenso ab (Exit 2, DE/EN). Die Ersteinrichtung legt sie aus der mitgelieferten
+Vorlage an; `scripts/profildatei_umstellen.py` entfernt `aktiv` aus einer bestehenden Datei oder legt eine fehlende
+an (Trockenlauf, mit `--anwenden` Sicherung und Prüfsummen).
+
 PALM-Läufe hängen nicht am Webserver: Sie laufen weiter, wenn der Server neu startet.
 
 ## Von einem anderen Rechner

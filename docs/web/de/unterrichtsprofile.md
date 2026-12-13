@@ -137,12 +137,10 @@ als noch ungeprüfte Prognose dokumentiert. Kein Lernpfadknopf startet ein Model
 
 Über **Admin → Profile → Mitgelieferte Profilvorlage** lässt sich der Kurs
 als neues Profil übernehmen. Ein vorhandenes Profil derselben Kennung wird
-nicht überschrieben. Erst **Speichern und anwenden** schreibt den Entwurf;
-das aktive Profil wird dabei nicht automatisch gewechselt.
+nicht überschrieben. Erst **Speichern** schreibt den Entwurf.
 
 Die mitgelieferte Profilvorlage hat zunächst **keine Projektfreigabe und keine
-Rechenrechte**. Sie wird nicht automatisch zum aktiven Profil und legt keine
-Nutzergruppe an. Zuerst einen vorhandenen Marburger Fall zuordnen, anschließend
+Rechenrechte** und legt keine Nutzergruppe an. Zuerst einen vorhandenen Marburger Fall zuordnen, anschließend
 das Profil den gewünschten Zugängen zuweisen. Ein eigenes Gruppenprojekt und
 Kopien von Ergebnissen sind davon getrennte Einrichtungsschritte.
 
@@ -204,7 +202,7 @@ die [PALM-Expertenfreigabe am einzelnen Zugang](zugaenge.md#verwaltung) voraus.
 3. Im Tab **Profile** ein Profil bearbeiten oder kopieren. Eine neue Kennung ist optional; ohne
    Eingabe erzeugt der Kopierknopf einen freien Namen wie `unterricht_kopie`.
    Die Rückmeldung am Kopierbereich nennt den Namen und den noch nötigen
-   Speicherschritt. Kopieren verändert nicht das aktive Profil. Werkzeuge,
+   Speicherschritt. Werkzeuge,
    Materialien, Wetterlagen, Auswertungen und Projekte an-/abhaken. Bei den Bäumen
    die vorhandenen Vorlagen des vollständigen PALM-Katalogs und gespeicherte eigene
    Vorlagen ankreuzen; die Suche filtert die Liste. Die zugehörigen Baumwerkzeuge
@@ -218,15 +216,18 @@ die [PALM-Expertenfreigabe am einzelnen Zugang](zugaenge.md#verwaltung) voraus.
    auch in den Baum-Auswahlboxen der normalen Oberfläche.
    Im einfachen Modus werden deutsche Namen aus `web/klimacheck_web/baumnamen.json`
    vorangestellt, beispielsweise „Lärche (Larix)“. Die botanische Kennung bleibt erhalten.
-4. Oben das **aktive Unterrichtsprofil** wählen und **Speichern und anwenden**.
-   Die API prüft folgende Anfragen sofort dagegen; andere Browser laden ihre
-   Oberfläche spätestens nach dem nächsten Profilabruf neu (alle 20 Sekunden).
-   Zugänge verwenden stattdessen die Nutzervorlage ihres Zugangs
-   ([Zugänge](zugaenge.md)).
+4. Oben **Speichern** wählen. Die API prüft folgende Anfragen sofort dagegen;
+   angemeldete Browser laden ihre Oberfläche spätestens nach dem nächsten
+   Profilabruf neu (alle 20 Sekunden). Welches Profil gilt, bestimmt die
+   Nutzervorlage des Zugangs ([Zugänge](zugaenge.md)). Ein „aktives
+   Unterrichtsprofil“ gibt es seit 13.12.2026 nicht mehr: Seit jede Anfrage
+   einen Zugang braucht, galt es nur noch für den Admin.
 
 Adminrechte gelten auch beim Wechsel zur normalen Oberfläche, bis zur Abmeldung
-oder bis das Cookie abläuft. Die Darstellung bleibt unabhängig davon wählbar.
-Der aktive Profiltitel steht auch bei uneingeschränkter Auswahl in der Titelleiste.
+oder bis das Cookie abläuft. Der Admin arbeitet dort ohne Unterrichtsprofil:
+Die Titelleiste zeigt „Admin“, die Darstellung beginnt einfach und bleibt frei
+umschaltbar, die Rechenwerte sind die Vorgaben des Servers. Wie ein Zugang die
+Oberfläche sieht, zeigt **Ansicht als** in der Zugangsverwaltung.
 Adminrechte lassen sämtliche Auswertungsgruppen zu. Die einfache Darstellung zeigt weiterhin
 nur die drei bisherigen Kartenplätze unter „Ausgewählte Simulation“, soweit freigegeben;
 weitere Kartenpanels erscheinen ausschließlich mit eingeschaltetem „Erweitert“.
@@ -238,16 +239,19 @@ auch localhost braucht für Adminaktionen das gesonderte Passwort.
 ## Datei und Bedeutung
 
 Die bearbeitete Datei liegt unter `KC_PROFILE`, ohne Vorgabe unter
-`$KC_DATEN/gemeinsam/unterrichtsprofile.json`. Solange sie fehlt, wird die
-mitgelieferte Vorgabe gelesen. Erst Speichern legt die persönliche Datei an.
-Eine vorhandene ungültige Datei sperrt normale Anfragen; sie führt nicht zum
-Rückfall auf offene Rechte. Direkt vorgenommene Änderungen werden bei der
+`$KC_DATEN/gemeinsam/unterrichtsprofile.json`. Der Installer legt sie bei der
+Ersteinrichtung aus der mitgelieferten Vorlage an. Fehlt sie, enthält sie noch
+den entfallenen Schlüssel `aktiv` oder ist sie ungültig, bricht `web/starten.sh`
+mit Datei und Hinweis ab (deutsch und englisch). Zur Laufzeit gilt dasselbe als
+Sperre: kein Rückfall auf die Vorlage oder auf offene Rechte.
+`scripts/profildatei_umstellen.py` entfernt `aktiv` aus einer bestehenden Datei
+(erst Trockenlauf, mit `--anwenden` Sicherung und Prüfsummen) oder legt eine
+fehlende Datei aus der Vorlage an. Direkt vorgenommene Änderungen werden bei der
 nächsten Anfrage gelesen. Eine beschädigte Datei muss direkt berichtigt werden.
 
 | Feld | Bedeutung |
 | --- | --- |
 | `version` | Strukturversion, derzeit `1` |
-| `aktiv` | Kennung des aktiven Profils |
 | `profile` | Benannte Profile; Kennung mit a–z, 0–9, Unterstrich |
 | `darstellung.modus` | `einfach` oder `ausfuehrlich` als Vorgabe |
 | `darstellung.wechsel` | Ob Nutzende die Detailanzeige selbst wechseln dürfen |
@@ -314,7 +318,7 @@ Modus bedeutet keine Änderung der Modellphysik und ist selbst keine Berechtigun
 Die Web-API prüft Rechte, Projekte, Maßnahmentypen, Bodenmaterialien,
 Baumvorlagen samt Parameterfreigabe, Wetter und Auswertungsgruppen. Import und Kopieren werden
 ebenfalls geprüft. Vor der Vorbereitung einer Simulation wird die ganze
-Maßnahmenliste gegen das aktive Profil geprüft. Versteckte oder manipulierte
+Maßnahmenliste gegen das Profil des Zugangs geprüft. Versteckte oder manipulierte
 Browserfelder erlauben keine Abweichung von festgelegten Rechenwerten.
 
 Jeder schreibende Weg der API ist an ein Recht gebunden; Wege ohne Recht sind gesperrt.
