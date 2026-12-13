@@ -8,6 +8,16 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
+- Härtung: Der Start verlangt `KC_ADMIN_PASSWORT_HASH` und `KC_SITZUNG_SCHLUESSEL`; ein Klartext-Adminpasswort
+  gilt nicht mehr. Keine API-Dokumentation (`/docs`), `/kartenwerte.js` nur mit Anmeldung. Das Zugriffsprotokoll
+  liegt in eigener Datei und wird nach 14 Tagen gelöscht; Anmeldeversuche werden je Minute ohne Adresse gezählt.
+  Der Watchdog prüft öffentlich `/api/sprache/de`. Die Datenschutzhinweise sind ergänzt und werden einmal neu
+  bestätigt. [Netzbetrieb](docs/web/de/netzbetrieb.md#adminbereich-hinter-cloudflare-access)
+- Speicherfristen werden automatisch eingehalten: Ein Löschlauf beim Start und täglich löscht Anmeldungen und
+  Kenntnisnahmen 90 Tage nach der letzten Anmeldung des Zugangs, Besuche nach 90 Tagen und Zugriffsprotokolle nach
+  14 Tagen; Fehler zeigt die Admin-Übersicht. Das Sprachcookie entsteht nur noch beim Umstellen der Sprache, sonst
+  gilt die Browsersprache. Die Datenschutzhinweise nennen Daten, Cookies, Empfänger und Fristen knapp.
+  [Datenschutz](docs/web/de/datenschutz.md#welche-daten-gespeichert-werden-und-wie-lange)
 - Das „aktive Unterrichtsprofil“ entfällt: Welches Profil gilt, bestimmt die Nutzervorlage des Zugangs; der Admin
   arbeitet ohne Profil, die Titelleiste zeigt „Admin“. Fehlt die Profildatei oder enthält sie noch `aktiv`, bricht
   der Start mit Datei und Hinweis ab; `scripts/profildatei_umstellen.py` stellt sie mit Sicherung um, die

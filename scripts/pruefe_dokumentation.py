@@ -19,6 +19,58 @@ def heading_anchors(text: str) -> set[str]:
     return anchors
 
 
+AUSSCHLUSSLISTE = "docs/veroeffentlichung-ausschluss.txt"
+VERWEIS = re.compile(r"\]\(([^)\s]+)\)|\bhref=\"([^\"]+)\"")
+GEPRUEFTE_ENDUNGEN = {".md", ".html", ".txt", ".json", ".py", ".js", ".cff", ".yml", ".yaml"}
+
+
+def ausschluss(root) -> list[str]:
+    """Pfade (relativ zur Wurzel), die nicht veröffentlicht werden; Ordner enden auf „/“."""
+    datei = root / AUSSCHLUSSLISTE
+    if not datei.exists():
+        return []
+    return [z.strip() for z in datei.read_text(encoding="utf-8").splitlines() if z.strip() and not z.startswith("#")]
+
+
+def _ausgeschlossen(rel: str, liste) -> bool:
+    return any(rel.startswith(e) if e.endswith("/") else rel == e for e in liste)
+
+
+def ausschlussverstoesse(root) -> list[str]:
+    """Verweise aus veröffentlichten Dateien auf nicht veröffentlichte (Ausschlussliste); git-ignorierte Pfade und
+    legacy/ zählen nicht als veröffentlicht."""
+    import subprocess
+    liste = ausschluss(root)
+    if not liste:
+        return []
+    try:
+        dateien = subprocess.run(["git", "-C", str(root), "ls-files", "--cached", "--others", "--exclude-standard"],
+                                 capture_output=True, text=True, check=True).stdout.splitlines()
+    except (OSError, subprocess.CalledProcessError):
+        dateien = [str(p.relative_to(root)) for p in root.rglob("*") if p.is_file() and ".git" not in p.parts]
+    befunde = []
+    for rel in sorted(dateien):
+        pfad = root / rel
+        if (_ausgeschlossen(rel, liste) or rel.startswith("legacy/") or pfad.suffix not in GEPRUEFTE_ENDUNGEN
+                or not pfad.is_file()):
+            continue
+        try:
+            text = pfad.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        for treffer in VERWEIS.finditer(text):
+            ziel = unquote(treffer[1] or treffer[2]).partition("#")[0]
+            if not ziel or re.match(r"[a-z]+:", ziel) or ziel.startswith("/"):
+                continue
+            try:
+                ziel_rel = (pfad.parent / ziel).resolve().relative_to(root.resolve()).as_posix()
+            except ValueError:
+                continue
+            if _ausgeschlossen(ziel_rel, liste) or _ausgeschlossen(ziel_rel + "/", liste):
+                befunde.append(f"{rel}: Verweis auf nicht veröffentlichte Datei {ziel_rel}")
+    return sorted(set(befunde))
+
+
 def main() -> None:
     problems = []
     entries = read_bib()
@@ -82,6 +134,8 @@ def main() -> None:
                 problems.append(f"{path.relative_to(ROOT)}: unbekannte Literaturkennung {key}")
         if any(line.rstrip() != line for line in text.splitlines()):
             problems.append(f"{path.relative_to(ROOT)}: Leerzeichen am Zeilenende")
+
+    problems += ausschlussverstoesse(ROOT)
 
     if problems:
         raise SystemExit("\n".join(problems))

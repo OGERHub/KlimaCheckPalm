@@ -25,6 +25,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from pydantic import BaseModel, StrictBool, StrictInt
 from starlette.concurrency import run_in_threadpool
 
+from . import anmeldestatistik, loeschlauf, zugriffsprotokoll
 from . import benutzer, besuche, ergebnisse, lernpfade, lieferung, neuigkeiten, plan, profile, schnitte, sprachmodul, werkzeuge, wertelisten, zugang
 from . import zugaenge as za
 from . import beobachtungen, opendata, unterricht, vektorvorlagen
@@ -37,8 +38,13 @@ from klimacheck_core.ressourcen import SPEICHERHINWEIS
 from klimacheck_core.standort import PALM_BODENTYPEN, lage_synthetisch
 
 from .version import VERSION  # eine Versionsnummer für das ganze Repository
-app = FastAPI(title=f"KlimaCheck Web {VERSION}")
+# Härtung 13.12.2026: keine API-Dokumentation (/docs, /redoc, /openapi.json), auch nicht für Angemeldete.
+app = FastAPI(title=f"KlimaCheck Web {VERSION}", docs_url=None, redoc_url=None, openapi_url=None)
 sp = Speicher()
+# Zugriffsprotokoll als Sicherheitsspur, 14 Tage, nicht im Journal (nur mit KC_ZUGRIFFSPROTOKOLL, web/starten.sh).
+zugriffsprotokoll.aus_umgebung()
+# Sammeleinträge zu Anmeldeversuchen je Minute in KC_PROTOKOLL, ohne Adresse und Login.
+anmeldungen = anmeldestatistik.Sammler(lambda aktion, **d: sp.protokolliere(aktion, **d))
 if sp.k.rolle == "rechner":
     raise RuntimeError("KC_ROLLE=rechner verwendet klimacheck_web.rechenknoten")
 bt = Batches(sp, sp.k.batches)
@@ -53,6 +59,33 @@ def abarbeiter_starten():
     if sp.k.rolle == "gesamt" and os.environ.get("KC_ABARBEITER") == "1":
         from .warteschlange import im_hintergrund
         im_hintergrund(sp.k)
+@app.on_event("shutdown")
+def anmeldungen_schreiben():
+    anmeldungen.leeren()
+
+
+_loeschplan = None
+
+
+@app.on_event("startup")
+def loeschlauf_starten():
+    """Speicherfristen automatisch durchsetzen, beim Start und danach täglich (loeschlauf.py); nur im Betrieb
+    (web/starten.sh setzt KC_LOESCHLAUF=1), nie in Tests."""
+    global _loeschplan
+    if not loeschlauf.im_betrieb() or _loeschplan is not None:
+        return
+    _loeschplan = loeschlauf.Zeitplan(lambda: loeschlauf.ausfuehren(
+        protokoll=sp.k.protokoll, besuche_speicher=kontakte, besuche_datei=history_datei(),
+        zugriffsprotokoll=os.environ.get("KC_ZUGRIFFSPROTOKOLL") or None, schreiben=sp.protokolliere))
+    _loeschplan.starten()
+
+
+@app.on_event("shutdown")
+def loeschlauf_anhalten():
+    if _loeschplan is not None:
+        _loeschplan.anhalten()
+
+
 @app.on_event("startup")
 def installationsstand_melden():
     """Fehlende KlimaCheck-Patches an PALM-meteo beim Start melden (installationsstand.py); nur mit Rechnung."""
@@ -78,9 +111,33 @@ def _gepruefte_sprache(sprache: str = sprachmodul.RUECKFALL) -> str:
 Oberflaechensprache = Annotated[str, Depends(_gepruefte_sprache)]
 
 
+def _browsersprache(kopf: str | None) -> str:
+    """Beste angebotene Sprache aus Accept-Language (Gewichte q), sonst Deutsch."""
+    verfuegbar = {c.lower(): c for c in sprachmodul.sprachen()}
+    wahl = []
+    for i, teil in enumerate((kopf or "").split(",")):
+        tag, _, rest = teil.strip().partition(";")
+        q = 1.0
+        for p in rest.split(";"):
+            name, _, wert = p.strip().partition("=")
+            if name == "q":
+                try:
+                    q = float(wert)
+                except ValueError:
+                    q = 0.0
+        tag = tag.strip().lower()
+        code = verfuegbar.get(tag) or verfuegbar.get(tag.split("-")[0])
+        if code and q > 0:
+            wahl.append((-q, i, code))
+    return min(wahl)[2] if wahl else sprachmodul.RUECKFALL
+
+
 def _sprache_aus_cookie(request: Request) -> str:
-    code = request.cookies.get("kc_sprache", sprachmodul.RUECKFALL)
-    return code if code in sprachmodul.sprachen() else sprachmodul.RUECKFALL
+    """Sprache der Anfrage: aktiv gewählte (Cookie kc_sprache, nur nach Umstellen gesetzt), sonst Browsersprache."""
+    code = request.cookies.get("kc_sprache")
+    if code in sprachmodul.sprachen():
+        return code
+    return _browsersprache(request.headers.get("accept-language"))
 
 
 def profil_speicher():
@@ -378,7 +435,7 @@ async def zugang_pruefen(request: Request, call_next):
     p = None
     zuordnung = None
     try:
-        if not admin and pfad not in offen and pfad not in ("/anmelden", "/api/anmelden", "/benutzer.js", "/pipeline.js", "/neuigkeiten.js", "/kartenwerte.js", "/fallformular.js", "/lernpfade.js", "/sprache.js", "/zugaenge.js"):
+        if not admin and pfad not in offen and pfad not in ("/anmelden", "/api/anmelden", "/benutzer.js", "/pipeline.js", "/neuigkeiten.js", "/fallformular.js", "/lernpfade.js", "/sprache.js", "/zugaenge.js"):
             try:
                 zuordnung = nutzerprofil(request)
                 p = zuordnung["profil"]
@@ -522,7 +579,7 @@ def _hinweise_nachfragen(request, eintrag, gelesen, **wer):
         code = ("msg.access.privacy_notice_changed"
                 if geaendert else "msg.access.privacy_notice_required")
         return _sprachmeldung(request, code, 409, zusatz={"hinweise_noetig": True})
-    benutzer_speicher().hinweise_bestaetigen(**wer)
+    benutzer_speicher().hinweise_bestaetigen(zugang_id=wer["zugang_id"])
     sp.protokolliere("hinweise_bestaetigt", fassung=benutzer.hinweise_fassung(), **wer)
     return None
 
@@ -538,9 +595,10 @@ def anmelden(q: Anmeldung, request: Request):
             if jetzt - v[0] >= 60:
                 del _anmeldeversuche[k]
         seit, zahl = _anmeldeversuche.get(host, (jetzt, 0))
-        if zahl >= 10:
-            return _sprachmeldung(request, "msg.access.too_many_attempts", 429, {"wait_s": 60},
-                                   detail="Zu viele Versuche. Bitte eine Minute warten.")
+    if zahl >= 10:
+        anmeldungen.zaehlen("zugang_abgewiesen")
+        return _sprachmeldung(request, "msg.access.too_many_attempts", 429, {"wait_s": 60},
+                               detail="Zu viele Versuche. Bitte eine Minute warten.")
     try:
         d = benutzer_speicher().lesen()
         z, cookie = za.anmelden(d, q.login or "", q.schluessel, profile.sitzungsschluessel(), int(time.time()))
@@ -551,13 +609,16 @@ def anmelden(q: Anmeldung, request: Request):
             sp.protokolliere("anmeldung_abgelehnt", code=e.code, nur_protokoll=e.nur_protokoll)
         with _admin_sperre:
             _anmeldeversuche[host] = (seit, zahl + 1)
+        anmeldungen.zaehlen("zugang_fehlversuche")
+        if zahl + 1 >= 10:
+            anmeldungen.zaehlen("zugang_sperren")
         return _sprachmeldung(request, "msg.access.login_failed", 403)
     with _admin_sperre:
         _anmeldeversuche.pop(host, None)
-    nachfrage = _hinweise_nachfragen(request, z, q.hinweise_gelesen, zugang_id=z["id"])
+    nachfrage = _hinweise_nachfragen(request, z, q.hinweise_gelesen, zugang_id=z["id"], login=z["login"])
     if nachfrage is not None:
         return nachfrage
-    sp.protokolliere("angemeldet", zugang=z["login"])
+    sp.protokolliere("angemeldet", zugang_id=z["id"], login=z["login"])   # Löschlauf: 90 Tage nach letzter Anmeldung
     r = JSONResponse({"ok": True})
     r.set_cookie(za.COOKIE, cookie, max_age=za.GUELTIG_S, httponly=True, samesite="lax", secure=True)
     return r
@@ -728,8 +789,7 @@ def admin_seite():
 
 @app.get("/api/admin/session")
 def admin_session(request: Request):
-    return {"admin": profile.ist_admin(request.cookies.get(profile.COOKIE)), "ansicht_als": request.cookies.get(ANSICHT),
-            "eingerichtet": profile.admin_eingerichtet()}
+    return {"admin": profile.ist_admin(request.cookies.get(profile.COOKIE)), "ansicht_als": request.cookies.get(ANSICHT)}
 
 
 @app.get("/neuigkeiten.js")
@@ -780,17 +840,23 @@ def admin_anmelden(q: AdminAnmeldung, request: Request):
             if jetzt - v[0] >= 60:
                 del _admin_versuche[k]
         seit, zahl = _admin_versuche.get(host, (jetzt, 0))
-        if zahl >= 5:
-            return _sprachmeldung(request, "msg.access.too_many_attempts", 429, {"wait_s": 60},
-                                   detail="Bitte eine Minute warten")
-        if not profile.passwort_pruefen(q.passwort):
+        gesperrt = zahl >= 5
+        richtig = not gesperrt and profile.passwort_pruefen(q.passwort)
+        if not gesperrt and not richtig:
             _admin_versuche[host] = (seit, zahl + 1)
-            if profile.admin_eingerichtet():
-                return _sprachmeldung(request, "msg.access.admin_password_wrong", 401)
-            return _sprachmeldung(request, "msg.access.admin_password_not_set", 401,
-                                   {"env_var": "KC_ADMIN_PASSWORT_HASH"},
-                                   detail="KC_ADMIN_PASSWORT ist auf dem Server noch nicht gesetzt")
-        _admin_versuche.pop(host, None)
+        elif richtig:
+            _admin_versuche.pop(host, None)
+    # Sammeleinträge und Anmeldung in KC_PROTOKOLL, ohne Adresse (Härtung 13.12.2026)
+    if gesperrt:
+        anmeldungen.zaehlen("admin_abgewiesen")
+        return _sprachmeldung(request, "msg.access.too_many_attempts", 429, {"wait_s": 60},
+                               detail="Bitte eine Minute warten")
+    if not richtig:
+        anmeldungen.zaehlen("admin_fehlversuche")
+        if zahl + 1 >= 5:
+            anmeldungen.zaehlen("admin_sperren")
+        return _sprachmeldung(request, "msg.access.admin_password_wrong", 401)
+    sp.protokolliere("admin_angemeldet")
     r = JSONResponse({"ok": True})
     r.set_cookie(profile.COOKIE, profile.admin_cookie(), max_age=profile.GUELTIG_S,
                  httponly=True, samesite="strict", secure=True)
@@ -810,7 +876,19 @@ def admin_praesenz(request: Request):
     # Besuchsübersicht erwartet Kennung -> Projekte
     d = {"benutzer": {z["login"]: {"projekte": [s for s, pr in d["projekte"].items() if pr.get("eigentuemer") == z["id"]]}
                       for z in d["zugaenge"].values()}}
-    return _statusmeldung(kontakte.uebersicht(history_datei(), d), _sprache_aus_cookie(request))
+    status = kontakte.uebersicht(history_datei(), d)
+    # Fehler des Löschlaufs nicht still: in der Admin-Übersicht (und im Journal, loeschlauf.py)
+    status["loeschlauf"] = deepcopy(loeschlauf.STATUS) or None
+    if loeschlauf.STATUS.get("fehler"):
+        teile = ", ".join(f["teil"] for f in loeschlauf.STATUS["fehler"])
+        meldung = Meldung("msg.cleanup.failed", f"Löschlauf fehlgeschlagen: {teile}", parts=teile,
+                          time=loeschlauf.STATUS.get("zuletzt", ""))
+        if status.get("message"):
+            status.setdefault("reasons", []).append(meldung.objekt())
+        else:
+            status["message"] = meldung.objekt()
+            status["fehler"] = str(meldung)
+    return _statusmeldung(status, _sprache_aus_cookie(request))
 
 
 @app.get("/api/admin/zugaenge")

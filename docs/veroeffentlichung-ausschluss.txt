@@ -1,0 +1,4 @@
+# Nicht in die Veröffentlichungskopie (Projektleiter 13.12.2026; Release-Ablauf in STATE, Schritt 3).
+# Eine Zeile je Pfad relativ zur Repository-Wurzel; ein Ordner endet auf „/“. scripts/pruefe_dokumentation.py
+# meldet jeden Verweis aus einer veröffentlichten Datei auf einen dieser Pfade.
+docs/intern/

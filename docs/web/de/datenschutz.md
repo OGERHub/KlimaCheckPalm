@@ -1,9 +1,9 @@
 # Impressum und Datenschutzhinweise für KlimaCheck
 
-Stand: 19. November 2026.
+Stand: 13. Dezember 2026.
 
 Diese Hinweise betreffen das eigenständig persönlich betriebene KlimaCheck-Angebot
-für Lehre, Forschung und Schulprojekte.
+für Lehre, Forschung, Schulprojekte und Beteiligungsprojekte.
 
 ## Anbieter, inhaltlich Verantwortlicher und Datenschutzkontakt
 
@@ -20,162 +20,110 @@ E-Mail: reudenbach@geo.uni-marburg.de
 
 ## Zweck des Angebots
 
-KlimaCheck dient der Lehre, Forschung und Schulprojekten, einschließlich Jugend
-forscht. Mit der Anwendung können Beteiligte räumliche Maßnahmen entwerfen,
+KlimaCheck dient der Lehre, der Forschung, Schulprojekten einschließlich Jugend
+forscht und Beteiligungsprojekten zur Gestaltung von Schulhöfen und Quartieren.
+Mit der Anwendung können Beteiligte räumliche Maßnahmen entwerfen,
 mikroklimatische Simulationen durchführen und Ergebnisse vergleichen.
 
-Die Zugangsdatenverwaltung ermöglicht die Zuordnung von Personen oder Gruppen zu
-freigegebenen Projekten und Unterrichtsprofilen. Die Besuchsübersicht unterstützt
-die Abstimmung von Betreuung und Entwicklungsarbeiten, damit laufende Gruppenarbeit
-nicht unbeabsichtigt beeinträchtigt wird. Der auf 90 Tage begrenzte Besuchsverlauf
-dient außerdem als Indiz dafür, dass ein Gruppenzugang genutzt wurde. Er belegt
-keine fachliche Arbeitsleistung und wird nicht als Leistungsbewertung verstanden.
-Eine zusätzliche wissenschaftliche
-Untersuchung des Nutzungsverhaltens ist damit nicht automatisch vereinbart.
+Verarbeitet werden personenbezogene Daten nur, soweit sie für den Zugang, die
+Zuordnung zu freigegebenen Projekten und einen sicheren Betrieb nötig sind. Der
+Besuchsverlauf hilft, Betreuung und Wartung so abzustimmen, dass laufende
+Gruppenarbeit nicht gestört wird, und zeigt, ob ein Gruppenzugang genutzt wurde.
+Er dient nicht der Leistungsbewertung. Eine wissenschaftliche Auswertung des
+Nutzungsverhaltens ist mit diesen Hinweisen nicht verbunden.
 
 ## Rechtsgrundlage
 
-Für den erforderlichen Zugang, die Projektzuordnung und den sicheren technischen
-Betrieb einschließlich Übertragung ist Art. 6 Abs. 1 lit. f DSGVO vorgesehen.
-Berechtigte Interessen sind die zuverlässige Bereitstellung der angeforderten
-Arbeitsbereiche, die Abwehr unberechtigter Zugriffe und die Ermöglichung gemeinsamer
-Modellierungsarbeit. Die auf diesen begrenzten Betrieb bezogene
-[Interessenabwägung](datenschutz-pruefvermerk.md#rechtsgrundlagen-und-dokumentierte-abwägung)
-berücksichtigt Gruppenkennungen, eingeschränkte Zugriffe und die Interessen
-minderjähriger Teilnehmender. Sie begründet keine unbegrenzte Besuchshistorie.
+Rechtsgrundlage für Zugang, Projektzuordnung und den sicheren technischen Betrieb
+einschließlich Übertragung und Zugriffsprotokoll ist Art. 6 Abs. 1 lit. f DSGVO.
+Berechtigte Interessen sind die zuverlässige Bereitstellung der Arbeitsbereiche,
+die Abwehr unberechtigter Zugriffe und die gemeinsame Modellierungsarbeit. In der
+Abwägung ist berücksichtigt, dass Gruppenkennungen ohne Klarnamen genügen, jeder
+Zugang nur seine eigenen und freigegebenen Projekte sieht, Daten mit Login oder
+IP-Adresse befristet gespeichert und automatisch gelöscht werden und die Interessen
+minderjähriger Teilnehmender besonders gewichtet sind.
 
-Für das unbedingt erforderliche Sitzungscookie greift § 25 Abs. 2 Nr. 2 TDDDG.
-Eine zusätzliche Cookie-Einwilligung wird dafür nicht benötigt. Das betrifft nicht
-automatisch alle Anzeigeeinstellungen oder die serverseitige Besuchshistorie.
-Eine Kenntnisnahme dieser Hinweise erlaubt keine beliebige weitere Datennutzung.
+Für die Cookies der Anmeldung und das Sprachcookie, das nur auf deinen Wunsch gesetzt
+wird, greift § 25 Abs. 2 Nr. 2 TDDDG; eine Cookie-Einwilligung ist dafür nicht nötig.
+Werbe- oder Analysecookies gibt es nicht.
 
 ## Nutzung in Schulen und durch Minderjährige
 
-Die Schule oder Gruppe kann einen bestehenden Gruppenzugang mit einer
-nichtsprechenden Kennung verwenden. Dieser Zugang benötigt keine persönliche
-E-Mail-Adresse. Das ist wegen
-technischer Zugriffsdaten keine Zusage vollständiger Anonymität. In fachlichen
-Projekttexten sollen keine personenbezogenen Schülerangaben eingetragen werden.
+Schulen und Gruppen können einen Gruppenzugang mit einer Kennung ohne Namen
+verwenden; eine persönliche E-Mail-Adresse ist nicht nötig. Anonym ist die Nutzung
+damit nicht, weil technische Zugriffsdaten wie die IP-Adresse anfallen. In
+Projekttexte sollen keine personenbezogenen Angaben zu Schülerinnen und Schülern
+eingetragen werden.
 
-Die Schule bleibt für ihre eigene Entscheidung über den Einsatz und dessen
-Rechtsgrundlage verantwortlich. Ein externer persönlicher Server hebt das nicht
-auf. Soweit Einwilligungen erforderlich sind, sind deren Freiwilligkeit und die
-erforderliche Beteiligung der Sorgeberechtigten gesondert sicherzustellen. Ein
-Häkchen bei der Anmeldung ersetzt dies nicht. Eine Verarbeitung auf Weisung
-einer Schule oder eine gemeinsam bestimmte Datenverarbeitung ist vor ihrem Einsatz
-entsprechend zu regeln. Die [Einsatzregelung](datenschutz-pruefvermerk.md#schulen-und-minderjährige-bundeslandübergreifende-einsatzregelung)
-erläutert diese Rollen bundeslandübergreifend.
+Die Schule entscheidet selbst und nach ihrem Landesrecht, ob und auf welcher
+Rechtsgrundlage sie das Angebot einsetzt, holt erforderliche Einwilligungen der
+Sorgeberechtigten ein und regelt vorab mit dem Anbieter, ob er nur nach ihrer
+Weisung (Auftragsverarbeitung) oder in eigener Verantwortung tätig wird. Die
+Bestätigung bei der Anmeldung ersetzt keine dieser Entscheidungen.
 
-## Zugang und Sitzung
+## Welche Daten gespeichert werden und wie lange
 
-Zugänge legt die Administration an. Gespeichert werden der Login, ein Anzeigename
-(Alias), ein Hash des Passworts (nicht das Passwort selbst), die zugeordnete
-Nutzervorlage mit etwaigen Abweichungen, Bereich, Startprojekt, die Angaben
-„aktiv“, „Beobachter“ oder „Gast“, eine Sitzungsrevision und eine dauerhafte,
-nichtsprechende Zugangskennung. Ein Zugang kann eine Person oder eine ganze Gruppe
-bezeichnen. Das Passwort ist vertraulich zu behandeln. Eine Selbstregistrierung
-und eine Erhebung von E-Mail-Adressen gibt es nicht.
+| Daten | Inhalt | Speicherdauer |
+| --- | --- | --- |
+| Zugang | Login, Anzeigename, Passwort nur als Hash, zugeordnete Rechte und Projekte, Datum und Fassung der Kenntnisnahme dieser Hinweise | bis die Administration den Zugang entfernt |
+| Herkunft eigener Arbeiten | bei Szenarien und Modellläufen: Zugang, Anzeigename und Zeitpunkt der Erstellung | mit dem Projekt; nach Entfernen des Zugangs ohne Anzeigename (siehe unten) |
+| Besuchsverlauf | Zugang, freigegebene Projekte, Beginn und letzter Kontakt eines Besuchs; keine IP-Adresse | 90 Tage ab dem letzten Kontakt |
+| Aktionsprotokoll: Anmeldungen, Kenntnisnahmen und Meldungen, die einen Login nennen | Zeitpunkt, Login und Zugangskennung | 90 Tage nach der letzten Anmeldung des Zugangs |
+| Aktionsprotokoll: fachliche Aktionen | Aktionen und Fehler, etwa Szenarioänderungen und Simulationsstarts; ohne Login, höchstens mit der Zugangskennung; fehlgeschlagene Anmeldeversuche nur als Anzahl je Minute, ohne IP-Adresse und Login | solange das Projekt besteht |
+| Zugriffsprotokoll | je Anfrage Zeitpunkt, IP-Adresse, HTTP-Methode, angeforderte Adresse und Antwortstatus | 14 Tage |
 
-Für neue Szenarien und Modellläufe werden zusätzlich die nichtsprechende
-Erstellerkennung, die Zugangsanzeige, der Erstellzeitpunkt sowie Archivangaben in
-der privaten Zugangsdatei gespeichert. Szenarien erhalten Typ und Tags zur
-Organisation. Neue Arbeiten sind zunächst nur dem eigenen Zugang und Admins
-zugänglich; Freigaben verwaltet die Administration ausdrücklich. Gruppen mit einem
-gemeinsamen Zugang werden nicht in einzelne Personen unterschieden. Frühere
-Szenariostände bleiben als lokale Sicherung mit Prüfsumme beim Projekt erhalten;
-diese Historie ist nur Ersteller und Admins zugänglich.
+Das **Zugriffsprotokoll** dient der Sicherheit des Dienstes: Angriffe und Missbrauch,
+etwa wiederholte Anmeldeversuche, erkennen, abwehren und aufklären sowie technische
+Fehler eingrenzen. Bei Zugriffen über Cloudflare ist die IP-Adresse die von
+Cloudflare übermittelte Adresse des Browsers. Es wird täglich gewechselt, nach 14
+Tagen automatisch gelöscht und nur ausgewertet, wenn ein Sicherheitsvorfall oder
+Fehler das erfordert.
 
-Nach der Anmeldung speichert der Browser das signierte Cookie `kc_zugang2`. Es
-enthält die Zugangskennung, die Sitzungsrevision und den Ablaufzeitpunkt, nicht das
-Passwort. Die Gültigkeit beträgt höchstens 30 Tage. Es wird mit Secure, HttpOnly und
-SameSite=Lax gesetzt. Für die Admin-Anmeldung gibt es ein getrenntes Cookie, für die
-Admin-Ansicht „Ansicht als“ ein weiteres, das nur zusammen mit einer gültigen
-Admin-Anmeldung wirkt.
+Gelöscht wird automatisch: Ein Löschlauf im Server prüft alle Fristen beim Start
+und danach täglich, ohne Zutun der Administration. Ein Eintrag kann deshalb bis zu
+einen Tag über seine Frist hinaus bestehen. Ein letzter Kontakt im Besuchsverlauf
+belegt keine fortdauernde Anwesenheit.
 
-**Abmelden / Zugang wechseln** entfernt die KlimaCheck-Zugangscookies dieses
-Browsers, auch die früheren Cookies `kc_nutzer` und `kc_zugang`. Andere Browser und
-das Passwort bleiben davon unberührt. Die Sitzungscookies dienen der Zugangskontrolle;
-die Anwendung setzt sie nicht für Werbung.
+## Cookies und Speicher im Browser
 
-## Besuchshistorie und technische Protokolle
+| Name | Zweck | Dauer |
+| --- | --- | --- |
+| `kc_zugang2` | Anmeldung mit Login und Passwort; enthält eine Zugangskennung und den Ablaufzeitpunkt, nicht das Passwort | höchstens 30 Tage oder bis zum Abmelden |
+| `kc_admin`, `kc_ansicht` | nur für die Administration | höchstens 8 Stunden |
+| `kc_sprache` | Oberflächensprache; nur gesetzt, wenn du die Sprache aktiv umstellst, sonst gilt die Sprache deines Browsers | 1 Jahr |
 
-Beim Öffnen oder Neuladen der Oberfläche entsteht ein Besuchseintrag mit zufälliger
-Besuchskennung, Personen-/Gruppenkennung, freigegebenen Projekten, Beginn und letztem
-Kontakt. Die vorhandene Profilabfrage aktualisiert den letzten Kontakt. Diese
-Historie bleibt über Serverneustarts erhalten und ist nur im Adminbereich einsehbar.
-Sie speichert selbst keine IP-Adressen, Browsermerkmale oder einzelnen
-Bearbeitungsschritte. Ein letzter Kontakt beweist keine fortdauernde Anwesenheit.
+**Abmelden / Zugang wechseln** entfernt die Anmeldecookies dieses Browsers.
 
-Davon getrennt protokolliert die Anwendung fachliche Aktionen und Fehler, etwa
-Szenarioänderungen, Fallbau und Simulationsstarts. Der Webserver kann technische
-Zugriffe mit IP-Adresse, angeforderter URL, HTTP-Methode und Antwortstatus
-protokollieren. Deshalb bedeutet der Verzicht auf IP-Adressen in der
-Besuchshistorie nicht, dass im Gesamtsystem keine IP-Adressen verarbeitet werden.
+Im lokalen Speicher des Browsers (Local Storage) legt die Oberfläche
+Anzeigeeinstellungen, Spaltenaufteilung, Messpunkte je Projekt, die aktiv gewählte
+Sprache und die Kennung der zuletzt gelesenen Neuigkeit ab. Diese Einträge bleiben,
+bis die Website-Daten im Browser gelöscht werden; Abmelden entfernt sie nicht. Die
+Lesemarkierung der Neuigkeiten wird nicht an den Server gesendet.
 
-## Lokale Browserablagen
-
-Die Oberfläche speichert unter anderem Anzeigeeinstellungen, Spaltenaufteilung und
-projektbezogene Messpunkte im Local Storage des Browsers. Diese Einträge werden
-durch die Abmeldung oder Zugangslöschung nicht automatisch entfernt. Sie lassen
-sich über das Löschen der Website-Daten im Browser entfernen. Der Zugriff auf
-Serverprojekte wird weiterhin serverseitig geprüft. Für redaktionelle Neuigkeiten
-speichert der Browser nach dem Schließen ausschließlich die Kennung der zuletzt
-gelesenen Veröffentlichung (`kc_neuigkeit_gelesen`). Diese Kennung wird nicht an
-den Server gesendet. Es gibt keine serverseitige Lesestatistik und keinen
-automatischen E-Mail-Versand. Der Hinweis ist je Browser wieder über „Neuigkeiten“
-erreichbar; Löschen der Website-Daten entfernt die lokale Lesemarkierung.
-
-## Cloudflare-Tunnel
+## Empfänger: Cloudflare
 
 Der öffentliche Zugang führt über Cloudflare, Inc., 101 Townsend Street,
 San Francisco, CA 94107, USA, zum lokal betriebenen Server. Verarbeitet werden
-insbesondere IP-Adressen, Routing- und HTTP-Anfragedaten.
-
-Die Self-Service-Bedingungen, Abschnitt 6.1, beziehen den Auftragsverarbeitungszusatz
-(Data Processing Addendum, DPA) ein; Abschnitt 2.6 erfasst auch kostenlose Dienste.
-Nach dieser Standardregelung ist kein gesondert ausgehandelter Einzelvertrag nötig.
-Die konkrete Kontoinhaberschaft und etwaige Sondervereinbarungen wurden nicht
-eingesehen.
-
-Verarbeitung außerhalb des Europäischen Wirtschaftsraums ist möglich. Das DPA,
-Abschnitt 6, nennt das EU-US Data Privacy Framework und für erfasste beschränkte
-Übermittlungen EU-Standardvertragsklauseln. Eine ausschließliche Verarbeitung in
-Deutschland oder der EU wird nicht zugesagt. Es handelt sich um veröffentlichte
-Anbieterzusagen, nicht um eine eigene Prüfung von Cloudflares interner Verarbeitung.
-
-Die Datenschutzerklärung des Anbieters behandelt auch eigene Verarbeitungen von
-Netzwerkdaten und zweckabhängige Aufbewahrung. Daraus ergibt sich keine einheitliche
-Frist für alle eingesetzten Dienste. Tatsächliche Log-Aufbewahrungseinstellungen
-wurden nicht eingesehen. Die geprüften Dokumente sind im
-[Prüfvermerk](datenschutz-pruefvermerk.md#cloudflare-konkret-geklärte-vertragslage) verlinkt.
+dabei insbesondere IP-Adressen sowie Routing- und Anfragedaten. Cloudflare ist über
+seine Standard-Vertragsbedingungen mit Auftragsverarbeitungsvertrag gebunden;
+Übermittlungen in die USA stützen sich auf das EU-US Data Privacy Framework und
+EU-Standardvertragsklauseln, eine Verarbeitung ausschließlich in der EU ist nicht
+zugesagt. Andere Empfänger gibt es nicht; Daten werden nicht verkauft und nicht für
+Werbung genutzt.
 
 ## Zugang beenden; Projektdaten bleiben erhalten
 
 Einen Zugang entfernt die Administration, auf Wunsch der Nutzenden oder von sich aus.
-Dabei wird ausschließlich dessen Eintrag in der Zugangsdatei entfernt; vorhandene
-Sitzungen dieses Zugangs werden bei der nächsten Anfrage abgewiesen. Bei
-Gruppenzugängen gilt das für die gesamte Gruppe. Andere Zugänge bleiben bestehen.
-
-Im privaten Erstellerregister wird die Zugangsanzeige durch „Ehemaliger Zugang“
-ersetzt. Die nichtsprechende Herkunftskennung bleibt zur Zuordnung der erhaltenen
-Arbeit bestehen. Dies löscht keine frei eingegebenen Namen in fachlichen Texten;
-solche Angaben sollten dort nicht eingetragen werden.
+Die Anmeldung ist danach nicht mehr möglich; bei Gruppenzugängen gilt das für die
+ganze Gruppe. Bei eigenen Arbeiten wird der Anzeigename durch „Ehemaliger Zugang“
+ersetzt.
 
 **Projekte, Szenarien und Simulationsergebnisse werden dadurch nicht gelöscht.**
-Laufende Simulationen laufen weiter. Die Projektdaten sollen als offene fachliche
-Arbeit erhalten bleiben; ihre jeweils geltenden offenen Lizenzen werden durch das
-Entfernen eines Zugangs nicht widerrufen. Das Entfernen veröffentlicht keine zuvor
-nicht veröffentlichten Daten. Rechte an fremden Daten bleiben unberührt. In
-Projekttexte sollten keine vertraulichen oder personenbezogenen Angaben eingetragen
-werden, die für die fachliche Arbeit nicht erforderlich sind.
-
-Das Entfernen eines Zugangs löscht keine Besuchshistorie und keine technischen
-Protokolle. Besuchseinträge werden unabhängig davon nach 90 Tagen ab ihrem jeweiligen
-letzten Kontakt entfernt. Die Bereinigung erfolgt bei der nächsten Profilabfrage oder
-beim nächsten Öffnen der Adminübersicht, auch nach einem Serverneustart. Ohne
-solche Zugriffe gibt es keinen gesonderten zeitgesteuerten Löschdienst. Für technische
-Serverprotokolle ist die Aufbewahrung gesondert zu bestimmen. Das Entfernen eines
-Zugangs ersetzt nicht die Ausübung von Datenschutzrechten gegenüber dem Verantwortlichen.
+Sie bleiben als offene fachliche Arbeit erhalten; ihre Lizenzen werden nicht
+widerrufen, und bisher nicht veröffentlichte Daten werden dadurch nicht
+veröffentlicht. Besuchsverlauf, Anmeldungen und Kenntnisnahmen im Aktionsprotokoll
+und Zugriffsprotokoll werden nach den oben genannten Fristen gelöscht. Das Entfernen
+eines Zugangs ersetzt nicht die Ausübung von Datenschutzrechten.
 
 ## Rechte und Beschwerde
 
@@ -184,8 +132,7 @@ oder eines Widerspruchs an den oben genannten Verantwortlichen wenden. Welche Re
 im konkreten Fall bestehen, richtet sich nach der jeweiligen Rechtsgrundlage und
 den gesetzlichen Voraussetzungen. Insbesondere kannst du nach Art. 21 DSGVO aus
 Gründen deiner besonderen Situation einer Verarbeitung aufgrund berechtigter
-Interessen widersprechen. Eine gegebenenfalls separat erteilte Einwilligung in eine
-zusätzliche Studie kann für die Zukunft widerrufen werden.
+Interessen widersprechen.
 
 Beschwerden können an den Hessischen Beauftragten für Datenschutz und
 Informationsfreiheit gerichtet werden: Wilhelmstraße 7, 65185 Wiesbaden,
@@ -193,12 +140,10 @@ E-Mail poststelle@datenschutz.hessen.de.
 
 ## Kenntnisnahme bei der Anmeldung
 
-Bei der ersten Anmeldung mit Login und Passwort bestätigst du, dass du
-diese Hinweise zur Kenntnis genommen hast. Gespeichert werden dazu nur Datum und Fassung
-dieser Hinweise (eine Prüfsumme der Seite) bei deinem Zugang, damit nicht bei jeder
-Anmeldung erneut gefragt wird. Ändern sich die Hinweise, fragt KlimaCheck einmal neu.
-Das ist keine pauschale Einwilligung und kein Verzicht auf Datenschutzrechte.
-Die Bestätigung ersetzt keine gegebenenfalls erforderliche schulische Zustimmung
+Bei der ersten Anmeldung bestätigst du, dass du diese Hinweise zur Kenntnis genommen
+hast. Gespeichert werden dazu nur Datum und Fassung der Hinweise bei deinem Zugang.
+Ändern sich die Hinweise, fragt KlimaCheck einmal neu. Das ist keine Einwilligung
+und kein Verzicht auf Datenschutzrechte; es ersetzt auch keine schulische Zustimmung
 oder Beteiligung der Sorgeberechtigten.
 
 ## Lizenzen

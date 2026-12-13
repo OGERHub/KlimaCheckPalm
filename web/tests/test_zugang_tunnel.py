@@ -33,8 +33,9 @@ class Schluessel(unittest.TestCase):
             self.assertTrue(profile.ist_admin(c))
             with patch.dict(os.environ, {"KC_SITZUNG_SCHLUESSEL": "t" * 40}):
                 self.assertFalse(profile.ist_admin(c))                         # neuer Schlüssel beendet Sitzungen
-        with patch.dict(os.environ, {"KC_ADMIN_PASSWORT": "alt", "KC_SITZUNG_SCHLUESSEL": ""}):
-            self.assertTrue(profile.ist_admin(profile.admin_cookie()))         # Übergang wie bisher
+        with patch.dict(os.environ, {"KC_ADMIN_PASSWORT": "alt" * 12, "KC_SITZUNG_SCHLUESSEL": ""}):
+            with self.assertRaises(ValueError):                                # kein Rückfall auf das Adminpasswort
+                profile.admin_cookie()
         with patch.dict(os.environ, {"KC_SITZUNG_SCHLUESSEL": "kurz"}), self.assertRaises(ValueError):
             profile.sitzungsschluessel()
 
@@ -51,9 +52,8 @@ class Schluessel(unittest.TestCase):
         with patch.dict(os.environ, {"KC_ADMIN_PASSWORT_HASH": h, "KC_ADMIN_PASSWORT": ""}):
             self.assertTrue(profile.passwort_pruefen("adminpasswort1"))
             self.assertFalse(profile.passwort_pruefen("falsch"))
-            self.assertTrue(profile.admin_eingerichtet())
-        with patch.dict(os.environ, {"KC_ADMIN_PASSWORT_HASH": "", "KC_ADMIN_PASSWORT": "klar"}):
-            self.assertTrue(profile.passwort_pruefen("klar"))
+        with patch.dict(os.environ, {"KC_ADMIN_PASSWORT_HASH": "", "KC_ADMIN_PASSWORT": "klar_nur_test"}):
+            self.assertFalse(profile.passwort_pruefen("klar_nur_test"))         # kein Klartext-Rückfall
 
 
 if __name__ == "__main__":

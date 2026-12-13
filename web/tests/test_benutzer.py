@@ -71,7 +71,7 @@ class NutzerTabelle(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp)/'test.html'; p.write_text(html)
             chrom = shutil.which('google-chrome') or shutil.which('chromium')
-            r = subprocess.run([chrom, '--headless', '--no-sandbox', '--disable-gpu', '--no-proxy-server',
+            r = subprocess.run([chrom, '--headless', "--lang=de-DE", "--accept-lang=de-DE", '--no-sandbox', '--disable-gpu', '--no-proxy-server',
                 '--disable-background-networking', '--user-data-dir='+str(Path(tmp)/'browser'), '--virtual-time-budget=6000',
                 '--dump-dom', p.as_uri()], capture_output=True, text=True, timeout=25)
             self.assertEqual(r.returncode, 0, r.stderr[-1000:])

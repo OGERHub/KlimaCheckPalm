@@ -140,6 +140,8 @@ ABSCHNITTSANKER = {
     'Provider details for your installation': 'betreiberangaben-für-die-eigene-installation',
     'Schutz hinter dem Tunnel (21.11.2026)': 'schutz-hinter-dem-tunnel-21112026',
     'Protection behind the tunnel (21 November 2026)': 'schutz-hinter-dem-tunnel-21112026',
+    'Adminbereich hinter Cloudflare Access': 'adminbereich-hinter-cloudflare-access',
+    'Administration behind Cloudflare Access': 'adminbereich-hinter-cloudflare-access',
     'Zugang von außen: Optionen (offen, nachrangig; Stand 15.11.2026)': 'zugang-von-außen-optionen-offen-nachrangig-stand-15112026',
     'External access: options (open, lower priority, as of 15 November 2026)': 'zugang-von-außen-optionen-offen-nachrangig-stand-15112026',
     'Wenn es nicht geht': 'probleme',

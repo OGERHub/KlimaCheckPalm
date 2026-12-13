@@ -13,6 +13,7 @@ h_max wird über alle Szenarien eines Standorts bestimmt und an den Fallbau
 """
 from __future__ import annotations
 
+import fcntl
 import json
 import hashlib
 import math
@@ -174,9 +175,15 @@ class Speicher:
         try:
             self.k.protokoll.parent.mkdir(parents=True, exist_ok=True)
             z = {"zeit": datetime.now(timezone.utc).isoformat(timespec="seconds"), "aktion": aktion, **daten}
+            zeile = json.dumps(z, ensure_ascii=False, default=str) + "\n"
             with self._sperre_log:
-                with open(self.k.protokoll, "a", encoding="utf-8") as fh:
-                    fh.write(json.dumps(z, ensure_ascii=False, default=str) + "\n")
+                # Sperre wie der Löschlauf (loeschlauf.py): Hat er die Datei inzwischen ausgetauscht, neu öffnen.
+                while True:
+                    with open(self.k.protokoll, "a", encoding="utf-8") as fh:
+                        fcntl.flock(fh, fcntl.LOCK_EX)
+                        if os.fstat(fh.fileno()).st_ino == os.stat(self.k.protokoll).st_ino:
+                            fh.write(zeile)
+                            break
         except OSError as e:
             from . import sprachmodul
             print(sprachmodul.text("cli.store.log_not_writable", {"error": str(e)}, sprachmodul.kommandozeilensprache()),

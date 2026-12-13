@@ -88,6 +88,16 @@ def passwort_pruefen(passwort: str, gespeichert: str) -> bool:
         return False
 
 
+def hash_gueltig(gespeichert: str) -> bool:
+    """Form eines Hashs aus passwort_hash (scrypt$n$r$p$salz$hash), ohne ein Passwort zu prüfen."""
+    try:
+        art, n, r, p, salz, h = str(gespeichert).split("$")
+        return (art == "scrypt" and int(n) >= 2 ** 14 and int(r) > 0 and int(p) > 0
+                and len(base64.b64decode(salz, validate=True)) >= 16 and len(base64.b64decode(h, validate=True)) >= 32)
+    except (ValueError, TypeError):
+        return False
+
+
 def startpasswort() -> str:
     """Lesbares Startpasswort für die Admin-Vergabe (wird nur einmal angezeigt)."""
     return secrets.token_urlsafe(12)
@@ -564,7 +574,7 @@ def verwalten(d: dict, aktion: str, q: dict, profile: dict, *, eigene_rechte: se
                     permission=profile_modul.wertelisten.RECHTE[fremd[0]].removeprefix("permission."))
             z["abweichungen"] = probe["abweichungen"]
             if "palm_bearbeiten" in geaendert:
-                aus["palm_freigabe"] = {"login": z["login"], "palm_bearbeiten": geaendert["palm_bearbeiten"]}
+                aus["palm_freigabe"] = {"zugang_id": z["id"], "palm_bearbeiten": geaendert["palm_bearbeiten"]}   # Protokoll ohne Login
         if "bereich" in q:
             z["bereich"] = q["bereich"]
         for feld in ("beobachter", "aktiv", "nur_zugewiesen", "gast"):

@@ -1,5 +1,6 @@
 /* Oberflächensprache (Schicht 1): Auswahl, Katalog vom Server, Texte mit {platzhalter}.
-   Rückfall Deutsch liefert der Server (/api/sprache/<code>). Gespeichert wird nur die Wahl im Browser. */
+   Rückfall Deutsch liefert der Server (/api/sprache/<code>). Ohne aktive Wahl gilt die Browsersprache; gespeichert
+   (Cookie kc_sprache und lokale Ablage) wird nur eine aktive Umstellung. */
 'use strict';
 globalThis.KCSprache=(()=>{
  const SCHLUESSEL='kc_sprache',RUECKFALL='de';let texte={},quelle={},sprachen={},aktiv=RUECKFALL,bereit=null;
@@ -23,7 +24,7 @@ globalThis.KCSprache=(()=>{
   if(r.status===404&&code&&code!==RUECKFALL)r=await abruf(RUECKFALL);
   if(!r.ok)throw Error('Sprachkatalog '+(code||RUECKFALL)+' nicht ladbar');
   let daten=await r.json();
-  if(!code&&document.getElementById('sprachwahl')?.hasAttribute('data-sprachwahl-browser')){
+  if(!code){   // ohne aktive Wahl gilt die Browsersprache, auf jeder Seite
    const wahl=browsersprache(daten.sprachen);
    if(wahl!==daten.sprache){
     const lokal=await abruf(wahl);
@@ -32,10 +33,13 @@ globalThis.KCSprache=(()=>{
   }
   texte=daten.texte;sprachen=daten.sprachen;aktiv=daten.sprache;
   quelle=Object.fromEntries(Object.entries(daten.laufzeit||{}).map(([k,v])=>[v,k]));document.documentElement.lang=aktiv;
+  return aktiv}
+ // kc_sprache (Cookie, 1 Jahr, und lokale Ablage) nur, wenn jemand die Sprache aktiv umstellt (Datenschutzhinweise).
+ function merken(){
   try{localStorage.setItem(SCHLUESSEL,aktiv)}catch(e){}
-  document.cookie=SCHLUESSEL+'='+aktiv+';path=/;SameSite=Lax;max-age=31536000';return aktiv}
+  document.cookie=SCHLUESSEL+'='+aktiv+';path=/;SameSite=Lax;max-age=31536000'}
  function bereitstellen(){return bereit||(bereit=laden().catch(e=>{bereit=null;throw e}))}
- async function setzen(code){bereit=laden(code).catch(e=>{bereit=null;throw e});await bereit;
+ async function setzen(code){bereit=laden(code).catch(e=>{bereit=null;throw e});await bereit;merken();
   document.dispatchEvent(new CustomEvent('kc-sprache',{detail:{sprache:aktiv}}))}
  const format=(wert,params={})=>wert.replace(/\{\{|\}\}|\{([a-z][a-z0-9_]*)\}/g,(m,n)=>m==='{{'?'{':m==='}}'?'}':String(params[n]??m));
  function t(key,params={}){return texte[key]===undefined?key:format(texte[key],params)}

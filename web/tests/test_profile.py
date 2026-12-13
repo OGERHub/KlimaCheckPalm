@@ -30,6 +30,11 @@ from klimacheck_core.meldungen import Meldung
 from klimacheck_core.ressourcen import prozesskennung
 from klimacheck_core.standort import Standort
 
+# Härtung 13.12.2026: kein Klartext-Adminpasswort mehr; Tests melden sich mit „nur_test“ gegen diesen Hash an.
+from klimacheck_web import zugaenge as _za  # noqa: E402
+ADMIN_HASH = _za.passwort_hash("nur_test")
+STARTGEHEIMNISSE = {"KC_ADMIN_PASSWORT_HASH": ADMIN_HASH, "KC_SITZUNG_SCHLUESSEL": "t" * 40}
+
 
 def speicher(r):
     k = Konfig(pakete=r / "pakete", szenarien=r / "szenarien", jobs=r / "jobs", palm_arbeit=r,
@@ -679,14 +684,18 @@ class ProfilAPI(unittest.TestCase):
         self.server.sp = self.sp
         self.server.bt = self.server.Batches(self.sp, self.sp.k.batches)
         self.server._admin_versuche.clear()
+        self.server._anmeldeversuche.clear()
+        # Sammeleinträge je Test, ohne Zeitgeber (kein Schreiben in das Protokoll eines späteren Tests)
+        self.server.anmeldungen = self.server.anmeldestatistik.Sammler(
+            lambda aktion, **d: self.server.sp.protokolliere(aktion, **d), zeitgeber=False)
         self.pfad = self.r / "profile.json"
-        self.env = patch.dict(os.environ, {"KC_PROFILE": str(self.pfad), "KC_ADMIN_PASSWORT": "nur_test",
+        self.env = patch.dict(os.environ, {"KC_PROFILE": str(self.pfad), **STARTGEHEIMNISSE,
                                           "KC_BENUTZER": str(self.r / "benutzer_profile.json"),
                                           "KC_PALM_CSD": str(self.r / "kein_palm"), "KC_IMPRESSUM": str(self.r / "impressum.json")})
         self.env.start()
         # Betriebswerte aus ~/.config/klimacheck/umgebung.sh (in der Shell geladen) gelten im Test nicht;
         # patch.dict stellt sie beim Aufräumen wieder her
-        for k in ("KC_ADMIN_PASSWORT_HASH", "KC_SITZUNG_SCHLUESSEL", "KC_ZUGANG", "KC_PUBLIC_MODE"):
+        for k in ("KC_ADMIN_PASSWORT", "KC_ZUGANG", "KC_PUBLIC_MODE", "KC_ZUGRIFFSPROTOKOLL"):
             os.environ.pop(k, None)
         # Ein früher importierter Adapter hält KC_PALM_CSD bereits als Modulkonstante.
         # Daher die externe Ladegrenze selbst abschotten, nicht allein die Umgebung.
@@ -1494,13 +1503,13 @@ class ProfilAPI(unittest.TestCase):
         self.assertTrue(profile.ist_admin(c))
         with patch("klimacheck_web.profile.time.time", return_value=10**12):
             self.assertFalse(profile.ist_admin(c))
-        with patch.dict(os.environ, {"KC_ADMIN_PASSWORT": "anderes"}):
+        with patch.dict(os.environ, {"KC_SITZUNG_SCHLUESSEL": "u" * 40}):   # neuer Schlüssel beendet Sitzungen
             self.assertFalse(profile.ist_admin(c))
         self.assertEqual(self.api("POST", "/api/admin/anmelden", {"passwort": "nur_test"},
                                   headers={"Origin": "http://fremd"})[0], 403)
 
     def test_fehlversuche_und_kein_standardpasswort(self):
-        with patch.dict(os.environ, {"KC_ADMIN_PASSWORT": ""}):
+        with patch.dict(os.environ, {"KC_ADMIN_PASSWORT_HASH": ""}):
             self.assertEqual(self.api("POST", "/api/admin/anmelden", {"passwort": ""})[0], 401)
         for _ in range(4):
             self.assertEqual(self.api("POST", "/api/admin/anmelden", {"passwort": "falsch"})[0], 401)
@@ -2192,7 +2201,7 @@ class ProfilAPI(unittest.TestCase):
                         self.testvorlage = "offen"
                         profile.Profile(self.pfad).speichern(konfig)
                     angemeldet["cookie"] = self.zugang_cookie()      # auch die Admin-Testseite selbst braucht einen Zugang
-                    r = subprocess.run([chrome, "--headless", "--no-sandbox", "--disable-gpu", "--disable-background-networking",
+                    r = subprocess.run([chrome, "--headless", "--lang=de-DE", "--accept-lang=de-DE", "--no-sandbox", "--disable-gpu", "--disable-background-networking",
                                         "--disable-component-update", "--disable-sync", "--no-first-run", "--no-default-browser-check",
                                         f"--user-data-dir={self.r / ('chrome_' + seite)}", "--dump-dom", "--virtual-time-budget=5000",
                                         f"http://127.0.0.1:{port}/__test_{seite}"+("#lernprofil=bachelor_modellieren_2026" if seite=="vorschau" else "")], capture_output=True, text=True, timeout=25)

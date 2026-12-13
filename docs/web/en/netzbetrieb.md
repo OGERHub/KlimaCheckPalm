@@ -1,6 +1,6 @@
 # KlimaCheck on a network: server and browser on separate computers
 
-<!-- source-sha256: 8df93183f75739b6818d77eeded22f32194605e65c4b474df9eadc3ced85783f -->
+<!-- source-sha256: d96ea5c15662f60aa570158463b85b674dd4f567f20ffe0c55ac319b788b2918 -->
 
 KlimaCheck 0.2.0 listens on `127.0.0.1` only (`web/starten.sh`). Other computers reach the web server through an
 HTTPS tunnel or proxy; in production this is the Cloudflare tunnel. Every request needs an
@@ -92,13 +92,37 @@ The following protections do not rely on this behaviour alone. See the [finding 
 - **Sender address for restrictions and logs:** Requests from the local tunnel use
   `Cf-Connecting-Ip` (`zugang.absender`). The limit after five incorrect admin
   passwords per minute is thus applied per browser.
-- **Dedicated session key:** `KC_SITZUNG_SCHLUESSEL` signs administrator and user
-  sessions. The administrator password is stored as `KC_ADMIN_PASSWORT_HASH`.
-  While no session key is configured, the legacy behaviour uses the plaintext
-  password as the key. `web/starten.sh` reports this.
+- **Dedicated session key:** `KC_SITZUNG_SCHLUESSEL` (at least 32 characters)
+  signs administrator and user sessions. The administrator password is only
+  stored as a hash in `KC_ADMIN_PASSWORT_HASH`. Both have been required since
+  13 December 2026. If either is missing or invalid, `web/starten.sh` aborts
+  with a message that names only the variable. A plain-text
+  `KC_ADMIN_PASSWORT` is no longer accepted, not even as a session key.
+  `scripts/umgebung_bereitschaft.py` reports both as “ok” or “nicht ok”
+  without showing values.
+- **No API documentation:** `/docs`, `/redoc` and `/openapi.json` do not exist,
+  not even for signed-in users.
+- **Sign-in attempts in the action log:** Every minute, one summary entry
+  `anmeldeversuche` in `KC_PROTOKOLL` counts failed administrator and account
+  sign-ins, new lockouts and rejected requests (429). Administrator sign-ins
+  are recorded as `admin_angemeldet`. Neither includes the address or login.
+- **Access log** (security trail): uvicorn writes the time (UTC), sender
+  address, method, path and status to `KC_ZUGRIFFSPROTOKOLL` instead of the
+  journal. The default is `zugriffe.log` next to `KC_PROTOKOLL` (mode 0600).
+  The file is rotated daily at midnight UTC and kept for 14 days. Rotation and
+  each start delete older files. The global journal retention is unchanged;
+  access lines from before the switch remain in the journal until its
+  retention removes them.
+- **Clean-up run:** At start-up and then daily, the server enforces all
+  retention periods without any action by the administrator
+  (`klimacheck_web/loeschlauf.py`, `KC_LOESCHLAUF=1` from `web/starten.sh`):
+  entries with a login in the action log 90 days after the account's last
+  sign-in, visit history 90 days, access log 14 days. Each run writes one
+  `loeschlauf` entry to `KC_PROTOKOLL` with counts only. A failure appears in
+  the journal and in the administration overview (account management, visits).
 
-For the one-time switch, run the command below and restart the web server
-afterwards. This ends all sessions.
+For the one-time switch to a hash and key, run the command below and restart
+the web server afterwards. This ends all sessions.
 
 ```bash
 python3 scripts/geheimnisse.py adminpasswort --schreiben    # asks for a new password and creates its hash and a session key
@@ -107,6 +131,40 @@ python3 scripts/geheimnisse.py adminpasswort --schreiben    # asks for a new pas
 When rewriting the environment file, `install/04_klimacheck.sh` keeps the
 `KC_HOST`, `KC_PORT`, `KC_ADMIN_PASSWORT(_HASH)` and
 `KC_SITZUNG_SCHLUESSEL` lines. It creates a session key if one is missing.
+
+### Administration behind Cloudflare Access
+
+Optionally, the administration area can also be locked in front of the
+application. Only people who authenticate with Cloudflare Access can then reach
+`/admin` and `/api/admin/*`. The administrator password remains a second step.
+Since 13 December 2026 the watchdog checks the public route through
+`/api/sprache/de`, so it needs no exception. The local check through
+`127.0.0.1` does not pass through Cloudflare.
+
+1. First install the new watchdog (`install/watchdog_einrichten.py`, see
+   [Setup after approval](#setup-after-approval)). The old one still checks
+   `/api/admin/session` publicly and would treat the tunnel as failing once the
+   rule is active.
+2. In the Cloudflare dashboard under Zero Trust, Access, Applications, create a
+   “Self-hosted” application for the domain `palm.spatialmodeling.org` with the
+   two paths `admin` and `api/admin/*`. Use one application for both paths, so
+   that the administration page can also make its API calls after sign-in.
+3. Add a policy with the action “Allow” and the administrators’ email addresses
+   as the condition. A one-time PIN by email is sufficient as the sign-in method.
+4. Check in a private browser window and with:
+
+   ```bash
+   curl -s -o /dev/null -w '%{http_code}\n' https://palm.spatialmodeling.org/api/admin/session   # 302 or 403: Access is active
+   curl -s -o /dev/null -w '%{http_code}\n' https://palm.spatialmodeling.org/api/sprache/de      # 200: application and watchdog path open
+   ```
+
+   The user interface and `/anmelden` remain reachable without Access. Then
+   confirm that the watchdog journal
+   (`journalctl -u klimacheck-tunnel-watchdog.service`) shows no 401/403 finding
+   for a few minutes.
+
+To revert, delete the Access application in the dashboard. Nothing changes in
+KlimaCheck.
 
 ## External access: options (open, lower priority, as of 15 November 2026)
 
@@ -244,7 +302,7 @@ limit, including its resolver process.
 | --- | --- |
 | Local API responds correctly | Web process reachable. High load alone does not trigger a restart |
 | Local API repeatedly unresponsive, no unusual load | Restart only the `klimacheck-web` user service |
-| Public API responds correctly | Public route reachable even if some tunnel metrics are missing |
+| Public API responds correctly (`/api/sprache/de`, start of the language catalogue) | Public route reachable even if some tunnel metrics are missing |
 | Public API fails, local API and independent internet check work | Apply the limited tunnel restart policy after consecutive errors |
 | Internet check and public route fail | Log a network or DNS failure and avoid restart loops |
 | Redirect, 401/403/404/429 | Log an access or configuration problem. A restart cannot change a security rule |

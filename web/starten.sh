@@ -87,18 +87,20 @@ p.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8
 print("Impressum:", p, d)
 PYEOF
 fi
-# Sitzungen: eigener Schlüssel statt Adminpasswort (scripts/geheimnisse.py, docs/web/de/netzbetrieb.md)
-if [ -n "${KC_SITZUNG_SCHLUESSEL:-}" ]; then
-  [ ${#KC_SITZUNG_SCHLUESSEL} -ge 32 ] || { echo "KC_SITZUNG_SCHLUESSEL zu kurz: python3 scripts/geheimnisse.py sitzungsschluessel --schreiben" >&2; exit 2; }
-  export KC_SITZUNG_SCHLUESSEL
-elif [ -n "${KC_ADMIN_PASSWORT_HASH:-}" ]; then
-  echo "KC_ADMIN_PASSWORT_HASH ohne KC_SITZUNG_SCHLUESSEL: python3 scripts/geheimnisse.py sitzungsschluessel --schreiben" >&2; exit 2
-else
-  echo "Hinweis: Sitzungen werden noch mit dem Adminpasswort signiert; besser: python3 scripts/geheimnisse.py adminpasswort --schreiben" >&2
-fi
+# Härtung 13.12.2026: Adminpasswort nur als Hash, Sitzungen nur mit eigenem Schlüssel (scripts/geheimnisse.py,
+# docs/web/de/netzbetrieb.md). Fehlt einer oder ist ungültig, bricht der Start ab (DE/EN, ohne Werte); kein Rückfall
+# auf ein Klartext-Adminpasswort.
+if [ -n "${KC_ADMIN_PASSWORT_HASH:-}" ]; then export KC_ADMIN_PASSWORT_HASH; fi
+if [ -n "${KC_SITZUNG_SCHLUESSEL:-}" ]; then export KC_SITZUNG_SCHLUESSEL; fi
+"$PY" -B -c 'import sys; from klimacheck_web import profile; sys.exit(profile.geheimnispruefung())' || exit 2
+# Zugriffsprotokoll als Sicherheitsspur: eigene Datei, 14 Tage, nicht im Journal (klimacheck_web/zugriffsprotokoll.py)
+export KC_ZUGRIFFSPROTOKOLL=${KC_ZUGRIFFSPROTOKOLL:-$(dirname "$KC_PROTOKOLL")/zugriffe.log}
 echo "KlimaCheck: http://127.0.0.1:$PORT (dieser Rechner; andere Rechner über HTTPS-Tunnel oder Proxy)" >&2
 # Bei einem harten Absturz (z. B. in einer C-Bibliothek) den Python-Stack ausgeben statt still zu enden
 export PYTHONFAULTHANDLER=1
 # Abarbeiter der Warteschlange im Serverprozess (docs/laufverwaltung.md); KC_ABARBEITER=0 schaltet ihn ab
 export KC_ABARBEITER=${KC_ABARBEITER:-1}
+# Löschlauf beim Start und danach täglich: Fristen von Aktionsprotokoll, Besuchsverlauf, Zugriffsprotokoll
+# (klimacheck_web/loeschlauf.py, Datenschutzhinweise); immer an, ohne Zutun des Admins.
+export KC_LOESCHLAUF=1
 exec "$PY" -m uvicorn klimacheck_web.server:app --app-dir . --host "$HOST" --port "$PORT"

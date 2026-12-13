@@ -98,6 +98,10 @@ class Bereinigen(unittest.TestCase):
         self.assertEqual(self.datei.read_text(), INHALT)
 
 
+GEHEIMZEILEN = ("export KC_ADMIN_PASSWORT_HASH='scrypt$16384$8$1$c2FsenNhbHpzYWx6c2Fseg==$"
+                "aGFzaGhhc2hoYXNoaGFzaGhhc2hoYXNoaGFzaGhhc2g='\nexport KC_SITZUNG_SCHLUESSEL='" + "k" * 40 + "'\n")
+
+
 class Bereitschaft(unittest.TestCase):
     """scripts/umgebung_bereitschaft.py: nur lesend, je Punkt „ok“/„nicht ok“, nie Werte (Betriebsumstellung)."""
     SKRIPT = REPO / "scripts/umgebung_bereitschaft.py"
@@ -127,14 +131,38 @@ class Bereitschaft(unittest.TestCase):
                        "export KC_HOST=0.0.0.0\nexport KC_HOST=\"127.0.0.1\"\n",
                        "export KC_HOST=\n"):                                  # leer: starten.sh nimmt 127.0.0.1
             with self.subTest(inhalt=inhalt):
-                r = self.pruefen(inhalt)
+                r = self.pruefen(inhalt + GEHEIMZEILEN)
                 self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-                self.assertEqual(self.zeilen(r), {"KC_PUBLIC_MODE": "ok", "KC_ZUGANG": "ok", "KC_HOST": "ok"})
+                self.assertEqual(self.zeilen(r), {"KC_PUBLIC_MODE": "ok", "KC_ZUGANG": "ok", "KC_HOST": "ok",
+                                                  "KC_ADMIN_PASSWORT_HASH": "ok", "KC_SITZUNG_SCHLUESSEL": "ok"})
+
+    def test_hash_und_sitzungsschluessel_ohne_werte(self):
+        """Härtung 13.12.2026: ohne beide startet der Dienst nicht; nur „ok“/„nicht ok“, nie Werte."""
+        h = "scrypt$16384$8$1$c2FsenNhbHpzYWx6c2Fseg==$aGFzaGhhc2hoYXNoaGFzaGhhc2hoYXNoaGFzaGhhc2g="
+        k = "geheim" + "k" * 40
+        faelle = (
+            ("", "nicht ok", "nicht ok"),
+            (f"export KC_ADMIN_PASSWORT_HASH='{h}'\nexport KC_SITZUNG_SCHLUESSEL='{k}'\n", "ok", "ok"),
+            (f"KC_ADMIN_PASSWORT_HASH='{h}'   # Kommentar\nKC_SITZUNG_SCHLUESSEL={k}\n", "ok", "ok"),
+            (f"export KC_ADMIN_PASSWORT_HASH={h}\nexport KC_SITZUNG_SCHLUESSEL='geheimkurz'\n", "nicht ok", "nicht ok"),
+            (f"export KC_ADMIN_PASSWORT_HASH=\"{h}\"\nexport KC_SITZUNG_SCHLUESSEL=\"$GEHEIM\"\n", "nicht ok", "nicht ok"),
+            ("export KC_ADMIN_PASSWORT='geheim_klartext'\nexport KC_ADMIN_PASSWORT_HASH='geheimkeinhash'\n"
+             f"export KC_SITZUNG_SCHLUESSEL='{k}'\nexport KC_SITZUNG_SCHLUESSEL=\n", "nicht ok", "nicht ok"),
+        )
+        for inhalt, hash_ok, schluessel_ok in faelle:
+            with self.subTest(inhalt=inhalt[:40]):
+                r = self.pruefen("export KC_HOST=127.0.0.1\n" + inhalt)
+                z = self.zeilen(r)
+                self.assertEqual((z["KC_ADMIN_PASSWORT_HASH"], z["KC_SITZUNG_SCHLUESSEL"]), (hash_ok, schluessel_ok))
+                self.assertEqual(r.returncode, 0 if hash_ok == schluessel_ok == "ok" else 1)
+                self.assertNotIn("geheim", r.stdout + r.stderr)
+                self.assertNotIn("scrypt", r.stdout + r.stderr)
 
     def test_befunde_ohne_werte(self):
         r = self.pruefen("export KC_PUBLIC_MODE=geheim_eins\n  KC_ZUGANG=geheim_zwei\nexport KC_HOST=geheim_drei\n")
         self.assertEqual(r.returncode, 1)
-        self.assertEqual(self.zeilen(r), {"KC_PUBLIC_MODE": "nicht ok", "KC_ZUGANG": "nicht ok", "KC_HOST": "nicht ok"})
+        self.assertEqual(self.zeilen(r), {"KC_PUBLIC_MODE": "nicht ok", "KC_ZUGANG": "nicht ok", "KC_HOST": "nicht ok",
+                                          "KC_ADMIN_PASSWORT_HASH": "nicht ok", "KC_SITZUNG_SCHLUESSEL": "nicht ok"})
         self.assertNotIn("geheim", r.stdout + r.stderr)
         self.assertNotRegex(r.stdout, r"\d+:|Zeile")                              # auch keine Zeilennummern
 
@@ -151,7 +179,7 @@ class Bereitschaft(unittest.TestCase):
             r = self.pruefen(None, datei=Path(tmp) / "fehlt.sh")
             self.assertEqual(r.returncode, 2)
             echt = Path(tmp) / "echt.sh"
-            echt.write_text("export KC_HOST=127.0.0.1\n")
+            echt.write_text("export KC_HOST=127.0.0.1\n" + GEHEIMZEILEN)
             link = Path(tmp) / "link.sh"
             link.symlink_to(echt)
             self.assertEqual(self.pruefen(None, datei=link).returncode, 2)

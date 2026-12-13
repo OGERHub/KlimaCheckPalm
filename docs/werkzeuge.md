@@ -60,6 +60,9 @@ und `basis` über `site/projekt.sh` ([Ablage](ablage.md)).
 | `site/gemeinsam/scripts/koeln_baumkataster.py` | Amtlichen Kölner WFS abrufen und Baumpunkte mit Herkunft in die Kartierung übernehmen (Modul) | – | [OpenData-Abruf](opendata-abruf.md) |
 | `web/klimacheck_web/opendata.py` | OpenData-Abruf und Paketbau im Web steuern, Herkunft und Quellobjekte für die Karte bereitstellen (Modul) | – | [OpenData-Abruf](opendata-abruf.md) |
 | `web/klimacheck_web/vektorvorlagen.py` | GeoPackage-Vorlagen prüfen und archivieren sowie ihre Vektorebenen auf den Auswertekern zuschneiden (Modul) | – | [GeoPackage im Kartenfenster](opendata-abruf.md#geopackage-im-kartenfenster) |
+| `web/klimacheck_web/anmeldestatistik.py` | Anmeldeversuche je Minute zählen und als Sammeleintrag ohne Adresse und Login ins Aktionsprotokoll schreiben (Modul) | – | [Netzbetrieb](web/de/netzbetrieb.md#schutz-hinter-dem-tunnel-21112026) |
+| `web/klimacheck_web/zugriffsprotokoll.py` | Zugriffsprotokoll des Webservers in eigene Datei umleiten, täglich wechseln und nach 14 Tagen löschen (Modul) | – | [Netzbetrieb](web/de/netzbetrieb.md#schutz-hinter-dem-tunnel-21112026) |
+| `web/klimacheck_web/loeschlauf.py` | Speicherfristen beim Start und täglich durchsetzen: Aktionsprotokoll, Besuchsverlauf, Zugriffsprotokoll; Eintrag nur mit Anzahlen (Modul) | – | [Netzbetrieb](web/de/netzbetrieb.md#schutz-hinter-dem-tunnel-21112026) |
 | `site/gemeinsam/scripts/standort_mitte.py` | Mitte und Fenster in `standort.json` schreiben (Modul der Adapter) | – | ebd. |
 | `site/gemeinsam/scripts/hof_eintragen.py` | Hofgrenze (GeoJSON) in die Ebene `campus_edit` | `site/standort.sh <ordner> hof` | ebd. |
 | `site/gemeinsam/scripts/standortpaket_exportieren.py` | Kartierung → Standortpaket für Web und PALM | `site/standort.sh <ordner> export` (= `--ziel $KC_PAKETE/<name> --kern-ebene campus_edit --rand 100`) | ebd., [spec/standortpaket.md](../spec/standortpaket.md) |

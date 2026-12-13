@@ -114,6 +114,54 @@ Anmeldung aus (`web/klimacheck_web/server.py:476`, Liste der offenen Pfade); ein
 Code-Prüfungen künftig über die Datei im Worktree (`grep -c … ~/dev/klimacheck-main/web/klimacheck_web/static/…`) oder
 über einen Pfad ohne Anmeldepflicht.
 
+## Härtung Zugang und Protokoll (13.12.2026, Arbeitsstand)
+
+Umgesetzt, nicht committet (Projektleiter 13.12., [DECISIONS](DECISIONS.md)):
+- `/kartenwerte.js` nicht mehr ohne Anmeldung; FastAPI-Dokumentation (`/docs`, `/redoc`, `/openapi.json`) aus;
+  `/api/admin/session` ohne `eingerichtet`. Tests: `web/tests/test_haertung.py`.
+- Adminpasswort nur als Hash (`KC_ADMIN_PASSWORT_HASH`), Sitzungen nur mit `KC_SITZUNG_SCHLUESSEL` (≥ 32 Zeichen);
+  kein Rückfall auf ein Klartextpasswort. Fehlt einer oder ist ungültig, bricht `web/starten.sh` ab (DE/EN, nur
+  der Name). `scripts/umgebung_bereitschaft.py` meldet beide als ok/nicht ok, ohne Werte. Eine Neuinstallation
+  startet erst nach `scripts/geheimnisse.py adminpasswort --schreiben` (Installer-Werkzeug „adminpasswort“).
+- Watchdog prüft öffentlich `/api/sprache/de` (Anfang des Katalogs, gzip, höchstens 4 KiB gelesen) statt
+  `/api/admin/session`; lokal bleibt `/api/admin/session`. Vorbereitung einer Cloudflare-Access-Regel vor `/admin`
+  und `/api/admin/*`, die der Projektleiter selbst einrichtet ([Anleitung](docs/web/de/netzbetrieb.md#adminbereich-hinter-cloudflare-access)).
+  Wirksam erst nach Neuinstallation des Watchdogs (`install/watchdog_einrichten.py`).
+- Zugriffsprotokoll als Sicherheitsspur in eigener Datei `KC_ZUGRIFFSPROTOKOLL` (Vorgabe `zugriffe.log` neben
+  `KC_PROTOKOLL`), tägliche Rotation, 14 Tage, nicht mehr im Journal; in den Datenschutzhinweisen DE/EN mit Zweck
+  und Frist (neue Prüfsumme, also erneute Kenntnisnahme). Admin-Anmeldungen (`admin_angemeldet`) und je Minute ein
+  Sammeleintrag `anmeldeversuche` (Fehlversuche, Sperren, 429) in `KC_PROTOKOLL`, ohne Adresse und Login.
+
+Datenschutzhinweise DE/EN überarbeitet (Projektleiter 13.12., vor der Betriebsumstellung, Freigabe des DE-Texts
+ausstehend): Zweck mit Beteiligungsprojekten; keine Verweise auf den Prüfvermerk mehr; Datenkategorien mit
+Speicherdauer, Cookies mit Name, Zweck und Dauer, Empfänger Cloudflare; keine internen Felder.
+- **Löschlauf** (`klimacheck_web/loeschlauf.py`, Tests `web/tests/test_loeschlauf.py` mit künstlich gealterten
+  Einträgen): beim Start und täglich, nur im Betrieb (`KC_LOESCHLAUF=1` aus `web/starten.sh`). Einträge mit Login im
+  Aktionsprotokoll (Anmeldungen, Kenntnisnahmen, Meldungen mit Login) 90 Tage nach der letzten Anmeldung des
+  Zugangs; Besuchsverlauf 90 Tage auch ohne Aufruf; Zugriffsprotokoll 14 Tage. Eintrag `loeschlauf` nur mit
+  Anzahlen; Fehler im Journal und in der Admin-Übersicht (`/api/admin/praesenz`, `msg.cleanup.failed`). Das
+  Aktionsprotokoll wird unter Dateisperre ausgetauscht; `Speicher.protokolliere` sperrt ebenso und öffnet neu,
+  wenn die Datei ausgetauscht wurde. Anmeldungen und Kenntnisnahmen tragen Zugangskennung und Login, Admin-Änderungen
+  am Expertenrecht nur noch die Kennung.
+- **`kc_sprache`** nur nach aktivem Umstellen (`sprache.js`, `merken`); sonst Browsersprache, im Browser auf jeder
+  Seite und im Server über `Accept-Language` (`server._browsersprache`). Bisher passiv gesetzte Cookies laufen nach
+  höchstens einem Jahr ab.
+- **Prüfvermerk intern:** `docs/intern/datenschutz-pruefvermerk.md` (verschoben), nachgeführt. Ausschlussliste
+  `docs/veroeffentlichung-ausschluss.txt`; `scripts/pruefe_dokumentation.py` meldet Verweise aus veröffentlichten
+  Dateien auf Ausgeschlossenes (Test `core/tests/test_veroeffentlichung.py`).
+- Vormerkungen im [Auftrag](docs/auftrag-nutzerverwaltung.md#schritt-5a-anonymisiertes-archiv-projektleiter-13122026):
+  Lebenszyklus der Zugänge mit Benachrichtigung und Pflicht-Admin-Adresse, Mailversand (hal2 hat keinen),
+  Cloudflare Access in den Hinweisen erst nach Einrichtung, getrennte Admin-Konten als späteres Thema.
+
+Befund Journal hal2 (lesend 13.12.2026): `/etc/systemd/journald.conf.d/size.conf` setzt `SystemMaxUse=25M` und
+`SystemMaxFileSize=2M`, eine Zeitgrenze (`MaxRetentionSec`) gibt es nicht; die Frist ergibt sich aus der Größe,
+ältester Eintrag heute 09:35. `ForwardToSyslog=yes` greift nicht: rsyslog ist inaktiv, `/var/log/syslog` gibt es
+nicht. Zugriffszeilen vor der Umstellung liegen also nur im Journal und fallen derzeit binnen eines Tages heraus.
+
+Befund (Projektleiter, 13.12.2026): Die Prüfung im Journal des Betriebs ergab heute 4925 Anfragen, davon 1273 von
+127.0.0.1. Über den Tunnel kommen echte Absenderadressen an, die Bremse zählt je Besucher. Kein Handlungsbedarf bei
+der Zählung.
+
 ## Nutzerverwaltung Schritt C: Modell 1 und Selbstregistrierung entfallen (13.12.2026, Arbeitsstand)
 
 Umgesetzt, nicht committet (Entscheidungen Projektleiter 13.12., [DECISIONS](DECISIONS.md)):
@@ -156,6 +204,31 @@ Freigabe). Ein Tag `v0.1.0` fehlt hier (vorhanden: `v0.8-frozen`, `v0.9.*`, `v1.
 Nummern); das GitHub-Release `v0.1.0` liegt im öffentlichen Repository `OGERHub/KlimaCheckPalm`, `origin` dieses
 Repositorys ist das Entwicklungsrepository. PALM 25.10.1 = `install/lib.sh` (`PALM_COMMIT d0c15822…`), passt.
 
+**Befund in `klimacheck-public` (lesend, Freigabe Projektleiter 13.12.; nichts geschrieben):** Auch dort gibt es
+kein Bauskript. Das Archiv entstand am 04.12.2026 in einer Agentensitzung aus Einmalbefehlen in `/tmp`
+(Sitzungsprotokoll `codex-session-01a23db8-…md` im Wurzelordner von `klimacheck-public`, um Zeile 44065); die
+Arbeitsordner (`/tmp/klimacheck-r7-*`, `/tmp/klimacheck-pages-*`) und das dort erzeugte `github-release.sh` sind
+nicht erhalten. Der Ablauf war:
+- **Veröffentlichungskopie:** `klimacheck-public` (ohne Remote, `main` `d6917b5` plus uncommittete Bereinigung) ist
+  das interne Arbeitsrepository. Für `OGERHub/KlimaCheckPalm` wurde ein geprüfter Dateibaum mit **neuer Git-Wurzel**
+  in einem temporären Klon angelegt (interne Verläufe und Archivzweige werden nicht veröffentlicht; DECISIONS dort
+  „Finalisierung von 0.1.0“), der Commit `020dd78` (datierte Methodenberichte) nach `main` gepusht, darauf Tag
+  `v0.1.0` und GitHub-Release mit `Release-Notiz.md` und den beiden Dateien als Assets (zuvor mit simulierter
+  `gh`-CLI geprüft: Tag-Zuordnung, Upload, Download-Vergleich).
+- **Archiv:** Aufbau in einem Stage-Ordner, im ZIP unter dem Präfix `KlimaCheck-0.1.0/`, 33 Dateien, 31 MiB:
+  `Software/KlimaCheck-0.1.0-Quellcode.tar.gz` (`git archive --format=tar.gz --prefix=KlimaCheck-0.1.0/` des
+  veröffentlichten Commits; der Commit steht im tar-Kopf und wurde geprüft), `Methodenberichte/` (beide PDFs und
+  `PDF-Quellen.json`, Prüfsummen gegen das Manifest), `Beispiele/` (vorberechnetes Steinmühle-Lernpaar, synthetischer
+  Testhof), `Belege/` (ausgewählte Prüfbelege), `Online-Demo/`, `README.md` (Archivbeschreibung mit Commit) und
+  `SHA256SUMS` über alle Dateien. Danach ZIP-Prüfung (`testzip`, jede Prüfsumme aus `SHA256SUMS` gegen den
+  ZIP-Inhalt, keine Entwurfs-PDFs) und `KlimaCheck-0.1.0-Zenodo.zip.sha256` im Format von `sha256sum`.
+- **Bausteine, die es als Skript gibt:** `docs/methodenbericht/scripts/berichte_bauen.py` (PDFs),
+  `docs/methodenbericht/scripts/lernpaar_packen.py` (portables Lernpaar) — beide auch hier; `scripts/demo_daten.py`
+  (Online-Demo) nur in `klimacheck-public`. Die Methodenberichte liegen hier noch als Entwurfs-PDFs vor.
+- Folgerung für 0.2.0: Den Archivbau diesmal als versioniertes Skript anlegen (Stage, `SHA256SUMS`, ZIP, `.sha256`,
+  Prüfungen wie oben), damit er wiederholbar ist; Entscheidung des Projektleiters, ob Beispiele, Belege und
+  Online-Demo wieder hineingehören und ob die Methodenberichte für 0.2.0 neu gebaut und datiert werden.
+
 **`CITATION.cff` (vorhanden):** passt zu Titel, Version 0.1.0, Versions-DOI, Reihenfolge und ORCID der beiden Autoren,
 AGPL-3.0-or-later und `repository-code` `OGERHub/KlimaCheckPalm`. Es fehlen gegenüber dem Zenodo-Eintrag: CC BY 4.0
 (nur eine Lizenz eingetragen; CFF erlaubt eine Liste), die Konzept-DOI (unter `identifiers`), `date-released` und der
@@ -165,18 +238,47 @@ Bezug auf PALM 25.10.1 (`references`). Für 0.2.0 sind `version`, `doi` und `dat
 1. Inhalt festlegen: Stand von `main` nach Abschluss der Nutzerverwaltung, volle Suite grün,
    `scripts/pruefe_dokumentation.py` ohne Befund; `CHANGELOG.md` Abschnitt 0.2.0 von „in Entwicklung“ auf
    „veröffentlicht“ mit Datum; `version.py` steht schon auf 0.2.0.
-2. `CITATION.cff` nachführen: `version: "0.2.0"`, `date-released`, `license` als Liste (AGPL-3.0-or-later,
+2. `CITATION.cff` im Release-Schritt nachführen (Projektleiter 13.12.: nicht vorher): `version: "0.2.0"`, `date-released`, `license` als Liste (AGPL-3.0-or-later,
    CC-BY-4.0), `identifiers` mit Konzept-DOI `10.5281/zenodo.24750414`, `references` auf PALM 25.10.1. Die neue
    Versions-DOI erst eintragen, wenn Zenodo sie reserviert hat (Schritt 5), dann in `CITATION.cff`, `README.md` und
    CHANGELOG.
-3. Veröffentlichungskopie: Abgleich wie für 0.1.0 ([Abgleich](docs/abgleich-public-main.md)) in die öffentliche
-   Fassung übernehmen; offen ist, ob das wieder über `klimacheck-public` geht und welches Werkzeug das Archiv baut
-   (Frage an den Projektleiter, siehe Befund).
-4. Tag `v0.2.0` auf dem veröffentlichten Commit im öffentlichen Repository, GitHub-Release `v0.2.0`.
+3. Veröffentlichungskopie: geprüften Dateibaum für `OGERHub/KlimaCheckPalm` zusammenstellen (ohne interne
+   Unterlagen, Sitzungsprotokolle, Archivzweige; Prüfung auf Rechnerpfade und Zugangsdaten wie für 0.1.0). **Nicht
+   hinein** gehört alles aus `docs/veroeffentlichung-ausschluss.txt` (derzeit `docs/intern/` mit dem
+   Datenschutz-Prüfvermerk); `scripts/pruefe_dokumentation.py` muss ohne Befund sein, dann verweist keine
+   veröffentlichte Datei dorthin. Der Prüfvermerk liegt heute noch veröffentlicht unter
+   `docs/web/de/datenschutz-pruefvermerk.md` in `main` von `OGERHub/KlimaCheckPalm` (`020dd78`, verlinkt aus
+   `docs/web/README.md`), im 0.1.0-Archiv auf Zenodo (unveränderlich) und in `klimacheck-public` (versioniert,
+   verlinkt aus `docs/web/README.md`; zusätzlich erwähnt im unversionierten `report.md`). Im Commit für 0.2.0
+   entfernen; er bleibt im Verlauf von `020dd78` sichtbar:
+
+   ```bash
+   git clone https://github.com/OGERHub/KlimaCheckPalm.git ~/dev/KlimaCheckPalm-0.2.0
+   cd ~/dev/KlimaCheckPalm-0.2.0
+   git rm docs/web/de/datenschutz-pruefvermerk.md
+   sed -i '/de\/datenschutz-pruefvermerk\.md/d' docs/web/README.md
+   git add docs/web/README.md
+   grep -rn "datenschutz-pruefvermerk" --exclude-dir=.git .     # erwartet: keine Ausgabe
+   ```
+
+   Danach den übrigen 0.2.0-Stand darüberlegen und zusammen committen (Schritt 3/4). In `klimacheck-public`:
+
+   ```bash
+   cd ~/dev/klimacheck-public
+   git rm docs/web/de/datenschutz-pruefvermerk.md
+   sed -i '/de\/datenschutz-pruefvermerk\.md/d' docs/web/README.md
+   git add docs/web/README.md
+   ``` Anders als
+   0.1.0 (neue Wurzel) setzt 0.2.0 auf dem veröffentlichten Verlauf auf: ein neuer Commit auf `main` des öffentlichen
+   Repositorys über `020dd78`, nicht ein zweiter Neuanfang. Ob dafür wieder `klimacheck-public` als Zwischenstand
+   dient, entscheidet der Projektleiter.
+4. Tag `v0.2.0` auf diesem Commit im öffentlichen Repository, GitHub-Release `v0.2.0` mit Release-Notiz und den beiden
+   Archivdateien als Assets (wie 0.1.0).
 5. Zenodo: im 0.1.0-Eintrag **New version** wählen (gleiche Konzept-DOI), dort **Reserve DOI** für die neue
-   Versions-DOI; Archiv `KlimaCheck-0.2.0-Zenodo.zip` aus dem Tag bauen (z. B. `git archive --format=zip
-   --prefix=KlimaCheck-0.2.0/ -o KlimaCheck-0.2.0-Zenodo.zip v0.2.0`, wenn kein anderes Werkzeug festgelegt wird) und
-   `sha256sum KlimaCheck-0.2.0-Zenodo.zip > KlimaCheck-0.2.0-Zenodo.zip.sha256`. Die alten Dateien aus der neuen
+   Versions-DOI; Archiv `KlimaCheck-0.2.0-Zenodo.zip` im Aufbau von 0.1.0 bauen (Quellcode per `git archive` des
+   Tags als `Software/KlimaCheck-0.2.0-Quellcode.tar.gz`, Methodenberichte, gegebenenfalls Beispiele, Belege, Demo,
+   `README.md`, `SHA256SUMS`; Präfix `KlimaCheck-0.2.0/`) und `sha256sum KlimaCheck-0.2.0-Zenodo.zip >
+   KlimaCheck-0.2.0-Zenodo.zip.sha256`. Die alten Dateien aus der neuen
    Version entfernen, die beiden neuen hochladen.
 6. Zu ändernde Felder: Version `0.2.0`; Publication date; Bezug „identisch mit“ auf das GitHub-Release `v0.2.0`
    (statt `v0.1.0`); Beschreibung/Notes mit den Änderungen aus CHANGELOG 0.2.0 (Nutzerverwaltung: nur Zugänge mit

@@ -49,6 +49,7 @@ class Startpruefung(unittest.TestCase):
         env.update(KC_UMGEBUNG=str(umgebung), KC_VENV=str(self.r), KC_IMPRESSUM=str(self.r / "impressum.json"),
                    KC_DATEN=str(self.r / "daten"), KC_ABARBEITER="0", HOME=str(self.r),
                    KC_BENUTZER=str(self.datei), PYTHONPATH=f"{REPO / 'core'}:{REPO / 'web'}")
+        env.update(hilfe.STARTGEHEIMNISSE)                                   # Härtung: Start nur mit beiden
         env.update(extra)
         p = subprocess.run(["bash", str(REPO / "web/starten.sh")], env=env, capture_output=True, text=True, timeout=60)
         return p.returncode, p.stdout, p.stderr

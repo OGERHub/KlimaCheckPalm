@@ -129,7 +129,7 @@ body:has(#editor:not([hidden]) #admin-panel-lernpfade:not([hidden])) > #meldung{
 <header><h1>KlimaCheck · Admin</h1><span id="sprachwahl" data-sprachwahl-ohne-neuladen></span><a href="/" data-i18n="ui.login.main">Zur Oberfläche</a><a href="/hilfe/admin" target="_blank" rel="noopener" data-i18n="ui.header.help">Hilfe</a><a id="admin-kurslink" href="/unterricht" hidden data-i18n="ui.course.title">Unterricht vorbereiten</a><button id="abmelden" hidden data-i18n="ui.login.sign_out">Abmelden</button></header>
 <section id="anmeldung"><h2 data-i18n="ui.login.admin">Admin-Anmeldung</h2>
 <form id="login"><label><span data-i18n="ui.login.password">Passwort</span> <input id="passwort" type="password" autocomplete="current-password" required></label>
-<button class="haupt" data-i18n="ui.login.submit">Anmelden</button></form><p id="einrichtung" class="hinweis"></p></section>
+<button class="haupt" data-i18n="ui.login.submit">Anmelden</button></form></section>
 <div id="editor" hidden>
  <nav class="admin-tabs" role="tablist" aria-label="Adminbereiche" data-i18n-aria-label="ui.admin.sections">
   <button id="admin-tab-simulationen" type="button" role="tab" aria-controls="admin-panel-simulationen" aria-selected="true" tabindex="0" data-admin-tab="simulationen" data-i18n="ui.admin.runs">Simulationen</button>
@@ -530,7 +530,7 @@ $('jsonzeigen').onclick=()=>sicher(()=>{einsammeln();$('json').value=JSON.string
 $('jsonuebernehmen').onclick=()=>sicher(()=>{const d=JSON.parse($('json').value);if(d.version!==1||'aktiv' in d||!Object.keys(d.profile??{}).length)throw Error(adminText('json_validate','version und profile prüfen (ohne aktiv)'));D=d;zeigen(aktuell);lernpfadBibliothek();melden(adminText('json_applied','JSON übernommen, noch nicht gespeichert.'))});
 $('download').onclick=()=>sicher(()=>{einsammeln();const url=URL.createObjectURL(new Blob([JSON.stringify(D,null,2)+'\n'],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='unterrichtsprofile.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
 $('upload').onchange=()=>sicher(async()=>{const f=$('upload').files[0];if(f)$('json').value=await f.text();melden(adminText('json_loaded','JSON geladen. Zum Bearbeiten ins Formular übernehmen.'))});
-sicher(async()=>{await globalThis.KCSprache?.bereitstellen().catch(()=>null);const s=await api('/api/admin/session');if(s.admin)await laden();else{melden(globalThis.KCSprache?.meldung({},'ui.login.admin_required','Admin-Anmeldung erforderlich.')||'Admin-Anmeldung erforderlich.');if(!s.eingerichtet)$('einrichtung').textContent=globalThis.KCSprache?.meldung({},'ui.login.admin_setup','Auf dem Server KC_ADMIN_PASSWORT setzen. Es gibt kein voreingestelltes Passwort.')||'Auf dem Server KC_ADMIN_PASSWORT setzen. Es gibt kein voreingestelltes Passwort.'}});
+sicher(async()=>{await globalThis.KCSprache?.bereitstellen().catch(()=>null);const s=await api('/api/admin/session');if(s.admin)await laden();else{melden(globalThis.KCSprache?.meldung({},'ui.login.admin_required','Admin-Anmeldung erforderlich.')||'Admin-Anmeldung erforderlich.')}});
 </script><script src="/zugaenge.js"></script><script src="/benutzer.js"></script><script src="/pipeline.js"></script><script src="/neuigkeiten.js"></script>
 <script id="admin-tabs-script">
 (()=>{'use strict';

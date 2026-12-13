@@ -91,28 +91,39 @@ def rechtmeldung(recht, detail):
                            permission=wertelisten.RECHTE[recht].removeprefix("permission."))
 
 
-def admin_passwort() -> str:
-    """Adminpasswort im Klartext (Übergang). Nur noch für die Prüfung ohne Hash und für die bestehenden
-    Bestandskennungen des Tokenmodells (benutzer.zugangs_id); Sitzungen nutzen sitzungsschluessel()."""
-    return os.environ.get("KC_ADMIN_PASSWORT", "")
-
-
 def admin_passwort_hash() -> str:
     return os.environ.get("KC_ADMIN_PASSWORT_HASH", "")
 
 
-def admin_eingerichtet() -> bool:
-    return bool(admin_passwort_hash() or admin_passwort())
-
-
 def sitzungsschluessel() -> str:
-    """Schlüssel für alle Sitzungen (Admin, Nutzer). Eigener Zufallswert KC_SITZUNG_SCHLUESSEL; ohne ihn
-    übergangsweise das Klartext-Adminpasswort wie bisher. Ein neuer Schlüssel beendet alle Sitzungen."""
+    """Schlüssel für alle Sitzungen (Admin, Nutzer): nur KC_SITZUNG_SCHLUESSEL (Härtung 13.12.2026: kein Rückfall
+    auf das Adminpasswort). Ein neuer Schlüssel beendet alle Sitzungen."""
     s = os.environ.get("KC_SITZUNG_SCHLUESSEL", "")
     if s and len(s) < 32:
         raise Laufzeitfehler("msg.access.session_key_too_short", "KC_SITZUNG_SCHLUESSEL: mindestens 32 Zeichen (scripts/geheimnisse.py sitzungsschluessel)",
                              env_var="KC_SITZUNG_SCHLUESSEL", min_length=32)
-    return s or admin_passwort()
+    return s
+
+
+def geheimnisbefund() -> list[str]:
+    """Für den Start: Namen der fehlenden oder ungültigen Geheimnisse, nie ihre Werte."""
+    from . import zugaenge
+    fehlt = []
+    if not zugaenge.hash_gueltig(admin_passwort_hash()):
+        fehlt.append("KC_ADMIN_PASSWORT_HASH")
+    if len(os.environ.get("KC_SITZUNG_SCHLUESSEL", "")) < 32:
+        fehlt.append("KC_SITZUNG_SCHLUESSEL")
+    return fehlt
+
+
+def geheimnispruefung(argv=None) -> int:
+    """Für web/starten.sh: 0, wenn Hash und Sitzungsschlüssel vorliegen; sonst Meldung DE und EN, 2."""
+    from . import sprachmodul
+    fehlt = geheimnisbefund()
+    for name in fehlt:
+        for sprache in ("de", "en"):
+            print(sprachmodul.text(f"cli.secrets.missing.{name}", {}, sprache), file=sys.stderr)
+    return 2 if fehlt else 0
 
 
 def admin_cookie() -> str:
@@ -140,13 +151,12 @@ def ist_admin(cookie: str | None) -> bool:
 
 
 def passwort_pruefen(eingabe: str) -> bool:
-    """Adminpasswort prüfen: gegen KC_ADMIN_PASSWORT_HASH (scrypt), sonst gegen den Klartext (Übergang)."""
+    """Adminpasswort prüfen, nur gegen KC_ADMIN_PASSWORT_HASH (scrypt); kein Klartext (Härtung 13.12.2026)."""
     h = admin_passwort_hash()
-    if h:
-        from . import zugaenge
-        return zugaenge.passwort_pruefen(eingabe or "", h)
-    geheim = admin_passwort()
-    return bool(geheim) and hmac.compare_digest((eingabe or "").encode(), geheim.encode())
+    if not h:
+        return False
+    from . import zugaenge
+    return zugaenge.passwort_pruefen(eingabe or "", h)
 
 
 def _objekt(wert, schluessel, ort):

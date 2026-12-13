@@ -1,15 +1,19 @@
 'use strict';
 // Anmeldesprache (sprache.js). Der Direktlink #token= (anmeldelink.js) entfiel mit Schritt C (13.12.2026).
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-async function sprachwahl(browsersprachen, gespeichert, aufAnmeldeseite=true){
+// kc_sprache (13.12.2026): Cookie und lokale Ablage nur, wenn jemand die Sprache aktiv umstellt; sonst gilt die
+// Browsersprache auf jeder Seite.
+async function sprachwahl(browsersprachen, gespeichert, aufAnmeldeseite=true, umstellen=null){
  const datei=__dirname+'/../klimacheck_web/static/sprache.js';
  const sprachen={de:'Deutsch',en:'English',fr:'Français','pt-BR':'Português (Brasil)'};
  const texte={de:'Anmelden',en:'Sign in',fr:'Se connecter','pt-BR':'Entrar'};
- const abrufe=[];
+ const abrufe=[],cookies=[],abgelegt=[];
  const c={
-  navigator:{languages:browsersprachen},localStorage:{getItem:()=>gespeichert,setItem:()=>{}},
+  navigator:{languages:browsersprachen},localStorage:{getItem:()=>gespeichert,setItem:(k,v)=>abgelegt.push([k,v])},
+  CustomEvent:class{constructor(n,o){this.type=n;this.detail=o?.detail}},
   document:{readyState:'loading',getElementById:()=>({hasAttribute:()=>aufAnmeldeseite}),
-   documentElement:{lang:''},addEventListener:()=>{}},
+   documentElement:{lang:''},addEventListener:()=>{},dispatchEvent:()=>{},
+   set cookie(v){cookies.push(v)},get cookie(){return ''}},
   fetch:async url=>{
    const code=url.split('/').pop();abrufe.push(code);
    if(!(code in sprachen))return {ok:false,status:404};
@@ -18,13 +22,24 @@ async function sprachwahl(browsersprachen, gespeichert, aufAnmeldeseite=true){
  };
  vm.createContext(c);vm.runInContext(fs.readFileSync(datei,'utf8'),c);
  await c.KCSprache.bereitstellen();
- return {lang:c.document.documentElement.lang,text:c.KCSprache.t('ui.login.submit'),abrufe};
+ const geladen={cookies:cookies.length,abgelegt:abgelegt.length};
+ if(umstellen)await c.KCSprache.setzen(umstellen);
+ const ergebnis={lang:c.document.documentElement.lang,text:c.KCSprache.t('ui.login.submit'),abrufe};
+ if(umstellen)return {...ergebnis,geladen,cookies,abgelegt};
+ assert.deepEqual(geladen,{cookies:0,abgelegt:0},'ohne Umstellen weder Cookie noch lokale Ablage');
+ return ergebnis;
 }
 (async()=>{
  assert.deepEqual(await sprachwahl(['pt-br','en-US'],null),{lang:'pt-BR',text:'Entrar',abrufe:['de','pt-BR']});
  assert.deepEqual(await sprachwahl(['it-IT','fr-CA','en-US'],null),{lang:'fr',text:'Se connecter',abrufe:['de','fr']});
  assert.deepEqual(await sprachwahl(['pt-br'],'en'),{lang:'en',text:'Sign in',abrufe:['en']});
- assert.deepEqual(await sprachwahl(['fr'],null,false),{lang:'de',text:'Anmelden',abrufe:['de']});
+ // Browsersprache gilt jetzt auf jeder Seite, nicht nur auf der Anmeldeseite
+ assert.deepEqual(await sprachwahl(['fr'],null,false),{lang:'fr',text:'Se connecter',abrufe:['de','fr']});
+ // Aktives Umstellen setzt Cookie (1 Jahr) und lokale Ablage, vorher nichts
+ const um=await sprachwahl(['de-DE'],null,false,'en');
+ assert.equal(um.lang,'en');assert.deepEqual(um.geladen,{cookies:0,abgelegt:0});
+ assert.deepEqual(um.cookies,['kc_sprache=en;path=/;SameSite=Lax;max-age=31536000']);
+ assert.deepEqual(um.abgelegt,[['kc_sprache','en']]);
  assert.deepEqual(await sprachwahl(['it-IT'],null),{lang:'de',text:'Anmelden',abrufe:['de']});
  console.log('Anmeldesprache: zusätzliche Kataloge, Sprachvariante, Rückfall und gespeicherte Wahl geprüft.');
 })().catch(e=>{console.error(e);process.exitCode=1});

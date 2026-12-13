@@ -195,7 +195,8 @@ class Vergabe(unittest.TestCase):
     def test_admin_schaltet_experten_als_abweichung(self):
         aus = za.verwalten(self.d, "zugang_aendern", {"login": "aa", "rechte": {"palm_bearbeiten": True}}, self.profile)
         self.assertEqual(aus["daten"]["zugaenge"]["aa"]["abweichungen"], {"rechte": {"palm_bearbeiten": True}})
-        self.assertEqual(aus["palm_freigabe"], {"login": "aa", "palm_bearbeiten": True})
+        # Aktionsprotokoll: nur die nichtsprechende Zugangskennung, kein Login (Löschfristen 13.12.2026)
+        self.assertEqual(aus["palm_freigabe"], {"zugang_id": self.d["zugaenge"]["aa"]["id"], "palm_bearbeiten": True})
         aus = za.verwalten(aus["daten"], "zugang_aendern", {"login": "aa", "rechte": {"palm_bearbeiten": False}},
                            self.profile)
         self.assertEqual(aus["daten"]["zugaenge"]["aa"]["abweichungen"], {})

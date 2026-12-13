@@ -88,11 +88,27 @@ aus `X-Forwarded-For` (`proxy_headers`, `FORWARDED_ALLOW_IPS=127.0.0.1,::1`), di
   `Forwarded`, gilt sie nicht als Anfrage vom Rechner selbst (`zugang.lokal`), etwa für „Im Editor öffnen“.
 - **Absender für Sperren und Protokoll** ist bei Anfragen vom lokalen Tunnel die Adresse aus `Cf-Connecting-Ip`
   (`zugang.absender`); die Sperre nach fünf falschen Adminpasswörtern je Minute gilt damit je Browser.
-- **Eigener Sitzungsschlüssel** `KC_SITZUNG_SCHLUESSEL` signiert Admin- und Nutzersitzungen; das Adminpasswort als
-  Hash `KC_ADMIN_PASSWORT_HASH` statt im Klartext. Ohne Sitzungsschlüssel gilt übergangsweise das bisherige
-  Verhalten (Klartext-Passwort als Schlüssel); `web/starten.sh` weist darauf hin.
+- **Eigener Sitzungsschlüssel** `KC_SITZUNG_SCHLUESSEL` (mindestens 32 Zeichen) signiert Admin- und
+  Nutzersitzungen; das Adminpasswort steht nur als Hash in `KC_ADMIN_PASSWORT_HASH`. Seit 13.12.2026 sind beide
+  Pflicht: Fehlt einer oder ist ungültig, bricht `web/starten.sh` mit einer Meldung ab, die nur den Namen nennt.
+  Ein Klartext-`KC_ADMIN_PASSWORT` gilt nicht mehr, auch nicht als Sitzungsschlüssel.
+  `scripts/umgebung_bereitschaft.py` meldet beide als „ok“ oder „nicht ok“, ohne Werte.
+- **Keine API-Dokumentation:** `/docs`, `/redoc` und `/openapi.json` gibt es nicht, auch nicht für Angemeldete.
+- **Anmeldeversuche im Aktionsprotokoll:** Je Minute ein Sammeleintrag `anmeldeversuche` in `KC_PROTOKOLL` mit
+  Admin- und Zugangs-Fehlversuchen, neuen Sperren und abgewiesenen Anfragen (429), dazu `admin_angemeldet`; ohne
+  Adresse und Login.
+- **Zugriffsprotokoll** (Sicherheitsspur): uvicorn schreibt Zeit (UTC), Absenderadresse, Methode, Pfad und Status
+  nicht ins Journal, sondern nach `KC_ZUGRIFFSPROTOKOLL`, voreingestellt `zugriffe.log` neben `KC_PROTOKOLL`
+  (Rechte 0600). Täglicher Wechsel um Mitternacht UTC, 14 Tage Aufbewahrung; ältere Dateien löscht die Rotation
+  und jeder Start. Die globale Journalfrist bleibt davon unberührt; Zugriffszeilen aus der Zeit vor der Umstellung
+  liegen weiter im Journal, bis dessen Frist sie entfernt.
+- **Löschlauf:** Beim Start und danach täglich setzt der Server alle Speicherfristen durch, ohne Zutun des Admins
+  (`klimacheck_web/loeschlauf.py`, `KC_LOESCHLAUF=1` aus `web/starten.sh`): Einträge mit Login im Aktionsprotokoll
+  90 Tage nach der letzten Anmeldung des Zugangs, Besuchsverlauf 90 Tage, Zugriffsprotokoll 14 Tage. Je Lauf ein
+  Eintrag `loeschlauf` in `KC_PROTOKOLL` nur mit Anzahlen. Ein Fehler steht im Journal und in der Admin-Übersicht
+  (Zugangsverwaltung, Besuche).
 
-Umstellen (einmalig; beendet alle Sitzungen, danach Webserver neu starten):
+Umstellen auf Hash und Schlüssel (einmalig; beendet alle Sitzungen, danach Webserver neu starten):
 
 ```bash
 python3 scripts/geheimnisse.py adminpasswort --schreiben    # fragt das neue Passwort, legt Hash und Sitzungsschlüssel an
@@ -100,6 +116,33 @@ python3 scripts/geheimnisse.py adminpasswort --schreiben    # fragt das neue Pas
 
 `install/04_klimacheck.sh` erhält beim Neuschreiben der Umgebungsdatei die Zeilen `KC_HOST`,
 `KC_PORT`, `KC_ADMIN_PASSWORT(_HASH)` und `KC_SITZUNG_SCHLUESSEL` und legt einen Sitzungsschlüssel an, falls keiner da ist.
+
+### Adminbereich hinter Cloudflare Access
+
+Optional lässt sich der Adminbereich zusätzlich vor der Anwendung sperren: Nur wer sich bei Cloudflare Access
+ausweist, erreicht dann `/admin` und `/api/admin/*`; das Adminpasswort bleibt als zweite Stufe. Der Watchdog prüft
+den öffentlichen Weg seit 13.12.2026 über `/api/sprache/de`, der Watchdog braucht deshalb keine Ausnahme. Die lokale
+Prüfung über `127.0.0.1` läuft nicht durch Cloudflare.
+
+1. Vorher den neuen Watchdog installieren (`install/watchdog_einrichten.py`, siehe
+   [Einrichtung nach Freigabe](#einrichtung-nach-freigabe)); der alte prüft öffentlich noch `/api/admin/session`
+   und würde nach der Regel den Tunnel als gestört werten.
+2. Im Cloudflare-Dashboard unter Zero Trust, Access, Applications eine Anwendung vom Typ „Self-hosted“ anlegen,
+   Domain `palm.spatialmodeling.org`, mit den beiden Pfaden `admin` und `api/admin/*`. Eine einzige Anwendung
+   für beide Pfade, damit die Admin-Seite nach der Anmeldung auch ihre API-Aufrufe durchbekommt.
+3. Eine Policy mit Aktion „Allow“ und als Bedingung die E-Mail-Adressen der Admins; als Anmeldeweg genügt der
+   einmalige Code per E-Mail.
+4. Prüfen, in einem privaten Browserfenster und mit:
+
+   ```bash
+   curl -s -o /dev/null -w '%{http_code}\n' https://palm.spatialmodeling.org/api/admin/session   # 302 oder 403: Access greift
+   curl -s -o /dev/null -w '%{http_code}\n' https://palm.spatialmodeling.org/api/sprache/de      # 200: Anwendung und Watchdog-Pfad frei
+   ```
+
+   Die Nutzeroberfläche und `/anmelden` bleiben ohne Access erreichbar. Danach im Journal des Watchdogs
+   (`journalctl -u klimacheck-tunnel-watchdog.service`) einige Minuten lang keinen 401/403-Befund.
+
+Rückweg: die Access-Anwendung im Dashboard löschen; an KlimaCheck ändert sich nichts.
 
 ## Zugang von außen: Optionen (offen, nachrangig; Stand 15.11.2026)
 
@@ -235,7 +278,7 @@ Resolverprozesses auf fünf Sekunden begrenzt.
 | --- | --- |
 | Lokale API antwortet korrekt | Webprozess erreichbar; kein Neustart nur wegen hoher Last |
 | Lokale API wiederholt ohne Antwort, Last nicht auffällig | Nur den Nutzerdienst `klimacheck-web` neu starten |
-| Öffentliche API antwortet korrekt | Öffentlicher Pfad erreichbar, auch wenn einzelne Tunnelmetriken fehlen |
+| Öffentliche API antwortet korrekt (`/api/sprache/de`, Anfang des Sprachkatalogs) | Öffentlicher Pfad erreichbar, auch wenn einzelne Tunnelmetriken fehlen |
 | Öffentliche API gestört, lokale API und unabhängiger Internetabruf funktionieren | Tunnel nach Fehlerfolge begrenzt neu starten |
 | Internetabruf und öffentlicher Pfad gestört | Netz-/DNS-Störung protokollieren; keine Neustartschleife |
 | Umleitung, 401/403/404/429 | Zugriffs-/Konfigurationsproblem protokollieren; Neustart behebt keine Sicherheitsregel |

@@ -200,8 +200,11 @@ class ZugangsmodellZwei(unittest.TestCase):
                 self.assertEqual(status, 200, antwort)
                 bauen.assert_called_with(rezept["fall"], rezept["sha256"])
 
-        protokoll = [e["palm_bearbeiten"] for e in self.h.sp.protokoll_lesen()
-                     if e.get("aktion") == "zugaenge_geaendert" and e.get("login") == "eigner"]
+        # Protokoll nur mit der nichtsprechenden Zugangskennung, ohne Login (Löschfristen 13.12.2026)
+        kennung = json.loads(self.path.read_text())["zugaenge"]["eigner"]["id"]
+        eintraege = [e for e in self.h.sp.protokoll_lesen() if e.get("aktion") == "zugaenge_geaendert"]
+        self.assertFalse([e for e in eintraege if "login" in e])
+        protokoll = [e["palm_bearbeiten"] for e in eintraege if e.get("zugang_id") == kennung]
         self.assertEqual(protokoll, [True, False, True])
 
     def test_kursvorbereitung_und_projektgebundene_leitung(self):

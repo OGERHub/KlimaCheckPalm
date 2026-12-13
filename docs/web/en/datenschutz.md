@@ -1,21 +1,22 @@
 # Legal notice and privacy information for KlimaCheck
 
-<!-- source-sha256: 8e7febb9cb80c3d1d81d82e79c1baae6221e4bc701ec3f8ad1870fb9d2f86005 -->
+<!-- source-sha256: d34b5aadf929349a151a0af908abda9727ff6df6d69ef29c8d6a75fe1c04b53c -->
 
-As of 19 November 2026.
+As of 13 December 2026.
 
-This translation corresponds to the [German legal notice and privacy information](../de/datenschutz.md).
-The German version is authoritative. These notices concern the independently
-and personally operated KlimaCheck service for teaching, research and school projects.
+This is a translation of the German legal notice and privacy information.
+The German version is authoritative. This information covers the independently
+and personally operated KlimaCheck service for teaching, research, school
+projects and participation projects.
 
-## Provider, person responsible for content, and privacy contact
+## Provider, person responsible for content and privacy contact
 
 Dr. Christoph Reudenbach
 
 Work contact address: Department of Geography, Philipps-Universität Marburg,
-GI-Labor & UAV. The person named above is the provider of this personally
-operated service. The affiliation gives the work contact and does not imply
-that the institution operates the service.
+GI-Labor & UAV. The provider of this personally operated service is the person
+named above; the professional affiliation does not indicate that an institution
+operates the service.
 
 Deutschhausstraße 10, 35032 Marburg, Germany
 
@@ -23,183 +24,131 @@ Email: reudenbach@geo.uni-marburg.de
 
 ## Purpose of the service
 
-KlimaCheck supports teaching, research and school projects, including Jugend
-forscht. Participants can design interventions in physical spaces, run
-microclimate simulations and compare results.
+KlimaCheck serves teaching, research, school projects including Jugend forscht
+and participation projects on the design of schoolyards and neighbourhoods.
+Participants can use it to design spatial measures, run microclimate simulations
+and compare results.
 
-Account management assigns individuals or groups to shared projects and
-teaching profiles. The visit overview helps coordinate support and development
-so that ongoing group work is not disrupted inadvertently. The visit history,
-limited to 90 days, also gives an indication that a group account was used.
-It provides no evidence of the quality or amount of work and is not used for
-assessment. This use does not in itself imply an agreement to conduct a separate
-research study of usage behaviour.
+Personal data are processed only as far as needed for access, assignment to
+released projects and secure operation. The visit history helps to schedule
+support and maintenance without disrupting ongoing group work and shows whether a
+group account has been used. It is not used to assess performance. This
+information does not cover any scientific analysis of usage behaviour.
 
 ## Legal basis
 
-Article 6(1)(f) of the GDPR is the intended basis for required access, project
-assignment and secure technical operation, including transmission. The
-legitimate interests are reliable provision of the requested workspaces,
-protection against unauthorised access and support for collaborative modelling.
-The [balancing assessment](../de/datenschutz-pruefvermerk.md#rechtsgrundlagen-und-dokumentierte-abwägung)
-for these limited operations takes account of group identifiers, restricted
-access and the interests of minors. It does not justify keeping visit history
-indefinitely.
+The legal basis for access, project assignment and secure technical operation,
+including transmission and the access log, is Art. 6(1)(f) GDPR. The legitimate
+interests are reliable provision of the workspaces, protection against
+unauthorised access and joint modelling work. The balancing of interests takes
+into account that group identifiers without real names are sufficient, each
+account only sees its own and released projects, data with a login or IP address
+are kept for limited periods and deleted automatically, and the interests of participating minors are
+given particular weight.
 
-Section 25(2)(2) of the TDDDG applies to the strictly necessary session cookie.
-That cookie does not require separate consent. This does not automatically
-apply to all display settings or the visit history stored on the server.
-Acknowledging this notice does not authorise arbitrary further use of data.
+Section 25(2) no. 2 TDDDG applies to the sign-in cookies and the language cookie,
+which is only set at your request; no cookie consent is required for them. There are no advertising or analytics
+cookies.
 
 ## Use in schools and by minors
 
-A school or group can use an existing group account with an opaque identifier.
-This account requires no personal email address. Technical access data are
-still processed, so full anonymity cannot be promised. Project text should
-contain no personal information about pupils.
+Schools and groups can use a group account with an identifier that contains no
+name; no personal email address is required. This does not make use anonymous,
+because technical access data such as the IP address are processed. Project
+texts should not contain personal information about pupils.
 
-The school remains responsible for its own decision to use the service and
-for its legal basis. Use of a personal server operated externally does not
-change that responsibility. Where consent is required, its voluntary nature
-and any required involvement of parents or legal guardians must be ensured
-separately. A checkbox at sign-in does not replace these steps. Processing
-on a school's instructions or jointly determined data processing must be
-arranged appropriately before use. The [arrangements for school use](../de/datenschutz-pruefvermerk.md#schulen-und-minderjährige-bundeslandübergreifende-einsatzregelung)
-explain these roles across German federal states.
+The school itself decides, under its own state law, whether and on what legal
+basis it uses the service, obtains any required consent from parents or
+guardians, and agrees in advance with the provider whether he acts only on its
+instructions (processing on behalf) or under his own responsibility. The
+confirmation at sign-in does not replace any of these decisions.
 
-## Access and sessions
+## Which data are stored and for how long
 
-Accounts are created by the administration. The stored data are the username, a
-display name (alias), a hash of the password (not the password itself), the assigned
-user template with any deviations, the group, the initial project, the flags
-“active”, “observer” or “guest”, a session revision and a permanent, opaque account
-identifier. An account can represent a person or a whole group. Keep the password
-confidential. There is no self-registration and no collection of email addresses.
+| Data | Content | Retention |
+| --- | --- | --- |
+| Account | Login, display name, password as a hash only, assigned rights and projects, date and version of acknowledging this information | until the administration removes the account |
+| Origin of own work | for scenarios and model runs: account, display name and time of creation | with the project; without the display name after the account is removed (see below) |
+| Visit history | account, released projects, start and last contact of a visit; no IP address | 90 days from the last contact |
+| Action log: sign-ins, acknowledgements and messages naming a login | time, login and account identifier | 90 days after the account's last sign-in |
+| Action log: technical actions | actions and errors such as scenario changes and simulation starts; no login, at most the account identifier; failed sign-in attempts only as a count per minute, without IP address or login | as long as the project exists |
+| Access log | for each request the time, IP address, HTTP method, requested address and response status | 14 days |
 
-For new scenarios and model runs, the private account file additionally stores the
-opaque creator identifier, the account display name, creation time and archiving
-information. Scenarios have a type and tags for organisation. New work is initially
-accessible only to its own account and administrators. The administration manages
-sharing explicitly. Individual group members using a shared account are not
-distinguished from one another. Previous scenario versions are kept beside the
-project as local backups with a checksum. Only the creator and administrators can
-access this history.
+The **access log** serves the security of the service: to detect, block and
+investigate attacks and misuse, such as repeated sign-in attempts, and to narrow
+down technical faults. For requests through Cloudflare, the IP address is the
+browser address passed on by Cloudflare. The log is rotated daily, deleted
+automatically after 14 days and only analysed when a security incident or fault
+requires it.
 
-After sign-in, the browser stores the signed cookie `kc_zugang2`. It contains the
-account identifier, session revision and expiry time. The password is excluded.
-The cookie lasts no more than 30 days. It is set with Secure, HttpOnly and
-SameSite=Lax. An administrator login has a separate cookie, and the admin preview
-“view as” uses another one that only works together with a valid administrator login.
+Deletion is automatic: a clean-up run in the server checks all periods at start-up
+and then daily, without any action by the administration. An entry may therefore
+remain up to one day beyond its period. A last contact in the visit history does
+not establish continuous presence.
 
-**Log out / switch access** removes the KlimaCheck access cookies from this browser,
-including the earlier `kc_nutzer` and `kc_zugang` cookies. Other browsers and the
-password are unaffected. The session cookies serve access control and are not used
-for advertising.
+## Cookies and browser storage
 
-## Visit history and technical logs
+| Name | Purpose | Duration |
+| --- | --- | --- |
+| `kc_zugang2` | Sign-in with login and password; contains an account identifier and the expiry time, not the password | at most 30 days or until sign-out |
+| `kc_admin`, `kc_ansicht` | administration only | at most 8 hours |
+| `kc_sprache` | interface language; only set when you actively change the language, otherwise your browser language applies | 1 year |
 
-Opening or reloading the interface creates a visit entry with a random visit
-identifier, the person or group identifier, shared projects, start time and last
-contact. The existing profile request updates the last contact. This history
-survives server restarts and is visible only in the administration area. The
-history itself stores no IP addresses, browser characteristics or individual
-editing steps. A last contact does not establish continuous presence.
+**Log out / switch access** removes the sign-in cookies from this browser.
 
-Separately, the application logs actions and errors such as scenario changes,
-case builds and simulation starts. The web server can log technical access
-with the IP address, requested URL, HTTP method and response status. Although
-the visit history omits IP addresses, other parts of the system can process
-them.
+In the browser's local storage, the interface keeps display settings, column
+layout, measurement points per project, the actively selected language and the
+identifier of the most recently read news item. These entries remain until the site data are
+deleted in the browser; signing out does not remove them. The news read marker
+is not sent to the server.
 
-## Local browser storage
+## Recipient: Cloudflare
 
-The interface keeps display options, column layout and project measurement
-points, among other settings, in the browser's Local Storage. Signing out or
-deleting an account does not remove these entries automatically. Clear the
-site data in the browser to remove them. The server continues to check access
-to projects. For editorial announcements, closing a message stores only the
-ID of the last publication read (`kc_neuigkeit_gelesen`). This ID is never
-sent to the server. There are no server-side readership statistics and no
-automatic emails. **Announcements** reopens the message in the browser.
-Clearing the site data removes the local read marker.
+Public access runs through Cloudflare, Inc., 101 Townsend Street,
+San Francisco, CA 94107, USA, to the locally operated server. This involves in
+particular IP addresses and routing and request data. Cloudflare is bound by its
+standard terms including a data processing agreement; transfers to the USA rely
+on the EU-US Data Privacy Framework and EU standard contractual clauses, and
+processing exclusively in the EU is not promised. There are no other recipients;
+data are not sold or used for advertising.
 
-## Cloudflare tunnel
+## Ending access; project data remain
 
-Public access passes through Cloudflare, Inc., 101 Townsend Street,
-San Francisco, CA 94107, USA, to the locally operated server. Processing
-includes in particular IP addresses, routing data and HTTP request data.
+The administration removes an account at the user's request or on its own
+initiative. Signing in is then no longer possible; for group accounts this
+applies to the whole group. For own work, the display name is replaced with
+“Former account”.
 
-Section 6.1 of the self-service terms incorporates the Data Processing
-Addendum (DPA), and section 2.6 also covers free services. Under these
-standard terms a separately negotiated individual contract is unnecessary.
-The specific account ownership and any special agreements were not inspected.
-
-Processing outside the European Economic Area is possible. Section 6 of the
-DPA names the EU-US Data Privacy Framework and the EU Standard Contractual
-Clauses for covered restricted transfers. There is no assurance that
-processing takes place exclusively in Germany or the EU. These are the
-provider's published commitments. Cloudflare's internal processing was
-not independently checked.
-
-The provider's privacy policy also addresses its own processing of network
-data and retention according to purpose. It establishes no single retention
-period for all the services in use. Actual log retention settings were not
-inspected. The documents reviewed are linked in the
-[assessment note](../de/datenschutz-pruefvermerk.md#cloudflare-konkret-geklärte-vertragslage).
-
-## Closing an account and retention of project data
-
-The administration removes an account, at the user's request or on its own initiative.
-This removes only its entry from the account file; the next request rejects existing
-sessions for that account. For group accounts, this applies to the whole group.
-Other accounts remain available.
-
-In the private creator register, the displayed account name is replaced with
-“Former account”. The opaque provenance identifier remains to associate the
-retained work. Names that someone entered manually in project text are not
-removed. Such details should be kept out of these texts.
-
-**Projects, scenarios and simulation results are retained.** Running
-simulations continue. Project data are intended to be preserved as open
-technical work. Removing an account does not revoke the open licences
-applicable to those data or publish data that had not been published.
-Rights to third-party data are unaffected. Avoid confidential or personal
-details in project text where they are unnecessary for the work.
-
-Removing an account does not remove visit history or technical logs. Each visit
-entry is removed independently after 90 days from its last contact. Cleanup
-occurs at the next profile request or when the administration overview next
-opens, including after a server restart. A separate timed deletion service
-does not run in the absence of these requests. Retention of technical
-server logs must be determined separately. Removing an account does not
-replace exercising privacy rights with the controller.
+**Projects, scenarios and simulation results are not deleted.** They remain as
+open technical work; their licences are not revoked, and previously unpublished
+data are not published as a result. The visit history, sign-ins and
+acknowledgements in the action log and the access log are deleted after the
+periods given above. Removing an account does not replace
+exercising privacy rights.
 
 ## Rights and complaints
 
-You can contact the controller named above to request access, rectification,
-erasure or restriction of processing, or to object. Rights in a specific case
-depend on the relevant legal basis and statutory requirements. In particular,
-Article 21 of the GDPR allows you to object to processing based on legitimate
-interests on grounds relating to your particular situation. Any consent
-separately given to an additional study can be withdrawn for the future.
+You can contact the controller named above about access, rectification,
+erasure, restriction of processing or objection. Which rights apply in a given
+case depends on the legal basis and the statutory requirements. In particular,
+under Art. 21 GDPR you can object, on grounds relating to your particular
+situation, to processing based on legitimate interests.
 
-You can direct complaints to the Hessian Commissioner for Data Protection
-and Freedom of Information, Wilhelmstraße 7, 65185 Wiesbaden.
-Email: poststelle@datenschutz.hessen.de.
+Complaints can be addressed to the Hessian Commissioner for Data Protection and
+Freedom of Information: Wilhelmstraße 7, 65185 Wiesbaden, Germany,
+email poststelle@datenschutz.hessen.de.
 
 ## Acknowledgement at sign-in
 
-At your first sign-in with a username and password, you
-acknowledge that you have read this notice. Only the date and version of
-the notice (a page checksum) are stored with your account for this purpose,
-so the service need not ask at every sign-in. When the notice changes,
-KlimaCheck asks again once. This acknowledgement confers no blanket consent
-or waiver of privacy rights. It does not replace any required approval by
-a school or involvement of parents or legal guardians.
+At your first sign-in you confirm that you have read this information. Only the
+date and version of this information are stored with your account. If the
+information changes, KlimaCheck asks once more. This is not consent and not a
+waiver of privacy rights; it also does not replace any school approval or
+involvement of parents or guardians.
 
 ## Licences
 
 The KlimaCheck source code is licensed under AGPL-3.0-or-later and the
-documentation under CC BY 4.0. Project data and third-party data are subject
-to their respective licences. An open licence does not automatically permit
+documentation under CC BY 4.0. Project and third-party data remain under their
+respective licences. An open licence does not automatically permit the
 publication of personal data.

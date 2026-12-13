@@ -106,7 +106,7 @@ async function testen(){
   saved.clear();c.navigator.languages=['fr-FR'];
   assert.equal(await c.KCSprache.laden(),'de');
   saved.clear();anmeldung=false;c.navigator.languages=['en-GB'];
-  assert.equal(await c.KCSprache.laden(),'de','Browsersprache nur beim Einstieg über die Anmeldung übernehmen');
+  assert.equal(await c.KCSprache.laden(),'en','Browsersprache gilt ohne aktive Wahl auf jeder Seite (13.12.2026)');
  }
  {
   const catalog=locale=>JSON.parse(fs.readFileSync(path.join(__dirname,'../klimacheck_web/i18n',locale+'.json'),'utf8'));

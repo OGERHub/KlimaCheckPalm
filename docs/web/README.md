@@ -65,7 +65,6 @@ Diese Dateien liegen auf Deutsch vor. Für Übersetzungen gilt dieselbe Ordnerst
 | Datei | Verwendung und Pflege |
 | --- | --- |
 | Impressum und Datenschutz | Der Hilfebau erzeugt die gesonderte Seite `/datenschutz` aus [Deutsch](de/datenschutz.md) und [English](en/datenschutz.md). Die deutsche Fassung ist maßgeblich. Beide Sprachen verwenden dieselbe Bestätigung bei der Anmeldung. Der Quellstand wird wie bei der Webhilfe abgeglichen. |
-| [Datenschutz-Prüfvermerk](de/datenschutz-pruefvermerk.md) | Dokumentiert die rechtliche und technische Prüfung hinter den veröffentlichten Hinweisen. Bei Änderungen der dort bewerteten Betriebsweise mitprüfen. |
 | [Unterrichtsprofile](de/unterrichtsprofile.md) | Referenz für die Konfiguration von Profilen, Lernpfaden und Rechten. Die Bedienungs- und Konfigurationsabschnitte sind für englischsprachige Lehrende und Administratoren relevant. |
 | [Zugangsmodell 2](de/zugaenge.md) | Referenz für Konten, Projekteigentum, Bereiche und Freigaben; seit 13.12.2026 das einzige Zugangsmodell (Zugangsdatei mit `version: 2`, sonst kein Start). Bei Änderungen an diesem Modell aktualisieren. |
 | [Arbeitsräume und Referenzen](de/arbeitsraeume-und-referenzen.md) | Historisch: persönliche Konten mit Registrierung und Arbeitsräumen im Zugangsmodell 1, entfallen am 13.12.2026. Nicht mehr nachführen; gültig ist [Zugangsmodell 2](de/zugaenge.md). |

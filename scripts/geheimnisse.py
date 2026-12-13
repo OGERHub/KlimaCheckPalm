@@ -7,7 +7,8 @@
 Ohne --schreiben wird nur die Zeile ausgegeben. Mit --schreiben wird sie in die Umgebungsdatei
 (KC_UMGEBUNG, Vorgabe ~/.config/klimacheck/umgebung.sh) eingetragen; die alte Datei wird vorher als
 <datei>.vor-<Zeitstempel> gesichert. ``adminpasswort --schreiben`` entfernt die Klartextzeile KC_ADMIN_PASSWORT
-und legt, falls noch keiner da ist, einen Sitzungsschlüssel an (ohne ihn wäre keine Adminanmeldung möglich).
+und legt, falls noch keiner da ist, einen Sitzungsschlüssel an. Seit 13.12.2026 startet web/starten.sh nur mit
+beiden (KC_ADMIN_PASSWORT_HASH und KC_SITZUNG_SCHLUESSEL); ein Klartextpasswort gilt nicht mehr.
 Ein neuer Sitzungsschlüssel beendet alle Sitzungen; danach den Webserver neu starten.
 """
 from __future__ import annotations

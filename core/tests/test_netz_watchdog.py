@@ -97,6 +97,34 @@ class Watchdog(unittest.TestCase):
             self.assertTrue(d['anwendung'])
             self.assertNotIn('NICHT PROTOKOLLIEREN', json.dumps(d))
 
+    def test_oeffentlich_ueber_sprachkatalog(self):
+        """Härtung 13.12.2026: öffentlich /api/sprache/de statt /api/admin/session (Vorbereitung einer
+        Cloudflare-Access-Regel vor /admin und /api/admin/*); lokal bleibt /api/admin/session."""
+        import gzip
+        self.assertTrue(w.OEFFENTLICH.endswith('/api/sprache/de'))
+        self.assertTrue(w.LOKAL.endswith('/api/admin/session'))
+
+        class Antwort(io.BytesIO):
+            code = 200
+            headers = {}
+        katalog = b'{"sprache":"de","sprachen":{"de":"Deutsch"},"texte":{"x":"' + b'y' * 400000 + b'"}}'
+        for koerper, kodierung, erwartet in (
+                (katalog, None, True),
+                (gzip.compress(katalog), 'gzip', True),
+                (b'<!doctype html><title>Cloudflare Access</title>', None, False),   # Anmeldeseite einer Sperre
+                (b'{"sprache":"en"}', None, False),
+                (b'{"admin":false}', None, False)):
+            with self.subTest(kodierung=kodierung, anfang=koerper[:20]), \
+                    mock.patch.object(w.urllib.request, 'build_opener') as o:
+                a = Antwort(koerper)
+                a.headers = {'Content-Encoding': kodierung} if kodierung else {}
+                o.return_value.open.return_value = a
+                d = w.pruefabruf(w.OEFFENTLICH)
+                self.assertIs(d['anwendung'], erwartet)
+                self.assertNotIn('y' * 20, json.dumps(d))
+                anfrage = o.return_value.open.call_args[0][0]
+                self.assertEqual(anfrage.get_header('Accept-encoding'), 'gzip')
+
     def test_beobachten_ohne_aktion_und_versuch_vor_neustart_persistiert(self):
         with tempfile.TemporaryDirectory() as tmp:
             datei = Path(tmp) / 'status.json'

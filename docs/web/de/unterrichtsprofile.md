@@ -192,9 +192,12 @@ die [PALM-Expertenfreigabe am einzelnen Zugang](zugaenge.md#verwaltung) voraus.
 
 ### Zugang einrichten
 
-1. Auf dem Server `KC_ADMIN_PASSWORT` setzen, beispielsweise als exportierte
-   Umgebungsvariable in der bereits verwendeten Umgebungsdatei. Es gibt kein
-   Standardpasswort. Die Variable wird beim nächsten regulären Webserverstart
+1. Auf dem Server das Adminpasswort als Hash hinterlegen:
+   `python3 scripts/geheimnisse.py adminpasswort --schreiben` fragt das Passwort
+   und trägt `KC_ADMIN_PASSWORT_HASH` sowie, falls noch keiner da ist,
+   `KC_SITZUNG_SCHLUESSEL` in die Umgebungsdatei ein. Es gibt kein
+   Standardpasswort und kein Klartextpasswort; ohne beide Werte startet der
+   Webserver nicht. Sie werden beim nächsten regulären Webserverstart
    übernommen; laufende PALM-Jobs sind vom Webserver unabhängig.
 2. **Admin** öffnen und das Passwort eingeben. Die Anmeldung gilt acht Stunden
    im jeweiligen Browser. **Abmelden** beendet sie dort. Eine Passwortänderung

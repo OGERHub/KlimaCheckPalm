@@ -357,7 +357,7 @@ class ErgebnisUI(unittest.TestCase):
                     time.sleep(0.02)
                 self.assertTrue(webserver.started)
                 r = subprocess.run([shutil.which("google-chrome") or shutil.which("chromium"),
-                                    "--headless", "--no-sandbox", "--disable-gpu", "--disable-background-networking",
+                                    "--headless", "--lang=de-DE", "--accept-lang=de-DE", "--no-sandbox", "--disable-gpu", "--disable-background-networking",
                                     "--disable-component-update", "--disable-sync", "--no-first-run", "--no-default-browser-check",
                                     f"--user-data-dir={fall.r / 'chrome_ergebnis'}", "--window-size=1800,1100", "--dump-dom", "--virtual-time-budget=15000",
                                     f"http://127.0.0.1:{port}/__ergebnis_test#standort=hof&vergleich=b&anzeige=diff&reiter=einzeln"],
@@ -398,7 +398,7 @@ class ErgebnisUI(unittest.TestCase):
         }).flat());</script>"""
         seite = f'<html><head><meta charset="utf-8"><style>{css}</style></head><body>{felder}{js}</body></html>'
         with tempfile.TemporaryDirectory(prefix="kc-dropdown-") as d:
-            cmd = [shutil.which("google-chrome") or shutil.which("chromium"), "--headless", "--no-sandbox",
+            cmd = [shutil.which("google-chrome") or shutil.which("chromium"), "--headless", "--lang=de-DE", "--accept-lang=de-DE", "--no-sandbox",
                    "--disable-gpu", "--disable-background-networking", "--disable-component-update", "--disable-sync",
                    "--no-first-run", "--no-default-browser-check", f"--user-data-dir={d}", "--dump-dom",
                    "data:text/html;base64," + base64.b64encode(seite.encode()).decode()]
