@@ -1,6 +1,6 @@
 # KlimaCheck Web – Anleitung
 
-Stand 08.12.2026, Version 0.2.0. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
+Stand 13.12.2026, Version 0.2.0. Kurzfassung: [Kurzanleitung](kurzanleitung.md).
 Technischer Stand und Tests: [Softwarestand](../../../STATE.md#software). Alle Skripte mit Aufruf: [Werkzeuge](../../werkzeuge.md).
 Fachliche Begründung des LES-Aufbaus: [Methode LES-Tagesgang](../../palm/methode-les-tagesgang.md).
 
@@ -21,8 +21,7 @@ auch von der Qualität der Eingaben und einer passenden Messprüfung ab.
 
 Öffne die Adresse deiner KlimaCheck-Instanz. Bei einem eingerichteten
 Personen- oder Gruppenzugang meldest du dich mit Login und Passwort an.
-Im gemeinsamen LAN-Betrieb kann die Instanz stattdessen einen
-Zugangsschlüssel verlangen. Prüfe oben den angezeigten Zugang und das Profil.
+Ohne Anmeldung zeigt KlimaCheck nur die Anmeldeseite. Prüfe oben den angezeigten Zugang und das Profil.
 Wähle unter **Untersuchungsgebiet** oder **Schulhof** ein Projekt. Die
 [Kurzanleitung](kurzanleitung.md) führt durch einen Vergleich von Bestand und
 Variante. [Projekte, Freigaben und eigene Arbeiten](betriebsanleitung.md)

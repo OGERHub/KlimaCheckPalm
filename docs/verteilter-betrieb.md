@@ -168,6 +168,10 @@ Fassung vom 21.11.:
   weiter mit Passwort). `web/starten.sh` verhindert das nicht, weil 0 und `127.0.0.1` die Vorgaben sind.
 - Aus demselben Grund sieht die Sperre nach fünf falschen Adminpasswörtern je Minute nur eine Adresse
   (`127.0.0.1`): Sie bremst alle zugleich und unterscheidet keine Angreifer.
+
+Seit 13.12.2026 (DECISIONS, Nutzerverwaltung Schritt A) gibt es den Schalter und den LAN-Modus nicht mehr: Jede
+Anfrage braucht einen Zugang oder die Admin-Anmeldung, auch von `127.0.0.1`, und `KC_HOST` ist fest `127.0.0.1`
+([Netzbetrieb](web/de/netzbetrieb.md#entfallen-seit-13122026)).
 - Das Adminpasswort steht im Klartext in `umgebung.sh` und ist zugleich der Schlüssel, mit dem alle
   Nutzersitzungen signiert werden.
 

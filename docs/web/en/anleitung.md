@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 24c02c90533410b0de149e38c8333c26a42483fec97d57465b2ed8c8c939b2bb -->
+<!-- source-sha256: 8f03533de3719468997ae09e8b40e7fa9ceaeb9bd7b984602403958412261761 -->
 
 English edition of the [German manual](../de/anleitung.md) updated 13 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -22,8 +22,8 @@ with measurements.
 ## 2. Getting started
 
 Open your KlimaCheck instance in the browser. For a personal or group
-account, sign in with your login and password. A shared local-network setup
-may ask for an access key instead. Check your account and profile in the header.
+account, sign in with your login and password. Without signing in, KlimaCheck
+only shows the sign-in page. Check your account and profile in the header.
 Select a project under **Study area** or **Schoolyard**. The
 [quick guide](kurzanleitung.md) takes you through a baseline and scenario
 comparison. [Projects, sharing and your work](betriebsanleitung.md) explains

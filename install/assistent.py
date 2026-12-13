@@ -31,14 +31,15 @@ FELDER = {
     'KC_VENV': 'venv', 'KC_DEV': 'development', 'KC_PALM_SRC': 'palm_source',
     'KC_PALM_BUILD': 'palm_build', 'KC_PALM_ARBEIT': 'palm_work', 'KC_PALM_CSD': 'csd',
     'KC_PMETEO': 'meteo', 'KC_PMETEO_VENV': 'meteo_venv', 'KC_KERNE': 'cores',
-    'KC_HOST': 'host', 'KC_PORT': 'port', 'KC_PUBLIC_MODE': 'public_mode',
+    'KC_HOST': 'host', 'KC_PORT': 'port',
     'KC_ABARBEITER': 'worker', 'KC_BENUTZER': 'users', 'KC_KNOTENSCHLUESSEL': 'node_key_file',
     'KC_PALMRUN_OPTIONEN': 'palm_options', 'KC_SPRACHE': 'language',
     'KC_NC_MPI_INC': 'mpi_include', 'KC_NC_MPI_LIB': 'mpi_library',
     'KC_NETCDFF_MPI': 'fortran_mpi', 'KC_MAKE_J': 'build_jobs',
 }
-PFADE = set(FELDER) - {'KC_ROLLE', 'KC_KERNE', 'KC_HOST', 'KC_PORT', 'KC_PUBLIC_MODE',
+PFADE = set(FELDER) - {'KC_ROLLE', 'KC_KERNE', 'KC_HOST', 'KC_PORT',
     'KC_ABARBEITER', 'KC_PALMRUN_OPTIONEN', 'KC_SPRACHE', 'KC_MAKE_J'}
+# Werte nie anzeigen; der entfallene LAN-Schlüssel bleibt hier, falls eine alte Datei ihn noch enthält (GEHEIM).
 GEHEIM = {'KC_ZUGANG', 'KC_ADMIN_PASSWORT', 'KC_ADMIN_PASSWORT_HASH', 'KC_SITZUNG_SCHLUESSEL'}
 AKTIONEN = ('installation', 'vorpruefung', 'systempakete', 'palm', 'palm_csd', 'parallel',
     'meteo', 'klimacheck', 'pruefung', 'venv', 'vollpruefung', 'rauchtest', 'beispiel',
@@ -202,9 +203,9 @@ class Kontext:
                 raise ValueError(T('absolute_path', name=k))
         if not str(w['KC_PORT']).isdigit() or not 1 <= int(w['KC_PORT']) <= 65535:
             raise ValueError(T('port'))
-        if w.get('KC_PUBLIC_MODE') == '1' and w.get('KC_HOST') != '127.0.0.1':
+        if w.get('KC_HOST', '127.0.0.1') != '127.0.0.1':
             raise ValueError(T('public_host'))
-        if w.get('KC_PUBLIC_MODE') not in ('0', '1') or w.get('KC_ABARBEITER') not in ('0', '1'):
+        if w.get('KC_ABARBEITER') not in ('0', '1'):
             raise ValueError(T('switch'))
         if not str(w.get('KC_KERNE', '')).isdigit() or int(w['KC_KERNE']) < 1:
             raise ValueError(T('cores'))

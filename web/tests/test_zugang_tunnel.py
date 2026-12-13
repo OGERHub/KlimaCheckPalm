@@ -19,15 +19,6 @@ class Tunnel(unittest.TestCase):
                      {"forwarded": "for=1.2.3.4"}):
             self.assertFalse(zugang.lokal("127.0.0.1", kopf), kopf)
 
-    def test_lan_modus_ueber_tunnel_braucht_schluessel(self):
-        with patch.dict(os.environ, {"KC_ZUGANG": "geheim"}):
-            self.assertTrue(zugang.erlaubt("/api/faelle", "127.0.0.1", None, None))           # am Rechner selbst
-            self.assertFalse(zugang.erlaubt("/api/faelle", "127.0.0.1", None, None, CF))      # über den Tunnel
-            self.assertTrue(zugang.erlaubt("/api/faelle", "127.0.0.1", zugang.merkmal("geheim"), None, CF))
-            self.assertTrue(zugang.erlaubt("/anmelden", "127.0.0.1", None, None, CF))
-        with patch.dict(os.environ, {"KC_ZUGANG": ""}):
-            self.assertFalse(zugang.erlaubt("/api/faelle", "127.0.0.1", None, None, CF))
-
     def test_absender(self):
         self.assertEqual(zugang.absender("127.0.0.1", CF), "203.0.113.7")
         self.assertEqual(zugang.absender("127.0.0.1", {"cf-connecting-ip": "kein-ip"}), "127.0.0.1")

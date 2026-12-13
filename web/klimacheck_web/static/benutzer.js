@@ -9,7 +9,7 @@ globalThis.KCBenutzer=(()=>{
   return e
  }
  const kontaktzeit=zeit=>new Date(zeit).toLocaleString(globalThis.KCSprache?.sprache?.()||'de-DE');
- let praesenz=null,praesenzZeit=null,oeffentlich=false;
+ let praesenz=null,praesenzZeit=null;
  let gespeichert=null,revision=null,profile={},projekte=[],ladend=null,aktiv=null,nummer=0,besuche=[],szenariofreigaben=false,standardfreigaben={};
  function meldung(text,fehler=false){el('nutzer_meldung').textContent=text;el('nutzer_meldung').className=fehler?'fehler':'hinweis'}
  async function anfrage(url,body){const r=await fetch(url,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -70,8 +70,7 @@ globalThis.KCBenutzer=(()=>{
  }
  for(const id of ['verlauf_nutzer','verlauf_von','verlauf_bis'])el(id).onchange=verlaufZeigen;
  el('verlauf_zuruecksetzen').onclick=()=>{for(const id of ['verlauf_nutzer','verlauf_von','verlauf_bis'])el(id).value='';verlaufZeigen()};
- function stand(d){gespeichert=d.konfiguration;revision=d.revision;oeffentlich=d.oeffentlich;modusZeigen()}
- function modusZeigen(){el('nutzer_modus').textContent=oeffentlich?lokalisieren("user.public_mode","Öffentlicher Tokenzugang ist aktiv. Das zugewiesene Profil gilt je Nutzer. Das oben gewählte aktive Unterrichtsprofil bleibt die LAN-Vorgabe."):lokalisieren("user.lan_mode","LAN-Modus: Der bisherige Zugang bleibt unverändert. Individuelle Tokens gelten erst bei Serverstart mit KC_PUBLIC_MODE=1.")}
+ function stand(d){gespeichert=d.konfiguration;revision=d.revision}
  async function speichern(d){const antwort=await anfrage('/api/admin/benutzer',{konfiguration:d,revision});stand(antwort);return antwort}
  function nutzerAuswahl(wahl=aktiv){const liste=[...el('nutzer_liste').children],suche=el('nutzer_suche').value.trim().toLocaleLowerCase('de');
   const treffer=liste.filter(tr=>!suche||[tr._kennung.value,tr._konto?.alias.value,tr._konto?.email].join(' ').toLocaleLowerCase('de').includes(suche));
@@ -138,7 +137,6 @@ globalThis.KCBenutzer=(()=>{
  document.addEventListener?.('kc-sprache',()=>{
   if(praesenz)praesenzZeigen();
   if(!gespeichert)return;
-  modusZeigen();
   for(const tr of el('nutzer_liste').children){
    const projekt=tr._projekt.value,start=tr._start.value,profil=tr._profil.value;
    const offen=new Set([...tr.querySelectorAll('details[open]')].map(e=>e.dataset.projektSzenarien));

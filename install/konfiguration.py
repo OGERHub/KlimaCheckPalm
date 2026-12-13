@@ -19,11 +19,38 @@ from klimacheck_core import auftraege, laufzeit  # noqa: E402
 from klimacheck_web import sprachmodul  # noqa: E402
 
 GEMEINSAM = ("KC_DATEN", "KC_JOBS", "KC_BATCHES", "KC_PAKETE", "KC_SZENARIEN")
+# Entfallen mit Schritt A der Nutzerverwaltung (DECISIONS 13.12.2026): kein Modus ohne Anmeldung, kein LAN-Schlüssel.
+# Zeilen damit werden nicht geduldet (web/starten.sh, Installer); scripts/umgebung_bereinigen.py entfernt sie.
+ENTFALLEN = ("KC_PUBLIC_MODE", "KC_ZUGANG")
+_ALTZEILE = re.compile(r"^\s*(?:export\s+)?(" + "|".join(ENTFALLEN) + r")=")
 SPRACHE: str | None = None
 
 
 def T(key: str, **params) -> str:
     return sprachmodul.text(f"cli.config.{key}", params, sprachmodul.kommandozeilensprache(SPRACHE))
+
+
+def altzeilen(datei: Path) -> list[tuple[int, str]]:
+    """Zeilen einer Umgebungsdatei, die eine entfallene Variable setzen: (Zeilennummer, Name), ohne Werte."""
+    return [(i, m[1]) for i, z in enumerate(Path(datei).read_text(encoding="utf-8").splitlines(), 1)
+            if (m := _ALTZEILE.match(z))]
+
+
+def altzeilen_pruefen():
+    """Abbruch, wenn die Umgebungsdatei oder die Prozessumgebung eine entfallene Variable enthält."""
+    datei = os.environ.get("KC_UMGEBUNG")
+    funde = altzeilen(datei) if datei and Path(datei).is_file() else []
+    if funde:
+        raise ValueError(T("obsolete_line", datei=datei, stellen=", ".join(f"{datei}:{n} ({name})" for n, name in funde)))
+    gesetzt = [name for name in ENTFALLEN if name in os.environ]
+    if gesetzt:
+        raise ValueError(T("obsolete_env", names=", ".join(gesetzt)))
+
+
+def host_pruefen():
+    """Der Webdienst lauscht nur auf 127.0.0.1; andere Rechner erreichen ihn über HTTPS-Tunnel oder Proxy."""
+    if (os.environ.get("KC_HOST") or "127.0.0.1") != "127.0.0.1":
+        raise ValueError(T("host_local_only", host=os.environ["KC_HOST"]))
 
 
 def pfad(name, vorgabe=None):
@@ -55,6 +82,7 @@ def schluessel(pruefen=True):
 
 
 def gemeinsame_pfade(*, bereit):
+    altzeilen_pruefen()
     rolle = os.environ["KC_ROLLE"]
     from netzablage import installationsgrenze
     installationsgrenze(pfad("KC_UMGEBUNG"), os.environ, rolle)
@@ -89,11 +117,7 @@ def gemeinsame_pfade(*, bereit):
         port = os.environ.get("KC_PORT") or "8008"
         if not port.isascii() or not port.isdecimal() or not 1 <= int(port) <= 65535:
             raise ValueError(T("port_range"))
-        modus = os.environ.get("KC_PUBLIC_MODE") or "0"
-        if modus not in {"0", "1"}:
-            raise ValueError(T("public_mode_val"))
-        if modus == "1" and os.environ.get("KC_HOST", "127.0.0.1") != "127.0.0.1":
-            raise ValueError(T("public_mode_host"))
+        host_pruefen()
     if rolle == "rechner":
         for name in ("KC_PALM_BUILD", "KC_PALM_ARBEIT", "KC_PMETEO", "KC_PMETEO_VENV"):
             ausserhalb(name, pfad(name), wurzeln)
@@ -142,6 +166,7 @@ def schreiben(ziel, inhalt, mode, *, ersetzen=True):
 
 
 def umgebung_schreiben():
+    altzeilen_pruefen()
     rolle = os.environ["KC_ROLLE"]
     ziel = pfad("KC_UMGEBUNG")
     env = os.environ
@@ -157,10 +182,9 @@ def umgebung_schreiben():
     if rolle != "gesamt":
         werte["KC_KNOTENSCHLUESSEL"] = env["KC_KNOTENSCHLUESSEL"]
     if rolle != "rechner":
-        for name in ("KC_HOST", "KC_PORT", "KC_PUBLIC_MODE", "KC_ABARBEITER", "KC_BENUTZER", "KC_DATENSCHUTZ"):
+        for name in ("KC_HOST", "KC_PORT", "KC_ABARBEITER", "KC_BENUTZER", "KC_DATENSCHUTZ"):
             if name in env:
                 werte[name] = env[name]
-        werte["KC_ZUGANG"] = env.get("KC_ZUGANG") or secrets.token_urlsafe(18)
         werte["KC_SITZUNG_SCHLUESSEL"] = env.get("KC_SITZUNG_SCHLUESSEL") or secrets.token_urlsafe(36)
     verwaltet = set(werte) | set(rechen_namen) | {"KC_PALMRUN_OPTIONEN"}
     altes = ziel.read_text(encoding="utf-8").splitlines() if ziel.exists() else []

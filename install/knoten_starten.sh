@@ -13,7 +13,7 @@ python3 "$H/konfiguration.py" daten
 if [ "$rolle" = web ]; then
   exec bash "$H/../web/starten.sh" "$@"
 fi
-unset KC_BENUTZER KC_ZUGANG KC_ADMIN_PASSWORT KC_ADMIN_PASSWORT_HASH KC_SITZUNG_SCHLUESSEL
+unset KC_BENUTZER KC_ADMIN_PASSWORT KC_ADMIN_PASSWORT_HASH KC_SITZUNG_SCHLUESSEL
 cd "$H/.."
 export PYTHONPATH="$PWD/core:$PWD/web${PYTHONPATH:+:$PYTHONPATH}"
 exec "$KC_VENV/bin/python" -m klimacheck_web.rechenknoten "$@"

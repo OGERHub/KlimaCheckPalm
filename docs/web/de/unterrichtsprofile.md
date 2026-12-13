@@ -233,7 +233,7 @@ nur die drei bisherigen Kartenplätze unter „Ausgewählte Simulation“, sowei
 weitere Kartenpanels erscheinen ausschließlich mit eingeschaltetem „Erweitert“.
 Nach dem Speichern führt **Abmelden** direkt zurück zur normalen Oberfläche.
 Zum Prüfen der Schüleransicht einen anderen Browser oder ein privates Fenster
-verwenden. Der normale LAN-Schlüssel `KC_ZUGANG` verleiht keine Adminrechte;
+verwenden. Ein Zugang verleiht keine Adminrechte;
 auch localhost braucht für Adminaktionen das gesonderte Passwort.
 
 ## Datei und Bedeutung
@@ -357,18 +357,18 @@ Ein veralteter Admin-Speicherversuch erhält weiterhin einen Revisionskonflikt.
 Projekte, Szenarien, Simulationsergebnisse, Besuchshistorie und laufende Simulationen
 werden nicht gelöscht. Die geltenden offenen Lizenzen der Projektdaten bleiben
 bestehen; die Zugangslöschung veröffentlicht keine bisher nicht veröffentlichten
-Daten. Im LAN-Modus gibt es keinen individuellen Zugang zum Selbstlöschen.
+Daten.
 
 ### Abmelden und Zugang wechseln
 
 In der Kopfleiste beendet **Abmelden / Zugang wechseln** die Zugangssitzung dieses
-Browsers und öffnet `/anmelden`. Nutzer-, Admin- und LAN-Zugangscookie werden
+Browsers und öffnet `/anmelden`. Nutzer-, Admin- und der frühere LAN-Zugangscookie werden
 gelöscht, damit kein parallel vorhandener Adminzugang die Tokenanmeldung umgeht.
 Auch bei einer inzwischen ungültigen Nutzerzuordnung ist die Abmeldung erreichbar.
 Der vorhandene Schutz gegen schreibende Anfragen fremder Ursprünge gilt weiter.
 Andere Browser bleiben angemeldet; Tokens werden nicht widerrufen. Projekte,
-Besuchshistorie und laufende Simulationen bleiben erhalten. Im lokalen LAN-Modus
-gilt am Server weiterhin die bestehende Localhost-Ausnahme.
+Besuchshistorie und laufende Simulationen bleiben erhalten. Eine Ausnahme für den
+Server selbst gibt es nicht mehr (13.12.2026).
 
 [Impressum und Datenschutz](datenschutz.md) sind vor der Tokenanmeldung unter
 `/datenschutz` erreichbar. Der Betreiber hinterlegt die sprachspezifischen Hinweise
@@ -377,17 +377,13 @@ Das Backend verlangt bei der ersten Anmeldung je Fassung `hinweise_gelesen: true
 Besuchseinträge werden nach 90 Tagen ab letztem Kontakt bei Zugriff bereinigt.
 Die Aufbewahrung technischer Serverprotokolle hängt vom Betrieb ab.
 
-Der Standard bleibt `KC_PUBLIC_MODE=0`: bisheriger LAN-Schlüssel und bisheriges
-aktives Profil. Die Nutzerdatei wird in diesem Modus für normale Anfragen nicht
-benötigt. Die zusätzliche Nutzertabelle kann im Adminbereich bereits vorbereitet werden.
-
-Für den öffentlichen Zugang über den vorhandenen HTTPS-Tunnel in der vorhandenen
-Startumgebung `KC_PUBLIC_MODE=1` und `KC_HOST=127.0.0.1` setzen. Der nächste reguläre
-Aufruf von `bash web/starten.sh` übernimmt sie; eine andere Bindeadresse wird im
-öffentlichen Modus abgelehnt. Der Tunnel selbst und seine Zugangsdaten werden weder
+Seit 13.12.2026 braucht jede Anfrage einen Zugang; der Modus ohne Anmeldung
+(`KC_PUBLIC_MODE=0`) und der LAN-Schlüssel sind entfallen, der Schalter `KC_PUBLIC_MODE`
+ebenso ([Netzbetrieb](netzbetrieb.md#entfallen-seit-13122026)). Der Webserver lauscht
+nur auf `127.0.0.1`, der Zugang von außen läuft über den HTTPS-Tunnel. Der Tunnel selbst und seine Zugangsdaten werden weder
 ausgelesen noch geändert. KlimaCheck benötigt keine Cloudflare-Anmeldung.
 Die tatsächliche Tunnelkonfiguration und ein öffentlicher Ende-zu-Ende-Test sind
-damit nicht geprüft. LAN und öffentlicher Tokenbetrieb sind getrennte Betriebsmodi.
+damit nicht geprüft.
 
 Im Adminbereich unter **Nutzerzugänge**:
 

@@ -34,13 +34,6 @@ GUELTIG_S = profile.GUELTIG_S
 KeinZugang = za.KeinZugang
 
 
-def oeffentlich():
-    wert = os.environ.get("KC_PUBLIC_MODE", "0")
-    if wert not in ("0", "1"):
-        raise Meldung("msg.access.public_mode_invalid", "KC_PUBLIC_MODE muss 0 oder 1 sein", env_var="KC_PUBLIC_MODE", allowed=[0, 1])
-    return wert == "1"
-
-
 def token_neu():
     return secrets.token_urlsafe(16)
 

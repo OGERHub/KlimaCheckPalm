@@ -82,7 +82,7 @@ class Installer(unittest.TestCase):
         return ergebnis.stdout + ergebnis.stderr
 
     def test_webdialog_und_wiederholung(self):
-        ausgabe = self.aufruf("installieren.sh", "--interaktiv", eingabe="web\n\n\n\n\n\n8012\n\n\nj\n")
+        ausgabe = self.aufruf("installieren.sh", "--interaktiv", eingabe="web\n\n\n\n\n8012\n\n\nj\n")   # ohne Frage nach KC_HOST (Schritt A)
         self.assertIn("Benutzerdienst vorbereitet", ausgabe)
         self.assertIn("ok     Webanfrage GET /api/sprache/de", ausgabe)
         self.assertIn("konfiguration.py web-pruefen", self.spur.read_text())
@@ -105,12 +105,10 @@ class Installer(unittest.TestCase):
         self.assertNotIn(vorher.strip(), ausgabe)
         self.assertEqual(self.umgebung.stat().st_mode & 0o777, 0o600)
         with self.umgebung.open("a") as datei:
-            datei.write("export KC_PUBLIC_MODE=1\n")
             datei.write("export KC_SPRACHE=en\n")
         env = {name: wert for name, wert in self.env.items() if name != "KC_BATCHES"}
         self.aufruf("installieren.sh", "--rolle", "web", env=env)
         konfig = self.umgebung.read_text()
-        self.assertIn("export KC_PUBLIC_MODE=1\n", konfig)
         self.assertEqual([z for z in konfig.splitlines() if z.startswith("export KC_SPRACHE=")],
                          ["export KC_SPRACHE=en"])
         self.assertIn("export KC_PORT=8012\n", konfig)

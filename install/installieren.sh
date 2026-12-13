@@ -68,7 +68,7 @@ case "${KC_ROLLE:-gesamt}" in
         frage KC_PALM_ARBEIT "Lokaler PALM-Arbeitsordner" "${KC_PALM_ARBEIT:-${KC_DEV:-$HOME/dev}/_palm_runs}"
         frage KC_KERNE "Anzahl PALM-Prozesse" "${KC_KERNE:-$(python3 "$H/../core/klimacheck_core/laufzeit.py" kerne 2>/dev/null || echo 8)}"
       else
-        frage KC_HOST "Adresse des Webdienstes" "${KC_HOST:-127.0.0.1}"
+        KC_HOST=127.0.0.1          # nur dieser Rechner; andere Rechner über HTTPS-Tunnel oder Proxy (Schritt A)
         frage KC_PORT "Port des Webdienstes" "${KC_PORT:-8008}"
         export KC_HOST KC_PORT
       fi

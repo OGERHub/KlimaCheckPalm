@@ -175,69 +175,50 @@ border:solid #286762;border-width:2px 2px 0 0;transform:rotate(45deg)}
 <pre>
 ~/dev/klimacheck/web/starten.sh        # http://127.0.0.1:8008
 </pre>
-<p><b>Im lokalen Netz (Client-Server).</b> PALM und der Webserver laufen auf dem Rechenrechner, der Browser auf einem beliebigen Rechner im LAN. In <code>~/.config/klimacheck/umgebung.sh</code> die Zeile <code># export KC_HOST=0.0.0.0</code> einkommentieren (oder <code>KC_HOST=0.0.0.0 web/starten.sh</code>), im Firewall Port 8008/tcp für das lokale Netz öffnen (<code>sudo ufw allow from 192.168.0.0/16 to any port 8008 proto tcp</code>, Netz anpassen) und im Browser <code>http://klimacheck-server:8008</code> aufrufen. Beim ersten Aufruf fragt die Seite nach dem Zugangsschlüssel <code>KC_ZUGANG</code> aus derselben Datei (<code>install/04_klimacheck.sh</code> erzeugt ihn und behält einen vorhandenen); danach merkt sich der Browser die Anmeldung 30 Tage. Am Server selbst (<code>http://127.0.0.1:8008</code>) braucht es keinen Schlüssel. Ohne Schlüssel startet <code>starten.sh</code> mit einer anderen Adresse als 127.0.0.1 nicht. Alle Nutzer teilen einen Schlüssel und sehen dieselben Projekte; die Verbindung ist unverschlüsseltes HTTP, also nur für ein vertrauenswürdiges lokales Netz. Auf einem anderen Rechner heißt „Im Editor öffnen“ im Log „Herunterladen“. Ein neuer Schlüssel: Zeile <code>KC_ZUGANG</code> in <code>umgebung.sh</code> ändern und den Server neu starten; alte Anmeldungen verfallen damit. Schritt für Schritt: <a href="#netzbetrieb">Netzbetrieb</a>.</p>
+<p><b>Von anderen Rechnern.</b> Der Webserver lauscht nur auf <code>127.0.0.1</code>; andere Rechner erreichen ihn über einen HTTPS-Tunnel oder Proxy. Jede Anfrage braucht einen Zugang mit Login und Passwort oder die Admin-Anmeldung, auch am Server selbst. Der frühere LAN-Betrieb mit <code>KC_HOST=0.0.0.0</code> und gemeinsamem Schlüssel <code>KC_ZUGANG</code> ist entfallen (13.12.2026); stehen <code>KC_PUBLIC_MODE</code> oder <code>KC_ZUGANG</code> noch in der Umgebungsdatei, bricht <code>starten.sh</code> mit Datei und Zeile ab, und <code>scripts/umgebung_bereinigen.py</code> entfernt sie. Auf einem anderen Rechner heißt „Im Editor öffnen“ im Log „Herunterladen“. Schritt für Schritt: <a href="#netzbetrieb">Netzbetrieb</a>.</p>
 <p><code>starten.sh</code> nutzt immer die Repo-venv, auch wenn eine andere venv aktiv ist. Ordner (Umgebungsvariablen, Vorgaben):</p>
-<table><tr><th>Variable</th><th>Vorgabe</th><th>Inhalt</th></tr><tr><td><code>KC_DATEN</code></td><td><code>~/klimacheck_daten</code></td><td>Wurzel des Datenordners (Ablage <span class="q">(Projektdokumentation)</span>); die Ordner darunter gelten, solange ihre eigene Variable nicht gesetzt ist</td></tr><tr><td><code>KC_PAKETE</code></td><td><code>$KC_DATEN/pakete</code></td><td>Standortpakete (Altablage; Projekte unter <code>$KC_DATEN/projekte/&lt;id&gt;/paket</code>)</td></tr><tr><td><code>KC_SZENARIEN</code></td><td><code>$KC_DATEN/szenarien</code></td><td>Szenarien je Standort (Altablage; Projekte: <code>varianten/</code>); Meteo-Profile in <code>$KC_DATEN/gemeinsam/klima/meteo</code></td></tr><tr><td><code>KC_JOBS</code></td><td><code>$KC_PALM_ARBEIT/JOBS</code></td><td>PALM-Jobordner</td></tr><tr><td><code>KC_PALM_ARBEIT</code></td><td><code>~/dev/_palm_runs</code></td><td>Arbeitsordner von <code>palmrun</code> (mit <code>tmp/</code>)</td></tr><tr><td><code>KC_PMETEO_VENV</code></td><td><code>~/dev/_palm_meteo/.venv</code></td><td>venv mit <code>pmeteo</code></td></tr><tr><td><code>KC_PALM_CSD</code></td><td><code>~/dev/_palm_src/palm_model_system-master/packages/static_driver/palm_csd</code></td><td>Baumgenerator von PALM</td></tr><tr><td><code>KC_PROTOKOLL</code></td><td><code>$KC_DATEN/protokoll/web.jsonl</code></td><td>Aktionsprotokoll</td></tr><tr><td><code>KC_HOST</code></td><td><code>127.0.0.1</code></td><td>Adresse des Webservers; <code>0.0.0.0</code> macht ihn im lokalen Netz erreichbar</td></tr><tr><td><code>KC_PORT</code></td><td><code>8008</code></td><td>Port des Webservers</td></tr><tr><td><code>KC_ZUGANG</code></td><td>(von <code>install/04_klimacheck.sh</code>)</td><td>Zugangsschlüssel für Browser auf anderen Rechnern</td></tr><tr><td><code>KC_IMPRESSUM</code></td><td><code>~/.config/klimacheck/impressum.json</code></td><td>Name, Web und Kontakt für die Fußzeile</td></tr></table>
-<p>Impressum: <code>web/starten.sh --name "…" --web "…" --kontakt "…"</code> schreibt die drei Angaben in <code>KC_IMPRESSUM</code> und zeigt sie in der Fußzeile; fehlende Angaben bleiben, wie sie in der Datei stehen. Mit „Erweitert“ erscheint oben „Werkzeuge“: alle Werkzeuge aus docs/werkzeuge.md <span class="q">(Projektdokumentation)</span> und die Standort-Rezepte mit kopierbaren Aufrufen, filterbar. Die Seite startet nichts.</p><div id="netzbetrieb"><h2>KlimaCheck im lokalen Netz: Server und Browser auf verschiedenen Rechnern</h2>
-<p>KlimaCheck 0.2.0 kann im lokalen Netz bereitgestellt werden. Webserver und PALM können auf demselben oder auf getrennten Rechnern laufen. Technik: <code>web/starten.sh</code> (Adresse <code>KC_HOST</code>), Zugangsschlüssel <code>KC_ZUGANG</code> (<code>web/klimacheck_web/zugang.py</code>). Kurzfassung in der <a href="/hilfe?sprache=de#anleitung">Anleitung</a>, Abschnitt 1.</p>
-<p>Ergänzung 17.11.2026: Der hier beschriebene LAN-Betrieb bleibt unverändert. Für den optionalen öffentlichen Tokenzugang hinter einem HTTPS-Proxy siehe individuelle Zugangstokens <span class="q">(Projektdokumentation)</span>. Dieser Modus wird ausdrücklich mit <code>KC_PUBLIC_MODE=1</code> eingeschaltet und benötigt die lokale Bindung <code>127.0.0.1</code>. Die bestehende Tunnelinstallation wurde bei der Implementierung weder geändert noch als öffentliches Deployment geprüft.</p>
+<table><tr><th>Variable</th><th>Vorgabe</th><th>Inhalt</th></tr><tr><td><code>KC_DATEN</code></td><td><code>~/klimacheck_daten</code></td><td>Wurzel des Datenordners (Ablage <span class="q">(Projektdokumentation)</span>); die Ordner darunter gelten, solange ihre eigene Variable nicht gesetzt ist</td></tr><tr><td><code>KC_PAKETE</code></td><td><code>$KC_DATEN/pakete</code></td><td>Standortpakete (Altablage; Projekte unter <code>$KC_DATEN/projekte/&lt;id&gt;/paket</code>)</td></tr><tr><td><code>KC_SZENARIEN</code></td><td><code>$KC_DATEN/szenarien</code></td><td>Szenarien je Standort (Altablage; Projekte: <code>varianten/</code>); Meteo-Profile in <code>$KC_DATEN/gemeinsam/klima/meteo</code></td></tr><tr><td><code>KC_JOBS</code></td><td><code>$KC_PALM_ARBEIT/JOBS</code></td><td>PALM-Jobordner</td></tr><tr><td><code>KC_PALM_ARBEIT</code></td><td><code>~/dev/_palm_runs</code></td><td>Arbeitsordner von <code>palmrun</code> (mit <code>tmp/</code>)</td></tr><tr><td><code>KC_PMETEO_VENV</code></td><td><code>~/dev/_palm_meteo/.venv</code></td><td>venv mit <code>pmeteo</code></td></tr><tr><td><code>KC_PALM_CSD</code></td><td><code>~/dev/_palm_src/palm_model_system-master/packages/static_driver/palm_csd</code></td><td>Baumgenerator von PALM</td></tr><tr><td><code>KC_PROTOKOLL</code></td><td><code>$KC_DATEN/protokoll/web.jsonl</code></td><td>Aktionsprotokoll</td></tr><tr><td><code>KC_HOST</code></td><td><code>127.0.0.1</code></td><td>Adresse des Webservers; nur <code>127.0.0.1</code> ist zulässig, andere Werte brechen den Start ab</td></tr><tr><td><code>KC_PORT</code></td><td><code>8008</code></td><td>Port des Webservers</td></tr><tr><td><code>KC_IMPRESSUM</code></td><td><code>~/.config/klimacheck/impressum.json</code></td><td>Name, Web und Kontakt für die Fußzeile</td></tr></table>
+<p>Impressum: <code>web/starten.sh --name "…" --web "…" --kontakt "…"</code> schreibt die drei Angaben in <code>KC_IMPRESSUM</code> und zeigt sie in der Fußzeile; fehlende Angaben bleiben, wie sie in der Datei stehen. Mit „Erweitert“ erscheint oben „Werkzeuge“: alle Werkzeuge aus docs/werkzeuge.md <span class="q">(Projektdokumentation)</span> und die Standort-Rezepte mit kopierbaren Aufrufen, filterbar. Die Seite startet nichts.</p><div id="netzbetrieb"><h2>KlimaCheck im Netz: Server und Browser auf verschiedenen Rechnern</h2>
+<p>KlimaCheck 0.2.0 lauscht nur auf <code>127.0.0.1</code> (<code>web/starten.sh</code>). Andere Rechner erreichen den Webserver über einen HTTPS-Tunnel oder Proxy, im Betrieb über den Cloudflare-Tunnel. Jede Anfrage braucht einen Zugang <span class="q">(Projektdokumentation)</span> mit Login und Passwort oder die Admin-Anmeldung, auch am Rechner selbst (Entscheidung 13.12.2026 <span class="q">(Projektdokumentation)</span>). Kurzfassung in der <a href="/hilfe?sprache=de#anleitung">Anleitung</a>, Abschnitt 1.</p>
+<h3 id="entfallen-seit-13122026">Entfallen seit 13.12.2026</h3>
+<ul>
+<li>der Modus ohne Anmeldung und sein Schalter <code>KC_PUBLIC_MODE</code>;
+<li>der gemeinsame LAN-Schlüssel <code>KC_ZUGANG</code> mit Cookie <code>kc_zugang</code>, Kopf <code>X-KC-Zugang</code> und Schlüsselseite;
+<li>jede Adresse für <code>KC_HOST</code> außer <code>127.0.0.1</code>.
+</ul>
+<p>Enthält die Umgebung <code>KC_PUBLIC_MODE</code> (gleich welcher Wert) oder <code>KC_ZUGANG</code>, bricht <code>web/starten.sh</code> ab. Die Meldung nennt Datei und Zeile, auf Deutsch und Englisch, ohne den Wert. Der Installer bricht ebenso ab und schreibt die Variablen nicht mehr; <code>install/umgebung_ableiten.sh</code> übernimmt sie nicht. Entfernen:</p>
+<pre>
+python3 scripts/umgebung_bereinigen.py ~/.config/klimacheck/umgebung.sh             # zeigt die Zeilen, ändert nichts
+python3 scripts/umgebung_bereinigen.py ~/.config/klimacheck/umgebung.sh --anwenden  # mit Sicherung und Prüfsummen
+</pre>
+<p>Das Skript nennt nur Zeilennummern und Namen, nie Werte; die Sicherung liegt daneben als <code>umgebung.sh.vor-bereinigung-&lt;UTC-Zeit&gt;</code>.</p>
 <h3 id="direktlink-zur-anmeldung">Direktlink zur Anmeldung</h3>
-<p>Syntax für einen gültigen Zugangsschlüssel beziehungsweise ein persönliches Token:</p>
+<p>Syntax für ein persönliches Token:</p>
 <pre>
 https://SERVER/anmelden#token=TOKEN
 </pre>
-<p>Der Browser übernimmt das Token in die bestehende Anmeldung und bereinigt die sichtbare URL. Im gemeinsamen Zugangsmodus folgt sofort die normale POST-/Cookie- Anmeldung. Beim persönlichen öffentlichen Zugang wird das Token vorausgefüllt; die vorhandene Bestätigung der Hinweise bleibt erforderlich. Ein ungültiger Schlüssel erzeugt keine Sitzung. Ein Token im Query-Teil wird ebenfalls vom Formular übernommen; die empfohlene Linkform verwendet den Fragmentteil <code>#token=</code>. API-Aufrufe erhalten dadurch keine zusätzliche Freigabe.</p>
-<p>Die Funktion ist nach einem regulären Webserver-Neustart verfügbar. Bestehende Cookies, Projektgrenzen und Tokenprüfungen bleiben wirksam. Geprüft am 19.11.2026 mit künstlichen Schlüsseln: vollständiger isolierter Browserdurchlauf zur Cookie-Sitzung, persönliche Hinweisprüfung und URL-Übernahme. Keine reale Zugangskonfiguration verändert und kein produktiver Server neu gestartet.</p>
-<h3 id="auf-dem-server-klimacheck-server-einmalig">Auf dem Server (klimacheck-server), einmalig</h3>
-<ol>
-<li>Zugangsschlüssel anlegen. <code>install/04_klimacheck.sh</code> schreibt die Umgebungsdatei neu, behält die Pfade und einen vorhandenen Schlüssel und erzeugt sonst einen neuen:
-</ol>
-<pre>
-   cd ~/dev/klimacheck &amp;&amp; bash install/04_klimacheck.sh
-   grep KC_ZUGANG ~/.config/klimacheck/umgebung.sh      # Schlüssel ansehen
-</pre>
-<ol start="2">
-<li>Server für das Netz freigeben: in <code>~/.config/klimacheck/umgebung.sh</code> die Zeile <code># export KC_HOST=0.0.0.0</code> zu <code>export KC_HOST=0.0.0.0</code> machen. Alternativ beim Start <code>KC_HOST=0.0.0.0 web/starten.sh</code> setzen.
-</ol>
-<ol start="3">
-<li>Firewall, falls eine aktiv ist (<code>sudo ufw status</code>): Port 8008 nur für das lokale Netz öffnen, Netz anpassen:
-</ol>
-<pre>
-   sudo ufw allow from 192.168.0.0/16 to any port 8008 proto tcp
-</pre>
-<ol start="4">
-<li>Adresse des Servers notieren: <code>hostname</code> (Name, z. B. <code>klimacheck-server</code>) und <code>hostname -I</code> (IP-Adressen), falls der Name auf den anderen Rechnern nicht aufgelöst wird.
-</ol>
+<p>Der Browser übernimmt das Token in die bestehende Anmeldung und bereinigt die sichtbare URL. Das Token wird vorausgefüllt; die vorhandene Bestätigung der Hinweise bleibt erforderlich. Ein ungültiges Token erzeugt keine Sitzung. Ein Token im Query-Teil wird ebenfalls vom Formular übernommen; die empfohlene Linkform verwendet den Fragmentteil <code>#token=</code>. API-Aufrufe erhalten dadurch keine zusätzliche Freigabe.</p>
 <h3 id="auf-dem-server-bei-jedem-start">Auf dem Server, bei jedem Start</h3>
-<p>Laufenden Server beenden (Strg+C im Terminal), dann:</p>
+<p>Im Betrieb startet der Nutzerdienst <code>klimacheck-web.service</code> den Webserver (Abschnitt <a href="#dienste-und-erreichbarkeits-watchdog">Dienste</a>). Von Hand:</p>
 <pre>
 ~/dev/klimacheck/web/starten.sh
-# KlimaCheck: http://klimacheck-server:8008 (im lokalen Netz; Schlüssel: KC_ZUGANG in …; Firewall-Port 8008/tcp)
+# KlimaCheck: http://127.0.0.1:8008 (dieser Rechner; andere Rechner über HTTPS-Tunnel oder Proxy)
 </pre>
-<p>Damit der Server weiterläuft, wenn das Terminal geschlossen wird: in <code>tmux</code> starten (<code>tmux new -s klimacheck</code>, darin <code>web/starten.sh</code>, mit Strg+B, D lösen; zurück mit <code>tmux attach -t klimacheck</code>). PALM-Läufe hängen nicht am Webserver: Sie laufen weiter, wenn der Server neu startet.</p>
-<p>Ohne Schlüssel startet <code>starten.sh</code> mit <code>KC_HOST=0.0.0.0</code> nicht und nennt den Grund.</p>
-<h3 id="auf-dem-anderen-rechner">Auf dem anderen Rechner</h3>
+<p>PALM-Läufe hängen nicht am Webserver: Sie laufen weiter, wenn der Server neu startet.</p>
+<h3 id="von-einem-anderen-rechner">Von einem anderen Rechner</h3>
 <ol>
-<li>Im Browser <code>http://klimacheck-server:8008</code> öffnen (oder <code>http://&lt;IP&gt;:8008</code>).
-<li>Die Seite „Anmelden“ fragt nach dem Zugangsschlüssel; eingeben. Der Browser merkt sich die Anmeldung 30 Tage (Cookie mit einem aus dem Schlüssel abgeleiteten Merkmal, nicht dem Schlüssel selbst).
+<li>Im Browser die öffentliche HTTPS-Adresse des Tunnels öffnen.
+<li>Die Seite „Anmelden“ fragt nach Login und Passwort des Zugangs; der Admin meldet sich unter <code>/admin</code> an.
 <li>Arbeiten wie am Server. Unterschied: Im Log heißt „Im Editor öffnen“ hier „Herunterladen“; der QGIS-Export kommt als ZIP-Download auf diesen Rechner.
 </ol>
-<p>Prüfen ohne Browser, z. B. aus einem Skript:</p>
-<pre>
-curl -H &quot;X-KC-Zugang: &lt;Schlüssel&gt;&quot; http://klimacheck-server:8008/api/health
-</pre>
 <h3 id="was-man-wissen-sollte">Was man wissen sollte</h3>
 <ul>
-<li>Der LAN-Zugang verwendet weiter einen gemeinsamen Schlüssel. Zusätzlich gibt es den gesonderten
-<p>Adminzugang (<code>KC_ADMIN_PASSWORT</code>) und ein aktives Unterrichtsprofil <span class="q">(Projektdokumentation)</span>, das Projekte, Werkzeuge, Auswertungen und Webaktionen für Browser ohne Admin-Anmeldung festlegt. Im LAN-Modus gilt dieses Profil global. Individuelle Tokenzuordnungen gehören zum gesonderten öffentlichen Betriebsmodus. Zunächst ist das kompatible offene Profil aktiv.</p>
+<li>Zugänge legt der Admin an (Zugänge <span class="q">(Projektdokumentation)</span>); was ein Zugang darf, bestimmt seine Nutzervorlage
+<p>(Unterrichtsprofile <span class="q">(Projektdokumentation)</span>) mit den Abweichungen am Zugang. Der Adminzugang ist davon getrennt.</p>
 <li>Gerechnet wird nur auf dem Server, nacheinander: Ein Batch wartet, bis kein anderer PALM-Lauf rechnet.
 <p>Mehrere Browser beschleunigen nichts, sie teilen sich den Rechner.</p>
-<li>Die Verbindung ist unverschlüsseltes HTTP. Nur in einem vertrauenswürdigen lokalen Netz betreiben, nicht
-<p>aus dem Internet erreichbar machen.</p>
-<li>Neuer Schlüssel: Zeile <code>KC_ZUGANG</code> in <code>umgebung.sh</code> ändern, Server neu starten; alle bisherigen
-<p>Anmeldungen verfallen.</p>
-<li>Am Server selbst (<code>http://127.0.0.1:8008</code>) braucht es keinen LAN-Schlüssel. Für Adminaktionen
-<p>bleibt das gesonderte Adminpasswort erforderlich.</p>
+<li>Auch am Server selbst (<code>http://127.0.0.1:8008</code>) ist die Anmeldung nötig. Für Adminaktionen bleibt das
+<p>gesonderte Adminpasswort erforderlich.</p>
 </ul>
 <h3 id="betreiberangaben-für-die-eigene-installation">Betreiberangaben für die eigene Installation</h3>
 <p>Hinterlege die Hinweise für deinen Betrieb als HTML-Dateien in einem lokalen Ordner. Setze <code>KC_DATENSCHUTZ</code> in der Umgebung des Webdienstes auf diesen Ordner. <code>datenschutz.html</code> enthält die deutsche Fassung. Optional enthält <code>datenschutz.en.html</code> die englische Fassung. Die Anmeldeseite und die Kenntnisnahme verwenden diese Dateien. Weitere Betreiberangaben für die Oberfläche stehen in der JSON-Datei <code>KC_IMPRESSUM</code>.</p>
@@ -245,26 +226,26 @@ curl -H &quot;X-KC-Zugang: &lt;Schlüssel&gt;&quot; http://klimacheck-server:800
 export KC_DATENSCHUTZ=&quot;$HOME/.config/klimacheck/datenschutz&quot;
 </pre>
 <h3 id="schutz-hinter-dem-tunnel-21112026">Schutz hinter dem Tunnel (21.11.2026)</h3>
-<p>Der Tunnel stellt die Anfragen über <code>127.0.0.1</code> zu. uvicorn setzt dann in der Voreinstellung die Absenderadresse aus <code>X-Forwarded-For</code> (<code>proxy_headers</code>, <code>FORWARDED_ALLOW_IPS=127.0.0.1,::1</code>), die Anwendung sieht also schon die öffentliche Adresse. Damit die Absicherung weder daran noch an <code>KC_PUBLIC_MODE</code> allein hängt (Befund und Korrektur <span class="q">(Projektdokumentation)</span>):</p>
+<p>Der Tunnel stellt die Anfragen über <code>127.0.0.1</code> zu. uvicorn setzt dann in der Voreinstellung die Absenderadresse aus <code>X-Forwarded-For</code> (<code>proxy_headers</code>, <code>FORWARDED_ALLOW_IPS=127.0.0.1,::1</code>), die Anwendung sieht also schon die öffentliche Adresse. Damit die Absicherung nicht daran allein hängt (Befund und Korrektur <span class="q">(Projektdokumentation)</span>):</p>
 <ul>
 <li><b>Tunnel ist nie lokal.</b> Trägt eine Anfrage einen Kopf <code>Cf-Connecting-Ip</code>, <code>Cf-Ray</code>, <code>X-Forwarded-For</code> oder
-<p><code>Forwarded</code>, gilt sie nicht als Anfrage vom Rechner selbst (<code>zugang.lokal</code>). Im LAN-Modus braucht sie dann den Zugangsschlüssel, auch wenn sie von <code>127.0.0.1</code> kommt.</p>
+<p><code>Forwarded</code>, gilt sie nicht als Anfrage vom Rechner selbst (<code>zugang.lokal</code>), etwa für „Im Editor öffnen“.</p>
 <li><b>Absender für Sperren und Protokoll</b> ist bei Anfragen vom lokalen Tunnel die Adresse aus <code>Cf-Connecting-Ip</code>
 <p>(<code>zugang.absender</code>); die Sperre nach fünf falschen Adminpasswörtern je Minute gilt damit je Browser.</p>
 <li><b>Eigener Sitzungsschlüssel</b> <code>KC_SITZUNG_SCHLUESSEL</code> signiert Admin- und Nutzersitzungen; das Adminpasswort als
-<p>Hash <code>KC_ADMIN_PASSWORT_HASH</code> statt im Klartext. Ohne Sitzungsschlüssel gilt übergangsweise das bisherige Verhalten (Klartext-Passwort als Schlüssel); <code>web/starten.sh</code> weist im öffentlichen Modus darauf hin.</p>
+<p>Hash <code>KC_ADMIN_PASSWORT_HASH</code> statt im Klartext. Ohne Sitzungsschlüssel gilt übergangsweise das bisherige Verhalten (Klartext-Passwort als Schlüssel); <code>web/starten.sh</code> weist darauf hin.</p>
 </ul>
 <p>Umstellen (einmalig; beendet alle Sitzungen, danach Webserver neu starten):</p>
 <pre>
 python3 scripts/geheimnisse.py adminpasswort --schreiben    # fragt das neue Passwort, legt Hash und Sitzungsschlüssel an
 </pre>
-<p><code>install/04_klimacheck.sh</code> erhält beim Neuschreiben der Umgebungsdatei die Zeilen <code>KC_PUBLIC_MODE</code>, <code>KC_HOST</code>, <code>KC_PORT</code>, <code>KC_ADMIN_PASSWORT(_HASH)</code> und <code>KC_SITZUNG_SCHLUESSEL</code> und legt einen Sitzungsschlüssel an, falls keiner da ist.</p>
+<p><code>install/04_klimacheck.sh</code> erhält beim Neuschreiben der Umgebungsdatei die Zeilen <code>KC_HOST</code>, <code>KC_PORT</code>, <code>KC_ADMIN_PASSWORT(_HASH)</code> und <code>KC_SITZUNG_SCHLUESSEL</code> und legt einen Sitzungsschlüssel an, falls keiner da ist.</p>
 <h3 id="zugang-von-außen-optionen-offen-nachrangig-stand-15112026">Zugang von außen: Optionen (offen, nachrangig; Stand 15.11.2026)</h3>
 <p>Historischer Stand 15.11.2026, vor dem optionalen Tokenzugang: nicht entschieden, nicht umgesetzt. Der inzwischen ergänzte Anwendungszugang ist oben verlinkt; die folgende Liste dokumentiert die damaligen Optionen. Ein Uni-Rechner braucht feste Adresse und Firewall-Freigabe vom HRZ; ein DSL-Anschluss zuhause braucht eine öffentliche IPv4 (oft nicht vorhanden: DS-Lite, Carrier-NAT), und beides verlangt öffentlich HTTPS und Konten statt eines gemeinsamen Schlüssels über HTTP. Ohne Portfreigabe denkbar:</p>
 <table><tr><th>Weg</th><th>Passt für</th></tr><tr><td>Mesh-VPN (WireGuard-basiert), App auf klimacheck-server und jedem Client</td><td>kleines festes Team; KlimaCheck unverändert</td></tr><tr><td>Tunnel von klimacheck-server zu einem gemieteten Server mit HTTPS und Anmeldung</td><td>breiter Zugang; braucht Konten in KlimaCheck</td></tr><tr><td>Tunnel-Dienst eines Anbieters</td><td>schnell; Verkehr über den Anbieter, Datenschutz prüfen</td></tr><tr><td>Ergebnisse (Schicht 2, Ablage <span class="q">(Projektdokumentation)</span>) statisch spiegeln</td><td>nur Lesen und Herunterladen</td></tr><tr><td>Weboberfläche auf einer VM im Rechenzentrum, Rechnen auf klimacheck-server</td><td>Dauerbetrieb; wieder HRZ</td></tr></table>
 <p>Vorschlag: Mesh-VPN für das Team plus statische Spiegelung; öffentlicher Zugang (Schulklassen) als eigenes Vorhaben mit HTTPS, Konten, Rollen und Datenschutzkonzept.</p>
 <h3 id="probleme">Wenn es nicht geht</h3>
-<table><tr><th>Beobachtung</th><th>Ursache, Abhilfe</th></tr><tr><td>Browser erreicht den Server nicht (Zeitüberschreitung)</td><td><code>KC_HOST</code> nicht gesetzt (Startmeldung nennt „nur dieser Rechner“) oder Firewall; Schritte 2 und 3</td></tr><tr><td>Name <code>klimacheck-server</code> unbekannt</td><td>IP-Adresse aus <code>hostname -I</code> verwenden</td></tr><tr><td>„Zugangsschlüssel falsch“</td><td>Schlüssel aus <code>umgebung.sh</code> genau übernehmen; nach einer Änderung Server neu starten</td></tr><tr><td>„Auf dem Server ist kein Zugangsschlüssel gesetzt“</td><td>Server ohne <code>KC_ZUGANG</code> gestartet; Schritt 1, Neustart</td></tr><tr><td>Nach Neustart erneut Anmeldung verlangt</td><td>Schlüssel wurde geändert; neu anmelden</td></tr></table>
+<table><tr><th>Beobachtung</th><th>Ursache, Abhilfe</th></tr><tr><td>Start bricht ab: „… setzt <code>KC_PUBLIC_MODE</code> (oder <code>KC_ZUGANG</code>); die Variable entfällt“</td><td>Altzeile; mit <code>scripts/umgebung_bereinigen.py</code> entfernen (der Befehl steht in der Meldung)</td></tr><tr><td>Start bricht ab: „… ist in der Prozessumgebung gesetzt“</td><td>in der aufrufenden Shell <code>unset KC_PUBLIC_MODE</code> bzw. <code>unset KC_ZUGANG</code></td></tr><tr><td>Start bricht ab: „KC_HOST=… ist nicht zulässig“</td><td><code>KC_HOST</code> entfernen oder <code>127.0.0.1</code> setzen; andere Rechner über Tunnel oder Proxy</td></tr><tr><td>Anderer Rechner erreicht den Server nicht</td><td>Tunnel prüfen (<code>systemctl status cloudflared</code>, Watchdog unten)</td></tr><tr><td>Anmeldeseite statt Oberfläche, auch am Server</td><td>gewollt: Anmeldung mit Login und Passwort oder als Admin</td></tr></table>
 <h3 id="dienste-und-erreichbarkeits-watchdog">Dienste und Erreichbarkeits-Watchdog</h3>
 <p><b>Stand 19.11.2026:</b> Die Dienstimplementierung ist vorbereitet; unabhängige Sicherheitsprüfung und tatsächliche Inbetriebnahme sind getrennte offene Arbeiten. Die folgenden administrativen Befehle beschreiben die manuelle Betreiberaufgabe, keine Freigabe für Agenten. Für Agenten gilt generell: keine Rechteerhöhung, keine privilegierte Verfügbarkeitsprobe und keine Aufforderung zur Passworteingabe (Arbeitsregeln <span class="q">(Projektdokumentation)</span>).</p>
 <h4 id="gemeinsame-dienstbefehle">Gemeinsame Dienstbefehle</h4>

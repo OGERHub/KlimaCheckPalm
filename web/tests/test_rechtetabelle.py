@@ -128,7 +128,7 @@ class LaufnotizModellZwei(unittest.TestCase):
         self.h.setUp()
         self.addCleanup(self.h.tearDown)
         self.path = self.h.r / 'benutzer_profile.json'
-        env = patch.dict(os.environ, {'KC_PUBLIC_MODE': '1', 'KC_BENUTZER': str(self.path)})
+        env = patch.dict(os.environ, {'KC_BENUTZER': str(self.path)})
         env.start()
         self.addCleanup(env.stop)
         ohne = json.loads(json.dumps(self.h.d['profile']['unterricht']))

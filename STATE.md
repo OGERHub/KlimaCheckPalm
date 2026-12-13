@@ -126,7 +126,20 @@ Betrieb und 0.2 auseinander.
 Offen: Fehlt die Datei unter `KC_PROFILE`, liest `Profile.lesen` still die eingebaute Vorlage (`profile.py:349`); das
 widerspricht „nichts still“ und wird in Schritt 2 zu einem Fehler beim Start. `umgebung_ableiten.sh` mit `ERSETZEN=1`
 verliert `KC_PROFILE` wie `KC_BENUTZER` (Auftrag, Abschnitt Betriebsumstellung).
-Nächste Punkte: Startsperre des Betriebs bei verändertem Worktree, dann `aktiv` entfällt in Code und Kopie.
+Reihenfolge (Projektleiter 13.12.): Startsperre (erledigt, `c714e8a`), dann Schritt A „Modus ohne Anmeldung und
+LAN-Schlüssel entfallen“ (umgesetzt 13.12., DECISIONS; offen: 0.2-Umgebung bereinigen und neu starten, Betrieb mit
+seiner Umstellung), dann Schritt C „Modell 1 und Selbstregistrierung entfallen“ (0.2-Kopie: 0 Zugänge in
+Modell 1), dann „`aktiv` entfällt“ (Admin ohne „Ansicht als“ erhält in `/api/profil` `profil: null`, `id: null`).
+
+**Sicherheitsdurchgang nach A und C (Auftrag Projektleiter 13.12., nur lesend, Bericht):**
+1. Welche Pfade über den Tunnel ohne Anmeldung erreichbar sind (offene Pfade der Middleware, statische Dateien,
+   Sprachdateien, Anmelde- und Datenschutzseiten), mit Begründung je Pfad.
+2. Schutz der Admin-Anmeldung: Versuchsbremse (Anzahl, Zeitfenster, Schlüssel der Zählung über `zugang.absender`),
+   Cookie (Flags, Signatur, Schlüssel `KC_SITZUNG_SCHLUESSEL`), Sitzungsdauer und Widerruf.
+3. Anfrageprotokoll: ob Anmeldeversuche von außen sichtbar sind, nur Zählungen und Zeiträume, keine Adressen oder
+   Logins.
+4. Ob eine zusätzliche Sperre der Adminpfade auf Cloudflare-Seite (etwa Access-Regel für `/admin`, `/api/admin/*`)
+   sinnvoll ist, mit Folgen für Bedienung und Watchdog.
 
 ## Nutzerverwaltung Schritt 1: Nutzervorlage plus Abweichungen (12.12.2026, Arbeitsstand)
 

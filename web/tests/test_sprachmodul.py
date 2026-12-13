@@ -150,7 +150,7 @@ class Sprachdateien(unittest.TestCase):
             "kurzanleitung.md": "KlimaCheck Web – Quick guide",
             "anleitung.md": "KlimaCheck Web – User manual",
             "betriebsanleitung.md": "Operation: your work, references and results",
-            "netzbetrieb.md": "KlimaCheck on a local network: server and browser on separate computers",
+            "netzbetrieb.md": "KlimaCheck on a network: server and browser on separate computers",
             "adminhilfe.md": "Admin help",
         }
         for pfad in (*hilfe_bauen.QUELLEN, hilfe_bauen.ADMIN):
@@ -493,10 +493,10 @@ class Seitentexte(unittest.TestCase):
     """data-i18n in index.html: Schlüssel in DE und EN; der deutsche Text im HTML gleicht dem Katalog."""
 
     def test_einfuehrung_in_allen_anmeldevarianten(self):
-        from klimacheck_web import benutzer, zugang
+        from klimacheck_web import benutzer
 
         de, en = sm.laden("de"), sm.laden("en")
-        for seite in (benutzer.SEITE, benutzer.SEITE_V2, zugang.SEITE):
+        for seite in (benutzer.SEITE, benutzer.SEITE_V2):                 # LAN-Schlüsselseite entfällt (Schritt A)
             with self.subTest(anmeldung=seite.split('<form', 1)[0][-120:]):
                 self.assertIn(f'<p data-i18n="ui.login.intro">{de["ui.login.intro"]}</p>', seite)
                 self.assertIn("data-sprachwahl-browser", seite)

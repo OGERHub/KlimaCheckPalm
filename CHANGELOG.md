@@ -8,6 +8,11 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
 
+- Jede Anfrage braucht einen Zugang mit Login und Passwort oder die Admin-Anmeldung, auch am Rechner selbst. Der
+  Modus ohne Anmeldung (`KC_PUBLIC_MODE`) und der LAN-Schlüssel (`KC_ZUGANG`) entfallen; der Webserver lauscht nur
+  auf `127.0.0.1`. Stehen die alten Variablen noch in der Umgebung, bricht der Start mit Datei und Zeile ab;
+  `scripts/umgebung_bereinigen.py` entfernt sie mit Sicherung.
+  [Netzbetrieb](docs/web/de/netzbetrieb.md#entfallen-seit-13122026)
 - Startsperre: Der Webdienst startet, auch beim Neustart durch den Watchdog, nur bei sauberem git-Stand des
   Betriebs-Worktrees; sonst nennt das Journal die abweichenden Dateien.
   [Netzbetrieb](docs/web/de/netzbetrieb.md#dienste-im-einzelnen)

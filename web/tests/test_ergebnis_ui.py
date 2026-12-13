@@ -345,7 +345,8 @@ class ErgebnisUI(unittest.TestCase):
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
             webserver = uvicorn.Server(uvicorn.Config(server.app, log_level="error", access_log=False, lifespan="off"))
-            with patch.object(fall.sp, "faelle", return_value=liste), \
+            with fall.browser_angemeldet(), \
+                 patch.object(fall.sp, "faelle", return_value=liste), \
                  patch.object(fall.sp, "gattungen", return_value=[]), \
                  patch.object(server.ergebnisse, "meta", side_effect=meta), \
                  patch.object(server.ergebnisse, "feld", side_effect=feld), \

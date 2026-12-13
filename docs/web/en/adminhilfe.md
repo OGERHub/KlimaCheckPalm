@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: 6ed53c799994bec4234c6dfb8e26652b8f39078af4ca34babdc8b718f3adbd78 -->
+<!-- source-sha256: 82a9dd75df2f4c6fd3378c4a7193cefa3ce2d167683c4435144fdc6bcd0d6397 -->
 
 ## Everyday admin recipes
 
@@ -447,18 +447,12 @@ file, so it can find `palmrun` even when the PALM environment has yet to be load
 ~/dev/klimacheck/web/starten.sh        # http://127.0.0.1:8008
 ```
 
-**On a local network (client–server).** PALM and the web server run on the compute host.
-The browser can run on any computer on the LAN. In `~/.config/klimacheck/umgebung.sh`, uncomment
-`# export KC_HOST=0.0.0.0` or use `KC_HOST=0.0.0.0 web/starten.sh`. The firewall must allow TCP port 8008
-on the local network. The original setup uses `sudo ufw allow from 192.168.0.0/16 to any port 8008 proto tcp`,
-with the subnet adjusted for the local network. Open `http://klimacheck-server:8008` in the browser. On the first visit,
-the page asks for the access key `KC_ZUGANG` from the same configuration file. The setup script
-`install/04_klimacheck.sh` creates the key and preserves an existing one. The browser remembers the sign-in
-for 30 days. Local access on the server itself (`http://127.0.0.1:8008`) requires no key. Listening on an address
-other than 127.0.0.1 requires a key. Everyone shares the same key and sees the same projects. The connection
-uses unencrypted HTTP and is intended for trusted LANs. On another computer, the log action appears as
-**Download**. To rotate the key, edit the `KC_ZUGANG` line in `umgebung.sh` and restart the server.
-Existing sign-ins then expire. See [Network operation](netzbetrieb.md) for the full procedure.
+**From other computers.** The web server listens on `127.0.0.1` only; other computers reach it through an HTTPS
+tunnel or proxy. Every request needs an account with username and password or the admin sign-in, including on the
+server itself. The former LAN operation with `KC_HOST=0.0.0.0` and the shared key `KC_ZUGANG` was removed on
+13 December 2026. If `KC_PUBLIC_MODE` or `KC_ZUGANG` is still in the environment file, `starten.sh` stops and names
+the file and line; `scripts/umgebung_bereinigen.py` removes them. On another computer, the log action appears as
+**Download**. See [Network operation](netzbetrieb.md) for the full procedure.
 
 The `starten.sh` script always uses the repository’s Python virtual environment, even if another one is active.
 The following environment variables set the directories and other defaults.
@@ -473,9 +467,8 @@ The following environment variables set the directories and other defaults.
 | `KC_PMETEO_VENV` | `~/dev/_palm_meteo/.venv` | Python virtual environment with `pmeteo` |
 | `KC_PALM_CSD` | `~/dev/_palm_src/palm_model_system-master/packages/static_driver/palm_csd` | PALM tree generator |
 | `KC_PROTOKOLL` | `$KC_DATEN/protokoll/web.jsonl` | Action log |
-| `KC_HOST` | `127.0.0.1` | Web server address. `0.0.0.0` makes the server accessible on the local network. |
+| `KC_HOST` | `127.0.0.1` | Web server address. Only `127.0.0.1` is allowed; other values stop the start. |
 | `KC_PORT` | `8008` | Web server port |
-| `KC_ZUGANG` | Set by `install/04_klimacheck.sh` | Access key for browsers on other computers |
 | `KC_IMPRESSUM` | `~/.config/klimacheck/impressum.json` | Name, website and contact information for the footer |
 
 The command `web/starten.sh --name "…" --web "…" --kontakt "…"` writes the operator’s details to

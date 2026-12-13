@@ -1,108 +1,69 @@
-# KlimaCheck im lokalen Netz: Server und Browser auf verschiedenen Rechnern
+# KlimaCheck im Netz: Server und Browser auf verschiedenen Rechnern
 
-KlimaCheck 0.2.0 kann im lokalen Netz bereitgestellt werden.
-Webserver und PALM können auf demselben oder auf getrennten Rechnern laufen. Technik: `web/starten.sh` (Adresse
-`KC_HOST`), Zugangsschlüssel `KC_ZUGANG` (`web/klimacheck_web/zugang.py`). Kurzfassung in der
-[Anleitung](anleitung.md), Abschnitt 1.
+KlimaCheck 0.2.0 lauscht nur auf `127.0.0.1` (`web/starten.sh`). Andere Rechner erreichen den Webserver über einen
+HTTPS-Tunnel oder Proxy, im Betrieb über den Cloudflare-Tunnel. Jede Anfrage braucht einen
+[Zugang](zugaenge.md) mit Login und Passwort oder die Admin-Anmeldung, auch am Rechner selbst
+([Entscheidung 13.12.2026](../../../DECISIONS.md)). Kurzfassung in der [Anleitung](anleitung.md), Abschnitt 1.
 
-Ergänzung 17.11.2026: Der hier beschriebene LAN-Betrieb bleibt unverändert.
-Für den optionalen öffentlichen Tokenzugang hinter einem HTTPS-Proxy
-siehe [individuelle Zugangstokens](unterrichtsprofile.md#individuelle-zugangstokens).
-Dieser Modus wird ausdrücklich mit `KC_PUBLIC_MODE=1` eingeschaltet und benötigt
-die lokale Bindung `127.0.0.1`. Die bestehende Tunnelinstallation wurde bei der
-Implementierung weder geändert noch als öffentliches Deployment geprüft.
+## Entfallen seit 13.12.2026
+
+- der Modus ohne Anmeldung und sein Schalter `KC_PUBLIC_MODE`;
+- der gemeinsame LAN-Schlüssel `KC_ZUGANG` mit Cookie `kc_zugang`, Kopf `X-KC-Zugang` und Schlüsselseite;
+- jede Adresse für `KC_HOST` außer `127.0.0.1`.
+
+Enthält die Umgebung `KC_PUBLIC_MODE` (gleich welcher Wert) oder `KC_ZUGANG`, bricht `web/starten.sh` ab. Die
+Meldung nennt Datei und Zeile, auf Deutsch und Englisch, ohne den Wert. Der Installer bricht ebenso ab und schreibt
+die Variablen nicht mehr; `install/umgebung_ableiten.sh` übernimmt sie nicht. Entfernen:
+
+```bash
+python3 scripts/umgebung_bereinigen.py ~/.config/klimacheck/umgebung.sh             # zeigt die Zeilen, ändert nichts
+python3 scripts/umgebung_bereinigen.py ~/.config/klimacheck/umgebung.sh --anwenden  # mit Sicherung und Prüfsummen
+```
+
+Das Skript nennt nur Zeilennummern und Namen, nie Werte; die Sicherung liegt daneben als
+`umgebung.sh.vor-bereinigung-<UTC-Zeit>`.
 
 ## Direktlink zur Anmeldung
 
-Syntax für einen gültigen Zugangsschlüssel beziehungsweise ein persönliches Token:
+Syntax für ein persönliches Token:
 
 ```text
 https://SERVER/anmelden#token=TOKEN
 ```
 
 Der Browser übernimmt das Token in die bestehende Anmeldung und bereinigt die
-sichtbare URL. Im gemeinsamen Zugangsmodus folgt sofort die normale POST-/Cookie-
-Anmeldung. Beim persönlichen öffentlichen Zugang wird das Token vorausgefüllt;
-die vorhandene Bestätigung der Hinweise bleibt erforderlich. Ein ungültiger
-Schlüssel erzeugt keine Sitzung. Ein Token im Query-Teil wird ebenfalls vom
+sichtbare URL. Das Token wird vorausgefüllt; die vorhandene Bestätigung der Hinweise bleibt erforderlich.
+Ein ungültiges Token erzeugt keine Sitzung. Ein Token im Query-Teil wird ebenfalls vom
 Formular übernommen; die empfohlene Linkform verwendet den Fragmentteil `#token=`.
 API-Aufrufe erhalten dadurch keine zusätzliche Freigabe.
 
-Die Funktion ist nach einem regulären Webserver-Neustart verfügbar. Bestehende
-Cookies, Projektgrenzen und Tokenprüfungen bleiben wirksam. Geprüft am 19.11.2026
-mit künstlichen Schlüsseln: vollständiger isolierter Browserdurchlauf zur
-Cookie-Sitzung, persönliche Hinweisprüfung und URL-Übernahme. Keine reale
-Zugangskonfiguration verändert und kein produktiver Server neu gestartet.
-
-## Auf dem Server (klimacheck-server), einmalig
-
-1. Zugangsschlüssel anlegen. `install/04_klimacheck.sh` schreibt die Umgebungsdatei neu, behält die Pfade
-   und einen vorhandenen Schlüssel und erzeugt sonst einen neuen:
-
-   ```bash
-   cd ~/dev/klimacheck && bash install/04_klimacheck.sh
-   grep KC_ZUGANG ~/.config/klimacheck/umgebung.sh      # Schlüssel ansehen
-   ```
-
-2. Server für das Netz freigeben: in `~/.config/klimacheck/umgebung.sh` die Zeile
-   `# export KC_HOST=0.0.0.0` zu `export KC_HOST=0.0.0.0` machen. Alternativ beim Start
-   `KC_HOST=0.0.0.0 web/starten.sh` setzen.
-
-3. Firewall, falls eine aktiv ist (`sudo ufw status`): Port 8008 nur für das lokale Netz öffnen, Netz
-   anpassen:
-
-   ```bash
-   sudo ufw allow from 192.168.0.0/16 to any port 8008 proto tcp
-   ```
-
-4. Adresse des Servers notieren: `hostname` (Name, z. B. `klimacheck-server`) und `hostname -I` (IP-Adressen), falls der
-   Name auf den anderen Rechnern nicht aufgelöst wird.
-
 ## Auf dem Server, bei jedem Start
 
-Laufenden Server beenden (Strg+C im Terminal), dann:
+Im Betrieb startet der Nutzerdienst `klimacheck-web.service` den Webserver (Abschnitt
+[Dienste](#dienste-und-erreichbarkeits-watchdog)). Von Hand:
 
 ```bash
 ~/dev/klimacheck/web/starten.sh
-# KlimaCheck: http://klimacheck-server:8008 (im lokalen Netz; Schlüssel: KC_ZUGANG in …; Firewall-Port 8008/tcp)
+# KlimaCheck: http://127.0.0.1:8008 (dieser Rechner; andere Rechner über HTTPS-Tunnel oder Proxy)
 ```
 
-Damit der Server weiterläuft, wenn das Terminal geschlossen wird: in `tmux` starten
-(`tmux new -s klimacheck`, darin `web/starten.sh`, mit Strg+B, D lösen; zurück mit
-`tmux attach -t klimacheck`). PALM-Läufe hängen nicht am Webserver: Sie laufen weiter, wenn der Server
-neu startet.
+PALM-Läufe hängen nicht am Webserver: Sie laufen weiter, wenn der Server neu startet.
 
-Ohne Schlüssel startet `starten.sh` mit `KC_HOST=0.0.0.0` nicht und nennt den Grund.
+## Von einem anderen Rechner
 
-## Auf dem anderen Rechner
-
-1. Im Browser `http://klimacheck-server:8008` öffnen (oder `http://<IP>:8008`).
-2. Die Seite „Anmelden“ fragt nach dem Zugangsschlüssel; eingeben. Der Browser merkt sich die Anmeldung
-   30 Tage (Cookie mit einem aus dem Schlüssel abgeleiteten Merkmal, nicht dem Schlüssel selbst).
+1. Im Browser die öffentliche HTTPS-Adresse des Tunnels öffnen.
+2. Die Seite „Anmelden“ fragt nach Login und Passwort des Zugangs; der Admin meldet sich unter `/admin` an.
 3. Arbeiten wie am Server. Unterschied: Im Log heißt „Im Editor öffnen“ hier „Herunterladen“; der
    QGIS-Export kommt als ZIP-Download auf diesen Rechner.
 
-Prüfen ohne Browser, z. B. aus einem Skript:
-
-```bash
-curl -H "X-KC-Zugang: <Schlüssel>" http://klimacheck-server:8008/api/health
-```
-
 ## Was man wissen sollte
 
-- Der LAN-Zugang verwendet weiter einen gemeinsamen Schlüssel. Zusätzlich gibt es den gesonderten
-  Adminzugang (`KC_ADMIN_PASSWORT`) und ein aktives [Unterrichtsprofil](unterrichtsprofile.md), das
-  Projekte, Werkzeuge, Auswertungen und Webaktionen für Browser ohne Admin-Anmeldung festlegt.
-  Im LAN-Modus gilt dieses Profil global. Individuelle Tokenzuordnungen gehören zum gesonderten
-  öffentlichen Betriebsmodus. Zunächst ist das kompatible offene Profil aktiv.
+- Zugänge legt der Admin an ([Zugänge](zugaenge.md)); was ein Zugang darf, bestimmt seine Nutzervorlage
+  ([Unterrichtsprofile](unterrichtsprofile.md)) mit den Abweichungen am Zugang. Der Adminzugang ist davon getrennt.
 - Gerechnet wird nur auf dem Server, nacheinander: Ein Batch wartet, bis kein anderer PALM-Lauf rechnet.
   Mehrere Browser beschleunigen nichts, sie teilen sich den Rechner.
-- Die Verbindung ist unverschlüsseltes HTTP. Nur in einem vertrauenswürdigen lokalen Netz betreiben, nicht
-  aus dem Internet erreichbar machen.
-- Neuer Schlüssel: Zeile `KC_ZUGANG` in `umgebung.sh` ändern, Server neu starten; alle bisherigen
-  Anmeldungen verfallen.
-- Am Server selbst (`http://127.0.0.1:8008`) braucht es keinen LAN-Schlüssel. Für Adminaktionen
-  bleibt das gesonderte Adminpasswort erforderlich.
+- Auch am Server selbst (`http://127.0.0.1:8008`) ist die Anmeldung nötig. Für Adminaktionen bleibt das
+  gesonderte Adminpasswort erforderlich.
 
 ## Betreiberangaben für die eigene Installation
 
@@ -120,17 +81,16 @@ export KC_DATENSCHUTZ="$HOME/.config/klimacheck/datenschutz"
 
 Der Tunnel stellt die Anfragen über `127.0.0.1` zu. uvicorn setzt dann in der Voreinstellung die Absenderadresse
 aus `X-Forwarded-For` (`proxy_headers`, `FORWARDED_ALLOW_IPS=127.0.0.1,::1`), die Anwendung sieht also schon die
-öffentliche Adresse. Damit die Absicherung weder daran noch an `KC_PUBLIC_MODE` allein hängt
+öffentliche Adresse. Damit die Absicherung nicht daran allein hängt
 ([Befund und Korrektur](../../verteilter-betrieb.md#7-schutz)):
 
 - **Tunnel ist nie lokal.** Trägt eine Anfrage einen Kopf `Cf-Connecting-Ip`, `Cf-Ray`, `X-Forwarded-For` oder
-  `Forwarded`, gilt sie nicht als Anfrage vom Rechner selbst (`zugang.lokal`). Im LAN-Modus braucht sie dann den
-  Zugangsschlüssel, auch wenn sie von `127.0.0.1` kommt.
+  `Forwarded`, gilt sie nicht als Anfrage vom Rechner selbst (`zugang.lokal`), etwa für „Im Editor öffnen“.
 - **Absender für Sperren und Protokoll** ist bei Anfragen vom lokalen Tunnel die Adresse aus `Cf-Connecting-Ip`
   (`zugang.absender`); die Sperre nach fünf falschen Adminpasswörtern je Minute gilt damit je Browser.
 - **Eigener Sitzungsschlüssel** `KC_SITZUNG_SCHLUESSEL` signiert Admin- und Nutzersitzungen; das Adminpasswort als
   Hash `KC_ADMIN_PASSWORT_HASH` statt im Klartext. Ohne Sitzungsschlüssel gilt übergangsweise das bisherige
-  Verhalten (Klartext-Passwort als Schlüssel); `web/starten.sh` weist im öffentlichen Modus darauf hin.
+  Verhalten (Klartext-Passwort als Schlüssel); `web/starten.sh` weist darauf hin.
 
 Umstellen (einmalig; beendet alle Sitzungen, danach Webserver neu starten):
 
@@ -138,7 +98,7 @@ Umstellen (einmalig; beendet alle Sitzungen, danach Webserver neu starten):
 python3 scripts/geheimnisse.py adminpasswort --schreiben    # fragt das neue Passwort, legt Hash und Sitzungsschlüssel an
 ```
 
-`install/04_klimacheck.sh` erhält beim Neuschreiben der Umgebungsdatei die Zeilen `KC_PUBLIC_MODE`, `KC_HOST`,
+`install/04_klimacheck.sh` erhält beim Neuschreiben der Umgebungsdatei die Zeilen `KC_HOST`,
 `KC_PORT`, `KC_ADMIN_PASSWORT(_HASH)` und `KC_SITZUNG_SCHLUESSEL` und legt einen Sitzungsschlüssel an, falls keiner da ist.
 
 ## Zugang von außen: Optionen (offen, nachrangig; Stand 15.11.2026)
@@ -164,11 +124,11 @@ Vorhaben mit HTTPS, Konten, Rollen und Datenschutzkonzept.
 
 | Beobachtung | Ursache, Abhilfe |
 | --- | --- |
-| Browser erreicht den Server nicht (Zeitüberschreitung) | `KC_HOST` nicht gesetzt (Startmeldung nennt „nur dieser Rechner“) oder Firewall; Schritte 2 und 3 |
-| Name `klimacheck-server` unbekannt | IP-Adresse aus `hostname -I` verwenden |
-| „Zugangsschlüssel falsch“ | Schlüssel aus `umgebung.sh` genau übernehmen; nach einer Änderung Server neu starten |
-| „Auf dem Server ist kein Zugangsschlüssel gesetzt“ | Server ohne `KC_ZUGANG` gestartet; Schritt 1, Neustart |
-| Nach Neustart erneut Anmeldung verlangt | Schlüssel wurde geändert; neu anmelden |
+| Start bricht ab: „… setzt `KC_PUBLIC_MODE` (oder `KC_ZUGANG`); die Variable entfällt“ | Altzeile; mit `scripts/umgebung_bereinigen.py` entfernen (der Befehl steht in der Meldung) |
+| Start bricht ab: „… ist in der Prozessumgebung gesetzt“ | in der aufrufenden Shell `unset KC_PUBLIC_MODE` bzw. `unset KC_ZUGANG` |
+| Start bricht ab: „KC_HOST=… ist nicht zulässig“ | `KC_HOST` entfernen oder `127.0.0.1` setzen; andere Rechner über Tunnel oder Proxy |
+| Anderer Rechner erreicht den Server nicht | Tunnel prüfen (`systemctl status cloudflared`, Watchdog unten) |
+| Anmeldeseite statt Oberfläche, auch am Server | gewollt: Anmeldung mit Login und Passwort oder als Admin |
 
 ## Dienste und Erreichbarkeits-Watchdog
 

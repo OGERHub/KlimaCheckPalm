@@ -27,7 +27,7 @@ class Assistent(unittest.TestCase):
         self.werte = dict(KC_UMGEBUNG=str(self.umgebung), KC_ROLLE='gesamt',
             KC_DATEN=str(self.ort/'daten'), KC_DEV=str(self.ort/'dev'),
             KC_VENV=str(self.ort/'venv'), KC_BENUTZER=str(self.ort/'privat/nutzer.json'),
-            KC_KERNE='2', KC_HOST='127.0.0.1', KC_PORT='8012', KC_PUBLIC_MODE='0', KC_ABARBEITER='0')
+            KC_KERNE='2', KC_HOST='127.0.0.1', KC_PORT='8012', KC_ABARBEITER='0')
         self.env = patch.dict(os.environ, {'KC_SPRACHE': 'de'})
         self.env.start()
         self.addCleanup(self.env.stop)
@@ -67,7 +67,7 @@ class Assistent(unittest.TestCase):
 
     def test_vorschau_fuehrt_keinen_shellcode_aus_und_zeigt_keine_geheimnisse(self):
         marker = self.ort/'unerlaubt'
-        self.schreiben(self.umgebung, f'export KC_DATEN=$(touch {marker})\nexport KC_ZUGANG=GEHEIMNIS\nexport KC_ADMIN_PASSWORT_HASH=GEHEIMER_HASH\n')
+        self.schreiben(self.umgebung, f'export KC_DATEN=$(touch {marker})\nexport KC_SITZUNG_SCHLUESSEL=GEHEIMNIS\nexport KC_ADMIN_PASSWORT_HASH=GEHEIMER_HASH\n')
         k = self.kontext()
         ausgabe = a.plan_text(a.plan_erzeugen(k))
         self.assertNotIn('GEHEIMNIS', ausgabe)
@@ -100,7 +100,7 @@ class Assistent(unittest.TestCase):
             with self.subTest(name=name,wert=wert), self.assertRaises(ValueError):
                 self.kontext(**{name:wert}).pruefen()
         with self.assertRaises(ValueError):
-            self.kontext(KC_PUBLIC_MODE='1',KC_HOST='0.0.0.0').pruefen()
+            self.kontext(KC_HOST='0.0.0.0').pruefen()   # Schritt A: nur 127.0.0.1
         self.schreiben(self.umgebung,'export KC_ROLLE=web\n')
         with self.assertRaises(ValueError):
             self.kontext().pruefen()
@@ -126,7 +126,7 @@ class Assistent(unittest.TestCase):
         self.assertNotEqual(neu.fingerabdruck, p.fingerabdruck)
 
     def test_journal_sicherung_wiederaufnahme_und_erneute_lesepruefung(self):
-        self.schreiben(self.umgebung, 'export KC_ZUGANG=GEHEIM\n')
+        self.schreiben(self.umgebung, 'export KC_ADMIN_PASSWORT_HASH=GEHEIM\n')
         k = self.kontext()
         pruefen = ablauf.Schritt('pruefung',('probe',),'read',lesen=True)
         bauen = ablauf.Schritt('venv',('bauen',),'venv')
@@ -143,7 +143,7 @@ class Assistent(unittest.TestCase):
         self.assertEqual(m.ausfuehren(ausgabe=lambda z:None),7)
         self.assertEqual(m.datei.stat().st_mode & 0o777, 0o600)
         d = m.lesen()
-        self.assertEqual(Path(d['sicherung']).read_text(),'export KC_ZUGANG=GEHEIM\n')
+        self.assertEqual(Path(d['sicherung']).read_text(),'export KC_ADMIN_PASSWORT_HASH=GEHEIM\n')
         self.assertEqual(Path(d['sicherung']).stat().st_mode & 0o777,0o600)
         self.assertNotIn('GEHEIM',m.datei.read_text())
         self.assertEqual(m.ausfuehren(fortsetzen=True,ausgabe=lambda z:None),0)

@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 from web.tests import test_profile as hilfe
-from klimacheck_web import benutzer, besuche, profile, zugang
+from klimacheck_web import benutzer, besuche, profile
 from klimacheck_web import zugaenge as za
 
 
@@ -28,7 +28,7 @@ class NutzerAPI(unittest.TestCase):
         self.h = hilfe.ProfilAPI('test_localhost_ist_kein_admin')
         self.h.setUp()
         self.path = self.h.r / 'benutzer_profile.json'
-        self.env = patch.dict(os.environ, {'KC_PUBLIC_MODE': '1', 'KC_BENUTZER': str(self.path), 'KC_ZUGANG': 'lan_alt'})
+        self.env = patch.dict(os.environ, {'KC_BENUTZER': str(self.path)})
         self.env.start()
         self.h.schule()
         kontakte = patch.object(self.h.server, 'kontakte', besuche.Besuche())
@@ -380,7 +380,7 @@ class NutzerAPI(unittest.TestCase):
         antwort = self.h.server.abmelden()
         cookies = [v.decode() for k, v in antwort.raw_headers if k == b'set-cookie']
         self.assertEqual(len(cookies), 5)                     # dazu Zugangsmodell 2 und Admin-Ansicht
-        for name in (benutzer.COOKIE, profile.COOKIE, zugang.COOKIE, za.COOKIE, self.h.server.ANSICHT):
+        for name in (benutzer.COOKIE, profile.COOKIE, self.h.server.ALTER_LAN_COOKIE, za.COOKIE, self.h.server.ANSICHT):
             c = next(c for c in cookies if c.startswith(name+'='))
             for merkmal in ('Max-Age=0', 'Path=/', 'HttpOnly', 'Secure'):
                 self.assertIn(merkmal, c)
@@ -416,11 +416,9 @@ class NutzerAPI(unittest.TestCase):
         vorher = self.path.read_bytes()            # erste Anmeldung speichert die Kenntnisnahme der Datenschutzhinweise
         self.assertEqual(self.req('DELETE', '/api/zugang', cookie=cookie, headers={'Origin':'https://fremd.example'})[0], 403)
         self.assertEqual(self.path.read_bytes(), vorher)
-        with patch.dict(os.environ, {'KC_PUBLIC_MODE':'0'}):
-            self.assertEqual(self.req('DELETE', '/api/zugang', cookie=cookie)[0], 403)
 
     def test_alle_lan_umgehungen_und_query_token_abgelehnt(self):
-        for cookie, headers in ((None, None), (zugang.COOKIE+'='+zugang.merkmal('lan_alt'), None),
+        for cookie, headers in ((None, None), ('kc_zugang=altes_lan_merkmal', None),
                                 (None, {'X-KC-Zugang': 'lan_alt'})):
             self.assertEqual(self.req('GET', '/api/profil', cookie=cookie, headers=headers)[0], 403)
         self.assertEqual(self.req('GET', '/?token='+self.token)[0], 403)
@@ -502,14 +500,13 @@ class NutzerAPI(unittest.TestCase):
         with patch.object(benutzer.time, 'time', return_value=100000+benutzer.GUELTIG_S):
             self.assertEqual(self.req('GET', '/api/profil', cookie=cookie)[0], 403)
 
-    def test_defekte_zugangsverwaltung_sperrt_auch_lan_szenariozugriff(self):
+    def test_defekte_zugangsverwaltung_sperrt(self):
         self.path.write_text('keine Nutzerdatei')
-        with patch.dict(os.environ, {'KC_PUBLIC_MODE': '0'}):
+        with patch.dict(os.environ, {'KC_ZUGANG': 'lan_alt'}):        # Schritt A: kein Ausweichen auf den LAN-Schlüssel
             self.assertEqual(self.req('GET', '/api/profil')[0], 403)
-            self.assertEqual(zugang.SEITE.encode(), self.req('GET', '/anmelden')[2])
             code, headers, _ = self.req('POST', '/api/anmelden', {'schluessel': 'lan_alt'})
-            self.assertEqual(code, 200)
-            self.assertTrue(headers[b'set-cookie'].decode().startswith(zugang.COOKIE+'='))
+            self.assertEqual(code, 403)
+            self.assertNotIn(b'set-cookie', headers)
 
     def test_token_generierung_ohne_speichern_und_admin_cookie_secure(self):
         vorher = self.path.read_bytes()
@@ -648,47 +645,6 @@ class NutzerAPI(unittest.TestCase):
         self.assertEqual(len(self.req('GET','/api/admin/praesenz',admin=True)[2]['besuche']),2)
 
 
-class DirektlinkBrowser(unittest.TestCase):
-    @unittest.skipUnless(shutil.which('google-chrome') or shutil.which('chromium'), 'Chrome/Chromium fehlt')
-    def test_fragment_link_meldet_mit_bestehendem_cookieverfahren_an(self):
-        import socket
-        import threading
-        import time
-        import uvicorn
-        from fastapi import Request
-        from fastapi.responses import HTMLResponse
-        from fastapi.routing import APIRoute
-        NutzerAPI.setUpClass()
-        h=NutzerAPI('test_post_anmeldung_cookie_und_identisches_profil');h.setUp()
-        app=h.h.server.app;routen=list(app.router.routes)
-        webserver=thread=sock=None
-        try:
-            async def ziel(request:Request):
-                gut=request.cookies.get(zugang.COOKIE)==zugang.merkmal('testzugang') and not request.url.query
-                return HTMLResponse('<body data-test="'+('PASS' if gut else 'KEIN COOKIE')+'">Ziel</body>')
-            app.router.routes.insert(0,APIRoute('/',ziel,methods=['GET']))
-            with patch.dict(os.environ,{'KC_PUBLIC_MODE':'0','KC_ZUGANG':'testzugang'}):
-                sock=socket.socket();sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
-                webserver=uvicorn.Server(uvicorn.Config(app,log_level='error',access_log=False,lifespan='off'))
-                thread=threading.Thread(target=webserver.run,kwargs={'sockets':[sock]},daemon=True);thread.start()
-                for _ in range(100):
-                    if webserver.started:break
-                    time.sleep(.02)
-                self.assertTrue(webserver.started)
-                result=subprocess.run([shutil.which('google-chrome') or shutil.which('chromium'),'--headless','--no-sandbox','--disable-gpu','--disable-background-networking','--no-first-run','--no-default-browser-check',
-                    '--user-data-dir='+str(h.h.r/'chrome_link'),'--dump-dom','--virtual-time-budget=5000',f'http://127.0.0.1:{port}/anmelden#token=testzugang'],capture_output=True,text=True,timeout=25)
-                self.assertEqual(result.returncode,0,result.stderr[-500:])
-                self.assertIn('data-test="PASS"',result.stdout,result.stdout[-1000:])
-        finally:
-            if webserver:webserver.should_exit=True
-            if thread:thread.join(timeout=3)
-            if sock:sock.close()
-            app.router.routes[:] = routen
-            h.tearDown()
-            h.doCleanups()
-            NutzerAPI.tearDownClass()
-
-
 class ProjektstartBrowser(unittest.TestCase):
     @unittest.skipUnless(shutil.which('google-chrome') or shutil.which('chromium'), 'Chrome/Chromium fehlt')
     def test_tokenstart_ignoriert_fremden_hash_auch_ohne_sichtbares_wurzelprojekt(self):
@@ -756,40 +712,6 @@ class ProjektstartBrowser(unittest.TestCase):
             h.tearDown()
             h.doCleanups()
             NutzerAPI.tearDownClass()
-
-
-class Startmodus(unittest.TestCase):
-    def test_oeffentlicher_start_laesst_keine_netzbindung_zu(self):
-        repo = Path(__file__).resolve().parents[2]
-        with tempfile.TemporaryDirectory() as tmp:
-            r = Path(tmp)
-            (r/'bin').mkdir()
-            py = r/'bin/python'
-            py.write_text('#!/bin/sh\nexit 0\n')
-            py.chmod(0o700)
-            for modus, host, text in (('1', '0.0.0.0', 'benötigt KC_HOST=127.0.0.1'),
-                    ('versehen', '127.0.0.1', 'KC_PUBLIC_MODE muss 0 oder 1 sein'),
-                    ('0', '0.0.0.0', 'ohne Zugangsschlüssel')):
-                env = {**os.environ, 'KC_UMGEBUNG': str(r/'keine_umgebung'), 'KC_VENV': str(r),
-                       'KC_PUBLIC_MODE': modus, 'KC_HOST': host, 'KC_ZUGANG': ''}
-                p = subprocess.run(['bash', str(repo/'web/starten.sh')], env=env, capture_output=True, text=True, timeout=5)
-                self.assertEqual(p.returncode, 2, p.stdout+p.stderr)
-                self.assertIn(text, p.stderr)
-
-    def test_eingelesener_modus_wird_an_webprozess_exportiert(self):
-        repo = Path(__file__).resolve().parents[2]
-        with tempfile.TemporaryDirectory() as tmp:
-            r = Path(tmp); (r/'bin').mkdir()
-            py = r/'bin/python'
-            py.write_text('#!/bin/sh\nif [ "$1" = -m ]; then printf "WEBMODUS=%s\\n" "$KC_PUBLIC_MODE"; fi\nexit 0\n')
-            py.chmod(0o700)
-            umgebung = r/'umgebung.sh'
-            umgebung.write_text('KC_PUBLIC_MODE=1\nKC_HOST=127.0.0.1\n')
-            env = {k:v for k,v in os.environ.items() if k != 'KC_PUBLIC_MODE'}
-            env.update(KC_UMGEBUNG=str(umgebung), KC_VENV=str(r))
-            p = subprocess.run(['bash', str(repo/'web/starten.sh')], env=env, capture_output=True, text=True, timeout=5)
-            self.assertEqual(p.returncode, 0, p.stdout+p.stderr)
-            self.assertIn('WEBMODUS=1', p.stdout)
 
 
 class NutzerTabelle(unittest.TestCase):

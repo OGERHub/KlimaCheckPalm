@@ -1140,42 +1140,6 @@ class Vergleichsgroesse(unittest.TestCase):
             self.assertIsNone(server._entsprechung("ofl", "bio_perct"))
 
 
-class Zugang(unittest.TestCase):
-    """Client-Server im LAN: Rechner selbst frei, andere nur mit Schlüssel (klimacheck_web/zugang.py)."""
-    def test_regeln(self):
-        from unittest import mock
-        from klimacheck_web import zugang
-        with mock.patch.dict("os.environ", {"KC_ZUGANG": "geheim"}):
-            self.assertTrue(zugang.erlaubt("/api/faelle", "127.0.0.1", None, None))
-            self.assertTrue(zugang.erlaubt("/anmelden", "192.168.1.5", None, None))
-            self.assertFalse(zugang.erlaubt("/api/faelle", "192.168.1.5", None, None))
-            self.assertFalse(zugang.erlaubt("/api/faelle", "192.168.1.5", "falsch", "falsch"))
-            self.assertTrue(zugang.erlaubt("/api/faelle", "192.168.1.5", None, "geheim"))
-            self.assertTrue(zugang.erlaubt("/api/faelle", "192.168.1.5", zugang.merkmal("geheim"), None))
-            self.assertNotIn("geheim", zugang.merkmal("geheim"))
-            self.assertTrue(zugang.pruefen(" geheim "))
-        with mock.patch.dict("os.environ", {"KC_ZUGANG": ""}):
-            self.assertFalse(zugang.erlaubt("/api/faelle", "192.168.1.5", None, ""))
-            self.assertFalse(zugang.pruefen(""))
-
-    @unittest.skipUnless(importlib.util.find_spec("fastapi") and importlib.util.find_spec("httpx"), "fastapi/httpx fehlt")
-    def test_server(self):
-        from unittest import mock
-        from fastapi.testclient import TestClient
-        from klimacheck_web import server
-        with mock.patch.dict("os.environ", {"KC_ZUGANG": "geheim"}), \
-             mock.patch.object(server.sp, "protokolliere", lambda *a, **k: None):
-            c = TestClient(server.app)                       # Client-Adresse "testclient": kein Rechner selbst
-            self.assertEqual(c.get("/api/katalog").status_code, 401)
-            r = c.get("/", follow_redirects=False)
-            self.assertEqual((r.status_code, r.headers["location"]), (303, "/anmelden"))
-            self.assertEqual(c.get("/anmelden").status_code, 200)
-            self.assertEqual(c.post("/api/anmelden", json={"schluessel": "falsch"}).status_code, 401)
-            self.assertEqual(c.post("/api/anmelden", json={"schluessel": "geheim"}).status_code, 200)
-            self.assertEqual(c.get("/api/katalog").status_code, 200)        # Cookie gesetzt
-            self.assertEqual(c.post("/api/lauf/log/oeffnen", json={"fall": "x", "datei": "palmrun.log"}).status_code, 400)
-
-
 class Parameterhilfe(unittest.TestCase):
     def test_felder_existieren_und_vollstaendig(self):
         import json, re

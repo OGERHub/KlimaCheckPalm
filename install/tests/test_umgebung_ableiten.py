@@ -36,7 +36,7 @@ class UmgebungAbleiten(unittest.TestCase):
             f"export KC_BATCHES={self.daten}/batches\n"
             f"export KC_PALM_ARBEIT={self.arbeit}\n"
             "export KC_PALMRUN_OPTIONEN='-c gfortran_default -a \"d3#\" -X 8 -v -z'\n"
-            "export KC_ZUGANG=geheimwert\n", encoding="utf-8")
+            "export KC_ADMIN_PASSWORT_HASH=geheimwert\n", encoding="utf-8")
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -61,7 +61,7 @@ class UmgebungAbleiten(unittest.TestCase):
         self.assertEqual(self.wert("KC_ABARBEITER"), "0")
         self.assertIn("-c gfortran_parallel_0_2", self.wert("KC_PALMRUN_OPTIONEN"))
         self.assertIn("-X 8", self.wert("KC_PALMRUN_OPTIONEN"))
-        self.assertEqual(self.wert("KC_ZUGANG"), "geheimwert")             # alles andere bleibt
+        self.assertEqual(self.wert("KC_ADMIN_PASSWORT_HASH"), "geheimwert")  # alles andere bleibt
         self.assertEqual(self.ziel.stat().st_mode & 0o777, 0o600)
         self.assertNotIn("geheimwert", r.stdout + r.stderr)                # keine Werte ausgeben
         self.assertTrue(erw_jobs.is_dir())
@@ -101,7 +101,7 @@ class UmgebungAbleiten(unittest.TestCase):
         self.quelle.write_text(
             f"export KC_DATEN={self.daten}\n"
             f"export KC_BATCHES={self.daten}/batches\n"
-            "export KC_ZUGANG=geheimwert\n", encoding="utf-8")
+            "export KC_ADMIN_PASSWORT_HASH=geheimwert\n", encoding="utf-8")
         r = self.aufruf()
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("-c gfortran_parallel", self.wert("KC_PALMRUN_OPTIONEN"))

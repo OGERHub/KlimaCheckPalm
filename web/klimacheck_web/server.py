@@ -125,6 +125,7 @@ def nutzerprofil(request):
     return request.state.nutzerprofil
 
 
+ALTER_LAN_COOKIE = "kc_zugang"   # LAN-Schlüssel bis Schritt A (13.12.2026); nur noch beim Abmelden löschen
 ANSICHT = "kc_ansicht"   # Admin: „Ansicht als Zugang X“ (Login im Cookie, gilt nur mit gültiger Adminsitzung)
 
 
@@ -453,9 +454,7 @@ async def anfragesprache(request, call_next):
 
 @app.middleware("http")                                     # zuletzt registriert = läuft zuerst
 async def zugang_pruefen(request: Request, call_next):
-    """Browser auf anderen Rechnern brauchen den Zugangsschlüssel (zugang.py)."""
-    host = request.client.host if request.client else None
-    koepfe = request.headers
+    """Admin, Zugang oder offener Pfad; sonst Anmeldung (Schritt A: kein Modus ohne Anmeldung, kein LAN-Schlüssel)."""
     pfad = request.url.path
     if request.method == "GET" and pfad.rpartition("/")[0] == "/api/sprache":
         return await call_next(request)
@@ -469,132 +468,119 @@ async def zugang_pruefen(request: Request, call_next):
         admin = False
     request.state.admin = admin
     offen = {"/admin", "/api/admin/anmelden", "/api/admin/session", "/api/abmelden", "/api/zugang", "/api/registrieren", "/datenschutz", "/kc_logo.png", "/favicon.ico"}
+    # Jede Anfrage braucht einen Zugang oder die Admin-Anmeldung (Schritt A, DECISIONS 13.12.2026), auch vom Rechner selbst.
+    if pfad.startswith("/api/admin/") and pfad not in offen and not admin:
+        return _sprachmeldung(request, "msg.access.admin_login_required", 401, detail="Admin-Anmeldung erforderlich")
+    if request.method not in ("GET", "HEAD", "OPTIONS"):
+        from urllib.parse import urlsplit
+        origin = request.headers.get("origin")
+        if (origin and (urlsplit(origin).netloc != request.url.netloc or urlsplit(origin).scheme != request.url.scheme)) or request.headers.get("sec-fetch-site") == "cross-site":
+            return _sprachmeldung(request, "msg.access.origin_rejected", 403, detail="Fremder Ursprung nicht erlaubt")
+    p = None
+    zuordnung = None
     try:
-        public = benutzer.oeffentlich()
+        if not admin and pfad not in offen and pfad not in ("/anmelden", "/api/anmelden", "/benutzer.js", "/pipeline.js", "/freigaben.js", "/neuigkeiten.js", "/kartenwerte.js", "/fallformular.js", "/lernpfade.js", "/sprache.js", "/anmeldelink.js", "/zugaenge.js"):
+            try:
+                zuordnung = nutzerprofil(request)
+                p = zuordnung["profil"]
+            except (ValueError, OSError, KeyError, TypeError) as e:
+                if pfad.startswith("/api/"):
+                    detail = "Anmeldung erforderlich oder Nutzerprofil nicht mehr verfügbar"
+                    if isinstance(e, Meldung):
+                        if e.nur_protokoll:
+                            return _fachantwort(request, e, status=403, detail=detail)
+                        return _sprachmeldung(request, e.code, 403, e.params, detail=detail)
+                    return _sprachmeldung(request, "msg.access.login_required", 403, detail=detail)
+                return HTMLResponse(za_seite() if _modell2() else benutzer.SEITE, status_code=403)   # wie /anmelden
+            if zuordnung or p is not None:
+                body = {}
+                # Die API verwendet JSON-Modelle; nur der Plan-Upload hat einen Binärkörper.
+                # Auch +json und Anfragen ohne Content-Type dürfen die Prüfung nicht umgehen.
+                if request.method == "POST" and pfad != "/api/plan":
+                    body = await request.json()
+                    if not isinstance(body, dict):
+                        return _sprachmeldung(request, "msg.common.json_object_expected", 400, detail="JSON-Objekt erwartet")
+                if zuordnung:
+                    projekt_anfrage_pruefen(zuordnung["projekte"], request.method, pfad, dict(request.query_params), body)
+                    if zuordnung.get("modell") == za.VERSION:
+                        v2_anfrage_pruefen(zuordnung, request.method, pfad, dict(request.query_params), body)
+                    elif zuordnung.get("konto"):
+                        konto_anfrage_pruefen(zuordnung, request.method, pfad, dict(request.query_params), body)
+                    szenario_anfrage_pruefen(zuordnung.get("szenarien", {}), request.method, pfad, dict(request.query_params), body,
+                        nutzerakteur(zuordnung), request.state.ordnung)
+                if p is not None:
+                    profile.pruefe_anfrage(sp, bt, p, request.method, pfad, dict(request.query_params), body,
+                                           rans_erlaubt=palm_bearbeiten(request))
     except Meldung as e:
-        return _fachantwort(request, e, status=403)
-    if public or admin or pfad in offen or pfad in ("/benutzer.js", "/pipeline.js", "/freigaben.js", "/neuigkeiten.js", "/kartenwerte.js", "/fallformular.js", "/lernpfade.js", "/sprache.js", "/anmeldelink.js", "/zugaenge.js") or zugang.erlaubt(pfad, host, request.cookies.get(zugang.COOKIE), request.headers.get(zugang.KOPF), koepfe):
-        # Ein auf localhost offener LAN-Zugang verleiht niemals Adminrechte.
-        if pfad.startswith("/api/admin/") and pfad not in offen and not admin:
-            return _sprachmeldung(request, "msg.access.admin_login_required", 401, detail="Admin-Anmeldung erforderlich")
-        if request.method not in ("GET", "HEAD", "OPTIONS"):
-            from urllib.parse import urlsplit
-            origin = request.headers.get("origin")
-            if (origin and (urlsplit(origin).netloc != request.url.netloc or urlsplit(origin).scheme != request.url.scheme)) or request.headers.get("sec-fetch-site") == "cross-site":
-                return _sprachmeldung(request, "msg.access.origin_rejected", 403, detail="Fremder Ursprung nicht erlaubt")
-        p = None
-        zuordnung = None
+        detail = str(e) if isinstance(e, profile.Verboten) else f"Profil oder Anfrage ungültig: {e}"
+        return await fachmeldung(request, e, detail=detail)
+    except profile.Verboten as e:
+        return JSONResponse({"detail": str(e)}, status_code=403)
+    except (ValueError, OSError, KeyError, TypeError) as e:
+        return JSONResponse({"detail": f"Profil oder Anfrage ungültig: {e}"}, status_code=400)
+    akteur = {"id": "admin" if admin else "lan", "kennung": "Admin" if admin else "Gemeinsamer LAN-Zugang", "admin": admin}
+    grenzen = None
+    ordnung = getattr(request.state, "ordnung", None)
+    if zuordnung:
+        akteur = nutzerakteur(zuordnung)
+        grenzen = zuordnung["szenarien"]
+    elif not admin and p is not None:
         try:
-            if not admin and pfad not in offen and pfad not in ("/anmelden", "/api/anmelden", "/benutzer.js", "/pipeline.js", "/freigaben.js", "/neuigkeiten.js", "/kartenwerte.js", "/fallformular.js", "/lernpfade.js", "/sprache.js", "/anmeldelink.js", "/zugaenge.js"):
-                if public:
-                    try:
-                        zuordnung = nutzerprofil(request)
-                        p = zuordnung["profil"]
-                    except (ValueError, OSError, KeyError, TypeError) as e:
-                        if pfad.startswith("/api/"):
-                            detail = "Anmeldung erforderlich oder Nutzerprofil nicht mehr verfügbar"
-                            if isinstance(e, Meldung):
-                                if e.nur_protokoll:
-                                    return _fachantwort(request, e, status=403, detail=detail)
-                                return _sprachmeldung(request, e.code, 403, e.params, detail=detail)
-                            return _sprachmeldung(request, "msg.access.login_required", 403, detail=detail)
-                        return HTMLResponse(za_seite() if _modell2() else benutzer.SEITE, status_code=403)   # wie /anmelden
-                else:
-                    konfig = profil_speicher().lesen()
-                    p = konfig["profile"][konfig["aktiv"]]
-                if zuordnung or p is not None:
-                    body = {}
-                    # Die API verwendet JSON-Modelle; nur der Plan-Upload hat einen Binärkörper.
-                    # Auch +json und Anfragen ohne Content-Type dürfen die Prüfung nicht umgehen.
-                    if request.method == "POST" and pfad != "/api/plan":
-                        body = await request.json()
-                        if not isinstance(body, dict):
-                            return _sprachmeldung(request, "msg.common.json_object_expected", 400, detail="JSON-Objekt erwartet")
-                    if zuordnung:
-                        projekt_anfrage_pruefen(zuordnung["projekte"], request.method, pfad, dict(request.query_params), body)
-                        if zuordnung.get("modell") == za.VERSION:
-                            v2_anfrage_pruefen(zuordnung, request.method, pfad, dict(request.query_params), body)
-                        elif zuordnung.get("konto"):
-                            konto_anfrage_pruefen(zuordnung, request.method, pfad, dict(request.query_params), body)
-                        szenario_anfrage_pruefen(zuordnung.get("szenarien", {}), request.method, pfad, dict(request.query_params), body,
-                            nutzerakteur(zuordnung), request.state.ordnung)
-                    if p is not None:
-                        profile.pruefe_anfrage(sp, bt, p, request.method, pfad, dict(request.query_params), body,
-                                               rans_erlaubt=palm_bearbeiten(request))
+            ordnung = benutzer_speicher().lesen()
+        except (ValueError, OSError) as e:
+            fehler = e if isinstance(e, Meldung) else za.nutzerdateifehler(str(e))
+            return _fachantwort(request, fehler, status=403, detail="Zugangsverwaltung nicht lesbar; Szenarioschutz kann nicht geprüft werden")
+        projekte = [e["id"] for e in sp.standorte() if e["id"] not in ordnung.get("arbeitsraeume", {})
+                    and profile.auswahl(p, "projekte", e["id"])]
+        grenzen = benutzer.freigaben(ordnung, akteur, projekte, sp.szenarien)
+        try:
+            body = await request.json() if request.method == "POST" and pfad != "/api/plan" else {}
+            if not isinstance(body, dict):
+                return _sprachmeldung(request, "msg.common.json_object_expected", 422, detail="JSON-Objekt erwartet")
+            a = {**request.query_params, **body}
+            privat = ordnung.get("arbeitsraeume", {})
+            if (a.get("standort") in privat or (privat and any(
+                    fall_zuordnung(a[k])[0] in privat for k in ("fall", "vergleich") if a.get(k)
+                    and (sp.k.jobs / sp._fall(a[k])).exists()))):
+                raise profile.Verboten("Arbeitsraum ist privat")
+            szenario_anfrage_pruefen(grenzen, request.method, pfad, dict(request.query_params), body, akteur, ordnung)
         except Meldung as e:
-            detail = str(e) if isinstance(e, profile.Verboten) else f"Profil oder Anfrage ungültig: {e}"
+            detail = str(e) if isinstance(e, profile.Verboten) else f"Szenariozugang ungültig: {e}"
             return await fachmeldung(request, e, detail=detail)
         except profile.Verboten as e:
             return JSONResponse({"detail": str(e)}, status_code=403)
         except (ValueError, OSError, KeyError, TypeError) as e:
-            return JSONResponse({"detail": f"Profil oder Anfrage ungültig: {e}"}, status_code=400)
-        akteur = {"id": "admin" if admin else "lan", "kennung": "Admin" if admin else "Gemeinsamer LAN-Zugang", "admin": admin}
-        grenzen = None
-        ordnung = getattr(request.state, "ordnung", None)
-        if zuordnung:
-            akteur = nutzerakteur(zuordnung)
-            grenzen = zuordnung["szenarien"]
-        elif not admin and p is not None:
-            try:
-                ordnung = benutzer_speicher().lesen()
-            except (ValueError, OSError) as e:
-                fehler = e if isinstance(e, Meldung) else za.nutzerdateifehler(str(e))
-                return _fachantwort(request, fehler, status=403, detail="Zugangsverwaltung nicht lesbar; Szenarioschutz kann nicht geprüft werden")
-            projekte = [e["id"] for e in sp.standorte() if e["id"] not in ordnung.get("arbeitsraeume", {})
-                        and profile.auswahl(p, "projekte", e["id"])]
-            grenzen = benutzer.freigaben(ordnung, akteur, projekte, sp.szenarien)
-            try:
-                body = await request.json() if request.method == "POST" and pfad != "/api/plan" else {}
-                if not isinstance(body, dict):
-                    return _sprachmeldung(request, "msg.common.json_object_expected", 422, detail="JSON-Objekt erwartet")
-                a = {**request.query_params, **body}
-                privat = ordnung.get("arbeitsraeume", {})
-                if (a.get("standort") in privat or (privat and any(
-                        fall_zuordnung(a[k])[0] in privat for k in ("fall", "vergleich") if a.get(k)
-                        and (sp.k.jobs / sp._fall(a[k])).exists()))):
-                    raise profile.Verboten("Arbeitsraum ist privat")
-                szenario_anfrage_pruefen(grenzen, request.method, pfad, dict(request.query_params), body, akteur, ordnung)
-            except Meldung as e:
-                detail = str(e) if isinstance(e, profile.Verboten) else f"Szenariozugang ungültig: {e}"
-                return await fachmeldung(request, e, detail=detail)
-            except profile.Verboten as e:
-                return JSONResponse({"detail": str(e)}, status_code=403)
-            except (ValueError, OSError, KeyError, TypeError) as e:
-                return JSONResponse({"detail": f"Szenariozugang ungültig: {e}"}, status_code=400)
-        if ordnung is None and admin and not pfad.startswith("/api/admin/"):
-            try:
-                ordnung = benutzer_speicher().lesen()
-            except (ValueError, OSError) as e:
-                fehler = e if isinstance(e, Meldung) else za.nutzerdateifehler(str(e))
-                return _fachantwort(request, fehler, status=403, detail="Zugangsverwaltung nicht lesbar")
-        gast_auswertung = zuordnung and zuordnung.get("gast") and (
-            pfad.startswith("/api/ergebnis") or pfad in (
-                "/api/zustand", "/api/plan/bild", "/api/plan/luftbild", "/api/antrieb/vorschau",
-                "/api/projekt/quellobjekte", "/api/projekt/kartenkontext", "/api/lauf/vergleichsbericht",
-            )
-        )
-        if gast_auswertung and not GAST_AUSWERTUNGEN.acquire(blocking=False):
-            return _sprachmeldung(request, "msg.access.guest_busy", 429)
-        token = profile.AKTUELL.set(p)
-        projekt_token = profile.PROJEKTE.set(tuple(zuordnung["projekte"]) if zuordnung else
-                                           tuple(grenzen) if grenzen is not None and ordnung.get("arbeitsraeume") else None)
-        szenario_token = profile.SZENARIEN.set(grenzen)
-        akteur_token = profile.AKTEUR.set(akteur)
-        ordnung_token = profile.ORDNUNG.set(ordnung)
+            return JSONResponse({"detail": f"Szenariozugang ungültig: {e}"}, status_code=400)
+    if ordnung is None and admin and not pfad.startswith("/api/admin/"):
         try:
-            return await call_next(request)
-        finally:
-            profile.AKTUELL.reset(token)
-            profile.PROJEKTE.reset(projekt_token)
-            profile.SZENARIEN.reset(szenario_token)
-            profile.AKTEUR.reset(akteur_token)
-            profile.ORDNUNG.reset(ordnung_token)
-            if gast_auswertung:
-                GAST_AUSWERTUNGEN.release()
-    if request.url.path.startswith("/api/"):
-        return _sprachmeldung(request, "msg.access.lan_login_required", 401,
-                              detail="Zugangsschlüssel fehlt oder ist falsch: /anmelden")
-    return RedirectResponse("/anmelden", status_code=303)
+            ordnung = benutzer_speicher().lesen()
+        except (ValueError, OSError) as e:
+            fehler = e if isinstance(e, Meldung) else za.nutzerdateifehler(str(e))
+            return _fachantwort(request, fehler, status=403, detail="Zugangsverwaltung nicht lesbar")
+    gast_auswertung = zuordnung and zuordnung.get("gast") and (
+        pfad.startswith("/api/ergebnis") or pfad in (
+            "/api/zustand", "/api/plan/bild", "/api/plan/luftbild", "/api/antrieb/vorschau",
+            "/api/projekt/quellobjekte", "/api/projekt/kartenkontext", "/api/lauf/vergleichsbericht",
+        )
+    )
+    if gast_auswertung and not GAST_AUSWERTUNGEN.acquire(blocking=False):
+        return _sprachmeldung(request, "msg.access.guest_busy", 429)
+    token = profile.AKTUELL.set(p)
+    projekt_token = profile.PROJEKTE.set(tuple(zuordnung["projekte"]) if zuordnung else
+                                       tuple(grenzen) if grenzen is not None and ordnung.get("arbeitsraeume") else None)
+    szenario_token = profile.SZENARIEN.set(grenzen)
+    akteur_token = profile.AKTEUR.set(akteur)
+    ordnung_token = profile.ORDNUNG.set(ordnung)
+    try:
+        return await call_next(request)
+    finally:
+        profile.AKTUELL.reset(token)
+        profile.PROJEKTE.reset(projekt_token)
+        profile.SZENARIEN.reset(szenario_token)
+        profile.AKTEUR.reset(akteur_token)
+        profile.ORDNUNG.reset(ordnung_token)
+        if gast_auswertung:
+            GAST_AUSWERTUNGEN.release()
 
 
 def _modell2():
@@ -606,9 +592,7 @@ def _modell2():
 
 @app.get("/anmelden")
 def anmelden_seite():
-    if benutzer.oeffentlich():
-        return HTMLResponse(za_seite() if _modell2() else benutzer.SEITE)
-    return HTMLResponse(zugang.SEITE)
+    return HTMLResponse(za_seite() if _modell2() else benutzer.SEITE)
 
 
 def za_seite():
@@ -623,7 +607,7 @@ class Registrierung(BaseModel):
 
 @app.post("/api/registrieren", status_code=202)
 def registrieren(q: Registrierung):
-    if not benutzer.oeffentlich() or _modell2():
+    if _modell2():
         raise HTTPException(status_code=404)
     if not q.hinweise_gelesen:
         raise HTTPException(status_code=400, detail="Bitte die Datenschutzhinweise zur Kenntnis nehmen")
@@ -706,7 +690,7 @@ def _hinweise_nachfragen(request, eintrag, gelesen, **wer):
 
 @app.post("/api/anmelden")
 def anmelden(q: Anmeldung, request: Request):
-    if benutzer.oeffentlich() and _modell2():
+    if _modell2():
         import time
         host = zugang.absender(request.client.host if request.client else None, request.headers)
         jetzt = time.monotonic()
@@ -738,32 +722,20 @@ def anmelden(q: Anmeldung, request: Request):
         r = JSONResponse({"ok": True})
         r.set_cookie(za.COOKIE, cookie, max_age=za.GUELTIG_S, httponly=True, samesite="lax", secure=True)
         return r
-    if benutzer.oeffentlich():
-        try:
-            cookie = benutzer.anmelden(benutzer_speicher().lesen(), q.schluessel, profil_speicher().lesen())
-            z = benutzer.aufloesen(benutzer_speicher().lesen(), cookie, profil_speicher().lesen())
-            if not z.get("konto"):
-                projektzuordnung_pruefen(z, z["profil"])
-        except (ValueError, OSError, KeyError, TypeError):
-            return _sprachmeldung(request, "msg.access.legacy_token_rejected", 403)
-        nachfrage = _hinweise_nachfragen(request, benutzer_speicher().lesen()["benutzer"][z["kennung"]], q.hinweise_gelesen,
-                                         kennung=z["kennung"])
-        if nachfrage is not None:
-            return nachfrage
-        r = JSONResponse({"ok": True})
-        r.set_cookie(benutzer.COOKIE, cookie, max_age=benutzer.GUELTIG_S,
-                     httponly=True, samesite="lax", secure=True)
-        return r
-    host = zugang.absender(request.client.host if request.client else None, request.headers)
-    if not zugang.pruefen(q.schluessel):
-        sp.protokolliere("anmeldung_abgelehnt", rechner=host)
-        if zugang.schluessel():
-            return _sprachmeldung(request, "msg.access.lan_key_wrong", 401)
-        return _sprachmeldung(request, "msg.access.lan_key_not_set", 401, {"env_var": "KC_ZUGANG"})
-    sp.protokolliere("angemeldet", rechner=host)
+    try:
+        cookie = benutzer.anmelden(benutzer_speicher().lesen(), q.schluessel, profil_speicher().lesen())
+        z = benutzer.aufloesen(benutzer_speicher().lesen(), cookie, profil_speicher().lesen())
+        if not z.get("konto"):
+            projektzuordnung_pruefen(z, z["profil"])
+    except (ValueError, OSError, KeyError, TypeError):
+        return _sprachmeldung(request, "msg.access.legacy_token_rejected", 403)
+    nachfrage = _hinweise_nachfragen(request, benutzer_speicher().lesen()["benutzer"][z["kennung"]], q.hinweise_gelesen,
+                                     kennung=z["kennung"])
+    if nachfrage is not None:
+        return nachfrage
     r = JSONResponse({"ok": True})
-    r.set_cookie(zugang.COOKIE, zugang.merkmal(zugang.schluessel()), max_age=zugang.GUELTIG_S,
-                 httponly=True, samesite="strict")
+    r.set_cookie(benutzer.COOKIE, cookie, max_age=benutzer.GUELTIG_S,
+                 httponly=True, samesite="lax", secure=True)
     return r
 
 
@@ -771,17 +743,14 @@ def anmelden(q: Anmeldung, request: Request):
 def abmelden():
     """Nur die Zugangscookies dieses Browsers löschen, auch bei abgelaufener Zuordnung."""
     r = JSONResponse({"ok": True})
-    for name in (benutzer.COOKIE, profile.COOKIE, zugang.COOKIE, za.COOKIE, ANSICHT):
-        r.delete_cookie(name, path="/", httponly=True, secure=benutzer.oeffentlich())
+    for name in (benutzer.COOKIE, profile.COOKIE, ALTER_LAN_COOKIE, za.COOKIE, ANSICHT):
+        r.delete_cookie(name, path="/", httponly=True, secure=True)
     return r
 
 
 @app.delete("/api/zugang")
 def eigener_zugang_loeschen(request: Request):
     """Identität ausschließlich aus gültigem Nutzercookie, nie aus einer übergebenen Kennung."""
-    if not benutzer.oeffentlich():
-        return _sprachmeldung(request, "msg.access.user_access_required", 403,
-                              detail="Kein individueller Tokenzugang im LAN-Modus")
     if _modell2():
         return _sprachmeldung(request, "msg.access.managed_by_admin", 403,
                               detail="Zugänge verwaltet die Administration; bitte dort melden")
@@ -1011,7 +980,7 @@ def admin_anmelden(q: AdminAnmeldung, request: Request):
         _admin_versuche.pop(host, None)
     r = JSONResponse({"ok": True})
     r.set_cookie(profile.COOKIE, profile.admin_cookie(), max_age=profile.GUELTIG_S,
-                 httponly=True, samesite="strict", secure=benutzer.oeffentlich() or request.url.scheme == "https")
+                 httponly=True, samesite="strict", secure=True)
     return r
 
 
@@ -1031,8 +1000,8 @@ class BenutzerSpeichern(BaseModel):
 def admin_benutzer():
     d = _fehler(benutzer_speicher().lesen)
     if benutzer.modell2(d):
-        return {"modell": za.VERSION, "oeffentlich": benutzer.oeffentlich()}
-    return {"konfiguration": d, "revision": _revision(d), "oeffentlich": benutzer.oeffentlich(),
+        return {"modell": za.VERSION}
+    return {"konfiguration": d, "revision": _revision(d),
             "projekte": _fehler(projektkatalog), "szenariofreigaben": True,
             "standardfreigaben": {k: benutzer.freigaben(d, {"id": benutzer.zugangs_id(k, n)}, n["projekte"], sp.szenarien)
                                   for k, n in d["benutzer"].items()}}
@@ -1114,7 +1083,7 @@ def admin_ansicht(q: AnsichtAls, request: Request):
     if not benutzer.modell2(d) or q.login not in d["zugaenge"]:
         return _sprachmeldung(request, "msg.access.admin_access_not_found", 400, {"login": q.login}, detail="Zugang gibt es nicht")
     r.set_cookie(ANSICHT, q.login, max_age=profile.GUELTIG_S, httponly=True, samesite="strict",
-                 secure=benutzer.oeffentlich() or request.url.scheme == "https")
+                 secure=True)
     return r
 
 
@@ -1193,7 +1162,7 @@ def admin_benutzer_speichern(q: BenutzerSpeichern):
         raise
     except (ValueError, OSError, KeyError, TypeError) as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
-    return {"konfiguration": d, "revision": _revision(d), "oeffentlich": benutzer.oeffentlich()}
+    return {"konfiguration": d, "revision": _revision(d)}
 
 
 def _revision(d):
@@ -1544,7 +1513,7 @@ def admin_profile_speichern(q: ProfilSpeichern):
 def unterrichtsprofil(request: Request):
     d = _fehler(profil_speicher().lesen)
     admin = profile.ist_admin(request.cookies.get(profile.COOKIE)) and not getattr(request.state, "ansicht_als", None)
-    zuordnung = nutzerprofil(request) if benutzer.oeffentlich() and not admin else None
+    zuordnung = nutzerprofil(request) if not admin else None
     besuch = None
     if zuordnung and not zuordnung.get("ansicht_als"):
         wunsch = request.query_params.get("besuch", "")
@@ -2053,7 +2022,7 @@ def leerprojekt_erlaubt(admin, p, z):
     if not profile.hat(p, "szenarien_bearbeiten"):
         return False
     if z is None:
-        return not benutzer.oeffentlich()
+        return False
     return z.get("modell") == za.VERSION and not (z.get("beobachter") or z.get("ansicht_als") or z.get("nur_zugewiesen"))
 
 

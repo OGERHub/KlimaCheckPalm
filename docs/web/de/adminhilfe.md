@@ -461,18 +461,12 @@ venv, Prüfung), auf einem Rechner mit PALM `bash install/04_klimacheck.sh`
 ~/dev/klimacheck/web/starten.sh        # http://127.0.0.1:8008
 ```
 
-**Im lokalen Netz (Client-Server).** PALM und der Webserver laufen auf dem Rechenrechner, der
-Browser auf einem beliebigen Rechner im LAN. In `~/.config/klimacheck/umgebung.sh` die Zeile
-`# export KC_HOST=0.0.0.0` einkommentieren (oder `KC_HOST=0.0.0.0 web/starten.sh`), im Firewall
-Port 8008/tcp für das lokale Netz öffnen (`sudo ufw allow from 192.168.0.0/16 to any port 8008 proto tcp`,
-Netz anpassen) und im Browser `http://klimacheck-server:8008` aufrufen. Beim ersten Aufruf fragt die Seite nach dem
-Zugangsschlüssel `KC_ZUGANG` aus derselben Datei (`install/04_klimacheck.sh` erzeugt ihn und behält einen
-vorhandenen); danach merkt sich der Browser die Anmeldung 30 Tage. Am Server selbst
-(`http://127.0.0.1:8008`) braucht es keinen Schlüssel. Ohne Schlüssel startet `starten.sh` mit einer
-anderen Adresse als 127.0.0.1 nicht. Alle Nutzer teilen einen Schlüssel und sehen dieselben Projekte;
-die Verbindung ist unverschlüsseltes HTTP, also nur für ein vertrauenswürdiges lokales Netz. Auf einem
-anderen Rechner heißt „Im Editor öffnen“ im Log „Herunterladen“. Ein neuer Schlüssel: Zeile `KC_ZUGANG`
-in `umgebung.sh` ändern und den Server neu starten; alte Anmeldungen verfallen damit. Schritt für Schritt: [Netzbetrieb](netzbetrieb.md).
+**Von anderen Rechnern.** Der Webserver lauscht nur auf `127.0.0.1`; andere Rechner erreichen ihn über einen
+HTTPS-Tunnel oder Proxy. Jede Anfrage braucht einen Zugang mit Login und Passwort oder die Admin-Anmeldung, auch am
+Server selbst. Der frühere LAN-Betrieb mit `KC_HOST=0.0.0.0` und gemeinsamem Schlüssel `KC_ZUGANG` ist entfallen
+(13.12.2026); stehen `KC_PUBLIC_MODE` oder `KC_ZUGANG` noch in der Umgebungsdatei, bricht `starten.sh` mit Datei und
+Zeile ab, und `scripts/umgebung_bereinigen.py` entfernt sie. Auf einem anderen Rechner heißt „Im Editor öffnen“ im
+Log „Herunterladen“. Schritt für Schritt: [Netzbetrieb](netzbetrieb.md).
 
 `starten.sh` nutzt immer die Repo-venv, auch wenn eine andere venv aktiv ist. Ordner
 (Umgebungsvariablen, Vorgaben):
@@ -487,9 +481,8 @@ in `umgebung.sh` ändern und den Server neu starten; alte Anmeldungen verfallen 
 | `KC_PMETEO_VENV` | `~/dev/_palm_meteo/.venv` | venv mit `pmeteo` |
 | `KC_PALM_CSD` | `~/dev/_palm_src/palm_model_system-master/packages/static_driver/palm_csd` | Baumgenerator von PALM |
 | `KC_PROTOKOLL` | `$KC_DATEN/protokoll/web.jsonl` | Aktionsprotokoll |
-| `KC_HOST` | `127.0.0.1` | Adresse des Webservers; `0.0.0.0` macht ihn im lokalen Netz erreichbar |
+| `KC_HOST` | `127.0.0.1` | Adresse des Webservers; nur `127.0.0.1` ist zulässig, andere Werte brechen den Start ab |
 | `KC_PORT` | `8008` | Port des Webservers |
-| `KC_ZUGANG` | (von `install/04_klimacheck.sh`) | Zugangsschlüssel für Browser auf anderen Rechnern |
 | `KC_IMPRESSUM` | `~/.config/klimacheck/impressum.json` | Name, Web und Kontakt für die Fußzeile |
 
 Impressum: `web/starten.sh --name "…" --web "…" --kontakt "…"` schreibt die drei Angaben in

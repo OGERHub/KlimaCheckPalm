@@ -699,10 +699,85 @@ class ProfilAPI(unittest.TestCase):
         self.env.stop()
         self.tmp.cleanup()
 
+    TESTZUGANG = "testzugang"
+
+    def testzugang(self):
+        """Cookie eines Testzugangs in Modell 2 (Schritt A: jede Anfrage braucht einen Zugang).
+
+        Übergang bis „aktiv entfällt“: Die Nutzervorlage folgt dem aktiven Profil der Testprofildatei, so wie vorher
+        der Modus ohne Anmeldung; der Zugang besitzt genau die Projekte, die die Projektauswahl dieses Profils erlaubt
+        (ohne Auswahl: alle Standorte), sieht dort also alle Szenarien wie vorher. Enthält die Zugangsdatei den
+        Testzugang nicht (ein Test hat eine eigene geschrieben), geht kein Testcookie mit.
+        """
+        from klimacheck_web import benutzer as bn, zugaenge as za
+        datei = self.r / "benutzer_profile.json"
+        try:
+            konfig = json.loads((self.pfad if self.pfad.exists() else profile.VORLAGE).read_text())
+            vorlage = konfig["aktiv"]
+            auswahl = konfig["profile"][vorlage]["unterricht"]["projekte"]
+        except (ValueError, KeyError, TypeError):           # absichtlich kaputte Profildatei: niemand kann sich
+            return getattr(self, "_testzugang_cookie", None)   # anmelden; ein bestehendes Cookie geht weiter mit
+        alle = [e["id"] for e in self.sp.standorte()]
+        projekte = alle if auswahl is None else [sid for sid in alle if sid in auswahl]
+        schluessel = (vorlage, tuple(projekte))
+        if datei.exists():
+            d = json.loads(datei.read_text())
+            if not bn.modell2(d) or self.TESTZUGANG not in d.get("zugaenge", {}):
+                return None
+            if getattr(self, "_testzugang_schluessel", None) == schluessel:
+                return self._testzugang_cookie
+        else:
+            d = za.leer()
+            d["zugaenge"][self.TESTZUGANG] = za.zugang_neu(self.TESTZUGANG, "testzugang_passwort", vorlage)
+        z = d["zugaenge"][self.TESTZUGANG]
+        z["nutzervorlage"] = vorlage
+        for sid in alle:
+            if sid in projekte:
+                d["projekte"].setdefault(sid, {"eigentuemer": z["id"], "bereich": "haupt", "freigabe": "keine",
+                                               "kopie_von": None})
+            elif d["projekte"].get(sid, {}).get("eigentuemer") == z["id"]:
+                del d["projekte"][sid]
+        datei.write_text(json.dumps(za.pruefe(d)))
+        self.server._anmeldeversuche.clear()
+        code, kopf, antwort = asyncio.run(asgi(self.server.app, "POST", "/api/anmelden", {
+            "login": self.TESTZUGANG, "schluessel": "testzugang_passwort", "hinweise_gelesen": True}))
+        if code != 200:
+            raise AssertionError(f"Testzugang nicht anmeldbar: {code} {antwort}")
+        self._testzugang_schluessel = schluessel
+        self._testzugang_cookie = kopf[b"set-cookie"].decode().split(";")[0]
+        return self._testzugang_cookie
+
+    def browser_angemeldet(self, angemeldet=None):
+        """Schritt A: jede Seite braucht einen Zugang. Chrome --dump-dom kann vorher keinen Cookie setzen; der Server
+        erhält den Cookie des Testzugangs so, als hätte sich der Browser angemeldet. Eine Admin-Anmeldung im Browser
+        geht weiter vor (die Middleware prüft den Admin zuerst). `angemeldet["cookie"]` lässt sich je Seite neu setzen."""
+        if angemeldet is None:
+            angemeldet = {"cookie": self.testzugang()}
+        ohne_cookie = self.server.nutzerprofil
+
+        def mit_testzugang(request):
+            if angemeldet.get("cookie"):
+                name, wert = angemeldet["cookie"].split("=", 1)
+                request._cookies = {**request.cookies, name: wert}
+            return ohne_cookie(request)
+        return patch.object(self.server, "nutzerprofil", mit_testzugang)
+
+    def testakteur(self):
+        """Akteur des Testzugangs für Lauf- und Szenarioeigentum (früher der gemeinsame LAN-Zugang)."""
+        if self.testzugang() is None:
+            return {"id": "lan", "kennung": "Gemeinsamer LAN-Zugang", "admin": False}
+        z = json.loads((self.r / "benutzer_profile.json").read_text())["zugaenge"][self.TESTZUGANG]
+        return {"id": z["id"], "kennung": self.TESTZUGANG, "admin": False}
+
     def api(self, method, url, d=None, admin=False, headers=None, content_type="application/json"):
         if method == "POST" and url in ("/api/szenario", "/api/szenario/import") and isinstance(d, dict):
             d = {"typ": "test", "tags": ["synthetisch"], **d}
-        cookie = profile.COOKIE + "=" + profile.admin_cookie() if admin else None
+        if admin:
+            cookie = profile.COOKIE + "=" + profile.admin_cookie()
+        elif urlsplit(url).path.startswith(("/api/admin/", "/admin")):
+            cookie = None                                   # Adminpfade ohne Anmeldung prüfen, wie bisher
+        else:
+            cookie = self.testzugang()
         return asyncio.run(asgi(self.server.app, method, url, d, cookie, headers, content_type))
 
     def schule(self):
@@ -831,14 +906,17 @@ class ProfilAPI(unittest.TestCase):
         self.sp.lauf_status = lambda *a, **kw: {"zustand": status}
         from klimacheck_web import benutzer
         benutzer.Benutzer(self.r / "benutzer_profile.json").lauf_registrieren(
-            getattr(self, "akteur_fixture", {"id": "lan", "kennung": "Gemeinsamer LAN-Zugang", "admin": False}), name)
+            getattr(self, "akteur_fixture", None) or self.testakteur(), name)
         return job
 
     def eigenes_szenario(self, sid, name):
         from klimacheck_web import benutzer
         self.sp.neues_szenario(sid, name)
-        benutzer.Benutzer(self.r / "benutzer_profile.json").szenario_registrieren(
-            {"id": "lan", "kennung": "Gemeinsamer LAN-Zugang", "admin": False}, sid, name, typ="test", tags=["synthetisch"])
+        # Eigentum des Testzugangs auch in Projekten, in denen er heute nichts anlegen dürfte (früher angelegt,
+        # Projekt inzwischen entzogen): genau diese Lage prüfen die Tests mit fremden Projekten.
+        with patch.object(benutzer.za, "szenario_anlegen_erlaubt", return_value=True):
+            benutzer.Benutzer(self.r / "benutzer_profile.json").szenario_registrieren(
+                self.testakteur(), sid, name, typ="test", tags=["synthetisch"])
 
     def test_localhost_ist_kein_admin(self):
         self.assertEqual(self.api("GET", "/admin")[0], 200)
@@ -1431,9 +1509,12 @@ class ProfilAPI(unittest.TestCase):
         self.assertEqual(self.api("GET", "/api/profil")[2]["id"], "klasse_10")
 
     def test_ungueltige_konfiguration_oeffnet_nicht(self):
+        self.testzugang()                                   # angemeldet, bevor die Profildatei kaputtgeht
         self.pfad.write_text('{"kaputt": true}')
-        self.assertEqual(self.api("GET", "/api/standorte")[0], 400)
-        self.assertEqual(self.api("POST", "/api/projekt", {"name": "x", "standort": "hof"})[0], 400)
+        for methode, url, d in (("GET", "/api/standorte", None), ("POST", "/api/projekt", {"name": "x", "standort": "hof"})):
+            code, _, antwort = self.api(methode, url, d)
+            self.assertEqual(code, 403, antwort)              # Schritt A: Zugang braucht ein lesbares Profil
+            self.assertEqual(antwort["message"]["code"], "msg.teaching_profile.file_invalid")
         self.assertEqual(self.api("GET", "/admin")[0], 200)
 
     def test_profil_offen_ohne_sonderbehandlung_nutzt_rechenwerte_des_profils(self):
@@ -1540,6 +1621,7 @@ class ProfilAPI(unittest.TestCase):
 
     def test_adminaktionen_und_direkte_api_sind_gesperrt(self):
         self.schule()
+        self.job("alt")                                     # vorhandener Fall: für Zugänge zählt dann das Recht
         for method, pfad, d in (("POST", "/api/projekt", {"name": "neu", "standort": "hof"}),
                                 ("POST", "/api/batch", {}), ("POST", "/api/antrieb", {}),
                                 ("DELETE", "/api/fall?fall=alt", None), ("GET", "/api/befehle", None),
@@ -2080,9 +2162,12 @@ class ProfilAPI(unittest.TestCase):
                 if server.started:break
                 time.sleep(0.02)
             self.assertTrue(server.started)
-            with patch.object(self.sp, "gattungen", return_value=[{"typ":82,"gattung":"Tilia","hoehe_m":12,"kronendurchmesser_m":3,"form":3,"lai_sommer":4,"projektwerte":True},{"typ":44,"gattung":"Larix","hoehe_m":12,"kronendurchmesser_m":3,"form":3,"lai_sommer":4,"projektwerte":False}]), \
+            angemeldet = {}
+            with self.browser_angemeldet(angemeldet), \
+                 patch.object(self.sp, "gattungen", return_value=[{"typ":82,"gattung":"Tilia","hoehe_m":12,"kronendurchmesser_m":3,"form":3,"lai_sommer":4,"projektwerte":True},{"typ":44,"gattung":"Larix","hoehe_m":12,"kronendurchmesser_m":3,"form":3,"lai_sommer":4,"projektwerte":False}]), \
                  patch("klimacheck_core.palm_baum.aufgeloest", return_value=({"typ":1,"hoehe":12,"kronendurchmesser":3,"lai":4,"form":3}, {"lai":"Testbibliothek"})):
                 for seite in ("admin", "main", "entdecken", "kurs", "vorschau"):
+                    angemeldet.clear()
                     if seite == "entdecken":
                         konfig = profile.Profile(self.pfad).lesen()
                         konfig["aktiv"] = "entdecken"
@@ -2097,6 +2182,7 @@ class ProfilAPI(unittest.TestCase):
                         konfig = profile.Profile(self.pfad).lesen()
                         konfig["aktiv"] = "offen"
                         profile.Profile(self.pfad).speichern(konfig)
+                    angemeldet["cookie"] = self.testzugang()      # auch die Admin-Testseite selbst braucht einen Zugang
                     r = subprocess.run([chrome, "--headless", "--no-sandbox", "--disable-gpu", "--disable-background-networking",
                                         "--disable-component-update", "--disable-sync", "--no-first-run", "--no-default-browser-check",
                                         f"--user-data-dir={self.r / ('chrome_' + seite)}", "--dump-dom", "--virtual-time-budget=5000",

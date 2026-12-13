@@ -24,7 +24,7 @@ class ZugangsmodellZwei(unittest.TestCase):
         self.h.setUp()
         self.addCleanup(self.h.tearDown)
         self.path = self.h.r / 'benutzer_profile.json'
-        env = patch.dict(os.environ, {'KC_PUBLIC_MODE': '1', 'KC_BENUTZER': str(self.path)})
+        env = patch.dict(os.environ, {'KC_BENUTZER': str(self.path)})
         env.start()
         self.addCleanup(env.stop)
         self.h.schule()
@@ -720,39 +720,14 @@ class TunnelSchutz(unittest.TestCase):
     def req(self, method, path, data=None, headers=None):
         return asyncio.run(hilfe.asgi(self.h.server.app, method, path, data, None, headers))
 
-    def test_lan_modus_ueber_tunnel_gesperrt(self):
-        with patch.dict(os.environ, {'KC_PUBLIC_MODE': '0', 'KC_ZUGANG': 'geheim'}):
-            self.assertEqual(self.req('GET', '/api/standorte')[0], 200)                       # am Rechner selbst
-            fern = {'Cf-Connecting-Ip': '203.0.113.7'}
-            code, _, antwort = self.req('GET', '/api/standorte', headers={**fern, 'Cookie': 'kc_sprache=en'})
-            self.assertEqual(code, 401)
-            self.assertEqual(antwort['message'], {'code': 'msg.access.lan_login_required', 'params': {},
-                                                  'text': 'Sign in with the access key for this instance.'})
-            self.assertEqual(self.req('GET', '/api/standorte', headers={**fern, 'X-KC-Zugang': 'geheim'})[0], 200)
-
-    def test_lan_anmeldung_und_szenario(self):
-        d = za.leer()
-        d['legacy']['projekt'] = 'hof'
-        datei = self.h.r / 'benutzer_profile.json'
-        datei.write_text(json.dumps(za.pruefe(d)))
+    def test_ueber_tunnel_und_lokal_nur_mit_zugang(self):
+        """Schritt A: kein Modus ohne Anmeldung, kein LAN-Schlüssel, auch nicht am Rechner selbst."""
         fern = {'Cf-Connecting-Ip': '203.0.113.7', 'Cookie': 'kc_sprache=en'}
-        with patch.dict(os.environ, {'KC_PUBLIC_MODE': '0', 'KC_ZUGANG': 'test_lan'}):
-            code, kopf, antwort = self.req('POST', '/api/anmelden', {'schluessel': 'falsch'}, fern)
-            self.assertEqual(code, 401)
-            self.assertEqual(antwort['message']['text'], 'Incorrect access key')
-            self.assertNotIn(b'set-cookie', kopf)
-            code, kopf, antwort = self.req('POST', '/api/anmelden', {'schluessel': 'test_lan'}, fern)
-            self.assertEqual(code, 200, antwort)
-            fern['Cookie'] += '; ' + kopf[b'set-cookie'].decode().split(';')[0]
-            q = {'standort': 'hof', 'name': 'lan_idee', 'typ': 'test', 'tags': ['synthetisch']}
-            code, _, antwort = self.req('POST', '/api/szenario', q, {**fern, 'Origin': 'http://fremd.invalid'})
-            self.assertEqual(code, 403)
-            self.assertEqual(antwort['message']['code'], 'msg.access.origin_rejected')
-            code, _, antwort = self.req('POST', '/api/szenario', q, fern)
-            self.assertEqual(code, 200, antwort)
-            code, _, antwort = self.req('GET', '/api/zustand?standort=hof&szenario=lan_idee', headers=fern)
-            self.assertEqual(code, 200, antwort)
-        self.assertEqual(json.loads(datei.read_text())['szenarioeigentum']['hof/lan_idee']['ersteller_id'], 'lan')
+        with patch.dict(os.environ, {'KC_ZUGANG': 'geheim'}):
+            for kopf in (None, fern, {**fern, 'X-KC-Zugang': 'geheim'}):
+                code, _, antwort = self.req('GET', '/api/standorte', headers=kopf)
+                self.assertEqual(code, 403, kopf)
+                self.assertEqual(antwort['message']['code'], 'msg.access.login_required')
 
     def test_adminsperre_je_absender(self):
         a, b = {'Cf-Connecting-Ip': '203.0.113.7'}, {'Cf-Connecting-Ip': '198.51.100.9'}

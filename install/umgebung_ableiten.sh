@@ -9,7 +9,8 @@
 #   KC_ABARBEITER        0 (verhindert gleichzeitige PALM-Läufe auf E-Kernen und Konflikte mit pausierten 0.1-Läufen)
 #   KC_PALMRUN_OPTIONEN  -c <abgeleitete PALM-Konfiguration> (mit %base_data/%output_data_path auf KC_JOBS, falls
 #                        $KC_PALM_ARBEIT/.palm.config.<PALM_KONFIG> vorliegt; sonst <PALM_KONFIG> aus laufzeit.py)
-# Werte der Quelldatei werden nicht ausgegeben (sie enthält Zugangsschlüssel).
+# Werte der Quelldatei werden nicht ausgegeben (sie enthält Zugangsschlüssel). Entfallene Variablen (KC_PUBLIC_MODE,
+# KC_ZUGANG; install/konfiguration.py ENTFALLEN) werden nicht übernommen; die Ausgabe nennt Zeile und Name.
 #
 #   bash install/umgebung_ableiten.sh                       # ~/.config/klimacheck/umgebung.sh -> umgebung-0.2.sh
 #   INSTANZ=0.2 QUELLE=… ZIEL=… bash install/umgebung_ableiten.sh
@@ -106,9 +107,12 @@ neu = {
     "KC_ABARBEITER": "0",
     "KC_PALMRUN_OPTIONEN": optionen,
 }
-zeilen, gesehen = [], set()
-for z in quelle.read_text(encoding="utf-8").splitlines():
+zeilen, gesehen, ausgelassen = [], set(), []
+for n, z in enumerate(quelle.read_text(encoding="utf-8").splitlines(), 1):
     m = re.match(r"^\s*(?:export\s+)?(KC_\w+)=", z)
+    if m and m[1] in install_konfig.ENTFALLEN:      # Schritt A: entfallen, nie übernehmen (ohne Wert melden)
+        ausgelassen.append(f"{quelle}:{n} ({m[1]})")
+        continue
     if m and m[1] in neu:
         if m[1] in gesehen:
             continue
@@ -137,5 +141,7 @@ print(f"  KC_ABARBEITER       {neu['KC_ABARBEITER']}")
 print(f"  KC_PALMRUN_OPTIONEN {neu['KC_PALMRUN_OPTIONEN']}")
 if palm_cfg_geschrieben:
     print(f"  PALM-Konfiguration  {palm_cfg_geschrieben}")
+for stelle in ausgelassen:
+    print(f"  nicht übernommen (entfallen): {stelle}")
 EOF
 echo "Start: KC_UMGEBUNG=$ZIEL KC_PORT=<port> bash $REPO/web/starten.sh"
