@@ -1,5 +1,32 @@
 # STATE – Stand der Umsetzung
 
+## Offene Punkte aus der Belag-Abnahme (13.12.2026, nicht umgesetzt)
+
+**Szenarioname: freier Anzeigename, Kennung automatisch (Vorschlag).** Heute gilt für Szenario- und Projektnamen
+`^[a-z0-9_]{1,24}$` (`web/klimacheck_web/speicher.py:45`, für Szenarien in `_sz_datei`), eingeführt mit `914da41`
+(11.11.2026), ohne Eintrag in DECISIONS. Der Name ist zugleich Dateiname (`KC_SZENARIEN/<projekt>/<name>.json`) und
+Teil der Laufkennung `kc_<modell>_<name>…`; PALM erlaubt für `run_identifier` höchstens 80 Zeichen
+(`speicher.py:1230–1242`). Vorschlag: frei wählbarer, änderbarer Anzeigename; Kennung für Datei und Lauf automatisch,
+kurz und unveränderlich. Das hilft auch dem anonymisierten Archiv (Auftrag Nutzerverwaltung, Schritt 5a).
+
+**Schritt „Fehler am Feld überall“.** Der Materialeditor markiert Fehler seit `bf36170` rot am Feld; die übrigen
+Formulare melden sie nur oben, unten oder in der Fußzeile (Codesuche nach den Fehlerausgaben, nicht jedes Formular im
+Browser geprüft):
+
+| Formular | Wo Fehler heute erscheinen |
+| --- | --- |
+| Hauptseite (Szenario anlegen `#szname`, Projekt und Leerprojekt anlegen, Maßnahmen, Rezept und Antrieb, Batch, Szenario beschreiben) | nur in der Fußzeile `#status` (`index.html`, `meldung()`; 45 Stellen `meldung(e.message…)`) |
+| Anmeldung, Registrierung | Zeile unter dem Formular (`#m`, `#regmeldung` in `benutzer.py`) |
+| Zugangsverwaltung (`zugaenge.js`), Profil und Benutzer (`benutzer.js`) | Fußzeile über `meldung()` |
+| Lernpfad-Editor (`lernpfade.js`) | eigene Status- und Ergebniszeilen |
+| Neuigkeiten, Freigaben, Pipeline, Beobachtungen | eigene Statuszeile im Dialog |
+| Fallformular (`fallformular.js`) | Zahlenbereiche am Feld (`setCustomValidity`), Serverfehler in der Statuszeile |
+| Schulhof-Kartierung (`unterricht.js`) | Browserprüfung am Feld (`reportValidity`), sonst Statuszeile |
+| Materialeditor | am Feld (seit `bf36170`) |
+
+Gesperrte Knöpfe außerhalb des Materialeditors (Rückgängig, Szenario löschen, Versionen laden, Rechnen, Bauen u. a.)
+nennen ihren Grund ebenfalls noch nicht.
+
 ## Nutzerverwaltung Schritt 1: Nutzervorlage plus Abweichungen (12.12.2026, Arbeitsstand)
 
 Arbeitsstand auf `feat/nutzerverwaltung` über `5632935`. Ein Zugang verweist mit `nutzervorlage` auf
