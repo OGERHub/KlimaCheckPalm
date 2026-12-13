@@ -88,6 +88,19 @@ Schutz an:
    Wurzeln) und die Grenze in `AGENTS.local.md` ausdrücklich nennen. Ergänzt 1–3; allein nicht sicher, weil
    Shell-Befehle die Werkzeugregeln umgehen können.
 Empfehlung: 1 oder 2, dazu 3 und 4.
+Im Betrieb seit 13.12. auf `main` `c714e8a` aktiv (Journal „Betriebsstand sauber … c714e8a“, HTTP 200); Sicherung der
+alten Dienstdatei `klimacheck-web.service.vor-startsperre`.
+
+**Drop-in `60-klimacheck-main.conf` überflüssig (lesend geprüft 13.12., nichts geändert).** Die alte Grundfassung von
+`~/.config/systemd/user/klimacheck-web.service` zeigte auf den nicht mehr vorhandenen Ordner `~/dev/klimacheck-1.1`;
+wirksam war nur das Drop-in (`klimacheck-web.service.d/60-klimacheck-main.conf`, 1.12.) mit `WorkingDirectory` und
+`ExecStart` auf `~/dev/klimacheck-main`. Seit dem Tausch setzt die Grundfassung dieselben Werte;
+`systemctl --user show` ergibt mit Drop-in dieselbe `WorkingDirectory`, dasselbe `ExecStart` (gleicher Pfad, nur ohne
+Anführungszeichen) und das `ExecStartPre` der Grundfassung, das das Drop-in nicht anfasst. Das Drop-in ist damit
+wirkungslos, aber nicht harmlos: Zeigt eine künftige Grundfassung auf einen anderen Worktree, startet das Drop-in
+weiter `klimacheck-main`, während die Startsperre den Worktree der Grundfassung prüft. `install/konfiguration.py`
+(`dienst_pruefen`) vergleicht nur die Grundfassung und sieht das Drop-in nicht. Vorschlag: Drop-in entfernen
+(`daemon-reload`, Neustart im Wartungsfenster); Verweis im Auftrag (Abschnitt Betriebsumstellung) dann nachziehen.
 
 **Belagliste langsam (Messung 13.12., nicht umgesetzt).** `GET /api/materialien/belaege` braucht etwa 0,43 s
 Serverzeit, `GET /api/materialien` etwa 0,11 s (in der Testumgebung, im Prozess ohne Netz, 641 Einträge, davon
