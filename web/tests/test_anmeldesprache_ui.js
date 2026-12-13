@@ -1,15 +1,18 @@
 'use strict';
 // Anmeldesprache (sprache.js). Der Direktlink #token= (anmeldelink.js) entfiel mit Schritt C (13.12.2026).
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-// kc_sprache (13.12.2026): Cookie und lokale Ablage nur, wenn jemand die Sprache aktiv umstellt; sonst gilt die
-// Browsersprache auf jeder Seite.
-async function sprachwahl(browsersprachen, gespeichert, aufAnmeldeseite=true, umstellen=null){
+// kc_sprache2 (13.12.2026): Cookie und lokale Ablage nur, wenn jemand die Sprache aktiv umstellt; sonst gilt die
+// Browsersprache auf jeder Seite. Die alte lokale Ablage kc_sprache (früher auch ohne Umstellen gesetzt) hat keine
+// Wirkung mehr und wird beim Laden entfernt; das alte Cookie löscht der Server.
+async function sprachwahl(browsersprachen, gespeichert, aufAnmeldeseite=true, umstellen=null, alt=null){
  const datei=__dirname+'/../klimacheck_web/static/sprache.js';
  const sprachen={de:'Deutsch',en:'English',fr:'Français','pt-BR':'Português (Brasil)'};
  const texte={de:'Anmelden',en:'Sign in',fr:'Se connecter','pt-BR':'Entrar'};
- const abrufe=[],cookies=[],abgelegt=[];
+ const abrufe=[],cookies=[],abgelegt=[],entfernt=[];
+ const ablage=new Map([...(gespeichert?[['kc_sprache2',gespeichert]]:[]),...(alt?[['kc_sprache',alt]]:[])]);
  const c={
-  navigator:{languages:browsersprachen},localStorage:{getItem:()=>gespeichert,setItem:(k,v)=>abgelegt.push([k,v])},
+  navigator:{languages:browsersprachen},localStorage:{getItem:k=>ablage.get(k)??null,setItem:(k,v)=>{abgelegt.push([k,v]);ablage.set(k,v)},
+   removeItem:k=>{entfernt.push(k);ablage.delete(k)}},
   CustomEvent:class{constructor(n,o){this.type=n;this.detail=o?.detail}},
   document:{readyState:'loading',getElementById:()=>({hasAttribute:()=>aufAnmeldeseite}),
    documentElement:{lang:''},addEventListener:()=>{},dispatchEvent:()=>{},
@@ -25,6 +28,7 @@ async function sprachwahl(browsersprachen, gespeichert, aufAnmeldeseite=true, um
  const geladen={cookies:cookies.length,abgelegt:abgelegt.length};
  if(umstellen)await c.KCSprache.setzen(umstellen);
  const ergebnis={lang:c.document.documentElement.lang,text:c.KCSprache.t('ui.login.submit'),abrufe};
+ if(alt)return {...ergebnis,entfernt,ablage:[...ablage]};
  if(umstellen)return {...ergebnis,geladen,cookies,abgelegt};
  assert.deepEqual(geladen,{cookies:0,abgelegt:0},'ohne Umstellen weder Cookie noch lokale Ablage');
  return ergebnis;
@@ -38,8 +42,11 @@ async function sprachwahl(browsersprachen, gespeichert, aufAnmeldeseite=true, um
  // Aktives Umstellen setzt Cookie (1 Jahr) und lokale Ablage, vorher nichts
  const um=await sprachwahl(['de-DE'],null,false,'en');
  assert.equal(um.lang,'en');assert.deepEqual(um.geladen,{cookies:0,abgelegt:0});
- assert.deepEqual(um.cookies,['kc_sprache=en;path=/;SameSite=Lax;max-age=31536000']);
- assert.deepEqual(um.abgelegt,[['kc_sprache','en']]);
+ assert.deepEqual(um.cookies,['kc_sprache2=en;path=/;SameSite=Lax;max-age=31536000']);
+ assert.deepEqual(um.abgelegt,[['kc_sprache2','en']]);
+ // Alte lokale Ablage kc_sprache: ohne Wirkung (Browsersprache gilt) und beim Laden entfernt
+ const alt=await sprachwahl(['fr'],null,false,null,'en');
+ assert.equal(alt.lang,'fr');assert.deepEqual(alt.entfernt,['kc_sprache']);assert.deepEqual(alt.ablage,[]);
  assert.deepEqual(await sprachwahl(['it-IT'],null),{lang:'de',text:'Anmelden',abrufe:['de']});
  console.log('Anmeldesprache: zusätzliche Kataloge, Sprachvariante, Rückfall und gespeicherte Wahl geprüft.');
 })().catch(e=>{console.error(e);process.exitCode=1});

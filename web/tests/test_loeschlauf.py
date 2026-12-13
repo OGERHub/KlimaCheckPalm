@@ -10,6 +10,8 @@ from __future__ import annotations
 import io
 import json
 import os
+import subprocess
+import sys
 from contextlib import redirect_stderr
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -88,6 +90,27 @@ class Aktionsprotokoll(unittest.TestCase):
         self.assertIn("keine json-zeile", rest)              # Unlesbares bleibt (nichts still verlieren)
         self.assertEqual(n, {"entfernt": 7, "unlesbar": 1})
         self.assertEqual(os.stat(self.datei).st_mode & 0o777, 0o640)
+
+    def test_zaehlen_aendert_nichts_und_stimmt_mit_dem_lauf_ueberein(self):
+        """Vorab zählen fürs Wartungsfenster: gleiche Anzahl wie der echte Lauf, Datei unverändert, nur Zahlen."""
+        self.datei.write_text("".join(json.dumps(e) + "\n" for e in (
+            {"zeit": zeit(200), "aktion": "angemeldet", "zugang": "anna"},
+            {"zeit": zeit(150), "aktion": "hinweise_bestaetigt", "login": "anna"},
+            {"zeit": zeit(10), "aktion": "angemeldet", "zugang_id": "k2", "login": "bert"},
+            {"zeit": zeit(300), "aktion": "massnahme", "standort": "p"})) + "kaputt\n")
+        vorher = self.datei.read_bytes()
+        gezaehlt = loeschlauf.aktionsprotokoll_bereinigen(self.datei, JETZT.timestamp(), zaehlen=True)
+        self.assertEqual(self.datei.read_bytes(), vorher)
+        self.assertEqual(gezaehlt, {"entfernt": 2, "unlesbar": 1})
+        p = subprocess.run([sys.executable, "-B", "-m", "klimacheck_web.loeschlauf", "zaehlen", str(self.datei)],
+                           capture_output=True, text=True, timeout=30, cwd=REPO / "web",
+                           env={**{k: v for k, v in os.environ.items() if not k.startswith("KC_")},
+                                "PYTHONPATH": str(REPO / "web")})
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertNotIn("anna", p.stdout + p.stderr)
+        self.assertRegex(p.stdout, r"Einträge mit Login, die der erste Löschlauf löscht: \d+")
+        self.assertEqual(self.datei.read_bytes(), vorher)
+        self.assertEqual(loeschlauf.aktionsprotokoll_bereinigen(self.datei, JETZT.timestamp()), gezaehlt)
 
     def test_fehlende_datei_ist_kein_fehler(self):
         self.assertEqual(loeschlauf.aktionsprotokoll_bereinigen(self.datei, jetzt=JETZT.timestamp()),
@@ -189,7 +212,8 @@ class Lauf(unittest.TestCase):
         ergebnis, eintraege, fehler = self.ausfuehren(jetzt=JETZT.timestamp())
         self.assertEqual(fehler, "")
         self.assertEqual(eintraege, [("loeschlauf", {"aktionsprotokoll": 1, "aktionsprotokoll_unlesbar": 0,
-                                                     "besuche": 1, "zugriffsprotokolle": 1, "fehler": 0})])
+                                                     "besuche": 1, "zugriffsprotokolle": 1, "sicherungen": 0,
+                                                     "fehler": 0})])
         self.assertEqual(ergebnis["fehler"], [])
         self.assertNotIn("anna", self.protokoll.read_text() + self.history.read_text())
         self.assertFalse((self.r / "zugriffe.log.2026-10-01").exists())
@@ -234,7 +258,7 @@ class Server(unittest.TestCase):
         loeschlauf.STATUS.update({"zuletzt": "2026-12-13T12:00:00+00:00",
                                   "fehler": [{"teil": "web.jsonl", "meldung": "Permission denied"}]})
         for sprache, wort in (("de", "Löschlauf"), ("en", "clean-up")):
-            status, _, d = self.api("GET", "/api/admin/praesenz", admin=True, headers={"cookie": f"kc_sprache={sprache}"})
+            status, _, d = self.api("GET", "/api/admin/praesenz", admin=True, headers={"cookie": f"kc_sprache2={sprache}"})
             self.assertEqual(status, 200)
             self.assertEqual(d["message"]["code"], "msg.cleanup.failed")
             self.assertIn("web.jsonl", d["message"]["text"])

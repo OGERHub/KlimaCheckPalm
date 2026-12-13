@@ -236,7 +236,7 @@ class ProfilAPI(unittest.TestCase):
         url = "/api/lauf/bericht?fall=demo"
         delivery_url = "/api/lieferung/ergebnisse?fall=demo"
         with patch.dict(os.environ, {"KC_REPORTS": str(fixture.output)}):
-            status, headers, html = self.api("GET", url, admin=True, headers={"cookie": "kc_sprache=en"})
+            status, headers, html = self.api("GET", url, admin=True, headers={"cookie": "kc_sprache2=en"})
             self.assertEqual((status, headers[b"content-language"], html), (200, b"de", old.read_bytes()))
             self.assertEqual(self.api("GET", "/api/lauf/notiz?fall=demo", admin=True)[2]["bericht_sprachen"], ["de"])
             status, _, zip_data = self.api("GET", delivery_url, admin=True)
@@ -249,7 +249,7 @@ class ProfilAPI(unittest.TestCase):
                 status, headers, html = self.api("GET", f"{url}&sprache={lang}", admin=True)
                 self.assertEqual((status, headers[b"content-language"]), (200, lang.encode()))
                 self.assertEqual(html, files[f"{lang}.html"].read_bytes())
-            status, headers, html = self.api("GET", url, admin=True, headers={"cookie": "kc_sprache=en"})
+            status, headers, html = self.api("GET", url, admin=True, headers={"cookie": "kc_sprache2=en"})
             self.assertEqual((status, headers[b"content-language"], html),
                              (200, b"en", files["en.html"].read_bytes()))
             for ext in ("json", "sha256"):
@@ -286,7 +286,7 @@ class ProfilAPI(unittest.TestCase):
         expected = "Zu unfertig gibt es noch keinen Bericht; er entsteht beim Ablegen nach dem Lauf"
         for lang, visible in (("de", "Zu unfertig gibt es noch keinen Bericht."),
                               ("en", "A report for unfertig is not available yet.")):
-            status, _, payload = self.api("GET", "/api/lauf/bericht?fall=unfertig", headers={"cookie": f"kc_sprache={lang}"})
+            status, _, payload = self.api("GET", "/api/lauf/bericht?fall=unfertig", headers={"cookie": f"kc_sprache2={lang}"})
             self.assertEqual(status, 400)
             self.assertEqual(payload["detail"], expected)
             self.assertEqual(payload["message"]["code"], "msg.run.report_not_yet_created")
@@ -318,7 +318,7 @@ class ProfilAPI(unittest.TestCase):
         url = "/api/lauf/vergleichsbericht?fall=basis&vergleich=variante"
         for lang, anfang in (("de", "Für basis und variante liegt noch kein Vergleichsbericht vor."),
                              ("en", "No comparison report is available yet for basis and variante.")):
-            status, _, payload = self.api("GET", url, headers={"cookie": f"kc_sprache={lang}"})
+            status, _, payload = self.api("GET", url, headers={"cookie": f"kc_sprache2={lang}"})
             self.assertEqual(status, 400)
             self.assertEqual(payload["message"]["code"], "msg.run.comparison_report_not_yet_created")
             self.assertTrue(payload["message"]["text"].startswith(anfang))
@@ -343,7 +343,7 @@ class ProfilAPI(unittest.TestCase):
         p["rechte"] = []
         profile.Profile(self.pfad).speichern(self.d)
         for lang, titel in (("de", b"Vergleichsbericht Basislauf"), ("en", b"Comparison report Base run")):
-            status, headers, html = self.api("GET", url, headers={"cookie": f"kc_sprache={lang}"})
+            status, headers, html = self.api("GET", url, headers={"cookie": f"kc_sprache2={lang}"})
             self.assertEqual((status, headers[b"content-language"]), (200, lang.encode()))
             self.assertIn(titel, html)
         status, _, daten = self.api("GET", url + "&datei=json")
@@ -379,7 +379,7 @@ class ProfilAPI(unittest.TestCase):
         for sprache in ("de", "en"):
             status, _, v = self.api("POST", "/api/fall/vorbereiten", basis, admin=True)
             self.assertEqual(status, 200, v)
-            cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache={sprache}"
+            cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache2={sprache}"
             status, _, antwort = self.api("POST", "/api/fall/ausfuehren",
                                            {"fall": v["fall"], "sha256": v["sha256"]},
                                            headers={"cookie": cookie})
@@ -396,7 +396,7 @@ class ProfilAPI(unittest.TestCase):
         self.assertTrue((job / "ABGEBROCHEN").is_file())
         self.assertIn("KLIMACHECK_MELDUNG ", (job / "fall_bauen.log").read_text())
         for sprache in ("de", "en"):
-            cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache={sprache}"
+            cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache2={sprache}"
             status, _, batch = self.api("GET", "/api/batch?name=baufehler", headers={"cookie": cookie})
             self.assertEqual(status, 200, batch)
             bau = batch["eintraege"][0]["status"]
@@ -421,7 +421,7 @@ class ProfilAPI(unittest.TestCase):
                 patch.object(self.sp, "protokolliere") as protokoll:
             status, _, antwort = self.api("POST", "/api/fall/ausfuehren",
                                            {"fall": v["fall"], "sha256": v["sha256"]},
-                                           headers={"cookie": f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache=en"})
+                                           headers={"cookie": f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache2=en"})
         self.assertEqual(status, 500, antwort)
         self.assertIn("unavailable", antwort["message"]["text"])
         self.assertEqual(antwort["message"]["params"], {"env_var": "KC_PALM_CSD"})
@@ -450,7 +450,7 @@ class ProfilAPI(unittest.TestCase):
                                "fallrezept": {"sha256": rezept_sha}})
         bau.write_text(original)
         (job / "starten.sh").write_text("exit 99")
-        request = Request({"type": "http", "headers": [(b"cookie", b"kc_sprache=en")]})
+        request = Request({"type": "http", "headers": [(b"cookie", b"kc_sprache2=en")]})
         auswahl = self.server.Lauf(fall=fall)
         with patch("klimacheck_web.speicher.subprocess.Popen") as web_start:
             antwort = self.server.lauf_starten(auswahl, request)
@@ -516,7 +516,7 @@ class ProfilAPI(unittest.TestCase):
         rezept = fallrezept.vorbereiten(fall=fall, jobs=self.sp.k.jobs, eingaben={"paket": paket},
                                        werte={"modus": "oberflaeche"})
         sha = fallrezept.sha256(fallrezept.speichern(rezept))
-        request = Request({"type": "http", "headers": [(b"cookie", b"kc_sprache=en")]})
+        request = Request({"type": "http", "headers": [(b"cookie", b"kc_sprache2=en")]})
         q = self.server.RezeptBau(fall=fall, sha256=sha, starten=True)
         rechner = Speicher(replace(self.sp.k, rolle="rechner", palmrun="/bin/true"))
         worker = Laufauftraege(rechner.k)
@@ -648,7 +648,7 @@ class ProfilAPI(unittest.TestCase):
             with self.subTest(method=method, url=url, key=key):
                 try_de, try_en = [
                     self.api(method, url, params, headers={
-                        "cookie": f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache={lang}",
+                        "cookie": f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache2={lang}",
                     })
                     for lang in ("de", "en")
                 ]
@@ -879,7 +879,7 @@ class ProfilAPI(unittest.TestCase):
     def test_fallformular_rechenfehler_hat_code_wert_und_englischen_feldtitel(self):
         code, _, antwort = self.api("POST", "/api/fall/formular", {
             "standort": "hof", "szenario": "ist", "rechnung": {"puffer": 20},
-        }, headers={"cookie": "kc_sprache=en"})
+        }, headers={"cookie": "kc_sprache2=en"})
         self.assertEqual(code, 400)
         self.assertEqual(antwort["detail"], "puffer: außerhalb 0.25 bis 10")
         self.assertEqual(antwort["message"], {
@@ -911,7 +911,7 @@ class ProfilAPI(unittest.TestCase):
             self.assertEqual(self.api("GET", "/api/parameter?sprache=zz")[0], 422)
             code, _, antwort = self.api("POST", "/api/fall/formular", {
                 "standort": "hof", "szenario": "ist", "rechnung": {"puffer": 20},
-            }, headers={"cookie": "kc_sprache=fr"})
+            }, headers={"cookie": "kc_sprache2=fr"})
             self.assertEqual(code, 400)
             self.assertEqual(antwort["message"]["text"], "Zone tampon : hors de l’intervalle 0.25 à 10")
 
@@ -1008,7 +1008,7 @@ class ProfilAPI(unittest.TestCase):
         self.sp.neues_szenario("hof", "variante")
         pfad = self.sp._sz_datei("hof", "variante")
         original = pfad.read_bytes()
-        cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache="
+        cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache2="
         szenario = {"standort": "hof", "szenario": "variante"}
         for method, url, data, status, code, params, deutsch, englisch in (
             ("POST", "/api/szenario", {"standort": "hof", "name": "Variante A"}, 400,
@@ -1042,7 +1042,7 @@ class ProfilAPI(unittest.TestCase):
         falsch = copy.deepcopy(self.d)
         falsch["profile"]["offen"]["titel"] = ""
         profil = {"konfiguration": falsch, "revision": revision}
-        cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache="
+        cookie = f"{profile.COOKIE}={profile.admin_cookie()}; kc_sprache2="
         for locale in ("de", "en"):
             header = {"cookie": cookie + locale}
             for daten, code, params in (
@@ -1133,7 +1133,7 @@ class ProfilAPI(unittest.TestCase):
                 details = []
                 for sprache, text in (("de", deutsch), ("en", englisch)):
                     status, _, antwort = self.api("GET", f"/api/fall/rezept?fall={fall}",
-                                                   headers={"cookie": f"kc_sprache={sprache}"})
+                                                   headers={"cookie": f"kc_sprache2={sprache}"})
                     self.assertEqual(status, 400, antwort)
                     meldung = antwort["message"]
                     self.assertEqual((meldung["code"], meldung["params"]), (f"msg.case_recipe.{code}", params))
@@ -1172,7 +1172,7 @@ class ProfilAPI(unittest.TestCase):
                     with self.subTest(code=code, url=url, sprache=sprache):
                         with patch.object(self.sp, "protokolliere") as protokoll:
                             status, _, antwort = self.api(methode, url, daten,
-                                                           headers={"cookie": f"kc_sprache={sprache}"})
+                                                           headers={"cookie": f"kc_sprache2={sprache}"})
                         self.assertEqual(status, 400, antwort)
                         meldung = antwort["message"]
                         params = {"file_name": datei.name}
@@ -1201,7 +1201,7 @@ class ProfilAPI(unittest.TestCase):
             with self.subTest(code=code):
                 for sprache, text in (("de", deutsch), ("en", englisch)):
                     status, _, antwort = self.api("POST", "/api/fall/formular", {**basis, **payload},
-                                                   headers={"cookie": f"kc_sprache={sprache}"})
+                                                   headers={"cookie": f"kc_sprache2={sprache}"})
                     self.assertEqual(status, 400, antwort)
                     meldung = antwort["message"]
                     self.assertEqual((meldung["code"], meldung["params"]), (f"msg.{code}", params))
@@ -1221,7 +1221,7 @@ class ProfilAPI(unittest.TestCase):
         for sprache, text in (("de", f"Eingaben seit Rezeptvorbereitung verändert: {wetter.name}"),
                               ("en", f"Input files have changed since the recipe was prepared: {wetter.name}")):
             status, _, antwort = self.api("POST", "/api/fall/formular", daten,
-                                           headers={"cookie": f"kc_sprache={sprache}"})
+                                           headers={"cookie": f"kc_sprache2={sprache}"})
             self._pruefe_rezept_dateimeldung(status, antwort, "inputs_changed", {"inputs": [wetter.name]},
                                            f"Eingaben seit Rezeptvorbereitung verändert: {wetter.name}", text)
         self.assertEqual(set(self.sp.k.jobs.iterdir()), {job})
@@ -1242,7 +1242,7 @@ class ProfilAPI(unittest.TestCase):
             with patch.object(fallrezept, "vorbereiten", side_effect=mit_szenario):
                 status, _, antwort = self.api("POST", "/api/fall/vorbereiten",
                                                {"standort": "hof", "szenario": "ist"},
-                                               headers={"cookie": f"kc_sprache={sprache}"})
+                                               headers={"cookie": f"kc_sprache2={sprache}"})
             self._pruefe_rezept_dateimeldung(status, antwort, "scenario_invalid", {}, "Ungültiges Szenario", text)
 
     def _pruefe_rezept_dateimeldung(self, status, antwort, code, params, detail, text):
@@ -1264,7 +1264,7 @@ class ProfilAPI(unittest.TestCase):
                         detail = de = "Erforderliche Eingabedatei fehlt"
                         en = "A required input file is missing"
                         http, _, meldung = self.api("GET", f"/api/fall/rezept?fall={d['fall']}",
-                                                   headers={"cookie": f"kc_sprache={sprache}"})
+                                                   headers={"cookie": f"kc_sprache2={sprache}"})
                         self._pruefe_rezept_dateimeldung(http, meldung, code, params, detail, en if sprache == "en" else de)
                     elif ursache == "eingaben_veraendert":
                         paket = Path(d["rezept"]["eingaben"]["paket"]) / "paket.json"
@@ -1284,7 +1284,7 @@ class ProfilAPI(unittest.TestCase):
                         en = "The case recipe has changed since it was prepared. Prepare it again."
                     with patch("klimacheck_web.speicher.subprocess.run") as bau:
                         status, _, antwort = self.api("POST", "/api/fall/ausfuehren", {"fall": d["fall"], "sha256": d["sha256"]},
-                                                      headers={"cookie": f"kc_sprache={sprache}"})
+                                                      headers={"cookie": f"kc_sprache2={sprache}"})
                         bau.assert_not_called()
                     self._pruefe_rezept_dateimeldung(status, antwort, code, params, detail, en if sprache == "en" else de)
 
@@ -1322,7 +1322,7 @@ class ProfilAPI(unittest.TestCase):
                             patch.object(fr, "speichern", side_effect=mit_rezeptkonflikt), \
                             patch.object(self.sp, "protokolliere") as protokoll:
                         status, _, antwort = self.api("POST", "/api/fall/vorbereiten", {"standort": "hof", "szenario": "ist"},
-                                                      headers={"cookie": f"kc_sprache={sprache}"})
+                                                      headers={"cookie": f"kc_sprache2={sprache}"})
                     protokolldaten = {}
                     if ursache == "basis_fehlt":
                         code, params = "base_missing", {}
@@ -1363,7 +1363,7 @@ class ProfilAPI(unittest.TestCase):
         for sprache, text in (("de", "Der gespeicherte Domainzustand wurde verändert"),
                               ("en", "The saved domain state has changed")):
             code, _, antwort = self.api("POST", "/api/modell/export", {"fall": "alt", "art": "domain"},
-                                         headers={"cookie": f"kc_sprache={sprache}"})
+                                         headers={"cookie": f"kc_sprache2={sprache}"})
             self.assertEqual(code, 400)
             self.assertEqual(antwort["detail"], "Gespeicherter Domainzustand verändert; Export gesperrt")
             self.assertEqual(antwort["message"]["code"], "msg.export.domain_changed")
@@ -1388,7 +1388,7 @@ class ProfilAPI(unittest.TestCase):
             "code": "msg.run.waiting_for_check", "params": {}}})
         with patch("klimacheck_core.ressourcen.prozesskennung", return_value="lebend"):
             for sprache, text in (("de", "Warte auf Ressourcenprüfung."), ("en", "Waiting for the resource check.")):
-                code, _, status = self.api("GET", pfad, headers={"cookie": f"kc_sprache={sprache}"})
+                code, _, status = self.api("GET", pfad, headers={"cookie": f"kc_sprache2={sprache}"})
                 self.assertEqual(code, 200)
                 self.assertEqual(status["hinweis"], text)
                 self.assertEqual(status["message"]["text"], text)
@@ -1397,7 +1397,7 @@ class ProfilAPI(unittest.TestCase):
             info = zulassung(bild, Grenzen(), 2)
             wartemarker(job / WAITING, {"reasons": info["reasons"]})
             for sprache, text in (("de", "belegt"), ("en", "in use")):
-                code, _, status = self.api("GET", pfad, headers={"cookie": f"kc_sprache={sprache}"})
+                code, _, status = self.api("GET", pfad, headers={"cookie": f"kc_sprache2={sprache}"})
                 self.assertEqual((code, status["zustand"]), (200, "wartet"))
                 self.assertEqual([m["code"] for m in status["reasons"]],
                                  ["msg.run.wait_cores", "msg.run.wait_ram"])
@@ -1407,7 +1407,7 @@ class ProfilAPI(unittest.TestCase):
         (job / "ABGEBROCHEN").touch()
         (job / "starten.log").write_text(prozesszeile(Meldung(
             "msg.run.cores_exceed_budget", "Anforderung überschreitet Budget", cores=8, budget=6)))
-        code, _, status = self.api("GET", pfad, headers={"cookie": "kc_sprache=en"})
+        code, _, status = self.api("GET", pfad, headers={"cookie": "kc_sprache2=en"})
         self.assertEqual((code, status["zustand"]), (200, "abgebrochen"))
         self.assertEqual(status["message"], {"code": "msg.run.cores_exceed_budget",
             "params": {"cores": 8, "budget": 6}, "text": "This run requires 8 cores. The machine budget allows 6."})
@@ -1418,7 +1418,7 @@ class ProfilAPI(unittest.TestCase):
 
         def aufruf(methode, sprache, daten=None):
             return asyncio.run(asgi(self.server.app, methode, pfad, daten,
-                                    f"{admin_cookie}; kc_sprache={sprache}"))
+                                    f"{admin_cookie}; kc_sprache2={sprache}"))
 
         de, en = (aufruf("GET", sprache)[2] for sprache in ("de", "en"))
         self.assertEqual(de["revision"], en["revision"])
@@ -1610,7 +1610,7 @@ class ProfilAPI(unittest.TestCase):
         for koordinaten in ({"x0": 350001.0}, {"angle": 90.0}, {"epsg": 25833}):
             with self.subTest(koordinaten=koordinaten):
                 static(fall_b, **koordinaten)
-                code, _, antwort = self.api("GET", pfad, admin=True, headers={"cookie": "kc_sprache=en"})
+                code, _, antwort = self.api("GET", pfad, admin=True, headers={"cookie": "kc_sprache2=en"})
                 self.assertEqual(code, 400, antwort)
                 self.assertNotIn("differenz", antwort)
                 self.assertEqual(antwort["message"]["code"], "msg.results.comparison_grid_mismatch")
@@ -1785,7 +1785,7 @@ class ProfilAPI(unittest.TestCase):
             details = []
             for sprache in ("de", "en"):
                 cookie = f"{profile.COOKIE}={profile.admin_cookie()}; " if admin else ""
-                status, _, antwort = self.api(methode, url, daten, headers={"cookie": cookie + f"kc_sprache={sprache}"})
+                status, _, antwort = self.api(methode, url, daten, headers={"cookie": cookie + f"kc_sprache2={sprache}"})
                 self.assertEqual(status, 400, antwort)
                 self.assertEqual(antwort["message"]["code"], code)
                 self.assertEqual(antwort["message"]["params"], params)

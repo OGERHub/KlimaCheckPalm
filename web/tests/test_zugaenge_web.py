@@ -66,7 +66,7 @@ class ZugangsmodellZwei(unittest.TestCase):
             revision = self.req("GET", url, admin=True)[2]["revision"]
             return self.req("POST", url, {
                 "aktion": aktion, "revision": revision, "daten": {"login": "tester", **felder},
-            }, cookie="kc_sprache=en", admin=True)
+            }, cookie="kc_sprache2=en", admin=True)
 
         def anmelden(passwort):
             return self.req("POST", "/api/anmelden", {
@@ -121,7 +121,7 @@ class ZugangsmodellZwei(unittest.TestCase):
                 self.assertIs(antwort["palm_bearbeiten"], erlaubt)
 
         def verweigert(url, q, cookie):
-            status, _, antwort = self.req("POST", url, q, cookie=cookie + "; kc_sprache=en")
+            status, _, antwort = self.req("POST", url, q, cookie=cookie + "; kc_sprache2=en")
             self.assertEqual(status, 403, antwort)
             self.assertEqual(antwort["message"]["code"], "msg.case_recipe.expert_access_required")
 
@@ -277,7 +277,7 @@ class ZugangsmodellZwei(unittest.TestCase):
                                     ('eigner', 'eigner_passwort'), ('beob', 'beob_passwort')):
                 with self.subTest(sprache=sprache, login=login):
                     code, kopf, antwort = self.req('POST', '/api/anmelden', {'login': login, 'schluessel': passwort},
-                                                   cookie=f'kc_sprache={sprache}')
+                                                   cookie=f'kc_sprache2={sprache}')
                     self.assertEqual(code, 403)
                     self.assertNotIn(b'set-cookie', kopf)
                     self.assertEqual(antwort, {'detail': 'Login oder Passwort falsch',
@@ -313,8 +313,8 @@ class ZugangsmodellZwei(unittest.TestCase):
 
     def test_englische_datenschutzhinweise_und_gemeinsame_bestaetigung(self):
         q = {'login': 'gruppe', 'schluessel': 'gruppe_passwort'}
-        de = self.req('GET', '/datenschutz?sprache=de', cookie="kc_sprache=en")
-        en = self.req('GET', '/datenschutz', cookie="kc_sprache=en")
+        de = self.req('GET', '/datenschutz?sprache=de', cookie="kc_sprache2=en")
+        en = self.req('GET', '/datenschutz', cookie="kc_sprache2=en")
         self.assertEqual(de[0], 200)
         self.assertEqual(en[0], 200)
         self.assertIn(b'<html lang="de">', de[2])
@@ -322,8 +322,8 @@ class ZugangsmodellZwei(unittest.TestCase):
         self.assertIn(b'The German version is authoritative.', en[2])
         self.assertIn(b'href="/datenschutz?sprache=de"', en[2])
         self.assertEqual(self.req('POST', '/api/anmelden',
-                                  {**q, 'hinweise_gelesen': True}, cookie="kc_sprache=en")[0], 200)
-        self.assertEqual(self.req('POST', '/api/anmelden', q, cookie="kc_sprache=de")[0], 200)
+                                  {**q, 'hinweise_gelesen': True}, cookie="kc_sprache2=en")[0], 200)
+        self.assertEqual(self.req('POST', '/api/anmelden', q, cookie="kc_sprache2=de")[0], 200)
 
     def test_datenschutz_fuer_eigene_instanz(self):
         ordner = self.h.r / "datenschutz"
@@ -365,7 +365,7 @@ class ZugangsmodellZwei(unittest.TestCase):
         self.assertEqual({p['id'] for p in self.req('GET', '/api/standorte', cookie=b)[2]}, {'hof', 'fremd'})
         self.assertEqual(self.req('GET', '/api/zustand?standort=fremd&szenario=ist', cookie=b)[0], 200)
         code, _, antwort = self.req('POST', '/api/szenario', {'standort': 'hof', 'name': 'x'},
-                                     cookie=b + '; kc_sprache=en')
+                                     cookie=b + '; kc_sprache2=en')
         self.assertEqual(code, 403)
         self.assertEqual(antwort['detail'], 'Dieser Zugang sieht alles, ändert aber nichts')
         self.assertEqual(antwort['message'], {'code': 'msg.access.observer_read_only', 'params': {},
@@ -392,7 +392,7 @@ class ZugangsmodellZwei(unittest.TestCase):
         daten = {'name': 'schule', 'titel': 'Schulhof', 'breite': 51.0, 'laenge': 9.0, 'breite_m': 30, 'laenge_m': 20}
         route = '/api/projekt/leer'
         self.assertEqual(self.req('POST', route, daten, cookie=b)[0], 403)
-        code, _, fehler = self.req('POST', route, {**daten, 'laenge_m': 501}, cookie=g + '; kc_sprache=en')
+        code, _, fehler = self.req('POST', route, {**daten, 'laenge_m': 501}, cookie=g + '; kc_sprache2=en')
         self.assertEqual(code, 400, fehler)
         self.assertEqual(fehler['message']['code'], 'msg.project.blank_extent_invalid')
         self.assertEqual(self.req('POST', route, daten, cookie=g)[0], 200)
@@ -624,11 +624,11 @@ class ZugangsmodellZwei(unittest.TestCase):
         code, _, konflikt = self.req('POST', '/api/admin/zugaenge',
                                       {'aktion': 'zugang_klonen', 'revision': d['revision'],
                                        'daten': {'quelle': 'gruppe', 'login': 'gruppe3'}},
-                                      admin=True, cookie='kc_sprache=en')
+                                      admin=True, cookie='kc_sprache2=en')
         self.assertEqual(code, 409)
         self.assertEqual(konflikt['message'], {'code': 'msg.access.changed_reload', 'params': {},
                                                'text': 'The accounts have changed. Reload the overview.'})
-        code, _, abgewiesen = self.req('GET', '/api/admin/zugaenge', cookie='kc_sprache=en')
+        code, _, abgewiesen = self.req('GET', '/api/admin/zugaenge', cookie='kc_sprache2=en')
         self.assertEqual(code, 401)
         self.assertEqual(abgewiesen['message']['text'], 'Sign in as an administrator.')
         code, kopf, _ = self.req('POST', '/api/admin/ansicht', {'login': 'gruppe'}, admin=True)
@@ -637,7 +637,7 @@ class ZugangsmodellZwei(unittest.TestCase):
         self.assertEqual((p['admin'], p['ansicht_als'], p['login'], p['id']),
                          (False, 'gruppe', 'gruppe', 'unterricht'))
         code, _, antwort = self.req('POST', '/api/szenario', {'standort': 'hof', 'name': 'y'},
-                                     cookie=ansicht + '; kc_sprache=en', admin=True)
+                                     cookie=ansicht + '; kc_sprache2=en', admin=True)
         self.assertEqual(code, 403)
         self.assertEqual(antwort['message']['code'], 'msg.access.admin_view_read_only')
         self.assertEqual(self.req('GET', '/api/admin/zugaenge', cookie=ansicht, admin=True)[0], 200)
@@ -667,7 +667,7 @@ class ZugangsmodellZwei(unittest.TestCase):
         for aktion, daten, schluessel, params, englisch in faelle:
             with self.subTest(aktion=aktion, schluessel=schluessel):
                 q = {'aktion': aktion, 'revision': revision, 'daten': daten}
-                de, en = (self.req('POST', pfad, q, admin=True, cookie=f'kc_sprache={lang}')
+                de, en = (self.req('POST', pfad, q, admin=True, cookie=f'kc_sprache2={lang}')
                           for lang in ('de', 'en'))
                 self.assertEqual((de[0], en[0]), (400, 400), (de[2], en[2]))
                 self.assertEqual(de[2]['detail'], en[2]['detail'])
@@ -686,7 +686,7 @@ class ZugangsmodellZwei(unittest.TestCase):
         d['projekte']['fremd']['bereich'] = 'unbekannter_bereich'
         with patch.object(self.h.sp, 'protokolliere') as log:
             for lang, text in (('de', 'Die Besuchsdatei ist ungültig'), ('en', 'The visit history file is invalid')):
-                code, _, antwort = self.req('GET', '/api/admin/praesenz', admin=True, cookie=f'kc_sprache={lang}')
+                code, _, antwort = self.req('GET', '/api/admin/praesenz', admin=True, cookie=f'kc_sprache2={lang}')
                 self.assertEqual(code, 200)
                 self.assertEqual(antwort['message']['code'], 'msg.access.history_file_invalid')
                 self.assertEqual(antwort['message']['params'], {})
@@ -694,7 +694,7 @@ class ZugangsmodellZwei(unittest.TestCase):
                 self.assertNotIn(str(datei), json.dumps(antwort))
             self.path.write_text(json.dumps(d))
             for lang, text in (('de', 'Die Zugangsdatei ist ungültig'), ('en', 'The account file is invalid')):
-                code, _, antwort = self.req('GET', '/api/admin/zugaenge', admin=True, cookie=f'kc_sprache={lang}')
+                code, _, antwort = self.req('GET', '/api/admin/zugaenge', admin=True, cookie=f'kc_sprache2={lang}')
                 self.assertEqual(code, 400)
                 self.assertEqual(antwort['message']['code'], 'msg.access.user_file_invalid')
                 self.assertEqual(antwort['message']['params'], {})
@@ -728,7 +728,7 @@ class TunnelSchutz(unittest.TestCase):
 
     def test_ueber_tunnel_und_lokal_nur_mit_zugang(self):
         """Schritt A: kein Modus ohne Anmeldung, kein LAN-Schlüssel, auch nicht am Rechner selbst."""
-        fern = {'Cf-Connecting-Ip': '203.0.113.7', 'Cookie': 'kc_sprache=en'}
+        fern = {'Cf-Connecting-Ip': '203.0.113.7', 'Cookie': 'kc_sprache2=en'}
         with patch.dict(os.environ, {'KC_ZUGANG': 'geheim'}):
             for kopf in (None, fern, {**fern, 'X-KC-Zugang': 'geheim'}):
                 code, _, antwort = self.req('GET', '/api/standorte', headers=kopf)

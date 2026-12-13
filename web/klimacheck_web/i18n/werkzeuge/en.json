@@ -44,7 +44,7 @@
   "purposes.web/klimacheck_web/vektorvorlagen.py": "Check and archive GeoPackage templates and clip their vector layers to the evaluation core (module).",
   "purposes.web/klimacheck_web/anmeldestatistik.py": "Count sign-in attempts per minute and write them to the action log as a summary entry without address or login (module).",
   "purposes.web/klimacheck_web/zugriffsprotokoll.py": "Redirect the web server access log to its own file, rotate it daily and delete it after 14 days (module).",
-  "purposes.web/klimacheck_web/loeschlauf.py": "Enforce retention periods at start-up and daily: action log, visit history, access log; entry with counts only (module).",
+  "purposes.web/klimacheck_web/loeschlauf.py": "Enforce retention periods at start-up and daily: action log, visit history, access log, backups; entry with counts only (module); zaehlen counts in advance without changing anything.",
   "references.GeoPackage im Kartenfenster": "GeoPackage in the map",
   "purposes.site/gemeinsam/scripts/nrw_lod2/nrw_tile_download.py, citygml_batch.py, citygml_import.py": "Download and read North Rhine-Westphalia LoD2 tiles (adapter modules).",
   "purposes.site/gemeinsam/scripts/envimet_import.py": "Map an ENVI-met INX model to PALM quantities using the parameter list. Report gaps and warnings.",
@@ -142,8 +142,8 @@
   "purposes.web/klimacheck_web/benutzer.py": "Account file (KC_BENUTZER) in access model 2: reading, atomic writes, creator and run registers, privacy notice acknowledgement; start check for web/starten.sh (missing file or model 1: stop with the file and a hint). Token model 1 was removed on 13 December 2026 (module).",
   "purposes.web/klimacheck_web/zugaenge.py": "Access model 2 covers username and scrypt password, project ownership, groups, sharing and legacy base. Handles visibility, editing permissions, sessions and admin actions. Used with user file version: 2.",
   "purposes.scripts/geheimnisse.py": "Generate the session key and store an scrypt hash of the admin password in the environment file. Back up the previous file.",
-  "purposes.scripts/umgebung_bereinigen.py": "Remove the obsolete lines KC_PUBLIC_MODE and KC_ZUGANG from an environment file. Without --anwenden it only lists line numbers and names, never values; with it, it backs up the file and prints SHA-256 checksums before and after.",
-  "purposes.scripts/profildatei_umstellen.py": "Prepare the teaching profile file for step B: remove the obsolete key aktiv or create a missing file from the template. Without --anwenden it only reports; with it, it backs up the file and prints SHA-256 checksums before and after. Without a file argument it uses KC_PROFILE, otherwise $KC_DATEN/gemeinsam/unterrichtsprofile.json.",
+  "purposes.scripts/umgebung_bereinigen.py": "Remove the obsolete lines KC_PUBLIC_MODE and KC_ZUGANG from an environment file. Without --anwenden it only lists line numbers and names, never values; with it, it backs up the file to sicherungen/ next to it (30 days) and prints SHA-256 checksums before and after.",
+  "purposes.scripts/profildatei_umstellen.py": "Prepare the teaching profile file for step B: remove the obsolete key aktiv or create a missing file from the template. Without --anwenden it only reports; with it, it backs up the file to sicherungen/ next to it (30 days) and prints SHA-256 checksums before and after. Without a file argument it uses KC_PROFILE, otherwise $KC_DATEN/gemeinsam/unterrichtsprofile.json.",
   "purposes.scripts/umgebung_bereitschaft.py": "Read-only readiness check of an environment file before step A goes into production. Reports only ok or not ok for KC_PUBLIC_MODE, KC_ZUGANG and KC_HOST, never values or line numbers.",
   "purposes.scripts/zugang_passwort.py": "Set an account password on the server for access model 2 and end its sessions.",
   "purposes.scripts/betrieb_testspuren_entfernen.py": "Remove the traces of the test accounts testzugang1/2 from the surface acceptance test of 12/13 December 2026; finds them itself (accounts, their scenarios with measures, library entries with their `autor` and “TEST Abnahme – nicht verwenden”); backup with SHA-256; aborts without changes if the test accounts own runs or an affected material is used elsewhere.",
@@ -232,5 +232,7 @@
   "references.Netzeinrichtung": "Network setup",
   "purposes.web/klimacheck_web/materialeditor.py": "Revisions and previews of shared materials and explicit scenario assignment (module).",
   "purposes.scripts/palm_liebig_zusammenfuehren.py": "Import current standalone Liebig plans as verified intervention scenarios into the existing baseline project; preserve its package, edits and history.",
-  "references.Zusammenführung": "Scenario consolidation"
+  "references.Zusammenführung": "Scenario consolidation",
+  "purposes.web/klimacheck_web/sicherungen.py": "Create backups with personal data in sicherungen/ next to the file (<UTC>-<occasion>/ with SHA256SUMS), delete them after 30 days (clean-up run), collect older copies (module, standard library only).",
+  "purposes.scripts/sicherung.py": "Backups with personal data: sichern (copies and SHA-256 in sicherungen/ next to the first file), bestand (age and size, never contents), einsammeln (older *.vor-*, *.modell1-*, sicherung-* into the backup location; without --anwenden it only reports). Kept for 30 days, deleted by the clean-up run."
 }

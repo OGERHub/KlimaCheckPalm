@@ -250,7 +250,7 @@ class ZugangHTTP(unittest.TestCase):
         self.assertEqual(code, 200, antwort)
 
     def batchstart(self, cookie):
-        return self.t.req("POST", "/api/batch/start", {}, cookie=cookie + "; kc_sprache=en")
+        return self.t.req("POST", "/api/batch/start", {}, cookie=cookie + "; kc_sprache2=en")
 
     def test_entziehen_und_erteilen_mit_demselben_cookie(self):
         d = json.loads(self.t.path.read_text())
@@ -276,7 +276,7 @@ class ZugangHTTP(unittest.TestCase):
         q = {"eintrag": {}, "standort": "hof", "szenario": "plan", "begruendung": "x"}
 
         def code():
-            c, _, a = self.t.req("POST", "/api/materialien", q, cookie=cookie + "; kc_sprache=en")
+            c, _, a = self.t.req("POST", "/api/materialien", q, cookie=cookie + "; kc_sprache2=en")
             return c, (a.get("message") or {}).get("params", {}).get("permission")
 
         self.assertEqual(code(), (403, "edit_materials"))

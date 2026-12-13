@@ -11,7 +11,8 @@ Profildatei fehlt oder noch „aktiv“ enthält; zur Laufzeit gibt es keinen R�
 Ohne DATEI gilt derselbe Pfad wie im Server: KC_PROFILE, sonst <KC_DATEN>/gemeinsam/unterrichtsprofile.json
 (KC_DATEN sonst ~/klimacheck_daten). Nur die Standardbibliothek: läuft auch mit dem System-Python.
 
-- „aktiv“ vorhanden: Sicherung <datei>.vor-umstellung-<UTC-Zeit> (gleiche Prüfsumme wie vorher), dann atomares
+- „aktiv“ vorhanden: Sicherung im Sicherungsort (`sicherungen/<UTC-Zeit>-umstellung/` daneben, 30 Tage,
+  klimacheck_web/sicherungen.py; gleiche Prüfsumme wie vorher), dann atomares
   Schreiben ohne „aktiv“, mit denselben Dateirechten; alle übrigen Schlüssel und ihre Reihenfolge bleiben.
 - Datei fehlt: aus der Vorlage web/klimacheck_web/unterrichtsprofile.json anlegen (Rechte 0600, nie überschreiben).
 - Ungültige Datei (kein JSON, kein Objekt, version/profile falsch) oder Symlink: nichts ändern, Rückgabe 2.
@@ -24,13 +25,13 @@ import argparse
 import hashlib
 import json
 import os
-import shutil
 import sys
 import tempfile
-from datetime import datetime, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "web"))
+from klimacheck_web import sicherungen  # noqa: E402  (nur Standardbibliothek)
 VORLAGE = REPO / "web/klimacheck_web/unterrichtsprofile.json"
 DATEN_VORGABE = "~/klimacheck_daten"        # wie core/klimacheck_core/ablage.py (VORGABE)
 
@@ -110,15 +111,10 @@ def main(argv=None) -> int:
         return 1
     vorher = sha(datei)
     modus = datei.stat().st_mode & 0o7777
-    stempel = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    sicherung = datei.with_name(f"{datei.name}.vor-umstellung-{stempel}")
-    if sicherung.exists():
-        print(f"Sicherung besteht schon: {sicherung}", file=sys.stderr)
-        return 2
-    shutil.copy2(datei, sicherung)
-    os.chmod(sicherung, modus)
-    if sha(sicherung) != vorher:
-        print(f"Sicherung weicht ab: {sicherung}; nichts geändert", file=sys.stderr)
+    try:
+        sicherung = sicherungen.sichern([datei], "umstellung") / datei.name   # prüft die Prüfsumme der Kopie
+    except (OSError, ValueError) as e:
+        print(f"Sicherung fehlgeschlagen ({e}); nichts geändert", file=sys.stderr)
         return 2
     neu = {k: v for k, v in d.items() if k != "aktiv"}
     schreiben(datei, (json.dumps(neu, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode("utf-8"), modus,

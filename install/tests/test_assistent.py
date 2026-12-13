@@ -145,6 +145,10 @@ class Assistent(unittest.TestCase):
         d = m.lesen()
         self.assertEqual(Path(d['sicherung']).read_text(),'export KC_ADMIN_PASSWORT_HASH=GEHEIM\n')
         self.assertEqual(Path(d['sicherung']).stat().st_mode & 0o777,0o600)
+        # Sicherungsort mit 30-Tage-Frist (klimacheck_web/sicherungen.py), nicht mehr .vor-assistent-* daneben
+        self.assertEqual(Path(d['sicherung']).parent.parent, self.umgebung.parent/'sicherungen')
+        self.assertRegex(Path(d['sicherung']).parent.name, r'^\d{8}T\d{6}Z-assistent$')
+        self.assertEqual([p.name for p in self.umgebung.parent.glob(self.umgebung.name+'.vor-*')], [])
         self.assertNotIn('GEHEIM',m.datei.read_text())
         self.assertEqual(m.ausfuehren(fortsetzen=True,ausgabe=lambda z:None),0)
         self.assertEqual(spur,['pruefung','venv','dienst','pruefung','dienst'])

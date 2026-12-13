@@ -22,8 +22,8 @@ python3 scripts/umgebung_bereinigen.py ~/.config/klimacheck/umgebung.sh         
 python3 scripts/umgebung_bereinigen.py ~/.config/klimacheck/umgebung.sh --anwenden  # mit Sicherung und Prüfsummen
 ```
 
-Das Skript nennt nur Zeilennummern und Namen, nie Werte; die Sicherung liegt daneben als
-`umgebung.sh.vor-bereinigung-<UTC-Zeit>`.
+Das Skript nennt nur Zeilennummern und Namen, nie Werte; die Sicherung liegt im Sicherungsort daneben als
+`sicherungen/<UTC-Zeit>-bereinigung/umgebung.sh` (Abschnitt „Sicherungen“ unten, Frist 30 Tage).
 
 ## Auf dem Server, bei jedem Start
 
@@ -106,7 +106,17 @@ aus `X-Forwarded-For` (`proxy_headers`, `FORWARDED_ALLOW_IPS=127.0.0.1,::1`), di
   (`klimacheck_web/loeschlauf.py`, `KC_LOESCHLAUF=1` aus `web/starten.sh`): Einträge mit Login im Aktionsprotokoll
   90 Tage nach der letzten Anmeldung des Zugangs, Besuchsverlauf 90 Tage, Zugriffsprotokoll 14 Tage. Je Lauf ein
   Eintrag `loeschlauf` in `KC_PROTOKOLL` nur mit Anzahlen. Ein Fehler steht im Journal und in der Admin-Übersicht
-  (Zugangsverwaltung, Besuche).
+  (Zugangsverwaltung, Besuche). Vorab zählen, ohne zu ändern:
+  `PYTHONPATH=web python3 -B -m klimacheck_web.loeschlauf zaehlen <KC_PROTOKOLL>`.
+- **Sicherungen:** Kopien von Zugangsdatei, Besuchsverlauf, Profildatei, Protokollen und Umgebungsdatei liegen nur
+  im Ordner `sicherungen/` neben der jeweiligen Datei, je Sicherung ein Ordner `<UTC-Zeit>-<anlass>/` mit
+  `SHA256SUMS` (`klimacheck_web/sicherungen.py`). Der Löschlauf löscht sie 30 Tage nach dem Anlegen; ein Rückweg
+  aus einer Sicherung ist also 30 Tage lang möglich. Die Betriebsskripte (`geheimnisse.py`,
+  `umgebung_bereinigen.py`, `profildatei_umstellen.py`, Installationsassistent) sichern dorthin; im
+  Wartungsfenster `python3 scripts/sicherung.py sichern --anlass wartungsfenster <dateien>`. Alte Kopien neben den
+  Dateien (`*.vor-*`, `*.modell1-*`, `sicherung-*/`) verschiebt `python3 scripts/sicherung.py einsammeln <ordner>`
+  (erst ohne, dann mit `--anwenden`) mit der Zeit aus ihrem Namen dorthin; `… bestand <ort>` zeigt Alter und
+  Größe, nie Inhalte.
 
 Umstellen auf Hash und Schlüssel (einmalig; beendet alle Sitzungen, danach Webserver neu starten):
 

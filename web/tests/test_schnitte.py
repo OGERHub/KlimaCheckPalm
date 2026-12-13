@@ -356,7 +356,7 @@ class SchnittAPI(unittest.TestCase):
         self.assertEqual(en['titel'], 'Potential temperature Θ')
         self.assertEqual(en['feld'], de['feld'])
         (self.job / 'FERTIG').unlink()
-        status, _, antwort = self.h.api('GET', url, admin=True, headers={'cookie': 'kc_sprache=en'})
+        status, _, antwort = self.h.api('GET', url, admin=True, headers={'cookie': 'kc_sprache2=en'})
         self.assertEqual(status, 400)
         self.assertEqual(antwort['message'], {'code': 'msg.results.sections_finished_only', 'params': {},
                                               'text': 'Cross-sections are available only for completed simulations.'})

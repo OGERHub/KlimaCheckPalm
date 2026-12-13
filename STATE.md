@@ -143,9 +143,22 @@ Speicherdauer, Cookies mit Name, Zweck und Dauer, Empfänger Cloudflare; keine i
   Aktionsprotokoll wird unter Dateisperre ausgetauscht; `Speicher.protokolliere` sperrt ebenso und öffnet neu,
   wenn die Datei ausgetauscht wurde. Anmeldungen und Kenntnisnahmen tragen Zugangskennung und Login, Admin-Änderungen
   am Expertenrecht nur noch die Kennung.
-- **`kc_sprache`** nur nach aktivem Umstellen (`sprache.js`, `merken`); sonst Browsersprache, im Browser auf jeder
-  Seite und im Server über `Accept-Language` (`server._browsersprache`). Bisher passiv gesetzte Cookies laufen nach
-  höchstens einem Jahr ab.
+- **Sprachcookie `kc_sprache2`** nur nach aktivem Umstellen (`sprache.js`, `merken`); sonst Browsersprache, im
+  Browser auf jeder Seite und im Server über `Accept-Language` (`server._browsersprache`). Nacharbeit (Muster
+  `kc_nutzer` → `kc_zugang2`): das alte, auch ohne Umstellen gesetzte `kc_sprache` wirkt nicht mehr; der Server
+  löscht es bei der nächsten Anfrage (`server.alte_cookies_loeschen`, auch bei Abweisungen), `sprache.js` entfernt
+  die alte lokale Ablage. Tests `web/tests/test_sprachcookie.py`, `web/tests/test_anmeldesprache_ui.js`.
+- **Sicherungen mit personenbezogenen Daten: 30 Tage** (Nacharbeit 13.12.). Nur in `sicherungen/` neben der
+  gesicherten Datei, je Sicherung `<UTC-Zeit>-<anlass>/` mit `SHA256SUMS` (`klimacheck_web/sicherungen.py`); der
+  Löschlauf löscht sie nach 30 Tagen (Orte aus Zugangs-, Profil-, Protokoll-, Zugriffsprotokoll- und
+  Umgebungsdatei; `starten.sh` exportiert `KC_UMGEBUNG`). `geheimnisse.py`, `umgebung_bereinigen.py`,
+  `profildatei_umstellen.py` und der Installationsassistent sichern dorthin; `scripts/sicherung.py` sichert im
+  Wartungsfenster, zeigt den Bestand (ohne Inhalte) und sammelt alte Kopien ein. Datenschutzhinweise DE/EN mit
+  Zeile „Sicherungen“. Runbook im Auftrag: Schritt 3 (Sicherung, erster Löschlauf mit Zählung, erwartet 0),
+  Schritt 9 (Rückweg in 30 Tagen), Schritt 10 (alte Kopien einsammeln). Bestand 13.12. (nur Namen, Größen, Daten):
+  in `~/.config/klimacheck/` 7 Kopien `*.vor-*`/`*.modell1-*` (Zugangsdateien, Profildatei, Umgebungsdateien,
+  Zugangsplan, 21.11.–13.12.) und der Ordner `sicherung-testspuren-20261213T092159Z/` (Zugangsdatei, Protokoll);
+  sonst keine Kopien mit Logins in den KlimaCheck-Orten.
 - **Prüfvermerk intern:** `docs/intern/datenschutz-pruefvermerk.md` (verschoben), nachgeführt. Ausschlussliste
   `docs/veroeffentlichung-ausschluss.txt`; `scripts/pruefe_dokumentation.py` meldet Verweise aus veröffentlichten
   Dateien auf Ausgeschlossenes (Test `core/tests/test_veroeffentlichung.py`).
@@ -157,6 +170,17 @@ Befund Journal hal2 (lesend 13.12.2026): `/etc/systemd/journald.conf.d/size.conf
 `SystemMaxFileSize=2M`, eine Zeitgrenze (`MaxRetentionSec`) gibt es nicht; die Frist ergibt sich aus der Größe,
 ältester Eintrag heute 09:35. `ForwardToSyslog=yes` greift nicht: rsyslog ist inaktiv, `/var/log/syslog` gibt es
 nicht. Zugriffszeilen vor der Umstellung liegen also nur im Journal und fallen derzeit binnen eines Tages heraus.
+
+Beleg Journal (Nacharbeit 13.12.2026, nur Zählungen): Der Betrieb läuft noch mit `c714e8a` (vor der Umstellung).
+Seit dem Dienststart 11:25:48 schrieb `klimacheck-web.service` 2554 Zeilen, davon 2539 uvicorn-Zugriffszeilen mit
+Absenderadresse; Logins: keine (eine Zugriffszeile auf den Pfad `/anmelden`, ohne Query); keine Tracebacks. Der
+Watchdog (1947 Zeilen) schreibt nur Zustand und Last, ohne Adressen und Logins. cloudflared (102 Zeilen) nennt nur
+127.0.0.1 und Cloudflare-Edge-Adressen (`2606:4700:…`), keine Absenderadressen und keine Logins, aber bei
+Fehlschlägen die Ziel-URL mit der pseudonymen Besuchskennung `besuch=` (16 Zeilen, nur bei Dienstneustarts). Für den
+neuen Code belegt `web/tests/test_journal.py`, dass der über `web/starten.sh` gestartete Server mit Anfragen über
+`X-Forwarded-For`, Anmeldungen, Fehlversuchen und unbekannten Pfaden weder Absenderadresse noch Login noch
+Zugriffszeilen ausgibt; alle Zugriffe stehen nur im Zugriffsprotokoll. Wirksam mit der Betriebsumstellung. Eine
+Zeitgrenze im systemweiten journald wäre ein Vorschlag mit `sudo` (Befehl im Bericht an den Projektleiter).
 
 Befund (Projektleiter, 13.12.2026): Die Prüfung im Journal des Betriebs ergab heute 4925 Anfragen, davon 1273 von
 127.0.0.1. Über den Tunnel kommen echte Absenderadressen an, die Bremse zählt je Besucher. Kein Handlungsbedarf bei
@@ -257,6 +281,7 @@ Bezug auf PALM 25.10.1 (`references`). Für 0.2.0 sind `version`, `doi` und `dat
    cd ~/dev/KlimaCheckPalm-0.2.0
    git rm docs/web/de/datenschutz-pruefvermerk.md
    sed -i '/de\/datenschutz-pruefvermerk\.md/d' docs/web/README.md
+   git diff docs/web/README.md                                    # Sichtprüfung: sed löscht ganze Zeilen
    git add docs/web/README.md
    grep -rn "datenschutz-pruefvermerk" --exclude-dir=.git .     # erwartet: keine Ausgabe
    ```
@@ -267,8 +292,13 @@ Bezug auf PALM 25.10.1 (`references`). Für 0.2.0 sind `version`, `doi` und `dat
    cd ~/dev/klimacheck-public
    git rm docs/web/de/datenschutz-pruefvermerk.md
    sed -i '/de\/datenschutz-pruefvermerk\.md/d' docs/web/README.md
+   git diff docs/web/README.md                                    # Sichtprüfung: sed löscht ganze Zeilen
    git add docs/web/README.md
-   ``` Anders als
+   ```
+
+   `sed` löscht jede ganze Zeile, die den Pfad enthält. Steht der Verweis in einer Zeile mit anderem Inhalt (etwa
+   einer Aufzählung über mehrere Dateien), fehlt nach dem Befehl auch dieser Inhalt; deshalb vor dem `git add` das
+   `git diff` lesen und die Zeile gegebenenfalls von Hand wiederherstellen. Anders als
    0.1.0 (neue Wurzel) setzt 0.2.0 auf dem veröffentlichten Verlauf auf: ein neuer Commit auf `main` des öffentlichen
    Repositorys über `020dd78`, nicht ein zweiter Neuanfang. Ob dafür wieder `klimacheck-public` als Zwischenstand
    dient, entscheidet der Projektleiter.

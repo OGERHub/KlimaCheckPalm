@@ -21,6 +21,8 @@ REPO="$(cd .. && pwd)"
 # Pfade und PATH (palmrun) aus der Umgebungsdatei von install/04_klimacheck.sh, falls vorhanden
 U="${KC_UMGEBUNG:-$HOME/.config/klimacheck/umgebung.sh}"
 [ -f "$U" ] && . "$U"
+# Für den Löschlauf: Sicherungen der Umgebungsdatei liegen in sicherungen/ daneben (klimacheck_web/sicherungen.py)
+export KC_UMGEBUNG="$U"
 # Schritt A der Nutzerverwaltung (DECISIONS 13.12.2026): Jede Anfrage braucht einen Zugang; der Modus ohne Anmeldung
 # und der LAN-Schlüssel entfallen. Ihre Variablen (ENTFALLEN in install/konfiguration.py) werden nicht geduldet:
 # Abbruch mit Datei und Zeile, ohne den Wert zu nennen.

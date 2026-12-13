@@ -1,6 +1,6 @@
 # KlimaCheck on a network: server and browser on separate computers
 
-<!-- source-sha256: d96ea5c15662f60aa570158463b85b674dd4f567f20ffe0c55ac319b788b2918 -->
+<!-- source-sha256: 7851ade1b0a05851653eb2524caf0740a12f6c910fcf1cf28357af24dce25d92 -->
 
 KlimaCheck 0.2.0 listens on `127.0.0.1` only (`web/starten.sh`). Other computers reach the web server through an
 HTTPS tunnel or proxy; in production this is the Cloudflare tunnel. Every request needs an
@@ -24,8 +24,8 @@ python3 scripts/umgebung_bereinigen.py ~/.config/klimacheck/umgebung.sh         
 python3 scripts/umgebung_bereinigen.py ~/.config/klimacheck/umgebung.sh --anwenden  # with backup and checksums
 ```
 
-The script prints only line numbers and names, never values. The backup is stored next to the file as
-`umgebung.sh.vor-bereinigung-<UTC time>`.
+The script prints only line numbers and names, never values. The backup is stored in the backup location next to
+the file as `sicherungen/<UTC time>-bereinigung/umgebung.sh` (section “Backups” below, kept for 30 days).
 
 ## On the server, at every start
 
@@ -120,6 +120,21 @@ The following protections do not rely on this behaviour alone. See the [finding 
   sign-in, visit history 90 days, access log 14 days. Each run writes one
   `loeschlauf` entry to `KC_PROTOKOLL` with counts only. A failure appears in
   the journal and in the administration overview (account management, visits).
+  To count in advance without changing anything:
+  `PYTHONPATH=web python3 -B -m klimacheck_web.loeschlauf zaehlen <KC_PROTOKOLL>`.
+- **Backups:** Copies of the account file, visit history, profile file, logs
+  and environment file are kept only in the folder `sicherungen/` next to the
+  file concerned, one folder `<UTC time>-<occasion>/` per backup with
+  `SHA256SUMS` (`klimacheck_web/sicherungen.py`). The clean-up run deletes them
+  30 days after creation, so a rollback from a backup is possible for 30 days.
+  The operating scripts (`geheimnisse.py`, `umgebung_bereinigen.py`,
+  `profildatei_umstellen.py`, installation assistant) back up there; in a
+  maintenance window use
+  `python3 scripts/sicherung.py sichern --anlass wartungsfenster <files>`. Older
+  copies next to the files (`*.vor-*`, `*.modell1-*`, `sicherung-*/`) are moved
+  there with the time from their name by
+  `python3 scripts/sicherung.py einsammeln <folder>` (first without, then with
+  `--anwenden`); `… bestand <location>` shows age and size, never contents.
 
 For the one-time switch to a hash and key, run the command below and restart
 the web server afterwards. This ends all sessions.

@@ -1,10 +1,12 @@
 /* Oberflächensprache (Schicht 1): Auswahl, Katalog vom Server, Texte mit {platzhalter}.
    Rückfall Deutsch liefert der Server (/api/sprache/<code>). Ohne aktive Wahl gilt die Browsersprache; gespeichert
-   (Cookie kc_sprache und lokale Ablage) wird nur eine aktive Umstellung. */
+   (Cookie kc_sprache2 und lokale Ablage) wird nur eine aktive Umstellung. Die alte lokale Ablage kc_sprache entstand
+   früher auch ohne Umstellen; sie hat keine Wirkung mehr und wird entfernt (das alte Cookie löscht der Server). */
 'use strict';
 globalThis.KCSprache=(()=>{
- const SCHLUESSEL='kc_sprache',RUECKFALL='de';let texte={},quelle={},sprachen={},aktiv=RUECKFALL,bereit=null;
+ const SCHLUESSEL='kc_sprache2',ALT='kc_sprache',RUECKFALL='de';let texte={},quelle={},sprachen={},aktiv=RUECKFALL,bereit=null;
  function gespeichert(){
+  try{if(localStorage.getItem(ALT)!==null)localStorage.removeItem(ALT)}catch(e){}
   try{return localStorage.getItem(SCHLUESSEL)}catch(e){return null}
  }
  function browsersprache(verfuegbar){
@@ -34,7 +36,7 @@ globalThis.KCSprache=(()=>{
   texte=daten.texte;sprachen=daten.sprachen;aktiv=daten.sprache;
   quelle=Object.fromEntries(Object.entries(daten.laufzeit||{}).map(([k,v])=>[v,k]));document.documentElement.lang=aktiv;
   return aktiv}
- // kc_sprache (Cookie, 1 Jahr, und lokale Ablage) nur, wenn jemand die Sprache aktiv umstellt (Datenschutzhinweise).
+ // kc_sprache2 (Cookie, 1 Jahr, und lokale Ablage) nur, wenn jemand die Sprache aktiv umstellt (Datenschutzhinweise).
  function merken(){
   try{localStorage.setItem(SCHLUESSEL,aktiv)}catch(e){}
   document.cookie=SCHLUESSEL+'='+aktiv+';path=/;SameSite=Lax;max-age=31536000'}

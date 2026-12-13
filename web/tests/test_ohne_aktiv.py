@@ -193,7 +193,9 @@ class Umstellskript(unittest.TestCase):
                               timeout=60, env=umgebung)
 
     def sicherungen(self):
-        return sorted(self.datei.parent.glob(self.datei.name + ".vor-umstellung-*"))
+        # Sicherungsort mit 30-Tage-Frist (klimacheck_web/sicherungen.py), nicht mehr .vor-umstellung-* daneben
+        self.assertEqual(sorted(self.datei.parent.glob(self.datei.name + ".vor-*")), [])
+        return sorted((self.datei.parent / "sicherungen").glob("*-umstellung/" + self.datei.name))
 
     def test_trockenlauf_aendert_nichts(self):
         self.datei.write_text(json.dumps(mit_aktiv(), indent=2))

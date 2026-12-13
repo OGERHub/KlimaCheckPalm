@@ -22,7 +22,7 @@ from ablauf import DIENSTE, ROLLEN, Schritt, installation, werkzeug
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / 'web'))
-from klimacheck_web import sprachmodul
+from klimacheck_web import sicherungen, sprachmodul
 
 FELDER = {
     'KC_ROLLE': 'role', 'KC_UMGEBUNG': 'environment',
@@ -404,9 +404,9 @@ class Manager:
                 env.update(QUELLE=str(self.plan.kontext.umgebung), ZIEL=self.plan.ziel,
                            INSTANZ=self.plan.instanz, ERSETZEN='0')
             if 'sicherung' not in daten and self.plan.kontext.umgebung.is_file() and any(not s.lesen for s in self.plan.schritte):
-                backup = self.plan.kontext.umgebung.with_name(self.plan.kontext.umgebung.name+'.vor-assistent-'+
-                    datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%f'))
-                privat_schreiben(backup, self.plan.kontext.umgebung.read_bytes())
+                # Sicherungsort mit 30-Tage-Frist (klimacheck_web/sicherungen.py, Löschlauf)
+                backup = sicherungen.sichern([self.plan.kontext.umgebung], 'assistent')/self.plan.kontext.umgebung.name
+                os.chmod(backup, 0o600)
                 daten['sicherung'] = str(backup)
             wiederverwenden = fortsetzen
             for s in self.plan.schritte:

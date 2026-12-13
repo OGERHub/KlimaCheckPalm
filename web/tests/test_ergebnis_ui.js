@@ -62,7 +62,7 @@ async function testen(){
   assert.equal(felder.svbericht.disabled,false);
  }
  {
-  const requested=[],events={},saved=new Map([['kc_sprache','zz']]);
+  const requested=[],events={},saved=new Map([['kc_sprache2','zz']]);
   const element=(textContent,attribute)=>{
    const attr=new Map(Object.entries(attribute));
    return {textContent,hasAttribute:k=>attr.has(k),getAttribute:k=>attr.get(k)??null,setAttribute:(k,v)=>attr.set(k,v)};
@@ -94,8 +94,8 @@ async function testen(){
   assert.deepEqual(requested,['/api/sprache/zz','/api/sprache/de']);
   const select=c.KCSprache.auswahl();assert.deepEqual(select.options.map(o=>o.value),['de','en','pt-BR']);
   select.value='pt-BR';await select.onchange();
-  assert.equal(document.documentElement.lang,'pt-BR');assert.match(document.cookie,/^kc_sprache=pt-BR;/);
-  assert.equal(saved.get('kc_sprache'),'pt-BR');assert.equal(c.sprachPfad('/api/parameter'),'/api/parameter?sprache=pt-BR');
+  assert.equal(document.documentElement.lang,'pt-BR');assert.match(document.cookie,/^kc_sprache2=pt-BR;/);
+  assert.equal(saved.get('kc_sprache2'),'pt-BR');assert.equal(c.sprachPfad('/api/parameter'),'/api/parameter?sprache=pt-BR');
   assert.equal(text.textContent,'Entrar');assert.equal(input.getAttribute('placeholder'),'Usuário');assert.equal(input.value,'Test');
   assert.equal(await c.KCSprache.laden(),'pt-BR','gespeicherte Sprachwahl hat Vorrang');
   saved.clear();c.navigator.languages=['fr-FR','en-GB','de-DE'];

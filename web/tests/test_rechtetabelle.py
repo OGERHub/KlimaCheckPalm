@@ -165,7 +165,7 @@ class LaufnotizModellZwei(unittest.TestCase):
 
     def notiz(self, cookie, fall):
         return self.notiz_req('POST', '/api/lauf/notiz', {'fall': fall, 'text': 'Beobachtung', 'zweck': '', 'tags': []},
-                              cookie + '; kc_sprache=en')
+                              cookie + '; kc_sprache2=en')
 
     def test_rechnen_und_schreibbarer_lauf(self):
         code, _, antwort = self.notiz(self.anmelden('eigner'), 'eigenlauf')

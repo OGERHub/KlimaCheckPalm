@@ -18,6 +18,11 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
   14 Tagen; Fehler zeigt die Admin-Übersicht. Das Sprachcookie entsteht nur noch beim Umstellen der Sprache, sonst
   gilt die Browsersprache. Die Datenschutzhinweise nennen Daten, Cookies, Empfänger und Fristen knapp.
   [Datenschutz](docs/web/de/datenschutz.md#welche-daten-gespeichert-werden-und-wie-lange)
+- Sicherungen mit personenbezogenen Daten liegen nur noch in `sicherungen/` neben der Datei und werden nach 30
+  Tagen automatisch gelöscht; `scripts/sicherung.py` sichert im Wartungsfenster und sammelt alte Kopien ein. Das
+  Sprachcookie heißt jetzt `kc_sprache2`, das alte wird bei der nächsten Anfrage gelöscht. Ein Test belegt, dass
+  der Server keine Adressen und Logins ins Journal schreibt.
+  [Netzbetrieb](docs/web/de/netzbetrieb.md#schutz-hinter-dem-tunnel-21112026)
 - Das „aktive Unterrichtsprofil“ entfällt: Welches Profil gilt, bestimmt die Nutzervorlage des Zugangs; der Admin
   arbeitet ohne Profil, die Titelleiste zeigt „Admin“. Fehlt die Profildatei oder enthält sie noch `aktiv`, bricht
   der Start mit Datei und Hinweis ab; `scripts/profildatei_umstellen.py` stellt sie mit Sicherung um, die

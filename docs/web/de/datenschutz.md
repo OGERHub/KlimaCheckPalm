@@ -71,6 +71,7 @@ Bestätigung bei der Anmeldung ersetzt keine dieser Entscheidungen.
 | Aktionsprotokoll: Anmeldungen, Kenntnisnahmen und Meldungen, die einen Login nennen | Zeitpunkt, Login und Zugangskennung | 90 Tage nach der letzten Anmeldung des Zugangs |
 | Aktionsprotokoll: fachliche Aktionen | Aktionen und Fehler, etwa Szenarioänderungen und Simulationsstarts; ohne Login, höchstens mit der Zugangskennung; fehlgeschlagene Anmeldeversuche nur als Anzahl je Minute, ohne IP-Adresse und Login | solange das Projekt besteht |
 | Zugriffsprotokoll | je Anfrage Zeitpunkt, IP-Adresse, HTTP-Methode, angeforderte Adresse und Antwortstatus | 14 Tage |
+| Sicherungen | Kopien der Zugänge, des Besuchsverlaufs, der Protokolle und der Einstellungen, angelegt vor Wartungsarbeiten, um bei einem Fehler den vorherigen Stand wiederherzustellen | 30 Tage ab dem Anlegen |
 
 Das **Zugriffsprotokoll** dient der Sicherheit des Dienstes: Angriffe und Missbrauch,
 etwa wiederholte Anmeldeversuche, erkennen, abwehren und aufklären sowie technische
@@ -90,9 +91,11 @@ belegt keine fortdauernde Anwesenheit.
 | --- | --- | --- |
 | `kc_zugang2` | Anmeldung mit Login und Passwort; enthält eine Zugangskennung und den Ablaufzeitpunkt, nicht das Passwort | höchstens 30 Tage oder bis zum Abmelden |
 | `kc_admin`, `kc_ansicht` | nur für die Administration | höchstens 8 Stunden |
-| `kc_sprache` | Oberflächensprache; nur gesetzt, wenn du die Sprache aktiv umstellst, sonst gilt die Sprache deines Browsers | 1 Jahr |
+| `kc_sprache2` | Oberflächensprache; nur gesetzt, wenn du die Sprache aktiv umstellst, sonst gilt die Sprache deines Browsers | 1 Jahr |
 
-**Abmelden / Zugang wechseln** entfernt die Anmeldecookies dieses Browsers.
+**Abmelden / Zugang wechseln** entfernt die Anmeldecookies dieses Browsers. Ein
+früheres Cookie `kc_sprache`, das auch ohne Umstellen gesetzt wurde, löscht
+KlimaCheck bei deinem nächsten Aufruf.
 
 Im lokalen Speicher des Browsers (Local Storage) legt die Oberfläche
 Anzeigeeinstellungen, Spaltenaufteilung, Messpunkte je Projekt, die aktiv gewählte
@@ -121,8 +124,8 @@ ersetzt.
 **Projekte, Szenarien und Simulationsergebnisse werden dadurch nicht gelöscht.**
 Sie bleiben als offene fachliche Arbeit erhalten; ihre Lizenzen werden nicht
 widerrufen, und bisher nicht veröffentlichte Daten werden dadurch nicht
-veröffentlicht. Besuchsverlauf, Anmeldungen und Kenntnisnahmen im Aktionsprotokoll
-und Zugriffsprotokoll werden nach den oben genannten Fristen gelöscht. Das Entfernen
+veröffentlicht. Besuchsverlauf, Anmeldungen und Kenntnisnahmen im Aktionsprotokoll,
+Zugriffsprotokoll und Sicherungen werden nach den oben genannten Fristen gelöscht. Das Entfernen
 eines Zugangs ersetzt nicht die Ausübung von Datenschutzrechten.
 
 ## Rechte und Beschwerde

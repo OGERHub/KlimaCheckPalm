@@ -8,7 +8,8 @@ web/starten.sh und der Installer brechen mit solchen Zeilen ab.
   python3 scripts/umgebung_bereinigen.py ~/.config/klimacheck/umgebung-0.2.sh --anwenden  # mit Sicherung
 
 Gibt nur Zeilennummern und Variablennamen aus, nie Werte (die Datei enthält Schlüssel). Beim Anwenden: Sicherung
-<datei>.vor-bereinigung-<UTC-Zeit> mit derselben Prüfsumme wie die Datei vorher, dann atomares Schreiben mit
+im Sicherungsort (`sicherungen/<UTC-Zeit>-bereinigung/` daneben, 30 Tage, klimacheck_web/sicherungen.py) mit
+derselben Prüfsumme wie die Datei vorher, dann atomares Schreiben mit
 denselben Dateirechten, Prüfsummen vorher/nachher und Nachkontrolle. Alle übrigen Zeilen bleiben Byte für Byte.
 """
 from __future__ import annotations
@@ -16,14 +17,14 @@ from __future__ import annotations
 import argparse
 import hashlib
 import os
-import shutil
 import sys
 import tempfile
-from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "install"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "web"))
 import konfiguration  # noqa: E402
+from klimacheck_web import sicherungen  # noqa: E402
 
 
 def sha(p: Path) -> str:
@@ -50,16 +51,11 @@ def main(argv=None) -> int:
         return 0
     vorher = sha(datei)
     modus = datei.stat().st_mode & 0o7777
-    stempel = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    sicherung = datei.with_name(f"{datei.name}.vor-bereinigung-{stempel}")
-    if sicherung.exists():
-        print(f"Sicherung besteht schon: {sicherung}", file=sys.stderr)
+    try:
+        sicherung = sicherungen.sichern([datei], "bereinigung") / datei.name   # prüft die Prüfsumme der Kopie
+    except (OSError, ValueError) as e:
+        print(f"Sicherung fehlgeschlagen ({e}); nichts geändert", file=sys.stderr)
         return 2
-    shutil.copy2(datei, sicherung)
-    os.chmod(sicherung, modus)
-    if sha(sicherung) != vorher:
-        print(f"Sicherung weicht ab: {sicherung}; nichts geändert", file=sys.stderr)
-        return 1
     entfernen = {n for n, _ in funde}
     zeilen = datei.read_bytes().splitlines(keepends=True)
     neu = b"".join(z for i, z in enumerate(zeilen, 1) if i not in entfernen)

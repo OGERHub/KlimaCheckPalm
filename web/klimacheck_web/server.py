@@ -76,8 +76,17 @@ def loeschlauf_starten():
         return
     _loeschplan = loeschlauf.Zeitplan(lambda: loeschlauf.ausfuehren(
         protokoll=sp.k.protokoll, besuche_speicher=kontakte, besuche_datei=history_datei(),
-        zugriffsprotokoll=os.environ.get("KC_ZUGRIFFSPROTOKOLL") or None, schreiben=sp.protokolliere))
+        zugriffsprotokoll=os.environ.get("KC_ZUGRIFFSPROTOKOLL") or None, schreiben=sp.protokolliere,
+        sicherungsorte=sicherungsorte()))
     _loeschplan.starten()
+
+
+def sicherungsorte() -> list:
+    """Sicherungsorte der Dateien mit personenbezogenen Daten (sicherungen.py): neben Zugangsdatei (mit Besuchsverlauf),
+    Profildatei, Aktions- und Zugriffsprotokoll und Umgebungsdatei (web/starten.sh setzt KC_UMGEBUNG)."""
+    from . import sicherungen
+    return sicherungen.orte([benutzer_speicher().datei, profile.datei_pfad(sp.k.daten), sp.k.protokoll,
+                             os.environ.get("KC_ZUGRIFFSPROTOKOLL") or None, os.environ.get("KC_UMGEBUNG") or None])
 
 
 @app.on_event("shutdown")
@@ -132,9 +141,16 @@ def _browsersprache(kopf: str | None) -> str:
     return min(wahl)[2] if wahl else sprachmodul.RUECKFALL
 
 
+# Nacharbeit 13.12.2026 (Muster kc_nutzer → kc_zugang2): Das alte Sprachcookie entstand früher auch ohne Umstellen.
+# Es wirkt nicht mehr und wird bei der nächsten Anfrage gelöscht (alte_cookies_loeschen); gesetzt wird nur das neue,
+# und zwar ausschließlich im Browser beim aktiven Umstellen (static/sprache.js).
+SPRACH_COOKIE = "kc_sprache2"
+ALTER_SPRACH_COOKIE = "kc_sprache"
+
+
 def _sprache_aus_cookie(request: Request) -> str:
-    """Sprache der Anfrage: aktiv gewählte (Cookie kc_sprache, nur nach Umstellen gesetzt), sonst Browsersprache."""
-    code = request.cookies.get("kc_sprache")
+    """Sprache der Anfrage: aktiv gewählte (Cookie kc_sprache2, nur nach Umstellen gesetzt), sonst Browsersprache."""
+    code = request.cookies.get(SPRACH_COOKIE)
     if code in sprachmodul.sprachen():
         return code
     return _browsersprache(request.headers.get("accept-language"))
@@ -400,7 +416,7 @@ async def kein_cache(request, call_next):
 
 @app.middleware("http")
 async def anfragesprache(request, call_next):
-    """Oberflächensprache (Cookie kc_sprache) für Prozesse, die diese Anfrage startet (sprachmodul.ANFRAGE)."""
+    """Oberflächensprache (Cookie kc_sprache2) für Prozesse, die diese Anfrage startet (sprachmodul.ANFRAGE)."""
     marke = sprachmodul.ANFRAGE.set(_sprache_aus_cookie(request))
     try:
         return await call_next(request)
@@ -408,7 +424,7 @@ async def anfragesprache(request, call_next):
         sprachmodul.ANFRAGE.reset(marke)
 
 
-@app.middleware("http")                                     # zuletzt registriert = läuft zuerst
+@app.middleware("http")                                     # vorletzt registriert: läuft nach alte_cookies_loeschen zuerst
 async def zugang_pruefen(request: Request, call_next):
     """Admin, Zugang oder offener Pfad; sonst Anmeldung (Schritt A: kein Modus ohne Anmeldung, kein LAN-Schlüssel)."""
     pfad = request.url.path
@@ -508,6 +524,15 @@ async def zugang_pruefen(request: Request, call_next):
         profile.ORDNUNG.reset(ordnung_token)
         if gast_auswertung:
             GAST_AUSWERTUNGEN.release()
+
+
+@app.middleware("http")                                     # nach zugang_pruefen registriert: umschließt auch Abweisungen
+async def alte_cookies_loeschen(request: Request, call_next):
+    """Altes Sprachcookie bei jeder Antwort löschen, auch bei offenen Pfaden und Abweisungen (Nacharbeit 13.12.2026)."""
+    r = await call_next(request)
+    if ALTER_SPRACH_COOKIE in request.cookies:
+        r.delete_cookie(ALTER_SPRACH_COOKIE, path="/", samesite="lax")
+    return r
 
 
 @app.get("/anmelden")

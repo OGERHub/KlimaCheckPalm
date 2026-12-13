@@ -1,6 +1,6 @@
 # Legal notice and privacy information for KlimaCheck
 
-<!-- source-sha256: d34b5aadf929349a151a0af908abda9727ff6df6d69ef29c8d6a75fe1c04b53c -->
+<!-- source-sha256: a6c397f057a21e4ebc4f24c3acdaea52742148f8ee8ec396b134062f8b0c58e6 -->
 
 As of 13 December 2026.
 
@@ -73,6 +73,7 @@ confirmation at sign-in does not replace any of these decisions.
 | Action log: sign-ins, acknowledgements and messages naming a login | time, login and account identifier | 90 days after the account's last sign-in |
 | Action log: technical actions | actions and errors such as scenario changes and simulation starts; no login, at most the account identifier; failed sign-in attempts only as a count per minute, without IP address or login | as long as the project exists |
 | Access log | for each request the time, IP address, HTTP method, requested address and response status | 14 days |
+| Backups | copies of the accounts, visit history, logs and settings, made before maintenance work so that the previous state can be restored after a fault | 30 days from creation |
 
 The **access log** serves the security of the service: to detect, block and
 investigate attacks and misuse, such as repeated sign-in attempts, and to narrow
@@ -92,9 +93,11 @@ not establish continuous presence.
 | --- | --- | --- |
 | `kc_zugang2` | Sign-in with login and password; contains an account identifier and the expiry time, not the password | at most 30 days or until sign-out |
 | `kc_admin`, `kc_ansicht` | administration only | at most 8 hours |
-| `kc_sprache` | interface language; only set when you actively change the language, otherwise your browser language applies | 1 year |
+| `kc_sprache2` | interface language; only set when you actively change the language, otherwise your browser language applies | 1 year |
 
-**Log out / switch access** removes the sign-in cookies from this browser.
+**Log out / switch access** removes the sign-in cookies from this browser. An
+earlier cookie `kc_sprache`, which was also set without a change of language, is
+deleted by KlimaCheck on your next visit.
 
 In the browser's local storage, the interface keeps display settings, column
 layout, measurement points per project, the actively selected language and the
@@ -122,8 +125,8 @@ applies to the whole group. For own work, the display name is replaced with
 **Projects, scenarios and simulation results are not deleted.** They remain as
 open technical work; their licences are not revoked, and previously unpublished
 data are not published as a result. The visit history, sign-ins and
-acknowledgements in the action log and the access log are deleted after the
-periods given above. Removing an account does not replace
+acknowledgements in the action log, the access log and backups are deleted after
+the periods given above. Removing an account does not replace
 exercising privacy rights.
 
 ## Rights and complaints

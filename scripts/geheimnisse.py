@@ -5,8 +5,8 @@
     python3 scripts/geheimnisse.py adminpasswort [--schreiben]        # fragt zweimal, KC_ADMIN_PASSWORT_HASH
 
 Ohne --schreiben wird nur die Zeile ausgegeben. Mit --schreiben wird sie in die Umgebungsdatei
-(KC_UMGEBUNG, Vorgabe ~/.config/klimacheck/umgebung.sh) eingetragen; die alte Datei wird vorher als
-<datei>.vor-<Zeitstempel> gesichert. ``adminpasswort --schreiben`` entfernt die Klartextzeile KC_ADMIN_PASSWORT
+(KC_UMGEBUNG, Vorgabe ~/.config/klimacheck/umgebung.sh) eingetragen; die alte Datei wird vorher im Sicherungsort
+gesichert (`sicherungen/<UTC-Zeit>-geheimnisse/` daneben, 30 Tage, klimacheck_web/sicherungen.py). ``adminpasswort --schreiben`` entfernt die Klartextzeile KC_ADMIN_PASSWORT
 und legt, falls noch keiner da ist, einen Sitzungsschlüssel an. Seit 13.12.2026 startet web/starten.sh nur mit
 beiden (KC_ADMIN_PASSWORT_HASH und KC_SITZUNG_SCHLUESSEL); ein Klartextpasswort gilt nicht mehr.
 Ein neuer Sitzungsschlüssel beendet alle Sitzungen; danach den Webserver neu starten.
@@ -18,13 +18,11 @@ import getpass
 import os
 import re
 import secrets
-import shutil
 import sys
-from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "web"))
-from klimacheck_web import sprachmodul, zugaenge  # noqa: E402
+from klimacheck_web import sicherungen, sprachmodul, zugaenge  # noqa: E402
 
 
 def T(key: str, **params) -> str:
@@ -37,7 +35,7 @@ def zeile(name: str, wert: str) -> str:
     return f"export {name}='{wert}'"
 
 
-def eintragen(datei: Path, neu: dict[str, str | None]) -> Path:
+def eintragen(datei: Path, neu: dict[str, str | None]) -> Path | None:
     """Zeilen setzen (Wert) oder entfernen (None); übrige Zeilen bleiben."""
     alt = datei.read_text(encoding="utf-8") if datei.exists() else ""
     zeilen = alt.splitlines()
@@ -46,9 +44,7 @@ def eintragen(datei: Path, neu: dict[str, str | None]) -> Path:
         zeilen = [z for z in zeilen if not muster.match(z)]
         if wert is not None:
             zeilen.append(zeile(name, wert))
-    sicherung = datei.with_name(datei.name + ".vor-" + datetime.now().strftime("%Y%m%d-%H%M%S"))
-    if datei.exists():
-        shutil.copy2(datei, sicherung)
+    sicherung = sicherungen.sichern([datei], "geheimnisse") / datei.name if datei.exists() else None
     datei.parent.mkdir(parents=True, exist_ok=True)
     tmp = datei.with_name(datei.name + ".neu")
     tmp.write_text("\n".join(zeilen) + "\n", encoding="utf-8")
@@ -87,7 +83,7 @@ def main(argv=None) -> int:
             print(zeile(k, v) if v is not None else text("remove_line", name=k))
         return 0
     s = eintragen(o.umgebung, neu)
-    print(text("written", path=str(o.umgebung), keys=", ".join(neu), backup=s.name))
+    print(text("written", path=str(o.umgebung), keys=", ".join(neu), backup=str(s) if s else "–"))
     return 0
 
 

@@ -56,7 +56,9 @@ class Bereinigen(unittest.TestCase):
         return r
 
     def sicherungen(self):
-        return sorted(p for p in self.datei.parent.iterdir() if p.name.startswith(self.datei.name + ".vor-bereinigung-"))
+        # Sicherungsort mit 30-Tage-Frist (klimacheck_web/sicherungen.py), nicht mehr .vor-bereinigung-* daneben
+        self.assertEqual([p for p in self.datei.parent.iterdir() if p.name.startswith(self.datei.name + ".")], [])
+        return sorted((self.datei.parent / "sicherungen").glob("*-bereinigung/" + self.datei.name))
 
     def test_trockenlauf_aendert_nichts(self):
         vorher = sha(self.datei)

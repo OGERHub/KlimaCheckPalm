@@ -183,7 +183,7 @@ border:solid #286762;border-width:2px 2px 0 0;transform:rotate(45deg)}
 python3 scripts/umgebung_bereinigen.py ~/.config/klimacheck/umgebung.sh             # zeigt die Zeilen, ändert nichts
 python3 scripts/umgebung_bereinigen.py ~/.config/klimacheck/umgebung.sh --anwenden  # mit Sicherung und Prüfsummen
 </pre>
-<p>Das Skript nennt nur Zeilennummern und Namen, nie Werte; die Sicherung liegt daneben als <code>umgebung.sh.vor-bereinigung-&lt;UTC-Zeit&gt;</code>.</p>
+<p>Das Skript nennt nur Zeilennummern und Namen, nie Werte; die Sicherung liegt im Sicherungsort daneben als <code>sicherungen/&lt;UTC-Zeit&gt;-bereinigung/umgebung.sh</code> (Abschnitt „Sicherungen“ unten, Frist 30 Tage).</p>
 <h3 id="auf-dem-server-bei-jedem-start">Auf dem Server, bei jedem Start</h3>
 <p>Im Betrieb startet der Nutzerdienst <code>klimacheck-web.service</code> den Webserver (Abschnitt <a href="#dienste-und-erreichbarkeits-watchdog">Dienste</a>). Von Hand:</p>
 <pre>
@@ -228,7 +228,9 @@ export KC_DATENSCHUTZ=&quot;$HOME/.config/klimacheck/datenschutz&quot;
 <li><b>Zugriffsprotokoll</b> (Sicherheitsspur): uvicorn schreibt Zeit (UTC), Absenderadresse, Methode, Pfad und Status
 <p>nicht ins Journal, sondern nach <code>KC_ZUGRIFFSPROTOKOLL</code>, voreingestellt <code>zugriffe.log</code> neben <code>KC_PROTOKOLL</code> (Rechte 0600). Täglicher Wechsel um Mitternacht UTC, 14 Tage Aufbewahrung; ältere Dateien löscht die Rotation und jeder Start. Die globale Journalfrist bleibt davon unberührt; Zugriffszeilen aus der Zeit vor der Umstellung liegen weiter im Journal, bis dessen Frist sie entfernt.</p>
 <li><b>Löschlauf:</b> Beim Start und danach täglich setzt der Server alle Speicherfristen durch, ohne Zutun des Admins
-<p>(<code>klimacheck_web/loeschlauf.py</code>, <code>KC_LOESCHLAUF=1</code> aus <code>web/starten.sh</code>): Einträge mit Login im Aktionsprotokoll 90 Tage nach der letzten Anmeldung des Zugangs, Besuchsverlauf 90 Tage, Zugriffsprotokoll 14 Tage. Je Lauf ein Eintrag <code>loeschlauf</code> in <code>KC_PROTOKOLL</code> nur mit Anzahlen. Ein Fehler steht im Journal und in der Admin-Übersicht (Zugangsverwaltung, Besuche).</p>
+<p>(<code>klimacheck_web/loeschlauf.py</code>, <code>KC_LOESCHLAUF=1</code> aus <code>web/starten.sh</code>): Einträge mit Login im Aktionsprotokoll 90 Tage nach der letzten Anmeldung des Zugangs, Besuchsverlauf 90 Tage, Zugriffsprotokoll 14 Tage. Je Lauf ein Eintrag <code>loeschlauf</code> in <code>KC_PROTOKOLL</code> nur mit Anzahlen. Ein Fehler steht im Journal und in der Admin-Übersicht (Zugangsverwaltung, Besuche). Vorab zählen, ohne zu ändern: <code>PYTHONPATH=web python3 -B -m klimacheck_web.loeschlauf zaehlen &lt;KC_PROTOKOLL&gt;</code>.</p>
+<li><b>Sicherungen:</b> Kopien von Zugangsdatei, Besuchsverlauf, Profildatei, Protokollen und Umgebungsdatei liegen nur
+<p>im Ordner <code>sicherungen/</code> neben der jeweiligen Datei, je Sicherung ein Ordner <code>&lt;UTC-Zeit&gt;-&lt;anlass&gt;/</code> mit <code>SHA256SUMS</code> (<code>klimacheck_web/sicherungen.py</code>). Der Löschlauf löscht sie 30 Tage nach dem Anlegen; ein Rückweg aus einer Sicherung ist also 30 Tage lang möglich. Die Betriebsskripte (<code>geheimnisse.py</code>, <code>umgebung_bereinigen.py</code>, <code>profildatei_umstellen.py</code>, Installationsassistent) sichern dorthin; im Wartungsfenster <code>python3 scripts/sicherung.py sichern --anlass wartungsfenster &lt;dateien&gt;</code>. Alte Kopien neben den Dateien (<code>*.vor-*</code>, <code>*.modell1-*</code>, <code>sicherung-*/</code>) verschiebt <code>python3 scripts/sicherung.py einsammeln &lt;ordner&gt;</code> (erst ohne, dann mit <code>--anwenden</code>) mit der Zeit aus ihrem Namen dorthin; <code>… bestand &lt;ort&gt;</code> zeigt Alter und Größe, nie Inhalte.</p>
 </ul>
 <p>Umstellen auf Hash und Schlüssel (einmalig; beendet alle Sitzungen, danach Webserver neu starten):</p>
 <pre>

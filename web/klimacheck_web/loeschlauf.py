@@ -7,6 +7,8 @@ Der Server prüft beim Start und danach täglich (nur im Betrieb, `KC_LOESCHLAUF
   Zugangskennung, und bleiben, solange das Projekt besteht. Unlesbare Zeilen bleiben stehen und werden gezählt.
 - Besuchsverlauf: 90 Tage ab letztem Kontakt, auch ohne Aufruf der Anwendung (besuche.Besuche.bereinigen).
 - Zugriffsprotokoll: rotierte Dateien nach 14 Tagen (zugriffsprotokoll.aufraeumen).
+- Sicherungen mit personenbezogenen Daten in den Sicherungsorten (`sicherungen/` neben Zugangs-, Profil-,
+  Protokoll- und Umgebungsdatei): 30 Tage ab Anlegen (sicherungen.aufraeumen).
 Je Lauf ein Eintrag `loeschlauf` im Aktionsprotokoll, nur mit Anzahlen. Ein Fehler in einem Teil hält die anderen
 nicht auf; er steht im Journal (stderr) und in der Admin-Übersicht (`STATUS`, /api/admin/praesenz), nie still.
 """
@@ -58,8 +60,10 @@ def _mit_login(eintrag) -> bool:
     return isinstance(eintrag.get("login"), str) or isinstance(angaben.get("login"), str)
 
 
-def aktionsprotokoll_bereinigen(datei: Path, jetzt: float | None = None) -> dict:
+def aktionsprotokoll_bereinigen(datei: Path, jetzt: float | None = None, *, zaehlen: bool = False) -> dict:
     """Einträge mit Login 90 Tage nach der letzten Anmeldung ihres Zugangs löschen; Rest unverändert, gleiche Rechte.
+
+    Mit `zaehlen=True` nur die Anzahlen, ohne zu schreiben (Runbook: vor dem ersten Lauf im Betrieb zählen).
 
     Sperrt die Datei wie Speicher.protokolliere (flock); ein Schreiber, der die alte Datei noch offen hatte, erkennt
     nach der Sperre den Austausch und schreibt in die neue."""
@@ -96,6 +100,8 @@ def aktionsprotokoll_bereinigen(datei: Path, jetzt: float | None = None) -> dict
                     entfernt += 1
                     continue
             behalten.append(z)
+        if zaehlen:
+            return {"entfernt": entfernt, "unlesbar": unlesbar}
         if entfernt:
             modus = os.stat(datei).st_mode & 0o7777
             with tempfile.NamedTemporaryFile("wb", dir=datei.parent, prefix=datei.name + ".", delete=False) as tmp:
@@ -120,11 +126,13 @@ def _fehler(teil: str, e: BaseException, fehler: list) -> None:
 
 
 def ausfuehren(*, protokoll: Path, besuche_speicher, besuche_datei: Path, zugriffsprotokoll: Path | None,
-               schreiben, jetzt: float | None = None) -> dict:
+               schreiben, sicherungsorte=(), jetzt: float | None = None) -> dict:
     """Ein Lauf über alle Fristen; schreibt einen Eintrag `loeschlauf` mit Anzahlen und setzt STATUS."""
+    from . import sicherungen
     from . import zugriffsprotokoll as zp
     fehler: list = []
-    anzahl = {"aktionsprotokoll": 0, "aktionsprotokoll_unlesbar": 0, "besuche": 0, "zugriffsprotokolle": 0}
+    anzahl = {"aktionsprotokoll": 0, "aktionsprotokoll_unlesbar": 0, "besuche": 0, "zugriffsprotokolle": 0,
+              "sicherungen": 0}
     try:
         r = aktionsprotokoll_bereinigen(protokoll, jetzt)
         anzahl["aktionsprotokoll"], anzahl["aktionsprotokoll_unlesbar"] = r["entfernt"], r["unlesbar"]
@@ -139,6 +147,11 @@ def ausfuehren(*, protokoll: Path, besuche_speicher, besuche_datei: Path, zugrif
             anzahl["zugriffsprotokolle"] = zp.aufraeumen(Path(zugriffsprotokoll))
         except Exception as e:  # noqa: BLE001
             _fehler(Path(zugriffsprotokoll).name, e, fehler)
+    for ort in sicherungsorte:                             # Sicherungen mit personenbezogenen Daten: 30 Tage
+        try:
+            anzahl["sicherungen"] += sicherungen.aufraeumen(Path(ort), jetzt)["entfernt"]
+        except Exception as e:  # noqa: BLE001
+            _fehler(str(ort), e, fehler)
     schreiben("loeschlauf", **anzahl, fehler=len(fehler))
     STATUS.clear()
     STATUS.update({"zuletzt": datetime.now(timezone.utc).isoformat(timespec="seconds"), "anzahl": anzahl,
@@ -170,3 +183,21 @@ class Zeitplan:
         self._stopp.set()
         if self._thread:
             self._thread.join(timeout=5)
+
+
+def main(argv=None) -> int:
+    """`python -m klimacheck_web.loeschlauf zaehlen DATEI`: Anzahl der Einträge mit Login, die der nächste Lauf
+    löscht; ändert nichts und gibt nur Zahlen aus (nur Standardbibliothek, auch mit dem System-Python)."""
+    import argparse
+    a = argparse.ArgumentParser(description="Löschlauf: vorab zählen, ohne zu ändern")
+    a.add_argument("befehl", choices=("zaehlen",))
+    a.add_argument("datei", type=Path, help="Aktionsprotokoll (KC_PROTOKOLL)")
+    o = a.parse_args(argv)
+    r = aktionsprotokoll_bereinigen(o.datei, zaehlen=True)
+    print(f"Einträge mit Login, die der erste Löschlauf löscht: {r['entfernt']}")
+    print(f"Unlesbare Zeilen (bleiben stehen): {r['unlesbar']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
