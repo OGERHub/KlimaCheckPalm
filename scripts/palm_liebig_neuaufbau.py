@@ -253,10 +253,13 @@ def bestandsbaeume(s0, tabelle: dict, erwartet: dict) -> tuple[list[dict], list[
         werte = {"gattung": gattung, "hoehe": float(z["Hoehe_Soll_m"].replace(",", ".")),
                  "kronendurchmesser": float(z["Kronendurchmesser_Soll_m"].replace(",", ".")),
                  "stammdurchmesser": stamm, "lai": lai, "form": form}
-        q = dict(p["quellobjekt"], quelle=CSV_NAME, massfelder=["hoehe", "kronendurchmesser", "stammdurchmesser",
-                                                               "lai", "form"])
-        neu.append({**werte, "x": p["x"], "y": p["y"], "herkunft": f"Position: Paket, Maße: {CSV_NAME}",
-                    "quellobjekt": q})
+        # Herkunft je Feld (palm_baum.aufgeloest): massfelder -> CSV; Stamm ausdrücklich (tree_defaults, Zeile =
+        # Tree-ID); LAI und Form nicht eingetragen, damit aufgeloest sie mit ihrer Herkunft (Bibliothek/tree_defaults) setzt
+        q = dict(p["quellobjekt"], quelle=CSV_NAME, massfelder=["hoehe", "kronendurchmesser"])
+        eintrag = {k: werte[k] for k in ("gattung", "hoehe", "kronendurchmesser", "stammdurchmesser")}
+        neu.append({**eintrag, "x": p["x"], "y": p["y"],
+                    "herkunft": f"Position: Paket; Höhe, Krone: {CSV_NAME}; Stamm: tree_defaults.csv; LAI, Form: "
+                                "Baumbibliothek bzw. tree_defaults.csv", "quellobjekt": q})
         nachweis.append({"fid": fid, "baumbezeichnung": z["Baumbezeichnung"], "gattung_quelle": gquelle,
                          "tree_id": hq["tree_id"], "alt": {k: p.get(k) for k in werte}, "neu": werte,
                          "quellen": {"hoehe": CSV_NAME, "kronendurchmesser": CSV_NAME,
@@ -444,8 +447,15 @@ def zugangsaenderungen(dateien_z: list[Path], alte_varianten: list[str]) -> list
             sid, _, name = k.partition("/")
             if sid in QUELLPROJEKTE or (sid == IST and name in alte_varianten):
                 weg.append(["laufordnung", k])
-        aus.append({"datei": str(p), "sha256_vorher": sha(p), "entfernen": weg})
+        # Freigegeben werden die zu streichenden Einträge, nicht die ganze Datei: der Betrieb ändert sie bis zum
+        # Wartungsfenster (Anmeldungen, Laufordnung); die Ausführung verlangt genau diese Einträge mit diesen Werten.
+        aus.append({"datei": str(p), "entfernen": weg, "eintraege_sha256": eintraege_sha(d, weg)})
     return aus
+
+
+def eintraege_sha(d: dict, weg: list) -> str:
+    return sha_bytes(json.dumps([[feld, k, d[feld][k]] for feld, k in weg], ensure_ascii=False,
+                                sort_keys=True).encode())
 
 
 def planen(daten: Path, csv_pfad: Path, zugangsdateien: list[Path], arbeit: Path, erstellt: str,
@@ -862,7 +872,8 @@ def herkunft_schreiben(aus: Path, baum_nachweis, hk, hecken_tab, vberichte, zuor
           "## Bestandsbäume", "",
           "Höhe und Kronendurchmesser aus der CSV; Stammdurchmesser aus `tree_defaults.csv` (Zeile = Tree-ID), "
           "Kronenform und LAI aus der Baumbibliothek, wo sie Belegtes hat, sonst aus `tree_defaults.csv`; "
-          "alle Werte stehen ausdrücklich in `paket/pflanzen.json`.", "",
+          "Höhe, Kronendurchmesser und Stammdurchmesser stehen ausdrücklich in `paket/pflanzen.json`; LAI und Kronenform "
+          "setzt `palm_baum.aufgeloest` beim Bau mit ihrer Herkunft (Werte in der Tabelle).", "",
           "| fid | Gattung | Gattung aus | Tree-ID | Höhe | Krone | Stamm | LAI | Form | LAI/Form aus |",
           "|---|---|---|---|---|---|---|---|---|---|"]
     for b in sorted(baum_nachweis, key=lambda b: b["fid"]):
@@ -911,17 +922,35 @@ def sichern_tar(daten: Path, ziel: Path, skizze: Path, loeschliste: dict) -> dic
     return {"ordner": str(ziel), "dateien": len(erwartet), "tar_sha256": sha(tarpfad)}
 
 
-def zugang_aendern(eintrag: dict) -> str:
-    from klimacheck_web import sicherungen
+def zugang_vorbereiten(eintrag: dict) -> tuple[Path, dict]:
+    """Einträge streichen (nur im Speicher) und das Ergebnis prüfen; altes Format (profil/palm_experte) über die
+    Migration im Speicher, damit die anschließende Umstellung auf nutzervorlage mit der geänderten Datei gelingt."""
     from klimacheck_web import zugaenge as za
     p = Path(eintrag["datei"])
-    voraussetzung(sha(p) == eintrag["sha256_vorher"], f"Zugangsdatei verändert seit dem Trockenlauf: {p}")
     d = lies(p)
     for feld, k in eintrag["entfernen"]:
         voraussetzung(k in d.get(feld, {}), f"{feld}/{k} fehlt in {p}")
+    voraussetzung(eintraege_sha(d, eintrag["entfernen"]) == eintrag["eintraege_sha256"],
+                  f"Zu streichende Einträge seit dem Trockenlauf verändert: {p}")
+    for feld, k in eintrag["entfernen"]:
         del d[feld][k]
-    za.pruefe(copy.deepcopy(d))
-    s = sicherungen.sichern([p], "liebig-neuaufbau")
+    try:
+        za.pruefe(za.nutzervorlage_migrieren(d)[0])          # altes Format
+    except ValueError:
+        za.pruefe(copy.deepcopy(d))                           # schon nutzervorlage
+    return p, d
+
+
+def zugaenge_sichern(dateien_z: list[Path]) -> list[str]:
+    """Eine Sicherung je Sicherungsort mit allen Zugangsdateien dort (sicherungen/, Frist 30 Tage)."""
+    from klimacheck_web import sicherungen
+    orte: dict[Path, list[Path]] = {}
+    for p in dateien_z:
+        orte.setdefault(sicherungen.ort(p), []).append(p)
+    return [str(sicherungen.sichern(gruppe, "liebig-neuaufbau")) for gruppe in orte.values()]
+
+
+def zugang_schreiben(p: Path, d: dict) -> None:
     modus = stat.S_IMODE(p.stat().st_mode)
     with tempfile.NamedTemporaryFile(dir=p.parent, delete=False) as f:
         tmp = Path(f.name)
@@ -934,7 +963,6 @@ def zugang_aendern(eintrag: dict) -> str:
             tmp.replace(p)
         finally:
             tmp.unlink(missing_ok=True)
-    return str(s)
 
 
 def ausfuehren(daten: Path, csv_pfad: Path, zugangsdateien: list[Path], plan: Path, freigabe: str) -> dict:
@@ -948,12 +976,15 @@ def ausfuehren(daten: Path, csv_pfad: Path, zugangsdateien: list[Path], plan: Pa
         for name, h in vorlage["loeschliste"]["skizze_sha256"].items():
             voraussetzung(sha(skizze / name) == sha(plan / "veraenderungsskizze" / name) == h,
                           f"Veränderungsskizze nicht bytegleich: {name}")
-        jetzt = datetime.now(timezone.utc)
-        sicherung = sichern_tar(daten, sicherungsordner(daten, jetzt), skizze, neu["loeschliste"])
         ist = projekte / IST
         for rel, h in neu["loeschliste"]["ist_dateien_ersetzt_oder_entfernt"].items():
             voraussetzung(sha(ist / rel) == h, f"Projekt verändert: {rel}")
-        zugang = [zugang_aendern(e) for e in neu["loeschliste"]["zugangsdateien"]]
+        geaendert = [zugang_vorbereiten(e) for e in neu["loeschliste"]["zugangsdateien"]]   # alles prüfen, nichts schreiben
+        jetzt = datetime.now(timezone.utc)
+        sicherung = sichern_tar(daten, sicherungsordner(daten, jetzt), skizze, neu["loeschliste"])
+        zugang = zugaenge_sichern([p for p, _ in geaendert])
+        for p, d in geaendert:
+            zugang_schreiben(p, d)
         alt = projekte / f".{IST}.alt-{jetzt.strftime('%Y%m%dT%H%M%SZ')}"
         ist.rename(alt)
         (Path(tmp) / IST).rename(ist)
