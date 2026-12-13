@@ -127,8 +127,9 @@ Offen: Fehlt die Datei unter `KC_PROFILE`, liest `Profile.lesen` still die einge
 widerspricht „nichts still“ und wird in Schritt 2 zu einem Fehler beim Start. `umgebung_ableiten.sh` mit `ERSETZEN=1`
 verliert `KC_PROFILE` wie `KC_BENUTZER` (Auftrag, Abschnitt Betriebsumstellung).
 Reihenfolge (Projektleiter 13.12.): Startsperre (erledigt, `c714e8a`), dann Schritt A „Modus ohne Anmeldung und
-LAN-Schlüssel entfallen“ (umgesetzt 13.12., DECISIONS; offen: 0.2-Umgebung bereinigen und neu starten, Betrieb mit
-seiner Umstellung), dann Schritt C „Modell 1 und Selbstregistrierung entfallen“ (0.2-Kopie: 0 Zugänge in
+LAN-Schlüssel entfallen“ (umgesetzt und committet 13.12., DECISIONS; 0.2 umgestellt: Umgebungsdatei bereinigt, Start auf
+127.0.0.1:8011, Prüfungen 403/200/403; Betrieb mit seiner Umstellung, vorher `scripts/umgebung_bereitschaft.py`,
+Auftrag Nutzerverwaltung, Betriebsumstellung Schritt 6), dann Schritt C „Modell 1 und Selbstregistrierung entfallen“ (0.2-Kopie: 0 Zugänge in
 Modell 1), dann „`aktiv` entfällt“ (Admin ohne „Ansicht als“ erhält in `/api/profil` `profil: null`, `id: null`).
 
 **Sicherheitsdurchgang nach A und C (Auftrag Projektleiter 13.12., nur lesend, Bericht):**

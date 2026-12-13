@@ -98,6 +98,73 @@ class Bereinigen(unittest.TestCase):
         self.assertEqual(self.datei.read_text(), INHALT)
 
 
+class Bereitschaft(unittest.TestCase):
+    """scripts/umgebung_bereitschaft.py: nur lesend, je Punkt „ok“/„nicht ok“, nie Werte (Betriebsumstellung)."""
+    SKRIPT = REPO / "scripts/umgebung_bereitschaft.py"
+
+    def pruefen(self, inhalt, *, datei=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            ziel = datei or Path(tmp) / "umgebung.sh"
+            if inhalt is not None:
+                ziel.write_text(inhalt, encoding="utf-8")
+                ziel.chmod(0o600)
+                vorher = (hashlib.sha256(ziel.read_bytes()).hexdigest(), ziel.stat().st_mtime_ns, ziel.stat().st_mode)
+            env = {k: v for k, v in os.environ.items() if not k.startswith("KC_")}
+            r = subprocess.run([sys.executable, "-B", str(self.SKRIPT), str(ziel)], capture_output=True, text=True,
+                               env=env | {"KC_SPRACHE": "de"})
+            if inhalt is not None:
+                self.assertEqual((hashlib.sha256(ziel.read_bytes()).hexdigest(), ziel.stat().st_mtime_ns,
+                                  ziel.stat().st_mode), vorher)                     # nur lesend
+                self.assertEqual(sorted(p.name for p in Path(tmp).iterdir()), ["umgebung.sh"])
+            return r
+
+    def zeilen(self, r):
+        return dict(z.split(": ", 1) for z in r.stdout.splitlines() if ": " in z)
+
+    def test_saubere_datei_ok(self):
+        for inhalt in ("export KC_DATEN=/d\nexport KC_HOST=127.0.0.1\n", "export KC_DATEN=/d\n",
+                       "KC_HOST='127.0.0.1'   # nur dieser Rechner\n# export KC_HOST=0.0.0.0\n",
+                       "export KC_HOST=0.0.0.0\nexport KC_HOST=\"127.0.0.1\"\n",
+                       "export KC_HOST=\n"):                                  # leer: starten.sh nimmt 127.0.0.1
+            with self.subTest(inhalt=inhalt):
+                r = self.pruefen(inhalt)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                self.assertEqual(self.zeilen(r), {"KC_PUBLIC_MODE": "ok", "KC_ZUGANG": "ok", "KC_HOST": "ok"})
+
+    def test_befunde_ohne_werte(self):
+        r = self.pruefen("export KC_PUBLIC_MODE=geheim_eins\n  KC_ZUGANG=geheim_zwei\nexport KC_HOST=geheim_drei\n")
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual(self.zeilen(r), {"KC_PUBLIC_MODE": "nicht ok", "KC_ZUGANG": "nicht ok", "KC_HOST": "nicht ok"})
+        self.assertNotIn("geheim", r.stdout + r.stderr)
+        self.assertNotRegex(r.stdout, r"\d+:|Zeile")                              # auch keine Zeilennummern
+
+    def test_kc_host_nicht_pruefbar_oder_anders(self):
+        for wert in ("0.0.0.0", "localhost", "::1", "$ADRESSE", "\"$(hostname -I)\"", "`hostname`", "127.0.0.1 x", "127.0.0.1; x=1"):
+            with self.subTest(wert=wert):
+                r = self.pruefen(f"export KC_HOST={wert}\n")
+                self.assertEqual(r.returncode, 1)
+                self.assertEqual(self.zeilen(r)["KC_HOST"], "nicht ok")
+                self.assertEqual(self.zeilen(r)["KC_ZUGANG"], "ok")
+
+    def test_fehlende_datei_symlink_und_englisch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            r = self.pruefen(None, datei=Path(tmp) / "fehlt.sh")
+            self.assertEqual(r.returncode, 2)
+            echt = Path(tmp) / "echt.sh"
+            echt.write_text("export KC_HOST=127.0.0.1\n")
+            link = Path(tmp) / "link.sh"
+            link.symlink_to(echt)
+            self.assertEqual(self.pruefen(None, datei=link).returncode, 2)
+            env = {k: v for k, v in os.environ.items() if not k.startswith("KC_")}
+            r = subprocess.run([sys.executable, "-B", str(self.SKRIPT), str(echt)], capture_output=True, text=True,
+                               env=env | {"KC_SPRACHE": "en"})
+            self.assertEqual(r.returncode, 0)
+            self.assertIn("KC_HOST: ok", r.stdout)
+            r = subprocess.run([sys.executable, "-B", str(self.SKRIPT), str(Path(tmp) / "fehlt.sh")], capture_output=True,
+                               text=True, env=env | {"KC_SPRACHE": "en"})
+            self.assertIn("not checked", r.stdout + r.stderr)
+
+
 class Ableiten(unittest.TestCase):
     def test_umgebung_ableiten_uebernimmt_keine_altzeilen(self):
         with tempfile.TemporaryDirectory() as tmp:
