@@ -108,14 +108,25 @@ class Bereitschaft(unittest.TestCase):
     """scripts/umgebung_bereitschaft.py: nur lesend, je Punkt „ok“/„nicht ok“, nie Werte (Betriebsumstellung)."""
     SKRIPT = REPO / "scripts/umgebung_bereitschaft.py"
 
-    def pruefen(self, inhalt, *, datei=None):
-        with tempfile.TemporaryDirectory() as tmp:
+    JOURNALD_MIT_FRIST = "# /etc/systemd/journald.conf\n[Journal]\n#MaxRetentionSec=\n" \
+                         "# /etc/systemd/journald.conf.d/klimacheck-frist.conf\n[Journal]\nMaxRetentionSec=14day\n"
+
+    def pruefen(self, inhalt, *, datei=None, journald=JOURNALD_MIT_FRIST):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as werkzeuge:
+            # Unabhängig vom Prüfrechner: ein künstliches systemd-analyze liefert die journald-Konfiguration
+            # (None: Befehl schlägt fehl).
+            attrappe = Path(werkzeuge) / "systemd-analyze"
+            attrappe.write_text("#!/bin/sh\n" + ("exit 1\n" if journald is None else
+                                "[ \"$1 $2\" = 'cat-config systemd/journald.conf' ] || exit 2\ncat <<'ENDE'\n"
+                                + journald + "ENDE\n"))
+            attrappe.chmod(0o755)
             ziel = datei or Path(tmp) / "umgebung.sh"
             if inhalt is not None:
                 ziel.write_text(inhalt, encoding="utf-8")
                 ziel.chmod(0o600)
                 vorher = (hashlib.sha256(ziel.read_bytes()).hexdigest(), ziel.stat().st_mtime_ns, ziel.stat().st_mode)
             env = {k: v for k, v in os.environ.items() if not k.startswith("KC_")}
+            env["PATH"] = werkzeuge + os.pathsep + env.get("PATH", "")
             r = subprocess.run([sys.executable, "-B", str(self.SKRIPT), str(ziel)], capture_output=True, text=True,
                                env=env | {"KC_SPRACHE": "de"})
             if inhalt is not None:
@@ -123,6 +134,26 @@ class Bereitschaft(unittest.TestCase):
                                   ziel.stat().st_mode), vorher)                     # nur lesend
                 self.assertEqual(sorted(p.name for p in Path(tmp).iterdir()), ["umgebung.sh"])
             return r
+
+    def test_journald_frist_nur_als_hinweis(self):
+        """Nacharbeit 13.12.2026: fehlt MaxRetentionSec, nur ein Hinweis auf stderr; die Rückgabe bleibt."""
+        r = self.pruefen("export KC_DATEN=/d\n" + GEHEIMZEILEN)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("journald", r.stdout + r.stderr)
+        for journald in ("# /etc/systemd/journald.conf\n[Journal]\n#MaxRetentionSec=\nSystemMaxUse=25M\n",
+                         "[Journal]\nMaxRetentionSec=0\n", None):
+            with self.subTest(journald=journald):
+                r = self.pruefen("export KC_DATEN=/d\n" + GEHEIMZEILEN, journald=journald)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)          # kein Abbruch
+                self.assertNotIn("journald", r.stdout)                          # Befund bleibt unverändert
+                self.assertIn("Hinweis", r.stderr)
+                self.assertIn("MaxRetentionSec", r.stderr)
+                if journald is None:
+                    self.assertIn("nicht prüfbar", r.stderr)
+                else:
+                    self.assertIn("ohne Zeitgrenze", r.stderr)
+        r = self.pruefen("export KC_PUBLIC_MODE=1\n" + GEHEIMZEILEN, journald=None)
+        self.assertEqual(r.returncode, 1)                                       # Befund entscheidet weiter allein
 
     def zeilen(self, r):
         return dict(z.split(": ", 1) for z in r.stdout.splitlines() if ": " in z)

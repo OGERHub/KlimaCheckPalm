@@ -24,7 +24,7 @@ async function hauptseiteStartet(){
   .replace(/\{(\w+)\}/g,(m,n)=>params[n]??m);
  const kontext=vm.createContext({
   $,document:{body:element(),getElementById:$,querySelectorAll:()=>[],addEventListener:(name,fn)=>ereignisse.set(name,fn)},
-  fetch:async url=>{assert.equal(url,'/api/profil?besuch=neu');return {ok:true,json:async()=>({admin:true,profil:null,id:null,lernpfad:null})}},
+  fetch:async(url,opt)=>{assert.equal(url,'/api/profil');assert.equal(opt.headers['X-KC-Besuch'],'neu');return {ok:true,json:async()=>({admin:true,profil:null,id:null,lernpfad:null})}},
   api:async url=>{abrufe.push(url);assert(Object.hasOwn(apiDaten,url));return apiDaten[url]},
   KCSprache:{t:uebersetzen,bereitstellen:async()=>{}},
   STANDORTE:[],HASH:new URLSearchParams(),sprachPfad:url=>url,seitentext:(key,text)=>uebersetzen(key,{},text),
@@ -187,10 +187,10 @@ async function meineArbeit(lesenUndExportieren, alterServer=false){
   P._setzen({besuch:'abgelaufen',revision:'gleich',admin:false});
   global.MutationObserver=class{observe(){}};global.document={body:{}};
   global.setInterval=fn=>{kontakt=fn};
-  global.fetch=async url=>{abrufe.push(url);return {ok:true,json:async()=>({besuch:'neu',revision:'gleich',admin:false})}};
+  global.fetch=async(url,opt)=>{abrufe.push(url+' '+opt.headers['X-KC-Besuch']);return {ok:true,json:async()=>({besuch:'neu',revision:'gleich',admin:false})}};
   global.location.reload=()=>{throw Error('Besuchswechsel darf keinen Reload auslösen')};
   P.beobachten();await kontakt();await kontakt();
-  assert.deepEqual(abrufe,['/api/profil?besuch=abgelaufen','/api/profil?besuch=neu']);
+  assert.deepEqual(abrufe,['/api/profil abgelaufen','/api/profil neu']);
  }finally{global.setInterval=originalIntervall}
  console.log('Profil-UI: Erneuerte Besuchskennung ohne neuen Timer übernommen.');
 })().catch(e=>{console.error(e);process.exitCode=1});

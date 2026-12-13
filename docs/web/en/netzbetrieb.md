@@ -1,6 +1,6 @@
 # KlimaCheck on a network: server and browser on separate computers
 
-<!-- source-sha256: 7851ade1b0a05851653eb2524caf0740a12f6c910fcf1cf28357af24dce25d92 -->
+<!-- source-sha256: 93a8401b4ceaa8a765174797f0477f4278203eee5b3d8fa9543d5ea054924be7 -->
 
 KlimaCheck 0.2.0 listens on `127.0.0.1` only (`web/starten.sh`). Other computers reach the web server through an
 HTTPS tunnel or proxy; in production this is the Cloudflare tunnel. Every request needs an
@@ -107,12 +107,29 @@ The following protections do not rely on this behaviour alone. See the [finding 
   sign-ins, new lockouts and rejected requests (429). Administrator sign-ins
   are recorded as `admin_angemeldet`. Neither includes the address or login.
 - **Access log** (security trail): uvicorn writes the time (UTC), sender
-  address, method, path and status to `KC_ZUGRIFFSPROTOKOLL` instead of the
+  address, method, path without query and status to `KC_ZUGRIFFSPROTOKOLL` instead of the
   journal. The default is `zugriffe.log` next to `KC_PROTOKOLL` (mode 0600).
   The file is rotated daily at midnight UTC and kept for 14 days. Rotation and
   each start delete older files. The global journal retention is unchanged;
   access lines from before the switch remain in the journal until its
   retention removes them.
+- **No identifiers in URLs:** The visit identifier is sent to `/api/profil` as
+  the header `X-KC-Besuch`; the administration's learning path check takes the
+  login in the body (`POST /api/admin/lernpfad/zugang`). No identifier therefore
+  appears in the access log or in the tunnel's journal, which names the target
+  URL when a request fails.
+- **System journal with a time limit (system setting):** Otherwise journald
+  limits retention by size only. A limit of 14 days covers lines from
+  cloudflared, the watchdog and start-up messages. Set it once with root rights:
+  ```bash
+  sudo install -d -m 0755 /etc/systemd/journald.conf.d
+  printf '[Journal]\nMaxRetentionSec=14day\n' | sudo tee /etc/systemd/journald.conf.d/klimacheck-frist.conf
+  sudo systemctl restart systemd-journald
+  ```
+  Check without root:
+  `systemd-analyze cat-config systemd/journald.conf | grep MaxRetentionSec`. If
+  the limit is missing, `scripts/umgebung_bereitschaft.py` reports a note
+  without failing the check.
 - **Clean-up run:** At start-up and then daily, the server enforces all
   retention periods without any action by the administrator
   (`klimacheck_web/loeschlauf.py`, `KC_LOESCHLAUF=1` from `web/starten.sh`):

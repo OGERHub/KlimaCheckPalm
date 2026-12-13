@@ -23,6 +23,10 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
   Sprachcookie heißt jetzt `kc_sprache2`, das alte wird bei der nächsten Anfrage gelöscht. Ein Test belegt, dass
   der Server keine Adressen und Logins ins Journal schreibt.
   [Netzbetrieb](docs/web/de/netzbetrieb.md#schutz-hinter-dem-tunnel-21112026)
+- Keine Kennungen mehr in URLs: Die Besuchskennung geht als Kopfzeile mit, die Lernpfadprüfung der Administration
+  nimmt den Login im Rumpf, und das Zugriffsprotokoll schreibt nur den Pfad ohne Parameter. Die Bereitschaftsprüfung
+  weist auf eine fehlende Zeitgrenze des Systemjournals hin.
+  [Netzbetrieb](docs/web/de/netzbetrieb.md#schutz-hinter-dem-tunnel-21112026)
 - Das „aktive Unterrichtsprofil“ entfällt: Welches Profil gilt, bestimmt die Nutzervorlage des Zugangs; der Admin
   arbeitet ohne Profil, die Titelleiste zeigt „Admin“. Fehlt die Profildatei oder enthält sie noch `aktiv`, bricht
   der Start mit Datei und Hinweis ab; `scripts/profildatei_umstellen.py` stellt sie mit Sicherung um, die

@@ -1,7 +1,8 @@
 """Zugriffsprotokoll des Webservers als Sicherheitsspur, mit begrenzter Aufbewahrung, getrennt vom Journal.
 
-Härtung 13.12.2026 (Projektleiter): Das Zugriffsprotokoll von uvicorn (Zeit, Absenderadresse, Methode, Pfad mit
-Query, Status) bleibt als Sicherheitsspur, aber nur 14 Tage. Das Systemjournal begrenzt seine Aufbewahrung nur
+Härtung 13.12.2026 (Projektleiter): Das Zugriffsprotokoll von uvicorn (Zeit, Absenderadresse, Methode, Pfad, Status)
+bleibt als Sicherheitsspur, aber nur 14 Tage. Nacharbeit: nur der Pfad ohne Query, damit keine Kennung aus einer URL
+neben der Adresse steht. Das Systemjournal begrenzt seine Aufbewahrung nur
 global; deshalb schreibt der Logger `uvicorn.access` nicht mehr ins Journal, sondern in eine eigene Datei mit
 täglicher Rotation um Mitternacht UTC: die laufende Datei plus 13 rotierte (`zugriffe.log.JJJJ-MM-TT`). Beim Start
 und täglich im Löschlauf (loeschlauf.py) werden zusätzlich rotierte Dateien gelöscht, die älter als 14 Tage sind
@@ -10,6 +11,7 @@ Tests und Werkzeuge, die den Server importieren, schreiben so nichts.
 """
 from __future__ import annotations
 
+import copy
 import logging
 import logging.handlers
 import os
@@ -45,14 +47,29 @@ def aufraeumen(datei: Path) -> int:
     return n
 
 
+def _formatierer():
+    from uvicorn.logging import AccessFormatter
+
+    class OhneQuery(AccessFormatter):
+        """Schreibt nur den Pfad; alles ab dem ersten „?“ entfällt, auch bei fremden oder kaputten Anfragen."""
+
+        def formatMessage(self, record):
+            args = record.args
+            if isinstance(args, tuple) and len(args) == 5:
+                record = copy.copy(record)
+                record.args = (args[0], args[1], str(args[2]).split("?", 1)[0], args[3], args[4])
+            return super().formatMessage(record)
+
+    return OhneQuery(fmt=FORMAT, use_colors=False)
+
+
 def einrichten(datei: Path) -> logging.Handler:
     """Logger uvicorn.access auf die Datei umleiten (ersetzt die Ausgabe ins Journal) und Altes löschen."""
-    from uvicorn.logging import AccessFormatter
     datei = Path(datei)
     datei.parent.mkdir(parents=True, exist_ok=True)
     aufraeumen(datei)
     handler = _Handler(datei, when="midnight", backupCount=AUFBEWAHRUNG_TAGE - 1, utc=True, encoding="utf-8")
-    formatter = AccessFormatter(fmt=FORMAT, use_colors=False)
+    formatter = _formatierer()
     formatter.converter = time.gmtime
     handler.setFormatter(formatter)
     logger = logging.getLogger("uvicorn.access")

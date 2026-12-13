@@ -13,6 +13,9 @@ Meldet je Punkt nur „ok“ oder „nicht ok“, nie Werte oder Zeilennummern (
   Bei beiden zählen nur wörtliche Werte (einfache Anführungszeichen wie von scripts/geheimnisse.py oder ohne $ und `);
   was die Shell erst ersetzen würde, gilt als nicht ok.
 Rückgabe 0: alles ok, 1: mindestens ein Punkt nicht ok, 2: Datei fehlt, ist ein Symlink oder nicht lesbar.
+Zusätzlich, nur als Hinweis auf stderr und ohne Einfluss auf die Rückgabe (Nacharbeit 13.12.2026): fehlt im
+systemweiten journald eine Zeitgrenze (MaxRetentionSec, gelesen ohne sudo mit `systemd-analyze cat-config
+systemd/journald.conf`) oder ist sie 0, empfiehlt das Skript 14 Tage (docs/web/de/netzbetrieb.md).
 Die Datei wird nicht ausgeführt und nicht verändert. Die Prozessumgebung prüft web/starten.sh beim Start selbst.
 """
 from __future__ import annotations
@@ -20,6 +23,7 @@ from __future__ import annotations
 import os
 import re
 import shlex
+import subprocess
 import sys
 from pathlib import Path
 
@@ -62,6 +66,38 @@ def host_ok(zeilen) -> bool:
     return teile in ([], [""], ["127.0.0.1"])
 
 
+FRIST = re.compile(r"^\s*MaxRetentionSec\s*=\s*(\S*)\s*$")
+
+
+def journalfrist() -> str | None:
+    """Wirksamer Wert von MaxRetentionSec ("" ohne Eintrag); None, wenn die Konfiguration nicht lesbar ist."""
+    try:
+        r = subprocess.run(["systemd-analyze", "cat-config", "systemd/journald.conf"], capture_output=True,
+                           text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if r.returncode != 0:
+        return None
+    wert = ""
+    for zeile in r.stdout.splitlines():                 # spätere Dateien (drop-ins) überschreiben frühere
+        m = FRIST.match(zeile)
+        if m:
+            wert = m.group(1)
+    return wert
+
+
+def journal_hinweis(de: bool) -> None:
+    wert = journalfrist()
+    if wert is None:
+        print("Hinweis: journald-Zeitgrenze (MaxRetentionSec) nicht prüfbar; empfohlen 14 Tage, siehe Netzbetrieb"
+              if de else "Note: journald time limit (MaxRetentionSec) could not be checked; 14 days recommended, "
+              "see network operation", file=sys.stderr)
+    elif wert in ("", "0"):
+        print("Hinweis: systemweites journald ohne Zeitgrenze (MaxRetentionSec fehlt); empfohlen 14 Tage, siehe "
+              "Netzbetrieb" if de else "Note: system journald has no time limit (MaxRetentionSec missing); 14 days "
+              "recommended, see network operation", file=sys.stderr)
+
+
 def main(argv=None) -> int:
     de = konfiguration.sprachmodul.kommandozeilensprache(os.environ.get("KC_SPRACHE")) != "en"
     if not argv or len(argv) != 1:
@@ -84,6 +120,7 @@ def main(argv=None) -> int:
     befund["KC_SITZUNG_SCHLUESSEL"] = len(wert(zeilen, "KC_SITZUNG_SCHLUESSEL") or "") >= 32
     for name, ok in befund.items():
         print(f"{name}: {'ok' if ok else ('nicht ok' if de else 'not ok')}")
+    journal_hinweis(de)
     return 0 if all(befund.values()) else 1
 
 

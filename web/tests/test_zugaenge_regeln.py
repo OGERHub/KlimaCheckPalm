@@ -267,15 +267,30 @@ class ZugangsregelnModellZwei(unittest.TestCase):
         self.assertEqual(self.req('POST', '/api/abmelden')[0], 200)
         self.assertEqual(self.path.read_bytes(), vorher)
 
+    def test_lernpfadpruefung_nimmt_den_login_nur_im_rumpf(self):
+        """Nacharbeit 13.12.2026: kein Login in der URL; die Prüfung ist ein POST mit JSON-Rumpf."""
+        profil = next(iter(self.h.server.profil_speicher().lesen()['profile']))
+        self.assertEqual(self.req('GET', f'/api/admin/lernpfad/zugang?profil={profil}&login=gruppe', admin=True)[0], 405)
+        code, _, antwort = self.req('POST', '/api/admin/lernpfad/zugang', {'profil': profil, 'login': 'gruppe'}, admin=True)
+        self.assertEqual(code, 200, antwort)
+        self.assertIn('fehler', antwort)
+        self.assertEqual(self.req('POST', '/api/admin/lernpfad/zugang', {'profil': profil, 'login': 'unbekannt'},
+                                  admin=True)[0], 404)
+        self.assertEqual(self.req('POST', '/api/admin/lernpfad/zugang', {'profil': profil, 'login': 'gruppe'})[0], 401)
+
     def test_zuletzt_gesehen_und_besuche_nur_fuer_den_admin(self):
         g = self.anmelden('gruppe')
         vorher = self.path.read_bytes()
         kontakte = lambda: {k['kennung']: k for k in self.req('GET', '/api/admin/praesenz', admin=True)[2]['kontakte']}
         self.assertIsNone(kontakte()['gruppe']['zuletzt_gesehen'])
         self.assertEqual(self.req('GET', '/api/admin/praesenz', cookie=g)[0], 401)
-        a = self.req('GET', '/api/profil?besuch=neu', cookie=g)[2]
-        b = self.req('GET', '/api/profil?besuch=' + a['besuch'], cookie=g)[2]      # Heartbeat
-        c = self.req('GET', '/api/profil?besuch=neu', cookie=g)[2]                  # neu geöffnet
+        besuch = lambda wert: asyncio.run(hilfe.asgi(self.h.server.app, 'GET', '/api/profil', None, g,
+                                                     {'X-KC-Besuch': wert}))[2]
+        a = besuch('neu')
+        b = besuch(a['besuch'])                                                     # Heartbeat
+        q = self.req('GET', '/api/profil?besuch=neu', cookie=g)[2]                  # Query wirkt nicht mehr
+        self.assertEqual(q['besuch'], a['besuch'])
+        c = besuch('neu')                                                           # neu geöffnet
         self.assertEqual(a['besuch'], b['besuch'])
         self.assertNotEqual(a['besuch'], c['besuch'])
         self.assertEqual(a['revision'], c['revision'])

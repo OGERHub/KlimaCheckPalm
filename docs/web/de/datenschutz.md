@@ -70,7 +70,7 @@ Bestätigung bei der Anmeldung ersetzt keine dieser Entscheidungen.
 | Besuchsverlauf | Zugang, freigegebene Projekte, Beginn und letzter Kontakt eines Besuchs; keine IP-Adresse | 90 Tage ab dem letzten Kontakt |
 | Aktionsprotokoll: Anmeldungen, Kenntnisnahmen und Meldungen, die einen Login nennen | Zeitpunkt, Login und Zugangskennung | 90 Tage nach der letzten Anmeldung des Zugangs |
 | Aktionsprotokoll: fachliche Aktionen | Aktionen und Fehler, etwa Szenarioänderungen und Simulationsstarts; ohne Login, höchstens mit der Zugangskennung; fehlgeschlagene Anmeldeversuche nur als Anzahl je Minute, ohne IP-Adresse und Login | solange das Projekt besteht |
-| Zugriffsprotokoll | je Anfrage Zeitpunkt, IP-Adresse, HTTP-Methode, angeforderte Adresse und Antwortstatus | 14 Tage |
+| Zugriffsprotokoll | je Anfrage Zeitpunkt, IP-Adresse, HTTP-Methode, aufgerufener Pfad ohne Parameter und Antwortstatus | 14 Tage |
 | Sicherungen | Kopien der Zugänge, des Besuchsverlaufs, der Protokolle und der Einstellungen, angelegt vor Wartungsarbeiten, um bei einem Fehler den vorherigen Stand wiederherzustellen | 30 Tage ab dem Anlegen |
 
 Das **Zugriffsprotokoll** dient der Sicherheit des Dienstes: Angriffe und Missbrauch,

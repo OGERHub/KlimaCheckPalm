@@ -14,6 +14,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -296,6 +297,22 @@ class Zugriffsprotokoll(unittest.TestCase):
         self.assertIn("401", zeile)
         self.assertEqual(self.datei.stat().st_mode & 0o777, 0o600)
 
+    def test_nur_pfad_ohne_query(self):
+        """Nacharbeit 13.12.2026: Kennungen in einer Query dürfen nicht neben der Adresse im Protokoll stehen."""
+        handler = zugriffsprotokoll.einrichten(self.datei)
+        self.addCleanup(handler.close)
+        logger = logging.getLogger("uvicorn.access")
+        logger.info('%s - "%s %s HTTP/%s" %d', "198.51.100.4:5555", "GET",
+                    "/api/profil?besuch=0123456789abcdef&login=probe", "1.1", 200)
+        logger.info('%s - "%s %s HTTP/%s" %d', "198.51.100.4:5555", "GET", "/api/sprache/de", "1.1", 200)
+        handler.flush()
+        zeilen = self.datei.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(len(zeilen), 2)
+        self.assertIn('"GET /api/profil HTTP/1.1" 200', zeilen[0])
+        self.assertIn('"GET /api/sprache/de HTTP/1.1" 200', zeilen[1])
+        for wort in ("?", "besuch", "0123456789abcdef", "probe"):
+            self.assertNotIn(wort, "\n".join(zeilen), wort)
+
     def test_ohne_variable_keine_einrichtung(self):
         with patch.dict(os.environ, {"KC_ZUGRIFFSPROTOKOLL": ""}):
             self.assertIsNone(zugriffsprotokoll.aus_umgebung())
@@ -315,6 +332,26 @@ class Zugriffsprotokoll(unittest.TestCase):
             text = (REPO / f"docs/web/{sprache}/datenschutz.md").read_text(encoding="utf-8")
             for wort in woerter:
                 self.assertIn(wort, text, (sprache, wort))
+
+
+class KennungenNichtInDerUrl(unittest.TestCase):
+    """Nacharbeit 13.12.2026: Besuchskennung, Logins und Schlüssel stehen in keiner URL der Oberfläche."""
+    MUSTER = re.compile(r"[?&](besuch|login|token|schluessel|passwort|kennung)=")
+
+    def test_oberflaeche_ohne_kennungen_in_der_query(self):
+        funde = []
+        for datei in sorted((REPO / "web/klimacheck_web/static").glob("*")):
+            if datei.suffix not in (".js", ".html"):
+                continue
+            for nr, zeile in enumerate(datei.read_text(encoding="utf-8").splitlines(), 1):
+                if self.MUSTER.search(zeile) or "URLSearchParams({profil:profilId,login})" in zeile:
+                    funde.append(f"{datei.name}:{nr}")
+        self.assertEqual(funde, [])
+
+    def test_server_liest_besuch_nicht_aus_der_query(self):
+        text = (REPO / "web/klimacheck_web/server.py").read_text(encoding="utf-8")
+        self.assertNotIn('query_params.get("besuch"', text)
+        self.assertIn('headers.get("x-kc-besuch"', text)
 
 
 if __name__ == "__main__":

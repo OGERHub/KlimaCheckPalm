@@ -1278,9 +1278,15 @@ def admin_lernpaar(projekt: str, basis: str, massnahme: str):
     return {"fehler": _lernpaar_fehler(projekt, basis, massnahme)}
 
 
-@app.get("/api/admin/lernpfad/zugang")
-def admin_lernpfad_zugang(profil: str, login: str):
-    """Evaluate the selected profile against the account's existing grants."""
+class LernpfadZugang(BaseModel):
+    profil: str
+    login: str
+
+
+@app.post("/api/admin/lernpfad/zugang")
+def admin_lernpfad_zugang(q: LernpfadZugang):
+    """Evaluate the selected profile against the account's existing grants (login in the body, not in the URL)."""
+    profil, login = q.profil, q.login
     konfig, daten = profil_speicher().lesen(), benutzer_speicher().lesen()
     p = konfig["profile"].get(profil)
     z = daten["zugaenge"].get(login)
@@ -1331,7 +1337,9 @@ def unterrichtsprofil(request: Request):
     zuordnung = nutzerprofil(request) if not admin else None
     besuch = None
     if zuordnung and not zuordnung.get("ansicht_als"):
-        wunsch = request.query_params.get("besuch", "")
+        # Besuchskennung nur aus der Kopfzeile, nie aus der Query: Die URL steht im Zugriffsprotokoll und im Journal
+        # des Tunnels (Nacharbeit 13.12.2026).
+        wunsch = request.headers.get("x-kc-besuch", "")[:64]
         besuch = kontakte.gesehen(history_datei(), zuordnung["kennung"], zuordnung["projekte"], wunsch, neu=wunsch == "neu")
     # Schritt B (DECISIONS 13.12.2026): Der Admin ohne „Ansicht als“ hat kein Profil; Rechenvorgaben aus RECHNUNG.
     p = zuordnung["profil"] if zuordnung else None

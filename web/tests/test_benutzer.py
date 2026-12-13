@@ -20,17 +20,17 @@ class NutzerTabelle(unittest.TestCase):
         global.document={body:{}};global.MutationObserver=class{observe(){}};
         global.setInterval=(fn,ms)=>timer.push({fn,ms});
         global.location={href:'',reload:()=>nachladen++};
-        global.fetch=async(url)=>{assert.equal(url,'/api/profil');return antwort};
+        const ohne=[];global.fetch=async(url,opt)=>{ohne.push([url,opt.headers]);return antwort};
         P._setzen({revision:'gleich',admin:false});P.beobachten();P.beobachten();
         (async()=>{assert.equal(timer.length,1);assert.equal(timer[0].ms,20000);
-         await timer[0].fn();assert.equal(nachladen,0);
+         await timer[0].fn();assert.equal(nachladen,0);assert.deepEqual(ohne,[['/api/profil',undefined]]);
          antwort={ok:true,status:200,json:async()=>({revision:'andere_zuordnung',admin:false})};
          await timer[0].fn();assert.equal(nachladen,1);
          antwort={ok:false,status:403};await timer[0].fn();assert.equal(location.href,'/anmelden');
          assert.equal(nachladen,1);
          P._setzen({revision:'gleich',admin:false,besuch:'bekannter_besuch'});
-         global.fetch=async url=>{assert.equal(url,'/api/profil?besuch=bekannter_besuch');return{ok:true,status:200,json:async()=>({revision:'gleich',admin:false})}};
-         await timer[0].fn();assert.equal(timer.length,1);assert.equal(nachladen,1)
+         const abrufe=[];global.fetch=async(url,opt)=>{abrufe.push([url,opt.headers&&opt.headers['X-KC-Besuch']]);return{ok:true,status:200,json:async()=>({revision:'gleich',admin:false})}};
+         await timer[0].fn();assert.deepEqual(abrufe,[['/api/profil','bekannter_besuch']]);assert.equal(timer.length,1);assert.equal(nachladen,1)
         })().catch(e=>{console.error(e);process.exitCode=1});
         '''
         r = subprocess.run(['node', '-e', js], cwd=web.parent, capture_output=True, text=True, timeout=5)

@@ -69,8 +69,8 @@ und der Profilrevision an `POST /api/admin/lernpfad` senden. Danach
 `profile[PROFIL].darstellung.lernpfad` die Felder `id`, `projekt`, `basis` und
 `massnahme` setzen und die vollständige Konfiguration mit `revision` an
 `POST /api/admin/profile` senden. Ohne Laufpaar sind `basis` und `massnahme`
-`null`. `GET /api/admin/lernpfad/zugang?profil=PROFIL&login=KONTO` prüft,
-ob der gewählte Zugang die Zuordnung nutzen kann.
+`null`. `POST /api/admin/lernpfad/zugang` mit `{"profil": PROFIL, "login": KONTO}`
+im Rumpf prüft, ob der gewählte Zugang die Zuordnung nutzen kann; den Login nie in die URL.
 
 </details>
 
@@ -256,7 +256,7 @@ bei `POST`. Das OpenAPI-Schema enthält die typisierten Felder und Standardwerte
 | `GET /api/admin/lernpfad` | `profil` | Lernpfad-Zuordnung eines Profils lesen |
 | `POST /api/admin/lernpfad` | `id`, `inhalt`, `revision` | Eigenen Lernpfad speichern |
 | `GET /api/admin/lernpfad/paar` | `projekt`, `basis`, `massnahme` | Paar aus Basis- und Maßnahmenlauf prüfen |
-| `GET /api/admin/lernpfad/zugang` | `profil`, `login` | Lernpfad-Zugriff mit den bestehenden Freigaben prüfen |
+| `POST /api/admin/lernpfad/zugang` | `profil`, `login` im Rumpf | Lernpfad-Zugriff mit den bestehenden Freigaben prüfen |
 | `POST /api/admin/lernpfad/bild` | Bildbytes | Bild für einen Lernpfad speichern |
 | `GET /api/admin/projektarchiv` | – | Standorte und Projekte mit Archivstatus lesen |
 | `POST /api/admin/projektarchiv` | `projekt`, `archiviert` | Projekt archivieren oder wiederherstellen |

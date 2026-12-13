@@ -121,6 +121,8 @@ class JournalOhneAdressen(unittest.TestCase):
         text = self.zugriffe.read_text(encoding="utf-8")
         self.assertIn(ADRESSE, text)
         self.assertEqual(len([z for z in text.splitlines() if ADRESSE in z]), len(self.antworten))
+        self.assertNotIn(LOGIN, text)                       # Pfad ohne Query (Nacharbeit Besuchskennung)
+        self.assertNotIn("?", text)
 
 
 if __name__ == "__main__":

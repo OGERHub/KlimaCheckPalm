@@ -1,6 +1,6 @@
 # Admin help
 
-<!-- source-sha256: 693ea4b65be775f677f768149bf71d6992ffff69002f24be34761712b7f097d7 -->
+<!-- source-sha256: b35a4a01b70932ff019454104a0758a3f3e035614d329c47119455daf8d886a0 -->
 
 ## Everyday admin recipes
 
@@ -69,8 +69,8 @@ and the profile revision, to `POST /api/admin/lernpfad`. Fetch
 `profile[PROFILE].darstellung.lernpfad`, then send the full configuration and
 `revision` to `POST /api/admin/profile`. Use `null` for `basis` and
 `massnahme` when no pair is needed. Use
-`GET /api/admin/lernpfad/zugang?profil=PROFILE&login=ACCOUNT` to check access
-for the account.
+`POST /api/admin/lernpfad/zugang` with `{"profil": PROFILE, "login": ACCOUNT}`
+in the body to check access for the account; never put the login in the URL.
 
 </details>
 
@@ -255,7 +255,7 @@ The **Input** column lists query parameters for `GET` and body fields for
 | `GET /api/admin/lernpfad` | `profil` | Read a profile's learning path assignment |
 | `POST /api/admin/lernpfad` | `id`, `inhalt`, `revision` | Save a custom learning path |
 | `GET /api/admin/lernpfad/paar` | `projekt`, `basis`, `massnahme` | Check a baseline and intervention run pair |
-| `GET /api/admin/lernpfad/zugang` | `profil`, `login` | Check learning path access using the account's existing grants |
+| `POST /api/admin/lernpfad/zugang` | `profil`, `login` in the body | Check learning path access using the account's existing grants |
 | `POST /api/admin/lernpfad/bild` | Raw image bytes | Save an image for a learning path |
 | `GET /api/admin/projektarchiv` | – | List sites and projects with their archive status |
 | `POST /api/admin/projektarchiv` | `projekt`, `archiviert` | Archive or restore a project |

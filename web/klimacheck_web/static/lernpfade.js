@@ -558,7 +558,7 @@ globalThis.KCLernpfade = (() => {
       if(!login){result.textContent='';return}
       const z=accounts.find(a=>a.login===login);
       try{
-       const check=await api('/api/admin/lernpfad/zugang?'+new URLSearchParams({profil:profilId,login}));
+       const check=await api('/api/admin/lernpfad/zugang',{profil:profilId,login});   // Login im Rumpf, nicht in der URL
        if(user.value!==login)return;
        result.textContent={project_unavailable:editorText('assignment_project_unavailable'),
         missing_pair:editorText('assignment_missing_pair'),

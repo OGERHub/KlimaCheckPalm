@@ -1,6 +1,6 @@
 # Legal notice and privacy information for KlimaCheck
 
-<!-- source-sha256: a6c397f057a21e4ebc4f24c3acdaea52742148f8ee8ec396b134062f8b0c58e6 -->
+<!-- source-sha256: 05e65e3271f44f7294bd09e05517ac344f2271ee095eec139ae734f4a45e8f2e -->
 
 As of 13 December 2026.
 
@@ -72,7 +72,7 @@ confirmation at sign-in does not replace any of these decisions.
 | Visit history | account, released projects, start and last contact of a visit; no IP address | 90 days from the last contact |
 | Action log: sign-ins, acknowledgements and messages naming a login | time, login and account identifier | 90 days after the account's last sign-in |
 | Action log: technical actions | actions and errors such as scenario changes and simulation starts; no login, at most the account identifier; failed sign-in attempts only as a count per minute, without IP address or login | as long as the project exists |
-| Access log | for each request the time, IP address, HTTP method, requested address and response status | 14 days |
+| Access log | for each request the time, IP address, HTTP method, requested path without parameters and response status | 14 days |
 | Backups | copies of the accounts, visit history, logs and settings, made before maintenance work so that the previous state can be restored after a fault | 30 days from creation |
 
 The **access log** serves the security of the service: to detect, block and

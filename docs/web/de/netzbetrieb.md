@@ -97,11 +97,23 @@ aus `X-Forwarded-For` (`proxy_headers`, `FORWARDED_ALLOW_IPS=127.0.0.1,::1`), di
 - **Anmeldeversuche im Aktionsprotokoll:** Je Minute ein Sammeleintrag `anmeldeversuche` in `KC_PROTOKOLL` mit
   Admin- und Zugangs-Fehlversuchen, neuen Sperren und abgewiesenen Anfragen (429), dazu `admin_angemeldet`; ohne
   Adresse und Login.
-- **Zugriffsprotokoll** (Sicherheitsspur): uvicorn schreibt Zeit (UTC), Absenderadresse, Methode, Pfad und Status
-  nicht ins Journal, sondern nach `KC_ZUGRIFFSPROTOKOLL`, voreingestellt `zugriffe.log` neben `KC_PROTOKOLL`
+- **Zugriffsprotokoll** (Sicherheitsspur): uvicorn schreibt Zeit (UTC), Absenderadresse, Methode, Pfad ohne Query
+  und Status nicht ins Journal, sondern nach `KC_ZUGRIFFSPROTOKOLL`, voreingestellt `zugriffe.log` neben `KC_PROTOKOLL`
   (Rechte 0600). Täglicher Wechsel um Mitternacht UTC, 14 Tage Aufbewahrung; ältere Dateien löscht die Rotation
   und jeder Start. Die globale Journalfrist bleibt davon unberührt; Zugriffszeilen aus der Zeit vor der Umstellung
   liegen weiter im Journal, bis dessen Frist sie entfernt.
+- **Keine Kennungen in URLs:** Die Besuchskennung geht als Kopfzeile `X-KC-Besuch` an `/api/profil`, die
+  Lernpfadprüfung der Administration nimmt den Login im Rumpf (`POST /api/admin/lernpfad/zugang`). So steht keine
+  Kennung im Zugriffsprotokoll oder im Journal des Tunnels, der bei Fehlschlägen die Ziel-URL nennt.
+- **Systemjournal mit Frist (Systemeinstellung):** journald begrenzt seine Aufbewahrung sonst nur nach Größe. Für
+  Zeilen von cloudflared, Watchdog und Startmeldungen gilt eine Zeitgrenze von 14 Tagen, einmal mit Root-Rechten:
+  ```bash
+  sudo install -d -m 0755 /etc/systemd/journald.conf.d
+  printf '[Journal]\nMaxRetentionSec=14day\n' | sudo tee /etc/systemd/journald.conf.d/klimacheck-frist.conf
+  sudo systemctl restart systemd-journald
+  ```
+  Prüfen ohne Root: `systemd-analyze cat-config systemd/journald.conf | grep MaxRetentionSec`. Fehlt die Zeitgrenze,
+  meldet `scripts/umgebung_bereitschaft.py` das als Hinweis, ohne die Prüfung scheitern zu lassen.
 - **Löschlauf:** Beim Start und danach täglich setzt der Server alle Speicherfristen durch, ohne Zutun des Admins
   (`klimacheck_web/loeschlauf.py`, `KC_LOESCHLAUF=1` aus `web/starten.sh`): Einträge mit Login im Aktionsprotokoll
   90 Tage nach der letzten Anmeldung des Zugangs, Besuchsverlauf 90 Tage, Zugriffsprotokoll 14 Tage. Je Lauf ein

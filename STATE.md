@@ -176,11 +176,24 @@ Seit dem Dienststart 11:25:48 schrieb `klimacheck-web.service` 2554 Zeilen, davo
 Absenderadresse; Logins: keine (eine Zugriffszeile auf den Pfad `/anmelden`, ohne Query); keine Tracebacks. Der
 Watchdog (1947 Zeilen) schreibt nur Zustand und Last, ohne Adressen und Logins. cloudflared (102 Zeilen) nennt nur
 127.0.0.1 und Cloudflare-Edge-Adressen (`2606:4700:…`), keine Absenderadressen und keine Logins, aber bei
-Fehlschlägen die Ziel-URL mit der pseudonymen Besuchskennung `besuch=` (16 Zeilen, nur bei Dienstneustarts). Für den
+Fehlschlägen die Ziel-URL mit der pseudonymen Besuchskennung `besuch=` (16 Zeilen, nur bei Dienstneustarts; behoben
+in der Nacharbeit Besuchskennung, siehe unten). Für den
 neuen Code belegt `web/tests/test_journal.py`, dass der über `web/starten.sh` gestartete Server mit Anfragen über
 `X-Forwarded-For`, Anmeldungen, Fehlversuchen und unbekannten Pfaden weder Absenderadresse noch Login noch
 Zugriffszeilen ausgibt; alle Zugriffe stehen nur im Zugriffsprotokoll. Wirksam mit der Betriebsumstellung. Eine
-Zeitgrenze im systemweiten journald wäre ein Vorschlag mit `sudo` (Befehl im Bericht an den Projektleiter).
+Zeitgrenze im systemweiten journald hat der Projektleiter gesetzt (`MaxRetentionSec=14day` in
+`/etc/systemd/journald.conf.d/klimacheck-frist.conf`, gelesen 13.12.2026 ohne sudo).
+
+Nacharbeit Besuchskennung (13.12.2026): `profile.js` schickte die Besuchskennung alle 20 s als `?besuch=` an
+`/api/profil`; das Zugriffsprotokoll schrieb den Pfad mit Query, also Kennung neben IP-Adresse, und cloudflared nennt
+bei Fehlschlägen die Ziel-URL. Suche über `static/*.js`, `*.html` und `server.py`: außerdem der Login in
+`GET /api/admin/lernpfad/zugang?profil=…&login=…` (Lernpfad-Editor); sonst nur Auswahlwerte (Standort, Fall,
+Szenario, Anzahl), keine Kennungen, Tokens oder Logins. Umgestellt: Besuchskennung als Kopfzeile `X-KC-Besuch`, die
+Query wirkt nicht mehr; Lernpfadprüfung als `POST` mit Rumpf; das Zugriffsprotokoll schreibt grundsätzlich nur den
+Pfad ohne Query. Datenschutzhinweise: „aufgerufener Pfad ohne Parameter“. Die Bereitschaftsprüfung meldet eine
+fehlende journald-Zeitgrenze als Hinweis. Tests `test_haertung` (Zugriffsprotokoll, Suche über die Oberfläche),
+`test_zugaenge_regeln`, `test_journal` (echter Prozess: kein Login, kein `?` im Zugriffsprotokoll), `test_benutzer`,
+`test_profile_ui.js`, `install/tests/test_umgebung_altzeilen.py`.
 
 Befund (Projektleiter, 13.12.2026): Die Prüfung im Journal des Betriebs ergab heute 4925 Anfragen, davon 1273 von
 127.0.0.1. Über den Tunnel kommen echte Absenderadressen an, die Bremse zählt je Besucher. Kein Handlungsbedarf bei
