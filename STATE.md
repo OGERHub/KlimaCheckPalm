@@ -67,7 +67,8 @@ Gesperrte Knöpfe außerhalb des Materialeditors (Rückgängig, Szenario lösche
 nennen ihren Grund ebenfalls noch nicht.
 
 **Agentenwerkzeuge dürfen nicht in den Betriebs-Worktree schreiben (Befund Wartungsfenster 13.12.).** Im
-Betriebs-Worktree lagen nicht committete Änderungen an 8 Dateien, identisch mit dem Code der fremden Belagsarbeit vom
+Betriebs-Worktree lagen nicht committete Änderungen an 8 Dateien (Ursache laut Projektleiter: eine am 04.12. dort
+gestartete Codex-Sitzung, per `codex resume` immer wieder mit Schreibrecht fortgesetzt; beendet 13.12.), identisch mit dem Code der fremden Belagsarbeit vom
 12.12.; vom Projektleiter gesichert (`~/dev/sicherung/betrieb-zwischenfix-20261213.patch`) und zurückgesetzt. Der
 Betrieb lief damit auf einem Stand, den kein Commit beschreibt. Vorschlag zur technischen Absicherung, vom stärksten
 Schutz an:
@@ -77,9 +78,11 @@ Schutz an:
    Projektleiter.
 2. **Schreibschutz ohne Kontowechsel:** den Betriebs-Worktree schreibgeschützt einbinden (Bind-Mount `ro`) und nur
    für das Wartungsfenster beschreibbar machen; ebenfalls Root.
-3. **Startsperre bei verändertem Stand:** `ExecStartPre` im Dienst `klimacheck-web.service` prüft
-   `git status --porcelain` im Betriebs-Worktree und startet nicht, wenn Dateien abweichen; der Web-Watchdog meldet
-   denselben Zustand. Das verhindert keinen Schreibzugriff, macht ihn aber vor dem nächsten Start sichtbar.
+3. **Startsperre bei verändertem Stand:** umgesetzt 13.12. (DECISIONS): `ExecStartPre` mit
+   `scripts/betriebsstand_pruefen.py` in `klimacheck-web.service`; der Watchdog startet über denselben Dienst neu.
+   Geprüft mit `install/tests/test_betriebsstand.py` (künstliche Repositorys). Im Betrieb wirksam erst nach Übernahme
+   nach `main` und Austausch der Nutzerdienstdatei. Verhindert keinen Schreibzugriff, macht ihn vor dem nächsten
+   Start sichtbar.
 4. **Agentenkonfiguration:** Schreibverbote für den Pfad in den Einstellungen jedes Agentenwerkzeugs (Claude Code:
    `permissions.deny` für `Edit`/`Write` auf `~/dev/klimacheck-main/**`; Codex: Pfad nicht unter den beschreibbaren
    Wurzeln) und die Grenze in `AGENTS.local.md` ausdrücklich nennen. Ergänzt 1–3; allein nicht sicher, weil
@@ -97,6 +100,20 @@ Bibliothek) hilft.
 Anmeldung aus (`web/klimacheck_web/server.py:476`, Liste der offenen Pfade); ein `curl` ohne Sitzung zählt deshalb 0.
 Code-Prüfungen künftig über die Datei im Worktree (`grep -c … ~/dev/klimacheck-main/web/klimacheck_web/static/…`) oder
 über einen Pfad ohne Anmeldepflicht.
+
+## Nutzerverwaltung Schritt 2: eigene Profildatei für 0.2 (13.12.2026, Arbeitsstand)
+
+Erster Punkt umgesetzt (Projektleiter, 13.12.): `umgebung-0.2.sh` setzt `KC_PROFILE` auf
+`~/.config/klimacheck/unterrichtsprofile.entwicklung-0.2.json`, eine Kopie der gemeinsamen Profildatei (Prüfsummen
+beim Anlegen gleich); 0.2 läuft damit auf 8011. Alle Lese- und Schreibwege gehen über `server.profil_speicher()`.
+Nachweis in künstlicher Umgebung: `ProfilAPI.test_kc_profile_eigene_kopie_gemeinsame_datei_unberuehrt`
+(`web/tests/test_profile.py`): gelesen wird die Kopie (`datei` in `GET /api/admin/profile`), eine gespeicherte
+Profiländerung steht nur in der Kopie, die gemeinsame Datei bleibt Byte für Byte gleich. Ab jetzt laufen Profile von
+Betrieb und 0.2 auseinander.
+Offen: Fehlt die Datei unter `KC_PROFILE`, liest `Profile.lesen` still die eingebaute Vorlage (`profile.py:349`); das
+widerspricht „nichts still“ und wird in Schritt 2 zu einem Fehler beim Start. `umgebung_ableiten.sh` mit `ERSETZEN=1`
+verliert `KC_PROFILE` wie `KC_BENUTZER` (Auftrag, Abschnitt Betriebsumstellung).
+Nächste Punkte: Startsperre des Betriebs bei verändertem Worktree, dann `aktiv` entfällt in Code und Kopie.
 
 ## Nutzerverwaltung Schritt 1: Nutzervorlage plus Abweichungen (12.12.2026, Arbeitsstand)
 

@@ -128,6 +128,31 @@ class ProfilAPI(unittest.TestCase):
             self.assertEqual(d["pflanzen"][0]["werte"]["kronendurchmesser"], 6)
             self.assertEqual(self.api("POST", "/api/rueckgaengig", ziel, admin=True)[2]["pflanzen"], [])
 
+    def test_kc_profile_eigene_kopie_gemeinsame_datei_unberuehrt(self):
+        """Nutzerverwaltung Schritt 2, erster Punkt: 0.2 liest über KC_PROFILE eine eigene Kopie; eine
+        Profiländerung schreibt nur in die Kopie, die gemeinsame Datei des Betriebs bleibt Byte für Byte gleich."""
+        gemeinsam = self.sp.k.daten / "gemeinsam/unterrichtsprofile.json"
+        gemeinsam.parent.mkdir(parents=True, exist_ok=True)
+        profile.Profile(gemeinsam).speichern(self.d)
+        self.pfad.write_bytes(gemeinsam.read_bytes())                  # Kopie wie in umgebung-0.2.sh
+        vorher = hashlib.sha256(gemeinsam.read_bytes()).hexdigest()
+        self.assertEqual(self.server.profil_speicher().datei, self.pfad)
+        code, _, d = self.api("GET", "/api/admin/profile", admin=True)
+        self.assertEqual((code, d["datei"]), (200, str(self.pfad)), d)
+        k = d["konfiguration"]
+        k["profile"]["unterricht"]["titel"] = "Nur in der Kopie"
+        code, _, antwort = self.api("POST", "/api/admin/profile", {"konfiguration": k, "revision": d["revision"]},
+                                    admin=True)
+        self.assertEqual(code, 200, antwort)
+        self.assertEqual(json.loads(self.pfad.read_text())["profile"]["unterricht"]["titel"], "Nur in der Kopie")
+        self.assertEqual(hashlib.sha256(gemeinsam.read_bytes()).hexdigest(), vorher)
+        self.assertEqual(sorted(p.name for p in gemeinsam.parent.iterdir()), ["unterrichtsprofile.json"])
+        with patch.dict(os.environ):                                      # ohne KC_PROFILE: gemeinsame Datei
+            del os.environ["KC_PROFILE"]
+            self.assertEqual(self.server.profil_speicher().datei, gemeinsam)
+            self.assertNotEqual(self.server.profil_speicher().lesen()["profile"]["unterricht"]["titel"],
+                                "Nur in der Kopie")
+
     def test_pipeline_nur_admin(self):
         with patch('klimacheck_web.pipeline.uebersicht',return_value={'offene_faelle':3,'faelle':[]}) as daten:
             self.assertEqual(self.api('GET','/api/admin/pipeline')[0],401)
