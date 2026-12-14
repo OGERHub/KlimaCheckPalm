@@ -1518,6 +1518,7 @@ class ProfilAPI(unittest.TestCase):
     def test_speichern_kopieren_neuladen_und_konflikt(self):
         _, _, d = self.api("GET", "/api/admin/profile", admin=True)
         self.d["profile"]["klasse_10"] = copy.deepcopy(self.d["profile"]["unterricht"])
+        self.d["profile"]["klasse_10"]["titel"] = "Klasse 10"            # doppelte Titel weist der Server ab
         q = {"konfiguration": self.d, "revision": d["revision"]}
         self.assertEqual(self.api("POST", "/api/admin/profile", q, admin=True)[0], 200)
         self.assertIn("klasse_10", json.loads(self.pfad.read_text())["profile"])
@@ -1916,12 +1917,13 @@ class ProfilAPI(unittest.TestCase):
         from fastapi.responses import HTMLResponse
         admin_test = """<script>(async()=>{try{
           await api('/api/admin/anmelden',{passwort:'nur_test'});await laden();
-          const vorher=aktuell,bachelor='bachelor_modellieren_2026';delete D.profile[bachelor];
-          $('profilvorlage').value=bachelor;await $('vorlageuebernehmen').onclick();
-          if(aktuell!==bachelor||'aktiv' in D||D.profile[bachelor].unterricht.projekte.length)throw Error('Vorlage verändert Projektfreigabe oder setzt aktiv');
-          D.profile[bachelor].titel='Eigener Kurstitel';await $('vorlageuebernehmen').onclick();
-          if(D.profile[bachelor].titel!=='Eigener Kurstitel')throw Error('Vorlagenübernahme überschreibt bestehendes Profil');
-          zeigen(vorher);
+          const vorher=aktuell;
+          if([...$('rollenvorlage').options].map(o=>o.value).join()!=='primarstufe,beteiligung,sus,lehrkraft,forschung')throw Error('Rollenvorlagen fehlen');
+          $('rollenvorlage').value='sus';$('rolleneu').click();
+          if(aktuell!=='sus_2'||D.profile.sus_2.titel!=='Schülerinnen und Schüler 2'||'aktiv' in D)throw Error('Neue Rolle aus Vorlage: Kennung oder Titel falsch: '+aktuell);
+          if(D.profile.sus.titel!=='Schülerinnen und Schüler')throw Error('Vorlage überschreibt bestehende Rolle');
+          if($('rollenkennung').textContent!=='sus_2'||![...$('rolle').options].some(o=>o.value==='sus_2'&&o.textContent==='Schülerinnen und Schüler 2 (sus_2)'))throw Error('Rollenauswahl ohne Titel (Kennung)');
+          delete D.profile.sus_2;zeigen(vorher);
           $('admin-tab-profile').click();
           if($('admin-panel-profile').hidden||!$('admin-panel-simulationen').hidden)throw Error('Profil-Tab nicht sichtbar');
           const titelVorTabwechsel=$('titel').value;$('titel').value='Ungespeicherte Tabprobe';
@@ -1932,9 +1934,9 @@ class ProfilAPI(unittest.TestCase):
           if($('subpanel-profile-baeume').hidden||!$('subpanel-profile-darstellung').hidden)throw Error('Baum-Untertab nicht aktiv');
           $('baumalle').checked=true;$('sub-profile-rechnung').click();$('sub-profile-baeume').click();
           if(!$('baumalle').checked)throw Error('Untertabwechsel verliert Eingabe');
-          D.profile.eigene=klon(D.profile.unterricht);
+          D.profile.eigene=klon(D.profile.unterricht);D.profile.eigene.titel='Eigene Bäume';
           D.profile.eigene.unterricht.baumvorlagen=['RiekeBaum','ChristBaum'].map((name,i)=>({id:'eigen_'+i,name,massnahme:{typ:'baum',hoehe:18+i,kronenansatz:3,kronenradius:4,dichte:'mittel'}}));
-          $('profil').value='unterricht';$('profil').dispatchEvent(new Event('change'));
+          $('rolle').value='unterricht';$('rolle').dispatchEvent(new Event('change'));
           const namen=[...$('baumkatalog').querySelectorAll('[data-baumwahl]')].map(c=>c._vorlage.name);
           if(namen.slice(-2).join(',')!=='ChristBaum,RiekeBaum')throw Error('Eigene benannte Bäume nicht am Ende');
           const abies=[...$('baumkatalog').querySelectorAll('[data-baumwahl]')].find(c=>c._vorlage.massnahme.gattung==='Tilia');
@@ -1949,27 +1951,31 @@ class ProfilAPI(unittest.TestCase):
           $('baumsuche').value='tILia';$('baumsuche').dispatchEvent(new Event('input'));
           if(abies.parentElement.hidden)throw Error('Katalogsuche findet Gattung nicht');
           $('baumsuche').value='';$('baumsuche').dispatchEvent(new Event('input'));
-          $('neuekennung').value='klasse_test';$('kopieren').click();
-          if(!D.profile.klasse_test||$('profil').value!=='klasse_test')throw Error('Kopierknopf hat kein Profil angelegt: '+$('meldung').textContent);
+          $('rollekopieren').click();
+          if(!D.profile.unterricht_kopie||$('rolle').value!=='unterricht_kopie')throw Error('Kopierknopf hat kein Profil angelegt: '+$('meldung').textContent);
+          if(D.profile.unterricht_kopie.titel!=='Schulhof gestalten (Kopie)')throw Error('Kopie ohne eigenen Titel');
+          if(!$('rollenstatus').textContent.includes('Speichern'))throw Error('Speicherhinweis fehlt');
           $('speichern').click();
           let gespeichert=false;for(let i=0;i<50;i++){
-            const stand=await api('/api/admin/profile');if(stand.konfiguration.profile.klasse_test){gespeichert=true;break}
+            const stand=await api('/api/admin/profile');if(stand.konfiguration.profile.unterricht_kopie){gespeichert=true;break}
             await new Promise(r=>setTimeout(r,20));
           }
           if(!gespeichert)throw Error('Profilkopie nicht gespeichert: '+$('meldung').textContent);
-          await laden();if(!D.profile.klasse_test)throw Error('Profilkopie nach Neuladen verschwunden');
-          if(!D.profile.klasse_test.unterricht.baumvorlagen.some(t=>t.massnahme.gattung==='Tilia'&&Object.keys(t.massnahme).length===2))throw Error('Auswahl nicht als vorhandene Gattung gespeichert');
-          if(!D.profile.klasse_test.unterricht.baumvorlagen.some(t=>t.id==='laubbaum'))throw Error('Eigene Vorlage beim Speichern verloren');
-          if(!D.profile.klasse_test.unterricht.baumparameter_frei)throw Error('Anpassbarkeit nicht gespeichert');
-          $('profil').value='unterricht';$('profil').dispatchEvent(new Event('change'));
+          await laden();if(!D.profile.unterricht_kopie)throw Error('Profilkopie nach Neuladen verschwunden');
+          if(!D.profile.unterricht_kopie.unterricht.baumvorlagen.some(t=>t.massnahme.gattung==='Tilia'&&Object.keys(t.massnahme).length===2))throw Error('Auswahl nicht als vorhandene Gattung gespeichert');
+          if(!D.profile.unterricht_kopie.unterricht.baumvorlagen.some(t=>t.id==='laubbaum'))throw Error('Eigene Vorlage beim Speichern verloren');
+          if(!D.profile.unterricht_kopie.unterricht.baumparameter_frei)throw Error('Anpassbarkeit nicht gespeichert');
+          $('rolle').value='unterricht';$('rolle').dispatchEvent(new Event('change'));
           if(!$('baumalle').checked||$('baumkatalogalle').checked||abies.disabled)throw Error('Auswahl und Anpassbarkeit nach Neuladen falsch');
-                    $('neuekennung').value='';$('kopieren').click();
-          if(!D.profile.unterricht_kopie||$('profil').value!=='unterricht_kopie')throw Error('Kopieren ohne Kennung funktioniert nicht: '+$('meldung').textContent);
+          $('rollekopieren').click();
+          if(!D.profile.unterricht_kopie_2||$('rolle').value!=='unterricht_kopie_2')throw Error('Freie Kennung bei wiederholtem Kopieren fehlt: '+$('meldung').textContent);
+          if(D.profile.unterricht_kopie_2.titel!=='Schulhof gestalten (Kopie) 2')throw Error('Kopie erzeugt doppelten Titel');
           if('aktiv' in D)throw Error('Kopieren setzt aktiv');
-          if(!$('kopiestatus').textContent.includes('Speichern'))throw Error('Speicherhinweis fehlt');
-          $('profil').value='unterricht';$('profil').dispatchEvent(new Event('change'));$('kopieren').click();
-          if(!D.profile.unterricht_kopie_2)throw Error('Freie Kennung bei wiederholtem Kopieren fehlt');
-          $('profil').value='unterricht';$('profil').dispatchEvent(new Event('change'));
+          // Doppelter Titel (andere Schreibweise, Leerzeichen) wird vor dem Speichern abgewiesen
+          $('titel').value='  schulhof   GESTALTEN ';$('rollekopieren').click();
+          if(D.profile.unterricht_kopie_3||!$('rollenstatus').textContent.includes('schon vergeben'))throw Error('Doppelter Titel beim Kopieren nicht abgewiesen');
+          $('titel').value='Schulhof gestalten (Kopie) 2';
+          $('rolle').value='unterricht';$('rolle').dispatchEvent(new Event('change'));
           $('baumalle').checked=false;
           $('wahl_werkzeuge').querySelector('[data-wert="gebaeude"]').checked=false;
           $('sub-profile-assistent').click();$('assistent-eigen').click();
@@ -1987,6 +1993,30 @@ class ProfilAPI(unittest.TestCase):
           if('aktiv' in d.konfiguration||d.konfiguration.profile.unterricht.unterricht.werkzeuge.includes('gebaeude'))throw Error('Formular nicht gespeichert');
           const a=d.konfiguration.profile.unterricht.darstellung.assistent;
           if(a.titel!=='Unser Schattenlabor'||a.schritte[1].baustein!=='rechnung'||a.schritte.some(s=>s.baustein==='wetter')||a.beschriftungen.tag!=='Unser Messtag')throw Error('Eigener Assistent nicht gespeichert');
+          // Schritt 2: Nutzer im gemeinsamen Editor; gespeichert werden nur Abweichungen, die Rolle bleibt bytegleich.
+          const warte=async(fn,was)=>{for(let i=0;i<100;i++){if(await fn())return;await new Promise(r=>setTimeout(r,30))}throw Error(was)};
+          await warte(()=>KCZugaenge.rollen().length&&$('za_nutzer').querySelector('button'),'Nutzertabelle nicht geladen');
+          $('admin-tab-nutzer').click();
+          const zeile=$('za_nutzer').querySelector('tr'),login=zeile.dataset.login;
+          if(zeile.children[2].textContent!=='Offener Arbeitsmodus (bisheriger Funktionsumfang) (offen)')throw Error('Rolle nicht als Titel (Kennung): '+zeile.children[2].textContent);
+          zeile.querySelector('button').click();
+          if($('profileditor').parentNode!==$('nutzer_editorplatz')||$('za_detail').hidden)throw Error('Editor nicht beim Nutzer');
+          const rolleVorher=JSON.stringify((await api('/api/admin/profile')).konfiguration.profile.offen);
+          if(!$('wechsel').closest('label').classList.contains('feld-rolle'))throw Error('Rollenfeld nicht grau');
+          $('darstellung').value='ausfuehrlich';$('darstellung').dispatchEvent(new Event('change',{bubbles:true}));
+          await warte(()=>$('darstellung').closest('label').classList.contains('feld-abweichend'),'Abweichung nicht markiert');
+          $('nutzer_speichern').click();
+          const zugang=async()=>(await api('/api/admin/zugaenge')).zugaenge.find(z=>z.login===login);
+          await warte(async()=>(await zugang()).abweichungen.profil?.darstellung?.modus==='ausfuehrlich','Abweichung nicht gespeichert: '+$('za_meldung').textContent);
+          if(JSON.stringify((await api('/api/admin/profile')).konfiguration.profile.offen)!==rolleVorher)throw Error('Nutzer speichern ändert die Rolle');
+          if($('za_nutzer').querySelector('tr').children[3].textContent!=='1')throw Error('Zahl der Abweichungen fehlt');
+          await warte(()=>$('darstellung').closest('label').querySelector('[data-zuruecknehmen]'),'Zurücknehmen fehlt nach dem Speichern');
+          $('darstellung').closest('label').querySelector('[data-zuruecknehmen]').click();
+          if($('darstellung').value!=='einfach')throw Error('Zurücknehmen setzt den Rollenwert nicht');
+          $('nutzer_speichern').click();
+          await warte(async()=>!(await zugang()).abweichungen.profil,'Zurückgenommene Abweichung bleibt gespeichert');
+          $('admin-tab-profile').click();
+          if($('profileditor').parentNode===$('nutzer_editorplatz')||document.querySelector('.feld-abweichend,.feld-rolle'))throw Error('Rollenreiter zeigt den Nutzermodus');
           document.body.dataset.test='PASS';
         }catch(e){document.body.dataset.test='FEHLER: '+e.message}})();</script>"""
         main_test = """<script>(async()=>{try{

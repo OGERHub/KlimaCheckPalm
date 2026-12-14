@@ -154,7 +154,7 @@ class OffeneWege(unittest.TestCase):
     def test_kartenwerte_nur_mit_anmeldung(self):
         self.assertEqual(self.req("GET", "/kartenwerte.js")[0], 403)
         self.assertEqual(self.req("GET", "/kartenwerte.js", cookie=self.zugang_cookie())[0], 200)
-        for pfad in ("/sprache.js", "/benutzer.js", "/zugaenge.js", "/lernpfade.js"):   # Admin-Seite vor der Anmeldung
+        for pfad in ("/sprache.js", "/benutzer.js", "/zugaenge.js", "/zugangseditor.js", "/lernpfade.js"):   # Admin-Seite vor der Anmeldung
             self.assertEqual(self.req("GET", pfad)[0], 200, pfad)
 
     def test_keine_api_dokumentation(self):

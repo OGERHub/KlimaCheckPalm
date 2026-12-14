@@ -63,6 +63,7 @@ class BelagNutzerweg(unittest.TestCase):
         self.assertIsNotNone(p['unterricht']['materialien'])
         lesen = copy.deepcopy(p)
         lesen['rechte'] = [r for r in p['rechte'] if r != 'materialien_bearbeiten']
+        lesen['titel'] = 'Schulhof lesen'                        # doppelte Titel weist der Server ab
         self.h.d['profile']['unterricht_lesen'] = lesen
         profile.Profile(self.h.pfad).speichern(self.h.d)
         self.h.server._anmeldeversuche.clear()

@@ -115,13 +115,13 @@ class Benutzer:
             raise za.nutzerdateifehler("Expected a JSON object")
         return za.pruefe(d)
 
-    def verwalten(self, aktion, q, profile_nach_id, erwartet=None):
+    def verwalten(self, aktion, q, profile_nach_id, erwartet=None, lernpfade=None):
         """Admin-Aktion im Zugangsmodell 2; atomar, mit Revisionsprüfung."""
         with profile._sperre:
             d = self._lesen()
             if erwartet is not None and profile.revision(d) != erwartet:
                 raise profile.Konfliktmeldung("msg.access.changed_reload", "Zugänge wurden inzwischen geändert; bitte neu laden")
-            aus = za.verwalten(d, aktion, q, dict(profile_nach_id))
+            aus = za.verwalten(d, aktion, q, dict(profile_nach_id), lernpfade=lernpfade)
             self._schreiben(aus["daten"])
             return aus
 

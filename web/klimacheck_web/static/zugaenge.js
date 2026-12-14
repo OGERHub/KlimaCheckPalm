@@ -1,4 +1,4 @@
-/* Adminbereich, Zugangsmodell 2 (docs/web/de/zugaenge.md): Zugänge, Projekte, Bereiche, Legacy-Stamm.
+/* Adminbereich, Zugangsmodell 2 (docs/web/de/zugaenge.md): Nutzer mit Rolle und Abweichungen, Projekte, Bereiche, Legacy-Stamm.
    Startpasswörter zeigt der Server nur in der Antwort der jeweiligen Aktion; sie werden nicht gespeichert. */
 'use strict';
 globalThis.KCZugaenge=(()=>{
@@ -26,84 +26,51 @@ globalThis.KCZugaenge=(()=>{
  function meldung(text,fehler=false){el('za_meldung').textContent=text;el('za_meldung').className=fehler?'fehler':'hinweis'}
  async function anfrage(url,body){const r=await fetch(url,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.message?.text||d.detail||text('unavailable',"Zugangsverwaltung nicht erreichbar"));return d}
- async function aktion(name,daten,erfolgstext){
+ async function aktion(name,daten,erfolgstext,editorNeu=false){
   const knoepfe=[...el('zugaenge2').querySelectorAll('button')];knoepfe.forEach(b=>b.disabled=true);
   try{const d=await anfrage('/api/admin/zugaenge',{aktion:name,daten,revision:D.revision});D=d;zeigen();
    el('za_passwort').hidden=true;el('za_passwort_text').textContent='';
    if(d.startpasswort){el('za_passwort').hidden=false;el('za_passwort_text').textContent=`${daten.login}: ${d.startpasswort}`;
-    const r=[...el('za_zugaenge').children].find(r=>r.dataset.login===daten.login);
-    if(r){r.querySelector('.za-ausgabe').replaceChildren(neu('span',{text:text('password_label'," Passwort: ")}),neu('code',{text:d.startpasswort}));r.scrollIntoView({block:'center'})}}
+    if(ausgabe&&auswahl===daten.login)ausgabe.replaceChildren(neu('span',{text:text('password_label'," Passwort: ")}),neu('code',{text:d.startpasswort}))}
+   if(editorNeu)editorZeigen();
+   editor()?.rollenleiste?.();
    meldung(erfolgstext||text('saved','Gespeichert.'))}
   catch(e){meldung(e.message,true)}finally{knoepfe.forEach(b=>b.disabled=false)}}
  const bereichName=(k,b)=>k==='haupt'&&b?.name==='Allgemein'?text('general_group','Allgemein'):b?.name||k;
  const bereiche=()=>Object.entries(D.bereiche).map(([k,b])=>[k,bereichName(k,b)+(b.obergruppe?' ('+bereichName(b.obergruppe,D.bereiche[b.obergruppe])+')':'')]);
- const profile=()=>D.profile.map(p=>[p.id,p.id==='offen'&&p.name==='offen'?text('open_profile','offen'):p.name]);
+ // Rollen als „Titel (Kennung)“; gespeichert wird immer die Kennung (Schritt 2, Regressionstest KAM-Liebig).
+ const rollenname=id=>{const r=D.profile.find(p=>p.id===id);return r?`${r.titel} (${r.id})`:id};
+ const profile=()=>D.profile.map(p=>[p.id,rollenname(p.id)]);
  const eigene=z=>Object.entries(D.projekte).filter(([,p])=>p.eigentuemer===z.login).map(([s])=>s);
  const lesekonten=p=>Object.keys(p?.szenariofreigaben||{});
- // Ein erzeugtes Passwort und die Bestätigung zum Entfernen erscheinen in der Zugangszeile.
+ const anzahl=a=>Object.keys(a?.rechte||{}).length+Object.values(a?.profil||{}).reduce((n,f)=>n+Object.keys(f).length,0);
+ const editor=()=>globalThis.KCProfileditor;
+ let auswahl=null,ausgabe=null;
+ // Ein erzeugtes Passwort und die Bestätigung zum Entfernen erscheinen beim gewählten Nutzer.
  const vorgemerkt=new Set();
  function bestaetigt(schluessel,knopf,text){if(vorgemerkt.has(schluessel)){vorgemerkt.delete(schluessel);return true}
   vorgemerkt.clear();vorgemerkt.add(schluessel);knopf.textContent=text;knopf.classList.add('za-bestaetigen');return false}
  function zugaengeZeigen(){
-  const t=el('za_zugaenge');t.replaceChildren();
-  for(const z of [...D.zugaenge].sort((a,b)=>a.login.localeCompare(b.login))){
-   const profil=wahl(profile(),z.nutzervorlage),bereich=wahl(bereiche(),z.bereich);
-   const beob=neu('input',{type:'checkbox',checked:!!z.beobachter,'aria-label':text('observer_account',`Beobachter ${z.login}`,{login:z.login})}),aktiv=neu('input',{type:'checkbox',checked:z.aktiv!==false,'aria-label':text('active_account',`aktiv ${z.login}`,{login:z.login})});
-   const experte=neu('input',{type:'checkbox',checked:z.abweichungen?.rechte?.palm_bearbeiten===true,
-    'aria-label':text('palm_expert_account',`PALM-Expertenmodus für ${z.login}`,{login:z.login})});
-   const modus=wahl([
-    ['standard',text('standard_access','Standardzugriff')],
-    ['zugewiesen',text('assigned_only','Nur zugewiesene Projekte')],
-    ['gast',text('guest','Gast (nur lesen)')],
-   ],z.gast?'gast':z.nur_zugewiesen?'zugewiesen':'standard');
-   modus.setAttribute('aria-label',text('access_mode','Zugriffsmodus'));
-   const nurZugewiesene=()=>modus.value!=='standard';
-   const projekte=eigene(z);
-   const eigentumshinweis=neu('small',{className:'za-zugriffsstatus',role:'status',
-    text:text('owner_scope_notice','Zum Anlegen im eigenen Projekt ist Standardzugriff nötig.')});
-   const start=neu('select',{'aria-label':text('start_project','Startprojekt')});
-   function startauswahl(wert){
-    const standard=new Set(D.startauswahl?.[z.login]||[]);
-    const liste=D.katalog.filter(p=>nurZugewiesene()
-      ?lesekonten(D.projekte[p.id]).includes(z.login)||(modus.value==='gast'&&p.id===D.legacy.projekt)
-      :standard.has(p.id));
-    start.replaceChildren(new Option(text('start_auto','Automatisch'),''),...liste.map(p=>new Option(p.name,p.id)));
-    start.value=liste.some(p=>p.id===wert)?wert:'';
-   }
-   startauswahl(z.startprojekt);
-   const hinweisSetzen=()=>{eigentumshinweis.hidden=!projekte.length||!nurZugewiesene()};
-   hinweisSetzen();
-   modus.onchange=()=>{startauswahl(start.value);hinweisSetzen()};
-   const ausgabe=neu('span',{className:'za-ausgabe'});
-   const b=(text,fn,titel)=>{const k=neu('button',{type:'button',text,title:titel||''});k.onclick=()=>fn(k);return k};
-   const passwort=passwortEingabe();
-   const passwortwechsel=neu('details',{},
-    neu('summary',{text:text('new_password',"Passwort neu")}),...passwort.felder,
-    b(text('set_password','Passwort setzen'),
-     ()=>{
-      const daten=passwort.daten();
-      if(daten)return aktion('passwort_neu',{login:z.login,...daten},
-       text('password_reset',`Neues Passwort für ${z.login}; bisherige Sitzungen sind beendet.`,{login:z.login}));
-     },
-     text('new_password_hint','Das bisherige Passwort gilt nach dem Speichern nicht mehr')));
-   const zeile=neu('tr',{},
-    neu('td',{title:'Alias: '+(z.alias||z.login)},neu('strong',{text:z.login})),
-    neu('td',{},neu('div',{className:'za-projektzugriff'},modus,start)),
-    neu('td',{},profil),neu('td',{},bereich),
-    neu('td',{className:'za-mitte'},beob),neu('td',{className:'za-mitte'},aktiv),neu('td',{className:'za-mitte'},experte),
-    neu('td',{},projekte.join(', ')||'–',eigentumshinweis),
-    neu('td',{className:'za-aktionen'},
-     b(text('save',"Speichern"),()=>aktion('zugang_aendern',{login:z.login,nutzervorlage:profil.value,bereich:bereich.value,
-       beobachter:beob.checked,aktiv:aktiv.checked,rechte:{palm_bearbeiten:experte.checked},
-       nur_zugewiesen:modus.value==='zugewiesen',gast:modus.value==='gast',
-       startprojekt:start.value||null},text('account_saved',`Zugang ${z.login} gespeichert.`,{login:z.login}))),
-     passwortwechsel,
-     b(text('view_as',"Ansicht als"),()=>ansicht(z.login),text('view_as_hint',"Oberfläche in diesem Browser wie dieser Zugang sehen (nur lesend)")),
-     b(text('remove',"Entfernen"),k=>{if(bestaetigt('rm:'+z.login,k,text('confirm_remove',`${z.login} wirklich entfernen?`,{login:z.login})))aktion('zugang_entfernen',{login:z.login},text('removed',`Zugang ${z.login} entfernt.`,{login:z.login}))}),
-     ausgabe));
+  const t=el('za_nutzer');t.replaceChildren();
+  const konten=[...D.zugaenge].sort((a,b)=>a.login.localeCompare(b.login));
+  if(auswahl&&!konten.some(z=>z.login===auswahl))auswahl=null;
+  const ja=b=>b?'✓':'–';
+  for(const z of konten){
+   const knopf=neu('button',{type:'button',text:z.login,'aria-pressed':String(z.login===auswahl),
+    title:text('select_user',`Nutzer ${z.login} bearbeiten`,{login:z.login})});
+   knopf.onclick=()=>waehlen(z.login);
+   const zeile=neu('tr',{className:z.login===auswahl?'za-gewaehlt':''},
+    neu('td',{},knopf),neu('td',{text:z.alias||z.login}),neu('td',{text:rollenname(z.nutzervorlage)}),
+    neu('td',{className:'za-mitte',text:String(anzahl(z.abweichungen))}),
+    neu('td',{className:'za-mitte',text:ja(z.aktiv!==false)}),
+    neu('td',{className:'za-mitte',text:ja(z.abweichungen?.rechte?.palm_bearbeiten===true)}));
    zeile.dataset.login=z.login;t.append(zeile)
   }
+  neuZeigen();detailZeigen();
+ }
+ function neuZeigen(){
   const login=neu('input',{placeholder:text('login_example',"neuer Login, z. B. mmuster"),maxLength:40,size:22,'aria-label':text('login',"Login")}),profil=wahl(profile(),D.profile[0]?.id),bereich=wahl(bereiche(),'haupt'),beob=neu('input',{type:'checkbox','aria-label':text('observer',"Beobachter")});
+  profil.setAttribute('aria-label',text('role','Rolle'));
   const gast=neu('input',{type:'checkbox'});
   const passwort=passwortEingabe();
   el('za_neu').replaceChildren(login,profil,bereich,neu('label',{},beob,' '+text('observer','Beobachter')),
@@ -114,9 +81,89 @@ globalThis.KCZugaenge=(()=>{
      login:login.value.trim(),nutzervorlage:profil.value,bereich:bereich.value,beobachter:beob.checked,gast:gast.checked},
      text('created',"Zugang angelegt."));
    }}));
-  const quelle=wahl(D.zugaenge.map(z=>[z.login,z.login]).sort(),''),klon=neu('input',{placeholder:text('clone_login',"neuer Login"),maxLength:40,size:16,'aria-label':text('clone_label',"Login des Klons")});
-  el('za_klon').replaceChildren(neu('span',{text:text('clone_hint',"Klonen (Profil, Bereich, Beobachter; kein Eigentum): ")}),quelle,neu('span',{text:text('as'," als ")}),klon,
-   neu('button',{type:'button',text:text('clone',"Klonen"),onclick:()=>aktion('zugang_klonen',{quelle:quelle.value,login:klon.value.trim()},text('cloned',`Klon ${klon.value.trim()} von ${quelle.value} angelegt.`,{login:klon.value.trim(),source:quelle.value}))}));
+ }
+ function editorZeigen(){
+  const z=D.zugaenge.find(z=>z.login===auswahl),ed=editor();
+  if(!z||!ed?.bereit?.())return;
+  const rolle=ed.rollen()[z.nutzervorlage];
+  if(!rolle){meldung(text('role_missing',`Die Rolle ${z.nutzervorlage} fehlt in der Profildatei.`,{role:z.nutzervorlage}),true);return}
+  try{ed.nutzerZeigen(z.login,z.nutzervorlage,globalThis.KCZugangseditor.anwenden(rolle,z.abweichungen))}catch(e){meldung(e.message,true)}
+ }
+ function waehlen(login){auswahl=login;vorgemerkt.clear();zugaengeZeigen();editorZeigen()}
+ function detailZeigen(){
+  const box=el('za_detailkopf');box.replaceChildren();el('za_detail').hidden=!auswahl;ausgabe=null;
+  if(!auswahl){editor()?.rolleModus?.();return}
+  const z=D.zugaenge.find(z=>z.login===auswahl);
+  const b=(text,fn,titel)=>{const k=neu('button',{type:'button',text,title:titel||''});k.onclick=()=>fn(k);return k};
+  const feld=(beschriftung,e)=>neu('label',{},neu('span',{text:beschriftung+' '}),e);
+  const rolle=wahl(profile(),z.nutzervorlage),bereich=wahl(bereiche(),z.bereich);
+  rolle.setAttribute('aria-label',text('role','Rolle'));bereich.setAttribute('aria-label',text('group','Bereich'));
+  const alias=neu('input',{value:z.alias||z.login,maxLength:60,size:18,'aria-label':text('alias','Alias')});
+  const beob=neu('input',{type:'checkbox',checked:!!z.beobachter,'aria-label':text('observer_account',`Beobachter ${z.login}`,{login:z.login})}),aktiv=neu('input',{type:'checkbox',checked:z.aktiv!==false,'aria-label':text('active_account',`aktiv ${z.login}`,{login:z.login})});
+  const experte=neu('input',{type:'checkbox',checked:z.abweichungen?.rechte?.palm_bearbeiten===true,
+   'aria-label':text('palm_expert_account',`PALM-Expertenmodus für ${z.login}`,{login:z.login})});
+  // Expertenmodus: nur der Admin vergibt ihn, und nur in Rollen mit Expertenmodus (Forschung).
+  const experteSetzen=()=>{const erlaubt=!!D.profile.find(p=>p.id===rolle.value)?.expertenmodus;experte.disabled=!erlaubt;
+   if(!erlaubt)experte.checked=false;experte.title=erlaubt?'':text('expert_role_only','Nur in Rollen mit Expertenmodus (Forschung)')};
+  experteSetzen();
+  rolle.onchange=()=>{experteSetzen();editor()?.nutzerRolle?.(rolle.value)};
+  const modus=wahl([
+   ['standard',text('standard_access','Standardzugriff')],
+   ['zugewiesen',text('assigned_only','Nur zugewiesene Projekte')],
+   ['gast',text('guest','Gast (nur lesen)')],
+  ],z.gast?'gast':z.nur_zugewiesen?'zugewiesen':'standard');
+  modus.setAttribute('aria-label',text('access_mode','Zugriffsmodus'));
+  const nurZugewiesene=()=>modus.value!=='standard';
+  const projekte=eigene(z);
+  const eigentumshinweis=neu('small',{className:'za-zugriffsstatus',role:'status',
+   text:text('owner_scope_notice','Zum Anlegen im eigenen Projekt ist Standardzugriff nötig.')});
+  const start=neu('select',{'aria-label':text('start_project','Startprojekt')});
+  function startauswahl(wert){
+   const standard=new Set(D.startauswahl?.[z.login]||[]);
+   const liste=D.katalog.filter(p=>nurZugewiesene()
+     ?lesekonten(D.projekte[p.id]).includes(z.login)||(modus.value==='gast'&&p.id===D.legacy.projekt)
+     :standard.has(p.id));
+   start.replaceChildren(new Option(text('start_auto','Automatisch'),''),...liste.map(p=>new Option(p.name,p.id)));
+   start.value=liste.some(p=>p.id===wert)?wert:'';
+  }
+  startauswahl(z.startprojekt);
+  const hinweisSetzen=()=>{eigentumshinweis.hidden=!projekte.length||!nurZugewiesene()};
+  hinweisSetzen();
+  modus.onchange=()=>{startauswahl(start.value);hinweisSetzen()};
+  ausgabe=neu('span',{className:'za-ausgabe'});
+  const passwort=passwortEingabe();
+  const passwortwechsel=neu('details',{},
+   neu('summary',{text:text('new_password',"Passwort neu")}),...passwort.felder,
+   b(text('set_password','Passwort setzen'),
+    ()=>{
+     const daten=passwort.daten();
+     if(daten)return aktion('passwort_neu',{login:z.login,...daten},
+      text('password_reset',`Neues Passwort für ${z.login}; bisherige Sitzungen sind beendet.`,{login:z.login}));
+    },
+    text('new_password_hint','Das bisherige Passwort gilt nach dem Speichern nicht mehr')));
+  // Speichern schreibt Rolle, Zugangsfelder und die Abweichungen des Nutzers, nie die Rolle selbst.
+  const speichern=()=>{
+   const abw=editor()?.nutzerLesen?.();
+   const daten={login:z.login,nutzervorlage:rolle.value,bereich:bereich.value,beobachter:beob.checked,aktiv:aktiv.checked,
+    nur_zugewiesen:modus.value==='zugewiesen',gast:modus.value==='gast',startprojekt:start.value||null,
+    rechte:{...(abw?.rechte||{}),palm_bearbeiten:experte.checked}};
+   if(abw)daten.profil=abw.profil;
+   if(alias.value.trim()!==(z.alias||z.login))daten.alias=alias.value.trim();
+   return aktion('zugang_aendern',daten,text('account_saved',`Zugang ${z.login} gespeichert.`,{login:z.login}),true);
+  };
+  el('nutzer_speichern').onclick=()=>speichern();
+  box.append(
+   neu('h4',{text:text('user_heading',`Nutzer ${z.login}`,{login:z.login})}),
+   neu('div',{className:'za-zeile'},feld(text('role','Rolle'),rolle),feld(text('alias','Alias'),alias),feld(text('group','Bereich'),bereich)),
+   neu('div',{className:'za-zeile'},neu('div',{className:'za-projektzugriff'},modus,start),eigentumshinweis,
+    neu('span',{text:text('own_projects_list','Eigene Projekte: {projects}',{projects:projekte.join(', ')||'–'})})),
+   neu('div',{className:'za-zeile'},neu('label',{},beob,' '+text('observer','Beobachter')),neu('label',{},aktiv,' '+text('active','aktiv')),
+    neu('label',{},experte,' '+text('palm_expert','PALM-Expertenmodus'))),
+   neu('div',{className:'za-zeile za-aktionen'},
+    b(text('save_user',"Nutzer speichern"),speichern),passwortwechsel,
+    b(text('view_as',"Ansicht als"),()=>ansicht(z.login),text('view_as_hint',"Oberfläche in diesem Browser wie dieser Zugang sehen (nur lesend)")),
+    b(text('remove',"Entfernen"),k=>{if(bestaetigt('rm:'+z.login,k,text('confirm_remove',`${z.login} wirklich entfernen?`,{login:z.login})))aktion('zugang_entfernen',{login:z.login},text('removed',`Zugang ${z.login} entfernt.`,{login:z.login}))}),
+    ausgabe));
  }
  const offeneFreigaben=new Set(),freigabeZugang=new Map();
  function projektfreigaben(k,p){
@@ -200,13 +247,13 @@ globalThis.KCZugaenge=(()=>{
  function ansichtZeigen(login){ansichtLogin=login;el('za_ansicht').hidden=!login;el('za_ansicht_text').textContent=login?text('viewing_as',`Die Oberfläche zeigt in diesem Browser die Sicht von ${login} (nur lesend).`,{login:login}):''}
  function zeigen(){zugaengeZeigen();projekteZeigen();bereicheZeigen();legacyZeigen()}
  async function laden(){try{D=await anfrage('/api/admin/zugaenge');
-   el('zugaenge2').hidden=false;zeigen();const s=await anfrage('/api/admin/session');ansichtZeigen(s.ansicht_als);meldung(text('loaded',"Zugänge geladen. Jede Aktion gilt sofort."));return true}
+   el('zugaenge2').hidden=false;zeigen();editor()?.rollenleiste?.();const s=await anfrage('/api/admin/session');ansichtZeigen(s.ansicht_als);meldung(text('loaded',"Zugänge geladen. Jede Aktion gilt sofort."));return true}
   catch(e){el('zugaenge2').hidden=false;meldung(e.message,true);return false}}
  el('za_ansicht_ende').onclick=async()=>{await anfrage('/api/admin/ansicht',{login:null});ansichtZeigen(null)};
  el('za_passwort_ok').onclick=()=>{el('za_passwort').hidden=true;el('za_passwort_text').textContent=''};
  document.addEventListener?.('kc-sprache',()=>{
   if(D?.modell!==2)return;
-  const felder=()=>[...el('zugaenge2').querySelectorAll('input,select,textarea,details')];
+  const felder=()=>[...el('zugaenge2').querySelectorAll('input,select,textarea,details')].filter(e=>!e.closest?.('#profileditor'));
   const entwurf=felder().map(e=>({value:e.value,checked:e.checked,open:e.open}));
   vorgemerkt.clear();
   zeigen();ansichtZeigen(ansichtLogin);
@@ -217,5 +264,7 @@ globalThis.KCZugaenge=(()=>{
    if(alt.open!==undefined)e.open=alt.open;
   }
  });
- return {laden};
+ // Rückkehr in den Reiter Nutzer: Der gemeinsame Editor zeigt wieder den gewählten Nutzer samt offener Eingaben.
+ document.addEventListener?.('kc-admin-tab',e=>{if(e.detail==='nutzer'&&auswahl&&!editor()?.nutzerWiederherstellen?.(auswahl))editorZeigen()});
+ return {laden,rollen:()=>D?.profile||[]};
 })();

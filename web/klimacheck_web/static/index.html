@@ -2278,6 +2278,8 @@ $('schulhoflernpfad').onclick=async()=>{
 };
 function palmExperteAktiv(){return document.body.classList.contains('erweitert')&&!$('palmexpertebox').hidden&&$('palmexperte').checked}
 function palmExperteAendern(){
+ // Schritt 2: Nur der Admin gibt den Expertenmodus frei; der Nutzer blendet ihn aus oder nach einer Warnung ein.
+ if($('palmexperte').checked&&!confirm(seitentext('ui.palm.expert_warning','Der PALM-Expertenmodus ist experimentell. Einstellungen hier können Läufe verlängern oder fehlschlagen lassen und sind nicht für den Unterricht geprüft. Trotzdem einblenden?'))){$('palmexperte').checked=false;return}
  if(palmExperteAktiv()&&Z)return fallFormularOeffnen(null,false,true);
  $('fallformular')?.dispatchEvent(new Event('kc-palmexperte'));
 }

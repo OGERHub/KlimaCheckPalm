@@ -106,13 +106,14 @@ class ZugangsmodellZwei(unittest.TestCase):
         formular = "/api/fall/formular"
         admin_url = "/api/admin/zugaenge"
 
-        def setzen(login, wert, **felder):
+        def setzen(login, wert, erwartet=200, **felder):
             revision = self.req("GET", admin_url, admin=True)[2]["revision"]
             status, _, antwort = self.req("POST", admin_url, {
                 "aktion": "zugang_aendern", "revision": revision,
                 "daten": {"login": login, "rechte": {"palm_bearbeiten": wert}, **felder},
             }, admin=True)
-            self.assertEqual(status, 200, antwort)
+            self.assertEqual(status, erwartet, antwort)
+            return antwort
 
         def pruefe_anzeige(cookie, erlaubt, *, admin=False):
             for url in ("/api/profil", formular):
@@ -173,8 +174,12 @@ class ZugangsmodellZwei(unittest.TestCase):
         for batchfall in (normal["fall"], fall):
             (self.h.sp.k.jobs / batchfall / "BATCH").write_text("altbatch\n")
 
-        setzen("eigner", True, nutzervorlage="unterricht")
-        pruefe_anzeige(eigner, False)
+        # Schritt 2: Expertenmodus nur in Rollen mit Expertenmodus; die Datei bleibt bei Ablehnung unverändert.
+        vorher = self.path.read_bytes()
+        antwort = setzen("eigner", True, erwartet=400, nutzervorlage="unterricht")
+        self.assertEqual(antwort["message"]["code"], "msg.access.expert_mode_role")
+        self.assertEqual(self.path.read_bytes(), vorher)
+        pruefe_anzeige(eigner, True)
         setzen("eigner", False, nutzervorlage="offen")
         pruefe_anzeige(eigner, False)
         with patch.object(self.h.sp, "rezept_bauen", return_value={}) as bauen, \

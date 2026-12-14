@@ -241,7 +241,10 @@ def pruefe(d):
     for name, p in d["profile"].items():
         if not re.fullmatch(r"[a-z0-9_]{1,32}", name):
             raise Meldung("msg.teaching_profile.profile_id_invalid", "Profilkennung: 1–32 Zeichen a–z, 0–9, _", max_length=32)
-        _objekt(p, ("titel", "darstellung", "unterricht", "rechnung", "rechte"), name)
+        _objekt(p, ("titel", "darstellung", "unterricht", "rechnung", "rechte")
+                + (("expertenmodus",) if isinstance(p, dict) and "expertenmodus" in p else ()), name)
+        if type(p.get("expertenmodus", False)) is not bool:
+            raise Strukturfehler(f"{name}: expertenmodus = true/false")
         if not isinstance(p["titel"], str) or not 1 <= len(p["titel"]) <= 200:
             raise Meldung("msg.teaching_profile.title_length", f"{name}: Titel nötig (bis 200 Zeichen)", profile_id=name, max_length=200)
         a, u, r = p["darstellung"], p["unterricht"], p["rechnung"]
@@ -390,6 +393,30 @@ def startpruefung(argv=None) -> int:
     return 2
 
 
+def titelschluessel(titel: str) -> str:
+    """Vergleichsform eines Rollentitels: getrimmt, Leerraum zusammengefasst, ohne Groß-/Kleinschreibung."""
+    return " ".join(titel.split()).casefold()
+
+
+def titel_pruefen(neu: dict, alt: dict | None = None) -> None:
+    """Doppelte Titel abweisen (Schritt 2, DECISIONS 14.12.2026).
+
+    Bestandsdateien können noch doppelte Titel enthalten; abgewiesen wird eine Gruppe gleicher Titel, sobald eine neue
+    Rolle oder ein geänderter Titel zu ihr gehört. So lässt sich eine Altdatei weiter bearbeiten, ohne dass neue
+    Doppelungen entstehen.
+    """
+    bisher = {k: p["titel"] for k, p in (alt or {}).get("profile", {}).items()}
+    gruppen: dict[str, list[str]] = {}
+    for k, p in neu["profile"].items():
+        gruppen.setdefault(titelschluessel(p["titel"]), []).append(k)
+    for kennungen in gruppen.values():
+        if len(kennungen) > 1 and any(bisher.get(k) != neu["profile"][k]["titel"] for k in kennungen):
+            titel = neu["profile"][kennungen[0]]["titel"].strip()
+            raise Meldung("msg.teaching_profile.title_duplicate",
+                          f"Der Titel „{titel}“ ist schon vergeben ({', '.join(sorted(kennungen))})",
+                          title=titel, profiles=", ".join(sorted(kennungen)))
+
+
 class Profile:
     def __init__(self, datei: Path):
         self.datei = datei
@@ -414,10 +441,17 @@ class Profile:
                           nur_protokoll={"diagnostic_detail": str(e)}) from e
         text = json.dumps(d, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
         with _sperre:
+            jetzt = None
             if erwartet is not None:
                 jetzt = self.lesen()
-                if revision(jetzt) != erwartet:
-                    raise Konfliktmeldung("msg.teaching_profile.changed_reload", "Profile wurden inzwischen geändert; bitte neu laden")
+            elif self.datei.is_file():
+                try:
+                    jetzt = self.lesen()
+                except Meldung:                      # ungültige Altdatei: Ersetzen bleibt möglich
+                    jetzt = None
+            if erwartet is not None and revision(jetzt) != erwartet:
+                raise Konfliktmeldung("msg.teaching_profile.changed_reload", "Profile wurden inzwischen geändert; bitte neu laden")
+            titel_pruefen(d, jetzt)
             self.datei.parent.mkdir(parents=True, exist_ok=True)
             name = None
             try:

@@ -59,10 +59,12 @@ async function zugangsanzeige(){
   replaceChildren(...kinder){this.children=kinder},add(kind){this.children.push(kind)},
   querySelectorAll(selector){const tags=selector.toUpperCase().split(',');return nachfahren(this).filter(e=>tags.includes(e.tagName))}});
  const feld=id=>{if(!werte.has(id))werte.set(id,element());return werte.get(id)};
- feld('zugaenge2').append(...['za_zugaenge','za_neu','za_klon','za_projekte','za_bereiche','za_bereich_neu','za_legacy'].map(feld));
+ feld('zugaenge2').append(...['za_nutzer','za_neu','za_detail','za_projekte','za_bereiche','za_bereich_neu','za_legacy'].map(feld));
+ feld('za_detail').append(feld('za_detailkopf'),feld('nutzer_speichern'));
+ // Regressionstest Schritt 2: Kennung und Titel verschieden; angezeigt wird „Titel (Kennung)“, gespeichert die Kennung.
  const daten={modell:2,revision:'test',bereiche:{haupt:{name:'Allgemein',obergruppe:null}},
-  zugaenge:[{login:'eigner',nutzervorlage:'offen',abweichungen:{},bereich:'haupt',nur_zugewiesen:true,startprojekt:'hof'}],
-  profile:[{id:'offen',name:'offen'}],
+  zugaenge:[{login:'eigner',nutzervorlage:'offen',abweichungen:{profil:{darstellung:{modus:'ausfuehrlich'}}},bereich:'haupt',nur_zugewiesen:true,startprojekt:'hof'}],
+  profile:[{id:'offen',titel:'KAM-Liebig',expertenmodus:true,nutzer:1,abweichend:1},{id:'sus',titel:'Schülerinnen und Schüler',expertenmodus:false,nutzer:0,abweichend:0}],
   projekte:{hof:{eigentuemer:'eigner',bereich:'haupt',szenariofreigaben:{eigner:{sichtbar:['west'],bearbeitbar:['west']}}}},
   katalog:[{id:'hof',name:'Hof',szenarien:['ist','west']},{id:'park',name:'Park',szenarien:['ist']}],
   startauswahl:{eigner:['hof','park']},
@@ -75,24 +77,36 @@ async function zugangsanzeige(){
    if(options.method==='POST'&&verwaltungsfehler)return {ok:false,json:async()=>verwaltungsfehler};
    if(options.method==='POST'){
     const a=JSON.parse(options.body);
-    if(a.aktion==='zugang_aendern'){const {rechte,...rest}=a.daten;Object.assign(daten.zugaenge[0],rest);
+    if(a.aktion==='zugang_aendern'){const {rechte,profil,...rest}=a.daten;Object.assign(daten.zugaenge[0],rest);
      if(rechte)daten.zugaenge[0].abweichungen={rechte:Object.fromEntries(Object.entries(rechte).filter(([,v])=>v))};}  // wie der Server: nur Abweichungen
    }
    return {ok:true,json:async()=>url.endsWith('/session')?{}:daten}
   }};
  vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(__dirname,'../klimacheck_web/static/zugaenge.js'),'utf8'),ctx);
  assert.equal(await ctx.KCZugaenge.laden(),true);
- const [konto]=feld('za_zugaenge').children;
- const [modus,start]=konto.children[1].children[0].children;
- const [experte]=konto.children[6].children;
- const [,eigentumshinweis]=konto.children[7].children;
- assert.equal(experte.checked,false);
+ const [zeile]=feld('za_nutzer').children;
+ assert.equal(zeile.children[2].textContent,'KAM-Liebig (offen)');
+ assert.equal(zeile.children[3].textContent,'1');                 // Zahl der Abweichungen
+ assert.equal(feld('za_detail').hidden,true);
+ zeile.children[0].children[0].onclick();                         // Nutzer wählen
+ assert.equal(feld('za_detail').hidden,false);
+ const kopf=()=>feld('za_detailkopf').children;
+ const [rolle,alias,bereich]=kopf()[1].children.map(l=>l.children[1]);
+ assert.deepEqual(rolle.children.map(o=>[o.value,o.text]),[['offen','KAM-Liebig (offen)'],['sus','Schülerinnen und Schüler (sus)']]);
+ assert.equal(rolle.value,'offen');assert.equal(alias.value,'eigner');assert.equal(bereich.value,'haupt');
+ const [zugriff,eigentumshinweis]=kopf()[2].children;
+ const [modus,start]=zugriff.children;
+ const [,,expertLabel]=kopf()[3].children;const experte=expertLabel.children[0];
+ assert.equal(experte.checked,false);assert.equal(experte.disabled,false);
  assert.equal(experte['aria-label'],'PALM expert mode for eigner');
  assert.equal(modus['aria-label'],'Access mode');
  assert.equal(modus.value,'zugewiesen');
  assert.deepEqual(start.children.map(o=>o.value),['','hof']);
  assert.equal(eigentumshinweis.hidden,false);
  assert.equal(eigentumshinweis.textContent,'Creating scenarios in an owned project requires standard access.');
+ // Expertenmodus nur in Rollen mit Expertenmodus
+ rolle.value='sus';rolle.onchange();assert.equal(experte.disabled,true);assert.equal(experte.checked,false);
+ rolle.value='offen';rolle.onchange();assert.equal(experte.disabled,false);
 
  const [projekt,panel]=feld('za_projekte').children;
  projekt.children.at(-1).children[1].onclick();
@@ -107,22 +121,24 @@ async function zugangsanzeige(){
  assert.equal(start.value,'hof');
  assert.equal(eigentumshinweis.hidden,true);
  experte.checked=true;
- await konto.children.at(-1).children[0].onclick();
+ await feld('nutzer_speichern').onclick();
  const aenderung=JSON.parse(aufrufe.at(-1).options.body);
  assert.equal(aenderung.aktion,'zugang_aendern');
+ assert.equal(aenderung.daten.nutzervorlage,'offen');
  assert.equal(aenderung.daten.nur_zugewiesen,false);
  assert.equal(aenderung.daten.startprojekt,'hof');
+ assert.equal('alias' in aenderung.daten,false);                  // unverändert: nicht gesendet
  assert.deepEqual(aenderung.daten.rechte,{palm_bearbeiten:true});
- assert.equal(feld('za_zugaenge').children[0].children[6].children[0].checked,true);
+ assert.equal(feld('za_nutzer').children[0].children[5].textContent,'✓');
+ assert.equal(feld('za_detail').hidden,false);                    // Auswahl bleibt nach dem Speichern
  const [,neuGezeichnet]=feld('za_projekte').children;
  assert.match(neuGezeichnet.children[0].children[0].children[1].children[0].textContent,/owner role applies/);
- assert.match(html,/<details class="za-zugriffshilfe">/);
- console.log('Zugangsverwaltung: Zugriffsmodus, Eigentumshinweis, Startprojekt und Speichern geprüft.');
+ assert.doesNotMatch(html,/za-zugriffshilfe|id="za_klon"|id="za_zugaenge"|id="neuekennung"|id="profilvorlage"|id="kopieren"/);
+ console.log('Nutzerverwaltung: Titel (Kennung), Auswahl, Expertenmodus je Rolle, Zugriffsmodus, Startprojekt und Speichern geprüft.');
 
- const [login,profil,bereich,observer,guest,passwort,wiederholung,create]=feld('za_neu').children;
+ const [login,profil,,observer,guest,passwort,wiederholung,create]=feld('za_neu').children;
  assert.equal(login.placeholder,'new username, e.g. mmuster');
- assert.equal(profil.children[0].text,'Open');assert.equal(profil.value,'offen');
- assert.equal(bereich.children[0].text,'General');assert.equal(bereich.value,'haupt');
+ assert.equal(profil.children[0].text,'KAM-Liebig (offen)');assert.equal(profil.value,'offen');
  assert.equal(observer.children[0]['aria-label'],'Observer');assert.equal(guest.children[1],' Guest (read-only)');assert.equal(create.textContent,'Create account');
  assert.equal(passwort.type,'password');assert.equal(wiederholung.type,'password');
  assert.equal(wiederholung['aria-label'],'Repeat password');
@@ -146,8 +162,8 @@ async function zugangsanzeige(){
  await create.onclick();
  assert.equal(JSON.parse(aufrufe.at(-1).options.body).daten.passwort,'Eigenes§7');
 
- const [kontoNeu]=feld('za_zugaenge').children;
- const [,wechsel]=kontoNeu.children.at(-1).children;
+ const kontoaktionen=()=>kopf()[4].children;
+ const [,wechsel]=kontoaktionen();
  const [,neu,bestaetigung,setzen]=wechsel.children;
  const vorWechsel=aufrufe.length;
  neu.value='Anderes#9';bestaetigung.value='Anderes#8';
@@ -160,7 +176,6 @@ async function zugangsanzeige(){
  assert.deepEqual(reset.daten,{login:'eigner',passwort:'Anderes#9'});
  assert.equal(feld('za_passwort').hidden,true);
 
- const kontoaktionen=()=>feld('za_zugaenge').children[0].children.at(-1).children;
  const freigabefelder=()=>feld('za_projekte').children[1].querySelectorAll('input');
  const [,offen,,entfernen]=kontoaktionen();
  offen.open=true;offen.children[1].value='Eigenes§7';

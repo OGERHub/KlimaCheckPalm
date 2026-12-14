@@ -33,7 +33,8 @@
     "laeufe_loeschen",
     "diagnose",
     "materialien_bearbeiten"
-   ]
+   ],
+   "expertenmodus": true
   },
   "unterricht": {
    "titel": "Schulhof gestalten",
@@ -97,7 +98,7 @@
    ]
   },
   "wissenschaft": {
-   "titel": "Forschung",
+   "titel": "Wissenschaft (ausführliche Darstellung)",
    "darstellung": {
     "modus": "ausfuehrlich",
     "wechsel": true,
@@ -129,7 +130,8 @@
     "laeufe_loeschen",
     "diagnose",
     "materialien_bearbeiten"
-   ]
+   ],
+   "expertenmodus": true
   },
   "bachelor_modellieren_2026": {
    "titel": "Bachelor Modellieren 2026 – vom Hotspot zur Maßnahme",
@@ -293,6 +295,282 @@
     "szenarien_bearbeiten",
     "rechnen"
    ]
+  },
+  "primarstufe": {
+   "titel": "Primarstufe",
+   "darstellung": {
+    "modus": "einfach",
+    "wechsel": false,
+    "ablauf": "entdecken",
+    "kartentitel": "schoolyard"
+   },
+   "unterricht": {
+    "werkzeuge": [
+     "belag",
+     "baum",
+     "baum_entfernen"
+    ],
+    "materialien": [
+     "rasen",
+     "pflaster"
+    ],
+    "baumvorlagen": [
+     {
+      "id": "laubbaum",
+      "name": "Laubbaum",
+      "massnahme": {
+       "typ": "baum",
+       "hoehe": 12,
+       "kronenansatz": 3,
+       "kronenradius": 4,
+       "dichte": "mittel"
+      }
+     }
+    ],
+    "baumparameter_frei": false,
+    "wetter": [
+     "heisser_tag"
+    ],
+    "auswertungen": [
+     "utci",
+     "mrt",
+     "schatten"
+    ],
+    "projekte": null
+   },
+   "rechnung": {
+    "profil": "oberflaeche_standard",
+    "werte": {},
+    "veraenderbar": []
+   },
+   "rechte": [
+    "szenarien_bearbeiten",
+    "rechnen"
+   ]
+  },
+  "beteiligung": {
+   "titel": "Beteiligung",
+   "darstellung": {
+    "modus": "einfach",
+    "wechsel": false,
+    "ablauf": "wahl",
+    "kartentitel": "study_area"
+   },
+   "unterricht": {
+    "werkzeuge": [
+     "belag",
+     "baum",
+     "baum_entfernen"
+    ],
+    "materialien": [
+     "rasen",
+     "pflaster"
+    ],
+    "baumvorlagen": [
+     {
+      "id": "laubbaum",
+      "name": "Laubbaum",
+      "massnahme": {
+       "typ": "baum",
+       "hoehe": 12,
+       "kronenansatz": 3,
+       "kronenradius": 4,
+       "dichte": "mittel"
+      }
+     }
+    ],
+    "baumparameter_frei": false,
+    "wetter": [
+     "heisser_tag"
+    ],
+    "auswertungen": [
+     "utci",
+     "mrt",
+     "schatten"
+    ],
+    "projekte": null
+   },
+   "rechnung": {
+    "profil": "oberflaeche_standard",
+    "werte": {},
+    "veraenderbar": []
+   },
+   "rechte": [
+    "szenarien_bearbeiten",
+    "exportieren",
+    "rechnen"
+   ]
+  },
+  "sus": {
+   "titel": "Schülerinnen und Schüler",
+   "darstellung": {
+    "modus": "einfach",
+    "wechsel": false,
+    "ablauf": "unterricht",
+    "kartentitel": "schoolyard"
+   },
+   "unterricht": {
+    "werkzeuge": [
+     "belag",
+     "baum",
+     "baum_entfernen",
+     "palm_baum_entfernen",
+     "fassadengruen",
+     "dachgruen",
+     "gebaeude",
+     "abriss",
+     "gebaeude_aendern"
+    ],
+    "materialien": [
+     "rasen",
+     "asphalt",
+     "pflaster",
+     "sand",
+     "kies",
+     "beet",
+     "wasser"
+    ],
+    "baumvorlagen": [
+     {
+      "id": "laubbaum",
+      "name": "Laubbaum, 12 m",
+      "massnahme": {
+       "typ": "baum",
+       "hoehe": 12,
+       "kronenansatz": 3,
+       "kronenradius": 4,
+       "dichte": "mittel"
+      }
+     }
+    ],
+    "wetter": [
+     "heisser_tag"
+    ],
+    "auswertungen": [
+     "utci",
+     "pt",
+     "mrt"
+    ],
+    "projekte": null
+   },
+   "rechnung": {
+    "profil": "les_standard",
+    "werte": {},
+    "veraenderbar": []
+   },
+   "rechte": [
+    "szenarien_bearbeiten",
+    "exportieren",
+    "rechnen"
+   ]
+  },
+  "lehrkraft": {
+   "titel": "Lehrkraft",
+   "darstellung": {
+    "modus": "einfach",
+    "wechsel": true,
+    "ablauf": "wahl",
+    "kartentitel": "study_area"
+   },
+   "unterricht": {
+    "werkzeuge": [
+     "belag",
+     "baum",
+     "baum_entfernen",
+     "palm_baum_entfernen",
+     "fassadengruen",
+     "dachgruen",
+     "gebaeude",
+     "abriss",
+     "gebaeude_aendern"
+    ],
+    "materialien": [
+     "rasen",
+     "asphalt",
+     "pflaster",
+     "sand",
+     "kies",
+     "beet",
+     "wasser"
+    ],
+    "baumvorlagen": [
+     {
+      "id": "laubbaum",
+      "name": "Laubbaum, 12 m",
+      "massnahme": {
+       "typ": "baum",
+       "hoehe": 12,
+       "kronenansatz": 3,
+       "kronenradius": 4,
+       "dichte": "mittel"
+      }
+     }
+    ],
+    "wetter": [
+     "heisser_tag"
+    ],
+    "auswertungen": [
+     "utci",
+     "pt",
+     "mrt"
+    ],
+    "projekte": null
+   },
+   "rechnung": {
+    "profil": "oberflaeche_standard",
+    "werte": {},
+    "veraenderbar": []
+   },
+   "rechte": [
+    "materialien_bearbeiten",
+    "szenarien_bearbeiten",
+    "szenarien_loeschen",
+    "importieren",
+    "exportieren",
+    "rechnen",
+    "batch",
+    "projekte_verwalten",
+    "wetter_bearbeiten",
+    "laeufe_loeschen",
+    "diagnose"
+   ]
+  },
+  "forschung": {
+   "titel": "Forschung",
+   "darstellung": {
+    "modus": "ausfuehrlich",
+    "wechsel": true,
+    "ablauf": "wissenschaft",
+    "kartentitel": "study_area"
+   },
+   "unterricht": {
+    "werkzeuge": null,
+    "materialien": null,
+    "baumvorlagen": null,
+    "wetter": null,
+    "auswertungen": null,
+    "projekte": null
+   },
+   "rechnung": {
+    "profil": "les_standard",
+    "werte": {},
+    "veraenderbar": null
+   },
+   "rechte": [
+    "materialien_bearbeiten",
+    "szenarien_bearbeiten",
+    "szenarien_loeschen",
+    "importieren",
+    "exportieren",
+    "rechnen",
+    "batch",
+    "projekte_verwalten",
+    "wetter_bearbeiten",
+    "plaene_hochladen",
+    "laeufe_loeschen",
+    "diagnose"
+   ],
+   "expertenmodus": true
   }
  }
 }

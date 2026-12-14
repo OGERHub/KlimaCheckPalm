@@ -451,7 +451,7 @@ async def zugang_pruefen(request: Request, call_next):
     p = None
     zuordnung = None
     try:
-        if not admin and pfad not in offen and pfad not in ("/anmelden", "/api/anmelden", "/benutzer.js", "/pipeline.js", "/neuigkeiten.js", "/fallformular.js", "/lernpfade.js", "/sprache.js", "/zugaenge.js"):
+        if not admin and pfad not in offen and pfad not in ("/anmelden", "/api/anmelden", "/benutzer.js", "/pipeline.js", "/neuigkeiten.js", "/fallformular.js", "/lernpfade.js", "/sprache.js", "/zugaenge.js", "/zugangseditor.js"):
             try:
                 zuordnung = nutzerprofil(request)
                 p = zuordnung["profil"]
@@ -797,6 +797,11 @@ def zugaenge_script():
     return FileResponse(STATIC / "zugaenge.js", media_type="text/javascript")
 
 
+@app.get("/zugangseditor.js")
+def zugangseditor_script():
+    return FileResponse(STATIC / "zugangseditor.js", media_type="text/javascript")
+
+
 @app.get("/kartenfenster.js")
 def kartenfenster_script():
     return FileResponse(STATIC / "kartenfenster.js", media_type="text/javascript")
@@ -930,7 +935,12 @@ def admin_zugaenge():
         legacy = d["legacy"]["projekt"]
         laeufe = sorted(f["fall"] for f in sp.faelle(legacy)) if any(e["id"] == legacy for e in katalog) else []
         return {"modell": za.VERSION, "revision": profile.revision(d), **za.uebersicht(d),
-                "profile": [{"id": k, "name": v.get("name", k)} for k, v in konfig["profile"].items()],
+                # Rollen mit Titel; die Oberfläche zeigt „Titel (Kennung)“, gespeichert wird die Kennung (Schritt 2).
+                "profile": [{"id": k, "titel": v["titel"], "expertenmodus": v.get("expertenmodus", False),
+                             "nutzer": sum(z["nutzervorlage"] == k for z in d["zugaenge"].values()),
+                             "abweichend": sum(z["nutzervorlage"] == k and bool(z["abweichungen"])
+                                               for z in d["zugaenge"].values())}
+                            for k, v in konfig["profile"].items()],
                 "katalog": katalog, "startauswahl": startauswahl,
                 "legacy_szenarien": next((e["szenarien"] for e in katalog if e["id"] == legacy), []),
                 "legacy_laeufe": laeufe}
@@ -957,13 +967,35 @@ def admin_zugaenge_aendern(q: ZugangAktion):
                                   scenarios=", ".join(unbekannt))
         if q.aktion == "zugang_aendern" and q.daten.get("startprojekt") is not None:
             sp._sid(za.projektkennung(q.daten["startprojekt"]))
-        aus = benutzer_speicher().verwalten(q.aktion, q.daten, profil_speicher().lesen()["profile"], q.revision)
+        konfig = profil_speicher().lesen()
+        if q.aktion == "zugang_aendern" and "lernpfad" in (q.daten.get("profil") or {}).get("darstellung", {}):
+            _lernpfad_abweichung_pruefen(konfig, q.daten)
+        aus = benutzer_speicher().verwalten(q.aktion, q.daten, konfig["profile"], q.revision,
+                                            lernpfade=konfig.get("lernpfade", {}))
         sp.protokolliere("zugaenge_geaendert", art=q.aktion, **aus.get("palm_freigabe", {}))
         antwort = admin_zugaenge()
         if aus.get("startpasswort"):
             antwort["startpasswort"] = aus["startpasswort"]       # nur in dieser Antwort, nie gespeichert
         return antwort
     return _fehler(aendern)
+
+
+def _lernpfad_abweichung_pruefen(konfig, daten):
+    """Lernpfad als Abweichung am Zugang: dieselben Prüfungen wie beim Speichern einer Rolle."""
+    lernkurs = daten["profil"]["darstellung"]["lernpfad"]
+    if lernkurs == za.ENTFERNEN or not isinstance(lernkurs, dict):
+        return
+    z = benutzer_speicher().lesen()["zugaenge"].get(daten.get("login"))
+    rolle = konfig["profile"].get(daten.get("nutzervorlage") or (z or {}).get("nutzervorlage"))
+    if rolle is not None and lernkurs == rolle["darstellung"].get("lernpfad"):
+        return
+    if (z or {}).get("abweichungen", {}).get("profil", {}).get("darstellung", {}).get("lernpfad") == lernkurs:
+        return                                                     # unveränderte Abweichung
+    projekt = lernkurs.get("projekt")
+    sp._sid(projekt)
+    fehler = _lernpaar_fehler(projekt, lernkurs.get("basis"), lernkurs.get("massnahme"))
+    if fehler:
+        raise ValueError(f"Learning path: {fehler}")
 
 
 class AnsichtAls(BaseModel):
@@ -1308,6 +1340,11 @@ def admin_profile_speichern(q: ProfilSpeichern):
             raise Meldung("msg.teaching_profile.save_request_invalid", "Gesendetes Unterrichtsprofil ist ungültig",
                           nur_protokoll={"diagnostic_detail": str(e)}) from e
         alt = speicher.lesen()["profile"]
+        entfernt = set(alt) - set(neu["profile"])
+        benutzt = {z["nutzervorlage"] for z in benutzer_speicher().lesen()["zugaenge"].values()} if entfernt else set()
+        if weg := sorted(benutzt & entfernt):
+            # Eine Rolle wird nur ohne Nutzer entfernt (Schritt 2).
+            raise Meldung("msg.teaching_profile.role_in_use", "Die Rolle hat noch Nutzer", profiles=", ".join(weg))
         for id, p in neu["profile"].items():
             lernkurs = p["darstellung"].get("lernpfad")
             if not lernkurs or lernkurs == alt.get(id, {}).get("darstellung", {}).get("lernpfad"):

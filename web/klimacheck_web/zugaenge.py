@@ -125,22 +125,82 @@ def zugang_neu(login: str, passwort: str, nutzervorlage: str, *, bereich: str = 
 # „Nutzervorlage“ ist ein Profil der Profildatei, auf das ein Zugang verweist; nicht die Projektrolle „vorlage“
 # (rolle) und nicht die Lernwegvorlagen. In Schritt 1 nehmen die Abweichungen nur Rechte auf.
 
+# Felder, in denen ein Zugang von seiner Rolle abweichen kann (Schritt 2, DECISIONS 14.12.2026). Projekte fehlen:
+# Die sichtbaren Projekte setzt die Zuordnung. Ein Wert ersetzt das Rollenfeld ganz; ENTFERNEN nimmt ein optionales
+# Feld der Rolle (z. B. einen Lernpfad) für diesen Zugang heraus.
+PROFILFELDER = {"darstellung": ("modus", "wechsel", "ablauf", "assistent", "kartentitel", "lernpfad"),
+                "unterricht": ("werkzeuge", "materialien", "baumvorlagen", "wetter", "auswertungen",
+                               "baumparameter_frei"),
+                "rechnung": ("profil", "werte", "veraenderbar")}
+ENTFERNEN = {"$entfernen": True}
+OPTIONAL = {("darstellung", k) for k in ("ablauf", "assistent", "kartentitel", "lernpfad")} | {
+    ("unterricht", "baumparameter_frei")}
+
+
 def abweichungen_pruefen(abw) -> None:
-    if not isinstance(abw, dict) or set(abw) - {"rechte"}:
-        raise ValueError("deviations: only 'rechte' allowed")
+    if not isinstance(abw, dict) or set(abw) - {"rechte", "profil"}:
+        raise ValueError("deviations: only 'rechte' and 'profil' allowed")
     rechte = abw.get("rechte", {})
     if (not isinstance(rechte, dict) or not rechte and "rechte" in abw
             or any(k not in profile_modul.RECHTE or type(v) is not bool for k, v in rechte.items())):
         raise ValueError("deviations: 'rechte' maps known permissions to true/false")
+    profil = abw.get("profil", {})
+    if not isinstance(profil, dict) or not profil and "profil" in abw or set(profil) - set(PROFILFELDER):
+        raise ValueError("deviations: 'profil' maps display/teaching/calculation sections")
+    for bereich, felder in profil.items():
+        if (not isinstance(felder, dict) or not felder or set(felder) - set(PROFILFELDER[bereich])
+                or any(v == ENTFERNEN and (bereich, k) not in OPTIONAL for k, v in felder.items())):
+            raise ValueError(f"deviations: invalid fields in profil.{bereich}")
+
+
+def profil_abweichungen(abweichungen: dict) -> int:
+    """Zahl der abweichenden Felder eines Zugangs (Rechte einzeln gezählt)."""
+    return len(abweichungen.get("rechte", {})) + sum(len(f) for f in abweichungen.get("profil", {}).values())
 
 
 def wirksames_profil(nutzervorlage: dict, abweichungen: dict) -> dict:
     """Profil der Nutzervorlage mit den Abweichungen des Zugangs; Rechte in der Reihenfolge von profile.RECHTE."""
     p = copy.deepcopy(nutzervorlage)
+    for bereich, felder in abweichungen.get("profil", {}).items():
+        for k, v in felder.items():
+            if v == ENTFERNEN:
+                p[bereich].pop(k, None)
+            else:
+                p[bereich][k] = copy.deepcopy(v)
     abw = abweichungen.get("rechte", {})
     if abw:
         p["rechte"] = [r for r in profile_modul.RECHTE if abw.get(r, r in nutzervorlage["rechte"])]
     return p
+
+
+def profil_abweichen(z: dict, nutzervorlage: dict, profil, lernpfade: dict | None = None) -> dict:
+    """Feldabweichungen des Zugangs ganz ersetzen; Einträge gleich der Rolle entfallen.
+
+    ``profil`` hat die Form {bereich: {feld: wert}}; ein fehlendes Feld bedeutet „wie die Rolle“ (Zurücknahme). Das
+    wirksame Profil muss das Profilschema erfüllen. Rückgabe: die gespeicherten Feldabweichungen.
+    """
+    try:
+        abweichungen_pruefen({"profil": profil} if profil else {})
+    except ValueError as e:
+        raise Meldung("msg.access.deviation_invalid", "Abweichung vom Rollenwert ist ungültig",
+                      nur_protokoll={"diagnostic_detail": str(e)}) from e
+    neu = {}
+    for bereich, felder in profil.items():
+        for k, v in felder.items():
+            hat = k in nutzervorlage[bereich]
+            if (v == ENTFERNEN and not hat) or (v != ENTFERNEN and hat and nutzervorlage[bereich][k] == v):
+                continue
+            neu.setdefault(bereich, {})[k] = copy.deepcopy(v)
+    rest = {k: v for k, v in z["abweichungen"].items() if k != "profil"}
+    probe = wirksames_profil(nutzervorlage, {**rest, "profil": neu} if neu else rest)
+    probe["rechte"] = [r for r in probe["rechte"] if r not in profile_modul.NUR_AM_ZUGANG]
+    try:
+        profile_modul.pruefe({"version": 1, "profile": {"zugang": probe}, "lernpfade": lernpfade or {}})
+    except profile_modul.Strukturfehler as e:
+        raise Meldung("msg.access.deviation_invalid", "Abweichung vom Rollenwert ist ungültig",
+                      nur_protokoll={"diagnostic_detail": str(e)}) from e
+    z["abweichungen"] = {**rest, "profil": neu} if neu else rest
+    return neu
 
 
 def rechte_abweichen(z: dict, nutzervorlage: dict, rechte: dict) -> dict:
@@ -151,7 +211,8 @@ def rechte_abweichen(z: dict, nutzervorlage: dict, rechte: dict) -> dict:
     vorher = set(wirksames_profil(nutzervorlage, z["abweichungen"])["rechte"])
     abw = {**z["abweichungen"].get("rechte", {}), **rechte}
     abw = {k: v for k, v in abw.items() if v != (k in nutzervorlage["rechte"])}
-    z["abweichungen"] = {"rechte": abw} if abw else {}
+    rest = {k: v for k, v in z["abweichungen"].items() if k != "rechte"}
+    z["abweichungen"] = {**rest, "rechte": abw} if abw else rest
     nachher = set(wirksames_profil(nutzervorlage, z["abweichungen"])["rechte"])
     return {r: r in nachher for r in vorher ^ nachher}
 
@@ -375,7 +436,8 @@ def klonen(d: dict, quelle: str, login: str) -> tuple[dict, str]:
     pw = startpasswort()
     z = zugang_neu(login, pw, q["nutzervorlage"], bereich=q["bereich"], beobachter=q.get("beobachter", False))
     rechte = {k: v for k, v in q["abweichungen"].get("rechte", {}).items() if k not in profile_modul.NUR_AM_ZUGANG}
-    z["abweichungen"] = {"rechte": rechte} if rechte else {}
+    z["abweichungen"] = ({"rechte": rechte} if rechte else {}) | (
+        {"profil": copy.deepcopy(q["abweichungen"]["profil"])} if q["abweichungen"].get("profil") else {})
     if q.get("gast"):
         z["gast"] = True
     d["zugaenge"][login] = z
@@ -521,7 +583,8 @@ AKTIONEN = ("zugang_anlegen", "zugang_klonen", "zugang_aendern", "passwort_neu",
             "projekt_setzen", "projekt_szenarien_setzen", "bereich_setzen", "bereich_entfernen", "legacy_setzen")
 
 
-def verwalten(d: dict, aktion: str, q: dict, profile: dict, *, eigene_rechte: set[str] | None = None) -> dict:
+def verwalten(d: dict, aktion: str, q: dict, profile: dict, *, eigene_rechte: set[str] | None = None,
+              lernpfade: dict | None = None) -> dict:
     """Eine Admin-Aktion auf einer Kopie ausführen; Rückgabe {"daten": neu, "startpasswort"?: …}.
 
     ``profile``: Nutzervorlagen nach Kennung. ``eigene_rechte``: Rechte des Handelnden; ``None`` ist der Admin. Ein
@@ -575,6 +638,14 @@ def verwalten(d: dict, aktion: str, q: dict, profile: dict, *, eigene_rechte: se
             z["abweichungen"] = probe["abweichungen"]
             if "palm_bearbeiten" in geaendert:
                 aus["palm_freigabe"] = {"zugang_id": z["id"], "palm_bearbeiten": geaendert["palm_bearbeiten"]}   # Protokoll ohne Login
+        if "profil" in q:
+            profil_abweichen(z, profile[profil_ok(z["nutzervorlage"])], q["profil"], lernpfade)
+        if (("nutzervorlage" in q or q.get("rechte", {}).get("palm_bearbeiten") is True)
+                and z["abweichungen"].get("rechte", {}).get("palm_bearbeiten") is True
+                and not profile[z["nutzervorlage"]].get("expertenmodus", False)):
+            # Expertenmodus nur in Rollen, die ihn vorsehen (Forschung); Bestand bleibt bis zur nächsten Änderung.
+            raise Meldung("msg.access.expert_mode_role", "Der Expertenmodus ist in dieser Rolle nicht wählbar",
+                          role=z["nutzervorlage"])
         if "bereich" in q:
             z["bereich"] = q["bereich"]
         for feld in ("beobachter", "aktiv", "nur_zugewiesen", "gast"):

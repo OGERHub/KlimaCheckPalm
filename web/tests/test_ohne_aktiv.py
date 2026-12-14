@@ -337,6 +337,7 @@ class AdminOhneProfil(unittest.TestCase):
         self.assertNotIn("aktiv", d["konfiguration"])
         k = d["konfiguration"]
         k["profile"]["klasse_10"] = copy.deepcopy(k["profile"]["unterricht"])
+        k["profile"]["klasse_10"]["titel"] = "Klasse 10"            # doppelte Titel weist der Server ab
         code, _, neu = self.api("POST", "/api/admin/profile", {"konfiguration": k, "revision": d["revision"]}, admin=True)
         self.assertEqual(code, 200, neu)
         self.assertNotIn("aktiv", json.loads(self.pfad.read_text()))

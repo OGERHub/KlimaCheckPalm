@@ -42,6 +42,7 @@ ABSCHNITTSANKER = {
     "Installation und Pfade": "installation", "Installation and paths": "installation",
     "Pipelineübersicht im Adminbereich": "pipeline", "Simulation pipeline in the admin area": "pipeline",
     "Zugang anlegen und Projekte zuweisen": "rezept-zugaenge", "Create an account and grant project access": "rezept-zugaenge",
+    "Rolle bearbeiten und einzelne Nutzer abweichen lassen": "rezept-rollen", "Edit a role and let individual users deviate": "rezept-rollen",
     "Lernpfad anlegen und einem Kurs zuweisen": "rezept-lernpfade", "Create a learning path and assign it to a course": "rezept-lernpfade",
     "Fall finden und Fortschritt lesen": "rezept-fortschritt", "Find a case and read its progress": "rezept-fortschritt",
     "Fall einstellen, bauen und steuern": "rezept-fallsteuerung", "Prepare, build and control a case": "rezept-fallsteuerung",
