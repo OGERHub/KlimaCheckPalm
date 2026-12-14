@@ -1,7 +1,7 @@
 # KlimaCheck
 
-Version 0.1.0 ist veröffentlicht (DOI `10.5281/zenodo.24750415`, `OGERHub/KlimaCheckPalm`);
-hier entsteht die laufende Entwicklung **0.2.0**. Dieses Repository bleibt die
+Version **0.2.0** (14.12.2026, [Release-Notiz](docs/release-0.2.0.md)); alle Versionen unter der Konzept-DOI
+`10.5281/zenodo.24750414`, Version 0.1.0 unter `10.5281/zenodo.24750415` (`OGERHub/KlimaCheckPalm`). Dieses Repository bleibt die
 führende Entwicklung mit ihrer bisherigen Git-Historie; `klimacheck-public` ist
 die Veröffentlichungskopie. Aktueller Stand und offene Arbeiten: [STATE.md](STATE.md).
 Beide Methodenberichte liegen unter [docs/methodenbericht/](docs/methodenbericht/README.md).

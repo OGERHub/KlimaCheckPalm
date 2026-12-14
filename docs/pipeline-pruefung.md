@@ -37,7 +37,7 @@ Der laufende `kc_liebig_ist_3` nutzt `heiss37_still`, 12–15 Uhr. Der vorbereit
 Im Adminbereich stehen offene Fälle, Archivfilter, Status, Projekt, Batch, Gitter, Wetter, Zeitraum, Maßnahmentypen, Zweck und Empfehlung. Die Aufnahme umgeht bewusst die bestehenden Statusfunktionen, die Abschlussmarken oder Protokolle schreiben können. Fehlende und fehlerhafte Metadaten werden sichtbar ausgewiesen.
 
 ```bash
-.venv/bin/python -B scripts/pipeline_ansehen.py --jobs /home/creu/dev/_palm_runs/JOBS --batches /datadisk/klimacheck_daten/batches --palm-arbeit /home/creu/dev/_palm_runs
+.venv/bin/python -B scripts/pipeline_ansehen.py --jobs ~/dev/_palm_runs/JOBS --batches /datadisk/klimacheck_daten/batches --palm-arbeit ~/dev/_palm_runs
 ```
 
 Die Übersicht selbst startet oder stoppt nichts. Alte Batchprozesse und ihre Sperren werden nicht nachträglich verändert. Die reine Bestandsaufnahme führte keinen Neustart aus. Danach wurde die Adminübersicht aktiviert: ausschließlich Webserver-PID 2571419 geordnet beendet und als PID 2583571 mit derselben Konfiguration neu gestartet. Die authentifizierte Admin-Pipelineabfrage lieferte HTTP 200 und dieselben neun offenen Fälle. Die acht PALM-PIDs einschließlich ihrer Startzeiten waren davor und danach identisch. Aktivierungsnachweis: 2026-11-18T16:35:22+00:00.

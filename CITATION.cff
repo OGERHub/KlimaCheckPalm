@@ -2,10 +2,21 @@ cff-version: 1.2.0
 message: "If you use this software, please cite KlimaCheck."
 title: "KlimaCheck – Mikroklima verstehen, Räume klimaangepasst gestalten"
 type: software
-version: "0.1.0"
-doi: 10.5281/zenodo.24750415
+version: "0.2.0"
+date-released: "2026-12-14"
+# Konzept-DOI (alle Versionen); die Versions-DOI von 0.2.0 wird nach der Reservierung auf Zenodo eingetragen.
+doi: 10.5281/zenodo.24750414
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24750414
+    description: "Concept DOI (all versions)"
+  - type: doi
+    value: 10.5281/zenodo.24750415
+    description: "Version 0.1.0"
 repository-code: "https://github.com/OGERHub/KlimaCheckPalm"
-license: AGPL-3.0-or-later
+license:
+  - AGPL-3.0-or-later
+  - CC-BY-4.0
 authors:
   - family-names: Ammoneit
     given-names: Rieke
@@ -15,3 +26,11 @@ authors:
     given-names: Christoph
     affiliation: "Fachbereich Geographie, Philipps-Universität Marburg"
     orcid: "https://orcid.org/0000-0002-7476-3663"
+references:
+  - type: software
+    title: "PALM model system"
+    version: "25.10.1"
+    authors:
+      - name: "PALM group, Institute of Meteorology and Climatology, Leibniz Universität Hannover"
+    repository-code: "https://gitlab.palm-model.org/releases/palm_model_system"
+    url: "https://palm.muk.uni-hannover.de"

@@ -1,5 +1,21 @@
 # STATE – Stand der Umsetzung
 
+## Stand 14.12.2026 (Übergabe, Funktionsstopp für Release 0.2.0)
+
+**Erledigt:** Betriebsumstellung 8008 auf den Nachfolger von `c714e8a`; Watchdogs neu; Liebig-Neuaufbau;
+Nutzerverwaltung Rollen (Schritt 2) und Mitgliedschaft (3a/3b) in 0.2 (Instanz 8011, Zugangskopie im Modell 3,
+Browser-Abnahme 3b bestanden).
+
+**Offen:**
+- Betrieb 8008 hat noch die Zugangsdatei im Modell 2 und die alte Profildatei. Vor jedem Merge nach `main` braucht
+  er ein Wartungsfenster mit Rollen-Zusammenlegung (`scripts/rollen_zusammenlegen.py`) und
+  Mitgliedschaftsumstellung (`scripts/mitgliedschaft_umstellen.py`); das Runbook ist noch zu schreiben. Ohne
+  Umstellung bricht der Start mit diesem Stand ab (Zugangsmodell 3).
+- Nutzerverwaltung Schritte 4–6 im neuen Jahr ([Auftrag](docs/auftrag-nutzerverwaltung.md)).
+- Cloudflare Access für `/admin`.
+- Drop-in `60-klimacheck-main.conf` entfernen.
+- Release 0.2.0: Ablauf unten (Abschnitt „Release 0.2.0 auf Zenodo“); Funktionsstopp bis zur Veröffentlichung.
+
 ## Nutzerverwaltung Schritt 3b: Zugangsmodell 3 in Server und Oberfläche (14.12.2026, Arbeitsstand)
 
 Nicht committet, nicht angewendet. Server, Verwaltung und Oberfläche lesen nur noch Modell 3 (`zugaenge.py`);
@@ -16,7 +32,7 @@ Wartungsfenster.
 Nur gelesen, nichts angewendet, nicht committet: Zugangsmodell 3 in `web/klimacheck_web/mitgliedschaft.py` (Format,
 Umstellung, Sicht vorher/nachher), `scripts/mitgliedschaft_umstellen.py` (Trockenlauf mit Änderungsliste und
 Freigabe; Anwenden erst ab 3b), `web/tests/test_mitgliedschaft.py`. 0.2: 12 Zugänge, 11 mit gleicher Sicht,
-rammonei sieht durch die Projektleitung von `humf` mehr. Offen: Freigabe der Änderungsliste, Entscheidung über die
+ein Zugang sieht durch die neue Projektleitung von `humf` mehr. Offen: Freigabe der Änderungsliste, Entscheidung über die
 vier Projekteinträge ohne Katalogprojekt, Schritt 3b ([Plan](docs/auftrag-nutzerverwaltung.md#schritt-3-entscheidungen-und-plan-3b-projektleiter-14122026)).
 
 ## Nutzerverwaltung Schritt 2: Rollen und Nutzer (14.12.2026, Arbeitsstand)
@@ -1013,7 +1029,7 @@ und `kc_legacy_hof_ist_strahlung`; 15 Altläufe archiviert). Trockenlauf vom 21.
    Erwartet: Projekte und Läufe je Zugang wie im privaten Plan; Verschieben `kurs2026_1` nach `liebig_kurs2026`.
 5. Umstellen: derselbe Aufruf mit `--schreiben`. **Startpasswort des Gruppenklons notieren**
    (erscheint nur einmal). Die übrigen Zugänge melden sich mit Login und ihrem bisherigen Token als Passwort an.
-6. In `~/.config/klimacheck/umgebung.sh` `KC_REPO='/home/creu/dev/klimacheck-1.0'` setzen (Installations- und
+6. In `~/.config/klimacheck/umgebung.sh` `KC_REPO="$HOME/dev/klimacheck-1.0"` setzen (Installations- und
    Prüfskripte); `KC_VENV` bleibt.
 7. Schlüssel umstellen: `$KC_PYTHON scripts/geheimnisse.py adminpasswort --schreiben` (neues Adminpasswort als
    Hash, eigener Sitzungsschlüssel; [Schutz hinter dem Tunnel](docs/web/de/netzbetrieb.md#schutz-hinter-dem-tunnel-21112026)).
@@ -1190,7 +1206,7 @@ Ideen für den Ergebnisexplorer aus CityTherm: [bewertung-citytherm.md](docs/bew
 
 **Studien und Burntest F:** Konzept, Läufe und Aufrufe in [Studien](docs/studien.md) (Steinmühle Jugend forscht,
 Liebigstraße Plan gegen Realität, Methodenfall für den Softwareartikel). Zielzeitschrift ist SoftwareX (Festlegung 05.12.2026, [DECISIONS](DECISIONS.md));
-die [Publikationsstrategie](docs/publikation.md) mit JORS-Metapaper ist darin überholt; der Demonstrationsfall rechnet seit 14.11.2026
+die Publikationsstrategie (internes Archiv) mit JORS-Metapaper ist darin überholt; der Demonstrationsfall rechnet seit 14.11.2026
 auf `opendata_steinmuehle` (Szenarien `dc_*` angelegt, Läufe offen).
 
 Nach [ADR 0005](docs/adr/0005-version-1-0-einfrieren-1-1-sprachtrennung.md) kommen neue Funktionen (Punkte 1–5 und die
@@ -1322,7 +1338,7 @@ Simulation oder aus dem Profileditor öffnen. Isolierte Browserprüfung bestäti
 Nichtmodalität, Eingabeerhalt, unveränderte Profilkonfiguration und fehlende
 Änderungsaktionen in der Vorschau. Keine aktive Zuordnung oder laufende
 Simulation verändert. Die lokale Kursseite wurde im freigegebenen Checkout
-`/home/creu/edu/gisma-courses/geo-mar-mod-2026` ergänzt; zwölf HTML-Seiten gebaut,
+`~/edu/gisma-courses/geo-mar-mod-2026` ergänzt; zwölf HTML-Seiten gebaut,
 neun Seiten durch Themenblöcke/Untertabs gegliedert. Pandoc-Vergleich bestätigt
 unveränderte bestehende Texte und Codebeispiele; vorhandene lokale Kursarbeit
 beibehalten. Alle lokalen Links und Anker der zwölf HTML-Seiten geprüft;

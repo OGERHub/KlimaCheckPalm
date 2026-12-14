@@ -4,7 +4,7 @@ Stand 15.11.2026 (Studie A neu gefasst), Version 0.9.23. Konzept für drei Studi
 wird, mit den Aufrufen. Die Variantennamen sind Vorschläge; die Szenarien legt der Projektleiter in der
 Weboberfläche an (Standort wählen, Reiter „Szenario“, „Anlegen“) und trägt die Namen dann in `varianten` der
 jeweiligen `projekt.json` ein. Ausnahme: Die Szenarien des Demonstrationsfalls (Studie C) legt ein Skript an.
-Publikationsweg: [Publikationsstrategie](publikation.md). Grundlagen: [Ablage](ablage.md), [Anleitung](web/de/anleitung.md),
+Publikationsweg: Publikationsstrategie (internes Archiv). Grundlagen: [Ablage](ablage.md), [Anleitung](web/de/anleitung.md),
 [Burntest](palm/burntest.md), Publikationsstrategie in `docs/protokoll-publikationspotenzial-lehrerfortbildung.md`
 und `docs/recherche-anwendungsluecke-mikroklimasimulation.md` (beide Arbeitsstand 14.11.2026, nicht versioniert).
 
@@ -48,7 +48,7 @@ Puffer 2, 8 Prozesse) für 9–18 Uhr: ein bis zwei Tage je Lauf; die genaue Rat
 
 Neu gefasst 15.11.2026 nach Diskussion mit dem Projektleiter; die Fassung vom 14.11. (Hotspots und
 Maßnahmen-Screening) steht im git-Verlauf. Gemeinsame Werkzeuge:
-[Auswertung](auswertung-konzept.md). Stoßrichtung anders als das [Paper](paper/auswertung.md): hier ist die
+[Auswertung](auswertung-konzept.md). Stoßrichtung anders als das Paper (internes Archiv): hier ist die
 Frage selbst das Ergebnis.
 
 **Frage (Jugend-forscht-Projekt):** Unter welchen Bedingungen reicht ein schnelles Modell (Strahlung und Oberfläche) für eine
@@ -122,13 +122,13 @@ KlimaCheck seine eigenen Schritte richtig ausführt: Eingaben richtig übersetze
 einfache und erweiterte Bedienung identisch, Unterschiede über dem Rauschen. Physikalische Güte gegen Messungen ist
 nicht Teil davon und wird im Artikel als Grenze genannt.
 
-**Demonstrationsfall** (geändert 14.11.2026, Begründung in der [Publikationsstrategie](publikation.md),
+**Demonstrationsfall** (geändert 14.11.2026, Begründung in der Publikationsstrategie (internes Archiv),
 Abschnitt 2): Projekt `opendata_steinmuehle` aus offenen Daten, damit Dritte den Fall nachbauen können;
 Klimabedingung nur `heiss37_r180`. Synthetische Szenarien im gepflasterten Hof, je Maßnahmenart eines und
 die Gesamtvariante `dc_alle` (`site/gemeinsam/scripts/demo_szenarien.py`); gerechnet werden davon nur
 `dc_entsiegelung`, `dc_baeume`, `dc_kombi`, `dc_alle`, die übrigen dienen dem Eingabetest F1. Läufe: C0 diese vier und
 ist im Oberflächenmodus, C1 `ist`, `dc_entsiegelung`, `dc_baeume`, `dc_kombi`, `dc_alle` als LES, C2 `ist` mit
-`les_rauschen_e1/e2`; dazu der Export für QGIS. Einzelheiten: [Publikationsstrategie](publikation.md),
+`les_rauschen_e1/e2`; dazu der Export für QGIS. Einzelheiten: Publikationsstrategie (internes Archiv),
 Abschnitt 4.
 
 **Burntest F:**

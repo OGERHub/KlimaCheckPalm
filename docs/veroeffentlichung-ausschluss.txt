@@ -2,3 +2,12 @@
 # Eine Zeile je Pfad relativ zur Repository-Wurzel; ein Ordner endet auf „/“. scripts/pruefe_dokumentation.py
 # meldet jeden Verweis aus einer veröffentlichten Datei auf einen dieser Pfade.
 docs/intern/
+# Wie in 0.1.0 nicht veröffentlicht (Abgleich mit der Veröffentlichungskopie d6917b5, 14.12.2026):
+CLAUDE.md
+klimacheck.Rproj
+docs/paper/
+docs/publikation.md
+docs/literatur/participation-artikel.md
+docs/literatur/participation-review.md
+site/helios-autoimport/
+site/qgis-stand-2026-10-30/

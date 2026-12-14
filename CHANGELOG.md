@@ -6,7 +6,7 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 [Arbeitsstand](STATE.md).
 
 
-## 0.2.0 – in Entwicklung (alles seit der Veröffentlichungskopie 0.1.0)
+## 0.2.0 – 14.12.2026 (alles seit der Veröffentlichungskopie 0.1.0; Release-Notiz: [docs/release-0.2.0.md](docs/release-0.2.0.md))
 
 - Zugangsmodell 3 (Mitgliedschaft): Projekte haben eine Projektleitung, Mitglieder und eine Teilen-Einstellung
   (niemand, alle ohne Gäste, Auswahl). Geteilte sehen nur das Ist und können es kopieren. Admin → **Projekte**
@@ -681,7 +681,7 @@ die Verwaltung. Prüfstand und offene Facharbeiten stehen im [Arbeitsstand](STAT
   Fällen eines anderen (pmeteo, Fallbau) springen.
 - Belag-Erklärung für Pflanzen und offenen Boden: Bestandeswiderstand, wirksame Blattfläche, Wärmeeindringzahl
   des Bodens nach Bodenfeuchte (PALM `soil_pars` und Bodenformeln, `scripts/palm_materialwerte.py`).
-- [Publikationsstrategie](docs/publikation.md): Demonstrationsfall auf `opendata_steinmuehle` mit Szenarien
+- Publikationsstrategie (internes Archiv): Demonstrationsfall auf `opendata_steinmuehle` mit Szenarien
   `dc_*` (`site/gemeinsam/scripts/demo_szenarien.py`), Beitrag und KI-Offenlegung.
 
 ## 0.9.17 – 14.11.2026

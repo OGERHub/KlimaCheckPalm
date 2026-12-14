@@ -3,7 +3,7 @@
 Stand 15.11.2026, Konzept, nichts davon umgesetzt. Diskutiert mit dem Projektleiter am 15.11.2026. Zwei Vorhaben
 nutzen diese Werkzeuge mit **unterschiedlicher Stoßrichtung** und werden getrennt geführt:
 
-- [Paper: Auswertungen für das Software-Metapaper](paper/auswertung.md): zeigt, dass KlimaCheck seine eigenen
+- Paper: Auswertungen für das Software-Metapaper (internes Archiv): zeigt, dass KlimaCheck seine eigenen
   Schritte richtig ausführt und nachvollziehbar macht. Keine Forschungsaussage über Modelle oder Maßnahmen.
 - [Studie A: Wann reicht welches Modell?](studien.md#2-studie-a-steinmühle-jugend-forscht--wann-reicht-welches-modell)
   (Jugend forscht): eine Forschungsfrage über Modellstufen, Datenstufen, Lagen und Maßstäbe.
