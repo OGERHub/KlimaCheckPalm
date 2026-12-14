@@ -31,6 +31,7 @@ class Vorlagen(unittest.TestCase):
             "materialien_bearbeiten", "szenarien_bearbeiten", "szenarien_loeschen", "importieren", "exportieren",
             "rechnen", "batch", "projekte_verwalten", "wetter_bearbeiten", "laeufe_loeschen", "diagnose"})
         self.assertEqual(p["lehrkraft"]["rechnung"]["profil"], "oberflaeche_standard")
+        self.assertEqual([k for k, r in p.items() if r.get("expertenmodus")], ["forschung"])   # nur Forschung
         for r in ROLLEN:
             if r != "forschung":
                 self.assertFalse(p[r].get("expertenmodus", False), r)

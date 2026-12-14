@@ -9,12 +9,15 @@ Neue Rollen sind die mitgelieferten Vorlagen Primarstufe, Beteiligung, SuS, Lehr
 ``unterricht``-Zugänge erhalten einen Vorschlag (SuS oder Lehrkraft), den ``--entscheidung`` je Login ersetzt.
 
 Je Zugang bleiben Darstellung und Lernpfad, wo sie von der neuen Rolle abweichen, als Abweichung am Zugang erhalten;
-der PALM-Expertenmodus bleibt nur in Rollen mit Expertenmodus. Rechte und übrige Felder folgen der neuen Rolle; die
-Änderungsliste nennt je Zugang die Rechtedifferenz (mehr und weniger) und die übrigen geänderten Felder.
+der PALM-Expertenmodus bleibt nur in Rollen mit Expertenmodus. Niemand bekommt still mehr Rechte: Würde die neue
+Rolle einem Zugang ein Recht hinzufügen, behält er seine bisherigen Rechte als Abweichung („Rechte unverändert
+(Abweichung)“). Übrige Felder folgen der neuen Rolle; die Änderungsliste nennt je Zugang die Rechtedifferenz, einen
+Wechsel der Rechnungsvorgabe und die übrigen geänderten Felder.
 
 Der Trockenlauf schreibt nichts außer dem Plan (Änderungsliste als Markdown und JSON) in einen neuen Ordner. Die
 Freigabe ist der SHA-256 der Änderungsliste; ``--anwenden`` prüft sie gegen den aktuellen Bestand, sichert beide
-Dateien daneben (``.vor-rollen-<Zeit>``, nie überschrieben) und schreibt dann Profile und Zugänge. Die gemeinsame
+Dateien nach der Regel aus der Härtung (``sicherungen/`` neben der Datei, ``web/klimacheck_web/sicherungen.py``, Frist
+30 Tage) und schreibt dann Profile und Zugänge. Die gemeinsame
 Profildatei (``…/gemeinsam/unterrichtsprofile.json``) und die Betriebs-Zugangsdatei
 (``~/.config/klimacheck/benutzer_profile.json``) werden abgewiesen.
 
@@ -27,17 +30,14 @@ import argparse
 import copy
 import hashlib
 import json
-import os
-import shutil
 import sys
-from datetime import datetime, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "web"))
 sys.path.insert(0, str(REPO / "core"))
 from klimacheck_core.meldungen import Meldung  # noqa: E402
-from klimacheck_web import benutzer, profile, zugaenge as za  # noqa: E402
+from klimacheck_web import benutzer, profile, sicherungen, zugaenge as za  # noqa: E402
 
 ROLLEN = ("primarstufe", "beteiligung", "sus", "lehrkraft", "forschung")
 # Entscheidung 14.12.2026; ``unterricht`` wird je Zugang entschieden.
@@ -127,13 +127,24 @@ def plan_erstellen(konfig: dict, zugaenge: dict, entscheidungen: dict[str, str])
                 za.profil_abweichen(z, rolle, profil_abw, lernpfade)
             except Meldung as e:
                 raise Abbruch(f"Zugang {z['id'][:8]}: Darstellung nicht übertragbar ({e.code})") from e
+        vorher = set(eff["rechte"])
+        rechte_gehalten = bool(set(za.wirksames_profil(rolle, z["abweichungen"])["rechte"]) - vorher)
+        if rechte_gehalten:                                  # kein stiller Rechtezuwachs (Projektleiter 14.12.)
+            za.rechte_abweichen(z, rolle, {r: r in vorher for r in profile.RECHTE
+                                           if r not in profile.NUR_AM_ZUGANG})
         neu_eff = za.wirksames_profil(rolle, z["abweichungen"])
-        vorher, nachher = set(eff["rechte"]), set(neu_eff["rechte"])
+        nachher = set(neu_eff["rechte"])
+        rechnung = (f"{eff['rechnung']['profil']} -> {neu_eff['rechnung']['profil']}"
+                    if eff["rechnung"]["profil"] != neu_eff["rechnung"]["profil"] else "unverändert")
         weitere = sorted(f"{b}.{f}" for b in ("unterricht", "rechnung") for f in za.PROFILFELDER[b]
-                         if _wert(eff, b, f) != _wert(neu_eff, b, f))
+                         if (b, f) != ("rechnung", "profil") and _wert(eff, b, f) != _wert(neu_eff, b, f))
         eintraege.append({
             "kennung": z["id"][:8], "login": z["login"], "profil_heute": quelle, "rolle": ziel, "grund": grund,
             "rechte_mehr": sorted(nachher - vorher), "rechte_weniger": sorted(vorher - nachher),
+            "rechte": "unverändert (Abweichung)" if rechte_gehalten else
+                      ("unverändert" if nachher == vorher else "geändert"),
+            "rechte_abweichung": sorted(r for r in z["abweichungen"].get("rechte", {}) if r not in profile.NUR_AM_ZUGANG),
+            "rechnungsvorgabe": rechnung,
             "abweichungen": sorted(f"darstellung.{f}" for f in z["abweichungen"].get("profil", {}).get("darstellung", {})),
             "expertenmodus": "bleibt" if rechte_abw else ("entfällt" if experte else "–"),
             "weitere_unterschiede": weitere, "je_zugang": quelle == JE_ZUGANG})
@@ -166,12 +177,13 @@ def sha(liste: dict) -> str:
 def markdown(plan: dict) -> str:
     z = plan["liste"]["zugaenge"]
     zeilen = ["# Änderungsliste Rollen-Zusammenlegung", "", f"Freigabe (SHA-256): `{plan['freigabe']}`", "",
-              "| Kennung | Login | Profil heute | Rolle | Grund | Rechte mehr | Rechte weniger | Abweichungen am Zugang | Expertenmodus | Weitere Unterschiede |",
-              "|---|---|---|---|---|---|---|---|---|---|"]
+              "| Kennung | Login | Profil heute | Rolle | Grund | Rechte | Rechte mehr | Rechte weniger | Abweichungen am Zugang | Expertenmodus | Rechnungsvorgabe | Weitere Unterschiede |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for e in z:
-        zeilen.append("| " + " | ".join([e["kennung"], e["login"], e["profil_heute"], e["rolle"], e["grund"],
+        zeilen.append("| " + " | ".join([e["kennung"], e["login"], e["profil_heute"], e["rolle"], e["grund"], e["rechte"],
                                           ", ".join(e["rechte_mehr"]) or "–", ", ".join(e["rechte_weniger"]) or "–",
-                                          ", ".join(e["abweichungen"]) or "–", e["expertenmodus"],
+                                          ", ".join(e["abweichungen"] + [f"rechte.{r}" for r in e["rechte_abweichung"]]) or "–",
+                                          e["expertenmodus"], e["rechnungsvorgabe"],
                                           ", ".join(e["weitere_unterschiede"]) or "–"]) + " |")
     zeilen += ["", "## Profile ohne Zugang", ""]
     zeilen += [f"- `{h['profil']}` „{h['titel']}“ → {h['rolle']}: {h['text']}"
@@ -184,13 +196,15 @@ def konsole(plan: dict) -> None:
     """Ohne Logins, außer bei ``unterricht``-Zugängen (Login und heutiges Profil für die Entscheidung)."""
     for e in plan["liste"]["zugaenge"]:
         wer = e["kennung"] + (f" {e['login']} ({e['profil_heute']})" if e["je_zugang"] else f" ({e['profil_heute']})")
-        print(f"{wer} -> {e['rolle']} [{e['grund']}]; Rechte +[{', '.join(e['rechte_mehr'])}] "
-              f"-[{', '.join(e['rechte_weniger'])}]; Abweichungen [{', '.join(e['abweichungen'])}]; "
-              f"Experte {e['expertenmodus']}; weitere [{', '.join(e['weitere_unterschiede'])}]")
+        print(f"{wer} -> {e['rolle']} [{e['grund']}]; Rechte {e['rechte']} +[{', '.join(e['rechte_mehr'])}] "
+              f"-[{', '.join(e['rechte_weniger'])}]; Abweichungen [{', '.join(e['abweichungen'] + ['rechte.' + r for r in e['rechte_abweichung']])}]; "
+              f"Experte {e['expertenmodus']}; Rechnung {e['rechnungsvorgabe']}; weitere [{', '.join(e['weitere_unterschiede'])}]")
     for h in plan["liste"]["profile_ohne_zugang"]:
         print(f"Profil {h['profil']} -> {h['rolle']}: {h['text']}")
-    print(f"Zugänge: {len(plan['liste']['zugaenge'])}; mit Rechteänderung: "
-          f"{sum(bool(e['rechte_mehr'] or e['rechte_weniger']) for e in plan['liste']['zugaenge'])}")
+    z = plan["liste"]["zugaenge"]
+    print(f"Zugänge: {len(z)}; mit Rechteänderung: {sum(bool(e['rechte_mehr'] or e['rechte_weniger']) for e in z)}; "
+          f"Rechte als Abweichung gehalten: {sum(e['rechte'] == 'unverändert (Abweichung)' for e in z)}; "
+          f"Wechsel der Rechnungsvorgabe: {sum(e['rechnungsvorgabe'] != 'unverändert' for e in z)}")
     print(f"Freigabe (SHA-256): {plan['freigabe']}")
 
 
@@ -201,17 +215,16 @@ def geschuetzt(profilpfad: Path, zugangspfad: Path) -> None:
         raise Abbruch("Die Betriebs-Zugangsdatei wird nicht verändert; Kopie angeben")
 
 
-def sichern(pfad: Path, zeit: str) -> Path:
-    ziel = pfad.with_name(f"{pfad.name}.vor-rollen-{zeit}")
-    with pfad.open("rb") as quelle, open(ziel, "xb") as f:      # nie überschreiben
-        shutil.copyfileobj(quelle, f)
-    os.chmod(ziel, 0o600)
-    return ziel
+def sichern(profilpfad: Path, zugangspfad: Path) -> list[Path]:
+    """Regel aus der Härtung: `sicherungen/` neben der Datei, Frist 30 Tage (Löschlauf); je Ort eine Sicherung."""
+    orte: dict[Path, list[Path]] = {}
+    for p in (profilpfad, zugangspfad):
+        orte.setdefault(sicherungen.ort(p), []).append(p)
+    return [sicherungen.sichern(gruppe, "rollen-zusammenlegen") for gruppe in orte.values()]
 
 
 def anwenden(plan: dict, profilpfad: Path, zugangspfad: Path, konfig_alt: dict) -> list[Path]:
-    zeit = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    sicherungen = [sichern(profilpfad, zeit), sichern(zugangspfad, zeit)]
+    gesichert = sichern(profilpfad, zugangspfad)
     speicher = profile.Profile(profilpfad)
     # Zwischenstand mit alten Profilen und neuen Rollen: Zugänge verweisen nie auf eine fehlende Rolle.
     zwischen = copy.deepcopy(plan["konfig"])
@@ -223,7 +236,7 @@ def anwenden(plan: dict, profilpfad: Path, zugangspfad: Path, konfig_alt: dict) 
     with profile._sperre:
         b._schreiben(za.pruefe(plan["zugaenge"]))
     speicher.speichern(plan["konfig"])
-    return sicherungen
+    return gesichert
 
 
 def main(argv=None) -> int:

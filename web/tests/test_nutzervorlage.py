@@ -185,12 +185,12 @@ class Migration(unittest.TestCase):
 
 
 class Vergabe(unittest.TestCase):
-    """palm_bearbeiten vergibt nur, wer es selbst hat; in Schritt 1 nur der Admin (eigene_rechte=None)."""
+    """palm_bearbeiten vergibt nur, wer es selbst hat; in Schritt 1 nur der Admin (eigene_rechte=None); seit Schritt 2 nur in Rollen mit Expertenmodus (Forschung)."""
 
     def setUp(self):
         self.d = za.leer()
-        self.d["zugaenge"]["aa"] = za.zugang_neu("aa", "Startpasswort!9", "wissenschaft")
-        self.profile = {k: PROFILE[k] for k in ("wissenschaft", "unterricht")}
+        self.d["zugaenge"]["aa"] = za.zugang_neu("aa", "Startpasswort!9", "forschung")
+        self.profile = {k: PROFILE[k] for k in ("forschung", "unterricht")}
 
     def test_admin_schaltet_experten_als_abweichung(self):
         aus = za.verwalten(self.d, "zugang_aendern", {"login": "aa", "rechte": {"palm_bearbeiten": True}}, self.profile)
@@ -202,7 +202,7 @@ class Vergabe(unittest.TestCase):
         self.assertEqual(aus["daten"]["zugaenge"]["aa"]["abweichungen"], {})
 
     def test_nur_wer_das_recht_hat(self):
-        ohne = set(PROFILE["wissenschaft"]["rechte"])
+        ohne = set(PROFILE["forschung"]["rechte"])
         with self.assertRaises(profile.Verboten):
             za.verwalten(self.d, "zugang_aendern", {"login": "aa", "rechte": {"palm_bearbeiten": True}}, self.profile,
                          eigene_rechte=ohne)
@@ -220,7 +220,7 @@ class Vergabe(unittest.TestCase):
         z = self.d["zugaenge"]["aa"]
         z["abweichungen"] = {"rechte": {"palm_bearbeiten": True, "batch": False}}
         k, _ = za.klonen(self.d, "aa", "bb")
-        self.assertEqual((k["nutzervorlage"], k["abweichungen"]), ("wissenschaft", {"rechte": {"batch": False}}))
+        self.assertEqual((k["nutzervorlage"], k["abweichungen"]), ("forschung", {"rechte": {"batch": False}}))
 
 
 class ZugangHTTP(unittest.TestCase):

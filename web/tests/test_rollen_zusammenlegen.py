@@ -9,7 +9,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 from web.tests import test_zugaenge_web  # noqa: F401  (Suchpfad wie die übrigen Webtests)
-from klimacheck_web import profile  # noqa: E402
+from klimacheck_web import profile, sicherungen  # noqa: E402
 from klimacheck_web import zugaenge as za  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
@@ -66,7 +66,7 @@ class Zusammenlegen(unittest.TestCase):
     def stand(self):
         return {p: p.read_bytes() for p in (self.profile, self.zugaenge, self.gemeinsam)}
 
-    def test_trockenlauf_schreibt_nichts_und_nennt_genau_die_rechteaenderungen(self):
+    def test_trockenlauf_schreibt_nichts_und_niemand_bekommt_still_mehr_rechte(self):
         vorher = self.stand()
         code, aus, _ = self.lauf("--plan", str(self.r / "plan"))
         self.assertEqual(code, 0)
@@ -77,17 +77,22 @@ class Zusammenlegen(unittest.TestCase):
                          {"forscherin": "forschung", "wald": "forschung", "klasse": "sus", "lehrer": "lehrkraft",
                           "bachelor": "forschung"})
         self.assertEqual((e["klasse"]["grund"], e["lehrer"]["grund"]), ("Vorschlag", "Vorschlag"))
-        geaendert = {k for k, x in e.items() if x["rechte_mehr"] or x["rechte_weniger"]}
-        erwartet = set()
+        # Zugänge, denen die neue Rolle Rechte hinzufügen würde, behalten ihre bisherigen Rechte als Abweichung.
         rollen = self.m.rollenvorlagen()
         konfig, zugaenge = bestand()
+        gehalten = set()
         for z in zugaenge["zugaenge"].values():
             alt = set(za.wirksames_profil(konfig["profile"][z["nutzervorlage"]], z["abweichungen"])["rechte"])
-            neu = set(rollen[e[z["login"]]["rolle"]]["rechte"]) | ({"palm_bearbeiten"} & alt)
-            if alt != neu:
-                erwartet.add(z["login"])
-        self.assertEqual(geaendert, erwartet)
-        self.assertIn("batch", e["wald"]["rechte_mehr"])
+            if set(rollen[e[z["login"]]["rolle"]]["rechte"]) - alt:
+                gehalten.add(z["login"])
+        self.assertEqual(gehalten, {"wald", "klasse", "lehrer", "bachelor"})
+        self.assertEqual({k for k, x in e.items() if x["rechte"] == "unverändert (Abweichung)"}, gehalten)
+        self.assertFalse(any(x["rechte_mehr"] for x in e.values()))
+        self.assertIn("batch", e["wald"]["rechte_abweichung"])
+        # Wechsel der Rechnungsvorgabe je Zugang ausgewiesen (Forschung: les_standard, veränderbar)
+        self.assertEqual(e["bachelor"]["rechnungsvorgabe"], "oberflaeche_standard -> les_standard")
+        self.assertEqual(e["forscherin"]["rechnungsvorgabe"], "unverändert")
+        self.assertNotIn("rechnung.profil", e["bachelor"]["weitere_unterschiede"])
         self.assertEqual(e["forscherin"]["expertenmodus"], "bleibt")
         self.assertIn("darstellung.assistent", e["bachelor"]["abweichungen"])        # Darstellung bleibt erhalten
         self.assertEqual(liste["profile_ohne_zugang"][0]["profil"], "orientierungstufe")
@@ -117,10 +122,27 @@ class Zusammenlegen(unittest.TestCase):
         d = za.pruefe(json.loads(self.zugaenge.read_text()))
         self.assertTrue(all(z["nutzervorlage"] in self.m.ROLLEN for z in d["zugaenge"].values()))
         self.assertEqual(d["zugaenge"]["forscherin"]["abweichungen"]["rechte"], {"palm_bearbeiten": True})
+        konfig_alt, zugaenge_alt = bestand()
+        for login, z in d["zugaenge"].items():                                          # Rechte vorher = nachher
+            alt = zugaenge_alt["zugaenge"][login]
+            self.assertEqual(set(za.wirksames_profil(konfig["profile"][z["nutzervorlage"]], z["abweichungen"])["rechte"]),
+                             set(za.wirksames_profil(konfig_alt["profile"][alt["nutzervorlage"]], alt["abweichungen"])["rechte"]), login)
         self.assertEqual(self.gemeinsam.read_bytes(), vorher[self.gemeinsam])          # gemeinsame Datei bytegleich
-        sicherungen = sorted(self.r.glob("*.vor-rollen-*"))
-        self.assertEqual(len(sicherungen), 2)
-        self.assertEqual({s.read_bytes() for s in sicherungen}, {vorher[self.profile], vorher[self.zugaenge]})
+        # Sicherung nach der Regel aus der Härtung: sicherungen/ neben der Datei, Frist 30 Tage, keine .vor-*-Kopien.
+        self.assertEqual(sorted(self.r.glob("*.vor-*")), [])
+        ordner = list((self.r / sicherungen.ORDNER).iterdir())
+        self.assertEqual(len(ordner), 1)
+        self.assertRegex(ordner[0].name, r"^\d{8}T\d{6}Z-rollen-zusammenlegen$")
+        self.assertEqual(sorted(p.name for p in ordner[0].iterdir()),
+                         sorted([self.profile.name, self.zugaenge.name, "SHA256SUMS"]))
+        self.assertEqual((ordner[0] / self.profile.name).read_bytes(), vorher[self.profile])
+        self.assertEqual((ordner[0] / self.zugaenge.name).read_bytes(), vorher[self.zugaenge])
+        self.assertEqual(oct((self.r / sicherungen.ORDNER).stat().st_mode & 0o777), "0o700")
+        import time
+        sicherungen.aufraeumen(self.r / sicherungen.ORDNER, jetzt=time.time() + 29 * 86400)
+        self.assertTrue(ordner[0].exists())
+        sicherungen.aufraeumen(self.r / sicherungen.ORDNER, jetzt=time.time() + 31 * 86400)
+        self.assertFalse(ordner[0].exists())
         for z in d["zugaenge"].values():                                                # Zuordnung funktioniert
             za.zuordnung(d, z, konfig["profile"][z["nutzervorlage"]], [], lambda sid: [])
 

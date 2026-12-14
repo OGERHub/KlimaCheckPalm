@@ -11,9 +11,11 @@ Umgesetzt, nicht committet (Projektleiter 14.12., [DECISIONS](DECISIONS.md)); nu
   Aktion `zugang_aendern` mit `profil`, Endpunkt liefert `titel` und Nutzerzahlen je Rolle.
 - Tests: `web/tests/test_rollen.py`, `web/tests/test_rollen_zusammenlegen.py`, Chrome-Test in
   `test_profile.ProfilAPI.test_browser_editor_und_einfache_oberflaeche`, `test_admin_tabs_ui.js`.
-- Offen: Freigabe der Änderungsliste durch den Projektleiter, dann `scripts/rollen_zusammenlegen.py --anwenden`
-  auf die 0.2-Kopien; Browser-Abnahme auf 8011. Das Profil `kurs_5a518bda87b44a14` hat keinen Zugang; sein
-  Lernpfad bleibt nur in der Sicherung, wenn der Projektleiter nichts anderes entscheidet.
+- Committet (`2263455`, `acb7976`). Nachtrag 14.12.: kein stiller Rechtezuwachs bei der Zusammenlegung
+  (bisherige Rechte als Abweichung), Wechsel der Rechnungsvorgabe je Zugang in der Änderungsliste, Sicherung in
+  `sicherungen/`, Expertenmodus-Schalter nur in der Vorlage Forschung; `kurs_5a518bda87b44a14` entfällt.
+- Offen: Freigabe der neuen Änderungsliste, dann `--anwenden` auf die 0.2-Kopien und Neustart von 8011;
+  Browser-Abnahme auf 8011.
 
 ## Eigene Materialien im Werkzeug Belag (13.12.2026, Arbeitsstand)
 

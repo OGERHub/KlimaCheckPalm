@@ -100,7 +100,7 @@ class ZugangsmodellZwei(unittest.TestCase):
     def test_palm_expertenmodus_je_zugang_und_entzug(self):
         d = json.loads(self.path.read_text())
         for z in d["zugaenge"].values():
-            z["nutzervorlage"] = "offen"
+            z["nutzervorlage"] = "forschung"
         self.path.write_text(json.dumps(d))
         eigner, gruppe, beob = (self.anmelden(login) for login in ("eigner", "gruppe", "beob"))
         formular = "/api/fall/formular"
@@ -129,7 +129,7 @@ class ZugangsmodellZwei(unittest.TestCase):
         pruefe_anzeige(eigner, False)
         vorher = self.req("GET", "/api/profil", cookie=eigner)[2]
         # alle Rechte einer Nutzervorlage, trotzdem kein Expertenmodus: palm_bearbeiten nur als Abweichung am Zugang
-        self.assertEqual(set(self.h.d["profile"]["offen"]["rechte"]), set(profile.RECHTE) - profile.NUR_AM_ZUGANG)
+        self.assertEqual(set(self.h.d["profile"]["forschung"]["rechte"]), set(profile.RECHTE) - profile.NUR_AM_ZUGANG)
         pruefe_anzeige(None, True, admin=True)
         setzen("eigner", True)
         pruefe_anzeige(eigner, True)
@@ -180,7 +180,7 @@ class ZugangsmodellZwei(unittest.TestCase):
         self.assertEqual(antwort["message"]["code"], "msg.access.expert_mode_role")
         self.assertEqual(self.path.read_bytes(), vorher)
         pruefe_anzeige(eigner, True)
-        setzen("eigner", False, nutzervorlage="offen")
+        setzen("eigner", False, nutzervorlage="forschung")
         pruefe_anzeige(eigner, False)
         with patch.object(self.h.sp, "rezept_bauen", return_value={}) as bauen, \
                 patch.object(self.h.sp, "lauf_starten", return_value={"zustand": "wartet"}) as starten, \

@@ -33,8 +33,7 @@
     "laeufe_loeschen",
     "diagnose",
     "materialien_bearbeiten"
-   ],
-   "expertenmodus": true
+   ]
   },
   "unterricht": {
    "titel": "Schulhof gestalten",
@@ -130,8 +129,7 @@
     "laeufe_loeschen",
     "diagnose",
     "materialien_bearbeiten"
-   ],
-   "expertenmodus": true
+   ]
   },
   "bachelor_modellieren_2026": {
    "titel": "Bachelor Modellieren 2026 – vom Hotspot zur Maßnahme",
