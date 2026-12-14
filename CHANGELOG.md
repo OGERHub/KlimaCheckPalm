@@ -8,6 +8,12 @@ git-Tag `v0.8-frozen`). Einzelheiten stehen im git-Verlauf; was offen ist, im
 
 ## 0.2.0 – 14.12.2026 (alles seit der Veröffentlichungskopie 0.1.0; Release-Notiz: [docs/release-0.2.0.md](docs/release-0.2.0.md))
 
+- Installer (Installationstest 0.2.0-rc1): `installieren.sh` liest den Schrittplan über einen eigenen
+  Deskriptor; vorher verbrauchte `mpirun` in `02b_palm_parallel.sh` den Rest des Plans, und PALM-meteo,
+  KlimaCheck-venv, Umgebung, Zugangsdatei und Prüfung entfielen trotz Meldung „Installation geprüft“. Die
+  Meldung kommt jetzt nur nach vollständigem Plan und bestandener `pruefen.sh --installation`. Neuer Schritt
+  Adminpasswort (`scripts/geheimnisse.py --wenn-fehlt`); `pruefen.sh` prüft Hash und Sitzungsschlüssel.
+  Vorhandenes PALM wird nach Build-Prüfung übersprungen, die venv bei unveränderten Anforderungen.
 - Zugangsmodell 3 (Mitgliedschaft): Projekte haben eine Projektleitung, Mitglieder und eine Teilen-Einstellung
   (niemand, alle ohne Gäste, Auswahl). Geteilte sehen nur das Ist und können es kopieren. Admin → **Projekte**
   zeigt die Projekttabelle mit Leitung, Mitgliedern, Varianten und Ist-Bestätigung, legt Projekte über

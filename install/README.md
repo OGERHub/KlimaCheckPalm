@@ -169,6 +169,14 @@ bash install/rauchtest.sh
 bash web/starten.sh
 ```
 
+Der Installer fragt am Ende das Adminpasswort ab (mindestens 12 Zeichen, zweimal) und legt dafür
+`KC_ADMIN_PASSWORT_HASH` und einen Sitzungsschlüssel in der Umgebungsdatei an. Ein vorhandener Hash bleibt; für
+eine unbeaufsichtigte Installation kann ein fertiger Hash in `KC_ADMIN_PASSWORT_HASH` übergeben werden.
+„Installation geprüft“ meldet er nur, wenn alle Schritte gelaufen sind und `pruefen.sh --installation` nichts
+vermisst. Vorhandenes PALM (Quelltext, `MAKE_DEPOSITORY_gfortran_default` und `_gfortran_parallel`, paralleles
+netcdf-fortran) erkennt er an Version und Build-Prüfung (`ldd`) und meldet „PALM vorhanden, übersprungen“. Ein
+zweiter Lauf lädt und übersetzt nichts; die KlimaCheck-venv bleibt, solange die Anforderungslisten gleich sind.
+
 Der Rauchtest legt bei Bedarf den synthetischen **KlimaCheck-Testhof** an und
 rechnet darin einen PALM-Fall im Oberflächenmodus. Er legt den Ergebnisbericht
 in der Datenablage ab und gibt die Laufkennung aus. Im Browser auf
@@ -204,7 +212,7 @@ Wenn das geprüfte PALM-Archiv lokal vorliegt, kann der Installer es mit
 | Skript | Was | Ergebnis |
 | --- | --- | --- |
 | `01_systempakete.sh` | Rollenabhängige apt-Pakete prüfen, mit `--ja` installieren (sudo) | Python mit venv, auf Rechen- und Einzelknoten zusätzlich Compiler, MPI, NetCDF (seriell und parallel: `libnetcdf-mpi-dev`, `libhdf5-mpi-dev`), FFTW, CMake und GDAL |
-| `02_palm.sh` | PALM-Archiv des festgelegten Commits holen, SHA-256 prüfen, mit dem PALM-Installer bauen und `palmbuild -c gfortran_default` ausführen. `--nur-csd` entpackt den Baumgenerator für den Webknoten. | Quelltext, `palmrun` und lokale PALM-Konfiguration oder `palm_csd` |
+| `02_palm.sh` | PALM-Archiv des festgelegten Commits holen, SHA-256 prüfen, mit dem PALM-Installer bauen und `palmbuild -c gfortran_default` ausführen. `--nur-csd` entpackt den Baumgenerator für den Webknoten. Vorhandenen Quelltext und Build mit bestandener `ldd`-Prüfung überspringt er („PALM vorhanden, übersprungen“). | Quelltext, `palmrun` und lokale PALM-Konfiguration oder `palm_csd` |
 | `02b_palm_parallel.sh` | Ab 0.2, von `installieren.sh` nach `02_palm.sh` aufgerufen: netcdf-fortran gegen paralleles NetCDF-C (`libnetcdf-mpi-dev`, `libhdf5-mpi-dev`) bauen, paralleles Schreiben prüfen, `.palm.config.gfortran_parallel` ableiten und `palmbuild -c gfortran_parallel`. Für die PALM-Flächenausgabe; Läufe, `pruefen.sh` und Rauchtest nutzen diese Konfiguration (`core/klimacheck_core/laufzeit.py`). | `~/dev/_palm_libs/netcdf-fortran-4.5.4-mpi`, `MAKE_DEPOSITORY_gfortran_parallel/palm` |
 | `03_palm_meteo.sh` | PALM-meteo aus dem PALM-Quelltext kopieren, KlimaCheck-Korrekturen anwenden, venv mit dem PALM-meteo-Skript `setup` | `~/dev/_palm_meteo/.venv/bin/pmeteo` |
 | `04_klimacheck.sh` | KlimaCheck-venv (`scripts/venv_anlegen.sh`), Datenordner, Umgebungsdatei (`KC_HOST=127.0.0.1`; bricht ab, solange `KC_PUBLIC_MODE` oder `KC_ZUGANG` darin stehen) | `<repo>/.venv`, `~/.config/klimacheck/umgebung.sh` |

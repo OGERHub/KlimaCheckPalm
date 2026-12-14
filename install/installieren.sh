@@ -100,14 +100,20 @@ if [ -n "$archiv" ]; then plan_optionen+=(--archiv "$archiv"); fi
 if [ "${#apt[@]}" -gt 0 ]; then plan_optionen+=(--systempakete-installieren); fi
 python3 "$H/ablauf.py" "${plan_optionen[@]}" > "$plan_datei"
 log "KlimaCheck-Installation: $KC_ROLLE, Repository $KC_REPO"
-while IFS= read -r -d '' schritt && IFS= read -r -d '' anzahl; do
+# Den Plan über Deskriptor 3 lesen: Schritte (z. B. mpirun in 02b) lesen sonst die Standardeingabe und verbrauchen den
+# Rest des Plans; die Schleife endete dann ohne Fehler nach dem PALM-Teil (Installationstest 0.2.0-rc1).
+# ablauf.py schließt den Plan mit dem Eintrag "ende"; ohne ihn oder ohne erfolgreiche Prüfung gilt nichts als geprüft.
+vollstaendig=0; geprueft=0
+while IFS= read -r -u 3 -d '' schritt && IFS= read -r -u 3 -d '' anzahl; do
   befehl=()
   for ((i=0; i<anzahl; i++)); do
-    IFS= read -r -d '' argument
+    IFS= read -r -u 3 -d '' argument
     befehl+=("$argument")
   done
+  if [ "$schritt" = ende ]; then vollstaendig=1; continue; fi
   if "${befehl[@]}"; then
     if [ "$schritt" = dienst ]; then log "Benutzerdienst vorbereitet"; fi
+    if [ "$schritt" = pruefung ]; then geprueft=1; fi
   else
     rc=$?
     if [ "$schritt" = systempakete ] && [ "$rc" -eq 3 ]; then
@@ -115,7 +121,9 @@ while IFS= read -r -d '' schritt && IFS= read -r -d '' anzahl; do
     fi
     exit "$rc"
   fi
-done < "$plan_datei"
+done 3< "$plan_datei"
+[ "$vollstaendig" -eq 1 ] && [ "$geprueft" -eq 1 ] \
+  || fehler "Installationsplan nicht vollständig ausgeführt; nichts als geprüft melden (Protokoll $KC_INSTALL_LOG)"
 if [ "$KC_ROLLE" = gesamt ]; then
   log "Installation geprüft. Gesamttest: bash install/pruefen.sh; Rechentest: bash install/rauchtest.sh"
   log "Start: bash web/starten.sh; bestehende Daten umziehen: siehe install/README.md."

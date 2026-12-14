@@ -82,6 +82,36 @@ class Geheimnisse(unittest.TestCase):
                 self.assertIn("Start abgebrochen" if sprache == "de" else "Start aborted", text)
 
 
+class Ersteinrichtung(unittest.TestCase):
+    """scripts/geheimnisse.py adminpasswort --schreiben --wenn-fehlt (Installer, Release 0.2.0-rc2)."""
+
+    def aufruf(self, umgebung, env):
+        return subprocess.run([sys.executable, str(Path(__file__).resolve().parents[2] / "scripts/geheimnisse.py"),
+                               "adminpasswort", "--schreiben", "--wenn-fehlt", "--umgebung", str(umgebung)],
+                              env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60,
+                              start_new_session=True)   # ohne Terminal: getpass liest die (leere) Standardeingabe
+
+    def test_vorhanden_uebernahme_und_ohne_eingabe(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            u = Path(tmp) / "umgebung.sh"
+            env = {k: v for k, v in os.environ.items() if not k.startswith("KC_")} | {"KC_SPRACHE": "de"}
+            r = self.aufruf(u, env)                                   # kein Hash, keine Eingabe: Abbruch mit Hinweis
+            self.assertEqual(r.returncode, 2, r.stderr)
+            self.assertIn("geheimnisse.py adminpasswort --schreiben", r.stderr)
+            self.assertFalse(u.exists())
+            h = za.passwort_hash("adminpasswort1")
+            r = self.aufruf(u, env | {"KC_ADMIN_PASSWORT_HASH": h})   # fertiger Hash wird übernommen
+            self.assertEqual(r.returncode, 0, r.stderr)
+            inhalt = u.read_text()
+            self.assertIn(f"export KC_ADMIN_PASSWORT_HASH='{h}'", inhalt)
+            self.assertIn("export KC_SITZUNG_SCHLUESSEL=", inhalt)
+            self.assertNotIn(h, r.stdout + r.stderr)
+            r = self.aufruf(u, env | {"KC_ADMIN_PASSWORT_HASH": za.passwort_hash("anderespasswort")})
+            self.assertEqual(r.returncode, 0, r.stderr)                # vorhandener Hash bleibt
+            self.assertIn("Adminpasswort vorhanden", r.stdout)
+            self.assertEqual(u.read_text(), inhalt)
+
+
 class Startskript(unittest.TestCase):
     """web/starten.sh bricht ohne Hash oder Sitzungsschlüssel ab und nennt keine Werte."""
 

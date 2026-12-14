@@ -61,6 +61,8 @@ pruef "venv $KC_VENV mit allen Paketen" "$PY" -c 'import fastapi, uvicorn, netCD
 pruef "palm_csd-Baumkatalog ($KC_PALM_CSD)" "$PY" -c 'from klimacheck_core.palm_baum import gattungen; assert gattungen()'
 if [ "$KC_ROLLE" != rechner ]; then        # wie web/starten.sh: Zugangsdatei im Zugangsmodell 3, sonst Meldung mit Umstellbefehl
   pruef "Zugangsdatei im Zugangsmodell 3 (${KC_BENUTZER:-Vorgabe})" "$PY" -B -c 'import sys; from klimacheck_web import benutzer; sys.exit(benutzer.startpruefung())'
+  # wie web/starten.sh: ohne Adminpasswort-Hash und Sitzungsschlüssel kein Start (Werte werden nicht ausgegeben)
+  pruef "Adminpasswort-Hash und Sitzungsschlüssel" "$PY" -B -c 'import sys; from klimacheck_web import profile; sys.exit(profile.geheimnispruefung())'
 fi
 if [ "$KC_ROLLE" != gesamt ]; then
   pruef "Gemeinsame Ablage und lokaler Knotenschlüssel" python3 "$H/konfiguration.py" daten

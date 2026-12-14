@@ -36,10 +36,18 @@ for w in mpif90 mpicc mpirun curl make sha256sum; do gibt "$w" || fehler "$w feh
 export PATH="$KC_PALM_BUILD/bin:$PATH"
 gibt palmbuild || fehler "palmbuild fehlt (install/02_palm.sh)"
 
+palm="$KC_PALM_ARBEIT/MAKE_DEPOSITORY_gfortran_parallel/palm"
+bindung_pruefen() {   # Build-Prüfung: paralleles netcdf-fortran gebunden, kein serielles HDF5, keine fehlende Bibliothek
+  local b; b="$(ldd "$palm" 2>&1 | grep -v '^\s*rrtmg/' | grep -E 'netcdf|hdf5|not found')" || true   # rrtmg: relativ, im Lauf
+  ! grep -q "hdf5_serial\|not found" <<< "$b" && grep -q "$PREFIX/lib/libnetcdff" <<< "$b"
+}
+gebaut=0
+
 # 1. netcdf-fortran gegen das parallele NetCDF-C
 if [ -f "$PREFIX/lib/libnetcdff.so" ]; then
   log "netcdf-fortran parallel vorhanden: $PREFIX"
 else
+  gebaut=1
   mkdir -p "$QUELLE"
   archiv="$QUELLE/netcdf-fortran-${NETCDFF_VERSION}.tar.gz"
   if [ ! -f "$archiv" ]; then
@@ -68,7 +76,11 @@ else
   [ -f "$PREFIX/lib/libnetcdff.so" ] || fehler "netcdf-fortran: libnetcdff.so fehlt nach make install"
 fi
 
-# 2. Prüfen, dass paralleles Schreiben geht: dieselbe Art Aufruf wie die PALM-Flächenausgabe, mit 2 Prozessen
+# 2. Prüfen, dass paralleles Schreiben geht: dieselbe Art Aufruf wie die PALM-Flächenausgabe, mit 2 Prozessen.
+#    Entfällt, wenn ein vorhandenes paralleles PALM die Build-Prüfung besteht (nichts neu übersetzen).
+if [ "$gebaut" -eq 0 ] && [ -x "$palm" ] && bindung_pruefen; then
+  log "Paralleles PALM vorhanden, Bindung geprüft: $palm"
+else
 probe="$(mktemp -d)"; trap 'rm -rf "$probe"' EXIT
 cat > "$probe/probe.f90" <<'EOF'
 program probe
@@ -91,9 +103,10 @@ EOF
 ( cd "$probe" && mpif90 probe.f90 -I"$PREFIX/include" -L"$PREFIX/lib" -Wl,-rpath,"$PREFIX/lib" -lnetcdff \
     -L"$NC_MPI_LIB" -Wl,-rpath,"$NC_MPI_LIB" -lnetcdf -o probe ) >> "$KC_INSTALL_LOG" 2>&1 \
   || fehler "Probeprogramm ließ sich nicht übersetzen (siehe $KC_INSTALL_LOG)"
-ausgabe="$(cd "$probe" && mpirun -n 2 ./probe 2>&1 | tail -3)"
+ausgabe="$(cd "$probe" && mpirun -n 2 ./probe < /dev/null 2>&1 | tail -3)"
 log "Probe: $ausgabe"
 grep -q "paralleles NetCDF4: ok" <<< "$ausgabe" || fehler "Paralleles Schreiben mit NetCDF4 geht nicht: $ausgabe"
+fi
 
 # 3. PALM-Konfiguration gfortran_parallel aus der seriellen ableiten: Fortran-Module und Bibliotheken der
 #    parallelen Fassung zuerst; sonst unverändert
@@ -120,23 +133,26 @@ if ersetzt != {"compiler_options": 2, "linker_options": 2}:
     sys.exit(f"{ser}: unerwarteter Aufbau {ersetzt}")
 kopf = ("# Abgeleitet von .palm.config.gfortran_default durch install/02b_palm_parallel.sh: paralleles NetCDF "
         f"({prefix}, {lib})")
-Path(par).write_text(kopf + "\n" + "\n".join(zeilen) + "\n", encoding="utf-8")
+inhalt = kopf + "\n" + "\n".join(zeilen) + "\n"
+if not Path(par).is_file() or Path(par).read_text(encoding="utf-8") != inhalt:
+    Path(par).write_text(inhalt, encoding="utf-8")
 EOF
 [ -f "$CFG_PAR" ] || fehler "Konfiguration $CFG_PAR nicht geschrieben"
-log "Konfiguration geschrieben: $CFG_PAR"
+log "Konfiguration bereit: $CFG_PAR"
 
 # 4. PALM übersetzen und Bindung prüfen
 if [ -x "$KC_PALM_ARBEIT/MAKE_DEPOSITORY_gfortran_parallel/palm" ]; then
   log "MAKE_DEPOSITORY_gfortran_parallel vorhanden (zum Neubau den Ordner entfernen)"
 else
+  gebaut=1
   log "\$ cd $KC_PALM_ARBEIT && palmbuild -v -c gfortran_parallel"
   ( cd "$KC_PALM_ARBEIT" && palmbuild -v -c gfortran_parallel < /dev/null ) >> "$KC_INSTALL_LOG" 2>&1 \
     || fehler "palmbuild gfortran_parallel fehlgeschlagen (siehe $KC_INSTALL_LOG)"
 fi
-palm="$KC_PALM_ARBEIT/MAKE_DEPOSITORY_gfortran_parallel/palm"
 [ -x "$palm" ] || fehler "palmbuild hat kein ausführbares PALM erzeugt"
 bindung="$(ldd "$palm" | grep -E 'netcdf|hdf5')"
 log "Bibliotheken von $palm:"; log "$bindung"
 grep -q "hdf5_serial" <<< "$bindung" && fehler "PALM ist noch gegen serielles HDF5 gebunden"
 grep -q "$PREFIX/lib/libnetcdff" <<< "$bindung" || fehler "PALM nutzt nicht das parallele netcdf-fortran"
 log "PALM parallel bereit: palmrun -c gfortran_parallel (Arbeitsordner $KC_PALM_ARBEIT)"
+if [ "$gebaut" -eq 0 ]; then log "PALM parallel vorhanden, übersprungen: netcdf-fortran $PREFIX, $palm geprüft"; fi

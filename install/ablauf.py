@@ -43,8 +43,12 @@ def installation(repo, rolle, archiv='', dienst='nein', *, systempakete_installi
     if rolle != 'web':
         schritte.extend((Schritt('parallel', bash('02b_palm_parallel.sh'), 'parallel'),
                         Schritt('meteo', bash('03_palm_meteo.sh'), 'meteo')))
-    schritte.extend((Schritt('klimacheck', bash('04_klimacheck.sh'), 'configuration'),
-                    Schritt('pruefung', bash('pruefen.sh', '--installation'), 'read', lesen=True)))
+    schritte.append(Schritt('klimacheck', bash('04_klimacheck.sh'), 'configuration'))
+    if rolle != 'rechner':
+        # Ersteinrichtung des Webdienstes: ohne Hash bricht web/starten.sh ab. Ein vorhandener Hash bleibt.
+        schritte.append(Schritt('adminpasswort', ('python3', str(repo / 'scripts/geheimnisse.py'), 'adminpasswort',
+                                                   '--schreiben', '--wenn-fehlt'), 'credentials', vertraulich=True))
+    schritte.append(Schritt('pruefung', bash('pruefen.sh', '--installation'), 'read', lesen=True))
     if dienst != 'nein':
         schritte.append(Schritt('dienst', python('dienst'), 'service_file'))
         if dienst == 'starten':
@@ -103,6 +107,7 @@ def main(argv=None):
                           systempakete_installieren=a.systempakete_installieren):
         # Strukturierter Übergang nach Bash; keine Shellprogramme aus Text evaluieren.
         sys.stdout.write(s.kennung+'\0'+str(len(s.befehl))+'\0'+'\0'.join(s.befehl)+'\0')
+    sys.stdout.write('ende\0'+'0\0')      # Endmarke: installieren.sh meldet nur nach vollständigem Plan Erfolg
 
 
 if __name__ == '__main__':

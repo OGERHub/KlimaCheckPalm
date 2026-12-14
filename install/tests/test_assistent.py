@@ -40,8 +40,8 @@ class Assistent(unittest.TestCase):
         p.write_text(text)
 
     def test_rollen_reihenfolge_und_keine_rechteerhoehung(self):
-        for rolle, erwartete in [('gesamt', ['systempakete','palm','parallel','meteo','klimacheck','pruefung']),
-                                  ('web',['vorpruefung','systempakete','palm_csd','klimacheck','pruefung']),
+        for rolle, erwartete in [('gesamt', ['systempakete','palm','parallel','meteo','klimacheck','adminpasswort','pruefung']),
+                                  ('web',['vorpruefung','systempakete','palm_csd','klimacheck','adminpasswort','pruefung']),
                                   ('rechner',['vorpruefung','systempakete','palm','parallel','meteo','klimacheck','pruefung'])]:
             s = ablauf.installation(REPO, rolle)
             self.assertEqual([x.kennung for x in s], erwartete)
@@ -63,7 +63,8 @@ class Assistent(unittest.TestCase):
             argc = int(next(teile))
             schritte.append((name, tuple(next(teile) for _ in range(argc))))
         self.assertIn(archiv, schritte[2][1])
-        self.assertEqual([n for n,_ in schritte], ['vorpruefung','systempakete','palm_csd','klimacheck','pruefung'])
+        self.assertEqual([n for n,_ in schritte], ['vorpruefung','systempakete','palm_csd','klimacheck','adminpasswort',
+                                                   'pruefung','ende'])     # Endmarke für installieren.sh
 
     def test_vorschau_fuehrt_keinen_shellcode_aus_und_zeigt_keine_geheimnisse(self):
         marker = self.ort/'unerlaubt'
