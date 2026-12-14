@@ -54,8 +54,8 @@ erklärt, was du in der Projektauswahl siehst.
   erhalten, wenn ein Messpunkt gesetzt oder die Uhrzeit gewechselt wird.
 
 **Darstellung und Freigaben.** Das Profil steuert Werkzeuge, Recheneinstellungen
-und Ansichten. Projektrolle und Szenariofreigabe begrenzen, wo Änderungen möglich
-sind. **Erweitert** blendet verfügbare Details ein. Auch in der einfachen Ansicht
+und Ansichten. Deine Rolle im Projekt (Leitung, Mitglied, geteilt) begrenzt, wo Änderungen
+möglich sind. **Erweitert** blendet verfügbare Details ein. Auch in der einfachen Ansicht
 können Werkzeuge wie Neubau oder Abriss freigegeben sein. Der Browser merkt sich
 die gewählte Darstellung.
 
@@ -89,7 +89,7 @@ du passend zur Fragestellung und behältst ihn für den Vergleich bei.
 ### Standort aus offenen Daten anlegen
 
 Der Import steht der Administration und Zugängen mit Projektverwaltung und
-Modellierungsrecht im Standardzugriff offen. In **Zugewiesene Projekte**
+Modellierungsrecht offen. In Projekten unter **Mitglied in**
 bearbeitest du die freigegebenen Kartierungen mit den erlaubten Werkzeugen.
 
 Wähle unter **Modellbau → OpenData importieren** Hessen oder
@@ -338,7 +338,7 @@ Admins und Nutzer mit der Freigabe **Eigene Materialien und Profile bearbeiten**
 Oberflächenprofile anpassen oder als neues Material kopieren. Das Speichern
 ändert noch kein Modell.
 Die Freigabe wird unter **Administration → Profile → Rechte** vergeben.
-Projekt- und Szenariofreigaben gelten zusätzlich; reine Lesezugänge bleiben geschützt.
+Die Rolle im Projekt gilt zusätzlich; Gastzugänge bleiben schreibgeschützt.
 
 Unter **Bestand** stehen **Aktuelle Materialien**, die unveränderten **Systemvorlagen**
 und **Eigene Materialien und Anpassungen**. Eine eigene Anpassung hat Vorrang vor ihrer
@@ -1270,10 +1270,9 @@ Projektübergreifende Protokolle und Warteschlangensteuerung findest du in der
 - **Projekt oder Szenario fehlt.** Prüfe, ob du mit dem richtigen Zugang
   angemeldet bist und ob der Eintrag unter **Archiv** steht. Die
   Projektadministration kann Sichtbarkeit und Bearbeitungsrechte prüfen.
-- **Eine Aktion fehlt oder ist gesperrt.** Kontrolliere Zugang, Projektrolle, Szenariofreigabe und Profil. Eine Vorlage
-  kannst du bei entsprechender Freigabe über **Meine Arbeit** kopieren. In einem
-  zugewiesenen Projekt kann der Eigentümer die benötigte Szenariofreigabe mit
-  der Administration klären.
+- **Eine Aktion fehlt oder ist gesperrt.** Kontrolliere Zugang, Rolle im Projekt und Profil. Ein geteiltes Projekt
+  kannst du über **Meine Arbeit** als eigenes Projekt kopieren. In einem Projekt, in dem du Mitglied bist, klärt die
+  Projektleitung mit der Administration, welche Varianten du bearbeiten darfst.
 - **Der Lauf wartet oder zeigt keinen Fortschritt.** Prüfe die Statusspalte
   unter **Simulationen dieses Standorts**. Dort stehen der Wartegrund, soweit vorhanden, oder die aktuelle Rechenphase.
   Bei fehlender PALM-Meldung kann die Fortschrittsanzeige leer bleiben.

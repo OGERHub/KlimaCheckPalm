@@ -1,6 +1,6 @@
 # KlimaCheck Web – User manual
 
-<!-- source-sha256: 8f03533de3719468997ae09e8b40e7fa9ceaeb9bd7b984602403958412261761 -->
+<!-- source-sha256: 191e5f9d03f7e5bd9aa3419bd596fb57c1d794e59430d7d9a4a256b3192c654c -->
 
 English edition of the [German manual](../de/anleitung.md) updated 13 December 2026. See the [Quick guide](kurzanleitung.md) for an overview.
 The [software status](../../../STATE.md#software) gives the technical status and tests. The [tools list](../../werkzeuge.md) gives the commands for all scripts.
@@ -57,7 +57,7 @@ what appears in the project menu.
   Setting a measurement point or changing the time preserves zoom, map position and open windows.
 
 **Display and permissions.** Your profile controls tools, simulation settings
-and views. Your project role and scenario permissions determine where you
+and views. Your role in the project (lead, member, shared) determines where you
 can make changes. **Advanced** shows available details. Tools such as new
 buildings and demolition can also be available in the simple view. The browser
 remembers your display preference.
@@ -90,8 +90,8 @@ area in both runs when comparing an intervention.
 
 ### Create a site from open data
 
-The import is available to administrators and accounts with standard access
-and project management and modelling permissions. In **Assigned projects**,
+The import is available to administrators and accounts with project management
+and modelling permissions. In projects under **Member of**,
 edit shared surveys with the tools your profile permits.
 
 Under **Model building → Import open data**, choose Hesse or North Rhine-Westphalia.
@@ -326,7 +326,7 @@ available definitions and inspect their values and sources. Admins and users gra
 can adapt materials and soil, wall, roof and surface profiles or copy them as new materials.
 Saving a working copy does not change a model.
 An admin assigns this permission under **Administration → Profiles → Permissions**.
-Project and scenario permissions still apply; read-only access remains protected.
+Your role in the project still applies; guest accounts remain read-only.
 
 Under **Library**, choose **Current materials**, read-only **System templates**, or
 **Custom materials and overrides**. A custom override takes precedence over its template.
@@ -1211,9 +1211,9 @@ cross-project logs and queue management.
 - **A project or scenario is missing.** Check that you signed in with the right
   account and look in **Archive**. The project administrator can check access
   and editing permissions.
-- **An action is missing or disabled.** Check your account, project role, scenario permissions and profile. With the
-  relevant permissions you can copy a template in **My work**. In an assigned
-  project, ask the owner or administrator for the scenario access you need.
+- **An action is missing or disabled.** Check your account, your role in the project and your profile. You can copy a
+  shared project into a project of your own in **My work**. In a project where you are a member, the project lead
+  agrees with the administrator which variants you may edit.
 - **A run is waiting or shows no progress.** Check its status in the site's
   simulation list. It shows the reason for waiting or the current computation
   phase as soon as a progress value is available.

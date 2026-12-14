@@ -207,7 +207,7 @@ pandoc docs/palm/palm-liebig-umsetzung.md --pdf-engine=xelatex \
 
 Die folgenden Befehle führt der Projektleiter aus. Die Codebasis und
 die Datenablage werden getrennt übernommen. Zuerst muss die
-Betriebswarteschlange laut [Betriebsübergabe](../uebergabe-palm-konfiguration.md)
+Betriebswarteschlange laut Betriebsübergabe (internes Archiv)
 für die geplante Dienstunterbrechung geprüft sein. Wenn die laufende
 Instanz noch auf 0.1 steht, gelten zusätzlich die dort dokumentierten
 Schritte zur Betriebsumstellung. Ein Fast-Forward ändert die
@@ -272,5 +272,5 @@ die Projektliste übernommen.
 ```
 
 Danach als Admin `Palm_Liebig` öffnen und `ist`, `r_1` und `r_2` laden.
-In Zugangsmodell 2 sind Schreibrechte für R_1 und R_2 über die bestehende
-Projekt- und Szenariofreigabe zu vergeben. [Zugangsverwaltung](../web/de/zugaenge.md)
+Schreibrechte für R_1 und R_2 erhalten Zugänge als Projektleitung oder als Mitglied mit
+bearbeitbarer Variantenauswahl. [Zugangsverwaltung](../web/de/zugaenge.md)

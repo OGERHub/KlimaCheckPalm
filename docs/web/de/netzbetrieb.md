@@ -238,11 +238,11 @@ Sitzungsbus. In einer Root-Shell ohne diese Herkunft den normalen Zielnutzer
 ausdrücklich nennen:
 
 ```bash
-bash scripts/dienste.sh --nutzer creu einrichten
+bash scripts/dienste.sh --nutzer kcbetrieb einrichten
 ```
 
 `root` wird als Webnutzer weiterhin abgewiesen. Für einen anderen Rechner ist
-`creu` durch dessen normalen Login zu ersetzen. Die nötigen administrativen
+`kcbetrieb` durch dessen normalen Login zu ersetzen. Die nötigen administrativen
 Aktionen fragen das Passwort im Terminal ab; es wird nicht im Skript gespeichert.
 
 Das installiert die vorbereiteten Dienstdateien, aktiviert Weiterbetrieb nach
@@ -344,7 +344,7 @@ journalctl --user -u klimacheck-web-watchdog.service -f
 Zuerst ohne Eingriff vorbereiten und beobachten:
 
 ```bash
-python3 -B install/watchdog_einrichten.py --nutzer creu --vorbereiten /tmp/kc-watchdog-paket
+python3 -B install/watchdog_einrichten.py --nutzer kcbetrieb --vorbereiten /tmp/kc-watchdog-paket
 python3 -B scripts/netz_watchdog.py --rolle tunnel --zustand /tmp/kc-watchdog-probe.json
 ```
 
@@ -356,7 +356,7 @@ Web-/Watchdog-Units unter `~/.config/systemd/user/`. Zustände liegen anschließ
 unter `/var/lib/klimacheck-watchdog/` und `~/.local/state/klimacheck-watchdog/`.
 
 ```bash
-sudo python3 -B install/watchdog_einrichten.py --nutzer creu --installieren
+sudo python3 -B install/watchdog_einrichten.py --nutzer kcbetrieb --installieren
 sudo systemctl daemon-reload
 systemctl --user daemon-reload
 # Erst nach gezieltem Beenden des alten einzelnen Webprozesses:
@@ -367,7 +367,7 @@ sudo systemctl enable --now klimacheck-tunnel-watchdog.timer
 Der Installer aktiviert noch nichts und überschreibt keine abweichenden vorhandenen
 Dienstdateien. Für Weiterbetrieb des Nutzerdienstes nach Abmeldung ist zusätzlich
 ein bestehender Nutzer-Manager beziehungsweise ausdrücklich eingerichtetes
-`loginctl enable-linger creu` erforderlich. Dies ist eine eigene Betriebsfreigabe.
+`loginctl enable-linger kcbetrieb` erforderlich. Dies ist eine eigene Betriebsfreigabe.
 Zum gezielten Pausieren der Automatik die jeweiligen Timer stoppen; die beiden
 eigentlichen Dienste und PALM-Läufe bleiben dabei weiter aktiv.
 

@@ -15,9 +15,20 @@ import pruefe_dokumentation as pd  # noqa: E402
 
 class Ausschluss(unittest.TestCase):
     def test_pruefvermerk_intern(self):
+        """Im Entwicklungsrepository liegt der Prüfvermerk unter docs/intern/. In der öffentlichen Kopie fehlt
+        docs/intern/; dann gilt: Prüfvermerk weder unter docs/web noch irgendwo verlinkt."""
         self.assertIn("docs/intern/", pd.ausschluss(REPO))
-        self.assertTrue((REPO / "docs/intern/datenschutz-pruefvermerk.md").is_file())
         self.assertFalse((REPO / "docs/web/de/datenschutz-pruefvermerk.md").exists())
+        if (REPO / "docs/intern").is_dir():
+            self.assertTrue((REPO / "docs/intern/datenschutz-pruefvermerk.md").is_file())
+            return
+        self.assertEqual(list((REPO / "docs/web").rglob("datenschutz-pruefvermerk*")), [])
+        verweise = [f"{f.relative_to(REPO)}: {ziel}" for f in REPO.rglob("*")
+                    if f.is_file() and ".git" not in f.parts and "legacy" not in f.parts
+                    and f.suffix in pd.GEPRUEFTE_ENDUNGEN
+                    for m in pd.VERWEIS.finditer(f.read_text(encoding="utf-8", errors="ignore"))
+                    if "datenschutz-pruefvermerk" in (ziel := m.group(1) or m.group(2))]
+        self.assertEqual(verweise, [])
 
     def test_repository_ohne_verstoss(self):
         self.assertEqual(pd.ausschlussverstoesse(REPO), [])

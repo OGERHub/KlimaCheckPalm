@@ -85,7 +85,7 @@ nicht. Die Veröffentlichungskopie kann die historischen Unterlagen auslassen.
 
 ## Regeln (entschieden)
 
-Die unveränderte [Migrationsübersicht vom 22.11.2026](README.migration-2026-11-22.md#regeln-entschieden)
+Die unveränderte Migrationsübersicht vom 22.11.2026 (internes Archiv)
 erhält die damals beschlossenen Code- und Datenregeln einschließlich ihrer
 Fundstellen. Umsetzung und aktueller Prüfstand ergeben sich aus Code, Verträgen
 und den oben genannten Prüfungen; frühere Planungsstände gelten nicht als neue

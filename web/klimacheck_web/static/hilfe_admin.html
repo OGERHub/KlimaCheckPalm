@@ -310,9 +310,9 @@ bash scripts/dienste.sh einrichten
 </pre>
 <p>Auch ein Aufruf über <code>sudo</code> ist möglich: Das Skript wechselt für die Nutzerdienststeuerung zum ursprünglichen <code>SUDO_USER</code> zurück und setzt dessen Sitzungsbus. In einer Root-Shell ohne diese Herkunft den normalen Zielnutzer ausdrücklich nennen:</p>
 <pre>
-bash scripts/dienste.sh --nutzer creu einrichten
+bash scripts/dienste.sh --nutzer kcbetrieb einrichten
 </pre>
-<p><code>root</code> wird als Webnutzer weiterhin abgewiesen. Für einen anderen Rechner ist <code>creu</code> durch dessen normalen Login zu ersetzen. Die nötigen administrativen Aktionen fragen das Passwort im Terminal ab; es wird nicht im Skript gespeichert.</p>
+<p><code>root</code> wird als Webnutzer weiterhin abgewiesen. Für einen anderen Rechner ist <code>kcbetrieb</code> durch dessen normalen Login zu ersetzen. Die nötigen administrativen Aktionen fragen das Passwort im Terminal ab; es wird nicht im Skript gespeichert.</p>
 <p>Das installiert die vorbereiteten Dienstdateien, aktiviert Weiterbetrieb nach Abmeldung und Autostart, beendet gezielt den alten Webprozess und startet die Suite unter Dienstverwaltung. Das verursacht einen kurzen Web-/Tunnelneustart. Eine abweichende vorhandene Dienstdatei wird nicht überschrieben. Ist ein alter Hintergrundwebserver bei bereits vorhandener, inaktiver Web-Unit noch aktiv, verweigert <code>start</code> einen Doppelstart und verweist auf die einmalige Übernahme.</p>
 <h4 id="dienste-im-einzelnen">Dienste im Einzelnen</h4>
 <p>Ein Hintergrundprozess ist noch kein verwalteter Dienst. Der bestehende Cloudflare-Tunnel heißt <code>cloudflared.service</code> und läuft als Systemdienst. <code>Restart=on-failure</code> startet einen beendeten fehlerhaften Prozess neu; ein lebender, aber verbindungsloser Prozess löst das nicht aus. <code>WatchdogSec</code> allein genügt ebenfalls nicht, denn dafür müsste der überwachte Dienst selbst passende Lebenszeichen senden. Grundlage: <a href="#lit_systemd_service">systemd-Dokumentation</a>.</p>
@@ -344,19 +344,19 @@ journalctl --user -u klimacheck-web-watchdog.service -f
 <h4 id="einrichtung-nach-freigabe">Einrichtung nach Freigabe</h4>
 <p>Zuerst ohne Eingriff vorbereiten und beobachten:</p>
 <pre>
-python3 -B install/watchdog_einrichten.py --nutzer creu --vorbereiten /tmp/kc-watchdog-paket
+python3 -B install/watchdog_einrichten.py --nutzer kcbetrieb --vorbereiten /tmp/kc-watchdog-paket
 python3 -B scripts/netz_watchdog.py --rolle tunnel --zustand /tmp/kc-watchdog-probe.json
 </pre>
 <p>Das Vorbereitungspaket enthält sechs konkrete Dateien und ein SHA-256-Manifest. Es überschreibt keine bestehenden Ziele. Die Installation benötigt eine konkrete Freigabe für <code>/usr/local/libexec/klimacheck-netz-watchdog.py</code>, die beiden <code>klimacheck-tunnel-watchdog</code>-Units unter <code>/etc/systemd/system/</code> und die drei Web-/Watchdog-Units unter <code>~/.config/systemd/user/</code>. Zustände liegen anschließend unter <code>/var/lib/klimacheck-watchdog/</code> und <code>~/.local/state/klimacheck-watchdog/</code>.</p>
 <pre>
-sudo python3 -B install/watchdog_einrichten.py --nutzer creu --installieren
+sudo python3 -B install/watchdog_einrichten.py --nutzer kcbetrieb --installieren
 sudo systemctl daemon-reload
 systemctl --user daemon-reload
 # Erst nach gezieltem Beenden des alten einzelnen Webprozesses:
 systemctl --user enable --now klimacheck-web.service klimacheck-web-watchdog.timer
 sudo systemctl enable --now klimacheck-tunnel-watchdog.timer
 </pre>
-<p>Der Installer aktiviert noch nichts und überschreibt keine abweichenden vorhandenen Dienstdateien. Für Weiterbetrieb des Nutzerdienstes nach Abmeldung ist zusätzlich ein bestehender Nutzer-Manager beziehungsweise ausdrücklich eingerichtetes <code>loginctl enable-linger creu</code> erforderlich. Dies ist eine eigene Betriebsfreigabe. Zum gezielten Pausieren der Automatik die jeweiligen Timer stoppen; die beiden eigentlichen Dienste und PALM-Läufe bleiben dabei weiter aktiv.</p>
+<p>Der Installer aktiviert noch nichts und überschreibt keine abweichenden vorhandenen Dienstdateien. Für Weiterbetrieb des Nutzerdienstes nach Abmeldung ist zusätzlich ein bestehender Nutzer-Manager beziehungsweise ausdrücklich eingerichtetes <code>loginctl enable-linger kcbetrieb</code> erforderlich. Dies ist eine eigene Betriebsfreigabe. Zum gezielten Pausieren der Automatik die jeweiligen Timer stoppen; die beiden eigentlichen Dienste und PALM-Läufe bleiben dabei weiter aktiv.</p>
 <h4 id="vorlagen-und-bestehende-installationshinweise">Vorlagen und bestehende Installationshinweise</h4>
 <p>Neutrale HTML-Vorlagen liegen unter install/vorlagen/datenschutz.html <span class="q">(Projektdokumentation)</span> und install/vorlagen/datenschutz.en.html <span class="q">(Projektdokumentation)</span>. Der Betreiber ergänzt seine Angaben in eigenen Dateien unter <code>KC_DATENSCHUTZ</code>. Im internen Entwicklungsbestand bleiben die bisherigen installationsspezifischen Hinweise erhalten; der Abgleich ersetzt sie nicht durch die neutralen Vorlagen. Die Veröffentlichungskopie liefert die allgemeinen Hinweise aus.</p></div><h2 id="literatur">Literatur</h2><ul><li id="lit_systemd_service">systemd-Projekt (o. J.). *systemd.service: Service unit configuration*. https://www.freedesktop.org/software/systemd/man/262/systemd.service.html</li><li id="lit_cloudflare_tunnel_observability">Cloudflare (o. J.). *Observability*. https://developers.cloudflare.com/tunnel/observability/</li></ul>
 </main><footer><p class="q">Erzeugt aus der Projektdokumentation (docs/web) mit web/hilfe_bauen.py.</p></footer>

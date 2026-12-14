@@ -18,10 +18,10 @@ Vergleich am Nachmittag | Wähle dieselbe Größe und Ortszeit. Halte den Befund
 
 1. **Richtigen Zugang und Projekt öffnen.** Melde dich mit Login und Passwort an.
    In der Kopfzeile siehst du Zugang und Profil. Wähle unter **Untersuchungsgebiet**
-   oder **Schulhof** dein Projekt. Für eine freigegebene Vorlage kannst du bei
+   oder **Schulhof** dein Projekt. Ein geteiltes Projekt kannst du bei
    entsprechender Berechtigung unter **Meine Arbeit → Als eigenes Projekt kopieren**
-   ein Projekt mit eigenen Varianten anlegen. Bei **Zugewiesene Projekte** arbeitest
-   du mit den Szenarien und Aktionen, die für deinen Zugang freigegeben sind.
+   als eigenes Projekt mit eigenen Varianten anlegen. Unter **Mitglied in** arbeitest
+   du mit den Varianten, die dir die Projektleitung zur Bearbeitung gibt.
 2. **Bestand und Variante festlegen.** Benutze `ist` als Ausgangspunkt oder die
    bestätigte Bestandskartierung, falls das Projekt eine hat. Wähle unter
    **Szenario** den Ausgangspunkt bei **Kopie von**. Lege zum Beispiel

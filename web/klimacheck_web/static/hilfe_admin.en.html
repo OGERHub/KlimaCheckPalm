@@ -311,9 +311,9 @@ bash scripts/dienste.sh einrichten
 </pre>
 <p>The script can also be invoked with <code>sudo</code>. It switches back to the original <code>SUDO_USER</code> and sets that user's session bus to manage user services. In a root shell without that context, explicitly name the regular account:</p>
 <pre>
-bash scripts/dienste.sh --nutzer creu einrichten
+bash scripts/dienste.sh --nutzer kcbetrieb einrichten
 </pre>
-<p>The script rejects <code>root</code> as the web user. On another machine substitute the regular login for <code>creu</code>. The required administrative actions prompt for a password in the terminal. The script does not store it.</p>
+<p>The script rejects <code>root</code> as the web user. On another machine substitute the regular login for <code>kcbetrieb</code>. The required administrative actions prompt for a password in the terminal. The script does not store it.</p>
 <p>Setup installs the prepared service files, enables continued operation after sign-out and automatic startup, stops the individual old web process and starts the suite under service management. This briefly restarts the web server and tunnel. Existing service files with different contents are preserved. If the old background web server is still running while a web unit exists but is inactive, <code>start</code> refuses to start a second server and directs the operator to the one-time migration.</p>
 <h4 id="dienste-im-einzelnen">Individual services</h4>
 <p>A background process can run outside service management. The existing Cloudflare tunnel is the system service <code>cloudflared.service</code>. <code>Restart=on-failure</code> restarts a process that has exited with a failure. It does not detect an active process that has lost its connection. <code>WatchdogSec</code> alone also requires the monitored service to send suitable heartbeats. See the <a href="#lit_systemd_service">systemd documentation</a>.</p>
@@ -345,19 +345,19 @@ journalctl --user -u klimacheck-web-watchdog.service -f
 <h4 id="einrichtung-nach-freigabe">Setup after approval</h4>
 <p>First prepare the package and observe without changing services:</p>
 <pre>
-python3 -B install/watchdog_einrichten.py --nutzer creu --vorbereiten /tmp/kc-watchdog-paket
+python3 -B install/watchdog_einrichten.py --nutzer kcbetrieb --vorbereiten /tmp/kc-watchdog-paket
 python3 -B scripts/netz_watchdog.py --rolle tunnel --zustand /tmp/kc-watchdog-probe.json
 </pre>
 <p>The package contains six specific files and a SHA-256 manifest. It preserves existing destinations. Installation needs explicit approval for <code>/usr/local/libexec/klimacheck-netz-watchdog.py</code>, the two <code>klimacheck-tunnel-watchdog</code> units in <code>/etc/systemd/system/</code> and the three web and watchdog units in <code>~/.config/systemd/user/</code>. The state files will be in <code>/var/lib/klimacheck-watchdog/</code> and <code>~/.local/state/klimacheck-watchdog/</code>.</p>
 <pre>
-sudo python3 -B install/watchdog_einrichten.py --nutzer creu --installieren
+sudo python3 -B install/watchdog_einrichten.py --nutzer kcbetrieb --installieren
 sudo systemctl daemon-reload
 systemctl --user daemon-reload
 # Only after stopping the specific old web process:
 systemctl --user enable --now klimacheck-web.service klimacheck-web-watchdog.timer
 sudo systemctl enable --now klimacheck-tunnel-watchdog.timer
 </pre>
-<p>The installer leaves activation to the operator and preserves existing service files with different contents. For the user service to keep running after sign-out, an existing user manager or an explicitly configured <code>loginctl enable-linger creu</code> is also required. This requires separate operational approval. To pause automatic recovery, stop the relevant timers. The two main services and PALM runs stay active.</p>
+<p>The installer leaves activation to the operator and preserves existing service files with different contents. For the user service to keep running after sign-out, an existing user manager or an explicitly configured <code>loginctl enable-linger kcbetrieb</code> is also required. This requires separate operational approval. To pause automatic recovery, stop the relevant timers. The two main services and PALM runs stay active.</p>
 <h4 id="vorlagen-und-bestehende-installationshinweise">Templates and existing installation notices</h4>
 <p>Neutral HTML templates are provided in install/vorlagen/datenschutz.html <span class="q">(Project documentation)</span> and install/vorlagen/datenschutz.en.html <span class="q">(Project documentation)</span>. The operator completes their details in separate files under <code>KC_DATENSCHUTZ</code>. The internal development repository retains its existing installation notices; the reconciliation does not replace them with neutral templates. The public copy supplies the general notices.</p></div><h2 id="literatur">References</h2><ul><li id="lit_systemd_service">systemd-Projekt (o. J.). *systemd.service: Service unit configuration*. https://www.freedesktop.org/software/systemd/man/262/systemd.service.html</li><li id="lit_cloudflare_tunnel_observability">Cloudflare (o. J.). *Observability*. https://developers.cloudflare.com/tunnel/observability/</li></ul>
 </main><footer><p class="q">Generated from the project documentation (docs/web) by web/hilfe_bauen.py.</p></footer>

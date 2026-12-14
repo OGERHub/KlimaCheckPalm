@@ -350,8 +350,8 @@ des Ist-Zustands und die bisherigen Parameterprüfungen gelten weiter.
 
 ## Zugänge, Sitzung und Präsenz
 
-Zugänge mit Login und Passwort legt der Admin unter **Nutzerzugänge** an; Zuordnung
-zu Nutzervorlage, Projekten und Bereichen sowie Szenariofreigaben beschreibt
+Zugänge mit Login und Passwort legt der Admin unter **Nutzerzugänge** an; Rolle, Projektleitung,
+Mitgliedschaft und Teilen beschreibt
 [Zugänge](zugaenge.md). Das frühere Tokenmodell (Modell 1) mit Personen- und
 Gruppentokens, Selbstregistrierung, alter Nutzertabelle und Selbstlöschung ist am
 13.12.2026 entfallen. Einen Zugang entfernt nur der Admin; Projekte, Szenarien,
@@ -482,8 +482,8 @@ Unter **Profile → Lernpfad zuordnen** den gespeicherten Pfad und das Projekt w
 Vergleich dazu Ist- und Maßnahmenlauf wählen. Der Editor meldet das Ergebnis
 der Paarprüfung. Erst das Speichern übernimmt die Zuordnung.
 **Einer Person oder Gruppe zuordnen** weist das gespeicherte Profil einem bereits
-vorhandenen Einzel- oder Gruppenzugang zu. Weitere Projekt- und
-Szenariofreigaben gelten wie bisher. Die Vorschau verändert die Karte nicht.
+vorhandenen Einzel- oder Gruppenzugang zu. Leitung, Mitgliedschaft und
+Teilen der Projekte gelten wie bisher. Die Vorschau verändert die Karte nicht.
 Für die Abnahme den Pfad zusätzlich mit einem Lernzugang ausführen.
 
 Vorhandene Profile mit eingebettetem Lernpfad können weiterverwendet werden.

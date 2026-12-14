@@ -1,6 +1,6 @@
 # KlimaCheck Web – Quick guide
 
-<!-- source-sha256: 03c55ae493a29e789384eb2e20fdcf385e0d1be4444d22926c04c8051b8f3be0 -->
+<!-- source-sha256: 0b905db9ae7c8df126f068f62a70293892146a583c16e7d60302e4b934b91b96 -->
 
 Version 0.2.0. [User manual](anleitung.md).
 
@@ -21,9 +21,9 @@ Afternoon comparison | Select the same variable and local time. Record the findi
 1. **Check your account and open the project.** Sign in with your login and
    password. The header shows your account and profile. Select your project under
    **Study area** or **Schoolyard**. If your permissions allow, use **My work →
-   Copy as own project** to create a project from a shared template. Under
-   **Assigned projects**, you can work with the scenarios and actions granted
-   to your account.
+   Copy as own project** to create your own project from a shared one. Under
+   **Member of**, you work with the variants the project lead makes editable
+   for you.
 2. **Define the baseline and the scenario.** Use `ist` or the
    confirmed site survey, if the project has one. Under **Scenario**, select that
    starting point in **Copy from**. Create a scenario such as `tree_break_area`

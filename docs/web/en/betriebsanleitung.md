@@ -1,6 +1,6 @@
 # Operation: your work, references and results
 
-<!-- source-sha256: 7605268d4fb7e51f65d9162efa21a0bae532a6e9972bbc3083538012a2c91d26 -->
+<!-- source-sha256: 6c5e14add6d351d15e5d453ab7eda2d5b3c3b4b3ea3ba2c5c628e17f7284a16e -->
 
 This guide covers use with an account consisting of a username and password
 (access model 3 since 14 December 2026: project lead, members, sharing).
@@ -12,17 +12,16 @@ gives everyone in the group the same workspace. Use **Log out / switch access** 
 the intended account. Your administrator creates the account, assigns its
 profile and provides the password.
 
-Your **profile** determines which tools and views you can use. Your **project
-role** determines where you can use them. **Advanced** changes the level of
-detail shown. Observer accounts and the administrator’s **Viewing as** preview
-provide read-only access.
+Your **profile** determines which tools and views you can use. Your **role in the
+project** (lead, member, shared) determines where you can use them. **Advanced**
+changes the level of detail shown. Guest accounts and the administrator’s
+**Viewing as** preview provide read-only access.
 
 | Group in the project menu | What you can do |
 | --- | --- |
-| **My projects** | Open the project, see its scenarios and runs, and model or simulate as allowed by your profile. Protected `ist` can serve as a starting point for a copy. |
-| **Assigned projects** | View assigned scenarios and their finished runs. When a scenario is explicitly editable and your profile allows editing, work on the existing scenario together. The owner or an administrator creates new scenarios and starts runs in the project. |
-| **Templates (read-only)** | View `ist` and shared finished baseline runs. With editing permission and standard access, you can create your own project from a template in **My work**. |
-| **Shared baseline (legacy)** | View the protected baseline and runs visible to your account. With standard access, any variants you create there belong to your account. |
+| **My projects** | Projects you lead: open the project, see its scenarios and runs, and model or simulate as allowed by your profile. Protected `ist` can serve as a starting point for a copy. |
+| **Member of** | View the project's variants and finished runs. Variants the project lead makes editable for you are edited together. The project lead or an administrator creates new variants and starts runs. |
+| **Shared projects (read-only)** | View `ist` and finished baseline runs. With editing permission you can create your own project from it in **My work**. |
 | **Archive** | Select archived projects manually if you have access. Administrators manage the project archive. |
 
 ## Start with your own copy
@@ -55,8 +54,8 @@ visible to other accounts with access. Agree who will make which changes
 and record the state in the description and learning objective.
 
 Independent designs need separate scenarios in your own projects, or
-preparation by the owner. A targeted scenario assignment permits the
-granted changes to the existing original. The owner or an administrator
+preparation by the project lead. A variant made editable for you permits the
+granted changes to the existing original. The project lead or an administrator
 starts new runs in that project.
 
 ## Compare several weather conditions reproducibly

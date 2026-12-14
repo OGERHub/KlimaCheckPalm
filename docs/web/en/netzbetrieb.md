@@ -1,6 +1,6 @@
 # KlimaCheck on a network: server and browser on separate computers
 
-<!-- source-sha256: 7a6a747fdaaf0693ab05ea7c08f8cc81ccd1da3fe3074f886695248e3350b6ee -->
+<!-- source-sha256: 17c173940f659375a2670aab89f43286ad8c0a7e223f764d618bd9b5b4ccfffc -->
 
 KlimaCheck 0.2.0 listens on `127.0.0.1` only (`web/starten.sh`). Other computers reach the web server through an
 HTTPS tunnel or proxy; in production this is the Cloudflare tunnel. Every request needs an
@@ -270,11 +270,11 @@ The script can also be invoked with `sudo`. It switches back to the original
 shell without that context, explicitly name the regular account:
 
 ```bash
-bash scripts/dienste.sh --nutzer creu einrichten
+bash scripts/dienste.sh --nutzer kcbetrieb einrichten
 ```
 
 The script rejects `root` as the web user. On another machine substitute the
-regular login for `creu`. The required administrative actions prompt for a
+regular login for `kcbetrieb`. The required administrative actions prompt for a
 password in the terminal. The script does not store it.
 
 Setup installs the prepared service files, enables continued operation after
@@ -377,7 +377,7 @@ journalctl --user -u klimacheck-web-watchdog.service -f
 First prepare the package and observe without changing services:
 
 ```bash
-python3 -B install/watchdog_einrichten.py --nutzer creu --vorbereiten /tmp/kc-watchdog-paket
+python3 -B install/watchdog_einrichten.py --nutzer kcbetrieb --vorbereiten /tmp/kc-watchdog-paket
 python3 -B scripts/netz_watchdog.py --rolle tunnel --zustand /tmp/kc-watchdog-probe.json
 ```
 
@@ -389,7 +389,7 @@ web and watchdog units in `~/.config/systemd/user/`. The state files will
 be in `/var/lib/klimacheck-watchdog/` and `~/.local/state/klimacheck-watchdog/`.
 
 ```bash
-sudo python3 -B install/watchdog_einrichten.py --nutzer creu --installieren
+sudo python3 -B install/watchdog_einrichten.py --nutzer kcbetrieb --installieren
 sudo systemctl daemon-reload
 systemctl --user daemon-reload
 # Only after stopping the specific old web process:
@@ -400,7 +400,7 @@ sudo systemctl enable --now klimacheck-tunnel-watchdog.timer
 The installer leaves activation to the operator and preserves existing service
 files with different contents. For the user service to keep running after
 sign-out, an existing user manager or an explicitly configured
-`loginctl enable-linger creu` is also required. This requires separate
+`loginctl enable-linger kcbetrieb` is also required. This requires separate
 operational approval. To pause automatic recovery, stop the relevant timers.
 The two main services and PALM runs stay active.
 

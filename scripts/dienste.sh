@@ -16,7 +16,7 @@ Aufruf: bash scripts/dienste.sh [--nutzer LOGIN] start|stop|neustart|status|einr
 PALM-Simulationen und Batchrechnungen werden nicht beendet oder neu gestartet.
 Vor der ersten Einrichtung externe Installationspfade gemäß AGENTS.local.md freigeben.
 Ein sudo-Aufruf verwendet den ursprünglichen Nutzer. In einer Root-Shell ohne
-SUDO_USER den Zielnutzer ausdrücklich angeben, z. B. --nutzer creu einrichten.
+SUDO_USER den Zielnutzer ausdrücklich angeben, z. B. --nutzer kcbetrieb einrichten.
 TEXT
 }
 
@@ -31,7 +31,7 @@ case "${1:-}" in -h|--help|hilfe) hilfe; exit 0 ;; esac
 if [[ "$(id -u)" == 0 ]]; then
   KC_DIENSTE_ZIEL="${KC_DIENSTE_ZIEL:-${SUDO_USER:-}}"
   if [[ -z "$KC_DIENSTE_ZIEL" || "$KC_DIENSTE_ZIEL" == root ]]; then
-    echo 'Zielnutzer fehlt. Als normaler Nutzer ausführen oder z. B.: bash scripts/dienste.sh --nutzer creu einrichten' >&2
+    echo 'Zielnutzer fehlt. Als normaler Nutzer ausführen oder z. B.: bash scripts/dienste.sh --nutzer kcbetrieb einrichten' >&2
     exit 2
   fi
   if ! KC_DIENSTE_UID="$(id -u "$KC_DIENSTE_ZIEL" 2>/dev/null)" || [[ "$KC_DIENSTE_UID" == 0 ]]; then

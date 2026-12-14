@@ -62,7 +62,7 @@ def main():
     args = p.parse_args()
     n = pwd.getpwnam(args.nutzer)
     if n.pw_uid == 0:
-        p.error('Der Webserver benötigt einen normalen Login als --nutzer, z. B. --nutzer creu; root ist kein Webnutzer')
+        p.error('Der Webserver benötigt einen normalen Login als --nutzer, z. B. --nutzer kcbetrieb; root ist kein Webnutzer')
     repo = args.repo.resolve()
     if not (repo / 'web/starten.sh').is_file():
         p.error('Repository enthält web/starten.sh nicht')

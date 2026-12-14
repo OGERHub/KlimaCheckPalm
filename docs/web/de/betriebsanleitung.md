@@ -11,16 +11,15 @@ Wechsle bei Bedarf über **Abmelden** zum vorgesehenen Zugang. Die Administratio
 richtet den Zugang ein, weist das Profil zu und stellt das Passwort bereit.
 
 Das **Profil** legt fest, welche Werkzeuge und Ansichten du grundsätzlich
-verwenden kannst. Die **Projektrolle** bestimmt, in welchen Projekten und
-Szenarien du sie nutzen darfst. **Erweitert** ändert die Detailanzeige. Ein
-Beobachterzugang und die Admin-Vorschau **Ansicht als** arbeiten lesend.
+verwenden kannst. Deine **Rolle im Projekt** (Leitung, Mitglied, geteilt) bestimmt, in welchen
+Projekten und Varianten du sie nutzen darfst. **Erweitert** ändert die Detailanzeige.
+Ein Gastzugang und die Admin-Vorschau **Ansicht als** arbeiten lesend.
 
 | Gruppe in der Projektauswahl | Was du dort tun kannst |
 | --- | --- |
-| **Meine Projekte** | Projekt öffnen, vorhandene Szenarien und Läufe ansehen und nach Profilrecht modellieren und rechnen. Ein geschütztes `ist` dient als Kopiervorlage. |
-| **Zugewiesene Projekte** | Zugewiesene Szenarien und ihre fertigen Läufe ansehen. Mit ausdrücklicher Bearbeitungsfreigabe und passendem Profil änderst du das vorhandene Szenario gemeinsam. Neue Szenarien und Rechenaufträge in diesem Projekt übernimmt der Eigentümer oder die Administration. |
-| **Vorlagen (nur lesen)** | `ist` und freigegebene fertige Ist-Läufe ansehen. Mit Bearbeitungsrecht und Standardzugriff kannst du in **Meine Arbeit** ein eigenes Projekt aus der Vorlage erstellen. |
-| **Gemeinsame Basis (Legacy)** | Den geschützten Stamm und die für dich sichtbaren Läufe ansehen. Im Standardzugriff bleiben deine eigenen Ableitungen dort deinem Zugang zugeordnet. |
+| **Meine Projekte** | Projekte, die du leitest: öffnen, vorhandene Szenarien und Läufe ansehen und nach Profilrecht modellieren und rechnen. Ein geschütztes `ist` dient als Kopiervorlage. |
+| **Mitglied in** | Varianten und fertige Läufe des Projekts ansehen. Varianten, die die Projektleitung dir zur Bearbeitung gibt, änderst du gemeinsam. Neue Varianten und Rechenaufträge übernimmt die Projektleitung oder die Administration. |
+| **Geteilte Projekte (nur lesen)** | `ist` und fertige Ist-Läufe ansehen. Mit Bearbeitungsrecht kannst du in **Meine Arbeit** ein eigenes Projekt daraus erstellen. |
 | **Archiv** | Archivierte Projekte manuell auswählen, sofern du Zugriff hast. Das Projektarchiv verwaltet die Administration. |
 
 ## Mit einer eigenen Kopie beginnen
@@ -57,9 +56,9 @@ sichtbar. Sprecht ab, wer welche Änderung vornimmt, und haltet den
 Bearbeitungsstand in Beschreibung und Lernziel fest.
 
 Für unabhängige Entwürfe braucht ihr eigene Varianten in eigenen Projekten
-oder entsprechende Vorbereitung durch den Eigentümer. Ein gezielt
-zugewiesenes Szenario erlaubt die freigegebenen Änderungen am Original.
-Neue Rechenläufe in diesem Projekt veranlasst der Eigentümer oder ein Admin.
+oder entsprechende Vorbereitung durch die Projektleitung. Eine für dich
+bearbeitbare Variante erlaubt die freigegebenen Änderungen am Original.
+Neue Rechenläufe in diesem Projekt veranlasst die Projektleitung oder ein Admin.
 
 ## Mehrere Wetterlagen nachvollziehbar vergleichen
 

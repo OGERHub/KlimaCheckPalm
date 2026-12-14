@@ -92,13 +92,13 @@ nahen Ortszeit. [Karten-API](../../web/klimacheck_web/server.py) · [Rastervergl
 
 ## 4. QGIS-Analyseexport
 
-Die Vorbereitung kann parallel zum Bericht erfolgen. GeoTIFF-Tags, QML-Dateinamen, Messpunkt-GeoPackage und CSV folgen der Prüfrunde 10. GeoTIFFs erhalten `title_de` und `title_en`. Bandnamen bleiben sprachneutral. Zeitbasis und Zeitzone stehen in den Metadaten und im sprachabhängigen `README.txt`. Vor der Umsetzung ist festzulegen, auf welchen Zeitpunkt sich der Bandname bezieht und wie bei gemittelten Größen das Intervall ausgewiesen wird. [QGIS-Prüfrunde](pruefung-10-exporte-qgis.md)
+Die Vorbereitung kann parallel zum Bericht erfolgen. GeoTIFF-Tags, QML-Dateinamen, Messpunkt-GeoPackage und CSV folgen der Prüfrunde 10. GeoTIFFs erhalten `title_de` und `title_en`. Bandnamen bleiben sprachneutral. Zeitbasis und Zeitzone stehen in den Metadaten und im sprachabhängigen `README.txt`. Vor der Umsetzung ist festzulegen, auf welchen Zeitpunkt sich der Bandname bezieht und wie bei gemittelten Größen das Intervall ausgewiesen wird. QGIS-Prüfrunde (internes Archiv)
 
-**Abnahme.** GeoTIFF, GeoPackage und CSV zurücklesen. Rasterwerte, Nodata, CRS, Zeitangaben und Messpunktgeometrien prüfen. Für einen gedrehten Rasterfall die vollständige affine Transformation prüfen. In QGIS ein neues Basispaket, einen Vergleichsexport und ein vorhandenes 1.0-Exportpaket öffnen. Prüfen, dass Basis- und Differenzraster ihre jeweils gleichnamige `.qml` erhalten, der Messpunkt-Layer den Namen aus Prüfrunde 10 trägt und das Altformat lesbar bleibt. [Exporttest](../../web/tests/test_web.py) · [QGIS-Ebenen und Öffnungstest](pruefung-10-exporte-qgis.md#ebenen-und-qgis-öffnungstest)
+**Abnahme.** GeoTIFF, GeoPackage und CSV zurücklesen. Rasterwerte, Nodata, CRS, Zeitangaben und Messpunktgeometrien prüfen. Für einen gedrehten Rasterfall die vollständige affine Transformation prüfen. In QGIS ein neues Basispaket, einen Vergleichsexport und ein vorhandenes 1.0-Exportpaket öffnen. Prüfen, dass Basis- und Differenzraster ihre jeweils gleichnamige `.qml` erhalten, der Messpunkt-Layer den Namen aus Prüfrunde 10 trägt und das Altformat lesbar bleibt. [Exporttest](../../web/tests/test_web.py) · QGIS-Ebenen und Öffnungstest (internes Archiv)
 
 ## 5. Web, Ablage und Altbestand
 
-Das im ersten Ticket festgelegte Dateischema an Berichtsauswahl, Ablage und Lieferung anbinden. Für die Abnahme drei Fälle unterscheiden. [Berichtsauswahl](../../web/klimacheck_web/speicher.py) · [Ablage](../../web/klimacheck_web/ablegen.py) · [Ablage und Prüfsummen](pruefung-7-projekt-paket-ablage-profile.md)
+Das im ersten Ticket festgelegte Dateischema an Berichtsauswahl, Ablage und Lieferung anbinden. Für die Abnahme drei Fälle unterscheiden. [Berichtsauswahl](../../web/klimacheck_web/speicher.py) · [Ablage](../../web/klimacheck_web/ablegen.py) · Ablage und Prüfsummen (internes Archiv)
 
 Der erste Schritt bindet veröffentlichte Einzelberichte an die bestehende Webroute an.
 HTML, JSON und das Manifest sind darüber abrufbar. Die beiden Sprachfassungen

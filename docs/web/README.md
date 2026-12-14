@@ -22,7 +22,7 @@ Die Hilfeseiten behalten beim Sprachwechsel ihren Abschnitt. Frühere Links
 mit `/hilfe#admin-referenz`, `/hilfe#admin-rezepte` oder `/hilfe#netzbetrieb`
 führen zum entsprechenden Abschnitt der Admin-Hilfe.
 
-Die [Prüfung der Nutzerhilfe für 0.2](pruefung-nutzerhilfe-02.md) dokumentiert
+Die Prüfung der Nutzerhilfe für 0.2 (internes Archiv) dokumentiert
 den Abgleich mit Oberfläche und API und den Vorschlag für thematische Unterseiten.
 
 ## Eine Sprache ergänzen
@@ -66,6 +66,6 @@ Diese Dateien liegen auf Deutsch vor. Für Übersetzungen gilt dieselbe Ordnerst
 | --- | --- |
 | Impressum und Datenschutz | Der Hilfebau erzeugt die gesonderte Seite `/datenschutz` aus [Deutsch](de/datenschutz.md) und [English](en/datenschutz.md). Die deutsche Fassung ist maßgeblich. Beide Sprachen verwenden dieselbe Bestätigung bei der Anmeldung. Der Quellstand wird wie bei der Webhilfe abgeglichen. |
 | [Unterrichtsprofile](de/unterrichtsprofile.md) | Referenz für die Konfiguration von Profilen, Lernpfaden und Rechten. Die Bedienungs- und Konfigurationsabschnitte sind für englischsprachige Lehrende und Administratoren relevant. |
-| [Zugangsmodell 2](de/zugaenge.md) | Referenz für Konten, Projekteigentum, Bereiche und Freigaben; seit 13.12.2026 das einzige Zugangsmodell (Zugangsdatei mit `version: 2`, sonst kein Start). Bei Änderungen an diesem Modell aktualisieren. |
-| [Arbeitsräume und Referenzen](de/arbeitsraeume-und-referenzen.md) | Historisch: persönliche Konten mit Registrierung und Arbeitsräumen im Zugangsmodell 1, entfallen am 13.12.2026. Nicht mehr nachführen; gültig ist [Zugangsmodell 2](de/zugaenge.md). |
+| [Zugangsmodell 3](de/zugaenge.md) | Referenz für Konten, Projektleitung, Mitglieder und Teilen; seit 14.12.2026 das einzige Zugangsmodell (Zugangsdatei mit `version: 3`; Modell 2 bricht den Start mit Umstellbefehl ab, Modell 1 ist entfallen). Bei Änderungen an diesem Modell aktualisieren. |
+| [Arbeitsräume und Referenzen](de/arbeitsraeume-und-referenzen.md) | Historisch: persönliche Konten mit Registrierung und Arbeitsräumen im Zugangsmodell 1, entfallen am 13.12.2026. Nicht mehr nachführen; gültig ist [Zugangsmodell 3](de/zugaenge.md). |
 | [Lauftypisierung](de/lauftypisierung.md) | Hält die umgesetzte Anzeige und den Entwurf für eine erweiterte Typisierung auseinander. Bei Umsetzung der Entwurfsteile die betroffenen Abschnitte nachführen. |

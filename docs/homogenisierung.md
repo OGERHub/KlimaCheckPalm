@@ -122,7 +122,7 @@ Literaturwerte und nicht das Rechenergebnis. Die Wirkung der Fenster- und Glasre
 
 **Folge für vorhandene Läufe:** `kc_liebig_ist_3`, `kc_liebig_ist_2_u4`, `kc_liebig_kliebig_sz1_1`,
 `kc_steinmuehle_ist_1` und `kc_steinmuehle_ist_ofl_1` wurden mit dem überhöhten Wandwärmeübergang gerechnet
-([todo-analyse](todo-analyse.md)); für absolute Aussagen und Validierung mit den neuen Paketen neu rechnen.
+(todo-analyse (internes Archiv)); für absolute Aussagen und Validierung mit den neuen Paketen neu rechnen.
 OpenData-Läufe sind nicht betroffen.
 
 **Noch offen** (Umsetzung, keine offene Festlegung):
@@ -217,7 +217,7 @@ durch den v2-Commit.
 Am 18.11.2026 wurden ausschließlich lesend drei freigegebene INPUT-Dateien
 verglichen. Reproduzierbarer Einzelbefund mit SHA-256 jeder Datei, allen
 Feldnamen, Formen, Datentypen, Masken, gültigen Wertanzahlen und Maximaldifferenzen:
-[v2-liebig-static-vergleich.json](v2-liebig-static-vergleich.json).
+v2-liebig-static-vergleich.json (internes Archiv).
 Die Felder werden nacheinander gelesen; keine drei vollständigen 3D-Datensätze
 werden gleichzeitig im Speicher gehalten. Es wurden weder Ausgaben noch
 Prozessstatus geprüft.
